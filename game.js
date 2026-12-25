@@ -18394,7 +18394,7 @@ function facNear(){if(!fp||fp.inRocket||!avatar)return null;let best=null,bd=1e9
     /* the one you look at comes first, and from a bit further off (there's often a belt in between) */const lk=_fp.sub(P).normalize().dot(fp.f);if(d>=r&&lk<=.9)continue;const q=d-1.5*Math.max(0,lk)-(lk>.9?2:0);if(q<bd){bd=q;best=N;}}return best;}
 function facTip(N){const k=(t)=>`<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${t}</span></div>`,n=ITEM_BY[N.rec.type].name;
   if(facMakes(N.kind))return`<b>${n}</b> · making ${facRec(N.kind,N.rec).name.toLowerCase()}`+k('Choose what it makes');
-  if(N.kind==='loader')return`<b>${n}</b> · ${N.fed?'loading what comes in':'loading '+(FAC_GOODS[N.rec.res]||FAC_GOODS.stone).n.toLowerCase()}`+k('Choose what it loads');
+  if(N.kind==='loader')return`<b>${n}</b> · ${N.fed?'loading what comes in':'loading '+(FAC_GOODS[N.rec.res]||FAC_GOODS.stone).n.toLowerCase()+(!CREATIVE&&facLeave(N.rec)>0&&facLeave(N.rec)>=(profile.res[N.rec.res||'stone']||0)?' · keeps '+fmt(facLeave(N.rec))+(facLeave(N.rec)>(N.rec.kp||0)?' for orders':' in your bag'):'')}`+k('Choose what it loads');
   if(N.kind==='buf')return`<b>${n}</b> · ${(N.R.q||[]).length} of ${FAC_BUF}`+k('Look inside');
   if(N.kind==='smart')return`<b>${n}</b>`+k('Choose what goes where');return`<b>${n}</b>`+k('Choose which side goes first');}
 function facPanel(){let el=$('facPanel');if(!el){el=document.createElement('div');el.id='facPanel';el.className='facPanel';document.body.appendChild(el);
@@ -18402,7 +18402,7 @@ function facPanel(){let el=$('facPanel');if(!el){el=document.createElement('div'
       else if(p&&M){if(p.dataset.p==='-')delete M.rec.pr;else M.rec.pr=+p.dataset.p;try{commit();}catch(e){}sfx('pick');facOpen(M);}
       else if(e.target.closest('[data-take]')&&M){const n=(M.R.q||[]).length;for(const t of M.R.q||[])facBack(t,1);M.R.q=[];facKeep();saveProfile();try{renderInv();}catch(e){}if(n){toast(`${n} thing${n>1?'s':''} into your inventory`,true);sfx('pick');}facOpen(M);}
       else if(e.target.closest('[data-x]'))facClose();});
-    el.addEventListener('change',e=>{const M=FAC.open,s=e.target.closest('select[data-i],select[data-kp]');if(!M||!s)return;if(s.dataset.kp){if(+s.value)M.rec.kp=+s.value;else delete M.rec.kp;try{commit();}catch(e){}return;}const f=[...(M.rec.fl||['any','any','any'])];f[+s.dataset.i]=s.value;M.rec.fl=f;try{commit();}catch(e){}});}return el;}
+    el.addEventListener('change',e=>{const M=FAC.open,s=e.target.closest('select[data-i],select[data-kp]');if(!M||!s)return;if(s.dataset.kp){facKeepSet(M.rec,s.value);try{commit();}catch(e){}return;}const f=[...(M.rec.fl||['any','any','any'])];f[+s.dataset.i]=s.value;M.rec.fl=f;try{commit();}catch(e){}});}return el;}
 function facOpen(N){try{document.exitPointerLock();}catch(e){}const el=facPanel();FAC.open=N;const R=N.R,X='<button data-x="1" class="x">Close</button>',name=ITEM_BY[N.rec.type].name;
   if(FAC_KINDS[N.kind]?.open)return FAC_KINDS[N.kind].open(N,el);
   if(FAC_HOOK[N.kind]?.open)return FAC_HOOK[N.kind].open(N,el);
@@ -18416,8 +18416,10 @@ function facOpen(N){try{document.exitPointerLock();}catch(e){}const el=facPanel(
     el.innerHTML=`<h3>${name}</h3>`+(N.fed?'<p>A belt brings it things, so it loads those.</p>':'')+
       ks.map(k=>`<button data-f="${k}" class="${k===cur?'on':''}"><span class="fi">${ICON[k]||''}</span><b>${FAC_GOODS[k].n}</b>${CREATIVE?'':`<small>you have ${fmt(profile.res[k]||0)}</small>`}</button>`).join('')+(CREATIVE||N.fed?'':`<label class="fcr"><span>Leaves in the bag</span><select data-kp="1">${keepOpts(N.rec.kp)}</select></label>`)+X;}
   el.hidden=false;}
-/* a loader leaves so many of its goods in your bag (rec.kp), for orders and building */
-function keepOpts(v){v=v||0;return[...new Set([0,25,50,100,200,500,v])].sort((a,b)=>a-b).map(n=>`<option value="${n}"${n===v?' selected':''}>${n||'Nothing'}</option>`).join('');}
+/* a loader leaves so many of its goods in your bag (rec.kp), for orders and building. FAC_ORD, if there is one (13zy-mecharis-golden: on Mecharis), = goods → what the orders you took still want: a loader leaves at least that much, unless it was told to leave nothing (kp 0) */
+var FAC_ORD=null;const facOrd=()=>FAC_ORD&&FAC_ORD();function facLeave(rec){if(rec.kp===0)return 0;const o=facOrd();return Math.max(rec.kp||0,o&&o[rec.res||'stone']||0);}
+function keepOpts(v,x=''){const o=facOrd(),cur=v==null?(o?'o':0):v;return(o?`<option value="o"${cur==='o'?' selected':''}>What orders need</option>`:'')+[...new Set([0,25,50,100,200,500,+v||0])].sort((a,b)=>a-b).map(n=>`<option value="${n}"${n===cur?' selected':''}>${n||'Nothing'}${x}</option>`).join('');}
+function facKeepSet(rec,v){if(v==='o'||!+v&&!facOrd())delete rec.kp;else rec.kp=+v;}
 function facClose(){const el=$('facPanel');if(el)el.hidden=true;FAC.open=null;canvas.focus();try{lockPointer();}catch(e){}}
 addEventListener('keydown',e=>{if(FAC.open&&(e.code==='Escape'||e.code==='KeyE'||e.code==='Use')){e.preventDefault();e.stopImmediatePropagation();facClose();}},true);
 /* ---------- conveyor belts as runs (the user's rules): a click puts one square down, clicking it again builds it, clicking somewhere else makes it reach there; it follows the clicks straight, curved, or
@@ -18770,7 +18772,7 @@ function facStep(dt){
     if(N.kind==='drill'||N.kind==='loader'){R.emit-=dt;if(R.emit>0||!N.outB.length)continue;
       if(N.kind==='drill'){if(give('stone'))R.emit=N.rec.type==='mexcav'?2:4;}
       else if(R.q.length||N.fed){if(R.q.length&&give(R.q[0])){R.q.shift();R.blink=.25;}}
-      else{const res=N.rec.res||'stone';if(CREATIVE||(profile.res[res]||0)>(N.rec.kp||0)){const l=give(res);if(l){if(!CREATIVE)profile.res[res]--;facEv&&facEv('load',N,res,1);FAC.dirtyProf=1;R.blink=.25;R.emit=.85/l.v;}}else R.emit=1;}}}
+      else{const res=N.rec.res||'stone';if(CREATIVE||(profile.res[res]||0)>facLeave(N.rec)){const l=give(res);if(l){if(!CREATIVE)profile.res[res]--;facEv&&facEv('load',N,res,1);FAC.dirtyProf=1;R.blink=.25;R.emit=.85/l.v;}}else R.emit=1;}}}
   for(const l of FAC.lanes)for(const x of l.items)if(x.o&&(x.o.t+=dt)>=x.o.T)x.o=null;for(let i=FAC.eat.length-1;i>=0;i--)if((FAC.eat[i].a+=dt)>=FAC.eat[i].T)FAC.eat.splice(i,1);
   for(let i=FAC.fall.length-1;i>=0;i--){const f=FAC.fall[i];f.a+=dt;if(f.a<f.T)continue;FAC.fall.splice(i,1);if(f.N){facTake(f.N,f.t,true,0);facThunk(f);}else if(f.l){if(f.l.items.every(q=>Math.abs(q.d-f.at)>.02)){const o=objs.items.get(f.from),x=facPut(f.l,f.t,f.at);if(o)facHop(x,f.l,_fo.set(f.e[0]+f.d[0]*f.v*f.T,f.e[1]-3.5*f.T*f.T,f.e[2]+f.d[1]*f.v*f.T).applyMatrix4(o.matrixWorld),.22,.05);}else facBack(f.t,1);facThunk(f);}else facBack(f.t,1);}}
 var FTH=0;function facThunk(f){const o=objs.items.get(f.N?f.N.k:f.l.N.k);if(!o||FAC.clock-FTH<.09)return;const k=hearK(o.getWorldPosition(new V3()),9);if(k>.03){FTH=FAC.clock;try{sample('impact-light-soft',{g:.30*k,rate:.9+.4*Math.random()});}catch(e){}}}
@@ -19000,7 +19002,7 @@ function facCfg(rec){const k=ITEM_BY[rec.type].fac;
   if(k==='smart')return[['Left',0],['Ahead',1],['Right',2]].map(([n,i])=>`<label class="bpf"><span>${n}</span><select data-f="${i}">${smartOpts((rec.fl||[])[i]||'any')}</select></label>`).join('');
   if(k==='s2')return`<div class="bpt"><span>Ways out</span>${[['','Left + right'],['a','Left + ahead'],['b','Ahead + right']].map(([w,n])=>`<button data-b="y:${w}" class="${(rec.wy||'')===w?'on':''}">${n}</button>`).join('')}</div>`;
   if(k==='merge')return`<div class="bpt"><span>Goes first</span>${[['-','In turn'],[2,'Left'],[0,'Behind'],[1,'Right']].map(([i,n])=>`<button data-b="p:${i}" class="${(rec.pr??'-')===i?'on':''}">${n}</button>`).join('')}</div>`;
-  if(facMakes(k)||k==='loader'){const cur=k==='loader'?rec.res||'stone':facRec(k,rec).id,L=k==='loader'?facPick(cur).map(t=>[t,FAC_GOODS[t].n+(CREATIVE?'':` · you have ${fmt(profile.res[t]||0)}`)]):facList(k).map(r=>[r.id,facNote(r)]);return`<label class="bpf"><span>${k==='loader'?'Loads':'Makes'}</span><select data-q="${k==='loader'?'res':'recipe'}">${L.map(([t,n])=>`<option value="${t}"${t===cur?' selected':''}>${n}</option>`).join('')}</select></label>${k==='loader'&&!CREATIVE?`<label class="bpf"><span>Leaves</span><select data-q="kp">${keepOpts(rec.kp).replace(/<\/option>/g,' in the bag</option>')}</select></label>`:''}`;}return'';}
+  if(facMakes(k)||k==='loader'){const cur=k==='loader'?rec.res||'stone':facRec(k,rec).id,L=k==='loader'?facPick(cur).map(t=>[t,FAC_GOODS[t].n+(CREATIVE?'':` · you have ${fmt(profile.res[t]||0)}`)]):facList(k).map(r=>[r.id,facNote(r)]);return`<label class="bpf"><span>${k==='loader'?'Loads':'Makes'}</span><select data-q="${k==='loader'?'res':'recipe'}">${L.map(([t,n])=>`<option value="${t}"${t===cur?' selected':''}>${n}</option>`).join('')}</select></label>${k==='loader'&&!CREATIVE?`<label class="bpf"><span>Leaves</span><select data-q="kp">${keepOpts(rec.kp,' in the bag')}</select></label>`:''}`;}return'';}
 /* does what a button of facCfg says; the thing's key afterwards, or null */
 function facCfgDo(key,rec,b){const[w,v]=(b||'').split(':');
   if(w==='m')return facRemake(key,rec,{path:{...rec.path,m:v}});if(w==='d')return facRemake(key,rec,{td:+v||null});if(w==='h')return facRemake(key,rec,{rh:Math.round(cl(liftH(rec)+ +v*BELT_UP,LIFT_MIN,LIFT_MAX)*100)/100});
@@ -19010,7 +19012,7 @@ function facCfgDo(key,rec,b){const[w,v]=(b||'').split(':');
   if(w==='more'){const N=FAC.nodes.get(key),p=N&&(N.walk?N.wp[1]:N.outs[0]);setTool('look');itemType=rec.type;tab='home';setTool('item');if(p&&!p.on){btReset();const F=LF.get(rec.lot),x=p.x/BSQ+p.dx*.5,y=p.y/BSQ+p.dy*.5,base=btBase(F,rec.lot,x,y);Object.assign(BT,{on:true,w:here(),lot:rec.lot,l:lvl,type:rec.type,base,Q:[[x,y,Math.round((p.h-FAC_Y-base)*1e4)/1e4]],a:[p.dx,p.dy],rev:false});BT.h=Math.max(0,BT.Q[0][2]);hoverKey='~';beltPan();}else toast('Its end leads somewhere already · start a new belt where you like');return'gone';}
   return key;}
 /* a maker's recipe or what a loader loads; what's inside for the old recipe goes back to your bag */
-function facChoose(rec,q,v){if(q==='kp'){if(+v)rec.kp=+v;else delete rec.kp;return;}const N=[...FAC.nodes.values()].find(N=>N.rec===rec);if(q==='recipe'&&N&&facRec(N.kind,rec).id!==v){for(const[k,n]of Object.entries(N.R.inv||{}))facBack(k,n);N.R.inv={};}rec[q]=v;/* what's left on the belts of the old goods would block them for ever */if(q==='recipe'&&N){for(const l of FAC.lanes)l.us=null;facSweep(FAC.lanes.filter(l=>l.N.lot===N.lot));N.R.old=0;}}
+function facChoose(rec,q,v){if(q==='kp'){facKeepSet(rec,v);return;}const N=[...FAC.nodes.values()].find(N=>N.rec===rec);if(q==='recipe'&&N&&facRec(N.kind,rec).id!==v){for(const[k,n]of Object.entries(N.R.inv||{}))facBack(k,n);N.R.inv={};}rec[q]=v;/* what's left on the belts of the old goods would block them for ever */if(q==='recipe'&&N){for(const l of FAC.lanes)l.us=null;facSweep(FAC.lanes.filter(l=>l.N.lot===N.lot));N.R.old=0;}}
 /* what it was still making of the old goods comes out later: that goes back to your bag too, till a while after the last of it (N.R.old counts the seconds) */
 function facOld(){for(const N of FAC.nodes.values()){const R=N.R;if(R.old==null)continue;const rc=facRec(N.kind,N.rec),left=R.busy>0&&R.doing&&R.doing!==rc.id||R.out>0&&R.made!==facGood(rc);facSweep(N.outB);if(left)R.old=0;else if(++R.old>12)delete R.old;}}
 /* once a second: what waits at a maker that has no use for it. One nobody has set yet starts on what it's brought; one that's set to something else says so, once */
@@ -38270,7 +38272,7 @@ const SV={init(S){Object.assign(S.x,{O:S.x.O||[],Od:[],sx:0,tl:0,has:[],sl:[-.34
   marks(S){const x=S.x,M=[],up=isUp(),me=x.Od.filter(o=>o.st==='me'),mx=S.sk>=2?2:1,easy=S.lv<4;if(!up)return[liftMark(S,1)];const hs=BOL.spots.hotel.find(s=>s.k==='hatch1');
     for(const o of x.Od){if(o.st==='up'&&me.length<mx)M.push({p:hs.p,m:BHS.up(o.hp,.42),t:dn(o.d),a:'Take it',ic:`<img src="${RSP.pic(o.d)}" alt="">`,lb:easy&&S.sk<3?''+o.r.n:'',hurry:cl(o.t/o.pat),edge:me.length?0:1,d:o,r:2.1});}
     if(me.length){const r=bhfIn(...bhfXZ(BHS.me()));for(const o of x.Od)if(o.st!=='eat'&&o.r!==r&&(me.includes(o)&&easy||!easy))M.push(roomMark(o.r,{ic:I.bell,hurry:cl(o.t/o.pat),edge:1}));if(r&&x.who[r.n])M.push({p:r.p.desk.p,m:BHS.up(r.deskAt,.4),t:'Room '+r.n,a:'Serve it',ic:I.bell,c:'#8fe08a',rm:r,r:2.1});}return M;},
-  use(S,m){const x=S.x;if(m.lift!=null){BHF.ride(m.lift);return;}if(m.d){const o=m.d;if(o.st!=='up')return;o.st='me';o.sl=null;SV.arms(S);snd('foley-glass-slide',{g:.4});return;}if(m.rm){const o=x.Od.find(o=>o.st==='me'&&o.r===m.rm);if(!o){BRC.bad(S,{t:'Wrong room'});return;}const q=cl(1.25-o.t/o.pat*.7-x.tl*.4);o.st='eat';o.et=0;o.h.at(o.r.deskAt.clone(),o.r.p.desk.f.clone(),o.r.deskAt.clone().normalize());setR(o.r,{lamp:0});SV.arms(S);snd('ck-ding',{g:.2});
+  use(S,m){const x=S.x;if(m.lift!=null){BHF.ride(m.lift);return;}if(m.d){const o=m.d;if(o.st!=='up')return;o.st='me';o.sl=null;SV.arms(S);snd('foley-glass-slide',{g:.4});return;}if(m.rm){const o=x.Od.find(o=>o.st==='me'&&o.r===m.rm);if(!o){/* once for each room, however often he clicks */const w=x.sw=x.sw||new Set(),L=x.Od.filter(o=>o.st==='me');if(!w.has(m.rm)){w.add(m.rm);BRC.bad(S,{t:'Wrong room'});}else BRC.float(null,'Not here','');snd('impact-light-soft',{g:.4});if(L.length)toast(`This tray says ${L.map(o=>o.r.n).join(' and ')}`);return;}x.sw=null;const q=cl(1.25-o.t/o.pat*.7-x.tl*.4);o.st='eat';o.et=0;o.h.at(o.r.deskAt.clone(),o.r.p.desk.f.clone(),o.r.deskAt.clone().normalize());setR(o.r,{lamp:0});SV.arms(S);snd('ck-ding',{g:.2});
       good(S,{q,tip:(11+(o.star?14:0)+(o.N.name==='Señor Quejido'?-8:0))*(.4+q)});if(o.star)SV.gossip(S);}},
   /* the whole town wants to know who is in there */gossip(S){const Q=[['Psst. Who\'s in that room? Is it her?',[['A guest. With an appetite.',1,'How boring. How professional.'],['The famous Perla Mar!',0,'I KNEW it! Everybody! EVERYBODY!'],['I never look at faces.',.7,'Then what do you look at? Trays?']]],['I\'m from the newspaper. A name, for ten credits?',[['Try the crossword.',1,'Seven letters... “discreet”? That\'s eight.'],['Make it twenty.',0,'Deal! Front page!'],['No comment.',.8,'“No comment”, says staff. That\'s a headline too.']]],['My cousin says there\'s a star upstairs.',[['There are thousands. Go out at night.',1,'Oh, that\'s lovely.'],['Yes. Third door.',0,'Eeeeee!'],['Your cousin sells hats.',.7,'He does. How did you...?']]]];const[q,a]=pick(Q);if(S.ask)return;BRC.ask(S,{n:pick(BHS.NM),q,a,secs:10},v=>{if(v>.5)good(S,{q:v,t:'Discreet',tip:18});else if(v>=0)BRC.bad(S,{t:'The secret is out'});});},
   hud(S){const x=S.x;return x.Od.filter(o=>o.st!=='eat'&&!o.end).slice(0,5).map(o=>`<span class="bhO${o.st==='me'?' on':o.st==='cook'?' ck':''}"><b>${o.r.n}</b><img src="${RSP.pic(o.d)}" alt="${dn(o.d)}"></span>`).join('')+(x.tl>.06?BHS.wob(x.tl):'');},
@@ -38409,7 +38411,7 @@ BRC.def({id:'stadvise',at:'store',n:'Advice',ic:I.ask,lv:2,secs:180,goal:13,star
 const THEME=[['beach','A day at the beach'],['love','Dinner for two'],['party','A birthday party'],['rain','A rainy Sunday'],['jungle','Into the jungle'],['kitchen','The cook is home']],PS=[[0,.74,0],[-.58,.51,.12],[.58,.51,.12],[-.32,.29,.86],[.36,.29,.86]];
 const WD={init(S){const x=S.x;x.th=BHS.shuf(THEME);x.ti=0;x.D=[];x.H=[];x.A=[];x.tt=0;x.cw=6;},theme:S=>S.x.th[S.x.ti%6],pat:S=>70/(.72+.28*S.hard),
   tick(S,dt){const x=S.x;if(x.done>0){x.done-=dt;if(x.done<=0)WD.next(S);return;}x.tt+=dt;if(x.tt>WD.pat(S)){BRC.bad(S,{t:'Too slow'});WD.next(S);}x.cw-=dt;if(x.cw<=0&&(x.N||[]).filter(n=>!n.gone).length<5){x.cw=rnd(8,12);BHS.guest(S,'store',hal(rnd(-3,3),18),function*(N){const a=rnd(-.9,.9),s=hal(PODP[0]+Math.sin(a)*2.3,PODP[1]+Math.cos(a)*2.3,...PODP);yield{go:s};yield{wait:rnd(4,8),pose:pick(['look','think','hips']),f:s.f};yield{go:hal(rnd(-2,2),18)};});}},
-  next(S){const x=S.x;for(const d of x.D)BHS.off(S,d.o);x.D=[];x.ti++;x.tt=0;x.done=0;toast(`Next display: ${WD.theme(S)[1]}`,true);snd('foley-paper-slide',{g:.4});},
+  next(S){const x=S.x;for(const d of x.D)BHS.off(S,d.o);x.D=[];x.ti++;x.tt=0;x.done=0;if(!x.OW)toast(`Next display: ${WD.theme(S)[1]}`,true);snd('foley-paper-slide',{g:.4});},
   marks(S){const x=S.x;if(x.pk||x.done>0)return[];const M=AD.marks(S,{all:1}).filter(m=>!m.back);for(const m of M)m.far=30;M.push({p:hp(...PODP),m:hp(PODP[0],PODP[1],1.5),t:WD.theme(S)[1],a:x.H.length?'Put it on show':'',ic:I.star,c:x.H.length?'#8fe08a':'#ffd84a',hurry:cl(x.tt/WD.pat(S)),edge:x.H.length?1:0,pod:1,r:2.8});return M;},
   use(S,m){const x=S.x;if(!m.pod)return AD.use(S,m);const T=WD.theme(S)[0];for(const g of x.H.splice(0)){if(x.D.length>=5)break;if(!g.t.includes(T)||x.D.some(d=>d.g===g)){BRC.bad(S,{t:g.n+'?'});continue;}const s=PS[x.D.length],p=hp(PODP[0]+s[0],PODP[1]+s[2],s[1]-.14);x.D.push({g,o:BHS.put(S,GM.full[g.d],p,hal(PODP[0],PODP[1],PODP[0]+s[0]*.6,PODP[1]+3).f)});good(S,{p:BHS.up(p,.5),q:cl(1.15-x.tt/WD.pat(S)*.5),t:g.n,tip:5});}AD.hands(S);snd('impact-light-soft',{g:.4,rate:.9});if(x.D.length===WD.need(S)){x.done=3.4;good(S,{q:1,t:'What a window!',tip:24,n:2});snd('bol-cheer',{g:.3,dur:3});for(const N of x.N||[])if(!N.gone&&BHS.near(N.p,14)){N.cmd={wait:3,pose:'clap'};N.mood=1;}}},
   need:S=>S.lv>=4?5:4,hud(S){return AD.hud(S)+`<b class="bhT">${S.x.D.length}/${WD.need(S)}</b>`;}};
@@ -39059,11 +39061,11 @@ BSU.L.walk={n:'A sleepwalker',for:['hohouse','hoserv','hoboss'],lv:1,can:S=>free
 const KNOCK=['Hello? It\'s very dark and I\'m very handsome.','I\'ve told myself all my jokes.','Is this the slow lift?','I pressed everything. Twice.'];
 BSU.L.lift={n:'The lift is stuck',for:UPS,lv:0,can:S=>!BHF.go,
  start(S,e){e.st=0;e.kn=0;e.t=0;snd('mechanical-slider-heavy',{g:.5,rate:.7});snd('impact-heavy-soft',{g:.4,at:.5});S.x.stuck=1;BRC.float(null,'The lift is stuck!','bad');BSU.say('In the lift',pick(KNOCK));},
- at:()=>BHF.isUp()?W().lift1():W().lroom(),
- tick(S,e,dt){e.t+=dt;e.kn-=dt;if(!e.out&&e.kn<0){e.kn=rnd(2.2,4);const p=this.at().p;for(let i=0;i<3;i++)setTimeout(()=>{if(BRC.on===S&&!e.out)bolShot('car-wood',BHS.up(p,1.2),13,.45,.8);},i*230);}if(e.N&&e.N.gone||e.out&&e.t>e.out+25)e.done=1;},
- marks(S,e){return e.out?[]:[{sur:1,p:this.at().p,h:1.5,r:2,edge:1,c:PINK,t:'Stuck lift',a:e.st?'Bring it level':'Turn the crank',ic:IC.crank}];},
+ pos:()=>BHF.isUp()?W().lift1():W().lroom(),
+ tick(S,e,dt){e.t+=dt;e.kn-=dt;if(!e.out&&e.kn<0){e.kn=rnd(2.2,4);const p=this.pos().p;for(let i=0;i<3;i++)setTimeout(()=>{if(BRC.on===S&&!e.out)bolShot('car-wood',BHS.up(p,1.2),13,.45,.8);},i*230);}if(e.N&&e.N.gone||e.out&&e.t>e.out+25)e.done=1;},
+ marks(S,e){return e.out?[]:[{sur:1,p:this.pos().p,h:1.5,r:2,edge:1,c:PINK,t:'Stuck lift',a:e.st?'Bring it level':'Turn the crank',ic:IC.crank}];},
  use(S,e){if(!e.st){BRC.verb(S,{k:'mash',n:16,t:'Turn the crank',snd:'mechanical-ratchet-heavy'},q=>{if(q<.2||!S.on)return;e.st=1;});return;}
-  BRC.verb(S,{k:'fill',t:'Level with the floor',snd:'mechanical-slider-heavy',zone:.15},q=>{if(!S.on)return;if(q<.3){BRC.float(null,pick(['Too high! “Ouch!”','“I can see your shoes!”']),'bad');return;}const s=this.at(),up=BHF.isUp(),w=W();S.x.stuck=0;e.out=e.t;snd('ck-ding',{g:.4});snd('mechanical-latch-light',{g:.4,at:.2});
+  BRC.verb(S,{k:'fill',t:'Level with the floor',snd:'mechanical-slider-heavy',zone:.15},q=>{if(!S.on)return;if(q<.3){BRC.float(null,pick(['Too high! “Ouch!”','“I can see your shoes!”']),'bad');return;}const s=this.pos(),up=BHF.isUp(),w=W();S.x.stuck=0;e.out=e.t;snd('ck-ding',{g:.4});snd('mechanical-latch-light',{g:.4,at:.2});
    e.N=BHS.guest(S,'hotel',up?w.st1(s.p,s.f):{p:s.p,f:s.f.clone().negate()},function*(N){if(up)N.V=BHF.V;N.mood=1;yield{wait:2.6,pose:'cheer',each:()=>{N.mood=1;}};if(up){const r=pick(BHF.rooms);yield{go:w.st1(r.p.do.p,r.p.do.f)};yield{until:()=>!BHF.on||!BHS.near(N.p,6),pose:'look'};}else yield*w.outside(N);},{reg:pick(BHS.REG)});if(up)BHF.V.L.push(e.N);done(S,e,{q,n:2,p:BHS.up(s.p,1.9),t:'Free at last!',tip:22,w:e.t<14?'In a hurry':''});e.done=0;});},
  end(S){S.x.stuck=0;}};
 /* ---- a pillow fight: two children in a free room, and pillows everywhere ---- */
@@ -39137,10 +39139,10 @@ function*stay(S,N,o){const w=W();yield{go:w.lob(1.98,8.4)};yield{go:w.lob(1.98,5
  N.own={say:o.say,ask:o.ask};yield*BHF.dk.line(S,N);if(!N.key){/* tired of waiting: any free room will do */const r=pick(w.free(S));if(!r){o.out=1;yield*w.outside(N);return;}N.key=r.n;S.x.who[r.n]='in';}
  const r=o.r=BHF.rooms.find(r=>r.n===N.key);o.key=1;o.b.r=r;o.b.st='wait';S.x.B.push(o.b);yield*w.toLift(N);w.upN(N);yield{go:w.st1(r.p.di.p,r.p.di.f)};yield{go:w.st1(r.p.chair.p,r.p.chair.f)};o.up=1;
  yield{until:dt=>{const q=o.sv;N.pose=q&&q.st==='eat'?'hips':(S.t+o.i*3)%9<4?'look':'wait';dyFace(N,q&&q.st==='eat'?r.deskAt:BHS.near(N.p,6)?BHS.me():r.p.win.p,dt);return!S.on;}};}
-BRC.def({id:'hoexam',at:'hotel',n:'The exam: a night alone',ic:I.star,lv:4,secs:330,goal:18,
+BRC.def({id:'hoexam',at:'hotel',n:'The exam: a night alone',ic:I.star,lv:4,secs:330,goal:23,
  start(S){const x=S.x,w=W();w.fresh(S);BHF.bag.init(S);BHF.hk.init(S);for(const j of x.Q){BHF.hk.close(S,j);}/* the exam makes its own mess */for(const j of x.Q)BHS.off(S,j.lost&&j.lost.o);x.Q=[];BHF.sv.init(S);Object.assign(x,{hx:1e9,next:1e9,sx:1e9,noSp:1,H:[],pl:{on:0},ph:0,A:[],cash:0});BHF.dk.init(S);x.noSp=1;w.clerk(false);S.goalK=1/S.hard;
   x.OW=OWN.map(([id,say,,ask,d,bag],i)=>({id,say,ask,d,bag,i,slot:x.slot[i]}));BHF.dk.sit(S);toast('“The house is yours tonight. I\'m only going to close my eyes for a moment.” Don Ernesto',true,5200);},
- tick(S,dt){const x=S.x,w=W();BHS.sweep(S);if(S.pre>2.4)return;const n=x.OW.filter(o=>o.N).length;if(n<4&&S.t>n*9){const o=x.OW[n];o.N=look(BHS.guest(S,'hotel',w.lob(BHS.rnd(-2,2),n?12:7.5),N=>stay(S,N,o)),o.id);o.N.item=6;o.N.sp=2.1;}
+ tick(S,dt){const x=S.x,w=W();BHS.sweep(S);if(S.pre>2.4)return;const n=x.OW.filter(o=>o.N).length;if(n<4&&(S.t>n*4||!x.OW.some(o=>o.N&&!o.key&&!o.out))){const o=x.OW[n];o.N=look(BHS.guest(S,'hotel',w.lob(BHS.rnd(-2,2),n?9:6.6),N=>stay(S,N,o)),o.id);o.N.item=6;o.N.sp=2.1;}
   BHF.dk.tick(S,dt);x.occ=[];if(x.ph===0&&n===4&&x.OW.every(o=>o.key||o.out)){x.ph=1;x.pt=S.t;if(x.at)BHF.dk.leave(S);toast('Four guests, four suitcases, four empty stomachs',true,4200);}
   BHF.bag.tick(S,dt);BHF.sv.tick(S,dt);BHF.hk.tick(S,dt);
   for(const o of x.OW){if(!o.b||!o.r)continue;/* supper: once the case is there, or lost */if(o.up&&!o.sv&&(o.b.st==='done'||o.b.st==='gone')&&!x.OW.some(q=>q.nx>S.t)){o.nx=S.t+5;o.sv=BHF.sv.call(S,0,{r:o.r,d:o.d,N:o.N});o.sv.pat=130;}if(!x.who[o.r.n])x.who[o.r.n]='in';}
@@ -39227,7 +39229,7 @@ for(const id of[...HALL,'sttill'])BSU.wrap(id);
 const OWN=[['food','lamp','I cook till late, and lately I salt my own fingers. I need to SEE.','More light, less salt. ¡Gracias!'],['hotel','teapot','A guest has complained that the tea comes in a bucket.','Exquisite. The bucket may retire.'],['zoo','ball','For the capybara. Round, soft, and it mustn\'t mind being sat on.','They will love it. Then sit on it.'],['park','drum','When the big wheel stops I want everybody to HEAR that it stops!','BOOM! I mean: thank you!']];
 const look=(N,id)=>{const D=MGR_DEF[id],l={hat:0,...D.look};for(const k of['hair','fl','fem','hat','gait','mood'])if(l[k]!=null)N[k]=l[k];N.kid=0;N.sc=1;if(l.build)pBuild(N,l.build);l.cols.forEach((c,j)=>N.cols[j]=c);N.name=D.n;return N;};
 const AT=[[0,3.4],[-1.2,6],[1.2,6],[0,-5.2]];
-BRC.def({id:'stexam',at:'store',n:'The exam: a day alone',ic:I.star,lv:4,secs:330,goal:21,
+BRC.def({id:'stexam',at:'store',n:'The exam: a day alone',ic:I.star,lv:4,secs:330,goal:25,
  start(S){const x=S.x,w=W();BHM.wd.init(S);BHM.ad.init(S);BHM.st.init(S);BHM.tl.init(S);Object.assign(x,{an:1e9,HP:[],pl:{on:0},mgr:1,noSp:1,cash:0,ph:1,dr:12,cr:.5});x.th=null;w.clerk(false);S.goalK=1/S.hard;x.OW=OWN.map(([id,k,say,ty],i)=>({id,g:BHM.goods.find(g=>g.k===k),say,ty,i}));toast('“You\'ve got two hands, four customers and eight stands. I\'ve got a deckchair.” Pilar',true,5200);},
  tick(S,dt){const x=S.x,w=W();BHS.sweep(S);if(x.ph===1){if(!x.at)BHM.st.tick(S,dt);/* while you're at the till the stands wait, and nothing goes off */x.sh=9;if(x.dr<9&&!x.slo){x.slo=1;x.dr+=3;}else if(x.dr>=9)x.slo=0;if(S.t>150)x.dr=9;
    for(const o of x.OW)if(!o.a&&(S.t>[4,34,72,112][o.i]||S.t>4&&x.OW.slice(0,o.i).every(q=>q.st))&&!x.OW.some(q=>q.a&&S.t-q.t0<9)){o.t0=S.t;const a=o.a={at:AT[o.i],g:o.g,reg:null,t:0,pat:190,st:'come',r:0,flip:0,t0:1};
@@ -39238,7 +39240,7 @@ BRC.def({id:'stexam',at:'store',n:'The exam: a day alone',ic:I.star,lv:4,secs:33
   BHM.tl.tick(S,dt);},
  marks(S){const x=S.x;if(x.pk||x.at)return[];if(x.ph===2)return x.fin?[]:BHM.wd.marks(S).map(m=>({...m,by:BHM.wd}));const M=BHM.mg.marks(S),q=x.OW.some(o=>o.st==='pay'&&!o.end);if(!x.H.length&&!BHM.st.mine(S).length&&q)M.push(...BHM.tl.marks(S).map(m=>({...m,by:{use:()=>BHM.tl.sit(S)},c:'#ffb0d0',a:'Sit down'})));return M;},
  use(S,m){if(m.by&&m.a)m.by.use(S,m);},key(S,c){return S.x.at?BHM.tl.key(S,c):W().pkKey(S,c);},
- hud(S){const x=S.x;return x.at?`<b class="bhT">₵${x.cash||0}</b>`:x.ph===2?BHM.wd.hud(S):x.H.length?BHM.ad.hud(S):`<b class="bhT">${x.OW.filter(o=>o.end).length}/4</b>`+BHM.st.hud(S);},
+ hud(S){const x=S.x;return x.at?`<b class="bhT">₵${x.cash||0}</b>`:x.fin?'':x.ph===2?BHM.wd.hud(S):x.H.length?BHM.ad.hud(S):`<b class="bhT">${x.OW.filter(o=>o.end).length}/4</b>`+BHM.st.hud(S);},
  end(S){BRC.prize(S,'at the store');S.x.pk=null;BHM.tl.out(S);S.x.till=0;W().clerk(true);W().fin(S);}});
 /* what an owner says is the riddle */{const t0=BHM.ad.use;BHM.ad.use=function(S,m){const o=S.x.OW&&m.ad&&S.x.OW.find(o=>o.a===m.ad);if(!o)return t0.call(this,S,m);if(m.ad.st==='new'||!S.x.H.length){m.ad.st='told';BSU.say(MGR_DEF[o.id].n,o.say);return true;}const r=t0.call(this,S,m);if(m.ad.ok)BSU.say(MGR_DEF[o.id].n,o.ty);return r;};}
 BRC.GOLD.store=['goldS','Golden till','stexam','bgtill'];BRC.perk({at:'store',lv:5,t:'Two surprises in a shift'});}
@@ -68120,24 +68122,26 @@ const step=(dt,I)=>{const top=carTop(),wetD=surfAt()-near(()=>groundH(CAR.p)),de
  for(let i=0;i<4;i++){const[x,z]=CARM.wheel[i],yw=CAR.y+z*CAR.th+x*CAR.ph,c=Math.min(.20,CAR.G[i]-yw),vw=CAR.vy+z*CAR.vt+x*CAR.vp;C0[i]=c;let f=0;if(c>-.13){n++;f=g/4+(deep?14:38)*c+(c>.09?420*(c-.09):0)-(deep?1.6:2.1)*vw;if(f<0)f=0;}Fz+=f;Mt+=f*z;Mp+=f*x;CAR.sus[i]=cl(c,-.13,.10);}
  CAR.on4=n;const grip=n/4;
  /* engine, brakes, steering */
- const v0=CAR.v;let a=0;CAR.thr=ez(CAR.thr,I.f>0?1:0,dt*7);const back=I.f<0;CAR.brk=ez(CAR.brk,(back&&CAR.v>.5)||(I.f>0&&CAR.v<-.5)||I.stop?1:0,dt*10);
+ const v0=CAR.v,sp0=Math.abs(v0);let a=0;CAR.thr=ez(CAR.thr,I.f>0?1:0,dt*7);const back=I.f<0;CAR.brk=ez(CAR.brk,(back&&CAR.v>.5)||(I.f>0&&CAR.v<-.5)||I.stop?1:0,dt*10);
  if(I.f>0&&CAR.v>-.5)a+=deep?0:(CAR.v<top*.35?6.4:5)*Math.max(0,1-Math.pow(Math.max(0,CAR.v)/top,2.2));else if(I.f>0)a+=11;
  if(back&&CAR.v>.5)a-=12;else if(back)a-=deep?3.2:4.6*Math.max(0,1+CAR.v/(deep?1.8:Math.min(5,top*.5)));
- if(I.stop&&Math.abs(CAR.v)>.05)a-=Math.sign(CAR.v)*7;if(I.hb)a-=Math.sign(CAR.v)*Math.min(5.5,Math.abs(CAR.v)*6);
- a-=(I.f?0:.9)*Math.tanh(CAR.v*3)+.012*CAR.v*Math.abs(CAR.v);if(deep)a-=CAR.v*2.6;a*=grip;if(!deep&&(CAR.gk??1)<1){const m=GR*CAR.gk;a=cl(a,-m*1.05,m*.95);}
+ if(I.stop&&Math.abs(CAR.v)>.05)a-=Math.sign(CAR.v)*7;if(I.hb)a-=Math.sign(CAR.v)*Math.min(I.s&&sp0>2?3.4:5.5,Math.abs(CAR.v)*6);
+ a-=(I.f?0:.9)*Math.tanh(CAR.v*3)+.012*CAR.v*Math.abs(CAR.v);if(deep)a-=CAR.v*2.6;a*=grip;if(CAR.jt)a=0;if(!deep&&(CAR.gk??1)<1){const m=GR*CAR.gk;a=cl(a,-m*1.05,m*.95);}
  {/* downhill */const s=((CAR.G[0]+CAR.G[1])-(CAR.G[2]+CAR.G[3]))/2/CARM.WB,s1=((CAR.G[0]+CAR.G[2])-(CAR.G[1]+CAR.G[3]))/2/1.3;if(n&&!deep&&(Math.abs(CAR.v)>.15||I.f||Math.abs(s)>.35)){a-=g*.62*cl(s,-.9,.9)*grip;if(Math.abs(s1)>.3)CAR.u-=g*.5*s1*dt;}}
  CAR.v+=a*dt;if(!I.f&&!deep&&Math.abs(CAR.v)<.12)CAR.v=0;
  const sp=Math.abs(CAR.v);CAR.st=ez(CAR.st,I.s,dt*(I.s?5.5:7.5)*(1-.35*clamp1(sp/15)));
- const gk=deep?1:CAR.gk??1,mu=(I.hb?4.2:GR)*gk*grip,lock=CARM.lock/(1+Math.pow(sp/7.5,1.6)*.9);let want=CAR.v*Math.tan(lock*CAR.st)/CARM.WB*(I.hb&&sp>2.5?1.9:1);/* on snow it turns more than it goes round: the tail comes out */const lim=(I.hb?1.7:1)*GR*Math.min(1,gk*1.45)/Math.max(1.2,sp);want=cl(want,-lim,lim);if(grip>0)CAR.w=ez(CAR.w,want,dt*(I.hb?4.5:9)*grip);else if(CAR.air>.08&&!deep)/* in the air he can spin it */CAR.w=cl(CAR.w+I.s*13*dt,-5.2,5.2);
+ const gk=deep?1:CAR.gk??1,mu=(CAR.jt?.3:I.hb?3.6:GR)*gk*grip,lock=CARM.lock/(1+Math.pow(sp/7.5,1.6)*.9);let want=CAR.v*Math.tan(lock*CAR.st)/CARM.WB*(I.hb&&sp>2.2?2.5:1);/* on snow it turns more than it goes round: the tail comes out */const lim=(I.hb?2.15:1)*GR*Math.min(1,gk*1.45)/Math.max(1.2,sp);want=cl(want,-lim,lim);if(grip>0)CAR.w=ez(CAR.w,want,dt*(I.hb?7:9)*grip);else if(CAR.air>.08&&!deep)/* in the air he can spin it */CAR.w=cl(CAR.w+I.s*13*dt,-5.2,5.2);
+ /* out of reverse with the handbrake: the nose whips round and it rolls on forwards */
+ if(!CAR.jt&&I.hb&&I.s&&CAR.v<-2.2&&grip>.7&&!deep)CAR.jt={s:-I.s,a:0,k:Math.max(3,-CAR.v)};if(CAR.jt){const J=CAR.jt,e=1-J.a/2.95;if(e<=0){CAR.jt=null;CAR.v=Math.max(CAR.v,J.k*.85);CAR.u*=.3;}else if(CAR.hit.t<.1||grip<.5||deep||J.a>.6&&sp+Math.abs(CAR.u)<.7){CAR.jt=null;}else{CAR.w=ez(CAR.w,J.s*(1.2+5.2*Math.min(1,e*2.4)),dt*11);J.a+=Math.abs(CAR.w)*dt;}}
  /* turning takes the speed sideways; the tyres bring it back as well as they can */
- const dw=CAR.w*dt,v1=CAR.v*Math.cos(dw)+CAR.u*Math.sin(dw),u1=CAR.u*Math.cos(dw)-CAR.v*Math.sin(dw);CAR.v=v1;CAR.u=u1;const m=mu*dt,du=cl(-CAR.u,-m,m);CAR.u+=du;if(Math.abs(CAR.u)<.002)CAR.u=0;CAR.v+=Math.sign(CAR.v)*Math.abs(du)*.45*(I.hb?.7:1);CAR.slip=ez(CAR.slip,grip*clamp1(Math.abs(CAR.u)/2.6+(I.hb&&sp>1.5?.5:0)),dt*9);
+ const dw=CAR.w*dt,v1=CAR.v*Math.cos(dw)+CAR.u*Math.sin(dw),u1=CAR.u*Math.cos(dw)-CAR.v*Math.sin(dw);CAR.v=v1;CAR.u=u1;const m=mu*dt,du=cl(-CAR.u,-m,m);CAR.u+=du;if(Math.abs(CAR.u)<.002)CAR.u=0;CAR.v+=Math.sign(CAR.v)*Math.abs(du)*(I.hb?.62:.45);CAR.slip=ez(CAR.slip,grip*clamp1(Math.abs(CAR.u)/2.6+(I.hb&&sp>1.5?.5:0)),dt*9);
  if(sp>top*1.08)CAR.v*=1-dt;
  turn(dw);go(CAR.u*dt,CAR.v*dt);
  /* bumps */
  const all=(CAR.rn=(CAR.rn||0)+1)%3===0||Math.abs(CAR.v)<1||CAR.hit.t<.5;/* the end that leads every step, the rest every third */near(()=>{let left=0;for(let it=0;it<3;it++){let b=null,bp=1e-3;for(const q of RING){if(!all&&q[1]*CAR.v<.9)continue;const p=penAt(q[0],q[1]);if(p>bp){bp=p;b=q;}}left=b?bp:0;if(!b)break;bump(b,bp);}CAR.jam=left>.03?(CAR.jam||0)+dt:0;loadBump();});
  corner(dt,I);
  /* the body: gravity less what the speed round the ball takes off it, the springs, squat and dive, leaning out of bends */
- const acc=(CAR.v-v0)/dt;CAR.vy+=(Fz-g+Math.min(g*.55,CAR.v*CAR.v/R))*dt;CAR.vt+=(Mt/1.05+cl(acc,-14,8)*.62*grip-CAR.vt*(n?1.2:.5)-(n?0:CAR.th*1.5))*dt;CAR.vp+=(Mp/.52+cl(CAR.v*CAR.w,-12,12)*1.05*grip-CAR.vp*(n?1.2:.5)-(n?0:CAR.ph*1.5))*dt;
+ const acc=(CAR.v-v0)/dt;CAR.ac=CAR.jt?0:acc;CAR.vy+=(Fz-g+Math.min(g*.55,CAR.v*CAR.v/R))*dt;CAR.vt+=(Mt/1.05+cl(acc,-14,8)*.62*grip-CAR.vt*(n?1.2:.5)-(n?0:CAR.th*1.5))*dt;CAR.vp+=(Mp/.52+cl(CAR.v*CAR.w,-12,12)*1.05*grip-CAR.vp*(n?1.2:.5)-(n?0:CAR.ph*1.5))*dt;
  CAR.vy=Math.min(CAR.vy,6.5*Math.sqrt(FPG.g));CAR.vt=cl(CAR.vt,-4,4);CAR.vp=cl(CAR.vp,-4,4);CAR.y+=CAR.vy*dt;CAR.th=cl(CAR.th+CAR.vt*dt,-.75,.75);CAR.ph=cl(CAR.ph+CAR.vp*dt,-.6,.6);{let lo=-1e9;for(let i=0;i<4;i++){const[x,z]=CARM.wheel[i];lo=Math.max(lo,Math.min(CAR.G[i],CAR.y+z*CAR.th+x*CAR.ph+.5)-.17-z*CAR.th-x*CAR.ph);}if(CAR.y<lo){CAR.y=lo;if(CAR.vy<0)CAR.vy*=-.12;}}
  if(n<1)CAR.air+=dt;else{if(CAR.air>.35)thud(CAR.air);CAR.air=0;}
  for(let i=0;i<4;i++){const lk=I.hb&&i>1&&sp>1;CAR.roll[i]=(CAR.roll[i]+(lk?0:(n?CAR.v:CAR.thr*top*(i>1?1:.4))/CARM.r)*dt)%6283.2;}
@@ -68155,8 +68159,9 @@ const gears=(dt,top,n)=>{const k=Math.abs(CAR.v)/top,T=[0,.22,.45,.72,1.02];let 
 const at3=p=>Math.round((p[0]*7+p[1]*13+p[2]*17)*1e5);
 carPose=(o,rec)=>{if(!o||!rec||!rec.at||rec.lot||rec.bp)return;if(rec.at[3]!==at3(rec.p)){/* moved with the building tools since: stands as they put it */delete rec.at;return;}const u=_a.set(...rec.p).normalize().clone(),f=_b.set(...rec.f);f.addScaledVector(u,-f.dot(u)).normalize();const t=CAR.th,p=CAR.ph;CAR.th=rec.at[1];CAR.ph=rec.at[2];quat(o.quaternion,u,f.clone());CAR.th=t;CAR.ph=p;o.position.copy(u).multiplyScalar(R+rec.at[0]);};
 {const a0=addObj;addObj=function(kind,key,rec){a0(kind,key,rec);if(kind==='items'&&isCar(rec))carPose(objs.items.get(key),rec);};}
-const show=()=>{const Q=CAR.on,o=Q.o;quat(o.quaternion,U,F);o.position.copy(U).multiplyScalar(R+CAR.y);const r=Q.rec;r.p=[U.x,U.y,U.z];r.f=[F.x,F.y,F.z];r.at=[+CAR.y.toFixed(3),+CAR.th.toFixed(3),+CAR.ph.toFixed(3),at3(r.p)];
- Q.C.set({steer:CAR.st,roll:CAR.roll,sus:CAR.sus,gear:CAR.gear,gas:CAR.thr,brake:CAR.brk,clutch:clamp1(1-(CAR.gT||9)/.22),hand:CAR.hb,lights:CAR.light,stop:CAR.brk>.2?1:0,rev:CAR.gear==='r'?1:0,kmh:Math.abs(CAR.v)*3.6*CAR_K});o.updateMatrixWorld(true);
+const SUS=[0,0,0,0];
+const show=()=>{const Q=CAR.on,o=Q.o;quat(o.quaternion,U,F);o.position.copy(U).multiplyScalar(R+CAR.y);carFeelOn(o);for(let i=0;i<4;i++)SUS[i]=carFeelSus(i);const r=Q.rec;r.p=[U.x,U.y,U.z];r.f=[F.x,F.y,F.z];r.at=[+CAR.y.toFixed(3),+CAR.th.toFixed(3),+CAR.ph.toFixed(3),at3(r.p)];
+ Q.C.set({steer:CAR.st,roll:CAR.roll,sus:SUS,gear:CAR.gear,gas:CAR.thr,brake:CAR.brk,clutch:clamp1(1-(CAR.gT||9)/.22),hand:CAR.hb,lights:CAR.light,stop:CAR.brk>.2?1:0,rev:CAR.gear==='r'?1:0,kmh:Math.abs(CAR.v)*3.6*CAR_K});o.updateMatrixWorld(true);
  fp.p.copy(U);fp.f.copy(F);fp.y=CAR.y;fp.vy=0;fp.gnd=CAR.y;fp.wr=null;fp.roll=null;fp.kick=null;fp.swim=false;};
 const CAR_K=2;/* the dial's numbers: a small planet's 15 m/s feels like more */
 /* ---- in and out ---- */
@@ -68165,7 +68170,7 @@ carNear=()=>{if(!fp||fp.inRocket||fp.board||fp.swim||fp.dive||flight||fp.sit)ret
 carEnter=key=>{const rec=state.items[key],o=objs.items.get(key);if(!isCar(rec)||!o||CAR.on||!fp)return false;const C=o.userData.car;if(!C)return false;
  const q=_b.copy(fp.p).multiplyScalar(R+(fp.y||0)).sub(o.position).applyQuaternion(_q.copy(o.quaternion).invert());if(CAR.fall)CAR.fallEnd();CAR.me=key;CAR.on={key,rec,o,C,ph:'in',side:q.x<0?'r':'l',t:0};
  CAR.p.copy(o.position).normalize();CAR.f.set(0,0,1).applyQuaternion(o.quaternion);if(rec.lot){/* it stood on a lot's grid: from now on it's a free thing */delete rec.lot;delete rec.i;delete rec.j;delete rec.gx;delete rec.gy;delete rec.rot;delete rec.l;const nk='car'+Date.now().toString(36);state.items[nk]=rec;delete state.items[key];objs.items.delete(key);objs.items.set(nk,o);o.userData.key=nk;CAR.on.key=CAR.me=nk;ITMV++;}
- CAR.y=rec.at&&rec.at[0]!=null&&rec.p?rec.at[0]:o.position.length()-R;CAR.y=o.position.length()-R;CAR.th=rec.at?rec.at[1]:0;CAR.ph=rec.at?rec.at[2]:0;CAR.v=CAR.u=CAR.w=CAR.vy=CAR.vt=CAR.vp=0;CAR.thr=CAR.brk=CAR.st=CAR.slip=CAR.air=CAR.wet=0;CAR.t=0;CAR.gN=0;CAR.gear='n';CAR.hb=0;CAR.ly=0;CAR.lp=0;CAR.lt=9;CAR.ck=0;CAR.keys.clear();CAR.hit={t:9,k:0,side:0};NR.t=-9;frame();CAR.good=null;
+ CAR.y=rec.at&&rec.at[0]!=null&&rec.p?rec.at[0]:o.position.length()-R;CAR.y=o.position.length()-R;CAR.th=rec.at?rec.at[1]:0;CAR.ph=rec.at?rec.at[2]:0;CAR.v=CAR.u=CAR.w=CAR.vy=CAR.vt=CAR.vp=0;CAR.thr=CAR.brk=CAR.st=CAR.slip=CAR.air=CAR.wet=0;CAR.t=0;CAR.gN=0;CAR.gear='n';CAR.hb=0;CAR.ly=0;CAR.lp=0;CAR.lt=9;CAR.ck=0;CAR.keys.clear();CAR.hit={t:9,k:0,side:0};NR.t=-9;CAR.jt=null;CAR.ac=0;carFeelReset();frame();CAR.good=null;
  rec.dr=(rec.dr||0)+1;fp.board='car';fp.vy=0;fp.roll=null;fp.wr=null;fp.emote=null;stlThaw();if(typeof carGetIn==='function')carGetIn(CAR.on.key);else carStart(CAR.on.key,CAR.on.side);return true;};
 carStart=(key,side)=>{if(!CAR.on)return;CAR.on.ph='drive';CAR.on.t=0;if(side)CAR.on.side=side;hud(true);};
 carExit=()=>{const Q=CAR.on;if(!Q||Q.ph==='out')return;if(Math.abs(CAR.v)>2.2||CAR.air>.1){CAR.wantOut=1;return;}CAR.wantOut=0;Q.ph='out';Q.t=0;CAR.v=CAR.u=CAR.w=0;if(typeof carGetOut==='function')carGetOut(Q.key);else carLeave();};
@@ -68174,7 +68179,7 @@ const spotOut=()=>near(()=>{const L=[[1.3,-.1],[-1.3,-.1],[1.3,-1.2],[-1.3,-1.2]
 carLeave=()=>{const Q=CAR.on;if(!Q)return;frame();if(CAR.wet>.5&&CAR.good)rescue();const s=spotOut()||{d:dirAt(0,0,V()),h:CAR.y+1.5};CAR.on=null;hud(false);CAR.slip=0;if(fp){fp.board=0;fp.p.copy(s.d);fp.y=s.h;fp.vy=0;fp.gnd=s.h;fp.f.copy(F).addScaledVector(fp.p,-F.dot(fp.p)).normalize();lastP.copy(fp.p);}CAR.light=0;CAR.v=0;try{Q.C.set({lights:0,stop:0,rev:0,kmh:0,gas:0,brake:0,clutch:0,hand:1,gear:'n'});}catch(e){}
  settle(Q);ITMV++;save();};
 /* parked: down on its springs, level with the ground under its wheels */
-const settle=Q=>{const n=60;for(let i=0;i<n;i++)stepStill(1/60);U.copy(CAR.p);quat(Q.o.quaternion,U,F);Q.o.position.copy(U).multiplyScalar(R+CAR.y);Q.rec.p=U.toArray();Q.rec.f=F.toArray();Q.rec.at=[+CAR.y.toFixed(3),+CAR.th.toFixed(3),+CAR.ph.toFixed(3),at3(Q.rec.p)];try{Q.C.set({sus:CAR.sus});}catch(e){}};
+const settle=Q=>{Q.o.scale.setScalar(1);CAR.jt=null;const n=60;for(let i=0;i<n;i++)stepStill(1/60);U.copy(CAR.p);quat(Q.o.quaternion,U,F);Q.o.position.copy(U).multiplyScalar(R+CAR.y);Q.rec.p=U.toArray();Q.rec.f=F.toArray();Q.rec.at=[+CAR.y.toFixed(3),+CAR.th.toFixed(3),+CAR.ph.toFixed(3),at3(Q.rec.p)];try{Q.C.set({sus:CAR.sus});}catch(e){}};
 const stepStill=dt=>{const k=CAR.keep;CAR.v=CAR.u=CAR.w=0;const p=_p0.copy(CAR.p),f=_f0.copy(CAR.f);step(dt,{f:0,s:0,hb:1,stop:1});CAR.p.copy(p);CAR.f.copy(f);frame();CAR.keep=k;},_p0=V(),_f0=V();
 /* at once, no scene: he fell, went to the title, was carried off */
 carDrop=()=>{if(CAR.on)carLeave();};
@@ -68192,7 +68197,7 @@ const drive=dt=>{const Q=CAR.on;if(!Q)return;if(!state.items[Q.key]||!objs.items
   /* wedged into something: out to the nearest free place, with a hop */if(CAR.jam>.9){CAR.jam=0;bang(0,0,1);if(CAR.unjam()){CAR.y+=.5;CAR.v=CAR.u=CAR.w=0;CAR.vy=1.5;bang(0,0,1);}else if(CAR.good)rescue();}
   if(!isFinite(CAR.y)||!isFinite(CAR.v)||!isFinite(CAR.p.x)){if(CAR.good){CAR.y=0;CAR.v=0;rescue();}}
   if(CAR.wantOut&&Math.abs(CAR.v)<1.2&&CAR.air<.05)carExit();}
- if(!CAR.on)return;show();Q.sv=(Q.sv||0)+dt;if(Q.sv>25&&Math.abs(CAR.v)<.5){Q.sv=0;save();}carFx(dt);if(typeof carSound==='function')carSound(dt);hudTick(dt);};
+ if(!CAR.on)return;carFeel(dt);show();Q.sv=(Q.sv||0)+dt;if(Q.sv>25&&Math.abs(CAR.v)<.5){Q.sv=0;save();}carFx(dt);if(typeof carSound==='function')carSound(dt);hudTick(dt);};
 {const h0=boardHover;boardHover=function(dt,gh,surf){if(CAR.on){drive(dt);return;}return h0(dt,gh,surf);};
  const s0=fpStep;fpStep=function(dt,fw,st){if(CAR.on)return;return s0(dt,fw,st);};
  const l0=fpLook;fpLook=function(mx,my){if(!CAR.on)return l0(mx,my);const k=.0025*SET.sens/100;CAR.ly=cl(CAR.ly-mx*k,-3.1,3.1);CAR.lp=cl(CAR.lp-my*k,-.95,.8);if(Math.abs(mx)+Math.abs(my)>.5)CAR.lt=0;};}
@@ -68208,7 +68213,7 @@ const camera3=dt=>{const o=CAR.on.o,first=!fp.tp,sp=Math.abs(CAR.v);if(!CAR.ck){
  if(CAR.lt>1.3&&(sp>1.2||first&&sp>.4)){const k=Math.exp(-dt*(1.6+sp*.12));CAR.ly*=k;CAR.lp*=k;}
  if(first){camE.set(...CARM.eye).applyQuaternion(o.quaternion).add(o.position);const q=_q.copy(o.quaternion);_a.set(0,0,1).applyQuaternion(q);_b.set(0,1,0).applyQuaternion(q);/* his head stays steadier than the car */_b.lerp(U,.45).normalize();_a.applyAxisAngle(_b,cl(CAR.ly+(CAR.keys.has('KeyC')?2.75:0),-2.75,2.75)+CAR.st*.10*clamp1(sp/3));_c.crossVectors(_a,_b).normalize();_a.applyAxisAngle(_c,CAR.lp-.04);camera.position.copy(camE);camera.up.copy(_b);camera.lookAt(camE.add(_a));return;}
  /* swing after the way it goes: in a drift that isn't the way it points */_a.copy(F);if(sp>1){_a.multiplyScalar(Math.abs(CAR.v)).addScaledVector(X,CAR.u*.6);if(_a.lengthSq()>.01)_a.normalize();else _a.copy(F);}camF.addScaledVector(U,-camF.dot(U));if(camF.lengthSq()<1e-4)camF.copy(F);camF.normalize();camF.lerp(_a,1-Math.exp(-dt*(2.2+sp*.32))).addScaledVector(U,-camF.dot(U)).normalize();
- const rev=(fp.front?Math.PI:0)+(CAR.keys.has('KeyC')?Math.PI:0),yaw=CAR.ly+rev;camD=ez(camD,4.7+Math.min(2.4,sp*.17)+(CAR.air>.2?.7:0),dt*3);camT.copy(U).multiplyScalar(R+Math.max(CAR.y,-.6)+1.15);
+ const rev=(fp.front?Math.PI:0)+(CAR.keys.has('KeyC')?Math.PI:0),yaw=CAR.ly+rev;camD=ez(camD,4.7+Math.min(2.4,sp*.17)+(CAR.air>.2?.7:0)+carFeelCam(dt),dt*4);camT.copy(U).multiplyScalar(R+Math.max(CAR.y,-.6)+1.15);
  _b.copy(camF).applyAxisAngle(U,yaw);_c.crossVectors(_b,U).normalize();const el0=cl(-CAR.lp+.27,-.12,1.25),dir=e=>camE.copy(_b0).multiplyScalar(-Math.cos(e)).addScaledVector(U,Math.sin(e));_b0.copy(_b);
  /* never in the ground, a wall or a tower: out along the line as far as it's free; too close to the car's own back, it looks from higher up */
  let L=CAR.cL||0,up=CAR.cU||0;if(!L||(CAR.cn=(CAR.cn||0)+1)%3===0){L=up=0;near(()=>{const it=state.items;state.items={};try{for(let h=0;h<4;h++){const e=Math.min(1.35,el0+h*.33);dir(e);let l=camD;for(let s=2;s<=7;s++){const q=camD*s/7;_a.copy(camT).addScaledVector(camE,q);const r=_a.length();_a.divideScalar(r);if(q>1.1&&fpBlocked(_a,r-R-1.0)>0){l=camD*(s-1)/7-.15;break;}}if(l>L+.4){L=l;up=e-el0;}if(L>3.3)break;}}finally{state.items=it;}});CAR.cL=L;CAR.cU=up;}L=Math.max(1.6,L);
@@ -68298,6 +68303,32 @@ CAR.fallEnd=()=>{const Q=CAR.fall;if(!Q)return;CAR.fall=null;if(CH)CH.removeFrom
  const e0=enterWorld;enterWorld=function(st,k){if(CAR.on)carDrop();if(CAR.fall)CAR.fallEnd();if(state&&state!==st)tmpOut(state);tmpOut(st);return e0.apply(this,arguments);};
  /* the end of a flight writes the world he left by itself (14) */const a0=arrive;arrive=function(){if(CAR.on)carDrop();if(CAR.fall)CAR.fallEnd();tmpOut(state);return a0.apply(this,arguments);};
  const s0=save;save=function(){let T=null;for(const k in state.items)if(state.items[k].tmp&&state.items[k].type==='beetle'){(T=T||{})[k]=state.items[k];delete state.items[k];}try{return s0.apply(this,arguments);}finally{if(T)Object.assign(state.items,T);}};}
+}
+/* ---------- the car: how it feels ----------
+   The driving itself (13zy-car-drive) stays what it is; this is the rubber on top, seen and not driven: a soft second body on springs (FL) that nods when he brakes, rocks back when it stands, sits down on its tail when he
+   pulls away, leans out of bends, and squashes when it lands.  t nose up, p leaning, y sunk, q squashed (1 = as it is); each with its speed (vt vp vy vq).
+   carFeelOn(o) lays it over the model after show() has placed it, the wheels stay on the ground: carFeelSus(i) says how much each has to come up for that. Nothing of it is kept in the save.
+   The camera: opens up with speed (camera.fov, given back exactly), falls behind when he steps on it and runs up when he brakes (carFeelCam), dips at a landing.
+   The turn out of reverse (CAR.jt, in the drive's step): backwards faster than 2.2 m/s, handbrake and a side: it whips round and rolls on forwards. */
+var carFeel,carFeelOn,carFeelSus,carFeelCam,carFeelReset;
+{
+const FL={t:0,vt:0,p:0,vp:0,y:0,vy:0,q:1,vq:0,a:0,l:0,z:0,fv:0,set:0},cl=(v,a,b)=>v<a?a:v>b?b:v,ez=(a,b,k)=>a+(b-a)*(1-Math.exp(-k)),X=new THREE.Vector3(1,0,0),Z=new THREE.Vector3(0,0,1),q=new THREE.Quaternion();
+let lt=9,air=0;
+carFeelReset=()=>{FL.t=FL.p=FL.y=FL.vt=FL.vp=FL.vy=FL.vq=FL.a=FL.l=0;FL.q=1;FL.z=0;air=0;};
+carFeel=dt=>{if(!(dt>0))return;const on=CAR.on4>1&&CAR.wet<.2,bump=CAR.hit.t<.12;FL.a=ez(FL.a,on&&!bump?cl(CAR.ac||0,-13,9):0,dt*16);FL.l=ez(FL.l,on?cl(CAR.v*CAR.w,-12,12):0,dt*12);
+ if(CAR.air>.05)air=CAR.air;else if(air){if(air>.18){const k=cl(air*1.25,.25,1);FL.vy-=1.15*k;FL.vq-=2.6*k;FL.vt+=(CAR.v>2?-.5:0)*k;lt=0;}air=0;}lt+=dt;
+ const n=Math.max(1,Math.min(5,Math.ceil(dt/.012))),h=dt/n;for(let i=0;i<n;i++){FL.vt+=(-FL.t*78-FL.vt*5.2+FL.a*.44)*h;FL.t+=FL.vt*h;FL.vp+=(-FL.p*70-FL.vp*5.4+FL.l*.52)*h;FL.p+=FL.vp*h;FL.vy+=(-FL.y*150-FL.vy*8)*h;FL.y+=FL.vy*h;FL.vq+=((1-FL.q)*210-FL.vq*9.5)*h;FL.q+=FL.vq*h;}
+ FL.t=cl(FL.t,-.10,.09);FL.p=cl(FL.p,-.13,.13);FL.y=cl(FL.y,-.10,.05);FL.q=cl(FL.q,.80,1.10);};
+/* the wheels don't lean with it */
+carFeelSus=i=>{const w=CARM.wheel[i];return cl(CAR.sus[i]-w[1]*FL.t-w[0]*FL.p-FL.y,-.17,.15);};
+carFeelOn=o=>{o.quaternion.multiply(q.setFromAxisAngle(X,-FL.t)).multiply(q.setFromAxisAngle(Z,FL.p));o.position.addScaledVector(CAR.api.U,FL.y);const s=CAR.on.ph==='drive'?FL.q:1,b=1+(1-s)*.45;o.scale.set(b,s,b);};
+/* metres nearer or further, and metres down */
+carFeelCam=dt=>{FL.z=ez(FL.z,cl((CAR.ac||0)*.09,-.95,.6)*(CAR.v>0?1:-.4),dt*3.2);return FL.z;};
+const dip=()=>lt<1?-.34*Math.exp(-lt*5)*Math.sin(lt*17):0;
+{const u0=updateCamera;updateCamera=function(dt){if(FL.set){if(Math.abs(camera.fov-FL.set)<1e-6)camera.fov-=FL.fv;FL.set=0;}u0(dt);const d=CAR.on&&fp&&!flight&&!CIN.on&&CAR.on.ph==='drive';FL.fv=ez(FL.fv,d?cl((Math.abs(CAR.v)-5)/9,0,1)*(fp.tp?11:7)+(CAR.air>.25?3:0):0,dt*2.4);
+  if(d&&fp.tp)camera.position.addScaledVector(CAR.api.U,dip());
+  if(FL.fv>.05){camera.fov+=FL.fv;FL.set=camera.fov;camera.updateProjectionMatrix();}else if(FL.fv){FL.fv=0;camera.updateProjectionMatrix();}};}
+window.carFeelDev=()=>FL;
 }
 /* ---------- playing with the car: laps, jumps, cones, what the ground throws up ----------
    Things to build (House → Cars): racestart the line, racegate a checkpoint, racecone what stands beside a track, carramp a jump. Styles as everywhere (12w8b).
@@ -69441,6 +69472,8 @@ PW.mark('mecharis',()=>GLD.f||GLD.x&&GLD.key?[{at:_gldB.copy(GLD.p).addScaledVec
 MCFX.dn=0;MCFX.dt=1;MCFX.dance=s=>{if(MCFX.dn<s){MCFX.dn=s;MCFX.dt=s;}};
 {let rk=0,nt=0,at=0;MEC_TK.push(dt=>{if(!fp)return;const r=PW.rank('mecharis');if(rk&&r>rk)MCFX.dance(14);rk=r;if(!(MCFX.dn>0))return;MCFX.dn-=dt;if((nt-=dt)>0)return;nt=.35;let i=0,n=0;const m=FAC.nodes.size;if(!m)return;at+=7;for(const N of FAC.nodes.values()){if(i++<at%m)continue;if(++n>40)break;if(!MCM[N.rec.type]||!facMakes(N.kind)||gldFar(N)>26)continue;const o=objs.items.get(N.k),p=new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);p.addScaledVector(_gldB.copy(p).normalize(),2.2+Math.random()*.5);try{mcrBub(null,Math.random()<.75?'note':'star',1.1,p);}catch(e){}break;}});
  MEC_IN.push(()=>{rk=0;MCFX.dn=0;});}
+/* ---- the Loaders leave what your orders still want (FAC_ORD, 12zt): worked out twice a second ---- */
+{let o={},at=-1;FAC_ORD=()=>{if(!mcfOn())return null;const t=performance.now();if(at<0||t-at>500){at=t;for(const k in o)delete o[k];const B=PW.S('mecharis').k?.b;if(B&&B.got)for(const c of B.got)if(c.need)for(const g in c.need){const n=c.need[g]-(c.in&&c.in[g]||0);if(n>0)o[g]=(o[g]||0)+n;}}return o;};}
 /* ---------- Mecharis' goods out in the world ----------
    MCT_ORD: what other planets order from your works, on their own boards (kit PW). An order only comes up when you have a plot and the rank to make the thing, and it pays more than a Sell box: worth x 1.7 plus a delivery fee. [good, how many at least, at most, how it's called, icon]
    Penny's shop (MSHOPS.mecharis) also sells what goes into your machines, as far as your rank opens it (tiers 1 to 3): dear, for when a line is short of a few. */
