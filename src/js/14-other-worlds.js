@@ -104,8 +104,8 @@ function* miniContent(st,face,cull,out,every=3){if(st.pipV)yield*pipFar(out);/* 
     try{const o=miniItem(rec);if(keep(o)&&o.userData.anim)out.anims.push(o);}catch(e){}n++;yield;}
   if(st.npcs)for(const[id,nn]of Object.entries(st.npcs)){const d=new V3(...nn.p);if(cull&&d.clone().normalize().dot(face)<MINI_CULL)continue;const f=flatNpc(id);f.position.copy(d).multiplyScalar(Rf+.02);const fw=new V3(...nn.f);fw.addScaledVector(d,-fw.dot(d)).normalize();f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(d,fw),d,fw));out.g.add(f);}}
 /* run fn as if the far-off world st were the one you're on (its size, its state, its lots) */
-function miniCtx(st,lf,fn){const sv={R,state,cut:cutaway,show:showAll,LFe:[...LF]};try{R=(st.size||20)/2;state=st;cutaway=false;showAll=true;LF.clear();for(const[k,v]of lf)LF.set(k,v);return fn();}
-  finally{R=sv.R;state=sv.state;cutaway=sv.cut;showAll=sv.show;LF.clear();for(const[k,v]of sv.LFe)LF.set(k,v);}}
+function miniCtx(st,lf,fn){const sv={R,state,cut:cutaway,show:showAll,LFe:[...LF]};try{R=(st.size||20)/2;state=st;cutaway=false;showAll=true;WL.mini=(WL.mini||0)+1;LF.clear();for(const[k,v]of lf)LF.set(k,v);return fn();}
+  finally{R=sv.R;state=sv.state;cutaway=sv.cut;showAll=sv.show;WL.mini--;LF.clear();for(const[k,v]of sv.LFe)LF.set(k,v);}}
 /* the lots on a far-off copy: their paved tops and stone edges, a few meshes for all of them. Lots with something built on them lie flat, as they
    really do, and the planet's ground is pressed down under them (built: at most the 24 its shader has room for); the others follow the
    planet's curve just above its ground. Without them the pressed-down ground was a hole you could see through from another planet */

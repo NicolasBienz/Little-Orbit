@@ -375,7 +375,7 @@ const ZXPC=(()=>{const L=[[3,0,.52,1.3],[-3,0,.52,1.3],[0,10,.72,2],[0,-10,.72,2
 /* metres from the plaza's middle, in its own directions */
 var ZXPI={k:null,I:new THREE.Matrix4()};
 function zxPlazaIn(d){let it=null,key=null;for(const k of['s0','mzsafe'])if(state.items[k]&&state.items[k].type==='ssafe'){it=state.items[k];key=k;}if(!it)return null;const o=objs.items.get(key);if(!o)return null;if(ZXPI.k!==o){ZXPI.k=o;o.updateMatrixWorld(true);ZXPI.I.copy(o.matrixWorld).invert();}_spq.copy(d).multiplyScalar(R).applyMatrix4(ZXPI.I);return[_spq.x,_spq.z];}
-{const f0=fpBlocked;fpBlocked=function(d,y=-1e9){const p=f0(d,y);if(p>0||!(state&&(state.sparta||state.maze)))return p;return sppPen(d,y<-1e8?0:y);};
+{const f0=fpBlocked;fpBlocked=function(d,y=-1e9){const p=f0(d,y);if(p>0||!(state&&(state.sparta||state.maze)))return p;return Math.max(sppPen(d,y<-1e8?0:y),state.sparta?armPen(d,y<-1e8?0:y,.22):0);};
  const m0=spMove;spMove=function(E,dir,dist){const was=E.p.clone();if(!m0(E,dir,dist))return false;/* soldiers walk round what's solid */const p=E.m.parent&&SPPL.near.length?sppPen(E.p,0,E.boss?.8:.35):0;if(p>0){E.p.copy(was);const s=E.sd2||(E.sd2=Math.random()<.5?1:-1),t=new THREE.Vector3().crossVectors(E.p,dir).multiplyScalar(s).addScaledVector(dir,.25).normalize();if(m0(E,t,dist)&&sppPen(E.p,0,E.boss?.8:.35)<=0)return true;E.p.copy(was);const u=t.addScaledVector(dir,-.7).negate().normalize();if(m0(E,u,dist)&&sppPen(E.p,0,E.boss?.8:.35)<=p)return true;E.p.copy(was);E.sd2=-s;return E.mode==='chase';}return true;};
  const t0=spartaTick;spartaTick=function(dt){t0(dt);sppTick(dt);};}
 /* the watch fires give light after dark */

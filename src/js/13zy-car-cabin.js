@@ -7,7 +7,7 @@
    carWheelMan(dt)  the driver, worked out from CAR each frame: feet on the pedals, both gloves on the wheel at ten to two (one after the other lets go and takes hold again further round), the right hand to the gear stick and back for each change,
      leaning with the bends, looking where he steers, over his shoulder in reverse.
    Another player's avatar: carPack / carUnpack (end of this file) carry P over; st.car = P, its group placed by carSeat(group, the car's Group, P). */
-var CARF={side:.282,top:1.40,hs:1.55,hs1:1.28,roof:1.39,eng:1,hip:[.282,.44,-.27],D:null};
+var CARF={side:.282,top:1.40,hs:1.55,hs1:1.06,roof:1.39,eng:1,hip:[.282,.44,-.27],D:null};
 var carSide,carPack,carUnpack,carFig,carSeat,carMixV,carWheelMan,carHands,carKnob,carRim;
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),PI=Math.PI,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),ez=(a,b,r)=>a+(b-a)*Math.min(1,r),ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);};
@@ -54,8 +54,8 @@ const SW=CARM.sw,AX=V(...SW.ax).normalize(),LX=V(1,0,0),UPW=V(0,-AX.z,AX.y),WC=V
 carRim=(a,o,u,r=SW.r)=>{o.copy(WC).addScaledVector(UPW,r*Math.cos(a)).addScaledVector(LX,-r*Math.sin(a));if(u)u.copy(UPW).multiplyScalar(Math.abs(Math.sin(a))).addScaledVector(LX,Math.cos(a)*Math.sign(a||1));return o;};
 /* the knob of the gear stick, wherever the stick stands */
 carKnob=(C,o)=>{const p=CARM.gear.p,t=CARM.gear.top;o.set(t[0]-p[0],t[1]-p[1],t[2]-p[2]);const g=C&&C.P&&C.P.gear;if(g)o.applyQuaternion(g.quaternion);return o.set(o.x+p[0],o.y+p[1],o.z+p[2]);};
-const newD=()=>({t:0,w:0,h:[{a:.92,hop:1,d:0},{a:-.92,hop:1,d:0}],g:'n',gt:9,gs:'n',lg:'n',P:{hip:[...CARF.hip],yaw:0,lean:0,roll:0,sy:1,ub:[0,0,0],head:[0,0],mouth:null,hands:[{p:V(),u:V(),f:V(),v:HANDS.open,pole:V()},{p:V(),u:V(),f:V(),v:HANDS.open,pole:V()}],feet:[{b:V(),n:V(),t:V(),z:0},{b:V(),n:V(),t:V(),z:0}]},ax:0,ay:0,yw:0,pt:0,br:0,cl:0,rv:0,y:0,vy:0,yo:null,gas:0});
-const GRIP=handGrip(.012),KNOB=handGrip(.026),HOME=.92,_v1=new Float32Array(20),mixV=(a,b,k)=>{for(let i=0;i<b.length;i++)_v1[i]=a[i]+(b[i]-a[i])*k;return _v1.slice(0,b.length);};carMixV=mixV;
+const newD=()=>({t:0,w:0,h:[{a:1.22,hop:1,d:0},{a:-1.22,hop:1,d:0}],g:'n',gt:9,gs:'n',lg:'n',P:{hip:[...CARF.hip],yaw:0,lean:0,roll:0,sy:1,ub:[0,0,0],head:[0,0],mouth:null,hands:[{p:V(),u:V(),f:V(),v:HANDS.open,pole:V()},{p:V(),u:V(),f:V(),v:HANDS.open,pole:V()}],feet:[{b:V(),n:V(),t:V(),z:0},{b:V(),n:V(),t:V(),z:0}]},ax:0,ay:0,yw:0,pt:0,br:0,cl:0,rv:0,y:0,vy:0,yo:null,gas:0});
+const GRIP=handGrip(.012),KNOB=handGrip(.026),HOME=1.22,_v1=new Float32Array(20),mixV=(a,b,k)=>{for(let i=0;i<b.length;i++)_v1[i]=a[i]+(b[i]-a[i])*k;return _v1.slice(0,b.length);};carMixV=mixV;
 const vOf={k:-1,v:GRIP},gripAt=k=>k<=.01?GRIP:k>=.99?HANDS.open:mixV(GRIP,HANDS.open,k);
 /* k (default 1): how far he is in this pose; getting in, his scene mixes it in */
 carWheelMan=dt=>{const Q0=CAR.on,D=CARF.D||(CARF.D=newD()),P=D.P,C=Q0&&Q0.C;D.t+=dt;const t=D.t,v=CAR.v,sp=Math.abs(v),top=typeof carTop==='function'?carTop():15;
@@ -77,7 +77,7 @@ carWheelMan=dt=>{const Q0=CAR.on,D=CARF.D||(CARF.D=newD()),P=D.P,C=Q0&&Q0.C;D.t+
  /* the pedals: right foot on the gas or over to the brake, the left beside the clutch, on it for a change */
  D.br=ez(D.br,CAR.brk>.25?1:0,dt*13);D.cl=ez(D.cl,D.gt<.30&&!(D.g==='n')?1:0,dt*16);D.gas=ez(D.gas,CAR.thr,dt*14);
  {const pd=CARM.pedal,R1=P.feet[0],L1=P.feet[1],press=(q,k)=>q[2]+k*.05;_a.set(...pd.gas);_a.z=press(pd.gas,D.gas);_b.set(...pd.brake);_b.x-=.045;_b.z=press(pd.brake,D.br*CAR.brk);R1.b.lerpVectors(_a,_b,ss(0,1,D.br));R1.b.z-=.035*Math.sin(PI*D.br)+.02;R1.b.y-=.01;
-  _a.set(...pd.clutch);_a.x=.405;_a.z=press(pd.clutch,D.cl);_b.set(.415,CARM.floor+.06,pd.clutch[2]-.12);L1.b.lerpVectors(_b,_a,ss(0,1,D.cl));L1.b.z-=.02;
+  _a.set(...pd.clutch);_a.x=.365;_a.z=press(pd.clutch,D.cl);_b.set(.365,CARM.floor+.06,pd.clutch[2]-.12);L1.b.lerpVectors(_b,_a,ss(0,1,D.cl));L1.b.z-=.02;
   for(const F of P.feet){const li=F===L1?1:0,up=li?.50+.25*D.cl:.75-.16*D.gas;F.n.set(0,Math.cos(up),-Math.sin(up));F.t.set(li?.02:-.10,Math.sin(up),Math.cos(up));F.out=li?.45:.30;F.bend=.10;}}
  /* his body: pushed back when it goes, forward when it brakes, over in the bends; up out of the seat when it drops away under him */
  const la=cl(v*CAR.w,-12,12)/12,fa=cl((v-(D.v0??v))/Math.max(dt,1e-3),-14,10);D.v0=v;D.ax=ez(D.ax,la,dt*7);D.ay=ez(D.ay,fa/14,dt*8);

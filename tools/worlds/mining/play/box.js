@@ -1,0 +1,3 @@
+/* the old strongboxes (13g9i): BXK(level) drops a key there, BXF() stands you in front of the box */
+window.BXK=(lv=2)=>{for(let i=0;i<20000&&!mnWork(20);i++);const v=MND.v[lv].filter(v=>!v.lode&&!v.gone&&mnPickOk(v.o))[0];PUT(lv,[v.foot.clone().normalize(),v.foot.length()-R]);RUNQ(2);mcS().bc=500;const l=v.L.find(l=>l.hp>0);LOOKAT(l.p);l.hp=.5;mnStrike(l,{pow:1});RUNQ(2.5);return JSON.stringify(mcS().bx);};
+window.BXF=()=>{const b=mcS().bx;if(!b)return'none';const p=new V3(...b.p),d=p.clone().normalize();cmpxPut(true);const q=new V3(0,0,1.7).applyQuaternion(CMPX.g.quaternion).add(p);PUT(b.lv,[q.clone().normalize(),p.length()-R]);LOOKAT(p.clone().addScaledVector(d,.35));RUNQ(1);return'at it';};
