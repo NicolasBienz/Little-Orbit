@@ -11,7 +11,7 @@ var WZG={sel:'finger',last:'can',drawn:false,tank:100,k:0,s:9,spin:0,ch:-1,wheel
 var WZP={L:[],im:null,pick:[]};
 var WZ_ORD=['finger','can','hose','bucket','balloon','bubble','hydrant'];
 /* what's kept: the planet's own drawer in the planet kit */
-function wzS(){let S=null;try{if(typeof PW!=='undefined'&&PW.S)S=PW.S('sparta');}catch(e){}if(!S)S=profile.wz||(profile.wz={});if(!S.own)S.own={};return S;}
+function wzS(){let S=null;try{if(typeof PW!=='undefined'&&PW.S)S=PW.S('sparta');}catch(e){}if(!S)S=profile.wz||(profile.wz={});if(!S.own)S.own={};if(!S.up){S.up={};if(S.k&&S.k.u&&S.k.u.tank)S.up.tank=S.k.u.tank;/* bought before this was here */}return S;}
 function wzSave(){try{typeof PW!=='undefined'&&PW.save?PW.save():saveProfile();}catch(e){saveProfile();}}
 const wzLv=id=>id==='finger'?1:(wzS().own[id]||(CREATIVE||DEV_BUILD?1:0));
 const wzMax=()=>100+25*((wzS().up&&wzS().up.tank)||0);
