@@ -26,3 +26,6 @@ Made by `tools/farm/sounds.py` from ESC-50 clips whose originals on freesound.or
 ## Cooking (ck-*)
 Made by `tools/kitchen/sounds.py` (its header lists every source, all CC0): ESC-50 clips, the SFX Kit, and VSCO 2 brass for `ck-tada`.
 - `wx-*`, the weather (`tools/weather/sounds.py`): rain and thunder are real recordings, all CC0 (who made them: `tools/weather/rec/README.md`); steps in snow out of paper and cloth from the kit above; wind from shaped noise.
+
+## The chainsaw (cs-*)
+Made by `tools/items/saw_sounds.py` from clips of the ESC-10 part of ESC-50 (https://github.com/karolpiczak/ESC-50), only ones whose originals on freesound.org are CC0: 3-118972-A and -B (esperri, Chainsaw.wav), 2-68391-B (Ohrwurm, Chainsaw - Tree cases.WAV), 4-149294-B (Vocalphobic, chainsaw_cutting01.wav).
