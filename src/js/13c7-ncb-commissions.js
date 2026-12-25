@@ -38,9 +38,10 @@ const NCB_RQ={
  max:{t:a=>`Under ₵${fmt(a)}`,f:(O,l,a)=>{const v=ncbLotValue(l);return[v>0&&v<=a?1:0,1,'₵'+fmt(v)];}}};
 /* what a client likes besides: n tastes picked with r() at rank k; no two of a kind, none that fights with what he asks for anyway */
 function ncbTaste(q,rq,k,r){const has=x=>rq.some(e=>e[0]===x),pick=L=>L[Math.floor(r()*L.length)],max=has('max'),walls=WALLS.filter(x=>x.wl&&!x.fence&&avail(x)&&wlNow(x.id)===x.id),T=[];
-  if(!has('front')&&!has('wset')){T.push(()=>['front',pick(walls).id]);T.push(()=>['wset',pick(Object.keys(NCB_WSN))]);}
-  if(k>1&&!has('roof')&&!has('rmat')&&!has('terr'))T.push(()=>['roof',pick(k<4?['hip','gambrel','shed','flat','barrel']:['hip','gambrel','mansard','pagoda','barrel','dome','flat','saltbox'])]);
-  if(!has('terr')&&!has('rmat')&&!has('roof'))T.push(()=>['rmat',pick(ROOF_MATS.filter(m=>m.id!=='scale')).id]);
+  /* the very first one asks for nothing special; a house that stands already keeps its walls and roof */if(k<2&&!(ncbS().com||[]).length)return[];
+  if(!q.sh&&!has('front')&&!has('wset')){T.push(()=>['front',pick(walls).id]);T.push(()=>['wset',pick(Object.keys(NCB_WSN))]);}
+  if(k>1&&!q.sh&&!has('roof')&&!has('rmat')&&!has('terr'))T.push(()=>['roof',pick(k<4?['hip','gambrel','shed','flat','barrel']:['hip','gambrel','mansard','pagoda','barrel','dome','flat','saltbox'])]);
+  if(!q.sh&&!has('terr')&&!has('rmat')&&!has('roof'))T.push(()=>['rmat',pick(ROOF_MATS.filter(m=>m.id!=='scale')).id]);
   if(k>2&&!q.sh&&!has('curve')&&!has('small'))T.push(()=>['curve',k>5?2:1]);
   if(!max){T.push(()=>['wt',pick(['porthole','archwin','cottagewin','tallwin','picturewin','neonwin','ringwin']),2]);T.push(()=>['door',pick(['dround','dplast2','cottagedoor','dutchdoor','darched','ddeco','doval','dvert','dshop'])]);if(k>1)T.push(()=>['fl',pick(['fcheck','fherr','fterp','fencfl','fzelg','terra','fvict','fmcheck','ftartan','fpennyc','fbauh','fcherry']),k>4?12:8]);}
   if(!max&&!['shop','gallery','arcade'].includes(rq[0][1])){const C={};for(const D of Object.values(ITEM_BY))if(D.sty&&D.cat==='home'&&!D.hide&&avail(D)&&D.id!=='painting'&&!PNT.ids.includes(D.id))for(const n of new Set(D.sty.styles.filter(x=>!x.from||been(x.from)).map(x=>x.name)))C[n]=(C[n]||0)+1;const L=Object.keys(C).filter(n=>C[n]>=3&&/* names that say something by themselves */['Farmhouse','Fifties','Diner','Log cabin','Victorian','Restaurant','Stained glass','Spiral','Neon','Cast iron','Glass'].includes(n)).sort();if(L.length)T.push(()=>['sty',pick(L),2]);}
