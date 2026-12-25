@@ -148,7 +148,7 @@ class Wing:
     def at(s, th, u):
         P = s.raw(th, u)
         if s.lamp is not None:      # the skin comes forward to the upright lamp and lies round it like a socket
-            d = np.hypot(P[..., 0]-s.lamp[0], P[..., 1]-s.lamp[1]); up = np.clip((P[..., 1]-s.lamp[1])/LR, -1, 1); w = 1-smooth(LR*.96, LR*(1.62+.18*up), d); w = w*(P[..., 2] > 1.2); z = s.lamp[2]-.040-.10*np.clip(d-LR, 0, 1)
+            d = np.hypot(P[..., 0]-s.lamp[0], P[..., 1]-s.lamp[1]); up = (P[..., 1]-s.lamp[1])/np.maximum(d, .5*LR); w = np.clip((d-LR*.96)/(LR*(1.70+.18*up)-LR*.96), 0, 1); w = 1-w*w*w*(w*(w*6-15)+10); w = w*(P[..., 2] > 1.2); z = s.lamp[2]-.030-.016*up-(.08+.22*up)*np.clip(d-LR, 0, 1)      # just behind its face below, further back at the top
             P = P.copy(); P[..., 2] = P[..., 2]*(1-w)+z*w
         return P
     def nor(s, th, u, h=.004): return -unit(np.cross(s.at(th+h, u)-s.at(th-h, u), s.at(th, u+h)-s.at(th, u-h)))

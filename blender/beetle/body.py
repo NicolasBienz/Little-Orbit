@@ -127,7 +127,7 @@ def ring(part, inner, sides, rows, mat='paint'): D, I, O = ringD(inner, sides, r
 DOORS = 'doorL'
 def make_door():
     g = GAP+.004; a, b = DF-g, DR+g; z = np.linspace(a, b, 15); t = np.array([0, .10, .28, .48, .66, .82, .93, .975, 1]); lo = np.stack([z, 0*z+DB+g], 1); r = .03     # below the waist
-    lo[0, 1] += .012; lo[-1, 1] += .012; D = rowsof(lo, yw(z), t); D[0, 0, 0] -= .012; D[0, -1, 0] += .012; P, N = sideP(D), sideN(D); panel(DOORS, 'paint', P, N, 'acd', deep=.03)
+    lo[0, 1] += .003; lo[-1, 1] += .003; D = rowsof(lo, yw(z), t); D[0, 0, 0] -= .003; D[0, -1, 0] += .003; P, N = sideP(D), sideN(D); panel(DOORS, 'paint', P, N, 'acd', deep=.03)
     zt = float(np.interp(0, [0, 1], [a, a])); gl = gutline(a, b, 16, .016); F = np.array([[a, YW(a)], [a, gl[0, 1]]]); gl[0, 0] = a; gl[-1, 0] = b
     S = [yw(np.linspace(b, a, 14)), seg(F[0], F[1], n=3), gl, seg(gl[-1], [b, YW(b)], n=7)]; P, N, I, O = ring(DOORS, DWO, S, [0, .16, .5, .84, 1]); n0 = 13; lip(DOORS, 'paint', P[-1][n0:], N[-1][n0:], P[-2][n0:], deep=.03); lip(DOORS, 'paint', P[0], N[0], P[1], r=.006, deep=.012)
     # black rubber behind the gap, on the body
@@ -152,13 +152,23 @@ def make_sides():
     S = [yw(np.linspace(ze, a, 14)), seg([a, YW(a)], [a, gutz(a)], n=7), along(g, 22)]; P, N, I, O = ring(BODY, QWO, S, [0, .16, .5, .84, 1]); lip(BODY, 'paint', P[-1][13:20], N[-1][13:20], P[-2][13:20], deep=.03); lip(BODY, 'paint', P[0], N[0], P[1], r=.006, deep=.012)
 
 # --- the wings ---
+def round_lamp(W, TT, U, P):
+    """the front wing's skin: its grid, but rings of points where it swells round the head lamp, and a hole under the lamp's ring"""
+    import bpy; from mathutils.geometry import delaunay_2d_cdt; from mathutils import Vector
+    xy = lambda q: W.raw(q[:, 0], q[:, 1])[:, :2]; K = np.array([.46, .36]); far = lambda q: np.linalg.norm(xy(q)-LAMP[:2], axis=1); a, b = np.meshgrid(np.linspace(W.t0, 1.2, 160), np.linspace(0, 1, 90), indexing='ij'); G = np.stack([a.ravel(), b.ravel()], 1); GX = xy(G); R = []
+    for r, n in ((.93, 36), (1., 36), (1.07, 36), (1.15, 36), (1.24, 36), (1.34, 34), (1.45, 32), (1.57, 32), (1.70, 30), (1.84, 28), (2.02, 26)):
+        c = np.arange(n)/n*TAU+(len(R) % 2)*np.pi/n; X = LAMP[:2]+LR*r*np.stack([np.cos(c), np.sin(c)], 1); q = G[((GX[None]-X[:, None])**2).sum(-1).argmin(1)].copy()
+        for _ in range(12):
+            h = 1e-4; f = xy(q)-X; A = (xy(q+[h, 0])-xy(q-[h, 0]))/(2*h); C = (xy(q+[0, h])-xy(q-[0, h]))/(2*h); D = A[:, 0]*C[:, 1]-A[:, 1]*C[:, 0]; q = q-np.clip(np.stack([(f[:, 0]*C[:, 1]-f[:, 1]*C[:, 0])/D, (A[:, 0]*f[:, 1]-A[:, 1]*f[:, 0])/D], 1), -.1, .1)
+        R.append(q[(np.linalg.norm(xy(q)-X, axis=1) < 1e-5) & (q[:, 1] > .012) & (q[:, 1] < .985) & (q[:, 0] > W.t0+.02)])
+    assert len(R[0]) == 36; q = np.stack([TT.ravel(), U.ravel()], 1); i, j = np.indices(TT.shape); edge = ((i == 0) | (i == TT.shape[0]-1) | (j == 0) | (j == TT.shape[1]-1)).ravel(); q = q[edge | (far(q) > LR*2.13) | (P[..., 2].ravel() < 1.2)]; o = len(q); q = np.concatenate([q]+R)
+    v, _, F = delaunay_2d_cdt([Vector(p) for p in q*K], [(o+k, o+(k+1) % 36) for k in range(36)], [], 0, 1e-7)[:3]; q = np.array([tuple(p) for p in v])/K; T = np.array([tuple(f) for f in F]); m = q[T].mean(1); T = T[~((far(m) < LR*.925) & (m[:, 0] < 1.1))]
+    p, n = W.at(q[:, 0], q[:, 1]), W.nor(q[:, 0], q[:, 1], .002); t = np.cross(p[T[:, 1]]-p[T[:, 0]], p[T[:, 2]]-p[T[:, 0]]); T = np.where(((t*n[T[:, 0]]).sum(1) < 0)[:, None], T[:, ::-1], T); return p, n, T
 def make_wing(W, nt, nu, part=BODY, mat='wing'):
-    th = np.linspace(W.t0, W.t1, nt); u = np.array([0, .02, .06, .13, .22, .32, .43, .54, .65, .75, .84, .91, .96, 1.]) if nu is None else np.linspace(0, 1, nu); TT, U = np.meshgrid(th, u, indexing='ij'); P, N = W.at(TT, U), W.nor(TT, U)
-    if W.lamp is not None:
-        d = np.hypot(P[..., 0]-LAMP[0], P[..., 1]-LAMP[1]); hide = (d < LR*.95) & (P[..., 2] > 1.2)
-    P2, N2 = P.reshape(-1, 3), N.reshape(-1, 3); T = gtri(*P.shape[:2]); T = turn(P2, N2, T)
-    if W.lamp is not None: T = T[~hide.reshape(-1)[T].all(1)]
-    B.add(part, mat, P2, N2, T, None, LOD[0], (P, N, False, False, None)); lip(part, mat, P[:, -1], N[:, -1], P[:, -2], r=.007, deep=.012, seg=3, S1=.4)
+    th = np.linspace(W.t0, W.t1, nt) if W.lamp is None else np.r_[np.linspace(W.t0, 1.1, nt//2), np.linspace(1.1, W.t1, nt-nt//2+1)[1:]]; u = np.array([0, .02, .06, .13, .22, .32, .43, .54, .65, .75, .84, .91, .96, 1.]) if nu is None else np.linspace(0, 1, nu); TT, U = np.meshgrid(th, u, indexing='ij'); P, N = W.at(TT, U), W.nor(TT, U)
+    if W.lamp is None: P2, N2 = P.reshape(-1, 3), N.reshape(-1, 3); T = turn(P2, N2, gtri(*P.shape[:2]))
+    else: P2, N2, T = round_lamp(W, TT, U, P)
+    B.add(part, mat, P2, N2, T, None, LOD[0]); lip(part, mat, P[:, -1], N[:, -1], P[:, -2], r=.007, deep=.012, seg=3, S1=.4)
     lip(part, mat, P[0], N[0], P[1], r=.004, deep=.01, S1=.5); lip(part, mat, P[-1], N[-1], P[-2], r=.004, deep=.01, S1=.5)
     # its dark inside
     u2 = np.linspace(.03, 1, 7); th2 = np.linspace(W.t0, W.t1, max(10, nt//3)); TT, U = np.meshgrid(th2, u2, indexing='ij'); p, n = W.at(TT, U), W.nor(TT, U); p = p-n*(.010+.03*(1-smooth(LR*1.0, LR*1.9, np.hypot(p[..., 0]-LAMP[0], p[..., 1]-LAMP[1])))[..., None]*(W.lamp is not None)); skin(part, 'dark~in', p, -n)
