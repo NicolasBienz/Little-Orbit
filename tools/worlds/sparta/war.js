@@ -1,6 +1,6 @@
 /* The War Zone in the test browser (after tools/worlds/go.js and pt.js).
    WGUNS() owns every weapon · WPIC(id,{tp,s,ch}) a picture with it in his hands (s seconds after a shot) · WFIRE(id,secs) shoots it · WFOE(kind,dist,side) puts one soldier in front of you · WGO() there, among nobody */
-(()=>{const nr=f=>{const r=renderer.render;renderer.render=()=>{};try{return f();}finally{renderer.render=r;}};
+(()=>{const nr=f=>{const r=renderer.render;renderer.render=()=>camera.updateMatrixWorld();try{return f();}finally{renderer.render=r;}};
 window.WGO=()=>{const r=GOTO('sparta',{fresh:1});WCLR();{let b=null;for(let i=0;i<60&&!b;i++){const a=i*2.4,w=WP(state.landing,Math.cos(a)*(35+i),Math.sin(a)*(35+i));if(waterDist(w.clone().normalize())>28)b=w;}TPME(b);}fp.f.copy(basisAt(fp.p)[1]);fp.pitch=0;return r;};
 window.WCLR=()=>{for(const Q of[...WZ.Q])wzDisband(Q);for(const E of[...SP.list])if(!E.boss)wzRemove(E);return SP.list.length;};
 /* a squad in front of you, z metres ahead, facing you or (back) not; they notice you or (calm) not */

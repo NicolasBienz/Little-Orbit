@@ -3,7 +3,7 @@
    Its own metres: middle of the pit, x along the bridge, z towards the camp; the bridge's floor is at 12.6 m, the tower goes up to 28 m, the string down to the pit's floor. */
 var MCD={n:-1,yaw:Math.PI,h:[0,0],spin:0,v:0,dy:0,run:0,C:null,P:{},puff:[]};
 var MC_DSTG=[null,
- {n:'Straight tower',cr:500,need:{bcopper:3}},{n:'Boiler',cr:1200,need:{biron:4,mgear:2}},{n:'First string',cr:1800,need:{biron:6,mgear:3},lv:'Level 2'},
+ {n:'Straight tower',cr:500,need:{bcopper:3}},{n:'Boiler',cr:1200,need:{biron:4,mgear:2}},{n:'First string',cr:1800,need:{biron:5,mgear:2},lv:'Level 2'},
  {n:'Lamps',cr:4500,need:{bcopper:6,bsteel:4}},{n:'Twin engines',cr:8000,need:{bsteel:6,bsilver:4,mgear:6}},{n:'Heavy string',cr:13000,need:{bsteel:8,bsilver:6,cut_amethyst:3},lv:'Level 3'},
  {n:'Fresh paint',cr:20000,need:{bsteel:10,bgold:6,cut_sapphire:3}},{n:'Claw arm',cr:30000,need:{bgold:8,mgear:10,cut_ruby:3}},{n:'Golden crown',cr:45000,need:{bsteel:12,bgold:10,cut_emerald:4}},{n:'Diamond tip',cr:70000,need:{bgold:12,cut_ruby:6,cut_emerald:6,cut_sapphire:6},lv:'The Heart'}];
 const MCD_W=[4.4,17.6,7.7];/* flywheel x, etc. */
