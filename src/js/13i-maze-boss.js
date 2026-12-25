@@ -67,10 +67,12 @@ function bossCloudMats(){if(BOSS_CM)return BOSS_CM;const body=new THREE.MeshToon
   ink.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=normalize(normal)*.035;');};ink.customProgramCacheKey=()=>'bosscloudink';
   BOSS_CM={body,ink,geos:[4,5,6].map(bossCloudGeo)};return BOSS_CM;}
 /* his clouds' shapes and his hands', one a frame on the way there (worldWork, 13pa) */const BOSS_CG={},bossCloudGeo=i=>BOSS_CG[i]||(BOSS_CG[i]=cloudGeo(i));
-function bossWork(maze){for(const i of[4,5,6])if(!BOSS_CG[i]){bossCloudGeo(i);return false;}if(maze&&BOSS.tpl&&!BOSS.tpl.bh){bhShapes();return false;}if(maze&&MZ_TPL&&!BOSS.rig){BOSS.rig=1;mzRig();return false;}return true;}
+function bossWork(maze,st){for(const i of[4,5,6])if(!BOSS_CG[i]){bossCloudGeo(i);return false;}if(maze&&BOSS.tpl&&!BOSS.tpl.bh){bhShapes();return false;}if(maze&&MZ_TPL&&!BOSS.rig){BOSS.rig=1;mzRig();return false;}return !maze||mzReady(st);}
 /* ---- building him in his hall ---- */
 function bossClear(){if(BOSS.g&&BOSS.g.parent)BOSS.g.parent.remove(BOSS.g);for(const f of BOSS.fx)if(f.o.parent)f.o.parent.remove(f.o);BOSS.fx=[];BOSS.g=null;BOSS.live=false;BOSS.st=null;BOSS.pend=null;BOSS.hands=[];BOSS.eyes=[];
   BOSS.fling=null;BOSS.mode='sleep';BOSS.done=false;}
+/* where his eyes sit in the head (model units): each faces away from a point deep in it */
+function bossEyeSpots(T){const O=new THREE.Vector3(T.hc.x,T.hc.y-.005,T.hc.z-.07);return T.eyes.map((e,i)=>{const c=new THREE.Vector3(...e.c),r=(e.rmax||e.r*1.4)*.95,n=c.clone().sub(O).normalize();c.addScaledVector(n,-r*.18);return{i,c,r,n};});}
 function bossSetup(st){bossClear();if(!st||!st.mzBoss||st.bossWon)return;if(!BOSS.tpl){BOSS.pend=st;return;}const T=BOSS.tpl,S=BOSS_S;
   const C=new THREE.Vector3(...st.mzBoss).normalize();let F=null;const D=(MZ.doors||[])[0];
   if(D){F=mzCellDir(D.n);F.addScaledVector(C,-F.dot(C));}if(!F||F.lengthSq()<1e-8)F=basisAt(C)[0].clone();F.normalize();const X=new THREE.Vector3().crossVectors(C,F).normalize();
@@ -89,8 +91,7 @@ function bossSetup(st){bossClear();if(!st||!st.mzBoss||st.bossWon)return;if(!BOS
   /* the eyes: each a sphere turned to look, with an upper and a lower lid (half shells in his skin colour) */
   const eg=new THREE.SphereGeometry(1,28,20),lg=new THREE.SphereGeometry(1.07,28,12,0,Math.PI*2,0,Math.PI/2),emat=new THREE.MeshToonMaterial({map:bossEyeTex(),gradientMap:toonGrad});
   const lidM=new THREE.MeshToonMaterial({color:new THREE.Color('#c42a1c'),gradientMap:toonGrad}),lidShut=new THREE.MeshToonMaterial({color:new THREE.Color('#5c1230'),gradientMap:toonGrad});BOSS.lidShut=lidShut;BOSS.lid=lidM;
-  const O=new THREE.Vector3(T.hc.x,T.hc.y-.005,T.hc.z-.07);   /* a point deep in the head: each eye faces away from it */
-  BOSS.eyes=T.eyes.map((e,i)=>{const c=new THREE.Vector3(...e.c),r=(e.rmax||e.r*1.4)*.95,n=c.clone().sub(O).normalize();c.addScaledVector(n,-r*.18);
+  BOSS.eyes=bossEyeSpots(T).map(({i,c,r,n})=>{
     const up=new THREE.Vector3(0,1,0),ex=new THREE.Vector3().crossVectors(up,n).normalize(),ez=new THREE.Vector3().crossVectors(n,ex).normalize();
     const grp=new THREE.Group();grp.position.copy(c);hm.add(grp);const ball=new THREE.Mesh(eg,emat);ball.scale.setScalar(r);grp.add(ball);const bk=new THREE.Mesh(eg,ink);bk.userData.ink=1;ball.add(bk);
     const lids=[0,1].map(()=>{const l=new THREE.Mesh(lg,lidM);l.scale.setScalar(r);grp.add(l);const k=new THREE.Mesh(lg,ink);k.userData.ink=1;l.add(k);return l;});
@@ -239,7 +240,7 @@ function bossRoar(g=1){const A=audio();if(!A||!SET.vol)return;const t=A.currentT
 /* ---- the main tick (from mazeTick) ---- */
 function bossTick(dt){const B=BOSS;bossFeel(dt);if(!B.live){/* not in a frame that makes one of the purple ones */const m=MZ.made;MZ.made=0;if(m&&(B.pendM=(B.pendM||0)+1)%40)return;if(B.pend&&B.tpl&&(B.pendN=(B.pendN||0)+1)>1){const st=B.pend;B.pend=null;bossSetup(st);}return;}if(!B.g||B.gone)return;
   const cd=camera.position.distanceTo(_bA.copy(B.C).multiplyScalar(R+10)),vis=cd<100;   /* he's hidden by his walls and the planet's curve from further off */
-  if(!B.compiled&&B.t0==null)B.t0=performance.now();if(!B.compiled&&performance.now()-B.t0>4000){B.compiled=1;try{renderer.compile(B.g,camera,scene);}catch(e){}}   /* his shaders, a few seconds after you land (not all at once with the maze's) */if(vis!==(B.g.parent===scene)){if(vis)scene.add(B.g);else scene.remove(B.g);}
+  if(!B.compiled&&B.t0==null)B.t0=performance.now();if(!B.compiled&&performance.now()-B.t0>4000){B.compiled=1;gpuAsk(B.g);}   /* his shaders, a few seconds after you land (not all at once with the maze's) */if(vis!==(B.g.parent===scene)){if(vis)scene.add(B.g);else scene.remove(B.g);}
   const me=bossMe(),inRoom=bossInRoom();if(!vis&&!inRoom&&!B.fling)return;
   B.t+=dt;B.inv=Math.max(0,B.inv-dt);B.shake=Math.max(0,B.shake-dt*1.8);B.koT=Math.max(0,(B.koT||0)-dt);if(B.koMove&&B.koT<=1.05)bossKOMove();B.standOn=me?bossHandUnder():null;
   /* waking up, the fight, losing track of you */

@@ -12,7 +12,7 @@ function psCol(id){const P=PS_BY[id];return P?(P.all?'#ffd24a':psTreeCol(P.tree)
 function psBadge(id){return`<img src="${imgUri('ps_'+id)}" alt="" draggable="false">`;}
 /* the same as an image, for the rocket's screen (a canvas) */
 var PS_IMG={};
-function psImg(id){if(PS_IMG[id])return PS_IMG[id];const im=new Image();im.onload=()=>{PSC.dirty=true;};im.src=imgUri('ps_'+id);return PS_IMG[id]=im;}
+function psImg(id){if(PS_IMG[id])return PS_IMG[id];const im=new Image();im.onload=()=>{PSC.dirty=true;};ASSET.when('ps_'+id,u=>{im.src=u;});return PS_IMG[id]=im;}
 function psNeed(){return !CREATIVE&&!!(typeof profile!=='undefined'&&profile)&&psStyles().length<1;}
 /* ---- the pointing glove (the user's 'point' glove, a right hand: the finger along -x, thumb up, palm toward +z) and its rubber-hose arm ---- */
 var PSG={geo:null,tip:null,cuff:null};

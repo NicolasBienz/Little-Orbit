@@ -1,15 +1,18 @@
 /* ---------- the game's files (models, pictures, sounds) ----------
    They sit beside the page (models/, images/, sounds/) and are fetched from here; build.py writes the list in. Names are 'kind/name': model/tree, img/ps_killer, snd/ui-click, far/magic, food/ramen, deco/hlrifle_lite.
-   ASSET.start()    everything the game can't start without (models, pictures, the cartoon font), with the progress on the loading screen
+   ASSET.start()    everything the game can't start without (models, the pictures named in FIRST, the cartoon font), with the progress on the loading screen.
+                    A picture is NOT waited for unless FIRST names it: a new family of pictures comes after the title by itself
    ASSET.has(k)     is there such a file · ASSET.names('snd') all of a kind
    ASSET.bytes(k)   its bytes if they're here already (an ArrayBuffer, yours to keep), else null
    ASSET.load(k)    a promise of its bytes; goes ahead of whatever is being fetched in the background
    ASSET.free(k)    let its bytes go once they've been used
-   ASSET.uri(n)     picture n as a data: address, for <img> and CSS ('' if there's no such picture); works from any file, however early (imgUri in 12zs is the same)
+   ASSET.uri(n)     picture n as a data: address, for <img> and CSS ('' if there's no such picture); works from any file, however early (imgUri in 12zs is the same). If it isn't here yet: a clear dot that asks for it and
+                    turns into the picture on the page by itself. Don't keep that address (ASSET.here(n) tells), and never draw it on a canvas or give it to a texture: use ASSET.when
+   ASSET.when(n,f)  f(address of picture n), at once if it's here, else as soon as it has come (a lost connection is tried again until it works)
    ASSET.code()     runs the game's own code: game.js beside the page or, on claude.ai where room is short, 'code/game' out of a pack (unpacked here, then handed to the browser as a module)
    ASSET.rest()     quietly fetches the others in the background (not the ones in LATER: big and only wanted in one place) */
 window.ASSET=(()=>{
-  const LIST=/*@list*/{}/*list@*/,BOOT=['code','model','img'],LATER=/^snd\/music-(boss|berg)|^img\/fl_(?!icons)/,AT_ONCE=8;
+  const LIST=/*@list*/{}/*list@*/,BOOT=['code','model'],FIRST=/^img\/(ic_|ctree_|wd_|fl_icons$)/,SOON=/^img\/(ps|ast|pk|wi|dc|ds)_/,LATER=/^snd\/music-(boss|berg)|^img\/fl_(?!icons)/,AT_ONCE=8;
   const got={},jobs={},uris={},used={},queue=[];let busy=0,sum=0,done=0;
   const sleep=ms=>new Promise(r=>setTimeout(r,ms)),boot=()=>document.getElementById('boot');
   /* on claude.ai (build.py --artifact) models, pictures and sounds come in packs: json files of {'kind/name': its bytes as text} (models gzipped first: LIST's third number is 2), because .glb files aren't served there */
@@ -30,15 +33,24 @@ window.ASSET=(()=>{
     const j=jobs[k]={k};j.p=new Promise((ok,no)=>{j.ok=ok;j.no=no;});back?queue.push(j):queue.unshift(j);pump();return j.p;}
   const free=k=>{delete got[k];delete jobs[k];used[k]=1;};
   const kind=k=>k.slice(0,k.indexOf('/')),names=t=>Object.keys(LIST).filter(k=>kind(k)===t).map(k=>k.slice(t.length+1));
-  return{has:k=>!!LIST[k],names,load,bytes:k=>got[k]||null,free,uri(n){const k='img/'+n;if(uris[n]!==undefined)return uris[n];if(!got[k])return'';const u=new Uint8Array(got[k]);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));
-      free(k);return uris[n]='data:image/webp;base64,'+btoa(s);},
-    async start(){const must=Object.keys(LIST).filter(k=>BOOT.includes(kind(k))&&!/^img\/(pt_|fs_|pn_|fl_(?!icons))/.test(k)/* the paths' pictures can come later (12w8), a floor's when it's first seen (01c) */);for(const k of must)sum+=LIST[k][1];const text=boot().textContent;
+  /* pictures that aren't here yet: DOT+name stands for one (see uri above) */
+  const DOT='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7#pic=',waits={};
+  function uri(n){const k='img/'+n;if(uris[n]!==undefined)return uris[n];if(!got[k]){if(!LIST[k])return'';when(n,u=>sweep(n,u));return DOT+n;}const u=new Uint8Array(got[k]);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));
+      free(k);return uris[n]='data:image/webp;base64,'+btoa(s);}
+  function when(n,f){const k='img/'+n;if(!LIST[k]||uris[n]!==undefined||got[k]){f(uri(n));return;}const W=waits[n];if(W){W.push(f);return;}waits[n]=[f];
+    const ask=()=>load(k).then(()=>{const u=uri(n);for(const g of waits[n].splice(0))try{g(u);}catch(e){console.error(e);}delete waits[n];},e=>{console.warn(e.message);setTimeout(ask,8000);});ask();}
+  const turn=(e,a,n)=>when(n,u=>{const v=e.getAttribute(a);if(v&&v.includes(DOT+n))e.setAttribute(a,v.replace(DOT+n,u));});
+  function sweep(n,u){for(const a of['src','href','style'])for(const e of document.querySelectorAll('['+a+'*="#pic='+n+'"]')){const v=e.getAttribute(a),w=v.split(DOT+n).join(u);/* not a longer name */if(w!==v&&!/^[\w-]/.test(v.split(DOT+n)[1]))e.setAttribute(a,w);}}
+  /* an old address put on the page once more */
+  document.addEventListener('load',e=>{const t=e.target,a=t.tagName==='IMG'?'src':t.tagName==='image'?'href':'',v=a&&t.getAttribute(a);if(v&&v.startsWith(DOT))turn(t,a,v.slice(DOT.length));},true);
+  return{has:k=>!!LIST[k],names,load,bytes:k=>got[k]||null,free,uri,when,here:n=>uris[n]!==undefined||!!got['img/'+n],
+    async start(){const must=Object.keys(LIST).filter(k=>BOOT.includes(kind(k))||FIRST.test(k));for(const k of must)sum+=LIST[k][1];const text=boot().textContent;
       const font=Promise.race([Promise.all([document.fonts.load('600 16px Fredoka'),document.fonts.load('16px "Orbit Icons"','📍')]).catch(()=>{}),sleep(4000)]);
       await Promise.all(must.map(k=>load(k,1).then(()=>{done+=LIST[k][1];const b=boot();if(b)b.textContent=text+' '+Math.floor(done/sum*100)+'%';})));await font;},
     async code(){const k='code/game';if(!LIST[k])return import('./game.js');const b=got[k]||await load(k);free(k);const u=URL.createObjectURL(new Blob([b],{type:'text/javascript'}));
       try{return await import(u);}catch(e){if(!/module/i.test(e.message)||!/fetch|load|import/i.test(e.message))throw e;/* a page that may not run code from a blob: the same as a script of the page itself */
         return new Promise((ok,no)=>{const s=document.createElement('script'),end=f=>x=>{removeEventListener('error',bad);f(x);},bad=end(x=>no(x.error||new Error(x.message)));ASSET.ran=end(ok);addEventListener('error',bad);s.type='module';s.textContent=new TextDecoder().decode(b)+'\n;ASSET.ran();';document.head.append(s);});}
       finally{URL.revokeObjectURL(u);}},
-    rest(){for(const k in LIST)if(!LATER.test(k)&&!got[k]&&!jobs[k]&&!used[k]/* what the start has read already isn't fetched again */)load(k,1).catch(e=>console.warn(e.message));},
+    rest(){for(const k of Object.keys(LIST).sort((a,b)=>SOON.test(b)-SOON.test(a)))if(!LATER.test(k)&&!got[k]&&!jobs[k]&&!used[k]/* what the start has read already isn't fetched again */)load(k,1).catch(e=>console.warn(e.message));},
     fail(e){console.error(e);ASSET.failed=e;const b=boot();if(b)b.textContent=e.inGame?'Something went wrong while starting Little Orbit. Reload the page to try again. ('+e.message+')':location.protocol==='file:'?'Little Orbit can’t start from a double-clicked file. Run “python3 -m http.server” in its folder and open localhost:8000':'Little Orbit couldn’t load. Check your connection and reload the page.';}};
 })();
