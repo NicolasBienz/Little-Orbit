@@ -141,7 +141,7 @@ function mzDrop(E){const W=E.wl;if(!W)return;E.wl=null;E.wt=1.5;E.tail=null;E.j=
   E.drop={t:0,T:.16+Math.sqrt(2*y/15),y,P};E.mode='drop';try{noise(.25,600,.5,.05,'bandpass');}catch(e){}}
 /* a monster reaches you */
 function mzBonk(E,kind){if(!fp||E.dead||!mzSees(E))return;/* never through a wall (the user's rule) */if(E.hall){/* in his hall: one blow at a time, whoever it's from */if(BOSS.inv>0||BOSS.held)return;BOSS.inv=1.1;}const me=fp.p,away=me.clone().sub(E.p);away.addScaledVector(me,-away.dot(me));if(away.lengthSq()<1e-8)away.copy(E.h);away.normalize();
-  const ax=new THREE.Vector3().crossVectors(me,away).normalize();for(let k=0;k<6;k++){const np=me.clone().applyAxisAngle(ax,.5/R).normalize();if(mazePen(np)>0)break;me.copy(np);}fp.vy=Math.max(fp.vy||0,4.4);hurt((kind==="Sting"?16:kind==="Leap"?18:12)*(E.hall?E.dmg:mzNew()?.6:1));
+  const ax=new THREE.Vector3().crossVectors(me,away).normalize();for(let k=0;k<6;k++){const np=me.clone().applyAxisAngle(ax,.5/R).normalize();if(mazePen(np)>0)break;me.copy(np);}fp.vy=Math.max(fp.vy||0,4.4);hurt((kind==="Sting"?16:kind==="Leap"?18:12)*(E.hall?E.dmg:1));
   try{tone(kind==='Sting'?900:160,kind==='Sting'?300:70,.22,'sawtooth',.08);noise(.2,kind==='Sting'?2400:500,.5,.06,'bandpass');}catch(e){}if(!MZRD.on)toast(kind==='Sting'?'☠️ Stung!':kind==='Leap'?'💥 It landed on you!':'💢 Bitten!');}
 function mazeTick(dt){const on=!!(state&&state.maze);
   if(on&&(!MZ.on||MZ.lastBuild!==state)){MZ.on=true;mzBuild(state);MZ.chest=false;MZ.inSafe=null;setTimeout(()=>{if(MZ.on&&!MZRD.on)toast('Something purple moves along these walls… and the tallest ones, a quarter of the way round, hide something much bigger',true);},1600);}
