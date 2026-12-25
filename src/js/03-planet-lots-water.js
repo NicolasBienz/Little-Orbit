@@ -239,12 +239,14 @@ ${PATH_GLSL} void main(){vec3 n=normalize(vP);float dk=0.;
   /* alpha .98 leaves banks and beds out of the corner shading (aoMat, 00), like grass: it found the edges of the ground's triangles there and drew them as rows of dark dashes */
   gl_FragColor=vec4(gc,wd<.45&&uSea<.5?.98:1.);}`});
 /* the water surface: a see-through shell that only draws over water, clearer in the shallows, darker where the bed is deep */
-const waterMat=new THREE.ShaderMaterial({uniforms:WU,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,/* keeps the ground's alpha mark */
+const SUB_CUT={uSubM:{value:new THREE.Matrix4()},uSubK:{value:0}};
+const waterMat=new THREE.ShaderMaterial({uniforms:Object.assign(WU,SUB_CUT),transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,/* keeps the ground's alpha mark */
  vertexShader:`varying vec3 vP,vWp,vCen;void main(){vP=position;vWp=(modelMatrix*vec4(position,1.)).xyz;vCen=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;vec4 q=modelViewMatrix*vec4(position,1.);
   /* judged a hand's breadth nearer than it is (same place in the picture): the ground is made of triangles, and their corners would nibble at the water's edge */
   float l=length(q.xyz),o=min(.12,l*.02);if(projectionMatrix[2][3]==0.)q.z+=o;else q.xyz*=1.-o/l;gl_Position=projectionMatrix*q;}`,
- fragmentShader:`${WG}varying vec3 vP,vWp,vCen;
+ fragmentShader:`${WG}varying vec3 vP,vWp,vCen;uniform mat4 uSubM;uniform float uSubK;${SUB_INS}
  void main(){vec3 n=normalize(vP);float wd=waterD(n);float dp=wDepth(wd,n)-WL;if(dp<=0.)discard;float fw=length(fwidth(vP)),rf=1.-smoothstep(.1,.6,fw);float k=1.-exp(-dp*.32),d=max(dot(n,normalize(uLight)),0.),sh=mix(.45,ripple(vP),rf);
+  if(uSubK>.5){/* no water inside the submarine (13m9n) */vec3 b=(uSubM*vec4(vWp,1.)).xyz;if(subIns(b))discard;}
   if(uSea>.5){/* the open sea of Atlantis: turquoise over the sand, dark blue over the deep, the sky in it at a slant, foam where it runs up the beach */
    vec3 nW=normalize(vWp-vCen),V=normalize(cameraPosition-vWp);float t=uTime,r2=1.-smoothstep(.25,2.2,fw);vec3 q=vP;
    /* the swell: thirteen trains of waves with sharp crests, each going its own way through space, their fronts bent and broken up by a slow noise */
