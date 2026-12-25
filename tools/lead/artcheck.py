@@ -2,7 +2,7 @@
 """The online copy (dist-artifact) in a real browser: does it start, and does it hand out every model, picture and sound exactly as it lies in the repo?
    A model may be packed differently (build.py: bare): then what the game makes of it is compared, point by point: shapes, names, places, materials, pictures, bones, movements.
    python3 build.py --artifact && python3 tools/lead/artcheck.py [picture.png]        prints the errors, the time to the title and any file that differs"""
-import subprocess,tempfile,functools,hashlib,http.server,json,re,sys,threading,time,os
+import functools,hashlib,http.server,json,re,sys,threading,time,os
 from playwright.sync_api import sync_playwright
 here=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 class H(http.server.SimpleHTTPRequestHandler):
@@ -11,13 +11,6 @@ CHROME='/opt/pw-browsers/chromium' if os.path.exists('/opt/pw-browsers/chromium'
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=here));threading.Thread(target=srv.serve_forever,daemon=True).start()
 want=json.loads(re.search(r'const LIST=(\{.*?\}),BOOT',open(here+'/index.html',encoding='utf-8').read()).group(1))
 files={k:v[0] for k,v in want.items()};want={k:hashlib.sha256(open(os.path.join(here,v[0]),'rb').read()).hexdigest() for k,v in want.items()}
-list_=json.loads(re.search(r'const LIST=(\{.*?\}),BOOT',open(here+'/dist-artifact/index.html',encoding='utf-8').read()).group(1));bare=[k for k in files if k.startswith(('model/','food/')) or k=='deco/hlrifle_lite']
-# models packed by tools/packmodel.mjs come back as the same model written plainly: packed anew here (it compares every number with the original), and that is what the browser must hand out. Those without their normals (bare) are compared by their shapes
-packed=[k for k in want if list_[k][2:]==[3] and k not in bare]
-if packed:
-    tmp=tempfile.mkdtemp();subprocess.run(['node',here+'/tools/packmodel.mjs',tmp,*[os.path.join(here,files[k]) for k in packed]],check=True)
-    for k in packed:want[k]=json.load(open(tmp+'/'+hashlib.sha1(open(os.path.join(here,files[k]),'rb').read()).hexdigest()+'.json'))['sha']
-    print(len(packed),'packed models')
 SHAPES='''async L=>{const T=await import('three'),{GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'),{MeshoptDecoder}=await import('three/addons/libs/meshopt_decoder.module.js'),THREE=T;%s
 const nums=a=>a.isInterleavedBufferAttribute||a.array.length!==a.count*a.itemSize?Array.from({length:a.count*a.itemSize},(_,i)=>a[['getX','getY','getZ','getW'][i%%a.itemSize]](i/a.itemSize|0)):a.array;
 const read=async b=>{const l=new GLTFLoader();l.setMeshoptDecoder(MeshoptDecoder);const G=await new Promise((ok,no)=>l.parse(b,'',ok,no)),o=[],put=(n,v)=>o.push([n,v]);
@@ -36,11 +29,11 @@ with sync_playwright() as P:
     if sys.argv[1:]:time.sleep(8);pg.screenshot(path=sys.argv[1],timeout=120000)
     b.close()
     # the files by themselves: the loader on an empty page
-    b=P.chromium.launch(executable_path=CHROME);pg=b.new_page();page=open(here+'/dist-artifact/index.html',encoding='utf-8').read();i=(page.index('function unmodel(') if 'function unmodel(' in page else page.index('window.ASSET='));u=f'http://127.0.0.1:{srv.server_port}/dist-artifact/empty.html';blank=lambda r:r.fulfill(content_type='text/html',body=re.search(r'<script type="importmap">.*?</script>',page).group(0));pg.route(u,blank);pg.goto(u)
-    code=page[i:page.index('})();',page.index('fail(e){',i))+5];pg.add_script_tag(content=code)
+    b=P.chromium.launch(executable_path=CHROME);pg=b.new_page();page=open(here+'/dist-artifact/index.html',encoding='utf-8').read();i=page.index('window.ASSET=');u=f'http://127.0.0.1:{srv.server_port}/dist-artifact/empty.html';blank=lambda r:r.fulfill(content_type='text/html',body=re.search(r'<script type="importmap">.*?</script>',page).group(0));pg.route(u,blank);pg.goto(u)
+    code=page[i:page.index('})();',page.index('fail(e){',i))+5];pg.evaluate(code)
     got=pg.evaluate("""async K=>{const o={};for(const k of K){try{const h=await crypto.subtle.digest('SHA-256',await ASSET.load(k));ASSET.free(k);o[k]=[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('');}catch(e){o[k]=e.message;}}return o;}""",list(want))
-    shapes=[k for k in want if got[k]!=want[k] and k in bare];lib=re.search(r'function floatGeo\(.*?\n.*?return g;\}',open(here+'/src/js/02-models.js',encoding='utf-8').read(),re.S).group(0)
-    pg=b.new_page();pg.route(u,blank);pg.goto(u);pg.add_script_tag(content=code)   # a new page: a pack forgets what was read from it
+    shapes=[k for k in want if got[k]!=want[k] and files[k].endswith('.glb')];lib=re.search(r'function floatGeo\(.*?\n.*?return g;\}',open(here+'/src/js/02-models.js',encoding='utf-8').read(),re.S).group(0)
+    pg=b.new_page();pg.route(u,blank);pg.goto(u);pg.evaluate(code)   # a new page: a pack forgets what was read from it
     err+=pg.evaluate(SHAPES%lib,[[k,'/'+files[k]] for k in shapes]);print(len(shapes),'models packed differently, compared as the game reads them')
     b.close()
 diff=[k+' '+got[k][:80] for k in want if got[k]!=want[k] and k not in shapes]
