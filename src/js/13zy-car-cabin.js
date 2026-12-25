@@ -7,7 +7,7 @@
    carWheelMan(dt)  the driver, worked out from CAR each frame: feet on the pedals, both gloves on the wheel at ten to two (one after the other lets go and takes hold again further round), the right hand to the gear stick and back for each change,
      leaning with the bends, looking where he steers, over his shoulder in reverse.
    Another player's avatar: st.car = P, its group placed by carSeat(group, the car's Group, P). */
-var CARF={side:.282,hs:1.55,roof:1.39,eng:1,hip:[.282,.44,-.27],D:null};
+var CARF={side:.282,hs:1.55,hs1:1.28,roof:1.39,eng:1,hip:[.282,.44,-.27],D:null};
 var carFig,carSeat,carMixV,carWheelMan,carHands,carKnob,carRim;
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),PI=Math.PI,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),ez=(a,b,r)=>a+(b-a)*Math.min(1,r),ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);};
@@ -34,7 +34,7 @@ const pose=(T,P)=>{const U=T.U,S=LITTLE.S,M=T.mov;M.updateMatrix();inside(T,P);_
   const bend=.92*Math.sqrt(Math.max(0,.205*.205-l*l))+(F.bend??.10),l3=Math.max(l/3,.05);
   U.uLg.value[li*3].copy(A);U.uLg.value[li*3+1].copy(H).addScaledVector(HA,.36).addScaledVector(kn,bend*1.2);U.uLg.value[li*3+2].copy(A).addScaledVector(N,l3).addScaledVector(kn,bend*.5);const q=lwTurn(LW.toe[li],N,t,_q);U.uLq.value[li].set(q.x,q.y,q.z,q.w);}
  /* the arms: from his shoulders as they are now to the glove's cuff */
- const C=T.swC||(T.swC={k:0,arm:[laNew(),laNew()]});C.k=0;if(!T.carH){T.carH=[gunHand(false),gunHand(true)];}const R0=[laNow(T,0),laNow(T,1)];U.uGun.value=2;const hs=CARF.hs;
+ const C=T.swC||(T.swC={k:0,arm:[laNew(),laNew()]});C.k=0;if(!T.carH){T.carH=[gunHand(false),gunHand(true)];}const R0=[laNow(T,0),laNow(T,1)];U.uGun.value=2;const hs=P.own?CARF.hs1:CARF.hs;
  for(let i=0;i<2;i++){const s=i?1:-1,a=C.arm[i],r=R0[i],H=T.carH[i],x=P.hands[i];if(H.g.parent!==M)M.add(H.g);H.g.visible=true;H.g.scale.setScalar(hs);let p,u,f,v;
   const w=x?x.w??1:0;if(w<1){v=HANDS.open;f=_c.copy(r.W).sub(r.E).normalize();u=_b.set(-s*.25,0,1);p=_a.copy(r.W).multiplyScalar(S);p.y-=.5*S;p.addScaledVector(f,.11);}
   if(w>0){const p1=_d.copy(x.p).applyMatrix4(Bi),u1=dirM(_e.copy(x.u)),f1=dirM(_f.copy(x.f));if(w<1){p.lerp(p1,w);u.lerp(u1,w).normalize();f.lerp(f1,w).normalize();v=mixV(v,x.v,w);}else{p=_a.copy(p1);u=_b.copy(u1);f=_c.copy(f1);v=x.v;}}
@@ -92,7 +92,7 @@ carWheelMan=dt=>{const Q0=CAR.on,D=CARF.D||(CARF.D=newD()),P=D.P,C=Q0&&Q0.C;D.t+
  P.mouth=air>.5||CAR.hit.t<.45&&CAR.hit.k>.35?5:CAR.slip>.55&&sp>4?2:null;P.press=0;P.free=0;return P;};
 /* ---- every frame while he's in it (DRIVE calls this after the car has moved): his body and his place are ours ---- in first person he sees his own body, arms and gloves, all but the head */
 carHands=dt=>{const Q0=CAR.on;if(!Q0||!fp)return;const T=hsAv();if(!T)return;let P;if(Q0.ph==='drive'||typeof carScene!=='function')P=carWheelMan(dt);else P=carScene(dt);if(!P||!CAR.on)return;
- const own=!fp.tp&&!P.show;avatar.visible=!fp.inRocket&&!flight;selfHide(false);avatar.scale.setScalar(1);carFig(T,dt,P);carSeat(avatar,Q0.o,P);selfNoHead(own);};
+ const own=!fp.tp&&!P.show;P.own=own;avatar.visible=!fp.inRocket&&!flight;selfHide(false);avatar.scale.setScalar(1);carFig(T,dt,P);carSeat(avatar,Q0.o,P);selfNoHead(own);};
 /* the game's own avatar rules (walking, sitting, surfing) don't count in the car: only the doors and the car itself go on */
 {const a0=avatarUpdate;avatarUpdate=function(dt){if(CAR.on&&fp){autoDoors();boardTick(dt);return;}if(CARF.was){CARF.was=0;CARF.D=null;const T=TOON.av;if(T&&T.carOn)off(T);selfNoHead(false);}return a0(dt);};}
 {const h1=carHands;carHands=dt=>{CARF.was=1;return h1(dt);};}
