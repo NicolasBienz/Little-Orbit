@@ -275,13 +275,13 @@ def make_wheel():
     # a closed dark drum behind it all
     lathe(w, 'dark', [(.172, h*.42), (.166, h*.04), (.160, -h*.46), (.124, -h*.46), (.118, -h*.10), (0, -h*.06)][::-1], O, X, 16, hard=50)
     # steel: the same rim, a pressed dish with ten slots, a domed cap with the little planet on it
-    w = 'wh+cap'; lathe(w, 'steel', barrel, O, X, 36, hard=50, S=[.5, .55, .8, 1, 1, 1, 1]); D = [(.1735, h*.20), (.1675, h*.22), (.1600, h*.31), (.1520, h*.44), (.1430, h*.535), (.1320, h*.575), (.1200, h*.565), (.1080, h*.52), (.1040, h*.40)]; lathe(w, 'steel', D, O, X, 36, hard=70, S=[.6, .72, .9, 1, 1, 1, 1, .85, .6])
+    w = 'wh+cap'; lathe(w, 'steel', barrel, O, X, 30, hard=50, S=[.5, .55, .8, 1, 1, 1, 1]); D = [(.1735, h*.20), (.1675, h*.22), (.1600, h*.31), (.1520, h*.44), (.1430, h*.535), (.1320, h*.575), (.1200, h*.565), (.1080, h*.52), (.1040, h*.40)]; lathe(w, 'steel', D, O, X, 30, hard=70, S=[.6, .72, .9, 1, 1, 1, 1, .85, .6])
     for i in range(10):
         a = TAU*(i+.5)/10; u = np.linspace(-1, 1, 7); P = []
         for v in np.linspace(0, 1, 4):
             r, x = mix(.1605, .1455, v), np.interp(mix(.1605, .1455, v), [q[0] for q in D[::-1]], [q[1] for q in D[::-1]])+.0009; e = .115*np.sqrt(1-abs(2*v-1)**3*.75); P.append(np.stack([np.full(7, x), r*np.sin(a+u*e), r*np.cos(a+u*e)], 1))
         P = np.array(P); N = gnorm(P); N *= np.sign(N[..., :1]); skin(w, 'dark~in', P, N)
-    lathe(w, 'chrome', [(.1100, h*.46), (.1135, h*.535), (.1115, h*.60), (.1030, h*.70), (.0860, h*.81), (.0620, h*.895), (.0360, h*.94), (.0250, h*.95), (.0240, h*.972), (.0215, h*.975)], O, X, 32, hard=40)
+    lathe(w, 'chrome', [(.1100, h*.46), (.1135, h*.535), (.1115, h*.60), (.1030, h*.70), (.0860, h*.81), (.0620, h*.895), (.0360, h*.94), (.0250, h*.95), (.0240, h*.972), (.0215, h*.975)], O, X, 28, hard=40)
     lathe(w, 'emblem~in', [(.0215, h*.975), (0, h*.980)], O, X, 16)
 
 # ---------- screwed on ----------

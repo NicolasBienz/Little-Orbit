@@ -88,6 +88,7 @@ def make_floor():
     for c, w, h in (((.325, .385), .40, .50), ((.325, -.665), .42, .17)): pad(BODY, 'mat~fine', top, c, w, h, .04, [(0, 0), (.001, .008), (.008, .0085), (.011, .0045), (.016, .004)], 3, 3)
     # behind the bench: the shelf and the low wall behind it, up to the lining
     P = np.array([[[(side(z, .888)-.028)*k, .888, z] for z in (-1.22, -1.30, -1.386)] for k in (0, .45, .8, 1)]); N = np.zeros_like(P); N[..., 1] = 1; skin(BODY, 'carpet', P, N)
+    e = P[-1]; P = np.array([e, e+[.004, .055, 0]]); skin(BODY, 'carpet', P, np.broadcast_to(V(-1, 0, 0), P.shape))      # turned up at its ends, behind the lining
     t = np.linspace(0, 1, 9); a = np.stack([0*t+LSH, t], 1); a = TP.P(a)-TP.N(a)*.024; a[-1] = welt(l=LSH); lb = TP.l(.880, -1.487); b = np.stack([0*t+lb, t], 1); b = TP.P(b)-TP.N(b)*.030; b[-1] = welt(l=lb); b[:, 2] = np.maximum(b[:, 2], -1.388); b[:, 1] = .8885; a[0, 0] = b[0, 0] = 0; P = np.array([a, a*.5+b*.5, b]); n = gnorm(P); skin(BODY, 'cloth', P, n*np.sign(n[..., 2].sum()))
 
 # ---------- seats ----------

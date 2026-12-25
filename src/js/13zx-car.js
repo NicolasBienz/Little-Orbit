@@ -40,7 +40,8 @@ window.carStandIn=look=>{const g=new THREE.Group(),P={},M={o:mt(0xf26a12),k:mt(0
 /* [colour, rough, metal, lamp (GLOW), pattern: 1 ribs up and down, 2 ribs across, 3 leather, 4 carpet, 5 little holes, 6 a tyre, 7 a door card, 8 a seat's pleats] */
 var CAR_M={paint:[0xf26410,.15,0],wing:[0xf26410,.15,0],inpaint:[0xe25a0e,.22,0],chrome:[0xe9edf0,.08,1],black:[0x141416,.55,0],dark:[0x0b0b0d,.9,0],rubber:[0x17171a,.72,0,0,1],tyre:[0x1b1b1e,.86,0,0,6],rim:[0x141518,.38,.25],steel:[0xf26410,.20,0],metal:[0x8d9196,.36,.85],white:[0xf0efe8,.35,0],bowl:[0xf4f6f8,.10,1,'head'],bulb:[0xfff2d0,.2,0,'head'],
  leather:[0x3a2b21,.46,0,0,3],pleat:[0x3a2b21,.46,0,0,8],piping:[0x171210,.4,0],card:[0x3a2b21,.52,0,0,7],pad:[0x17171a,.62,0,0,3],visor:[0xe0d5bb,.65,0,0,3],case:[0x8f5c2c,.48,0,0,3],mat:[0x17171a,.78,0,0,1],boot:[0x17171a,.7,0],strap:[0x17171b,.75,0],tread:[0xb4b8bb,.34,.8,0,1],
- paper:[0xf4b52e,.55,0,'dash'],redk:[0xbf2a1c,.4,0],ivory:[0xe6dcc4,.3,0],turq:[0x2fb8ae,.25,0],emblem:[0xffffff,.25,.3],radio:[0xffffff,.35,0,'dash'],domelens:[0xf4efe0,.35,0,'dome'],
+ paper:[0xf4b52e,.55,0,'dash'],redk:[0xbf2a1c,.4,0],ivory:[0xe6dcc4,.3,0],turq:[0x2fb8ae,.25,0],wood:[0xb27a42,.42,0,0,11],caseB:[0x3b8c88,.5,0,0,3],lstrap:[0x4b2e1a,.5,0,0,3],board:[0xf6eeda,.16,0],board2:[0xf26410,.16,0],gild:[0xe0a93c,.16,1],duck:[0xf8c81c,.30,0],beak:[0xf07414,.35,0],
+ emblem:[0xffffff,.25,.3],radio:[0xffffff,.35,0,'dash'],domelens:[0xf4efe0,.35,0,'dome'],
  cloth:[0xe2d6ba,.95,0,0,5],carpet:[0x4b423b,1,0,0,4],mirror:[0xe8eef2,.03,1],amber:[0xf08a1c,.10,0,'ind'],red:[0xb8140e,.10,0,'tail'],rev:[0xf1f1ec,.12,0,'rev'],dial:[0xffffff,.4,0,'dash'],badge:[0xffffff,.25,.3],plate:[0xffffff,.45,0]},
  GLOW=['no','head','side','tail','left','right','rev','dome','dash'],
  /* what moves; the whole car is one draw, every point knows its part (aPt) and the shader turns it with that part's matrix (uPM) */
@@ -49,7 +50,7 @@ var CAR_M={paint:[0xf26410,.15,0],wing:[0xf26410,.15,0],inpaint:[0xe25a0e,.22,0]
 {const V=THREE.Vector3,M4=THREE.Matrix4;
 /* the file: one set of points, lists of triangles one after the other (near + what is only drawn beside it, mid, far) */
 const get=()=>{if(CARG.on)return;CARG.on=1;ASSET.load('deco/beetle').then(b=>{ASSET.free('deco/beetle');const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);ld.parse(b,'',gl=>{let o;gl.scene.updateMatrixWorld(true);gl.scene.traverse(m=>{if(m.isMesh)o=m;});
-   const g=floatGeo(o.geometry),c=g.attributes.color,n=c.count,A=new Uint8Array(n*4),X=g.index.array;let at=0;g.applyMatrix4(o.matrixWorld);const U=o.geometry.attributes.uv,N=new Float32Array(n*3);for(let i=0;i<n;i++){let x=U.getX(i)/1023,y=U.getY(i)/1023;const z=1-Math.abs(x)-Math.abs(y);if(z<0)[x,y]=[(1-Math.abs(y))*(x<0?-1:1),(1-Math.abs(x))*(y<0?-1:1)];const q=Math.hypot(x,y,z)||1;N[i*3]=x/q;N[i*3+1]=y/q;N[i*3+2]=z/q;
+   const g=floatGeo(o.geometry),c=g.attributes.color,n=c.count,A=new Uint8Array(n*4),X=g.index.array;let at=0;g.applyMatrix4(o.matrixWorld);const U=o.geometry.attributes.uv,N=new Float32Array(n*3);for(let i=0;i<n;i++){let x=U.getX(i)/511,y=U.getY(i)/511;const z=1-Math.abs(x)-Math.abs(y);if(z<0)[x,y]=[(1-Math.abs(y))*(x<0?-1:1),(1-Math.abs(x))*(y<0?-1:1)];const q=Math.hypot(x,y,z)||1;N[i*3]=x/q;N[i*3+1]=y/q;N[i*3+2]=z/q;
     A[i*4]=Math.round(c.getX(i)*255/63*255);A[i*4+1]=Math.round(c.getY(i)*255);A[i*4+2]=Math.round(c.getZ(i)*255);A[i*4+3]=c.getW(i)>.5?1:0;}
    CARG.f={P:g.attributes.position.array,N,A,fine:o.userData.n[0],I:[o.userData.n[0]+o.userData.n[1],o.userData.n[2],o.userData.n[3]].map(k=>X.subarray(at,at+=k)),parts:o.userData.parts,mats:o.userData.mats};
    CARG.wait.splice(0).forEach(f=>{try{f();}catch(e){console.error(e);}});},e=>console.error(e));}).catch(e=>{CARG.on=0;console.warn(e.message);});};
@@ -74,8 +75,8 @@ function whole(l){let R=CARG.geo.get(l);if(R)return R;const F=CARG.f,I=F.I[l],nv
    if(PIC[k0]){let k=k0;if(k==='emblem'){/* there are several of these */const s=spots.findIndex(s=>s.distanceTo(a)<.12);k+=':'+(s<0?spots.push(a.clone())-1:s);}(pic[k]??=[]).push(j);}}
   for(const m in pic)picUV(P,N,pic[m],PIC[m.split(':')[0]],U);const f=(a,n,q)=>new THREE.BufferAttribute(a,n,q);out[kind?'g':'o']={X:n>65535?X:new Uint16Array(X),runs,at:{position:f(P,3),normal:f(N,3,true),uv:f(U,2),aPt:f(W,4)},box:new THREE.Box3().setFromArray(P)};}
  /* the ink line round it, for near and mid: a hull from the mid version, only of what is seen from outside */
- if(l===1){const E=out.o,A=E.at.aPt.array,P=E.at.position,I=[],runs=[],ok=i=>{const m=F.mats[A[i*4+2]],p=A[i*4];return p<5||p>8?INKM.has(m):m==='tyre'&&Math.hypot(P.getY(i)-CARM.r,P.getZ(i)-CARM.wheel[p-5][1])>.24;};for(const[y,t,a,b]of E.runs){const x0=I.length;for(let i=a;i<b;i+=3)if(ok(E.X[i])&&ok(E.X[i+1])&&ok(E.X[i+2]))I.push(E.X[i],E.X[i+1],E.X[i+2]);if(I.length>x0)runs.push([y,t,x0,I.length]);}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',P);g.setIndex(I);smoothSeamNormals(g);out.k={X:new E.X.constructor(I),runs,at:{position:P,normal:g.attributes.normal,aPt:E.at.aPt},box:E.box};}
+ if(l===1){const E=out.o,A=E.at.aPt.array,P=E.at.position,I=[],runs=[],EX=/rack|bag|surf|visor|pla|rok|duk/,ok=(i,t)=>{const m=F.mats[A[i*4+2]],p=A[i*4];if(EX.test(t))return m!=='emblem'&&m!=='metal';return p<5||p>8?INKM.has(m):m==='tyre'&&Math.hypot(P.getY(i)-CARM.r,P.getZ(i)-CARM.wheel[p-5][1])>.24;};for(const[y,t,a,b]of E.runs){const x0=I.length;for(let i=a;i<b;i+=3)if(ok(E.X[i],t)&&ok(E.X[i+1],t)&&ok(E.X[i+2],t))I.push(E.X[i],E.X[i+1],E.X[i+2]);if(I.length>x0)runs.push([y,t,x0,I.length]);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',P);g.setIndex(I);smoothSeamNormals(g);/* small things get a thinner line */const T=E.at.aPt.array.slice();for(let i=3;i<T.length;i+=4)T[i]=255;for(const[,t,a,b]of runs)if(/pla|rok|duk/.test(t))for(let i=a;i<b;i++)T[I[i]*4+3]=95;out.k={X:new E.X.constructor(I),runs,at:{position:P,normal:g.attributes.normal,aPt:new THREE.BufferAttribute(T,4)},box:E.box};}
  CARG.geo.set(l,out);return out;}
 const INKM=new Set(['paint','wing','tyre','chrome']);
 /* the car of a look: the points are the same for all, only the list of triangles is its own (on: the choices that are there). userData.n: where the three stretches end */
@@ -122,7 +123,7 @@ function art(k){let t=CARG.art.get(k);if(t)return t;if(!ART[k]){t=new THREE.Data
 const FINE={chrome:[.08,1],steel:[.30,1],brass:[.20,1],gold:[.15,1],copper:[.20,1],gunm:[.32,1]},ON={rack:['rack'],bag:['rack','bag'],surf:['rack','surf']};
 function carLook(o){o=o||{};if(o.on)return o;const col=(x,d)=>typeof x==='number'?x:x&&typeof DFIN!=='undefined'&&DFIN[x]?DFIN[x].c:d,mul=(c,k)=>c3.setHex(c).multiplyScalar(k).getHex(),
  p=col(o.p,0xf26410),q=col(o.q,0xf0e3c4),s=col(o.i,0x3a2b21),two=o.d==='top'||o.d==='wing',k=ART[o.d]||o.d==='top'?9:0,m={paint:[p,.15,0,0,k],wing:[o.d==='wing'?q:p,.15,0,0,o.d==='flo'||o.d==='dot'?9:0],inpaint:[p===0xf26410?0xe25a0e:mul(p,.86),.22,0],steel:[two?q:p,.20,0],leather:[s,.46,0,0,3],pleat:[s,.46,0,0,8],card:[s,.52,0,0,7],piping:[s===0x3a2b21?0x171210:mul(s,.35),.4,0]};
- if(o.t&&o.t!=='chrome')m.chrome=FINE[o.t]?[col(o.t,0xe9edf0),...FINE[o.t]]:[col(o.t,0x18181b),.32,0];if(o.y==='wht')m.tyre=[0x1b1b1e,.86,0,0,10];if(two)m.board2=[p,.2,0];
+ if(o.t&&o.t!=='chrome')m.chrome=FINE[o.t]?[col(o.t,0xe9edf0),...FINE[o.t]]:[col(o.t,0x18181b),.32,0];if(o.y==='wht')m.tyre=[0x1b1b1e,.86,0,0,10];m.board2=[p===0xf0e3c4||p===0xf4f3ee?0x2fa7a0:p,.16,0];
  return{m,c2:q,art:k?o.d:'',on:[o.w==='cap'?'cap':'lat',...(ON[o.r]||[]),...(o.v==='yes'?['visor']:[]),...(o.o&&o.o!=='no'?[o.o]:[])]};}
 window.carLook=carLook;
 /* ---- the materials of a car: solid, glass, ink, and the one that casts its shadow. Its lamps (uGl) and parts (uPM) are its own; the shaders are the same for all cars ---- */
@@ -137,7 +138,7 @@ vec3 carGrey(vec3 c,float k){return mix(vec3(dot(c,vec3(.25,.60,.15))),c,k);}
 /* how high (metres) the fine pattern stands, and what it does to the colour */
 float carH=0.,carD=1.;
 void carPat(float k,float f){
- if(k>8.5&&k<9.5)return;float ww=0.;if(k>9.5){k=6.;ww=1.;}
+ if(k>8.5&&k<9.5)return;if(k>10.5){float q=1.-smoothstep(.002,.010,f),a=carN(vec3(vOp.xy*150.,vOp.z*5.)),b=carN(vec3(vOp.xy*420.+7.,vOp.z*9.));carD=mix(.92,(.62+.50*a)*(1.-.35*smoothstep(.62,.86,b)),q);return;}float ww=0.;if(k>9.5){k=6.;ww=1.;}
  if(k<1.5){float a=vOp.x*503.;carH=.0011*sin(a);carH*=1.-smoothstep(.002,.006,f);}
  else if(k<2.5){carH=.0007*sin(vOp.y*900.)*(1.-smoothstep(.001,.0035,f));}
  else if(k<3.5){float q=1.-smoothstep(.0006,.0022,f);if(q>0.)carH=.00022*q*carN(vOp*620.);}
@@ -179,7 +180,7 @@ vOp=position;if(carI>4&&carI<9)vOp-=carWC[carI-5];{vec3 q=(modelMatrix*vec4(tran
  m.customProgramCacheKey=()=>'car7'+(glass?'g':'');m.userData.envSet=1;m.envMapIntensity=1;return m;}
 function mats(Q){const o=dress(new THREE.MeshStandardMaterial({map:sheet(),side:THREE.DoubleSide,shadowSide:THREE.BackSide,roughness:1,metalness:0}),Q),g=dress(new THREE.MeshStandardMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,roughness:1,metalness:0}),Q,1);o.name='car_body';g.name='car_glass';g.forceSinglePass=true;
  const d=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});d.onBeforeCompile=sh=>{sh.uniforms.uPM=Q.uPM;sh.vertexShader=(HEAD+sh.vertexShader).replace('#include <begin_vertex>','#include <begin_vertex>\nmat4 carM=uPM[int(aPt.x+.5)];'+TURN);};d.customProgramCacheKey=()=>'car3d';
- const k=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uW:{value:.0055},uPM:Q.uPM},vertexShader:HEAD+'uniform float uW;void main(){gl_Position=projectionMatrix*modelViewMatrix*uPM[int(aPt.x+.5)]*vec4(position+normalize(normal)*uW,1.);}',fragmentShader:TOOL_INK.fragmentShader});return{o,g,d,k};}
+ const k=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uW:{value:.0055},uPM:Q.uPM},vertexShader:HEAD+'uniform float uW;void main(){gl_Position=projectionMatrix*modelViewMatrix*uPM[int(aPt.x+.5)]*vec4(position+normalize(normal)*uW*aPt.w/255.,1.);}',fragmentShader:TOOL_INK.fragmentShader});return{o,g,d,k};}
 /* the colours of a look, two numbers' rows a material: what the shader reads as uMt. m[material] = [colour, rough, metal, lamp, pattern] in place of CAR_M's; the last two are glass from far away */
 const c3=new THREE.Color();
 function tint(m){const key=JSON.stringify(m);let t=CARG.pal.get(key);if(t)return t;const N=64,a=new Float32Array(N*8);[...CARG.f.mats,'glass','lens'].forEach((k,i)=>{const see=i<CARG.f.mats.length&&GLASS[k],r=see?[see[0],.04,0]:i>=CARG.f.mats.length?FAR[k]:m[k]||CAR_M[k]||CAR_M[k.replace(/[FR]$/,'')]||CAR_M.dark;c3.setHex(r[0]);a.set([c3.r,c3.g,c3.b,see?see[1]:1],i*4);a.set([r[1],r[2],0,r[4]||0],(N+i)*4);});
@@ -226,7 +227,9 @@ var carModel=window.carNew;window.CAR_REAL=1;
   const PAINT='cbor,cbcr,cbsu,cbto,ENA';
   styled('beetle',{build(){},ready(){CARG.get();return!!CARG.f;},
    fins:[['p','Paint',PAINT,'cbor'],['d','Painted on it',{no:'Nothing',top:'Two colours',wing:'Other wings',str:'Stripes',dot:'Dots',flo:'Flowers',fla:'Flames'},'no',1],['q','Second colour',PAINT,'cbcr'],['w','Wheels',{lat:'Lattice',cap:'Hub caps'},'lat',1],['y','Tyres',{blk:'Black',wht:'White walls'},'blk',1],
+    ['r','On the roof',{no:'Nothing',rack:'Roof rack',bag:'Suitcases',surf:'Surfboard'},'no',1],['v','Sun visor',{no:'No',yes:'Yes'},'no',1],['o','On the bonnet',{no:'Nothing',pla:'Planet',rok:'Rocket',duk:'Duck'},'no',1],
     ['t','Trim','chrome,steel,brass,gold,copper,gunm,enblk','chrome'],['i','Seats','cbse,LEA','cbse']],
    styles:[{id:'own',name:'Original'},{id:'two',name:'Two-tone',d:{p:'cbto',d:'top',q:'cbcr',w:'cap',y:'wht',i:'lecre'}},{id:'mint',name:'Mint and cream',d:{p:'cbcr',d:'wing',q:'enmin',w:'cap',y:'wht',i:'letan'}},{id:'flo',name:'Flower power',d:{p:'ensky',d:'flo',w:'cap'}},
+    {id:'surf',name:'Surfer',d:{p:'ensky',d:'top',q:'cbcr',w:'cap',y:'wht',r:'surf',i:'lecre'}},{id:'trip',name:'Road trip',d:{p:'enmin',w:'cap',r:'bag',v:'yes',o:'pla',i:'letan'}},
     {id:'race',name:'Racer',d:{p:'enwht',d:'str',q:'enblu',i:'leblk'}},{id:'bug',name:'Ladybird',d:{p:'enred',d:'dot',q:'enblk',t:'enblk',i:'leblk'}},{id:'rod',name:'Hot rod',d:{p:'enblk',d:'fla',w:'cap',i:'leoxb'}}]});
   it.make=rec=>carModel(styLook(it,rec||null));Object.defineProperty(it,'icon',icon);}}

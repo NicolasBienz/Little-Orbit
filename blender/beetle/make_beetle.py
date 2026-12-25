@@ -1,13 +1,23 @@
 """The user's orange Beetle, all of it drawn from code:   PACKDIR=folder /tmp/bl/bin/python blender/beetle/make_beetle.py --pack [--view out.jpg shot ...]
-bkit.py: the kit (surfaces as grids with true normals, turned parts, tubes, .glb) · shape.py: the body's curves and surfaces, measured from the user's photo · body.py: the outside · inside.py: the inside · motor.py: boot and engine · this file: puts it together, works out how much light reaches every point (bake),
+bkit.py: the kit (surfaces as grids with true normals, turned parts, tubes, .glb) · shape.py: the body's curves and surfaces, measured from the user's photo · body.py: the outside · inside.py: the inside · motor.py: boot and engine · extras.py: what can be put on it · this file: puts it together, works out how much light reaches every point (bake),
 writes /tmp/beetle_raw.glb and packs it into models/deco/beetle.glb (pack.mjs: light versions; PACKDIR = a folder with node_modules, else tools/). LIST=n prints what costs most, BAKE=0 leaves the light out (quicker).
 A mesh = part~material; ~lip and ~in after it say from how near it is wanted (pack.mjs). 'part+choice' is only on cars whose look has that choice (wheels, what's on the roof...)."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from bkit import *; from shape import *; from body import *; from inside import *; from motor import *
+from bkit import *; from shape import *; from body import *; from inside import *; from motor import *; from extras import *
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 def make_all():
     make_bonnet(); make_nose(); make_top(); make_tail(); make_door(); make_sides(); make_wing(WFr, 44, None); make_wing(WRe, 40, None)
-    make_trim(); make_lamps(); make_bumper(1); make_bumper(0); make_boards(); make_rear(); make_plates(); make_wheel(); make_fit(); make_louvres(); make_under(); make_inside(); make_steer(); make_levers(); make_needle(); make_open()
+    make_trim(); make_lamps(); make_bumper(1); make_bumper(0); make_boards(); make_rear(); make_plates(); make_wheel(); make_fit(); make_louvres(); make_under(); make_inside(); make_steer(); make_levers(); make_needle(); make_open(); make_extras(); tuck()
+
+def tuck():
+    """behind the side windows the skin curves in more than the lines the lining follows: what lies there keeps this far behind it"""
+    import bpy; from mathutils.bvhtree import BVHTree; from mathutils import Vector
+    P, N, T, _ = B.join((BODY, 'paint', 0)); t = BVHTree.FromPolygons(P.tolist(), T[((P[T].mean(1)-V(0, .75, -.6))*np.cross(P[T[:, 1]]-P[T[:, 0]], P[T[:, 2]]-P[T[:, 0]])).sum(1) > 0].tolist(), all_triangles=True)
+    for m, deep in (('cloth', .010), ('card', .009), ('carpet', .005)):
+        for X, *_ in B.m[(BODY, m, 0)]:
+            for j in np.where((X[:, 2] < -1.10) & (X[:, 1] > .80))[0]:
+                q, n, _, _ = t.find_nearest(Vector(X[j]), .07)
+                if q is not None and (s := (V(*X[j])-V(*q))@V(*n)) > -deep: X[j] -= V(*n)*(s+deep)
 
 # ---------- the light: how much of it reaches each point, and what the car itself covers ----------
 _a = np.arctan2(.55, -.835); SWR = np.array([[1, 0, 0], [0, np.cos(_a), np.sin(_a)], [0, -np.sin(_a), np.cos(_a)]]); SWO = V(.33, .87, .17); WHEEL = [(.640, 1.175, 1), (-.640, 1.175, -1), (.660, -1.175, 1), (-.660, -1.175, -1)]
@@ -47,6 +57,7 @@ def bake(rays=44, near=.42):
             o[j] = v
         if flat: o[:, 0] = 1
         if k[1].split('~')[0] in ('paint', 'wing') and not g: q = ((X-X*[0, 0, .6]-V(0, .7, 0))*M).sum(1) > 0; o[q, 0] = 1-(1-o[q, 0])*.30; o[q, 1] = 0      # big smooth skins, few points: the game's own shading does it there
+        if k[1].split('~')[0] in ('dial', 'radio', 'emblem', 'badge'): o[:, 0] = np.maximum(o[:, 0], .85)      # pictures stay readable
         if k[1] == 'cloth': o[:, 0] = np.maximum(o[:, 0], .58)      # its edges lie behind one another: no smudges there
         o[:, 0] *= S; out[k] = o
     return out
