@@ -135,3 +135,5 @@ MOUSE_PANELS.push('brcCard','brcPan','brcGame');
 BRC.old=()=>{const s=BRC.S();if(s.old)return;s.old=1;for(const a of BRC.AT){const M=profile.bolM&&profile.bolM[a];if(M&&M.st>=2&&!s.lv[a]){s.lv[a]=15+Math.min(9,(M.done||1)*2);BRC.pts(15);}}};
 {const e0=bolEnter;bolEnter=function(on){e0(on);if(on)BRC.old();};}
 }
+/* against the clock: a slip onto a menu key does nothing (06b) */
+keysHold(()=>!!(BRC.on&&BRC.on.on));

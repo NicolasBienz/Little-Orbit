@@ -94,3 +94,5 @@ Object.assign(GRG,{fill,clear,clay,begin,stop,ROWS});
 PW.def('sparta',{board:{tpl:[{id:'grng',w:2,make:(r,k)=>{const n=Math.round((45+r()*30+k*14)/5)*5,f=PW.fair('sparta',4);return{t:`Score ${n} on the gun range`,ic:wzIc('target'),key:'grs',n,pay:{cr:Math.round(f.cr*.7/10)*10,pts:Math.round(f.pts*.7)}};}}]},
   stats:[{t:'Gun range, best',v:S=>(S.gr||{}).s||0}],album:[1,2,3,4,5].map(i=>({n:['One star','Two stars','Three stars','Four stars','Sharpshooter'][i-1],id:'gr'+i,ic:()=>wzIc('target'),g:'Gun range',r:i===5?1:0})),sets:{'Gun range':{cr:12000,pts:500}}});
 }
+/* against the clock: a slip onto a menu key does nothing (06b) */ /* not in the arena: there you need what's in your bag */
+keysHold(()=>!!WF.arena&&WF.arena.k!=='ar');
