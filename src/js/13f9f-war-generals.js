@@ -15,7 +15,7 @@ const GENS=[
  {id:'big',n:'General Seconds',t:'A size larger',tx:'He gave them all a second helping',bty:'rocks',line:'Dessert!',ic:sv('<path d="M5 20h22c0 5-5 8-11 8S5 25 5 20z" fill="#4aa8e8"/><path d="M8 20c0-8 16-8 16 0z" fill="#e0a850"/><path d="M12 9c-2-2 2-3 0-5M18 9c-2-2 2-3 0-5"/>'),say:['Is there any more?','I had two breakfasts!','Make way! Wide load!']}];
 const F=()=>wzF(),now=()=>{const k=F().k||0;if(devG)return[devG];if(!k)return[];const a=(k-1)%6,L=[GENS[a]];if(k>6)L.push(GENS[(a+1+Math.floor((k-1)/6))%6===a?(a+1)%6:(a+1+Math.floor((k-1)/6))%6]);return L;};let devG=null;
 const on=id=>WZT[id];
-const set=()=>{Object.assign(WZT,{q:1,n:1,w:0,hop:0,dogs:0,umb:0,soap:0,big:0,caff:0});for(const g of now()){if(g.id==='caff')Object.assign(WZT,{caff:1,q:WZT.q*1.22,n:.8,w:.06});else if(g.id==='big'){WZT.big=1;WZT.q*=.9;}else WZT[g.id]=1;}
+const set=()=>{Object.assign(WZT,{q:1,n:1,w:0,hop:0,dogs:0,umb:0,soap:0,big:0,caff:0});for(const g of now()){if(g.id==='caff')Object.assign(WZT,{caff:1,q:WZT.q*1.15,n:.85,w:.06});else if(g.id==='big'){WZT.big=1;WZT.q*=.9;}else WZT[g.id]=1;}
   WZSAY.gen=now().flatMap(g=>g.say);};
 window.wzGenerals=now;window.wzGenDev=id=>{devG=GENS.find(g=>g.id===id)||null;set();return devG&&devG.n;};
 window.wzGenNew=big=>{set();const L=now(),g=L[0];if(!g)return;PW.card({t:'Campaign '+(F().k+1),n:g.n,sub:'He has wound the Rooster up again',gets:L.map(g=>g.t),ic:g.ic,big:1,secs:6});};
@@ -40,7 +40,7 @@ const arm=E=>{if(!WZN[E.role]||E.role==='rec'||E.armd)return;E.armd=1;const h=wz
 {const h0=window.wzSquad;window.wzSquad=function(o){const Q=h0(o);if(o.reg!==-1||devG)for(const E of Q.m)arm(E);return Q;};}
 {const h0=window.wzAlert;window.wzAlert=function(Q,E,q){const w=Q.mode;h0(Q,E,q);woof(Q,w);};}
 /* the squads' own alert (13f2) doesn't come by here: dogs join when a squad has begun to fight */
-const woof=(Q,w)=>{if(!WZT.dogs||Q.wf||Q.mode!=='fight'||Q.m.length<3||Q.reg===-7&&!devG)return;Q.wf=1;let n=0;for(const E of SP.list)if(E.role==='dog'&&!E.dead)n++;if(n>7)return;const E=Q.m.find(e=>!e.dead);if(!E)return;const L=[];for(const s of Q.m.length>4?[1,-1]:[1]){const u=wzAt(E.p,E.h,s*2.4,-1.5);if(waterDist(u)<1)continue;const D=wzDog(u,E.h.clone(),Q.lv);D.reg=Q.reg;D.mode='chase';D.gen=1;L.push(D);}for(const D of L)D.pack=L;};
+const woof=(Q,w)=>{if(!WZT.dogs||Q.wf||Q.mode!=='fight'||Q.m.length<3||Q.reg===-7&&!devG)return;Q.wf=1;let n=0;for(const E of SP.list)if(E.role==='dog'&&!E.dead)n++;if(n>7)return;const E=Q.m.find(e=>!e.dead);if(!E)return;const L=[];for(const s of Q.m.length>4&&now().length<2?[1,-1]:[1]){const u=wzAt(E.p,E.h,s*2.4,-1.5);if(waterDist(u)<1)continue;const D=wzDog(u,E.h.clone(),Q.lv);D.reg=Q.reg;D.mode='chase';D.gen=1;L.push(D);}for(const D of L)D.pack=L;};
 {const h0=window.wzHit;window.wzHit=function(E,o){if(E.dead||!E.armd)return h0(E,o);
   if(E.sb>0){/* the bubble bursts, he stays dry */E.sb=0;const w=E.api.pos();wzBurst(w,_a.copy(E.p),{big:1.1});wzWord(w,'POP!','');snd(w,'pop-large-bubble',.8,1.2,40);if(E.sq&&E.sq.mode!=='fight')wzAlert(E.sq,E);if(!(o.wpn&&(o.wpn.brk||1)>1.5)&&o.k!=='hydrant')return{block:1};}
   if(E.umb>0){const hi=o.spot==='plume'||o.spot==='head';if(hi||o.burst||o.k==='boom'){E.umb-=(o.dmg||1)*(o.k==='gun'?.6:1);E.uh=1;snd(o.p||E.api.pos(),'pop-large-in',.35,1.5,30);if(E.umb<=0){wzDrop2(E,'umbr');wzWord(o.p||E.api.pos(),'FLOP!','crit');snd(E.api.pos(),'transform-stretch',.5,1.4,34);if(Math.random()<.5)wzSay(E,'My umbrella!');}if(hi&&!o.burst){if(E.sq&&E.sq.mode!=='fight')wzAlert(E.sq,E);return{block:1};}o={...o,dmg:(o.dmg||1)*.4};}}
