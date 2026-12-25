@@ -39,8 +39,8 @@ function snapOrigin(rec,gi,gj,r,F){if(rec.type==='spiral'){const g=towerMid(rec.
   const q=v=>Math.round(v*1e6)/1e6;return[q(ex+f.w/6-f.dx),q(ey+f.h/6-f.dy)];}
 /* a thing with a back turns it to the nearest wall by itself, a microwave stands the way of the worktop under it, until you turn it by hand (ROTH; 0 again with the next thing you pick) */
 /* not the sofas: they are placed as they always were (the user's rule) */
-var ROTH=0;const BACKED=new Set('bed nightstand pod kcounter stove sink cupboard fridge vend shower toilet nfiling lubooks xvend'.split(' '));
-function backTurn(P){if(ROTH||moving)return;if(itemType==='microwave'){const k=tableAim(P.lot,P.F,lvl)||lotTableAt(P.lot,lvl,P.gi,P.gj);if(k&&state.items[k])rot=(state.items[k].rot||0)*2%8;return;}if(itemType==='chair')return seatTurn(P);if(!BACKED.has(itemType))return;
+var ROTH=0;const BACKED=new Set('microwave bed nightstand pod kcounter stove sink cupboard fridge vend shower toilet nfiling lubooks xvend'.split(' '));
+function backTurn(P){if(ROTH||moving)return;if(itemType==='microwave'){const k=tableAim(P.lot,P.F,lvl)||lotTableAt(P.lot,lvl,P.gi,P.gj);if(k&&state.items[k]){rot=(state.items[k].rot||0)*2%8;return;}}else if(itemType==='chair')return seatTurn(P);if(!BACKED.has(itemType))return;
   const i=Math.floor(P.gi),j=Math.floor(P.gj),x=P.gi-i,y=P.gj-j,g=[[i,j,0,y],[i,j,1,x],[i,j+1,0,1-y],[i+1,j,1,1-x]].map(([a,b,d,s])=>{const w=state.walls[wk(P.lot,a,b,d,lvl)];return w&&!w.bp&&!isFence(w)?s:9;}),m=Math.min(...g);if(m>.7)return;const r=rot/2;if(g[r]===undefined||g[r]>m+.08)rot=g.indexOf(m)*2;}
 const tileOf=(F,c)=>[cl(Math.floor(c[0]+1e-6),0,F.w-1),cl(Math.floor(c[1]+1e-6),0,F.h-1)];
 /* is there room for rec (lot, l, gx, gy, type, rot, ...) where it is? {ok, why, f}. selfKey: the thing being moved.
