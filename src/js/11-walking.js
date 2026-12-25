@@ -145,7 +145,7 @@ function exitFP(title){if(!fp)return;/* title: to the main menu; the world stays
   camera.fov=50;camera.updateProjectionMatrix();if(title===true&&showAll&&!cutaway&&!state.alien?.q?.length)BLT.prev=fpPrev;else{showAll=fpPrev.showAll;cutaway=fpPrev.cutaway;rebuild();}overlay.visible=!(tool==='look'||tool==='pick')||lvl>0;setTimeout(()=>{if(!fp&&!flight)alienWarn();},350);}
 /* the door you're pointing at while walking, on any floor: hitting its frame or the wall it sits in counts too */
 function doorObj(key){let d=null;objs.walls.get(key)?.traverse(x=>{if(!d&&x.userData.kind==='doors')d=x;});return d;}
-function fpDoorAt(maxD=5){const gT=Math.min(groundT()+.3,maxD);for(const h of ray.intersectObjects([groups.walls,groups.items],true)){if(h.distance>gT)break;let a=h.object,vis=true;for(let x=a;x;x=x.parent)if(!x.visible)vis=false;if(!vis)continue;
+function fpDoorAt(maxD=5){const gT=Math.min(groundT()+.3,reachFar(maxD));for(const h of ray.intersectObjects([groups.walls,groups.items],true)){if(h.distance>gT)break;if(!reachOk(h,maxD))continue;let a=h.object,vis=true;for(let x=a;x;x=x.parent)if(!x.visible)vis=false;if(!vis)continue;
     while(a&&!a.userData.kind)a=a.parent;if(!a)continue;if(a.userData.kind==='doors')return a;if(a.userData.kind==='walls')return state.doors[a.userData.key]?doorObj(a.userData.key):null;return null;}return null;}
 /* doors swing open by themselves when you walk up to them */
 const doorHold=new Set();
