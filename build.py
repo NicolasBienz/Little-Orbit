@@ -35,8 +35,8 @@ OWN = 150   # online the biggest pictures and sounds are files of their own (cla
 NEED = [('start', r'^code/|^model/(little|toon|userhands|fist|glove_|rocket_|roadrunner|ck_|ctree|logs|asteroid)|^img/(ic_|ctree_|wd_|fl_icons$)'),
         ('soon', r'^img/(ps|ast|pk|wi|dc|ds)_|^far/(?!sea_)'),   # the opening, the title's panels, the other planets in the sky
         ('late', r'^snd/music-(boss|berg)|^model/guy'), ('floor', r'^img/fl_'),
-        ('maze', r'^model/(monster|redboss)'), ('store', r'^model/(iceberg|bergdeck)'), ('atlantis', r'^far/sea_|^snd/atl-'), ('bolon', r'^snd/bol-'), ('home', '')]
-ORDER = ['start', 'soon', 'home', 'store', 'maze', 'bolon', 'atlantis', 'floor', 'late']
+        ('maze', r'^model/(monster|redboss)'), ('store', r'^model/(iceberg|bergdeck)'), ('things', r'^model/'), ('atlantis', r'^far/sea_|^snd/atl-'), ('bolon', r'^snd/bol-'), ('home', '')]
+ORDER = ['start', 'soon', 'things', 'home', 'store', 'maze', 'bolon', 'atlantis', 'floor', 'late']
 need = lambda k: next(g for g, r in NEED if re.search(r, k))
 
 
