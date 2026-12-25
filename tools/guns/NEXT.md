@@ -8,5 +8,4 @@ Cans and bottles for your own planets: 'gtins' (13zx-guns-tins).
 
 Open:
 - the sounds have not been listened to by a person (loudness measured: `loud.py`)
-- 1.5-1.8 cm of air at fiddler `lid`, lmgbelt/lmgwater `top`, gc_blun `bell`
 - the biggest sniper on his back still touches his heel slightly at the top of a stride

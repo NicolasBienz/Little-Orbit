@@ -52718,7 +52718,7 @@ const rDir=V();
 const remote=(g,k,dt,st)=>{const f=st.gunfire||{};if(g.id!==k){g.id=k;g.D=GUN.L[k];g.m=null;g.n=f.n??g.D.mag;g.q=f.q;g.s=f.s;g.cl=0;start(g,'draw',{mix:.001});}g.cl=Math.max(0,(g.cl||0)-dt);
   if(f.s!=null&&g.s==null)g.s=f.s;
   if(f.s!=null&&f.s!==g.s){if(f.s<g.s||f.s-g.s>12)g.s=f.s-1;if(g.cl<=dt*.5){g.s++;g.cl+=1/g.D.rate;const left=(f.n??g.n)+f.s-g.s;g.n=left;start(g,left<=0&&names(g).last?'last':'fire');impulse(g);
-      if(f.d&&g.m&&g.at&&g.at.distanceTo(camera.position)<120&&wpt(g,'muzzle',MZ)){const o={D:g.D,g,from:MZ.clone(),dir:rDir.set(...f.d).normalize().clone(),spread:.4,own:false};GUN.shoot(o);if(!g.D.shot||g.D.flash)GUN.flash(g,o);gsnd(g,'shot');}}}
+      if(f.d&&g.m&&g.at&&g.at.distanceTo(camera.position)<120&&wpt(g,'muzzle',MUZ)){const o={D:g.D,g,from:MUZ.clone(),dir:rDir.set(...f.d).normalize().clone(),spread:.4,own:false};GUN.shoot(o);if(!g.D.shot||g.D.flash)GUN.flash(g,o);gsnd(g,'shot');}}}
   else{if(f.n!=null)g.n=f.n;if(f.q!==g.q&&!(g.cl>.04)){const first=g.q==null;g.q=f.q;if(!first&&NET_K.has(f.k)&&trackOf(g,f.k))start(g,f.k);}}/* the shots first, then the reload */
   adv(g,dt,{run:st.run>.5&&!g.kind?1:0,walk:Math.min(1,(st.speed||0)/3),aim:!!f.a});if(g.tr){g.t+=dt;events(g);if(g.t>=(g.tr.d||.2))stop(g,.08);}};
 
@@ -52797,12 +52797,12 @@ const impulse=g=>{const K=g.D.kick||{};g.bv+=(K.back??.03)*52;g.uv+=(K.up??2)*(K
 /* the muzzle in the world, as you see it: first person hands have a camera of their own */
 const wpt=GUN.point=(g,name,out)=>{const m=g.m;if(!m||!gunPoint(m,name,out))return null;if(g.own&&!fp.tp){const R=VM.root;out.applyQuaternion(m.quaternion).add(m.position).multiplyScalar(R.scale.x).applyQuaternion(R.quaternion).add(R.position);vmCam.aspect=camera.aspect;vmCam.updateProjectionMatrix();const d=Math.max(.25,-out.z);out.applyMatrix4(vmCam.projectionMatrix);out.z=.5;out.unproject(camera).sub(camera.position).normalize();return out.multiplyScalar(d*1.15).add(camera.position);}m.updateWorldMatrix(true,false);return out.applyMatrix4(m.matrixWorld);};
 const aimRay=(o,d)=>{ndc.set(0,0);RC.setFromCamera(ndc,camera);if(fp.tp)RC.ray.origin.copy(tpEye);o.copy(RC.ray.origin);d.copy(RC.ray.direction);if(fp.tp&&fp.front){_u.copy(fp.p).normalize();d.copy(fp.f).addScaledVector(_u,-fp.f.dot(_u)).normalize().multiplyScalar(Math.cos(fp.pitch)).addScaledVector(_u,Math.sin(fp.pitch));}};
-const EYE=V(),DIR=V(),MZ=V(),EJ=V(),XR=V();
+const EYE=V(),DIR=V(),MUZ=V(),EJ=V(),XR=V();
 const busy=()=>G.kind&&!['idle','look','fire','last','dry','fan','fanin'].includes(G.kind);
 const spreadNow=()=>{const s=G.D.spread||{},mv=G.amp*(ranNow()?1.6:1)+(fp.vy?1:0);return mixN(s.hip??1.2,s.aim??.15,G.aim)+(s.move??1.2)*mv*(1-.7*G.aim)+(B.heat||0)*(s.heat??.6)+(B.fan&&G.D.fan?G.D.fan.spread:0);};
 const fire=()=>{const D=G.D;if(G.n<=0&&!GUN.endless){if(G.kind==='dry')return;start(G,'dry');B.burst=0;B.down=false;B.re=GUN.ammo(D.ammo)>0;return;}
-  const last=G.n===1,kd=B.fan&&names(G).fanTr?'fan':last&&names(G).last?'last':'fire';G.n--;start(G,kd);impulse(G);B.cool=1/(kd==='fan'?D.fan.rate:D.rate)+Math.max(-.02,Math.min(0,B.cool));/* what's left of the frame counts, or fast guns lose shots */B.pat=G.rs>.6?0:B.pat;store()[D.id]={n:G.n};aimRay(EYE,DIR);if(G.slung&&fp.tp||!wpt(G,'muzzle',MZ))MZ.copy(EYE).addScaledVector(DIR,.6);const sp=spreadNow();B.heat=Math.min(2,(B.heat||0)+.25);
-  const o={D,g:G,from:MZ.clone(),eye:EYE.clone(),dir:DIR.clone(),spread:sp,own:true};GUN.shoot(o);GUN.flash(G,o);gsnd(G,'shot');B.seq++;netS++;netD.copy(DIR);
+  const last=G.n===1,kd=B.fan&&names(G).fanTr?'fan':last&&names(G).last?'last':'fire';G.n--;start(G,kd);impulse(G);B.cool=1/(kd==='fan'?D.fan.rate:D.rate)+Math.max(-.02,Math.min(0,B.cool));/* what's left of the frame counts, or fast guns lose shots */B.pat=G.rs>.6?0:B.pat;store()[D.id]={n:G.n};aimRay(EYE,DIR);if(G.slung&&fp.tp||!wpt(G,'muzzle',MUZ))MUZ.copy(EYE).addScaledVector(DIR,.6);const sp=spreadNow();B.heat=Math.min(2,(B.heat||0)+.25);
+  const o={D,g:G,from:MUZ.clone(),eye:EYE.clone(),dir:DIR.clone(),spread:sp,own:true};GUN.shoot(o);GUN.flash(G,o);gsnd(G,'shot');B.seq++;netS++;netD.copy(DIR);
   /* the view goes up, by a pattern you can learn, and most of it comes back */const K=D.kick||{},P=K.pat,pk=P?P[Math.min(P.length-1,B.pat)]:[1,(B.pat%2?-1:1)*.6];B.pat++;const a=1-.3*G.aim;const u=(K.up??2)*pk[0]*a*D2,sd=(K.side??.4)*pk[1]*a*D2;B.ku=(B.ku||0)+u;B.ks=(B.ks||0)+sd;B.kt=.045;B.kb=(B.kb||0)+u*(1-(K.keep??.25));B.kbs=(B.kbs||0)+sd*(1-(K.keep??.25));if(K.shove&&window.fpPush)fpPush(DIR,-K.shove);};
 /* the light, the star and the smoke at the muzzle */
 GUN.flash=(g,o)=>{if(g.own&&GUN.scoped)return;/* it would fill the telescope */const D=g.D,s=D.fl||1,near=g.own&&!fp.tp,z=near?.45:1;if(D.flash&&D.flash(o,g)===true)return;const p=_o.copy(o.from).addScaledVector(o.dir,.03*z);FX.star(p,.16*s*z,.05).g=g;for(let i=0;i<3;i++){_c.copy(o.dir).multiplyScalar(rr(1.2,2.6)*z).add(_d.set(rr(-.4,.4),rr(-.4,.4),rr(-.4,.4)));FX.puff(p,_c,.030*s*z,rr(.28,.5),'#f3efe6',{grow:2.6});}};
@@ -52811,7 +52811,7 @@ const events=g=>{const ev=g.tr&&g.tr.ev;if(!ev)return;while(g.ei<ev.length&&ev[g
    if(w==='magin'){if(g.own){const t=takeAmmo(g.D.ammo,g.D.mag-g.n);g.n+=t;keep(g);}else g.n=g.D.mag;gsnd(g,'magin');}
    else if(w==='one'){if(g.own){g.n+=takeAmmo(g.D.ammo,Math.min(g.D.per||1,g.D.mag-g.n));keep(g);}else g.n=Math.min(g.D.mag,g.n+1);gsnd(g,'round');}
    else if(w==='case')ejectCase(g);else if(w==='cases'){const c=g.D.mag-g.n;for(let i=0;i<Math.min(8,c);i++)ejectCase(g,1);}
-   else if(w==='puff'){if(wpt(g,'muzzle',MZ))FX.puff(MZ,_c.copy(MZ).normalize().multiplyScalar(.25),.02,.8);}
+   else if(w==='puff'){if(wpt(g,'muzzle',MUZ))FX.puff(MUZ,_c.copy(MUZ).normalize().multiplyScalar(.25),.02,.8);}
    else gsnd(g,w);}};
 const keep=g=>{store()[g.id]={n:g.n};hotSig='';if(GUN.hudTick)GUN.hudTick(true);};
 const ejectCase=(g,drop)=>{if(!wpt(g,'eject',EJ)&&!wpt(g,'muzzle',EJ))return;const D=g.D,near=g.own&&!fp.tp;_u.copy(EJ).normalize();if(g.own){XR.crossVectors(DIR,_u).normalize();if(!DIR.lengthSq())XR.set(1,0,0);}else XR.set(rr(-1,1),rr(-1,1),rr(-1,1)).normalize();_c.copy(XR).multiplyScalar(drop?rr(-.3,.4):rr(1.3,2.1)).addScaledVector(_u,drop?rr(-.6,.1):rr(1.4,2.2)).addScaledVector(DIR,rr(-.5,.1));const c=D.case||{};FX.case(EJ,_c,{r:(c.r||.0085)*(near?1:1.5),l:(c.l||.024)*(near?1:1.5),c:c.c});};
@@ -53374,7 +53374,7 @@ const GUNM=P('steel','#565e6e',.35),DARK=P('steel','#3a3f4b',.3),BLUE=P('steel',
   WOOD=(c='#a2582a',t=1)=>P('wood',c,.45,t/9),LEA=P('leather','#7a4526',.3);
 const rounds=(n,r,l,at,o={})=>(G,K)=>{for(let i=0;i<n;i++){const a=at(i);K.at(a[0],a[1],a[2],()=>G.cart(r,l,{seg:8,ink:0,...o}),a[3]||0,a[4]||0,0);}};
 
-GB.add('fiddler',{n:'The Fiddler',hands:{fore:[0,-.018,.302,'post',.021,'fore'],mag:[0,-.128,.132,'under',.030,'mag'],magL:[.050,-.050,.132,'hook',.018,'mag'],bolt:[0,.137,.115,'hook',.012,'bolt'],key:[.054,-.050,.132,'hook',.010,'key'],lid:[-.035,.205,-.06,'top',.014,'vl']},model(K){
+GB.add('fiddler',{n:'The Fiddler',hands:{fore:[0,-.018,.302,'post',.021,'fore'],mag:[0,-.128,.132,'under',.030,'mag'],magL:[.050,-.050,.132,'hook',.018,'mag'],bolt:[0,.137,.115,'hook',.012,'bolt'],key:[.054,-.050,.132,'hook',.010,'key'],lid:[-.035,.190,-.06,'top',.014,'vl']},model(K){
   /* the violin case it's carried in: only there while it's drawn. vc = the half behind, vl = the lid, hinged below */
   if(K.near!==false)for(const[n,s,on]of[['vc',1],['vl',-1,'vc']])K.part(n,[0,-.158,.05],(G,K)=>{
     const o=(k,g=0)=>GB.fil([[-.44,-.09,.05],[-.36,-.155,.10],[-.20,-.155,.09],[-.05,-.115,.10],[.08,-.150,.08],[.24,-.150,.09],[.36,-.075,.05],[.68,-.045,.03],[.68,.165,.03],[.40,.170,.05],[.24,.200,.09],[.06,.200,.08],[-.05,.165,.10],[-.20,.205,.09],[-.36,.205,.10],[-.44,.140,.05]].map(([z,y,r])=>[.05+(z-.05)*k,.025+(y-.025)*(1-(1-k)*2.2),r]),1);
@@ -54095,7 +54095,7 @@ GC.def('blun',B=>{
   B.part('cock',[-.037,.036,.062],K=>{K.at(-.037,0,0,()=>{K.side([[.054,.028],[.070,.028],[.074,.044],[.066,.058],[.070,.072],[.084,.074],[.086,.082],[.070,.086],[.056,.080],[.050,.066],[.056,.052],[.052,.040]],.010,M.steel,{bev:.0025});K.side([[.070,.084],[.090,.082],[.090,.088],[.070,.091]],.014,M.steel,{bev:.0015,r:.3});K.at(0,.0795,.093,()=>K.box(.012,.006,.018,P('stone','#4a4238'),{ch:.002}),.1);K.at(0,.093,.078,()=>K.lathe([[.003,0],[.003,.006],[.006,.008],[.006,.013]],10,M.steel));});K.scrw(-.0425,.036,.062,.0050,M.bright);});
   B.part('friz',[-.037,.054,.118],K=>{K.side([[.112,.052],[.124,.052],[.124,.058],[.112,.074],[.106,.090],[.100,.088],[.104,.070],[.108,.060]],.012,M.bright,{x:-.037,bev:.002,r:.5});K.at(-.037,.0578,.102,()=>K.box(.013,.003,.022,M.steel,{ch:.001}));});
   B.part('rod',[0,.010,.230],K=>{K.at(0,.010,.120,()=>K.lathe([[.0045,0],[.0045,.215],[.0090,.220],[.0095,.234],[.0070,.240]],10,P('wood','#c08a50',.5),{}),PI/2);K.at(0,.010,.340,()=>K.lathe([[.0098,-.001],[.0104,.003],[.0098,.016]],12,M.brass,{cap:0}),PI/2);});
-  B.hand('grip',[0,-0.020,-.024],[0,.99,.05],[.1,-.05,1],0.0215);B.hand('fore',[0,0.024,0.2],[0,0,1],[-1,0,0],0.03);B.hand('rod',[0,.010,.310],[0,0,-1],[-1,0,0],.010,'rod');B.hand('cock',[-.037,.096,.076],[-1,0,0],[0,.3,1],.012,'cock');B.hand('bell',[0,.064,.440],[0,0,1],[-1,0,0],.05);
+  B.hand('grip',[0,-0.020,-.024],[0,.99,.05],[.1,-.05,1],0.0215);B.hand('fore',[0,0.024,0.2],[0,0,1],[-1,0,0],0.03);B.hand('rod',[0,.010,.310],[0,0,-1],[-1,0,0],.010,'rod');B.hand('cock',[-.037,.096,.076],[-1,0,0],[0,.3,1],.012,'cock');B.hand('bell',[0,.064,.440],[0,0,1],[-1,0,0],.064);
   /* what goes down the barrel: a rubber duck, a fork, a gear, a glass marble. Drawn over the bell, seen only while he loads */
   const no={show:()=>false};
   B.part('ju1',[0,.064,.480],K=>{const Y=P('enamel','#f4c430',.1);K.at(0,.064,.480,()=>{K.ball(.022,Y,{sy:.78,seg:14});K.at(0,.020,.010,()=>{K.ball(.0135,Y,{seg:12});K.at(0,-.001,.0135,()=>K.ball(.0060,P('enamel','#e8762c'),{sy:.45,seg:8}));for(const x of[-1,1])K.at(x*.0075,.004,.0095,()=>K.ball(.0022,M.hole,{seg:6,ink:0}));});K.at(0,.006,-.021,()=>K.ball(.0075,Y,{sy:.8,seg:8}),-.6);},0,0,0,1.65);},null,no);
@@ -55207,7 +55207,7 @@ M.lmgpan={hold:{fp:[.14,-.185,.35],tp:'hip',aim:[0,-.176,.26]},
 
 /* 2 the lunchbox: lid up, box out, box in, belt laid in, lid down with the fist */
 M.lmgbelt={hold:{fp:[.14,-.190,.36],tp:'hip',aim:[0,-.182,.25]},
- hands:{grip:GRP(),fore:under([0,.026,.385],.030),mag:hand('mag',[.081,-.086,.165],FW,RT,.02),side:hand('mag',[.122,-.02,.165],FW,[0,1,0],.012),lid:hand('lid',[0,.176,.235],BK,RT,.012),top:hand('lid',[0,.195,.12],BK,RT,.02),belt:hand('mag',[.070,.125,.165],BK,RT,.01),bolt:hand('bolt',[-.062,.088,.213],UP,[-.2,0,1],.012)},
+ hands:{grip:GRP(),fore:under([0,.026,.385],.030),mag:hand('mag',[.081,-.086,.165],FW,RT,.02),side:hand('mag',[.122,-.02,.165],FW,[0,1,0],.012),lid:hand('lid',[0,.163,.235],BK,RT,.012),top:hand('lid',[0,.180,.12],BK,RT,.02),belt:hand('mag',[.070,.125,.165],BK,RT,.01),bolt:hand('bolt',[-.062,.088,.213],UP,[-.2,0,1],.012)},
  fire:T(.10,{gun:kick(.10,.016,.8,-.6),trigger:shot,bolt:[[0,0],[.028,.055,'out'],[.075,0]],lid:[[0,0],[.03,1.4,'out'],[.08,0]],carry:[[0,0],[.03,7],[.08,-3],[.10,0]],R:GR},[[0,'shot'],[.03,'case'],[.032,'link']]),
  last:T(.24,{gun:kick(.24,.016,.8,-.6),trigger:shot,bolt:[[0,0],[.028,.055,'out'],[.10,0]],carry:[[0,0],[.03,9],[.1,-5],[.2,0]],R:GR},[[0,'shot'],[.03,'case'],[.10,'clack']]),
  reload:T(5.0,{gun:[[0,O],[.35,[-.015,.0,-.02,3,-8,14]],[.72,[-.015,.01,-.02,5,-8,16],'out'],[1.2,[-.015,.005,-.02,4,-10,20]],[1.45,[-.015,.018,-.02,6,-10,17],'out'],[2.45,[-.015,.004,-.02,4,-9,20]],[2.62,[-.015,.020,-.02,7,-9,18],'out'],[3.4,[-.015,.006,-.02,3,-9,18]],[3.82,[-.012,.008,-.02,4,-8,14]],[3.94,[-.012,-.030,-.02,-4,-6,6],'out'],[4.2,[-.005,.004,0,2,-3,4]],[5.0,O]],
@@ -55257,7 +55257,7 @@ M.lmgsaw={hold:{fp:[.14,-.185,.35],tp:'hip',aim:[0,-.178,.25]},
 /* 5 the kettle: a box, a cloth belt and two turns of the crank */
 const crk=(t)=>[[t,0],[t+.22,75,'out'],[t+.32,75],[t+.44,0,'in'],[t+.50,8,'out'],[t+.56,0]];
 M.lmgwater={hold:{fp:[.13,-.240,.42],tp:'hip',aim:[0,-.196,.28]},
- hands:{grip:hand(0,[0,-.026,0],[0,1,.1],[0,0,1],.0215),fore:hand(0,[0,.206,.385],BK,RT,.013),mag:hand('mag',[.100,-.018,.080],FW,RT,.03),lid:hand('lid',[0,.206,.12],BK,RT,.012),top:hand('lid',[0,.222,.06],BK,RT,.02),belt:hand('mag',[.076,.145,.078],BK,RT,.01),crank:hand('crank',[-.070,.137,.030],RT,[0,.1,1],.012),can:hand('can',[.112,-.03,.30],UP,[0,0,1],.022)},
+ hands:{grip:hand(0,[0,-.026,0],[0,1,.1],[0,0,1],.0215),fore:hand(0,[0,.206,.385],BK,RT,.013),mag:hand('mag',[.100,-.018,.080],FW,RT,.03),lid:hand('lid',[0,.206,.12],BK,RT,.012),top:hand('lid',[0,.206,.06],BK,RT,.02),belt:hand('mag',[.076,.145,.078],BK,RT,.01),crank:hand('crank',[-.070,.137,.030],RT,[0,.1,1],.012),can:hand('can',[.112,-.03,.30],UP,[0,0,1],.022)},
  fire:T(.115,{gun:kick(.115,.012,.5,-.5),trigger:[[0,0],[.03,10],[.10,0]],crank:[[0,0],[.03,42,'out'],[.09,0]],lid:[[0,0],[.03,1.2],[.07,0]],R:GR},[[0,'shot'],[.03,'case']]),
  last:T(.26,{gun:kick(.26,.012,.5,-.5),trigger:pull,crank:[[0,0],[.03,42,'out'],[.14,0],[.18,6],[.24,0]],R:GR},[[0,'shot'],[.03,'case'],[.14,'clack']]),
  reload:T(5.0,{gun:[[0,O],[.35,[.0,.03,-.02,2,-6,12]],[.66,[0,.040,-.02,4,-6,13],'out'],[1.3,[0,.034,-.02,3,-8,16]],[2.2,[0,.030,-.02,3,-8,15]],[2.34,[0,.012,-.02,0,-8,9],'out'],[3.1,[0,.032,-.02,3,-8,14]],[3.52,[0,.006,-.02,-3,-4,5],'out'],[3.75,[0,.02,-.01,2,6,-6]],[4.05,[0,.02,-.03,3,6,-8],'out'],[4.25,[0,.012,0,0,4,-5]],[5.0,O]],
