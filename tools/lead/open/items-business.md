@@ -1,34 +1,22 @@
-# items-business: Mecharis, the town side
+# items-business: robots who come home with you
 
-## FINISHED (pushed before this)
-- 13r8f speaking tube at the works (`MCTB`): orders and upgrades without the walk to Mr. Rivett. Not tried in Creative.
-- 13r3 film `mecFirst`: opens on the dock's gate, no empty seconds.
-- Frame time in the town, 1024x640, software renderer: noon Medium 659 ms without / 674 with the town's thanks, noon Low 439/410, night Medium 680/591, night Low 407/407. Game code 1.6-2.4 ms. No fix made.
+## DONE
+Files: `src/js/13zy-robot-home.js`, `src/js/13zx-robotnest.js`; hooks in 13r8b, 13r8d, 13-loop, 13zz, 13n5f2 (`pay`). Tested in the players' build:
+- Asked along in Cogtown by real mouse and keys (6/18/36 hearts = 1/2/3 robots, Creative 3): he leaves Mecharis, a charging place arrives in the storage at home, he drops in there. The page Cogtown shows him.
+- Charging place: the one from the storage and a bought one (2,688 to 2,088 credits) put down by mouse. 600 credits, no power cell.
+- Earnings, 20 minutes of game time with porter, hand and sweeper: factory 1,208 credits, robots 58 = 4.8 %. A porter alone may bring 10 %; an oiled machine runs 10 % faster divided by the number of robots who earn. Nothing sold = nothing earned (the porter puts crates straight).
+- Day, dusk (lamps lit, brighter that night), night (all three on their plates, wake in the morning), looked at in pictures. A place taken away while he sleeps there: he takes the next one.
+- Diner: 15 guests in 4 minutes, he greets them, none lost; tips +10 % while he stands there.
+- Talk, dance, back to Cogtown. Save and reload: the same robots, mood, energy, jobs and places. Leaving with a load in his hands: it goes to the bag.
+- Creative: asked along, at home without a lot, no page errors. Penny's shop shows no credits there now.
+- Frame time at home, 3 robots, Low, software renderer: 423/407 ms with, 391 without (three single measurements, they scatter that much); `rbTick` .13 ms. Lint fine, tools/lead/gate.sh: GATE OK (both ports the same browser).
 
-## HALF DONE: 1. robots who come home with you
-Files: `src/js/13zy-robot-home.js` (header = manual), `src/js/13zx-robotnest.js` (charging place 'mcnest', 5 styles).
-One-line hooks: 13r8b (`rbAsk` in the ordinary talk), 13r8d (`rbHtml` on the page Cogtown), 13-loop (`rbTick`), 13zz (mcnest in VISIT_ITEMS), 13n5f2 `pay` (tips x1.1 while the courier greets, `RSL.hello`). `facRate` and `styLampOf` are wrapped in 13zy-robot-home.
-Saved: `PW.S('mecharis').hm`. Hearts 6/18/36 = 1/2/3 robots, Creative 3.
-Seen working in the players' build on New Home (robots put in with `rbDev`, two minutes of game time):
-- porter, hand, sweeper drop in, greet, "Moved in" card; prompt "Talk" shows
-- porter carries from a full Container to the Sell box (72 credits in 2 min), hand oils a machine (x1.05), lamp robot polishes lamps; no page errors, no failed walks
-- the five styles drawn in a contact sheet
-Never run:
-- asking a robot along in Cogtown, the talk at home, dance, sending one back, the page Cogtown
-- night: charging, waking; dusk: lighting lamps; the courier, with and without a diner
-- buying/placing mcnest by mouse, its Busy lamp, what happens with no charging place
-- save and reload, leaving while a load is carried, moving from home to nhome, copying a lot
-- Creative; two robots at one place; frame time; the gate over all planets
-- the 10 % limit: `RB.led` starts at 60 and grows .2 a second whatever the factory sells, so a small factory can get MORE than 10 %. Needs measuring and a decision.
-How to check: `sh tools/items/r.sh file tools/items/lot.js`, PUT a fsell, fbuffer, ffab, mlampf, mcnest on lot 'tst', DONE(), fill the Container's `R.q`, then `rbDev('porter'|'hand'|'sweeper'|'lamp'|'courier')`; `rbDev('dusk'|'night'|'day'|'off')` sets their hour, `rbDev()` lists them.
-
-## HALF DONE: 2. Creative's wording
-13r8c: the "Wish fulfilled" card shows no points in Creative (built, not looked at). Penny's shop header (13r8e, `mshopRender` wrap) writes the credits: not looked at in Creative.
-
-## NOT STARTED
-- More scenes for the robots at home (two playing ball); CLAUDE.md lines for 13r8f, 13zy-robot-home, 13zx-robotnest.
+## NOT CHECKED
+- A real flight home with a new robot (I jumped there), the move from Provisional Home to New Home in a played game (each tried by itself).
+- Copying a lot with charging places on it; big machines as the ones he carries from or oils (only the small Fabricator and the Container were on the lot).
+- The "Wish fulfilled" card in Creative (built, not looked at); sounds were not listened to.
 
 ## FAULTS I KNOW OF
-- The 10 % limit above.
-- `MCFX.first` card (13r6) shows "+N points" in Creative: the factory session's file, they haven't been told. They haven't been told of the `facRate` wrap either.
-- If a load can't be delivered it goes to the bag (`rbBack`), not back into the Container.
+- What a robot may still bring is kept until he uses it (4,000 at most), so in a quiet quarter of an hour he can earn more than 10 % of that quarter's sales; never more than 10 % of all sales since you came.
+- The dearest parts (1,200 credits and more) are only carried once enough has been sold.
+- Through a closed door he can be talked to, like the robots on Mecharis.

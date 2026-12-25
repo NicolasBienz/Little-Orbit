@@ -98,8 +98,8 @@ RBJ.lamp={on:N=>rbLamps().length>0,*go(N){const h=rbHour(),dusk=h>=17.4||h<6,L=r
   else{yield{wait:3.4,pose:'wrench',item:MCI.wrench};rbDone(N);}}};
 const rbDay=()=>Math.floor(orbNow()/1e9);
 {const s0=styLampOf;styLampOf=function(r){const l=RB.lit.get(r);return l&&s0(r)?l:s0(r);};}
-const rbDoor=()=>RSL.on&&RSL.V&&!RSL.V.bare&&rslSave().open&&RSL.V.door&&RSL.V.door.p||null;
-RBJ.courier={on:()=>true,*go(N){const p=rbDoor();if(p&&rbIn20(p)){const a=rbNear(p,N,.9,2.6);if(a){yield{go:a};if(N.ok){let w=0,s=new Set();yield{until:(dt)=>{RSL.hello=1;w+=dt;return w>40||!rbDoor()||rbNight(N);},pose:'hips',each:(dt)=>{if(N.re)return;for(const G of RSL.L)if(!s.has(G)&&G.on&&G.p&&G.p.distanceTo(N.p)<4.5){s.add(G);N.re={p:mcrPick(['wave','salute','wave']),t:mcrT0()+1.8,look:G.p.clone().addScaledVector(N.q,1.1)};mcrBub(N,mcrPick(['heart','note','star']));mcrVoice(N,3);rbDone(N);break;}}};RSL.hello=0;return;}}}
+const rbDoor=()=>RSL.on&&RSL.V&&rslSave().open&&RSL.V.door&&RSL.V.door.p||null;
+RBJ.courier={on:()=>true,*go(N){const p=rbDoor();if(p&&rbIn20(p)){const a=rbNear(p,N,.9,2.6);if(a){yield{go:a};if(N.ok){let w=0,s=new Set();yield{until:(dt)=>{RSL.hello=1;w+=dt;return w>40||!rbDoor()||rbNight(N);},pose:'hips',each:(dt)=>{if(N.re)return;for(const G of RSL.L)if(!G.role&&!s.has(G)&&G.on&&G.p&&G.p.distanceTo(N.p)<4.5){s.add(G);N.re={p:mcrPick(['wave','salute','wave']),t:mcrT0()+1.8,look:G.p.clone().addScaledVector(N.q,1.1)};mcrBub(N,mcrPick(['heart','note','star']));mcrVoice(N,3);rbDone(N);break;}}};RSL.hello=0;return;}}}
   const T=rbThings((r,d)=>!!(d.fac||d.machine||d.grow||d.cat==='home')&&!d.over&&!d.wall),q=T.length&&mcrPick(T),a=q&&rbNear(q.p,N)||rbAny(N,3,9);if(!a)return;yield{go:a,run:1.5};yield{wait:1.6,pose:'note',item:MCI.clip};rbDone(N);}};
 /* ================= little scenes ================= */
 const RBSC=[
@@ -118,7 +118,7 @@ function rbTalk(N){const h=N.H,t=mcrT0();mcrFace(N,60);mcrVoice(N,5);const done=
  const L=h.e<15?RBT.flat:!RB.posts.length?RBT.post:h.m<35?RBT.low:RBT[N.role];
  PW.say('rb_'+N.id,N.name,[mcrPick(L)],[['Dance with me',()=>rbIn(()=>{N.re={p:'dance',t:mcrT0()+7,look:mcrMe()};N.talk=0;mcrBub(N,'note',3);h.m=Math.min(100,h.m+(N.dn>mcrT0()?0:15));N.dn=mcrT0()+120;RB.save=1;mcrHear(N.p,'move-spring',{g:.2,rate:1.2});})],
   ['Back to Cogtown',()=>{done();setTimeout(()=>{if(!fp||!RB.L.includes(N))return;rbIn(()=>{mcrFace(N,60);N.re.p='sad';});PW.say('rb_'+N.id,N.name,['Oh. Shall I leave the socket on?'],[['Safe journey',()=>rbIn(()=>rbLeave(N))],['Stay!',()=>rbIn(()=>{N.talk=0;N.re={p:'cheer',t:mcrT0()+2.5,look:mcrMe()};mcrBub(N,'heart',2);})]],{pitch:210+(N.id%6)*22,end:done});},260);}],['Bye',done]],{pitch:210+(N.id%6)*22,end:done});}
-function rbLeave(N){rbBack(N);const H=rbHm(),i=H.indexOf(N.H);N.talk=0;N.re=null;N.cmd=null;N.plug=null;N.item=0;N.pose='wave';rbFly(N,1,()=>{N.fly=null;N.on=false;const j=RB.L.indexOf(N);if(j>=0)RB.L.splice(j,1);});if(i>=0)H.splice(i,1);PW.save();toast(N.name+' is back in Cogtown',1);}
+function rbLeave(N){rbBack(N);RSL.hello=0;const H=rbHm(),i=H.indexOf(N.H);N.talk=0;N.re=null;N.cmd=null;N.plug=null;N.item=0;N.pose='wave';rbFly(N,1,()=>{N.fly=null;N.on=false;const j=RB.L.indexOf(N);if(j>=0)RB.L.splice(j,1);});if(i>=0)H.splice(i,1);PW.save();toast(N.name+' is back in Cogtown',1);}
 {const v=new THREE.Vector3(),near=()=>{let b=null,bd=2.7;if(!RB.w||!fp)return null;const me=mcrMe(_rbA);for(const N of RB.L)if(N.on&&!N.fly){const d=N.p.distanceTo(me);if(d<bd){bd=d;b=N;}}return b;};
  for(const w of['home','nhome'])PW.spot(w,{id:'robot',r:2.3,on:()=>RB.w===w&&!!near(),at:()=>{const N=near();return N?v.copy(N.p).addScaledVector(N.q,.85*N.sc):null;},t:()=>near()?.name||'',a:()=>near()?.plug?'Wake':'Talk',use(){const N=near();if(!N)return;rbIn(()=>{if(N.plug){N.re=null;mcrBub(N,'!',1.5);mcrVoice(N,3);}rbTalk(N);});}});}
 /* ================= every frame ================= */
