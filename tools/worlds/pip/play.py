@@ -1,6 +1,6 @@
 """WORLD=bolon play.py ... = the same on Bolon's zoo and park (mind: ../bolon/person.js).
    Plays Pip's planet like a person, with real mouse buttons and keys:  play.py WEBPORT minutes out.txt [setup.js ...]
-   (WEBPORT: a copy of the game, best the players' one: DEV=0 python3 tools/test_build.py . /tmp/t3). person.js is the mind; pictures every 5 minutes next to out.txt."""
+   (WEBPORT: a copy of the game, best the players' one: DEV=0 python3 tools/test_build.py . /tmp/t3). CREATIVE=1 = in Creative mode. person.js is the mind; pictures every 5 minutes next to out.txt."""
 import sys,json,os,time
 from playwright.sync_api import sync_playwright
 H=os.path.dirname(os.path.abspath(__file__));R=H+'/../../..';WEB,MIN,OUT=sys.argv[1],float(sys.argv[2]),sys.argv[3];W=os.environ.get('WORLD','pip')
@@ -12,6 +12,7 @@ G.goto(f'http://localhost:{WEB}/index.html',timeout=180000,wait_until='domconten
 ev=lambda s:G.evaluate('__t.evalT('+json.dumps(s)+')')
 ev("window.requestAnimationFrame=()=>0;window.__mc=miniContent;miniContent=function*(){};SET.vol=0;window.TL=[];window.STEP=(n,dt=.05)=>{for(let i=0;i<n;i++){clock.getDelta=()=>dt;clock.elapsedTime+=dt;frame();}};0")
 for f in['tools/headless/vclock.js','tools/headless/plock.js','tools/worlds/go.js']:ev(open(R+'/'+f).read())
+if os.environ.get('CREATIVE'):ev('(async()=>{await modeGo(true)})().then?1:0');G.wait_for_timeout(2500)
 for f in sys.argv[4:]:say(str(ev(open(f).read())))
 say(str(ev("profile.homeBoom=1;(profile.visited||(profile.visited={})).nhome=1;const g=GOTO('"+W+"',{fresh:1});ORB.hold=0;g+' credits '+state.credits+' dev '+DEV_BUILD+' creative '+CREATIVE")))
 
