@@ -76,7 +76,6 @@ BRC.tick=(dt,t)=>{for(const f of FL)f.t+=dt;const S=BRC.on;if(S){if(BOL.warm||fl
   else MK=BRC.idle?BRC.idle(dt,t):[];BRC.sel=sel();if(S||MK.length||FL.length)pins();else if(PIN.length&&PIN[0].style.display!=='none')marksOff();};
 {const b0=bolLife;bolLife=function(dt,t){b0(dt,t);BRC.tick(dt,t);};const l0=bolLeave;bolLeave=function(){l0();if(BRC.on)BRC.stop(1);BRC.close();marksOff();for(const f of FL.splice(0))f.e.remove();};}
 /* ================= right click, left click and keys ================= */
-keysHold(()=>!!(BRC.on&&BRC.on.on&&!(BRC.on.pre>0)&&!dlg));/* no menu over a running shift by a slip beside W */
 {const r0=bolReach;bolReach=function(){if(!BOL.on||!BOL.done||BOL.warm||flight||!fp||fp.inRocket||dlg)return r0();const m=BRC.sel;if(BRC.on){if(m)return{k:'brc',t:m.t,s:m.a,m};/* nothing else is in reach during a shift, but the owner */const me=_nA.copy(fp.p).multiplyScalar(R+fp.y);for(const N of MGR)if(N.mgr===BRC.on.at&&N.p.distanceTo(me)<2.2)return{k:'brcq',t:N.name,s:'Stop the shift'};return null;}if(m&&!(BOL.job&&BOL.job.id))return{k:'brc',t:m.t,s:m.a,m};return r0();};
  const u0=bolUse;bolUse=function(){const q=bolReach();if(q&&q.k==='brcq'){BRC.stop(1);return true;}if(q&&q.k==='brc'){const S=BRC.on;if(S){const e=S.ev&&BRC.E[S.ev];if(S.pre>0)return true;if(q.m.ev&&e&&e.use)e.use(S,q.m);else S.def.use&&S.def.use(S,q.m);}else if(q.m.use)q.m.use(q.m);return true;}return u0();};
  const t0=updateBpTip0;updateBpTip0=function(el){if(BOL.on&&BRC.on&&!BRC.sel){const q=bolReach();if(!q){el.classList.remove('on');return;}}return t0(el);};
