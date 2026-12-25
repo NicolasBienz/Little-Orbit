@@ -75,7 +75,7 @@ function bolVoice(N){if(typeof bolBabble==='function')return bolBabble(N);}
 /* ================= what's within reach ================= */
 function bolReach(){if(!fp||!BOL.on||!BOL.done||BOL.warm||flight||fp.inRocket||dlg||!PPL.im)return null;if(BOL.ride){const q=BOL.ride,still=!q.R||q.R.st==='load'&&q.R.k<.08;return{k:'off',t:q.n,s:still?(q.R?'Get off':'Get up'):'Hold on!'};}
   const me=_nA.copy(fp.p).multiplyScalar(R+fp.y);let b=null,bd=9;const near=(p,r,o)=>{const d=p.distanceTo(me);if(d<r&&d*(o.w||1)<bd){bd=d*(o.w||1);b=o;}};
-  const j=BOL.job;if(j){const p=bolTarget();if(p&&p.distanceTo(me)<2.1)return j.live?{k:'job',t:MGR_DEF[j.id].job,s:j.act}:j.st==='from'?{k:'job',t:MGR_DEF[j.id].job,s:'Pick it up'}:{k:'job',t:MGR_DEF[j.id].job,s:{hotel:'Put it down',store:'Fill the shelf',zoo:'Feed them',park:'Hand it over'}[j.id]};}
+  const j=BOL.job;if(j){const p=bolTarget();if(p&&p.distanceTo(me)<2.1&&(!j.live||j.act))return j.live?{k:'job',t:MGR_DEF[j.id].job,s:j.act}:j.st==='from'?{k:'job',t:MGR_DEF[j.id].job,s:'Pick it up'}:{k:'job',t:MGR_DEF[j.id].job,s:{hotel:'Put it down',store:'Fill the shelf',zoo:'Feed them',park:'Hand it over'}[j.id]};}
   for(const N of MGR)near(N.p,2.7,{k:'mgr',id:N.mgr,t:N.name,s:'Talk',w:.45});if(BOL.carry)return b;
   for(const at of BOL_ID){if(fp.p.dot(bolFrame(at).o)<Math.cos((BOL_AT[at].r+4)/BOL_R))continue;for(const s of BOL.spots[at]){if(Math.abs(s.p.x-me.x)>3||Math.abs(s.p.z-me.z)>3)continue;
       if(s.k==='ride'){const R0=s.r||RIDES.find(q=>q.id===s.ride);near(s.p,2.6,{k:'ride',R:R0,t:R0.n,s:R0.st==='load'&&R0.k<.08?'Get on':'Wait for it to stop',w:.7});}
