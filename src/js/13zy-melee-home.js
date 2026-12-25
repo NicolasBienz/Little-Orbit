@@ -1,12 +1,12 @@
 /* ---------- weapons on show at home (13zy-melee-home) ---------- House → Decorations (where the build menu puts what is in no room, 12d): 'wpnrack' on a wall (four rows), 'wpnstand' on the floor (five places). Right click with a weapon or gun in hand puts it on show at the place you look at, with
    anything else in hand it takes what hangs there into the hand; two weapons change places.
-   They SHOW what you own, like the gun rack (13zy-gun-home): rec.wp = {place: item id} is only a picture, the thing itself stays counted in the bag, so removing, copying, undoing or a blueprint can neither lose nor double it. What you no longer own, or hold in your hand, isn't
+   They SHOW what you own, like the gun rack (13zy-gun-home): rec.wp = {place: item id} is only a picture, the thing itself stays counted in the bag, so removing, copying, undoing or a blueprint can neither lose nor double it (the copy icon gives an empty one: COPY_NO). What you no longer own, or hold in your hand, isn't
    shown; one weapon hangs in one place only (hanging it up takes it off the others; of two copies of a rack the first shows it: SEEN).
    WPH.slots(type, style) = the places: {p middle (rack) or foot (stand), t 0 lying · 1 standing, a turned about its length, r leaning sideways, f leaning to the front, len, hi = the most it may take}. WPH.fit(id,place,near) = the thing in its place. Test: tools/weapons/rack.js */
 var WPH={near:null};
 {const V=()=>new THREE.Vector3(),PI=Math.PI,RH=1.45,RW=1.62,RY=[.48,.16,-.16,-.48],T=['wpnrack','wpnstand'],_a=V(),_b=V(),_o=V(),_d=V(),_m=new THREE.Matrix4();
 const add=(id,name,price,rad,o={})=>{const it={id,name,cat:'home',th:'earth',price,make:LATER,...o};ITEMS.push(it);ITEM_BY[id]=it;RAD[id]=rad;BPCOST[id]={wood:4,iron:2};};
-add('wpnrack','Weapon rack',450,.4,{wall:1});add('wpnstand','Weapon stand',420,.7);CLIP_F.push('wp');
+add('wpnrack','Weapon rack',450,.4,{wall:1});add('wpnstand','Weapon stand',420,.7);CLIP_F.push('wp');COPY_NO.push('wp');
 /* ================= the rack ================= */
 const hooks=(Z,m)=>{for(const y of RY)for(const s of[-1,1]){Z.rd([[s*.24,y-.07,.03],[s*.24,y-.075,.10],[s*.24,y-.045,.135],[s*.24,y-.020,.138]],.011,m,{n:8,s:8});Z.cy(.024,.010,m,s*.24,y-.07,.040,{d:'z',n:14});Z.sp(.015,m,s*.24,y-.016,.138);}};
 zxStyled('wpnrack',{near:14,ink:.006,sz:[.7,1.3,{w:RW}],styles:[
