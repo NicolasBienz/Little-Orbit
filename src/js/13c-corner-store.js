@@ -526,7 +526,7 @@ function skyMount(){skyUnmount();CSKY.for=state;CSKY.grid.clear();if(!state.sky)
   CSKY.g=skyGroup(state.sky,R,false,false,state.items);scene.add(CSKY.g);for(const t of state.sky){const p=new V3(t[0],t[1],t[2]).normalize();skyAddBox(p,t[3],t[4]+1,t[5]+1);}
   for(const it of Object.values(state.items))if(it.type==='ctower'){const p=new V3(...it.p).normalize(),f=new V3(...it.f),e0=basisAt(p)[0];let a=Math.atan2(new V3().crossVectors(e0,f).dot(p),e0.dot(f))-Math.PI/2;skyAddBox(p,a,(it.w||8)+1,(it.d||it.w||8)+1);}}
 function skyUnmount(){if(CSKY.g){scene.remove(CSKY.g);CSKY.g.traverse(o=>{if(o.isInstancedMesh)o.dispose();});}CSKY.g=null;CSKY.for=null;CSKY.grid.clear();}
-function skyTick(){const on=storeHere();if(on&&CSKY.for!==state)skyMount();else if(!on&&CSKY.for)skyUnmount();}
+function skyTick(){const on=storeHere();if(on&&CSKY.for!==state){if(!(LND.on&&LND.ph==='world'))/* still being made (skyWork) */skyMount();}else if(!on&&CSKY.for)skyUnmount();}
 /* how far d (a direction) is inside a tower, 0 if outside. The grid cells are bigger than any tower's half size, so the
    neighbouring cells are enough */
 function cityPen(d){if(!CSKY.for||!CSKY.grid.size)return 0;const s=CSKY.cell,k=v=>Math.floor(v*R/s),x0=k(d.x),y0=k(d.y),z0=k(d.z);let pen=0;
