@@ -176,7 +176,7 @@ function bossFling(dirL,v,vy){const B=BOSS,W=_bA.copy(B.X).multiplyScalar(dirL.x
   B.fling={dir:W.normalize().clone(),v,t:0};fp.vy=Math.max(fp.vy||0,vy);fp.dj=1;fp.wr=null;}
 /* he gets his breath back too: half of his shut eyes open again (the later ones first), so he can't be worn down one eye a try */
 function bossRest(){const S=BOSS.eyes.filter(e=>e.shut),n=Math.ceil(S.length/2);for(const e of S.slice(-n)){e.shut=false;e.lids[0].material=e.lids[1].material=BOSS.lid||e.lids[0].material;}return n;}
-function bossKO(){const B=BOSS;B.koT=1.5;const n=bossRest();toast('😵 Knocked out! You come to outside his hall'+(n?` · ${n===1?'one of his eyes opens':n+' of his eyes open'} again`:''),false);$('fade').style.opacity=1;B.fling=null;B.mode='sleep';
+function bossKO(){const B=BOSS;B.koT=1.5;const n=bossRest();const why=B.t-(B.whyT??-9)<.3?({beat:'by the hand that beats the time',clap:'between two hands'}[B.why]||['by a poke','by a chop','by a slap','by a falling fist','by a grab from above','by the big slam'][B.why]||(B.why==null?'by the wave of the big slam':'')):'by his monsters';toast(`😵 Knocked out${why?' '+why:''}! You come to outside his hall`+(n?` · ${n===1?'one of his eyes opens':n+' of his eyes open'} again`:''),false);$('fade').style.opacity=1;B.fling=null;B.mode='sleep';
   B.koMove=1;}
 /* a moment after a knock-out (game time, so it keeps step with the frames): you wake outside his front door, most of your health back */
 function bossKOMove(){const B=BOSS;B.koMove=0;const D=(MZ.doors||[])[0];if(fp&&D){fp.p.copy(mzCellDir(D.n));const t=mzCellDir(D.c).sub(fp.p);t.addScaledVector(fp.p,-t.dot(fp.p));if(t.lengthSq()>1e-10)fp.f.copy(t.normalize());fp.y=groundH(fp.p);fp.vy=0;}
