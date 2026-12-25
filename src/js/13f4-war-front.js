@@ -6,7 +6,7 @@
 var WF={P:[],m:null,fly:null,att:null,t:0,card:0};
 const WZ_ATT=300;
 /* the rank a place (8 = the Coop) is stormed with: the front goes no faster than your career; in later campaigns you have the rank. Between places: contracts, bounties, arena, range */
-const WZ_RQ=window.WZ_RQ=[1,2,2,3,3,4,4,6,8];window.wzOpen=i=>CREATIVE||PW.rank('sparta')>=(WZ_RQ[i]||1);
+const WZ_RQ=window.WZ_RQ=[1,2,2,3,3,4,4,5,7];window.wzOpen=i=>CREATIVE||PW.rank('sparta')>=(WZ_RQ[i]||1);
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),S=Math.sin,CS=Math.cos,TAU=Math.PI*2,_a=V(),_b=V(),_c=V(),_u=V(),_x=V(),_z=V(),_m=new THREE.Matrix4(),rnd=(a=1,b=0)=>b+Math.random()*(a-b),pick=L=>L[Math.floor(Math.random()*L.length)],snd=(...a)=>wzFoeSnd(...a);
 const F=window.wzF=()=>{const Q=PW.S('sparta');return Q.f||(Q.f={t:0,l:{},k:0});};
