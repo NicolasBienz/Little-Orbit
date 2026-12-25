@@ -20,7 +20,7 @@ const PACED=['raw','loft','tube','lathe','ball','ring','box','cut','geo','sheet'
 const pace=(k,P)=>{const R={i:0,l:[]},r0=k.rnd;P.R.push(R);k.rnd=(a=0,b=1)=>{if(P.more)return(a+b)/2;const n=R.i++;if(n>=R.l.length)R.l.push(r0());return a+(b-a)*R.l[n];};
   for(const m of PACED){const f=k[m];k[m]=(...a)=>{if(P.in)return f(...a);const n=P.i++;if(n<P.done){R.i+=P.used[n];return k;}if(P.more||performance.now()>P.until){P.more=1;return k;}const i0=R.i;P.in=1;try{f(...a);}finally{P.in=0;}P.used[n]=R.i-i0;P.done=n+1;return k;};}return k;};
 /* guns with so many round parts that they'd go over 14,000 triangles: a little less round, up close only */
-const SLIM={gc_huge:.77,gc_drum:.86,gc_one:.90,gc_pull:.92,cowboy:.93,lmgpan:.95,gc_hush:.95,fiddler:.97,'cannon~':.84};
+const SLIM={gc_huge:.77,gc_drum:.86,gc_one:.90,gc_pull:.92,cowboy:.93,lmgpan:.95,gc_hush:.95,fiddler:.97,'cannon~':.8};
 const slimKit=(k,s)=>{if(!s||s===1)return k;const q=n=>n>7?Math.max(7,Math.round(n*s)):n,l=k.lathe,t=k.tube;k.lathe=(p,n,...a)=>l(p,q(n),...a);k.tube=(p,r,n,m,o={})=>t(p,r,q(n),m,{...o,n:q(o.n||(p.length>2?p.length*3:2))});return k;};
 function gunKit(seed,near,P,slim){const L={},O=[],pts={},hs={};let cur=null,cn='body';const K={near};const open=(n,o)=>{let p=L[n];if(!p){p=L[n]={n,o:o||{},k:P?pace(slimKit(tkKit(seed+O.length*13),slim),P):slimKit(tkKit(seed+O.length*13),slim)};O.push(p);}else if(o)Object.assign(p.o,o);return p;};
   cur=open('body').k;for(const m of Object.keys(cur))if(typeof cur[m]==='function')K[m]=(...a)=>{const r=cur[m](...a);return r===cur?K:r;};
