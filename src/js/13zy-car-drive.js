@@ -8,6 +8,7 @@
    carEnter(key) in, carExit() out; CABIN: carGetIn(key), then carStart(key,side); carGetOut(key), then carLeave(). Without them it goes at once.
    carTop() top speed here: a small planet holds it down (faster than sqrt(g R) it would leave the ground). */
 var CAR={on:null,v:0,u:0,w:0,rpm:0,gear:'n',thr:0,brk:0,hb:0,st:0,slip:0,air:0,hit:{t:9,k:0,side:0},light:0,wet:0,p:new THREE.Vector3(0,1,0),f:new THREE.Vector3(0,0,1),y:0,vy:0,th:0,vt:0,ph:0,vp:0,roll:[0,0,0,0],sus:[0,0,0,0],G:[0,0,0,0],on4:0,ly:0,lp:0,lt:9,keys:new Set()};
+COPY_NO.push('at','dr','dt');/* a copied car is a new one: clean, and where you put it */
 var carEnter,carExit,carStart,carLeave,carDrop,carPose,carTop,carNear,carSay;
 {
 const V=()=>new THREE.Vector3(),U=V(),F=V(),X=V(),_a=V(),_b=V(),_c=V(),_d=V(),_q=new THREE.Quaternion(),_m=new THREE.Matrix4(),cl=(x,a,b)=>Math.max(a,Math.min(b,x)),clamp1=x=>cl(x,0,1),ez=(a,b,r)=>a+(b-a)*Math.min(1,r);
