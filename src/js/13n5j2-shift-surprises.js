@@ -16,7 +16,7 @@ const put=(p,f)=>{const c=cake(),u=p.clone().normalize(),z=f.clone().addScaledVe
 BSU.L.bday={n:'A birthday',for:['waiter','lead'],lv:0,
  can:S=>(S.x.G||[]).find(g=>(g.st==='eat'||g.st==='wait'&&g.t<g.pat*.4)&&g.L.every(u=>u.sat)&&!g.ev),
  start(S,e){e.g=this.can(S);e.u=e.g.L[e.g.L.length-1];e.st='hatch';e.lit=1;e.out=0;e.q=V().slots.length-1;snd('props-shop-bell',{g:.4,rate:.8});say(e.u.reg?e.u.reg.n:'Guest','Psst! It\'s a birthday at our table!');},
- tick(S,e,dt){const x=S.x,c=cake(),v=V(),t=(e.T=(e.T||0)+dt);if(e.st!=='sing'&&(e.g.st==='out'||!x.G.includes(e.g))){if(e.st==='carry')BRR.hands(null);x.cake=0;c.G.visible=false;e.done=1;return;}if(e.st!=='sing'&&(e.g.st==='bill'||e.g.st==='eat'))e.g.t=Math.min(e.g.t,e.g.st==='eat'?(e.g.eT||13)*.75:e.g.pat*.3);
+ tick(S,e,dt){const x=S.x,c=cake(),v=V(),t=(e.T=(e.T||0)+dt);if(e.st!=='sing'&&(e.g.st==='out'||!x.G.includes(e.g)||t>80)){if(t>80&&e.g.st!=='out')BRC.float(up(e.u.N.p,1.2),'No cake...','bad');if(e.st==='carry')BRR.hands(null);x.cake=0;c.G.visible=false;e.done=1;return;}if(e.st!=='sing'&&(e.g.st==='bill'||e.g.st==='eat'))e.g.t=Math.min(e.g.t,e.g.st==='eat'?(e.g.eT||13)*.75:e.g.pat*.3);
   c.f.visible=!!e.lit;c.f.scale.set(1,1+.16*Math.sin(t*19),1);c.f.rotation.z=.12*Math.sin(t*11);
   if(e.st==='hatch')put(v.hatch.put[v.hatch.put.length-1],v.hatch.f);
   else if(e.st==='carry'){const[p,f]=rsbHand(RSB_ME);put(up(p,.035),f);const m=me(),sp=e.lp?m.distanceTo(e.lp)/Math.max(dt,.001):0;e.lp=m;e.w=Math.max(0,Math.min(1,(e.w||0)+dt*(sp>3.7?2.6:-1.5)));if(e.lit){c.f.rotation.z+=e.w*.9;c.f.scale.y*=1-e.w*.5;if(e.w>=1){e.lit=0;e.out++;snd('lum-hiss',{g:.25,rate:1.6});BRC.float(null,'The candle went out','bad');}}}
