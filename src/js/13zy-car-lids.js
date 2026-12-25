@@ -11,7 +11,7 @@ const _a=V(),_b=V(),_c=V(),_q=new THREE.Quaternion();
 /* z where he stands, the lid's hinge [y,z], its edge at rest [y,z], how far it opens (radians), the sill he leans on [y,z] */
 const L={hood:{s:1,z:2.24,hg:[.98,.62],ed:[.60,1.655],op:1.0,sill:[.44,1.74],cy:.95},lid:{s:-1,z:-2.60,hg:[.98,-1.42],ed:[.47,-1.775],op:1.0,sill:[.40,-1.83],cy:.85}};
 const NOT=new Set(['fabricator','computer','dvbottle','fspoiled']);
-FR_BOX.beetle={n:'Boot',own:1,age:1,sl:8,ok:k=>!HOT_TOOLS.has(k)&&!NOT.has(k)&&!RECIPES.some(r=>r.id===k&&r.one),full:'The boot is full · it holds 8 kinds of things',mine:'Your things',none:'Nothing in your bag.',back:'Everything from the boot is in your bag'};
+FR_BOX.beetle={n:'Boot',own:1,age:1,sl:8,ok:k=>!HOT_TOOLS.has(k)&&!NOT.has(k)&&!RECIPES.some(r=>r.id===k&&r.one),/* the picnic: 13zy-car-picnic */top:()=>'<button class="frPic" data-pic="1">Picnic</button>',full:'The boot is full · it holds 8 kinds of things',mine:'Your things',none:'Nothing in your bag.',back:'Everything from the boot is in your bag'};
 const toW=(o,p)=>o.copy(p).applyQuaternion(H0.o.quaternion).add(H0.o.position);let H0=null;
 const isLid=()=>fp&&fp.hs&&fp.hs.k==='lid'?fp.hs:null;
 /* which lid he stands at: {key,w} or null */
