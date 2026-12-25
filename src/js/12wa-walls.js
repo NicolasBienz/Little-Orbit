@@ -155,11 +155,11 @@ function wlWall(rec){const def=WL.by[rec.style],key=wk(rec.lot,rec.i,rec.j,rec.d
   g.userData.anim=t=>{const n=w.near;if(w.on!==1||!n||!n.userData.wan)return;if(camera.position.distanceToSquared(w.c)>WL.NEAR*WL.NEAR)return;for(const a of n.userData.wan)a(t);};return g;}
 /* which version is up. first: made just now, so make the near one at once if there's time left in this frame */
 function show(w,first){const d=camera.position.distanceTo(w.c),want=WL.sync||w.near&&d<WL.NEAR+1.5||d<WL.NEAR?1:2;if(want===w.on)return;const nw=performance.now();if(nw-WL.fr>40){WL.fr=nw;WL.ms=0;}
-  if(want===1&&!w.near){if(WL.sync||WL.ms<(first?9:5)){w.near=pieceGroup(w.rec,w.def,0,w.opt);if(!w.near.userData.wan)w.g.userData.anim=null;w.f.add(w.near);WL.ms+=performance.now()-nw;dress(w,w.near);}else if(w.on===2)return;}
+  if(want===1&&!w.near){if(WL.sync||WL.ms<(first?9:5)){w.near=pieceGroup(w.rec,w.def,0,w.opt);if(!w.near.userData.wan)w.g.userData.anim=noAnim;w.f.add(w.near);WL.ms+=performance.now()-nw;dress(w,w.near);}else if(w.on===2)return;}
   const k=want===1&&w.near?1:2;if(k===2&&!w.far){w.far=pieceGroup(w.rec,w.def,1,w.opt);w.f.add(w.far);dress(w,w.far);}if(w.near)w.near.visible=k===1;if(w.far)w.far.visible=k===2;w.on=k;}
 /* made later than the rest of the wall: a plan stays a plan */
 function dress(w,o){const m=w.g.userData.bpM;if(m)o.traverse(q=>{if(q.isMesh)q.material=m;});}
-let tk=0;
+let tk=0;function noAnim(){}/* the loop keeps a list of who moves: never null there */
 WL.tick=function(dt){if((tk-=dt)>0)return;tk=.1;const l=[];for(const w of WL.all){if(!w.g.parent){if((w.gone=(w.gone||0)+1)>30)WL.all.delete(w);continue;}w.gone=0;const d=camera.position.distanceToSquared(w.c);if(w.on!==(d<WL.NEAR*WL.NEAR?1:2))l.push([d,w]);}l.sort((a,b)=>a[0]-b[0]);for(const[,w]of l)show(w);
   /* a wall next to it came or went: its ends are cut anew */if(WL.v!==DMV){WL.v=DMV;for(const[k,o]of objs.walls){const w=o.userData.wl;if(w&&state.walls[k]&&sigOf(w.rec)!==w.sig){const r=state.walls[k];removeObj('walls',k);addObj('walls',k,r);}}WL.v=DMV;}};
 {const m0=makeWall;makeWall=function(rec,gm){return !gm&&WL.by[rec.style]?wlWall(rec):m0(rec,gm);};}
