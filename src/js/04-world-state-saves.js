@@ -185,8 +185,9 @@ function rebuild(kinds=['lots','walls','floors','items']){DMV=(DMV||0)+1;wlRenew
   rebuildPicks();if(selLot)showArrows();rebuildSky();rebuildFills();hexRefresh();if(kinds.includes('walls')&&kinds.includes('floors')){BLT.st=state;BLT.walk=showAll&&!cutaway;}else if(!showAll||cutaway)BLT.walk=false;}
 const wallRec=w=>state.walls[wk(w.lot,w.i,w.j,w.d,w.l)];
 /* an upper-level wall needs a wall right below it, or a floor tile below on either side of it */
+/* a wall upstairs needs a wall under it, or a floor: the one it stands on or the one a storey down. A curve stands on the same curve whatever its design (they're cut into pieces of different lengths) */
 function supported(w){if(!w.l)return true;const b=w.l-1,q=state.walls[wk(w.lot,w.i,w.j,w.d,b)];if(q&&!q.h&&wallA(q)<=wallA(w)+.01&&wallB(q)>=wallB(w)-.01)return true;
-  return(w.d===4?[wallP(w,.5).map(Math.floor)]:w.d===2?[[w.i,w.j]]:w.d===3?[[w.i,w.j-1]]:w.d?[[w.i,w.j],[w.i-1,w.j]]:[[w.i,w.j],[w.i,w.j-1]]).some(([i,j])=>state.floors[fk(w.lot,i,j,b)]);}
+  return(w.d===4?[wallP(w,.5).map(Math.floor)]:w.d===2?[[w.i,w.j]]:w.d===3?[[w.i,w.j-1]]:w.d?[[w.i,w.j],[w.i-1,w.j]]:[[w.i,w.j],[w.i,w.j-1]]).some(([i,j])=>state.floors[fk(w.lot,i,j,w.l)]||state.floors[fk(w.lot,i,j,b)])||(w.d===4&&!!w.cg&&Object.values(state.walls).some(q=>q.d===4&&q.cg===w.cg&&q.lot===w.lot&&(q.l||0)===b&&!q.h));}
 /* free items keep clear of each other and of lots */
 /* a statue's footprint grows and shrinks with its size; something standing on a table takes no ground of its own */
 const radRec=it=>it.type==='bed'&&(it.bw||it.bl)?Math.hypot(.58+bedDim(it).dx,.92+bedDim(it).dz)*.92:it.type==='rkpark'?rkparkRad(it):styRad(it)*(it.sz||1);
@@ -200,7 +201,10 @@ function tableUnder(dir){for(const[k,it]of Object.entries(state.items)){if(it.lo
 function freeOk(dir,r,skip){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||k===skip||ITEM_BY[it.type]?.over)continue;if(dir.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return false;}
   for(const F of LF.values())if(insideLot(F,dir,r*.8))return false;return waterDist(dir)>r*.6;}
 /* bridges: the middle must be over a lake or river, clear of lots and other things */
-function bridgeOk(dir,r){if(waterDist(dir)>-.15)return false;for(const F of LF.values())if(insideLot(F,dir,r))return false;
+var bridgeWhy='';/* 'short' = a road bridge with an end in the water: a car has to get on and off */
+function bridgeEnds(dir,f,type){const B=BR[type];if(!B||!B[4]||!f)return true;const p=dir.clone().normalize(),z=(f.isVector3?f.clone():new V3(...f)).addScaledVector(p,0);z.addScaledVector(p,-z.dot(p)).normalize();const x=new V3().crossVectors(p,z),q=new V3();
+  for(const s of[-1,1])for(const u of[-1,0,1]){const a=s*(B[0]/2+B[3]*.8)/R;q.copy(p).multiplyScalar(Math.cos(a)).addScaledVector(z,Math.sin(a)).addScaledVector(x,u*1.2/R).normalize();if(waterDist(q)<.05)return false;}return true;}
+function bridgeOk(dir,r,f,type){bridgeWhy='';if(waterDist(dir)>-.15)return false;if(!bridgeEnds(dir,f,type)){bridgeWhy='short';return false;}for(const F of LF.values())if(insideLot(F,dir,r))return false;
   for(const it of Object.values(state.items))if(!it.lot&&!it.y&&dir.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return false;return true;}
 /* natural things (trees, rocks, sticks, pebbles that grew there on their own) don't stop a lot: they're cleared away when it's laid */
 const isWild=it=>ITEM_BY[it.type]?.cat==='wild'&&!it.placed&&!it.bp;

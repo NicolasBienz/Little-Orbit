@@ -24,7 +24,7 @@ const NR={p:V(),t:-9,i:-1,d:-1,st:null,items:{},walls:{},dm:null};
 const nearWork=()=>{const t=performance.now()/1000;if(NR.st===state&&NR.i===ITMV&&NR.d===(typeof DMV==='undefined'?0:DMV)&&t-NR.t<1.5&&NR.p.distanceTo(CAR.p)*R<4)return;NR.st=state;NR.i=ITMV;NR.d=typeof DMV==='undefined'?0:DMV;NR.t=t;NR.p.copy(CAR.p);NR.items={};NR.walls={};NR.dm=null;
  const me=_a.copy(CAR.p).multiplyScalar(R+CAR.y);for(const k in state.items){const r=state.items[k];if(k===CAR.me)continue;const o=objs.items.get(k);let d;if(o)d=o.position.distanceTo(me);else if(r.p)d=_b.set(r.p[0],r.p[1],r.p[2]).multiplyScalar(R).distanceTo(me);else continue;if(d<15+(r.len||0)*2+(BR[r.type]?25:0))NR.items[k]=r;}
  for(const k in state.walls){const w=state.walls[k],Q=LF.get(w.lot);if(!Q)continue;if(lp(Q,...wallP(w,.5),0).distanceTo(me)<14)NR.walls[k]=w;}};
-const near=f=>{nearWork();bridgeItems();/* that list is kept for a while: never made from the short one */const i=state.items,w=state.walls,D=DMAP;state.items=NR.items;state.walls=NR.walls;DMAP=NR.dm;/* the list of doors goes by which walls there are */try{return f();}finally{NR.dm=DMAP;DMAP=D;state.items=i;state.walls=w;}};
+const near=f=>{nearWork();bridgeItems();/* that list is kept for a while: never made from the short one */const i=state.items,w=state.walls,D=DMAP;state.items=NR.items;CAR.all=CAR.all||i;state.walls=NR.walls;DMAP=NR.dm;/* the list of doors goes by which walls there are */try{return f();}finally{NR.dm=DMAP;DMAP=D;state.items=i;state.walls=w;if(CAR.all===i)CAR.all=null;}};
 /* the ground under a point of the car, in metres above its own flat plane at R */
 const groundAt=(x,z)=>{const d=dirAt(x,z,_d),y=CAR.y+z*CAR.th+x*CAR.ph,h=fpGround(d,y,.36);return(R+h)*d.dot(U)-R;};
 /* how deep a point is in something: walls, things, a step too high to climb */
@@ -53,7 +53,7 @@ const step=(dt,I)=>{const top=carTop(),wetD=surfAt()-near(()=>groundH(CAR.p)),de
  {/* downhill */const s=((CAR.G[0]+CAR.G[1])-(CAR.G[2]+CAR.G[3]))/2/CARM.WB,s1=((CAR.G[0]+CAR.G[2])-(CAR.G[1]+CAR.G[3]))/2/1.3;if(n&&!deep&&(Math.abs(CAR.v)>.15||I.f||Math.abs(s)>.35)){a-=g*.62*cl(s,-.9,.9)*grip;if(Math.abs(s1)>.3)CAR.u-=g*.5*s1*dt;}}
  CAR.v+=a*dt;if(!I.f&&!deep&&Math.abs(CAR.v)<.12)CAR.v=0;
  const sp=Math.abs(CAR.v);CAR.st=ez(CAR.st,I.s,dt*(I.s?5.5:7.5)*(1-.35*clamp1(sp/15)));
- const mu=(I.hb?4.2:GR)*grip,lock=CARM.lock/(1+Math.pow(sp/7.5,1.6)*.9);let want=CAR.v*Math.tan(lock*CAR.st)/CARM.WB*(I.hb&&sp>2.5?1.9:1);const lim=(I.hb?1.7:1)*GR/Math.max(1.2,sp);want=cl(want,-lim,lim);if(grip>0)CAR.w=ez(CAR.w,want,dt*(I.hb?4.5:9)*grip);
+ const mu=(I.hb?4.2:GR)*grip,lock=CARM.lock/(1+Math.pow(sp/7.5,1.6)*.9);let want=CAR.v*Math.tan(lock*CAR.st)/CARM.WB*(I.hb&&sp>2.5?1.9:1);const lim=(I.hb?1.7:1)*GR/Math.max(1.2,sp);want=cl(want,-lim,lim);if(grip>0)CAR.w=ez(CAR.w,want,dt*(I.hb?4.5:9)*grip);else if(CAR.air>.08&&!deep)/* in the air he can spin it */CAR.w=cl(CAR.w+I.s*13*dt,-5.2,5.2);
  /* turning takes the speed sideways; the tyres bring it back as well as they can */
  const dw=CAR.w*dt,v1=CAR.v*Math.cos(dw)+CAR.u*Math.sin(dw),u1=CAR.u*Math.cos(dw)-CAR.v*Math.sin(dw);CAR.v=v1;CAR.u=u1;const m=mu*dt,du=cl(-CAR.u,-m,m);CAR.u+=du;if(Math.abs(CAR.u)<.002)CAR.u=0;CAR.v+=Math.sign(CAR.v)*Math.abs(du)*.45*(I.hb?.7:1);CAR.slip=ez(CAR.slip,grip*clamp1(Math.abs(CAR.u)/2.6+(I.hb&&sp>1.5?.5:0)),dt*9);
  if(sp>top*1.08)CAR.v*=1-dt;
@@ -146,7 +146,7 @@ const camera3=dt=>{const o=CAR.on.o,first=!fp.tp,sp=Math.abs(CAR.v);if(!CAR.ck){
 /* ---- undo, and the city putting things back: a drive is not a change to take back ---- */
 const keep=()=>{const m={};for(const k in state.items){const r=state.items[k];if(isCar(r)&&!r.lot)m[k]={p:r.p,f:r.f,at:r.at,dr:r.dr||0};}return m;},back=m=>{for(const k in m){const r=state.items[k];if(!isCar(r)||r.lot||(r.dr||0)>=m[k].dr)continue;Object.assign(r,m[k]);const o=objs.items.get(k);if(o)carPose(o,r);}};
 for(const n of['undo','redo','storeCheck']){const f0={undo,redo,storeCheck}[n],f=function(){const m=keep(),r=f0.apply(this,arguments);back(m);return r;};if(n==='undo')undo=f;else if(n==='redo')redo=f;else storeCheck=f;}
-KB_ACTIONS.splice(KB_ACTIONS.findIndex(a=>a[1]==='edit'),0,['horn','walk','Car horn',['KeyH']]);
+KB_ACTIONS.splice(KB_ACTIONS.findIndex(a=>a[1]==='edit'),0,['horn','walk','Car horn · Heal in the Depths',['KeyH']]);
 CAR.api={step,frame,quat,near,penAt,groundAt,dirAt,surfAt,settle,stepStill,bang,wheel:(i,o)=>dirAt(CARM.wheel[i][0],CARM.wheel[i][1],o),U,F,X,fresh(){NR.t=-9;}};
 /* ---- the dial ---- */
 let H=null,sig='';const ICO={l:'<svg viewBox="0 0 24 24"><path d="M11 4C4 4 3 9 3 12s1 8 8 8z" fill="#ffe9a8" stroke="#141a2b" stroke-width="2" stroke-linejoin="round"/><path d="M14 7l7-2M14 12h7M14 17l7 2" stroke="#ffd34d" stroke-width="2.4" stroke-linecap="round"/></svg>'};

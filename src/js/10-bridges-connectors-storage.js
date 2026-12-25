@@ -188,7 +188,7 @@ function renderFillPanel(){const E=fillEdit;if(!E)return;const f=E.f,n=maxLv(),o
     <h4>Width</h4><div class="row fillW">${[['big','As wide as the bigger lot'],['small','As wide as the smaller lot'],['taper','From one width to the other']].map(([k,t])=>`<button data-shape="${k}" class="${(f.shape||'taper')===k?'on':''}" aria-pressed="${(f.shape||'taper')===k}">${FILL_ICON[k]}<span>${t}</span></button>`).join('')}</div>
     <h4>Edges</h4><label class="fillS"><span>Soft curve</span><input id="fillSharp" type="range" min="0" max="1" step=".02" value="${f.sharp??(f.shape==='big'||f.shape==='small'?1:.5)}" aria-label="How sharp the edges are"><span>Sharp corner</span></label>
     <div class="row"><button data-turn="1" class="fillT">↻ Turn the floor boards</button></div>
-    <div class="cost">${E.id?(cost?`Extra: ₵${fmt(cost)}`:'No extra cost'):`₵${fmt(cost)}`}</div><div class="acts2"><button id="fillOk">${E.id?'Save':'Build'}</button>${E.id?'<button id="fillDel">Remove</button>':''}<button id="fillNo">Cancel</button></div>`;
+    <div class="fillEnd"><div class="cost">${E.id?(cost?`Extra: ₵${fmt(cost)}`:'No extra cost'):`₵${fmt(cost)}`}</div><div class="acts2"><button id="fillOk">${E.id?'Save':'Build'}</button>${E.id?'<button id="fillDel">Remove</button>':''}<button id="fillNo">Cancel</button></div></div>`;
   $('fillPanel').querySelector('.flPick').scrollTop=top;$('fillPanel').querySelector('.wlPick').scrollTop=topW;fillPreview();$('fillSharp').oninput=e=>{f.sharp=+e.target.value;cancelAnimationFrame(E.raf);E.raf=requestAnimationFrame(()=>{if(fillEdit!==E)return;fillPreview();fillCostShow();});};}
 /* the real connector as it will be (red glaze if you can't pay for it); while you edit one, the built one is hidden */
 function fillPreview(){const E=fillEdit;if(!E)return;clearGhost();for(const c of fillG.children)c.visible=!(E.id&&c.userData.key===E.id);const S=fillShape(E.f);if(S){const g=ghostReal(fillMesh(S,E.f),state.credits<fillDue(E));g.userData.disp=1;ghost.add(g);}}
@@ -400,7 +400,7 @@ function clipPlan(P,th){const[e1,e2]=basisAt(P),cs=Math.cos(th),sn=Math.sin(th);
   /* a parking lot: only where the planet has none yet */const one=t=>ITEM_BY[t]?.onePerPlanet&&Object.values(state.items).some(x=>x.type===t),items=clip.items.filter(it=>!one(it.type)).map(it=>{const p=toDir(it.xy);const n={type:it.type,color:it.color,p,f:dirA(p,it.a)};for(const k of CLIP_F)if(it[k]!=null)n[k]=it[k];return n;});
   const N=clipNeed();let bad=clipLocked(clip).length?'lock':matHave('stone')<N.stone||matHave('wood')<N.wood||state.credits<N.cr?'money':'';
   if(!bad)for(const L of lots)if(!lotValid(L.rec)){bad='room';break;}
-  if(!bad)for(const it of items){const def=ITEM_BY[it.type];if(!def||it.y/* on a table that comes along */)continue;const r=radOf(it.type);if(it.type==='rkpark'?rkpFits(it.p,it.f,it):def.wet?!PLN.wetOk(it.p):def.bridge?!bridgeOk(it.p,r):!freeOk(it.p,r)){bad='room';break;}}
+  if(!bad)for(const it of items){const def=ITEM_BY[it.type];if(!def||it.y/* on a table that comes along */)continue;const r=radOf(it.type);if(it.type==='rkpark'?rkpFits(it.p,it.f,it):def.wet?!PLN.wetOk(it.p):def.bridge?!bridgeOk(it.p,r,it.f,it.type):!freeOk(it.p,r)){bad='room';break;}}
   return{lots,items,bad};}
 const globalClip=()=>clip;
 /* the names of what's in a clip that you can't build yet yourself */
