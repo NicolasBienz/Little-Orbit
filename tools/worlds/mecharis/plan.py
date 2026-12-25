@@ -120,7 +120,7 @@ def grow():
         power();return 'power'
     into={k for r in R for k in r['need']}  # what goes into something else is kept, unless there's far too much of it
     for g in sorted(STORED,key=lambda g:-ev(f"FAC_GOODS['{g}'].w")):
-        if g not in SOLD and bag(g)>(900 if g in into else 80) and c>=300 and (SOUT and len(SOUT)%6 or len(SLOTS)>1):outlet(g);return 'outlet '+g
+        if g not in SOLD and g not in ORES and bag(g)>(300 if g in into else 80) and c>=300 and (SOUT and len(SOUT)%6 or len(SLOTS)>1):outlet(g);return 'outlet '+g
     want=[]
     for r in sorted(R,key=lambda r:(r['r'],r['t'])):
         if r['g'] not in have:want.append((0,r))
