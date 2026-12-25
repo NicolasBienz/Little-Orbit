@@ -6,9 +6,9 @@
      → the avatar's own place in the car: P.q, P.o (carSeat puts the avatar there)
    carWheelMan(dt)  the driver, worked out from CAR each frame: feet on the pedals, both gloves on the wheel at ten to two (one after the other lets go and takes hold again further round), the right hand to the gear stick and back for each change,
      leaning with the bends, looking where he steers, over his shoulder in reverse.
-   Another player's avatar: st.car = P, its group placed by carSeat(group, the car's Group, P). */
+   Another player's avatar: carPack / carUnpack (end of this file) carry P over; st.car = P, its group placed by carSeat(group, the car's Group, P). */
 var CARF={side:.282,hs:1.55,hs1:1.28,roof:1.39,eng:1,hip:[.282,.44,-.27],D:null};
-var carFig,carSeat,carMixV,carWheelMan,carHands,carKnob,carRim;
+var carSide,carPack,carUnpack,carFig,carSeat,carMixV,carWheelMan,carHands,carKnob,carRim;
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),PI=Math.PI,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),ez=(a,b,r)=>a+(b-a)*Math.min(1,r),ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);};
 const _a=V(),_b=V(),_c=V(),_d=V(),_e=V(),_f=V(),_g=V(),_h=V(),_q=Q(),_q1=Q(),_q2=Q(),_q3=Q(),_m=new THREE.Matrix4(),_m1=new THREE.Matrix4(),_E=new THREE.Euler();
@@ -92,8 +92,17 @@ carWheelMan=dt=>{const Q0=CAR.on,D=CARF.D||(CARF.D=newD()),P=D.P,C=Q0&&Q0.C;D.t+
  P.mouth=air>.5||CAR.hit.t<.45&&CAR.hit.k>.35?5:CAR.slip>.55&&sp>4?2:null;P.press=0;P.free=0;return P;};
 /* ---- every frame while he's in it (DRIVE calls this after the car has moved): his body and his place are ours ---- in first person he sees his own body, arms and gloves, all but the head */
 carHands=dt=>{const Q0=CAR.on;if(!Q0||!fp)return;const T=hsAv();if(!T)return;let P;if(Q0.ph==='drive'||typeof carScene!=='function')P=carWheelMan(dt);else P=carScene(dt);if(!P||!CAR.on)return;
- const own=!fp.tp&&!P.show;P.own=own;avatar.visible=!fp.inRocket&&!flight;selfHide(false);avatar.scale.setScalar(1);carFig(T,dt,P);carSeat(avatar,Q0.o,P);selfNoHead(own);};
+ const own=!fp.tp&&!P.show;P.own=own;CARF.P=P;avatar.visible=!fp.inRocket&&!flight;selfHide(false);avatar.scale.setScalar(1);carFig(T,dt,P);carSeat(avatar,Q0.o,P);selfNoHead(own);};
 /* the game's own avatar rules (walking, sitting, surfing) don't count in the car: only the doors and the car itself go on */
 {const a0=avatarUpdate;avatarUpdate=function(dt){if(CAR.on&&fp){autoDoors();boardTick(dt);return;}if(CARF.was){CARF.was=0;CARF.D=null;const T=TOON.av;if(T&&T.carOn)off(T);selfNoHead(false);}return a0(dt);};}
 {const h1=carHands;carHands=dt=>{CARF.was=1;return h1(dt);};}
+/* ---- for other players ---- carPack() = how you sit, climb in or out right now, as a short text (null when you're in no car). carUnpack(text, P) fills a pose P (made if there's none) from it, k = how much of the way there (between two messages), and gives back P:
+   carFig(T,dt,P); carSeat(group,car,P);  P.car = {doorL, doorR, steer, gear} is for that car's C.set */
+const r3=x=>Math.round((x||0)*1e3)/1e3,KA=['yaw','lean','roll','press','free','open'],FA=['b','n','t'],HA=['p','u','f'];
+carPack=()=>{const Q0=CAR.on,P=Q0&&(Q0.ph==='drive'?CARF.D&&CARF.D.P:CARF.P);if(!P)return null;const L=[...P.hip,...KA.map(k=>P[k]),P.sy??1,...(P.ub||[0,0,0]),...(P.head||[0,0]),P.mouth??-1,Q0.ph!=='drive'?carSide()*(P.open||0):0,CAR.st];
+ for(const F of P.feet){for(const k of FA)L.push(F[k].x,F[k].y,F[k].z);L.push(F.out??.35,F.bend??.1);}for(const H of P.hands){if(!H){L.push(0);continue;}L.push(H.w??1);for(const k of HA)L.push(H[k].x,H[k].y,H[k].z);const q=H.pole;L.push(q?q.x:.75,q?q.y:-.85,q?q.z:-.1);for(let i=0;i<20;i++)L.push(i<16?Math.round(H.v[i]||0):H.v[i]||0);}
+ return CAR.gear+L.map(r3).join();};
+carUnpack=(t,P,k=1)=>{const m=/^([a-z0-9])(-?[0-9.].*)$/.exec(String(t||''));if(!m)return P||null;const L=m[2].split(',').map(Number);if(L.length<44||L.some(v=>!isFinite(v)||Math.abs(v)>180))return P||null;let i=0;const N=!P;if(N){k=1;P={hip:[0,0,0],ub:[0,0,0],head:[0,0],hands:[],feet:[],car:{}};for(const a of['hands','feet'])for(let j=0;j<2;j++)P[a].push({b:V(),n:V(),t:V(),p:V(),u:V(),f:V(),v:new Float32Array(20),pole:V(),w:0});}
+ const m1=a=>a+(L[i++]-a)*k,mv=v=>v.set(m1(v.x),m1(v.y),m1(v.z));for(let j=0;j<3;j++)P.hip[j]=m1(P.hip[j]);for(const q of KA)P[q]=m1(P[q]||0);P.sy=m1(P.sy??1);for(let j=0;j<3;j++)P.ub[j]=m1(P.ub[j]);for(let j=0;j<2;j++)P.head[j]=m1(P.head[j]);const mo=L[i++];P.mouth=mo<0?null:Math.round(mo);const d=L[i++];P.car.doorL=ez(P.car.doorL||0,Math.max(0,d),k);P.car.doorR=ez(P.car.doorR||0,Math.max(0,-d),k);P.car.steer=m1(P.car.steer||0);P.car.gear=m[1];
+ for(const F of P.feet){for(const q of FA)mv(F[q]);F.out=m1(F.out??.35);F.bend=m1(F.bend??.1);}for(const H of P.hands){const w=L[i++]||0;H.w=ez(H.w,w,k);if(!w)continue;for(const q of HA)mv(H[q]);mv(H.pole);for(let j=0;j<20;j++)H.v[j]=m1(H.v[j]);}return P;};
 }

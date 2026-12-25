@@ -7,7 +7,7 @@ var carGetIn,carGetOut,carScene,carSceneOn=()=>false,carSceneAt=()=>9;
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),PI=Math.PI,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);};
 const _a=V(),_b=V(),_c=V(),_d=V(),_q=new THREE.Quaternion(),_m=new THREE.Matrix4();
-let SC=null,BL=null;carSceneOn=()=>!!SC;/* how far the scene is, 0..1 */carSceneAt=()=>SC?SC.k==='in'?Math.max(0,SC.t-SC.walk)/(SC.end-SC.walk):SC.t/SC.end:9;
+let SC=null,BL=null;carSide=()=>SC?SC.sx:1;carSceneOn=()=>!!SC;/* how far the scene is, 0..1 */carSceneAt=()=>SC?SC.k==='in'?Math.max(0,SC.t-SC.walk)/(SC.end-SC.walk):SC.t/SC.end:9;
 /* a row of keys at time t, eased from each to the next */
 const trk=(K,t,o)=>{let i=0;while(i<K.length-1&&K[i+1][0]<=t)i++;const a=K[i],b=K[Math.min(i+1,K.length-1)],k=b===a?0:ss(a[0],b[0],t);for(let j=1;j<a.length;j++)o[j-1]=a[j]+(b[j]-a[j])*k;return o;};
 /* a foot: [t, x,y,z of the ball of the sole, where the toes point (yaw), toes up (pitch), how high it swings on the way here] */
