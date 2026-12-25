@@ -38,6 +38,10 @@ const dress=(m,C,glass)=>{const b=m.onBeforeCompile,k=m.customProgramCacheKey;m.
  m.customProgramCacheKey=()=>k.call(m)+(glass?'r':'d');m.needsUpdate=true;};
 const fit=(g,C)=>{if(!C.real||C.dirtOn)return;let n=0;const E=C.lod;for(const o of g.children)if(o.isMesh&&(o.name==='car'||o.name==='car_glass')&&o.material.onBeforeCompile){dress(o.material,C,o.name==='car_glass');n++;}if(n)C.dirtOn=1;};
 {const m0=carModel;carModel=function(look){const g=m0(look),C=g.userData.car;if(!C)return g;C.dirt=new THREE.Vector3();C.drops=new THREE.Vector4();const s0=C.set;C.set=o=>{s0(o);if(!C.dirtOn)fit(g,C);};fit(g,C);return g;};}
+/* for other players: carPack's text also tells what the car looks like and how dirty it is, after a '~'; carUnpack puts it in P.look and P.dt, only words and numbers a look can have (draw it with carModel(styLook(ITEM_BY.beetle,{lk:P.look}))) */
+const LKS='spqdwyrvoti';
+{const p0=carPack,u0=carUnpack;carPack=()=>{const t=p0();if(t===null)return t;const r=CAR.on.rec||{},L=[];for(const k of LKS){const v=r.lk&&r.lk[k];if(/^[a-z0-9]{1,8}$/i.test(v||''))L.push(k+v);}const d=(r.dt||[0,0]).map(v=>Math.round(cl(v,0,1)*9)).join('');return t+'~'+d+(L.length?'.'+L.join('.'):'');};
+ carUnpack=(t,P,k)=>{const[a,b='']=String(t||'').split('~');P=u0(a,P,k);if(!P)return P;const m=/^(\d)(\d)((?:\.[a-z0-9]{2,9}){0,11})$/i.exec(b);if(m){P.dt=[m[1]/9,m[2]/9];P.look={};for(const q of m[3].split('.'))if(q&&LKS.includes(q[0]))P.look[q[0]]=q.slice(1);}return P;};}
 const isCar=r=>!!r&&r.type==='beetle',look=(o,r)=>{const C=o&&o.userData.car;if(C&&C.dirt)C.dirt.set(r.dt?r.dt[0]:0,r.dt?r.dt[1]:0,C.dirt.z);};
 {const a0=addObj;addObj=function(kind,key,rec){a0(kind,key,rec);if(kind==='items'&&isCar(rec))look(objs.items.get(key),rec);};}
 const add=(r,m,s)=>{const D=r.dt||(r.dt=[0,0]);D[0]=cl(+(D[0]+m).toFixed(4),0,1);D[1]=cl(+(D[1]+s).toFixed(4),0,1);if(!D[0]&&!D[1])delete r.dt;};
@@ -76,7 +80,9 @@ let hc=0;const hopLook=dt=>{if(!own()||CAR.wet>.5)return;const v=CAR.v,sp=Math.a
  for(const B of BEINGS()){if(HOP.has(B.k))continue;_a.copy(B.p).normalize();const c=_a.dot(A.U);if(c<.6)continue;_b.copy(_a).multiplyScalar(R/c).addScaledVector(A.U,-R);const z=_b.dot(A.F)*s;if(z<-1.9||z>reach)continue;const x=_b.dot(A.X)-.5*kap*z*z*s;if(Math.abs(x)>1.12)continue;
   const side=Math.sign(x)||1,z0=_b.dot(A.F);let ok=0;for(const[q,e]of[[side,1.75],[side,2.4],[-side,1.75],[-side,2.4]]){at(q*e+.5*kap*z*z*s,z0+s*.35,_c);if(free(_c)){jump(B,_c,q===side?.55:.95,.42);ok=1;break;}}
   if(!ok){/* no room beside it: over the top */for(const e of[-3.2,-4.2,-5.4]){at(0,s*e,_c);if(free(_c)){jump(B,_c,2.5,.8);ok=1;break;}}if(!ok)jump(B,_a,2.6,Math.max(.8,3.6/sp));}}};
-const hopTick=dt=>{if(!HOP.size)return;const S=BEINGS();for(const[k,H]of HOP){const B=S.find(b=>b.k===k);H.t+=dt;const u=Math.min(1,H.t/H.T);if(B){_a.copy(H.a).lerp(H.b,u*(2-u)).normalize();B.set(_a);}if(!B||u>=1)HOP.delete(k);else H.lift=H.h*4*u*(1-u);}};
+const hopTick=dt=>{if(!HOP.size)return;const S=BEINGS();for(const[k,H]of HOP){const B=S.find(b=>b.k===k);H.t+=dt;const u=Math.min(1,H.t/H.T);if(B){_a.copy(H.a).lerp(H.b,u*(2-u)).normalize();B.set(_a);}if(!B||u>=1){HOP.delete(k);if(k.hopY)k.hopY=0;}else{H.lift=H.h*4*u*(1-u);if(typeof k==='object')k.hopY=H.lift;}}};
+/* people (Bolon, the city) share one drawing: their height goes into their own row's matrix */
+{const m0=pplMat;pplMat=function(N){const m=m0(N);if(N.hopY>0){_up.copy(N.p).normalize().multiplyScalar(N.hopY);m.elements[12]+=_up.x;m.elements[13]+=_up.y;m.elements[14]+=_up.z;}return m;};}
 const liftAll=()=>{for(const H of HOP.values())if(H.o&&H.lift>0)H.o.position.addScaledVector(_up.copy(H.o.position).normalize(),H.lift);};
 /* ================= the horn ================= */
 let hq=0;const animalOf=o=>{const u=o.userData;return u.an||u.A||null;};

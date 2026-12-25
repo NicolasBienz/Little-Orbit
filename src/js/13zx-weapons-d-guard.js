@@ -18,10 +18,10 @@ const GP={
 const OF={scythe:'pole',poleaxe:'pole',bhammer:'wall',cbat:'wall',mangual:'chain',nunchucks:'chain',whip:'chain'};
 for(const id of WPN.ids){const W=WPN.W[id],h=GP[OF[id]||(GP[W.hands]?W.hands:'one')]();W.guard={d:1e9,hv:0,trail:0,cancel:1e9,start(){this.cancel=1e9;},tp:[[0,'carry'],[.09,h,'out'],[1e6,h]],fx(t,o,A){const g=A&&A===WPN.A?GRD.kick:0;if(g>0){const s=Math.sin(g*22)*g;o[F.o]-=.10*g;o[F.ln]-=.22*g;o[F.a]+=6*s;o[F.e]+=9*s;o[F.vz]+=.06*g;o[F.vy]-=.03*g;}else o[F.u]+=.006*Math.sin(t*5);}};W.gdown={d:.16,hv:0,trail:0,tp:[[0,'carry'],[.16,'carry','io']]};}
 const free=()=>WPN.can()&&!mousePanel()&&!CIN.on&&!ALS&&!BOSS.grab,mine=()=>{const id=fp&&!fp.inRocket&&!flight?heldItem():null;return id&&WPN.W[id]?id:null;};
-{const u0=useClick;useClick=function(){if(mine()&&free()&&!$('bpTip').classList.contains('on')){GRD.down=true;return;}return u0();};}
+{const u0=useClick;useClick=function(){if(mine()&&free()&&!$('bpTip').classList.contains('on')){GRD.down=true;GRD.pt=WPN.t;return;}return u0();};}
 addEventListener('mouseup',e=>{if(e.button===2)GRD.down=false;});document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)GRD.down=false;});
-/* the right button while the left one is down comes only as 'mousedown' (13zx-guns-1) */
-addEventListener('mousedown',e=>{if(e.button===2&&(e.buttons&1)&&document.pointerLockElement&&mine()&&free()&&!dlg)useClick();});
+/* a second button while one is down comes only as 'mousedown' (13zx-guns-1) */
+addEventListener('mousedown',e=>{if(e.button===2&&(e.buttons&1)&&document.pointerLockElement&&mine()&&free()&&!dlg)useClick();else if(e.button===0&&(e.buttons&2)&&document.pointerLockElement&&isUp()&&free()&&!dlg)WPN.press();});
 {const p0=WPN.press;WPN.press=()=>{const A=WPN.A;if(A&&(A.kind==='guard'||A.kind==='gdown')){A.at.cancel=0;WPN.next=.42;WPN.hold=0;return true;}return p0();};}
 /* ---- a blow ---- */
 const front=E=>{_u.copy(fp.p).normalize();const p=E.pos?E.pos():E;_a.copy(p).normalize().addScaledVector(_u,-_a.dot(_u));_f.copy(fp.f).addScaledVector(_u,-fp.f.dot(_u));return _a.lengthSq()<1e-9||_a.angleTo(_f)<1.35;};
@@ -45,7 +45,8 @@ const reel=(X,E)=>{const d=V().copy(E.pos()).sub(WPN.chest(_a)).normalize();if(X
 const tick=dt=>{GRD.rip-=dt;GRD.kick=Math.max(0,GRD.kick-dt*3.4);if(!fp){GRD.on=GRD.down=false;return;}GRD.air=fp.y!=null&&fp.y-groundH(_u.copy(fp.p).normalize())>.05?0:GRD.air+dt;
  for(const[X,E]of GRD.q.splice(0))reel(X,E);if(GRD.late)for(let i=GRD.late.length-1;i>=0;i--){const[X,E,t]=GRD.late[i];if(WPN.t>t||X.dead)GRD.late.splice(i,1);else if(!X.wl&&!X.j){GRD.late.splice(i,1);reel(X,E);}}
  const A=WPN.A,want=GRD.down&&!!mine()&&free()&&!NEED.run;
- if(want&&(!A||A.kind==='gdown')&&!(WPN.next>0)){GRD.fresh=GRD.up>.4;if(WPN.start('guard',{face:0})){GRD.on=true;GRD.t=0;}}
+ /* out of a stroke too: while he still draws back, and once the blow is through */const h0=A&&A.at.hit&&A.at.hit[0],loose=!A||A.kind==='gdown'||A.kind==='charge'||!A.at.air&&A.kind!=='guard'&&(h0&&A.t<h0.t0-.05&&(GRD.pt??-9)>=WPN.t-A.t-.02/* pressed since it began */||A.t>=(A.at.cancel??A.at.tEnd*.7));
+ if(want&&loose){WPN.next=0;GRD.fresh=GRD.up>.4;if(WPN.start('guard',{face:0})){GRD.on=true;GRD.t=0;}}
  else if(GRD.on){GRD.t+=dt;if(!A||A.kind!=='guard')GRD.on=false;else if(!want){GRD.on=false;WPN.start('gdown',{face:0});}if(!GRD.on)GRD.up=0;}
  if(!GRD.on)GRD.up+=dt;};
 {const s0=spearUpdate;spearUpdate=function(dt){try{tick(dt);}catch(e){if(!GRD.err){GRD.err=e;console.error(e);}}return s0(dt);};}

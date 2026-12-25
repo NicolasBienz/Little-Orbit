@@ -64,8 +64,28 @@ const pickS=S=>{const s=BRC.S().sur||{},L=Object.entries(BSU.L).filter(([k,d])=>
 const run=(S,f,...a)=>{const e=S.su;if(!e||e.done)return;try{return BSU.L[e.id][f](S,e,...a);}catch(x){e.done=1;console.error(x);try{BSU.L[e.id].end(S,e);}catch(y){}}};
 for(const id of['waiter','cook','dish','lead']){const D=BRC.D[id];if(!D)continue;const{start:s0,tick:t0,marks:m0,use:u0,end:e0}=D;
  D.start=function(S){s0.call(this,S);const n=Object.values(BRC.S().n||{}).reduce((a,b)=>a+b,0);S.sn=!S.ev&&(n>0||BSU.next)?pickS(S):null;if(S.sn){const q=BSU.L[S.sn].at||[38,85];S.sa=BSU.next?2:rnd(...q);}};
- D.tick=function(S,dt,t){t0.call(this,S,dt,t);if(S.sn&&!S.su&&S.t>S.sa&&S.left>45&&!S.ask&&!S.vb&&BSU.L[S.sn].can(S)){S.su={id:S.sn};try{BSU.L[S.sn].start(S,S.su);}catch(x){S.su.done=1;console.error(x);}}run(S,'tick',dt);if(S.su&&S.su.done&&!S.su.off){S.su.off=1;BSU.L[S.su.id].end(S,S.su);}};
+ D.tick=function(S,dt,t){t0.call(this,S,dt,t);if(S.sn&&!S.su&&S.t>S.sa&&S.left>45&&!S.ask&&!S.vb&&BSU.L[S.sn].can(S)){S.su={id:S.sn};try{BSU.L[S.sn].start(S,S.su);}catch(x){S.su.done=1;console.error(x);}}run(S,'tick',dt);if(S.su&&S.su.done&&!S.su.off){S.su.off=1;BSU.L[S.su.id].end(S,S.su);if(S.lv>=5&&!S.s2&&!BSU.next){S.s2=1;const k=pickS(S);if(k&&k!==S.sn&&id!=='dish'){S.sn=k;S.su=null;S.sa=S.t+25;}}}};
  D.marks=function(S){const M=m0.call(this,S);return(S.x.cake?M.filter(m=>!m.a||m.d&&m.d.o||id==='lead'):M).concat(run(S,'marks')||[]);};
  D.use=function(S,m){if(m.sur)run(S,'use',m);else u0.call(this,S,m);};
  D.end=function(S){if(S.su&&!S.su.off){S.su.off=1;try{BSU.L[S.su.id].end(S,S.su);}catch(x){console.error(x);}}e0.call(this,S);};}
+}
+/* ---------- the exam: an evening alone (13n5j2) ----------
+   From Partner (level 4): nobody else works. Three tables of two come one after the other, the four other owners among them: take the order, cook it, carry it out, bring the bill, clear. It's the waiter's and the cook's shift in one S.x (their own marks, use and tick):
+   an order becomes tickets (x.T, with gu = who gets it), a plate that is done goes to the hatch as a dish of the waiter's (x.dishes). 3 stars = the golden apron (BRC.S().gold): a fifth more tips in every restaurant shift. */
+{
+const W=BRC.D.waiter,C=BRC.D.cook,own=(id,d,w)=>({id:'own_'+id,n:MGR_DEF[id].n,d,w,l:{hat:0,...MGR_DEF[id].look}}),reg=id=>BREG.find(r=>r.id===id);
+const T3=()=>[[own('hotel','cafe',['I shall judge the napkins first.','A hotel man notices everything. Almost.']),reg('rosa')],[own('store','patacones',['Is it crispy? I only trust crispy.','I sold them these plates.']),own('zoo','ceviche',['The capybara wanted to come too.','Quietly, please. The ceviche is resting.'])],[own('park','empanadas',['Ladies and gentlemen: dinner!','Will anything be on fire? No? Pity.']),reg('conde')]];
+BRC.def({id:'exam',at:'food',n:'The exam: alone in the house',ic:BRC.ICP.star,lv:4,secs:330,goal:19,
+ start(S){C.start(S);/* the staff has the evening off; Doña Meche stays and watches */BRR.back(S);BRR.rest(S,['cook','waiter','dish','cashier']);Object.assign(S.x,{nx:1e9,tr:[],sel:0,w:0,gn:0,dirty:0,ch:1e9,wv:0,L:T3()});S.goalK=1/S.hard;},
+ hud(S){return W.hud(S);},key(S,c){return W.key(S,c);},
+ marks(S){const x=S.x,busy=x.tr.length||x.dirty;return W.marks(S).concat(C.marks(S).map(m=>busy&&!(m.d&&m.d.off)?{...m,a:null,edge:0}:m));},
+ use(S,m){const x=S.x,d=m.d||{};if(d.go||d.fl||d.off)return C.use(S,m);
+  if(d.up){const k=d.up,q=k.q.reduce((a,b)=>a+b,0)/Math.max(1,k.q.length);x.T=x.T.filter(e=>e!==k);x.dishes.push({d:k.d,gu:k.gu,t:S.t});BRC.snd('props-shop-bell',{g:.5,rate:1.4});BRC.good(S,{q,p:BRR.up(V().hatch.put[3],.35),t:q>.88?'¡Qué rico!':null,tip:4*q});return;}
+  W.use(S,m);if(d.o){const g=d.o;x.dishes=x.dishes.filter(e=>!(e.gu&&e.gu.g===g));for(const u of g.L)x.T.push({d:u.d,i:0,t:0,pat:260,q:[],gu:u});}},
+ tick(S,dt,t){const x=S.x;/* the next table: when its time has come, or sooner when everybody here has something to eat */if(x.wv<3&&S.t>1&&(S.t>[1,70,150][x.wv]||!x.T.length&&x.G.every(g=>g.st!=='come'&&g.st!=='order'&&g.st!=='wait'))&&S.left>60){const L=x.L[x.wv],g=BRR.group(S,{n:2,reg:L[0],pat:230,dress:(N,i)=>{if(i){const l=L[1].l;for(const k of['hair','fl','kid','fem','hat'])if(l[k]!=null)N[k]=l[k];l.cols.forEach((c,j)=>N.cols[j]=c);}}});if(g){g.L[1].reg=L[1];g.L[1].d=L[1].d;g.chat=0;x.wv++;}}
+  x.nx=1e9;C.tick(S,dt,t);x.nx=1e9;W.tick(S,dt,t);for(const k of x.T)if(k.gu.g.st==='out'){if(k.on)k.on.o=null;x.T=x.T.filter(e=>e!==k);}
+  if(x.wv>=3&&!x.dirty&&x.G.every(g=>g.st==='out'&&!g.dirt)&&S.left>2)S.T=S.t+2;},
+ end(S){const st=BRC.stars(S),s=BRC.S();if(st>=3&&!s.gold){s.gold=1;S.news=(S.news||[]).concat([['Golden apron','Tips +20% at the restaurant']]);}for(const d of S.x.tr)if(d.h)d.h.free();S.x.tr=[];C.end(S);}});
+const V=()=>BOL.rst,t0=BRC.tip;BRC.tip=(S,c,p)=>t0(S,S&&S.at==='food'&&(CREATIVE||BRC.S().gold)?c*1.2:c,p);
+BRC.perk({at:'food',lv:5,t:'Two surprises in an evening'});
 }
