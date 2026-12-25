@@ -7,7 +7,7 @@ const atxCellOK=(i,j)=>{const h=ATX_CH.n/2;return Math.hypot(i+.5-h,j+.5-h)<=h;}
 function atxBits(){const S=atxS();if(ATXH.src!==S||ATXH.str!==(S.map||'')){ATXH.src=S;ATXH.str=S.map||'';const B=ATXH.bits=new Uint8Array(ATX_CH.n*ATX_CH.n);let k=0;for(let i=0;i<B.length;i++){B[i]=(parseInt(ATXH.str[i>>2]||'0',16)>>(i&3))&1;k+=B[i];}ATXH.nc=k;ATXH.v++;}return ATXH.bits;}
 const atxChartN=()=>{atxBits();return ATXH.nc;},atxChartPc=()=>Math.floor(100*atxChartN()/ATX_CELLS);
 function atxBitsSave(){const B=ATXH.bits;let s='';for(let i=0;i<B.length;i+=4)s+=(B[i]|B[i+1]<<1|B[i+2]<<2|B[i+3]<<3).toString(16);atxS().map=ATXH.str=s;ATXH.v++;atxSave();}
-const ATX_MILE=[[10,300],[25,900],[50,2500],[75,6000],[100,20000]];
+const ATX_MILE=[[10,200],[25,900],[50,2500],[75,6000],[100,20000]];
 function atxChartTick(){const B=atxBits(),[u,v]=atlUV(_axA.copy(fp.p).normalize()),N=ATX_CH.n,c=ATX_CH.c,h=N/2,x=u/c+h,y=v/c+h;let n=0;for(let j=Math.floor(y-1.6);j<=y+1.6;j++)for(let i=Math.floor(x-1.6);i<=x+1.6;i++)if(i>=0&&j>=0&&i<N&&j<N&&!B[j*N+i]&&atxCellOK(i,j)&&Math.hypot(i+.5-x,j+.5-y)<1.45){B[j*N+i]=1;n++;}
   const S=atxS();for(const m of ATX.L)if(!S.seen[m.id]&&m.c.distanceTo(atxMe(_axB))<24){S.seen[m.id]=1;ATXH.v++;atxSave();if(!m.isLit){toast(`${m.n} · on the chart`,true);atxSnd('foley-paper-slide',{g:.35});}}
   if(!n)return;const p0=atxChartPc();ATXH.nc+=n;atxBitsSave();atxP('count','atlantis','cell',n);S.pn=(S.pn||0)+n;if(S.pn>=6){const q=Math.floor(S.pn/6);S.pn-=q*6;atxP('pts','atlantis',q*2);}atxSnd('writing-eraser',{g:.12,rate:1.5,dur:.25});

@@ -13,7 +13,7 @@ function cmpMap(){const el=$('minimap'),w=el.clientWidth,h=el.clientHeight;if(w<
   const nm=$('mapName'),t=MN_NAME[MN.lv]||MN_NAME[1];if(nm.textContent!==t)nm.textContent=nm.title=t;if((CMPB.n++)%4&&cv.width>10)return;const pr=Math.min(2,devicePixelRatio||1),W=Math.round(w*pr),H=Math.round(h*pr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
   cmpDraw(cv,W,H,pr,MN.lv===4?MN_CORE*1.35:mapBig?42:17);}
 /* the same picture on any canvas: W x H its pixels, pr pixels per css pixel, sz metres from the middle to the edge */
-function cmpDraw(cv,W,H,pr,sz){const k=W/2/sz,U=fp.p,Y=_cby.copy(mapUp()).normalize(),X=_cbx.crossVectors(Y,U).normalize(),lv=MN.lv||1,L=MN.L[lv],c=cv.getContext('2d');
+function cmpDraw(cv,W,H,pr,sz){const k=W/2/sz,U=fp.p,Y=_cby.copy(mapUp()).addScaledVector(U,-mapUp().dot(U)).normalize()/* flat, also just after he was put somewhere else */,X=_cbx.crossVectors(Y,U).normalize(),lv=MN.lv||1,L=MN.L[lv],c=cv.getContext('2d');
   mapCam.left=mapCam.bottom=-sz;mapCam.right=mapCam.top=sz;mapCam.near=.1;mapCam.far=200;mapCam.position.copy(U).multiplyScalar(R+40);mapCam.up.copy(Y);mapCam.lookAt(0,0,0);mapCam.updateProjectionMatrix();mapCam.updateMatrixWorld();
   const to=p=>[W/2+p.dot(X)*k,H/2-p.dot(Y)*k,p.dot(U)>0];c.setTransform(1,0,0,1,0,0);c.fillStyle='#1b1524';c.fillRect(0,0,W,H);c.lineCap=c.lineJoin='round';const S=[];
   if(lv===4){c.fillStyle='#f2dfb8';c.beginPath();c.arc(W/2,H/2,MN_CORE*k+3*pr,0,7);c.fill();c.fillStyle=CMP_LVC[4];c.beginPath();c.arc(W/2,H/2,MN_CORE*k,0,7);c.fill();}

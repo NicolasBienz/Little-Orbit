@@ -6,6 +6,8 @@ The scripts expect to lie in one folder outside the repo: `mkdir -p /tmp/mplay &
 - `sh $S/go.sh` test build, landed fresh. `sh $S/two.sh "js" "js"` a picture after each, in `$S/p.jpg`. After changing rank or things from outside call `RUNQ` before the picture, or the signs show old values.
 - `lv.js` `VAT(ore,level,n)` stands at a vein · `lv2.js` opens Levels 2-3, `SITE('gas'|'roof'|'vent',level,n,dist)` · `clv.js` `CLV(i)` at a claim · `hj.js` strips of a hand job.
 - `sh $S/lifego.sh` the career bot from landing on (prints ranks, repairs, upgrades with minutes); then `r.sh file $S/more.js` again and again for the later ranks.
+- `sh $S/career.sh` the bot to the last rank, log in `$S/career.log` (half an hour or more).
+- `wet.js` `LOWP(level,below)`, `PUT(level,place)`: into the lava or the lake (after `lv2.js`).
 - `use.js` every spot answers · `cre.js` Creative (load `games.js` first) · `old.js` old saves · `perf.js` speed.
 
 ## Where to pick up

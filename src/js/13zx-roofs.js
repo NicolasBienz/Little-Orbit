@@ -189,7 +189,4 @@ function roofTrim(rec){delete rec.trim;const F=LF.get(rec.lot);if(!F||!rec.l)ret
 {const a0=roofAt;roofAt=function(r,x,z){if(r.trim||r.cut){const X=(r.rw||2)*T/2,Z=(r.rd||3)*T/2,t=r.trim||0;if(t&1&&x<-X||t&2&&x>X||t&4&&z<-Z||t&8&&z>Z)return null;if(r.cut&&z*r.cut[0]>Z-r.cut[1]&&(r.cut[2]&1&&x<-X||r.cut[2]&2&&x>X))return null;}return a0(r,x,z);};}
 /* going downhill on a roof keeps your feet on it (without this every step down was a little fall); fl = what is under you. A jump, or stepping off the eave, falls as ever */
 function roofHug(fl){const gap=fp.y-fl,on=gap<.02,was=fp.rfG;fp.rfG=on;if(on||!was||fp.vy>0||gap>.7)return false;if(!lotSurfaces(fp.p).some(s=>s.roof&&Math.abs(s.h-fl)<.02))return false;return fp.rfG=true;}
-/* a slope too steep to climb, or a gable end, stops you: without this you walked in under the tiles and fell into the house. From inside (an attic) you can always go out */
-{const c0=fpCross;fpCross=function(p0,p1,y){if(c0(p0,p1,y))return true;let has=false;for(const it of Object.values(state.items))if(it.type==='roof'){has=true;break;}if(!has)return false;
-  const top=d=>{const m=new Map();for(const[id,F]of LF){if(d.dot(F.c)<=.2||!insideLot(F,d,.3))continue;const o=[];roofTops(F,id,d,o);for(const s of o)m.set(s.roof,Math.max(s.h,m.get(s.roof)??-1e9));}return m;};
-  const B=top(p1);if(!B.size)return false;let A=null;for(const[it,h]of B){if(h<=y+.44)continue;const F=LF.get(it.lot),b=lotY(it),Y=lotAt(F,p1,y).H;if(Y<b-.35)continue;/* in the room below */A=A||top(p0);const a=A.get(it);if(a==null||a<=y+.44)return true;}return false;};}
+/* what is solid about a roof, and how roofs meet: 13zx-roofs3 */

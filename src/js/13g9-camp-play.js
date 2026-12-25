@@ -39,7 +39,7 @@ mcGood('mgear',{n:'Gear',w:110,ic:MC_IC.gear,sh:'gear',c:0xc08a4a});mcGood('geod
   else{m(new THREE.IcosahedronGeometry(.16,1),o.sh==='geode'?o.c:0x8d8494);if(o.sh!=='geode')for(let i=0;i<5;i++){const a=i*1.9;m(new THREE.IcosahedronGeometry(.055,0),o.c,Math.cos(a)*.12,.09*Math.sin(i*2.3),Math.sin(a)*.12);}}
   return g;};}
 /* ---- what can be had: by the pick and by how deep the drill has gone ---- */
-const mcOpenLv=()=>{const d=mcS().drill|0;return CREATIVE||d>=10?4:d>=6?3:d>=3?2:1;},mcCan=k=>(MC_ORES[k].lv||1)<=mcOpenLv()&&(MC_PICK[k]||0)<=Math.max(PW.up('mining','pick'),PW.up('mining','drill')+1);
+const mcOpenLv=()=>{const d=mcS().drill|0;return CREATIVE||d>=10?4:d>=6?3:d>=3?2:1;},mcCan=k=>(MC_ORES[k].lv||1)<=mcOpenLv()&&(MC_PICK[k]||0)<=Math.max(PW.up('mining','pick'),CREATIVE||(profile.res.drill||0)>0?PW.up('mining','drill')+1:0);
 const mcOreList=f=>Object.keys(MC_ORES).filter(k=>mcCan(k)&&(!f||f(MC_ORES[k],k))),mcBarList=()=>Object.keys(MC_BARS).filter(k=>PW.rank('mining')>=MC_BARS[k].r&&Object.keys(MC_BARS[k].from).every(mcCan)),mcW=k=>MC_GOOD[k].w;
 const mcRnd=(r,L)=>L[Math.floor(r()*L.length)%L.length],mcRound=n=>n<20?Math.max(2,Math.round(n)):Math.round(n/5)*5;
 /* a bigger share of the pay for what you hand over: what it would have brought, and the work */

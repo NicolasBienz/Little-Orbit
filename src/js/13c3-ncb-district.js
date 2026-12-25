@@ -80,7 +80,7 @@ function ncbFlat(lot){const w=6,h=5,W=(i,j,d,style='plank')=>{state.walls[wk(lot
 const NCB_FREE={bed:2,clight:2,table:2,chair:3,nplant:1,painting:1,toilet:2,shower:2,stove:2,sink:1,plankdoor:4,widewin:4};
 function ncbGone(t,ask){const f=state&&state.ncb&&state.ncb.fr;if(!f||!f[t]||here()!=='store')return 0;const mine=k=>{const L=state.lots[k.split('|')[0]];return!L||L.owner==='you'&&!L.com;};let n=stored(t);for(const[k,r]of Object.entries(state.items))if(r.type===t&&(!r.lot||mine(r.lot)))n++;for(const G of[state.doors,state.windows])for(const[k,r]of Object.entries(G||{}))if(r.type===t&&mine(k))n++;if(ask)return n-1<f[t]?1:0;const d=Math.max(0,f[t]-n);f[t]-=d;return d;}
 /* saves from before this rule */
-function ncbFree(){if(!ncbOwned('a'))return;state.ncb=state.ncb||{};if(state.ncb.fr)return;state.ncb.fr={...NCB_FREE};for(const t in NCB_FREE)ncbGone(t);for(const w of Object.values(state.walls))if(w.lot==='ncb_a'&&(w.style==='tudor'||w.style==='plank')&&!w.l)w.fr=1;}
+function ncbFree(){if(!ncbOwned('a'))return;state.ncb=state.ncb||{};if(state.ncb.fr)return;state.ncb.fr={...NCB_FREE};for(const t in NCB_FREE)ncbGone(t);for(const w of Object.values(state.walls))if(w.lot==='ncb_a'&&(w.style===wlNow('tudor')||w.style===wlNow('plank'))&&!w.l)w.fr=1;}
 {const w0=wallBack;wallBack=function(w){if(w.fr&&!w.bp)return;return w0(w);};}
 /* ---- what you bump into: [x, z, half width, half depth, turn] in the district's metres ---- */
 function ncbBoxes(){const B=[];if(!ncbHere())return NCB.box=B;for(const p of ncbPlots())if(!ncbOwned(p.id))B.push([p.x,p.z,p.w+.05,p.h+.05,0]);B.push([NCB_HUT[0],NCB_HUT[1]-.3,1.75,1.35,0]);for(const f of NCB.boxers||[])f(B);NCB.box=B;return B;}

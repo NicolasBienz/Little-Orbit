@@ -97,9 +97,9 @@ function ogScooting(){return!!fp&&!!fp.swim&&heldItem()==='dvscooter'&&!ZEN.k&&!
 function ogTop(d,y,h=.95,len=2.2){/* the first solid of the city under a point h over height y; null = none within len */if(!ATL.on||y>-1)return null;const l=d.length();const p=_ogA.copy(d).multiplyScalar((R+y+h)/l),L=atlHere(p);let t=0;for(let i=0;i<40&&t<len;i++){_ogB.copy(d).multiplyScalar((R+y+h-t)/l);const D=atlDist(_ogB,L,2);if(D<.018)return t<.02?null:y+h-t;t+=Math.max(.02,D);}return null;}
 {const g0=fpGround;fpGround=function(d,y=Infinity,tol=.42){const g=g0(d,y,tol);if(!fp||!fp.lead||!isFinite(y))return g;const t=ogTop(d,y);return t!=null&&t>g&&t<=y+Math.max(tol,.55)?t:g;};
  const c0=cavePen;cavePen=function(d,y){if(!fp||!fp.lead||!ATL.on||y==null||y<-1e8)return c0(d,y);const l=d.length();let pen=0;for(const h of[.86,1.4]){_ogC.copy(d).multiplyScalar((R+y+h)/l);const q=.26-atlDist(_ogC,atlHere(_ogC),.6);if(q>pen)pen=q;}return pen;};}
-/* ---- hunters ---- the boots' walker is prey like a swimmer; with the spray on they turn away */
-BUFFS.repel={n:'Shark spray',good:1,t:OGV.spray,d:'The hunters of the sea leave you alone'};BUFF_ART.repel='<path d="M4 17c4-6 9-7 13-5l5-4-1.500 6 2 5-5.500-2.500c-4 3-9 3-13 .5Z"/><path d="M5 5l18 18" stroke-width="3"/>';
-{const g0=gntMe;gntMe=function(){if(buffOn('repel'))return null;if(!fp||!fp.lead||fp.swim)return g0();fp.swim=true;try{return g0();}finally{fp.swim=false;}};}
+/* ---- hunters ---- the boots' walker is prey like a swimmer (the spray: 13zx-spray) */
+BUFFS.repel={n:'Shark spray',good:1,t:OGV.spray,d:'Sharks leave you alone'};BUFF_ART.repel='<path d="M4 17c4-6 9-7 13-5l5-4-1.500 6 2 5-5.500-2.500c-4 3-9 3-13 .5Z"/><path d="M5 5l18 18" stroke-width="3"/>';
+{const g0=gntMe;gntMe=function(){if(!fp||!fp.lead||fp.swim)return g0();fp.swim=true;try{return g0();}finally{fp.swim=false;}};}
 /* ---- sight ---- a mask or a helmet: the water is clearer, you see further into it */
 {const a0=atlLook;atlLook=function(){a0();const F=farBlur.uniforms;if(OG.sight>.002&&ATL.on&&F.uUw.value.w>0)F.uUw.value.w/=1+(OGV.sight-1)*OG.sight;};}
 /* the free helmet and its breath are gone: air, bubbles and helmets come from the oxygen (12q9b) and from here */
