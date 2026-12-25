@@ -21,18 +21,24 @@ const BOXG=new THREE.BoxGeometry(1,1,1);
    [how far along 0..1, how far off it in tiles]; wallNrm: its sideways direction.
    A shorter piece has w.a and w.b (sixths of a tile, 0 and 6 when left out): it runs from a to b, and t 0..1 is along that part. A lower one has w.h (2 = half, 3 = a third as high): wallH is its height in metres.
    wallShut: does it close a room (full height, the whole piece)? wallStep: the key of the piece n further on, '' when the wall doesn't run on (shorter piece, other height) */
-const WALL_DIR=[[1,0],[0,1],[1,1],[1,-1]],WALL_N=[[0,1],[1,0],[-Math.SQRT1_2,Math.SQRT1_2],[Math.SQRT1_2,Math.SQRT1_2]];
+/* d 4: a piece of a curved wall (12wa3). i, j is the middle between its two ends (not on the grid), w.cv = [hx, hy: from there to its right end, how far this piece turns (radians, + to the side of ez; 0 = a straight bit), the whole
+   curve's turn, which piece it is, of how many], w.cg = the name all pieces of one curve share. arcOf works out the arc, arcP(w, t, o) a point on it (past its ends it goes straight on), o tiles off to the side; arcDir which way it runs there */
+const WALL_DIR=[[1,0],[0,1],[1,1],[1,-1],[0,0]],WALL_N=[[0,1],[1,0],[-Math.SQRT1_2,Math.SQRT1_2],[Math.SQRT1_2,Math.SQRT1_2],[0,0]],ARC=new WeakMap();
+function arcOf(w){let q=ARC.get(w);if(q&&q.i===w.i&&q.j===w.j&&q.cv===w.cv)return q;const[hx,hy,k]=w.cv,c=2*Math.hypot(hx,hy)||1e-6,a=Math.atan2(hy,hx)-k/2;q={i:w.i,j:w.j,cv:w.cv,x:w.i-hx,y:w.j-hy,a,k,r:k?c/2/Math.sin(k/2):0,L:k?c*(k/2)/Math.sin(k/2):c};ARC.set(w,q);return q;}
+function arcP(w,t,o=0){const q=arcOf(w),u=Math.max(0,Math.min(1,t)),b=q.a+q.k*u,e=(t-u)*q.L,c=Math.cos(b),s=Math.sin(b);let x=q.x,y=q.y;if(q.k){x+=q.r*(s-Math.sin(q.a));y+=q.r*(Math.cos(q.a)-c);}else{x+=c*q.L*u;y+=s*q.L*u;}return[x+c*e-s*o,y+s*e+c*o];}
+const arcDir=(w,t)=>{const q=arcOf(w),b=q.a+q.k*Math.max(0,Math.min(1,t));return[Math.cos(b),Math.sin(b)];};
+function arcLocal(w,x,y){const q=arcOf(w);x-=q.x;y-=q.y;const c=Math.cos(q.a),s=Math.sin(q.a),u=x*c+y*s,v=y*c-x*s;if(!q.k)return[u/q.L,v];const g=Math.sign(q.r),d=Math.hypot(u,q.r-v),m=q.k/2;let b=Math.atan2(u*g,(q.r-v)*g)-m;b-=Math.PI*2*Math.round(b/Math.PI/2);return[(b+m)/q.k,q.r-g*d];}
 const wallA=w=>(w.a||0)/6,wallB=w=>w.b==null?1:w.b/6,wallPart=w=>w.a>0||w.b<6,wallH=w=>w.h?WALL_H/w.h:WALL_H,wallShut=w=>!w.h&&!wallPart(w)&&!isFence(w);
-const wallP=(w,t)=>{const D=WALL_DIR[w.d||0];if(wallPart(w))t=wallA(w)+(wallB(w)-wallA(w))*t;return[w.i+D[0]*t,w.j+D[1]*t];},wallLen=w=>(w.d>1?Math.SQRT2:1)*(wallPart(w)?wallB(w)-wallA(w):1);
-const wallLocal=(w,gi,gj)=>{const D=WALL_DIR[w.d||0],N=WALL_N[w.d||0],x=gi-w.i,y=gj-w.j,t=(x*D[0]+y*D[1])/(w.d>1?2:1);return[wallPart(w)?(t-wallA(w))/(wallB(w)-wallA(w)):t,x*N[0]+y*N[1]];};
-const wallNrm=(F,w)=>{const N=WALL_N[w.d||0];return F.ex.clone().multiplyScalar(N[0]).addScaledVector(F.ez,N[1]);};
+const wallP=(w,t)=>{if(w.d===4)return arcP(w,t);const D=WALL_DIR[w.d||0];if(wallPart(w))t=wallA(w)+(wallB(w)-wallA(w))*t;return[w.i+D[0]*t,w.j+D[1]*t];},wallLen=w=>w.d===4?arcOf(w).L:(w.d>1?Math.SQRT2:1)*(wallPart(w)?wallB(w)-wallA(w):1);
+const wallLocal=(w,gi,gj)=>{if(w.d===4)return arcLocal(w,gi,gj);const D=WALL_DIR[w.d||0],N=WALL_N[w.d||0],x=gi-w.i,y=gj-w.j,t=(x*D[0]+y*D[1])/(w.d>1?2:1);return[wallPart(w)?(t-wallA(w))/(wallB(w)-wallA(w)):t,x*N[0]+y*N[1]];};
+const wallNrm=(F,w)=>{let N=WALL_N[w.d||0];if(w.d===4){const D=arcDir(w,.5);N=[-D[1],D[0]];}return F.ex.clone().multiplyScalar(N[0]).addScaledVector(F.ez,N[1]);};
 /* wall pieces are boxes in lot space bent onto the lot, so they meet cleanly at every corner */
 function wallGeo(F,w,t0,t1,y0,y1,th,ext){
-  const g=BOXG.clone(),P=g.attributes.position,N=g.attributes.normal,UV=g.attributes.uv,v=new V3(),e0=t0===0?ext:0,e1=t1===1?ext:0,s=w.d===1?-1:1,N2=WALL_N[w.d||0],ln=wallLen(w)*T,base=(w.l||0)*WALL_H;
-  for(let k=0;k<P.count;k++){const t=P.getX(k)<0?t0-e0/ln:t1+e1/ln,off=s*P.getZ(k)*th/T,Y=P.getY(k)<0?y0:y1;
+  const cv=w.d===4,g=cv?new THREE.BoxGeometry(1,1,1,Math.max(1,Math.ceil(Math.abs(w.cv[2])*(t1-t0)/.13)),1,1):BOXG.clone(),P=g.attributes.position,N=g.attributes.normal,UV=g.attributes.uv,v=new V3(),e0=t0===0&&!(cv&&w.cv[4])?ext:0,e1=t1===1&&!(cv&&w.cv[4]<w.cv[5]-1)?ext:0,s=w.d===1?-1:1,N2=WALL_N[w.d||0],ln=wallLen(w)*T,base=(w.l||0)*WALL_H;
+  for(let k=0;k<P.count;k++){const px=P.getX(k),t=px<-.499?t0-e0/ln:px>.499?t1+e1/ln:t0+(t1-t0)*(px+.5),off=s*P.getZ(k)*th/T,Y=P.getY(k)<0?y0:y1;
     /* texture coordinates from where the corner really is on the wall, so a piece cut around a door or window looks exactly like the same patch of a whole wall */
     const nx=Math.abs(N.getX(k)),ny=Math.abs(N.getY(k));if(nx>.5)UV.setXY(k,P.getZ(k)*th/T+.5,(Y-base)/WALL_H);else if(ny>.5)UV.setXY(k,t,P.getZ(k)*th/T+.5);else UV.setXY(k,N.getZ(k)>0?t:1-t,(Y-base)/WALL_H);
-    const q=wallP(w,t);lp(F,q[0]+N2[0]*off,q[1]+N2[1]*off,Y,v);P.setXYZ(k,v.x,v.y,v.z);}
+    const q=cv?arcP(w,t,off):wallP(w,t);lp(F,q[0]+N2[0]*off,q[1]+N2[1]*off,Y,v);P.setXYZ(k,v.x,v.y,v.z);}
   g.computeVertexNormals();g.computeBoundingSphere();return g;}
 const edgeEnds=w=>[wallP(w,0),wallP(w,1)];
 function winFrameAt(rec){const F=LF.get(rec.lot),L=(rec.l||0)*WALL_H,at=t=>wallP(rec,t),m=at(.5);
@@ -41,10 +47,10 @@ function winFrameAt(rec){const F=LF.get(rec.lot),L=(rec.l||0)*WALL_H,at=t=>wallP
 /* a window's own size and place on its wall: w, h, x (from the middle of its wall piece, metres) and y (sill). It can be stretched over the
    pieces next to it, as far as the wall runs on straight with no door or other window in the way */
 const WIN_MIN=.35,WIN_REACH=6;
-function wallStep(rec,n){const D=WALL_DIR[rec.d||0],k=wk(rec.lot,rec.i+n*D[0],rec.j+n*D[1],rec.d,rec.l);if(!n)return k;if(n>0?rec.b<6:rec.a>0)return'';const w=state.walls[k];return w&&((n>0?w.a>0:w.b<6)||(w.h||1)!==(rec.h||1))?'':k;}
+function wallStep(rec,n){const D=WALL_DIR[rec.d||0],k=wk(rec.lot,rec.i+n*D[0],rec.j+n*D[1],rec.d,rec.l);if(!n)return k;if(rec.d===4)return'';if(n>0?rec.b<6:rec.a>0)return'';const w=state.walls[k];return w&&((n>0?w.a>0:w.b<6)||(w.h||1)!==(rec.h||1))?'':k;}
 function winRoom(rec){const T1=T*wallLen(rec),side=s=>{let n=0;while(n<WIN_REACH){const k=wallStep(rec,s*(n+1)),w=state.walls[k];if(!w||w.bp||doorsOn(k)||state.windows?.[k])break;n++;}return T1/2+n*T1-.08;};return[-side(-1),side(1)];}
-function winFit(rec,win){const def=WIN_BY[win.type],[lo,hi]=win.w==null&&!win.x?[-T/2*wallLen(rec),T/2*wallLen(rec)]:winRoom(rec),top=wallH(rec)-.1,w=Math.max(WIN_MIN,Math.min(win.w??def.w,hi-lo)),h=Math.max(WIN_MIN,Math.min(win.h??def.h,top-.13)),
-    x=Math.min(hi-w/2,Math.max(lo+w/2,win.x||0)),y=Math.min(top-h,Math.max(.13,win.y??def.y0));return{def,w,h,x,y,lo,hi,top};}
+function winFit(rec,win){const def=WIN_BY[win.type],[lo,hi]=win.w==null&&!win.x?[-T/2*wallLen(rec),T/2*wallLen(rec)]:winRoom(rec),top=wallH(rec)-.1,w=Math.max(WIN_MIN,Math.min(win.w??def.w,hi-lo,rec.d===4&&rec.cv[2]?Math.sqrt(.6*Math.abs(arcOf(rec).r)*T):99/* on a curve it stays flat: not so wide that it stands out of the wall */)),h=Math.max(WIN_MIN,Math.min(win.h??def.h,top-.13)),
+    x=rec.d===4?0:Math.min(hi-w/2,Math.max(lo+w/2,win.x||0)),y=Math.min(top-h,Math.max(.13,win.y??def.y0));return{def,w,h,x,y,lo,hi,top};}
 /* the openings in one wall piece: its own window's and those of stretched windows next to it, as [t0, t1, y0, y1, own] */
 function winHoles(rec){const o=[],T1=T*wallLen(rec);if(!state.windows)return o;const add=(n,win,r)=>{const f=winFit(r,win),c=n+.5+f.x/T1,t0=c-f.w/2/T1,t1=c+f.w/2/T1;if(t1>1e-3&&t0<1-1e-3)o.push([Math.max(0,t0),Math.min(1,t1),f.y,f.y+f.h,n===0]);};
   const k0=wallStep(rec,0);if(state.windows[k0])add(0,state.windows[k0],rec);
@@ -66,7 +72,7 @@ function makeWindow(rec,type,key,wrec,bodyMat){const def=WIN_BY[type],g=winFrame
   Object.assign(g.userData,{kind:'windows',key,l:rec.l||0});return g;}
 /* a door in its place on the wall (h: how tall the wall is drawn, less when it's cut away). The door stands in a frame of reference with x along the wall, y up from this
    storey's floor and z out of the wall; hinge is only a spring that says how far open it is (11 swings it) */
-function doorFrameAt(rec,x=0){const F=LF.get(rec.lot),L=(rec.l||0)*WALL_H,T1=T*wallLen(rec),m=wallP(rec,.5+x/T1),pA=lp(F,...wallP(rec,0),L),pB=lp(F,...wallP(rec,1),L),up=lotUp(F,m[0],m[1],L),ax=pB.clone().sub(pA);ax.addScaledVector(up,-ax.dot(up)).normalize();
+function doorFrameAt(rec,x=0){const F=LF.get(rec.lot),L=(rec.l||0)*WALL_H,T1=T*wallLen(rec),m=wallP(rec,.5+x/T1),dt=rec.d===4?.1:0,pA=lp(F,...wallP(rec,dt?.5+x/T1-dt:0),L),pB=lp(F,...wallP(rec,dt?.5+x/T1+dt:1),L),up=lotUp(F,m[0],m[1],L),ax=pB.clone().sub(pA);ax.addScaledVector(up,-ax.dot(up)).normalize();
   const g=new THREE.Group();g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(ax,up,new V3().crossVectors(ax,up)));g.position.copy(lp(F,...m,L));return g;}
 function makeDoor(rec,type,h,key,drec){const def=DOOR_BY[type],g=doorFrameAt(rec,(drec&&drec.x)||0),hinge=new THREE.Group();Object.assign(g.userData,{kind:'doors',key,l:rec.l||0,hinge});if(!def){g.add(hinge);return g;}
   const log=rec.style==='log',m=doorModel(def,drec||{},def.gate?.17:log?.30:WL.by[rec.style]?.17+2*WL.by[rec.style].dep:.17,rec.style),t=new THREE.Group();t.add(hinge,m);g.add(t);if(drec&&drec.turn)t.rotation.y=Math.PI;if(drec&&drec.flip)t.scale.x=-1;
@@ -76,16 +82,17 @@ let roomCache=new Map();
 /* "far walls" (the user's rule): of every building only its two far sides, seen from the camera, stay up; all its other walls, inside ones too, are cut low. A side = the
    farthest wall of each column (walls along i) or row (walls along j) of tiles, so stepped houses keep their whole back; a diagonal wall counts when it's the farthest both ways.
    sg remembers which way each building is seen, so it doesn't flicker when you look at it nearly square on */
+const cv2=v=>(v+1e-7).toFixed(2);
 const FARW={up:new Set(),t:-1,n:-1,w:null,sg:new Map()};
 function farWalls(){const W=state.walls,ks=Object.keys(W),now=performance.now();if(FARW.w===W&&FARW.n===ks.length&&now-FARW.t<120)return FARW.up;FARW.w=W;FARW.n=ks.length;FARW.t=now;const up=FARW.up=new Set(),pa=new Map(),
   root=x=>{while(pa.get(x)!==x){pa.set(x,pa.get(pa.get(x)));x=pa.get(x);}return x;},L=ks.filter(k=>(W[k].l||0)===lvl);
-  for(const k of L){const w=W[k],e=wallP(w,1),s=wallP(w,0),a=w.lot+'|'+s[0]+'|'+s[1],b=w.lot+'|'+e[0]+'|'+e[1];for(const x of[a,b])if(!pa.has(x))pa.set(x,x);pa.set(root(a),root(b));}
-  const G=new Map();for(const k of L){const w=W[k],s=wallP(w,0),r=root(w.lot+'|'+s[0]+'|'+s[1]);(G.get(r)||G.set(r,[]).get(r)).push(k);}
+  for(const k of L){const w=W[k],e=wallP(w,1),s=wallP(w,0),a=w.lot+'|'+s.map(cv2),b=w.lot+'|'+e.map(cv2);for(const x of[a,b])if(!pa.has(x))pa.set(x,x);pa.set(root(a),root(b));if(w.cg){const c=w.lot+'~'+w.cg;if(!pa.has(c))pa.set(c,c);pa.set(root(a),root(c));}}
+  const G=new Map();for(const k of L){const w=W[k],s=wallP(w,0),r=root(w.lot+'|'+s.map(cv2));(G.get(r)||G.set(r,[]).get(r)).push(k);}
   for(const g of G.values()){const F=LF.get(W[g[0]].lot);if(!F)continue;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;const M=g.map(k=>{const q=wallP(W[k],.5);x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);return q;});
     const v=camera.position.clone().sub(lp(F,(x0+x1)/2,(z0+z1)/2,lvl*WALL_H)),look=farLook(),cx=Math.abs(v.dot(F.ex))>(x1-x0)/2*T?v.dot(F.ex):-look.dot(F.ex),cz=Math.abs(v.dot(F.ez))>(z1-z0)/2*T?v.dot(F.ez):-look.dot(F.ez),n=Math.hypot(cx,cz)||1,id=W[g[0]].lot+'|'+x0+'|'+z0,o=FARW.sg.get(id),side=(c,p)=>p&&Math.abs(c/n)<.07?p:c>0?1:-1,sx=side(cx,o&&o[0]),sz=side(cz,o&&o[1]);FARW.sg.set(id,[sx,sz]);
-    const col=new Map(),row=new Map(),put=(m,c,d)=>{if(!m.has(c)||m.get(c)<d)m.set(c,d);},at=i=>{const w=W[g[i]],d=w.d||0;return{d,c:d===1?null:w.i,r:d===0?null:d===3?w.j-1:w.j,fz:-sz*M[i][1],fx:-sx*M[i][0]};};
+    const col=new Map(),row=new Map(),put=(m,c,d)=>{if(!m.has(c)||m.get(c)<d)m.set(c,d);},at=i=>{const w=W[g[i]],d=w.d||0;return{d,c:d===1||d===4?null:w.i,r:d===0||d===4?null:d===3?w.j-1:w.j,fz:-sz*M[i][1],fx:-sx*M[i][0]};};
     g.forEach((k,i)=>{const a=at(i);if(a.c!==null)put(col,a.c,a.fz);if(a.r!==null)put(row,a.r,a.fx);});
-    g.forEach((k,i)=>{const a=at(i);if((a.c===null||a.fz>=col.get(a.c)-.01)&&(a.r===null||a.fx>=row.get(a.r)-.01))up.add(k);});}
+    g.forEach((k,i)=>{const a=at(i);if(a.d===4){/* a curve: its far half stands */if((M[i][0]-(x0+x1)/2)*cx+(M[i][1]-(z0+z1)/2)*cz<=.01)up.add(k);return;}if((a.c===null||a.fz>=col.get(a.c)-.01)&&(a.r===null||a.fx>=row.get(a.r)-.01))up.add(k);});}
   farClear(up,L);if(FARW.sg.size>400)FARW.sg.clear();return up;}
 /* which way the camera looks, flat along the ground: it decides on an axis along which the camera stands inside the building's own length (over a yard or a big house; its place against the middle
    then says nothing about what's near, and the wall in front of you stayed up) */
@@ -121,10 +128,10 @@ const isStair=r=>!!r&&!!ITEM_BY[r.type]?.stairs;
 function overStairs(rec){if(!rec?.lot)return false;const l=rec.l||0;return rec.ceil?isStair(state.items[fk(rec.lot,rec.i,rec.j,l)]):l>0&&isStair(state.items[fk(rec.lot,rec.i,rec.j,l-1)]);}
 function refreshHole(key){const[lot,i,j,l]=key.split('|');for(const k of[fk(lot,+i,+j,+l+1),fk(lot,+i,+j,+l)+'|c'])if(state.floors[k]&&objs.floors.has(k)){removeObj('floors',k);addObj('floors',k,state.floors[k]);}}
 /* a floor tile with a diagonal wall across it: only the half inside the room is laid (rooms on its own storey, or the one below for a roof) */
-function floorHalf(rec){const l=rec.l||0,L=rec.ceil?[l]:[l,l-1];for(const q of L){if(q<0)continue;const D=[2,3].filter(d=>state.walls[wk(rec.lot,rec.i,d===3?rec.j+1:rec.j,d,q)]);if(D.length!==1)continue;const S=roomTris(rec.lot,q),a=S.has(rec.i+','+rec.j+',0'),b=S.has(rec.i+','+rec.j+',2');if(a!==b)return{d:D[0],top:a};}return null;}
+function floorHalf(rec){const cf=floorArc(rec);if(cf)return cf;const l=rec.l||0,L=rec.ceil?[l]:[l,l-1];for(const q of L){if(q<0)continue;const D=[2,3].filter(d=>state.walls[wk(rec.lot,rec.i,d===3?rec.j+1:rec.j,d,q)]);if(D.length!==1)continue;const S=roomTris(rec.lot,q),a=S.has(rec.i+','+rec.j+',0'),b=S.has(rec.i+','+rec.j+',2');if(a!==b)return{d:D[0],top:a};}return null;}
 function halfGeo(F,i,j,Y,H){const C=H.d===2?(H.top?[[0,0],[1,0],[1,1]]:[[0,0],[1,1],[0,1]]):(H.top?[[0,0],[1,0],[0,1]]:[[1,0],[1,1],[0,1]]),pos=[],uv=[];for(const k of[0,2,1]){const[u,v]=C[k],p=lp(F,i+u,j+v,Y);pos.push(p.x,p.y,p.z);uv.push(u,v);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex([0,1,2]);g.computeVertexNormals();return g;}
-function makeFloor(rec){if(overStairs(rec)){const g=new THREE.Group();g.userData.hole=1;return g;}const HF=floorHalf(rec);if(HF){const o=new THREE.Mesh(halfGeo(LF.get(rec.lot),rec.i,rec.j,rec.ceil?((rec.l||0)+1)*WALL_H-.04:.04+(rec.l||0)*WALL_H,HF),FMATS[rec.style]||(rec.ceil?FMATS.plaster:FMATS.oak));o.userData.own=1;if(rec.ceil)o.userData.ceil=1;return o;}if(rec.ceil){const o=new THREE.Mesh(lotGeo(LF.get(rec.lot),[[rec.i,rec.j]],((rec.l||0)+1)*WALL_H-.04,false),FMATS[rec.style]||FMATS.plaster);o.userData.own=1;o.userData.ceil=1;return o;}
+function makeFloor(rec){if(overStairs(rec)){const g=new THREE.Group();g.userData.hole=1;return g;}const HF=floorHalf(rec);if(HF){const o=new THREE.Mesh((HF.f?arcFloorGeo:halfGeo)(LF.get(rec.lot),rec.i,rec.j,rec.ceil?((rec.l||0)+1)*WALL_H-.04:.04+(rec.l||0)*WALL_H,HF),FMATS[rec.style]||(rec.ceil?FMATS.plaster:FMATS.oak));o.userData.own=1;if(rec.ceil)o.userData.ceil=1;return o;}if(rec.ceil){const o=new THREE.Mesh(lotGeo(LF.get(rec.lot),[[rec.i,rec.j]],((rec.l||0)+1)*WALL_H-.04,false),FMATS[rec.style]||FMATS.plaster);o.userData.own=1;o.userData.ceil=1;return o;}
   if(rec.style==='logf'&&LOGM.ready){const g=new THREE.Group();logFloorTile(LF.get(rec.lot),rec.i,rec.j,.04+(rec.l||0)*WALL_H,g);return g;}
   const o=new THREE.Mesh(lotGeo(LF.get(rec.lot),[[rec.i,rec.j]],.04+(rec.l||0)*WALL_H,false),FMATS[rec.style]||FMATS.oak);o.userData.own=1;return o;}
 const lotY=(rec)=>(rec.l||0)*WALL_H+(rec.l||rec.gx==null&&rec.i==null?0:rec.type&&ITEM_BY[rec.type]?.edge?edgeBase(rec):lvAt(rec.lot,rec.i,rec.j))+(state.floors[fk(rec.lot,rec.i,rec.j,rec.l)]?.04:rec.l?0:.015);
@@ -179,7 +186,7 @@ function rebuild(kinds=['lots','walls','floors','items']){DMV=(DMV||0)+1;finishB
 const wallRec=w=>state.walls[wk(w.lot,w.i,w.j,w.d,w.l)];
 /* an upper-level wall needs a wall right below it, or a floor tile below on either side of it */
 function supported(w){if(!w.l)return true;const b=w.l-1,q=state.walls[wk(w.lot,w.i,w.j,w.d,b)];if(q&&!q.h&&wallA(q)<=wallA(w)+.01&&wallB(q)>=wallB(w)-.01)return true;
-  return(w.d===2?[[w.i,w.j]]:w.d===3?[[w.i,w.j-1]]:w.d?[[w.i,w.j],[w.i-1,w.j]]:[[w.i,w.j],[w.i,w.j-1]]).some(([i,j])=>state.floors[fk(w.lot,i,j,b)]);}
+  return(w.d===4?[wallP(w,.5).map(Math.floor)]:w.d===2?[[w.i,w.j]]:w.d===3?[[w.i,w.j-1]]:w.d?[[w.i,w.j],[w.i-1,w.j]]:[[w.i,w.j],[w.i,w.j-1]]).some(([i,j])=>state.floors[fk(w.lot,i,j,b)]);}
 /* free items keep clear of each other and of lots */
 /* a statue's footprint grows and shrinks with its size; something standing on a table takes no ground of its own */
 const radRec=it=>it.type==='bed'&&(it.bw||it.bl)?Math.hypot(.58+bedDim(it).dx,.92+bedDim(it).dz)*.92:it.type==='rkpark'?rkparkRad(it):styRad(it)*(it.sz||1);

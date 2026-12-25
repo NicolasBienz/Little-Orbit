@@ -8,7 +8,7 @@ var LEVEL={d:.5,MIN:-2.5,MAX:2.25};
 var lvBy;const lvH=(F,i,j)=>(F&&F.hs&&F.hs[i+','+j])||0,lvAt=(lot,i,j)=>{const L=state&&state.lots[lot];return(L&&L.hs&&L.hs[i+','+j])||0;};
 {const p0=prepLot;prepLot=function(r){const F=p0(r);if(r.hs){let m=0,n=0;for(const k in r.hs){n++;m=Math.min(m,r.hs[k]);}if(n){F.hs=r.hs;F.pit=-m;if(r.wt)F.wt=r.wt;}}return F;};}
 /* the two tiles either side of a wall */
-const lvSides=w=>w.d===0?[[w.i,w.j-1],[w.i,w.j]]:w.d===1?[[w.i-1,w.j],[w.i,w.j]]:w.d===2?[[w.i,w.j],[w.i,w.j]]:[[w.i,w.j-1],[w.i,w.j-1]];
+const lvSides=w=>w.d===4?[arcP(w,.5,.05).map(Math.floor),arcP(w,.5,-.05).map(Math.floor)]:w.d===0?[[w.i,w.j-1],[w.i,w.j]]:w.d===1?[[w.i-1,w.j],[w.i,w.j]]:w.d===2?[[w.i,w.j],[w.i,w.j]]:[[w.i,w.j-1],[w.i,w.j-1]];
 function lvWallBase(w){if(w.l||!state.lots[w.lot]?.hs)return 0;const h=lvSides(w).map(t=>lvAt(w.lot,...t));return Math.max(...h)||Math.min(...h);}
 {const m0=makeWall;makeWall=function(rec,gm){const g=m0(rec,gm);if(rec.l||isFence(rec)||!state.lots[rec.lot]?.hs)return g;const lo=Math.min(...lvSides(rec).map(t=>lvAt(rec.lot,...t)));if(lo<-.01){const o=new THREE.Mesh(wallGeo(LF.get(rec.lot),rec,0,1,lo,.02,.16,.09),gm||(WMATS[rec.style]||WMATS.log).body);o.userData.own=1;g.add(o);}return g;};
  const f0=makeFloor;makeFloor=function(rec){const h=rec.l||rec.ceil?0:lvAt(rec.lot,rec.i,rec.j);if(!h)return f0(rec);const F=LF.get(rec.lot);if(rec.style==='logf'&&LOGM.ready){const g=new THREE.Group();logFloorTile(F,rec.i,rec.j,.04+h,g);return g;}const o=new THREE.Mesh(lotGeo(F,[[rec.i,rec.j]],.04+h,false),FMATS[rec.style]||FMATS.oak);o.userData.own=1;return o;};

@@ -29,7 +29,7 @@ Budget for a piece of 2 m: near at most 2,500 triangles for both faces together,
 floors', `_g` glow if needed; at most 768 px, **at most 90 KB a wall, all its files together** (the online copy has about 6 MB left for everybody). Use the shared grains where you can: many walls need no picture.
 
 Look at yours (`up.sh`, then `r.sh file` lot.js, sun.js, tools/walls/look.js): `sh tools/items/pic.sh "WSHEET('id')" a.jpg` = a contact sheet: outside corner with door and window, inside, close, the foot, cut low, night; `WSHEET('id',{only:[2],w:1200})`, `WROW(['a','b'])` side by side, `WTRI('id')` triangles near and far. You don't have to build
-to try: put `WL.add('id',{…})` in a file, `r.sh file` it and draw the sheet again. (A curve comes into the sheet when the kit has it.) Judge like the user: they said "too simple" about the present ones.
+to try: put `WL.add('id',{…})` in a file, `r.sh file` it and draw the sheet again. (Curves are bent by the kit: draw as if the wall were straight. A long part must be made of K functions with s0..s1 (box, rail, face, pic, flat), which are cut fine on a curve by themselves; K.put and K.tube shapes are bent point by point. The last two pictures of WSHEET show a curve from outside and inside.) Judge like the user: they said "too simple" about the present ones.
 
 ## Data (Stairs session)
 - Height full, 1/2, 1/3 and length full, 1/2, 1/3 of a piece (the user's words fit both, so both), any combination, chosen in a small panel of the wall tool, and changed on a wall that stands. Low walls: things can stand on top, you can jump on them, see and shoot over them; a room with one isn't closed.
