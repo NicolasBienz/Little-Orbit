@@ -90,7 +90,7 @@ BRC.def({id:'exam',at:'food',n:'The exam: alone in the house',ic:BRC.ICP.star,lv
  tick(S,dt,t){const x=S.x;/* the next table: when its time has come, or sooner when everybody here has something to eat */if(x.wv<3&&S.t>1&&(S.t>[1,70,150][x.wv]||x.T.length<2&&x.G.every(g=>g.st!=='come'&&g.st!=='order'))&&S.left>60){const L=x.L[x.wv],g=BRR.group(S,{n:2,reg:L[0],pat:230,dress:(N,i)=>{if(i){const l=L[1].l;for(const k of['hair','fl','kid','fem','hat'])if(l[k]!=null)N[k]=l[k];l.cols.forEach((c,j)=>N.cols[j]=c);}}});if(g){g.L[1].reg=L[1];g.L[1].d=L[1].d;g.chat=0;x.wv++;}}
   x.nx=1e9;C.tick(S,dt,t);x.nx=1e9;W.tick(S,dt,t);for(const k of x.T)if(k.gu.g.st==='out'){if(k.on)k.on.o=null;x.T=x.T.filter(e=>e!==k);}
   if(x.wv>=3&&!x.dirty&&x.G.every(g=>g.st==='out'&&!g.dirt)&&S.left>2)S.T=S.t+2;},
- end(S){const st=BRC.stars(S),s=BRC.S();if(st>=3&&!s.gold){s.gold=1;S.news=(S.news||[]).concat([['Golden apron','Tips +20% at the restaurant']]);}for(const d of S.x.tr)if(d.h)d.h.free();S.x.tr=[];C.end(S);}});
+ end(S){const st=BRC.stars(S),s=BRC.S();if(st>=3&&!s.gold){s.gold=1;S.news=(S.news||[]).concat([['Golden apron',CREATIVE?'':'Tips +20% at the restaurant']]);}for(const d of S.x.tr)if(d.h)d.h.free();S.x.tr=[];C.end(S);}});
 const V=()=>BOL.rst,t0=BRC.tip;BRC.tip=(S,c,p)=>t0(S,S&&S.at==='food'&&(CREATIVE||BRC.S().gold)?c*1.2:c,p);
 BRC.perk({at:'food',lv:5,t:'Two surprises in an evening'});
 }
