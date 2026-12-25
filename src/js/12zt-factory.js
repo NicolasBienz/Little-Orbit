@@ -118,7 +118,7 @@ function facOpen(N){try{document.exitPointerLock();}catch(e){}const el=facPanel(
   else if(N.kind==='buf'){const q=R.q||[],c={};for(const t of q)c[t]=(c[t]||0)+1;el.innerHTML=`<h3>${name} · ${q.length} of ${FAC_BUF}</h3><div class="fbar"><i style="width:${q.length/FAC_BUF*100}%"></i></div><div class="fcq">${Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`<span title="${FAC_GOODS[t].n}">${ICON[t]||''}<b>${n}</b></span>`).join('')||'<small>Nothing in it yet</small>'}</div>${q.length?'<button data-take="1" class="x">Take it all</button> ':''}${X}`;}
   else if(N.kind==='smart')el.innerHTML=`<h3>${name}</h3>`+[['Left',0],['Ahead',1],['Right',2]].map(([n,i])=>`<label class="fcr"><span>${n}</span><select data-i="${i}">${smartOpts((N.rec.fl||[])[i]||'any')}</select></label>`).join('')+X;
   else if(N.kind==='merge')el.innerHTML=`<h3>${name}</h3>`+[['-','In turn'],[2,'Left first'],[0,'From behind first'],[1,'Right first']].map(([i,n])=>`<button data-p="${i}" class="${(N.rec.pr??'-')===i?'on':''}">${n}</button>`).join('')+X;
-  else{const cur=N.rec.res||'stone',ks=Object.keys(FAC_GOODS);
+  else{const cur=N.rec.res||'stone',ks=facPick(cur);
     el.innerHTML=`<h3>${name}</h3>`+(N.fed?'<p>A belt brings it things, so it loads those.</p>':'')+
       ks.map(k=>`<button data-f="${k}" class="${k===cur?'on':''}"><span class="fi">${ICON[k]||''}</span><b>${FAC_GOODS[k].n}</b>${CREATIVE?'':`<small>you have ${fmt(profile.res[k]||0)}</small>`}</button>`).join('')+X;}
   el.hidden=false;}
