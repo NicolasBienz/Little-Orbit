@@ -1358,7 +1358,7 @@ body.inrocket #hpB,body.flying #hpB,body.scoping #hpB,body.title #hpB,body.intro
 body.inrocket #skHud,body.flying #skHud,body.scoping #skHud{display:none}
 #needs{left:12px;bottom:12px;gap:4px}#needs svg{width:24px;height:24px;margin-right:-8px}#needs .b{width:66px;height:11px;border-width:2px}#needs .b span{display:none}#needs .b i:after{top:1px;height:2px}
 #quests{position:fixed;right:14px;top:194px;width:214px;z-index:3;display:none;pointer-events:none;font-family:Fredoka,system-ui,sans-serif;color:#fff}
-body.fp #quests:not([hidden]){display:block}
+body.fp #quests:not([hidden]),body:not(.fp):not(.title) #quests:not([hidden]):has(li[data-b]){display:block}body:not(.fp) #quests{top:62px}body:not(.fp) #quests li:not([data-b]),body:not(.fp) #quests>:not(ul){display:none}
 body.invopen #quests,body.inrocket #quests,body.flying #quests,body.scoping #quests,body.title #quests,body.intro #quests,body.alscene #quests{display:none!important}
 #quests ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 #quests li{display:flex;gap:9px;padding:8px 11px 9px 9px;border-radius:13px;border:2.5px solid #14112b;background:rgba(28,23,62,.86);box-shadow:0 2px 0 #14112b;animation:qIn .4s cubic-bezier(.3,1.4,.5,1)}@keyframes qIn{0%{transform:translateX(24px);opacity:0}}
