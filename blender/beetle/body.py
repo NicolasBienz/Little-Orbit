@@ -51,7 +51,7 @@ def bonnet_line(nc, ns, g):
 _o = FR.raw(_q[::10, 0], np.maximum(_q[::10, 1], 0))
 def leaf(l, t, P):
     """the pressing: two leaves beside the middle, proud of the rest; their edge runs along the bonnet's own, 6 cm in"""
-    Q = np.abs(P)*[1, 0, 0]+P*[0, 1, 1]; d = np.sqrt(((Q.reshape(-1, 1, 3)-_o[None])**2).sum(-1).min(1)).reshape(P.shape[:-1]); return .0105*smooth(.050, .078, d)*smooth(.016, .046, Q[..., 0])*smooth(.05, .17, l)
+    Q = np.abs(P)*[1, 0, 0]+P*[0, 1, 1]; d = np.sqrt(((Q.reshape(-1, 1, 3)-_o[None])**2).sum(-1).min(1)).reshape(P.shape[:-1]); return .0105*smooth(.050, .078, d)*smooth(.016, .046, Q[..., 0])*smooth(.05, .17, l)*(np.abs(t) < HTf(l))      # only on the bonnet, not on the apron under it
 FR.dent = leaf
 def make_bonnet():
     E, _ = bonnet_line(5, 30, GAP+.004); n = len(E); u = np.linspace(0, 1, n); M = np.stack([np.maximum(1.085*np.clip((u-.10)/.72, 0, 1)**.92, E[0, 0]), 0*u], 1); a = FR.raw(E[:, 0], E[:, 1]); b = FR.raw(M[:, 0], M[:, 1]); L = np.linalg.norm(a-b, axis=1)
@@ -75,7 +75,7 @@ def make_nose():
     for c in np.nonzero(ok)[0]:
         d = ((w-P[-1, c])**2).sum(1); k = int(d.argmin())
         if 0 < k < 399: P[:, c] += (w[k]-P[-1, c])[None]*smooth(0, 1, s)[:, None]*smooth(1.08, 1.22, P[-1, c, 2])
-    N = gnorm(P); N = N*np.sign((N*FR.N(D)).sum()); panel(BODY, 'paint', P, N, 'a', deep=.012); lip(BODY, 'paint', P[-1][~ok], N[-1][~ok], P[-2][~ok], deep=.03)
+    N = FR.N(D); panel(BODY, 'paint', P, N, 'a', deep=.012); lip(BODY, 'paint', P[-1][~ok], N[-1][~ok], P[-2][~ok], deep=.03)
     # the little corner behind the bonnet's round back corner
     c, _ = bonnet_line(6, 30, -GAP); c = c[:6]; t0, t1 = c[0, 1], c[-1, 0]; e = np.array([[0, t0], [0, mix(t0, 1.0, .5)], [0, 1.0], [t1*.35, 1.0], [t1*.7, 1.0], [t1, 1.0]]); D = rowsof(c, e, 2); skin(BODY, 'paint', FR.P(D), FR.N(D))
 

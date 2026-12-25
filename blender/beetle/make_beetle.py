@@ -44,11 +44,11 @@ def bake(rays=44, near=.42):
     tag = lambda p: p.split('|')[0].partition('+')[2]; own = {g: tree(lambda p: tag(p) == g and p[:2] != 'wh' or base(p) and not late(p) or tag(p) == 'rack' and g in ('bag', 'surf')) for g in {tag(k[0]) for k in B.m if k[0][:2] != 'wh'} if g}; wheel = {g: tree(lambda p: p in ('wh', 'wh+'+g)) for g in ('lat', 'cap')}
     i = np.arange(rays)+.5; r = np.sqrt(i/rays); a = i*2.399963; H = np.stack([r*np.cos(a), r*np.sin(a), np.sqrt(1-r*r)], 1); out = {}; sky = [unit(V(x, 1, z)) for x, z in ((0, 0), (.45, 0), (-.45, 0), (0, .45), (0, -.45))]
     for k in B.m:
-        P, N, T, S = B.join(k); R, q, _ = copies(k[0])[0]; w = k[0][:2] == 'wh'; g = tag(k[0]); t = wheel[g or 'lat'] if w else own[g] if g else up if late(k[0]) else shut; X, M = P@R.T+q, N@R.T; o = np.empty((len(X), 2)); seen = {}; flat = k[1].split('~')[0] in ('glass', 'lens')
+        P, N, T, S = B.join(k); R, q, _ = copies(k[0])[0]; w = k[0][:2] == 'wh'; g = tag(k[0]); t = wheel[g or 'lat'] if w else own[g] if g else up if late(k[0]) else shut; X, M = P@R.T+q, N@R.T; o = np.empty((len(X), 2)); seen = {}; skin_ = ((X-X*[0, 0, .6]-V(0, .7, 0))*M).sum(1) > 0 if k[1].split('~')[0] in ('paint', 'wing') and not g else np.zeros(len(X), bool); flat = k[1].split('~')[0] in ('glass', 'lens')
         for j in range(len(X)):
             key = (*np.round(X[j], 4), *np.round(M[j], 2)); v = seen.get(key)
             if v is None:
-                n = M[j]; e = unit(np.cross(n, V(0, 1, 0) if abs(n[1]) < .9 else V(1, 0, 0))); D = H@np.array([e, np.cross(n, e), n]); s = Vector(X[j]+n*.004); far = hid = 0.
+                n = M[j]; e = unit(np.cross(n, V(0, 1, 0) if abs(n[1]) < .9 else V(1, 0, 0))); D = H@np.array([e, np.cross(n, e), n]); s = Vector(X[j]+n*(.014 if skin_[j] else .004)); far = hid = 0.      # a panel's own rolled edge throws no shade on it
                 for d in D:
                     h = t.ray_cast(s, Vector(d), 4.)[3]
                     if h is None: far += 1
@@ -56,7 +56,7 @@ def bake(rays=44, near=.42):
                 far /= rays; hid /= rays; c = sum(t.ray_cast(Vector(X[j]+n*.004+V(0, .012, 0)), Vector(u), 3.)[3] is not None for u in sky); v = seen[key] = (np.clip(1-1.05*hid, .12, 1)*(.60+.40*min(1, far/.42)), 1. if c > 3 or w else 0.)
             o[j] = v
         if flat: o[:, 0] = 1
-        if k[1].split('~')[0] in ('paint', 'wing') and not g: q = ((X-X*[0, 0, .6]-V(0, .7, 0))*M).sum(1) > 0; o[q, 0] = 1-(1-o[q, 0])*.30; o[q, 1] = 0      # big smooth skins, few points: the game's own shading does it there
+        q = skin_; o[q, 0] = 1-(1-o[q, 0])*.30; o[q, 1] = 0      # big smooth skins, few points: the game's own shading does it there
         if k[1].split('~')[0] in ('dial', 'radio', 'emblem', 'badge'): o[:, 0] = np.maximum(o[:, 0], .85)      # pictures stay readable
         if k[1] == 'cloth': o[:, 0] = np.maximum(o[:, 0], .58)      # its edges lie behind one another: no smudges there
         o[:, 0] *= S; out[k] = o
