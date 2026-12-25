@@ -8,7 +8,8 @@
    - A hand has something to do (h.a), or is on its way home (h.ret), or wanders. h.a: {k 'beat' | 0..5, Tb when it hits (BEAT.t, 13l2), lead, x z where, ty how high, ...}; its place comes from the
      time that's left, so it hits exactly on the beat at any frame rate. bhPlan (13i3) gives every coming slap a hand (bhPick), bhRound starts an attack.
    - The six attacks (BH_ATK, one a size): two pokes, a chop along a line, a slap, a fist, a grab, a slam with a wave to jump over. Up on the hands only the two smallest come, to flick you off. Nothing is marked on
-     the floor (the user's rule): the hand itself tells, rearing up, shaking, with its shadow and its sound. All of them 20 damage (BH_DMG). BOSS.anger 0..1 makes them faster and more.
+     the floor (the user's rule): the hand itself tells, rearing up, shaking, with its shadow and its sound. It glows gold and rears up AHEAD of you in the view, not over your head
+     (bhView, bhAhead, BH_BACK metres), and follows your view until .16 s before the blow; BOSS.why = what hit you, said when you're knocked out. All of them 20 damage (BH_DMG). BOSS.anger 0..1 makes them faster and more.
    - Drawn as one instanced mesh a pose, side (left, right) and detail, with its ink; aH = bend, finger drumming, its phase, spread. Shadows: BH_SHADOW nearest, from light shapes on layer 2.
    - BHD = cracks, waves and the two craters: one draw, bent to the planet. BHB = stones, dust and motes. ---------- */
 var BH_SIZE=[1.6,2.4,3.4,4.8,6.6,9],BH_N=[22,31,28,14,7,3],BH_WAYS=5,BH_FULL=7,BH_SHADOW=12,BH_POSES=['open','spread','grab','fist','point'];
@@ -98,7 +99,7 @@ function bhTry(rnd,K){const B=BOSS,H=[],pool=[];BH_N.forEach((n,z)=>{for(let i=0
   /* the platforms with each other, nearest first, then ways up to different ones of the lower platforms */
   const inn=[faces[0]],out=faces.slice(1);while(out.length){let q=null;for(const a of inn)for(const b of out){const d=bhGap(a.home,b.home)+Math.abs(a.home.y-b.home.y)*2;if(!q||d<q.d)q={a,b,d};}if(!bhCan(q.a,q.b)||!bhCan(q.b,q.a)){const A=q.a.home.y<=q.b.home.y?[q.a,q.b]:[q.b,q.a];if(!walk(A[0],A[1],9))bad+=5;}inn.push(q.b);out.splice(out.indexOf(q.b),1);}
   /* the only ways up through the empty height BHW.LO..HI: hands held upright that you ride like a wall (13i8), each from a hand A below to a hand B above; then from B on to the nearest platform, and from the floor to every A */
-  const links=bhWallLinks(H,mk,fits,take,rnd,g0);for(const l of links){const F=faces.slice().sort((a,b)=>bhGap(a.home,l.B.home)-bhGap(b.home,l.B.home));l.ok=0;for(const f of F.slice(0,2))if(bhCan(l.B,f)||walk(l.B,f,9)){l.ok=1;break;}if(!l.ok)bad+=1.5;}
+  const links=bhWallLinks(H,mk,fits,take,rnd,g0);for(const l of links){const F=faces.slice().sort((a,b)=>bhGap(a.home,l.B.home)-bhGap(b.home,l.B.home));l.ok=0;for(const f of F.slice(0,4))if(bhCan(l.B,f)||walk(l.B,f,9)){l.ok=1;break;}if(!l.ok)bad+=1.5;}
   if(links.length<BHW.N)bad+=(BHW.N-links.length)*(links.length<2?6:.4);
   for(let w=0;w<BH_WAYS&&links.length;w++){const to=links[w%links.length].A,m=walk(null,to,w);if(m)ways.push([...m,to]);}
   if(ways.length<3)bad+=3-ways.length;
@@ -114,7 +115,7 @@ function bhTry(rnd,K){const B=BOSS,H=[],pool=[];BH_N.forEach((n,z)=>{for(let i=0
 function bhReachAll(H,gone,plus,all){const n=H.length,seen=new Uint8Array(n),st=[];for(const h of H)if(h.low&&h.i!==plus&&!(gone&&gone[h.i])){seen[h.i]=1;st.push(h.i);}while(st.length)for(const j of H[st.pop()].nb)if(!seen[j]&&j!==plus&&!(gone&&gone[j])){seen[j]=1;st.push(j);}
   for(const e of BOSS.eyes){if(!all&&e.shut)continue;let ok=false;for(const h of H)if(seen[h.i]&&h.eyes&&h.eyes.includes(e.i)){ok=true;break;}if(!ok)return false;}return true;}
 /* which hands must stay: the one you're on (or just left), those you could go to from it, and all close to you up there */
-function bhGuard(me){const H=BOSS.hands,G=BHST.guard=new Uint8Array(H.length);if(!me)return G;const s=BOSS.standOn||(BHST.stoodT<4&&me.y>1?BHST.stood:null);if(s){G[s.i]=1;for(const j of s.nb)G[j]=1;}if(me.y>1.3)for(const h of H)if(!h.a&&!h.ret&&Math.abs(h.top-me.y)<3&&bhGap(h.L,me)<3.4+bhHalf(h.z))G[h.i]=1;return G;}
+function bhGuard(me){const H=BOSS.hands,G=BHST.guard=new Uint8Array(H.length);/* the ones a wall ride starts from and ends on are always there */for(const h of H)if(h.stay)G[h.i]=1;if(!me)return G;const s=BOSS.standOn||(BHST.stoodT<4&&me.y>1?BHST.stood:null);if(s){G[s.i]=1;for(const j of s.nb)G[j]=1;}if(me.y>1.3)for(const h of H)if(!h.a&&!h.ret&&Math.abs(h.top-me.y)<3&&bhGap(h.L,me)<3.4+bhHalf(h.z))G[h.i]=1;return G;}
 const bhGone=()=>{const H=BOSS.hands,g=new Uint8Array(H.length);for(const h of H)if(h.a||h.ret)g[h.i]=1;return g;};
 function bhSafe(h,gone){return!h.wl&&!h.a&&!h.ret&&!BHST.guard[h.i]&&(!h.home||bhReachAll(BOSS.hands,gone,h.i));}
 
