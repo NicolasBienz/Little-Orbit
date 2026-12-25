@@ -48,7 +48,7 @@ const draws=c=>{const W=WPN.W.taser,u=c.g.userData,m=c.T?(u.far&&u.fm?u.fm:u.nea
 const _im=new THREE.Matrix4();
 const zp=(g=.5,r=1)=>WPN.snd('wp-zap',{g,rate:r*rn(.94,1.08)});
 const J=(o={})=>({v:{x:.17,y:-.17,z:-.46,f:4,e:96,s:.72},...o});
-WPN.add('taser',{n:'Taser',hands:'one',need:{plastic:3,chips:2,copper:8,iron:6},worth:420,dmg:2.2,rate:2.6,reach:1.45,weight:.28,flex:0,steel:0,cut:0,sc:1.5,tip:.10,root:.02,trail:0,fy:.035,hv:2,pow:.8,powC:'#a9e2ff',words:['Zzzap!','Bzzrt!','Fzzt!','Krrzt!'],wordP:.45,star:1,draws,
+WPN.add('taser',{n:'Taser',hands:'one',need:{plastic:3,chips:2,copper:16,iron:14},worth:420,dmg:2.2,rate:2.6,reach:1.45,weight:.28,flex:0,steel:0,cut:0,sc:1.5,tip:.10,root:.02,trail:0,fy:.035,hv:2,pow:.8,powC:'#a9e2ff',words:['Zzzap!','Bzzrt!','Fzzt!','Krrzt!'],wordP:.45,star:1,draws,
  sound(kd,A,big){if(kd==='hit'||kd==='ko'||kd==='block'){WPN.snd(big?'wp-zap-big':'wp-zap',{g:big?.55:.5,rate:rn(.92,1.1)});return big?false:true;}if(kd==='charge'){WPN.snd('wp-zap-long',{g:.30,rate:1.15});return true;}},
  onHit(E,o,r,A){const s=(o.stun||.4);WPN.shock(E,Math.max(.45,s));WPN.zapTo(E,A.at.jump??1,o.dmg*.5,Math.min(1,s));WPN.bits('streak',o.p,7,{c:'#bfe6ff',spd:5,size:.14});},
  draw(K,near){/* the grip, raked back */K.at(-.004,-.004,0,()=>{K.cut([[-.036,-.092],[.022,-.092],[.030,-.02],[.034,.070],[-.030,.070],[-.040,0]],.046,YE(),{bev:.008});if(near)for(const s of[-1,1])K.at(-.004,-.012,s*.0245,()=>{K.cut([[-.020,-.058],[.014,-.058],[.022,.034],[-.022,.034]],.006,BK(),{bev:.002});for(let i=0;i<6;i++)K.at(.001,-.046+i*.0145,s*.0035,()=>K.box(.028,.0055,.004,P('rubber','#3b3d49',.1,.2),{ink:0,ch:.001}));});

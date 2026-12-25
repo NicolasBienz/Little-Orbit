@@ -8,9 +8,9 @@ const over=p=>hGO(p.clone().setLength(ATL_R-1.1),{stop:4,max:70,air:2});
 /* the hut: hand in, sell nothing, take what can be done */
 function hut(){hHUT();if(dlg){const i=dlg.ch?dlg.ch.findIndex(c=>c[0]==='Work'):0;for(const k of['Digit'+(i<0?1:i+1)]){document.dispatchEvent(new KeyboardEvent('keydown',{code:k,key:k.slice(-1),bubbles:true}));document.dispatchEvent(new KeyboardEvent('keyup',{code:k,bubbles:true}));}F(12);}if(!PW.opened()){A.log.push('no panel');PW.open('atlantis','contracts');F(5);}
  for(const c of B().got.slice())if(c.need)press('pw-in:'+c.id);F(20);
- for(const c of B().off.slice())if(!DO[c.tp])press('pw-toss:'+c.id);else press('pw-take:'+c.id);F(25);press('pw-x');F(8);}
+ for(const c of B().off.slice())if(!DO[c.tp])press('pw-toss:'+c.id);else press('pw-take:'+c.id);F(25);press('pw-x');F(8);/* out over the beach: a straight line to the water ends at the railing */for(const q of[[12,-155],[28,-150],[31,-139]])hGO([q[0],q[1],1.4],{stop:2.5,max:14,air:3});}
 const need=(c,k)=>c.need[k]-(c.in?.[k]||0);
-const pick=(k,r)=>c=>{let n=0;const spot=k==='shell'?[[9,-128],[-4,-126],[25,-130],[12,-160]]:[[9,-128],[-6,-124],[20,-122],[30,-112]];while(need(c,r)>(profile.res[r]||0)&&n++<30){if(ATL.under&&OX.l<13)hAIR();const x=hGET(k,1,{air:9});if(/see no/.test(x)){const q=spot[(A.sp=(A.sp||0)+1)%spot.length];hGO([q[0],q[1],1.4],{stop:3,max:20});}}return'home';};
+const pick=(k,r)=>c=>{let n=0;const spot=k==='shell'?[[12,-160],[30,-146],[31,-132],[0,-158],[9,-126],[-4,-126]]:[[9,-128],[-6,-124],[20,-122],[30,-112]];while(need(c,r)>(profile.res[r]||0)&&n++<30){if(ATL.under&&OX.l<13)hAIR();const x=hGET(k,1,{air:9});if(/see no/.test(x)){const q=spot[(A.sp=(A.sp||0)+1)%spot.length];hGO([q[0],q[1],1.4],{stop:3,max:20});}}return'home';};
 const DO=window.AUDO={weed:pick('weed','seaweed'),shell:pick('shell','seashell'),coral:pick('coral','seacoral'),
  dig:c=>{if(!atxS().tmap){hGO(ATX_T.bp.clone(),{stop:1.9,max:40});hDO();F(24);press('pw-x');F(5);}const p=ATX_T.mp.clone();over(p);hDIVE(p,{stop:2.2});for(let i=0;i<5&&atxS().tmap;i++){hDO();F(16);}F(70);hAIR();},
  lift:c=>{const q=near(ATX_T.cr.filter(c=>atxCrOn(c)&&!c.a),c=>c.p);over(q.p);hDIVE(q.p.clone(),{stop:2.2});hDO();F(10);hAIR();},

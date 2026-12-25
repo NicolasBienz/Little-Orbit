@@ -41,8 +41,8 @@ window.carStandIn=look=>{const g=new THREE.Group(),P={},M={o:mt(0xf26a12),k:mt(0
  g.userData.car=C;return g;};
 }
 /* ---------- the real one ---------- */
-/* [colour, rough, metal, lamp (GLOW), pattern: 1 ribs up and down, 2 ribs across, 3 leather, 4 carpet, 5 little holes, 6 a tyre, 7 a door card, 8 a seat's pleats] */
-var CAR_M={paint:[0xf26410,.15,0],rail:[0xf26410,.15,0],wing:[0xf26410,.15,0],inpaint:[0xe25a0e,.22,0],chrome:[0xe9edf0,.08,1],trim:[0xe9edf0,.08,1],black:[0x141416,.55,0],dark:[0x0b0b0d,.9,0],rubber:[0x17171a,.72,0,0,1],tyre:[0x1b1b1e,.86,0,0,6],rim:[0x141518,.38,.25],steel:[0xf26410,.20,0],metal:[0x8d9196,.36,.85],white:[0xf0efe8,.35,0],bowl:[0xf4f6f8,.10,1,'head'],bulb:[0xfff2d0,.2,0,'head'],
+/* [colour, rough, metal, lamp (GLOW), pattern: 1 ribs up and down, 2 ribs across, 3 leather, 4 carpet, 5 little holes, 6 a tyre, 7 a door card, 8 a seat's pleats; 9 painted steel, 10 a white-walled tyre, 11 wood, 12 the head lamp's glass] */
+var CAR_M={paint:[0xf26410,.15,0],rail:[0xf26410,.15,0],wing:[0xf26410,.15,0],inpaint:[0xe25a0e,.22,0],chrome:[0xe9edf0,.08,1],trim:[0xe9edf0,.08,1],black:[0x141416,.55,0],dark:[0x0b0b0d,.9,0],rubber:[0x17171a,.72,0,0,1],tyre:[0x1b1b1e,.86,0,0,6],rim:[0x141518,.38,.25],steel:[0xf26410,.20,0],metal:[0x8d9196,.36,.85],white:[0xf0efe8,.35,0],bowl:[0xf4f6f8,.10,1,'head'],bulb:[0xb5ae9c,.12,.3,'head'],
  leather:[0x3a2b21,.46,0,0,3],pleat:[0x3a2b21,.46,0,0,8],piping:[0x171210,.4,0],card:[0x3a2b21,.52,0,0,7],pad:[0x17171a,.62,0,0,3],visor:[0xe0d5bb,.65,0,0,3],case:[0x8f5c2c,.48,0,0,3],mat:[0x17171a,.78,0,0,1],boot:[0x17171a,.7,0],strap:[0x17171b,.75,0],tread:[0xb4b8bb,.34,.8,0,1],
  paper:[0xf4b52e,.55,0,'dash'],redk:[0xbf2a1c,.4,0],ivory:[0xe6dcc4,.3,0],turq:[0x2fb8ae,.25,0],wood:[0xb27a42,.42,0,0,11],caseB:[0x3b8c88,.5,0,0,3],lstrap:[0x4b2e1a,.5,0,0,3],board:[0xf6eeda,.16,0],board2:[0xf26410,.16,0],gild:[0xe0a93c,.16,1],sign:[0xfff3cf,.35,0,'dash'],taxi:[0xffffff,.35,0,'dash'],duck:[0xf8c81c,.30,0],beak:[0xf07414,.35,0],
  emblem:[0xffffff,.25,.3],radio:[0xffffff,.35,0,'dash'],domelens:[0xf4efe0,.35,0,'dome'],
@@ -155,7 +155,7 @@ vec3 carGrey(vec3 c,float k){return mix(vec3(dot(c,vec3(.25,.60,.15))),c,k);}
 /* how high (metres) the fine pattern stands, and what it does to the colour */
 float carH=0.,carD=1.;
 void carPat(float k,float f){
- if(k>8.5&&k<9.5)return;if(k>10.5){float q=1.-smoothstep(.002,.010,f),a=carN(vec3(vOp.xy*150.,vOp.z*5.)),b=carN(vec3(vOp.xy*420.+7.,vOp.z*9.));carD=mix(.92,(.62+.50*a)*(1.-.35*smoothstep(.62,.86,b)),q);return;}float ww=0.;if(k>9.5){k=6.;ww=1.;}
+ if(k>8.5&&k<9.5)return;if(k>11.5){/* the head lamp's glass: fine upright ribs, a smooth rim */carH=.0008*sin(vOp.x*1260.)*(1.-smoothstep(.0009,.0034,f))*smoothstep(.0750,.0715,length(vec2(abs(vOp.x)-.520,vOp.y-.598)));return;}if(k>10.5){float q=1.-smoothstep(.002,.010,f),a=carN(vec3(vOp.xy*150.,vOp.z*5.)),b=carN(vec3(vOp.xy*420.+7.,vOp.z*9.));carD=mix(.92,(.62+.50*a)*(1.-.35*smoothstep(.62,.86,b)),q);return;}float ww=0.;if(k>9.5){k=6.;ww=1.;}
  if(k<1.5){float a=vOp.x*503.;carH=.0011*sin(a);carH*=1.-smoothstep(.002,.006,f);}
  else if(k<2.5){carH=.0007*sin(vOp.y*900.)*(1.-smoothstep(.001,.0035,f));}
  else if(k<3.5){float q=1.-smoothstep(.0006,.0022,f);if(q>0.)carH=.00022*q*carN(vOp*620.);}
@@ -182,7 +182,7 @@ vec4 carArt(vec3 X,vec3 Y){if(uC2.w<1.5){float a=clamp((vOp.y-carBelt(vOp))/(fwi
 const WCS=`const vec3 carWC[4]=vec3[4](${CARM.wheel.map(([x,z])=>`vec3(${x.toFixed(3)},${CARM.r.toFixed(3)},${z.toFixed(3)})`).join()});
 `;
 function dress(m,Q,glass){m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,Q);sh.vertexShader=(HEAD+VARS+'uniform float uGl['+GLOW.length+'];uniform highp sampler2D uMt;\n'+WCS+sh.vertexShader).replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nint carI=int(aPt.x+.5);mat4 carM=uPM[carI];vec3 carN=objectNormal;objectNormal=mat3(carM)*objectNormal;')
-   .replace('#include <begin_vertex>','#include <begin_vertex>\n'+TURN+`{int f=int(aPt.y+.5),k=int(aPt.z+.5);vec4 r=texelFetch(uMt,ivec2(k,1),0);vCl=texelFetch(uMt,ivec2(k,0),0);${glass?'vCl.rgb*=aPt.w/255.;':'vCl.a=aPt.w/255.;'}vRM=vec4(r.xy,abs(carN.x)/(abs(carN.x)+length(carN.yz)),(f&32)!=0?2.:r.w);vGw=uGl[(f>>1)&15];vCv=f>63?.6:float(f&1);}
+   .replace('#include <begin_vertex>','#include <begin_vertex>\n'+TURN+`{int f=int(aPt.y+.5),k=int(aPt.z+.5);vec4 r=texelFetch(uMt,ivec2(k,1),0);vCl=texelFetch(uMt,ivec2(k,0),0);${glass?'vCl.rgb*=aPt.w/255.;':'vCl.a=aPt.w/255.;'}vRM=vec4(r.xy,abs(carN.x)/(abs(carN.x)+length(carN.yz)),(f&32)!=0?${glass?'12.':'2.'}:r.w);vGw=uGl[(f>>1)&15];vCv=f>63?.6:float(f&1);}
 vOp=position;if(carI>4&&carI<9)vOp-=carWC[carI-5];{vec3 q=(modelMatrix*vec4(transformed,1.)).xyz;vUv3=(viewMatrix*vec4(length(q)>9.?normalize(q):vec3(0.,1.,0.),0.)).xyz;}`);
   const env=THREE.ShaderChunk.envmap_physical_pars_fragment.split('envMapIntensity');let e=env[0];for(let i=1;i<env.length;i++)e+=(/getIBLIrradiance[^}]*$/.test(e)?'carEd':'carEs')+env[i];
   /* the ground's green stays out of the chrome (and mostly out of the paint): what it mirrors from below is silver */e=e.replace(/return envMapColor\.rgb \* carEs;/,'float carU=smoothstep(-.15,.4,dot(normalize(vUv3),reflect(-viewDir,normal)));return carGrey(envMapColor.rgb,mix(mix(.4,.08,carMe),mix(.9,.6,carMe),carU))*carEs*mix(mix(1.,1.45,carMe),1.,carU);');
@@ -194,7 +194,7 @@ vOp=position;if(carI>4&&carI<9)vOp-=carWC[carI-5];{vec3 q=(modelMatrix*vec4(tran
    .replace('#include <lights_fragment_end>','{float k=vCv>.5?.10:.5;irradiance=carGrey(irradiance,k);iblIrradiance=carGrey(iblIrradiance,k);}\n#include <lights_fragment_end>')
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(carK>.5)normal=carBump(normal,carH);')
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vGw;'+(glass?'diffuseColor.a=min(1.,diffuseColor.a+vGw*.12);':''));};
- m.customProgramCacheKey=()=>'car7'+(glass?'g':'');m.userData.envSet=1;m.envMapIntensity=1;return m;}
+ m.customProgramCacheKey=()=>'car8'+(glass?'g':'');m.userData.envSet=1;m.envMapIntensity=1;return m;}
 function mats(Q){const o=dress(new THREE.MeshStandardMaterial({map:sheet(),side:THREE.DoubleSide,shadowSide:THREE.BackSide,roughness:1,metalness:0}),Q),g=dress(new THREE.MeshStandardMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,roughness:1,metalness:0}),Q,1);o.name='car_body';g.name='car_glass';g.forceSinglePass=true;
  const d=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});d.onBeforeCompile=sh=>{sh.uniforms.uPM=Q.uPM;sh.vertexShader=(HEAD+sh.vertexShader).replace('#include <begin_vertex>','#include <begin_vertex>\nmat4 carM=uPM[int(aPt.x+.5)];'+TURN);};d.customProgramCacheKey=()=>'car3d';
  const k=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uW:{value:.0055},uPM:Q.uPM},vertexShader:HEAD+'uniform float uW;void main(){gl_Position=projectionMatrix*modelViewMatrix*uPM[int(aPt.x+.5)]*vec4(position+normalize(normal)*uW*aPt.w/255.,1.);}',fragmentShader:TOOL_INK.fragmentShader});return{o,g,d,k};}

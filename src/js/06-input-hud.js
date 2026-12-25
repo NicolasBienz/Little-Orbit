@@ -63,9 +63,9 @@ canvas.addEventListener('pointerdown',e=>{
   else if(tool==='roof'){if(!P)return toast('Roofs go on a lot · point at a building');drag={type:'roof',lot:P.lot,si:cl(Math.floor(P.gi),0,P.F.w-1),sj:cl(Math.floor(P.gj),0,P.F.h-1)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
   else if(tool==='floor'){if(!P)return toast('Floors go on a lot · lay one with the Lot tool');drag={type:'floor',lot:P.lot,si:cl(Math.floor(P.gi),0,P.F.w-1),sj:cl(Math.floor(P.gj),0,P.F.h-1)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
   else if(tool==='window'){if(!hover?.key)return;const{key}=hover,wd=WIN_BY[windowType];state.windows=state.windows||{};
-    if(!state.walls[key]||isFence(state.walls[key]))return toast('Windows go in a wall');const old=state.windows[key];if(old&&old.type===windowType)return toast('That window is already there');const fs=stored(windowType)>0,wp=wd.price||0;
+    if(!state.walls[key]||isFence(state.walls[key]))return toast('Windows go in a wall');const old=state.windows[key];if(old&&old.type===windowType){/* a click on one like it selects it, to stretch, copy or sell it */const x=pointer?pointer.x:innerWidth/2,y=pointer?pointer.y:innerHeight/2;setTool('pick');openPop({userData:{kind:'windows',key}},x,y);return;}const fs=stored(windowType)>0,wp=wd.price||0;
     if(!fs&&state.credits<wp)return toast(`Not enough credits · ${wd.name} costs ₵${fmt(wp)}`);
-    if((doorsOn(key)||[]).some(q=>!q.own))return toast('There is a door in the way');begin();changed();if(old)stash(old.type);let gd='';if(state.doors[key]){stash(state.doors[key].type);delete state.doors[key];gd=' · the door there is in your storage';}
+    if((doorsOn(key)||[]).some(q=>!q.own))return toast('There is a door in the way');if(winUps(state.walls[key]).length)return toast('There is a window in the way');begin();changed();if(old)stash(old.type);let gd='';if(state.doors[key]){stash(state.doors[key].type);delete state.doors[key];gd=' · the door there is in your storage';}
     state.windows[key]={type:windowType,...(WCOPY&&WCOPY.type===windowType?WCOPY.o:{})};if(fs)state.storage[windowType]--;else{state.credits-=wp;if(wp)toast(`${wd.name} fitted · ₵${fmt(wp)}`+gd,true);}if(gd&&(fs||!wp))toast(`${wd.name} fitted`+gd,true);
     wallRedraw(key);commit();renderTray();keepPlacing();}
   else if(tool==='door')doorPlace();
@@ -184,8 +184,8 @@ addEventListener('keydown',e=>{
     return;}
   if(fp&&e.ctrlKey&&['KeyS','KeyD','KeyF','KeyP','KeyA','KeyE','KeyG','KeyH','KeyJ','KeyK','KeyL','KeyO','KeyU','KeyB'].includes(k))e.preventDefault();
   if(fp){if(k==='Escape'){openMenu();return;}{const hk=/^Digit([1-6])$/.exec(k);if(hk)hotSelect(+hk[1]-1);}if(k==='KeyT'){enterScope();return;}if(k==='KeyY'&&fp.emote==null){fp.emote=0;tone(260,180,.22,'sawtooth',.18);tone(200,330,.32,'sawtooth',.2,.26);tone(260,180,.22,'sawtooth',.18,.75);tone(200,330,.32,'sawtooth',.2,1.01);}if(k==='Use')fpInteract('key');if(k==='KeyE'){if(!e.repeat&&!e.ctrlKey&&!fp.hs&&!fp.dive&&!VIT.down&&!dlg)openCraft();return;}if(k==='KeyP')togglePerson();if(k==='KeyM'){mapBig=!mapBig;$('minimap').classList.toggle('big',mapBig);}if(k==='Space'){e.preventDefault();if(NEED.trip||(fp.sit&&fp.sit.bed))return;const gh=groundH(fp.p),floatY=(poolTop(fp.p)??-.35)+.22-1.6;if(fp.swim){if(fp.y>floatY-.25){fp.vy=7.2;sfx('jump');}}else if(fp.wr){/* off the wall (each further jump before landing is a little weaker) */wrEnd('jump');sfx('jump');}
-    else if(fp.y<=Math.max(gh,fp.gnd??gh)+.02){fp.vy=(bossSJ()||FPG.j*(fp.y<-.65?5.6:5))*(skillHas('e3')?1.14:1)*buffMul('jump');fp.dj=0;sfx('jump');}
-    else if(!fp.dj){/* double jump, with a somersault */fp.dj=1;fp.vy=FPG.j*(Math.max(fp.vy,0)*.3+4.8)*(skillHas('e3')?1.14:1)*buffMul('jump');fp.flipT=0;sfx('jump');}}return;}
+    else if(fp.y<=Math.max(gh,fp.gnd??gh)+.02){fp.vy=(bossSJ()||FPG.j*(fp.y<-.65?5.6:5))*(skillHas('e3')?SKX.jump:1)*buffMul('jump');fp.dj=0;sfx('jump');}
+    else if(!fp.dj){/* double jump, with a somersault */fp.dj=1;fp.vy=FPG.j*(Math.max(fp.vy,0)*.3+4.8)*(skillHas('e3')?SKX.jump:1)*buffMul('jump');fp.flipT=0;sfx('jump');}}return;}
   if((e.ctrlKey||e.metaKey)&&(k==='KeyY'||(k==='KeyZ'&&e.shiftKey))){e.preventDefault();redo();return;}
   if((e.ctrlKey||e.metaKey)&&k==='KeyZ'){e.preventDefault();if(tool==='item'&&!fp&&BT.on)btBack();/* a belt being laid: its last piece */else undo();return;}
   if(btKey(k,e)||hangKey(k,e)){e.preventDefault();return;}

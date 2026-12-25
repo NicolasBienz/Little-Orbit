@@ -86,7 +86,7 @@ addEventListener('keydown',e=>{if(e.code!=='KeyO'||e.repeat||!fp||dlg||mousePane
 /* ---- speed ---- fins and suits; the weight belt only when he goes down; the scooter pulls him along without costing stamina. OG.hz = asked for by fpStep (along), else by updateCamera (up and down) */
 function ogScooting(){return!!fp&&!!fp.swim&&heldItem()==='dvscooter'&&!ZEN.k&&!NEED.trip&&!VIT.use;}
 {const f0=fpStep;fpStep=function(dt,fw,st){OG.fw=fw;OG.hz=true;try{return f0(dt,fw,st);}finally{OG.hz=false;}};
- const s0=swimV;swimV=function(){const e1=skillHas('e1')?1.5:1,fw=OG.hz?OG.fw>0:keys.has('KeyW')||keys.has('ArrowUp');
+ const s0=swimV;swimV=function(){const e1=skillHas('e1')?SKX.swim:1,fw=OG.hz?OG.fw>0:keys.has('KeyW')||keys.has('ArrowUp');
   let v=s0();const W=ogSet(),ar=!!profile.armor;if(OG.sc>.01&&fw){/* never slower than he'd be by himself, fins and all */const own=ar?v:v*(W.feet==='dvflippers'?OGV.fin1:W.feet==='dvracers'?OGV.fin2:1)*(W.body==='dvswim'?OGV.swim:W.body==='dvsuit'?OGV.suit:1),q=Math.max(OGV.scoot/1.7/(OG.hz?e1/(e1>1?1.12:1):1),Math.min(own*1.05,OG.hz?OGV.max/(1.7*e1):9)),b=1.75/(OG.hz?e1:1);return b+(q-b)*OG.sc;}
   if(ar)return v;v*=W.feet==='dvflippers'?OGV.fin1:W.feet==='dvracers'?OGV.fin2:1;v*=W.body==='dvswim'?OGV.swim:W.body==='dvsuit'?OGV.suit:1;
   if(OG.hz)return Math.min(v,Math.max(5.2,OGV.max/(1.7*e1*buffMul('speed'))));

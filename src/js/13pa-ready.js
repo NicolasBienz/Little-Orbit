@@ -63,7 +63,7 @@ function*prepJob(id){if(id==='home'&&profile.homeBoom)return;if(!minis.has(id)||
   for(const q of minis.values()){if(!q.g.userData.lazy)yield*flyList(q.g,q.g.userData.cont.children,q.g.userData.R);yield*flyBalls(q.g,q.g.userData.R);}yield*flyBalls(null,R);
   PREP.here=null;const all=[];for(const k of['lots','walls','floors','items'])all.push(...objs[k].values());const H={};yield*flyList({userData:H,matrixWorld:new THREE.Matrix4()},all,R);PREP.here=H.fl;PREP.st=state;}
 /* a world's own heavy part, a few milliseconds of it: while you're on your way there, and at the landing (13p). True: all done */
-function worldWork(id,st,ms){/* its models (02) */if(st&&!st._ma){Object.defineProperty(st,'_ma',{value:1,enumerable:false,configurable:true});modelsFor(st);}if(MODEL_AT[id]&&!modelAsk(...MODEL_AT[id])&&ms!==undefined)return false;/* its shores first (03): any world with lakes */if(st&&ms!==undefined&&!shoreWork(st,ms))return false;/* put away since you were last there (13pb) */if(!stowBack(id)&&ms!==undefined)return false;if(id==='atlantis'){atlWork(ms);return ATL.done;}if(id==='bolon'){bolWork(ms);return BOL.done;}if(id==='magic'){magWork(ms);return MAG.done;}if(id==='mecharis'){mecWork(ms);return MEC.done;}if(id==='noir'){inkWork(ms);return IKW.done;}
+function worldWork(id,st,ms){/* its models (02) */if(st&&!st._ma){Object.defineProperty(st,'_ma',{value:1,enumerable:false,configurable:true});modelsFor(st);}if(MODEL_AT[id]&&!modelAsk(...MODEL_AT[id])&&ms!==undefined){/* the towers need none of them */if(id==='store')skyWork(st,ms);return false;}/* its shores first (03): any world with lakes */if(st&&ms!==undefined&&!shoreWork(st,ms))return false;/* put away since you were last there (13pb) */if(!stowBack(id)&&ms!==undefined)return false;if(id==='atlantis'){atlWork(ms);return ATL.done;}if(id==='bolon'){bolWork(ms);return BOL.done;}if(id==='magic'){magWork(ms);return MAG.done;}if(id==='mecharis'){mecWork(ms);return MEC.done;}if(id==='noir'){inkWork(ms);return IKW.done;}
   if(id==='mining'&&st&&st.mine){const M=st.mine;if(!M.st)Object.defineProperty(M,'st',{value:st,enumerable:false,configurable:true});return!!mineWork(st,ms);}if(ms!==undefined){if(id==='store')return skyWork(st,ms);if(id==='maze'||id==='sparta')return bossWork(id==='maze',st);}return true;}
 /* ================= in flight ================= */
 var FLY={f:null,px:1.7,k:900,on:false,frz:null,an:null};
@@ -120,7 +120,7 @@ function homeDone(){TRD.qs=null;TRD.q.length=0;landBuilt();rebuildPicks();FAC.di
 function homeFill(){if(!TRD.q.length)return;while(TRD.q.length&&homeOne(true));if(TRD.qs)homeDone();}
 {const e0=endIntro;endIntro=function(){homeFill();return e0.apply(this,arguments);};}
 function*titleJob(){const wait=function*(s){for(const t=clock.elapsedTime+s;clock.elapsedTime<t;)yield 1;};
-  modelsFor(state);modelAsk(...MODEL_AT[here()]||[]);while(window.modelsPending)yield 1;yield*wait(.1);
+  modelAsk(...PLAY_M);modelsFor(state);modelAsk(...MODEL_AT[here()]||[]);while(window.modelsPending)yield 1;yield*wait(.1);
   if(TOON.tpl&&!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);yield;}if(TOON.av){sqzPatch(TOON.av);/* he climbs out of the window: another shader (12k) */yield;}TRD.av=TOON.av;
   /* what casts a shadow is found by the sweep of 13e, twice a second */yield*wait(.6);
   /* what stands on it: things in styles wait for their shape, which 12w8b2 makes meanwhile */for(let n=0;TRD.q.length;){if(++n>TRD.q.length){n=0;yield 1;}homeOne();yield;}if(TRD.qs===state)homeDone();
