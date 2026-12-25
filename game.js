@@ -3087,8 +3087,8 @@ addEventListener('keydown',e=>{
     return;}
   if(fp&&e.ctrlKey&&['KeyS','KeyD','KeyF','KeyP','KeyA','KeyE','KeyG','KeyH','KeyJ','KeyK','KeyL','KeyO','KeyU','KeyB'].includes(k))e.preventDefault();
   if(fp){if(k==='Escape'){openMenu();return;}{const hk=/^Digit([1-6])$/.exec(k);if(hk)hotSelect(+hk[1]-1);}if(k==='KeyT'){enterScope();return;}if(k==='KeyY'&&fp.emote==null){fp.emote=0;tone(260,180,.22,'sawtooth',.18);tone(200,330,.32,'sawtooth',.2,.26);tone(260,180,.22,'sawtooth',.18,.75);tone(200,330,.32,'sawtooth',.2,1.01);}if(k==='Use')fpInteract('key');if(k==='KeyE'){if(!e.repeat&&!e.ctrlKey&&!fp.hs&&!fp.dive&&!VIT.down&&!dlg)openCraft();return;}if(k==='KeyP')togglePerson();if(k==='KeyM'){mapBig=!mapBig;$('minimap').classList.toggle('big',mapBig);}if(k==='Space'){e.preventDefault();if(NEED.trip||(fp.sit&&fp.sit.bed))return;const gh=groundH(fp.p),floatY=(poolTop(fp.p)??-.35)+.22-1.6;if(fp.swim){if(fp.y>floatY-.25){fp.vy=7.2;sfx('jump');}}else if(fp.wr){/* off the wall (each further jump before landing is a little weaker) */wrEnd('jump');sfx('jump');}
-    else if(fp.y<=Math.max(gh,fp.gnd??gh)+.02){fp.vy=(bossSJ()||FPG.j*(fp.y<-.65?5.6:5))*(skillHas('e3')?1.14:1)*buffMul('jump');fp.dj=0;sfx('jump');}
-    else if(!fp.dj){/* double jump, with a somersault */fp.dj=1;fp.vy=FPG.j*(Math.max(fp.vy,0)*.3+4.8)*(skillHas('e3')?1.14:1)*buffMul('jump');fp.flipT=0;sfx('jump');}}return;}
+    else if(fp.y<=Math.max(gh,fp.gnd??gh)+.02){fp.vy=(bossSJ()||FPG.j*(fp.y<-.65?5.6:5))*(skillHas('e3')?SKX.jump:1)*buffMul('jump');fp.dj=0;sfx('jump');}
+    else if(!fp.dj){/* double jump, with a somersault */fp.dj=1;fp.vy=FPG.j*(Math.max(fp.vy,0)*.3+4.8)*(skillHas('e3')?SKX.jump:1)*buffMul('jump');fp.flipT=0;sfx('jump');}}return;}
   if((e.ctrlKey||e.metaKey)&&(k==='KeyY'||(k==='KeyZ'&&e.shiftKey))){e.preventDefault();redo();return;}
   if((e.ctrlKey||e.metaKey)&&k==='KeyZ'){e.preventDefault();if(tool==='item'&&!fp&&BT.on)btBack();/* a belt being laid: its last piece */else undo();return;}
   if(btKey(k,e)||hangKey(k,e)){e.preventDefault();return;}
@@ -4898,10 +4898,10 @@ for(const id of['rinvList','rinvBag']){const g=$(id);
   g.addEventListener('contextmenu',e=>{e.preventDefault();const sl=e.target.closest('.slot');stClick(g.dataset.w,sl?.dataset.k||null,true);});}
 const FOOD={wheat:1,carrot:1,corn:2,pumpkin:3,potato:2,strawberry:1,tomato:2,pepper:2,lettuce:1,onion:1,apple:2,banana:3,cocoa:2,cow:2,bull:4,turkey:3,beehive:1,chicken:1};
 function harvest(x){const d=x.def,R_=profile.res,now=Date.now(),t=x.rec.type;
-  if(t==='stick'||t==='pebble'){sfx('pick');const n2=skillHas('m1')?2:1;R_[t==='stick'?'sticks':'pebbles']+=n2;x.rec.t0=now;saveProfile();save();renderInv();toast(t==='stick'?`+${n2} stick${n2>1?'s':''}`:`+${n2} small rock${n2>1?'s':''}`,true);return;}
+  if(t==='stick'||t==='pebble'){sfx('pick');const n2=skillHas('m1')?SKX.gather:1;R_[t==='stick'?'sticks':'pebbles']+=n2;x.rec.t0=now;saveProfile();save();renderInv();toast(t==='stick'?`+${n2} stick${n2>1?'s':''}`:`+${n2} small rock${n2>1?'s':''}`,true);return;}
   if(t==='pine'){/* the axe only when it's already in his hand; anything else picks leaves (the user's rule: right click on a tree never swaps what you hold) */const ax=R_.axe>0&&heldItem()==='axe';if(ax&&AXE.tpl&&fp&&toolSwing('axe',x))return;if(ax){hotUse('axe');spearThrust=.35;sfx('chop');R_.wood+=d.value;R_.leaves++;x.rec.t0=now;saveProfile();save();renderInv();toast(`+${d.value} wood`,true);return;}
     if(now-(x.rec.lt||0)<15000)return toast('No leaves left within reach · they grow back soon'+(R_.axe>0?'':' · an axe would fell the tree'));
-    sfx('leaf');const nl=skillHas('m1')?4:2;R_.leaves+=nl;x.rec.lt=now;saveProfile();save();renderInv();toast(`+${nl} leaves`+(R_.axe>0?'':' · you need an axe to chop trees'),true);return;}
+    sfx('leaf');const nl=2*(skillHas('m1')?SKX.gather:1);R_.leaves+=nl;x.rec.lt=now;saveProfile();save();renderInv();toast(`+${nl} leaves`+(R_.axe>0?'':' · you need an axe to chop trees'),true);return;}
   if(t==='mvein'){if(!R_.drill)return toast('Mineral vein · you need a drill to get the ore out (you can craft one: I)');drillStart(x);return;}
   if(t==='boulder'){if(!R_.pickaxe)return toast('You need a pickaxe to break boulders · try picking up small rocks');if(PICK.tpl&&fp&&toolSwing('pickaxe',x))return;hotUse('pickaxe');spearThrust=.35;sfx('mine');R_.stone+=d.value;x.rec.t0=now;saveProfile();save();renderInv();toast(`+${d.value} stone`,true);return;}
   if(d.res){R_[d.res]+=d.value;saveProfile();x.rec.t0=now;save();toast(`+${d.value} ${d.res}`,true);return;}
@@ -5168,7 +5168,7 @@ function fpLook(mx,my){if(fp.hs)return;const k=.0025*SET.sens/100;fp.f.applyAxis
 function sitLookYaw(){const f=fp.sit.f,l=fp.f.clone().addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();return Math.atan2(new V3().crossVectors(f,l).dot(fp.p),f.dot(l));}
 /* how much faster than a gentle breaststroke you swim: Shift kicks harder (it takes stamina); in Atlantis everyone is quicker, it's a big place */
 function swimV(){return(ATL.on?1.75:1)*((keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK()?(NEED.run=true,1.75):1);}
-function fpStep(dt,fw,st){if(fp.wr||NEED.trip)return;if(fp.sit){if((fw||st)&&!((NEED.use?.t??9)<.6&&(fp.sit.bed||fp.sit.bath)))sofaStand();return;}if((!fw&&!st)||fp.inRocket||fp.dive||scope||flight||dlg||!$('inv').hidden||!$('diary').hidden)return;const sp=(fp.board?BOARD.SPEED*(skillHas('x4')?1.3:1):fp.swim?1.7*swimV()*(skillHas('e1')?1.5:1)*Math.max(.3,Math.cos(fp.pitch)):(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK()?(NEED.run=true,6*(skillHas('e2')?1.25:1)):3)*(fp.board?1:buffMul('speed'))*dt,up=fp.p,right=new V3().crossVectors(fp.f,up).normalize();
+function fpStep(dt,fw,st){if(fp.wr||NEED.trip)return;if(fp.sit){if((fw||st)&&!((NEED.use?.t??9)<.6&&(fp.sit.bed||fp.sit.bath)))sofaStand();return;}if((!fw&&!st)||fp.inRocket||fp.dive||scope||flight||dlg||!$('inv').hidden||!$('diary').hidden)return;const sp=(fp.board?BOARD.SPEED*(skillHas('x4')?SKX.board:1):fp.swim?1.7*swimV()*(skillHas('e1')?SKX.swim:1)*Math.max(.3,Math.cos(fp.pitch)):(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK()?(NEED.run=true,6*(skillHas('e2')?SKX.run:1)):3)*(fp.board?1:buffMul('speed'))*dt,up=fp.p,right=new V3().crossVectors(fp.f,up).normalize();
   const mv=new V3().addScaledVector(fp.f,fw).addScaledVector(right,st).normalize().multiplyScalar(sp);
   const tryMove=m=>{if(m.lengthSq()<1e-10)return false;const q=new THREE.Quaternion().setFromAxisAngle(new V3().crossVectors(fp.p,m).normalize(),m.length()/R),np=fp.p.clone().applyQuaternion(q).normalize();
     if(fpCross(fp.p,np,fp.y))return false;
@@ -5365,7 +5365,7 @@ function wrTick(dt,c){WRA.cool=Math.max(0,WRA.cool-dt);let W=fp.wr;const J=WRA.h
   W.P=fp.p.clone().multiplyScalar(R+fp.y);let F=wrField(W.G,W.P,W.n);if(!F||F.near.d>(F.near.g.hand?2.4:1.3)){wrEnd('end');return false;}
   const dir0=W.dir,A=wrAhead(Object.assign(W,{F}),.55),tn=A.end?0:Math.asin(Math.max(-1,Math.min(1,A.F.fn.dot(dir0))));W.turn+=(tn-W.turn)*Math.min(1,dt*12);
   /* full speed or nothing: running needs breath; a wall across the way stops him */
-  const fr=wrFront(W.G,W.P,W.dir),fw=c.fwd&&c.run&&fr>.46,V=fw?Math.min(WRK.V*(skillHas('e2')?1.15:1)*buffMul('speed'),Math.max(0,fr-.38)*7):0;W.v+=Math.max(-(fw?40:26)*dt,Math.min(16*dt,V-W.v));if(W.v<.01)W.v=0;if(fw)NEED.run=true;
+  const fr=wrFront(W.G,W.P,W.dir),fw=c.fwd&&c.run&&fr>.46,V=fw?Math.min(WRK.V*(skillHas('e2')?SKX.run:1)*buffMul('speed'),Math.max(0,fr-.38)*7):0;W.v+=Math.max(-(fw?40:26)*dt,Math.min(16*dt,V-W.v));if(W.v<.01)W.v=0;if(fw)NEED.run=true;
   W.cl+=((!fw&&W.v<1.6?1:0)-W.cl)*Math.min(1,dt*9);
   /* along the wall in short steps, a soft spring holding his distance from it */
   const N=Math.max(1,Math.ceil(W.v*dt/.05)),h=dt/N;let P=W.P,dir=dir0,free=false;
@@ -6884,10 +6884,11 @@ function debrisLand(F){domeEnd(F);if(F.rk)scene.remove(F.rk);flight=null;flightH
   setTimeout(()=>{$('fade').style.opacity=0;},200);try{lockPointer();}catch(e){}toast(F.rescued?'🎉 You brought the alien home! He\'s moved in on New Home, ready to help you build again':`Back on ${worldName(here())}`,true);}
 addEventListener('keydown',e=>{if(e.code==='Use'&&flight&&flight.debris&&flight.phase==='hold'){e.preventDefault();e.stopImmediatePropagation();flight.phase='back';flight.bt=0;$('fade').style.opacity=1;$('flyCap').textContent='Heading back…';}},true);
 /* ---------- achievements: kept in your profile (profile.ach: id -> when), so they follow your Claude account.
-   Unlock one from anywhere with achieve('id'). Some can't be earned yet; their triggers come with the features they belong to ---------- */
+   Unlock one from anywhere with achieve('id'). `soon`: can't be earned yet (there's one alien helper and no moon to land on), so it isn't listed or counted (achList) until its feature comes ---------- */
+const achList=()=>ACH.filter(a=>!a.soon||achGot(a.id));
 const ACH=[
-  {id:'catchall',name:'Gotta catch them all!',desc:'Recruit every alien helper',icon:'👽'},
-  {id:'moon',name:'Fly me to the moon',desc:'Land on a moon',icon:'🌙'},
+  {id:'catchall',name:'Gotta catch them all!',desc:'Recruit every alien helper',icon:'👽',soon:1},
+  {id:'moon',name:'Fly me to the moon',desc:'Land on a moon',icon:'🌙',soon:1},
   {id:'hero',name:'My hero',desc:'Save the green alien helper',icon:'🦸'},
   {id:'outerwild',name:'That was (Outer) wild',desc:'Visit every planet',icon:'🪐'},
   /* the user wants no description on this one: leave it empty */
@@ -6895,7 +6896,7 @@ const ACH=[
 /* every planet you've set foot on is remembered (profile.visited); once that covers them all, "That was (Outer) wild" unlocks.
    Only worlds that exist count */
 function achVisit(id){profile.visited=profile.visited||{};if(!profile.visited[id]){profile.visited[id]=Date.now();saveProfile();}
-  const all=['home','nhome','pip',...STORY_WORLDS.filter(w=>w.live).map(w=>w.id)];if(all.every(w=>profile.visited[w]))achieve('outerwild');}
+  /* not 'home': you start there, and it blows up */const all=['nhome','pip','store',...STORY_WORLDS.filter(w=>w.live).map(w=>w.id)];if(all.every(w=>profile.visited[w]))achieve('outerwild');}
 const ACH_BY=Object.fromEntries(ACH.map(a=>[a.id,a]));
 function achGot(id){return!!(profile.ach&&profile.ach[id]);}
 function achieve(id){const A=ACH_BY[id];if(!A||achGot(id))return false;profile.ach=profile.ach||{};profile.ach[id]=Date.now();saveProfile();achPop(A);if(!$('achList').hidden)renderAch();return true;}
@@ -6911,8 +6912,8 @@ function achNext(){if(!ACHQ.length&&!ACH_ON){clearInterval(ACH_IV);ACH_IV=0;retu
 /* the alien lives with you on New Home: then you saved him, however you got there (scene skipped, saved before the achievement existed). Looked at
    once each time you come into a world (enterWorld, 04), never while you play */
 function heroCheck(){try{if(!achGot('hero')&&here()==='nhome'&&alienHere())achieve('hero');}catch(e){}}
-function renderAch(){const n=ACH.filter(a=>achGot(a.id)).length;
-  $('achList').innerHTML=`<p class="mnote">${n} of ${ACH.length} unlocked</p>`+ACH.map(a=>{const got=achGot(a.id),when=got?new Date(profile.ach[a.id]).toLocaleDateString():'';
+function renderAch(){const all=achList(),n=all.filter(a=>achGot(a.id)).length;
+  $('achList').innerHTML=`<p class="mnote">${n} of ${all.length} unlocked</p>`+all.map(a=>{const got=achGot(a.id),when=got?new Date(profile.ach[a.id]).toLocaleDateString():'';
     return`<div class="ach${got?' got':''}"><i>${got?a.icon:'🔒'}</i><div><b>${esc(a.name)}</b>${a.desc?`<span>${esc(a.desc)}</span>`:''}${got?`<small>Unlocked ${when}</small>`:''}</div></div>`;}).join('');}
 /* ---------- main menu backdrop: the planets you've already been to drift past the cruising rocket, as if it were
    passing through your own little galaxy. Built when the menu opens, taken away when it closes. The planet the rocket
@@ -8559,7 +8560,7 @@ const staMax=()=>(buffOn('adrenaline')?100:35+65*needs().rest/100)*(compWith('ma
 /* everything that costs stamina goes through here; it lasts three times as long as it first did (the user's rule) */
 function staUse(v){v/=3;if(buffOn('adrenaline')){NEED.st=staMax();NEED.tired=false;return;}if(NEED.st==null)NEED.st=staMax();NEED.st=Math.max(0,NEED.st-v);NEED.wait=.7;if(NEED.st<=0)NEED.tired=true;}
 /* one swing of a melee weapon; false when he's too worn out */
-function needSwing(){if(NEED.st==null)NEED.st=staMax();if(NEED.st<(skillHas('m2')?4:8)/3){NEED.wait=Math.max(NEED.wait,.3);staShake();const t=performance.now();if(t-(NEED.saidT||0)>2500){NEED.saidT=t;toast('Out of breath · wait a moment');}return false;}staUse(skillHas('m2')?4:8);return true;}
+function needSwing(){if(NEED.st==null)NEED.st=staMax();if(NEED.st<(skillHas('m2')?8*SKX.swing:8)/3){NEED.wait=Math.max(NEED.wait,.3);staShake();const t=performance.now();if(t-(NEED.saidT||0)>2500){NEED.saidT=t;toast('Out of breath · wait a moment');}return false;}staUse(skillHas('m2')?8*SKX.swing:8);return true;}
 function needRunOK(){return(!NEED.tired||buffOn('adrenaline'))&&!NEED.trip;}
 function staShake(){const e=$('stam');if(e){e.classList.remove('no');void e.offsetWidth;e.classList.add('no');}}
 /* ---- eating ---- */
@@ -8603,7 +8604,7 @@ function needTick(dt){needHud(dt);needFlies(dt);needZ(dt);if(!state||!profile)re
   NEED.ran=NEED.run;/* what this frame was: for whoever asks after this */NEED.run=false;NEED.st=Math.min(NEED.st,mx);if(NEED.tired&&NEED.st>mx*.28)NEED.tired=false;
   if(needBusy())return;
   const S=fp.sit;
-  for(const[k]of NEED_DEF)if(!(S&&(k==='cozy'||(k==='rest'&&S.bed)||(k==='wash'&&S.bath))))needAdd(k,-100/NEED_LAST[k]*dt*(k==='cozy'&&skillHas('c1')?.5:1));
+  for(const[k]of NEED_DEF)if(!(S&&(k==='cozy'||(k==='rest'&&S.bed)||(k==='wash'&&S.bath))))needAdd(k,-100/NEED_LAST[k]*dt*(k==='cozy'&&skillHas('c1')?SKX.comfy:1));
   if(S){if(S.bed){if(!fp.hs){needAdd('rest',9*dt);needAdd('cozy',bedComfort(state.items[S.key])*.63*dt);if(n.rest>=99.9&&NEED.use&&NEED.use.t>1.5){needGetUp();toast('☀️ Rested and ready',true);return;}}}
     else if(S.bath){needAdd('wash',13*dt);needAdd('cozy',4*dt);}else needAdd('cozy',SIT_COMFORT/60*dt);/* a sofa or chair: 10 a real minute (the user's rule) */}
   if(fp.swim)needAdd('wash',5*dt);
@@ -8963,7 +8964,7 @@ function buffAdd(id,secs){const B=BUFFS[id];if(!B)return;const T=buffTimed(),was
    Everything he eats goes through foodFill(id, how much it fills); profile.ate {id, n in a row} */
 function foodLv(){const a=profile.ate;return a?Math.min(5,Math.floor(a.n/5)):0;}
 function foodNm(id){return id==='food'?'This food':id==='bolbit'?'The planet':id==='swissC'?'Swiss cheese':id==='swissH'?'Swiss chocolate':typeof RESN!=='undefined'&&RESN[id]||'This food';}
-function foodFill(id,v){if(profile)profile.qAte=1;const a=profile.ate&&profile.ate.id===id?profile.ate:(profile.ate={id,n:0}),l0=foodLv();needAdd('food',v*(skillHas('c2')?1.25:1)*(buffOn('adrenaline')?1:Math.pow(.75,l0)));a.n=Math.min(25,a.n+1);const l=foodLv();VIT.sig='';
+function foodFill(id,v){if(profile)profile.qAte=1;const a=profile.ate&&profile.ate.id===id?profile.ate:(profile.ate={id,n:0}),l0=foodLv();needAdd('food',v*(skillHas('c2')?SKX.food:1)*(buffOn('adrenaline')?1:Math.pow(.75,l0)));a.n=Math.min(25,a.n+1);const l=foodLv();VIT.sig='';
   const n=a.n,nm=foodNm(id).replace(/^./,c=>c.toUpperCase());if(l>l0)setTimeout(()=>toast(`${nm} ${n} times in a row · it fills you ${Math.round(100-100*Math.pow(.75,l))}% less until you eat something else`),900);}
 function buffList(){const L=[],T=buffTimed(),n=needs();if(foodLv())L.push({id:'samey',left:Infinity,tag:'×'+foodLv()});for(const id in T)if(T[id]>0&&BUFFS[id])L.push({id,left:T[id]});
   if(compWith('marmot'))L.push({id:'marmotb',left:Infinity});if(compWith('alien')){const c=compCool();L.push(c>0?{id:'alienc',left:c}:{id:'alienb',left:Infinity});}
@@ -9026,7 +9027,7 @@ function usePuff(col){if(!UPF.g){UPF.g=new THREE.Group();scene.add(UPF.g);}const
     o.a=0;o.w=.6+.5*Math.random();const[e1,e2]=basisAt(fp.p),t=Math.random()*6.283,r=.28+.25*Math.random();o.m.material.color.copy(c);o.m.position.copy(b).addScaledVector(e1,Math.cos(t)*r).addScaledVector(e2,Math.sin(t)*r).addScaledVector(fp.p,.2+Math.random()*.9);o.v.copy(fp.p).multiplyScalar(.7+.8*Math.random());o.m.visible=true;}}
 function usePuffs(dt){for(const o of UPF.p){if(o.a>=1)continue;o.a+=dt/o.w;if(o.a>=1){o.m.visible=false;continue;}o.m.position.addScaledVector(o.v,dt);o.m.rotation.y+=dt*4;o.m.scale.setScalar(.045*Math.sin(Math.min(1,o.a*1.15)*Math.PI)+.004);o.m.material.opacity=1-o.a*.6;}}
 /* ---- every frame ---- */
-function hpTick(dt){if(!profile||!state)return;questTick(dt);ivBuffs(dt);if(VIT.down)hpDownTick(dt);usePuffs(dt);hpHud(dt);VIT.inv=Math.max(0,VIT.inv-dt);VIT.shake=Math.max(0,VIT.shake-dt*3.2);if(profile.bandT>0)profile.bandT-=dt;if(!fp)return;useTick(dt);if(needBusy())return;
+function hpTick(dt){if(!profile||!state)return;questTick(dt);ivBuffs(dt);if(VIT.down)hpDownTick(dt);usePuffs(dt);hpHud(dt);VIT.inv=Math.max(0,VIT.inv-dt);VIT.shake=Math.max(0,VIT.shake-dt*3.2);if(!fp)return;useTick(dt);if(needBusy())return;
   const T=buffTimed();let ch=false;for(const id in T){if(!(T[id]>0)){delete T[id];continue;}T[id]-=dt;if(T[id]<=0){delete T[id];ch=true;if(BUFFS[id])toast(`${BUFFS[id].n} wore off`,!BUFFS[id].good);if(BUFFS[id]&&BUFFS[id].hp)profile.hp=Math.min(profile.hp,hpMax());}}
   if(profile.bandT>0)profile.bandT=Math.max(0,profile.bandT-dt);
   if(VIT.wait>0)VIT.wait-=dt;else if(!VIT.down&&hpNow()<hpMax()&&needs().food>=NEED_LOW)profile.hp=Math.min(hpMax(),hpNow()+dt*.7);
@@ -10707,7 +10708,7 @@ function autoHarvest(){if(!state||!state.items||(state.visit&&state.visit!=='nho
     const per=d.grow*1000;let n;
     if(!rec.t0)n=1;else{n=Math.floor((now-rec.t0)/per);if(n<1)continue;}
     n=Math.min(n,1e7);
-    const crop=!!SEED_T[rec.type],bag=crop&&rec.inv,money=bag?0:Math.round(cropPays(rec,d)*(d.machine&&skillHas('x3')?1.2:1)*carK(d.id)*n);state.credits+=money;got+=money;let txt='';
+    const crop=!!SEED_T[rec.type],bag=crop&&rec.inv,money=bag?0:Math.round(cropPays(rec,d)*(d.machine&&skillHas('x3')?SKX.earn:1)*carK(d.id)*n);state.credits+=money;got+=money;let txt='';
     if(bag)txt=cropBag(rec,n);else if(!crop){foodYield(rec.type,n);if(!d.machine)R_.food=Math.min(STACK_MAX,(R_.food||0)+(FOOD[rec.type]||1)*n);}if(d.yield&&!(typeof facFed==='function'&&facFed(k)))for(const[r,v]of Object.entries(d.yield))R_[r]=Math.min(STACK_MAX,(R_[r]||0)+v*n);xpN+=Math.min(n,3);
     if(typeof cropHarvest==='function')try{cropHarvest(k,false);}catch(e){console.warn('crop',e);}
     rec.t0=rec.t0?rec.t0+n*per:now;any=true;
@@ -11127,7 +11128,9 @@ function craftSections(L){const tabs=$('craftTabs');if(tabs)for(const b of tabs.
  d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;CSEC=b.dataset.s||null;if(CSR.q){CSR.q='';$('craftQ').value='';}sfx('pick');craftGridRender();g.parentNode.scrollTop=0;});}
 /* ---- its numbers: a list of short texts, worked out from what the game itself uses; none = nothing shown ---- */
 const statT=s=>s>=60?+(s/60).toFixed(1)+' min':s+'s',statN=v=>+v.toFixed(1),statP=v=>(v>=1?'+':'−')+Math.round(Math.abs(v-1)*100)+'%';
-function buffStat(id){const B=BUFFS[id];if(!B)return[];const L=[];if(B.hp)L.push('+'+B.hp+' health');if(B.speed)L.push(statP(B.speed)+' speed');if(B.dmg)L.push(statP(B.dmg)+' damage');if(B.take)L.push(statP(B.take)+' damage taken');if(B.jump)L.push(statP(B.jump)+' jump');if(B.loot)L.push('×'+B.loot+' loot');if(B.notice)L.push(statP(B.notice)+' enemy sight');return L.length?[L.join(', ')+' · '+statT(B.t)]:L;}
+/* a buff's `jump` is how much faster he leaves the ground; how high he gets goes with its square (measured: 1.3 = 70% higher) */
+function jumpH(j){return j*j;}
+function buffStat(id){const B=BUFFS[id];if(!B)return[];const L=[];if(B.hp)L.push('+'+B.hp+' health');if(B.speed)L.push(statP(B.speed)+' speed');if(B.dmg)L.push(statP(B.dmg)+' damage');if(B.take)L.push(statP(B.take)+' damage taken');if(B.jump)L.push(statP(jumpH(B.jump))+' jump');if(B.loot)L.push('×'+B.loot+' loot');if(B.notice)L.push(statP(B.notice)+' enemy sight');return L.length?[L.join(', ')+' · '+statT(B.t)]:L;}
 var CRAFT_STAT={axe:()=>[statN(MELEE_DMG/CH.dur)+'dps'],pickaxe:()=>[statN(MELEE_DMG/CH.dur)+'dps'],hoverboard:()=>[BOARD.SPEED+'m/s'],drill:()=>['a vein in '+DRILL_T+'s'],
   bandage:()=>['+'+BANDAGE_HP+' health',USE.bandage.dur+'s to put on'],potion:()=>['+'+POTION_HP+' health'],vigor:()=>buffStat('vigor'),adrenaline:()=>buffStat('adrenaline')};
 for(const k in VPOT)CRAFT_STAT[k]=()=>buffStat(VPOT[k].buff);
@@ -11889,22 +11892,23 @@ Cook.prototype.sprinkle=function(i,p,w,list,at,o={}){const n=list.length;return(
 KT.grater=K=>K.make('grater',q=>{const s=new THREE.Shape([[-.044,0],[.044,0],[.030,.135],[-.030,.135]].map(p=>new THREE.Vector2(...p)));for(const z of[-.030,.030])q.add(new THREE.ExtrudeGeometry(s,{depth:.004,bevelEnabled:false}).translate(0,0,-.002),KCS,0,0,z,z>0?-.12:.12);for(const x of[-1,1])q.b(.004,.137,.056,KCSd,x*.037,.067,0,0,0,x*.105);q.b(.066,.008,.052,0xd9584a,0,.136,0,0,0,0,.003);q.tube([[-.022,.138,0],[-.020,.168,0],[.020,.168,0],[.022,.138,0]],.007,0xd9584a,18);for(let r=0;r<6;r++)for(let c=0;c<4;c++)for(const z of[-1,1])q.s(.0052,0x3b3e48,-.022+.0147*c+(r%2)*.004,.022+.018*r,z*(.0340-.0022*r),1.3,.7,.5);});
 /* ---------- cooking a whole batch (12v8c) ----------
    The user's rules: you cook one plate by hand (12v8), and the rest of the batch is simply there with it: one plate on the station with a number over it. Right click takes one, left click takes all; both go in the bag, and from there in a fridge, as one stack.
-   How many: the − 1 + row under the dish in the crafting menu (KCB.n, at most KCB.MAX, never more than there are ingredients for). It starts at 1, in a diner's kitchen (KCB.shop, 13n5f2) at as many as you can without using up what other guests ordered (KCB.keep). One plate made at home goes straight into the bag, as ever.
+   One set of ingredients (PLATES[id].need) makes KCB.SET plates, at home, in the diner and for its cooks (KCB.sets(n) = how many sets n plates take): a farm could never feed a diner otherwise (tools/restaurant/lot/farm.js).
+   How many: the − 4 + row under the dish in the crafting menu (KCB.n, at most KCB.MAX, never more than there are ingredients for), a set at a time. It starts at one set, in a diner's kitchen (KCB.shop, 13n5f2) at as many as you can without using up what other guests ordered (KCB.keep).
    What stands there is NOT in the item: the station's record only has an id (rec.ks), the plates are profile.stacks[id] = {w world, at, on 0, s:[{k, b:[[how many, ms left]]}], p [x,y,z in the station's own space]}, the way a fridge keeps its food (12v5). So undo, moving or selling can't copy or lose
    them: is the station gone, they're back in the bag. They go off like food in the bag.
    stkPut(rec,k,n,p) adds (another dish there goes to the bag first) · stkOf(rec) → F or null · stkTake(F,n) → into the bag · stkOut(F) one out of it for the diner's staff. */
-var KCB={MAX:8,n:{},shop:()=>false,M:new Map(),miss:{}},stkOf=rec=>rec&&rec.ks&&profile.stacks&&profile.stacks[rec.ks]||null,stkN=F=>F&&F.s[0]?frAll(F.s[0]):0,stkPut,stkTake,stkOut;
+var KCB={MAX:8,SET:4,sets:n=>Math.ceil(n/KCB.SET),n:{},shop:()=>false,M:new Map(),miss:{}},stkOf=rec=>rec&&rec.ks&&profile.stacks&&profile.stacks[rec.ks]||null,stkN=F=>F&&F.s[0]?frAll(F.s[0]):0,stkPut,stkTake,stkOut;
 {
-const each=c=>Object.entries(c.need),most=c=>{if(CREATIVE)return KCB.MAX;let n=KCB.MAX;for(const[k,v]of each(c))n=Math.min(n,Math.floor((profile.res[k]||0)/v));return Math.max(0,n);};
+const each=c=>Object.entries(c.need),most=c=>{if(CREATIVE)return KCB.MAX;let n=99;for(const[k,v]of each(c))n=Math.min(n,Math.floor((profile.res[k]||0)/v));return Math.max(0,Math.min(KCB.MAX,n*KCB.SET));};
 const stNow=id=>{const s=KC_OF[id],N=s&&kcNear(s);return N||null;},shop=id=>{const N=stNow(id);return!!N&&KCB.shop(N);};
-KCB.many=c=>{const m=Math.max(1,most(c)),n=KCB.n[c.id];return Math.min(m,n||(shop(c.id)?Math.min(m,KCB.keep?KCB.keep(c.id):m):1));};
+KCB.many=c=>{const m=Math.max(KCB.SET,most(c)),n=KCB.n[c.id];return Math.min(m,n||(shop(c.id)?Math.min(m,KCB.keep?KCB.keep(c.id):m):KCB.SET));};
 const isDish=c=>!!(c&&KC_OF[c.id]);
 /* ================= how many, in the crafting menu ================= */
-{const f0=craftFill;craftFill=function(c){f0(c);let e=$('kcN');if(!isDish(c)||craftLocked(c)){if(e)e.hidden=true;return;}if(!e){e=document.createElement('div');e.id='kcN';e.setAttribute('role','group');e.setAttribute('aria-label','How many plates');$('invItemCraft').before(e);e.addEventListener('click',q=>{const b=q.target.closest('button'),r=RECIPES.find(x=>x.id===IVP.k);if(!b||!r)return;KCB.n[r.id]=Math.max(1,Math.min(Math.max(1,most(r)),KCB.many(r)+ +b.dataset.d));sfx('pick');craftFill(r);});}
-   const n=KCB.many(c),m=most(c);e.hidden=false;const h=`<button data-d="-1" aria-label="Fewer" ${n<=1?'disabled':''}>−</button><b>${n===1?'1 plate':n+' plates'}</b><button data-d="1" aria-label="More" ${n>=m?'disabled':''}>+</button>`;if(e._h!==h){const f=document.activeElement&&e.contains(document.activeElement)&&document.activeElement.dataset.d;e._h=h;e.innerHTML=h;if(f)e.querySelector(`[data-d="${f}"]`)?.focus();}
-   if(n>1){const q={};for(const[k,v]of each(c))q[k]=v*n;$('invItemCost').innerHTML=craftCostHTML({...c,need:q});}};}
+{const f0=craftFill;craftFill=function(c){f0(c);let e=$('kcN');if(!isDish(c)||craftLocked(c)){if(e)e.hidden=true;return;}if(!e){e=document.createElement('div');e.id='kcN';e.setAttribute('role','group');e.setAttribute('aria-label','How many plates');$('invItemCraft').before(e);e.addEventListener('click',q=>{const b=q.target.closest('button'),r=RECIPES.find(x=>x.id===IVP.k);if(!b||!r)return;KCB.n[r.id]=Math.max(KCB.SET,Math.min(Math.max(KCB.SET,most(r)),KCB.many(r)+ +b.dataset.d*KCB.SET));sfx('pick');craftFill(r);});}
+   const n=KCB.many(c),m=most(c);e.hidden=false;const h=`<button data-d="-1" aria-label="Fewer" ${n<=KCB.SET?'disabled':''}>−</button><b>${n===1?'1 plate':n+' plates'}</b><button data-d="1" aria-label="More" ${n>=m?'disabled':''}>+</button>`;if(e._h!==h){const f=document.activeElement&&e.contains(document.activeElement)&&document.activeElement.dataset.d;e._h=h;e.innerHTML=h;if(f)e.querySelector(`[data-d="${f}"]`)?.focus();}
+   if(n>KCB.SET){const q={};for(const[k,v]of each(c))q[k]=v*KCB.sets(n);$('invItemCost').innerHTML=craftCostHTML({...c,need:q});}};}
 /* ================= cooked: all of it is paid for and made in the one step 12v8 knows ================= */
-{const p0=kcPay;kcPay=function(H){const K=KCK,c=H.rc,n=c&&H.kn?Math.min(H.kn,Math.max(1,most(c))):1;if(!c||n<2&&!H.kshop)return p0(H);if(!have(c.need))return p0(H);K.paid=1;const q={};for(const[k,v]of each(c))q[k]=v*n;needPay(q);const w=kv(...(K.fin||[0,0,0]));H.o.updateMatrixWorld(true);const p=H.o.worldToLocal(K.w(w));stkPut(K.rec,c.id,n,[p.x,p.y,p.z]);const F=stkOf(K.rec);if(F)F.hid=1;H.stk=F;H.kn=n;saveProfile();try{renderInv();}catch(e){}return true;};
+{const p0=kcPay;kcPay=function(H){const K=KCK,c=H.rc,n=c&&H.kn?Math.min(H.kn,Math.max(KCB.SET,most(c))):1;if(!c||n<2&&!H.kshop)return p0(H);if(!have(c.need))return p0(H);K.paid=1;const q={};for(const[k,v]of each(c))q[k]=v*KCB.sets(n);needPay(q);const w=kv(...(K.fin||[0,0,0]));H.o.updateMatrixWorld(true);const p=H.o.worldToLocal(K.w(w));stkPut(K.rec,c.id,n,[p.x,p.y,p.z]);const F=stkOf(K.rec);if(F)F.hid=1;H.stk=F;H.kn=n;saveProfile();try{renderInv();}catch(e){}return true;};
  const e0=kcEnd;kcEnd=function(H,ok){const F=H.stk;if(F){delete F.hid;const k=F.s[0]&&F.s[0].k;KCB.pop=F;const t0=toast;try{toast=()=>{};e0(H,ok);}finally{toast=t0;}if(k)toast(`${nameOf(k)} ×${H.kn} on the ${ITEM_BY[state.items[H.key]?.type]?.name.toLowerCase()||'worktop'}`,true);try{sample('pop-large-bubble',{g:.4,rate:1.1});}catch(e){}/* and he looks at it */if(ok&&fp&&F.p&&H.o){const e=fp.p.clone().multiplyScalar(R+(fp.y||0)+1.6/* EYE, 05 */),d=H.o.localToWorld(new V3(...F.p)).addScaledVector(fp.p,.08).sub(e),u=d.dot(fp.p),l=d.addScaledVector(fp.p,-u).length();if(l>.05){fp.f.copy(d.divideScalar(l));fp.pitch=Math.max(-1.1,Math.min(.3,Math.atan2(u,l)));}}return;}return e0(H,ok);};
  const o0=kcOver;kcOver=function(){for(const id in profile.stacks||{})delete profile.stacks[id].hid;return o0();};
  const c0=kcCook;kcCook=function(id){const c=RECIPES.find(r=>r.id===id),n=c?KCB.many(c):1,sh=c&&shop(id),r=c0(id);const H=fp&&fp.hs;if(r&&H&&H.k==='cook'&&H.rc===c&&H.kn==null){H.kn=n;H.kshop=sh;}return r;};
@@ -16953,7 +16957,7 @@ const WG_K={up:[[0,0],[.13,.64],[.21,.60],[.50,-.13],[.72,.045],[.88,-.012],[1,0
   back:[[0,0],[.10,.062],[.20,.052],[.50,-.014],[.74,.004],[1,0]],rise:[[0,0],[.17,.026],[.55,-.012],[.78,.004],[1,0]],len:[[0,1],[.06,.78],[.19,1.09],[.36,.96],[.58,1.025],[.80,.995],[1,1]],
   th:[[0,0],[.06,1],[.27,1],[.56,-.12],[.74,.04],[1,0]],arm:[[0,0],[.20,.055],[.58,-.022],[.80,.007],[1,0]],fl:[[0,0],[.03,1],[.20,0]]},WG_REST=9;
 /* the shot, s seconds after it was fired: how far each part is from its rest. Whole movement: wgLen() seconds */
-const wgCool=()=>(wgSk('w1')?.32:.48)*(MZRD.on?MZRN.cool():1),wgLen=()=>wgCool();
+const wgCool=()=>(wgSk('w1')?.48/SKX.fire:.48)*(MZRD.on?MZRN.cool():1),wgLen=()=>wgCool();
 function wgShot(s){const t=Math.max(0,s)/wgLen(),o={};for(const k in WG_K)o[k]=t>=1?(k==='len'?1:0):wgKey(WG_K[k],t);return o;}
 /* is it up, and may it stay up? */
 const wgShown=()=>WGUN.out>.02||WGUN.up||WGUN.idle<0;
@@ -17023,7 +17027,7 @@ function wgFire(){WGUN.cool=wgCool();WGUN.s=0;WGUN.q=false;
     WGUN.rc.ray.direction.copy(fw.multiplyScalar(Math.cos(pt)).addScaledVector(U0,Math.sin(pt))).normalize();}
   const O=WGUN.rc.ray.origin.clone(),D=WGUN.rc.ray.direction.clone();
   WGUN.rc.far=45;const h=WGUN.rc.intersectObjects([groups.walls,groups.items,groups.floors,planet],true).find(h=>h.object.visible&&!(h.object.material&&h.object.material.transparent&&h.object.material.opacity<.3));
-  let tgt=h?h.point.clone():O.clone().addScaledVector(D,45),foe=null,best=WATER_AIM*(wgSk('w2')?2:1);
+  let tgt=h?h.point.clone():O.clone().addScaledVector(D,45),foe=null,best=WATER_AIM*(wgSk('w2')?SKX.aim:1);
   for(const E of ENEMIES){const p=(E.aim&&E.aim(O,D)||E.pos()).clone(),v=p.clone().sub(O),a=v.angleTo(D);if(a<best&&v.length()<45){best=a;foe=E;tgt=p;}}
   /* where it leaves from: the fingertip on screen (first person) or the character's right hand */
   let from;const up=fp.up||fp.p;
@@ -17070,9 +17074,9 @@ function wgTick(dt){
     if(!hit&&MZRD.on)hit=MZRorb(O,p);
     if(!hit&&BOSS.live&&!BOSS.dead&&BOSS.g)hit=bossSplash(p);
     if(!hit&&!O.wet){const d=up,gh=Math.max(groundH(d),poolTop(d)??-.35);if(p.length()<R+gh+.05)hit={p:d.clone().multiplyScalar(R+gh),n:d.clone()};}
-    if(hit||O.t>3){if(hit){const dmg=WATER_DMG*(wgSk('w4')?1.5:1)*(wgSk('w5')?2:1)*buffMul('dmg')*(O.mz||1);wgSplash(hit.p,hit.n,!!hit.foe||wgSk('w3'));if(hit.foe&&hit.foe.hit)wzStrike(hit.foe,{dmg,orb:O,p:hit.p,dir:O.vel.clone().normalize(),k:'finger',spot:hit.spot,kb:.35});
+    if(hit||O.t>3){if(hit){const dmg=WATER_DMG*(wgSk('w4')?SKX.hard:1)*(wgSk('w5')?SKX.ball:1)*buffMul('dmg')*(O.mz||1);wgSplash(hit.p,hit.n,!!hit.foe||wgSk('w3'));if(hit.foe&&hit.foe.hit)wzStrike(hit.foe,{dmg,orb:O,p:hit.p,dir:O.vel.clone().normalize(),k:'finger',spot:hit.spot,kb:.35});
         /* Big splash: everyone else within 2 m gets half */
-        if(wgSk('w3'))for(const E of ENEMIES.slice()){if(E===hit.foe||!E.hit||hit.foe&&E.grp&&E.grp===hit.foe.grp)continue;/* not the other parts of the one it hit */const q=E.pos();if(q.distanceTo(hit.p)<2+(E.r||.5)*.5)try{E.hit({fin:1,dmg:dmg*.5,p:hit.p,dir:q.clone().sub(hit.p).normalize()});}catch(e){}}}
+        if(wgSk('w3'))for(const E of ENEMIES.slice()){if(E===hit.foe||!E.hit||hit.foe&&E.grp&&E.grp===hit.foe.grp)continue;/* not the other parts of the one it hit */const q=E.pos();if(q.distanceTo(hit.p)<SKX.splash+(E.r||.5)*.5)try{E.hit({fin:1,dmg:dmg*.5,p:hit.p,dir:q.clone().sub(hit.p).normalize()});}catch(e){}}}
       O.g.removeFromParent();WGUN.orbs.splice(i,1);}}
   for(let i=WGUN.drops.length-1;i>=0;i--){const D=WGUN.drops[i];D.t+=dt;const up=D.g.position.clone().normalize();D.vel.addScaledVector(up,-9*dt);D.g.position.addScaledVector(D.vel,dt);
     const f=1-D.t/D.life;D.g.scale.multiplyScalar(f>0?Math.pow(.2,dt/D.life):0);if(D.t>D.life){D.g.removeFromParent();WGUN.drops.splice(i,1);}}
@@ -17535,6 +17539,9 @@ function splashTick(dt){const D=SPL.D;if(D)D.U.uT.value+=dt;for(const S of SPL.s
    the one before it in its branch. House things are always free. profile.xp, profile.skills {id:1} (saved with the
    profile). Items with a .skill only show in the build menu once it's unlocked (avail in 04).
    Skills only unlock abilities and things that do something; walls, stairs, buildings and decorations come with a visit to their planet (the user's rule: 13zz) */
+/* what the skills change, in one place: the game counts with these numbers and the texts show them. jump is speed off the ground (height goes with its square, jumpH in 12v4) */
+var SKX={fire:1.5,aim:2,splash:2,hard:1.5,ball:2,swim:1.5,run:1.25,jump:1.14,warp:2,gather:2,swing:.5,comfy:.5,food:1.25,xp:2,earn:1.2,board:1.3,shop:.75};
+const skP=v=>Math.round(Math.abs(v-1)*100)+'%',skMin=s=>s%60?s+' s':s/60+(s===60?' minute':' minutes'),skEarn=id=>{const d=ITEM_BY[id];return`₵${d.value} every ${d.grow} s`;},skDig=id=>{const d=ITEM_BY[id];return`${d.yield.stone} stone and ₵${d.value} every ${d.grow} s`;};
 var SKILL_TREES=[ /* every skill costs 1 point (the user's rule) */
   /* between Magic and Exploration: open from the first skill of either path */
   {id:'hover',name:'Hoverboard',col:'#7fe0ff',between:['gp','e1'],nodes:[{id:'hb',name:'Hoverboard',cost:1,items:[],prevAny:['gp','e1'],desc:'Lets you craft a hoverboard in your inventory (I): 3 chips and 4 iron. Hold it and click to glide at twice your running speed'}]},
@@ -17545,34 +17552,34 @@ var SKILL_TREES=[ /* every skill costs 1 point (the user's rule) */
     {id:'fs',name:'Small conveyor belts',cost:1,items:['sbelt','sbturnl','sbturnr'],desc:'Carry plates of food to the table, or into a fridge'}]},
   /* War Zone: the water shot gets better (12y reads these with skillHas) */
   {id:'warzone',name:'War Zone',col:'#d8463a',nodes:[
-    {id:'w1',name:'Quick trigger',cost:1,items:[],icon:'trigger',desc:'Your water shot fires half again as fast',got:'Your water shot fires faster'},
+    {id:'w1',name:'Quick trigger',cost:1,items:[],icon:'trigger',get desc(){return`Your water shot fires ${skP(SKX.fire)} faster`;},got:'Your water shot fires faster'},
     {id:'w2',name:'Lock-on',cost:1,items:[],icon:'lock',desc:'Shots home in on enemies twice as far from the crosshair',got:'Your shots home in on enemies from further off'},
-    {id:'w3',name:'Big splash',cost:1,items:[],icon:'splash',desc:'Bigger drops that also soak every enemy within 2 m of where they burst',got:'Your drops are bigger and splash nearby enemies'},
-    {id:'w4',name:'Pressure nozzle',cost:1,items:[],icon:'gauge',desc:'Shots fly faster and hit 50% harder',got:'Your shots fly faster and hit harder'},
+    {id:'w3',name:'Big splash',cost:1,items:[],icon:'splash',get desc(){return`Bigger drops that also soak every enemy within ${SKX.splash} m of where they burst, for half the damage`;},got:'Your drops are bigger and splash nearby enemies'},
+    {id:'w4',name:'Pressure nozzle',cost:1,items:[],icon:'gauge',get desc(){return`Shots fly faster and hit ${skP(SKX.hard)} harder`;},got:'Your shots fly faster and hit harder'},
     {id:'w5',name:'Cannonball',cost:1,items:[],icon:'triple',desc:'Every shot is one great big drop that hits twice as hard',got:'Your drops are huge and hit twice as hard'}]},
   /* Exploration (Atlantis's branch): you get about faster. Read with skillHas where you swim, run (11), jump (06), fly and unlock worlds (14) */
   {id:'atlantis',name:'Exploration',col:'#3ec8d8',nodes:[
-    {id:'e1',name:'Strong swimmer',cost:1,items:[],icon:'pk_swim',desc:'Under water: you swim half again as fast',got:'You swim faster'},
-    {id:'e2',name:'Trail runner',cost:1,items:[],icon:'pk_run',desc:'Through land: you run 25% faster (hold Shift)',got:'You run faster'},
-    {id:'e3',name:'High jumper',cost:1,items:[],icon:'pk_jump',desc:'You jump 30% higher, double jumps too',got:'You jump higher'},
+    {id:'e1',name:'Strong swimmer',cost:1,items:[],icon:'pk_swim',get desc(){return`Under water: you swim ${skP(SKX.swim)} faster`;},got:'You swim faster'},
+    {id:'e2',name:'Trail runner',cost:1,items:[],icon:'pk_run',get desc(){return`Through land: you run ${skP(SKX.run)} faster (hold Shift)`;},got:'You run faster'},
+    {id:'e3',name:'High jumper',cost:1,items:[],icon:'pk_jump',get desc(){return`You jump ${skP(jumpH(SKX.jump))} higher, double jumps too`;},got:'You jump higher'},
     {id:'e4',name:'Warp cruise',cost:1,items:[],icon:'pk_warp',desc:'Across space: your rocket gets there in half the time',got:'Your rocket flies twice as fast'},
     {id:'e5',name:'World scout',cost:1,items:[],icon:'pk_scout',desc:'One extra world to unlock on the rocket\'s screen',got:'Pick one more world on the rocket\'s screen'}]},
   {id:'factory',name:'Factory',col:'#e0873a',nodes:[
-    {id:'f4',name:'Coal generator',cost:1,items:['fcoalgen'],desc:'Puffs smoke and sells power: ₵12 every 30 s'},
-    {id:'f5',name:'Wind turbine',cost:1,items:['fwind'],desc:'Spins in the wind and sells power: ₵25 every 30 s'}]},
+    {id:'f4',name:'Coal generator',cost:1,items:['fcoalgen'],get desc(){return`Puffs smoke and sells power: ${skEarn('fcoalgen')}`;}},
+    {id:'f5',name:'Wind turbine',cost:1,items:['fwind'],get desc(){return`Spins in the wind and sells power: ${skEarn('fwind')}`;}}]},
   {id:'mining',name:'Resource gathering',col:'#9aa3ad',nodes:[
     {id:'m1',name:'Forager',cost:1,items:[],icon:'forage',desc:'By hand you pick up twice the sticks, small rocks and leaves',got:'You gather twice as much by hand'},
     {id:'m2',name:'Strong arms',cost:1,items:[],icon:'arms',desc:'Swinging the axe or pickaxe takes half the stamina',got:'Swinging tires you half as much'},
-    {id:'m4',name:'Drill rig',cost:1,items:['mdrill'],desc:'Drills by itself: 1 stone and ₵4 every 20 s'},
-    {id:'m5',name:'Excavator',cost:1,items:['mexcav'],desc:'Digs by itself: 3 stone and ₵10 every 20 s'}]},
+    {id:'m4',name:'Drill rig',cost:1,items:['mdrill'],get desc(){return`Drills by itself: ${skDig('mdrill')}`;}},
+    {id:'m5',name:'Excavator',cost:1,items:['mexcav'],get desc(){return`Digs by itself: ${skDig('mexcav')}`;}}]},
   {id:'magic',name:'Magic',col:'#a77bf0',nodes:[
-    {id:'gp',name:'Potions level 1',cost:1,items:[],icon:'potion',desc:'Brew healing potions (60 health at once) and extra health potions (50 more health for 3 minutes)',got:'You can brew potions now: craft them in your inventory (I)'},
-    {id:'gp2',name:'Potions level 2',cost:1,items:[],icon:'potion2',desc:'Brew swift potions (25% faster for 2 minutes) and moon potions (jump 30% higher for 2 minutes)',got:'You can brew swift potions and moon potions now (I)'},
+    {id:'gp',name:'Potions level 1',cost:1,items:[],icon:'potion',get desc(){return`Brew healing potions (${POTION_HP} health at once) and extra health potions (${BUFFS.vigor.hp} more health for ${skMin(BUFFS.vigor.t)})`;},got:'You can brew potions now: craft them in your inventory (I)'},
+    {id:'gp2',name:'Potions level 2',cost:1,items:[],icon:'potion2',get desc(){return`Brew swift potions (${skP(BUFFS.swift.speed)} faster for ${skMin(BUFFS.swift.t)}) and moon potions (jump ${skP(jumpH(BUFFS.moonlegs.jump))} higher for ${skMin(BUFFS.moonlegs.t)})`;},got:'You can brew swift potions and moon potions now (I)'},
     {id:'g5',name:'Teleporter pads',cost:1,items:['gtele'],desc:'Stand on one and right click: you appear at another on the planet. Each use takes 1,000 energy, made by spare electricity'},
     {id:'gp3',name:'Potions level 3',cost:1,items:[],icon:'potion3',desc:'Brew might potions (hit twice as hard), stone potions (half the damage) and lucky potions (twice the loot)',got:'You can brew might, stone and lucky potions now (I)'}]},
   {id:'cartoon',name:'Roleplaying',col:'#f2f2f2',nodes:[
     {id:'c1',name:'Easygoing',cost:1,items:[],icon:'easy',desc:'Your comfort bar goes down half as fast',got:'You stay comfortable for longer'},
-    {id:'c2',name:'Good eater',cost:1,items:[],icon:'eater',desc:'All food fills you 25% more',got:'Food fills you more'},
+    {id:'c2',name:'Good eater',cost:1,items:[],icon:'eater',get desc(){return`All food fills you ${skP(SKX.food)} more`;},got:'Food fills you more'},
     {id:'c4',name:'Spring pad',cost:1,items:['cspring'],desc:'Step on it and it boings you high into the air'}]}];
 var SKILL_BY={};for(const T of SKILL_TREES)T.nodes.forEach((n,i)=>{n.tree=T;n.prev=i?T.nodes[i-1].id:null;SKILL_BY[n.id]=n;});
 function skillHas(id){if(typeof profile!=='undefined'&&profile&&profile.skV!==2)skillFix();if(crFree()&&SKILL_BY[id])return true;if(SKILL_BY[id]&&psWhole(SKILL_BY[id].tree.id))return true;return !!(typeof profile!=='undefined'&&profile&&profile.skills&&profile.skills[id]);}
@@ -17638,7 +17645,7 @@ function xpGain(n){if(CREATIVE||!profile||!(n>0))return;/* creative mode has eve
 /* XP from building: things added since the last save of this planet (not when moving or selling) */
 var XPB={st:null,n:0};
 function xpBuildCheck(){if(!state||state.visit&&state.visit!=='nhome'&&state.visit!=='store')return;const n=Object.keys(state.items||{}).length+Object.keys(state.walls||{}).length+Object.keys(state.floors||{}).length+Object.keys(state.lots||{}).length;
-  if(XPB.st!==state){XPB.st=state;XPB.n=n;return;}if(n>XPB.n)xpGain(Math.min(30,2*(n-XPB.n))*(skillHas('x1')?2:1));XPB.n=Math.max(XPB.n,n);}
+  if(XPB.st!==state){XPB.st=state;XPB.n=n;return;}if(n>XPB.n)xpGain(Math.min(30,2*(n-XPB.n))*(skillHas('x1')?SKX.xp:1));XPB.n=Math.max(XPB.n,n);}
 /* the old saves: Inkwell's cartoon builds were unlocked by visiting it; keep them unlocked, free */
 function skillMigrate(){if(!profile)return;profile.skills=profile.skills||{};if(profile.skV!==2)skillFix();}
 /* once a save, when the tree changed: every skill became 1 point; Home cooking (k1) and what the businesses (k2..k5) taught became Food level 1..3 (fd1..fd3), Rune ward (g3) Potions level 2, Lasting magic (g1) went.
@@ -18021,10 +18028,10 @@ SKILL_TREES.push({id:'food',name:'Food',col:'#ff9a5a',nodes:[
   {id:'fd2',name:'Food level 2',cost:1,items:[],icon:'cook2',desc:'You learn to cook ramen, pizza, spaghetti, fondue, pumpkin soup, kebabs and apple pie',got:'You can now cook ramen, pizza, spaghetti, fondue, pumpkin soup, kebabs and apple pie'},
   {id:'fd3',name:'Food level 3',cost:1,items:[],icon:'cook3',desc:'You learn to cook lasagna, sushi, carrot cake, ceviche, churros, banana splits and whole roasted turkey',got:'You can now cook lasagna, sushi, carrot cake, ceviche, churros, banana splits and whole roasted turkey'}]},
  {id:'manage',name:'Management',col:'#5fd08a',between:['fd1','x1'],mix:['food'],pool:'food',nodes:[
-  {id:'k2',name:'Store',cost:1,items:['mgstall'],prevAny:['fd1','x1'],desc:'A market stall that sells fruit: ₵6 every 30 s'},
-  {id:'k3',name:'Restaurant',cost:1,items:['mgdiner'],desc:'A diner counter with stools: serves ₵12 of food every 30 s'},
-  {id:'k4',name:'Hotel',cost:1,items:['mghotel'],desc:'A front desk with a room key for every guest: ₵16 every 30 s'},
-  {id:'k5',name:'Zoo',cost:1,items:['mgzoo'],desc:'A penguin enclosure people pay to see: ₵28 every 30 s'}]});
+  {id:'k2',name:'Store',cost:1,items:['mgstall'],prevAny:['fd1','x1'],get desc(){return`A market stall that sells fruit: ${skEarn('mgstall')}`;}},
+  {id:'k3',name:'Restaurant',cost:1,items:['mgdiner'],get desc(){return`A diner counter with stools: ${skEarn('mgdiner')}`;}},
+  {id:'k4',name:'Hotel',cost:1,items:['mghotel'],get desc(){return`A front desk with a room key for every guest: ${skEarn('mghotel')}`;}},
+  {id:'k5',name:'Zoo',cost:1,items:['mgzoo'],get desc(){return`A penguin enclosure people pay to see: ${skEarn('mgzoo')}`;}}]});
 for(const T of SKILL_TREES.slice(-2)){T.nodes.forEach((n,i)=>{n.tree=T;n.prev=i?T.nodes[i-1].id:null;SKILL_BY[n.id]=n;});}
 BCATS.push(['manage','Management']);BROOMS.manage=[['mgpark','Park',['mgfount','mgpicnic']],['mgbiz','Businesses',['mgstall','mgdiner','mghotel','mgzoo']]];BEMPTY.manage='Unlock Management builds in the skill tree: press K';
 setTimeout(()=>{for(const x of MG_ITEMS)try{iconFor(x);}catch(e){}},0);
@@ -19956,10 +19963,10 @@ const XITEMS=[
 for(const x of XITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}Object.assign(RAD,{xled:.25,xledarch:.6,xvend:.55,xscreen:.9,xwscreen:.4,xhwy:1.4,xhwyramp:1.6,xshop:1.6});
 SKILL_TREES.push({id:'city',name:'Neon City',col:'#ff3fb8',nodes:[
   {id:'x1',name:'Master builder',cost:1,items:[],icon:'brick',desc:'Building gives you twice the XP',got:'Building gives twice the XP'},
-  {id:'x2',name:'Vending machine',cost:1,items:['xvend'],desc:'A humming drinks machine: sells ₵3 of cola every 30 s'},
-  {id:'x3',name:'Advertising',cost:1,items:[],icon:'advert',desc:'Everything that earns by itself, except crops and animals, earns 20% more',got:'Your machines and businesses earn more'},
-  {id:'x4',name:'Fast lane',cost:1,items:[],icon:'fast',desc:'Your hoverboard goes 30% faster',got:'Your hoverboard goes faster'},
-  {id:'x5',name:'VIP card',cost:1,items:[],icon:'vip',desc:'The shops in the city charge you 25% less',got:'The city\'s shops are cheaper for you'}]});
+  {id:'x2',name:'Vending machine',cost:1,items:['xvend'],get desc(){return`A humming drinks machine: ${skEarn('xvend')}`;}},
+  {id:'x3',name:'Advertising',cost:1,items:[],icon:'advert',get desc(){return`Everything that earns by itself, except crops and animals, earns ${skP(SKX.earn)} more`;},got:'Your machines and businesses earn more'},
+  {id:'x4',name:'Fast lane',cost:1,items:[],icon:'fast',get desc(){return`Your hoverboard goes ${skP(SKX.board)} faster`;},got:'Your hoverboard goes faster'},
+  {id:'x5',name:'VIP card',cost:1,items:[],icon:'vip',get desc(){return`The shops in the city charge you ${skP(SKX.shop)} less`;},got:'The city\'s shops are cheaper for you'}]});
 {const T=SKILL_TREES[SKILL_TREES.length-1];T.nodes.forEach((n,i)=>{n.tree=T;n.prev=i?T.nodes[i-1].id:null;SKILL_BY[n.id]=n;});}
 BCATS.push(['city','Neon City']);BROOMS.city=[['xlights','Lights & screens',['xled','xledarch','xscreen','xwscreen']],['xstreet','Street',['xvend','xhwy','xhwyramp','xshop']]];BEMPTY.city='Unlock Neon City builds in the skill tree: press K';
 setTimeout(()=>{for(const x of XITEMS)try{iconFor(x);}catch(e){}},0);
@@ -19979,7 +19986,7 @@ var MSHOPS=[
   {n:'Space Tools & Co.',i:'🚀',c:'#19f0ff',tint:0x6ae8ff,greet:'Tools for the travelling builder. Rope, axes, the lot.',res:['axe','pickaxe','hammer','spear','hoe','rope'],items:[]}];
 /* galactic prices: a lot more than anything's worth at home */
 var MSHOP_RES={sticks:40,pebbles:40,leaves:25,rope:160,wood:90,stone:90,food:120,appleseed:220,axe:1500,pickaxe:1500,hammer:1400,spear:1800,hoe:1200,planks:260,bricks:320,bolts:420,glass:480,chips:1300};
-const mshopCut=p=>skillHas('x5')?Math.round(p*.75):p;
+const mshopCut=p=>skillHas('x5')?Math.round(p*SKX.shop):p;
 function mshopResPrice(k){return mshopCut(Math.max(MSHOP_RES[k]||0,Math.round((ITEM_WORTH[k]||0)*15))||100);}
 function mshopItemPrice(t){const d=ITEM_BY[t];return mshopCut(Math.max(800,Math.round(((d&&d.price)||100)*6/10)*10));}
 var MSHOP_SKIN={};
@@ -21291,11 +21298,12 @@ NCB.ticks.push((dt,near)=>{cfTick(dt);crTick(dt);if(lmT<2.2){lmT+=dt;const n=D()
  const hide=(L,h)=>{for(const o of L){if(h){o.userData.ncbFar=1;o.userData.hzOff=0;o.visible=false;}else if(o.userData.ncbFar){o.userData.ncbFar=0;o.visible=true;}}};
  /* the furniture: only from IN metres on, you see it through a window or a door */const inShow=(H,on)=>{hide(H.inn,!on);H.io=!on;};
  const show=(H,near)=>{if(H.B)H.B.visible=!near;hide(H.offB,!near);H.on=!near;};
- const drop=(id,H)=>{show(H,true);inShow(H,true);hide(H.offA,false);for(const g of[H.A,H.B])if(g){g.removeFromParent();g.traverse(q=>{if(q.isMesh)q.geometry.dispose();});}NCB.far.delete(id);if(job&&job.id===id)job=null;};
- function*make(id,H){const O=ncbInfo(id),inn=new Set();if(O)for(const u of O.units)for(const e of u.I)inn.add(e[0]);const A=[],B=[];each(id,(K,k,o,r)=>{if(K==='walls'&&(state.doors[k]||o.userData.wl)||r.type==='roof'&&kit(o))B.push(o);else if(K!=='items'||r.type==='roof')A.push(o);else if(inn.has(k))H.inn.push(o);});
+ /* under a roof the sun casts no shadow of a bed: not drawn into the shadow map (noShadow: 13e) */const shade=(o,on)=>o.traverse(q=>{const u=q.userData;if(!q.isMesh)return;if(on){if(u.ncbSh){delete u.ncbSh;delete u.noShadow;delete u.recvShadow;}}else if(!u.noShadow&&!u.ncbSh){u.ncbSh=1;u.noShadow=1;u.recvShadow=1;q.castShadow=false;}});
+ const drop=(id,H)=>{show(H,true);inShow(H,true);for(const o of H.inn)shade(o,true);hide(H.offA,false);for(const g of[H.A,H.B])if(g){g.removeFromParent();g.traverse(q=>{if(q.isMesh)q.geometry.dispose();});}NCB.far.delete(id);if(job&&job.id===id)job=null;};
+ function*make(id,H){const O=ncbInfo(id),inn=new Set(),open=new Set();if(O)for(const u of O.units)for(const e of u.I){inn.add(e[0]);if(u.miss.includes('a roof'))open.add(e[0]);}const A=[],B=[];each(id,(K,k,o,r)=>{if(K==='walls'&&(state.doors[k]||o.userData.wl))B.push(o);else if(r.type==='roof'){/* its gables are walls: they choose their own detail near by */for(const c of o.children)(c.isLOD||kit(c)?B:A).push(c);}else if(K!=='items')A.push(o);else if(inn.has(k)){H.inn.push(o);if(!open.has(k))shade(o,false);}});
   H.A=yield*melt(id,A,H.offA,0);H.B=yield*melt(id,B,H.offB,SMALL);if(H.A){H.A.visible=true;hide(H.offA,true);}H.done=1;}
  /* the shapes of these objects as one a material; off gets those that are in it whole */
- function*melt(id,L,off,SMALL){const by=new Map();  for(const o of L){let whole=true;const mine=[];const w=o.userData.wl;if(w){WL.far(w);for(const q of[1,2,3])if(w.v[q])w.v[q].visible=q===2;}o.updateWorldMatrix(true,true);o.traverse(q=>{if(!q.isMesh)return;let vis=true;for(let p=q;p!==o;p=p.parent)if(!p.visible)vis=false;if(!vis)return;const a=q.geometry.attributes;
+ function*melt(id,L,off,SMALL){const by=new Map();  for(const o of L){let whole=true;const mine=[];const w=o.userData.wl,lv=o.isLOD&&o.levels;if(lv)lv.forEach((e,i)=>e.object.visible=i===lv.length-1);if(w){WL.far(w);for(const q of[1,2,3])if(w.v[q])w.v[q].visible=q===2;}o.updateWorldMatrix(true,true);o.traverse(q=>{if(!q.isMesh)return;let vis=true;for(let p=q;p!==o;p=p.parent)if(!p.visible)vis=false;if(!vis)return;const a=q.geometry.attributes;
      if(q.isInstancedMesh||q.isSkinnedMesh||Array.isArray(q.material)||!q.material.isMeshStandardMaterial||!a.normal||!a.uv&&!a.aU){/* near by nothing may be missing; from afar the ink and glow may */if(!SMALL||!q.material.isMeshBasicMaterial&&!q.material.isShaderMaterial)whole=false;return;}
      if(!q.geometry.boundingSphere)q.geometry.computeBoundingSphere();if(q.geometry.boundingSphere.radius*q.matrixWorld.getMaxScaleOnAxis()<SMALL)return;mine.push(q);});if(w)for(const q of[1,2,3])if(w.v[q])w.v[q].visible=q===w.on;
    if(!whole)continue;off.push(o);for(const q of mine){const k=q.material.uuid+(q.geometry.attributes.aU?'w':'')+q.layers.mask;(by.get(k)||by.set(k,[]).get(k)).push(q);}yield;}
@@ -21407,7 +21415,7 @@ NCB.use.push({k:'life',pri:1.1,r:2.4,p:()=>cur(),on:()=>!!LIFE.now&&!!cur()&&!(L
 PW.mark('store',()=>{const L=LIFE.now;if(!L||!ncbHere())return null;const p=cur();if(p)return[{at:p.clone().addScaledVector(up(p),1.7),ic:L.k==='fest'?'star':'hammer',c:'#ff8ad0',edge:1,far:200,t:L.C?L.C.steps[L.i].v:L.on?'Rockets':'Lantern'}];const u=L.uid&&NCB.unit(L.uid),s=u&&NCB.spots(u);return s&&s.door?[{at:s.door.p.clone().addScaledVector(up(s.door.p),2),ic:'paper',c:'#ff8ad0',edge:1,far:200,t:'Inspection'}]:null;});
 /* ================= an evening's end ================= every EVE_S seconds played here, once nothing else is going on: what the evening brought, how far it is to the next rank, and who is coming next time: that client stands on the board, paying a quarter more, at your next landing (or after NEXT_S more seconds here).
    Saved: lf.ev = {s seconds so far, a the counts when it began, nx commission id, w seconds till that client comes} */
-const EVE_S=1500,NEXT_S=300,KEY=[['Handed over','hand'],['Moved in','moved'],['Calls answered','fix'],['Rent','rent']],snap=()=>({p:PW.S('store').k.p,...Object.fromEntries(KEY.map(k=>[k[1],PW.n('store',k[1])||0]))}),ev=()=>{const s=S();return s.ev||(s.ev={s:0,a:snap()});};
+const EVE_S=1500,NEXT_S=300,KEY=[['Handed over','hand'],['Moved in','moved'],['Calls','fix'],['Rent','rent']],snap=()=>({p:PW.S('store').k.p,...Object.fromEntries(KEY.map(k=>[k[1],PW.n('store',k[1])||0]))}),ev=()=>{const s=S();return s.ev||(s.ev={s:0,a:snap()});};
 const guest=()=>{const E=ev(),T=PW.W.store.board.tpl.find(t=>t.id===E.nx),B=PW.S('store').k.b;if(!T){delete E.nx;return;}if(B.off.some(c=>c.tp===E.nx)||T.on&&!T.on(PW.S('store')))return;const c={...T.make(Math.random,ncbRank()),id:B.seq++,tp:E.nx,t0:Date.now()};c.fee=Math.round(c.fee*1.25/10)*10;c.pay.cr=c.fee;if(B.off.length>=PW.W.store.board.slots)B.off.pop();B.off.unshift(c);delete E.nx;PW.save();toast(`${c.who} is at city hall: ${c.t}`,true,5000);ncbSfx('in');};
 LIFE.evening=()=>{const E=ev(),a=E.a,b=snap(),r=ncbRank(),D0=PW.W.store,q=D0.ranks[r],last=(D().com||[]).slice(-3).map(o=>o.k),L=NCB_COM.filter(c=>c.r<=r&&c.to>=r&&!last.includes(c.id)),n=L.length?L.slice(-6)[Math.floor(Math.random()*Math.min(6,L.length))]:null,rows=KEY.map(([t,k])=>[t,(k==='rent'?'₵':'')+fmt(Math.max(0,Math.round(b[k]-a[k])))]).filter(e=>!/^₵?0$/.test(e[1]));
   if(q&&PW.AT[r]>b.p)rows.push(['To '+q.n,fmt(PW.AT[r]-b.p)+' points']);if(n)rows.push(['Next time',n.who+' · '+n.t]);PW.card({t:'End of the evening',n:D().nick||NCB_STAGE[ncbStage()].n,rows,ic:'star',secs:11,big:1});if(fp)NCB.confetti(me().addScaledVector(fp.p,2.6).addScaledVector(fp.f,2));count('eve');S().ev={s:0,a:b,...(n?{nx:n.id,w:NEXT_S}:{})};ncbSave();};
@@ -23875,7 +23883,7 @@ function mnMove(v){const L=v.length();if(L<1e-6)return false;const M=state.mine,
     for(let k=0;k<4;k++){let w=0;for(const h of[.5,1,1.5]){_mnp.copy(_mnv).multiplyScalar(r+h);const f=.31-mineFree(M,_mnp.x,_mnp.y,_mnp.z);if(f>w){w=f;mnGrad(M,_mnp,_mng);}}if(w<=0)break;_mng.addScaledVector(_mnv,-_mng.dot(_mnv));const l=_mng.length();if(l<.05)break;_mnv.addScaledVector(_mng,Math.min(w,.3)/l/r).normalize();}
     const pn=fpBlocked(_mnv,fp.y);if(pn>.02&&pn>=fpBlocked(fp.p,fp.y)-1e-5){/* along what stands there */let ok=false;for(const a of[.45,-.45,.9,-.9,1.3,-1.3]){_mnp.copy(v).applyAxisAngle(fp.p,a).multiplyScalar(Math.cos(a));_mng.copy(fp.p).applyQuaternion(_mnq.setFromAxisAngle(_mnm.crossVectors(fp.p,_mnp).normalize(),_mnp.length()/n/r)).normalize();if(fpBlocked(_mng,fp.y)<=.02){_mnp.copy(_mng).multiplyScalar(r+1);if(mineFree(M,_mnp.x,_mnp.y,_mnp.z)<.29)continue;_mnv.copy(_mng);ok=true;break;}}if(!ok)break;}if(!fp.swim&&groundH(_mnv)-fp.y>.55)break;if(_mnv.dot(fp.p)<1-1e-12)any=true;_mnq.setFromUnitVectors(fp.p,_mnv);fp.f.applyQuaternion(_mnq);fp.p.copy(_mnv);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();}return any;}
 {const n0=fpNudge;fpNudge=function(v){if(MW.inT&&MN.on)return mnMove(v);return n0(v);};const s0=fpStep;fpStep=function(dt,fw,st){if(!(MW.inT&&MN.on)||fp.wr||NEED.trip||fp.sit||fp.board||fp.inRocket||fp.dive||scope||flight||dlg||!$('inv').hidden||!$('diary').hidden||(!fw&&!st))return s0(dt,fw,st);if(MN.held&&MN.held())return;
-  const run=(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK(),sp=(fp.swim?1.7*swimV()*(skillHas('e1')?1.5:1)*Math.max(.3,Math.cos(fp.pitch)):run?(NEED.run=true,6*(skillHas('e2')?1.25:1)):3)*buffMul('speed')*dt;mnMove(_mnm.crossVectors(fp.f,fp.p).normalize().multiplyScalar(st).addScaledVector(fp.f,fw).normalize().multiplyScalar(sp).clone());};}
+  const run=(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK(),sp=(fp.swim?1.7*swimV()*(skillHas('e1')?SKX.swim:1)*Math.max(.3,Math.cos(fp.pitch)):run?(NEED.run=true,6*(skillHas('e2')?SKX.run:1)):3)*buffMul('speed')*dt;mnMove(_mnm.crossVectors(fp.f,fp.p).normalize().multiplyScalar(st).addScaledVector(fp.f,fw).normalize().multiplyScalar(sp).clone());};}
 /* the floor as you feel it: rock, or the lava's crust, or something laid over it (MN_FLOOR: f(direction, rock's height, your height) → height) */
 var MN_FLOOR=[];
 function mnFloor(n,f,y){if(y<-38&&y>-48&&f<-MN_LAV)f=-MN_LAV;for(const q of MN_FLOOR){const h=q(n,f,y);if(h>f)f=h;}return f;}
@@ -29886,7 +29894,7 @@ function profOwns(k){return (profile.res[k]||0)>0;}
 function profTool(){const k=profCard().tool;return k&&PROF_TOOLS.includes(k)&&profOwns(k)?k:null;}
 function profLook(){const C=TOON.cfg,o={};for(const k of['pupil','hair','dj','top','hat','cloth','model','lskin','lshoe','hatCol','hatDes','mouth','leye'])if(C[k]!=null)o[k]=C[k];return o;}
 /* what your friends see (no name: theirs come from their accounts) */
-function profPublic(){const c=profCard(),ach={};for(const a of ACH)if(achGot(a.id))ach[a.id]=+profile.ach[a.id]||1;
+function profPublic(){const c=profCard(),ach={};for(const a of achList())if(achGot(a.id))ach[a.id]=+profile.ach[a.id]||1;
   return{v:1,lv:xpLevel(profile.xp||0).L,rkl:profile.level||0,styles:psStyles(),look:profLook(),rk:rkLook(),kind:rkFixedKind(),bg:profBgId(c.bg),tool:profTool(),pin:c.pin&&achGot(c.pin)?c.pin:null,ach};}
 function profMine(){return{...profPublic(),id:uid||'me',me:1};}
 async function profPush(){if(CREATIVE||!cloud||!uid||!cloudReady||PROF.busy||PROF.fails>4)return;let d;try{d=profPublic();}catch(e){return;}const js=JSON.stringify(d);if(js===PROF.last)return;
@@ -29899,7 +29907,7 @@ function profClean(d,id){if(!d||typeof d!=='object')return null;const hex=v=>typ
   const L=d.look&&typeof d.look==='object'?d.look:{},look={model:'little'};for(const k of['pupil','dj','top','hat','hatDes','mouth','leye'])if(word(L[k]))look[k]=L[k];for(const k of['hair','cloth','lskin','lshoe','hatCol'])if(hex(L[k]))look[k]=L[k];
   const K=d.rk&&typeof d.rk==='object'?d.rk:{},kinds=['patched','intact','big'],rk={model:kinds.includes(K.model)?K.model:null,body:hex(K.body),paint:hex(K.paint),fin:['matte','metal','gloss'].includes(K.fin)?K.fin:'matte',
     wings:word(K.wings)||'classic',win:word(K.win)||'classic',ant:word(K.ant)||'classic',st:(Array.isArray(K.st)?K.st:[]).slice(0,RK_STK_MAX).filter(q=>q&&RK_STK.includes(q.k)).map(q=>({k:q.k,a:num(q.a,-7,7,0),y:num(q.y,0,4,1),s:num(q.s,.08,.6,.16)}))};
-  const ach={};if(d.ach&&typeof d.ach==='object')for(const a of ACH)if(d.ach[a.id])ach[a.id]=num(d.ach[a.id],0,1e13,1);
+  const ach={};if(d.ach&&typeof d.ach==='object')for(const a of achList())if(d.ach[a.id])ach[a.id]=num(d.ach[a.id],0,1e13,1);
   return{id:String(id||''),lv:Math.round(num(d.lv,1,999,1)),rkl:Math.round(num(d.rkl,0,99,0)),styles:(Array.isArray(d.styles)?d.styles:[]).filter(s=>PS_BY[s]).slice(0,2),look,rk,kind:kinds.includes(d.kind)?d.kind:'intact',
     bg:profBgId(d.bg),tool:PROF_TOOLS.includes(d.tool)?d.tool:null,pin:ACH_BY[d.pin]&&ach[d.pin]?d.pin:null,ach,t:num(d.t,0,1e13,0)};}
 /* Pip, the farmer next door (14), has a page too */
@@ -29947,7 +29955,7 @@ function profAchHTML(P){const me=profile.ach||{},them=P.ach||{},mine=!!P.me,n=o=
   let h=mine?`<p class="pfSum">${n(me)} of ${ACH.length} unlocked · pin one to show it on your profile</p>`
     :`<p class="pfSum"><b>${nm}</b> ${n(them)} of ${ACH.length} · <b>You</b> ${n(me)} of ${ACH.length}</p>`;
   h+=`<div class="pfAr pfHd"><span></span><span></span>${mine?'<b>You</b><span></span>':`<b>${nm}</b><b>You</b>`}</div>`;
-  for(const a of ACH){const got=mine?me[a.id]:them[a.id]||me[a.id];
+  for(const a of achList()){const got=mine?me[a.id]:them[a.id]||me[a.id];
     h+=`<div class="pfAr${got?' got':''}"><i>${got?a.icon:'🔒'}</i><div class="pfAt"><b>${esc(a.name)}</b>${a.desc?`<span>${esc(a.desc)}</span>`:''}</div>${mine?cell(me,a):cell(them,a)+cell(me,a)}`
       +(mine?(me[a.id]?`<button class="pfPinB${pin===a.id?' on':''}" data-ppin="${a.id}" aria-pressed="${pin===a.id}">${pin===a.id?'📌 Pinned':'📌 Pin'}</button>`:'<span></span>'):'')+'</div>';}
   return h;}
@@ -31807,7 +31815,7 @@ addEventListener('keydown',e=>{if(e.code!=='KeyO'||e.repeat||!fp||dlg||mousePane
 /* ---- speed ---- fins and suits; the weight belt only when he goes down; the scooter pulls him along without costing stamina. OG.hz = asked for by fpStep (along), else by updateCamera (up and down) */
 function ogScooting(){return!!fp&&!!fp.swim&&heldItem()==='dvscooter'&&!ZEN.k&&!NEED.trip&&!VIT.use;}
 {const f0=fpStep;fpStep=function(dt,fw,st){OG.fw=fw;OG.hz=true;try{return f0(dt,fw,st);}finally{OG.hz=false;}};
- const s0=swimV;swimV=function(){const e1=skillHas('e1')?1.5:1,fw=OG.hz?OG.fw>0:keys.has('KeyW')||keys.has('ArrowUp');
+ const s0=swimV;swimV=function(){const e1=skillHas('e1')?SKX.swim:1,fw=OG.hz?OG.fw>0:keys.has('KeyW')||keys.has('ArrowUp');
   let v=s0();const W=ogSet(),ar=!!profile.armor;if(OG.sc>.01&&fw){/* never slower than he'd be by himself, fins and all */const own=ar?v:v*(W.feet==='dvflippers'?OGV.fin1:W.feet==='dvracers'?OGV.fin2:1)*(W.body==='dvswim'?OGV.swim:W.body==='dvsuit'?OGV.suit:1),q=Math.max(OGV.scoot/1.7/(OG.hz?e1/(e1>1?1.12:1):1),Math.min(own*1.05,OG.hz?OGV.max/(1.7*e1):9)),b=1.75/(OG.hz?e1:1);return b+(q-b)*OG.sc;}
   if(ar)return v;v*=W.feet==='dvflippers'?OGV.fin1:W.feet==='dvracers'?OGV.fin2:1;v*=W.body==='dvswim'?OGV.swim:W.body==='dvsuit'?OGV.suit:1;
   if(OG.hz)return Math.min(v,Math.max(5.2,OGV.max/(1.7*e1*buffMul('speed'))));
@@ -33101,6 +33109,7 @@ PW.goal('atlantis',[
  {id:'hello',t:'Talk to the Commodore',s:'In the hut by the jetty',done:()=>atxS().met,pts:10},
  {id:'stuff',t:'4 seaweed and 3 shells',s:'On the beach and in the shallows. Then back to the hut',n:()=>[atxW('seaweed')[0]+atxW('seashell')[0],7],done:()=>atxS().jr,pts:20},
  {id:'see',t:'Write 2 notes',s:'Look at a fish and stay with it',n:()=>[Math.min(2,atxNoteN()),2],done:()=>atxNoteN()>=2,pts:20},
+ {id:'hull',t:'What rusts by the jetty?',s:'East of it, ten metres down',done:()=>!!(atxS().subl||atxS().sub),pts:20},
  {id:'mach',t:'Start a machine of Atlantis',s:()=>atxTipS('Ask the Commodore for a riddle'),done:()=>atxN()>0,pts:30},
  {id:'pico',t:'Who squeaks near the harbour?',s:'By the top of the great stairs',done:()=>atxS().pico,pts:20},
  {id:'bott',t:'Find a bottle on the beach',s:'Walk along the water',done:()=>atxS().tmap||PW.n('atlantis','dig')>0,pts:15},
@@ -33257,7 +33266,7 @@ ATX.tick[ATX.tick.length-1].off=()=>{ACU.on=null;ACU.k=0;if(ACU.m)ACU.m.visible=
 var ASB={G:null,p:new THREE.Vector3(),q:new THREE.Quaternion(),P:{},L:{},lv:'',dev:0,put:0,arm:[0,0,0,0,.25],lamp:0,peri:0,hatch:0,rud:0,elev:0,yoke:0,lev:0,ned:[0,0,0],spin:0,rpm:0,bob:0,inside:0};
 /* the mooring: beside the jetty, its nose to the open sea [x, z on the island, yaw]; how deep it lies: its middle over the water */
 const SUB_AT=[12.35,25.6,.16],SUB_FL=-.12,SUB_NEAR=17,SUB_MID=46,SUB_FAR=150;
-const subGot=()=>atxS().sub===9||CREATIVE,subHere=()=>!!(ATL.on&&ATX.made&&(ASB.dev||subGot()||atxS().sub>0));
+const subGot=()=>atxS().sub===9||CREATIVE,subHere=()=>!!(ATL.on&&ATX.made&&1);
 function subDev(on=1){ASB.dev=on?1:0;ASB.put=0;return on?'at the jetty':'gone';}
 const _suA=new THREE.Vector3(),_suB=new THREE.Vector3(),_suC=new THREE.Vector3(),_suD=new THREE.Vector3(),_suQ=new THREE.Quaternion(),_suQ2=new THREE.Quaternion(),_suM=new THREE.Matrix4();
 /* a place on the boat → the world, and back */
@@ -33526,7 +33535,7 @@ const oops=e=>{if(!window._smE){window._smE=1;console.error(e);}M.k=null;A.mh=0;
  const c0=compAlien;compAlien=function(dt){if(M.k==='alien'){squirrelIdle(dt);return;}return c0(dt);};}
 }
 /* ---------- the submarine: how you get her (13m9p; the boat 13m9l) ----------
-   From rank 6 the Commodore tells of his old submarine (atxTalk → "The submarine"). atxS().sub: 1 = told: the hull lies on the sea floor by the sunken fleet, 2 = lifted, at the jetty on barrels, 9 = yours. S.sup {id: 1 lifted, waits on the jetty · 2 fitted; hull: bags tied on 0..3; rust: 0..6 scraped off}.
+   Until she's yours the hull lies rusting on the sea floor east of the jetty, ten metres down, in sight from the first dive on (a look at her: atxS().subl, goal 'hull'); from then on the Commodore talks about her, but only from rank 6 on does he let you lift her (atxTalk → "The submarine"). atxS().sub: 1 = he did, 2 = lifted, at the jetty on barrels, 9 = yours. S.sup {id: 1 lifted, waits on the jetty · 2 fitted; hull: bags tied on 0..3; rust: 0..6 scraped off}.
    SUBP = the six parts: [id, name, rank, [u, v] where about, what it costs to fit, his riddle, the names of the boat's own moving parts (13m9l) it's made of]. A part is freed in three goes (each has its own small life, LIFE), then a lift bag takes it up.
    At the jetty: right click on her fits what's there, then the rust comes off, then paint, then she's launched. While she isn't yours ASB.wr is true: rusty (uniform uRs in subSkin), without the parts that are missing, nobody can get in.
    In tests: subQuest(stage, {lid:2,...}) sets it all. */
@@ -33570,17 +33579,17 @@ const LIFE={lid(P,dt,t,p){const o=P.k?.2:.10+.10*Math.max(0,Math.sin(t*.9))+.18*
 const site=q=>{const d0=atlDir(...q[3]);return atxFree(d0,5,24,2.2,PW.rnd('sub'+q[0]),4,92)||d0;};
 /* ---- the wreck of the hull ---- */
 const WR={p:V(),q:new THREE.Quaternion(),t:0,h:0,ok:0,at:[[1.25,.1,.2],[-1.25,.1,.2],[0,.5,-2.0]],bag:[]};
-const wreck=()=>{if(WR.ok)return;WR.ok=1;const d=atxFree(ATL_WR[0][0],14,34,4,PW.rnd('subhull'),14,60)||atlDir(-100,-80),D=atlDepth(d),F=seaFrame(d,2.1);WR.D=D;WR.p.copy(d).multiplyScalar(ATL_R-D+.55);WR.q.setFromRotationMatrix(_m.makeBasis(F.x,F.o,F.z)).multiply(_q.setFromAxisAngle(Z,.38)).multiply(_q.setFromAxisAngle(X,.16));WR.sp.forEach((o,i)=>o.copy(V(...WR.at[i]).applyQuaternion(WR.q).add(WR.p)));};
-{const r0=subRest;subRest=function(dt){if(!told()||atxS().sub!==1)return r0(dt);wreck();const u=_a.copy(WR.p).normalize(),k=ss(0,5,WR.h);A.p.copy(WR.p).addScaledVector(u,WR.h);A.q.copy(WR.q);if(k>0){A.q.multiply(_q.setFromAxisAngle(Z,-.38*k+.05*Math.sin(WR.t*1.3)*k)).multiply(_q.setFromAxisAngle(X,-.16*k));}A.kr=A.rl=A.kv=0;};}
+const wreck=()=>{if(WR.ok)return;WR.ok=1;const d=atxFree(atlDir(39,-134),0,5,3,PW.rnd('subhull'),8.5,13)||atlDir(36,-132),D=atlDepth(d),F=seaFrame(d,2.1);WR.D=D;WR.p.copy(d).multiplyScalar(ATL_R-D+.55);WR.q.setFromRotationMatrix(_m.makeBasis(F.x,F.o,F.z)).multiply(_q.setFromAxisAngle(Z,.38)).multiply(_q.setFromAxisAngle(X,.16));WR.sp.forEach((o,i)=>o.copy(V(...WR.at[i]).applyQuaternion(WR.q).add(WR.p)));WR.at0=WR.p;WR.rr=9.6;};
+{const r0=subRest;subRest=function(dt){if(mine()||atxS().sub>1)return r0(dt);wreck();const u=_a.copy(WR.p).normalize(),k=ss(0,5,WR.h);A.p.copy(WR.p).addScaledVector(u,WR.h);A.q.copy(WR.q);if(k>0){A.q.multiply(_q.setFromAxisAngle(Z,-.38*k+.05*Math.sin(WR.t*1.3)*k)).multiply(_q.setFromAxisAngle(X,-.16*k));}A.kr=A.rl=A.kv=0;};}
 const tie=i=>{const s=sup();s.hull=(s.hull|0)|1<<i;atxSave();atxSnd('foley-fabric-slide',{g:.6,rate:.9});atxSnd('transform-empty',{g:.4,rate:1.1,at:.25});A.hit.t=0;atxPuff(WR.sp[i],5,.3);if(s.hull===7){WR.t=.001;atxSnd('lum-creak',{g:.6,rate:.6,at:1.2});atxSnd('lum-creak',{g:.5,rate:.8,at:2.6});}};
-const wreckTick=dt=>{const S=atxS();if(!told()||S.sub!==1||!A.G)return bags(0);wreck();const s=sup(),h=s.hull|0;if(h===7&&!WR.t)WR.t=.001;if(WR.t){WR.t+=dt;const t=WR.t-1.6;WR.h=t<0?0:t<2?.03*Math.sin(t*30)*(1-t/2)+.25*t:.5+Math.min(4.5,(t-2)*1.2)*(t-2)*.5;if(t>0&&t<2.4&&Math.random()<dt*9)atxPuff(_a.copy(WR.p).addScaledVector(_b.copy(WR.p).normalize(),-1.1),2,.6);if(Math.random()<dt*14)atlBubble(A.p,3,1);
-  if(WR.h>WR.D-1.6||t>16){WR.t=WR.h=0;S.sub=2;s.hull=0;atxSave();if(A.p.distanceTo(camera.position)<60)atlSplash(A.p,2.4);bags(0);PW.pts('atlantis',150);PW.card({t:'At the jetty',n:'The hull',ic:SIC,acc:'#2fc4c0',big:1});return;}}bags(h);};
+const wreckTick=dt=>{const S=atxS();if(mine()||S.sub>1||!A.G)return bags(0);wreck();if(!WR.wd&&ATLF.cells&&ATLF.cells.size)weed(WR);if(!S.sub)return bags(0);const s=sup(),h=s.hull|0;if(h===7&&!WR.t)WR.t=.001;if(WR.t){WR.t+=dt;const t=WR.t-1.6;WR.h=t<0?0:t<2?.03*Math.sin(t*30)*(1-t/2)+.25*t:.5+Math.min(4.5,(t-2)*1.2)*(t-2)*.5;if(t>0&&t<2.4&&Math.random()<dt*9)atxPuff(_a.copy(WR.p).addScaledVector(_b.copy(WR.p).normalize(),-1.1),2,.6);if(Math.random()<dt*14)atlBubble(A.p,3,1);
+  if(WR.h>WR.D-1.6||t>16){WR.t=WR.h=0;S.sub=2;s.hull=0;grow(WR);atxSave();if(A.p.distanceTo(camera.position)<60)atlSplash(A.p,2.4);bags(0);PW.pts('atlantis',150);PW.card({t:'At the jetty',n:'The hull',ic:SIC,acc:'#2fc4c0',big:1});return;}}bags(h);};
 const bags=h=>{for(let i=0;i<3;i++){let b=WR.bag[i];const on=!!(h>>i&1);if(!on){if(b){b.visible=false;b.k=0;}continue;}if(!b){b=WR.bag[i]=atxMesh(atxGeo('bag',()=>{}));b.k=0;ATX.G.add(b);}b.k=Math.min(1,b.k+.02);const e=ss(0,1,b.k);b.visible=A.lv!=='';b.position.copy(subW(...WR.at[i],_a));b.quaternion.setFromUnitVectors(Y,_b.copy(_a).normalize());b.scale.set((.2+.8*e)*1.35,(.35+.65*e)*1.35,(.2+.8*e)*1.35);}};
 /* ---- freeing a part ---- */
 const SND={lid:['impact-heavy-soft',1.6],peri:['gd-motor',1.8],prop:['mechanical-latch-heavy',.9],lamps:['mechanical-latch-light',1.1],bats:['wp-zap',1],arm:['mechanical-latch-heavy',1.4]};
 const pull=P=>{if(P.w>0||P.a>0)return;P.w=.5;P.k++;const s=SND[P.id];atxSnd(s[0],{g:.4,rate:s[1]});atxSnd('foley-fabric-slide',{g:.5,rate:.8});atxPuff(P.p,7,.35);atlBubble(P.p,6,.7);if(P.k<3)return;P.a=.001;atxSnd('transform-empty',{g:.4,rate:1.2,at:.3});sup()[P.id]=1;atxS().subt=null;atxSave();PW.pts('atlantis',80);PW.card({t:'Goes to the jetty',n:P.q[1],ic:SIC,acc:'#2fc4c0'});};
 /* no plants in front of it while it lies there */
-const weed=P=>{const F=ATLF;P.wd=[];const q=P.at0;for(const C of F.cells.values())for(const c of C)if(!c.cut&&c.p.distanceToSquared(q)<5.3){c.sc0=c.sc;c.sc=.001;c.cut=8e15;P.wd.push(c);}if(P.wd.length)F.at.set(1e9,0,0);},grow=P=>{if(P.wd){for(const c of P.wd){c.cut=Date.now();SEAC.cut.push(c);}P.wd=null;}};
+const weed=P=>{const F=ATLF;P.wd=[];const q=P.at0;for(const C of F.cells.values())for(const c of C)if(!c.cut&&c.p.distanceToSquared(q)<(P.rr||5.3)){c.sc0=c.sc;c.sc=.001;c.cut=8e15;P.wd.push(c);}if(P.wd.length)F.at.set(1e9,0,0);},grow=P=>{if(P.wd){for(const c of P.wd){c.cut=Date.now();SEAC.cut.push(c);}P.wd=null;}};
 /* a little light on what you came for */
 {const p0=potLamps,l={w:V(),d:0,L:[0xffe2b0,0,6,0],k:'sub-part'};potLamps=function(cp,list){p0(cp,list);if(!told()||!ATL.on)return;for(const k in PT){const P=PT[k];if(!P.g.visible||P.D<9||sup()[k]&&!P.a||P.at0.distanceTo(cp)>26)continue;l.w.copy(P.p).addScaledVector(P.u,1.5).addScaledVector(P.F.z,.9);l.L[1]=3.2+(k==='bats'&&P.w>0?4*Math.random():0);list.push(l);return;}};}
 const partTick=(dt,t)=>{const on=told();for(const q of SUBP){let P=PT[q[0]];const st=on?sup()[q[0]]|0:2;const show=on&&(st===1||due(q)||P&&P.a>0||P&&P.f>0);if(!show){if(P){P.g.visible=false;grow(P);}continue;}if(!P){if(!A.G)continue;P=PT[q[0]]=make(q);const d=site(q),D=atlDepth(d);P.D=D;P.u=d.clone();P.F=seaFrame(d,1.3);P.at0=d.clone().multiplyScalar(ATL_R-D);P.p=d.clone().multiplyScalar(ATL_R-D+.5);weed(P);return;/* one a frame */}
@@ -33598,7 +33607,8 @@ const busy=()=>WK.t>0||L.t>0||Object.values(PT).some(P=>P.f>0),L={t:0,B:[]};
 const todo=()=>{const q=ready();if(q)return{s:`Fit the ${q[1].toLowerCase()} · ${say(q[4])}`,need:q[4],f(){needPay(q[4]);try{renderInv();hotSig='';renderHot();}catch(e){}PT[q[0]].f=.001;atxSnd('foley-fabric-slide',{g:.6,rate:1.2});}};const n=fitted();if(n<6)return{s:`Parts ${n} of 6`,f(){const k=next(),p=k&&SUBP.find(x=>x[0]===k);toast(p?p[5]:`Rank ${SUBP.find(x=>!sup()[x[0]])[2]}: the next part`);if(p){atxS().subt=k;atxSave();}}};
  const r=sup().rust|0;if(r<6)return{s:`Scrape off the rust (${6-r})`,f(){sup().rust=r+1;atxSave();WK.sc=.45;const p=subW(1.0*(r&1?1:-.9),.5+.2*(r%3),1-.5*r,_a);atxPuff(p,7,.26);atxSnd('lum-creak',{g:.35,rate:1.7+.1*r});atxSnd('foley-paper-slide',{g:.8,rate:.6});A.kr=(A.kr||0)+(r&1?.2:-.2);}};
  return{s:`Paint and launch her · ₵${fmt(PAINT)}`,cr:PAINT,f(){state.credits-=PAINT;L.t=.001;atxSnd('pop-large-bubble',{g:.5});try{const c=$('credits');if(c&&!CREATIVE)c.textContent='₵ '+fmt(state.credits||0);}catch(e){}}};};
-ATX.F.push(()=>{/* a new visit: everything anew */for(const k in PT){PT[k].g.removeFromParent();delete PT[k];}for(const o of[...WR.bag,...L.B])if(o)o.removeFromParent();WR.bag=[];L.B=[];L.t=WR.t=WR.h=0;WR.sp=[V(),V(),V()];WR.ok=0;WR.sp.forEach((p,i)=>ATX.sp.push({p,r:2.4,t:'Hull',s:()=>`Tie on a lift bag (${3-[0,1,2].filter(j=>sup().hull>>j&1).length})`,on:()=>told()&&atxS().sub===1&&WR.ok&&!(sup().hull>>i&1)&&!WR.t,f:()=>tie(i)}));
+ATX.F.push(()=>{/* a new visit: everything anew */for(const k in PT){PT[k].g.removeFromParent();delete PT[k];}for(const o of[...WR.bag,...L.B])if(o)o.removeFromParent();WR.bag=[];L.B=[];L.t=WR.t=WR.h=0;WR.sp=[V(),V(),V()];WR.ok=0;WR.wd=null;WR.sp.forEach((p,i)=>ATX.sp.push({p,r:2.4,t:'Hull',s:()=>`Tie on a lift bag (${3-[0,1,2].filter(j=>sup().hull>>j&1).length})`,on:()=>told()&&atxS().sub===1&&WR.ok&&!(sup().hull>>i&1)&&!WR.t,f:()=>tie(i)}));
+ {const z=V();ATX.sp.push({get p(){return WR.ok?WR.p:z;},r:4.2,last:1,t:'Submarine',s:'Rusty',on:()=>!mine()&&!atxS().sub&&WR.ok,f(){const S=atxS();if(!S.subl){S.subl=1;atxSave();atxSnd('lum-creak',{g:.5,rate:.75});atlBubble(WR.p,10,1.2);}else atxSnd('lum-creak',{g:.3,rate:.9});toast(rank()<6?'The Commodore\'s submarine · rank 6':'Ask the Commodore about her',true);}});}
  for(const q of SUBP){const z=V();ATX.sp.push({get p(){const P=PT[q[0]];return P?P.p:z;},r:2.5,t:q[1],s:()=>`Pull it out (${3-(PT[q[0]]?.k||0)})`,on:()=>{const P=PT[q[0]];return!!P&&due(q)&&P.k<3&&!P.a;},f:()=>pull(PT[q[0]])});}
  ATX.sp.push({p:seaXZ(10.2,25.6).multiplyScalar(ATL_R+.7),r:2.7,t:'Submarine',s:()=>todo().s,on:()=>told()&&atxS().sub===2&&!busy()&&!(WK.sc>0),f(){const d=todo();if(d.need&&!have(d.need)){toast('Needs '+say(d.need));return;}if(d.cr&&state.credits<d.cr){toast(`Needs ₵${fmt(d.cr)}`);return;}d.f();}});});
 /* barrels keep her up while she's being mended */
@@ -33611,16 +33621,16 @@ const launch=dt=>{if(!L.t)return;const t0=L.t;L.t+=dt;const t=L.t,at=x=>t0<x&&t>
  if(at(2.3)){atxSnd('celebration-popper',{g:.5});atxSnd('bol-cheer',{g:.35});[0,4,7,12,16].forEach((k,i)=>atxNote('hrp',60+k,{at:i*.1,v:.8}));}
  if(t>3.4){L.t=0;const S=atxS();S.sub=9;S.sb=1;S.sup={};atxSave();for(const b of L.B)ATX.G.remove(b);L.B=[];PW.pts('atlantis',400);PW.card({t:'Yours',n:'The submarine',ic:SIC,big:1,acc:'#ffd23f'});setTimeout(()=>{if(ATL.on&&fp&&!dlg&&!A.me)atxSay(['She floats! I always said she would. I said it very quietly.','Two seats. No, no, take your friend. My knee.'],[['Aye aye!',null]]);},4200);}};
 /* ---- every frame, after the boat has its place ---- */
-ATX.tick.push(function atxSubWreck(dt,t){A.wr=told();if(WK.sc>0)WK.sc-=dt;wreckTick(dt);if(A.wr&&A.G)launch(dt);partTick(dt,t);workTick(dt);const st=atxS().sub;RS.value+=((A.wr?L.t?.30*(1-L.pt):1-(sup().rust|0)*.115:0)-RS.value)*(A.wr?Math.min(1,dt*5):1);barrels(A.wr&&st===2);
+ATX.tick.push(function atxSubWreck(dt,t){A.wr=!mine();if(WK.sc>0)WK.sc-=dt;wreckTick(dt);if(A.wr&&A.G)launch(dt);partTick(dt,t);workTick(dt);const st=atxS().sub;RS.value+=((A.wr?L.t?.30*(1-L.pt):1-(sup().rust|0)*.115:0)-RS.value)*(A.wr?Math.min(1,dt*5):1);barrels(A.wr&&st===2);
  if(A.G){for(const q of SUBP)for(const n of q[6]){const o=A.P[n];if(o)o.visible=!A.wr||sup()[q[0]]===2;}}if(!A.wr)for(const k in PT)PT[k].g.visible=false;});
-PW.mark('atlantis',()=>{if(!ATL.on||!ATX.made||!told()||!fp)return null;const S=atxS(),L0=[],w=next();if(S.sub===1&&WR.ok&&!WR.t)L0.push({at:_c.copy(WR.p).setLength(WR.p.length()+2.6).clone(),ic:SIC,edge:1,t:'Hull'});
+PW.mark('atlantis',()=>{if(!ATL.on||!ATX.made||!fp)return null;if(!told()){const S=atxS();return !mine()&&!S.subl&&S.jr&&WR.ok&&atxNoteN()>1?[{at:_c.copy(WR.p).setLength(WR.p.length()+2.6).clone(),ic:SIC,edge:1,t:''}]:null;}const S=atxS(),L0=[],w=next();if(S.sub===1&&WR.ok&&!WR.t)L0.push({at:_c.copy(WR.p).setLength(WR.p.length()+2.6).clone(),ic:SIC,edge:1,t:'Hull'});
  for(const q of SUBP){const P=PT[q[0]];if(!P||!due(q)||P.a)continue;const asked=S.sub===2&&(S.subt===q[0]||w===q[0]);if(asked||P.p.distanceTo(camera.position)<45)L0.push({at:_c.copy(P.p).setLength(P.p.length()+1.6).clone(),ic:SIC,edge:asked?1:0,t:q[1]});}
  if(S.sub===2&&(ready()||fitted()===6)&&!busy())L0.push({at:seaXZ(12.3,25.6).multiplyScalar(ATL_R+2.6),ic:SIC,edge:1,t:'Submarine'});return L0;});
 /* ---- what he says about it ---- */
-subTell=()=>{const S=atxS();if(!S.sub){atxSay(['I had a submarine once. Red. Round. A beauty.','Parked it by the sunken fleet. That is to say, it is NOW part of the sunken fleet.','Bring her up with three lift bags. The other bits fell off on the way down. All six of them.'],[['I\'ll fetch her',()=>{S.sub=1;S.sup={};atxSave();}],['Not now',null]]);return;}
+subTell=()=>{const S=atxS();if(!S.sub&&rank()<6)return atxSay(['The rusty thing by the jetty? That is my submarine! Two seats. A bell. She sang like a kettle.','Lifting her is a job for a rank 6. Until then: no kicking her, and no fish in the good chair.'],[['Aye aye!',null]]);if(!S.sub){atxSay(['My submarine. Red. Round. A beauty.','I parked her by the jetty. Ten metres UNDER the jetty, as it turned out.','Bring her up with three lift bags. The other bits fell off on the way down. All six of them.'],[['I\'ll fetch her',()=>{S.sub=1;S.sup={};atxSave();}],['Not now',null]]);return;}
  if(S.sub===1)return atxSay(['Three lift bags, one on each side and one at the back. Then stand clear. Trust me.'],[['Got it',null]]);if(ready())return atxSay(['There\'s a piece of her on the jetty! Screw it on. I\'ll hold the... I\'ll watch.'],[['Got it',null]]);const k=next(),q=k&&SUBP.find(x=>x[0]===k);
  if(q){S.subt=k;atxSave();return atxSay([q[5]],[['Got it',null]]);}const m=SUBP.find(x=>!sup()[x[0]]);if(m)return atxSay([`The next piece lies where only a rank ${m[2]} should go. Do some work for me first!`],[['Aye aye!',null]]);atxSay(['All of her is here! Scrape her, paint her, and throw her in.'],[['Aye aye!',null]]);};
-{const s0=atxSay;atxSay=function(L,a){if(a&&!mine()&&rank()>=6&&atxS().jr&&a.some(q=>q[0]==='Shop'))a=[['The submarine',()=>subTell()],...a];return s0(L,a);};}
+{const s0=atxSay;atxSay=function(L,a){if(a&&!mine()&&(rank()>=6||atxS().subl)&&atxS().jr&&a.some(q=>q[0]==='Shop'))a=[...a.slice(0,-1),['The submarine',()=>subTell()],a[a.length-1]];/* before 'Bye': the others keep their keys */return s0(L,a);};}
 subQuest=(st=0,o={},rk)=>{const S=atxS();S.sub=st;S.sup={...o};S.subt=null;WR.t=WR.h=0;for(const k in PT){PT[k].k=0;PT[k].a=PT[k].f=0;}A.dev=0;return st;};
 A.wrApi={WR,PT,L,todo,next,due,pull,tie,told};
 }
@@ -36044,7 +36054,7 @@ function tags(dt){if((tt-=dt)<0){tt=.4;L_=[];if(!fp&&!flight&&!intro)for(const i
    · The staff's cooks make a batch of up to RSL_BATCH from the lot's own fridges and crates, never from his bag; the rest goes in the fridge. He himself cooks by hand, from his bag (kcCook).
    A dish is on the card while there's a plate of it, or all it takes, less what's wanted already (rslCan, RSL.due).
    With RST_LOT on: a room labelled Diner (rmLot, 13n5f0) is one from then on; closed until he opens it. */
-var RSL_TILL=['mgdiner'],RSL_ROLES=['cashier','cook','waiter','dish'],RSL_MAX={cook:2,waiter:2,cashier:1,dish:1},RSL_MOST=6,RSL_BATCH=6,rslTick,rslStart,rslStop,rslSave,rslOpenSet,rslPrice,rslPriceSet,rslCan,rslStaff,rslCost,rslUnlock,rslMenuAll,rslStars,rstDev,rslHist,rslWorth,dishBuff,rslWish,rslPlates;
+var RSL_TILL=['mgdiner'],RSL_ROLES=['cashier','cook','waiter','dish'],RSL_MAX={cook:2,waiter:2,cashier:1,dish:1},RSL_MOST=6,RSL_BATCH=8,rslTick,rslStart,rslStop,rslSave,rslOpenSet,rslPrice,rslPriceSet,rslCan,rslStaff,rslCost,rslUnlock,rslMenuAll,rslStars,rstDev,rslHist,rslWorth,dishBuff,rslWish,rslPlates;
 {
 const F_=['L','n','tex','im','ink','data','lv','root'],_v=new THREE.Vector3(),_q=new THREE.Quaternion(),_X=new THREE.Vector3(1,0,0),_Z=new THREE.Vector3(0,0,1);
 /* f with this restaurant's people in PPL's place */
@@ -36078,12 +36088,14 @@ rslPlates=(S=rslSave(),V=RSL.V)=>platesOf(S,V);
 /* where they stand: one entry a fridge or station of the room */
 function srcs(V){const L=[],on=new Set();for(const c of V.cook||[]){if(!c.cold||on.has(c.key))continue;on.add(c.key);const r=state.items[c.key];if(!r)continue;const s=stkOf(r);if(s&&!s.hid&&stkN(s))L.push({c,F:s,stk:1});if(FR_BOX[r.type]){const F=frOf(r.fid);if(F)L.push({c,F});}}return L;}
 RSL.srcs=()=>RSL.V?srcs(RSL.V):[];
-const poss=(id,M)=>{if(CREATIVE)return 99;let n=99;for(const k in PLATES[id].need)n=Math.min(n,Math.floor(Math.max(0,M[k]||0)/PLATES[id].need[k]));return n;};
+const poss=(id,M)=>{if(CREATIVE)return 99;let n=99;for(const k in PLATES[id].need)n=Math.min(n,Math.floor(Math.max(0,M[k]||0)/PLATES[id].need[k]));return Math.min(99,n*KCB.SET);};
+/* what other orders will use up: whole sets of ingredients (12v8c), and what's left of a set is there for the next */
+const using=(L,M,P)=>{const C={};for(const id of L)C[id]=(C[id]||0)+1;for(const id in C){const n=C[id],s=KCB.sets(n);if(P&&poss(id,M)>=n)P[id]=(P[id]||0)+s*KCB.SET-n;for(const k in PLATES[id]?.need||{})M[k]=(M[k]||0)-PLATES[id].need[k]*s;}};
 /* everything there is less everything that's wanted: {M ingredients, P plates} */
-function stock(S,V){const M=larder(S,!!V&&!(S.staff.cook>0)),P=platesOf(S,V);if(V)for(const id of RSL.due)if(P[id]>0)P[id]--;else if(!CREATIVE)for(const k in PLATES[id]?.need||{})M[k]=(M[k]||0)-PLATES[id].need[k];return{M,P};}
+function stock(S,V){const M=larder(S,!!V&&!(S.staff.cook>0)),P=platesOf(S,V);const U=[];if(V)for(const id of RSL.due)if(P[id]>0)P[id]--;else if(!CREATIVE)U.push(id);using(U,M,P);return{M,P};}
 rslCan=(id,Q=stock(rslSave(),RSL.V))=>Math.min(99,(Q.P[id]||0)+poss(id,Q.M));
 /* n times what it takes, out of the lot's fridges and crates */
-function take(S,id,n=1){if(CREATIVE)return true;const need=PLATES[id]?.need;if(!need)return true;if(poss(id,larder(S))<n)return false;for(const k in need){let m=need[k]*n;for(const F of boxes(S))for(const q of F.s.slice())if(q&&q.k===k&&m>0)m-=cut(F,q,m);}FR.v++;store();return true;}
+function take(S,id,n=1){if(CREATIVE)return true;const need=PLATES[id]?.need;if(!need)return true;if(poss(id,larder(S))<n)return false;for(const k in need){let m=need[k]*KCB.sets(n);for(const F of boxes(S))for(const q of F.s.slice())if(q&&q.k===k&&m>0)m-=cut(F,q,m);}FR.v++;store();return true;}
 function cut(F,q,m){const got=btSumN(btTake(q.b,Math.min(m,frAll(q))));if(!q.b.length)F.s[F.s.indexOf(q)]=null;return got;}
 const btSumN=L=>L.reduce((a,b)=>a+b[0],0);
 /* one ready plate, the oldest first */
@@ -36091,9 +36103,9 @@ function takePlate(S,id,V,key){const L=V?srcs(V).filter(q=>(!key||q.c.key===key)
 /* n plates put away: in a fridge that's cold, else any, else on a station; else in his bag */
 function putAway(S,id,n){if(!(n>0))return;const L=boxes(S).filter(F=>F.t==='fridge'||!F.t).sort((a,b)=>b.on-a.on);for(const F of L){const q=F.s.find(q=>q&&q.k===id),i=F.s.indexOf(null);if(!q&&i<0)continue;btPut((q||(F.s[i]={k:id,b:[]})).b,[[n,FOOD_LASTS]]);FR.v++;store();return;}
   const V=state===RSL.st&&RSL.V,c=V&&V.cook.find(c=>{const r=c.st===KC_OF[id]&&state.items[c.key],F=r&&stkOf(r);return r&&(!stkN(F)||F.s[0].k===id);});if(c){const r=state.items[c.key],F=stkOf(r);stkPut(r,id,n,F&&F.p||c.o.userData.kit&&c.st==='oven'?[.40,.81,.02]:[0,c.st==='micro'?.02:styTopOf(r)||KC_H,c.st==='micro'?.42:.02]);store();return;}profile.res[id]=(profile.res[id]||0)+n;hotSig='';renderHot();store();}
-RSL.take=take;RSL.takePlate=takePlate;RSL.poss=poss;RSL.larder=larder;
+RSL.take=take;RSL.putAway=putAway;RSL.takePlate=takePlate;RSL.poss=poss;RSL.larder=larder;
 /* how many of a dish may be cooked at once without using up what other guests have ordered (1 at least) */
-const spare=(id,M)=>{const Q={...M},P=platesOf(rslSave(),RSL.V);for(const d of RSL.due||[]){if(d===id)continue;if((P[d]||0)+(profile.res[d]||0)>0){P[d]=(P[d]||0)-1;continue;}for(const k in PLATES[d]?.need||{})Q[k]=(Q[k]||0)-PLATES[d].need[k];}return Math.max(1,poss(id,Q));};
+const spare=(id,M)=>{const Q={...M},U=[],P=platesOf(rslSave(),RSL.V);for(const d of RSL.due||[]){if(d===id)continue;if((P[d]||0)+(profile.res[d]||0)>0){P[d]=(P[d]||0)-1;continue;}U.push(d);}using(U,Q);return Math.max(KCB.SET,poss(id,Q));};
 /* ordered, and there's nothing left to make it from: after a moment the guest takes another dish; with nothing at all to offer they get their money back and go */
 function swap(V,dt){if(CREATIVE||fp&&fp.hs)return;let A=null;const Bg=()=>A||(A=larder(rslSave(),true));for(const j of V.jobs.slice()){if(j.k!=='cook'||j.who||j.step||j.off||j.rd)continue;const id=j.d.id,G=j.for;if(!PLATES[id]||!G||(profile.res[id]||0)>0||poss(id,Bg())>0){j.no=0;continue;}if((j.no=(j.no||0)+dt)<3)continue;
   const L=menu(V).filter(q=>q!==id).sort((a,b)=>Math.abs(rslWorth(a)-rslWorth(id))-Math.abs(rslWorth(b)-rslWorth(id))),n=L[0];if(!n){if(j.no>20){toast(`No more ${PLATES[id].n} · money back`);mine(()=>rsLeave(V,G,1));}continue;}
@@ -36218,7 +36230,7 @@ function todo(){const V=RSL.V,L=[],C=RSL.carry;if(!V||!RSL.ready)return L;if(C){
   const seen=new Set(),bag={};let src=null;for(const j of V.jobs){if(j.who||j.off||j.k==='seat'||j.k==='thank')continue;const G=j.for,N=G&&G.N;
     if(j.k==='cook'){if(j.step)continue;const id=j.d.id;if(bag[id]==null)bag[id]=PLATES[id]?profile.res[id]||0:0;if(bag[id]>0){const s=seatOf(j);if(s&&N&&N.p.distanceTo(s.p)<1.2){bag[id]--;L.push({k:'give',p:s.tp,m:head(s.tp,.75),job:j,id});}continue;}
       if(j.rd){const q=(src||(src=RSL.srcs())).find(q=>q.c.key===j.rd&&q.F.s.some(x=>x&&x.k===id));if(q&&!seen.has('f'+j.rd+id)){seen.add('f'+j.rd+id);const n=L.filter(o=>o.k==='fetch'&&o.key===j.rd).length;L.push({k:'fetch',p:q.c.p,m:head(q.c.o.getWorldPosition(new THREE.Vector3()),(q.stk?1.3:1.75)+n*.55),job:j,id,key:j.rd,F:q.F,stk:q.stk});}continue;}
-      if(!(V.staff.some(n=>n.role==='cook')&&V.t-j.t0<12))for(const c of V.cook)if(c.st===KC_OF[id]&&!seen.has(c.key)){seen.add(c.key);L.push({k:'cook',p:c.p,m:head(c.o.getWorldPosition(new THREE.Vector3()),1.25),job:j,id,key:c.key,st:c.st});break;}continue;}
+      /* there's a cook: only when he's slow, and only what you could make from your own bag */const hc=V.staff.some(n=>n.role==='cook');if(!(hc&&(V.t-j.t0<12||RSL.poss(id,profile.res)<1)))for(const c of V.cook)if(c.st===KC_OF[id]&&!seen.has(c.key)){seen.add(c.key);L.push({k:'cook',p:c.p,m:head(c.o.getWorldPosition(new THREE.Vector3()),1.25),job:j,id,key:c.key,st:c.st});break;}continue;}
     if(j.k==='greet'||j.k==='calm'){if(N&&N.on)L.push({k:j.k,p:N.p,m:head(N.p,j.k==='calm'?1.45:1.85),job:j});continue;}
     if(j.k==='order'){L.push({k:'order',p:N.p,q:V.till.p,m:head(N.p,1.85),job:j});continue;}
     if(j.k==='serve'){const q=j.o.d.find(d=>d.q),p=q?q.q.p:V.hatch.p;L.push({k:'serve',p,m:head(p,.6),job:j,id:j.o.d[0].id});continue;}
@@ -36295,7 +36307,7 @@ rslAwayNeeds=S=>{const L=[];for(const[r,n]of[['cashier','a cashier'],['waiter','
 function card(S){const M=S.staff.cook>0?RSL.larder(S):{},P=rslPlates(S,null),st=new Set(S.k.st),L=[];for(const id of rslMenuAll())if(!S.off[id]&&((P[id]||0)>0||S.staff.cook>0&&st.has(KC_OF[id])&&RSL.poss(id,M)>0))L.push(id);return{L,P};}
 /* guests a second */
 awRate=(S,L)=>{const w=rslWish(S,L);if(!w)return 0;const crew=(S.staff.cook>1?1:0)+(S.staff.waiter>1?1:0);const tr=RSL_ROLES.reduce((a,r)=>a+(S.staff[r]>0?BRC.wk(r)-1:0),0)/RSL_ROLES.length;return Math.min(w/(43+(5-rslStars(S))*5),S.k.seats/140,[2.6,2.8,3][crew]*(1+tr*.6)/60);};
-function one(S,w){const{L,P}=card(S);if(!L.length)return false;const D=S.day,h0=RSL.hot(S),id=h0&&L.includes(h0)&&Math.random()<.2?h0:L[Math.random()*L.length|0];if((P[id]||0)>0?!RSL.takePlate(S,id,null):!RSL.take(S,id))return false;D.guests++;D.served++;S.tot.served++;RSL.sold(S,[id]);const p=rslPrice(id,S),h=Math.min(1,rslStars(S)/5.4+(Math.random()-.5)*.2);RSL.pay(null,p,'order',S);if(h>.58)RSL.pay(null,p*(.08+(h-.58)*.55)*RSL.dishTip(S,[id]),'tip',S);return true;}
+function one(S,w){const{L,P}=card(S);if(!L.length)return false;const D=S.day,h0=RSL.hot(S),id=h0&&L.includes(h0)&&Math.random()<.2?h0:L[Math.random()*L.length|0];if((P[id]||0)>0?!RSL.takePlate(S,id,null):!RSL.take(S,id,KCB.SET))return false;if(!((P[id]||0)>0)&&!CREATIVE)RSL.putAway(S,id,KCB.SET-1);D.guests++;D.served++;S.tot.served++;RSL.sold(S,[id]);const p=rslPrice(id,S),h=Math.min(1,rslStars(S)/5.4+(Math.random()-.5)*.2);RSL.pay(null,p,'order',S);if(h>.58)RSL.pay(null,p*(.08+(h-.58)*.55)*RSL.dishTip(S,[id]),'tip',S);return true;}
 const T={},SV={t:0,n:0};
 awTick=dt=>{if(!RST_LOT||!profile.rst||intro)return;dt=Math.min(1,dt);for(const w of['home','nhome']){const S0=profile.rst[w];if(!S0||!S0.open||!S0.k||RSL.on&&RSL.w===w||w==='home'&&profile.homeBoom)continue;/* he's there and it's about to start */if(here()===w&&!flight)continue;const S=rslSave(w),a=T[w]||(T[w]={c:0,r:0,g:0});if(rslAwayNeeds(S).length)continue;
     if((a.c-=dt)<=0){a.c=2;const L=card(S).L;a.r=awRate(S,L);if(L.length)a.out=0;else if(!a.out){a.out=1;toast('Diner: nothing left to serve');}}
@@ -38169,7 +38181,7 @@ function work(S){const x=S.x,R=x.R,K=KIND[R.id],D=x.D,Z=kit();let nz=0,hov=null,
 /* the arrow painted on the ride: which way it points now, how far from the barrier (radians, nearest of the K.n) */
 const off=(R,K)=>{const p=6.28318/K.n;let e=((R.a%p)+p)%p;return e>p/2?e-p:e;};
 function finish(S){const x=S.x,R=x.R,K=KIND[R.id],L=seated(R),e=Math.abs(off(R,K))/(3.14159/K.n),stop=cl(1.08-e*1.15),fun=x.T1?cl(x.in/x.T1*1.12):0,q=cl(fun*.72+stop*.28-x.sk*.18);x.last=q;const p=sp(L[0]||{s:R.seats[0]},1.6);if(e<.14)BRC.float(sp({s:R.seats[1]},2),'Right on the arrow','gold');for(const N of L)N.N.belt=0;BRC.good(S,{p,q,n:Math.max(1,Math.round(L.length/2)),tip:L.length*(1+2.2*q),t:q>.85?'¡Otra, otra!':q>.6?'That was fun':q>.35?'Not bad':'Hm.'});bzpCount('rides');if(q>.7)bzpIn('npc','bol-cheer',{g:.4*hearK(p,30)});x.st='off';x.left=L.map(q=>q.N);x.t=0;R.st='load';R.op.k=0;x.lv=0;x.n0++;}
-BRC.def({id:'rider',at:'park',n:'Ride operator',ic:IC,lv:2,secs:200,goal:30,start(S){const last=BZO.last,id=pick(Object.keys(KIND).filter(k=>k!==last)),R=R0(id);BZO.last=id;const x=S.x={R,D:desk(R),N:[],st:'load',lv:0,t:0,w:0,n0:0,in:0,sk:0,feel:0,last:.6};kit();x.old=R.st;if(R.st==='run'){/* the round it's on comes to its end now */x.wait=1;R.t=Math.min(R.t,4.4);}else R.op={k:0};BZP.base=null;},
+BRC.def({id:'rider',at:'park',n:'Ride operator',ic:IC,lv:2,secs:200,goal:26,start(S){const last=BZO.last,id=pick(Object.keys(KIND).filter(k=>k!==last)),R=R0(id);BZO.last=id;const x=S.x={R,D:desk(R),N:[],st:'load',lv:0,t:0,w:0,n0:0,in:0,sk:0,feel:0,last:.6};kit();x.old=R.st;if(R.st==='run'){/* the round it's on comes to its end now */x.wait=1;R.t=Math.min(R.t,4.4);}else R.op={k:0};BZP.base=null;},
   tick(S,dt,t){const x=S.x,R=x.R,K=KIND[R.id],Z=BZO;if(x.wait&&R.st==='load'){x.wait=0;R.op={k:0};}
     x.w-=dt;const q=(R.Q&&R.Q.L.length||0)+x.N.filter(N=>N.cmd&&N.cmd.go&&!N.rode).length*0;if(x.w<0&&q<7&&PPL.L.length<PPL.max-1&&S.left>10){x.w=x.n0?1.1:.55;come(S);}for(const N of x.N)if(N.bye)drop(N);x.N=x.N.filter(N=>!N.bye);if(x.wait)return;
     const o=R.op,L=seated(R);for(const q of L)if(q.N.belt==null||q.N.beltR!==x.n0){q.N.beltR=x.n0;q.N.belt=x.st==='load'&&Math.random()<.30+.07*S.hard?0:1;}
@@ -42691,7 +42703,7 @@ MEC_LD.splice(MEC_LD.length-1,0,mecOld,mecJunk,mecVents);
 /* what throws you up */
 const _m3a=new THREE.Vector3();MEC_TK.push((dt,t)=>{if(!fp||fp.sit||flight||fp.inRocket)return;const me=_m3a.copy(fp.p).multiplyScalar(R+(fp.y||0));if(fp.vy<=.2)for(const s of MEC.spring)if(s.p.distanceToSquared(me)<s.r*s.r&&t-s.t>.25){fp.vy=s.v;fp.dj=0;s.t=t;busIn('sfx',()=>sample('move-spring',{g:.5}));}for(const v of MEC.vent)if(v.up&&fp.vy<4&&v.p.distanceToSquared(me)<v.r*v.r*1.6){fp.vy=v.v;fp.dj=0;}});
 /* right click out here */
-function mecOpen(id){const q=MCHEST[id];if(!q||!state)return;state.mecC=state.mecC||{};if(state.mecC[id])return;state.mecC[id]=1;busIn('sfx',()=>{sample('mechanical-latch-heavy',{g:.5});sample('shimmer-short-soft',{g:.4,at:.25});});lootGive({...q});const N={bolts:'bolts',iron:'iron',chips:'chips',glass:'glass',gold:'gold',copper:'copper',rope:'rope',crystal:'crystals'};toast(Object.keys(q).map(k=>k==='credits'?`₵${q[k]}`:`${q[k]} ${N[k]||k}`).join(' · '),true);}
+function mecOpen(id){const q=MCHEST[id];if(!q||!state)return;state.mecC=state.mecC||{};if(state.mecC[id])return;state.mecC[id]=1;const lk=buffMul('loot'),o={};for(const k in q)o[k]=Math.round(q[k]*lk);/* lucky: twice as much */busIn('sfx',()=>{sample('mechanical-latch-heavy',{g:.5});sample('shimmer-short-soft',{g:.4,at:.25});});lootGive({...o});const N={bolts:'bolts',iron:'iron',chips:'chips',glass:'glass',gold:'gold',copper:'copper',rope:'rope',crystal:'crystals'};toast(Object.keys(o).map(k=>k==='credits'?`₵${o[k]}`:`${o[k]} ${N[k]||k}`).join(' · '),true);}
 MEC_USE.push((near,me)=>{for(const id of['old','junk']){const S=MEC.spots[id];if(!S||S.length&&S[0].p.distanceToSquared(me)>70*70)continue;for(const s of S){if(s.k==='chest'){if(!(state.mecC&&state.mecC[s.id]))near(s.p,1.9,{k:'chest',t:'Chest',s:'Open',go(){mecOpen(s.id);}},.8);}
   else if(s.k==='lamps'){if(MEC.ph<7&&(MEC.oldT||0)<MEC.t)near(s.p,1.6,{k:'lamps',t:'Old switch',s:'Pull',go(){MEC.oldT=MEC.t+150;busIn('sfx',()=>{sample('mechanical-switch-heavy',{g:.6});sample('bass-rumble-short',{g:.4,at:.2});});}});}
   else if(s.k==='whistle')near(s.p,1.7,{k:'whistle',t:'Works whistle',s:'Pull',go(){if((MEC.whT||0)>MEC.t)return;MEC.whT=MEC.t+4;busIn('sfx',()=>{sample('bol-horn',{g:.6,rate:.72});sample('lum-hiss',{g:.4});});MEC.toot=MEC.t;}});
@@ -43780,8 +43792,12 @@ const mcrHas=w=>{const W=mcrWant(w);return Object.keys(W).some(k=>CREATIVE||(pro
 function mcrReady(){if(!MEC.on)return;const t=mcrT0();mcrOn('phase');PW.card({t:'The Great Clockwork',n:`Phase ${(mcrS().phase||0)+1} is complete`,ic:'clock',acc:MCACC,gets:[(mcrS().phase||0)===9?'Wind the key':'Pull the lever']});}
 /* ================= the orders ================= */
 const mcrNice=n=>n>=200?Math.round(n/20)*20:n>=60?Math.round(n/10)*10:n>=20?Math.round(n/5)*5:Math.max(1,Math.round(n));
-/* a good for an order: mostly from the newest ranks, never raw stuff */
-function mcrGood(r,k,no=[]){const L=[];for(const g in MCF_GOODS){const q=MCF_GOODS[g];if((!q.tier&&k>1)||q.r>k||no.includes(g))continue;const a=k-q.r;L.push([g,a<=1?4:a<=3?2:.6]);}let s=0;for(const l of L)s+=l[1];let x=r()*s;for(const l of L){x-=l[1];if(x<=0)return l[0];}return L.length?L[0][0]:'ibar';}
+/* a good for an order. Most of the board is for what you make already, at most two orders ask for something new that your rank opens: with five orders for goods nobody can make yet, the board was dead for a quarter of an hour */
+const mcrMade=g=>!!mcfS().made[g]||!MCF_GOODS[g].tier&&mcfS().ln.some(l=>MCFD[l.n]&&MCFD[l.n].g===g),mcrDo=c=>c.rate?mcrMade(c.g):!c.need||Object.keys(c.need).every(mcrMade);
+function mcrGood(r,k,no=[]){const all=[];for(const g in MCF_GOODS){const q=MCF_GOODS[g];if((!q.tier&&k>1)||q.r>k||no.includes(g))continue;all.push(g);}const own=all.filter(mcrMade),off=PW.S('mecharis').k?.b?.off||[],news=off.filter(c=>!mcrDo(c)).length,nu=all.filter(g=>!mcrMade(g));
+ const from=own.length&&(!nu.length||news>=2||off.length-news<2||no.length&&mcrMade(no[0])||r()<.5)?own:nu.length?nu:all,L=from.map(g=>{const a=k-MCF_GOODS[g].r;return[g,a<=1?4:a<=3?2:.6];});let s=0;for(const l of L)s+=l[1];let x=r()*s;for(const l of L){x-=l[1];if(x<=0)return l[0];}return L.length?L[0][0]:'ibar';}
+/* a full board with fewer than two orders you could do: the oldest of the others goes, a new one comes. Orders for ore are for rank 1 only */
+{let t0=20;MCRTK.push(dt=>{if((t0-=dt)>0)return;t0=20;const B=PW.S('mecharis').k?.b;if(!B||!B.off)return;const raw=PW.rank('mecharis')>1?B.off.findIndex(c=>c.g&&MCF_GOODS[c.g]&&!MCF_GOODS[c.g].tier):-1;if(raw>=0){B.off.splice(raw,1);B.next=Date.now();PW.save();return;}if(B.off.length<5||B.off.filter(mcrDo).length>1||!Object.keys(mcfS().made).length)return;const i=B.off.findIndex(c=>!mcrDo(c));if(i>=0){B.off.splice(i,1);B.next=Date.now();PW.save();}});}
 const mcrPlu=(k,n)=>`${n} ${n===1&&RES1[k]||RESN[k]||k}`,MCWHO=['Captain Bilge','Captain Foghorn','Captain Lulu Funnel','Captain Pontoon','Captain Barnacle Bea'];
 function mcrOffer(r,k,mins,x=1,o={}){const P=PW.fair('mecharis',mins),g=mcrGood(r,k),w=MCF_GOODS[g].w,n=Math.max(1,mcrNice(P.cr/(2.2*w))),cr=Math.round(n*w*2.2*x/10)*10;return{ic:g,need:{[g]:n},pay:{cr,pts:Math.round(P.pts*x/5)*5},cap:Math.floor(r()*5),g,n,...o};}
 /* rare parts a captain leaves behind: a handful of what you can't make yet */
@@ -46132,7 +46148,7 @@ function dress(T){const add=(p,q,x,y,z,o={})=>{const m=INR.kit.mesh(INR.kit.geo(
 function her(){const C0=TOON.cfg;TOON.cfg={...C0,lskin:'#e9e4d6',lshoe:'#1a1a1c',mouth:'smile',leye:'white',hat:'none',top:'none'};let T=null;try{T=newToon();dress(T);}finally{TOON.cfg=C0;}T.root.visible=false;scene.add(T.root);return T;}
 const stand=(o,d,y,f,dy=0)=>{const u=_a.copy(d).normalize(),z=_b.copy(f).addScaledVector(u,-f.dot(u)).normalize(),x=_c.crossVectors(u,z);o.position.copy(u).multiplyScalar(R+y+dy);o.quaternion.setFromRotationMatrix(_m.makeBasis(x,u,z));};
 /* ================= the run ================= */
-const run=()=>6*(skillHas('e2')?1.25:1)*buffMul('speed'),LV=[null,{v:.83,g:2,n:14},{v:.86,g:3,n:16},{v:.89,g:3,n:18},{v:.915,g:3,n:21,back:1},{v:.94,g:3,n:30,back:1}],GR=['Her cap','The sack','Her collar'];
+const run=()=>6*(skillHas('e2')?SKX.run:1)*buffMul('speed'),LV=[null,{v:.83,g:2,n:14},{v:.86,g:3,n:16},{v:.89,g:3,n:18},{v:.915,g:3,n:21,back:1},{v:.94,g:3,n:30,back:1}],GR=['Her cap','The sack','Her collar'];
 const list=lv=>{const q=LV[lv],H=INRX.CH.slice(0,99);if(q.back)H.reverse();return H.slice(0,Math.min(q.n,H.length));};INRX.list=list;
 let E=null;const el=()=>{if(E)return E;E=document.createElement('div');E.id='inrRoof';E.hidden=true;E.innerHTML='<div class="gr"></div><div class="hit"><kbd class="lc" aria-label="Left click"></kbd><b>Grab</b></div>';document.body.appendChild(E);return E;};
 const coinG=()=>INR.kit.geo(K=>{K.push();K.rx(Math.PI/2);K.lathe([[.001,-.022],[.15,-.022],[.17,0],[.15,.022],[.001,.022]],20,.95);K.lathe([[.001,-.028],[.095,-.028],[.095,.028],[.001,.028]],20,.62);K.pop();}),potG=()=>INR.kit.geo(K=>{K.lathe([[.001,-.16],[.10,-.16],[.145,.04],[.165,.04],[.165,.10],[.13,.10],[.001,.07]],16,.55);K.ball(0,.20,0,.055,.055,.055,.95);for(let i=0;i<6;i++){const a=i*1.047;K.ball(Math.sin(a)*.085,.20+Math.cos(a)*.085,0,.05,.05,.02,.82);}K.tube([[0,.06,0],[.01,.14,0]],.014,5,.15);}),barG=()=>INR.kit.geo(K=>{K.push();K.rz(Math.PI/2);K.lathe([[.001,-.42],[.27,-.42],[.34,-.18],[.355,0],[.34,.18],[.27,.42],[.001,.42]],20,.55);for(const y of[-.30,.0,.30])K.lathe([[.31+(y?0:.05),y-.03],[.325+(y?0:.045),y],[.31+(y?0:.05),y+.03]],20,.14);K.pop();}),birdG=()=>INR.kit.geo(K=>{K.ball(0,0,0,.075,.07,.13,.80);K.ball(0,.07,.11,.05,.05,.055,.62);K.ball(0,.065,.17,.014,.012,.03,.15);for(const e of[-1,1])K.ball(e*.11,.03,-.01,.12,.012,.07,.9);K.ball(0,0,-.17,.045,.012,.08,.35);});
@@ -65002,7 +65018,7 @@ WPN.fpTick=(dt,id)=>fpTick(dt,id);const fpTick=(dt,id)=>{const W=id&&WPN.W[id];i
 const can=()=>fp&&!fp.inRocket&&!fp.dive&&!fp.sit&&!fp.hs&&!fp.board&&!fp.swim&&!fp.wr&&!fp.roll&&!flight&&!scope&&!dlg&&!NEED.trip&&!VIT.down&&!VIT.use;
 WPN.can=can;
 const airH=()=>fp.y!=null?fp.y-groundH(_p[10].copy(fp.p).normalize()):0;
-const cost=v=>{if(NEED.st==null)NEED.st=staMax();if(NEED.st<Math.min(8/3,v/3))return needSwing();staUse(v*(skillHas('m2')?.5:1));return true;};
+const cost=v=>{if(NEED.st==null)NEED.st=staMax();if(NEED.st<Math.min(8/3,v/3))return needSwing();staUse(v*(skillHas('m2')?SKX.swing:1));return true;};
 const snap=(W,A,out)=>{/* the pose right now, to start the next one from */const c=fp.tp&&TOON.av&&TOON.av.wp&&TOON.av.wp.cx||VM.cx||{t:0,ph:0,amp:0,run:0,air:0};carryV(W,c,_car);if(A&&A.at)poseAt(W,A.at,A.t,A.from,_car,out,A);else out.set(_car);out[F.bn]=0;out[F.sy]=out[F.sx]=1;return out;};
 const FR=[new Float32Array(N),new Float32Array(N)];let fri=0;
 const _fw=V(),_up=V(),_a=V(),_b=V(),_c=V(),_d=V(),_e=V();
@@ -67028,6 +67044,47 @@ const _t={p:V(),u:V(),f:V(),v:null,pole:V(),w:0};
   if(!CAR.on&&fp&&!fp.hs){const a=carLidAt();if(a){const F=a.w==='hood'&&frOf(state.items[a.key].fid),n=F?F.s.filter(Boolean).length:0;el.innerHTML=a.w==='hood'?`<b>Boot</b> · ${n} of ${FR_BOX.beetle.sl}<div class="keys"><span>${rc}Open</span></div>`:`<b>Engine</b><div class="keys"><span>${rc}Open</span></div>`;el.classList.add('on');return;}}return t0(el);};
  if(typeof lotCamWanted==='function'){const w0=lotCamWanted;lotCamWanted=function(){return isLid()?false:w0();};}}
 }
+/* ---------- a lift for the neighbour (13zy-car-lift) ---------- driving slowly round New Home (nhome), now and then Pip stands at the roadside with a thumb out (only once you've met).
+   Stop beside Pip: in through the right-hand door, onto the seat beside you (on the back seat if your companion sits there); a mark with an arrow and the metres shows where to; stop there and Pip pays and waves. Drive on instead and nothing happens.
+   LFT.on: 0 · hail · walk (to the door) · in · ride · out · bye. LFT.o what pipPose needs {P, d, f, spd, act, say, look}. While riding the puppet hangs on the car itself (metres in its frame). Money: LFT.pay, never in creative mode. Nothing is saved.
+   When: LFT.left seconds of slow driving until the next (counted in 13zy-car-scenic, never together with the ducks). Test: LFT.start() now, LFT.to where to. */
+var LFT={on:0,left:210,o:null};
+{
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),_a=V(),_b=V(),_c=V(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),cl=(x,a,b)=>Math.max(a,Math.min(b,x)),ss=x=>{x=cl(x,0,1);return x*x*(3-2*x);},pk=L=>L[Math.floor(Math.random()*L.length)];
+const EVERY=[420,840],FRONT=[-.31,.285,-.20],BACK=[-.27,.27,-.92],SK=.76,DOOR=[-1.28,-.35],m2=(a,b)=>a.angleTo(b)*R,snd=(n,o)=>{try{busIn('npc',()=>sample(n,o));}catch(e){}},noise=n=>{try{carNoise(n);}catch(e){}};
+const HI=['Going my way? I don\'t have a way! Any way!','My rocket\'s out of puff! Room for a small one?','A CAR! I knew the thumb worked!'],GO=['Over there, please! I left my sandwich!','That way! There\'s a cloud I want to say hello to.','To the flag! I can wave at everything from here!'],BYE=['That was FAST! Thank you!','Best seat I ever sat on! And I\'ve sat on a cow!','Same time next... whenever!'];
+let SEAT=FRONT;const okTo=()=>{try{return here()==='nhome'&&(CREATIVE||!!PIP.S().met)&&!PIPV.on&&typeof FOLK!=='undefined'&&!!FOLK.pip;}catch(e){return false;}};
+const clear=(d,r=.6)=>{if(waterDist(d)<.6||groundH(d)>1.2)return false;const y=groundH(d),[e1,e2]=basisAt(d);for(let i=0;i<5;i++){const p=_c.copy(d).multiplyScalar(R);if(i)p.addScaledVector(i<3?e1:e2,(i%2?1:-1)*r);p.normalize();if(CAR.api.near(()=>fpBlocked(p,y))>0)return false;}return true;};
+/* where to: beside a painted road if there is one, else any open ground, a good way off */
+const goal=from=>{const L=[];if(pathOk())for(const s of state.paths||[])if(!s.e&&s.w>=1.6)for(const p of pathUnpack(s.p)){const l=m2(p,from);if(l>28)L.push(p.clone().normalize());}
+ for(let i=0;i<30;i++){let d;if(L.length&&i<18)d=pk(L).clone();else{const[e1,e2]=basisAt(from),a=Math.random()*6.283,l=cl(34+Math.random()*34,0,R*2.2)/R;d=from.clone().multiplyScalar(Math.cos(l)).addScaledVector(e1,Math.sin(l)*Math.cos(a)).addScaledVector(e2,Math.sin(l)*Math.sin(a)).normalize();}
+  if(waterDist(d)<1.6||groundH(d)>1||m2(d,from)<24)continue;let ok=1;const y=groundH(d);for(const id in state.lots)if(m2(V(...state.lots[id].c).normalize(),d)<Math.max(state.lots[id].w,state.lots[id].h)*T*.6)ok=0;for(const k in state.items){const r=state.items[k];if(ok&&r.p&&!r.lot&&r.type!=='wplant'&&r.type!=='pebble'&&r.type!=='stick'&&k!==CAR.on?.key){_a.set(...r.p);if(_a.angleTo(d)*R<1.7)ok=0;}}if(ok)return d;}return null;};
+const pup=()=>{if(LFT.o)return LFT.o;const P=new Pup(FOLK.pip,{k:1.12});P.g.userData.lsw=LIT.sw;P.g.visible=false;return LFT.o={P,d:V(0,1,0),f:V(0,0,1),spd:0,act:'idle',mood:.9,say:0,look:null,set(q){LFT.o.d.copy(q).normalize();}};};
+const mark=on=>{if(on&&!LFT.mk){LFT.own=!PW.W.nhome;LFT.mk=PW.mark('nhome',()=>LFT.on==='ride'&&LFT.to?[{at:_b.copy(LFT.to).multiplyScalar(R+groundH(LFT.to)+1.5).clone(),ic:'hand',c:'#ff9a3c',edge:1,far:1e9,dist:1}]:null);}else if(!on&&LFT.mk){LFT.mk.off();LFT.mk=null;if(LFT.own)delete PW.W.nhome;}};
+const doorR=k=>{const Q=CAR.on;k=cl(k,0,1);if(Q&&LFT.dk!==k&&!(CM.k&&CM.go)){LFT.dk=k;try{Q.C.set({doorR:k});}catch(e){}}};
+const local=(x,z,out)=>{const o=CAR.on.o;return out.set(x,0,z).applyQuaternion(o.quaternion).add(o.position).normalize();};
+const end=puff=>{const o=LFT.o;if(o){if(puff&&o.P.g.visible)try{pBits(o.d.clone().multiplyScalar(R+groundH(o.d)+.6),8,['#fff6e0','#e8dcc0'],{puff:1,r:.3,up:.9,out:.6,s:.10,T:.8});}catch(e){}o.P.g.visible=false;o.P.g.removeFromParent();}if(CAR.on)doorR(0);mark(0);LFT.on=0;LFT.st=null;CAR.lift=null;LFT.left=EVERY[0]+Math.random()*(EVERY[1]-EVERY[0]);};
+LFT.stop=end;
+LFT.start=()=>{if(LFT.on||!CAR.on||!okTo())return false;const A=CAR.api,z0=9+Math.abs(CAR.v)*.7;for(const[x,z]of[[-2.7,z0],[-3.2,z0+1.5],[-2.5,z0+3],[-3.6,z0+2],[2.8,z0]]){const d=A.dirAt(x,z,V());if(!clear(d)||Math.abs(groundH(d)-CAR.y)>.8)continue;const to=goal(d);if(!to)continue;const o=pup();o.d.copy(d);o.f.copy(A.U).sub(d);o.act='idle';o.say=0;o.spd=0;o.look=null;scene.add(o.P.g);o.P.g.scale.setScalar(o.P.k);Object.assign(LFT,{on:'hail',t:0,to,st:state,hi:0,dk:0});return true;}return false;};
+/* the thumb: arm out to the road, up and down with hope; the other hand holds on to nothing in particular */
+const thumb=(T,P,t)=>{const u=Math.sin(t*4.4);P.H(T,1,.90,-.06+.13*u,.30);T.ri=1;T.rf=1;T.rt=-.6;T.rbx=.2;T.rby=-1;T.rbz=0;T.ra=.42;T.sm=1;T.br=.7;T.hz=.10*Math.sin(t*2.2);T.lz=-.06;T.by=-.012*Math.abs(u);};
+const sit=(T,P,t)=>{ACT.sit(T,P,t);const s=Math.sin(t*1.7);T.lz=cl((CAR.v*CAR.w)*-.02,-.18,.18);T.hy=.75*Math.sin(t*.43)+.2*s*.4;T.hx=-.04;T.sm=1;T.br=.5;};
+const pose=(o,kind,dt,t)=>{const P=o.P;if(kind){const T=P.rest(P.T);P.tilt=0;P.spd=0;kind(T,P,t);if(o.say>0){ACT.talk(T,P,t);P.say=.9;if(kind===thumb)thumb(T,P,t);}else P.say=0;if(o.look&&kind!==sit)pipLook(P,o.look);}else pipPose(o,dt,t);{/* a thumb you can see from the car */const k=kind===thumb?1.5:1;P.sc('tR',k,k,k);}P.step(Math.min(.05,dt));};
+const talk=(o,L,s=2.6)=>{const x=pk(L);o.say=s;try{cinSub('Pip',x,s);}catch(e){}};
+const step=dt=>{const o=LFT.o,P=o.P,Q=CAR.on,t=performance.now()/1000;LFT.t+=dt;if(LFT.st!==state||flight||!fp){end(0);return;}if(o.say>0)o.say-=dt;
+ /* got out, or the car is gone: Pip stands beside it */if(!Q||Q.ph!=='drive'){if(LFT.on==='ride'||LFT.on==='in'||LFT.on==='out'&&P.g.parent!==scene){const w=P.g.getWorldPosition(_a).clone(),f=V(0,0,1).applyQuaternion(P.g.getWorldQuaternion(_q));scene.add(P.g);o.d.copy(w).normalize();const X=V().crossVectors(o.d,f).normalize();for(const x of[-1.4,1.5,-2.2]){_b.copy(o.d).multiplyScalar(R).addScaledVector(X,x).normalize();if(fpBlocked(_b,groundH(_b))<=0){o.d.copy(_b);break;}}o.f.copy(f);mark(0);LFT.on='bye';LFT.t=0;}else if(LFT.on==='walk'){LFT.on='bye';LFT.t=0;}}
+ const v=Q?Math.abs(CAR.v):0,D=m2(o.d,fp.p),riding=LFT.on==='ride';
+ if(LFT.on==='hail'){o.look=_c.copy(fp.p).multiplyScalar(R+(fp.y||0)+.9);pipTurn(o,fp.p,dt,5);if(D<9&&!LFT.hi){LFT.hi=1;talk(o,HI);}if(Q&&v<.35&&D<5.2&&D>.5){LFT.on='walk';LFT.t=0;}else if(D>34||LFT.t>70){end(D<40);return;}}
+ else if(LFT.on==='walk'){local(DOOR[0],DOOR[1],_b);const l=m2(o.d,_b);if(v>1.2||LFT.t>7){LFT.on='hail';LFT.t=20;o.spd=0;}else if(l<.12){o.spd=0;o.f.set(1,0,0).applyQuaternion(Q.o.quaternion);SEAT=CM.k?BACK:FRONT;LFT.on='in';LFT.t=0;noise('latch');noise('open');}
+  else{/* round the car, not through it */const q=_a.copy(o.d).multiplyScalar(R).sub(Q.o.position).applyQuaternion(_q.copy(Q.o.quaternion).invert());if(q.x>-1.05)local(Math.abs(q.z)<2.3?q.x:-1.5,q.z>-.2?2.5:-2.6,_b);o.spd=2.1;pipTurn(o,_b,dt,9);o.d.applyAxisAngle(_c.crossVectors(o.d,_b).normalize(),Math.min(m2(o.d,_b),2.1*dt)/R).normalize();}}
+ else if(LFT.on==='in'||LFT.on==='out'){const inn=LFT.on==='in',J=.46,t0=.32,u=cl((LFT.t-t0)/J,0,1),k=inn?ss(u):1-ss(u);doorR(LFT.t<t0?LFT.t/t0:1-cl((LFT.t-t0-J)/.24,0,1));
+  if(P.g.parent!==Q.o){Q.o.add(P.g);}const y=groundH(local(DOOR[0],DOOR[1],_b))-CAR.y;P.g.position.set(DOOR[0]+(SEAT[0]-DOOR[0])*k,y*(1-k)+SEAT[1]*k+Math.sin(Math.PI*k)*.10,DOOR[1]+(SEAT[2]-DOOR[1])*ss(k*1.25-.25));P.g.quaternion.setFromEuler(_e.set(0,Math.PI/2*(1-ss(k*1.4-.4))*(inn?1:-1),0));P.g.scale.setScalar(P.k*(1-(1-SK)*k));
+  if(LFT.t>t0+J+.24){noise('slam');doorR(0);CAR.vy-=.3;if(inn){LFT.on='ride';LFT.t=0;LFT.len=m2(LFT.to,fp.p);mark(1);talk(o,GO);}else{local(DOOR[0],DOOR[1],o.d);o.f.set(-1,0,0).applyQuaternion(Q.o.quaternion);scene.add(P.g);LFT.on='bye';LFT.t=0;LFT.paid=1;const cr=LFT.pay=cl(Math.round(LFT.len*1.4/5)*5,40,120);talk(o,BYE);if(!CREATIVE){state.credits=(state.credits||0)+cr;PW.float(o.d.clone().multiplyScalar(R+groundH(o.d)+1.7),'+₵'+fmt(cr));snd('money-coin-stack',{g:.3});renderTray();save();}if(profile.needs)needAdd('cozy',6);}}}
+ else if(riding){const l=m2(LFT.to,CAR.p);if(l<6&&v<.5){LFT.on='out';LFT.t=0;mark(0);noise('latch');noise('open');}else if(LFT.t>600){LFT.on='out';LFT.t=0;mark(0);}P.g.position.y=SEAT[1]+cl((CAR.sus?(CAR.sus[2]+CAR.sus[3])*.10:0),-.01,.02);}
+ else if(LFT.on==='bye'){o.spd=0;o.act='wave';o.look=_c.copy(fp.p).multiplyScalar(R+(fp.y||0)+.9);pipTurn(o,fp.p,dt,5);if(LFT.t>5&&(D>14||LFT.t>12)){end(1);return;}}
+ const loose=P.g.parent===scene;if(loose)pupPut(P,o.d,groundH(o.d),o.f,R);CAR.lift=loose?o:null;o.p=o.d;o.o=P.g;P.g.visible=loose?camera.position.distanceTo(P.g.position)<45:true;if(P.g.visible)pose(o,LFT.on==='hail'?thumb:loose?null:LFT.on==='ride'?sit:LFT.on==='in'||LFT.on==='out'?(T,P,t)=>{const k=P.g.position.x>-.8;if(k)ACT.sit(T,P,t);}:null,dt,t);};
+let bad=0;{const u0=updateCamera;updateCamera=function(dt){if(LFT.on&&!bad)try{step(Math.min(dt,.1));}catch(e){bad=1;try{end(0);}catch(x){}console.error('a lift',e);}u0(dt);};}
+}
 /* ---------- your companion rides along (12q5b: the marmot or the alien) ----------
    He runs to the right-hand door, it flies open, he hops onto the seat and stands at the window, looking out: leans into the bends, bounces on the bumps, looks at you when you hoot. When you get out he hops out too.
    CM {k who, a 0 outside .. 1 on the seat, go +1 in / -1 out, d the door}. Too far off, or a wall beside that door: he's simply there with a pop. His place is ours only while CM.k is set; afterwards 12q5b goes on from where he landed. */
@@ -67243,9 +67300,9 @@ const walk=dt=>{if(W.st!==state||!CAR.on){stop();return;}W.t+=dt;const me=CAR.on
 let sunT=0,sunK=0;const sunset=dt=>{const A=CAR.api,S=_a.copy(sunDir),e=S.dot(A.U),quiet=Math.abs(CAR.v)<.15&&fp.tp&&home()&&!CAR.keys.size&&CAR.hit.t>.5;const low=e>-.10&&e<.22&&sunFalls;if(!quiet||!low||CAR.lt<3){sunT=0;sunK=Math.max(0,sunK-dt);return;}sunT+=dt;if(sunT<2)return;sunK=Math.min(1,sunK+dt*.25);const w=Math.atan2(S.dot(A.X),S.dot(A.F));CAR.ly+=Math.atan2(Math.sin(w-CAR.ly),Math.cos(w-CAR.ly))*Math.min(1,dt*.55*sunK);CAR.lp+=(.10-CAR.lp)*Math.min(1,dt*.4*sunK);if(profile.needs)needAdd('cozy',dt/6);};
 let sunFalls=false,eT=0,e0=0;const watch=dt=>{if((eT-=dt)>0)return;eT=1;const e=sunDir.dot(CAR.api.U);sunFalls=e<e0+1e-5;e0=e;};
 /* ---- every frame ---- */
-let bad=0;const tick=dt=>{if(W)walk(dt);if(!driving())return;if(CAR.on&&!(K&&K[1]&&M)){/* the shapes, one a frame, while he's sitting down */kinds();return;}watch(dt);sunset(dt);if(W||!home())return;const v=Math.abs(CAR.v);if(v>.8&&v<SLOW&&CAR.v>0){left-=dt;if(left<0)left=start()?EVERY[0]+Math.random()*(EVERY[1]-EVERY[0]):4;}};
+let bad=0;const tick=dt=>{if(W)walk(dt);if(!driving())return;if(CAR.on&&!(K&&K[1]&&M)){/* the shapes, one a frame, while he's sitting down */kinds();return;}watch(dt);sunset(dt);if(W||LFT.on||!home())return;const v=Math.abs(CAR.v);if(v>.8&&v<SLOW&&CAR.v>0){/* somebody at the roadside (13zy-car-lift) */if((LFT.left-=dt)<0&&!LFT.start())LFT.left=5;if(LFT.on)return;left-=dt;if(left<0)left=start()?EVERY[0]+Math.random()*(EVERY[1]-EVERY[0]):4;}};
 {const u0=updateCamera;updateCamera=function(dt){if(!bad&&fp&&state&&!flight)try{tick(Math.min(dt,.1));}catch(e){bad=1;try{stop();}catch(x){}console.error('out for a drive',e);}else if(W&&(!fp||flight))stop();u0(dt);};}
-window.carScenicDev={ducks:()=>{while(!kinds());stop();return start();},stop,get W(){return W;},D,sun:()=>[sunT,sunK,sunFalls,CAR.ly],kinds};
+window.carScenicDev={ducks:()=>{while(!kinds());stop();LFT.on&&LFT.stop(0);return start();},stop,get W(){return W;},D,sun:()=>[sunT,sunK,sunFalls,CAR.ly],kinds};
 }
 /* ---------- what the car sounds like ----------
    Files: sounds/car-*.mp3, made by tools/cars/sounds.py (its header says how; the loops' lengths are its LEN lines: LOOP below).
@@ -67371,7 +67428,7 @@ const BEINGS=()=>{L.length=0;const on=o=>o&&o.visible&&o.parent;
  if(alienP&&alien&&alien.visible&&PET.carry!=='alien'&&!compWith('alien'))add1('alien',alienP,d=>{alienP.copy(d);SQ.dart=null;SQ.mode='stand';SQ.t=1.4;SQ.last=null;},alien);
  if(MONKEY.p&&on(MONKEY.g))add1('monkey',MONKEY.p,d=>{MONKEY.p.copy(d);MONKEY.walk=false;MONKEY.t=2.2;},MONKEY.g);
  if(typeof PIPY!=='undefined'&&PIP.on&&PIPY.P)add1('pip',PIPY.d,d=>PIPY.d.copy(d),PIPY.P.g);if(typeof PIPV!=='undefined'&&PIPV.on&&PIPV.P)add1('pipv',PIPV.d,d=>PIPV.d.copy(d),PIPV.P.g);
- const folk=S=>{for(const N of S)if(N.p&&(N.on===undefined||N.on)&&!N.seat)add1(N,N.p,d=>{const l=N.p.length();N.p.copy(d).multiplyScalar(l>2?l:1);},null);};if(BOL.on)folk(PPL.L);else if(NCP.on)folk(NCP.L);/* what crosses the road (13zy-car-scenic) */if(CAR.walk)for(const D of CAR.walk)add1(D,D.p,D.set,D.o);return L;};
+ const folk=S=>{for(const N of S)if(N.p&&(N.on===undefined||N.on)&&!N.seat)add1(N,N.p,d=>{const l=N.p.length();N.p.copy(d).multiplyScalar(l>2?l:1);},null);};if(BOL.on)folk(PPL.L);else if(NCP.on)folk(NCP.L);/* what crosses the road (13zy-car-scenic) */if(CAR.walk)for(const D of CAR.walk)add1(D,D.p,D.set,D.o);if(CAR.lift)add1(CAR.lift,CAR.lift.p,CAR.lift.set,CAR.lift.o);return L;};
 const free=d=>waterDist(d)>.35&&Math.abs(gy(d)-CAR.y)<1.2&&!(CAR.api.near(()=>fpBlocked(d,gy(d)))>0);
 const at=(x,z,o)=>CAR.api.dirAt(x,z,o);
 const jump=(B,to,h,T)=>{HOP.set(B.k,{t:0,T,a:B.p.clone().normalize(),b:to.clone(),h,o:B.o});if(B.o&&hearK(B.o.position,14)>.02)busIn('npc',()=>sample(h>1?'whoosh-medium-soft':'whoosh-fast-soft',{g:.16,rate:1.2+Math.random()*.3}));};
@@ -67406,6 +67463,92 @@ const _sz=new THREE.Vector2(),seeTick=()=>{const W=CTU.uCr.value;if(!own()||!fp.
 const gS=guard('see',seeTick),gG=guard('grip',()=>{CAR.gk=own()?gripNow():1;}),gD=guard('dirt',dirtTick),gR=guard('rain',rainTick),gW=guard('weather',weatherTick),gL=guard('in the way',hopLook),gH=guard('hop',hopTick),gB=guard('bump',hitTick),gU=guard('lift',liftAll);
 {const u0=updateCamera;updateCamera=function(dt){u0(dt);if(!fp||!state||flight)return;gG();gD(dt);gW(dt);gR(dt);gL(dt);gH(dt);gB(dt);};const l0=lightTick;lightTick=function(dt){gS();if(HOP.size)gU();return l0(dt);};}
 window.carLifeDev={HOP,BEINGS,add,GRIP,get inside(){return inside;}};
+}
+/* ---------- the Diary knows it all (13zy-diary-all) ----------
+   The completionist's game: a Collections section in the Diary (12t) with everything there is to find, planet by planet, n of m, and a total for the whole game.
+   Nothing is collected here that a planet already keeps: its album (PW.def's `album`, 12zw) is shown as it is. DCO.more[world] = [()=>({g:'Machines', L:[{n name, ic icon, got}]})] adds what a planet keeps in its own way;
+   a new collection of a planet = its album (then it's here by itself) or a row in DCO.more.
+   What nobody kept until now is noted in profile.diary.k {'dish:f_pizza': when} by DCO.note(key), looked at every 2 s (DCO.look): dishes, crops, perfect seeds, potions, seasons and weather.
+   DCO.sum() = everything counted {n, m, W:[{w,n,m,G}], S:{p,c,t,r,ach}}; kept for a second, worked out only while the Diary is open or a milestone is looked for (every 10 s).
+   Icons that have to be drawn by the graphics card (an `ic` that is a function) come one at a time once the page is open. */
+var DCO={more:{},w:'all',c:null,ct:0,pic:new Map(),q:[],t:0,lt:0};
+{const sv=(d,f)=>`<svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#14112b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="${f||'none'}">${d}</g></svg>`;
+const I=DCO.IC={
+ all:sv('<path d="M4 9h24v18H4z" fill="#d9a35c"/><path d="M4 9l3-5h18l3 5M4 15h24M12 9v18M20 9v18"/><circle cx="8" cy="21" r="2" fill="#ffd84a"/><path d="M14 23l2-4 2 4z" fill="#6fd37a"/><path d="M22.500 19h3v4h-3z" fill="#e4574a"/>'),
+ spring:sv('<path d="M16 29V15M16 24c-6 0-8-3-8-6 5 0 8 2 8 6z" fill="#6fd37a"/><g fill="#ffa8c8"><circle cx="16" cy="6" r="3"/><circle cx="12" cy="9" r="3"/><circle cx="20" cy="9" r="3"/><circle cx="13.500" cy="13" r="3"/><circle cx="18.500" cy="13" r="3"/></g><circle cx="16" cy="10" r="2.500" fill="#ffd84a"/>'),
+ summer:sv('<circle cx="16" cy="16" r="6.500" fill="#ffd84a"/><path d="M16 3v3M16 26v3M3 16h3M26 16h3M7 7l2 2M23 23l2 2M25 7l-2 2M7 25l2-2"/>'),
+ autumn:sv('<path d="M16 28V13" /><path d="M16 23l-9 1 2-5-5-3 5-2-1-6 5 3 3-7 3 7 5-3-1 6 5 2-5 3 2 5z" fill="#e8823a"/>'),
+ winter:sv('<path d="M16 3v26M5 9.500l22 13M27 9.500l-22 13M12.500 5.500L16 9l3.500-3.500M12.500 26.500L16 23l3.500 3.500" stroke="#3f8fc8"/>'),
+ rain:sv('<path d="M8 17a5 5 0 0 1 1-9.500 7 7 0 0 1 13 1.500 4.500 4.500 0 0 1 1 8z" fill="#c4d2e4"/><path d="M10 21l-2 5M16 21l-2 5M22 21l-2 5" stroke="#3f8fc8"/>'),
+ storm:sv('<path d="M8 16a5 5 0 0 1 1-9.500 7 7 0 0 1 13 1.500 4.500 4.500 0 0 1 1 8z" fill="#8a90a8"/><path d="M17 15l-5 7h4l-2 7 7-9h-4l3-5z" fill="#ffd84a"/>'),
+ snow:sv('<circle cx="16" cy="22" r="6.500" fill="#fff"/><circle cx="16" cy="11.500" r="4.800" fill="#fff"/><path d="M11 7.500h10M13 7V3h6v4" fill="#4a4a62"/><path d="M14.500 11v.1M17.500 11v.1M16 20v.1M16 24v.1" stroke-width="2.600"/>'),
+ fog:sv('<path d="M5 9h16M9 14h18M4 19h18M10 24h16" stroke="#8a96aa" stroke-width="3.400"/>'),
+ wind:sv('<path d="M3 12h16a4 4 0 1 0-4-4M3 17h22a4 4 0 1 1-4 4M3 22h11a3 3 0 1 1-3 3" stroke="#4a8a9a"/>'),
+ fish:sv('<path d="M4 16c5-8 14-8 19 0-5 8-14 8-19 0z" fill="#5fc4d8"/><path d="M22 16l7-5v10z" fill="#5fc4d8"/><path d="M9.500 14.500v.1" stroke-width="3"/>'),
+ plant:sv('<path d="M16 29c-5-6 4-8 0-14s3-7 0-12M16 20c-6 0-8-3-8-6 5 0 8 2 8 6zM16 15c6 0 8-3 8-6-5 0-8 2-8 6z" fill="#5fc48a"/>'),
+ cog:sv('<path d="M14 3h4l.8 3.600 3.200 1.400 3.200-2 2.800 2.800-2 3.200 1.400 3.200 3.600.8v4l-3.600.8-1.400 3.200 2 3.200-2.800 2.800-3.200-2-3.200 1.400-.8 3.600h-4" transform="translate(-1 -2) scale(.95)" fill="none" stroke="none"/><circle cx="16" cy="16" r="8.500" fill="#e0a53a"/><circle cx="16" cy="16" r="3" fill="#fff"/><path d="M16 3v4.500M16 24.500V29M3 16h4.500M24.500 16H29M6.800 6.800L10 10M22 22l3.200 3.200M25.200 6.800L22 10M10 22l-3.200 3.200" stroke-width="3.600"/>'),
+ flame:sv('<path d="M16 3c1 6 8 8 8 16a8 8 0 0 1-16 0c0-4 3-5 3-9 3 1 4 3 4.500 5 1-3 1-8 .5-12z" fill="#ff9a3a"/><path d="M16 26a4 4 0 0 1-4-4c0-3 3-4 4-7 2 3 4 4 4 7a4 4 0 0 1-4 4z" fill="#ffe08a"/>'),
+ seal:sv('<path d="M11 19l-3 10 5-2 3 3 3-3 5 2-3-10" fill="#e4574a"/><circle cx="16" cy="13" r="9.500" fill="#ffd84a"/><path d="M11.500 13.500l3 3 6-6.500" stroke-width="3"/>')};
+const D=()=>{const d=diaryData();return d.k||(d.k={});},stat=()=>profile.pw||{};
+DCO.note=k=>{const d=D();if(d[k])return false;d[k]=Date.now();DCO.ch=1;DCO.ct=0;return true;};
+DCO.has=k=>!!D()[k];
+/* ---- what's looked at now and then: things in the bag, the sky over your head ---- */
+DCO.look=()=>{const R=profile.res||{};for(const k in PLATES)if(R[k]>0)DCO.note('dish:'+k);for(const k in VPOT)if(R[k]>0)DCO.note('pot:'+k);
+  for(const k in R)if(k[0]==='s'&&k[1]==='d'&&k[2]==='_'&&R[k]>0){const[,c,q]=k.split('_');if(SEED_T[c]){DCO.note('crop:'+c);if(q==='88888888')DCO.note('seed:'+c);}}
+  try{const h=ssnHere();if(h&&fp){const s=season(h);if(s)DCO.note('sky:'+s.key);const w=WX.ty,k=w==='shower'||w==='drizzle'?'rain':w==='storm'?'storm':w==='snow'||w==='blizzard'?'snow':w==='fog'?'fog':w==='wind'?'wind':'';if(k)DCO.note('sky:'+k);}}catch(e){}
+  if(DCO.ch){DCO.ch=0;saveProfile();}};
+const its=(p,o,n,ic)=>Object.keys(o).map(k=>({n:n(o[k],k),ic:ic(k),got:DCO.has(p+':'+k)}));
+const SKY=[['spring','Spring'],['summer','Summer'],['autumn','Autumn'],['winter','Winter'],['rain','Rain'],['storm','Thunder'],['snow','Snow'],['fog','Fog'],['wind','Gale']];
+DCO.more.nhome=[()=>({g:'Dishes',L:its('dish',PLATES,(p,k)=>p.n||p.name||nameOf(k),k=>k)}),
+  ()=>({g:'Potions',L:its('pot',VPOT,p=>p.n,k=>k)}),
+  ()=>({g:'Crops',L:its('crop',SEED_T,p=>p[0],k=>k)}),
+  ()=>({g:'S+ seeds',L:its('seed',SEED_T,p=>p[0],k=>k)}),
+  ()=>({g:'Seasons and weather',L:SKY.map(([k,n])=>({n,ic:I[k],got:DCO.has('sky:'+k)}))})];
+DCO.more.atlantis=[()=>{const S=(stat().atlantis||{}).note||{};return{g:'Field journal',L:[...Object.keys(ATX_NB),...Object.keys(ATX_PL).map(k=>'f_'+k)].map(k=>({n:(atxNB(k)||[k])[0],ic:k[1]==='_'?I.plant:I.fish,got:(S[k]||0)===7,part:!!S[k]}))};},
+  ()=>{const S=(stat().atlantis||{}).m||{};return{g:'Machines',L:ATX.L.map(m=>({n:m.n,ic:I.cog,got:!!S[m.id]}))};}];
+DCO.more.magic=[()=>{const P=profile.mag||{};return{g:'The four towers',L:['Garden Tower','Library','Clock','Observatory'].map((n,i)=>({n,ic:I.flame,got:!!(P.free||P.lit&&P.lit[i])}))};},
+  ()=>{const b=(profile.mag||{}).bw||{};return{g:"Zarza's recipes",L:Object.keys(MPOT).map(k=>({n:MPOT[k].n||nameOf(k),ic:k,got:!!b[k]}))};}];
+DCO.more.bolon=[()=>({g:'Licences',L:Object.keys(MGR_DEF).map(k=>({n:MGR_DEF[k].job,ic:I.seal,got:!!(profile.bolM&&profile.bolM[k]&&profile.bolM[k].st>=2)}))})];
+/* ---- counting ---- */
+DCO.order=()=>['nhome','pip','noir','mining','sparta','store','maze','atlantis','bolon','magic','mecharis'];
+DCO.name=w=>w==='nhome'?(profile.newHome&&profile.newHome.name||'New Home'):worldName(w);
+DCO.groups=w=>{const G=[],A=(stat()[w]&&stat()[w].k||{}).a||{},d=PW.W[w],by={};if(d)for(const a of d.album){const g=a.g||'Collection';if(!by[g])G.push(by[g]={g,w,L:[]});by[g].L.push({n:a.n,ic:a.ic,got:!!A[a.id],r:a.r});}
+  for(const f of DCO.more[w]||[])try{const g=f();g.w=w;G.push(g);}catch(e){if(!f.err){f.err=1;console.error('collections',w,e);}}
+  for(const g of G){g.m=g.L.length;g.n=g.L.reduce((n,x)=>n+(x.got?1:0),0);}return G;};
+/* a section of the book: only what can be found at all (planets nobody can fly to yet don't count) */
+const live=id=>{const w=STORY_WORLDS.find(q=>q.id===id);return!w||w.live;};
+DCO.sec=s=>{const L=diaryList(s).filter(e=>s!=='p'||live(e.id)),d=diaryData()[s==='h'?'c':s];return[L.filter(e=>d[e.id]).length,L.length];};
+DCO.sum=()=>{const t=performance.now();if(DCO.c&&t-DCO.ct<1000&&DCO.ct)return DCO.c;const o={n:0,m:0,W:[],S:{}};
+  for(const w of DCO.order()){const G=DCO.groups(w),q={w,G,n:0,m:0};for(const g of G){q.n+=g.n;q.m+=g.m;}o.W.push(q);o.n+=q.n;o.m+=q.m;}
+  for(const s of DIARY_SEC)if(s.id!=='k'){const q=DCO.sec(s.id);o.S[s.id]=q;o.n+=q[0];o.m+=q[1];}const a=[ACH.filter(x=>achGot(x.id)).length,ACH.length];o.S.ach=a;o.n+=a[0];o.m+=a[1];DCO.c=o;DCO.ct=t;return o;};
+/* what to do next: the groups you've begun with the least missing, one a planet */
+DCO.next=(k=4)=>{const L=[];for(const q of DCO.sum().W){const B=q.G.filter(g=>g.n&&g.n<g.m).sort((a,b)=>(a.m-a.n)/a.m-(b.m-b.n)/b.m)[0];if(B)L.push(B);}return L.sort((a,b)=>(a.m-a.n)-(b.m-b.n)).slice(0,k);};
+/* ---- the pages ---- */
+DIARY_SEC.push({id:'k',name:'Collections',icon:I.all,col:'#7a4a9a'});DY.sel.k=0;diaryData().k;
+{const nav=document.querySelector('#diary .dMarks');nav.insertAdjacentHTML('beforeend',`<button data-s="k" style="--c:#7a4a9a" title="Collections"><span>${I.all}</span><b>Collections</b></button>`);}
+const pc=(n,m)=>m?Math.floor(100*n/m):0,bar=(n,m)=>`<i class="dkB"><u style="width:${m?(100*n/m).toFixed(1):0}%"></u></i>`;
+/* an icon: at once if it's a drawing, else asked for and filled in */
+const icon=x=>{if(typeof x!=='function')return PW.ic(x);let k=DCO.pic.get(x);if(k!==undefined&&typeof k==='string')return k;if(k===undefined){k=DCO.pic.size+1;DCO.pic.set(x,k);DCO.q.push([x,k]);pump();}return`<s data-dq="${k}"></s>`;};
+let pt=0;const pump=()=>{if(pt||!DCO.q.length)return;pt=setTimeout(()=>{pt=0;if($('diary').hidden){return;}const[f,k]=DCO.q.shift();let h='';try{h=PW.ic(f());}catch(e){}DCO.pic.set(f,h||PW.IC.crate);document.querySelectorAll(`#diary [data-dq="${k}"]`).forEach(s=>s.outerHTML=DCO.pic.get(f));pump();},45);};
+DCO.pump=()=>pump();
+/* a planet's picture: its photo once you've been there, else as it's drawn on the map */
+const wPic=w=>{const p=diaryPic('p',{id:w});return p?`<img src="${p.url}" ${diaryData().p[w]?`data-pk="${p.k}" data-dk="0"`:''} alt="">`:'';};
+DCO.left=()=>{const o=DCO.sum(),row=(id,ic,nm,n,m)=>`<button class="dkR${DCO.w===id?' on':''}${n>=m&&m?' full':''}" data-k="${id}"><span>${ic}</span><b>${esc(nm)}</b>${bar(n,m)}<em>${n} / ${m}</em></button>`;
+  return`<h2>Collections</h2><p class="dCount">Found ${o.n} of ${o.m}</p><div class="dkL">${row('all',I.all,'Everything',o.n,o.m)}${o.W.map(q=>row(q.w,wPic(q.w),DCO.name(q.w),q.n,q.m)).join('')}</div>`;};
+DCO.right=()=>{const o=DCO.sum();if(DCO.w==='all'){const S=o.S,sn=s=>DIARY_SEC.find(x=>x.id===s).name,N=DCO.next();
+    return`<div class="dkT"><b>${pc(o.n,o.m)}%</b>${bar(o.n,o.m)}<em>${o.n} / ${o.m}</em></div>${DCO.miles?DCO.miles():''}<div class="dkS">${Object.keys(S).map(s=>`<button data-go="${s}"><b>${s==='ach'?'Achievements':sn(s)}</b><em>${S[s][0]} / ${S[s][1]}</em></button>`).join('')}</div>
+    ${N.length?`<h4>Nearly full</h4><div class="dkN">${N.map(g=>{const x=g.L.find(q=>!q.got);return`<button data-k="${g.w}"><span class="dkM">${icon(x.ic)}</span><b>${esc(g.g)}</b><small>${esc(DCO.name(g.w))}</small><em>${g.m-g.n} missing</em></button>`;}).join('')}</div>`:''}`;}
+  const q=o.W.find(x=>x.w===DCO.w)||o.W[0],d=PW.W[q.w],b=!!(stat()[q.w]&&stat()[q.w].k);
+  return`<div class="dkH">${wPic(q.w)}<div><h3>${esc(DCO.name(q.w))}</h3>${d&&b&&!CREATIVE?`<small>${esc(d.job||'Career')} · ${esc(d.ranks[PW.rank(q.w)-1].n)} · rank ${PW.rank(q.w)} / ${d.ranks.length}</small>`:''}${bar(q.n,q.m)}<em>${q.n} / ${q.m}</em></div></div>
+  ${q.G.map(g=>`<section class="dkG${g.n>=g.m?' full':''}"><h4>${esc(g.g)} <em>${g.n} / ${g.m}</em></h4><div>${g.L.map(x=>`<span class="${x.got?'got':x.part?'part':''}${x.r?' rare':''}"><i>${icon(x.ic)}</i><small>${x.got||x.part?esc(x.n):'???'}</small></span>`).join('')}</div></section>`).join('')}`;};
+const r0=diaryRender,q0=diaryRight;
+diaryRender=function(turn){if(DY.sec!=='k')return r0(turn);const l=$('dLeft'),y=l.scrollTop;document.querySelectorAll('#diary .dMarks button').forEach(b=>b.classList.toggle('on',b.dataset.s==='k'));l.innerHTML=DCO.left();l.scrollTop=turn?0:y;diaryRight();
+  if(turn)for(const el of[l,$('dRight')]){el.classList.remove('turn');void el.offsetWidth;el.classList.add('turn');}};
+diaryRight=function(){const r=$('dRight');r.classList.toggle('dkP',DY.sec==='k');if(DY.sec!=='k')return q0();const y=DCO.rw===DCO.w?r.scrollTop:0;DCO.rw=DCO.w;r.innerHTML=DCO.right();r.scrollTop=y;pump();};
+$('diary').addEventListener('click',e=>{if(DY.sec!=='k')return;const k=e.target.closest('[data-k]'),g=e.target.closest('[data-go]');if(k){DCO.w=k.dataset.k;document.querySelectorAll('#dLeft .dkR').forEach(b=>b.classList.toggle('on',b.dataset.k===DCO.w));diaryRight();sfx('pick');}
+  else if(g){sfx('pick');if(g.dataset.go==='ach'){closeDiary();openInv();pinTab('ach');}else{DY.sec=g.dataset.go;diaryRender(true);}}});
+const o0=openDiary;openDiary=function(){DCO.ct=0;try{DCO.look();}catch(e){console.error(e);}o0();pump();};
+const t0=diaryTick;diaryTick=function(dt){t0(dt);if((DCO.lt-=dt)>0)return;DCO.lt=2;try{DCO.look();}catch(e){if(!DCO.err){DCO.err=1;console.error(e);}}};
 }
 /* ---------- the factory drawn together (13zy) ----------
    Machines and belts of a kind share their shapes and materials, so what looks the same is drawn in one go: while the scene is being drawn (scene.onBeforeRender ... onAfterRender) every solid mesh of everything in FAC.nodes (and FBT.also) hands its place to one InstancedMesh a shape + material,
@@ -68396,7 +68539,7 @@ function flightCam(dt){const F=flight,M=F.mini;if(F.debris){debrisCam(F,dt);retu
   if(M.matrixWorldAutoUpdate)M.updateMatrixWorld(true);const Rf=M.userData.R,landW=M.localToWorld(F.landD.clone().multiplyScalar(Rf+landY(F.landD,F.dst)+.8));
   /* the route: straight up off this planet, round it if the other one is behind it, then straight down onto the landing spot (12l) */
   if(!F.path){const o0=keepOut(new V3(),R),o1=keepOut(M.position,Rf),sky=skyBalls(F.from,F.dest);F.path=safePath(F.eye,landW,[o0,o1,...sky],o0,o1);F.plan=[[new V3(),R+1.5],[M.position.clone(),Rf+1.5],...sky.map(o=>[o.c,o.R0*1.02+1.5])];
-    F.L=F.path.getLength();F.dur=FLIGHT_SEC;/* Warp cruise (12zs) */if(skillHas('e4'))F.dur*=.5;}
+    F.L=F.path.getLength();F.dur=FLIGHT_SEC;/* Warp cruise (12zs) */if(skillHas('e4'))F.dur/=SKX.warp;}
   F.t=Math.min(1,F.t+dt/F.dur);/* the engine: full power lifting off, eased back cruising, a landing burn coming in */try{rengSet(F.t<.15?1:F.t<.25?1-(F.t-.15)*3.5:F.t<.78?.65:F.t<.86?.65+(F.t-.78)*3.5:.93,.4);}catch(e){}const k=flightK(F.t,F.L);
   const p=F.path.getPointAt(k);
   domeCam(F,dt,p,k);if(FLY.on)flyHere();
