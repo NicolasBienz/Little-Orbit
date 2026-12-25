@@ -100,7 +100,7 @@ function facNear(){if(!fp||fp.inRocket||!avatar)return null;let best=null,bd=1e9
     /* the one you look at comes first, and from a bit further off (there's often a belt in between) */const lk=_fp.sub(P).normalize().dot(fp.f);if(d>=r&&lk<=.9)continue;const q=d-1.5*Math.max(0,lk)-(lk>.9?2:0);if(q<bd){bd=q;best=N;}}return best;}
 function facTip(N){const k=(t)=>`<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${t}</span></div>`,n=ITEM_BY[N.rec.type].name;
   if(facMakes(N.kind))return`<b>${n}</b> · making ${facRec(N.kind,N.rec).name.toLowerCase()}`+k('Choose what it makes');
-  if(N.kind==='loader')return`<b>${n}</b> · ${N.fed?'loading what comes in':'loading '+(FAC_GOODS[N.rec.res]||FAC_GOODS.stone).n.toLowerCase()}`+k('Choose what it loads');
+  if(N.kind==='loader')return`<b>${n}</b> · ${N.fed?'loading what comes in':'loading '+(FAC_GOODS[N.rec.res]||FAC_GOODS.stone).n.toLowerCase()+(!CREATIVE&&facLeave(N.rec)>0&&facLeave(N.rec)>=(profile.res[N.rec.res||'stone']||0)?' · keeps '+fmt(facLeave(N.rec))+(facLeave(N.rec)>(N.rec.kp||0)?' for orders':' in your bag'):'')}`+k('Choose what it loads');
   if(N.kind==='buf')return`<b>${n}</b> · ${(N.R.q||[]).length} of ${FAC_BUF}`+k('Look inside');
   if(N.kind==='smart')return`<b>${n}</b>`+k('Choose what goes where');return`<b>${n}</b>`+k('Choose which side goes first');}
 function facPanel(){let el=$('facPanel');if(!el){el=document.createElement('div');el.id='facPanel';el.className='facPanel';document.body.appendChild(el);
@@ -108,7 +108,7 @@ function facPanel(){let el=$('facPanel');if(!el){el=document.createElement('div'
       else if(p&&M){if(p.dataset.p==='-')delete M.rec.pr;else M.rec.pr=+p.dataset.p;try{commit();}catch(e){}sfx('pick');facOpen(M);}
       else if(e.target.closest('[data-take]')&&M){const n=(M.R.q||[]).length;for(const t of M.R.q||[])facBack(t,1);M.R.q=[];facKeep();saveProfile();try{renderInv();}catch(e){}if(n){toast(`${n} thing${n>1?'s':''} into your inventory`,true);sfx('pick');}facOpen(M);}
       else if(e.target.closest('[data-x]'))facClose();});
-    el.addEventListener('change',e=>{const M=FAC.open,s=e.target.closest('select[data-i],select[data-kp]');if(!M||!s)return;if(s.dataset.kp){if(+s.value)M.rec.kp=+s.value;else delete M.rec.kp;try{commit();}catch(e){}return;}const f=[...(M.rec.fl||['any','any','any'])];f[+s.dataset.i]=s.value;M.rec.fl=f;try{commit();}catch(e){}});}return el;}
+    el.addEventListener('change',e=>{const M=FAC.open,s=e.target.closest('select[data-i],select[data-kp]');if(!M||!s)return;if(s.dataset.kp){facKeepSet(M.rec,s.value);try{commit();}catch(e){}return;}const f=[...(M.rec.fl||['any','any','any'])];f[+s.dataset.i]=s.value;M.rec.fl=f;try{commit();}catch(e){}});}return el;}
 function facOpen(N){try{document.exitPointerLock();}catch(e){}const el=facPanel();FAC.open=N;const R=N.R,X='<button data-x="1" class="x">Close</button>',name=ITEM_BY[N.rec.type].name;
   if(FAC_KINDS[N.kind]?.open)return FAC_KINDS[N.kind].open(N,el);
   if(FAC_HOOK[N.kind]?.open)return FAC_HOOK[N.kind].open(N,el);
@@ -122,7 +122,9 @@ function facOpen(N){try{document.exitPointerLock();}catch(e){}const el=facPanel(
     el.innerHTML=`<h3>${name}</h3>`+(N.fed?'<p>A belt brings it things, so it loads those.</p>':'')+
       ks.map(k=>`<button data-f="${k}" class="${k===cur?'on':''}"><span class="fi">${ICON[k]||''}</span><b>${FAC_GOODS[k].n}</b>${CREATIVE?'':`<small>you have ${fmt(profile.res[k]||0)}</small>`}</button>`).join('')+(CREATIVE||N.fed?'':`<label class="fcr"><span>Leaves in the bag</span><select data-kp="1">${keepOpts(N.rec.kp)}</select></label>`)+X;}
   el.hidden=false;}
-/* a loader leaves so many of its goods in your bag (rec.kp), for orders and building */
-function keepOpts(v){v=v||0;return[...new Set([0,25,50,100,200,500,v])].sort((a,b)=>a-b).map(n=>`<option value="${n}"${n===v?' selected':''}>${n||'Nothing'}</option>`).join('');}
+/* a loader leaves so many of its goods in your bag (rec.kp), for orders and building. FAC_ORD, if there is one (13zy-mecharis-golden: on Mecharis), = goods → what the orders you took still want: a loader leaves at least that much, unless it was told to leave nothing (kp 0) */
+var FAC_ORD=null;const facOrd=()=>FAC_ORD&&FAC_ORD();function facLeave(rec){if(rec.kp===0)return 0;const o=facOrd();return Math.max(rec.kp||0,o&&o[rec.res||'stone']||0);}
+function keepOpts(v,x=''){const o=facOrd(),cur=v==null?(o?'o':0):v;return(o?`<option value="o"${cur==='o'?' selected':''}>What orders need</option>`:'')+[...new Set([0,25,50,100,200,500,+v||0])].sort((a,b)=>a-b).map(n=>`<option value="${n}"${n===cur?' selected':''}>${n||'Nothing'}${x}</option>`).join('');}
+function facKeepSet(rec,v){if(v==='o'||!+v&&!facOrd())delete rec.kp;else rec.kp=+v;}
 function facClose(){const el=$('facPanel');if(el)el.hidden=true;FAC.open=null;canvas.focus();try{lockPointer();}catch(e){}}
 addEventListener('keydown',e=>{if(FAC.open&&(e.code==='Escape'||e.code==='KeyE'||e.code==='Use')){e.preventDefault();e.stopImmediatePropagation();facClose();}},true);
