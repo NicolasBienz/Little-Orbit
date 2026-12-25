@@ -18,7 +18,7 @@ B.house=(n=99)=>{if(fp){fp.sit=null;fp.hs=null;}for(const k in state.items)if(st
  if(n>=60){/* a fence round the garden, a roof, a chimney */const f=(i,j,d)=>{state.walls[wk('tst',i,j,d,0)]={lot:'tst',i,j,d,l:0,style:B.fence||'fpicket'};};if(WALL_BY[B.fence||'fpicket'])for(let q=0;q<10;q++){f(q,0,0);if(q!==5)f(q,10,0);f(0,q,1);f(10,q,1);}
   B.keys.push(PUT('chbrick',2.5,5,0,{l:2}));const q=roofRect('tst',2,1,2,8,7);B.keys.push(PUT('roof',q.gx,q.gy,q.rot,{...q}));}
  rebuild();commit();setLvl(1,true);B.settle();return B.keys.length+' things'+(B.missing.length?', not there: '+B.missing:'');};
-/* until every shape and finish is made */B.settle=()=>{const R0=renderer.render;renderer.render=()=>{};let n=0;while(n++<1500&&(FINQ.length||STY.jobs&&STY.jobs.length))STEP(1,.05);renderer.render=R0;return n;};
+/* until every shape and finish is made */B.settle=()=>{const R0=renderer.render;renderer.render=()=>{};let n=0;while(n++<1500&&(n<36/* plants and stones look at how far off they are up to twice a second */||FINQ.length||STY.jobs&&STY.jobs.length))STEP(1,.05);renderer.render=R0;return n;};
 /* ---- counting: the sun's pass apart ---- */
 const inf=renderer.info,sh={c:0,t:0,ms:0};{const r0=renderer.shadowMap.render.b0||renderer.shadowMap.render;const f=renderer.shadowMap.render=function(a,b,c){const n=inf.render.calls,t=inf.render.triangles;r0.call(this,a,b,c);sh.c+=inf.render.calls-n;sh.t+=inf.render.triangles-t;};f.b0=r0;}
 const med=l=>[...l].sort((a,b)=>a-b)[l.length>>1];
