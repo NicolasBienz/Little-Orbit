@@ -113,7 +113,7 @@ function makeSlot(e,i){const G=BELT.G,g=new THREE.Group();g.position.set(slotX(i
   const model=beltModel(e);model.position.y=.27;g.add(model);
   const pick=new THREE.Mesh(G.ped.pick,G.ped.pickM);pick.position.y=.85;g.add(pick);
   const lab=document.createElement('div');lab.className='blab';
-  lab.innerHTML=`<b>${esc(e.name)}</b>${e.price?`<i>${esc(e.price)}</i>`:''}${e.sub?`<em>${esc(e.sub)}</em>`:''}${e.sell!=null?`<button data-act="sell:${e.sell}">Sell ₵${fmt(e.sellP)}</button>`:''}`;
+  lab.innerHTML=`<b>${esc(e.name)}</b>${e.price?`<i>${e.ph&&e.sell==null?e.ph:esc(e.price)}</i>`:''}${e.sub?`<em>${esc(e.sub)}</em>`:''}${e.sell!=null?`<button data-act="sell:${e.sell}">${e.apart&&!CREATIVE?'Take apart':'Sell ₵'+fmt(e.sellP)}</button>`:''}`;
   $('beltLabels').appendChild(lab);G.sc.add(g);
   const sl={e,i,g,ring,model,pick,lab,spin:Math.random()*6,lift:0,panel:!!model.userData.inner.children[0].userData.panel};pick.userData.slot=sl;return sl;}
 function beltRender(){if(!BELT)return;const B=BELT;

@@ -10,7 +10,7 @@ function copyWhy(kind,rec,def){if(!def||rec.bp)return'x';if(kind==='doors'||kind
 const copyCost=(kind,rec,def)=>kind==='items'?priceOf('items',rec)+sofaExtra(rec):def.price||0;
 const COPY_SVG='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><g stroke="#1b1520" stroke-width="1.7" stroke-linejoin="round"><path d="M8.2 3.4h9.1a2 2 0 0 1 2 2v9.9a2 2 0 0 1-2 2H8.2a2 2 0 0 1-2-2V5.4a2 2 0 0 1 2-2z" fill="#bfe9ff" transform="rotate(7 13 10)"/><path d="M5.6 6.9h8.7a1.9 1.9 0 0 1 1.9 1.9v9.9a1.9 1.9 0 0 1-1.9 1.9H5.6a1.9 1.9 0 0 1-1.9-1.9V8.8a1.9 1.9 0 0 1 1.9-1.9z" fill="#fff6dd"/><path d="M9.95 10.4v6.6M6.65 13.7h6.6" stroke-width="2.3" stroke-linecap="round"/></g></svg>';
 /* the icon for objIcons (05) */
-function copyBtn(sel,def,rec){const w=copyWhy(sel.kind,rec,def);if(w==='x')return'';const c=copyCost(sel.kind,rec,def);return`<button data-p="copy" class="copy" title="Copy${CREATIVE||!c?'':` · ₵${fmt(c)} each`}" aria-label="Copy">${COPY_SVG}</button>`;}
+function copyBtn(sel,def,rec){const w=copyWhy(sel.kind,rec,def);if(w==='x')return'';const c=copyCost(sel.kind,rec,def);return`<button data-p="copy" class="copy" title="Copy${CREATIVE||!c&&!def.parts?'':` · ${[c?'₵'+fmt(c):'',def.parts?prtTxt(def):''].filter(Boolean).join(' and ')} each`}" aria-label="Copy">${COPY_SVG}</button>`;}
 function copyThing(sel){const{kind,key}=sel,rec=kind==='items'?state.items[key]:kind==='doors'?state.doors[key]:state.windows?.[key],def=rec&&(kind==='items'?ITEM_BY:kind==='doors'?DOOR_BY:WIN_BY)[rec.type];if(!def)return;
   const why=copyWhy(kind,rec,def);if(why)return toast(why==='locked'?`${def.name} · not unlocked yet`:`${def.name} can't be copied`);const cost=copyCost(kind,rec,def),say=()=>toast(`${def.name} copied${CREATIVE||!cost?'':` · ₵${fmt(cost)} each`} · Esc puts it away`,true);
   if(kind==='doors'){const L={};for(const q of['fin','fr','hw','gl','flip'])if(rec[q]!=null)L[q]=rec[q];DOOR_LAST[rec.type]=L;doorType=rec.type;setTool('door');say();return;}
@@ -21,7 +21,7 @@ function copyThing(sel){const{kind,key}=sel,rec=kind==='items'?state.items[key]:
 function turnRot(rec){if(rec.lot)return(((rec.rot||0)*2)%8+8)%8;if(!rec.f)return 0;const d=new V3(...rec.p).normalize(),f0=cam.t.clone().negate();f0.addScaledVector(d,-f0.dot(d)).normalize();
   const a=Math.atan2(new V3().crossVectors(f0,new V3(...rec.f)).dot(d),f0.dot(new V3(...rec.f)));return((a/(Math.PI/4))%8+8)%8;}
 /* one of the copies has been put down (06): the next is in your hand already */
-function copyPut(mv,rec){const def=ITEM_BY[rec.type];state.credits-=mv.copy;if(def.grow)rec.t0=Date.now();if(cropTree(def.id))rec.yt=1;if(def.cat==='wild')rec.placed=1;if(SEED_T[rec.type])dnaOf(rec);}
+function copyPut(mv,rec){const def=ITEM_BY[rec.type];state.credits-=mv.copy;prtPay(def);if(def.grow)rec.t0=Date.now();if(cropTree(def.id))rec.yt=1;if(def.cat==='wild')rec.placed=1;if(SEED_T[rec.type])dnaOf(rec);}
 /* ---- turning ---- */
 const TURNT={el:null};
 /* is the pointer on the thing, or close beside it on the screen? */
