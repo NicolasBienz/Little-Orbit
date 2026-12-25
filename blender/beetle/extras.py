@@ -101,4 +101,13 @@ def make_figures():
     bl('beak', .0150, (0, .0985, .054), (1.0, .34, 1.05), -.10, 12, 7); bl('beak', .0125, (0, .0925, .051), (.85, .28, .9), .22, 10, 6)
     for s in (-1, 1): bl('white~in', .0078, (s*.0152, .1125, .0465), (.80, 1.15, .55), -.30, 10, 7); bl('black~in', .0045, (s*.0158, .1125, .0512), (.8, 1.2, .5), -.30, 8, 6)
 
-def make_extras(): make_rack(); make_bags(); make_surf(); make_visor(); make_figures()
+def make_taxi():
+    """a lit sign on the roof; its two faces carry a picture (taxiF, taxiR: PIC in 13zx-car.js)"""
+    w = 'body+taxi'; o = V(0, 1.476, -.345); S = [(0, .96, .96), (.010, 1, 1), (.120, .93, .70), (.136, .91, .62), (.143, .86, .50)]; ring = lambda a, b: rr(.47*a, .135*b, .030*min(a, b), 5)
+    P = np.array([np.stack([(q := ring(a, b))[:, 0], np.full(len(q), y), q[:, 1]], 1)+o for y, a, b in S]); N = gnorm(P, cv=True); C = P.mean(1, keepdims=True); N *= np.sign(((P-C)*N).sum())
+    grid(w, 'sign', P, N, cv=True, flip=((P-C)*np.cross(np.gradient(P, axis=0), np.roll(P, -1, 1)-np.roll(P, 1, 1))).sum() < 0, best=False); e = np.r_[P[-1].mean(0)[None], P[-1]]; k = len(P[-1]); t = np.array([[0, 1+i, 1+(i+1) % k] for i in range(k)]); up = np.cross(e[2]-e[1], e[0]-e[1])[1] > 0; B.add(w, 'sign', e, np.repeat(V(0, 1, 0)[None], k+1, 0), t if up else t[:, ::-1])
+    for s, m in ((1, 'taxiF'), (-1, 'taxiR')):
+        a, b = V(0, S[1][0]+.007, .135*S[1][2]/2-.0022), V(0, S[2][0]-.004, .135*S[2][2]/2+.0009); n = unit(np.cross(V(1, 0, 0), b-a)); Q = np.array([[o+(V(x*.200, 0, 0)+q+n*.0016)*[1, 1, s] for x in (-1, 1)] for q in (a, b)]); skin(w, m, Q, np.broadcast_to(n*[1, 1, s], Q.shape))
+    box(w, 'black', .43, .020, .115, o+[0, -.006, 0], .006); [box(w, 'rubber', .070, .014, .085, o+[x, -.017, 0], .005) for x in (-.15, .15)]
+
+def make_extras(): make_taxi(); make_rack(); make_bags(); make_surf(); make_visor(); make_figures()
