@@ -5,7 +5,7 @@ let profile=(()=>{try{const p=STORE.get(PKEY);if(p&&p.res){p.level=Math.min(p.le
 if(!profile.gid){SAVEG.old=!!profile.introDone;profile.gid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
 /* the biggest planet the scanner can find (and a new world can be): 60 m at rocket level 1, 100 m at 2, 150 m at 3, 200 m at 4, then 50 m more a level */
 const maxPlanet=(L=profile.level)=>L<1?20:L===1?60:L===2?100:L===3?150:200+50*(L-4);
-const upCost=n=>n<=1?{wood:10,stone:0,food:0}:{wood:4+3*(n-1),stone:2+2*(n-1),food:3+3*(n-1)};
+/* the high levels need advanced parts too (13zw, the user's wish) */const RK_PART={6:{mplate:1},7:{mplate:2,mchip:1},8:{sframe:2,mchip:2,pcell:1},9:{jetth:1,mplate:3,mchip:2},10:{fusion:1,jetth:1,cpu:1}},upCost=n=>n<=1?{wood:10,stone:0,food:0}:{wood:4+3*(n-1),stone:2+2*(n-1),food:3+3*(n-1),...RK_PART[n]};
 let profT=null;
 function saveProfile(){profile.savedAt=saveDate(profile.savedAt);/* a stack holds at most 1 trillion */for(const k in profile.res)if(profile.res[k]>1e12)profile.res[k]=1e12;try{STORE.set(PKEY,profile);}catch(e){}renderLevel();
   clearTimeout(profT);profT=setTimeout(profileSend,2000);}
@@ -249,10 +249,10 @@ function tillStep(){const now=Date.now();if(now-tillCheck>500){tillCheck=now;for
   for(let i=tilled.length-1;i>=0;i--){const t=tilled[i];if(!t.fade)continue;const k=(now-t.fade)/1500;if(k>=1){scene.remove(t.m);t.m.geometry.dispose();t.m.material.dispose();tilled.splice(i,1);}else t.m.material.opacity=1-k;}}
 /* one big button and what it costs, no words about it (the user's rule); the numbers you're short of are red */
 function renderRocket(){const L=profile.level,r=profile.res;if(L>=MAXLEVEL){$('rkBody').innerHTML=`<button class="go" disabled>Level ${L}</button>`;return;}
-  const C=Object.entries(upCost(L+1)).filter(([,v])=>v),can=C.every(([k,v])=>(r[k]||0)>=v);
+  const C=Object.entries(upCost(L+1)).filter(([,v])=>v),can=have(upCost(L+1));
   $('rkBody').innerHTML=`<button class="go" data-r="up" ${can?'':'disabled'}>Upgrade to level ${L+1}</button><div class="rkCost">${C.map(([k,v])=>{const h=r[k]||0;return`<span class="${h>=v?'':'no'}" title="${esc(RESN[k]||k)}"><i>${ICON[k]||''}</i><b>${stackTxt(h)} / ${v}</b><small>${esc(RESN[k]||k)}</small></span>`;}).join('')}</div>`;}
-function upgradeRocket(){if(CIN.on||UP.on||flight)return;const L=profile.level,c=upCost(L+1),r=profile.res;if(L>=MAXLEVEL||c.wood>r.wood||c.stone>r.stone||c.food>r.food)return toast('Not enough resources yet');
-  r.wood-=c.wood;r.stone-=c.stone;r.food-=c.food;profile.level=L+1;if(L===0&&!profile.alienAnswer)profile.alienAsk=1;saveProfile();let msg;
+function upgradeRocket(){if(CIN.on||UP.on||flight)return;const L=profile.level,c=upCost(L+1),r=profile.res;if(L>=MAXLEVEL||!have(c))return toast('Not enough resources yet');
+  needPay(c);profile.level=L+1;if(L===0&&!profile.alienAnswer)profile.alienAsk=1;saveProfile();let msg;
   if(L===0){const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){const p=new V3(...w[1].p),s=nearestShore(p,1.6);if(s){if(rkInside&&typeof upWatch==='function'){const q=rkInside;exitRocketQuiet();fp.p.copy(q.p);fp.y=q.y;fp.tp=q.tp0;UP.was=q;}
       w[1].p=s.toArray();const f=p.clone().sub(s);f.addScaledVector(s,-f.dot(s));if(f.lengthSq()>1e-8)w[1].f=f.normalize().toArray();/* already ashore: it keeps facing the way it did */delete w[1].float;w[1].land=1;removeObj('items',w[0]);addObj('items',w[0],w[1]);save();}}
     msg=['Rocket pushed ashore · level 1',true];}
