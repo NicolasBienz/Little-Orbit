@@ -10,12 +10,15 @@
 - Home items (cabinet, rack, targets) with the real mouse in normal play.
 
 ## HALF DONE
-1. Crossroads keeps its flag progress for 4 minutes after you leave (`P.hold`, 13f4-war-front.js, mission of 'cross'). Written, NOT built or tested, not in the gate run.
+1. Crossroads keeps its flag progress for 4 minutes after you leave (`P.hold`, 13f4-war-front.js, mission of 'cross'). Written, builds, NOT tested, not in the gate run.
    Check: build, take part of the flag, walk off until "still theirs", come back: the bar goes on where it was; after a new landing it starts at 0.
 2. Rank 10 run in campaign 2 (`tools/worlds/sparta/play.py`): stopped at 81 min, rank 8, at Fort Yawn. Rank 10 never reached in a run.
    An earlier run made peace in campaign 2 and rank 9 at 55 min (build before the Rooster change).
 
 ## NOT STARTED
+- The lead's wishes for the football truce (13f9g): weapons stuck in the ground and shields leaned at the side line at the whistle, free hands while playing, fetched again afterwards;
+  a dog that runs off with the ball now and then; a goal cheer with arms up; something to keep for a won match (scarf, or the match ball as an item for home you can kick).
+- The duel's onlookers: shields down, leaning on their spears.
 - Generals other than Espresso in real play (the other five only tried by hand).
 - A trophy for home per beaten general (idea). Spectators on the stands of the Ring (idea).
 - Tins on their own from the build menu with the real mouse.
