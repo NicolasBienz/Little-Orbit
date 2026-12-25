@@ -4,7 +4,7 @@
 var CM={k:null,a:0,go:0,d:0};
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),_a=V(),_b=V(),_c=V(),_u=V(),_f=V(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),_m=new THREE.Matrix4(),cl=(x,a,b)=>Math.max(a,Math.min(b,x)),ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);},ez=(a,b,r)=>a+(b-a)*Math.min(1,r);
-const SEAT={marmot:[-.35,.445,-.25,.92],alien:[-.34,.83,-.29,.64]},OUT=[-1.25,0,-.25];
+const SEAT={marmot:[-.35,.445,-.25,.92],alien:[-.30,.735,-.27,.52]},OUT=[-1.25,0,-.25];
 const C0=k=>k==='marmot'?COMP.M:COMP.A,obj=k=>k==='marmot'?MARMOT.g:alien;
 const who=()=>compWith('marmot')?'marmot':compWith('alien')?'alien':null;
 const toW=(o,p,O)=>o.copy(p).applyQuaternion(O.quaternion).add(O.position);
@@ -31,7 +31,7 @@ const step=dt=>{const k=CM.k,O=CM.O,g=obj(k),s=SEAT[k],Q=CAR.on;if(!g||!objs.ite
  if(u<1){/* the run and the hop */const h=_b.copy(S.d).multiplyScalar(R+S.h+(k==='alien'?.56:0)),inn=toW(_a,seat,CM.O);if(walk&&CM.from){const q=cl(CM.t/CM.run,0,1);_u.copy(CM.from.p).setLength(CM.from.p.length()+(k==='alien'?.56:0));_f.copy(h).sub(_u);const l=_u.length()+(h.length()-_u.length())*q;h.copy(_u).lerp(_b.copy(S.d).multiplyScalar(R+S.h+(k==='alien'?.56:0)),q).setLength(l+(k==='marmot'?Math.abs(Math.sin(CM.t*13))*.04:0));_b.copy(h);}
   else _f.copy(inn).sub(h);if(CM.go<0)_f.negate();lift=Math.sin(Math.PI*u)*.30;g.position.copy(_b).lerp(inn,ss(0,1,u)*.35+u*.65);_u.copy(g.position).normalize();g.position.addScaledVector(_u,lift);_f.addScaledVector(_u,-_f.dot(_u));if(_f.lengthSq()<1e-8)_f.set(0,0,1).applyQuaternion(CM.O.quaternion);_f.normalize();_a.crossVectors(_u,_f);g.quaternion.setFromRotationMatrix(_m.makeBasis(_a,_u,_f));if(CM.go>0&&u>.6)g.quaternion.slerp(_q.copy(CM.O.quaternion).multiply(_q2.setFromEuler(_e.set(0,yaw,0))),ss(.6,1,u));sc=1+(s[3]-1)*u;const z=1+.10*Math.sin(Math.PI*2*u);g.scale.set(sc/z,sc*z,sc/z);}
  else{const O2=CM.O;seat.x+=CM.la*-.03;seat.y+=CM.y;toW(g.position,seat,O2);g.quaternion.copy(O2.quaternion).multiply(_q2.setFromEuler(_e.set(pit,yaw,rol,'ZXY')));const z=1+CM.y*1.4;g.scale.set(sc/Math.sqrt(z),sc*z,sc/Math.sqrt(z));}
- if(k==='alien'&&g.userData.shadow)g.userData.shadow.visible=false;
+ if(k==='alien'){const U=g.userData;if(U.shadow)U.shadow.visible=false;if(U.hm&&u>.3)U.hm.visible=false;/* his hammer stays out of the window */}
  CM.up=u<1&&u>0?1:CM.y>.05?1:0;CM.w=walk;},_q2=new THREE.Quaternion();
 /* when: in as he turns the key (or at once, if there was no scene); out as the door opens */
 const plan=()=>{const Q=CAR.on;if(Q&&!flight){const k=who();if(CM.k&&CM.k!==k&&CM.go>=0){CM.n1=CM.n2=CM.pp=0;door(0);const o=CM.k;land();if(k!==o&&k)start(k,1);return;}if(!CM.k&&k&&Q.ph==='drive'||!CM.k&&k&&Q.ph==='in'&&CARF.eng<1&&carSceneAt()>.45){CM.n1=CM.n2=CM.pp=0;start(k,1);}else if(CM.k&&Q.ph==='out'&&CM.go>=0&&carSceneAt()>.30){CM.n1=CM.n2=CM.pp=0;start(CM.k,-1);}}
