@@ -33,7 +33,7 @@ const off=()=>{const Q=BOL.ride,D=RID;RID=null;avatar.scale.setScalar(1);if(D&&D
 /* the companion in the next seat, put there after his own tick */
 const comp=()=>{const k=compWith('marmot')?'marmot':compWith('alien')?'alien':null,g=k==='marmot'?MARMOT.g:k?alien:null;if(!g||!g.visible)return;RID.h2.updateWorldMatrix(true,false);RID.h2.matrixWorld.decompose(_p,_q,_s);_o.set(0,1,0).applyQuaternion(_q);g.position.copy(_p).addScaledVector(_o,k==='alien'?.32:.0);g.quaternion.copy(_q);g.scale.setScalar(k==='alien'?.55:.9);RID.g=g;};
 {const l0=lightTick;lightTick=function(dt){if(RID&&RID.t>.4)try{comp();}catch(e){}return l0(dt);};}
-rideTick=dt=>{if(RID){if(!BOL.ride||!BOL.ride.home){const D=RID;RID=null;D.h.removeFromParent();D.h2.removeFromParent();tunePlay('rueda',0);}else{if(!BOL.on&&!INKT_on())bolRideTick(dt);if(RID){tunePlay('rueda',.34*sm(RID.t/1.5),.9);}}}else if(BOL.ride&&BOL.ride.home)BOL.ride=null;cloTick(dt);};
+rideTick=dt=>{if(RID){if(!BOL.ride||!BOL.ride.home){const D=RID;RID=null;D.h.removeFromParent();D.h2.removeFromParent();tunePlay('rueda',0);}else{if(!BOL.on&&!INKT_on())bolRideTick(dt);if(RID){tunePlay('rueda',.34*sm(RID.t/1.5),.9);}}}else if(BOL.ride&&BOL.ride.home)BOL.ride=null;cloTick(dt);if(DR.size)drTick();};
 const INKT_on=()=>here()==='noir';/* 13s4 runs bolRideTick itself there */
 for(const t of['bgcarou','bgwheel'])POKE[t]=[q=>q.r.type==='bgwheel'?'Ride the wheel':styOf(q.r)==='swing'?'Take a swing':styOf(q.r)==='cups'?'Sit in a cup':'Hop on','',[],board];
 {const c0=updateCamera,a=V(),u=V();updateCamera=function(dt){c0(dt);if(!RID||!RID.sm||!fp||!BOL.ride)return;const o=BOL.ride.o;if(!o)return;RID.h.getWorldPosition(a);u.copy(a).normalize();if(!fp.tp){camera.position.addScaledVector(u,(RID.id==='bgwheel'?-.30:-.12)*sm(RID.t/.45));camera.updateMatrixWorld();}};
@@ -53,6 +53,10 @@ const cloTick=dt=>{if(!CLO.on&&!CLO.k)return;CLO.t+=dt;/* a model may still be o
  const v0=vmRenderPass;vmRenderPass=function(m){if(CLO.k>.25)return;return v0(m);};
  const t0=updateBpTip0;updateBpTip0=function(el){if(CLO.on){el.classList.remove('on');el.innerHTML='';return;}return t0(el);};}
 const look=['Look closer','',[],close];for(const id of['painting',...PNT.ids])POKE[id]=look;for(const id of['statue','hlrifle','hlriflehd'])if(ITEM_BY[id]&&!POKE[id])POKE[id]=look;
+/* ================= the corner cupboard's drawer ================= the kitchen's own moving part (13zx-kitchen2): out, and shut again when you go */
+const DR=new Map(),kitOf=o=>{let k=null;o.traverse(g=>{if(!k&&g.userData.kit&&g.userData.kit.t&&'drw'in g.userData.kit.t)k=g.userData.kit;});return k;};
+POKE.kcounter1=[q=>DR.has(q.k)?'Close':'Open','',[],q=>{const K=kitOf(q.o);if(!K)return false;const op=!DR.has(q.k);if(op)DR.set(q.k,{K,o:q.o});else DR.delete(q.k);K.t.drw=op?1:0;useHand(q.o,q.o.localToWorld(V(0,.62,.34)),.6);S('foley-wood-slide',{g:.22,rate:op?1:1.12});if(!op)S('car-wood',{g:.16,rate:1.3,at:.2});return false;}];
+const drTick=()=>{for(const[k,D]of DR)if(objs.items.get(k)!==D.o||!fp||D.o.position.distanceTo(_p.copy(fp.p).multiplyScalar(R+(fp.y||0)))>3.6){D.K.t.drw=0;DR.delete(k);}};
 /* ================= stalls ================= type|style or type → food, or a gesture */
 SNK={'mgstall|fruit':'fapple','mgstall|cheese':'fcheese','bgfruit|stand':'fbanana','bgfruit|canoe':'fplantain','bgfruit|bike':'fstraw','bgfruit|tiers':'fapple','bgfruit|juice':'fstraw'};
 const cost=k=>Math.max(1,Math.round(itemWorth(k)*6)),nm=k=>(INV.find(x=>x[0]===k)?.[1]||k);
