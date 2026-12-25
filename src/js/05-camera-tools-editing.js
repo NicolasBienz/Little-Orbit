@@ -294,13 +294,14 @@ function updateHover(){if(drag?.type==='pipe')return;
       const ext=def.stretch?sofaSnapRec({lot:P.lot,len:moving?.rec.len||2,off:moving?.rec.off||0}):null,full={lot:P.lot,l:lvl,type:itemType,rot:rq,sz,...lkq,...(ext?{len:ext.len,off:ext.off}:{}),...(def.roof&&moving?roofLook(moving.rec):{}),...(moving&&bedKeep(moving.rec)),...(def.fac==='lift'?{rh:BT.rh,td:BT.td}:{}),...(def.fac&&moving?beltKeep(moving.rec):{})};
       /* a small statue over a table goes on top of it, in its middle */
       let top=0,tk=onTopOk(itemType,sz)?tableAim(P.lot,P.F,lvl)||lotTableAt(P.lot,lvl,P.gi,P.gj):null;if(tk&&state.items[tk+'|t'])tk=null;if(tk)top=styTopOf(state.items[tk]);
-      const t=tk&&state.items[tk],SN=def.fac&&!t?facSnap(full,P):null,rr=SN?SN.r:rq,c=t?itemC(t):SN?SN.c:snapOrigin(full,P.gi,P.gj,rq,P.F),[i,j]=t?[t.i,t.j]:tileOf(P.F,c);
-      const rec={lot:P.lot,i,j,l:lvl,...(def.stairs||(t&&t.gx==null)?{}:{gx:c[0],gy:c[1]}),...(ext?{len:ext.len,off:ext.off}:{})};Object.assign(full,rec);
+      /* or on a low wall (12wa2) */const wt=!tk&&onTopOk(itemType,sz)?wallTopAim(P,lvl):null;if(wt)top=wt.top;
+      const t=tk&&state.items[tk],SN=def.fac&&!t?facSnap(full,P):null,rr=SN?SN.r:rq,c=t?itemC(t):wt?wt.c:SN?SN.c:snapOrigin(full,P.gi,P.gj,rq,P.F),[i,j]=t?[t.i,t.j]:tileOf(P.F,c);
+      const rec={lot:P.lot,i,j,l:lvl,...(def.stairs||(t&&t.gx==null)?{}:{gx:c[0],gy:c[1]}),...(ext?{len:ext.len,off:ext.off}:{}),...(wt?{wt:1}:{})};Object.assign(full,rec);
       /* belts, splitters, lifts: joined to what's there, as high as it is (12zt1c) */
       if(def.fac){if(SN){full.rot=rr;delete full.el;delete full.eh;delete full.dn;if(SN.eh)full.eh=SN.eh;if(SN.rh)full.rh=SN.rh;if(SN.dn)full.dn=1;if(SN.wy&&!full.wy)full.wy=SN.wy;}else if(moving&&!def.line){delete full.eh;delete full.el;}Object.assign(rec,beltKeep(full),{rot:rr});}
       const k=`i${P.lot},${c[0]},${c[1]},${itemType},${rr},${top},${SN?JSON.stringify(SN):''},${full.rh||''},${full.td||''},${lkK}`;if(k===hoverKey)return;hoverKey=k;
       const fit=top?{ok:true,why:'',f:footRect(full)}:lotFits(P.F,full,moving?.key,{cut:SN?.cut?.k});
-      let bad=!fit.ok||poor||!!def.bridge||(def.stairs&&lvl>=maxLv()-1),why=fit.why;if(def.wet&&!(lvl===0&&state.lots[P.lot].wt?.[i+','+j])){bad=true;why='wet';}/* water plants: only where there's water */if(storeBlocks(P.lot)){bad=true;why='notyours';}if(def.freeOnly){bad=true;why='freeonly';}/* the desert city: only your own lot */
+      let bad=!fit.ok||poor||!!wt&&wallTopBusy(P,lvl,c,moving?.key)||!!def.bridge||(def.stairs&&lvl>=maxLv()-1),why=fit.why;if(def.wet&&!(lvl===0&&state.lots[P.lot].wt?.[i+','+j])){bad=true;why='wet';}/* water plants: only where there's water */if(storeBlocks(P.lot)){bad=true;why='notyours';}if(def.freeOnly){bad=true;why='freeonly';}/* the desert city: only your own lot */
       /* a statue that's been made big also needs room up to the ceiling */
       if(STATUES.has(itemType)&&!top&&!(sz>1?freeOkSz(moving?.key||'~',full,sz):headOk(full,sz))){bad=true;why=why||freeWhy;}
       hover={rec,bad,top,why,cut:SN?.cut,say:fit.say};
@@ -715,6 +716,9 @@ function rotateItem(key,to,deg){const rec=state.items[key],def=rec&&ITEM_BY[rec.
     state.items[nk]=n;addObj('items',nk,n);commit();sfx('pick');if(SOFA.sel===key)sofaSelect(nk);return nk;}
   const tops=topsOn(key,rec),was={...rec};begin();{const up=new V3(...rec.p).normalize(),f=rec.f?new V3(...rec.f):basisAt(up)[0];if(to)f.set(...to.f);else f.applyAxisAngle(up,-Math.PI/4);f.addScaledVector(up,-f.dot(up)).normalize();rec.f=f.toArray();}
   changed();removeObj('items',key);addObj('items',key,rec);topsCarry(tops,was,key,rec);commit();sfx('pick');return key;}
+/* after undo or redo the open menu of a thing shows it as it is now; gone things take their menu along */
+function popAgain(){if(!popSel||popSel.kind!=='items'||$('pop').hidden)return;const s=popSel,q=$('pop'),x=q.style.left,y=q.style.top;if(!popInfo(s))return closePop();const o=objs.items.get(s.key);if(!o)return closePop();openPop({userData:s},0,0);q.style.left=x;q.style.top=y;}
+{const u0=undo;undo=function(...a){const r=u0(...a);popAgain();return r;};const r0=redo;redo=function(...a){const r=r0(...a);popAgain();return r;};}
 function closePop(cam){styPopHide();sofaDeselect();if(!cam)winDeselect();waterShow(null);objIcons(null);if(!popSel)return;$('pop').hidden=true;popSel=null;}
 $('pop').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!popSel)return;
