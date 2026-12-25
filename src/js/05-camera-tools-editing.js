@@ -460,7 +460,7 @@ function showArrows(){
   /* turning handle: a round arrow off the lot's corner */
   {const base=lp(F,F.w,F.h,.35),up=lotUp(F,F.w,F.h,.35),x=F.ex.clone().add(F.ez);x.addScaledVector(up,-x.dot(up)).normalize();const g=new THREE.Group();
    g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,new V3().crossVectors(x,up)));g.position.copy(base).addScaledVector(x,.95);
-   g.add(new THREE.Mesh(new THREE.CylinderGeometry(.68,.68,.04,28),turnMat));const A=Math.PI*1.68,t=new THREE.Mesh(new THREE.TorusGeometry(.44,.085,8,32,A),moveMat);t.rotation.x=-Math.PI/2;g.add(t);
+   g.add(new THREE.Mesh(new THREE.CylinderGeometry(.68,.68,.04,28),turnMat));const A=Math.PI*1.42,t=new THREE.Mesh(new THREE.TorusGeometry(.44,.085,8,32,A),moveMat);t.rotation.x=-Math.PI/2;g.add(t);
    const c=new THREE.Mesh(CONE,moveMat),d=new V3(-Math.sin(A),0,-Math.cos(A));c.scale.set(.3,.36,.3);c.position.set(Math.cos(A)*.44,0,-Math.sin(A)*.44).addScaledVector(d,.1);c.quaternion.setFromUnitVectors(new V3(0,1,0),d);g.add(c);
    g.userData.side='turn';g.traverse(m=>m.renderOrder=3);g.children[0].renderOrder=2.9;arrows.add(g);}
 }
