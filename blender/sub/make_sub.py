@@ -184,7 +184,7 @@ def bow():
     shine(P,.050,0xffffff,'x_Shine',.003,lambda p:Vector((p.x,p.y,(p.z-1.0)*1.4)))
     # lamps like a frog's eyes
     for s,nm in((1,'LmL'),(-1,'LmR')):
-        a=s*.72;z=.82;b=on(a,z);n=nrm(a,z);top=b+Vector((s*.10,.30,.10));tube([b-n*.05,b+n*.12,top-Vector((0,.05,0))],.050,K2,'s_B',10,5)
+        a=s*.72;z=.82;b=on(a,z);n=nrm(a,z);top=b+Vector((s*.10,.30,.10));tube([b+n*.005,b+n*.12,top-Vector((0,.05,0))],.050,K2,'s_B',10,5)
         with at(m=aim(b,n)):lathe([(.13,0),(.13,.03),(.09,.055),(.05,.075)],BRS,'s_B',18,close=False)
         for i in range(5):stud(b+n*.028+Matrix.Rotation(TAU*i/5,3,n)@(n.cross(Vector((0,0,1))).normalized()*.105),n,.011,BRD,'s_B',6)
         PIV['s_'+nm]=PIV['g_'+nm]=PIV['x_'+nm]=(top,(0,1,0))

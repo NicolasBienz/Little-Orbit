@@ -64,7 +64,7 @@ function atxWatch(dt){const H=ATXH,S=atxS();H.ct-=dt;const busy=!!dlg||mousePane
   if(ATXH.last!==s.k){ATXH.last=s.k;atxP('count','atlantis','pic');if(j>=2)atxP('count','atlantis','pic2');if(j>=3)atxP('count','atlantis','pic3');}atxP('count','atlantis','p_'+s.k,j>=2?1:0);if(j>=2&&S.jr)atxNoteGet(s.k,4);};}
 /* ---- how deep this dive went ---- */
 const ATX_DEEP=[8,12,18,25,32,40,48];
-function atxDepth(){const d=ATL_R-.35-atxMe(_axB).length();if(d<.6){ATXH.dp=0;return d;}for(const q of ATX_DEEP)if(ATXH.dp<q&&d>=q){ATXH.dp=q;atxP('count','atlantis','dv'+q);const S=atxS();if(!(S.dmax>=q)){S.dmax=q;atxP('pts','atlantis',Math.round(q*.5),_axB);toast(`${q} m · your deepest dive`,true);atxSnd('atl-whale-click',{g:.25,rate:.7});}}return d;}
+function atxDepth(){const d=ATL_R-.35-atxMe(_axB).length();if(ASB.me)return d;if(d<.6){ATXH.dp=0;return d;}for(const q of ATX_DEEP)if(ATXH.dp<q&&d>=q){ATXH.dp=q;atxP('count','atlantis','dv'+q);const S=atxS();if(!(S.dmax>=q)){S.dmax=q;atxP('pts','atlantis',Math.round(q*.5),_axB);toast(`${q} m · your deepest dive`,true);atxSnd('atl-whale-click',{g:.25,rate:.7});}}return d;}
 ATX.tick.push(dt=>{if(!fp||fp.inRocket||flight)return;atxWatch(dt);ATXH.t-=dt;if(ATXH.t<0){ATXH.t=.5;/* the paper on the table */if(ATXH.tx&&ATXH.pv!==ATXH.v&&atxCP(0,0,1,_axB).distanceTo(camera.position)<14)atxChartPic();if(atxS().jr){atxChartTick();atxDepth();}}});
 ATX.tick[ATX.tick.length-1].off=()=>{for(const i of['atxEye','atxVf'])$(i)&&$(i).classList.remove('on');ATXH.vis=ATXH.von=false;};
 /* ---- their pages in the panel ---- */
