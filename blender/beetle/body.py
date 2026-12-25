@@ -258,21 +258,31 @@ def ribbon(part, mat, P, O, W, w, h, S=None):
     skin(part, mat, np.array([P-W*w, P+W*w]), np.array([unit(O-W*e), unit(O+W*e)]), None if S is None else np.full((2, len(P)), S))
     for s in (1, -1): skin(part, mat.split('~')[0]+'~lip', np.array([P+W*w*s, P+W*w*s-O*h]), np.array([W*s, W*s]), np.array([np.full(len(P), .85), np.full(len(P), .45)]))
 def make_wheel():
-    """the tyre's tread and the rings on its side are drawn by the game (pattern 6 in 13zx-car.js)"""
-    w = 'wh'; R = R0; h = .185/2; X = (1, 0, 0); r1 = .196
-    lathe(w, 'tyre', [(r1-.004, -h*.80), (.240, -h*1.0), (.292, -h*.94), (R-.004, -h*.74), (R, -h*.42), (R, h*.42), (R-.004, h*.74), (.301, h*.88), (.280, h*.985), (.245, h*1.02), (r1+.02, h*.97), (r1-.004, h*.80)], (0, 0, 0), X, 36, hard=60)
+    """the tyre's tread and the rings on its side are drawn by the game (pattern 6 in 13zx-car.js); 'wh+lat' the black lattice, 'wh+cap' steel in the colour of the car with a chrome cap"""
+    w = 'wh'; R = R0; h = .185/2; X = (1, 0, 0); r1 = .196; O = (0, 0, 0)
+    lathe(w, 'tyre', [(r1-.004, -h*.80), (.240, -h*1.0), (.292, -h*.94), (R-.004, -h*.74), (R, -h*.42), (R, h*.42), (R-.004, h*.74), (.301, h*.88), (.280, h*.985), (.245, h*1.02), (r1+.02, h*.97), (r1-.004, h*.80)], O, X, 36, hard=60)
+    lathe(w, 'dark', [(.194, -h*.80), (0, -h*.78)], O, X, 16)
     # the rim, deep, and its lattice: two crossing sets of bars from the hub out to the rim
-    lathe(w, 'rim', [(.160, -h*.72), (.170, -h*.2), (.172, h*.45), (.179, h*.74), (.187, h*.86), (.195, h*.87), (.199, h*.72)], (0, 0, 0), X, 30, hard=50, S=[.5, .55, .8, 1, 1, 1, 1])
-    n = 15; xi, xo = h*.42, h*.40; O = np.repeat(V(1, 0, 0)[None], 4, 0)
+    w = 'wh+lat'; barrel = [(.160, -h*.72), (.170, -h*.2), (.172, h*.45), (.179, h*.74), (.187, h*.86), (.195, h*.87), (.199, h*.72)]; lathe(w, 'rim', barrel, O, X, 30, hard=50, S=[.5, .55, .8, 1, 1, 1, 1])
+    n = 15; xi, xo = h*.42, h*.40; Q = np.repeat(V(1, 0, 0)[None], 4, 0)
     for i in range(n):
         for s in (-1, 1):
             a0, a1 = TAU*i/n, TAU*(i+s*1.35)/n; g = np.array([a0, mix(a0, a1, .45), mix(a0, a1, .85), a1]); r = np.array([.066, .105, .150, .1735]); p = np.stack([np.array([xi+.004, xi+.010, xi+.006, xo])+.0012*s, r*np.sin(g), r*np.cos(g)], 1)
-            T = unit(np.gradient(p, axis=0)*[0, 1, 1]); ribbon(w, 'rim~in', p, O, np.cross(O, T), [.0056, .0047, .0047, .0056], .013)
+            T = unit(np.gradient(p, axis=0)*[0, 1, 1]); ribbon(w, 'rim~in', p, Q, np.cross(Q, T), [.0056, .0047, .0047, .0056], .013)
     # the hub: a deep dish, its black cap standing out, four nuts
-    lathe(w, 'rim', [(.078, h*.12), (.078, h*.46), (.071, h*.545), (.037, h*.53), (.035, h*.80), (.031, h*.87), (.026, h*.87), (.023, h*.80), (0, h*.80)], (0, 0, 0), X, 20, hard=35)
+    lathe(w, 'rim', [(.078, h*.12), (.078, h*.46), (.071, h*.545), (.037, h*.53), (.035, h*.80), (.031, h*.87), (.026, h*.87), (.023, h*.80), (0, h*.80)], O, X, 20, hard=35)
     for i in range(4): a = TAU*(i+.5)/4; lathe(w, 'metal', [(.0105, h*.53), (.0105, h*.66), (.0065, h*.72), (0, h*.72)], (0, .0555*np.sin(a), .0555*np.cos(a)), X, 6, hard=20)
     # a closed dark drum behind it all
-    lathe(w, 'dark', [(.172, h*.42), (.166, h*.04), (.160, -h*.46), (.124, -h*.46), (.118, -h*.10), (0, -h*.06)][::-1], (0, 0, 0), X, 16, hard=50); lathe(w, 'dark', [(.194, -h*.80), (0, -h*.78)], (0, 0, 0), X, 16)
+    lathe(w, 'dark', [(.172, h*.42), (.166, h*.04), (.160, -h*.46), (.124, -h*.46), (.118, -h*.10), (0, -h*.06)][::-1], O, X, 16, hard=50)
+    # steel: the same rim, a pressed dish with ten slots, a domed cap with the little planet on it
+    w = 'wh+cap'; lathe(w, 'steel', barrel, O, X, 36, hard=50, S=[.5, .55, .8, 1, 1, 1, 1]); D = [(.1735, h*.20), (.1675, h*.22), (.1600, h*.31), (.1520, h*.44), (.1430, h*.535), (.1320, h*.575), (.1200, h*.565), (.1080, h*.52), (.1040, h*.40)]; lathe(w, 'steel', D, O, X, 36, hard=70, S=[.6, .72, .9, 1, 1, 1, 1, .85, .6])
+    for i in range(10):
+        a = TAU*(i+.5)/10; u = np.linspace(-1, 1, 7); P = []
+        for v in np.linspace(0, 1, 4):
+            r, x = mix(.1605, .1455, v), np.interp(mix(.1605, .1455, v), [q[0] for q in D[::-1]], [q[1] for q in D[::-1]])+.0009; e = .115*np.sqrt(1-abs(2*v-1)**3*.75); P.append(np.stack([np.full(7, x), r*np.sin(a+u*e), r*np.cos(a+u*e)], 1))
+        P = np.array(P); N = gnorm(P); N *= np.sign(N[..., :1]); skin(w, 'dark~in', P, N)
+    lathe(w, 'chrome', [(.1100, h*.46), (.1135, h*.535), (.1115, h*.60), (.1030, h*.70), (.0860, h*.81), (.0620, h*.895), (.0360, h*.94), (.0250, h*.95), (.0240, h*.972), (.0215, h*.975)], O, X, 32, hard=40)
+    lathe(w, 'emblem~in', [(.0215, h*.975), (0, h*.980)], O, X, 16)
 
 # ---------- screwed on ----------
 def make_fit():

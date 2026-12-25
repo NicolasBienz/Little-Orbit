@@ -1,7 +1,7 @@
 """The user's orange Beetle, all of it drawn from code:   PACKDIR=folder /tmp/bl/bin/python blender/beetle/make_beetle.py --pack [--view out.jpg shot ...]
 bkit.py: the kit (surfaces as grids with true normals, turned parts, tubes, .glb) · shape.py: the body's curves and surfaces, measured from the user's photo · body.py: the outside · inside.py: the inside · motor.py: boot and engine · this file: puts it together, works out how much light reaches every point (bake),
 writes /tmp/beetle_raw.glb and packs it into models/deco/beetle.glb (pack.mjs: light versions; PACKDIR = a folder with node_modules, else tools/). LIST=n prints what costs most, BAKE=0 leaves the light out (quicker).
-A mesh = part~material; ~lip and ~in after it say from how near it is wanted (pack.mjs)."""
+A mesh = part~material; ~lip and ~in after it say from how near it is wanted (pack.mjs). 'part+choice' is only on cars whose look has that choice (wheels, what's on the roof...)."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bkit import *; from shape import *; from body import *; from inside import *; from motor import *
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -14,6 +14,7 @@ _a = np.arctan2(.55, -.835); SWR = np.array([[1, 0, 0], [0, np.cos(_a), np.sin(_
 def copies(part):
     """where the game puts a part: [(turn, place, mirrored)...]"""
     I = np.eye(3)
+    part = part.split('+')[0]+('|m' if part.endswith('|m') and '+' in part else '')
     if part == 'wh': return [(np.diag([s, 1., s]), V(x, R0, z), False) for x, z, s in WHEEL]
     if part in ('steer', 'steerAx'): return [(SWR, SWO, False)]
     return [(I, V(0, 0, 0), False)]+([(I, V(0, 0, 0), True)] if part.endswith('|m') or part in ('doorL', 'lf0', 'si0', 'lr0', 'si2', 'rv0') else [])
@@ -28,10 +29,12 @@ def bake(rays=44, near=.42):
             P, _, t, _ = B.join(k)
             for R, q, m in copies(k[0]): X = P@R.T+q; X = X*[-1, 1, 1] if m else X; A.append(X); T.append(t+o); o += len(X)
         return BVHTree.FromPolygons(np.concatenate(A).tolist(), np.concatenate(T).tolist(), all_triangles=True)
-    late = lambda p: p.startswith(LATE); shut, up, wheel = tree(lambda p: not late(p)), tree(lambda p: p.split('|')[0] not in ('hood', 'lid')), tree(lambda p: p == 'wh')
+    late = lambda p: p.startswith(LATE); base = lambda p: '+' not in p or p == 'wh+lat'; shut, up = tree(lambda p: base(p) and not late(p)), tree(lambda p: base(p) and p.split('|')[0] not in ('hood', 'lid'))
+    # what can be chosen gets its light from the car and from itself, the car none of its shade
+    tag = lambda p: p.split('|')[0].partition('+')[2]; own = {g: tree(lambda p: tag(p) == g and p[:2] != 'wh' or base(p) and not late(p) or tag(p) == 'rack' and g in ('bag', 'surf')) for g in {tag(k[0]) for k in B.m if k[0][:2] != 'wh'} if g}; wheel = {g: tree(lambda p: p in ('wh', 'wh+'+g)) for g in ('lat', 'cap')}
     i = np.arange(rays)+.5; r = np.sqrt(i/rays); a = i*2.399963; H = np.stack([r*np.cos(a), r*np.sin(a), np.sqrt(1-r*r)], 1); out = {}; sky = [unit(V(x, 1, z)) for x, z in ((0, 0), (.45, 0), (-.45, 0), (0, .45), (0, -.45))]
     for k in B.m:
-        P, N, T, S = B.join(k); R, q, _ = copies(k[0])[0]; t = wheel if k[0] == 'wh' else up if late(k[0]) else shut; X, M = P@R.T+q, N@R.T; o = np.empty((len(X), 2)); seen = {}; flat = k[1].split('~')[0] in ('glass', 'lens')
+        P, N, T, S = B.join(k); R, q, _ = copies(k[0])[0]; w = k[0][:2] == 'wh'; g = tag(k[0]); t = wheel[g or 'lat'] if w else own[g] if g else up if late(k[0]) else shut; X, M = P@R.T+q, N@R.T; o = np.empty((len(X), 2)); seen = {}; flat = k[1].split('~')[0] in ('glass', 'lens')
         for j in range(len(X)):
             key = (*np.round(X[j], 4), *np.round(M[j], 2)); v = seen.get(key)
             if v is None:
@@ -40,10 +43,10 @@ def bake(rays=44, near=.42):
                     h = t.ray_cast(s, Vector(d), 4.)[3]
                     if h is None: far += 1
                     elif h < near: hid += (1-h/near)**1.2
-                far /= rays; hid /= rays; c = sum(t.ray_cast(Vector(X[j]+n*.004+V(0, .012, 0)), Vector(u), 3.)[3] is not None for u in sky); v = seen[key] = (np.clip(1-1.05*hid, .12, 1)*(.60+.40*min(1, far/.42)), 1. if c > 3 or k[0] == 'wh' else 0.)
+                far /= rays; hid /= rays; c = sum(t.ray_cast(Vector(X[j]+n*.004+V(0, .012, 0)), Vector(u), 3.)[3] is not None for u in sky); v = seen[key] = (np.clip(1-1.05*hid, .12, 1)*(.60+.40*min(1, far/.42)), 1. if c > 3 or w else 0.)
             o[j] = v
         if flat: o[:, 0] = 1
-        if k[1].split('~')[0] in ('paint', 'wing'): w = ((X-X*[0, 0, .6]-V(0, .7, 0))*M).sum(1) > 0; o[w, 0] = 1-(1-o[w, 0])*.30; o[w, 1] = 0      # big smooth skins, few points: the game's own shading does it there
+        if k[1].split('~')[0] in ('paint', 'wing') and not g: q = ((X-X*[0, 0, .6]-V(0, .7, 0))*M).sum(1) > 0; o[q, 0] = 1-(1-o[q, 0])*.30; o[q, 1] = 0      # big smooth skins, few points: the game's own shading does it there
         if k[1] == 'cloth': o[:, 0] = np.maximum(o[:, 0], .58)      # its edges lie behind one another: no smudges there
         o[:, 0] *= S; out[k] = o
     return out
