@@ -4,7 +4,7 @@
    mode; three or more at one time (an old save) are told in one message. A picture = a file of images/ ('dc_hen', 'ic_axe') or 'k:storm' = a drawing of DCO.IC or PW.IC; fetched only when it's shown.
    A milestone = a row in DCP.M: [things found (0 = all), title for the profile, what it opens]. profile.diary.ms {n: when}. An item with lic:'cl2' (clLic) or a style with cl:2 opens with milestone 2; profile.card.title = the title you show (0 none). */
 function clLic(n){const m=profile.diary&&profile.diary.ms;return CREATIVE||!!(m&&m[n]);}
-var DCP={M:[[25,'Magpie',['Trophy cabinet']],[75,'Collector',['Orbit globe']],[150,'Curator',['Museum case, a trophy cabinet']],[250,'Walking Encyclopedia',['Planet mobile']],[400,'Completionist',['Brass globe','Starry mobile']],[0,'Has Everything, Wants More',['Golden cabinet','Golden globe','Golden mobile']]],i:0,t:3,mt:6};
+var DCP={M:[[25,'Magpie',['Trophy cabinet']],[75,'Collector',['Orbit globe']],[150,'Curator',['Museum case']],[250,'Walking Encyclopedia',['Planet mobile']],[400,'Completionist',['Brass globe','Starry mobile']],[0,'Has Everything, Wants More',['Golden cabinet','Golden globe','Golden mobile']]],i:0,t:3,mt:6};
 {const c=(w,k)=>+((PW.S(w).k.c||{})[k]||0),top=w=>PW.rank(w)>=10,rk=w=>PW.rank(w),dk=p=>{const k=diaryData().k||{};let n=0;for(const q in k)if(q.startsWith(p))n++;return n;},beat=w=>!!(profile.beat&&profile.beat[w]),d=()=>diaryData(),
  seen=L=>{const D=d().c;return L.filter(e=>D[e.id]).length;},own=()=>{const T=d().t;return[Object.keys(WPN.W).concat(Object.keys(GUN.L)).filter(k=>T[k]).length,Object.keys(WPN.W).concat(Object.keys(GUN.L)).length];},
  full=(w,g)=>{const q=DCO.groups(w).find(x=>x.g===g);return!!q&&q.m>0&&q.n>=q.m;},car=()=>Object.keys(PW.W),be=w=>{const n=PW.W[w].ranks[9].n;return'Become '+(/^[AEIOU]/.test(n)?'an ':'a ')+n;};
@@ -54,7 +54,7 @@ const A=[
  ['mgtop','Archmage, size S',0,'dc_lila',()=>top('magic'),'magic'],
  /* Mecharis */
  ['mefirst','Cogito ergo cog','Put up a machine on Mecharis','ic_robots',()=>c('mecharis','machines')>0],
- ['meclock','Quality time','Wind Sprocket up','dc_me_tick',()=>c('mecharis','wound')>0],
+ ['meclock','Quality time','Wind Sprocket up','dc_me_sprocket',()=>c('mecharis','wound')>0],
  ['mederby','Faster than its own wheels','Win the Derby','dc_me_penny',()=>c('mecharis','derby')>0],
  ['metop','All the right bolts',0,'dc_me_rivett',()=>top('mecharis'),'mecharis'],
  /* Inkwell */
@@ -81,10 +81,10 @@ DCP.round=()=>{const G=got;got=[];if(!G.length)return;if(G.length<3){for(const a
   profile.ach=profile.ach||{};const t=Date.now();for(const a of G)profile.ach[a.id]=t;DCO.ct=0;saveProfile();achPop({icon:img('k:medal'),name:G.length+' at once',desc:'For what you have already done'});if(!$('achList').hidden)renderAch();};
 /* ---- milestones ---- */
 DCP.need=i=>DCP.M[i-1][0]||DCO.sum().m;
-DCP.ms=()=>{const D=diaryData(),S=D.ms||(D.ms={}),n=DCO.sum().n,N=[];for(let i=1;i<=DCP.M.length;i++)if(!S[i]&&n>=DCP.need(i)){S[i]=Date.now();N.push(i);}if(!N.length)return;
+DCP.ms=()=>{if(ACH_ON||ACHQ.length)return;/* one message at a time */const D=diaryData(),S=D.ms||(D.ms={}),n=DCO.sum().n,N=[];for(let i=1;i<=DCP.M.length;i++)if(!S[i]&&n>=DCP.need(i)){S[i]=Date.now();N.push(i);}if(!N.length)return;
   const c=profCard(),b=N[N.length-1];if(!c.title||c.title===b-N.length)c.title=b;saveProfile();try{profPushSoon();}catch(e){}
   const items=ITEMS.filter(x=>N.some(i=>x.lic==='cl'+i));for(const x of items)try{iconFor(x);}catch(e){}
-  PW.card({t:DCP.M[b-1][1],n:n+' things found',sub:'Title for your profile',gets:N.flatMap(i=>DCP.M[i-1][2]),ic:PW.IC.medal,acc:'#7a4a9a',secs:9,big:1});};
+  PW.card({t:DCP.M[b-1][1],n:n+' things found',sub:'Title for your profile',gets:N.flatMap(i=>DCP.M[i-1][2]),ic:PW.IC.medal,acc:'#c9a2f2',secs:9,big:1});};
 DCP.tick=dt=>{if(CREATIVE||!fp||!state||!profile||flight||intro||CIN.on)return;if(DCP.i<L.length){const a=L[DCP.i++];if(!achGot(a.id))try{if(a.ok())got.push(a);}catch(e){if(!a.err){a.err=1;console.error('achievement',a.id,e);}}if(DCP.i===L.length)DCP.round();return;}
   if((DCP.mt-=dt)<0){DCP.mt=10;DCP.ms();return;}if((DCP.t-=dt)<0){DCP.t=5;DCP.i=0;}};
 DCO.miles=()=>{const S=diaryData().ms||{},n=DCO.sum().n;return`<div class="dkMi">${DCP.M.map((m,i)=>{const ok=!!S[i+1],q=DCP.need(i+1);return`<div class="${ok?'got':''}"><b>${q}</b><span><strong>${esc(m[1])}</strong><small>${m[2].map(esc).join(', ')}</small></span><i>${ok?PW.IC.ok:PW.IC.lock}</i></div>`;}).join('')}</div>`;};
