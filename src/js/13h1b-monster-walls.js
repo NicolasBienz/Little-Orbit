@@ -71,3 +71,4 @@ const topFoot=(W,q)=>{const p=W.x,u=_c.copy(q).sub(p).dot(W.n)+W0,y=q.length()-R
 const F_={x:new V3(),n:new V3(),t:new V3()};
 globalThis.mzFoot=(W,q)=>{if(W.c!=null||W.a>A1-1.4)return topFoot(W,q);at(W,W.s+_c.copy(q).sub(W.P).dot(W.t),F_);const N=F_.n,o=_c.copy(q).sub(F_.x).dot(N),y=q.length()-R,g=_n.copy(q).normalize();if(o<0||y<0){if(o<0)q.addScaledVector(N,-o);if(y<0)q.setLength(R);return q;}const wn=W.up.dot(N),wg=W.up.dot(g);let l=1e9;if(wn>.08)l=o/wn;if(wg>.08)l=Math.min(l,y/wg);return l<2?q.addScaledVector(W.up,-l):q;};
 }
+{const t0=mazeTick;mazeTick=function(dt){t0(dt);if(MZ.on)mzShadows();else if(MZSH.w){MZSH.w=0;for(const m of MZSH)m.visible=false;}};}
