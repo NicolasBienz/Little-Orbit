@@ -87,8 +87,15 @@ function inkMove(st){const R0=(st.size||26)/2,V=a=>new THREE.Vector3(...a).norma
     for(let i=0;i<900;i++){const a=i*2.4,r=.32*Math.sqrt(i),q=d.clone().addScaledVector(F.x,Math.cos(a)*r/INK_R).addScaledVector(F.z,Math.sin(a)*r/INK_R).normalize();if(dry(q)){st.landing=A(q);break;}}}
   {const n=st.npcs=st.npcs||{},p=inkP(5,8.5);n.newsie={p:A(p),f:A(inkP(0,20).sub(p).normalize())};}
   st.size=INK_R*2;st.noirV=2;st.inkV=1;st.nature=1;st.loose=1;return st;}
-/* called by noirState (14) */
-function inkUp(st){if(!st)return st;if(!(st.noirV>=2)){try{if(!STORE.get(NKEY+'-13'))STORE.set(NKEY+'-13',st);}catch(e){}st=inkMove(st);}return st;}
+/* where you arrive (inkA 1): Slim's alley looks at the town, you land beside it, and the first thing you see when you've climbed out is Old Street with its lamps and Slim at his wall. Turned as one piece, half round, and only where the player has built nothing near it */
+function inkArrive(st){if(!st||!st.inkV||st.inkA)return st;st.inkA=1;const V=a=>new THREE.Vector3(...a).normalize(),A=v=>v.toArray(),al=st.lots&&st.lots.alley;if(!al)return st;const c=V(al.c);if(c.angleTo(inkP(22,99))*INK_R>1||Object.keys(st.lots).some(k=>k!=='alley'&&V(st.lots[k].c).angleTo(c)*INK_R<13)||Object.values(st.fills||{}).some(f=>JSON.stringify(f).includes('"alley"')))return st;
+  const near=(p,r)=>V(p).angleTo(c)*INK_R<r,t=v=>v.applyAxisAngle(c,Math.PI),free=Object.values(st.items).filter(i=>i.p&&!i.lot&&i.type!=='wreck');
+  al.ex=A(V(al.ex).negate());for(const i of[...free,...Object.values(st.npcs||{})])if(i.p&&near(i.p,8)){i.p=A(t(V(i.p)));if(i.f)i.f=A(t(new THREE.Vector3(...i.f)));}for(const l of st.water.lakes)if(near(l,8)){const q=t(V(l));l.splice(0,3,q.x,q.y,q.z);}
+  const now=Object.values(st.items).filter(i=>i.p&&!i.lot&&i.type!=='wreck').map(i=>V(i.p)),aF=inkFr(c,inkP(22,92).sub(c));
+  for(let i=0;i<260;i++){const a=i*2.4,r=.3*Math.sqrt(i),S=inkP(28.5+Math.cos(a)*r,94.5+Math.sin(a)*r),[x,z]=inkLoc(aF,S);if(now.some(q=>q.angleTo(S)*INK_R<2)||waterDist(S,st.water)<1.5||Math.abs(x)<6.2&&Math.abs(z)<3.4||inkRaw(S.x,S.y,S.z)[1]<2.2)continue;
+    st.landing=A(S);/* out of the window you turn round to the rocket: it stands to the right of the street you should see */st.landF=A(inkFr(S,inkP(17,78).sub(S)).z.applyAxisAngle(S,-.55).negate());break;}return st;}
+/* called by noirState (14), from any planet: waterDist measures with R, the radius of the world you're on */
+function inkUp(st){if(!st)return st;const keep=R;R=INK_R;try{if(!(st.noirV>=2)){try{if(!STORE.get(NKEY+'-13'))STORE.set(NKEY+'-13',st);}catch(e){}st=inkMove(st);}return inkArrive(st);}finally{R=keep;}}
 /* ---- the ink ----
    inkT(u, t, w): paper or ink at the point u (metres along a surface), t = how light it is there (0..1), w = metres a pixel covers. Lines keep the same width on the screen near and far
    (every second one goes as you step back, so nothing shimmers); darker = thicker lines, then crossed, then all ink with a few white scratches. */

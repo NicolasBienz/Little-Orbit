@@ -62,6 +62,8 @@ function*visit(N,u){const S=spots(u),use=u.use;if(!S||!S.door)return;N.vis=u;yie
   else if(use==='dance')for(let i=0;i<2;i++)yield*at(N,any(S.free),rnd(9,15),'dance');
   else if(use==='arcade')for(let i=0;i<2;i++){yield*at(N,any(S.screen),rnd(7,12),'take');yield{wait:1.5,pose:Math.random()<.5?'cheer0':'laugh'};}
   else if(use==='gallery')for(let i=0;i<3;i++)yield*at(N,any(S.art),rnd(4,7),i%2?'think':'point');
+  else if(use==='spa'){yield*at(N,any(S.wash),rnd(7,12),'wash');yield*sit(N,free(S.seat,N),rnd(10,18),'lounge');}
+  else if(use==='grow')for(let i=0;i<3;i++)yield*at(N,any(S.plant),rnd(4,7),i%2?'look':'think');
   else if(use==='workshop')yield*at(N,any(S.free),6,'look');NCB.served=(NCB.served||0)+1;N.vis=null;}
 /* something small at home */
 function*potter(N,S,u){const L=[];if(S.plant.length)L.push(function*(){N.item=0;yield*at(N,any(S.plant),rnd(4,6),'serve');});if(S.win.length)L.push(function*(){yield*at(N,any(S.win),rnd(7,14),Math.random()<.25?'wave':'look');});if(S.seat.length)L.push(function*(){yield*sit(N,free(S.seat,N),rnd(12,22),Math.random()<.5?'lounge':'menu');});if(S.music.length)L.push(function*(){yield*at(N,any(S.music),1.4,'reach');yield*at(N,any(S.free),rnd(9,16),'dance');});if(S.mirror.length)L.push(function*(){yield*at(N,any(S.mirror),rnd(4,6),'hips');});if(S.art.length)L.push(function*(){yield*at(N,any(S.art),rnd(4,7),'think');});if(S.free.length)L.push(function*(){yield*at(N,any(S.free),rnd(4,9),Math.random()<.5?'sweep':'stand');});const f=any(L);if(f)yield*f();else yield{wait:4,pose:'stand'};}
@@ -118,8 +120,8 @@ NCB.ticks.push((dt,near)=>{if((NCP.hT-=dt)<=0){NCP.hT=.5;NCP.hr=localHour(NCB_C)
   if((doorT-=dt)<=0){doorT=.12;doors();}mine(()=>pplDraw(dt,NCB.t));});
 /* ================= talking ================= */
 let lastN=null;const me=()=>_b.copy(fp.p).multiplyScalar(R+fp.y);
-const nearest=()=>{let b=null,d=1.9;const p=me();for(const N of NCP.L){if(!N.on||!N.key)continue;const q=N.p.distanceTo(p);if(q<d){d=q;b=N;}}return b;};
-NCB.use.push({k:'talk',pri:.4,p:()=>{lastN=nearest();return lastN&&lastN.p;},r:1.9,on:()=>NCP.L.length>0,t:()=>lastN.c?lastN.c.nm:lastN.nm||'Visitor',s:()=>lastN.zz?'Sleeping':lastN.act?lastN.act():'Talk',f:()=>{if(!lastN.zz)ncbTalk(lastN);}});
+const nearest=()=>{let b=null,d=2.6;const p=me();for(const N of NCP.L){if(!N.on||!N.key)continue;const q=N.p.distanceTo(p);if(q<d){d=q;b=N;}}return b;};
+NCB.use.push({k:'talk',pri:.4,p:()=>{lastN=nearest();return lastN&&lastN.p;},r:2.6,on:()=>NCP.L.length>0,t:()=>lastN.c?lastN.c.nm:lastN.nm||'Visitor',s:()=>lastN.zz?'Sleeping':lastN.act?lastN.act():'Talk',f:()=>{if(!lastN.zz)ncbTalk(lastN);}});
 const HI=['Hello, boss of the bricks!','Mind the paint. Which paint? All of it.','Nice boots. Do they climb scaffolding?','You build, I live. Fair deal.'];
 ncbTalk=N=>{const say=(id,nm,L,A,o)=>{if(typeof PW!=='undefined'&&PW.say)PW.say(id,nm,L,A,o);else if(typeof bolSay==='function')toast(`${nm}: ${L.join(' ')}`,true,5000);};const h0=N.look3;N.look3=me().clone().addScaledVector(fp.p,1.3);setTimeout(()=>{N.look3=h0||null;},6000);N.open=NCB.t+3.5;
   const pit=.85+((N.c?N.c.sd:N.i)%50)/70;if(N.say){N.say();}else if(N.c){const c=N.c,no=c.w.filter(k=>!ncbWishOk(c,k)),u=unit(c.u);const L=u&&!u.ok&&u.miss.length?[`My home needs ${u.miss[0]}.`]:no.length?[NCB_WISH[no[0]].s]:[c.m>80?'I would not move out if you carried me.':'Everything I asked for. Suspicious!'];say('ncb'+N.cid,c.nm,L,null,{pitch:pit});}
