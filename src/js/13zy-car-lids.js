@@ -40,8 +40,8 @@ const show=(H,t)=>{if(H.w!=='hood')return;if(!H.box){H.box=new THREE.Group();H.o
 /* ---- the scene, one frame ---- */
 const tick=dt=>{const H=isLid(),T=hsAv();if(!H||!T)return;dt=Math.min(dt,.05);const o=objs.items.get(H.key);if(!o||!state.items[H.key]||VIT.down||flight){hsStop();return;}if(o!==H.o){H.o=o;H.C=o.userData.car;H.box=null;H.p0.copy(o.position);H.q0.copy(o.quaternion);if(!H.C){hsStop();return;}}
  hsShow();HS.film=1;H0=H;const t=(H.t+=dt),D=H.D,s=H.s,P=H.P,once=(k,f)=>{if(!H.snd[k]){H.snd[k]=1;try{f();}catch(e){console.warn(e);}}};H.tt+=dt;
- const A=H.ph==='in'?H.walk:0,fT=hsD(o,0,0,-s),look=o.localToWorld(V(0,D.cy,s*1.55));
- if(H.ph==='in'&&t<A){const st={speed:0,air:false,vy:0,swim:false};hsWalk(H,H.S0,H.Sp,H.f0,fT,t/A,st);toonAnim(T,dt,st);if(!LOTCAM.on)hsCam(H,dt,look,2.7,1.0,cam(H));return;}
+ const A=H.ph==='in'?H.walk:0,fT=hsD(o,0,0,-s),look=o.localToWorld(V(0,D.cy,s*1.55));/* the panel takes the right half of the picture: the boot moves over to the left */if(H.w==='hood'&&H.ph!=='out'&&HS.cam&&HS.cam.H===H&&innerWidth>innerHeight)look.addScaledVector(_c.crossVectors(H.U,HS.cam.d).normalize(),.80);
+ if(H.ph==='in'&&t<A){const st={speed:0,air:false,vy:0,swim:false};hsWalk(H,H.S0,H.Sp,H.f0,fT,t/A,st);toonAnim(T,dt,st);if(!LOTCAM.on)hsCam(H,dt,look,2.7,s>0?1.35:1.05,cam(H));return;}
  const u=t-A,c=H.tt;let lean=0,dn=0,back=0,pat=0,want=1,k0=130,d0=9;const h=P.hands;
  P.mouth=null;P.roll=0;P.lean=0;P.head[0]=0;P.head[1]=0;P.ub[0]=P.ub[1]=P.ub[2]=0;P.sy=1;h[0].w=h[1].w=0;
  /* how each hand is told: x to its own side of the car as he faces it: his right hand (0) is at -x*s... */const X=i=>(i?1:-1)*-s;
@@ -73,9 +73,9 @@ const tick=dt=>{const H=isLid(),T=hsAv();if(!H||!T)return;dt=Math.min(dt,.05);co
  /* his body: bends at the hips, backside out */
  P.yaw=s>0?PI:0;P.lean=lean*.55;P.ub[0]=lean*.9;P.hip[0]=0;P.hip[1]=H.g+.42-dn;P.hip[2]=D.z+s*(back+.10*lean+.35*dn-.06);
  for(const i of[0,1]){const F=P.feet[i],j=X(i);F.b.set(j*.15,H.g,D.z-s*(.14-(i?.0:.10)));F.n.set(0,1,0);F.t.set(j*.25,0,-s).normalize();}
- P.own=false;carFig(T,dt,P);carSeat(avatar,{quaternion:H.q0,position:H.p0},P);avatar.scale.setScalar(1);if(!LOTCAM.on)hsCam(H,dt,look,2.7,1.05,cam(H));};
+ P.own=false;carFig(T,dt,P);carSeat(avatar,{quaternion:H.q0,position:H.p0},P);avatar.scale.setScalar(1);if(!LOTCAM.on)hsCam(H,dt,look,2.7,s>0?1.35:1.05,cam(H));};
 const _t={p:V(),u:V(),f:V(),v:null,pole:V(),w:0};
-/* seen from his side and a little from behind the lid's edge: his face and what's under it */const cam=H=>H.s*PI/2-H.s*.75;
+/* seen from his side and a little from behind the lid's edge: his face and what's under it */const cam=H=>H.s>0?PI/2+.62:-PI/2+.75;
 {const u0=hsUpdate;hsUpdate=function(dt){return isLid()?tick(dt):u0(dt);};
  const s0=hsStop;hsStop=function(){const H=isLid();if(H){if(FR.fid&&FR.fid===H.rec.fid)frClose();calm(H);H0=null;}return s0();};
  const i0=fpInteract;fpInteract=function(how){const H=isLid();if(H&&!dlg){if(H.ph==='open'&&H.w==='lid'){if(how==='click'){H.rev=1.1;H.was=1;}else carLidShut();}return;}if(fp&&how!=='click'&&!dlg&&!fp.hs&&!CAR.on&&!fp.sit&&!NEED.trip&&!VIT.down&&!(PET&&PET.carry)){const a=carLidAt();if(a){carLid(a.key,a.w);return;}}return i0(how);};
