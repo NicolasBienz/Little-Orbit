@@ -21657,7 +21657,7 @@ function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.
   sun.color.copy(B.sunC).multiply(tint);sun.intensity=B.sun*1.15*dayK*(.55+.45*THREE.MathUtils.smoothstep(elev,-.05,.35));
   const H=LIT_HEMI[theme]||LIT_HEMI.earth;LIT.hemi.position.copy(up);
   LIT.hemi.color.copy(scene.background).lerp(new THREE.Color(1,1,1),.35);LIT.hemi.groundColor.set(litGround());
-  const cv=1-.86*(MW.deep||0);/* deep in the mine no daylight reaches you */LIT.hemi.intensity=H[0]*(.3+.7*dayK)*cv;amb.color.copy(B.ambC);amb.intensity=B.amb*H[1]*(.75+.25*dayK)*cv;
+  const cv=1-.86*(MW.deep||0);/* deep in the mine no daylight reaches you *//* Mecharis is dark iron: its nights keep more of the sky's light */const nt=MEC.on?.3+.55*(1-dayK):.3;LIT.hemi.intensity=H[0]*(nt+(1-nt)*dayK)*cv;amb.color.copy(B.ambC);amb.intensity=B.amb*H[1]*(.75+.25*dayK)*(MEC.on?1+.8*(1-dayK):1)*cv;
   /* shadows: the sun's box round the focus, sized to what you can see, snapped to whole texels */
   LIT.sh=!!P.sh&&dayK>0;if(LIT.sh){const cd=camera.position.distanceTo(focus);let S=Math.max(14,Math.min(theme==='desert'?60:90,cd*1.15+8));
     /* standing on a lot, the box takes in the whole lot: in a big house the far end of the room was outside it, unshadowed, so the
@@ -21685,7 +21685,7 @@ function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.
   F.uSunUV.value.set(sp.x*.5+.5,sp.y*.5+.5,vis?1:0);F.uShaftK.value=(theme==='noir'?0:theme==='earth'?.5:.38)*dayK*(inSpace?.3:1);F.uShaftC.value.copy(sun.color).multiplyScalar(.6);
   F.uAOStr.value=theme==='noir'?.5:theme==='earth'?.85:.8;F.uAOR.value=theme==='desert'?1.1:.75;
   /* exposure: ease towards the target */
-  if(LIT.avg){/* the frame is measured before tone mapping, so the reading doesn't depend on the exposure itself */const key=MW.on?.155:ATL.under?.088:(LIT_KEY[theme]||.15)*(MEC.on&&MEC.dim?1-.72*MEC.dim:1);const r=Math.pow(key/Math.max(LIT.avg,1e-4),.5);LIT.expT=B.exp*Math.min(1+.35*LIT.dayK+.15,Math.max(ATL.under?.5:.7,r));}if(IKW.on)LIT.expT=1;/* ink is drawn as it should look (13s) */
+  if(LIT.avg){/* the frame is measured before tone mapping, so the reading doesn't depend on the exposure itself */const key=MW.on?.155:ATL.under?.088:(LIT_KEY[theme]||.15)*(MEC.on?(1+.9*(1-LIT.dayK))*(1-.72*(MEC.dim||0)):1);const r=Math.pow(key/Math.max(LIT.avg,1e-4),.5);LIT.expT=B.exp*Math.min(MEC.on?1.35-.15*LIT.dayK:1+.35*LIT.dayK+.15,Math.max(ATL.under?.5:.7,r));}if(IKW.on)LIT.expT=1;/* ink is drawn as it should look (13s) */
   LIT.exp+=(LIT.expT-LIT.exp)*Math.min(1,dt*1.2);renderer.toneMappingExposure=LIT.exp*Math.max(.5,Math.min(1.6,(SET.bri||100)/100));HERO.value=.62/Math.max(.35,LIT.exp);/* the least light Little ever gets (12s) */}
 /* ---- city towers' shadows: the skyline is drawn as a few huge instanced batches (a sixth of the planet each), far too much
    to draw again into the shadow map every frame. Instead plain boxes the size of each tower near you cast the shadows; they
@@ -25126,8 +25126,9 @@ const mcOpenLv=()=>{const d=mcS().drill|0;return CREATIVE||d>=10?4:d>=6?3:d>=3?2
 const mcOreList=f=>Object.keys(MC_ORES).filter(k=>mcCan(k)&&(!f||f(MC_ORES[k],k))),mcBarList=()=>Object.keys(MC_BARS).filter(k=>PW.rank('mining')>=MC_BARS[k].r&&Object.keys(MC_BARS[k].from).every(mcCan)),mcW=k=>MC_GOOD[k].w;
 const mcRnd=(r,L)=>L[Math.floor(r()*L.length)%L.length],mcRound=n=>n<20?Math.max(2,Math.round(n)):Math.round(n/5)*5;
 /* a bigger share of the pay for what you hand over: what it would have brought, and the work */
-const mcOrd=(k,n,min,f=1)=>{const q=PW.fair('mining',min),c=Math.round((mcW(k)*n+q.cr*.55)*f/10)*10;return{cr:c,pts:Math.round(q.pts*f/5)*5};};
-const mcCount=(k,min)=>mcRound(PW.fair('mining',min).cr*.55/mcW(k));
+const mcOrd=(k,n,min,f=1)=>{const q=PW.fair('mining',min),c=Math.round((Math.max(mcW(k)*n,q.cr*.45)+q.cr*.55)*f/10)*10;return{cr:c,pts:Math.round(q.pts*f/5)*5};};
+/* never more than about half a pack, and what's asked for grows with your rank: the best five ores you can get */
+const mcCount=(k,min)=>mcRound(Math.min(PW.fair('mining',min).cr*.55/mcW(k),mnCap()*.5)),mcBest=f=>mcOreList(f).sort((a,b)=>mcW(a)-mcW(b)).slice(PW.rank('mining')>4?-5:0);
 /* ================= the career ================= */
 const mcStage=n=>({ok:S=>(S.drill|0)>=n,needs:S=>[[`Great Drill: ${MC_DSTG[n].n}`,(S.drill|0)>=n]]});
 PW.def('mining',{name:'Nugget Hollow',job:'Miner',acc:'#ffb23e',dark:'#4a2a1c',builds:1,star:7000,
@@ -25136,13 +25137,13 @@ PW.def('mining',{name:'Nugget Hollow',job:'Miner',acc:'#ffb23e',dark:'#4a2a1c',b
  onRank(r){mcCheer();},
  board:{who:"Mortimer's board",slots:5,take:3,tpl:[
   {id:'first',to:1,w:1e6,make:(r)=>({t:'Copper for the kettle',ic:'copper',need:{copper:6},pay:{cr:mcS().lent?220:320,pts:45}}),on:S=>!S.fst,start:(c,S)=>{S.fst=1;}},
-  {id:'ore',w:3,make(r,k){const o=mcRnd(r,mcOreList()),n=Math.min(60,mcCount(o,3+r()*2));return{t:`${n} ${RESN[o]}`,ic:o,need:{[o]:n},pay:mcOrd(o,n,4)};}},
-  {id:'mix',w:2,make(r,k){const L=mcOreList(),a=mcRnd(r,L),b=mcRnd(r,L.filter(x=>x!==a)),x=Math.min(40,mcCount(a,2)),y=Math.min(40,mcCount(b,2)),p=mcOrd(a,x,2.3),q=mcOrd(b,y,2.3);return{t:'Mixed cartload',ic:'crate',need:{[a]:x,[b]:y},pay:{cr:p.cr+q.cr,pts:p.pts+q.pts}};}},
+  {id:'ore',w:3,make(r,k){const o=mcRnd(r,mcBest()),n=Math.min(60,mcCount(o,3+r()*2));return{t:`${n} ${RESN[o]}`,ic:o,need:{[o]:n},pay:mcOrd(o,n,4)};}},
+  {id:'mix',w:2,make(r,k){const L=mcBest(),a=mcRnd(r,L),b=mcRnd(r,L.filter(x=>x!==a)),x=Math.min(40,mcCount(a,2)),y=Math.min(40,mcCount(b,2)),p=mcOrd(a,x,2.3),q=mcOrd(b,y,2.3);return{t:'Mixed cartload',ic:'crate',need:{[a]:x,[b]:y},pay:{cr:p.cr+q.cr,pts:p.pts+q.pts}};}},
   {id:'bars',w:3,make(r,k){const L=mcBarList(),b=mcRnd(r,L.slice(-3)),n=Math.max(3,Math.min(24,mcCount(b,4)));return{t:`${n} ${PW.many(n,RESN[b])}`,ic:b,need:{[b]:n},pay:mcOrd(b,n,5)};}},
   {id:'gears',r:2,w:1.5,make(r,k){const n=2+Math.floor(k*.7+r()*2);return{t:`${n} gears for the lift`,ic:'mgear',need:{mgear:n},pay:mcOrd('mgear',n,4)};}},
   {id:'gems',r:3,w:2,make(r,k){const o='cut_'+mcRnd(r,mcOreList(q=>q.gem).slice(-3)),n=Math.max(2,Math.min(10,mcCount(o,4)));return{t:`${n} ${RESN[o]}`,ic:o,need:{[o]:n},pay:mcOrd(o,n,5)};}},
-  {id:'rush',r:2,w:1.6,make(r,k){const o=mcRnd(r,mcOreList()),n=Math.min(40,mcCount(o,3));return{t:`Rush: ${n} ${RESN[o]}`,ic:'time',need:{[o]:n},secs:300,pay:mcOrd(o,n,5,1.45)};}},
-  {id:'big',r:6,w:.7,make(r,k){const b=mcRnd(r,mcBarList().slice(-2)),n=30+Math.floor(r()*5)*5;return{t:`Big order: ${n} ${PW.many(n,RESN[b])}`,ic:'crate',need:{[b]:n,mgear:8},pay:{cr:Math.round((mcW(b)*n*1.5+mcW('mgear')*12+PW.fair('mining',12).cr)/100)*100,pts:PW.fair('mining',34).pts,res:{geode:4}}};}},
+  {id:'rush',r:2,w:1.6,make(r,k){const o=mcRnd(r,mcBest()),n=Math.min(40,mcCount(o,3));return{t:`Rush: ${n} ${RESN[o]}`,ic:'time',need:{[o]:n},secs:300,pay:mcOrd(o,n,5,1.45)};}},
+  {id:'big',r:6,w:.7,make(r,k){const b=mcRnd(r,mcBarList().slice(-2)),n=16+Math.floor(r()*4)*4;return{t:`Big order: ${n} ${PW.many(n,RESN[b])}`,ic:'crate',need:{[b]:n,mgear:6},pay:{cr:Math.round((mcW(b)*n*1.5+mcW('mgear')*12+PW.fair('mining',12).cr)/100)*100,pts:PW.fair('mining',34).pts,res:{geode:4}}};}},
   {id:'perf',w:1.4,make(r,k){const n=2+(k>4?1:0);return{t:`${n} perfect pours`,ic:'mcfire',key:'perfect',n,pay:PW.fair('mining',2.5*n)};}},
   {id:'crack',r:2,w:1,on:()=>(profile.res.geode||0)>1||PW.rank('mining')>=3,make(r,k){const n=2+Math.floor(r()*2);return{t:`Crack ${n} geodes`,ic:'geode',key:'geodes',n,pay:PW.fair('mining',2*n)};}},
   {id:'shine',r:3,w:1.2,make(r,k){const n=2+Math.floor(r()*2);return{t:`${n} perfect cuts`,ic:'cut_crystal',key:'percut',n,pay:PW.fair('mining',2*n)};}},
@@ -25243,7 +25244,7 @@ PW.goal('mining',[{id:'met',t:'Meet the foreman',s:'The mole in the black bowler
  {id:'take',t:'Take a contract',s:"Mortimer's board",done:()=>mcS().k.b.got.length>0||PW.n('mining','contracts')>0,pts:10},
  {id:'ore',t:'Ride down the shaft',s:'The lift under the big wheel',done:()=>MW.inT&&MN.lv>0||PW.n('mining','ore_copper')>0||PW.n('mining','contracts')>0,pts:15},
  {id:'job',t:'Hand in a contract',s:"Mortimer's board",done:()=>PW.n('mining','contracts')>0,pts:15},
- {id:'pour',t:'Make copper bars',s:()=>CREATIVE||profile.res.coal?'At the smelter: 3 copper and 1 coal a bar':'First some coal: black lumps in the mine',done:()=>PW.n('mining','bars')>0,pts:20},
+ {id:'pour',t:'Make copper bars',s:()=>{if(CREATIVE)return'At the smelter';const P=mnPack(),n=k=>(profile.res[k]||0)+(P[k]||0),c=n('coal'),u=n('copper');return c<1?'First some coal: black lumps in the mine':u<3?`${3-u} more copper`:MW.inT?'Up to the smelter with it':'At the smelter: 3 copper and 1 coal a bar';},done:()=>PW.n('mining','bars')>0,pts:20},
  {id:'rep',t:'Repair the Great Drill',s:'The sign at the edge of the pit',done:()=>(mcS().drill|0)>=1,pts:30},
  {id:'up',t:'Upgrade a tool',s:"Olga's workshop",done:()=>PW.n('mining','ups')>0,pts:20},
  {id:'lv2',t:'Drill down to Level 2',s:'Three repairs',n:()=>[Math.min(3,mcS().drill|0),3],done:()=>(mcS().drill|0)>=3,pts:60}]);
@@ -25901,7 +25902,7 @@ const MNK_AIR=75,MNK_HP=10;
   if(st===2){MNK.air-=dt;MNR.flick=Math.min(MNR.flick,t<2?(Math.sin(t*37)>.2?1:.25):1);const s=Math.max(0,MNK.air);PW.hud({t:'Air',secs:Math.ceil(s),pr:s/MNK_AIR,acc:s<15?'#ff6a5a':'#8fd8ff'});
    if(MNK.air<0&&(MNK.gh=(MNK.gh||0)-dt)<0){MNK.gh=1;cmpWhy('No air left');hurt(5);}
    /* the others */if((MNK.kn-=dt)<0){MNK.kn=3.1+Math.random();const H=MNK.H[0];if(H.hp>0){if(!MNK.pal){MNK.pal=1;mnHudSay('Hold on! We are coming');}for(const q of[0,.24,.5])mnSnd('impact-light-soft',{rate:.7,g:.4,at:q});if(H.hp>1||t>45)MNK.strike(H,null,.55);}}return;}
-  /* st 3: the way is open; the other heap crumbles when you're off */for(const H of MNK.H)if(H.hp>0&&H.o.visible&&a.copy(fp.p).multiplyScalar(R+fp.y).distanceTo(H.p)>2.4&&t>1.5){H.o.visible=false;for(let i=0;i<8;i++)mnChunk(mid(H),b.randomDirection().multiplyScalar(2).clone(),.12+.15*Math.random(),2.6);mnSnd('impact-heavy-soft',{g:.4,rate:.8});}if(t>8&&!MNK.H.some(H=>H.hp>0&&H.o.visible))over();});
+  /* st 3: the way is open; the other heap crumbles when you're off */for(const H of MNK.H)if(H.hp>0&&H.o.visible&&a.copy(fp.p).multiplyScalar(R+fp.y).distanceTo(H.p)>2.4&&t>1.5||H.hp>0&&H.o.visible&&t>25){H.o.visible=false;for(let i=0;i<8;i++)mnChunk(mid(H),b.randomDirection().multiplyScalar(2).clone(),.12+.15*Math.random(),2.6);mnSnd('impact-heavy-soft',{g:.4,rate:.8});}if(t>8&&!MNK.H.some(H=>H.hp>0&&H.o.visible))over();});
  MN_LEAVE.push(()=>{if(MNK.st)over();});
  globalThis.mnkDev=()=>start();}
 /* ---------- The Maze (13h): a story world of its own (WORLDS.maze, id 'maze', the outermost orbit) ----------
@@ -28011,6 +28012,7 @@ Object.defineProperty(MZRN,'bright',{get:()=>1+.2*MZRN.upv('lamp'),configurable:
 {let tt=0;const t0=MZRN.tick;MZRN.tick=dt=>{t0(dt);if(!MZRD.on||!MZRD.F||(tt-=dt)>0)return;tt=.5;for(const D of MZRD.F.doors)if(!D.sn&&!D.open&&D.W&&D.k!=='move'&&D.k!=='guard'&&(D.k!=='crack'||MZRN.has('sledge'))&&D.W.o.angleTo(fp.p)*R<7&&mzLine(mzCellDir(D.c),fp.p))D.sn=1;};}
 MZRN.tease=(r,won)=>{const F=MZRD.F,s=MZRN.S(),up=r.offer&&r.offer.d===r.d,d=r.d+(up?1:0),lk=sv(IC.key),dn=PW.IC.down;
  const E=!won&&MZ.mons.find(E=>E.role==='boss'&&!E.dead&&E.hp<E.hp0);if(E)return{ic:PW.IC.medal,t:`${MZRN.GD[E.gd].n} had ${Math.max(1,Math.round(100*E.hp/E.hp0))}% left`};
+ const B=!won&&MZRN.hall()&&MZRN.hall().B;if(B&&!B.dead&&B.hp>0&&B.hp<B.max)return{ic:PW.IC.medal,t:`${B.name} had ${Math.max(1,Math.round(100*B.hp/B.max))}% left`};
  const n=F?F.doors.filter(D=>D.sn&&!D.open).length:0;if(n)return{ic:lk,t:`${n===1?'A door':n+' doors'} left shut at depth ${r.d}`};
  if(s.best>r.d)return{ic:dn,t:`Your best: depth ${s.best} · ${s.best-r.d} deeper`};
  return{ic:dn,t:d%3===0?`Depth ${d}: ${MZRN.GD[MZRN.look(d,r.ord)].n} waits`:`Depth ${d}: ${MZR_TH[MZRN.look(d,r.ord)].n}`};};
@@ -42471,7 +42473,7 @@ function mecGround(){if(MEC_GM)return MEC_GM;const src=planetMat.fragmentShader,
     float y=smoothstep(fw,-fw,abs(e-1.6)-.55);float hz=step(.5,fract((u.x+u.y)/1.8));float hz2=step(.5,fract(th*A.w/6.28318/ .5*.35));p=mix(p,mix(vec3(.62,.40,.04),vec3(.05,.05,.055),step(.5,fract(th/6.28318*floor(A.w*6.28318/2.2)+e*.45))),y*.85);pg=.34;an1=.45;}
    else if(bi==1){/* round the Great Clockwork: a dial, enamel and gold */float en=smoothstep(fw,-fw,abs(r-27.5)-4.3);p=mix(vec3(.13,.145,.18),vec3(.19,.20,.235),cel(u,vec2(1.9)).y)*(.85+.25*md);{float rg=floor(r/1.9),cn=floor(6.28318*(rg+.5)+.5);vec2 a=cel(vec2(th/6.28318*cn*1.9,r),vec2(1.9));p=mix(vec3(.15,.155,.175),vec3(.235,.235,.24),a.y)*(.88+.2*md);p*=1.-.5*ln(a.x,.02,fw)*nf;}
     vec3 cr=vec3(.74,.69,.56)*(.92+.12*md);p=mix(p,cr,en);float mn=(fract(th/6.28318*60.+.5)-.5)*r*6.28318/60.,hr=(fract(th/6.28318*12.+.5)-.5)*r*6.28318/12.;float ik=max(step(abs(r-30.6),.65)*ln(abs(mn),.07,fw),step(abs(r-27.2),2.3)*ln(abs(hr),.34-.07*(r-27.2),fw));p=mix(p,vec3(.05,.05,.075),ik*en);float gd=max(ln(abs(r-23.),.16,fw),ln(abs(r-32.),.16,fw));p=mix(p,brass*1.2,gd);pg=mix(.3,.8,max(en,gd));an1=.3+gd;}
-   else if(bi==2){/* the dock: a target to land on */p=mix(vec3(.17,.18,.19),vec3(.24,.245,.245),cel(u,vec2(3.,3.)).y)*(.85+.25*md);p*=1.-.5*ln(cel(u,vec2(3.,3.)).x,.025,fw)*nf;{float rv=riv(u,vec2(3.),.5,.16);p=mix(p,p*1.7,ln(rv,.035,fw)*nm);}
+   else if(bi==2){/* the dock: a target to land on */p=mix(vec3(.25,.265,.285),vec3(.33,.34,.345),cel(u,vec2(3.,3.)).y)*(.85+.25*md);p*=1.-.5*ln(cel(u,vec2(3.,3.)).x,.025,fw)*nf;{float rv=riv(u,vec2(3.),.5,.16);p=mix(p,p*1.7,ln(rv,.035,fw)*nm);}
     float rg=smoothstep(fw,-fw,abs(r-9.)-.45)+smoothstep(fw,-fw,abs(r-20.5)-.30);p=mix(p,vec3(.72,.66,.52),min(1.,rg)*.9*(.75+.25*f1));float cr=smoothstep(fw,-fw,min(abs(u.x),abs(u.y))-.22)*step(10.4,r)*step(r,16.);p=mix(p,vec3(.60,.10,.045),cr*.9);float ch=step(abs(r-18.3),1.3)*step(.5,fract(th/6.28318*48.+r*.2));p=mix(p,vec3(.62,.40,.04),ch*.8);p*=1.-.45*smoothstep(.45,.75,P3(q,.33,3.).r)*exp(-r*.12);pg=.3;}
    else if(bi==3){/* Cogtown: setts of brass, copper and slate in fans */vec2 v=u/vec2(1.5,.75);v.x+=.5*mod(floor(v.y),2.);vec2 f=fract(v)-vec2(.5,0.);float h1=bh2(floor(v));/* scales */float d0=length(vec2(f.x*1.5,f.y*.75));if(d0>.75){vec2 w=v+vec2(.5,1.);h1=bh2(floor(vec2(v.x+(f.x>0.?.5:-.5)+.0,v.y+1.))+.3);}
     vec2 s=cel(vec2(u.x+.22*mod(floor(u.y/.38),2.),u.y),vec2(.46,.38));p=mix(vec3(.20,.150,.120),vec3(.32,.255,.205),s.y)*(.90+.18*h1);p=mix(p,vec3(.135,.17,.185),step(s.y,.13));p=mix(p,brass*.62,step(.955,s.y));p*=(.80+.35*f1);p*=1.-.55*smoothstep(.05+fw,.0,s.x-.004)*nm;float mr=ln(abs(r-13.5),.55,fw)+ln(abs(r-14.6),.09,fw)+ln(abs(r-12.4),.09,fw);p=mix(p,brass*.8,min(1.,mr)*.8);pg=.22;}
@@ -42492,7 +42494,7 @@ function mecGround(){if(MEC_GM)return MEC_GM;const src=planetMat.fragmentShader,
    else{float o0=smoothstep(-1.45,-1.62,T.r)*step(.06,T.b);vec3 oc=vec3(.012,.010,.013);c=mix(c,c*.35,smoothstep(-.9,-1.6,T.r));c=mix(c,oc,o0);gl=mix(gl,2.4,o0);an0*=1.-o0;/* rainbows on it */float fr=1.-max(dot(V,n),0.);float s=P3(q+vec3(uMe.x*.02),.22,3.).r*3.+fr*2.;em+=o0*(.5+.5*cos(6.28318*(s+vec3(0.,.33,.67))))*.028*smoothstep(.35,.65,md);tn=normalize(mix(tn,n,o0));}}
   /* small bumps */{float k=nm*.05*(1.-.5*smoothstep(.3,.6,T.g));tn=normalize(tn-(t1*(P3(q+t1*.06,1.9,3.).r-P3(q-t1*.06,1.9,3.).r)+t2*(P3(q+t2*.06,1.9,3.).r-P3(q-t2*.06,1.9,3.).r))*k*6.);}
   /* light */
-  float sh=planetShadow(vW,n),d=max(dot(tn,L),0.)*sh,hm=mix(.20,1.,smoothstep(-.22,.28,dot(n,L)));vec3 l=vec3(.43,.445,.47)*hm*(.62+.38*dot(tn,n))+vec3(1.0,.955,.87)*.98*d;
+  float sh=planetShadow(vW,n),d=max(dot(tn,L),0.)*sh,hd=smoothstep(-.22,.28,dot(n,L)),hm=mix(.44,1.,hd);/* starlight: a little blue, never black */vec3 l=vec3(.43,.445,.47)*mix(vec3(.90,1.,1.22),vec3(1.),hd)*hm*(.62+.38*dot(tn,n))+vec3(1.0,.955,.87)*.98*d;
   if(uLmN>0)c+=c/max(l,vec3(.05))*lampL(vW,tn)*.55;vec3 cs=c;c*=l;
   /* metal: the sky in it, and the bright fan that turns as you walk (brushed along dirv) */
   {vec3 Hv=normalize(L+V);vec3 bt=normalize(tn+(vec3(P3(q,1.3,1.).r,P3(q,1.3,8.).r,P3(q,1.3,15.).r)-.5)*.22*nm);float hn=max(dot(bt,Hv),0.),th0=dot(normalize(dirv-bt*dot(dirv,bt)+1e-5),Hv);float aS=pow(max(0.,1.-th0*th0),40.)*pow(hn,6.)*an0,iS=pow(hn,70.);float fr=pow(1.-max(dot(bt,V),0.),4.);vec3 rf=reflect(-V,bt);float up=clamp(dot(rf,n),0.,1.);vec3 sk=mix(uHzC,uHzC*vec3(.62,.78,1.05),up)*hm;
@@ -44038,7 +44040,7 @@ function mcrTalk(id){const S=mcrS(),C=MCCAST[id],N=mcrFolk[id],ph=mecPhase();if(
 function mcrFavour(id){const S=mcrS(),C=MCCAST[id],F=C.fav,N=mcrFolk[id];if(S.fav[id]||!have(F.need))return;needPay(F.need);S.fav[id]=1;PW.count('mecharis','favours');PW.save();try{renderInv();renderHot();}catch(e){}setTimeout(()=>{if(!MEC.on||!fp)return;mcrSays(id,[F.ok],null,()=>{N.re={p:'cheer',t:mcrT0()+3};mcrBub(N,'heart',2.5);PW.card({t:C.n,n:'Favour done',ic:'medal',acc:PW.W.mecharis.acc,gets:CREATIVE?[]:['₵'+F.pay.cr,'+40 Automator']});PW.give({...F.pay,pts:40},'mecharis',N.p);});},300);}
 /* the spots */
 {const at=new Map(),up=(N,h)=>{let v=at.get(N);if(!v)at.set(N,v=new THREE.Vector3());return v.copy(N.p).addScaledVector(_mlU.copy(N.p).normalize(),h);};
- for(const id in MCCAST)PW.spot('mecharis',{id:'cast_'+id,r:id==='hawser'?3:2.4,at:()=>mcrFolk[id]?up(mcrFolk[id],.95):null,on:()=>MCLIFE.ready&&!!mcrFolk[id]&&!(id==='rivett'&&mcrS().st===1&&mcrFolk[id].v>.2),t:MCCAST[id].n,a:()=>id==='sprocket'&&!mcrWound()?'Wind him up':'Talk',use:()=>mcrTalk(id)});
+ for(const id in MCCAST)PW.spot('mecharis',{id:'cast_'+id,r:id==='hawser'?3:2.4,at:()=>mcrFolk[id]?up(mcrFolk[id],.95):null,on:()=>MCLIFE.ready&&!!mcrFolk[id]&&!(id==='rivett'&&mcrS().st===1&&mcrFolk[id].v>.2),t:MCCAST[id].n,a:()=>mcwFor(mcrFolk[id])?mcwAct(mcrFolk[id]):id==='sprocket'&&!mcrWound()?'Wind him up':'Talk',use:()=>mcwFor(mcrFolk[id])?mcwHand(mcrFolk[id]):mcrTalk(id)});
  let near=null,nt=-1;const find=()=>{const t=mcrT0();if(nt===t)return near;nt=t;near=null;let b=2.3;const me=mcrMe(_mlA);for(const N of MCR.L)if(!N.cast&&N.on&&N.life&&(N.d??99)<9){const d=N.p.distanceTo(me)-(mcwOf(N)?.8:0);if(d<b){b=d;near=N;}}return near;};
  PW.spot('mecharis',{id:'folk',r:2.2,at:()=>{const N=find();return N?up(N,N.kind==='dog'?.3:.8):null;},on:()=>MCLIFE.ready,t:()=>find()?.name||'',a:()=>{const N=find();return N&&(mcwAct(N)||(N.kind==='dog'?'Pat':'Talk'));},use(){const N=find();if(!N||mcwUse(N))return;if(N.kind==='dog'){N.re={p:mcrPick(['dogbeg','dogbark','dogsit']),t:mcrT0()+3};mcrBub(N,'heart',2.4);mcrHear(N.p,'drg-bark',{g:.16,rate:2.1});mcrHear(N.p,'lum-hiss',{g:.06,rate:1.7,dur:.6});if(typeof needAdd==='function')needAdd('cozy',4);return;}
   mcrFace(N,60);mcrVoice(N,5);PW.say('mec_r'+N.id,N.name,[mcrChatter(N)],null,{pitch:N.kind==='kid'?440:N.kind==='porter'?120:210+(N.id%6)*22,end:()=>mcrDone(N)});}});}
@@ -44104,9 +44106,10 @@ function mcwCrazy(N){const at=N.at&&MCN[N.at]?N.at:'town',[x0,z0]=mecXZ(at,N.p.c
 MCWK.parcel={min:1.3,on:N=>N.role!=='kid'&&mcrHour()!=='night',make(N){const T=MCR.L.filter(M=>M!==N&&M.on&&M.role!=='dog'&&M.role!=='kid'&&(M.cast||M.role==='hand'||M.role==='dock')&&(M.cast||!mcwOf(M))&&M.cid!=='rivett'&&M.at&&M.p.distanceTo(N.p)>38);return T.length?{to:mcrPick(T).name}:null;},ic:()=>'crate',a:w=>w.s==null?'Talk':'“Hurry!”',
  use(w,N){const T=mcwN(w.to);if(!T){mcwDrop(w);return;}if(w.s!=null){mcrBub(N,'!');mcrVoice(N,2);return;}const M=Math.round(T.p.distanceTo(N.p)),s=Math.round(20+M*.42);mcwSay(N,[mcrPick(['I promised this parcel for today. Today was yesterday.','My wheel squeaks on the long road. Could you run this over?','Don’t shake it. Or do. It’s bolts. Everything here is bolts.'])],MCWR?[['I’m already busy',null]]:[[`To ${w.to} · ${MCWP[T.at]||'on the road'} · ${PW.time(s)}`,()=>{w.s=w.s0=s;MCWR=w;PW.save();mcrHear(N.p,'pop-large-in',{g:.4});}],['Not now',null]]);},
  tick(w,N,dt){if(w.s==null)return;if(!MCWR)MCWR=w;const T=mcwN(w.to);if(!T){mcwDrop(w);return;}if(!dlg&&!mousePanel()&&!CIN.on)w.s-=dt;if(MCWR===w)PW.hud(w.s>0?{t:`Parcel for ${w.to}`,secs:Math.ceil(w.s),pr:w.s/w.s0}:{t:`Parcel for ${w.to}`,s:'Late'});if(!T.re&&!T.crew&&T.p.distanceTo(mcrMe(_mlA))<16)T.re={p:'wave',t:mcrT0()+1.5,look:mcrMe().addScaledVector(fp.p,1.1)};}};
-/* the one it's for: his spot comes before what else you could do with him */
-{const v=new THREE.Vector3(),T=()=>MCWR&&MCWR.k==='parcel'&&MCWR.s!=null?mcwN(MCWR.to):null;PW.spot('mecharis',{id:'parcel',r:3.2,at:()=>{const N=T();return N?v.copy(N.p).addScaledVector(_mlU.copy(N.p).normalize(),1.02):null;},on:()=>MCLIFE.ready&&!!T(),t:()=>MCWR.to,a:'Hand over the parcel',use(){const w=MCWR,N=T();if(!N)return;N.re={p:'cheer',t:mcrT0()+3};mcrVoice(N,5);mcrHear(N.p,'pop-large-in',{g:.4,rate:.8});mcwDone(w,mcwN(w.n)||N,w.s>0?1:.5,w.s>0?`${PW.time(Math.floor(w.s))} left`:'Late');}});
- PW.mark('mecharis',()=>{const N=T();return N?[{at:N.p.clone().addScaledVector(_mlU.copy(N.p).normalize(),1.75),ic:'crate',c:'#ffd84a',edge:1,t:N.name}]:null;});}
+/* the one it's for takes it before anything else (cast_* and 'folk' in 13r8b ask) */
+const mcwFor=N=>!!MCWR&&MCWR.k==='parcel'&&MCWR.s!=null&&!!N&&N.name===MCWR.to;
+function mcwHand(N){const w=MCWR;N.re={p:'cheer',t:mcrT0()+3};mcrVoice(N,5);mcrHear(N.p,'pop-large-in',{g:.4,rate:.8});mcwDone(w,mcwN(w.n)||N,w.s>0?1:.5,w.s>0?`${PW.time(Math.floor(w.s))} left`:'Late');}
+PW.mark('mecharis',()=>{const N=MCWR&&MCWR.k==='parcel'&&MCWR.s!=null?mcwN(MCWR.to):null;return N?[{at:N.p.clone().addScaledVector(_mlU.copy(N.p).normalize(),1.75),ic:'crate',c:'#ffd84a',edge:1,t:N.name}]:null;});
 /* hide and seek */
 MCWK.hide={min:1,on:N=>N.role==='kid'&&mcrHour()!=='night',make:()=>({}),ic:()=>MCWI.eye,a:w=>w.s==null?'Talk':'Found you!',
  use(w,N){if(w.s!=null){N.re=null;mcrSend(N,function*(){yield{wait:3,pose:'cheer'};}());mcrVoice(N,6);mcrBub(N,'!',1.4);mcwDone(w,N,w.s>0?1:.5,w.s>0?`${PW.time(Math.floor(w.s))} left`:'');return;}
@@ -44119,8 +44122,8 @@ function mcwNew(){const S=mcwS(),L=MCR.L.filter(N=>N.on&&N.life&&!N.cast&&N.role
   const ks=Object.keys(MCWK).sort((a,b)=>S.wi.filter(w=>w.k===a).length-S.wi.filter(w=>w.k===b).length+(Math.random()-.5)*.9+(a===S.wk?.8:0)-(b===S.wk?.8:0));
   for(const k of ks){const M=((S.wn||0)<3&&near.length?near:L).filter(N=>MCWK[k].on(N));if(!M.length)continue;const N=mcrPick(M),o=MCWK[k].make(N);if(!o)continue;S.wi.push({n:N.name,k,...o});S.wl=N.name;S.wk=k;PW.save();return 1;}return 0;}
 /* what the spot over an ordinary robot says and does (13r8b) */
-function mcwAct(N){const w=mcwOf(N);return w?MCWK[w.k].a(w):null;}
-function mcwUse(N){const w=mcwOf(N);if(!w)return false;MCWK[w.k].use(w,N);return true;}
+function mcwAct(N){if(mcwFor(N))return'Hand over the parcel';const w=mcwOf(N);return w?MCWK[w.k].a(w):null;}
+function mcwUse(N){if(mcwFor(N)){mcwHand(N);return true;}const w=mcwOf(N);if(!w)return false;MCWK[w.k].use(w,N);return true;}
 let mcwT=0;MCRTK.push((dt,t)=>{if(!fp||fp.inRocket||flight||!mcwOpen())return;const S=mcwS();
   for(const w of[...S.wi]){const N=mcwN(w.n);if(!N||!MCWK[w.k]){mcwDrop(w);continue;}if(MCWK[w.k].tick)MCWK[w.k].tick(w,N,dt);}
   if((mcwT-=dt)>0)return;mcwT=1;for(const n in S.wf){const N=mcwN(n);if(N&&!(N.flags&MCFL.flower))N.flags|=MCFL.flower;
@@ -44173,14 +44176,14 @@ function mctHeart(n){const l=mctLv(n);if(l>mctLv(n-1)||l===4&&n>35&&(n-35)%15===
 function mctParty(l,fresh){MCLIFE.fest=170;MCTN.new=fresh?l:0;MCTN.veil=fresh&&l===4?1:0;MCTN.seen=0;if(!fresh)MCTN.seen=1;PW.card({t:'Cogtown thanks you',n:fresh?MCTN_N[l-1]:'A party',ic:MCWI.heart,acc:'#e8a03c',big:1,gets:['Party in the square']});if(!MCTN.veil)mctShow();
  for(const N of MCR.L){if(N.cast||!N.life||N.crew||mcwOf(N)||N.role==='dog')continue;if(N.re)N.re=null;mcrSend(N,function*(){yield{wait:mcrRnd(0,3),pose:'cheer'};if(N.at!=='town'&&N.p.distanceTo(mecP('town',0,0,_mlA).multiplyScalar(MEC_R))<150)yield{go:mcrFree('town','dance')||mcrAny('town',3,11),run:1.7};yield*mcrDay(N);}());}
  try{sample('celebration-popper',{g:.5});}catch(e){}}
-function mctQuiet(){if(MCTN.fwOn&&BFW.m){MCTN.fwOn=0;const U=BFW.m.material.uniforms;for(const v of U.uO.value)v.w=-9;BFW.on.length=0;BFW.m.visible=false;bolG().add(BFW.m);}MCTN.fl2=[];}
+function mctQuiet(){if(MCTN.fwOn&&BFW.m){MCTN.fwOn=0;const U=BFW.m.material.uniforms;for(const v of U.uO.value)v.w=-9;BFW.on.length=0;BFW.m.visible=false;BFW.m.layers.set(0);bolG().add(BFW.m);}MCTN.fl2=[];}
 const _tq=new THREE.Quaternion(),_tm=new THREE.Matrix4(),_ta=new THREE.Vector3(),_tb=new THREE.Vector3();
 MCRTK.push((dt,t)=>{if(!MCTN.on)return;MCTN.t+=dt;
  /* the birds: a wide ring round the clock, in a loose line, up and down */if(!MCTN.bi[0].userData.off){const O=MCTN.pl.parent,c=mecFrame('town');for(const g of MCTN.bi){if(!g.visible)continue;const i=g.userData.i,at=(s,v)=>{const a=s*.42+i*.36,r=9.5+2.2*Math.sin(s*.31+i),h=8.2+1.3*Math.sin(s*.7+i*1.3);return v.copy(c.o).addScaledVector(c.x,Math.sin(a)*r/MEC_R).addScaledVector(c.z,Math.cos(a)*r/MEC_R).normalize().multiplyScalar(MEC_R+h);};at(MCTN.t,g.position);at(MCTN.t+.12,_ta).sub(g.position).normalize();const u=_tb.copy(g.position).normalize(),x=new THREE.Vector3().crossVectors(u,_ta).normalize();u.crossVectors(_ta,x);g.quaternion.setFromRotationMatrix(_tm.makeBasis(x,u,_ta));const w=Math.sin(MCTN.t*11+i*2);g.userData.A.rotation.z=.15+w*.65;g.userData.B.rotation.z=.15+w*.65;}}
  if(!(MCLIFE.fest>0))return;const near=MCTN.at.distanceTo(mcrMe(_ta))<38;/* it waits for you */if(MCTN.seen||near)MCLIFE.fest-=dt;
- if(near&&!MCTN.seen){MCTN.seen=1;if(MCTN.veil){MCTN.vt=1.6;}}
+ if(near&&!MCTN.seen){MCTN.seen=1;if(MCTN.veil){MCTN.vt=5;}}
  if(MCTN.veil&&MCTN.seen){if((MCTN.vt-=dt)<=0){MCTN.veil=0;mctShow();mcrSpark(MCTN.at.clone().addScaledVector(_tb.copy(MCTN.at).normalize(),2.2),40,0xffe9b0,3.4);mcrHear(MCTN.at,'foley-fabric-slide',{g:.5,rate:.7});mcrHear(MCTN.at,'bol-cheer',{g:.4});mcrOn('party');}}
- /* rockets over the roofs */if(MCTN.seen&&typeof fwMesh==='function'){const m=fwMesh(),U=m.material.uniforms;if(!MCTN.fwOn){MCTN.fwOn=1;BFW.on.length=0;mecG().add(m);}m.visible=true;U.uPx.value=innerHeight*(renderer.getPixelRatio()||1)*.75;
+ /* rockets over the roofs */if(MCTN.seen&&typeof fwMesh==='function'){const m=fwMesh(),U=m.material.uniforms;if(!MCTN.fwOn){MCTN.fwOn=1;BFW.on.length=0;mecG().add(m);/* not on the maps */m.layers.set(WX_L);camera.layers.enable(WX_L);}m.visible=true;U.uPx.value=innerHeight*(renderer.getPixelRatio()||1)*.75;
    if((MCTN.fw-=dt)<=0&&MCLIFE.fest>4){const used=new Set(BFW.on.map(o=>o.s));let s=0;while(used.has(s))s++;if(s<BFW.S){MCTN.fw=mcrRnd(1.1,3);const p=mecP('town',mcrRnd(-24,24),mcrRnd(-34,-6)).clone(),h=mcrRnd(22,34);p.multiplyScalar(MEC_R+h);U.uO.value[s].set(p.x,p.y,p.z,-1.1);U.uC.value[s].set(...mcrPick(FWC));U.uD.value[s].set(...mcrPick(FWC));U.uK.value[s].set(1+Math.floor(Math.random()*3),mcrRnd(9,16),h-2,0);BFW.on.push({s,t:-1.1,p});mcrHear(p,'lum-hiss',{g:.12,rate:1.8,dur:.8,reach:120});}}
    for(let i=BFW.on.length-1;i>=0;i--){const o=BFW.on[i],b=o.t;o.t+=dt;U.uO.value[o.s].w=o.t;if(b<0&&o.t>=0)mcrHear(o.p,Math.random()<.6?'bol-boom1':'bol-boom2',{g:.55,rate:mcrRnd(.8,1.2),reach:120});if(o.t>3.2){U.uO.value[o.s].w=-9;BFW.on.splice(i,1);}}}
  if(MCLIFE.fest<=0){MCLIFE.fest=0;mctQuiet();}});
