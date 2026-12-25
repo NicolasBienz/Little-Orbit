@@ -39,6 +39,7 @@ PW.goal('atlantis',[
  {id:'pico',t:'Who squeaks near the harbour?',s:'By the top of the great stairs',done:()=>atxS().pico,pts:20},
  {id:'bott',t:'Find a bottle on the beach',s:'Walk along the water',done:()=>atxS().tmap||PW.n('atlantis','dig')>0,pts:15},
  {id:'dig',t:'Dig at the red cross',s:'M opens your chart',done:()=>PW.n('atlantis','dig')>0,pts:30},
+ {id:'cur',t:'Ride a current',s:'Fast water below the great stairs',done:()=>!!atxS().cur,pts:15},
  {id:'cam',t:'Get a sea camera',s:'Rank 2, in his shop',done:()=>atxHaveCam(),pts:20},
  {id:'c10',t:'Chart a tenth of the sea',s:'Swim where the paper is bare (M)',n:()=>[Math.min(10,atxChartPc()),10],done:()=>atxChartPc()>=10,pts:40},
  {id:'m5',t:'Five machines',s:()=>atxTipS('Each one lights its quarter'),n:()=>[Math.min(5,atxN()),5],done:()=>atxN()>=5,cr:800,pts:60},
