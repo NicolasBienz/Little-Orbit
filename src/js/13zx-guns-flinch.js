@@ -1,0 +1,10 @@
+/* ================= flinch: whoever is hit gives with the blow =================
+   The Maze's purple monsters: a hit with a direction (o.dir) pushes the body through its own springs (E.b in 13h1: vp nose, vr side, vy down) and throws the head the way the bullet went; it swings back in about half a second.
+   E.gf = {t, x, z, a} = the head's throw (x to its left, z ahead, a how far, radians). E.gq = the head's turn without the throw, put back before every pose (like E.zq in 13zx-maze, which lies around this one).
+   Fast guns don't pile up: a new throw starts at the earliest .11 s after the last, and the springs are capped. The clay dogs do the same with their whole body: E.fk in 13f3. */
+{const q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),q3=new THREE.Quaternion(),X=new THREE.Vector3(),Y=new THREE.Vector3(),Z=new THREE.Vector3(),A=new THREE.Vector3(),lim=(v,m)=>Math.max(-m,Math.min(m,v));
+ const h0=mzHitPart;mzHitPart=function(E,i,o){const was=E.dead,r=h0(E,i,o);if(was||E.dead||!o||!o.dir||!E.mdl||!E.b||E.role==='boss')return r;const Q=E.mdl.root.quaternion;X.set(1,0,0).applyQuaternion(Q);Z.set(0,0,1).applyQuaternion(Q);const x=o.dir.dot(X),z=o.dir.dot(Z),k=Math.min(1.5,.75+.25*(o.dmg||1)),b=E.b;
+  if(E.gf&&E.gf.t<.11)return r;b.vp=lim((b.vp||0)+z*4.6*k,8);b.vr=lim((b.vr||0)-x*4.6*k,8);b.vy=lim((b.vy||0)-1.3*k,3);E.gf={t:0,x,z,a:(MZP[i].id==='head'?.85:.42)*Math.min(1.2,k)};return r;};
+ const p0=mzPose;mzPose=function(E,dt){const F=E.gf,H=E.mdl&&E.mdl.ch&&E.mdl.ch.head&&E.mdl.ch.head[0];if(E.gq&&H){H.quaternion.copy(E.gq);E.gq=null;}p0(E,dt);if(!F||!H)return;F.t+=dt;if(E.dead||F.t>.62||!mzHas(E,'head')){E.gf=null;return;}
+  const a=F.a*Math.min(1,F.t/.035)*Math.exp(-F.t*6)*Math.cos(F.t*11),Q=E.mdl.root.quaternion;E.gq=H.quaternion.clone();X.set(1,0,0).applyQuaternion(Q);Y.set(0,1,0).applyQuaternion(Q);A.copy(Y).multiplyScalar(F.x).addScaledVector(X,F.z);const l=A.length();if(l<.05)return;A.divideScalar(l);
+  H.parent.getWorldQuaternion(q1);q2.setFromAxisAngle(A,a*Math.min(1,l));q3.copy(q1).invert().multiply(q2).multiply(q1);H.quaternion.premultiply(q3);H.updateMatrixWorld(true);};}
