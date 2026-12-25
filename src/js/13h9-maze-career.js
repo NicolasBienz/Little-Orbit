@@ -45,6 +45,9 @@ MZRN.floorDone=r=>{const d=r.d;PW.count('maze','floors');if(!r.hits)PW.count('ma
 MZRN.onHatch=r=>{MZRN.floorDone(r);};
 MZRN.onStart=r=>{PW.count('maze','runs');if(MZRN.upv('key'))r.key=1;const n=(r.pick||0)+MZRN.upv('first');r.pick=0;for(let i=0;i<n;i++){const id=MZRN.draw(1,r)[0];if(id)r.rel[id]=(r.rel[id]||0)+1;}if(MZRN.upv('first')||n)MZRN.after(()=>{if(MZRD.run===r&&n)toast(`${n} relic${n>1?'s':''} to start with`,true);},2600);};
 MZRN.onEnd=(r,won)=>{let b=r.bag;const c=won?b.credits||0:0;if(won)for(const q of PW.active('maze'))if(q.tp==='haul')q.x=Math.max(q.x||0,c);if(!won){const k=.1*MZRN.upv('rope');b={};if(k){for(const i in r.bag){const n=Math.floor(r.bag[i]*k);if(n>0)b[i]=n;}if(Object.keys(b).length)lootGive(b);}}PW.save();MZRN.after(()=>card(r,won,b),900);};
+/* the page closed while he was fainting: that run is over, he finds the card when he comes back */
+addEventListener('pagehide',()=>{if(VIT.down&&!VIT.down.moved&&MZRD.on&&MZRD.run&&MZRN.S().run){MZRN.S().run.dead=1;saveProfile();}});
+{const t0=MZRN.tick;MZRN.tick=dt=>{t0(dt);if(MZRD.on||!MZ.on||!state.maze||!fp||flight)return;const s=MZRN.S(),r=s.run;if(!r||!r.dead)return;s.run=null;r.tz=null;MZRN.onEnd({...r,...(r.b0||{}),n:r.n||{}},false);MZRN.save();};}
 /* ================= the people ================= */
 MZRN.talk=(who,P)=>{const go=(L,A)=>{const D=PW.say('mz_'+who,who==='mungo'?'Mungo':'Old Tuva',L,A,{pitch:who==='mungo'?.8:.7,end:()=>{if(P)P.talk=null;}});if(P)P.talk=D;};
  if(who==='mungo'){const s=MZRN.S();if(!s.met){s.met=1;PW.save();return go(['Ah, legs! I need somebody with legs.','Under that hatch the maze goes on. Bring up what you find, and I pay for it.'],[['Show me',()=>PW.open('maze','contracts')]]);}return PW.open('maze');}
