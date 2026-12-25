@@ -28,6 +28,7 @@ Two traps: `GOTO("maze",{fresh:1})` keeps the monsters you beat, so reload the p
     tools/weapons/high.js   HIGH(id,{tp:1}) which strokes reach a dummy at each height you look at · WALLHIT(id,{n:8}) monsters running on the Maze's walls · VS(id, E=>yes, {secs,walk:1,tp:1}) a real fight: strokes, blows, damage, KOs
                             (soldiers: E=>E.E&&!E.E.dead with walk:1, they step back · a mini boss in its own room: E=>E.grp===boss)
     tools/weapons/rack.js   RACK() all racks and stands on the test lot, filled (after tools/items/lot.js) · RACKSEE()
+    tools/weapons/looks.js  LKS([ids]) a sheet of all looks of a weapon (13zx-weapons-l0-looks.js is their manual)
 
 ## First person, the hit, the way there
 - `WFPS('scythe',{asp:1.6})` (strip.js) = every stroke in first person on one sheet; `WOFF` afterwards = how long the weapon was out of the picture (a whirl round him up to .11 s is fine).

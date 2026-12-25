@@ -80,7 +80,7 @@ const atkOf=(W,k)=>k==='charge'?W.charge||(W.charge={d:1e9,tp:[[0,'carry'],[.20,
 WPN.atk=atkOf;
 
 /* ================= the models ================= */
-const GEO=new Map(),MAT={};
+const GEO=WPN.GEO=new Map(),MAT={};
 const fpMat=()=>{if(!MAT.fp){const m=tkMat(0);MAT.fp=m.clone();MAT.fp.onBeforeCompile=m.onBeforeCompile;MAT.fp.customProgramCacheKey=m.customProgramCacheKey;}return MAT.fp;};
 WPN.geo=(key,f)=>{let g=GEO.get(key);if(!g){const K=tkKit(key.length*131+key.charCodeAt(0)*7+3);f(K);g=K.done();GEO.set(key,g);}return g;};
 /* a drawn shape as mesh + ink. own: with the first-person hands */
@@ -101,7 +101,7 @@ const TN=14,TW=[0,.4,.78,.94,1],TWA=[.10,.52,.86,1,.7],TQ=TW.length;let TRM=null
 const trailMake=(ink)=>{if(!TRM)TRM=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,depthWrite:false,toneMapped:false,fog:false});const g=new THREE.Group(),G=new THREE.BufferGeometry(),ix=[],n=(TN+1)*TQ;G.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage));G.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*4),4).setUsage(THREE.DynamicDrawUsage));
   for(let i=0;i<TN;i++)for(let j=0;j<TQ-1;j++){const a=i*TQ+j,b=a+TQ;ix.push(a,a+1,b,a+1,b+1,b);}G.setIndex(ix);const m=new THREE.Mesh(G,TRM);m.frustumCulled=false;m.renderOrder=7;m.raycast=()=>{};const sm=ink?smearMake(true):null;g.add(m);if(sm)g.add(sm);else m.userData.ink=1;g.userData={m,sm,smear:1,A:[...Array(TN+1)].map(V),B:[...Array(TN+1)].map(V)};m.userData.trail=1;g.visible=false;return g;};
 const _tc=new THREE.Color();
-const trailSet=(g,W,eye,w,inkW)=>{const{m,sm,A,B}=g.userData,P=m.geometry.attributes.position,C=m.geometry.attributes.color;_tc.set((W.trail&&W.trail.c)||'#fff3d6');let ln=0;for(let i=0;i<TN;i++)ln+=B[i].distanceTo(B[i+1]);const al=Math.min(1,ln/(w*3))*(sm?.80:.96);
+const trailSet=(g,W,eye,w,inkW)=>{const{m,sm,A,B}=g.userData,P=m.geometry.attributes.position,C=m.geometry.attributes.color;_tc.set(WPL.tint(W)||(W.trail&&W.trail.c)||'#fff3d6');let ln=0;for(let i=0;i<TN;i++)ln+=B[i].distanceTo(B[i+1]);const al=Math.min(1,ln/(w*3))*(sm?.80:.96);
   for(let i=0,q=0;i<=TN;i++){const u=i/TN,k=Math.pow(u,1.4),a=al*Math.pow(1-u,sm?.9:.85),x=A[i],y=B[i];for(let j=0;j<TQ;j++,q++){const z=k+(1-k)*TW[j],h=sm?0:TWA[j]*.45;P.setXYZ(q,x.x+(y.x-x.x)*z,x.y+(y.y-x.y)*z,x.z+(y.z-x.z)*z);C.setXYZW(q,_tc.r+(1-_tc.r)*h,_tc.g+(1-_tc.g)*h,_tc.b+(1-_tc.b)*h,a*(sm?.25+.75*TW[j]:TWA[j]));}}P.needsUpdate=C.needsUpdate=true;if(sm)smearSet(sm,B,eye,w,inkW);g.visible=true;};
 WPN.trail={make:trailMake,set:trailSet,N:TN};
 /* the stretch of time the trail covers now */
@@ -309,7 +309,7 @@ const tick=dt=>{WPN.t+=dt;KK.t+=dt;WPN.idleT+=dt;WPN.next=Math.max(0,WPN.next-dt
         if(WPN.A===A){/* a jump or running off cuts the rest short */const c=at.cancel??at.tEnd*.7,air=airH()>.12;if(at.air&&!air&&A.t>.05&&at.land&&!A.ld){A.ld=1;at.land(A);if(WPN.A!==A)return;}
           if(A.t>=c){if(WPN.next>0){go(W);}else if(SWH.on&&W.heavy&&A.kind!=='heavy'&&!air&&can()&&A.hold0!==false){WPN.hold=.12;WPN.start('charge');}else if(A.t>=at.tEnd||air&&!at.air)WPN.end();}}}}}
   if(W&&W.tick)W.tick(dt,WPN.A);pushTick(dt);wordTick(dt);bitTick(dt);for(const f of WPN.L)f(dt);
-  const fpv=W&&!fp.tp&&!fp.dive&&!fp.hs&&!fp.roll&&!fp.sit&&!scope&&!camBlendOn()&&!wgShown()&&!VIT.use;fpTick(dt,fpv?id:null);};
+  const fpv=W&&!fp.tp&&!fp.dive&&!fp.hs&&!fp.roll&&!fp.sit&&!scope&&!camBlendOn()&&!wgShown()&&!VIT.use;WPN.fpTick(dt,fpv?id:null);};
 {const s0=spearUpdate;spearUpdate=function(dt){try{tick(dt);}catch(e){if(!WPN.err){WPN.err=e;console.error(e);}}return s0(dt);};}
 
 /* ================= in the bag, on the bench ================= */
