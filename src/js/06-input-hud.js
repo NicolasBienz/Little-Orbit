@@ -75,6 +75,7 @@ canvas.addEventListener('pointerdown',e=>{
     if(CUZ.on&&!moving&&!ITEM_BY[itemType].fac&&(!hover||hover.bad)){const o=clickable(),r=o&&o.userData.kind==='items'&&state.items[o.userData.key];if(r&&!r.bp&&styMore(ITEM_BY[r.type])){setTool('pick');openPop(o,e.clientX,e.clientY);return;}}
     if(btDown(P))return;if(!hover)return;if(pipeDown())return;const it=ITEM_BY[itemType],fs=stored(itemType)>0;
     let key,rec;
+    if(it.parts&&(moving?moving.copy!=null:!fs)){const m=prtMiss(it);if(m)return toast(m);}
     if(hover.why==='notyours'||(hover.free&&storeHere()))return toast(storeMine()?'You can only build on your own lot':'Buy a lot first · walk up to a FOR SALE sign and right click');
     if(hover.free&&it.wall)return toast(it.name+' hangs on a wall · point at a wall');
     if(hover.wall!=null){if(hover.bad)return toast(HANG_SAY[hover.why]||'Not enough credits');}
@@ -86,7 +87,7 @@ canvas.addEventListener('pointerdown',e=>{
       if(state.items[key])return toast(hover.top?'Something already stands there':'That spot is taken');
       if(it.stairs&&lvl>=maxLv()-1)return toast('No storey above this one');}
     if(rec.lot&&ITEM_BY[rec.type]?.stretch)rec._snap=1;
-    if(moving?.copy>0&&state.credits<moving.copy)return toast(`Not enough credits · ${it.name} costs ₵${fmt(moving.copy)}`);if(it.parts&&(moving?moving.copy!=null:!fs)){const m=prtMiss(it);if(m)return toast(m);}
+    if(moving?.copy>0&&state.credits<moving.copy)return toast(`Not enough credits · ${it.name} costs ₵${fmt(moving.copy)}`);
     if(moving){const keep={...moving.rec};for(const f of['p','f','lot','i','j','l','rot','y','gx','gy','hy','wt'])delete keep[f];rec={...keep,...rec,t0:keep.t0??rec.t0};if(rec.t0==null)delete rec.t0;if(rec._snap){delete rec._snap;sofaSnapRec(rec);}
       const mv=moving,cp=mv.copy!=null;if(cp){begin();copyPut(mv,rec);}else pending=moving.snap;changed();moving=null;if(rec.type==='rkpark')rkpClearNature(new V3(...rec.p),new V3(...rec.f),rec);if(it.weeds&&!rec.lot)weedsOut(rec);state.items[key]=rec;addObj('items',key,rec);if(it.fac)facPlaced(rec,hover.cut);if(rec.y)styMakeRoom(rec.lot?key.replace(/\|t$/,''):tableUnder(new V3(...rec.p)));topsCarry(mv.tops||[],mv.rec,key,rec);commit();if(cp){moving={...mv,rec:JSON.parse(JSON.stringify(mv.rec))};renderTray();keepPlacing();return;}toast(`${it.name} moved`,true);setTool('pick');return;}
     if(rec._snap){delete rec._snap;sofaSnapRec(rec);}if(it.grow)rec.t0=Date.now();if(cropTree(it.id))rec.yt=1;if(it.cat==='wild')rec.placed=1;if(it.sty){const lk=styNew(it).lk;if(lk)rec.lk=lk;}
@@ -95,7 +96,7 @@ canvas.addEventListener('pointerdown',e=>{
 });
 /* after placing something from the catalog it stays in your hand, so you can put down another straight away; Ctrl or
    clicking it in the catalog again puts it away */
-function keepPlacing(){const it=ITEM_BY[itemType];/* no money for another one: the hand is empty again */if(tool==='item'&&!moving&&it&&it.price>0&&stored(itemType)<=0&&state.credits<it.price){setTool('pick');renderTray();return;}hoverKey='~';updateHover();setHint();}
+function keepPlacing(){const it=ITEM_BY[itemType];/* no money for another one: the hand is empty again */if(tool==='item'&&!moving&&it&&stored(itemType)<=0&&(it.price>0&&state.credits<it.price||it.parts&&prtMiss(it))){setTool('pick');renderTray();return;}hoverKey='~';updateHover();setHint();}
 canvas.addEventListener('pointermove',e=>{
   if(fp&&fp.inRocket&&!fpDrag&&!fp.tp)screenHover(e.clientX,e.clientY);
   if(fp){if(fpDrag&&document.pointerLockElement!==canvas){if(flight){domeLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}if(fp.inRocket){rocketLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}if(scope){scopeLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}fpLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;}return;}
