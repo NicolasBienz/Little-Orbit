@@ -15,7 +15,7 @@ All 41 unlock by real mouse, cost 1 point, and their tooltips stay on the screen
 | Lock-on w2 | homes in from twice as far off | target 1.1 m off the crosshair at 7 m: missed without, hit with; .6 m always, 1.9 m never | |
 | Big splash w3 | half damage within 2 m | second target 1.3 m away gets .5 | |
 | Pressure nozzle w4 / Cannonball w5 | 50% harder / twice the damage | 1.5 / 2, 1st and 3rd person | |
-| Swim e1 | 50% faster under water | see "not measured" | |
+| Swim e1 | 50% faster under water | ×1.50 bare, with flippers, with racers, 1st and 3rd person, Atlantis | |
 | Trail runner e2 | 25% faster | ×1.25, 1st and 3rd person | on walls it was only 15%: fixed |
 | Springy e3 | 30% higher | ×1.30, single and double | |
 | m1 gathering | twice as much | sticks, rocks, leaves ×2 | |
@@ -24,6 +24,9 @@ All 41 unlock by real mouse, cost 1 point, and their tooltips stay on the screen
 | x1 | XP for building doubled | ×2 | |
 | x3 | machines earn 20% more | ×1.2 on all 21 machines | |
 | x4 / x5 | hoverboard 30% faster / city 25% cheaper | 15.6 m/s (12) / ×.75 | |
+| teleporter pads | 1,000 energy a trip | none: stays where he is; 1,500: goes, 500 left | |
+| profession changed | | free points go, your own come back (killer, explorer, wizard + miner, Completionist, killer again) | |
+| saved and loaded again | | skills, free points, health and running buffs as before | |
 | all machines | ₵ and stone every so many seconds | exactly that, all 21 (60 rounds each) | |
 | moon potion | jump 30% higher | 69% higher (the 30% was the speed, height goes with its square) | the number is now the height |
 
@@ -85,4 +88,8 @@ Slowest to fastest 1.55. Rules: what earns by itself `XPS` (12v), contracts `PW.
 
 ## Not checked
 
-See the end of this file for what is still open.
+- No achievement or quest was played to its end; conditions were read and compared with what exists.
+- Not measured: Warp cruise's shorter flight (e4), one more world (e5), what the pieces of the Factory skills do together (tools/belts has its own tests), penguin pool and the other businesses beyond their income.
+- Rare dishes: their buffs run through the same numbers as the potions, not one by one.
+- XP marked "reckoned" comes from how long a piece of work takes, not from a test player; test players only played the first ranks.
+- How far a throw or a shot really reaches.
