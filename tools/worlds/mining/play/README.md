@@ -12,6 +12,7 @@ The scripts expect to lie in one folder outside the repo: `mkdir -p /tmp/mplay &
 - `resc.js` `fol.js` `dg2.js` the miner stuck under rocks: `RS0(level)` starts it, `FOL()` walks with them, `DG2(back,which)` digs beside them.
 - `career.sh` keeps a save at every rank (`saves/rN.json`).
 - `load.sh N` lands you with the save the career bot left at rank N. `box.js` the old strongboxes: `BXK(level)` a key, `BXF()` in front of the box.
+- `hour.js` `HOUR(minutes, level)`: what comes up by itself while somebody digs (rushes, stuck miners, keys), with the minutes.
 - `use.js` every spot answers · `cre.js` Creative (load `games.js` first) · `old.js` old saves · `perf.js` speed.
 
 ## Where to pick up
