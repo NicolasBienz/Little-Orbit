@@ -1,5 +1,10 @@
 # FACTORY (Mecharis) · branch claude/items-machines · stopped 25 Dec, 14:32 UTC
 
+## FINISHED 25 Dec, evening: Ore drill, Oil pump, Refinery (src/js/13zx-machines.js)
+- Three styles each, looked at from the raised view, at eye height and as film strips; sizes right when turned; lamps right for works, waits and full.
+- Draws / triangles near: drill 13-15 / 12,000-16,400, pump 15-16 / 14,700-15,300, Refinery 16-17 / 24,600-27,200 (wished 15 / 25,000).
+- Not done: the sounds were not listened to, no save-and-reload test.
+
 ## FINISHED 25 Dec, 16:00 UTC: the big machines (src/js/13zx-machines.js)
 - bfab, bsmelt, bcomb, bmanu, three styles each; real strokes, clamps, cranks, robot arms, pouring metal, goods seen going through; stack light, gauges, turning light, sounds at the stroke. Films looked at for all four; footprints 5x7, 5x7, 7x7, 9x11 right, also turned.
 - Over the wish: 19-31 draws near (wished 12), 31,700-37,600 triangles near for the Assembly line and 31,700 for the Blast furnace (wished 30,000).
