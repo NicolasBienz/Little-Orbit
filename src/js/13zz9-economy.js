@@ -25,11 +25,13 @@ var bizOwn=()=>{const E=ECO(),w=here();if(BIZ_AT[w]&&state&&state.items&&!flight
   let n=0;for(const w in E.b)if(w!=='home'||!profile.homeBoom)n+=E.b[w];for(const w in BIZ_AT)n+=BIZ_CREW*((profile.rst&&profile.rst[w]&&profile.rst[w].unl)||0);return n;};
 {for(const t in BIZ){const x=ITEM_BY[t];if(!x)continue;const p0=x.price;Object.defineProperty(x,'price',{configurable:true,enumerable:true,get:()=>ecoUp&&p0&&BIZ_AT[here()]&&!CREATIVE?bizSum(bizOwn(),BIZ[t]):p0});if(x.grow&&x.value&&!x.yield)x.value=ECO_MIN*BIZ[t]*x.grow/60;}
  rslCost=()=>bizSum(bizOwn(),BIZ_CREW);}
+/* the prices under the build belt go up with each one placed */
+var bizLab=()=>{for(const s of BELT.slots){const x=s.e.kind==='item'&&s.e.x||ITEM_BY[(/^item:(.+)/.exec(s.e.act||'')||[])[1]];if(!x||!BIZ[x.id]||s.e.sell!=null)continue;const i=s.lab.querySelector('i');if(i)i.innerHTML=x.parts?`₵${fmt(x.price)} ${prtCost(x)}`:'₵'+fmt(x.price);}};
 /* many at once (a pasted lot): each next one dearer */
 var bizMany=L=>{if(CREATIVE||!BIZ_AT[here()])return 0;let n=bizOwn(),d=0;for(const t of L)if(BIZ[t]&&ITEM_BY[t].price){d+=bizSum(n,BIZ[t])-ITEM_BY[t].price;n+=BIZ[t];}return d;};
 /* while he's away on another planet the Sell boxes at home go on at half of what they brought by themselves (not what a Loader fed them out of his bag) */
 var ecoAway=0;{const L=[],e0=facEv;let sold=0,fed=0,t=0;facEv=function(k,N,g,n){if(e0)e0(k,N,g,n);if(BIZ_AT[here()]){if(k==='sold')sold+=n;else if(k==='load')fed+=(FAC_GOODS[g]?.w||0)*(n||1);}};
- let c=0,wr=0;var ecoTick=dt=>{ecoUp=1;if(!profile||CREATIVE)return;wkTick(dt);if((t+=dt)<2)return;const d=t;t=0;const w=here(),E=ECO();if(BIZ_AT[w]&&!flight){L.push([d,sold,fed]);sold=fed=0;let T=0,s=0,f=0;for(const q of L){T+=q[0];s+=q[1];f+=q[2];}while(T>300){const q=L.shift();T-=q[0];s-=q[1];f-=q[2];}if(T>60)E.r[w]=Math.round(Math.max(0,Math.min((s-f)*60/T,ECO_MIN*(E.b[w]||0))));return;}
+ let c=0,wr=0;var ecoTick=dt=>{ecoUp=1;if(!profile||CREATIVE)return;wkTick(dt);if(BELT&&ITMV!==bizLab.v){bizLab.v=ITMV;bizLab();}if((t+=dt)<2)return;const d=t;t=0;const w=here(),E=ECO();if(BIZ_AT[w]&&!flight){L.push([d,sold,fed]);sold=fed=0;let T=0,s=0,f=0;for(const q of L){T+=q[0];s+=q[1];f+=q[2];}while(T>300){const q=L.shift();T-=q[0];s-=q[1];f-=q[2];}if(T>60)E.r[w]=Math.round(Math.max(0,Math.min((s-f)*60/T,ECO_MIN*(E.b[w]||0))));return;}
   L.length=0;sold=fed=0;if(intro)return;let r=0;for(const q in E.r)if(q!=='home'||!profile.homeBoom)r+=E.r[q];if(!(r>0))return;c+=r/2*d/60;if((wr+=d)>10){wr=0;const n=Math.floor(c);if(n>0){c-=n;state.credits=(state.credits||0)+n;ecoAway+=n;const el=$('credits');if(el&&!crFree())el.textContent='₵ '+fmt(state.credits);saveProfile();}}};}
 /* a diner far away earns half while he works on another planet */
 {const a0=awRate;awRate=(S,L)=>a0(S,L)*(BIZ_AT[here()]&&!flight?1:.5);}
