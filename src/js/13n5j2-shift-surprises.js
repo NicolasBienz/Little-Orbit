@@ -94,6 +94,6 @@ BRC.def({id:'exam',at:'food',n:'The exam: alone in the house',ic:BRC.ICP.star,lv
   if(x.wv>=3&&!x.dirty&&x.G.every(g=>g.st==='out'&&!g.dirt)&&S.left>2)S.T=S.t+2;},
  end(S){BRC.prize(S,'at the restaurant');for(const d of S.x.tr)if(d.h)d.h.free();S.x.tr=[];C.end(S);}});
 const V=()=>BOL.rst,t0=BRC.tip;/* the prizes of the exams: BRC.GOLD[place] = where it's noted (BRC.S()[key]), its name, the exam, the thing for home */BRC.GOLD={food:['gold','Golden apron','exam','bgapron']};BRC.gold=at=>{const g=BRC.GOLD[at];return!!g&&(CREATIVE||!!BRC.S()[g[0]]);};BRC.tip=(S,c,p)=>t0(S,S&&BRC.gold(S.at)?c*1.2:c,p);
-/* an exam passed: the prize once, and the thing for home once (also to whoever passed before there was one) */BRC.prize=(S,n)=>{const g=BRC.GOLD[S.at],s=BRC.S();if(BRC.stars(S)<3)return;if(!s[g[0]]){s[g[0]]=1;S.news=(S.news||[]).concat([[g[1],CREATIVE?'':`Tips +20% ${n}`]]);}if(!s[g[0]+'I']&&ITEM_BY[g[3]]){s[g[0]+'I']=1;PW.post(g[3],1);S.news=(S.news||[]).concat([[ITEM_BY[g[3]].name,'In your storage at home']]);}};
+/* an exam passed: the prize once, and the thing for home once (also to whoever passed before there was one) */BRC.prize=(S,n)=>{const g=BRC.GOLD[S.at],s=BRC.S();if(BRC.stars(S)<3)return;if(!s[g[0]]){s[g[0]]=1;S.lpx=50;S.news=(S.news||[]).concat([[g[1],CREATIVE?'':`Tips +20% ${n}`]]);}if(!s[g[0]+'I']&&ITEM_BY[g[3]]){s[g[0]+'I']=1;PW.post(g[3],1);S.news=(S.news||[]).concat([[ITEM_BY[g[3]].name,'In your storage at home']]);}};
 BRC.perk({at:'food',lv:5,t:'Two surprises in an evening'});
 }
