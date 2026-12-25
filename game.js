@@ -10921,7 +10921,7 @@ function boardHover(dt,gh,surf){const top=Math.max(fpGround(fp.p,fp.y,.6),gh),ba
 
 /* Space while riding: a jump, and a second one in the air, with a burst of air from under the board */
 function boardJump(){if(!BOARD.ride)return;const air=BOARD.jy>0||BOARD.jv;if(air&&(BOARD.dj||0)>=BOARD.AIR)return;BOARD.dj=air?(BOARD.dj||0)+1:0;BOARD.jv=(air?Math.max(0,BOARD.jv)*.25+5:5.2)*buffMul('jump')*BOARD.JUMP;BOARD.jy=Math.max(BOARD.jy,.001);if(air){const b=fp.p.clone().multiplyScalar(R+fp.y-BOARD.H),[e1,e2]=basisAt(fp.p);for(let i=0;i<5;i++){const a=i*1.257;lwPuff(b,fp.p.clone().negate(),e1.clone().multiplyScalar(Math.cos(a)*1.6).addScaledVector(e2,Math.sin(a)*1.6),.085);}}try{ctone([[0,260],[.22,520]],{type:'sine',g:.05,vib:[10,20]});noise(.2,1800,1,.03,'bandpass');}catch(e){}}
-addEventListener('keydown',e=>{if(e.code!=='Space'||!BOARD.ride||!fp||e.repeat)return;e.preventDefault();e.stopImmediatePropagation();boardJump();},true);
+addEventListener('keydown',e=>{if(e.code!=='Space'||!BOARD.ride||!fp)return;BOARD.sp=1/* held: the glide wings */;if(e.repeat)return;e.preventDefault();e.stopImmediatePropagation();boardJump();},true);
 /* the hover hum: a soft, steady, futuristic drone the whole ride, quiet. Two detuned low tones and a sine an octave up through a
    gentle low-pass that opens with speed, a slow wobble, and a breath of airy noise; jumps lift its pitch a little */
 function boardHum(on){const A=audio();if(on){if(!A||!SET.vol||BOARD.snd)return;const t=A.currentTime,out=A.createGain();out.gain.value=0;out.connect(sfxGain);
@@ -71115,8 +71115,8 @@ const draw=()=>{const on=IVP.k==='hoverboard';row.hidden=!on;if(!on){row.innerHT
 row.addEventListener('click',e=>{const b=e.target.closest('[data-hb]');if(!b)return;const k=b.dataset.hb;sfx('pick');if(!hbHas(k)){craftShow(k);return;}hbSet(k,!hbOn(k));draw();craftFill(RECIPES.find(r=>r.id==='hoverboard'));ivpModel('hoverboard');});
 {const f0=craftFill;craftFill=function(c){f0(c);const s=c?c.id+Object.keys(HBU.L).map(k=>+hbHas(k)+(+hbOn(k))).join(''):'';if(row.dataset.s!==s){row.dataset.s=s;draw();}};}
 /* ---- riding ---- */
-addEventListener('keydown',e=>{if(e.code==='Space'&&BOARD.ride)HBU.sp=1;},true);addEventListener('keyup',e=>{if(e.code==='Space')HBU.sp=0;},true);addEventListener('blur',()=>{HBU.sp=0;});
-{const t0=boardTick;boardTick=function(dt){t0(dt);if(!BOARD.ride){BOARD.gl=0;return;}BOARD.gl=HBU.sp&&BOARD.jy>0&&BOARD.jv<0&&hbOn('hbwing')?V.GLIDE:0;
+addEventListener('keyup',e=>{if(e.code==='Space')BOARD.sp=0;},true);addEventListener('blur',()=>{BOARD.sp=0;});
+{const t0=boardTick;boardTick=function(dt){t0(dt);if(!BOARD.ride){BOARD.gl=0;return;}BOARD.gl=BOARD.sp&&BOARD.jy>0&&BOARD.jv<0&&hbOn('hbwing')?V.GLIDE:0;
   /* the steel nose: whatever it runs into at speed flies */if(hbOn('hbnose')&&(BOARD.v||0)>V.VMIN){const f=fp.f.clone().addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize(),at=fp.p.clone().multiplyScalar(R+fp.y+.45).addScaledVector(f,.55),now=performance.now();
     WPN.near(at,1.05,E=>{const X=E.E||E.grp||E;if((HBU.hit.get(X)||0)>now)return;HBU.hit.set(X,now+900);const k=Math.min(1.5,BOARD.v/12);WPN.hurt(E,{id:'hbnose',dmg:V.DMG*k,dir:f.clone().addScaledVector(fp.p,.25).normalize(),kb:7.5*k,up:3.4,stun:.8,p:at.clone()});try{sample('impact-heavy-soft',{g:.8});sample('car-bump1',{g:.5,rate:1.15});WPN.shake(.35);}catch(e){}});}};}}
 /* ---------- the big machines in the menu and the skill tree ---------- (13zx-machines.js makes them, 13zw-parts.js says what they make)

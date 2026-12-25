@@ -74,7 +74,7 @@ const draw=()=>{const on=IVP.k==='hoverboard';row.hidden=!on;if(!on){row.innerHT
 row.addEventListener('click',e=>{const b=e.target.closest('[data-hb]');if(!b)return;const k=b.dataset.hb;sfx('pick');if(!hbHas(k)){craftShow(k);return;}hbSet(k,!hbOn(k));draw();craftFill(RECIPES.find(r=>r.id==='hoverboard'));ivpModel('hoverboard');});
 {const f0=craftFill;craftFill=function(c){f0(c);const s=c?c.id+Object.keys(HBU.L).map(k=>+hbHas(k)+(+hbOn(k))).join(''):'';if(row.dataset.s!==s){row.dataset.s=s;draw();}};}
 /* ---- riding ---- */
-addEventListener('keydown',e=>{if(e.code==='Space'&&BOARD.ride)HBU.sp=1;},true);addEventListener('keyup',e=>{if(e.code==='Space')HBU.sp=0;},true);addEventListener('blur',()=>{HBU.sp=0;});
-{const t0=boardTick;boardTick=function(dt){t0(dt);if(!BOARD.ride){BOARD.gl=0;return;}BOARD.gl=HBU.sp&&BOARD.jy>0&&BOARD.jv<0&&hbOn('hbwing')?V.GLIDE:0;
+addEventListener('keyup',e=>{if(e.code==='Space')BOARD.sp=0;},true);addEventListener('blur',()=>{BOARD.sp=0;});
+{const t0=boardTick;boardTick=function(dt){t0(dt);if(!BOARD.ride){BOARD.gl=0;return;}BOARD.gl=BOARD.sp&&BOARD.jy>0&&BOARD.jv<0&&hbOn('hbwing')?V.GLIDE:0;
   /* the steel nose: whatever it runs into at speed flies */if(hbOn('hbnose')&&(BOARD.v||0)>V.VMIN){const f=fp.f.clone().addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize(),at=fp.p.clone().multiplyScalar(R+fp.y+.45).addScaledVector(f,.55),now=performance.now();
     WPN.near(at,1.05,E=>{const X=E.E||E.grp||E;if((HBU.hit.get(X)||0)>now)return;HBU.hit.set(X,now+900);const k=Math.min(1.5,BOARD.v/12);WPN.hurt(E,{id:'hbnose',dmg:V.DMG*k,dir:f.clone().addScaledVector(fp.p,.25).normalize(),kb:7.5*k,up:3.4,stun:.8,p:at.clone()});try{sample('impact-heavy-soft',{g:.8});sample('car-bump1',{g:.5,rate:1.15});WPN.shake(.35);}catch(e){}});}};}}
