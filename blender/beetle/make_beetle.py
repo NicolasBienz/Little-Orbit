@@ -391,13 +391,12 @@ def lights():
     far = lambda p, m: (('wh' if p == 'wh' else 'far|m' if p.endswith('|m') or p in ('doorL', 'lf0', 'si0', 'lr0', 'si2', 'rv0') else 'far'), {'glass': 'dark', 'lens': 'white', 'bowl': 'white'}.get(m, m))
     lighter(2, .016, .20, lambda p, m, t: t in ('lip', 'tread', 'lattice') or m in INSIDE-{'white'} or m in ('leather', 'black') or p in ('steerAx', 'gear', 'hand', 'gas', 'brake', 'clutch', 'needle', 'steer', 'wipL', 'wipR'), far, dict(dark=.03, tyre=.014, rim=.03, chrome=.012, rubber=.03))
 def export(raw='/tmp/beetle_raw.glb'):
-    """a mesh for each part and material, named part~material~detail; the game puts them together (13zx-car.js)"""
+    """a mesh for each part and material, named part~material; pack.mjs makes the light versions and the file (PACKDIR: a folder with node_modules)"""
     nodes = []
-    for k in sorted(B.m): P, N, T, S = B.join(k); nodes.append(dict(name='~'.join(map(str, k)), mesh=(P, N, T, S if (S < .995).any() else None)))
-    glb(raw, nodes); out = os.path.join(ROOT, 'models', 'deco', 'beetle.glb'); t = os.environ.get('PACK', os.path.join(ROOT, 'tools', 'pack_plain.mjs'))
-    import subprocess
-    if '--pack' in sys.argv: subprocess.run(['node', t, raw, out], check=True); print(out, os.path.getsize(out))
+    for k in sorted(B.m): P, N, T, S = B.join(k); nodes.append(dict(name='~'.join(map(str, k[:2])), mesh=(P, N, T, S if (S < .995).any() else None)))
+    glb(raw, nodes); out = os.path.join(ROOT, 'models', 'deco', 'beetle.glb'); d = os.environ.get('PACKDIR', os.path.join(ROOT, 'tools'))
+    import subprocess, shutil
+    if '--pack' in sys.argv: t = os.path.join(d, '_beetle_pack.mjs'); shutil.copy(os.path.join(HERE, 'pack.mjs'), t); subprocess.run(['node', t, raw, out], check=True); os.remove(t)
 if __name__ == '__main__':
-    make_all(); lights(); export()
-    print('triangles', B.tris(0), {k: sum(len(x[2]) for x in v) for k, v in sorted(B.m.items())})
+    make_all(); export()
     import view; view.main(B, sys.argv[1:])
