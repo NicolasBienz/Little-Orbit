@@ -56,4 +56,4 @@ def main():
             except Exception as e:
                 import traceback;b=['HARNESS '+' < '.join(traceback.format_exc().split('\n')[-5:])]
             print(mode,i,'ok' if not b else '\n   '+'\n   '.join(b),flush=True)
-main()
+if __name__=='__main__':main()
