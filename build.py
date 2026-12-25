@@ -4,7 +4,7 @@
   python3 build.py             the test build, here in the repo: index.html + game.js (endless credits, everything unlocked)
   python3 build.py --release   the game for players, in dist/: the same with every file it needs, ready to upload or wrap in an app
 
-  python3 build.py --artifact  what goes on claude.ai, in dist-artifact/: the test build with models, pictures and sounds in packs (packs/*.json), as .glb files
+  python3 build.py --artifact  what goes on claude.ai, in dist-artifact/: the test build with models, pictures and sounds in packs (packs/*.json; the biggest pictures and sounds as they are: OWN), as .glb files
                                aren't served there. With --release as well: the same
 
   src/page.html      page markup, with @css / @loader markers     -> index.html
@@ -21,7 +21,7 @@
   fonts/             *.css is used as it is; any other *.woff2 (variable weight) becomes an @font-face named after the file
   vendor/three/      three.js r160
 """
-import base64, glob, gzip, hashlib, json, os, re, shutil, sys
+import base64, glob, gzip, hashlib, json, os, re, shutil, sys, tempfile
 here = os.path.dirname(os.path.abspath(__file__))
 p = lambda *a: os.path.join(here, *a)
 read = lambda f: open(f, encoding='utf-8').read()
@@ -29,6 +29,27 @@ rel = lambda f: os.path.relpath(f, here).replace(os.sep, '/')
 stem = lambda f: os.path.splitext(os.path.basename(f))[0]
 release, artifact = '--release' in sys.argv[1:], '--artifact' in sys.argv[1:]
 PACK = 2.5 * 1048576   # bytes of files in a pack, before base85
+OWN = 150   # online the biggest pictures and sounds are files of their own (claude.ai serves .webp and .mp3 as they are, and base85 would make them a quarter bigger); the rest go in packs: at most 256 files in all
+
+
+def zipped(raw):
+    """gzip, made as small as it gets if zopfli is there (pip install zopfli: 2 to 4% smaller, unpacked the same way and as fast). What was zipped before is kept in the temp folder."""
+    try:
+        import zopfli.gzip
+    except ImportError:
+        return gzip.compress(raw, 9, mtime=0)
+    kept = os.path.join(tempfile.gettempdir(), 'little-orbit-zip', hashlib.sha1(raw).hexdigest())
+    if os.path.exists(kept):
+        z = open(kept, 'rb').read()
+        if gzip.decompress(z) == raw:
+            return z
+    z = zopfli.gzip.compress(raw, numiterations=3)
+    os.makedirs(os.path.dirname(kept), exist_ok=True)
+    with open(f'{kept}.{os.getpid()}', 'wb') as f:
+        f.write(z)
+    os.replace(f.name, kept)
+    return z
+
 
 def cut_out(im, holes):
     """a picture with no see-through part, on one plain colour: that colour goes, from the edges inwards. holes (flags/holes.json: {"name": [[x, y], ...]}) = points in closed-in bits of background (between legs), which go too"""
@@ -203,12 +224,15 @@ packs = {}
 if artifact:
     n = size = 0
     last = None
+    own = set(sorted((k for k in files if files[k][0].endswith(('.webp', '.mp3'))), key=lambda k: (-files[k][1], k))[:OWN])
     for k, (f, b) in files.items():
+        if k in own:
+            continue
         kind = 'late' if k.startswith(('snd/music-boss', 'snd/music-berg')) else 'floor' if k.startswith('img/fl_') and k != 'img/fl_icons' else k.split('/')[0]   # LATER in loader.js: fetched on its own
         raw = open(p(f), 'rb').read()
         z = f.endswith('.glb')   # models get a quarter smaller; loader.js unzips them
         if z:
-            raw = gzip.compress(raw, 9, mtime=0)
+            raw = zipped(raw)
         zb = len(raw)
         if last and (kind != last or size + zb > (PACK / 3 if kind == 'floor' else PACK)):
             n, size = n + 1, 0
@@ -227,7 +251,7 @@ if release or artifact:
     js = slim(js)
 if artifact:   # the code is a third as big in a pack; ASSET.code (loader.js) runs it
     raw = js.encode()
-    packs['packs/code.json'] = {'code/game': base64.b85encode(gzip.compress(raw, 9, mtime=0)).decode()}
+    packs['packs/code.json'] = {'code/game': base64.b85encode(zipped(raw)).decode()}
     files['code/game'] = ['packs/code.json', len(raw), 2]
 loader = read(p('src/loader.js'))
 
@@ -249,6 +273,7 @@ if out != here:
         t = os.path.join(out, rel(f))
         os.makedirs(os.path.dirname(t), exist_ok=True)
         shutil.copyfile(f, t)
+    os.replace(os.path.join(out, 'vendor/three/three.module.min.js'), os.path.join(out, 'vendor/three/three.module.js'))   # three.js' own small build of the same version
 for name, s in (('index.html', page.replace('<link rel="modulepreload" href="./game.js">\n', '') if artifact else page), *(() if artifact else (('game.js', js),)), *((k, json.dumps(v, separators=(',', ':'))) for k, v in packs.items())):
     os.makedirs(os.path.dirname(os.path.join(out, name)), exist_ok=True)
     with open(os.path.join(out, name), 'w', encoding='utf-8') as f:
