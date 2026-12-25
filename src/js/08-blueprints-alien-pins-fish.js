@@ -35,10 +35,10 @@ function farRocket(){const h=ray.intersectObjects([groups.items,groups.walls,pla
   if(!a||a.userData.kind!=='items')return null;const it=state.items[a.userData.key];return it?.type==='wreck'?{k:a.userData.key,it,dist:h.distance}:null;}
 const LMB_ICON='<svg viewBox="0 0 16 22" aria-label="Left mouse button"><rect x="1" y="1" width="14" height="20" rx="7" fill="none" stroke="#dbeeff" stroke-width="1.5"/><path d="M8 1.2A6.8 6.8 0 0 0 1.2 8V9H8Z" fill="#8fd0ff"/><line x1="8" y1="1" x2="8" y2="9" stroke="#dbeeff" stroke-width="1.2"/><line x1="1" y1="9" x2="15" y2="9" stroke="#dbeeff" stroke-width="1.2"/></svg>';
 function updateBpTip(dt){bpTipT-=dt;if(bpTipT>0)return;bpTipT=.15;const el=$('bpTip');if(!fp){el.classList.remove('on');return;}
-  /* only things within reach are worth testing: a short ray skips everything else by its bounding sphere */const f0=ray.far;ray.far=6.5;try{updateBpTip0(el);}finally{ray.far=f0;}}
+  /* only things within reach are worth testing: a short ray skips everything else by its bounding sphere */const f0=ray.far;ray.far=LOTCAM.on?9:6.5;try{updateBpTip0(el);}finally{ray.far=f0;}}
 function updateBpTip0(el){
   {const fx=typeof facNear==='function'&&facNear();if(fx&&FAC.open){el.classList.remove('on');return;}if(fx){el.innerHTML=facTip(fx);el.classList.add('on');return;}}
-  {const nt=!fp.hs&&needThing();if(nt){el.innerHTML=`<b>${ITEM_BY[nt.it.type].name}</b>${tapTip(nt)}<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${NEED_USE[nt.it.type]}</span></div>`;el.classList.add('on');return;}const lt=!fp.hs&&lampThing();if(lt){el.innerHTML=`<b>${ITEM_BY[lt.it.type].name}</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${ROOM.lamps.get(lt.key).on?'Switch off':'Switch on'}</span></div>`;el.classList.add('on');return;}}
+  {const nt=!fp.hs&&needThing();if(nt){el.innerHTML=`<b>${ITEM_BY[nt.it.type].name}</b>${tapTip(nt)}<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${NEED_USE[nt.it.type]}</span></div>`;el.classList.add('on');return;}const lt=!fp.hs&&lampThing();if(lt){el.innerHTML=`<b>${ITEM_BY[lt.it.type].name}</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${(q=>/lamp|light|lantern|candle|chandelier|torch|sconce|lava|bulb/i.test(ITEM_BY[lt.it.type].name)?q?'Switch off':'Switch on':q?'Light off':'Light on')(ROOM.lamps.get(lt.key).on)}</span></div>`;el.classList.add('on');return;}}
   aimCenter();const B=bpAt(5);if(!B){
     /* the monkey: aim at him and his name shows */
     if(typeof MONKEY!=='undefined'&&MONKEY.g.visible){const near=monkeyNear(),h=near?null:ray.intersectObject(MONKEY.g,true)[0];if(near||(h&&h.distance<12)){
@@ -287,13 +287,18 @@ const distTxt=m=>m<1000?`${Math.round(m)} m`:`${(m/1000).toFixed(m<10000?1:0)} k
 /* how high the ground is at a pin: looked up twice a second */
 var PINH=new Map();
 function pinH(q,d){const t=performance.now(),k=q.id;let h=PINH.get(k);if(!h||h.st!==state||t>h.t||h.x!==q.p[0]||h.z!==q.p[2]){if(PINH.size>200)PINH.clear();PINH.set(k,h={st:state,x:q.p[0],z:q.p[2],t:t+500,h:Math.max(groundH(d),-.35)});}return h.h;}
+/* where signs over the world may stand (the pins here, the marks of 12zw): clear of the hotbar and the bars above it, and of the map and the goals on the right. hudKeep(x, y of a sign's middle, half its width, half its height) → [x, y] */
+var HUDK={t:-1e9,b:0,q:null,w:0,h:0};
+function hudKeep(x,y,a,b){const K=HUDK,t=performance.now(),W=innerWidth,H=innerHeight;if(t-K.t>400||t<K.t||K.w!==W||K.h!==H){K.t=t;K.w=W;K.h=H;let low=H-160;for(const id of['hotbar','oxB']){const e=$(id),r=e&&e.getBoundingClientRect();if(r&&r.height&&r.top>H*.5&&(id!=='oxB'||e.classList.contains('on')))low=Math.min(low,r.top-8);}K.b=Math.max(H*.45,low);
+    const L=['minimap','quests'].map(i=>$(i)).filter(e=>e&&!e.classList.contains('big')).map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height&&r.left>W*.5);const hp=$('hpB'),r=hp&&hp.getBoundingClientRect();K.l=r&&r.width&&r.height&&r.top<H*.3?[r.right+6,r.bottom+6]:null;K.q=L.length?[Math.min(...L.map(r=>r.left))-6,Math.max(...L.map(r=>r.bottom))+6]:null;}
+  y=Math.max(b+6,Math.min(K.b-b,y));x=Math.max(a+6,Math.min(W-a-6,x));if(K.q&&x>K.q[0]-a&&y<K.q[1]+b){/* the shorter way out: down, or to the left */if(K.q[1]+b<=K.b-b&&K.q[1]+b-y<x-K.q[0]+a)y=K.q[1]+b;else x=K.q[0]-a;}if(K.l&&x<K.l[0]+a&&y<K.l[1]+b)y=K.l[1]+b;return[x,y];}
 function updatePinHud(){const box=$('pinHud');if(!fp||!state){if(box.childElementCount)box.innerHTML='';return;}
   const L=pinList();if(box.childElementCount!==L.length)box.innerHTML=L.map(q=>`<div class="pinTag" data-id="${q.id}"></div>`).join('');
   const W=innerWidth,H=innerHeight;L.forEach((q,i)=>{const el=box.children[i],d=new V3(...q.p).normalize(),pos=d.clone().multiplyScalar(R+pinH(q,d)+1.4);
     const behind=pos.clone().applyMatrix4(camera.matrixWorldInverse).z>0,v=pos.project(camera);let x=v.x,y=v.y;if(behind){x=-x;y=-y;}
     const m=Math.max(Math.abs(x)/.9,Math.abs(y)/.82);if(behind||m>1){const k=1/Math.max(m,1e-6);x*=k;y*=k;}
     const dist=R*fp.p.angleTo(d),html=`${esc(q.name)}<br><b>${distTxt(dist)}</b>${q.icon?`<i class="e">${q.icon}</i>`:`<i style="background:${pinCol(q)}"></i>`}`;if(el.innerHTML!==html)el.innerHTML=html;
-    el.style.left=((x+1)/2*W)+'px';el.style.top=((1-y)/2*H)+'px';el.style.opacity=dist<1.2?.35:1;});}
+    if(el._n!==html.length){el._n=html.length;el._w=[el.offsetWidth/2,el.offsetHeight/2];}const k2=hudKeep((x+1)/2*W,(1-y)/2*H-el._w[1],el._w[0],el._w[1]);el.style.left=k2[0]+'px';el.style.top=k2[1]+el._w[1]+'px';el.style.opacity=dist<1.2?.35:1;});}
 /* the map: the planet seen from straight above you, your heading pointing up, like holding a map in Minecraft */
 const mapCam=new THREE.OrthographicCamera(-10,10,10,-10,.1,500);let mapBig=false;
 var MAPRT={rt:null,n:0};
