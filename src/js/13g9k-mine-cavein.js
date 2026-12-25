@@ -39,6 +39,6 @@ const MNK_AIR=75,MNK_HP=10;
   if(st===2){MNK.air-=dt;MNR.flick=Math.min(MNR.flick,t<2?(Math.sin(t*37)>.2?1:.25):1);const s=Math.max(0,MNK.air);PW.hud({t:'Air',secs:Math.ceil(s),pr:s/MNK_AIR,acc:s<15?'#ff6a5a':'#8fd8ff'});
    if(MNK.air<0&&(MNK.gh=(MNK.gh||0)-dt)<0){MNK.gh=1;cmpWhy('No air left');hurt(5);}
    /* the others */if((MNK.kn-=dt)<0){MNK.kn=3.1+Math.random();const H=MNK.H[0];if(H.hp>0){if(!MNK.pal){MNK.pal=1;mnHudSay('Hold on! We are coming');}for(const q of[0,.24,.5])mnSnd('impact-light-soft',{rate:.7,g:.4,at:q});if(H.hp>1||t>45)MNK.strike(H,null,.55);}}return;}
-  /* st 3: the way is open; the other heap crumbles when you're off */for(const H of MNK.H)if(H.hp>0&&H.o.visible&&a.copy(fp.p).multiplyScalar(R+fp.y).distanceTo(H.p)>2.4&&t>1.5){H.o.visible=false;for(let i=0;i<8;i++)mnChunk(mid(H),b.randomDirection().multiplyScalar(2).clone(),.12+.15*Math.random(),2.6);mnSnd('impact-heavy-soft',{g:.4,rate:.8});}if(t>8&&!MNK.H.some(H=>H.hp>0&&H.o.visible))over();});
+  /* st 3: the way is open; the other heap crumbles when you're off */for(const H of MNK.H)if(H.hp>0&&H.o.visible&&a.copy(fp.p).multiplyScalar(R+fp.y).distanceTo(H.p)>2.4&&t>1.5||H.hp>0&&H.o.visible&&t>25){H.o.visible=false;for(let i=0;i<8;i++)mnChunk(mid(H),b.randomDirection().multiplyScalar(2).clone(),.12+.15*Math.random(),2.6);mnSnd('impact-heavy-soft',{g:.4,rate:.8});}if(t>8&&!MNK.H.some(H=>H.hp>0&&H.o.visible))over();});
  MN_LEAVE.push(()=>{if(MNK.st)over();});
  globalThis.mnkDev=()=>start();}
