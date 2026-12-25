@@ -17,7 +17,7 @@ WPN.FEEL={
  lash:{cut:.7,streak:5,star:0,puff:1,pow:.9,stop:.8,re:'nod',big:'spin'},
  zap:{cut:0,streak:4,star:2,puff:0,pow:1,stop:.8,re:'nod',big:'nod'},
 };
-const OF={claymore:'great',nodachi:'great',flamberge:'great',scythe:'great',poleaxe:'great',estoc:'point',kunai:'point',pencil:'point',mace:'blunt',cbat:'blunt',nunchucks:'chain',mangual:'chain',bhammer:'maul',gloves:'glove',knuckles:'fist',whip:'lash',taser:'zap'};
+const OF={claymore:'great',nodachi:'great',flamberge:'great',scythe:'great',poleaxe:'great',estoc:'point',kunai:'point',pencil:'point',mace:'blunt',cbat:'blunt',nunchucks:'chain',mangual:'chain',bhammer:'maul',gloves:'glove',knuckles:'fist',whip:'lash',taser:'zap',shround:'blunt',shriot:'glove',shtower:'maul',shenergy:'zap'};
 WPN.feelOf=id=>WPN.FEEL[OF[id]||'blade'];
 const s2=(n,g,r,at)=>WPN.snd(n,{g,rate:r*rr(.93,1.07),at:at||0});
 WPN.MAT={
