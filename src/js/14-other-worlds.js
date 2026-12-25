@@ -238,7 +238,7 @@ function twBusy(){return!!TW.timer;}
 function twFinish(){if(!TW.timer)return;clearTimeout(TW.timer);TW.timer=0;if(TW.el)TW.el.textContent=TW.full.join('');const d=TW.done;TW.done=null;if(d)d();}
 function twStop(){if(TW.timer)clearTimeout(TW.timer);TW.timer=0;TW.done=null;}
 const DLG_PITCH={slim:300,newsie:620,pip:560,You:420};
-function showDlg(){$('dlgName').textContent=dlg.name;typeLine($('dlgText'),dlg.lines[dlg.i],null,DLG_PITCH[dlg.id]||480);$('dlgHint').textContent=dlg.i<dlg.lines.length-1||dlg.intro?'Click or right click to continue':'Click or right click to close';}
+function showDlg(){$('dlgName').textContent=dlg.name;typeLine($('dlgText'),dlg.lines[dlg.i],null,DLG_PITCH[dlg.id]||480);$('dlgHint').innerHTML=`<kbd class="rc" aria-label="Right click"></kbd> ${dlg.i<dlg.lines.length-1||dlg.intro?'Next':'Close'}`;}
 function advanceDlg(){if(!dlg||dlg.spun&&dlg.intro/* he's still turning: a click now lost the whole welcome */)return;if(twBusy()){twFinish();return;}dlg.i++;if(dlg.i<dlg.lines.length){showDlg();try{tone(330,300,.08,'triangle',.05);}catch(e){}return;}
   if(dlg.intro&&dlg.id==='slim'&&!dlg.spun){/* the reveal: a quick quarter turn with a paper "fwip", and he's a line */dlg.spun=1;const g=flats.slim;g.userData.spin=0;$('dlg').hidden=true;
     try{noise(.18,4200,1.5,.25,'bandpass');tone(900,1600,.12,'sine',.06,.05);}catch(e){}

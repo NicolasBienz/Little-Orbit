@@ -5,7 +5,7 @@
    Big veins have a second row that comes to light when the first is gone; motherlodes are one great lump for dynamite (13g4) or many blows.
    Pickaxe: 12c's swing as it is; toolTarget and pickImpact ask here first when you're underground. Drill: 12f2's drillHoldStart; the left or right button is the throttle, MND.heat rises while it bites
    and falls when you let go, over MN_HOT it bites nearly twice as fast, at 1 it seizes up.
-   What the workshop's levels do (PW.up('mining',…)): pick 0..5 breaks hard ≤ its level (+12% speed each) · drill 0..4 breaks hard ≤ level+1 (+12% bite, +20% longer to overheat each) · pack 0..5 = MN_PACK pieces · lamp, boots, helmet, dyn: 13g4.
+   What the workshop's levels do (PW.up('mining',…)): pick 0..5 breaks hard ≤ its level (+20% speed each) · drill 0..4 breaks hard ≤ level+1 (+12% bite, +20% longer to overheat each) · pack 0..5 = MN_PACK pieces · lamp, boots, helmet, dyn: 13g4.
    The pack: S.pack {id:n}; it goes to profile.res when you're up in the open (mnUnload) or it's sent up in a cart (13g3). */
 var MN_ORE={coal:{n:'Coal',lv:1,worth:5,hard:0,col:'#3a3a46',hp:2},iron:{n:'Iron ore',lv:1,worth:8,hard:0,col:'#d0603a',hp:3},copper:{n:'Copper ore',lv:1,worth:9,hard:0,col:'#38c9a4',hp:3},crystal:{n:'Crystals',lv:1,worth:12,hard:0,col:'#5fe0f0',gem:1,hp:3},
   silver:{n:'Silver ore',lv:2,worth:15,hard:1,col:'#d4e2f0',hp:3},amethyst:{n:'Amethyst',lv:2,worth:18,hard:1,col:'#a45cf5',gem:1,hp:3},gold:{n:'Gold nuggets',lv:2,worth:22,hard:1,col:'#ffc832',hp:4},
@@ -82,7 +82,7 @@ const mnPickOk=o=>o.hard<=mnUp('pick'),mnDrillOk=o=>o.hard<=mnUp('drill')+1;
 var MN_AT=[];/* other things a pickaxe strikes: f(reach) → {p,n,strike(C,pow)} or null (13g4, 13g5) */
 {const t0=toolTarget;toolTarget=function(kind){if(MN.on&&kind==='pickaxe'&&(MW.inT||fp.y<-2)){let l=mnAim(2.35),x=null;if(l)x={l,p:l.p.clone().addScaledVector(l.n,l.r*.7),n:l.n};else for(const f of MN_AT){x=f(2.35);if(x)break;}if(x){const up=fp.p.clone().normalize(),feet=playerFeet(),flat=x.p.clone().sub(feet);flat.addScaledVector(up,-flat.dot(up));if(flat.lengthSq()<1e-4)flat.copy(fp.f);if(!MND.dum)MND.dum=new THREE.Object3D();return{rec:{type:'mn'},def:{},mn:x,T:{k:'mn',o:MND.dum},H:{p:x.p,n:x.n.clone(),dist:Math.min(.8,flat.length()),tu:up,flat}};}}return t0(kind);};
   const p0=pickImpact;pickImpact=function(C){if(C.x&&C.x.mn){if(C.x.mn.l)mnStrike(C.x.mn.l,{pick:1,H:C.H});else C.x.mn.strike(C);return;}return p0(C);};
-  const s0=toolSwingTick;toolSwingTick=function(C,dt){return s0(C,C.kind==='pickaxe'&&MN.on?dt*(1+.12*mnUp('pick')+.07*cmpK('swing')):dt);};}
+  const s0=toolSwingTick;toolSwingTick=function(C,dt){return s0(C,C.kind==='pickaxe'&&MN.on?dt*(1+.2*mnUp('pick')+.07*cmpK('swing')):dt);};}
 function mnClang(p,n,up,tip){mnSnd('mechanical-latch-heavy',{rate:1.9,g:.5,dur:.2});mnSnd('ck-clink',{rate:.7,g:.35});pickSparks(p,n,up,22);const t=performance.now();if(t-MND.lastFull>3500){MND.lastFull=t;toast(tip);}}
 function mnStrike(l,o){const v=l.v,O=v.o,up=l.p.clone().normalize(),p=l.p.clone().addScaledVector(l.n,l.r*.75);if(o.pick&&!mnPickOk(O)){mnClang(p,l.n,up,O.n+' is too hard for this pickaxe');MND.streak=0;return;}
   const G=MND.gl,clean=o.pick&&G&&G.l===l&&mnMiss(G.p)<(fp.tp?.36:.23)*(1+.2*cmpK('spark'));let pow=o.pow||1;if(clean){pow=2;MND.streak=MND.streakT>0?MND.streak+1:1;MND.streakT=4.2+1.5*cmpK('row');mnK().count('mining','clean');if(MND.streak===5||MND.streak===10)mnFloat(p,MND.streak+' in a row!');}else if(o.pick){MND.streak=0;}

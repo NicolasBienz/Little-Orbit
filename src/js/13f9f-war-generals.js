@@ -15,7 +15,7 @@ const GENS=[
  {id:'big',n:'General Seconds',t:'A size larger',tx:'He gave them all a second helping',bty:'rocks',line:'Dessert!',ic:sv('<path d="M5 20h22c0 5-5 8-11 8S5 25 5 20z" fill="#4aa8e8"/><path d="M8 20c0-8 16-8 16 0z" fill="#e0a850"/><path d="M12 9c-2-2 2-3 0-5M18 9c-2-2 2-3 0-5"/>'),say:['Is there any more?','I had two breakfasts!','Make way! Wide load!']}];
 const F=()=>wzF(),now=()=>{const k=F().k||0;if(devG)return[devG];if(!k)return[];const a=(k-1)%6,L=[GENS[a]];if(k>6)L.push(GENS[(a+1+Math.floor((k-1)/6))%6===a?(a+1)%6:(a+1+Math.floor((k-1)/6))%6]);return L;};let devG=null;
 const on=id=>WZT[id];
-const set=()=>{Object.assign(WZT,{q:1,n:1,w:0,hop:0,dogs:0,umb:0,soap:0,big:0,caff:0});for(const g of now()){if(g.id==='caff')Object.assign(WZT,{caff:1,q:WZT.q*1.22,n:.68,w:.08});else if(g.id==='big'){WZT.big=1;WZT.q*=.9;}else WZT[g.id]=1;}
+const set=()=>{Object.assign(WZT,{q:1,n:1,w:0,hop:0,dogs:0,umb:0,soap:0,big:0,caff:0});for(const g of now()){if(g.id==='caff')Object.assign(WZT,{caff:1,q:WZT.q*1.22,n:.8,w:.06});else if(g.id==='big'){WZT.big=1;WZT.q*=.9;}else WZT[g.id]=1;}
   WZSAY.gen=now().flatMap(g=>g.say);};
 window.wzGenerals=now;window.wzGenDev=id=>{devG=GENS.find(g=>g.id===id)||null;set();return devG&&devG.n;};
 window.wzGenNew=big=>{set();const L=now(),g=L[0];if(!g)return;PW.card({t:'Campaign '+(F().k+1),n:g.n,sub:'He has wound the Rooster up again',gets:L.map(g=>g.t),ic:g.ic,big:1,secs:6});};
