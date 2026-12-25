@@ -8,18 +8,19 @@
    ASSET.uri(n)     picture n as a data: address, for <img> and CSS ('' if there's no such picture); works from any file, however early (imgUri in 12zs is the same)
    ASSET.code()     runs the game's own code: game.js beside the page or, on claude.ai where room is short, 'code/game' out of a pack (unpacked here, then handed to the browser as a module)
    ASSET.rest()     quietly fetches the others in the background (not the ones in LATER: big and only wanted in one place) */
-window.ASSET=(()=>{
+/*@unmodel*/window.ASSET=(()=>{
   const LIST=/*@list*/{}/*list@*/,BOOT=['code','model','img'],LATER=/^snd\/music-(boss|berg)|^img\/fl_(?!icons)/,AT_ONCE=8;
   const got={},jobs={},uris={},used={},queue=[];let busy=0,sum=0,done=0;
   const sleep=ms=>new Promise(r=>setTimeout(r,ms)),boot=()=>document.getElementById('boot');
-  /* on claude.ai (build.py --artifact) models, pictures and sounds come in packs: json files of {'kind/name': base85} (models gzipped first: LIST's third number is 2), because .glb files aren't served there */
+  /* on claude.ai (build.py --artifact) models, pictures and sounds come in packs: json files of {'kind/name': base85} (gzipped first: LIST's third number is 2; models packed by tools/packmodel.mjs before that: 3, src/unmodel.js unpacks them), because .glb files aren't served there */
   const packs={};
   async function get(url){const r=await fetch(url);if(!r.ok)throw new Error(r.status+' '+url);return r;}
   /* base85 as Python's b85encode writes it: 5 letters for 4 bytes (base64: 6% bigger, and claude.ai's room is short) */
   const A85=new Uint8Array(128);[...'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;<=>?@^_`{|}~'].forEach((c,i)=>A85[c.charCodeAt(0)]=i);
   function un85(s){const n=s.length,u=new Uint8Array(Math.floor(n*4/5)),c=i=>i<n?A85[s.charCodeAt(i)]:84;for(let i=0,o=0;i<n;i+=5,o+=4){const v=(((c(i)*85+c(i+1))*85+c(i+2))*85+c(i+3))*85+c(i+4);u[o]=v/16777216;u[o+1]=v>>>16;u[o+2]=v>>>8;u[o+3]=v;}return u;}
-  async function unpack(url,k,zip){const P=await(packs[url]=packs[url]||get(url).then(r=>r.json()).catch(e=>{delete packs[url];throw e;}));const u=un85(P[k]);delete P[k];return zip?new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():u.buffer;}
-  async function fetchIt(k){const[url,size,packed]=LIST[k];for(let n=0;;n++){try{const b=packed?await unpack(url,k,packed===2):await(await get(url)).arrayBuffer();if(b.byteLength!==size)throw new Error('only part of '+url+' arrived');return b;}
+  async function unpack(url,k,zip){const P=await(packs[url]=packs[url]||get(url).then(r=>r.json()).catch(e=>{delete packs[url];throw e;}));const u=un85(P[k]);delete P[k];if(!zip)return u.buffer;const b=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();if(zip<3)return b;
+    const D=(await import('./vendor/three/addons/libs/meshopt_decoder.module.js')).MeshoptDecoder;await D.ready;return unmodel(new Uint8Array(b),D);}
+  async function fetchIt(k){const[url,size,packed]=LIST[k];for(let n=0;;n++){try{const b=packed?await unpack(url,k,packed>1&&packed):await(await get(url)).arrayBuffer();if(b.byteLength!==size)throw new Error('only part of '+url+' arrived');return b;}
     catch(e){if(n>=3)throw e;await sleep(400*Math.pow(3,n));}}}
   function pump(){while(busy<AT_ONCE&&queue.length){const j=queue.shift();busy++;fetchIt(j.k).then(b=>{got[j.k]=b;j.ok(b);},e=>{delete jobs[j.k];j.no(e);}).finally(()=>{busy--;pump();});}}
   function load(k,back){if(!LIST[k])return Promise.reject(new Error('no such file: '+k));if(got[k])return Promise.resolve(got[k]);
