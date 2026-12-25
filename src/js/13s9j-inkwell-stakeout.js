@@ -1,5 +1,5 @@
 /* ---------- Inkwell: the stake-out (13s9j) ----------
-   A fourth kind of case (C.kind 'watch', from rank 3): something's gone, and at night somebody comes back and tries the door. The trace is their build ('shape', like the ransom's), so the engine (13s6) stays as fair as it is.
+   A fifth kind of case (C.kind 'watch', from rank 3): something's gone, and at night somebody comes back and tries the door. The trace is their build ('shape', like the ransom's), so the engine (13s6) stays as fair as it is.
    A dark doorway across from the door → you look out through the blinds: they open where the mouse is. People come by one after another (ACT: walk past, do up a shoe, lean on the lamp, knock and are let in); one of them ('try') shines a torch round first and then tries the handle.
    Click on them at the handle. If the blinds stand open near them while they look round they walk on; a click on somebody else closes the blinds for a moment. Either way they come back: nobody can lose this, only wait longer.
    SKO.R = what's running {t, W walker, n, k how wide open, shut}; tests: SKO.test=true stops the clock, SKO.step(dt), SKO.R. */

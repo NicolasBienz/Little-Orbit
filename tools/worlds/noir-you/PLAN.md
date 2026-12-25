@@ -22,7 +22,7 @@ The chase over the roofs (13s9f): for every hat from rank 2, once a game day, fr
 4. One innocent lies too, for a harmless reason you can find out; one trace is a false trail, and something tells you so.
 5. You can always finish: right and proven, right but thin (a smaller fee), wrong (the town remembers, the real one sends you a card).
 
-**Four kinds of cases** (13s9g; the engine is the same, `C.kind` changes what happened, one trace and what your hands do): theft · `pen` letters nobody signed, compared by handwriting · `coat` a ransom: leave the bag, hide, read the build of whoever fetches it (from rank 2) · `pet` an animal led away: prints through the streets, a stray's turn off halfway. The town remembers: whoever was in an old case says something about it once, and about a change of hat. Tests: solve.mjs, `PLAYCS(5,3,'pet')`, clock.js (`CLOCK()` minutes and pay by rank).
+**Five kinds of cases** (13s9g, 13s9j; the engine is the same, `C.kind` changes what happened, one trace and what your hands do): theft · `pen` letters nobody signed, compared by handwriting · `coat` a ransom: leave the bag, hide, read the build of whoever fetches it (from rank 2) · `pet` an animal led away: prints through the streets, a stray's turn off halfway. The town remembers: whoever was in an old case says something about it once, and about a change of hat. Tests: solve.mjs, `PLAYCS(5,3,'pet')`, clock.js (`CLOCK()` minutes and pay by rank).
 
 **Stake-out** (13s9j, header = manual): a kind of case from rank 3 ('watch'): somebody comes back at night and tries the door; you watch through the blinds and click on them at the handle. Test: `SKO.test=true; SKO.step(dt)`.
 
