@@ -87,7 +87,7 @@ def _():   # split cedar shingles, eight rows, silvered by the weather, fresh or
     for j in range(nr):
         ws = g.uniform(.6, 1.5, 13); ws = ws / ws.sum() * W.S; x = g.random() * .2
         for w in ws: P.rect(x + w / 2, (j + .5) * rh + g.uniform(-.008, .004), rh + .012, w - .007, ang=np.pi / 2); x += w
-    pals = [('#b9a78f', '#8a7863', '#51453a'), ('#a59a8b', '#746a5f', '#443c36'), ('#c49a6c', '#97693f', '#5b3a22'), ('#cf8f55', '#a5622f', '#63371a')]; k = P.of(np.random.default_rng(8).choice(4, P.m, p=[.40, .30, .22, .08])); L, D, Q = [np.stack([col(p[i]) for p in pals])[k] for i in range(3)]
+    pals = [('#b9a78f', '#8a7863', '#51453a'), ('#a59a8b', '#746a5f', '#443c36'), ('#c49a6c', '#97693f', '#5b3a22'), ('#cf8f55', '#a5622f', '#63371a')]; k = P.of(np.random.default_rng(8).choice(4, P.m, p=[.48, .37, .12, .03])); L, D, Q = [np.stack([col(p[i]) for p in pals])[k] for i in range(3)]
     c, h, r = wood(P, (L, D, Q), tone=.30, ring=.7, fib=1.5, wear=.5, scale=.7); f = nz(P.u * 3 + P.a(3) * 60, P.v * 120, 12); c = mul(c, .90 + .22 * f); h = h + .0012 * f
     y = (W.Y / rh) % 1; c = mul(c, .62 + .42 * st(.0, .30, y)); c = mul(c, 1 - .16 * st(.86, 1, y)); h = h + .012 * y   # thicker and lighter towards the butt, in shadow under the row above
     ms = st(.58, .74, per(4, 9, 5)) * st(.75, .0, y) * (P.a(8) > .35); c = mix(c, mix(col('#5f7a3a'), col('#93a852'), nz(W.X * 160, W.Y * 160, 13)), .75 * ms); h = h + .0016 * ms
