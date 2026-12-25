@@ -121,7 +121,7 @@ def ringD(inner, sides, rows):
     dirn = np.sign(np.sum(np.angle(np.exp(1j*np.diff(ang(O))))));
     if np.sign(np.sum(np.angle(np.exp(1j*np.diff(ia))))) != dirn: I0 = I0[::-1]; idx = [len(I0)-1-i for i in idx]
     for k, s in enumerate(sides):
-        a, b = idx[k], idx[(k+1) % len(sides)]; b = b+len(I0) if b <= a else b; J = np.round(np.linspace(a, b, len(s))).astype(int)[:-1] % len(I0); I.append(I0[J])
+        a, b = idx[k], idx[(k+1) % len(sides)]; b = b+len(I0) if b <= a else b; q = np.r_[0, np.cumsum(np.linalg.norm(np.diff(s, axis=0), axis=1))]; J = np.round(a+(b-a)*q/q[-1]).astype(int)[:-1] % len(I0); I.append(I0[J])
     I = np.concatenate(I); I, O = np.r_[I, I[:1]], np.r_[O, O[:1]]; return rowsof(I, O, rows), I, O
 def ring(part, inner, sides, rows, mat='paint'): D, I, O = ringD(inner, sides, rows); P, N = sideP(D), sideN(D); skin(part, mat, P, N); return P, N, I, O
 DOORS = 'doorL'
