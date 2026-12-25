@@ -16,7 +16,7 @@ window.ASSET=(()=>{
   const packs={};
   async function get(url){const r=await fetch(url);if(!r.ok)throw new Error(r.status+' '+url);return r;}
   /* bytes written as text: `text` in build.py explains it */
-  const DIG=new Uint16Array(2048);{let n=0;for(let c=32;c<127;c++)if(c!==34&&c!==92)DIG[c]=n++;n*=n;for(const c of/*@pairs*/''/*pairs@*/)DIG[c.charCodeAt(0)]=n++;}
+  const DIG=new Uint16Array(2048);{let n=0;for(let c=32;c<127;c++)if(c!==34&&c!==92)DIG[c]=n++;n*=n;const R=/*@pairs*/[]/*pairs@*/;for(let i=0;i<R.length;i+=2)for(let k=0;k<R[i+1];k++)DIG[R[i]+k]=n++;}
   function bin(s){const n=s.length,u=new Uint8Array(Math.ceil(n*5/3)),dig=()=>{const c=s.charCodeAt(i++);return c<128?DIG[c]*93+DIG[s.charCodeAt(i++)]:DIG[c];};let i=1,o=0;while(i<n){const h=dig(),v=(h*10322+dig())*10322+dig(),l=v>>>0;u[o]=v/4294967296;u[o+1]=l>>>24;u[o+2]=l>>>16;u[o+3]=l>>>8;u[o+4]=l;o+=5;}return u.slice(0,o-s[0]);}
   async function unpack(url,k,zip){const P=await(packs[url]=packs[url]||get(url).then(r=>r.json()).catch(e=>{delete packs[url];throw e;}));const u=bin(P[k]);delete P[k];return zip?new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():u.buffer;}
   async function fetchIt(k){const[url,size,packed]=LIST[k];for(let n=0;;n++){try{const b=packed?await unpack(url,k,packed===2):await(await get(url)).arrayBuffer();if(b.byteLength!==size)throw new Error('only part of '+url+' arrived');return b;}
