@@ -526,7 +526,7 @@ function homeEnter(k){let L=profile.homeBoom&&WORLDS.nhome?'nhome':null;
 /* what stands on it waits in TRD.q and is set out behind the title, a few things a frame (titleJob, 13pa) */LND.defer=true;
 homeEnter(active);
 /* a rocket that was left "away" (page closed mid-visit) comes home on its own */
-if(!state.visit){const w=Object.values(state.items||{}).find(x=>x.type==='wreck'&&x.away);if(w){delete w.away;delete w.float;w.land=1;}}
+rocketBack(state);
 /* the other worlds in the sky are made behind the title, a bit at a time (titleJob, 13pa) */
 LND.q=[];rebuild();LND.defer=false;TRD.q=LND.q;TRD.qs=state;LND.q=[];   /* only now does everything have its shape (13zx) */
 setTool('pick');$('boot').remove();frame();

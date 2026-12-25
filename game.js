@@ -2065,11 +2065,15 @@ function gameSwap(p,docs){try{const old=profile;STORE.lock=false;
     return gameShow(null,!!nh);}
   catch(e){console.error('changing to a save',e);return false;}}
 function hotReady(){if(!Array.isArray(profile.hot)||profile.hot.length!==6)profile.hot=[null,null,null,null,null,null];profile.hotSel=profile.hotSel||0;profile.hotV=1;}
+/* the page was closed while he was on another planet: the rocket he left with ("away" at home, 14) stands at home again; one that got lost altogether comes back on dry ground */
+function rocketBack(st){if(!st||st.visit||!st.items)return st;const w=Object.values(st.items).find(x=>x.type==='wreck');if(w){if(w.away){delete w.away;delete w.float;w.land=1;}}
+  else if(CREATIVE)try{const d=drySpot(st,waterSpot(st,null)).normalize();st.items.myrocket={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1};}catch(e){console.warn('rocket back',e);}
+  return st;}
 /* the title screen above the planet of the profile that's in use now; make() = a planet for a game that has none yet */
 function gameShow(make,nh){const I=intro;
     if(I){scene.remove(I.g,I.ast,I.fx);for(const q of I.parts)q.m.material.dispose();intro=null;document.body.classList.remove('intro','title');}if(fp)exitFP();
     registerNewHome();const L=localAll(),k=L.active||0,st=slotState(k)||(make?make():null);
-    if(profile.homeBoom&&profile.newHome&&nh){homeEnter(k);}else{enterWorld(st||state,k);homeSlot=k;}
+    if(profile.homeBoom&&profile.newHome&&nh){homeEnter(k);}else{enterWorld(rocketBack(st||state),k);homeSlot=k;}
     hotSig='';bagSync();hotSync();renderHot();renderInv();refreshMini();$('worlds').hidden=true;$('menuWrap').hidden=true;startTitle();$('title').hidden=false;return true;}
 function saveNote(t){let el=$('saveNote');if(!el){el=document.createElement('div');el.id='saveNote';el.setAttribute('role','status');document.body.appendChild(el);}el.textContent=t||'';el.hidden=!t;}
 /* Play, with nothing saved in this browser: wait for the account's answer first */
@@ -48180,7 +48184,7 @@ function pipLife(dt,t){pipMove(dt,t);if(npcMain){npcMain.live=1;npcMain.g.visibl
    J.po = {tool:key, p:[x,y,z] metres in front of him (y from his feet, he looks along +z, his right is -x), r:[x,y,z] turn, R/L:[x,y,z] where that hand holds it (in the tool's own metres; ax: along what), ub:[lean, twist, side]}; a hand without a hold: Rp/Lp = a place.
    Helpers: pipGauge(point, v, lo, hi) the bar with the green zone; pipSign(kind, point, secs) a drawn sign; pipBark(text) Pip says something in passing; pipCard the wage. */
 const PIP_JOB={},PIP_REST=()=>pipRank()<3?62:110;var PIPJ={on:null,cd:{},dn:0,mk:null,gg:null,sg:[],bk:null,last:null};
-const pipRank=()=>PW.rank('pip')||1,pipRate=()=>100*Math.pow(10,(pipRank()-1)/9),pipV=(x,y,z)=>new THREE.Vector3(x,y,z),pipAt=(d,y=0)=>d.clone().normalize().multiplyScalar(PIP_R+Math.max(0,groundH(d))+y),pipRnd=(a,b)=>a+(b-a)*Math.random(),pipAng=(a,b)=>a.angleTo(b)*PIP_R;
+const pipRank=()=>PW.rank('pip')||1,pipRate=()=>100*Math.pow(4,(pipRank()-1)/9)/* his better tools (pipMore) make up the rest: a perfect player got 1,390 a minute at rank 8 with 6.5 and more */,pipV=(x,y,z)=>new THREE.Vector3(x,y,z),pipAt=(d,y=0)=>d.clone().normalize().multiplyScalar(PIP_R+Math.max(0,groundH(d))+y),pipRnd=(a,b)=>a+(b-a)*Math.random(),pipAng=(a,b)=>a.angleTo(b)*PIP_R;
 /* these were recorded much louder or softer than the rest: this brings them to -45..-29 dB(A) like the other sounds of the game */
 const PIP_VOL={'an-gobble':.36,'bol-cheer':.42,'lum-creak':.42,'ck-tada':.55,'lum-gulp':.5,'an-moo2':.55,'an-bees':.6,'lum-hiss':.65,'ck-clink':.7,'an-peep':.8,'props-splash':1.7,'impact-light-soft':1.6,'foley-fabric-slide':1.3},pSnd=(n,g=.4,rate=1,o={})=>{g*=PIP_VOL[n]||1;try{sample(n,{g,rate:rate*(.96+.08*Math.random()),...o});}catch(e){}};
 const pBits=(p,n,cols,o)=>{try{cropBits(p,p.clone().normalize(),n,cols,o);}catch(e){}};
@@ -74007,7 +74011,7 @@ function homeEnter(k){let L=profile.homeBoom&&WORLDS.nhome?'nhome':null;
 /* what stands on it waits in TRD.q and is set out behind the title, a few things a frame (titleJob, 13pa) */LND.defer=true;
 homeEnter(active);
 /* a rocket that was left "away" (page closed mid-visit) comes home on its own */
-if(!state.visit){const w=Object.values(state.items||{}).find(x=>x.type==='wreck'&&x.away);if(w){delete w.away;delete w.float;w.land=1;}}
+rocketBack(state);
 /* the other worlds in the sky are made behind the title, a bit at a time (titleJob, 13pa) */
 LND.q=[];rebuild();LND.defer=false;TRD.q=LND.q;TRD.qs=state;LND.q=[];   /* only now does everything have its shape (13zx) */
 setTool('pick');$('boot').remove();frame();

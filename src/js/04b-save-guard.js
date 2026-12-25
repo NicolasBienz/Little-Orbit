@@ -57,11 +57,15 @@ function gameSwap(p,docs){try{const old=profile;STORE.lock=false;
     return gameShow(null,!!nh);}
   catch(e){console.error('changing to a save',e);return false;}}
 function hotReady(){if(!Array.isArray(profile.hot)||profile.hot.length!==6)profile.hot=[null,null,null,null,null,null];profile.hotSel=profile.hotSel||0;profile.hotV=1;}
+/* the page was closed while he was on another planet: the rocket he left with ("away" at home, 14) stands at home again; one that got lost altogether comes back on dry ground */
+function rocketBack(st){if(!st||st.visit||!st.items)return st;const w=Object.values(st.items).find(x=>x.type==='wreck');if(w){if(w.away){delete w.away;delete w.float;w.land=1;}}
+  else if(CREATIVE)try{const d=drySpot(st,waterSpot(st,null)).normalize();st.items.myrocket={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1};}catch(e){console.warn('rocket back',e);}
+  return st;}
 /* the title screen above the planet of the profile that's in use now; make() = a planet for a game that has none yet */
 function gameShow(make,nh){const I=intro;
     if(I){scene.remove(I.g,I.ast,I.fx);for(const q of I.parts)q.m.material.dispose();intro=null;document.body.classList.remove('intro','title');}if(fp)exitFP();
     registerNewHome();const L=localAll(),k=L.active||0,st=slotState(k)||(make?make():null);
-    if(profile.homeBoom&&profile.newHome&&nh){homeEnter(k);}else{enterWorld(st||state,k);homeSlot=k;}
+    if(profile.homeBoom&&profile.newHome&&nh){homeEnter(k);}else{enterWorld(rocketBack(st||state),k);homeSlot=k;}
     hotSig='';bagSync();hotSync();renderHot();renderInv();refreshMini();$('worlds').hidden=true;$('menuWrap').hidden=true;startTitle();$('title').hidden=false;return true;}
 function saveNote(t){let el=$('saveNote');if(!el){el=document.createElement('div');el.id='saveNote';el.setAttribute('role','status');document.body.appendChild(el);}el.textContent=t||'';el.hidden=!t;}
 /* Play, with nothing saved in this browser: wait for the account's answer first */
