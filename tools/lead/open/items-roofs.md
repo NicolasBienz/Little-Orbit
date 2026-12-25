@@ -21,6 +21,10 @@ Files: src/js/13zy-car-rivals.js (new, header = manual), src/css/z-car.css (#car
 - How to check: tools/cars/garden.js, lay a road ring with item 'racestart' on it, drive a lap, then `raceDev.start()`, `raceDev.line()`, `raceDev.stop()`; RACE.L has s, x, v, fin of everyone.
 
 ## NOT STARTED
+- (lead, 14:11, read only after stopping) Merge the finished Beetle model from 53802ab (models/deco/beetle.glb and 13zx-car.js belong together).
+- Rear-view and wing mirror are black from the driver's seat: Medium and up one small real picture of what's behind (about 256x96, every 2nd or 3rd frame, no shadows or post, only in first person, resting like the house mirrors), a cut of it for the wing mirror; Low: sky and ground colours that move with the car. C stays. Measure the cost a frame.
+- Wiped area on the glass (13zy-car-world) runs .05 to .40 m from the pivot, the new blades .13 to .39 m: make them agree.
+- The speedometer in the cabin and the dial at the right should show the same number.
 - Frame cost of driving across a big home on Medium, before and after (tools/perf).
 - First hour by hand, the rest: a race from start to end by real mouse and keys, how long 12,000 credits take to earn honestly, copying a dirty car.
 
