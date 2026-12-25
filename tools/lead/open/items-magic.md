@@ -25,6 +25,10 @@
 2. Hits: strips from the side (`{side:1}`) and from far away (`{dist:30}`) not made; the Rooster not looked at; the mini bosses' and the Snuffer's reaction only read in the code (mini bosses) or not at all (Snuffer).
 
 ## NOT STARTED
+- Prices (the lead's wish, 13:56 UTC; first in line). Soldiers drop iron 22% of the time (was 60%), captains 1; melee weapons cost about 2.4x more iron (b699555). Wanted in play time: first pistol about 1 hour (like the knight's sword), submachine guns and shotguns 2-3,
+  automatic and marksman rifles 3-4, best sniper rifles, machine guns and bazookas 6 and up, some with star metal or a War Zone rank. Only `need`/`price`/`rank` in each GUN.add (13zx-guns-a*..d*) and `AMMO` in 13zx-guns-1 change; what somebody owns, the loans and the prizes stay.
+- Merge claude/elegant-bardeen-b8wglg (091f84e or later) into this branch first: not done since 7592da79.
+- When merging claude/items-sparta-maze (b2021ed), keep its 'mousedown' listener in 13zx-guns-1.js (shooting while the right button aims).
 - One thing of its own for the six dullest guns. Fewest kills in the runs: gc_musk, snub, rksteer, cannon, gc_blun, then burp or lmgtop.
 - Low graphics and 1024x640: scope pictures, ammunition number, reload hint.
 - Playing in third person, jumping, crouching, on a wall; hearing the sounds by ear (only loudness was measured).
