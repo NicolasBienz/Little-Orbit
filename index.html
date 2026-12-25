@@ -1795,6 +1795,17 @@ body.flying #pwMk,body.title #pwMk,body.intro #pwMk,body.alscene #pwMk{display:n
 #tkRow .no{cursor:default;border-color:rgba(255,255,255,.08);background:#1c2236}#tkRow .no:hover{border-color:rgba(255,255,255,.08)}#tkRow .no img{filter:grayscale(1) brightness(.55);opacity:.7}
 #tkRow small{position:absolute;inset:auto 0 0 0;padding:1px 2px 2px;background:rgba(8,10,20,.72);color:#e6ebf7;font:600 10px/1.05 Fredoka,system-ui;text-align:center}
 .ivR:has(#invItem.tkOn:not([hidden])) .ivYou{display:none}#invItem.tkOn:not([hidden]){aspect-ratio:auto;flex:1;min-height:0}#invItem.tkOn #invItemPic{min-height:120px}
+/* the wall tool's panel (12wa2): how high, how long */
+#walPan{position:absolute;left:8px;top:62px;box-sizing:border-box;padding:10px 12px;border-radius:16px;background:rgba(20,16,34,.86);border:2px solid #0c0914;box-shadow:0 0 0 1px rgba(190,160,255,.45) inset,3px 5px 0 rgba(8,5,16,.55);display:none;z-index:4;pointer-events:auto}
+#walPan.on{display:grid;gap:8px}
+#walPan .wpr{display:grid;grid-template-columns:62px auto;align-items:center;gap:8px;font-size:13px}
+#walPan .wpr span{display:flex;gap:5px}
+#walPan button{font:inherit;font-size:12.5px;color:#fff;min-width:0;min-height:0;width:58px;height:50px;margin:0;padding:4px 0 5px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);display:grid;grid-template-rows:26px auto;justify-items:center;align-items:end;gap:2px;cursor:pointer;box-shadow:none}
+#walPan button:hover{background:rgba(150,110,255,.25)}
+#walPan button.on{border-color:#7ff6ff;box-shadow:0 0 0 1px #7ff6ff inset;background:rgba(127,246,255,.13)}
+#walPan button:focus-visible{outline:2px solid #ffd66b;outline-offset:1px}
+#walPan i{display:block;background:#e9e3d5;border:1.5px solid #0c0914;border-radius:2px;width:26px;height:24px;box-sizing:border-box}
+#walPan i.h2{height:13px}#walPan i.h3{height:9px}#walPan i.len2{width:14px}#walPan i.len3{width:10px}
 /* the War Zone: water weapons (13f1), soldiers, the front */
 #wzHud{position:fixed;left:calc(50% + 196px);bottom:28px;z-index:8;display:none;align-items:center;gap:7px;height:66px;box-sizing:border-box;padding:6px 9px 6px 7px;border-radius:14px;background:#2b2140;border:3px solid #120c18;box-shadow:3px 4px 0 rgba(8,5,16,.6);pointer-events:none}
 #wzHud.on{display:flex}
