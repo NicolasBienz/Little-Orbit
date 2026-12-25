@@ -14,6 +14,8 @@
    Test player: tools/worlds/newcomer/pl.py (copy walk.js and vclock.js to /tmp/newcomer first), tools/lead/mouse.py for the build menu.
 
 ## NOT STARTED
+- Farm income (the lead's decision, 25 Dec): a chicken lays every 5 minutes (25 and one egg); turkeys, bees and the rest by the same measure: the price is back after 30-50 minutes, never faster; 20 animals at most about 150 a minute.
+  Everything that earns while the game is closed: at most 8 hours' worth, told once on Play in a small card "While you were away" (money, eggs, ripe crops), nothing under 10 minutes. What lies there in old saves stays. Compare with tools/worlds/CHECK.md.
 - Water and electricity, stairs, the roof's Wall row, new walls' sizes and curves, Customize, copy and placing a blueprint, selling, first skill points, rocket levels 2-3, build mode at 1920x1080.
 - Idea: two quests in 12q8, "Spend a skill point" and "Cook a meal"; nothing leads a newcomer to either now.
 
@@ -24,7 +26,7 @@
 - Lots turned next to other lots, with connectors or with things of their own outside.
 
 ## FAULTS I KNOW OF
-- Chickens earn far too much for the first hours (9k each after a time away in my save): the lead's decision.
+- Chickens earn far too much for the first hours (9k each after a time away in my save): decided, see NOT STARTED.
 - The Room panel (13n5f0) opens over the build tabs and cards at 1280x720.
 - At 1280x720 the Customize panel covers the Structure and House tabs.
 - The tooltip on the rocket's screen covers part of it; the skill tree's labels are tiny at "Fit".
