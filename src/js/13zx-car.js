@@ -67,7 +67,7 @@ const OVER={doorL:'doorR',lf0:'lf1',lr0:'lr1',si0:'si1',si2:'si3',rv0:'rv1'},LAM
 const GLASS={glass:[0xa8c4c0,.30],lens:[0xf4f8fa,.34]},FAR={glass:[0x4b5a62,.12,0],lens:[0xdfe5e8,.15,.2]};
 const SWM=new M4().compose(new V(...CARM.sw.p),new THREE.Quaternion().setFromUnitVectors(new V(0,0,1),new V(...CARM.sw.ax).normalize()),new V(1,1,1));
 /* every car there can be at one detail (0 near, 1 mid, 2 far) in its own axes, shut and at rest: solid (o) and see-through (g). A part 'name+choice' is only there when the look says so.
-   at: the points (aPt: part · 1 if covered + 2 × lamp + 32 if ribbed · material · shade), X: triangles, runs: [stretch, choice, from, to]; stretch 0 always drawn, 1 only beside it, 2 under bonnet and lid */
+   at: the points (aPt: part · 1 if covered + 2 × lamp + 32 if ribbed + 64 if in the boot or the engine bay · material · shade), X: triangles, runs: [stretch, choice, from, to]; stretch 0 always drawn, 1 only beside it, 2 under bonnet and lid */
 const cut=n0=>{const[a,m]=n0.split('|'),[n,on='']=a.split('+');return{n,on,m};};
 function whole(l){return CARG.geo.get(l)||(run(build(l)),CARG.geo.get(l));}
 function*build(l){if(CARG.geo.has(l))return;const F=CARG.f,I=F.I[l],nv=F.P.length/3,seen=m=>GLASS[m]&&1+Object.keys(GLASS).indexOf(m),G=F.mats.map(m=>l<2&&!!GLASS[m]),far=F.mats.map((m,i)=>l===2&&seen(m)?F.mats.length+seen(m)-1:i),Q=F.parts.map(cut),late=Q.map(q=>/^(boot|motor|belt)/.test(q.n)),tags=[...new Set(Q.map(q=>q.on))],out={},
@@ -79,7 +79,7 @@ function*build(l){if(CARG.geo.has(l))return;const F=CARG.f,I=F.I[l],nv=F.P.lengt
   const P=new Float32Array(n*3),N=new Int16Array(n*3),U=new Float32Array(n*2).fill(.5),W=new Uint8Array(n*4),pic={},spots=[],a=new V(),b=new V();yield;
   for(let j=0;j<n;j++){const v=src[j],q=how[j],s=q[1]?-1:1;a.set(F.P[v*3]*s,F.P[v*3+1],F.P[v*3+2]);b.set(F.N[v*3]*s,F.N[v*3+1],F.N[v*3+2]);if(q[3]!==undefined){const w=CARM.wheel[q[3]],r=q[3]&1?-1:1;a.set(a.x*r+w[0],a.y+CARM.r,a.z*r+w[1]);b.x*=r;b.z*=r;}else if(q[2]==='steer'||q[2]==='steerAx'){a.applyMatrix4(SWM);b.transformDirection(SWM);}
    P[j*3]=a.x;P[j*3+1]=a.y;P[j*3+2]=a.z;N[j*3]=Math.round(b.x*32767);N[j*3+1]=Math.round(b.y*32767);N[j*3+2]=Math.round(b.z*32767);U[j*2]=.25;/* a white place on the sheet */
-   const m=F.A[v*4+1],L=m===lens,on=q[4];W[j*4]=q[0];W[j*4+1]=F.A[v*4+3]+2*(on&&(L||glows[m])?on:own[m])+(L||on&&!kind&&m!==bulb&&glows[m]?32:0);W[j*4+2]=far[m];W[j*4+3]=255-(255-F.A[v*4])*(1-l*.3);
+   const m=F.A[v*4+1],L=m===lens,on=q[4];W[j*4]=q[0];W[j*4+1]=(late[F.A[v*4+2]]?64:F.A[v*4+3])+2*(on&&(L||glows[m])?on:own[m])+(L||on&&!kind&&m!==bulb&&glows[m]?32:0);W[j*4+2]=far[m];W[j*4+3]=255-(255-F.A[v*4])*(1-l*.3);
    if(pics[m]){let k=F.mats[m];if(k==='emblem'){/* there are several of these */const s=spots.findIndex(s=>s.distanceTo(a)<.12);k+=':'+(s<0?spots.push(a.clone())-1:s);}(pic[k]??=[]).push(j);}if((j&1023)===1023)yield;}
   for(const m in pic)picUV(P,N,pic[m],PIC[m.split(':')[0]],U);const f=(a,n,q)=>new THREE.BufferAttribute(a,n,q);out[kind?'g':'o']={X:n>65535?X:new Uint16Array(X),runs,at:{position:f(P,3),normal:f(N,3,true),uv:f(U,2),aPt:f(W,4)},box:new THREE.Box3().setFromArray(P)};yield;}
  /* the ink line round it, for near and mid: a hull from the mid version, only of what is seen from outside, its normals smoothed over every edge; small things get a thinner line */
@@ -146,7 +146,7 @@ window.carLook=carLook;
 /* ---- the materials of a car: solid, glass, ink, and the one that casts its shadow. Its lamps (uGl) and parts (uPM) are its own; the shaders are the same for all cars ---- */
 const HEAD=`attribute vec4 aPt;uniform mat4 uPM[${CARP.length}];
 `,TURN=`transformed=(carM*vec4(transformed,1.)).xyz;`;
-/* vRM: how rough, how metal, how much it faces sideways, which fine pattern · vCl: colour and shade (glass: how thick) · vGw: how bright its lamp is · vCv: covered · vOp: where on the car at rest */
+/* vRM: how rough, how metal, how much it faces sideways, which fine pattern · vCl: colour and shade (glass: how thick) · vGw: how bright its lamp is · vCv: covered (1; .6 in the boot and the engine bay: never snow, but daylight) · vOp: where on the car at rest */
 const VARS='varying vec4 vRM,vCl;varying float vGw,vCv;varying vec3 vOp,vUv3;\n';
 /* the reflection's own piece of shader stands long before main and needs these: they go right in front of it */
 const lib0=VARS+`float carEd=.45,carEs=.45,carMe=0.,carK=0.;vec3 carSC;
@@ -182,7 +182,7 @@ vec4 carArt(vec3 X,vec3 Y){if(uC2.w<1.5){float a=clamp((vOp.y-carBelt(vOp))/(fwi
 const WCS=`const vec3 carWC[4]=vec3[4](${CARM.wheel.map(([x,z])=>`vec3(${x.toFixed(3)},${CARM.r.toFixed(3)},${z.toFixed(3)})`).join()});
 `;
 function dress(m,Q,glass){m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,Q);sh.vertexShader=(HEAD+VARS+'uniform float uGl['+GLOW.length+'];uniform highp sampler2D uMt;\n'+WCS+sh.vertexShader).replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nint carI=int(aPt.x+.5);mat4 carM=uPM[carI];vec3 carN=objectNormal;objectNormal=mat3(carM)*objectNormal;')
-   .replace('#include <begin_vertex>','#include <begin_vertex>\n'+TURN+`{int f=int(aPt.y+.5),k=int(aPt.z+.5);vec4 r=texelFetch(uMt,ivec2(k,1),0);vCl=texelFetch(uMt,ivec2(k,0),0);${glass?'vCl.rgb*=aPt.w/255.;':'vCl.a=aPt.w/255.;'}vRM=vec4(r.xy,abs(carN.x)/(abs(carN.x)+length(carN.yz)),f>31?2.:r.w);vGw=uGl[(f>>1)&15];vCv=float(f&1);}
+   .replace('#include <begin_vertex>','#include <begin_vertex>\n'+TURN+`{int f=int(aPt.y+.5),k=int(aPt.z+.5);vec4 r=texelFetch(uMt,ivec2(k,1),0);vCl=texelFetch(uMt,ivec2(k,0),0);${glass?'vCl.rgb*=aPt.w/255.;':'vCl.a=aPt.w/255.;'}vRM=vec4(r.xy,abs(carN.x)/(abs(carN.x)+length(carN.yz)),(f&32)!=0?2.:r.w);vGw=uGl[(f>>1)&15];vCv=f>63?.6:float(f&1);}
 vOp=position;if(carI>4&&carI<9)vOp-=carWC[carI-5];{vec3 q=(modelMatrix*vec4(transformed,1.)).xyz;vUv3=(viewMatrix*vec4(length(q)>9.?normalize(q):vec3(0.,1.,0.),0.)).xyz;}`);
   const env=THREE.ShaderChunk.envmap_physical_pars_fragment.split('envMapIntensity');let e=env[0];for(let i=1;i<env.length;i++)e+=(/getIBLIrradiance[^}]*$/.test(e)?'carEd':'carEs')+env[i];
   /* the ground's green stays out of the chrome (and mostly out of the paint): what it mirrors from below is silver */e=e.replace(/return envMapColor\.rgb \* carEs;/,'float carU=smoothstep(-.15,.4,dot(normalize(vUv3),reflect(-viewDir,normal)));return carGrey(envMapColor.rgb,mix(mix(.4,.08,carMe),mix(.9,.6,carMe),carU))*carEs*mix(mix(1.,1.45,carMe),1.,carU);');

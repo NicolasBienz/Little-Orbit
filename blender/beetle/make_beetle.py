@@ -32,14 +32,14 @@ LATE = ('boot', 'motor', 'belt')
 def bake(rays=44, near=.42):
     """{(part, material): [[shade, covered]...]} for every point. shade: how open the place is (corners dark, the inside dimmer than the outside); covered 1: something of the car is over it, so neither snow nor rain gets there"""
     import bpy; from mathutils.bvhtree import BVHTree; from mathutils import Vector
-    def tree(ok):
+    def tree(ok, clear=('glass', 'lens')):
         A, T, o = [], [], 0
         for k in B.m:
-            if k[1].split('~')[0] in ('glass', 'lens') or k[1].endswith('~fine') or not ok(k[0]): continue      # small things would leave blotches on the big plain parts behind them
+            if k[1].split('~')[0] in clear or k[1].endswith('~fine') or not ok(k[0]): continue      # small things would leave blotches on the big plain parts behind them
             P, _, t, _ = B.join(k)
             for R, q, m in copies(k[0]): X = P@R.T+q; X = X*[-1, 1, 1] if m else X; A.append(X); T.append(t+o); o += len(X)
         return BVHTree.FromPolygons(np.concatenate(A).tolist(), np.concatenate(T).tolist(), all_triangles=True)
-    late = lambda p: p.startswith(LATE); base = lambda p: '+' not in p or p == 'wh+lat'; shut, up = tree(lambda p: base(p) and not late(p)), tree(lambda p: base(p) and p.split('|')[0] not in ('hood', 'lid'))
+    late = lambda p: p.startswith(LATE); base = lambda p: '+' not in p or p == 'wh+lat'; roof = tree(lambda p: base(p) and not late(p), ('lens',)); shut, up = tree(lambda p: base(p) and not late(p)), tree(lambda p: base(p) and p.split('|')[0] not in ('hood', 'lid'))
     # what can be chosen gets its light from the car and from itself, the car none of its shade
     tag = lambda p: p.split('|')[0].partition('+')[2]; own = {g: tree(lambda p: tag(p) == g and p[:2] != 'wh' or base(p) and not late(p) or tag(p) == 'rack' and g in ('bag', 'surf')) for g in {tag(k[0]) for k in B.m if k[0][:2] != 'wh'} if g}; wheel = {g: tree(lambda p: p in ('wh', 'wh+'+g)) for g in ('lat', 'cap')}
     i = np.arange(rays)+.5; r = np.sqrt(i/rays); a = i*2.399963; H = np.stack([r*np.cos(a), r*np.sin(a), np.sqrt(1-r*r)], 1); out = {}; sky = [unit(V(x, 1, z)) for x, z in ((0, 0), (.45, 0), (-.45, 0), (0, .45), (0, -.45))]
@@ -53,7 +53,7 @@ def bake(rays=44, near=.42):
                     h = t.ray_cast(s, Vector(d), 4.)[3]
                     if h is None: far += 1
                     elif h < near: hid += (1-h/near)**1.2
-                far /= rays; hid /= rays; c = sum(t.ray_cast(Vector(X[j]+n*.004+V(0, .012, 0)), Vector(u), 3.)[3] is not None for u in sky); v = seen[key] = (np.clip(1-1.05*hid, .12, 1)*(.60+.40*min(1, far/.42)), 1. if c > 3 or w else 0.)
+                far /= rays; hid /= rays; c = sum((t if g else roof).ray_cast(Vector(X[j]+n*.004+V(0, .012, 0)), Vector(u), 3.)[3] is not None for u in sky); v = seen[key] = (np.clip(1-1.05*hid, .12, 1)*(.60+.40*min(1, far/.42)), 1. if c > 3 or w else 0.)
             o[j] = v
         if flat: o[:, 0] = 1
         q = skin_; o[q, 0] = 1-(1-o[q, 0])*.30; o[q, 1] = 0      # big smooth skins, few points: the game's own shading does it there
