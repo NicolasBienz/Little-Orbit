@@ -81,7 +81,7 @@ class Loft:
         s.e, s.m, s.w, s.dent = spl(s.C.k, s.E), spl(s.C.k, [r[2] for r in rows]), spl(s.C.k, [r[3] for r in rows]), dent
     def raw(s, l, t):
         l, t = np.broadcast_arrays(np.asarray(l, float), np.asarray(t, float)); C, E, M, w = s.C.at(l), s.e(l), s.m(l), np.maximum(s.w(l), .2); sg = np.where(t < 0, -1., 1.); t = np.abs(t)
-        q = 1+(2*w-2)*t*(1-t); P = (((1-t)**2)[..., None]*C+(2*t*(1-t)*w)[..., None]*M+(t**2)[..., None]*E)/q[..., None]; P[..., 0] *= sg; return P
+        q = 1+(2*w-2)*t*(1-t); P = (((1-t)**2)[..., None]*C+(2*t*(1-t)*w)[..., None]*M+(t**2)[..., None]*E)/q[..., None]-(2*w*t*np.maximum(1-t, 0)**4)[..., None]*(M-C)*[0, 1, 1]; P[..., 0] *= sg; return P      # the last term: every section leaves the middle straight to the side, so the halves meet without a ridge
     def t(s, l, x):
         """which t is x metres off the middle"""
         l, X = np.broadcast_arrays(np.asarray(l, float), np.abs(np.asarray(x, float))); E, M, w = s.e(l), s.m(l), np.maximum(s.w(l), .2); xm, xe = M[..., 0], E[..., 0]; k = 2*w-2; a = -2*w*xm+xe+X*k; b = 2*w*xm-X*k
@@ -148,7 +148,7 @@ class Wing:
     def at(s, th, u):
         P = s.raw(th, u)
         if s.lamp is not None:      # the skin comes forward to the upright lamp and lies round it like a socket
-            d = np.hypot(P[..., 0]-s.lamp[0], P[..., 1]-s.lamp[1]); up = np.clip((P[..., 1]-s.lamp[1])/LR, -1, 1); w = 1-smooth(LR*.96, LR*(1.62+.18*up), d); w = w*(P[..., 2] > 1.2); z = s.lamp[2]-.040-.10*np.clip(d-LR, 0, 1)
+            d = np.hypot(P[..., 0]-s.lamp[0], P[..., 1]-s.lamp[1]); up = (P[..., 1]-s.lamp[1])/np.maximum(d, .5*LR); w = np.clip((d-LR*.96)/(LR*(1.70+.18*up)-LR*.96), 0, 1); w = 1-w*w*w*(w*(w*6-15)+10); w = w*(P[..., 2] > 1.2); z = s.lamp[2]-.030-.016*up-(.08+.22*up)*np.clip(d-LR, 0, 1)      # just behind its face below, further back at the top
             P = P.copy(); P[..., 2] = P[..., 2]*(1-w)+z*w
         return P
     def nor(s, th, u, h=.004): return -unit(np.cross(s.at(th+h, u)-s.at(th-h, u), s.at(th, u+h)-s.at(th, u-h)))

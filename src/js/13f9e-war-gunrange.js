@@ -5,7 +5,7 @@
 var GRG={L:[],on:0,X0:2.0,X1:13.4,Z:1.55};
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),S=Math.sin,TAU=Math.PI*2,pick=L=>L[Math.floor(Math.random()*L.length)],rnd=(a=1,b=0)=>b+Math.random()*(a-b),cl=(x,a,b)=>x<a?a:x>b?b:x,snd=(n,g=.5,r=1,at=0)=>{try{sample(n,{g,rate:r,at});}catch(e){}};
-const XM=(GRG.X0+GRG.X1)/2,ROWS=[{z:-8.5,p:1,m:10},{z:-23.5,p:2,m:25},{z:-58.5,p:4,m:60},{z:-148.5,p:8,m:150}],ST=[60,110,170,240,320];
+const XM=(GRG.X0+GRG.X1)/2,ROWS=[{z:-8.5,p:1,m:10},{z:-23.5,p:2,m:25},{z:-58.5,p:4,m:60},{z:-148.5,p:8,m:150}],ST=[40,90,160,240,320];
 /* how high something must be at z to stand over the horizon for an eye 1.6 m up at the counter */
 const rise=z=>{const d=GRG.Z-z,h=Math.sqrt(2*250*1.6);return d<=h?0:(d-h)*(d-h)/500;};
 /* ================= shapes ================= */

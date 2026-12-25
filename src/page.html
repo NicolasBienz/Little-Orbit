@@ -5,11 +5,12 @@
 <title>Little Orbit</title>
 <meta name="claude:search" content="A playable prototype of a life-sim building game on a tiny round planet. Players start on a grassy planet with a log cabin, plant and harvest wheat, carrots, corn, pumpkins and apples, keep chickens, fit wooden doors, place stairs and build up to two storeys, then pay to grow the planet and unlock a neon cyberpunk world with more levels. It looks like The Sims build mode wrapped around a small planet. You play a bouncy rubber-hose cartoon character.">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<link rel="preload" href="./fonts/Fredoka.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="modulepreload" href="./vendor/three/three.module.js">
 <link rel="modulepreload" href="./game.js">
 <!--@css-->
 </head><body>
-<div id="boot">Planting the planet…</div>
+<div id="boot"><p>Planting the planet…</p><div class="lb" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i><svg viewBox="-10 -2 70 48" aria-hidden="true"><g stroke="#14112b" stroke-width="3" stroke-linejoin="round"><path d="M10 14 Q-4 18 -7 22 Q-4 26 10 30Z" fill="#ffd24a"/><path d="M28 13 L14 0 H5 L11 16Z M28 31 L14 44 H5 L11 28Z" fill="#ff5a5f"/><path d="M11 11 H32 C44 11 53 17 57 22 C53 27 44 33 32 33 H11 Q8 22 11 11Z" fill="#fff"/><circle cx="35" cy="22" r="5" fill="#19f0ff"/></g></svg></div></div>
 <canvas id="c" tabindex="0"></canvas>
 <header id="top">
   <div class="acts panel">
