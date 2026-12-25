@@ -137,5 +137,5 @@ INR.extra.push(id=>{if(id!=='grubb'||!when())return null;const m=M(),i=Math.min(
 {const o0=INRX.start;INRX.start=(lv,o={})=>{const d=o.done;return o0(lv,{...o,done:ok=>{d?.(ok);if(ok){const i=Math.min(4,M().n-1);setTimeout(()=>{if(INR.on()&&!dlg)toast('The Magpie: '+END[i].map(l=>l.replace(/^!\w+ /,'')).join(' '),true,9000);},2600);}}});};}
 {const f=m=>({...PW.fair('noir',m)}),any=()=>!!INR.role();PW.def('noir',{board:{tpl:[{id:'roofs',on:any,r:2,w:2,make:()=>({t:'Catch the Magpie',ic:'star',key:'chases',n:1,pay:f(4)})},{id:'silver',on:any,r:2,make:()=>({t:'Pick up 25 pieces of silver on the roofs',ic:'star',key:'silver',n:25,pay:f(3)})}]},stats:[{t:'Magpie caught',key:'chases'}]});}
 /* a slip beside W mustn't open a menu in the middle of a chase */
-keysFirst(e=>{if(e.type==='keydown'&&INRX.R&&!e.ctrlKey&&!e.metaKey&&['KeyE','KeyI','KeyJ','KeyK','KeyF','KeyT','KeyN'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();}});
+keysHold(()=>!!INRX.R);
 }
