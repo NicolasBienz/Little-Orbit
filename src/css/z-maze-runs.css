@@ -71,3 +71,6 @@ body:has(#mzrHud:not([hidden])) #toast{top:104px}body:has(#mzrBar:not([hidden]))
 body:has(#mzrPan:not([hidden])) #pwCard{opacity:0!important}
 /* the big map (M) has the top of the screen to itself */
 body:has(#minimap.big) #mzrHud,body:has(#minimap.big) #mzrBar{visibility:hidden}
+#mzrFade em{font-style:normal;font-size:19px;font-weight:600;color:#ffd24a}
+#mzrPan button.go.tw{background:#7a4ae0;line-height:1.15}
+#mzrPan button.go small{display:block;font-size:13px;font-weight:500;opacity:.92}
