@@ -18,7 +18,7 @@ const words=dt=>{for(const w of WS){if(!w.on)continue;w.t+=dt;w.k*=Math.exp(-14*
 const mark=(kill,crit)=>{const n=NOW();if(!kill&&(n-mkT<.05||mkK&&n-mkT<.3))return;mkT=n;mkK=kill;if(!mk){mk=document.createElement('div');mk.id='mzMk';mk.setAttribute('aria-hidden','true');mk.innerHTML='<svg viewBox="-24 -24 48 48">'+[['#17101c',1],['',0]].map(([c,o])=>`<g class="${o?'o':'i'}"><path d="M8 7L17 16.5M-8 7L-17 16.5M8-7L17-16.5M-8-7L-17-16.5"/></g>`).join('')+'</svg>';document.body.appendChild(mk);}
  mk.className='';void mk.offsetWidth;mk.className='on'+(kill?' kill':crit?' crit':'');};
 const snd=(n,o)=>{if(typeof sample==='function')busIn('foe',()=>sample(n,o));};
-window.MZHIT=(m,o={})=>{busy++;if(o.block)return;const n=NOW(),hd=o.part==='head',p=o.p||(m&&m.p?_c.copy(m.p).setLength(R+1.2):null);
+/* the name is declared in 13h1 (empty, for a maze without marks): this gives it its work */MZHIT=window.MZHIT=function(m,o={}){if(o.own===false)return;busy++;if(o.block)return;const n=NOW(),hd=o.part==='head',p=o.p||o.at||(m&&m.p?_c.copy(m.p).setLength(R+1.2):null);
  if(hd&&p)word(m,p);mark(!!o.kill,hd);
  if(o.kill){snd('gc-snap',{rate:.72,g:.5});snd('ck-ding',{rate:1.5,g:.16,at:.03});}else if(hd&&n-sT>.09){sT=n;snd('ck-crack',{rate:.78+Math.random()*.16,g:.5});snd('impact-heavy-soft',{rate:1.3,g:.28});}};
 /* the common mark of the guns and the War Zone (13f1): here it would be a second one on top */

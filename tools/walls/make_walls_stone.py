@@ -106,10 +106,10 @@ def _():   # tall slabs of white marble, their veins mirrored from one to the ne
 
 @wl('wadob')
 def _():   # clay smoothed on by hand, washed a warm pink; a patch has come off and shows the mud bricks with their straw
-    a = fb(W.X * 0 + per(3, 5, 5) * 4, per(3, 6, 5) * 4, 3, 3); p = per(5, 7, 5); arc = np.sin(per(4, 9, 3) * 26 + per(9, 10, 3) * 5); c = mix(col('#d99a6c'), col('#c47f55'), p); c = mul(c, .92 + .14 * a + .025 * arc); c = mix(c, col('#ecc19a'), .5 * st(.55, .8, per(6, 12, 4))); h = .016 * per(4, 8, 3) + .0012 * arc
+    a = fb(W.X * 0 + per(3, 5, 5) * 4, per(3, 6, 5) * 4, 3, 3); p = per(5, 7, 5); arc = np.sin(per(4, 9, 3) * 26 + per(9, 10, 3) * 5); c = mix(col('#dd9560'), col('#cb7c49'), p); c = mul(c, .95 + .08 * a + .045 * arc + .05 * (per(120, 31, 2) - .5)); c = mix(c, col('#eab888'), .30 * st(.55, .62, per(9, 12, 5))); h = .016 * per(4, 8, 3) + .0012 * arc
     P = grid(9, 23, .5, .014, rk=90); b = mul(flat('#9a6a45'), .78 + .4 * fb(P.u * 14 + P.a(1) * 50, P.v * 14, 5, 5)); straw = st(.80, .86, nz(P.u * 24 + P.a(3) * 60, P.v * 260, 9)); b = mix(b, col('#dcbf7a'), straw * .8); mm = st(-.002, .003, P.d); b = mix(col('#7d5337'), b, mm); hb = -.020 + .010 * dome(P, .02) * mm
     q = np.full((N, N), -9., f32)
-    for cx, cy, rx, ry in ((.62, 1.02, .34, .24), (2.28, 2.52, .50, .20), (1.62, .42, .17, .12)): dx = (W.X - cx + 1.5) % 3 - 1.5; q = np.maximum(q, 1 - np.hypot(dx / rx, (W.Y - cy) / ry))
+    for cx, cy, rx, ry in ((.62, 1.12, .34, .24), (2.20, 1.72, .30, .17)): dx = (W.X - cx + 1.5) % 3 - 1.5; q = np.maximum(q, 1 - np.hypot(dx / rx, (W.Y - cy) / ry))
     q = q + (per(9, 14, 4) - .5) * .9; off = st(.10, .14, q); rim = np.exp(-((q - .08) / .05) ** 2); cr = np.exp(-(np.abs(per(5, 15, 4) - .5) / .0045) ** 2) * st(-.9, -.1, q); c = mix(c, b, off); c = mul(c, 1 - .5 * cr * (1 - off)); c = mul(c, 1 + .16 * rim * (1 - off)); h = mix(h - .004 * cr, hb, off)
     band = low(.42, .40); wob = .012 * np.sin(W.X * 2 * np.pi) ; band = st(H - .44, H - .425, W.Y + wob); c = mix(c, mul(flat('#3f8f8c'), .86 + .24 * p), band * (1 - off) * (.72 + .28 * st(.75, .55, per(26, 17, 3)))); return c, h, np.full((N, N), .92, f32)
 
@@ -118,16 +118,16 @@ def _():   # clay smoothed on by hand, washed a warm pink; a patch has come off 
 def _():   # rock hewn out with picks: it breaks off in steps and slanting faces; a thin seam of copper in it
     P = stones(6, 8, .95, .0, 0, wob=.03, pad=.05); tx, ty = (P.a(1) - .5) * 2, (P.a(2) - .5) * 2; ou, ov = P.a(5) * 60, P.a(6) * 60; n = fb(P.u * 4 + ou, P.v * 7 + ov, 5, 5); pl = (P.u * tx + P.v * ty) * .10 + P.a(3) * .05
     q = pl * 26 + n * 4.5 + .35 * per(9, 6, 4); fl_ = np.floor(q); e = q - fl_; k = nz(fl_ * 7.31 + ou, fl_ * 3.17 + ov, 9); h = pl * .5 + .016 * fl_ * .8 + .014 * st(.80, 1, e) + .004 * n; h = blur(h, .0025)      # steps
-    c = mix(col('#65564b'), col('#94806c'), cl(.55 * k + .5 * (n - .1))); c = mul(c, .84 + .30 * n + .06 * (nz(P.u * 120 + ou, P.v * 120, 3) - .5)); d1 = np.exp(-(P.d / .009) ** 2); c = mul(c, 1 - .42 * d1); c = mul(c, 1 + .24 * st(.80, .97, e)); c = mul(c, 1 - .34 * st(.10, .0, e)); h = h - .010 * d1
+    c = mix(col('#6b5642'), col('#a08460'), cl(.55 * k + .5 * (n - .1))); c = mul(c, .84 + .30 * n + .06 * (nz(P.u * 120 + ou, P.v * 120, 3) - .5)); d1 = np.exp(-(P.d / .009) ** 2); c = mul(c, 1 - .42 * d1); c = mul(c, 1 + .24 * st(.80, .97, e)); c = mul(c, 1 - .34 * st(.10, .0, e)); h = h - .010 * d1
     G = rng(31); pk = Pieces(.02)
     for _ in range(80): x, y = G.random(2) * 3; L = G.uniform(.05, .11); pk.shape(x, y, L * 1.1, lambda u, v, L=L: np.minimum(.007 * (1 - (u / L) ** 2) - np.abs(v), .02), ang=G.uniform(.9, 1.4))
     mk = st(0, .003, pk.d); c = mix(c, col('#b8a48c'), mk * .55); h = h - .008 * mk
-    s = np.abs(((W.Y - .9 - .30 * np.sin(W.X * 2 * np.pi / 3) - .7 * (per(3, 21, 4) - .5) + .75) % 1.5) - .75); vein = st(0, .010, .045 * per(5, 22, 3) - s) * st(.36, .50, per(14, 23, 3)); og = nz(per(50, 24, 2) * 30, per(60, 25, 2) * 30, 4); c = mix(c, mix(col('#c8743a'), col('#f0b070'), og), vein * .92); h = h + .010 * vein * og; c = edge(c, P, blur(h, .002), li=.24, da=.24); return c, h * .5, mix(.88, .40, vein)
+    s = np.abs(((W.Y - .9 - .30 * np.sin(W.X * 2 * np.pi / 3) - .7 * (per(3, 21, 4) - .5) + .75) % 1.5) - .75); vein = st(0, .010, .085 * per(5, 22, 3) - s) * st(.50, .56, per(12, 23, 4)); og = nz(per(50, 24, 2) * 30, per(60, 25, 2) * 30, 4); c = mix(c, mix(col('#c8743a'), col('#f0b070'), og), vein * .92); h = h + .010 * vein * og; c = edge(c, P, blur(h, .002), li=.24, da=.24); return c, h * .5, mix(.88, .40, vein)
 
 
 @wl('wspar')
 def _():   # sun-bleached limestone in even courses, a painted key pattern round the top, a red foot
-    yy = H - W.Y; ys = [0, .24, .66, 1.12, 1.58, 2.04, 2.50, 3.]; P = courses(ys, lambda j, g: [1, 1, 1] if j != 1 else [1.], 6, .010, 90, .003, 'wspar', .1667); c = pick(P, ('#e2d3b2', '#d8c6a2', '#eadcc0', '#d2be98')); c, n, f = rock(P, c, 5, .30); D = dome(P, .016); pit = st(.80, .88, nz(P.u * 30 + P.a(6) * 50, P.v * 44, 9)) * st(.45, .62, n); h = .012 * D - .005 * pit; c = mul(c, (.86 + .16 * D) * (1 - .22 * pit))
+    yy = H - W.Y; ys = [0, .24, .66, 1.12, 1.58, 2.04, 2.50, 3.]; P = courses(ys, lambda j, g: [1, 1, 1] if j != 1 else [1.], 6, .010, 90, .003, 'wspar', .1667); c = pick(P, ('#d9c08c', '#cdb27c', '#e2cb9a', '#c6a970')); c, n, f = rock(P, c, 5, .30); D = dome(P, .016); pit = st(.80, .88, nz(P.u * 30 + P.a(6) * 50, P.v * 44, 9)) * st(.45, .62, n); h = .012 * D - .005 * pit; c = mul(c, (.86 + .16 * D) * (1 - .22 * pit))
     m = st(-.001, .002, P.d); c, h = mix(mul(flat('#a58f6a'), .9 + .2 * per(40, 3, 3)), c, m), mix(0., h, m); c = edge(c, P, h, li=.1, da=.16)
     wear = st(.66, .58, per(20, 17, 5) + .1 * per(70, 18, 2)); red = mul(flat('#a5392a'), .84 + .3 * per(12, 6, 4)); blk = mul(flat('#2c2622'), .9 + .3 * per(12, 6, 4)); f0 = st(2.335, 2.345, yy) * st(2.765, 2.755, yy); c = mix(c, red, f0 * wear)
     t = .25; x = (W.X % t) / t * 8; y = (yy - 2.40) / .30 * 7; X, Y = np.floor(x).astype(int), np.floor(y).astype(int); K = ['11111111', '00000001', '01111101', '01000101', '01011101', '01000001', '11111111'][::-1]; key = np.array([[int(v) for v in r] for r in K]); ins = (y >= 0) & (y < 7); kk = np.where(ins, key[np.clip(Y, 0, 6), np.clip(X, 0, 7)], 0).astype(f32); kk = cl(blur(kk, .0022) * 2 - .5)
