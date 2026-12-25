@@ -4,7 +4,7 @@
 var SMT={k:null,ph:'',t:0};
 {
 const A=ASB,M=SMT,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),_a=V(),_b=V(),_u=V(),_f=V(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),PI=Math.PI,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);},ez=(a,b,r)=>a+(b-a)*Math.min(1,r);
-const SEAT={marmot:[-.37,-.345,.10,.80],alien:[-.36,-.21,.06,.58]},UPY={marmot:0,alien:.56},C0=k=>k==='marmot'?COMP.M:COMP.A,obj=k=>k==='marmot'?MARMOT.g:alien;
+const SEAT={marmot:[-.37,-.345,.10,.80],alien:[-.36,-.27,.06,.58]},UPY={marmot:0,alien:.56},C0=k=>k==='marmot'?COMP.M:COMP.A,obj=k=>k==='marmot'?MARMOT.g:alien;
 const who=()=>compWith('marmot')?'marmot':compWith('alien')?'alien':null,puff=p=>{try{dvPuff(p,5);sample('pop-large-in',{rate:1.35,g:.22});}catch(e){}};
 const begin=(k,ph)=>{M.k=k;M.ph=ph;M.t=0;M.y=M.vy=0;M.n=0;M.up=0;};
 /* beside you on the jetty: a direction and a height */
