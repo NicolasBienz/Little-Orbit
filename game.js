@@ -2316,7 +2316,7 @@ function updateHover(){if(drag?.type==='pipe')return;
     dg.traverse(m=>{if(!m.isMesh)return;const f=x=>{const c=x.clone();c.onBeforeCompile=x.onBeforeCompile;c.customProgramCacheKey=x.customProgramCacheKey;c.polygonOffset=true;c.polygonOffsetFactor=-60;c.polygonOffsetUnits=-400;return c;};m.material=Array.isArray(m.material)?m.material.map(f):f(m.material);});ghost.add(dg);return;
   }
   if(tool==='item'){
-    const def=ITEM_BY[itemType];if(def?.line&&!moving){btHover(P);return;}const poor=!moving&&stored(itemType)<=0&&state.credits<(def?.price||0);
+    const def=ITEM_BY[itemType];if(def?.line&&!moving){btHover(P);return;}const poor=moving?moving.copy>0&&state.credits<moving.copy:stored(itemType)<=0&&state.credits<(def?.price||0);
     /* the look it will have (12w8b) */const lkq=def?.sty?(moving?(moving.rec.lk?{lk:moving.rec.lk}:{}):styNew(def)):{},lkK=(lkq.lk?JSON.stringify(lkq.lk):'')+(lookTake(itemType)?JSON.stringify(STY.take):'');
     /* its shape is still being made: the ghost waits (12w8b2) */if(def?.sty){const q=moving?moving.rec:{...styNew(def),sz:lookSz(itemType),...(P?{lot:P.lot}:{})};if(!styReady(q,0)){STY.hand=styPKey(def,styLook(def,q),q);hover=null;return;}}
     /* what hangs on a wall (12w-lot-grid) */if(def?.wall&&hangHover(def,P,lkq,lkK,poor))return;
@@ -2567,10 +2567,9 @@ function startMove(key){const rec=state.items[key];if(!rec)return;if(rec.bp?.ali
   const tops=topsOn(key,rec);delete state.items[key];removeObj('items',key);for(const k of tops)if(objs.items.get(k))objs.items.get(k).visible=false;itemType=rec.type;tool='item';const def=ITEM_BY[rec.type];tab=def.cat==='farm'||def.cat==='home'||def.cat==='neon'?def.cat:def.stairs||def.bridge?'stairs':tab;
   setTool('item');moving={key,rec,snap,tops};
   /* keep the way it's turned: on a lot rot is in quarter turns (rot here is in eighths), out in the open it's the way it faces */
-  if(rec.lot)rot=Math.round((rec.rot||0)*2)%8;else if(rec.f){const d=new V3(...rec.p).normalize(),f0=cam.t.clone().negate();f0.addScaledVector(d,-f0.dot(d)).normalize();
-    const a=Math.atan2(new V3().crossVectors(f0,new V3(...rec.f)).dot(d),f0.dot(new V3(...rec.f)));rot=((Math.round(a/(Math.PI/4))%8)+8)%8;}
+  rot=turnRot(rec);/* 12w8d */
   setHint();toast(`Moving ${def.name} · let go or click where it should go · right click turns it · Esc cancels`,true);}
-function cancelMove(){const m=moving;moving=null;if(!m)return;state.items[m.key]=m.rec;addObj('items',m.key,m.rec);for(const k of m.tops||[])if(objs.items.get(k))objs.items.get(k).visible=true;}
+function cancelMove(){const m=moving;moving=null;if(!m||m.copy!=null)return;/* a copy was never in the world */state.items[m.key]=m.rec;addObj('items',m.key,m.rec);for(const k of m.tops||[])if(objs.items.get(k))objs.items.get(k).visible=true;}
 /* its size slider, for types in SIZE_OPT */
 function sizeRow(rec){const SO=SIZE_OPT[rec.type];return(SO?`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <span id="stSzT"></span><input id="stSz" type="range" min="${SO.min}" max="${rec.y&&STATUES.has(rec.type)&&!PLN.top.has(rec.type)?ON_TOP_MAX:SO.max}" step=".01" value="${rec.sz||1}" style="width:100%"></label>`:'')+hangRow(rec);}
 /* the size slider (statue, lamps, ceiling lights): it resizes as you drag. The statue goes from an ornament for a table up to
@@ -2696,7 +2695,7 @@ function objIcons(sel,def,rec){if(!OI.el){OI.el=document.createElement('div');OI
     OI.el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!popSel)return;const t=document.createElement('button');t.dataset.p=b.dataset.p;t.hidden=true;$('popB').appendChild(t);t.click();t.remove();});}
   OI.sel=sel;OI.o=null;if(!sel){OI.el.hidden=true;return;}
   const half=ncbGone(def.id,1)?0:Math.floor(def.price*(sel.kind==='items'?beltUnits(rec):1)/2)+(sel.kind==='items'?sofaExtra(rec):0);
-  OI.el.innerHTML=`<button data-p="store" title="Put in storage" aria-label="Put in storage">📦</button>${CREATIVE?'<button data-p="sell" class="sell" title="Remove" aria-label="Remove">✕</button>':`<button data-p="sell" class="sell" title="Sell for ₵${fmt(half)}" aria-label="Sell for ${fmt(half)} credits">₵<small>${fmt(half)}</small></button>`}`;
+  OI.el.innerHTML=`<button data-p="store" title="Put in storage" aria-label="Put in storage">📦</button>${copyBtn(sel,def,rec)}${CREATIVE?'<button data-p="sell" class="sell" title="Remove" aria-label="Remove">✕</button>':`<button data-p="sell" class="sell" title="Sell for ₵${fmt(half)}" aria-label="Sell for ${fmt(half)} credits">₵<small>${fmt(half)}</small></button>`}`;
   OI.el.hidden=false;objIconsTick();}
 const _oiV=new V3();
 function objIconsTick(){hangTick();if(!OI.sel||!OI.el||OI.el.hidden)return;const o=OI.sel.kind==='items'?objs.items.get(OI.sel.key):objs.walls.get(OI.sel.key);if(!o||fp){OI.el.style.display='none';return;}
@@ -2708,11 +2707,11 @@ function objIconsTick(){hangTick();if(!OI.sel||!OI.el||OI.el.hidden)return;const
   if(_oiV.z>1){OI.el.style.display='none';return;}OI.el.style.display='';OI.el.style.left=((_oiV.x+1)/2*innerWidth)+'px';OI.el.style.top=((1-_oiV.y)/2*innerHeight)+'px';}
 /* turning a selected thing (right click on it): 45° at a time; on a lot its rot is in quarter turns, out in the open
    it's the way it faces. Stairs turn 90° (their steps line up with the floor squares); paintings stay flat on their wall */
-function rotateItem(key){const rec=state.items[key],def=rec&&ITEM_BY[rec.type];if(!def||rec.bp)return false;
+function rotateItem(key,to,deg){const rec=state.items[key],def=rec&&ITEM_BY[rec.type];if(!def||rec.bp)return false;/* to: the record already turned by deg degrees by hand (turnRec, 12w8d) */
   if(def.wall){toast(`${def.name} hangs flat on its wall`);return false;}
-  if(rec.lot){const step=def.stairs||def.quarter?1:.5,r=(((rec.rot||0)+step)%4+4)%4,F=LF.get(rec.lot);
+  if(rec.lot){const step=to?deg/90:def.stairs||def.quarter?1:.5,r=to?to.rot:(((rec.rot||0)+step)%4+4)%4,F=LF.get(rec.lot);
     /* on a lot it keeps to the small squares: turned, it may cover others (a long thing turns about its middle), and they must be free */
-    let n={...rec,rot:r};if(F&&!def.stairs&&!rec.y){const f=footRect(rec),q=fitNear(F,rec,key,(f.x0+f.x1)/2,(f.y0+f.y1)/2,r),fit=q.fit;n=q.m;
+    let n=to?{...to}:{...rec,rot:r};if(!to&&F&&!def.stairs&&!rec.y){const f=footRect(rec),q=fitNear(F,rec,key,(f.x0+f.x1)/2,(f.y0+f.y1)/2,r),fit=q.fit;n=q.m;
       if(!fit.ok){toast(fit.say?fit.say:fit.why==='edge'?'No room to turn it here · it would go off the lot':`No room to turn it here · ${fit.why} is in the way`);return false;}}
     const nk=itemKeyFor(n);begin();changed();
     if(nk!==key){delete state.items[key];removeObj('items',key);
@@ -2721,7 +2720,7 @@ function rotateItem(key){const rec=state.items[key],def=rec&&ITEM_BY[rec.type];i
     else removeObj('items',key);
     /* what stands on it turns too */{const q=nk+'|t',t=state.items[q];if(t){removeObj('items',q);state.items[q]={...t,rot:(((t.rot||0)+step)%4+4)%4};addObj('items',q,state.items[q]);}}
     state.items[nk]=n;addObj('items',nk,n);commit();sfx('pick');if(SOFA.sel===key)sofaSelect(nk);return nk;}
-  const tops=topsOn(key,rec),was={...rec};begin();{const up=new V3(...rec.p).normalize(),f=rec.f?new V3(...rec.f):basisAt(up)[0];f.applyAxisAngle(up,-Math.PI/4);f.addScaledVector(up,-f.dot(up)).normalize();rec.f=f.toArray();}
+  const tops=topsOn(key,rec),was={...rec};begin();{const up=new V3(...rec.p).normalize(),f=rec.f?new V3(...rec.f):basisAt(up)[0];if(to)f.set(...to.f);else f.applyAxisAngle(up,-Math.PI/4);f.addScaledVector(up,-f.dot(up)).normalize();rec.f=f.toArray();}
   changed();removeObj('items',key);addObj('items',key,rec);topsCarry(tops,was,key,rec);commit();sfx('pick');return key;}
 function closePop(cam){styPopHide();sofaDeselect();if(!cam)winDeselect();waterShow(null);objIcons(null);if(!popSel)return;$('pop').hidden=true;popSel=null;}
 $('pop').addEventListener('click',e=>{
@@ -2738,6 +2737,7 @@ $('pop').addEventListener('click',e=>{
     commit();$('popC').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));return;}
   const p=b.dataset.p;
   if(p==='move'){closePop();if(sel.kind==='items')startMove(sel.key);return;}
+  if(p==='copy'){closePop();copyThing(sel);return;}
   if(p==='rmpin'){closePop();removePin(sel.key);toast('Pin removed');return;}
   if(p==='pin'){closePop();const d=objDir(sel);if(d)addPin(d,sel.kind==='lots'?'Lot':popInfo(sel)?.def?.name);return;}
   if(p==='col'||p==='row'){growLot(sel.key,p==='col');const o=objs.lots.get(sel.key);if(o)openPop(o,parseFloat($('pop').style.left)-14,parseFloat($('pop').style.top)+24);return;}
@@ -2794,6 +2794,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(e.button===0&&tool==='pick'&&SOFA.sel){aim({x:e.clientX,y:e.clientY});const s=pickSofaArrow();if(s){const k=SOFA.sel;closePop();SOFA.sel=k;sofaShowHandles();canvas.focus();canvas.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY};drag=sofaDragStart(s);if(drag){canvas.style.cursor='grabbing';hoverKey='~';return;}}}
   if(e.button===0&&tool==='pick'&&WSEL.key){aim({x:e.clientX,y:e.clientY});const ws=pickWinArrow();if(ws){const k=WSEL.key;closePop();winSelect(k);canvas.focus();canvas.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY};drag=winDragStart(ws);if(drag){canvas.style.cursor='grabbing';hoverKey='~';return;}}}
   const keepW=e.button!==0||e.altKey;closePop(keepW);canvas.focus();try{canvas.setPointerCapture(e.pointerId);}catch(err){}pointer={x:e.clientX,y:e.clientY};aim(pointer);
+  /* hold the right button on the selected thing and move the mouse: it turns (12w8d) */if(e.button===2&&rotSel&&turnOver(rotSel.key,e)){const t=turnStart(rotSel.key,e);if(t){drag=t;return;}}
   if(e.button===0&&tool==='pick'&&selLot){const side=pickArrow();if(side==='move'){const g0=pickSphere();if(g0){drag={type:'lotmove',lot:selLot,orig:JSON.parse(JSON.stringify(state.lots[selLot])),g0,ok:true,t:0};canvas.style.cursor='grabbing';hoverKey='~';return;}}if(side&&side!=='move'){drag={type:'resize',lot:selLot,side,k:0};canvas.style.cursor='grabbing';hoverKey='~';return;}}
   if(e.button===0&&tool==='pick'){const r=ripeAt();if(r&&!clickable()){toast('Gather and harvest in the world · press B or Go back to world');return;}}
   if(e.button===0&&tool==='pick'&&selWall&&!e.altKey){const side=pickWallArrow();if(side){const r=wallRun(selWall.key),g=r&&gridAt(r.lot);
@@ -2839,7 +2840,7 @@ canvas.addEventListener('pointerdown',e=>{
     if(!state.walls[key]||isFence(state.walls[key]))return toast('Windows go in a wall');const old=state.windows[key];if(old&&old.type===windowType)return toast('That window is already there');const fs=stored(windowType)>0,wp=wd.price||0;
     if(!fs&&state.credits<wp)return toast(`Not enough credits · ${wd.name} costs ₵${fmt(wp)}`);
     if((doorsOn(key)||[]).some(q=>!q.own))return toast('There is a door in the way');begin();changed();if(old)stash(old.type);if(state.doors[key]){stash(state.doors[key].type);delete state.doors[key];toast('The door there went to your storage',true);}
-    state.windows[key]={type:windowType};if(fs)state.storage[windowType]--;else{state.credits-=wp;if(wp)toast(`${wd.name} fitted · ₵${fmt(wp)}`,true);}
+    state.windows[key]={type:windowType,...(WCOPY&&WCOPY.type===windowType?WCOPY.o:{})};if(fs)state.storage[windowType]--;else{state.credits-=wp;if(wp)toast(`${wd.name} fitted · ₵${fmt(wp)}`,true);}
     wallRedraw(key);commit();renderTray();keepPlacing();}
   else if(tool==='door')doorPlace();
   else if(tool==='item'){/* Customize on, one in your hand, and you click one that stands where this can't go: that one's look */
@@ -2857,8 +2858,9 @@ canvas.addEventListener('pointerdown',e=>{
       if(state.items[key])return toast(hover.top?'Something is already on that table':'That spot is taken');
       if(it.stairs&&lvl>=maxLv()-1)return toast('No storey above this one');}
     if(rec.lot&&ITEM_BY[rec.type]?.stretch)rec._snap=1;
+    if(moving?.copy>0&&state.credits<moving.copy)return toast(`Not enough credits · ${it.name} costs ₵${fmt(moving.copy)}`);
     if(moving){const keep={...moving.rec};for(const f of['p','f','lot','i','j','l','rot','y','gx','gy','hy'])delete keep[f];rec={...keep,...rec,t0:keep.t0??rec.t0};if(rec.t0==null)delete rec.t0;if(rec._snap){delete rec._snap;sofaSnapRec(rec);}
-      const mv=moving;pending=moving.snap;changed();moving=null;if(rec.type==='rkpark')rkpClearNature(new V3(...rec.p),new V3(...rec.f),rec);state.items[key]=rec;addObj('items',key,rec);if(it.fac)facPlaced(rec,hover.cut);if(rec.y)styMakeRoom(rec.lot?key.replace(/\|t$/,''):tableUnder(new V3(...rec.p)));topsCarry(mv.tops||[],mv.rec,key,rec);commit();toast(`${it.name} moved`,true);setTool('pick');return;}
+      const mv=moving,cp=mv.copy!=null;if(cp){begin();copyPut(mv,rec);}else pending=moving.snap;changed();moving=null;if(rec.type==='rkpark')rkpClearNature(new V3(...rec.p),new V3(...rec.f),rec);state.items[key]=rec;addObj('items',key,rec);if(it.fac)facPlaced(rec,hover.cut);if(rec.y)styMakeRoom(rec.lot?key.replace(/\|t$/,''):tableUnder(new V3(...rec.p)));topsCarry(mv.tops||[],mv.rec,key,rec);commit();if(cp){moving={...mv,rec:JSON.parse(JSON.stringify(mv.rec))};renderTray();keepPlacing();return;}toast(`${it.name} moved`,true);setTool('pick');return;}
     if(rec._snap){delete rec._snap;sofaSnapRec(rec);}if(it.grow)rec.t0=Date.now();if(cropTree(it.id))rec.yt=1;if(it.cat==='wild')rec.placed=1;if(it.sty){const lk=styNew(it).lk;if(lk)rec.lk=lk;}
     const ip=it.price||0;if(!fs&&state.credits<ip)return toast(`Not enough credits · ${it.name} costs ₵${fmt(ip)}`);
     begin();changed();if(rec.type==='rkpark'&&!rec.lot){const n=rkpClearNature(new V3(...rec.p),new V3(...rec.f),rec);if(n)setTimeout(()=>toast(`Cleared ${n} natural thing${n>1?'s':''} under the parking lot`,true),600);}if(SEED_T[itemType]){delete rec.dna;if(fs)cropUnstash(rec,state.storage[itemType]);dnaOf(rec);}if(fs){state.storage[itemType]--;lookOut(rec);}else{state.credits-=ip;if(ip)toast(`${it.name} · ₵${fmt(ip)}`,true);}state.items[key]=rec;addObj('items',key,rec);if(it.fac)facPlaced(rec,hover.cut);if(rec.y)styMakeRoom(rec.lot?key.replace(/\|t$/,''):tableUnder(new V3(...rec.p)));commit();if(fs)renderTray();keepPlacing();}
@@ -2869,6 +2871,7 @@ function keepPlacing(){hoverKey='~';updateHover();setHint();}
 canvas.addEventListener('pointermove',e=>{
   if(fp&&fp.inRocket&&!fpDrag&&!fp.tp)screenHover(e.clientX,e.clientY);
   if(fp){if(fpDrag&&document.pointerLockElement!==canvas){if(flight){domeLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}if(fp.inRocket){rocketLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}if(scope){scopeLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}fpLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;}return;}
+  if(drag?.type==='turn'){pointer={x:e.clientX,y:e.clientY};turnMove(drag,e);return;}
   if(drag?.type==='resize'){pointer={x:e.clientX,y:e.clientY};aim(pointer);resizePreview();return;}
   if(drag?.type==='path'){pointer={x:e.clientX,y:e.clientY};pathMove(e);return;}
   if(drag?.type==='pipe'){pointer={x:e.clientX,y:e.clientY};aim(pointer);pipeMove();return;}
@@ -2892,6 +2895,7 @@ canvas.addEventListener('pointerup',e=>{
   /* letting go of a thing you were dragging: place it there, the same as clicking (if it can't go there it stays with you) */
   if(!fp&&moving?.drag&&tool==='item'&&e.button===0){moving.drag=false;canvas.dispatchEvent(new PointerEvent('pointerdown',{button:0,clientX:e.clientX,clientY:e.clientY,pointerId:e.pointerId,bubbles:true}));return;}
   if(fp){if(fpDrag&&document.pointerLockElement!==canvas&&Math.hypot(e.clientX-fpDrag.sx,e.clientY-fpDrag.sy)<5){if(fp.inRocket)screenClick(e.clientX,e.clientY);else fpInteract('click');}fpDrag=null;return;}
+  if(drag?.type==='turn'){const d=drag;drag=null;if(turnEnd(d,e)){rotSel=null;return;}drag={type:'cam',btn:2,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};/* no turn by hand: the ordinary right click, below */}
   /* a middle click that didn't drag drops a pin there (or removes the pin you clicked) */
   if(drag?.type==='cam'&&drag.btn===1&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5){drag=null;aim({x:e.clientX,y:e.clientY});const pn=pickPin();if(pn){removePin(pn.userData.key);toast('Pin removed');}
     /* a middle click on a thing marks it on the map; on open ground it drops a pin there */
@@ -2962,7 +2966,7 @@ addEventListener('keydown',e=>{
   if(k==='KeyR'&&!e.ctrlKey){if(tool==='lot')lotRot+=(e.shiftKey?-1:1)*Math.PI/36;else if(tool==='paste')pasteRot+=Math.PI/12;else rot=(rot+(hover?.free?1:2))%8;hoverKey='~';}
   if(k==='KeyC'&&!e.ctrlKey)toggleCut();
   if(k==='KeyV'&&!e.ctrlKey)toggleAll();
-  if(!fp&&(k==='ControlLeft'||k==='ControlRight')&&!moving&&(tool==='item'||tool==='door'||tool==='window')){setTool('look');toast('Done placing',true);return;}
+  if(!fp&&(k==='ControlLeft'||k==='ControlRight')&&(!moving||moving.copy!=null)&&(tool==='item'||tool==='door'||tool==='window')){setTool('look');toast('Done placing',true);return;}
   if(k==='KeyG'&&!e.ctrlKey){SET.hex=!SET.hex;saveSet();hexRefresh();toast(SET.hex?'Grids on · G hides them':'Grids off',true);}
   if(k==='PageUp'||k==='BracketRight'){e.preventDefault();setLvl(lvl+1);}
   if(k==='PageDown'||k==='BracketLeft'){e.preventDefault();setLvl(lvl-1);}
@@ -2990,7 +2994,7 @@ $('lvlUp').onclick=()=>setLvl(lvl+1);$('lvlDn').onclick=()=>setLvl(lvl-1);
 function hintFor(){
   if(tool==='connect')return fillPick?'Now click the side of the other building that faces it':'Click the side of a building, then the side of the building across from it';
   if(tool==='skybridge')return skyFrom?'Now click the door on the other building · click the first door again to cancel':`Click a door, then the door it should connect to · ₵${SKY_PRICE} a metre · works between floors and over long distances`;
-  if(tool==='pin')return'Click the ground to mark it on your map · click a pin to remove it';if(tool==='pick'&&CUZ.on)return'Customize: click a thing to change its style, colours or pictures';if(tool==='pick')return'Select: click a thing for its storage and sell buttons · drag it to move it · middle-click marks it on the map · drag a wall to slide it, drag its end to stretch it · click a lot to resize it';if(tool==='look')return'Drag to move around · turn on Select (top bar) to change things · pick a card to build';if(moving&&tool==='item')return`Moving ${ITEM_BY[moving.rec.type]?.name} · click where it should go · right click turns it · Esc cancels`;
+  if(tool==='pin')return'Click the ground to mark it on your map · click a pin to remove it';if(tool==='pick'&&CUZ.on)return'Customize: click a thing to change its style, colours or pictures';if(tool==='pick')return'Select: click a thing for its storage and sell buttons · drag it to move it · middle-click marks it on the map · drag a wall to slide it, drag its end to stretch it · click a lot to resize it';if(tool==='look')return'Drag to move around · turn on Select (top bar) to change things · pick a card to build';if(moving&&tool==='item')return moving.copy!=null?`Copying ${ITEM_BY[moving.rec.type]?.name}${CREATIVE||!moving.copy?'':` · ₵${fmt(moving.copy)} each`} · click puts one down · right click turns it · Esc stops`:`Moving ${ITEM_BY[moving.rec.type]?.name} · click where it should go · right click turns it · Esc cancels`;
   if(tool==='lot')return`Click open ground to lay a ${lotSize} × ${lotSize} lot · right-drag or R turns it 5° · ${lotStone(lotSize,lotSize)} stone`;
   if(tool==='wall'&&WALL_BY[wallStyle]?.fence)return'Drag along a lot\'s grid lines to build a fence · gates are under House, Doors';if(tool==='wall')return`Drag along a lot's grid lines to build walls`+(lvl?' · needs a wall or floor below':'');
   if(tool==='floor')return`Click or drag a rectangle on a lot to lay floor · click or drag over a connector's tiles to change them`;
@@ -5799,7 +5803,7 @@ function axeHand(T,i,hand){if(T!==TOON.av)return;const S=swingTP(),A=S.A,held=he
 function heldItemTP(){try{return heldItem();}catch(e){return null;}}
 
 /* ---------- chopping a pine: three bites fell it ---------- */
-const AXE_HITS=3,AXE_REACH=1.6;
+const AXE_HITS=3,AXE_REACH=2.08;/* 30% further than at first (the user's rule) */
 function treeObjOf(rec){for(const[k,v]of Object.entries(state.items))if(v===rec)return{k,o:objs.items.get(k)};return null;}
 function playerFeet(){const up=fp.p.clone().normalize();return up.multiplyScalar(R+(fp.y!=null?fp.y:groundH(up)));}
 /* aim at the trunk: a ray from your chest to the tree's axis, against the bark only (not the needles) */
@@ -14179,6 +14183,56 @@ styled('nightstand',{top:.60,seat:null,
     for(const x of[-1,1])for(const z of[-1,1]){K.rod(F,[[x*.180,.30,z*.150],[x*.196,.18,z*.166],[x*.206,.08,z*.176],[x*.214,.010,z*.184]],.0145,a,{s:10,n:14});K.put(F,ball(.018,12,8),a,x*.214,.012,z*.184).scale.y=.62;}
     for(const[s,ax]of[[1,0],[-1,0],[1,1],[-1,1]]){const l=ax?.150:.180,f=ax?.196:.166,P=[[-l,.235,f],[-l*.55,.175,f+.004],[0,.158,f+.006],[l*.55,.175,f+.004],[l,.235,f]];K.rod(F,P.map(([u,y,v])=>ax?[s*v,y,u]:[u,y,s*v]),.0075,a,{s:7,n:20});}
     K.top(F,K.inset(O,-.028),.026,K.b,0,.60,0,{edge:'bull'});K.top(F,K.inset(O,-.006),.012,K.b,0,.576,0);things(K,L,.60);}}]});}
+/* ---------- build mode: copying a thing, and turning one by hand (the user's wishes) ----------
+   Copy: the icon beside storage and sell. The same thing, looking just the same and turned the same way, is in your hand and stays there: every click puts one down for its real price, until you let it go
+   (Esc, Ctrl, or its card again). It is a move (`moving`, 05) of a thing that isn't in the world: moving.copy = what one costs, moving.key null; so whatever a moved thing keeps, a copy keeps too, except
+   what belongs to that one thing alone (COPY_NO). Doors and windows: the door or window tool, with that look and size.
+   Turning: select a thing, hold the right button on it and move the mouse sideways: a degree at a time (Shift: 15), in the open and on lots. What only fits the squares one way goes by quarters or eighths.
+   drag {type:'turn'} (06 calls turnStart, turnMove, turnEnd); nothing in `state` changes until you let go */
+var COPY_NO=['p','f','lot','i','j','l','rot','y','gx','gy','hy','bp','t0','yt','dna','fid','bid','ks','wt','placed','pd','rocketOf','x0'],WCOPY=null;
+/* why it can't be copied: only what you could buy now too */
+function copyWhy(kind,rec,def){if(!def||rec.bp)return'x';if(kind==='doors'||kind==='windows')return avail(def)?'':'locked';if(def.city||def.onePerPlanet||def.craftOnly||def.pipe||def.line||def.cat==='wreck'||rec.type==='wreck'||rec.type==='steps'||(def.hide&&!def.roof)||def.cat==='wild'&&!def.price||rec.tmp)return'x';if(!avail(def))return'locked';return'';}
+const copyCost=(kind,rec,def)=>kind==='items'?priceOf('items',rec)+sofaExtra(rec):def.price||0;
+const COPY_SVG='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><g stroke="#1b1520" stroke-width="1.7" stroke-linejoin="round"><path d="M8.2 3.4h9.1a2 2 0 0 1 2 2v9.9a2 2 0 0 1-2 2H8.2a2 2 0 0 1-2-2V5.4a2 2 0 0 1 2-2z" fill="#bfe9ff" transform="rotate(7 13 10)"/><path d="M5.6 6.9h8.7a1.9 1.9 0 0 1 1.9 1.9v9.9a1.9 1.9 0 0 1-1.9 1.9H5.6a1.9 1.9 0 0 1-1.9-1.9V8.8a1.9 1.9 0 0 1 1.9-1.9z" fill="#fff6dd"/><path d="M9.95 10.4v6.6M6.65 13.7h6.6" stroke-width="2.3" stroke-linecap="round"/></g></svg>';
+/* the icon for objIcons (05) */
+function copyBtn(sel,def,rec){const w=copyWhy(sel.kind,rec,def);if(w==='x')return'';const c=copyCost(sel.kind,rec,def);return`<button data-p="copy" class="copy" title="Copy${CREATIVE||!c?'':` · ₵${fmt(c)} each`}" aria-label="Copy">${COPY_SVG}</button>`;}
+function copyThing(sel){const{kind,key}=sel,rec=kind==='items'?state.items[key]:kind==='doors'?state.doors[key]:state.windows?.[key],def=rec&&(kind==='items'?ITEM_BY:kind==='doors'?DOOR_BY:WIN_BY)[rec.type];if(!def)return;
+  const why=copyWhy(kind,rec,def);if(why)return toast(why==='locked'?`${def.name} · not unlocked yet`:`${def.name} can't be copied`);const cost=copyCost(kind,rec,def),say=()=>toast(`${def.name} copied${CREATIVE||!cost?'':` · ₵${fmt(cost)} each`} · Esc puts it away`,true);
+  if(kind==='doors'){const L={};for(const q of['fin','fr','hw','gl','flip'])if(rec[q]!=null)L[q]=rec[q];DOOR_LAST[rec.type]=L;doorType=rec.type;setTool('door');say();return;}
+  if(kind==='windows'){const o={...rec};delete o.type;delete o.bp;setTool('window');windowType=rec.type;WCOPY={type:rec.type,o};renderTray();say();return;}
+  const r=JSON.parse(JSON.stringify(rec));for(const f of COPY_NO)delete r[f];setTool('look');itemType=rec.type;tab=def.cat==='farm'||def.cat==='home'||def.cat==='neon'?def.cat:def.stairs||def.bridge?'stairs':tab;setTool('item');
+  moving={key:null,rec:r,snap:null,tops:[],copy:cost,one:1};rot=turnRot(rec);hoverKey='~';setHint();renderTray();say();}
+/* how a thing stands, in the eighths of a turn the placing tools count in */
+function turnRot(rec){if(rec.lot)return(((rec.rot||0)*2)%8+8)%8;if(!rec.f)return 0;const d=new V3(...rec.p).normalize(),f0=cam.t.clone().negate();f0.addScaledVector(d,-f0.dot(d)).normalize();
+  const a=Math.atan2(new V3().crossVectors(f0,new V3(...rec.f)).dot(d),f0.dot(new V3(...rec.f)));return((a/(Math.PI/4))%8+8)%8;}
+/* one of the copies has been put down (06): the next is in your hand already */
+function copyPut(mv,rec){const def=ITEM_BY[rec.type];state.credits-=mv.copy;if(def.grow)rec.t0=Date.now();if(cropTree(def.id))rec.yt=1;if(def.cat==='wild')rec.placed=1;if(SEED_T[rec.type])dnaOf(rec);}
+/* ---- turning ---- */
+const TURNT={el:null};
+/* is the pointer on the thing, or close beside it on the screen? */
+function turnOver(key,e){const o=objs.items.get(key);if(!o)return false;const b=new THREE.Box3().setFromObject(o);if(b.isEmpty())return false;const r=canvas.getBoundingClientRect(),q=new V3();let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(let i=0;i<8;i++){q.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).project(camera);if(q.z>1)return false;const x=r.left+(q.x+1)/2*r.width,y=r.top+(1-q.y)/2*r.height;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+  return e.clientX>x0-28&&e.clientX<x1+28&&e.clientY>y0-28&&e.clientY<y1+28;}
+/* the smallest turn it can make, degrees */
+const turnStep=(def,rec)=>def.stairs||def.quarter||def.fac||def.sbelt||def.roof||rec.type==='steps'?90:rec.lot&&(def.stretch||def.bedsz)?45:1;
+function turnStart(key,e){const rec=state.items[key],def=rec&&ITEM_BY[rec.type],o=objs.items.get(key);if(!def||!o||rec.bp||def.wall||def.city||def.pipe||rec.type==='fwline')return null;
+  const tops=topsOn(key,rec).map(k=>objs.items.get(k)).filter(Boolean).map(t=>({t,p:t.position.clone(),q:t.quaternion.clone()}));
+  return{type:'turn',key,o,rec,def,st:turnStep(def,rec),sx:e.clientX,sy:e.clientY,deg:0,at:null,moved:false,p0:o.position.clone(),q0:o.quaternion.clone(),tops,why:''};}
+/* the record it would be, turned by a degrees; null (and d.why) when there's no room for it like that */
+function turnRec(d,a){const{rec,def,key}=d;d.why='';if(!rec.lot){const up=new V3(...rec.p).normalize(),f=rec.f?new V3(...rec.f):basisAt(up)[0];f.applyAxisAngle(up,a*Math.PI/180);f.addScaledVector(up,-f.dot(up)).normalize();return{...rec,f:f.toArray()};}
+  const r=+(((((rec.rot||0)+a/90)%4)+4)%4).toFixed(4),n={...rec,rot:r},F=LF.get(rec.lot);if(!F||def.stairs||rec.y)return n;let fit=lotFits(F,n,key,STATUES.has(rec.type)?{edge:false}:{});if(fit.ok)return n;
+  const b=footRect(rec),q=fitNear(F,rec,key,(b.x0+b.x1)/2,(b.y0+b.y1)/2,r);if(q.fit.ok)return q.m;d.why=q.fit.say||(q.fit.why==='edge'?'the edge of the lot':q.fit.why);return null;}
+function turnMove(d,e){const dx=e.clientX-d.sx;if(!d.moved){if(Math.hypot(dx,e.clientY-d.sy)<5)return;d.moved=true;canvas.style.cursor='ew-resize';}
+  const st=Math.max(d.st,e.shiftKey?15:1),a=Math.round(dx*.5/st)*st;if(a!==d.ask){d.ask=a;const n=a?turnRec(d,a):d.rec;if(n){d.deg=a;d.at=n;turnPose(d,n,a);}}
+  turnTip(d.why?`No room · ${d.why} is in the way`:turnDeg(d.deg)+'°',e.clientX,e.clientY,!!d.why);}
+const turnDeg=a=>((a%360)+360)%360;
+/* it, and what stands on it, seen like that: only the picture turns */
+function turnPose(d,n,a){const{o}=d;if(n.lot&&(n.gx!==d.rec.gx||n.gy!==d.rec.gy||n.i!==d.rec.i||n.j!==d.rec.j)){const c=itemC(n);frameOnLot(o,LF.get(n.lot),c[0],c[1],lotY(n)+(n.y||0)+(n.hy||0),n.rot||0);}else{o.position.copy(d.p0);o.quaternion.copy(d.q0).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),a*Math.PI/180));}
+  const w=o.quaternion.clone().multiply(d.q0.clone().invert());for(const{t,p,q}of d.tops){t.position.copy(p).sub(d.p0).applyQuaternion(w).add(o.position);t.quaternion.copy(w).multiply(q);t.updateMatrixWorld(true);}o.updateMatrixWorld(true);}
+/* let go: true if it was turned by hand (else the click is an ordinary right click: 45°) */
+function turnEnd(d,e){turnTip();canvas.style.cursor='';if(!d.moved)return false;const back=()=>{d.o.position.copy(d.p0);d.o.quaternion.copy(d.q0);for(const{t,p,q}of d.tops){t.position.copy(p);t.quaternion.copy(q);}};back();let k=d.key;
+  if(state.items[k]===d.rec&&d.at&&d.deg)k=rotateItem(k,d.at,d.deg)||k;const o=objs.items.get(k);if(o)openPop(o,e.clientX,e.clientY);return true;}
+function turnTip(s,x,y,bad){let el=TURNT.el;if(!s){if(el)el.hidden=true;return;}if(!el){el=TURNT.el=document.createElement('div');el.id='turnTip';el.setAttribute('role','status');document.body.appendChild(el);}el.hidden=false;el.textContent=s;el.classList.toggle('bad',!!bad);el.style.left=x+'px';el.style.top=(y-34)+'px';}
 /* ---------- the spiral stairs: one thing (item 'spiral') in many styles ----------
    Choosing a style and its finishes is the styles system's (12w8b: panel, menu, rec.lk); the styles themselves are in 12w8t. Two more rows are the same for all: w which way it turns as you climb ('l' left, 'r' right)
    and e where the first step is, seen from the way off ('o' opposite, 's' beside it, 'u' the same side). 'au' = whatever suits the place: decided once, when it's put down (wstFix), and kept in rec.lk.
@@ -47462,7 +47516,8 @@ zxStyled('dnalab',{ink:0,styles:[
 /* ---------- the flag ----------
    Rows of its own in Customize (the user's wish): z size of the cloth (FZ), n one or two poles, t how tall the poles are (FT: metres from the ground to the cloth). On one pole it flies free (FREE in the cloth's shader).
    Hung between two poles: American (13 stripes, 50 stars) or Ecuadorian (with its coat of arms), drawn on a canvas; one cloth shape for all, moved by the wind in the vertex shader (FLAGP.t).
-   Row p, Picture: every flags/*.png on GitHub is a choice, exactly in the middle of the American flag (flags/README.md). Look at a new picture before it goes in the game.
+   Row p, Picture: every flags/*.png on GitHub is a choice, exactly in the middle of whichever flag you picked (flags/README.md; the user's rule: every picture on every flag). Look at a new picture before it goes in the game.
+   A new flag: its painter (x,w,h,bare) in FLD (bare = a picture goes in the middle, so leave out what stands there) and a row in `styles`.
    Poles, feet, cords and rings come from the styles kit (12w8b); the cloth is hung on in `after`. Build menu → House → Garden. */
 var FLAGP={t:{value:0},geo:null,W:2.5,H:1.5,Y:.62};
 {const PI=Math.PI,{ball}=SHP,W=FLAGP.W,H=FLAGP.H,Y=FLAGP.Y;
@@ -47470,7 +47525,7 @@ const us=(x,w,h)=>{for(let i=0;i<13;i++){x.fillStyle=i&1?'#f4efe4':'#b3142c';x.f
   const cw=w*.4,ch=Math.round(h*7/13);x.fillStyle='#1c2f66';x.fillRect(0,0,cw,ch);x.fillStyle='#f8f4ea';
   for(let r=0;r<9;r++)for(let k=0;k<(r&1?5:6);k++){const X=cw*((r&1?2:1)+k*2)/12,Z=ch*(r+1)/10,R=h*.0308*1.05;x.beginPath();for(let q=0;q<10;q++){const a=-PI/2+q*PI/5,l=q&1?R*.382:R;x.lineTo(X+Math.cos(a)*l,Z+Math.sin(a)*l);}x.closePath();x.fill();}};
 /* Ecuador: yellow (half the height), blue, red, and the coat of arms in the middle: condor, Chimborazo, the steamer on the Guayas, the sun between four signs, four flags, laurel and palm, the fasces */
-const ec=(x,w,h)=>{x.fillStyle='#ffd21f';x.fillRect(0,0,w,h/2);x.fillStyle='#0b3f98';x.fillRect(0,h/2,w,h/4+1);x.fillStyle='#d3172b';x.fillRect(0,h*.75,w,h/4+1);
+const ec=(x,w,h,bare)=>{x.fillStyle='#ffd21f';x.fillRect(0,0,w,h/2);x.fillStyle='#0b3f98';x.fillRect(0,h/2,w,h/4+1);x.fillStyle='#d3172b';x.fillRect(0,h*.75,w,h/4+1);if(bare)return;/* a picture takes the place of the coat of arms, as on the plain flag */
   x.save();x.translate(w/2,h*.515);x.scale(h/616*1.2,h/616*1.2);x.lineJoin=x.lineCap='round';const I='#1d1612',P=(f,q,l=3)=>{x.beginPath();q();if(f){x.fillStyle=f;x.fill();}if(l){x.strokeStyle=I;x.lineWidth=l;x.stroke();}},poly=a=>()=>{a.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.closePath();};
   /* the flags, two a side, on their poles */for(const s of[-1,1])for(const[r,l]of[[.98,170],[.60,182]]){x.save();x.scale(s,1);x.translate(18,70);x.rotate(r);P('#8a5a2c',()=>x.rect(-3,-l,6,l+20),2);P('#e9c04a',poly([[-6,-l],[0,-l-20],[6,-l]]),2);
       for(const[c,a,b]of[['#ffd21f',0,.5],['#0b3f98',.5,.75],['#d3172b',.75,1]]){const y=u=>-l+8+u*74;P(c,()=>{x.moveTo(3,y(a));x.quadraticCurveTo(34,y(a)+14,60,y(a)+4);x.lineTo(60,y(b)+4);x.quadraticCurveTo(34,y(b)+14,3,y(b));x.closePath();},1.6);}x.restore();}
@@ -47488,10 +47543,11 @@ const ec=(x,w,h)=>{x.fillStyle='#ffd21f';x.fillRect(0,0,w,h/2);x.fillStyle='#0b3
   /* the condor, wings spread over it */for(const s of[-1,1]){x.save();x.scale(s,1);P('#2b2422',()=>{x.moveTo(6,-86);x.quadraticCurveTo(30,-128,64,-126);x.quadraticCurveTo(100,-122,122,-94);x.lineTo(110,-93);x.lineTo(113,-80);x.lineTo(98,-83);x.lineTo(98,-68);x.lineTo(84,-76);x.lineTo(80,-62);x.lineTo(66,-73);x.lineTo(58,-60);x.quadraticCurveTo(34,-74,10,-64);x.closePath();},3);P('#f4efe4',()=>{x.moveTo(24,-93);x.quadraticCurveTo(56,-112,96,-93);x.quadraticCurveTo(58,-98,28,-82);x.closePath();},1.4);x.restore();}
   P('#2b2422',()=>{x.moveTo(-15,-94);x.quadraticCurveTo(0,-106,15,-94);x.quadraticCurveTo(16,-72,8,-60);x.lineTo(-8,-60);x.quadraticCurveTo(-16,-72,-15,-94);x.closePath();},3);P('#fbf7ee',()=>x.ellipse(0,-100,13,7,0,0,PI*2),2.2);P('#c8685a',()=>x.ellipse(3,-111,9,8,0,0,PI*2),2.4);P('#f0c24a',()=>{x.moveTo(10,-114);x.quadraticCurveTo(24,-112,20,-102);x.quadraticCurveTo(16,-106,9,-106);x.closePath();},1.8);x.fillStyle='#fff';x.beginPath();x.arc(5,-113,2.6,0,PI*2);x.fill();x.fillStyle=I;x.beginPath();x.arc(5.6,-113,1.3,0,PI*2);x.fill();
   x.restore();};
-/* one cloth material for each flag and picture. The pictures are flags/*.png on GitHub (build.py makes them images/fs_*.webp): in the middle of the American flag, as big as fits */
+const FLD={stars:us,ecuador:ec};
+/* one cloth material for each flag and picture. The pictures are flags/*.png on GitHub (build.py makes them images/fs_*.webp): in the middle of the flag, as big as fits */
 const SK=ASSET.names('img').filter(n=>n.startsWith('fs_')).map(n=>n.slice(3)),MT=new Map();
 const pic=(s,k)=>{const c=document.createElement('canvas'),w=c.width=1024,h=c.height=616,x=c.getContext('2d'),t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;
-  const draw=im=>{(s==='ecuador'?ec:us)(x,w,h);if(im){const f=Math.min(w*.86/im.width,h*.9/im.height),a=im.width*f,b=im.height*f;x.imageSmoothingQuality='high';x.drawImage(im,(w-a)/2,(h-b)/2,a,b);}
+  const draw=im=>{(FLD[s]||us)(x,w,h,!!k);if(im){const f=Math.min(w*.86/im.width,h*.9/im.height),a=im.width*f,b=im.height*f;x.imageSmoothingQuality='high';x.drawImage(im,(w-a)/2,(h-b)/2,a,b);}
     /* the hem, sewn all round */x.strokeStyle='rgba(20,14,20,.20)';x.lineWidth=2;x.setLineDash([7,4]);x.strokeRect(11,11,w-22,h-22);x.setLineDash([]);x.strokeStyle='rgba(20,14,20,.16)';x.lineWidth=5;x.strokeRect(2,2,w-4,h-4);t.needsUpdate=true;};
   draw();if(k)ASSET.load('img/fs_'+k).then(b=>createImageBitmap(new Blob([b],{type:'image/webp'}))).then(draw,e=>console.warn('flag picture '+k,e));return t;};
 /* p.xy across and up the cloth (metres from its middle); held along both sides, so it bellies in between and ripples run along it */
@@ -47513,7 +47569,7 @@ const it={id:'flag',name:'Flag',cat:'home',th:'earth',price:120,make(){return ne
 for(const r of BROOMS.house)if(r[0]==='garden')r[2].push('flag');
 const FZ={s:.6,m:1,l:1.6,xl:2.4},FT={low:.25,mid:Y,high:1.8,top:3.6,max:6.5},dimOf=L=>{const z=FZ[L.z]||1,y=FT[L.t]??Y;return{z,y,w:W*z,h:H*z,one:L.n==='one',px:W*z/2+.10,top:y+H*z+.10};};
 styled('flag',{sz:[.4,2,{h:2.3}],fins:[...(SK.length?[['p','Picture',Object.fromEntries([['none','None'],...SK.map(k=>[k,k[0].toUpperCase()+k.slice(1).replace(/-/g,' ')])]),'none']]:[]),['z','Flag size',{s:'Small',m:'Medium',l:'Large',xl:'Huge'},'m'],['n','How many poles',{two:'Two poles',one:'One pole'},'two'],['t','Pole height',{low:'Low',mid:'Medium',high:'Tall',top:'Very tall',max:'Giant'},'mid'],['h','Poles','MET,W','bsteel']],
-  styles:[{id:'stars',name:'American flag'},{id:'ecuador',name:'Ecuadorian flag',no:['p']}],build(K,L){const F=K.F,m=K.h,D=dimOf(L),c=K.mat('flagcord',{color:0xe8dfc8,roughness:.9}),q=Math.max(1,Math.min(2.2,Math.sqrt(D.top/2.22))),r0=.024*q,r1=.020*q,J=D.top*.55;
+  styles:[{id:'stars',name:'American flag'},{id:'ecuador',name:'Ecuadorian flag'}],build(K,L){const F=K.F,m=K.h,D=dimOf(L),c=K.mat('flagcord',{color:0xe8dfc8,roughness:.9}),q=Math.max(1,Math.min(2.2,Math.sqrt(D.top/2.22))),r0=.024*q,r1=.020*q,J=D.top*.55;
     /* one pole stands in the middle of its place, the cloth flies off to its right */for(const s of D.one?[-1]:[-1,1]){const x=D.one?0:s*D.px,cl0=D.one?D.px:0,V=a=>a.map(([r,y])=>[r*q,y*q]);
       /* the foot: a plate, a collar and four splayed legs on rubber pads */K.turn(F,V([[0,0],[.10,0],[.105,.008],[.10,.018],[.045,.024],[.038,.05],[.034,.12],[.026,.13]]),m,x,0,0,{n:24});
       for(let i=0;i<4;i++){const a=PI/4+i*PI/2,cx=Math.cos(a)*q,cz=Math.sin(a)*q;K.rod(F,[[x+cx*.03,.115*q,cz*.03],[x+cx*.13,.085*q,cz*.13],[x+cx*.235,.016*q,cz*.235]],.0125*q,m,{n:12});K.put(F,ball(.020*q,10,8),K.mat('flagpad',{color:0x1c1a1a,roughness:.95}),x+cx*.238,.014*q,cz*.238).scale.y=.7;}
