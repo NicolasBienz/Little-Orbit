@@ -13,7 +13,7 @@ function stowPics(){const M=new Set(),T=new Set(),put=v=>{if(v&&v.isTexture)T.ad
   for(const r of[scene,vmScene,riScene,GLB.sc])see(r);for(const m of minis.values())see(m.g);
   for(const m of M){if(!m)continue;for(const k in m)put(m[k]);for(const U of[m.uniforms,renderer.properties.get(m).uniforms/* what a shader was given on the way (onBeforeCompile) */])for(const k in U||{})put(U[k]&&U[k].value);}
   const seen=new Set();for(const w of STW.P){const t=w.deref(),i=t&&t.image;if(!t||seen.has(t)||!renderer.properties.get(t).__webglTexture){STW.P.delete(w);continue;}seen.add(t);
-    if(T.has(t)||t.isVideoTexture||t.isDataArrayTexture||t.isData3DTexture||t.isCubeTexture||!i||'data' in i&&!i.data||!(i.width*i.height>=65536))continue;STW.q.push(t);}}
+    if(T.has(t)||t.isVideoTexture||t.isDataArrayTexture||t.isData3DTexture||t.isCubeTexture||t.isDepthTexture/* the card's own: without it haze and shading are gone */||!i||!(i.data||[HTMLCanvasElement,HTMLImageElement,ImageBitmap].some(C=>i instanceof C))||!(i.width*i.height>=65536))continue;STW.q.push(t);}}
 /* kept as blobs: those lie with the browser, outside the game's own memory, and it may move them to the disk */const stwPack=(u,z)=>new Response(new Blob([u]).stream().pipeThrough(z));
 function stowWorld(id){const X=STW_ON[id](),g=X.g;if(!g||STW.W[id])return;const S=STW.W[id]={g,A:[],back:0,ok:false,q:[],busy:0},geo=new Set(),out=new Set();
   g.traverse(o=>{if(o.geometry)geo.add(o.geometry);});for(const c of scene.children)if(c!==g)c.traverse(o=>{if(o.geometry)out.add(o.geometry);});
