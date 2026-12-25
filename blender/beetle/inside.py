@@ -54,17 +54,18 @@ _le = np.linspace(LB-.05, TP.l(.62, -1.68), 900); _ez = TP.e(_le)
 def welt(z=None, l=None):
     """the line where the roof's lining and the sides' meet, just inside the gutter"""
     l = np.interp(z, _ez[::-1, 2], _le[::-1]) if l is None else np.asarray(l, float); p = TP.e(l); return p-unit(TP.nor(l, 0*l+1)+sideN(p[..., [2, 1]]))*.017
+RV, RD = np.array([0, .25, .5, .72, .88, 1]), np.array([.025, .025, .025, .024, .021, 0])      # across the roof from the middle to the gutter: t, how far under the skin
 def surD(hole, l0, l1, n, rows):
     """like surround (body.py), only the places: (l, t) between a window and the lines l0, l1 and the gutter"""
     m = hole*[1, .5]; d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(m, axis=0), axis=1))]; i, j = int((m[:, 0]-m[:, 1]*.6).argmin()), int((m[:, 0]+m[:, 1]*.6).argmax()); f0, f1 = d[i]/d[-1], d[j]/d[-1]
-    I = np.r_[along(m, n[0], 0, f0), along(m, n[1], f0, f1)[1:], along(m, n[2], f1, 1)[1:]]/[1, .5]; O = np.r_[seg([l0, 0], [l0, 1], n=n[0]), seg([l0, 1], [l1, 1], n=n[1])[1:], seg([l1, 1], [l1, 0], n=n[2])[1:]]; return rowsof(I, O, rows), O
+    q = len(RV); I = np.r_[along(m, q, 0, f0), along(m, n, f0, f1)[1:], along(m, q, f1, 1)[1:]]/[1, .5]; O = np.r_[np.stack([0*RV+l0, RV], 1), seg([l0, 1], [l1, 1], n=n)[1:], np.stack([0*RV+l1, RV[::-1]], 1)[1:]]; return rowsof(I, O, rows), O
 LSH = TP.l(.977, -1.418)                                       # where the lining ends under the back window: over the engine lid's upper edge
 def make_lining():
     r = [0, .10, .35, .7, 1]; dp = np.array([.012, .017, .024, .025, .024])
-    for hole, l0, l1, n in ((WSO, LB-.030, LRoof0, (5, 9, 8)), (RWO, LRoof1, LSH, (8, 8, 6))):
-        D, O = surD(hole, l0, l1, n, r); P = TP.P(D)-TP.N(D)*dp[:, None, None]; k = O[:, 1] > .999; P[-1][k] = welt(l=O[k, 0]); P[-2][k] = mix(P[-3][k], P[-1][k], .55); P[D[..., 1] == 0, 0] = 0; skin(BODY, 'cloth', P, inward(P, TP.N(D)))
+    for hole, l0, l1, n in ((WSO, LB-.030, LRoof0, 9), (RWO, LRoof1, LSH, 8)):
+        D, O = surD(hole, l0, l1, n, r); P = TP.P(D)-TP.N(D)*dp[:, None, None]; P[-1] = TP.P(O)-TP.N(O)*np.interp(O[:, 1], RV, RD)[:, None]; k = O[:, 1] > .999; P[-1][k] = welt(l=O[k, 0]); P[-2][k] = mix(P[-3][k], P[-1][k], .55); P[D[..., 1] == 0, 0] = 0; skin(BODY, 'cloth', P, inward(P, TP.N(D)))
         h = along(hole*[1, .5], 26)/[1, .5]; p, n_ = TP.P(h), TP.N(h); O = outw(p, n_, TP.at(hole[:, 0].mean(), 0)); O[0], O[-1] = unit(O[0]*[0, 1, 1]), unit(O[-1]*[0, 1, 1]); band(BODY, 'black~fine', p, -n_, O, [(-.013, .003), (-.010, .012), (.002, .0185), (.011, .0185), (.014, .013)])
-    ls = np.linspace(LRoof0, LRoof1, 9); v = np.array([0, .25, .5, .72, .88, 1]); D = np.stack(np.meshgrid(ls, v, indexing='ij'), -1); P = TP.P(D)-TP.N(D)*np.array([.025, .025, .025, .024, .021, 0])[None, :, None]; P[:, -1] = welt(l=ls); P[:, 0, 0] = 0; skin(BODY, 'cloth', P, inward(P, TP.N(D)))
+    ls = np.linspace(LRoof0, LRoof1, 9); D = np.stack(np.meshgrid(ls, RV, indexing='ij'), -1); P = TP.P(D)-TP.N(D)*RD[None, :, None]; P[:, -1] = welt(l=ls); P[:, 0, 0] = 0; skin(BODY, 'cloth', P, inward(P, TP.N(D)))
     # the sides behind the door, round the window
     a = DR-g_; zz = TP.e(np.linspace(TP.l(1.12, -1.295), TP.l(.88, -1.492), 200)); i = int(np.abs(zz[:, 1]-YW(zz[:, 2])).argmin()); ze = zz[i, 2]; g = np.array([[p[2], p[1]] for p in TP.e(np.linspace(TP.l(1.466, -.35), TP.l(1.12, -1.295), 300))]); g = g[g[:, 0] < a]; g = np.r_[[[a, gutz(a)]], g, zz[:i+1, [2, 1]]]
     D, I, O = ringD(QWO, [yw(np.linspace(ze, a, 8)), seg([a, YW(a)], [a, gutz(a)], n=5), along(g, 14)], [0, .15, .5, 1]); P = sideP(D)-sideN(D)*np.array([.012, .017, .026, .030])[:, None, None]; k = np.arange(len(O)) >= 11; k[-1] = False; P[-1][k] = welt(O[k, 0]); fr = np.abs(O[:, 0]-a) < 1e-6; P[-1][fr] = sideP(O[fr])-sideN(O[fr])*RIM; skin(BODY, 'cloth', P, inward(P, sideN(D)))
