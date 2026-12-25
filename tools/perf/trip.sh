@@ -1,5 +1,5 @@
 #!/bin/sh
-# trip.sh port "world world ..." : flies from one to the next (Creative; the test pages must be a DEV=0 build) and prints after each landing the memory, what's on the graphics card and which shapes are still alive, by the world they were made on; ARR=1 in front: also the big lists of numbers that aren't shapes, and who made them
+# trip.sh port "world world ..." : flies from one to the next (Creative; the test pages must be a DEV=0 build) and prints after each landing the memory, what's on the graphics card and which shapes are still alive, by the world they were made on; ARR=1 in front: also the big lists of numbers that aren't shapes, and who made them (not with a LATE=1 page: arrays.js keeps models from being read)
 cd "$(dirname "$0")/../.."; P=$1;export UP_PORT=$P;O=/tmp/op;mkdir -p $O;cp tools/lead/* $O/
 curl -s -m 110 -X POST --data '320,180' localhost:$P/reload;echo;sh $O/crgo.sh $P | tail -1;sh $O/fw.sh $P $O/crst.js;echo
 sh tools/items/r.sh file tools/perf/trip.js;[ -n "$ARR" ]&&sh tools/items/r.sh file tools/perf/arrays.js;sh tools/items/r.sh file tools/perf/pics.js;sh $O/fw.sh $P $O/rfl2.js;echo
