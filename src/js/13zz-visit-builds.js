@@ -27,3 +27,6 @@ function visitNews(w){const n={};for(const[k,L]of[['walls',WALLS.filter(x=>!x.fe
 {const a0=achVisit;achVisit=function(id){const first=!(profile.visited&&profile.visited[id]);a0(id);if(!first)return;const t=visitNews(id);if(t)setTimeout(()=>{toast(t,true,6500);try{beltRender();}catch(e){}},3500);};}
 for(const[k,t]of Object.entries({magic:'Land on Lumbra for its houses and decorations, or press K for the Magic skills',cartoon:'Land in Inkwell for its furniture and stairs, or press K for the Roleplaying skills',mining:'Land on the Mining facilities for their props, or press K for the machines',
   factory:'Unlock factory machines in the skill tree: press K',city:'Land on the Intergalactic Corner Store for its lights, screens and highways, or press K for the vending machine',manage:'Land on Bolon for its buildings and decorations, or press K for the Management skills'}))BEMPTY[k]=t;
+
+/* Farm comes early on the belt: it's the second thing a new player is asked to build, and it stood behind twenty others */
+{const H=BROOMS.house,i=H.findIndex(r=>r[0]==='farm');if(i>3)H.splice(3,0,...H.splice(i,1));}

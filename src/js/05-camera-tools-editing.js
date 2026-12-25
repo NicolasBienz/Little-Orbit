@@ -128,7 +128,7 @@ function camSky(focus,cf){skyUpdate();
   const dayK=ss(-.2,.25,focus.clone().normalize().dot(sunDir));
   planetMat.uniforms.uLight.value.copy(sun.position).sub(focus).normalize();
   const cr=camera.position.length();atmoMat.uniforms.uFade.value=ss(R*1.16,R*1.6,cr);
-  if(theme==='earth'||theme==='desert'){const k=Math.max(ss(R*1.5,R*4.2,cr),(1-dayK)*.92);scene.background.copy(theme==='desert'?DSKY:SKY).lerp(SPACE,k);starMat.opacity=k;amb.intensity=.75+.35*dayK;rim.intensity=.5+.35*(1-dayK);}else{scene.background.copy(SPACE);starMat.opacity=1;}
+  if(theme==='earth'||theme==='desert'){const k=flight&&flight.boom&&flight.boom.burst?1/* Provisional Home is gone, its blue sky too */:Math.max(ss(R*1.5,R*4.2,cr),(1-dayK)*.92);scene.background.copy(theme==='desert'?DSKY:SKY).lerp(SPACE,k);starMat.opacity=k;amb.intensity=.75+.35*dayK;rim.intensity=.5+.35*(1-dayK);}else{scene.background.copy(SPACE);starMat.opacity=1;}
 }
 
 /* ---------- tools & hover ---------- */
@@ -231,7 +231,7 @@ const clickable=()=>{const pn=pickPin();if(pn)return pn;const o=pickNear(pickObj
 
 function updateHover(){if(drag?.type==='pipe')return;
   if(fp||intro)return;
-  if(!pointer||drag?.type==='cam'||drag?.type==='pan'||drag?.type==='resize'||drag?.type==='lotmove'||drag?.type==='sofa'||drag?.type==='winsize')return;
+  if(!pointer||drag?.type==='cam'||drag?.type==='pan'||drag?.type==='resize'||drag?.type==='lotmove'||drag?.type==='sofa'||drag?.type==='winsize'||drag?.type==='beltpt')return;
   aim(pointer);
   if((tool==='look'||tool==='pick')){canvas.style.cursor=tool==='pick'?((selLot&&pickArrow())||pickSofaArrow()?'grab':clickable()?'pointer':wallCursor()):'';hl.visible=marker.visible=foot.visible=false;return;}
   canvas.style.cursor='';
@@ -270,7 +270,7 @@ function updateHover(){if(drag?.type==='pipe')return;
     clearGhost();const gm=plan.bad?ghostBad:ghostOk;for(const L of plan.lots){const g=slab(prepLot(L.rec),.06,gm,gm);g.userData.disp=1;ghost.add(g);}
     if(plan.paths.length)ghost.add(clipPathGhost(plan.paths,!!plan.bad));for(const it of plan.items){const def=ITEM_BY[it.type];if(!def)continue;const o=ghostReal(def.make(it),!!plan.bad);freeFrame(o,it.p,it.f,.02);ghost.add(o);}
     setHint(`Paste · ${clipTxt()}`+(plan.bad==='lock'?' · not unlocked yet: '+clipLocked(clip).slice(0,3).join(', '):plan.bad==='money'?' · you don\'t have that much':plan.bad?' · no room here':'')+' · R turns it');return;}
-  const P=pickLot()||(tool==='wall'?pickLotEdge():null)||(tool==='wall'?pickEdge():null);foot.visible=false;
+  if(tool==='roof')roofFollow();const P=pickLot()||(tool==='wall'?pickLotEdge():null)||(tool==='wall'?pickEdge():null);foot.visible=false;
   if(tool==='wall'){
     hl.visible=false;const w=WALL_BY[wallStyle];
     if(drag?.type==='wall'){if(!P||P.lot!==drag.lot)return;[drag.ci,drag.cj]=wallPt(P,1);
@@ -308,13 +308,13 @@ function updateHover(){if(drag?.type==='pipe')return;
     /* its model is still on its way (02) */if(!modelsHand([itemType])){clearGhost();hideAll();hover=null;hoverKey='~';return;}
     /* its shape is still being made: the ghost waits (12w8b2) */if(def?.sty){const q=moving?moving.rec:{...styNew(def),sz:lookSz(itemType),...(P?{lot:P.lot}:{})};if(!styReady(q,0)){STY.hand=styPKey(def,styLook(def,q),q);hover=null;return;}}
     /* what hangs on a wall (12w-lot-grid) */if(def?.wall&&hangHover(def,P,lkq,lkK,poor))return;
-    if(P){const r4=Math.round(rot/2)%4,rq=def.stairs?r4:(rot/2)%4,sz=moving?moving.rec.sz||1:lookSz(itemType);
+    if(P){backTurn(P);const r4=Math.round(rot/2)%4,rq=def.stairs?r4:(rot/2)%4,sz=moving?moving.rec.sz||1:lookSz(itemType);
       /* everything else keeps to the small squares: as many as its real size covers, centred on the mouse */
       const ext=def.stretch?sofaSnapRec({lot:P.lot,len:moving?.rec.len||2,off:moving?.rec.off||0}):null,full={lot:P.lot,l:lvl,type:itemType,rot:rq,sz,...lkq,...(ext?{len:ext.len,off:ext.off}:{}),...(def.roof&&moving?roofLook(moving.rec):{}),...(moving&&bedKeep(moving.rec)),...(def.fac==='lift'?{rh:BT.rh,td:BT.td}:{}),...(def.fac&&moving?beltKeep(moving.rec):{})};
       /* a small statue over a table goes on top of it, in its middle */
       let top=0,tk=onTopOk(itemType,sz)?tableAim(P.lot,P.F,lvl)||lotTableAt(P.lot,lvl,P.gi,P.gj):null;if(tk&&state.items[tk+'|t'])tk=null;if(tk)top=styTopOf(state.items[tk]);
       /* or on a low wall (12wa2) */const wt=!tk&&onTopOk(itemType,sz)?wallTopAim(P,lvl):null;if(wt)top=wt.top;
-      const t=tk&&state.items[tk],SN=def.fac&&!t?facSnap(full,P):null,rr=SN?SN.r:rq,c=t?itemC(t):wt?wt.c:SN?SN.c:snapOrigin(full,P.gi,P.gj,rq,P.F),[i,j]=t?[t.i,t.j]:tileOf(P.F,c);
+      const t=tk&&state.items[tk],SN=def.fac&&!t?facSnap(full,P):null,rr=SN?SN.r:rq,c=t?itemC(t):wt?wt.c:SN?SN.c:snapOrigin(full,P.gi,P.gj,rq,P.F),[i,j]=t?[t.i,t.j]:itemType==='spiral'?[cvR(c[0]-.5),cvR(c[1]-.5)]:tileOf(P.F,c);
       const rec={lot:P.lot,i,j,l:lvl,...(def.stairs||(t&&t.gx==null)?{}:{gx:c[0],gy:c[1]}),...(ext?{len:ext.len,off:ext.off}:{}),...(wt?{wt:1}:{})};Object.assign(full,rec);
       /* belts, splitters, lifts: joined to what's there, as high as it is (12zt1c) */
       if(def.fac){if(SN){full.rot=rr;delete full.el;delete full.eh;delete full.dn;if(SN.eh)full.eh=SN.eh;if(SN.rh)full.rh=SN.rh;if(SN.dn)full.dn=1;if(SN.wy&&!full.wy)full.wy=SN.wy;}else if(moving&&!def.line){delete full.eh;delete full.el;}Object.assign(rec,beltKeep(full),{rot:rr});}
@@ -326,9 +326,10 @@ function updateHover(){if(drag?.type==='pipe')return;
       hover={rec,bad,top,why,cut:SN?.cut,say};
       clearGhost();const o=def.fac?ghostReal(def.make({...(moving?.rec||{}),...full}),bad):placeModel(def,{lot:P.lot,...(ext?{len:ext.len,off:ext.off}:{}),...(top?{y:top}:{}),...(def.roof&&moving?roofLook(moving.rec):{}),...(def.sty?.place?def.sty.place(rec,full):{})},def.chim&&!moving&&sz===1?chimStart(full):sz,bad);frameOnLot(o,P.F,c[0],c[1],lotY(rec)+.01+top,rr);ghost.add(o);setHLRect(P.F,fit.f,bad);return;}
     hl.visible=false;let dir=lvl?null:pickSphere();const sz=moving?moving.rec.sz||1:lookSz(itemType),tT=!lvl&&onTopOk(itemType,sz)?tableAimOut():null;if(tT)dir=tT.dir;if(!dir){hideAll();hover=null;return;}
+    const RS=def.road&&!tT?roadSnap(def,dir,fFor(dir)):null;if(RS)dir=RS.dir;/* onto the road painted there (13zy-car-build) */
     const tk=tT?tT.key:null,top=tk?styTopOf(state.items[tk]):0;
-    const f=fFor(dir),pkr=itemType==='rkpark'?(moving?.rec||{pk:RKP.pk}):null,r=pkr?rkparkRad(pkr):Math.max(moving?.rec.type==='bed'?radRec(moving.rec):styRad({type:itemType,...lkq})*sz,def.stretch?(moving?.rec.len||2)*SOFA.SC/2:0),one=def.onePerPlanet&&Object.entries(state.items).some(([k,x])=>x.type===itemType&&k!==moving?.key),pkw=pkr?rkpFits(dir,f,pkr,moving?.key):'',bad=one||poor||!!def.ceil||!!def.stairs||!!def.sbelt||!!def.fac||storeHere()||(!def.pipe&&!top&&(pkr?!!pkw:def.wet?!PLN.wetOk(dir,moving?.key):def.bridge?!bridgeOk(dir,r,f,itemType):!freeOk(dir,r,moving?.key)));hover={dir,f,bad,free:1,top,say:def.ceil?NO_CEIL:undefined,why:one?'onepark':pkw==='water'?'water':pkw?pkw:def.wet&&bad?'wet':def.bridge&&bad&&bridgeWhy?bridgeWhy:''};
-    const k='f'+dir.toArray().map(x=>x.toFixed(3))+itemType+rot+top+bad+lkK+(pkr?'p'+rkpPk(pkr):'');if(k!==hoverKey){hoverKey=k;clearGhost();const o=placeModel(def,pkr?{pk:rkpPk(pkr)}:top?{y:top}:{},sz,bad);freeFrame(o,dir,f,.01+top);ghost.add(o);}
+    const f=RS?RS.f:fFor(dir),pkr=itemType==='rkpark'?(moving?.rec||{pk:RKP.pk}):null,r=pkr?rkparkRad(pkr):Math.max(moving?.rec.type==='bed'?radRec(moving.rec):styRad({type:itemType,...lkq})*sz,def.stretch?(moving?.rec.len||2)*SOFA.SC/2:0),one=def.onePerPlanet&&Object.entries(state.items).some(([k,x])=>x.type===itemType&&k!==moving?.key),pkw=pkr?rkpFits(dir,f,pkr,moving?.key):'',bad=one||poor||!!def.ceil||!!def.stairs||!!def.sbelt||!!def.fac||storeHere()||(!def.pipe&&!top&&(pkr?!!pkw:def.wet?!PLN.wetOk(dir,moving?.key):def.bridge?!bridgeOk(dir,r,f,itemType):!freeOk(dir,r,moving?.key,def.weeds)));hover={dir,f,bad,free:1,top,say:def.ceil?NO_CEIL:undefined,why:one?'onepark':pkw==='water'?'water':pkw?pkw:def.wet&&bad?'wet':def.bridge&&bad&&bridgeWhy?bridgeWhy:''};
+    const k='f'+dir.toArray().map(x=>x.toFixed(3))+itemType+rot+top+bad+lkK+(RS?f.x.toFixed(2)+f.z.toFixed(2):'')+(pkr?'p'+rkpPk(pkr):'');if(k!==hoverKey){hoverKey=k;clearGhost();const o=placeModel(def,pkr?{pk:rkpPk(pkr)}:top?{y:top}:{},sz,bad);freeFrame(o,dir,f,.01+top);ghost.add(o);}
     freeFrame(foot,dir,f,.03);foot.scale.setScalar(r);ringMat.color.set(bad?0xff3355:0x19f0ff);foot.visible=true;
   }
 }
@@ -458,7 +459,19 @@ function showArrows(){
    const disc=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.06,28),moveMat);g.add(disc);
    for(let k=0;k<4;k++){const c=new THREE.Mesh(CONE,arrowMat);c.scale.set(.2,.3,.2);const a=k*Math.PI/2;c.position.set(Math.cos(a)*.62,0,Math.sin(a)*.62);c.rotation.set(0,0,0);c.quaternion.setFromUnitVectors(new V3(0,1,0),new V3(Math.cos(a),0,Math.sin(a)));g.add(c);}
    g.userData.side='move';g.renderOrder=3;g.traverse(m=>m.renderOrder=3);arrows.add(g);}
+  /* turning handle: a round arrow off the lot's corner */
+  {const base=lp(F,F.w,F.h,.35),up=lotUp(F,F.w,F.h,.35),x=F.ex.clone().add(F.ez);x.addScaledVector(up,-x.dot(up)).normalize();const g=new THREE.Group();
+   g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,new V3().crossVectors(x,up)));g.position.copy(base).addScaledVector(x,.95);
+   g.add(new THREE.Mesh(new THREE.CylinderGeometry(.68,.68,.04,28),turnMat));const A=Math.PI*1.42,t=new THREE.Mesh(new THREE.TorusGeometry(.44,.085,8,32,A),moveMat);t.rotation.x=-Math.PI/2;g.add(t);
+   const c=new THREE.Mesh(CONE,moveMat),d=new V3(-Math.sin(A),0,-Math.cos(A));c.scale.set(.3,.36,.3);c.position.set(Math.cos(A)*.44,0,-Math.sin(A)*.44).addScaledVector(d,.1);c.quaternion.setFromUnitVectors(new V3(0,1,0),d);g.add(c);
+   g.userData.side='turn';g.traverse(m=>m.renderOrder=3);g.children[0].renderOrder=2.9;arrows.add(g);}
 }
+/* a lot turned about its middle, everything on it with it (degrees) */
+const turnMat=new THREE.MeshBasicMaterial({color:0x14112b,depthTest:false,transparent:true,opacity:.6});
+function lotTurnRec(L,deg){const c=new V3(...L.c).normalize(),ex=new V3(...L.ex).applyAxisAngle(c,deg*Math.PI/180);ex.addScaledVector(c,-ex.dot(c)).normalize();return{...L,ex:ex.toArray()};}
+const lotAngle=(L,g)=>{const c=new V3(...L.c).normalize(),x=new V3(...L.ex),z=new V3().crossVectors(c,x),d=g.clone().normalize();return Math.atan2(d.dot(z),d.dot(x))*180/Math.PI;};
+/* its menu's two buttons and R */
+function lotTurnBy(id,deg){const L=state.lots[id];if(!L)return;const rec=lotTurnRec(L,deg);if(!lotValid(rec,id))return toast('No room to turn it that way');begin();changed();clearNature(rec);state.lots[id]=rec;rebuild();commit();selLot=id;showArrows();}
 /* moving a lot: everything on it is stored relative to the lot, so it all comes along */
 function moveRec(orig,g0,g1){const q=new THREE.Quaternion().setFromUnitVectors(g0,g1),c=new V3(...orig.c).normalize().applyQuaternion(q),ex=new V3(...orig.ex).applyQuaternion(q);
   ex.addScaledVector(c,-ex.dot(c)).normalize();return{...orig,c:c.toArray(),ex:ex.toArray()};}
@@ -481,11 +494,11 @@ let lotMid=null;function lotMidLine(g){if(!lotMid)return;const[a,b]=lotMid,P=[];
 /* the selected lot, lined up with its nearest neighbour's middle (its menu's button) */
 function lotCentre(id){const L=state.lots[id],rec=snapLotRec(L,id,'mid');if(!L||!lotMid){return toast('There\'s no other lot near enough to line up with');}if(!lotValid(rec,id)){lotMid=null;return toast('No room there · something is in the way of lining up the middles');}
   begin();changed();clearNature(rec);state.lots[id]=rec;rebuild();commit();selectLot(id);lotMidLine(arrows);lotMid=null;toast('Lined up middle to middle',true);}
-function lotMovePreview(d){const g1=pickSphere();if(!g1)return;let rec=moveRec(d.orig,d.g0,g1);if(lotSnap)rec=snapLotRec(rec,d.lot);d.rec=rec;d.ok=lotValid(rec,d.lot);
-  const now=performance.now();if(now-d.t<90)return;d.t=now;state.lots[d.lot]=rec;rebuild();showArrows();if(lotSnap==='mid')lotMidLine(arrows);moveMat.color.set(d.ok?0xffd23f:0xff4040).multiplyScalar(1.3);}
+function lotMovePreview(d){const g1=pickSphere();if(!g1)return;let rec=d.turn?lotTurnRec(d.orig,-(d.deg=Math.round((((lotAngle(d.orig,d.g0)-lotAngle(d.orig,g1))%360+540)%360-180)/5)*5)):moveRec(d.orig,d.g0,g1);if(d.turn)setHint(`${Math.abs(d.deg)}°`);if(lotSnap&&!d.turn)rec=snapLotRec(rec,d.lot);d.rec=rec;d.ok=lotValid(rec,d.lot);
+  const now=performance.now();if(now-d.t<90)return;d.t=now;state.lots[d.lot]=rec;rebuild();showArrows();if(lotSnap==='mid'&&!d.turn)lotMidLine(arrows);moveMat.color.set(d.ok?0xffd23f:0xff4040).multiplyScalar(1.3);}
 function lotMoveEnd(d){moveMat.color.set(0xffd23f).multiplyScalar(1.3);
   if(!d.rec||!d.ok){state.lots[d.lot]=d.orig;rebuild();showArrows();if(d.rec)toast('Lots need open, dry ground · keep clear of water, other lots and things');return;}
-  state.lots[d.lot]=d.orig;begin();changed();clearNature(d.rec);state.lots[d.lot]=d.rec;rebuild();commit();showArrows();toast('Lot moved',true);}
+  state.lots[d.lot]=d.orig;begin();changed();clearNature(d.rec);state.lots[d.lot]=d.rec;rebuild();commit();showArrows();if(d.turn){if(d.deg)toast(`Lot turned ${Math.abs(d.deg)}°`,true);}else toast('Lot moved',true);}
 function selectLot(id){selLot=id;showArrows();}
 function deselectLot(){selLot=null;arrows.clear();}
 /* ---------- a selected wall, Sims style: the whole straight wall glows inside a bright frame, with handles on the floor:
@@ -583,7 +596,7 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
   if(sel.kind==='items'&&(def.stretch||def.bedsz)&&!rec.bp)sofaSelect(sel.key);else sofaDeselect();if(sel.kind==='windows')winSelect(sel.key);else winDeselect();
   const pal=CUZ.on&&sel.kind!=='lots'&&def.colors,cur=pal?col(rec,pal):0;$('popC').hidden=!pal;
   $('popC').innerHTML=pal?pal.map(c=>`<button data-c="${c}" style="background:${hex(c)}" class="${c===cur?'on':''}" aria-label="Colour ${hex(c)}"></button>`).join(''):'';
-  if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Drag the blue arrows to make it bigger or smaller${CREATIVE?'':` · ${LOT_STONE} stone a square`}</p><button data-p="bprint">Copy blueprint</button><button data-p="lotmid" title="Its middle on the middle line of the nearest lot">⌖ Centre it on the nearest lot</button><button data-p="snapmode">${LOT_SNAP_T[lotSnap||'']}</button><button data-p="rmlot" class="warnb">Remove lot</button>`;}
+  if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:14px;color:var(--mut)">Blue arrows: size · yellow: move and turn${CREATIVE?'':` · ${LOT_STONE} stone a square`}</p><button data-p="bprint">Copy blueprint</button> <span class="lotTurn"><button data-p="lotL" aria-label="Turn left 15 degrees">Turn −15°</button><button data-p="lotR" aria-label="Turn right 15 degrees">Turn +15°</button></span><button data-p="lotmid" title="Its middle on the middle line of the nearest lot">⌖ Centre it on the nearest lot</button><button data-p="snapmode">${LOT_SNAP_T[lotSnap||'']}</button><button data-p="rmlot" class="warnb">Remove lot</button>`;}
   else if(rec.bp){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${rec.bp.alien?'The alien helper is building this.':`Blueprint · still needs ${needTxt(bpLeft(rec.bp))||'nothing'}. Walk up to it in the world and click it to add materials, or pay the alien.`}</p>${rec.bp.alien?'':alienReady()?`<button data-p="alien">Pay the alien ₵${fmt(alienPrice(sel.kind,rec))} · he builds it in 1 min</button>`:`<p style="margin:4px 0;font-size:13px;color:var(--mut)">The alien helper needs ${alienWants()} before he can build. Give it to him in the world.</p>`}<button data-p="cancelbp" class="warnb">Cancel blueprint</button>`;}
   else if(rec.type==='wreck'){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Upgrade it from inside: walk up to it and right click it, then Repairs on its screen. It can't be sold or stored. Drag it to move it.</p>`;}
   else if(rec.type==='rkpark'){$('popB').innerHTML=rkparkPop(sel,rec);rkparkPopWire(sel,rec);}
@@ -600,7 +613,7 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
   const plain=sel.kind!=='lots'&&!rec.bp&&rec.type!=='wreck'&&rec.type!=='roof'&&rec.type!=='steps',looks=CUZ.on&&styPopOpen(sel,rec,def);if(!CUZ.on)styPopHide();objIcons(plain&&!CUZ.on?sel:null,def,rec);
   const p=$('pop');p.classList.toggle('plain',!CUZ.on);p.hidden=false;
   if(plain&&!looks&&$('popC').hidden&&![...$('popB').children].some(q=>q.offsetHeight)){p.hidden=true;if(CUZ.on){closePop();toast(`Nothing to customize on the ${def.name.toLowerCase()}`);}return;}
-  if(sel.kind==='lots'||(sel.kind==='items'&&(def.stretch||def.bedsz||def.roof))){x=-2;y=98;}/* lot and sofa menus sit in the corner so they never hide the arrows *//* lot menu sits in the corner so it never hides the arrows */
+  if(sel.kind==='lots'||(sel.kind==='items'&&(def.stretch||def.bedsz||def.roof||def.line))){x=-2;y=98;}/* lot and sofa menus sit in the corner so they never hide the arrows *//* lot menu sits in the corner so it never hides the arrows */
   popPlace(x,y);
 }
 /* room to grow a free-standing statue to size v */
@@ -652,7 +665,7 @@ if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{const p=$('pop');
 function scrBox(o){const b=new THREE.Box3().setFromObject(o);if(b.isEmpty())return null;const r=canvas.getBoundingClientRect(),q=new V3(),B={x0:1e9,x1:-1e9,y0:1e9,y1:-1e9};
   for(let i=0;i<8;i++){q.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).project(camera);if(q.z>1)return null;const x=r.left+(q.x+1)/2*r.width,y=r.top+(1-q.y)/2*r.height;B.x0=Math.min(B.x0,x);B.x1=Math.max(B.x1,x);B.y0=Math.min(B.y0,y);B.y1=Math.max(B.y1,y);}return B;}
 /* a thing's menu opens beside where you clicked and beside its floating storage and sell buttons, never under them */
-function popPlace(x,y){const p=$('pop'),w=p.offsetWidth,q=OI.el&&!OI.el.hidden&&OI.el.style.display!=='none'?OI.el.getBoundingClientRect():null;let l=x+14;if(q&&q.width){l=Math.max(l,q.right+10);if(l+w>innerWidth-8&&Math.min(x-14,q.left-10)-w>=8)l=Math.min(x-14,q.left-10)-w;}
+function popPlace(x,y){const p=$('pop'),w=p.offsetWidth,q=OI.el&&!OI.el.hidden&&OI.el.style.display!=='none'?OI.el.getBoundingClientRect():null;let l=x+14;const cor=x<0&&q&&q.width&&(q.left>w+20||q.top>y+p.offsetHeight||q.bottom<y-30);/* in the corner, where the buttons don't reach */if(!cor&&q&&q.width){l=Math.max(l,q.right+10);if(l+w>innerWidth-8&&Math.min(x-14,q.left-10)-w>=8)l=Math.min(x-14,q.left-10)-w;}
   /* Customize: beside the thing itself, so you see what you change (on the side with more room, if there's room for it at all) */
   if(CUZ.on&&popSel){const o=popSel.kind==='items'?objs.items.get(popSel.key):null,b=o&&scrBox(o);if(b&&b.x1>0&&b.x0<innerWidth){const r=innerWidth-b.x1,k=r>=w+24||r>=b.x0;l=k?Math.min(b.x1+14,innerWidth-w-8):Math.max(8,b.x0-14-w);}}
   p.style.left=Math.max(8,Math.min(l,innerWidth-w-8))+'px';p.style.top=Math.max(8,Math.min(y-24,innerHeight-p.offsetHeight-8))+'px';}
@@ -734,8 +747,8 @@ function objIconsTick(){hangTick();if(!OI.sel||!OI.el||OI.el.hidden)return;const
   if(OI.sel.kind==='windows'&&WSEL.key===OI.sel.key&&WSEL.top!=null){/* over a window's own arrows, not over its wall */_oiV.set(WSEL.top[0],WSEL.top[1]+.35,WSEL.top[2]);WSEL.g.localToWorld(_oiV);}else{_oiV.set(OI.cx,OI.top+.15,OI.cz);o.localToWorld(_oiV);}_oiV.project(camera);
   if(_oiV.z>1){OI.el.style.display='none';return;}OI.el.style.display='';{/* a tall thing's buttons stay on the screen: under the top bar, above the build menu */
     const w=OI.el.offsetWidth/2+8,h=OI.el.offsetHeight,tb=(OI.bar||(OI.bar=$('top')))?.getBoundingClientRect(),y0=(tb&&tb.height&&tb.top<20?tb.bottom:0)+h+8,y1=$('dock').offsetHeight?$('bcats').getBoundingClientRect().top-6:innerHeight-8;
-    const x=Math.max(w,Math.min((_oiV.x+1)/2*innerWidth,innerWidth-w));let y=(1-_oiV.y)/2*innerHeight;/* no room over it: under it, so they don't cover it; a thing as tall as the screen has them over its top */
-    if(y<y0){_oiV.set(OI.cx,OI.bot,OI.cz);o.localToWorld(_oiV);_oiV.project(camera);const u=(1-_oiV.y)/2*innerHeight+h+16;if(_oiV.z<1&&u>y0&&u<y1)y=u;}
+    let ox=(_oiV.x+1)/2*innerWidth,y=(1-_oiV.y)/2*innerHeight;/* over a belt's handles, not on them (12zt1e) */const bt=BHN.key&&BHN.key===OI.sel.key?bhnBox():null;if(bt){ox=bt[0];y=bt[1]-6;if(y<y0)y=bt[2]+h+10;}const x=Math.max(w,Math.min(ox,innerWidth-w));/* no room over it: under it, so they don't cover it; a thing as tall as the screen has them over its top */
+    if(!bt&&y<y0){_oiV.set(OI.cx,OI.bot,OI.cz);o.localToWorld(_oiV);_oiV.project(camera);const u=(1-_oiV.y)/2*innerHeight+h+16;if(_oiV.z<1&&u>y0&&u<y1)y=u;}
     OI.el.style.left=x+'px';OI.el.style.top=Math.max(y0,Math.min(y,y1))+'px';}}
 /* turning a selected thing (right click on it): 45° at a time; on a lot its rot is in quarter turns, out in the open
    it's the way it faces. Stairs turn 90° (their steps line up with the floor squares); paintings stay flat on their wall */
@@ -777,6 +790,7 @@ $('pop').addEventListener('click',e=>{
   if(p==='pin'){closePop();const d=objDir(sel);if(d)addPin(d,sel.kind==='lots'?'Lot':popInfo(sel)?.def?.name);return;}
   if(p==='col'||p==='row'){growLot(sel.key,p==='col');const o=objs.lots.get(sel.key);if(o)openPop(o,parseFloat($('pop').style.left)-14,parseFloat($('pop').style.top)+24);return;}
   if(p==='lotmid'){closePop();lotCentre(sel.key);return;}
+  if(p==='lotL'||p==='lotR'){lotTurnBy(sel.key,p==='lotL'?15:-15);return;}
   if(p==='snapmode'){lotSnapNext();b.textContent=LOT_SNAP_T[lotSnap||''];return;}
   if(p==='rmlot'){if(!armed2(b,'Sure? Click again'))return;closePop();removeLot(sel.key);return;}
   closePop();

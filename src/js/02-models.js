@@ -175,8 +175,10 @@ function floatGeo(g){for(const k of['position','normal']){const a=g.attributes[k
   const f=new Float32Array(a.count*3);for(let i=0;i<a.count;i++){f[i*3]=a.getX(i);f[i*3+1]=a.getY(i);f[i*3+2]=a.getZ(i);}g.setAttribute(k,new THREE.BufferAttribute(f,3));}return g;}
 function loadModel(name,file,prep){const fk='model/'+file.replace(/\.json$/,''),fb=ASSET.bytes(fk);if(!fb){if(!ASSET.has(fk)){console.warn('missing model',file);return;}
     MLATE[name]={on:0,go(){const t=()=>ASSET.load(fk).then(()=>loadModel(name,file,prep),e=>{console.warn(e.message);setTimeout(t,6000);});t();}};Object.defineProperty(MODEL,name,{configurable:true,get(){modelAsk(name);return undefined;}});return;}ASSET.free(fk);
-  const late=MLATE[name];if(!late)window.modelsPending=(window.modelsPending||0)+1;
-  const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);ld.parse(fb,'',gl=>{gl.scene.userData.anims=gl.animations;gl.scene.traverse(o=>{if(o.isMesh){floatGeo(o.geometry);o.geometry.computeVertexNormals();}});if(late){delete MLATE[name];delete MODEL[name];}prep(gl.scene);MODEL[name]=gl.scene;window.modelsPending--;(modelWait[name]||[]).splice(0).forEach(f=>f(gl.scene));modelIn();const ids={tree:['gtree'],m_drill:['mdrill'],m_wind:['fwind'],m_gen:['fcoalgen']}[name];if(ids&&typeof iconFor==='function'){setTimeout(()=>{ids.forEach(id=>iconFor(ITEM_BY[id]));try{renderTray();}catch(e){}},0);}},err=>{console.warn(file,err);window.modelsPending--;modelIn();});}
+  let came=false;const late=MLATE[name];if(!late)window.modelsPending=(window.modelsPending||0)+1;
+  const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);const no=err=>{console.warn(file,err);if(came)return;/* a file that can't be read: fetched once more, then the game goes on without it (a landing that waits for it would never end) */
+    const gone=()=>{if(late){delete MLATE[name];delete MODEL[name];}window.modelsPending--;modelIn();};if(late&&!late.bad){late.bad=1;MLATE[name]=late;ASSET.load(fk).then(()=>loadModel(name,file,prep),gone);}else gone();};
+  try{ld.parse(fb,'',gl=>{gl.scene.userData.anims=gl.animations;gl.scene.traverse(o=>{if(o.isMesh){floatGeo(o.geometry);o.geometry.computeVertexNormals();}});if(late){delete MLATE[name];delete MODEL[name];}prep(gl.scene);MODEL[name]=gl.scene;window.modelsPending--;came=true;for(const f of(modelWait[name]||[]).splice(0))try{f(gl.scene);}catch(e){console.error(e);}modelIn();const ids={tree:['gtree'],m_drill:['mdrill'],m_wind:['fwind'],m_gen:['fcoalgen']}[name];if(ids&&typeof iconFor==='function'){setTimeout(()=>{ids.forEach(id=>iconFor(ITEM_BY[id]));try{renderTray();}catch(e){}},0);}},no);}catch(e){no(e);}}
 {const tex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;};
   /* leaf: midrib, side veins and a slightly darker rim, multiplied over each leaf's own colour */
   const leafTex=tex(128,256,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);const g=x.createLinearGradient(0,0,w,0);g.addColorStop(0,'rgba(0,0,0,.16)');g.addColorStop(.18,'rgba(0,0,0,0)');g.addColorStop(.82,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.16)');x.fillStyle=g;x.fillRect(0,0,w,h);
@@ -372,7 +374,7 @@ const ITEMS=[
  {id:'apple',name:'Apple tree',cat:'farm',th:'earth',price:300,grow:1500,value:120,crop:'apples',make:rec=>cropMake('apple',rec)},
  {id:'banana',name:'Banana tree',cat:'farm',th:'earth',price:340,grow:1700,value:130,crop:'bananas',make:rec=>cropMake('banana',rec)},
  {id:'cocoa',name:'Cocoa tree',cat:'farm',th:'earth',price:380,grow:1900,value:150,crop:'cocoa pods',make:rec=>cropMake('cocoa',rec)},
- {id:'chicken',name:'Chicken',cat:'farm',th:'earth',price:150,grow:45,value:25,crop:'eggs'},
+ {id:'chicken',name:'Chicken',cat:'farm',th:'earth',price:150,grow:300,value:25,crop:'eggs'},
  {id:'coop',name:'Chicken coop',cat:'farm',th:'earth',price:400,colors:PAINTS},
  {id:'scarecrow',name:'Scarecrow',cat:'farm',th:'earth',price:90,colors:SHIRT},
  {id:'hay',name:'Hay bale',cat:'farm',th:'earth',price:40},

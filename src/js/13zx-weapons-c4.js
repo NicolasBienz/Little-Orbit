@@ -5,7 +5,7 @@
 {
 const P=tkP,k=WPN.k,F=WPN.F,V=()=>new THREE.Vector3(),cl=(x,a,b)=>x<a?a:x>b?b:x,rn=(a,b)=>a+Math.random()*(b-a),D=Math.PI/180,_a=V(),_b=V(),_c=V(),_u=V(),_y=V(),_x=V(),_z=V(),_m=new THREE.Matrix4(),_q=new THREE.Quaternion();
 const FLY=[],POOL={},OWED={};let ST=null;
-const mesh=(id,big)=>{const key=id+(big||'');const L=POOL[key]||(POOL[key]=[]);let m=L.pop();if(!m){m=WPN.mesh(WPN.geo(key+'f',K=>big?STAR(K,1,1):WPN.W[id].draw(K,1,0)),{});m.traverse(o=>{o.raycast=()=>{};o.userData.noHz=1;});m.userData.key=key;}m.visible=true;scene.add(m);return m;},put=o=>{if(o.m){o.m.visible=false;scene.remove(o.m);POOL[o.m.userData.key].push(o.m);o.m=null;}if(o.tr){o.tr.visible=false;scene.remove(o.tr);TR.push(o.tr);o.tr=null;}};
+const mesh=(id,big)=>WPL.as(id,()=>{const key=id+(big||'')+'~'+(WPL.cur&&WPL.cur.L?WPL.cur.L.id:'');const L=POOL[key]||(POOL[key]=[]);let m=L.pop();if(!m){m=WPN.mesh(WPN.geo(id+(big||'')+'f',K=>big?STAR(K,1,1):WPN.W[id].draw(K,1,0)),{});m.traverse(o=>{o.raycast=()=>{};o.userData.noHz=1;});m.userData.key=key;}m.visible=true;scene.add(m);return m;}),put=o=>{if(o.m){o.m.visible=false;scene.remove(o.m);POOL[o.m.userData.key].push(o.m);o.m=null;}if(o.tr){o.tr.visible=false;scene.remove(o.tr);TR.push(o.tr);o.tr=null;}};
 const TR=[];
 /* what he has left in hand */
 const left=id=>(profile.res[id]||0)-(OWED[id]||0),show=()=>{hotSig='';renderHot();};

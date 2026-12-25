@@ -182,7 +182,7 @@ function bossKO(){const B=BOSS;B.koT=1.5;const n=bossRest();const why=B.t-(B.why
   B.koMove=1;}
 /* a moment after a knock-out (game time, so it keeps step with the frames): you wake outside his front door, most of your health back */
 function bossKOMove(){const B=BOSS;B.koMove=0;const D=(MZ.doors||[])[0];if(fp&&D){fp.p.copy(mzCellDir(D.n));const t=mzCellDir(D.c).sub(fp.p);t.addScaledVector(fp.p,-t.dot(fp.p));if(t.lengthSq()>1e-10)fp.f.copy(t.normalize());fp.y=groundH(fp.p);fp.vy=0;}
-  profile.hp=Math.round(hpMax()*.75);VIT.inv=2.5;B.inv=2;B.fling=null;$('fade').style.opacity=0;}
+  profile.hp=Math.round(hpMax()*.75);VIT.inv=2.5;VIT.calm=7;/* outside his door the purple monsters let you get your bearings */B.inv=2;B.fling=null;$('fade').style.opacity=0;}
 /* a melee swing at one of his eyes (left click bare-handed, or where an axe or pickaxe stroke ends, toolImpact in 12c): of the open eyes within reach of your chest, the one you're looking at
    (closest to the middle of the view), or else the nearest */
 function bossMelee(swung){const B=BOSS;if(!B.live||!B.g||B.dead||!fp||fp.inRocket)return false;const chest=fp.p.clone().multiplyScalar(R+fp.y+1.15),look=new THREE.Vector3();camera.getWorldDirection(look);let best=null,bs=1e9;

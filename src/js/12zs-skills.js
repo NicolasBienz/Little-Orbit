@@ -11,7 +11,7 @@ var SKX={fire:1.5,aim:2,splash:2,hard:1.5,ball:2,swim:1.5,run:1.25,jump:1.14,war
 const skP=v=>Math.round(Math.abs(v-1)*100)+'%',skMin=s=>s%60?s+' s':s/60+(s===60?' minute':' minutes'),skEarn=id=>{const d=ITEM_BY[id];return`₵${d.value} every ${d.grow} s`;},skDig=id=>{const d=ITEM_BY[id];return`${d.yield.stone} stone and ₵${d.value} every ${d.grow} s`;};
 var SKILL_TREES=[ /* every skill costs 1 point (the user's rule) */
   /* between Magic and Exploration: open from the first skill of either path */
-  {id:'hover',name:'Hoverboard',col:'#7fe0ff',between:['gp','e1'],nodes:[{id:'hb',name:'Hoverboard',cost:1,items:[],prevAny:['gp','e1'],desc:'Lets you craft a hoverboard in your inventory (I): 3 chips and 4 iron. Hold it and click to glide at twice your running speed'}]},
+  {id:'hover',name:'Hoverboard',col:'#7fe0ff',between:['gp','e1'],nodes:[{id:'hb',name:'Hoverboard',cost:1,items:[],prevAny:['gp','e1'],desc:'Lets you craft a hoverboard in your inventory (I): 1 metal plate and 1 chip. Hold it and click to glide at twice your running speed'}]},
   /* Supply: a mix of Factory and Food, drawn between them (the user's rule). `mix`: having either of these branches whole gives this one whole too (psWhole). Its things: 12zt2 */
   {id:'supply',name:'Supply',col:'#d9b45a',between:['f4','fd1'],mix:['factory','food'],nodes:[
     {id:'f1',name:'Crates & sacks',cost:1,items:['fcrate','fpallet'],prevAny:['f4','fd1'],desc:'Ingredients in a crate and seeds in sacks never go bad'},

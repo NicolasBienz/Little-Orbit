@@ -3,7 +3,7 @@
    Penny's shop (MSHOPS.mecharis) also sells what goes into your machines, as far as your rank opens it (tiers 1 to 3): dear, for when a line is short of a few. */
 var MCT_ORD={
  mining:[['tube',8,24,'Pipes for the pump'],['lantern',4,12,'Lanterns for the tunnels'],['bolts',40,120,'Bolts for the pit props'],['cable',8,24,'Cable for the lift']],
- store:[['plate',20,60,'Plates for a facade'],['glass',20,60,'Glass for shop windows'],['frame',4,14,'Frames for a tower'],['cable',10,30,'Cable for the neon'],['circuit',6,18,'Circuits for a screen']],
+ store:[['plate',20,60,'Metal sheets for a facade'],['glass',20,60,'Glass for shop windows'],['frame',4,14,'Frames for a tower'],['cable',10,30,'Cable for the neon'],['circuit',6,18,'Circuits for a screen']],
  pip:[['gear',4,12,'Gears for the tractor'],['tube',8,20,'Pipes for the garden'],['spring',8,24,'Springs for the henhouse door'],['lube',10,24,'Oil for the squeaky mill']],
  bolon:[['plate',10,30,'Trays for the kitchen'],['glass',12,36,'Glasses for the bar'],['spring',10,24,'Springs for hotel beds'],['rubber',12,30,'Rubber for the go-karts']],
  atlantis:[['prism',6,18,'Glass eyes for the lighthouse'],['rubber',10,28,'Rubber for diving suits'],['tube',8,24,'Pipes for the air pump']],

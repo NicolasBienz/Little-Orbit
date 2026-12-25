@@ -10,4 +10,7 @@ window.SAME_=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<1e-6);
 window.RAN_=n=>{const r0=renderer.render;renderer.render=()=>{};try{for(let i=0;i<n;i++)facTick(.05);}finally{renderer.render=r0;}};
 /* what lies where: {thing: [kind, places on its lanes, what's inside, waiting, ready, at work]} */
 window.RSNAP_=()=>Object.fromEntries([...FAC.nodes.values()].map(N=>[N.k,[N.kind,N.lanes.map(l=>l.items.map(x=>x.t+x.d.toFixed(1)).join()).join('/'),JSON.stringify(Object.entries(N.R.inv).filter(e=>e[1]).sort()),N.R.q.join(),N.R.out||0,N.R.doing||'']]));
+/* the same with the parts (13zw): raw pieces in everything there is, whatever it has become */
+window.RAWS_=()=>{let n=0;const add=(t,q)=>{n+=(PRAW[t]||0)*(q||0);};for(const t in PRAW)add(t,profile.res[t]);for(const N of FAC.nodes.values()){for(const l of N.lanes)for(const x of l.items)add(x.t,1);const R=N.R;for(const t in R.inv||{})add(t,R.inv[t]);for(const t of R.q||[])add(t,1);if(R.out)add(R.made,R.out);if(R.busy>0){const K=FAC_KINDS[N.kind],rc=K&&(K.by[R.doing]||facRec(N.kind,N.rec));if(rc)for(const t in rc.need)add(t,rc.need[t]);}}
+  for(const C of FAC.carry.values()){for(const x of C.i||[])add(x[1],1);for(const t in C.v||{})add(t,C.v[t]);for(const t of C.q||[])add(t,1);if(C.o)add(C.m,C.o);}for(const f of FAC.fall)add(f.t,1);return n;};
 'ledger'

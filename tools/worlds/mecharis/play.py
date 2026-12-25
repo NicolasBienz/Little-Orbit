@@ -105,7 +105,7 @@ def pick(shelf,thing):
 def px(i,j):
     """where a tile is on the page; behind the menus or off the page: moves the view there first"""
     for _ in range(40):
-        x,y=[float(v) for v in ev(f'PX({i},{j}).join()').split(',')];k='s' if y>435 else 'w' if y<75 else 'd' if x>1000 else 'a' if x<60 else ''
+        x,y=[float(v) for v in ev(f'PX({i},{j}).join()').split(',')];k='s' if y>435 else 'w' if y<75 else 'd' if x>1000 else 'a' if x<(250 if y<330 else 60) else ''
         if not k:return x,y
         K.down(k);go({'talk':1},.15);K.up(k);go({'talk':1},.1)
     say(f'{T/60:5.1f}m CAN’T SEE {i},{j}: {x},{y}');return x,y

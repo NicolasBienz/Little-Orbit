@@ -71,7 +71,7 @@ function hpDownTick(dt){const D=VIT.down;D.t+=dt;const el=$('iris'),t=D.t;el.hid
   if(t>2.2&&!D.moved){D.moved=1;hpWake();NEED.trip={t:.52,dir:fp.f.clone(),v:0,thud:true,hold:t<2.9?.5:0};}
   if(t>2.9&&NEED.trip&&NEED.trip.hold)NEED.trip.hold=0;
   if(t>3.5){el.hidden=true;VIT.down=null;toast(state.sparta||state.maze?'You came to back at the landing spot':'You came to beside your rocket');}}
-{const p0=playerIgnored;playerIgnored=function(){return p0()||!!VIT.down||VIT.inv>1.2;};}
+{const p0=playerIgnored;playerIgnored=function(){return p0()||!!VIT.down||VIT.inv>1.2||VIT.calm>0;};/* VIT.calm = seconds in which nobody comes after you: just woken up somewhere dangerous */}
 /* ---- using things ---- */
 var USE={potion:{dur:1.25,at:.5,n:'Healing potion'},vigor:{dur:1.25,at:.5,n:'Extra health potion'},adrenaline:{dur:1.15,at:.45,n:'Adrenaline'},bandage:{dur:10,at:9.8,n:'Bandage'}},POTION_HP=60,BANDAGE_HP=45;
 /* the potions of level 2 and 3 (skills gp2, gp3): each gives a buff. c the drink's colour, c2 its skin; bottles in 13zx-tools5, pictures images/ic_<id>.webp */
@@ -102,7 +102,7 @@ function usePuff(col){if(!UPF.g){UPF.g=new THREE.Group();scene.add(UPF.g);}const
     o.a=0;o.w=.6+.5*Math.random();const[e1,e2]=basisAt(fp.p),t=Math.random()*6.283,r=.28+.25*Math.random();o.m.material.color.copy(c);o.m.position.copy(b).addScaledVector(e1,Math.cos(t)*r).addScaledVector(e2,Math.sin(t)*r).addScaledVector(fp.p,.2+Math.random()*.9);o.v.copy(fp.p).multiplyScalar(.7+.8*Math.random());o.m.visible=true;}}
 function usePuffs(dt){for(const o of UPF.p){if(o.a>=1)continue;o.a+=dt/o.w;if(o.a>=1){o.m.visible=false;continue;}o.m.position.addScaledVector(o.v,dt);o.m.rotation.y+=dt*4;o.m.scale.setScalar(.045*Math.sin(Math.min(1,o.a*1.15)*Math.PI)+.004);o.m.material.opacity=1-o.a*.6;}}
 /* ---- every frame ---- */
-function hpTick(dt){if(!profile||!state)return;questTick(dt);ivBuffs(dt);if(VIT.down)hpDownTick(dt);usePuffs(dt);hpHud(dt);VIT.inv=Math.max(0,VIT.inv-dt);VIT.shake=Math.max(0,VIT.shake-dt*3.2);if(!fp)return;useTick(dt);if(needBusy())return;
+function hpTick(dt){if(!profile||!state)return;if(profile.crf)craftDue();questTick(dt);ivBuffs(dt);if(VIT.down)hpDownTick(dt);usePuffs(dt);hpHud(dt);VIT.inv=Math.max(0,VIT.inv-dt);if(VIT.calm>0)VIT.calm-=dt;VIT.shake=Math.max(0,VIT.shake-dt*3.2);if(!fp)return;useTick(dt);if(needBusy())return;
   const T=buffTimed();let ch=false;for(const id in T){if(!(T[id]>0)){delete T[id];continue;}T[id]-=dt;if(T[id]<=0){delete T[id];ch=true;if(BUFFS[id])toast(`${BUFFS[id].n} wore off`,!BUFFS[id].good);if(BUFFS[id]&&BUFFS[id].hp)profile.hp=Math.min(profile.hp,hpMax());}}
   if(profile.bandT>0)profile.bandT=Math.max(0,profile.bandT-dt);
   if(VIT.wait>0)VIT.wait-=dt;else if(!VIT.down&&hpNow()<hpMax()&&needs().food>=NEED_LOW)profile.hp=Math.min(hpMax(),hpNow()+dt*.7);

@@ -1,4 +1,4 @@
-// node bake.mjs in.b64 out.bin triangles [error in metres]: makes the far copy of a world (see README in CLAUDE.md, 13ok)
+// node bake.mjs in.b64 out.bin triangles [error in metres]: makes the far copy of a world (see notes/land-sky.md, 13ok)
 // out: u16 vertices, u16 triangles (all), u16 triangles that glow (the last ones), u16 0; then xyz i16 (1/100 m), rgb565 u16; corners u16
 import fs from 'fs';import {MeshoptSimplifier as S} from 'meshoptimizer';
 await S.ready;const[,,inp,out,tgt,err='.45']=process.argv,B=Buffer.from(fs.readFileSync(inp,'utf8').trim(),'base64'),n=B.readUInt32LE(0),t=B.readUInt32LE(4);

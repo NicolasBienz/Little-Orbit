@@ -151,6 +151,7 @@ function beltLoop(){requestAnimationFrame(beltLoop);const B=BELT;if(!B||!B.G)ret
   if(B.enter){B.enter.t+=dt;const k=Math.min(1,B.enter.t/.65),e=1-Math.pow(1-k,3);B.off=B.enter.from+(lo-B.enter.from)*e;if(k>=1)B.enter=null;}
   else if(!B.drag){B.off+=B.vel*dt;B.vel*=Math.exp(-dt*3.5);if(B.off<lo){B.off+=(lo-B.off)*Math.min(1,dt*9);B.vel=0;}if(B.off>hi){B.off+=(hi-B.off)*Math.min(1,dt*9);B.vel=0;}}
   G.bt.offset.x=B.off/.32;G.rollers.forEach(r=>{r.rotation.y=-B.off/.055;});
+  {const L=B.off>lo+.15,R=B.off<hi-.15;if(L!==B.aL){B.aL=L;$('beltL').hidden=!L;}if(R!==B.aR){B.aR=R;$('beltR').hidden=!R;}}
   for(const s of B.slots){s.g.position.x=slotX(s.i)-B.off;const hov=B.hover===s,on=!!s.e.on;s.lift+=((hov?.08:0)-s.lift)*Math.min(1,dt*10);
     s.spin+=dt*(hov?1.6:.45);s.model.rotation.y=s.panel?.32*Math.sin(s.spin*.9):s.spin;s.model.position.y=.27+s.lift;s.ring.material.color.setHex(on?RING.on:hov?RING.hover:RING.off);
     const sc=on?1+.03*Math.sin(t*5):1;s.ring.scale.setScalar(sc);
@@ -161,7 +162,7 @@ function beltLoop(){requestAnimationFrame(beltLoop);const B=BELT;if(!B||!B.G)ret
     if(k>=1){G.sc.remove(s.g);s.lab.remove();s.ring.material.dispose();B.leaving.splice(i,1);}}
   G.r.render(G.sc,G.cam);}
 function beltHit(ev){const G=BELT.G,rc=G.cv.getBoundingClientRect();G.ptr.set((ev.clientX-rc.left)/rc.width*2-1,-(ev.clientY-rc.top)/rc.height*2+1);G.ray.setFromCamera(G.ptr,G.cam);
-  const h=G.ray.intersectObjects(BELT.slots.map(s=>s.pick),false)[0];return h?h.object.userData.slot:null;}
+  const h=G.ray.intersectObjects(BELT.slots.map(s=>s.pick),false)[0];if(h)return h.object.userData.slot;/* its name under the belt is as good as the thing itself */for(const s of BELT.slots){const r=s.lab.getBoundingClientRect();if(r.width&&ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom)return s;}return null;}
 function beltPick(s){const e=s.e;
   if(e.jump){setTool('look');BELT.cat='house';BELT.room=e.jump;BELT.sub=null;BELT.home='structure';BELT.view='cat';renderTray();return;}
   if(e.room){BELT.room=e.act.split(':')[1];BELT.sub=null;beltRender();return;}if(e.dset){BELT.sub=e.dset;beltRender();return;}if(e.fset){BELT.fs=e.fset;beltRender();return;}
@@ -173,6 +174,7 @@ function beltSetup(){BELT={cat:'structure',room:null,view:'cat',slots:[],leaving
     if(tool==='item'||tool==='door'||tool==='window'||STYLE_TOOLS.has(tool))setTool('look');renderTray();canvas.focus();});
   $('beltBack').onclick=()=>{if(BELT.view==='tool'&&tool==='floor'&&BELT.fs)BELT.fs=null;else if(BELT.view==='tool'){if(tool==='door'&&beltFence())setTool('look');BELT.view='cat';}else if(BELT.sub)BELT.sub=null;else{BELT.room=null;if(BELT.home){BELT.cat=BELT.home;BELT.home=null;if(tool==='door'||tool==='window'||tool==='item')setTool('look');}}renderTray();canvas.focus();};
   $('beltOpts').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){doAct(b.dataset.act);renderTray();}});
+  for(const[id,d]of[['beltL',-1],['beltR',1]])$(id).onclick=()=>{BELT.enter=null;BELT.vel=d*BELT.G.halfW*1.5*3.5;};
   $('beltLabels').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){doAct(b.dataset.act);renderTray();}});
   const cv=$('beltCv');if(!BELT.G){cv.hidden=true;return;}
   cv.addEventListener('pointerdown',e=>{if(e.button!==0)return;cv.setPointerCapture(e.pointerId);BELT.drag={x:e.clientX,x0:e.clientX,t:performance.now(),moved:false};BELT.vel=0;BELT.enter=null;});

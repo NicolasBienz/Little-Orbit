@@ -15,6 +15,9 @@ The scripts expect to lie in one folder outside the repo: `mkdir -p /tmp/mplay &
 - `hour.js` `HOUR(minutes, level)`: what comes up by itself while somebody digs (rushes, stuck miners, keys), with the minutes.
 - `use.js` every spot answers · `cre.js` Creative (load `games.js` first) · `old.js` old saves · `perf.js` speed.
 
+- The career bot used to stand still at a vein and lose 9 s at every lump round the corner; since 25 December it steps to the lump, so older times (rank 10 after 387 minutes) were too long. In the page it's called `MLIFE` (the city has a `LIFE`).
+- `borDev('come'|'leap'|'feed'|'end')` Boris the worm (13g9j) · `mnkDev()` a cave-in (13g9k; only in a passage: stand in one, at most 40 m from the lift's hall it often says false) · set `BOR.wait MNK.wait CMPR.wait` to 9999 for quiet.
+
 ## Where to pick up
 
 Done: the newcomer's list; maps, dangers, dynamite and goals below ground; pace up to rank 5.

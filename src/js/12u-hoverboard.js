@@ -6,7 +6,7 @@
    Made here in code: a chunky teal deck with turned-up nose and tail, yellow rails, a purple belly, two orange stripes,
    and two hover pads with glowing cyan rings and a soft glow underneath; a dark ink outline round the deck and pads.
    Model frame: long along +Z (the way you ride), deck top at y = 0 of the inner group */
-const BOARD={SPEED:12,H:.3,LEN:1.05,W:.36,ride:null,yaw:0,bank:0,jy:0,jv:0,snd:null};
+const BOARD={SPEED:12,JUMP:1,AIR:1/* jumps in the air; these three grow with the upgrades: 13zy-parts-board */,v:0,gl:0/* gliding: no faster down than this */,H:.3,LEN:1.05,W:.36,ride:null,yaw:0,bank:0,jy:0,jv:0,snd:null};
 var boardMake;
 /* the board you're standing next to (within 1.8 m), if any */
 function boardNear(){if(!fp||BOARD.ride)return null;let best=null,bd=1.8;
@@ -34,7 +34,7 @@ setInterval(()=>{try{const n=state&&state.storage&&state.storage.hoverboard;if(n
 function boardTick(dt){const B=BOARD.ride;if(!B)return;if(!fp||!state.items[B.key]||!objs.items.get(B.key)){boardOff();return;}
   const o=objs.items.get(B.key);if(o!==B.o)B.o=o;const up=fp.p,fw=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=new V3().crossVectors(up,fw);
   const yaw=Math.atan2(fw.dot(basisAt(up)[1]),fw.dot(basisAt(up)[0])),dy=Math.atan2(Math.sin(yaw-BOARD.yaw),Math.cos(yaw-BOARD.yaw));BOARD.yaw=yaw;
-  const speed=lastBoardP?lastBoardP.distanceTo(fp.p)*R/Math.max(dt,1e-3):0;lastBoardP=fp.p.clone();
+  const speed=lastBoardP?lastBoardP.distanceTo(fp.p)*R/Math.max(dt,1e-3):0;lastBoardP=fp.p.clone();BOARD.v=(BOARD.v||0)+(speed-(BOARD.v||0))*Math.min(1,dt*10);
   BOARD.bank+=(Math.max(-.45,Math.min(.45,-dy/Math.max(dt,1e-3)*.06))-BOARD.bank)*Math.min(1,dt*6);
   o.position.copy(up).multiplyScalar(R+fp.y-BOARD.H);o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rt,up,fw));
   const inner=o.userData.board;if(inner){inner.position.y=BOARD.H+.015*Math.sin(performance.now()/180);inner.rotation.set(-Math.min(.12,speed/BOARD.SPEED*.1),0,BOARD.bank);}
@@ -43,15 +43,16 @@ let lastBoardP=null;
 /* height while riding: a hand's width over whatever is below (ground, a floor, or the water's surface) */
 function boardHover(dt,gh,surf){const top=Math.max(fpGround(fp.p,fp.y,.6),gh),base=waterDist(fp.p)<0||poolTop(fp.p)!=null?Math.max(top,surf):top;
   /* a jump up and back down onto the cushion of air, with one more jump on the way */
-  if(BOARD.jv||BOARD.jy>0){BOARD.jv-=15*dt;BOARD.jy+=BOARD.jv*dt;if(BOARD.jy<=0){BOARD.jy=0;BOARD.jv=0;BOARD.dj=0;try{noise(.12,500,.8,.05,'lowpass');}catch(e){}}}
+  /* over an edge: he falls, he isn't pulled down */if(!BOARD.jv&&!(BOARD.jy>0)&&fp.y-base-BOARD.H>1.2){BOARD.jy=fp.y-base-BOARD.H;BOARD.jv=-.01;BOARD.dj=0;}
+  if(BOARD.jv||BOARD.jy>0){BOARD.jv-=15*dt;if(BOARD.gl&&BOARD.jv<-BOARD.gl)BOARD.jv=-BOARD.gl;BOARD.jy+=BOARD.jv*dt;if(BOARD.jy<=0){BOARD.jy=0;BOARD.jv=0;BOARD.dj=0;try{noise(.12,500,.8,.05,'lowpass');}catch(e){}}}
   /* your head stops at a floor, a ceiling or a roof's boards, as when you jump on foot (05) */
   if(BOARD.jy>0){const y=base+BOARD.H;for(const sf of[...lotSurfaces(fp.p),...fillSurfaces(fp.p,fp.y).map(h=>({h}))]){if(sf.stair)continue;const u=sf.u??sf.h-.06;if(u>fp.y+.6&&u<y+BOARD.jy+1.73){BOARD.jy=Math.max(0,Math.min(BOARD.jy,u-1.73-y));BOARD.jv=Math.min(0,BOARD.jv);}}}
   const want=base+BOARD.H+BOARD.jy;if(BOARD.jy>0){fp.y=want;fp.vy=0;fp.gnd=base+BOARD.H;fp.wr=null;fp.roll=null;return;}
   fp.y+=(want-fp.y)*Math.min(1,dt*12);fp.vy=0;fp.gnd=fp.y;fp.wr=null;fp.roll=null;}
 
 /* Space while riding: a jump, and a second one in the air, with a burst of air from under the board */
-function boardJump(){if(!BOARD.ride)return;const air=BOARD.jy>0||BOARD.jv;if(air&&BOARD.dj)return;BOARD.dj=air?1:0;BOARD.jv=(air?Math.max(0,BOARD.jv)*.25+5:5.2)*buffMul('jump');BOARD.jy=Math.max(BOARD.jy,.001);if(air){const b=fp.p.clone().multiplyScalar(R+fp.y-BOARD.H),[e1,e2]=basisAt(fp.p);for(let i=0;i<5;i++){const a=i*1.257;lwPuff(b,fp.p.clone().negate(),e1.clone().multiplyScalar(Math.cos(a)*1.6).addScaledVector(e2,Math.sin(a)*1.6),.085);}}try{ctone([[0,260],[.22,520]],{type:'sine',g:.05,vib:[10,20]});noise(.2,1800,1,.03,'bandpass');}catch(e){}}
-addEventListener('keydown',e=>{if(e.code!=='Space'||!BOARD.ride||!fp||e.repeat)return;e.preventDefault();e.stopImmediatePropagation();boardJump();},true);
+function boardJump(){if(!BOARD.ride)return;const air=BOARD.jy>0||BOARD.jv;if(air&&(BOARD.dj||0)>=BOARD.AIR)return;BOARD.dj=air?(BOARD.dj||0)+1:0;BOARD.jv=(air?Math.max(0,BOARD.jv)*.25+5:5.2)*buffMul('jump')*BOARD.JUMP;BOARD.jy=Math.max(BOARD.jy,.001);if(air){const b=fp.p.clone().multiplyScalar(R+fp.y-BOARD.H),[e1,e2]=basisAt(fp.p);for(let i=0;i<5;i++){const a=i*1.257;lwPuff(b,fp.p.clone().negate(),e1.clone().multiplyScalar(Math.cos(a)*1.6).addScaledVector(e2,Math.sin(a)*1.6),.085);}}try{ctone([[0,260],[.22,520]],{type:'sine',g:.05,vib:[10,20]});noise(.2,1800,1,.03,'bandpass');}catch(e){}}
+addEventListener('keydown',e=>{if(e.code!=='Space'||!BOARD.ride||!fp)return;BOARD.sp=1/* held: the glide wings */;if(e.repeat)return;e.preventDefault();e.stopImmediatePropagation();boardJump();},true);
 /* the hover hum: a soft, steady, futuristic drone the whole ride, quiet. Two detuned low tones and a sine an octave up through a
    gentle low-pass that opens with speed, a slow wobble, and a breath of airy noise; jumps lift its pitch a little */
 function boardHum(on){const A=audio();if(on){if(!A||!SET.vol||BOARD.snd)return;const t=A.currentTime,out=A.createGain();out.gain.value=0;out.connect(sfxGain);

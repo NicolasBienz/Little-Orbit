@@ -19,7 +19,7 @@ const PATH_GLSL=`
  vec4 pSeg(int s,int k){return texelFetch(uPs,ivec2((s&255)*4+k,s>>8),0);}
  /* the middle of a texel of the map: c in texels on the face n lies on */
  vec3 pFace(vec3 n,vec3 m,vec2 c){c=(clamp(c,0.,uPN-1.)+.5)/uPN*2.-1.;return m.x>=m.y&&m.x>=m.z?vec3(sign(n.x),c):m.y>=m.z?vec3(c.x,sign(n.y),c.y):vec3(c,sign(n.z));}
- float pD,pFw;
+ float pD,pFw,pRd;/* pRd: how clear of snow it's kept here, 1 a road's lanes (ssnGround) */
  /* one look at a material: colour + height, and the ground's normal. uv in metres, eu and ev the two ways it runs, V towards your eye */
  vec4 pLook(int m,vec2 uv,vec2 gx,vec2 gy,vec3 eu,vec3 ev,vec3 n,vec3 V,float nr,out vec3 no){float L=uPT[m].x,l=min(float(m),${PATH_LAY.length-1}.);uv/=L;gx/=L;gy/=L;
   if(nr>0.){vec2 vt=vec2(dot(V,eu),dot(V,ev))/max(dot(V,n),.30)*uPT[m].y/L*nr;vec2 u0=uv;for(int i=0;i<3;i++)uv=u0-vt*(1.-textureGrad(uPn,vec3(uv,l),gx,gy).b);}
@@ -45,9 +45,9 @@ const PATH_GLSL=`
   vec4 A=pSeg(s,0),B=pSeg(s,1);vec3 S=normalize(cross(A.xyz,B.xyz)),eu,ev;vec2 uv;
   if((f&64)!=0){vec3 e1=cross(S,A.xyz);float c=clamp(dot(n,A.xyz),-1.,1.),k=c>.9999?1.:acos(c)/sqrt(1.-c*c);uv=vec2(dot(n,e1),dot(n,S))*k*uR;eu=normalize(e1-n*dot(n,e1));ev=normalize(cross(eu,n));if(dot(ev,S)<0.)ev=-ev;}
   else{vec3 tB=pSeg(s,3).xyz;float a=dot(n,C.xyz),b=dot(n,tB),t=a/max(a-b,1e-6);uv=vec2(mix(A.w,B.w,t),asin(clamp(dot(n,S),-1.,1.))*uR);eu=normalize(mix(C.xyz,tB,clamp(t,0.,1.)));ev=S;}
-  vec4 c=pLook(m,uv,vec2(dot(dx,eu),dot(dx,ev)),vec2(dot(dy,eu),dot(dy,ev)),eu,ev,n,V,nr,no);if(uPT[m].z>1.5)pMark(int(uPT[m].z-.5),uv,float(f>>7)*.05,c);return c;}
+  vec4 c=pLook(m,uv,vec2(dot(dx,eu),dot(dx,ev)),vec2(dot(dy,eu),dot(dy,ev)),eu,ev,n,V,nr,no);if(uPT[m].z>1.5){float hw=float(f>>7)*.05;pMark(int(uPT[m].z-.5),uv,hw,c);pRd=max(pRd,smoothstep(.10,.62,hw-abs(uv.y)));}return c;}
  /* what's painted here: colour (unlit) and how much of it covers the ground; no: the normal; gd: how much to darken the ground at the edge */
- vec4 pathAt(vec3 p,vec3 w,vec3 n,vec3 tn,vec3 dx,vec3 dy,float fw,out vec3 no,out float gd){no=tn;gd=0.;vec4 R=vec4(0.);vec4 M=texture(uPm,n);float D=(M.b*255.-128.)*.01;pD=D;pFw=fw;
+ vec4 pathAt(vec3 p,vec3 w,vec3 n,vec3 tn,vec3 dx,vec3 dy,float fw,out vec3 no,out float gd){no=tn;gd=0.;pRd=0.;vec4 R=vec4(0.);vec4 M=texture(uPm,n);float D=(M.b*255.-128.)*.01;pD=D;pFw=fw;
   vec3 V=normalize(uCamP-w);float nr=uPx*(1.-smoothstep(.006,.022,fw));
   if(D>-1.25){vec3 m=abs(n);vec2 q=m.x>=m.y&&m.x>=m.z?n.yz/m.x:m.y>=m.z?n.xz/m.y:n.xy/m.z;
    /* neighbouring strokes meet along a slightly ragged line */vec2 c=(q*.5+.5)*uPN-.5+(vec2(vn3(p*9.),vn3(p*9.+31.))-.5)*.5,b=floor(c);vec2 g=c-b;int id[4];float wt[4];wt[0]=(1.-g.x)*(1.-g.y);wt[1]=g.x*(1.-g.y);wt[2]=(1.-g.x)*g.y;wt[3]=g.x*g.y;

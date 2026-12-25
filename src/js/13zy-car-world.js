@@ -22,7 +22,7 @@ vec2 cdA(float k,vec3 p,float wh){float n=cdF(p+vec3(3.1,0.,7.7)),a=min(length(v
 float rh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 /* drops on the glass: they land, swell, a few run down; the wipers take them along where they go */
 vec2 rnDrop(vec3 p,vec3 L,vec3 Q){vec2 s=vec2(p.x,p.z>.2?length(p.yz-vec2(1.,.52)):p.y)*vec2(1.,1.);if(p.z>-1.&&p.z<.2)s.x=p.z;float r=0.,hi=0.,w=0.;
- if(p.z>.2){for(int i=0;i<2;i++){vec3 c=i==0?L:Q;vec2 d=vec2(c.x-p.x,length(p.yz-c.yz));float l=length(d),a=atan(d.y,d.x)/1.62;if(l<.40&&l>.05&&a>0.&&a<1.){float ph=uRn.y,t=uRn.z>0.?(a<ph?ph-a:ph+a):(a>ph?a-ph:2.-ph-a);w=max(w,1.-smoothstep(.0,1.7,t));}}}
+ if(p.z>.2){for(int i=0;i<2;i++){vec3 c=i==0?L:Q;vec2 d=vec2(c.x-p.x,length(p.yz-c.yz));float l=length(d),a=atan(d.y,d.x)/1.62;if(l<.39&&l>.13&&a>0.&&a<1.){float ph=uRn.y,t=uRn.z>0.?(a<ph?ph-a:ph+a):(a>ph?a-ph:2.-ph-a);w=max(w,1.-smoothstep(.0,1.7,t));}}}
  for(int i=0;i<2;i++){float g=i==0?46.:25.;vec2 q=s*g+float(i)*3.7;float id=floor(q.x),sp=i==0?0.:.35+.9*rh(vec2(id,4.));q.y+=uRn.w*sp;vec2 c=floor(q),f=fract(q)-.5;float n=rh(c),u=fract(n*7.3+uRn.w*(.25+.3*n)),o=step(1.-uRn.x*(i==0?.85:.4),rh(c+9.))*(1.-w);vec2 e=f-(vec2(rh(c+2.),rh(c+5.))-.5)*.5;float R=(.16+.2*n)*smoothstep(0.,.12,u)*(1.-smoothstep(.8,1.,u)*.6),d=length(e*vec2(1.,i==0?1.:.7));float m=o*smoothstep(R,R*.72,d);r=max(r,m);hi=max(hi,m*smoothstep(R*.45,.0,length(e-vec2(-.3,.32)*R)));}
  return vec2(r,hi);}
 `;
@@ -104,7 +104,7 @@ const swingTick=dt=>{for(const[o,W]of SWG){W.t+=dt;if(W.t>2.4||!o.parent){o.quat
 let hitN=0;const hitTick=dt=>{if(SWG.size)swingTick(dt);const n=CAR.hit.n||0;if(n===hitN){CAR.v0=CAR.v;return;}hitN=n;if(!CAR.on||!n)return;let nb=null,nd=7.5;for(const[key,o]of objs.items){const l=o.position.distanceToSquared(CAR.on.o.position);if(l>9)continue;const ty=state.items[key]?.type;if((RUB.test(ty)||ty==='pine')&&l<nd){nd=l;nb=[key,o,ty];}const A=animalOf(o);if(A&&typeof A.joy==='number'){A.joy=1.3;A.vo=0;if(typeof AN!=='undefined')AN.next=0;}}if(nb){if(nb[2]==='pine'){const e=CTW.L.get(nb[0])||[...CTW.L.values()].find(e=>e.o===nb[1]);if(e){ctShake(e,.4+.6*CAR.hit.k,CAR.api.F);ctRustle(e,.8);ctShed(e,Math.round(3+8*CAR.hit.k));}}else swing(nb[1],CAR.hit.k);}};
 /* ================= trees between the camera and the car let you see it ================= */
 const _sz=new THREE.Vector2(),seeTick=()=>{const W=CTU.uCr.value;if(!own()||!fp.tp){W.z=0;return;}renderer.getDrawingBufferSize(_sz);_a.copy(CAR.on.o.position).addScaledVector(CAR.api.U,.8);const l=_a.distanceTo(camera.position);camera.updateMatrixWorld();_a.project(camera);W.set((_a.x*.5+.5)*_sz.x,(_a.y*.5+.5)*_sz.y,_sz.y*.5*2.3/(l*Math.tan(camera.fov*Math.PI/360)),Math.max(.1,l-1.9));};
-const gS=guard('see',seeTick),gG=guard('grip',()=>{CAR.gk=own()?gripNow():1;}),gD=guard('dirt',dirtTick),gR=guard('rain',rainTick),gW=guard('weather',weatherTick),gL=guard('in the way',hopLook),gH=guard('hop',hopTick),gB=guard('bump',hitTick),gU=guard('lift',liftAll);
+const gS=guard('see',seeTick),gG=guard('grip',()=>{CAR.gk=own()?1-(1-gripNow())*(CARU.on.tyr?.3:1):1;}),gD=guard('dirt',dirtTick),gR=guard('rain',rainTick),gW=guard('weather',weatherTick),gL=guard('in the way',hopLook),gH=guard('hop',hopTick),gB=guard('bump',hitTick),gU=guard('lift',liftAll);
 {const u0=updateCamera;updateCamera=function(dt){u0(dt);if(!fp||!state||flight)return;gG();gD(dt);gW(dt);gR(dt);gL(dt);gH(dt);gB(dt);};const l0=lightTick;lightTick=function(dt){gS();if(HOP.size)gU();return l0(dt);};}
 window.carLifeDev={HOP,BEINGS,add,GRIP,get inside(){return inside;}};
 }

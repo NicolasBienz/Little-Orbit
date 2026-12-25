@@ -39,7 +39,7 @@ one finished, tested piece after the other, saving after each. At the end play i
 - Work on your own branch only (it's in your prompt). Never push to `main` or `claude/elegant-bardeen-b8wglg`, open no pull request, never update the game on claude.ai: the lead does that.
 - `sh tools/items/save.sh "message"` commits and pushes your branch without the generated `game.js` and `index.html`. Save after every finished piece, the first time within half an hour: your machine can disappear.
 - `sh tools/items/sync.sh` brings in the lead's newest work: when you start, when the lead says so, and before your last test.
-- Don't edit CLAUDE.md. What the next person must know goes in the header comment of your files; the few lines CLAUDE.md needs go in your report.
+- Don't edit CLAUDE.md. What the next person must know goes in the header comment of your files, and a line or two at the end of your topic's file in `notes/` (they merge by themselves).
 
 ## Your code
 
@@ -89,7 +89,7 @@ left by rocket and come back (a real flight: `tools/lead/rfly.sh`); with a fresh
 
 1. After your plan: five lines, what you'll build. Don't wait for an answer.
 2. Each time a big piece is finished, tested and saved: what it does, so the lead can merge it. The lead merges often: keep your branch working at every save.
-3. At the end: what the player can do now from landing to the last rank, hooks in shared files, lines for CLAUDE.md, what you couldn't check, ideas left over. Then stay available for corrections.
+3. At the end: what the player can do now from landing to the last rank, hooks in shared files, what you couldn't check, ideas left over. Then stay available for corrections.
 
 Save and report often: the account's weekly limit can stop every session at any moment (until Monday 17:00 UTC), and what isn't on your branch then isn't in the game. So always finish one thing a player can use before you begin the next, the most fun first.
 

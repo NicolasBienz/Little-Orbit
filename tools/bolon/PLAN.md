@@ -24,7 +24,7 @@ Need a change in a file that isn't yours? Wrap the function from your own file, 
 - Speed: a visitor on a normal computer keeps 60 fps. One draw for many of a kind (instancing or merging), detail by distance, nothing built while you look on (build during the flight there: `bolWork`).
 - Style: 1930s rubber hose cartoon, ink outlines, Ecuador / Guayaquil. Texts in the game: short, numbers rather than descriptions, no emojis. The user calls using a thing "Interact" (right click).
 - Never edit `index.html`/`game.js` by hand; when merging and they conflict, take either and rebuild. Names at the top level are shared by every file: grep before you use one.
-- Don't touch CLAUDE.md: put the lines you'd add there in your report.
+- Don't touch CLAUDE.md: lines for whoever comes next go at the end of notes/bolon.md.
 
 ## People (N = a person, made by `pplNew(o)`, looks by `pplLook(N)`)
 

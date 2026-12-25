@@ -2,7 +2,7 @@
 
 The user's words: "add a bunch of different fire arms, lmg's, marksman rifles, sniper rifles, bazookas, pistols, shotguns, submachineguns, automatic rifles. Put a lot of different models for each, all highly detailed with their own animations, also highly detailed"
 
-Read first: CLAUDE.md (project notes, very long: grep it), tools/worlds/RULES.md (the user's rules, git, code size, speed, how a finished piece is reported: all of it counts here too), tools/items/README.md (a test browser that stays open), then 12y (the finger gun, `ENEMIES`), 13f1 (the War Zone's water weapons: hits with `aim`, `test`,
+Read first: CLAUDE.md (short) and the file of your topic in notes/, tools/worlds/RULES.md (the user's rules, git, code size, speed, how a finished piece is reported: all of it counts here too), tools/items/README.md (a test browser that stays open), then 12y (the finger gun, `ENEMIES`), 13f1 (the War Zone's water weapons: hits with `aim`, `test`,
 `hit({dmg,p,dir,k,spot,kb})`, first and third person, `st.wz`), 12s2 (`littleHeld`), 12s1 (`laReach`: where an arm can go), 12m (first-person hands, `vmRenderPass`), 12z4 (how the hands are drawn big), 13zx-tools*.js (`TGL`: tools in looks, icons), 12 (`INV`, `RECIPES`, `HOT_TOOLS`), 12v4 (`CRAFT_SEC`, `CRAFT_STAT`), 06b (`KB_ACTIONS`).
 Melee weapons are being made at the same time (tools/weapons/BRIEF.md, `WPN`, session_019CYbhSZtYaF9jtGHkaGwHS): both hook into the same places (hotbar, `littleHeld`, left click), so talk to each other.
 
