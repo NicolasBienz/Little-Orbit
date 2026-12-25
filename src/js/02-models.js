@@ -400,6 +400,8 @@ const ITEMS=[
  {id:'mlampa',name:'Arc lamp',cat:'home',th:'earth',price:220},
  {id:'clight',name:'Pendant light',cat:'home',th:'earth',price:140,over:1,ceil:1},
  {id:'cspot',name:'Ceiling light',cat:'home',th:'earth',price:110,over:1,ceil:1},
+ {id:'roadbridge',name:'Road bridge',cat:'stairs',th:'earth',price:900,bridge:true},
+ {id:'longroadbridge',name:'Long road bridge',cat:'stairs',th:'earth',price:1500,bridge:true},
  {id:'neonbridge',name:'Neon bridge',cat:'stairs',th:'cyber',price:1200,bridge:true},
  {id:'wreck',name:'Your rocket',cat:'wreck',th:'earth',price:0,make(rec){const g=new THREE.Group(),inner=new THREE.Group();if(rec&&rec.away)return g;const rk=rec&&(rec.land||rec.float)?myRocket():rocketModel('junk');inner.add(rk);g.add(inner);
    if(rec&&rec.float){rk.position.y=-.2;const ph=Math.random()*6;g.userData.anim=t=>{inner.position.y=.05*Math.sin(t*1.4+ph);inner.rotation.z=.05*Math.sin(t*.8+ph);inner.rotation.x=.04*Math.sin(t*1.1+ph);};}
