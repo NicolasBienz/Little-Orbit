@@ -337,7 +337,7 @@ function harvest(x){const d=x.def,R_=profile.res,now=Date.now(),t=x.rec.type;
   if(t==='boulder'){if(!R_.pickaxe)return toast('You need a pickaxe to break boulders · try picking up small rocks');if(PICK.tpl&&fp&&toolSwing('pickaxe',x))return;hotUse('pickaxe');spearThrust=.35;sfx('mine');R_.stone+=d.value;x.rec.t0=now;saveProfile();save();renderInv();toast(`+${d.value} stone`,true);return;}
   if(d.res){R_[d.res]+=d.value;saveProfile();x.rec.t0=now;save();toast(`+${d.value} ${d.res}`,true);return;}
   if(!cropHarvest(x.key,true))sfx('pick');let got;if(!SEED_T[t]){state.credits+=cropPays(x.rec,d);R_.food+=FOOD[t]||1;got=`+₵${cropPays(x.rec,d)} · +${FOOD[t]||1} food${foodYield(t,1)}`;}else if(x.rec.inv)got=cropBag(x.rec,1);else{const m=cropPays(x.rec,d);state.credits+=m;got=`+₵${m}`;}
-  saveProfile();x.rec.t0=Date.now();commit();toast(`${got} · ${d.crop}`,true);}
+  try{xpGain(xpGrown(d,1));}catch(e){}saveProfile();x.rec.t0=Date.now();commit();toast(`${got} · ${d.crop}`,true);}
 /* wild pines and boulders scattered over dry land, kept clear of water and builds */
 /* the market planet is a city: nothing wild grows or lies about there */
 function noNature(st){return !!(st&&st.storeV);}

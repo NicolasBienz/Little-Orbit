@@ -66,6 +66,9 @@ const check=w=>{const D=W[w],k=K(w),r0=k.r||1,s0=k.st||0,r=PW.rank(w),s=PW.star(
 PW.count=(w,key,n=1)=>{const c=K(w).c;c[key]=(c[key]||0)+n;PW.save();return c[key];};PW.n=(w,key)=>K(w).c[key]||0;
 PW.name=w=>(W[w]&&W[w].name)||worldName(w);
 PW.fair=(w,min=5)=>{const r=PW.rank(w)-1,D=W[w],n=Math.max(1,(D?D.ranks.length:10)-1),c=100*Math.pow(10,r/n)*min,q=c>2e3?100:c>500?50:10;return{cr:Math.round(c/q)*q,pts:Math.max(5,Math.round(c/7.5/5)*5)};};
+/* XP for work worth this many points: XPW.min for every minute it's meant to take at your rank (PW.fair), so all planets and ranks teach at the same pace. XPW.k: less where what you do in between (beating, digging, shifts) gives XP itself */
+const XPW={min:45,k:{sparta:.35,maze:.5,mining:.5,bolon:.3}};
+PW.xp=(w,pts)=>{const r=PW.rank(w)-1,D=W[w],n=Math.max(1,(D?D.ranks.length:10)-1);return Math.max(1,Math.round(XPW.min*(XPW.k[w]??1)*pts*7.5/(100*Math.pow(10,r/n))));};
 /* what you're given: money, materials (bag), things (storage), points */
 PW.post=(t,n=1,w)=>{const D=W[w||here()],h=here();if(h==='nhome'||h==='home'||D&&D.builds&&D.w===h){stash(t,n);try{save();renderTray();}catch(e){}return;}const B=profile.pwBox||(profile.pwBox={});B[t]=(B[t]||0)+n;PW.save();};
 function give(o,w,p){if(!o)return;if(o.cr&&!CREATIVE){state.credits=(state.credits||0)+o.cr;if(p)PW.float(p,'+'+cr(o.cr));wallet();}let bag=0;for(const k in o.res||{}){profile.res[k]=(profile.res[k]||0)+o.res[k];bag=1;}if(bag){PW.save();try{renderInv();hotSig='';renderHot();}catch(e){}}for(const t in o.item||{})PW.post(t,o.item[t],w);if(o.pts&&w)PW.pts(w,o.pts,o.cr?null:p);}
@@ -90,7 +93,7 @@ PW.step=(w,tp,n=1)=>{for(const c of K(w).b.got)if(c.tp===tp||c.id===tp){c.x=(c.x
 function handIn(w,c){let n=0;for(const k in c.need){const i=c.in||(c.in={}),q=Math.min(c.need[k]-(i[k]||0),CREATIVE?1e9:profile.res[k]||0);if(q>0){n+=q;i[k]=(i[k]||0)+q;if(!CREATIVE)profile.res[k]-=q;}}
   if(!n)return toast('You have none of it with you');PW.save();try{renderInv();hotSig='';renderHot();}catch(e){}try{sample('foley-wood-slide',{g:.4});}catch(e){}for(const k in c.need)if((c.in[k]||0)<c.need[k])return;finish(w,c);}
 function finish(w,c){const B=K(w).b,i=B.got.indexOf(c);if(i<0)return;B.got.splice(i,1);B.done++;const D=W[w],T=tpl(w,c.tp),P=c.pay||{};PW.count(w,'contracts');PW.card({t:'Contract done',n:c.t,gets:[...says(P),...(P.pts&&!CREATIVE?[`+${num(P.pts)} ${D.job||'career'}`]:[])],ic:c.ic?PW.ic(c.ic):IC.ok,acc:D.acc});
-  give(P,w);if(P.pts)xpGain(P.pts*.5);if(T&&T.end)try{T.end(c,PW.S(w));}catch(e){console.error(e);}PW.save();QST.t=0;try{sample('props-shop-bell',{g:.4});}catch(e){}paint();}
+  give(P,w);if(P.pts)xpGain(PW.xp(w,P.pts));if(T&&T.end)try{T.end(c,PW.S(w));}catch(e){console.error(e);}PW.save();QST.t=0;try{sample('props-shop-bell',{g:.4});}catch(e){}paint();}
 function drop(w,c,late){const B=K(w).b,i=B.got.indexOf(c);if(i<0)return;B.got.splice(i,1);if(c.in){for(const k in c.in)profile.res[k]=(profile.res[k]||0)+c.in[k];try{renderInv();}catch(e){}}const T=tpl(w,c.tp);if(T&&T.fail)try{T.fail(c,PW.S(w));}catch(e){console.error(e);}if(late)toast(`Too late: ${c.t}`);PW.save();QST.t=0;}
 /* ================= shop, workshop, collection ================= */
 PW.up=(w,id)=>{const D=W[w],U=D&&D.ups.find(u=>u.id===id);if(!U)return 0;return CREATIVE?U.lv.length-1:Math.min(U.lv.length-1,K(w).u[id]||0);};
