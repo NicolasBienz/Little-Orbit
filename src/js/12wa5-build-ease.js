@@ -7,7 +7,7 @@
 var EASE={at:null,sg:null,sk:'',tag:null},PGH={clip:null,L:null,it:null,done:0};
 /* ---- quiet after placing ---- */
 {const c0=commit;commit=function(){if(!fp&&pointer&&tool!=='pick'&&tool!=='look')EASE.at={x:pointer.x,y:pointer.y};return c0.apply(this,arguments);};
- const u0=updateHover;updateHover=function(){const D=EASE.gw;u0.apply(this,arguments);if(drag?.type!=='wall'){walTag();if(D){/* the pieces shown while drawing aren't needed any more */EASE.gw=null;for(const g of D.values()){g.removeFromParent();g.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});}}}else EASE.gw=drag.gw;let v=true;const a=EASE.at;if(a){if(fp||!pointer||Math.hypot(pointer.x-a.x,pointer.y-a.y)>14)EASE.at=null;else if(hover?(hover.bad||hover.why||hover.plan&&hover.plan.bad):tool==='door'||tool==='window')v=false;}ghost.visible=v;easeShow();};}
+ const u0=updateHover;updateHover=function(){const D=EASE.gw;u0.apply(this,arguments);if(drag?.type!=='wall'){walTag();if(D){/* the pieces shown while drawing aren't needed any more */EASE.gw=null;for(const g of D.values()){g.removeFromParent();g.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});}}}else EASE.gw=drag.gw;let v=true;const a=EASE.at;if(a){if(fp||!pointer||Math.hypot(pointer.x-a.x,pointer.y-a.y)>14)EASE.at=null;else if(hover?(hover.bad||hover.why||hover.plan&&hover.plan.bad):tool==='door'||tool==='window')v=false;}ghost.visible=v;easeShow();if(!fp&&!intro&&!drag&&EASE.mk!==DMV&&houseMark(2))EASE.mk=DMV;};}
 /* ---- the windows and doors of the storey you work on, whole, although its walls are lowered ---- */
 function easeShow(){const on=!fp&&!intro&&cutaway&&(tool==='window'||tool==='door')&&lvl<maxLv(),k=on?tool+lvl+'|'+DMV+viewMode:'';if(k===EASE.sk)return;EASE.sk=k;
   if(EASE.sg){EASE.sg.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});EASE.sg.removeFromParent();EASE.sg=null;}if(!on)return;const g=EASE.sg=new THREE.Group();
@@ -42,3 +42,31 @@ function walTag(txt,no){let e=EASE.tag;if(!txt||!pointer){if(e)e.hidden=true;ret
 /* the wall tool's sections, always one click away beside the belt */
 const WALL_SHORT={wood:'Wood',stone:'Stone',mod:'Modern',metal:'Metal',toon:'Cartoon',old:'Classics'};
 function wallOpts(){const S=wallSets();if(S.length<2)return'';const c=BELT.fs||'w:'+(S.find(q=>q[2].some(x=>x.id===wallStyle))||S[0])[0];return S.map(([id])=>`<button data-act="wset:${id}" class="${c==='w:'+id?'on':''}">${WALL_SHORT[id]||id}</button>`).join('');}
+/* ---- building is quick in a big house: only what really changed is made again ----
+   houseRedo() instead of rebuild() after a change to walls, floors, doors or windows: every wall and floor tile carries a line of text that says all its look depends on (its own record, openings, corners, neighbours,
+   whether it's cut low, rooms beside it); the ones whose text is still the same stay as they are. Anything new a wall's or a tile's shape depends on has to go into wallSig or floorSig.
+   houseSwap(old) is the same for undo and redo: if only the house differs, things and lots stay. */
+const _hsN=(v)=>Math.round(v*60);
+function endMap(){const M=new Map();for(const[k,w]of Object.entries(state.walls)){const t=k+w.style+(w.h||1)+(w.a||0)+(w.b??6)+(w.cv||'');for(const e of wallEnds(w)){const q=w.lot+w.l+','+e;(M.get(q)||M.set(q,[]).get(q)).push(t);}}for(const L of M.values())L.sort();return M;}
+/* its two ends, and those of its whole square when it's a shorter piece */
+function wallEnds(w){const L=[wallP(w,0),wallP(w,1)];if(w.a||w.b!=null&&w.b<6){const f={...w};delete f.a;delete f.b;L.push(wallP(f,0),wallP(f,1));}return[...new Set(L.map(p=>_hsN(p[0])+','+_hsN(p[1])))];}
+function wallSig(w,k,M){const D=doorsOn(k);let s=JSON.stringify(w)+(wallCut(w)?'c':'')+'~'+(state.walls[wk(w.lot,w.i,w.j,w.d,(w.l||0)+1)]?1:0)+'~'+(state.windows?.[k]?JSON.stringify(state.windows[k]):'')+JSON.stringify(winHoles(w))+(state.doors[k]?JSON.stringify(state.doors[k]):'')+(D?JSON.stringify(D):'')+JSON.stringify(state.lots[w.lot]?.hs||0)+'~';
+  for(const e of wallEnds(w))s+=(M.get(w.lot+w.l+','+e)||[]).join()+';';if(!isFence(w)){/* which of its faces look into a room */const o=objs.walls.get(k),q=o&&o.userData.wl?o.userData.wl.f.quaternion:null;const RT=roomTris(w.lot,w.l||0),C=curvesAt(w.lot,w.l||0);if(o&&q&&o.userData.hsT===RT&&(o.userData.hsC===C||!C.length))s+=o.userData.hsI;else{const i=wallIns(w,q||winFrameAt(w).quaternion)+'';s+=i;if(o){o.userData.hsT=RT;o.userData.hsC=C.length?C:null;o.userData.hsI=i;}}}return s;}
+/* a storey none of whose closing walls changed keeps the rooms worked out for it before; the same rooms are the same list, so its walls needn't look again */
+const _hsRooms=new Map();
+function roomsKeep(){const G=new Map(),old=new Map(_hsRooms);_hsRooms.clear();for(const[k,w]of Object.entries(state.walls))if(!isFence(w)&&(wallShut(w)||w.d===4)){const q=w.lot+'|'+(w.l||0);G.set(q,(G.get(q)||'')+k+(w.cv||'')+(w.h||'')+';');}roomCache=new Map();
+  for(const[q,sg]of G){const[lot,l]=q.split('|'),F=LF.get(lot);if(!F)continue;const sig=sg+F.w+','+F.h,o=old.get(q);if(o&&o.sig===sig){for(const[k,v]of o.L)roomCache.set(k,v);_hsRooms.set(q,o);continue;}
+    const t=roomTris(lot,+l),tk='t'+lot+'|'+l,ot=o&&o.L.find(e=>e[0]===tk)?.[1];if(ot&&ot.size===t.size&&[...t].every(x=>ot.has(x)))roomCache.set(tk,ot);const C=curvesAt(lot,+l),E=curveEnds(lot,+l);_hsRooms.set(q,{sig,L:[[tk,roomCache.get(tk)],['c'+q,C],['e'+q,E]]});}}
+function floorSig(f){return JSON.stringify(f)+(overStairs(f)?'s':'')+JSON.stringify(floorHalf(f)||0);}
+function houseRedo(){if(!state||WL.mini||typeof LND==='object'&&LND.defer)return rebuild();DMV=(DMV||0)+1;finishBlueprints();roomsKeep();const M=endMap(),hit=new Set();let n=0;
+  for(const[kind,sig]of[['walls',(r,k)=>wallSig(r,k,M)],['floors',floorSig]]){
+    for(const k of[...objs[kind].keys()])if(!state[kind][k]){hit.add(k.split('|')[0]);removeObj(kind,k);n++;}
+    for(const[k,r]of Object.entries(state[kind])){if(!LF.has(r.lot))continue;const s=sig(r,k),o=objs[kind].get(k);if(o&&o.userData.hs===s)continue;/* the first time after a full rebuild nothing is marked yet: see houseMark */if(o)removeObj(kind,k);addObj(kind,k,r);const q=objs[kind].get(k);if(q)q.userData.hs=s;hit.add(r.lot);n++;}}
+  /* a roof's gables wear the wall below */for(const[k,it]of Object.entries(state.items))if(it.type==='roof'&&hit.has(it.lot)&&objs.items.has(k)){const s=roofWallId(it)+'';const o=objs.items.get(k);if(o.userData.hsR===undefined)o.userData.hsR=houseRedo.rw?.[k]??s;if(o.userData.hsR!==s){removeObj('items',k);addObj('items',k,it);const q=objs.items.get(k);if(q)q.userData.hsR=s;}}
+  if(state.bridges&&Object.keys(state.bridges).length)rebuildSky();if(state.fills&&Object.keys(state.fills).length)rebuildFills();if(!showAll||cutaway)BLT.walk=false;/* the kit's own look at its neighbours is done already */WL.v=DMV;return n;}
+/* what stands now is as it should be: write its text on it (while you're building, a little ahead of the first change) */
+function houseMark(ms=1e9){const t=performance.now();let M=null;for(const[kind,sig]of[['walls',(r,k)=>wallSig(r,k,M||(M=houseMark.v===DMV?houseMark.m:(houseMark.v=DMV,houseMark.m=endMap())))],['floors',floorSig]])for(const[k,o]of objs[kind]){if(o.userData.hs!==undefined)continue;const r=state[kind][k];if(r)o.userData.hs=sig(r,k);if(performance.now()-t>ms)return false;}
+  houseRedo.rw=houseRedo.rw||{};for(const[k,it]of Object.entries(state.items))if(it.type==='roof')houseRedo.rw[k]=roofWallId(it)+'';return true;}
+function houseSwap(o){const same=k=>JSON.stringify(o[k]??null)===JSON.stringify(state[k]??null);if(!Object.keys({...o,...state}).every(k=>['walls','floors','doors','windows','credits','savedAt','storage','stLk','stDna'].includes(k)||same(k)))return rebuild();
+  state.items=o.items;state.lots=o.lots;for(const k of['walls','floors'])for(const[q,r]of Object.entries(state[k])){const w=o[k][q];if(w&&JSON.stringify(w)===JSON.stringify(r))state[k][q]=w;}
+  LF.clear();for(const[id,r]of Object.entries(state.lots))LF.set(id,prepLot(r));houseRedo();if(selLot)showArrows();}
