@@ -231,7 +231,7 @@ const clickable=()=>{const pn=pickPin();if(pn)return pn;const o=pickNear(pickObj
 
 function updateHover(){if(drag?.type==='pipe')return;
   if(fp||intro)return;
-  if(!pointer||drag?.type==='cam'||drag?.type==='pan'||drag?.type==='resize'||drag?.type==='lotmove'||drag?.type==='sofa'||drag?.type==='winsize')return;
+  if(!pointer||drag?.type==='cam'||drag?.type==='pan'||drag?.type==='resize'||drag?.type==='lotmove'||drag?.type==='sofa'||drag?.type==='winsize'||drag?.type==='beltpt')return;
   aim(pointer);
   if((tool==='look'||tool==='pick')){canvas.style.cursor=tool==='pick'?((selLot&&pickArrow())||pickSofaArrow()?'grab':clickable()?'pointer':wallCursor()):'';hl.visible=marker.visible=foot.visible=false;return;}
   canvas.style.cursor='';
@@ -613,7 +613,7 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
   const plain=sel.kind!=='lots'&&!rec.bp&&rec.type!=='wreck'&&rec.type!=='roof'&&rec.type!=='steps',looks=CUZ.on&&styPopOpen(sel,rec,def);if(!CUZ.on)styPopHide();objIcons(plain&&!CUZ.on?sel:null,def,rec);
   const p=$('pop');p.classList.toggle('plain',!CUZ.on);p.hidden=false;
   if(plain&&!looks&&$('popC').hidden&&![...$('popB').children].some(q=>q.offsetHeight)){p.hidden=true;if(CUZ.on){closePop();toast(`Nothing to customize on the ${def.name.toLowerCase()}`);}return;}
-  if(sel.kind==='lots'||(sel.kind==='items'&&(def.stretch||def.bedsz||def.roof))){x=-2;y=98;}/* lot and sofa menus sit in the corner so they never hide the arrows *//* lot menu sits in the corner so it never hides the arrows */
+  if(sel.kind==='lots'||(sel.kind==='items'&&(def.stretch||def.bedsz||def.roof||def.line))){x=-2;y=98;}/* lot and sofa menus sit in the corner so they never hide the arrows *//* lot menu sits in the corner so it never hides the arrows */
   popPlace(x,y);
 }
 /* room to grow a free-standing statue to size v */
@@ -665,7 +665,7 @@ if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{const p=$('pop');
 function scrBox(o){const b=new THREE.Box3().setFromObject(o);if(b.isEmpty())return null;const r=canvas.getBoundingClientRect(),q=new V3(),B={x0:1e9,x1:-1e9,y0:1e9,y1:-1e9};
   for(let i=0;i<8;i++){q.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).project(camera);if(q.z>1)return null;const x=r.left+(q.x+1)/2*r.width,y=r.top+(1-q.y)/2*r.height;B.x0=Math.min(B.x0,x);B.x1=Math.max(B.x1,x);B.y0=Math.min(B.y0,y);B.y1=Math.max(B.y1,y);}return B;}
 /* a thing's menu opens beside where you clicked and beside its floating storage and sell buttons, never under them */
-function popPlace(x,y){const p=$('pop'),w=p.offsetWidth,q=OI.el&&!OI.el.hidden&&OI.el.style.display!=='none'?OI.el.getBoundingClientRect():null;let l=x+14;if(q&&q.width){l=Math.max(l,q.right+10);if(l+w>innerWidth-8&&Math.min(x-14,q.left-10)-w>=8)l=Math.min(x-14,q.left-10)-w;}
+function popPlace(x,y){const p=$('pop'),w=p.offsetWidth,q=OI.el&&!OI.el.hidden&&OI.el.style.display!=='none'?OI.el.getBoundingClientRect():null;let l=x+14;const cor=x<0&&q&&q.width&&(q.left>w+20||q.top>y+p.offsetHeight||q.bottom<y-30);/* in the corner, where the buttons don't reach */if(!cor&&q&&q.width){l=Math.max(l,q.right+10);if(l+w>innerWidth-8&&Math.min(x-14,q.left-10)-w>=8)l=Math.min(x-14,q.left-10)-w;}
   /* Customize: beside the thing itself, so you see what you change (on the side with more room, if there's room for it at all) */
   if(CUZ.on&&popSel){const o=popSel.kind==='items'?objs.items.get(popSel.key):null,b=o&&scrBox(o);if(b&&b.x1>0&&b.x0<innerWidth){const r=innerWidth-b.x1,k=r>=w+24||r>=b.x0;l=k?Math.min(b.x1+14,innerWidth-w-8):Math.max(8,b.x0-14-w);}}
   p.style.left=Math.max(8,Math.min(l,innerWidth-w-8))+'px';p.style.top=Math.max(8,Math.min(y-24,innerHeight-p.offsetHeight-8))+'px';}
@@ -747,8 +747,8 @@ function objIconsTick(){hangTick();if(!OI.sel||!OI.el||OI.el.hidden)return;const
   if(OI.sel.kind==='windows'&&WSEL.key===OI.sel.key&&WSEL.top!=null){/* over a window's own arrows, not over its wall */_oiV.set(WSEL.top[0],WSEL.top[1]+.35,WSEL.top[2]);WSEL.g.localToWorld(_oiV);}else{_oiV.set(OI.cx,OI.top+.15,OI.cz);o.localToWorld(_oiV);}_oiV.project(camera);
   if(_oiV.z>1){OI.el.style.display='none';return;}OI.el.style.display='';{/* a tall thing's buttons stay on the screen: under the top bar, above the build menu */
     const w=OI.el.offsetWidth/2+8,h=OI.el.offsetHeight,tb=(OI.bar||(OI.bar=$('top')))?.getBoundingClientRect(),y0=(tb&&tb.height&&tb.top<20?tb.bottom:0)+h+8,y1=$('dock').offsetHeight?$('bcats').getBoundingClientRect().top-6:innerHeight-8;
-    const x=Math.max(w,Math.min((_oiV.x+1)/2*innerWidth,innerWidth-w));let y=(1-_oiV.y)/2*innerHeight;/* no room over it: under it, so they don't cover it; a thing as tall as the screen has them over its top */
-    if(y<y0){_oiV.set(OI.cx,OI.bot,OI.cz);o.localToWorld(_oiV);_oiV.project(camera);const u=(1-_oiV.y)/2*innerHeight+h+16;if(_oiV.z<1&&u>y0&&u<y1)y=u;}
+    let ox=(_oiV.x+1)/2*innerWidth,y=(1-_oiV.y)/2*innerHeight;/* over a belt's handles, not on them (12zt1e) */const bt=BHN.key&&BHN.key===OI.sel.key?bhnBox():null;if(bt){ox=bt[0];y=bt[1]-6;if(y<y0)y=bt[2]+h+10;}const x=Math.max(w,Math.min(ox,innerWidth-w));/* no room over it: under it, so they don't cover it; a thing as tall as the screen has them over its top */
+    if(!bt&&y<y0){_oiV.set(OI.cx,OI.bot,OI.cz);o.localToWorld(_oiV);_oiV.project(camera);const u=(1-_oiV.y)/2*innerHeight+h+16;if(_oiV.z<1&&u>y0&&u<y1)y=u;}
     OI.el.style.left=x+'px';OI.el.style.top=Math.max(y0,Math.min(y,y1))+'px';}}
 /* turning a selected thing (right click on it): 45° at a time; on a lot its rot is in quarter turns, out in the open
    it's the way it faces. Stairs turn 90° (their steps line up with the floor squares); paintings stay flat on their wall */

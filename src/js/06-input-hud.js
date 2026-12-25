@@ -15,10 +15,11 @@ canvas.addEventListener('pointerdown',e=>{
   if(fp&&(fp.inRocket||flight)){if(e.button===2){useClick();return;}fpDrag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};return;}
   if(fp&&LOTCAM.on&&!fp.inRocket){lotCamDown(e);return;}
   if(fp){fpDrag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};if(document.pointerLockElement!==canvas)lockPointer();else if(e.button===2)useClick();else if(e.button===0)leftUse();return;}
+  /* the handles of a selected belt (12zt1e) */if((e.button===0||e.button===2)&&tool==='pick'&&BHN.key){const h=bhnPick(e,e.button===2?q=>q.k!=='+':null),d=h&&bhnStart(h,e,e.button===2?'turn':'move');if(d){closePop();canvas.focus();try{canvas.setPointerCapture(e.pointerId);}catch(x){}pointer={x:e.clientX,y:e.clientY};drag=d;hoverKey='~';return;}}
   /* grabbing a selected sofa's end arrow keeps it selected (its menu closes, its arrows stay) */
   if(e.button===0&&tool==='pick'&&SOFA.sel){aim({x:e.clientX,y:e.clientY});const s=pickSofaArrow();if(s){const k=SOFA.sel;closePop();SOFA.sel=k;sofaShowHandles();canvas.focus();canvas.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY};drag=sofaDragStart(s);if(drag){canvas.style.cursor='grabbing';hoverKey='~';return;}}}
   if(e.button===0&&tool==='pick'&&WSEL.key){aim({x:e.clientX,y:e.clientY});const ws=pickWinArrow();if(ws){const k=WSEL.key;closePop();winSelect(k);canvas.focus();canvas.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY};drag=winDragStart(ws);if(drag){canvas.style.cursor='grabbing';hoverKey='~';return;}}}
-  const keepW=e.button!==0||e.altKey;closePop(keepW);canvas.focus();try{canvas.setPointerCapture(e.pointerId);}catch(err){}pointer={x:e.clientX,y:e.clientY};aim(pointer);
+  const keepW=e.button!==0||e.altKey;closePop(keepW);canvas.focus();try{canvas.setPointerCapture(e.pointerId);}catch(err){}pointer=btHold(e)||{x:e.clientX,y:e.clientY};aim(pointer);
   /* hold the right button on the selected thing and move the mouse: it turns (12w8d) */if(e.button===2&&rotSel&&turnOver(rotSel.key,e)){const t=turnStart(rotSel.key,e);if(t){drag=t;return;}}
   if(e.button===0&&tool==='pick'&&selLot){const side=pickArrow();if(side==='move'||side==='turn'){const g0=pickSphere();if(g0){drag={type:'lotmove',turn:side==='turn',lot:selLot,orig:JSON.parse(JSON.stringify(state.lots[selLot])),g0,ok:true,t:0};canvas.style.cursor='grabbing';hoverKey='~';return;}}if(side&&side!=='move'&&side!=='turn'){drag={type:'resize',lot:selLot,side,k:0};canvas.style.cursor='grabbing';hoverKey='~';return;}}
   if(e.button===0&&tool==='pick'){const r=ripeAt();if(r&&!clickable()){toast('Gather and harvest in the world · press B or Go back to world');return;}}
@@ -28,6 +29,7 @@ canvas.addEventListener('pointerdown',e=>{
       if(r&&g){const par=runPar(r,g),mode=par-r.a<.4?'start':r.b-par<.4?'end':'move';drag={type:'wallrun',r,mode,g0:g,sx:e.clientX,sy:e.clientY,moved:false,door:(o=>o?.userData.kind==='doors'||o?.userData.kind==='windows'?o:null)(clickable())};canvas.style.cursor=mode==='move'?'move':'ew-resize';return;}}}
   if(e.button===0&&(tool==='look'||tool==='pick')&&!e.altKey){drag={type:'pan',x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,obj:tool==='pick'?clickable():(o=>o?.userData.kind==='lots'?o:null)(clickable())};canvas.style.cursor='grabbing';return;}
   if(e.button===2&&tool==='lot'){const dir=pickSphere();if(dir){drag={type:'lotturn',dir,rot0:lotRot,sx:e.clientX,sy:e.clientY};return;}}
+  if(e.button===2){/* the end of the belt in hand turns (12zt1e) */const t=btTurnDown(e);if(t){drag=t;return;}}
   if(e.button===2||e.button===1||(e.button===0&&e.altKey)){drag={type:'cam',x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,btn:e.button};return;}
   if(e.button!==0)return;
   if(tool==='delete'){const fh=ray.intersectObject(fillG,true)[0];if(fh&&fh.distance<groundT()+2){const id=fh.object.userData.key;begin();changed();state.credits+=Math.floor(fillCost(state.fills[id])/2)+fillPaid(state.fills[id]);delete state.fills[id];rebuild();commit();toast('Connector removed',true);return;}
@@ -98,6 +100,8 @@ canvas.addEventListener('pointermove',e=>{
   if(fp&&fp.inRocket&&!fpDrag&&!fp.tp)screenHover(e.clientX,e.clientY);
   if(fp){if(fpDrag&&document.pointerLockElement!==canvas){if(flight){domeLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}if(fp.inRocket){rocketLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}if(scope){scopeLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;return;}fpLook(e.clientX-fpDrag.x,e.clientY-fpDrag.y);fpDrag.x=e.clientX;fpDrag.y=e.clientY;}return;}
   if(drag?.type==='turn'){pointer={x:e.clientX,y:e.clientY};turnMove(drag,e);return;}
+  if(drag?.type==='beltturn'){btTurnMove(drag,e);return;}
+  if(drag?.type==='beltpt'){bhnMove(drag,e);return;}
   if(drag?.type==='resize'){pointer={x:e.clientX,y:e.clientY};aim(pointer);resizePreview();return;}
   if(drag?.type==='path'){pointer={x:e.clientX,y:e.clientY};pathMove(e);return;}
   if(drag?.type==='pipe'){pointer={x:e.clientX,y:e.clientY};aim(pointer);pipeMove();return;}
@@ -115,12 +119,15 @@ canvas.addEventListener('pointermove',e=>{
     if(state.items[k]){drag=null;canvas.style.cursor='';closePop();startMove(k);if(moving){moving.drag=true;pointer={x:e.clientX,y:e.clientY};hoverKey='~';updateHover();}return;}}
   if(drag?.type==='pan'){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
     const mpp=2*cam.dist*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/canvas.clientHeight;camMove(dy*mpp*1.4/R,-dx*mpp/R);flyTo=null;}
-  pointer={x:e.clientX,y:e.clientY};
+  pointer=btHold(e)||{x:e.clientX,y:e.clientY};
 });
 canvas.addEventListener('pointerup',e=>{
   /* letting go of a thing you were dragging: place it there, the same as clicking (if it can't go there it stays with you) */
   if(!fp&&moving?.drag&&tool==='item'&&e.button===0){moving.drag=false;canvas.dispatchEvent(new PointerEvent('pointerdown',{button:0,clientX:e.clientX,clientY:e.clientY,pointerId:e.pointerId,bubbles:true}));return;}
   if(fp){if(fpDrag&&document.pointerLockElement!==canvas&&Math.hypot(e.clientX-fpDrag.sx,e.clientY-fpDrag.sy)<5){if(fp.inRocket)screenClick(e.clientX,e.clientY);else fpInteract('click');}fpDrag=null;return;}
+  if(!fp&&BT.pull&&e.button===0&&btPull(e))return;/* a belt pulled from one opening to the next */
+  if(drag?.type==='beltpt'){const d=drag;drag=null;rotSel=null;bhnEnd(d,e);return;}
+  if(drag?.type==='beltturn'){const d=drag;drag=null;if(btTurnEnd(d,e))return;drag={type:'cam',btn:2,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};}
   if(drag?.type==='turn'){const d=drag;drag=null;if(turnEnd(d,e)){rotSel=null;return;}drag={type:'cam',btn:2,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};/* no turn by hand: the ordinary right click, below */}
   /* a middle click that didn't drag drops a pin there (or removes the pin you clicked) */
   if(drag?.type==='cam'&&drag.btn===1&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5){drag=null;aim({x:e.clientX,y:e.clientY});const pn=pickPin();if(pn){removePin(pn.userData.key);toast('Pin removed');}
