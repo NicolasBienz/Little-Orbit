@@ -41,8 +41,8 @@ function lotFits(F,rec,selfKey,o={}){const l=rec.l||0,f=footRect(rec),e=1e-4,st=
   /* water pipes lie under everything and go through walls: only another pipe is in their way (12zt2) */if(ITEM_BY[rec.type]?.pipe){const k=itemKeyFor(rec);return k!==selfKey&&state.items[k]?{ok:false,why:'another pipe',f}:{ok:true,why:'',f};}
   /* walls on this storey: d 1 is the line x = i from j to j+1, d 0 the line y = j from i to i+1. One along its edge is fine */
   for(const w of Object.values(state.walls)){if(w.lot!==rec.lot||(w.l||0)!==l)continue;
-    if(w.d>1){/* a diagonal: does it pass through the inside of the footprint? */const D=WALL_DIR[w.d];let t0=0,t1=1;for(const[p,v,lo,hi]of[[w.i,D[0],f.x0+.03,f.x1-.03],[w.j,D[1],f.y0+.03,f.y1-.03]]){const a=(lo-p)/v,b=(hi-p)/v;t0=Math.max(t0,Math.min(a,b));t1=Math.min(t1,Math.max(a,b));}if(t1>t0+1e-3)return{ok:false,why:'a wall',f};continue;}
-    if(w.d===1?(w.i>f.x0+e&&w.i<f.x1-e&&w.j<f.y1-e&&w.j+1>f.y0+e):(w.j>f.y0+e&&w.j<f.y1-e&&w.i<f.x1-e&&w.i+1>f.x0+e))return{ok:false,why:'a wall',f};}
+    if(w.d>1){/* a diagonal: does it pass through the inside of the footprint? */const D=WALL_DIR[w.d];let t0=wallA(w),t1=wallB(w);for(const[p,v,lo,hi]of[[w.i,D[0],f.x0+.03,f.x1-.03],[w.j,D[1],f.y0+.03,f.y1-.03]]){const a=(lo-p)/v,b=(hi-p)/v;t0=Math.max(t0,Math.min(a,b));t1=Math.min(t1,Math.max(a,b));}if(t1>t0+1e-3)return{ok:false,why:'a wall',f};continue;}
+    if(w.d===1?(w.i>f.x0+e&&w.i<f.x1-e&&w.j+wallA(w)<f.y1-e&&w.j+wallB(w)>f.y0+e):(w.j>f.y0+e&&w.j<f.y1-e&&w.i+wallA(w)<f.x1-e&&w.i+wallB(w)>f.x0+e))return{ok:false,why:'a wall',f};}
   /* other things on the floor (not paintings, not what stands on a table); stairs also take the hole above them */
   /* paths lie under things and ceiling lights hang over them: neither takes floor room from the other */
   const ov=!!ITEM_BY[rec.type]?.over;
@@ -94,7 +94,7 @@ function hangLie(rec){const r=wallTurn(rec),b=hangBox(rec),u=hangUp(rec)+(rec.hy
   const c=itemC(rec),f=footBox(rec),th=r*Math.PI/2,hz=r%2===0,sg=Math.sign(hz?Math.cos(th):-Math.sin(th)),i=Math.floor(c[0]+1e-6),j=Math.floor(c[1]+1e-6),n=r===0?j:r===1?i:r===2?j+1:i+1;
   return{...Y,line:r+'|'+n,m:(hz?c[0]:c[1])+sg*(f.x0+f.x1)/2/T,h:(f.x1-f.x0)/2/T,key:a=>hz?wk(lot,a,n,0,l):wk(lot,n,a,1,l),cross:a=>hz?wk(lot,a,j,1,l):wk(lot,i,a,0,l)};}
 /* why it can't hang there: '' it can · 'nowall' · 'open' a door or a window in the way · 'cross' another wall · 'taken' (HANG.by = by what) */
-function hangFree(k,t0,t1,y0,y1){const w=state.walls[k];if(!w||isFence(w)||w.bp)return'nowall';const e=.06/(T*wallLen(w));
+function hangFree(k,t0,t1,y0,y1){const w=state.walls[k];if(!w||isFence(w)||w.bp||w.h&&y0<9&&y1>wallH(w)-.05)return'nowall';if(wallPart(w)){const a=wallA(w),n=wallB(w)-a;t0=(t0-a)/n;t1=(t1-a)/n;if(y0<9&&(t0<-.01||t1>1.01))return'nowall';}const e=.06/(T*wallLen(w));
   for(const q of doorsOn(k)||[])if(q.t0-e<t1&&q.t1+e>t0&&y0<q.h+.06)return'open';for(const q of winHoles(w))if(q[0]-e<t1&&q[1]+e>t0&&y0<q[3]+.06&&y1>q[2]-.06)return'open';return'';}
 function hangNear(rec,self,L,f){for(const[k,it]of Object.entries(state.items)){if(k===self||it.lot!==rec.lot||(it.l||0)!==(rec.l||0)||!ITEM_BY[it.type]?.wall||wallTurn(it)!==L.r)continue;const o=hangLie(it);if(o.line===L.line&&f(o,it))return it;}return null;}
 function hangWhy(rec,self){const L=hangLie(rec),a=L.m-L.h,b=L.m+L.h;HANG.by=null;

@@ -7,7 +7,7 @@
    Near version (WL.NEAR m) and far version are both made from the same build(): far, a box is only its front, small shapes are left out and the smallest fronts go until at most WL.FAR_T triangles a face are left. */
 var WL={by:{},NEAR:14,FAR_T:30,q:[],all:new Set(),ms:0,fr:-1,sync:0};
 var WALL_SETS=[['wood','Wood and farm'],['stone','Stone, brick and clay'],['mod','Modern'],['metal','Metal and machines'],['toon','Cartoon and magic'],['old','Classics']];
-{const PI=Math.PI,CUT=.7,TOPUP=.044;
+{const PI=Math.PI,CUT=.7,TOPUP0=.044;
 /* ================= the material of everything that isn't a picture ================= */
 const GRAINS=['none','wood','stone','plaster','metal','cloth'],GN=128;
 /* the grains: r colour (.5 = as it is), g b lean, a roughness (.5 = as it is); they repeat */
@@ -134,7 +134,7 @@ function face(S,B,Q,W,def,seed){const L=S.L,top=S.top,H=S.H,far=S.far,EPS=1e-4;l
     anim(f){if(!far)S.anims.push(f);}};
   def.build(K);if(!K._f)K.face(0,H,def.col,{n:-.01});
   /* the far version's boxes: the biggest */if(far){boxes.sort((p,q)=>q.a-p.a);const n=Math.max(0,(WL.FAR_T-10)>>1);let left=n;for(const b of boxes){const k=stations(b.r[0],b.r[1]).length-1;if(left<k)break;left-=k;C=b.c;ou=ov=0;sw=b.r[3]-b.r[2]>b.r[1]-b.r[0]?1:0;flat(b.r,b.n,.95);}sw=0;}
-  /* top edge */const jc=K._j||def.col;{const cp=K._cap||{c:jc,over:.012,h:0},low=K.cut;col(low?jc:cp.c,low?{k:.55}:{});const P=low?[[0,top],[-.08,top]]:[...(cp.h?[[0,H-cp.h]]:[[0,H]]),[cp.over,H-cp.h],[cp.over,H+TOPUP],[-.08,H+TOPUP]];
+  /* top edge */const jc=K._j||def.col;{const cp=K._cap||{c:jc,over:.012,h:0},low=K.cut,TOPUP=H>WALL_H-.01?TOPUP0:0;col(low?jc:cp.c,low?{k:.55}:{});const P=low?[[0,top],[-.08,top]]:[...(cp.h?[[0,H-cp.h]]:[[0,H]]),[cp.over,H-cp.h],[cp.over,H+TOPUP],[-.08,H+TOPUP]];
     for(let i=0;i+1<P.length;i++){const dn=P[i+1][0]-P[i][0],dy=P[i+1][1]-P[i][1],l=Math.hypot(dn,dy);if(l<1e-5)continue;const rs=low?cut(0,L,top-.01,top).map(r=>[r[0],r[1]]):[[0,L]];for(const[a,b]of rs){let q=null;for(const s of stations(a,b)){const x=vt(s,P[i][1],P[i][0],0,-dn/l,dy/l),y=vt(s,P[i+1][1],P[i+1][0],0,-dn/l,dy/l);if(q)quad(q[0],x,y,q[1]);q=[x,y];}}}
     /* its open ends */for(const i of[0,1])if(end(i)==='end'&&!low){const s=i?L:0,d=i?1:-1,p=[[-.08,H-cp.h],[cp.over,H-cp.h],[cp.over,H+TOPUP],[-.08,H+TOPUP]].map(q=>vt(s,q[1],q[0],d,0,0));i?quad(p[1],p[0],p[3],p[2]):quad(p[0],p[1],p[2],p[3]);}}
   /* open ends and the inside of openings, up to the middle of the wall (the other face does its half) */col(jc,{k:.92});sw=1;const lid=(s,y0,y1,d)=>{const e=[vt(s,y0,-.08,d,0,0,.8),vt(s,y0,0,d,0,0),vt(s,y1,0,d,0,0),vt(s,y1,-.08,d,0,0,.8)];d>0?quad(e[1],e[0],e[3],e[2]):quad(e[0],e[1],e[2],e[3]);};
@@ -144,13 +144,14 @@ const _e=new THREE.Euler(),_q=new THREE.Quaternion(),_m=new THREE.Matrix4(),_n=n
 
 /* ================= a piece of wall ================= */
 /* what meets each end of each face: the first wall you come to, turning round the end from this wall over that face; its angle says how the ends are cut */
-function corners(rec){const D=WALL_DIR[rec.d||0],l=rec.l||0,out=[];for(const e of[0,1]){const P=wallP(rec,e),u=e?[-D[0],-D[1]]:[D[0],D[1]],V=[];for(let d=0;d<4;d++){const E=WALL_DIR[d];for(const q of[1,-1]){const i=q>0?P[0]:P[0]-E[0],j=q>0?P[1]:P[1]-E[1],w=state.walls[wk(rec.lot,i,j,d,l)];if(!w||w.bp||isFence(w))continue;const v=[E[0]*q,E[1]*q];if(Math.abs(v[0]-u[0])+Math.abs(v[1]-u[1])<.01)continue;V.push(v);}}
-    out.push([1,-1].map(side=>{const n=[-D[1]*side,D[0]*side];let b=9;for(const v of V){let a=Math.atan2(v[0]*n[0]+v[1]*n[1],v[0]*u[0]+v[1]*u[1]);if(a<=.01)a+=PI*2;b=Math.min(b,a);}return b;}));}
+function corners(rec){const D=WALL_DIR[rec.d||0],l=rec.l||0,out=[];for(const e of[0,1]){const P=wallP(rec,e),u=e?[-D[0],-D[1]]:[D[0],D[1]],V=[];for(let d=0;d<4;d++){const E=WALL_DIR[d];for(const q of[1,-1]){const i=q>0?P[0]:P[0]-E[0],j=q>0?P[1]:P[1]-E[1],w=state.walls[wk(rec.lot,i,j,d,l)];if(!w||w.bp||isFence(w)||(q>0?w.a>0:w.b<6))continue;const v=[E[0]*q,E[1]*q];if(Math.abs(v[0]-u[0])+Math.abs(v[1]-u[1])<.01)continue;v.t=Math.sign((rec.h||1)-(w.h||1));V.push(v);}}
+    out.push([1,-1].map(side=>{const n=[-D[1]*side,D[0]*side];let b=9,t=0;for(const v of V){let a=Math.atan2(v[0]*n[0]+v[1]*n[1],v[0]*u[0]+v[1]*u[1]);if(a<=.01)a+=PI*2;if(v.t<0){if(b===9&&Math.abs(a-PI)<.01)b=10;continue;}if(a<b||b===10){b=a;t=v.t;}}return t>0&&b<9&&Math.abs(b-PI)>.01?20+b:b;}));}
   /* [end][side] → per side: [left end, right end] as you look at it */return[[out[0][0],out[1][0]],[out[1][1],out[0][1]]];}
-const shift=a=>a>8?()=>.08:Math.abs(a-PI)<.01?()=>0:(k=>n=>(.08+n)*k)(-1/Math.tan(a/2)),kind=a=>a>8?'end':Math.abs(a-PI)<.01?'run':a<PI?'in':'out';
+/* 9 nothing there; 10 a lower wall runs on from it: it ends flush; 20 + angle: a higher wall, this one runs up against its side */
+const shift=a=>a>20?(f=>f<PI?n=>-(.08+(.08+n)*Math.cos(f))/Math.sin(f):n=>-(.08-(.08+n)*Math.cos(f))/-Math.sin(f))(a-20):a===10?()=>0:a>8?()=>.08:Math.abs(a-PI)<.01?()=>0:(k=>n=>(.08+n)*k)(-1/Math.tan(a/2)),kind=a=>a>20?(a-20<PI-.01?'in':'run'):a>8?'end':Math.abs(a-PI)<.01?'run':a<PI?'in':'out';
 function sigOf(rec){return corners(rec).flat().map(a=>a.toFixed(2)).join()+'|'+(rec.d||0);}
 /* the shapes of a piece, near or far: a group in the wall's own frame (x along it, y up, z out of face 1) */
-function pieceGroup(rec,def,far,o={}){const L=T*wallLen(rec),H=o.H||WALL_H,top=o.top??H,holes=o.holes||[],A=o.ang||corners(rec),B=new Buf(),W=new Buf(),Q=new Map(),g=new THREE.Group(),anims=[],D=rec.d||0,along=(D===1?rec.j:rec.i)*L;
+function pieceGroup(rec,def,far,o={}){const L=T*wallLen(rec),H=o.H||wallH(rec),top=o.top??H,holes=o.holes||[],A=o.ang||corners(rec),B=new Buf(),W=new Buf(),Q=new Map(),g=new THREE.Group(),anims=[],D=rec.d||0,along=((D===1?rec.j:rec.i)+wallA(rec))*T*(D>1?Math.SQRT2:1);
   for(const f of[0,1]){const side=f?-1:1,a=A[f],parts=[],S={L,H,top,side,far,a:kind(a[0]),b:kind(a[1]),sh:[shift(a[0]),shift(a[1])],s0:f?-(along+L):along,rs:hash(rec.lot,D,D===1?rec.i:D===0?rec.j:D===2?rec.j-rec.i:rec.i+rec.j,rec.l||0,f,def.id),holes:holes.map(h=>f?[L-h[1],L-h[0],h[2],h[3]]:h),parts,anims,in:o.in&&o.in[f],
       map:f?(s,y,n,x,c,d,b)=>{b.P.push(L-s,y,-.08-n);b.N.push(-x,c,-d);}:(s,y,n,x,c,d,b)=>{b.P.push(s,y,.08+n);b.N.push(x,c,d);}};
     try{face(S,B,Q,W,def,hash(rec.lot,rec.i,rec.j,D,rec.l||0,f,def.id));}catch(e){if(!WL.err)WL.err={};if(!WL.err[def.id]){WL.err[def.id]=1;console.error('wall '+def.id,e);}}
@@ -160,18 +161,18 @@ function pieceGroup(rec,def,far,o={}){const L=T*wallLen(rec),H=o.H||WALL_H,top=o
 WL.piece=pieceGroup;
 /* where a piece stands */
 const frame=(rec)=>{const g=winFrameAt(rec);g.position.copy(lp(LF.get(rec.lot),...wallP(rec,0),(rec.l||0)*WALL_H));return g;};
-function wlWall(rec){const def=WL.by[rec.style],key=wk(rec.lot,rec.i,rec.j,rec.d,rec.l),low=wallCut(rec),h=low?CUT:WALL_H,g=new THREE.Group(),L=T*wallLen(rec),f=frame(rec);g.userData.cutLow=low;
+function wlWall(rec){const def=WL.by[rec.style],key=wk(rec.lot,rec.i,rec.j,rec.d,rec.l),low=wallCut(rec),h=low?CUT:wallH(rec),g=new THREE.Group(),L=T*wallLen(rec),f=frame(rec);g.userData.cutLow=low;
   const DH=(doorsOn(key)||[]).map(q=>[q.t0,q.t1,0,Math.min(q.h,h)]),HO=[...DH,...(low?[]:winHoles(rec))].map(q=>[q[0]*L,q[1]*L,q[2],q[3]]),opt={top:h,holes:HO},w={g,f,rec,def,opt,near:null,far:null,on:0,c:lp(LF.get(rec.lot),...wallP(rec,.5),(rec.l||0)*WALL_H+1.5)};g.add(f);
   g.userData.wl=w;w.sig=sigOf(rec);WL.all.add(w);show(w,1);
   const win=state.windows?.[key],door=state.doors[key];if(win&&!DH.length&&!low&&WIN_BY[win.type])g.add(makeWindow(rec,win.type,key,win,WMATS[rec.style].body));if(door&&DOOR_BY[door.type]){const dg=makeDoor(rec,door.type,h,key,door);if(door.bp&&!rec.bp)blueprintify(dg,door.bp);g.add(dg);}
   g.userData.anim=t=>{const n=w.near;if(w.on!==1||!n||!n.userData.wan)return;if(camera.position.distanceToSquared(w.c)>WL.NEAR*WL.NEAR)return;for(const a of n.userData.wan)a(t);};return g;}
 /* which version is up. first: made just now, so make the near one at once if there's time left in this frame */
 function show(w,first){const d=camera.position.distanceTo(w.c),want=WL.sync||w.near&&d<WL.NEAR+1.5||d<WL.NEAR?1:2;if(want===w.on)return;const nw=performance.now();if(nw-WL.fr>40){WL.fr=nw;WL.ms=0;}
-  if(want===1&&!w.near){if(WL.sync||WL.ms<(first?9:5)){w.near=pieceGroup(w.rec,w.def,0,w.opt);if(!w.near.userData.wan)w.g.userData.anim=null;w.f.add(w.near);WL.ms+=performance.now()-nw;dress(w,w.near);}else if(w.on===2)return;}
+  if(want===1&&!w.near){if(WL.sync||WL.ms<(first?9:5)){w.near=pieceGroup(w.rec,w.def,0,w.opt);if(!w.near.userData.wan)w.g.userData.anim=noAnim;w.f.add(w.near);WL.ms+=performance.now()-nw;dress(w,w.near);}else if(w.on===2)return;}
   const k=want===1&&w.near?1:2;if(k===2&&!w.far){w.far=pieceGroup(w.rec,w.def,1,w.opt);w.f.add(w.far);dress(w,w.far);}if(w.near)w.near.visible=k===1;if(w.far)w.far.visible=k===2;w.on=k;}
 /* made later than the rest of the wall: a plan stays a plan */
 function dress(w,o){const m=w.g.userData.bpM;if(m)o.traverse(q=>{if(q.isMesh)q.material=m;});}
-let tk=0;
+let tk=0;function noAnim(){}/* the loop keeps a list of who moves: never null there */
 WL.tick=function(dt){if((tk-=dt)>0)return;tk=.1;const l=[];for(const w of WL.all){if(!w.g.parent){if((w.gone=(w.gone||0)+1)>30)WL.all.delete(w);continue;}w.gone=0;const d=camera.position.distanceToSquared(w.c);if(w.on!==(d<WL.NEAR*WL.NEAR?1:2))l.push([d,w]);}l.sort((a,b)=>a[0]-b[0]);for(const[,w]of l)show(w);
   /* a wall next to it came or went: its ends are cut anew */if(WL.v!==DMV){WL.v=DMV;for(const[k,o]of objs.walls){const w=o.userData.wl;if(w&&state.walls[k]&&sigOf(w.rec)!==w.sig){const r=state.walls[k];removeObj('walls',k);addObj('walls',k,r);}}WL.v=DMV;}};
 {const m0=makeWall;makeWall=function(rec,gm){return !gm&&WL.by[rec.style]?wlWall(rec):m0(rec,gm);};}
