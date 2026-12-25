@@ -23,14 +23,18 @@ function footBox(rec){const def=ITEM_BY[rec.type],s=rec.sz||1;if(!def)return{x0:
 /* the small squares it covers: {x0,y0,x1,y1} in tile units, w × h squares, (dx, dy) from where it stands to their middle.
    c: where it stands (default: where it is), r: how it's turned in quarter turns */
 function footRect(rec,c,r){c=c||itemC(rec);r=r??(rec.rot||0);if(ITEM_BY[rec.type]?.pipe)return{x0:c[0]-1/6,x1:c[0]+1/6,y0:c[1]-1/6,y1:c[1]+1/6,w:1,h:1,dx:0,dy:0};
-  if(ITEM_BY[rec.type]?.stairs){const i=Math.floor(c[0]),j=Math.floor(c[1]);return{x0:i,y0:j,x1:i+1,y1:j+1,w:3,h:3,dx:0,dy:0};}
+  if(ITEM_BY[rec.type]?.stairs){const md=rec.type==='spiral',i=md?cvR(c[0]-.5):Math.floor(c[0]),j=md?cvR(c[1]-.5):Math.floor(c[1]);return{x0:i,y0:j,x1:i+1,y1:j+1,w:3,h:3,dx:0,dy:0};}
   const b=footBox(rec),th=r*Math.PI/2,cs=Math.cos(th),sn=Math.sin(th);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   for(const x of[b.x0,b.x1])for(const z of[b.z0,b.z1]){const u=(x*cs+z*sn)/T,v=(z*cs-x*sn)/T;x0=Math.min(x0,u);x1=Math.max(x1,u);y0=Math.min(y0,v);y1=Math.max(y1,v);}
   /* a few centimeters over a square's edge doesn't take the next square */
   const w=Math.max(1,Math.ceil((x1-x0)*3-.15)),h=Math.max(1,Math.ceil((y1-y0)*3-.15)),sq=ITEM_BY[rec.type]?.fac||ITEM_BY[rec.type]?.sbelt,dx=sq?0:(x0+x1)/2,dy=sq?0:(y0+y1)/2,mx=c[0]+dx,my=c[1]+dy;/* factory pieces sit centred on their squares, so belts and ports line up exactly */
   return{x0:mx-w/6,x1:mx+w/6,y0:my-h/6,y1:my+h/6,w,h,dx,dy};}
 /* where it stands when the mouse is at (gi, gj): its squares centred on the mouse, snapped to the grid, kept on the lot */
-function snapOrigin(rec,gi,gj,r,F){if(ITEM_BY[rec.type]?.stairs)return[cl(Math.floor(gi),0,F.w-1)+.5,cl(Math.floor(gj),0,F.h-1)+.5];
+/* the middle of the round tower (gi, gj) is in: curved walls of this storey that make a whole circle → [x, y, r] in tiles */
+function towerMid(lot,l,gi,gj){const G=new Map();for(const w of Object.values(state.walls))if(w.d===4&&w.lot===lot&&(w.l||0)===l&&!w.h&&!w.bp&&w.cv[2]){const q=arcOf(w),r=Math.abs(q.r),x=q.x-q.r*Math.sin(q.a),y=q.y+q.r*Math.cos(q.a),k=x.toFixed(2)+','+y.toFixed(2)+','+r.toFixed(2),g=G.get(k)||{x,y,r,a:0};g.a+=Math.abs(q.k);G.set(k,g);}
+  let b=null;for(const g of G.values())if(g.a>Math.PI*1.95&&Math.hypot(gi-g.x,gj-g.y)<g.r&&(!b||g.r<b.r))b=g;return b;}
+/* a spiral stair pointed at the middle of a round tower stands right in the middle; in one too small for a whole tile it always does */
+function snapOrigin(rec,gi,gj,r,F){if(rec.type==='spiral'){const g=towerMid(rec.lot,rec.l||0,gi,gj);if(g&&g.r>.95&&(g.r<1.45||Math.hypot(gi-g.x,gj-g.y)<.5))return[cvR(g.x),cvR(g.y)];}if(ITEM_BY[rec.type]?.stairs)return[cl(Math.floor(gi),0,F.w-1)+.5,cl(Math.floor(gj),0,F.h-1)+.5];
   const f=footRect(rec,[0,0],r),ex=cl(Math.round((gi-f.w/6)*3),0,Math.max(0,F.w*3-f.w))/3,ey=cl(Math.round((gj-f.h/6)*3),0,Math.max(0,F.h*3-f.h))/3;
   const q=v=>Math.round(v*1e6)/1e6;return[q(ex+f.w/6-f.dx),q(ey+f.h/6-f.dy)];}
 /* a thing with a back turns it to the nearest wall by itself, a microwave stands the way of the worktop under it, until you turn it by hand (ROTH; 0 again with the next thing you pick) */
