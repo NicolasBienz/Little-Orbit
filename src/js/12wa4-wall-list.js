@@ -15,4 +15,4 @@ function wallCards(B){const S=wallSets(),c=S.find(q=>'w:'+q[0]===B.fs)||S.find(q
 /* which faces of a piece look into a closed room: [face 1, face -1] */
 var _wiV=new THREE.Vector3();
 function wallIns(rec,q){const F=LF.get(rec.lot);if(!F)return[false,false];const m=wallP(rec,.5);_wiV.set(0,0,1).applyQuaternion(q);const a=_wiV.dot(F.ex)*.14/T,b=_wiV.dot(F.ez)*.14/T;return[1,-1].map(s=>inRoom(rec.lot,rec.l||0,m[0]+a*s,m[1]+b*s));}
-/* the Log cabin wall gets a real picture as well */{const d=ASSET.uri('wi_log');if(d)WALL_BY.log.icon=`background-image:url(${d})`;}
+/* the Log cabin wall gets a real picture as well */if(ASSET.has('img/wi_log'))Object.defineProperty(WALL_BY.log,'icon',{configurable:true,enumerable:true,get:()=>`background-image:url(${ASSET.uri('wi_log')})`,set(){}});
