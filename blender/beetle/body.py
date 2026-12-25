@@ -164,7 +164,7 @@ def make_door():
     g = GAP+.004; a, b = DF-g, DR+g; z = np.linspace(a, b, 15); t = np.array([0, .10, .28, .48, .66, .82, .93, .975, 1]); lo = np.stack([z, 0*z+DB+g], 1); r = .03     # below the waist
     lo[0, 1] += .003; lo[-1, 1] += .003; D = rowsof(lo, yw(z), t); D[0, 0, 0] -= .003; D[0, -1, 0] += .003; P, N = sideP(D), sideN(D); panel(DOORS, 'paint', P, N, 'acd', deep=.03)
     zt = float(np.interp(0, [0, 1], [a, a])); gl = gutline(a, b, 16, .016); F = np.array([[a, YW(a)], [a, gl[0, 1]]]); gl[0, 0] = a; gl[-1, 0] = b
-    S = [yw(np.linspace(b, a, 14)), seg(F[0], F[1], n=3), gl, seg(gl[-1], [b, YW(b)], n=7)]; P, N, I, O = ring(DOORS, DWO, S, [0, .16, .5, .84, 1]); n0 = 13; lip(DOORS, 'paint', P[-1][n0:], N[-1][n0:], P[-2][n0:], deep=room(P[-1][n0:], N[-1][n0:], .03)); lip(DOORS, 'paint', P[0], N[0], P[1], r=.006, deep=.012)
+    S = [yw(np.linspace(b, a, 14)), seg(F[0], F[1], n=3), gl, seg(gl[-1], [b, YW(b)], n=7)]; P, N, I, O = ring(DOORS, DWO, S, [0, .16, .5, .84, 1]); n0 = 13; lip(DOORS, 'paint', P[-1][n0:], N[-1][n0:], P[-2][n0:], deep=room(P[-1][n0:], N[-1][n0:], .03)); lip(DOORS, 'paint', P[0], N[0], P[1], r=.012, deep=.016, seg=3)      # the frame turns in softly to the pane: a bright line all round it
     # black rubber behind the gap, on the body
     e = np.r_[seg([DF, .30], [DF, gutz(DF)-.012], n=12), gutline(DF, DR, 16, .010)[1:], seg([DR, gutz(DR)-.012], [DR, .30], n=12)[1:], seg([DR, DB], [DF, DB], n=10)[1:]]; p, n = sideP(e), sideN(e); T = np.gradient(p, axis=0); O = unit(np.cross(T, n)); O = O*np.sign((O*(p-p.mean(0))).sum()); w = np.clip(np.linalg.norm(GUT.n(900)[None, :, [2, 1]]-e[:, None], axis=2).min(1)-.007, .003, .02)[:, None]; skin(BODY, 'black', np.array([p-O*.02-n*.012, p+O*w-n*.012]), np.array([n, n]))      # narrow along the gutter: it looked out of the pillar there
 def flange(W, a, b, n, off=0):
@@ -235,7 +235,7 @@ def halfrows(I, tol=.004):
     for l in ls[1:-1]: W.append(np.interp(l, I[:, 0], I[:, 1]))
     k = len(I)-1-int(np.argmax(I[::-1, 0] < I[-1, 0]-tol)); W.append(I[min(k+1, len(I)-2), 1]); return np.array(ls), np.array(W)
 RUB = [(-.0165, -.004), (-.0150, .0045), (-.006, .0082), (.006, .0080), (.0145, .003), (.0155, -.004)]; CHR = [(-.0024, .0101), (.0024, .0101)]      # 'wline': the thin line in it, dark grey on the user's own car, else as the trim
-RUBD = [(-.0145, -.0125), (-.0125, -.0078), (-.0085, -.0070), (-.0060, -.0085), (.0010, -.0030)]      # the door's window sits deeper, in a thin seal inside the rolled edge of the frame
+RUBQ = [(-.0135, -.004), (-.0120, .0036), (-.005, .0064), (.004, .0062), (.0100, .002), (.0110, -.004)]; RUBD = [(-.0205, -.0150), (-.0185, -.0103), (-.0145, -.0095), (-.0118, -.0112), (-.0080, -.0088)]      # the door's window sits deeper, in a thin seal inside the rolled edge of the frame
 def window_top(hole, n, rows, part=BODY):
     """a window in the top: rubber, its thin chrome line, the pane"""
     h = along(hole*[1, .5], n)/[1, .5]; P, N = TP.P(h), TP.N(h); O = outw(P, N, TP.at(hole[:, 0].mean(), 0)); O[0], O[-1] = unit(O[0]*[0, 1, 1]), unit(O[-1]*[0, 1, 1]); band(part, 'black', P, N, O, RUB); band(part, 'wline~in', P, N, O, CHR)
@@ -256,9 +256,9 @@ def make_rail():
     """the drip rail along the roof's edge, from the windscreen's foot over the door to behind the last window: it covers the gap above the door. Its upper foot lies on the roof's own skin, its ends are round"""
     e = np.array([0, .0012, .004, .009, .016, .026]); a, b = .02, GUT.L-.05; k = np.r_[a+e, np.linspace(a+.05, b-.05, 38), b-e[::-1]]; P = GUT.at(k); N = sideN(P[:, [2, 1]]); O = outw(P, N, V(.55, .75, -.35))
     u = np.clip(np.minimum(k-a, b-k)/.016, 0, 1); w = np.maximum(np.sqrt(1-(1-u)**2), .08)[:, None]; T = unit(np.gradient(P, axis=0)); F = []
-    for p, d, o, c in zip(P, T, N, w):      # the point of the roof's skin 11 mm from the edge, square to the rail
-        l = np.linspace(0, TL, 1600); l = l[np.linalg.norm(TP.at(l, 1.)-p, axis=1).argmin()]; S = TP.at(*np.meshgrid(l+np.linspace(-.13, .13, 200), 1-np.linspace(0, 1, 120)**2*.4, indexing='ij')).reshape(-1, 3)-p; q = S[(np.abs(np.linalg.norm(S, axis=1)-.011)+np.abs(S@d)*3).argmin()]
-        m = np.cross(d, q); F.append(p+q*c-unit(m)*np.sign(m@(o+V(0, .3, 0)))*.004)
+    for p, d, o, c in zip(P, T, N, w):      # the point of the roof's skin 6 mm from the edge, square to the rail, and 9 mm under it: the rail's foot dives in steeply, or it would weave in and out of the skin
+        l = np.linspace(0, TL, 1600); l = l[np.linalg.norm(TP.at(l, 1.)-p, axis=1).argmin()]; S = TP.at(*np.meshgrid(l+np.linspace(-.13, .13, 200), 1-np.linspace(0, 1, 120)**2*.4, indexing='ij')).reshape(-1, 3)-p; q = S[(np.abs(np.linalg.norm(S, axis=1)-.006)+np.abs(S@d)*3).argmin()]
+        m = np.cross(d, q); F.append(p+q*c-unit(m)*np.sign(m@(o+V(0, .3, 0)))*.009)
     R = np.array([P+w*(-O*.0080+N*.0040), P+w*(-O*.0058+N*.0080), P+w*(-O*.0018+N*.0080), P+w*(O*.0015+N*.0045), np.array(F)]); n = gnorm(R); n = n*np.sign((n*N).sum(-1).mean())
     skin(BODY, 'rail~in', np.array([P-O*(.0070*w)-N*.014, R[0]]), np.array([-O, -O])); skin(BODY, 'rail~in', R, n)
 STR = [(-.0065, 0), (-.0055, .0035), (-.002, .0062), (.002, .0062), (.0055, .0035), (.0065, 0)]
@@ -266,7 +266,7 @@ def strip(part, zy, fade=.02):
     P, N = sideP(zy), sideN(zy); N = unit(N*[1, .25, 1]); O = outw(P, N, P-V(0, 1, 0)); k = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; w = np.clip(np.minimum(k, k[-1]-k)/fade, .25, 1)[:, None]
     A = [P+O*(a*w)+N*(b*w) for a, b in STR]; nn = [O*a+N*b for a, b in ((-1, .3), (-.8, .6), (-.25, 1), (.25, 1), (.8, .6), (1, .3))]; skin(part, 'trim', np.array(A), unit(np.array(nn)))
 def make_trim():
-    window_top(WSO, 44, 14); window_top(RWO, 40, 12); window_side('doorL', DWO, 56, 14, rub=RUBD, deep=.0115); window_side(BODY, QWO, 48, 12)
+    window_top(WSO, 44, 14); window_top(RWO, 40, 12); window_side('doorL', DWO, 56, 14, rub=RUBD, deep=.0140); window_side(BODY, QWO, 48, 12, rub=RUBQ)
     g = GAP+.007; strip(BODY, yw(np.linspace(1.165, DF+g+.004, 16))); strip('doorL', yw(np.linspace(DF-g, DR+g, 14)), .008); strip(BODY, yw(np.linspace(DR-g, -1.075, 12)))
     # the quarter light's bar
     a = np.array([[.176, .970], [.157, 1.214]]); P, N = sideP(a), sideN(a); band('doorL', 'trim', P, N, outw(P, N, P-V(0, 0, 1)), [(-.009, -.0125), (-.008, -.0030), (-.002, -.0018), (-.001, -.0050), (.001, -.0050), (.002, -.0018), (.008, -.0030), (.009, -.0125)])
