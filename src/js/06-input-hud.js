@@ -130,7 +130,7 @@ canvas.addEventListener('pointerup',e=>{
   /* a right click that didn't drag turns an item or stairs you're placing by 90°; on the thing you have selected it turns
      that 45° (and it stays selected); anywhere else it puts the tool back */
   if(drag?.type==='cam'&&drag.btn===2&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5&&tool!=='look'){drag=null;
-    if(rotSel){const k=rotSel.key;rotSel=null;aim({x:e.clientX,y:e.clientY});const o=clickable();if(o&&o.userData.kind==='items'&&o.userData.key===k){const nk=rotateItem(k);const o2=objs.items.get(nk||k);if(o2)openPop(o2,e.clientX,e.clientY);return;}}if(tool==='item'){if(btBack()||pipeOut())return;rot=(rot+(ITEM_BY[itemType]?.stairs||ITEM_BY[itemType]?.quarter?2:1))%8;hoverKey='~';updateHover();return;}   /* 45° a turn (stairs 90°) */setTool('look');return;}
+    if(rotSel){const k=rotSel.key;rotSel=null;aim({x:e.clientX,y:e.clientY});const o=clickable();if(o&&o.userData.kind==='items'&&o.userData.key===k){const nk=rotateItem(k);const o2=objs.items.get(nk||k);if(o2)openPop(o2,e.clientX,e.clientY);return;}}if(tool==='item'){if(btBack()||pipeOut())return;ROTH=1;rot=(rot+(ITEM_BY[itemType]?.stairs||ITEM_BY[itemType]?.quarter?2:1))%8;hoverKey='~';updateHover();return;}   /* 45° a turn (stairs 90°) */setTool('look');return;}
   if(drag?.type==='wallrun'){const d=drag;drag=null;wallsHide();canvas.style.cursor='';clearGhost();hoverKey='~';setHint();if(d.moved){applyWallRun(d);const s=d.plan&&!d.plan.bad&&d.plan.segs[0];if(s&&state.walls[segKey(s)])selectWall(segKey(s));else if(selWall)showWallSel();}
     else if(d.door&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5){deselectLot();deselectWall();if(!sameSel(d.door))openPop(d.door,e.clientX,e.clientY);}
     else if(CUZ.on&&!d.sel){deselectLot();closePop();toast('Nothing to customize on a wall');}
@@ -189,7 +189,7 @@ addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&(k==='KeyY'||(k==='KeyZ'&&e.shiftKey))){e.preventDefault();redo();return;}
   if((e.ctrlKey||e.metaKey)&&k==='KeyZ'){e.preventDefault();if(tool==='item'&&!fp&&BT.on)btBack();/* a belt being laid: its last piece */else undo();return;}
   if(btKey(k,e)||hangKey(k,e)){e.preventDefault();return;}
-  if(k==='KeyR'&&!e.ctrlKey){if(tool==='lot')lotRot+=(e.shiftKey?-1:1)*Math.PI/36;else if(tool==='wall'&&WSZ.curve===1)cvBendTo(null);else if(tool==='paste')pasteRot+=Math.PI/12;else rot=(rot+(hover?.free?1:2))%8;hoverKey='~';}
+  if(k==='KeyR'&&!e.ctrlKey){if(tool==='lot')lotRot+=(e.shiftKey?-1:1)*Math.PI/36;else if(tool==='wall'&&WSZ.curve===1)cvBendTo(null);else if(tool==='paste')pasteRot+=Math.PI/12;else{rot=(rot+(hover?.free?1:2))%8;ROTH=1;}hoverKey='~';}
   if(k==='KeyC'&&!e.ctrlKey)toggleCut();
   if(k==='KeyV'&&!e.ctrlKey)toggleAll();
   if(!fp&&(k==='ControlLeft'||k==='ControlRight')&&(!moving||moving.copy!=null)&&(tool==='item'||tool==='door'||tool==='window')){setTool('look');toast('Done placing',true);return;}
@@ -273,7 +273,7 @@ function doAct(act){if(act==='tool:prints'){setTool('look');bprOpen();return;}co
   if((k==='item'&&tool==='item'&&itemType===v)||(k==='door'&&tool==='door'&&doorType===v)||(k==='win'&&tool==='window'&&windowType===v)||(k==='tool'&&tool===v&&v!=='look'&&!(v==='wall'&&isFence({style:wallStyle})))){setTool('look');canvas.focus();return;}
   if(k==='tool'&&v==='fence'){if(tool==='wall'&&isFence({style:wallStyle})){setTool('look');canvas.focus();return;}wallStyle=BELT.lastF||'fpicket';setTool('wall');renderTray();}else if(k==='tool'&&v==='wall'&&isFence({style:wallStyle})){wallStyle=BELT.lastW||'log';if(tool!=='wall')setTool('wall');renderTray();}
   else if(k==='tool')setTool(v);else if(k==='wset'){BELT.fs='w:'+v;renderTray();}else if(k==='lv'){LVT=v;hoverKey='~';renderTray();}else if(k==='rf'){ROOF.shape=v;ROOF.hand=1;hoverKey='~';renderTray();}else if(k==='rfm'){ROOF.mat=v;ROOF.color=null;hoverKey='~';BELT.key='';renderTray();}else if(k==='snap'){lotSnapNext();renderTray();}else if(k==='lot'){lotSize=+v;hoverKey='~';renderTray();}else if(k==='wall'){wallStyle=v;BELT[isFence({style:v})?'lastF':'lastW']=v;renderTray();}else if(k==='skyst'){skyStyle=v;renderTray();}else if(k==='floor'){floorStyle=v;renderTray();}
-  else if(k==='item'){itemType=v;rot=0;setTool('item');if(CUZ.on&&!styMore(ITEM_BY[v]))toast(`Nothing to customize on the ${ITEM_BY[v].name.toLowerCase()}`);}else if(k==='door'){doorType=v;setTool('door');}else if(k==='win'){windowType=v;setTool('window');}canvas.focus();}
+  else if(k==='item'){itemType=v;rot=0;ROTH=0;setTool('item');if(CUZ.on&&!styMore(ITEM_BY[v]))toast(`Nothing to customize on the ${ITEM_BY[v].name.toLowerCase()}`);}else if(k==='door'){doorType=v;setTool('door');}else if(k==='win'){windowType=v;setTool('window');}canvas.focus();}
 $('bPin').onclick=()=>setTool(tool==='pin'?'look':'pin');$('bUndo').onclick=()=>undo();$('bRedo').onclick=()=>redo();
 
 function arm(b,label,fn){let tm;return()=>{if(!b.classList.contains('warn')){if(label()===false)return;b.classList.add('warn');tm=setTimeout(()=>{b.classList.remove('warn');commit();},3000);return;}
