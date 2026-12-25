@@ -1,13 +1,13 @@
 """The user's orange Beetle, all of it drawn from code:   PACKDIR=folder /tmp/bl/bin/python blender/beetle/make_beetle.py --pack [--view out.jpg shot ...]
-bkit.py: the kit (surfaces as grids with true normals, turned parts, tubes, .glb) · shape.py: the body's curves and surfaces, measured from the user's photo · body.py: the outside · inside.py: the inside · this file: puts it together, works out how much light reaches every point (bake),
+bkit.py: the kit (surfaces as grids with true normals, turned parts, tubes, .glb) · shape.py: the body's curves and surfaces, measured from the user's photo · body.py: the outside · inside.py: the inside · motor.py: boot and engine · this file: puts it together, works out how much light reaches every point (bake),
 writes /tmp/beetle_raw.glb and packs it into models/deco/beetle.glb (pack.mjs: light versions; PACKDIR = a folder with node_modules, else tools/). LIST=n prints what costs most, BAKE=0 leaves the light out (quicker).
 A mesh = part~material; ~lip and ~in after it say from how near it is wanted (pack.mjs)."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from bkit import *; from shape import *; from body import *; from inside import *
+from bkit import *; from shape import *; from body import *; from inside import *; from motor import *
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 def make_all():
     make_bonnet(); make_nose(); make_top(); make_tail(); make_door(); make_sides(); make_wing(WFr, 44, None); make_wing(WRe, 40, None)
-    make_trim(); make_lamps(); make_bumper(1); make_bumper(0); make_boards(); make_rear(); make_plates(); make_wheel(); make_fit(); make_louvres(); make_under(); make_inside(); make_steer(); make_levers(); make_needle()
+    make_trim(); make_lamps(); make_bumper(1); make_bumper(0); make_boards(); make_rear(); make_plates(); make_wheel(); make_fit(); make_louvres(); make_under(); make_inside(); make_steer(); make_levers(); make_needle(); make_open()
 
 # ---------- the light: how much of it reaches each point, and what the car itself covers ----------
 _a = np.arctan2(.55, -.835); SWR = np.array([[1, 0, 0], [0, np.cos(_a), np.sin(_a)], [0, -np.sin(_a), np.cos(_a)]]); SWO = V(.33, .87, .17); WHEEL = [(.640, 1.175, 1), (-.640, 1.175, -1), (.660, -1.175, 1), (-.660, -1.175, -1)]
@@ -24,7 +24,7 @@ def bake(rays=44, near=.42):
     def tree(ok):
         A, T, o = [], [], 0
         for k in B.m:
-            if k[1].split('~')[0] in ('glass', 'lens') or not ok(k[0]): continue
+            if k[1].split('~')[0] in ('glass', 'lens') or k[1].endswith('~fine') or not ok(k[0]): continue      # small things would leave blotches on the big plain parts behind them
             P, _, t, _ = B.join(k)
             for R, q, m in copies(k[0]): X = P@R.T+q; X = X*[-1, 1, 1] if m else X; A.append(X); T.append(t+o); o += len(X)
         return BVHTree.FromPolygons(np.concatenate(A).tolist(), np.concatenate(T).tolist(), all_triangles=True)
@@ -40,9 +40,11 @@ def bake(rays=44, near=.42):
                     h = t.ray_cast(s, Vector(d), 4.)[3]
                     if h is None: far += 1
                     elif h < near: hid += (1-h/near)**1.2
-                far /= rays; hid /= rays; c = sum(t.ray_cast(Vector(X[j]+n*.004+V(0, .012, 0)), Vector(u), 3.)[3] is not None for u in sky); v = seen[key] = (np.clip(1-1.05*hid, .12, 1)*(.52+.48*min(1, far/.42)), 1. if c > 3 or k[0] == 'wh' else 0.)
+                far /= rays; hid /= rays; c = sum(t.ray_cast(Vector(X[j]+n*.004+V(0, .012, 0)), Vector(u), 3.)[3] is not None for u in sky); v = seen[key] = (np.clip(1-1.05*hid, .12, 1)*(.60+.40*min(1, far/.42)), 1. if c > 3 or k[0] == 'wh' else 0.)
             o[j] = v
         if flat: o[:, 0] = 1
+        if k[1].split('~')[0] in ('paint', 'wing'): w = ((X-X*[0, 0, .6]-V(0, .7, 0))*M).sum(1) > 0; o[w, 0] = 1-(1-o[w, 0])*.30; o[w, 1] = 0      # big smooth skins, few points: the game's own shading does it there
+        if k[1] == 'cloth': o[:, 0] = np.maximum(o[:, 0], .58)      # its edges lie behind one another: no smudges there
         o[:, 0] *= S; out[k] = o
     return out
 def export(raw='/tmp/beetle_raw.glb'):

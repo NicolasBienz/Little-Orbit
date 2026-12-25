@@ -60,9 +60,9 @@ function atxWork(ms){if(ATX.made||ATX.dead)return;const J=ATX.job||(ATX.job=atxB
 {const w0=atlWork;atlWork=function(ms){w0(ms);if(ATL.done&&SEAC.done)atxWork(ms==null?60:ms);};}
 /* ---- what's within reach ---- the nearest, the one you look at counts for more */
 function atxNear(){if(!fp||!ATX.made||fp.inRocket||fp.dive||fp.hs||fp.sit||flight||VIT.down||GNT.held||ATL.ride||SEAC.on)return null;const me=atxMe(_axD),d=camera.getWorldDirection(_axC),c=camera.position;let b=null,bs=1e9;
-  const see=q=>{if(q.on&&!q.on())return;const l=q.p.distanceTo(me);if(l>(q.r||2.1))return;const v=_axA.copy(q.p).sub(c),k=v.lengthSq()>1e-6?v.normalize().dot(d):1,s=l*.35+(1-k)*(q.w??9);if(s<bs){bs=s;b=q;}};
+  const see=q=>{if(q.on&&!q.on())return;const l=q.p.distanceTo(me);if(l>(q.r||2.1))return;const v=_axA.copy(q.p).sub(c),k=v.lengthSq()>1e-6?v.normalize().dot(d):1,s=l*.35+(1-k)*(q.w??9)+(q.last?50:0);/* last: only when nothing else is there to use */if(s<bs){bs=s;b=q;}};
   for(const m of ATX.near)for(const q of m.sp)see(q);for(const q of ATX.sp)see(q);return b;}
-{const r0=atlReach;atlReach=function(){const q=r0();if(!ATL.on||!ATX.made)return q;if(q&&q.k==='off')return q;if(ATX.rf!==ATX.fr){ATX.rf=ATX.fr;ATX.q=atxNear();}const a=ATX.q;return a?{k:'atx',t:typeof a.t==='function'?a.t():a.t,s:typeof a.s==='function'?a.s():a.s,q:a}:q;};
+{const r0=atlReach;atlReach=function(){const q=r0();if(!ATL.on||!ATX.made)return q;if(q&&q.k==='off')return q;if(ATX.rf!==ATX.fr){ATX.rf=ATX.fr;ATX.q=atxNear();}const a=ATX.q;if(a&&a.last&&q)return q;return a?{k:'atx',t:typeof a.t==='function'?a.t():a.t,s:typeof a.s==='function'?a.s():a.s,q:a}:q;};
  const u0=atlUse;atlUse=function(){const q=atlReach();if(q&&q.k==='atx'){ATX.rf=-1;q.q.f();return true;}return u0();};}
 /* ---- the city's song ---- seventeen steps, one note a machine; you hear the ones that run and are near. All together it's a tune */
 const ATX_SONG=[[62,'hrp'],[69,'hrp'],[74,'glk'],[72,'hrp'],[69,'flt'],[67,'hrp'],[69,'glk'],[65,'hrp'],[62,'flt'],[64,'hrp'],[67,'hrp'],[72,'glk'],[74,'hrp'],[77,'glk'],[76,'flt'],[72,'hrp'],[74,'glk']];
