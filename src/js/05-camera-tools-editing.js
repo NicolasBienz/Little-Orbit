@@ -703,11 +703,13 @@ function objIconsTick(){hangTick();if(!OI.sel||!OI.el||OI.el.hidden)return;const
   /* its top, measured in its own upright frame (cached), plus a little */
   if(OI.o!==o){OI.o=o;o.updateMatrixWorld(true);const inv=o.matrixWorld.clone().invert(),b=new THREE.Box3(),m4=new THREE.Matrix4();
     o.traverse(m=>{if(m.isMesh&&m.visible&&m.geometry){if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();b.union(m.geometry.boundingBox.clone().applyMatrix4(m4.multiplyMatrices(inv,m.matrixWorld)));}});
-    OI.top=b.isEmpty()?1:b.max.y;OI.cx=b.isEmpty()?0:(b.min.x+b.max.x)/2;OI.cz=b.isEmpty()?0:(b.min.z+b.max.z)/2;}
+    OI.top=b.isEmpty()?1:b.max.y;OI.bot=b.isEmpty()?0:b.min.y;OI.cx=b.isEmpty()?0:(b.min.x+b.max.x)/2;OI.cz=b.isEmpty()?0:(b.min.z+b.max.z)/2;}
   _oiV.set(OI.cx,OI.top+.15,OI.cz);o.localToWorld(_oiV);_oiV.project(camera);
   if(_oiV.z>1){OI.el.style.display='none';return;}OI.el.style.display='';{/* a tall thing's buttons stay on the screen: under the top bar, above the build menu */
     const w=OI.el.offsetWidth/2+8,h=OI.el.offsetHeight,tb=(OI.bar||(OI.bar=$('top')))?.getBoundingClientRect(),y0=(tb&&tb.height&&tb.top<20?tb.bottom:0)+h+8,y1=$('dock').offsetHeight?$('bcats').getBoundingClientRect().top-6:innerHeight-8;
-    OI.el.style.left=Math.max(w,Math.min((_oiV.x+1)/2*innerWidth,innerWidth-w))+'px';OI.el.style.top=Math.max(y0,Math.min((1-_oiV.y)/2*innerHeight,y1))+'px';}}
+    const x=Math.max(w,Math.min((_oiV.x+1)/2*innerWidth,innerWidth-w));let y=(1-_oiV.y)/2*innerHeight;/* no room over it: under it, so they don't cover it; a thing as tall as the screen has them over its top */
+    if(y<y0){_oiV.set(OI.cx,OI.bot,OI.cz);o.localToWorld(_oiV);_oiV.project(camera);const u=(1-_oiV.y)/2*innerHeight+h+16;if(_oiV.z<1&&u>y0&&u<y1)y=u;}
+    OI.el.style.left=x+'px';OI.el.style.top=Math.max(y0,Math.min(y,y1))+'px';}}
 /* turning a selected thing (right click on it): 45° at a time; on a lot its rot is in quarter turns, out in the open
    it's the way it faces. Stairs turn 90° (their steps line up with the floor squares); paintings stay flat on their wall */
 function rotateItem(key,to,deg){const rec=state.items[key],def=rec&&ITEM_BY[rec.type];if(!def||rec.bp)return false;/* to: the record already turned by deg degrees by hand (turnRec, 12w8d) */
