@@ -1,0 +1,2 @@
+(()=>{window.GP=(x,z,stop=.8)=>{const r=GO(mcP(x,z),stop,60);return(r.ok?'ok ':'STUCK ')+JSON.stringify(mcXZ(fp.p).map(a=>+a.toFixed(1)));};window.GM=(id,stop=1.8)=>{const N=MCW.by[id];let r='';for(let i=0;i<3;i++){r=GP(N.x,N.z,stop);if(r[0]==='o')break;}LOOKAT(mcV(N.x,N.z,(N.y||0)+.9));window.SNAP(3);return r;};
+window.SPT=()=>MC.sp.map(s=>s.k+':'+(s.p?mcXZ(s.p.clone().normalize()).map(a=>a.toFixed(0)).join():'')).join(' ');return 1;})()

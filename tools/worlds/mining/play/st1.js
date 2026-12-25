@@ -1,0 +1,1 @@
+(()=>{const S=mcS();S.met=1;profile.res.pickaxe=1;Object.assign(profile.res,{copper:30});PW.count('mining','ore_copper',30);PW.count('mining','ore',30);PW.count('mining','contracts',1);RUNQ(1);const a=SAY();profile.res.coal=8;RUNQ(1);const r=GS('furnace');return a+'\n'+r+' '+SAY();})()
