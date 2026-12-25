@@ -457,7 +457,19 @@ function showArrows(){
    const disc=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.06,28),moveMat);g.add(disc);
    for(let k=0;k<4;k++){const c=new THREE.Mesh(CONE,arrowMat);c.scale.set(.2,.3,.2);const a=k*Math.PI/2;c.position.set(Math.cos(a)*.62,0,Math.sin(a)*.62);c.rotation.set(0,0,0);c.quaternion.setFromUnitVectors(new V3(0,1,0),new V3(Math.cos(a),0,Math.sin(a)));g.add(c);}
    g.userData.side='move';g.renderOrder=3;g.traverse(m=>m.renderOrder=3);arrows.add(g);}
+  /* turning handle: a round arrow off the lot's corner */
+  {const base=lp(F,F.w,F.h,.35),up=lotUp(F,F.w,F.h,.35),x=F.ex.clone().add(F.ez);x.addScaledVector(up,-x.dot(up)).normalize();const g=new THREE.Group();
+   g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,new V3().crossVectors(x,up)));g.position.copy(base).addScaledVector(x,.95);
+   g.add(new THREE.Mesh(new THREE.CylinderGeometry(.68,.68,.04,28),turnMat));const A=Math.PI*1.68,t=new THREE.Mesh(new THREE.TorusGeometry(.44,.085,8,32,A),moveMat);t.rotation.x=-Math.PI/2;g.add(t);
+   const c=new THREE.Mesh(CONE,moveMat),d=new V3(-Math.sin(A),0,-Math.cos(A));c.scale.set(.3,.36,.3);c.position.set(Math.cos(A)*.44,0,-Math.sin(A)*.44).addScaledVector(d,.1);c.quaternion.setFromUnitVectors(new V3(0,1,0),d);g.add(c);
+   g.userData.side='turn';g.traverse(m=>m.renderOrder=3);g.children[0].renderOrder=2.9;arrows.add(g);}
 }
+/* a lot turned about its middle, everything on it with it (degrees) */
+const turnMat=new THREE.MeshBasicMaterial({color:0x14112b,depthTest:false,transparent:true,opacity:.6});
+function lotTurnRec(L,deg){const c=new V3(...L.c).normalize(),ex=new V3(...L.ex).applyAxisAngle(c,deg*Math.PI/180);ex.addScaledVector(c,-ex.dot(c)).normalize();return{...L,ex:ex.toArray()};}
+const lotAngle=(L,g)=>{const c=new V3(...L.c).normalize(),x=new V3(...L.ex),z=new V3().crossVectors(c,x),d=g.clone().normalize();return Math.atan2(d.dot(z),d.dot(x))*180/Math.PI;};
+/* its menu's two buttons and R */
+function lotTurnBy(id,deg){const L=state.lots[id];if(!L)return;const rec=lotTurnRec(L,deg);if(!lotValid(rec,id))return toast('No room to turn it that way');begin();changed();clearNature(rec);state.lots[id]=rec;rebuild();commit();selLot=id;showArrows();}
 /* moving a lot: everything on it is stored relative to the lot, so it all comes along */
 function moveRec(orig,g0,g1){const q=new THREE.Quaternion().setFromUnitVectors(g0,g1),c=new V3(...orig.c).normalize().applyQuaternion(q),ex=new V3(...orig.ex).applyQuaternion(q);
   ex.addScaledVector(c,-ex.dot(c)).normalize();return{...orig,c:c.toArray(),ex:ex.toArray()};}
@@ -480,11 +492,11 @@ let lotMid=null;function lotMidLine(g){if(!lotMid)return;const[a,b]=lotMid,P=[];
 /* the selected lot, lined up with its nearest neighbour's middle (its menu's button) */
 function lotCentre(id){const L=state.lots[id],rec=snapLotRec(L,id,'mid');if(!L||!lotMid){return toast('There\'s no other lot near enough to line up with');}if(!lotValid(rec,id)){lotMid=null;return toast('No room there · something is in the way of lining up the middles');}
   begin();changed();clearNature(rec);state.lots[id]=rec;rebuild();commit();selectLot(id);lotMidLine(arrows);lotMid=null;toast('Lined up middle to middle',true);}
-function lotMovePreview(d){const g1=pickSphere();if(!g1)return;let rec=moveRec(d.orig,d.g0,g1);if(lotSnap)rec=snapLotRec(rec,d.lot);d.rec=rec;d.ok=lotValid(rec,d.lot);
-  const now=performance.now();if(now-d.t<90)return;d.t=now;state.lots[d.lot]=rec;rebuild();showArrows();if(lotSnap==='mid')lotMidLine(arrows);moveMat.color.set(d.ok?0xffd23f:0xff4040).multiplyScalar(1.3);}
+function lotMovePreview(d){const g1=pickSphere();if(!g1)return;let rec=d.turn?lotTurnRec(d.orig,-(d.deg=Math.round((((lotAngle(d.orig,d.g0)-lotAngle(d.orig,g1))%360+540)%360-180)/5)*5)):moveRec(d.orig,d.g0,g1);if(d.turn)setHint(`${Math.abs(d.deg)}°`);if(lotSnap&&!d.turn)rec=snapLotRec(rec,d.lot);d.rec=rec;d.ok=lotValid(rec,d.lot);
+  const now=performance.now();if(now-d.t<90)return;d.t=now;state.lots[d.lot]=rec;rebuild();showArrows();if(lotSnap==='mid'&&!d.turn)lotMidLine(arrows);moveMat.color.set(d.ok?0xffd23f:0xff4040).multiplyScalar(1.3);}
 function lotMoveEnd(d){moveMat.color.set(0xffd23f).multiplyScalar(1.3);
   if(!d.rec||!d.ok){state.lots[d.lot]=d.orig;rebuild();showArrows();if(d.rec)toast('Lots need open, dry ground · keep clear of water, other lots and things');return;}
-  state.lots[d.lot]=d.orig;begin();changed();clearNature(d.rec);state.lots[d.lot]=d.rec;rebuild();commit();showArrows();toast('Lot moved',true);}
+  state.lots[d.lot]=d.orig;begin();changed();clearNature(d.rec);state.lots[d.lot]=d.rec;rebuild();commit();showArrows();if(d.turn){if(d.deg)toast(`Lot turned ${Math.abs(d.deg)}°`,true);}else toast('Lot moved',true);}
 function selectLot(id){selLot=id;showArrows();}
 function deselectLot(){selLot=null;arrows.clear();}
 /* ---------- a selected wall, Sims style: the whole straight wall glows inside a bright frame, with handles on the floor:
@@ -582,7 +594,7 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
   if(sel.kind==='items'&&(def.stretch||def.bedsz)&&!rec.bp)sofaSelect(sel.key);else sofaDeselect();if(sel.kind==='windows')winSelect(sel.key);else winDeselect();
   const pal=CUZ.on&&sel.kind!=='lots'&&def.colors,cur=pal?col(rec,pal):0;$('popC').hidden=!pal;
   $('popC').innerHTML=pal?pal.map(c=>`<button data-c="${c}" style="background:${hex(c)}" class="${c===cur?'on':''}" aria-label="Colour ${hex(c)}"></button>`).join(''):'';
-  if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Drag the blue arrows to make it bigger or smaller${CREATIVE?'':` · ${LOT_STONE} stone a square`}</p><button data-p="bprint">Copy blueprint</button><button data-p="lotmid" title="Its middle on the middle line of the nearest lot">⌖ Centre it on the nearest lot</button><button data-p="snapmode">${LOT_SNAP_T[lotSnap||'']}</button><button data-p="rmlot" class="warnb">Remove lot</button>`;}
+  if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:14px;color:var(--mut)">Blue arrows: size · yellow: move and turn${CREATIVE?'':` · ${LOT_STONE} stone a square`}</p><button data-p="bprint">Copy blueprint</button> <span class="lotTurn"><button data-p="lotL" aria-label="Turn left 15 degrees">Turn −15°</button><button data-p="lotR" aria-label="Turn right 15 degrees">Turn +15°</button></span><button data-p="lotmid" title="Its middle on the middle line of the nearest lot">⌖ Centre it on the nearest lot</button><button data-p="snapmode">${LOT_SNAP_T[lotSnap||'']}</button><button data-p="rmlot" class="warnb">Remove lot</button>`;}
   else if(rec.bp){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${rec.bp.alien?'The alien helper is building this.':`Blueprint · still needs ${needTxt(bpLeft(rec.bp))||'nothing'}. Walk up to it in the world and click it to add materials, or pay the alien.`}</p>${rec.bp.alien?'':alienReady()?`<button data-p="alien">Pay the alien ₵${fmt(alienPrice(sel.kind,rec))} · he builds it in 1 min</button>`:`<p style="margin:4px 0;font-size:13px;color:var(--mut)">The alien helper needs ${alienWants()} before he can build. Give it to him in the world.</p>`}<button data-p="cancelbp" class="warnb">Cancel blueprint</button>`;}
   else if(rec.type==='wreck'){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Upgrade it from inside: walk up to it and right click it, then Repairs on its screen. It can't be sold or stored. Drag it to move it.</p>`;}
   else if(rec.type==='rkpark'){$('popB').innerHTML=rkparkPop(sel,rec);rkparkPopWire(sel,rec);}
@@ -775,6 +787,7 @@ $('pop').addEventListener('click',e=>{
   if(p==='pin'){closePop();const d=objDir(sel);if(d)addPin(d,sel.kind==='lots'?'Lot':popInfo(sel)?.def?.name);return;}
   if(p==='col'||p==='row'){growLot(sel.key,p==='col');const o=objs.lots.get(sel.key);if(o)openPop(o,parseFloat($('pop').style.left)-14,parseFloat($('pop').style.top)+24);return;}
   if(p==='lotmid'){closePop();lotCentre(sel.key);return;}
+  if(p==='lotL'||p==='lotR'){lotTurnBy(sel.key,p==='lotL'?15:-15);return;}
   if(p==='snapmode'){lotSnapNext();b.textContent=LOT_SNAP_T[lotSnap||''];return;}
   if(p==='rmlot'){if(!armed2(b,'Sure? Click again'))return;closePop();removeLot(sel.key);return;}
   closePop();
