@@ -30,7 +30,7 @@ def one(id,k):
                 if ev("''+!!state.%s['%s']"%(kind,o['key']))=='true':ok=1;break
             if not ok:bad.append(kind+' '+o['key']+' '+ev("TL.slice(-1)[0]"))
     print('  doors, windows',J('BH.cnt()'))
-    L=sorted(J("BH.list('items')"),key=lambda o:(1 if o['roof'] else 0,o['l'],o['top']))
+    L=sorted(J("BH.list('items')"),key=lambda o:(1 if o['roof'] else 0,o['l'],o['top'],-(o['ar'] or 0)))
     for o in L:
         if o['roof']:
             ev("BH.view(%d);setView('all');setTool('look');doAct('tool:roof');STEP(2);1"%o['l'])
@@ -48,7 +48,11 @@ def one(id,k):
     ev('BH.looks()')
     ev("setTool('look');STEP(4);1");c=J('BH.cnt()');print('  all in',c,'credits',c0,'>',c[5]);print('  still asked:',ev('BH.left()'));print('  not placed:',bad or 'nothing')
     if ev('BH.left()')=='[]':
-        do(['key','b'],['step',4]);ev("PW.open('store','board');STEP(2);1");c1=J('state.credits');r=do(['press','[data-f^="pw-in"]'],['step',6]);print('  handed over',r,c1,'>',J('state.credits'));ev('PW.close();STEP(40);1')
-    else:print('  ',ev('BH.missing()'));do(['key','b'],['step',4])
+        do(['key','b'],['step',4]);ev("BH.client();STEP(30,.05);BH.client();STEP(6,.05);1");print('  in front of the client:',ev("(ncbReach()||{s:()=>'nothing'}).s()"));c1=J('state.credits');do(['right',640,360],['step',8])
+        for _ in range(4):
+            if ev("''+!!(dlg&&dlg.ans&&document.querySelector('#dlg button'))")=='true':break
+            do(['right',640,360],['step',8])
+        r=do(['key','1'],['step',10]);print('  handed over',r,c1,'>',J('state.credits'),ev("(TL.slice(-2)).join(' | ')"),'lot',ev("state.lots[BH.lot()].owner"));ev('STEP(60,.05);1')
+    else:print('  ',ev('BH.missing()'),ev('BH.where(9)'),[(o['t'],o['x'],o['y'],o['rot']) for o in L]);do(['key','b'],['step',4])
 for a in sys.argv[2:]:
     i,k=a.split(':');one(i,int(k))
