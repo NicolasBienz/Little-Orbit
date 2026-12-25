@@ -2271,7 +2271,8 @@ const hideAll=()=>{if(hoverKey){hoverKey='';clearGhost();}hl.visible=marker.visi
 function setHL(F,i0,j0,i1,j1,bad){const l=[];for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)l.push([i,j]);hl.geometry.dispose();hl.geometry=lotGeo(F,l,lvl*WALL_H+.07,false,2);hlMat.color.set(bad?0xff3355:0x19f0ff).multiplyScalar(.6);hl.visible=true;}
 function placeMarker(F,gi,gj){marker.position.copy(lp(F,gi,gj,lvl*WALL_H+.07));marker.quaternion.setFromUnitVectors(new V3(0,1,0),lotUp(F,gi,gj,lvl*WALL_H));marker.visible=true;}
 /* the pieces a drag from (si, sj) to (ci, cj) lays: along the squares' lines, or corner to corner across them; the first and last one shorter when the length steps say so (12wa2) */
-function wallPath(d){if(WSZ.curve)return cvPath(d);const di=d.ci-d.si,dj=d.cj-d.sj,ai=Math.abs(di),aj=Math.abs(dj),fi=d.si%1!==0,fj=d.sj%1!==0,lay=(D,line,a,b)=>runSegs({lot:d.lot,d:D,l:lvl},line,a,b);d.end=null;
+function wallPath(d){if(WSZ.curve===3){/* Shape: Room = the four walls of a rectangle, from corner to corner */const a=Math.round(d.si),b=Math.round(d.sj),c=Math.round(d.ci),e=Math.round(d.cj),L=(D,line,p,q)=>runSegs({lot:d.lot,d:D,l:lvl},line,Math.min(p,q),Math.max(p,q));d.end=[c,e];return[...L(0,b,a,c),...(b!==e?L(0,e,a,c):[]),...L(1,a,b,e),...(a!==c?L(1,c,b,e):[])];}
+  if(WSZ.curve)return cvPath(d);const di=d.ci-d.si,dj=d.cj-d.sj,ai=Math.abs(di),aj=Math.abs(dj),fi=d.si%1!==0,fj=d.sj%1!==0,lay=(D,line,a,b)=>runSegs({lot:d.lot,d:D,l:lvl},line,a,b);d.end=null;
   if(!fi&&!fj&&Math.min(ai,aj)>Math.max(ai,aj)*.5){const F=LF.get(d.lot),sx=Math.sign(di),sy=Math.sign(dj),n=Math.min(wszSnap((ai+aj)/2),sx>0?F.w-d.si:d.si,sy>0?F.h-d.sj:d.sj),D=sx*sy>0?2:3,x=d.si+n*sx;
     d.end=[x,d.sj+n*sy];return lay(D,D===2?d.sj-d.si:d.sj+d.si,Math.min(d.si,x),Math.max(d.si,x));}
   if(fi||(!fj&&ai>=aj)){d.end=[d.ci,d.sj];return lay(0,d.sj,Math.min(d.si,d.ci),Math.max(d.si,d.ci));}d.end=[d.si,d.cj];return lay(1,d.si,Math.min(d.sj,d.cj),Math.max(d.sj,d.cj));}
@@ -15598,7 +15599,7 @@ function wallHigh(h){if(!selWall)return;const r=wallRun(selWall.key),K=runSegs(r
 function walPan(){let el=$('walPan');const w=!fp&&tool==='pick'&&selWall?state.walls[selWall.key]:null,on=!fp&&(tool==='wall'||!!w&&(!isFence(w)||w.d===4));if(!on){if(el&&el.classList.contains('on')){el.classList.remove('on');el._k='';}return;}
   if(!el){el=document.createElement('section');el.id='walPan';el.setAttribute('aria-label','Wall size');$('dock').parentNode.appendChild(el);el.addEventListener('pointerdown',e=>e.stopPropagation());el.addEventListener('click',e=>{const u=e.target.closest('button[data-wl]');if(u){wallStyle=u.dataset.wl;BELT.lastW=wallStyle;BELT.fs=null;hoverKey='~';renderTray();canvas.focus();return;}const b=e.target.closest('button[data-w]');if(!b)return;const[k,v]=b.dataset.w.split(':');if(k==='h'&&selWall&&tool!=='wall')wallHigh(+v);else if(k==='bend'||k==='flip')cvBendTo(k==='flip'?null:+v);else{WSZ[k]=+v;hoverKey='~';if(tool==='wall')updateHover();}walPan();});}
   const h=w?w.h||1:WSZ.h,cw=w&&w.d===4,fc=isFence(w||{style:wallStyle}),bd=cw?Math.round(w.cv[3]*180/Math.PI):WSZ.bend,k=h+'/'+WSZ.len+(w?'s':'')+(cw?'c':'')+WSZ.curve+bd+fc+(w?'':wallStyle+(profile.wlU||[]));if(el._k===k&&el.classList.contains('on'))return;el._k=k;const row=(t,k,cur)=>`<div class="wpr"><b>${t}</b><span>${[[1,'Full'],[2,'1/2'],[3,'1/3']].map(([v,n])=>`<button data-w="${k}:${v}" class="${cur===v?'on':''}" aria-pressed="${cur===v}"><i class="${k}${v}"></i>${n}</button>`).join('')}</span></div>`;
-  el.innerHTML=walHand(w)+(fc?'':row('Height','h',h))+(cw||!w&&WSZ.curve?'':fc?'':row('Length','len',WSZ.len))+(w?'':cvShapeRow())+(cw||!w&&WSZ.curve===1?cvBendRow(bd):'')+(w||fc?'':'<div class="wpr"><b>Room</b><span class="wsh"><kbd>Shift</kbd> + click a wall</span></div>');el.classList.add('on');}
+  el.innerHTML=walHand(w)+(fc?'':row('Height','h',h))+(cw||!w&&WSZ.curve?'':fc?'':row('Length','len',WSZ.len))+(w?'':cvShapeRow())+(cw||!w&&WSZ.curve===1?cvBendRow(bd):'')+(w||fc?'':'<div class="wpr"><b>Restyle</b><span class="wsh"><kbd>Shift</kbd> + click a wall</span></div>');el.classList.add('on');}
 {const r0=renderTray;renderTray=function(){const r=r0.apply(this,arguments);try{walPan();}catch(e){console.error('walPan',e);}return r;};
  const s0=selectWall;selectWall=function(){s0.apply(this,arguments);walPan();};const d0=deselectWall;deselectWall=function(){d0.apply(this,arguments);walPan();};const t0=setTool;setTool=function(){const r=t0.apply(this,arguments);walPan();return r;};}
 /* ---- small things stand on low walls as they do on tables (what may: onTopOk, 12v7). rec.y = the wall's height, rec.wt 1 = on a wall; gone or another height, and they go to the storage ---- */
@@ -15645,7 +15646,7 @@ function cvBendTo(K){const w=tool!=='wall'&&selWall?state.walls[selWall.key]:nul
   begin();changed();for(const q of r.cv)cvDrop(segKey(q));wallsPay(N);for(const q of N)state.walls[segKey(q)]=q;autoRoof([w.lot],w.l||0);doorsFix();houseRedo();commit();selectWall(segKey(N[0]));walPan();}
 function cvWheel(e){if(tool!=='wall'||fp||WSZ.curve!==1||drag?.type!=='wall')return false;/* up = more bend, whichever side it's on; R turns it over */const i=CV_BENDS.indexOf(Math.abs(WSZ.bend));WSZ.bend=(Math.sign(WSZ.bend)||1)*CV_BENDS[Math.max(0,Math.min(CV_BENDS.length-1,i+(e.deltaY>0?-1:1)))];hoverKey='~';updateHover();walPan();return true;}
 const cvIco=K=>{const k=K*Math.PI/180,c=20,r=c/2/Math.sin(k/2),s=r*(1-Math.cos(k/2)),y=12+s/2;return`<svg width="28" height="24" viewBox="0 0 28 24" aria-hidden="true"><path d="M4 ${y.toFixed(1)}A${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 24 ${y.toFixed(1)}" fill="none" stroke="#0c0914" stroke-width="7"/><path d="M4 ${y.toFixed(1)}A${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 24 ${y.toFixed(1)}" fill="none" stroke="#e9e3d5" stroke-width="4"/></svg>`;};
-const cvShapeRow=()=>`<div class="wpr"><b>Shape</b><span>${[[0,'Straight',cvIco(.1)],[1,'Curved',cvIco(90)],[2,'Round','<svg width="28" height="24" viewBox="0 0 28 24" aria-hidden="true"><circle cx="14" cy="12" r="7.5" fill="none" stroke="#0c0914" stroke-width="7"/><circle cx="14" cy="12" r="7.5" fill="none" stroke="#e9e3d5" stroke-width="4"/></svg>']].map(([v,n,i])=>`<button data-w="curve:${v}" class="${WSZ.curve===v?'on':''}" aria-pressed="${WSZ.curve===v}">${i}${n}</button>`).join('')}</span></div>`;
+const cvShapeRow=()=>`<div class="wpr"><b>Shape</b><span class="wbd">${[[0,'Straight',cvIco(.1)],[3,'Room','<svg width="28" height="24" viewBox="0 0 28 24" aria-hidden="true"><path d="M5.5 5.5h17v13h-17Z" fill="none" stroke="#0c0914" stroke-width="7"/><path d="M5.5 5.5h17v13h-17Z" fill="none" stroke="#e9e3d5" stroke-width="4"/></svg>'],[1,'Curved',cvIco(90)],[2,'Round','<svg width="28" height="24" viewBox="0 0 28 24" aria-hidden="true"><circle cx="14" cy="12" r="7.5" fill="none" stroke="#0c0914" stroke-width="7"/><circle cx="14" cy="12" r="7.5" fill="none" stroke="#e9e3d5" stroke-width="4"/></svg>']].map(([v,n,i])=>`<button data-w="curve:${v}" class="${WSZ.curve===v?'on':''}" aria-pressed="${WSZ.curve===v}">${i}${n}</button>`).join('')}</span></div>`;
 const cvBendRow=b=>`<div class="wpr"><b>Bend<svg class="wwh" width="20" height="26" viewBox="0 0 20 26" role="img" aria-label="Mouse wheel"><rect x="2" y="2" width="16" height="22" rx="8" fill="#e9e3d5" stroke="#0c0914" stroke-width="2"/><rect x="8" y="5.5" width="4" height="8" rx="2" fill="#7ff6ff" stroke="#0c0914" stroke-width="1.6"/></svg></b><span class="wbd">${[30,60,90,120,180].map(v=>`<button data-w="bend:${v}" class="${Math.abs(b)===v?'on':''}" aria-pressed="${Math.abs(b)===v}">${cvIco(v)}${v}°</button>`).join('')}<button data-w="flip:1" class="${b<0?'on':''}" aria-label="Bend it the other way"><svg width="28" height="24" viewBox="0 0 28 24" aria-hidden="true"><path d="M4 9Q14 -1 24 9M4 15Q14 25 24 15" fill="none" stroke="#0c0914" stroke-width="6"/><path d="M4 9Q14 -1 24 9M4 15Q14 25 24 15" fill="none" stroke="#e9e3d5" stroke-width="3"/></svg><span>Flip <kbd>R</kbd></span></button></span></div>`;
 /* ---- rooms ---- */
 /* the curved walls of a storey that close rooms, each as a line of points */
@@ -17209,14 +17210,16 @@ function osrStop(fade=.6){if(!OSR.on||!OSR.w)return;const A=OSR.ctx,t=A.currentT
 var MMUS={src:null,g:null,on:false};const MMUS_LOOP=36*3*60/84,MMUS_VOL=.55;
 function mmusWant(){return !!(typeof intro!=='undefined'&&intro&&intro.menu&&SET.vol);}
 function mmusTick(){const want=mmusWant();const A=actx;if(!A||A.state!=='running'){if(want&&!A)return;if(!A)return;}
-  if(want&&!MMUS.on){const b=smpLoad('music-menu-flute');if(!b)return;/* still decoding */
+  if(want&&!MMUS.on){const b=mmusGet();if(!b)return;/* still decoding */
     const s=A.createBufferSource(),g=A.createGain();s.buffer=b;s.loop=true;s.loopStart=0;s.loopEnd=Math.min(MMUS_LOOP,b.duration);g.gain.value=0;s.connect(g).connect(musGain);
     const t=A.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(MMUS_VOL,t+2.5);s.start(t);MMUS.src=s;MMUS.g=g;MMUS.on=true;}
   else if(!want&&MMUS.on){const t=A.currentTime,s=MMUS.src,g=MMUS.g;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+2.2);try{s.stop(t+2.3);}catch(e){}MMUS.on=false;MMUS.src=MMUS.g=null;}}
 setInterval(()=>{try{mmusTick();}catch(e){}},200);
 /* the first click or key press on the title creates the audio context, so the music can begin right away */
-addEventListener('pointerdown',()=>{if(mmusWant()){try{audio();actx&&actx.resume&&actx.resume();smpLoad('music-menu-flute');}catch(e){}}},{capture:true});
-addEventListener('keydown',()=>{if(mmusWant()){try{audio();actx&&actx.resume&&actx.resume();smpLoad('music-menu-flute');}catch(e){}}},{capture:true});
+/* its file (1.2 MB) lets the models go first that Play waits for (02): on a slow line it starts a few seconds later instead of holding you up */
+var mmusOk=false;function mmusGet(){if(!mmusOk){if(window.modelsPending||typeof PLAY_M==='undefined'||!PLAY_M.every(n=>MODEL[n]))return null;mmusOk=true;}return smpLoad('music-menu-flute');}
+addEventListener('pointerdown',()=>{if(mmusWant()){try{audio();actx&&actx.resume&&actx.resume();mmusGet();}catch(e){}}},{capture:true});
+addEventListener('keydown',()=>{if(mmusWant()){try{audio();actx&&actx.resume&&actx.resume();mmusGet();}catch(e){}}},{capture:true});
 /* the menu rocket's engine, quiet, under the music: a low background rumble while it cruises on the title screen, a little
    stronger while it comes down to land after Play; it dies away once you're on the ground. Take-off keeps its own (12) */
 var MENG={on:false};
@@ -29612,7 +29615,10 @@ function psConfirm(){const P=PSC;if(!P.sel.length||!P.on||P.c)return;psSet(P.sel
   P.page='done';P.dirty=true;P.c=P.t;P.tip=1;psPickHide();try{sample('shimmer-short-soft',{g:.9});}catch(e){}try{canvas.focus();}catch(e){}}
 /* after the landing (or the first crash): a reminder of what you got */
 function psAfterToast(){if(!PSC.tip)return;PSC.tip=0;setTimeout(()=>{try{toast(`${psWhat()}${psStyles().length===1&&!psAll()?' is yours':''} · press K for the skill tree`,true);}catch(e){}},7000);}
-{const f0=playFromTitle;playFromTitle=function(){if(playHold(playFromTitle))return;{const l=$('lostCard');if(l)l.hidden=true;}if(intro&&intro.menu&&!PSC.on&&psNeed()&&intro.rk&&intro.rk.getObjectByName('Hull')){
+/* the cockpit, its bird and the film's asteroid come right after the title (02): Play waits for them, on the title, and says so */
+var PLAY_M=['ck_low','ck_up','roadrunner','asteroid'],playW=0;
+function playWait(){if(PLAY_M.every(n=>MODEL[n])){if(playW){playW=0;saveNote('');}return false;}modelAsk(...PLAY_M);if(!playW){playW=1;const f=()=>{if(playW)PLAY_M.every(n=>MODEL[n])?playFromTitle():setTimeout(f,120);};setTimeout(f,120);setTimeout(()=>{if(playW)saveNote('Getting the rocket ready…');},400);}return true;}
+{const f0=playFromTitle;playFromTitle=function(){if(playHold(playFromTitle))return;if(playWait())return;{const l=$('lostCard');if(l)l.hidden=true;}if(intro&&intro.menu&&!PSC.on&&psNeed()&&intro.rk&&intro.rk.getObjectByName('Hull')){
     $('title').hidden=true;document.body.classList.remove('title');try{tiCredClose();}catch(e){}psCockStart(f0);return;}return f0.apply(this,arguments);};$('tiPlay').onclick=()=>modeGo(false);$('tiCre').onclick=()=>modeGo(true);}
 {const f0=introUpdate;introUpdate=function(dt){if(intro&&intro.cock&&PSC.on)return psCockUpdate(intro,dt);return f0(dt);};}
 {const f0=endIntro;endIntro=function(){if(PSC.on)psCockAbort();const r=f0.apply(this,arguments);psAfterToast();return r;};$('introSkip').onclick=function f(){homeFill();if(modelHold()){setTimeout(()=>intro&&f(),200);return;}endIntro();};}
@@ -35963,7 +35969,7 @@ var rslMake,rstLot,rslMap,rslDoors;
    (home, nhome; one lot a planet, more rooms on that lot count as the one diner: a kitchen of its own, say). The names float over the rooms while building (#rmTags).
    Saved on the lot: state.lots[id].rm = [{x, y (a point in the room, in tiles), n name, d 1 = diner, h how many storeys high the room is: 2, 3, or 9 = open to the sky (none = 1)}]; whatever makes a new record of a lot has to take rm along (resized, shiftLot, growLot below). The room is whatever closed space that point is in now, so walls can be moved.
    rmTri(x,y) → 'i,j,t', the quarter tile (as roomTris, 05) · rmCells(lot,x,y) → Set of them, or null when it's open · rmDiner(lot) → all of the diner's, or null · rmLot() → the lot of this planet's diner · rmMid(set) → its middle, in tiles. Look: z-restaurant.css */
-/* How high a room is (the row Height in its panel): the floors over it go (rmHigh) and don't come by themselves again.
+/* How high a room is (the row Height in its panel): the floors over it go (rmHigh) and don't come by themselves again, and its walls are built up to that height.
    rmVoid(lot,l) → quarter tiles of storey l with nothing over them, or null · rmUnder(lot,l,x,y) → in a room with a ceiling · rmCeil(lot,l) → the tiles that get one */
 var rmVoid,rmUnder,rmCeil,rmHigh;
 var rmTri,rmCells,rmDiner,rmLot,rmMid,rmOpen,rmClose,rmSet,rmPaint,RM_PAN=null;
@@ -35985,12 +35991,15 @@ rmVoid=(lot,l)=>{const L=state.lots[lot],k='v'+lot+'|'+l;if(!L||!L.rm||!L.rm.som
 rmUnder=(lot,l,x,y)=>{if(!inRoom(lot,l,x,y))return false;const V=rmVoid(lot,l);return !V||!V.has(cvSee(lot,0,x,y));};
 /* a tile that also belongs to a room beside it (round towers) keeps that room's part: floorArc (12wa3) cuts it */
 rmCeil=(lot,l)=>{const V=rmVoid(lot,l),C=roomCells(lot,l);if(!V)return C;const k='V'+lot+'|'+l;let o=roomCache.get(k);if(!o){o=C.filter(([i,j])=>{let n=0;for(let t=0;t<4;t++)if(V.has(i+','+j+','+t))n++;if(!n)return true;if(n===4&&!curvesAt(lot,l).some(c=>c.x0<i+1&&c.x1>i&&c.y0<j+1&&c.y1>j))return false;for(let a=0;a<7;a++)for(let b=0;b<7;b++)if(rmUnder(lot,l,i+.05+a*.15,j+.05+b*.15))return true;return false;});roomCache.set(k,o);}return o;};
-rmHigh=(lot,x,y,h)=>{const S=rmCells(lot,x,y),L0=state.lots[lot],was=L0&&S?(find(lot,S)||{}).h||1:h;if(was===h||!S)return;const all=new Set([...S].map(c=>c.slice(0,c.lastIndexOf(','))));begin();changed();
+rmHigh=(lot,x,y,h)=>{const S=rmCells(lot,x,y),L0=state.lots[lot],was=L0&&S?(find(lot,S)||{}).h||1:h;if(was===h||!S)return;const all=new Set([...S].map(c=>c.slice(0,c.lastIndexOf(','))));
+  /* its walls go up with it, the same as below (not those standing free in it; not for a room open to the sky) */const UP=[];roomCache=new Map();if(h>1&&h<9){const id=roomNr(lot,0,x,y);for(const k of roomWalls(lot,0,id)){const w=state.walls[k],p=wallP(w,.5),e=wallP(w,.52),z=Math.hypot(e[0]-p[0],e[1]-p[1])||1;if([-.12,.12].every(s=>roomNr(lot,0,p[0]-(e[1]-p[1])/z*s,p[1]+(e[0]-p[0])/z*s)===id))continue;for(let l=1;l<Math.min(h,maxLv());l++){if(state.walls[wk(lot,w.i,w.j,w.d||0,l)])continue;const q={...w,l};delete q.bp;delete q.pw;UP.push(q);}}
+    const wd=CREATIVE?0:wallWood(UP);if(wd>matHave('wood'))return toast(`${wallsTxt(UP.length)} need ${wd} wood · you have ${matHave('wood')}`);}
+  begin();changed();if(UP.length){wallsPay(UP);for(const q of UP)state.walls[wk(lot,q.i,q.j,q.d||0,q.l)]=q;}
   const L=state.lots[lot],A=(L.rm||[]).map(m=>({...m}));let m=A.find(m=>S.has(rmTri(m.x,m.y)));if(!m){m={x:+x.toFixed(2),y:+y.toFixed(2)};A.push(m);}if(h>1)m.h=h;else delete m.h;const B=A.filter(q=>q.n||q.d||q.h);if(B.length)L.rm=B;else delete L.rm;roomCache=new Map();
   let n=0,st=0;/* only the storeys that open now: a gallery laid by hand below them stays */for(let l=was;l<Math.min(h,maxLv());l++){const keep=new Set(rmCeil(lot,l-1).map(c=>c.join())),go=new Set([...all].filter(c=>!keep.has(c)));
     for(const c of go){const[i,j]=c.split(','),k=fk(lot,+i,+j,l),f=state.floors[k];if(!f)continue;if(f.bp)bpRefund(f.bp);else state.credits+=priceOf('floors',f);delete state.floors[k];n++;}
     /* what stood on them or hung under them */for(const[k,it]of Object.entries(state.items)){const d=ITEM_BY[it.type],q=it.l||0;if(it.lot!==lot||!d||d.wall||d.roof||isStair(it)||!go.has(Math.floor(it.i)+','+Math.floor(it.j))||!(d.ceil?q===l-1:q===l))continue;const tops=topsOn(k,it);if(it.bp)bpRefund(it.bp);else if(!d.nostash){cropStash(it);stash(it.type,beltUnits(it),it);}delete state.items[k];topsDrop(tops);st++;}}
-  for(let l=0;l<maxLv()-1;l++)if(l+1>=Math.min(was,h))n+=autoRoof([lot],l,all);rebuild();commit();if(st){renderTray();toast(`${st} thing${st>1?'s':''} put in Storage`,true);}};
+  for(let l=0;l<maxLv()-1;l++)if(l+1>=Math.min(was,h))n+=autoRoof([lot],l,all);rebuild();commit();if(UP.length&&!st)toast(`${UP.length} walls built · the room is ${h*3} m high`,true);if(st){renderTray();toast(`${st} thing${st>1?'s':''} put in Storage`,true);}};
 /* ================= a lot's labels go where the lot goes ================= */
 {const z0=resized;resized=function(id,side,k){const r=z0(id,side,k),L=state.lots[id];if(L.rm)r.rec.rm=L.rm.map(m=>({...m}));return r;};
  const s0=shiftLot;shiftLot=function(id,di,dj){const L=state.lots[id];if(L&&L.rm&&(di||dj))L.rm=L.rm.map(m=>({...m,x:m.x+di,y:m.y+dj}));return s0(id,di,dj);};
@@ -41481,7 +41490,7 @@ function homeDone(){TRD.qs=null;TRD.q.length=0;landBuilt();rebuildPicks();FAC.di
 function homeFill(){if(!TRD.q.length)return;while(TRD.q.length&&homeOne(true));if(TRD.qs)homeDone();}
 {const e0=endIntro;endIntro=function(){homeFill();return e0.apply(this,arguments);};}
 function*titleJob(){const wait=function*(s){for(const t=clock.elapsedTime+s;clock.elapsedTime<t;)yield 1;};
-  modelsFor(state);modelAsk(...MODEL_AT[here()]||[]);while(window.modelsPending)yield 1;yield*wait(.1);
+  modelAsk(...PLAY_M);modelsFor(state);modelAsk(...MODEL_AT[here()]||[]);while(window.modelsPending)yield 1;yield*wait(.1);
   if(TOON.tpl&&!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);yield;}if(TOON.av){sqzPatch(TOON.av);/* he climbs out of the window: another shader (12k) */yield;}TRD.av=TOON.av;
   /* what casts a shadow is found by the sweep of 13e, twice a second */yield*wait(.6);
   /* what stands on it: things in styles wait for their shape, which 12w8b2 makes meanwhile */for(let n=0;TRD.q.length;){if(++n>TRD.q.length){n=0;yield 1;}homeOne();yield;}if(TRD.qs===state)homeDone();
@@ -49635,8 +49644,8 @@ window.carStandIn=look=>{const g=new THREE.Group(),P={},M={o:mt(0xf26a12),k:mt(0
  g.userData.car=C;return g;};
 }
 /* ---------- the real one ---------- */
-/* [colour, rough, metal, lamp (GLOW), pattern: 1 ribs up and down, 2 ribs across, 3 leather, 4 carpet, 5 little holes, 6 a tyre, 7 a door card, 8 a seat's pleats] */
-var CAR_M={paint:[0xf26410,.15,0],rail:[0xf26410,.15,0],wing:[0xf26410,.15,0],inpaint:[0xe25a0e,.22,0],chrome:[0xe9edf0,.08,1],trim:[0xe9edf0,.08,1],black:[0x141416,.55,0],dark:[0x0b0b0d,.9,0],rubber:[0x17171a,.72,0,0,1],tyre:[0x1b1b1e,.86,0,0,6],rim:[0x141518,.38,.25],steel:[0xf26410,.20,0],metal:[0x8d9196,.36,.85],white:[0xf0efe8,.35,0],bowl:[0xf4f6f8,.10,1,'head'],bulb:[0xfff2d0,.2,0,'head'],
+/* [colour, rough, metal, lamp (GLOW), pattern: 1 ribs up and down, 2 ribs across, 3 leather, 4 carpet, 5 little holes, 6 a tyre, 7 a door card, 8 a seat's pleats; 9 painted steel, 10 a white-walled tyre, 11 wood, 12 the head lamp's glass] */
+var CAR_M={paint:[0xf26410,.15,0],rail:[0xf26410,.15,0],wing:[0xf26410,.15,0],inpaint:[0xe25a0e,.22,0],chrome:[0xe9edf0,.08,1],trim:[0xe9edf0,.08,1],black:[0x141416,.55,0],dark:[0x0b0b0d,.9,0],rubber:[0x17171a,.72,0,0,1],tyre:[0x1b1b1e,.86,0,0,6],rim:[0x141518,.38,.25],steel:[0xf26410,.20,0],metal:[0x8d9196,.36,.85],white:[0xf0efe8,.35,0],bowl:[0xf4f6f8,.10,1,'head'],bulb:[0xb5ae9c,.12,.3,'head'],
  leather:[0x3a2b21,.46,0,0,3],pleat:[0x3a2b21,.46,0,0,8],piping:[0x171210,.4,0],card:[0x3a2b21,.52,0,0,7],pad:[0x17171a,.62,0,0,3],visor:[0xe0d5bb,.65,0,0,3],case:[0x8f5c2c,.48,0,0,3],mat:[0x17171a,.78,0,0,1],boot:[0x17171a,.7,0],strap:[0x17171b,.75,0],tread:[0xb4b8bb,.34,.8,0,1],
  paper:[0xf4b52e,.55,0,'dash'],redk:[0xbf2a1c,.4,0],ivory:[0xe6dcc4,.3,0],turq:[0x2fb8ae,.25,0],wood:[0xb27a42,.42,0,0,11],caseB:[0x3b8c88,.5,0,0,3],lstrap:[0x4b2e1a,.5,0,0,3],board:[0xf6eeda,.16,0],board2:[0xf26410,.16,0],gild:[0xe0a93c,.16,1],sign:[0xfff3cf,.35,0,'dash'],taxi:[0xffffff,.35,0,'dash'],duck:[0xf8c81c,.30,0],beak:[0xf07414,.35,0],
  emblem:[0xffffff,.25,.3],radio:[0xffffff,.35,0,'dash'],domelens:[0xf4efe0,.35,0,'dome'],
@@ -49749,7 +49758,7 @@ vec3 carGrey(vec3 c,float k){return mix(vec3(dot(c,vec3(.25,.60,.15))),c,k);}
 /* how high (metres) the fine pattern stands, and what it does to the colour */
 float carH=0.,carD=1.;
 void carPat(float k,float f){
- if(k>8.5&&k<9.5)return;if(k>10.5){float q=1.-smoothstep(.002,.010,f),a=carN(vec3(vOp.xy*150.,vOp.z*5.)),b=carN(vec3(vOp.xy*420.+7.,vOp.z*9.));carD=mix(.92,(.62+.50*a)*(1.-.35*smoothstep(.62,.86,b)),q);return;}float ww=0.;if(k>9.5){k=6.;ww=1.;}
+ if(k>8.5&&k<9.5)return;if(k>11.5){/* the head lamp's glass: fine upright ribs, a smooth rim */carH=.0008*sin(vOp.x*1260.)*(1.-smoothstep(.0009,.0034,f))*smoothstep(.0750,.0715,length(vec2(abs(vOp.x)-.520,vOp.y-.598)));return;}if(k>10.5){float q=1.-smoothstep(.002,.010,f),a=carN(vec3(vOp.xy*150.,vOp.z*5.)),b=carN(vec3(vOp.xy*420.+7.,vOp.z*9.));carD=mix(.92,(.62+.50*a)*(1.-.35*smoothstep(.62,.86,b)),q);return;}float ww=0.;if(k>9.5){k=6.;ww=1.;}
  if(k<1.5){float a=vOp.x*503.;carH=.0011*sin(a);carH*=1.-smoothstep(.002,.006,f);}
  else if(k<2.5){carH=.0007*sin(vOp.y*900.)*(1.-smoothstep(.001,.0035,f));}
  else if(k<3.5){float q=1.-smoothstep(.0006,.0022,f);if(q>0.)carH=.00022*q*carN(vOp*620.);}
@@ -49776,7 +49785,7 @@ vec4 carArt(vec3 X,vec3 Y){if(uC2.w<1.5){float a=clamp((vOp.y-carBelt(vOp))/(fwi
 const WCS=`const vec3 carWC[4]=vec3[4](${CARM.wheel.map(([x,z])=>`vec3(${x.toFixed(3)},${CARM.r.toFixed(3)},${z.toFixed(3)})`).join()});
 `;
 function dress(m,Q,glass){m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,Q);sh.vertexShader=(HEAD+VARS+'uniform float uGl['+GLOW.length+'];uniform highp sampler2D uMt;\n'+WCS+sh.vertexShader).replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nint carI=int(aPt.x+.5);mat4 carM=uPM[carI];vec3 carN=objectNormal;objectNormal=mat3(carM)*objectNormal;')
-   .replace('#include <begin_vertex>','#include <begin_vertex>\n'+TURN+`{int f=int(aPt.y+.5),k=int(aPt.z+.5);vec4 r=texelFetch(uMt,ivec2(k,1),0);vCl=texelFetch(uMt,ivec2(k,0),0);${glass?'vCl.rgb*=aPt.w/255.;':'vCl.a=aPt.w/255.;'}vRM=vec4(r.xy,abs(carN.x)/(abs(carN.x)+length(carN.yz)),(f&32)!=0?2.:r.w);vGw=uGl[(f>>1)&15];vCv=f>63?.6:float(f&1);}
+   .replace('#include <begin_vertex>','#include <begin_vertex>\n'+TURN+`{int f=int(aPt.y+.5),k=int(aPt.z+.5);vec4 r=texelFetch(uMt,ivec2(k,1),0);vCl=texelFetch(uMt,ivec2(k,0),0);${glass?'vCl.rgb*=aPt.w/255.;':'vCl.a=aPt.w/255.;'}vRM=vec4(r.xy,abs(carN.x)/(abs(carN.x)+length(carN.yz)),(f&32)!=0?${glass?'12.':'2.'}:r.w);vGw=uGl[(f>>1)&15];vCv=f>63?.6:float(f&1);}
 vOp=position;if(carI>4&&carI<9)vOp-=carWC[carI-5];{vec3 q=(modelMatrix*vec4(transformed,1.)).xyz;vUv3=(viewMatrix*vec4(length(q)>9.?normalize(q):vec3(0.,1.,0.),0.)).xyz;}`);
   const env=THREE.ShaderChunk.envmap_physical_pars_fragment.split('envMapIntensity');let e=env[0];for(let i=1;i<env.length;i++)e+=(/getIBLIrradiance[^}]*$/.test(e)?'carEd':'carEs')+env[i];
   /* the ground's green stays out of the chrome (and mostly out of the paint): what it mirrors from below is silver */e=e.replace(/return envMapColor\.rgb \* carEs;/,'float carU=smoothstep(-.15,.4,dot(normalize(vUv3),reflect(-viewDir,normal)));return carGrey(envMapColor.rgb,mix(mix(.4,.08,carMe),mix(.9,.6,carMe),carU))*carEs*mix(mix(1.,1.45,carMe),1.,carU);');
@@ -49788,7 +49797,7 @@ vOp=position;if(carI>4&&carI<9)vOp-=carWC[carI-5];{vec3 q=(modelMatrix*vec4(tran
    .replace('#include <lights_fragment_end>','{float k=vCv>.5?.10:.5;irradiance=carGrey(irradiance,k);iblIrradiance=carGrey(iblIrradiance,k);}\n#include <lights_fragment_end>')
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(carK>.5)normal=carBump(normal,carH);')
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vGw;'+(glass?'diffuseColor.a=min(1.,diffuseColor.a+vGw*.12);':''));};
- m.customProgramCacheKey=()=>'car7'+(glass?'g':'');m.userData.envSet=1;m.envMapIntensity=1;return m;}
+ m.customProgramCacheKey=()=>'car8'+(glass?'g':'');m.userData.envSet=1;m.envMapIntensity=1;return m;}
 function mats(Q){const o=dress(new THREE.MeshStandardMaterial({map:sheet(),side:THREE.DoubleSide,shadowSide:THREE.BackSide,roughness:1,metalness:0}),Q),g=dress(new THREE.MeshStandardMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,roughness:1,metalness:0}),Q,1);o.name='car_body';g.name='car_glass';g.forceSinglePass=true;
  const d=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});d.onBeforeCompile=sh=>{sh.uniforms.uPM=Q.uPM;sh.vertexShader=(HEAD+sh.vertexShader).replace('#include <begin_vertex>','#include <begin_vertex>\nmat4 carM=uPM[int(aPt.x+.5)];'+TURN);};d.customProgramCacheKey=()=>'car3d';
  const k=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uW:{value:.0055},uPM:Q.uPM},vertexShader:HEAD+'uniform float uW;void main(){gl_Position=projectionMatrix*modelViewMatrix*uPM[int(aPt.x+.5)]*vec4(position+normalize(normal)*uW*aPt.w/255.,1.);}',fragmentShader:TOOL_INK.fragmentShader});return{o,g,d,k};}
