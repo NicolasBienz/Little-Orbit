@@ -59,13 +59,16 @@ BSU.L.ring={n:'A ring in the sink',for:['dish'],lv:0,at:[2,4],can:()=>true,
  end(){}};
 /* ---- the lights go out ---- the special shift's own (13n5j), once */
 BSU.L.cut={n:'A power cut',for:['cook','waiter'],lv:1,can:()=>true,start(S){BRC.E.cut.start(S);S.x.cuts=[0];},tick(S,e,dt){const w=S.x.dark;BRC.E.cut.tick(S,dt);if(e.was&&!S.x.dark)done(S,e);e.was=S.x.dark||w;},marks:S=>BRC.E.cut.marks(S).map(m=>({...m,sur:1})),use(S,e,m){BRC.E.cut.use(S,m);},end(){BRC.E.cut.end();}};
+/* ---- at the till ---- the customers themselves are the cashier's (13n5i: u.sp) */
+for(const[id,n,tip]of[['pig','The piggy bank',18],['bird','A parrot in line',18]])BSU.L[id]={n,for:['till'],lv:0,at:[25,70],can:()=>true,start(S,e){S.x.sp=id;S.x.nx=0;},
+ tick(S,e){const u=e.u||(e.u=S.x.Q.find(u=>u.sp===id));if(u&&u.out)done(S,e,e.won?{q:1,n:1,p:up(u.N.p,1.4),t:id==='pig'?'Oink!':'¡Lorito!',tip}:null);},marks:()=>[],use(){},end(S){S.x.sp=0;}};
 /* ---- which, and when ---- */
 const pickS=S=>{const s=BRC.S().sur||{},L=Object.entries(BSU.L).filter(([k,d])=>d.for.includes(S.id)&&d.lv<=S.lv);if(BSU.next&&BSU.L[BSU.next])return BSU.next;L.sort((a,b)=>(s[a[0]]||0)-(s[b[0]]||0)||Math.random()-.5);return L.length?L[0][0]:null;};
 const run=(S,f,...a)=>{const e=S.su;if(!e||e.done)return;try{return BSU.L[e.id][f](S,e,...a);}catch(x){e.done=1;console.error(x);try{BSU.L[e.id].end(S,e);}catch(y){}}};
-for(const id of['waiter','cook','dish','lead']){const D=BRC.D[id];if(!D)continue;const{start:s0,tick:t0,marks:m0,use:u0,end:e0}=D;
+for(const id of['waiter','cook','dish','lead','till']){const D=BRC.D[id];if(!D)continue;const{start:s0,tick:t0,marks:m0,use:u0,end:e0}=D;/* the till has no marks */
  D.start=function(S){s0.call(this,S);const n=Object.values(BRC.S().n||{}).reduce((a,b)=>a+b,0);S.sn=!S.ev&&(n>0||BSU.next)?pickS(S):null;if(S.sn){const q=BSU.L[S.sn].at||[38,85];S.sa=BSU.next?2:rnd(...q);}};
  D.tick=function(S,dt,t){t0.call(this,S,dt,t);if(S.sn&&!S.su&&S.t>S.sa&&S.left>45&&!S.ask&&!S.vb&&BSU.L[S.sn].can(S)){S.su={id:S.sn};try{BSU.L[S.sn].start(S,S.su);}catch(x){S.su.done=1;console.error(x);}}run(S,'tick',dt);if(S.su&&S.su.done&&!S.su.off){S.su.off=1;BSU.L[S.su.id].end(S,S.su);if(S.lv>=5&&!S.s2&&!BSU.next){S.s2=1;const k=pickS(S);if(k&&k!==S.sn&&id!=='dish'){S.sn=k;S.su=null;S.sa=S.t+25;}}}};
- D.marks=function(S){const M=m0.call(this,S);return(S.x.cake?M.filter(m=>!m.a||m.d&&m.d.o||id==='lead'):M).concat(run(S,'marks')||[]);};
+ D.marks=function(S){const M=m0?m0.call(this,S):[];return(S.x.cake?M.filter(m=>!m.a||m.d&&m.d.o||id==='lead'):M).concat(run(S,'marks')||[]);};
  D.use=function(S,m){if(m.sur)run(S,'use',m);else u0.call(this,S,m);};
  D.end=function(S){if(S.su&&!S.su.off){S.su.off=1;try{BSU.L[S.su.id].end(S,S.su);}catch(x){console.error(x);}}e0.call(this,S);};}
 }
