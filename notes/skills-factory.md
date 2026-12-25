@@ -66,7 +66,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - `FAC_GOODS[k].w` and `ITEM_WORTH[k]` of factory goods are getters: on Mecharis the old worths, everywhere else the home ones. Never assign them.
 - Business: `BIZ` = steps of each machine or stall; `ITEM_BY[t].price` is a getter = `bizSum(bizOwn(), steps)` = 1,500 × 1.15^n, one count over both home planets, storage and diner workers (profile.eco.b). A new earning thing goes into `BIZ`. Several at once: `bizMany([types])` is what comes on top of n × price. `bizLab` refreshes the labels under the build belt.
 - Away on another planet: Sell boxes go on at half of what they brought by themselves (`ecoTick`, profile.eco.r), the diner earns half (`awRate`).
-- Corner Store: `shpAt(k)` whose goods, `shpQuote(k,n,shop)` what n bring as the price falls, `shpSell`, `shpSwap`, `SHW` tab. All cooked dishes share one falling price (`shpKey`). A thing made in no time must not be worth much more than what's in it, or it's free money: check with /tmp-style script `instant craft profit` (every recipe without `WKB`).
+- Corner Store: `shpAt(k)` whose goods, `shpQuote(k,n,shop)` what n bring as the price falls, `shpSell`, `shpSwap`, `SHW` tab. All cooked dishes share one falling price (`shpKey`). A thing made in no time must not be worth much more than what's in it, or it's free money: compare worth and materials of every recipe without `WKB`.
 - Belt tests count pieces of ore: `ORE_PC`, `oreHas` in tools/belts/led.js.
 
 ## Computers: 13zx-computers (models), 13zy-computers (panel), css z-computers

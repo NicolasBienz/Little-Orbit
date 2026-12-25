@@ -10,13 +10,13 @@ var ECO=()=>profile.eco||(profile.eco={b:{},m:{},r:{}}),ecoGoal=(r,n=10)=>100*Ma
  var ECO_W={};for(const r of all){const k=r.g||r.id,v=val(k);if(v<1e8)ECO_W[k]=v>=100?Math.round(v/10)*10:Math.max(1,Math.round(v));}
  /* on Mecharis its own worths stand (its orders and its market are reckoned with them) */
  for(const k in FAC_GOODS){const g=FAC_GOODS[k],w0=g.w,h=RAW[k]??ECO_W[k];if(h==null)continue;const mc=MCF_GOODS[k]?w0:null,W=k==='gold'?11:k==='starmetal'?450:h;Object.defineProperty(g,'w',{configurable:true,enumerable:true,get:()=>mc!=null&&ecoMec()?mc:W});
-   if(k in ECO_W||k==='sand'||k==='oil'){const b0=ITEM_WORTH[k];Object.defineProperty(ITEM_WORTH,k,{configurable:true,enumerable:true,get:()=>mc!=null&&ecoMec()?b0:h,set(){}});}if(PRTS[k])PRTS[k].w=h;}
+   if(k in ECO_W&&!/^(iron|copper|coal)$/.test(k)/* a lump in the bag is worth more than a piece on a belt: below */||k==='sand'||k==='oil'){const b0=ITEM_WORTH[k];Object.defineProperty(ITEM_WORTH,k,{configurable:true,enumerable:true,get:()=>mc!=null&&ecoMec()?b0:h,set(){}});}if(PRTS[k])PRTS[k].w=h;}
  /* plain goods are for the beginning: a Sell box soon has enough of them */
  for(const k in PMK)if(!(PRTS[k]?.tier))PMK[k]=Math.min(PMK[k],k==='robots'?100:60);}
 /* Mecharis: its market takes a third less at the top */
 {const c0=mcfCap;mcfCap=t=>c0(t)*(1-.35*(mcfRank()-1)/9);}
 /* ================= ore on belts ================= a lump of ore out of the bag is broken up: as many pieces on the belt as it is worth (iron 8, copper 9, coal 5), and that many pieces make a lump again */
-const ORE_PC={iron:8,copper:9,coal:5};
+const ORE_PC={iron:8,copper:9,coal:5};for(const k in ORE_PC)ITEM_WORTH[k]=ORE_PC[k];
 var oreHas=k=>(profile.orePc||{})[k]||0,oreOut=k=>{const n=ORE_PC[k];if(!n){profile.res[k]--;return;}const P=profile.orePc||(profile.orePc={});if(!(P[k]>0)){profile.res[k]--;P[k]=n;}P[k]--;},oreIn=(k,q)=>{const n=ORE_PC[k];if(!n)return q;const P=profile.orePc||(profile.orePc={}),s=(P[k]||0)+q;P[k]=s%n;return Math.floor(s/n);};
 /* ================= one rising price for every business ================= a step costs 1,500 and each one after it 15% more; it brings about ECO_MIN a minute by itself */
 var BIZ={bdrill:1,bpump:1,bsmelt:1,bfab:1,brefi:1,bcomb:1,bmanu:4,ffab:1,fcomb:1,fcoalgen:1,fwind:1,mdrill:1,mexcav:1,xvend:1,mgstall:1,mgdiner:1,mghotel:1,mgzoo:3},BIZ_CREW=2,BIZ_AT={home:1,nhome:1};
@@ -40,6 +40,8 @@ var ecoAway=0;{const L=[],e0=facEv;let sold=0,fed=0,t=0;facEv=function(k,N,g,n){
 {for(const T of PW.W.mining?.board?.tpl||[]){const m0=T.make;if(!m0||T.id==='first')continue;T.make=(r,k)=>{const q=m0(r,k);if(!q||!q.pay||!q.pay.cr)return q;let g=0;for(const i in q.need||{})g+=mcPr(i)*q.need[i];const f=q.pay.pts*7.5;q.pay.cr=Math.max(10,Math.round((g+(.4+(Math.max(1,PW.rank('mining')||1)-1)/9)*f)/10)*10);return q;};}
  /* whoever fills an order in no time (bought goods) waits a little longer for the next one */
  const t0=PW.take;PW.take=(w,id)=>{const c=t0(w,id);if(c&&c.need&&c.pay&&c.pay.cr){const B=PW.S(w).k.b;B.next=Math.max(B.next,Date.now()+Math.min(19e4,6e4*.6*c.pay.cr/PW.fair(w,1).cr));}return c;};}
+/* what a planet's own shop sells is never worth more in the city than it costs there */
+for(const w in PW.W)for(const q of PW.W[w].shop?.buy||[]){const k=q.k||q.res,c=q.p/(q.n||1);if(k&&typeof ITEM_WORTH[k]==='number'&&ITEM_WORTH[k]>c*.9)ITEM_WORTH[k]=Math.max(1,Math.floor(c*.9));}
 /* ================= weapons, armour and potions ================= [materials, parts, minutes at the bench]; ITEM_WORTH = what one sells for */
 var WKB={};{const rate=p=>100*Math.pow(10,Math.max(0,Math.min(1,Math.log(p/180)/Math.log(40)))),mats=n=>Object.entries(n||{}).reduce((a,[k,v])=>a+itemWorth(k)*v,0),rec=id=>RECIPES.find(r=>r.id===id),
   set=(r,w)=>{const n=r.n||1,m=mats(r.need),c=Math.max(m*1.15+30,w);ITEM_WORTH[r.id]=Math.round(c/n>=100?Math.round(c/n/10)*10:c/n);const t=Math.round((c-m)/rate(c)*60);if(t>=60)WKB[r.id]=t;};
@@ -80,10 +82,12 @@ const shpVal=g=>Math.max(itemWorth(g),mshopResPrice(g)/SHP_MARG);
 /* m of g for as many k as they're worth, less a tenth */
 function shpNeed(k,g,m){const v=shpVal(g)*m/.9,h=profile.res[k]||0;if(h<1||shpQuote(k,h)[0]<v)return 0;let a=1,b=h;while(a<b){const c=(a+b)>>1;if(shpQuote(k,c)[0]>=v)b=c;else a=c+1;}return a;}
 function shpSwap(k,g,m){const n=shpNeed(k,g,m);if(CREATIVE||!n||k===g)return;shpTake(k,n);profile.res[g]=(profile.res[g]||0)+m;try{sample('props-shop-bell',{g:.3});}catch(e){}toast(`${fmt(n)} × ${shpName(k)} for ${m} × ${shpName(g)}`,true);shpRe();}
+/* the most any planet's own shop may ever pay for one (their prices swing up to 30% a day): the city never sells below that */
+const ecoTop=k=>{let m=MC_GOOD[k]?mcPr(k):0;for(const w in PW.W)for(const q of PW.W[w]?.shop?.sell||[])if(q.k===k)try{const p=typeof q.p==='function'?q.p(PW.S(w)):q.p;m=Math.max(m,q.fix?p:p*1.3);}catch(e){}return m;};
 {/* what's for sale: the finer factory goods and the plain ore too, 20% above their worth; goods Mecharis pays for by order never below what it pays */
  const by=n=>MSHOPS.find(s=>s.n===n),F=by('Factory Surplus'),M=by('Mining Supplies'),E=by('Magic Emporium');for(const k in PRTS)if(PRTS[k].tier&&!F.res.includes(k))F.res.push(k);for(const k of['iron','copper','coal'])if(!M.res.includes(k))M.res.push(k);for(const k of['potion','vigor','bandage'])if(!E.res.includes(k))E.res.push(k);
  F.greet='Factory fresh, slightly dented. I buy as well.';
- const TOOL={axe:150,pickaxe:150,hammer:140,spear:180,hoe:120,appleseed:40},p0=mshopResPrice;mshopResPrice=function(k){const S=MSHOPS[MSH.si];if(!S||MSH.si==='mecharis')return p0(k);const w=itemWorth(k);return Math.ceil(Math.max(mshopCut(Math.max(w*SHP_MARG,TOOL[k]||0)),w*1.05,MCF_GOODS[k]&&MCF_GOODS[k].tier?MCF_GOODS[k].w*2.4:0));};
+ const TOOL={axe:150,pickaxe:150,hammer:140,spear:180,hoe:120,appleseed:40},p0=mshopResPrice;mshopResPrice=function(k){const S=MSHOPS[MSH.si];if(!S||MSH.si==='mecharis')return p0(k);const w=itemWorth(k);return Math.ceil(Math.max(mshopCut(Math.max(w*SHP_MARG,TOOL[k]||0)),w*1.05,ecoTop(k),MCF_GOODS[k]&&MCF_GOODS[k].tier?MCF_GOODS[k].w*2.4:0));};
  const r0=mshopRender;mshopRender=function(){r0();const el=$('mshop'),S=MSHOPS[MSH.si],L=$('mshL');let T=el.querySelector('.mshT');if(!T){T=document.createElement('div');T.className='mshT';T.setAttribute('role','tablist');T.innerHTML=[['buy','Buy'],['sell','Sell'],['swap','Swap']].map(([k,n])=>`<button role="tab" data-st="${k}">${n}</button>`).join('');L.before(T);
     el.addEventListener('click',e=>{const b=e.target.closest('[data-st],[data-ss],[data-sp],[data-sw]');if(!b||b.disabled)return;const d=b.dataset;if(d.st){SHW.tab=d.st;mshopRender();$('mshop').querySelector('.mshBox').scrollTop=0;}else if(d.ss){const[k,n]=d.ss.split(':');shpSell(k,+n);}else if(d.sp){SHW.pick=d.sp;mshopRender();}else{const[g,m]=d.sw.split(':');shpSwap(SHW.pick,g,+m);}});}
   const on=shpCity()&&!CREATIVE;T.hidden=!on;if(!on)return;for(const b of T.children)b.setAttribute('aria-selected',b.dataset.st===SHW.tab);if(SHW.tab==='buy')return;const nt=el.querySelector('.mshNote');if(nt)nt.hidden=true;
