@@ -23039,7 +23039,7 @@ PW.def('sparta',{tabs:[{id:'arms',n:'Armory',html:tab,click:(f,k)=>{if(PWP.far&&
 /* ================= rounds from the beaten ================= for a gun you own */
 const kinds=()=>{const K=new Set();for(const id in GUN.L)if((profile.res[id]||0)>0)K.add(GUN.L[id].ammo);return[...K];};
 const drop=(p,n)=>{if(CREATIVE)return;const L=kinds();if(!L.length)return;const h=GUN.L[heldItem()],k=h&&L.includes(h.ammo)&&Math.random()<.75?h.ammo:pick(L),a=GUN.AMMO[k],c=Math.max(1,Math.round(a[2]*n));profile.res[a[0]]=(profile.res[a[0]]||0)+c;PW.float(p,'+'+c+' '+a[1].toLowerCase(),'#ffe08a');hotSig='';};
-WZ.on('down',E=>{if(!E.ally&&Math.random()<(E.role==='cap'?1:.45))drop(E.p.clone().multiplyScalar(R+1.6),E.role==='cap'?.8:.3);});WZ.on('thing',E=>{if(!E.ally&&Math.random()<.6)drop(E.p.clone().multiplyScalar(R+2),.7);});
+ARM.drop=drop;/* also for the Maze and Lumbra: 13zx-guns-rounds */WZ.on('down',E=>{if(!E.ally&&Math.random()<(E.role==='cap'?1:.45))drop(E.p.clone().multiplyScalar(R+1.6),E.role==='cap'?.8:.3);});WZ.on('thing',E=>{if(!E.ally&&Math.random()<.6)drop(E.p.clone().multiplyScalar(R+2),.7);});
 /* ================= how the war takes bullets ================= soldiers: wzHit (13f2). A shield stops light rounds and pellets; what goes through: rifle and belt rounds at half, heavy ones nearly whole */
 const THRU={rifle:.5,belt:.5,heavy:.85};window.wzThru=o=>{const D=GUN.L[o.gun];return D?THRU[D.ammo]||0:0;};
 /* the Champion's armour: bullets and rockets count little and never more than CH a second, or he'd be gone before the first verse */
@@ -54893,6 +54893,11 @@ const _d=new THREE.Vector3(),DIRV=()=>camera.getWorldDirection(_d);
  const p0=mzPose;mzPose=function(E,dt){const F=E.gf,H=E.mdl&&E.mdl.ch&&E.mdl.ch.head&&E.mdl.ch.head[0];if(E.gq&&H){H.quaternion.copy(E.gq);E.gq=null;}p0(E,dt);if(!F||!H)return;F.t+=dt;if(E.dead||F.t>.62||!mzHas(E,'head')){E.gf=null;return;}
   const a=F.a*Math.min(1,F.t/.035)*Math.exp(-F.t*6)*Math.cos(F.t*11),Q=E.mdl.root.quaternion;E.gq=H.quaternion.clone();X.set(1,0,0).applyQuaternion(Q);Y.set(0,1,0).applyQuaternion(Q);A.copy(Y).multiplyScalar(F.x).addScaledVector(X,F.z);const l=A.length();if(l<.05)return;A.divideScalar(l);
   H.parent.getWorldQuaternion(q1);q2.setFromAxisAngle(A,a*Math.min(1,l));q3.copy(q1).invert().multiply(q2).multiply(q1);H.quaternion.premultiply(q3);H.updateMatrixWorld(true);};}
+/* ================= rounds from the beaten, everywhere ================= the War Zone's soldiers leave some (ARM.drop, 13f9d: for a gun you own, mostly the one in your hand; n = part of a box). The Maze's monsters and Lumbra's foes do too, or a gun would run dry there.
+   How much against how much is used: GSUM() of tools/guns/gunner.js says "found"; the table is in tools/guns/README.md */
+{const up=(p,h)=>p.clone().setLength(p.length()+h);
+ const h0=mzHitPart;mzHitPart=function(E,i,o){const was=E.dead,r=h0(E,i,o);if(!was&&E.dead&&o&&o.own!==false&&ARM.drop&&Math.random()<.5)ARM.drop(up(mzWorld(E),1.2),.3);return r;};
+ const f0=Foe.prototype.hit;Foe.prototype.hit=function(o){const was=this.dead,r=f0.call(this,o);if(!was&&this.dead&&ARM.drop&&Math.random()<(this.K.heavy?1:.5))ARM.drop(up(this.mid(),.5),this.K.heavy?.7:.3);return r;};}
 /* ---------- cans and bottles to shoot at, for your own planets ----------
    'gtins' (Build → House → Garden), in styles. What stands on it are moving parts t0, t1...: a shot (or a blow, or water) sends a can flying, and it can be hit again in the air; a bottle breaks. What stood on a can that's gone falls too.
    They come back when all are down, or 6 s after the last hit. They are in ENEMIES only while you're near and on foot, so nothing else on the planet minds them. TINS.all() = every row that's awake.
