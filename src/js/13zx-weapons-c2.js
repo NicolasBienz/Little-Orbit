@@ -26,7 +26,7 @@ const tipP=(A,m,h=0)=>{const f=WPN.dir(A).clone(),p=WPN.chest(V()).clone();m=Mat
 /* the tip goes faster than sound */
 const crack=(A,m=5.5,h=0,g=1)=>{const p=tipP(A,m,h);WPN.snd(Math.random()<.5?'wp-whip1':'wp-whip2',{g:.62*g,rate:rn(.93,1.07),off:.07});WPN.bits('streak',p,8,{c:'#fff4cf',spd:5,size:.15});WPN.bits('pow',p,1,{size:.34,c:'#fff8dc'});WPN.shake(.35);};
 const G=h=>({v:{x:.20,y:-.21,z:-.50,f:-10,e:h,s:.66}});
-WPN.add('whip',{n:'Whip',hands:'one',from:'maze',need:{leaves:20,iron:10,gold:4},worth:560,dmg:2.7,rate:2.0,reach:5.6,weight:.28,flex:.06,steel:0,cut:0,sc:1.75,tip:.4,root:.1,trail:0,ropeTrail:{c:'#fff0cf',in:N-5,w:1,sm:.05,len:.07},fy:.03,hv:2,pow:.8,wordP:.5,words:['Crack!','Snap!','Wa-pshh!','Yee-haw!'],
+WPN.add('whip',{n:'Whip',hands:'one',from:'maze',need:{leaves:20,iron:10,gold:4},worth:560,dmg:2.9,rate:2.0,reach:5.6,weight:.28,flex:.06,steel:0,cut:0,sc:1.75,tip:.4,root:.1,trail:0,ropeTrail:{c:'#fff0cf',in:N-5,w:1,sm:.05,len:.07},fy:.03,hv:2,pow:.8,wordP:.5,words:['Crack!','Snap!','Wa-pshh!','Yee-haw!'],
  rig:RIG,draws(c){const X=WPN.ropeStep(c,WPN.W.whip);if(X&&c.at)X.rl=0;},
  /* the last metre of it hits twice as hard */mul(E,o,A){const d=E.pos().distanceTo(WPN.chest())-(E.r||.5);return A.at.near?1:d>3.4?2:1;},
  tick(dt,A){if(!A||!A.yank||!fp)return;const E=A.yank;if(!ENEMIES.includes(E)||A.t>.62){A.yank=null;return;}const v=E.pos().clone().sub(WPN.chest()),u=fp.p.clone().normalize();v.addScaledVector(u,-v.dot(u));const d=v.length();if(d<(E.r||.5)+.9){A.yank=null;return;}WPN.step(Math.min(13*dt,d-1),v.normalize());},

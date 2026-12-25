@@ -181,8 +181,8 @@ function facTake(M,t,does,f=1){const R=M.R,p=R.pend[t]||0;let all=0;for(const k 
 function facUses(l,t){const c=l.us&&FAC.clock-l.us.at<1&&FAC.clock>=l.us.at?l.us:(l.us={at:FAC.clock,m:{}});if(t in c.m)return c.m[t];const seen=new Set([l]),st=[l];let end=0,r=0;
   while(st.length){const q=st.pop(),M=q.to&&q.to.node;if(M){end=1;const k=M.kind;if(facMakes(k)?facRec(k,M.rec).need[t]:FAC_HOOK[k]?FAC_HOOK[k].take&&(k!=='steam'||t==='coal'):1){r=2;break;}if(!r&&facMakes(k)&&!M.rec.recipe&&facList(k).some(q=>q.need[t]))r=1;}else for(const n of facNext(q))if(!seen.has(n)){seen.add(n);st.push(n);}}
   return c.m[t]=r||(end?0:null);}
-/* what lies on the belts from L on and is of no use to anybody there goes back to your bag (it would stand in the way for ever) */
-function facSweep(L){const seen=new Set(L),st=[...L];let n=0;while(st.length){const l=st.pop();for(let i=l.items.length;i--;)if(facUses(l,l.items[i].t)===0){facBack(l.items[i].t,1);l.items.splice(i,1);n++;}for(const q of facNext(l))if(!seen.has(q)){seen.add(q);st.push(q);}}return n;}
+/* what lies on the belts from L on and is of no use to anybody there goes back to your bag (it would stand in the way for ever); min 2: also what only a maker nobody has set could turn to */
+function facSweep(L,min=1){const seen=new Set(L),st=[...L];let n=0;while(st.length){const l=st.pop();for(let i=l.items.length;i--;){const u=facUses(l,l.items[i].t);if(u==null||u>=min)continue;facBack(l.items[i].t,1);l.items.splice(i,1);n++;}for(const q of facNext(l))if(!seen.has(q)){seen.add(q);st.push(q);}}return n;}
 /* a smart splitter's choice for t: the ways it may go now, best first */
 function facWays(N,t){const L=N.outL,live=L.map((l,i)=>i).filter(i=>L[i].to),A=live.length?live:L.map((_,i)=>i);if(N.kind!=='smart')return[A];const f=i=>(N.rec.fl||[])[i]||'any',own=A.filter(i=>f(i)===t),any=A.filter(i=>f(i)==='any');const a=own.length?[...own,...any]:[...any,...A.filter(i=>f(i)==='rest')];return[a,A.filter(i=>f(i)==='over')];}
 function facHand(l,x,over){/* x stands at the end of l: true if it went on */const N=l.N;

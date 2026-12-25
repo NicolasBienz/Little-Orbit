@@ -3,3 +3,4 @@
 .rfMats button,#beltOpts .rfm{width:32px!important;height:32px;padding:0!important;background-size:cover;border-radius:8px;border:2px solid rgba(255,255,255,.25)}#beltOpts .rfm{margin:0 3px}#beltOpts .rfm.on,.rfMats button.on{border-color:#7ff6ff!important}
 .rfS{display:block;margin:0 0 5px;font-size:13px;color:var(--mut)}.rfS span{color:#fff}.rfS input{width:100%}
 #pop:has(#rfShapes){width:340px;max-width:calc(100vw - 16px);box-sizing:border-box;max-height:calc(100vh - 130px);overflow:auto}#pop #rfShapes button,#pop [data-rf]{min-height:0;height:30px;line-height:1}
+.rfWT{font-size:14px;margin:2px 0 4px}.rfRow.rfWal{display:flex;max-height:126px;overflow-y:auto}.rfWal button{width:36px!important;height:36px;padding:0!important;background-size:cover!important;border-radius:8px;border:2px solid rgba(255,255,255,.25)}.rfWal button[data-rw=""]{width:auto!important;padding:0 12px!important;font-size:14px}
