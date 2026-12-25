@@ -26,7 +26,7 @@ const staMax=()=>(buffOn('adrenaline')?100:35+65*needs().rest/100)*(compWith('ma
 /* everything that costs stamina goes through here; it lasts three times as long as it first did (the user's rule) */
 function staUse(v){v/=3;if(buffOn('adrenaline')){NEED.st=staMax();NEED.tired=false;return;}if(NEED.st==null)NEED.st=staMax();NEED.st=Math.max(0,NEED.st-v);NEED.wait=.7;if(NEED.st<=0)NEED.tired=true;}
 /* one swing of a melee weapon; false when he's too worn out */
-function needSwing(){if(NEED.st==null)NEED.st=staMax();if(NEED.st<(skillHas('m2')?4:8)/3){NEED.wait=Math.max(NEED.wait,.3);staShake();const t=performance.now();if(t-(NEED.saidT||0)>2500){NEED.saidT=t;toast('Out of breath · wait a moment');}return false;}staUse(skillHas('m2')?4:8);return true;}
+function needSwing(){if(NEED.st==null)NEED.st=staMax();if(NEED.st<(skillHas('m2')?8*SKX.swing:8)/3){NEED.wait=Math.max(NEED.wait,.3);staShake();const t=performance.now();if(t-(NEED.saidT||0)>2500){NEED.saidT=t;toast('Out of breath · wait a moment');}return false;}staUse(skillHas('m2')?8*SKX.swing:8);return true;}
 function needRunOK(){return(!NEED.tired||buffOn('adrenaline'))&&!NEED.trip;}
 function staShake(){const e=$('stam');if(e){e.classList.remove('no');void e.offsetWidth;e.classList.add('no');}}
 /* ---- eating ---- */
@@ -70,7 +70,7 @@ function needTick(dt){needHud(dt);needFlies(dt);needZ(dt);if(!state||!profile)re
   NEED.ran=NEED.run;/* what this frame was: for whoever asks after this */NEED.run=false;NEED.st=Math.min(NEED.st,mx);if(NEED.tired&&NEED.st>mx*.28)NEED.tired=false;
   if(needBusy())return;
   const S=fp.sit;
-  for(const[k]of NEED_DEF)if(!(S&&(k==='cozy'||(k==='rest'&&S.bed)||(k==='wash'&&S.bath))))needAdd(k,-100/NEED_LAST[k]*dt*(k==='cozy'&&skillHas('c1')?.5:1));
+  for(const[k]of NEED_DEF)if(!(S&&(k==='cozy'||(k==='rest'&&S.bed)||(k==='wash'&&S.bath))))needAdd(k,-100/NEED_LAST[k]*dt*(k==='cozy'&&skillHas('c1')?SKX.comfy:1));
   if(S){if(S.bed){if(!fp.hs){needAdd('rest',9*dt);needAdd('cozy',bedComfort(state.items[S.key])*.63*dt);if(n.rest>=99.9&&NEED.use&&NEED.use.t>1.5){needGetUp();toast('☀️ Rested and ready',true);return;}}}
     else if(S.bath){needAdd('wash',13*dt);needAdd('cozy',4*dt);}else needAdd('cozy',SIT_COMFORT/60*dt);/* a sofa or chair: 10 a real minute (the user's rule) */}
   if(fp.swim)needAdd('wash',5*dt);
