@@ -1,0 +1,33 @@
+/* ---------- your companion in the submarine (12q5b: the marmot or the alien; the car's way of doing it is 13zy-car-passenger) ----------
+   From the jetty he leaps into the hatch right after you, and the lid waits for him (A.mh); then he stands on the other seat with his nose to the window. Under water he can't follow a swimmer, so he stays aboard while you're out there, and leaps out after you at the jetty.
+   SMT {k who, ph 'in' | 'sit' | 'out', t}. His place is ours only while SMT.k is set; afterwards 12q5b goes on from where he landed. */
+var SMT={k:null,ph:'',t:0};
+{
+const A=ASB,M=SMT,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),_a=V(),_b=V(),_u=V(),_f=V(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),PI=Math.PI,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);},ez=(a,b,r)=>a+(b-a)*Math.min(1,r);
+const SEAT={marmot:[-.37,-.345,.10,.80],alien:[-.36,-.27,.06,.58]},UPY={marmot:0,alien:.56},C0=k=>k==='marmot'?COMP.M:COMP.A,obj=k=>k==='marmot'?MARMOT.g:alien;
+const who=()=>compWith('marmot')?'marmot':compWith('alien')?'alien':null,puff=p=>{try{dvPuff(p,5);sample('pop-large-in',{rate:1.35,g:.22});}catch(e){}};
+const begin=(k,ph)=>{M.k=k;M.ph=ph;M.t=0;M.y=M.vy=0;M.n=0;M.up=0;};
+/* beside you on the jetty: a direction and a height */
+const land=pop=>{const k=M.k,C=C0(k);A.mh=0;M.k=null;if(!fp||!C)return;const at=M.to||null;C.on=1;C.w=here();C.st=0;C.v=0;C.go=0;C.pop=pop?0:1;if(at&&!pop){C.p=at.d.clone();C.y=at.h;}else{C.p=null;C.on=0;}
+ if(C.p){C.f=fp.p.clone().sub(C.p);C.f.addScaledVector(C.p,-C.f.dot(C.p));if(C.f.lengthSq()<1e-10)C.f=basisAt(C.p)[0].clone();C.f.normalize();if(k==='alien'){alienP=C.p.clone();alienF=C.f.clone();alienFace=C.f.clone();}}if(k==='alien'){SQ.last=null;alien.scale.setScalar(1);if(alien.userData.shadow)alien.userData.shadow.visible=true;}else if(MARMOT.g)MARMOT.g.scale.setScalar(1);M.to=null;};
+const TOP=[0,1.72,-.55],DOWN=[0,-.30,-.70];
+/* along a list of [time, x, y, z, how high the hop], in the boat; → 1 at the end */
+const hop=(L,t,o)=>{if(t<=L[0][0])return o.set(L[0][1],L[0][2],L[0][3]);for(let i=1;i<L.length;i++)if(t<L[i][0]){const a=L[i-1],b=L[i],k=(t-a[0])/(b[0]-a[0]);return o.set(a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k+(b[4]||0)*4*k*(1-k),a[3]+(b[3]-a[3])*k);}const b=L[L.length-1];return o.set(b[1],b[2],b[3]);};
+const step=dt=>{const k=M.k,g=obj(k),s=SEAT[k],hy=UPY[k]*1;if(!g||!A.on||!A.G){land(1);return;}M.t+=dt;const S=A.api.scene(),st=_b.set(s[0],s[1],s[2]);let yaw=0,pit=0,rol=0,sc=s[3],air=0,vis=1;M.w=0;
+ if(M.ph==='in'){/* off the jetty as you drop in */const t0=M.from?.42:0,L=M.from?[[0,...M.from],[.50,TOP[0],TOP[1]+hy*.6,TOP[2],.55],[.72,DOWN[0],DOWN[1]+hy*.5,DOWN[2],0],[1.10,s[0],s[1],s[2],.26]]:null;if(!L||M.t>=1.10){M.ph='sit';if(!L)puff(subW(s[0],s[1]+.2,s[2],V()));M.vy=-.5;A.kr=(A.kr||0)+.10;try{sample('impact-light-soft',{g:.25});}catch(e){}}else{hop(L,M.t,st);air=1;const q=ss(.35,.55,M.t);sc=1+(s[3]-1)*q;hop(L,M.t+.05,_a).sub(st);yaw=M.t<.72?Math.atan2(_a.x,_a.z):0;}}
+ if(M.ph==='out'){const E=M.toB,L=[[0,s[0],s[1],s[2]],[.32,DOWN[0],DOWN[1]+hy*.5,DOWN[2],.22],[.58,TOP[0],TOP[1]+hy*.6,TOP[2],.1],[1.08,E.x,E.y,E.z,.6]];if(M.t>=1.08){A.hatch=Math.max(0,1-(M.t-1.0)/.22);if(M.t>=1.22){A.hatch=0;try{sample('mechanical-latch-heavy',{g:.4,rate:.85});}catch(e){}land(0);return;}M.t=Math.max(M.t,1.08);}hop(L,M.t,st);air=M.t<1.08?1:0;const q=ss(.45,.62,M.t);sc=s[3]+(1-s[3])*q;hop(L,Math.min(1.08,M.t+.05),_a).sub(st);if(M.t>.58)M.yo=Math.atan2(_a.x||E.x,_a.z||E.z+.55);yaw=M.t>.58?M.yo:0;}
+ if(M.ph==='sit'){/* springs, leaning in the bends, and what he looks at: out ahead, to his side, at you */const h=A.hit;M.vy+=(-M.y*150-M.vy*8)*dt;if(h.t<.05&&M.hn!==h.n){M.hn=h.n;M.vy+=.35+.9*h.k;M.sc=1.2;}M.y=cl(M.y+M.vy*dt,-.03,.14);if(!isFinite(M.y))M.y=M.vy=0;st.y+=M.y;M.lt=(M.lt??1)-dt;M.sc=(M.sc||0)-dt;if(M.lt<0){M.lt=1.5+Math.random()*3.5;const r=Math.random();M.want=r<.4?.05:r<.7?-.95:r<.85?.35:1.15;}yaw=M.yw=ez(M.yw??0,M.sc>0?1.15:M.want??0,dt*6);rol=(A.w||0)*-.14;pit=-(A.pt||0)*.35;}
+ subW(st.x,st.y,st.z,g.position);const z=1+(M.ph==='sit'?M.y*1.4:.10*Math.sin(M.t*9));g.scale.set(sc/Math.sqrt(z),sc*z,sc/Math.sqrt(z));
+ if(M.ph==='sit')g.quaternion.copy(A.q).multiply(_q.setFromEuler(_e.set(pit,yaw,rol,'ZXY')));else{_u.copy(A.p).normalize();_f.set(Math.sin(yaw),0,Math.cos(yaw)).applyQuaternion(A.q);_f.addScaledVector(_u,-_f.dot(_u)).normalize();_a.crossVectors(_u,_f);g.quaternion.setFromRotationMatrix(_m.makeBasis(_a,_u,_f));}
+ M.up=air||M.y>.05?1:0;/* inside the round hull he shows only from near by, like you do */g.visible=!!fp&&!flight&&!CIN.on&&(M.ph!=='sit'||A.lv==='near');if(k==='alien'){const U=g.userData;if(U.shadow)U.shadow.visible=false;if(U.hm&&M.ph==='sit')U.hm.visible=false;}},_m=new THREE.Matrix4();
+const plan=()=>{if(M.k){if(flight||!fp||fp.inRocket||!A.on||who()!==M.k){land(1);return;}const S=A.api.scene();
+  if(A.me&&A.me.ph==='out'&&M.ph==='sit'&&S&&S.dry&&S.t>S.a-.42){const L=S.L,w=subW(L.x+.1,L.y,L.z-.95,V()),l=w.length(),d=w.divideScalar(l);let h=l-R;try{h=fpGround(d,l-R+.4,.8);}catch(e){}if(Math.abs(h-(l-R))>.7){const q=subW(L.x,L.y,L.z,V());d.copy(q).normalize();h=q.length()-R;}M.to={d,h};M.toB=subIn(_a.copy(d).multiplyScalar(R+h+UPY[M.k]),V());A.mh=.4;M.ph='out';M.t=0;M.yo=0;}
+  /* you're on your feet again somewhere else: he's with you */else if(!A.me&&M.ph==='sit'&&!fp.swim&&!ATL.under){puff(subW(...TOP,V()));land(1);}
+  return;}
+ const k=who();if(!k||!A.me||A.me.ph==='out')return;const S=A.api.scene();if(A.me.ph==='sail'){begin(k,'in');M.from=null;return;}if(!S||S.w||S.t<S.a-.35)return;const C=C0(k);if(!C.on||!C.p||!compShown()){if(S.t>S.a+1){begin(k,'in');M.from=null;}return;}const b=subIn(_a.copy(C.p).multiplyScalar(R+(C.y||0)+UPY[k]),V());begin(k,'in');M.from=b.length()<7?[b.x,b.y,b.z]:null;A.mh=M.from?.40:0;};
+const go=dt=>{plan();if(M.k)step(dt);if(M.k&&M.ph==='sit')A.mh=0;return!!M.k;};
+const oops=e=>{if(!window._smE){window._smE=1;console.error(e);}M.k=null;A.mh=0;};
+{const m0=compMarmot;compMarmot=function(dt){let on=false;try{on=(A.me||M.k)&&go(dt)&&M.k==='marmot';}catch(e){oops(e);}if(!on)return m0(dt);marmotLips(dt);const g=MARMOT.g,t=performance.now()/1000;C0('marmot').on=1;marmotPose(g.userData.P,dt,{sing:!!MARMOT.sing,mouth:MARMOT.mouth,walk:0,jump:M.up,look:.4*Math.sin(t*1.7)*Math.sin(t*.9),t});};}
+{const a0=alienUpdate;alienUpdate=function(dt,t){a0(dt,t);if(!(A.me||M.k==='alien'))return;if(who()!=='alien'&&M.k!=='alien')return;try{if(go(dt)&&M.k==='alien'){C0('alien').on=1;SQ.last=null;SQ.mv=0;}}catch(e){oops(e);}};
+ const c0=compAlien;compAlien=function(dt){if(M.k==='alien'){squirrelIdle(dt);return;}return c0(dt);};}
+}

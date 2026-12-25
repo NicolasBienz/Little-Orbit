@@ -12,10 +12,10 @@ def skin(part, mat, P, N, S=None):
     P = np.asarray(P); N = np.asarray(N); nu, nv = P.shape[:2]; p, n = P.reshape(-1, 3), N.reshape(-1, 3); I = np.arange(nu*nv).reshape(nu, nv); a, b, c, d = I[:-1, :-1].ravel(), I[1:, :-1].ravel(), I[1:, 1:].ravel(), I[:-1, 1:].ravel()
     s = (np.linalg.norm(p[a]-p[c], axis=1) <= np.linalg.norm(p[b]-p[d], axis=1)+1e-9)[:, None]
     T = np.concatenate([np.where(s, np.stack([a, b, c], 1), np.stack([a, b, d], 1)), np.where(s, np.stack([a, c, d], 1), np.stack([b, c, d], 1))]); B.add(part, mat, p, n, turn(p, n, T), None if S is None else np.asarray(S).reshape(-1), LOD[0], (P, N, False, False, S))
-def lip(part, mat, P, N, inside, r=.004, deep=.014, seg=2, S0=1., S1=.35):
+def lip(part, mat, P, N, inside, r=.004, deep=.014, seg=2, S0=1., S1=.08):
     """a panel's edge, rolled inwards: P N along the edge, inside = the row of points next to it"""
     T = np.gradient(P, axis=0); O = unit(np.cross(T, N)); O = O*np.sign((O*(P-inside)).sum()+1e-12); R = [], [], []
-    for k in range(seg+1): a = np.pi/2*k/seg; R[0].append(P+O*(r*np.sin(a))-N*(r*(1-np.cos(a)))); R[1].append(N*np.cos(a)+O*np.sin(a)); R[2].append(np.full(len(P), mix(S0, .7, k/seg)))
+    for k in range(seg+1): a = np.pi/2*k/seg; R[0].append(P+O*(r*np.sin(a))-N*(r*(1-np.cos(a)))); R[1].append(N*np.cos(a)+O*np.sin(a)); R[2].append(np.full(len(P), mix(S0, .15, k/seg)))
     R[0].append(P+O*r-N*(r+deep)); R[1].append(O); R[2].append(np.full(len(P), S1)); skin(part, mat+'~lip', np.array(R[0]), np.array(R[1]), np.array(R[2]))
 def panel(part, mat, P, N, lips='', S=None, **k):
     """a grid of points with rolled edges at: a first row, b last row, c first column, d last column"""
@@ -51,13 +51,13 @@ def bonnet_line(nc, ns, g):
 _o = FR.raw(_q[::10, 0], np.maximum(_q[::10, 1], 0))
 def leaf(l, t, P):
     """the pressing: two leaves beside the middle, proud of the rest; their edge runs along the bonnet's own, 6 cm in"""
-    Q = np.abs(P)*[1, 0, 0]+P*[0, 1, 1]; d = np.sqrt(((Q.reshape(-1, 1, 3)-_o[None])**2).sum(-1).min(1)).reshape(P.shape[:-1]); return .0105*smooth(.050, .078, d)*smooth(.016, .046, Q[..., 0])*smooth(.05, .17, l)*(np.abs(t) < HTf(l))      # only on the bonnet, not on the apron under it
+    Q = np.abs(P)*[1, 0, 0]+P*[0, 1, 1]; d = np.sqrt(((Q.reshape(-1, 1, 3)-_o[None])**2).sum(-1).min(1)).reshape(P.shape[:-1]); return .0105*smooth(.044, .094, d)*smooth(.016, .046, Q[..., 0])*smooth(.05, .17, l)*(np.abs(t) < HTf(l))      # only on the bonnet, not on the apron under it
 FR.dent = leaf
 def make_bonnet():
-    E, _ = bonnet_line(5, 30, GAP+.004); n = len(E); u = np.linspace(0, 1, n); M = np.stack([np.maximum(1.085*np.clip((u-.10)/.72, 0, 1)**.92, E[0, 0]), 0*u], 1); a = FR.raw(E[:, 0], E[:, 1]); b = FR.raw(M[:, 0], M[:, 1]); L = np.linalg.norm(a-b, axis=1)
-    ds = np.array([0, .022, .044, .054, .064, .074, .084]); xs = np.array([.050, .038, .027, .016, 0]); D = []
+    E, _ = bonnet_line(5, 46, GAP+.004); n = len(E); u = np.linspace(0, 1, n); M = np.stack([np.maximum(1.085*np.clip((u-.10)/.72, 0, 1)**.92, E[0, 0]), 0*u], 1); a = FR.raw(E[:, 0], E[:, 1]); b = FR.raw(M[:, 0], M[:, 1]); L = np.linalg.norm(a-b, axis=1)
+    ds = np.array([0, .018, .036, .047, .057, .067, .077, .088, .102]); q = len(ds); xs = np.array([.050, .038, .027, .016, 0]); D = []
     for i in range(n):
-        s = np.r_[np.minimum(ds/L[i], .62*np.arange(7)/6), 1-np.minimum(xs/L[i], .30*np.arange(5)[::-1]/4)]; s = np.r_[s[:7], np.linspace(s[6], s[7], 6)[1:-1], s[7:]]; D.append(E[i]*(1-s[:, None])+M[i]*s[:, None])
+        s = np.r_[np.minimum(ds/L[i], .62*np.arange(q)/(q-1)), 1-np.minimum(xs/L[i], .30*np.arange(5)[::-1]/4)]; s = np.r_[s[:q], np.linspace(s[q-1], s[q], 7)[1:-1], s[q:]]; D.append(E[i]*(1-s[:, None])+M[i]*s[:, None])
     D = np.array(D); P, N = FR.P(D), FR.N(D); P[:, -1, 0] = 0; panel('hood|m', 'paint', P, N, 'ac', deep=.018)
     seal(P[:, 0], N[:, 0], P[:, 1], w=.010, deep=.015); seal(P[0], N[0], P[1], w=.010, deep=.015)
     # its inner side: a pressed frame round the edge
@@ -93,14 +93,14 @@ def surround(hole, l0, l1, n, rows, mat='paint', part=BODY):
     I = np.r_[along(m, n[0], 0, f0), along(m, n[1], f0, f1)[1:], along(m, n[2], f1, 1)[1:]]/[1, .5]
     O = np.r_[seg([l0, 0], [l0, 1], n=n[0]), seg([l0, 1], [l1, 1], n=n[1])[1:], seg([l1, 1], [l1, 0], n=n[2])[1:]]; D = rowsof(I, O, rows); P, N = TP.P(D), TP.N(D); skin(part, mat, P, N); return P, N
 def make_top():
-    surround(WSO, 0, LRoof0, (9, 11, 9), [0, .12, .35, .65, 1]); ls = np.linspace(LRoof0, LRoof1, 13); v = np.linspace(0, 1, 11); D = np.stack(np.meshgrid(ls, v, indexing='ij'), -1); skin(BODY, 'paint', TP.P(D), TP.N(D))
-    surround(RWO, LRoof1, LQ, (9, 9, 9), [0, .2, .55, 1])
+    P, N = surround(WSO, 0, LRoof0, (11, 11, 11), [0, .12, .35, .65, 1]); lip(BODY, 'paint', P[-1][:11], N[-1][:11], P[-2][:11], deep=.03, S0=.10); ls = np.linspace(LRoof0, LRoof1, 13); v = np.linspace(0, 1, 11); D = np.stack(np.meshgrid(ls, v, indexing='ij'), -1); skin(BODY, 'paint', TP.P(D), TP.N(D))
+    surround(RWO, LRoof1, LQ, (11, 11, 17), [0, .12, .28, .46, .64, .82, 1])
 
 # --- the engine lid and the skin round it ---
 LIDO = half(rpoly([[TP.l(.955, -1.434), -.3], [TP.l(.955, -1.434), .315], [TP.l(.66, -1.655), .372], [TP.l(.415, -1.763), .345], [TP.l(.415, -1.763), -.3]], [0, .13, .5, .13, 0], 7))
 def make_tail():
     c = [LIDO[:, 0].mean(), 0]; o = inset(TP.P, LIDO, -GAP, c); o[0], o[-1] = [LIDO[0, 0]-GAP, 0], [LIDO[-1, 0]+GAP, 0]
-    P, N = surround(o, LQ, LA, (9, 15, 9), [0, .10, .3, .62, 1]); lip(BODY, 'paint', P[0], N[0], P[1], deep=.012); lip(BODY, 'paint', P[-1][-9:], N[-1][-9:], P[-2][-9:], deep=.03)
+    P, N = surround(o, LQ, LA, (17, 17, 11), [0, .10, .24, .42, .62, .82, 1]); lip(BODY, 'paint', P[0], N[0], P[1], deep=.012); lip(BODY, 'paint', P[-1][-11:], N[-1][-11:], P[-2][-11:], deep=.03)
     I = inset(TP.P, LIDO, GAP+.004, c); I[0], I[-1] = [LIDO[0, 0]+GAP+.004, 0], [LIDO[-1, 0]-GAP-.004, 0]; k = int(np.argmax(I[:, 0] > I[0, 0]+1e-4)); r = along(I*[1, .5], 40)/[1, .5]; ls = np.unique(np.r_[r[:, 0]]); ls = ls[np.r_[True, np.diff(ls) > .004]]; ls[-1] = I[-1, 0]; W = np.interp(ls, *np.unique(np.round(I, 6), axis=0).T) if False else np.array([I[np.abs(I[:, 0]-l) < .004][:, 1].max() if (np.abs(I[:, 0]-l) < .004).any() else np.interp(l, I[:, 0], I[:, 1]) for l in ls])
     v = np.array([0, .15, .32, .5, .68, .84, .94, 1]); D = np.stack([np.repeat(ls[:, None], len(v), 1), W[:, None]*v], -1); P, N = TP.P(D), TP.N(D); panel('lid|m', 'paint', P, N, 'abd', deep=.018)
     for a, b, e in ((P[:, -1], N[:, -1], P[:, -2]), (P[0], N[0], P[1]), (P[-1], N[-1], P[-2])): seal(a, b, e, w=.014, deep=.013)
@@ -121,7 +121,7 @@ def ringD(inner, sides, rows):
     dirn = np.sign(np.sum(np.angle(np.exp(1j*np.diff(ang(O))))));
     if np.sign(np.sum(np.angle(np.exp(1j*np.diff(ia))))) != dirn: I0 = I0[::-1]; idx = [len(I0)-1-i for i in idx]
     for k, s in enumerate(sides):
-        a, b = idx[k], idx[(k+1) % len(sides)]; b = b+len(I0) if b <= a else b; J = np.round(np.linspace(a, b, len(s))).astype(int)[:-1] % len(I0); I.append(I0[J])
+        a, b = idx[k], idx[(k+1) % len(sides)]; b = b+len(I0) if b <= a else b; q = np.r_[0, np.cumsum(np.linalg.norm(np.diff(s, axis=0), axis=1))]; J = np.round(a+(b-a)*q/q[-1]).astype(int)[:-1] % len(I0); I.append(I0[J])
     I = np.concatenate(I); I, O = np.r_[I, I[:1]], np.r_[O, O[:1]]; return rowsof(I, O, rows), I, O
 def ring(part, inner, sides, rows, mat='paint'): D, I, O = ringD(inner, sides, rows); P, N = sideP(D), sideN(D); skin(part, mat, P, N); return P, N, I, O
 DOORS = 'doorL'
@@ -217,6 +217,10 @@ def window_side(part, hole, n, cols, rows=5, chrome=True, rub=RUB):
     h = dense(hole, .10); P, N = sideP(h), sideN(h); O = outw(P, N, sideP(hole.mean(0)), True); band(part, 'black', P, N, O, rub, True)
     if chrome: band(part, 'chrome~in', P, N, O, CHR, True)
     a, b = chains(along(hole, 200, closed=True)); D = rowsof(along(a, cols), along(b, cols), rows); p, nn = sideP(D), sideN(D); skin(part, 'glass', p-nn*.004, nn)
+def make_rail():
+    """the drip rail along the roof's edge, from the windscreen's foot over the door to behind the last window: it covers the gap above the door"""
+    k = np.linspace(.02, GUT.L-.05, 44); P = GUT.at(k); N = sideN(P[:, [2, 1]]); O = outw(P, N, V(.55, .75, -.35)); w = smooth(0, .035, np.minimum(k-k[0], k[-1]-k))[:, None]
+    band(BODY, 'paint~in', P-N*(.0085*(1-w)), N, O, [(-.0070, -.014), (-.0080, .0040), (-.0058, .0080), (-.0018, .0080), (.0015, .0040), (.0100, -.0045)])
 STR = [(-.0065, 0), (-.0055, .0035), (-.002, .0062), (.002, .0062), (.0055, .0035), (.0065, 0)]
 def strip(part, zy, fade=.02):
     P, N = sideP(zy), sideN(zy); N = unit(N*[1, .25, 1]); O = outw(P, N, P-V(0, 1, 0)); k = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; w = np.clip(np.minimum(k, k[-1]-k)/fade, .25, 1)[:, None]
@@ -228,15 +232,15 @@ def make_trim():
     z = np.array([.150, .150]); a = np.array([[.155, .978], [.140, 1.195]]); P, N = sideP(a), sideN(a); band('doorL', 'chrome', P, N, outw(P, N, P-V(0, 0, 1)), [(-.009, -.003), (-.008, .004), (-.002, .005), (-.001, .002), (.001, .002), (.002, .005), (.008, .004), (.009, -.003)])
     # the bonnet's strip and handle, the round badge
     l = np.linspace(.115, 1.045, 26); P, N = FR.at(l, 0*l), FR.nor(l, 0*l); X = V(1, 0, 0); w = np.clip(np.minimum(l-l[0]+.004, l[-1]-l+.004)/.03, .2, 1)[:, None]; A = [P+N*(.0072*w), P+X*(.003*w)+N*(.0062*w), P+X*(.0055*w)+N*(.0032*w), P+X*(.0065*w)-N*.001]; n_ = [N, unit(N+X*.5), unit(N*.5+X), unit(X+N*.1)]; skin('hood|m', 'chrome', np.array(A), np.array(n_))
-    p0, n0 = FR.at(.055, 0.), FR.nor(.055, 0.); lathe('hood', 'chrome', [(0, .006), (.024, .0055), (.0255, .0095), (.0285, .0095), (.0305, .006), (.031, -.004)][::-1], p0, n0, 28, up=(0, 0, 1)); B.add('hood', 'badge', *disc(p0+n0*.0072, n0, .0245))
+    p0, n0 = FR.at(.055, 0.), FR.nor(.055, 0.); lathe('hood', 'mirror', [(.0240, .0070), (.0255, .0095), (.0285, .0095), (.0305, .006), (.031, -.004)][::-1], p0, n0, 28, up=(0, 0, 1)); B.add('hood', 'badge', *disc(p0+n0*.0078, n0, .0248, 28))
     a, b = FR.at(1.095, 0.), FR.at(1.215, 0.); na = FR.nor(1.1, 0.); path = Path([a-na*.004, a+na*.022+V(0, .004, 0), mix(a, b, .35)+na*.040, mix(a, b, .72)+na*.036, b+na*.018, b+na*.004]); tube('hood', 'chrome', path.n(14), np.interp(np.linspace(0, 1, 14), [0, .15, .5, .85, 1], [.0085, .0075, .0075, .010, .010]), 8, up=na, sx=1.25, sy=.8)
     ball('hood', 'chrome', .0125, b+na*.008-V(0, .012, 0), 10, 6, (1.5, 1, 1)); ball('hood', 'chrome', .0105, a+na*.002, 10, 6, (1.4, 1.2, .8))
 def disc(o, n, r, k=20):
     a, b, d = frame(n, (0, 0, 1) if abs(n[1]) > .8 else (0, 1, 0)); t = np.linspace(0, TAU, k+1)[:-1]; P = np.r_[[o], o+np.outer(np.cos(t)*r, a)+np.outer(np.sin(t)*r, b)]; T = np.array([[0, 1+i, 1+(i+1) % k] for i in range(k)]); return P, np.repeat(d[None], k+1, 0), T
 def make_lamps():
     # headlamps: a broad round ring, a black gasket, bowl, bulb, ribbed glass
-    o = LAMP; r = LR; lathe(BODY, 'chrome', [(r*.95, -.085), (r*1.02, -.036), (r*1.010, -.020), (r*.965, -.006), (r*.90, .003), (r*.84, .0035), (r*.785, -.003), (r*.770, -.016)], o, (0, 0, 1), 32)
-    lathe(BODY, 'black', [(r*.772, -.004), (r*.755, .0005), (r*.735, -.003), (r*.73, -.012)], o, (0, 0, 1), 28); lathe(BODY, 'bowl', [(0, -.060), (r*.25, -.056), (r*.50, -.042), (r*.68, -.022), (r*.75, -.010)][::-1], o, (0, 0, 1), 24); lathe('lf0', 'lens', [(r*.745, -.006), (r*.68, .006), (r*.50, .014), (r*.26, .019), (0, .0205)], o, (0, 0, 1), 28); ball('lf0', 'bulb', .015, o+V(0, 0, -.036), 10, 6)
+    o = LAMP; r = LR; lathe('lf0', 'chrome', [(r*.95, -.085), (r*1.02, -.036), (r*1.010, -.020), (r*.965, -.006), (r*.90, .003), (r*.84, .0035), (r*.785, -.003), (r*.770, -.016)], o, (0, 0, 1), 32)
+    lathe('lf0', 'black', [(r*.772, -.004), (r*.755, .0005), (r*.735, -.003), (r*.73, -.012)], o, (0, 0, 1), 28); lathe(BODY, 'bowl', [(0, -.060), (r*.25, -.056), (r*.50, -.042), (r*.68, -.022), (r*.83, -.013)][::-1], o, (0, 0, 1), 24); lathe('lf0', 'lens', [(r*.745, -.006), (r*.68, .006), (r*.50, .014), (r*.26, .019), (0, .0205)], o, (0, 0, 1), 28); ball('lf0', 'bulb', .015, o+V(0, 0, -.036), 10, 6)
     # the lights on top of the front wings
     th = np.radians(81.); p, n = WFr.at(th, .085), WFr.nor(th, .085); indic(p, n)
 def egg(part, mat, o, f, s, n_, rows, lod=None):
@@ -352,7 +356,7 @@ def make_louvres():
     for i in range(10):
         x = .009+i*.0178; l = .085; P = []
         c = lambda dl, dx: (l+dl, float(TP.t(l+dl, x+dx))); D = np.array([[c(-.020, -.0042), c(-.020, .0042)], [c(.020, -.0042), c(.020, .0042)]]); p, n = TP.P(D), TP.N(D); skin(BODY, 'black', p+n*.0012, n)
-        D = np.array([[c(-.021, .0042), c(-.021, .0075), c(-.021, .0105)], [c(.021, .0042), c(.021, .0075), c(.021, .0105)]]); p, n = TP.P(D), TP.N(D); p[:, 0] += n[:, 0]*.0045; p[:, 1] += n[:, 1]*.0035; p[:, 2] += n[:, 2]*.0002; nn = n.copy(); nn[:, 0] = unit(n[:, 0]-V(.9, 0, 0)); nn[:, 2] = unit(n[:, 2]+V(.5, 0, 0)); skin(BODY, 'paint', p, nn)
+        for s in (-1, 1): D = np.array([[c(e, s*q) for q in (.0040, .0058, .0082)] for e in (-.0235, -.0212, .0212, .0235)]); p, n = TP.P(D), TP.N(D); p = p+n*(np.array([.0002, .0024, -.0002])*np.array([0, 1, 1, 0])[:, None]-.0002)[..., None]; skin(BODY, 'paint~lip', p, unit(n+V(s, 0, 0)*np.array([-.8, .1, .8])[None, :, None]))
 
 # ---------- under it ----------
 def make_under():
@@ -362,4 +366,4 @@ def make_under():
     for W, a, b in ((WFr, 186, -6), (WRe, -8, 186)):
         f = flange(W, a, b, 16, .01); c = np.array([W.z0, .25]); D = rowsof(f, f*[1, 0]+[0, .25], np.array([0, .5, 1])); D[-1, :, 1] = .25; xx = np.minimum(side(D[..., 0], D[..., 1]), np.interp(D[..., 0], [-1.72, -1.3, -.8, .7, 1.2, 1.63], [.47, .56, .64, .58, .47, .30]))-.004; P = np.stack([xx, D[..., 1], D[..., 0]], -1); N = np.zeros_like(P); N[..., 0] = 1; skin(BODY, 'dark', P, N)
     # silencer and the two tail pipes
-    tube(BODY+'!', 'metal', np.array([[-.40, .285, -1.80], [-.38, .285, -1.80], [.38, .285, -1.80], [.40, .285, -1.80]]), [.03, .062, .062, .03], 14); tube(BODY, 'chrome', Path([[.18, .27, -1.80], [.18, .255, -1.90], [.18, .24, -2.0], [.18, .232, -2.055]]).n(7), .019, 12, cap=False); lathe(BODY, 'dark', [(.017, 0), (.016, -.05), (0, -.06)], (.18, .232, -2.053), (0, 0, -1), 12)
+    tube(BODY+'!', 'metal', np.array([[-.40, .285, -1.80], [-.38, .285, -1.80], [.38, .285, -1.80], [.40, .285, -1.80]]), [.03, .062, .062, .03], 14); tube(BODY, 'chrome', Path([[.18, .27, -1.80], [.18, .255, -1.90], [.18, .24, -2.0], [.18, .234, -2.040]]).n(6), .019, 14, cap=False); lathe(BODY, 'chrome~in', [(.019, -.012), (.0212, -.004), (.0212, .004), (.0195, .0065), (.0168, .004), (.0160, -.012)], (.18, .2325, -2.050), (0, .15, -1), 14); lathe(BODY, 'dark~in', [(.0165, -.006), (.0130, -.022), (0, -.024)][::-1], (.18, .2325, -2.050), (0, .15, -1), 14)

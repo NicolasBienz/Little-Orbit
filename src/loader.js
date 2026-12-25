@@ -9,6 +9,7 @@
    ASSET.uri(n)     picture n as a data: address, for <img> and CSS ('' if there's no such picture); works from any file, however early (imgUri in 12zs is the same). If it isn't here yet: a clear dot that asks for it and
                     turns into the picture on the page by itself. Don't keep that address (ASSET.here(n) tells), and never draw it on a canvas or give it to a texture: use ASSET.when
    ASSET.when(n,f)  f(address of picture n), at once if it's here, else as soon as it has come (a lost connection is tried again until it works)
+   ASSET.owe(n)     the same clear dot for a picture the game draws itself but can't yet; ASSET.give(n,address) hands it in
    ASSET.code()     runs the game's own code: game.js beside the page or, on claude.ai where room is short, 'code/game' out of a pack (unpacked here, then handed to the browser as a module)
    ASSET.rest()     quietly fetches the others in the background, group by group (not 'floor' and 'late': big and only wanted in one place) */
 window.ASSET=(()=>{
@@ -41,13 +42,14 @@ window.ASSET=(()=>{
   const DOT='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7#pic=',waits={};
   function uri(n){const k='img/'+n;if(uris[n]!==undefined)return uris[n];if(!got[k]){if(!LIST[k])return'';when(n,u=>sweep(n,u));return DOT+n;}const u=new Uint8Array(got[k]);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));
       free(k);return uris[n]='data:image/webp;base64,'+btoa(s);}
-  function when(n,f){const k='img/'+n;if(!LIST[k]||uris[n]!==undefined||got[k]){f(uri(n));return;}const W=waits[n];if(W){W.push(f);return;}waits[n]=[f];
+  function when(n,f){const k='img/'+n,W=waits[n];if(W){W.push(f);return;}if(!LIST[k]||uris[n]!==undefined||got[k]){f(uri(n));return;}waits[n]=[f];
     const ask=()=>load(k).then(()=>{const u=uri(n);for(const g of waits[n].splice(0))try{g(u);}catch(e){console.error(e);}delete waits[n];},e=>{console.warn(e.message);setTimeout(ask,8000);});ask();}
+  const owe=n=>{if(uris[n]!==undefined)delete uris[n];if(!waits[n])waits[n]=[u=>sweep(n,u)];return DOT+n;},give=(n,u)=>{uris[n]=u;const W=waits[n]||[];delete waits[n];for(const g of W)try{g(u);}catch(e){console.error(e);}};
   const turn=(e,a,n)=>when(n,u=>{const v=e.getAttribute(a);if(v&&v.includes(DOT+n))e.setAttribute(a,v.replace(DOT+n,u));});
   function sweep(n,u){for(const a of['src','href','style'])for(const e of document.querySelectorAll('['+a+'*="#pic='+n+'"]')){const v=e.getAttribute(a),w=v.split(DOT+n).join(u);/* not a longer name */if(w!==v&&!/^[\w-]/.test(v.split(DOT+n)[1]))e.setAttribute(a,w);}}
   /* an old address put on the page once more */
   document.addEventListener('load',e=>{const t=e.target,a=t.tagName==='IMG'?'src':t.tagName==='image'?'href':'',v=a&&t.getAttribute(a);if(v&&v.startsWith(DOT))turn(t,a,v.slice(DOT.length));},true);
-  return{has:k=>!!LIST[k],names,load,bytes:k=>got[k]||null,free,uri,when,here:n=>uris[n]!==undefined||!!got['img/'+n],
+  return{has:k=>!!LIST[k],names,load,bytes:k=>got[k]||null,free,uri,when,owe,give,here:n=>uris[n]!==undefined||!!got['img/'+n],
     async start(){const must=Object.keys(LIST).filter(k=>need(k)==='start');for(const k of must){const u=LIST[k][0];if(!(u in here)){here[u]=0;sum+=SIZE[u]||LIST[k][1];}}
       const font=Promise.race([Promise.all([document.fonts.load('600 16px Fredoka'),document.fonts.load('16px "Orbit Icons"','📍')]).catch(()=>{}),sleep(4000)]);
       await Promise.all(must.map(k=>load(k,1)));await font;for(const u in here)delete here[u];},

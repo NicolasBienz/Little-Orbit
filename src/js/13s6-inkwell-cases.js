@@ -19,13 +19,13 @@ INRC.PET={docks:['the captain’s parrot'],station:['the station cat'],manor:['M
 INRC.PEN=['the letters signed “A Friend”','the nasty little notes','the valentines nobody sent','the letters with no name'];
 INRC.SEC=['dance','poem','cats','knit','bake','opera'];
 const pick=(r,L)=>L[Math.floor(r()*L.length)],mix=(r,L)=>{L=L.slice();for(let i=L.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[L[i],L[j]]=[L[j],L[i]];}return L;};
-/* cast: {id: {at place, print, hand, pen, sh, clean: never a suspect}} · o.kind: 'pen' | 'coat' | 'pet' (13s9g), nothing = a theft */
+/* cast: {id: {at place, print, hand, pen, sh, clean: never a suspect}} · o.kind: 'pen' | 'coat' | 'pet' (13s9g) | 'watch' (13s9j), nothing = a theft */
 INRC.make=(seed,rank=1,cast,o={})=>{for(let q=0;q<4000;q++){const C=one(seed+q*7919,rank,cast,o);if(C&&!INRC.check(C)){C.seed=seed;return C;}}return null;};
 function one(seed,rk,cast,o){const r=INRC.rnd(seed),ids=Object.keys(cast),keep={};for(const i of ids)keep[cast[i].at]=keep[cast[i].at]||i;
  const OB=o.kind==='pet'?INRC.PET:INRC.OB,at=o.at||pick(r,Object.keys(OB).filter(p=>keep[p]&&!(o.not||[]).includes(p)));const v=o.v||keep[at];if(!v)return null;
  const n=o.n||(rk<2?3:rk<5?4:5),pool=mix(r,ids.filter(i=>i!==v&&!cast[i].clean));if(o.cul){const j=pool.indexOf(o.cul);if(j>=0)pool.splice(j,1);pool.unshift(o.cul);}if(pool.length<n)return null;const cul=pool[0],sus=pool.slice(0,n),inn=sus.slice(1),by=mix(r,ids.filter(i=>!sus.includes(i)&&i!==v));
  /* traces: people keep their fingers and their better hand, shoes and pockets change from case to case */
- const T=rk<2?['sole','print']:rk<4?mix(r,['sole','print','hand']).slice(0,2).concat('carry'):['sole','print','hand','carry'],X={},S={},kt={pen:'pen',coat:'shape'}[o.kind];if(kt)T[Math.max(0,T.indexOf('sole'))]=kt;/* 13s9g: the letters' handwriting, the build of whoever fetched the money */
+ const T=rk<2?['sole','print']:rk<4?mix(r,['sole','print','hand']).slice(0,2).concat('carry'):['sole','print','hand','carry'],X={},S={},kt={pen:'pen',coat:'shape',watch:'shape'}[o.kind];if(kt)T[Math.max(0,T.indexOf('sole'))]=kt;/* 13s9g: the letters' handwriting, the build of whoever fetched the money */
  for(const i of sus)X[i]={sole:pick(r,TR.sole),print:cast[i].print,hand:cast[i].hand,carry:pick(r,TR.carry),pen:cast[i].pen,shape:cast[i].sh};
  S.sole=[X[cul].sole];S.hand=[X[cul].hand];S.pen=[X[cul].pen];S.shape=[X[cul].shape];/* a smudged print fits two kinds */S.print=mix(r,[X[cul].print,pick(r,TR.print.filter(k=>k!==X[cul].print))]);
  const late=!T.includes('carry')||rk<2||r()<.5;let own=cul;if(!late){own=pick(r,inn);while(X[cul].carry===X[own].carry)X[cul].carry=pick(r,TR.carry);}S.carry=[X[own].carry];

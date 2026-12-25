@@ -148,7 +148,7 @@ function floor(run){const T=MZR_TH[MZRN.look(run.d,run.ord)],W=MZRN.TW[run.tw];M
 MZRN.next=tw=>{const r=MZRD.run;if(!r||MZRD.tr)return;r.tw=tw||null;r.d++;r.hp=hpNow();floor(r);};
 /* home with the bag */
 MZRN.home=()=>{const r=MZRD.run;if(!r||MZRD.tr)return;MZRN.fade(()=>{const b={...r.bag};finish(r,true);if(Object.keys(b).length)lootGive(b);},'Home','with the bag',.5);};
-function finish(r,won){const s=S();s.run=null;MZRD.run=null;MZRN.relOff();swapOut();const L=new V3(...state.landing),h=MZRN.hatchAt?MZRN.hatchAt():L.clone().applyAxisAngle(basisAt(L)[0],3/R);MZRN.stand(h,L);profile.hp=Math.min(hpNow(),hpMax());if(MZRN.onEnd)MZRN.onEnd(r,won);MZRN.save();MZRN.hud(1);}
+function finish(r,won){const s=S();if(MZRN.tease)try{r.tz=MZRN.tease(r,won);}catch(e){console.error(e);}s.run=null;MZRD.run=null;MZRN.relOff();swapOut();const L=new V3(...state.landing),h=MZRN.hatchAt?MZRN.hatchAt():L.clone().applyAxisAngle(basisAt(L)[0],3/R);MZRN.stand(h,L);profile.hp=Math.min(hpNow(),hpMax());if(MZRN.onEnd)MZRN.onEnd(r,won);MZRN.save();MZRN.hud(1);}
 /* fainted: what's in the bag stays down there */
 {const w0=hpWake;hpWake=function(){const r=MZRD.on?MZRD.run:null;if(r){finish(r,false);}w0();if(r){if(MZRN.wake)MZRN.wake();MZRN.lost=r;}};}
 /* to the title screen in the middle of a floor: he can go on later, from where that floor began */
