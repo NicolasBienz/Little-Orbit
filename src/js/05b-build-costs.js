@@ -6,10 +6,10 @@ const lotStone=(w,h)=>w*h*LOT_STONE,matHave=k=>CREATIVE?1e9:profile.res[k]||0;
 function matAdd(k,n){if(!n||CREATIVE)return;profile.res[k]=Math.max(0,matHave(k)+n);saveProfile();try{renderInv();renderHot();}catch(e){}}
 /* pays, or says what's missing */
 function matPay(k,n,what){if(matHave(k)<n){toast(`${what} need${/s$/.test(what)?'':'s'} ${n} ${k} · you have ${matHave(k)}`);return false;}matAdd(k,-n);return true;}
-const wallWood=L=>L.filter(w=>w.style==='log').length*LOG_WOOD,wallsTxt=n=>`${n} Log cabin wall${n===1?'':'s'}`;
+const wallWood=L=>L.reduce((n,w)=>n+(w.style!=='log'?0:w.d===4?Math.ceil(LOG_WOOD*wallLen(w)):LOG_WOOD),0),wallsTxt=n=>`${n} Log cabin wall${n===1?'':'s'}`;
 /* pays for these new walls and marks them */
-function wallsPay(L){const c=wallWood(L);if(c&&!matPay('wood',c,wallsTxt(c/LOG_WOOD)))return false;for(const w of L)if(w.style==='log')w.pw=1;else delete w.pw;return true;}
-function wallBack(w){if(w.bp)bpRefund(w.bp);else if(w.style==='log'){if(w.pw)matAdd('wood',LOG_WOOD);}else state.credits+=priceOf('walls',w);}
+function wallsPay(L){const c=wallWood(L);if(c&&!matPay('wood',c,wallsTxt(L.filter(w=>w.style==='log').length)))return false;for(const w of L)if(w.style==='log')w.pw=1;else delete w.pw;return true;}
+function wallBack(w){if(w.bp)bpRefund(w.bp);else if(w.style==='log'){if(w.pw)matAdd('wood',wallWood([w]));}else state.credits+=priceOf('walls',w);}
 /* a lot of n squares goes: its stone, and the ₵ for squares bought the old way */
 function lotBack(L,n){const s=Math.min(L.ps||0,n*LOT_STONE);if(s)matAdd('stone',s);const old=n-s/LOT_STONE;if(old>0)state.credits+=old*LOT_TILE;L.ps=(L.ps||0)-s;return CREATIVE?'':s?`+${s} stone`:old>0?`+₵${fmt(old*LOT_TILE)}`:'';}
 /* a lot changes from L to rec: true if that's paid (or given back) */
