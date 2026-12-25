@@ -1,0 +1,5 @@
+window.TP=k=>{const s=mcSpot(k),q=mcXZ(s.p.clone().addScaledVector(s.f,-.7));fp.p.copy(mcP(q[0],q[1]));fp.y=s.y;fp.f.copy(s.f);lastP.copy(fp.p);};
+/* plays by looking at the strip: a good player */
+window.GPLAY=(secs,skill=1)=>{const r=renderer.render;renderer.render=()=>{};try{for(let t=0;t<secs;t+=.033){if(!MCG.on)break;const g=document.querySelector('#mcHud'),G=MCG.on;if(g&&!g.hidden){const e=g.querySelector('.g'),i=e.children[0].style,a=parseFloat(i.left),w=parseFloat(i.width),x=parseFloat(e.children[1].style.left),m=a+w/2,h=g.textContent;if(/Pump/.test(h)){if(x<m-3&&Math.random()<.5)G.n++;}else if(/Hold/.test(h)){G.hold=x<m-1.5||false;}else if(Math.abs(x-m)<4)G.n++;}STEP(1,.033);}}finally{renderer.render=r;}return MCG.on?'on '+MCG.on.t.toFixed(1):'over';};
+window.PIC=(k,use,t)=>{if(use){TP(k);NODRAW(3,.03);use();}GPLAY(t);return VME(null,800,450);};
+profile.res.copper=99;profile.res.coal=99;profile.res.biron=20;profile.res.geode=9;profile.res.ruby=9;PW.dev('mining',6);mcS().met=1;state.credits=1000;SUNUP(.7,mcP(0,0));'ok'

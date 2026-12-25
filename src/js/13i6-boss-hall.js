@@ -48,7 +48,7 @@ function hallMon(g,small){const k=small?.34:.8,h=g.F.z.clone(),p=g.F.up.clone().
 function bossHallMon(E,dt){if(E.mdl&&!E.scd){E.mdl.root.scale.setScalar(E.sc);E.scd=1;}const n=E.ent;if(!n)return false;n.t+=dt;const v=4.4/n.T;E.sp=v*.6;(E.vel||(E.vel=new THREE.Vector3())).copy(E.h).multiplyScalar(E.sp);E.p.applyAxisAngle(_hlA.crossVectors(E.p,E.h).normalize(),v*dt/R).normalize();E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();if(E.mdl){mzPlay(E,'Idle',{ts:2});mzPose(E,dt);}
   if(n.t>=n.T){E.ent=null;E.cell=mzCellOf(E.p);E.mode='chase';E.jumpT=performance.now()/1000+.6+Math.random();}return true;}
 /* straight at you, or round his clouds if they're in the way */
-function bossHallWay(E,me){const B=BOSS,x=E.p.dot(B.X)*R,z=E.p.dot(B.F)*R,mx=me.dot(B.X)*R,mz=me.dot(B.F)*R,dx=mx-x,dz=mz-z,l2=dx*dx+dz*dz||1,u=Math.max(0,Math.min(1,-(x*dx+z*dz)/l2)),RC=BOSS_CLOUD_R+2.2;if(Math.hypot(x+dx*u,z+dz*u)>RC)return me;
+function bossHallWay(E,me){const B=BOSS,x=E.p.dot(B.X)*R,z=E.p.dot(B.F)*R,mx=me.dot(B.X)*R,mz=me.dot(B.F)*R,dx=mx-x,dz=mz-z,l2=dx*dx+dz*dz||1,u=Math.max(0,Math.min(1,-(x*dx+z*dz)/l2)),RC=bossFog(0)+1.1;if(Math.hypot(x+dx*u,z+dz*u)>RC)return me;
   const a=Math.atan2(x,z),t=Math.atan2(mx,mz);let d=(t-a)%6.2832;if(d>Math.PI)d-=6.2832;if(d<-Math.PI)d+=6.2832;const r=Math.max(RC+.8,Math.hypot(x,z)*.92),q=a+Math.sign(d||1)*.5;return bossWorld(Math.sin(q)*r,0,Math.cos(q)*r,_hlB).normalize().clone();}
 /* a hand comes down on them */
 function bossSquash(a,hf){for(const E of MZ.mons)if(E.hall&&!E.dead&&!E.ent&&Math.hypot(E.p.dot(BOSS.X)*R-a.x,E.p.dot(BOSS.F)*R-a.z)<hf*.95+.4){mzGoo(mzWorld(E),14);mzDie(E);}}

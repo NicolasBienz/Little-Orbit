@@ -58,7 +58,10 @@ left=0
 for f in files:
     if f in('game.js','index.html'):
         G('checkout','--ours','--',f);G('add',f);continue
-    ours,theirs=[G('show',f':{k}:{f}').stdout.decode('utf-8') for k in(2,3)];best=None
+    try:ours,theirs=[G('show',f':{k}:{f}').stdout.decode('utf-8') for k in(2,3)];best=None
+    except UnicodeDecodeError:# a picture, model or sound: the side that changed it last
+        t=[int(G('log','-1','--format=%ct',r,'--',f).stdout.decode().strip() or 0) for r in('HEAD','MERGE_HEAD')];side='--theirs' if t[1]>=t[0] else '--ours'
+        G('checkout',side,'--',f);G('add',f);print(f'{f}: binary, took {side[2:]} (newer)');continue
     for B in BASES:# several common ancestors: git's own base then has conflict marks in it, so each real one is tried and the cleanest result kept
         q=G('show',f'{B}:{f}')
         if q.returncode:continue
