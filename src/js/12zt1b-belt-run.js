@@ -208,7 +208,7 @@ function facStep(dt){
     if(N.kind==='drill'||N.kind==='loader'){R.emit-=dt;if(R.emit>0||!N.outB.length)continue;
       if(N.kind==='drill'){if(give('stone'))R.emit=N.rec.type==='mexcav'?2:4;}
       else if(R.q.length||N.fed){if(R.q.length&&give(R.q[0])){R.q.shift();R.blink=.25;}}
-      else{const res=N.rec.res||'stone';if(CREATIVE||(profile.res[res]||0)>=1){const l=give(res);if(l){if(!CREATIVE)profile.res[res]--;facEv&&facEv('load',N,res,1);FAC.dirtyProf=1;R.blink=.25;R.emit=.85/l.v;}}else R.emit=1;}}}
+      else{const res=N.rec.res||'stone';if(CREATIVE||(profile.res[res]||0)>(N.rec.kp||0)){const l=give(res);if(l){if(!CREATIVE)profile.res[res]--;facEv&&facEv('load',N,res,1);FAC.dirtyProf=1;R.blink=.25;R.emit=.85/l.v;}}else R.emit=1;}}}
   for(const l of FAC.lanes)for(const x of l.items)if(x.o&&(x.o.t+=dt)>=x.o.T)x.o=null;for(let i=FAC.eat.length-1;i>=0;i--)if((FAC.eat[i].a+=dt)>=FAC.eat[i].T)FAC.eat.splice(i,1);
   for(let i=FAC.fall.length-1;i>=0;i--){const f=FAC.fall[i];f.a+=dt;if(f.a<f.T)continue;FAC.fall.splice(i,1);if(f.N){facTake(f.N,f.t,true,0);facThunk(f);}else if(f.l){if(f.l.items.every(q=>Math.abs(q.d-f.at)>.02)){const o=objs.items.get(f.from),x=facPut(f.l,f.t,f.at);if(o)facHop(x,f.l,_fo.set(f.e[0]+f.d[0]*f.v*f.T,f.e[1]-3.5*f.T*f.T,f.e[2]+f.d[1]*f.v*f.T).applyMatrix4(o.matrixWorld),.22,.05);}else facBack(f.t,1);facThunk(f);}else facBack(f.t,1);}}
 var FTH=0;function facThunk(f){const o=objs.items.get(f.N?f.N.k:f.l.N.k);if(!o||FAC.clock-FTH<.09)return;const k=hearK(o.getWorldPosition(new V3()),9);if(k>.03){FTH=FAC.clock;try{sample('impact-light-soft',{g:.30*k,rate:.9+.4*Math.random()});}catch(e){}}}
