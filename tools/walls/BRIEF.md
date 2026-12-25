@@ -13,19 +13,23 @@ walls, half and third walls, curves, corners, ends, the light version for far aw
     WL.add('wbarn',{name:'Barn boards', set:'wood', from:undefined /* or a world: opens with the first landing there */, col:'#8c3b2e' /* from very far */,
       pic:{id:'wl_wbarn', w:2, h:3} /* optional picture: metres it covers; repeats along the wall */, build(K){ … }})
 
-`build(K)` runs once per face (K.side 1 or −1; K.in = true if that face looks into a closed room, for designs that differ inside). It must draw the same every time: random numbers only from `K.rnd()` (fixed by the place), never Math.random.
-- `K.L K.H K.s0` length, height, and how far along the straight run this piece starts (patterns run on: use `K.s0+s`) · `K.a K.b` what's at its start/end: 'run' (same wall goes on), 'in', 'out' (inner/outer corner), 'end'
-- `K.pic(y0,y1,{n:0,x:0,y:0})` the face itself with the picture (or `K.face(y0,y1,colour,{n})` plain), holes cut out
-- `K.box(s0,s1,y0,y1,n0,n1,col,{b:.01})` bevelled box, cut by holes and by the height · `K.rail(prof,col,{y,door:'cut'})` a profile [[n,y],…] along the whole piece: skirting, dado, cornice; mitred at corners · `K.post(s,w,y0,y1,n,col,{round})`
-- `K.put(geo,col,s,y,n,{r,sx,sy,sz,skip:1})` any small shape at a place (rivet, hinge, mushroom, snail); left out where there's a hole or it would be cut · `K.tube(points,r,col)` pipes, cables, ropes, roots
-- `K.cap(col,{over})` the top edge · `K.jamb(col,{w,n})` a frame round every opening, if the design wants its own
-- `K.c('#hex',{rough,metal,grain:'wood'|'stone'|'plaster'|'metal'|'cloth'})` a colour (one shared material with vertex colours; the grain is a shared small picture) · `K.glow('#hex',strength)` · `K.glass(…)`
-- `K.anim(fn)` for the few that move (gears, neon flicker, fish): fn(t) sets a uniform or a matrix of parts made with `K.part()`; only near, only when seen
+**The first straight version is there (src/js/12wa-walls.js, example `wship` at its end).** `build(K)` runs once per face (K.side 1 or −1; s always runs left to right as you look at that face). It must draw the same every time: random numbers only from `K.rnd()` / `K.rnd(lo,hi)` or the `rnd` a course gives you, never Math.random.
+A shape that reaches s = 0 or s = K.L *exactly* is mitred at corners and runs on into the next piece; one that stops short gets a lid. `dep` in WL.add: how far your wall sticks out at most (door frames get that much deeper; usual .03, keep ≤ .06).
+- `K.L K.H K.s0` length, height, how far along the straight run this piece starts · `K.a K.b` what's at its left/right end: 'run' | 'in' | 'out' | 'end' · `K.in` looks into a closed room (comes later; false for now) · `K.far` the light version is being made · `K.cut` cut low · `K.holes` [[s0,s1,y0,y1]…]
+- `K.pic(y0,y1,{n,x,y,s0,s1,id,w,h})` the picture, `K.face(y0,y1,col,{n,s0,s1})` plain. If you call neither you get a plain face in `col`; for walls you look through call `K.open()`
+- `K.box(s0,s1,y0,y1,n0,n1,col,{b bevel, sk right end higher, ln leans out at the top, dark (.62: back edges darker, so seams look deep), gr:'v'|'h' grain, far:1 always / 0 never in the far version, skip:1 not cut by openings})` ~38 triangles; b:0 → 10
+- `K.course(row,[shortest,longest],(from,to,rnd,k,start,end)=>…)` boards, bricks, stones in a row that runs on over all pieces of a wall: use it instead of K.s0 sums · `K.rail([[n,y]…],col,{y,s0,s1,door:0})` · `K.post(s,w,y0,y1,n,col,{round:1,k,sides})`
+- `K.put(geo,col,s,y,n,{k | sx,sy,sz, r:turn | [rx,ry,rz], skip:0, far:1})` with light ready shapes `WL.G.ball(n) half(n) cyl(n,top) cone(n) cube() disc(n) ring(t,n) rock(0..5) leaf() stud()` (all 1 across; stud = nail or rivet head, 6 triangles; half and disc look at you, cyl stands along y) or any BufferGeometry you keep yourself · `K.tube([[s,y,n]…],r|f(u),col,{sides,seg,straight,closed})`
+- `K.cap(col,{over,h})` the top edge · `K.jamb(col,{w,n})` colour inside openings and at open ends; with w a frame round every opening
+- `K.c('#hex',{rough,metal,grain:'wood'|'stone'|'plaster'|'metal'|'cloth',gs how strong 0..2,gk how fine})`, `K.vary(col,.08[,rnd])` a little lighter/darker, `K.glow('#hex',0..6)`, `K.glass(s0,s1,y0,y1,n,col)`
+- `const m=K.part(s,y,n,K=>{ …shapes round 0,0,0 })` something that moves, `K.anim(t=>{m.rotation.z=t})` (only near)
+Everything above y .7 disappears in the low view and nothing may depend on it. Designs for a height other than 3 m come soon: always use K.H, and leave things out when it's low (K.H 1.5 and 1).
 
 Budget for a piece of 2 m: near at most 2,500 triangles for both faces together, far (from ~14 m) at most 60 plus the picture. Bricks and other small stuff: picture with lean (normals), with some of them standing out for real. Pictures: painted with tools/floors/kit.py by tools/walls/make_walls_<you>.py → `images/wl_<id>.webp` colour, `_n` lean and roughness like the
 floors', `_g` glow if needed; at most 768 px, **at most 90 KB a wall, all its files together** (the online copy has about 6 MB left for everybody). Use the shared grains where you can: many walls need no picture.
 
-Look at yours: `tools/walls/look.js` (Stairs session): `WSHEET('id')` = one contact sheet: a corner from outside with a door and a window, the same from inside, a close-up at 1 m, cut low, half height, a curve, night. Judge like the user: they said "too simple" about the present ones.
+Look at yours (`up.sh`, then `r.sh file` lot.js, sun.js, tools/walls/look.js): `sh tools/items/pic.sh "WSHEET('id')" a.jpg` = a contact sheet: outside corner with door and window, inside, close, the foot, cut low, night; `WSHEET('id',{only:[2],w:1200})`, `WROW(['a','b'])` side by side, `WTRI('id')` triangles near and far. You don't have to build
+to try: put `WL.add('id',{…})` in a file, `r.sh file` it and draw the sheet again. (Half height and a curve come into the sheet when the kit has them.) Judge like the user: they said "too simple" about the present ones.
 
 ## Data (Stairs session)
 - Height full, 1/2, 1/3 and length full, 1/2, 1/3 of a piece (the user's words fit both, so both), any combination, chosen in a small panel of the wall tool, and changed on a wall that stands. Low walls: things can stand on top, you can jump on them, see and shoot over them; a room with one isn't closed.
