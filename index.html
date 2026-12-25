@@ -1815,6 +1815,7 @@ body.flying #pwMk,body.title #pwMk,body.intro #pwMk,body.alscene #pwMk{display:n
 /* nothing over the big map */body.fp:has(#minimap.big) #bpTip{display:none}
 /* while somebody talks nothing lies over their face */body:has(#dlg:not([hidden])) :is(#pinHud,#pwMk,#bpTip){visibility:hidden}
 #dlg.pw #dlgHint{font:600 15px Fredoka,system-ui,sans-serif;color:#14112b}
+/* a line said while you walk: on ink, so it reads over anything */#cine:not(.on) .sb{width:max-content;max-width:min(720px,80vw);background:#14112be6;border-radius:16px;padding:9px 20px 11px;box-sizing:border-box;text-shadow:none}
 /* ---------- the player's restaurant (13n5f3): marks over the jobs, and its screen ---------- */
 #rstMk{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
 #rstMk .mk{position:absolute;left:0;top:0;width:54px;height:60px;transform-origin:50% 100%}

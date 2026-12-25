@@ -661,8 +661,10 @@ function floatGeo(g){for(const k of['position','normal']){const a=g.attributes[k
   const f=new Float32Array(a.count*3);for(let i=0;i<a.count;i++){f[i*3]=a.getX(i);f[i*3+1]=a.getY(i);f[i*3+2]=a.getZ(i);}g.setAttribute(k,new THREE.BufferAttribute(f,3));}return g;}
 function loadModel(name,file,prep){const fk='model/'+file.replace(/\.json$/,''),fb=ASSET.bytes(fk);if(!fb){if(!ASSET.has(fk)){console.warn('missing model',file);return;}
     MLATE[name]={on:0,go(){const t=()=>ASSET.load(fk).then(()=>loadModel(name,file,prep),e=>{console.warn(e.message);setTimeout(t,6000);});t();}};Object.defineProperty(MODEL,name,{configurable:true,get(){modelAsk(name);return undefined;}});return;}ASSET.free(fk);
-  const late=MLATE[name];if(!late)window.modelsPending=(window.modelsPending||0)+1;
-  const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);ld.parse(fb,'',gl=>{gl.scene.userData.anims=gl.animations;gl.scene.traverse(o=>{if(o.isMesh){floatGeo(o.geometry);o.geometry.computeVertexNormals();}});if(late){delete MLATE[name];delete MODEL[name];}prep(gl.scene);MODEL[name]=gl.scene;window.modelsPending--;(modelWait[name]||[]).splice(0).forEach(f=>f(gl.scene));modelIn();const ids={tree:['gtree'],m_drill:['mdrill'],m_wind:['fwind'],m_gen:['fcoalgen']}[name];if(ids&&typeof iconFor==='function'){setTimeout(()=>{ids.forEach(id=>iconFor(ITEM_BY[id]));try{renderTray();}catch(e){}},0);}},err=>{console.warn(file,err);window.modelsPending--;modelIn();});}
+  let came=false;const late=MLATE[name];if(!late)window.modelsPending=(window.modelsPending||0)+1;
+  const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);const no=err=>{console.warn(file,err);if(came)return;/* a file that can't be read: fetched once more, then the game goes on without it (a landing that waits for it would never end) */
+    const gone=()=>{if(late){delete MLATE[name];delete MODEL[name];}window.modelsPending--;modelIn();};if(late&&!late.bad){late.bad=1;MLATE[name]=late;ASSET.load(fk).then(()=>loadModel(name,file,prep),gone);}else gone();};
+  try{ld.parse(fb,'',gl=>{gl.scene.userData.anims=gl.animations;gl.scene.traverse(o=>{if(o.isMesh){floatGeo(o.geometry);o.geometry.computeVertexNormals();}});if(late){delete MLATE[name];delete MODEL[name];}prep(gl.scene);MODEL[name]=gl.scene;window.modelsPending--;came=true;for(const f of(modelWait[name]||[]).splice(0))try{f(gl.scene);}catch(e){console.error(e);}modelIn();const ids={tree:['gtree'],m_drill:['mdrill'],m_wind:['fwind'],m_gen:['fcoalgen']}[name];if(ids&&typeof iconFor==='function'){setTimeout(()=>{ids.forEach(id=>iconFor(ITEM_BY[id]));try{renderTray();}catch(e){}},0);}},no);}catch(e){no(e);}}
 {const tex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;};
   /* leaf: midrib, side veins and a slightly darker rim, multiplied over each leaf's own colour */
   const leafTex=tex(128,256,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);const g=x.createLinearGradient(0,0,w,0);g.addColorStop(0,'rgba(0,0,0,.16)');g.addColorStop(.18,'rgba(0,0,0,0)');g.addColorStop(.82,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.16)');x.fillStyle=g;x.fillRect(0,0,w,h);
@@ -2381,7 +2383,7 @@ function updateHover(){if(drag?.type==='pipe')return;
     clearGhost();const gm=plan.bad?ghostBad:ghostOk;for(const L of plan.lots){const g=slab(prepLot(L.rec),.06,gm,gm);g.userData.disp=1;ghost.add(g);}
     if(plan.paths.length)ghost.add(clipPathGhost(plan.paths,!!plan.bad));for(const it of plan.items){const def=ITEM_BY[it.type];if(!def)continue;const o=ghostReal(def.make(it),!!plan.bad);freeFrame(o,it.p,it.f,.02);ghost.add(o);}
     setHint(`Paste · ${clipTxt()}`+(plan.bad==='lock'?' · not unlocked yet: '+clipLocked(clip).slice(0,3).join(', '):plan.bad==='money'?' · you don\'t have that much':plan.bad?' · no room here':'')+' · R turns it');return;}
-  const P=pickLot()||(tool==='wall'?pickLotEdge():null)||(tool==='wall'?pickEdge():null);foot.visible=false;
+  if(tool==='roof')roofFollow();const P=pickLot()||(tool==='wall'?pickLotEdge():null)||(tool==='wall'?pickEdge():null);foot.visible=false;
   if(tool==='wall'){
     hl.visible=false;const w=WALL_BY[wallStyle];
     if(drag?.type==='wall'){if(!P||P.lot!==drag.lot)return;[drag.ci,drag.cj]=wallPt(P,1);
@@ -2419,7 +2421,7 @@ function updateHover(){if(drag?.type==='pipe')return;
     /* its model is still on its way (02) */if(!modelsHand([itemType])){clearGhost();hideAll();hover=null;hoverKey='~';return;}
     /* its shape is still being made: the ghost waits (12w8b2) */if(def?.sty){const q=moving?moving.rec:{...styNew(def),sz:lookSz(itemType),...(P?{lot:P.lot}:{})};if(!styReady(q,0)){STY.hand=styPKey(def,styLook(def,q),q);hover=null;return;}}
     /* what hangs on a wall (12w-lot-grid) */if(def?.wall&&hangHover(def,P,lkq,lkK,poor))return;
-    if(P){const r4=Math.round(rot/2)%4,rq=def.stairs?r4:(rot/2)%4,sz=moving?moving.rec.sz||1:lookSz(itemType);
+    if(P){backTurn(P);const r4=Math.round(rot/2)%4,rq=def.stairs?r4:(rot/2)%4,sz=moving?moving.rec.sz||1:lookSz(itemType);
       /* everything else keeps to the small squares: as many as its real size covers, centred on the mouse */
       const ext=def.stretch?sofaSnapRec({lot:P.lot,len:moving?.rec.len||2,off:moving?.rec.off||0}):null,full={lot:P.lot,l:lvl,type:itemType,rot:rq,sz,...lkq,...(ext?{len:ext.len,off:ext.off}:{}),...(def.roof&&moving?roofLook(moving.rec):{}),...(moving&&bedKeep(moving.rec)),...(def.fac==='lift'?{rh:BT.rh,td:BT.td}:{}),...(def.fac&&moving?beltKeep(moving.rec):{})};
       /* a small statue over a table goes on top of it, in its middle */
@@ -3055,7 +3057,7 @@ canvas.addEventListener('pointerup',e=>{
   /* a right click that didn't drag turns an item or stairs you're placing by 90°; on the thing you have selected it turns
      that 45° (and it stays selected); anywhere else it puts the tool back */
   if(drag?.type==='cam'&&drag.btn===2&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5&&tool!=='look'){drag=null;
-    if(rotSel){const k=rotSel.key;rotSel=null;aim({x:e.clientX,y:e.clientY});const o=clickable();if(o&&o.userData.kind==='items'&&o.userData.key===k){const nk=rotateItem(k);const o2=objs.items.get(nk||k);if(o2)openPop(o2,e.clientX,e.clientY);return;}}if(tool==='item'){if(btBack()||pipeOut())return;rot=(rot+(ITEM_BY[itemType]?.stairs||ITEM_BY[itemType]?.quarter?2:1))%8;hoverKey='~';updateHover();return;}   /* 45° a turn (stairs 90°) */setTool('look');return;}
+    if(rotSel){const k=rotSel.key;rotSel=null;aim({x:e.clientX,y:e.clientY});const o=clickable();if(o&&o.userData.kind==='items'&&o.userData.key===k){const nk=rotateItem(k);const o2=objs.items.get(nk||k);if(o2)openPop(o2,e.clientX,e.clientY);return;}}if(tool==='item'){if(btBack()||pipeOut())return;ROTH=1;rot=(rot+(ITEM_BY[itemType]?.stairs||ITEM_BY[itemType]?.quarter?2:1))%8;hoverKey='~';updateHover();return;}   /* 45° a turn (stairs 90°) */setTool('look');return;}
   if(drag?.type==='wallrun'){const d=drag;drag=null;wallsHide();canvas.style.cursor='';clearGhost();hoverKey='~';setHint();if(d.moved){applyWallRun(d);const s=d.plan&&!d.plan.bad&&d.plan.segs[0];if(s&&state.walls[segKey(s)])selectWall(segKey(s));else if(selWall)showWallSel();}
     else if(d.door&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5){deselectLot();deselectWall();if(!sameSel(d.door))openPop(d.door,e.clientX,e.clientY);}
     else if(CUZ.on&&!d.sel){deselectLot();closePop();toast('Nothing to customize on a wall');}
@@ -3114,7 +3116,7 @@ addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&(k==='KeyY'||(k==='KeyZ'&&e.shiftKey))){e.preventDefault();redo();return;}
   if((e.ctrlKey||e.metaKey)&&k==='KeyZ'){e.preventDefault();if(tool==='item'&&!fp&&BT.on)btBack();/* a belt being laid: its last piece */else undo();return;}
   if(btKey(k,e)||hangKey(k,e)){e.preventDefault();return;}
-  if(k==='KeyR'&&!e.ctrlKey){if(tool==='lot')lotRot+=(e.shiftKey?-1:1)*Math.PI/36;else if(tool==='wall'&&WSZ.curve===1)cvBendTo(null);else if(tool==='paste')pasteRot+=Math.PI/12;else rot=(rot+(hover?.free?1:2))%8;hoverKey='~';}
+  if(k==='KeyR'&&!e.ctrlKey){if(tool==='lot')lotRot+=(e.shiftKey?-1:1)*Math.PI/36;else if(tool==='wall'&&WSZ.curve===1)cvBendTo(null);else if(tool==='paste')pasteRot+=Math.PI/12;else{rot=(rot+(hover?.free?1:2))%8;ROTH=1;}hoverKey='~';}
   if(k==='KeyC'&&!e.ctrlKey)toggleCut();
   if(k==='KeyV'&&!e.ctrlKey)toggleAll();
   if(!fp&&(k==='ControlLeft'||k==='ControlRight')&&(!moving||moving.copy!=null)&&(tool==='item'||tool==='door'||tool==='window')){setTool('look');toast('Done placing',true);return;}
@@ -3198,7 +3200,7 @@ function doAct(act){if(act==='tool:prints'){setTool('look');bprOpen();return;}co
   if((k==='item'&&tool==='item'&&itemType===v)||(k==='door'&&tool==='door'&&doorType===v)||(k==='win'&&tool==='window'&&windowType===v)||(k==='tool'&&tool===v&&v!=='look'&&!(v==='wall'&&isFence({style:wallStyle})))){setTool('look');canvas.focus();return;}
   if(k==='tool'&&v==='fence'){if(tool==='wall'&&isFence({style:wallStyle})){setTool('look');canvas.focus();return;}wallStyle=BELT.lastF||'fpicket';setTool('wall');renderTray();}else if(k==='tool'&&v==='wall'&&isFence({style:wallStyle})){wallStyle=BELT.lastW||'log';if(tool!=='wall')setTool('wall');renderTray();}
   else if(k==='tool')setTool(v);else if(k==='wset'){BELT.fs='w:'+v;renderTray();}else if(k==='lv'){LVT=v;hoverKey='~';renderTray();}else if(k==='rf'){ROOF.shape=v;ROOF.hand=1;hoverKey='~';renderTray();}else if(k==='rfm'){ROOF.mat=v;ROOF.color=null;hoverKey='~';BELT.key='';renderTray();}else if(k==='snap'){lotSnapNext();renderTray();}else if(k==='lot'){lotSize=+v;hoverKey='~';renderTray();}else if(k==='wall'){wallStyle=v;BELT[isFence({style:v})?'lastF':'lastW']=v;renderTray();}else if(k==='skyst'){skyStyle=v;renderTray();}else if(k==='floor'){floorStyle=v;renderTray();}
-  else if(k==='item'){itemType=v;rot=0;setTool('item');if(CUZ.on&&!styMore(ITEM_BY[v]))toast(`Nothing to customize on the ${ITEM_BY[v].name.toLowerCase()}`);}else if(k==='door'){doorType=v;setTool('door');}else if(k==='win'){windowType=v;setTool('window');}canvas.focus();}
+  else if(k==='item'){itemType=v;rot=0;ROTH=0;setTool('item');if(CUZ.on&&!styMore(ITEM_BY[v]))toast(`Nothing to customize on the ${ITEM_BY[v].name.toLowerCase()}`);}else if(k==='door'){doorType=v;setTool('door');}else if(k==='win'){windowType=v;setTool('window');}canvas.focus();}
 $('bPin').onclick=()=>setTool(tool==='pin'?'look':'pin');$('bUndo').onclick=()=>undo();$('bRedo').onclick=()=>redo();
 
 function arm(b,label,fn){let tm;return()=>{if(!b.classList.contains('warn')){if(label()===false)return;b.classList.add('warn');tm=setTimeout(()=>{b.classList.remove('warn');commit();},3000);return;}
@@ -12336,6 +12338,11 @@ function footRect(rec,c,r){c=c||itemC(rec);r=r??(rec.rot||0);if(ITEM_BY[rec.type
 function snapOrigin(rec,gi,gj,r,F){if(ITEM_BY[rec.type]?.stairs)return[cl(Math.floor(gi),0,F.w-1)+.5,cl(Math.floor(gj),0,F.h-1)+.5];
   const f=footRect(rec,[0,0],r),ex=cl(Math.round((gi-f.w/6)*3),0,Math.max(0,F.w*3-f.w))/3,ey=cl(Math.round((gj-f.h/6)*3),0,Math.max(0,F.h*3-f.h))/3;
   const q=v=>Math.round(v*1e6)/1e6;return[q(ex+f.w/6-f.dx),q(ey+f.h/6-f.dy)];}
+/* a thing with a back turns it to the nearest wall by itself, a microwave stands the way of the worktop under it, until you turn it by hand (ROTH; 0 again with the next thing you pick) */
+/* not the sofas: they are placed as they always were (the user's rule) */
+var ROTH=0;const BACKED=new Set('bed nightstand pod kcounter stove sink cupboard fridge vend shower toilet nfiling lubooks xvend'.split(' '));
+function backTurn(P){if(ROTH||moving)return;if(itemType==='microwave'){const k=tableAim(P.lot,P.F,lvl)||lotTableAt(P.lot,lvl,P.gi,P.gj);if(k&&state.items[k])rot=(state.items[k].rot||0)*2%8;return;}if(!BACKED.has(itemType))return;
+  const i=Math.floor(P.gi),j=Math.floor(P.gj),x=P.gi-i,y=P.gj-j,g=[[i,j,0,y],[i,j,1,x],[i,j+1,0,1-y],[i+1,j,1,1-x]].map(([a,b,d,s])=>{const w=state.walls[wk(P.lot,a,b,d,lvl)];return w&&!w.bp&&!isFence(w)?s:9;}),m=Math.min(...g);if(m>.7)return;const r=rot/2;if(g[r]===undefined||g[r]>m+.08)rot=g.indexOf(m)*2;}
 const tileOf=(F,c)=>[cl(Math.floor(c[0]+1e-6),0,F.w-1),cl(Math.floor(c[1]+1e-6),0,F.h-1)];
 /* is there room for rec (lot, l, gx, gy, type, rot, ...) where it is? {ok, why, f}. selfKey: the thing being moved.
    o.edge false: it may reach past the lot's edge (a statue made big) */
@@ -12550,7 +12557,11 @@ function roofBuild(rec0){const L=[rec0,...(hover&&hover.rec===rec0&&hover.more||
   state.items[key]=rec;}rebuild();commit();toast('Roof built · Customize (top bar) changes its shape, height, curve and tiles',true);}
 /* picking the Roof tool takes you up above the highest walls, if you're still down among them */
 /* the Roof tool goes up to the storey the roof stands on, and back to where you were as soon as you take something else in hand (a bed bought after the roof belongs downstairs), unless you went to another storey yourself */
-{let back=null;const s0=setTool;setTool=function(t){const r=s0.apply(this,arguments);if(t==='roof'&&state){let m=-1;for(const w of Object.values(state.walls))m=Math.max(m,w.l||0);if(m>=lvl){back={from:lvl,to:m+1,st:state};setLvl(m+1);}}
+/* "the highest walls" are those of the lot in the middle of the picture, then of the one whose top is under the mouse (roofFollow, from the hover): next to a tall house a small one got its roof up in the air */
+var roofFollow=()=>{};
+{let back=null;const tops=()=>{const M=new Map();for(const w of Object.values(state.walls))if(!isFence(w)&&!w.bp){let q=M.get(w.lot);if(!q)M.set(w.lot,q={m:0,a:1e9,b:1e9,c:-1e9,d:-1e9});q.m=Math.max(q.m,(w.l||0)+1);q.a=Math.min(q.a,w.i);q.b=Math.min(q.b,w.j);q.c=Math.max(q.c,w.i);q.d=Math.max(q.d,w.j);}return M;};
+roofFollow=()=>{if(!back||back.st!==state||lvl!==back.to||drag)return;let b=0,bt=1e9;for(const[id,q]of tops()){const F=LF.get(id),n=F&&F.c,k=n?ray.ray.direction.dot(n):0;if(!(k<-1e-4))continue;const t=(R-(F.s||0)+q.m*WALL_H-ray.ray.origin.dot(n))/k;if(t<0||t>=bt)continue;const p=ray.ray.at(t,new V3());const x=p.dot(F.ex)/T+F.w/2,y=p.dot(F.ez)/T+F.h/2;if(x>q.a-.5&&x<q.c+1&&y>q.b-.5&&y<q.d+1){bt=t;b=q.m;}}if(b&&b!==lvl){back.to=b;setLvl(b);}};
+const s0=setTool;setTool=function(t){const r=s0.apply(this,arguments);if(t==='roof'&&state){let m=0,bd=-2;for(const[id,h]of tops()){const F=LF.get(id),d=F?F.c.dot(cam.f):-2;if(d>bd){bd=d;m=h.m;}}if(m>=lvl&&m){back={from:lvl,to:m,st:state};setLvl(m);}}
  else if(back&&!['pick','look','delete'].includes(t)){if(back.st===state&&lvl===back.to)setLvl(back.from);back=null;}return r;};}
 /* ---- its panel ---- */
 /* the row Wall: only for a roof that makes one */
@@ -14465,7 +14476,7 @@ function copyThing(sel){const{kind,key}=sel,rec=kind==='items'?state.items[key]:
   if(kind==='doors'){const L={};for(const q of['fin','fr','hw','gl','flip'])if(rec[q]!=null)L[q]=rec[q];DOOR_LAST[rec.type]=L;doorType=rec.type;setTool('door');say();return;}
   if(kind==='windows'){const o={...rec};delete o.type;delete o.bp;setTool('window');windowType=rec.type;WCOPY={type:rec.type,o};renderTray();say();return;}
   const r=JSON.parse(JSON.stringify(rec));for(const f of COPY_NO)delete r[f];setTool('look');itemType=rec.type;tab=def.cat==='farm'||def.cat==='home'||def.cat==='neon'?def.cat:def.stairs||def.bridge?'stairs':tab;setTool('item');
-  moving={key:null,rec:r,snap:null,tops:[],copy:cost,one:1};rot=turnRot(rec);hoverKey='~';setHint();renderTray();say();}
+  moving={key:null,rec:r,snap:null,tops:[],copy:cost,one:1};rot=turnRot(rec);ROTH=1;hoverKey='~';setHint();renderTray();say();}
 /* how a thing stands, in the eighths of a turn the placing tools count in */
 function turnRot(rec){if(rec.lot)return(((rec.rot||0)*2)%8+8)%8;if(!rec.f)return 0;const d=new V3(...rec.p).normalize(),f0=cam.t.clone().negate();f0.addScaledVector(d,-f0.dot(d)).normalize();
   const a=Math.atan2(new V3().crossVectors(f0,new V3(...rec.f)).dot(d),f0.dot(new V3(...rec.f)));return((a/(Math.PI/4))%8+8)%8;}
@@ -44161,7 +44172,7 @@ function mcrTalk(id){const S=mcrS(),C=MCCAST[id],N=mcrFolk[id],ph=mecPhase();if(
 function mcrFavour(id){const S=mcrS(),C=MCCAST[id],F=C.fav,N=mcrFolk[id];if(S.fav[id]||!have(F.need))return;needPay(F.need);S.fav[id]=1;PW.count('mecharis','favours');PW.save();try{renderInv();renderHot();}catch(e){}setTimeout(()=>{if(!MEC.on||!fp)return;mcrSays(id,[F.ok],null,()=>{N.re={p:'cheer',t:mcrT0()+3};mcrBub(N,'heart',2.5);PW.card({t:C.n,n:'Favour done',ic:'medal',acc:PW.W.mecharis.acc,gets:CREATIVE?[]:['₵'+F.pay.cr,'+40 Automator']});PW.give({...F.pay,pts:40},'mecharis',N.p);});},300);}
 /* the spots */
 {const at=new Map(),up=(N,h)=>{let v=at.get(N);if(!v)at.set(N,v=new THREE.Vector3());return v.copy(N.p).addScaledVector(_mlU.copy(N.p).normalize(),h);};
- for(const id in MCCAST)PW.spot('mecharis',{id:'cast_'+id,r:id==='hawser'||MCCAST[id].spot?3:2.4,at:()=>mcrFolk[id]?up(mcrFolk[id],.95):null,on:()=>MCLIFE.ready&&!!mcrFolk[id]&&!(id==='rivett'&&mcrS().st===1&&mcrFolk[id].v>.2),t:MCCAST[id].n,a:()=>mcwFor(mcrFolk[id])?mcwAct(mcrFolk[id]):id==='sprocket'&&!mcrWound()?'Wind him up':'Talk',use:()=>mcwFor(mcrFolk[id])?mcwHand(mcrFolk[id]):mcrTalk(id)});
+ for(const id in MCCAST)PW.spot('mecharis',{id:'cast_'+id,r:id==='hawser'||MCCAST[id].spot?3:2.4,at:()=>mcrFolk[id]?up(mcrFolk[id],.95):null,on:()=>MCLIFE.ready&&!!mcrFolk[id]&&!(id==='rivett'&&!(mcrS().st>=2)),t:MCCAST[id].n,a:()=>mcwFor(mcrFolk[id])?mcwAct(mcrFolk[id]):id==='sprocket'&&!mcrWound()?'Wind him up':'Talk',use:()=>mcwFor(mcrFolk[id])?mcwHand(mcrFolk[id]):mcrTalk(id)});
  let near=null,nt=-1;const find=()=>{const t=mcrT0();if(nt===t)return near;nt=t;near=null;let b=2.3;const me=mcrMe(_mlA);for(const N of MCR.L)if(!N.cast&&N.on&&N.life&&(N.d??99)<9){const d=N.p.distanceTo(me)-(mcwOf(N)?.8:0);if(d<b){b=d;near=N;}}return near;};
  PW.spot('mecharis',{id:'folk',r:2.2,at:()=>{const N=find();return N?up(N,N.kind==='dog'?.3:.8):null;},on:()=>MCLIFE.ready,t:()=>find()?.name||'',a:()=>{const N=find();return N&&(mcwAct(N)||(N.kind==='dog'?'Pat':'Talk'));},use(){const N=find();if(!N||mcwUse(N))return;if(N.kind==='dog'){N.re={p:mcrPick(['dogbeg','dogbark','dogsit']),t:mcrT0()+3};mcrBub(N,'heart',2.4);mcrHear(N.p,'drg-bark',{g:.16,rate:2.1});mcrHear(N.p,'lum-hiss',{g:.06,rate:1.7,dur:.6});if(typeof needAdd==='function')needAdd('cozy',4);return;}
   mcrFace(N,60);mcrVoice(N,5);PW.say('mec_r'+N.id,N.name,[mcrChatter(N)],null,{pitch:N.kind==='kid'?440:N.kind==='porter'?120:210+(N.id%6)*22,end:()=>mcrDone(N)});}});}
@@ -44190,6 +44201,12 @@ CIN_COL['Mr. Rivett']='#f0b060';for(const id in MCCAST)CIN_COL[MCCAST[id].n]=CIN
 PW.mark('mecharis',()=>{const S=mcrS(),N=mcrFolk.rivett,L=[];if(!MCLIFE.ready||!N)return L;if(!(S.st>=2)){const v=_mlC.copy(N.p).addScaledVector(_mlU.copy(N.p).normalize(),1.55).clone();L.push({at:v,ic:'paper',c:'#f0b060',edge:1,t:'Mr. Rivett'});}
  /* 'Get to know the others': who you haven't talked to yet; the arrow at the edge only for the nearest */else if((S.phase||0)>=1&&PW.n('mecharis','met')<6){const me=mcrMe(_mlC),A=Object.keys(MCCAST).filter(id=>!S.met[id]&&mcrFolk[id]&&mcrFolk[id].p).map(id=>[mcrFolk[id].p.distanceTo(me),mcrFolk[id]]).sort((a,b)=>a[0]-b[0]);A.forEach(([d,M],i)=>L.push({at:M.p.clone().addScaledVector(_mlU.copy(M.p).normalize(),1.9),ic:'hand',c:'#9ad0c0',edge:i?0:1,far:i?70:900,t:M.name}));}return L;});
 PW.goal('mecharis',[{id:'hire',t:'Say hello to Mr. Rivett',s:'He saw you land',on:()=>true,done:()=>mcrS().st>=1},{id:'walk',t:'Follow Mr. Rivett to the works',s:'He waits if you fall behind',on:()=>true,done:()=>mcrS().st>=2,pts:20}]);
+/* who starts a talk is in the picture: the view turns to them within half a second, and stops when you look away yourself (mcrSays). Mr. Rivett points at the iron when he speaks of it */
+{let who=null,k=0,yaw=0,pt=0;const s0=mcrSays;mcrSays=function(id,...a){const N=mcrFolk[id];s0(id,...a);who=N;k=1;};
+ addEventListener('mousemove',e=>{if(who&&Math.abs(e.movementX)+Math.abs(e.movementY)>14)who=null;});const v=new THREE.Vector3();
+ MCRTK.push((dt,t)=>{const N=mcrFolk.rivett;if(dlg&&dlg.id==='bol_pw_mec_rivett'&&mcrS().st===1&&dlg.i===1&&!N.lead&&N.at==='works'){if(!pt){pt=1;N.re={p:'point',t:t+60,look:mecP('iron',0,0).clone().multiplyScalar(MEC_R+1)};}}else if(pt){pt=0;if(N.re&&N.re.p==='point')N.re.t=t;}
+  if(!who||!fp||fp.inRocket||CIN.on){who=null;return;}if((k-=dt)<0||!dlg){who=null;return;}v.copy(who.p).addScaledVector(fp.p,.95).sub(camera.position);const h=v.dot(fp.p),l=v.length();v.addScaledVector(fp.p,-h);const f=fp.f.clone().normalize();yaw=Math.atan2(v.dot(new THREE.Vector3().crossVectors(fp.p,f)),v.dot(f));const q=Math.min(1,dt*9);
+  if(Math.abs(yaw)>.25)fp.f.applyAxisAngle(fp.p,yaw*q).normalize();const w=Math.asin(Math.max(-1,Math.min(1,h/l)))+.02;if(Math.abs(w-fp.pitch)>.2)fp.pitch+=(w-fp.pitch)*q;});}
 /* ---------- wishes: what the robots of Mecharis need you for (13r8c) ----------
    Up to three ordinary robots have a wish at a time (a mark over their head; a right click = the 'folk' spot of 13r8b, which asks mcwAct / mcwUse first). S = PW.S('mecharis'): S.wi [wish] · S.wn wishes fulfilled (= hearts, 13r8d gives the town its presents for them) · S.wf {name: how often you helped} · S.wt when the next one comes (seconds of play).
    A wish is plain data, saved: {n robot's name, k kind, ...}
