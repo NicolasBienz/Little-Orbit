@@ -12,6 +12,14 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 {
 /* floating pictures (sprites) are never aimed at: a raycaster without a camera crashed on them (the icon over a Fabricator) */
 THREE.Sprite.prototype.raycast=()=>{};
+/* A copy of a thing (clone) takes along only the plain part of its notes (userData). three.js writes all of it out as text and reads it back, other things in there and their pictures included: megabytes for a fridge, and an error for a chicken or a
+   fountain (their notes point back at themselves), which stopped the whole game as soon as the Destroy tool touched one */
+{let n=0;const P=(v,up)=>{if(v===null||typeof v!=='object')return typeof v==='function'||typeof v==='symbol'?undefined:v;if(ArrayBuffer.isView(v)||++n>20000)return v;if(v.isVector3||v.isVector2||v.isVector4||v.isQuaternion||v.isColor||v.isEuler||v.isMatrix4||v.isMatrix3||v.isBox3)return v.clone();
+  const A=Array.isArray(v);if(!A){const p=Object.getPrototypeOf(v);if(p!==Object.prototype&&p!==null)return undefined;}if(up.length>8||up.includes(v))return undefined;up.push(v);let o;if(A){o=new Array(v.length);for(let i=0;i<v.length;i++){const q=P(v[i],up);o[i]=q===undefined?null:q;}}
+  else{o={};for(const k in v){const q=P(v[k],up);if(q!==undefined)o[k]=q;}}up.pop();return o;};
+ for(const C of[THREE.Object3D,THREE.Material,THREE.Texture]){const f=C.prototype.copy;C.prototype.copy=function(s,...a){const u=s.userData;s.userData={};try{f.call(this,s,...a);}finally{s.userData=u;}n=0;this.userData=u?P(u,[]):{};return this;};}}
+/* One thing that goes wrong must never stop the game: every part of a frame (13) runs through this. An error is told once, the rest goes on */
+var FERR=new Map();function safe(f,...a){try{return f(...a);}catch(e){const k=f.name||String(f).slice(0,80),n=(FERR.get(k)||0)+1;FERR.set(k,n);if(n===1)console.error(k,e);}}
 const V3=THREE.Vector3;
 let R=10;const WALL_H=3;
 /* ---------- the save store: the only place that reads or writes saved data ----------

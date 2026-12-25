@@ -3,11 +3,11 @@
    With a wall beside the driver's door he uses the other one and slides across.
    SC, the scene: one clock t; every track is a row of keys [time, values...] in the car's frame, written for the left door (sx mirrors them for the right one). ev(t,f) = once, at that moment. A click jumps to the end.
    carScene(dt) → the pose for this frame (called from carHands). The camera: from beside the car in third person; through his eyes in first. */
-var carGetIn,carGetOut,carScene,carSceneOn=()=>false;
+var carGetIn,carGetOut,carScene,carSceneOn=()=>false,carSceneAt=()=>9;
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),PI=Math.PI,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);};
 const _a=V(),_b=V(),_c=V(),_d=V(),_q=new THREE.Quaternion(),_m=new THREE.Matrix4();
-let SC=null,BL=null;carSceneOn=()=>!!SC;
+let SC=null,BL=null;carSceneOn=()=>!!SC;/* how far the scene is, 0..1 */carSceneAt=()=>SC?SC.k==='in'?Math.max(0,SC.t-SC.walk)/(SC.end-SC.walk):SC.t/SC.end:9;
 /* a row of keys at time t, eased from each to the next */
 const trk=(K,t,o)=>{let i=0;while(i<K.length-1&&K[i+1][0]<=t)i++;const a=K[i],b=K[Math.min(i+1,K.length-1)],k=b===a?0:ss(a[0],b[0],t);for(let j=1;j<a.length;j++)o[j-1]=a[j]+(b[j]-a[j])*k;return o;};
 /* a foot: [t, x,y,z of the ball of the sole, where the toes point (yaw), toes up (pitch), how high it swings on the way here] */
@@ -55,7 +55,7 @@ const sceneIn=(dt,t)=>{const S=SC,P=S.P,sx=S.sx,T=t-S.walk;P.show=0;
  ev(.0001+S.walk+.16,()=>noise('latch'));ev(S.walk+.25,()=>noise('open'));ev(S.walk+1.06,()=>{kick(-.55,.42*sx);noise('sit');});ev(S.walk+1.56,()=>noise('pull'));ev(S.walk+1.82,()=>{kick(.10,-.75*sx);noise('slam');S.sl=T;});
  const e=S.walk+1.92+S.slide,K=t-e;/* the key part, always at the wheel */
  /* his body, in the left door's words */
- trk([[0,1.24,g+.42,-.60,-1.25,0,0,1],[.20,1.22,g+.41,-.58,-1.25,.12,0,.99],[.42,1.31,g+.40,-.70,-1.0,-.16,0,1.02],[.64,1.08,g+.42,-.30,.2,.05,0,1],[.82,1.05,g+.34,-.27,1.10,.28,0,.86],[.95,.78,.60,-.28,1.15,.52,0,.92],[1.07,.47,.44,-.28,1.10,.40,0,.80],[1.20,.44,.49,-.28,.95,.22,0,.92],[1.46,.34,.475,-.27,0,-.02,0,1],[1.60,.37,.475,-.27,.10,.04,.30,1],[1.82,.31,.475,-.27,0,0,-.10,.97],[1.95,.33,.475,-.27,0,-.03,0,1]],T,_h);
+ trk([[0,1.24,g+.42,-.60,-1.25,0,0,1],[.20,1.22,g+.41,-.58,-1.25,.12,0,.99],[.42,1.31,g+.40,-.70,-1.0,-.16,0,1.02],[.64,1.08,g+.42,-.30,.2,.05,0,1],[.82,1.05,g+.34,-.27,1.10,.28,0,.86],[.95,.78,.60,-.28,1.15,.52,0,.92],[1.07,.47,.41,-.28,1.10,.40,0,.80],[1.20,.44,.455,-.28,.95,.22,0,.92],[1.46,.34,.44,-.27,0,-.02,0,1],[1.60,.37,.44,-.27,.10,.04,.30,1],[1.82,.31,.44,-.27,0,0,-.10,.97],[1.95,.33,.44,-.27,0,-.03,0,1]],T,_h);
  P.hip[0]=_h[0]*sx;P.hip[1]=_h[1];P.hip[2]=_h[2];P.yaw=_h[3]*sx;P.lean=_h[4];P.roll=_h[5]*sx;P.sy=_h[6];
  P.ub[0]=.25*ss(.72,.86,T)*(1-ss(1.2,1.45,T))+.10*ss(1.4,1.6,T);P.ub[1]=0;P.ub[2]=sx*-.12*ss(1.46,1.60,T)*(1-ss(1.78,1.9,T));
  trk([[0,-.35,.12],[.35,-.25,.05],[.62,.2,.1],[.82,-.45,.25],[1.1,-.2,.25],[1.36,0,.10],[1.55,.75,.15],[1.80,.55,.05],[1.86,0,-.12],[2.1,0,0]],T,_k);P.head[0]=_k[0]*sx;P.head[1]=_k[1];
@@ -84,7 +84,7 @@ carGetOut=key=>{begin('out',{});SC.sx=spare();SC.slide=SC.sx<0?.5:0;SC.end=1.78+
 const sceneOut=(dt,t)=>{const S=SC,P=S.P,sx=S.sx,D=carWheelMan(dt),T=t-S.slide;P.walk=null;P.mouth=null;P.press=0;if(S.g==null)S.g=gnd(1.2*sx,-.45);const g=S.g,B=stand(1.06,-.26,1.15,g),A=stand(1.30,-.66,1.32,g);
  ev(.10,()=>{noise('off');CARF.eng=0;kick(.12,.35);if(typeof carSoundOff==='function')carSoundOff();});ev(.20,()=>noise('ratchet'));ev(S.slide+.26,()=>noise('latch'));ev(S.slide+.34,()=>noise('open'));ev(S.slide+.98,()=>{kick(.5,-.40*sx);noise('up');});ev(S.slide+1.50,()=>{kick(.08,-.7*sx);noise('slam');});
  {const k=T<.30?0:T<.56?1.05*ss(.28,.56,T):T<.66?1.05-.05*ss(.56,.66,T):T<1.30?1:Math.max(0,1-Math.pow(cl((T-1.30)/.20,0,1),1.7));if(k!==S.door)doorSet(k,sx);}
- trk([[0,.33,.475,-.27,0,-.02,0,1],[.28,.34,.475,-.27,.05,.02,.06,1],[.46,.40,.475,-.27,.35,.03,.22,1],[.78,.50,.475,-.28,1.10,.05,0,.96],[.90,.52,.45,-.28,1.12,.62,0,.84],[1.08,1.02,g+.44,-.26,1.15,.15,0,1.10],[1.18,1.08,g+.40,-.28,1.15,.02,0,.94],[1.36,1.30,g+.42,-.64,.75,.02,0,1],[1.50,1.30,g+.42,-.66,.9,-.05,0,1.01],[1.78,1.30,g+.42,-.66,1.32,0,0,1]],T,_h);
+ trk([[0,.33,.44,-.27,0,-.02,0,1],[.28,.34,.44,-.27,.05,.02,.06,1],[.46,.40,.44,-.27,.35,.03,.22,1],[.78,.50,.44,-.28,1.10,.05,0,.96],[.90,.52,.42,-.28,1.12,.62,0,.84],[1.08,1.02,g+.44,-.26,1.15,.15,0,1.10],[1.18,1.08,g+.40,-.28,1.15,.02,0,.94],[1.36,1.30,g+.42,-.64,.75,.02,0,1],[1.50,1.30,g+.42,-.66,.9,-.05,0,1.01],[1.78,1.30,g+.42,-.66,1.32,0,0,1]],T,_h);
  P.hip[0]=_h[0]*sx;P.hip[1]=_h[1];P.hip[2]=_h[2];P.yaw=_h[3]*sx;P.lean=_h[4];P.roll=_h[5]*sx;P.sy=_h[6];if(S.slide&&T<0){const u=t/S.slide;P.hip[0]=.33-.66*ss(0,1,u);P.hip[1]+=.10*Math.sin(PI*u);P.roll=.25*Math.sin(PI*u);}
  P.ub[0]=.10+.15*ss(.80,.90,T)*(1-ss(1.0,1.1,T))-.08*ss(1.1,1.2,T);P.ub[1]=P.ub[2]=0;trk([[0,0,0],[.2,.1,.2],[.40,.7,.1],[.8,.1,.1],[1.1,0,0],[1.3,-.6,.05],[1.55,-.35,0],[1.78,0,0]],T,_k);P.head[0]=_k[0]*sx;P.head[1]=_k[1];
  const pd=CARM.pedal,g1=[pd.gas[0],pd.gas[1]-.01,pd.gas[2]-.02,-.13,.7],l1=[pd.clutch[0]+.10,CARM.floor+.06,pd.clutch[2]-.12,.16,.5];
