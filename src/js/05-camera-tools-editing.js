@@ -121,7 +121,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
 /* what goes with a camera: the sun over the place you look at (focus), the colour of the sky, the stars (scenes with their own camera call it too) */
 function camSky(focus,cf){skyUpdate();
   /* ceilings: always there when you walk around; in the editor only for levels below the one you're looking into */
-  for(const o of objs.floors.values())if(o.userData.ceil)o.visible=fp&&!LOTCAM.on?true:o.userData.l<lvl;
+  for(const o of objs.floors.values())if(o.userData.ceil)o.visible=fp&&!LOTCAM.on?!o.userData.hzOff:o.userData.l<lvl;
   /* real sunlight from the sun; a soft cool fill from the opposite side so the night side stays playable */
   sun.position.copy(focus).addScaledVector(sunDir,60);sun.target.position.copy(focus);
   rim.position.copy(focus).addScaledVector(sunDir,-40).addScaledVector(cf,25);rim.target.position.copy(focus);
@@ -261,13 +261,13 @@ function updateHover(){if(drag?.type==='pipe')return;
   }
   if(tool==='select'){hl.visible=marker.visible=false;const dir=pickSphere();ringMat.color.set(0x19f0ff);
     if(drag?.type==='select'){if(dir)drag.b=dir;const S=selRect(drag.B,drag.b);selBoxShow(S);foot.visible=false;
-      const C=selContents(S);setHint(`${Math.max(1,Math.round(S.x1-S.x0))} × ${Math.max(1,Math.round(S.y1-S.y0))} m · ${C.lots.length} lot${C.lots.length===1?'':'s'} · ${C.items.length} thing${C.items.length===1?'':'s'} selected`);return;}
+      const C=selContents(S);setHint(`${Math.max(1,Math.round(S.x1-S.x0))} × ${Math.max(1,Math.round(S.y1-S.y0))} m · ${C.lots.length} lot${C.lots.length===1?'':'s'} · ${C.items.length} thing${C.items.length===1?'':'s'}${C.paths.length?` · ${C.paths.length} path${C.paths.length===1?'':'s'}`:''} selected`);return;}
     selBoxShow(selArea);if(selArea)foot.visible=false;else if(dir){freeFrame(foot,dir,basisAt(dir)[0],.05);foot.scale.setScalar(.6);foot.visible=true;}else foot.visible=false;return;}
   selBox.visible=false;
-  if(tool==='paste'){hl.visible=marker.visible=foot.visible=false;const dir=lvl?null:pickSphere();if(!clip||!dir){hideAll();hover=null;return;}
+  if(tool==='paste'){hl.visible=marker.visible=foot.visible=false;const dir=lvl?null:pickSphere();if(!clip||!dir){hideAll();hover=null;return;}if(!modelsHand(clip.items.map(i=>i.type))){clearGhost();hideAll();hover=null;hoverKey='~';return;}
     const k='P'+dir.toArray().map(x=>x.toFixed(3))+pasteRot;if(k===hoverKey)return;hoverKey=k;const plan=clipPlan(dir,pasteRot);hover={plan};
     clearGhost();const gm=plan.bad?ghostBad:ghostOk;for(const L of plan.lots){const g=slab(prepLot(L.rec),.06,gm,gm);g.userData.disp=1;ghost.add(g);}
-    for(const it of plan.items){const def=ITEM_BY[it.type];if(!def)continue;const o=ghostReal(def.make(it),!!plan.bad);freeFrame(o,it.p,it.f,.02);ghost.add(o);}
+    if(plan.paths.length)ghost.add(clipPathGhost(plan.paths,!!plan.bad));for(const it of plan.items){const def=ITEM_BY[it.type];if(!def)continue;const o=ghostReal(def.make(it),!!plan.bad);freeFrame(o,it.p,it.f,.02);ghost.add(o);}
     setHint(`Paste · ${clipTxt()}`+(plan.bad==='lock'?' · not unlocked yet: '+clipLocked(clip).slice(0,3).join(', '):plan.bad==='money'?' · you don\'t have that much':plan.bad?' · no room here':'')+' · R turns it');return;}
   const P=pickLot()||(tool==='wall'?pickLotEdge():null)||(tool==='wall'?pickEdge():null);foot.visible=false;
   if(tool==='wall'){
@@ -276,7 +276,7 @@ function updateHover(){if(drag?.type==='pipe')return;
       const k='w'+drag.ci+','+drag.cj+wallStyle+wszKey();if(k===hoverKey)return;hoverKey=k;clearGhost();
       const path=wallPath(drag);let n=0,bad=0;const GW=drag.gw||(drag.gw=new Map());/* pieces made during this drag, shown again instead of made again */
       for(const s of path){const o=wallRec(s),q=wszOn(s),ok=drag.out?null:o?wallJoin(o,q):supported(q);if(ok)n++;else if(!o)bad++;const gr={...(ok&&o?ok:q),style:wallStyle},gk=JSON.stringify(gr)+!!ok;let gw=GW.get(gk);if(!gw)GW.set(gk,gw=makeWall(gr,ok?null:ghostBad));ghost.add(gw);}
-      placeMarker(P.F,...(drag.end||[drag.ci,drag.cj]));{const wd=wallStyle==='log'&&n&&!CREATIVE?wallWood(path.map(s=>({...wszOn(s),style:'log'}))):0,no=wd>matHave('wood');walTag(drag.out?'Over the edge':bad&&!n?'Nothing below':wd?`${n} · ${wd} wood`:`${n}${CREATIVE?'':' · Free'}`,drag.out||bad||no);}setHint(`${n} wall${n===1?'':'s'}`+(wallStyle==='log'&&n&&!CREATIVE?` · ${wallWood(path.map(s=>({...s,style:'log'})))} wood (you have ${matHave('wood')})`:'')+(drag.out?' · over the edge of the lot':bad?` · ${bad} need support below`:'')+(WSZ.curve?' · mouse wheel bends it, R turns it over':''));
+      placeMarker(P.F,...(drag.end||[drag.ci,drag.cj]));{const wd=wallStyle==='log'&&n&&!CREATIVE?wallWood(path.map(s=>({...wszOn(s),style:'log'}))):0,no=wd>matHave('wood');walTag(drag.out?'Over the edge':bad&&!n?'Nothing below':wd?`${n} · ${wd} wood`:`${n}${CREATIVE?'':' · Free'}`,drag.out||bad||no);}setHint(`${n} wall${n===1?'':'s'}`+(wallStyle==='log'&&n&&!CREATIVE?` · ${wallWood(path.map(s=>({...s,style:'log'})))} wood (you have ${matHave('wood')})`:'')+(drag.out?' · over the edge of the lot':bad?` · ${bad} need support below`:'')+(WSZ.curve===1?' · mouse wheel bends it, R turns it over':''));
     }else{if(!P){hideAll();return;}const[ci,cj]=wallPt(P),k='c'+P.lot+ci+','+cj;if(k!==hoverKey){hoverKey=k;clearGhost();placeMarker(P.F,ci,cj);}}
     return;
   }
@@ -304,6 +304,7 @@ function updateHover(){if(drag?.type==='pipe')return;
   if(tool==='item'){
     const def=ITEM_BY[itemType];if(def?.line&&!moving){btHover(P);return;}const poor=moving?moving.copy>0&&state.credits<moving.copy:stored(itemType)<=0&&state.credits<(def?.price||0);
     /* the look it will have (12w8b) */const lkq=def?.sty?(moving?(moving.rec.lk?{lk:moving.rec.lk}:{}):styNew(def)):{},lkK=(lkq.lk?JSON.stringify(lkq.lk):'')+(lookTake(itemType)?JSON.stringify(STY.take):'');
+    /* its model is still on its way (02) */if(!modelsHand([itemType])){clearGhost();hideAll();hover=null;hoverKey='~';return;}
     /* its shape is still being made: the ghost waits (12w8b2) */if(def?.sty){const q=moving?moving.rec:{...styNew(def),sz:lookSz(itemType),...(P?{lot:P.lot}:{})};if(!styReady(q,0)){STY.hand=styPKey(def,styLook(def,q),q);hover=null;return;}}
     /* what hangs on a wall (12w-lot-grid) */if(def?.wall&&hangHover(def,P,lkq,lkK,poor))return;
     if(P){const r4=Math.round(rot/2)%4,rq=def.stairs?r4:(rot/2)%4,sz=moving?moving.rec.sz||1:lookSz(itemType);
@@ -318,7 +319,7 @@ function updateHover(){if(drag?.type==='pipe')return;
       if(def.fac){if(SN){full.rot=rr;delete full.el;delete full.eh;delete full.dn;if(SN.eh)full.eh=SN.eh;if(SN.rh)full.rh=SN.rh;if(SN.dn)full.dn=1;if(SN.wy&&!full.wy)full.wy=SN.wy;}else if(moving&&!def.line){delete full.eh;delete full.el;}Object.assign(rec,beltKeep(full),{rot:rr});}
       const k=`i${P.lot},${c[0]},${c[1]},${itemType},${rr},${top},${SN?JSON.stringify(SN):''},${full.rh||''},${full.td||''},${lkK}`;if(k===hoverKey)return;hoverKey=k;
       const fit=top?{ok:true,why:'',f:footRect(full)}:lotFits(P.F,full,moving?.key,{cut:SN?.cut?.k});
-      let bad=!fit.ok||poor||!!wt&&wallTopBusy(P,lvl,c,moving?.key)||!!def.bridge||(def.stairs&&lvl>=maxLv()-1),why=fit.why;if(def.wet&&!(lvl===0&&state.lots[P.lot].wt?.[i+','+j])){bad=true;why='wet';}/* water plants: only where there's water */if(storeBlocks(P.lot)){bad=true;why='notyours';}if(def.freeOnly){bad=true;why='freeonly';}let say=fit.say;if(def.ceil&&!hangsFrom(P.lot,c[0],c[1],lvl)){bad=true;why='noceil';say=NO_CEIL;}/* the desert city: only your own lot */
+      let bad=!fit.ok||poor||!!wt&&wallTopBusy(P,lvl,c,moving?.key)||!!def.bridge||(def.stairs&&lvl>=maxLv()-1),why=fit.why;if(def.wet&&!(lvl===0&&state.lots[P.lot].wt?.[i+','+j])){bad=true;why='wet';}/* water plants: only where there's water */if(storeBlocks(P.lot)){bad=true;why='notyours';}if(def.freeOnly){bad=true;why='freeonly';}if(def.ground&&lvl>0){bad=true;why='ground';}/* the start line, road signs...: never on an upper storey */let say=fit.say;if(def.ceil&&!hangsFrom(P.lot,c[0],c[1],lvl)){bad=true;why='noceil';say=NO_CEIL;}/* the desert city: only your own lot */
       /* a statue that's been made big also needs room up to the ceiling */
       if(STATUES.has(itemType)&&!top&&!(sz>1?freeOkSz(moving?.key||'~',full,sz):headOk(full,sz))){bad=true;why=why||freeWhy;}
       hover={rec,bad,top,why,cut:SN?.cut,say};
@@ -419,8 +420,9 @@ function roomTris(lot,l){const ck='t'+lot+'|'+l;if(roomCache.has(ck))return room
     if(!open)for(const c of cells){rooms.add(c);rooms.id.set(c,s0);}}
   roomCache.set(ck,rooms);return rooms;}
 function roomCells(lot,l){const S=new Set([...roomTris(lot,l)].map(c=>c.slice(0,c.lastIndexOf(','))));cvCells(lot,l,S);return[...S].map(c=>c.split(',').map(Number));}
-function autoRoof(lots,l){if(l+1>=maxLv())return 0;let n=0;roomCache=new Map();
-  for(const lot of lots)for(const[i,j]of roomCells(lot,l)){const key=fk(lot,i,j,l+1);if(state.floors[key]||isStair(state.items[fk(lot,i,j,l)]))continue;
+/* only: just these tiles (Set of 'i,j'). A room set higher or open (13n5f0) gets no floor over it */
+function autoRoof(lots,l,only){if(l+1>=maxLv())return 0;let n=0;roomCache=new Map();
+  for(const lot of lots)for(const[i,j]of rmCeil(lot,l)){const key=fk(lot,i,j,l+1);if(only&&!only.has(i+','+j)||state.floors[key]||isStair(state.items[fk(lot,i,j,l)]))continue;
     const f={lot,i,j,l:l+1,style:'oak'};f.bp=bpNew('floors',f);state.floors[key]=f;n++;}
   return n;}
 function finishDrag(){
@@ -757,7 +759,7 @@ function closePop(cam){styPopHide();sofaDeselect();if(!cam)winDeselect();waterSh
 $('pop').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||!popSel)return;
   if(popSel.kind==='water'){if(b.dataset.p==='drain'){const w=popSel.w;closePop();drainWater(w);}return;}
-  if(popSel.kind==='sel'){if(b.dataset.p==='copy'&&selArea){const c=makeClip(selArea);if(!c.lots.length&&!c.items.length){toast('Nothing in that area to copy');}else{clip=c;try{STORE.set(CKEY,clip);}catch(err){}toast('Copied · choose Paste in any world',true);renderTray();}}
+  if(popSel.kind==='sel'){if(b.dataset.p==='copy'&&selArea){const c=makeClip(selArea);if(!c.lots.length&&!c.items.length&&!c.paths){toast('Nothing in that area to copy');}else{clip=c;try{STORE.set(CKEY,clip);}catch(err){}toast('Copied · choose Paste in any world',true);renderTray();}}
     selArea=null;foot.visible=false;selBoxShow(null);closePop();return;}const sel=popSel,I=popInfo(sel);if(!I)return closePop();const{rec,def}=I;
   if(b.dataset.p==='bprint'){closePop();bprCopy(sel.key);return;}
   if(b.dataset.skin!=null){skinPopClick(sel,b);return;}

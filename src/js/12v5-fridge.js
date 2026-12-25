@@ -82,13 +82,13 @@ function frFill(box,fid,at){box.clear();const F=frOf(fid);let all=true;if(!F)ret
 function frDoorSound(open){try{if(open){sample('mechanical-latch-heavy',{rate:1.15,g:.4});sample('foley-glass-slide',{at:.12,rate:.8,g:.22});}else{sample('impact-medium-soft',{at:.12,rate:.7,g:.45});sample('mechanical-latch-light',{at:.16,rate:.8,g:.35});}}catch(e){}}
 
 /* ---- the food in a fridge ---- */
-/* what keeps things fresh: n its name, ok(k) what goes in, pw it needs electricity for that, and the words in its panel. The contents are profile.fridges[rec.fid] for all of them (t: which kind) */
+/* what keeps things fresh (own: it opens by itself, not through frOpen's right click · age: food in it gets older like in the bag · sl how many places, FR_N otherwise): n its name, ok(k) what goes in, pw it needs electricity for that, and the words in its panel. The contents are profile.fridges[rec.fid] for all of them (t: which kind) */
 var FR_BOX={fridge:{n:'Fridge',ok:k=>foodAll(k),pw:1,full:'The fridge is full · it holds 12 kinds of food',mine:'Your food',none:'No food in your bag.',back:'The food from the fridge is in your bag'},
  fcrate:{n:'Crate',ok:k=>k==='food'||!!FOOD_ING[k],keep:'Ingredients in here never go bad',full:'The crate is full · it holds 12 kinds of ingredients',mine:'Your ingredients',none:'No ingredients in your bag.',back:'The ingredients from the crate are in your bag'},
  fpallet:{n:'Sacks',ok:k=>isSeed(k),keep:'Seeds in here never go bad',full:'The sacks are full · they hold 12 kinds of seeds',mine:'Your seeds',none:'No seeds in your bag.',back:'The seeds from the sacks are in your bag'}};
 const frBox=F=>FR_BOX[F&&F.t]||FR_BOX.fridge,seedShort=k=>{const s=seedOf(k);return s?SEED_T[s.type][0]+' seed':'Seed';};
 const frOf=fid=>fid&&profile.fridges&&profile.fridges[fid]||null;
-function frMake(rec){if(!rec.fid||!frOf(rec.fid)){if(!rec.fid){rec.fid='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);save();}(profile.fridges||(profile.fridges={}))[rec.fid]={w:here(),t:rec.type,at:Date.now(),on:!FR_BOX[rec.type].pw||powerAt(rec).on?1:0,s:Array(FR_N).fill(null)};saveProfile();}return frOf(rec.fid);}
+function frMake(rec){if(!rec.fid||!frOf(rec.fid)){if(!rec.fid){rec.fid='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);save();}(profile.fridges||(profile.fridges={}))[rec.fid]={w:here(),t:rec.type,at:Date.now(),on:FR_BOX[rec.type].age?0:!FR_BOX[rec.type].pw||powerAt(rec).on?1:0,s:Array(FR_BOX[rec.type].sl||FR_N).fill(null)};saveProfile();}return frOf(rec.fid);}
 /* a fridge's clocks up to now; what went off is gone */
 function frAge(F,now){const el=Math.max(0,now-F.at);F.at=now;if(F.on||!el)return 0;let went=0;for(let i=0;i<FR_N;i++){const q=F.s[i];if(!q||!foodOld(q.k))continue;for(const b of q.b)b[1]-=el;let n=0;while(q.b.length&&q.b[0][1]<=0)n+=q.b.shift()[0];if(!n)continue;went=1;spoilNote(q.k,n);if(!q.b.length)F.s[i]=null;}return went;}
 /* n of slot i into the bag, oldest first, their clocks with them */
@@ -102,7 +102,7 @@ const frAll=q=>btSum(q&&q.b);
 function frTick(dt){FR.t+=dt;frHum();if(FR.t<1)return;FR.t=0;const now=Date.now();let went=freshSync(),chg=0;const P=powerList(),mine={},w=here(),calm=!flight&&!intro&&!moving;
   /* every fridge has its own id; a copied one gets a new one (and is empty) */
   for(const[r,,sum]of P.L)if(r.type==='fridge'){if(!r.fid||r.fid in mine)r.fid='r'+now.toString(36)+Math.random().toString(36).slice(2,6);mine[r.fid]=sum<=P.have;}
-  for(const k in state.items){const r=state.items[k];if(!FR_BOX[r.type]||FR_BOX[r.type].pw||r.bp||!r.fid)continue;if(r.fid in mine)r.fid='r'+now.toString(36)+Math.random().toString(36).slice(2,6);mine[r.fid]=true;}FR.on=mine;
+  for(const k in state.items){const r=state.items[k];if(!FR_BOX[r.type]||FR_BOX[r.type].pw||r.bp||!r.fid)continue;if(r.fid in mine)r.fid='r'+now.toString(36)+Math.random().toString(36).slice(2,6);mine[r.fid]=!FR_BOX[r.type].age;}FR.on=mine;
   for(const id in profile.fridges||{}){const F=profile.fridges[id];if(frAge(F,now)){went=1;FR.v++;}
     const at=id in mine,gone=!at&&(F.w===w?calm:F.w==='home'&&profile.homeBoom);if(at){FR.miss[id]=0;F.w=w;const on=mine[id]?1:0;if(F.on!==on){F.on=on;chg=1;if(!on&&F.s.some(Boolean))toast(`The fridge has no electricity · ${P.have?'it needs more power':'build a Little windmill'}`);}}
     else if(gone&&(FR.miss[id]=(FR.miss[id]||0)+1)>2){let n=0;for(let i=0;i<FR_N;i++)if(F.s[i])n+=frOut(F,i,Infinity);delete profile.fridges[id];delete FR.miss[id];chg=1;if(n){hotSig='';renderHot();if(!$('inv').hidden)renderBag();toast(frBox(F).back,true);}if(FR.fid===id)frClose();}}
@@ -121,9 +121,9 @@ MOUSE_PANELS.push('frPan');
 const BOLT_SVG='<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M16.500 3 6 16h7l-2 9 11-13.500h-7.500Z" fill="currentColor" stroke="#14112b" stroke-width="2" stroke-linejoin="round"/></svg>';
 function frSlot(side,i,k,n,ms,old){const nm=k?k==='food'?'Food':isSeed(k)?seedShort(k):nameOf(k):'',t=k?ms==null?'keeps':old?leftTxt(ms):'':'';return`<button class="frS${k?'':' none'}${k==='fspoiled'?' bad':''}" data-side="${side}" data-i="${i}" ${k?`data-k="${k}" draggable="true" title="${esc(isSeed(k)?nameOf(k):nm)}${t?' · '+t:''}"`:''} aria-label="${k?esc(`${nm}, ${n}${t?', '+t:''}`):'Empty'}">${k?`<span class="frI">${ICON[k]||'•'}${n>1?`<b>${stackTxt(n)}</b>`:''}</span><small>${esc(nm)}</small>${ms!=null&&k!=='fspoiled'?freshBar(ms,k):''}`:''}</button>`;}
 function frBagKs(B=FR_BOX.fridge){return INV.map(x=>x[0]).filter(k=>B.ok(k)&&(profile.res[k]||0)>0);}
-function frRender(){const el=$('frPan'),F=frOf(FR.fid);if(!el||el.hidden)return;if(!F)return frClose();freshSync();const X=frBox(F),rec=FR.rec(),P=!X.pw?{on:true}:rec?powerAt(rec):{on:false,have:0,need:1},L=frBagKs(X),sc=el.querySelector('.frBag')?.scrollTop||0,foc=document.activeElement?.closest?.('#frPan .frS'),fk=foc&&[foc.dataset.side,foc.dataset.i];F.on=P.on?1:0;
+function frRender(){const el=$('frPan'),F=frOf(FR.fid);if(!el||el.hidden)return;if(!F)return frClose();freshSync();const X=frBox(F),rec=FR.rec(),P=!X.pw?{on:!X.age}:rec?powerAt(rec):{on:false,have:0,need:1},L=frBagKs(X),sc=el.querySelector('.frBag')?.scrollTop||0,foc=document.activeElement?.closest?.('#frPan .frS'),fk=foc&&[foc.dataset.side,foc.dataset.i];F.on=P.on?1:0;
   el.innerHTML=`<div class="frBox${X.pw?'':' frW'}" role="dialog" aria-label="${X.n}"><header><h2>${X.n}</h2><button class="frX" data-x="1" aria-label="Close">✕</button></header>
-   ${X.pw?`<p class="frP ${P.on?'on':'off'}">${BOLT_SVG}<span>${P.on?`Cold · the food in here doesn't age<small>${powerTxt(P)}</small>`:`${powerTxt(P)}<small>Food in here goes off like anywhere else</small>`}</span></p>`:`<p class="frP on"><span>${X.keep}</span></p>`}
+   ${X.pw?`<p class="frP ${P.on?'on':'off'}">${BOLT_SVG}<span>${P.on?`Cold · the food in here doesn't age<small>${powerTxt(P)}</small>`:`${powerTxt(P)}<small>Food in here goes off like anywhere else</small>`}</span></p>`:X.keep?`<p class="frP on"><span>${X.keep}</span></p>`:X.top?X.top():''}
    <div class="frIn${P.on?' on':''}" aria-label="Inside">${F.s.map((q,i)=>frSlot('F',i,q&&q.k,frAll(q),q&&foodOld(q.k)?q.b[0][1]:q&&q.k==='fspoiled'?0:null,1)).join('')}</div>
    <h3>${X.mine}</h3><div class="frBag" aria-label="${X.mine}">${L.length?L.map((k,i)=>frSlot('B',i,k,profile.res[k],freshLeft(k),1)).join(''):`<p>${X.none}</p>`}</div>
    <footer>Click moves all of it · right click moves one</footer></div>`;const b=el.querySelector('.frBag');if(b)b.scrollTop=sc;if(fk)el.querySelector(`.frS[data-side="${fk[0]}"][data-i="${fk[1]}"]`)?.focus();}
@@ -140,11 +140,11 @@ function frOpen(x){const rec=x.rec,F=frMake(rec);frAge(F,Date.now());let el=$('f
 function frClose(){const el=$('frPan');FR.fid=null;if(!el||el.hidden)return;el.hidden=true;canvas.focus();try{if(fp)lockPointer();}catch(e){}}
 addEventListener('keydown',e=>{const el=$('frPan');if(el&&!el.hidden&&(e.code==='Escape'||e.code==='KeyE')){e.preventDefault();e.stopImmediatePropagation();frClose();}},true);
 const frFree=()=>fp&&!dlg&&!fp.hs&&!fp.inRocket&&!fp.dive&&!fp.sit&&!fp.board&&!NEED.trip&&!VIT.down&&!(PET&&PET.carry);
-{const f0=fpInteract;fpInteract=function(how){if(frFree()&&(how==='key'||how==='click'&&heldItem()==='fspoiled')){aimCenter();const x=labCropAt();if(how==='key'&&x&&FR_BOX[x.rec.type]){frOpen(x);return;}
+{const f0=fpInteract;fpInteract=function(how){if(frFree()&&(how==='key'||how==='click'&&heldItem()==='fspoiled')){aimCenter();const x=labCropAt();if(how==='key'&&x&&FR_BOX[x.rec.type]&&!FR_BOX[x.rec.type].own){frOpen(x);return;}
     if(how==='click'){if(compostAt(x))compostUse(x);else toast('Spoiled food · click a growing crop to use it as compost, or right click it in the bag to throw it away');return;}}return f0(how);};}
 /* the line under the crosshair */
 function frTip(){if(!frFree())return'';aimCenter();const x=labCropAt();if(!x)return'';const t=x.rec.type;
-  if(FR_BOX[t]&&!FR_BOX[t].pw){const F=frOf(x.rec.fid),n=F?F.s.filter(Boolean).length:0;return`<b>${FR_BOX[t].n}</b> · ${n} of ${FR_N}<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Open</span></div>`;}
+  if(FR_BOX[t]&&!FR_BOX[t].pw&&!FR_BOX[t].own){const F=frOf(x.rec.fid),n=F?F.s.filter(Boolean).length:0;return`<b>${FR_BOX[t].n}</b> · ${n} of ${FR_N}<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Open</span></div>`;}
   if(t==='fridge'){const P=powerAt(x.rec),F=frOf(x.rec.fid),n=F?F.s.filter(Boolean).length:0;return`<b>Fridge</b> · ${n} of ${FR_N}<small class="${P.on?'pwOn':'pwOff'}">${BOLT_SVG}${powerTxt(P)}</small><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Open</span></div>`;}
   if(PWR_GIVE[t]){const P=powerList();return`<b>${esc(x.def.name)}</b><small class="pwOn">${BOLT_SVG}Gives ${PWR_GIVE[t]} electricity · ${P.need} of ${P.have} used on this planet</small>`;}
   if(heldItem()==='fspoiled'&&compostAt(x))return`<b>${esc(x.def.name)}</b> · ${Math.floor(growP(x.rec,x.def.grow)*100)}% grown<div class="keys"><span>${LMB_ICON}Put the spoiled food on it as compost</span></div>`;return'';}
