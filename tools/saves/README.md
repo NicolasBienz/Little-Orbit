@@ -18,3 +18,4 @@ The user's rule: a save is never lost. Run this before every update that changes
 - "not drawn" = nothing there yet at that moment: small wall things, ceiling lights and towers come a little later; ask SVFIT() again.
 - `cloud.py`: `CASE=2` = one case, `CASE=T` = the last one; `TRACE=1` = who wrote the save while the page opened. The account is a stand-in in the page's own storage; the real one on claude.ai is not touched.
 - `oldlot.py` makes a save with a city lot bought where the Builder's district stands today (`ncbOff` in 13c3 keeps the district's streets off it).
+- Real mouse and keys on an old save: after SVPLAY(), `/hand` of tools/items/serve.py: `[["keydown","w"],["step",14],["keyup","w"]]` (time only moves with step).
