@@ -1,6 +1,6 @@
 /* ---------- the game's files (models, pictures, sounds) ----------
    They sit beside the page (models/, images/, sounds/) and are fetched from here; build.py writes the list in. Names are 'kind/name': model/tree, img/ps_killer, snd/ui-click, far/magic, food/ramen, deco/hlrifle_lite.
-   ASSET.start()    everything the game can't start without (models, the pictures named in FIRST, the cartoon font), with the progress on the loading screen.
+   ASSET.start()    everything the game can't start without (models, the pictures named in FIRST, the cartoon font), with the progress on the loading screen: a bar of the bytes that have really arrived.
                     A picture is NOT waited for unless FIRST names it: a new family of pictures comes after the title by itself
    ASSET.has(k)     is there such a file · ASSET.names('snd') all of a kind
    ASSET.bytes(k)   its bytes if they're here already (an ArrayBuffer, yours to keep), else null
@@ -12,12 +12,16 @@
    ASSET.code()     runs the game's own code: game.js beside the page or, on claude.ai where room is short, 'code/game' out of a pack (unpacked here, then handed to the browser as a module)
    ASSET.rest()     quietly fetches the others in the background (not the ones in LATER: big and only wanted in one place) */
 window.ASSET=(()=>{
-  const LIST=/*@list*/{}/*list@*/,BOOT=['code','model'],FIRST=/^img\/(ic_|ctree_|wd_|fl_icons$)/,SOON=/^img\/(ps|ast|pk|wi|dc|ds)_/,LATER=/^snd\/music-(boss|berg)|^img\/fl_(?!icons)/,AT_ONCE=8;
-  const got={},jobs={},uris={},used={},queue=[];let busy=0,sum=0,done=0;
+  const LIST=/*@list*/{}/*list@*/,SIZE=/*@sizes*/{}/*sizes@*//* bytes of each pack */,BOOT=['code','model'],FIRST=/^img\/(ic_|ctree_|wd_|fl_icons$)/,SOON=/^img\/(ps|ast|pk|wi|dc|ds)_/,LATER=/^snd\/music-(boss|berg)|^img\/fl_(?!icons)/,AT_ONCE=8;
+  const got={},jobs={},uris={},used={},queue=[],here={}/* the start's files: bytes of each that have arrived */;let busy=0,sum=0,most=0;
   const sleep=ms=>new Promise(r=>setTimeout(r,ms)),boot=()=>document.getElementById('boot');
   /* on claude.ai (build.py --artifact) models, pictures and sounds come in packs: json files of {'kind/name': its bytes as text} (models gzipped first: LIST's third number is 2), because .glb files aren't served there */
   const packs={};
-  async function get(url){const r=await fetch(url);if(!r.ok)throw new Error(r.status+' '+url);return r;}
+  async function get(url){const r=await fetch(url);if(!r.ok)throw new Error(r.status+' '+url);if(!(url in here)||!r.body)return r;
+    here[url]=0;return new Response(r.body.pipeThrough(new TransformStream({transform(c,o){here[url]+=c.length;bar();o.enqueue(c);}})));}
+  /* never backwards, also when a file has to be fetched again */
+  function bar(){let n=0;for(const u in here)n+=here[u];const v=Math.min(100,Math.floor(n/sum*100)),e=v>most&&document.querySelector('#boot .lb');if(e){most=v;e.style.setProperty('--p',v);e.setAttribute('aria-valuenow',v);}}
+  const say=s=>{const b=boot();if(b)b.textContent=s;};
   /* bytes written as text: `text` in build.py explains it */
   const DIG=new Uint16Array(2048),R=/*@pairs*/[]/*pairs@*/;{let n=0;for(let c=32;c<127;c++)if(c!==34&&c!==92)DIG[c]=n++;n*=n;for(let i=0;i<R.length;i+=2)for(let k=0;k<R[i+1];k++)DIG[R[i]+k]=n++;}
   /* without those letters (DENSE false in build.py): base85 as Python's b85encode writes it, 5 letters for 4 bytes */
@@ -44,13 +48,13 @@ window.ASSET=(()=>{
   /* an old address put on the page once more */
   document.addEventListener('load',e=>{const t=e.target,a=t.tagName==='IMG'?'src':t.tagName==='image'?'href':'',v=a&&t.getAttribute(a);if(v&&v.startsWith(DOT))turn(t,a,v.slice(DOT.length));},true);
   return{has:k=>!!LIST[k],names,load,bytes:k=>got[k]||null,free,uri,when,here:n=>uris[n]!==undefined||!!got['img/'+n],
-    async start(){const must=Object.keys(LIST).filter(k=>BOOT.includes(kind(k))||FIRST.test(k));for(const k of must)sum+=LIST[k][1];const text=boot().textContent;
+    async start(){const must=Object.keys(LIST).filter(k=>BOOT.includes(kind(k))||FIRST.test(k));for(const k of must){const u=LIST[k][0];if(!(u in here)){here[u]=0;sum+=SIZE[u]||LIST[k][1];}}
       const font=Promise.race([Promise.all([document.fonts.load('600 16px Fredoka'),document.fonts.load('16px "Orbit Icons"','📍')]).catch(()=>{}),sleep(4000)]);
-      await Promise.all(must.map(k=>load(k,1).then(()=>{done+=LIST[k][1];const b=boot();if(b)b.textContent=text+' '+Math.floor(done/sum*100)+'%';})));await font;},
+      await Promise.all(must.map(k=>load(k,1)));await font;for(const u in here)delete here[u];},
     async code(){const k='code/game';if(!LIST[k])return import('./game.js');const b=got[k]||await load(k);free(k);const u=URL.createObjectURL(new Blob([b],{type:'text/javascript'}));
       try{return await import(u);}catch(e){if(!/module/i.test(e.message)||!/fetch|load|import/i.test(e.message))throw e;/* a page that may not run code from a blob: the same as a script of the page itself */
         return new Promise((ok,no)=>{const s=document.createElement('script'),end=f=>x=>{removeEventListener('error',bad);f(x);},bad=end(x=>no(x.error||new Error(x.message)));ASSET.ran=end(ok);addEventListener('error',bad);s.type='module';s.textContent=new TextDecoder().decode(b)+'\n;ASSET.ran();';document.head.append(s);});}
       finally{URL.revokeObjectURL(u);}},
     rest(){for(const k of Object.keys(LIST).sort((a,b)=>SOON.test(b)-SOON.test(a)))if(!LATER.test(k)&&!got[k]&&!jobs[k]&&!used[k]/* what the start has read already isn't fetched again */)load(k,1).catch(e=>console.warn(e.message));},
-    fail(e){console.error(e);ASSET.failed=e;const b=boot();if(b)b.textContent=e.inGame?'Something went wrong while starting Little Orbit. Reload the page to try again. ('+e.message+')':location.protocol==='file:'?'Little Orbit can’t start from a double-clicked file. Run “python3 -m http.server” in its folder and open localhost:8000':'Little Orbit couldn’t load. Check your connection and reload the page.';}};
+    fail(e){console.error(e);ASSET.failed=e;say(e.inGame?'Something went wrong while starting Little Orbit. Reload the page to try again. ('+e.message+')':location.protocol==='file:'?'Little Orbit can’t start from a double-clicked file. Run “python3 -m http.server” in its folder and open localhost:8000':'Little Orbit couldn’t load. Check your connection and reload the page.');}};
 })();
