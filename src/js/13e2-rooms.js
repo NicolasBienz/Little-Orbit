@@ -22,8 +22,8 @@ function roomGrid(id,F,old,ver){const walls=[];let tl=0;for(const[k,w]of Object.
       if(l+1<nl&&G.cov[n+L]){G.cov[n]=1;G.gz[n]=1;continue;}
       for(const r of roofs){if((r.l||0)<=l)continue;const c0=itemC(r),u=((a+.5)/3-c0[0])*T,v=((b+.5)/3-c0[1])*T,t=(r.rot||0)*Math.PI/2,X=u*Math.cos(t)-v*Math.sin(t),Z=u*Math.sin(t)+v*Math.cos(t),d=roofDims(r);if(Math.abs(X)>d.W/2+.02||Math.abs(Z)>d.D/2+.02||roofAt(r,X,Z)==null)continue;G.cov[n]=1;if(r.mat==='glass')G.sky[n]=.75;}}}
   /* walls: how much light each third of one lets through */
-  for(const[k,w]of walls){const l=w.l||0,d=w.d||0,z=l*L,o=[0,0,0],ad=(t0,t1,q)=>{for(let s=0;s<3;s++){const f=Math.min(t1,(s+1)/3)-Math.max(t0,s/3);if(f>0)o[s]+=f*3*q;}};
-    for(const h of winHoles(w))ad(h[0],h[1],(h[3]-h[2])/WALL_H*1.15);for(const q of doorsOn(k)||[])ad(q.t0,q.t1,q.h/WALL_H*(doorPass(q)?1:doorLight(q.def)));
+  for(const[k,w]of walls){const l=w.l||0,d=w.d||0,z=l*L,o=[0,0,0],ad=(t0,t1,q)=>{for(let s=0;s<3;s++){const f=Math.min(t1,(s+1)/3)-Math.max(t0,s/3);if(f>0)o[s]+=f*3*q;}},A=wallA(w),B=wallB(w)-A;if(w.h)ad(0,1,1-1/w.h);if(wallPart(w)){ad(0,A,1);ad(A+B,1,1);}/* a low or short piece lets it by */
+    for(const h of winHoles(w))ad(A+B*h[0],A+B*h[1],(h[3]-h[2])/WALL_H*1.15);for(const q of doorsOn(k)||[])ad(A+B*q.t0,A+B*q.t1,q.h/WALL_H*(doorPass(q)?1:doorLight(q.def)));
     for(let s=0;s<3;s++){const g=Math.min(1,o[s]),st=(A,n)=>{if(n>=0&&n<A.length)A[n]=Math.min(A[n],g);};
       if(d===0){const a=w.i*3+s,b=w.j*3;if(a<0||a>=W)continue;if(b<=0)st(ey0,l*W+a);else if(b>=H)st(ey1,l*W+a);else st(G.hy,z+(b-1)*W+a);}
       else if(d===1){const b=w.j*3+s,a=w.i*3;if(b<0||b>=H)continue;if(a<=0)st(ex0,l*H+b);else if(a>=W)st(ex1,l*H+b);else st(G.hx,z+b*W+a-1);}
