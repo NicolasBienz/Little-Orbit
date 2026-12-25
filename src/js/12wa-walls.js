@@ -190,7 +190,7 @@ function pieceGroup(rec,def,far,o={}){const L=T*wallLen(rec),H=o.H||wallH(rec),t
     for(const{h,m}of parts){if(cv){const s=m.position.x,p=f?bend(L-s,-.08):bend(s,.08),q=f?-1:1;h.position.set(p[0]-q*s*p[2],0,p[1]-q*s*p[3]);h.rotation.y=(f?PI:0)-Math.atan2(p[3],p[2]);}else if(f){h.position.set(L,0,-.08);h.rotation.y=PI;}else h.position.set(0,0,.08);g.add(h);}}
   const add=(ge,m)=>{if(!ge)return;const q=new THREE.Mesh(ge,m);q.userData.own=1;q.receiveShadow=!m.transparent;g.add(q);};add(B.geo(),WLM.body);for(const[id,b]of Q)add(b.geo(1),picMat(id,def.col));add(W.geo(),WLM.glass);
   for(const c of g.children)c.userData.noShadow=c.userData.recvShadow=1;g.userData.tris=[B,W,...Q.values()].reduce((n,b)=>n+b.I.length/3,0);if(anims.length)g.userData.wan=anims;return g;}
-WL.piece=pieceGroup;
+WL.piece=pieceGroup;WL.sigOf=sigOf;
 /* where a piece stands */
 const frame=(rec)=>{const g=winFrameAt(rec);g.position.copy(lp(LF.get(rec.lot),...wallP(rec,0),(rec.l||0)*WALL_H));return g;};
 function wlWall(rec){const def=WL.by[rec.style],key=wk(rec.lot,rec.i,rec.j,rec.d,rec.l),low=wallCut(rec),h=low?CUT:wallH(rec),g=new THREE.Group(),L=T*wallLen(rec),f=frame(rec);g.userData.cutLow=low;
