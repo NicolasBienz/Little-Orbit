@@ -9,6 +9,7 @@ All that a planet's game keeps is in `PW.S('<id>')` (= `profile.pw[id]`), unless
  
 · the camp 13g6-13g9e, prefix CMP (older names `MC`, `mc*`): people, hand jobs, the Great Drill, museum (`cmpFind(kind)` = a find from the deep mine), claims, treasure maps, events, Chip the canary. Counters: ore, ore_<id>, veins, clean, blasts, finds, carts, deep.
   13g9g the small map down there and the marks. `hurt` and `renderMap` are wrapped in it.
+- 13g9j Boris (`BOR`), the worm who comes out of the wall on Levels 1-3 from rank 2, looks into the lift on the first ride down to a level (`BOR.ride`, called from 13g3) and eats ore out of your pack · 13g9k cave-ins (`MNK`): shut in with 75 s of air. Both wait for each other and for 13g9h's stuck miners.
 
 **Mecharis** (`mecharis`) · land 13r-13r3b `MEC` (names `MECC`...), kit 13r1 · factory 13r4-13r6 + 13zx-mecharis `MCF` (`MCFX.pw` power, `MCF_REC` recipes) · robots 13r7-13r9d `MCR` (people, story, ships, the Clockwork, the derby). `PW.S('mecharis').phase` 0..10; `mcrWant/mcrTake/mcrHatches` = what the robots want at the dock.
 A new kind of machine: `FAC_KINDS`, `FAC_HOOK`, `facRate`, `facPrice`, `facEv`, `facGood`, `facList` (comment above them in 12zt). 13r4 goods, recipes, market (`MCF_REC`, `MCF_GOODS`, `MCF_CAP`) · 13r5 machines and electricity (`MCM`) · 13r5b plots, deposits, long belts (`MCFW`, `MCFD`) · 13r6 rates, awards, cards, goals, what it earned while you were away (`MCO`). Tests: tools/worlds/mecharis (fac.js first, then recipes, events, trip, big, dispatch).
