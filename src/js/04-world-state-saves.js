@@ -65,7 +65,7 @@ function winStretch(m,def,w,h){if(Math.abs(w-def.w)<1e-3&&Math.abs(h-def.h)<1e-3
       if(len>=D*.9){nl=Math.max(.02,len+d);nc=c*(1+0);}else if(Math.abs(c)<D/2-.03&&len>D*.3){nl=len*H/D;nc=c*H/D;}else if(Math.abs(c)>=D/2-.03)nc=c+Math.sign(c)*d/2;else nc=c*H/D;
       const s1=len>1e-6?s0*nl/len:s0;o.scale[k]=s1;o.position[k]=nc+mid+(k==='y'?d/2:0)-(g0+g1)/2*s1;};
     ax('x',0,def.w,dw,w);ax('y',def.h/2,def.h,dh,h);}}
-function makeWindow(rec,type,key,wrec,bodyMat){const def=WIN_BY[type],g=winFrameAt(rec),m=def.make(wrec||{}),f=wrec?winFit(rec,wrec):{w:def.w,h:def.h,x:0,y:def.y0};winStretch(m,def,f.w,f.h);m.position.set(f.x,f.y,0);g.add(m);
+function makeWindow(rec,type,key,wrec,bodyMat){const def=WIN_BY[type],g=winFrameAt(rec),m=def.make(wrec||{}),f=wrec?winFit(rec,wrec):{w:def.w,h:def.h,x:0,y:def.y0};winStretch(m,def,f.w,f.h);m.position.set(f.x,f.y,0);/* its outside (shutters, sill) looks out of the room */if(typeof wallIns==='function'){const q=wallIns(rec,g.quaternion);if(q[0]&&!q[1])m.rotation.y=Math.PI;}g.add(m);
   /* round and arched windows: fill the square opening's corners with wall, leaving the round hole */
   const sh=bodyMat&&winShapeOf(def);if(sh){const o=new THREE.Shape();o.moveTo(-def.w/2,0);o.lineTo(def.w/2,0);o.lineTo(def.w/2,def.h);o.lineTo(-def.w/2,def.h);o.lineTo(-def.w/2,0);o.holes.push(new THREE.Path(sh.getPoints(24)));
     const eg=new THREE.ExtrudeGeometry(o,{depth:.16,bevelEnabled:false,curveSegments:24});eg.scale(f.w/def.w,f.h/def.h,1);{const P=eg.attributes.position,UV=eg.attributes.uv;for(let k=0;k<P.count;k++)UV.setXY(k,.5+(P.getX(k)+f.x)/(T*wallLen(rec)),(f.y+P.getY(k))/WALL_H);}eg.translate(0,0,-.08);const q=new THREE.Mesh(eg,bodyMat);q.userData.own=1;q.position.set(f.x,f.y,0);g.add(q);}
