@@ -48,7 +48,7 @@ subLeave=()=>{if(!A.me||A.me.ph!=='sail')return false;if(A.pk>0){A.wantP=0;retur
 const land=()=>{const S=SC,p=subW(S.L.x,S.L.y,S.L.z,V());SC=null;A.me=null;A.inside=0;if(!A.mh)A.hatch=0;subCabin(0);fp.board=0;const l=p.length();fp.p.copy(p).divideScalar(l);fp.y=l-R;fp.vy=0;fp.gnd=null;lastP.copy(fp.p);_a.copy(S.L).setY(0);if(_a.lengthSq()<.1)_a.set(0,0,1);_a.normalize().applyQuaternion(A.q);fp.f.copy(_a).addScaledVector(fp.p,-_a.dot(fp.p)).normalize();fp.pitch=0;
  if(S.dry){const g=fpGround(fp.p,fp.y+.3,.8);if(Math.abs(g-fp.y)<.9)fp.y=g;}const c=camera.position.clone(),q=camera.quaternion.clone();fp.camL=null;selfNoHead(false);if(fp.tp)try{camBlendFrom(c,q,.8,null,true);}catch(e){}subFree();};
 const subFree=()=>{const T=TOON.av;if(T&&T.carOn)try{carFig(T,0,newP(),{car:null});}catch(e){}if(typeof subHud==='function')subHud(0);if(typeof subPark==='function')subPark();save();};
-subDrop=()=>{if(!A.me)return;SC=SC||{};SC.L=wet()?V(0,2.6,-.6):V(2.4,-1,-.4);SC.dry=0;A.vf=0;land();};
+subDrop=()=>{if(!A.me)return;SC=SC||{};SC.L=wet()?V(0,2.6,-.6):V(2.4,-1,-.4);SC.dry=0;A.vf=0;if(!fp){/* already off the planet: only the boat is put right */SC=null;A.me=null;A.inside=0;A.hatch=0;subCabin(0);return;}land();};
 /* up in the hatch he bobs with the lid open; a, the moment his weight goes in */
 const inside=(P,D,k)=>{if(k<=0)return;for(let i=0;i<3;i++){P.hip[i]+=(D.hip[i]-P.hip[i])*k;P.ub[i]+=(D.ub[i]-P.ub[i])*k;}for(const n of['yaw','lean','roll','sy'])P[n]+=(D[n]-P[n])*k;for(let i=0;i<2;i++){P.head[i]+=(D.head[i]-P.head[i])*k;const F=P.feet[i],G=D.feet[i];F.b.lerp(G.b,k);F.n.lerp(G.n,k).normalize();F.t.lerp(G.t,k).normalize();F.out+=(G.out-F.out)*k;F.bend+=(G.bend-F.bend)*k;}};
 const RUNG=[[.62,1.02],[.96,.80],[1.14,.36]];/* [y, x] of the ones he takes */
