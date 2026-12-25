@@ -22,7 +22,7 @@ vec2 cdA(float k,vec3 p,float wh){float n=cdF(p+vec3(3.1,0.,7.7)),a=min(length(v
 float rh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 /* drops on the glass: they land, swell, a few run down; the wipers take them along where they go */
 vec2 rnDrop(vec3 p,vec3 L,vec3 Q){vec2 s=vec2(p.x,p.z>.2?length(p.yz-vec2(1.,.52)):p.y)*vec2(1.,1.);if(p.z>-1.&&p.z<.2)s.x=p.z;float r=0.,hi=0.,w=0.;
- if(p.z>.2){for(int i=0;i<2;i++){vec3 c=i==0?L:Q;vec2 d=vec2(c.x-p.x,length(p.yz-c.yz));float l=length(d),a=atan(d.y,d.x)/1.62;if(l<.40&&l>.05&&a>0.&&a<1.){float ph=uRn.y,t=uRn.z>0.?(a<ph?ph-a:ph+a):(a>ph?a-ph:2.-ph-a);w=max(w,1.-smoothstep(.0,1.7,t));}}}
+ if(p.z>.2){for(int i=0;i<2;i++){vec3 c=i==0?L:Q;vec2 d=vec2(c.x-p.x,length(p.yz-c.yz));float l=length(d),a=atan(d.y,d.x)/1.62;if(l<.39&&l>.13&&a>0.&&a<1.){float ph=uRn.y,t=uRn.z>0.?(a<ph?ph-a:ph+a):(a>ph?a-ph:2.-ph-a);w=max(w,1.-smoothstep(.0,1.7,t));}}}
  for(int i=0;i<2;i++){float g=i==0?46.:25.;vec2 q=s*g+float(i)*3.7;float id=floor(q.x),sp=i==0?0.:.35+.9*rh(vec2(id,4.));q.y+=uRn.w*sp;vec2 c=floor(q),f=fract(q)-.5;float n=rh(c),u=fract(n*7.3+uRn.w*(.25+.3*n)),o=step(1.-uRn.x*(i==0?.85:.4),rh(c+9.))*(1.-w);vec2 e=f-(vec2(rh(c+2.),rh(c+5.))-.5)*.5;float R=(.16+.2*n)*smoothstep(0.,.12,u)*(1.-smoothstep(.8,1.,u)*.6),d=length(e*vec2(1.,i==0?1.:.7));float m=o*smoothstep(R,R*.72,d);r=max(r,m);hi=max(hi,m*smoothstep(R*.45,.0,length(e-vec2(-.3,.32)*R)));}
  return vec2(r,hi);}
 `;
