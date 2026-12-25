@@ -45,7 +45,7 @@ function glassMat(){if(GLASS_MAT)return GLASS_MAT;const S=512,c=document.createE
   /* cracks: long radial ones running out from the hole, with web-like rings between them */
   const H=glassHole(),rays=[];for(let i=0;i<H.length;i+=1){const[hx,hy]=H[i],a=Math.atan2(hy+.025,hx-.01)+(Math.random()-.5)*.25;let px=hx,py=hy;const pts=[[px,py]];
     while(Math.hypot(px,py)<GLASS_R){const st=.02+Math.random()*.025,b=a+(Math.random()-.5)*.5;px+=Math.cos(b)*st;py+=Math.sin(b)*st;pts.push([px,py]);}rays.push(pts);}
-  const line=(pts,w,col)=>{x.strokeStyle=col;x.lineWidth=w;x.beginPath();pts.forEach(([u,v],k)=>{const[X,Y]=P(u,v);k?x.lineTo(X,Y):x.moveTo(X,Y);});x.stroke();};
+  const line=(pts,w,col)=>{if(w<2)(GLASS_HOLE.lines||(GLASS_HOLE.lines=[])).push([pts,w]);x.strokeStyle=col;x.lineWidth=w;x.beginPath();pts.forEach(([u,v],k)=>{const[X,Y]=P(u,v);k?x.lineTo(X,Y):x.moveTo(X,Y);});x.stroke();};
   for(const r of rays){line(r,3.2,'rgba(40,60,70,.22)');line(r,1.3,'rgba(255,255,255,.85)');}
   for(let ring=0;ring<3;ring++)for(let i=0;i<rays.length;i++){const A=rays[i],B=rays[(i+1)%rays.length],k=2+ring*2+(i%2);if(!A[k]||!B[k]||Math.random()<.3)continue;const m=[(A[k][0]+B[k][0])/2*1.04,(A[k][1]+B[k][1])/2*1.04];line([A[k],m,B[k]],2.4,'rgba(40,60,70,.18)');line([A[k],m,B[k]],1,'rgba(255,255,255,.7)');}
   /* a frosted, crushed edge right around the hole */

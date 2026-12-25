@@ -14,6 +14,7 @@ while True:
     if j['w']=='wait':step(8);continue
     r=st()['m'][j['i']]
     d,T=to('(PM()[%d]||{}).p'%j['i'],.8 if 'room' in j['w'] else 1.0);s2=st()
+    if 'room' in j['w'] and not s2.get('sel'):to('(BHF.rooms.find(r=>r.n===%s)||{p:{di:{}}}).p.di.p'%j['w'].split()[1],.5);s2=st()# in through the door
     print(s['t'],j['w'],'walk',round(T,1),'d',d and d[1],'sel',s2.get('sel'),'reach',s2.get('reach'),'ok',s2.get('ok'),'bad',s2.get('bad'),'earn',s2.get('earn'))
     if s2.get('sel'):rc();step(3)
     else:step(4);bad+=0 if 'room' in j['w'] else 1

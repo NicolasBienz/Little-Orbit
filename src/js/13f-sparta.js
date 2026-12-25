@@ -44,11 +44,11 @@ function spClear(){wzArmyOff();if(SP.g){scene.remove(SP.g);}SP.g=null;for(const 
 function spHit(E,o){if(E.dead)return;E.hp-=o.dmg||1;E.flash=1;if(o.dir){const t=o.dir.clone().addScaledVector(E.p,-o.dir.dot(E.p));if(t.lengthSq()>1e-6)spMove(E,t.normalize(),E.boss?.25*Math.min(1,(o.dmg||1)/4):.7);}
   try{tone(E.boss?140:220,E.boss?90:150,.12,'square',.05);}catch(e){}
   if(E.hp<=0){needKill(E.boss);E.dead=true;E.fall=0;const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);
-    if(!E.boss)xpKill(12);if(E.boss){bossBeaten('sparta');setTimeout(()=>{const o={credits:6000,gold:12,crystal:8,starmetal:3},k=buffMul('loot');for(const q in o)o[q]*=k;lootGive(o);xpGain(900);lootCard('You beat the Spartan Champion!',o,900);},1100);try{[392,523,659,784].forEach((f,i)=>tone(f,f,.18,'square',.06,i*.12));}catch(e){}}
+    if(!E.boss)xpKill(12);if(E.boss){bossBeaten('sparta');setTimeout(()=>{const o={credits:6000,gold:12,crystal:8,starmetal:3},k=buffMul('loot');for(const q in o)o[q]*=k;lootGive(o);xpGain(profile.beat.sparta>1?300:900);lootCard('You beat the Spartan Champion!',o,900);},1100);try{[392,523,659,784].forEach((f,i)=>tone(f,f,.18,'square',.06,i*.12));}catch(e){}}
     else SP.respawn.push(performance.now()/1000+40);}}
 /* move along the ground by a distance in metres, keeping off the plaza and out of deep water */
 function spMove(E,dir,dist){const ax=new THREE.Vector3().crossVectors(E.p,dir).normalize(),np=E.p.clone().applyAxisAngle(ax,dist/R).normalize();
-  if(np.angleTo(spDir())*R<SP_SAFE_R+1.5||armNo(E,np))return false;{const w=waterDist(np);if(w<.3&&w<=waterDist(E.p))return false;}/* out of the water again he may */E.p.copy(np);E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();return true;}
+  if(!E.ally&&np.angleTo(spDir())*R<SP_SAFE_R+1.5||armNo(E,np))return false;{const w=waterDist(np);if(w<.3&&w<=waterDist(E.p))return false;}/* out of the water again he may */E.p.copy(np);E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();return true;}
 function spartaTick(dt){const on=!!(state&&state.sparta);try{planetMat.uniforms.uDry.value=on?1:0;}catch(e){}
   if(on&&SP.live&&SP.b0!==state.spBoss?.[0])spClear();/* another War Zone than a moment ago */SP.b0=state.spBoss?.[0];
   if(on&&!SP.live)spSpawn();if(!on&&SP.live)spClear();if(!on)return;

@@ -43,7 +43,7 @@ const WG_K={up:[[0,0],[.13,.64],[.21,.60],[.50,-.13],[.72,.045],[.88,-.012],[1,0
   back:[[0,0],[.10,.062],[.20,.052],[.50,-.014],[.74,.004],[1,0]],rise:[[0,0],[.17,.026],[.55,-.012],[.78,.004],[1,0]],len:[[0,1],[.06,.78],[.19,1.09],[.36,.96],[.58,1.025],[.80,.995],[1,1]],
   th:[[0,0],[.06,1],[.27,1],[.56,-.12],[.74,.04],[1,0]],arm:[[0,0],[.20,.055],[.58,-.022],[.80,.007],[1,0]],fl:[[0,0],[.03,1],[.20,0]]},WG_REST=9;
 /* the shot, s seconds after it was fired: how far each part is from its rest. Whole movement: wgLen() seconds */
-const wgCool=()=>(wgSk('w1')?.32:.48)*(MZRD.on?MZRN.cool():1),wgLen=()=>wgCool();
+const wgCool=()=>(wgSk('w1')?.48/SKX.fire:.48)*(MZRD.on?MZRN.cool():1),wgLen=()=>wgCool();
 function wgShot(s){const t=Math.max(0,s)/wgLen(),o={};for(const k in WG_K)o[k]=t>=1?(k==='len'?1:0):wgKey(WG_K[k],t);return o;}
 /* is it up, and may it stay up? */
 const wgShown=()=>WGUN.out>.02||WGUN.up||WGUN.idle<0;
@@ -113,7 +113,7 @@ function wgFire(){WGUN.cool=wgCool();WGUN.s=0;WGUN.q=false;
     WGUN.rc.ray.direction.copy(fw.multiplyScalar(Math.cos(pt)).addScaledVector(U0,Math.sin(pt))).normalize();}
   const O=WGUN.rc.ray.origin.clone(),D=WGUN.rc.ray.direction.clone();
   WGUN.rc.far=45;const h=WGUN.rc.intersectObjects([groups.walls,groups.items,groups.floors,planet],true).find(h=>h.object.visible&&!(h.object.material&&h.object.material.transparent&&h.object.material.opacity<.3));
-  let tgt=h?h.point.clone():O.clone().addScaledVector(D,45),foe=null,best=WATER_AIM*(wgSk('w2')?2:1);
+  let tgt=h?h.point.clone():O.clone().addScaledVector(D,45),foe=null,best=WATER_AIM*(wgSk('w2')?SKX.aim:1);
   for(const E of ENEMIES){const p=(E.aim&&E.aim(O,D)||E.pos()).clone(),v=p.clone().sub(O),a=v.angleTo(D);if(a<best&&v.length()<45){best=a;foe=E;tgt=p;}}
   /* where it leaves from: the fingertip on screen (first person) or the character's right hand */
   let from;const up=fp.up||fp.p;
@@ -160,9 +160,9 @@ function wgTick(dt){
     if(!hit&&MZRD.on)hit=MZRorb(O,p);
     if(!hit&&BOSS.live&&!BOSS.dead&&BOSS.g)hit=bossSplash(p);
     if(!hit&&!O.wet){const d=up,gh=Math.max(groundH(d),poolTop(d)??-.35);if(p.length()<R+gh+.05)hit={p:d.clone().multiplyScalar(R+gh),n:d.clone()};}
-    if(hit||O.t>3){if(hit){const dmg=WATER_DMG*(wgSk('w4')?1.5:1)*(wgSk('w5')?2:1)*buffMul('dmg')*(O.mz||1);wgSplash(hit.p,hit.n,!!hit.foe||wgSk('w3'));if(hit.foe&&hit.foe.hit)wzStrike(hit.foe,{dmg,orb:O,p:hit.p,dir:O.vel.clone().normalize(),k:'finger',spot:hit.spot,kb:.35});
+    if(hit||O.t>3){if(hit){const dmg=WATER_DMG*(wgSk('w4')?SKX.hard:1)*(wgSk('w5')?SKX.ball:1)*buffMul('dmg')*(O.mz||1);wgSplash(hit.p,hit.n,!!hit.foe||wgSk('w3'));if(hit.foe&&hit.foe.hit)wzStrike(hit.foe,{dmg,orb:O,p:hit.p,dir:O.vel.clone().normalize(),k:'finger',spot:hit.spot,kb:.35});
         /* Big splash: everyone else within 2 m gets half */
-        if(wgSk('w3'))for(const E of ENEMIES.slice()){if(E===hit.foe||!E.hit||hit.foe&&E.grp&&E.grp===hit.foe.grp)continue;/* not the other parts of the one it hit */const q=E.pos();if(q.distanceTo(hit.p)<2+(E.r||.5)*.5)try{E.hit({fin:1,dmg:dmg*.5,p:hit.p,dir:q.clone().sub(hit.p).normalize()});}catch(e){}}}
+        if(wgSk('w3'))for(const E of ENEMIES.slice()){if(E===hit.foe||!E.hit||hit.foe&&E.grp&&E.grp===hit.foe.grp)continue;/* not the other parts of the one it hit */const q=E.pos();if(q.distanceTo(hit.p)<SKX.splash+(E.r||.5)*.5)try{E.hit({fin:1,dmg:dmg*.5,p:hit.p,dir:q.clone().sub(hit.p).normalize()});}catch(e){}}}
       O.g.removeFromParent();WGUN.orbs.splice(i,1);}}
   for(let i=WGUN.drops.length-1;i>=0;i--){const D=WGUN.drops[i];D.t+=dt;const up=D.g.position.clone().normalize();D.vel.addScaledVector(up,-9*dt);D.g.position.addScaledVector(D.vel,dt);
     const f=1-D.t/D.life;D.g.scale.multiplyScalar(f>0?Math.pow(.2,dt/D.life):0);if(D.t>D.life){D.g.removeFromParent();WGUN.drops.splice(i,1);}}

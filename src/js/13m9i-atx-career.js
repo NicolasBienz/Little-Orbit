@@ -5,16 +5,18 @@ const ATX_JR={seaweed:4,seashell:3};
 const atxHaveCam=()=>CREATIVE||(profile.res.dvcamera||0)>0,atxGear=(k,r,x=1.5)=>({k,p:Math.round(OGD[k].w*x/10)*10,r,has:()=>OGD[k].c?false:(profile.res[k]||0)>0||ogWorn(k),...(OGD[k].sl?{/* what you buy you put on, unless you wear armour or something that would have to come off elsewhere */get(){atxP('give',{res:{[k]:1}},'atlantis');const W=ogSet();if(!profile.armor&&!(OG_OFF[OGD[k].sl]||[]).some(s=>W[s]))ogWear(k,true);}}:{})});
 /* what work is worth is set by how long it takes, measured with real swimming (Dec 25): seaweed 1 a second, coral 0.8, a shell 6 s, 2 new squares of the chart a second, 42 m down and up again 38 s; and a minute to the hut and back */
 const atxPick=(rnd,L)=>L[Math.floor(rnd()*L.length)],atxFairP=min=>PW.fair('atlantis',min);
+/* errands for the Commodore's house: one at a time, and not again until two other contracts are done (S.er = how many were done by then). Each time he wants it for something else */
+const ATX_CHORE=['weed','shell','coral','sponge'],atxChore=()=>{const S=atxS(),B=S.k&&S.k.b;return!B||![...B.off,...B.got].some(c=>ATX_CHORE.includes(c.tp))&&(S.er==null||B.done-S.er>=2);},atxChDone=(c,S)=>{S.er=S.k.b.done;},atxName=(q,...L)=>L[Math.floor(q()*L.length)];
 const ATX_SHY=['turtle','manta','octo','seahorse','moray','lion','puffer','parrot','idol','grouper','barra','jelly'],ATX_BIG=['whale','mola','dolphin','angler','lantern','manta'];
 PW.def('atlantis',{job:'Explorer',acc:'#2fc4c0',star:4000,
  ranks:[{n:'Paddler'},{n:'Snorkeller',gets:['Sea camera','Picture contracts']},{n:'Frogman',gets:['Mask','Head lamp','Lift bags'],pay:{cr:200}},{n:'Pearl Diver',gets:['Oxygen tank','Pearl contracts'],pay:{cr:400}},{n:'Pathfinder',gets:['Treasure finder','Lift vest'],pay:{cr:900}},{n:'Wreck Hunter',gets:['Diving suit','The Commodore\'s submarine'],pay:{cr:2200}},{n:'Navigator',gets:['Twin tanks'],pay:{cr:6000}},{n:'Deep Diver',gets:['Sea scooter'],pay:{cr:10000}},{n:'Abyss Walker',gets:['Rebreather'],pay:{cr:16000}},{n:'Legend of the Deep',pay:{cr:30000}}],
  board:{who:'Commodore Blubb',slots:4,take:3,tpl:[
-  {id:'weed',to:6,w:1.2,make:(q,r)=>{const n=8+4*r+Math.floor(q()*4);return{t:'Seaweed for his pillow',ic:'seaweed',need:{seaweed:n},pay:atxFairP(1.5)};}},
-  {id:'shell',to:7,make:(q,r)=>({t:'Shells for the bathtub',ic:'seashell',need:{seashell:4+r},pay:atxFairP(2)})},
-  {id:'coral',r:2,to:8,w:.8,make:(q,r)=>({t:'Coral samples',ic:'seacoral',need:{seacoral:6+4*r},pay:atxFairP(1.5)})},
-  {id:'sponge',r:2,w:.8,make:(q,r)=>({t:'Sponges, he says for science',ic:'seasponge',need:{seasponge:4+3*r},pay:atxFairP(2)})},
+  {id:'weed',to:6,w:1.2,on:atxChore,end:atxChDone,make:(q,r)=>{const n=8+4*r+Math.floor(q()*4);return{t:atxName(q,'Seaweed for his pillow','Seaweed for a new wig','Seaweed soup for eleven'),ic:'seaweed',need:{seaweed:n},pay:atxFairP(1.5)};}},
+  {id:'shell',to:7,on:atxChore,end:atxChDone,make:(q,r)=>({t:atxName(q,'Shells for the bathtub','Shells for his buttons','Shells for the doorbell'),ic:'seashell',need:{seashell:4+r},pay:atxFairP(2)})},
+  {id:'coral',r:2,to:8,w:.8,on:atxChore,end:atxChDone,make:(q,r)=>({t:atxName(q,'Coral samples','Coral for the mantelpiece'),ic:'seacoral',need:{seacoral:6+4*r},pay:atxFairP(1.5)})},
+  {id:'sponge',r:2,w:.8,on:atxChore,end:atxChDone,make:(q,r)=>({t:atxName(q,'Sponges, he says for science','Sponges for his back'),ic:'seasponge',need:{seasponge:4+3*r},pay:atxFairP(2)})},
   {id:'map',w:1.5,on:()=>ATX_CELLS-atxChartN()>150,make:(q,r)=>({t:`Chart ${Math.min(120,30+15*r)} squares`,ic:axSvg('ship','#2fc4c0'),key:'cell',n:Math.min(120,30+15*r),pay:atxFairP(2)})},
-  {id:'note',w:1.4,on:()=>ATX_NOTES-atxNoteN()>12,make:(q,r)=>{const n=2+Math.floor(r/3);return{t:`${n} new notes`,ic:'book',key:'note',n,pay:atxFairP(1.5+n*.5)};}},
+  {id:'note',w:1.4,on:()=>atxNew12()>8,make:(q,r)=>{const n=2+Math.floor(r/3);return{t:`${n} new notes`,ic:'book',key:'note',n,pay:atxFairP(1.5+n*.5)};}},
   {id:'pic',r:2,w:1.3,on:atxHaveCam,make:(q,r)=>{const n=3+Math.floor(r/3);return{t:`${n} pictures, 2 stars each`,ic:'dvcamera',key:'pic2',n,pay:atxFairP(3.5)};}},
   {id:'port',r:2,w:1.3,on:atxHaveCam,make:(q,r)=>{const k=atxPick(q,r>5?[...ATX_SHY,...ATX_BIG]:ATX_SHY);return{t:`Portrait: ${OG_PH[k][0]}, 2 stars`,ic:axSvg(ATX_NB[k][0],ATX_NB[k][1],.2),key:'p_'+k,n:1,pay:atxFairP(ATX_BIG.includes(k)?6:4.5)};}},
   {id:'best',r:5,on:atxHaveCam,make:(q,r)=>({t:'2 pictures with 3 stars',ic:'dvcamera',key:'pic3',n:2,pay:atxFairP(5)})},
@@ -35,6 +37,7 @@ PW.goal('atlantis',[
  {id:'hello',t:'Talk to the Commodore',s:'In the hut by the jetty',done:()=>atxS().met,pts:10},
  {id:'stuff',t:'4 seaweed and 3 shells',s:'On the beach and in the shallows. Then back to the hut',n:()=>[atxW('seaweed')[0]+atxW('seashell')[0],7],done:()=>atxS().jr,pts:20},
  {id:'see',t:'Write 2 notes',s:'Look at a fish and stay with it',n:()=>[Math.min(2,atxNoteN()),2],done:()=>atxNoteN()>=2,pts:20},
+ {id:'hull',t:'What rusts by the jetty?',s:'East of it, ten metres down',done:()=>!!(atxS().subl||atxS().sub),pts:20},
  {id:'mach',t:'Start a machine of Atlantis',s:()=>atxTipS('Ask the Commodore for a riddle'),done:()=>atxN()>0,pts:30},
  {id:'pico',t:'Who squeaks near the harbour?',s:'By the top of the great stairs',done:()=>atxS().pico,pts:20},
  {id:'bott',t:'Find a bottle on the beach',s:'Walk along the water',done:()=>atxS().tmap||PW.n('atlantis','dig')>0,pts:15},
@@ -71,3 +74,19 @@ ATX.F.push(()=>{const p=new THREE.Vector3();ATX.sp.push({get p(){return atxBP(1.
 {const r0=atlReach;atlReach=function(){return dlg&&dlg.atx?null:r0();};}
 /* pearls and chests count */
 {const u0=atlUse;atlUse=function(){const q=atlReach(),r=u0();if(r&&q){if(q.k==='pearl')atxP('count','atlantis','pearl');else if(q.k==='chest'){atxP('count','atlantis','chest');atxP('pts','atlantis',40);}}return r;};}
+/* ---- where to look: a line under each contract in the list on the right ---- */
+const ATX_WHERE={weed:()=>'Ribbon weed off the jetty. Kelp gives more',shell:()=>'On the beach and in the shallows',coral:()=>'The reef east of the jetty',sponge:()=>'On the city\'s walls and roofs',map:()=>'Swim where the paper is bare (M)',note:()=>'Something new, then again from close by',deep:c=>+c.key.slice(2)>42?'Beyond the city the floor drops away':'',lift:()=>'By the wrecks',pearl:()=>'In giant clams, all over the city. Swim up slowly',pic:()=>'Camera in hand, from close by',port:()=>'Camera in hand, from close by',best:()=>'Fill the frame, in the middle',
+ dig:()=>atxS().tmap?'At the red cross (M)':'First find a bottle on the beach',mach:()=>atxTipS('Ask the Commodore for a riddle'),gran:()=>'She lives on the reef in the east'};
+{const q0=questOpen;questOpen=function(){const L=q0();if(here()==='atlantis')for(const q of L)if(!q.s&&String(q.id).startsWith('pwc')){const c=PW.active('atlantis').find(c=>'pwc'+c.id===q.id),f=c&&ATX_WHERE[c.tp];if(f)q.s=f(c)||'';}return L;};}
+/* with a contract for notes: the nearest thing that still has something to write about. Looked for every 2 s: fish near by first, then plants, then the nearest anywhere in the sea */
+function atxNew12(){const N=atxS().note;let n=0;for(const k of[...Object.keys(ATX_NB),...Object.keys(ATX_PL).map(k=>'f_'+k)])n+=2-((N[k]||0)&1)-((N[k]||0)>>1&1);return n;}
+const atxNewQ={at:new THREE.Vector3(),ic:axSvg('eye','#ffd23f',.2),edge:1},atxNewL=[atxNewQ];let atxNewT=0,atxNewOn=false;
+function atxNewFind(){const o=camera.position,N=atxS().note;let bl=55,ok=false;const see=(k,p,up)=>{if(((N[k]||0)&3)===3)return;const l=p.distanceTo(o);if(l<bl){bl=l;ok=true;atxNewQ.at.copy(p).addScaledVector(_axC.copy(p).normalize(),up);}};
+  for(const S of FSH.sc)if(S.on&&S.n&&ATX_NB[S.kind])see(S.kind,_axA.set(S.P[0],S.P[1],S.P[2]),.8);
+  if(!ok&&ATLF.ready){bl=26;const F=ATLF,q=[o.x,o.y,o.z].map(v=>Math.floor(v/12));for(let x=-2;x<3;x++)for(let y=-2;y<3;y++)for(let z=-2;z<3;z++){const C=F.cells.get((q[0]+x)+'|'+(q[1]+y)+'|'+(q[2]+z));if(C)for(const c of C){const id=F.sp[c.s].id;if(ATX_PL[id])see('f_'+id,c.p,1.4);}}}
+  if(!ok){bl=1e9;for(const S of FSH.sc)if(S.n&&ATX_NB[S.kind])see(S.kind,_axA.copy(S.on?_axB.set(S.P[0],S.P[1],S.P[2]):S.c),.8);if(ATLF.ready){const F=ATLF,W=F.sp.map(q=>ATX_PL[q.id]&&((N['f_'+q.id]||0)&3)!==3?'f_'+q.id:'');if(W.some(Boolean))for(const C of F.cells.values())for(const c of C)if(W[c.s]&&!c.cut)see(W[c.s],c.p,1.4);}}return ok;}
+PW.mark('atlantis',()=>{if(!ATL.on||!ATX.made||!ATL.under||SEAC.on||!PW.active('atlantis').some(c=>c.tp==='note'))return null;if(ATL.t>atxNewT||ATL.t<atxNewT-3){atxNewT=ATL.t+2;atxNewOn=atxNewFind();}return atxNewOn&&atxNewQ.at.distanceTo(camera.position)>7?atxNewL:null;});
+/* with a contract for pearls: the nearest clam that still has one (the 39 clams are listed once a landing) */
+const atxClamQ={at:new THREE.Vector3(),ic:'pearl',edge:1},atxClamL=[atxClamQ];let atxClams=null,atxClamF=null,atxClamT=0,atxClamOn=false;
+PW.mark('atlantis',()=>{if(!ATL.on||!ATX.made||!ATLF.ready||SEAC.on||!ATL.under||!PW.active('atlantis').some(c=>c.tp==='pearl'))return null;if(ATL.t>atxClamT||ATL.t<atxClamT-3){atxClamT=ATL.t+2;const F=ATLF;if(atxClamF!==F.cells){atxClamF=F.cells;atxClams=[];for(const C of F.cells.values())for(const c of C)if(F.sp[c.s].id==='clam')atxClams.push(c);}
+  let b=1e9;for(const c of atxClams){if(atlFinds()['p'+atlClamId(c)]>Date.now()-ATL_AGAIN)continue;const l=c.p.distanceTo(camera.position);if(l<b){b=l;atxClamQ.at.copy(c.p).addScaledVector(c.u,1.1);}}atxClamOn=b<1e8;}return atxClamOn?atxClamL:null;});

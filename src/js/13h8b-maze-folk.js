@@ -14,7 +14,7 @@ MZRN.way=next;
 const goTo=(P,cell,v,dt)=>{const c=mzCellOf(P.p);if(c===cell){return step(P,mzCellDir(cell),v,dt)<.5;}if(P.nc!==c||P.nt!==cell||(P.nw=(P.nw||0)-dt)<0){P.nc=c;P.nt=cell;P.nw=1;P.nn=next(c,cell);}const n=P.nn;if(n<0){P.spd=0;return false;}step(P,mzCellDir(n),v,dt);return false;};
 const pose=(P,dt)=>{MZRN.plant(P,P.p,P.f,0);P.step(dt);};
 const quiet=P=>MZ.mons.some(m=>!m.dead&&!m.sleep&&m.p.angleTo(P.p)*R<7);
-let FO=[];MZRN.folkOff=()=>{for(const P of FO)P.g.parent&&P.g.parent.remove(P.g);FO=[];};
+let FO=[];MZRN.lost=()=>FO;MZRN.folkOff=()=>{for(const P of FO)P.g.parent&&P.g.parent.remove(P.g);FO=[];};
 const body=(lk,c,k)=>{const P=MZC(lk,k);P.p=mzCellDir(c,new V3());P.f=MZRN.fr(c).z.clone();MZRD.g.add(P.g);FO.push(P);pose(P,.016);return P;};
 /* ================= the lost ================= */
 MZRN.explorer=(Q,F)=>{const L=WHO.map((_,i)=>i).filter(i=>!(S().led||[]).includes(i));if(!L.length)return;const i=L[Q.who%L.length],P=body(LK(i),Q.c,.98+.03*(i%4)),live={g:P.g,always:1,tick},th=MZRN.add({p:P.g.position,r:2.3,t:()=>st===0?`Take ${WHO[i][0]} along`:'',use(){st=1;MZRN.pop(P.g.position.clone().setLength(R+2),pick(['Finally!','You are real!','Lead on!']),'#ffe08a');at('bol-laugh2',P.g.position,{g:.35,rate:1.15});}});let st=0,sn=6+Math.random()*6,t=0,hi=0;P.who=i;

@@ -70,8 +70,8 @@ function* glbBuild(G,st){const Rf=(st.size||20)/2,big=Math.max(1,Math.min(6,Rf/2
 function glbBall(Rf,det){const k='b'+Rf+'_'+det;if(GLB[k])return GLB[k];const B=GLB['u'+det]||(GLB['u'+det]=new THREE.IcosahedronGeometry(1,det)),g=new THREE.BufferGeometry(),P=B.attributes.position.array,Q=new Float32Array(P.length);for(let i=0;i<P.length;i++)Q[i]=P[i]*Rf;g.setAttribute('position',new THREE.BufferAttribute(Q,3));g.setAttribute('normal',B.attributes.normal);g.setAttribute('uv',B.attributes.uv);return GLB[k]=g;}
 /* one world's globe in small steps: the ground, then everything on it, then its shaders and textures; it takes the old one's place when it's all there */
 function* glbJob(id){const sig=glbSig(id),G=yield* glbMakeJob(id);yield;if(!G)return;G.sig=sig;if(G.job)yield* G.job;G.job=null;
-  yield* scrReady(G.g,GLB.cam,GLB.sc);const O=GLB.m.get(id);if(O){G.t0=O.t0;G.zoom=O.zoom;if(O.things)O.things.geometry.dispose();O.g.removeFromParent();}else G.t0=null;GLB.m.set(id,G);
-  glbShow(G);glbTiny(GLB.sc,GLB.cam);}
+  yield* scrReady(G.g,GLB.cam,GLB.sc);const O=GLB.m.get(id);if(O){G.t0=O.t0;G.zoom=O.zoom;O.g.removeFromParent();}else G.t0=null;GLB.m.set(id,G);
+  glbShow(G);glbTiny(GLB.sc,GLB.cam);if(O){yield;copyFree([O.g]);}}
 /* has this world changed since its globe was made? commit() counts changes to the world you're on */
 const glbSig=id=>[GLB.rev[id]||0,GLB.v||0,id==='home'&&profile.homeBoom?1:0,id==='magic'&&profile.mag?[profile.mag.free,...(profile.mag.lit||[])].join():''].join('|');
 function* glbMakeJob(id){const G={id,g:new THREE.Group(),far:1,U:null};

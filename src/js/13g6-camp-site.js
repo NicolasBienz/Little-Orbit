@@ -72,7 +72,7 @@ const cmpLotOk=(l,F)=>{const c=F.c||new THREE.Vector3(...l.c);if(state.water&&wa
 /* called by mnUpgrade (13g1), which then puts the shaft at mcP(-12,15) */
 /* nobody builds inside the camp */
 function mcTaken(d,r=0){return MC.on&&MC.F.o.angleTo(d)*MINE_R<MC_R0+r;}
-{const f0=freeOk;freeOk=function(dir,r,skip){return!mcTaken(dir,-.5)&&f0(dir,r,skip);};const l0=lotValid;lotValid=function(rec,skip){return!(MC.on&&mcTaken(_mcA.set(...rec.c).normalize(),Math.max(rec.w,rec.h)*T*.6))&&l0(rec,skip);};}
+{const f0=freeOk;freeOk=function(dir,r,skip,weeds){return!mcTaken(dir,-.5)&&f0(dir,r,skip,weeds);};const l0=lotValid;lotValid=function(rec,skip){return!(MC.on&&mcTaken(_mcA.set(...rec.c).normalize(),Math.max(rec.w,rec.h)*T*.6))&&l0(rec,skip);};}
 /* ---- building ---- */
 function mcG(){if(!MC.g){MC.g=new THREE.Group();MC.g.name='camp';MC.g.visible=false;scene.add(MC.g);}return MC.g;}
 function mcLocal(x,z,yaw=0){const o=mcP(x,z),a=mcP(x,z+.5).sub(o),zz=a.addScaledVector(o,-a.dot(o)).normalize(),xx=new THREE.Vector3().crossVectors(o,zz).normalize(),c=Math.cos(yaw),s=Math.sin(yaw);return{o,x:xx.clone().multiplyScalar(c).addScaledVector(zz,-s),z:zz.clone().multiplyScalar(c).addScaledVector(xx,s)};}

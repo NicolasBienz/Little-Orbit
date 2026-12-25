@@ -191,7 +191,7 @@ const WST_PICK=new THREE.MeshBasicMaterial({visible:false});
 /* a way in the stair's own frame (x right, z towards you) on the lot's squares */
 const wstDir=(rec,x,z)=>{const t=(rec.rot||0)*Math.PI/2,c=Math.round(Math.cos(t)),s=Math.round(Math.sin(t));return[x*c+z*s,-x*s+z*c];};
 /* what's on the storey above, round the opening: nothing, or the floor its ring is laid with (the tile's own, else the one you step onto, else any beside it) */
-function wstUp(rec){if(!rec||!rec.lot||rec.i==null||wstH(rec)<1.95/* so low that you'd walk into that floor on your way to the first step: left open */)return null;const l=(rec.l||0)+1,f=(x,z)=>{const[a,b]=wstDir(rec,x,z);return state.floors[fk(rec.lot,rec.i+a,rec.j+b,l)];};for(const[x,z]of[[0,0],[0,-1],[1,0],[-1,0],[0,1]]){const q=f(x,z);if(q&&!q.bp)return q;}return null;}
+function wstUp(rec){if(!rec||!rec.lot||rec.i==null||wstH(rec)<1.95/* so low that you'd walk into that floor on your way to the first step: left open */)return null;const l=(rec.l||0)+1,f=(x,z)=>{const[a,b]=wstDir(rec,x,z);return state.floors[fk(rec.lot,stT(rec,rec.i)+a,stT(rec,rec.j)+b,l)];};for(const[x,z]of[[0,0],[0,-1],[1,0],[-1,0],[0,1]]){const q=f(x,z);if(q&&!q.bp)return q;}return null;}
 /* the ring of floor round the opening, exactly at the floor's height; its pattern runs on from the tiles beside it */
 var WST_RING=null;
 function wstRing(rec,up,H){if(!WST_RING){const L=[[-1,1],[-1,-1],[1,-1],[1,1]],n=54;for(let k=0;k<=n;k++){const a=(405-270*k/n)*WST_D;L.push([WST_R.open*Math.cos(a),WST_R.open*Math.sin(a)]);}const I=THREE.ShapeUtils.triangulateShape(L.map(q=>new THREE.Vector2(...q)),[]);
@@ -232,9 +232,9 @@ function wstWallAt(lot,i,j,di,dj,l){const w=di>0?wk(lot,i+1,j,1,l):di<0?wk(lot,i
 const wstShut=(lot,i,j,di,dj,l)=>{const w=wstWallAt(lot,i,j,di,dj,l);return!!w&&!(doorsOn(w)||[]).length;};
 /* the best of all ways it can stand (turn: the four turns too): off where there's a floor and no wall, on where there's room to walk up to it */
 function wstBest(rec,turn){const k=rec.lk||{},F=LF.get(rec.lot),l=rec.l||0,H=wstH(rec);let best=null,bs=-1e9;const inn=(a,b)=>a>=0&&b>=0&&a<F.w&&b<F.h;
-  for(const r of turn?[0,1,2,3]:[rec.rot||0])for(const w of[1,-1])for(const en of[0,1,2]){const P=wstPlan(H,en);if(!P)continue;const q={...rec,rot:r},[ox,oz]=wstDir(q,0,-1),[ex,ez]=wstDir(q,w*Math.round(Math.cos(P.am)),-Math.round(Math.sin(P.am))),a=rec.i+ox,b=rec.j+oz,c=rec.i+ex,d=rec.j+ez;let s=0;
+  for(const r of turn?[0,1,2,3]:[rec.rot||0])for(const w of[1,-1])for(const en of[0,1,2]){const P=wstPlan(H,en);if(!P)continue;const q={...rec,rot:r},[ox,oz]=wstDir(q,0,-1),[ex,ez]=wstDir(q,w*Math.round(Math.cos(P.am)),-Math.round(Math.sin(P.am))),ti=stT(rec,rec.i),tj=stT(rec,rec.j),a=ti+ox,b=tj+oz,c=ti+ex,d=tj+ez;let s=0;
       if(wstShut(rec.lot,rec.i,rec.j,ox,oz,l+1))s-=30;if(state.floors[fk(rec.lot,a,b,l+1)])s+=20;else if(!inn(a,b))s-=12;
-      if(wstShut(rec.lot,rec.i,rec.j,ex,ez,l))s-=16;if(l){if(!state.floors[fk(rec.lot,c,d,l)])s-=10;}else if(inn(c,d)){const u=lvAt(rec.lot,c,d)-lvAt(rec.lot,rec.i,rec.j);if(u>.3)s-=14;else if(u<-.5)s-=6;}else s-=3;
+      if(wstShut(rec.lot,rec.i,rec.j,ex,ez,l))s-=16;if(l){if(!state.floors[fk(rec.lot,c,d,l)])s-=10;}else if(inn(c,d)){const u=lvAt(rec.lot,c,d)-lvAt(rec.lot,ti,tj);if(u>.3)s-=14;else if(u<-.5)s-=6;}else s-=3;
       if(inn(c,d)&&Object.values(state.items).some(x=>x.lot===rec.lot&&(x.l||0)===l&&x.i===c&&x.j===d&&!ITEM_BY[x.type]?.wall))s-=4;
       if(k.w&&k.w!=='au')s+=(k.w==='r'?-1:1)===w?200:0;if(k.e&&k.e!=='au')s+=WST_EN[k.e]===en?100:0;s+=w===1?1:0;s+=en===1?1.5:en===0?.4:0;s-=r*.1;if(s>bs){bs=s;best={rot:r,w,en};}}
   return best||{rot:rec.rot||0,w:1,en:wstEn(H,1)};}

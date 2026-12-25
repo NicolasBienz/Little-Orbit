@@ -107,8 +107,8 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
         const _n=new V3(),stop=(h,d0)=>{let k=1;if(h.face){_n.copy(h.face.normal).transformDirection(h.object.matrixWorld);k=Math.max(.22,Math.abs(_n.dot(dir)));}return d0-.3/k;};
         let near=Infinity;tpRay.set(eye,dir);tpRay.far=len;const h1=tpRay.intersectObjects(tg,true).find(okH);if(h1)near=stop(h1,h1.distance);
         tpRay.set(cp,dir.clone().negate());tpRay.far=len;for(const h of tpRay.intersectObjects(tg,true))if(okH(h))near=Math.min(near,stop(h,len-h.distance));
-        near=Math.min(near,roofRay(eye,dir,len));if(ATL.on)near=Math.min(near,atlRay(eye,dir,len));if(BOL.on)near=Math.min(near,bolRay(eye,dir,len));if(MAG.on)near=Math.min(near,magRay(eye,dir,len));if(MEC.on)near=Math.min(near,mecRay(eye,dir,len));if(IKW.on)near=Math.min(near,inkRay(eye,dir,len));if(MC.on)near=Math.min(near,mcRay(eye,dir,len));if(PIP.on)near=Math.min(near,pipRay(eye,dir,len));if(BERG.f)near=Math.min(near,bergRay(eye,dir,len));if(ARM.on)near=Math.min(near,armRay(eye,dir,len));if(MZ.on)near=Math.min(near,bossRay(eye,dir,len));
-        /* in at once, back out gently */const nl=Math.max(.12,Math.min(len,near));fp.camL=fp.camL==null||fp.camL>nl?nl:Math.min(nl,fp.camL+Math.max(.2,nl-fp.camL)*Math.min(1,dt*6));if(fp.camL<len)cp.copy(eye).addScaledVector(dir,fp.camL);}
+        near=Math.min(near,roofRay(eye,dir,len));if(ATL.on)near=Math.min(near,atlRay(eye,dir,len));if(BOL.on)near=Math.min(near,bolRay(eye,dir,len));if(MAG.on)near=Math.min(near,magRay(eye,dir,len));if(MEC.on)near=Math.min(near,mecRay(eye,dir,len));if(IKW.on)near=Math.min(near,inkRay(eye,dir,len));if(MC.on)near=Math.min(near,mcRay(eye,dir,len));if(PIP.on)near=Math.min(near,pipRay(eye,dir,len));if(BERG.f)near=Math.min(near,bergRay(eye,dir,len));if(ARM.on)near=Math.min(near,armRay(eye,dir,len));if(MZ.on)near=Math.min(near,bossRay(eye,dir,len),MZRD.on?MZRN.doorRay(eye,dir,len):Infinity);
+        /* in at once, back out gently */const nl=Math.max(.12,Math.min(len,near));fp.camL=fp.camL==null||fp.camL>nl?nl:Math.min(nl,fp.camL+Math.max(.2,nl-fp.camL)*Math.min(1,dt*6));if(fp.camL<len)cp.copy(eye).addScaledVector(dir,fp.camL);/* the Maze: a wall close behind, and you look over his head instead of at the back of it */if(MZ.on&&!fp.front&&fp.camL<2.4)cp.addScaledVector(U,.8*(1-fp.camL/2.4));}
       camera.position.copy(cp);camera.up.copy(U);camera.lookAt(fp.front&&!fp.inRocket?eye.clone().addScaledVector(U,-.15):eye.clone().addScaledVector(look,1.5));}
     else if(fp.roll){const k=Math.min(1,fp.roll.t/ROLL_T),e=k<.5?2*k*k:1-2*(1-k)*(1-k),a=-e*Math.PI*2,rt=new V3().crossVectors(fh,U).normalize();
       const lk=look.clone().applyAxisAngle(rt,a),up=U.clone().applyAxisAngle(rt,a);camera.position.copy(eye).addScaledVector(U,-.95*Math.sin(Math.PI*k));camera.up.copy(up);camera.lookAt(camera.position.clone().add(lk));}
@@ -128,7 +128,7 @@ function camSky(focus,cf){skyUpdate();
   const dayK=ss(-.2,.25,focus.clone().normalize().dot(sunDir));
   planetMat.uniforms.uLight.value.copy(sun.position).sub(focus).normalize();
   const cr=camera.position.length();atmoMat.uniforms.uFade.value=ss(R*1.16,R*1.6,cr);
-  if(theme==='earth'||theme==='desert'){const k=Math.max(ss(R*1.5,R*4.2,cr),(1-dayK)*.92);scene.background.copy(theme==='desert'?DSKY:SKY).lerp(SPACE,k);starMat.opacity=k;amb.intensity=.75+.35*dayK;rim.intensity=.5+.35*(1-dayK);}else{scene.background.copy(SPACE);starMat.opacity=1;}
+  if(theme==='earth'||theme==='desert'){const k=flight&&flight.boom&&flight.boom.burst?1/* Provisional Home is gone, its blue sky too */:Math.max(ss(R*1.5,R*4.2,cr),(1-dayK)*.92);scene.background.copy(theme==='desert'?DSKY:SKY).lerp(SPACE,k);starMat.opacity=k;amb.intensity=.75+.35*dayK;rim.intensity=.5+.35*(1-dayK);}else{scene.background.copy(SPACE);starMat.opacity=1;}
 }
 
 /* ---------- tools & hover ---------- */
@@ -181,7 +181,8 @@ const hideAll=()=>{if(hoverKey){hoverKey='';clearGhost();}hl.visible=marker.visi
 function setHL(F,i0,j0,i1,j1,bad){const l=[];for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)l.push([i,j]);hl.geometry.dispose();hl.geometry=lotGeo(F,l,lvl*WALL_H+.07,false,2);hlMat.color.set(bad?0xff3355:0x19f0ff).multiplyScalar(.6);hl.visible=true;}
 function placeMarker(F,gi,gj){marker.position.copy(lp(F,gi,gj,lvl*WALL_H+.07));marker.quaternion.setFromUnitVectors(new V3(0,1,0),lotUp(F,gi,gj,lvl*WALL_H));marker.visible=true;}
 /* the pieces a drag from (si, sj) to (ci, cj) lays: along the squares' lines, or corner to corner across them; the first and last one shorter when the length steps say so (12wa2) */
-function wallPath(d){if(WSZ.curve)return cvPath(d);const di=d.ci-d.si,dj=d.cj-d.sj,ai=Math.abs(di),aj=Math.abs(dj),fi=d.si%1!==0,fj=d.sj%1!==0,lay=(D,line,a,b)=>runSegs({lot:d.lot,d:D,l:lvl},line,a,b);d.end=null;
+function wallPath(d){if(WSZ.curve===3){/* Shape: Room = the four walls of a rectangle, from corner to corner */const a=Math.round(d.si),b=Math.round(d.sj),c=Math.round(d.ci),e=Math.round(d.cj),L=(D,line,p,q)=>runSegs({lot:d.lot,d:D,l:lvl},line,Math.min(p,q),Math.max(p,q));d.end=[c,e];return[...L(0,b,a,c),...(b!==e?L(0,e,a,c):[]),...L(1,a,b,e),...(a!==c?L(1,c,b,e):[])];}
+  if(WSZ.curve)return cvPath(d);const di=d.ci-d.si,dj=d.cj-d.sj,ai=Math.abs(di),aj=Math.abs(dj),fi=d.si%1!==0,fj=d.sj%1!==0,lay=(D,line,a,b)=>runSegs({lot:d.lot,d:D,l:lvl},line,a,b);d.end=null;
   if(!fi&&!fj&&Math.min(ai,aj)>Math.max(ai,aj)*.5){const F=LF.get(d.lot),sx=Math.sign(di),sy=Math.sign(dj),n=Math.min(wszSnap((ai+aj)/2),sx>0?F.w-d.si:d.si,sy>0?F.h-d.sj:d.sj),D=sx*sy>0?2:3,x=d.si+n*sx;
     d.end=[x,d.sj+n*sy];return lay(D,D===2?d.sj-d.si:d.sj+d.si,Math.min(d.si,x),Math.max(d.si,x));}
   if(fi||(!fj&&ai>=aj)){d.end=[d.ci,d.sj];return lay(0,d.sj,Math.min(d.si,d.ci),Math.max(d.si,d.ci));}d.end=[d.si,d.cj];return lay(1,d.si,Math.min(d.sj,d.cj),Math.max(d.sj,d.cj));}
@@ -269,7 +270,7 @@ function updateHover(){if(drag?.type==='pipe')return;
     clearGhost();const gm=plan.bad?ghostBad:ghostOk;for(const L of plan.lots){const g=slab(prepLot(L.rec),.06,gm,gm);g.userData.disp=1;ghost.add(g);}
     if(plan.paths.length)ghost.add(clipPathGhost(plan.paths,!!plan.bad));for(const it of plan.items){const def=ITEM_BY[it.type];if(!def)continue;const o=ghostReal(def.make(it),!!plan.bad);freeFrame(o,it.p,it.f,.02);ghost.add(o);}
     setHint(`Paste · ${clipTxt()}`+(plan.bad==='lock'?' · not unlocked yet: '+clipLocked(clip).slice(0,3).join(', '):plan.bad==='money'?' · you don\'t have that much':plan.bad?' · no room here':'')+' · R turns it');return;}
-  const P=pickLot()||(tool==='wall'?pickLotEdge():null)||(tool==='wall'?pickEdge():null);foot.visible=false;
+  if(tool==='roof')roofFollow();const P=pickLot()||(tool==='wall'?pickLotEdge():null)||(tool==='wall'?pickEdge():null);foot.visible=false;
   if(tool==='wall'){
     hl.visible=false;const w=WALL_BY[wallStyle];
     if(drag?.type==='wall'){if(!P||P.lot!==drag.lot)return;[drag.ci,drag.cj]=wallPt(P,1);
@@ -296,7 +297,7 @@ function updateHover(){if(drag?.type==='pipe')return;
     const isW=tool==='window',ty=isW?windowType:doorType,wo=pickObj([groups.walls])||(isW?null:fenceAt()?.o),wr=wo&&state.walls[wo.userData.key];
     if(!P&&!wr){hideAll();hover=null;return;}
     const e=wr?{...wr,l:wr.l||0}:nearestEdge(P),key=wk(e.lot,e.i,e.j,e.d,e.l);if(!isW){doorHover(P,wo,wr,wr||state.walls[key]||e,key);return;}const k='w'+key+ty;if(k===hoverKey)return;hoverKey=k;hl.visible=false;
-    const fn=isFence(state.walls[key]),bad=!state.walls[key]||fn||state.windows?.[key]?.type===ty||(doorsOn(key)||[]).some(q=>!q.own);hover={key,bad};
+    const fn=isFence(state.walls[key]),bad=!state.walls[key]||fn||(doorsOn(key)||[]).some(q=>!q.own)||winUps(state.walls[key]).length>0;hover={key,bad};
     /* the window sits inside the (thicker) wall, so draw its preview on top or the wall hides it */
     clearGhost();const dg=ghostReal(makeWindow(e,ty,key,null,null),bad);
     dg.traverse(m=>{if(!m.isMesh)return;const f=x=>{const c=x.clone();c.onBeforeCompile=x.onBeforeCompile;c.customProgramCacheKey=x.customProgramCacheKey;c.polygonOffset=true;c.polygonOffsetFactor=-60;c.polygonOffsetUnits=-400;return c;};m.material=Array.isArray(m.material)?m.material.map(f):f(m.material);});ghost.add(dg);return;
@@ -307,13 +308,13 @@ function updateHover(){if(drag?.type==='pipe')return;
     /* its model is still on its way (02) */if(!modelsHand([itemType])){clearGhost();hideAll();hover=null;hoverKey='~';return;}
     /* its shape is still being made: the ghost waits (12w8b2) */if(def?.sty){const q=moving?moving.rec:{...styNew(def),sz:lookSz(itemType),...(P?{lot:P.lot}:{})};if(!styReady(q,0)){STY.hand=styPKey(def,styLook(def,q),q);hover=null;return;}}
     /* what hangs on a wall (12w-lot-grid) */if(def?.wall&&hangHover(def,P,lkq,lkK,poor))return;
-    if(P){const r4=Math.round(rot/2)%4,rq=def.stairs?r4:(rot/2)%4,sz=moving?moving.rec.sz||1:lookSz(itemType);
+    if(P){backTurn(P);const r4=Math.round(rot/2)%4,rq=def.stairs?r4:(rot/2)%4,sz=moving?moving.rec.sz||1:lookSz(itemType);
       /* everything else keeps to the small squares: as many as its real size covers, centred on the mouse */
       const ext=def.stretch?sofaSnapRec({lot:P.lot,len:moving?.rec.len||2,off:moving?.rec.off||0}):null,full={lot:P.lot,l:lvl,type:itemType,rot:rq,sz,...lkq,...(ext?{len:ext.len,off:ext.off}:{}),...(def.roof&&moving?roofLook(moving.rec):{}),...(moving&&bedKeep(moving.rec)),...(def.fac==='lift'?{rh:BT.rh,td:BT.td}:{}),...(def.fac&&moving?beltKeep(moving.rec):{})};
       /* a small statue over a table goes on top of it, in its middle */
       let top=0,tk=onTopOk(itemType,sz)?tableAim(P.lot,P.F,lvl)||lotTableAt(P.lot,lvl,P.gi,P.gj):null;if(tk&&state.items[tk+'|t'])tk=null;if(tk)top=styTopOf(state.items[tk]);
       /* or on a low wall (12wa2) */const wt=!tk&&onTopOk(itemType,sz)?wallTopAim(P,lvl):null;if(wt)top=wt.top;
-      const t=tk&&state.items[tk],SN=def.fac&&!t?facSnap(full,P):null,rr=SN?SN.r:rq,c=t?itemC(t):wt?wt.c:SN?SN.c:snapOrigin(full,P.gi,P.gj,rq,P.F),[i,j]=t?[t.i,t.j]:tileOf(P.F,c);
+      const t=tk&&state.items[tk],SN=def.fac&&!t?facSnap(full,P):null,rr=SN?SN.r:rq,c=t?itemC(t):wt?wt.c:SN?SN.c:snapOrigin(full,P.gi,P.gj,rq,P.F),[i,j]=t?[t.i,t.j]:itemType==='spiral'?[cvR(c[0]-.5),cvR(c[1]-.5)]:tileOf(P.F,c);
       const rec={lot:P.lot,i,j,l:lvl,...(def.stairs||(t&&t.gx==null)?{}:{gx:c[0],gy:c[1]}),...(ext?{len:ext.len,off:ext.off}:{}),...(wt?{wt:1}:{})};Object.assign(full,rec);
       /* belts, splitters, lifts: joined to what's there, as high as it is (12zt1c) */
       if(def.fac){if(SN){full.rot=rr;delete full.el;delete full.eh;delete full.dn;if(SN.eh)full.eh=SN.eh;if(SN.rh)full.rh=SN.rh;if(SN.dn)full.dn=1;if(SN.wy&&!full.wy)full.wy=SN.wy;}else if(moving&&!def.line){delete full.eh;delete full.el;}Object.assign(rec,beltKeep(full),{rot:rr});}
@@ -325,9 +326,10 @@ function updateHover(){if(drag?.type==='pipe')return;
       hover={rec,bad,top,why,cut:SN?.cut,say};
       clearGhost();const o=def.fac?ghostReal(def.make({...(moving?.rec||{}),...full}),bad):placeModel(def,{lot:P.lot,...(ext?{len:ext.len,off:ext.off}:{}),...(top?{y:top}:{}),...(def.roof&&moving?roofLook(moving.rec):{}),...(def.sty?.place?def.sty.place(rec,full):{})},def.chim&&!moving&&sz===1?chimStart(full):sz,bad);frameOnLot(o,P.F,c[0],c[1],lotY(rec)+.01+top,rr);ghost.add(o);setHLRect(P.F,fit.f,bad);return;}
     hl.visible=false;let dir=lvl?null:pickSphere();const sz=moving?moving.rec.sz||1:lookSz(itemType),tT=!lvl&&onTopOk(itemType,sz)?tableAimOut():null;if(tT)dir=tT.dir;if(!dir){hideAll();hover=null;return;}
+    const RS=def.road&&!tT?roadSnap(def,dir,fFor(dir)):null;if(RS)dir=RS.dir;/* onto the road painted there (13zy-car-build) */
     const tk=tT?tT.key:null,top=tk?styTopOf(state.items[tk]):0;
-    const f=fFor(dir),pkr=itemType==='rkpark'?(moving?.rec||{pk:RKP.pk}):null,r=pkr?rkparkRad(pkr):Math.max(moving?.rec.type==='bed'?radRec(moving.rec):styRad({type:itemType,...lkq})*sz,def.stretch?(moving?.rec.len||2)*SOFA.SC/2:0),one=def.onePerPlanet&&Object.entries(state.items).some(([k,x])=>x.type===itemType&&k!==moving?.key),pkw=pkr?rkpFits(dir,f,pkr,moving?.key):'',bad=one||poor||!!def.ceil||!!def.stairs||!!def.sbelt||!!def.fac||storeHere()||(!def.pipe&&!top&&(pkr?!!pkw:def.wet?!PLN.wetOk(dir,moving?.key):def.bridge?!bridgeOk(dir,r,f,itemType):!freeOk(dir,r,moving?.key)));hover={dir,f,bad,free:1,top,say:def.ceil?NO_CEIL:undefined,why:one?'onepark':pkw==='water'?'water':pkw?pkw:def.wet&&bad?'wet':def.bridge&&bad&&bridgeWhy?bridgeWhy:''};
-    const k='f'+dir.toArray().map(x=>x.toFixed(3))+itemType+rot+top+bad+lkK+(pkr?'p'+rkpPk(pkr):'');if(k!==hoverKey){hoverKey=k;clearGhost();const o=placeModel(def,pkr?{pk:rkpPk(pkr)}:top?{y:top}:{},sz,bad);freeFrame(o,dir,f,.01+top);ghost.add(o);}
+    const f=RS?RS.f:fFor(dir),pkr=itemType==='rkpark'?(moving?.rec||{pk:RKP.pk}):null,r=pkr?rkparkRad(pkr):Math.max(moving?.rec.type==='bed'?radRec(moving.rec):styRad({type:itemType,...lkq})*sz,def.stretch?(moving?.rec.len||2)*SOFA.SC/2:0),one=def.onePerPlanet&&Object.entries(state.items).some(([k,x])=>x.type===itemType&&k!==moving?.key),pkw=pkr?rkpFits(dir,f,pkr,moving?.key):'',bad=one||poor||!!def.ceil||!!def.stairs||!!def.sbelt||!!def.fac||storeHere()||(!def.pipe&&!top&&(pkr?!!pkw:def.wet?!PLN.wetOk(dir,moving?.key):def.bridge?!bridgeOk(dir,r,f,itemType):!freeOk(dir,r,moving?.key,def.weeds)));hover={dir,f,bad,free:1,top,say:def.ceil?NO_CEIL:undefined,why:one?'onepark':pkw==='water'?'water':pkw?pkw:def.wet&&bad?'wet':def.bridge&&bad&&bridgeWhy?bridgeWhy:''};
+    const k='f'+dir.toArray().map(x=>x.toFixed(3))+itemType+rot+top+bad+lkK+(RS?f.x.toFixed(2)+f.z.toFixed(2):'')+(pkr?'p'+rkpPk(pkr):'');if(k!==hoverKey){hoverKey=k;clearGhost();const o=placeModel(def,pkr?{pk:rkpPk(pkr)}:top?{y:top}:{},sz,bad);freeFrame(o,dir,f,.01+top);ghost.add(o);}
     freeFrame(foot,dir,f,.03);foot.scale.setScalar(r);ringMat.color.set(bad?0xff3355:0x19f0ff);foot.visible=true;
   }
 }
@@ -457,7 +459,19 @@ function showArrows(){
    const disc=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.06,28),moveMat);g.add(disc);
    for(let k=0;k<4;k++){const c=new THREE.Mesh(CONE,arrowMat);c.scale.set(.2,.3,.2);const a=k*Math.PI/2;c.position.set(Math.cos(a)*.62,0,Math.sin(a)*.62);c.rotation.set(0,0,0);c.quaternion.setFromUnitVectors(new V3(0,1,0),new V3(Math.cos(a),0,Math.sin(a)));g.add(c);}
    g.userData.side='move';g.renderOrder=3;g.traverse(m=>m.renderOrder=3);arrows.add(g);}
+  /* turning handle: a round arrow off the lot's corner */
+  {const base=lp(F,F.w,F.h,.35),up=lotUp(F,F.w,F.h,.35),x=F.ex.clone().add(F.ez);x.addScaledVector(up,-x.dot(up)).normalize();const g=new THREE.Group();
+   g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,new V3().crossVectors(x,up)));g.position.copy(base).addScaledVector(x,.95);
+   g.add(new THREE.Mesh(new THREE.CylinderGeometry(.68,.68,.04,28),turnMat));const A=Math.PI*1.42,t=new THREE.Mesh(new THREE.TorusGeometry(.44,.085,8,32,A),moveMat);t.rotation.x=-Math.PI/2;g.add(t);
+   const c=new THREE.Mesh(CONE,moveMat),d=new V3(-Math.sin(A),0,-Math.cos(A));c.scale.set(.3,.36,.3);c.position.set(Math.cos(A)*.44,0,-Math.sin(A)*.44).addScaledVector(d,.1);c.quaternion.setFromUnitVectors(new V3(0,1,0),d);g.add(c);
+   g.userData.side='turn';g.traverse(m=>m.renderOrder=3);g.children[0].renderOrder=2.9;arrows.add(g);}
 }
+/* a lot turned about its middle, everything on it with it (degrees) */
+const turnMat=new THREE.MeshBasicMaterial({color:0x14112b,depthTest:false,transparent:true,opacity:.6});
+function lotTurnRec(L,deg){const c=new V3(...L.c).normalize(),ex=new V3(...L.ex).applyAxisAngle(c,deg*Math.PI/180);ex.addScaledVector(c,-ex.dot(c)).normalize();return{...L,ex:ex.toArray()};}
+const lotAngle=(L,g)=>{const c=new V3(...L.c).normalize(),x=new V3(...L.ex),z=new V3().crossVectors(c,x),d=g.clone().normalize();return Math.atan2(d.dot(z),d.dot(x))*180/Math.PI;};
+/* its menu's two buttons and R */
+function lotTurnBy(id,deg){const L=state.lots[id];if(!L)return;const rec=lotTurnRec(L,deg);if(!lotValid(rec,id))return toast('No room to turn it that way');begin();changed();clearNature(rec);state.lots[id]=rec;rebuild();commit();selLot=id;showArrows();}
 /* moving a lot: everything on it is stored relative to the lot, so it all comes along */
 function moveRec(orig,g0,g1){const q=new THREE.Quaternion().setFromUnitVectors(g0,g1),c=new V3(...orig.c).normalize().applyQuaternion(q),ex=new V3(...orig.ex).applyQuaternion(q);
   ex.addScaledVector(c,-ex.dot(c)).normalize();return{...orig,c:c.toArray(),ex:ex.toArray()};}
@@ -480,11 +494,11 @@ let lotMid=null;function lotMidLine(g){if(!lotMid)return;const[a,b]=lotMid,P=[];
 /* the selected lot, lined up with its nearest neighbour's middle (its menu's button) */
 function lotCentre(id){const L=state.lots[id],rec=snapLotRec(L,id,'mid');if(!L||!lotMid){return toast('There\'s no other lot near enough to line up with');}if(!lotValid(rec,id)){lotMid=null;return toast('No room there · something is in the way of lining up the middles');}
   begin();changed();clearNature(rec);state.lots[id]=rec;rebuild();commit();selectLot(id);lotMidLine(arrows);lotMid=null;toast('Lined up middle to middle',true);}
-function lotMovePreview(d){const g1=pickSphere();if(!g1)return;let rec=moveRec(d.orig,d.g0,g1);if(lotSnap)rec=snapLotRec(rec,d.lot);d.rec=rec;d.ok=lotValid(rec,d.lot);
-  const now=performance.now();if(now-d.t<90)return;d.t=now;state.lots[d.lot]=rec;rebuild();showArrows();if(lotSnap==='mid')lotMidLine(arrows);moveMat.color.set(d.ok?0xffd23f:0xff4040).multiplyScalar(1.3);}
+function lotMovePreview(d){const g1=pickSphere();if(!g1)return;let rec=d.turn?lotTurnRec(d.orig,-(d.deg=Math.round((((lotAngle(d.orig,d.g0)-lotAngle(d.orig,g1))%360+540)%360-180)/5)*5)):moveRec(d.orig,d.g0,g1);if(d.turn)setHint(`${Math.abs(d.deg)}°`);if(lotSnap&&!d.turn)rec=snapLotRec(rec,d.lot);d.rec=rec;d.ok=lotValid(rec,d.lot);
+  const now=performance.now();if(now-d.t<90)return;d.t=now;state.lots[d.lot]=rec;rebuild();showArrows();if(lotSnap==='mid'&&!d.turn)lotMidLine(arrows);moveMat.color.set(d.ok?0xffd23f:0xff4040).multiplyScalar(1.3);}
 function lotMoveEnd(d){moveMat.color.set(0xffd23f).multiplyScalar(1.3);
   if(!d.rec||!d.ok){state.lots[d.lot]=d.orig;rebuild();showArrows();if(d.rec)toast('Lots need open, dry ground · keep clear of water, other lots and things');return;}
-  state.lots[d.lot]=d.orig;begin();changed();clearNature(d.rec);state.lots[d.lot]=d.rec;rebuild();commit();showArrows();toast('Lot moved',true);}
+  state.lots[d.lot]=d.orig;begin();changed();clearNature(d.rec);state.lots[d.lot]=d.rec;rebuild();commit();showArrows();if(d.turn){if(d.deg)toast(`Lot turned ${Math.abs(d.deg)}°`,true);}else toast('Lot moved',true);}
 function selectLot(id){selLot=id;showArrows();}
 function deselectLot(){selLot=null;arrows.clear();}
 /* ---------- a selected wall, Sims style: the whole straight wall glows inside a bright frame, with handles on the floor:
@@ -515,7 +529,7 @@ function showWallSel(){wallSelG.clear();wallSelG.visible=true;if(!selWall)return
   handle(B0.clone().addScaledVector(along,.8).addScaledVector(up,.25),along.clone(),'end',arrowMat);
   handle(P((r.a+r.b)/2,L+.25),perp.clone(),'move',moveMat,true);}
 function pickWallArrow(){if(!selWall||!wallSelG.visible)return null;for(const h of ray.intersectObjects(wallSelG.children,true)){let a=h.object;while(a&&!a.userData.wside)a=a.parent;if(a)return a.userData.wside;}return null;}
-function wallSelTick(t){if(WSEL.key){const w=state.walls[WSEL.key];if(!w||!state.windows?.[WSEL.key]||fp||wallCut(w))winDeselect();}if(!selWall)return;if(!state.walls[selWall.key]){deselectWall();return;}
+function wallSelTick(t){if(WSEL.key){const w=state.walls[WSEL.key];if(!w||!state.windows?.[WSEL.key]||fp)winDeselect();}if(!selWall)return;if(!state.walls[selWall.key]){deselectWall();return;}
   wsFill.opacity=.18+.12*(.5+.5*Math.sin(t*4.2));wsLine.opacity=.75+.25*(.5+.5*Math.sin(t*4.2));}
 function pickArrow(){for(const h of ray.intersectObjects(arrows.children,true)){let a=h.object;while(a&&!a.userData.side)a=a.parent;if(a)return a.userData.side;}return null;}
 /* the lot after moving one side by k tiles (negative shrinks); the centre slides so the other sides stay put */
@@ -582,7 +596,7 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
   if(sel.kind==='items'&&(def.stretch||def.bedsz)&&!rec.bp)sofaSelect(sel.key);else sofaDeselect();if(sel.kind==='windows')winSelect(sel.key);else winDeselect();
   const pal=CUZ.on&&sel.kind!=='lots'&&def.colors,cur=pal?col(rec,pal):0;$('popC').hidden=!pal;
   $('popC').innerHTML=pal?pal.map(c=>`<button data-c="${c}" style="background:${hex(c)}" class="${c===cur?'on':''}" aria-label="Colour ${hex(c)}"></button>`).join(''):'';
-  if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Drag the blue arrows to make it bigger or smaller${CREATIVE?'':` · ${LOT_STONE} stone a square`}</p><button data-p="bprint">Copy blueprint</button><button data-p="lotmid" title="Its middle on the middle line of the nearest lot">⌖ Centre it on the nearest lot</button><button data-p="snapmode">${LOT_SNAP_T[lotSnap||'']}</button><button data-p="rmlot" class="warnb">Remove lot</button>`;}
+  if(sel.kind==='lots'){$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:14px;color:var(--mut)">Blue arrows: size · yellow: move and turn${CREATIVE?'':` · ${LOT_STONE} stone a square`}</p><button data-p="bprint">Copy blueprint</button> <span class="lotTurn"><button data-p="lotL" aria-label="Turn left 15 degrees">Turn −15°</button><button data-p="lotR" aria-label="Turn right 15 degrees">Turn +15°</button></span><button data-p="lotmid" title="Its middle on the middle line of the nearest lot">⌖ Centre it on the nearest lot</button><button data-p="snapmode">${LOT_SNAP_T[lotSnap||'']}</button><button data-p="rmlot" class="warnb">Remove lot</button>`;}
   else if(rec.bp){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${rec.bp.alien?'The alien helper is building this.':`Blueprint · still needs ${needTxt(bpLeft(rec.bp))||'nothing'}. Walk up to it in the world and click it to add materials, or pay the alien.`}</p>${rec.bp.alien?'':alienReady()?`<button data-p="alien">Pay the alien ₵${fmt(alienPrice(sel.kind,rec))} · he builds it in 1 min</button>`:`<p style="margin:4px 0;font-size:13px;color:var(--mut)">The alien helper needs ${alienWants()} before he can build. Give it to him in the world.</p>`}<button data-p="cancelbp" class="warnb">Cancel blueprint</button>`;}
   else if(rec.type==='wreck'){$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">Upgrade it from inside: walk up to it and right click it, then Repairs on its screen. It can't be sold or stored. Drag it to move it.</p>`;}
   else if(rec.type==='rkpark'){$('popB').innerHTML=rkparkPop(sel,rec);rkparkPopWire(sel,rec);}
@@ -670,24 +684,25 @@ function popCamCheck(){if(!popSel||fp){popCamOn=false;return;}
 const WSEL={key:null,g:new THREE.Group(),L:null};scene.add(WSEL.g);const winArrM=arrowMat.clone(),winArrC=arrowMat.clone();winArrC.color.set(0xffd23f).multiplyScalar(1.3);winArrM.side=winArrC.side=THREE.DoubleSide;
 function winDeselect(){WSEL.key=null;WSEL.g.clear();}
 function winSelect(key){WSEL.key=key;winHandles();}
-function winHandles(){const k=WSEL.key,G=WSEL.g;G.clear();const rec=k&&state.walls[k],win=k&&state.windows?.[k];if(!rec||!win||wallCut(rec)||fp){WSEL.key=null;return;}
+function winHandles(){const k=WSEL.key,G=WSEL.g;G.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});G.clear();const rec=k&&state.walls[k],win=k&&state.windows?.[k];if(!rec||!win||fp){WSEL.key=null;return;}
   const f=winFit(rec,win),fr=winFrameAt(rec);G.position.copy(fr.position);G.quaternion.copy(fr.quaternion);G.updateMatrixWorld(true);
+  /* where its walls are cut low or a storey is hidden, the window itself shows all the same */for(let u=0;u<=f.U;u++){const w=winOver(rec,0,u);if(showAll||!w||(w.l||0)<=lvl&&!wallCut(w))continue;const o=makeWindow(rec,win.type,k,win,null,u);o.position.set(0,0,0);o.quaternion.identity();o.traverse(m=>{if(m.isMesh)m.userData.noShadow=1;});G.add(o);}
   /* on the side of the wall you're looking from */const z=G.worldToLocal(camera.position.clone()).z>=0?.24:-.24;
   const bar=(x0,y0,x1,y1)=>{const L=Math.hypot(x1-x0,y1-y0),m=new THREE.Mesh(BOXG,wsLine);m.scale.set(L,.025,.025);m.position.set((x0+x1)/2,(y0+y1)/2,z);m.rotation.z=Math.atan2(y1-y0,x1-x0);m.renderOrder=3;G.add(m);};
-  const x0=f.x-f.w/2-.05,x1=f.x+f.w/2+.05,y0=f.y-.05,y1=f.y+f.h+.05;bar(x0,y0,x1,y0);bar(x0,y1,x1,y1);bar(x0,y0,x0,y1);bar(x1,y0,x1,y1);
+  const x0=f.x-f.w/2-.05,x1=f.x+f.w/2+.05,y0=f.y-.05,y1=f.y+f.h+.05;WSEL.top=[f.x,y1,z];bar(x0,y0,x1,y0);bar(x0,y1,x1,y1);bar(x0,y0,x0,y1);bar(x1,y0,x1,y1);
   for(const sx of[-1,0,1])for(const sy of[-1,0,1]){if(!sx&&!sy)continue;const a=new THREE.Group(),m=sx&&sy?winArrC:winArrM,o=.02;a.position.set(sx?(sx>0?x1+o:x0-o):(x0+x1)/2,sy?(sy>0?y1+o:y0-o):(y0+y1)/2,z);a.rotation.z=Math.atan2(sy,sx);
     const b=new THREE.Mesh(BOXG,m);b.scale.set(.16,.05,.05);a.add(b);for(const s of[-1,1]){const c=new THREE.Mesh(CONE,m);c.scale.set(.085,.15,.085);c.rotation.z=-s*Math.PI/2;c.position.x=s*.13;a.add(c);}
     /* a bigger, unseen target to grab */const hit=new THREE.Mesh(BOXG,WIN_HIT);hit.scale.set(.42,.24,.12);a.add(hit);a.userData.ws=[sx,sy];a.traverse(q=>q.renderOrder=4);G.add(a);}}
 const WIN_HIT=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,depthTest:false});
 function pickWinArrow(){if(!WSEL.key)return null;for(const h of ray.intersectObjects(WSEL.g.children,true)){let a=h.object;while(a&&!a.userData.ws)a=a.parent;if(a)return a.userData.ws;}return null;}
 function winPoint(){const G=WSEL.g,n=new V3(0,0,1).applyQuaternion(G.quaternion),p=ray.ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(n,G.position),new V3());return p&&G.worldToLocal(p);}
-function winDragStart(ws){const k=WSEL.key,rec=state.walls[k],win=state.windows[k],p=winPoint();if(!rec||!win||!p)return null;const f=winFit(rec,{...win,w:win.w??WIN_BY[win.type].w});
+function winDragStart(ws){const k=WSEL.key,rec=state.walls[k],win=state.windows[k],p=winPoint();if(!rec||!win||!p)return null;const f=winFit(rec,win.w!=null?win:{...win,w:WIN_BY[win.type].w});f.top=Math.max(f.top,winTop(rec,win,f));
   return{type:'winsize',key:k,ws,p0:p,f0:f,orig:{...win},snap:snapState(),t:0};}
 function winDragMove(d){const p=winPoint();if(!p)return;const f=d.f0,[sx,sy]=d.ws,sn=v=>Math.round(v*20)/20,win=state.windows[d.key];let w=f.w,h=f.h,x=f.x,y=f.y;const dx=(p.x-d.p0.x)*sx,dy=(p.y-d.p0.y)*sy;
   /* the room there is on the side(s) being pulled */const mw=sx>0?f.hi-(f.x-f.w/2):sx<0?f.x+f.w/2-f.lo:f.w,mh=sy>0?f.top-f.y:sy<0?f.y+f.h-.13:f.h;
   if(sx&&sy){let k=1+(dx*f.w+dy*f.h)/(f.w*f.w+f.h*f.h);k=Math.max(WIN_MIN/Math.min(f.w,f.h),Math.min(k,mw/f.w,mh/f.h));w=f.w*k;h=f.h*k;}
   else if(sx)w=Math.max(WIN_MIN,Math.min(mw,sn(f.w+dx)));else h=Math.max(WIN_MIN,Math.min(mh,sn(f.h+dy)));
-  if(sx)x=f.x+sx*(w-f.w)/2;if(sy<0)y=f.y+f.h-h;d.moved=true;const r=v=>+v.toFixed(3);Object.assign(win,{w:r(w),h:r(h),x:r(x),y:r(y)});setHint(`Window · ${w.toFixed(2)} m wide · ${h.toFixed(2)} m tall`);
+  if(sx)x=f.x+sx*(w-f.w)/2;if(sy<0)y=f.y+f.h-h;d.moved=true;const r=v=>+v.toFixed(3);Object.assign(win,{w:r(w),h:r(h),x:r(x),y:r(y)});WTL=null;setHint(`Window · ${w.toFixed(2)} m wide · ${h.toFixed(2)} m tall`);
   const now=performance.now();if(now-d.t<50)return;d.t=now;wallRedraw(d.key);winHandles();}
 function winDragEnd(d){setHint();if(d.moved){pending=d.snap;changed();wallRedraw(d.key);commit();}winHandles();
   /* its storage and sell buttons come back once you let go */const w=state.windows[d.key];if(w){popSel={kind:'windows',key:d.key};popCamOn=false;objIcons(popSel,WIN_BY[w.type],w);}}
@@ -729,7 +744,7 @@ function objIconsTick(){hangTick();if(!OI.sel||!OI.el||OI.el.hidden)return;const
   if(OI.o!==o){OI.o=o;o.updateMatrixWorld(true);const inv=o.matrixWorld.clone().invert(),b=new THREE.Box3(),m4=new THREE.Matrix4();
     o.traverse(m=>{if(m.isMesh&&m.visible&&m.geometry){if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();b.union(m.geometry.boundingBox.clone().applyMatrix4(m4.multiplyMatrices(inv,m.matrixWorld)));}});
     OI.top=b.isEmpty()?1:b.max.y;OI.bot=b.isEmpty()?0:b.min.y;OI.cx=b.isEmpty()?0:(b.min.x+b.max.x)/2;OI.cz=b.isEmpty()?0:(b.min.z+b.max.z)/2;}
-  _oiV.set(OI.cx,OI.top+.15,OI.cz);o.localToWorld(_oiV);_oiV.project(camera);
+  if(OI.sel.kind==='windows'&&WSEL.key===OI.sel.key&&WSEL.top!=null){/* over a window's own arrows, not over its wall */_oiV.set(WSEL.top[0],WSEL.top[1]+.35,WSEL.top[2]);WSEL.g.localToWorld(_oiV);}else{_oiV.set(OI.cx,OI.top+.15,OI.cz);o.localToWorld(_oiV);}_oiV.project(camera);
   if(_oiV.z>1){OI.el.style.display='none';return;}OI.el.style.display='';{/* a tall thing's buttons stay on the screen: under the top bar, above the build menu */
     const w=OI.el.offsetWidth/2+8,h=OI.el.offsetHeight,tb=(OI.bar||(OI.bar=$('top')))?.getBoundingClientRect(),y0=(tb&&tb.height&&tb.top<20?tb.bottom:0)+h+8,y1=$('dock').offsetHeight?$('bcats').getBoundingClientRect().top-6:innerHeight-8;
     const x=Math.max(w,Math.min((_oiV.x+1)/2*innerWidth,innerWidth-w));let y=(1-_oiV.y)/2*innerHeight;/* no room over it: under it, so they don't cover it; a thing as tall as the screen has them over its top */
@@ -775,6 +790,7 @@ $('pop').addEventListener('click',e=>{
   if(p==='pin'){closePop();const d=objDir(sel);if(d)addPin(d,sel.kind==='lots'?'Lot':popInfo(sel)?.def?.name);return;}
   if(p==='col'||p==='row'){growLot(sel.key,p==='col');const o=objs.lots.get(sel.key);if(o)openPop(o,parseFloat($('pop').style.left)-14,parseFloat($('pop').style.top)+24);return;}
   if(p==='lotmid'){closePop();lotCentre(sel.key);return;}
+  if(p==='lotL'||p==='lotR'){lotTurnBy(sel.key,p==='lotL'?15:-15);return;}
   if(p==='snapmode'){lotSnapNext();b.textContent=LOT_SNAP_T[lotSnap||''];return;}
   if(p==='rmlot'){if(!armed2(b,'Sure? Click again'))return;closePop();removeLot(sel.key);return;}
   closePop();

@@ -4,8 +4,12 @@
    nose of your own rocket below, the glass round you. Move the mouse to look ahead, up, to the sides and behind (domeLook).
    Used by every flight (flightCam in 14, debrisCam in 12h): flightRocket builds the rocket, domeCam flies it and the camera, domeEnd
    puts the camera back. P shows it from outside, with your head in the bubble */
-var DOME_EYE=new V3(0,.565,GLASS_C.z+.088),DOME_TILT=.10,DOME_NOSE=.25;
+var DOME_CRK=null,DOME_EYE=new V3(0,.565,GLASS_C.z+.088),DOME_TILT=.10,DOME_NOSE=.25;
 /* where the camera and the window are now, before you leave the parked rocket: the flight starts from exactly there */
+/* the cracks alone, drawn fine: your eyes are a hand's width from them */
+function domeCrack(){if(DOME_CRK)return DOME_CRK;const m=glassMat().map,S=2048,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),P=([u,v])=>[(u/(2*GLASS_R)+.5)*S,(.5-v/(2*GLASS_R))*S];x.lineCap=x.lineJoin='round';
+  for(const[w,col,dx]of[[4.2,'rgba(24,34,44,.45)',1.4],[2.2,'rgba(236,246,250,.85)',0]])for(const[pts,b]of GLASS_HOLE.lines||[]){x.strokeStyle=col;x.lineWidth=w*b;x.beginPath();pts.forEach((p,i)=>{const[a,q]=P(p);i?x.lineTo(a+dx,q+dx):x.moveTo(a+dx,q+dx);});x.stroke();}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t.flipY=m.flipY;return DOME_CRK=new THREE.MeshBasicMaterial({map:t,transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide});}
 function domeFrom(){const m=rkInside&&rkInside.mdl;if(!m)return null;m.updateMatrixWorld(true);const N=m.localToWorld(new V3(0,0,1)).sub(m.localToWorld(new V3())).normalize(),U=m.localToWorld(new V3(0,1,0)).sub(m.localToWorld(new V3())),s=U.length();
   return{N,U:U.normalize(),s,q:camera.quaternion.clone(),pos:camera.position.clone(),e:m.worldToLocal(camera.position.clone()),seat:RI.on&&!fp.tp};}
 /* the rocket, its window's glass and you, for outside: made while the engine starts (prepareDest, 13pa) */
@@ -32,6 +36,7 @@ function domeCam(F,dt,p,k){const X=F.dome,rk=F.rk,NT=new V3(),NF=new V3(),k2=Mat
   rk.position.copy(p).sub(X.off.clone().applyQuaternion(rk.quaternion));const fs=.8+Math.random()*.5;rk.userData.fl.forEach(f=>f.scale.set(1,fs*(F.t>.9?.4:1),1));rk.visible=true;rk.updateMatrixWorld(true);
   const tp=!!fp?.tp,E0=F.win?F.win.e:DOME_EYE,T=X.T;$('flyV').hidden=tp;$('flyV').classList.toggle('dome',!tp);if(X.me){X.me.root.visible=tp;if(tp){toonAnim(X.me,dt,{speed:0,air:false,vy:0,swim:false});X.me.root.rotation.set(.26+.05*Math.sin(T*1.3),.35*Math.sin(T*.5),0);}}
   X.gl.visible=!tp;X.rm.traverse(o=>{if(o.isMesh&&o!==X.gl&&/^Glass/.test(o.name)&&o.name!=='GlassReal')o.visible=tp;});
+  /* the broken window from inside: only its cracks, not the shine that lay like a veil over everything you fly past */if(X.gtp!==tp){X.gtp=tp;X.rm.traverse(o=>{/* the hull's ink line: from here a broad black band, black on black space, that seemed to cut planets off flat */if(o.isMesh&&o.userData.ink)o.visible=tp;if(o.isMesh&&o.name==='GlassReal')o.material=tp?glassMat():domeCrack();});}
   {const s=X.rm.getObjectByName('SeatG');if(s)s.visible=!tp;}
   if(X.room&&(tp||T>1.0))domeRoomOff(X);
   const fov=tp?50:64+6*ea((T-.8)/1.2),near=tp?.1:.02;if(Math.abs(camera.fov-fov)>.01||camera.near!==near){camera.fov=fov;camera.near=near;camera.updateProjectionMatrix();}

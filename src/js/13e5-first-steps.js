@@ -2,7 +2,8 @@
    · firstSpring(): a new game begins in spring (called by the opening film, 13jb): sticks and small rocks are hard to see in the snow, and the trees should have their leaves the first time you see them.
      The time of day stays: only whole days are added to the time you have slept (profile.skyT), as many as bring Provisional Home nearest to FST.ph (and New Home not to its winter)
    · until you've made both an axe and a pickaxe, wild things say what a right click does with them (after that the tips would only be in the way)
-   · a stick or a small rock is thin: a right click that hits nothing picks up the one nearest the crosshair, close by */
+   · a stick or a small rock is thin: a right click that hits nothing picks up the one nearest the crosshair, close by
+   · one message in the water, one on the beach; what else has to be said (the skill tree, the Diary, Esc, how to dive) waits until the axe is made, then comes one at a time (FSQ) */
 var FST={ph:.15};
 function firstSpring(){const D=dayLen(),t0=orbNow(),far=(x,y)=>{const d=Math.abs(x-y);return Math.min(d,1-d);};let b=0,m=9;
  for(let n=0;n<40;n++){const t=t0+n*D,e=far(ssnPh('home',t),FST.ph)+.8*Math.max(0,far(ssnPh('nhome',t+1200),.25)-.12);/* and New Home, reached some twenty minutes later, isn't in its winter */if(e<m-.02){m=e;b=n;}}profile.skyT=(profile.skyT||0)+b*D;return b;}
@@ -24,3 +25,12 @@ var walledAim=()=>false;/* a wall (no fence) nearer than anything else you aim a
    if(t){const hx=heldItem(),a=r.rec.type==='pine'&&hx==='axe'?'Chop':r.rec.type==='boulder'?(profile.res.pickaxe>0?'Break':''):t[1],h=`<b>${t[0]}</b>`+(a?`<div class="keys"><span>${a==='Chop'||a==='Break'?LMB_ICON:'<kbd class="rc" aria-label="Right click"></kbd>'}${a}</span></div>`:'<div class="keys"><span>Needs a pickaxe</span></div>');
     if(was!==h||!el.querySelector('.keys')||el.innerHTML!==h){el.innerHTML=h;was=h;}el.classList.add('on');return;}}
   return u0(el);};}
+/* ---- a new player hears one thing at a time ---- */
+var FSQ={k:null,d:0,e:0,wet:0,land:0,t:0,next:14};
+{const early=()=>{try{return!CREATIVE&&!profile.newHome&&!profile.homeBoom&&!(profile.res.axe>0)&&here()==='home'&&FSQ.t<600;}catch(e){return false;}},t0=toast;
+ toast=function(s,...a){if(typeof s==='string'&&early()){if(s.includes('New in your Diary')){FSQ.d++;return;}if(s.startsWith('Press Esc for the menu')){FSQ.e=1;return;}if(s.includes('press K for the skill tree')){FSQ.k=[s,...a];return;}if(s.startsWith('Swimming ·')){FSQ.wet=1;return;}}return t0(s,...a);};
+ FSQ.tick=()=>{try{if(!fp||intro||flight||fp.inRocket||fp.dive||dlg||document.hidden||mousePanel())return;
+  if(early()){FSQ.t++;if(fp.swim)FSQ.wet=1;else if(FSQ.wet&&!FSQ.land&&groundH(fp.p)>-.1){FSQ.land=1;t0('Pick up a stick, a small rock and 3 leaves · right click',true,6000);}return;}
+  if(!(FSQ.k||FSQ.d||FSQ.e||FSQ.wet)||FSQ.next-->0)return;FSQ.next=22;if(FSQ.wet){FSQ.wet=0;fp.saidSwim=0;}
+  if(FSQ.k){const k=FSQ.k;FSQ.k=null;t0(...k);}else if(FSQ.d){t0(FSQ.d===1?'📔 A new page in your Diary · press J':`📔 ${FSQ.d} new pages in your Diary · press J`);FSQ.d=0;}else if(FSQ.e){FSQ.e=0;t0('Press Esc for the menu: controls and settings');}
+ }catch(e){}};setInterval(()=>FSQ.tick(),1000);}

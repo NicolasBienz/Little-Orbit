@@ -43,8 +43,11 @@ const mcOpenLv=()=>{const d=mcS().drill|0;return CREATIVE||d>=10?4:d>=6?3:d>=3?2
 const mcOreList=f=>Object.keys(MC_ORES).filter(k=>mcCan(k)&&(!f||f(MC_ORES[k],k))),mcBarList=()=>Object.keys(MC_BARS).filter(k=>PW.rank('mining')>=MC_BARS[k].r&&Object.keys(MC_BARS[k].from).every(mcCan)),mcW=k=>MC_GOOD[k].w;
 const mcRnd=(r,L)=>L[Math.floor(r()*L.length)%L.length],mcRound=n=>n<20?Math.max(2,Math.round(n)):Math.round(n/5)*5;
 /* a bigger share of the pay for what you hand over: what it would have brought, and the work */
-const mcOrd=(k,n,min,f=1)=>{const q=PW.fair('mining',min),c=Math.round((mcW(k)*n+q.cr*.55)*f/10)*10;return{cr:c,pts:Math.round(q.pts*f/5)*5};};
-const mcCount=(k,min)=>mcRound(PW.fair('mining',min).cr*.55/mcW(k));
+/* what Penny pays: 15% more a rank (coal not: she sells it herself) */
+const mcPrK=()=>1+.15*(PW.rank('mining')-1)*(CREATIVE?0:1),mcPr=k=>mcW(k)*(k==='coal'?1:mcPrK());
+const mcOrd=(k,n,min,f=1)=>{const q=PW.fair('mining',min),c=Math.round((Math.max(mcPr(k)*n,q.cr*.45)+q.cr*.55)*f/10)*10;return{cr:c,pts:Math.round(q.pts*f/5)*5};};
+/* never more than about half a pack, and what's asked for grows with your rank: the best five ores you can get */
+const mcCount=(k,min)=>mcRound(Math.min(PW.fair('mining',min).cr*.55/mcPr(k),mnCap()*.5)),mcBest=f=>mcOreList(f).sort((a,b)=>mcW(a)-mcW(b)).slice(PW.rank('mining')>4?-5:0);
 /* ================= the career ================= */
 const mcStage=n=>({ok:S=>(S.drill|0)>=n,needs:S=>[[`Great Drill: ${MC_DSTG[n].n}`,(S.drill|0)>=n]]});
 PW.def('mining',{name:'Nugget Hollow',job:'Miner',acc:'#ffb23e',dark:'#4a2a1c',builds:1,star:7000,
@@ -53,13 +56,13 @@ PW.def('mining',{name:'Nugget Hollow',job:'Miner',acc:'#ffb23e',dark:'#4a2a1c',b
  onRank(r){mcCheer();},
  board:{who:"Mortimer's board",slots:5,take:3,tpl:[
   {id:'first',to:1,w:1e6,make:(r)=>({t:'Copper for the kettle',ic:'copper',need:{copper:6},pay:{cr:mcS().lent?220:320,pts:45}}),on:S=>!S.fst,start:(c,S)=>{S.fst=1;}},
-  {id:'ore',w:3,make(r,k){const o=mcRnd(r,mcOreList()),n=Math.min(60,mcCount(o,3+r()*2));return{t:`${n} ${RESN[o]}`,ic:o,need:{[o]:n},pay:mcOrd(o,n,4)};}},
-  {id:'mix',w:2,make(r,k){const L=mcOreList(),a=mcRnd(r,L),b=mcRnd(r,L.filter(x=>x!==a)),x=Math.min(40,mcCount(a,2)),y=Math.min(40,mcCount(b,2)),p=mcOrd(a,x,2.3),q=mcOrd(b,y,2.3);return{t:'Mixed cartload',ic:'crate',need:{[a]:x,[b]:y},pay:{cr:p.cr+q.cr,pts:p.pts+q.pts}};}},
+  {id:'ore',w:3,make(r,k){const o=mcRnd(r,mcBest()),n=Math.min(60,mcCount(o,3+r()*2));return{t:`${n} ${RESN[o]}`,ic:o,need:{[o]:n},pay:mcOrd(o,n,4)};}},
+  {id:'mix',w:2,make(r,k){const L=mcBest(),a=mcRnd(r,L),b=mcRnd(r,L.filter(x=>x!==a)),x=Math.min(40,mcCount(a,2)),y=Math.min(40,mcCount(b,2)),p=mcOrd(a,x,2.3),q=mcOrd(b,y,2.3);return{t:'Mixed cartload',ic:'crate',need:{[a]:x,[b]:y},pay:{cr:p.cr+q.cr,pts:p.pts+q.pts}};}},
   {id:'bars',w:3,make(r,k){const L=mcBarList(),b=mcRnd(r,L.slice(-3)),n=Math.max(3,Math.min(24,mcCount(b,4)));return{t:`${n} ${PW.many(n,RESN[b])}`,ic:b,need:{[b]:n},pay:mcOrd(b,n,5)};}},
   {id:'gears',r:2,w:1.5,make(r,k){const n=2+Math.floor(k*.7+r()*2);return{t:`${n} gears for the lift`,ic:'mgear',need:{mgear:n},pay:mcOrd('mgear',n,4)};}},
   {id:'gems',r:3,w:2,make(r,k){const o='cut_'+mcRnd(r,mcOreList(q=>q.gem).slice(-3)),n=Math.max(2,Math.min(10,mcCount(o,4)));return{t:`${n} ${RESN[o]}`,ic:o,need:{[o]:n},pay:mcOrd(o,n,5)};}},
-  {id:'rush',r:2,w:1.6,make(r,k){const o=mcRnd(r,mcOreList()),n=Math.min(40,mcCount(o,3));return{t:`Rush: ${n} ${RESN[o]}`,ic:'time',need:{[o]:n},secs:300,pay:mcOrd(o,n,5,1.45)};}},
-  {id:'big',r:6,w:.7,make(r,k){const b=mcRnd(r,mcBarList().slice(-2)),n=30+Math.floor(r()*5)*5;return{t:`Big order: ${n} ${PW.many(n,RESN[b])}`,ic:'crate',need:{[b]:n,mgear:8},pay:{cr:Math.round((mcW(b)*n*1.5+mcW('mgear')*12+PW.fair('mining',12).cr)/100)*100,pts:PW.fair('mining',34).pts,res:{geode:4}}};}},
+  {id:'rush',r:2,w:1.6,make(r,k){const o=mcRnd(r,mcBest()),n=Math.min(40,mcCount(o,3));return{t:`Rush: ${n} ${RESN[o]}`,ic:'time',need:{[o]:n},secs:mcOpenLv()>1?450:330,pay:mcOrd(o,n,5,1.45)};}},
+  {id:'big',r:6,w:.7,make(r,k){const b=mcRnd(r,mcBarList().slice(-2)),n=16+Math.floor(r()*4)*4;return{t:`Big order: ${n} ${PW.many(n,RESN[b])}`,ic:'crate',need:{[b]:n,mgear:6},pay:{cr:Math.round((mcW(b)*n*1.5+mcW('mgear')*12+PW.fair('mining',12).cr)/100)*100,pts:PW.fair('mining',34).pts,res:{geode:4}}};}},
   {id:'perf',w:1.4,make(r,k){const n=2+(k>4?1:0);return{t:`${n} perfect pours`,ic:'mcfire',key:'perfect',n,pay:PW.fair('mining',2.5*n)};}},
   {id:'crack',r:2,w:1,on:()=>(profile.res.geode||0)>1||PW.rank('mining')>=3,make(r,k){const n=2+Math.floor(r()*2);return{t:`Crack ${n} geodes`,ic:'geode',key:'geodes',n,pay:PW.fair('mining',2*n)};}},
   {id:'shine',r:3,w:1.2,make(r,k){const n=2+Math.floor(r()*2);return{t:`${n} perfect cuts`,ic:'cut_crystal',key:'percut',n,pay:PW.fair('mining',2*n)};}},
@@ -68,9 +71,11 @@ PW.def('mining',{name:'Nugget Hollow',job:'Miner',acc:'#ffb23e',dark:'#4a2a1c',b
   {id:'veins',w:2,on:()=>mcDeep,make(r,k){const n=4+Math.floor(k/2);return{t:`Dig out ${n} whole veins`,ic:'mcdrill',key:'veins',n,pay:PW.fair('mining',4.5)};}},
   {id:'blast',r:4,w:1.3,on:()=>PW.n('mining','blasts')>0,make(r,k){const n=2+Math.floor(r()*2);return{t:`${n} blasts`,ic:'mcdyn',key:'blasts',n,pay:PW.fair('mining',4)};}},
   {id:'finds',r:2,w:1,on:()=>PW.n('mining','finds')>0,make(r,k){return{t:'Bring up a find',ic:'mcbone',key:'finds',n:1,pay:PW.fair('mining',5)};}},
+  {id:'boris',r:3,w:1.4,on:()=>!!(mcS().bor&&mcS().bor.m),make(r,k){return{t:'Teach Boris manners',ic:'mcboris',key:'boris',n:1,pay:PW.fair('mining',7)};}},
+  {id:'borfed',r:2,w:.8,on:()=>!!(mcS().bor&&mcS().bor.m),make(r,k){return{t:'Feed Boris',ic:'mcboris',key:'borfed',n:1,pay:PW.fair('mining',4)};}},
   {id:'carts',r:3,w:1,on:()=>mcDeep,make(r,k){const n=1+(k>5?1:0);return{t:n>1?`${n} full carts`:'A full cart',ic:'crate',key:'carts',n,pay:PW.fair('mining',4.5*n)};}}]},
  ups:[{id:'pick',n:'Pickaxe',ic:'pickaxe',lv:[{t:'Copper, iron'},{t:'Silver, gold',cr:500,need:{bcopper:4}},{t:'Sapphire',cr:3000,need:{biron:8,mgear:2},r:3},{t:'Ruby, emerald',cr:9000,need:{bsteel:8,bsilver:3},r:5},{t:'Diamond',cr:26000,need:{bsteel:12,bgold:6},r:7},{t:'Starstone',cr:60000,need:{bgold:10,cut_diamond:3},r:9}]},
-  {id:'pack',n:'Backpack',ic:'mcpack',lv:[{t:'30 ore'},{t:'45 ore',cr:350},{t:'60 ore',cr:1500,need:{biron:4},r:2},{t:'80 ore',cr:5000,need:{bsteel:4},r:4},{t:'100 ore',cr:14000,need:{bsteel:8,bsilver:4},r:6},{t:'130 ore',cr:36000,need:{bgold:6},r:8}]},
+  {id:'pack',n:'Backpack',ic:'mcpack',lv:[{t:'40 ore'},{t:'55 ore',cr:350},{t:'70 ore',cr:1500,need:{biron:4},r:2},{t:'90 ore',cr:5000,need:{bsteel:4},r:4},{t:'110 ore',cr:14000,need:{bsteel:8,bsilver:4},r:6},{t:'130 ore',cr:36000,need:{bgold:6},r:8}]},
   {id:'lamp',n:'Lamp',ic:'mclamp',lv:[{t:'9 m'},{t:'12 m',cr:300,need:{bcopper:2}},{t:'15 m',cr:1800,need:{bcopper:6},r:3},{t:'19 m',cr:7000,need:{bsilver:3},r:5},{t:'24 m',cr:25000,need:{bsilver:6,cut_crystal:4},r:7}]},
   {id:'drill',n:'Hand drill',ic:'drill',lv:[{t:'Normal'},{t:'12% faster',cr:900,need:{mgear:2},r:2},{t:'24% faster',cr:4000,need:{mgear:4,bsteel:3},r:4},{t:'36% faster',cr:13000,need:{mgear:6,bsteel:8},r:6},{t:'48% faster',cr:40000,need:{mgear:10,bgold:4},r:8}]},
   {id:'helmet',n:'Helmet',ic:'mchelm',lv:[{t:'No protection'},{t:'40% less from rocks',cr:600,need:{biron:3},r:2},{t:'70% less from rocks',cr:4500,need:{bsteel:5},r:4},{t:'90% less from rocks',cr:16000,need:{bsteel:8,bgold:3},r:7}]},
@@ -83,7 +88,7 @@ PW.def('mining',{name:'Nugget Hollow',job:'Miner',acc:'#ffb23e',dark:'#4a2a1c',b
  stats:[{t:'Ore dug',key:'ore'},{t:'Bars',key:'bars'},{t:'Perfect pours',key:'perfect'},{t:'Gems cut',key:'cuts'},{t:'Geodes',key:'geodes'},{t:'Sold',key:'sold'}],
  tabs:[{id:'smelt',n:'Smelter',live:1,html:S=>mcSmeltTab(S),click:(f,a,S)=>mcSmeltPress(f,a,S)},{id:'drill',n:'Great Drill',html:S=>mcDrillTab(S),click:(f,a,S)=>{if(f==='mcrep')mcDrillPay();}}]});
 /* what Penny buys: all that you have or once had */
-function mcSellList(){const S=mcS(),seen=S.seen||(S.seen={}),L=[];for(const k in MC_GOOD){if((profile.res[k]||0)>0)seen[k]=1;if(seen[k])L.push({k,p:()=>Math.round(mcW(k)*(PW.rank('mining')>=10&&!CREATIVE?1.15:1)*(mcEv&&mcEv.id==='pay'?1.25:1)*10)/10});}L.sort((a,b)=>(profile.res[b.k]>0)-(profile.res[a.k]>0)||mcW(a.k)-mcW(b.k));return L;}
+function mcSellList(){const S=mcS(),seen=S.seen||(S.seen={}),L=[];for(const k in MC_GOOD){if((profile.res[k]||0)>0)seen[k]=1;if(seen[k])L.push({k,p:()=>Math.round(mcPr(k)*(PW.rank('mining')>=10&&!CREATIVE&&k!=='coal'?1.15:1)*(mcEv&&mcEv.id==='pay'?1.25:1)*10)/10});}L.sort((a,b)=>(profile.res[b.k]>0)-(profile.res[a.k]>0)||mcW(a.k)-mcW(b.k));return L;}
 function mcOpen(tab,o){PW.W.mining.shop.sell=mcSellList();PW.open('mining',tab,o);}
 {const o0=PW.open;PW.open=function(w,...a){if(w==='mining')PW.W.mining.shop.sell=mcSellList();return o0(w,...a);};}
 /* ---- paying at a bench of ours ---- */
@@ -116,10 +121,12 @@ const MC_SAY={
  soapy:{l:['You could plant potatoes behind those ears.','Hot water! Second use today, nearly clean.','I found a miner in the drain once. Nice fellow.','Scrub, rinse, regret nothing.'],ask:{need:{leaves:6},t:'Leaves, for the bath water',ty:'Mmm. Forest.'}},
  _:{l:['Dig, dig, sandwich, dig.','I named my pick Susan.','Is it lunch? Tell me it\'s lunch.','I saw daylight today. Overrated.','You\'re tall. That must hurt down there.','I dug left once. Big mistake.','My cousin is a worm. By marriage.','Shh. I\'m on a break from my break.']}};
 const MC_NAME=N=>N.n;
+const MC_BOR={foreman:['Boris? He ate my lunch. And the table.','You beat Boris? I once beat him. At cards.'],smith:['Boris bent my best pickaxe. With his gums.','I could make a hat that fits him. A bathtub, perhaps.'],cole:['Boris likes coal. Better in him than on me.','Dynamite gives him hiccups. Nothing more.'],cook:['Poor Boris. Nobody cooks for him.','He came by for stew. He took the pot.'],curator:['Vermis Borisensis! One tooth, please.','The tooth is lovely. He grows a new one by Friday.'],assayer:['He swallows gold and never pays.','His teeth are 18 carat. I checked. Quickly.'],grandpa:['In my day Boris was THIS small.','That helmet of his? Mine. He borrowed it.'],tilda:['He tickles my drill from below.','The drill hums. Boris hums back.'],soapy:['Boris never washes. It shows.','He drank my bath once.']};
 function mcTalk(N){if(!N||N.gone)return;const S=mcS(),D=MC_SAY[N.id]||MC_SAY._,A=[],id=N.id,say=(l,a)=>{N.tk=1;PW.say('mc_'+id,N.n,l,a,{pitch:N.p,end(){N.tk=null;}});},bye=['See you',()=>{N.tk=null;}],go=f=>()=>{N.tk=null;f();};
- S.ln=S.ln||{};const i=S.ln[id]=((S.ln[id]??-1)+1)%D.l.length;let L=[D.l[(i+(D.l===MC_SAY._.l?N.i*3:0))%D.l.length]];
+ S.ln=S.ln||{};const BL=S.bor&&S.bor.m&&MC_BOR[id];const i=S.ln[id]=((S.ln[id]??-1)+1)%D.l.length;let L=BL&&Math.random()<.35?[mcPick(S.bor.n&&BL[1]?BL.slice(1):BL.slice(0,1))]:[D.l[(i+(D.l===MC_SAY._.l?N.i*3:0))%D.l.length]];
  /* no pickaxe? he lends his spare, and it comes off the first pay */const lend=id==='foreman'&&!CREATIVE&&!S.lent&&!(profile.res.pickaxe>0)&&!(profile.res.drill>0)?()=>{S.lent=1;for(const c of[...S.k.b.off,...S.k.b.got])if(c.tp==='first'&&c.pay&&c.pay.cr>100)c.pay.cr-=100;mcGet({res:{pickaxe:1}});}:null;
  if(id==='foreman'&&!S.met){S.met=1;PW.save();if(lend){say(['Fresh paws! Mortimer Digby, foreman of Nugget Hollow.','That rusty giant over the pit is the Great Drill. It has slept for thirty years.','No pickaxe? Take my spare. It comes off your first pay.'],[['Take the pickaxe',go(()=>{lend();mcOpen('contracts');})]]);return;}say(['Fresh paws! Mortimer Digby, foreman of Nugget Hollow.','That rusty giant over the pit is the Great Drill. It has slept for thirty years.','Dig ore, make bars, wake it up. The board is right outside.'],[['Show me the board',go(()=>mcOpen('contracts'))],bye]);return;}
+ /* full hands: he takes it from you straight away */if(id==='foreman'&&!CREATIVE){const C=S.k.b.got.filter(c=>c.need&&PW.prog('mining',c)[0]>=PW.prog('mining',c)[1]);if(C.length){for(const c of C)PW.hand('mining',c);N.re={act:'cheer',t:1.4};say([mcPick(['Good ore. Good miner.','Right on time. Or late. Who counts.','Heavy! I like heavy.','That goes straight to the pile.'])],[['Contracts',go(()=>mcOpen('contracts'))],bye]);return;}}
  if(N.act==='lie'||N.act==='doze'&&N.sit!=null)L=['Zzz… five more minutes… zzz…'];
  const q=D.ask,f=S.fav||(S.fav={}),rdy=q&&(q.r||1)<=PW.rank('mining')&&Date.now()-(f[id]||0)>15e5;
  if(lend)A.push(['Borrow your pickaxe',()=>{lend();N.tk=null;}]);
@@ -146,16 +153,18 @@ const cmpWayO={};function cmpDoorTo(p,h=1.7){const o=cmpWayO,t=performance.now()
 const mcPlace=(id,k,h,t,a,use,r=1.7,on)=>PW.spot('mining',{id,at:()=>mcSp(k,h),r,t,a,use,on:()=>mcOK()&&(!on||on())&&cmpSeen(mcSp(k,h),cmpSeeO[id]||(cmpSeeO[id]={}))});
 PW.spot('mining',{id:'mole',r:2.8,at:()=>{const N=mcNearMole();return N?mcV(N.x,N.z,(N.y||0)+(N.act==='lie'?.5:1.12*N.sc)):null;},t:()=>mcNearMole()?.n||'',a:'Talk',use:()=>mcTalk(mcNearMole()),on:()=>mcOK()&&!!mcNearMole()});
 /* the one you face, near enough to talk over a desk */
-function mcNearMole(){let b=null,bs=1e9;const me=mcXZ(fp.p),f=mcXZ(_mnmA.copy(fp.p).addScaledVector(fp.f,.05).normalize()),fx=(f[0]-me[0])/3.5,fz=(f[1]-me[1])/3.5;for(const N of MCW.L){if(N.gone||N.act==='dive'||N.act==='rise'||N.ld>2.8)continue;const x=N.x-me[0],z=N.z-me[1],l=Math.hypot(x,z)||1,q=l-1.6*(x*fx+z*fz)/l;if(q<bs&&cmpSeen(mcV(N.x,N.z,(N.y||0)+1.2),N.sn||(N.sn={}))){bs=q;b=N;}}return b;}
+/* the parked rocket stands on the pad at (0, 12): nobody is spoken to through it */function mcByRkt(me,x,z){const rx=-me[0],rz=12-me[1],l=x*x+z*z||1,k=(rx*x+rz*z)/l;return k>0&&k<1&&Math.hypot(rx-x*k,rz-z*k)<.95;}
+function mcNearMole(){let b=null,bs=1e9;const me=mcXZ(fp.p),f=mcXZ(_mnmA.copy(fp.p).addScaledVector(fp.f,.05).normalize()),fx=(f[0]-me[0])/3.5,fz=(f[1]-me[1])/3.5;for(const N of MCW.L){if(N.gone||N.act==='dive'||N.act==='rise'||N.ld>2.8)continue;const x=N.x-me[0],z=N.z-me[1],l=Math.hypot(x,z)||1,q=l-1.6*(x*fx+z*fz)/l;if(q<bs&&!mcByRkt(me,x,z)&&cmpSeen(mcV(N.x,N.z,(N.y||0)+1.2),N.sn||(N.sn={}))){bs=q;b=N;}}return b;}
 const _mnmA=new THREE.Vector3();
 mcPlace('board','board',1.5,"Mortimer's board",'Contracts',()=>mcOpen('contracts'),2.2);mcPlace('shop','assay',1.0,'Assay office','Sell and buy',()=>mcOpen('shop'),1.8);mcPlace('work','bench',.9,'Workshop','Upgrades',()=>mcOpen('ups'));mcPlace('smelt','furnace',1.0,'Furnace','Smelt',()=>mcOpen('smelt'),2);
 mcPlace('drill','drill',1.0,'The Great Drill',()=>(mcS().drill|0)<10?'Repair':'Look',()=>mcOpen('drill'),2.2);
+PW.W.mining.ranks.forEach((r,i)=>{if(i)(r.gets=r.gets||[]).push('Penny pays '+15*i+'% more');});
 /* ================= what to do next ================= */
 PW.goal('mining',[{id:'met',t:'Meet the foreman',s:'The mole in the black bowler hat',done:()=>mcS().met,pts:10},
  {id:'take',t:'Take a contract',s:"Mortimer's board",done:()=>mcS().k.b.got.length>0||PW.n('mining','contracts')>0,pts:10},
- {id:'ore',t:'Dig up 6 copper',s:'Down the shaft or in the pit',n:()=>[Math.min(6,Math.max(profile.res.copper||0,PW.n('mining','ore_copper'))),6],done:()=>(profile.res.copper||0)>=6||PW.n('mining','ore_copper')>=6||PW.n('mining','contracts')>0,pts:15},
+ {id:'ore',t:'Ride down the shaft',s:'The lift under the big wheel',done:()=>MW.inT&&MN.lv>0||PW.n('mining','ore_copper')>0||PW.n('mining','contracts')>0,pts:15},
  {id:'job',t:'Hand in a contract',s:"Mortimer's board",done:()=>PW.n('mining','contracts')>0,pts:15},
- {id:'pour',t:'Make copper bars',s:()=>CREATIVE||profile.res.coal?'At the smelter: 3 copper and 1 coal a bar':'First some coal: black lumps in the mine',done:()=>PW.n('mining','bars')>0,pts:20},
+ {id:'pour',t:'Make copper bars',s:()=>{if(CREATIVE)return'At the smelter';const P=mnPack(),n=k=>(profile.res[k]||0)+(P[k]||0),c=n('coal'),u=n('copper');return c<1?'First some coal: black lumps in the mine':u<3?`${3-u} more copper`:MW.inT?'Up to the smelter with it':'At the smelter: 3 copper and 1 coal a bar';},done:()=>PW.n('mining','bars')>0,pts:20},
  {id:'rep',t:'Repair the Great Drill',s:'The sign at the edge of the pit',done:()=>(mcS().drill|0)>=1,pts:30},
  {id:'up',t:'Upgrade a tool',s:"Olga's workshop",done:()=>PW.n('mining','ups')>0,pts:20},
  {id:'lv2',t:'Drill down to Level 2',s:'Three repairs',n:()=>[Math.min(3,mcS().drill|0),3],done:()=>(mcS().drill|0)>=3,pts:60}]);

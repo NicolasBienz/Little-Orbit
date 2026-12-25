@@ -14,12 +14,12 @@ var BUFFS={
   adrenaline:{n:'Adrenaline',good:1,t:60,speed:1.2,d:'Running and swinging cost nothing, debuffs are ignored, and you move 20% faster'},
   vigor:{n:'Extra health',good:1,t:180,hp:50,d:'50 more health while it lasts'},
   swift:{n:'Swift feet',good:1,t:120,speed:1.25,d:'You move 25% faster'},
-  might:{n:'Might',good:1,t:120,dmg:2,d:'Your swings and water shots hit twice as hard'},
+  might:{n:'Might',good:1,t:120,dmg:2,d:'You hit twice as hard'},
   stoneskin:{n:'Stone skin',good:1,t:120,take:.5,d:'You take half the damage'},
   moonlegs:{n:'Moon legs',good:1,t:120,jump:1.3,d:'You jump much higher'},
   lucky:{n:'Lucky',good:1,t:180,loot:2,d:'Chests and bosses give twice as much'},
   lead:{n:'Lead feet',good:0,t:90,speed:.75,d:'You move 25% slower'},
-  weak:{n:'Weak arms',good:0,t:90,dmg:.5,d:'Your swings and water shots do half the damage'},
+  weak:{n:'Weak arms',good:0,t:90,dmg:.5,d:'You do half the damage'},
   brittle:{n:'Brittle',good:0,t:90,take:1.5,d:'You take half as much damage again'},
   loud:{n:'Loud steps',good:0,t:90,notice:1.8,d:'Enemies notice you from much further away'},
   marmotb:{n:'Marmot at your side',good:1,until:'while he follows you',d:'20% more stamina'},
@@ -39,7 +39,7 @@ function buffAdd(id,secs){const B=BUFFS[id];if(!B)return;const T=buffTimed(),was
    Everything he eats goes through foodFill(id, how much it fills); profile.ate {id, n in a row} */
 function foodLv(){const a=profile.ate;return a?Math.min(5,Math.floor(a.n/5)):0;}
 function foodNm(id){return id==='food'?'This food':id==='bolbit'?'The planet':id==='swissC'?'Swiss cheese':id==='swissH'?'Swiss chocolate':typeof RESN!=='undefined'&&RESN[id]||'This food';}
-function foodFill(id,v){const a=profile.ate&&profile.ate.id===id?profile.ate:(profile.ate={id,n:0}),l0=foodLv();needAdd('food',v*(skillHas('c2')?1.25:1)*(buffOn('adrenaline')?1:Math.pow(.75,l0)));a.n=Math.min(25,a.n+1);const l=foodLv();VIT.sig='';
+function foodFill(id,v){if(profile)profile.qAte=1;const a=profile.ate&&profile.ate.id===id?profile.ate:(profile.ate={id,n:0}),l0=foodLv();needAdd('food',v*(skillHas('c2')?SKX.food:1)*(buffOn('adrenaline')?1:Math.pow(.75,l0)));a.n=Math.min(25,a.n+1);const l=foodLv();VIT.sig='';
   const n=a.n,nm=foodNm(id).replace(/^./,c=>c.toUpperCase());if(l>l0)setTimeout(()=>toast(`${nm} ${n} times in a row · it fills you ${Math.round(100-100*Math.pow(.75,l))}% less until you eat something else`),900);}
 function buffList(){const L=[],T=buffTimed(),n=needs();if(foodLv())L.push({id:'samey',left:Infinity,tag:'×'+foodLv()});for(const id in T)if(T[id]>0&&BUFFS[id])L.push({id,left:T[id]});
   if(compWith('marmot'))L.push({id:'marmotb',left:Infinity});if(compWith('alien')){const c=compCool();L.push(c>0?{id:'alienc',left:c}:{id:'alienb',left:Infinity});}
@@ -102,7 +102,7 @@ function usePuff(col){if(!UPF.g){UPF.g=new THREE.Group();scene.add(UPF.g);}const
     o.a=0;o.w=.6+.5*Math.random();const[e1,e2]=basisAt(fp.p),t=Math.random()*6.283,r=.28+.25*Math.random();o.m.material.color.copy(c);o.m.position.copy(b).addScaledVector(e1,Math.cos(t)*r).addScaledVector(e2,Math.sin(t)*r).addScaledVector(fp.p,.2+Math.random()*.9);o.v.copy(fp.p).multiplyScalar(.7+.8*Math.random());o.m.visible=true;}}
 function usePuffs(dt){for(const o of UPF.p){if(o.a>=1)continue;o.a+=dt/o.w;if(o.a>=1){o.m.visible=false;continue;}o.m.position.addScaledVector(o.v,dt);o.m.rotation.y+=dt*4;o.m.scale.setScalar(.045*Math.sin(Math.min(1,o.a*1.15)*Math.PI)+.004);o.m.material.opacity=1-o.a*.6;}}
 /* ---- every frame ---- */
-function hpTick(dt){if(!profile||!state)return;questTick(dt);ivBuffs(dt);if(VIT.down)hpDownTick(dt);usePuffs(dt);hpHud(dt);VIT.inv=Math.max(0,VIT.inv-dt);VIT.shake=Math.max(0,VIT.shake-dt*3.2);if(profile.bandT>0)profile.bandT-=dt;if(!fp)return;useTick(dt);if(needBusy())return;
+function hpTick(dt){if(!profile||!state)return;questTick(dt);ivBuffs(dt);if(VIT.down)hpDownTick(dt);usePuffs(dt);hpHud(dt);VIT.inv=Math.max(0,VIT.inv-dt);VIT.shake=Math.max(0,VIT.shake-dt*3.2);if(!fp)return;useTick(dt);if(needBusy())return;
   const T=buffTimed();let ch=false;for(const id in T){if(!(T[id]>0)){delete T[id];continue;}T[id]-=dt;if(T[id]<=0){delete T[id];ch=true;if(BUFFS[id])toast(`${BUFFS[id].n} wore off`,!BUFFS[id].good);if(BUFFS[id]&&BUFFS[id].hp)profile.hp=Math.min(profile.hp,hpMax());}}
   if(profile.bandT>0)profile.bandT=Math.max(0,profile.bandT-dt);
   if(VIT.wait>0)VIT.wait-=dt;else if(!VIT.down&&hpNow()<hpMax()&&needs().food>=NEED_LOW)profile.hp=Math.min(hpMax(),hpNow()+dt*.7);

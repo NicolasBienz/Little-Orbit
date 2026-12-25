@@ -14,7 +14,7 @@ const BL=WPN.BL={ss,blade(K,near,o){const ns=near?o.ns||34:7,ts=near?[0,.05,.5-.
 /* a ribbon: two tails, wavy */BL.ribbon=(K,m,near=1,L=.115)=>{for(const s of[1,-1])K.sheet((u,t)=>[(t-.5)*.017*(1-.2*u)+s*.008*u+.003*Math.sin(u*9+s),.004-L*(1+.12*s)*u-(u>.98?.006*Math.abs(2*t-1):0),.0009,.0045*Math.sin(u*7+s*1.3)*u],near?10:2,near?2:1,m,{cr:60});K.ball(.0062,m,{seg:near?8:4,lat:near?5:2});};
 /* ================= the knight's sword ================= */
 const GOLD='#d9a336',STEEL='#c6cfd9';
-WPN.add('ksword',{n:"Knight's sword",hands:'two',need:{iron:14,wood:4,copper:2},worth:260,dmg:2.8,rate:2,reach:1.75,weight:.5,flex:.22,tip:.77,root:.10,trail:{c:'#eaf4ff'},hv:4,words:['Clash!','Slash!','Have at thee!','Swish!'],
+WPN.add('ksword',{n:"Knight's sword",hands:'two',need:{iron:34,wood:4,copper:4},worth:260,dmg:2.8,rate:2,reach:1.75,weight:.5,flex:.22,tip:.77,root:.10,trail:{c:'#eaf4ff'},hv:4,words:['Clash!','Slash!','Have at thee!','Swish!'],
  draw(K,near){const g=P('gold',GOLD,.5,.2),dk=P('steel','#5e6670',.25,.4);
   BL.blade(K,near,{y0:.082,y1:.785,w:s=>.0400-.0115*s,th:.0088,ful:[.34,.55,.0,.66],bev:.60,tip:.13,tp:1.35,m:P('steel',STEEL,.4,.2),ss:near?[...Array(35)].map((_,i)=>i<26?i/25*.87:.87+(i-25)/9*.13):null});
   if(near){/* runes let into the fuller in gold, both sides: strokes from [x,y] to [x,y] in a box 2 wide and 2 high */const R=[[-1,-1,-1,1,-1,1,1,.4,1,.4,-1,-.1],[-1,-1,1,1,-1,1,1,-1],[-.8,-1,-.8,1,-.8,1,.9,.45,-.8,.3,.9,-.3],[0,-1,0,1,0,1,-1,.2,0,1,1,.2],[-1,-1,-1,1,1,-1,1,1,-1,.5,1,-.5],[.8,1,-.6,0,-.6,0,.8,-1],[-.7,-1,-.7,1,-.7,.6,.9,0,.9,0,-.7,-.6]],W=.0054,H=.0088;for(const s of[1,-1])R.forEach((r,i)=>{for(let q=0;q<r.length;q+=4)K.tube([[r[q]*W*s,.158+i*.0265+r[q+1]*H,s*.0068],[r[q+2]*W*s,.158+i*.0265+r[q+3]*H,s*.0068]],.0014,4,g,{ink:0,n:1});});
@@ -38,7 +38,7 @@ WPN.add('ksword',{n:"Knight's sword",hands:'two',need:{iron:14,wood:4,copper:2},
 /* ================= the dual daggers ================= right one red, left one blue; from behind they do three times as much */
 const RED='#c42a30',BLUE='#2a62c4';
 const back=(E,o)=>{const X=E.E||E.grp||E,h=X&&X.h;return h&&h.isVector3&&o.dir.dot(h)>.45;};
-WPN.add('daggers',{n:'Dual daggers',hands:'pair',need:{iron:8,copper:4,leaves:6},worth:240,dmg:1.25,rate:4,reach:1.35,weight:.12,flex:.10,sc:1.72,tip:.43,root:.10,trail:{c:'#fff2cf',w:.7},smear:.7,hv:2,powC:'#ffe9c4',pow:.8,words:['Snick!','Snack!','Zip!'],
+WPN.add('daggers',{n:'Dual daggers',hands:'pair',need:{iron:20,copper:8,leaves:6},worth:240,dmg:1.25,rate:4,reach:1.35,weight:.12,flex:.10,sc:1.72,tip:.43,root:.10,trail:{c:'#fff2cf',w:.7},smear:.7,hv:2,powC:'#ffe9c4',pow:.8,words:['Snick!','Snack!','Zip!'],
  mul:(E,o,A)=>{if(back(E,o)){A.bk=1;WPN.word(o.p,'Backstab!','crit');return 3;}return 1;},
  draw(K,near,side){const c=side?BLUE:RED,g=P('gold',GOLD,.5,.2),dk=P('steel','#4d545e',.2,.4);
   /* a leaf blade with a waist, dark in the middle, a slot cut through it filled with colour */
