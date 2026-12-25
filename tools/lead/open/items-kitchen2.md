@@ -29,6 +29,13 @@ File `src/js/13zz-closet.js` (after 13zy-use-poke, before 13zz-visit-builds), id
   release the mouse on opening, `lockPointer()` in the Confirm click; `saveLook` throws TOON.av away and `hsAv()` makes a new one.
 - Sounds already there: car-hinge, foley-wood-slide, foley-fabric-slide, mechanical-latch-light, lum-creak.
 
+Also from the lead's list of 14:05 (read only after the fireplace was done), not started:
+- Fireplace: styles "1930s tiled" and "magic with green flames"; he kneels to put the log on; a glow on the floor of its own; goes out after a day
+  (now: hours of play, see above).
+- Wardrobe: also steel locker, curtain rail, mirror doors; clothes fly and the doors bulge while he changes.
+- Music box / record player / radio family (jukebox songs through `jbNotes`).
+- A round through bath and bedroom: what a player would try to use there and gets nothing.
+
 ## FAULTS AND GAPS I KNOW OF
 - Fireplace: about 13,000 to 26,000 triangles with ink by style, wax about 37,000 (tools/items/cat.js ONE), over the 15,000 guide for some.
 - Fireplace, not checked: placing and copying by real mouse, standing free outdoors, painted and dark finishes, the button picture, HTEST with sound heard.
