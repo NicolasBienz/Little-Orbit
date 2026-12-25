@@ -76,7 +76,7 @@ for(const id of['waiter','cook','dish','lead']){const D=BRC.D[id];if(!D)continue
 const W=BRC.D.waiter,C=BRC.D.cook,own=(id,d,w)=>({id:'own_'+id,n:MGR_DEF[id].n,d,w,l:{hat:0,...MGR_DEF[id].look}}),reg=id=>BREG.find(r=>r.id===id);
 const T3=()=>[[own('hotel','cafe',['I shall judge the napkins first.','A hotel man notices everything. Almost.']),reg('rosa')],[own('store','patacones',['Is it crispy? I only trust crispy.','I sold them these plates.']),own('zoo','ceviche',['The capybara wanted to come too.','Quietly, please. The ceviche is resting.'])],[own('park','empanadas',['Ladies and gentlemen: dinner!','Will anything be on fire? No? Pity.']),reg('conde')]];
 BRC.def({id:'exam',at:'food',n:'The exam: alone in the house',ic:BRC.ICP.star,lv:4,secs:330,goal:19,
- start(S){C.start(S);Object.assign(S.x,{nx:1e9,tr:[],sel:0,w:0,gn:0,dirty:0,ch:1e9,wv:0,L:T3()});S.goalK=1/S.hard;},
+ start(S){C.start(S);/* the staff has the evening off; Doña Meche stays and watches */BRR.back(S);BRR.rest(S,['cook','waiter','dish','cashier']);Object.assign(S.x,{nx:1e9,tr:[],sel:0,w:0,gn:0,dirty:0,ch:1e9,wv:0,L:T3()});S.goalK=1/S.hard;},
  hud(S){return W.hud(S);},key(S,c){return W.key(S,c);},
  marks(S){const x=S.x,busy=x.tr.length||x.dirty;return W.marks(S).concat(C.marks(S).map(m=>busy&&!(m.d&&m.d.off)?{...m,a:null,edge:0}:m));},
  use(S,m){const x=S.x,d=m.d||{};if(d.go||d.fl||d.off)return C.use(S,m);
