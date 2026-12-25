@@ -8,7 +8,7 @@
 var CARU={on:{},top:1,acc:1,grip:1,turn:1,jump:1,push:0,glide:0,keys(){},fly(){}},carUpK,carUpOpen,UPG=[
  {id:'bar',n:'Armoured bumpers',need:{mplate:2},st:['Small rocks, cones and bushes fly aside']},
  {id:'eng',n:'Sport engine',need:{vengine:1},st:['Top speed +35 %','Start +40 %']},
- {id:'tyr',n:'Racing tyres',need:{tyres:4},st:['Bends +20 %','Rain, snow +70 % grip']},
+ {id:'tyr',n:'Racing tyres',need:{tyres:4},st:['Bends +20 %','Rain, snow −70 % sliding']},
  {id:'nit',n:'Nitro',need:{pcell:1,rfuel:60},st:['Shift','2.5 s a push','6 pushes a bottle']},
  {id:'nav',n:'Navigation',need:{pscreen:1,mchip:1},st:['Map and pins on the dashboard']},
  {id:'jet',n:'Jets',need:{jetth:2},st:['Space in the air: glide']},
@@ -17,7 +17,7 @@ var CARU={on:{},top:1,acc:1,grip:1,turn:1,jump:1,push:0,glide:0,keys(){},fly(){}
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),cl=(v,a,b)=>v<a?a:v>b?b:v,ez=(a,b,k)=>a+(b-a)*(1-Math.exp(-k)),_a=V(),_b=V(),_c=V(),_q=new THREE.Quaternion(),TAU=Math.PI*2,NIT=6,isCar=r=>!!r&&r.type==='beetle'&&!r.bp;
 for(const u of UPG)for(const k in u.need)partUse(k,'Beetle: '+u.n.toLowerCase());
 const setOf=r=>r&&r.cu&&profile.carUp&&profile.carUp[r.cu]||null,ours=()=>!state.visit||state.visit==='nhome',at=()=>state.visit||'home';
-carUpK=()=>{const o=CARU.on;return(o.eng?1.10:1)*(o.tyr?1.06:1)*(o.crb?1.03:1)*(o.nit?1.03:1);};
+carUpK=()=>{const o=CARU.on;return(o.eng?1.08:1)*(o.tyr?1.06:1)*(o.crb?1.03:1)*(o.nit?1.03:1);};
 const fresh=()=>{const o=CARU.on=CAR.on&&setOf(CAR.on.rec)||{};CARU.top=o.eng?1.35:1;CARU.acc=o.eng?1.4:1;CARU.grip=o.tyr?1.2:1;CARU.turn=o.crb?1.15:1;CARU.jump=o.crb?1.15:1;};
 /* ================= the panel ================= */
 let el=null,key=null;MOUSE_PANELS.push('carUp');
