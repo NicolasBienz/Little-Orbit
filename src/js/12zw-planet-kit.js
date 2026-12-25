@@ -66,6 +66,9 @@ const check=w=>{const D=W[w],k=K(w),r0=k.r||1,s0=k.st||0,r=PW.rank(w),s=PW.star(
 PW.count=(w,key,n=1)=>{const c=K(w).c;c[key]=(c[key]||0)+n;PW.save();return c[key];};PW.n=(w,key)=>K(w).c[key]||0;
 PW.name=w=>(W[w]&&W[w].name)||worldName(w);
 PW.fair=(w,min=5)=>{const r=PW.rank(w)-1,D=W[w],n=Math.max(1,(D?D.ranks.length:10)-1),c=100*Math.pow(10,r/n)*min,q=c>2e3?100:c>500?50:10;return{cr:Math.round(c/q)*q,pts:Math.max(5,Math.round(c/7.5/5)*5)};};
+/* XP for work worth this many points: XPW.min for every minute it's meant to take at your rank (PW.fair), so all planets and ranks teach at the same pace. XPW.k: less where what you do in between (beating, digging, shifts) gives XP itself */
+const XPW={min:45,k:{sparta:.2,maze:.3,mining:.5,bolon:.3}};
+PW.xp=(w,pts)=>{const r=PW.rank(w)-1,D=W[w],n=Math.max(1,(D?D.ranks.length:10)-1);return Math.max(1,Math.round(XPW.min*(XPW.k[w]??1)*pts*7.5/(100*Math.pow(10,r/n))));};
 /* what you're given: money, materials (bag), things (storage), points */
 PW.post=(t,n=1,w)=>{const D=W[w||here()],h=here();if(h==='nhome'||h==='home'||D&&D.builds&&D.w===h){stash(t,n);try{save();renderTray();}catch(e){}return;}const B=profile.pwBox||(profile.pwBox={});B[t]=(B[t]||0)+n;PW.save();};
 function give(o,w,p){if(!o)return;if(o.cr&&!CREATIVE){state.credits=(state.credits||0)+o.cr;if(p)PW.float(p,'+'+cr(o.cr));wallet();}let bag=0;for(const k in o.res||{}){profile.res[k]=(profile.res[k]||0)+o.res[k];bag=1;}if(bag){PW.save();try{renderInv();hotSig='';renderHot();}catch(e){}}for(const t in o.item||{})PW.post(t,o.item[t],w);if(o.pts&&w)PW.pts(w,o.pts,o.cr?null:p);}
@@ -84,13 +87,14 @@ function boardTick(w){const D=W[w];if(!D.board)return;const B=K(w).b,t=Date.now(
   if(B.off.length<D.board.slots&&(t>=B.next||!B.off.length||B.next>t+2e5)){let c=null;try{/* never the same thing twice on the board */for(let k=0;k<5;k++){c=offer(w);if(!c||!B.off.some(o=>o.t===c.t))break;c=null;}}catch(e){if(!D.err){D.err=1;console.error(e);}}if(c){B.off.push(c);PW.save();}B.next=t+(B.off.length<3?2e3:6e4);}}
 PW.prog=(w,c)=>{const T=tpl(w,c.tp);if(T&&T.prog)return T.prog(c,PW.S(w));if(c.need){let h=0,n=0;for(const k in c.need){const q=c.need[k],i=c.in&&c.in[k]||0;n+=q;h+=Math.min(q,i+(CREATIVE?q:profile.res[k]||0));}return[h,n];}return[Math.max(0,Math.min(c.n||1,(c.key?PW.n(w,c.key)-(c.c0||0):0)+(c.x||0))),c.n||1];};
 const full=(w,c)=>{const q=PW.prog(w,c);return q[0]>=q[1];};
+PW.hand=(w,c)=>handIn(w,c);
 PW.take=(w,id)=>{const D=W[w],B=K(w).b,i=B.off.findIndex(c=>c.id===id);if(i<0)return null;if(B.got.length>=D.board.take){toast(`You have ${B.got.length} contracts already`);return null;}const c=B.off.splice(i,1)[0];if(c.key)c.c0=PW.n(w,c.key);if(c.secs)c.left=c.secs;B.got.push(c);B.next=Math.max(B.next,Date.now()+3e4);const T=tpl(w,c.tp);
   if(T&&T.start)try{T.start(c,PW.S(w));}catch(e){console.error(e);}PW.save();try{sample('props-page-turn',{g:.5});}catch(e){}QST.t=0;return c;};
 PW.step=(w,tp,n=1)=>{for(const c of K(w).b.got)if(c.tp===tp||c.id===tp){c.x=(c.x||0)+n;PW.save();}};
 function handIn(w,c){let n=0;for(const k in c.need){const i=c.in||(c.in={}),q=Math.min(c.need[k]-(i[k]||0),CREATIVE?1e9:profile.res[k]||0);if(q>0){n+=q;i[k]=(i[k]||0)+q;if(!CREATIVE)profile.res[k]-=q;}}
   if(!n)return toast('You have none of it with you');PW.save();try{renderInv();hotSig='';renderHot();}catch(e){}try{sample('foley-wood-slide',{g:.4});}catch(e){}for(const k in c.need)if((c.in[k]||0)<c.need[k])return;finish(w,c);}
 function finish(w,c){const B=K(w).b,i=B.got.indexOf(c);if(i<0)return;B.got.splice(i,1);B.done++;const D=W[w],T=tpl(w,c.tp),P=c.pay||{};PW.count(w,'contracts');PW.card({t:'Contract done',n:c.t,gets:[...says(P),...(P.pts&&!CREATIVE?[`+${num(P.pts)} ${D.job||'career'}`]:[])],ic:c.ic?PW.ic(c.ic):IC.ok,acc:D.acc});
-  give(P,w);if(P.pts)xpGain(P.pts*.5);if(T&&T.end)try{T.end(c,PW.S(w));}catch(e){console.error(e);}PW.save();QST.t=0;try{sample('props-shop-bell',{g:.4});}catch(e){}paint();}
+  give(P,w);if(P.pts)xpGain(PW.xp(w,P.pts));if(T&&T.end)try{T.end(c,PW.S(w));}catch(e){console.error(e);}PW.save();QST.t=0;try{sample('props-shop-bell',{g:.4});}catch(e){}paint();}
 function drop(w,c,late){const B=K(w).b,i=B.got.indexOf(c);if(i<0)return;B.got.splice(i,1);if(c.in){for(const k in c.in)profile.res[k]=(profile.res[k]||0)+c.in[k];try{renderInv();}catch(e){}}const T=tpl(w,c.tp);if(T&&T.fail)try{T.fail(c,PW.S(w));}catch(e){console.error(e);}if(late)toast(`Too late: ${c.t}`);PW.save();QST.t=0;}
 /* ================= shop, workshop, collection ================= */
 PW.up=(w,id)=>{const D=W[w],U=D&&D.ups.find(u=>u.id===id);if(!U)return 0;return CREATIVE?U.lv.length-1:Math.min(U.lv.length-1,K(w).u[id]||0);};
@@ -107,7 +111,7 @@ const shut=el=>{el.hidden=true;keys.clear();if(fp&&!LOTCAM.on&&!fp.inRocket)try{
 PW.opened=()=>PWP.w;PW.close=()=>{if(!PWP.w)return;PWP.w=null;shut($('pwPan'));};
 PW.open=(w,tab,o={})=>{const D=W[w];if(!D)return;let el=$('pwPan');if(!el){el=document.createElement('div');el.id='pwPan';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.tabIndex=-1;document.body.appendChild(el);el.addEventListener('click',press);/* no redraw between press and release, or the click falls on a button that's gone (money coming in redraws the page twice a second) */el.addEventListener('pointerdown',()=>{PWP.dn=1;},true);for(const t of['pointerup','pointercancel','blur'])addEventListener(t,()=>{PWP.dn=0;},true);el.addEventListener('pointerdown',e=>{if(e.target===el)PW.close();});}
   const T=tabsOf(D);PWP.w=w;PWP.far=o.far?1:0;PWP.tab=T.some(t=>t[0]===tab)?tab:T.some(t=>t[0]===PWP.tab)?PWP.tab:T[0][0];PWP.sig=PWP.last='';if(D.board)for(let i=0;i<3;i++)boardTick(w);el.hidden=false;free();paint();el.focus();try{sample('foley-paper-slide',{g:.35});}catch(e){}};
-const tabsOf=D=>{const L=[];if(D.board)L.push(['contracts','Contracts']);L.push(['career','Career']);if(D.shop)L.push(['shop','Shop']);if(D.ups.length)L.push(['ups','Workshop']);if(D.album.length)L.push(['album','Collection']);for(const t of D.tabs)L.push([t.id,t.n,t]);return L;};
+const tabsOf=D=>{const L=[];if(D.board)L.push(['contracts','Contracts']);L.push(['career','Career']);if(D.shop)L.push(['shop','Shop']);if(D.ups.length)L.push(['ups','Workshop']);if(D.album.length)L.push(['album','Collection']);for(const t of D.tabs)if(!t.hid||!t.hid())L.push([t.id,t.n,t]);return L;};
 const bar=(a,b,x='')=>`<em class="pwB" ${x}><u style="width:${Math.max(0,Math.min(100,100*a/Math.max(1e-9,b))).toFixed(1)}%"></u><small>${num(Math.min(a,b))} / ${num(b)}</small></em>`;
 const chip=(ic,t,c='')=>`<span class="pwC ${c}">${ic?`<i>${ic}</i>`:''}${esc(t)}</span>`;
 const payChips=o=>{let h='';if(!o)return h;if(o.cr&&!CREATIVE)h+=chip('',cr(o.cr),'cr');if(o.pts&&!CREATIVE)h+=chip(IC.star,num(o.pts));for(const k in o.res||{})h+=chip(PW.ic(k),`${num(o.res[k])} ${PW.many(o.res[k],nm(k))}`);for(const t in o.item||{})h+=chip(PW.ic(t),(o.item[t]>1?o.item[t]+' ':'')+nm(t));return h;};

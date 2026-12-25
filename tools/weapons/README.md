@@ -38,3 +38,5 @@ Two traps: `GOTO("maze",{fresh:1})` keeps the monsters you beat, so reload the p
 - `PBOT('gloves',{ko:10,guard:.6})` (player.js, in the DEV=0 copy) = a middling player with real health: seconds, damage taken, parries, loot. War Zone near the landing: gloves 24-44 s for ten soldiers, 56-110 damage taken; knight's sword 25-31 s.
 - The guard: 13zx-weapons-d-guard.js (header = manual).
 - Loudness: `sh tools/items/r.sh file tools/weapons/loud.js > calls.json`, then `python3 tools/weapons/loud.py calls.json`. Whooshes -44 to -26, hits -35 to -23 dB(A).
+- The guard against any enemy: guard.js `GTEST(name,()=>E,{secs,d})` = without, block, parry. The training dummy at home (13zy-training): train.js `TRAIN(); TRAINT(1,'parry')`.
+- A new game played by hand, timed: `python3 tools/worlds/new/play.py 8766 240 out.txt` (real presses; no opening, flights or rocket repairs: add those), `grep MADE out.txt`.

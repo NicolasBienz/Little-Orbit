@@ -53,5 +53,5 @@ INR.accuse=A=>{const S=INR.S(),c=S.cs,C=c.C,J=INRC.judge(C,new Set(c.K),A),who=A
   INR.save();INR.sceneSync();};step();};
 /* pay, points, and a word about it */
 /* the pay of a case waits in the save until the talk is over, so leaving in the middle of it loses nothing */INR.tick.push(()=>{const S=INR.S();if(S.due&&!dlg){const d=S.due;S.due=null;INR.reward(...d);}});
-INR.reward=(cr,pts,t)=>{if(!CREATIVE)state.credits+=cr;PW.pts('noir',pts);xpGain(Math.round(pts/6));try{sample('celebration-popper',{g:.45});}catch(e){}toast(`${t} · ₵${fmt(cr)}`,true,7500);INR.save();try{renderTray();}catch(e){}};
+INR.reward=(cr,pts,t)=>{if(!CREATIVE)state.credits+=cr;PW.pts('noir',pts);xpGain(PW.xp('noir',pts));try{sample('celebration-popper',{g:.45});}catch(e){}toast(`${t} · ₵${fmt(cr)}`,true,7500);INR.save();try{renderTray();}catch(e){}};
 }
