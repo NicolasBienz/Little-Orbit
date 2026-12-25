@@ -146,7 +146,7 @@ const camera3=dt=>{const o=CAR.on.o,first=!fp.tp,sp=Math.abs(CAR.v);if(!CAR.ck){
 /* ---- undo, and the city putting things back: a drive is not a change to take back ---- */
 const keep=()=>{const m={};for(const k in state.items){const r=state.items[k];if(isCar(r)&&!r.lot)m[k]={p:r.p,f:r.f,at:r.at,dr:r.dr||0};}return m;},back=m=>{for(const k in m){const r=state.items[k];if(!isCar(r)||r.lot||(r.dr||0)>=m[k].dr)continue;Object.assign(r,m[k]);const o=objs.items.get(k);if(o)carPose(o,r);}};
 for(const n of['undo','redo','storeCheck']){const f0={undo,redo,storeCheck}[n],f=function(){const m=keep(),r=f0.apply(this,arguments);back(m);return r;};if(n==='undo')undo=f;else if(n==='redo')redo=f;else storeCheck=f;}
-KB_ACTIONS.splice(KB_ACTIONS.findIndex(a=>a[1]==='edit'),0,['horn','walk','Car horn',['KeyH']]);
+KB_ACTIONS.splice(KB_ACTIONS.findIndex(a=>a[1]==='edit'),0,['horn','walk','Car horn · Heal in the Depths',['KeyH']]);
 CAR.api={step,frame,quat,near,penAt,groundAt,dirAt,surfAt,settle,stepStill,bang,wheel:(i,o)=>dirAt(CARM.wheel[i][0],CARM.wheel[i][1],o),U,F,X,fresh(){NR.t=-9;}};
 /* ---- the dial ---- */
 let H=null,sig='';const ICO={l:'<svg viewBox="0 0 24 24"><path d="M11 4C4 4 3 9 3 12s1 8 8 8z" fill="#ffe9a8" stroke="#141a2b" stroke-width="2" stroke-linejoin="round"/><path d="M14 7l7-2M14 12h7M14 17l7 2" stroke="#ffd34d" stroke-width="2.4" stroke-linecap="round"/></svg>'};
