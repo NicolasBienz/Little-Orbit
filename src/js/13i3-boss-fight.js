@@ -21,7 +21,7 @@ function bhInQueue(x,z,y,r){if(y>16)return false;const s=x<0?-1:1;if(y<6&&Math.h
 /* thickness of a flat hand of size z, metres */
 function bhThick(z){const K=bhShapes();return Math.max(...['open','spread'].map(p=>(K[p].top+K[p].bot)/K[p].half))*bhHalf(z);}
 /* which hand: a size that suits the slap (small ones in the quick rolls), not one of the last seven, and one the climb can do without */
-function bhPick(k,gone,gap=1){const H=BOSS.hands,L=BHST.last,KZ=gap<.25?[0,1]:k===1?[0,1]:k===2?[1,2]:[2,3],ok=(h,st)=>!h.a&&!h.ret&&!L.includes(h.i)&&h.z<4&&(st<2?bhSafe(h,gone):!BHST.guard[h.i]);
+function bhPick(k,gone,gap=1){const H=BOSS.hands,L=BHST.last,KZ=gap<.25?[0,1]:k===1?[0,1]:k===2?[1,2]:[2,3],ok=(h,st)=>!h.wl&&!h.a&&!h.ret&&!L.includes(h.i)&&h.z<4&&(st<2?bhSafe(h,gone):!BHST.guard[h.i]);
   for(const st of[0,1,2]){const C=H.filter(h=>st>0||KZ.includes(h.z));while(C.length){const h=C.splice(Math.floor(Math.random()*C.length),1)[0];if(ok(h,st)){if(st>1)BHST.loose=(BHST.loose||0)+1;return h;}}}return null;}
 function bhBeatJob(h,i,Tb,s){const side=i%2?1:-1,gap=beatT(i+2)-Tb,prev=[];for(let j=i-2;j>=0&&j>=i-12;j-=2)prev.push(beatT(j));
   return{k:'beat',i,Tb,s,side,prev,lead:Math.min(2.15,Tb-BEAT.t),x:side*BH_SPOT.x,z:BH_SPOT.z,ty:0,dr:Math.min(.12+.012*h.z,gap*.6),yaw:-Math.PI/2-side*.25+(Math.random()-.5)*.5,hold:Math.min(.05+.02*s,gap*.18),ex:Math.min(.30,Math.max(.15,gap*.75))};}
@@ -60,7 +60,7 @@ function bhSolid(K){const F=K.hf,N=72,pad=K.half*.55,x0=F.x0-pad,z0=F.z0-pad,w=M
   for(let r=0;r<3;r++){const u=t.slice();for(let i=1;i<N-1;i++)for(let j=1;j<N-1;j++){const k=i*N+j;t[k]=(u[k]*2+u[k-1]+u[k+1]+u[k-N]+u[k+N])/6;}}
   return{N,x0,z0,d,t,o};}
 /* the top of hand h over (or under) the place W of his frame, as a height over the floor when W is y up; -1e9 further than mg metres beside it. P, Q: where the hand is, if not now */
-function bhTopAt(h,W,y,mg=.3,P=h.P,Q=h.Q){if(h.k<.5)return -1e9;const r=BH_SIZE[h.z]*.68+mg;if(Math.abs(W.x-P.x)>r||Math.abs(W.z-P.z)>r||Math.abs(W.y-P.y)>r+5)return -1e9;
+function bhTopAt(h,W,y,mg=.3,P=h.P,Q=h.Q){if(h.k<.5||h.wl)return -1e9;const r=BH_SIZE[h.z]*.68+mg;if(Math.abs(W.x-P.x)>r||Math.abs(W.z-P.z)>r||Math.abs(W.y-P.y)>r+5)return -1e9;
   const K=bhShapes()[h.pose],S=K.sol||(K.sol=bhSolid(K)),up=_bjU.set(W.x,W.y+R,W.z).normalize(),iq=_bjQ.copy(Q).invert(),v=_bjC,sc=h.Sc,sx=sc*(1+(1-h.sq)*.45);
   const ul=v.copy(up).applyQuaternion(iq).y;
   if(ul<.55){/* standing on its edge (the chop): a slab as long as the hand */v.copy(W).sub(P).applyQuaternion(iq);if(Math.abs(v.x)>K.half*sc+mg||Math.abs(v.y)>(K.top+K.bot)*.5*sc+mg)return -1e9;return y+K.ez*sc-_bjA.copy(W).sub(P).dot(up);}

@@ -156,6 +156,7 @@ function bossGround(d,y,tol){if(!bossNear(d)||!(y<1e8))return -1e9;const B=BOSS,
   if(!B.dead){const T=B.tpl,inv=_bM.copy(B.hm.matrixWorld).invert(),m=_bA.copy(W).applyMatrix4(inv),c=bossHFAt(T.hf,m.x,m.z);if(c!=null){const top=y+(T.hf.top[c]-m.y)*B.hm.scale.x;if(top<=y+tol&&top>best)best=top;}}
   return best;}
 function bossPen(d,y){if(!bossNear(d))return 0;const B=BOSS,yy=y<-1e8?0:y,W=_bC.copy(d).normalize().multiplyScalar(R+yy),L=bossToLocal(W,_bB);let pen=0;
+  pen=bhWallPen(L);
   /* the clouds under his head */
   if(!B.dead||B.dead<3){const r=Math.hypot(L.x,L.z);if(yy<BOSS_HC-4.5&&r<BOSS_CLOUD_R+.4)pen=Math.max(pen,BOSS_CLOUD_R+.45-r);}
   /* his head: you're in its way if your body (feet to head) overlaps it where you stand, above a step */
