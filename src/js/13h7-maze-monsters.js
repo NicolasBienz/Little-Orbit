@@ -51,8 +51,8 @@ MZRN.wave=(W,n,hall)=>{const d=MZRD.F.d;let i=0;while(i<n){for(const r of crew(d
 MZRN.noise=(p,r)=>{const f=needNotice()*r;for(const E of MZ.mons){if(E.dead||E.role==='boss'||E.sleep||E.mode!=='wander'&&E.mode!=='idle')continue;if(mzWorld(E).distanceTo(p)<f){E.hear=mzCellOf(_a.copy(p).normalize());E.ht=7;E.mode='wander';}}};
 const face=(E,t,k)=>{_a.copy(t).addScaledVector(E.p,-t.dot(E.p));if(_a.lengthSq()>1e-10)E.h.lerp(_a.normalize(),Math.min(1,k)).normalize();};
 /* go towards t (a direction; null: stand) */
-function go(E,dt,t,sp,turn=7,near=true){if(t)face(E,t,dt*turn);sp*=mzPace(E);E.sp=(E.sp||0)+Math.max(-14*dt,Math.min(12*dt,sp-(E.sp||0)));(E.vel||(E.vel=new V3())).copy(E.h).multiplyScalar(E.sp);let ok=true;if(E.sp>.02)ok=mzStep(E,E.sp*dt);
-  for(const O of MZ.mons){if(O===E||O.dead||O.sleep)continue;const need=1.1*(E.sc+O.sc),dd=O.p.angleTo(E.p)*R;if(dd<need&&dd>1e-4){_b.copy(E.p).sub(O.p);_b.addScaledVector(E.p,-_b.dot(E.p)).normalize();mzStep(E,(need-dd)*2*dt,_b.clone());}}
+function go(E,dt,t,sp,turn=7,near=true){if(t)face(E,t,dt*turn);sp*=mzPace(E);E.sp=(E.sp||0)+Math.max(-14*dt,Math.min(12*dt,sp-(E.sp||0)));(E.vel||(E.vel=new V3())).copy(E.h).multiplyScalar(E.sp);let ok=true;if(E.wl||E.sp>.02)ok=mzRun(E,dt);
+  for(const O of MZ.mons){if(E.wl)break;if(O===E||O.dead||O.sleep||O.wl)continue;const need=1.1*(E.sc+O.sc),dd=O.p.angleTo(E.p)*R;if(dd<need&&dd>1e-4){_b.copy(E.p).sub(O.p);_b.addScaledVector(E.p,-_b.dot(E.p)).normalize();mzStep(E,(need-dd)*2*dt,_b.clone());}}
   if(E.mdl&&near){if(E.mode!=='attack')mzPlay(E,'Idle',{ts:1+E.sp*.3});mzPose(E,dt);}return ok;}
 const way=(E,c)=>{const n=mzNext(E.cell,c,18);return n<0?null:mzCellDir(n);};
 /* away from him: the open neighbour that lies furthest from him */
@@ -90,6 +90,7 @@ MZRN.role=(E,dt,near)=>{const F=MZRD.F;if(!F||!fp)return true;if(E.mdl&&!E.scd){
   /* started by the surface's own rules: let it finish */if(E.mode==='attack'||E.mode==='jump'||E.mode==='sting')return false;
   /* a noise: go and look */if(E.mode==='wander'&&E.ht>0){E.ht-=dt;if(!ign&&dme<17*needNotice()&&mzLine(E.p,me)){E.ht=0;E.mode='chase';}else{const t=E.cell===E.hear?null:way(E,E.hear);if(!t)E.ht=Math.min(E.ht,1.4);if(near||t)go(E,dt,t,t?2.9:0,5,near);return true;}}
   const mad=E.mad>0;if(ign||dme>(mad?(E.mad>50?60:26):17)*needNotice()){return false;}
+  if(E.wl&&E.wl.a>.9&&E.role!=='prowl')return false;/* on the wall they all do the same */
   const line=mzLine(E.p,me),t=line?me:(near||mad?way(E,mzCellOf(me)):null);if(!t){return false;}
   if(E.role==='prowl')return E.mad>50&&dme>25?(go(E,dt,t,3.9,7,near),true):false;
   E.mode='chase';E.mad=Math.max(0,(E.mad||0)-(E.mad>50?0:dt));
