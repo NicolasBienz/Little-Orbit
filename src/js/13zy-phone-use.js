@@ -6,7 +6,7 @@
    the hand is worked out from the receiver, never the other way round, so it can't leave it.
    Third person: phuBody(T,X,dt,st), the last thing littleHeld does (body, head, legs, right arm through T.phC, 12s1) · first person: phuEyes(dt), drawn in the world itself, so walls and light fit.
    What happens while he talks (head, mouth, free hand, tapping the keys, the voice, all the line's sounds): 13zy-phone-life, X.L.
-   Another player's avatar: st.ph = such an X. */
+   Another player's avatar: st.ph = {k 0..1 how far up it is (1: on his ear), t}: `ghost` gives him a receiver of his own, no phone, no cord, no sound; null or gone = not on the phone. */
 var PHU={X:null,fly:[],ear:{h:-.04,back:.10,tilt:.80,turn:.55,k:1.25},hs:1.5};
 var phuNear,phuTake,phuBack,phuDrop,phuAt,phuTick;
 {
@@ -39,7 +39,7 @@ const newX=(n)=>({k:'take',t:0,T:0,C:n.C,o:n.o,key:n.key,rec:n.rec,side:n.side,P
 
 /* ================= third person ================= */
 {const n0=laNow;laNow=function(T,i){const o=n0(T,i),a=T.phC&&T.phC[i];if(a&&a.k>0){for(const n of['S','E','W'])o[n].lerp(a[n],a.k);o.Q.slerp(a.Q,a.k);}return o;};}
-const off=T=>{T.phOn=0;const U=T.U;if(!(T.gun&&T.gun.visible))U.uGun.value=0;if(T.phL)T.phL.g.visible=false;if(T.phC)for(const a of T.phC)a.k=0;if(T.phH)T.phH.g.visible=false;if(!T.wl)U.uWl.value=0;if(T.phY){T.root.rotation.y=0;T.phY=0;}if(T.phMo!=null){U.uMouth.value=T.phMo;T.phMo=null;}};
+const off=T=>{T.phOn=0;if(T.phX){T.phX.o.removeFromParent();T.phX=null;}const U=T.U;if(!(T.gun&&T.gun.visible))U.uGun.value=0;if(T.phL)T.phL.g.visible=false;if(T.phC)for(const a of T.phC)a.k=0;if(T.phH)T.phH.g.visible=false;if(!T.wl)U.uWl.value=0;if(T.phY){T.root.rotation.y=0;T.phY=0;}if(T.phMo!=null){U.uMouth.value=T.phMo;T.phMo=null;}};
 const Bi=M4(),Bq=Q(),Bw=Q(),_lv=new Float32Array(HN.length),toM=p=>{p.applyMatrix4(Bi).multiplyScalar(1/LITTLE.S);p.y+=.5;return p;};
 /* an arm to a glove standing at H.g (T.mov): how much k, which way the elbow */
 const _sh=V(),armTo=(T,i,H,r,k,pole)=>{const a=T.phC[i],s=i?1:-1,S=LITTLE.S,cw=V(0,HAND_CUFF+.004,-.002).applyMatrix4(H.g.matrix).multiplyScalar(1/S);cw.y+=.5;a.S.copy(r.S);
@@ -82,7 +82,9 @@ const phuBody=(T,X,dt,st)=>{const U=T.U,S=LITTLE.S,M=T.mov,t=X.t,own=T===TOON.av
  const F=PHL.hand(X,dt,lp,false,tipOf,hs),e=F.w>0?F.e:0,p1=rl.W.clone().multiplyScalar(S),f1=rl.W.clone().sub(rl.E).normalize(),n1_=V(-1,0,.25);p1.y-=.5*S;p1.addScaledVector(f1,.11);let v1=F.loose;if(e>0){p1.lerp(F.p,e).addScaledVector(_g.set(.10,0,.12),Math.sin(PI*e)*.6);f1.lerp(F.f,ss(0,.9,e)).normalize();n1_.lerp(F.n,ss(0,.9,e)).normalize();v1=_lv;for(let i=0;i<v1.length;i++)v1[i]=mx(F.loose[i],F.v[i],e);}
  G.g.visible=true;U.uGun.value=2;place(G,p1,V().crossVectors(n1_,f1),f1,v1,hs);armTo(T,1,G,rl,1,_sh.set(.85,-.55,-.40));twine(X,G,W);
  if(own)X.tp=1;};
-{const h0=littleHeld;littleHeld=function(T,dt,st){const own=T===TOON.av,X=st.ph!==undefined?st.ph:own?PHU.X:null,go=X&&X.C.recv&&!st.dv&&!st.wr;h0(T,dt,go?{...st,held:null,swing:null,gun:null}:st);if(!go){if(T.phOn)off(T);return;}phuBody(T,X,dt,st);};}
+const ghost=(T,s,dt)=>{let X=T.phX;if(!X){if(!PHN.M){PHN.load().catch(()=>{});return null;}const o=phoneMake({}),C=phoneOf(o);if(!C||!C.recv)return null;X=T.phX=newX({C,o,key:'',rec:null,side:1});PHL.start(X);X.L.s='gap';X.L.wa=1.5;X.Ax=1;C.det(0);C.g.children.forEach(m=>{m.visible=m===C.recv;});T.root.parent.add(o);}
+ /* it comes from in front of him */const o=X.o;o.position.copy(T.root.position);o.quaternion.copy(T.root.quaternion);o.position.add(_a.set(0,.42,.55).applyQuaternion(o.quaternion));o.updateMatrixWorld(true);X.k=s.k>=1?'hold':'take';X.t=s.k>=1?1:Math.max(TK.on,s.k*TK.end);X.T+=dt;X.st=1;PHL.tick(X,dt,true);return X;};
+{const h0=littleHeld;littleHeld=function(T,dt,st){const own=T===TOON.av,X=st.ph!==undefined?st.ph&&(st.ph.C?st.ph:ghost(T,st.ph,dt)):own?PHU.X:null,go=X&&X.C.recv&&!st.dv&&!st.wr;h0(T,dt,go?{...st,held:null,swing:null,gun:null}:st);if(!go){if(T.phOn)off(T);return;}phuBody(T,X,dt,st);};}
 const put=X=>{const C=X.C,O=X.O;C.place(O.p,O.q);C.recv.scale.setScalar(X.k1);C.recv.updateMatrix();};
 
 /* ================= first person ================= the receiver is where it is in the world; on the ear it sits at the right edge of the view */
