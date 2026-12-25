@@ -1,0 +1,62 @@
+# Land, water, sky, light, weather, grass, wild trees, paths, orbits, far copies
+
+Part of the project notes (index in CLAUDE.md). Newer lines stand further down and win over older ones; the headers of the source files are the manuals.
+
+- 03 planet, lots, water; clouds (`cloudGeo`: smooth union of blobs with a flat base as a distance field, an icosphere pushed out to it; toon `cloudMat` + ink `cloudInk`, 3 shapes instanced in `CLOUD_IM`; they cast shadows, don't receive) · 04 world state, saves, `RAD`/`radRec`/`freeOk` (lot collision), fine floor grid (`SUB`)
+- Lakes and rivers (03; the user's rules: smooth, and the smaller the shallower): `waterDist` (JS) and `waterD` (shader `WG`) are the same formula, change both. Joins are smooth minimums (`wJoin`), rivers curves through
+  their points (`riverPts`/`riverLine`; never read `rv` for where a river is), and it leaves in `WPR`/`wPr` how deep it gets there (lake .85·r-.35 m, river .55+.7·half width), which `bedDepth`/`wDepth` read right after, for
+  the same spot. `waterFit`: rounder joins only where nothing the player built would get wet. `shoreMesh` (from rebuild) cuts the ground finer along the shores. Banks and beds are marked alpha .98 (no AO, like grass). Over 1.3 m of water he swims, less he
+  wades; fish need .7 m. Bolon's pond (`uCof`) keeps the old formula, Atlantis its own sea. Saved `water` is unchanged (v 6)
+- 12q9 grass: a tuft takes the sun shadow where it stands (`vRt`), and is drawn with alpha .98 as a mark so the half-res AO (`grs` in `aoMat`, 00) leaves it out: AO between blades looked pixelated. `planetShadow` (03) is a 4×4 cubic blend
+- 12q9 grass (`grassTick`, green worlds only): tufts at fixed places, chunks of 8×8 on a cube sphere worked out a couple a frame (`grChunk`), packed into three
+  instanced draws (`grPack`: near, far with 3 blades, flowers); far and density per quality `GR_Q`; `commit` marks it dirty. Colour: `grassTone` in the planet's fragment
+  shader, shared with the blades. Door sounds: `doorSound` (11), recorded samples (the user hates beeps for real things)
+- 12w8 painted paths (Build → Structure → Paths; replaced the old pieces `pdirt/prock/pbrick`, `hide:1`, still drawn in old saves): strokes in `state.paths` ({m,w,s side 0/1 stone/2 wood,f softness,g straight,p points as text} or {e:1,w,p} = eraser, in order).
+  The planet's own shader paints them (02z: `PATH_M` the 12 materials, `PATH_U` uniforms, `PATH_GLSL` `pathAt`): a cube map `uPm` says for each spot which piece of stroke and how far inside the edge, `uPs` lists the pieces, the pictures are two texture arrays
+  (`pathTex2`, loaded when first needed). `pathSync()` after any change to strokes (only the tiles that changed are redone: `pathSet`, `pathRaster`, `pathEval` = the outline of everything together), `pathEnv` (from commit) when lots, bridges or water changed.
+  Edges are real geometry along that outline (`pathTrace` → `pathRuns` → `pathLoopMake`), none across open ends, water, lots, bridges; `pathStep`: a low step, stepping off isn't a fall. `pathMini` for far copies. Grass (12q9) reads the same map. Tool `PB`, panel `pathPan` (z-paths.css).
+  Pictures `images/pt_<id>.webp` + `pt_<id>_n.webp` (lean + height), edges `pt_kstone/pt_kwood`: made by `tools/paths/make_paths.py [names] [--sheet out.jpg]`. A new material: a function there, a row at the END of `PATH_M`
+- 13d orbits: every world circles one sun (`ORB.S`) on its own ring in one flat plane, inner to outer `ORB_ORDER` (home, pip, nhome, noir, mining,
+  sparta, store, maze), rings spaced by world radius `ORB_R` + `ORB_GAP` (New Home's ring kept even before it exists), innermost period `ORB_T0`, period ∝ r^1.5,
+  Settings `SET.orbits` draws the rings (`orbLinesTick`), real clock `orbNow` and spins on a tilted axis (`orbSpin`, `ORB_SPIN` periods). `posOf(id)` = `orbRel` (relative to the world you're on, which
+  stays at the centre). Far copies (`buildMini(st,cull,face)`) are built only on the side facing you (`MINI_CULL` -.45 past the edge, content in
+  `g.userData.cont` via the `miniContent` generator inside `miniCtx`); `orbTick` rebuilds one a few things per frame once `orbFace` turns
+  `ORB_REB` away. Sky snapshots retaken every `MINI_EVERY` (20 s, per-world timers), `impPose` keeps them on the moving world. Lite city skylines
+  are built all round, one batch per material.
+- Lamps (13e): `LAMP_DECAY/LAMP_REACH/LAMP_K` (reach far, same brightness 1.4 m from the bulb), pool lights keep their lamp and fade when they change it; the ground shader
+  gets the same lamps (`uLmP/uLmC/uLmN`, `lampL` in 03). `LIT_LAMP` = [colour, strength, distance, height, flicker, x offset]
+- 13e lighting (`lightTick` before every composer render): sun shadow map (PCF soft, box round the focus sized from camera distance, texel
+  snapped; `GFX_Q` sizes) with `litSweep` (every .5 s: lit solid meshes cast and receive; ink, see-through, additive, custom shaders don't;
+  transparent lines stop writing depth; Standard materials get `envMapIntensity`); the planet ground samples the same map itself
+  (`planetShadow` in 03, uniforms `uShMap/uShM/uShOn`). Sun strength/colour follow its height in YOUR sky (`dayK`, warm near the horizon)
+  on top of setTheme's per-planet base (captured in `LIT.base` on theme change); `HemisphereLight` along the local up (sky colour / `LIT_GROUND`);
+  PMREM environment of the local sky (`litEnvBuild`, rebuilt as you move round); lamp pool (`LIT_LAMP` types → nearest N point lights,
+  brighter at night); city towers cast shadows through box stand-ins on layer 2 (`litTowerShadows`), the skyline batches don't.
+  Post (farBlur in 00): half-res depth AO (`aoMat`, lookups snapped to depth texel centres or rows stripe; off-screen samples skipped; edge-aware 3×3 blur), haze to the sky colour, sun shafts, debug `uDbg` 1 AO /2 raw;
+  exposure adapts from a 16×16 log-luminance read-back (`litMeasure`, `LIT_KEY` per theme, limited at night). Water reflects the sky
+  (Fresnel) with a sun glint. Settings → Graphics quality (`SET.gfx`, `gfxSet`). Test harness renders: /tmp/tests/lit.py (GFX=medium env for
+  the city: SwiftShader runs out of memory on big shadow passes)
+- Shadow pass: three r160 asks the main camera's layers, so 13e wraps `renderer.shadowMap.render` to add the sun camera's layers (2: tower and mountain
+  stand-ins, 7: your own figure in first person); without it nothing on those layers cast a shadow.
+- 13ok far copies: Lumbra's and Bolon's buildings as you see them from another world, in flight and on the rocket's screen (`farMini`, in `buildMini` and `glbMake`): models/far/*.bin, baked from the real thing. When a tower or a big building
+  changes shape: in the test browser on that world set `window.__far='magic'|'bolon'`, `__farSkip` (chunks to leave out: magic top<8, bolon top<5), `__farBig` (moving things at least so big: 5, 8), `__farWild` ({kind: how many}), run tools/far/collect.js to a file, then
+  `cd tools && node far/bake.mjs in.b64 ../models/far/NAME.bin 9000 .55` (Bolon 7000 .8). The star and the towers' flames are added live (`farStar`).
+- 12z6 splash (size by drop height). In lots' raised view the map stays still and the arrow turns (`mapUp`, 08); the wheel zooms the inventory's map. `FARW`/`farWalls` (04) = the view with the two far sides of a building up.
+- Far copies: make things with `miniItem(rec)` (14), never `makeItem` under `STY.thin`: it also melts big shapes (`miniLow`, `MINI_TRIS`, `MINI_CELL`). A material that takes its colours from a small palette picture must be named bxpal* or nx_*, or its colours smear.
+- 13e4: what falls is added up frame by frame (`uFl`), never time × speed (snow went up when the wind changed).
+- 12p2/12p3 the wild trees ('pine' = five cartoon trees, `ctMake`): `blender/tree/make_tree.py`, then `node tools/pack_bare.mjs in.glb models/ctree.glb 13` (no normals in the file, `ctNormals` works them out at load). `CT_YEAR` what a tree wears through the year, `CT_LOOK` its colours, `CTW` wind, leaves that
+  fall, chopping. The old tree is 'gtree' "Garden tree" (build menu, never changes with the seasons).
+- 13e3 seasons (header = manual; only home and nhome, read off the planet's place on its ring, nothing saved): `season(id)`, `seasonDev('winter')`. Snow and wet lie on every lit material (00b): alive or held things need `snwOff(root)` or `NOSNOW` in their defines; `cvOver(p)`, `skyTop(d)` = what is under a roof.
+  13e4 weather: `WX`, `WX_P` (chances), pieces of 70 s, `weatherDev('storm')`, `wxOff`; drawn on layer `WX_L` 11. Sounds tools/weather/sounds.py.
+- Shores (03): `shoreJob(W,R)` makes the shape, `shoreWork(st,ms)` a little a frame in flight and while landing, `shoreMesh()` at once anywhere else; `SHORE_G.key==='?'` = still the plain ball.
+- Far copies: `buildMiniJob`/`miniField` build one in parts, `snapJob` takes its sky picture in parts; its radius must cover the tallest thing on the world, and water on it writes alpha for that picture.
+- Rain and thunder are real CC0 recordings (tools/weather/rec), quiet: never above the wind (the user's rules: realistic, no splashes, not strong). They play on `wxGain` (`busIn('wx')`, Settings → Sound → Weather). To compare loudness use dB(A): steps, tools and birds in the game lie between -31 and -45, the menu music at -17.
+
+## Looking good from far away
+
+- SMAA at the end of the composer (`smaa` in 00, off on Low): the composer's buffers have no multisampling.
+- Planet shader: `fw` = metres per pixel (`fwidth(vP)`); fine patterns (grass texture `gt`, the fast `b` pattern, noir hatching and tufts, ore)
+  fade to their average as `fw` grows (`fine`, `mid`), so distance gives a smooth colour instead of grain. Water does the same (`rf`) and works
+  out its view direction in world space (`vWp`, `vCen`, `cameraPosition`) so far copies reflect correctly.
+- Sky snapshots of other planets (`snapMini`): 512 px with mipmaps and anisotropy (they sparkled when shown smaller than the snapshot).
+- Ground textures get the maximum anisotropic filtering (13e).

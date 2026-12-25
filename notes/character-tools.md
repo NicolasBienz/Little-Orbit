@@ -1,0 +1,106 @@
+# Little, his movements, tools in hand, inventory, the alien helper, the monkey
+
+Part of the project notes (index in CLAUDE.md). Newer lines stand further down and win over older ones; the headers of the source files are the manuals.
+
+- 09 avatars: `newToon`/`toonAnim`/`dressToon`, Customize (`#charSet`, `lookGroups`). Little is the only player character (`TOON.cfg.model` forced to 'little' at load);
+  Classic and Guy stay in the code for future NPCs, their Customize options are gone. Hats: `dressHat` (colour `cfg.hatCol`, design `cfg.hatDes` plain/twotone/stripes/panels/propeller;
+  panels and stripes are separate inked pieces; the cap's bill is an extruded shape tipped up; `hatProp` spins a propeller, faster when moving); the hat rows hide with no hat (`.hatgrp`); picking a double jump plays it 3× on the preview (`charDjPreview`/`charDjStep`, `CDJ` in 08's `charLoop`: side on for the somersault, front on for spin/star). Little's double jumps are posed for him in littleAnim (12s): somersault tuck (`T.tuck`), spin with arms out and one knee up, star with arms and legs wide (limbs through uAbR/uAbL (+ uSwim gate)/uPi/uKick/uFlut/uSpread; `st.dj` overrides `TOON.cfg.dj`); his walk follows the user's Mickey reference (arm swing through uPiR/uPiL, bounce `q2`)
+- 11b wall riding (the user's rules: always at running speed and it costs stamina; not running he slides down quickly; no going round corners by itself;
+  after a jump or double jump he can catch a wall again, also turned round, going the other way): `wrTick` (from updateCamera) follows one straight wall
+  (`wrField` only melts together the pieces in line with his, `h.fn`), a wall across the way stops him (`wrFront`), its end or an outside corner = he leaps
+  (`wrEnd('end')`), one-tile gaps are crossed. `WRA.hop` = just jumped off a wall: holding forward he drifts back to it (`wrTick`), looking away he kicks
+  clear. `fp.wr` is the ride, `WRA` what the view and avatar need, eased in and out. 12s3 `littleWall`: his animation, worked out every frame: feet planted in
+  the world (`wrSpot`), legs and arms as curves in the shader (`uWl`, `uLg`/`uLq` legs, `uAg`/`uAq` arms: shoulder, two shaping points, wrist, the glove's
+  turn). Hands (the user's rule): the one at the wall lies flat on it and doesn't move, the other hangs still. Spine/head (`uUb`, `uHr`, copied in JS by
+  `littleUb`). Little's shadow comes from the same moving body (`littleDepth`). Tests: /tmp/tests/wrt1.js, wrt2.js (logs), wcur*.js (film strips)
+- 12 inventory, crafting (`RECIPES`), hotbar, intro · 12b log builds · 12c axe · 12d build belt · 12f pickaxe
+- Swinging the axe and pickaxe (12c, shared by both; the user's rules): left click with one in hand always swings it (`toolClick` → `toolSwing(kind,want)`),
+  from the right shoulder across to the left (`AXE_VM/PICK_VM` first person, `AXE_TP/PICK_TP` body, keys made with `sk(right°,up°,…)`), with the body turning along
+  (`SW_TW`/`SW_LN`). What it hits is decided where the stroke ends (`toolImpact`): the boss's eye, then `ENEMIES` whose hitbox is within `MELEE_REACH` in front
+  (`meleeHit`, 2 damage), then the tree or boulder you're looking at or facing from close enough (`toolTarget`: crosshair, else a cone), which counts towards
+  felling it; `C.stuck` holds the head in the wood for a moment, else it carries through. First-person arms are one curve leaving the wrist (12m).
+  Test: /tmp/tests/sw.js (strips), hit.js (hit rules)
+- 12f2 the drill: a jackhammer he rides, like Club Penguin's (the user's wish). `models/drill.glb` from `blender/drill/make_drill.py` (1 tall, chisel tip at the origin, rider at -z; moving parts Chisel, Spring, Needle, Flap,
+  Lever, Glow), `drillModel()` → group with `userData.P` posed by `drillPose(g,lift,rev,on)`. Crafted (`RECIPES`, `one:1` = never a second one) or from the crate 'mdrillbox' (`drillBoxOpen`, `profile.drillBox`; ore instead if you made yours, `profile.drillMade`).
+  One clock for everything: `drillBeat(t,dur)` → {ride, on, hop, b (thrown up by the blow), n (blow number)}. First person `drillVM` (both fists on the handles). E/click on a ripe vein → `harvest` → `drillStart` → `DRILL.on` {t,dur}, `drillTick` (from spearUpdate),
+  `DRILL_T` s, `drillEnd` pays. Chips `drillFx`, inked puffs `drillPuff`/`drillSmoke`, recorded sounds `drillHitSound`/`drillPutt`.
+  Without an end or payout (the iceberg): `drillHoldStart({p: ground point (world), tint: chip colour, tick(dt), end()})` → true if it started (needs the drill in hand), `drillHoldEnd()` hops off, `DRILL.hold` true while running; it also ends by itself
+  (walking off, jump, swim, sit, down, flight, a panel, drill put away: `drillCant`). Another player's avatar: `st.held='drill'`, `st.swing=drillSwing()` {kind,t,dur (null = no end yet),face}.
+  12s7 is Little carrying and riding it (both arms `T.drC`, legs through `uWl/uLg/uLq` like 12s3).
+  `makeMiningWorld` (13g) adds the crate and veins ('mvein', `rec.min` iron/copper/gold/crystal, `MINERALS`, regrows like a crop; shapes in 13zx-nature). Headless tests: the mining world can run
+  SwiftShader out of memory; test the drill on the home world (put a crate and veins in `state.items` and `addObj` them)
+- 12n Cool Ass Monkey: the user's clothed monkey (blender/monkey2/prep.py → `models/monkey.glb`, ~18k triangles, 1024 JPEG; baggy
+  trousers, bandana, hands in pockets), a third of your height, wandering your home planet. No skeleton: `MK_GLSL` walks him in the
+  vertex shader, normals included (`mkDeform` from `beginnormal_vertex`): per leg the foot stays flat about the ankle, the knee bends
+  just after toe-off (`MK_KNEE`), the hip swings (`MK_SWING`), the swinging leg lifts; the body drops while the legs are apart; a
+  hands-in-pockets strut on top (hip roll, lean, shoulder twist, head bob), looking about (`uLook`) and breathing when he stops.
+  Speed comes from the stride (`MK_LEG`, `MK_PERIOD`) so his feet don't slide; he turns toward his heading at 3.2 rad/s (`M.face`).
+  Test: /tmp/tests/mkbig.py (his own little scene, phases side or front)
+- 12s1 Little's arms, one set of maths for every pose: `laAng` (shoulder angles uAbR/uPiR/uPiL + elbow, turn-in, wrist in `T.arm[i]`), `laReach` (hand position + elbow
+  direction: swimming strokes `laSwim`, wall riding), `laWalk` (walk, run, jump), `laCalm` (something else wants his hands), `laNow` (the arm as it is now; `littleHandR` uses it),
+  `laPut` writes the hose curves `uAg`/`uAq` the shader draws. The elbow is halfway down and only folds forward. `uTw` = shoulders against hips. Carried tools: `a.hq` holds
+  the head up and out to his right (12s2). Film strips: /tmp/tests/strip.js (`STRIP([{st,ang,...}])` on a plain background with light skin)
+- Hitboxes: `itemPen` (11) uses the model's real outline between ankle and head (`itemHull`, 16 half planes, cached by type/length/size); `HULL_NO` = walk through, `HULL_R` = trunk radius.
+  Creature noises go through `hearK(point, reach)` (12z): 1 beside you, 0 past reach
+- 12r alien's whistled tune; his pose (`alienPose`, called at the end of alienUpdate): the head turns on the neck (`uHeadM`, pivot (0,.36,.02),
+  looks round in flicks, drifts, cocks, follows the camera within 5.5 m) and each arm swings from its shoulder (`uArmRM`/`uArmLM`, capsule weights
+  `apArm` in `AP_GLSL`, normals turned too). Arms point along directions (`tgt`, right-arm x; the left mirrors) for idle/walk/whistle/groom/sit-up/
+  hammering, and he waves (`AP.wave`) when you come up (25 s cooldown). The hammer and the antenna glow follow (`alienHeadPt`) · 12s Little (character model, strut, smooth skin; `aPart`/`aSide` label his separate
+  pieces and legs, `littleLeg` blends both legs' motion, single-jump pose, `littleSwim`: breaststroke under water, treading
+  at the surface, head-up front crawl, `uRun` run cycle: heel kick, knee drive, flight phase, pumping arms; `st.run` 0..1 from
+  speed over 3.6 m/s, also used by Classic/Guy in `toonAnim`); his wave is an occasional idle gesture (`T.gt`, `uArmDn`)
+- Little is never too dark (the user's rule): `HERO` (12s, set in 13e for the exposure) is the least light he gets, `HERO_GLSL` in his shader and `heroWear` on his clothes. His eyes are black on every skin; white ones with pie-cut pupils are a choice in Customize (`TOON.cfg.leye`, `uEye`)
+- On the hoverboard his head stops at floors and roofs: `boardHover` (12u).
+- 12s2 held items in third person (`littleHeld`, end of `littleAnim`): `st.held` (inventory key; your own avatar uses `heldItem`) and
+  `st.swing` {kind,t,face} (yours: AXE.chop/PICK.mine started in third person); other players' avatars will pass theirs. `littleHandR` puts
+  his right glove where the shader does (same arm maths); models from `lhMake` (grip at the origin, +y handle, +x edge), children of `T.mov`;
+  swings drive `uAbR`/`uPiR` from keys `LH_AXE`/`LH_PICK` through `axePose`
+- 12u hoverboard (ride with E, `BOARD`; Space jumps once `boardJump`/`BOARD.jy`; quiet hover hum `boardHum`/`boardHumTick`; hzItems never hides the ridden board;
+  crafted, not bought: `craftOnly`, recipe needs chips 3 + iron 4 and skill 'hb' (tree 'hover' with `between:['gp','e1']`, node `prevAny`: open from Magic or Exploration)) · 12v farm auto-sell, stack sizes (`stackTxt`, `stackCls`, 1T max)
+- 12x meditating: while the Esc menu is open (walking only) the player floats up cross-legged (`ZEN.e` 0..1 → `st.zen` for
+  `toonAnim`; Little uses the shader uniform `uZen`), a glow ring under him; the player's view does NOT change (the user's rule: `zenCam` is a no-op unless `ZEN_CAM`, which keeps the old
+  orbit out front with `setViewOffset`).
+  Little's lotus (12s `littleLeg`): legs on cubic curves to raised knees, shins crossing, shoes under the opposite knees rolled onto their outer edges (soles to
+  the sides); hands raised clear of the shoes; his grin closes: `littleMouthPatch` (a skin cap over the mouth, aPart -1, collapsed unless uZen) + a calm line drawn in LITTLE_SKIN.
+  Lot camera (12x2, Sims 4 style): in third person on a lot (`lotCamWanted`) the pointer unlocks, the camera rises behind you (`lotCam` blends it in after the walking camera, `LOTCAM.dir/pitch/dist`), right drag turns, wheel zooms,
+  WASD walk camera-relative (`lotCamWalk`; never click to walk, the user's rule), left click uses what's under the pointer (`aimCenter`); walls cut on the near side (`viewMode` 'up' + `wallCutStep`), upper storeys/ceilings hide. Stepping on or off a lot counts
+  after `LOT_WAIT` 3 s (the user's rule) and the heading is kept across the switch, or S walked you back and forth over the edge. On/off: button `#lotB`, L, Settings (`SET.lotcam`). `lotCamLeave` restores everything and relocks.
+  For future enemies: `playerIgnored()` is true after `ZEN_IGNORE_DELAY` (5) seconds of meditating, false once the menu closes
+- 12y water shot: left click with an empty hotbar slot (hold = keep firing; on Bolon's ground 13n9b breaks off a snack). The hand is the user's `point` glove (`PSG`, 13j) as a
+  finger gun: first person `wgVM`/`wgPose` (cel shaded `gunGlove`, rubber-hose arm, the thumb drops like a hammer via `uTh`, kick about the wrist, `WGUN_AT`);
+  third person and other players `littleGun(T,st)` from littleHeld with `st.gun` {k raised, kick, pitch} (his own right glove hidden by `uGun`), the drops leave
+  from the fingertip (`wgTipTP`). Each shot kicks; cel-shaded water blobs (`waterBlob`) arc to the crosshair and splash (`wgSplash`). Held tools hide while it's out.
+  Enemies: push `{pos:()=>V3, r, hit(o)}` onto `ENEMIES`; blobs home in within `WATER_AIM` and call `hit({dmg:WATER_DMG,p,dir})`
+- The alien helper (08): `blender/alien/prep.py` repaints his skin one even green (the texture had baked shading per unwrap piece);
+  his normals are smoothed across seams; his idle (breathing, ear flaps and twitches, tail swish, antenna wobble) is in the vertex
+  shader of `alienNodPatch` (12r), driven by `AT.U.uIdle`. The hammer sits in his right hand nub (`U.hm`, model (-.19,.2,.27)). Squirrel moods (`SQ`, `squirrel(dt)` in 08): quick darts (`alienStep` speed 4.6) round `SQ.anchor`, freezes with head flicks, grooming, standing up; hops from distance moved (`SQ.hop`), squash on landing. Skin look: `alienSkin` (MeshPhysical with sheen and a little clear coat;
+  on skin-green texels: mottling, fine pores, rim and thin-part glow, saturated shadow fill).
+- Little's left arm (12s `littleArmSwap` at load): above the waist the left half of his body is a mirror copy of the right half, cut cleanly along his middle
+  (`mid`), run into his own left side at the waist, and the left glove is the mirrored right one, so both arms are mirror images (cutting only the arm off by
+  centroid left a torn stub at the shoulder: look at him with a light skin colour, on black it doesn't show); the arm shader block bends both elbows the same way (walk/run/swim); `littleHandR` follows the same maths
+- (See 12c for tool swings: right to left.)
+- 12z5 inventory crafting: the left panel is an icon grid (`craftGridRender`, `.cIcon`, green dot = affordable); picking one shows it in the map's
+  place on the right (`craftShow(id|null)`, `#invItem`: the thing turning (`ivpModel`: `lhMake(id)` / `boardMake`, drawn by `ivpFrame` with the main
+  renderer into `#invItemPic`'s rect from `invMapFrame`, no tone mapping; nothing opaque may cover that box), its note, Craft (`craftDo` in 12), cost
+  (`craftCostHTML`, red when short, `credits` shown as ₵). The YOU box (character + ✎) sits under the map; the corner minimap hides while the inventory is open
+- 12z4 inventory animation (`invaOpen`/`invaClose` from openInv/closeInv), the user's script for first person: the tool in hand is flicked away to
+  the right (tumbling out of frame), the hands open (the user's `glove_open`, blender/gloves), reach up and grab the hotbar's top edge (`glove_grab`),
+  press it down a touch, then yank it up (that's when 'invopen' is added); they let go part way and drop out of view. Closing: the inventory slides
+  down on its own, then the tool comes back up from the lower right in the hands. The hands are drawn on their own canvas above the page
+  (`INVH.cv`, own WebGLRenderer, z-index 9; arms in the player's skin colour `fpArmCol()` = `TOON.cfg.lskin`, also used by the walking arms `ARM_M`) so they can be in front of the hotbar; poses `INVH_POSE`, cuff points `INVH.wrist`, sequence
+  `invhStep` (timings tR0/tR1/tG1/tP1/tE). The tool's drop/away/pick moves the view model itself: `invaVMProj` takes over each visible vmCam
+  child's matrix for one frame (handed back by `invaVMDone` after the draw). Tests freeze it with `INVH.tFix` (open) / `INVH.pFix` (pick-up).
+  Third person (and `st.inv` for other players): a sack in front of Little and both arms digging (`invaLittle`, called from littleHeld). XP bar
+  fixed at the bottom (the inventory sits 30px up to leave it room); the level badge is a plain number (the user's rule)
+- Right click on a tree never swaps what you hold (the user's rule): axe in hand = chop, anything else = 2 leaves (`harvest`, 10).
+- 13zx-tools*: tools and hoverboards in looks (`TGL.T[tool]` = {id,name,from}, first = stone; `tkModel(tool,id)`, `tkLook(tool)`, `profile.toolLook`, sent to friends as `tl`): grip at the origin, +y to the head, +x the edge. Chosen in the inventory's item panel. -tools7 (kit), 8, 9 the suits of armour
+  (`armorSuit(id)`, moved by Little's own shader; rules stay in 12s4).
+- 13zx-toolswing: strikes of hammer, hoe, spear (`SWT.K[tool]` .vm/.tp = a track of [time, key, easing] and its keys); anything that sets `spearThrust` starts one; `SWT.wait` = what shows only at the blow.
+- Pausing never moves the view, and in first person his body isn't drawn then (the user's rule; the skill tree's portrait still needs it: `skTreeUp`).
+- 12c swing: right to left, cartoony (the user's rule), the blow lands at .43 s (`CH`). `toolBend/bentPt` = the rubber handle: a new axe or pickaxe model goes through `toolBend` in both `fill` and `lhMake` (13zx-tools6). `smearMake/Set/Span` the smear, `SWH/toolNext` holding chains strokes. 12s2 `lhSwing/lhFists`.
+- 12z4 timings are `INVH_Q` (replaces tR0.. above); the left hand comes from the left edge, the right one stays. Nothing may be created while the inventory opens: `invWarmTick` (`INVW_STEPS`) prepares it in quiet moments.
+- The hoverboard in the hand: `board.hand`.
+- Little's head centre is (-.046, .80, -.077), radius .203 (model units, 1 tall). His legs split along the measured gap
+  between them (x about -.028); his hanging hand and his right shoe are told apart by height (hand above y .13).
+- First-person tools: the tool is drawn first, then the gloves on top (`vmRenderPass`), and the outline is a screen-space
+  silhouette (`toolOutlinePass`). A script named like a stdlib module (`inspect.py`) crashes bpy: name scripts carefully.

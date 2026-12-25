@@ -31,4 +31,4 @@ Third person sizes: his glove is bigger than the handle is thick at size 1: let 
 - Read the header of 13zx-telephone.js, then 12z4 / 13zx-guns-1.js (first person), 12s1 / 12s7 (third person). Test it on a table and on the floor, sizes .7, 1, 1.5, both views, lot camera, and with real mouse clicks in the test browser (tools/items/README.md; `r.sh hand`).
 - Look at film strips of every movement in both views, at least 12 pictures each, before you call it done; look again after each change. The hand must never go through the figure, the receiver never through his head, no pops at the seams between the phases.
 - First version early (within about 30 minutes): the three movements in both views; push, send me a message; then make it richer.
-- Test DEV=0 too. Lint `sh tools/lead/lint.sh` ("declared twice: 0"). Don't touch CLAUDE.md or the artifact: send me the lines for CLAUDE.md. Report what you checked and what not.
+- Test DEV=0 too. Lint `sh tools/lead/lint.sh` ("declared twice: 0"). Don't touch CLAUDE.md or the artifact; lines for whoever comes next go in notes/items.md. Report what you checked and what not.

@@ -11,7 +11,7 @@ use as many agents as possible, high detail on all." And: "my creature models st
 - Work on your own branch only. Never push to `main` or `claude/elegant-bardeen-b8wglg`, open no pull request, and never update the game on claude.ai: the lead does that.
 - `sh tools/items/save.sh "message"` commits and pushes your branch without the generated `game.js` and `index.html`. Save after every finished thing: your machine can disappear.
 - `sh tools/items/sync.sh` brings in the lead's newest work. Do it when you start, when the lead says something new is there, and before your last test.
-- Don't edit CLAUDE.md. Put what the next person must know in the header comment of your file, and the one or two lines CLAUDE.md needs in your report.
+- Don't edit CLAUDE.md. Put what the next person must know in the header comment of your file, and a line or two at the end of your topic's file in `notes/`.
 
 ## Where your code goes
 
@@ -60,7 +60,7 @@ menu of one that stands, copying, undo, saving, pictures on the buttons, far cop
 
 ## When you're finished
 
-Save, then send the lead a message (`send_message`, the session id is in your prompt): what changed per thing (with its styles), hooks in existing files, code that can go, lines for CLAUDE.md, what you couldn't check. Then stay available: the lead may send corrections.
+Save, then send the lead a message (`send_message`, the session id is in your prompt): what changed per thing (with its styles), hooks in existing files, code that can go, what you couldn't check. Then stay available: the lead may send corrections.
 Send one also when something shared is broken or missing. Don't wait for an answer: go on with the next thing.
 
 Trying things in the running page: load only your own files again (`sh tools/items/r.sh file src/js/13zx-….js`). Never `src/js/12w8b-styles.js` or another file of the game: they wrap functions, and a second time breaks the page (build and `sh tools/items/up.sh reload` instead).

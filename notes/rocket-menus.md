@@ -1,0 +1,91 @@
+# Rocket, flights, story films, professions, menus, controls, Diary, profile
+
+Part of the project notes (index in CLAUDE.md). Newer lines stand further down and win over older ones; the headers of the source files are the manuals.
+
+- 06b key bindings (Esc menu → Controls, `kbRender`): a capture listener rewrites each key event's `code` (`kbRemap`: a bound key reports its action's
+  default code, a moved default reports 'Unbound'), so the rest of the game keeps checking default codes. `KB_ACTIONS`, `SET.keys` (only changes), `KB_SAME` (E and C shared by walking and the editor).
+- 07 profile (`profile`, `PKEY`, `MAXLEVEL`), rocket levels/upgrades, hoe · 08 blueprints, alien helper, pins, fish
+- 12g sea caves · 12h story · 12i achievements · 12j main menu galaxy · 12k rocket window · 12l flight paths
+- 12t Diary (J): planets show a real photo (`diaryPlanetPhoto`: `buildMini` of the world through `diaryShot`, the current one retaken on open; debris for the blown-up home) and a page the player writes (`.dNote` → `profile.diaryNotes`); rockets show only when they were unlocked
+- 12z rocket engine sound: noise synthesis (brown-noise roar through an opening low-pass + overdrive, hiss, flame crackle,
+  sub-bass, flicker LFOs), `rengIgnite()`, `rengSet(level,secs)`, `rengStop(secs)`; used by flights (`flightCam` throttle curve,
+  stopped in `arrive`/`debrisLand`), the engine test after feeding and the main-menu take-off. Other sfx are still simple
+  oscillator beeps (`tone`/`ctone`/`noise` in 10), except the porthole squeeze in and out of the rocket: `PSND` in 12z, built from
+  recorded samples. Recorded sounds: `sounds/*.mp3` (CC0, SFX Kit by Wyzowl, cloned to /home/claude/wyzowl/sfx-kit: 320 WAVs,
+  see its catalogue.md), played with `sample(name,{at,rate,g,off,dur})`
+- The engine bird is the user's roadrunner (`models/roadrunner.glb`, blender/roadrunner): `makeEngineBird` (07) plays its rigged
+  actions Idle/Run (blender/roadrunner/rig_run.py: feet on the wheel's tread, never through it), mixed by `setLegs(ph,run)`, which also sets
+  `wheelW` (the wheel turns at the planted foot's speed); head pitch from `U.head.rotation.x` turns the Head bone after the mixer; the old procedural ostrich is kept as `makeEngineOstrich`. Jukebox (12q2, `models/jukebox.glb`, blender/jukebox): song-select
+  screen on a canvas (`jbDraw`, `JB_SONGS`), E picks and plays the next song (`jbPick`/`jbPlay`, `jbTick` in the loop)
+- 12z2 the engine ostrich's run (`OSR`): footfalls `osrStep` on its leg cycle (engineUpdate in 07), `osrHonk`, `osrScramble`, wheel `osrStart/osrSet/osrStop`; its own compressor and small metal-room reverb (`osrBus`). `tools/sfx/catalogue.py` `OSTRICH_RUN` schedules the same for the mp3s (`SFX_ONLY=name,...` renders just those)
+- Rocket look (12k2, 🎨 Customize on the rocket screen `#bigCust` → `rkcOpen`): `profile.rkLook` {model, body, paint, wings, win, ant,
+  st:[{k,a,y,s}]}. `rkFixedKind` = chosen shell if unlocked, `rkTopKind` = best level (features: two decks, rescue). `myRocket()` is the
+  player's rocket everywhere (wreck item, flights, rescue); `rkApplyLook` recolours via the hull shader's `uRkBody/uRkPaint` uniforms
+  (per material `userData.rk`, defaults `RK_DEFU`), `rkCutMat` discards the model's fins (r > .433 below y .5) / antenna (above hull top),
+  then adds new fins (3, at the old fins' angles π, ±π/3), window frames/portholes, antenna, sticker decals (curved strips, `rkProfile`
+  radius by height). `rkLookRefit` rebuilds the parked rocket after saving (deferred while inside). Old saves: `homeBoomCheck` (14)
+  explodes Provisional Home once you've been to your new home, cutscene or not.
+- Rocket models: `rocket_level_0` junk, `_1` patched, `_2` intact, `_3` 'big' (level 3+, `blender/rocket_level_3/make_level3.py` stretches level 2's
+  tube by .85 between the decks). `rkFixedKind`, `rkTwo(mdl)`, `RK_UP_Y` in 02; `rkWindow` cuts a second
+  porthole when the hull is taller than 2. Rocket loaders bake node matrices first (packed glbs keep a quantization scale on the node).
+  Inside (07): `cabUpperDeck` builds the passenger deck, Space → `rkClimb` (eye from `rkEyeNow`, view from `rkClimbLook`), `CAB.deck` 0/1;
+  the screen and engine only answer on the lower deck. Light `cabUp`.
+- 07b the walkable cockpit (`RI`): its own scene `riScene` (metres × `RI_K` in the rocket model's frame, `riPass()` draws it after the composer with a cleared
+  depth buffer; flat baked colours from `models/ck_low|ck_up.glb`, `blender/cockpit`). `riStep` walking (`riCollide`), `riTargets/riUse` (E or click), `riSit/riStand`, `rkClimb`
+  (ladder), `rocketCam`, screen `renderCock` (1280×960, `CK.btns`; left click acts, right click opens the big menu), `recentWorlds` (four rows: pinned planets `profile.pinW` on top, then the latest `profile.trips`; the user's rule), `launchTo`
+  (standing: remembers `RI.dest`, sitting launches). The engine sits in `RI.root`. The first-Play scene (13j) uses the same room. (Old names `cabUpperDeck`, `CAB.deck`, `cabUp` are gone.)
+- Alien rescue (12h): at the debris with the big rocket, `rescueStart`/`rescueCam` (steps wave, come, hop, wave2, go) → `profile.alienSaved`;
+  he then lives on New Home (`alienHere` in 08, `alienMoveIn` gives him his hammer once, `profile.alienMoved`). `DEB.freeze` stops his orbit.
+- 13j professions (nine: `PLAYSTYLES` in 12zs), the first Play's cockpit scene: on Play with no `profile.styles` (`psNeed`), `playFromTitle`
+  (wrapped) runs `psCockStart` before the landing or the first crash: the camera flies in through the porthole (the rocket
+  turns so it faces you), the hull hides and the cabin and screen mount as when you climb in (07; `mountCabin(mdl,{fixed})`
+  gives the clean cabin before the first crash), you look out, turn to the screen (`psScreen` draws its pages on `CK.cv`:
+  boot/pick/done), your right glove (the user's `point` glove, `models/glove_point.glb`, `PSG.tip/cuff`, rubber-hose arm
+  in `fpArmCol()`) presses TOUCH, you lean in and `#psPick` (cards, pick one or a mix of two, Confirm) comes up over the screen; then back
+  out (`psGoOutside` → the original Play). It runs inside `introUpdate` (wrapped) while `intro.cock`; `intro.menu` stays
+  true (galaxy, music, Escape ignored). `#psFade` does the dips to black. Customize has a Profession row (`psCuRender`, kept on Confirm: `psCuCommit`). A toast after landing points at K (`psAfterToast`).
+  Tests: /tmp/tests/cock.py (first Play, PICK=1 picks and confirms), cock2.py (returning player, tree, Customize)
+- 13jb the opening film (`intro.op`, acts fly → rock → fall → sea; `openingOut`): narrators Bers (blue) and Yuni (green), the lines are the user's; thought bubble with Little's parents, asteroid (`models/asteroid.glb`,
+  blender/asteroid; close-up pits in `opRockMat`), inked smoke `opPuff`, `lightTick` wrapped for a rim light. Its end: `startClimbOut(mdl,{wet,then})` (07; 12s6 `D.wet`: the wreck lies on its side, so the camera's up is the
+  planet's; `body.wetout` hides the panels) puts Little in the sea, never in the rocket's menu. Little's frown = mouth 6
+- 13k your profile (what friends see): Tab menu → 👤 Profile (`pinTab` wrapped, `profOpenMine`, editable) and Friends (F) → View
+  profile for yourself, Pip (`profPip`) and other players (`profFriendsList`, opened in `#profView`). `profRender(el,P)` draws one page:
+  a card over a painted background (`PROF_BGS`, `portPaint(id,W,H)` from 12zs, plus 'space' and 'sunset'), the name (from the
+  account: `profNames` → `user.profiles(ids)` with the user capability's "profile" scope, never stored), level (`roman`), playstyles,
+  the held tool (`profile.card.tool`, only while owned: `profTool`), the pinned achievement (`profile.card.pin`), and a live 3D picture
+  (`PFR`: own WebGLRenderer, `newToon` with the page's look + `st.held`, `myRocket(look,kind)` stood up by `pfrFitRocket`). Its
+  Achievements tab compares with yours (`profAchHTML`; pin buttons on your own). Published as `profiles/<uid>` (`profPublic`,
+  `profPush` every 20 s and after edits, only when changed; db rules: profiles read view / write owner, profiles/{self} write
+  interact); others' docs go through `profClean` (known keys, hex colours, enums, stickers from `RK_STK`) before use.
+  Test: /tmp/tests/prof.py (a stand-in `cloud` with one other player)
+- 13 main loop · 14 other worlds: Pip's planet (`FRIEND`) and Inkwell (noir; `STORY_WORLDS`, `flats`)
+  At boot (14) Play takes you to your own planet: Provisional Home, or New Home once `profile.homeBoom` (the user wants Play to go to the player's planet, not the last world).
+  Worlds with no water (the market planet) give the title rocket a spot a quarter round from the parked rocket (`startIntro`).
+- Controls (the user's rules, 06c): right click = Interact, sent as the key event 'Use' (`fpInteract('key')`); wherever these notes say E for using something it's that. E opens the crafting menu alone (`openCraft`, body class `craftonly`), I the whole inventory.
+  In texts write `<kbd class="rc" aria-label="Right click"></kbd>` (a drawn mouse), never "E" or "press".
+- Rocket: its storage and repairs only from inside, on its screen; Repairs (`renderRocket`) is one big upgrade button with its cost, no text; Esc inside opens the Esc menu.
+- 12k4 the inside of the rocket (Customize → Inside, `profile.rkIn`): colours per part (`riRoles` finds which paint a point has, `riPaint`), things (`RD`, spots in `RI_PUT`), lights, rug pictures; `riDress` in the real room, `RKI` the customizer's copy.
+- 12s6/12k the dive through the window: `dvWin/dvThru/dvMid` its middle, `SQZ` the squeeze, `dvPlug` fills the hole. 13q (stage) and 13q2 (scenes): the alien's upgrade films, `upgradeRocket` → `upWatch` → `upFilm(from)`, one scene a level `UPS[1..10]`; from level 4 each adds a part to the rocket (`rkKit/rkMelt`).
+- The rocket's screen: nothing is built in `openBigScreen`; it's a queue of small steps (13z `scrPlan/scrWork/scrWarm`, `glbSig`, `glbKeep`), the world isn't drawn behind it (`scrCovers`).
+- 13zy-use-aim (header = manual): the thing you look at is the thing that answers a right click: `useAim()`; whatever answers to standing near goes in its list. `useSmall()` closes a thing's small panel first.
+- A game on a planet whose controls are letter keys gets them before every other listener through `keysFirst(h)`; `keysHold(on)` = the keys that open menus do nothing while a game against the clock runs (06b). Try K, J, F, I, B with real key presses.
+- Planet's name over both maps (`mapNameSet`); I works over the Esc and Tab menus; shoe colour `cfg.lshoe`; the Tab menu has one box size for every page.
+- 13z2 leaving Provisional Home: until you've been to New Home (`homeLeft`) `worldRow` lets you fly nowhere else and the rocket's screens show one big button (`leaveState/leaveGo`), which opens the planet scanner `#scanScr` (`SCN`).
+  It shows the real planet (`makeNewHome` → `createNewHome({state})`), revealed line by line over a hologram. `WORLD_SKILL` = the badge of the skill on a world's card (the store has the community one, your own planets none).
+  Cards carry stats only: the user writes the descriptions (`WORLD_DESC`, 14).
+- What answers a right click: 13zy-use-aim, small reactions = a row in `POKE` (13zy-use-poke). `softAt` (05) = a thin thing under the mouse, `SOFT_HIT[type]` = picked by its closed box while building; `hangsFrom(lot,gi,gj,l)` = is there something to hang from; `reachFar/reachOk`: the raised view measures reach from his eyes.
+- 13zy-diary-all (header = manual) the Diary's Collections: every planet's finds in one place, read from `PW.S(w)`; a planet that gets a new collection needs a row there. What the skills change stands in one list, `SKX` (12zs): the game counts with it and the texts show it.
+- `keysHold(on,but)` (06b): the letters in `but` still work while a game holds the keys. tools/test_build.py stops when game.js isn't what src/js gives: run build.py first.
+- 12h2-boom (header = manual): the end of Provisional Home as a cartoon: `BM.t`, `BMX`; what it needs is made ahead by `boomPrep/boomPrepTick`. 13e5 `FSQ` = the first steps of a new game.
+- Diary, sections (headers = manuals): 13zy-diary-all (Collections, `DCO.more`), -folk (`DCF.def/at`), -prizes (an achievement = a row in its list A, a milestone = a row in `DCP.M`, `lic:'cl2'` and style `cl:2` = opened by one), -things (`DTR.planet(Z,w,r)`). diaryPic never builds a model itself. Quests: `Q_BUILD`, `_qHM()` (12q8).
+- `rkCutMat` only adds the paint finish (`rkFinishInject`) to lit materials: the ink shells are MeshBasic, have no `normal`, and failed
+  to compile once wings or an antenna were changed (they get cut too).
+
+## Menu buttons
+
+Main menu Customization (`tiChar`): `CUST.menu` shows the Character | Rocket tabs (`.cuTabs`, `custTab`) in `#custom` (made big, `.big`) and in the rocket customizer (`rkcOpen({menu:1})`, `rkcExit` back to the title); changing tab saves the tab you leave.
+Title screen (`.tiNav`) and Esc menu buttons are cartoon space buttons: ink outline, hard drop shadow, starry fill, a round badge
+with a minimal icon (flat fill + one ink outline, no shading or faces: the user wants them cartoonish but minimal). ui_buttons.py writes both
+the title nav markup in `src/page.html` (`TITLE_ICON`) and the data-URI icons (`ICON`, `::before`, Esc menu header and tabs). Their CSS is
+`src/css/z-buttons.css`, generated by `python3 tools/ui_buttons.py` (edit the script, not the CSS). Accent colour per button: `--ac`. The title buttons are drawn at `zoom:.75`; the logo is `.tiLogo` font-size in style.css.
+Fonts: Fredoka (`fonts/Fredoka.woff2`) and Chakra Petch (`fonts/chakra-petch.css`). Any `fonts/*.woff2` not named in a fonts/*.css becomes an @font-face named after the file.

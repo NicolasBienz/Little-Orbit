@@ -3,7 +3,7 @@
 The user's words: "Add a lot of different melee weapons with different attacks each. add nunchucks, a mangual, different types of longsword, different types of katanas, boxing gloves, dual daggers, taser, mace, heavy battle hammer, throwable kunais, throwable ninja stars, a pencil, a whip, brass knuckles, poleaxe,
 a scythe like the one death uses, a cartoon bat with cartoonish animations. weapons need different attack speeds, different animations with high detail. weapon models need high detail too." (mangual = flail, a spiked ball on a chain.)
 
-Read first: CLAUDE.md (project notes, very long: grep it), tools/worlds/RULES.md (the user's rules, git, code size, speed, how a finished piece is reported: all of it counts here too), tools/items/README.md (a test browser that stays open), then 12c (swings, `meleeHit`), 12s2 (`littleHeld`, `lhSwing`, `lhMake`),
+Read first: CLAUDE.md (short) and the file of your topic in notes/, tools/worlds/RULES.md (the user's rules, git, code size, speed, how a finished piece is reported: all of it counts here too), tools/items/README.md (a test browser that stays open), then 12c (swings, `meleeHit`), 12s2 (`littleHeld`, `lhSwing`, `lhMake`),
 13zx-toolswing (`SWT`: strikes as tracks of keys), 12m (first-person hands), 13zx-tools*.js (`TGL`, `tkModel`: tools in looks, their drawing kit and icons), 12 (`INV`, `RECIPES`, `HOT_TOOLS`), 12v4 (`CRAFT_SEC`, `CRAFT_STAT`), 13f1 (hits with knock-back, words, the target tick).
 
 ## Who makes what

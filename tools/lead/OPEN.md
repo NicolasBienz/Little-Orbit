@@ -6,7 +6,9 @@ When a line is done: take it out here, and out of the branch's own file.
 
 ## Running now
 
-(see the end of this file)
+- Mini bosses of the Maze: how strong they are (items-creatures).
+- The diner's first hour by hand (items-tools).
+- Three rivals, real mirrors, wipers and speedometers of the car (items-roofs).
 
 ## 1. Half done: started, not finished
 
@@ -32,13 +34,8 @@ When a line is done: take it out here, and out of the branch's own file.
 
 ## 2. Faults somebody has seen
 
-- Closing the page during a crafting film loses the materials and the thing (12, craftDo).
-- A sword in hand: right click did not start Mungo's talk (13zx-weapons-d-guard).
-- Boxing gloves: the first-person guard doesn't look like a boxer's.
-- After losing to the Red Monster you wake by his door and ordinary monsters bite while you stand still.
-- "You smell" and "uncomfortable" come in the middle of the Snuffer's fight.
 - Lumbra's last film: the sunrise looks pale in test pictures.
-- The room panel and the Customize panel lie over the build tabs at 1280x720.
+- The room panel lies over the build tabs at 1280x720 (in work with the diner; the Customize panel is fine).
 - A hedge on a strip one tile wide sticks through the fence; the fountains' water is burnt out white on the build belt.
 - A window on a lower storey can't be clicked from a higher level; the lot tool is put away after one lot.
 - Ammunition: snipers find more than they fire.
@@ -60,9 +57,7 @@ When a line is done: take it out here, and out of the branch's own file.
 
 ## Done since the stop
 
-- 25 December 14:36: lighter crowds and gardens, achievements with milestones, goods for Mecharis' ranks, Atlantis' contracts with a "where", the Crossroads flag keeps its progress: gate OK.
-- `sh tools/belts/reload.sh`: 8 right, 0 wrong, twice, on that build (Mecharis had seen one wrong).
-
-## Running now, by name
-
-(nobody yet)
+- 25 December 14:36: lighter crowds and gardens, achievements with milestones, goods for Mecharis' ranks, Atlantis' contracts with a "where", the Crossroads flag keeps its progress (tested: part of the flag stays 4 minutes, not longer): gate OK.
+- 14:52: right click with a weapon in hand uses what you face (Mungo, doors, chests), a crafting film cut short still gives the thing, boxer's guard, calm after waking by the Red Monster's door, no needs messages in a boss fight: gate OK, online.
+- `sh tools/belts/reload.sh`: 8 right, 0 wrong, twice (Mecharis had seen one wrong).
+- The project notes are split: CLAUDE.md is short, everything else in notes/.
