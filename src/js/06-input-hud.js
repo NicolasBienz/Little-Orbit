@@ -189,7 +189,7 @@ addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&(k==='KeyY'||(k==='KeyZ'&&e.shiftKey))){e.preventDefault();redo();return;}
   if((e.ctrlKey||e.metaKey)&&k==='KeyZ'){e.preventDefault();if(tool==='item'&&!fp&&BT.on)btBack();/* a belt being laid: its last piece */else undo();return;}
   if(btKey(k,e)||hangKey(k,e)){e.preventDefault();return;}
-  if(k==='KeyR'&&!e.ctrlKey){if(tool==='lot')lotRot+=(e.shiftKey?-1:1)*Math.PI/36;else if(tool==='wall'&&WSZ.curve)cvBendTo(null);else if(tool==='paste')pasteRot+=Math.PI/12;else rot=(rot+(hover?.free?1:2))%8;hoverKey='~';}
+  if(k==='KeyR'&&!e.ctrlKey){if(tool==='lot')lotRot+=(e.shiftKey?-1:1)*Math.PI/36;else if(tool==='wall'&&WSZ.curve===1)cvBendTo(null);else if(tool==='paste')pasteRot+=Math.PI/12;else rot=(rot+(hover?.free?1:2))%8;hoverKey='~';}
   if(k==='KeyC'&&!e.ctrlKey)toggleCut();
   if(k==='KeyV'&&!e.ctrlKey)toggleAll();
   if(!fp&&(k==='ControlLeft'||k==='ControlRight')&&(!moving||moving.copy!=null)&&(tool==='item'||tool==='door'||tool==='window')){setTool('look');toast('Done placing',true);return;}
@@ -272,7 +272,7 @@ function doAct(act){if(act==='tool:prints'){setTool('look');bprOpen();return;}co
   /* clicking the selected card again deselects it */
   if((k==='item'&&tool==='item'&&itemType===v)||(k==='door'&&tool==='door'&&doorType===v)||(k==='win'&&tool==='window'&&windowType===v)||(k==='tool'&&tool===v&&v!=='look'&&!(v==='wall'&&isFence({style:wallStyle})))){setTool('look');canvas.focus();return;}
   if(k==='tool'&&v==='fence'){if(tool==='wall'&&isFence({style:wallStyle})){setTool('look');canvas.focus();return;}wallStyle=BELT.lastF||'fpicket';setTool('wall');renderTray();}else if(k==='tool'&&v==='wall'&&isFence({style:wallStyle})){wallStyle=BELT.lastW||'log';if(tool!=='wall')setTool('wall');renderTray();}
-  else if(k==='tool')setTool(v);else if(k==='wset'){BELT.fs='w:'+v;renderTray();}else if(k==='lv'){LVT=v;hoverKey='~';renderTray();}else if(k==='rf'){ROOF.shape=v;hoverKey='~';renderTray();}else if(k==='rfm'){ROOF.mat=v;ROOF.color=null;hoverKey='~';BELT.key='';renderTray();}else if(k==='snap'){lotSnapNext();renderTray();}else if(k==='lot'){lotSize=+v;hoverKey='~';renderTray();}else if(k==='wall'){wallStyle=v;BELT[isFence({style:v})?'lastF':'lastW']=v;renderTray();}else if(k==='skyst'){skyStyle=v;renderTray();}else if(k==='floor'){floorStyle=v;renderTray();}
+  else if(k==='tool')setTool(v);else if(k==='wset'){BELT.fs='w:'+v;renderTray();}else if(k==='lv'){LVT=v;hoverKey='~';renderTray();}else if(k==='rf'){ROOF.shape=v;ROOF.hand=1;hoverKey='~';renderTray();}else if(k==='rfm'){ROOF.mat=v;ROOF.color=null;hoverKey='~';BELT.key='';renderTray();}else if(k==='snap'){lotSnapNext();renderTray();}else if(k==='lot'){lotSize=+v;hoverKey='~';renderTray();}else if(k==='wall'){wallStyle=v;BELT[isFence({style:v})?'lastF':'lastW']=v;renderTray();}else if(k==='skyst'){skyStyle=v;renderTray();}else if(k==='floor'){floorStyle=v;renderTray();}
   else if(k==='item'){itemType=v;rot=0;setTool('item');if(CUZ.on&&!styMore(ITEM_BY[v]))toast(`Nothing to customize on the ${ITEM_BY[v].name.toLowerCase()}`);}else if(k==='door'){doorType=v;setTool('door');}else if(k==='win'){windowType=v;setTool('window');}canvas.focus();}
 $('bPin').onclick=()=>setTool(tool==='pin'?'look':'pin');$('bUndo').onclick=()=>undo();$('bRedo').onclick=()=>redo();
 
