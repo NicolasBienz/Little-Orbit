@@ -216,35 +216,9 @@ def ball(part, mat, r, o=(0, 0, 0), n=12, m=8, sc=(1, 1, 1), half=None, R=None, 
     if R is not None: P, N = P@np.asarray(R).T, N@np.asarray(R).T
     grid(part, mat, P+np.asarray(o, float), N, flip=True, cu=True, S=S, lod=lod, best=False)
 
-# ---------- light versions ----------
-def rows(P, tol, closed):
-    """which rows of a grid are needed so that nothing is further than tol from where it was"""
-    n = len(P); Q = np.r_[P, P[:1]] if closed else P; m = len(Q); keep = {0, m-1} | ({m//3, 2*m//3} if closed else set())
-    while True:
-        k = sorted(keep); w, at = tol, None
-        for a, b in zip(k, k[1:]):
-            if b-a < 2: continue
-            t = np.arange(1, b-a)/(b-a); A, B_ = Q[a], Q[b]; d = B_-A; L = (d*d).sum(-1); r = Q[a+1:b]-A[None]; u = np.clip((r*d[None]).sum(-1)/np.maximum(L, 1e-12)[None], 0, 1); e = np.linalg.norm(r-d[None]*u[..., None], axis=-1).max(-1); i = int(e.argmax())
-            if e[i] > w: w, at = e[i], a+1+i
-        if at is None: break
-        keep.add(at)
-    k = sorted(keep); return np.array([i for i in k if i < n])
-def lighter(lod, tol, small, drop=lambda part, mat, tag: False, to=lambda part, mat: (part, mat), tols={}):
-    """everything drawn so far once more with fewer triangles; parts smaller than small are left out"""
-    for part, mat, tag, g, t in list(B.rec):
-        if drop(part, mat, tag): continue
-        P = g[0] if g else t[0]; q = P.reshape(-1, 3); 
-        if np.linalg.norm(q.max(0)-q.min(0)) < small: continue
-        p2, m2 = to(part, mat); e = tols.get(mat, tol)
-        if g:
-            P, N, cu, cv, S = g; i, j = rows(P, e, cu), rows(P.transpose(1, 0, 2), e, cv); P, N = P[np.ix_(i, j)], N[np.ix_(i, j)]; T = gtri(len(i), len(j), cu, cv); a = P.reshape(-1, 3); n = N.reshape(-1, 3); c = np.cross(a[T[:, 1]]-a[T[:, 0]], a[T[:, 2]]-a[T[:, 0]])
-            if (c*n[T[:, 0]]).sum() < 0: T = T[:, ::-1]
-            B.add(p2, m2, P, N, T, None if S is None else np.asarray(S).reshape(g[0].shape[:2])[np.ix_(i, j)], lod)
-        else: B.add(p2, m2, t[0], t[1], t[2], t[3], lod)
-
 # ---------- .glb ----------
 def glb(path, nodes):
-    """nodes: [{name, children, translation, rotation, extras, mesh:(P, N, T, S|None)}...] -> a .glb with plain numbers (the packer makes it small). Roots = those nobody has as a child"""
+    """nodes: [{name, children, translation, rotation, extras, mesh:(P, N, T, [[shade, covered]...])}...] -> a .glb with plain numbers (the packer makes it small). Roots = those nobody has as a child"""
     bin_ = bytearray(); views, acc, meshes, out = [], [], [], []
     def put(a, tgt):
         while len(bin_) % 4: bin_.append(0)
@@ -258,7 +232,7 @@ def glb(path, nodes):
             acc.append({'bufferView': put(P, 34962), 'componentType': 5126, 'count': len(P), 'type': 'VEC3', 'min': P.min(0).tolist(), 'max': P.max(0).tolist()}); at['POSITION'] = len(acc)-1
             acc.append({'bufferView': put(N.astype('<f4'), 34962), 'componentType': 5126, 'count': len(P), 'type': 'VEC3'}); at['NORMAL'] = len(acc)-1
             if S is not None:
-                c = np.clip(np.round(np.repeat(S[:, None], 4, 1)*255), 0, 255).astype('u1'); c[:, 3] = 255; acc.append({'bufferView': put(c, 34962), 'componentType': 5121, 'normalized': True, 'count': len(P), 'type': 'VEC4'}); at['COLOR_0'] = len(acc)-1
+                c = np.full((len(P), 4), 255, 'u1'); c[:, :2] = np.clip(np.round(S*255), 0, 255); acc.append({'bufferView': put(c, 34962), 'componentType': 5121, 'normalized': True, 'count': len(P), 'type': 'VEC4'}); at['COLOR_0'] = len(acc)-1
             acc.append({'bufferView': put(T.astype('<u4').reshape(-1), 34963), 'componentType': 5125, 'count': T.size, 'type': 'SCALAR'}); meshes.append({'name': n['name'], 'primitives': [{'attributes': at, 'indices': len(acc)-1}]}); o['mesh'] = len(meshes)-1
         out.append(o)
     kid = {c for n in out for c in n.get('children', [])}

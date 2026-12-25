@@ -1,7 +1,7 @@
 // The car's file: node pack.mjs raw.glb out.glb      (called by make_beetle.py --pack; needs tools/node_modules above it: PACKDIR)
 // In: a mesh for each part~material (make_beetle.py), part~material~lip = the rolled edges of its panels (only in the near version), part~material~in = not in the far one.
 // Out: ONE mesh whose list of triangles is near, mid and far one after the other over the same points, so the light versions cost next to nothing.
-// A point's colour says what it is: r how light (baked shade), g which material, b which part; the names stand in the node's extras {parts, mats, n: [how long each list is]}.
+// A point's colour says what it is: r how light (baked shade), g which material, b which part, a whether something of the car is over it (no snow there); the names stand in the node's extras {parts, mats, n: [how long each list is]}.
 import {NodeIO,Document} from '@gltf-transform/core';import {ALL_EXTENSIONS,EXTMeshoptCompression} from '@gltf-transform/extensions';
 import {quantize} from '@gltf-transform/functions';import {MeshoptEncoder,MeshoptDecoder,MeshoptSimplifier as S} from 'meshoptimizer';import fs from 'fs';
 await MeshoptEncoder.ready;await MeshoptDecoder.ready;await S.ready;
@@ -17,13 +17,13 @@ for(const [part,mat,L0] of group.values()){
   // all of it in one list, equal points become one; use = how far away a point is still wanted (1 near, 2 mid, 3 far)
   const key=new Map(),keep=[],use=[];let I=[];const e=[0,0,0,0];
   for(const [me,lv] of L0){const pr=me.listPrimitives()[0],p0=pr.getAttribute('POSITION').getArray(),n0=pr.getAttribute('NORMAL').getArray(),c0=pr.getAttribute('COLOR_0'),i0=pr.getIndices().getArray(),q=p0.length/3,to=new Uint32Array(q);
-    for(let i=0;i<q;i++){const s=c0?Math.round(c0.getElement(i,e)[0]*255):255,k=[p0[i*3],p0[i*3+1],p0[i*3+2]].map(v=>Math.round(v*2e4)).join()+'|'+[n0[i*3],n0[i*3+1],n0[i*3+2]].map(v=>Math.round(v*60)).join()+'|'+(s>>3);let j=key.get(k);if(j===undefined){key.set(k,j=keep.length);keep.push([p0[i*3],p0[i*3+1],p0[i*3+2],n0[i*3],n0[i*3+1],n0[i*3+2],s]);use.push(lv);}to[i]=j;use[j]=Math.max(use[j],lv);}
+    for(let i=0;i<q;i++){const c=c0.getElement(i,e),s=Math.round(c[0]*255),cv=c[1]>.5?1:0,k=[p0[i*3],p0[i*3+1],p0[i*3+2]].map(v=>Math.round(v*2e4)).join()+'|'+[n0[i*3],n0[i*3+1],n0[i*3+2]].map(v=>Math.round(v*60)).join()+'|'+(s>>3)+cv;let j=key.get(k);if(j===undefined){key.set(k,j=keep.length);keep.push([p0[i*3],p0[i*3+1],p0[i*3+2],n0[i*3],n0[i*3+1],n0[i*3+2],s,cv]);use.push(lv);}to[i]=j;use[j]=Math.max(use[j],lv);}
     for(const i of i0)I.push(to[i]);}
   const c=keep.length,p=new Float32Array(c*3),a=new Float32Array(c*4);keep.forEach((v,j)=>{for(let k=0;k<3;k++){p[j*3+k]=v[k];a[j*4+k]=v[3+k];}a[j*4+3]=v[6]/255;});I=Uint32Array.from(tri(I));
   const size=S.getScale(p,3),go=(I,l,f)=>{const w=(SHINY[mat]||.004)*NW[l]/size;return S.simplifyWithAttributes(I,p,3,a,4,[w,w,w,.004/size],null,0,E[l],['ErrorAbsolute',...f])[0];};
   const near=E.near?go(I,'near',[]):I,plain=n=>Uint32Array.from(near).filter((_,i)=>{const t=i-i%3;return Math.min(use[near[t]],use[near[t+1]],use[near[t+2]])>=n;}),out={near};for(const [l,n] of[['mid',2],['far',3]])out[l]=gone[l](part,mat)||size<(l==='far'&&SMALL[mat]||MIN[l])?new Uint32Array(0):go(plain(n),l,SMALL[mat]?[]:['Prune']);
   const [map,u]=MeshoptEncoder.reorderMesh(near.slice(),true,true),pi=id(parts,part),mi=id(mats,mat),k0=P.length/3;P.length=(k0+u)*3;N.length=(k0+u)*3;C.length=(k0+u)*4;
-  for(let i=0;i<c;i++){const j=map[i];if(j===0xffffffff)continue;for(let k=0;k<3;k++){P[(k0+j)*3+k]=p[i*3+k];N[(k0+j)*3+k]=a[i*4+k];}C[(k0+j)*4]=Math.round(a[i*4+3]*255);C[(k0+j)*4+1]=mi;C[(k0+j)*4+2]=pi;C[(k0+j)*4+3]=255;}
+  for(let i=0;i<c;i++){const j=map[i];if(j===0xffffffff)continue;for(let k=0;k<3;k++){P[(k0+j)*3+k]=p[i*3+k];N[(k0+j)*3+k]=a[i*4+k];}C[(k0+j)*4]=Math.round(a[i*4+3]*255);C[(k0+j)*4+1]=mi;C[(k0+j)*4+2]=pi;C[(k0+j)*4+3]=keep[i][7]*255;}
   const x=part.endsWith('|m')||/^(doorL|lf0|si0|lr0|si2|rv0)/.test(part)?2:part==='wh'?4:1;for(const l in L){for(const i of out[l])L[l].push(k0+map[i]);(T[l]??={})[part.split('|')[0]+'/'+mat]=((T[l][part.split('|')[0]+'/'+mat])||0)+out[l].length/3*x;}}
 function*tri(I){for(let i=0;i<I.length;i+=3)if(I[i]!==I[i+1]&&I[i+1]!==I[i+2]&&I[i]!==I[i+2]){yield I[i];yield I[i+1];yield I[i+2];}}
 const d=new Document(),b=d.createBuffer(),ac=(t,a)=>d.createAccessor().setType(t).setArray(a).setBuffer(b),sc=d.createScene(),v=P.length/3,at={POSITION:ac('VEC3',new Float32Array(P)),NORMAL:ac('VEC3',new Float32Array(N)),COLOR_0:ac('VEC4',new Uint8Array(C)).setNormalized(true)};
