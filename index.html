@@ -1360,6 +1360,12 @@ body.dvsee.under:not(.atl) #c{filter:saturate(.95) brightness(.95) sepia(.08) hu
 body.seacraft .pinTag{visibility:hidden!important}
 
 #invItemCost[hidden]{display:none!important}
+/* the Corner Store's counters: Buy, Sell, Swap (13zz9) */
+.mshT{display:flex;gap:6px;margin:0 0 8px}.mshT[hidden]{display:none}.mshT button{flex:1;background:#1c1236;border:1px solid #4a3a6a;color:#d8ccf4;border-radius:9px;padding:8px 10px;cursor:pointer;font:inherit;font-weight:700;font-size:14.5px}.mshT button[aria-selected=true]{background:#ffd34d;border-color:#ffd34d;color:#1a1030}
+.mshR.s{grid-template-columns:40px 1fr auto auto auto auto}.mshR em.lo{color:#ff9a6a}.mshR button.go{background:#ffd34d;border-color:#ffd34d;color:#1a1030;font-weight:700}.mshR button svg,.mshR button img{width:18px;height:18px;vertical-align:-4px}
+#mshL h4{margin:10px 0 6px;font-size:13px;color:#cbb8ff}.mshP{display:flex;flex-wrap:wrap;gap:6px;max-height:172px;overflow:auto}.mshP button{display:flex;align-items:center;gap:6px;background:#1c1236;border:1px solid #4a3a6a;color:inherit;border-radius:9px;padding:5px 9px;cursor:pointer;font:inherit;font-size:13px}.mshP button[aria-pressed=true]{border-color:#ffd34d;box-shadow:inset 0 0 0 1px #ffd34d}.mshP svg,.mshP img{width:22px;height:22px}.mshP small{opacity:.65}
+.mshT button:focus-visible,.mshR button:focus-visible,.mshP button:focus-visible{outline:2px solid #19f0ff;outline-offset:2px}
+@media(max-width:560px){.mshR.s{grid-template-columns:32px 1fr auto auto}.mshR.s em{grid-column:3;grid-row:1}.mshR.s button{grid-row:2}}
 /* food pictures as item icons, and the crafting panel's sections (12v4) */
 .icf{width:1.62em;height:1.62em;display:inline-block;vertical-align:-.45em;object-fit:contain;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
 #craftTabs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:0 0 8px}

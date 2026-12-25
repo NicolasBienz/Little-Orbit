@@ -25,11 +25,11 @@ BRC.next=()=>{const s=BRC.S(),r=BRC_RK[BRC.rank()];if(!r)return null;return{...r
 BRC.def=d=>{BRC.D[d.id]={lv:0,secs:170,goal:14,...d};};BRC.event=e=>{BRC.E[e.id]={pay:1.5,hard:1.3,lv:1,...e};};BRC.perk=p=>BRC.P.push(p);
 BRC.of=at=>Object.values(BRC.D).filter(d=>d.at===at).sort((a,b)=>a.lv-b.lv);
 /* ₵ a minute at a level; the stars and the tips come on top */
-const RATE=[85,130,200,290,400,520];BRC.rate=(at,l=BRC.lv(at))=>RATE[l];
+const RATE=[90,155,260,430,680,990];BRC.rate=(at,l=BRC.lv(at))=>RATE[l];
 /* when a place is full of people it pays more: [from, to] of the day (bolClock) */
 const PEAK={food:[.20,.38],hotel:[.0,.16],store:[.36,.54],zoo:[.12,.30],park:[.48,.68]};BRC.peak=at=>{const c=bolClock()[0],p=PEAK[at];return c>=p[0]&&c<p[1];};BRC.PEAK=PEAK;
 /* what an offer, a special shift and a busy hour do to the pay, together never more than 1.7 · what he has earned up to now, tips and all (the user's aim: ₵100-200 a minute at first, about 300 at level 1 on a good day, up to about 1,000 at the top) */
-BRC.payK=(at,p,E)=>Math.min(1.7,(p||1)*(E?E.pay*(BRC.lv(at)>=4?1.4:1):1)*(BRC.peak(at)?1.25:1));
+BRC.payK=(at,p,E)=>Math.min(1.4,(p||1)*(E?E.pay*(BRC.lv(at)>=4?1.4:1):1)*(BRC.peak(at)?1.25:1));
 const wageOf=(S,st)=>Math.round(BRC.rate(S.at,S.lv)*S.t/60*(/* whoever does nothing earns nothing */.35*Math.min(1,st)+.65*st/5)*S.pay/5)*5;BRC.earned=S=>wageOf(S,Math.min(5,BRC.stars(S)))+S.tips;
 const say=(n,o)=>{try{sample(n,o);}catch(e){}};BRC.snd=say;
 /* ================= a shift ================= */
