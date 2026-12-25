@@ -172,7 +172,7 @@ function facEat(l,t){const e=laneAt(l,l.L,{});FAC.eat.push({t,k:l.N.k,e:[e.x,e.y
 function facPut(l,t,d){const x={t,d};let i=l.items.length;while(i&&l.items[i-1].d<d)i--;l.items.splice(i,0,x);return x;}
 /* would machine M take one of t? do: it does */
 function facTake(M,t,does,f=1){const R=M.R,p=R.pend[t]||0;let all=0;for(const k in R.pend)all+=R.pend[k];if(does&&!f){/* it was promised a place when it began to fall */R.pend[t]=Math.max(0,p-1);}
-  if(facMakes(M.kind)){const n=facRec(M.kind,M.rec).need[t];if(does&&!f){R.inv[t]=(R.inv[t]||0)+1;return true;}if(!n||(R.inv[t]||0)+p>=n*3)return false;if(does)R.inv[t]=(R.inv[t]||0)+1;return true;}
+  if(facMakes(M.kind)){const n=facRec(M.kind,M.rec).need[t];if(does)R.tin=FAC.clock;if(does&&!f){R.inv[t]=(R.inv[t]||0)+1;return true;}if(!n||(R.inv[t]||0)+p>=facCap(n))return false;if(does)R.inv[t]=(R.inv[t]||0)+1;return true;}
   if(FAC_HOOK[M.kind])return FAC_HOOK[M.kind].take?FAC_HOOK[M.kind].take(M,t,does,f):false;
   if(M.kind==='sell'){if(does){const v=facPrice(t,M);facEv&&facEv('sold',M,t,v);state.credits+=v;FAC.sold+=v;FAC.gain.set(M.k,(FAC.gain.get(M.k)||0)+v);FAC.dirtySave=1;}return true;}
   if(M.kind==='store'||M.kind==='loader'&&!M.outB.length){if(does){facBack(t,1);R.blink=.25;facEv&&facEv('store',M,t,1);}return true;}
@@ -202,8 +202,8 @@ function facStep(dt){
   for(const N of FAC.nodes.values()){const R=N.R;if(R.lit)for(let i=0;i<3;i++)R.lit[i]=Math.max(0,(R.lit[i]||0)-dt);if(R.blink>0)R.blink-=dt;if(N.kind==='meter'){while(R.hist.length&&FAC.clock-R.hist[0]>20)R.hist.shift();const s=Math.min(20,Math.max(4,FAC.clock-(R.t0??(R.t0=FAC.clock))));R.rate=Math.round(R.hist.length*60/s);continue;}if(!N.mach)continue;
     const give=(t,ok)=>{const n=N.outB.length;for(let k=0;k<n;k++){const l=N.outB[(R.rr+k)%n];if(facRoom(l)&&facMay(null,l)&&(!ok||ok(l))){R.rr=(R.rr+k+1)%n;const q=l.items[l.items.length-1],x=facPut(l,t,q?Math.min(l.v*dt,q.d-l.gap):0),a=laneAt(l,0,{}),o=objs.items.get(l.N.k);if(o){_fo.set(a.x-a.tx*.36,a.y-a.ty*.36,a.z-a.tz*.36).applyMatrix4(o.matrixWorld);facHop(x,l,_fo,.36/l.v);}return l;}}return null;};
     if(facMakes(N.kind)){const rc=facRec(N.kind,N.rec),sp=facRate(N);R.sp=sp;let left=0;if(R.busy>0&&sp>0){R.busy-=dt*sp;if(R.busy<=0){const w=facDoing(N)||rc;left=R.busy;R.busy=0;R.doing=null;R.out+=w.n;R.made=facGood(w);R.n=(R.n||0)+1;facEv&&facEv('made',N,R.made,w.n);}}/* what was left of this step goes into the next one, so it really makes what it says a minute */
-      if(!(R.busy>0)&&sp>0&&(!R.out||R.made===facGood(rc))&&R.out+rc.n<=FAC_OUT_MAX&&Object.entries(rc.need).every(([k,v])=>(R.inv[k]||0)>=v)){for(const[k,v]of Object.entries(rc.need)){R.inv[k]-=v;facEv&&facEv('used',N,k,v);}R.busy=Math.max(.01,rc.time+left);R.doing=rc.id;}
-      R.cool-=dt;if(R.out>0&&R.cool<=0&&give(R.made||facGood(rc))){R.out--;R.cool=.35;}continue;}
+      if(!(R.busy>0)&&sp>0&&(!R.out||R.made===facGood(rc))&&R.out+rc.n<=facOutMax(N.kind)&&Object.entries(rc.need).every(([k,v])=>(R.inv[k]||0)>=v)){for(const[k,v]of Object.entries(rc.need)){R.inv[k]-=v;facEv&&facEv('used',N,k,v);}R.busy=Math.max(.01,rc.time+left);R.doing=rc.id;}
+      R.cool-=dt;if(R.out>0&&R.cool<=0&&give(R.made||facGood(rc))){R.out--;R.cool=FAC_KINDS[N.kind].big?.18:.35;}continue;}
     if(FAC_HOOK[N.kind]){if(FAC_HOOK[N.kind].step)FAC_HOOK[N.kind].step(N,R,dt,give);continue;}
     if(N.kind==='buf'){R.emit-=dt;if(R.q.length&&R.emit<=0&&N.outB.length){if(give(R.q[0]))R.q.shift();R.emit=.02;}continue;}
     if(N.kind==='drill'||N.kind==='loader'){R.emit-=dt;if(R.emit>0||!N.outB.length)continue;

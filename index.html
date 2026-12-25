@@ -929,6 +929,18 @@ body.invopen #atxVf,body.seacraft #atxVf,body.invopen #atxEye{opacity:0}
 #beltPan .bpt.b3.row button{padding:5px 2px;font-size:11.5px}
 #beltPan .bph{margin-bottom:6px}
 #beltPan .bsay{height:2.75em;margin-bottom:7px}
+/* the panel of the big machines (13zw) */
+.facPanel.pt{width:min(640px,94vw);font:15px Fredoka,system-ui,sans-serif}.facPanel.pt h3{font:600 22px Fredoka,system-ui;margin:0 0 4px}
+.ptS{display:flex;align-items:center;gap:9px;font-size:16px;opacity:1!important;margin:0 0 9px!important}.ptS i{width:15px;height:15px;border-radius:50%;border:2.5px solid #0c0914}
+.ptR{display:flex;align-items:stretch;gap:8px;margin:0 0 10px}.ptR strong{align-self:center;font:700 24px Fredoka,system-ui;color:#ffd34d}
+.ptI{flex:1;min-width:0;display:grid;grid-template-columns:42px 1fr;column-gap:9px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.14)}
+.ptI>svg,.ptI>img{grid-row:1/3;width:42px;height:42px;object-fit:contain}.ptI b{font:600 18px/1.1 Fredoka,system-ui;font-variant-numeric:tabular-nums}.ptI b em{font-style:normal;opacity:.65;font-size:15px}.ptI small{font-size:14px;opacity:.85;line-height:1.1}
+.ptI>i{grid-column:1/3;height:9px;margin-top:7px;border-radius:5px;background:#120f1c;border:2px solid #0c0914;overflow:hidden}.ptI>i u{display:block;height:100%;background:#ffc02a;border-radius:3px}.ptI.ok>i u,.ptI.out>i u{background:#6dff8a}.ptI.out{border-color:#ffd34d;background:rgba(255,211,77,.12)}.ptI.ptG{grid-template-columns:42px 1fr}
+.ptF{display:flex;gap:8px;margin:0 0 10px}.ptF span{flex:1;display:grid;justify-items:center;padding:6px;border-radius:11px;background:rgba(255,255,255,.06)}.ptF b{font:600 19px Fredoka,system-ui;font-variant-numeric:tabular-nums}.ptF small{font-size:14px;opacity:.8}
+.ptU{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px}.ptU small{font-size:14px;opacity:.8;margin-right:2px}.ptU span{padding:3px 10px;border-radius:9px;background:rgba(125,200,255,.16);border:1.5px solid rgba(125,200,255,.4);font-size:14px}
+.ptC{display:grid;grid-template-columns:repeat(auto-fill,minmax(186px,1fr));gap:6px;margin:0 0 10px}.ptC button{display:grid;grid-template-columns:36px 1fr;column-gap:9px;align-items:center;text-align:left;min-height:54px;padding:5px 9px;border-radius:11px;border:2px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#fff;cursor:pointer;font:600 15px Fredoka,system-ui}
+.ptC button>svg,.ptC button>img{grid-row:1/3;width:36px;height:36px;object-fit:contain}.ptC button:hover{background:rgba(255,255,255,.12)}.ptC button.on{border-color:#ffd34d;background:rgba(255,211,77,.16)}.ptC small{display:flex;flex-wrap:wrap;gap:2px 8px;font-weight:400;font-size:14px;opacity:.9}.ptC small span{display:inline-flex;align-items:center;gap:3px}.ptC small svg,.ptC small img{width:17px;height:17px;object-fit:contain}
+.ptC button.t1{border-left:5px solid #6fc3ff}.ptC button.t2{border-left:5px solid #ff9af0}
 /* the blueprints you keep (10b) */
 #bprints{position:fixed;inset:0;z-index:74;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(5,4,14,.45);font-family:Fredoka,system-ui,sans-serif;color:#fff}#bprints[hidden]{display:none}
 .bprBox{width:min(900px,100%);max-height:min(660px,100%);display:flex;flex-direction:column;box-sizing:border-box;padding:18px;gap:14px;border-radius:26px;border:3.5px solid #14112b;background:linear-gradient(180deg,#2f6fd0,#1b3a86);box-shadow:0 7px 0 #14112b,0 20px 44px rgba(0,0,0,.45)}

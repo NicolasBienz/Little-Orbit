@@ -58,7 +58,7 @@ function facItem(id,name,price,model,kind,o={}){return Object.assign({id,name,ca
 /* the rams meet: a clunk if you're near */
 function combHit(g,R){const k=hearK(g.getWorldPosition(new V3()),12);if(k>.02)try{sample('mechanical-latch-heavy',{g:.22*k,rate:.75+.08*Math.random()});}catch(e){}}
 var FAC_OBJ=new WeakMap(),FAC_RT_BY=new WeakMap();
-const FAC_OUT_MAX=8;
+const FAC_OUT_MAX=8;/* what a machine keeps of its own things before it stops, and how much it takes in: three times what it needs, of big heaps half as much again (13zw) */const facOutMax=k=>FAC_KINDS[k]?.big?24:FAC_OUT_MAX,facCap=n=>n>40?Math.ceil(n*1.5):n*3;
 var FAC_ITEMS=[facItem('floader','Loader',150,'m_loader','loader'),facItem('fsell','Sell box',120,'m_sell','sell'),facItem('fstore','Storage box',300,'m_store','store'),
   facItem('ffab','Fabricator',1200,'m_fab','fab',{skill:'f7'}),facItem('fcomb','Combiner',2000,'m_comb','comb',{skill:'f7'})];
 for(const n of['m_fab','m_comb','m_loader','m_sell','m_store'])loadModel(n,n+'.json',sc=>{sc.updateMatrixWorld(true);
