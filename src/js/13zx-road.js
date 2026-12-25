@@ -4,7 +4,7 @@
    Traffic lights keep one clock (TL); the one nearest within 16 m whose road runs across has red while this one has green. */
 {
 const PI=Math.PI,TAU=PI*2,both=f=>{f(-1);f(1);},SH=THREE.Shape,V2=(x,y)=>new THREE.Vector2(x,y);
-const add=(id,name,price,rad,o={})=>{const it={id,name,cat:'home',th:'earth',price,make:LATER,...o};ITEMS.push(it);ITEM_BY[id]=it;RAD[id]=rad;};
+const add=(id,name,price,rad,o={})=>{const it={id,name,cat:'home',th:'earth',price,ground:1,make:LATER,...o};ITEMS.push(it);ITEM_BY[id]=it;RAD[id]=rad;};
 add('roadsign','Road sign',90,.24);add('roadlight','Traffic light',450,.26);add('roadblock','Barrier',60,.45);
 {const i=BROOMS.house.findIndex(r=>r[0]==='cars');BROOMS.house.splice(i+1,0,['road','Road',['roadsign','roadlight','roadblock','lamp']]);}
 /* ================= shapes ================= */
