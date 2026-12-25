@@ -2,11 +2,12 @@
    (WEBPORT: a copy of the game, best the players' one: DEV=0 python3 tools/test_build.py . /tmp/t3). person.js is the mind; pictures every 5 minutes next to out.txt."""
 import sys,json,os,time
 from playwright.sync_api import sync_playwright
-H=os.path.dirname(os.path.abspath(__file__));R=H+'/../../..';WEB,MIN,OUT=sys.argv[1],float(sys.argv[2]),sys.argv[3];ERR=[]
-P=sync_playwright().start();B=P.chromium.launch(executable_path='/opt/pw-browsers/chromium',args=['--use-gl=swiftshader','--enable-unsafe-swiftshader','--single-process']);G=B.new_page(viewport={'width':1280,'height':720})
+H=os.path.dirname(os.path.abspath(__file__));R=H+'/../../..';WEB,MIN,OUT=sys.argv[1],float(sys.argv[2]),sys.argv[3]
+VW,VH=map(int,os.environ.get('SIZE','1280x720').split('x'));GFX=os.environ.get('GFX','low')
+P=sync_playwright().start();B=P.chromium.launch(executable_path='/opt/pw-browsers/chromium',args=['--use-gl=swiftshader','--enable-unsafe-swiftshader','--single-process']);G=B.new_page(viewport={'width':VW,'height':VH})
 F=open(OUT,'w');say=lambda s:(F.write(s+'\n'),F.flush())
 G.on('pageerror',lambda e:say('ERROR '+str(e)[:300]));G.on('console',lambda m:m.type=='error' and '404' not in m.text and say('ERROR '+m.text[:300]))
-G.add_init_script("localStorage.setItem('neon-orbit-save-v3-settings',JSON.stringify({gfx:'low'}));window.requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),400)")
+G.add_init_script("localStorage.setItem('neon-orbit-save-v3-settings',JSON.stringify({gfx:'"+GFX+"'}));window.requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),400)")
 G.goto(f'http://localhost:{WEB}/index.html',timeout=180000,wait_until='domcontentloaded');G.wait_for_function('window.__t&&!window.modelsPending',timeout=170000)
 ev=lambda s:G.evaluate('__t.evalT('+json.dumps(s)+')')
 ev("window.requestAnimationFrame=()=>0;window.__mc=miniContent;miniContent=function*(){};SET.vol=0;window.TL=[];window.STEP=(n,dt=.05)=>{for(let i=0;i<n;i++){clock.getDelta=()=>dt;clock.elapsedTime+=dt;frame();}};0")
@@ -14,7 +15,7 @@ for f in['tools/headless/vclock.js','tools/headless/plock.js','tools/worlds/go.j
 for f in sys.argv[4:]:say(str(ev(open(f).read())))
 ev("{const s0=PW.spot;PW.spot=(w,o)=>{(window.SPS||(window.SPS={}))[o.id]=o;return s0(w,o);};}0")
 say(str(ev("profile.homeBoom=1;(profile.visited||(profile.visited={})).nhome=1;const g=GOTO('maze',{fresh:1});g+' credits '+state.credits+' dev '+DEV_BUILD+' creative '+CREATIVE")))
-say(str(ev(open(H+'/person.js').read())));M=G.mouse;M.move(640,360);K=G.keyboard;pic=120;w0=time.time()
+say(str(ev(open(H+'/person.js').read())));M=G.mouse;M.move(VW//2,VH//2);K=G.keyboard;pic=120;w0=time.time()
 while True:
     r=json.loads(ev('MANGO(240)'))
     for e in r['e']:say(e)
@@ -31,7 +32,7 @@ while True:
             if not q:say('NO BUTTON '+a[1]);continue
             x,y=q['x']+q['width']/2,q['y']+q['height']/2;hit=G.evaluate('([s,x,y])=>{const e=document.querySelector(s),h=document.elementFromPoint(x,y);return e===h||e.contains(h)}',[a[1],x,y])
             if not hit:say('COVERED '+a[1])
-            M.click(x,y);M.move(640,360)
+            M.click(x,y);M.move(VW//2,VH//2)
         elif k=='pic':ev('STEP(1,.02)');G.screenshot(path=OUT.replace('.txt','')+f'-stuck{int(r["t"])}.jpg',type='jpeg',quality=70)
         elif k=='stop':say('STOP '+a[1]);r['t']=1e9
     if r['t']>=pic or r['t']>=MIN*60:
