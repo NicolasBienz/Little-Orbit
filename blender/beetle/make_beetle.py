@@ -59,6 +59,7 @@ def bake(rays=44, near=.42):
         q = skin_; o[q, 0] = 1-(1-o[q, 0])*.30; o[q, 1] = 0; q = ~q & (S > .999) & (k[1] == 'paint') & (not g); o[q, 0] = 1-(1-o[q, 0])*.55      # big smooth skins, few points: the game's own shading does it there
         if k[1].split('~')[0] in ('dial', 'radio', 'emblem', 'badge'): o[:, 0] = np.maximum(o[:, 0], .85)      # pictures stay readable
         if k[1] == 'cloth': o[:, 0] = np.maximum(o[:, 0], .58)      # its edges lie behind one another: no smudges there
+        if k[:2] == ('hood|m', 'paint'): o[skin_ & onstep(P), 1] = .4      # the pressed step of the bonnet: 13zx-car.js leaves it out of the ink
         o[:, 0] *= S; out[k] = o
     return out
 def export(raw='/tmp/beetle_raw.glb'):
