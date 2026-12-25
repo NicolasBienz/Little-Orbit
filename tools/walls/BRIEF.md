@@ -23,13 +23,13 @@ A shape that reaches s = 0 or s = K.L *exactly* is mitred at corners and runs on
 - `K.cap(col,{over,h})` the top edge · `K.jamb(col,{w,n})` colour inside openings and at open ends; with w a frame round every opening
 - `K.c('#hex',{rough,metal,grain:'wood'|'stone'|'plaster'|'metal'|'cloth',gs how strong 0..2,gk how fine})`, `K.vary(col,.08[,rnd])` a little lighter/darker, `K.glow('#hex',0..6)`, `K.glass(s0,s1,y0,y1,n,col)`
 - `const m=K.part(s,y,n,K=>{ …shapes round 0,0,0 })` something that moves, `K.anim(t=>{m.rotation.z=t})` (only near)
-Everything above y .7 disappears in the low view and nothing may depend on it. Designs for a height other than 3 m come soon: always use K.H, and leave things out when it's low (K.H 1.5 and 1).
+Everything above y .7 disappears in the low view and nothing may depend on it. Walls come in half and third heights and lengths now (K.H 3, 1.5, 1; K.L 2, 1, .67; diagonal ones ×1.41): always use K.H and K.L, leave things out when it's low or short; the last picture of WSHEET shows them. The top of a low wall is seen from above: give it a good K.cap.
 
 Budget for a piece of 2 m: near at most 2,500 triangles for both faces together, far (from ~14 m) at most 60 plus the picture. Bricks and other small stuff: picture with lean (normals), with some of them standing out for real. Pictures: painted with tools/floors/kit.py by tools/walls/make_walls_<you>.py → `images/wl_<id>.webp` colour, `_n` lean and roughness like the
 floors', `_g` glow if needed; at most 768 px, **at most 90 KB a wall, all its files together** (the online copy has about 6 MB left for everybody). Use the shared grains where you can: many walls need no picture.
 
 Look at yours (`up.sh`, then `r.sh file` lot.js, sun.js, tools/walls/look.js): `sh tools/items/pic.sh "WSHEET('id')" a.jpg` = a contact sheet: outside corner with door and window, inside, close, the foot, cut low, night; `WSHEET('id',{only:[2],w:1200})`, `WROW(['a','b'])` side by side, `WTRI('id')` triangles near and far. You don't have to build
-to try: put `WL.add('id',{…})` in a file, `r.sh file` it and draw the sheet again. (Half height and a curve come into the sheet when the kit has them.) Judge like the user: they said "too simple" about the present ones.
+to try: put `WL.add('id',{…})` in a file, `r.sh file` it and draw the sheet again. (A curve comes into the sheet when the kit has it.) Judge like the user: they said "too simple" about the present ones.
 
 ## Data (Stairs session)
 - Height full, 1/2, 1/3 and length full, 1/2, 1/3 of a piece (the user's words fit both, so both), any combination, chosen in a small panel of the wall tool, and changed on a wall that stands. Low walls: things can stand on top, you can jump on them, see and shoot over them; a room with one isn't closed.

@@ -49,6 +49,7 @@ function lotSurfaces(d){const out=[];
       /* a step counts if, at that step's own height, you're over it */
       for(const top of new Set(stairBox(it).map(b=>b[4]))){const Y=base+top,g=lotPlaneAt(F,d,Y);if(!g)continue;const dx=(g.gi-it.i-.5)*T,dz=(g.gj-it.j-.5)*T,th=(it.rot||0)*Math.PI/2,c=Math.cos(th),sn=Math.sin(th),tmp=[];
         stairHeights(it.type,dx*c-dz*sn,dx*sn+dz*c,tmp,base,it);if(tmp.some(v=>Math.abs(v-Y)<1e-6))out.push({h:g.h,stair:true});}}
+    /* low walls */for(const w of Object.values(state.walls)){if(!w.h||w.lot!==id||w.bp||isFence(w))continue;const g=lotPlaneAt(F,d,wallTop(w)+.004);if(!g)continue;const[u,o]=wallLocal(w,g.gi,g.gj),m=.06/wallLen(w);if(Math.abs(o)<.09&&u>-m&&u<1+m)out.push({h:g.h,stair:false});}
     roofTops(F,id,d,out);if(F.hs)lvStepTops(F,id,d,out);
     for(let l=0;l<=maxLv();l++){
       {const g=lotPlaneAt(F,d,l*WALL_H+.04);if(l>0&&g){const f=state.floors[fk(id,Math.floor(g.gi),Math.floor(g.gj),l)];if(f&&!f.bp&&!overStairs(f))out.push({h:g.h,stair:false});}}

@@ -49,4 +49,4 @@ function fencePost(rec,key,end){const D=WALL_DIR[rec.d||0],gi=rec.i+D[0]*end,gj=
    if(door){const d=makeDoor(rec,door.type,2.12,key,door);if(L)d.position.addScaledVector(up,L-(rec.l||0)*WALL_H);g.add(d);}return g;};
  const r0=roomTris;roomTris=function(lot,l){const S=state.walls;let any=false;for(const k in S)if(isFence(S[k])){any=true;break;}if(!any)return r0(lot,l);/* a fence doesn't close a room */const W={};for(const k in S)if(!isFence(S[k]))W[k]=S[k];state.walls=W;try{return r0(lot,l);}finally{state.walls=S;}};}
 /* where a wall's top is, for bumping into it and jumping over it */
-const wallTop=w=>(w.l||0)*WALL_H+(isFence(w)?FENCE_H+(typeof lvWallBase==='function'?lvWallBase(w):0):WALL_H);
+const wallTop=w=>(w.l||0)*WALL_H+(isFence(w)?FENCE_H+(typeof lvWallBase==='function'?lvWallBase(w):0):wallH(w));
