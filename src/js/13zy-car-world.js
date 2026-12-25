@@ -93,7 +93,9 @@ const honked=()=>{const t=performance.now()/1000;if(!CAR.on||t-hq<.9)return;hq=t
 {const h0=carHorn;carHorn=function(on){h0(on);if(on)honk();};}const honk=guard('horn',honked);
 /* bumping an animal's stall: it hops and has its say */
 let hitN=0;const hitTick=()=>{const n=CAR.hit.n||0;if(n===hitN)return;hitN=n;if(!CAR.on||!n)return;for(const[,o]of objs.items){if(o.position.distanceToSquared(CAR.on.o.position)>9)continue;const A=animalOf(o);if(A&&typeof A.joy==='number'){A.joy=1.3;A.vo=0;if(typeof AN!=='undefined')AN.next=0;}}};
-const gG=guard('grip',()=>{CAR.gk=own()?gripNow():1;}),gD=guard('dirt',dirtTick),gR=guard('rain',rainTick),gW=guard('weather',weatherTick),gL=guard('in the way',hopLook),gH=guard('hop',hopTick),gB=guard('bump',hitTick),gU=guard('lift',liftAll);
-{const u0=updateCamera;updateCamera=function(dt){u0(dt);if(!fp||!state||flight)return;gG();gD(dt);gW(dt);gR(dt);gL(dt);gH(dt);gB();};const l0=lightTick;lightTick=function(dt){if(HOP.size)gU();return l0(dt);};}
+/* ================= trees between the camera and the car let you see it ================= */
+const _sz=new THREE.Vector2(),seeTick=()=>{const W=CTU.uCr.value;if(!own()||!fp.tp){W.z=0;return;}renderer.getDrawingBufferSize(_sz);_a.copy(CAR.on.o.position).addScaledVector(CAR.api.U,.8);const l=_a.distanceTo(camera.position);camera.updateMatrixWorld();_a.project(camera);W.set((_a.x*.5+.5)*_sz.x,(_a.y*.5+.5)*_sz.y,_sz.y*.5*2.3/(l*Math.tan(camera.fov*Math.PI/360)),Math.max(.1,l-1.9));};
+const gS=guard('see',seeTick),gG=guard('grip',()=>{CAR.gk=own()?gripNow():1;}),gD=guard('dirt',dirtTick),gR=guard('rain',rainTick),gW=guard('weather',weatherTick),gL=guard('in the way',hopLook),gH=guard('hop',hopTick),gB=guard('bump',hitTick),gU=guard('lift',liftAll);
+{const u0=updateCamera;updateCamera=function(dt){u0(dt);if(!fp||!state||flight)return;gG();gD(dt);gW(dt);gR(dt);gL(dt);gH(dt);gB();};const l0=lightTick;lightTick=function(dt){gS();if(HOP.size)gU();return l0(dt);};}
 window.carLifeDev={HOP,BEINGS,add,GRIP,get inside(){return inside;}};
 }
