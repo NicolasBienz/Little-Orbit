@@ -72,7 +72,7 @@ const BEINGS=()=>{L.length=0;const on=o=>o&&o.visible&&o.parent;
  if(alienP&&alien&&alien.visible&&PET.carry!=='alien'&&!compWith('alien'))add1('alien',alienP,d=>{alienP.copy(d);SQ.dart=null;SQ.mode='stand';SQ.t=1.4;SQ.last=null;},alien);
  if(MONKEY.p&&on(MONKEY.g))add1('monkey',MONKEY.p,d=>{MONKEY.p.copy(d);MONKEY.walk=false;MONKEY.t=2.2;},MONKEY.g);
  if(typeof PIPY!=='undefined'&&PIP.on&&PIPY.P)add1('pip',PIPY.d,d=>PIPY.d.copy(d),PIPY.P.g);if(typeof PIPV!=='undefined'&&PIPV.on&&PIPV.P)add1('pipv',PIPV.d,d=>PIPV.d.copy(d),PIPV.P.g);
- const folk=S=>{for(const N of S)if(N.p&&(N.on===undefined||N.on)&&!N.seat)add1(N,N.p,d=>{const l=N.p.length();N.p.copy(d).multiplyScalar(l>2?l:1);},null);};if(BOL.on)folk(PPL.L);else if(NCP.on)folk(NCP.L);return L;};
+ const folk=S=>{for(const N of S)if(N.p&&(N.on===undefined||N.on)&&!N.seat)add1(N,N.p,d=>{const l=N.p.length();N.p.copy(d).multiplyScalar(l>2?l:1);},null);};if(BOL.on)folk(PPL.L);else if(NCP.on)folk(NCP.L);/* what crosses the road (13zy-car-scenic) */if(CAR.walk)for(const D of CAR.walk)add1(D,D.p,D.set,D.o);return L;};
 const free=d=>waterDist(d)>.35&&Math.abs(gy(d)-CAR.y)<1.2&&!(CAR.api.near(()=>fpBlocked(d,gy(d)))>0);
 const at=(x,z,o)=>CAR.api.dirAt(x,z,o);
 const jump=(B,to,h,T)=>{HOP.set(B.k,{t:0,T,a:B.p.clone().normalize(),b:to.clone(),h,o:B.o});if(B.o&&hearK(B.o.position,14)>.02)busIn('npc',()=>sample(h>1?'whoosh-medium-soft':'whoosh-fast-soft',{g:.16,rate:1.2+Math.random()*.3}));};
