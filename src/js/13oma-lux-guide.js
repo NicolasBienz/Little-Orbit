@@ -1,0 +1,10 @@
+/* ---------- which shapes there are (13oma) ----------
+   Hold the left button with the wand and keep still for LXGW seconds: the shapes of the spells you know stand in a ring round the crosshair (the dot = where the stroke starts), with their names. They fade as soon as the pen moves. Drawn on 13om's own canvas (LXV), so nothing is added to the page. */
+const LXGW=.28;let _lgK=0;
+{const d0=luxDraw;luxDraw=function(dt){d0(dt);const want=LXC.down&&LXC.t>LXGW&&LXC.len<innerHeight*.05?1:0;_lgK+=(want-_lgK)*Math.min(1,dt*(want?9:7));if(!LXC.down&&!want&&_lgK<.02||_lgK<.01){_lgK=want?_lgK:0;if(!_lgK)return;}
+ if(!LXV){const c=document.createElement('canvas');c.id='luxC';c.setAttribute('aria-hidden','true');document.body.appendChild(c);LXV={c,x:c.getContext('2d'),on:0,sp:[]};}const c=LXV.c,W=innerWidth,H=innerHeight,x=LXV.x;if(!LXV.on){if(c.width!==W||c.height!==H){c.width=W;c.height=H;}LXV.on=1;c.hidden=false;LXV.sp.length=0;x.clearRect(0,0,W,H);}
+ const K=Object.keys(LUX).filter(luxKnows),n=K.length;if(!n)return;const two=n>10,cur=lxP().cur,sz=H*(two?.074:.088),e=_lgK*_lgK*(3-2*_lgK);x.lineCap=x.lineJoin='round';x.textAlign='center';
+ for(let i=0;i<n;i++){const ro=two?i%2:0,a=-Math.PI/2+i/n*Math.PI*2,r=H*((two?.27:.27)+ro*.135)*(.82+.18*e),px=W/2+Math.cos(a)*r*1.25,py=H/2+Math.sin(a)*r,P=LXGL[K[i]],col=LUX[K[i]].c;if(!P||P.length<2)continue;
+  x.globalAlpha=e*.86;x.fillStyle=K[i]===cur?'#4a3690':'#1e1440';x.strokeStyle='#14112b';x.lineWidth=3;x.beginPath();x.arc(px,py,sz*.74,0,7);x.fill();x.stroke();x.globalAlpha=e;const X=p=>px+(p[0]-.5)*sz*.92,Y=p=>py+(p[1]-.5)*sz*.92;
+  x.beginPath();x.moveTo(X(P[0]),Y(P[0]));for(let j=1;j<P.length;j++)x.lineTo(X(P[j]),Y(P[j]));x.strokeStyle='#14112b';x.lineWidth=9;x.stroke();x.strokeStyle=col;x.lineWidth=5;x.stroke();x.beginPath();x.arc(X(P[0]),Y(P[0]),5,0,7);x.fillStyle='#fff';x.fill();x.strokeStyle='#14112b';x.lineWidth=2;x.stroke();
+  x.font='600 15px Fredoka,sans-serif';x.lineWidth=5;x.strokeStyle='#14112b';x.fillStyle='#fff';x.strokeText(LUX[K[i]].n,px,py+sz*.74+16);x.fillText(LUX[K[i]].n,px,py+sz*.74+16);}x.globalAlpha=1;};}
