@@ -82,7 +82,7 @@ function beBallMat(U){const m=new THREE.MeshStandardMaterial({color:0xffffff,rou
 /* ---- the lids ---- aT = v (0 the edge .. 1 back in the head; plaster and corner: the angle a itself), da (moved by this angle), rr (height over the ball in lid thicknesses), aK = side ±1 skin, ±2 lash, 3 plaster, 4 the pink corner */
 const BE_LIDV=`attribute vec4 aT;attribute float aK;varying vec4 vL;varying float vKi;varying vec3 vE;${BE_NOISE}${BE_LID}
   float beW(float b,float v){float s=0.;for(int i=0;i<5;i++){float k=float(i)*7.3+uSeed*3.1,cb=(fract(sin(k*12.9)*437.)-.5)*1.9,cv=.18+.62*fract(sin(k*78.2)*437.),r=.05+.05*fract(sin(k*3.7)*91.);float d=length(vec2(b-cb,(v-cv)*1.35))/r;s=max(s,r*.75*sqrt(max(0.,1.-d*d)));}return s;}
-  vec3 beP(float b,vec4 T,float K){float ak=abs(K),s=sign(K),a,rr=T.z,R=1.;
+  vec3 beP(float b,vec4 T,float K){float ak=abs(K),s=sign(K),a,rr=T.z,R=1.;if(ak>1.5&&ak<2.5&&rr>1.)rr=1.+(rr-1.)*(1.-uShut*mix(1.,.5,smoothstep(.85,1.05,abs(b))));/* flat under the plaster */
     if(ak>2.5){a=T.x;vec3 d=beD(b,a);if(ak<3.5){if(uShut<.5)return vec3(0.);R=1.13+uSw*.17*beK(b*.8)+.09*exp(-dot(d-uLk,d-uLk)/.28)+rr;return d*R;}return d*(1.+rr);}
     float m=s>0.?beU(b):beL(b),e=s*2.05,v=T.x;a=mix(m,e,min(v,1.))+max(v-1.,0.)*1.5*s+T.y*s;vec3 d=beD(b,a);
     float op=clamp((m*s+.1)/.95,0.,1.),th=.085+.03*(s>0.?beK(b):0.);
