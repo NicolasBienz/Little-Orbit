@@ -304,7 +304,7 @@ function mapUp(){const me=$('mmArrow'),U=fp.p;let up=fp.f,a=0;if(LOTCAM.on){cons
 function mapNameSet(t){let n='';try{n=worldName(here());}catch(e){n=state.name||'';}if(t.textContent!==n)t.textContent=t.title=n;}
 function renderMap(){if(!fp||CIN.on||LND.on)return;const el=$('minimap'),r=el.getBoundingClientRect(),bw=4,w=r.width-2*bw,h=r.height-2*bw;if(w<10)return;
   mapNameSet($('mapName'));
-  const sz=mapBig?Math.min(R*1.08,80):Math.min(R*1.08,18);mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();
+  const sz=mapBig?invMapSize.own&&invMapSize.own()||Math.min(R*1.08,80):Math.min(R*1.08,18);mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();
   mapCam.position.copy(fp.p).multiplyScalar(R+(ATL.on&&ATL.under?Math.min(-2,(fp.y||0)+26):40));mapCam.up.copy(mapUp());mapCam.lookAt(0,0,0);mapCam.updateMatrixWorld();
   /* the map is drawn into its own small picture every 4th frame (it was a second full render of the world every frame) and pasted
      onto the screen in between; it looks 40 m down and a little past the ground, not through the planet to the far side */
@@ -349,7 +349,7 @@ function migrationTarget(F){const here=lakeOf(F.p);if(here<0)return null;const W
 const ss01=(a,b,x)=>{const k=Math.min(1,Math.max(0,(x-a)/(b-a)));return k*k*(3-2*k);};
 function fishUpdate(dt,t){if(!state)return;const sig=R+'|'+JSON.stringify(state.water||0);if(sig!==fishSig){fishSig=sig;spawnFish();}
   const now=Date.now(),surf=-.35;dt=Math.min(dt,.05);
-  for(const F of fishes){const m=F.m;if(F.gone){if(now<F.gone){m.visible=false;continue;}F.gone=0;m.visible=true;const d=fishSpot(F.home[0],F.home[1],fishes.filter(o=>o!==F&&!o.gone).map(o=>o.p));if(d)F.p.copy(d);F.st='swim';F.y=F.yT=-.9;F.v=.4;}
+  for(const F of fishes){const m=F.m;if(F.gone){if(now<F.gone){m.visible=false;continue;}F.gone=0;m.visible=true;const d=fishSpot(F.home[0],F.home[1],fishes.filter(o=>o!==F&&!o.gone).map(o=>o.p));if(d)F.p.copy(d);F.st='swim';F.y=F.yT=-.9;F.v=.4;}m.visible=m.position.distanceToSquared(camera.position)<8100;/* over 90 m off nobody sees them */
     F.f.addScaledVector(F.p,-F.f.dot(F.p));if(F.f.lengthSq()<1e-6){const[e1]=basisAt(F.p);F.f.copy(e1);}F.f.normalize();
     const bed=groundH(F.p),depth=surf-bed;F.stT+=dt;F.tT-=dt;
     /* wandering: a new gentle course every few seconds; sometimes drift, sometimes dart */

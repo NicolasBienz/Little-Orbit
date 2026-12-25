@@ -99,7 +99,7 @@ window.wzAim=(range=45,cone=.10)=>{const A=A_,rc=WGUN.rc;ndc.set(0,0);rc.setFrom
   A.dir.copy(A.tgt).sub(A.from);A.dist=A.dir.length();A.dir.divideScalar(A.dist||1);return A;};
 /* ================= everything that flies ================= */
 const POOL=[];
-const shot=window.wzShot=o=>{const p=POOL.pop()||{p:V(),v:V(),q:V()};p.k='drop';p.g=5;p.r=.06;p.dmg=0;p.t=0;p.T=2;p.b=0;p.R=0;p.w=null;p.kb=0;p.max=1e9;p.gone=0;p.foe=null;p.hitS=null;p.c=0xffffff;p.trail=0;p.no=null;p.by=0;Object.assign(p,o,{p:p.p.copy(o.p),v:p.v.copy(o.v),q:p.q.copy(o.p)});WZP.L.push(p);return p;};
+const shot=window.wzShot=o=>{const p=POOL.pop()||{p:V(),v:V(),q:V()};p.k='drop';p.g=5;p.r=.06;p.dmg=0;p.t=0;p.T=2;p.b=0;p.R=0;p.w=null;p.kb=0;p.max=1e9;p.gone=0;p.foe=null;p.hitS=null;p.c=0xffffff;p.trail=0;p.no=null;p.by=0;/* used again and again: nothing of the last one may stay (an arrow's place in ENEMIES least of all) */p.api=p.tick=p.E=p.F=p.land=p.dir=null;p.shot=p.stuck=p.kid=p.pierce=0;Object.assign(p,o,{p:p.p.copy(o.p),v:p.v.copy(o.v),q:p.q.copy(o.p)});WZP.L.push(p);return p;};
 /* solid things on the way: the ground and what stands on it */
 const solid=(p,rad)=>{const l=p.length();_u.copy(p).divideScalar(l);const y=l-R,g=groundH(_u);if(y<g+rad)return g>-.3||y<-.35?1:0;if(y<7&&fpBlocked(_u,y)>0)return 2;return 0;};
 /* the first enemy a step from a to b meets */
@@ -147,7 +147,7 @@ function flyTick(dt){const L=WZP.L;for(let i=L.length-1;i>=0;i--){const o=L[i];o
         else{if(o.R)boom(o,o.q.clone(),_u.clone(),null);else{wzBurst(o.q,_u.clone(),{big:o.k==='soap'?.4:.10});if(Math.random()<.3)snd('props-drip',.12,1.4);}end=true;}}
       else if(end&&o.R)boom(o,o.p.clone(),_u.clone(),null);}
     if(o.trail&&!end&&Math.random()<dt*40*o.trail){_a.copy(o.v).multiplyScalar(.12);shot({p:o.p,v:_a,k:'bit',g:9,r:o.r*rnd(.42,.2),T:.4});}}
-   if(end){L.splice(i,1);o.tick=null;o.no=null;o.E=null;if(POOL.length<300)POOL.push(o);}}}
+   if(end){L.splice(i,1);if(o.api){const j=ENEMIES.indexOf(o.api);if(j>=0)ENEMIES.splice(j,1);o.api=null;}o.tick=null;o.no=null;o.E=null;if(POOL.length<300)POOL.push(o);}}}
 const boom=(o,p,u,E)=>{wzBurst(p,u,{r:o.R,dmg:o.dmg*.85,k:o.w,big:o.k==='big'?2.2:1.6,kb:o.kb,skip:E});const g=Math.max(.15,hearK(p,55));snd('props-splash',.95*g,o.k==='big'?.75:1);snd('impact-deep-hard',.45*g,o.k==='big'?1:1.5);WZG.shake=Math.max(WZG.shake,.5*g);if(o.w==='bucket'&&wzLv('bucket')>2&&!o.kid)for(let i=0;i<3;i++){const a=i/3*TAU,[x,y]=basisAt(u);const v=u.clone().multiplyScalar(5).addScaledVector(x,Math.cos(a)*4).addScaledVector(y,S(a)*4);shot({p:p.clone().addScaledVector(u,.3),v,k:'ball',r:.12,dmg:1.6*wzMul(),R:1.9,g:13,T:2,b:0,w:'bucket',kb:1,kid:1,c:0x2f7fd8});}};
 /* ================= drawing it all ================= */
 const TOON_V=`varying vec3 vN;varying vec3 vC;varying vec3 vP;void main(){vec4 p=vec4(position,1.);vec3 n=normal;vC=vec3(1.);
@@ -219,7 +219,7 @@ addEventListener('keyup',e=>{if(e.code!=='KeyQ'||!qd)return;const t=performance.
 addEventListener('blur',()=>{qd=0;if(WZG.wheel)closeW(false);});
 {const s0=hotSelect;hotSelect=function(i){WZG.drawn=false;return s0(i);};const a0=wgAway;wgAway=function(){a0();WZG.drawn=false;};}
 /* ================= every frame ================= */
-const REF=dt=>{const M=wzMax();if(WZG.tank<M*.34)WZG.tank=Math.min(M*.34,WZG.tank+dt*3);/* by a lake or the fountain it fills */if(fp&&!fp.inRocket&&WZG.tank<M-.5&&wzHave().length>1){WZG.wd=(WZG.wd||0)-dt;if(WZG.wd<0){WZG.wd=.25;let n=waterDist(fp.p)<1.6;if(!n&&typeof wzFount==='function')n=wzFount(fp.p);WZG.fill=n;if(n)snd('ck-pour',.35,1.15+.5*WZG.tank/M,0,.3,rnd(.8));}if(WZG.fill)WZG.tank=Math.min(M,WZG.tank+dt*34);}WZG.tank=Math.min(M,WZG.tank);};
+const REF=dt=>{const M=wzMax();/* it fills up by itself: slowly while a weapon is firing, quickly while you rest it or use the finger gun (so you go back and forth between the two) */{const busy=WZG.sel!=='finger'&&(WGUN.hold||WZG.ch>=0);WZG.rst=busy?0:(WZG.rst||0)+dt;WZG.tank=Math.min(M,WZG.tank+dt*M*(WZG.rst>.5?.085:.02));}/* by a lake or the fountain it fills */if(fp&&!fp.inRocket&&WZG.tank<M-.5&&wzHave().length>1){WZG.wd=(WZG.wd||0)-dt;if(WZG.wd<0){WZG.wd=.25;let n=waterDist(fp.p)<1.6;if(!n&&typeof wzFount==='function')n=wzFount(fp.p);WZG.fill=n;if(n)snd('ck-pour',.35,1.15+.5*WZG.tank/M,0,.3,rnd(.8));}if(WZG.fill)WZG.tank=Math.min(M,WZG.tank+dt*34);}WZG.tank=Math.min(M,WZG.tank);};
 {const t0=wgTick;wgTick=function(dt){const G=WZG;G.t+=dt;G.s+=dt;if(!fp){G.drawn=false;}if(G.drawn&&!wgStay())G.drawn=false;if(qd&&!G.wheel&&performance.now()-qd>190&&ok())openW();
   if(profile&&!G.ld){G.ld=1;const S=wzS();if(S.sel&&wzLv(S.sel))G.sel=S.sel;if(S.last)G.last=S.last;}
   t0(dt);const on=wzOn();if(on&&WGUN.vm)WGUN.vm.visible=false;
