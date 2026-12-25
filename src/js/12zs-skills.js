@@ -6,6 +6,9 @@
    the one before it in its branch. House things are always free. profile.xp, profile.skills {id:1} (saved with the
    profile). Items with a .skill only show in the build menu once it's unlocked (avail in 04).
    Skills only unlock abilities and things that do something; walls, stairs, buildings and decorations come with a visit to their planet (the user's rule: 13zz) */
+/* what the skills change, in one place: the game counts with these numbers and the texts show them. jump is speed off the ground (height goes with its square, jumpH in 12v4) */
+var SKX={fire:1.5,aim:2,splash:2,hard:1.5,ball:2,swim:1.5,run:1.25,jump:1.14,warp:2,gather:2,swing:.5,comfy:.5,food:1.25,xp:2,earn:1.2,board:1.3,shop:.75};
+const skP=v=>Math.round(Math.abs(v-1)*100)+'%',skMin=s=>s%60?s+' s':s/60+(s===60?' minute':' minutes'),skEarn=id=>{const d=ITEM_BY[id];return`₵${d.value} every ${d.grow} s`;},skDig=id=>{const d=ITEM_BY[id];return`${d.yield.stone} stone and ₵${d.value} every ${d.grow} s`;};
 var SKILL_TREES=[ /* every skill costs 1 point (the user's rule) */
   /* between Magic and Exploration: open from the first skill of either path */
   {id:'hover',name:'Hoverboard',col:'#7fe0ff',between:['gp','e1'],nodes:[{id:'hb',name:'Hoverboard',cost:1,items:[],prevAny:['gp','e1'],desc:'Lets you craft a hoverboard in your inventory (I): 3 chips and 4 iron. Hold it and click to glide at twice your running speed'}]},
@@ -16,34 +19,34 @@ var SKILL_TREES=[ /* every skill costs 1 point (the user's rule) */
     {id:'fs',name:'Small conveyor belts',cost:1,items:['sbelt','sbturnl','sbturnr'],desc:'Carry plates of food to the table, or into a fridge'}]},
   /* War Zone: the water shot gets better (12y reads these with skillHas) */
   {id:'warzone',name:'War Zone',col:'#d8463a',nodes:[
-    {id:'w1',name:'Quick trigger',cost:1,items:[],icon:'trigger',desc:'Your water shot fires half again as fast',got:'Your water shot fires faster'},
+    {id:'w1',name:'Quick trigger',cost:1,items:[],icon:'trigger',get desc(){return`Your water shot fires ${skP(SKX.fire)} faster`;},got:'Your water shot fires faster'},
     {id:'w2',name:'Lock-on',cost:1,items:[],icon:'lock',desc:'Shots home in on enemies twice as far from the crosshair',got:'Your shots home in on enemies from further off'},
-    {id:'w3',name:'Big splash',cost:1,items:[],icon:'splash',desc:'Bigger drops that also soak every enemy within 2 m of where they burst',got:'Your drops are bigger and splash nearby enemies'},
-    {id:'w4',name:'Pressure nozzle',cost:1,items:[],icon:'gauge',desc:'Shots fly faster and hit 50% harder',got:'Your shots fly faster and hit harder'},
+    {id:'w3',name:'Big splash',cost:1,items:[],icon:'splash',get desc(){return`Bigger drops that also soak every enemy within ${SKX.splash} m of where they burst, for half the damage`;},got:'Your drops are bigger and splash nearby enemies'},
+    {id:'w4',name:'Pressure nozzle',cost:1,items:[],icon:'gauge',get desc(){return`Shots fly faster and hit ${skP(SKX.hard)} harder`;},got:'Your shots fly faster and hit harder'},
     {id:'w5',name:'Cannonball',cost:1,items:[],icon:'triple',desc:'Every shot is one great big drop that hits twice as hard',got:'Your drops are huge and hit twice as hard'}]},
   /* Exploration (Atlantis's branch): you get about faster. Read with skillHas where you swim, run (11), jump (06), fly and unlock worlds (14) */
   {id:'atlantis',name:'Exploration',col:'#3ec8d8',nodes:[
-    {id:'e1',name:'Strong swimmer',cost:1,items:[],icon:'pk_swim',desc:'Under water: you swim half again as fast',got:'You swim faster'},
-    {id:'e2',name:'Trail runner',cost:1,items:[],icon:'pk_run',desc:'Through land: you run 25% faster (hold Shift)',got:'You run faster'},
-    {id:'e3',name:'High jumper',cost:1,items:[],icon:'pk_jump',desc:'You jump 30% higher, double jumps too',got:'You jump higher'},
+    {id:'e1',name:'Strong swimmer',cost:1,items:[],icon:'pk_swim',get desc(){return`Under water: you swim ${skP(SKX.swim)} faster`;},got:'You swim faster'},
+    {id:'e2',name:'Trail runner',cost:1,items:[],icon:'pk_run',get desc(){return`Through land: you run ${skP(SKX.run)} faster (hold Shift)`;},got:'You run faster'},
+    {id:'e3',name:'High jumper',cost:1,items:[],icon:'pk_jump',get desc(){return`You jump ${skP(jumpH(SKX.jump))} higher, double jumps too`;},got:'You jump higher'},
     {id:'e4',name:'Warp cruise',cost:1,items:[],icon:'pk_warp',desc:'Across space: your rocket gets there in half the time',got:'Your rocket flies twice as fast'},
     {id:'e5',name:'World scout',cost:1,items:[],icon:'pk_scout',desc:'One extra world to unlock on the rocket\'s screen',got:'Pick one more world on the rocket\'s screen'}]},
   {id:'factory',name:'Factory',col:'#e0873a',nodes:[
-    {id:'f4',name:'Coal generator',cost:1,items:['fcoalgen'],desc:'Puffs smoke and sells power: ₵12 every 30 s'},
-    {id:'f5',name:'Wind turbine',cost:1,items:['fwind'],desc:'Spins in the wind and sells power: ₵25 every 30 s'}]},
+    {id:'f4',name:'Coal generator',cost:1,items:['fcoalgen'],get desc(){return`Puffs smoke and sells power: ${skEarn('fcoalgen')}`;}},
+    {id:'f5',name:'Wind turbine',cost:1,items:['fwind'],get desc(){return`Spins in the wind and sells power: ${skEarn('fwind')}`;}}]},
   {id:'mining',name:'Resource gathering',col:'#9aa3ad',nodes:[
     {id:'m1',name:'Forager',cost:1,items:[],icon:'forage',desc:'By hand you pick up twice the sticks, small rocks and leaves',got:'You gather twice as much by hand'},
     {id:'m2',name:'Strong arms',cost:1,items:[],icon:'arms',desc:'Swinging the axe or pickaxe takes half the stamina',got:'Swinging tires you half as much'},
-    {id:'m4',name:'Drill rig',cost:1,items:['mdrill'],desc:'Drills by itself: 1 stone and ₵4 every 20 s'},
-    {id:'m5',name:'Excavator',cost:1,items:['mexcav'],desc:'Digs by itself: 3 stone and ₵10 every 20 s'}]},
+    {id:'m4',name:'Drill rig',cost:1,items:['mdrill'],get desc(){return`Drills by itself: ${skDig('mdrill')}`;}},
+    {id:'m5',name:'Excavator',cost:1,items:['mexcav'],get desc(){return`Digs by itself: ${skDig('mexcav')}`;}}]},
   {id:'magic',name:'Magic',col:'#a77bf0',nodes:[
-    {id:'gp',name:'Potions level 1',cost:1,items:[],icon:'potion',desc:'Brew healing potions (60 health at once) and extra health potions (50 more health for 3 minutes)',got:'You can brew potions now: craft them in your inventory (I)'},
-    {id:'gp2',name:'Potions level 2',cost:1,items:[],icon:'potion2',desc:'Brew swift potions (25% faster for 2 minutes) and moon potions (jump 30% higher for 2 minutes)',got:'You can brew swift potions and moon potions now (I)'},
+    {id:'gp',name:'Potions level 1',cost:1,items:[],icon:'potion',get desc(){return`Brew healing potions (${POTION_HP} health at once) and extra health potions (${BUFFS.vigor.hp} more health for ${skMin(BUFFS.vigor.t)})`;},got:'You can brew potions now: craft them in your inventory (I)'},
+    {id:'gp2',name:'Potions level 2',cost:1,items:[],icon:'potion2',get desc(){return`Brew swift potions (${skP(BUFFS.swift.speed)} faster for ${skMin(BUFFS.swift.t)}) and moon potions (jump ${skP(jumpH(BUFFS.moonlegs.jump))} higher for ${skMin(BUFFS.moonlegs.t)})`;},got:'You can brew swift potions and moon potions now (I)'},
     {id:'g5',name:'Teleporter pads',cost:1,items:['gtele'],desc:'Stand on one and right click: you appear at another on the planet. Each use takes 1,000 energy, made by spare electricity'},
     {id:'gp3',name:'Potions level 3',cost:1,items:[],icon:'potion3',desc:'Brew might potions (hit twice as hard), stone potions (half the damage) and lucky potions (twice the loot)',got:'You can brew might, stone and lucky potions now (I)'}]},
   {id:'cartoon',name:'Roleplaying',col:'#f2f2f2',nodes:[
     {id:'c1',name:'Easygoing',cost:1,items:[],icon:'easy',desc:'Your comfort bar goes down half as fast',got:'You stay comfortable for longer'},
-    {id:'c2',name:'Good eater',cost:1,items:[],icon:'eater',desc:'All food fills you 25% more',got:'Food fills you more'},
+    {id:'c2',name:'Good eater',cost:1,items:[],icon:'eater',get desc(){return`All food fills you ${skP(SKX.food)} more`;},got:'Food fills you more'},
     {id:'c4',name:'Spring pad',cost:1,items:['cspring'],desc:'Step on it and it boings you high into the air'}]}];
 var SKILL_BY={};for(const T of SKILL_TREES)T.nodes.forEach((n,i)=>{n.tree=T;n.prev=i?T.nodes[i-1].id:null;SKILL_BY[n.id]=n;});
 function skillHas(id){if(typeof profile!=='undefined'&&profile&&profile.skV!==2)skillFix();if(crFree()&&SKILL_BY[id])return true;if(SKILL_BY[id]&&psWhole(SKILL_BY[id].tree.id))return true;return !!(typeof profile!=='undefined'&&profile&&profile.skills&&profile.skills[id]);}
@@ -109,7 +112,7 @@ function xpGain(n){if(CREATIVE||!profile||!(n>0))return;/* creative mode has eve
 /* XP from building: things added since the last save of this planet (not when moving or selling) */
 var XPB={st:null,n:0};
 function xpBuildCheck(){if(!state||state.visit&&state.visit!=='nhome'&&state.visit!=='store')return;const n=Object.keys(state.items||{}).length+Object.keys(state.walls||{}).length+Object.keys(state.floors||{}).length+Object.keys(state.lots||{}).length;
-  if(XPB.st!==state){XPB.st=state;XPB.n=n;return;}if(n>XPB.n)xpGain(Math.min(30,2*(n-XPB.n))*(skillHas('x1')?2:1));XPB.n=Math.max(XPB.n,n);}
+  if(XPB.st!==state){XPB.st=state;XPB.n=n;return;}if(n>XPB.n)xpGain(Math.min(45,3*(n-XPB.n))*(skillHas('x1')?SKX.xp:1));XPB.n=Math.max(XPB.n,n);}
 /* the old saves: Inkwell's cartoon builds were unlocked by visiting it; keep them unlocked, free */
 function skillMigrate(){if(!profile)return;profile.skills=profile.skills||{};if(profile.skV!==2)skillFix();}
 /* once a save, when the tree changed: every skill became 1 point; Home cooking (k1) and what the businesses (k2..k5) taught became Food level 1..3 (fd1..fd3), Rune ward (g3) Potions level 2, Lasting magic (g1) went.
@@ -315,7 +318,7 @@ function skOpen(){if(intro||!profile)return;skillMigrate();const el=skEl();el.hi
 function skClose(){const el=$('skills');if(!el||el.hidden)return;el.hidden=true;const t=$('skTip');if(t)t.hidden=true;canvas.focus();}
 addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;const el=$('skills'),open=el&&!el.hidden;
   if(e.code==='Escape'&&open){e.preventDefault();e.stopImmediatePropagation();skClose();return;}
-  if(e.code==='KeyK'&&!e.ctrlKey&&!e.metaKey&&!intro&&$('title').hidden&&(open||!document.body.classList.contains('inrplay')/* on stage in Inkwell K is a note */)){if(!open&&useSmall())return;/* not on top of a thing's small panel (13zy-use-aim) */e.preventDefault();e.stopImmediatePropagation();open?skClose():skOpen();}},true);
+  if(e.code==='KeyK'&&!e.ctrlKey&&!e.metaKey&&!intro&&$('title').hidden){if(!open&&useSmall())return;/* not on top of a thing's small panel (13zy-use-aim) */e.preventDefault();e.stopImmediatePropagation();open?skClose():skOpen();}},true);
 /* the little level badge by the credits */
 function skHud(){let b=$('skHud');if(!b){b=document.createElement('button');b.id='skHud';b.title='Skill tree (K)';b.onclick=()=>skOpen();document.body.appendChild(b);}
   if(!profile)return;xpFix();const{L,into,need}=xpLevel(profile.xp||0),pts=skillPoints(),R=String(L);

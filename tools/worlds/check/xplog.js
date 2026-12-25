@@ -1,0 +1,4 @@
+/* setup file for the test players (tools/worlds/<world>/play.py WEBPORT minutes out.txt tools/worlds/check/xplog.js): every five minutes of play one line "XP ..." in out.txt: XP so far, per minute, and which function gave it */
+{const L=window.XPL={n:0,by:{},t0:null,next:300};const g0=xpGain;xpGain=function(n){if(n>0){const st=(new Error().stack||'').split('\n').slice(2,7).map(s=>(s.match(/at (?:Object\.|window\.)?([\w.$]+)/)||[])[1]).filter(s=>s&&!/^(xpGain|xpKill|eval|Array)/.test(s))[0]||'?';L.n+=n;L.by[st]=(L.by[st]||0)+Math.round(n);}return g0(n);};
+ const f0=questTick;questTick=function(dt){f0(dt);const t=clock.elapsedTime;if(L.t0==null)L.t0=t;const s=t-L.t0;if(s>=L.next){L.next+=300;console.error('XP '+Math.round(s/60)+' min: '+Math.round(L.n)+' = '+(L.n/s*60).toFixed(1)+' a minute '+JSON.stringify(L.by));}};}
+'xplog'

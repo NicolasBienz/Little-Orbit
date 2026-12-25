@@ -10,7 +10,7 @@ const WZ_RQ=window.WZ_RQ=[1,2,2,3,3,4,4,5,7];window.wzOpen=i=>CREATIVE||PW.rank(
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),S=Math.sin,CS=Math.cos,TAU=Math.PI*2,_a=V(),_b=V(),_c=V(),_u=V(),_x=V(),_z=V(),_m=new THREE.Matrix4(),rnd=(a=1,b=0)=>b+Math.random()*(a-b),pick=L=>L[Math.floor(Math.random()*L.length)],snd=(...a)=>wzFoeSnd(...a);
 const F=window.wzF=()=>{const Q=PW.S('sparta');return Q.f||(Q.f={t:0,l:{},k:0});};
-window.wzPlaceLv=i=>1+i+3*(F().k||0);
+window.wzPlaceLv=i=>1+i+3*Math.min(8,F().k||0);
 window.wzMine=i=>i<F().t&&!F().l[WZR[i].id];
 const W=(P,x,z,y=0)=>wzAt(P.d,P.h,-x,z).multiplyScalar(R+y),D=(P,x,z)=>wzAt(P.d,P.h,-x,z);window.wzIn=D;
 const near=(P,q)=>wzDist(P.d,q);
@@ -105,7 +105,7 @@ window.wzFrontTick=(dt,me,C)=>{WF.t+=dt;const f=F(),T=f.t;if(me)reinforce(dt,me)
   if(!me)return hud();
   /* walked into the next place? */if(!WF.m&&!WF.arena){const P=WF.P[T]&&T<WZR.length?WF.P[T]:null,q=WF.att?WF.P[WF.att.i]:null,l=WF.P.find((P,i)=>i<T&&f.l[P.id]&&wzDist(P.d,me)<P.r+10);if(q&&wzDist(q.d,me)<q.r+16)begin(q,DEF);else if(l)begin(l,RET);else if(P&&!wzOpen(P.i)&&!SP.fight){/* not yet: you're told when you stand before it */if(wzDist(P.d,me)<P.r+16&&!(WF.nt>WF.t)){WF.nt=WF.t+45;toast(P.n+': rank '+WZ_RQ[P.i]+' first');}}else if(P){const d=wzDist(P.d,me);if(d<P.r+(P.id==='gate'?34:P.id==='ring'?10:13)||d<P.r+46&&P.id!=='temple'&&WZ.Q.some(Q=>Q.reg===P.i&&Q.mode==='fight'))begin(P,P.M);}}
   const M=WF.m;if(M){const P=M.P,d=wzDist(P.d,me);M.t+=dt;if(!M.st0){M.st0=1;}if(d>P.r+62&&!(P.id==='fort'||P.id==='gate')||d>P.r+110){M.away=(M.away||0)+dt;}else M.away=0;/* knocked out isn't given up: what you did stays done, they wait four minutes for you */if(VIT.down)M.ko=1;else if(M.ko&&d<P.r+10)M.ko=0;if(M.away>(M.ko?240:25)){stop(false);toast(P.n+' is still theirs');return;}let won=0;try{won=M.K.tick(P,M,dt,C);}catch(e){if(!M.err){M.err=1;console.error(e);}}if(won)win();}
-  /* a counter-attack now and then */if(!WF.att&&!WF.m&&!WF.arena&&T>1&&(f.na=(f.na??700)-dt)<0){const L=WF.P.filter((P,i)=>i<Math.min(T,7)&&wzMine(i));f.na=900+Math.random()*500;if(L.length>1){const P=pick(L.slice(-3));attack(P);}}
+  /* a counter-attack now and then */if(!WF.att&&!WF.m&&!WF.arena&&!f.pe&&T>1&&(f.na=(f.na??700)-dt)<0){const L=WF.P.filter((P,i)=>i<Math.min(T,7)&&wzMine(i));f.na=900+Math.random()*500;if(L.length>1){const P=pick(L.slice(-3));attack(P);}}
   if(WF.att&&!(M&&M.K===DEF)){WF.att.t-=dt;if(WF.att.t<=0){const P=WF.P[WF.att.i];f.l[P.id]=1;WF.att=null;PW.save();toast(P.n+' is lost. Win it back!');for(const E of[...SP.list])if(E.ally&&E.reg===P.i)wzRemove(E);const q=WZR[P.i];P.G=q.G.slice(0,2);garrison(P);}}
   hud();};
 const arm=(s,Z,g)=>{const y=s.clone().multiplyScalar(R+1.80).addScaledVector(Z,.5);_x.crossVectors(s,Z).normalize();_m.makeBasis(_x,s,Z);_m.multiply(new THREE.Matrix4().makeRotationX(-g));_m.setPosition(y);wzPut('flarm',_m);};
@@ -116,7 +116,7 @@ const DEF={t:'Hold it',start(P,M){M.n=0;M.L=[];},tick(P,M,dt){const alive=M.L.re
 const begin=(P,K)=>{const M=WF.m={P,K,t:0,e0:WZ.earn||0,h0:0};WF.locks=[];if(K.start)K.start(P,M);PW.card({t:K===DEF?'Counter-attack':K===RET?'Lost ground':'The front',n:P.n,sub:K.t,ic:wzIc(P.ic),secs:2.6});snd(null,'impact-deep-hard',.8,.9);snd(null,'impact-deep-hard',.8,1.1,1,.25);};
 const stop=won=>{const M=WF.m;if(!M)return;if(M.K.end)M.K.end(M.P,M,won);WF.m=null;PW.hud(null);hs='';if(!won&&M.K===DEF)WF.att=null;};
 const win=()=>{const M=WF.m,P=M.P,f=F(),first=M.K===P.M,lv=P.lv;stop(true);const mul=(M.bonus||1)*(first?1:.45),cr=Math.round(320*(1+.38*(lv-1))*mul/10)*10,pts=Math.round(45*(1+.42*(lv-1))*mul);if(first){f.t=Math.max(f.t,P.i+1);}delete f.l[P.id];WF.att=null;f.na=700+Math.random()*400;PW.save();
-  PW.count('sparta','won');PW.count('sparta','w_'+(M.K===DEF?'def':P.id));if(WF.fl)WF.fl[P.i]=1;PW.give({cr,pts},'sparta',fp.p.clone().multiplyScalar(R+1.8));xpGain(Math.round(cr*.1));heal(30);WZG.tank=wzMax();PW.card({t:M.K===DEF?'Held':'Taken',n:P.n,gets:[...(CREATIVE?[]:['₵'+fmt(cr),'+'+pts]),...(M.bonus?['Nobody saw you']:[]),...(first&&P.id!=='ring'?['Thrower','Water and bread']:[])],ic:wzIc(P.ic),big:1});
+  PW.count('sparta','won');PW.count('sparta','w_'+(M.K===DEF?'def':P.id));if(WF.fl)WF.fl[P.i]=1;PW.give({cr,pts},'sparta',fp.p.clone().multiplyScalar(R+1.8));xpGain(40);heal(30);WZG.tank=wzMax();PW.card({t:M.K===DEF?'Held':'Taken',n:P.n,gets:[...(CREATIVE?[]:['₵'+fmt(cr),'+'+pts]),...(M.bonus?['Nobody saw you']:[]),...(first&&P.id!=='ring'?['Thrower','Water and bread']:[])],ic:wzIc(P.ic),big:1});
   /* whoever is left runs; two of yours move in */for(const Q of[...WZ.Q])if(Q.reg===P.i){const L=Q.m.filter(E=>!E.dead);if(L.length){wzRout(Q,L);Q.T=99;setTimeout(()=>wzDisband(Q),9000);}}for(const E of[...SP.list])if(E.reg===P.i&&E.role==='dog'&&!E.dead)wzEndThing(E,{});if(P.id!=='ring'){setTimeout(()=>{if(SP.live&&wzMine(P.i))guards(P);},3000);spots();}
   WZ.emit('taken',P,M,first);};
 window.wzWinNow=win;window.wzBegin=begin;window.wzStop=stop;

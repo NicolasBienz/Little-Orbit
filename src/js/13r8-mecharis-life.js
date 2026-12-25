@@ -40,7 +40,7 @@ function mcrDodge(N){let o=0;const f=N.wd;if(!f)return 0;const see=(p,r,me)=>{_m
 const mcrMe=(v=new THREE.Vector3())=>v.copy(fp.p).multiplyScalar(R+(fp.y||0)),mcrT0=()=>MCLIFE.t;
 /* ---- the clock, the parts of the day ---- */
 function mcrClock(){return MEC.dayDev!=null?MEC.dayDev:bolClock()[0];}
-const mcrHour=(c=mcrClock())=>c<.225?'work':c<.30?'lunch':c<.47?'work':c<.68?'eve':c<.97?'night':'wake';
+const mcrHour=(c=mcrClock())=>/* a party (13r8d) */MCLIFE.fest>0?'eve':c<.225?'work':c<.30?'lunch':c<.47?'work':c<.68?'eve':c<.97?'night':'wake';
 /* ================= who does what ================= */
 const mcrRnd=(a,b)=>a+(b-a)*Math.random(),mcrPick=L=>L[Math.floor(Math.random()*L.length)],sitOk=N=>N.D.base==='legs'&&N.D.hip<.7;
 /* sits on a spot, or stands beside it if he has no legs to sit with */

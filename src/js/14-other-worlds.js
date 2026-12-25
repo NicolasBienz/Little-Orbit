@@ -353,7 +353,7 @@ function flightCam(dt){const F=flight,M=F.mini;if(F.debris){debrisCam(F,dt);retu
   if(M.matrixWorldAutoUpdate)M.updateMatrixWorld(true);const Rf=M.userData.R,landW=M.localToWorld(F.landD.clone().multiplyScalar(Rf+landY(F.landD,F.dst)+.8));
   /* the route: straight up off this planet, round it if the other one is behind it, then straight down onto the landing spot (12l) */
   if(!F.path){const o0=keepOut(new V3(),R),o1=keepOut(M.position,Rf),sky=skyBalls(F.from,F.dest);F.path=safePath(F.eye,landW,[o0,o1,...sky],o0,o1);F.plan=[[new V3(),R+1.5],[M.position.clone(),Rf+1.5],...sky.map(o=>[o.c,o.R0*1.02+1.5])];
-    F.L=F.path.getLength();F.dur=FLIGHT_SEC;/* Warp cruise (12zs) */if(skillHas('e4'))F.dur*=.5;}
+    F.L=F.path.getLength();F.dur=FLIGHT_SEC;/* Warp cruise (12zs) */if(skillHas('e4'))F.dur/=SKX.warp;}
   F.t=Math.min(1,F.t+dt/F.dur);/* the engine: full power lifting off, eased back cruising, a landing burn coming in */try{rengSet(F.t<.15?1:F.t<.25?1-(F.t-.15)*3.5:F.t<.78?.65:F.t<.86?.65+(F.t-.78)*3.5:.93,.4);}catch(e){}const k=flightK(F.t,F.L);
   const p=F.path.getPointAt(k);
   domeCam(F,dt,p,k);if(FLY.on)flyHere();

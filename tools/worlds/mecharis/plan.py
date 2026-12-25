@@ -62,12 +62,17 @@ def slots(n):
 def recs():
     return json.loads(ev("JSON.stringify(Object.entries(MCF_REC).flatMap(([k,L])=>L.filter(r=>r.ok()&&!r.alt).map(r=>({k,id:r.id,g:facGood(r),need:r.need,out:mcfPer(r),t:MCF_GOODS[facGood(r)].tier,r:r.r,w:FAC_GOODS[facGood(r)].w}))))"))
 def loader(i,j,g):
-    build(False)
-    for _ in range(3):
-        if at(mach(i,j),'loads',1.8):
-            wait(.8);css(f'#facPanel [data-f="{g}"]');wait(.4)
-            if ev(f"(()=>{{const N=[...FAC.nodes.values()].find(N=>N.kind==='loader'&&Math.hypot(itemC(N.rec)[0]-{i},itemC(N.rec)[1]-{j})<.12);return N?N.rec.res:'';}})()")==g:return True
-    note(f'COULD NOT SET the loader at {i:.2f},{j:.2f} to {g}');return False
+    """clicked in the build view: its menu has a list of goods"""
+    build();K.press('Escape');wait(.3)
+    res=lambda:ev(f"(()=>{{const N=[...FAC.nodes.values()].find(N=>N.kind==='loader'&&Math.hypot(itemC(N.rec)[0]-{i},itemC(N.rec)[1]-{j})<.3);return N?N.rec.res||'':'?';}})()")
+    for y in(10,4,18):
+        a,b=px(i,j);click(a,b-y);wait(.5);e=G.query_selector('#popB select[data-q="res"]')
+        if e and e.is_visible():
+            try:e.select_option(g,timeout=2000)
+            except Exception as x:note('no '+g+' in the list')
+            wait(.8);ok=res()==g;K.press('Escape');wait(.3)
+            if ok:return True
+    note(f'COULD NOT SET the loader at {i:.2f},{j:.2f} to {g} (is {res()})');shot(f'load{int(T)}');return False
 def cell(kind,rid,need,g):
     global fails
     i,j=SLOTS.pop(0);name=ev(f"MCM['m'+'{ {'smelt':'smelt','press':'press','assem':'assem','refine':'refine','bench':'bench'}[kind] }'].n");t0=T;L=list(need)
@@ -90,7 +95,7 @@ def raw(g):
 def outlet(g):
     i,j=SLOTS[0];SOUT.append(g);k=len(SOUT)-1
     if k%6==0:OUTS.append(SLOTS.pop(0))
-    i,j=OUTS[-1];x=i-1.333+(k%2)*2;y=j-.5+(k%6//2)*.5
+    i,j=OUTS[-1];x=i-1.333+(k%2)*2;y=j+((k%6)//2-1)*.667
     build();put('Machines on belts','Loader',x,y);put('Machines on belts','Sell box',x+1,y);belt((x,y),(x+1,y));loader(x,y,g);SOLD.add(g);note('sells '+g)
 SOUT=[];OUTS=[]
 def grow():
@@ -106,6 +111,8 @@ def grow():
     if pw[1]+2>pw[0] and c>=2400:
         if 'coal' not in RAW:raw('coal');return 'ore coal'
         power();return 'power'
+    for g in sorted(STORED,key=lambda g:-ev(f"FAC_GOODS['{g}'].w")):
+        if g not in SOLD and bag(g)>150 and c>=300:outlet(g);return 'outlet '+g
     want=[]
     for r in sorted(R,key=lambda r:(r['r'],r['t'])):
         if r['g'] not in have:want.append((0,r))
@@ -117,19 +124,17 @@ def grow():
     for o in ORES:
         if ((use.get(o) or any(o in r['need'] for _,r in want)) and o not in RAW) or (use.get(o) and bag(o)<5 and o in RAW and rnd.random()<.3):
             if c>=1300 and ev(f"mcfOpen(MCF_GOODS['{o}'].r)"):raw(o);return 'ore '+o
+    nx=json.loads(ev('JSON.stringify(mcfNextPlot()[1]||{})'));want.sort(key=lambda q:0 if q[1]['g'] in nx and q[1]['g'] not in have else 1)
+    if len(SLOTS)<3 and any(g not in have for g in nx):want=[q for q in want if q[1]['g'] in nx]or want
     for p,r in want:
         miss=[k for k in r['need'] if k not in have and k not in RAW]
         if miss:continue
         if c>=KIND[r['k']][1]+150*len(r['need'])+520:cell(r['k'],r['id'],r['need'],r['g']);return 'cell '+r['g']
         return None
-    for g in sorted(STORED,key=lambda g:-ev(f"FAC_GOODS['{g}'].w")):
-        if g not in SOLD and bag(g)>90 and c>=500:outlet(g);return 'outlet '+g
     r=max((r for r in R),key=lambda r:r['w'],default=None)
     if r and c>=4*KIND[r['k']][1]+2000:cell(r['k'],r['id'],r['need'],r['g']);return 'more '+r['g']
     return None
-def main():
-    global STEPS
-    wait(3)
+def begin():
     while ev('mcrS().st|0')<2 and T<600:
         if ev('dlg?1:0')==1:talk('build|visit');continue
         if go({'d':RIV,'stop':3.2,'flat':1},20)=='there':wait(1)
@@ -140,6 +145,9 @@ def main():
     at("mcfDir(MCFD[Object.keys(mcfS().ex)[0]])",'belt',3.4);at(mach(10.5,18.5),'ends here',2.4)
     build();put('Power','Mainspring motor',10.5,22.2);SPR.append((10.5,22.2));build(False);at(mach(10.5,22.2),'wind',2.2)
     build();put('Works','Smelter',13.5,20.5);belt((10.5,18.4),(13.5,20.4));put('Machines on belts','Sell box',13.5,23.17);belt((13.5,20.4),(13.5,23.1));build(False);shot('line');MADE.add('ibar');note('first line stands')
+def main():
+    wait(3)
+    if not SAVE:begin()
     idle=0;LC=[0]
     while True:
         wind();s=STEPS[0] if STEPS else None

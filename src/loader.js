@@ -32,10 +32,15 @@ window.ASSET=(()=>{
   async function unpack(url,k,zip){const P=await(packs[url]=packs[url]||get(url).then(r=>r.json()).catch(e=>{delete packs[url];throw e;}));const u=bin(P[k]);delete P[k];return zip?new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():u.buffer;}
   async function fetchIt(k){const[url,size,packed]=LIST[k];for(let n=0;;n++){try{const b=packed?await unpack(url,k,packed===2):await(await get(url)).arrayBuffer();if(b.byteLength!==size)throw new Error('only part of '+url+' arrived');return b;}
     catch(e){if(n>=3)throw e;await sleep(400*Math.pow(3,n));}}}
-  function pump(){while(busy<AT_ONCE&&queue.length){const j=queue.shift();busy++;fetchIt(j.k).then(b=>{got[j.k]=b;j.ok(b);},e=>{delete jobs[j.k];j.no(e);}).finally(()=>{busy--;pump();});}}
-  function load(k,back){if(!LIST[k])return Promise.reject(new Error('no such file: '+k));if(got[k])return Promise.resolve(got[k]);
-    const J=jobs[k];if(J){if(!back){const i=queue.indexOf(J);if(i>0)queue.unshift(queue.splice(i,1)[0]);}return J.p;}
-    const j=jobs[k]={k};j.p=new Promise((ok,no)=>{j.ok=ok;j.no=no;});back?queue.push(j):queue.unshift(j);pump();return j.p;}
+  /* who goes first (back): 0 = somebody waits for it · 1 = wanted soon (what Play and your planet need, then pictures on the screen) · 2 = the rest, quietly, two at a time. None is begun while something more urgent is under way, or they'd share the line */
+  const under=[0,0,0];
+  function pump(){while(busy<AT_ONCE&&queue.length){const b=queue[0].back;if(b&&under[0]||b>1&&(under[1]||under[2]>1))return;const j=queue.shift();j.lv=b;under[b]++;busy++;fetchIt(j.k).then(b=>{got[j.k]=b;j.ok(b);},e=>{delete jobs[j.k];j.no(e);}).finally(()=>{busy--;under[j.lv]--;pump();});}}
+  const line=j=>{let i=0;while(i<queue.length&&queue[i].back<=j.back)i++;queue.splice(i,0,j);};
+  function load(k,back=0){if(!LIST[k])return Promise.reject(new Error('no such file: '+k));if(got[k])return Promise.resolve(got[k]);
+    const J=jobs[k];if(J){if(back<J.back){J.back=back;const i=queue.indexOf(J);if(i>=0){queue.splice(i,1);line(J);pump();}else if(J.lv>back){under[J.lv]--;under[J.lv=back]++;}}return J.p;}
+    const j=jobs[k]={k,back};j.p=new Promise((ok,no)=>{j.ok=ok;j.no=no;});line(j);pump();return j.p;}
+  /* a whole group, unless the start has read it already */
+  const group=(f,back)=>{for(const[,k]of Object.keys(LIST).map(k=>[ORDER.indexOf(need(k)),k]).filter(e=>f(ORDER[e[0]],e[0])).sort((a,b)=>a[0]-b[0]))if(!got[k]&&!jobs[k]&&!used[k])load(k,back).catch(e=>console.warn(e.message));};
   const free=k=>{delete got[k];delete jobs[k];used[k]=1;};
   const kind=k=>k.slice(0,k.indexOf('/')),names=t=>Object.keys(LIST).filter(k=>kind(k)===t).map(k=>k.slice(t.length+1));
   /* pictures that aren't here yet: DOT+name stands for one (see uri above) */
@@ -43,7 +48,7 @@ window.ASSET=(()=>{
   function uri(n){const k='img/'+n;if(uris[n]!==undefined)return uris[n];if(!got[k]){if(!LIST[k])return'';when(n,u=>sweep(n,u));return DOT+n;}const u=new Uint8Array(got[k]);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));
       free(k);return uris[n]='data:image/webp;base64,'+btoa(s);}
   function when(n,f){const k='img/'+n,W=waits[n];if(W){W.push(f);return;}if(!LIST[k]||uris[n]!==undefined||got[k]){f(uri(n));return;}waits[n]=[f];
-    const ask=()=>load(k).then(()=>{const u=uri(n);for(const g of waits[n].splice(0))try{g(u);}catch(e){console.error(e);}delete waits[n];},e=>{console.warn(e.message);setTimeout(ask,8000);});ask();}
+    const ask=()=>load(k,1).then(()=>{const u=uri(n);for(const g of waits[n].splice(0))try{g(u);}catch(e){console.error(e);}delete waits[n];},e=>{console.warn(e.message);setTimeout(ask,8000);});ask();}
   const owe=n=>{if(uris[n]!==undefined)delete uris[n];if(!waits[n])waits[n]=[u=>sweep(n,u)];return DOT+n;},give=(n,u)=>{uris[n]=u;const W=waits[n]||[];delete waits[n];for(const g of W)try{g(u);}catch(e){console.error(e);}};
   const turn=(e,a,n)=>when(n,u=>{const v=e.getAttribute(a);if(v&&v.includes(DOT+n))e.setAttribute(a,v.replace(DOT+n,u));});
   function sweep(n,u){for(const a of['src','href','style'])for(const e of document.querySelectorAll('['+a+'*="#pic='+n+'"]')){const v=e.getAttribute(a),w=v.split(DOT+n).join(u);/* not a longer name */if(w!==v&&!/^[\w-]/.test(v.split(DOT+n)[1]))e.setAttribute(a,w);}}
@@ -53,10 +58,10 @@ window.ASSET=(()=>{
     async start(){const must=Object.keys(LIST).filter(k=>need(k)==='start');for(const k of must){const u=LIST[k][0];if(!(u in here)){here[u]=0;sum+=SIZE[u]||LIST[k][1];}}
       const font=Promise.race([Promise.all([document.fonts.load('600 16px Fredoka'),document.fonts.load('16px "Orbit Icons"','📍')]).catch(()=>{}),sleep(4000)]);
       await Promise.all(must.map(k=>load(k,1)));await font;for(const u in here)delete here[u];},
-    async code(){const k='code/game';if(!LIST[k])return import('./game.js');const b=got[k]||await load(k);free(k);const u=URL.createObjectURL(new Blob([b],{type:'text/javascript'}));
+    async code(){const k='code/game';if(!LIST[k])return import('./game.js');const b=got[k]||await load(k);free(k);/* the line is free while the code starts: what Play needs, before the pictures the page will ask for */group(g=>g==='play'||g==='things',1);const u=URL.createObjectURL(new Blob([b],{type:'text/javascript'}));
       try{return await import(u);}catch(e){if(!/module/i.test(e.message)||!/fetch|load|import/i.test(e.message))throw e;/* a page that may not run code from a blob: the same as a script of the page itself */
         return new Promise((ok,no)=>{const s=document.createElement('script'),end=f=>x=>{removeEventListener('error',bad);f(x);},bad=end(x=>no(x.error||new Error(x.message)));ASSET.ran=end(ok);addEventListener('error',bad);s.type='module';s.textContent=new TextDecoder().decode(b)+'\n;ASSET.ran();';document.head.append(s);});}
       finally{URL.revokeObjectURL(u);}},
-    rest(){for(const[,k]of Object.keys(LIST).map(k=>[ORDER.indexOf(need(k)),k]).filter(e=>e[0]<ORDER.indexOf('floor')).sort((a,b)=>a[0]-b[0]))if(!got[k]&&!jobs[k]&&!used[k]/* what the start has read already isn't fetched again */)load(k,1).catch(e=>console.warn(e.message));},
+    rest(){group((g,i)=>i<ORDER.indexOf('floor'),2);},
     fail(e){console.error(e);ASSET.failed=e;say(e.inGame?'Something went wrong while starting Little Orbit. Reload the page to try again. ('+e.message+')':location.protocol==='file:'?'Little Orbit can’t start from a double-clicked file. Run “python3 -m http.server” in its folder and open localhost:8000':'Little Orbit couldn’t load. Check your connection and reload the page.');}};
 })();

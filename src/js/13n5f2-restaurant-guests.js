@@ -11,7 +11,7 @@
    · The staff's cooks make a batch of up to RSL_BATCH from the lot's own fridges and crates, never from his bag; the rest goes in the fridge. He himself cooks by hand, from his bag (kcCook).
    A dish is on the card while there's a plate of it, or all it takes, less what's wanted already (rslCan, RSL.due).
    With RST_LOT on: a room labelled Diner (rmLot, 13n5f0) is one from then on; closed until he opens it. */
-var RSL_TILL=['mgdiner'],RSL_ROLES=['cashier','cook','waiter','dish'],RSL_MAX={cook:2,waiter:2,cashier:1,dish:1},RSL_MOST=6,RSL_BATCH=6,rslTick,rslStart,rslStop,rslSave,rslOpenSet,rslPrice,rslPriceSet,rslCan,rslStaff,rslCost,rslUnlock,rslMenuAll,rslStars,rstDev,rslHist,rslWorth,dishBuff,rslWish,rslPlates;
+var RSL_TILL=['mgdiner'],RSL_ROLES=['cashier','cook','waiter','dish'],RSL_MAX={cook:2,waiter:2,cashier:1,dish:1},RSL_MOST=6,RSL_BATCH=8,rslTick,rslStart,rslStop,rslSave,rslOpenSet,rslPrice,rslPriceSet,rslCan,rslStaff,rslCost,rslUnlock,rslMenuAll,rslStars,rstDev,rslHist,rslWorth,dishBuff,rslWish,rslPlates;
 {
 const F_=['L','n','tex','im','ink','data','lv','root'],_v=new THREE.Vector3(),_q=new THREE.Quaternion(),_X=new THREE.Vector3(1,0,0),_Z=new THREE.Vector3(0,0,1);
 /* f with this restaurant's people in PPL's place */
@@ -21,7 +21,7 @@ RSL.mine=mine;
 const today=()=>{const d=new Date();return d.getFullYear()*372+d.getMonth()*31+d.getDate();};
 rslSave=(w=here())=>{const A=profile.rst=profile.rst||{},S=A[w]=A[w]||{};S.price=S.price||{};S.off=S.off||{};S.staff=S.staff||{};S.hist=S.hist||[];S.tot=S.tot||{served:0,takings:0};if(!S.day||S.day.d!==today()){if(S.day&&S.day.guests)S.yest=S.day;S.day={d:today(),guests:0,served:0,lost:0,takings:0,tips:0};}return S;};
 const store=()=>{RSL.sv=2;};/* written within 2 s */
-rslStars=(S=rslSave())=>{const h=S.hist;return h.length?h.reduce((a,b)=>a+b,0)/h.length:3;};
+rslStars=(S=rslSave())=>{const h=S.hist;return h.length?Math.min(/* not five before the critics' evening (13n5f5) */S.eve||S.goal&&S.goal.s5?5:4.7,h.reduce((a,b)=>a+b,0)/h.length):3;};
 rslHist=s=>{const h=rslSave().hist;h.push(Math.max(0,Math.min(5,s)));while(h.length>20)h.shift();store();};
 /* ================= the card ================= */
 const REC=id=>RECIPES.find(r=>r.id===id);
@@ -45,12 +45,14 @@ rslPlates=(S=rslSave(),V=RSL.V)=>platesOf(S,V);
 /* where they stand: one entry a fridge or station of the room */
 function srcs(V){const L=[],on=new Set();for(const c of V.cook||[]){if(!c.cold||on.has(c.key))continue;on.add(c.key);const r=state.items[c.key];if(!r)continue;const s=stkOf(r);if(s&&!s.hid&&stkN(s))L.push({c,F:s,stk:1});if(FR_BOX[r.type]){const F=frOf(r.fid);if(F)L.push({c,F});}}return L;}
 RSL.srcs=()=>RSL.V?srcs(RSL.V):[];
-const poss=(id,M)=>{if(CREATIVE)return 99;let n=99;for(const k in PLATES[id].need)n=Math.min(n,Math.floor(Math.max(0,M[k]||0)/PLATES[id].need[k]));return n;};
+const poss=(id,M)=>{if(CREATIVE)return 99;let n=99;for(const k in PLATES[id].need)n=Math.min(n,Math.floor(Math.max(0,M[k]||0)/PLATES[id].need[k]));return Math.min(99,n*KCB.SET);};
+/* what other orders will use up: whole sets of ingredients (12v8c), and what's left of a set is there for the next */
+const using=(L,M,P)=>{const C={};for(const id of L)C[id]=(C[id]||0)+1;for(const id in C){const n=C[id],s=KCB.sets(n);if(P&&poss(id,M)>=n)P[id]=(P[id]||0)+s*KCB.SET-n;for(const k in PLATES[id]?.need||{})M[k]=(M[k]||0)-PLATES[id].need[k]*s;}};
 /* everything there is less everything that's wanted: {M ingredients, P plates} */
-function stock(S,V){const M=larder(S,!!V&&!(S.staff.cook>0)),P=platesOf(S,V);if(V)for(const id of RSL.due)if(P[id]>0)P[id]--;else if(!CREATIVE)for(const k in PLATES[id]?.need||{})M[k]=(M[k]||0)-PLATES[id].need[k];return{M,P};}
+function stock(S,V){const M=larder(S,!!V&&!(S.staff.cook>0)),P=platesOf(S,V);const U=[];if(V)for(const id of RSL.due)if(P[id]>0)P[id]--;else if(!CREATIVE)U.push(id);using(U,M,P);return{M,P};}
 rslCan=(id,Q=stock(rslSave(),RSL.V))=>Math.min(99,(Q.P[id]||0)+poss(id,Q.M));
 /* n times what it takes, out of the lot's fridges and crates */
-function take(S,id,n=1){if(CREATIVE)return true;const need=PLATES[id]?.need;if(!need)return true;if(poss(id,larder(S))<n)return false;for(const k in need){let m=need[k]*n;for(const F of boxes(S))for(const q of F.s.slice())if(q&&q.k===k&&m>0)m-=cut(F,q,m);}FR.v++;store();return true;}
+function take(S,id,n=1){if(CREATIVE)return true;const need=PLATES[id]?.need;if(!need)return true;if(poss(id,larder(S))<n)return false;for(const k in need){let m=need[k]*KCB.sets(n);for(const F of boxes(S))for(const q of F.s.slice())if(q&&q.k===k&&m>0)m-=cut(F,q,m);}FR.v++;store();return true;}
 function cut(F,q,m){const got=btSumN(btTake(q.b,Math.min(m,frAll(q))));if(!q.b.length)F.s[F.s.indexOf(q)]=null;return got;}
 const btSumN=L=>L.reduce((a,b)=>a+b[0],0);
 /* one ready plate, the oldest first */
@@ -58,9 +60,9 @@ function takePlate(S,id,V,key){const L=V?srcs(V).filter(q=>(!key||q.c.key===key)
 /* n plates put away: in a fridge that's cold, else any, else on a station; else in his bag */
 function putAway(S,id,n){if(!(n>0))return;const L=boxes(S).filter(F=>F.t==='fridge'||!F.t).sort((a,b)=>b.on-a.on);for(const F of L){const q=F.s.find(q=>q&&q.k===id),i=F.s.indexOf(null);if(!q&&i<0)continue;btPut((q||(F.s[i]={k:id,b:[]})).b,[[n,FOOD_LASTS]]);FR.v++;store();return;}
   const V=state===RSL.st&&RSL.V,c=V&&V.cook.find(c=>{const r=c.st===KC_OF[id]&&state.items[c.key],F=r&&stkOf(r);return r&&(!stkN(F)||F.s[0].k===id);});if(c){const r=state.items[c.key],F=stkOf(r);stkPut(r,id,n,F&&F.p||c.o.userData.kit&&c.st==='oven'?[.40,.81,.02]:[0,c.st==='micro'?.02:styTopOf(r)||KC_H,c.st==='micro'?.42:.02]);store();return;}profile.res[id]=(profile.res[id]||0)+n;hotSig='';renderHot();store();}
-RSL.take=take;RSL.takePlate=takePlate;RSL.poss=poss;RSL.larder=larder;
+RSL.take=take;RSL.putAway=putAway;RSL.takePlate=takePlate;RSL.poss=poss;RSL.larder=larder;
 /* how many of a dish may be cooked at once without using up what other guests have ordered (1 at least) */
-const spare=(id,M)=>{const Q={...M},P=platesOf(rslSave(),RSL.V);for(const d of RSL.due||[]){if(d===id)continue;if((P[d]||0)+(profile.res[d]||0)>0){P[d]=(P[d]||0)-1;continue;}for(const k in PLATES[d]?.need||{})Q[k]=(Q[k]||0)-PLATES[d].need[k];}return Math.max(1,poss(id,Q));};
+const spare=(id,M)=>{const Q={...M},U=[],P=platesOf(rslSave(),RSL.V);for(const d of RSL.due||[]){if(d===id)continue;if((P[d]||0)+(profile.res[d]||0)>0){P[d]=(P[d]||0)-1;continue;}U.push(d);}using(U,Q);return Math.max(KCB.SET,poss(id,Q));};
 /* ordered, and there's nothing left to make it from: after a moment the guest takes another dish; with nothing at all to offer they get their money back and go */
 function swap(V,dt){if(CREATIVE||fp&&fp.hs)return;let A=null;const Bg=()=>A||(A=larder(rslSave(),true));for(const j of V.jobs.slice()){if(j.k!=='cook'||j.who||j.step||j.off||j.rd)continue;const id=j.d.id,G=j.for;if(!PLATES[id]||!G||(profile.res[id]||0)>0||poss(id,Bg())>0){j.no=0;continue;}if((j.no=(j.no||0)+dt)<3)continue;
   const L=menu(V).filter(q=>q!==id).sort((a,b)=>Math.abs(rslWorth(a)-rslWorth(id))-Math.abs(rslWorth(b)-rslWorth(id))),n=L[0];if(!n){if(j.no>20){toast(`No more ${PLATES[id].n} · money back`);mine(()=>rsLeave(V,G,1));}continue;}

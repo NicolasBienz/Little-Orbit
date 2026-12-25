@@ -1,0 +1,12 @@
+/* the rules of the boot, as a list of what went wrong (empty = fine). Load lids.js first */
+window.BOOTCHK=()=>{const bad=[],ok=(n,c)=>{if(!c)bad.push(n);},step=n=>QUIET(()=>STEP(n,.04));const car=()=>Object.keys(state.items).find(k=>state.items[k].type==='beetle');
+ if(fp.hs)hsStop();profile.fridges={};for(const k in state.items)delete state.items[k].fid;Object.assign(profile.res,{wood:20,iron:7,potion:2,axe:1});let k=LAT('hood');ok('tip place',carLidAt()?.w==='hood');fpInteract('key');ok('starts',fp.hs?.k==='lid');step(70);ok('open',fp.hs?.ph==='open'&&!$('frPan').hidden);
+ const rec=state.items[k],F=frOf(rec.fid);ok('8',F.s.length===8);frGo('B',0,'wood',false);frGo('B',0,'iron',true);ok('in',profile.res.wood===0&&profile.res.iron===6);ok('no axe',!FR_BOX.beetle.ok('axe'));for(const q of['rope','glass','gold','bolts','stone','copper','planks'])if(!profile.res[q])profile.res[q]=1;for(const q of['rope','glass','gold','bolts','stone','copper','planks'])frGo('B',0,q,true);ok('full',F.s.every(Boolean)&&F.s.length===8&&profile.res.planks>=1);
+ frGo('F',F.s.findIndex(q=>q.k==='rope'),null,false);ok('out',!F.s.some(q=>q&&q.k==='rope'));frClose();step(3);ok('closing',fp.hs?.ph==='out');step(60);ok('done',!fp.hs);ok('shut',!(objs.items.get(k).userData.car.now.hood>0));
+ step(100);ok('kept after 4 s',!!frOf(rec.fid)&&frAll(F.s[0])===20);
+ /* drive it: the same boot */carEnter(k);step(160);carExit();step(80);if(CAR.on)carDrop();const k2=car();ok('fid after drive',state.items[k2].fid===rec.fid);step(80);ok('kept after drive',!!frOf(rec.fid));
+ /* save and load */const J=JSON.parse(JSON.stringify(state));ok('saved',Object.values(J.items).find(r=>r.type==='beetle').fid===rec.fid);
+ ok('copy',COPY_NO.includes('fid'));
+ /* gone: everything back */const w0=profile.res.wood,fid=state.items[k2].fid;begin();del('items',k2);step(120);ok('back',profile.res.wood===w0+20&&!frOf(fid));const w1=profile.res.wood;undo();step(120);const k3=car();ok('undo car',!!k3);ok('not doubled',profile.res.wood===w1&&!(state.items[k3]?.fid&&frOf(state.items[k3].fid)?.s.some(Boolean)));
+ k=LAT('lid');ok('engine place',carLidAt()?.w==='lid');fpInteract('key');step(70);ok('engine open',fp.hs?.ph==='open'&&fp.hs.run===1);fpInteract('click');step(10);ok('rev',fp.hs.rpm>.5);keys.add('KeyW');step(4);keys.delete('KeyW');ok('walk shuts',fp.hs?.ph==='out');step(60);ok('engine done',!fp.hs);
+ k=LAT('hood');fpInteract('key');step(30);hsStop();ok('broken off',!fp.hs&&!(objs.items.get(k).userData.car.now.hood>0));return JSON.stringify(bad);};1

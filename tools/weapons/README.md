@@ -33,3 +33,10 @@ Two traps: `GOTO("maze",{fresh:1})` keeps the monsters you beat, so reload the p
 - `WFPS('scythe',{asp:1.6})` (strip.js) = every stroke in first person on one sheet; `WOFF` afterwards = how long the weapon was out of the picture (a whirl round him up to .11 s is fine).
 - What a hit looks and sounds like: one table, `WPN.FEEL` in 13zx-weapons-d-feel.js, by kind of weapon; `WPN.MAT` = what armour, stone, bone and wood add. See it against real soldiers: `WFILM('claymore','c0',{roles:['swd'],hp:60})` (world.js).
 - The way there: from the start boxing gloves and the cartoon bat (leaves, wood) · with iron, from the mines or from beaten soldiers, the ten plain ones · after landing on the War Zone or the Maze theirs (gold, crystals) · the four strongest (poleaxe, battle hammer, scythe, brass knuckles) want a star metal: the Champion, the Maze's chests.
+
+## Fights
+- `PBOT('gloves',{ko:10,guard:.6})` (player.js, in the DEV=0 copy) = a middling player with real health: seconds, damage taken, parries, loot. War Zone near the landing: gloves 24-44 s for ten soldiers, 56-110 damage taken; knight's sword 25-31 s.
+- The guard: 13zx-weapons-d-guard.js (header = manual).
+- Loudness: `sh tools/items/r.sh file tools/weapons/loud.js > calls.json`, then `python3 tools/weapons/loud.py calls.json`. Whooshes -44 to -26, hits -35 to -23 dB(A).
+- The guard against any enemy: guard.js `GTEST(name,()=>E,{secs,d})` = without, block, parry. The training dummy at home (13zy-training): train.js `TRAIN(); TRAINT(1,'parry')`.
+- A new game played by hand, timed: `python3 tools/worlds/new/play.py 8766 240 out.txt` (real presses; no opening, flights or rocket repairs: add those), `grep MADE out.txt`.

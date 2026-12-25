@@ -13,12 +13,12 @@ try:
         full=post('/do',json.dumps(L+[['js','HT()']]));r=full.split('\n')[-1]
         try:q=json.loads(r)
         except Exception:print('?',full[:700]);break
-        if 'end' in q:print(json.dumps(q,indent=0)[:4000]);break
+        if 'end' in q:print(json.dumps(q,indent=0)[:30000]);break
         L=[]
         if q['dx'] or q['dy']:
             if not(20<x+q['dx']<620 and 20<y+q['dy']<340):L+=[['js','window.HBACK=1'],['move',320,180],['js','window.HBACK=0']];x,y=320,180
             x+=q['dx'];y+=q['dy'];L.append(['move',max(1,min(638,x)),max(1,min(358,y))])
         for e in q['ev']:L.append(e)
-    else:print('wall time',post('/eval','JSON.stringify({t:HW.t,log:HW.log})')[:3000])
+    else:print('wall time',post('/eval','JSON.stringify({t:HW.t,log:HW.log})')[:30000])
 finally:
     post('/do',json.dumps([['up'],['let','KeyW'],['let','ShiftLeft'],['let','Space']]));post('/eval','window.STEP=RSTEP;renderer.render=HRR;1')

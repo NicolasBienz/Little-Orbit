@@ -16,7 +16,7 @@ const _v=new THREE.Vector3();
 const WH=t=>t<1.2?360*(2.2*t+1.25*t*t):360*(4.44+5.2*(t-1.2)),wheel=(t,o)=>{o.f=84;o.e=-WH(Math.max(0,t));return Math.min(.985,t*9);};
 /* what flies at him while the wheel turns goes back where it came from */
 const shield=A=>{if(!fp)return;const c=WPN.chest(_v),f=WPN.dir(A).clone();WPN.back(c,f,1.7);};
-WPN.add('nunchucks',{n:'Nunchucks',hands:'one',need:{wood:10,iron:6,copper:2},worth:240,dmg:1.12,rate:3.6,reach:1.45,weight:.22,flex:0,steel:0,fy:.075,sc:2.15,grip:{r:-.030,l:-.105},tip:.60,root:.2,trail:0,ropeTrail:{c:'#ffe2b0',in:5,w:1,sm:.040},hv:2,pow:.85,powC:'#ffe08a',words:['Wataa!','Hiyaa!','Thwack!','Clack!'],
+WPN.add('nunchucks',{n:'Nunchucks',hands:'one',need:{wood:10,iron:14,copper:4},worth:240,dmg:1.12,rate:3.6,reach:1.45,weight:.22,flex:0,steel:0,fy:.075,sc:2.15,grip:{r:-.030,l:-.105},tip:.60,root:.2,trail:0,ropeTrail:{c:'#ffe2b0',in:5,w:1,sm:.040},hv:2,pow:.85,powC:'#ffe08a',words:['Wataa!','Hiyaa!','Thwack!','Clack!'],
  rig:WPN.rope('nunchucks',NC),draws(c){WPN.ropeStep(c,WPN.W.nunchucks);},
  draw(K,near){K.at(0,.153,0,()=>STK(K,near),Math.PI);},
  carry:{st:k([44,.30,.44],30,58,{d:90,cr:.22,tw:.12,L:[-24,.33,.50,0,80,0],v:{x:.17,y:-.20,z:-.50,f:-14,e:58,s:.62}}),walk:k([52,.27,.42],24,48,{d:90,v:{x:.18,y:-.21,z:-.50,f:-14,e:54,s:.62}}),run:k([70,.27,.44],40,34,{d:90,v:{x:.19,y:-.21,z:-.48,f:-12,e:46,s:.62}}),bob:1},
@@ -44,7 +44,7 @@ const IR=(w=.35)=>P('steel','#7d8794',w,.3),BALL=(K,near)=>{/* hangs from y 0, i
 const ML=.034,MG={at:[0,.392,0],store:18,seg:[...Array(26).fill(ML),.105],mass:[...Array(25).fill(1),1.5,9],r:.016,rEnd:.105,lag:.075,drag:.50,it:16,same:i=>i<26?i%2:26,link(K,i,near){if(i<26)WPN.link(K,i,ML,.0245,.0046,IR(),near);else BALL(K,near);},rest:[...Array(28)].map((_,j)=>{const i=Math.max(0,j-18),q=Math.min(1,i/8)*Math.PI*.98;return i<9?[.0+.062*(1-Math.cos(q)),.392+.055*Math.sin(q)-Math.max(0,i-5)*.012,0]:[.126,.235,0];})};
 /* the ball ends a stroke in the ground or in somebody: both weigh something */
 const boom=()=>{WPN.ground(1.15,1.1);WPN.snd('impact-heavy-soft',{g:.5,rate:.9});},MW=t=>360*(1.4*t+.55*Math.min(t,1.3)*t),slam=(m,r,d)=>{const p=WPN.ground(m,1.4);if(!p)return;WPN.snd('impact-heavy-soft',{g:.6,rate:.75});WPN.near(p,r,E=>{const v=E.pos().clone().sub(p).normalize();WPN.hurt(E,{id:'mangual',dmg:6*d,dir:v,kb:5,up:3,stun:.7});});};
-WPN.add('mangual',{n:'Mangual',hands:'one',from:'sparta',need:{iron:26,wood:6,gold:5},worth:900,dmg:6,rate:1.5,reach:2.0,weight:.9,flex:.10,sc:1.75,tip:.9,root:.3,trail:0,fy:.03,ropeTrail:{c:'#f2d9b8',in:24,out:.07,w:1,sm:.075,len:.12},brk:2,hv:7,pow:1.25,words:['Clonk!','Klang!','Crunch!','Boing!'],
+WPN.add('mangual',{n:'Mangual',hands:'one',from:'sparta',need:{iron:52,wood:6,gold:10},worth:900,dmg:6,rate:1.5,reach:2.0,weight:.9,flex:.10,sc:1.75,tip:.9,root:.3,trail:0,fy:.03,ropeTrail:{c:'#f2d9b8',in:24,out:.07,w:1,sm:.075,len:.12},brk:2,hv:7,pow:1.25,words:['Clonk!','Klang!','Crunch!','Boing!'],
  /* thrown at a shield it winds round it and tears it out of the way */onHit(E,o,r,A){if(A&&A.kind==='heavy'&&r&&r.block){WPN.push(E,WPN.dir(A).clone().negate(),7,1.5,1.4);WPN.word(E.pos(),'Hooked!',WPN.W.mangual.powC);WPN.snd('mechanical-ratchet-latch',{g:.5});}},
  rig:WPN.rope('mangual',MG),draws(c){WPN.ropeStep(c,WPN.W.mangual);},
  draw(K,near){const w=P('wood','#8a5a34',.5,.2),g=P('bronze','#c08a3a',.5,.2);K.haft([[-.128,.0195,.0185],[-.06,.0175,.0165],[.06,.0185,.0175],[.20,.0200,.0190],[.345,.0215,.0205]],w,{seg:near?16:6,n:near?24:4,wob:near?.012:0});

@@ -25,6 +25,12 @@ The user's words (24 December 2026):
 - Every blow is seen coming: the hand glows gold and rears up ahead of you in the view. Water makes an eye blink, nothing more. The hands a wall ride starts from and ends on (`h.stay`) never leave; no upright hand stands between the front door and his face.
 - Shaders: everything of his goes through gpuAsk (13pa) once you've landed; renderer.compile by itself makes them for the wrong picture and they are made again mid-fight. The clouds' wall (`bossFog`) is measured off the puffs: bigger puffs need a bigger wall, or your eye gets inside one.
 - The light over the hall goes with his anger (13i7, lightTick); the gold of a striking hand is worked out from his colour, so it stays the same. Stones and dust: `bhStones`, `bhDust`.
+- First look (13i6-boss-hall): when the doors slam the picture closes in on his face, once a landing (HALL.look); nothing strikes before they are shut. The end: his last breath blows you clear (HALL.bye), your eyes stay on him (hallGaze).
+- A hand that comes at you from outside the picture shows as a golden sweep at the edge of the screen (13i9b-boss-edge): where it comes FROM, never where it lands.
+- Fought with real mouse and keys: tools/items/war/hand.py PORT seconds (hand.js decides, says for each blow how long its warning was and how long it was in the picture). December: no armour 1 eye, Knight's armour 1 to 4, Robotic armour + two potions 6 or 7 before losing; starting with one eye left it won 2 of 3.
+- Openings (13i9c-boss-opening): his blows can be parried (guard raised just before: he's dizzy 3 s), and from the fifth eye a slam or clap that just misses you sticks in the floor for 2.4 s. So skill, not only health, decides the last eyes.
+- No safe spot: tools/items/war/hide.js (HIDE('high'), HIDEW()). Against the outer wall his big hands have no room, so the first of a round is always a poke or a chop there.
+- At the first look the hands draw aside from his face; the clouds under his chin make room for his jaw.
 - Beaten = gone for good in that maze (`st.bossWon`); a new trip is a new maze with a new boss and a new reward.
 
 ## A. Mechanics (session_019CYbhRWkkZj1U2ChpxSif8, branch claude/items-decor)

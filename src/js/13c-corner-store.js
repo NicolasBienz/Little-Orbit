@@ -454,13 +454,23 @@ function parkMake(rec){const far=!!STY.thin/* a copy for another world's sky: wi
     f1.rotation.x=f2.rotation.x=Math.PI;f1.position.y=-.45;f2.position.y=-.3;fl.add(f1,f2);fl.visible=false;h.add(fl);return{h,fl,rk:null,kind:null};});
   g.userData.anim=t=>{dish.rotation.y=t*.9;parkAnim(bays,t);};parkAnim(bays,0);return g;}
 const PARK_KIND=['patched','intact','big','intact'];
+/* a visitor's rocket seen from further off: the hull's real paint on a light shape, all the rest in one plain mesh, one outline round both (a whole one is 12 to 20 draws and up to 50,000 triangles). null while its model isn't here */
+var RK_FAR={},_pkV=new V3();
+function rkFar(kind){let f=RK_FAR[kind];if(!f){const m=MODEL['rocket_'+kind];if(!m)return null;const L=[],H=[],c=new THREE.Color(),c2=new THREE.Color(),lo=MINI_CELL,rows=(a,n,k)=>{const o=new Float32Array(n*k);for(let i=0;i<n;i++)for(let j=0;j<k;j++)o[i*k+j]=a.getComponent(i,j);return new THREE.BufferAttribute(o,k);};let hm=null;
+    m.updateMatrixWorld(true);const inv=m.matrixWorld.clone().invert();
+    m.traverse(o=>{const g=o.geometry;if(!o.isMesh||o.userData.ink||o.material===RK_INKM||!o.visible||!g.attributes.normal||/^(GlassC|GlassR|Dark)/.test(o.name))return;const hull=o.name.startsWith('Hull'),C=g.attributes.color,n=g.attributes.position.count,q=new THREE.BufferGeometry(),A=new Float32Array(n*3),hex=o.name==='Wood'?0x9a6a3c:o.name==='Rope'?0xc9a86a:/^Glass/.test(o.name)?0x4f93bd:0;
+      for(let i=0;i<n;i++){if(hex)c.setHex(hex);else{if(hull||!o.material.color)c.setRGB(1,1,1);else c.copy(o.material.color);if(C)c.multiply(c2.setRGB(C.getX(i),C.getY(i),C.getZ(i)));}c.toArray(A,i*3);}
+      q.setAttribute('position',rows(g.attributes.position,n,3));q.setAttribute('normal',rows(g.attributes.normal,n,3));q.setAttribute('color',new THREE.BufferAttribute(A,3));q.setIndex(g.index?Array.from(g.index.array):Array.from({length:n},(_,i)=>i));q.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld));
+      MINI_CELL=60;try{(hull?H:L).push(miniLow(q).clone());}finally{MINI_CELL=lo;}if(hull)hm=o.material;});
+    if(!H.length||!L.length)return null;const h=mergeGeometries(H),r=mergeGeometries(L);f=RK_FAR[kind]={h,r,all:mergeGeometries([h,r]),hm,rm:RK_FAR.rm||(RK_FAR.rm=RK_TOON({vertexColors:true,side:THREE.DoubleSide}))};}
+  const g=new THREE.Group(),a=new THREE.Mesh(f.h,f.hm),b=new THREE.Mesh(f.r,f.rm),k=new THREE.Mesh(f.all,RK_INKM);k.userData.ink=1;for(const o of[a,b,k])o.raycast=()=>{};a.castShadow=true;g.add(a,b,k);g.scale.set(...RK_S);return g;}
 function parkHash(n){const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);}
 function parkAnim(bays,t){for(let j=1;j<bays.length;j++){const B=bays[j],P=70+parkHash(j)*90,tt=t+parkHash(j+31)*P,c=Math.floor(tt/P),u=tt-c*P;
   const occ=k=>parkHash(j*97+k*13.7)<.5,kind=k=>PARK_KIND[Math.floor(parkHash(j*7.3+k*29.1)*PARK_KIND.length)];
   let show=null,y=0,fire=0;if(u<P-20){if(occ(c))show=kind(c);}else if(u<P-12){if(occ(c)){const s=u-(P-20);show=kind(c);y=1.1*s*s;fire=1;}}
   else if(u>=P-8){if(occ(c+1)){const s=P-u;show=kind(c+1);y=1.1*s*s;fire=1;}}
-  if(show&&B.kind!==show){if(B.rk)B.h.remove(B.rk);B.rk=rocketModel(show);B.rk.position.y=.33;B.h.add(B.rk);B.kind=show;}
-  if(B.rk){B.rk.visible=!!show&&y<90;B.rk.position.y=.33+y;}B.fl.visible=!!(show&&fire&&y<90);if(B.fl.visible){B.fl.position.y=.33+y;const k=.85+Math.random()*.3;B.fl.scale.set(k,k*(1+Math.min(1,y/6)),k);}}}
+  if(show&&B.kind!==show){if(B.rk)B.h.remove(B.rk);B.rk=rocketModel(show);B.rk.position.y=.33;B.h.add(B.rk);B.kind=show;if(B.lo){B.h.remove(B.lo);B.lo=null;}}
+  if(B.rk){B.rk.visible=!!show&&y<90;B.rk.position.y=.33+y;if(B.rk.visible){const w=_pkV.setFromMatrixPosition(B.h.matrixWorld),far=w.distanceToSquared(camera.position)>(B.lo&&B.lo.visible?484:576);if(far&&!B.lo&&(B.lo=rkFar(B.kind)))B.h.add(B.lo);if(B.lo){B.lo.visible=far;B.lo.position.y=.33+y;if(far)B.rk.visible=false;}}else if(B.lo)B.lo.visible=false;}B.fl.visible=!!(show&&fire&&y<90);if(B.fl.visible){B.fl.position.y=.33+y;const k=.85+Math.random()*.3;B.fl.scale.set(k,k*(1+Math.min(1,y/6)),k);}}}
 const CITY_ITEMS=[
   /* a tower round a plaza: rec.h height, rec.w/rec.d size, rec.v colours, rec.scr screens, rec.blade a sign */
   {id:'ctower',name:'Tower',cat:'city',th:'desert',city:1,price:0,make(rec){/* drawn with the rest of the skyline (skyGroup), instanced */return new THREE.Group();}},
@@ -526,7 +536,7 @@ function skyMount(){skyUnmount();CSKY.for=state;CSKY.grid.clear();if(!state.sky)
   CSKY.g=skyGroup(state.sky,R,false,false,state.items);scene.add(CSKY.g);for(const t of state.sky){const p=new V3(t[0],t[1],t[2]).normalize();skyAddBox(p,t[3],t[4]+1,t[5]+1);}
   for(const it of Object.values(state.items))if(it.type==='ctower'){const p=new V3(...it.p).normalize(),f=new V3(...it.f),e0=basisAt(p)[0];let a=Math.atan2(new V3().crossVectors(e0,f).dot(p),e0.dot(f))-Math.PI/2;skyAddBox(p,a,(it.w||8)+1,(it.d||it.w||8)+1);}}
 function skyUnmount(){if(CSKY.g){scene.remove(CSKY.g);CSKY.g.traverse(o=>{if(o.isInstancedMesh)o.dispose();});}CSKY.g=null;CSKY.for=null;CSKY.grid.clear();}
-function skyTick(){const on=storeHere();if(on&&CSKY.for!==state)skyMount();else if(!on&&CSKY.for)skyUnmount();}
+function skyTick(){const on=storeHere();if(on&&CSKY.for!==state){if(!(LND.on&&LND.ph==='world'))/* still being made (skyWork) */skyMount();}else if(!on&&CSKY.for)skyUnmount();}
 /* how far d (a direction) is inside a tower, 0 if outside. The grid cells are bigger than any tower's half size, so the
    neighbouring cells are enough */
 function cityPen(d){if(!CSKY.for||!CSKY.grid.size)return 0;const s=CSKY.cell,k=v=>Math.floor(v*R/s),x0=k(d.x),y0=k(d.y),z0=k(d.z);let pen=0;
@@ -664,10 +674,10 @@ const XITEMS=[
 for(const x of XITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}Object.assign(RAD,{xled:.25,xledarch:.6,xvend:.55,xscreen:.9,xwscreen:.4,xhwy:1.4,xhwyramp:1.6,xshop:1.6});
 SKILL_TREES.push({id:'city',name:'Neon City',col:'#ff3fb8',nodes:[
   {id:'x1',name:'Master builder',cost:1,items:[],icon:'brick',desc:'Building gives you twice the XP',got:'Building gives twice the XP'},
-  {id:'x2',name:'Vending machine',cost:1,items:['xvend'],desc:'A humming drinks machine: sells ₵3 of cola every 30 s'},
-  {id:'x3',name:'Advertising',cost:1,items:[],icon:'advert',desc:'Everything that earns by itself, except crops and animals, earns 20% more',got:'Your machines and businesses earn more'},
-  {id:'x4',name:'Fast lane',cost:1,items:[],icon:'fast',desc:'Your hoverboard goes 30% faster',got:'Your hoverboard goes faster'},
-  {id:'x5',name:'VIP card',cost:1,items:[],icon:'vip',desc:'The shops in the city charge you 25% less',got:'The city\'s shops are cheaper for you'}]});
+  {id:'x2',name:'Vending machine',cost:1,items:['xvend'],get desc(){return`A humming drinks machine: ${skEarn('xvend')}`;}},
+  {id:'x3',name:'Advertising',cost:1,items:[],icon:'advert',get desc(){return`Everything that earns by itself, except crops and animals, earns ${skP(SKX.earn)} more`;},got:'Your machines and businesses earn more'},
+  {id:'x4',name:'Fast lane',cost:1,items:[],icon:'fast',get desc(){return`Your hoverboard goes ${skP(SKX.board)} faster`;},got:'Your hoverboard goes faster'},
+  {id:'x5',name:'VIP card',cost:1,items:[],icon:'vip',get desc(){return`The shops in the city charge you ${skP(SKX.shop)} less`;},got:'The city\'s shops are cheaper for you'}]});
 {const T=SKILL_TREES[SKILL_TREES.length-1];T.nodes.forEach((n,i)=>{n.tree=T;n.prev=i?T.nodes[i-1].id:null;SKILL_BY[n.id]=n;});}
 BCATS.push(['city','Neon City']);BROOMS.city=[['xlights','Lights & screens',['xled','xledarch','xscreen','xwscreen']],['xstreet','Street',['xvend','xhwy','xhwyramp','xshop']]];BEMPTY.city='Unlock Neon City builds in the skill tree: press K';
 setTimeout(()=>{for(const x of XITEMS)try{iconFor(x);}catch(e){}},0);
@@ -687,7 +697,7 @@ var MSHOPS=[
   {n:'Space Tools & Co.',i:'🚀',c:'#19f0ff',tint:0x6ae8ff,greet:'Tools for the travelling builder. Rope, axes, the lot.',res:['axe','pickaxe','hammer','spear','hoe','rope'],items:[]}];
 /* galactic prices: a lot more than anything's worth at home */
 var MSHOP_RES={sticks:40,pebbles:40,leaves:25,rope:160,wood:90,stone:90,food:120,appleseed:220,axe:1500,pickaxe:1500,hammer:1400,spear:1800,hoe:1200,planks:260,bricks:320,bolts:420,glass:480,chips:1300};
-const mshopCut=p=>skillHas('x5')?Math.round(p*.75):p;
+const mshopCut=p=>skillHas('x5')?Math.round(p*SKX.shop):p;
 function mshopResPrice(k){return mshopCut(Math.max(MSHOP_RES[k]||0,Math.round((ITEM_WORTH[k]||0)*15))||100);}
 function mshopItemPrice(t){const d=ITEM_BY[t];return mshopCut(Math.max(800,Math.round(((d&&d.price)||100)*6/10)*10));}
 var MSHOP_SKIN={};
@@ -743,7 +753,24 @@ function hzSmall(on){const S=HZS;if(!on){if(S.L){for(const e of S.L)if(e.o.userD
   if(S.st!==state||S.v!==ITMV||S.R!==R||!S.L){const was=S.st===state&&S.R===R;if(!was)hzSmall(false);S.L=[];S.st=state;S.v=ITMV;S.R=R;for(const[k,o]of objs.items){const rec=state.items[k],A=o.userData.nat;if(!A||!rec||rec.lot||rec.bp||rec.y||o.parent!==groups.items)continue;
       const b=A.m.geometry.boundingSphere||(A.m.geometry.computeBoundingSphere(),A.m.geometry.boundingSphere),r=Math.max(.8,(b.radius+b.center.length())*1.3*(o.scale.x||1)*Math.max(1,A.sz)),d=o.userData.hzD=o.position.clone(),h=d.length()-R+r;if(!(d.lengthSq()>1)){o.userData.hzD=null;continue;}d.normalize();S.L.push({o,d,a:hzAngle(R+Math.max(.8,h))+r/R+.03});}HZ_ITEMS_ON=true;}
   const cp=camera.position,rc=cp.length()||1,x=cp.x/rc,y=cp.y/rc,z=cp.z/rc,hc=rc<R-1?Math.PI:hzAngle(rc);for(const{o,d,a}of S.L){const l=hc+a,show=l>=Math.PI||x*d.x+y*d.y+z*d.z>Math.cos(l);if(show){if(o.userData.hzOff){o.userData.hzOff=0;o.visible=true;}}else if(o.visible){o.visible=false;o.userData.hzOff=1;}}}
-function hzItems(){if(FLY.on){hzSmall(false);return;}/* in flight: flyHere (13pa) */if(R<60){hzSmall(true);return;}if(HZS.L)hzSmall(false);
+/* ...and what stands on lots: walls, floors, things, the lots themselves (you walking: in the raised and building views the storeys are shown and hidden by others). Each is measured once, a few a frame; until then it stays in sight.
+   Behind the planet is a cone with nothing hollow about it: if every corner of a thing's parts is in there, all of it is, and no shadow of it falls on ground you see */
+var HZL={L:null,M:new WeakMap(),n:0,v:'',st:null,p:new V3(),P:[]};
+/* d = which way it is from the planet's middle, a = how far round from there it can still be seen */
+function hzReach(o){const P=HZL.P,p=HZL.p,d=new V3();let n=0;const put=()=>{(P[n]||(P[n]=new V3())).copy(p);n++;d.add(p);};o.updateWorldMatrix(true,true);
+  o.traverse(q=>{const g=q.geometry,A=g&&g.attributes&&g.attributes.position;if(!A)return;
+    if(o.userData.kind==='lots'&&!q.isInstancedMesh){/* a lot is drawn in the planet's own frame: its points, not its box */const st=Math.max(1,Math.ceil(A.count/3000));for(let i=0;i<A.count;i+=st){p.fromBufferAttribute(A,i).applyMatrix4(q.matrixWorld);put();}return;}
+    let b;if(q.isInstancedMesh||q.isSkinnedMesh){if(!q.boundingBox)q.computeBoundingBox();b=q.boundingBox;}else{if(!g.boundingBox)g.computeBoundingBox();b=g.boundingBox;}
+    if(b&&!b.isEmpty())for(let i=0;i<8;i++){p.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).applyMatrix4(q.matrixWorld);put();}});
+  if(!n||!(d.lengthSq()>1))return{d:null,a:0};d.normalize();let a=0;for(let i=0;i<n;i++){const l=P[i].length();if(l>1)a=Math.max(a,Math.acos(Math.min(1,Math.max(-1,P[i].dot(d)/l)))+hzAngle(Math.max(l+.4/* what moves on it */,R+.5)));}
+  return a>=0?{d,a:a+.04}:{d:null,a:0};}
+function hzLots(on){const H=HZL;if(!on||!showAll||LF.size<2||LOTCAM.on){if(H.L){for(const e of H.L){const U=e.o.userData;if(U.hzOff){U.hzOff=0;e.o.visible=showAll||(U.l||0)<=lvl;}}H.L=null;}return;}
+  const v=DMV+'/'+ITMV+'/'+objs.floors.size+'/'+LF.size+'/'+R;if(!H.L||H.st!==state||H.v!==v){if(H.R!==R||H.st!==state)H.M=new WeakMap();H.st=state;H.v=v;H.R=R;H.L=[];H.n=0;
+    for(const[kind,m]of[['lots',objs.lots],['walls',objs.walls],['floors',objs.floors],['items',objs.items]])for(const[k,o]of m){const r=state[kind][k];if(r&&(kind==='lots'||r.lot))H.L.push({o,r:H.M.get(o)||null});}}
+  /* measuring: half a millisecond a frame at most */if(H.n<H.L.length){const t0=performance.now();while(H.n<H.L.length){const e=H.L[H.n];if(!e.r){if(performance.now()-t0>.5)break;H.M.set(e.o,e.r=hzReach(e.o));}H.n++;}}
+  const cp=camera.position,rc=cp.length()||1,x=cp.x/rc,y=cp.y/rc,z=cp.z/rc,hc=rc<R-1?Math.PI:hzAngle(rc);
+  for(const{o,r}of H.L){if(!r||!r.d)continue;const d=r.d,l=hc+r.a;if(l>=Math.PI||x*d.x+y*d.y+z*d.z>Math.cos(l)){if(o.userData.hzOff){o.userData.hzOff=0;o.visible=true;}}else if(o.visible){o.visible=false;o.userData.hzOff=1;o.userData.hzD=d;}}}
+function hzItems(){if(FLY.on){hzSmall(false);hzLots(false);return;}/* in flight: flyHere (13pa) */if(R<60){hzSmall(true);hzLots(true);return;}if(HZS.L){hzSmall(false);hzLots(false);}
   HZ_ITEMS_ON=true;const cp=camera.position,rc=cp.length(),cu=cp.clone().divideScalar(rc||1),hc=hzAngle(rc),tmp=new V3(),ug=MW.on&&(MW.inT||rc<R-1.5);/* down in the mine there's no horizon: by distance */
   for(const m of[objs.items,objs.walls,objs.floors,objs.lots]){if(!showAll&&m!==objs.items)continue;/* storeys are being shown/hidden by the lot view: leave those alone */
    for(const[k,o]of m){let U=o.userData;if(U.ncbFar)continue;/* its house is drawn as one shape (13c8b) */if(m===objs.items&&!showAll&&state.items[k]&&state.items[k].lot)continue;
