@@ -3,7 +3,7 @@
    INRK.cab {key, rec, o, C, sign, meter} · N calls it to the kerb beside you · INRK.H who stands at a kerb with a hand up: {N, p, k kind, w waiting since} · INRK.R the fare: {N, k, to {n, p}, st in|go|out, m metres on the meter, len the way there, full what it's worth, mood 0..1}.
    KIND: what somebody in a cab wants; each has hit(r,k) or tick(r,dt), which move the mood, and w(r) = the few words on the panel. A new kind = a row there.
    Passengers are the town's own people (INK_FOLK): their day is interrupted (inkOver) by hail() and ride(), and they sit on an Object3D in the back (N.seat). Whoever is in front of a moving cab jumps aside; nobody is ever hit.
-   Pay: the metres and the minutes of the way (never of a detour) by PW.fair, plus the tip = mood. Counters: fares, happy. Tests: tools/worlds/noir-you/playtaxi.js */
+   Pay: the metres and the minutes of the way (never of a detour) by PW.fair, plus the tip = mood (starts at .72, a whole way without a knock brings it to .97; five stars from .9). Counters: fares, happy. Tests: tools/worlds/noir-you/playtaxi.js */
 var INRK={cab:null,H:[],R:null,done:null};
 {
 const S=()=>INR.S(),V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),_a=V(),_b=V(),_c=V(),cl=(x,a,b)=>Math.max(a,Math.min(b,x)),pk=L=>L[Math.floor(Math.random()*L.length)],snd=(n,o={})=>{try{sample(n,o);}catch(e){}},noise=n=>{try{carNoise(n);}catch(e){}},me=()=>INR.role()==='cabbie';
@@ -70,7 +70,7 @@ const step=dt=>{INRK.t=(INRK.t||0)+dt;const c=INRK.cab;if(!c)return;if(state.ite
  /* pulled up beside one of them */if(drive&&!r&&sp<.7){for(const h of INRK.H)if(h.w&&h.N.p.distanceTo(c.o.position)<5.4){take(h);r=INRK.R;break;}}
  if(r){r.dk+=(r.dw-r.dk)*Math.min(1,dt*11);if(Math.abs(r.dk-(r.ds??-1))>.004){r.ds=r.dk;c.C.set({[r.side>0?'doorL':'doorR']:r.dk<.01?0:r.dk*.9});}
   if(r.st==='in'){if(sp>1.6&&!(r.w1>INRK.t)){r.w1=INRK.t+4;say('“Hey! I’m only half in!”');}if((r.it=(r.it||0)+dt)>13){/* never got in */inkOver(r.N,(function*(){})());r.N.seat=null;end(r);}}
-  else if(r.st==='go'){const K=KIND[r.k];if(drive){r.t+=dt;const d=Math.min(1,m2(CAR.p,r.p));r.p.copy(CAR.p);r.m+=d;/* metres and time, but never more than the way was worth */const want=r.full*.7*Math.min(1,.2+.7*r.m/r.len+.1*r.t/(r.len/6.5+15)),was=Math.floor(r.cr/2);r.cr=Math.max(r.cr,want);if(Math.floor(r.cr/2)>was)snd('lum-tick',{g:.32,rate:1.25});
+  else if(r.st==='go'){const K=KIND[r.k];if(drive){r.t+=dt;const d=Math.min(1,m2(CAR.p,r.p));r.p.copy(CAR.p);r.m+=d;/* a smooth ride pleases them more with every metre of the way (not of a detour): without this no ordinary fare could give five stars */if(r.m<=r.len)r.mood+=.25*d/r.len;/* metres and time, but never more than the way was worth */const want=r.full*.7*Math.min(1,.2+.7*r.m/r.len+.1*r.t/(r.len/6.5+15)),was=Math.floor(r.cr/2);r.cr=Math.max(r.cr,want);if(Math.floor(r.cr/2)>was)snd('lum-tick',{g:.32,rate:1.25});
     if(CAR.hit.n!==r.n&&r.t>(r.nb||0)){r.n=CAR.hit.n;r.nb=r.t+1.1;/* one crash is one bump */const k=CAR.hit.k||0;if(K.hit)K.hit(r,k);else{r.mood-=.03+k*.12;if(k>.35)say(pk(['“Was that a lamp?”','“I had teeth when I got in.”','“You’re paying for that. Aren’t you?”']));}}K.tick?.(r,dt);if(r.mood<.72&&sp>2)r.mood+=dt*.004;r.mood=cl(r.mood,0,1);
     const there=r.k==='follow'?r.dn:m2(CAR.p,r.to.p)<9;r.there=there;if(there&&sp<.6&&(r.hold=(r.hold||0)+dt)>.25)leave(r,1);else if(!there||sp>.6)r.hold=0;}
    else if(!CAR.on){if(INR.eye().distanceTo(c.o.position)>30&&(r.aw=(r.aw||0)+dt)>10){toast('Your passenger got out and walked. The meter was still running.',true,5000);leave(r,0);}}}
