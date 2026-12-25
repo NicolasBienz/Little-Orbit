@@ -34,11 +34,18 @@ function itemTop(it){const k=STAND[it.type];if(k==null)return Infinity;if(it.typ
 /* the height your feet can stand on here: the ground, or the top of a boulder you're on */
 /* walkable boxes of a stair that stands, in its own frame: [x0,x1,z0,z1,top] (they climb from +z to -z). 13zx-stairs works them out, for as high as it has to climb */
 var stairBox=it=>[];
+/* the few things of one sort (stairs, say) out of all that stand on this world, without going through them all several times a frame: looked for again when something was put down or taken away (ITMV), and every quarter of a second */
+var ITX={};
+function itemsNear(n,f,ms){const t=performance.now();let e=ITX[n];if(!e||e.i!==state.items||e.v!==ITMV||!(t-e.t<ms&&t>=e.t)){e=ITX[n]={i:state.items,v:ITMV,t,k:[],r:[]};for(const k in state.items){const it=state.items[k];if(it&&f(it)){e.k.push(k);e.r.push(it);}}}return e;}/* {k keys, r records}: whoever uses one looks whether it's still there */
+const isOut=it=>!(it.lot||BR[it.type]||it.type==='stick'||it.type==='pebble'||it.type==='wplant'||it.type==='hoverboard');/* what can stand in your way in the open */
+function itemsOf(n,f){const e=itemsNear(n,f,250);
+  for(let i=0;i<e.r.length;i++)if(state.items[e.k[i]]!==e.r[i]){ITX[n]=null;return itemsOf(n,f);}return e.r;}
+const isStand=it=>STAND[it.type]!=null;
 function stairHeights(type,x,z,out,base,it){const m=.06;
   for(const[x0,x1,z0,z1,top]of stairBox(it||{type}))if(x>x0-m&&x<x1+m&&z>z0-m&&z<z1+m)out.push(base+top);}
 /* stairs as solid things: how far you'd be inside a step that's too tall to step onto (0 = free). Body radius ~.22 m */
 function stairPen(F,id,gi,gj,y){let pen=0;const rb=.22;
-  for(const it of Object.values(state.items)){if(it.lot!==id||it.bp||it.type==='ladder'||!ITEM_BY[it.type]?.stairs)continue;if(Math.abs(gi-it.i-.5)>.8||Math.abs(gj-it.j-.5)>.8)continue;
+  for(const it of itemsOf('stairs',isStair)){if(it.lot!==id||it.bp||it.type==='ladder'||!ITEM_BY[it.type]?.stairs)continue;if(Math.abs(gi-it.i-.5)>.8||Math.abs(gj-it.j-.5)>.8)continue;
     const dx=(gi-it.i-.5)*T,dz=(gj-it.j-.5)*T,th=(it.rot||0)*Math.PI/2,c=Math.cos(th),sn=Math.sin(th),x=dx*c-dz*sn,z=dx*sn+dz*c,base=lotY(it);
     const test=(dist,top,bot)=>{if(dist>=rb)return;if(base+top>y+.65&&base+bot<y+1.5)pen=Math.max(pen,rb-dist);};
     if(it.type==='spiral'){pen=Math.max(pen,wstPen(it,x,z,y-base));continue;}/* 12w8s */
@@ -48,7 +55,7 @@ function stairPen(F,id,gi,gj,y){let pen=0;const rb=.22;
 /* everything you could stand on over this spot of a lot: steps, upper floors and the tops of ceilings (heights like groundH) */
 function lotSurfaces(d){const out=[];
   for(const[id,F]of LF){if(!insideLot(F,d,.3))continue;
-    for(const it of Object.values(state.items)){if(it.lot!==id||it.bp||!ITEM_BY[it.type]?.stairs)continue;if(it.type==='spiral'){wstTops(it,d,out);continue;}const base=lotY(it),g0=lotPlaneAt(F,d,base+1.5);if(!g0||Math.abs(g0.gi-it.i-.5)>.9||Math.abs(g0.gj-it.j-.5)>.9)continue;
+    for(const it of itemsOf('stairs',isStair)){if(it.lot!==id||it.bp)continue;if(it.type==='spiral'){wstTops(it,d,out);continue;}const base=lotY(it),g0=lotPlaneAt(F,d,base+1.5);if(!g0||Math.abs(g0.gi-it.i-.5)>.9||Math.abs(g0.gj-it.j-.5)>.9)continue;
       /* a step counts if, at that step's own height, you're over it */
       for(const top of new Set(stairBox(it).map(b=>b[4]))){const Y=base+top,g=lotPlaneAt(F,d,Y);if(!g)continue;const dx=(g.gi-it.i-.5)*T,dz=(g.gj-it.j-.5)*T,th=(it.rot||0)*Math.PI/2,c=Math.cos(th),sn=Math.sin(th),tmp=[];
         stairHeights(it.type,dx*c-dz*sn,dx*sn+dz*c,tmp,base,it);if(tmp.some(v=>Math.abs(v-Y)<1e-6))out.push({h:g.h,stair:true});}}
@@ -60,7 +67,7 @@ function lotSurfaces(d){const out=[];
   return out;}
 /* which storey a height is on */
 const storeyOf=y=>Math.max(0,Math.floor((y+.6)/WALL_H));
-function fpGround(d,y=Infinity,tol=.42){let h=groundH(d);for(const it of Object.values(state.items)){if(it.lot||it.bp||STAND[it.type]==null)continue;if(new V3(...it.p).distanceTo(d)*R<radOf(it.type)*.5)h=Math.max(h,itemTop(it));}
+function fpGround(d,y=Infinity,tol=.42){let h=groundH(d);for(const it of itemsOf('stand',isStand)){if(it.lot||it.bp)continue;if(new V3(...it.p).distanceTo(d)*R<radOf(it.type)*.5)h=Math.max(h,itemTop(it));}
   for(const s of lotSurfaces(d)){const t=s.stair&&tol>0?Math.max(tol,1.25):tol;if(s.h>h&&s.h<=y+t)h=s.h;}
   if(y<1e8){const sk=skySurface(d,y,tol);if(sk>h)h=sk;for(const fh of fillSurfaces(d))if(fh>h&&fh<=y+tol)h=fh;}return h;}
 /* how deep you'd be inside something at d (0 = free). y = your feet: high enough and you pass over boulders */
@@ -95,9 +102,9 @@ function fpBlocked(d,y=-1e9){
   {const cp=cavePen(d,y);if(cp>0)return cp;}
   {const tp=typeof cityPen==='function'?cityPen(d):0;if(tp>0)return tp;}/* the city planet's towers */
   {const sp=skyPen(d,y);if(sp>0)return sp;if(onSkyDeck(d,y))return 0;const fp2=fillPen(d,y);if(fp2>0)return fp2;}
-  for(const[ik,it]of Object.entries(state.items)){if(it.lot||it.bp||BR[it.type]||it.type==='stick'||it.type==='pebble'||it.type==='wplant'||it.type==='hoverboard')continue;if(MW.on&&(it.y!=null?Math.abs(it.y-y)>3:MW.inT&&y<-6))continue;/* above or below you, in the mine */
+  const O=itemsNear('out',isOut,250);for(let n=0;n<O.k.length;n++){const ik=O.k[n],it=O.r[n];if(it.lot||it.bp)continue;if(MW.on&&(it.y!=null?Math.abs(it.y-y)>3:MW.inT&&y<-6))continue;/* above or below you, in the mine */
     /* things in the open block by their real outline too (12 m round them is as far as it's worth looking) */
-    /* how high it is comes last: that asks for the ground under it */if(Math.abs(it.p[0]*d.x+it.p[1]*d.y+it.p[2]*d.z)<.2)continue;const dx=it.p[0]-d.x,dy=it.p[1]-d.y,dz=it.p[2]-d.z,dd=Math.sqrt(dx*dx+dy*dy+dz*dz)*R;if(dd>4.5+(it.sz>2?it.sz:0)+(it.len||0)+Math.abs(it.off||0)||ik===fp?.sit?.key||y>=itemTop(it)-.3)continue;
+    /* how high it is comes last: that asks for the ground under it */if(Math.abs(it.p[0]*d.x+it.p[1]*d.y+it.p[2]*d.z)<.2)continue;const dx=it.p[0]-d.x,dy=it.p[1]-d.y,dz=it.p[2]-d.z,dd=Math.sqrt(dx*dx+dy*dy+dz*dz)*R;if(dd>4.5+(it.sz>2?it.sz:0)+(it.len||0)+Math.abs(it.off||0)||ik===fp?.sit?.key||state.items[ik]!==it||y>=itemTop(it)-.3)continue;
     const ip=itemPen(ik,d.clone().multiplyScalar(R+(y>-1e8?y:groundH(d))+.3));if(ip>pen)pen=ip;}
   if(pen>0)return pen;
   for(const[id,F]of LF){if(d.dot(F.c)<=.2)continue;const L=y<-1e8?lotLocal(F,d):lotAt(F,d,y);if(!L||Math.abs(L.X)>F.w*T/2+1||Math.abs(L.Z)>F.h*T/2+1)continue;const gi=L.X/T+F.w/2,gj=L.Z/T+F.h/2;
@@ -107,7 +114,7 @@ function fpBlocked(d,y=-1e9){
     for(const[k,w]of Object.entries(state.walls)){if(w.lot!==id||w.bp||!hit((w.l||0)*WALL_H,wallTop(w)))continue;const[ax,off]=wallLocal(w,gi,gj),t=Math.max(0,Math.min(1,ax));
       const dist=Math.hypot((ax-t)*wallLen(w),off)*T;if(dist>.32)continue;if(doorGap(k,ax,T*wallLen(w),.02))continue;return .33-dist;}
     {const sp=stairPen(F,id,gi,gj,ry);if(sp>0)return sp;}if(F.hs){const q=lvPen(F,gi,gj,ry);if(q>0)return q;}
-    for(const[ik,it]of Object.entries(state.items)){if(it.lot!==id||ik===fp?.sit?.key||it.bp||ITEM_BY[it.type]?.stairs||!hit((it.l||0)*WALL_H,(it.l||0)*WALL_H+1.5))continue;{const c=itemC(it);if(Math.hypot(gi-c[0],gj-c[1])*T>2.2+(it.sz>2?it.sz:0)+(it.len||0)*1.2+Math.abs(it.off||0)*1.2)continue;if(it.hy>0&&hangBox(it).y0+it.hy>1.62)continue;/* hung over your head */}const ip=itemPen(ik,lp(F,gi,gj,(it.l||0)*WALL_H+.3));if(ip>0)return ip;}}
+    const I=itemsNear('lot '+id,q=>q.lot===id,250);for(let n=0;n<I.k.length;n++){const ik=I.k[n],it=I.r[n];if(it.lot!==id||ik===fp?.sit?.key||it.bp||ITEM_BY[it.type]?.stairs||!hit((it.l||0)*WALL_H,(it.l||0)*WALL_H+1.5))continue;{const c=itemC(it);if(Math.hypot(gi-c[0],gj-c[1])*T>2.2+(it.sz>2?it.sz:0)+(it.len||0)*1.2+Math.abs(it.off||0)*1.2||state.items[ik]!==it)continue;if(it.hy>0&&hangBox(it).y0+it.hy>1.62)continue;/* hung over your head */}const ip=itemPen(ik,lp(F,gi,gj,(it.l||0)*WALL_H+.3));if(ip>0)return ip;}}
   return 0;}
 /* slide along the planet by a tangent vector (metres), unless that pushes you deeper into something */
 function fpNudge(v){const L=v.length();if(L<1e-6)return;const ax=new V3().crossVectors(fp.p,v).normalize(),q=new THREE.Quaternion().setFromAxisAngle(ax,L/R),np=fp.p.clone().applyQuaternion(q).normalize();
@@ -136,16 +143,16 @@ function fpSlide(mv,right,tryMove){const L=mv.length();if(L<1e-6)return false;co
   for(let a=10;a<=80;a+=10){const r=a*Math.PI/180,v=mv.clone().applyAxisAngle(fp.p,sg*r).multiplyScalar(Math.cos(r));if(tryMove(v))return true;}return false;}
 function findSpot(d){if(!fpBlocked(d)&&waterDist(d)>.3)return d;return nearestShore(d,.5)||d;}
 function enterFP(spawn,lookAt){if(fp)return;CUZ.on=false;closePop();deselectLot();setTool('look');$('worlds').hidden=$('rocket').hidden=true;if(lvl)setLvl(0,true);
-  fpPrev=BLT.prev||{showAll,cutaway};BLT.prev=null;showAll=true;cutaway=false;if(BLT.st!==state||!BLT.walk)rebuild();overlay.visible=false;
+  fpPrev=BLT.prev||{showAll,cutaway};BLT.prev=null;showAll=true;cutaway=false;if(BLT.st!==state||!BLT.walk)viewSwitch();overlay.visible=false;
   const p=(spawn||findSpot(cam.f.clone())).clone().normalize();let f=lookAt?lookAt.clone().sub(p):cam.t.clone();f.addScaledVector(p,-f.dot(p));if(f.lengthSq()<1e-8)f=basisAt(p)[0];f.normalize();
   fp={p,f,pitch:-Math.min(.6,Math.acos(R/(R+1.6))*.85),h:groundH(p),jy:0,vy:0,swim:false,tp:SET.view==='third'||SET.view==='front',front:SET.view==='front'};lastP.copy(p);/* tiny planets: the horizon sits well below eye level */document.body.classList.add('fp');camera.fov=SET.fov;camera.updateProjectionMatrix();
   lockPointer();}
 function exitFP(title){if(!fp)return;/* title: to the main menu; the world stays as you saw it walking (BLT, 04) */landFinish();lotCamLeave(false);
   /* in the middle of the window or of a home scene: that ends first, or its hidden bars stay hidden */if(fp.dive){const D=fp.dive;fp.dive=null;try{dvEnd(D);if(D.out&&D.then)D.then();}catch(e){}}if(fp.hs)hsStop();if(fp.inRocket)exitRocket();if(BOARD.ride)boardOff();cam.f.copy(fp.p);cam.t.copy(fp.f);cam.dist=Math.min(cam.dist,24);fp=null;document.body.classList.remove('fp','swim');try{document.exitPointerLock();}catch(e){}
-  camera.fov=50;camera.updateProjectionMatrix();if(title===true&&showAll&&!cutaway&&!state.alien?.q?.length)BLT.prev=fpPrev;else{showAll=fpPrev.showAll;cutaway=fpPrev.cutaway;rebuild();}overlay.visible=!(tool==='look'||tool==='pick')||lvl>0;setTimeout(()=>{if(!fp&&!flight)alienWarn();},350);}
+  camera.fov=50;camera.updateProjectionMatrix();if(title===true&&showAll&&!cutaway&&!state.alien?.q?.length)BLT.prev=fpPrev;else{showAll=fpPrev.showAll;cutaway=fpPrev.cutaway;viewSwitch();}overlay.visible=!(tool==='look'||tool==='pick')||lvl>0;setTimeout(()=>{if(!fp&&!flight)alienWarn();},350);}
 /* the door you're pointing at while walking, on any floor: hitting its frame or the wall it sits in counts too */
 function doorObj(key){let d=null;objs.walls.get(key)?.traverse(x=>{if(!d&&x.userData.kind==='doors')d=x;});return d;}
-function fpDoorAt(maxD=5){const gT=Math.min(groundT()+.3,maxD);for(const h of ray.intersectObjects([groups.walls,groups.items],true)){if(h.distance>gT)break;let a=h.object,vis=true;for(let x=a;x;x=x.parent)if(!x.visible)vis=false;if(!vis)continue;
+function fpDoorAt(maxD=5){const gT=Math.min(groundT()+.3,reachFar(maxD));for(const h of ray.intersectObjects([groups.walls,groups.items],true)){if(h.distance>gT)break;if(!reachOk(h,maxD))continue;let a=h.object,vis=true;for(let x=a;x;x=x.parent)if(!x.visible)vis=false;if(!vis)continue;
     while(a&&!a.userData.kind)a=a.parent;if(!a)continue;if(a.userData.kind==='doors')return a;if(a.userData.kind==='walls')return state.doors[a.userData.key]?doorObj(a.userData.key):null;return null;}return null;}
 /* doors swing open by themselves when you walk up to them */
 const doorHold=new Set();
@@ -155,7 +162,7 @@ const _dv=new V3();
 /* how far you are from the way through a door (0: standing in it) */
 function doorFar(D){_dv.copy(fp.p).sub(D.dir).multiplyScalar(R);return Math.hypot(Math.max(0,Math.abs(_dv.dot(D.a))-Math.max(0,D.hw-.45)),_dv.dot(D.n));}
 function autoDoors(){if(!fp||fp.wr)return;const me=fp.p.clone().multiplyScalar(R+fp.y);
-  for(const k of Object.keys(state.doors)){const D=doorInfo(k);if(!D||!D.def||D.def.open||state.doors[k].bp)continue;if(D.dir.dot(fp.p)<.5&&!doorAuto.has(k))continue;const far=doorFar(D),level=Math.abs(fp.y-D.h)<1.4,sl=(D.def.slow?1.5:0)+(CAR.on&&D.def.w>1.6?3.2+Math.abs(CAR.v)*.8:0)/* a car needs it open sooner (13zy-car-drive) */;
+  for(const k of Object.keys(state.doors)){const D=doorInfo(k);if(!D||!D.def||D.def.open||state.doors[k].bp)continue;if(D.dir.dot(fp.p)<.5&&!doorAuto.has(k))continue;const far=doorFar(D),level=Math.abs(fp.y-D.h)<1.4,sl=(D.def.slow?1.5:0)+(CAR.on&&D.def.w>1.6?5+Math.abs(CAR.v)*1.3:0)/* a car needs it open sooner (13zy-car-drive) */;
     if(doorHold.has(k)){if(far>2.2+sl)doorHold.delete(k);continue;}
     if(doorAuto.has(k)){if(far>1.35+sl||!level){doorAuto.delete(k);const o=doorObj(k);if(o&&openDoors.has(k))toggleDoor(o);}continue;}
     if(openDoors.has(k))continue;
@@ -173,7 +180,7 @@ const swingDoors=new Set();
 function doorSound(open,kind){if(kind&&kind!=='wood'&&doorNoise(open,kind))return;const r=.96+Math.random()*.08;if(open){sample('mechanical-latch-light',{rate:.82*r,g:.42});sample('impact-light-soft',{at:.05,rate:.62*r,g:.22});noise(.34,420,.5,.05,'lowpass',.07);}
   else{noise(.3,380,.5,.045,'lowpass',0);sample('impact-medium-soft',{at:.30,rate:.78*r,g:.5});sample('mechanical-latch-heavy',{at:.26,rate:.95*r,g:.34});}}
 function toggleDoor(o,toward,quiet){if(toward)wgAway();const k=o.userData.key;if(openDoors.has(k))openDoors.delete(k);else{openDoors.add(k);doorSide.set(k,doorSwingSign(o,toward));}const h=o.userData.hinge;if(h){h.userData.key=k;h.userData.tgt=openDoors.has(k)?doorSide.get(k)*1.35:0;h.userData.v=h.userData.v||0;swingDoors.add(h);}try{doorSound(openDoors.has(k),DOOR_BY[state.doors[k]?.type]?.snd);}catch(e){}}
-function swingStep(dt){for(const h of swingDoors){const u=h.userData,q=u.slow?.20:1,e=u.tgt-h.rotation.y;if(u.slow){/* a motor: steady, easing in and out */const d=Math.sign(e)*Math.min(Math.abs(e)*3.2+.05,.62)*1.35;u.v+=(d-u.v)*Math.min(1,dt*5);h.rotation.y+=Math.sign(e)*Math.min(Math.abs(u.v*dt),Math.abs(e));}else{u.v+=e*85*dt;u.v*=Math.pow(.00006,dt);h.rotation.y+=u.v*dt;}
+function swingStep(dt){for(const h of swingDoors){const u=h.userData,q=u.slow?.20:1,e=u.tgt-h.rotation.y;if(u.slow){/* a motor: steady, easing in and out */const d=Math.sign(e)*Math.min(Math.abs(e)*3.2+.05,.62)*1.35*(CAR.on?1.8:1);u.v+=(d-u.v)*Math.min(1,dt*5);h.rotation.y+=Math.sign(e)*Math.min(Math.abs(u.v*dt),Math.abs(e));}else{u.v+=e*85*dt;u.v*=Math.pow(.00006,dt);h.rotation.y+=u.v*dt;}
     if(Math.abs(e)<.002&&(u.slow||Math.abs(u.v)<.01)){h.rotation.y=u.tgt;u.v=0;swingDoors.delete(h);}if(u.pose)u.pose(h.rotation.y/1.35);if(u.slow&&u.key)DOOR_E.set(u.key,Math.abs(h.rotation.y)/1.35);}}
 /* third person (P): your body in the world, camera behind it */
 const avatar=makeFigure();avatar.visible=false;scene.add(avatar);let tpEye=new V3(),walkPh=0,lastP=new V3();
