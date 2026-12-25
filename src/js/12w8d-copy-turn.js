@@ -6,7 +6,7 @@
    drag {type:'turn'} (06 calls turnStart, turnMove, turnEnd); nothing in `state` changes until you let go */
 var COPY_NO=['p','f','lot','i','j','l','rot','y','gx','gy','hy','bp','t0','yt','dna','fid','bid','ks','wt','placed','pd','rocketOf','x0'],WCOPY=null;
 /* why it can't be copied: only what you could buy now too */
-function copyWhy(kind,rec,def){if(!def||rec.bp)return'x';if(kind==='doors'||kind==='windows')return avail(def)?'':'locked';if(def.city||def.onePerPlanet||def.craftOnly||def.pipe||def.line||def.cat==='wreck'||rec.type==='wreck'||rec.type==='steps'||(def.hide&&!def.roof)||def.cat==='wild'&&!def.price||rec.tmp)return'x';if(!avail(def))return'locked';return'';}
+function copyWhy(kind,rec,def){if(!def||rec.bp)return'x';if(kind==='doors'||kind==='windows')return avail(def)?'':'locked';if(def.city||def.onePerPlanet||def.craftOnly||def.pipe||def.line&&!rec.path||def.cat==='wreck'||rec.type==='wreck'||rec.type==='steps'||(def.hide&&!def.roof)||def.cat==='wild'&&!def.price||rec.tmp)return'x';if(!avail(def))return'locked';return'';}
 const copyCost=(kind,rec,def)=>kind==='items'?priceOf('items',rec)+sofaExtra(rec):def.price||0;
 const COPY_SVG='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><g stroke="#1b1520" stroke-width="1.7" stroke-linejoin="round"><path d="M8.2 3.4h9.1a2 2 0 0 1 2 2v9.9a2 2 0 0 1-2 2H8.2a2 2 0 0 1-2-2V5.4a2 2 0 0 1 2-2z" fill="#bfe9ff" transform="rotate(7 13 10)"/><path d="M5.6 6.9h8.7a1.9 1.9 0 0 1 1.9 1.9v9.9a1.9 1.9 0 0 1-1.9 1.9H5.6a1.9 1.9 0 0 1-1.9-1.9V8.8a1.9 1.9 0 0 1 1.9-1.9z" fill="#fff6dd"/><path d="M9.95 10.4v6.6M6.65 13.7h6.6" stroke-width="2.3" stroke-linecap="round"/></g></svg>';
 /* the icon for objIcons (05) */
