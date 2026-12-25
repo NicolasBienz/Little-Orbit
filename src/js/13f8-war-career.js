@@ -3,7 +3,7 @@
 const WZ_SHOP={can:[[0,1],[900,2],[7000,5]],hose:[[1400,2],[6000,4],[24000,7]],balloon:[[2600,3],[9000,5],[30000,8]],bubble:[[5200,4],[14000,6],[36000,8]],bucket:[[9000,5],[20000,7],[48000,9]],hydrant:[[26000,7],[45000,9],[80000,10]]};
 const WZ_LVT={can:['9 drops','+25% damage','12 drops'],hose:['14 shots a second','+25% damage','Double stream'],balloon:['2 bounces','Bigger splash','4 bounces'],bubble:['Floats 4 s','+25% damage','Through everybody'],bucket:['3.4 m splash','4 m splash','+50% damage'],hydrant:['15 m jet','+25% damage','+50% damage']};
 {
-const ic=k=>()=>wzIc(k),fair=(m,k=1)=>{const p=PW.fair('sparta',m);return{cr:Math.round(p.cr*k*1.5/10)*10,pts:Math.round(p.pts*k*1.5)};},cnt=(r,a,b)=>a+Math.floor(r()*(b-a+1)),A=fmt;
+const ic=k=>()=>wzIc(k),fair=(m,k=1)=>{const p=PW.fair('sparta',m);return{cr:Math.round(p.cr*k*.7/10)*10/* measured: at 1.5 the War Zone brought three to eight times what every other job does */,pts:Math.round(p.pts*k*1.5)};},cnt=(r,a,b)=>a+Math.floor(r()*(b-a+1)),A=fmt;
 const up=(id)=>PW.up('sparta',id);
 const TRN=m=>[0,600,1800,5000,14000][wzMenLv(m)]||0;/* what the next level of a recruit costs */
 PW.def('sparta',{job:'Soldier',acc:'#e8583c',star:9000,
