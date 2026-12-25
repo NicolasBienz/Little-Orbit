@@ -1,4 +1,4 @@
-(()=>{const L=window.LIFE={V:0,log:[],n:{},ph:{}};const B0=Date.now(),D0=Date.now;L.D0=D0;Date.now=()=>D0()+Math.round(L.V*1000);const add=(k,s)=>{L.V+=s*(k==='films'?1:1.35);L.ph[k]=(L.ph[k]||0)+s;},say=s=>L.log.push((L.V/60).toFixed(1)+' '+s),res=k=>profile.res[k]||0;
+(()=>{const L=window.MLIFE={V:0,log:[],n:{},ph:{}};const B0=Date.now(),D0=Date.now;L.D0=D0;Date.now=()=>D0()+Math.round(L.V*1000);const add=(k,s)=>{L.V+=s*(k==='films'?1:1.35);L.ph[k]=(L.ph[k]||0)+s;},say=s=>L.log.push((L.V/60).toFixed(1)+' '+s),res=k=>profile.res[k]||0;
 const btn=(f,re)=>[...document.querySelectorAll('button[data-f]')].filter(b=>b.offsetParent&&!b.disabled&&(re?re.test(b.dataset.f):b.dataset.f===f));
 let at=[0,0];const go=(x,z)=>{add('walk',Math.hypot(x-at[0],z-at[1])*1.25/4.6+1.5);at=[x,z];},goS=k=>{const s=mcSpot(k),q=mcXZ(s.p);go(q[0],q[1]);};
 let deep=0;const down=()=>{if(deep)return;goS('lift');fp.y=-24;add('lift',16);deep=1;MN.drill=mcS().drill|0;for(let i=0;i<9000&&!mnWork(20);i++);for(const l of[1,2,3,4])for(const v of MND.v[l]||[]){const q=(mnS().mv||{})[v.id];if(v.gone&&q&&Date.now()-q>MN_BACK){v.gone=0;v.row=0;delete mnS().mv[v.id];for(const x of v.L){x.hp=x.hp0;mnLumpPut(x);}}}},up=()=>{if(!deep)return;add('lift',16);deep=0;fp.p.copy(mcP(0,4));fp.y=mcH(0,4)+.02;fp.vy=0;lastP.copy(fp.p);NODRAW(12,.05);};
@@ -26,4 +26,4 @@ L.round=()=>{chk();take();down();const w=wants(),W=Object.keys(w).filter(k=>w[k]
  for(let i=0;i<8&&(N.mgear||0)>res('mgear')&&res('biron')>=2&&PW.rank('mining')>=2;i++)play('anvil',()=>mcForge(),'forge');
  for(const k in N)if(k.startsWith('cut_')){const o=k.slice(4);for(let i=0;i<8&&N[k]>res(k)&&res(o)>0;i++)play('gem',()=>mcCut(o,Math.min(res(o),N[k]-res(k),3)),'gem');}}
  for(const k of['bcopper','biron'])if(MC_BARS[k].r<=PW.rank('mining')&&mcFit(k)>=4&&!B[k])smelt(k,9);hand();spend();sell();spend();hand();chk();};
-return'LIFE';})()
+return'MLIFE';})()
