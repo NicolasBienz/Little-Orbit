@@ -73404,6 +73404,8 @@ var ECO=()=>profile.eco||(profile.eco={b:{},m:{},r:{}}),ecoGoal=(r,n=10)=>100*Ma
  for(const k in PMK)if(!(PRTS[k]?.tier))PMK[k]=Math.min(PMK[k],k==='robots'?100:60);}
 /* Mecharis: its market takes a third less at the top */
 {const c0=mcfCap;mcfCap=t=>c0(t)*(1-.35*(mcfRank()-1)/9);}
+/* what a full market still pays: most of a works' money came from there, double the goal from rank 4 on (measured: tools/worlds/mecharis/econ.js) */
+{const l0=mcfLow;mcfLow=t=>mcfRank()<3?l0(t):Math.max(1,Math.round(l0(t)*.4));}
 /* ================= ore on belts ================= a lump of ore out of the bag is broken up: as many pieces on the belt as it is worth (iron 8, copper 9, coal 5), and that many pieces make a lump again */
 const ORE_PC={iron:8,copper:9,coal:5};for(const k in ORE_PC)ITEM_WORTH[k]=ORE_PC[k];
 var oreHas=k=>(profile.orePc||{})[k]||0,oreOut=k=>{const n=ORE_PC[k];if(!n){profile.res[k]--;return;}const P=profile.orePc||(profile.orePc={});if(!(P[k]>0)){profile.res[k]--;P[k]=n;}P[k]--;},oreIn=(k,q)=>{const n=ORE_PC[k];if(!n)return q;const P=profile.orePc||(profile.orePc={}),s=(P[k]||0)+q;P[k]=s%n;return Math.floor(s/n);};
