@@ -16,17 +16,22 @@ const earns=d=>!!(d&&d.grow&&d.value&&!d.res&&(d.cat==='farm'||d.machine));   /*
 function farmTheirs(key){return!!state.friend||here()==='pip'||(!state.visit&&/^f\d{1,2}$/.test(key));}
 /* your own little hotel and store earn 15% more for every level of your career there on Bolon (13n5g) */
 const CAR_OF={bghotel:'hotel',bgshop:'store'},carK=id=>CAR_OF[id]&&typeof BRC!=='undefined'&&BRC?1+.15*Math.min(5,BRC.lv(CAR_OF[id])):1;
+/* XP from what earns by itself (farm, animals, machines, businesses): each thing about XPS.a a minute, whatever it is (a harvest gives its growing time), never more than XPS.cap a minute for all together, so a big farm or factory isn't faster than playing.
+   Away for a while: at most XPS.hold at once */
+var XPS={a:2,cap:45,hold:150,v:150,t:0,f:0};
+function xpSelf(n){const now=Date.now();XPS.v=Math.min(XPS.hold,XPS.v+XPS.cap*Math.max(0,now-(XPS.t||now))/60000);XPS.t=now;XPS.f+=Math.min(n,XPS.v);XPS.v-=Math.min(n,XPS.v);const k=Math.floor(XPS.f);if(k>0){XPS.f-=k;xpGain(k);}}
+const xpGrown=(d,n)=>d.grow*n/60*XPS.a;
 function autoHarvest(){if(!state||!state.items||(state.visit&&state.visit!=='nhome'))return;const now=Date.now(),R_=profile.res;let got=0,any=false,xpN=0;
   for(const[k,rec]of Object.entries(state.items)){const d=ITEM_BY[rec.type];if(!earns(d)||rec.bp||farmTheirs(k))continue;
     const per=d.grow*1000;let n;
     if(!rec.t0)n=1;else{n=Math.floor((now-rec.t0)/per);if(n<1)continue;}
     n=Math.min(n,1e7);
     const crop=!!SEED_T[rec.type],bag=crop&&rec.inv,money=bag?0:Math.round(cropPays(rec,d)*(d.machine&&skillHas('x3')?SKX.earn:1)*carK(d.id)*n);state.credits+=money;got+=money;let txt='';
-    if(bag)txt=cropBag(rec,n);else if(!crop){foodYield(rec.type,n);if(!d.machine)R_.food=Math.min(STACK_MAX,(R_.food||0)+(FOOD[rec.type]||1)*n);}if(d.yield&&!(typeof facFed==='function'&&facFed(k)))for(const[r,v]of Object.entries(d.yield))R_[r]=Math.min(STACK_MAX,(R_[r]||0)+v*n);xpN+=Math.min(n,3);
+    if(bag)txt=cropBag(rec,n);else if(!crop){foodYield(rec.type,n);if(!d.machine)R_.food=Math.min(STACK_MAX,(R_.food||0)+(FOOD[rec.type]||1)*n);}if(d.yield&&!(typeof facFed==='function'&&facFed(k)))for(const[r,v]of Object.entries(d.yield))R_[r]=Math.min(STACK_MAX,(R_[r]||0)+v*n);xpN+=xpGrown(d,n);
     if(typeof cropHarvest==='function')try{cropHarvest(k,false);}catch(e){console.warn('crop',e);}
     rec.t0=rec.t0?rec.t0+n*per:now;any=true;
     const o=objs.items.get(k);if(o)moneyPop(o,txt||money);}
-  if(any){sfx('pick');if(xpN)try{xpGain(Math.min(20,xpN));}catch(e){}saveProfile();commit();renderInv();}}
+  if(any){sfx('pick');if(xpN)try{xpSelf(xpN);}catch(e){}saveProfile();commit();renderInv();}}
 /* n harvests of a crop into the bag; the words for it. Sunflowers give their seeds, and oil for the kitchen */
 function cropBag(rec,n){const R_=profile.res,t=rec.type,add=(k,v)=>{R_[k]=Math.min(STACK_MAX,(R_[k]||0)+v);};
   if(t==='sunflower'){seedAdd(seedKey(t,dnaOf(rec)),n);return`+${stackTxt(n)} ${n===1?'seed':'seeds'}${foodYield(t,n)}`;}
