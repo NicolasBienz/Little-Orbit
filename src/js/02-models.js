@@ -416,7 +416,7 @@ const ITEMS=[
  {id:'wplant',name:'Wild plant',cat:'wild',th:'earth',price:25,plant:1},
  {id:'stick',name:'Stick',cat:'wild',th:'earth',price:0,grow:60,value:1,res:'sticks',crop:'stick'},
  {id:'pebble',name:'Small rock',cat:'wild',th:'earth',price:0,grow:60,value:1,res:'pebbles',crop:'rock'},
- {id:'boulder',name:'Boulder',cat:'wild',th:'earth',price:60,plant:1,grow:120,value:2,res:'stone',crop:'stone'},
+ {id:'boulder',name:'Boulder',cat:'wild',th:'earth',price:60,plant:1,grow:120,value:5,res:'stone',crop:'stone'},   /* 5 stone: a lot of 4×4 squares is some thirty boulders */
  {id:'neonstairs',name:'Neon stairs',cat:'stairs',th:'cyber',price:900,stairs:true},
  /* neon city: the rows only, they are drawn in 13zx-neon */
  {id:'vend',name:'Snack vendor',cat:'neon',th:'cyber',price:650,make:LATER},
