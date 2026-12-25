@@ -17,7 +17,6 @@ When a line is done: take it out here, and out of the branch's own file.
 | Mini bosses of the Maze, how strong they are | items-creatures (WIP commits) | chef to about 197 health; 6 fights each with the mace for chef, One-Two, Longarms, Mother Lump, 4 each with a pistol (`hide` is untested); how early their blows are seen; gate |
 | The diner's first hour by hand | items-tools (WIP) | chair beside a table faces it, or the diner says why it doesn't count; room panel near the bottom of the screen; cooking, opening, first guests by real mouse |
 | Three rivals to race against on your own track | items-roofs (WIP) | they drive through each other, how fast they are, winning and the prize, real keys, first person, saving |
-| Lumbra's night of lanterns | world-maze (WIP) | nobody has looked at the six pictures; real sunset, own lantern by mouse, frame time, Low, Creative |
 | Robots who come home with you, their charging place | items-business (WIP) | asking one along, night and dusk, buying the place by mouse, save and reload, Creative, the 10 % limit on what they earn |
 | Money for every way of playing | items-decor | the measuring script has never run (tools/worlds/check/money.js); no numbers |
 | What animals and businesses earn | items-bath | chickens every 5 minutes, animals pay for themselves in 30-50 minutes, at most 8 hours while the game is closed, one card "While you were away" |
@@ -34,7 +33,6 @@ When a line is done: take it out here, and out of the branch's own file.
 
 ## 2. Faults somebody has seen
 
-- Lumbra's last film: the sunrise looks pale in test pictures.
 - The room panel lies over the build tabs at 1280x720 (in work with the diner; the Customize panel is fine).
 - A hedge on a strip one tile wide sticks through the fence.
 - Ammunition: snipers find more than they fire.
@@ -52,7 +50,17 @@ When a line is done: take it out here, and out of the branch's own file.
 - War Zone football and duels without weapons in hand (items-sparta-maze).
 - Quests "Spend a skill point" and "Cook a meal" (items-bath).
 - Bolon's hotel and store careers hour by hour; the rest of the mine by hand; a long play as a completionist.
-- tools/lead/bots.sh: the lines for Atlantis, the store, the mine, Lumbra and Pip.
+- tools/lead/bots.sh: the lines for Atlantis, the store, the mine and Pip.
+
+## 4. Lumbra: for later
+
+The user on 25 December: "details on lumbra can be left for later, finish any important features and stop working on lumbra". So nobody works on Lumbra until they ask for it.
+
+- The wizard's career by a test player: ranks 4 to 10, rifts, little stars, dream doors, lessons, duels, star points, potions (seen up to rank 3; tools/worlds/magic/person2.js).
+- The last film's sunrise looks pale in test pictures. The Snuffer's new shadow, the new Observatory shot and Lila's place while climbing have not been looked at.
+- The same 19 s film plays for each of the four towers (it can be skipped).
+- Low and Medium; the lantern night on Low and in Creative; the bot line in tools/lead/bots.sh.
+- An idea: land on the sleeping moon with Farolito.
 
 ## Done since the stop
 
@@ -60,3 +68,4 @@ When a line is done: take it out here, and out of the branch's own file.
 - 14:52: right click with a weapon in hand uses what you face (Mungo, doors, chests), a crafting film cut short still gives the thing, boxer's guard, calm after waking by the Red Monster's door, no needs messages in a boss fight: gate OK, online.
 - `sh tools/belts/reload.sh`: 8 right, 0 wrong, twice (Mecharis had seen one wrong).
 - The project notes are split: CLAUDE.md is short, everything else in notes/.
+- 25 December, Lumbra's night of lanterns finished: starts at a real sunset, the old night comes back for it, clouds make room, six pictures glow, your own lantern by real mouse, 0.2 ms a frame. Fountains on the build belt show real water.
