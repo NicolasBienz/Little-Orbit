@@ -30,6 +30,14 @@ stem = lambda f: os.path.splitext(os.path.basename(f))[0]
 release, artifact = '--release' in sys.argv[1:], '--artifact' in sys.argv[1:]
 PACK = 2.5 * 1048576   # bytes of files in a pack, before they are written as text (`text`)
 OWN = 150   # online the biggest pictures and sounds are files of their own (claude.ai serves .webp and .mp3 as they are, and as text they'd be a fifth bigger); the rest go in packs: at most 256 files in all
+# when a file is needed: the first line that fits (kind/name) is its group. The groups are loaded in this order, each in packs of its own (loader.js: ASSET). Only 'start' holds up the title; what isn't named anywhere is 'home',
+# so a new family of files never does. 'late' and 'floor' aren't fetched in the background at all, only when something asks for them
+NEED = [('start', r'^code/|^model/|^img/(ic_|ctree_|wd_|fl_icons$)'),
+        ('soon', r'^img/(ps|ast|pk|wi|dc|ds)_|^far/(?!sea_)'),   # the opening, the title's panels, the other planets in the sky
+        ('late', r'^snd/music-(boss|berg)'), ('floor', r'^img/fl_'),
+        ('atlantis', r'^far/sea_|^snd/atl-'), ('bolon', r'^snd/bol-'), ('home', '')]
+ORDER = ['start', 'soon', 'home', 'bolon', 'atlantis', 'floor', 'late']
+need = lambda k: next(g for g, r in NEED if re.search(r, k))
 
 
 def zipped(raw):
@@ -283,10 +291,10 @@ if artifact:
     n = size = 0
     last = None
     own = set(sorted((k for k in files if files[k][0].endswith(('.webp', '.mp3'))), key=lambda k: (-files[k][1], k))[:OWN])
-    for k, (f, b) in files.items():
+    for k, (f, b) in sorted(files.items(), key=lambda e: ORDER.index(need(e[0]))):
         if k in own:
             continue
-        kind = 'late' if k.startswith(('snd/music-boss', 'snd/music-berg')) else 'floor' if k.startswith('img/fl_') and k != 'img/fl_icons' else k.split('/')[0]   # LATER in loader.js: fetched on its own
+        kind = need(k)
         raw = open(p(f), 'rb').read()
         z = f.endswith('.glb')   # models get a quarter smaller; loader.js unzips them
         if z:
@@ -324,6 +332,7 @@ def put(s, old, new):
 
 
 loader = put(loader, '/*@list*/{}/*list@*/', json.dumps(files, separators=(',', ':')))
+loader = put(loader, '/*@need*/[]/*need@*/', json.dumps([NEED, ORDER], separators=(',', ':')))
 P = [ord(c) for c in PAIRS]   # in the page as [from, how many, ...]
 runs = [i for i in range(len(P)) if not i or P[i] != P[i - 1] + 1] + [len(P)]
 loader = put(loader, '/*@pairs*/[]/*pairs@*/', json.dumps([x for i, j in zip(runs, runs[1:]) for x in (P[i], j - i)] if artifact and DENSE else [], separators=(',', ':')))
