@@ -14,7 +14,7 @@ function crTxt(s){return typeof s!=='string'?s:s.replace(/^Sold (.+?)( · \+₵\
 function modeSwitch(on){if(on===CREATIVE)return true;
   clearTimeout(walletT);clearTimeout(profT);clearTimeout(cloudT);clearTimeout(nhT);
   try{STORE.set(PKEY,profile);}catch(e){}profileSend();if(state.visit==='nhome')pushNewHome(state);else push(active,persisted());
-  CREATIVE=on;cloudReady=false;SAVEG.cp=null;SAVEG.baks={};SAVEG.known=false;SAVEG.t0=performance.now();document.body.classList.toggle('creative',on);
+  CREATIVE=on;cloudReady=false;SAVEG.cp=null;SAVEG.baks={};SAVEG.known=false;SAVEG.play=false;SAVEG.behind=false;SAVEG.t0=performance.now();document.body.classList.toggle('creative',on);
   const cp=CLOUD_DOCS?cloudRead(cloudMine(CLOUD_DOCS)):(cloudMeta={},null);let p=null;try{p=STORE.get(PKEY);if(p&&!p.res)p=null;}catch(e){}
   if(cp)try{const q=JSON.parse(cp.p);if(q&&q.res&&(!p||(q.rs||0)>(p.rs||0)||(q.rs||0)===(p.rs||0)&&cp.savedAt>(p.savedAt||0)))p=q;}catch(e){}
   profile=profReal(p||(on?creativeNew():{level:0,res:{wood:0,stone:0,food:0},introDone:0,savedAt:0}));if(!profile.gid)profile.gid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
