@@ -24,7 +24,7 @@ def bake(rays=44, near=.42):
     def tree(ok):
         A, T, o = [], [], 0
         for k in B.m:
-            if k[1].split('~')[0] in ('glass', 'lens') or not ok(k[0]): continue
+            if k[1].split('~')[0] in ('glass', 'lens') or k[1].endswith('~fine') or not ok(k[0]): continue      # small things would leave blotches on the big plain parts behind them
             P, _, t, _ = B.join(k)
             for R, q, m in copies(k[0]): X = P@R.T+q; X = X*[-1, 1, 1] if m else X; A.append(X); T.append(t+o); o += len(X)
         return BVHTree.FromPolygons(np.concatenate(A).tolist(), np.concatenate(T).tolist(), all_triangles=True)
@@ -40,9 +40,10 @@ def bake(rays=44, near=.42):
                     h = t.ray_cast(s, Vector(d), 4.)[3]
                     if h is None: far += 1
                     elif h < near: hid += (1-h/near)**1.2
-                far /= rays; hid /= rays; c = sum(t.ray_cast(Vector(X[j]+n*.004+V(0, .012, 0)), Vector(u), 3.)[3] is not None for u in sky); v = seen[key] = (np.clip(1-1.05*hid, .12, 1)*(.52+.48*min(1, far/.42)), 1. if c > 3 or k[0] == 'wh' else 0.)
+                far /= rays; hid /= rays; c = sum(t.ray_cast(Vector(X[j]+n*.004+V(0, .012, 0)), Vector(u), 3.)[3] is not None for u in sky); v = seen[key] = (np.clip(1-1.05*hid, .12, 1)*(.60+.40*min(1, far/.42)), 1. if c > 3 or k[0] == 'wh' else 0.)
             o[j] = v
         if flat: o[:, 0] = 1
+        if k[1] == 'cloth': o[:, 0] = np.maximum(o[:, 0], .58)      # its edges lie behind one another: no smudges there
         o[:, 0] *= S; out[k] = o
     return out
 def export(raw='/tmp/beetle_raw.glb'):
