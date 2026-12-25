@@ -85,7 +85,7 @@ const edge=(a,b,d,o)=>({tp:[[0,'carry'],[.11*d,k([a*.9,.34,.56],a,10,{d:a<0?0:18
 const charge=(m,T,hit,o={})=>({tp:[[0,'carry'],[.08,K0({p:[6,.40,.52],f:0,e:84,tw:.25,ln:.42,cr:.6,ft:'fR',v:{x:.02,y:-.19,z:-.50,f:0,e:86,...o.v}}),'out'],[T*.5,K0({p:[4,.44,.54],f:0,e:84,tw:.30,ln:.48,cr:.5,ft:'fL',v:{x:.01,y:-.17,z:-.55,f:0,e:86,...o.v}}),'io'],[T,K0({p:[1,.58,.58],f:0,e:88,tw:.42,ln:.30,cr:.2,ft:'dR',v:{x:0,y:-.13,z:-.64,f:0,e:88,...o.v}}),'in'],[T+.34,'carry','io']],move:[.02,T,m],hit:[{t0:.05,t1:T+.04,arc:34,stun:.7,...hit}],cancel:T+.16,plant:0});
 const hold=(v={})=>K0({p:[46,.24,.52],f:24,e:88,tw:-.80,ln:-.12,cr:.8,ft:'dL',v:{x:.14,y:-.22,z:-.32,f:16,e:84,...v}});
 const snd=(n,g,r,at)=>WPN.snd(n,{g,rate:r*rr(.94,1.06),at:at||0});
-const stats=id=>()=>{const w=WPN.W[id],n=x=>+x.toFixed(1);return['Stops everything from the front',n(w.shd.st*10/3)+' stamina for 10 damage stopped',n(w.dmg)+' damage',n(w.rate)+' a second',n(w.reach)+' m reach'];};
+const stats=id=>()=>{const w=WPN.W[id],n=x=>+x.toFixed(1);return['100 % stopped from the front',n(w.shd.st*10/3)+' stamina for 10 damage stopped',n(w.dmg)+' damage',n(w.rate)+' a second',n(w.reach)+' m reach'];};
 const add=(id,W)=>{WPN.add(id,{hands:'one',flex:0,trail:0,cut:0,grip:{r:0,l:0},tip:.24,root:.02,stats:stats(id),...W});};
 /* the round shield: quick */
 add('shround',{n:'Round shield',need:{mplate:1,wood:20,rope:2},worth:750,dmg:1.6,rate:1.9,reach:1.45,weight:.5,draw:round,hv:3,star:1,steel:1,powC:'#ffe7b0',pow:.95,words:['Bonk!','Clang!','Tonk!'],
