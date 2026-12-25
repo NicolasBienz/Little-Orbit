@@ -2,6 +2,7 @@
    The engine (13s6) stays the same and stays fair; C.kind changes what's happened, one of the traces and what your hands do:
      'pen'  letters nobody signed: the trace is a handwriting (INR_CAST[id].pen), compared with how they write
      'coat' something's gone and there's a price on it: leave the bag at C.pl2, hide, and see who fetches it: tall, broad, round, slim or short (INR_CAST[id].sh)
+     'watch' somebody comes back at night and tries the door: 13s9j
      'pet'  an animal has been led away: prints run through the streets from C.at to C.pl2, where it sits in a cage with the last trace beside it. Halfway a stray dog's prints turn off: bigger, with claws
    INR.kind(n, rank) which kind the n-th offer is · INR.place(C) picks C.pl2 when the case is taken (streets, not too far) · INR.far(C) = the trace that isn't at the scene {k, d, draw, n, use, on, goal, tg} (13s6b puts it down) · INR.trail the prints.
    What they remember: everybody in an old case has something to say about it, once (S.log[].m), and a word when you turn up in another hat. */
@@ -40,7 +41,7 @@ const MK={docks:'bird',church:'bird',hotel:'drop'},mark=(x,k,c=K)=>{if(k==='bird
 INR.kind=(n,rk)=>['pet','pen',rk>1?'coat':null,null][((n%4)+4)%4]||undefined;
 const door=k=>INK_AT[k].at().clone().normalize();
 INR.place=C=>{if(!C.kind||C.kind==='pen'||C.pl2)return;const a=door(C.at),L=['quay','platform','square','church','alley2','page','station','docks','theatre','pawn','hotel'].filter(k=>k!==C.at&&k!==C.doc.pl&&INK_AT[k]).map(k=>[k,Math.abs(door(k).angleTo(a)*R-48)]).sort((p,q)=>p[1]-q[1]).slice(0,3);C.pl2=L[C.seed%L.length][0];};
-/* a dry, open place beside a door */const _b=new Map();const beside=(k,want=3.2)=>{const q=k+want;if(_b.has(q))return _b.get(q);const d=door(k);let o=d;for(let i=0;i<60;i++){const a=i*2.4,r=want+Math.floor(i/12)*.8,p=INR.off(d,Math.cos(a)*r,Math.sin(a)*r),e=inkRoad(p.x,p.y,p.z);if(fpBlocked(p)>0||groundH(p)<-.3||e.pe>-.3||e.e<.5||[0,1,2,3].some(j=>fpBlocked(INR.off(p,[.8,-.8,0,0][j],[0,0,.8,-.8][j]))>0))continue;o=p;break;}_b.set(q,o);return o;};
+/* a dry, open place beside a door */const _b=new Map();const beside=(k,want=3.2)=>{const q=k+want;if(_b.has(q))return _b.get(q);const d=door(k);let o=d;for(let i=0;i<60;i++){const a=i*2.4,r=want+Math.floor(i/12)*.8,p=INR.off(d,Math.cos(a)*r,Math.sin(a)*r),e=inkRoad(p.x,p.y,p.z);if(fpBlocked(p)>0||groundH(p)<-.3||e.pe>-.3||e.e<.5||[0,1,2,3].some(j=>fpBlocked(INR.off(p,[.8,-.8,0,0][j],[0,0,.8,-.8][j]))>0))continue;o=p;break;}_b.set(q,o);return o;};INR.beside=beside;
 /* ================= the trace that isn't at the scene ================= */
 INR.far=C=>{const c=S().cs;if(C.kind==='coat'){const d=beside(C.pl2);return{k:'shape',d,draw:bag,n:'The spot for the bag',a:'Leave the bag',on:()=>!INR.T&&S().cs?.K.includes('v')&&!S().cs.K.includes('s:shape')||S().cs?.K.includes('s:shape'),goal:`Leave the bag: ${INR.pl(C.pl2)}`,use:()=>watch(C,d)};}
  if(C.kind==='pet'){if(!C.pl2)return null;const k=C.T[C.T.length-1];return{k,d:beside(C.pl2),draw:x=>k==='pen'?INRD.pen(x,C.S[k][0]):k==='print'?INRD.smear(x,C.S.print):INRD[k](x,C.S[k][0]),n:'A cage, and something beside it',use:()=>INR.lens.scene(k),on:()=>!!S().cs?.tr,goal:'Follow the prints',tg:()=>S().cs?.tr?'#'+INR.evid().findIndex(s=>s.clue==='s:'+k):null};}return null;};

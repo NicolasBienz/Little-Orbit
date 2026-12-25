@@ -21,7 +21,7 @@ RSL.mine=mine;
 const today=()=>{const d=new Date();return d.getFullYear()*372+d.getMonth()*31+d.getDate();};
 rslSave=(w=here())=>{const A=profile.rst=profile.rst||{},S=A[w]=A[w]||{};S.price=S.price||{};S.off=S.off||{};S.staff=S.staff||{};S.hist=S.hist||[];S.tot=S.tot||{served:0,takings:0};if(!S.day||S.day.d!==today()){if(S.day&&S.day.guests)S.yest=S.day;S.day={d:today(),guests:0,served:0,lost:0,takings:0,tips:0};}return S;};
 const store=()=>{RSL.sv=2;};/* written within 2 s */
-rslStars=(S=rslSave())=>{const h=S.hist;return h.length?h.reduce((a,b)=>a+b,0)/h.length:3;};
+rslStars=(S=rslSave())=>{const h=S.hist;return h.length?Math.min(/* not five before the critics' evening (13n5f5) */S.eve||S.goal&&S.goal.s5?5:4.7,h.reduce((a,b)=>a+b,0)/h.length):3;};
 rslHist=s=>{const h=rslSave().hist;h.push(Math.max(0,Math.min(5,s)));while(h.length>20)h.shift();store();};
 /* ================= the card ================= */
 const REC=id=>RECIPES.find(r=>r.id===id);

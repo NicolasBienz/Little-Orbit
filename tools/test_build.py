@@ -25,6 +25,10 @@ if ART:
     s=subprocess.run(['node','-e',"const fs=require('fs'),h=fs.readFileSync(process.argv[1]+'/index.html','utf8'),i=h.indexOf('const DIG=');process.stdout.write(require('zlib').gunzipSync(new Function(h.slice(i,h.indexOf('async function unpack',i))+'return bin;')()(JSON.parse(fs.readFileSync(process.argv[1]+'/packs/code.json','utf8'))['code/game'])))",SRC],capture_output=True,check=True).stdout.decode()
 else:s=open(os.path.join(SRC,'game.js')).read()
 if SRC==REPO:open('/tmp/m.mjs','w').write(s)
+# save.sh and sync.sh put game.js back to the last committed one: a copy made after that would test the game WITHOUT your changes
+if os.path.samefile(SRC,REPO):
+    import glob
+    if ''.join(open(f,encoding='utf8').read() for f in sorted(glob.glob(os.path.join(REPO,'src/js/*.js')))) not in s:sys.exit('test_build: game.js is not built from src/js as it is now: run python3 build.py first')
 a="$('boot').remove();frame();"
 assert a in s,'frame-start anchor not found'
 # the test copy has endless credits, every skill and every world (DEV=0: the game as players get it)

@@ -25,6 +25,7 @@ W.USET=(id,o={})=>{const x=ITEM_BY[id],v=o.v||1;UCLEAN();const lk=o.s?{lk:{s:o.s
  else k=PUT(id,5.5,5.5,0,{...lk,...(x.grow?{t0:Date.now()-(o.ripe?1e10:0)}:{}),...o.rec});
  rebuild();commit();for(let i=0;i<4;i++)try{finRun(1e9);}catch(e){}tap('Digit6');STEP(3,.05);
  const g=objs.items.get(k);if(!g)return null;g.updateMatrixWorld(true);const b=new THREE.Box3();g.traverse(m=>{if(m.isMesh&&m.visible&&m.geometry){m.geometry.computeBoundingBox();const q=m.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().copy(g.matrixWorld).invert().multiply(m.matrixWorld));if(isFinite(q.min.x))b.union(q);}});
+ if(b.isEmpty())return null;/* nothing of its own to measure (stick, pebble: drawn many at once): he'd be put at NaN */
  const c=b.getCenter(new V3()),dist=(o.d??.75),a=(o.a||0)*Math.PI/180;
  const hy=Math.min(b.max.y,Math.max(b.min.y,o.h??Math.min(1.1,(b.min.y+b.max.y)/2)));
  let e=new V3(c.x+Math.sin(a)*(b.max.x-c.x+dist),0,c.z+Math.cos(a)*(b.max.z-c.z+dist));

@@ -29,7 +29,7 @@ function lotCamWalk(dt,fw,st){if(!LOTCAM.on||!fp||fp.sit||fp.roll)return false;c
   fpStep(dt,1,0);return true;}
 /* called by the walking camera (05) after it has placed the normal camera: blend toward the lot camera */
 function lotCam(U,eye,dt){if(!(LOTCAM.k>0)||!fp)return;const k=LOTCAM.k,e=k*k*(3-2*k),cf=lotCamFwd(U);
-  const t=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(U,.9);if(!LOTCAM.tgt)LOTCAM.tgt=t.clone();LOTCAM.tgt.lerp(t,Math.min(1,dt*7));if(LOTCAM.tgt.distanceTo(t)>6)LOTCAM.tgt.copy(t);
+  const t=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(U,.9);if(!LOTCAM.tgt)LOTCAM.tgt=t.clone();LOTCAM.tgt.lerp(t,Math.min(1,dt*7));if(!(LOTCAM.tgt.distanceTo(t)<=6))LOTCAM.tgt.copy(t);/* written this way round so that a broken number heals too */
   const p=LOTCAM.pitch,d=LOTCAM.dist,cp=LOTCAM.tgt.clone().addScaledVector(cf,-Math.cos(p)*d).addScaledVector(U,Math.sin(p)*d);
   const p0=camera.position.clone(),q0=camera.quaternion.clone();camera.position.copy(cp);camera.up.copy(U);camera.lookAt(LOTCAM.tgt);const q1=camera.quaternion.clone();
   camera.position.lerpVectors(p0,cp,e);camera.quaternion.copy(q0).slerp(q1,e);}

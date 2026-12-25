@@ -1,0 +1,5 @@
+/* SMALL(near,mid[,ids]) for every wall design over the budget (near 2,500, in between 1,500 triangles a piece): the smallest [near, mid] for WL_SM (12wa-walls) that gets it under. '!' = not even the largest does: work on the design itself.
+   Test browser: up.sh, lot.js, look.js, then this file; r.sh eval "SMALL()" */
+(()=>{const T=(id,f)=>{let m=0;for(const i of[1,2,4])m=Math.max(m,WL.piece({lot:'tst',i,j:2,d:0,l:0,style:id},WL.by[id],f).userData.tris);return m;};
+window.SMALL=(near=2500,mid=1500,ids=Object.keys(WL.by))=>{const o=[];for(const id of ids){const D=WL.by[id],s0=D.sm;D.sm=[0,0];const a=T(id,0),b=T(id,2);let n=0,m=0,A=a,B=b;while(A>near&&n<.16){n=+(n+.01).toFixed(2);D.sm=[n,0];A=T(id,0);}while(B>mid&&m<.16){m=+(m+.01).toFixed(2);D.sm=[n,m];B=T(id,2);}if(s0)D.sm=s0;else delete D.sm;if(n||m)o.push([id,n,m,a,A,b,B,A>near||B>mid?'!':'']);}
+  return o.map(q=>q.join(' ')).join('\n')+'\n{'+o.map(q=>q[0]+':['+String(q[1]).replace('0.','.')+','+String(q[2]).replace('0.','.')+']').join(',')+'}';};return'ok';})()
