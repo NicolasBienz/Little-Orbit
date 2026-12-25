@@ -183,6 +183,12 @@ function rebuild(kinds=['lots','walls','floors','items']){DMV=(DMV||0)+1;wlRenew
   for(const k of kinds){for(const key of[...objs[k].keys()])removeObj(k,key);
     for(const[key,rec]of Object.entries(state[k])){if(k==='items'&&!ITEM_BY[rec.type])continue;if(rec.lot&&!LF.has(rec.lot))continue;addObj(k,key,rec);}}
   rebuildPicks();if(selLot)showArrows();rebuildSky();rebuildFills();hexRefresh();if(kinds.includes('walls')&&kinds.includes('floors')){BLT.st=state;BLT.walk=showAll&&!cutaway;}else if(!showAll||cutaway)BLT.walk=false;}
+/* from walking to building, to the raised view and back (after cutaway, showAll, viewMode, lvl have changed): nothing about the planet itself is different, so only the walls that stand cut in one view and whole in the other are made anew, the rest is shown or hidden.
+   A full rebuild() when this world hasn't had one yet, or something is still being built */
+function viewSwitch(){if(BLT.st!==state||bpAny()||WL.mini||typeof LND==='object'&&LND.defer)return rebuild();rebuildPins();
+  for(const kind of['lots','walls','floors','items']){const O=objs[kind];for(const k of[...O.keys()])if(!state[kind][k])removeObj(kind,k);
+    for(const k in state[kind]){const r=state[kind][k];if(kind==='items'&&!ITEM_BY[r.type]||r.lot&&!LF.has(r.lot))continue;const o=O.get(k);if(o&&(kind!=='walls'||!!o.userData.cutLow===!!wallCut(r))){const U=o.userData;U.hzOff=0;o.visible=!U.ncbFar&&(showAll||(U.l||0)<=lvl);continue;}if(o)removeObj(kind,k);addObj(kind,k,r);}}
+  /* the neighbours of a wall that was only cut are the same as before */WL.v=DMV;rebuildPicks();if(selLot)showArrows();if(state.fills&&Object.keys(state.fills).length)rebuildFills();hexRefresh();BLT.walk=showAll&&!cutaway;try{lampLook();}catch(e){}}
 const wallRec=w=>state.walls[wk(w.lot,w.i,w.j,w.d,w.l)];
 /* an upper-level wall needs a wall right below it, or a floor tile below on either side of it */
 /* a wall upstairs needs a wall under it, or a floor: the one it stands on or the one a storey down. A curve stands on the same curve whatever its design (they're cut into pieces of different lengths) */
