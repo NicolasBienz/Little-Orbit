@@ -273,9 +273,12 @@ def indic(p, n, k=1.30):
     egg(BODY, 'chrome', p, f, s, n, S([(.007, .008, .057, .0325), (.022, .012, .054, .0325), (.034, .036, .048, .0305), (.041, .034, .038, .025), (.045, .018, .020, .012), (.0455, .001, .001, .001)]))
 def make_bumper(front):
     zf = 1.848 if front else -2.055; sg = 1 if front else -1; y0 = .424
-    P = [[0, y0, zf], [.20, y0, zf-sg*.012], [.40, y0, zf-sg*.058], [.56, y0, zf-sg*.108], [.655, y0, zf-sg*.162], [.700, y0, zf-sg*.206], [.716, y0, zf-sg*.240]]; pa = Path(P); u = np.r_[np.linspace(0, .93, 16), .955, .975, .989, .997, 1.]*pa.L; L = pa.at(u); T = unit(np.gradient(L, axis=0)); T[0] = [1, 0, 0]; O = np.cross(T, V(0, 1, 0)); O = O*np.sign(O[0, 2]*sg); Y = np.repeat(V(0, 1, 0)[None], len(L), 0)
-    S = [(-.012, -.049), (.004, -.055), (.019, -.050), (.0285, -.036), (.0285, -.024), (.0225, -.021), (.0225, .004), (.0285, .007), (.031, .020), (.0265, .041), (.011, .054), (-.004, .056), (-.014, .051)]; k = np.sqrt(np.clip(1-((u-(pa.L-.036))/.036).clip(0, 1)**2, .02, 1))[:, None]; w = .35+.65*k      # the end closes round
-    band(BODY, 'chrome', L, O*w, Y*w, [(b, a) for a, b in S], hard=28); i = 18; band(BODY, 'black', L[:i], O[:i]*w[:i], Y[:i]*w[:i], [(b, a) for a, b in ((.0205, -.0205), (.0275, -.0195), (.0295, -.0085), (.0275, .0025), (.0205, .0035))]); band(BODY, 'dark', L, O*w, Y*w, [(.051, -.013), (-.050, -.011)])
+    P = [[0, y0, zf], [.20, y0, zf-sg*.012], [.40, y0, zf-sg*.058], [.56, y0, zf-sg*.108], [.655, y0, zf-sg*.162], [.700, y0, zf-sg*.206], [.716, y0, zf-sg*.240]]; pa = Path(P); u = np.r_[np.linspace(0, pa.L-.055, 16), pa.L-np.array([.034, .018, .010, .005, .0016, 0])]; L = pa.at(u); T = unit(np.gradient(L, axis=0)); T[0] = [1, 0, 0]; O = np.cross(T, V(0, 1, 0)); O = O*np.sign(O[0, 2]*sg); Y = np.repeat(V(0, 1, 0)[None], len(L), 0)
+    S = [(-.012, -.049), (.004, -.055), (.019, -.050), (.0285, -.036), (.0285, -.024), (.0225, -.021), (.0225, .004), (.0285, .007), (.031, .020), (.0265, .041), (.011, .054), (-.004, .056), (-.014, .051)]; k = np.sqrt(np.clip(1-((u-(pa.L-.018))/.018).clip(0, 1)**2, 0, 1))[:, None]; w = .72+.28*k      # cut off straight, its corners round
+    band(BODY, 'chrome', L, O*w, Y*w, [(b, a) for a, b in S], hard=28); s = [(.0205, -.0205), (.0275, -.0195), (.0295, -.0085), (.0275, .0025), (.0205, .0035)]; band(BODY, 'black', L, O*w, Y*w, [(b, a) for a, b in s])
+    for m, q, d in (('chrome', S, 0), ('black', s, .0006)):       # what closes the end
+        c = L[-1]+T[-1]*d+np.array([O[-1]*w[-1]*a+Y[-1]*w[-1]*b for a, b in q]); c = np.r_[c, [c.mean(0)]]; n = len(q); B.add(BODY, m, c, np.repeat(T[-1:], n+1, 0), turn(c, np.repeat(T[-1:], n+1, 0), np.array([[n, i, (i+1) % n] for i in range(n)])))
+    band(BODY, 'dark', L, O*w, Y*w, [(.051, -.013), (-.050, -.011)])
     for d in (.25, .52): p = pa.at(d); t = unit(pa.at(d+.01)-pa.at(d-.01)); o = np.cross(t, V(0, 1, 0)); o = o*np.sign(o[2]*sg); lathe(BODY, 'chrome', [(.0085, .026), (.0085, .031), (.006, .0335), (0, .0345)], p-V(0, .0085, 0), o, 10)
     # black arms that hold it, and their rubber collars in the wings
     if front: a, b = V(.335, .402, 1.600), V(.350, .408, zf-.045)
