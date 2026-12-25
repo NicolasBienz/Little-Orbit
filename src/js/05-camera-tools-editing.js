@@ -181,7 +181,8 @@ const hideAll=()=>{if(hoverKey){hoverKey='';clearGhost();}hl.visible=marker.visi
 function setHL(F,i0,j0,i1,j1,bad){const l=[];for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)l.push([i,j]);hl.geometry.dispose();hl.geometry=lotGeo(F,l,lvl*WALL_H+.07,false,2);hlMat.color.set(bad?0xff3355:0x19f0ff).multiplyScalar(.6);hl.visible=true;}
 function placeMarker(F,gi,gj){marker.position.copy(lp(F,gi,gj,lvl*WALL_H+.07));marker.quaternion.setFromUnitVectors(new V3(0,1,0),lotUp(F,gi,gj,lvl*WALL_H));marker.visible=true;}
 /* the pieces a drag from (si, sj) to (ci, cj) lays: along the squares' lines, or corner to corner across them; the first and last one shorter when the length steps say so (12wa2) */
-function wallPath(d){if(WSZ.curve)return cvPath(d);const di=d.ci-d.si,dj=d.cj-d.sj,ai=Math.abs(di),aj=Math.abs(dj),fi=d.si%1!==0,fj=d.sj%1!==0,lay=(D,line,a,b)=>runSegs({lot:d.lot,d:D,l:lvl},line,a,b);d.end=null;
+function wallPath(d){if(WSZ.curve===3){/* Shape: Room = the four walls of a rectangle, from corner to corner */const a=Math.round(d.si),b=Math.round(d.sj),c=Math.round(d.ci),e=Math.round(d.cj),L=(D,line,p,q)=>runSegs({lot:d.lot,d:D,l:lvl},line,Math.min(p,q),Math.max(p,q));d.end=[c,e];return[...L(0,b,a,c),...(b!==e?L(0,e,a,c):[]),...L(1,a,b,e),...(a!==c?L(1,c,b,e):[])];}
+  if(WSZ.curve)return cvPath(d);const di=d.ci-d.si,dj=d.cj-d.sj,ai=Math.abs(di),aj=Math.abs(dj),fi=d.si%1!==0,fj=d.sj%1!==0,lay=(D,line,a,b)=>runSegs({lot:d.lot,d:D,l:lvl},line,a,b);d.end=null;
   if(!fi&&!fj&&Math.min(ai,aj)>Math.max(ai,aj)*.5){const F=LF.get(d.lot),sx=Math.sign(di),sy=Math.sign(dj),n=Math.min(wszSnap((ai+aj)/2),sx>0?F.w-d.si:d.si,sy>0?F.h-d.sj:d.sj),D=sx*sy>0?2:3,x=d.si+n*sx;
     d.end=[x,d.sj+n*sy];return lay(D,D===2?d.sj-d.si:d.sj+d.si,Math.min(d.si,x),Math.max(d.si,x));}
   if(fi||(!fj&&ai>=aj)){d.end=[d.ci,d.sj];return lay(0,d.sj,Math.min(d.si,d.ci),Math.max(d.si,d.ci));}d.end=[d.si,d.cj];return lay(1,d.si,Math.min(d.sj,d.cj),Math.max(d.sj,d.cj));}
