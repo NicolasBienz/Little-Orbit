@@ -78,7 +78,7 @@ def build(on=True):
 def pick(shelf,thing):
     """the build menu: a shelf of the Factory, a thing on it"""
     if ev('ITEM_BY[itemType]&&tool==="item"?ITEM_BY[itemType].name:""')==thing:return True
-    for tries in range(4):
+    for tries in range(9):
         L=json.loads(ev("JSON.stringify({p:$('beltPath').textContent,b:$('beltBack').hidden,l:[...document.querySelectorAll('#beltLabels .blab')].filter(e=>+getComputedStyle(e).opacity>.3).map(e=>{const r=e.getBoundingClientRect();return[e.querySelector('b').textContent,r.left+r.width/2,r.top]})})"))
         f=lambda n:next((q for q in L['l'] if q[0]==n and 30<q[1]<1250),None)
         q=f(thing) or f(shelf)
