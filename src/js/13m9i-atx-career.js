@@ -42,6 +42,7 @@ PW.goal('atlantis',[
  {id:'cur',t:'Ride a current',s:'Fast water below the great stairs',done:()=>!!atxS().cur,pts:15},
  {id:'cam',t:'Get a sea camera',s:'Rank 2, in his shop',done:()=>atxHaveCam(),pts:20},
  {id:'c10',t:'Chart a tenth of the sea',s:'Swim where the paper is bare (M)',n:()=>[Math.min(10,atxChartPc()),10],done:()=>atxChartPc()>=10,pts:40},
+ {id:'gran',t:'Who snores in the east?',s:'By the reef. Listen',done:()=>(atxS().tu||0)>1,pts:40},
  {id:'m5',t:'Five machines',s:()=>atxTipS('Each one lights its quarter'),n:()=>[Math.min(5,atxN()),5],done:()=>atxN()>=5,cr:800,pts:60},
  {id:'rel6',t:'Six relics on the shelf',n:()=>[Math.min(6,atxRelN()),6],done:()=>atxRelN()>=6,cr:1200,pts:60},
  {id:'c50',t:'Chart half the sea',n:()=>[Math.min(50,atxChartPc()),50],done:()=>atxChartPc()>=50,pts:120},
