@@ -40,4 +40,6 @@ WPN.marks=(E,p,o)=>{const W=o.W,K=WPN.feelOf(o.id),big=o.big,q=big?1.5:1,n=x=>Ma
  const m=WPN.matOf(E);if(m.bit)WPN.bits(m.bit,p,n(m.n),{c:m.c,spd:3.6,up:2.4,size:.08});
  if(K.snd)K.snd();
  if(!o.ko){if(K.squash&&big)WPF.squash(E);else if(!(o.up>=4))/* those are thrown up (WPF.toss) */WPF.react(E,big?K.big:K.re,d,.75+.5*(W.weight||.5));}};
+/* ---- where the metal comes from when you go to the War Zone before the mines ---- a beaten soldier's armour: iron, now and then copper; a captain gives more, and gold. (The four strongest weapons need a star metal: the Champion, the Maze's chests.) */
+if(typeof WZ!=='undefined'&&WZ.on)WZ.on('down',E=>{if(CREATIVE||E.ally)return;const c=E.role==='cap'||E.role==='fat',o={iron:c?3:Math.random()<.6?1:0,copper:Math.random()<(c?1:.25)?1:0,gold:c&&Math.random()<.6?1:0},k=buffMul('loot'),t=[];for(const q in o){const n=Math.floor(o[q]*k+(o[q]?Math.random()*.99:0));if(n>0){profile.res[q]=(profile.res[q]||0)+n;t.push('+'+n+' '+q);}}if(t.length){PW.float(E.p.clone().multiplyScalar(R+1.2),t.join('  '),'#d8dde6');hotSig='';}});
 }
