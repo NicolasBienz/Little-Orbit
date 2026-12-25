@@ -14,7 +14,7 @@ let PZ=null;const poses=()=>{if(PZ)return PZ;const O=HANDS.open,F=HANDS.fist,mix
  /* one finger out: which of the three rows is the first finger is told by the kit's names (a, b, c) */const row=n=>HN.findIndex(x=>x[0]===n),A=row('a');
  PZ={open:mix(()=>.10),loose:mix(()=>.30),half:mix(()=>.55),fist:mix(()=>.9),point:mix((g,i)=>i>=A&&i<A+4?.04:i>15?.5:.92)};return PZ;};
 const LH={/* place, fingers, palm, pose | first person | seconds | how it moves (t, p, f) */
- hip:[[.225,-.150,.03],[-.10,-.35,.92],[-1,-.1,-.05],'half',null,[4,9]],
+ hip:[[.192,-.150,.01],[-.10,-.35,.92],[-1,-.1,-.05],'half',null,[4,9]],
  tell:[[.33,.06,.33],[.30,.18,.92],[-.10,1,-.12],'open',[[-.23,-.215,-.42],[.22,.45,-.85],[.25,.75,.45]],[2,4.5],(t,p,f)=>{p.x+=.035*Math.sin(t*4.1);p.y+=.032*Math.sin(t*5.3+1);p.z+=.03*Math.cos(t*4.1);f.x+=.22*Math.sin(t*4.1+.5);}],
  wag:[[.27,.22,.30],[.02,1,.18],[-.25,-.1,1],'point',[[-.20,-.20,-.44],[.05,1,-.10],[.1,0,-1]],[1.4,2.4],(t,p,f)=>{const a=Math.sin(t*11);f.x+=.38*a;p.x+=.018*a;}],
  nails:[[.15,.13,.35],[-.10,.95,.25],[-.05,.25,-1],'half',[[-.15,-.19,-.38],[.15,.95,-.25],[.1,.3,.95]],[2.2,3.6],(t,p,f)=>{f.x+=.18*Math.sin(t*1.9);f.z+=.10*Math.sin(t*2.7);}],
@@ -48,15 +48,15 @@ const nod=(L,k='yes',n=2)=>{L.nod={k,n,t:0};};
 const act=(L,id,d)=>{const r=LH[id];L.act=id;L.at=0;L.ad=d||rnd(...r[5]);};
 const kp=V(),kn=V();
 const keysNear=X=>{const C=X.C;if(X.side<0||!C.kg&&!PHN.M)return false;C.keyAt(4,kp);const me=fp.p.clone().multiplyScalar(R+fp.y+.75),d=kp.distanceTo(me),h=me.sub(kp);C.keyN(kn);return d<1.25&&h.normalize().dot(kn)>.15&&-h.dot(fp.f)>.25;};
-PHL.tick=(X,dt,still)=>{const L=X.L;if(!L)return;const hold=X.k==='hold',first=!fp.tp,ear=hold||X.k==='take'&&X.t>1.12;if(ear&&!X.A&&!X.Ax){X.Ax=1;X.A=lineOpen(X);lineVol(X.A,first?.62:.42,.03);L.tn=tones(X.A,[350,440],.05,first?7:7,.055);hiss(X.A);}
- if(X.A&&hold)lineVol(X.A,(first?.62:.42)*(1+.5*L.off),.08);
+PHL.tick=(X,dt,still)=>{const L=X.L;if(!L)return;const hold=X.k==='hold',first=!fp.tp,ear=hold||X.k==='take'&&X.t>1.12;if(ear&&!X.A&&!X.Ax){X.Ax=1;X.A=lineOpen(X);lineVol(X.A,first?.17:.12,.03);L.tn=tones(X.A,[350,440],.05,7,.055);hiss(X.A);}
+ if(X.A&&hold)lineVol(X.A,(first?.17:.12)*(1+.5*L.off),.08);
  L.t+=dt;L.at+=dt;const t=L.t,k=x=>1-Math.exp(-dt*x);let dl=0,off=0,back=0,mo=null,pit=0,yaw=0,roll=0,buzz=0,sh=0;
  if(hold)switch(L.s){
   case'ring0':/* the dial tone */if(X.t<.5)break;if(still&&keysNear(X)){L.num=Array.from({length:3+Math.floor(Math.random()*5)},()=>Math.floor(Math.random()*12));L.ki=0;L.kt=-.55;act(L,'dial',99);go(L,'dial');}else if(!still||t>3.2){if(t>2.6){L.tn&&L.tn.stop();click(X.A,'mechanical-switch-heavy',.5,1.6);go(L,'wait');L.wa=rnd(1.2,2);}}break;
   case'dial':{dl=1;const i=L.num[L.ki];if(!still||!keysNear(X)){if(L.kd!=null){X.C.key(L.kd,0);L.kd=null;}L.act=null;L.tn&&L.tn.stop();go(L,'wait');L.wa=1.6;break;}L.kt+=dt;const q=L.kt,P=.20,E=.36;/* 0 on its way, P it goes down, E next */const pr=ss(P-.03,P+.03,q)*(1-ss(P+.08,P+.13,q));if(q>P-.03){X.C.key(i,pr);L.kd=pr>0?i:null;}
-   if(q>=P&&!L.kb){L.kb=1;L.tn&&(L.tn.stop(),L.tn=null);tones(X.A,DT[PHN.keys[i]],0,.12,.05);try{busIn('npc',()=>sample('mechanical-latch-light',{g:.16,rate:1.9}));}catch(e){}}
+   if(q>=P&&!L.kb){L.kb=1;L.tn&&(L.tn.stop(),L.tn=null);tones(X.A,DT[PHN.keys[i]],0,.12,.058);try{busIn('npc',()=>sample('mechanical-latch-light',{g:.16,rate:1.9}));}catch(e){}}
    if(q>=E){X.C.key(i,0);L.kd=null;L.kb=0;L.kt=rnd(-.06,.02);L.ki++;if(L.ki>=L.num.length){L.act=null;L.wait=2.5;go(L,'call');L.rg=1+Math.floor(Math.random()*2);}}break;}
-  case'call':/* it rings at the other end */if(!(L.ev&1)&&t>.7){L.ev|=1;for(let i=0;i<L.rg;i++)tones(X.A,[440,480],i*1.7,1.0,.045);}if(t>.7+L.rg*1.7-.35)hello(X);break;
+  case'call':/* it rings at the other end */if(!(L.ev&1)&&t>.7){L.ev|=1;for(let i=0;i<L.rg;i++)tones(X.A,[440,480],i*1.7,1.0,.052);}if(t>.7+L.rg*1.7-.35)hello(X);break;
   case'wait':if(t>L.wa)hello(X);break;
   case'far':{/* they talk */const sy=L.sy,u=L.sec;let a=0;for(const s of sy)if(t>=s&&t<s+.10)a=1;buzz=a*(L.shout?1:.18);if(L.shout){off=ss(.12,.26,t)*(1-ss(u-.1,u+.25,t));mo=t<u?5:null;}else if(L.ha){back=ss(.25,.6,t)*(1-ss(u,u+.5,t));mo=t>.3?2:null;sh=back;}
    if(!L.shout&&!L.ha&&!L.nod&&t>L.nx){nod(L,Math.random()<.85?'yes':'tilt',1+Math.floor(Math.random()*2));L.nx=t+rnd(1.1,2.4);}if(t>u+(L.shout?.45:.12))answer(X);break;}
@@ -71,13 +71,13 @@ PHL.tick=(X,dt,still)=>{const L=X.L;if(!L)return;const hold=X.k==='hold',first=!
  /* the free hand */if(L.act&&L.at>=L.ad&&L.act!=='dial'){L.act=null;L.wait=rnd(.5,3);}if(!hold)L.act=null;else if(!L.act&&L.s!=='ring0'&&L.s!=='dial'&&L.s!=='call'){L.wait-=dt;if(L.wait<0){const me=L.s==='me'&&!L.hum;let q=me?pick(['tell','tell','wag','nah']):pick(['hip','hip','cord','cord','nails','head','tell']);if(q===L.last)q=me?'tell':pick(['hip','cord','nails','head']);if(!still&&(q==='cord'||q==='hip'))q='tell';act(L,L.last=q);}}};
 const hello=X=>{const L=X.L;click(X.A,'mechanical-latch-heavy',.6,1.5);go(L,'far');L.shout=L.ha=0;L.sec=.75;L.nx=.6;L.sy=speak(X,false,.45,{...L.who,up:.35});L.calls=1;L.wait=Math.min(L.wait,1.2);};
 const far=X=>{const L=X.L,q=Math.random();go(L,'far');L.calls++;L.shout=L.ha=0;L.sinceShout++;L.sinceLaugh++;L.nx=rnd(.5,1.2);
- if(L.sinceShout>6&&q<.22){L.shout=1;L.sinceShout=0;L.sec=rnd(1.2,1.9);L.act=null;L.wait=.8;L.sy=speak(X,false,L.sec,{...L.who,r:L.who.r*1.25,g:L.who.g*1.9,sp:L.who.sp*.8});}
+ if(L.sinceShout>6&&q<.22){L.shout=1;L.sinceShout=0;L.sec=rnd(1.2,1.9);L.act=null;L.wait=.8;L.sy=speak(X,false,L.sec,{...L.who,r:L.who.r*1.25,g:L.who.g*1.6,sp:L.who.sp*.8});}
  else if(L.sinceLaugh>4&&q<.45){L.ha=1;L.sinceLaugh=0;L.sec=rnd(1.4,2.1);act(L,'belly',L.sec+.4);L.sy=speak(X,false,L.sec*.8,{...L.who,ha:1});speak(X,true,.01);laugh(X);}
  else{L.sec=rnd(1.1,3.4);L.sy=speak(X,false,L.sec-.15,L.who);}};
-const ME={r:1.48,sp:.105,g:.13,v:.20};
+const ME={r:1.48,sp:.105,g:.10,v:.20};
 const laugh=X=>{const L=X.A;if(!L)return;setTimeout(()=>{if(X.A===L&&X.k==='hold')speak(X,true,.95,{...ME,ha:1});},430);};
 const answer=X=>{const L=X.L,q=Math.random();go(L,'me');L.hum=0;if(L.shout){nod(L,'yes',3);L.shout=0;L.sec=.8;L.sy=speak(X,true,.6,ME);}else if(L.ha){L.ha=0;L.sec=.3;L.sy=[];go(L,'gap');L.wa=.6;}else if(q<.45){/* mm-hm */L.hum=1;L.sec=.42;L.sy=speak(X,true,.24,{...ME,r:1.25,sp:.16,g:.09,up:.3});nod(L,'yes',2);}else if(q<.6){go(L,'gap');L.wa=.8;nod(L,pick(['yes','no','tilt']),2);}else{L.sec=rnd(.7,2.2);L.sy=speak(X,true,L.sec-.1,ME);if(L.act!=='tell'&&L.act!=='wag'&&Math.random()<.75){act(L,pick(['tell','tell','wag','nah']),L.sec+rnd(.1,.6));}}};
-/* tests: PHL.do(X,act or 'shout','ha','me','far','yes','no','tilt') */PHL.do=(X,k)=>{const L=X.L;if(L.s==='ring0'||L.s==='dial'||L.s==='call')go(L,'gap'),L.wa=99,L.act=null;L.wait=99;if(LH[k]&&k!=='dial')act(L,k,3);else if(k==='shout'){go(L,'far');L.shout=1;L.ha=0;L.sec=1.6;L.sy=speak(X,false,1.6,{...L.who,g:L.who.g*1.9});}else if(k==='ha'){go(L,'far');L.shout=0;L.ha=1;L.sec=1.8;L.sy=speak(X,false,1.5,{...L.who,ha:1});act(L,'belly',2.2);laugh(X);}else if(k==='me')L.ha=L.shout=0,answer(X);else if(k==='far')far(X);else nod(L,k,2);};
+/* tests: PHL.do(X,act or 'shout','ha','me','far','yes','no','tilt') */PHL.do=(X,k)=>{const L=X.L;if(L.s==='ring0'||L.s==='dial'||L.s==='call')go(L,'gap'),L.wa=99,L.act=null;L.wait=99;if(LH[k]&&k!=='dial')act(L,k,3);else if(k==='shout'){go(L,'far');L.shout=1;L.ha=0;L.sec=1.6;L.sy=speak(X,false,1.6,{...L.who,g:L.who.g*1.6});}else if(k==='ha'){go(L,'far');L.shout=0;L.ha=1;L.sec=1.8;L.sy=speak(X,false,1.5,{...L.who,ha:1});act(L,'belly',2.2);laugh(X);}else if(k==='me')L.ha=L.shout=0,answer(X);else if(k==='far')far(X);else nod(L,k,2);};
 /* ================= his free hand ================= */
 const hw=V(),uu=V(),tp=V();
 PHL.hand=(X,dt,loc,first,tipOf,hs)=>{const L=X.L,H=L.H,P=poses(),id=L.act,r=id&&LH[id];let g=null;if(H.first!==first){H.first=first;H.w=0;H.id=null;}

@@ -43,12 +43,12 @@ function bossHallTick(dt){const B=BOSS,H=HALL;if(!state||!state.maze||typeof MZR
   for(let i=H.q.length-1;i>=0;i--){const q=H.q[i];q.t-=dt;if(q.t<=0&&q.g.k>.9){if(MZ.mons.reduce((n,E)=>n+(E.hall&&!E.dead?1:0),0)<HALL_MAX&&MZ_TPL)hallMon(q.g,q.small);H.q.splice(i,1);}}}
 /* one comes in: a small quick one or a grown one */
 function hallMon(g,small){const k=small?.34:.8,h=g.F.z.clone(),p=g.F.up.clone().multiplyScalar(R).addScaledVector(h,-1.4).addScaledVector(g.F.x,(Math.random()-.5)*1.1).normalize();h.addScaledVector(p,-h.dot(p)).normalize();
-  const E={p,cell:g.c,prevCell:-1,to:-1,h,mode:'wander',part:MZP.map(q=>q.hp*k),b:{y:0,vy:0,pt:0,vp:0,rl:0,vr:0,off:0,roll:0},near:30,dead:false,fall:0,idleT:0,atkT:0,jumpT:0,cur:null,clipT:0,mdl:null,hitDone:false,sq:0,hall:1,sc:small?.56:.92,spd:small?1.3:1.1,dmg:small?.4:.65,ent:{t:0,T:small?.8:1.1}};MZ.mons.push(E);return E;}
+  const E={p,cell:g.c,prevCell:-1,to:-1,h,mode:'wander',part:MZP.map(q=>q.hp*k),b:{y:0,vy:0,pt:0,vp:0,rl:0,vr:0,off:0,roll:0},near:30,dead:false,fall:0,idleT:0,atkT:0,jumpT:0,cur:null,clipT:0,mdl:null,hitDone:false,sq:0,hall:1,sc:small?.56:.92,spd:small?1.3:1.1,dmg:small?.45:.8,ent:{t:0,T:small?.8:1.1}};MZ.mons.push(E);return E;}
 /* walking in through the gap (true: nothing else this frame), and its size */
 function bossHallMon(E,dt){if(E.mdl&&!E.scd){E.mdl.root.scale.setScalar(E.sc);E.scd=1;}const n=E.ent;if(!n)return false;n.t+=dt;const v=4.4/n.T;E.sp=v*.6;(E.vel||(E.vel=new THREE.Vector3())).copy(E.h).multiplyScalar(E.sp);E.p.applyAxisAngle(_hlA.crossVectors(E.p,E.h).normalize(),v*dt/R).normalize();E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();if(E.mdl){mzPlay(E,'Idle',{ts:2});mzPose(E,dt);}
   if(n.t>=n.T){E.ent=null;E.cell=mzCellOf(E.p);E.mode='chase';E.jumpT=performance.now()/1000+.6+Math.random();}return true;}
 /* straight at you, or round his clouds if they're in the way */
-function bossHallWay(E,me){const B=BOSS,x=E.p.dot(B.X)*R,z=E.p.dot(B.F)*R,mx=me.dot(B.X)*R,mz=me.dot(B.F)*R,dx=mx-x,dz=mz-z,l2=dx*dx+dz*dz||1,u=Math.max(0,Math.min(1,-(x*dx+z*dz)/l2)),RC=BOSS_CLOUD_R+2.2;if(Math.hypot(x+dx*u,z+dz*u)>RC)return me;
+function bossHallWay(E,me){const B=BOSS,x=E.p.dot(B.X)*R,z=E.p.dot(B.F)*R,mx=me.dot(B.X)*R,mz=me.dot(B.F)*R,dx=mx-x,dz=mz-z,l2=dx*dx+dz*dz||1,u=Math.max(0,Math.min(1,-(x*dx+z*dz)/l2)),RC=bossFog(0)+1.1;if(Math.hypot(x+dx*u,z+dz*u)>RC)return me;
   const a=Math.atan2(x,z),t=Math.atan2(mx,mz);let d=(t-a)%6.2832;if(d>Math.PI)d-=6.2832;if(d<-Math.PI)d+=6.2832;const r=Math.max(RC+.8,Math.hypot(x,z)*.92),q=a+Math.sign(d||1)*.5;return bossWorld(Math.sin(q)*r,0,Math.cos(q)*r,_hlB).normalize().clone();}
 /* a hand comes down on them */
 function bossSquash(a,hf){for(const E of MZ.mons)if(E.hall&&!E.dead&&!E.ent&&Math.hypot(E.p.dot(BOSS.X)*R-a.x,E.p.dot(BOSS.F)*R-a.z)<hf*.95+.4){mzGoo(mzWorld(E),14);mzDie(E);}}
