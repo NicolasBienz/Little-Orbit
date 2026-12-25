@@ -13,7 +13,7 @@ ev("window.requestAnimationFrame=()=>0;window.__mc=miniContent;miniContent=funct
 for f in['tools/headless/vclock.js','tools/headless/plock.js','tools/worlds/go.js']:ev(open(R+'/'+f).read())
 for f in sys.argv[4:]:say(str(ev(open(f).read())))
 say(str(ev("const g=GOTO('magic',{fresh:1});g+' credits '+state.credits+' dev '+DEV_BUILD+' creative '+CREATIVE")))
-say(str(ev(open(H+'/person.js').read())));window_st=ev('window.ST0?String(ST0()):""');window_st and say(window_st);M=G.mouse;M.move(640,360);K=G.keyboard;pic=300;w0=time.time()
+say(str(ev(open(H+'/person.js').read())));say(str(ev(open(H+'/person2.js').read())));window_st=ev('window.ST0?String(ST0()):""');window_st and say(window_st);M=G.mouse;M.move(640,360);K=G.keyboard;pic=300;w0=time.time()
 while True:
     r=json.loads(ev('MANGO(240)'))
     for e in r['e']:say(e)
@@ -28,7 +28,7 @@ while True:
         elif k=='ru':M.up(button='right')
         elif k=='bu':M.up()
         elif k=='css':
-            b=G.query_selector(a[1]);b and b.scroll_into_view_if_needed(timeout=3000);q=b and b.bounding_box()
+            b=G.query_selector(a[1]);b and G.evaluate('s=>document.querySelector(s).scrollIntoView({block:"nearest"})',a[1]);q=b and b.bounding_box()
             if not q:say('NO BUTTON '+a[1]);continue
             x,y=q['x']+q['width']/2,q['y']+q['height']/2;hit=G.evaluate('([s,x,y])=>{const e=document.querySelector(s),h=document.elementFromPoint(x,y);return e===h||e.contains(h)}',[a[1],x,y])
             if not hit:say('COVERED '+a[1])
