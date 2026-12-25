@@ -10,7 +10,7 @@ var gldDev=()=>{GLD.wait=0;GLD.any=1;};
 {const e0=facEv;facEv=(w,N,t,n)=>{e0(w,N,t,n);if(w==='made'&&!GLD.x&&!GLD.f&&!GLD.arm&&GLD.wait<=0&&N.outB&&N.outB.length&&!GLD_NOT.has(t)&&mcfOn()&&fp&&!fp.inRocket&&!CIN.on&&!moving&&(GLD.any||gldFar(N)<38)){GLD.arm=N;GLD.t=t;GLD.any=0;GLD.at=0;}};}
 function gldFar(N){const o=objs.items.get(N.k);return o?_gldA.setFromMatrixPosition(o.matrixWorld).distanceTo(camera.position):1e9;}
 const _gldA=new THREE.Vector3(),_gldB=new THREE.Vector3();
-{const p0=facPut;facPut=function(l,t,...z){const y=p0(l,t,...z);if(GLD.mv){GLD.x=y;GLD.l=l;GLD.moved=1;}else if(GLD.arm&&!GLD.x&&!GLD.f&&t===GLD.t&&GLD.arm.outB.includes(l)){GLD.x=y;GLD.l=l;const N=GLD.arm;GLD.arm=null;gldBorn(N);}return y;};
+{const p0=facPut;facPut=function(l,t,...z){const y=p0(l,t,...z);if(GLD.mv){GLD.x=y;GLD.l=l;GLD.moved=1;}else if(GLD.arm&&fp&&!GLD.x&&!GLD.f&&t===GLD.t&&GLD.arm.outB.includes(l)){GLD.x=y;GLD.l=l;const N=GLD.arm;GLD.arm=null;gldBorn(N);}return y;};
  const h0=facHand;facHand=function(l,x,over){if(x!==GLD.x)return h0(l,x,over);if(l.to&&l.to.node&&!l.N.hub&&GLD.key){gldOff();return true;}GLD.mv=1;GLD.moved=0;let r;try{r=h0(l,x,over);}finally{GLD.mv=0;}if(r&&!GLD.moved)gldEnd(200);return r;};}
 function gldName(){return'Golden '+FAC_GOODS[GLD.t].n.toLowerCase();}
 function gldBorn(N){GLD.age=0;GLD.key='';if(gldFar(N)<60){const o=objs.items.get(N.k),p=_gldA.setFromMatrixPosition(o.matrixWorld).clone();p.addScaledVector(_gldB.copy(p).normalize(),2.3);try{mcrBub(null,'star',2.6,p);mcrSpark(p,14,0xffd84a,2.6);}catch(e){}const k=hearK(p,45);if(k>.02)sample('ck-ding',{g:.55*Math.max(.35,k)});}
@@ -38,6 +38,7 @@ function gldMesh(t){let m=GLD.m;if(!m){m=GLD.m=new THREE.Group();const a=new THR
   if(m.userData.t!==t){m.userData.t=t;m.userData.a.geometry=facCargoGeo(t);m.userData.k.geometry.dispose();m.userData.k.geometry=facInkGeo(facCargoGeo(t));}const g=m.userData.a.geometry;if(!g.boundingBox)g.computeBoundingBox();m.userData.y=-g.boundingBox.min.y;return m;}
 const _gldM=new THREE.Matrix4(),_gldX=new THREE.Vector3(),_gldZ=new THREE.Vector3();
 function gldTick(dt){if(!mcfOn()){if(GLD.f)facBack(GLD.t,1);if(GLD.x||GLD.arm||GLD.f)gldEnd(200);return;}
+  /* building, or in a film: it waits where it is */if(!fp||CIN.on){if(GLD.f||!GLD.x)return;}
   if(GLD.f){gldHop(dt);return;}
   if(!GLD.x){if(GLD.arm){/* it couldn't get it out */if((GLD.at+=dt)>40){GLD.arm=null;GLD.wait=30;}return;}if(GLD.wait>0&&(CREATIVE||PW.rank('mecharis')>=2)&&!mousePanel())GLD.wait-=dt;return;}
   if(GLD.key&&!gldFind()){gldEnd(60);return;}GLD.key=GLD.l.N.k;GLD.s=GLD.x.d;const o=objs.items.get(GLD.key);if(!o)return;
