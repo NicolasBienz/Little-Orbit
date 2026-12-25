@@ -897,7 +897,7 @@ const ITEMS=[
  {id:'wplant',name:'Wild plant',cat:'wild',th:'earth',price:25,plant:1},
  {id:'stick',name:'Stick',cat:'wild',th:'earth',price:0,grow:60,value:1,res:'sticks',crop:'stick'},
  {id:'pebble',name:'Small rock',cat:'wild',th:'earth',price:0,grow:60,value:1,res:'pebbles',crop:'rock'},
- {id:'boulder',name:'Boulder',cat:'wild',th:'earth',price:60,plant:1,grow:120,value:2,res:'stone',crop:'stone'},
+ {id:'boulder',name:'Boulder',cat:'wild',th:'earth',price:60,plant:1,grow:120,value:5,res:'stone',crop:'stone'},   /* 5 stone: a lot of 4×4 squares is some thirty boulders */
  {id:'neonstairs',name:'Neon stairs',cat:'stairs',th:'cyber',price:900,stairs:true},
  /* neon city: the rows only, they are drawn in 13zx-neon */
  {id:'vend',name:'Snack vendor',cat:'neon',th:'cyber',price:650,make:LATER},
@@ -2261,7 +2261,7 @@ function updateHover(){if(drag?.type==='pipe')return;
     const dir=drag?.type==='lotturn'?drag.dir:pickSphere();if(!dir||lvl){hideAll();return;}
     const k='L'+dir.toArray().map(x=>x.toFixed(3))+lotSize+lotRot;if(k===hoverKey)return;hoverKey=k;
     const rec=(r=>lotSnap?snapLotRec(r):r)({c:dir.toArray(),ex:exFor(dir).toArray(),w:lotSize,h:lotSize}),bad=!lotValid(rec)||matHave('stone')<lotStone(lotSize,lotSize);hover={rec,bad};
-    clearGhost();const g=slab(prepLot(rec),.05,bad?ghostBad:ghostOk,bad?ghostBad:ghostOk);g.userData.disp=1;ghost.add(g);if(lotSnap==='mid')lotMidLine(ghost);hl.visible=marker.visible=foot.visible=false;return;
+    clearGhost();const gm=lotGhostMat(bad),g=slab(prepLot(rec),.05,gm,gm);g.traverse(o=>{o.renderOrder=6;});g.userData.disp=1;ghost.add(g);if(lotSnap==='mid')lotMidLine(ghost);hl.visible=marker.visible=foot.visible=false;return;
   }
   if(tool==='select'){hl.visible=marker.visible=false;const dir=pickSphere();ringMat.color.set(0x19f0ff);
     if(drag?.type==='select'){if(dir)drag.b=dir;const S=selRect(drag.B,drag.b);selBoxShow(S);foot.visible=false;
@@ -2766,7 +2766,8 @@ $('pop').addEventListener('click',e=>{
     if(sel.kind==='items'){delete state.items[sel.key];removeObj('items',sel.key);if(facThru(def.fac))facHeal(was);topsDrop(tops);}else{if(sel.kind==='windows')delete state.windows[sel.key];else delete state.doors[sel.key];wallRedraw(sel.key);}
     const got=ncbGone(def.id)?0:half;/* it came with the first plot of the city (13c3) */state.credits+=got;commit();toast(got||CREATIVE?`Sold ${def.name} · +₵${fmt(got)}`:`${def.name} is gone · it came with the house, ₵0`,true);}
 });
-
+/* a lot on the mouse: the plate is flat and the ground bulges through its middle, so it's drawn over everything, see-through */
+const _lgm={};function lotGhostMat(bad){const k=bad?'b':'o';if(!_lgm[k]){const m=(bad?ghostBad:ghostOk).clone();m.transparent=true;m.opacity=.42;m.depthTest=false;m.depthWrite=false;_lgm[k]=m;}return _lgm[k];}
 /* ---------- building with what you gather (the user's rules): a Log cabin wall costs 10 wood a piece, a lot 10 stone a square ----------
    What was paid stands on the thing itself (wall.pw, lot.ps = stone), and comes back when it's taken away; things from before cost nothing back in
    materials (an old lot still gives its ₵). Undo and redo hand the difference back or take it again (matSwap). */
@@ -3559,7 +3560,7 @@ function riSit(which){const p0=riEyeNow(),y0=rkInside.yaw||0,t0=rkInside.pitch||
   riMove(.8,k=>{const e=riEase(k),p=p0.clone().lerp(p1,e);p.y+=.14*Math.sin(e*Math.PI)-(k>.72?.05*Math.sin((k-.72)/.28*Math.PI):0);return{p,yaw:y0+dy*e,pitch:t0+(pt-t0)*e};},()=>{RI.seat=which;rkInside.yaw=0;rkInside.pitch=pt;RI.sw=.5;
     try{sample('transform-stretch',{rate:.6,g:.45,dur:.25});PSND.latch(.18);}catch(e){}renderCock();
     if(which==='pilot'&&RI.dest){const d=RI.dest;setTimeout(()=>{if(rkInside&&RI.seat==='pilot'&&RI.dest===d){RI.dest=null;if(!launchTo(d))renderCock();}},420);}
-    else toast(which==='pilot'?'Strapped in · pick a world on the screen and off you go':'Comfy up here · the pilot\'s chair is downstairs');});}
+    else toast(which==='pilot'?profile.level<1?'Strapped in · the rocket needs a repair first: Repairs on the screen':'Strapped in · pick a world on the screen and off you go':'Comfy up here · the pilot\'s chair is downstairs');});}
 function riStand(){if(!RI.seat||RI.tr)return;const w=RI.seat,p0=riEyeNow(),y0=rkInside.yaw||0,t0=rkInside.pitch||0,to=w==='pilot'?[-.68,-.02]:[-.68,.24];RI.seat=null;RI.x=to[0];RI.z=to[1];RI.bob=0;RI.mv=0;const p1=riEyeNow();try{PSND.latch(0);}catch(e){}
   riMove(.6,k=>{const e=riEase(k),p=p0.clone().lerp(p1,e);p.y+=.05*Math.sin(e*Math.PI);return{p,yaw:y0,pitch:t0};},()=>{rkInside.yaw=y0;rkInside.pitch=t0;});}
 /* the ladder: walk to it, turn to the wall, up (or down) rung by rung through the hatch, and off at the top */
@@ -3576,7 +3577,7 @@ function riTargets(){const L=[];if(!RI.deck){L.push(['chair',new V3(0,.78,-.12),
 function riTarget(eye,dir){if(RI.seat||riBusy())return null;let best=null,bs=1e9;for(const[id,p,r,far]of riTargets()){const v=p.clone().sub(eye),d=v.length();if(d>far+(id==='ladder'?1:0)&&Math.hypot(v.x,v.z)>far)continue;const a=Math.acos(Math.max(-1,Math.min(1,v.dot(dir)/d))),lim=Math.atan(r/d)+.05;if(a<lim){const s=a/lim+(id==='horn'?-1:0);if(s<bs){bs=s;best=id;}}}return best;}
 const RI_SAY={chair:()=>RI.dest?`Sit down and launch to ${worldName(RI.dest)}`:'Sit down',chair2:()=>'Sit down',engine:()=>'Say hi to the engine bird',window:()=>'Climb out',ladder:()=>'Climb up',down:()=>'Climb down',horn:()=>'Honk!'};
 const RI_MOUSE=b=>`<svg viewBox="0 0 22 30" width="17" height="23" aria-hidden="true"><rect x="2" y="2" width="18" height="26" rx="9" fill="#fff" stroke="#14112b" stroke-width="2.4"/><path d="${b?'M11 2 h0 a9 9 0 0 1 9 9 v2 h-9 z':'M11 2 h0 a9 9 0 0 0 -9 9 v2 h9 z'}" fill="#ff5a4a" stroke="#14112b" stroke-width="2"/><path d="M11 3 V13 M2 13 H20" stroke="#14112b" stroke-width="2"/></svg>`;
-function riHint(){const el=$('rhint');let h='';if(!riBusy()){if(CK.over)h=(CK.hover&&CK.hover!=='x'?`${RI_MOUSE(0)} ${CK.hover==='repair'?'Repairs':CK.hover==='store'?'Storage':CK.hover==='dest'?'Cancel':'Fly there'} &nbsp; `:'')+(profile.level>=1?`${RI_MOUSE(1)} All worlds`:'');else if(RI.tgt)h=`<kbd class="rc" aria-label="Right click"></kbd> ${RI_SAY[RI.tgt]()}`;else if(RI.seat&&(RI.t-(RI.satT||0))<0)h='';}
+function riHint(){const el=$('rhint');let h='';if(!riBusy()){if(CK.over)h=(CK.hover&&CK.hover!=='x'?`${RI_MOUSE(0)} ${CK.hover==='repair'?'Repairs':CK.hover==='store'?'Storage':CK.hover==='dest'?'Cancel':CK.hover==='leave'?profile.level>=1?'Leave':'Repair the rocket first':'Fly there'} &nbsp; `:'')+(profile.level>=1?`${RI_MOUSE(1)} All worlds`:'');else if(RI.tgt)h=`<kbd class="rc" aria-label="Right click"></kbd> ${RI_SAY[RI.tgt]()}`;else if(RI.seat&&(RI.t-(RI.satT||0))<0)h='';}
   if(h!==RI.hint){RI.hint=h;el.innerHTML=h;el.hidden=!h;}}
 /* E, or a click on the thing itself */
 function riUse(){if(!RI.on||riBusy())return false;if(RI.seat){riStand();return true;}switch(RI.tgt){
@@ -8947,11 +8948,18 @@ function lootCard(title,o,xp){let el=$('lootC');if(!el){el=document.createElemen
    `done` whether it's finished, `t` what to do, `s` how, `n` [have, need] for a count. The first two open ones are shown; the ones for the
    world you're on come first (`at`). A finished one is ticked for a moment before the next slides in. Looked at twice a second */
 const _qr=k=>profile.res[k]||0,_qb=id=>!!(profile.beat&&profile.beat[id]);
+const _qLot=()=>state&&here()==='nhome'?Object.keys(state.lots).length:0;
+/* walls, a door, a roof, a bed: how many of the four stand on New Home */
+const _qHouse=()=>{if(!state||here()!=='nhome')return 0;const I=Object.values(state.items);return(Object.values(state.walls).filter(w=>!w.bp).length>=4)+(Object.keys(state.doors||{}).length>0)+I.some(r=>r.type==='roof')+I.some(r=>/^bed/.test(r.type));};
 var QUESTS=[
-  {id:'axe',on:()=>profile.level<1,done:()=>_qr('axe')>0||profile.level>0,t:'Make an axe',s:'1 stick, 1 small rock, 1 rope · E to craft',n:()=>[Math.min(1,_qr('sticks'))+Math.min(1,_qr('pebbles'))+Math.min(1,_qr('rope')),3]},
-  {id:'wood',on:()=>profile.level<1,done:()=>_qr('wood')>=10||profile.level>0,t:'Chop 10 wood',s:'Swing the axe at pine trees',n:()=>[_qr('wood'),10]},
-  {id:'boat',on:()=>profile.level<1,done:()=>profile.level>0,t:'Bring your rocket ashore',s:'Go to the rocket, right click and build a boat'},
+  {id:'axe',on:()=>profile.level<1,done:()=>_qr('axe')>0||profile.level>0,t:'Make an axe',s:'1 stick, 1 small rock, 1 rope (3 leaves) · E to craft',n:()=>[Math.min(1,_qr('sticks'))+Math.min(1,_qr('pebbles'))+Math.min(1,_qr('rope')),3]},
+  {id:'wood',on:()=>profile.level<1,done:()=>_qr('wood')>=10||profile.level>0,t:'Chop 10 wood',s:'Swing the axe at a tree',n:()=>[_qr('wood'),10]},
+  {id:'boat',on:()=>profile.level<1,done:()=>profile.level>0,t:'Bring your rocket ashore',s:'Get inside · Repairs on its screen · 10 wood'},
   {id:'home',on:()=>profile.level>=1&&!profile.newHome,done:()=>!!profile.newHome,t:'Find a new home',s:'In the rocket: the big button on its screen'},
+  /* the first house, on New Home */
+  {id:'pick',at:'nhome',on:()=>!!profile.newHome&&profile.level<3,done:()=>_qr('pickaxe')>0||_qr('stone')>0||_qLot()>0,t:'Make a pickaxe',s:'1 stick, 2 small rocks, 1 rope · E to craft',n:()=>[Math.min(1,_qr('sticks'))+Math.min(2,_qr('pebbles'))+Math.min(1,_qr('rope')),4]},
+  {id:'lot',at:'nhome',on:()=>!!profile.newHome&&(_qr('pickaxe')>0||_qLot()>0),done:()=>_qLot()>0||!!profile.qHouse,t:'Lay out a lot for your house',s:'Break boulders: 10 stone a square · B to build, Structure → Lot',n:()=>[_qr('stone'),90]},
+  {id:'house',at:'nhome',on:()=>!!profile.newHome&&_qLot()>0,done:()=>!!profile.qHouse||_qHouse()>=4,t:'Build your first house',s:'B to build · walls, a door, a roof and a bed',n:()=>[_qHouse(),4],end:()=>{profile.qHouse=1;}},
   {id:'lv3',on:()=>!!profile.newHome&&profile.level<3,done:()=>profile.level>=3,t:'Repair the rocket to level 3',s:'Wood, stone and food · Repairs on its screen',n:()=>[profile.level,3]},
   {id:'alien',on:()=>profile.level>=3&&!!profile.homeBoom,done:()=>!!profile.alienSaved,t:'Rescue the alien',s:'Fly to the remains of Provisional Home'},
   {id:'world',on:()=>!!profile.newHome&&storyLeft()>0&&STORY_WORLDS.some(w=>w.live&&!storyOpen(w.id)),done:()=>storyLeft()<=0,t:'Unlock a story world',s:'On the rocket\'s big screen'},
@@ -21503,6 +21511,25 @@ function wxHear(dt,see,under,p){const W=WX;if((W.ht=(W.ht||0)+dt)<.12)return;con
   wxLoop('bol-birds',.055*fair*wxSm((day-.5)/.3)*(S.flowers*(1-S.gold)*(S.ph<.30?1:.45))*slow(0)*(1-.8*i)*u,op(16000,900));wxLoop('bol-cricket',.040*fair*wxSm((.4-day)/.3)*wxSm(1-Math.abs(S.ph-.40)/.16)*slow(2)*(1-.8*i)*u,op(16000,900));}
 /* off to a world without weather */
 function wxOff(){const W=WX;if(!W.on)return;W.on=null;W.t=null;W.k=0;if(W.g)W.g.visible=false;wxQuiet();for(const k of['ov','rain','snow','fog','mist','wet','flash','fk','bow','inn'])W[k]=0;W.wind=W.gust=1;W.sun=1;SKY.copy(WXC.sky);cloudMat.color.set(0xffffff);sunBall.material.color.copy(WXC.ball);sunGlow.material.opacity=1;}
+/* ---------- the first minutes of a new player ----------
+   · firstSpring(): a new game begins in spring (called by the opening film, 13jb): sticks and small rocks are hard to see in the snow, and the trees should have their leaves the first time you see them.
+     The time of day stays: only whole days are added to the time you have slept (profile.skyT), as many as bring Provisional Home nearest to FST.ph (and New Home not to its winter)
+   · until you've made both an axe and a pickaxe, wild things say what a right click does with them (after that the tips would only be in the way)
+   · a stick or a small rock is thin: a right click that hits nothing picks up the one nearest the crosshair, close by */
+var FST={ph:.15};
+function firstSpring(){const D=dayLen(),t0=orbNow(),far=(x,y)=>{const d=Math.abs(x-y);return Math.min(d,1-d);};let b=0,m=9;
+ for(let n=0;n<40;n++){const t=t0+n*D,e=far(ssnPh('home',t),FST.ph)+.8*Math.max(0,far(ssnPh('nhome',t+1200),.25)-.12);/* and New Home, reached some twenty minutes later, isn't in its winter */if(e<m-.02){m=e;b=n;}}profile.skyT=(profile.skyT||0)+b*D;return b;}
+{const small=t=>t==='stick'||t==='pebble',up=new THREE.Vector3(),to=new THREE.Vector3(),eye=new THREE.Vector3();
+ const nearSmall=()=>{if(!fp||fp.inRocket||fp.sit||LOTCAM.on)return null;let b=null,m=.97;eye.copy(camera.position);camera.getWorldDirection(up);
+  for(const[key,rec]of Object.entries(state.items)){if(!small(rec.type)||rec.bp||rec.lot)continue;const o=objs.items.get(key);if(!o||o.position.distanceToSquared(eye)>9)continue;const def=ITEM_BY[rec.type];if(growP(rec,def.grow)<1)continue;
+   const c=to.copy(o.position).sub(eye).normalize().dot(up);if(c>m){m=c;b={rec,def,key};}}return b;};
+ const r0=ripeAt;ripeAt=function(maxD){const r=r0(maxD);if(r||!fp||!(maxD<=5)||pickObj([groups.walls,groups.items],maxD))return r;return nearSmall();};
+ const T={stick:['Stick','Pick up'],pebble:['Small rock','Pick up'],pine:['Tree','Pick leaves'],boulder:['Boulder','']},learnt=()=>CREATIVE||(profile.res.axe||0)>0&&(profile.res.pickaxe||0)>0;
+ const u0=updateBpTip0;let was='';updateBpTip0=function(el){
+  if(!learnt()&&!fp.inRocket&&!fp.sit&&!LOTCAM.on){aimCenter();const r=!bpAt(5)&&ripeAt(4.5),t=r&&T[r.rec.type];
+   if(t){const hx=heldItem(),a=r.rec.type==='pine'&&hx==='axe'?'Chop':r.rec.type==='boulder'?(profile.res.pickaxe>0?'Break':''):t[1],h=`<b>${t[0]}</b>`+(a?`<div class="keys"><span>${a==='Chop'||a==='Break'?LMB_ICON:'<kbd class="rc" aria-label="Right click"></kbd>'}${a}</span></div>`:'<div class="keys"><span>Needs a pickaxe</span></div>');
+    if(was!==h||!el.querySelector('.keys')||el.innerHTML!==h){el.innerHTML=h;was=h;}el.classList.add('on');return;}}
+  return u0(el);};}
 /* ---------- Sparta (13f): a 500 m battle planet, made anew every time you fly there ----------
    spartaNew() builds the world: sun-baked ground (planet shader's uDry), a few lakes, olive-dark pines, boulders, broken
    column ruins, and one safe spot where you land: a round stone plaza ringed by columns with two braziers ('ssafe'). Enemies
@@ -28459,7 +28486,7 @@ function psCardsSay(s){const mix=s.length>1;psPickEl().querySelectorAll('.psCard
 function psPickSync(){const s=PSC.sel;psPickEl().querySelectorAll('.psCard').forEach(b=>{const on=s.includes(b.dataset.ps);b.setAttribute('aria-pressed',on);b.classList.toggle('dim',s.length>=2&&!on);});
   $('psCount').textContent=s.length>1?`Mix · ${s.map(id=>PS_BY[id].name).join(' + ')}`:s.length?PS_BY[s[0]].name:'';$('psGo').disabled=!s.length;psCardsSay(s);}
 function psPickShow(){const el=psPickEl();PSC.sel=PSC.sel.filter(id=>PS_BY[id]).slice(0,2);psPickSync();el.classList.remove('out');el.hidden=false;try{document.exitPointerLock();}catch(e){}
-  setTimeout(()=>{const b=el.querySelector('.psCard');if(b&&!el.hidden)b.focus({preventScroll:true});},380);}
+  setTimeout(()=>{if(!el.hidden){el.tabIndex=-1;el.style.outline='none';el.focus({preventScroll:true});}/* not the first card: its ring looked like a choice already made */},380);}
 function psPickHide(now){const el=$('psPick');if(!el||el.hidden)return;if(now){el.hidden=true;el.classList.remove('out');return;}el.classList.add('out');setTimeout(()=>{el.hidden=true;el.classList.remove('out');},260);}
 function psConfirm(){const P=PSC;if(!P.sel.length||!P.on||P.c)return;psSet(P.sel);
   P.page='done';P.dirty=true;P.c=P.t;P.tip=1;psPickHide();try{sample('shimmer-short-soft',{g:.9});}catch(e){}try{canvas.focus();}catch(e){}}
@@ -28556,7 +28583,7 @@ function openingStart(I){const O=I.op={act:'fly',t:0,i:-1,lt:9,rocks:[],shake:0,
   /* Little at the window, his own head in the glass bubble */
   O.seat=new THREE.Group();O.seat.userData.keep=1;I.rk.add(O.seat);if(TOON.tpl){O.me=newToon();O.me.root.scale.setScalar(.38);O.me.root.position.set(.02,.17,.35);O.seat.add(O.me.root);opLighter(O.me,.6);}
   I.flame.userData.keep=1;I.ast=opRock('big',OP_AR);I.ast.visible=false;scene.add(I.ast);
-  if(!profile.introDone)/* the sun is up where he comes down, halfway through the morning */profile.skyT=(profile.skyT||0)+((8.2-localHour(I.P)+24)%24)/24*dayLen();
+  if(!profile.introDone){/* the sun is up where he comes down, halfway through the morning */profile.skyT=(profile.skyT||0)+((8.2-localHour(I.P)+24)%24)/24*dayLen();firstSpring();/* and it's spring (13e5) */}
   O.dv=I.C.clone().sub(I.S0).normalize();O.rad=I.S0.clone().normalize();O.side=new V3().crossVectors(O.rad,O.dv).normalize();if(O.side.dot(orbSun())<0)O.side.negate();/* the side the sun lights */O.q0=I.g.quaternion.clone();
   /* the window turned a little up and towards the camera's side */
   {const y=O.dv,z=O.rad.clone().multiplyScalar(-.55).add(O.side).addScaledVector(y,0);z.addScaledVector(y,-z.dot(y)).normalize();O.z=z;O.x=new V3().crossVectors(y,z);O.q1=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(O.x,y,z));}
@@ -28626,7 +28653,7 @@ function opMusicCut(){try{if(MMUS.on){const t=actx.currentTime,g=MMUS.g.gain;g.c
 /* Little climbs out by himself and drops into the sea beside the rocket */
 function openingOut(){const I=intro,cp=camera.position.clone(),f=I.e[0].clone();endIntro({f,quiet:true});const o=rocketObj(),mdl=o&&o.o&&o.o.getObjectByName('Hull')?.parent;
   if(!mdl||!TOON.tpl||!fp){openingHint();return;}o.o.userData.anim&&o.o.userData.anim(clock.elapsedTime);o.o.updateMatrixWorld(true);startClimbOut(mdl,{wet:true,then:openingHint});fp.dive.cp=cp;}
-function openingHint(){toast('Swim to shore · then gather sticks, small rocks and leaves (I for inventory)',true,6500);}
+function openingHint(){toast('Swim to shore · then gather a stick, a small rock and leaves with right click',true,6500);}
 
 /* ================= the thought bubble ================= */
 const OPB={W:3.05,H:2.02};/* its size in its own units; Little's parents are about 1.4 tall in there */

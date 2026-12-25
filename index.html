@@ -1844,6 +1844,8 @@ body.flying #pwMk,body.title #pwMk,body.intro #pwMk,body.alscene #pwMk{display:n
 #walPan button svg{display:block;align-self:center}
 #walPan .wbd{flex-wrap:wrap;width:189px}
 #walPan button[data-w^="curve"]{width:74px}
+body:has(#inv:not([hidden])) #bpTip{display:none}
+body:has(#belt:not([hidden])) #skHud{display:none}
 /* the War Zone: water weapons (13f1), soldiers, the front */
 #wzHud{position:fixed;left:calc(50% + 196px);bottom:28px;z-index:8;display:none;align-items:center;gap:7px;height:66px;box-sizing:border-box;padding:6px 9px 6px 7px;border-radius:14px;background:#2b2140;border:3px solid #120c18;box-shadow:3px 4px 0 rgba(8,5,16,.6);pointer-events:none}
 #wzHud.on{display:flex}

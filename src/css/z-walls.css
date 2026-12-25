@@ -13,3 +13,4 @@
 #walPan .wbd{flex-wrap:wrap;width:189px}
 #walPan button[data-w^="curve"]{width:74px}
 body:has(#inv:not([hidden])) #bpTip{display:none}
+body:has(#belt:not([hidden])) #skHud{display:none}
