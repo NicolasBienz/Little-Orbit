@@ -19,6 +19,6 @@
 - Measured by test players (cash + goods a minute; goal 100 at rank 1, 278 at rank 5, 600 at rank 8, 1,000 at rank 10):
   Pip rank 1 127, rank 8 1,390 with pipRate 10^ (planned) → base 4 now, which works out at about 820 for a player who never fails.
   Bolon, five stars, without the time between shifts: dishwasher 124 / 541 / 1,177, cook 125 / 416 / 1,031, porter 143 / 646 / 1,438 at levels 0 / 3 / 5.
-  Mining with contracts at 40 %: ranks 1 to 3 173, rank 5 141, rank 8 286 → so 40 % only at rank 1, rising to 140 % at rank 10.
+  Mining with contracts at 40 %: ranks 1 to 3 173, rank 5 141, rank 8 286 → so 40 % only at rank 1, rising to 140 % at rank 10. After that: ranks 1 to 4 212, rank 8 460 (the test player only digs near the lift; somebody who goes for gold and gems gets more).
 - Fusion core comes out at 7,000 by the rule (8,400 planned).
 - Not built: grades for farm ingredients (jobs pay in cash instead). Not measured: Maze, War Zone, Atlantis, Lumbra, Inkwell, the city, a whole business over hours.
