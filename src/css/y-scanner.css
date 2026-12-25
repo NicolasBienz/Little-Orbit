@@ -49,3 +49,13 @@
 #lostCard{left:auto;right:28px;transform:none;bottom:28px;padding:14px 20px;display:flex;flex-direction:column;gap:6px;max-width:min(420px,92vw)}#lostCard b{font-size:19px}#lostCard span{font-size:14px;opacity:.8}
 #lostCard div{display:flex;gap:10px;justify-content:center;margin-top:6px}#lostCard button{font:600 15px Fredoka,sans-serif;padding:9px 16px;border-radius:12px;border:3px solid #000;background:#3a2c5c;color:#fff;cursor:pointer}#lostCard button.go{background:#ffc93c;color:#1a1026}
 .bakH{margin:14px 0 6px;font-size:14px;color:var(--mut)}
+/* the profession screen and the scanner grow with the window; nothing under 14 px */
+#psPick,#scanScr{--u:1}@media (min-width:1500px) and (min-height:820px){#psPick,#scanScr{--u:1.22}}@media (min-width:1800px) and (min-height:940px){#psPick,#scanScr{--u:1.38}}@media (min-width:2400px) and (min-height:1250px){#psPick,#scanScr{--u:1.9}}@media (min-width:3400px) and (min-height:1800px){#psPick,#scanScr{--u:2.7}}
+#psPick .mon{zoom:var(--u);width:min(1240px,calc(96vw/var(--u)));max-height:calc(94vh/var(--u))}
+#psPick .psSub{font-size:18px}#psPick .psCard span{font-size:16px}#psPick .psCard em{font-size:14.5px}#psPick footer small{font-size:15px}
+@media (max-width:1040px),(max-height:800px){#psPick .psSub{font-size:16px;margin:2px 0 6px}#psPick .psCard span{font-size:14.5px;line-height:1.22}#psPick .psCard em{font-size:14px}#psPick footer small{font-size:14px}}
+#scanScr .scF{width:min(calc(1180px*var(--u)),96vw);height:min(calc(720px*var(--u)),94vh);grid-template-columns:minmax(0,1fr) calc(290px*var(--u))}
+#scanScr aside,#scanScr header,#scanScr .scH{zoom:var(--u)}#scanScr .scH button{font-size:14px}#scanScr .scRow small{font-size:14px}
+@media (max-width:820px){#scanScr .scF{grid-template-columns:1fr}}
+#psPick footer{position:sticky;bottom:-1px}
+@media (max-width:1040px),(max-height:680px){#psPick .mon{padding:8px 14px;border-width:6px}#psPick h2{font-size:26px}#psPick .psSub{font-size:15px;margin:0}#psPick .psCards{gap:9px 10px;padding:8px 6px}#psPick .psCard{gap:7px;padding:4px 8px 7px 5px;border-radius:17px}#psPick .psCard .psIco{width:68px;height:68px}#psPick .psCard b{font-size:19px}#psPick .psCard span,#psPick .psCard em{font-size:14px;line-height:1.16}#psPick .psCard>div{gap:2px}#psPick footer{margin-top:4px}#psGo{font-size:20px;padding:5px 24px}}

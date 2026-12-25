@@ -139,7 +139,7 @@ function opMusicCut(){try{if(MMUS.on){const t=actx.currentTime,g=MMUS.g.gain;g.c
 /* Little climbs out by himself and drops into the sea beside the rocket */
 function openingOut(){const I=intro,cp=camera.position.clone(),f=I.e[0].clone();endIntro({f,quiet:true});const o=rocketObj(),mdl=o&&o.o&&o.o.getObjectByName('Hull')?.parent;
   if(!mdl||!TOON.tpl||!fp){openingHint();return;}o.o.userData.anim&&o.o.userData.anim(clock.elapsedTime);o.o.updateMatrixWorld(true);startClimbOut(mdl,{wet:true,then:openingHint});fp.dive.cp=cp;}
-function openingHint(){toast('Swim to shore · then gather a stick, a small rock and leaves with right click',true,6500);}
+function openingHint(){toast('Swim to shore · W, and look where you want to go',true,6500);}
 
 /* ================= the thought bubble ================= */
 const OPB={W:3.05,H:2.02};/* its size in its own units; Little's parents are about 1.4 tall in there */
