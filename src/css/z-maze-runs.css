@@ -66,3 +66,5 @@ body:has(#mzrBar:not([hidden])) #toast{top:150px}
 #mzrPan .mu span{padding:0 8px 9px}
 #mzrPan .mu i{font:700 30px Fredoka,sans-serif;color:#6a5fa8}
 body:has(#mzrPan:not([hidden])) #pwCard{opacity:0!important}
+/* the big map (M) has the top of the screen to itself */
+body:has(#minimap.big) #mzrHud,body:has(#minimap.big) #mzrBar{visibility:hidden}

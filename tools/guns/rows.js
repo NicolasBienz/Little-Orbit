@@ -1,0 +1,4 @@
+/* TPS(ids,[[kind,ang],...],{w,h}) : a row a gun, a column a pose */
+window.TPS=async(ids,L,o={})=>{const w=o.w||260,h=o.h||280,cv=document.createElement('canvas'),x=cv.getContext('2d');cv.width=w*L.length;cv.height=h*ids.length;for(let r=0;r<ids.length;r++)for(let c=0;c<L.length;c++){const u=GTP(ids[r],L[c][0],{n:1,cols:1,w,h,ang:L[c][1],from:L[c][2]||.02,...o});const im=new Image();im.src=u;await im.decode();x.drawImage(im,c*w,r*h);x.fillText(ids[r],c*w+6,r*h+h-8);}return cv.toDataURL('image/jpeg',.9);};
+/* ROWS([[view 'f'|'t',id,kind,opts],...],n) */
+window.ROWS=async(L,n=10,w=230,h=215)=>{const cv=document.createElement('canvas'),x=cv.getContext('2d');cv.width=w*n;cv.height=h*L.length;let r=0;for(const[v,id,k,o]of L){const im=new Image();im.src=(v==='f'?GFP:GTP)(id,k,{n,cols:n,w,h,...o});await im.decode();x.drawImage(im,0,h*r);x.fillStyle='#fff';x.font='bold 13px sans-serif';x.fillText(id,6,h*r+h-6);r++;}return cv.toDataURL('image/jpeg',.9);};

@@ -67,7 +67,7 @@ function needTick(dt){needHud(dt);needFlies(dt);needZ(dt);if(!state||!profile)re
   if(NEED.trip)needTripTick(dt);
   /* breath: comes back after a moment, slower when hungry */
   if(NEED.run&&fp&&!NEED.trip){staUse(9.5*dt);}else if(NEED.wait>0)NEED.wait-=dt;else NEED.st=Math.min(mx,NEED.st+dt*mx*.22*(n.food<NEED_LOW?.5:1));
-  NEED.run=false;NEED.st=Math.min(NEED.st,mx);if(NEED.tired&&NEED.st>mx*.28)NEED.tired=false;
+  NEED.ran=NEED.run;/* what this frame was: for whoever asks after this */NEED.run=false;NEED.st=Math.min(NEED.st,mx);if(NEED.tired&&NEED.st>mx*.28)NEED.tired=false;
   if(needBusy())return;
   const S=fp.sit;
   for(const[k]of NEED_DEF)if(!(S&&(k==='cozy'||(k==='rest'&&S.bed)||(k==='wash'&&S.bath))))needAdd(k,-100/NEED_LAST[k]*dt*(k==='cozy'&&skillHas('c1')?.5:1));

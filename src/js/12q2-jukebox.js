@@ -47,10 +47,9 @@ function jbNear(){if(!fp||!state)return null;const me=fp.p.clone().multiplyScala
 function jbPick(k){const rec=state.items[k];if(!rec)return;rec.song=((rec.song|0)+1)%JB_SONGS.length;try{changed();}catch(e){}jbPlay(rec);
   toast(`🎵 ${JB_SONGS[rec.song].t} · ${JB_SONGS[rec.song].a}`);}
 function jbStop(){const P=JB.play;if(!P)return;JB.play=null;try{const t=P.A.currentTime;P.out.gain.setTargetAtTime(0,t,.08);setTimeout(()=>{try{P.out.disconnect();}catch(e){}},600);}catch(e){}if(JB.cv.get(P.rec))jbDraw(P.rec,JB.cv.get(P.rec));}
-function jbPlay(rec){jbStop();const A=audio();if(!A||!SET.vol)return;const s=JB_SONGS[rec.song|0],beat=60/s.bpm/2,notes=s.n.split(' '),t0=A.currentTime+.12;
-  const out=A.createGain();out.gain.value=.9;const lp=A.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;lp.Q.value=.7;lp.connect(out);out.connect(musGain);
-  const dl=A.createDelay();dl.delayTime.value=.11;const fb=A.createGain();fb.gain.value=.22;lp.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(out);
-  const hz=n=>261.63*Math.pow(2,(n+s.k)/12),reps=2,len=notes.length*beat;
+/* a song's notes into `lp`, reps times over; gives back when it's over. The car's radio (13zy-car-sound) plays them too */
+function jbNotes(A,s,lp,reps){const beat=60/s.bpm/2,notes=s.n.split(' '),t0=A.currentTime+.12;
+  const hz=n=>261.63*Math.pow(2,(n+s.k)/12),len=notes.length*beat;
   const voice=(type,f,t,d,g,vib)=>{const o=A.createOscillator(),v=A.createGain();o.type=type;o.frequency.value=f;if(vib){const l=A.createOscillator(),lg=A.createGain();l.frequency.value=5.5;lg.gain.value=f*.006;l.connect(lg);lg.connect(o.frequency);l.start(t);l.stop(t+d+.05);}
     v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.012);v.gain.setTargetAtTime(g*.6,t+.03,.08);v.gain.setTargetAtTime(0,t+d*.9,.03);o.connect(v);v.connect(lp);o.start(t);o.stop(t+d+.2);};
   const nb=A.createBuffer(1,A.sampleRate*.2,A.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=(Math.random()*2-1)*Math.pow(1-i/nd.length,3);
@@ -58,7 +57,12 @@ function jbPlay(rec){jbStop();const A=audio();if(!A||!SET.vol)return;const s=JB_
     if(n!=='.'){let d=beat;for(let j=i+1;j<notes.length&&notes[j]==='.';j++)d+=beat;voice('square',hz(+n),t,d*.95,.07,true);voice('triangle',hz(+n)*2,t,d*.5,.025);}
     if(i%2===0)voice('triangle',hz(i%4===0?0:7)/2,t,beat*1.6,.16);
     if(i%4===2){const b=A.createBufferSource();b.buffer=nb;const f=A.createBiquadFilter();f.type='bandpass';f.frequency.value=1900;f.Q.value=.8;const v=A.createGain();v.gain.value=.12;b.connect(f);f.connect(v);v.connect(lp);b.start(t);}});
-  JB.play={rec,A,out,end:t0+reps*len+.3};const c=JB.cv.get(rec);if(c)jbDraw(rec,c);}
+  return t0+reps*len+.3;}
+function jbPlay(rec){jbStop();const A=audio();if(!A||!SET.vol)return;
+  const out=A.createGain();out.gain.value=.9;const lp=A.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;lp.Q.value=.7;lp.connect(out);out.connect(musGain);
+  const dl=A.createDelay();dl.delayTime.value=.11;const fb=A.createGain();fb.gain.value=.22;lp.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(out);
+  const end=jbNotes(A,JB_SONGS[rec.song|0],lp,2);
+  JB.play={rec,A,out,end};const c=JB.cv.get(rec);if(c)jbDraw(rec,c);}
 /* keep the playing screen's little level bars moving; end of the song */
 function jbTick(){const P=JB.play;if(!P)return;if(P.A.currentTime>P.end){jbStop();return;}const c=JB.cv.get(P.rec);if(c&&(JB.f=(JB.f||0)+1)%3===0)jbDraw(P.rec,c);
   /* walk away and it fades */if(fp&&state){const k=Object.keys(state.items).find(kk=>state.items[kk]===P.rec),o=k&&objs.items.get(k);if(!o){jbStop();return;}
