@@ -117,7 +117,7 @@ for(const k of['croc','mega']){const f0=GNT_DO[k];GNT_DO[k]=function(G,dt,t,me){
 /* ================= first person ================= the can in his fist, his finger on the nozzle */
 var SPV={g:null,on:0,e:0};
 /* thumb across the back, two fingers round it, the first one over the top */
-function sprHand(prs){const h=SPV.hv||(SPV.hv=new Float32Array(HN.length));h.set(handGrip(.037));const I=SPR.ix||SPR_IX;h[0]=I[0]+I[4]*prs;h[1]=I[1]+I[5]*prs;h[2]=I[2];h[3]=I[3];return h;}
+function sprHand(prs,h=SPV.hv||(SPV.hv=new Float32Array(HN.length))){h.set(handGrip(.037));const I=SPR.ix||SPR_IX;h[0]=I[0]+I[4]*prs;h[1]=I[1]+I[5]*prs;h[2]=I[2];h[3]=I[3];return h;}
 const SPR_IX=[25,57,33,66,5,8],SPR_HF=[.75,.36,.55];
 function sprVMTick(dt,held){const V=SPV,want=held==='dvspray'&&!!fp&&!fp.tp&&!fp.inRocket&&!flight&&!scope&&!fp.dive&&!fp.hs&&!VIT.down&&!VIT.use&&!fp.sit&&!ATL.ride&&!(typeof invaOwnK==='function'&&invaOwnK()>0);if(!V.g&&!want)return;
   if(!V.g){if(typeof ARM_M==='undefined'||!handWarm(4)||!gunGeoSlice('dvspray',true,4))return;const g=V.g=new THREE.Group();V.root=new THREE.Group();g.add(V.root);V.m=gunModel('dvspray',true,true,.0021);V.root.add(V.m);V.H=gunHand(false,true);V.root.add(V.H.g);V.arm=new THREE.Mesh(invhHose(),ARM_M);const k=new THREE.Mesh(V.arm.geometry,INK_ARM);V.arm.add(k);V.arm.frustumCulled=k.frustumCulled=false;g.add(V.arm);vmCam.add(g);V.T=0;V.sx=V.sy=0;}
@@ -134,4 +134,10 @@ const _spE=new THREE.Euler(),ogSm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a))
 delete OG_FP.dvspray;
 {const u0=useVMTick;useVMTick=function(dt,held){u0(dt,held);sprVMTick(dt,held);};const h0=hpTick;hpTick=function(dt){h0(dt);if(profile&&state)sprTick(dt);};}
 /* third person: the new can is smaller than the old one, and his fist goes round its middle */
-Object.assign(OG_TP.dvspray,{s:.92,g:[[0,.004,0]]});
+Object.assign(OG_TP.dvspray,{s:1.22,g:[[0,.004,0]],pole:[.9,-.6,-.35]});
+const _spW=new THREE.Vector3(),_spF=new THREE.Vector3(),_spL=new THREE.Vector3(),_spX=new THREE.Vector3(),_spY=new THREE.Vector3(),_spZ=new THREE.Vector3(),_sq1=new THREE.Quaternion(),_sq2=new THREE.Quaternion();
+/* the glove whose fingers bend, in place of his own right one (uGun 1), and his arm to its wrist */
+{const h0=ogHold;ogHold=function(T,dt,st,k,own){h0(T,dt,st,k,own);const H=T.ogT,o=H&&H.k==='dvspray'&&H.o,S=LITTLE.S;if(!o||!o.visible||H.e<.35){if(T.spH&&T.spH.on){T.spH.on=0;T.spH.g.visible=false;if(T.U.uGun.value===1&&!(T.gun&&T.gun.visible))T.U.uGun.value=0;}return;}
+  let h=T.spH;if(!h){h=T.spH=gunHand(false);h.v2=new Float32Array(HN.length);o.add(h.g);const b=o.children[0]&&o.children[0].children[0]||o;h.g.traverse(m=>{m.layers.mask=b.layers.mask;});}h.on=1;h.g.visible=true;T.U.uGun.value=1;const X=st.tool!==undefined?st.tool:own?ogUse('dvspray'):null,z=1.62/(OG_TP.dvspray.s*S);h.set(sprHand(X&&X.prs||0,h.v2));handAt(h,_spA.set(0,SPR.hy??.029,0),_spB.set(0,1,0),_spC.set(...(SPR.hf||SPR_HF)),h.v);/* it's a little bigger than in the first person: about the same point */h.g.position.sub(_spA.set(0,SPR.hy??.029,0)).multiplyScalar(z).add(_spA);h.g.scale.setScalar(z);h.g.updateMatrix();
+  const sc=_spX.setFromMatrixScale(o.matrix).x;_sq1.setFromRotationMatrix(_spM.extractRotation(o.matrix));const W=_spW.set(0,HAND_CUFF+.004,-.002).applyMatrix4(h.g.matrix).applyMatrix4(o.matrix).multiplyScalar(1/S);W.y+=.5;const f=_spF.set(0,1,0).applyQuaternion(h.g.quaternion).applyQuaternion(_sq1),pl=_spL.set(0,0,1).applyQuaternion(h.g.quaternion).applyQuaternion(_sq1);
+  const q=new THREE.Quaternion().setFromRotationMatrix(_spM.makeBasis(pl,f,_spX.crossVectors(pl,f)));q.multiply(_sq2.setFromRotationMatrix(_spM.makeBasis(_spX.set(1,0,0),_spY.set(0,-1,0),_spZ.crossVectors(_spX,_spY))).invert());ogHand(T,0,Math.min(1,H.e*1.4),W,_spY.set(...OG_TP.dvspray.pole),null,q);};}
