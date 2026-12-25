@@ -19,11 +19,11 @@ for g in GUNS:
         for k,a in r['o']:
             if k=='kd':K.down(a)
             elif k=='ku':K.up(a)
-            elif k=='tap':K.down(a);K.up(a)
+            elif k=="tap":K.down(a);ev("STEP(1,.03)");K.up(a)
             elif k=='bd':M.down(button=a);held.add(a)
             elif k=='bu':M.up(button=a);held.discard(a)
         if not pic and r['t']>20 and held:pic=1;ev('STEP(1,.02)');G.screenshot(path=OUT.replace('.txt','')+f'-{g}.jpg',type='jpeg',quality=75)
         if r['t']>=MIN*60:break
-    if os.environ.get('DBG'):say(ev('JSON.stringify(GMAN.dbg.filter((_,i)=>i%8===0))'))
+    if os.environ.get('DBG'):say(ev('JSON.stringify([GMAN.tk&&GMAN.tk.slice(0,40),MZ.mons&&MZ.mons.filter(m=>m.dead).length])'))
     say(ev('GSUM()')+f' · {time.time()-w0:.0f} s real')
 say('END');B.close();P.stop()
