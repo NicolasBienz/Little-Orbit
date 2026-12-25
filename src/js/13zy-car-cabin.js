@@ -6,9 +6,9 @@
      → the avatar's own place in the car: P.q, P.o (carSeat puts the avatar there)
    carWheelMan(dt)  the driver, worked out from CAR each frame: feet on the pedals, both gloves on the wheel at ten to two (one after the other lets go and takes hold again further round), the right hand to the gear stick and back for each change,
      leaning with the bends, looking where he steers, over his shoulder in reverse.
-   Another player's avatar: st.car = P, its group placed by carSeat(group, the car's Group, P). */
-var CARF={hs:1.55,roof:1.39,eng:1,hip:[.282,.44,-.27],D:null};
-var carFig,carSeat,carMixV,carWheelMan,carHands,carKnob,carRim;
+   Another player's avatar: carPack / carUnpack (end of this file) carry P over; st.car = P, its group placed by carSeat(group, the car's Group, P). */
+var CARF={side:.282,hs:1.55,hs1:1.28,roof:1.39,eng:1,hip:[.282,.44,-.27],D:null};
+var carSide,carPack,carUnpack,carFig,carSeat,carMixV,carWheelMan,carHands,carKnob,carRim;
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),PI=Math.PI,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),ez=(a,b,r)=>a+(b-a)*Math.min(1,r),ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);};
 const _a=V(),_b=V(),_c=V(),_d=V(),_e=V(),_f=V(),_g=V(),_h=V(),_q=Q(),_q1=Q(),_q2=Q(),_q3=Q(),_m=new THREE.Matrix4(),_m1=new THREE.Matrix4(),_E=new THREE.Euler();
@@ -24,7 +24,9 @@ carFig=(T,dt,P,st)=>{fit(T,P);hatBack(T);/* 12s6 places the head by its size: it
 {const h0=littleHeld;littleHeld=function(T,dt,st){h0(T,dt,st);const P=st.car;if(!P){if(T.carOn)off(T);return;}T.carOn=1;pose(T,P);};}
 const off=T=>{T.carOn=0;const U=T.U;if(!T.wl)U.uWl.value=0;U.uUb.value.set(0,0,0);U.uHr.value=0;if(T.swC)T.swC.k=0;if(U.uGun.value===2)U.uGun.value=0;if(T.carH)for(const h of T.carH)h.g.visible=false;if(T.carMo!=null){U.uMouth.value=T.carMo;T.carMo=null;}hatBack(T);};
 const Bi=new THREE.Matrix4(),Bq=Q(),toM=p=>{p.applyMatrix4(Bi);p.multiplyScalar(1/LITTLE.S);p.y+=.5;return p;},dirM=v=>v.applyQuaternion(Bq).normalize();
-const pose=(T,P)=>{const U=T.U,S=LITTLE.S,M=T.mov;M.updateMatrix();_m.compose(P.o,P.q,_a.set(1,1,1)).multiply(M.matrix);Bi.copy(_m).invert();Bq.copy(P.q).multiply(M.quaternion).invert();
+/* his head stays on this side of the side windows, however he's thrown about: all of him is moved over. P.open (0..1) = how far that door stands open */
+const inside=(T,P)=>{const w=under(P)*(1-Math.min(1,(P.open||0)*6));if(w<=0)return;const h=T.head;_a.set(0,.27*(T.carHs||h.scale.y),0).applyQuaternion(h.quaternion).add(h.position);if(T.carHs)_a.sub(T.carHp);_a.applyMatrix4(T.mov.matrix).applyQuaternion(P.q).add(P.o);const m=CARF.side,d=_a.x-cl(_a.x,-m,m);P.o.x-=d*w;P.hx=_a.x-d*w;};
+const pose=(T,P)=>{const U=T.U,S=LITTLE.S,M=T.mov;M.updateMatrix();inside(T,P);_m.compose(P.o,P.q,_a.set(1,1,1)).multiply(M.matrix);Bi.copy(_m).invert();Bq.copy(P.q).multiply(M.quaternion).invert();
  if(P.mouth!=null){if(T.carMo==null)T.carMo=U.uMouth.value;U.uMouth.value=P.mouth;}else if(T.carMo!=null){U.uMouth.value=T.carMo;T.carMo=null;}
  U.uWl.value=1;
  for(let li=0;li<2;li++){const F=P.feet[li],s=li?1:-1,H=LW.hip[li],N=dirM(_a.copy(F.n)),t=dirM(_b.copy(F.t));t.addScaledVector(N,-t.dot(N)).normalize();
@@ -32,7 +34,7 @@ const pose=(T,P)=>{const U=T.U,S=LITTLE.S,M=T.mov;M.updateMatrix();_m.compose(P.
   const bend=.92*Math.sqrt(Math.max(0,.205*.205-l*l))+(F.bend??.10),l3=Math.max(l/3,.05);
   U.uLg.value[li*3].copy(A);U.uLg.value[li*3+1].copy(H).addScaledVector(HA,.36).addScaledVector(kn,bend*1.2);U.uLg.value[li*3+2].copy(A).addScaledVector(N,l3).addScaledVector(kn,bend*.5);const q=lwTurn(LW.toe[li],N,t,_q);U.uLq.value[li].set(q.x,q.y,q.z,q.w);}
  /* the arms: from his shoulders as they are now to the glove's cuff */
- const C=T.swC||(T.swC={k:0,arm:[laNew(),laNew()]});C.k=0;if(!T.carH){T.carH=[gunHand(false),gunHand(true)];}const R0=[laNow(T,0),laNow(T,1)];U.uGun.value=2;const hs=CARF.hs;
+ const C=T.swC||(T.swC={k:0,arm:[laNew(),laNew()]});C.k=0;if(!T.carH){T.carH=[gunHand(false),gunHand(true)];}const R0=[laNow(T,0),laNow(T,1)];U.uGun.value=2;const hs=P.own?CARF.hs1:CARF.hs;
  for(let i=0;i<2;i++){const s=i?1:-1,a=C.arm[i],r=R0[i],H=T.carH[i],x=P.hands[i];if(H.g.parent!==M)M.add(H.g);H.g.visible=true;H.g.scale.setScalar(hs);let p,u,f,v;
   const w=x?x.w??1:0;if(w<1){v=HANDS.open;f=_c.copy(r.W).sub(r.E).normalize();u=_b.set(-s*.25,0,1);p=_a.copy(r.W).multiplyScalar(S);p.y-=.5*S;p.addScaledVector(f,.11);}
   if(w>0){const p1=_d.copy(x.p).applyMatrix4(Bi),u1=dirM(_e.copy(x.u)),f1=dirM(_f.copy(x.f));if(w<1){p.lerp(p1,w);u.lerp(u1,w).normalize();f.lerp(f1,w).normalize();v=mixV(v,x.v,w);}else{p=_a.copy(p1);u=_b.copy(u1);f=_c.copy(f1);v=x.v;}}
@@ -64,7 +66,7 @@ carWheelMan=dt=>{const Q0=CAR.on,D=CARF.D||(CARF.D=newD()),P=D.P,C=Q0&&Q0.C;D.t+
  for(let i=0;i<2;i++){const h=D.h[i],s=i?-1:1,o=D.h[1-i];let a=h.a-w;const home=s*HOME;
   if(h.hop>=1){const e=a-home,far=Math.abs(e)>1.05,calm=Math.abs(dw)<.4&&Math.abs(e)>.10;if((far||calm)&&o.hop>=1&&!(i===0&&(gk>0||rev>.3))){h.hop=0;h.a0=h.a;h.d=far?.17:.26;h.to=home-(far?Math.sign(e)*.62:0)+(far?lead*-1:0);}}
   if(h.hop<1){h.hop=Math.min(1,h.hop+dt/h.d);const k=ss(0,1,h.hop);h.a=h.a0+(h.to+w-h.a0)*k;}
-  a=h.a-w;const H=P.hands[i],lift=h.hop<1?Math.sin(PI*h.hop):0;carRim(a,H.p,H.u);H.p.addScaledVector(AX,.012+.075*lift);
+  a=h.a-w;const H=P.hands[i],lift=h.hop<1?Math.sin(PI*h.hop):0;carRim(a,H.p,H.u);H.p.addScaledVector(AX,.012+.075*lift);H.p.x=Math.min(H.p.x,.468);/* the window is right beside the rim */
   /* the fingers go over the rim and away from him, a little towards the middle */_a.copy(WC).sub(H.p).normalize();H.f.copy(AX).negate().multiplyScalar(.92).addScaledVector(_a,-.10).addScaledVector(H.u,.20).normalize();H.v=gripAt(lift);H.pole.set((i?1:-1)*.75,-.85,-.10);}
  /* the right hand to the gear stick */
  if(gk>.001||D.gkOn){const H=P.hands[0];D.gkOn=gk>.001;carKnob(C,_a);_a.y-=.004;const k=ss(0,1,gk),arc=Math.sin(PI*k)*.07;H.p.lerp(_a,k);H.p.y+=arc;H.u.lerp(_b.set(.15,.30,.95),k).normalize();H.f.lerp(_b.set(.35,-.55,.75),k).normalize();H.v=k>.98?KNOB:mixV(GRIP,KNOB,k);H.pole.lerp(_b.set(-.5,-.7,-.5),k);}
@@ -90,8 +92,17 @@ carWheelMan=dt=>{const Q0=CAR.on,D=CARF.D||(CARF.D=newD()),P=D.P,C=Q0&&Q0.C;D.t+
  P.mouth=air>.5||CAR.hit.t<.45&&CAR.hit.k>.35?5:CAR.slip>.55&&sp>4?2:null;P.press=0;P.free=0;return P;};
 /* ---- every frame while he's in it (DRIVE calls this after the car has moved): his body and his place are ours ---- in first person he sees his own body, arms and gloves, all but the head */
 carHands=dt=>{const Q0=CAR.on;if(!Q0||!fp)return;const T=hsAv();if(!T)return;let P;if(Q0.ph==='drive'||typeof carScene!=='function')P=carWheelMan(dt);else P=carScene(dt);if(!P||!CAR.on)return;
- const own=!fp.tp&&!P.show;avatar.visible=!fp.inRocket&&!flight;selfHide(false);avatar.scale.setScalar(1);carFig(T,dt,P);carSeat(avatar,Q0.o,P);selfNoHead(own);};
+ const own=!fp.tp&&!P.show;P.own=own;CARF.P=P;avatar.visible=!fp.inRocket&&!flight;selfHide(false);avatar.scale.setScalar(1);carFig(T,dt,P);carSeat(avatar,Q0.o,P);selfNoHead(own);};
 /* the game's own avatar rules (walking, sitting, surfing) don't count in the car: only the doors and the car itself go on */
 {const a0=avatarUpdate;avatarUpdate=function(dt){if(CAR.on&&fp){autoDoors();boardTick(dt);return;}if(CARF.was){CARF.was=0;CARF.D=null;const T=TOON.av;if(T&&T.carOn)off(T);selfNoHead(false);}return a0(dt);};}
 {const h1=carHands;carHands=dt=>{CARF.was=1;return h1(dt);};}
+/* ---- for other players ---- carPack() = how you sit, climb in or out right now, as a short text (null when you're in no car). carUnpack(text, P) fills a pose P (made if there's none) from it, k = how much of the way there (between two messages), and gives back P:
+   carFig(T,dt,P); carSeat(group,car,P);  P.car = {doorL, doorR, steer, gear} is for that car's C.set */
+const r3=x=>Math.round((x||0)*1e3)/1e3,KA=['yaw','lean','roll','press','free','open'],FA=['b','n','t'],HA=['p','u','f'];
+carPack=()=>{const Q0=CAR.on,P=Q0&&(Q0.ph==='drive'?CARF.D&&CARF.D.P:CARF.P);if(!P)return null;const L=[...P.hip,...KA.map(k=>P[k]),P.sy??1,...(P.ub||[0,0,0]),...(P.head||[0,0]),P.mouth??-1,Q0.ph!=='drive'?carSide()*(P.open||0):0,CAR.st];
+ for(const F of P.feet){for(const k of FA)L.push(F[k].x,F[k].y,F[k].z);L.push(F.out??.35,F.bend??.1);}for(const H of P.hands){if(!H){L.push(0);continue;}L.push(H.w??1);for(const k of HA)L.push(H[k].x,H[k].y,H[k].z);const q=H.pole;L.push(q?q.x:.75,q?q.y:-.85,q?q.z:-.1);for(let i=0;i<20;i++)L.push(i<16?Math.round(H.v[i]||0):H.v[i]||0);}
+ return CAR.gear+L.map(r3).join();};
+carUnpack=(t,P,k=1)=>{const m=/^([a-z0-9])(-?[0-9.].*)$/.exec(String(t||''));if(!m)return P||null;const L=m[2].split(',').map(Number);if(L.length<44||L.some(v=>!isFinite(v)||Math.abs(v)>180))return P||null;let i=0;const N=!P;if(N){k=1;P={hip:[0,0,0],ub:[0,0,0],head:[0,0],hands:[],feet:[],car:{}};for(const a of['hands','feet'])for(let j=0;j<2;j++)P[a].push({b:V(),n:V(),t:V(),p:V(),u:V(),f:V(),v:new Float32Array(20),pole:V(),w:0});}
+ const m1=a=>a+(L[i++]-a)*k,mv=v=>v.set(m1(v.x),m1(v.y),m1(v.z));for(let j=0;j<3;j++)P.hip[j]=m1(P.hip[j]);for(const q of KA)P[q]=m1(P[q]||0);P.sy=m1(P.sy??1);for(let j=0;j<3;j++)P.ub[j]=m1(P.ub[j]);for(let j=0;j<2;j++)P.head[j]=m1(P.head[j]);const mo=L[i++];P.mouth=mo<0?null:Math.round(mo);const d=L[i++];P.car.doorL=ez(P.car.doorL||0,Math.max(0,d),k);P.car.doorR=ez(P.car.doorR||0,Math.max(0,-d),k);P.car.steer=m1(P.car.steer||0);P.car.gear=m[1];
+ for(const F of P.feet){for(const q of FA)mv(F[q]);F.out=m1(F.out??.35);F.bend=m1(F.bend??.1);}for(const H of P.hands){const w=L[i++]||0;H.w=ez(H.w,w,k);if(!w)continue;for(const q of HA)mv(H[q]);mv(H.pole);for(let j=0;j<20;j++)H.v[j]=m1(H.v[j]);}return P;};
 }
