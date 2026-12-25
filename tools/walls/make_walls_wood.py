@@ -81,6 +81,69 @@ def _():   # boards from many places, all lengths and widths, scraps of old pain
     c, h, r, m = grout(P, c, h, r, '#140d08', 0, .010, .95, .0012); return c, h + bevel(P, .006, .004), r
 
 
+@wl('wshin', 1.6)
+def _():   # split cedar shingles, eight rows, silvered by the weather, fresh orange where one was replaced, moss in the shade
+    P = Pieces(); g = rng(3); nr = 8; rh = W.S / nr
+    for j in range(nr):
+        ws = g.uniform(.6, 1.5, 13); ws = ws / ws.sum() * W.S; x = g.random() * .2
+        for w in ws: P.rect(x + w / 2, (j + .5) * rh + g.uniform(-.008, .004), rh + .012, w - .007, ang=np.pi / 2); x += w
+    pals = [('#b9a78f', '#8a7863', '#51453a'), ('#a59a8b', '#746a5f', '#443c36'), ('#c49a6c', '#97693f', '#5b3a22'), ('#cf8f55', '#a5622f', '#63371a')]; k = P.of(np.random.default_rng(8).choice(4, P.m, p=[.40, .30, .22, .08])); L, D, Q = [np.stack([col(p[i]) for p in pals])[k] for i in range(3)]
+    c, h, r = wood(P, (L, D, Q), tone=.30, ring=.7, fib=1.5, wear=.5, scale=.7); f = nz(P.u * 3 + P.a(3) * 60, P.v * 120, 12); c = mul(c, .90 + .22 * f); h = h + .0012 * f
+    y = (W.Y / rh) % 1; c = mul(c, .62 + .42 * st(.0, .30, y)); c = mul(c, 1 - .16 * st(.86, 1, y)); h = h + .012 * y   # thicker and lighter towards the butt, in shadow under the row above
+    ms = st(.58, .74, per(4, 9, 5)) * st(.75, .0, y) * (P.a(8) > .35); c = mix(c, mix(col('#5f7a3a'), col('#93a852'), nz(W.X * 160, W.Y * 160, 13)), .75 * ms); h = h + .0016 * ms
+    c, h, r, m = grout(P, c, h, r, '#1b130d', 0, .008, .95, .0010); return c, h + bevel(P, .004, .003), r
+
+
+@wl('wpanl', 1)
+def _():   # quarter-sawn oak, standing grain, waxed: used for frames and fields alike
+    P = Pieces(); P.rect(.5, .5, 1.02, 1.02, ang=np.pi / 2); c, h, r = wood(P, ('#a86f3e', '#7c4a26', '#46260f'), tone=0, ring=.55, fib=1.1, pore=.6); y = W.Y; x = W.X; gr = per(3, 5, 5, .6, 1) - .5
+    # closes on itself: rings from noise that repeats
+    ln_ = per(46, 6, 3, .55, 2); b = per(9, 7, 4, .5, 1); t = cl(.42 + .75 * (ln_ - .5) + .55 * (b - .5)); c = mix(flat('#b07743'), col('#74431f'), t); po = st(.66, .84, per(150, 8, 2, .5, 7)); c = mix(c, col('#4a2a12'), .45 * po)
+    fl_ = st(.66, .74, per(15, 11, 2, .5, 110)) * st(.42, .62, per(4, 12, 2)); c = mix(c, col('#c8925a'), .38 * fl_); h = -.0004 * po + .0002 * ln_; return c, h, .42 + .16 * po - .06 * fl_
+
+
+@wl('wbamb', 1.5)
+def _():   # split bamboo mat between the canes: a herringbone weave of flat strips
+    n = 24; w = W.S / n; i = np.floor(W.X / w).astype(int); j = np.floor(W.Y / w).astype(int); u, v = W.X / w - i - .5, W.Y / w - j - .5; t = (i + j) % 4; over = t < 2; q = ((i + j) % 4).astype(f32)
+    a = np.where(over, v, u); l = np.where(over, (q + (u + .5)) / 2 - .5, ((q - 2) + (v + .5)) / 2 - .5); idn = np.where(over, j * 7 + (i + j) // 4 * 3, i * 11 + (i + j) // 4 * 5 + 400); tb = rng(6).random(4096).astype(f32); o = tb[idn % n + (n * 3) * over]
+    al = np.where(over, W.X, W.Y); ac = np.where(over, W.Y, W.X); fi = per(120, 3, 2); c = mix(flat('#dcbc7c'), col('#b98d4a'), cl(o * .9 + .5 * (fi - .5))); c = mix(c, col('#9aa35a'), .35 * (tb[(idn * 3) % 997] > .86)); s = nz(al * 6, ac * 420, 14) - .5; c = mul(c, 1 + .16 * s)
+    e = cl((.5 - np.abs(a)) / .16); d = cl((.5 - np.abs(l)) / .10); c = mul(c, .45 + .55 * np.minimum(e, .35 + .65 * d)); h = .0060 * np.sqrt(cl(1 - (2 * l) ** 2)) + .0020 * e; return c, h, .60 + .1 * s
+
+
+@wl('wstab', 2)
+def _():   # stable boards: broad, dark, rubbed shiny by shoulders at horse height, chewed and scratched
+    P = rows(8, 2.6, .012, 9, [1, 1.2, .9, 1.1, 1, 1.25, .95, 1.05]); c, h, r = wood(P, ('#a27a50', '#6f4a2c', '#38230f'), tone=.24, knots=.8, ring=1.35, wear=.5, pore=.9)
+    for a, sd in ((38, 19), (30, 23)): k = np.exp(-(np.abs(nz(P.u * 1.1 + P.a(sd) * 80, P.v * a + P.a(sd + 1) * 40, sd) - .5) / .011) ** 2) * st(.52, .72, nz(P.u * 1.7 + P.a(sd + 2) * 50, P.v * 6, sd + 1)); c = mul(c, 1 - .62 * k); h = h - .0024 * k
+    sc = np.zeros((N, N), f32); g = rng(12)
+    for _ in range(26):   # hoof and tooth marks, in threes
+        x0, y0, an, l = g.random() * 2, g.random() * 2, g.uniform(-.7, .7) + 1.2 * g.integers(0, 2), g.uniform(.05, .16)
+        for m in range(3): dx, dy = (W.X - x0 - m * .012 + 1) % 2 - 1, (W.Y - y0 - m * .006 + 1) % 2 - 1; U, V = dx * np.cos(an) + dy * np.sin(an), -dx * np.sin(an) + dy * np.cos(an); sc = np.maximum(sc, st(.0030, .0012, np.abs(V + .15 * U * U / l)) * st(l, l * .7, np.abs(U)))
+    c = mix(c, col('#c49b6b'), .62 * sc); h = h - .0014 * sc; wp = st(.45, .75, per(2, 14, 4)); c = mix(c, col('#c9bda6'), .22 * wp * st(.35, .7, nz(P.u * 4, P.v * 60, 24)))
+    c, h, r, m = grout(P, c, h, r, '#160e08', 0, .012, .95, .0013); return c, h + bevel(P, .009, .006), r
+
+
+@wl('wpatc', 2)
+def _():   # a barn mended like a quilt: sixteen patches of boards, each in its own paint and pattern, big stitches along the seams
+    n = 4; w = W.S / n; P = Pieces(); g = rng(15); K_ = []
+    for j in range(n):
+        for i in range(n):
+            up = (i + j) % 2; m = [3, 4][int(g.integers(0, 2))]
+            for q in range(m):
+                o = (q + .5) / m - .5; x, y = (i + .5) * w, (j + .5) * w
+                P.rect(x + (o * w if up else 0), y + (0 if up else o * w), w - .012, w / m - .007, ang=np.pi / 2 * up); K_.append(j * n + i)
+    q = P.of(K_); c, h, r = wood(P, ('#cda274', '#94663c', '#4c311c'), tone=.2, knots=.35, ring=1.1); cols = ['#c8493a', '#e7dcc0', '#4f8f8a', '#e0a92f', '#7f9f56', '#d9783a', '#efe4cb', '#5a7fa8', '#e3c06a', '#a9443a', '#6fa79a', '#efe4cb', '#efe4cb', '#dc8f3c', '#b9503f', '#86a65c']
+    pc = np.stack([col(x) for x in cols])[q]; x, y = (W.X / w) % 1, (W.Y / w) % 1; second = np.stack([col(x) for x in ['#efe4cb', '#c8493a', '#efe4cb', '#c8493a', '#efe4cb', '#efe4cb', '#5a7fa8', '#efe4cb', '#4f8f8a', '#e3c06a', '#efe4cb', '#7f9f56', '#c8493a', '#efe4cb', '#efe4cb', '#e0a92f']])[q]
+    kd = np.array([1, 2, 0, 3, 0, 4, 1, 5, 2, 0, 4, 3, 5, 0, 2, 0])[q]; e = .012
+    dots = st(.105 + e, .105 - e, np.minimum(np.hypot((x * 3) % 1 - .5, (y * 3) % 1 - .5), 9) * .42 + .0); d2 = st(.30, .27, np.hypot((x * 3) % 1 - .5, (y * 3) % 1 - .5)); str_ = st(.30, .27, np.abs((x * 4) % 1 - .5)); chk = ((np.floor(x * 4) + np.floor(y * 4)) % 2); star_ = fill(star(x * 2 - 1, y * 2 - 1, 5, .62, .30), .02); hrt = fill(.55 - np.hypot((x * 2 - 1) * 1.05, -(y * 2 - 1) * 1.1 + .12 - np.sqrt(np.abs(x * 2 - 1)) * .62 + .10), .02)
+    pat = np.select([kd == 1, kd == 2, kd == 3, kd == 4, kd == 5], [d2, str_, chk, star_, hrt], 0.); pn = mix(pc, second, pat)
+    br = nz(P.u * 5 + P.a(31) * 50, P.v * 210, 12) - .5; nn = fb(P.u * 5 + P.a(32) * 90, P.v * 16 + P.a(33) * 60, 13, 5); lost = st(.62, .68, nn + .14 * st(.012, 0, P.d) + (P.a(34) - .5) * .10); lip = np.exp(-((lost - .5) / .22) ** 2); pn = mul(pn, .96 + .08 * br + .10 * (P.a(35) - .5)); c = mix(pn, c, lost); c = mul(c, 1 - .22 * lip); h = h + (1 - lost) * .0009
+    c, h, r, m = grout(P, c, h, r, '#2a1a10', 0, .010, .95, .0012); h = h + bevel(P, .005, .0035)
+    # stitches across the seams between the patches, as thick as string
+    S_ = np.zeros((N, N), f32)
+    for A, B in ((W.X, W.Y), (W.Y, W.X)): t = (A / w + .5) % 1 - .5; s_ = (B / w * 9) % 1 - .5; sl = s_ + t * 1.6; S_ = np.maximum(S_, st(.17, .10, np.abs(sl)) * st(.060, .050, np.abs(t)))
+    c = mix(c, mul(flat('#f0e2bd'), .82 + .3 * nz(W.X * 260, W.Y * 260, 25)), S_ * .96); h = h + .005 * S_; return c, h, mix(r, .8, S_)
+
+
 def pack(im, path, cap, q=84):
     for k in range(q, 23, -4):
         b = io.BytesIO(); im.save(b, 'webp', quality=k, method=6)
