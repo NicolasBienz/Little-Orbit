@@ -181,21 +181,21 @@ class Boss{
   if(A.step)for(const[s,e,v]of A.step)if(t>=s&&t<e)this.slide(_c.copy(this.h).multiplyScalar(v).clone(),dt);if(fp&&t<(A.turn??0)&&!this.blind)this.face(dt,A.tr||3);if(A.tick)A.tick(t,dt);if(this.A===A&&t>=A.T){const e=A.end;if(e)e();else this.idle();}return out;}
  face(dt,k){const a=this.ang(),m=k*dt;this.turn(cl(a,-m,m));return Math.abs(a);}
  /* a blow lands on you if this spot of him is that near */
- reach(b,v,rad,dmg,o={}){if(this.hitOnce&&!o.any||!fp||VIT.down)return false;const q=this.bone(b,v),u=fp.p,y0=R+(fp.y||0),h=cl(q.dot(u)-y0,.2,1.6),d=_a.copy(u).multiplyScalar(y0+h).distanceTo(q);if(d>rad+.34)return false;return this.bonk(dmg,o,q);}
+ reach(b,v,rad,dmg,o={}){if(this.hitOnce&&!o.any||!fp||VIT.down||this.st==='stun'||this.A&&this.A.open&&this.at>this.A.open[0]+.25&&this.at<this.A.open[1]+.3)return false;/* open = safe to go near */const q=this.bone(b,v),u=fp.p,y0=R+(fp.y||0),h=cl(q.dot(u)-y0,.2,1.6),d=_a.copy(u).multiplyScalar(y0+h).distanceTo(q);if(d>rad+.34)return false;return this.bonk(dmg,o,q);}
  bonk(dmg,o={},q){this.hitOnce=1;if(!hurt(dm(dmg*this.pow),{big:dmg>=20}))return false;this.got++;const v=o.dir||fp.p.clone().sub(this.p).normalize();MZRN.shove(v,o.m??2.2,o.up??3.6);if(q)MZRN.pop(q,o.w||['BAM','THUD','WHAM'][Math.floor(Math.random()*3)],'#ff9a5a');snd('impact-heavy-soft',q||this.mid(),{g:.8,rate:.8});return true;}
  /* ---- being hit ---- */
  aimOn(on){if(on===!!this.aim)return;if(on){const S=this.D.hits;this.aim=S.map(([b,v,r,k])=>({grp:this,r,pos:()=>this.B?this.bone(b,v):this.mid(),hit:o=>this.hit(o,k||1,b),boss:1}));ENEMIES.push(...this.aim);}else{for(const a of this.aim){const i=ENEMIES.indexOf(a);if(i>=0)ENEMIES.splice(i,1);}this.aim=null;}}
  isOpen(){const A=this.A;return this.st==='stun'||!!(A&&A.open&&this.at>A.open[0]&&this.at<A.open[1]);}
- /* firearms: he gets used to them. Each hit takes from a store (a tenth of his health) that fills up again in 46 s x .1, so no gun fells him in under 41 s (.9 x 46) */
- dull(o,k){const c=this.max*.1,t=this.clk,m=k*(this.isOpen()?1.5:1),b=1-(1-(this.gb??1))*Math.exp(-(t-(this.gt??t))/4.6),e=Math.exp(-(o.dmg||1)*m/c);this.gt=t;this.gb=b*e;return{...o,dmg:Math.max(1e-6,c*b*(1-e)/m)};}
- hit(o,k,b){if(this.dead||this.hp<=0||this.st==='wait'&&!this.on)return false;if(o.k==='gun'||o.k==='rocket'||o.k==='boom')o=this.dull(o,k);const D=this.D,dir=o.dir?o.dir.clone().addScaledVector(this.p,-o.dir.dot(this.p)).normalize():this.dir().negate(),p=o.p?o.p.clone():this.mid();if(D.guard){const g=D.guard(this,o,dir,p);if(g)return g;}
-  const op=this.isOpen(),d=(o.dmg||1)*k*(op?1.5:1)*(this.st==='enter'?.4:1);this.hp-=d;this.fl=1;this.idleT=0;mzGoo(p,Math.min(14,3+Math.round(d*2)));/* the body gives way where it was struck */_x.crossVectors(this.p,this.h);const s=Math.min(1.5,.35+d*.14);this.kick('fp',-dir.dot(this.h)*s*3.4);this.kick('fr',dir.dot(_x)*s*3);this.kick('fj',s*3);this.kick('fy',(Math.random()-.5)*s*3);
-  snd('impact-medium-soft',p,{g:.6,rate:.75+Math.random()*.2});if(performance.now()-(this.vo||0)>900){this.vo=performance.now();snd(D.cry||'atl-snarl',this.mid(),{g:.45,rate:(D.pitch||.6)*(1.1+Math.random()*.2)});}
+ /* a thick hide: what is above what he can take at once hardly gets through, so the biggest gun needs its 40 seconds too. It loosens while he's open; blows by hand wear it down less */
+ take(o,d){const m=this.max,c=o.melee?.55:1,a=this.arm??(this.arm=m*.08),y=Math.min(d,a/c);this.arm=a-y*c;const z=(d-y)*.015;o.thick=!o.melee&&d-y>y;this.hp-=y+z;return y+z;}
+ hit(o,k,b){if(this.dead||this.hp<=0||this.st==='wait'&&!this.on)return false;const D=this.D,dir=o.dir?o.dir.clone().addScaledVector(this.p,-o.dir.dot(this.p)).normalize():this.dir().negate(),p=o.p?o.p.clone():this.mid();if(D.guard){const g=D.guard(this,o,dir,p);if(g)return g;}
+  const op=this.isOpen(),d0=(o.dmg||1)*k*(op?1.5:1)*(this.st==='enter'?.4:1);const d=this.take(o,d0),nw=performance.now(),fast=nw-(this.lh||0)<140;if(!fast)this.lh=nw;this.fl=Math.max(this.fl||0,Math.min(1,.35+d));this.idleT=0;if(!fast)mzGoo(p,Math.min(14,3+Math.round(d*2)));/* the body gives way where it was struck */_x.crossVectors(this.p,this.h);const s=Math.min(1.5,.35+d*.14);this.kick('fp',-dir.dot(this.h)*s*3.4);this.kick('fr',dir.dot(_x)*s*3);this.kick('fj',s*3);this.kick('fy',(Math.random()-.5)*s*3);
+  if(!fast)snd('impact-medium-soft',p,{g:.6,rate:.75+Math.random()*.2});if(performance.now()-(this.vo||0)>900){this.vo=performance.now();snd(D.cry||'atl-snarl',this.mid(),{g:.45,rate:(D.pitch||.6)*(1.1+Math.random()*.2)});}
   const kb=Math.min(6,(o.kb||0)*.32*(D.light||1));if(kb>.2)this.kb.addScaledVector(dir,kb);this.poise+=d;const N=D.poise||20;
   if(this.hp<=0){this.fall(dir);return{ko:1,crit:op};}
   if(!this.ph&&this.hp<this.max*.5&&this.st!=='enter'&&!this.y){this.ph=1;this.poise=0;D.rage(this);return{crit:op};}
   if(o.stun>0&&this.imm<=0&&this.st!=='enter'){this.stun(Math.min(2.2,.6+o.stun*.7),1);return{crit:1};}
-  if(this.poise>N&&this.imm<=0&&this.st!=='enter'&&this.st!=='stun'&&!this.y&&!(this.A&&this.A.hard)){this.poise=0;this.imm=5;D.flinch(this,dir);}return{crit:op};}
+  if(this.poise>N&&this.imm<=0&&this.st!=='enter'&&this.st!=='stun'&&!this.y&&!(this.A&&this.A.hard)){this.poise=0;this.imm=5;D.flinch(this,dir);}return o.thick&&!op?{block:1}:{crit:op};}
  kick(k,v){const s=this.sp[k]||(this.sp[k]=[0,0]);s[1]+=v;}
  spring(k,w,z,dt){const s=this.sp[k]||(this.sp[k]=[0,0]);for(let n=Math.ceil(dt/.02),h=dt/n;n--;){s[1]+=(-s[0]*w*w-s[1]*2*z*w)*h;s[0]+=s[1]*h;}return s[0];}
  stun(T,soft){this.imm=soft?7:3;this.D.stun(this,T);}
@@ -203,7 +203,7 @@ class Boss{
  /* ---- every frame ---- */
  start(){this.on=1;this.bar=1;if(this.B){this.D.enter(this);this.aimOn(true);}else this.late=1;}
  tick(dt){dt=Math.min(dt,.05);this.clk+=dt;if(!this.B){if(!MBS.work(this.id,4))return;this.build();if(this.late){this.late=0;this.start();}}
-  const D=this.D;this.t+=dt;this.imm-=dt;this.poise=Math.max(0,this.poise-dt*2.2);this.fl=Math.max(0,(this.fl||0)-dt*7);
+  const D=this.D;this.t+=dt;this.imm-=dt;this.poise=Math.max(0,this.poise-dt*2.2);this.arm=Math.min(this.max*.08,(this.arm??99)+dt*this.max/62*(this.isOpen()?1.6:1));this.fl=Math.max(0,(this.fl||0)-dt*7);
   const me=this.me(),ign=!me||typeof playerIgnored==='function'&&playerIgnored();let tg,gait=null,V=null;
   if(this.jp){const j=this.jp;j.t+=dt;const k=Math.min(1,j.t/j.T);this.p.copy(j.a).applyAxisAngle(j.ax,j.g*k).normalize();this.h.addScaledVector(this.p,-this.h.dot(this.p)).normalize();this.y=4*j.h*k*(1-k)+j.y0*(1-k);if(k>=1){this.jp=null;this.y=0;this.vy=0;this.sit=0;j.f&&j.f();}}
   else if(this.y>0||this.vy>0){this.vy-=dt*(this.gv||16);this.y+=this.vy*dt;if(this.y<=0){this.y=0;this.vy=0;const l=this.land;this.land=null;if(l)l();}}
