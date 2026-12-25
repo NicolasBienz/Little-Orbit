@@ -71,7 +71,7 @@ let MN=null;const moon=A=>{if(!MN){const pt=[],ix=[],co=[],n=18;for(const[ex,z,c
   if(MN.m.parent!==scene)scene.add(MN.m);MN.t=0;MN.h=new Set(A.hs.keys());MN.d.copy(WPN.dir(A));WPN.chest(MN.p);MN.y=(fp.y||0)*0+.85;MN.p.addScaledVector(MN.d,.8);MN.s=.9+.5*A.ch;MN.dm=A.W.dmg*(.8+.8*A.ch);MN.m.visible=true;WPN.snd('shimmer-short-soft',{g:.4,rate:.8});WPN.snd('whoosh-medium-hard',{g:.4,rate:.8});};
 
 /* ================= the oni blade ================= every hit in a row makes it quicker, up to twice as fast */
-WPN.add('oniblade',{n:'Oni blade',hands:'two',need:{iron:20,crystal:6,gold:4},from:'sparta',worth:1000,dmg:1.95,rate:3.2,reach:1.9,weight:.36,flex:.20,tip:.84,root:.10,tx:-.01,grip:{r:0,l:-.105},trail:{c:'#ff3b46',w:.75},smear:.95,hv:3,cutC:'#ffb0b4',powC:'#ff8a8a',words:['Grraa!','Slash!','Hah!','Rrrip!'],
+WPN.add('oniblade',{n:'Oni blade',hands:'two',need:{iron:20,crystal:6,gold:4},from:'sparta',worth:1000,dmg:1.95,rate:4.2,reach:1.9,weight:.36,flex:.20,tip:.84,root:.10,tx:-.01,grip:{r:0,l:-.105},trail:{c:'#ff3b46',w:.75},smear:.95,hv:3,cutC:'#ffb0b4',powC:'#ff8a8a',words:['Grraa!','Slash!','Hah!','Rrrip!'],
  rage:0,rt:0,speed(){return 1+Math.min(1,this.rage*.10);},onHit(E,o){this.rage=Math.min(10,this.rage+1);this.rt=2.6;if(this.rage>=10&&!this.top){this.top=1;WPN.word(o.p,'Rage!','crit');WPN.snd('lum-ignite',{g:.4,rate:.7});}},
  tick(dt,A){this.rt-=dt;if(this.rt<0&&this.rage>0){this.rage=Math.max(0,this.rage-dt*8);this.top=0;}this.ft=(this.ft||0)-dt*(.3+this.rage*.12);if(this.rage>1&&this.ft<0){this.ft=.05;const p=WPN.tipAt(V(),.15+Math.random()*.65);if(p)WPN.bits('puff',p,1,{c:Math.random()<.5?'#c2101e':'#ff4a3c',up:1.3,spd:.15,size:fp.tp?.075:.05,life:.34});}},
  stats(){return['2 damage','3.2 to 6 a second','1.9 m reach'];},

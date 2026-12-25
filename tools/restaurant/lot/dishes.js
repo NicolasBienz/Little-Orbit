@@ -1,0 +1,7 @@
+/* after start.js: ranks of dishes, tips, the dish of the day, from afar too */
+(()=>{const O=[],ok=(n,c)=>O.push((c?'ok   ':'FAIL ')+n),C=[],c0=PW.card;PW.card=o=>C.push(o.t+' | '+o.n+' | '+(o.rows||[]).map(r=>r.join(' ')).join());
+try{START({cook:2,waiter:2,cashier:1,dish:1});let S=rslSave();const h=RSL.hot(S);ok('a dish of the day: '+h+', it stays',!!h&&RSL.hot(S)===h&&rslMenuAll().includes(h));S.yest={hot:h};let same=0;for(let i=0;i<60;i++){delete S.day.hot;if(RSL.hot(S)===h)same++;}ok('another one than yesterday',!same);
+S.sold={f_pizza:19};RSL.sold(S,['f_pizza']);ok('bronze at 20',RSL.rank('f_pizza')===1&&/Bronze/.test(C.pop()||''));S.sold.f_pizza=79;RSL.sold(S,['f_pizza']);ok('silver at 80',RSL.rank('f_pizza')===2);S.sold.f_pizza=249;RSL.sold(S,['f_pizza']);ok('gold at 250',RSL.rank('f_pizza')===3&&RSL.goldN(S)===1);
+S.day.hot='f_sushi';ok('tips',Math.abs(RSL.dishTip(S,['f_pizza'])-1.35)<1e-9&&Math.abs(RSL.dishTip(S,['f_sushi'])-1.5)<1e-9&&RSL.dishTip(S,['f_burrito'])===1);ok('prices as they were',rslPrice('f_pizza')===rslWorth('f_pizza'));
+S.sold={};S.hotN=0;STOCK(30);RUN(600);const d=S.day.dish,n=Object.values(d).reduce((a,b)=>a+b,0);ok(`asked for: ${d.f_sushi||0} of ${n} dishes, counted ${S.hotN}`,S.hotN===(d.f_sushi||0)&&(d.f_sushi||0)/n>.12);const v={};for(const id in S.regD)v[id]=S.reg[id]&&S.reg[id].v;ok('regulars once a day '+JSON.stringify(v),Object.values(v).every(q=>!q||q<=1)&&Object.keys(v).length>0);
+}finally{PW.card=c0;}O.push(...C);return O.join('\n');})()

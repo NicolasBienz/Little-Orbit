@@ -53,22 +53,22 @@ const BE_EYE=`uniform sampler2D uIr,uVe;uniform mat3 uRot;uniform float uPu,uAng
     float bk=smoothstep(.75,1.75,th),A=clamp(uAng+uPain*.5,0.,1.);
     vec3 c=mix(vec3(.94,.80,.54),vec3(.88,.56,.34),bk*.8);c=mix(c,vec3(.80,.62,.30),vb.b*.75);c*=.96+.08*bn(P*9.);
     c=mix(c,vec3(.80,.28,.22),clamp((vb.r*1.5+vb.g*A*1.2)*(.30+.70*A)+.16*A,0.,.75));
-    c=mix(c,vec3(.52,.035,.03),clamp(smoothstep(.10,.75,ve.r)*(.62+.5*A)+smoothstep(.12,.7,ve.g)*(.26+.85*A),0.,.95)*smoothstep(${(BE_TI+.02).toFixed(2)},.95,th));
+    c=mix(c,vec3(.52,.035,.03),clamp(smoothstep(.10,.75,ve.r)*(.62+.5*A)+smoothstep(.12,.7,ve.g)*(.50+.70*A),0.,.95)*smoothstep(${(BE_TI+.02).toFixed(2)},.95,th));
     /* through the cornea down to the iris: a shallow bowl, its rim at the angle TI */
     const float RI=${Math.sin(BE_TI).toFixed(4)},H0=${(Math.cos(BE_TI)-.06).toFixed(4)};vec3 rd=refract(-V,N,.745);rd.y=min(rd.y,-.14);float hh=H0,tt;vec3 q=P;for(int i=0;i<3;i++){tt=max(0.,(hh-P.y)/rd.y);q=P+rd*tt;hh=H0-.13*max(0.,1.-dot(q.xz,q.xz)/(RI*RI));}
     float ro=length(q.xz)/RI,an=atan(q.z,q.x),sp=uPu*(1.+.012*sin(an*7.+uSeed)+.007*sin(an*17.)),y=clamp((ro-sp)/(1.-sp),0.,1.),li=log2(max(length(fwidth(q.xz))*230.,1.));
     vec4 f=textureLod(uIr,vec2(an/6.28318+uSeed*.31,y),li);
-    vec3 dk=uTint*.20,md=uTint*1.2,lt=mix(uTint*2.3,vec3(.85,.95,.38),.30),ir=mix(dk,md,smoothstep(.05,.45,f.r));ir=mix(ir,lt,smoothstep(.40,.95,f.r)*.85);
-    ir=mix(ir,vec3(.80,.50,.09)*(.45+.9*f.r),clamp(smoothstep(.34,.02,y)*.8+f.a*.45,0.,.9));ir*=1.-.72*f.g;ir=mix(ir,vec3(.40,.20,.04),f.b*.7);
-    ir*=mix(1.,.10,smoothstep(.74,.98,ro));ir*=.62+.38*smoothstep(0.,.12,y);
+    vec3 dk=uTint*vec3(.10,.13,.22),md=uTint*.62,lt=mix(uTint*1.75,vec3(.62,.72,.24),.28),ir=mix(dk,md,smoothstep(.10,.52,f.r));ir=mix(ir,lt,smoothstep(.46,1.,f.r)*.80);/* two fibre layers: the front one throws its shadow on the one behind */{float s2=textureLod(uIr,vec2(an/6.28318+uSeed*.31+.004,y+.02),li).r;ir*=1.-.50*smoothstep(.05,.45,s2-f.r);}/* furrows round the iris where it folds */{float fw=.5+.5*sin((ro+.020*(bn(vec3(q.xz*7./RI,uSeed))-.5)*3.)*46.);ir*=1.-.20*pow(fw,5.)*smoothstep(.42,.62,ro);}
+    ir=mix(ir,vec3(.52,.27,.035)*(.30+1.05*f.r),clamp(smoothstep(.34,.02,y)*.8+f.a*.45,0.,.9));ir*=1.-.84*f.g;ir=mix(ir,vec3(.40,.20,.04),f.b*.7);
+    ir*=mix(1.,.05,smoothstep(.68+.05*(f.r-.5),.97,ro));ir*=.62+.38*smoothstep(0.,.12,y);
     /* the light that comes in on one side gathers on the other; the side it comes from lies in shade */
     vec2 lq=uSun.xz,qd=q.xz/RI;float cs=dot(qd,lq);ir*=clamp(1.05-cs*.85,.62,2.);
-    /* the ring of light the bulging cornea throws on the far side */ir+=lt*(.35+f.r)*pow(max(0.,-cs/max(.2,length(lq))),2.)*exp(-pow((ro-.74)/.17,2.))*.65;beIrL=co0(th)*(1.-smoothstep(sp+.03,sp,ro));
+    /* the ring of light the bulging cornea throws on the far side */ir+=lt*(.15+1.1*f.r)*pow(max(0.,-cs/max(.2,length(lq))),2.)*exp(-pow((ro-.74)/.17,2.))*.65;beIrL=co0(th)*(1.-smoothstep(sp+.03,sp,ro));
     float pp=smoothstep(sp+.018+.4*fwidth(ro),sp-.006,ro);ir=mix(ir,vec3(.10,.045,.02),smoothstep(sp+.055,sp,ro)*.8);ir=mix(ir,vec3(.004,.002,.003)+vec3(.022,.002,.002)*smoothstep(.93,1.,V.y),pp);
     float co=1.-smoothstep(${(BE_TI-.055).toFixed(3)},${(BE_TI+.075).toFixed(3)},th);c=mix(c,vec3(.10,.11,.07),.62*exp(-pow((th-${(BE_TI+.02).toFixed(2)})/.075,2.)));c=mix(c,ir,co);
     /* under the lids: shade, the wet line on the lower one, pink corners */
-    vec3 E=normalize(uRot*P);float b=asin(clamp(E.x,-1.,1.)),a=atan(E.y,E.z),du=beU(b)-a,dl=a-beL(b);beOcc=mix(.30,1.,smoothstep(-.02,.34,du))*mix(.55,1.,smoothstep(-.02,.16,dl))*mix(.6,1.,smoothstep(1.24,.95,abs(b)));
-    c=mix(c,vec3(.72,.22,.18),smoothstep(.80,1.18,abs(b))*.75);c=mix(c,vec3(.74,.26,.21),smoothstep(.13,.0,min(du,dl))*.55);
+    vec3 E=normalize(uRot*P);float b=asin(clamp(E.x,-1.,1.)),a=atan(E.y,E.z),du=beU(b)-a,dl=a-beL(b);beOcc=mix(.24,1.,smoothstep(-.03,.36,du))*mix(.55,1.,smoothstep(-.02,.16,dl))*mix(.6,1.,smoothstep(1.24,.95,abs(b)));
+    c=mix(c,vec3(.78,.42,.36),smoothstep(.45,1.05,abs(b))*.40);c=mix(c,vec3(.62,.13,.11),smoothstep(.84,1.18,abs(b))*.80);c=mix(c,vec3(.74,.26,.21),smoothstep(.13,.0,min(du,dl))*.55);
     beTear=smoothstep(.062,.03,dl)*smoothstep(-.03,.0,dl);beWet=co;return c;}`;
 function beBallGeo(){const g=new THREE.SphereGeometry(1,56,40),P=g.attributes.position,v=new THREE.Vector3();for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i);const t=Math.acos(Math.max(-1,Math.min(1,v.y)))/(BE_TI+.10);v.multiplyScalar(1+(t<1?.125*Math.pow(1-t*t,1.35):0));P.setXYZ(i,v.x,v.y,v.z);}
   g.computeVertexNormals();/* the seam and the pole */const N=g.attributes.normal,W=57;for(let j=0;j<=40;j++){const a=j*W,b=a+56;v.set(N.getX(a)+N.getX(b),N.getY(a)+N.getY(b),N.getZ(a)+N.getZ(b)).normalize();if(j===0)v.set(0,1,0);N.setXYZ(a,v.x,v.y,v.z);N.setXYZ(b,v.x,v.y,v.z);if(j===0)for(let i=0;i<W;i++)N.setXYZ(i,0,1,0);}return g;}
@@ -76,8 +76,8 @@ function beBallMat(U){const m=new THREE.MeshStandardMaterial({color:0xffffff,rou
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
     sh.vertexShader='varying vec3 vP,vV,vNo;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vNo=normal;vV=(inverse(modelViewMatrix)*vec4(0.,0.,0.,1.)).xyz-position;');
     sh.fragmentShader=BE_EYE+'\n'+sh.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb=beCol()*beOcc;').replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.20+.12*bn(vP*14.),.035,max(beWet,beTear));')
-      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec3 w=vec3(bn(vP*26.),bn(vP*26.+9.),bn(vP*26.+17.))-.5;normal=normalize(normal+w*.075*(1.-beWet)+vec3(0.,.55,.1)*beTear);}')
-      .replace('#include <opaque_fragment>','outgoingLight=mix(outgoingLight,outgoingLight*vec3(1.06,.93,.90),.4);outgoingLight+=beIrL*diffuseColor.rgb/max(beOcc,.3)*(.05+min(1.,reflectedLight.indirectDiffuse.r/max(diffuseColor.r,.02))*.48);outgoingLight+=beTear*vec3(.22,.20,.19)*beOcc*(reflectedLight.indirectDiffuse.g*1.6+.05);\n#include <opaque_fragment>');};
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec3 w=vec3(bn(vP*26.),bn(vP*26.+9.),bn(vP*26.+17.))-.5;normal=normalize(normal+w*.075*(1.-beWet)+w*.022*beWet+vec3(0.,.55,.1)*beTear);}')
+      .replace('#include <opaque_fragment>','outgoingLight=mix(outgoingLight,outgoingLight*vec3(1.06,.93,.90),.4);outgoingLight+=beIrL*diffuseColor.rgb/max(beOcc,.3)*(.05+min(1.,reflectedLight.indirectDiffuse.r/max(diffuseColor.r,.02))*.48);{vec3 rr=reflect(-normalize(vViewPosition),normal);vec2 wq=rr.xy/max(.25,1.+rr.z)-vec2(-.30,.40);wq.x+=wq.y*.28;float ww=(1.-smoothstep(.105,.150,abs(wq.x)))*(1.-smoothstep(.13,.19,abs(wq.y)));ww*=.86+.14*bn(vP*18.);vec2 w2=rr.xy/max(.25,1.+rr.z)-vec2(.33,-.36);ww+=.30*(1.-smoothstep(.02,.075,length(w2*vec2(1.,1.5))));outgoingLight+=ww*beWet*beOcc*vec3(.62,.66,.70)*(reflectedLight.indirectDiffuse.b/max(diffuseColor.b,.04)*.55+.10);}outgoingLight+=beTear*vec3(.22,.20,.19)*beOcc*(reflectedLight.indirectDiffuse.g*1.6+.05);\n#include <opaque_fragment>');};
   m.customProgramCacheKey=()=>'bosseyeball';return m;}
 /* ---- the lids ---- aT = v (0 the edge .. 1 back in the head; plaster and corner: the angle a itself), da (moved by this angle), rr (height over the ball in lid thicknesses), aK = side ±1 skin, ±2 lash, 3 plaster, 4 the pink corner */
 const BE_LIDV=`attribute vec4 aT;attribute float aK;varying vec4 vL;varying float vKi;varying vec3 vE;${BE_NOISE}${BE_LID}
@@ -85,8 +85,8 @@ const BE_LIDV=`attribute vec4 aT;attribute float aK;varying vec4 vL;varying floa
   vec3 beP(float b,vec4 T,float K){float ak=abs(K),s=sign(K),a,rr=T.z,R=1.;
     if(ak>2.5){a=T.x;vec3 d=beD(b,a);if(ak<3.5){if(uShut<.5)return vec3(0.);R=1.13+uSw*.17*beK(b*.8)+.09*exp(-dot(d-uLk,d-uLk)/.28)+rr;return d*R;}return d*(1.+rr);}
     float m=s>0.?beU(b):beL(b),e=s*2.05,v=T.x;a=mix(m,e,min(v,1.))+max(v-1.,0.)*1.5*s+T.y*s;vec3 d=beD(b,a);
-    float op=clamp((m*s+.1)/.95,0.,1.),th=.085+.03*(s>0.?1.:0.);
-    float body=.95*th*(1.+.35*v)+.075*exp(-pow((v-.42)/.13,2.))*(s>0.?1.:.55)*(.45+.55*op)-.055*exp(-pow((v-.235)/.045,2.))*(s>0.?1.:.6)*(.55+.45*op)-.028*exp(-pow((v-.60)/.05,2.));
+    float op=clamp((m*s+.1)/.95,0.,1.),th=.085+.03*(s>0.?beK(b):0.);
+    float body=.95*th*(1.+.35*v)+.075*exp(-pow((v-.42)/.13,2.))*(s>0.?mix(.55,1.,beK(b)):.55)*(.45+.55*op)-.055*exp(-pow((v-.235)/.045,2.))*(s>0.?1.:.6)*(.55+.45*op)-.028*exp(-pow((v-.60)/.05,2.));
     body+=(bn(vec3(b*5.,v*8.,uSeed))-.5)*.030*smoothstep(0.,.2,v)+beW(b*s+s*.3,v)*step(.05,v);body+=uSw*(.17*beK(b*.8)*smoothstep(1.,.1,v)+.03*sin(b*7.+uSeed)*smoothstep(0.,.3,v));body=max(body*smoothstep(1.02,.70,v),.03);
     R=1.+body*min(rr,1.)+max(0.,rr-1.)*th;R+=.115*exp(-dot(d-uLk,d-uLk)/.20)*smoothstep(1.,.5,v);return d*R;}
   vec3 beN(float b,vec4 T,float K){float e=.012;vec4 T1=T,T0=T;vec3 x=beP(b+e,T,K)-beP(b-e,T,K);if(T.w>.5&&abs(K)<1.5){T1.y+=e*cos(T.w-1.)*0.;}T1.x+=e;T0.x-=(abs(K)<1.5&&T.x<e)?0.:e;vec3 y=beP(b,T1,K)-beP(b,T0,K);vec3 n=cross(x,y)*(abs(K)<1.5?sign(K):1.);return length(n)>1e-9?normalize(n):vec3(0.,0.,1.);}`;
@@ -95,8 +95,8 @@ function beLidGeo(){const P=[],T=[],K=[],I=[];const put=(b,t,k)=>{P.push(b,0,0);
   for(const s of[1,-1]){const nb=34,V=[[0,.10,.0,0],[0,.02,.02,0],[0,-.018,.25,.35],[0,-.020,.62,.7],[0,-.004,.94,1.2]];for(const v of[.022,.06,.11,.16,.20,.235,.27,.32,.38,.44,.51,.57,.61,.66,.74,.84,1,1.3,1.62])V.push([v,0,1,1.571]);
     const row=[];for(const v of V){const r=[];for(let i=0;i<=nb;i++){const u=i/nb*2-1;r.push(put(Math.sign(u)*Math.pow(Math.abs(u),.92)*1.5,v,s));}row.push(r);}
     for(let j=0;j<row.length-1;j++)for(let i=0;i<nb;i++){const a=row[j][i],b=row[j][i+1],c=row[j+1][i],d=row[j+1][i+1];s>0?I.push(a,b,d,a,d,c):I.push(a,d,b,a,c,d);}
-    /* lashes: short stout ones */const nl=s>0?11:6;for(let q=0;q<nl;q++){const u=(q+.5)/nl*2-1,b=u*.98+.03*Math.sin(q*5.1),w=s>0?.030:.022,L=(s>0?1.0:.62)*(1-.35*u*u)*(.85+.3*((q*37%10)/10)),tb=b+u*.13;
-      const R3=[[0,1,.62,-.012],[.30,.86,1+.62*L,-.030],[.62,.58,1+1.38*L,-.022]].map(([q2,wd,rr,da])=>{const g=[];for(let c=0;c<5;c++){const a=c/5*6.283;g.push(put(b+(tb-b)*q2*q2+w*wd*Math.cos(a),[0,da+w*.85*wd*Math.sin(a),rr,0],2*s));}return g;});
+    /* lashes: many thin ones, curled, long and short by turns, some leaning on their neighbours */const nl=s>0?27:17;for(let q=0;q<nl;q++){const u=(q+.5)/nl*2-1,h=(q*37%10)/10,h2=(q*53%17)/17,b=u*1.02+.018*Math.sin(q*5.1),w=(s>0?.0155:.0105)*(.8+.4*h2),L=(s>0?1.25:.62)*(1-.30*u*u)*(q%2?1:.70)*(.80+.4*h),tb=b+u*.20+(h2-.5)*.085;
+      const R3=[[0,1,.62,-.012],[.30,.92,1+.62*L,-.034],[.62,.66,1+1.38*L,-.030]].map(([q2,wd,rr,da])=>{const g=[];for(let c=0;c<5;c++){const a=c/5*6.283;g.push(put(b+(tb-b)*q2*q2+w*wd*Math.cos(a),[0,da+w*.85*wd*Math.sin(a),rr,0],2*s));}return g;});
       const tip=put(tb,[0,(s>0?.055:-.02)*1,1.+2.3*L,0],2*s);for(let c=0;c<5;c++){const d=(c+1)%5;for(let q2=0;q2<2;q2++)I.push(R3[q2][c],R3[q2][d],R3[q2+1][d],R3[q2][c],R3[q2+1][d],R3[q2+1][c]);I.push(R3[2][c],R3[2][d],tip);}}}
   /* the plaster cross */
   for(const t of[1,-1]){const nl=14,nw=4,ro=[];for(let i=0;i<=nl;i++){const r=[],l=(i/nl*2-1),end=Math.sqrt(Math.max(0,1-Math.pow(Math.max(0,Math.abs(l)-.80)/.20,2)));for(let j=0;j<=nw;j++){const w=(j/nw*2-1)*.155*Math.max(.25,end),L=l*.74,c=.76,sn=.65*t,x=L*c-w*sn,y=L*sn+w*c;r.push(put(x,[y-.02,(j/nw*2-1),(j===0||j===nw||i===0||i===nl?.012:.040)+(t>0?.022:0),l],3));}ro.push(r);}
@@ -112,7 +112,7 @@ function beLidMat(U){const m=new THREE.MeshToonMaterial({color:0xffffff,gradient
       if(K<1.5){float g=bn(vE*7.+uSeed),g2=bn(vE*19.);c=mix(vec3(.44,.008,.012),vec3(.60,.020,.018),smoothstep(.25,.75,g));c*=.86+.28*g2;
         c*=1.-.62*exp(-pow((v-.235)/.030,2.))-.40*exp(-pow((v-.60)/.03,2.))-.22*exp(-pow((v-.115)/.016,2.))-.18*exp(-pow((v-.34)/.016,2.));/* the folds */
         float vn=smoothstep(.80,.98,1.-abs(2.*bn(vE*4.6+uSeed*2.)-1.))*smoothstep(.05,.3,v);c=mix(c,vec3(.23,.006,.05),vn*(.18+.7*uAng));c=mix(c,vec3(.40,.012,.02),uAng*.45);
-        float rim=1.-smoothstep(.90,1.05,vL.z+v*30.);c=mix(c,vec3(.50,.075,.065),rim);beSh=rim;
+        float rim=1.-smoothstep(.90,1.05,vL.z+v*30.);{float gl=smoothstep(.16,.05,length(vec2(fract(vL.x*17.)-.5,(vL.z-.62)*2.2)));vec3 wl=mix(vec3(.36,.030,.030),vec3(.56,.115,.095),smoothstep(.15,.75,vL.z));wl*=.82+.36*bn(vE*30.);wl=mix(wl,vec3(.62,.24,.16),gl*.55);c=mix(c,wl,rim);}beSh=rim;
         c=mix(c,mix(vec3(.12,.012,.10),vec3(.30,.02,.13),g)*(.8+.5*g2),uShut*smoothstep(.95,.35,v)*(1.-.4*rim));c=mix(c,vec3(.42,.20,.06),uShut*.45*smoothstep(.45,.62,v)*smoothstep(.95,.7,v));}
       else if(K<2.5)c=vec3(.035,.008,.012);
       else if(K<3.5){float l=vL.w,w=vL.z,pad=smoothstep(.30,.285,abs(l));c=mix(vec3(.80,.56,.34),vec3(.90,.78,.60),pad);

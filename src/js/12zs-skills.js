@@ -151,7 +151,7 @@ var SK_ICON_URI={};
 function skTab(T){const c=BCATS.find(b=>b[0]===T.id);return c?c[1]:T.name;}
 /* the pictures (images/*.webp): the professions' badges ps_*, the Exploration skills pk_* (blender/playstyles) */
 function imgUri(n){return ASSET.uri(n);}
-function skIconUri(k){if(SK_ICON_URI[k])return SK_ICON_URI[k];if(/^pk_/.test(k))return SK_ICON_URI[k]=imgUri(k);const b=SK_ICON_SVG[k];if(!b)return null;
+function skIconUri(k){if(SK_ICON_URI[k])return SK_ICON_URI[k];if(/^pk_/.test(k))return imgUri(k);const b=SK_ICON_SVG[k];if(!b)return null;
   return SK_ICON_URI[k]='data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-24 -24 48 48"><g stroke="#14112b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">${b}</g></svg>`);}
 /* ---- the medallion's picture: you, meditating (the skill tree makes you meditate, like the Esc menu: 12x), floating in
    front of the planet of the branch you've put most points into. Your character is drawn live into it: the main renderer

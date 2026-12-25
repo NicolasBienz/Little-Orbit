@@ -79,7 +79,7 @@ function face(S,B,Q,W,def,seed){const L=S.L,top=S.top,H=S.H,far=S.far,mid=S.mid,
   const end=i=>i?S.b:S.a,open=(s)=>s<=EPS?S.a!=='end':s>=L-EPS?S.b!=='end':false;/* an end that runs on into another piece or a corner needs no lid */
   /* a flat rectangle at n */
   const flat=(r,n,k=1)=>{const st=stations(r[0],r[1]);let p=null;for(const s of st){const a=vt(s,r[2],n,0,0,1,k),b=vt(s,r[3],n,0,0,1,k);if(p)quad(p[0],a,b,p[1]);p=[a,b];}};
-  const K={L,H,s0:S.s0,side:S.side,in:!!S.in,a:S.a,b:S.b,far,mid,cut:top<H-.01,holes:S.over?[...S.holes,...S.over]:S.holes,rnd:R,c:colr,glow:(h,s=1)=>colr(h,{glow:Math.min(6,s),rough:.6}),
+  const K={L,H,s0:S.s0,side:S.side,in:!!S.in,a:S.a,b:S.b,far,mid,cut:top<H-.01,bent:!!S.step,/* real openings only: what stands from the floor up to a roof (a post) asks these, the roof cuts it off along its line (13zx-roofs3) */cuts:S.holes,holes:S.over?[...S.holes,...S.over]:S.holes,rnd:R,c:colr,glow:(h,s=1)=>colr(h,{glow:Math.min(6,s),rough:.6}),
     /* a colour a little lighter or darker, warmer or colder: K.vary(col, .1) */
     vary:(c,a=.08,r=R)=>{c=colr(c);const k=1+(r()-.5)*2*a,w=(r()-.5)*a*.6;return{...c,rgb:[c.rgb[0]*(k+w),c.rgb[1]*k,c.rgb[2]*(k-w)]};},
     /* a patch of the plain face */

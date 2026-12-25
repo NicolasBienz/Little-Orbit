@@ -12,7 +12,8 @@
 #walPan button svg{display:block;align-self:center}
 #walPan .wbd{flex-wrap:wrap;width:189px}
 #walPan button[data-w^="curve"]{width:74px}
-body:has(#inv:not([hidden])) #bpTip{display:none}#walPan{max-height:calc(100vh - 340px);overflow-y:auto;scrollbar-width:thin}
+body:has(#inv:not([hidden])) #bpTip{display:none}body:has(#inv:not([hidden])) #bpTip{display:none}
+#walPan{max-height:calc(100vh - 340px);overflow-y:auto;scrollbar-width:thin}
 #walPan .wph{display:flex;align-items:center;gap:9px;font-size:14px;line-height:1.15}
 #walPan .wph i{width:44px;height:44px;flex:none;background-size:cover;background-position:center;border-radius:9px;border:2px solid #7ff6ff}
 #walPan .wpu{display:flex;gap:5px}
@@ -25,3 +26,6 @@ body:has(#inv:not([hidden])) #bpTip{display:none}#walPan{max-height:calc(100vh -
 #walTag[hidden]{display:none}
 #beltOpts button[data-act^=wset]{background:rgba(20,16,34,.82);border-color:#0c0914;font-weight:600}
 #beltOpts button[data-act^=wset].on{border-color:#7ff6ff}
+body:not(.fp):not(.title) #skHud{display:none}/* the connector's panel: what it costs and its buttons always in sight */
+#fillPanel .fillEnd{position:sticky;bottom:-14px;margin:12px -14px -14px;padding:8px 14px 14px;background:#1b2130;border-top:1px solid var(--line)}
+#fillPanel .fillEnd .cost{margin-top:0}#fillPanel .fillEnd .acts2{margin-top:8px}

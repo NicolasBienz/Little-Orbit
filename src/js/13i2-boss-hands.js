@@ -77,7 +77,7 @@ function bhPlatforms(){if(BHST.plat)return BHST.plat;const B=BOSS;
       if(!b||worst<b.worst-.05)b={x,z,y,eyes:G.map(e=>e.i),G,worst};}return b&&(force||b.worst<=BOSS_REACH_PLAN)?b:null;};
   let M=EL.map(e=>place([e],true));for(;;){let q=null;for(let a=0;a<M.length;a++)for(let b=a+1;b<M.length;b++){const p=place([...M[a].G,...M[b].G]);if(!p)continue;const d=Math.hypot(M[a].x-M[b].x,M[a].z-M[b].z,(M[a].y-M[b].y)*2);if(!q||d<q.d)q={a,b,p,d};}if(!q)break;M=M.filter((_,i)=>i!==q.a&&i!==q.b);M.push(q.p);}
   return BHST.plat=M;}
-function*bhLayPlan(st){const K=bhShapes();let best=null;for(let k=0;k<30;k++){const L=yield*bhTry(mzRand(((st.mazeSeed>>>0)+k*7919)>>>0||1),K);if(!best||L.bad<best.bad)best=L;if(!best.bad)break;}return best;}
+function*bhLayPlan(st){const K=bhShapes();let best=null;for(let k=0;k<(best&&best.bad>=1?90:30);k++){/* on and on while a way up is missing */const L=yield*bhTry(mzRand(((st.mazeSeed>>>0)+k*7919)>>>0||1),K);if(!best||L.bad<best.bad)best=L;if(!best.bad)break;}return best;}
 function*bhTry(rnd,K){const B=BOSS,H=[],pool=[];BH_N.forEach((n,z)=>{for(let i=0;i<n;i++)pool.push(z);});for(let i=pool.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
   const take=ok=>{const i=pool.findIndex(ok);return i<0?-1:pool.splice(i,1)[0];},rr=(a,b)=>a+(b-a)*rnd(),RM=BOSS_ROOM-3.5,g0=rnd()*6.283;let bad=0;
   const mk=(z,x,zz,y,o={})=>{const own=o.pose||(z>3?['open','spread','grab','open','fist']:BH_POSES)[Math.floor(rnd()*5)],k=K[own],h={i:H.length,z,own,pose:own,mir:H.length%2,S:bhHalf(z)/k.half,home:{x,z:zz,y,yaw:rnd()*6.283},ax:o.ax??rr(.3,.7),ay:o.ay??rr(.1,.28),w:rr(.16,.34),ph:rnd()*6.283,p2:rnd()*6.283,sp:(rnd()<.5?-1:1)*rr(.02,.07),
@@ -132,6 +132,8 @@ const bhSnap=h=>({...h.L,yaw:h.yaw||0,ti:h.ti||0,ro:h.ro||0,b:h.aH[0],w:h.aH[3]}
    aside a little for the second and third, turned away from his clouds and the wall. a.vw goes round with your view till shortly before the blow; the place it hits stays */
 const bhView=()=>Math.atan2(fp.f.dot(BOSS.X),fp.f.dot(BOSS.F));
 function bhAhead(x,z,D,hf,g){for(const o of[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6]){const r=Math.hypot(x+Math.sin(g+o)*D,z+Math.cos(g+o)*D);if(r>BOSS_CLOUD_R+2.4+hf&&r<BOSS_ROOM-1.5-hf*.6)return g+o;}return g;}
+/* the two places where the beats are slapped (BH_SPOT) belong to those hands alone: an attack that would land there lands beside it, and nobody flies through low down. k 0..1 how much */
+function bhOffSpot(p,hf,k=1){const s=p.x<0?-1:1,dx=p.x-s*BH_SPOT.x,dz=p.z-BH_SPOT.z,d=Math.hypot(dx,dz),r=(hf+2.4)*.62+.25;if(d<r&&k>0){const c=Math.atan2(p.x,p.z),q=(r-d)*k,l=d>.05;p.x+=(l?dx/d:s*Math.cos(c))*q;p.z+=(l?dz/d:-s*Math.sin(c))*q;}return p;}
 const BH_BACK=[0,6,7,8.5,8.5,11.5];
 function bhRound(me){const B=BOSS,S=BHST,A=B.anger||0,up=me.y>1.5,out=B.hands.reduce((n,h)=>n+(h.a&&h.a.k!=='beat'&&h.a.k!=='grab'?1:0),0),cap=up?(A>.5?2:1):2+Math.round(A*2.6);if(out>=cap||B.hands.some(h=>h.a&&h.a.k==='clap'&&!h.a.done))return false;/* nothing else lands while two hands close on you */bhGuard(me);if(bhClap(me,A))return true;const gone=bhGone();
   const n=Math.min(cap-out,up?(Math.random()<A?2:1):2+(Math.random()<.15+A?1:0)+(Math.random()<A-.45?1:0)),L=[];
@@ -143,7 +145,7 @@ function bhRound(me){const B=BOSS,S=BHST,A=B.anger||0,up=me.y>1.5,out=B.hands.re
   const v=S.vel||{x:0,z:0},sp=Math.hypot(v.x,v.z),dx=sp>1?v.x/sp:0,dz=sp>1?v.z/sp:0,a0=Math.random()*6.283,sx=sp>1?-dz:Math.cos(a0),sz=sp>1?dx:Math.sin(a0),tm=bhTempo();let T=0;
   L.forEach((h,j)=>{const K=BH_ATK[h.z],ld=K.lead*tm;let Tb=BEAT.on?beatMain(BEAT.t+ld):BEAT.t+ld;if(Tb<=T+.05)Tb=T+BSCORE.beat*(h.z>3&&A<.6?2:1);T=Tb;const lead=Tb-BEAT.t;
     let x=me.x,z=me.z;if(!up){if(j===0){x+=dx*sp*.55;z+=dz*sp*.55;}else{const q=j%2?1:-1,o=(1.2+Math.random()*1.8+(h.z>3?1.2:0))*(j>2?1.6:1);x+=sx*o*q+dx*sp*.9;z+=sz*o*q+dz*sp*.9;}
-      const hf=bhHalf(h.z),r=Math.hypot(x,z)||1,r0=BOSS_CLOUD_R+1+hf*.8,r1=BOSS_ROOM-3.4-hf;const f=r<r0?r0/r:r>r1?r1/r:1;x*=f;z*=f;}
+      const hf=bhHalf(h.z),r=Math.hypot(x,z)||1,r0=BOSS_CLOUD_R+1+hf*.8,r1=BOSS_ROOM-3.4-hf;const f=r<r0?r0/r:r>r1?r1/r:1;x*=f;z*=f;const o=bhOffSpot({x,z},hf);x=o.x;z=o.z;}
     /* which way it comes: for the line of the poke and the chop */const from=Math.atan2(me.x-h.L.x,me.z-h.L.z),vo=j?(j%2?.42:-.42)*(sx*Math.cos(bhView())-sz*Math.sin(bhView())<0?-1:1):0,D=up||h.z===0?3.2:BH_BACK[h.z],vw=bhAhead(x,z,D,bhHalf(h.z),bhView()+vo),yaw=up||h.z===0?vw+Math.PI/2:h.z===1?vw+Math.PI/2+(Math.random()-.5)*.9:vw+Math.PI/2;
     bhStart(h,{k:h.z,Tb,lead,x,z,vw,vo,back:D,ty:up?me.y:0,up:up?1:0,dr:K.dr*(1-.35*A),H:up?0:K.H*.45,yaw,hold:[.16,.34,.3,.4,.6,.7][h.z]*(1-.4*A),n:h.z===0&&!up?2:1,rad:up?1.05:[.75,.95,bhHalf(2)*1.05+.3,bhHalf(3)*.95+.3,bhHalf(4)*.8+.2,bhHalf(5)*.95][h.z],len:h.z===0?3.0:h.z===1?4.6:0});});
   bossSnd('wind');return true;}
@@ -198,12 +200,13 @@ function bossHands(dt){const B=BOSS,S=BHST,t=B.t,K=bhShapes(),sm=bossSm,bt=BEAT.
         else{const q=-N;sq=chop?1:1-.34*Math.exp(-q*13)*Math.cos(q*24);y=a.ty+under*sq;ti=0;ro=chop?Math.PI/2*(h.mir?1:-1):0;b=.16*Math.sin(Math.min(1,q/.09)*Math.PI);if(c===4){pose=q>.04?'grab':'spread';Kp=K[pose];if(q>.3)y+=(q-.3)*3;}}
         /* fingers never go into the floor */const dn=(1.65*Math.max(0,-b))*Sc*Kp.half*Kp.half*4,cl=Math.max(0,y-a.ty-under);if(b<0&&dn>cl)b*=cl/dn;const td=Math.max(0,ti)*Kp.half*Sc;if(td>cl)ti*=cl/td;mid=y;}
       if(!beat&&!a.rush&&N<a.dr+.02){a.rush=1;bossSnd('rush');}
-      if(N<=0&&!a.done&&a.k!=='beat'){a.done=1;a.now=1;bhImpact(h,a,-N);}if(a.n>1&&!a.d2&&N<-.17){a.x+=me?Math.max(-1.6,Math.min(1.6,me.x-a.x))*.6*1:0;a.z+=me?Math.max(-1.6,Math.min(1.6,me.z-a.z))*.6:0;a.d2=1;}
+      if(N<=0&&!a.done&&a.k!=='beat'){a.done=1;a.now=1;bhImpact(h,a,-N);}if(a.n>1&&!a.d2&&N<-.17){a.x+=me?Math.max(-1.6,Math.min(1.6,me.x-a.x))*.6*1:0;a.z+=me?Math.max(-1.6,Math.min(1.6,me.z-a.z))*.6:0;if(!a.up)bhOffSpot(a,bhHalf(h.z));a.d2=1;}
       if(a.n>1&&!a.d3&&N<=-BSCORE.beat){a.d3=1;bhImpact(h,a,-N-BSCORE.beat);}
       if(-N>a.hold+(a.n>1?BSCORE.beat:0)&&!a.now)h.end=1;a.now=0;}
    
     else if(h.ret&&!(B.dead&&h.drop)){const q=h.ret;q.t+=dt;const f=Math.min(1,q.t/q.d),e=sm(0,1,f),s=q.s;bhVia(s.x,s.z,x,z,e,_bho);x=_bho.x;z=_bho.z;top=s.top+(top-s.top)*sm(0,.9,f)+Math.sin(Math.PI*f)*(.6+.05*Math.hypot(s.x-o.x,s.z-o.z));yaw=bhLerpA(s.yaw,yaw,e);ti=s.ti*(1-e)+ti*e-.3*Math.sin(Math.min(1,f*2)*Math.PI);ro=s.ro*(1-e)+ro*e;b=s.b*(1-e)+b*e-.7*Math.sin(Math.min(1,f*2.2)*Math.PI);w=s.w*(1-e)+w*e;pose=f<.3?h.pose:h.own;if(f>=1)h.ret=null;}
     Kp=K[pose];const Sc=h.S*K[h.own].half/Kp.half*k;if(mid==null)mid=top-Kp.top*Sc;else top=mid+Kp.top*Sc;
+    if((h.ret||a&&a.k!=='beat'&&a.k!=='clap')&&mid<4.2){const o=bhOffSpot({x,z},bhHalf(h.z),1-sm(2.4,4.2,mid));x=o.x;z=o.z;}
     h.pose=pose;h.k=k;h.Sc=Sc;h.sq=sq;h.hot=hot;h.L.x=x;h.L.z=z;h.L.y=mid;h.L.top=top;h.top=top;h.yaw=yaw;h.ti=ti;h.ro=ro;h.aH[0]=b;h.aH[1]=drm;h.aH[2]=dph;h.aH[3]=w;
     h.Pp.copy(h.P);h.Qp.copy(h.Q);bhP(x,mid,z,h.P);_bhA.copy(h.P);_bhA.y+=R;_bhQ.setFromUnitVectors(_bY,_bhA.normalize());h.Q.copy(_bhQ).multiply(_bhR.setFromEuler(_bhE.set(ro,yaw,ti,'YXZ')));
     if(h.end){h.end=0;bhHome(h);if(B.dead)h.a=h.ret=null;}}
