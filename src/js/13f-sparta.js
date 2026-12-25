@@ -4,9 +4,9 @@
    (13f2, 13f3) hold the rest of the planet; exactly one boss waits in a ring of columns on the
    far side. Enemies aren't saved: they're spawned when you arrive (spartaTick) and cleared when you leave.
    Enemies: wander; chase you when you're near and outside the safe spot (not while you meditate: playerIgnored); never step
-   onto the plaza; knock you back when they reach you. The water shot (12y) hits them through ENEMIES: the boss 30.
+   onto the plaza; knock you back when they reach you. The water shot (12y) hits them through ENEMIES: the boss SP_BHP.
    Soldiers have their own rules now: 13f2 (squads and roles), 13f3 (the big ones), 13f4 on (the front, the missions, the camp, the arena) */
-var SPARTA_POS=new THREE.Vector3(250,-70,-205),SPKEY='neon-orbit-sparta-v1',SP_SAFE_R=13,SP_N=140,SP_LEASH=40,spRingC=new THREE.Vector3();
+var SPARTA_POS=new THREE.Vector3(250,-70,-205),SPKEY='neon-orbit-sparta-v1',SP_SAFE_R=13,SP_N=140,SP_LEASH=40,SP_BHP=240,spRingC=new THREE.Vector3();
 var SP={cur:null,live:false,list:[],boss:null,inSafe:null,hitT:0,g:null,respawn:[]};
 function spartaState(){if(!SP.cur)SP.cur=spartaNew();return SP.cur;}
 function spartaNew(){const size=500,R0=size/2,keepR=R;
@@ -34,14 +34,14 @@ function spartaNew(){const size=500,R0=size/2,keepR=R;
 var spModel;
 function spDir(){return new THREE.Vector3(...(state.spSafe||state.landing||[0,1,0])).normalize();}
 function spSpawnOne(boss,p){const m=spModel(boss);const h=new THREE.Vector3().randomDirection();h.addScaledVector(p,-h.dot(p)).normalize();
-  const E={boss,p:p.clone(),h,m,hp:boss?30:3,maxHp:boss?30:3,ph:Math.random()*6,mode:'wander',turnT:0,fall:0,flash:0,dead:false};
+  const E={boss,p:p.clone(),h,m,hp:boss?SP_BHP:3,maxHp:boss?SP_BHP:3,ph:Math.random()*6,mode:'wander',turnT:0,fall:0,flash:0,dead:false};
   E.api={pos:()=>E.p.clone().multiplyScalar(R+(boss?2:1.1)),r:boss?1.4:.6,hit:o=>spHit(E,o)};ENEMIES.push(E.api);SP.list.push(E);if(boss)SP.boss=E;return E;}
 function spRandomSpot(){const safe=spDir();for(let k=0;k<200;k++){const d=new THREE.Vector3().randomDirection();if(d.angleTo(safe)<(SP_SAFE_R+30)/R)continue;if(waterDist(d)<2)continue;return d;}return safe.clone().negate();}
 function spSpawn(){SP.g=new THREE.Group();scene.add(SP.g);SP.list=[];SP.boss=null;SP.respawn=[];
   wzArmyNew();
   const b=new THREE.Vector3(...(state.spBoss||spDir().negate().toArray())).normalize();spSpawnOne(true,b);SP.live=true;SP.inSafe=null;}
 function spClear(){wzArmyOff();if(SP.g){scene.remove(SP.g);}SP.g=null;for(const E of SP.list){const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);}SP.list=[];SP.boss=null;SP.live=false;SP.fight=0;SP.wonT=0;}
-function spHit(E,o){if(E.dead)return;E.hp-=o.dmg||1;E.flash=1;if(o.dir){const t=o.dir.clone().addScaledVector(E.p,-o.dir.dot(E.p));if(t.lengthSq()>1e-6)spMove(E,t.normalize(),E.boss?.25:.7);}
+function spHit(E,o){if(E.dead)return;E.hp-=o.dmg||1;E.flash=1;if(o.dir){const t=o.dir.clone().addScaledVector(E.p,-o.dir.dot(E.p));if(t.lengthSq()>1e-6)spMove(E,t.normalize(),E.boss?.25*Math.min(1,(o.dmg||1)/4):.7);}
   try{tone(E.boss?140:220,E.boss?90:150,.12,'square',.05);}catch(e){}
   if(E.hp<=0){needKill(E.boss);E.dead=true;E.fall=0;const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);
     if(!E.boss)xpKill(12);if(E.boss){bossBeaten('sparta');setTimeout(()=>{const o={credits:6000,gold:12,crystal:8,starmetal:3},k=buffMul('loot');for(const q in o)o[q]*=k;lootGive(o);xpGain(900);lootCard('You beat the Spartan Champion!',o,900);},1100);try{[392,523,659,784].forEach((f,i)=>tone(f,f,.18,'square',.06,i*.12));}catch(e){}}

@@ -1,0 +1,5 @@
+#!/bin/sh
+# half.sh SAVE.json COMMIT   a diner with workers, a run in the Depths and a front half won, made by COMMIT (eb68248 or later) out of SAVE.json, then opened in the build of the test browser (UP_PORT); then saved, loaded and checked once more
+S=$(realpath "$1"); cd "$(dirname "$0")/../.."; P=${UP_PORT:-8771}; R="sh tools/items/r.sh"; O=/tmp/half.json
+UP_PORT= FROM=$S DO="old:tools/items/lot.js old:tools/restaurant/lot/house.js old:tools/restaurant/lot/start.js tools/saves/half.js" sh tools/saves/old.sh "$2" $O > /tmp/half.log 2>&1; grep '^{"diner"' /tmp/half.log > /tmp/half.see || { cat /tmp/half.log; exit 1; }
+export UP_PORT=$P; for n in 1 2; do echo "== round $n"; printf %s $O | curl -s -m 280 -X POST --data-binary @- localhost:$P/restore; echo; $R file tools/worlds/go.js >/dev/null; $R file tools/saves/check.js >/dev/null; $R eval "window.__half=$(cat /tmp/half.see);SVPLAY()"; $R file tools/saves/half-check.js; $R errs; $R eval "window.HALFSEE=0;1" >/dev/null; $R dump $O; done
