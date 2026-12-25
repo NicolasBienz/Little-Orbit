@@ -294,7 +294,7 @@ GUN.hudTick=()=>{const D=G.D,on=!!D&&fp&&can()&&!mousePanel(),b=document.body.cl
 {const t0=toolClick;toolClick=function(){return myId()&&GUN.press()||t0();};}
 addEventListener('mouseup',e=>{if(e.button===0)GUN.release();if(e.button===2)B.rdown=false;});document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement){GUN.release();B.rdown=false;}});
 /* the right button: uses what's in front of you; nothing there = he aims while it's down */
-{const u0=useClick;useClick=function(){if(myId()&&can()&&!$('bpTip').classList.contains('on')){B.rdown=true;return;}return u0();};}
+{const u0=useClick;useClick=function(){if(myId()&&can()&&!useHere()){B.rdown=true;return;}return u0();};}
 /* a second button while one is down makes no 'pointerdown' in a browser, only 'mousedown': shooting while he aims, aiming while he shoots */
 addEventListener('mousedown',e=>{if(!(e.buttons&~[1,4,2][e.button])||!document.pointerLockElement||!myId()||!can()||mousePanel()||dlg)return;if(e.button===0)GUN.press();else if(e.button===2)useClick();});
 KB_ACTIONS.splice(KB_ACTIONS.findIndex(a=>a[0]==='craft'),0,['reload','walk','Reload · hold: look at it',['KeyR']]);KB_SAME.rot='reload';try{kbRebuild();}catch(e){}

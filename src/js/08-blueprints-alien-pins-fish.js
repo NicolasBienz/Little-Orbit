@@ -36,6 +36,14 @@ let bpTipT=0;
 function farRocket(){const h=ray.intersectObjects([groups.items,groups.walls,planet],true).find(h=>h.object.visible!==false);if(!h||h.distance>40)return null;let a=h.object;while(a&&!a.userData.kind)a=a.parent;
   if(!a||a.userData.kind!=='items')return null;const it=state.items[a.userData.key];return it?.type==='wreck'?{k:a.userData.key,it,dist:h.distance}:null;}
 const LMB_ICON='<svg viewBox="0 0 16 22" aria-label="Left mouse button"><rect x="1" y="1" width="14" height="20" rx="7" fill="none" stroke="#dbeeff" stroke-width="1.5"/><path d="M8 1.2A6.8 6.8 0 0 0 1.2 8V9H8Z" fill="#8fd0ff"/><line x1="8" y1="1" x2="8" y2="9" stroke="#dbeeff" stroke-width="1.2"/><line x1="1" y1="9" x2="15" y2="9" stroke="#dbeeff" stroke-width="1.2"/></svg>';
+/* is there something here that a right click uses, this very moment? What the hint shows may be .15 s old, and some things have none in #bpTip (the Maze's, doors, pads, counters, people). Whoever gives the right button another meaning
+   (guard 13zx-weapons-d-guard, aiming 13zx-guns-1) asks this first. What only answers to being near counts when he faces it. Trees and rocks don't count */
+function useHere(){bpTipT=0;updateBpTip(0);if($('bpTip').classList.contains('on'))return true;if(!fp||fp.inRocket||fp.sit||dlg)return false;
+  const faces=p=>{const v=p.clone().addScaledVector(fp.p,-p.dot(fp.p)),l=v.length();return l<.6||v.dot(fp.f)/l>.5;};
+  if(MZ.on&&!CIN.on){const o=MZRN.near();if(o&&faces(o.p)||mzChestNear())return true;}
+  if(teleNear()||boardNear()||mshopNear()||PET.near==='marmot')return true;
+  if(storeHere())for(const k in state.items){const it=state.items[k];if(it.type!=='csale')continue;const d=new V3(...it.p);if(d.angleTo(fp.p)*R<3.2&&faces(d.multiplyScalar(R)))return true;}
+  const f0=ray.far;ray.far=LOTCAM.on?9:6;try{aimCenter();return!!(npcAt(5)||alienAt(5)||fpDoorAt(3.2));}finally{ray.far=f0;}}
 function updateBpTip(dt){bpTipT-=dt;if(bpTipT>0)return;bpTipT=.15;const el=$('bpTip');if(!fp){el.classList.remove('on');return;}
   /* only things within reach are worth testing: a short ray skips everything else by its bounding sphere */const f0=ray.far;ray.far=LOTCAM.on?9:6.5;try{updateBpTip0(el);}finally{ray.far=f0;}}
 function updateBpTip0(el){

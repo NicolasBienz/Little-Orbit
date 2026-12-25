@@ -13,12 +13,12 @@ const GP={
  /* two blades crossed */pair:()=>k([20,.38,.56],-52,46,{d:180,...B,L:[-20,.38,.56,52,46,0],v:{x:.12,y:-.20,z:-.44,f:-34,e:52},vL:{x:-.12,y:-.20,z:-.44,f:34,e:52}}),
  /* a long pole held level in both hands */pole:()=>k([38,.38,.62],-86,8,{d:180,tw:-.10,...B,cr:.7,v:{x:.17,y:-.16,z:-.46,f:-60,e:24}}),
  /* he hides behind it */wall:()=>k([8,.40,.42],0,86,{d:180,cr:1.05,ln:-.10,ft:'wide',v:{x:.05,y:-.22,z:-.46,f:0,e:84}}),
- /* like a boxer */fists:()=>k([18,.26,.74],0,70,{...B,cr:.8,ln:.06,L:[-18,.26,.74,0,70,0],v:{x:.10,y:-.12,z:-.36,f:0,e:66},vL:{x:-.10,y:-.12,z:-.36,f:0,e:66}}),
+ /* like a boxer */fists:()=>k([18,.26,.74],0,70,{...B,cr:.8,ln:.06,L:[-18,.26,.74,0,70,0],/* his own view: the lead glove further out, both leaning in, the target between them */v:{x:.155,y:-.115,z:-.36,f:-60,e:64},vL:{x:-.125,y:-.10,z:-.46,f:50,e:62}}),
  /* the handle over his brow, the chain hanging down in front */chain:()=>k([40,.34,.84],-84,12,{d:90,...B,L:L0,v:{x:.17,y:-.10,z:-.46,f:-56,e:24}})};
 const OF={scythe:'pole',poleaxe:'pole',bhammer:'wall',cbat:'wall',mangual:'chain',nunchucks:'chain',whip:'chain'};
 for(const id of WPN.ids){const W=WPN.W[id],h=GP[OF[id]||(GP[W.hands]?W.hands:'one')]();W.guard={d:1e9,hv:0,trail:0,cancel:1e9,start(){this.cancel=1e9;},tp:[[0,'carry'],[.09,h,'out'],[1e6,h]],fx(t,o,A){const g=A&&A===WPN.A?GRD.kick:0;if(g>0){const s=Math.sin(g*22)*g;o[F.o]-=.10*g;o[F.ln]-=.22*g;o[F.a]+=6*s;o[F.e]+=9*s;o[F.vz]+=.06*g;o[F.vy]-=.03*g;}else o[F.u]+=.006*Math.sin(t*5);}};W.gdown={d:.16,hv:0,trail:0,tp:[[0,'carry'],[.16,'carry','io']]};}
 const free=()=>WPN.can()&&!mousePanel()&&!CIN.on&&!ALS&&!BOSS.grab,mine=()=>{const id=fp&&!fp.inRocket&&!flight?heldItem():null;return id&&WPN.W[id]?id:null;};
-{const u0=useClick;useClick=function(){if(mine()&&free()&&!$('bpTip').classList.contains('on')){GRD.down=true;GRD.pt=WPN.t;return;}return u0();};}
+{const u0=useClick;useClick=function(){if(mine()&&free()&&!useHere()){GRD.down=true;GRD.pt=WPN.t;return;}return u0();};}
 addEventListener('mouseup',e=>{if(e.button===2)GRD.down=false;});document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)GRD.down=false;});
 /* a second button while one is down comes only as 'mousedown' (13zx-guns-1) */
 addEventListener('mousedown',e=>{if(e.button===2&&(e.buttons&1)&&document.pointerLockElement&&mine()&&free()&&!dlg)useClick();else if(e.button===0&&(e.buttons&2)&&document.pointerLockElement&&isUp()&&free()&&!dlg)WPN.press();});

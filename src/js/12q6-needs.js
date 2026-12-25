@@ -80,7 +80,7 @@ function needTick(dt){needHud(dt);needFlies(dt);needZ(dt);if(!state||!profile)re
     if(NEED.tripIn<=0){const mv=WRA.hv&&WRA.hv.length()>1;if(mv&&!fp.jy&&!S&&!fp.swim&&!fp.board&&!fp.inRocket&&!fp.dive&&!fp.wr&&!fp.roll){needTrip();NEED.tripIn=0;}else NEED.tripIn=.2;}}else NEED.tripIn=0;
   /* a word the first time each one runs low (and again after it has been fine) */
   const say={food:'You\'re hungry · right click food in your bag (I) · stamina comes back slowly',wash:'You smell · swim, wash or have a bath · enemies notice you from further away',rest:'You\'re tired · sleep in a bed · your stamina bar is shrinking',cozy:'You\'re uncomfortable · sit down or sleep · you\'ll start tripping over your own feet'};
-  for(const[k]of NEED_DEF){if(n[k]<NEED_LOW&&!NEED.said[k]){NEED.said[k]=1;toast(say[k]);break;}if(n[k]>50)NEED.said[k]=0;}
+  for(const[k]of NEED_DEF){if(n[k]<NEED_LOW&&!NEED.said[k]){if(bossFight())break;/* not in the middle of a boss fight */NEED.said[k]=1;toast(say[k]);break;}if(n[k]>50)NEED.said[k]=0;}
   NEED.save+=dt;if(NEED.save>12){NEED.save=0;saveProfile();}}
 /* ---- on screen ---- cartoon badges with one flat colour and an ink outline, like the menu buttons */
 const NEED_SVG={food:'<path d="M13.5 5.2c4-1.6 8.2 1.4 8.2 5.8 0 3.8-3 6.3-6.3 6.3-1.3 0-2.2.5-3 1.3l-2.6 2.6c.5 1.3 0 2.7-1.2 3.2-1 .4-2 0-2.4-.8-.9-.4-1.3-1.5-.8-2.4.5-1.2 1.9-1.7 3.1-1.2l2.4-2.5c.8-.8 1.2-1.8 1.1-3C11.7 11 10.300 6.500 13.500 5.200Z" fill="#fff"/>',

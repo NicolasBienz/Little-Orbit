@@ -3904,6 +3904,14 @@ let bpTipT=0;
 function farRocket(){const h=ray.intersectObjects([groups.items,groups.walls,planet],true).find(h=>h.object.visible!==false);if(!h||h.distance>40)return null;let a=h.object;while(a&&!a.userData.kind)a=a.parent;
   if(!a||a.userData.kind!=='items')return null;const it=state.items[a.userData.key];return it?.type==='wreck'?{k:a.userData.key,it,dist:h.distance}:null;}
 const LMB_ICON='<svg viewBox="0 0 16 22" aria-label="Left mouse button"><rect x="1" y="1" width="14" height="20" rx="7" fill="none" stroke="#dbeeff" stroke-width="1.5"/><path d="M8 1.2A6.8 6.8 0 0 0 1.2 8V9H8Z" fill="#8fd0ff"/><line x1="8" y1="1" x2="8" y2="9" stroke="#dbeeff" stroke-width="1.2"/><line x1="1" y1="9" x2="15" y2="9" stroke="#dbeeff" stroke-width="1.2"/></svg>';
+/* is there something here that a right click uses, this very moment? What the hint shows may be .15 s old, and some things have none in #bpTip (the Maze's, doors, pads, counters, people). Whoever gives the right button another meaning
+   (guard 13zx-weapons-d-guard, aiming 13zx-guns-1) asks this first. What only answers to being near counts when he faces it. Trees and rocks don't count */
+function useHere(){bpTipT=0;updateBpTip(0);if($('bpTip').classList.contains('on'))return true;if(!fp||fp.inRocket||fp.sit||dlg)return false;
+  const faces=p=>{const v=p.clone().addScaledVector(fp.p,-p.dot(fp.p)),l=v.length();return l<.6||v.dot(fp.f)/l>.5;};
+  if(MZ.on&&!CIN.on){const o=MZRN.near();if(o&&faces(o.p)||mzChestNear())return true;}
+  if(teleNear()||boardNear()||mshopNear()||PET.near==='marmot')return true;
+  if(storeHere())for(const k in state.items){const it=state.items[k];if(it.type!=='csale')continue;const d=new V3(...it.p);if(d.angleTo(fp.p)*R<3.2&&faces(d.multiplyScalar(R)))return true;}
+  const f0=ray.far;ray.far=LOTCAM.on?9:6;try{aimCenter();return!!(npcAt(5)||alienAt(5)||fpDoorAt(3.2));}finally{ray.far=f0;}}
 function updateBpTip(dt){bpTipT-=dt;if(bpTipT>0)return;bpTipT=.15;const el=$('bpTip');if(!fp){el.classList.remove('on');return;}
   /* only things within reach are worth testing: a short ray skips everything else by its bounding sphere */const f0=ray.far;ray.far=LOTCAM.on?9:6.5;try{updateBpTip0(el);}finally{ray.far=f0;}}
 function updateBpTip0(el){
@@ -5578,9 +5586,12 @@ $('cuCtl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]
 /* what something costs in materials goes out of the bag; in creative mode nothing does */
 function needPay(need){if(!CREATIVE)for(const k in need)profile.res[k]-=need[k];}
 function craftDo(c){if(!c||craftLocked(c)||!have(c.need))return;if(c.one&&(profile.res[c.id]||0)>0){toast('You already have a '+c.name.toLowerCase());return;}if(c.id==='drill')profile.drillMade=1;
-  needPay(c.need);saveProfile();
-  const done=()=>{if(c.store){state.storage[c.id]=(state.storage[c.id]||0)+1;save();renderInv();try{renderTray();}catch(e){}toast(`${c.name} crafted · it's in Storage in the build menu (B)`,true);return;}profile.res[c.id]=(profile.res[c.id]||0)+(c.n||1);saveProfile();renderInv();toast(`${c.name} crafted`,true);};
-  if(c.id==='rope'||c.store||c.quick||c.id==='hoverboard'){done();/* the others get theirs with the film's last blow (sfx 'craft') */if(c.id!=='rope')try{xpGain(c.quick?3:6);}catch(e){}}else playCraft(c.id,done);}
+  /* the film comes between paying and getting it: what is due is kept, so closing the page in the middle loses nothing (craftDue) */const film=!(c.id==='rope'||c.store||c.quick||c.id==='hoverboard');
+  needPay(c.need);if(film)profile.crf=[c.id,c.n||1];saveProfile();
+  const done=()=>{if(c.store){state.storage[c.id]=(state.storage[c.id]||0)+1;save();renderInv();try{renderTray();}catch(e){}toast(`${c.name} crafted · it's in Storage in the build menu (B)`,true);return;}if(!film||profile.crf){delete profile.crf;profile.res[c.id]=(profile.res[c.id]||0)+(c.n||1);saveProfile();}renderInv();toast(`${c.name} crafted`,true);};
+  if(!film){done();/* the others get theirs with the film's last blow (sfx 'craft') */if(c.id!=='rope')try{xpGain(c.quick?3:6);}catch(e){}}else playCraft(c.id,done);}
+/* a film that never came to its end (the page was closed): the thing is given now */
+function craftDue(){const q=profile&&profile.crf;if(!q||!$('craft').hidden)return;delete profile.crf;if(q[0]){profile.res[q[0]]=(profile.res[q[0]]||0)+(q[1]||1);saveProfile();}}
 /* the crafting animation (12c) */
 let craftR=null;
 function playCraft(kind,done){
@@ -8840,7 +8851,7 @@ function needTick(dt){needHud(dt);needFlies(dt);needZ(dt);if(!state||!profile)re
     if(NEED.tripIn<=0){const mv=WRA.hv&&WRA.hv.length()>1;if(mv&&!fp.jy&&!S&&!fp.swim&&!fp.board&&!fp.inRocket&&!fp.dive&&!fp.wr&&!fp.roll){needTrip();NEED.tripIn=0;}else NEED.tripIn=.2;}}else NEED.tripIn=0;
   /* a word the first time each one runs low (and again after it has been fine) */
   const say={food:'You\'re hungry · right click food in your bag (I) · stamina comes back slowly',wash:'You smell · swim, wash or have a bath · enemies notice you from further away',rest:'You\'re tired · sleep in a bed · your stamina bar is shrinking',cozy:'You\'re uncomfortable · sit down or sleep · you\'ll start tripping over your own feet'};
-  for(const[k]of NEED_DEF){if(n[k]<NEED_LOW&&!NEED.said[k]){NEED.said[k]=1;toast(say[k]);break;}if(n[k]>50)NEED.said[k]=0;}
+  for(const[k]of NEED_DEF){if(n[k]<NEED_LOW&&!NEED.said[k]){if(bossFight())break;/* not in the middle of a boss fight */NEED.said[k]=1;toast(say[k]);break;}if(n[k]>50)NEED.said[k]=0;}
   NEED.save+=dt;if(NEED.save>12){NEED.save=0;saveProfile();}}
 /* ---- on screen ---- cartoon badges with one flat colour and an ink outline, like the menu buttons */
 const NEED_SVG={food:'<path d="M13.5 5.2c4-1.6 8.2 1.4 8.2 5.8 0 3.8-3 6.3-6.3 6.3-1.3 0-2.2.5-3 1.3l-2.6 2.6c.5 1.3 0 2.7-1.2 3.2-1 .4-2 0-2.4-.8-.9-.4-1.3-1.5-.8-2.4.5-1.2 1.9-1.7 3.1-1.2l2.4-2.5c.8-.8 1.2-1.8 1.1-3C11.7 11 10.300 6.500 13.500 5.200Z" fill="#fff"/>',
@@ -9222,7 +9233,7 @@ function hpDownTick(dt){const D=VIT.down;D.t+=dt;const el=$('iris'),t=D.t;el.hid
   if(t>2.2&&!D.moved){D.moved=1;hpWake();NEED.trip={t:.52,dir:fp.f.clone(),v:0,thud:true,hold:t<2.9?.5:0};}
   if(t>2.9&&NEED.trip&&NEED.trip.hold)NEED.trip.hold=0;
   if(t>3.5){el.hidden=true;VIT.down=null;toast(state.sparta||state.maze?'You came to back at the landing spot':'You came to beside your rocket');}}
-{const p0=playerIgnored;playerIgnored=function(){return p0()||!!VIT.down||VIT.inv>1.2;};}
+{const p0=playerIgnored;playerIgnored=function(){return p0()||!!VIT.down||VIT.inv>1.2||VIT.calm>0;};/* VIT.calm = seconds in which nobody comes after you: just woken up somewhere dangerous */}
 /* ---- using things ---- */
 var USE={potion:{dur:1.25,at:.5,n:'Healing potion'},vigor:{dur:1.25,at:.5,n:'Extra health potion'},adrenaline:{dur:1.15,at:.45,n:'Adrenaline'},bandage:{dur:10,at:9.8,n:'Bandage'}},POTION_HP=60,BANDAGE_HP=45;
 /* the potions of level 2 and 3 (skills gp2, gp3): each gives a buff. c the drink's colour, c2 its skin; bottles in 13zx-tools5, pictures images/ic_<id>.webp */
@@ -9253,7 +9264,7 @@ function usePuff(col){if(!UPF.g){UPF.g=new THREE.Group();scene.add(UPF.g);}const
     o.a=0;o.w=.6+.5*Math.random();const[e1,e2]=basisAt(fp.p),t=Math.random()*6.283,r=.28+.25*Math.random();o.m.material.color.copy(c);o.m.position.copy(b).addScaledVector(e1,Math.cos(t)*r).addScaledVector(e2,Math.sin(t)*r).addScaledVector(fp.p,.2+Math.random()*.9);o.v.copy(fp.p).multiplyScalar(.7+.8*Math.random());o.m.visible=true;}}
 function usePuffs(dt){for(const o of UPF.p){if(o.a>=1)continue;o.a+=dt/o.w;if(o.a>=1){o.m.visible=false;continue;}o.m.position.addScaledVector(o.v,dt);o.m.rotation.y+=dt*4;o.m.scale.setScalar(.045*Math.sin(Math.min(1,o.a*1.15)*Math.PI)+.004);o.m.material.opacity=1-o.a*.6;}}
 /* ---- every frame ---- */
-function hpTick(dt){if(!profile||!state)return;questTick(dt);ivBuffs(dt);if(VIT.down)hpDownTick(dt);usePuffs(dt);hpHud(dt);VIT.inv=Math.max(0,VIT.inv-dt);VIT.shake=Math.max(0,VIT.shake-dt*3.2);if(!fp)return;useTick(dt);if(needBusy())return;
+function hpTick(dt){if(!profile||!state)return;if(profile.crf)craftDue();questTick(dt);ivBuffs(dt);if(VIT.down)hpDownTick(dt);usePuffs(dt);hpHud(dt);VIT.inv=Math.max(0,VIT.inv-dt);if(VIT.calm>0)VIT.calm-=dt;VIT.shake=Math.max(0,VIT.shake-dt*3.2);if(!fp)return;useTick(dt);if(needBusy())return;
   const T=buffTimed();let ch=false;for(const id in T){if(!(T[id]>0)){delete T[id];continue;}T[id]-=dt;if(T[id]<=0){delete T[id];ch=true;if(BUFFS[id])toast(`${BUFFS[id].n} wore off`,!BUFFS[id].good);if(BUFFS[id]&&BUFFS[id].hp)profile.hp=Math.min(profile.hp,hpMax());}}
   if(profile.bandT>0)profile.bandT=Math.max(0,profile.bandT-dt);
   if(VIT.wait>0)VIT.wait-=dt;else if(!VIT.down&&hpNow()<hpMax()&&needs().food>=NEED_LOW)profile.hp=Math.min(hpMax(),hpNow()+dt*.7);
@@ -21361,7 +21372,7 @@ const NCB_WSN={wood:'wood',stone:'stone or brick',mod:'modern',metal:'metal',too
 const ncbSkin=(O,ok)=>{let n=0,h=0;for(const r of O.rooms)for(const k of r.ex){const w=state.walls[k];if(!w)continue;n++;if(ok(wlNow(w.style)))h++;}return[n?Math.round(h/n*100):0,60,'%'];};
 /* the things that come in a style of that name (and aren't locked) */
 const ncbSty=n=>{const o=[];for(const D of Object.values(ITEM_BY)){const S=D.sty;if(!S||D.hide||!avail(D)||D.cat!=='home'||D.id==='painting'||PNT.ids.includes(D.id))continue;const s=S.styles.find(q=>q.name===n);if(s&&(!s.from||been(s.from)))o.push(D);}return o;};
-var ncbLotValue=lot=>{let v=0;for(const k of['walls','items','floors'])for(const r of Object.values(state[k]))if(r.lot===lot&&!r.bp)v+=k==='floors'?(FLOOR_BY[r.style]?.price||0):priceOf(k,r);for(const[k,q]of Object.entries(state.doors))if(k.startsWith(lot+'|'))v+=DOOR_BY[q.type]?.price||0;for(const[k,q]of Object.entries(state.windows||{}))if(k.startsWith(lot+'|'))v+=WIN_BY[q.type]?.price||0;return v;};
+var ncbLotValue=lot=>{let v=0;for(const k of['walls','items','floors'])for(const r of Object.values(state[k]))if(r.lot===lot&&!r.bp)v+=k==='floors'?(FLOOR_BY[r.style]?.price||0):priceOf(k,k==='walls'?{...r,style:wlNow(r.style)}:r);for(const[k,q]of Object.entries(state.doors))if(k.startsWith(lot+'|'))v+=DOOR_BY[q.type]?.price||0;for(const[k,q]of Object.entries(state.windows||{}))if(k.startsWith(lot+'|'))v+=WIN_BY[q.type]?.price||0;return v;};
 const NCB_RQ={
  room:{t:(a)=>`${a} room${a>1?'s':''} with a door`,f:(O,l,a)=>[O.rooms.filter(r=>r.doors.length).length,a]},
  use:{t:(a,b)=>(b>1?b+' × ':'')+NCB_USE[a].n,f:(O,l,a,b=1)=>[O.units.filter(u=>u.ok&&u.use===a).length,b]},
@@ -21432,10 +21443,10 @@ const COM_MAX=16,D=()=>ncbS(),pk=(r,L)=>L[Math.floor(r()*L.length)];
 const free=(w,h)=>{let b=null,bd=1e9;for(const[k,L]of Object.entries(state.lots)){if(L.owner||L.com||!(L.w>=w&&L.h>=h||L.w>=h&&L.h>=w))continue;const c=new V3(...L.c).normalize(),d=Math.acos(Math.min(1,c.dot(NCB_C)))*NCB_R+(L.w*L.h-w*h)*1.2;if(d<bd){bd=d;b=k;}}return b;};
 const quiet=f=>{storeBypass=true;try{f();rebuild();commit();}finally{storeBypass=false;dnaNoUndo();storeLen=0;}NCB.dirty=1;};NCB.quiet=quiet;
 /* bare walls, a floor, a door, two windows and a roof on a lot */
-ncbShell=(lot,style)=>{const L=state.lots[lot],w=Math.min(6,L.w),h=Math.min(5,L.h)-1,W=(i,j,d)=>{state.walls[wk(lot,i,j,d,0)]={lot,i,j,d,l:0,style,fr:1};};for(let i=0;i<w;i++){W(i,0,0);W(i,h,0);}for(let j=0;j<h;j++){W(0,j,1);W(w,j,1);}for(let i=0;i<w;i++)for(let j=0;j<h;j++)state.floors[fk(lot,i,j,0)]={lot,i,j,l:0,style:'oak'};
+ncbShell=(lot,style)=>{style=wlNow(style);/* what it will be drawn and paid as */const L=state.lots[lot],w=Math.min(6,L.w),h=Math.min(5,L.h)-1,W=(i,j,d)=>{state.walls[wk(lot,i,j,d,0)]={lot,i,j,d,l:0,style,fr:1};};for(let i=0;i<w;i++){W(i,0,0);W(i,h,0);}for(let j=0;j<h;j++){W(0,j,1);W(w,j,1);}for(let i=0;i<w;i++)for(let j=0;j<h;j++)state.floors[fk(lot,i,j,0)]={lot,i,j,l:0,style:'oak'};
   const m=Math.floor(w/2);state.doors[wk(lot,m,h,0,0)]={type:'plankdoor'};for(const[i,j,d]of[[m?m-1:1,h,0],[0,Math.floor(h/2),1]])state.windows[wk(lot,i,j,d,0)]={type:'widewin'};
   const r={type:'roof',lot,l:1,gx:w/2,gy:h/2,rot:w>=h?1:0,rw:w>=h?h:w,rd:w>=h?w:h,shape:'gable',mat:'scale',i:Math.floor(w/2),j:Math.floor(h/2)},q=roofDims(r);r.ht=q.ht;r.cv=q.cv;r.ov=q.ov;state.items[itemKeyFor(r)]=r;};
-const start=c=>{if(!storeHere())return;const k=free(c.sz[0],c.sz[1]);if(!k){c.lot='-';toast('No lot free for this one');return;}const q=NCB_CB[c.k];c.lot=k;c.nv=1;c.adv=Math.round(q.bud*.6/50)*50;quiet(()=>{const L=state.lots[k];L.owner='you';L.com=c.id;for(const[ik,it]of Object.entries(state.items))if(it.type==='csale'&&it.sale===k){L.sg=it;delete state.items[ik];}if(c.sh)ncbShell(k,c.sh);c.v0=ncbLotValue(k);});ncbPay(c.adv);ncbSfx('stamp');setTimeout(()=>{NCB.photo&&NCB.photo(k,'b'+c.id);},900);toast(`${c.t}: ₵${fmt(c.adv)} for materials`,true,4500);};
+const start=c=>{if(!storeHere())return;const k=free(c.sz[0],c.sz[1]);if(!k){c.lot='-';toast('No lot free for this one');return;}const q=NCB_CB[c.k];c.lot=k;c.nv=2;c.adv=Math.round(q.bud*.6/50)*50;quiet(()=>{const L=state.lots[k];L.owner='you';L.com=c.id;for(const[ik,it]of Object.entries(state.items))if(it.type==='csale'&&it.sale===k){L.sg=it;delete state.items[ik];}if(c.sh)ncbShell(k,c.sh);c.v0=ncbLotValue(k);});ncbPay(c.adv);ncbSfx('stamp');setTimeout(()=>{NCB.photo&&NCB.photo(k,'b'+c.id);},900);toast(`${c.t}: ₵${fmt(c.adv)} for materials`,true,4500);};
 const clear=(k,stow)=>{for(const kind of['walls','floors','doors','windows'])for(const q of Object.keys(state[kind]||{}))if(q.startsWith(k+'|'))delete state[kind][q];for(const[q,r]of Object.entries(state.items))if(r.lot===k){if(stow&&r.type!=='roof'&&!r.bp)stash(r.type,1,r);delete state.items[q];}for(const id of Object.keys(D().u))if(D().u[id].lot===k)delete D().u[id];};
 const back=(k,stow)=>quiet(()=>{const L=state.lots[k];clear(k,stow);delete L.owner;delete L.com;if(L.sg){state.items[itemKeyFor(L.sg)]=L.sg;delete L.sg;}});
 const fail=c=>{if(!c.lot||!state.lots[c.lot]||!storeHere())return;back(c.lot,1);if(!crFree())ncbPay(-Math.min(c.adv||0,Math.max(0,Math.floor(state.credits))));};
@@ -21445,7 +21456,7 @@ const fail=c=>{if(!c.lot||!state.lots[c.lot]||!storeHere())return;back(c.lot,1);
 ncbReqs=c=>{const O=c.lot&&ncbInfo(c.lot);return c.rq.map(([k,a,b])=>{let q=[0,1];if(O)try{q=NCB_RQ[k].f(O,c.lot,a,b);}catch(e){}return{t:NCB_RQ[k].t(a,b),h:q[0],n:q[1],x:q[2],ok:q[0]>=q[1],w:q[0]>=q[1]?'':k==='use'?O?ncbLack(O,a):'':k==='q'?O&&best(O)?NCB.weak(best(O)):'':NCB_RQ[k].w?NCB_RQ[k].w(a,b):''};});};
 const prog=c=>{if(!c.lot||c.lot==='-')return[0,c.rq.length+1];const L=ncbReqs(c);return[L.filter(q=>q.ok).length+(c.ho?1:0),L.length+1];};
 /* handing over: the client pays, moves in; the building stays */
-ncbHand=c=>{const L=ncbReqs(c);if(!L.every(q=>q.ok)||c.ho)return false;let gv=0;for(const t in state.ncb?.fr||{})gv+=ncbGone(t)*((ITEM_BY[t]||DOOR_BY[t]||WIN_BY[t])?.price||0);/* things you were given aren't paid for *//* what the materials cost, less what he had in advance: what you didn't spend goes back to him */let v=Math.round((Math.min(NCB_CB[c.k].bud,Math.max(0,ncbLotValue(c.lot)-(c.v0||0)-gv))-(c.adv||0))/10)*10;if(!c.nv&&v<0)v=0;/* taken before materials went back */c.ho=1;c.pay.cr+=v;if(v<0)toast(`Unspent materials: −₵${fmt(-v)}`,true,4500);const O=ncbInfo(c.lot),q=O?O.units.reduce((m,u)=>Math.max(m,u.q),0):0;
+ncbHand=c=>{const L=ncbReqs(c);if(!L.every(q=>q.ok)||c.ho)return false;let gv=0;for(const t in state.ncb?.fr||{})gv+=ncbGone(t)*((ITEM_BY[t]||DOOR_BY[t]||WIN_BY[t])?.price||0);/* things you were given aren't paid for *//* what the materials cost, less what he had in advance: what you didn't spend goes back to him */let v=Math.round((Math.min(NCB_CB[c.k].bud,Math.max(0,ncbLotValue(c.lot)-(c.v0||0)-gv))-(c.adv||0))/10)*10;if(c.nv!==2&&v<0)v=0;/* taken before materials went back, or with the house valued by its old walls */c.ho=1;c.pay.cr+=v;if(v<0)toast(`Unspent materials: −₵${fmt(-v)}`,true,4500);const O=ncbInfo(c.lot),q=O?O.units.reduce((m,u)=>Math.max(m,u.q),0):0;
   /* the better, the more: up to a quarter more */const k=1+Math.max(0,Math.min(.25,(q-45)/160)),fee=Math.round(c.fee*(k-1)/10)*10;c.pay.cr+=fee;if(c.pay.cr<0){if(!crFree())ncbPay(Math.max(c.pay.cr,-Math.max(0,Math.floor(state.credits))));c.pay.cr=0;}c.st5=Math.max(1,Math.min(5,Math.round(q/18)));
   const S=D(),lot=c.lot;NCB.photo&&NCB.photo(lot,'a'+c.id,c.t);const LT=state.lots[lot];S.com=S.com||[];S.com.push({l:lot,k:c.k,n:c.who,sd:c.sd,q});quiet(()=>{LT.owner='client';delete LT.com;});
   while(S.com.length>COM_MAX){const o=S.com.shift();if(state.lots[o.l])back(o.l,0);}PW.found('store','c_'+c.k);PW.count('store','hand',1);ncbSave();NCB.fanfare&&NCB.fanfare(lot);return true;};
@@ -29118,7 +29129,7 @@ function bossKO(){const B=BOSS;B.koT=1.5;const n=bossRest();const why=B.t-(B.why
   B.koMove=1;}
 /* a moment after a knock-out (game time, so it keeps step with the frames): you wake outside his front door, most of your health back */
 function bossKOMove(){const B=BOSS;B.koMove=0;const D=(MZ.doors||[])[0];if(fp&&D){fp.p.copy(mzCellDir(D.n));const t=mzCellDir(D.c).sub(fp.p);t.addScaledVector(fp.p,-t.dot(fp.p));if(t.lengthSq()>1e-10)fp.f.copy(t.normalize());fp.y=groundH(fp.p);fp.vy=0;}
-  profile.hp=Math.round(hpMax()*.75);VIT.inv=2.5;B.inv=2;B.fling=null;$('fade').style.opacity=0;}
+  profile.hp=Math.round(hpMax()*.75);VIT.inv=2.5;VIT.calm=7;/* outside his door the purple monsters let you get your bearings */B.inv=2;B.fling=null;$('fade').style.opacity=0;}
 /* a melee swing at one of his eyes (left click bare-handed, or where an axe or pickaxe stroke ends, toolImpact in 12c): of the open eyes within reach of your chest, the one you're looking at
    (closest to the middle of the view), or else the nearest */
 function bossMelee(swung){const B=BOSS;if(!B.live||!B.g||B.dead||!fp||fp.inRocket)return false;const chest=fp.p.clone().multiplyScalar(R+fp.y+1.15),look=new THREE.Vector3();camera.getWorldDirection(look);let best=null,bs=1e9;
@@ -54407,7 +54418,7 @@ GUN.hudTick=()=>{const D=G.D,on=!!D&&fp&&can()&&!mousePanel(),b=document.body.cl
 {const t0=toolClick;toolClick=function(){return myId()&&GUN.press()||t0();};}
 addEventListener('mouseup',e=>{if(e.button===0)GUN.release();if(e.button===2)B.rdown=false;});document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement){GUN.release();B.rdown=false;}});
 /* the right button: uses what's in front of you; nothing there = he aims while it's down */
-{const u0=useClick;useClick=function(){if(myId()&&can()&&!$('bpTip').classList.contains('on')){B.rdown=true;return;}return u0();};}
+{const u0=useClick;useClick=function(){if(myId()&&can()&&!useHere()){B.rdown=true;return;}return u0();};}
 /* a second button while one is down makes no 'pointerdown' in a browser, only 'mousedown': shooting while he aims, aiming while he shoots */
 addEventListener('mousedown',e=>{if(!(e.buttons&~[1,4,2][e.button])||!document.pointerLockElement||!myId()||!can()||mousePanel()||dlg)return;if(e.button===0)GUN.press();else if(e.button===2)useClick();});
 KB_ACTIONS.splice(KB_ACTIONS.findIndex(a=>a[0]==='craft'),0,['reload','walk','Reload · hold: look at it',['KeyR']]);KB_SAME.rot='reload';try{kbRebuild();}catch(e){}
@@ -67536,12 +67547,12 @@ const GP={
  /* two blades crossed */pair:()=>k([20,.38,.56],-52,46,{d:180,...B,L:[-20,.38,.56,52,46,0],v:{x:.12,y:-.20,z:-.44,f:-34,e:52},vL:{x:-.12,y:-.20,z:-.44,f:34,e:52}}),
  /* a long pole held level in both hands */pole:()=>k([38,.38,.62],-86,8,{d:180,tw:-.10,...B,cr:.7,v:{x:.17,y:-.16,z:-.46,f:-60,e:24}}),
  /* he hides behind it */wall:()=>k([8,.40,.42],0,86,{d:180,cr:1.05,ln:-.10,ft:'wide',v:{x:.05,y:-.22,z:-.46,f:0,e:84}}),
- /* like a boxer */fists:()=>k([18,.26,.74],0,70,{...B,cr:.8,ln:.06,L:[-18,.26,.74,0,70,0],v:{x:.10,y:-.12,z:-.36,f:0,e:66},vL:{x:-.10,y:-.12,z:-.36,f:0,e:66}}),
+ /* like a boxer */fists:()=>k([18,.26,.74],0,70,{...B,cr:.8,ln:.06,L:[-18,.26,.74,0,70,0],/* his own view: the lead glove further out, both leaning in, the target between them */v:{x:.155,y:-.115,z:-.36,f:-60,e:64},vL:{x:-.125,y:-.10,z:-.46,f:50,e:62}}),
  /* the handle over his brow, the chain hanging down in front */chain:()=>k([40,.34,.84],-84,12,{d:90,...B,L:L0,v:{x:.17,y:-.10,z:-.46,f:-56,e:24}})};
 const OF={scythe:'pole',poleaxe:'pole',bhammer:'wall',cbat:'wall',mangual:'chain',nunchucks:'chain',whip:'chain'};
 for(const id of WPN.ids){const W=WPN.W[id],h=GP[OF[id]||(GP[W.hands]?W.hands:'one')]();W.guard={d:1e9,hv:0,trail:0,cancel:1e9,start(){this.cancel=1e9;},tp:[[0,'carry'],[.09,h,'out'],[1e6,h]],fx(t,o,A){const g=A&&A===WPN.A?GRD.kick:0;if(g>0){const s=Math.sin(g*22)*g;o[F.o]-=.10*g;o[F.ln]-=.22*g;o[F.a]+=6*s;o[F.e]+=9*s;o[F.vz]+=.06*g;o[F.vy]-=.03*g;}else o[F.u]+=.006*Math.sin(t*5);}};W.gdown={d:.16,hv:0,trail:0,tp:[[0,'carry'],[.16,'carry','io']]};}
 const free=()=>WPN.can()&&!mousePanel()&&!CIN.on&&!ALS&&!BOSS.grab,mine=()=>{const id=fp&&!fp.inRocket&&!flight?heldItem():null;return id&&WPN.W[id]?id:null;};
-{const u0=useClick;useClick=function(){if(mine()&&free()&&!$('bpTip').classList.contains('on')){GRD.down=true;GRD.pt=WPN.t;return;}return u0();};}
+{const u0=useClick;useClick=function(){if(mine()&&free()&&!useHere()){GRD.down=true;GRD.pt=WPN.t;return;}return u0();};}
 addEventListener('mouseup',e=>{if(e.button===2)GRD.down=false;});document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)GRD.down=false;});
 /* a second button while one is down comes only as 'mousedown' (13zx-guns-1) */
 addEventListener('mousedown',e=>{if(e.button===2&&(e.buttons&1)&&document.pointerLockElement&&mine()&&free()&&!dlg)useClick();else if(e.button===0&&(e.buttons&2)&&document.pointerLockElement&&isUp()&&free()&&!dlg)WPN.press();});

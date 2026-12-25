@@ -119,9 +119,12 @@ $('cuCtl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]
 /* what something costs in materials goes out of the bag; in creative mode nothing does */
 function needPay(need){if(!CREATIVE)for(const k in need)profile.res[k]-=need[k];}
 function craftDo(c){if(!c||craftLocked(c)||!have(c.need))return;if(c.one&&(profile.res[c.id]||0)>0){toast('You already have a '+c.name.toLowerCase());return;}if(c.id==='drill')profile.drillMade=1;
-  needPay(c.need);saveProfile();
-  const done=()=>{if(c.store){state.storage[c.id]=(state.storage[c.id]||0)+1;save();renderInv();try{renderTray();}catch(e){}toast(`${c.name} crafted · it's in Storage in the build menu (B)`,true);return;}profile.res[c.id]=(profile.res[c.id]||0)+(c.n||1);saveProfile();renderInv();toast(`${c.name} crafted`,true);};
-  if(c.id==='rope'||c.store||c.quick||c.id==='hoverboard'){done();/* the others get theirs with the film's last blow (sfx 'craft') */if(c.id!=='rope')try{xpGain(c.quick?3:6);}catch(e){}}else playCraft(c.id,done);}
+  /* the film comes between paying and getting it: what is due is kept, so closing the page in the middle loses nothing (craftDue) */const film=!(c.id==='rope'||c.store||c.quick||c.id==='hoverboard');
+  needPay(c.need);if(film)profile.crf=[c.id,c.n||1];saveProfile();
+  const done=()=>{if(c.store){state.storage[c.id]=(state.storage[c.id]||0)+1;save();renderInv();try{renderTray();}catch(e){}toast(`${c.name} crafted · it's in Storage in the build menu (B)`,true);return;}if(!film||profile.crf){delete profile.crf;profile.res[c.id]=(profile.res[c.id]||0)+(c.n||1);saveProfile();}renderInv();toast(`${c.name} crafted`,true);};
+  if(!film){done();/* the others get theirs with the film's last blow (sfx 'craft') */if(c.id!=='rope')try{xpGain(c.quick?3:6);}catch(e){}}else playCraft(c.id,done);}
+/* a film that never came to its end (the page was closed): the thing is given now */
+function craftDue(){const q=profile&&profile.crf;if(!q||!$('craft').hidden)return;delete profile.crf;if(q[0]){profile.res[q[0]]=(profile.res[q[0]]||0)+(q[1]||1);saveProfile();}}
 /* the crafting animation (12c) */
 let craftR=null;
 function playCraft(kind,done){
