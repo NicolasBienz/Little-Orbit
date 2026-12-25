@@ -1026,7 +1026,7 @@ const PATH_GLSL=`
  vec4 pSeg(int s,int k){return texelFetch(uPs,ivec2((s&255)*4+k,s>>8),0);}
  /* the middle of a texel of the map: c in texels on the face n lies on */
  vec3 pFace(vec3 n,vec3 m,vec2 c){c=(clamp(c,0.,uPN-1.)+.5)/uPN*2.-1.;return m.x>=m.y&&m.x>=m.z?vec3(sign(n.x),c):m.y>=m.z?vec3(c.x,sign(n.y),c.y):vec3(c,sign(n.z));}
- float pD,pFw;
+ float pD,pFw,pRd;/* pRd: how clear of snow it's kept here, 1 a road's lanes (ssnGround) */
  /* one look at a material: colour + height, and the ground's normal. uv in metres, eu and ev the two ways it runs, V towards your eye */
  vec4 pLook(int m,vec2 uv,vec2 gx,vec2 gy,vec3 eu,vec3 ev,vec3 n,vec3 V,float nr,out vec3 no){float L=uPT[m].x,l=min(float(m),${PATH_LAY.length-1}.);uv/=L;gx/=L;gy/=L;
   if(nr>0.){vec2 vt=vec2(dot(V,eu),dot(V,ev))/max(dot(V,n),.30)*uPT[m].y/L*nr;vec2 u0=uv;for(int i=0;i<3;i++)uv=u0-vt*(1.-textureGrad(uPn,vec3(uv,l),gx,gy).b);}
@@ -1052,9 +1052,9 @@ const PATH_GLSL=`
   vec4 A=pSeg(s,0),B=pSeg(s,1);vec3 S=normalize(cross(A.xyz,B.xyz)),eu,ev;vec2 uv;
   if((f&64)!=0){vec3 e1=cross(S,A.xyz);float c=clamp(dot(n,A.xyz),-1.,1.),k=c>.9999?1.:acos(c)/sqrt(1.-c*c);uv=vec2(dot(n,e1),dot(n,S))*k*uR;eu=normalize(e1-n*dot(n,e1));ev=normalize(cross(eu,n));if(dot(ev,S)<0.)ev=-ev;}
   else{vec3 tB=pSeg(s,3).xyz;float a=dot(n,C.xyz),b=dot(n,tB),t=a/max(a-b,1e-6);uv=vec2(mix(A.w,B.w,t),asin(clamp(dot(n,S),-1.,1.))*uR);eu=normalize(mix(C.xyz,tB,clamp(t,0.,1.)));ev=S;}
-  vec4 c=pLook(m,uv,vec2(dot(dx,eu),dot(dx,ev)),vec2(dot(dy,eu),dot(dy,ev)),eu,ev,n,V,nr,no);if(uPT[m].z>1.5)pMark(int(uPT[m].z-.5),uv,float(f>>7)*.05,c);return c;}
+  vec4 c=pLook(m,uv,vec2(dot(dx,eu),dot(dx,ev)),vec2(dot(dy,eu),dot(dy,ev)),eu,ev,n,V,nr,no);if(uPT[m].z>1.5){float hw=float(f>>7)*.05;pMark(int(uPT[m].z-.5),uv,hw,c);pRd=max(pRd,smoothstep(.10,.62,hw-abs(uv.y)));}return c;}
  /* what's painted here: colour (unlit) and how much of it covers the ground; no: the normal; gd: how much to darken the ground at the edge */
- vec4 pathAt(vec3 p,vec3 w,vec3 n,vec3 tn,vec3 dx,vec3 dy,float fw,out vec3 no,out float gd){no=tn;gd=0.;vec4 R=vec4(0.);vec4 M=texture(uPm,n);float D=(M.b*255.-128.)*.01;pD=D;pFw=fw;
+ vec4 pathAt(vec3 p,vec3 w,vec3 n,vec3 tn,vec3 dx,vec3 dy,float fw,out vec3 no,out float gd){no=tn;gd=0.;pRd=0.;vec4 R=vec4(0.);vec4 M=texture(uPm,n);float D=(M.b*255.-128.)*.01;pD=D;pFw=fw;
   vec3 V=normalize(uCamP-w);float nr=uPx*(1.-smoothstep(.006,.022,fw));
   if(D>-1.25){vec3 m=abs(n);vec2 q=m.x>=m.y&&m.x>=m.z?n.yz/m.x:m.y>=m.z?n.xz/m.y:n.xy/m.z;
    /* neighbouring strokes meet along a slightly ragged line */vec2 c=(q*.5+.5)*uPN-.5+(vec2(vn3(p*9.),vn3(p*9.+31.))-.5)*.5,b=floor(c);vec2 g=c-b;int id[4];float wt[4];wt[0]=(1.-g.x)*(1.-g.y);wt[1]=g.x*(1.-g.y);wt[2]=(1.-g.x)*g.y;wt[3]=g.x*g.y;
@@ -1750,7 +1750,18 @@ function makeWall(rec,gm){
 /* like the Sims: a floor tile right above stairs (or a ceiling over them) is left out, so there's a hole to climb through */
 const isStair=r=>!!r&&!!ITEM_BY[r.type]?.stairs;
 function overStairs(rec){if(!rec?.lot)return false;const l=rec.l||0;return rec.ceil?isStair(state.items[fk(rec.lot,rec.i,rec.j,l)]):l>0&&isStair(state.items[fk(rec.lot,rec.i,rec.j,l-1)]);}
-function refreshHole(key){const[lot,i,j,l]=key.split('|');for(const k of[fk(lot,+i,+j,+l+1),fk(lot,+i,+j,+l)+'|c'])if(state.floors[k]&&objs.floors.has(k)){removeObj('floors',k);addObj('floors',k,state.floors[k]);}}
+/* a spiral stair in the middle of a round tower (12w-lot-grid: towerMid) stands off the tiles, its i and j have a fraction: its square is cut out of the tiles round it.
+   midHoles = what is cut out of this tile, [x0,y0,x1,y1] in the tile; offHole = is this spot in it */
+const midStair=r=>r.type==='spiral'&&(r.i%1!==0||r.j%1!==0),stT=(r,v)=>r.type==='spiral'?Math.floor(v+.5):v;
+function midHoles(rec){if(!rec?.lot)return null;const l=(rec.l||0)-(rec.ceil?0:1);if(l<0)return null;let o=null;for(const it of itemsOf('stairs',isStair))if(it.lot===rec.lot&&(it.l||0)===l&&midStair(it)&&Math.abs(it.i-rec.i)<1&&Math.abs(it.j-rec.j)<1)(o||(o=[])).push([Math.max(0,it.i-rec.i),Math.max(0,it.j-rec.j),Math.min(1,it.i-rec.i+1),Math.min(1,it.j-rec.j+1)]);return o;}
+function offHole(f,g){const H=midHoles(f),x=g.gi-f.i,y=g.gj-f.j;return!!H&&H.some(h=>x>h[0]&&x<h[2]&&y>h[1]&&y<h[3]);}
+/* a flat shape (uv 0..1 over its tile) without the rectangles H */
+function cutHoles(geo,H){const P=geo.attributes.position,U=geo.attributes.uv,X=geo.index?geo.index.array:Array.from({length:P.count},(_,i)=>i);let L=[];const V=i=>[U.getX(i),U.getY(i),P.getX(i),P.getY(i),P.getZ(i)];for(let t=0;t<X.length;t+=3)L.push([V(X[t]),V(X[t+1]),V(X[t+2])]);
+  /* the part of polygon p where s * (its coordinate a - v) is above 0 */const half=(p,a,v,s)=>{const o=[];for(let i=0;i<p.length;i++){const A=p[i],B=p[(i+1)%p.length],da=s*(A[a]-v),db=s*(B[a]-v);if(da>=-1e-7)o.push(A);if((da>1e-7&&db<-1e-7)||(da<-1e-7&&db>1e-7)){const t=da/(da-db);o.push(A.map((q,k)=>q+(B[k]-q)*t));}}return o.length>2?o:null;};
+  for(const[x0,y0,x1,y1]of H){const N=[];for(const p of L){const a=half(p,0,x0,-1),r=half(p,0,x0,1),b=r&&half(r,0,x1,1),m=r&&half(r,0,x1,-1),c=m&&half(m,1,y0,-1),d=m&&half(m,1,y1,1);for(const q of[a,b,c,d])if(q)N.push(q);}L=N;}
+  const pos=[],uv=[],ix=[],at=new Map();for(const p of L){const n=p.map(v=>{const k=v[0].toFixed(5)+','+v[1].toFixed(5);let i=at.get(k);if(i===undefined){i=pos.length/3;at.set(k,i);pos.push(v[2],v[3],v[4]);uv.push(v[0],v[1]);}return i;});for(let i=2;i<n.length;i++)if(n[0]!==n[i-1]&&n[i-1]!==n[i]&&n[0]!==n[i]){const[A,B,C]=[p[0],p[i-1],p[i]];if(Math.abs((B[0]-A[0])*(C[1]-A[1])-(C[0]-A[0])*(B[1]-A[1]))>1e-7)ix.push(n[0],n[i-1],n[i]);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();geo.dispose();return g;}
+function refreshHole(key){const[lot,i,j,l]=key.split('|'),K=[];for(const a of new Set([Math.floor(+i),Math.ceil(+i)]))for(const b of new Set([Math.floor(+j),Math.ceil(+j)]))K.push(fk(lot,a,b,+l+1),fk(lot,a,b,+l)+'|c');for(const k of K)if(state.floors[k]&&objs.floors.has(k)){removeObj('floors',k);addObj('floors',k,state.floors[k]);}}
 /* a floor tile with a diagonal wall across it: only the half inside the room is laid (rooms on its own storey, or the one below for a roof) */
 function floorHalf(rec){const cf=floorArc(rec);if(cf)return cf;const l=rec.l||0,L=rec.ceil?[l]:[l,l-1];for(const q of L){if(q<0)continue;const D=[2,3].filter(d=>state.walls[wk(rec.lot,rec.i,d===3?rec.j+1:rec.j,d,q)]);if(D.length!==1)continue;const S=roomTris(rec.lot,q),a=S.has(rec.i+','+rec.j+',0'),b=S.has(rec.i+','+rec.j+',2');if(a!==b)return{d:D[0],top:a};}return null;}
 function halfGeo(F,i,j,Y,H){const C=H.d===2?(H.top?[[0,0],[1,0],[1,1]]:[[0,0],[1,1],[0,1]]):(H.top?[[0,0],[1,0],[0,1]]:[[1,0],[1,1],[0,1]]),pos=[],uv=[];for(const k of[0,2,1]){const[u,v]=C[k],p=lp(F,i+u,j+v,Y);pos.push(p.x,p.y,p.z);uv.push(u,v);}
@@ -1758,7 +1769,7 @@ function halfGeo(F,i,j,Y,H){const C=H.d===2?(H.top?[[0,0],[1,0],[1,1]]:[[0,0],[1
 function makeFloor(rec){if(overStairs(rec)){const g=new THREE.Group();g.userData.hole=1;return g;}const HF=floorHalf(rec);if(HF){const o=new THREE.Mesh((HF.f?arcFloorGeo:halfGeo)(LF.get(rec.lot),rec.i,rec.j,rec.ceil?((rec.l||0)+1)*WALL_H-.04:.04+(rec.l||0)*WALL_H,HF),FMATS[rec.style]||(rec.ceil?FMATS.plaster:FMATS.oak));o.userData.own=1;if(rec.ceil)o.userData.ceil=1;return o;}if(rec.ceil){const o=new THREE.Mesh(lotGeo(LF.get(rec.lot),[[rec.i,rec.j]],((rec.l||0)+1)*WALL_H-.04,false),FMATS[rec.style]||FMATS.plaster);o.userData.own=1;o.userData.ceil=1;return o;}
   if(rec.style==='logf'&&LOGM.ready){const g=new THREE.Group();logFloorTile(LF.get(rec.lot),rec.i,rec.j,.04+(rec.l||0)*WALL_H,g);return g;}
   const o=new THREE.Mesh(lotGeo(LF.get(rec.lot),[[rec.i,rec.j]],.04+(rec.l||0)*WALL_H,false),FMATS[rec.style]||FMATS.oak);o.userData.own=1;return o;}
-const lotY=(rec)=>(rec.l||0)*WALL_H+(rec.l||rec.gx==null&&rec.i==null?0:rec.type&&ITEM_BY[rec.type]?.edge?edgeBase(rec):lvAt(rec.lot,rec.i,rec.j))+(state.floors[fk(rec.lot,rec.i,rec.j,rec.l)]?.04:rec.l?0:.015);
+const lotY=(rec)=>(rec.l||0)*WALL_H+(rec.l||rec.gx==null&&rec.i==null?0:rec.type&&ITEM_BY[rec.type]?.edge?edgeBase(rec):lvAt(rec.lot,stT(rec,rec.i),stT(rec,rec.j)))+(state.floors[fk(rec.lot,stT(rec,rec.i),stT(rec,rec.j),rec.l)]?.04:rec.l?0:.015);
 /* how high the land lies at a direction, metres over the bare ball, on the worlds with real ground (Atlantis' island, Lumbra, Bolon, Mining). It asks the world's own numbers, so
    it's right for a world you haven't reached yet too. Your rocket stands on it (makeItem), a flight ends on it and the flying camera stays over it (14) */
 const _lyN=new V3();
@@ -2429,7 +2440,7 @@ function updateHover(){if(drag?.type==='pipe')return;
       /* a small statue over a table goes on top of it, in its middle */
       let top=0,tk=onTopOk(itemType,sz)?tableAim(P.lot,P.F,lvl)||lotTableAt(P.lot,lvl,P.gi,P.gj):null;if(tk&&state.items[tk+'|t'])tk=null;if(tk)top=styTopOf(state.items[tk]);
       /* or on a low wall (12wa2) */const wt=!tk&&onTopOk(itemType,sz)?wallTopAim(P,lvl):null;if(wt)top=wt.top;
-      const t=tk&&state.items[tk],SN=def.fac&&!t?facSnap(full,P):null,rr=SN?SN.r:rq,c=t?itemC(t):wt?wt.c:SN?SN.c:snapOrigin(full,P.gi,P.gj,rq,P.F),[i,j]=t?[t.i,t.j]:tileOf(P.F,c);
+      const t=tk&&state.items[tk],SN=def.fac&&!t?facSnap(full,P):null,rr=SN?SN.r:rq,c=t?itemC(t):wt?wt.c:SN?SN.c:snapOrigin(full,P.gi,P.gj,rq,P.F),[i,j]=t?[t.i,t.j]:itemType==='spiral'?[cvR(c[0]-.5),cvR(c[1]-.5)]:tileOf(P.F,c);
       const rec={lot:P.lot,i,j,l:lvl,...(def.stairs||(t&&t.gx==null)?{}:{gx:c[0],gy:c[1]}),...(ext?{len:ext.len,off:ext.off}:{}),...(wt?{wt:1}:{})};Object.assign(full,rec);
       /* belts, splitters, lifts: joined to what's there, as high as it is (12zt1c) */
       if(def.fac){if(SN){full.rot=rr;delete full.el;delete full.eh;delete full.dn;if(SN.eh)full.eh=SN.eh;if(SN.rh)full.rh=SN.rh;if(SN.dn)full.dn=1;if(SN.wy&&!full.wy)full.wy=SN.wy;}else if(moving&&!def.line){delete full.eh;delete full.el;}Object.assign(rec,beltKeep(full),{rot:rr});}
@@ -5130,8 +5141,8 @@ function lotSurfaces(d){const out=[];
     /* low walls */for(const w of Object.values(state.walls)){if(!w.h||w.lot!==id||w.bp||isFence(w))continue;const g=lotPlaneAt(F,d,wallTop(w)+.004);if(!g)continue;const[u,o]=wallLocal(w,g.gi,g.gj),m=.06/wallLen(w);if(Math.abs(o)<.09&&u>-m&&u<1+m)out.push({h:g.h,stair:false});}
     roofTops(F,id,d,out);if(F.hs)lvStepTops(F,id,d,out);
     for(let l=0;l<=maxLv();l++){
-      {const g=lotPlaneAt(F,d,l*WALL_H+.04);if(l>0&&g){const f=state.floors[fk(id,Math.floor(g.gi),Math.floor(g.gj),l)];if(f&&!f.bp&&!overStairs(f)&&!arcOff(f,g))out.push({h:g.h,stair:false});}}
-      {const g=lotPlaneAt(F,d,(l+1)*WALL_H);if(g){const c=state.floors[fk(id,Math.floor(g.gi),Math.floor(g.gj),l)+'|c'];if(c&&!c.bp&&!overStairs(c)&&!arcOff(c,g))out.push({h:g.h,stair:false});}}}}
+      {const g=lotPlaneAt(F,d,l*WALL_H+.04);if(l>0&&g){const f=state.floors[fk(id,Math.floor(g.gi),Math.floor(g.gj),l)];if(f&&!f.bp&&!overStairs(f)&&!arcOff(f,g)&&!offHole(f,g))out.push({h:g.h,stair:false});}}
+      {const g=lotPlaneAt(F,d,(l+1)*WALL_H);if(g){const c=state.floors[fk(id,Math.floor(g.gi),Math.floor(g.gj),l)+'|c'];if(c&&!c.bp&&!overStairs(c)&&!arcOff(c,g)&&!offHole(c,g))out.push({h:g.h,stair:false});}}}}
   return out;}
 /* which storey a height is on */
 const storeyOf=y=>Math.max(0,Math.floor((y+.6)/WALL_H));
@@ -5198,13 +5209,15 @@ function fpStep(dt,fw,st){if(fp.wr||NEED.trip)return;if(fp.sit){if((fw||st)&&!((
   const mv=new V3().addScaledVector(fp.f,fw).addScaledVector(right,st).normalize().multiplyScalar(sp);
   const tryMove=m=>{if(m.lengthSq()<1e-10)return false;const q=new THREE.Quaternion().setFromAxisAngle(new V3().crossVectors(fp.p,m).normalize(),m.length()/R),np=fp.p.clone().applyQuaternion(q).normalize();
     if(fpCross(fp.p,np,fp.y))return false;
-    const pn=fpBlocked(np,fp.y);if(pn>0){const pc=fpBlocked(fp.p,fp.y);if(!(pc>0&&pn<pc-1e-5))return false;}if(fp.y<-.2){const ah=np.clone().applyAxisAngle(new V3().crossVectors(fp.p,m).normalize(),.3/R).normalize(),rise=Math.max(groundH(np),groundH(ah))-fp.y;if(rise>.42)return false;}fp.p.copy(np);fp.f.applyQuaternion(q);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();return true;};
+    const pn=fpBlocked(np,fp.y);if(pn>0){const pc=fpBlocked(fp.p,fp.y);if(!(pc>0&&pn<pc-1e-5))return false;}if(fp.y<-.2){const ah=np.clone().applyAxisAngle(new V3().crossVectors(fp.p,m).normalize(),.3/R).normalize(),rise=Math.max(groundH(np),groundH(ah))-fp.y;if(rise>.42&&(ATL.on||MW.on||bankWall(fp.p,ah)))return false;}fp.p.copy(np);fp.f.applyQuaternion(q);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();return true;};
   if(tryMove(mv))return;
   /* walked into something: slide along it instead of stopping. Which side is open comes from how deep you'd be a little to
      each side of where the step lands; the step turns toward that side just enough to get by, and keeps the part of its
      length that runs that way (cos of the turn): look past it and you slip round it, look straight at it and you stop */
   if(fpSlide(mv,right,tryMove))return;
   if(!tryMove(fp.f.clone().multiplyScalar(mv.dot(fp.f))))tryMove(right.clone().multiplyScalar(mv.dot(right)));}
+/* between two spots .3 m apart: does the ground jump up like a wall (a pool's side, a cliff)? A lake's own bank may be steep on a small planet: it's a slope, and you must be able to get out of the water */
+function bankWall(a,b){let h=groundH(a);const v=new V3();for(let i=1;i<=6;i++){const g=groundH(v.copy(a).lerp(b,i/6).normalize());if(g-h>.2)return true;h=g;}return false;}
 function fpSlide(mv,right,tryMove){const L=mv.length();if(L<1e-6)return false;const at=v=>fp.p.clone().applyAxisAngle(new V3().crossVectors(fp.p,v).normalize(),v.length()/R).normalize();
   const base=mv.clone().setLength(Math.max(L,.12)),pr=fpBlocked(at(base.clone().addScaledVector(right,.09)),fp.y),pl=fpBlocked(at(base.clone().addScaledVector(right,-.09)),fp.y);
   if(Math.abs(pr-pl)<.004)return false;const sg=pr<pl?-1:1;
@@ -12500,14 +12513,18 @@ function footBox(rec){const def=ITEM_BY[rec.type],s=rec.sz||1;if(!def)return{x0:
 /* the small squares it covers: {x0,y0,x1,y1} in tile units, w × h squares, (dx, dy) from where it stands to their middle.
    c: where it stands (default: where it is), r: how it's turned in quarter turns */
 function footRect(rec,c,r){c=c||itemC(rec);r=r??(rec.rot||0);if(ITEM_BY[rec.type]?.pipe)return{x0:c[0]-1/6,x1:c[0]+1/6,y0:c[1]-1/6,y1:c[1]+1/6,w:1,h:1,dx:0,dy:0};
-  if(ITEM_BY[rec.type]?.stairs){const i=Math.floor(c[0]),j=Math.floor(c[1]);return{x0:i,y0:j,x1:i+1,y1:j+1,w:3,h:3,dx:0,dy:0};}
+  if(ITEM_BY[rec.type]?.stairs){const md=rec.type==='spiral',i=md?cvR(c[0]-.5):Math.floor(c[0]),j=md?cvR(c[1]-.5):Math.floor(c[1]);return{x0:i,y0:j,x1:i+1,y1:j+1,w:3,h:3,dx:0,dy:0};}
   const b=footBox(rec),th=r*Math.PI/2,cs=Math.cos(th),sn=Math.sin(th);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   for(const x of[b.x0,b.x1])for(const z of[b.z0,b.z1]){const u=(x*cs+z*sn)/T,v=(z*cs-x*sn)/T;x0=Math.min(x0,u);x1=Math.max(x1,u);y0=Math.min(y0,v);y1=Math.max(y1,v);}
   /* a few centimeters over a square's edge doesn't take the next square */
   const w=Math.max(1,Math.ceil((x1-x0)*3-.15)),h=Math.max(1,Math.ceil((y1-y0)*3-.15)),sq=ITEM_BY[rec.type]?.fac||ITEM_BY[rec.type]?.sbelt,dx=sq?0:(x0+x1)/2,dy=sq?0:(y0+y1)/2,mx=c[0]+dx,my=c[1]+dy;/* factory pieces sit centred on their squares, so belts and ports line up exactly */
   return{x0:mx-w/6,x1:mx+w/6,y0:my-h/6,y1:my+h/6,w,h,dx,dy};}
 /* where it stands when the mouse is at (gi, gj): its squares centred on the mouse, snapped to the grid, kept on the lot */
-function snapOrigin(rec,gi,gj,r,F){if(ITEM_BY[rec.type]?.stairs)return[cl(Math.floor(gi),0,F.w-1)+.5,cl(Math.floor(gj),0,F.h-1)+.5];
+/* the middle of the round tower (gi, gj) is in: curved walls of this storey that make a whole circle → [x, y, r] in tiles */
+function towerMid(lot,l,gi,gj){const G=new Map();for(const w of Object.values(state.walls))if(w.d===4&&w.lot===lot&&(w.l||0)===l&&!w.h&&!w.bp&&w.cv[2]){const q=arcOf(w),r=Math.abs(q.r),x=q.x-q.r*Math.sin(q.a),y=q.y+q.r*Math.cos(q.a),k=x.toFixed(2)+','+y.toFixed(2)+','+r.toFixed(2),g=G.get(k)||{x,y,r,a:0};g.a+=Math.abs(q.k);G.set(k,g);}
+  let b=null;for(const g of G.values())if(g.a>Math.PI*1.95&&Math.hypot(gi-g.x,gj-g.y)<g.r&&(!b||g.r<b.r))b=g;return b;}
+/* a spiral stair pointed at the middle of a round tower stands right in the middle; in one too small for a whole tile it always does */
+function snapOrigin(rec,gi,gj,r,F){if(rec.type==='spiral'){const g=towerMid(rec.lot,rec.l||0,gi,gj);if(g&&g.r>.95&&(g.r<1.45||Math.hypot(gi-g.x,gj-g.y)<.5))return[cvR(g.x),cvR(g.y)];}if(ITEM_BY[rec.type]?.stairs)return[cl(Math.floor(gi),0,F.w-1)+.5,cl(Math.floor(gj),0,F.h-1)+.5];
   const f=footRect(rec,[0,0],r),ex=cl(Math.round((gi-f.w/6)*3),0,Math.max(0,F.w*3-f.w))/3,ey=cl(Math.round((gj-f.h/6)*3),0,Math.max(0,F.h*3-f.h))/3;
   const q=v=>Math.round(v*1e6)/1e6;return[q(ex+f.w/6-f.dx),q(ey+f.h/6-f.dy)];}
 /* a thing with a back turns it to the nearest wall by itself, a microwave stands the way of the worktop under it, until you turn it by hand (ROTH; 0 again with the next thing you pick) */
@@ -12822,7 +12839,7 @@ var lvBy;const lvH=(F,i,j)=>(F&&F.hs&&F.hs[i+','+j])||0,lvAt=(lot,i,j)=>{const L
 const lvSides=w=>w.d===4?[arcP(w,.5,.05).map(Math.floor),arcP(w,.5,-.05).map(Math.floor)]:w.d===0?[[w.i,w.j-1],[w.i,w.j]]:w.d===1?[[w.i-1,w.j],[w.i,w.j]]:w.d===2?[[w.i,w.j],[w.i,w.j]]:[[w.i,w.j-1],[w.i,w.j-1]];
 function lvWallBase(w){if(w.l||!state.lots[w.lot]?.hs)return 0;const h=lvSides(w).map(t=>lvAt(w.lot,...t));return Math.max(...h)||Math.min(...h);}
 {const m0=makeWall;makeWall=function(rec,gm){const g=m0(rec,gm);if(rec.l||isFence(rec)||!state.lots[rec.lot]?.hs)return g;const lo=Math.min(...lvSides(rec).map(t=>lvAt(rec.lot,...t)));if(lo<-.01){const o=new THREE.Mesh(wallGeo(LF.get(rec.lot),rec,0,1,lo,.02,.16,.09),gm||(WMATS[rec.style]||WMATS.log).body);o.userData.own=1;g.add(o);}return g;};
- const f0=makeFloor;makeFloor=function(rec){const h=rec.l||rec.ceil?0:lvAt(rec.lot,rec.i,rec.j);if(!h)return f0(rec);const F=LF.get(rec.lot);if(rec.style==='logf'&&LOGM.ready){const g=new THREE.Group();logFloorTile(F,rec.i,rec.j,.04+h,g);return g;}const o=new THREE.Mesh(lotGeo(F,[[rec.i,rec.j]],.04+h,false),FMATS[rec.style]||FMATS.oak);o.userData.own=1;return o;};
+ const fh=makeFloor;makeFloor=function(rec){const o=fh(rec),H=o.isMesh&&midHoles(rec);if(H)o.geometry=cutHoles(o.geometry,H);return o;};const f0=makeFloor;makeFloor=function(rec){const h=rec.l||rec.ceil?0:lvAt(rec.lot,rec.i,rec.j);if(!h)return f0(rec);const F=LF.get(rec.lot);if(rec.style==='logf'&&LOGM.ready){const g=new THREE.Group();logFloorTile(F,rec.i,rec.j,.04+h,g);return g;}const o=new THREE.Mesh(lotGeo(F,[[rec.i,rec.j]],.04+h,false),FMATS[rec.style]||FMATS.oak);o.userData.own=1;return o;};
  const l0=makeLot;makeLot=function(rec,key){const g=l0(rec,key),F=LF.get(key);if(!F||!F.hs)return g;const by=new Map(),pos=[],nor=[],uv=[],idx=[];for(const k in F.hs){const h=F.hs[k];if(!h)continue;const[i,j]=k.split(',').map(Number);if(i>=F.w||j>=F.h||i<0||j<0)continue;(by.get(h)||by.set(h,[]).get(h)).push([i,j]);}
    for(const[h,L0]of by){const L=F.wt?L0.filter(([i,j])=>!F.wt[i+','+j]):L0;if(!L.length)continue;const o=new THREE.Mesh(lotGeo(F,L,.015+h,true),FOUND[theme]||FOUND.earth);o.userData.own=1;g.add(o);}
    /* where two neighbours differ, the higher one shows its side */const ex=F.ex,ez=F.ez;for(let i=0;i<F.w;i++)for(let j=0;j<F.h;j++)for(const[di,dj,a,b,c,d]of[[1,0,1,0,1,1],[-1,0,0,1,0,0],[0,1,1,1,0,1],[0,-1,0,0,1,0]]){const out=i+di<0||j+dj<0||i+di>=F.w||j+dj>=F.h,h=lvH(F,i,j),q=out?(h>0?-.6:0):lvH(F,i+di,j+dj),hi=Math.max(h,q),lo=Math.min(h,q);if(hi-lo<.01||(!out&&h<q))continue;if(F.wt&&F.wt[h>q?(i+di)+','+(j+dj):i+','+j])continue;/* tiled: 12w3b */
@@ -13135,7 +13152,7 @@ function doorPass(q){return !!(q.def?.open||q.d.bp||(openDoors.has(q.k)&&(!q.def
 /* is this spot along wall piece k (t, 0..1) in an open doorway? pad: metres kept clear at each side */
 function doorGap(k,t,T1,pad=.02){const L=doorsOn(k);if(!L)return false;for(const q of L)if(t>q.p0+pad/T1&&t<q.p1-pad/T1&&doorPass(q))return true;return false;}
 /* can this door stand at x on wall w? every piece it covers must be there and free, and no other wall may join inside the opening. returns '' or what's wrong */
-function doorWhy(w,key,def,x,ig){const T1=doorT1(w),c=.5+x/T1,hw=(def.w||1)/2/T1,m=.05/T1,gate=!!def.gate,D=WALL_DIR[w.d||0];if(w.h&&!gate)return'The wall is too low for a door';if(w.d===4&&w.cv[2]&&(hw*T1)**2/2/Math.abs(arcOf(w).r)/T>.085)return'The wall curves too much for this door';if(!!gate!==isFence(w))return gate?'Gates go in a fence':'Only a gate goes in a fence';
+function doorWhy(w,key,def,x,ig){const T1=doorT1(w),c=.5+x/T1,hw=(def.w||1)/2/T1,m=.05/T1,gate=!!def.gate,D=WALL_DIR[w.d||0];if(w.h&&!gate)return'The wall is too low for a door';if(w.d===4&&w.cv[2]&&(hw*T1)**2/2/Math.abs(arcOf(w).r)/T>.135)return'The wall curves too much for this door';if(!!gate!==isFence(w))return gate?'Gates go in a fence':'Only a gate goes in a fence';
   for(let i=Math.floor(c-hw+1e-4);i<=Math.ceil(c+hw-1e-4)-1;i++){const k=i?wallStep(w,i):key,r=state.walls[k];if(!r||r.bp||isFence(r)!==gate)return'The wall is too short for it';
     for(const q of doorsOn(k)||[])if(q.k!==ig&&q.t0<c+hw-i+m&&q.t1>c-hw-i-m)return'There is a door in the way';
     if(!gate)for(const q of winHoles(r))if(q[0]<c+hw-i+m&&q[1]>c-hw-i-m)return'There is a window in the way';
@@ -13947,8 +13964,9 @@ function pathCancel(){PB.raw=null;PB.live=null;pathSync();}
 /* strokes the eraser has wholly taken away needn't be kept, nor the eraser's own once nothing painted is left before them */
 function pathTidy(){const L=state.paths,M=PMAP;pathSync();const alive=new Set();const v=new V3();L.forEach((s,i)=>{if(s.e)return;const c=pathComp(s,R);for(let k=0;k<=c.n;k++)for(const o of[0,-.5,.5,-.9,.9]){v.crossVectors(c.P[k],c.T[k]).multiplyScalar(o*c.hw/R).add(c.P[k]).normalize();const a=pathAtDir(v);if(a&&a.D>-.15){alive.add(i);return;}}});
   let any=false;const out=L.filter((s,i)=>{if(s.e)return any;if(alive.has(i)){any=true;return true;}return false;});if(out.length!==L.length)state.paths=out;if(!state.paths.length)delete state.paths;}
-/* little wild plants under a new path are trodden down */
-function pathWeeds(s){const c=pathComp(s,R);for(const[k,it]of Object.entries(state.items)){if(it.lot||it.type!=='wplant')continue;const p=new V3(...it.p);let on=false;for(let i=0;i<=c.n&&!on;i++)on=p.distanceTo(c.P[i])*R<c.hw+.1;if(on){delete state.items[k];removeObj('items',k);}}}
+/* little wild plants under a new path are trodden down; a road, a crossing or parking bays also clear the wild trees and rocks that would stand on it (one undo step with the paint) */
+function pathWeeds(s){const c=pathComp(s,R),road=!!PATH_BY[s.m]?.mk,W=road?{wplant:.1,stick:0,pebble:0,pine:.45,boulder:.5}:{wplant:.1};let n=0;for(const[k,it]of Object.entries(state.items)){if(it.lot||W[it.type]==null||it.type!=='wplant'&&!isWild(it))continue;const p=new V3(...it.p);let on=false;for(let i=0;i<=c.n&&!on;i++)on=p.distanceTo(c.P[i])*R<c.hw+W[it.type];if(on){if(W[it.type]>.2)n++;delete state.items[k];removeObj('items',k);}}
+  if(n)toast(`Cleared ${n} tree${n>1?'s':''} and rock${n>1?'s':''} for the road`.replace('tree and rock','tree or rock'),true);}
 function pathPick(d){const a=pathAtDir(d);return a&&a.D>-.12?a.i:null;}
 /* change the chosen stroke */
 function pathEdit(f){const s=(state.paths||[])[PB.sel];if(!s)return;if(!PB.ed){begin();changed();PB.ed=1;}const n={...s};f(n);if(n.s)delete n.f;else if(n.f==null)n.f=.35;state.paths=state.paths.map((x,i)=>i===PB.sel?n:x);pathSync();clearTimeout(PB.et);PB.et=setTimeout(()=>{PB.ed=0;commit();},400);}
@@ -14873,7 +14891,7 @@ const WST_PICK=new THREE.MeshBasicMaterial({visible:false});
 /* a way in the stair's own frame (x right, z towards you) on the lot's squares */
 const wstDir=(rec,x,z)=>{const t=(rec.rot||0)*Math.PI/2,c=Math.round(Math.cos(t)),s=Math.round(Math.sin(t));return[x*c+z*s,-x*s+z*c];};
 /* what's on the storey above, round the opening: nothing, or the floor its ring is laid with (the tile's own, else the one you step onto, else any beside it) */
-function wstUp(rec){if(!rec||!rec.lot||rec.i==null||wstH(rec)<1.95/* so low that you'd walk into that floor on your way to the first step: left open */)return null;const l=(rec.l||0)+1,f=(x,z)=>{const[a,b]=wstDir(rec,x,z);return state.floors[fk(rec.lot,rec.i+a,rec.j+b,l)];};for(const[x,z]of[[0,0],[0,-1],[1,0],[-1,0],[0,1]]){const q=f(x,z);if(q&&!q.bp)return q;}return null;}
+function wstUp(rec){if(!rec||!rec.lot||rec.i==null||wstH(rec)<1.95/* so low that you'd walk into that floor on your way to the first step: left open */)return null;const l=(rec.l||0)+1,f=(x,z)=>{const[a,b]=wstDir(rec,x,z);return state.floors[fk(rec.lot,stT(rec,rec.i)+a,stT(rec,rec.j)+b,l)];};for(const[x,z]of[[0,0],[0,-1],[1,0],[-1,0],[0,1]]){const q=f(x,z);if(q&&!q.bp)return q;}return null;}
 /* the ring of floor round the opening, exactly at the floor's height; its pattern runs on from the tiles beside it */
 var WST_RING=null;
 function wstRing(rec,up,H){if(!WST_RING){const L=[[-1,1],[-1,-1],[1,-1],[1,1]],n=54;for(let k=0;k<=n;k++){const a=(405-270*k/n)*WST_D;L.push([WST_R.open*Math.cos(a),WST_R.open*Math.sin(a)]);}const I=THREE.ShapeUtils.triangulateShape(L.map(q=>new THREE.Vector2(...q)),[]);
@@ -14914,9 +14932,9 @@ function wstWallAt(lot,i,j,di,dj,l){const w=di>0?wk(lot,i+1,j,1,l):di<0?wk(lot,i
 const wstShut=(lot,i,j,di,dj,l)=>{const w=wstWallAt(lot,i,j,di,dj,l);return!!w&&!(doorsOn(w)||[]).length;};
 /* the best of all ways it can stand (turn: the four turns too): off where there's a floor and no wall, on where there's room to walk up to it */
 function wstBest(rec,turn){const k=rec.lk||{},F=LF.get(rec.lot),l=rec.l||0,H=wstH(rec);let best=null,bs=-1e9;const inn=(a,b)=>a>=0&&b>=0&&a<F.w&&b<F.h;
-  for(const r of turn?[0,1,2,3]:[rec.rot||0])for(const w of[1,-1])for(const en of[0,1,2]){const P=wstPlan(H,en);if(!P)continue;const q={...rec,rot:r},[ox,oz]=wstDir(q,0,-1),[ex,ez]=wstDir(q,w*Math.round(Math.cos(P.am)),-Math.round(Math.sin(P.am))),a=rec.i+ox,b=rec.j+oz,c=rec.i+ex,d=rec.j+ez;let s=0;
+  for(const r of turn?[0,1,2,3]:[rec.rot||0])for(const w of[1,-1])for(const en of[0,1,2]){const P=wstPlan(H,en);if(!P)continue;const q={...rec,rot:r},[ox,oz]=wstDir(q,0,-1),[ex,ez]=wstDir(q,w*Math.round(Math.cos(P.am)),-Math.round(Math.sin(P.am))),ti=stT(rec,rec.i),tj=stT(rec,rec.j),a=ti+ox,b=tj+oz,c=ti+ex,d=tj+ez;let s=0;
       if(wstShut(rec.lot,rec.i,rec.j,ox,oz,l+1))s-=30;if(state.floors[fk(rec.lot,a,b,l+1)])s+=20;else if(!inn(a,b))s-=12;
-      if(wstShut(rec.lot,rec.i,rec.j,ex,ez,l))s-=16;if(l){if(!state.floors[fk(rec.lot,c,d,l)])s-=10;}else if(inn(c,d)){const u=lvAt(rec.lot,c,d)-lvAt(rec.lot,rec.i,rec.j);if(u>.3)s-=14;else if(u<-.5)s-=6;}else s-=3;
+      if(wstShut(rec.lot,rec.i,rec.j,ex,ez,l))s-=16;if(l){if(!state.floors[fk(rec.lot,c,d,l)])s-=10;}else if(inn(c,d)){const u=lvAt(rec.lot,c,d)-lvAt(rec.lot,ti,tj);if(u>.3)s-=14;else if(u<-.5)s-=6;}else s-=3;
       if(inn(c,d)&&Object.values(state.items).some(x=>x.lot===rec.lot&&(x.l||0)===l&&x.i===c&&x.j===d&&!ITEM_BY[x.type]?.wall))s-=4;
       if(k.w&&k.w!=='au')s+=(k.w==='r'?-1:1)===w?200:0;if(k.e&&k.e!=='au')s+=WST_EN[k.e]===en?100:0;s+=w===1?1:0;s+=en===1?1.5:en===0?.4:0;s-=r*.1;if(s>bs){bs=s;best={rot:r,w,en};}}
   return best||{rot:rec.rot||0,w:1,en:wstEn(H,1)};}
@@ -15989,7 +16007,7 @@ const _hsRooms=new Map();
 function roomsKeep(){const G=new Map(),old=new Map(_hsRooms);_hsRooms.clear();for(const[k,w]of Object.entries(state.walls))if(!isFence(w)&&(wallShut(w)||w.d===4)){const q=w.lot+'|'+(w.l||0);G.set(q,(G.get(q)||'')+k+(w.cv||'')+(w.h||'')+';');}roomCache=new Map();
   for(const[q,sg]of G){const[lot,l]=q.split('|'),F=LF.get(lot);if(!F)continue;const sig=sg+F.w+','+F.h,o=old.get(q);if(o&&o.sig===sig){for(const[k,v]of o.L)roomCache.set(k,v);_hsRooms.set(q,o);continue;}
     const t=roomTris(lot,+l),tk='t'+lot+'|'+l,ot=o&&o.L.find(e=>e[0]===tk)?.[1];if(ot&&ot.size===t.size&&[...t].every(x=>ot.has(x)))roomCache.set(tk,ot);const C=curvesAt(lot,+l),E=curveEnds(lot,+l);_hsRooms.set(q,{sig,L:[[tk,roomCache.get(tk)],['c'+q,C],['e'+q,E]]});}}
-function floorSig(f){return JSON.stringify(f)+(overStairs(f)?'s':'')+JSON.stringify(floorHalf(f)||0);}
+function floorSig(f){return JSON.stringify(f)+(overStairs(f)?'s':'')+JSON.stringify(floorHalf(f)||0)+JSON.stringify(midHoles(f)||0);}
 function houseRedo(){if(!state||WL.mini||typeof LND==='object'&&LND.defer)return rebuild();DMV=(DMV||0)+1;WTL=null;finishBlueprints();roomsKeep();const M=endMap(),hit=new Set();let n=0;
   for(const[kind,sig]of[['walls',(r,k)=>wallSig(r,k,M)],['floors',floorSig]]){
     for(const k of[...objs[kind].keys()])if(!state[kind][k]){hit.add(k.split('|')[0]);removeObj(kind,k);n++;}
@@ -22120,7 +22138,7 @@ vec3 ssnGround(vec3 gc,vec3 p,vec3 w,vec3 n,float d,float wd,float fw,float pa){
   /* puddles in the hollows: the sky in them, a dark line round them, rings while it rains */
   float f1=fbm3(p*.36+vec3(41.)),th=mix(.80,.610,wt),pu=smoothstep(th,th+.010+fw*.04,f1)*smoothstep(.5,1.,wd);if(fw<.5&&f1>th-.03){vec3 V=normalize(cameraPosition-w);float fr=pow(1.-max(dot(V,n),0.),3.),rg=uSg.w>.01&&fw<.05?ssnRing(q,uTime)*(1.-smoothstep(.015,.05,fw)):0.;
    vec3 m=mix(gc*.46,uHzC*(.42+.55*min(1.,dot(uHzC,vec3(.4)))),clamp(.30+.66*fr,0.,.92))+vec3(.42,.46,.48)*rg*(.35+.65*uWx.x);m*=1.-.30*smoothstep(th+.05,th+.01,f1);gc=mix(gc*(1.-.40*smoothstep(th-.022,th,f1)*(1.-pu)),m,pu*(1.-smoothstep(.2,.5,fw)));}}
- if(uSe.w>.002){float fn=1.-smoothstep(.05,.40,fw),nz=0.;if(fn>0.)nz=((vn3(p*2.3)-.5)*.13+(vn3(p*7.1)-.5)*.06)*fn;float k=uSe.w*1.12-snT(p,n,uSf.xyz)-.16*pa*(1.-uSe.w*.6)+nz,sh=smoothstep(.02,.24+nz,wd),c=smoothstep(0.,.016+fw*.10,k)*sh;
+ if(uSe.w>.002){float fn=1.-smoothstep(.05,.40,fw),nz=0.;if(fn>0.)nz=((vn3(p*2.3)-.5)*.13+(vn3(p*7.1)-.5)*.06)*fn;float k=uSe.w*1.12-snT(p,n,uSf.xyz)-.16*pa*(1.-uSe.w*.6)-(pa>.01?pRd*pa*(.80+.45*vn3(p*1.7+vec3(21.))):0.)/* roads are driven clear, with a bank of it along the kerb */+nz,sh=smoothstep(.02,.24+nz,wd),c=smoothstep(0.,.016+fw*.10,k)*sh;
   if(c>0.||k>-.05){vec3 L=normalize(uLight),tl=L-n*dot(L,n);
    /* soft drifts: brighter where they face the sun */float dr=(vn3(p*.80+tl*.42)-vn3(p*.80))*1.5*(1.-smoothstep(.6,2.,fw))+(vn3(p*2.6+tl*.30)-vn3(p*2.6))*.65*fn,dd=clamp(d-dr*.55*smoothstep(0.,.25,d),0.,1.);
    vec3 s=mix(vec3(.33,.42,.64),vec3(.96,.955,.94),dd);s=mix(s*vec3(.72,.82,.98),s,smoothstep(0.,.10,k));if(uLmN>0)s+=lampL(w,n)*.55;
@@ -22419,7 +22437,8 @@ function wxOff(){const W=WX;if(!W.on)return;W.on=null;W.t=null;W.k=0;if(W.g)W.g.
    · firstSpring(): a new game begins in spring (called by the opening film, 13jb): sticks and small rocks are hard to see in the snow, and the trees should have their leaves the first time you see them.
      The time of day stays: only whole days are added to the time you have slept (profile.skyT), as many as bring Provisional Home nearest to FST.ph (and New Home not to its winter)
    · until you've made both an axe and a pickaxe, wild things say what a right click does with them (after that the tips would only be in the way)
-   · a stick or a small rock is thin: a right click that hits nothing picks up the one nearest the crosshair, close by */
+   · a stick or a small rock is thin: a right click that hits nothing picks up the one nearest the crosshair, close by
+   · one message in the water, one on the beach; what else has to be said (the skill tree, the Diary, Esc, how to dive) waits until the axe is made, then comes one at a time (FSQ) */
 var FST={ph:.15};
 function firstSpring(){const D=dayLen(),t0=orbNow(),far=(x,y)=>{const d=Math.abs(x-y);return Math.min(d,1-d);};let b=0,m=9;
  for(let n=0;n<40;n++){const t=t0+n*D,e=far(ssnPh('home',t),FST.ph)+.8*Math.max(0,far(ssnPh('nhome',t+1200),.25)-.12);/* and New Home, reached some twenty minutes later, isn't in its winter */if(e<m-.02){m=e;b=n;}}profile.skyT=(profile.skyT||0)+b*D;return b;}
@@ -22441,6 +22460,15 @@ var walledAim=()=>false;/* a wall (no fence) nearer than anything else you aim a
    if(t){const hx=heldItem(),a=r.rec.type==='pine'&&hx==='axe'?'Chop':r.rec.type==='boulder'?(profile.res.pickaxe>0?'Break':''):t[1],h=`<b>${t[0]}</b>`+(a?`<div class="keys"><span>${a==='Chop'||a==='Break'?LMB_ICON:'<kbd class="rc" aria-label="Right click"></kbd>'}${a}</span></div>`:'<div class="keys"><span>Needs a pickaxe</span></div>');
     if(was!==h||!el.querySelector('.keys')||el.innerHTML!==h){el.innerHTML=h;was=h;}el.classList.add('on');return;}}
   return u0(el);};}
+/* ---- a new player hears one thing at a time ---- */
+var FSQ={k:null,d:0,e:0,wet:0,land:0,t:0,next:14};
+{const early=()=>{try{return!CREATIVE&&!profile.newHome&&!profile.homeBoom&&!(profile.res.axe>0)&&here()==='home'&&FSQ.t<600;}catch(e){return false;}},t0=toast;
+ toast=function(s,...a){if(typeof s==='string'&&early()){if(s.includes('New in your Diary')){FSQ.d++;return;}if(s.startsWith('Press Esc for the menu')){FSQ.e=1;return;}if(s.includes('press K for the skill tree')){FSQ.k=[s,...a];return;}if(s.startsWith('Swimming ·')){FSQ.wet=1;return;}}return t0(s,...a);};
+ FSQ.tick=()=>{try{if(!fp||intro||flight||fp.inRocket||fp.dive||dlg||document.hidden||mousePanel())return;
+  if(early()){FSQ.t++;if(fp.swim)FSQ.wet=1;else if(FSQ.wet&&!FSQ.land&&groundH(fp.p)>-.1){FSQ.land=1;t0('Pick up a stick, a small rock and 3 leaves · right click',true,6000);}return;}
+  if(!(FSQ.k||FSQ.d||FSQ.e||FSQ.wet)||FSQ.next-->0)return;FSQ.next=22;if(FSQ.wet){FSQ.wet=0;fp.saidSwim=0;}
+  if(FSQ.k){const k=FSQ.k;FSQ.k=null;t0(...k);}else if(FSQ.d){t0(FSQ.d===1?'📔 A new page in your Diary · press J':`📔 ${FSQ.d} new pages in your Diary · press J`);FSQ.d=0;}else if(FSQ.e){FSQ.e=0;t0('Press Esc for the menu: controls and settings');}
+ }catch(e){}};setInterval(()=>FSQ.tick(),1000);}
 /* ---------- Sparta (13f): a 500 m battle planet, made anew every time you fly there ----------
    spartaNew() builds the world: sun-baked ground (planet shader's uDry), a few lakes, olive-dark pines, boulders, broken
    column ruins, and one safe spot where you land: a round stone plaza ringed by columns with two braziers ('ssafe'). Enemies
@@ -22491,7 +22519,7 @@ function spHit(E,o){if(E.dead)return;E.hp-=o.dmg||1;E.flash=1;if(o.dir){const t=
     else SP.respawn.push(performance.now()/1000+40);}}
 /* move along the ground by a distance in metres, keeping off the plaza and out of deep water */
 function spMove(E,dir,dist){const ax=new THREE.Vector3().crossVectors(E.p,dir).normalize(),np=E.p.clone().applyAxisAngle(ax,dist/R).normalize();
-  if(np.angleTo(spDir())*R<SP_SAFE_R+1.5||armNo(E,np))return false;{const w=waterDist(np);if(w<.3&&w<=waterDist(E.p))return false;}/* out of the water again he may */E.p.copy(np);E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();return true;}
+  if(!E.ally&&np.angleTo(spDir())*R<SP_SAFE_R+1.5||armNo(E,np))return false;{const w=waterDist(np);if(w<.3&&w<=waterDist(E.p))return false;}/* out of the water again he may */E.p.copy(np);E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();return true;}
 function spartaTick(dt){const on=!!(state&&state.sparta);try{planetMat.uniforms.uDry.value=on?1:0;}catch(e){}
   if(on&&SP.live&&SP.b0!==state.spBoss?.[0])spClear();/* another War Zone than a moment ago */SP.b0=state.spBoss?.[0];
   if(on&&!SP.live)spSpawn();if(!on&&SP.live)spClear();if(!on)return;
@@ -23136,7 +23164,7 @@ window.WZR=[
  M:{t:'Storm the camp',tick:(P,M)=>left(P)===0,hud:P=>({s:left(P)+' left'}),marks:P=>[]}},
 {id:'cross',n:'The Crossroads',ic:'flag',m:140,r:18,put:[['wzsign',5,5,.4],['wzsacks',-6,4,.6],['wzsacks',6,-4,-2.4],['wzsacks',0,-8,3.1],['wzpal',-10,-3,1.3],['chariot',11,-8,2],['wall1',-11,8,.4]],flag:[0,0],
  G:[[['hop','hop','bow','lite'],0,-4,'patrol',10],[['swd','hop','hop'],8,5,'hold']],
- M:{t:'Raise your flag and hold it',start(P,M){M.f=0;M.n=0;},tick(P,M,dt,C){const me=C.me,on=me&&wzDist(me,P.d)<7.5&&C.out;let foe=0;for(const E of SP.list)if(!E.dead&&!E.ally&&!E.boss&&E.p.angleTo(P.d)*R<6)foe++;if(on&&(!foe||M.f>0))M.f=Math.min(1,M.f+dt/(foe>2?100:58));else if(!on&&foe)M.f=Math.max(0,M.f-dt/80);M.foe=foe;const k=[.02,.28,.52,.76][M.n];/* the next lot waits until most of the last are beaten */if(M.f>k&&(M.L||[]).reduce((n,Q)=>n+Q.m.filter(E=>!E.dead).length,0)>2)M.f=k;else if(M.f>k){M.n++;const a=rnd(TAU);(M.L||(M.L=[])).push(alertAll(wave(P,S(a)*27,CS(a)*27,P.lv,M.n-1)));if(M.n===3)dogs(P,3,-S(a)*24,-CS(a)*24,P.lv).forEach(E=>E.mode='chase');snd(null,'bol-horn',.5,1.1);}return M.f>=1;},hud:(P,M)=>({s:M.foe&&!M.f?'Clear the flag':M.f?'Hold it':'Stand at the flag',pr:M.f}),marks:(P,M)=>[{p:P.d,y:6.8,ic:'flag',pr:M.f}]}},
+ M:{t:'Raise your flag and hold it',start(P,M){M.f=0;M.n=0;},tick(P,M,dt,C){const me=C.me,on=me&&wzDist(me,P.d)<7.5&&C.out;let foe=0;for(const E of SP.list)if(!E.dead&&!E.ally&&!E.boss&&E.p.angleTo(P.d)*R<6)foe++;if(on&&(!foe||M.f>0))M.f=Math.min(1,M.f+dt/(foe>2?100:58));else if(!on&&foe)M.f=Math.max(0,M.f-dt/80);M.foe=foe;const k=[.02,.28,.52,.76][M.n];/* the next lot waits until most of the last are beaten */const rest=(M.L||[]).flatMap(Q=>Q.m.filter(E=>!E.dead&&!E.gone));M.wt=0;if(M.f>k&&rest.length>2){M.f=k;M.wt=rest.length-2;M.rs=rest;}else if(M.f>k){M.n++;const a=rnd(TAU);(M.L||(M.L=[])).push(alertAll(wave(P,S(a)*27,CS(a)*27,P.lv,M.n-1)));if(M.n===3)dogs(P,3,-S(a)*24,-CS(a)*24,P.lv).forEach(E=>E.mode='chase');snd(null,'bol-horn',.5,1.1);}return M.f>=1;},hud:(P,M)=>({s:M.foe&&!M.f?'Clear the flag':M.wt?'Beat '+M.wt+' more':M.f?'Hold it':'Stand at the flag',pr:M.f}),marks:(P,M)=>[...(M.wt?M.rs.filter(E=>!E.dead).slice(0,3).map(E=>({p:E.p,y:(E.alt||0)+2.4,ic:'foe'})):[]),{p:P.d,y:6.8,ic:'flag',pr:M.f}]}},
 {id:'gate',n:'The Toll Gate',ic:'cart',m:205,r:17,put:[['gate',0,0,0],['wzwall',-5,0,0],['wzwall',5,0,0],['wztwr',-8.6,0,0],['wztwr',8.6,0,0],['wzsacks',-3,-6,0],['wzsign',4.6,6,1],['stakes',-7,7,0],['stakes',7,7,0]],
  G:[[['cap','hop','hop','bow','bow'],0,-5,'hold'],[['vet','hop','lite'],6,8,'hold']],
  M:{t:'Bring the water cart through the gate',start(P,M){M.c=wzCart(P,D(P,3,44),D(P,0,-4));M.n=0;},tick(P,M,dt,C){const c=M.c;if(!c)return 0;const u=1-c.left/48;if(u>[.04,.32,.62][M.n]){const s=M.n%2?1:-1;M.n++;const z=44-48*u;const Q=wave(P,s*19,z-8,P.lv,M.n-1);alertAll(Q);if(M.n===2)alertAll(wave(P,-s*20,z-6,P.lv,0));}if(c.hp<=0){c.gone2=1;M.c=null;setTimeout(()=>{if(WF.m===M&&!M.c){M.c=wzCart(P,D(P,3,44),D(P,0,-4));M.n=1;}},3500);toast('The cart ran dry. A new one is coming');return 0;}return c.left<1.6;},hud:(P,M)=>({s:M.c&&M.c.stop==='you'?'Stay close to it':M.c&&M.c.stop==='foe'?'They\'re drinking it!':'',pr:M.c?M.c.hp/M.c.maxHp:0}),marks:(P,M)=>M.c?[{p:M.c.p,y:2.6,ic:'cart',pr:M.c.hp/M.c.maxHp}]:[],end(P,M){if(M.c)M.c.end=1;}}},
@@ -23262,7 +23290,7 @@ function tick(E,dt,near,dc){const C=WZ.C,me=C.me;E.t+=dt;let sp=0;if(E.st==='sho
   if(E.jail){if(me&&E.st==='idle'&&wzDist(me,E.p)<16&&(E.ct=(E.ct||0)-dt)<0){E.ct=rnd(5,3);wzGo(E,'cheer',1.6);if(Math.random()<.5)wzSay(E,pick(['Over here!','The lock! Hit the lock!','They only feed us soup!','Psst! Wet one!']),1);face(E,me,1);}}
   else if(E.push2!=null){sp=E.push2;}
   else if(E.fol!=null&&me){const n=E.fol,to=wzAt(me,fp.f,n?-1.6:1.6,-1.7-.3*n),d=wzDist(E.p,to);if(d>34){E.p.copy(to);E.alt=2;E.fallV=0;}const F=C.out&&!C.ign?foeNear(E.p,20):null;if(d>(F?6:2.2)||E.mvn&&d>.7){E.mvn=1;sp=walk(E,to,d>7?6.6:d>3?4.4:2.2,dt);}else{E.mvn=0;if(F)face(E,F.p,dt);}shootAt(E,F,dt);if(C.vel.length()<.3&&!F&&(E.tk=(E.tk??20)-dt)<0){E.tk=rnd(50,25);wzSay(E,pick(TALK),1);}}
-  else{const F=foeNear(E.p,15);if(E.post&&wzDist(E.p,E.post)>.6)sp=walk(E,E.post,2,dt);else if(F)face(E,F.p,dt);else if(E.ph0)face(E,E.ph0,dt*.4);shootAt(E,F,dt);if(E.act)E.act(E,dt,C);}
+  else{const F=foeNear(E.p,15);if(E.post&&wzDist(E.p,E.post)>.6)sp=walk(E,E.post,2,dt);else if(F)face(E,F.p,dt);else if(E.ph0)face(E,E.ph0,dt*.4);shootAt(E,F,dt);if(E.act){const v=E.act(E,dt,C);if(v>0)sp=v;}}
   E.sp=sp;E.ph+=dt*sp*3.2;if(near)spPose(E,dt,sp);return false;}
 const shootAt=(E,F,dt)=>{E.cool-=dt;if(!F||E.cool>0||E.st!=='idle')return;const l=E.man?wzMenLv(E.man):2;E.cool=rnd(2.4,1.7)-.18*l;wzGo(E,'shoot',.55);face(E,F.p,.2);throwW(E,F);};
 window.wzFriend=o=>{const E=wzMake(o.role||'rec',o.at,o.lv||1,{h:o.h,tick});const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);E.ally=1;E.role=o.role||'rec';E.jail=o.jail;E.man=o.man;E.fol=o.follow;if(o.post&&!o.jail){E.post=E.p.clone();E.ph0=wzAt(E.p,E.h,0,30);}if(o.act)E.act=o.act;return E;};
@@ -23811,6 +23839,95 @@ const left=()=>{const d=7-((Date.now()/864e5+3)%7);return d>=1?Math.ceil(d)+(Mat
 window.wzGenHtml=()=>{const L=now(),W=PW.rank('sparta')>=3?mine():null;let h='';if(L.length&&!F().pe)h+=`<section><h3>Against you</h3><ul class="wzFr">${L.map((g,i)=>`<li class="now"><i class="pwI">${g.ic}</i><div><b>${esc(i?'And his cousin, '+g.n:g.n)}</b><p>${PW.chip('',g.t,'nxt')}${PW.has('sparta','g_'+g.id)?PW.chip(PW.IC.ok,'Beaten before'):''}</p></div></li>`).join('')}</ul></section>`;
  if(W)h+=`<section><h3>Order of the week <small>${left()} left</small><span>${W.d?PW.chip(PW.IC.ok,'Done'):PW.payChips(pay())}</span></h3><ul class="wzFr">${order(W.w).map(q=>{const a=W.d?q.m:have(W,q);return`<li class="${a>=q.m?'got':''}"><i class="pwI">${wzIc(q.ic)}</i><div><b>${esc(q.t(q.m))}</b>${PW.bar(a,q.m)}</div>${a>=q.m?`<i class="pwI">${PW.IC.ok}</i>`:''}</li>`;}).join('')}</ul></section>`;return h;};
 PW.def('sparta',{stats:[{t:'Generals beaten',key:'gens'},{t:'Orders of the week',key:'weeks'}],album:[...GENS.map(g=>({n:g.n,id:'g_'+g.id,ic:()=>g.ic,g:'Generals'})),{n:'Order of the week',id:'week1',ic:()=>wzIc('medal')||'medal',g:'Games'},{n:'Five weeks',id:'week5',ic:()=>wzIc('medal')||'medal',g:'Games'}],sets:{Generals:{cr:60000,pts:2500}}});
+}
+/* ---------- what happens between the places (13f9g) ---------- so that walking the front is never empty
+   Every few minutes out there one of HAP turns up 35..50 m ahead of you, marked from 90 m; you may walk past it. {id, w weight, ok(), make(u,h,lv) → state H, tick(H,dt,me,C) → 1 over, marks(H), off(H)}.
+   drop  a supply balloon comes down, a squad runs for it too: whoever is there first · cook  a deserter who'd rather cook: bring him to the plaza and he stays there with his pot (S.cook; later ones are other trades and pay) ·
+   duel  one of them wants it man to man, his friends only watch · match  a truce, five a side is too many: football, first to three.
+   People are wzFriends (13f5) with an act of their own; act returns how fast he walks. Test: wzHapDev('match') = here and now. */
+var WZH={h:null,t:70,last:''};
+{
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),S=Math.sin,CS=Math.cos,TAU=Math.PI*2,rnd=(a=1,b=0)=>b+Math.random()*(a-b),pick=L=>L[Math.floor(Math.random()*L.length)],_a=V(),_b=V(),_c=V(),_z=V(),_m=new THREE.Matrix4(),_x=V(),_s=V(),snd=(...a)=>wzFoeSnd(...a);
+const sv=d=>`<svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#14112b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none">${d}</g></svg>`;
+const IC={drop:sv('<path d="M5 13a11 10 0 0 1 22 0c-1 3-6 5-7 7h-8c-1-2-6-4-7-7z" fill="#e8583c"/><path d="M12 20c-2-6-1-12 4-17 5 5 6 11 4 17" fill="#fff2dc"/><path d="M12 22h8v7h-8z" fill="#d89a4a"/>'),cook:sv('<path d="M6 15h20v8a5 5 0 0 1-5 5H11a5 5 0 0 1-5-5z" fill="#9aa4b4"/><path d="M4 15h24" stroke-width="3.400"/><path d="M12 11c-2-2 2-3 0-6M19 11c-2-2 2-3 0-6"/>'),duel:sv('<path d="M6 5l17 17M26 5L9 22" stroke-width="3.400"/><path d="M19 25l6-6M13 25l-6-6M24 24l3 3M8 24l-3 3" stroke-width="3"/>'),match:sv('<circle cx="16" cy="16" r="11.500" fill="#fff7e4"/><path d="M16 11l5 3.600-2 5.800h-6l-2-5.800z" fill="#14112b"/><path d="M16 11V5M21 14.600l5.500-2M19 20.400l3.500 5M13 20.400l-3.500 5M11 14.600l-5.500-2"/>')};
+const P3=(d,y=0)=>d.clone().multiplyScalar(R+Math.max(0,groundH(d))+y),puts=(k,d,f,y=0,s=1)=>wzPutAt(k,P3(d,y),f.clone().addScaledVector(d,-f.dot(d)).normalize(),d,s);
+const ds=wzAt?wzDist:null;
+/* ================= shapes ================= */
+wzKind('hBall',K=>{const lo=K.lo,n=lo?8:16;/* the envelope in gores, ropes, a ring */const pf=[[.001,3.9],[.55,3.82],[1.1,3.5],[1.45,2.95],[1.5,2.4],[1.25,1.8],[.8,1.25],[.42,.95]];for(let i=0;i<n;i++){const a0=i/n*TAU,a1=(i+1)/n*TAU,c=i%2?bm(BM.fabric,0xfff2dc):bm(BM.fabric,0xe8583c);for(let j=0;j<pf.length-1;j++){const[r0,y0]=pf[j],[r1,y1]=pf[j+1],A=[S(a0)*r0,y0,CS(a0)*r0],B=[S(a1)*r0,y0,CS(a1)*r0],C=[S(a1)*r1,y1,CS(a1)*r1],D=[S(a0)*r1,y1,CS(a0)*r1];K.face(j?[A,D,C,B]:[A,D,C],c);}}K.ring(.42,.03,cW(0x8a5a30),{n:n*2,seg:6,y:.95});for(const[x,z]of[[1,1],[-1,1],[1,-1],[-1,-1]])K.tube([[x*.30,.95,z*.30],[x*.36,.60,z*.28]],.012,5,cS(0x7a5230));},2);
+wzKind('hCrate',K=>{const W=cW(0xc89a5e),D=cW(0x7a5230);K.box(.80,.52,.62,W,{y:.03,b:.02});for(const s of[1,-1]){for(const z of[1,-1])K.box(.09,.60,.09,D,{x:s*.38,z:z*.29,y:0,b:.01});K.box(.84,.08,.03,D,{z:s*.325,y:.25,b:.008});K.box(.84,.08,.09,D,{z:s*.29,y:.53,b:.01});}K.push();K.mv(0,.30,.345);K.ball(0,0,0,.13,.13,.02,cS(0xfff2dc),{seg:16});K.ball(0,.0,.012,.07,.09,.02,bm(BM.satin,0x4ab0f2),{seg:12});K.pop();},2);
+wzKind('hGoal',K=>{const W=cW(0xd8bf90);for(const s of[1,-1]){K.tube([[s*1.7,0,0],[s*1.72,1.0,.01],[s*1.7,1.9,0]],.055,8,W);K.tube([[s*1.7,1.85,0],[s*1.65,.02,-.95]],.035,6,W);K.ring(.075,.02,cS(0x8a5a30),{n:12,seg:5,y:1.8});}K.tube([[-1.85,1.88,0],[0,1.92,0],[1.85,1.88,0]],.05,8,W);if(!K.lo){const c=cS(0xf4ead0);for(let i=-4;i<=4;i++)K.tube([[i*.4,1.86,0],[i*.39,.95,-.55],[i*.38,.02,-.95]],.009,4,c);for(let j=1;j<6;j++){const q=j/6;K.tube([[-1.68,1.86-1.84*q,-.95*q],[1.68,1.86-1.84*q,-.95*q]],.009,4,c);}}},2);
+wzKind('hFoot',K=>{K.ball(0,0,0,.24,.24,.24,bm(BM.leather,0xc07a3a),{seg:20});for(const r of[0,Math.PI/2]){K.push();K.rz(r);K.ring(.241,.011,cS(0x4a2a14),{n:30,seg:5});K.pop();}K.push();K.rx(Math.PI/2);K.ring(.241,.011,cS(0x4a2a14),{n:30,seg:5});K.pop();for(let i=-1;i<2;i++)K.box(.07,.012,.012,cS(0xfff2dc),{x:0,y:i*.045,z:.244});},2);
+wzKind('hChalk',K=>K.box(2.02,.006,.09,cS(0xf8f2e4),{y:.0,b:0}),44,{ink:0});
+wzKind('hPot',K=>{const M=bm(BM.satin,0x4a4e5a);K.lathe([[.001,.16],[.26,.18],[.40,.32],[.43,.52],[.38,.66],[.42,.69],[.40,.71],[.35,.68],[.34,.60],[.001,.58]],28,M,{cap:0});K.lathe([[.001,.60],[.345,.60]],20,cQ(0xd07a3a),{cap:0});for(let i=0;i<5;i++)K.ball(S(i*2.4)*.2,.61,CS(i*2.4)*.2,.05,.03,.05,cQ([0xe8c050,0x7a9a3a,0xd8432e][i%3]),{seg:8});for(let i=0;i<3;i++){const a=i/3*TAU;K.tube([[S(a)*.28,.22,CS(a)*.28],[S(a)*.36,0,CS(a)*.36]],.03,6,M);K.tube([[S(a+.5)*.34,.04,CS(a+.5)*.34],[-S(a+.5)*.1,.09,-CS(a+.5)*.1]],.045,6,cW(0x6e4a2c));}K.tube([[.10,.60,.05],[.30,1.02,.12]],.02,6,cW(0xc89a5e));},2);
+/* ================= people ================= */
+const man=(role,at,h,act,o={})=>{const E=wzFriend({role,at,h,lv:1,act,...o});E.still=1;E.fan=1;E.cool=1e9;return E;};
+const look=(E,to,dt,k=5)=>{wzToward(E.p,to,_a);if(_a.lengthSq()>.5){E.h.lerp(_a,Math.min(1,dt*k));E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();}};
+/* walks there; → his speed */
+const goTo=(E,to,v,dt,near=.35)=>{const d=wzToward(E.p,to,_a);if(d<near)return 0;const s=Math.min(v,d*3);wzSteer(E,_a.clone(),s,dt,8);return s;};
+const rm=L=>{for(const E of L||[])if(E&&!E.gone)wzRemove(E);};
+const bye=L=>{/* they wave and walk off */for(const E of L||[])if(E&&!E.gone){const a=rnd(TAU),[x,b]=basisAt(E.p),to=wzAt(E.p,x.clone().multiplyScalar(CS(a)).addScaledVector(b,S(a)).normalize(),0,40);let t=rnd(3,1.4);wzGo(E,'cheer',t);E.act=(E,dt)=>{if((t-=dt)<0)return goTo(E,to,2.4,dt);return 0;};}setTimeout(()=>rm(L),22000);};
+const pay=(m,k=1)=>{const p=PW.fair('sparta',m);return{cr:Math.round(p.cr*k/10)*10,pts:Math.round(p.pts*k)};};
+const gets=p=>CREATIVE?[]:['₵'+fmt(p.cr),'+'+p.pts];
+const spot=(H,o)=>{const s=PW.spot('sparta',o);(H.sp||(H.sp=[])).push(s);return s;};
+const flat=(u,h,x,z)=>{for(const a of[-1,0,1])for(const b of[-1,0,1]){const q=wzAt(u,h,a*x,b*z);if(waterDist(q)<2||fpBlocked(q,0)>0||wzDist(q,spDir())<SP_SAFE_R+6)return false;}return true;};
+/* ================= the supply balloon ================= */
+const HAP=[{id:'drop',w:3,ic:'drop',r:3,make(u,h,lv){const H={u,h,y:34,t:0,n:0};snd(P3(u,20),'drg-whistle',.5,1.1,120);
+  spot(H,{id:'hap',at:()=>P3(u,.7),r:2.6,t:'Supplies',a:'Open',on:()=>WZH.h===H&&H.y<=0&&!H.got,use(){H.got=1;const p=pay(4);snd(null,'ck-clink',.6,.8);snd(null,'celebration-popper',.4);const res={},own=typeof GUN==='object'?Object.keys(GUN.L).filter(k=>(profile.res[k]||0)>0):[];if(own.length){const g=GUN.L[pick(own)],a=GUN.AMMO[g.ammo];if(a&&a[0])res[a[0]]=Math.max(4,Math.round(g.mag*1.5));}PW.give({...p,res},'sparta',P3(u,1.4));wzDropAt('canteen',u,3);wzDropAt('bread',u,2);wzDropAt('coin',u,6);PW.count('sparta','drops');PW.found('sparta','h_drop');PW.card({t:'Supplies',n:'Yours!',gets:gets(p),ic:IC.drop,secs:3});}});return H;},
+ tick(H,dt,me,C){H.t+=dt;if(H.y>0){H.y=Math.max(0,H.y-dt*(H.y>6?2.6:1.5));if(H.y<26&&!H.Q){const a=me?wzToward(H.u,me,_a)&&_a.clone().negate():H.h;const at=wzAt(H.u,a,rnd(5,-5),24);H.Q=wzSquad({at:waterDist(at)>1?at:H.u,roles:pick([['hop','hop','lite'],['swd','hop','hop'],['cap','hop','bow','hop']]),lv:H.lv,mode:'patrol',r:3,h:a.clone().negate()});H.Q.home=H.u.clone();H.Q.wp=H.u.clone();H.Q.hap=1;}if(!H.y){snd(P3(H.u),'impact-medium-soft',.9,.7,60);spxDust({p:H.u.clone(),h:H.h.clone()},9,1.2,.1);}}
+  else H.cy=Math.min(1,(H.cy||0)+dt*.7);
+  if(H.y<=0&&!H.got&&H.Q){/* nine seconds of theirs at the crate and it's gone */let n=0;for(const E of H.Q.m)if(!E.dead&&!E.gone&&wzDist(E.p,H.u)<2.6)n++;if(H.Q.mode==='patrol'||H.Q.mode==='back'){H.Q.wp=H.u.clone();H.Q.rest=0;}if(n&&!(me&&wzDist(me,H.u)<5)&&H.Q.mode!=='flee')H.n+=dt;if(H.n>9){H.got=2;const E=H.Q.m.find(E=>!E.dead);if(E){WZ.say=0;wzSay(E,'Finders keepers!');}toast('They got the supplies');}}
+  const sw=.06*S(H.t*1.3),q=wzAt(H.u,H.h,H.y*sw,0);if(H.got!==2)puts('hCrate',q,H.h,Math.max(0,H.y),H.got?.92:1);if(!(H.cy>=1)){const c=1-(H.cy||0);const f=H.h.clone();_x.crossVectors(q,f).normalize();_m.makeBasis(_x,q,_z.crossVectors(_x,q));_m.scale(_s.set(1+.5*(1-c),Math.max(.04,c),1+.5*(1-c)));_m.setPosition(P3(q,H.y));wzPut('hBall',_m);}
+  if(H.got)return(H.e=(H.e||0)+dt)>6;return H.t>150;},
+ marks:H=>H.got?[]:[{at:P3(H.u,H.y+4.6),pr:H.n?1-H.n/9:undefined}],near:H=>H.y>0?{t:'Supplies',s:'Be there first'}:H.got?null:{t:'Supplies',s:'Open the crate'},off(H){if(H.Q&&!H.Q.done)H.Q.hap=0;}},
+/* ================= the deserter ================= */
+{id:'cook',w:2,ic:'cook',r:2,make(u,h,lv){const S0=PW.S('sparta'),T=!S0.cook?{n:'Kostas',job:'cook',l:['Psst. Are they gone? I ran away.','I never wanted to stab anybody. I want to make soup.','Take me to your plaza. I can do things with an onion.'],end:'A kitchen! Well. A pot. I\'ll take it!'}:pick([{n:'Melpo',job:'hairdresser',l:['Look at those helmets. Nobody wants a haircut any more.','Bring me to your side. You could use me, frankly.'],end:'So many heads!'},{n:'Thanasis',job:'poet',l:['I wrote a poem about the war. They made me march for it.','"War. It is loud. My sandals are too small." Do you like it? Then hide me.'],end:'I shall write about this. It will be long.'},{n:'Dora',job:'plumber',l:['They wanted me to carry a spear. I fix pipes!','You people fight with WATER. I belong with you.'],end:'Who did this plumbing?! I\'ll start at once.'}]),H={u,h,T,t:0,go:0};
+  const E=H.E=man('lite',u,h,(E,dt,C)=>{const me=C.me;if(!H.go){if(me&&wzDist(me,E.p)<14)look(E,me,dt);if((H.k=(H.k||3)-dt)<0&&me&&wzDist(me,E.p)<26){H.k=rnd(8,5);wzGo(E,'cheer',1.1);WZ.say=0;wzSay(E,pick(['Psst!','Over here!','Don\'t squirt!']));}return 0;}if(H.done){look(E,me||E.p,dt);return 0;}if(!me)return 0;const d=wzDist(E.p,me);if(d>40&&!C.ign){H.lost=(H.lost||0)+dt;}else H.lost=0;return d>2.4?goTo(E,wzAt(me,fp.f,1.2,-1.6),d>8?6.6:d>4?4.6:2.6,dt):(look(E,me,dt),0);});E.nm=T.n;
+  spot(H,{id:'hap',at:()=>P3(E.p,1.3),r:2.6,t:T.n,a:'Talk',on:()=>WZH.h===H&&!H.go,use(){PW.say('hap_'+T.n,T.n,T.l,[['Come with me',()=>{H.go=1;H.ch=5;wzSay(E,'Lead the way!');}],['Not now',null]],{pitch:300});}});return H;},
+ tick(H,dt,me,C){H.t+=dt;const E=H.E;if(E.gone)return 1;if(!H.go)return H.t>240;if(H.done)return(H.e=(H.e||0)+dt)>5;if(H.lost>12){toast(H.T.n+' lost you and went home');return 1;}if(!me||!C.out&&wzDist(me,spDir())>SP_SAFE_R)return 0;
+  if((H.ch-=dt)<0&&(H.cn||0)<2){H.cn=(H.cn||0)+1;H.ch=24;const at=wzAt(me,fp.f,rnd(8,-8),-26);if(waterDist(at)>1&&wzDist(at,spDir())>SP_SAFE_R+10){const Q=wzSquad({at,roles:H.cn>1?['hop','swd','hop']:['hop','hop','lite'],lv:H.lv,mode:'patrol',r:8});wzAlert(Q,Q.m[0]);WZ.say=0;wzSay(Q.m[0],pick([`${H.T.n}! Come back!`,'You still have my ladle!','There\'s the deserter!']));}}
+  const home=wzDist(E.p,spDir())<SP_SAFE_R-1||WF.P.some((P,i)=>i<7&&P.d&&wzMine(i)&&wzDist(P.d,E.p)<P.r-4);if(home){H.done=1;const p=pay(7,1.2);PW.give(p,'sparta',P3(E.p,2));PW.count('sparta','saved');PW.found('sparta','h_cook');WZ.say=0;wzGo(E,'cheer',3);wzSay(E,H.T.end);PW.card({t:H.T.n+' · '+H.T.job,n:'Safe!',gets:[...gets(p),...(H.T.job==='cook'?['Hot stew on the plaza']:[])],ic:IC.cook});if(H.T.job==='cook'){PW.S('sparta').cook=1;PW.save();setTimeout(()=>{if(SP.live)cook();},5200);}}return 0;},
+ marks:H=>H.go&&!H.done?[{at:P3(H.E.p,2.5)},{at:P3(spDir(),5),home:1}]:H.done?[]:[{at:P3(H.E.p,2.5)}],near:H=>H.go&&!H.done?{t:H.T.n,s:'Bring '+(H.T.n==='Melpo'||H.T.n==='Dora'?'her':'him')+' to the plaza'}:null,off(H){rm([H.E]);}},
+/* ================= the duel ================= */
+{id:'duel',w:2,ic:'duel',r:2,make(u,h,lv){const N=pick(['Big Aris','Quick Dimos','Leonidas Junior','Iron Zoe']),H={u,h,N,t:0,W:[],st:0};for(let i=0;i<5;i++){const a=(i-2)*.55+Math.PI,at=wzAt(u,h,S(a)*7.5,CS(a)*7.5);H.W.push(man(pick(['hop','vet','swd','bow']),at,u.clone().sub(at),(E,dt)=>{look(E,H.E&&!H.E.gone?H.E.p:u,dt,4);if(E.st==='idle'&&Math.random()<dt*(H.st===1?.35:.05)){wzGo(E,'cheer',rnd(1.8,.9));wzSay(E,pick(H.st===1?['Get \'em!','Ooooh!','My money\'s on the wet one!','Mind the plume!']:['He\'s been waiting all day.','Man to man!']),.5);}return 0;},{post:1}));}
+  H.E=man('cap',u,h,(E,dt,C)=>{if(C.me)look(E,C.me,dt);return 0;},{post:1});spot(H,{id:'hap',at:()=>P3(H.E.p,1.3),r:2.8,t:N,a:'Talk',on:()=>WZH.h===H&&!H.st,use(){PW.say('hap_duel',N,[pick(['You. Me. Nobody else.','They say you are good. They say a lot of things.']),'My friends only watch. On my word as a soldier.'],[['Come on then',()=>{const p=H.E.p.clone(),f=H.E.h.clone();rm([H.E]);const Q=H.Q=wzSquad({at:p,roles:['cap'],lv:H.lv+1,mode:'patrol',r:6,h:f,call:0}),E=H.E=Q.m[0];E.hp=E.maxHp=E.maxHp*1.7;E.nm=N;H.st=1;snd(null,'impact-deep-hard',.8,.9);snd(null,'bol-crowd',.35,1);PW.card({t:'Duel',n:N,ic:IC.duel,secs:2.4});wzAlert(Q,E,1);}],['Not today',null]],{pitch:110});}});return H;},
+ tick(H,dt,me,C){H.t+=dt;if(!H.st)return H.t>240;if(H.st===2)return(H.e=(H.e||0)+dt)>8;if(VIT.down||me&&wzDist(me,H.u)>38){H.st=2;WZ.say=0;wzSay(H.W[0],'That\'s that, then!');if(H.Q)wzDisband(H.Q);bye(H.W);H.W=[];return 0;}if(H.E.dead){H.st=2;const p=pay(5,1.2);PW.give(p,'sparta',P3(H.E.p,2));PW.count('sparta','duels');PW.found('sparta','h_duel');snd(null,'bol-cheer',.6);PW.card({t:'Duel',n:'You win!',gets:gets(p),ic:IC.duel});bye(H.W);H.W=[];}return 0;},
+ marks:H=>H.st===2?[]:[{at:P3(H.E.p,2.7),pr:H.st?1-H.E.hp/H.E.maxHp:undefined}],near:H=>H.st===1?{t:H.N,pr:Math.max(0,H.E.hp/H.E.maxHp)}:null,off(H){rm(H.W);if(H.Q)wzDisband(H.Q);else rm([H.E]);}},
+/* ================= the truce ================= a pitch of 14 x 22 m, +z their goal. The ball: p a direction, v metres a second, y its height */
+{id:'match',w:2,ic:'match',r:16,big:1,make(u,h,lv){for(const Q of[...WZ.Q])if(Q.reg==null&&!Q.hap&&Q.mode!=='fight'&&wzDist(Q.p,u)<48)wzDisband(Q);const X=V().crossVectors(h,u).normalize(),H={u,h,X,t:0,st:0,a:0,b:0,P:[],b0:{p:u.clone(),v:V(),y:.24,vy:0,s:V(1,0,0),q:new THREE.Quaternion()}};
+  const mk=(team,role,x,z)=>{const E=man(role,wzAt(u,h,x,z),h.clone().multiplyScalar(team?-1:1),(E,dt,C)=>play(H,E,dt,C));E.tm=team;E.hx=x;E.hz=z;E.kt=0;H.P.push(E);return E;};mk(0,'rec',-3.4,-3);mk(0,'rec',2.6,-7);mk(1,'hop',-3,3);H.cap=mk(1,'cap',2.4,4);mk(1,'lite',0,8);
+  spot(H,{id:'hap',at:()=>P3(H.cap.p,1.3),r:2.8,t:'Captain Halftime',a:'Talk',on:()=>WZH.h===H&&!H.st,use(){PW.say('hap_match','Captain Halftime',['Truce! Look, no spears. Well, one. We lean on it.','We are playing football and your side is one short. First to three.'],[['I\'m in',()=>{H.st=1;H.t=0;H.k=2.2;kick0(H);snd(null,'gd-whistle',.6);PW.card({t:'Truce',n:'First to three',ic:IC.match,secs:2.4});}],['Not now',null]],{pitch:140});}});return H;},
+ tick(H,dt,me,C){H.t+=dt;/* lines, goals, ball */for(let i=-3;i<=3;i++)for(const s of[11,-11,0])puts('hChalk',wzAt(H.u,H.h,i*2,s),H.h,.012);for(let i=-5;i<5;i++)for(const s of[7,-7])puts('hChalk',wzAt(H.u,H.h,s,i*2+1),H.X,.012);for(const s of[1,-1])puts('hGoal',wzAt(H.u,H.h,0,s*11),H.h.clone().multiplyScalar(-s),0);
+  const b=H.b0;if(H.st===1){if(H.k>0)H.k-=dt;else ball(H,dt,me);if(H.t>240||VIT.down||me&&wzDist(me,H.u)>40)end(H);}_a.copy(b.p).multiplyScalar(R+Math.max(0,groundH(b.p))+b.y);_m.compose(_a,b.q,_s.set(1,1,1));wzPut('hFoot',_m);
+  if(H.st===2)return(H.e=(H.e||0)+dt)>12;return!H.st&&H.t>260;},
+ marks:H=>H.st===1?[{at:P3(H.b0.p,H.b0.y+.9)}]:H.st?[]:[{at:P3(H.cap.p,2.7)}],near:H=>H.st===1?{t:`You ${H.a} : ${H.b} Them`,s:'Run into the ball'}:H.st?null:{t:'Truce',s:'They want a game'},off(H){rm(H.P);}}];
+/* ---- football ---- */
+const loc=(H,p)=>[Math.asin(Math.max(-1,Math.min(1,p.dot(H.X))))*R,Math.asin(Math.max(-1,Math.min(1,p.dot(H.h))))*R];
+const kick0=H=>{const b=H.b0;b.p.copy(H.u);b.v.set(0,0,0);b.y=.24;b.vy=0;H.k=Math.max(H.k||0,1.4);};
+const hit=(H,dir,sp,up)=>{const b=H.b0;b.v.copy(dir).addScaledVector(b.p,-dir.dot(b.p)).normalize().multiplyScalar(sp);b.vy=up;b.y=Math.max(b.y,.25);snd(P3(b.p),'impact-medium-soft',.5,1.5,50);};
+const play=(H,E,dt,C)=>{const b=H.b0;E.kt-=dt;if(H.st!==1||H.k>0){const to=wzAt(H.u,H.h,E.hx,E.hz);const s=goTo(E,to,3,dt,.5);if(!s)look(E,H.st?b.p:C.me||b.p,dt);if(!H.st&&E.st==='idle'&&Math.random()<dt*.06){wzGo(E,'cheer',1.2);wzSay(E,pick(['Truce! Truce!','Who has the ball?','Offside! What is offside?']),.6);}return s;}
+  if(E.st!=='idle')return 0;let d=wzDist(E.p,b.p),first=true;for(const F of H.P)if(F!==E&&F.tm===E.tm&&wzDist(F.p,b.p)<d)first=false;const s=E.tm?-1:1,g=wzAt(H.u,H.h,0,s*11);
+  if(first){wzToward(b.p,g,_b);const to=wzAt(b.p,_b.clone(),0,-.5);if(d<.85&&b.y<1&&E.kt<0){E.kt=.9;const w=_b.clone().applyAxisAngle(b.p,rnd(.45,-.45)*(E.tm?1.6:1.7));const far=wzDist(b.p,g);hit(H,w,E.tm?rnd(7,4.5):rnd(7,4.5),far<12?rnd(2.4,.4):rnd(3,1));if(Math.random()<.2)wzSay(E,pick(['Mine!','Hup!','Pass! To whom? Anyone!']),1);return 2;}return goTo(E,d<1.4?b.p:to,E.tm?3.9:3.7,dt,.1);}
+  /* the others keep between the ball and their own goal */const[x,z]=loc(H,b.p),to=wzAt(H.u,H.h,E.hx*.6+x*.4,E.hz*.55+z*.45-s*2);return goTo(E,to,3.4,dt,.6);};
+const ball=(H,dt,me)=>{const b=H.b0,sp=b.v.length();if(me&&(H.mk=(H.mk||0)-dt)<0&&wzDist(me,b.p)<.95&&Math.abs((fp.y||0)-b.y)<1.2){const v=WZ.C.vel.length();if(v>.8){H.mk=.35;H.me=(H.me||0)+1;hit(H,_c.copy(fp.f),Math.min(13,3.5+v*1.25),v>4?2.6:1);}}
+  b.p.addScaledVector(b.v,dt/R).normalize();b.v.addScaledVector(b.p,-b.v.dot(b.p)).multiplyScalar(Math.exp(-dt*(b.y<.3?.85:.15)));b.vy-=13*dt;b.y+=b.vy*dt;if(b.y<.24){b.y=.24;b.vy=b.vy<-1.4?-b.vy*.55:0;if(b.vy)snd(P3(b.p),'impact-light-soft',.3,1.4,40);}if(sp>.05){_x.crossVectors(b.p,b.v).normalize();b.q.premultiply(new THREE.Quaternion().setFromAxisAngle(_x,sp*dt/.24));}
+  const[x,z]=loc(H,b.p),az=Math.abs(z);if(az>11&&Math.abs(x)<1.7&&b.y<1.85){const us=z>0;if(us)H.a++;else H.b++;snd(null,us?'bol-cheer':'bol-laugh2',.6);snd(null,'gd-whistle',.5,1.1);PW.float(P3(b.p,2),'GOAL!',us?'#ffd84a':'#fff');for(const E of H.P)if(E.tm===(us?0:1))wzGo(E,'cheer',1.8);if(H.a>=3||H.b>=3)return end(H);H.k=2.4;setTimeout(()=>{if(H.st===1)kick0(H);},900);return;}
+  if(Math.abs(x)>7&&b.v.dot(H.X)*x>0)b.v.addScaledVector(H.X,-1.7*b.v.dot(H.X));if(az>11&&b.v.dot(H.h)*z>0)b.v.addScaledVector(H.h,-1.7*b.v.dot(H.h));};
+const end=H=>{if(H.st===2)return;H.st=2;snd(null,'gd-whistle',.7,.8);const w=H.a>H.b,p=pay(w?7:2.5),G=(H.me||0)>2;if(G){PW.give(p,'sparta',P3(H.b0.p,2));PW.count('sparta','matches');PW.found('sparta','h_match');}PW.card({t:`${H.a} : ${H.b}`,n:w?'You win!':H.a===H.b?'A draw':'They win',sub:'Back to the war, then',gets:G?gets(p):[],ic:IC.match,big:w});for(const E of H.P)wzGo(E,'cheer',2.4);setTimeout(()=>{if(WZH.h===H){WZ.say=0;wzSay(H.cap,pick(['Good game! See you at the front.','Same time tomorrow?','Best war ever!']));bye(H.P);H.P=[];}},2600);};
+/* ================= the cook on the plaza ================= */
+const cook=()=>{const S0=PW.S('sparta');if(!S0.cook||!WF.hd||SP.list.some(E=>E.ck1&&!E.gone))return;const d=WF.hd,h=WF.hh,at=wzAt(d,h,-6.2,-6.6),pot=wzAt(d,h,-5.4,-5.8),E=man('rec',at,pot.clone().sub(at),(E,dt)=>{if(E.st==='idle'&&Math.random()<dt*.05)wzSay(E,pick(['More salt!','Who took my ladle?','Soup\'s up!']),.5);return 0;},{post:1});E.ck1=1;E.nm='Kostas';WZH.pot=pot;
+  PW.spot('sparta',{id:'f_cook',at:()=>P3(pot,.9),r:2.6,t:'Kostas',a:'Hot stew',use(){if(!PW.every('sparta','stew',180))return PW.say('wz_cook','Kostas',pick(['It has to simmer. Three minutes. You can\'t rush an onion.','Patience! Art!']),null,{pitch:300});foodFill('stew_wz',45);heal(hpMax());WZG.tank=wzMax();snd(null,'bol-sip',.5);PW.say('wz_cook','Kostas',pick(['Today: onion. Yesterday: onion. Tomorrow I\'m thinking onion.','Careful, it\'s hot. And it\'s soup. Mostly.','A soldier cried over my soup once. It was the onion.']),null,{pitch:300});}});};
+{const n0=wzPlacesNew;wzPlacesNew=window.wzPlacesNew=P=>{WZH.h=null;WZH.t=rnd(80,45);WZH.pot=null;n0(P);cook();PW.mark('sparta',()=>{const H=WZH.h;if(!H||WF.m||WF.arena||WF.fly||!fp)return null;return H.K.marks(H).map(m=>({at:m.at,ic:m.home?wzIc('home'):IC[H.K.ic],pr:m.pr,edge:m.home||H.go||H.st===1?1:0,far:m.home?1e9:95,t:m.home?'Plaza':''}));});};}
+/* ================= when ================= */
+const quit=()=>{const H=WZH.h;if(!H)return;WZH.h=null;for(const s of H.sp||[])s.off();if(H.K.off)H.K.off(H);if(H.hud)PW.hud(null);};
+const place=(K,me,near)=>{const f=wzF(),N=WF.P[Math.min(8,f.t)],dir=V();if(N&&N.d&&!near)wzToward(me,N.d,dir);else dir.copy(fp.f).addScaledVector(me,-fp.f.dot(me)).normalize();if(dir.lengthSq()<.5)dir.copy(fp.f);for(let k=0;k<40;k++){const u=wzAt(me,dir,rnd(9+k*.6,-9-k*.6),near?(K.big?14:9):rnd(48,34)+(K.big?8:0));if(waterDist(u)<(K.big?15:5)||WF.P.some(P=>P.d&&wzDist(P.d,u)<P.r+(K.big?20:10))||wzDist(u,spDir())<SP_SAFE_R+(K.big?24:14))continue;const h=wzToward(u,me,_c)&&_c.clone();for(let j=0;j<(K.big?6:1);j++){const g=h.clone().applyAxisAngle(u,j*.5);if(K.big?flat(u,g,7,11):!(fpBlocked(u,0)>0))return[u,g];}}return null;};
+const begin=(K,me,near)=>{const q=place(K,me,near);if(!q)return false;quit();const lv=Math.max(1,wzPlaceLv(Math.min(8,wzF().t))-1),H=K.make(q[0],q[1],lv);H.K=K;H.lv=lv;WZH.h=H;WZH.last=K.id;return true;};
+window.wzHapDev=id=>begin(HAP.find(k=>k.id===id),fp.p.clone(),1)?WZH.h.K.id:'no room';
+{const f0=wzFrontTick;wzFrontTick=function(dt,me,C){f0(dt,me,C);if(WZH.pot&&wzDist(WZH.pot,C.cam)<90)puts('hPot',WZH.pot,WF.hh);const H=WZH.h;
+  if(H){if(!H.K)return;let o=0;try{o=H.K.tick(H,dt,me,C);}catch(e){console.error(e);o=1;}const far=me&&wzDist(me,H.u)>135&&!H.go;if(o||far){quit();WZH.t=rnd(210,130);return;}
+    if(!WF.m&&!WF.arena){const n=me&&wzDist(me,H.u)<40||H.go?H.K.near(H):null;if(n){PW.hud(n);H.hud=1;}else if(H.hud){PW.hud(null);H.hud=0;}}else H.hud=0;return;}
+  if(!me||!C.out||WF.m||WF.arena||WF.fly||SP.fight||WZ.fight||wzF().t<1||wzDist(me,spDir())<SP_SAFE_R+6)return;if((WZH.t-=dt)>0)return;WZH.t=12;const eve=LIT.dayK<.6,L=HAP.filter(k=>k.id!==WZH.last&&!(wzF().pe&&k.id!=='match')).flatMap(k=>Array(k.w+(k.id==='match'&&eve?3:0)).fill(k));const K=pick(L);if(K)begin(K,me);};}
+{const o0=wzFrontOff;wzFrontOff=window.wzFrontOff=()=>{WZH.h=null;WZH.pot=null;o0();};}
+PW.def('sparta',{stats:[{t:'Deserters saved',key:'saved'},{t:'Duels won',key:'duels'},{t:'Football matches',key:'matches'}],album:[['Special delivery','h_drop','drop'],['Onion soup','h_cook','cook'],['Man to man','h_duel','duel'],['Truce','h_match','match']].map(q=>({n:q[0],id:q[1],ic:()=>IC[q[2]],g:'On the way'})),sets:{'On the way':{cr:15000,pts:500}}});
 }
 /* ---------- Mining facilities (13g): a rocky 140 m planet with natural ground, an open pit and a real cave system under it ----------
    The ground. st.mine.seed makes everything: mineRaw(n) is the height (metres over the plain) at a direction, from noise the way land
@@ -30370,7 +30487,7 @@ function opMusicCut(){try{if(MMUS.on){const t=actx.currentTime,g=MMUS.g.gain;g.c
 /* Little climbs out by himself and drops into the sea beside the rocket */
 function openingOut(){const I=intro,cp=camera.position.clone(),f=I.e[0].clone();endIntro({f,quiet:true});const o=rocketObj(),mdl=o&&o.o&&o.o.getObjectByName('Hull')?.parent;
   if(!mdl||!TOON.tpl||!fp){openingHint();return;}o.o.userData.anim&&o.o.userData.anim(clock.elapsedTime);o.o.updateMatrixWorld(true);startClimbOut(mdl,{wet:true,then:openingHint});fp.dive.cp=cp;}
-function openingHint(){toast('Swim to shore · then gather a stick, a small rock and leaves with right click',true,6500);}
+function openingHint(){toast('Swim to shore · W, and look where you want to go',true,6500);}
 
 /* ================= the thought bubble ================= */
 const OPB={W:3.05,H:2.02};/* its size in its own units; Little's parents are about 1.4 tall in there */
@@ -43763,7 +43880,7 @@ addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#facPan
 function mcfMachTick(dt){MCFX.pt=(MCFX.pt||0)+dt;if(MCFX.pt<.25)return;const d=MCFX.pt;MCFX.pt=0;mcfPower(d);mcfLook(d);MCFX.pr=(MCFX.pr||0)+d;if(FAC.open&&MCFX.pn===FAC.open&&MCFX.pr>1&&MCM[FAC.open.rec.type]&&!$('facPanel').hidden&&!$('facPanel').matches(':active')){MCFX.pr=0;const el=$('facPanel'),y=el.scrollTop;mcfPanel(FAC.open,el);el.scrollTop=y;}}
 /* a motor is wound without a menu */{const o0=facOpen;facOpen=function(N){if(N.kind==='spr')return mcfWindUp(N);return o0(N);};}
 /* the machines light up the works at night: fire, sparks, lamps (13e's lamp pool: the number of lights stays the same) */
-Object.assign(LIT_LAMP,{msmelt:[0xffa050,7,8,2.7,1],mcoil:[0x9fd8ff,9,11,3,1],msteam:[0xffa050,6,8,2.6,1],mgate:[0xffc27a,5,7.5,2.6],mship:[0xffd49a,6,9,2.4],mbench:[0xffd49a,3,5.5,1.6],mextr:[0xffc27a,5,8,2.4]});
+Object.assign(LIT_LAMP,{msmelt:[0xffa050,7,8,2.7,1],mcoil:[0x9fd8ff,9,11,3,1],msteam:[0xffa050,6,8,2.6,1],mgate:[0xffc27a,5,7.5,2.6],mship:[0xffd49a,6,9,2.4],mbench:[0xffd49a,3,5.5,1.6],mpress:[0xffd08a,3,6,2.2],massem:[0xffd08a,3,6,2.2],mrefine:[0xffe0a0,2.2,6,2.8],mextr:[0xffc27a,5,8,2.4]});
 /* ---------- the factory of Mecharis 3: the works, the deposits, what brings the ore in (13r5b) ----------
    One lot, 'mcw', 24×24 tiles on the works, cut into 3×3 plots of 8×8 (number = row*3+column). You build only on plots you own (mcfS().own): lotFits says no at once, mcfCheck puts back whatever got through (as the store does). The ground under it is made flat here (mecRaw wrapped).
    Deposits: MCFD[id] = {g good, q what an extractor digs a minute, d where}, four to each of the six fields. ex[id] = {oc} an extractor stands there. ln[] = overland belts {id, n from which deposit, to: 'g:'+gid of an Intake | 'x:'+another deposit's id, P: the corners walked, f: 1 it has arrived once}.
@@ -67589,7 +67706,8 @@ A('nodachi','neon','Neon',{map:{cloth:P('glow','#35e8ff',1,.2),hide:P('enamel','
 }
 /* ---------- putting down cars and road things without a fight ----------
    def.weeds = flowers, sticks and pebbles don't stop it: freeOk(…,weeds) (04) lets it stand there and weedsOut(rec) (called where a thing is put down, 06) takes them away in the same undo step.
-   Any thing that can't stand somewhere out in the open says why beside the mouse (whyNot → walTag, 12wa5), not only after a click. */
+   Any thing that can't stand somewhere out in the open says why beside the mouse (whyNot → walTag, 12wa5), not only after a click.
+   House → Road starts with the road itself (Road, Crossing, Parking bays): the path tool (12w8) with that paint in hand. */
 var weedsOut;
 {
 for(const id of['beetle','racestart','racegate','racecone','carramp','roadsign','roadlight','roadblock'])if(ITEM_BY[id])ITEM_BY[id].weeds=1;
@@ -67603,6 +67721,11 @@ const whyNot=()=>{const def=ITEM_BY[itemType],me=moving?.key;if(!def)return'';
  for(const k in state.items){const it=state.items[k];if(it.lot||it.y||k===me||ITEM_BY[it.type]?.over||def.weeds&&WEEDS.has(it.type))continue;const q=r+radRec(it)-.05-v.set(it.p[0],it.p[1],it.p[2]).distanceTo(hover.dir)*R;if(q>bd){bd=q;b=it;}}
  if(b)return`${NAME[b.type]||ITEM_BY[b.type]?.name||'Something'} is in the way`;if(waterDist(hover.dir)<=r*.6)return'Too close to the water';return'A lot is in the way';};
 const u0=updateHover;let k0='',s0='';updateHover=function(){u0.apply(this,arguments);if(tool!=='item'||!hover||!hover.free||!hover.bad||fp){k0='';return;}if(k0!==hoverKey){k0=hoverKey;s0=whyNot();}if(s0)walTag(s0,1);};
+/* ---- the road itself where one looks for it ---- */
+const IC={},icon=k=>IC[k]||(IC[k]=cv(128,128,(x,w,h)=>{x.drawImage(grassTex.image,0,0,w,h);x.fillStyle='#1b1720';x.fillRect(22,0,84,h);x.fillStyle='#cfc8ba';x.fillRect(26,0,76,h);x.fillStyle='#1b1720';x.fillRect(33,0,62,h);x.fillStyle='#45434b';x.fillRect(35,0,58,h);x.fillStyle='#f4efe2';
+ if(k==='road')for(const y of[-12,38,88])x.fillRect(61,y,6,30);else if(k==='zebra')for(let i=0;i<4;i++)x.fillRect(39+i*14,38,8,52);else for(const y of[18,64,110])x.fillRect(35,y-3,58,6);}).toDataURL());
+const l0=beltList;beltList=function(){const L=l0.apply(this,arguments);if(BELT.cat==='house'&&BELT.room==='road'&&!BELT.sub&&BELT.view==='cat')L.unshift(...['road','zebra','bays'].map(k=>({key:'paint:'+k,act:'paint:'+k,name:PATH_BY[k].name,price:'Free',sub:'Painted',icon:icon(k),on:tool==='path'&&PB.m===k})));return L;};
+const d0=doAct;doAct=function(a){if(typeof a!=='string'||!a.startsWith('paint:'))return d0.apply(this,arguments);const k=a.slice(6);if(tool==='path'&&PB.m===k){setTool('look');return;}setTool('path');pathTick(0);$('pathPan')?.querySelector(`[data-pt="${k}"]`)?.click();canvas.focus();renderTray();};
 }
 /* ---------- Little at the wheel (the car: 13zx-car, driving it: 13zy-car-drive, getting in and out: 13zy-car-inout, sounds: 13zy-car-sound) ----------
    Everything here is told in the car's own frame (13zx-car: metres, +x its left, +y up, +z ahead), so it rides along with the car whatever that does.
@@ -68030,7 +68153,7 @@ const bit=(p,v,k,s)=>{if(!BT.m){BT.m=new THREE.InstancedMesh(new THREE.Icosahedr
 const btTick=dt=>{if(!BT.m)return;let n=0;for(const o of BT.p){if(o.a>=o.l)continue;o.a+=dt;if(o.a>=o.l)continue;_a.copy(o.p).normalize();o.v.addScaledVector(_a,-11*dt);o.p.addScaledVector(o.v,dt);const u=o.a/o.l,s=o.s*(1-u*u);_mm.compose(o.p,_q.setFromAxisAngle(_a,o.r+o.a*7),_s.set(s,s*.8,s));BT.m.setMatrixAt(n,_mm);BT.m.setColorAt(n,_col.setHex(o.c));n++;}if(!n&&!BT.m.count)return;BT.m.count=n;BT.m.visible=n>0;BT.m.instanceMatrix.needsUpdate=true;if(BT.m.instanceColor)BT.m.instanceColor.needsUpdate=true;};
 const SOFT={sparta:'sand',mining:'sand',store:'hard',noir:'hard',mecharis:'hard',maze:'hard',atlantis:'sand'};
 const ground=()=>{const d=CAR.p;if(CAR.wet>.05||CAR.api.surfAt()-CAR.y>.04)return'wet';if(bridgeAt(d)!=null)return'hard';if(fpGround(d,CAR.y+.1,.36)>Math.max(groundH(d),-1)+.05)return'hard';for(const F of LF.values())if(insideLot(F,d,0))return'hard';
- if(typeof snowAt==='function'&&snowAt(d)>.5)return'snow';const p=pathAtDir(d);if(p&&p.D>0){const m=PATH_M[(PMAP.C[p.i]?.mat||0)&15]||{};return /dirt|bark|sand/.test(m.id||'')?'sand':'hard';}return SOFT[state.visit]||(state.theme==='desert'?'hard':'grass');};
+ const p=pathAtDir(d),m=p&&p.D>0?PATH_M[(PMAP.C[p.i]?.mat||0)&15]||{}:null;/* a road is kept clear of snow (02z: pRd) */if(m&&m.mk&&p.D>.4)return'hard';if(typeof snowAt==='function'&&snowAt(d)>.5)return'snow';if(m){return /dirt|bark|sand/.test(m.id||'')?'sand':'hard';}return SOFT[state.visit]||(state.theme==='desert'?'hard':'grass');};
 let bn=0;const dust=dt=>{if((GND.t-=dt)<0){GND.t=.12;GND.k=CAR.api.near(ground);}const k=GND.k,A=CAR.api,sp=Math.hypot(CAR.v,CAR.u);if(CAR.on4<2||sp<1.2||k==='hard'&&!(typeof WX!=='undefined'&&WX.on&&WX.wet>.35&&sp>5))return;const kk=k==='hard'?'wet':k,sl=Math.max(CAR.slip,CAR.brk>.8?.5:0,CAR.thr>.8&&CAR.v<3&&CAR.v>0?.6:0);
  bn+=dt*(kk==='wet'?6+sp*3:kk==='snow'?sp*1.6+26*sl:(sp>5?sp*.45:0)+30*sl)*(k==='hard'?.5:1);let n=0;while(bn>=1&&n++<4){bn--;const i=kk==='wet'&&Math.random()<.4?(Math.random()<.5?0:1):Math.random()<.5?2:3,s=i%2?-1:1;A.wheel(i,_a);_a.multiplyScalar(R+Math.max(CAR.y,A.surfAt()>CAR.y-.4&&kk==='wet'?A.surfAt():-9)+.06);
   _d.copy(A.F).multiplyScalar(-CAR.v*(.05+.22*Math.random())).addScaledVector(A.X,s*(kk==='wet'?1.6+sp*.12:.5)*Math.random()+CAR.u*.35).addScaledVector(A.U,1+Math.random()*(1.2+sp*.13));bit(_a,_d,kk,(kk==='snow'?.075:kk==='wet'?.055:.07)*(.6+.8*Math.random()));}if(n>4)bn=0;};
