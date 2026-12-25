@@ -22,7 +22,7 @@ Object.assign(BUFF_ART,{fcrisp:'<circle cx="11" cy="11" r="6.500"/><circle cx="1
  ftiger:'<path d="M6 11 5 5l5 2.500h8L23 5l-1 6c2 8-3 12-8 12S4 19 6 11Z"/><path d="M10.500 13.500h.1M17.500 13.500h.1M12.500 18l1.500 1 1.500-1M14 7.500v3" stroke-width="2.400" fill="none"/>',
  fsea:'<path d="M4 13h20c0 6-4 10-10 10S4 19 4 13Z"/><path d="M8 13c2-6 8-7 12-3l3-2-1 5" /><path d="M9 18h6" fill="none"/>',fseco:'<path d="M4 18h20l-3 5H7Z"/><path d="M6 18c0-7 8-7 8 0M14 18c0-10 9-8 8 0" /><path d="M11 6.500c-1.200-1.500 1.200-2.500 0-4M17 6.500c-1.200-1.500 1.200-2.500 0-4" fill="none"/>'});
 const LEARN={},pic=d=>`<img class="icf" src="${ASSET.uri('ds_'+d)}" alt="" draggable="false">`;
-for(const d in HOM){const k=HOM[d];LEARN[k]=d;if(!NEW[k])continue;const P=NEW[k];RSP.as[k]=d;ICON[k]=pic(d);INV.push([k,P.n]);HOT_ORDER.push(k);profile.res[k]=profile.res[k]||0;RESN[k]=P.n.toLowerCase();ITEM_WORTH[k]=P.worth;KC_OF[k]='oven';USE[k]={dur:PLATE_DUR,at:PLATE_BITE[2],n:P.n};
+for(const d in HOM){const k=HOM[d];LEARN[k]=d;if(!NEW[k])continue;const P=NEW[k];RSP.as[k]=d;ICON[k]=pic(d);if(!ASSET.here('ds_'+d))ASSET.when('ds_'+d,()=>{ICON[k]=pic(d);});INV.push([k,P.n]);HOT_ORDER.push(k);profile.res[k]=profile.res[k]||0;RESN[k]=P.n.toLowerCase();ITEM_WORTH[k]=P.worth;KC_OF[k]='oven';USE[k]={dur:PLATE_DUR,at:PLATE_BITE[2],n:P.n};
  RECIPES.push({id:k,name:P.n,quick:1,sec:'food',learn:d,need:P.need,note:'A plate of '+P.n});}
 FR_KS=null;
 BRC.known=d=>CREATIVE||!!(BRC.S().rcp||{})[d];BRC.home=k=>!!LEARN[k]&&BRC.known(LEARN[k]);

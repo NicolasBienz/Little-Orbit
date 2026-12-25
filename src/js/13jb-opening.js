@@ -25,7 +25,7 @@ function opWords(dt){const Q=intro.op.line;if(!Q)return;Q.t+=dt;const n=Math.min
 /* ---- the asteroid ---- */
 let OP_AST=null;
 loadModel('asteroid','asteroid.json',sc=>{sc.updateMatrixWorld(true);OP_AST={};sc.traverse(o=>{if(!o.isMesh)return;const g=floatGeo(o.geometry.clone());g.applyMatrix4(o.matrixWorld);g.computeVertexNormals();OP_AST[/Chunk/.test(o.name)||/Chunk/.test(o.parent&&o.parent.name)?'chunk':'big']=g;});});
-function opRockMat(){if(OP_AST.mat)return OP_AST.mat;const L=(n,c)=>{const t=new THREE.TextureLoader().load(imgUri(n));t.wrapS=THREE.RepeatWrapping;t.anisotropy=renderer.capabilities.getMaxAnisotropy();if(c)t.colorSpace=THREE.SRGBColorSpace;return t;};
+function opRockMat(){if(OP_AST.mat)return OP_AST.mat;const L=(n,c)=>{const t=new THREE.Texture();ASSET.when(n,u=>{const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;};im.src=u;});t.wrapS=THREE.RepeatWrapping;t.anisotropy=renderer.capabilities.getMaxAnisotropy();if(c)t.colorSpace=THREE.SRGBColorSpace;return t;};
   const m=new THREE.MeshStandardMaterial({map:L('ast_c',1),normalMap:L('ast_n'),normalMapType:THREE.ObjectSpaceNormalMap,roughness:.92,metalness:.04,envMapIntensity:.5});
   /* close up the pictures run out of detail: pits, grit and specks are added from noise worked out on the spot, finer and finer
      (4 sizes, each fading out before it would shimmer), and a cool light round its edge stands it off the black of space */
