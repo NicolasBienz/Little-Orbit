@@ -123,3 +123,5 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - Atlantis: contracts 13m9i: `tpl` + `ATX_WHERE` (where to look), `on:atxChore, end:atxChDone`.
 - Mecharis: speaking tube 13r8f (`MCTB`), golden pieces 13zy-mecharis-golden (`gldDev()`), `MCKIN/MCAT` = kinds of goods a rank asks for, `MCFX.dance` = machines on the beat.
 - The city: 13c8b furniture in houses shows from 8 m; `ncbShell/ncbLotValue` = what a house is worth (`c.nv` 2: once a save).
+- Robots of Cogtown who come home with you: 13zy-robot-home (header = manual; `rbDev('porter'|'hand'|'sweeper'|'lamp'|'courier')`, `rbDev('dusk'|'night'|'day'|'off')`), saved in `PW.S('mecharis').hm`. A new job = a row in `RBJ` and `RBJN`, a little scene = one in `RBSC`. At home they are drawn with a set of their own: anything that uses MCR, MCLIFE or MCSP there must run inside `rbIn(f)`.
+  What they bring is a tenth of what the factory sells at most, all of them together (`N.led`, fed by sales only). `facPrice` uses up the market when asked: for a look at a price take `FAC_GOODS[g].w`. Their charging place 'mcnest' (13zx-robotnest, five styles) keeps nothing about them.

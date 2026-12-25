@@ -76,7 +76,7 @@ function assign(V){const left=new Map();for(const q of srcs(V))for(const x of q.
  /* nobody of the staff starts on what there's nothing for: he may still make it himself */const c0=rsCan;rsCan=function(V,j,who){if(V===RSL.V&&j.k==='cook'&&!j.rd&&who&&!who.me&&!(poss(j.d.id,RSL.raw||(RSL.raw=larder(rslSave())))>0))return false;return c0(V,j,who);};
  /* a plate that's ready: a waiter fetches it when there's no cook, or he's slow */const f0=rstFind;rstFind=function(V,who,K){const j=f0(V,who,K);if(j||V!==RSL.V||!who||who.role!=='waiter')return j;const ck=V.staff.some(n=>n.role==='cook');let b=null;for(const q of V.jobs)if(q.k==='cook'&&q.rd&&!q.who&&!q.off&&(!ck||V.t-q.t0>5)&&rsCan(V,q,who)&&(!b||q.t0<b.t0))b=q;return b;};}
 /* ================= money ================= */
-function pay(N,n,kind,S=rslSave()){n=Math.round(kind==='tip'&&S.k&&S.k.fr?n*2:n);if(!n)return;const D=S.day;state.credits=Math.max(0,(state.credits||0)+n);if(kind==='tip')D.tips+=n;else{D.takings+=n;S.tot.takings+=n;}bindWallet(state);const e=$('credits');if(e)e.textContent=crFree()?'₵ ∞':'₵ '+fmt(state.credits);
+function pay(N,n,kind,S=rslSave()){n=Math.round((kind==='tip'?S.k&&S.k.fr?2:1:1)*n*(kind==='tip'&&RSL.hello?1.1:1));if(!n)return;const D=S.day;state.credits=Math.max(0,(state.credits||0)+n);if(kind==='tip')D.tips+=n;else{D.takings+=n;S.tot.takings+=n;}bindWallet(state);const e=$('credits');if(e)e.textContent=crFree()?'₵ ∞':'₵ '+fmt(state.credits);
   if(N&&N.p&&n>0&&N.p.distanceTo(camera.position)<16)try{sample('ck-clink',{g:.22,rate:1.5});}catch(e){}RSL.pops&&N&&N.p&&RSL.pops(N.p,n);store();}
 RSL.pay=pay;
 /* ================= the chiva ================= */

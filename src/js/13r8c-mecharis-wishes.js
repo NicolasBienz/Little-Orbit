@@ -18,7 +18,7 @@ const mcwSay=(N,lines,ans,end)=>{mcrFace(N,90);mcrVoice(N,5);PW.say('mec_r'+N.id
 function mcwDone(w,N,k=1,sub=''){const S=mcwS(),i=S.wi.indexOf(w);if(i<0)return;S.wi.splice(i,1);S.wn=(S.wn||0)+1;S.wf[N.name]=(S.wf[N.name]||0)+1;S.wt=mcrRnd(45,90);if(MCWR===w){MCWR=null;PW.hud(null);}N.flags|=MCFL.flower;
   const F=PW.fair('mecharis',MCWK[w.k].min||1),v=w.k==='goods'?w.q*(MCF_GOODS[w.g]?.w||1)*2:0,cr=Math.round((F.cr*k+v)/5)*5,pts=Math.max(5,Math.round(F.pts*k*.8/5)*5),n=S.wn,gift=n%4===0?mcrRare(Math.random,PW.rank('mecharis')):null;
   PW.count('mecharis','wishes');PW.save();mcrSpark(N.p.clone().addScaledVector(_mlU.copy(N.p).normalize(),1.2),16,0xff8a98);mcrBub(N,'heart',2.6);
-  PW.card({t:N.name,n:'Wish fulfilled',sub,ic:MCWI.heart,acc:'#e8a03c',gets:[...(CREATIVE?[]:['₵'+fmt(cr)]),`+${pts} Automator`,...(gift&&!CREATIVE?Object.keys(gift).map(g=>`${gift[g]} ${RESN[g]||g}`):[])]});PW.give({cr,pts,...(gift?{res:gift}:{})},'mecharis',N.p);
+  PW.card({t:N.name,n:'Wish fulfilled',sub,ic:MCWI.heart,acc:'#e8a03c',gets:[...(CREATIVE?[]:['₵'+fmt(cr)]),...(CREATIVE?[]:[`+${pts} Automator`]),...(gift&&!CREATIVE?Object.keys(gift).map(g=>`${gift[g]} ${RESN[g]||g}`):[])]});PW.give({cr,pts,...(gift?{res:gift}:{})},'mecharis',N.p);
   if(typeof mctHeart==='function')mctHeart(n);}
 /* ================= the kinds ================= */
 const mcwGoods=()=>{const r=PW.rank('mecharis');return Object.keys(MCF_GOODS).filter(g=>MCF_GOODS[g].tier&&MCF_GOODS[g].r<=r&&PW.n('mecharis','made_'+g)>0);};
