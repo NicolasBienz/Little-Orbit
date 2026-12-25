@@ -4,6 +4,14 @@ The user's rule since 25 December: few helpers at a time (about three), each one
 Details of every line: `tools/lead/open/<branch>.md` on that branch (what is written, what is missing, how to check it). Sessions that are not named under "Running now" are asleep and stay asleep.
 When a line is done: take it out here, and out of the branch's own file.
 
+
+## Now (25 Dec, 23:15 UTC): artifact 1798240422-80a1 holds the economy, computers, robots at home, tools and house things made of parts
+Not checked yet, first in line:
+- Economy: Maze, War Zone, Atlantis, Lumbra, Inkwell, the city and a whole business over hours not measured; Pip rank 8 not measured again after the cut (reckoned 820, goal 600); mine at ranks 9 and 10; crafting menu and price label under the build belt by eye; small window; older saves than d6bd462 and a Creative save.
+- Computers: buying and placing by mouse, live screens, right click, desk switch, selling, small window (all models looked at: good).
+- Parts as payment: blueprint paste, doors, Creative. Robots: flight home, copying a lot, big machines. Tools: sounds, real mouse, avatars; both drill upgrades give 36 %. Elevator by mouse BAD in bm.py. Reactor lost its style once in Storage.
+- Belts: t25, t28 corrected but not run again; compact panel; blueprint paste of a turned belt.
+
 ## Running now
 
 - **The user's newest wish, top of the list (25 Dec, 15:13 UTC): belts, fabricators, advanced parts** (lead). Word for word:
