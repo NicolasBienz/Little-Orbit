@@ -1811,6 +1811,8 @@ body.flying #pwMk,body.title #pwMk,body.intro #pwMk,body.alscene #pwMk{display:n
 /* short answers side by side, long ones under each other: the panel stays low and doesn't hide who's talking */
 #dlg.pw #dlgCh{flex-direction:row;flex-wrap:wrap}#dlg.pw #dlgCh button{flex:1 1 auto}#subScope{position:fixed;inset:0;z-index:3;pointer-events:none;display:none;background:radial-gradient(circle at 50% 50%,transparent 0 37vmin,#14112b 37.6vmin,#0b0a18 48vmin)}#subScope i,#subScope b{position:absolute;background:#14112bb0}#subScope i{left:50%;top:calc(50% - 37vmin);width:2px;height:74vmin;margin-left:-1px}#subScope b{top:50%;left:calc(50% - 37vmin);height:2px;width:74vmin;margin-top:-1px}
 /* nothing over the big map */body.fp:has(#minimap.big) #bpTip{display:none}
+/* while somebody talks nothing lies over their face */body:has(#dlg:not([hidden])) :is(#pinHud,#pwMk,#bpTip){visibility:hidden}
+#dlg.pw #dlgHint{font:600 15px Fredoka,system-ui,sans-serif;color:#14112b}
 /* ---------- the player's restaurant (13n5f3): marks over the jobs, and its screen ---------- */
 #rstMk{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
 #rstMk .mk{position:absolute;left:0;top:0;width:54px;height:60px;transform-origin:50% 100%}
