@@ -3,7 +3,7 @@
    (home, nhome; one lot a planet, more rooms on that lot count as the one diner: a kitchen of its own, say). The names float over the rooms while building (#rmTags).
    Saved on the lot: state.lots[id].rm = [{x, y (a point in the room, in tiles), n name, d 1 = diner, h how many storeys high the room is: 2, 3, or 9 = open to the sky (none = 1)}]; whatever makes a new record of a lot has to take rm along (resized, shiftLot, growLot below). The room is whatever closed space that point is in now, so walls can be moved.
    rmTri(x,y) → 'i,j,t', the quarter tile (as roomTris, 05) · rmCells(lot,x,y) → Set of them, or null when it's open · rmDiner(lot) → all of the diner's, or null · rmLot() → the lot of this planet's diner · rmMid(set) → its middle, in tiles. Look: z-restaurant.css */
-/* How high a room is (the row Height in its panel): the floors over it go (rmHigh) and don't come by themselves again.
+/* How high a room is (the row Height in its panel): the floors over it go (rmHigh) and don't come by themselves again, and its walls are built up to that height.
    rmVoid(lot,l) → quarter tiles of storey l with nothing over them, or null · rmUnder(lot,l,x,y) → in a room with a ceiling · rmCeil(lot,l) → the tiles that get one */
 var rmVoid,rmUnder,rmCeil,rmHigh;
 var rmTri,rmCells,rmDiner,rmLot,rmMid,rmOpen,rmClose,rmSet,rmPaint,RM_PAN=null;
@@ -25,12 +25,15 @@ rmVoid=(lot,l)=>{const L=state.lots[lot],k='v'+lot+'|'+l;if(!L||!L.rm||!L.rm.som
 rmUnder=(lot,l,x,y)=>{if(!inRoom(lot,l,x,y))return false;const V=rmVoid(lot,l);return !V||!V.has(cvSee(lot,0,x,y));};
 /* a tile that also belongs to a room beside it (round towers) keeps that room's part: floorArc (12wa3) cuts it */
 rmCeil=(lot,l)=>{const V=rmVoid(lot,l),C=roomCells(lot,l);if(!V)return C;const k='V'+lot+'|'+l;let o=roomCache.get(k);if(!o){o=C.filter(([i,j])=>{let n=0;for(let t=0;t<4;t++)if(V.has(i+','+j+','+t))n++;if(!n)return true;if(n===4&&!curvesAt(lot,l).some(c=>c.x0<i+1&&c.x1>i&&c.y0<j+1&&c.y1>j))return false;for(let a=0;a<7;a++)for(let b=0;b<7;b++)if(rmUnder(lot,l,i+.05+a*.15,j+.05+b*.15))return true;return false;});roomCache.set(k,o);}return o;};
-rmHigh=(lot,x,y,h)=>{const S=rmCells(lot,x,y),L0=state.lots[lot],was=L0&&S?(find(lot,S)||{}).h||1:h;if(was===h||!S)return;const all=new Set([...S].map(c=>c.slice(0,c.lastIndexOf(','))));begin();changed();
+rmHigh=(lot,x,y,h)=>{const S=rmCells(lot,x,y),L0=state.lots[lot],was=L0&&S?(find(lot,S)||{}).h||1:h;if(was===h||!S)return;const all=new Set([...S].map(c=>c.slice(0,c.lastIndexOf(','))));
+  /* its walls go up with it, the same as below (not those standing free in it; not for a room open to the sky) */const UP=[];roomCache=new Map();if(h>1&&h<9){const id=roomNr(lot,0,x,y);for(const k of roomWalls(lot,0,id)){const w=state.walls[k],p=wallP(w,.5),e=wallP(w,.52),z=Math.hypot(e[0]-p[0],e[1]-p[1])||1;if([-.12,.12].every(s=>roomNr(lot,0,p[0]-(e[1]-p[1])/z*s,p[1]+(e[0]-p[0])/z*s)===id))continue;for(let l=1;l<Math.min(h,maxLv());l++){if(state.walls[wk(lot,w.i,w.j,w.d||0,l)])continue;const q={...w,l};delete q.bp;delete q.pw;UP.push(q);}}
+    const wd=CREATIVE?0:wallWood(UP);if(wd>matHave('wood'))return toast(`${wallsTxt(UP.length)} need ${wd} wood · you have ${matHave('wood')}`);}
+  begin();changed();if(UP.length){wallsPay(UP);for(const q of UP)state.walls[wk(lot,q.i,q.j,q.d||0,q.l)]=q;}
   const L=state.lots[lot],A=(L.rm||[]).map(m=>({...m}));let m=A.find(m=>S.has(rmTri(m.x,m.y)));if(!m){m={x:+x.toFixed(2),y:+y.toFixed(2)};A.push(m);}if(h>1)m.h=h;else delete m.h;const B=A.filter(q=>q.n||q.d||q.h);if(B.length)L.rm=B;else delete L.rm;roomCache=new Map();
   let n=0,st=0;/* only the storeys that open now: a gallery laid by hand below them stays */for(let l=was;l<Math.min(h,maxLv());l++){const keep=new Set(rmCeil(lot,l-1).map(c=>c.join())),go=new Set([...all].filter(c=>!keep.has(c)));
     for(const c of go){const[i,j]=c.split(','),k=fk(lot,+i,+j,l),f=state.floors[k];if(!f)continue;if(f.bp)bpRefund(f.bp);else state.credits+=priceOf('floors',f);delete state.floors[k];n++;}
     /* what stood on them or hung under them */for(const[k,it]of Object.entries(state.items)){const d=ITEM_BY[it.type],q=it.l||0;if(it.lot!==lot||!d||d.wall||d.roof||isStair(it)||!go.has(Math.floor(it.i)+','+Math.floor(it.j))||!(d.ceil?q===l-1:q===l))continue;const tops=topsOn(k,it);if(it.bp)bpRefund(it.bp);else if(!d.nostash){cropStash(it);stash(it.type,beltUnits(it),it);}delete state.items[k];topsDrop(tops);st++;}}
-  for(let l=0;l<maxLv()-1;l++)if(l+1>=Math.min(was,h))n+=autoRoof([lot],l,all);rebuild();commit();if(st){renderTray();toast(`${st} thing${st>1?'s':''} put in Storage`,true);}};
+  for(let l=0;l<maxLv()-1;l++)if(l+1>=Math.min(was,h))n+=autoRoof([lot],l,all);rebuild();commit();if(UP.length&&!st)toast(`${UP.length} walls built · the room is ${h*3} m high`,true);if(st){renderTray();toast(`${st} thing${st>1?'s':''} put in Storage`,true);}};
 /* ================= a lot's labels go where the lot goes ================= */
 {const z0=resized;resized=function(id,side,k){const r=z0(id,side,k),L=state.lots[id];if(L.rm)r.rec.rm=L.rm.map(m=>({...m}));return r;};
  const s0=shiftLot;shiftLot=function(id,di,dj){const L=state.lots[id];if(L&&L.rm&&(di||dj))L.rm=L.rm.map(m=>({...m,x:m.x+di,y:m.y+dj}));return s0(id,di,dj);};
