@@ -200,7 +200,10 @@ function tableUnder(dir){for(const[k,it]of Object.entries(state.items)){if(it.lo
 function freeOk(dir,r,skip){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||k===skip||ITEM_BY[it.type]?.over)continue;if(dir.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return false;}
   for(const F of LF.values())if(insideLot(F,dir,r*.8))return false;return waterDist(dir)>r*.6;}
 /* bridges: the middle must be over a lake or river, clear of lots and other things */
-function bridgeOk(dir,r){if(waterDist(dir)>-.15)return false;for(const F of LF.values())if(insideLot(F,dir,r))return false;
+var bridgeWhy='';/* 'short' = a road bridge with an end in the water: a car has to get on and off */
+function bridgeEnds(dir,f,type){const B=BR[type];if(!B||!B[4]||!f)return true;const p=dir.clone().normalize(),z=(f.isVector3?f.clone():new V3(...f)).addScaledVector(p,0);z.addScaledVector(p,-z.dot(p)).normalize();const x=new V3().crossVectors(p,z),q=new V3();
+  for(const s of[-1,1])for(const u of[-1,0,1]){const a=s*(B[0]/2+B[3]*.8)/R;q.copy(p).multiplyScalar(Math.cos(a)).addScaledVector(z,Math.sin(a)).addScaledVector(x,u*1.2/R).normalize();if(waterDist(q)<.05)return false;}return true;}
+function bridgeOk(dir,r,f,type){bridgeWhy='';if(waterDist(dir)>-.15)return false;if(!bridgeEnds(dir,f,type)){bridgeWhy='short';return false;}for(const F of LF.values())if(insideLot(F,dir,r))return false;
   for(const it of Object.values(state.items))if(!it.lot&&!it.y&&dir.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return false;return true;}
 /* natural things (trees, rocks, sticks, pebbles that grew there on their own) don't stop a lot: they're cleared away when it's laid */
 const isWild=it=>ITEM_BY[it.type]?.cat==='wild'&&!it.placed&&!it.bp;
