@@ -56,7 +56,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(tool==='paste'){if(!hover?.plan)return;if(hover.plan.bad)return toast(hover.plan.bad==='lock'?`Not unlocked yet: ${clipLocked(clip).slice(0,3).join(', ')}`:hover.plan.bad==='money'?`You need ${clipTxt()} for this`:'Not enough open, dry ground here');applyPaste(hover.plan);hoverKey='~';return;}
   /* the level above the top storey is only for roofs */if(lvl>=maxLv()&&(['wall','floor','door','window','skybridge','connect'].includes(tool)||(tool==='item'&&!ITEM_BY[itemType]?.roof&&!ITEM_BY[itemType]?.chim)))return toast('Only a roof goes up here · go down a level to build');
   const P=pickLot();
-  if(tool==='wall'){if(!P)return toast('Walls go on a lot · lay one with the Lot tool');drag={type:'wall',lot:P.lot,si:cl(Math.round(P.gi),0,P.F.w),sj:cl(Math.round(P.gj),0,P.F.h)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
+  if(tool==='wall'){if(!P)return toast('Walls go on a lot · lay one with the Lot tool');{const q=wallPt(P);drag={type:'wall',lot:P.lot,si:q[0],sj:q[1]};}drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
   else if(tool==='level'){lvDown(P);}
   else if(tool==='roof'){if(!P)return toast('Roofs go on a lot · point at a building');drag={type:'roof',lot:P.lot,si:cl(Math.floor(P.gi),0,P.F.w-1),sj:cl(Math.floor(P.gj),0,P.F.h-1)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
   else if(tool==='floor'){if(!P)return toast('Floors go on a lot · lay one with the Lot tool');drag={type:'floor',lot:P.lot,si:cl(Math.floor(P.gi),0,P.F.w-1),sj:cl(Math.floor(P.gj),0,P.F.h-1)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
