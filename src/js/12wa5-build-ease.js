@@ -7,7 +7,7 @@
 var EASE={at:null,sg:null,sk:'',tag:null},PGH={clip:null,L:null,it:null,done:0};
 /* ---- quiet after placing ---- */
 {const c0=commit;commit=function(){if(!fp&&pointer&&tool!=='pick'&&tool!=='look')EASE.at={x:pointer.x,y:pointer.y};return c0.apply(this,arguments);};
- const u0=updateHover;updateHover=function(){const D=EASE.gw;u0.apply(this,arguments);if(drag?.type!=='wall'){walTag();if(D){/* the pieces shown while drawing aren't needed any more */EASE.gw=null;for(const g of D.values()){g.removeFromParent();g.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});}}}else EASE.gw=drag.gw;let v=true;const a=EASE.at;if(a){if(fp||!pointer||Math.hypot(pointer.x-a.x,pointer.y-a.y)>14)EASE.at=null;else if(hover?(hover.bad||hover.why||hover.plan&&hover.plan.bad):tool==='door'||tool==='window')v=false;}ghost.visible=v;easeShow();if(!fp&&!intro&&!drag&&EASE.mk!==DMV&&houseMark(2))EASE.mk=DMV;};}
+ const u0=updateHover;updateHover=function(){const D=EASE.gw;u0.apply(this,arguments);if(drag?.type==='wall'&&drag.rm&&drag.ci===drag.si&&drag.cj===drag.sj)walTag(drag.rm.txt,drag.rm.no);if(drag?.type!=='wallrun'&&EASE.hid)wallsHide();if(drag?.type!=='wall'){walTag();roomHover();if(D){/* the pieces shown while drawing aren't needed any more */EASE.gw=null;for(const g of D.values()){g.removeFromParent();g.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});}}}else EASE.gw=drag.gw;let v=true;const a=EASE.at;if(a){if(fp||!pointer||Math.hypot(pointer.x-a.x,pointer.y-a.y)>14)EASE.at=null;else if(hover?(hover.bad||hover.why||hover.plan&&hover.plan.bad):tool==='door'||tool==='window')v=false;}ghost.visible=v;easeShow();if(!fp&&!intro&&!drag&&EASE.mk!==DMV&&houseMark(2))EASE.mk=DMV;};}
 /* ---- the windows and doors of the storey you work on, whole, although its walls are lowered ---- */
 function easeShow(){const on=!fp&&!intro&&cutaway&&(tool==='window'||tool==='door')&&lvl<maxLv(),k=on?tool+lvl+'|'+DMV+viewMode:'';if(k===EASE.sk)return;EASE.sk=k;
   if(EASE.sg){EASE.sg.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});EASE.sg.removeFromParent();EASE.sg=null;}if(!on)return;const g=EASE.sg=new THREE.Group();
@@ -40,7 +40,7 @@ function walHand(w){const cur=WALL_BY[wlNow(w?w.style:wallStyle)];if(!cur||w||is
 /* ---- beside the mouse while you draw: how many pieces, and what they cost ---- */
 function walTag(txt,no){let e=EASE.tag;if(!txt||!pointer){if(e)e.hidden=true;return;}if(!e){e=EASE.tag=document.createElement('div');e.id='walTag';e.setAttribute('role','status');$('dock').parentNode.appendChild(e);}e.hidden=false;if(e._t!==txt){e._t=txt;e.textContent=txt;}e.classList.toggle('no',!!no);e.style.left=Math.min(innerWidth-150,pointer.x+20)+'px';e.style.top=Math.max(52,pointer.y-38)+'px';}
 /* the wall tool's sections, always one click away beside the belt */
-const WALL_SHORT={wood:'Wood',stone:'Stone',mod:'Modern',metal:'Metal',toon:'Cartoon',old:'Classics'};
+const WALL_SHORT={wood:'Wood',stone:'Stone',mod:'Modern',metal:'Metal',toon:'Fantasy',old:'Classics'};
 function wallOpts(){const S=wallSets();if(S.length<2)return'';const c=BELT.fs||'w:'+(S.find(q=>q[2].some(x=>x.id===wallStyle))||S[0])[0];return S.map(([id])=>`<button data-act="wset:${id}" class="${c==='w:'+id?'on':''}">${WALL_SHORT[id]||id}</button>`).join('');}
 /* ---- building is quick in a big house: only what really changed is made again ----
    houseRedo() instead of rebuild() after a change to walls, floors, doors or windows: every wall and floor tile carries a line of text that says all its look depends on (its own record, openings, corners, neighbours,
@@ -70,3 +70,42 @@ function houseMark(ms=1e9){const t=performance.now();let M=null;for(const[kind,s
 function houseSwap(o){const same=k=>JSON.stringify(o[k]??null)===JSON.stringify(state[k]??null);if(!Object.keys({...o,...state}).every(k=>['walls','floors','doors','windows','credits','savedAt','storage','stLk','stDna'].includes(k)||same(k)))return rebuild();
   state.items=o.items;state.lots=o.lots;for(const k of['walls','floors'])for(const[q,r]of Object.entries(state[k])){const w=o[k][q];if(w&&JSON.stringify(w)===JSON.stringify(r))state[k][q]=w;}
   LF.clear();for(const[id,r]of Object.entries(state.lots))LF.set(id,prepLot(r));houseRedo();if(selLot)showArrows();}
+/* walls taken away: a floor they alone carried goes with them (it would hang in the sky). W = the walls that went. A floor stays while a wall, stairs or a pillar still stands under some part of it, or anything
+   stands on it. Belongs to the same undo step. Gives back how many tiles went */
+function airFloors(W){let n=0;const at=w=>{const S=new Set();for(const t of[.02,.25,.5,.75,.98]){const p=wallP(w,t);for(const a of[-.03,.03])for(const b of[-.03,.03])S.add(Math.floor(p[0]+a)+','+Math.floor(p[1]+b));}return S;},G=new Map();
+  for(const w of W)if(!isFence(w)){const k=w.lot+'|'+((w.l||0)+1);G.set(k,[...(G.get(k)||[]),w]);}
+  const PI=new Set((BROOMS.house.find(r=>r[0]==='pillars')||[,,[]])[2]);
+  for(const[q,L]of G){const[lot,ls]=q.split('|'),l=+ls,T=new Map();for(const[k,f]of Object.entries(state.floors))if(f.lot===lot&&(f.l||0)===l&&!f.ceil)T.set(f.i+','+f.j,k);if(!T.size||Object.values(state.fills||{}).some(f=>(f.a?.lot===lot||f.b?.lot===lot)&&(f.levels||[]).includes(l)))continue;
+    const held=new Set();for(const w of Object.values(state.walls))if(w.lot===lot&&((w.l||0)===l||(w.l||0)===l-1&&!isFence(w)&&!w.h))for(const c of at(w))held.add(c);
+    for(const r of Object.values(state.items))if(r.lot===lot&&((r.l||0)===l||(r.l||0)===l-1&&(isStair(r)||PI.has(r.type)))){const f=footRect(r);for(let i=Math.floor(f.x0+.01);i<f.x1-.01;i++)for(let j=Math.floor(f.y0+.01);j<f.y1-.01;j++)held.add(i+','+j);}
+    const seen=new Set();for(const w of L)for(const s of at(w)){if(!T.has(s)||seen.has(s))continue;const g=[s];let ok=false;seen.add(s);for(let h=0;h<g.length;h++){const[i,j]=g[h].split(',').map(Number);if(held.has(g[h]))ok=true;for(const c of[[i+1,j],[i-1,j],[i,j+1],[i,j-1]]){const k=c+'';if(T.has(k)&&!seen.has(k)){seen.add(k);g.push(k);}}}
+      if(!ok)for(const c of g){const k=T.get(c),f=state.floors[k];if(f.bp)bpRefund(f.bp);else state.credits+=priceOf('floors',f);delete state.floors[k];n++;}}}
+  return n;}
+/* ---- one click for a whole room: with a wall in hand, a click inside a closed room gives all the walls round it this design; Shift and a click on a wall does it for the side you see: the room there, or the outside of the building.
+   One step to undo, doors and windows stay. A curve that would have to be cut up another way (logs) is laid again when nothing is in it or on it, else it stays as it is ---- */
+addEventListener('pointermove',e=>{EASE.sh=e.shiftKey;},true);for(const t of['keydown','keyup'])addEventListener(t,e=>{if(e.key==='Shift')EASE.sh=t==='keydown';},true);
+/* which room a spot is in: its number, -1 = outside */
+function roomNr(lot,l,x,y){const C=curvesAt(lot,l),p=C.length?cvSame(C,x,y):[x,y],n=roomTris(lot,l).id.get(triAt(...p).join());return n===undefined?-1:n;}
+/* the walls with this room (-1: the outside) on one side; outside only those of the building `from` belongs to */
+function roomWalls(lot,l,id,from){const A=Object.entries(state.walls).filter(([,w])=>w.lot===lot&&(w.l||0)===l&&!w.bp&&wallShut(w)),o=[];
+  for(const[k,w]of A){let hit=false;for(const t of[.2,.5,.8]){const p=wallP(w,t),e=wallP(w,t+.02),n=Math.hypot(e[0]-p[0],e[1]-p[1])||1,N=[-(e[1]-p[1])/n,(e[0]-p[0])/n];for(const s of[-.12,.12])if(roomNr(lot,l,p[0]+N[0]*s,p[1]+N[1]*s)===id)hit=true;if(hit)break;}if(hit)o.push(k);}
+  if(id>=0||!from)return o;const key=p=>Math.round(p[0]*50)+','+Math.round(p[1]*50),at=new Map(),S=new Set([from]),q=[from];for(const[k,w]of A)for(const e of[0,1]){const c=key(wallP(w,e));at.set(c,[...(at.get(c)||[]),k]);}
+  while(q.length){const w=state.walls[q.pop()];if(w)for(const e of[0,1])for(const k of at.get(key(wallP(w,e)))||[])if(!S.has(k)){S.add(k);q.push(k);}}return o.filter(k=>S.has(k));}
+/* what a click would do now */
+function roomPlan(K,name,sh){const chg=K.filter(k=>state.walls[k].style!==wallStyle);if(!chg.length)return null;const wd=CREATIVE?0:wallWood(chg.map(k=>({...state.walls[k],style:wallStyle}))),no=wd>matHave('wood');return{K:chg,sh,wd,no,txt:`${name} · ${chg.length} wall${chg.length>1?'s':''}`+(CREATIVE?'':wd?` · ${wd} wood`:' · Free')};}
+let _rmK='',_rmV=null;
+function roomHover(){EASE.rm=null;if(fp||intro||drag||tool!=='wall'||!pointer||isFence({style:wallStyle})||lvl>=maxLv()){_rmK='';return;}let k='',f=null;
+  if(EASE.sh){let h,a,w;/* the first wall of this storey (those above are hidden, but hit) */for(h of ray.intersectObjects(groups.walls.children,true)){a=h.object;while(a&&!a.userData.kind)a=a.parent;w=a&&state.walls[a.userData.key];if(w&&(w.l||0)===lvl)break;w=null;}if(!w||w.bp||!wallShut(w))return;const F=LF.get(w.lot),g=p=>[p.dot(F.ex)/T+F.w/2,p.dot(F.ez)/T+F.h/2],t=cl(wallLocal(w,...g(h.point))[0],.1,.9),p=wallP(w,t),e=wallP(w,t+.02),n=Math.hypot(e[0]-p[0],e[1]-p[1])||1,N=[-(e[1]-p[1])/n,(e[0]-p[0])/n],c=g(camera.position),s=(c[0]-p[0])*N[0]+(c[1]-p[1])*N[1]>0?.12:-.12,id=roomNr(w.lot,lvl,p[0]+N[0]*s,p[1]+N[1]*s);
+    k='s'+a.userData.key+id;f=()=>roomPlan(roomWalls(w.lot,lvl,id,a.userData.key),id<0?'Outside':'Room',1);}
+  else{const P=pickLot();if(!P||Math.hypot(P.gi-Math.round(P.gi),P.gj-Math.round(P.gj))<.36)return;const id=roomNr(P.lot,lvl,P.gi,P.gj);if(id<0)return;k='r'+P.lot+lvl+'|'+id;f=()=>roomPlan(roomWalls(P.lot,lvl,id),'Room',0);}
+  k+=wallStyle+DMV+matHave('wood')+Object.keys(state.walls).length;if(k!==_rmK){_rmK=k;_rmV=f();}EASE.rm=_rmV;if(_rmV){marker.visible=false;walTag(_rmV.txt,_rmV.no);}}
+function roomPaint(m){const K=m.K.filter(k=>state.walls[k]&&state.walls[k].style!==wallStyle);if(!K.length)return;if(m.no)return toast(`${wallsTxt(K.length)} need ${m.wd} wood · you have ${matHave('wood')}`);
+  walUsed(wallStyle);begin();changed();let n=0,kept=0;const done=new Set();
+  for(const k of K){if(done.has(k)||!state.walls[k])continue;const w=state.walls[k];
+    if(w.d===4&&(w.style==='log')!==(wallStyle==='log')){const R=cvRun(w).cv,ks=R.map(segKey);for(const q of ks)done.add(q);
+      if(R.length<w.cv[5]||ks.some(q=>state.doors[q]||state.windows?.[q]||state.walls[wk(w.lot,state.walls[q].i,state.walls[q].j,4,(w.l||0)+1)])){kept+=R.length;continue;}
+      const S=cvLay(w.lot,w.l||0,wallP(R[0],0).map(cvR),wallP(R[R.length-1],1).map(cvR),Math.round(w.cv[3]*180/Math.PI),wallStyle).map(s=>({...s,style:wallStyle}));for(const q of ks)cvDrop(q);wallsPay(S);for(const s of S)state.walls[segKey(s)]=s;n+=S.length;continue;}
+    if(w.style==='log')wallBack(w);const r={...w,style:wallStyle};delete r.bp;wallsPay([r]);state.walls[k]=r;n++;}
+  autoRoof([...new Set(K.map(k=>k.split('|')[0]))].filter(q=>state.lots[q]),lvl);doorsFix();houseRedo();commit();hoverKey='~';toast(`${n} wall${n===1?'':'s'} replaced`+(kept?` · ${kept} curved ${kept===1?'piece stays':'pieces stay'}: something is in or on ${kept===1?'it':'them'}`:''),n>0);}
+/* ---- a wall you slide isn't also shown where it stood (K its pieces, but those in keep; nothing = all are shown again) ---- */
+function wallsHide(K,keep){for(const[o,v]of EASE.hid||[])o.visible=v;EASE.hid=null;if(!K)return;const S=new Set(K.filter(k=>!keep.includes(k)));if(!S.size)return;EASE.hid=[];for(const g of[groups.walls,groups.doors,groups.windows])for(const o of g?g.children:[])if(S.has(o.userData.key)){EASE.hid.push([o,o.visible]);o.visible=false;}}

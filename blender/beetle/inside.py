@@ -15,9 +15,9 @@ def pad(part, mat, f, c, w, h, r, prof, nu=4, nv=3, up=None, S=None, split=None)
     if split is None: skin(part, mat, P, N, S); return P, N
     I = np.arange(X.size).reshape(X.shape); a, b, d, e = I[:-1, :-1].ravel(), I[1:, :-1].ravel(), I[1:, 1:].ravel(), I[:-1, 1:].ravel(); T = np.concatenate([np.stack([a, b, d], 1), np.stack([a, d, e], 1)]); k = E.reshape(-1)[T].min(1) > split[0]-1e-6; q, n = P.reshape(-1, 3), N.reshape(-1, 3); T = turn(q, n, T)
     B.add(part, mat, q, n, T[~k]); B.add(part, split[1], q, n, T[k]); return P, N
-def toline(p, L):
-    """how far points are from a closed line"""
-    L = np.r_[L, L[:1]]; a, d = L[:-1], np.diff(L, axis=0); q = np.asarray(p, float)[..., None, :]-a; t = np.clip((q*d).sum(-1)/np.maximum((d*d).sum(-1), 1e-12), 0, 1); return np.linalg.norm(q-d*t[..., None], axis=-1).min(-1)
+def toline(p, L, closed=True):
+    """how far points are from a line"""
+    L = np.r_[L, L[:1]] if closed else L; a, d = L[:-1], np.diff(L, axis=0); q = np.asarray(p, float)[..., None, :]-a; t = np.clip((q*d).sum(-1)/np.maximum((d*d).sum(-1), 1e-12), 0, 1); return np.linalg.norm(q-d*t[..., None], axis=-1).min(-1)
 def inward(P, N): n = gnorm(P); return n*np.sign(-(n*N).sum())
 def knob(part, mat, o, n, prof, k=10, **q): lathe(part, mat, prof, o, n, k, **q)
 
@@ -25,7 +25,10 @@ def knob(part, mat, o, n, prof, k=10, **q): lathe(part, mat, prof, o, n, k, **q)
 RIM, PAN = .034, .056                                          # how far behind the outer skin its rim and its flat middle lie
 g_ = GAP+.004; DZ0, DZ1, DLO = DR+g_, DF-g_, DB+g_
 _gl = gutline(DZ1, DZ0, 14, .016); _gl[0, 0] = DZ1; _gl[-1, 0] = DZ0; DOUT = np.r_[[[DZ0, DLO], [DZ1, DLO]], _gl]
-def doordeep(D): e, h = toline(D, DOUT), toline(D, DWO); return mix(.017, mix(RIM, PAN, smooth(.004, .026, e)), smooth(.004, .040, h))
+def toedge(D, k=.012):
+    """how far in from the door's edge, its corners rounded: a soft minimum over its sides"""
+    d = np.stack([toline(D, DOUT[1:3]), toline(D, DOUT[:2]), toline(D, DOUT[[-1, 0]]), toline(D, _gl, False)], -1); m = d.min(-1); return m-k*np.log(np.exp((m[..., None]-d)/k).sum(-1))
+def doordeep(D): e, h = toedge(D), toline(D, DWO); return mix(.017, mix(RIM, PAN, smooth(.004, .026, e)), smooth(.004, .040, h))
 def doorf(z, y, o): D = np.stack(np.broadcast_arrays(np.asarray(z, float), np.asarray(y, float)), -1); return sideP(D)-sideN(D)*(PAN+np.asarray(o, float))[..., None]
 def rubber_in(part, P, N, inside, closed=False):
     """the window's rubber from inside. P N its line on the skin"""
@@ -40,12 +43,18 @@ def fittings(part, f, z0=0.):
     # the pocket in front, its elastic edge
     z = np.linspace(.105, .398, 8); y = np.array([.384, .392, .44, .50, .536]); Z, Y = np.meshgrid(z, y, indexing='ij'); u = np.clip((Z-.105)/.293, 0, 1); b = np.clip(1-(2*u-1)**4, 0, 1); q = np.array([0, .012, .024, .029, .025]); P = f(Z, Y-.012*(1-(2*u-1)**2)*(Y > .53), .002+b*q[None]); skin(part, 'leather', P, inward(P, sideN(np.stack([Z, Y], -1)))); tube(part, 'piping~fine', P[:, -1], .0048, 5, cap=False)
     o = sideP(np.array([-.338, .945]))-V(.036, 0, 0); knob(part, 'black~fine', o, V(0, 1, 0), [(.0085, -.010), (.0085, -.002), (.0048, .002), (.0048, .014), (.0085, .020), (.0080, .028), (0, .030)], 8)
+def inset2(L, d):
+    """a closed flat outline, d further in"""
+    c = L.mean(0); e = unit(np.roll(L, -1, 0)-L); m = np.stack([-e[:, 1], e[:, 0]], 1); m = m*np.sign((m*(c-L)).sum()); k = np.roll(m, 1, 0); b = unit(m+k); return L+b*(d/np.maximum((b*m).sum(1), .45))[:, None]
+def between(I, O, hole, edge, hs, ds):
+    """rows of points from a window's outline I to the points O opposite, by their true distance from both edges (hs from the window, ds from the edge): where the skin bends"""
+    v = O-I; L = np.linalg.norm(v, axis=1); u = v/L[:, None]; ch, ce = (np.clip(toline(a, l)/.02, .5, 1) for a, l in ((I+u*.02, hole), (O-u*.02, edge))); a, b = np.outer(hs, 1/ch), np.outer(ds[::-1], 1/ce); f = np.minimum(1, .96*L/(a[-1]+b[0])); return I[None]+u[None]*np.r_[a*f, L-b*f][..., None]
 def make_door_in():
-    part = 'doorL'; ins = np.array([0, .007, .020, .032]); z = np.r_[DZ0+ins, np.linspace(DZ0+.032, DZ1-.032, 6)[1:-1], DZ1-ins[::-1]]; y = np.r_[DLO+ins, .50, .68]; D = np.stack(np.meshgrid(z, y, indexing='ij'), -1); D = np.concatenate([D, yw(z)[:, None]], 1); P = sideP(D)-sideN(D)*doordeep(D)[..., None]; skin(part, 'inpaint', P, inward(P, sideN(D)))
-    gl = gutline(DZ1, DZ0, 30, .016); gl[0, 0] = DZ1; gl[-1, 0] = DZ0; S = [yw(np.linspace(DZ0, DZ1, 16)), seg([DZ1, YW(DZ1)], gl[0], n=3), gl, seg(gl[-1], [DZ0, YW(DZ0)], n=10)]; D, I, O = ringD(DWO, S, [0, .12, .26, .45, .68, .86, 1]); P = sideP(D)-sideN(D)*doordeep(D)[..., None]; skin(part, 'inpaint', P, inward(P, sideN(D)))
+    part = 'doorL'; ins = np.array([0, .007, .020, .032]); z = np.r_[DZ0+ins, np.linspace(DZ0+.032, DZ1-.032, 13)[1:-1], DZ1-ins[::-1]]; y = np.r_[DLO+ins, .50, .68]; D = np.stack(np.meshgrid(z, y, indexing='ij'), -1); D = np.concatenate([D, yw(z)[:, None]], 1); P = sideP(D)-sideN(D)*doordeep(D)[..., None]; skin(part, 'inpaint', P, inward(P, sideN(D)))
+    gl = gutline(DZ1, DZ0+.075, 28, .016); gl = np.r_[gl, gutline(DZ1, DZ0, 30, .016)[-1:]]; gl[0, 0] = DZ1; gl[-1, 0] = DZ0; k = np.array([.055, .040, .027, .016, .007])[:, None]; r = [DZ0, YW(DZ0)]-gl[-1]; r = r/np.linalg.norm(r); q = unit(gl[-2]-gl[-1]); S = [yw(z), seg([DZ1, YW(DZ1)], gl[0], n=3), np.r_[gl[:-1], gl[-1]+q*k, gl[-1:]], np.r_[gl[-1:], gl[-1]+r*k[::-1], seg(gl[-1]+r*.05, [DZ0, YW(DZ0)], n=9)]]; _, I, O = ringD(DWO, S, [0, 1]); D = between(I, O, DWO, DOUT, np.array([0, .006, .016, .027, .040]), np.array([0, .007, .014, .020, .030])); P = sideP(D)-sideN(D)*doordeep(D)[..., None]; skin(part, 'inpaint', P, inward(P, sideN(D)))
     h = dense(DWO); rubber_in(part, sideP(h), sideN(h), sideP(DWO.mean(0)), True)
     # rubber strip on the door's rim (seen when it's open), the lock on its back edge
-    e = along(DOUT, 46, closed=True)[:-1]; e = e+unit(V(0, .68)-e)*.006; tube(part, 'black~fine', sideP(e)-sideN(e)*(RIM+.0005), .0050, 4, closed=True); box(part, 'metal~fine', .022, .075, .004, sideP(np.array([DZ0, .80]))+V(-.022, 0, -.001), .001)
+    e = inset2(DOUT, .006); r = np.zeros(len(e)); r[[0, 1, 2, -1]] = .012; e = dense(rpoly(e, r, 3)); tube(part, 'black~fine', sideP(e)-sideN(e)*(RIM+.0005), .0050, 4, closed=True); box(part, 'metal~fine', .022, .075, .004, sideP(np.array([DZ0, .80]))+V(-.022, 0, -.001), .001)
     # the card: padded, pressed pleats between two seams (the game draws them, pattern 7), a chrome line
     pad(part, 'card', doorf, ((.424-.409)/2, .604), .833, .464, .045, [(0, -.004), (.0015, .003), (.006, .0065), (.018, .0075)], 7, 4); z = np.linspace(-.395, .41, 8); a = doorf(z, 0*z+.782, 0*z+.0075); n = -sideN(np.stack([z, 0*z+.782], 1)); skin(part, 'chrome~fine', np.array([a-V(0, .0045, 0), a+n*.003, a+V(0, .0045, 0)]), np.array([unit(n-V(0, .8, 0)), n, unit(n+V(0, .8, 0))])); fittings(part, lambda z, y, o: doorf(z, y, np.asarray(o, float)+.0075))
 
@@ -54,23 +63,24 @@ _le = np.linspace(LB-.05, TP.l(.62, -1.68), 900); _ez = TP.e(_le)
 def welt(z=None, l=None):
     """the line where the roof's lining and the sides' meet, just inside the gutter"""
     l = np.interp(z, _ez[::-1, 2], _le[::-1]) if l is None else np.asarray(l, float); p = TP.e(l); return p-unit(TP.nor(l, 0*l+1)+sideN(p[..., [2, 1]]))*.017
+RV, RD = np.array([0, .25, .5, .72, .88, 1]), np.array([.025, .025, .025, .024, .021, 0])      # across the roof from the middle to the gutter: t, how far under the skin
 def surD(hole, l0, l1, n, rows):
     """like surround (body.py), only the places: (l, t) between a window and the lines l0, l1 and the gutter"""
     m = hole*[1, .5]; d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(m, axis=0), axis=1))]; i, j = int((m[:, 0]-m[:, 1]*.6).argmin()), int((m[:, 0]+m[:, 1]*.6).argmax()); f0, f1 = d[i]/d[-1], d[j]/d[-1]
-    I = np.r_[along(m, n[0], 0, f0), along(m, n[1], f0, f1)[1:], along(m, n[2], f1, 1)[1:]]/[1, .5]; O = np.r_[seg([l0, 0], [l0, 1], n=n[0]), seg([l0, 1], [l1, 1], n=n[1])[1:], seg([l1, 1], [l1, 0], n=n[2])[1:]]; return rowsof(I, O, rows), O
+    q = len(RV); I = np.r_[along(m, q, 0, f0), along(m, n, f0, f1)[1:], along(m, q, f1, 1)[1:]]/[1, .5]; O = np.r_[np.stack([0*RV+l0, RV], 1), seg([l0, 1], [l1, 1], n=n)[1:], np.stack([0*RV+l1, RV[::-1]], 1)[1:]]; return rowsof(I, O, rows), O
 LSH = TP.l(.977, -1.418)                                       # where the lining ends under the back window: over the engine lid's upper edge
 def make_lining():
     r = [0, .10, .35, .7, 1]; dp = np.array([.012, .017, .024, .025, .024])
-    for hole, l0, l1, n in ((WSO, LB-.030, LRoof0, (5, 9, 8)), (RWO, LRoof1, LSH, (8, 8, 6))):
-        D, O = surD(hole, l0, l1, n, r); P = TP.P(D)-TP.N(D)*dp[:, None, None]; k = O[:, 1] > .999; P[-1][k] = welt(l=O[k, 0]); P[-2][k] = mix(P[-3][k], P[-1][k], .55); P[D[..., 1] == 0, 0] = 0; skin(BODY, 'cloth', P, inward(P, TP.N(D)))
+    for hole, l0, l1, n in ((WSO, LB-.030, LRoof0, 9), (RWO, LRoof1, LSH, 8)):
+        D, O = surD(hole, l0, l1, n, r); P = TP.P(D)-TP.N(D)*dp[:, None, None]; P[-1] = TP.P(O)-TP.N(O)*np.interp(O[:, 1], RV, RD)[:, None]; k = O[:, 1] > .999; P[-1][k] = welt(l=O[k, 0]); P[-2][k] = mix(P[-3][k], P[-1][k], .55); P[D[..., 1] == 0, 0] = 0; skin(BODY, 'cloth', P, inward(P, TP.N(D)))
         h = along(hole*[1, .5], 26)/[1, .5]; p, n_ = TP.P(h), TP.N(h); O = outw(p, n_, TP.at(hole[:, 0].mean(), 0)); O[0], O[-1] = unit(O[0]*[0, 1, 1]), unit(O[-1]*[0, 1, 1]); band(BODY, 'black~fine', p, -n_, O, [(-.013, .003), (-.010, .012), (.002, .0185), (.011, .0185), (.014, .013)])
-    ls = np.linspace(LRoof0, LRoof1, 9); v = np.array([0, .25, .5, .72, .88, 1]); D = np.stack(np.meshgrid(ls, v, indexing='ij'), -1); P = TP.P(D)-TP.N(D)*np.array([.025, .025, .025, .024, .021, 0])[None, :, None]; P[:, -1] = welt(l=ls); P[:, 0, 0] = 0; skin(BODY, 'cloth', P, inward(P, TP.N(D)))
+    ls = np.linspace(LRoof0, LRoof1, 9); D = np.stack(np.meshgrid(ls, RV, indexing='ij'), -1); P = TP.P(D)-TP.N(D)*RD[None, :, None]; P[:, -1] = welt(l=ls); P[:, 0, 0] = 0; skin(BODY, 'cloth', P, inward(P, TP.N(D)))
     # the sides behind the door, round the window
     a = DR-g_; zz = TP.e(np.linspace(TP.l(1.12, -1.295), TP.l(.88, -1.492), 200)); i = int(np.abs(zz[:, 1]-YW(zz[:, 2])).argmin()); ze = zz[i, 2]; g = np.array([[p[2], p[1]] for p in TP.e(np.linspace(TP.l(1.466, -.35), TP.l(1.12, -1.295), 300))]); g = g[g[:, 0] < a]; g = np.r_[[[a, gutz(a)]], g, zz[:i+1, [2, 1]]]
     D, I, O = ringD(QWO, [yw(np.linspace(ze, a, 8)), seg([a, YW(a)], [a, gutz(a)], n=5), along(g, 14)], [0, .15, .5, 1]); P = sideP(D)-sideN(D)*np.array([.012, .017, .026, .030])[:, None, None]; k = np.arange(len(O)) >= 11; k[-1] = False; P[-1][k] = welt(O[k, 0]); fr = np.abs(O[:, 0]-a) < 1e-6; P[-1][fr] = sideP(O[fr])-sideN(O[fr])*RIM; skin(BODY, 'cloth', P, inward(P, sideN(D)))
     h = dense(QWO); rubber_in(BODY, sideP(h), sideN(h), sideP(QWO.mean(0)), True)
     # a soft welt along the gutter, over the doors too
-    z = np.linspace(.455, -1.16, 20); w = welt(z); tube(BODY, 'cloth', w, .0085, 5, cap=False)
+    z = np.r_[.455, .43, .40, .36, .30, np.linspace(.23, -1.16, 17)]; w = welt(z); s = smooth(.28, .42, z); w[:, 0] -= .009*s; tube(BODY, 'cloth', w, .0085-.0055*s, 5, cap=False)      # thin and further in at the pillar's foot, or it peeps out beside the door
     # below the waist: a card, bulging over the wheel
     z = np.r_[a, a-.010, np.linspace(a-.07, -.78, 4), -.82, -.86, -.92, -1.10, -1.31]; y = np.array([.30, .36, .47, .56, .60, .64, .68, .72, .80, .85, .862]); D = np.stack(np.meshgrid(z, y, indexing='ij'), -1); w = YW(z); D[:, -1, 1] = w+.010; D[:, -2, 1] = w+.006; D[:, -3, 1] = np.minimum(D[:, -3, 1], w-.03); d = mix(RIM, .047, smooth(0, .03, a-D[..., 0])); d[:, -1] = .022; arch = (1-smooth(.795, .852, D[..., 1]))*(1-smooth(-.86, -.80, D[..., 0]));      # it stands in the car as a box beside the bench
     X = side(D[..., 0], D[..., 1])-d; X = X-np.maximum(X-.540, 0)*arch; P = np.stack([X, D[..., 1], D[..., 0]], -1); skin(BODY, 'card', P, inward(P, sideN(D)))
@@ -116,7 +126,9 @@ def dashn(x, y): h = .004; n = np.cross(dashf(x, y+h, 0)-dashf(x, y-h, 0), dashf
 def make_dash():
     p = 'body'; x = np.sort(np.r_[-DX[:0:-1], DX, .075, -.075, .225, -.225, .375, -.375, .51, -.51])
     P = np.array([[[a, y, zc(a)+z] for z, y in zip(FZ, FY)] for a in x]); N = gnorm(P); N = N*np.sign(-N[..., 2].sum()); skin(p, 'paint', P, N)
-    top = [(-.030, .9625), (-.0375, .966), (-.041, .976), (-.036, .990), (-.020, 1.000), (.010, 1.005), (.045, 1.012)]; P = np.array([[[a, y, zc(a)+z] for z, y in top] for a in x]); N = gnorm(P); N = N*np.sign((N*V(0, .7, -.7)).sum()); skin(p, 'pad', P, N)
+    top = [(-.030, .9625), (-.0375, .966), (-.041, .976), (-.036, .990), (-.020, 1.000), (.010, 1.005), (.045, 1.012)]; P = np.array([[[a, y, zc(a)+z] for z, y in top] for a in x])
+    for i, a in enumerate(x): l = np.linspace(0, .30, 90); q = TP.at(l, TP.t(l, abs(a))); q = q[np.argsort(q[:, 2])]; P[i, -3:, 1] = np.minimum(P[i, -3:, 1], np.interp(P[i, -3:, 2], q[:, 2], q[:, 1])-[.008, .009, .010])      # it ends under the steel before the windscreen
+    N = gnorm(P); N = N*np.sign((N*V(0, .7, -.7)).sum()); skin(p, 'pad', P, N)
     n = V(0, 0, -1)
     # a chrome line along its lower edge
     a = dashf(x, 0*x+.793, 0*x); skin(p, 'chrome', np.array([a+V(0, -.004, .001), a+n*.0032, a+V(0, .004, .001)]), np.array([np.repeat(unit(V(0, s, -1))[None], len(x), 0) for s in (-.9, 0, .9)]))
@@ -182,5 +194,5 @@ def make_above():
     c = V(0, 1.4445, -.35); up = lambda x, y, o: np.stack(np.broadcast_arrays(x+c[0], c[1]-np.asarray(o, float), y+c[2]), -1); pad('body', 'chrome~fine', up, (0, 0), .108, .060, .014, [(0, -.006), (.001, .007), (.004, .009), (.007, .008)], 1, 1); pad('body', 'domelens', up, (0, 0), .094, .046, .010, [(0, .007), (.004, .014), (.012, .017)], 1, 1)
     q = lambda z, y, o: sideP(np.array([z, y]))-sideN(np.array([z, y]))*o; tube(BODY, 'strap~fine', Path([q(-.512, 1.262, .026), q(-.514, 1.240, .050), q(-.516, 1.195, .062), q(-.516, 1.150, .050), q(-.514, 1.128, .026)]).n(9), .0085, 6, up=(0, 0, 1), sx=1.25, sy=.42)
     for y in (1.262, 1.128): knob(BODY, 'chrome~fine', q(-.514, y, .029), unit(V(-1, 0, 0)), [(.011, 0), (.010, .004), (0, .006)], 8)
-    c = q(-.545, 1.300, .030); tube(BODY, 'chrome~fine', np.array([c, c+V(-.016, -.004, 0), c+V(-.022, -.018, 0), c+V(-.030, -.012, 0)]), [.0055, .0045, .0040, .0045], 5)
+    c = q(-.545, 1.300, .0235); knob(BODY, 'chrome~fine', c, V(-1, 0, 0), [(.0125, -.003), (.0120, .003), (.007, .0055), (0, .006)], 10); L = Path([c+V(-x, y, 0) for x, y in ((.003, 0), (.017, -.003), (.0225, -.015), (.029, -.0235), (.0385, -.020), (.0415, -.008))]); tube(BODY, 'chrome~fine', L.n(10), [.0046, .0044, .0040, .0036, .0035, .0034, .0034, .0034, .0034, .0032], 6, up=(0, 0, 1)); knob(BODY, 'chrome~fine', c+V(-.0415, -.010, 0), V(0, 1, 0), [(.0030, 0), (.0056, .0035), (.0052, .0075), (0, .0100)], 8)
 def make_inside(): make_door_in(); make_lining(); make_floor(); make_seats(); make_dash(); make_above()

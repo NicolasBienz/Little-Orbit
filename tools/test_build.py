@@ -14,6 +14,9 @@ for d in('models','images','sounds','fonts','vendor'):
     os.symlink(os.path.join(SRC,d),l)
 shutil.copyfile(os.path.join(SRC,'index.html'),os.path.join(OUT,'index.html'))
 ART=os.path.isdir(os.path.join(SRC,'packs'))
+# the plain test copy has every model before it starts, so tests may use them at once; LATE=1: as players get it (most come when they're asked for, 02-models.js). A copy of dist-artifact always as players get it
+if not ART and not os.environ.get('LATE'):
+    f=os.path.join(OUT,'index.html');h=open(f,encoding='utf-8').read();assert h.count('"^code/|')==1;open(f,'w',encoding='utf-8').write(h.replace('"^code/|','"^code/|^model/|'))
 if ART:
     P=os.path.join(OUT,'packs');shutil.rmtree(P,ignore_errors=True);os.makedirs(P)
     for f in os.listdir(os.path.join(SRC,'packs')):

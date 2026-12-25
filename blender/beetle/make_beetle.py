@@ -7,7 +7,7 @@ from bkit import *; from shape import *; from body import *; from inside import 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 def make_all():
     make_bonnet(); make_nose(); make_top(); make_tail(); make_door(); make_sides(); make_wing(WFr, 44, None); make_wing(WRe, 40, None)
-    make_trim(); make_lamps(); make_bumper(1); make_bumper(0); make_boards(); make_rear(); make_plates(); make_wheel(); make_fit(); make_louvres(); make_under(); make_inside(); make_steer(); make_levers(); make_needle(); make_open(); make_extras(); tuck()
+    make_trim(); make_rail(); make_lamps(); make_bumper(1); make_bumper(0); make_boards(); make_rear(); make_plates(); make_wheel(); make_fit(); make_louvres(); make_under(); make_inside(); make_steer(); make_levers(); make_needle(); make_open(); make_extras(); tuck()
 
 def tuck():
     """behind the side windows the skin curves in more than the lines the lining follows: what lies there keeps this far behind it"""
@@ -67,7 +67,8 @@ def export(raw='/tmp/beetle_raw.glb'):
     if L: print('light: %d points, %.0f s' % (sum(len(v) for v in L.values()), time.time()-t0))
     for k in sorted(B.m): P, N, T, S = B.join(k); nodes.append(dict(name='~'.join(map(str, k[:2])), mesh=(P, N, T, L.get(k, np.stack([S, S*0], 1)))))
     glb(raw, nodes); out = os.path.join(ROOT, 'models', 'deco', 'beetle.glb'); d = os.environ.get('PACKDIR', os.path.join(ROOT, 'tools'))
-    if '--pack' in sys.argv: t = os.path.join(d, '_beetle_pack.mjs'); shutil.copy(os.path.join(HERE, 'pack.mjs'), t); subprocess.run(['node', t, raw, out], check=True); os.remove(t)
+    if '--pack' in sys.argv:
+        for f, a in (('pack', [raw, out]), ('holes', [out])): t = os.path.join(d, '_beetle_%s.mjs' % f); shutil.copy(os.path.join(HERE, f+'.mjs'), t); subprocess.run(['node', t, *a], check=True); os.remove(t)
 if __name__ == '__main__':
     make_all(); export()
     import view; view.main(B, sys.argv[1:])

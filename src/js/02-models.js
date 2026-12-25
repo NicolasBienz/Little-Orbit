@@ -145,15 +145,38 @@ function domeMat(k=1){return new THREE.ShaderMaterial({transparent:true,depthWri
     #include <colorspace_fragment>
   }`});}
 function rkTwo(mdl){const h=mdl&&mdl.getObjectByName('Hull');if(!h)return false;if(!h.geometry.boundingBox)h.geometry.computeBoundingBox();return h.geometry.boundingBox.max.y>2;}
-function useModel(name,cb){if(MODEL[name])cb(MODEL[name]);else(modelWait[name]=modelWait[name]||[]).push(cb);}
+/* ---------- models that come later ----------
+   Before the title only the models of the group 'start' are here (NEED in build.py). Any other is on call: whoever asks for it (MODEL[name], useModel, modelAsk(name, ...)) gets nothing yet, and it's fetched at once, ahead of everything else (all others
+   come quietly in the background, and are only read when something asks for them). window.modelsPending counts what has been asked for and isn't there yet: landings wait for it (modelHold, titleHold in 13pa, landTick in 13p, worldWork), so do the title's work and what
+   moves things to the grid. A lost connection is tried again until it works.
+   Something worked out from a model and kept (a picture, a footprint, a light shape) must not be kept when the model wasn't there: compare modelMiss.n before and after; modelThen(f) = f once everything asked for has come (at once if nothing is missing).
+   MODEL_OF: which models a kind of thing needs besides its def.model, so that they can be asked for before it's made (modelsFor(state)). MODEL_AT: a planet's own, asked for on the way there */
+var MLATE={},modelMiss={n:0},_mThen=[];
+var MODEL_OF={jukebox:['jukebox'],statue:['statue'],sofa2:['sofa_stretch'],painting1:['painting1'],gtree:['tree'],cow:['an_cow'],bull:['an_bull'],turkey:['an_turkey'],beehive:['an_hive'],fridge:['m_fridge'],hmill:['m_mill'],dnalab:['m_lab'],swisskit:['swisskit','marmot'],
+  mdrill:['m_drill'],fwind:['m_wind'],fcoalgen:['m_gen'],mgfount:['m_fount'],mgpicnic:['m_picnic'],mgstall:['m_stall'],mgdiner:['m_diner'],mghotel:['m_hotel'],mgzoo:['m_zoo'],mdrillbox:['drill'],floader:['m_loader'],fsell:['m_sell'],fstore:['m_store'],ffab:['m_fab'],fcomb:['m_comb'],cshop:['alien']},MODEL_AT={maze:['monster','redboss'],store:['iceberg','bergdeck','alien'],nhome:['monkey']};
+function modelAsk(...L){let ok=true;for(const n of L){const m=MLATE[n];if(!m)continue;ok=false;modelMiss.n++;if(!m.on){m.on=1;window.modelsPending=(window.modelsPending||0)+1;m.go();}}return ok;}
+function modelThen(f){if(window.modelsPending)_mThen.push(f);else f();}
+function modelIn(){if(window.modelsPending||!_mThen.length)return;setTimeout(()=>{if(window.modelsPending)return;for(const f of _mThen.splice(0))try{f();}catch(e){console.error(e);}},0);}
+function modelsOf(t){const d=ITEM_BY[t];return d?modelAsk(...(d.model?[d.model]:[]),...(MODEL_OF[t]||[]),...(MLATE['crop_'+t]?['crop_soil','crop_'+t]:[])):true;}
+function modelsFor(st){for(const t of new Set(Object.values(st&&st.items||{}).map(r=>r.type)))modelsOf(t);}
+/* what is about to be put down (one thing in the hand, or all of a blueprint) must be there with its true shape and size: until then nothing is in the hand and a small sign says why; false while it waits. Asked again and again by updateHover (05) */
+var handWait={on:false,k:''};
+function modelsHand(types){let ok=true;const miss=[];if(Object.keys(MLATE).length||window.modelsPending)for(const t of new Set(types)){const d=ITEM_BY[t];if(!d||modelsOf(t)&&!modelBusy(t))continue;ok=false;miss.push(d.name);}
+  if(ok){handSign('');return true;}handSign(miss.length>1?'Fetching your things…':`Fetching the ${miss[0].toLowerCase()}…`);if(!handWait.on){handWait.on=true;modelThen(()=>{handWait.on=false;handSign('');hoverKey='~';try{updateHover();}catch(e){}});}return false;}
+const modelBusy=t=>{const d=ITEM_BY[t];return[d.model,...(MODEL_OF[t]||[]),...(ASSET.has('model/crop_'+t)?['crop_soil','crop_'+t]:[])].some(n=>n&&!MODEL[n]);};
+function handSign(s){if(s===handWait.k)return;handWait.k=s;saveNote(s);}
+/* true while something asked for is still on its way; it says so on the screen */
+function modelHold(){const h=!!window.modelsPending;if(h!==!!modelHold.on){modelHold.on=h;clearTimeout(modelHold.t);if(h)modelHold.t=setTimeout(()=>saveNote('Checking if O2 levels are safe…'),600);else saveNote('');}return h;}
+function useModel(name,cb){if(MODEL[name])cb(MODEL[name]);else{if(!MLATE[name])modelMiss.n++;/* here, but still being read */(modelWait[name]=modelWait[name]||[]).push(cb);}}
 /* the models (made in Blender) are files in models/, all here before the game starts (src/loader.js) */
 /* packed models store positions and normals as small whole numbers. Recomputing normals adds up tiny per-face values,
    which round to zero in that format on small, finely detailed meshes (the shading is lost): unpack to full floats first */
 function floatGeo(g){for(const k of['position','normal']){const a=g.attributes[k];if(!a||a.array instanceof Float32Array)continue;
   const f=new Float32Array(a.count*3);for(let i=0;i<a.count;i++){f[i*3]=a.getX(i);f[i*3+1]=a.getY(i);f[i*3+2]=a.getZ(i);}g.setAttribute(k,new THREE.BufferAttribute(f,3));}return g;}
-function loadModel(name,file,prep){const fk='model/'+file.replace(/\.json$/,''),fb=ASSET.bytes(fk);if(!fb){console.warn('missing model',file);return;}ASSET.free(fk);
-  window.modelsPending=(window.modelsPending||0)+1;
-  const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);ld.parse(fb,'',gl=>{gl.scene.userData.anims=gl.animations;gl.scene.traverse(o=>{if(o.isMesh){floatGeo(o.geometry);o.geometry.computeVertexNormals();}});prep(gl.scene);MODEL[name]=gl.scene;window.modelsPending--;(modelWait[name]||[]).splice(0).forEach(f=>f(gl.scene));const ids={tree:['gtree'],m_drill:['mdrill'],m_wind:['fwind'],m_gen:['fcoalgen']}[name];if(ids&&typeof iconFor==='function'){setTimeout(()=>{ids.forEach(id=>iconFor(ITEM_BY[id]));try{renderTray();}catch(e){}},0);}},err=>console.warn(file,err));}
+function loadModel(name,file,prep){const fk='model/'+file.replace(/\.json$/,''),fb=ASSET.bytes(fk);if(!fb){if(!ASSET.has(fk)){console.warn('missing model',file);return;}
+    MLATE[name]={on:0,go(){const t=()=>ASSET.load(fk).then(()=>loadModel(name,file,prep),e=>{console.warn(e.message);setTimeout(t,6000);});t();}};Object.defineProperty(MODEL,name,{configurable:true,get(){modelAsk(name);return undefined;}});return;}ASSET.free(fk);
+  const late=MLATE[name];if(!late)window.modelsPending=(window.modelsPending||0)+1;
+  const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);ld.parse(fb,'',gl=>{gl.scene.userData.anims=gl.animations;gl.scene.traverse(o=>{if(o.isMesh){floatGeo(o.geometry);o.geometry.computeVertexNormals();}});if(late){delete MLATE[name];delete MODEL[name];}prep(gl.scene);MODEL[name]=gl.scene;window.modelsPending--;(modelWait[name]||[]).splice(0).forEach(f=>f(gl.scene));modelIn();const ids={tree:['gtree'],m_drill:['mdrill'],m_wind:['fwind'],m_gen:['fcoalgen']}[name];if(ids&&typeof iconFor==='function'){setTimeout(()=>{ids.forEach(id=>iconFor(ITEM_BY[id]));try{renderTray();}catch(e){}},0);}},err=>{console.warn(file,err);window.modelsPending--;modelIn();});}
 {const tex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;};
   /* leaf: midrib, side veins and a slightly darker rim, multiplied over each leaf's own colour */
   const leafTex=tex(128,256,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);const g=x.createLinearGradient(0,0,w,0);g.addColorStop(0,'rgba(0,0,0,.16)');g.addColorStop(.18,'rgba(0,0,0,0)');g.addColorStop(.82,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.16)');x.fillStyle=g;x.fillRect(0,0,w,h);
@@ -491,6 +514,6 @@ try{const tr=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingB
   /* its shaders beforehand, in the background: gives a question to ask until it says true, then iconPic is quick */
   iconWarm=make=>{if(!s.environment){s.environment=studioEnv(tr);return null;}const g=make();s.add(g);g.updateMatrixWorld(true);const M=tr.compile(s,cm);s.remove(g);return()=>{for(const m of M){const p=tr.properties.get(m).currentProgram;if(p&&!p.isReady())return false;}return true;};};
   /* its picture is made when something first asks for it.icon; iconFor(it) again: its model has changed */
-  iconFor=it=>{let u=null;Object.defineProperty(it,'icon',{configurable:true,get(){if(u==null){u='';try{u=iconPic(()=>it.make());}catch(e){console.warn('icon',it.id,e);}}return u;},set(v){u=v;}});};
+  iconFor=it=>{let u=null;Object.defineProperty(it,'icon',{configurable:true,get(){if(u==null){u='';const n=modelMiss.n,k='it_'+it.id;try{u=iconPic(()=>it.make());}catch(e){console.warn('icon',it.id,e);}/* its model isn't here yet */if(modelMiss.n!==n){u=ASSET.owe(k);modelThen(()=>{u=null;const v=it.icon;if(!v.includes('#pic='))ASSET.give(k,v);});}}return u;},set(v){u=v;}});};
   for(const it of[...ITEMS,...DOORS,...WINDOWS])iconFor(it);}catch(e){}
 

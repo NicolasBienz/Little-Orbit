@@ -6,7 +6,7 @@
 var WF={P:[],m:null,fly:null,att:null,t:0,card:0};
 const WZ_ATT=300;
 /* the rank a place (8 = the Coop) is stormed with: the front goes no faster than your career; in later campaigns you have the rank. Between places: contracts, bounties, arena, range */
-const WZ_RQ=window.WZ_RQ=[1,2,2,3,3,4,4,6,8];window.wzOpen=i=>CREATIVE||PW.rank('sparta')>=(WZ_RQ[i]||1);
+const WZ_RQ=window.WZ_RQ=[1,2,2,3,3,4,4,5,7];window.wzOpen=i=>CREATIVE||PW.rank('sparta')>=(WZ_RQ[i]||1);
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),S=Math.sin,CS=Math.cos,TAU=Math.PI*2,_a=V(),_b=V(),_c=V(),_u=V(),_x=V(),_z=V(),_m=new THREE.Matrix4(),rnd=(a=1,b=0)=>b+Math.random()*(a-b),pick=L=>L[Math.floor(Math.random()*L.length)],snd=(...a)=>wzFoeSnd(...a);
 const F=window.wzF=()=>{const Q=PW.S('sparta');return Q.f||(Q.f={t:0,l:{},k:0});};
@@ -105,7 +105,7 @@ window.wzFrontTick=(dt,me,C)=>{WF.t+=dt;const f=F(),T=f.t;if(me)reinforce(dt,me)
   if(!me)return hud();
   /* walked into the next place? */if(!WF.m&&!WF.arena){const P=WF.P[T]&&T<WZR.length?WF.P[T]:null,q=WF.att?WF.P[WF.att.i]:null,l=WF.P.find((P,i)=>i<T&&f.l[P.id]&&wzDist(P.d,me)<P.r+10);if(q&&wzDist(q.d,me)<q.r+16)begin(q,DEF);else if(l)begin(l,RET);else if(P&&!wzOpen(P.i)&&!SP.fight){/* not yet: you're told when you stand before it */if(wzDist(P.d,me)<P.r+16&&!(WF.nt>WF.t)){WF.nt=WF.t+45;toast(P.n+': rank '+WZ_RQ[P.i]+' first');}}else if(P){const d=wzDist(P.d,me);if(d<P.r+(P.id==='gate'?34:P.id==='ring'?10:13)||d<P.r+46&&P.id!=='temple'&&WZ.Q.some(Q=>Q.reg===P.i&&Q.mode==='fight'))begin(P,P.M);}}
   const M=WF.m;if(M){const P=M.P,d=wzDist(P.d,me);M.t+=dt;if(!M.st0){M.st0=1;}if(d>P.r+62&&!(P.id==='fort'||P.id==='gate')||d>P.r+110){M.away=(M.away||0)+dt;}else M.away=0;/* knocked out isn't given up: what you did stays done, they wait four minutes for you */if(VIT.down)M.ko=1;else if(M.ko&&d<P.r+10)M.ko=0;if(M.away>(M.ko?240:25)){stop(false);toast(P.n+' is still theirs');return;}let won=0;try{won=M.K.tick(P,M,dt,C);}catch(e){if(!M.err){M.err=1;console.error(e);}}if(won)win();}
-  /* a counter-attack now and then */if(!WF.att&&!WF.m&&!WF.arena&&T>1&&(f.na=(f.na??700)-dt)<0){const L=WF.P.filter((P,i)=>i<Math.min(T,7)&&wzMine(i));f.na=900+Math.random()*500;if(L.length>1){const P=pick(L.slice(-3));attack(P);}}
+  /* a counter-attack now and then */if(!WF.att&&!WF.m&&!WF.arena&&!f.pe&&T>1&&(f.na=(f.na??700)-dt)<0){const L=WF.P.filter((P,i)=>i<Math.min(T,7)&&wzMine(i));f.na=900+Math.random()*500;if(L.length>1){const P=pick(L.slice(-3));attack(P);}}
   if(WF.att&&!(M&&M.K===DEF)){WF.att.t-=dt;if(WF.att.t<=0){const P=WF.P[WF.att.i];f.l[P.id]=1;WF.att=null;PW.save();toast(P.n+' is lost. Win it back!');for(const E of[...SP.list])if(E.ally&&E.reg===P.i)wzRemove(E);const q=WZR[P.i];P.G=q.G.slice(0,2);garrison(P);}}
   hud();};
 const arm=(s,Z,g)=>{const y=s.clone().multiplyScalar(R+1.80).addScaledVector(Z,.5);_x.crossVectors(s,Z).normalize();_m.makeBasis(_x,s,Z);_m.multiply(new THREE.Matrix4().makeRotationX(-g));_m.setPosition(y);wzPut('flarm',_m);};
