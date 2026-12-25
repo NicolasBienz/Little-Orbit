@@ -28,7 +28,7 @@ tkDef('ptool','jetpack','Jetpack',null,null,K=>{
 },{inkW:1});
 /* ---- flames ---- */
 const CONE=(()=>{const g=new THREE.ConeGeometry(1,1,14,4,true);g.translate(0,.5,0);g.rotateX(PI);return g;})(),F3=[[1,1,0xff5a14,.55],[.70,.74,0xffa030,.7],[.40,.48,0xfff0b0,.9]].map(([a,b,c,o])=>[a,b,new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide})]);
-const pack=()=>{const g=new THREE.Group(),m=tkModel('ptool','jetpack',.75);g.add(m);const L=[];for(const s of[1,-1])for(const[a,b,mt]of F3){const c=new THREE.Mesh(CONE,mt);c.position.set(s*PX,NY,PZ);c.userData.ink=1;c.userData.f=[.036*a,.34*b,s];c.raycast=()=>{};c.visible=false;g.add(c);L.push(c);}g.userData.fl=L;return g;};
+const pack=()=>{const g=new THREE.Group(),m=tkModel('ptool','jetpack',.75);g.add(m);const L=[];for(const s of[1,-1])for(const[a,b,mt]of F3){const c=new THREE.Mesh(CONE,mt);c.position.set(s*PX,NY,PZ);c.userData.ink=1;c.userData.f=[.036*a,.34*b,s];c.raycast=()=>{};c.visible=false;c.scale.setScalar(.004);g.add(c);L.push(c);}g.userData.fl=L;return g;};
 const flames=(g,k,t)=>{for(const c of g.userData.fl){c.visible=k>.02;if(!c.visible)continue;const[r,l,s]=c.userData.f,q=.85+.10*Math.sin(t*43+s)+.09*Math.sin(t*71+2*s);c.scale.set(r*(.75+.35*k),l*(.15+.95*k)*q,r*(.75+.35*k));}};
 /* ---- on him ---- */
 const C0=new THREE.Vector3(-.0255,.500,-.050),HB=new THREE.Vector3(0,.42,0),CB=new THREE.Vector3(-.0255,.42,-.05),AX=new THREE.Vector3(1,0,0),AY=new THREE.Vector3(0,1,0),_p=V(),_a=V(),_u=V(),_f=V(),_q=new THREE.Quaternion(),_q2=new THREE.Quaternion();
