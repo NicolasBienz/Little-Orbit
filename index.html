@@ -357,6 +357,7 @@ body.rkTrans #introCap,body.rkTrans #introSkip{display:none!important}
 #beltCv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
 #beltCv.drag{cursor:grabbing}
 #beltLabels{position:absolute;inset:0;pointer-events:none}
+/* more on the belt than fits: slides it on by most of a screen */.bArr{position:absolute;top:50%;width:40px;height:52px;margin-top:-20px;padding:0 0 5px;border-radius:14px;border:2.5px solid #14112b;background:#ffd24a;color:#14112b;font:700 30px/1 Fredoka,system-ui,sans-serif;z-index:3;box-shadow:0 3px 0 #14112b}#beltL{left:6px}#beltR{right:6px}.bArr:hover{background:#ffe27a}.bArr:active{transform:translateY(2px);box-shadow:0 1px 0 #14112b}
 .blab{position:absolute;transform:translate(-50%,0);text-align:center;white-space:nowrap;font-size:14px;line-height:1.2;padding:2px 9px 3px;border-radius:9px;background:rgba(20,16,34,.72);color:#f4f0ff;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.8);transition:opacity .2s}
 .blab b{display:block;font-weight:600}
 .blab i{font-style:normal;color:#ffd66b;font-size:14px}
@@ -861,6 +862,8 @@ body.invopen #aBub{display:none!important}
 @media (max-width:820px){#scanScr .scF{grid-template-columns:1fr}}
 #psPick footer{position:sticky;bottom:-1px}
 @media (max-width:1040px),(max-height:680px){#psPick .mon{padding:8px 14px;border-width:6px}#psPick h2{font-size:26px}#psPick .psSub{font-size:15px;margin:0}#psPick .psCards{gap:9px 10px;padding:8px 6px}#psPick .psCard{gap:7px;padding:4px 8px 7px 5px;border-radius:17px}#psPick .psCard .psIco{width:68px;height:68px}#psPick .psCard b{font-size:19px}#psPick .psCard span,#psPick .psCard em{font-size:14px;line-height:1.16}#psPick .psCard>div{gap:2px}#psPick footer{margin-top:4px}#psGo{font-size:20px;padding:5px 24px}}
+@media (max-height:700px){#scanScr aside{gap:6px;padding-top:4px;padding-bottom:4px}#scanScr input[type=text]{font-size:16px;padding:4px 10px}#scanScr .scRow label{font-size:15.5px;margin-bottom:0}#scanScr .scRow label b{font-size:18px}#scanScr input[type=range]{height:26px}#scD{padding:5px 11px}#scD div{font-size:14px;line-height:1.22}#scanScr aside button{padding:4px;font-size:16px}#scanScr #scGo{font-size:21px;padding:5px}}
+.lotTurn{display:flex;gap:6px}.lotTurn button{flex:1}
 /* Atlantis: the ring that fills while you watch a creature, the camera's viewfinder, chart and journal */
 #atxEye{position:fixed;left:50%;top:50%;z-index:7;transform:translate(-50%,-50%);width:74px;height:74px;pointer-events:none;opacity:0;transition:opacity .2s}#atxEye.on{opacity:1}
 #atxEye svg{width:100%;height:100%;transform:rotate(-90deg)}#atxEye circle{fill:none;stroke:rgba(20,17,43,.55);stroke-width:5}#atxEye circle+circle{stroke:#ffd23f;stroke-width:3.5;stroke-linecap:butt;stroke-dasharray:0 100}
@@ -2303,6 +2306,7 @@ body.luxslow canvas#c{filter:saturate(.55) hue-rotate(-14deg) contrast(1.06)}
   <div id="belt">
     <canvas id="beltCv" aria-label="Conveyor belt of things to build: drag or scroll to slide it, click to pick"></canvas>
     <div id="beltLabels"></div>
+    <button id="beltL" class="bArr" hidden aria-label="Slide the belt left">‹</button><button id="beltR" class="bArr" hidden aria-label="Slide the belt right">›</button>
     <div id="beltCrumb"><button id="beltBack" hidden>‹ Back</button><span id="beltPath"></span></div>
     <div id="beltOpts"></div>
     <p id="beltEmpty" hidden></p>
