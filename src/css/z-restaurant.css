@@ -53,3 +53,4 @@
 #rstPan .rsI{position:relative}#rstPan .rsMd{position:absolute;right:-9px;bottom:-8px;width:27px;height:27px;text-decoration:none;opacity:1!important}#rstPan .rsMd svg{width:27px;height:27px}
 #rstPan .rsHt{margin-left:8px;padding:1px 8px 2px;border-radius:9px;border:2px solid #14112b;background:#ffd84a;font-size:14px;font-weight:600;text-decoration:none}
 #rstPan .rsJ{display:block;height:9px;margin-top:4px;max-width:190px;border-radius:6px;border:2px solid #14112b;background:#d9cdbd;overflow:hidden}#rstPan .rsJ u{display:block;height:100%}
+#rmPan .rmH{display:grid;gap:5px}#rmPan .rmH b{font-size:15px;font-weight:600}#rmPan .rmH span{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}#rmPan .rmH button{height:36px;font-size:14px;background:#d9d3df}#rmPan .rmH button.on{background:#a5ec9a}
