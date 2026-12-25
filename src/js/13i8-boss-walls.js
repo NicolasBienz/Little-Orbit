@@ -21,9 +21,9 @@ function bhWallLinks(H,mk,fits,take,rnd,g0){const out=[],rr=(a,b)=>a+(b-a)*rnd()
         const p=bhP(px,m,pz,_bhA);if(bossHeadIn(p.x,p.z,2.2,p.y-3.4,p.y+3.4))return false;const q=bhP(px+n.x*1.8,m,pz+n.z*1.8,_bhA);if(bossHeadIn(q.x,q.z,1,q.y-2,q.y+2.4))return false;
         for(const h of H){if(h.wl)continue;for(const o of[0,1.8]){const d=Math.hypot(h.home.x-px-n.x*o,h.home.z-pz-n.z*o);if(d<bhHalf(h.z)+1.6&&Math.abs(h.home.y-m)<(o?2.8:3.6)+bhHalf(h.z)*.5)return false;}}}
       return!bhWallHit(H,x,z,y,3);};
-  for(let k=0;k<BHW.N;k++){let zb=3;for(let q=0;q<700;q++){if(q===350)zb=2;const a=g0+.8+(k+rr(-.32,.32))*6.283/BHW.N,ra=rr(15,31),x=Math.sin(a)*ra,z=Math.cos(a)*ra,y=rr(6.0,BHW.LO-.1),g=rr(0,6.283),e=new THREE.Vector3(Math.sin(g),0,Math.cos(g)),s1=bhHalf(2)*.8+BHW.G0+L,D=s1+L+BHW.G1,bx=x+e.x*D,bz=z+e.z*D,rb=Math.hypot(bx,bz);if(rb>21||rb<9)continue;const by=y+BHW.RISE;if(by<BHW.HI)continue;
-      if(!fits(2,x,z,y,.12)||!fits(zb,bx,bz,by,.12))continue;const sd=rnd()<.5?1:-1,n=new THREE.Vector3(e.z*sd,0,-e.x*sd),wx=x+e.x*s1-n.x*(face+.3),wz=z+e.z*s1-n.z*(face+.3),wy=y+2.0+.7+L*T;if(!free(wx,wz,wy,e,n))continue;
-      take(o=>o===2);take(o=>o===zb);const p=()=>rnd()<.5?'open':'spread',A=mk(2,x,z,y,{ax:.12,ay:.08,pose:p()}),B=mk(zb,bx,bz,by,{ax:.12,ay:.08,pose:p()}),W=mk(5,wx,wz,wy,{ax:0,ay:0,pose:'open'});A.home.yaw=B.home.yaw=g-Math.PI/2;A.sp=B.sp=0;
+  for(let k=0;k<BHW.N;k++){let zb=3;for(let q=0;q<700;q++){if(q===350)zb=2;/* none before his face as you see it from the front door (+z) */const a=.785+(k+rr(-.32,.32))*6.283/BHW.N,ra=rr(15,31),x=Math.sin(a)*ra,z=Math.cos(a)*ra,y=rr(6.0,BHW.LO-.1),g=rr(0,6.283),e=new THREE.Vector3(Math.sin(g),0,Math.cos(g)),s1=bhHalf(2)*.8+BHW.G0+L,D=s1+L+BHW.G1,bx=x+e.x*D,bz=z+e.z*D,rb=Math.hypot(bx,bz);if(rb>21||rb<9)continue;const by=y+BHW.RISE;if(by<BHW.HI)continue;
+      if(!fits(2,x,z,y,.12)||!fits(zb,bx,bz,by,.12))continue;const sd=rnd()<.5?1:-1,n=new THREE.Vector3(e.z*sd,0,-e.x*sd),wx=x+e.x*s1-n.x*(face+.3),wz=z+e.z*s1-n.z*(face+.3),wy=y+2.0+.7+L*T;if(wz>-2&&Math.abs(wx)<6.5+bhWallLen()*Math.abs(e.x)||!free(wx,wz,wy,e,n))continue;
+      take(o=>o===2);take(o=>o===zb);const p=()=>rnd()<.5?'open':'spread',A=mk(2,x,z,y,{ax:.12,ay:.08,pose:p()}),B=mk(zb,bx,bz,by,{ax:.12,ay:.08,pose:p()}),W=mk(5,wx,wz,wy,{ax:0,ay:0,pose:'open'});A.home.yaw=B.home.yaw=g-Math.PI/2;A.sp=B.sp=0;A.stay=B.stay=1;
       W.wl={x:wx,z:wz,y:wy,e,n};W.lit=0;W.home.y=wy;out.push({A,B,W});break;}}
   return out;}
 /* every frame: it stands still; its fingers drum while nobody's near, and it lights up under you */
