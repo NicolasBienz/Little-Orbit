@@ -34,10 +34,10 @@ const wallLocal=(w,gi,gj)=>{if(w.d===4)return arcLocal(w,gi,gj);const D=WALL_DIR
 const wallNrm=(F,w)=>{let N=WALL_N[w.d||0];if(w.d===4){const D=arcDir(w,.5);N=[-D[1],D[0]];}return F.ex.clone().multiplyScalar(N[0]).addScaledVector(F.ez,N[1]);};
 /* wall pieces are boxes in lot space bent onto the lot, so they meet cleanly at every corner */
 function wallGeo(F,w,t0,t1,y0,y1,th,ext){
-  const cv=w.d===4,g=cv?new THREE.BoxGeometry(1,1,1,Math.max(1,Math.ceil(Math.abs(w.cv[2])*(t1-t0)/.13)),1,1):BOXG.clone(),P=g.attributes.position,N=g.attributes.normal,UV=g.attributes.uv,v=new V3(),e0=t0===0&&!(cv&&w.cv[4])?ext:0,e1=t1===1&&!(cv&&w.cv[4]<w.cv[5]-1)?ext:0,U0=cv?w.cv[4]*wallLen(w):0,UL=cv?wallLen(w):1,s=w.d===1?-1:1,N2=WALL_N[w.d||0],ln=wallLen(w)*T,base=(w.l||0)*WALL_H;
+  const cv=w.d===4,g=cv?new THREE.BoxGeometry(1,1,1,Math.max(1,Math.ceil(Math.abs(w.cv[2])*(t1-t0)/.13)),1,1):BOXG.clone(),P=g.attributes.position,N=g.attributes.normal,UV=g.attributes.uv,v=new V3(),e0=t0===0&&!(cv&&w.cv[4])?ext:0,e1=t1===1&&!(cv&&w.cv[4]<w.cv[5]-1)?ext:0,s=w.d===1?-1:1,N2=WALL_N[w.d||0],ln=wallLen(w)*T,base=(w.l||0)*WALL_H;
   for(let k=0;k<P.count;k++){const px=P.getX(k),t=px<-.499?t0-e0/ln:px>.499?t1+e1/ln:t0+(t1-t0)*(px+.5),off=s*P.getZ(k)*th/T,Y=P.getY(k)<0?y0:y1;
     /* texture coordinates from where the corner really is on the wall, so a piece cut around a door or window looks exactly like the same patch of a whole wall */
-    const nx=Math.abs(N.getX(k)),ny=Math.abs(N.getY(k));if(nx>.5)UV.setXY(k,P.getZ(k)*th/T+.5,(Y-base)/WALL_H);else if(ny>.5)UV.setXY(k,U0+t*UL,P.getZ(k)*th/T+.5);else UV.setXY(k,N.getZ(k)>0?U0+t*UL:1-U0-t*UL,(Y-base)/WALL_H);
+    const nx=Math.abs(N.getX(k)),ny=Math.abs(N.getY(k));if(nx>.5)UV.setXY(k,P.getZ(k)*th/T+.5,(Y-base)/WALL_H);else if(ny>.5)UV.setXY(k,t,P.getZ(k)*th/T+.5);else UV.setXY(k,N.getZ(k)>0?t:1-t,(Y-base)/WALL_H);
     const q=cv?arcP(w,t,off):wallP(w,t);lp(F,q[0]+N2[0]*off,q[1]+N2[1]*off,Y,v);P.setXYZ(k,v.x,v.y,v.z);}
   g.computeVertexNormals();g.computeBoundingSphere();return g;}
 const edgeEnds=w=>[wallP(w,0),wallP(w,1)];
@@ -178,7 +178,7 @@ function rebuildPicks(){
     for(const[a,m]of[[fp2,fineMat],[tp2,fineTileMat]])if(a.length)fineG.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(a),m));}
   overlay.visible=!(tool==='look'||tool==='pick')||lvl>0;gridMat.color.set(theme==='cyber'?0x19e6ff:0xfff4c0);for(const m of[fineMat,fineTileMat])m.color.set(theme==='cyber'?0x19e6ff:0xfff4c0);}
 function finishBlueprints(){if(!state)return;for(const k of['lots','walls','floors','items','doors'])for(const r of Object.values(state[k]||{}))if(r&&r.bp)delete r.bp;if(state.alien?.q)state.alien.q=[];}
-function rebuild(kinds=['lots','walls','floors','items']){DMV=(DMV||0)+1;finishBlueprints();roomCache=new Map();rebuildPins();
+function rebuild(kinds=['lots','walls','floors','items']){DMV=(DMV||0)+1;wlRenew(state);finishBlueprints();roomCache=new Map();rebuildPins();
   LF.clear();for(const[id,r]of Object.entries(state.lots))LF.set(id,prepLot(r));uploadWater();shoreMesh();uploadLots();
   for(const k of kinds){for(const key of[...objs[k].keys()])removeObj(k,key);
     for(const[key,rec]of Object.entries(state[k])){if(k==='items'&&!ITEM_BY[rec.type])continue;if(rec.lot&&!LF.has(rec.lot))continue;addObj(k,key,rec);}}
