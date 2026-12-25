@@ -2,6 +2,7 @@
    A look is earned, never bought: the same weapon (grip, length, strokes and numbers stay), dressed anew. The first look of each weapon is the weapon as it was.
    WPL.add(id,look,name,{map,more})   one look of a weapon. look = a dress of WPL.D (bronze crystal neon ink wax coral toy): what opens it, what its materials turn into (map(role,paint) → paint) and the colour of the trail
      map  this weapon's own wishes: {role: paint, or null = those shapes are left out}. roles: blade metal (dark fittings) gold hide wood cloth gem body (painted or enamelled things)
+     map2  the same for the left one of a pair, where it differs
      more(K,near,part,side)  what's drawn on top of the weapon's own shapes, in the weapon's own space (13zx-weapons-0: grip at the origin, +y to the tip, +x the edge)
    WPL.fx  shapes for `more`: for a blade B={y0,y1,w(s),c(s),th,tip,tp}, and for round things (a head, a barrel, a glove) V={y0,y1,r(y)→[x,z],z}
    How it works: every shape of the kit ends in K.raw, so a dressed kit changes the paint there; the weapon's file knows nothing of it. Shapes are kept under the weapon's key + '~' + look.
@@ -70,15 +71,15 @@ WPL.P={FL:P('coral','#f0705e',0,.2),FL2:P('coral','#ffb0a0',0,.4),SHELL:P('bone'
 /* ================= one look of one weapon ================= */
 WPL.add=(id,look,name,o={})=>{const W=WPN.W[id],d=D[look];if(!TGL.T[id]){tkDef(id,'base',W.n,null,'#5a4030',()=>{});if(!TK_LOOKS.includes(id)){TK_LOOKS.push(id);PROF_TOOLS.push(id);PROF_TOOL_NAME[id]=W.n;Object.defineProperty(ICON,id,{configurable:true,enumerable:true,get:()=>tkIcon(id),set(){}});}}
   if(W.draws&&!W.lkd){W.lkd=1;const d0=W.draws;W.draws=c=>{const u=c.g&&c.g.userData,g=u&&(u.near||c.g),w=g&&g.userData.lk;return WPL.as(id,()=>d0.call(W,c),w&&w!=='base'?tkOf(id,w):null);};}
-  const kd={...d.map,...(o.map||{})};tkDef(id,look,name,null,'#5a4030',()=>{},{open:d.open,why:d.why,trail:o.trail||d.trail,more:o.more,paint:kd});for(const M of[WPN.GEO,WPB.geo])for(const k of[...M.keys()])if(k.endsWith('~'+id+look))M.delete(k);};
+  const kd={...d.map,...(o.map||{})};tkDef(id,look,name,null,'#5a4030',()=>{},{open:d.open,why:d.why,trail:o.trail||d.trail,more:o.more,paint:kd,paint2:o.map2?{...kd,...o.map2}:kd});for(const M of[WPN.GEO,WPB.geo])for(const k of[...M.keys()])if(k.endsWith('~'+id+look))M.delete(k);};
 /* a kit whose paints are changed on the way in */
-const dressed=(K,L)=>{const raw=K.raw,vc=new Map();let on=1;const to=m=>{/* eyes and mouths stay black and white */if(m.m===0){const l=lum(m.c);if(l<.12||l>.92)return m;}const q=L.paint[role(m)];return q===null?null:q?{...q,t:m.t||q.t,_:1}:m;};
+const dressed=(K,L,left)=>{const raw=K.raw,pt=left?L.paint2:L.paint,vc=new Map();let on=1;const to=m=>{/* eyes and mouths stay black and white */if(m.m===0){const l=lum(m.c);if(l<.12||l>.92)return m;}const q=pt[role(m)];return q===null?null:q?{...q,t:m.t||q.t,_:1}:m;};
   K.raw=(p,f,m,o={})=>{if(!on||m._)return raw(p,f,m,o);const q=to(m);if(!q)return K;if(o.vc){const f0=o.vc;o={...o,vc:(a,i)=>{const c=f0(a,i);if(c==null)return null;let r=vc.get(c);if(r===undefined){r=(to({...m,c})||m).c;vc.set(c,r);}return r;}};}return raw(p,f,q,o);};
   K.plain=f=>{on=0;f();on=1;};return K;};
 WPL.of=id=>{if(WPL.ctx&&id in WPL.ctx)return WPL.ctx[id];return TGL.T[id]?tkLook(id):null;};
 const lookNow=id=>{const L=TGL.T[id]&&WPL.of(id);return L&&L!=='base'?tkOf(id,L):null;};
 /* what is made while a weapon's model is put together goes into its look's own drawer. part: the piece's name, or 0/1 for the thing itself (its side) */
-{const g0=WPN.geo;WPN.geo=(key,f)=>{const c=WPL.cur;if(!c||!c.L)return g0(key,f);return g0(key+'~'+c.id+c.L.id,K=>{dressed(K,c.L);f(K);if(c.L.more){const q=key.startsWith(c.id)?key.slice(c.id.length+1):key;K.plain(()=>c.L.more(K,c.near,/^[01]$/.test(q)?'body':q,c.side));}});};
+{const g0=WPN.geo;WPN.geo=(key,f)=>{const c=WPL.cur;if(!c||!c.L)return g0(key,f);return g0(key+'~'+c.id+c.L.id,K=>{const q=key.startsWith(c.id)?key.slice(c.id.length).replace(/^[01]/,''):key,sd=c.side||(/^saya.*1$/.test(q)?1:0);dressed(K,c.L,sd);f(K);if(c.L.more)K.plain(()=>c.L.more(K,c.near,!q||/^[01]$/.test(q)?'body':q,sd));});};
  const b0=wpbGeo;wpbGeo=(id,near,part)=>{const c=WPL.cur;if(!c||!c.L)return b0(id,near,part);const k=id+':'+(near?1:0)+':'+part+'~'+c.id+c.L.id;let G=WPB.geo.get(k);if(!G){const K=dressed(tkKit(id.length*71+id.charCodeAt(0)),c.L);WPB.d[id].d(K,!!near,part);if(c.L.more)K.plain(()=>c.L.more(K,near?1:0,part,c.side));G=K.done();WPB.geo.set(k,G);}return G;};window.wpbGeo=wpbGeo;
  const m0=WPN.model;WPN.model=(id,near=1,own=0,side=0)=>{const c0=WPL.cur,L=lookNow(id);WPL.cur=L?{id,L,near:near?1:0,side}:null;try{const g=m0(id,near,own,side);g.userData.lk=L?L.id:'base';return g;}finally{WPL.cur=c0;}};}
 /* f run as if this weapon's look were being drawn: for what is made later (sheaths, chains, what flies) */

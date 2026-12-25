@@ -53,7 +53,7 @@ class Rope{
   const p=this.p,n=this.n,inn=p[Math.max(0,o.in??n-1)];if(!g){g=this.tg=T.make(!!c.T);if(!c.T)g.children[0].userData.maskM=TO.mS;this.g.add(g);}
   const tn=(A.t||0);if(!H.length||tn>H[0].t+1e-4){const x=H.length>9?H.pop():{a:V(),b:V(),t:0};x.a.copy(inn);x.b.copy(p[n]);if(o.out)x.b.addScaledVector(_a.subVectors(p[n],p[n-1]).normalize(),o.out*ws);x.t=tn;H.unshift(x);}while(H.length>2&&H[0].t-H[H.length-1].t>(o.len||.09))H.pop();if(H.length<2){g.visible=false;return;}
   const N=T.N,{A:PA,B:PB}=g.userData,at4=(k,i)=>H[cl(i,0,H.length-1)][k];for(let i=0;i<=N;i++){const u=i/N*(H.length-1),j=Math.min(H.length-2,Math.floor(u)),q=u-j;for(const[k,O]of[['a',PA],['b',PB]]){const a=at4(k,j-1),b=at4(k,j),d=at4(k,j+1),e=at4(k,j+2),out=O[i];for(const x of['x','y','z'])out[x]=.5*(2*b[x]+(d[x]-a[x])*q+(2*a[x]-5*b[x]+4*d[x]-e[x])*q*q+(3*b[x]-a[x]-3*d[x]+e[x])*q*q*q);out.applyMatrix4(_i);}}
-  T.set(g,{trail:o},_c.setFromMatrixPosition((c.T?camera:vmCam).matrixWorld).applyMatrix4(_i),(o.sm||.045)/ws*(c.T?1.6:.55),c.T?.013/ws:0);}
+  T.set(g,{id:W.id,trail:o},_c.setFromMatrixPosition((c.T?camera:vmCam).matrixWorld).applyMatrix4(_i),(o.sm||.045)/ws*(c.T?1.6:.55),c.T?.013/ws:0);}
 }
 WPN.rope=(key,o)=>(g,near,fp)=>new Rope(g,key,o,near,fp?1:0);
 /* to be called from W.draws: the shape that's shown now */
