@@ -138,6 +138,8 @@ const saveSelDef=()=>{try{STORE.put('neon-orbit-seldef',selDefault?'1':'0');}cat
 /* after you place, build or demolish something, go back to Select (unless you switched it off) */
 const doneTool=()=>setTool('look');let skyFrom=null,fillPick=null,fillEdit=null;let tab='build',tool='pick',wallStyle='log',floorStyle='oak',ceilStyle='plaster',itemType='wheat',doorType='plankdoor',windowType='cottagewin',rot=0,lotSize=3,lotRot=0;
 const ghost=new THREE.Group();scene.add(ghost);
+/* the top of a lot in hand: a lot is flat, so the middle of it lies under the round ground until it's laid (then the ground is pushed down); it shows through, or it had a hole in it */
+const ghostTop=bad=>{const k=bad?'b':'o',C=ghostTop.c||(ghostTop.c={});if(!C[k]){C[k]=(bad?ghostBad:ghostOk).clone();C[k].depthTest=false;C[k].side=THREE.FrontSide;}return C[k];};
 const ghostOk=new THREE.MeshBasicMaterial({color:0x19f0ff,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide});
 const ghostGlaze=new THREE.MeshBasicMaterial({color:0xff2244,transparent:true,opacity:.5,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 const ghostBad=new THREE.MeshBasicMaterial({color:0xff3355,transparent:true,opacity:.45,depthWrite:false,side:THREE.DoubleSide});
@@ -240,7 +242,7 @@ function updateHover(){if(drag?.type==='pipe')return;
     const dir=drag?.type==='lotturn'?drag.dir:pickSphere();if(!dir||lvl){hideAll();return;}
     const k='L'+dir.toArray().map(x=>x.toFixed(3))+lotSize+lotRot;if(k===hoverKey)return;hoverKey=k;
     const rec=(r=>lotSnap?snapLotRec(r):r)({c:dir.toArray(),ex:exFor(dir).toArray(),w:lotSize,h:lotSize}),bad=!lotValid(rec)||matHave('stone')<lotStone(lotSize,lotSize);hover={rec,bad};
-    clearGhost();const g=slab(prepLot(rec),.05,bad?ghostBad:ghostOk,bad?ghostBad:ghostOk);g.userData.disp=1;ghost.add(g);if(lotSnap==='mid')lotMidLine(ghost);hl.visible=marker.visible=foot.visible=false;return;
+    clearGhost();const g=slab(prepLot(rec),.05,bad?ghostBad:ghostOk,ghostTop(bad));g.userData.disp=1;ghost.add(g);if(lotSnap==='mid')lotMidLine(ghost);hl.visible=marker.visible=foot.visible=false;return;
   }
   if(tool==='select'){hl.visible=marker.visible=false;const dir=pickSphere();ringMat.color.set(0x19f0ff);
     if(drag?.type==='select'){if(dir)drag.b=dir;const S=selRect(drag.B,drag.b);selBoxShow(S);foot.visible=false;
@@ -370,9 +372,9 @@ function wallRunPlan(d){const r=d.r,g=gridAt(r.lot);if(!g)return d.plan;const F=
   return{line,a,b,segs,bad,same:line===r.line&&a===r.a&&b===r.b};}
 function showWallRunPlan(d){const P=d.plan=wallRunPlan(d),k='wr'+P.line+','+P.a+','+P.b;if(k===hoverKey)return;hoverKey=k;clearGhost();const style=state.walls[segKey(runSegs(d.r)[0])]?.style||wallStyle;
   for(const g2 of P.segs){const gw=makeWall({...g2,style},P.bad?ghostBad:null);gw.userData.disp=1;ghost.add(gw);}
-  const n=P.b-P.a,o=d.r.b-d.r.a;setHint(P.bad==='lot'?'Walls can only go where there is lot · make the lot bigger first':P.bad==='wall'?'Another wall is in the way':P.bad==='support'?'Walls up here need a wall or floor below':P.bad==='above'?'There is a wall on top of this one':
+  const n=P.b-P.a,o=d.r.b-d.r.a;setHint(P.bad==='lot'?'Walls can only go where there is lot · make the lot bigger first':P.bad==='wall'?'Another wall is in the way':P.bad==='support'?'Walls up here need a wall below them or a floor to stand on':P.bad==='above'?'There is a wall on top of this one':
     d.mode==='box'?(P.same?'':`Room ${P.b-P.a} × ${P.depth||0}`):d.mode==='move'?'Sliding the wall · let go to place it':`${n} segment${n===1?'':'s'}`+(n>o?` · ${n-o} new piece${n-o===1?'':'s'}`:n<o?` · ${o-n} removed`:''));}
-function applyWallRun(d){const P=d.plan;if(!P||P.same)return;if(P.bad){toast(P.bad==='lot'?'Walls can only go where there is lot':P.bad==='wall'?'Another wall is in the way':P.bad==='support'?'Upper walls need a wall or floor below':'Remove the wall above first');return;}
+function applyWallRun(d){const P=d.plan;if(!P||P.same)return;if(P.bad){toast(P.bad==='lot'?'Walls can only go where there is lot':P.bad==='wall'?'Another wall is in the way':P.bad==='support'?'Walls up here need a wall below them or a floor to stand on':'Remove the wall above first');return;}
   const r=d.r,oldSegs=runSegs(r);if(d.mode!=='move'&&state.walls[segKey(oldSegs[0])]?.style==='log'){const n=P.segs.filter(g2=>!state.walls[segKey(g2)]).length;if(n*LOG_WOOD>matHave('wood'))return toast(`${wallsTxt(n)} need${n===1?'s':''} ${n*LOG_WOOD} wood · you have ${matHave('wood')}`);}begin();changed();
   if(d.mode==='box'){const style=state.walls[segKey(oldSegs[0])].style,pw=style==='log'?{pw:1}:null;if(pw)matAdd('wood',-LOG_WOOD*P.add.length);for(const g2 of P.add){const n={...g2,style,...pw};n.bp=bpNew('walls',n);state.walls[segKey(g2)]=n;}
     toast(`Room walled in · ${P.add.length} new piece${P.add.length>1?'s':''}`,true);}
@@ -407,7 +409,7 @@ function finishDrag(){
   const d=drag;drag=null;if(!d)return;
   if(d.type==='select'){selArea=selRect(d.B,d.b);selBoxShow(selArea);openSelPop();setHint();return;}
   if(d.type==='wall'){
-    wallBuild(d);
+    wallBuild(d);WSZ.man=0;
   }else if(d.type==='level'){lvApply(d);hoverKey='~';
   }else if(d.type==='roof'){const h=hover?.rec;if(h){if(hover.bad)toast('You can only build on your own lot');else roofBuild(h);}hoverKey='~';
   }else if(d.type==='floor'){
@@ -523,7 +525,7 @@ function applyResize(id,side,k){if(!k)return;const R2=resized(id,side,k),why=res
 function resizePreview(){const d=drag,F0=prepLot(state.lots[d.lot]),hit=ray.ray.intersectPlane(new THREE.Plane(F0.c,-R),new V3());if(!hit)return;const Lc=lotLocal(F0,hit.normalize());if(!Lc)return;const S=SIDES[d.side],X=S.ax==='ex';
   const edge=(X?F0.w:F0.h)*T/2,pos=(X?Lc.X:Lc.Z)*S.s,k=Math.round((pos-edge)/T);if(k===d.k&&d.shown)return;d.k=k;d.shown=1;
   const R2=resized(d.lot,d.side,k),why=k?resizeOk(d.lot,d.side,k,R2):'';clearGhost();
-  if(R2.rec.w>=1&&R2.rec.h>=1){const g=slab(prepLot(R2.rec),.06,why?ghostBad:ghostOk,why?ghostBad:ghostOk);g.userData.disp=1;ghost.add(g);}
+  if(R2.rec.w>=1&&R2.rec.h>=1){const g=slab(prepLot(R2.rec),.06,why?ghostBad:ghostOk,ghostTop(why));g.userData.disp=1;ghost.add(g);}
   const cost=lotStone(R2.rec.w,R2.rec.h)-lotStone(state.lots[d.lot].w,state.lots[d.lot].h);
   setHint(`Lot ${Math.max(R2.rec.w,0)} × ${Math.max(R2.rec.h,0)}`+(cost>0&&!CREATIVE?` · ${cost} stone (you have ${matHave('stone')})`:'')+(why==='busy'?' · that strip is not empty':why==='room'?' · no room there':why==='money'?' · not enough stone':why==='size'?` · 1 to ${maxSide()} tiles`:''));}
 

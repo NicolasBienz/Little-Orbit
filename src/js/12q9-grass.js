@@ -39,10 +39,12 @@ void main(){vec3 n=normalize(vP);float d=max(dot(n,normalize(uLight)),0.)*planet
 /* one chunk's tufts: [dir xyz, height over the plain, turn, size, lot, hue] each */
 function grChunk(key,f,ci,cj,N){const D=new Float32Array(GR_C*GR_C*8),v=new THREE.Vector3(),mid=new THREE.Vector3(...GR_F[f]((ci+.5)*GR_C/N*2-1,(cj+.5)*GR_C/N*2-1)).normalize(),rad=GR_C*2*R/N*1.6+1,near=[],lots=[],W=state.water;
   for(const[k,it]of Object.entries(state.items)){if(it.lot||it.type==='stick'||it.type==='pebble'||it.type==='wplant')continue;const p=new THREE.Vector3(...it.p),dd=p.distanceTo(mid)*R;const path=/^p(dirt|rock|brick)$/.test(it.type),grow=!!ITEM_BY[it.type]?.grow,r=path?1.2:BR[it.type]?2.2:grow?(cropTree(it.type)?.35:1.05):it.type==='wreck'?.7:it.type==='rkpark'?rkparkRad(it)*1.15+.5:ITEM_BY[it.type]?.fnt?styRad(it)*(it.sz||1)*.95:Math.min(.6,radOf(it.type)*.5);if(dd<rad+r)near.push([p,r,path||BR[it.type]?new THREE.Vector3(...it.f):null,path?[.62,1.08]:BR[it.type]?[.8,BR[it.type][0]/2+.3]:null,it.type==='rkpark'?[it,new THREE.Vector3(...it.f)]:null]);}
-  for(const F of LF.values())if(F.c.angleTo(mid)*R<rad+Math.hypot(F.w,F.h)*T/2+1)lots.push(F);let any=false;
+  for(const F of LF.values())if(F.c.angleTo(mid)*R<rad+Math.hypot(F.w,F.h)*T/2+1)lots.push(F);
+  /* connectors on the ground: no grass comes up through their floor */if(!GRS.fs)GRS.fs=Object.values(state.fills||{}).filter(f=>f.levels.includes(0)).map(f=>fillShape(f)).filter(Boolean);const fills=GRS.fs.filter(S=>(S.mid=S.mid||S.at(.5,.5,0).normalize()).angleTo(mid)*R<rad+20);let any=false;
   for(let b=0;b<GR_C;b++)for(let a=0;a<GR_C;a++){const o=(b*GR_C+a)*8,i=ci*GR_C+a,j=cj*GR_C+b,h1=grHash(i,j,f*7+1),h2=grHash(i,j,f*7+2),h3=grHash(i,j,f*7+3),h4=grHash(i,j,f*7+4);v.set(...GR_F[f]((i+.5+(h1-.5)*.95)/N*2-1,(j+.5+(h2-.5)*.95)/N*2-1)).normalize();
     const wd=W&&(W.lakes.length||W.rivers.length)?waterDist(v):99;if(wd<.55||(wd<1.5&&h3>(wd-.4)/1.1)||GRS.no&&GRS.no(v))continue;let ok=true;
     for(const F of lots){const L=lotLocal(F,v);if(L&&Math.abs(L.X)<F.w*T/2+.14&&Math.abs(L.Z)<F.h*T/2+.14){ok=false;break;}}if(!ok)continue;
+    for(const S of fills){const u=fillUV(S,v);if(u&&u[0]>-.03&&u[0]<1.03&&u[1]>-.05&&u[1]<1.05){ok=false;break;}}if(!ok)continue;
     for(const[p,r,dir,bx,pk]of near){const x=p.distanceTo(v)*R;if(x>r+1.2)continue;if(pk){if(rkpOnDeck(p,pk[1],pk[0],v,.2)){ok=false;break;}continue;}if(bx){const q=v.clone().sub(p).multiplyScalar(R),z=dir.clone().addScaledVector(p,-dir.dot(p)).normalize(),s=new THREE.Vector3().crossVectors(p,z);if(Math.abs(q.dot(s))<bx[0]&&Math.abs(q.dot(z))<bx[1]){ok=false;break;}}else if(x<r){ok=false;break;}}if(!ok)continue;
     /* thick and thin patches */const lush=.5+.5*Math.sin(v.x*R*.55+Math.sin(v.z*R*.4)*1.7)*Math.sin(v.z*R*.5+Math.sin(v.y*R*.45)*1.6);if(h4>.55+.6*lush)continue;
     D[o]=v.x;D[o+1]=v.y;D[o+2]=v.z;D[o+3]=lots.length?Math.min(0,groundH(v))-.012:-.012;D[o+4]=h1*6.2832;D[o+5]=(.13+.13*h3)*(.75+.5*lush)*(wd<2.5?.7:1);D[o+6]=h4<.0?0:grHash(i,j,f*7+5);D[o+7]=h2;any=true;}
@@ -57,7 +59,7 @@ function grPack(ce){const Q=GRS.mat.uniforms.uFar.value,n=[0,0,0],cs=GR_C*2*R/GR
     for(let i=0;i<D.length;i+=8)for(const k of D[i+6]>.972?[w,2]:w?[1]:[0]){const[P,S,c]=A[k];if(n[k]>=c)continue;const o=n[k]++*4;for(let j=0;j<4;j++){P[o+j]=D[i+j];S[o+j]=D[i+4+j];}}}
   GRS.ms.forEach((m,k)=>{const g=m.geometry;g.instanceCount=n[k];for(const a of[g.attributes.iP,g.attributes.iQ]){if(a.clearUpdateRanges){a.clearUpdateRanges();a.addUpdateRange(0,n[k]*4);}a.needsUpdate=true;}});}
 /* something on the ground was built, moved or taken away: look again at every chunk near you */
-function grDirty(){GRS.cache.clear();GRS.p=null;}
+function grDirty(){GRS.fs=null;GRS.cache.clear();GRS.p=null;}
 {const c0=commit;commit=function(){const r=c0.apply(this,arguments);grDirty();return r;};}
 /* ready: behind the title it's worked out for where you'll land (titleJob, 13pa), not shown */
 function grassTick(dt,ready){const on=grOn()||ready;if(!on||(!ready&&!fp&&camera.position.length()>R+45)){for(const m of GRS.ms||[])m.visible=false;return;}if(!GRS.m||GRS.q!==GFX.q||GRS.R!==R||GRS.st!==state)grBuild();const Q=GR_Q[GRS.q]||GR_Q.medium;for(const m of GRS.ms)m.visible=!ready;
