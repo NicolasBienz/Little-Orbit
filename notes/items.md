@@ -58,3 +58,15 @@ alien, Little) are animated in the vertex shader with `onBeforeCompile`.
 
 Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, thumbs_up, crossed_fingers) are in
 `models/hands/*.glb`, split from the user's sheet by `blender/hands9/split_hands.py` (see its README). Not embedded yet.
+
+## Things made of parts (13zy-phouse-*, 25 Dec)
+
+- Each file's header is its manual: -lift `ELV` (elevator), -tv `TVC`, -arcade `ACD` (ARC is something else), -power `ELC` (solar panel, battery, fusion reactor), -vac `VAC` (robot vacuum), -door `AUD` (automatic doors, DOORS with `auto:1`).
+  They are paid by `parts:{...}` on the ITEMS or DOORS entry (13zy-partspay), no recipe.
+- zxStyled: a thing whose parts you move from outside needs an `anim` (even `()=>()=>{}`), or 12w8b2 takes it for one that stands still and its parts don't move on the screen. If a part travels far (a robot, a cabin upstairs), set
+  `styRec.get(o).c` to where it is, and `.pos=null` when it's back: else its far version shows and it goes to sleep by the distance to its root.
+- `Z.part(name,x,y,z,fn,on)`: `on` is the NAME of the parent part. A turn given in build isn't copied: set it in `after`. `anim(P,rec,L,G)` gets no time, the function it returns does. The root needs something that stands still.
+- `TVC.sees(o,m)`: is this screen in the picture, not behind him or a wall. Screens draw only then.
+- `powerList` is wrapped by ELC: `rec.off` = switched off by hand; a battery keeps `rec.e` (unit-seconds, at most `CAP`).
+- Home scenes: `fp.hs.k==='arc'` = he plays; 12q61 lets those keys through.
+- A door's `slow` may be a number: how fast its motor runs (1 = a garage door). `state.doors[key].stay` = kept open by hand. A door that needs lamps: a `K.leaf` whose pose sets `visible`.

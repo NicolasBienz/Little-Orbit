@@ -1,0 +1,6 @@
+/* the elevator's buttons */
+#liftPan{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;display:flex;flex-direction:column;gap:12px;padding:18px 16px;border-radius:26px;background:linear-gradient(#e2b95c,#b98a2e);border:4px solid #14112b;box-shadow:0 8px 0 #14112b}
+#liftPan[hidden]{display:none}
+#liftPan button{width:64px;height:64px;border-radius:50%;border:4px solid #14112b;background:#f4ecd2;color:#14112b;font:800 28px/1 Orbit,sans-serif;cursor:pointer}
+#liftPan button:hover,#liftPan button:focus-visible{background:#ffd27a;outline:none}
+#liftPan button.here{background:#ff9f2e}
