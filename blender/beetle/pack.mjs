@@ -8,9 +8,9 @@ let MEND=0;await MeshoptEncoder.ready;await MeshoptDecoder.ready;await S.ready;
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder':MeshoptEncoder,'meshopt.decoder':MeshoptDecoder});
 const [,,src,dst]=process.argv,set=JSON.parse(process.env.LODS||'{}');
 // how far a triangle may lie from the true skin in metres, and what a turned normal counts (metres for a normal one unit off): shiny things need better ones
-const E={near:.0010,mid:.0065,far:.030,...set},NW={near:1,mid:4,far:7},SHINY={paint:.016,wing:.016,chrome:.010,glass:.012,inpaint:.006,mirror:.01},MIN={mid:.05,far:.22},SMALL={lens:.05,amber:.03,red:.03};
+const E={near:.0010,mid:.0065,far:.030,...set},NW={near:1,mid:4,far:7},SHINY={paint:.016,rail:.016,wing:.016,chrome:.010,trim:.010,glass:.012,inpaint:.006,mirror:.01},MIN={mid:.05,far:.22},SMALL={lens:.05,amber:.03,red:.03};
 // what isn't there from further away
-const gone={mid:(p,m)=>/^(needle|gas|brake|clutch|gear|hand|belt|boot|motor)/.test(p)||/^(piping|bulb|dial|badge|emblem|radio|mat|strap|tread|boot)/.test(m),far:(p,m)=>!/\+(rack|bag|surf|visor|pla|rok|duk|taxi)/.test(p)&&(/^(needle|gas|brake|clutch|gear|hand|belt|steer|wip|boot|motor|lant)/.test(p)||!/^(paint|wing|chrome|black|dark|rubber|tyre|rim|steel|glass|lens|amber|red|rev|white|plate)/.test(m)||m==='redk')};
+const gone={mid:(p,m)=>/^(needle|gas|brake|clutch|gear|hand|belt|boot|motor)/.test(p)||/^(piping|bulb|dial|badge|emblem|radio|mat|strap|tread|boot)/.test(m),far:(p,m)=>!/\+(rack|bag|surf|visor|pla|rok|duk|taxi)/.test(p)&&(/^(needle|gas|brake|clutch|gear|hand|belt|steer|wip|boot|motor|lant)/.test(p)||!/^(paint|rail|wing|chrome|trim|black|dark|rubber|tyre|rim|steel|glass|lens|amber|red|rev|white|plate)/.test(m)||m==='redk')};
 const doc=await io.read(src),parts=[],mats=[],P=[],N=[],C=[],L={near:[],fine:[],mid:[],far:[]};const id=(l,n)=>{let i=l.indexOf(n);if(i<0)i=l.push(n)-1;return i;};const T={},group=new Map();
 for(const n of doc.getRoot().listNodes()){const me=n.getMesh();if(!me)continue;const [part,mat,lip]=n.getName().split('~'),k=part+'~'+mat;if(!group.has(k))group.set(k,[part,mat,[]]);group.get(k)[2].push([me,lip==='fine'?0:lip==='lip'?1:lip==='in'?2:3]);}
 for(const [part,mat,L0] of group.values()){

@@ -89,3 +89,5 @@ RC.goal=()=>!INRK.cab?['Your cab','Call it: N',null]:CAR.on?null:['Your cab','At
 {const f=m=>({...PW.fair('noir',m)}),on=()=>me(),n=(r,a,b)=>a+Math.floor(r()*(b-a+1));PW.def('noir',{board:{tpl:[{id:'fares',on,w:3,make:r=>{const c=n(r,3,5);return{t:`Drive ${c} fares`,ic:'star',key:'fares',n:c,pay:f(1.2*c)};}},{id:'happy',on,r:2,w:2,make:r=>{const c=n(r,1,3);return{t:c>1?`${c} five-star rides`:'A five-star ride',ic:'ok',key:'happy',n:c,pay:f(2*c)};}}]},stats:[{t:'Fares driven',key:'fares'}]});}
 INRK.SY=-.04;INRK.step=step;INRK.take=take;INRK.near=near;INRK.m2=m2;INRK.ways=ways;
 }
+/* against the clock: a slip onto a menu key does nothing (06b) */ /* N puts the cab back on the road */
+keysHold(()=>!!(CAR.on&&INRK.R&&INRK.R.st==='go'),'N');

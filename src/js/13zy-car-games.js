@@ -11,7 +11,7 @@ var GND={k:'hard',t:0,c:[1,1,1]},LAP=null,TRK={},carGameDev={};
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),cl=(x,a,b)=>Math.max(a,Math.min(b,x)),PI=Math.PI,_a=V(),_b=V(),_c=V(),_d=V(),_q=new THREE.Quaternion(),both=f=>{f(-1);f(1);};
 const world=()=>state.visit||'home',isCar=t=>t==='beetle';
 /* ================= the things ================= */
-const add=(id,name,price,rad,o={})=>{const it={id,name,cat:'home',th:'earth',price,make:LATER,...o};ITEMS.push(it);ITEM_BY[id]=it;RAD[id]=rad;};
+const add=(id,name,price,rad,o={})=>{const it={id,name,cat:'home',th:'earth',price,...(id==='racecone'?{}:{ground:1}),make:LATER,...o};ITEMS.push(it);ITEM_BY[id]=it;RAD[id]=rad;};
 add('racestart','Start line',900,2.3);add('racegate','Checkpoint',300,2.1);add('racecone','Cone',25,.22);add('carramp','Jump ramp',700,2.0);
 {const r=BROOMS.house.find(r=>r[0]==='cars');if(r)r[2].push('racestart','racegate','racecone','carramp');for(const k of['racecone','carramp'])HULL_NO.add(k);}
 /* wide things lie down on the ball: lower the further from their middle */
