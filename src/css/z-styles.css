@@ -26,3 +26,8 @@
 :is(#styPan,#popS) .dop button.on{border-color:#7ff6ff;box-shadow:0 0 0 1px #7ff6ff inset;background:rgba(127,246,255,.13)}
 :is(#styPan,#popS) button:focus-visible{outline:2px solid #ffd66b;outline-offset:1px}
 @media (max-height:620px){#styPan{max-height:calc(100vh - 330px)}}
+/* a page out of a book (13zy-use-small) */
+#bkPage{position:fixed;left:50%;bottom:170px;width:250px;margin-left:max(-440px,20px - 50vw);padding:14px 18px 18px;background:#f2e6c8;border:4px solid #17120f;border-radius:6px 14px 14px 6px;box-shadow:5px 6px 0 #17120f;color:#17120f;text-align:center;font-family:Fredoka,sans-serif;pointer-events:none;opacity:0;visibility:hidden;transform:translateY(40px) rotate(-7deg) scale(.8);transition:opacity .15s,visibility .15s,transform .15s;z-index:6}
+#bkPage.on{opacity:1;visibility:visible;transform:rotate(-1.5deg);animation:bkIn .38s cubic-bezier(.3,1.6,.5,1)}
+#bkPage canvas{width:180px;height:120px;display:block;margin:0 auto 6px}#bkPage b{display:block;font-size:18px;line-height:1.15}#bkPage p{margin:6px 0 0;font-size:15px;line-height:1.3}
+@keyframes bkIn{from{transform:translateY(60px) rotate(-10deg) scale(.6)}to{transform:rotate(-1.5deg)}}

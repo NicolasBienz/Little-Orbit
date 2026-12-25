@@ -62,8 +62,8 @@ function lotSurfaces(d){const out=[];
     /* low walls */for(const w of Object.values(state.walls)){if(!w.h||w.lot!==id||w.bp||isFence(w))continue;const g=lotPlaneAt(F,d,wallTop(w)+.004);if(!g)continue;const[u,o]=wallLocal(w,g.gi,g.gj),m=.06/wallLen(w);if(Math.abs(o)<.09&&u>-m&&u<1+m)out.push({h:g.h,stair:false});}
     roofTops(F,id,d,out);if(F.hs)lvStepTops(F,id,d,out);
     for(let l=0;l<=maxLv();l++){
-      {const g=lotPlaneAt(F,d,l*WALL_H+.04);if(l>0&&g){const f=state.floors[fk(id,Math.floor(g.gi),Math.floor(g.gj),l)];if(f&&!f.bp&&!overStairs(f)&&!arcOff(f,g))out.push({h:g.h,stair:false});}}
-      {const g=lotPlaneAt(F,d,(l+1)*WALL_H);if(g){const c=state.floors[fk(id,Math.floor(g.gi),Math.floor(g.gj),l)+'|c'];if(c&&!c.bp&&!overStairs(c)&&!arcOff(c,g))out.push({h:g.h,stair:false});}}}}
+      {const g=lotPlaneAt(F,d,l*WALL_H+.04);if(l>0&&g){const f=state.floors[fk(id,Math.floor(g.gi),Math.floor(g.gj),l)];if(f&&!f.bp&&!overStairs(f)&&!arcOff(f,g)&&!offHole(f,g))out.push({h:g.h,stair:false});}}
+      {const g=lotPlaneAt(F,d,(l+1)*WALL_H);if(g){const c=state.floors[fk(id,Math.floor(g.gi),Math.floor(g.gj),l)+'|c'];if(c&&!c.bp&&!overStairs(c)&&!arcOff(c,g)&&!offHole(c,g))out.push({h:g.h,stair:false});}}}}
   return out;}
 /* which storey a height is on */
 const storeyOf=y=>Math.max(0,Math.floor((y+.6)/WALL_H));
@@ -130,13 +130,20 @@ function fpStep(dt,fw,st){if(fp.wr||NEED.trip)return;if(fp.sit){if((fw||st)&&!((
   const mv=new V3().addScaledVector(fp.f,fw).addScaledVector(right,st).normalize().multiplyScalar(sp);
   const tryMove=m=>{if(m.lengthSq()<1e-10)return false;const q=new THREE.Quaternion().setFromAxisAngle(new V3().crossVectors(fp.p,m).normalize(),m.length()/R),np=fp.p.clone().applyQuaternion(q).normalize();
     if(fpCross(fp.p,np,fp.y))return false;
-    const pn=fpBlocked(np,fp.y);if(pn>0){const pc=fpBlocked(fp.p,fp.y);if(!(pc>0&&pn<pc-1e-5))return false;}if(fp.y<-.2){const ah=np.clone().applyAxisAngle(new V3().crossVectors(fp.p,m).normalize(),.3/R).normalize(),rise=Math.max(groundH(np),groundH(ah))-fp.y;if(rise>.42)return false;}fp.p.copy(np);fp.f.applyQuaternion(q);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();return true;};
-  if(tryMove(mv))return;
+    const pn=fpBlocked(np,fp.y);if(pn>0){const pc=fpBlocked(fp.p,fp.y);if(!(pc>0&&pn<pc-1e-5))return false;}if(fp.y<-.2){const ah=np.clone().applyAxisAngle(new V3().crossVectors(fp.p,m).normalize(),.3/R).normalize(),rise=Math.max(groundH(np),groundH(ah))-fp.y;if(rise>.42&&(ATL.on||MW.on||bankWall(fp.p,ah)))return false;}fp.p.copy(np);fp.f.applyQuaternion(q);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();return true;};
+  if(tryMove(mv)){fp.wedge=0;return;}
   /* walked into something: slide along it instead of stopping. Which side is open comes from how deep you'd be a little to
      each side of where the step lands; the step turns toward that side just enough to get by, and keeps the part of its
      length that runs that way (cos of the turn): look past it and you slip round it, look straight at it and you stop */
-  if(fpSlide(mv,right,tryMove))return;
-  if(!tryMove(fp.f.clone().multiplyScalar(mv.dot(fp.f))))tryMove(right.clone().multiplyScalar(mv.dot(right)));}
+  if(fpSlide(mv,right,tryMove)){fp.wedge=0;return;}
+  if(tryMove(fp.f.clone().multiplyScalar(mv.dot(fp.f)))||tryMove(right.clone().multiplyScalar(mv.dot(right)))){fp.wedge=0;return;}
+  fp.wedge=(fp.wedge||0)+dt;if(fp.wedge>.4){fp.wedge=0;fpUnwedge(mv);}}
+/* in a gap between two things that's no wider than he is, nothing works any more, not even back the way he came: then he squeezes out to the nearest spot with room round it, rather the way he wants to go, never through a wall. Only when every way is shut (standing in front of a wall isn't that) */
+function fpUnwedge(mv){const at=(p,v)=>p.clone().applyAxisAngle(new V3().crossVectors(p,v).normalize(),v.length()/R).normalize(),dir=(a,l)=>mv.clone().applyAxisAngle(fp.p,a).setLength(l);
+  if(fp.y<-.2||fp.swim)return false;for(let i=0;i<16;i++)if(!fpBlocked(at(fp.p,dir(i*.3927,.10)),fp.y))return false;
+  for(let l=.2;l<=1.4;l+=.1)for(const a of[0,.4,-.4,.8,-.8,1.2,-1.2,1.6,-1.6,2,-2,2.4,-2.4,2.8,-2.8,3.14]){const q=at(fp.p,dir(a,l));if(fpBlocked(q,fp.y)||fpCross(fp.p,q,fp.y)||Math.abs(groundH(q)-fp.y)>.45)continue;let n=0;for(let k=0;k<8;k++)if(!fpBlocked(at(q,dir(k*.7854,.15)),fp.y))n++;if(n<6)continue;fp.p.copy(q);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();return true;}return false;}
+/* between two spots .3 m apart: does the ground jump up like a wall (a pool's side, a cliff)? A lake's own bank may be steep on a small planet: it's a slope, and you must be able to get out of the water */
+function bankWall(a,b){let h=groundH(a);const v=new V3();for(let i=1;i<=6;i++){const g=groundH(v.copy(a).lerp(b,i/6).normalize());if(g-h>.2)return true;h=g;}return false;}
 function fpSlide(mv,right,tryMove){const L=mv.length();if(L<1e-6)return false;const at=v=>fp.p.clone().applyAxisAngle(new V3().crossVectors(fp.p,v).normalize(),v.length()/R).normalize();
   const base=mv.clone().setLength(Math.max(L,.12)),pr=fpBlocked(at(base.clone().addScaledVector(right,.09)),fp.y),pl=fpBlocked(at(base.clone().addScaledVector(right,-.09)),fp.y);
   if(Math.abs(pr-pl)<.004)return false;const sg=pr<pl?-1:1;

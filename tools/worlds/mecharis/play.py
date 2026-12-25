@@ -105,7 +105,7 @@ def pick(shelf,thing):
 def px(i,j):
     """where a tile is on the page; behind the menus or off the page: moves the view there first"""
     for _ in range(40):
-        x,y=[float(v) for v in ev(f'PX({i},{j}).join()').split(',')];k='s' if y>435 else 'w' if y<75 else 'd' if x>1000 else 'a' if x<60 else ''
+        x,y=[float(v) for v in ev(f'PX({i},{j}).join()').split(',')];k='s' if y>435 else 'w' if y<75 else 'd' if x>1000 else 'a' if x<(250 if y<330 else 60) else ''
         if not k:return x,y
         K.down(k);go({'talk':1},.15);K.up(k);go({'talk':1},.1)
     say(f'{T/60:5.1f}m CAN’T SEE {i},{j}: {x},{y}');return x,y
@@ -129,6 +129,8 @@ if SAVE:
     for k,v in SAVE['plan'].items():
         v=[tuple(q) if isinstance(q,list) else q for q in v];globals()[k]=set(v) if isinstance(globals()[k],set) else v
     T=SAVE['T'];ev(f'MAN.t={T};MAN.w={T}+60;MAN.lcr=state.credits;MAN.lr=PW.rank("mecharis");0');pic=(int(T/300)+1)*300;STEPS=STEPS[len(STEPS)-SAVE['left']:];RK[0]=int(ev("PW.rank('mecharis')"))
+    for n in json.loads(ev('JSON.stringify(mcfS().own)')):
+        if n!=7 and not any(q in SLOTS or any(abs(q[0]-c[1])+abs(q[1]-c[2])<.1 for c in CELLS) for q in slots(n)):SLOTS.extend(slots(n))
 try:main()
 except Over:pass
 except Exception as e:

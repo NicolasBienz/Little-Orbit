@@ -139,7 +139,7 @@ bossEyes=function(dt){const B=BOSS;if(!B.eyes.length||!B.eyes[0].F)return;if(B.m
   if(!isFinite(B.piv.position.y+(me?me.x:0)))return;
   for(const e of B.eyes){const V=e.V,U=e.U;e.F.updateWorldMatrix(true,false);_beM.copy(e.F.matrixWorld).invert();let near=99;
     /* where he looks, in the eye's own frame: at you, within 52°, with small jumps */
-    const L=_beW;if(me&&!B.dead){L.copy(me).applyMatrix4(_beM);near=L.length()*e.r*B.hm.scale.x;L.normalize();}else L.set(.35*Math.sin(t*.5+e.i),.25*Math.sin(t*.37+e.i*2),1).normalize();
+    const L=_beW;if(me&&!B.dead){L.copy(me).applyMatrix4(_beM);near=L.length()*e.r*B.hm.scale.x;L.normalize();}else L.set(.35*Math.sin(t*.5+e.i),.25*Math.sin(t*.37+e.i*2),1).normalize();/* dizzy: they roll, each its own way round (13i9c) */if(B.dizzy>0&&!e.shut){const q=Math.min(1,B.dizzy*2.5),w=t*(e.i%2?7:-7)+e.i;L.set(L.x*(1-q)+.62*Math.cos(w)*q,L.y*(1-q)+.62*Math.sin(w)*q,L.z).normalize();e.cl=Math.max(e.cl,.22*q);}
     if((V.sT-=dt)<0){const big=Math.random()<.14;V.sT=big?.25+Math.random()*.3:.25+Math.random()*1.1;V.sac.set(Math.random()-.5,Math.random()-.5).multiplyScalar(big?.55:.085*(1+an));}
     const j=V.fear>.2?.05*Math.sin(t*61+e.i):0;L.x+=V.sac.x+j;L.y+=V.sac.y;L.normalize();const a=Math.acos(Math.max(-1,Math.min(1,L.z)));if(a>.9){const s=Math.sin(.9)/Math.max(1e-5,Math.hypot(L.x,L.y));L.set(L.x*s,L.y*s,Math.cos(.9));}
     V.look.lerp(L,Math.min(1,dt*17)).normalize();e.ball.quaternion.setFromUnitVectors(_beZ,V.look);U.uLk.value.copy(V.look);U.uRot.value.setFromMatrix4(_beM.makeRotationFromQuaternion(e.ball.quaternion));e.look.copy(e.ex).multiplyScalar(V.look.x).addScaledVector(e.ez,V.look.y).addScaledVector(e.n,V.look.z);

@@ -51,7 +51,7 @@ DCO.groups=w=>{const G=[],A=(stat()[w]&&stat()[w].k||{}).a||{},d=PW.W[w],by={};i
   for(const g of G){g.m=g.L.length;g.n=g.L.reduce((n,x)=>n+(x.got?1:0),0);}return G;};
 /* a section of the book: only what can be found at all (planets nobody can fly to yet don't count) */
 const live=id=>{const w=STORY_WORLDS.find(q=>q.id===id);return!w||w.live;};
-DCO.sec=s=>{const L=diaryList(s).filter(e=>s!=='p'||live(e.id)),d=diaryData()[s==='h'?'c':s];return[L.filter(e=>d[e.id]).length,L.length];};
+DCO.sec=s=>{const L=diaryList(s).filter(e=>s!=='p'||live(e.id)),d=diaryData()[s];return[L.filter(e=>d[e.id]).length,L.length];};
 DCO.sum=()=>{const t=performance.now();if(DCO.c&&t-DCO.ct<1000&&DCO.ct)return DCO.c;const o={n:0,m:0,W:[],S:{}};
   for(const w of DCO.order()){const G=DCO.groups(w),q={w,G,n:0,m:0};for(const g of G){q.n+=g.n;q.m+=g.m;}o.W.push(q);o.n+=q.n;o.m+=q.m;}
   for(const s of DIARY_SEC)if(s.id!=='k'){const q=DCO.sec(s.id);o.S[s.id]=q;o.n+=q[0];o.m+=q[1];}const a=[ACH.filter(x=>achGot(x.id)).length,ACH.length];o.S.ach=a;o.n+=a[0];o.m+=a[1];DCO.c=o;DCO.ct=t;return o;};
@@ -66,12 +66,11 @@ const icon=x=>{if(typeof x!=='function')return PW.ic(x);let k=DCO.pic.get(x);if(
 let pt=0;const pump=()=>{if(pt||!DCO.q.length)return;pt=setTimeout(()=>{pt=0;if($('diary').hidden){return;}const[f,k]=DCO.q.shift();let h='';try{h=PW.ic(f());}catch(e){}DCO.pic.set(f,h||PW.IC.crate);document.querySelectorAll(`#diary [data-dq="${k}"]`).forEach(s=>s.outerHTML=DCO.pic.get(f));pump();},45);};
 DCO.pump=()=>pump();
 /* a planet's picture: its photo once you've been there, else as it's drawn on the map */
-const wPic=w=>{const p=diaryPic('p',{id:w});return p?`<img src="${p.url}" ${diaryData().p[w]?`data-pk="${p.k}" data-dk="0"`:''} alt="">`:'';};
+const wPic=DCO.wPic=w=>{const p=diaryPic('p',{id:w});return p?`<img src="${p.url}" ${diaryData().p[w]?`data-pk="${p.k}" data-dk="0"`:''} alt="">`:'';};
 DCO.left=()=>{const o=DCO.sum(),row=(id,ic,nm,n,m)=>`<button class="dkR${DCO.w===id?' on':''}${n>=m&&m?' full':''}" data-k="${id}"><span>${ic}</span><b>${esc(nm)}</b>${bar(n,m)}<em>${n} / ${m}</em></button>`;
   return`<h2>Collections</h2><p class="dCount">Found ${o.n} of ${o.m}</p><div class="dkL">${row('all',I.all,'Everything',o.n,o.m)}${o.W.map(q=>row(q.w,wPic(q.w),DCO.name(q.w),q.n,q.m)).join('')}</div>`;};
 DCO.right=()=>{const o=DCO.sum();if(DCO.w==='all'){const S=o.S,sn=s=>DIARY_SEC.find(x=>x.id===s).name,N=DCO.next();
-    return`<div class="dkT"><b>${pc(o.n,o.m)}%</b>${bar(o.n,o.m)}<em>${o.n} / ${o.m}</em></div>${DCO.miles?DCO.miles():''}<div class="dkS">${Object.keys(S).map(s=>`<button data-go="${s}"><b>${s==='ach'?'Achievements':sn(s)}</b><em>${S[s][0]} / ${S[s][1]}</em></button>`).join('')}</div>
-    ${N.length?`<h4>Nearly full</h4><div class="dkN">${N.map(g=>{const x=g.L.find(q=>!q.got);return`<button data-k="${g.w}"><span class="dkM">${icon(x.ic)}</span><b>${esc(g.g)}</b><small>${esc(DCO.name(g.w))}</small><em>${g.m-g.n} missing</em></button>`;}).join('')}</div>`:''}`;}
+    return`<div class="dkT"><b>${pc(o.n,o.m)}%</b>${bar(o.n,o.m)}<em>${o.n} / ${o.m}</em></div>${N.length?`<h4>Nearly full</h4><div class="dkN">${N.map(g=>{const x=g.L.find(q=>!q.got);return`<button data-k="${g.w}"><span class="dkM">${icon(x.ic)}</span><b>${esc(g.g)}</b><small>${esc(DCO.name(g.w))}</small><em>${g.m-g.n} missing</em></button>`;}).join('')}</div>`:''}<div class="dkS">${Object.keys(S).map(s=>`<button data-go="${s}"><b>${s==='ach'?'Achievements':sn(s)}</b><em>${S[s][0]} / ${S[s][1]}</em></button>`).join('')}</div>${DCO.miles?DCO.miles():''}`;}
   const q=o.W.find(x=>x.w===DCO.w)||o.W[0],d=PW.W[q.w],b=!!(stat()[q.w]&&stat()[q.w].k);
   return`<div class="dkH">${wPic(q.w)}<div><h3>${esc(DCO.name(q.w))}</h3>${d&&b&&!CREATIVE?`<small>${esc(d.job||'Career')} · ${esc(d.ranks[PW.rank(q.w)-1].n)} · rank ${PW.rank(q.w)} / ${d.ranks.length}</small>`:''}${bar(q.n,q.m)}<em>${q.n} / ${q.m}</em></div></div>
   ${q.G.map(g=>`<section class="dkG${g.n>=g.m?' full':''}"><h4>${esc(g.g)} <em>${g.n} / ${g.m}</em></h4><div>${g.L.map(x=>`<span class="${x.got?'got':x.part?'part':''}${x.r?' rare':''}"><i>${icon(x.ic)}</i><small>${x.got||x.part?esc(x.n):'???'}</small></span>`).join('')}</div></section>`).join('')}`;};

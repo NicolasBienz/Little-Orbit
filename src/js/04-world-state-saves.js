@@ -147,7 +147,18 @@ function makeWall(rec,gm){
 /* like the Sims: a floor tile right above stairs (or a ceiling over them) is left out, so there's a hole to climb through */
 const isStair=r=>!!r&&!!ITEM_BY[r.type]?.stairs;
 function overStairs(rec){if(!rec?.lot)return false;const l=rec.l||0;return rec.ceil?isStair(state.items[fk(rec.lot,rec.i,rec.j,l)]):l>0&&isStair(state.items[fk(rec.lot,rec.i,rec.j,l-1)]);}
-function refreshHole(key){const[lot,i,j,l]=key.split('|');for(const k of[fk(lot,+i,+j,+l+1),fk(lot,+i,+j,+l)+'|c'])if(state.floors[k]&&objs.floors.has(k)){removeObj('floors',k);addObj('floors',k,state.floors[k]);}}
+/* a spiral stair in the middle of a round tower (12w-lot-grid: towerMid) stands off the tiles, its i and j have a fraction: its square is cut out of the tiles round it.
+   midHoles = what is cut out of this tile, [x0,y0,x1,y1] in the tile; offHole = is this spot in it */
+const midStair=r=>r.type==='spiral'&&(r.i%1!==0||r.j%1!==0),stT=(r,v)=>r.type==='spiral'?Math.floor(v+.5):v;
+function midHoles(rec){if(!rec?.lot)return null;const l=(rec.l||0)-(rec.ceil?0:1);if(l<0)return null;let o=null;for(const it of itemsOf('stairs',isStair))if(it.lot===rec.lot&&(it.l||0)===l&&midStair(it)&&Math.abs(it.i-rec.i)<1&&Math.abs(it.j-rec.j)<1)(o||(o=[])).push([Math.max(0,it.i-rec.i),Math.max(0,it.j-rec.j),Math.min(1,it.i-rec.i+1),Math.min(1,it.j-rec.j+1)]);return o;}
+function offHole(f,g){const H=midHoles(f),x=g.gi-f.i,y=g.gj-f.j;return!!H&&H.some(h=>x>h[0]&&x<h[2]&&y>h[1]&&y<h[3]);}
+/* a flat shape (uv 0..1 over its tile) without the rectangles H */
+function cutHoles(geo,H){const P=geo.attributes.position,U=geo.attributes.uv,X=geo.index?geo.index.array:Array.from({length:P.count},(_,i)=>i);let L=[];const V=i=>[U.getX(i),U.getY(i),P.getX(i),P.getY(i),P.getZ(i)];for(let t=0;t<X.length;t+=3)L.push([V(X[t]),V(X[t+1]),V(X[t+2])]);
+  /* the part of polygon p where s * (its coordinate a - v) is above 0 */const half=(p,a,v,s)=>{const o=[];for(let i=0;i<p.length;i++){const A=p[i],B=p[(i+1)%p.length],da=s*(A[a]-v),db=s*(B[a]-v);if(da>=-1e-7)o.push(A);if((da>1e-7&&db<-1e-7)||(da<-1e-7&&db>1e-7)){const t=da/(da-db);o.push(A.map((q,k)=>q+(B[k]-q)*t));}}return o.length>2?o:null;};
+  for(const[x0,y0,x1,y1]of H){const N=[];for(const p of L){const a=half(p,0,x0,-1),r=half(p,0,x0,1),b=r&&half(r,0,x1,1),m=r&&half(r,0,x1,-1),c=m&&half(m,1,y0,-1),d=m&&half(m,1,y1,1);for(const q of[a,b,c,d])if(q)N.push(q);}L=N;}
+  const pos=[],uv=[],ix=[],at=new Map();for(const p of L){const n=p.map(v=>{const k=v[0].toFixed(5)+','+v[1].toFixed(5);let i=at.get(k);if(i===undefined){i=pos.length/3;at.set(k,i);pos.push(v[2],v[3],v[4]);uv.push(v[0],v[1]);}return i;});for(let i=2;i<n.length;i++)if(n[0]!==n[i-1]&&n[i-1]!==n[i]&&n[0]!==n[i]){const[A,B,C]=[p[0],p[i-1],p[i]];if(Math.abs((B[0]-A[0])*(C[1]-A[1])-(C[0]-A[0])*(B[1]-A[1]))>1e-7)ix.push(n[0],n[i-1],n[i]);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();geo.dispose();return g;}
+function refreshHole(key){const[lot,i,j,l]=key.split('|'),K=[];for(const a of new Set([Math.floor(+i),Math.ceil(+i)]))for(const b of new Set([Math.floor(+j),Math.ceil(+j)]))K.push(fk(lot,a,b,+l+1),fk(lot,a,b,+l)+'|c');for(const k of K)if(state.floors[k]&&objs.floors.has(k)){removeObj('floors',k);addObj('floors',k,state.floors[k]);}}
 /* a floor tile with a diagonal wall across it: only the half inside the room is laid (rooms on its own storey, or the one below for a roof) */
 function floorHalf(rec){const cf=floorArc(rec);if(cf)return cf;const l=rec.l||0,L=rec.ceil?[l]:[l,l-1];for(const q of L){if(q<0)continue;const D=[2,3].filter(d=>state.walls[wk(rec.lot,rec.i,d===3?rec.j+1:rec.j,d,q)]);if(D.length!==1)continue;const S=roomTris(rec.lot,q),a=S.has(rec.i+','+rec.j+',0'),b=S.has(rec.i+','+rec.j+',2');if(a!==b)return{d:D[0],top:a};}return null;}
 function halfGeo(F,i,j,Y,H){const C=H.d===2?(H.top?[[0,0],[1,0],[1,1]]:[[0,0],[1,1],[0,1]]):(H.top?[[0,0],[1,0],[0,1]]:[[1,0],[1,1],[0,1]]),pos=[],uv=[];for(const k of[0,2,1]){const[u,v]=C[k],p=lp(F,i+u,j+v,Y);pos.push(p.x,p.y,p.z);uv.push(u,v);}
@@ -155,7 +166,7 @@ function halfGeo(F,i,j,Y,H){const C=H.d===2?(H.top?[[0,0],[1,0],[1,1]]:[[0,0],[1
 function makeFloor(rec){if(overStairs(rec)){const g=new THREE.Group();g.userData.hole=1;return g;}const HF=floorHalf(rec);if(HF){const o=new THREE.Mesh((HF.f?arcFloorGeo:halfGeo)(LF.get(rec.lot),rec.i,rec.j,rec.ceil?((rec.l||0)+1)*WALL_H-.04:.04+(rec.l||0)*WALL_H,HF),FMATS[rec.style]||(rec.ceil?FMATS.plaster:FMATS.oak));o.userData.own=1;if(rec.ceil)o.userData.ceil=1;return o;}if(rec.ceil){const o=new THREE.Mesh(lotGeo(LF.get(rec.lot),[[rec.i,rec.j]],((rec.l||0)+1)*WALL_H-.04,false),FMATS[rec.style]||FMATS.plaster);o.userData.own=1;o.userData.ceil=1;return o;}
   if(rec.style==='logf'&&LOGM.ready){const g=new THREE.Group();logFloorTile(LF.get(rec.lot),rec.i,rec.j,.04+(rec.l||0)*WALL_H,g);return g;}
   const o=new THREE.Mesh(lotGeo(LF.get(rec.lot),[[rec.i,rec.j]],.04+(rec.l||0)*WALL_H,false),FMATS[rec.style]||FMATS.oak);o.userData.own=1;return o;}
-const lotY=(rec)=>(rec.l||0)*WALL_H+(rec.l||rec.gx==null&&rec.i==null?0:rec.type&&ITEM_BY[rec.type]?.edge?edgeBase(rec):lvAt(rec.lot,rec.i,rec.j))+(state.floors[fk(rec.lot,rec.i,rec.j,rec.l)]?.04:rec.l?0:.015);
+const lotY=(rec)=>(rec.l||0)*WALL_H+(rec.l||rec.gx==null&&rec.i==null?0:rec.type&&ITEM_BY[rec.type]?.edge?edgeBase(rec):lvAt(rec.lot,stT(rec,rec.i),stT(rec,rec.j)))+(state.floors[fk(rec.lot,stT(rec,rec.i),stT(rec,rec.j),rec.l)]?.04:rec.l?0:.015);
 /* how high the land lies at a direction, metres over the bare ball, on the worlds with real ground (Atlantis' island, Lumbra, Bolon, Mining). It asks the world's own numbers, so
    it's right for a world you haven't reached yet too. Your rocket stands on it (makeItem), a flight ends on it and the flying camera stays over it (14) */
 const _lyN=new V3();
@@ -225,7 +236,8 @@ const ON_TOP_MAX=.4;   // statues this size or smaller fit on a table
 function tableAimOut(){const S=new THREE.Sphere(new V3(),R),q=new V3();let b=null,bd=1e9;for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||k===moving?.key)continue;const h=styTopOf(it);if(!h)continue;S.radius=R+h;if(!ray.ray.intersectSphere(S,q))continue;
   const d=q.distanceTo(ray.ray.origin),dir=q.clone().normalize();if(d<bd&&dir.distanceTo(new V3(...it.p).normalize())*R<radOf(it.type)*.75){bd=d;b={key:k,dir};}}return b;}
 function tableUnder(dir){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||!styTopOf(it))continue;if(dir.distanceTo(new V3(...it.p))*R<radOf(it.type)*.75)return k;}return null;}
-function freeOk(dir,r,skip){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||k===skip||ITEM_BY[it.type]?.over)continue;if(dir.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return false;}
+var WEEDS=new Set(['wplant','stick','pebble']);
+function freeOk(dir,r,skip,weeds/* true: flowers, sticks and pebbles give way (13zx-road) */){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||k===skip||ITEM_BY[it.type]?.over||weeds&&WEEDS.has(it.type))continue;if(dir.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return false;}
   for(const F of LF.values())if(insideLot(F,dir,r*.8))return false;return waterDist(dir)>r*.6;}
 /* bridges: the middle must be over a lake or river, clear of lots and other things */
 var bridgeWhy='';/* 'short' = a road bridge with an end in the water: a car has to get on and off */

@@ -142,11 +142,13 @@ function* buildMiniJob(st,cull=true,face=MINI_UP,lazy=false){const g=new THREE.G
 function refreshMini(){for(const _ of refreshMiniJob(false));}
 /* the same one world at a time (landing, 13p) */
 /* a newer one puts an end to it; MINI_ST = the world whose sky they were made for */var MINI_GAP=0,MINI_JOB=0,MINI_ST=null;
-function* refreshMiniJob(lazy=true){const job=++MINI_JOB;MINI_ST=state;miniWait=1e9;for(const m of minis.values()){scene.remove(m.g);if(m.imp){scene.remove(m.imp);m.imp.geometry.dispose();m.imp.material.dispose();}/* its picture is used again: 5 MB each, eleven of them, after every landing */if(m.rt){SNAPOOL.push(m.rt);m.rt=null;}}minis.clear();const cur=here();
+/* copies that were replaced: three.js keeps every shape it has drawn, numbers and all, until it's told to let go. Those that nothing in the world, on the rocket's screen or in the sky uses go (one that comes back is simply sent to the graphics card again) */
+var MINI_OLD=[];function copyFree(L){const keep=new Set(),see=o=>{if(o.geometry)keep.add(o.geometry);};for(const s of[scene,HP.sc,GLB.sc,GLB.ls])if(s)s.traverse(see);for(const G of GLB.m.values())G.g.traverse(see);for(const g of L)g.traverse(o=>{if(o.isInstancedMesh)o.dispose();const q=o.geometry;if(q&&!keep.has(q)){keep.add(q);q.dispose();}});}
+function* refreshMiniJob(lazy=true){const job=++MINI_JOB;MINI_ST=state;miniWait=1e9;for(const m of minis.values()){scene.remove(m.g);MINI_OLD.push(m.g);if(m.imp){scene.remove(m.imp);m.imp.geometry.dispose();m.imp.material.dispose();}/* its picture is used again: 5 MB each, eleven of them, after every landing */if(m.rt){SNAPOOL.push(m.rt);m.rt=null;}}minis.clear();const cur=here();
   for(const id of['home',...Object.keys(WORLDS)]){if(id===cur||(id==='home'&&profile.homeBoom))continue;try{const st=loadWorld(id);if(!st)continue;if(lazy){yield;if(job!==MINI_JOB)return;}const pos=posOf(id),q=orbSpin(id),face=pos.clone().negate().normalize().applyQuaternion(q.clone().invert());
     let g;for(const it=buildMiniJob(st,true,face,lazy);;){const r=it.next();if(r.done){g=r.value;break;}if(lazy){yield;if(job!==MINI_JOB)return;}}g.position.copy(pos);g.quaternion.copy(q);scene.add(g);const m={id,g,st,npc:null,snapT:1e9};
     if(id==='pip'){m.npc=makeNpc();g.add(m.npc.g);}minis.set(id,m);}catch(e){console.warn('mini',id,e);}if(lazy){yield;if(job!==MINI_JOB)return;}}
-  try{uploadWater();uploadLots();}catch(e){}}
+  try{uploadWater();uploadLots();}catch(e){}if(lazy){yield;if(job!==MINI_JOB)return;}copyFree(MINI_OLD.splice(0));}
 /* ---- Pip: walks his rounds on a loop set by the real clock, so the telescope and a visit always agree ---- */
 const NPC_PATH=[[-4.4,2.6,'drawing water at the well',5],[-2,3.7,'checking on the wheat',6],[2.6,3.7,'looking over the corn',5],[3.6,2,'warming up by the campfire',8],[5.2,.6,'feeding the chickens',7],[5.4,-2.3,'collecting eggs from the coop',5],
   [2.6,-.3,'',0],[0,-.5,'',0],[0,-3,'pottering about at home',9],[0,-.5,'',0],[-2.5,.8,'',0]];
@@ -238,7 +240,7 @@ function twBusy(){return!!TW.timer;}
 function twFinish(){if(!TW.timer)return;clearTimeout(TW.timer);TW.timer=0;if(TW.el)TW.el.textContent=TW.full.join('');const d=TW.done;TW.done=null;if(d)d();}
 function twStop(){if(TW.timer)clearTimeout(TW.timer);TW.timer=0;TW.done=null;}
 const DLG_PITCH={slim:300,newsie:620,pip:560,You:420};
-function showDlg(){$('dlgName').textContent=dlg.name;typeLine($('dlgText'),dlg.lines[dlg.i],null,DLG_PITCH[dlg.id]||480);$('dlgHint').textContent=dlg.i<dlg.lines.length-1||dlg.intro?'Click or right click to continue':'Click or right click to close';}
+function showDlg(){$('dlgName').textContent=dlg.name;typeLine($('dlgText'),dlg.lines[dlg.i],null,DLG_PITCH[dlg.id]||480);$('dlgHint').innerHTML=`<kbd class="rc" aria-label="Right click"></kbd> ${dlg.i<dlg.lines.length-1||dlg.intro?'Next':'Close'}`;}
 function advanceDlg(){if(!dlg||dlg.spun&&dlg.intro/* he's still turning: a click now lost the whole welcome */)return;if(twBusy()){twFinish();return;}dlg.i++;if(dlg.i<dlg.lines.length){showDlg();try{tone(330,300,.08,'triangle',.05);}catch(e){}return;}
   if(dlg.intro&&dlg.id==='slim'&&!dlg.spun){/* the reveal: a quick quarter turn with a paper "fwip", and he's a line */dlg.spun=1;const g=flats.slim;g.userData.spin=0;$('dlg').hidden=true;
     try{noise(.18,4200,1.5,.25,'bandpass');tone(900,1600,.12,'sine',.06,.05);}catch(e){}
@@ -414,7 +416,7 @@ function* hpJob(id){const sig=glbSig(id),st=homeStateFor(id);HP.id=id;HP.sig=sig
   yield* scrReady(g,HP.cam,HP.sc);
   /* onto the graphics card a bit at a time */const T=new THREE.Group(),keep=[...HP.piv.children],C=out.g.children.slice(),put=()=>{const f=HP.g;HP.g=g;hpFit();HP.g=f;for(const o of keep)o.visible=false;g.visible=true;glbTiny(HP.sc,HP.cam);for(const o of keep)o.visible=true;g.visible=false;hpFit();};
   g.rotation.y=HP.g?HP.g.rotation.y:0;HP.piv.add(g);for(const o of C)o.visible=false;put();yield;for(let i=0;i<C.length;i+=24){for(let k=0;k<C.length;k++)C[k].visible=k>=i&&k<i+24;put();yield;}for(const o of C)o.visible=true;g.visible=true;
-  if(HP.g&&HP.g!==g)HP.piv.remove(HP.g);HP.g=g;hpFit();}
+  const old=HP.g!==g&&HP.g;if(old)HP.piv.remove(old);HP.g=g;hpFit();if(old){yield;copyFree([old]);}}
 
 const _hq=new THREE.Quaternion();
 function homeSpin(now){if($('bigScr').hidden||!HP.cv||!HP.cv.isConnected){HP.raf=0;return;}const dt=Math.min(.05,(now-HP.last)/1000);HP.last=now;

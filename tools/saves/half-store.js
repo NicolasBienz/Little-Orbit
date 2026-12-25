@@ -1,0 +1,5 @@
+/* the Builder's district half way through, for DO= of old.sh (coms.js and sim.js of that version ran before): a commission built and not handed over, one only taken, tenants, services. The last line = what the save knows of it */
+(()=>{const T=n=>{try{return n();}catch(e){return'ERROR '+e.stack.slice(0,300);}};const o=[];
+o.push(T(()=>{GOTO('store');for(let i=0;i<20;i++)STEP(1);const s=ncbS();s.met=1;state.credits=60000;PW.S('store').k.p=PW.AT[4]+20;ncbBuy('a');NREAD();const h=ncbHand;ncbHand=()=>false;const r=NCOM(['nest'],2);ncbHand=h;const B=PW.S('store').k.b,c={...PW.W.store.board.tpl.find(t=>t.id==='shopfit').make(PW.rnd(9),2),id:B.seq++,tp:'shopfit',t0:Date.now()};B.off.push(c);PW.take('store',c.id);for(let i=0;i<40;i++)STEP(1);commit();save();saveProfile();return r;}));
+o.push(T(()=>{const S=PW.S('store'),s=ncbS();return JSON.stringify({p:S.k.p,own:ncbPlots().filter(p=>ncbOwned(p.id)).map(p=>p.id),acts:PW.active('store').map(a=>({id:a.id,t:a.t,lot:a.lot,rq:a.rq,ok:ncbReqs(a).map(q=>[q.t,q.h,q.n,!!q.ok]),val:Math.round(ncbLotValue(a.lot)),adv:a.adv})),cit:Object.keys(s.cit||{}).length,cr:state.credits});}));
+return o.join('\n');})()

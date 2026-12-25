@@ -1,0 +1,68 @@
+# What is still open (one list for the whole game)
+
+The user's rule since 25 December: few helpers at a time (about three), each one finishes its task and reports what is missing before the next one starts. Half-done things come first, new things last.
+Details of every line: `tools/lead/open/<branch>.md` on that branch (what is written, what is missing, how to check it). Sessions that are not named under "Running now" are asleep and stay asleep.
+When a line is done: take it out here, and out of the branch's own file.
+
+## Running now
+
+(see the end of this file)
+
+## 1. Half done: started, not finished
+
+| what | branch | what is missing |
+|---|---|---|
+| Mini bosses of the Maze, how strong they are | items-creatures (WIP commits) | chef to about 197 health; 6 fights each with the mace for chef, One-Two, Longarms, Mother Lump, 4 each with a pistol (`hide` is untested); how early their blows are seen; gate |
+| The diner's first hour by hand | items-tools (WIP) | chair beside a table faces it, or the diner says why it doesn't count; room panel near the bottom of the screen; cooking, opening, first guests by real mouse |
+| Three rivals to race against on your own track | items-roofs (WIP) | they drive through each other, how fast they are, winning and the prize, real keys, first person, saving |
+| Lumbra's night of lanterns | world-maze (WIP) | nobody has looked at the six pictures; real sunset, own lantern by mouse, frame time, Low, Creative |
+| Robots who come home with you, their charging place | items-business (WIP) | asking one along, night and dusk, buying the place by mouse, save and reload, Creative, the 10 % limit on what they earn |
+| Money for every way of playing | items-decor | the measuring script has never run (tools/worlds/check/money.js); no numbers |
+| What animals and businesses earn | items-bath | chickens every 5 minutes, animals pay for themselves in 30-50 minutes, at most 8 hours while the game is closed, one card "While you were away" |
+| Price of guns after the new iron table; ammunition | items-magic | first pistol about an hour, best guns 6 hours and more; time to earn the rounds |
+| Bolon: last level of the restaurant too long | world-mining-camp (WIP) | an exam shortens it: untested; exams after the last change; three pictures |
+| Bolon: 7 special shifts of zoo and park | items-farm | their money and time are guesses, a test player has to run each |
+| Mecharis: ranks 5 to 10 with the new rules | items-machines | not measured, 9 and 10 never reached by the test player |
+| The city by real mouse, ranks 2 to 4 | items-city | "The smallest house" and "round" not finished by hand |
+| Inkwell's cab: five stars by hand | world-inkwell-cases | why it bumps so often; sitting down before the car's model is there |
+| War Zone: a run to rank 10 | items-sparta-maze | stopped at rank 8 |
+| How long the rare weapons take to get | world-mining-deep | tools/weapons/rare.js |
+| Atlantis: frame times | world-atlantis | a clean run with nothing beside it |
+| A second visit to the online game | weapons-blades | whether the browser may keep the files there; title in 15 s |
+
+## 2. Faults somebody has seen
+
+- Closing the page during a crafting film loses the materials and the thing (12, craftDo).
+- A sword in hand: right click did not start Mungo's talk (13zx-weapons-d-guard).
+- Boxing gloves: the first-person guard doesn't look like a boxer's.
+- After losing to the Red Monster you wake by his door and ordinary monsters bite while you stand still.
+- "You smell" and "uncomfortable" come in the middle of the Snuffer's fight.
+- Lumbra's last film: the sunrise looks pale in test pictures.
+- The room panel and the Customize panel lie over the build tabs at 1280x720.
+- A hedge on a strip one tile wide sticks through the fence; the fountains' water is burnt out white on the build belt.
+- A window on a lower storey can't be clicked from a higher level; the lot tool is put away after one lot.
+- Ammunition: snipers find more than they fire.
+- Mecharis: orders pay far more than the market with two or three cheap goods.
+- The mine: rank 7 pays half of what ranks 6 and 8 pay, the top 590 a minute (goal 1,000).
+- fiddler: the left hand jumps 11 cm while drawing. The rose bush's far shape is paler than the near one.
+- A big home seen from above: 5,500 draws (each plant a pot and a plant of its own).
+- Red Monster: one slap in 92 not quite flat; whether the two biggest hands can be dodged is not checked.
+
+## 3. Wishes of mine, not started (only when 1 and 2 are done)
+
+- Wardrobe that opens Customize; record player, radio and music box (items-kitchen2).
+- Car: mirrors show what's behind, wiped area and speedometers agree (items-roofs).
+- The diner's name and sign, guests from every planet, phone orders (items-tools).
+- War Zone football and duels without weapons in hand (items-sparta-maze).
+- Quests "Spend a skill point" and "Cook a meal" (items-bath).
+- Bolon's hotel and store careers hour by hour; the rest of the mine by hand; a long play as a completionist.
+- tools/lead/bots.sh: the lines for Atlantis, the store, the mine, Lumbra and Pip.
+
+## Done since the stop
+
+- 25 December 14:36: lighter crowds and gardens, achievements with milestones, goods for Mecharis' ranks, Atlantis' contracts with a "where", the Crossroads flag keeps its progress: gate OK.
+- `sh tools/belts/reload.sh`: 8 right, 0 wrong, twice, on that build (Mecharis had seen one wrong).
+
+## Running now, by name
+
+(nobody yet)

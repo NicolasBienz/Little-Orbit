@@ -38,9 +38,10 @@ function mcwCrazy(N){const at=N.at&&MCN[N.at]?N.at:'town',[x0,z0]=mecXZ(at,N.p.c
 MCWK.parcel={min:1.3,on:N=>N.role!=='kid'&&mcrHour()!=='night',make(N){const T=MCR.L.filter(M=>M!==N&&M.on&&M.role!=='dog'&&M.role!=='kid'&&(M.cast||M.role==='hand'||M.role==='dock')&&(M.cast||!mcwOf(M))&&M.cid!=='rivett'&&M.at&&M.p.distanceTo(N.p)>38);return T.length?{to:mcrPick(T).name}:null;},ic:()=>'crate',a:w=>w.s==null?'Talk':'“Hurry!”',
  use(w,N){const T=mcwN(w.to);if(!T){mcwDrop(w);return;}if(w.s!=null){mcrBub(N,'!');mcrVoice(N,2);return;}const M=Math.round(T.p.distanceTo(N.p)),s=Math.round(20+M*.42);mcwSay(N,[mcrPick(['I promised this parcel for today. Today was yesterday.','My wheel squeaks on the long road. Could you run this over?','Don’t shake it. Or do. It’s bolts. Everything here is bolts.'])],MCWR?[['I’m already busy',null]]:[[`To ${w.to} · ${MCWP[T.at]||'on the road'} · ${PW.time(s)}`,()=>{w.s=w.s0=s;MCWR=w;PW.save();mcrHear(N.p,'pop-large-in',{g:.4});}],['Not now',null]]);},
  tick(w,N,dt){if(w.s==null)return;if(!MCWR)MCWR=w;const T=mcwN(w.to);if(!T){mcwDrop(w);return;}if(!dlg&&!mousePanel()&&!CIN.on)w.s-=dt;if(MCWR===w)PW.hud(w.s>0?{t:`Parcel for ${w.to}`,secs:Math.ceil(w.s),pr:w.s/w.s0}:{t:`Parcel for ${w.to}`,s:'Late'});if(!T.re&&!T.crew&&T.p.distanceTo(mcrMe(_mlA))<16)T.re={p:'wave',t:mcrT0()+1.5,look:mcrMe().addScaledVector(fp.p,1.1)};}};
-/* the one it's for: his spot comes before what else you could do with him */
-{const v=new THREE.Vector3(),T=()=>MCWR&&MCWR.k==='parcel'&&MCWR.s!=null?mcwN(MCWR.to):null;PW.spot('mecharis',{id:'parcel',r:3.2,at:()=>{const N=T();return N?v.copy(N.p).addScaledVector(_mlU.copy(N.p).normalize(),1.02):null;},on:()=>MCLIFE.ready&&!!T(),t:()=>MCWR.to,a:'Hand over the parcel',use(){const w=MCWR,N=T();if(!N)return;N.re={p:'cheer',t:mcrT0()+3};mcrVoice(N,5);mcrHear(N.p,'pop-large-in',{g:.4,rate:.8});mcwDone(w,mcwN(w.n)||N,w.s>0?1:.5,w.s>0?`${PW.time(Math.floor(w.s))} left`:'Late');}});
- PW.mark('mecharis',()=>{const N=T();return N?[{at:N.p.clone().addScaledVector(_mlU.copy(N.p).normalize(),1.75),ic:'crate',c:'#ffd84a',edge:1,t:N.name}]:null;});}
+/* the one it's for takes it before anything else (cast_* and 'folk' in 13r8b ask) */
+const mcwFor=N=>!!MCWR&&MCWR.k==='parcel'&&MCWR.s!=null&&!!N&&N.name===MCWR.to;
+function mcwHand(N){const w=MCWR;N.re={p:'cheer',t:mcrT0()+3};mcrVoice(N,5);mcrHear(N.p,'pop-large-in',{g:.4,rate:.8});mcwDone(w,mcwN(w.n)||N,w.s>0?1:.5,w.s>0?`${PW.time(Math.floor(w.s))} left`:'Late');}
+PW.mark('mecharis',()=>{const N=MCWR&&MCWR.k==='parcel'&&MCWR.s!=null?mcwN(MCWR.to):null;return N?[{at:N.p.clone().addScaledVector(_mlU.copy(N.p).normalize(),1.75),ic:'crate',c:'#ffd84a',edge:1,t:N.name}]:null;});
 /* hide and seek */
 MCWK.hide={min:1,on:N=>N.role==='kid'&&mcrHour()!=='night',make:()=>({}),ic:()=>MCWI.eye,a:w=>w.s==null?'Talk':'Found you!',
  use(w,N){if(w.s!=null){N.re=null;mcrSend(N,function*(){yield{wait:3,pose:'cheer'};}());mcrVoice(N,6);mcrBub(N,'!',1.4);mcwDone(w,N,w.s>0?1:.5,w.s>0?`${PW.time(Math.floor(w.s))} left`:'');return;}
@@ -53,8 +54,8 @@ function mcwNew(){const S=mcwS(),L=MCR.L.filter(N=>N.on&&N.life&&!N.cast&&N.role
   const ks=Object.keys(MCWK).sort((a,b)=>S.wi.filter(w=>w.k===a).length-S.wi.filter(w=>w.k===b).length+(Math.random()-.5)*.9+(a===S.wk?.8:0)-(b===S.wk?.8:0));
   for(const k of ks){const M=((S.wn||0)<3&&near.length?near:L).filter(N=>MCWK[k].on(N));if(!M.length)continue;const N=mcrPick(M),o=MCWK[k].make(N);if(!o)continue;S.wi.push({n:N.name,k,...o});S.wl=N.name;S.wk=k;PW.save();return 1;}return 0;}
 /* what the spot over an ordinary robot says and does (13r8b) */
-function mcwAct(N){const w=mcwOf(N);return w?MCWK[w.k].a(w):null;}
-function mcwUse(N){const w=mcwOf(N);if(!w)return false;MCWK[w.k].use(w,N);return true;}
+function mcwAct(N){if(mcwFor(N))return'Hand over the parcel';const w=mcwOf(N);return w?MCWK[w.k].a(w):null;}
+function mcwUse(N){if(mcwFor(N)){mcwHand(N);return true;}const w=mcwOf(N);if(!w)return false;MCWK[w.k].use(w,N);return true;}
 let mcwT=0;MCRTK.push((dt,t)=>{if(!fp||fp.inRocket||flight||!mcwOpen())return;const S=mcwS();
   for(const w of[...S.wi]){const N=mcwN(w.n);if(!N||!MCWK[w.k]){mcwDrop(w);continue;}if(MCWK[w.k].tick)MCWK[w.k].tick(w,N,dt);}
   if((mcwT-=dt)>0)return;mcwT=1;for(const n in S.wf){const N=mcwN(n);if(N&&!(N.flags&MCFL.flower))N.flags|=MCFL.flower;

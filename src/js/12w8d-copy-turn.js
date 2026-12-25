@@ -6,7 +6,7 @@
    drag {type:'turn'} (06 calls turnStart, turnMove, turnEnd); nothing in `state` changes until you let go */
 var COPY_NO=['p','f','lot','i','j','l','rot','y','gx','gy','hy','bp','t0','yt','dna','fid','bid','ks','wt','placed','pd','rocketOf','x0'],WCOPY=null;
 /* why it can't be copied: only what you could buy now too */
-function copyWhy(kind,rec,def){if(!def||rec.bp)return'x';if(kind==='doors'||kind==='windows')return avail(def)?'':'locked';if(def.city||def.onePerPlanet||def.craftOnly||def.pipe||def.line||def.cat==='wreck'||rec.type==='wreck'||rec.type==='steps'||(def.hide&&!def.roof)||def.cat==='wild'&&!def.price||rec.tmp)return'x';if(!avail(def))return'locked';return'';}
+function copyWhy(kind,rec,def){if(!def||rec.bp)return'x';if(kind==='doors'||kind==='windows')return avail(def)?'':'locked';if(def.city||def.onePerPlanet||def.craftOnly||def.pipe||def.line&&!rec.path||def.cat==='wreck'||rec.type==='wreck'||rec.type==='steps'||(def.hide&&!def.roof)||def.cat==='wild'&&!def.price||rec.tmp)return'x';if(!avail(def))return'locked';return'';}
 const copyCost=(kind,rec,def)=>kind==='items'?priceOf('items',rec)+sofaExtra(rec):def.price||0;
 const COPY_SVG='<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><g stroke="#1b1520" stroke-width="1.7" stroke-linejoin="round"><path d="M8.2 3.4h9.1a2 2 0 0 1 2 2v9.9a2 2 0 0 1-2 2H8.2a2 2 0 0 1-2-2V5.4a2 2 0 0 1 2-2z" fill="#bfe9ff" transform="rotate(7 13 10)"/><path d="M5.6 6.9h8.7a1.9 1.9 0 0 1 1.9 1.9v9.9a1.9 1.9 0 0 1-1.9 1.9H5.6a1.9 1.9 0 0 1-1.9-1.9V8.8a1.9 1.9 0 0 1 1.9-1.9z" fill="#fff6dd"/><path d="M9.95 10.4v6.6M6.65 13.7h6.6" stroke-width="2.3" stroke-linecap="round"/></g></svg>';
 /* the icon for objIcons (05) */
@@ -16,7 +16,7 @@ function copyThing(sel){const{kind,key}=sel,rec=kind==='items'?state.items[key]:
   if(kind==='doors'){const L={};for(const q of['fin','fr','hw','gl','flip'])if(rec[q]!=null)L[q]=rec[q];DOOR_LAST[rec.type]=L;doorType=rec.type;setTool('door');say();return;}
   if(kind==='windows'){const o={...rec};delete o.type;delete o.bp;setTool('window');windowType=rec.type;WCOPY={type:rec.type,o};renderTray();say();return;}
   const r=JSON.parse(JSON.stringify(rec));for(const f of COPY_NO)delete r[f];setTool('look');itemType=rec.type;tab=def.cat==='farm'||def.cat==='home'||def.cat==='neon'?def.cat:def.stairs||def.bridge?'stairs':tab;setTool('item');
-  moving={key:null,rec:r,snap:null,tops:[],copy:cost,one:1};rot=turnRot(rec);hoverKey='~';setHint();renderTray();say();}
+  moving={key:null,rec:r,snap:null,tops:[],copy:cost,one:1};rot=turnRot(rec);ROTH=1;hoverKey='~';setHint();renderTray();say();}
 /* how a thing stands, in the eighths of a turn the placing tools count in */
 function turnRot(rec){if(rec.lot)return(((rec.rot||0)*2)%8+8)%8;if(!rec.f)return 0;const d=new V3(...rec.p).normalize(),f0=cam.t.clone().negate();f0.addScaledVector(d,-f0.dot(d)).normalize();
   const a=Math.atan2(new V3().crossVectors(f0,new V3(...rec.f)).dot(d),f0.dot(new V3(...rec.f)));return((a/(Math.PI/4))%8+8)%8;}

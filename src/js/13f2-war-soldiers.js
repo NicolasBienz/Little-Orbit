@@ -10,8 +10,9 @@
    Hooks for the rest: WZ.on(ev,f): 'down' (E,o), 'hurt' (E) you were hit by, 'gate' (in), 'squad' (Q) a squad all beaten. Numbers: WZN. */
 var WZ={Q:[],L:{},on(e,f){(WZ.L[e]=WZ.L[e]||[]).push(f);},emit(e,...a){for(const f of WZ.L[e]||[])try{f(...a);}catch(x){console.warn('war',e,x);}},t:0,say:0,pk:[],mark:[],me:null,C:null,vol:0,near:0,seen:0};
 /* health, damage by role */
-const WZN={hop:[5,9],vet:[8,11],swd:[6,11],lite:[3.5,7],bow:[3.5,8],bear:[6,6],drm:[5,5],cap:[15,14],fat:[13,15],rec:[8,0]};
-const wzHpK=lv=>1+.22*(lv-1),wzDmgK=lv=>Math.min(2.3,1.1+.19*(lv-1));
+const WZN={hop:[5,9],vet:[8,11],swd:[6,11],lite:[3.5,6],bow:[3.5,6.5],bear:[6,6],drm:[5,5],cap:[15,14],fat:[13,15],rec:[8,0]};
+/* from level 12 on (the second campaign's end) they hardly get tougher: their generals' tricks make it harder, not longer */
+const wzHpK=lv=>1+.22*(Math.min(lv,12)-1)+.06*Math.max(0,lv-12),wzDmgK=lv=>Math.min(2.3,1.1+.19*(lv-1));
 /* what the general of this campaign has taught them (13f9f): q how quick, n how soon the next one strikes, w seconds less warning, hop they leap like swordsmen */
 var WZT={q:1,n:1,w:0,hop:0};
 function wzGate(inS){WZ.emit('gate',inS);}
@@ -79,7 +80,7 @@ window.wzHit=function(E,o){if(E.dead)return null;let m=1,crit=false;const Q=E.sq
 const down=(E,o,crit)=>{E.dead=true;E.fall=0;E.wind=0;const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);const kb=o.kb||.3,P=E.P,air=(E.alt||0)>.4;if(P){P.die=0;P.dk=Math.floor(Math.random()*3);P.stag=0;P.pf=0;}
   if(kb>.45||air||o.k==='hydrant'){E.fly=1;E.fallV=Math.min(8,2.6+kb*2.4);E.alt=Math.max(.06,E.alt||0);E.spin=(Math.random()<.5?-1:1)*rnd(3,7);E.kv.addScaledVector(o.dir||E.h,1.5+kb*2);}
   needKill(false,.08);const w=_b.copy(E.p).multiplyScalar(R+(E.alt||0)+1.5).clone();snd(w,pick(['bol-laugh1','bol-laugh2','atl-snarl']),0,1);snd(w,'pop-large-out',.5,.8);snd(w,'ck-clink',.45,.5+.1*Math.random(),40,.35);
-  const lv=E.lv||1,mul=wzComboMul()*buffMul('loot'),cr=Math.round(({cap:22,fat:16,vet:12,swd:11,bear:12,drm:9}[E.role]||8)*(1+.2*(lv-1))*mul*(crit?1.25:1));wzPay(Math.round(cr*rkK()),w);wzCombo(cr);xpGain(Math.round(2.5+.8*lv));
+  const lv=E.lv||1,mul=wzComboMul()*buffMul('loot'),cr=Math.round(({cap:22,fat:16,vet:12,swd:11,bear:12,drm:9}[E.role]||8)*(1+.2*(lv-1))*mul*(crit?1.25:1));wzPay(Math.round(cr*rkK()),w);wzCombo(cr);xpGain(Math.round(2+.6*lv));
   /* what he leaves */if(WZG.tank<wzMax()*.98&&wzHave().length>1&&Math.random()<(WZG.tank<40?.7:.34))drop('canteen',E.p);if(hpNow()<hpMax()*.75&&Math.random()<.16)drop('bread',E.p);
   if(P&&P.lo<2&&!E.noSh&&E.sh&&Math.random()<.5)wzDrop2(E,'shield');if(crit&&o.spot)wzDrop2(E,'helm');
   const Q=E.sq;if(Q){const L=Q.m.filter(e=>!e.dead);if(E.role==='cap'&&L.length&&Q.mode!=='flee')rout(Q,L);else if(L.length===1&&Q.n>3&&L[0].role!=='cap'&&Math.random()<.6)rout(Q,L);if(!L.length&&!Q.done){Q.done=1;WZ.emit('squad',Q);}}
