@@ -26,7 +26,7 @@ const staMax=()=>(buffOn('adrenaline')?100:35+65*needs().rest/100)*(compWith('ma
 /* everything that costs stamina goes through here; it lasts three times as long as it first did (the user's rule) */
 function staUse(v){v/=3;if(buffOn('adrenaline')){NEED.st=staMax();NEED.tired=false;return;}if(NEED.st==null)NEED.st=staMax();NEED.st=Math.max(0,NEED.st-v);NEED.wait=.7;if(NEED.st<=0)NEED.tired=true;}
 /* one swing of a melee weapon; false when he's too worn out */
-function needSwing(){if(NEED.st==null)NEED.st=staMax();if(NEED.st<(skillHas('m2')?4:8)/3){NEED.wait=Math.max(NEED.wait,.3);staShake();const t=performance.now();if(t-(NEED.saidT||0)>2500){NEED.saidT=t;toast('Out of breath · wait a moment');}return false;}staUse(skillHas('m2')?4:8);return true;}
+function needSwing(){if(NEED.st==null)NEED.st=staMax();if(NEED.st<(skillHas('m2')?8*SKX.swing:8)/3){NEED.wait=Math.max(NEED.wait,.3);staShake();const t=performance.now();if(t-(NEED.saidT||0)>2500){NEED.saidT=t;toast('Out of breath · wait a moment');}return false;}staUse(skillHas('m2')?8*SKX.swing:8);return true;}
 function needRunOK(){return(!NEED.tired||buffOn('adrenaline'))&&!NEED.trip;}
 function staShake(){const e=$('stam');if(e){e.classList.remove('no');void e.offsetWidth;e.classList.add('no');}}
 /* ---- eating ---- */
@@ -70,7 +70,7 @@ function needTick(dt){needHud(dt);needFlies(dt);needZ(dt);if(!state||!profile)re
   NEED.ran=NEED.run;/* what this frame was: for whoever asks after this */NEED.run=false;NEED.st=Math.min(NEED.st,mx);if(NEED.tired&&NEED.st>mx*.28)NEED.tired=false;
   if(needBusy())return;
   const S=fp.sit;
-  for(const[k]of NEED_DEF)if(!(S&&(k==='cozy'||(k==='rest'&&S.bed)||(k==='wash'&&S.bath))))needAdd(k,-100/NEED_LAST[k]*dt*(k==='cozy'&&skillHas('c1')?.5:1));
+  for(const[k]of NEED_DEF)if(!(S&&(k==='cozy'||(k==='rest'&&S.bed)||(k==='wash'&&S.bath))))needAdd(k,-100/NEED_LAST[k]*dt*(k==='cozy'&&skillHas('c1')?SKX.comfy:1));
   if(S){if(S.bed){if(!fp.hs){needAdd('rest',9*dt);needAdd('cozy',bedComfort(state.items[S.key])*.63*dt);if(n.rest>=99.9&&NEED.use&&NEED.use.t>1.5){needGetUp();toast('☀️ Rested and ready',true);return;}}}
     else if(S.bath){needAdd('wash',13*dt);needAdd('cozy',4*dt);}else needAdd('cozy',SIT_COMFORT/60*dt);/* a sofa or chair: 10 a real minute (the user's rule) */}
   if(fp.swim)needAdd('wash',5*dt);
@@ -79,7 +79,7 @@ function needTick(dt){needHud(dt);needFlies(dt);needZ(dt);if(!state||!profile)re
   if(n.cozy<NEED_LOW&&!buffOn('adrenaline')){if(!(NEED.tripIn>0))NEED.tripIn=60+60*Math.random();NEED.tripIn-=dt;
     if(NEED.tripIn<=0){const mv=WRA.hv&&WRA.hv.length()>1;if(mv&&!fp.jy&&!S&&!fp.swim&&!fp.board&&!fp.inRocket&&!fp.dive&&!fp.wr&&!fp.roll){needTrip();NEED.tripIn=0;}else NEED.tripIn=.2;}}else NEED.tripIn=0;
   /* a word the first time each one runs low (and again after it has been fine) */
-  const say={food:'You\'re hungry · hold food and click to eat · stamina comes back slowly',wash:'You smell · swim, wash or have a bath · enemies notice you from further away',rest:'You\'re tired · sleep in a bed · your stamina bar is shrinking',cozy:'You\'re uncomfortable · sit down or sleep · you\'ll start tripping over your own feet'};
+  const say={food:'You\'re hungry · right click food in your bag (I) · stamina comes back slowly',wash:'You smell · swim, wash or have a bath · enemies notice you from further away',rest:'You\'re tired · sleep in a bed · your stamina bar is shrinking',cozy:'You\'re uncomfortable · sit down or sleep · you\'ll start tripping over your own feet'};
   for(const[k]of NEED_DEF){if(n[k]<NEED_LOW&&!NEED.said[k]){NEED.said[k]=1;toast(say[k]);break;}if(n[k]>50)NEED.said[k]=0;}
   NEED.save+=dt;if(NEED.save>12){NEED.save=0;saveProfile();}}
 /* ---- on screen ---- cartoon badges with one flat colour and an ink outline, like the menu buttons */

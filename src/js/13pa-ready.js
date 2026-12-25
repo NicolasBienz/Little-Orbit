@@ -120,7 +120,7 @@ function homeDone(){TRD.qs=null;TRD.q.length=0;landBuilt();rebuildPicks();FAC.di
 function homeFill(){if(!TRD.q.length)return;while(TRD.q.length&&homeOne(true));if(TRD.qs)homeDone();}
 {const e0=endIntro;endIntro=function(){homeFill();return e0.apply(this,arguments);};}
 function*titleJob(){const wait=function*(s){for(const t=clock.elapsedTime+s;clock.elapsedTime<t;)yield 1;};
-  modelsFor(state);modelAsk(...MODEL_AT[here()]||[]);while(window.modelsPending)yield 1;yield*wait(.1);
+  modelAsk(...PLAY_M);modelsFor(state);modelAsk(...MODEL_AT[here()]||[]);while(window.modelsPending)yield 1;yield*wait(.1);
   if(TOON.tpl&&!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);yield;}if(TOON.av){sqzPatch(TOON.av);/* he climbs out of the window: another shader (12k) */yield;}TRD.av=TOON.av;
   /* what casts a shadow is found by the sweep of 13e, twice a second */yield*wait(.6);
   /* what stands on it: things in styles wait for their shape, which 12w8b2 makes meanwhile */for(let n=0;TRD.q.length;){if(++n>TRD.q.length){n=0;yield 1;}homeOne();yield;}if(TRD.qs===state)homeDone();
