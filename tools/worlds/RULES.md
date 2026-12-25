@@ -71,7 +71,7 @@ So that all planets feel like one game, these come from the kit, in your planet'
 
 The planet's own mechanics are yours to invent; careers, contracts, shops, workshop upgrades, collections, talk, marks and quests go through the kit. If something is missing in it, tell the lead what you need.
 
-Money, so that planets are worth about the same: at the first rank good play earns ₵100 to 200 a minute, at the last rank ₵600 to 1,000. A contract of five minutes pays about ₵500 at rank 1 and ₵5,000 at rank 10. Upgrades cost 300 to 1,000 at first, 3,000 to 10,000 in the middle, 25,000 to 80,000 at the end.
+Money (the user's plan, tools/economy/PLAN.md): every way of playing brings the same an hour, cash and what its goods sell for together: ₵100 a minute at rank 1, ×1.29 a rank, 1,000 at rank 10 (`ecoGoal(rank)`, 13zz9). Measure it with a test player, don't only reckon it. Upgrades cost 300 to 1,000 at first, 3,000 to 10,000 in the middle, 25,000 to 80,000 at the end.
 Finished contracts also give skill points' XP (`xpGain`, the kit does it).
 
 ## Testing (tools/items/README.md: the test browser that stays open)

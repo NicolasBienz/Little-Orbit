@@ -60,3 +60,17 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - Advanced parts = 13zw-parts.js: `PRTS` the goods, `PREC` recipes by kind of machine (dig, pump, forge, bfab, brefi, bcomb, manu), `PRAW[k]` raw pieces in one (every tier 1 part = 500; a new recipe must keep to that), `PMK` credits a minute a Sell box pays for one good (`prtDemand`, profile.prtMk; empty = `prtLow`), panel `FAC_KINDS[k].open`. A thing made of parts that is no recipe says so with `partUse(k,name)`, so the panel's list "For" knows it; items with `parts:{}`, RECIPES and RK_PART (07, rocket levels 6 to 10) are found by themselves.
   The old keys keep their place in saves, only their names changed: `chips` = Silicon wafers, `plate` = Metal sheets (Mecharis' plates are these too); the new ones are `mchip`, `mplate`.
 - 13zy-parts-use.js: what is in the build menu (`hide` on the small Fabricator and Combiner: they stay in saves, Storage and blueprints), skills f7 Machines and f8 Oil & assembly, Mecharis' ranks for the big ones (MCF_BR in 13r5b).
+
+## The economy: 13zz9-economy.js (header = manual; plan and measurements: tools/economy/PLAN.md)
+- One price rule: a thing = its materials + minutes of work × what the rank that makes it earns. A new recipe on the machines gets its worth by itself (`ECO_W`); a new weapon, armour or potion from the lists there (`WKB` = seconds at the workbench; `wkPut`, `wkTick`, profile.wkq, three may wait; a quarter as fast on a planet that has nothing to do with it).
+- `FAC_GOODS[k].w` and `ITEM_WORTH[k]` of factory goods are getters: on Mecharis the old worths, everywhere else the home ones. Never assign them.
+- Business: `BIZ` = steps of each machine or stall; `ITEM_BY[t].price` is a getter = `bizSum(bizOwn(), steps)` = 1,500 × 1.15^n, one count over both home planets, storage and diner workers (profile.eco.b). A new earning thing goes into `BIZ`. Several at once: `bizMany([types])` is what comes on top of n × price. `bizLab` refreshes the labels under the build belt.
+- Away on another planet: Sell boxes go on at half of what they brought by themselves (`ecoTick`, profile.eco.r), the diner earns half (`awRate`).
+- Corner Store: `shpAt(k)` whose goods, `shpQuote(k,n,shop)` what n bring as the price falls, `shpSell`, `shpSwap`, `SHW` tab. All cooked dishes share one falling price (`shpKey`). A thing made in no time must not be worth much more than what's in it, or it's free money: check with /tmp-style script `instant craft profit` (every recipe without `WKB`).
+- Belt tests count pieces of ore: `ORE_PC`, `oreHas` in tools/belts/led.js.
+
+## Computers: 13zx-computers (models), 13zy-computers (panel), css z-computers
+- `dcomp` desk computer (6 styles), `dctrl` control desk (4; can hold Sell boxes back, rec.hold), `dsrv` server rack (4; each +20 % speed, up to 5). Right click opens Machines, Planner, Market (`cptOpen(k,page)`). All screens share one canvas (`CMSC`).
+
+## Things that cost parts: 13zy-partspay.js
+- `parts:{mplate:2}` on an item, door or window: placing, copying, undo, storage and taking apart count them (`prtPay`, `prtBack`, `prtMiss`).

@@ -20,7 +20,7 @@ When a line is done: take it out here, and out of the branch's own file.
 | Mini bosses of the Maze, how strong they are | items-creatures (WIP commits) | chef to about 197 health; 6 fights each with the mace for chef, One-Two, Longarms, Mother Lump, 4 each with a pistol (`hide` is untested); how early their blows are seen; gate |
 | Three rivals to race against on your own track | items-roofs (WIP) | they drive through each other, how fast they are, winning and the prize, real keys, first person, saving |
 | Robots who come home with you, their charging place | items-business (WIP) | asking one along, night and dusk, buying the place by mouse, save and reload, Creative, the 10 % limit on what they earn |
-| Money for every way of playing | items-decor | the measuring script has never run (tools/worlds/check/money.js); no numbers |
+| Money for every way of playing | lead | measured: Pip, Bolon, mine (tools/economy/PLAN.md). Not yet: Maze, War Zone, Atlantis, Lumbra, Inkwell, city, a business over hours; grades for farm ingredients not built |
 | Price of guns after the new iron table; ammunition | items-magic | first pistol about an hour, best guns 6 hours and more; time to earn the rounds |
 | Bolon: last level of the restaurant too long | world-mining-camp (WIP) | an exam shortens it: untested; exams after the last change; three pictures |
 | Bolon: 7 special shifts of zoo and park | items-farm | their money and time are guesses, a test player has to run each |

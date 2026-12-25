@@ -64,3 +64,8 @@ there is a roof over them, even if the statue is placed on a "lower 1m" tile. th
 - Solid: you can't walk or fly the builder's camera's body through a roof or that wall, from any side, on foot, jumping, on the hoverboard, wall riding; you stand on the roof as now; from inside you bump your head on it. Shots, water, creatures too.
 
 ## 17, 18 Walls: tools/walls/BRIEF.md
+
+## 25 December, evening: economy (built, 13zz9; tools/economy/PLAN.md)
+"Every playstyle should be able to earn a similar amount of money per hour, and earn equally more currency per hour the more they progress. i was thinking fabrics could cost exponentially more, the more fabrics you have. this way you wouldnt be able to automate infinitely. restaurants, zoos, theme parks and hotels should work pretty similarly." · "Besides getting currency, skills alsso give resources. (…) These resources can be stacked in the player's storage or sell and trade in the market planet." · "Build the economy"
+
+## 25 December: "The rocket doesn't appear in creative" (fixed, online)

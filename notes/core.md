@@ -100,3 +100,5 @@ normalises the peak and writes the mp3s. Add a sound to the catalogue when you a
 - Paintings go back to storage when the wall they hang on is removed.
 - A small statue standing on a table moves with the table.
 - Floor-grid sizes for furniture other than the sofa.
+
+- `rocketBack(state)` (04b): whoever closes the game on another planet leaves his home rocket marked `away`; it stands at home again at the next start, in Creative too (the user missed it there, 25 Dec).

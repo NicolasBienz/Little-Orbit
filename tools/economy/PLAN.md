@@ -1,4 +1,4 @@
-# Economy plan (proposal, 25 Dec): NOTHING of this is in the game until the user says yes
+# Economy plan. The user said yes on 25 December ("Build the economy"); built in src/js/13zz9-economy.js. What differs from the plan stands at the end
 - Target for every playstyle: ₵100 a minute × 10^((rank-1)/9), ×1.29 a rank: 6,000 an hour at rank 1, 60,000 at rank 10 (after ~7.4 h).
 - Businesses (factory, restaurant, hotel, zoo, park): one unit = ₵1,500 × 1.15^(units owned), earns ₵20 a minute by itself; own work there pays half the target. Fits the target within 6 % on average (econ2.py).
 - One count for all kinds of business: machine or hotel room 1, restaurant worker 2, enclosure 3, ride or assembly line 4. Five separate counts = 132,000 an hour instead of 58,000 at 7.4 h.
@@ -13,3 +13,12 @@
 - V8 ~4,700, processor ~5,200, fusion core ~8,400. Lumbra's potions ~1,600 (260 today). Big Bertha ~8,500 with 3 metal plates in it (18,000 from ₵764 of material today).
 - Market planet = the user's name for the Corner Store city (`store`, 13c), which is built: eight alien shopkeepers (`MSHOPS`, `#mshop`). They only sell, at 15 times the worth or more; they buy nothing yet.
   To add: each buys the goods of its planet at full price, the others at 80 %; buying 20 % dearer than selling; a price falls as he sells and comes back; no counter for weapons and potions made by him yet; swapping.
+
+## As built (25 Dec), and where it differs from what was planned
+- Ore: a lump in the bag keeps its worth (iron 8, copper 9, coal 5) and breaks into that many pieces on a belt (`ORE_PC`, profile.orePc), instead of 8 times more ore in the bag. Same value, old saves stay as they are.
+- Measured by test players (cash + goods a minute; goal 100 at rank 1, 278 at rank 5, 600 at rank 8, 1,000 at rank 10):
+  Pip rank 1 127, rank 8 1,390 with pipRate 10^ (planned) → base 4 now, which works out at about 820 for a player who never fails.
+  Bolon, five stars, without the time between shifts: dishwasher 124 / 541 / 1,177, cook 125 / 416 / 1,031, porter 143 / 646 / 1,438 at levels 0 / 3 / 5.
+  Mining with contracts at 40 %: ranks 1 to 3 173, rank 5 141, rank 8 286 → so 40 % only at rank 1, rising to 140 % at rank 10.
+- Fusion core comes out at 7,000 by the rule (8,400 planned).
+- Not built: grades for farm ingredients (jobs pay in cash instead). Not measured: Maze, War Zone, Atlantis, Lumbra, Inkwell, the city, a whole business over hours.
