@@ -48,18 +48,39 @@ RC = .042                                                        # its back corn
 def bonnet_line(nc, ns, g):
     """its outline (l, t), g metres in from the gap's middle: round the back corner, then to the tip"""
     a = np.linspace(0, np.pi/2, nc); c = np.stack([RC*(1-np.cos(a)), .985-(RC/.135)*(1-np.sin(a))*.62], 1); o = HO.near([[RC, .985]], (0, 1))[0]; u = np.linspace(0, 1, ns); p = HO.at(o+(HO.L-o)*(1-(1-u)**1.3)); p[-1] = [HTIP, 0]; D = np.r_[c[:-1], p]; E = inset(FR.P, D, g, [.5, 0]); E[-1] = [HTIP-g, 0]; return E, D
-_o = FR.raw(_q[::10, 0], np.maximum(_q[::10, 1], 0))
+# the pressing: two leaves beside the middle, a step proud of the rest. Their outline (l along the bonnet, x from the middle), taken from the photo: up the outside from the narrow bend beside the handle, round the back corner, back down along the strip
+LEAF = [(1.080, .0235), (1.115, .030), (1.140, .043), (1.155, .062), (1.158, .084), (1.148, .107), (1.127, .130), (1.100, .1525), (1.070, .170), (1.035, .189), (.993, .210), (.949, .2315), (.905, .250), (.865, .2645), (.826, .279), (.787, .2935), (.746, .306), (.700, .320), (.651, .334), (.616, .345), (.580, .3555), (.529, .369), (.489, .381), (.429, .399), (.335, .421), (.260, .437), (.188, .453),
+        (.135, .4655), (.105, .4705), (.083, .466), (.065, .451), (.052, .425), (.0425, .385), (.036, .340), (.034, .290), (.036, .240), (.044, .180), (.058, .135), (.078, .098), (.100, .068), (.130, .040), (.170, .0265), (.230, .0235)]
+_raw = lambda D: FR.raw(D[..., 0], D[..., 1])
+def leafline(n=1200, r=.010):
+    """the leaf's outline as n places (l, t), evenly spread along it, its corners softened"""
+    D = np.array([[l, float(FR.t(l, x))] for l, x in LEAF])[::-1]
+    for m, w in ((n, r), (n, 0)):
+        P = _raw(np.r_[D, D[:1]]); k = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; u = np.linspace(0, k[-1], m+1)[:-1]; D = np.stack([np.interp(u, k, np.r_[D[:, i], D[:1, i]]) for i in (0, 1)], 1)
+        if w: c = np.arange(-60, 61)*k[-1]/m; g = np.exp(-(c/w)**2/2); g /= g.sum(); D = np.stack([np.convolve(np.r_[D[-60:, i], D[:, i], D[:60, i]], g, 'valid') for i in (0, 1)], 1)
+    return D
+LFD = leafline(); LFP = _raw(LFD)[::4]; LFq = LFD[::4]
+LW = [-.010, .010]      # the step begins and ends so far from the outline
 def leaf(l, t, P):
-    """the pressing: two leaves beside the middle, proud of the rest; their edge runs along the bonnet's own, 6 cm in"""
-    Q = np.abs(P)*[1, 0, 0]+P*[0, 1, 1]; d = np.sqrt(((Q.reshape(-1, 1, 3)-_o[None])**2).sum(-1).min(1)).reshape(P.shape[:-1]); return .0105*smooth(.044, .094, d)*smooth(.016, .046, Q[..., 0])*smooth(.05, .17, l)*(np.abs(t) < HTf(l))      # only on the bonnet, not on the apron under it
+    """how far the skin stands proud there: 9 mm on a leaf, a step 2 cm wide at its outline"""
+    s = np.shape(l); l, t, Q = np.ravel(l), np.abs(np.ravel(t)), (np.abs(P)*[1, 0, 0]+P*[0, 1, 1]).reshape(-1, 3); h = np.zeros(len(l)); a, b = LFq, np.roll(LFq, -1, 0); A, V_ = LFP, np.roll(LFP, -1, 0)-LFP
+    for i in np.array_split(np.flatnonzero((l > .01) & (l < 1.19) & (t < 1)), 1+len(l)//8000):
+        if not len(i): continue
+        x, y = l[i, None], t[i, None]; c = (a[:, 1] > y) != (b[:, 1] > y); k = np.where(np.abs(b[:, 1]-a[:, 1]) < 1e-12, 1, b[:, 1]-a[:, 1]); q = ((c & (x < (b[:, 0]-a[:, 0])*(y-a[:, 1])/k+a[:, 0])).sum(1) % 2)*2-1
+        v = Q[i, None]-A; u = np.clip((v*V_).sum(-1)/(V_*V_).sum(-1), 0, 1); h[i] = .0090*smooth(*LW, q*np.sqrt(((v-V_*u[..., None])**2).sum(-1).min(1)))
+    return h.reshape(s)
 FR.dent = leaf
 def make_bonnet():
+    """a net of points that follows the leaf: from the bonnet's outline (its half: back edge, side, the middle) in to the leaf's, close rows on the step, then the leaf's own field"""
+    E, _ = bonnet_line(5, 38, GAP+.004); m, n1, n3 = len(E), 12, 34; l0 = E[0, 0]; B = np.r_[np.stack([np.full(n1, l0), E[0, 1]*np.arange(n1)/n1], 1), E, np.stack([np.linspace(E[-1, 0], l0, n3+2)[1:-1], np.zeros(n3)], 1)]; n = len(B)
+    x = _raw(LFD)[:, 0]; N0 = len(LFD); at = lambda l, w: int(((LFD[:, 0]-l)**2+(x-w)**2).argmin()); c = [at(.100, .068), at(.055, .432), at(.135, .4655), at(1.158, .080)]; c = [c[0]]+[c[0]+(i-c[0]) % N0 for i in c[1:]]+[c[0]+N0]
+    e = _raw(E[4:]); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(e, axis=0), axis=1))]; k = np.r_[mix(c[0], c[1], np.arange(n1)/n1), np.linspace(c[1], c[2], 5)[:-1], mix(c[2], c[3], d/d[-1]), np.linspace(c[3], c[4], n3+2)[1:-1]]; K = LFD[np.round(k).astype(int) % N0]
+    inn = [.55, .45]; ring_ = [inset(_raw, K, d, inn, True) for d in (-.012, -.004, .004, .012)]; D = np.array([B*(1-f)+ring_[0]*f for f in (0, .15, .40, .70)]+ring_); D = np.concatenate([D, D[:, :1]], 1); P, N = FR.P(D), FR.N(D); P[D[..., 1] == 0, 0] = 0; skin('hood|m', 'paint~lip', P, N)
+    i = n1+m-1; h = n//2; j = np.arange(h+1); R = rowsof(ring_[3][(i+j) % n], ring_[3][(i-j) % n], 7); skin('hood|m', 'paint~lip', FR.P(R), FR.N(R))
+    # from further away, and for the ink: the same leaves with a soft slope in place of the step, or the few points left would make dents
+    LW[:] = -.018, .060; r = inset(_raw, K, .030, inn, True); F = np.array([B, B*.5+ring_[0]*.5, ring_[0], ring_[3], r]); F = np.concatenate([F, F[:, :1]], 1); Q = FR.P(F); Q[F[..., 1] == 0, 0] = 0; skin('hood|m', 'paint~soft', Q, FR.N(F)); F = rowsof(r[(i+j) % n], r[(i-j) % n], 9); skin('hood|m', 'paint~soft', FR.P(F), FR.N(F)); LW[:] = -.010, .010
+    q = slice(0, n1+m); lip('hood|m', 'paint', P[0, q], N[0, q], P[1, q], deep=.018); seal(P[0, q], N[0, q], P[1, q], w=.010, deep=.015)
     E, _ = bonnet_line(5, 46, GAP+.004); n = len(E); u = np.linspace(0, 1, n); M = np.stack([np.maximum(1.085*np.clip((u-.10)/.72, 0, 1)**.92, E[0, 0]), 0*u], 1); a = FR.raw(E[:, 0], E[:, 1]); b = FR.raw(M[:, 0], M[:, 1]); L = np.linalg.norm(a-b, axis=1)
-    ds = np.array([0, .018, .036, .047, .057, .067, .077, .088, .102]); q = len(ds); xs = np.array([.050, .038, .027, .016, 0]); D = []
-    for i in range(n):
-        s = np.r_[np.minimum(ds/L[i], .62*np.arange(q)/(q-1)), 1-np.minimum(xs/L[i], .30*np.arange(5)[::-1]/4)]; s = np.r_[s[:q], np.linspace(s[q-1], s[q], 7)[1:-1], s[q:]]; D.append(E[i]*(1-s[:, None])+M[i]*s[:, None])
-    D = np.array(D); P, N = FR.P(D), FR.N(D); P[:, -1, 0] = 0; panel('hood|m', 'paint', P, N, 'ac', deep=.018)
-    seal(P[:, 0], N[:, 0], P[:, 1], w=.010, deep=.015); seal(P[0], N[0], P[1], w=.010, deep=.015)
     # its inner side: a pressed frame round the edge
     k = np.unique(np.round(np.linspace(0, n-1, 16)).astype(int)); h = [(.004, .008), (.012, .026), (.050, .026), (.062, .012), (.12, .010)]; G, Z = [], []
     for i in k: s = np.r_[[min(d/L[i], .75*(q+1)/5) for q, (d, _) in enumerate(h)], .8, 1]; G.append(E[i]*(1-s[:, None])+M[i]*s[:, None]); Z.append([z for _, z in h]+[.010, .010])
@@ -101,7 +122,7 @@ def pillarfoot(n=7):
     """the roof's edge in front of the door: n places l from the bonnet's back corner up to the door's front corner. The top and the side meet there, point for point"""
     l = np.linspace(0, TP.l(1.06, .452), 3000); l = l[TP.e(l)[:, 2] > DF+GAP+.004]; return np.linspace(0, l[-1], n)
 def make_top():
-    lp = pillarfoot(); P, N = surround(WSO, 0, LRoof0, (11, np.r_[lp, np.linspace(lp[-1], LRoof0, 13)[1:]], 11), [0, .12, .35, .65, 1]); lip(BODY, 'paint', P[-1][:9], N[-1][:9], P[-2][:9], deep=.03, S0=.10); ls = np.linspace(LRoof0, LRoof1, 13); v = np.linspace(0, 1, 11); D = np.stack(np.meshgrid(ls, v, indexing='ij'), -1); skin(BODY, 'paint', TP.P(D), TP.N(D))
+    lp = pillarfoot(); P, N = surround(WSO, 0, LRoof0, (11, np.r_[lp, np.linspace(lp[-1], LRoof0, 13)[1:]], 11), [0, .12, .35, .62, .86, 1]); lip(BODY, 'paint', P[-1][:9], N[-1][:9], P[-2][:9], deep=.03, S0=.10); ls = np.linspace(LRoof0, LRoof1, 13); v = np.linspace(0, 1, 11); D = np.stack(np.meshgrid(ls, v, indexing='ij'), -1); skin(BODY, 'paint', TP.P(D), TP.N(D))
     surround(RWO, LRoof1, LQ, (11, 11, 17), [0, .12, .28, .46, .64, .82, 1])
 
 # --- the engine lid and the skin round it ---
@@ -118,8 +139,8 @@ DF, DR, DB = .47, -.46, .318          # the door's front, back and bottom edge
 gz = GUT.n(400); gutz = lambda z: np.interp(z, gz[::-1, 2], gz[::-1, 1])                  # the gutter's height at z
 def gutline(z0, z1, n, off=0):
     k = GUT.near([[gutz(z0), z0], [gutz(z1), z1]], (1, 2)); p = GUT.at(np.linspace(k[0], k[1], n)); zy = p[:, [2, 1]]; t = unit(np.gradient(zy, axis=0)); m = np.stack([t[:, 1], -t[:, 0]], 1); m = m*np.sign((m*(np.array([-.3, .9])-zy)).sum()); return zy+m*off
-DWO = rpoly([[.404, .974], [-.380, .956], [-.380, 1.293], [-.10, 1.288], [.045, 1.255], [.165, 1.198], [.275, 1.108], [.354, 1.012]], [.022, .045, .045, .5, .5, .5, .5, .3], 5)
-QWO = rpoly([[-.568, .952], [-1.165, .946], [-1.160, 1.025], [-1.090, 1.130], [-.99, 1.205], [-.86, 1.262], [-.70, 1.287], [-.568, 1.289]], [.045, .05, .5, .5, .5, .5, .5, .055], 5)
+DWO = rpoly([[.402, .962], [-.345, .956], [-.350, 1.274], [-.12, 1.272], [.06, 1.249], [.185, 1.214], [.275, 1.160], [.345, 1.080], [.392, 1.010]], [.022, .045, .045, .6, .5, .35, .25, .25, .3], 5)
+QWO = rpoly([[-.5115, .969], [-1.000, .967], [-1.022, 1.031], [-1.005, 1.093], [-.953, 1.1625], [-.866, 1.2165], [-.754, 1.2575], [-.638, 1.276], [-.5115, 1.278]], [.040, .045, .13, .28, .28, .38, .48, .48, .045], 5)
 def yw(z): return np.stack([z, YW(z)], -1)
 def ringD(inner, sides, rows):
     """inner: a closed outline; sides: [(outer line, points)...] all round, starting opposite the inner outline's first point"""
@@ -128,8 +149,9 @@ def ringD(inner, sides, rows):
     ang = lambda p: np.arctan2(p[..., 1]-c[1], p[..., 0]-c[0]); I0 = along(inner, 720, closed=True); ia = ang(I0); idx = [int(np.abs(np.angle(np.exp(1j*(ia-ang(s[0]))))).argmin()) for s in sides]; I = []
     dirn = np.sign(np.sum(np.angle(np.exp(1j*np.diff(ang(O))))));
     if np.sign(np.sum(np.angle(np.exp(1j*np.diff(ia))))) != dirn: I0 = I0[::-1]; idx = [len(I0)-1-i for i in idx]
+    e = np.roll(I0, -6, 0)-np.roll(I0, 6, 0); w = np.angle(np.exp(1j*(np.roll(np.arctan2(e[:, 1], e[:, 0]), -6)-np.roll(np.arctan2(e[:, 1], e[:, 0]), 6)))); w = 1+3.5*np.clip(np.abs(w)/.6, 0, 1); W = np.r_[0, np.cumsum(np.r_[w, w])]      # the columns gather where the outline turns: round corners stay round
     for k, s in enumerate(sides):
-        a, b = idx[k], idx[(k+1) % len(sides)]; b = b+len(I0) if b <= a else b; q = np.r_[0, np.cumsum(np.linalg.norm(np.diff(s, axis=0), axis=1))]; J = np.round(a+(b-a)*q/q[-1]).astype(int)[:-1] % len(I0); I.append(I0[J])
+        a, b = idx[k], idx[(k+1) % len(sides)]; b = b+len(I0) if b <= a else b; q = np.r_[0, np.cumsum(np.linalg.norm(np.diff(s, axis=0), axis=1))]; J = np.round(np.interp(W[a]+(W[b]-W[a])*q/q[-1], W, np.arange(len(W)))).astype(int)[:-1] % len(I0); I.append(I0[J])
     I = np.concatenate(I); I, O = np.r_[I, I[:1]], np.r_[O, O[:1]]; return rowsof(I, O, rows), I, O
 def ring(part, inner, sides, rows, mat='paint'): D, I, O = ringD(inner, sides, rows); P, N = sideP(D), sideN(D); skin(part, mat, P, N); return P, N, I, O
 DOORS = 'doorL'
@@ -142,7 +164,7 @@ def make_door():
     g = GAP+.004; a, b = DF-g, DR+g; z = np.linspace(a, b, 15); t = np.array([0, .10, .28, .48, .66, .82, .93, .975, 1]); lo = np.stack([z, 0*z+DB+g], 1); r = .03     # below the waist
     lo[0, 1] += .003; lo[-1, 1] += .003; D = rowsof(lo, yw(z), t); D[0, 0, 0] -= .003; D[0, -1, 0] += .003; P, N = sideP(D), sideN(D); panel(DOORS, 'paint', P, N, 'acd', deep=.03)
     zt = float(np.interp(0, [0, 1], [a, a])); gl = gutline(a, b, 16, .016); F = np.array([[a, YW(a)], [a, gl[0, 1]]]); gl[0, 0] = a; gl[-1, 0] = b
-    S = [yw(np.linspace(b, a, 14)), seg(F[0], F[1], n=3), gl, seg(gl[-1], [b, YW(b)], n=7)]; P, N, I, O = ring(DOORS, DWO, S, [0, .16, .5, .84, 1]); n0 = 13; lip(DOORS, 'paint', P[-1][n0:], N[-1][n0:], P[-2][n0:], deep=room(P[-1][n0:], N[-1][n0:], .03)); lip(DOORS, 'paint', P[0], N[0], P[1], r=.006, deep=.012)
+    S = [yw(np.linspace(b, a, 14)), seg(F[0], F[1], n=3), gl, seg(gl[-1], [b, YW(b)], n=7)]; P, N, I, O = ring(DOORS, DWO, S, [0, .16, .5, .84, 1]); n0 = 13; lip(DOORS, 'paint', P[-1][n0:], N[-1][n0:], P[-2][n0:], deep=np.where(P[-1][n0:, 2:] > .30, room(P[-1][n0:], N[-1][n0:], .03), .03)); lip(DOORS, 'paint', P[0], N[0], P[1], r=.012, deep=.016, seg=3)      # the frame turns in softly to the pane: a bright line all round it
     # black rubber behind the gap, on the body
     e = np.r_[seg([DF, .30], [DF, gutz(DF)-.012], n=12), gutline(DF, DR, 16, .010)[1:], seg([DR, gutz(DR)-.012], [DR, .30], n=12)[1:], seg([DR, DB], [DF, DB], n=10)[1:]]; p, n = sideP(e), sideN(e); T = np.gradient(p, axis=0); O = unit(np.cross(T, n)); O = O*np.sign((O*(p-p.mean(0))).sum()); w = np.clip(np.linalg.norm(GUT.n(900)[None, :, [2, 1]]-e[:, None], axis=2).min(1)-.007, .003, .02)[:, None]; skin(BODY, 'black', np.array([p-O*.02-n*.012, p+O*w-n*.012]), np.array([n, n]))      # narrow along the gutter: it looked out of the pillar there
 def flange(W, a, b, n, off=0):
@@ -212,10 +234,11 @@ def halfrows(I, tol=.004):
     ls[-1] = I[-1, 0]; j = int(np.argmax(I[:, 0] > I[0, 0]+tol)); W = [I[max(j-1, 1), 1]]
     for l in ls[1:-1]: W.append(np.interp(l, I[:, 0], I[:, 1]))
     k = len(I)-1-int(np.argmax(I[::-1, 0] < I[-1, 0]-tol)); W.append(I[min(k+1, len(I)-2), 1]); return np.array(ls), np.array(W)
-RUB = [(-.0165, -.004), (-.0150, .0045), (-.006, .0082), (.006, .0080), (.0145, .003), (.0155, -.004)]; CHR = [(-.0024, .0101), (.0024, .0101)]
+RUB = [(-.0165, -.004), (-.0150, .0045), (-.006, .0082), (.006, .0080), (.0145, .003), (.0155, -.004)]; CHR = [(-.0024, .0101), (.0024, .0101)]      # 'wline': the thin line in it, dark grey on the user's own car, else as the trim
+RUBQ = [(-.0135, -.004), (-.0120, .0036), (-.005, .0064), (.004, .0062), (.0100, .002), (.0110, -.004)]; RUBD = [(-.0205, -.0150), (-.0185, -.0103), (-.0145, -.0095), (-.0118, -.0112), (-.0080, -.0088)]      # the door's window sits deeper, in a thin seal inside the rolled edge of the frame
 def window_top(hole, n, rows, part=BODY):
     """a window in the top: rubber, its thin chrome line, the pane"""
-    h = along(hole*[1, .5], n)/[1, .5]; P, N = TP.P(h), TP.N(h); O = outw(P, N, TP.at(hole[:, 0].mean(), 0)); O[0], O[-1] = unit(O[0]*[0, 1, 1]), unit(O[-1]*[0, 1, 1]); band(part, 'black', P, N, O, RUB); band(part, 'trim~in', P, N, O, CHR)
+    h = along(hole*[1, .5], n)/[1, .5]; P, N = TP.P(h), TP.N(h); O = outw(P, N, TP.at(hole[:, 0].mean(), 0)); O[0], O[-1] = unit(O[0]*[0, 1, 1]), unit(O[-1]*[0, 1, 1]); band(part, 'black', P, N, O, RUB); band(part, 'wline~in', P, N, O, CHR)
     ls, W = halfrows(along(hole*[1, .5], rows*2+6)/[1, .5], .012); D = np.stack([np.repeat(ls[:, None], 7, 1), W[:, None]*np.linspace(0, 1, 7)], -1); p, nn = TP.P(D), TP.N(D); skin(part, 'glass', p-nn*.003, nn)
 def chains(o):
     """a closed outline cut at its two ends (least and most z): the lower and the upper chain, both from the back to the front"""
@@ -226,17 +249,16 @@ def dense(D, step=.07):
     for a, b in zip(D, np.roll(D, -1, 0)):
         if np.linalg.norm(b-a) > 1e-4: n = max(1, int(np.ceil(np.linalg.norm(b-a)/step))); o += [a+(b-a)*k/n for k in range(n)]
     return np.array(o)
-def window_side(part, hole, n, cols, rows=5, chrome=True, rub=RUB):
+def window_side(part, hole, n, cols, rows=5, rub=RUB, deep=.004):
     h = dense(hole, .10); P, N = sideP(h), sideN(h); O = outw(P, N, sideP(hole.mean(0)), True); band(part, 'black', P, N, O, rub, True)
-    if chrome: band(part, 'trim~in', P, N, O, CHR, True)
-    a, b = chains(along(hole, 200, closed=True)); D = rowsof(along(a, cols), along(b, cols), rows); p, nn = sideP(D), sideN(D); skin(part, 'glass', p-nn*.004, nn)
+    a, b = chains(along(hole, 200, closed=True)); D = rowsof(along(a, cols), along(b, cols), rows); p, nn = sideP(D), sideN(D); skin(part, 'glass', p-nn*deep, nn)
 def make_rail():
     """the drip rail along the roof's edge, from the windscreen's foot over the door to behind the last window: it covers the gap above the door. Its upper foot lies on the roof's own skin, its ends are round"""
     e = np.array([0, .0012, .004, .009, .016, .026]); a, b = .02, GUT.L-.05; k = np.r_[a+e, np.linspace(a+.05, b-.05, 38), b-e[::-1]]; P = GUT.at(k); N = sideN(P[:, [2, 1]]); O = outw(P, N, V(.55, .75, -.35))
     u = np.clip(np.minimum(k-a, b-k)/.016, 0, 1); w = np.maximum(np.sqrt(1-(1-u)**2), .08)[:, None]; T = unit(np.gradient(P, axis=0)); F = []
-    for p, d, o, c in zip(P, T, N, w):      # the point of the roof's skin 11 mm from the edge, square to the rail
-        l = np.linspace(0, TL, 1600); l = l[np.linalg.norm(TP.at(l, 1.)-p, axis=1).argmin()]; S = TP.at(*np.meshgrid(l+np.linspace(-.13, .13, 200), 1-np.linspace(0, 1, 120)**2*.4, indexing='ij')).reshape(-1, 3)-p; q = S[(np.abs(np.linalg.norm(S, axis=1)-.011)+np.abs(S@d)*3).argmin()]
-        m = np.cross(d, q); F.append(p+q*c-unit(m)*np.sign(m@(o+V(0, .3, 0)))*.004)
+    for p, d, o, c in zip(P, T, N, w):      # the point of the roof's skin 6 mm from the edge, square to the rail, and 9 mm under it: the rail's foot dives in steeply, or it would weave in and out of the skin
+        l = np.linspace(0, TL, 1600); l = l[np.linalg.norm(TP.at(l, 1.)-p, axis=1).argmin()]; S = TP.at(*np.meshgrid(l+np.linspace(-.13, .13, 200), 1-np.linspace(0, 1, 120)**2*.4, indexing='ij')).reshape(-1, 3)-p; q = S[(np.abs(np.linalg.norm(S, axis=1)-.006)+np.abs(S@d)*3).argmin()]
+        m = np.cross(d, q); F.append(p+q*c-unit(m)*np.sign(m@(o+V(0, .3, 0)))*.009)
     R = np.array([P+w*(-O*.0080+N*.0040), P+w*(-O*.0058+N*.0080), P+w*(-O*.0018+N*.0080), P+w*(O*.0015+N*.0045), np.array(F)]); n = gnorm(R); n = n*np.sign((n*N).sum(-1).mean())
     skin(BODY, 'rail~in', np.array([P-O*(.0070*w)-N*.014, R[0]]), np.array([-O, -O])); skin(BODY, 'rail~in', R, n)
 STR = [(-.0065, 0), (-.0055, .0035), (-.002, .0062), (.002, .0062), (.0055, .0035), (.0065, 0)]
@@ -244,10 +266,10 @@ def strip(part, zy, fade=.02):
     P, N = sideP(zy), sideN(zy); N = unit(N*[1, .25, 1]); O = outw(P, N, P-V(0, 1, 0)); k = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; w = np.clip(np.minimum(k, k[-1]-k)/fade, .25, 1)[:, None]
     A = [P+O*(a*w)+N*(b*w) for a, b in STR]; nn = [O*a+N*b for a, b in ((-1, .3), (-.8, .6), (-.25, 1), (.25, 1), (.8, .6), (1, .3))]; skin(part, 'trim', np.array(A), unit(np.array(nn)))
 def make_trim():
-    window_top(WSO, 44, 14); window_top(RWO, 40, 12); window_side('doorL', DWO, 56, 14); window_side(BODY, QWO, 48, 12)
+    window_top(WSO, 44, 14); window_top(RWO, 40, 12); window_side('doorL', DWO, 56, 14, rub=RUBD, deep=.0140); window_side(BODY, QWO, 48, 12, rub=RUBQ)
     g = GAP+.007; strip(BODY, yw(np.linspace(1.165, DF+g+.004, 16))); strip('doorL', yw(np.linspace(DF-g, DR+g, 14)), .008); strip(BODY, yw(np.linspace(DR-g, -1.075, 12)))
     # the quarter light's bar
-    z = np.array([.150, .150]); a = np.array([[.155, .978], [.140, 1.195]]); P, N = sideP(a), sideN(a); band('doorL', 'trim', P, N, outw(P, N, P-V(0, 0, 1)), [(-.009, -.003), (-.008, .004), (-.002, .005), (-.001, .002), (.001, .002), (.002, .005), (.008, .004), (.009, -.003)])
+    a = np.array([[.176, .970], [.157, 1.214]]); P, N = sideP(a), sideN(a); band('doorL', 'trim', P, N, outw(P, N, P-V(0, 0, 1)), [(-.009, -.0125), (-.008, -.0030), (-.002, -.0018), (-.001, -.0050), (.001, -.0050), (.002, -.0018), (.008, -.0030), (.009, -.0125)])
     # the bonnet's strip and handle, the round badge
     l = np.linspace(.115, 1.045, 26); P, N = FR.at(l, 0*l), FR.nor(l, 0*l); X = V(1, 0, 0); w = np.clip(np.minimum(l-l[0]+.004, l[-1]-l+.004)/.03, .2, 1)[:, None]; A = [P+N*(.0072*w), P+X*(.003*w)+N*(.0062*w), P+X*(.0055*w)+N*(.0032*w), P+X*(.0065*w)-N*.001]; n_ = [N, unit(N+X*.5), unit(N*.5+X), unit(X+N*.1)]; skin('hood|m', 'trim', np.array(A), np.array(n_))
     p0, n0 = FR.at(.055, 0.), FR.nor(.055, 0.); lathe('hood', 'mirror', [(.0240, .0070), (.0255, .0095), (.0285, .0095), (.0305, .006), (.031, -.004)][::-1], p0, n0, 28, up=(0, 0, 1)); B.add('hood', 'badge', *disc(p0+n0*.0078, n0, .0248, 28))
@@ -258,7 +280,7 @@ def disc(o, n, r, k=20):
 def make_lamps():
     # headlamps: a broad round ring, a black gasket, bowl, bulb, ribbed glass
     o = LAMP; r = LR; lathe('lf0', 'chrome', [(r*.95, -.085), (r*1.02, -.036), (r*1.010, -.020), (r*.965, -.006), (r*.90, .003), (r*.84, .0035), (r*.785, -.003), (r*.770, -.016)], o, (0, 0, 1), 32)
-    lathe('lf0', 'black', [(r*.772, -.004), (r*.755, .0005), (r*.735, -.003), (r*.73, -.012)], o, (0, 0, 1), 28); lathe(BODY, 'bowl', [(0, -.060), (r*.25, -.056), (r*.50, -.042), (r*.68, -.022), (r*.83, -.013)][::-1], o, (0, 0, 1), 24); lathe('lf0', 'lens', [(r*.745, -.006), (r*.68, .006), (r*.50, .014), (r*.26, .019), (0, .0205)], o, (0, 0, 1), 28); ball('lf0', 'bulb', .011, o+V(0, 0, -.044), 8, 5)
+    lathe('lf0', 'black', [(r*.772, -.004), (r*.755, .0005), (r*.735, -.003), (r*.73, -.012)], o, (0, 0, 1), 28); lathe(BODY, 'bowl', [(0, -.060), (r*.25, -.056), (r*.50, -.042), (r*.68, -.022), (r*.83, -.013)][::-1], o, (0, 0, 1), 24); lathe('lf0', 'lens', [(r*.745, -.006), (r*.68, .006), (r*.50, .014), (r*.26, .019), (0, .0205)], o, (0, 0, 1), 28)
     lathe(BODY, 'dark~in', [(0, -.138), (r*.55, -.132), (r*.90, -.112), (r*1.03, -.088), (r*1.03, -.048)], o, (0, 0, 1), 18)      # the bowl behind it, seen from under the wing
     # the lights on top of the front wings
     th = np.radians(81.); p, n = WFr.at(th, .085), WFr.nor(th, .085); indic(p, n)
@@ -273,13 +295,16 @@ def indic(p, n, k=1.30):
     egg(BODY, 'chrome', p, f, s, n, S([(.007, .008, .057, .0325), (.022, .012, .054, .0325), (.034, .036, .048, .0305), (.041, .034, .038, .025), (.045, .018, .020, .012), (.0455, .001, .001, .001)]))
 def make_bumper(front):
     zf = 1.848 if front else -2.055; sg = 1 if front else -1; y0 = .424
-    P = [[0, y0, zf], [.20, y0, zf-sg*.012], [.40, y0, zf-sg*.058], [.56, y0, zf-sg*.108], [.655, y0, zf-sg*.162], [.700, y0, zf-sg*.206], [.716, y0, zf-sg*.240]]; pa = Path(P); u = np.r_[np.linspace(0, .93, 16), .955, .975, .989, .997, 1.]*pa.L; L = pa.at(u); T = unit(np.gradient(L, axis=0)); T[0] = [1, 0, 0]; O = np.cross(T, V(0, 1, 0)); O = O*np.sign(O[0, 2]*sg); Y = np.repeat(V(0, 1, 0)[None], len(L), 0)
-    S = [(-.012, -.049), (.004, -.055), (.019, -.050), (.0285, -.036), (.0285, -.024), (.0225, -.021), (.0225, .004), (.0285, .007), (.031, .020), (.0265, .041), (.011, .054), (-.004, .056), (-.014, .051)]; k = np.sqrt(np.clip(1-((u-(pa.L-.036))/.036).clip(0, 1)**2, .02, 1))[:, None]; w = .35+.65*k      # the end closes round
-    band(BODY, 'chrome', L, O*w, Y*w, [(b, a) for a, b in S], hard=28); i = 18; band(BODY, 'black', L[:i], O[:i]*w[:i], Y[:i]*w[:i], [(b, a) for a, b in ((.0205, -.0205), (.0275, -.0195), (.0295, -.0085), (.0275, .0025), (.0205, .0035))]); band(BODY, 'dark', L, O*w, Y*w, [(.051, -.013), (-.050, -.011)])
+    P = [[0, y0, zf], [.20, y0, zf-sg*.012], [.40, y0, zf-sg*.058], [.56, y0, zf-sg*.108], [.655, y0, zf-sg*.162], [.700, y0, zf-sg*.206], [.716, y0, zf-sg*.240]]; pa = Path(P); u = np.r_[np.linspace(0, pa.L-.055, 16), pa.L-np.array([.034, .018, .010, .005, .0016, 0])]; L = pa.at(u); T = unit(np.gradient(L, axis=0)); T[0] = [1, 0, 0]; O = np.cross(T, V(0, 1, 0)); O = O*np.sign(O[0, 2]*sg); Y = np.repeat(V(0, 1, 0)[None], len(L), 0)
+    S = [(-.012, -.049), (.004, -.055), (.019, -.050), (.0285, -.036), (.0285, -.024), (.0225, -.021), (.0225, .004), (.0285, .007), (.031, .020), (.0265, .041), (.011, .054), (-.004, .056), (-.014, .051)]; k = np.sqrt(np.clip(1-((u-(pa.L-.018))/.018).clip(0, 1)**2, 0, 1))[:, None]; w = .72+.28*k      # cut off straight, its corners round
+    band(BODY, 'chrome', L, O*w, Y*w, [(b, a) for a, b in S], hard=28); s = [(.0205, -.0205), (.0275, -.0195), (.0295, -.0085), (.0275, .0025), (.0205, .0035)]; band(BODY, 'black', L, O*w, Y*w, [(b, a) for a, b in s])
+    for m, q, d in (('chrome', S, 0), ('black', s, .0006)):       # what closes the end
+        c = L[-1]+T[-1]*d+np.array([O[-1]*w[-1]*a+Y[-1]*w[-1]*b for a, b in q]); c = np.r_[c, [c.mean(0)]]; n = len(q); B.add(BODY, m, c, np.repeat(T[-1:], n+1, 0), turn(c, np.repeat(T[-1:], n+1, 0), np.array([[n, i, (i+1) % n] for i in range(n)])))
+    band(BODY, 'dark', L, O*w, Y*w, [(.051, -.013), (-.050, -.011)])
     for d in (.25, .52): p = pa.at(d); t = unit(pa.at(d+.01)-pa.at(d-.01)); o = np.cross(t, V(0, 1, 0)); o = o*np.sign(o[2]*sg); lathe(BODY, 'chrome', [(.0085, .026), (.0085, .031), (.006, .0335), (0, .0345)], p-V(0, .0085, 0), o, 10)
     # black arms that hold it, and their rubber collars in the wings
     if front: a, b = V(.335, .402, 1.600), V(.350, .408, zf-.045)
-    else: a, b = V(.455, .430, -1.66), V(.440, .430, zf+.055)
+    else: a, b = V(.455, .430, -1.66), V(.440, .430, zf+.083)
     box(BODY, 'dark', .010, .050, abs(b[2]-a[2])+.04, (a+b)/2, .002, rot('y', np.arctan2(b[0]-a[0], b[2]-a[2])))
     if front: tube(BODY, 'black', np.array([[.352, .355, 1.628], [.349, .38, 1.636], [.346, .41, 1.635], [.345, .437, 1.626], [.346, .460, 1.612]]), [.009, .0125, .013, .012, .007], 8)
 def make_boards():
@@ -310,7 +335,7 @@ def make_wheel():
             T = unit(np.gradient(p, axis=0)*[0, 1, 1]); ribbon(w, 'rim~in', p, Q, np.cross(Q, T), [.0056, .0047, .0047, .0056], .013)
     # the hub: a deep dish, its black cap standing out, four nuts
     lathe(w, 'rim', [(.078, h*.12), (.078, h*.46), (.071, h*.545), (.037, h*.53), (.035, h*.80), (.031, h*.87), (.026, h*.87), (.023, h*.80), (0, h*.80)], O, X, 20, hard=35)
-    for i in range(4): a = TAU*(i+.5)/4; lathe(w, 'metal', [(.0105, h*.53), (.0105, h*.66), (.0065, h*.72), (0, h*.72)], (0, .0555*np.sin(a), .0555*np.cos(a)), X, 6, hard=20)
+    for i in range(4): a = TAU*(i+.5)/4; lathe(w, 'nut', [(.0105, h*.53), (.0105, h*.66), (.0065, h*.72), (0, h*.72)], (0, .0555*np.sin(a), .0555*np.cos(a)), X, 6, hard=20)
     # a closed dark drum behind it all
     lathe(w, 'dark', [(.172, h*.42), (.166, h*.04), (.160, -h*.46), (.124, -h*.46), (.118, -h*.10), (0, -h*.06)][::-1], O, X, 16, hard=50)
     # steel: the same rim, a pressed dish with ten slots, a domed cap with the little planet on it
@@ -342,9 +367,12 @@ def mirror(part, m):
 WIP = {}
 def make_wiper(name, x):
     l0 = LB-.030; o = TP.at(l0, TP.t(l0, abs(x))); o = o*[1, 1, 1] if x > 0 else np.array([-abs(o[0]), o[1], o[2]]); n = TP.nor(l0, TP.t(l0, abs(x))); n = n if x > 0 else n*[-1, 1, 1]; g = n*.030; WIP[name] = o
-    lathe(name, 'rubber', [(.011, -.002), (.010, .012), (.0085, .030), (.0065, .034), (0, .035)], o, n, 10); f = lambda dx, up: np.array([o[0]+dx, 0, 0]); e = lambda xx, l: TP.at(l, TP.t(l, abs(xx)))*[np.sign(xx) if xx else 1, 1, 1]; nr = lambda xx, l: TP.nor(l, TP.t(l, abs(xx)))*[np.sign(xx) if xx else 1, 1, 1]
-    A = [o+g*.9, e(x+.10, LB+.018)+nr(x+.1, LB+.018)*.032, e(x+.215, LB+.045)+nr(x+.215, LB+.045)*.024]; tube(name, 'rubber', Path(A).n(7), [.0062, .0058, .005, .0045, .004, .0038, .0036], 5); xs = np.linspace(x+.035, x+.395, 9); lb = LB+.040+.012*np.sin(np.linspace(0, np.pi, 9))
-    bl = np.array([e(a, l)+nr(a, l)*.0125 for a, l in zip(xs, lb)]); tube(name, 'rubber', bl, .0048, 5); tube(name, 'rubber', np.array([e(a, l)+nr(a, l)*.0205 for a, l in zip(xs[2:7], lb[2:7])]), .0036, 4)
+    lathe(name, 'black', [(.011, -.002), (.010, .012), (.0085, .030), (.0065, .034), (0, .035)], o, n, 10); f = lambda dx, up: np.array([o[0]+dx, 0, 0]); e = lambda xx, l: TP.at(l, TP.t(l, abs(xx)))*[np.sign(xx) if xx else 1, 1, 1]; nr = lambda xx, l: TP.nor(l, TP.t(l, abs(xx)))*[np.sign(xx) if xx else 1, 1, 1]
+    # a flat arm to the middle of the blade, the blade: a bow, two short ones at its ends, the rubber on the glass
+    p = lambda a, h: e(x+a, LB+.034+.042*np.clip((a-.13)/.265, 0, 1.1)**1.4)+nr(x+a, LB+.040)*h; up = nr(x+.265, LB+.04); bow = lambda a, b, h0, h1, k: np.array([p(mix(a, b, u), h0+(h1-h0)*(1-(2*u-1)**2)) for u in np.linspace(0, 1, k)])
+    tube(name, 'black', Path([o+g*.9, e(x+.060, LB+.004)+nr(x+.06, LB)*.034, e(x+.165, LB+.034)+nr(x+.165, LB+.03)*.033, p(.250, .029), p(.278, .026)]).n(7), [.0066, .0062, .0056, .0052, .0050, .0050, .0044], 5, up=up, sx=1.25, sy=.62)
+    tube(name, 'dark', np.array([p(a, .0085) for a in np.linspace(.130, .393, 8)]), .0062, 4, up=up, sx=.55, sy=1.05); tube(name, 'black', bow(.172, .351, .0135, .0235, 7), .0050, 4, up=up, sx=1., sy=.62)
+    for a, b in ((.136, .212), (.311, .387)): tube(name, 'black', bow(a, b, .0105, .0165, 4), .0040, 4, up=up, sx=1., sy=.62)
 def make_rear():
     # the tall lamps on the rear wings: chrome frame, amber over red, a white strip below
     th = np.radians(149.); p, n = WRe.at(th, .50), WRe.nor(th, .50); n = unit(V(n[0]*.45, .10, -1)); p = p+n*.012; a, b, d = frame(n); R = np.stack([a, b, d], 1); k = 26; t = np.linspace(0, TAU, k+1)[:-1]
