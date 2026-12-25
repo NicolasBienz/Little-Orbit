@@ -327,6 +327,8 @@ loader = put(loader, '/*@list*/{}/*list@*/', json.dumps(files, separators=(',', 
 P = [ord(c) for c in PAIRS]   # in the page as [from, how many, ...]
 runs = [i for i in range(len(P)) if not i or P[i] != P[i - 1] + 1] + [len(P)]
 loader = put(loader, '/*@pairs*/[]/*pairs@*/', json.dumps([x for i, j in zip(runs, runs[1:]) for x in (P[i], j - i)] if artifact and DENSE else [], separators=(',', ':')))
+packs = {k: json.dumps(v, separators=(',', ':'), ensure_ascii=False) for k, v in packs.items()}
+loader = put(loader, '/*@sizes*/{}/*sizes@*/', json.dumps({k: len(v.encode()) for k, v in packs.items()}, separators=(',', ':')))
 page = put(put(read(p('src/page.html')), '<!--@css-->', '<style>\n' + css + '</style>'), '<!--@loader-->', loader)
 out = p('dist-artifact') if artifact else p('dist') if release else here
 if out != here:
@@ -338,7 +340,7 @@ if out != here:
         os.makedirs(os.path.dirname(t), exist_ok=True)
         shutil.copyfile(f, t)
     os.replace(os.path.join(out, 'vendor/three/three.module.min.js'), os.path.join(out, 'vendor/three/three.module.js'))   # three.js' own small build of the same version
-for name, s in (('index.html', page.replace('<link rel="modulepreload" href="./game.js">\n', '') if artifact else page), *(() if artifact else (('game.js', js),)), *((k, json.dumps(v, separators=(',', ':'), ensure_ascii=False)) for k, v in packs.items())):
+for name, s in (('index.html', page.replace('<link rel="modulepreload" href="./game.js">\n', '') if artifact else page), *(() if artifact else (('game.js', js),)), *packs.items()):
     os.makedirs(os.path.dirname(os.path.join(out, name)), exist_ok=True)
     with open(os.path.join(out, name), 'w', encoding='utf-8') as f:
         f.write(s)
