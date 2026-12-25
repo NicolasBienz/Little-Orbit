@@ -230,9 +230,9 @@ const hitOne=(A,E,h,yaw)=>{const W=A.W,ch=WPN.chest(_a),c=E.pos(),dir=_b.copy(c)
   if(h.pull)o.dir.negate(),o.kb=h.pull*Math.min(1,Math.max(0,dl-.9));else if(h.side)o.dir.addScaledVector(_c.crossVectors(_up,dir),h.side*sg).normalize();
   if(W.mul)o.dmg*=W.mul(E,o,A)||1;const r=WPN.hurt(E,o);A.n++;A.last=E;if(W.onHit)W.onHit(E,o,r,A);
   /* what you see and hear of it */
-  const big=(h.dmg||1)>1.3||A.kind==='heavy',ko=r&&r.ko,bl=r&&r.block,wt=W.weight||.5;A.stop=Math.max(A.stop,(h.stop??.045+.035*wt)+(big?.015:0)+(ko?.015:0));
-  WPN.bits('pow',p,1,{size:(big?.62:.42)*(W.pow||1),c:bl?'#bcd4ff':W.powC||'#fff3b0'});if(bl)WPN.bits('streak',p,7,{c:'#ffe9a8',spd:5,size:.16});else if(W.cut!==0)WPN.bits('cut',p,1,{size:big?1.25:.9,roll:A.roll||0,c:W.cutC||'#ffffff'});if(W.star||h.stun>.8)WPN.bits('star',p,h.stun>.8?5:3,{up:3,spd:2.4,size:.13});
-  if(fp){WPN.shake((big?1.1:.65)*(.6+.6*wt));}const k=ko?'ko':bl?'block':'hit';if(!(W.sound&&W.sound(k,A,big)))WPN.thud(k,W,big);
+  const big=(h.dmg||1)>1.3||A.kind==='heavy',ko=r&&r.ko,bl=r&&r.block,wt=W.weight||.5;A.stop=Math.max(A.stop,(h.stop??(.045+.035*wt)*WPN.feelOf(A.id).stop)+(big?.015:0)+(ko?.015:0));
+  WPN.marks(E,p,{W,id:A.id,big,ko,bl,dir:o.dir,roll:A.roll,stun:h.stun||0,up:o.up||0});/* 13zx-weapons-d-feel: the table of what each kind of weapon does where it lands */
+  if(fp){WPN.shake((big?1.1:.65)*(.6+.6*wt));}const k=ko?'ko':bl?'block':'hit';if(!(W.sound&&W.sound(k,A,big)))WPN.thud(k,W,big);if(!bl)WPN.matSnd(E,big);
   if((big||ko)&&Math.random()<(W.wordP??.35)&&W.words)WPN.word(p,W.words[Math.floor(Math.random()*W.words.length)],ko?'crit':'');return r;};
 WPN.hitOne=hitOne;
 const yawOf=(E,A)=>{const v=_b.copy(E.pos()).sub(_a),h=v.dot(_up);v.addScaledVector(_up,-h);const d=v.length();v.multiplyScalar(1/Math.max(d,1e-4));return[Math.atan2(_c.crossVectors(_fw,v).dot(_up),_fw.dot(v))/D,d,h];};
