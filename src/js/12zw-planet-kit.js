@@ -67,7 +67,7 @@ PW.count=(w,key,n=1)=>{const c=K(w).c;c[key]=(c[key]||0)+n;PW.save();return c[ke
 PW.name=w=>(W[w]&&W[w].name)||worldName(w);
 PW.fair=(w,min=5)=>{const r=PW.rank(w)-1,D=W[w],n=Math.max(1,(D?D.ranks.length:10)-1),c=100*Math.pow(10,r/n)*min,q=c>2e3?100:c>500?50:10;return{cr:Math.round(c/q)*q,pts:Math.max(5,Math.round(c/7.5/5)*5)};};
 /* XP for work worth this many points: XPW.min for every minute it's meant to take at your rank (PW.fair), so all planets and ranks teach at the same pace. XPW.k: less where what you do in between (beating, digging, shifts) gives XP itself */
-const XPW={min:45,k:{sparta:.35,maze:.5,mining:.5,bolon:.3}};
+const XPW={min:45,k:{sparta:.2,maze:.3,mining:.5,bolon:.3}};
 PW.xp=(w,pts)=>{const r=PW.rank(w)-1,D=W[w],n=Math.max(1,(D?D.ranks.length:10)-1);return Math.max(1,Math.round(XPW.min*(XPW.k[w]??1)*pts*7.5/(100*Math.pow(10,r/n))));};
 /* what you're given: money, materials (bag), things (storage), points */
 PW.post=(t,n=1,w)=>{const D=W[w||here()],h=here();if(h==='nhome'||h==='home'||D&&D.builds&&D.w===h){stash(t,n);try{save();renderTray();}catch(e){}return;}const B=profile.pwBox||(profile.pwBox={});B[t]=(B[t]||0)+n;PW.save();};

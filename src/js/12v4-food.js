@@ -48,8 +48,8 @@ var foodPlate=k=>PLATES[k]||null,foodIs=k=>!!(PLATES[k]||FOOD_ING[k]);
 /* (the user's rule: a higher Food level has the better buffs. dishBuff, 13n5f2, puts a number on them: level 1 under 50, level 2 from 53, level 3 from 70; keep it so) */
 Object.assign(BUFFS,{
   fdash:{n:'Burrito power',good:1,t:240,speed:1.15,d:'You move 15% faster'},
-  fmight:{n:'Bolón strength',good:1,t:240,dmg:1.3,d:'Your swings and water shots hit harder'},
-  fwarm:{n:'Warm inside',good:1,t:240,take:.7,d:'You take a third less damage'},
+  fmight:{n:'Bolón strength',good:1,t:240,dmg:1.3,d:'You hit 30% harder'},
+  fwarm:{n:'Warm inside',good:1,t:240,take:.7,d:'You take 30% less damage'},
   flucky:{n:'Lucky slice',good:1,t:240,loot:2,d:'Chests and bosses give twice as much'},
   fhearty:{n:'Hearty meal',good:1,t:300,hp:50,take:.9,d:'50 more health while it lasts, and you take less damage'},
   flight:{n:'Light as rice',good:1,t:240,jump:1.3,speed:1.2,d:'You jump a lot higher and move faster'},
