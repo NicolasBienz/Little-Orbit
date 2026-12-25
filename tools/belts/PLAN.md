@@ -4,12 +4,12 @@ The user's wish of 25 December, 15:13 UTC, word for word, stands at the top of `
 
 ## 1 Belts (lead; 12zt1*, new 12zt1e-belt-angle.js)
 
-- [ ] Ways in and out are shown on every machine as soon as a belt is in hand: green arrow = things come out, orange arrow = things go in; the one the mouse is near grows and the belt snaps to it. Also on free ends of belts.
-- [ ] Click-click or press-pull-let go, both work. Pulling from one machine to the next is one movement.
-- [ ] A new way to bend, the first one offered: `m:'a'` (any angle): straight pieces and round arcs, as wide as there is room for. The end's direction can be turned: hold the right mouse button and move the mouse (a degree at a time, Shift 15 degrees), or the buttons in the panel; a dial shows the angle.
-- [ ] A belt that stands there can be bent afterwards: click it, handles on its points (pull), at its free ends (turn), in the middle (a new point). Costs or gives back the difference.
-- [ ] A faster belt in hand, clicked on a slower one: the whole run becomes the faster one.
-- [ ] Looks: where a belt meets a machine there is a proper joint, end rollers, better feet.
+- [x] Ways in and out are shown on every machine as soon as a belt is in hand: green arrow = things come out, orange arrow = things go in; the one the mouse is near grows and the belt snaps to it. Also on free ends of belts.
+- [x] Click-click or press-pull-let go, both work. Pulling from one machine to the next is one movement.
+- [x] A new way to bend, the first one offered: `m:'a'` (any angle): straight pieces and round arcs, as wide as there is room for. The end's direction can be turned: hold the right mouse button and move the mouse (a degree at a time, Shift 15 degrees), or the buttons in the panel; a dial shows the angle.
+- [x] A belt that stands there can be bent afterwards: click it, handles on its points (pull), at its free ends (turn), in the middle (a new point). Costs or gives back the difference.
+- [x] A faster belt in hand, clicked on a slower one: the whole run becomes the faster one.
+- [ ] Looks: a collar where a belt meets a machine; a belt that unrolls when it is built; a splitter dropped on a belt that runs at an angle.
 - Every old belt keeps its shape and its place. `tools/belts/all.sh` and `reload.sh` stay right.
 
 ## 2 Big machines (12zt, new file 13zx-machines.js; drawn with the kit of 13zx-factory.js)
@@ -40,12 +40,12 @@ Raw: iron, copper, coal, sand, stone (Ore drill bdrill, 60 a minute; also mined 
 | machine | makes | from | raw each |
 |---|---|---|---|
 | Smelter | ibar, cbar, steel, glass, silicon | iron · copper · iron + coal 2:1 · sand 2 · sand 2 + coal 1 | 1, 1, 1.5, 2, 3 |
-| Fabricator | plate (now called Metal sheets), screws, wire, tube, gear, spring | ibar 1 → 1 · ibar 1 → 4 · cbar 1 → 2 · steel 1 → 1 · ibar 2 → 1 · steel 1 → 2 | 1, ¼, ½, 1½, 2, ¾ |
+| Fabricator (all done) | plate (now called Metal sheets), screws, wire, tube, gear, spring, chips (now Silicon wafers), planks, bricks | ibar 1 → 1 · ibar 1 → 4 · cbar 1 → 2 · steel 1 → 1 · ibar 2 → 1 · steel 1 → 2 | 1, ¼, ½, 1½, 2, ¾ |
 | Refinery | plastic, rubber, lube, cfibre (Carbon fibre), rfuel (Rocket fuel) | oil 1 · oil 1 · oil ½ · coal 2 + oil 1 · oil 1½ + coal ½ | 1, 1, ½, 3, 2 |
 | Combiner | circuit, cable | plastic 1 + wire 2 · wire 2 + rubber 1 | 2, 2 |
 | **Combiner** | **mplate Metal plate** | 400 sheets + 400 screws | 500 |
 | | **sframe Steel frame** | 260 pipes + 440 screws | 500 |
-| | **mchip Chip** | 130 circuit boards + 80 silicon | 500 |
+| | **mchip Chip** | 130 circuit boards + 80 silicon wafers | 500 |
 | | **pcell Power cell** | 260 copper bars + 80 silicon | 500 |
 | | **emotor Electric motor** | 600 wire + 100 gears | 500 |
 | | **tyres Tyre** | 320 rubber + 240 springs | 500 |

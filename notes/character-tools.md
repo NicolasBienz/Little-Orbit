@@ -105,3 +105,5 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   between them (x about -.028); his hanging hand and his right shoe are told apart by height (hand above y .13).
 - First-person tools: the tool is drawn first, then the gloves on top (`vmRenderPass`), and the outline is a screen-space
   silhouette (`toolOutlinePass`). A script named like a stdlib module (`inspect.py`) crashes bpy: name scripts carefully.
+- Hoverboard upgrades (13zy-parts-board): `HBU.L` hbturbo hbjets hbwing hbnose, owned = `profile.res[k]>0`, switched off = `profile.hbOff[k]`; `hbOn(k)`. `BOARD.SPEED/JUMP/AIR` are read from them; `BOARD.sp` = Space held, `BOARD.gl` = gliding (12u's boardHover falls no faster), over an edge the board falls instead of being pulled down. Pieces are drawn with `tkDef('hbpart',...)` and put on every look by `hbDress` (a new look of the board is measured by itself, three are set by hand in `FIT`).
+- Suits and shields made of parts: 13zx-tools9b-suits, 13zx-weapons-b5/l5-shields (`SHLD`), l6-suits (ARMORS run, jump, mel, heavy).

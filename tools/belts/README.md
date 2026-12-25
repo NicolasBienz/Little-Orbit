@@ -27,3 +27,7 @@ t18 walking on them, being carried, what blocks you · t19 the walkway · t20 no
 t24: you among the belts, with the keys (across, over, up slopes, on the hoverboard, on a chair, up to a lift). t25: what a first-timer runs into.
 `sh tools/belts/do.sh out.jpg '[["click",x,y],...]'`: play it with the real mouse; says what the screen says and takes a picture (the build menu's own loop is run on by tray.js).
 You can't ride the lift: its shaft is .54 m wide and the way out at the top .4 m high, under the head. Wider would move the pieces in every save.
+
+Since 25 December: t28 any angle, arrows, pulling, handles, turning the end, faster belts over slower ones, the big machines' openings. Tests from before use `BT.m='r'` (TEST_ sets it), new ones `BT.m='a'`.
+`sh tools/belts/reload-big.sh` (half a minute): the seven big machines at work, the page loaded again, `RAWS_()` = raw pieces in everything there is must be the same.
+Machines' openings at rot 0: in at the side towards -y, out towards +y; a thing centred on small square n: `PUT('bfab',n/3+.1667,...)`; Loader and Sell box are one small square.
