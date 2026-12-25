@@ -58,7 +58,7 @@ for(const id of[...HALL,'sttill'])BSU.wrap(id);
 const OWN=[['food','lamp','I cook till late, and lately I salt my own fingers. I need to SEE.','More light, less salt. ¡Gracias!'],['hotel','teapot','A guest has complained that the tea comes in a bucket.','Exquisite. The bucket may retire.'],['zoo','ball','For the capybara. Round, soft, and it mustn\'t mind being sat on.','They will love it. Then sit on it.'],['park','drum','When the big wheel stops I want everybody to HEAR that it stops!','BOOM! I mean: thank you!']];
 const look=(N,id)=>{const D=MGR_DEF[id],l={hat:0,...D.look};for(const k of['hair','fl','fem','hat','gait','mood'])if(l[k]!=null)N[k]=l[k];N.kid=0;N.sc=1;if(l.build)pBuild(N,l.build);l.cols.forEach((c,j)=>N.cols[j]=c);N.name=D.n;return N;};
 const AT=[[0,3.4],[-1.2,6],[1.2,6],[0,-5.2]];
-BRC.def({id:'stexam',at:'store',n:'The exam: a day alone',ic:I.star,lv:4,secs:330,goal:21,
+BRC.def({id:'stexam',at:'store',n:'The exam: a day alone',ic:I.star,lv:4,secs:330,goal:25,
  start(S){const x=S.x,w=W();BHM.wd.init(S);BHM.ad.init(S);BHM.st.init(S);BHM.tl.init(S);Object.assign(x,{an:1e9,HP:[],pl:{on:0},mgr:1,noSp:1,cash:0,ph:1,dr:12,cr:.5});x.th=null;w.clerk(false);S.goalK=1/S.hard;x.OW=OWN.map(([id,k,say,ty],i)=>({id,g:BHM.goods.find(g=>g.k===k),say,ty,i}));toast('“You\'ve got two hands, four customers and eight stands. I\'ve got a deckchair.” Pilar',true,5200);},
  tick(S,dt){const x=S.x,w=W();BHS.sweep(S);if(x.ph===1){if(!x.at)BHM.st.tick(S,dt);/* while you're at the till the stands wait, and nothing goes off */x.sh=9;if(x.dr<9&&!x.slo){x.slo=1;x.dr+=3;}else if(x.dr>=9)x.slo=0;if(S.t>150)x.dr=9;
    for(const o of x.OW)if(!o.a&&(S.t>[4,34,72,112][o.i]||S.t>4&&x.OW.slice(0,o.i).every(q=>q.st))&&!x.OW.some(q=>q.a&&S.t-q.t0<9)){o.t0=S.t;const a=o.a={at:AT[o.i],g:o.g,reg:null,t:0,pat:190,st:'come',r:0,flip:0,t0:1};
@@ -69,7 +69,7 @@ BRC.def({id:'stexam',at:'store',n:'The exam: a day alone',ic:I.star,lv:4,secs:33
   BHM.tl.tick(S,dt);},
  marks(S){const x=S.x;if(x.pk||x.at)return[];if(x.ph===2)return x.fin?[]:BHM.wd.marks(S).map(m=>({...m,by:BHM.wd}));const M=BHM.mg.marks(S),q=x.OW.some(o=>o.st==='pay'&&!o.end);if(!x.H.length&&!BHM.st.mine(S).length&&q)M.push(...BHM.tl.marks(S).map(m=>({...m,by:{use:()=>BHM.tl.sit(S)},c:'#ffb0d0',a:'Sit down'})));return M;},
  use(S,m){if(m.by&&m.a)m.by.use(S,m);},key(S,c){return S.x.at?BHM.tl.key(S,c):W().pkKey(S,c);},
- hud(S){const x=S.x;return x.at?`<b class="bhT">₵${x.cash||0}</b>`:x.ph===2?BHM.wd.hud(S):x.H.length?BHM.ad.hud(S):`<b class="bhT">${x.OW.filter(o=>o.end).length}/4</b>`+BHM.st.hud(S);},
+ hud(S){const x=S.x;return x.at?`<b class="bhT">₵${x.cash||0}</b>`:x.fin?'':x.ph===2?BHM.wd.hud(S):x.H.length?BHM.ad.hud(S):`<b class="bhT">${x.OW.filter(o=>o.end).length}/4</b>`+BHM.st.hud(S);},
  end(S){BRC.prize(S,'at the store');S.x.pk=null;BHM.tl.out(S);S.x.till=0;W().clerk(true);W().fin(S);}});
 /* what an owner says is the riddle */{const t0=BHM.ad.use;BHM.ad.use=function(S,m){const o=S.x.OW&&m.ad&&S.x.OW.find(o=>o.a===m.ad);if(!o)return t0.call(this,S,m);if(m.ad.st==='new'||!S.x.H.length){m.ad.st='told';BSU.say(MGR_DEF[o.id].n,o.say);return true;}const r=t0.call(this,S,m);if(m.ad.ok)BSU.say(MGR_DEF[o.id].n,o.ty);return r;};}
 BRC.GOLD.store=['goldS','Golden till','stexam','bgtill'];BRC.perk({at:'store',lv:5,t:'Two surprises in a shift'});}

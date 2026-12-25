@@ -12,11 +12,11 @@ BSU.L.walk={n:'A sleepwalker',for:['hohouse','hoserv','hoboss'],lv:1,can:S=>free
 const KNOCK=['Hello? It\'s very dark and I\'m very handsome.','I\'ve told myself all my jokes.','Is this the slow lift?','I pressed everything. Twice.'];
 BSU.L.lift={n:'The lift is stuck',for:UPS,lv:0,can:S=>!BHF.go,
  start(S,e){e.st=0;e.kn=0;e.t=0;snd('mechanical-slider-heavy',{g:.5,rate:.7});snd('impact-heavy-soft',{g:.4,at:.5});S.x.stuck=1;BRC.float(null,'The lift is stuck!','bad');BSU.say('In the lift',pick(KNOCK));},
- at:()=>BHF.isUp()?W().lift1():W().lroom(),
- tick(S,e,dt){e.t+=dt;e.kn-=dt;if(!e.out&&e.kn<0){e.kn=rnd(2.2,4);const p=this.at().p;for(let i=0;i<3;i++)setTimeout(()=>{if(BRC.on===S&&!e.out)bolShot('car-wood',BHS.up(p,1.2),13,.45,.8);},i*230);}if(e.N&&e.N.gone||e.out&&e.t>e.out+25)e.done=1;},
- marks(S,e){return e.out?[]:[{sur:1,p:this.at().p,h:1.5,r:2,edge:1,c:PINK,t:'Stuck lift',a:e.st?'Bring it level':'Turn the crank',ic:IC.crank}];},
+ pos:()=>BHF.isUp()?W().lift1():W().lroom(),
+ tick(S,e,dt){e.t+=dt;e.kn-=dt;if(!e.out&&e.kn<0){e.kn=rnd(2.2,4);const p=this.pos().p;for(let i=0;i<3;i++)setTimeout(()=>{if(BRC.on===S&&!e.out)bolShot('car-wood',BHS.up(p,1.2),13,.45,.8);},i*230);}if(e.N&&e.N.gone||e.out&&e.t>e.out+25)e.done=1;},
+ marks(S,e){return e.out?[]:[{sur:1,p:this.pos().p,h:1.5,r:2,edge:1,c:PINK,t:'Stuck lift',a:e.st?'Bring it level':'Turn the crank',ic:IC.crank}];},
  use(S,e){if(!e.st){BRC.verb(S,{k:'mash',n:16,t:'Turn the crank',snd:'mechanical-ratchet-heavy'},q=>{if(q<.2||!S.on)return;e.st=1;});return;}
-  BRC.verb(S,{k:'fill',t:'Level with the floor',snd:'mechanical-slider-heavy',zone:.15},q=>{if(!S.on)return;if(q<.3){BRC.float(null,pick(['Too high! “Ouch!”','“I can see your shoes!”']),'bad');return;}const s=this.at(),up=BHF.isUp(),w=W();S.x.stuck=0;e.out=e.t;snd('ck-ding',{g:.4});snd('mechanical-latch-light',{g:.4,at:.2});
+  BRC.verb(S,{k:'fill',t:'Level with the floor',snd:'mechanical-slider-heavy',zone:.15},q=>{if(!S.on)return;if(q<.3){BRC.float(null,pick(['Too high! “Ouch!”','“I can see your shoes!”']),'bad');return;}const s=this.pos(),up=BHF.isUp(),w=W();S.x.stuck=0;e.out=e.t;snd('ck-ding',{g:.4});snd('mechanical-latch-light',{g:.4,at:.2});
    e.N=BHS.guest(S,'hotel',up?w.st1(s.p,s.f):{p:s.p,f:s.f.clone().negate()},function*(N){if(up)N.V=BHF.V;N.mood=1;yield{wait:2.6,pose:'cheer',each:()=>{N.mood=1;}};if(up){const r=pick(BHF.rooms);yield{go:w.st1(r.p.do.p,r.p.do.f)};yield{until:()=>!BHF.on||!BHS.near(N.p,6),pose:'look'};}else yield*w.outside(N);},{reg:pick(BHS.REG)});if(up)BHF.V.L.push(e.N);done(S,e,{q,n:2,p:BHS.up(s.p,1.9),t:'Free at last!',tip:22,w:e.t<14?'In a hurry':''});e.done=0;});},
  end(S){S.x.stuck=0;}};
 /* ---- a pillow fight: two children in a free room, and pillows everywhere ---- */
@@ -90,10 +90,10 @@ function*stay(S,N,o){const w=W();yield{go:w.lob(1.98,8.4)};yield{go:w.lob(1.98,5
  N.own={say:o.say,ask:o.ask};yield*BHF.dk.line(S,N);if(!N.key){/* tired of waiting: any free room will do */const r=pick(w.free(S));if(!r){o.out=1;yield*w.outside(N);return;}N.key=r.n;S.x.who[r.n]='in';}
  const r=o.r=BHF.rooms.find(r=>r.n===N.key);o.key=1;o.b.r=r;o.b.st='wait';S.x.B.push(o.b);yield*w.toLift(N);w.upN(N);yield{go:w.st1(r.p.di.p,r.p.di.f)};yield{go:w.st1(r.p.chair.p,r.p.chair.f)};o.up=1;
  yield{until:dt=>{const q=o.sv;N.pose=q&&q.st==='eat'?'hips':(S.t+o.i*3)%9<4?'look':'wait';dyFace(N,q&&q.st==='eat'?r.deskAt:BHS.near(N.p,6)?BHS.me():r.p.win.p,dt);return!S.on;}};}
-BRC.def({id:'hoexam',at:'hotel',n:'The exam: a night alone',ic:I.star,lv:4,secs:330,goal:18,
+BRC.def({id:'hoexam',at:'hotel',n:'The exam: a night alone',ic:I.star,lv:4,secs:330,goal:23,
  start(S){const x=S.x,w=W();w.fresh(S);BHF.bag.init(S);BHF.hk.init(S);for(const j of x.Q){BHF.hk.close(S,j);}/* the exam makes its own mess */for(const j of x.Q)BHS.off(S,j.lost&&j.lost.o);x.Q=[];BHF.sv.init(S);Object.assign(x,{hx:1e9,next:1e9,sx:1e9,noSp:1,H:[],pl:{on:0},ph:0,A:[],cash:0});BHF.dk.init(S);x.noSp=1;w.clerk(false);S.goalK=1/S.hard;
   x.OW=OWN.map(([id,say,,ask,d,bag],i)=>({id,say,ask,d,bag,i,slot:x.slot[i]}));BHF.dk.sit(S);toast('“The house is yours tonight. I\'m only going to close my eyes for a moment.” Don Ernesto',true,5200);},
- tick(S,dt){const x=S.x,w=W();BHS.sweep(S);if(S.pre>2.4)return;const n=x.OW.filter(o=>o.N).length;if(n<4&&S.t>n*9){const o=x.OW[n];o.N=look(BHS.guest(S,'hotel',w.lob(BHS.rnd(-2,2),n?12:7.5),N=>stay(S,N,o)),o.id);o.N.item=6;o.N.sp=2.1;}
+ tick(S,dt){const x=S.x,w=W();BHS.sweep(S);if(S.pre>2.4)return;const n=x.OW.filter(o=>o.N).length;if(n<4&&(S.t>n*4||!x.OW.some(o=>o.N&&!o.key&&!o.out))){const o=x.OW[n];o.N=look(BHS.guest(S,'hotel',w.lob(BHS.rnd(-2,2),n?9:6.6),N=>stay(S,N,o)),o.id);o.N.item=6;o.N.sp=2.1;}
   BHF.dk.tick(S,dt);x.occ=[];if(x.ph===0&&n===4&&x.OW.every(o=>o.key||o.out)){x.ph=1;x.pt=S.t;if(x.at)BHF.dk.leave(S);toast('Four guests, four suitcases, four empty stomachs',true,4200);}
   BHF.bag.tick(S,dt);BHF.sv.tick(S,dt);BHF.hk.tick(S,dt);
   for(const o of x.OW){if(!o.b||!o.r)continue;/* supper: once the case is there, or lost */if(o.up&&!o.sv&&(o.b.st==='done'||o.b.st==='gone')&&!x.OW.some(q=>q.nx>S.t)){o.nx=S.t+5;o.sv=BHF.sv.call(S,0,{r:o.r,d:o.d,N:o.N});o.sv.pat=130;}if(!x.who[o.r.n])x.who[o.r.n]='in';}
