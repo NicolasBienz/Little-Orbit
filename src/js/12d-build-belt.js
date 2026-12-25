@@ -161,7 +161,7 @@ function beltLoop(){requestAnimationFrame(beltLoop);const B=BELT;if(!B||!B.G)ret
     if(k>=1){G.sc.remove(s.g);s.lab.remove();s.ring.material.dispose();B.leaving.splice(i,1);}}
   G.r.render(G.sc,G.cam);}
 function beltHit(ev){const G=BELT.G,rc=G.cv.getBoundingClientRect();G.ptr.set((ev.clientX-rc.left)/rc.width*2-1,-(ev.clientY-rc.top)/rc.height*2+1);G.ray.setFromCamera(G.ptr,G.cam);
-  const h=G.ray.intersectObjects(BELT.slots.map(s=>s.pick),false)[0];return h?h.object.userData.slot:null;}
+  const h=G.ray.intersectObjects(BELT.slots.map(s=>s.pick),false)[0];if(h)return h.object.userData.slot;/* its name under the belt is as good as the thing itself */for(const s of BELT.slots){const r=s.lab.getBoundingClientRect();if(r.width&&ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom)return s;}return null;}
 function beltPick(s){const e=s.e;
   if(e.jump){setTool('look');BELT.cat='house';BELT.room=e.jump;BELT.sub=null;BELT.home='structure';BELT.view='cat';renderTray();return;}
   if(e.room){BELT.room=e.act.split(':')[1];BELT.sub=null;beltRender();return;}if(e.dset){BELT.sub=e.dset;beltRender();return;}if(e.fset){BELT.fs=e.fset;beltRender();return;}

@@ -49,7 +49,7 @@ canvas.addEventListener('pointerdown',e=>{
     begin();changed();state.credits-=cost;state.bridges=state.bridges||{};state.bridges['B'+Date.now().toString(36)]=skyStyle==='log'?{a:skyFrom,b:k,style:'log'}:{a:skyFrom,b:k};skyFrom=null;clearGhost();rebuild();commit();doneTool();toast(`Sky bridge built · ${P.len.toFixed(1)} m · ₵${fmt(cost)}`,true);return;}
   hoverKey='~';updateHover();
   if(tool==='lot'){if(!hover?.rec)return;const{rec,bad}=hover,cost=lotStone(rec.w,rec.h);
-    if(bad)return toast(matHave('stone')<cost?`This lot needs ${cost} stone · you have ${matHave('stone')}`:'Lots need open, dry ground · keep clear of water, other lots and things you built (trees and rocks are cleared away)');
+    if(bad)return toast(matHave('stone')<cost?`This lot needs ${cost} stone · you have ${matHave('stone')}`:lotWhy(rec)||'No room for a lot here');
     begin();changed();matAdd('stone',-cost);rec.ps=cost;const cleared=clearNature(rec);state.lots['L'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)]=rec;rebuild();commit();toast('Lot laid'+(CREATIVE?'':` · ${cost} stone`)+(cleared?` · cleared ${cleared} natural thing${cleared>1?'s':''}`:''),true);doneTool();return;}
   if(tool==='pin'){const pn=pickPin();if(pn){removePin(pn.userData.key);toast('Pin removed');return;}const dir=pickSphere();if(!dir)return;addPin(dir);return;}
   if(tool==='path'){pathDown(e);return;}
