@@ -3,8 +3,8 @@
      shround  Round shield: planks, a steel rim and boss · quick, its edge cuts · held: spins round with it          shriot   Riot shield: you see through its window · shoves · held: a rush that takes everybody along
      shtower  Tower shield: steel, a slit to look through · slow and heavy · held: rammed into the ground             shenergy Energy shield: a frame on his wrist, the field opens when he guards or strikes · held: the field bursts
    W.shd {st,...}   makes the guard (13zx-weapons-d-guard) a shield's: what comes from the front is stopped completely, and costs st × its damage in stamina, nothing for just holding it up. gp = the pose, clang(par) = what it sounds and looks like.
-   What you see through (window, field) are meshes of their own, made in `rig`; SHD.field(colour) is the field's material. Looks: at the end (WPL.add, 13zx-weapons-l0). */
-var SHD={ids:['shround','shriot','shtower','shenergy'],F:{}};
+   What you see through (window, field) are meshes of their own, made in `rig`; SHLD.field(colour) is the field's material. Looks: at the end (WPL.add, 13zx-weapons-l0). */
+var SHLD={ids:['shround','shriot','shtower','shenergy'],F:{}};
 {
 const k=WPN.k,P=tkP,PI=Math.PI,S=Math.sin,C=Math.cos,cl=(x,a,b)=>x<a?a:x>b?b:x,V=(...a)=>new THREE.Vector3(...a),rr=(a,b)=>a+Math.random()*(b-a);
 const ST=P('steel','#c3cad3',.75,.2),SD=P('steel','#59616c',.35,.4),HIDE=P('leather','#5b3420',.4,.3),DK=P('rubber','#23262d',.1,.2);
@@ -55,7 +55,7 @@ const frame=(K,near)=>{const B=P('enamel','#eef2f6',.12,.2),D=P('carbon','#2a314
  /* three arms it's thrown from */for(let i=0;i<3;i++)K.at(0,0,0,()=>{K.tube([[0,.060,.048],[0,.098,.052],[0,.128,.064]],u=>[.013-.004*u,.008],near?8:4,D,{n:near?8:2});K.at(0,.128,.064,()=>K.ball(.0125,CY,{seg:near?12:5,lat:near?7:3,ink:near?1:0}));if(near)K.at(0,.088,.058,()=>K.box(.012,.030,.006,B,{ch:.002}),.10);},0,0,i*PI*2/3+PI);
  /* power cells along his wrist, copper caps, and a cable */for(const s of[1,-1]){K.at(s*.044,-.030,.012,()=>{K.lathe([[.0125,-.040],[.0125,.040]],near?12:5,CY,{ink:1,dome:0});for(const e of[1,-1])K.at(0,e*.040,0,()=>K.lathe([[.0150,-.007],[.0150,.007]],near?12:5,cu,{dome:.1}));});if(near)K.tube([[s*.044,.018,.012],[s*.050,.040,.020],[s*.036,.052,.036]],.0042,6,DK,{n:10});}};
 /* ---- what you look through ---- */
-SHD.field=c=>{let m=SHD.F[c];if(m)return m;m=SHD.F[c]=new THREE.ShaderMaterial({uniforms:{uC:{value:new THREE.Color(c)},uT:TGL.U.uGT,uH:{value:0}},transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,fog:false,
+SHLD.field=c=>{let m=SHLD.F[c];if(m)return m;m=SHLD.F[c]=new THREE.ShaderMaterial({uniforms:{uC:{value:new THREE.Color(c)},uT:TGL.U.uGT,uH:{value:0}},transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,fog:false,
  vertexShader:'varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:`varying vec2 vP;uniform vec3 uC;uniform float uT,uH;void main(){float r=length(vP);vec2 u=vP*7.5,s=vec2(1.,1.7320508),h=s*.5;vec2 a=mod(u,s)-h,b=mod(u-h,s)-h,g=dot(a,a)<dot(b,b)?a:b;vec2 id=u-g;g=abs(g);float e=.5-max(g.x,dot(g,h));
   float w=.030+fwidth(e),l=1.-smoothstep(w*.45,w,e),q=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5453),fl=.5+.5*sin(uT*2.2+q*6.2832);float wave=exp(-pow((r-fract(uT*.45)*1.15)*9.,2.)),rim=smoothstep(.86,.985,r),hit=uH*exp(-pow((r-(1.-uH)*1.1)*6.,2.));
@@ -65,7 +65,7 @@ SHD.field=c=>{let m=SHD.F[c];if(m)return m;m=SHD.F[c]=new THREE.ShaderMaterial({
 const own1=m=>{m.userData.ink=1;m.castShadow=false;m.frustumCulled=false;m.renderOrder=3;m.raycast=()=>{};return m;};
 const G={},geo=(n,f)=>G[n]||(G[n]=f());
 const bent=()=>geo('win',()=>{const g=new THREE.PlaneGeometry(WX*2,WY1-WY0,12,1),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i);p.setXYZ(i,x,p.getY(i)+(WY0+WY1)/2,Rz(x));}g.computeVertexNormals();return g;});
-const winM=()=>SHD.win||(SHD.win=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,fog:false,vertexShader:'varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+const winM=()=>SHLD.win||(SHLD.win=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,fog:false,vertexShader:'varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  /* clear, a little blue, two streaks of light and some scratches */fragmentShader:`varying vec2 vP;void main(){float d=vP.x*.8+vP.y,a=.13+.26*smoothstep(.012,.0,abs(d-.175)-.014)+.18*smoothstep(.008,.0,abs(d-.225)-.004);float s=smoothstep(.0012,.0,abs(vP.y-.13-vP.x*.35))*step(.02,vP.x)*step(vP.x,.07)+smoothstep(.0012,.0,abs(vP.y-.17+vP.x*.6))*step(-.09,vP.x)*step(vP.x,-.05);gl_FragColor=vec4(mix(vec3(.62,.80,.95),vec3(1.),smoothstep(.14,.3,a)),a+.35*s);
  #include <colorspace_fragment>
  }`}));
@@ -115,7 +115,7 @@ add('shtower',{n:'Tower shield',need:{mplate:2,sframe:1},worth:1700,dmg:2.6,rate
  dash:charge(2.6,.52,{dmg:1.8,kb:13,up:2.6,stun:1.2,arc:38},{v:{y:-.17}})});
 /* the energy shield: light; the field opens for a guard and for every blow */
 add('shenergy',{n:'Energy shield',need:{pcell:2,mchip:1},worth:2600,dmg:1.7,rate:2.4,reach:1.65,weight:.25,draw:frame,hv:3,star:0,steel:0,powC:'#a8f4ff',cutC:'#d8fbff',pow:1.05,words:['Bzzt!','Zap!','Voom!'],
- rig(g,near){const c=WPL.cur&&WPL.cur.L&&FCOL[WPL.cur.L.id]||'#3fd8ff',m=own1(new THREE.Mesh(disc(near),SHD.field(c)));m.position.z=FZ;m.scale.setScalar(.285);/* by itself (the bag, the crafting list) it's open */g.add(m);g.userData.P.field=m;return null;},
+ rig(g,near){const c=WPL.cur&&WPL.cur.L&&FCOL[WPL.cur.L.id]||'#3fd8ff',m=own1(new THREE.Mesh(disc(near),SHLD.field(c)));m.position.z=FZ;m.scale.setScalar(.285);/* by itself (the bag, the crafting list) it's open */g.add(m);g.userData.P.field=m;return null;},
  draws(c){const g=c.g&&(c.g.userData.near||c.g),A=c.A,kd=c.kind,want=!A||kd==='gdown'?0:kd==='heavy'?(A.t<.10?1:A.t<.50?1+1.15*Math.sin(PI*cl((A.t-.10)/.40,0,1)):0):kd==='charge'?.45+.25*(A.ch||0)+.05*S(c.t*50):1;
   const u=c.g.userData;u.fo=(u.fo||0)+(want-(u.fo||0))*Math.min(1,(c.dt||.016)*(want>.5?26:13));for(const n of[g,c.g.userData.fm]){const f=n&&n.userData.P&&n.userData.P.field;if(!f)continue;f.visible=u.fo>.03;const s=.285*u.fo*(kd==='guard'&&c.own?1+.10*GRD.kick:1);f.scale.set(s,s,s);if(c.own)f.material.uniforms.uH.value=GRD.kick;}},
  shd:{st:.6},gp:()=>gp(1.35,{y:-.155,z:-.47},{cr:.5}),clang:p=>{snd('wp-zap',.4,p?1.6:1.1);snd('shimmer-short-soft',.3,p?1.6:1);if(p)snd('wp-zap-big',.3,1.5);},
@@ -124,7 +124,7 @@ add('shenergy',{n:'Energy shield',need:{pcell:2,mchip:1},worth:2600,dmg:1.7,rate
  heavy:{charge:.4,max:1.0,d:.90,hold:hold(),tp:[[0,'carry'],[.10,K0({p:[1,.54,.60],f:0,e:88,tw:.2,ln:.12,cr:.5,ft:'wide',v:{x:0,y:-.12,z:-.56,f:0,e:88}}),'in'],[.46,K0({p:[1,.52,.60],f:0,e:88,tw:.2,ln:.06,cr:.4,ft:'wide',v:{x:0,y:-.12,z:-.54,f:0,e:88}}),'io'],[.90,'carry','io']],hit:[{t0:.10,t1:.24,all:1,dmg:3.0,kb:11,up:2.4,stun:1.4,reach:1.6}],at:[[.10,A=>{snd('wp-zap-big',.42,.8);snd('transform-stretch',.3,1.2);const p=WPN.chest(V());WPN.bits('streak',p,14,{c:'#d8fbff',spd:8,size:.18});}]],cancel:.58,plant:1},
  dash:charge(3.4,.34,{dmg:1.4,kb:8,up:1.8})});
 /* ================= looks ================= */
-SHD.looks=()=>{const A=WPL.add;
+SHLD.looks=()=>{const A=WPL.add;
  A('shround','bronze','Spartan',{map:{metal:null,wood:P('enamel','#8e1518',.12,.2)},more(K,near,part){if(part!=='body')return;for(const s of[1,-1]){const L=[];for(let i=0;i<=6;i++){const u=i/6,x=s*.170*u,y=.200-.335*u;L.push([x,y,rz(x,y)+.011]);}K.tube(L,[.0175,.0045],near?8:4,WPL.P.BRZ,{n:near?14:4,ref:[1,0,0]});}}});
  A('shround','toy','Bottle cap',{map:{wood:P('paint','#ff5a4a',0,.2)},more(K,near,part){if(part!=='body')return;K.at(0,0,rz(RR,0),()=>{for(let i=0;i<(near?22:10);i++)K.at(0,0,0,()=>K.at(RR+.010,0,-.004,()=>K.ball(.0165,P('paint','#ffffff'),{seg:near?9:4,lat:near?6:3})),0,0,i/(near?22:10)*2*PI);});K.at(0,0,rz(0,0)+.088,()=>WPL.fx.star(K,.040,P('paint','#ffd23c'),.006));}});
  A('shriot','neon','Neon',{more(K,near,part){if(part!=='body')return;for(const[d,m]of[[.013,WPL.P.CY],[-.012,WPL.P.PK]]){const q=(x,y)=>[x,y,Rz(x,y)+.014],a=WX+.0+d,b0=WY0-d,b1=WY1+d;K.tube([q(-a,b0),q(0,b0),q(a,b0),q(a,(b0+b1)/2),q(a,b1),q(0,b1),q(-a,b1),q(-a,(b0+b1)/2)],.0034,near?6:4,m,{loop:1,n:near?48:16,ink:0});}}});
