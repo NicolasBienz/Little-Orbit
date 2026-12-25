@@ -9,3 +9,5 @@ body.incar #carHud.on{display:block}
 #carHud .ky span{display:inline-flex;align-items:center;gap:5px}
 #carHud.tip .ky{display:flex}
 body.incar #cross{display:none}
+#carHud .kn,#carHud .gr{contain:strict}
+#carHud .kn{height:24px}
