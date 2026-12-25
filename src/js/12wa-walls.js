@@ -70,7 +70,7 @@ function face(S,B,Q,W,def,seed){const L=S.L,top=S.top,H=S.H,far=S.far,EPS=1e-4;l
   const end=i=>i?S.b:S.a,open=(s)=>s<=EPS?S.a!=='end':s>=L-EPS?S.b!=='end':false;/* an end that runs on into another piece or a corner needs no lid */
   /* a flat rectangle at n */
   const flat=(r,n,k=1)=>{const st=stations(r[0],r[1]);let p=null;for(const s of st){const a=vt(s,r[2],n,0,0,1,k),b=vt(s,r[3],n,0,0,1,k);if(p)quad(p[0],a,b,p[1]);p=[a,b];}};
-  const K={L,H,s0:S.s0,side:S.side,in:!!S.in,a:S.a,b:S.b,far,cut:top<H-.01,holes:S.over?[...S.holes,...S.over]:S.holes,rnd:R,c:colr,glow:(h,s=1)=>colr(h,{glow:Math.min(6,s),rough:.6}),
+  const K={L,H,s0:S.s0,side:S.side,in:!!S.in,a:S.a,b:S.b,far,cut:top<H-.01,holes:S.holes,rnd:R,c:colr,glow:(h,s=1)=>colr(h,{glow:Math.min(6,s),rough:.6}),
     /* a colour a little lighter or darker, warmer or colder: K.vary(col, .1) */
     vary:(c,a=.08,r=R)=>{c=colr(c);const k=1+(r()-.5)*2*a,w=(r()-.5)*a*.6;return{...c,rgb:[c.rgb[0]*(k+w),c.rgb[1]*k,c.rgb[2]*(k-w)]};},
     /* a patch of the plain face */
@@ -144,25 +144,30 @@ const _e=new THREE.Euler(),_q=new THREE.Quaternion(),_m=new THREE.Matrix4(),_n=n
 
 /* ================= a piece of wall ================= */
 /* what meets each end of each face: the first wall you come to, turning round the end from this wall over that face; its angle says how the ends are cut */
-function corners(rec){const D=WALL_DIR[rec.d||0],l=rec.l||0,out=[];for(const e of[0,1]){const P=wallP(rec,e),u=e?[-D[0],-D[1]]:[D[0],D[1]],V=[];for(let d=0;d<4;d++){const E=WALL_DIR[d];for(const q of[1,-1]){const i=q>0?P[0]:P[0]-E[0],j=q>0?P[1]:P[1]-E[1],w=state.walls[wk(rec.lot,i,j,d,l)];if(!w||w.bp||isFence(w)||(q>0?w.a>0:w.b<6))continue;const v=[E[0]*q,E[1]*q];if(Math.abs(v[0]-u[0])+Math.abs(v[1]-u[1])<.01)continue;v.t=Math.sign((rec.h||1)-(w.h||1));V.push(v);}}
+function corners(rec){const D0=WALL_DIR[rec.d||0],l=rec.l||0,out=[];for(const e of[0,1]){const P=wallP(rec,e),D=rec.d===4?arcDir(rec,e):D0,u=e?[-D[0],-D[1]]:[D[0],D[1]],V=[];for(const[w,q]of wallsAt(rec.lot,l,P[0],P[1])){{if(w.d===rec.d&&w.i===rec.i&&w.j===rec.j||w.bp||isFence(w))continue;const E=w.d===4?arcDir(w,q>0?0:1):WALL_DIR[w.d||0],v=[E[0]*q,E[1]*q];v.t=Math.sign((rec.h||1)-(w.h||1));V.push(v);}}
     out.push([1,-1].map(side=>{const n=[-D[1]*side,D[0]*side];let b=9,t=0;for(const v of V){let a=Math.atan2(v[0]*n[0]+v[1]*n[1],v[0]*u[0]+v[1]*u[1]);if(a<=.01)a+=PI*2;if(v.t<0){if(b===9&&Math.abs(a-PI)<.01)b=10;continue;}if(a<b||b===10){b=a;t=v.t;}}return t>0&&b<9&&Math.abs(b-PI)>.01?20+b:b;}));}
   /* [end][side] → per side: [left end, right end] as you look at it */return[[out[0][0],out[1][0]],[out[1][1],out[0][1]]];}
 /* 9 nothing there; 10 a lower wall runs on from it: it ends flush; 20 + angle: a higher wall, this one runs up against its side */
 const shift=a=>a>20?(f=>f<PI?n=>-(.08+(.08+n)*Math.cos(f))/Math.sin(f):n=>-(.08-(.08+n)*Math.cos(f))/-Math.sin(f))(a-20):a===10?()=>0:a>8?()=>.08:Math.abs(a-PI)<.01?()=>0:(k=>n=>(.08+n)*k)(-1/Math.tan(a/2)),kind=a=>a>20?(a-20<PI-.01?'in':'run'):a>8?'end':Math.abs(a-PI)<.01?'run':a<PI?'in':'out';
-function sigOf(rec){return corners(rec).flat().map(a=>a.toFixed(2)).join()+'|'+(rec.d||0);}
+/* all wall pieces that end at a point of a lot: [piece, 1 it starts here | -1 it ends here] */
+function wallsAt(lot,l,x,y){const o=[],near=(a,b)=>Math.abs(a-b)<.004,rx=Math.round(x),ry=Math.round(y),W=state.walls;if(near(x,rx)&&near(y,ry)){for(let d=0;d<4;d++){const E=WALL_DIR[d];for(const q of[1,-1]){const w=W[wk(lot,q>0?rx:rx-E[0],q>0?ry:ry-E[1],d,l)];if(w&&!(q>0?w.a>0:w.b<6))o.push([w,q]);}}}
+  else/* between the grid's points only short pieces end */for(const w of[near(y,ry)&&W[wk(lot,Math.floor(x),ry,0,l)],near(x,rx)&&W[wk(lot,rx,Math.floor(y),1,l)],near(x-Math.floor(x),y-Math.floor(y))&&W[wk(lot,Math.floor(x),Math.floor(y),2,l)],near(x-Math.floor(x),Math.ceil(y)-y)&&W[wk(lot,Math.floor(x),Math.ceil(y),3,l)]])if(w&&wallPart(w))for(const e of[0,1]){const p=wallP(w,e);if(near(p[0],x)&&near(p[1],y))o.push([w,e?-1:1]);}
+  for(const c of curveEnds(lot,l))if(near(c[1],x)&&near(c[2],y))o.push([c[0],c[3]]);return o;}
+function sigOf(rec){const F=LF.get(rec.lot);return corners(rec).flat().map(a=>a.toFixed(2)).join()+'|'+(rec.d||0)+(F?wallIns(rec,winFrameAt(rec).quaternion).map(Number).join(''):'');}
 /* the shapes of a piece, near or far: a group in the wall's own frame (x along it, y up, z out of face 1) */
-function pieceGroup(rec,def,far,o={}){const L=T*wallLen(rec),H=o.H||wallH(rec),top=o.top??H,holes=o.holes||[],A=o.ang||corners(rec),B=new Buf(),W=new Buf(),Q=new Map(),g=new THREE.Group(),anims=[],D=rec.d||0,along=((D===1?rec.j:rec.i)+wallA(rec))*T*(D>1?Math.SQRT2:1);
-  for(const f of[0,1]){const side=f?-1:1,a=A[f],parts=[],S={L,H,top,side,far,a:kind(a[0]),b:kind(a[1]),sh:[shift(a[0]),shift(a[1])],s0:f?-(along+L):along,rs:hash(rec.lot,D,D===1?rec.i:D===0?rec.j:D===2?rec.j-rec.i:rec.i+rec.j,rec.l||0,f,def.id),holes:holes.map(h=>f?[L-h[1],L-h[0],h[2],h[3]]:h),/* under a roof: what is above its line, for K.holes only: nothing is hung there, nothing is cut by it (13zx-roofs3) */over:o.over&&o.over.map(h=>f?[L-h[1],L-h[0],h[2],h[3]]:h),parts,anims,in:o.in&&o.in[f],
-      map:f?(s,y,n,x,c,d,b)=>{b.P.push(L-s,y,-.08-n);b.N.push(-x,c,-d);}:(s,y,n,x,c,d,b)=>{b.P.push(s,y,.08+n);b.N.push(x,c,d);}};
+function pieceGroup(rec,def,far,o={}){const L=T*wallLen(rec),H=o.H||wallH(rec),top=o.top??H,holes=o.holes||[],A=o.ang||corners(rec),cv=rec.d===4&&rec.cv[2]?arcOf(rec):null,ca=cv?Math.sin(cv.k/2):0,cb=cv?Math.cos(cv.k/2):0,/* a curve: along s, z off it, bent into the frame of its two ends */
+    bend=(s,z)=>{const u=Math.max(0,Math.min(L,s)),f=cv.k*(u/L-.5),c=Math.cos(f),n=Math.sin(f),r=cv.r*T;return[r*(n+ca)+c*(s-u)-n*z,r*(cb-c)+n*(s-u)+c*z,c,n];},B=new Buf(),W=new Buf(),Q=new Map(),g=new THREE.Group(),anims=[],D=rec.d||0,along=D===4?rec.cv[4]*L:((D===1?rec.j:rec.i)+wallA(rec))*T*(D>1?Math.SQRT2:1);
+  for(const f of[0,1]){const side=f?-1:1,a=A[f],parts=[],S={L,H,top,side,far,a:kind(a[0]),b:kind(a[1]),sh:[shift(a[0]),shift(a[1])],s0:f?-(along+L):along,rs:hash(rec.lot,D,D===4?rec.cg:D===1?rec.i:D===0?rec.j:D===2?rec.j-rec.i:rec.i+rec.j,rec.l||0,f,def.id),holes:holes.map(h=>f?[L-h[1],L-h[0],h[2],h[3]]:h),/* under a roof: what is above its line, for K.holes only: nothing is hung there, nothing is cut by it (13zx-roofs3) */over:o.over&&o.over.map(h=>f?[L-h[1],L-h[0],h[2],h[3]]:h),parts,anims,in:o.in&&o.in[f],step:cv?Math.sqrt(Math.abs(cv.r)*T*(far?.2:.03)):0,
+      map:cv?(s,y,n,x,c,d,b)=>{const p=f?bend(L-s,-.08-n):bend(s,.08+n);if(f){x=-x;d=-d;}b.P.push(p[0],y,p[1]);b.N.push(x*p[2]-d*p[3],c,x*p[3]+d*p[2]);}:f?(s,y,n,x,c,d,b)=>{b.P.push(L-s,y,-.08-n);b.N.push(-x,c,-d);}:(s,y,n,x,c,d,b)=>{b.P.push(s,y,.08+n);b.N.push(x,c,d);}};
     try{face(S,B,Q,W,def,hash(rec.lot,rec.i,rec.j,D,rec.l||0,f,def.id));}catch(e){if(!WL.err)WL.err={};if(!WL.err[def.id]){WL.err[def.id]=1;console.error('wall '+def.id,e);}}
-    for(const{h,m}of parts){if(f){h.position.set(L,0,-.08);h.rotation.y=PI;}else h.position.set(0,0,.08);g.add(h);}}
+    for(const{h,m}of parts){if(cv){const s=m.position.x,p=f?bend(L-s,-.08):bend(s,.08),q=f?-1:1;h.position.set(p[0]-q*s*p[2],0,p[1]-q*s*p[3]);h.rotation.y=(f?PI:0)-Math.atan2(p[3],p[2]);}else if(f){h.position.set(L,0,-.08);h.rotation.y=PI;}else h.position.set(0,0,.08);g.add(h);}}
   const add=(ge,m)=>{if(!ge)return;const q=new THREE.Mesh(ge,m);q.userData.own=1;q.castShadow=q.receiveShadow=!m.transparent;g.add(q);};add(B.geo(),WLM.body);for(const[id,b]of Q)add(b.geo(1),picMat(id,def.col));add(W.geo(),WLM.glass);
   g.userData.tris=[B,W,...Q.values()].reduce((n,b)=>n+b.I.length/3,0);if(anims.length)g.userData.wan=anims;return g;}
 WL.piece=pieceGroup;
 /* where a piece stands */
 const frame=(rec)=>{const g=winFrameAt(rec);g.position.copy(lp(LF.get(rec.lot),...wallP(rec,0),(rec.l||0)*WALL_H));return g;};
 function wlWall(rec){const def=WL.by[rec.style],key=wk(rec.lot,rec.i,rec.j,rec.d,rec.l),low=wallCut(rec),h=low?CUT:wallH(rec),g=new THREE.Group(),L=T*wallLen(rec),f=frame(rec);g.userData.cutLow=low;
-  const DH=(doorsOn(key)||[]).map(q=>[q.t0,q.t1,0,Math.min(q.h,h)]),HO=[...DH,...(low?[]:winHoles(rec))].map(q=>[q[0]*L,q[1]*L,q[2],q[3]]),opt={top:h,holes:HO},w={g,f,rec,def,opt,near:null,far:null,on:0,c:lp(LF.get(rec.lot),...wallP(rec,.5),(rec.l||0)*WALL_H+1.5)};g.add(f);
+  const DH=(doorsOn(key)||[]).map(q=>[q.t0,q.t1,0,Math.min(q.h,h)]),HO=[...DH,...(low?[]:winHoles(rec))].map(q=>[q[0]*L,q[1]*L,q[2],q[3]]),opt={top:h,holes:HO,in:wallIns(rec,f.quaternion)},w={g,f,rec,def,opt,near:null,far:null,on:0,c:lp(LF.get(rec.lot),...wallP(rec,.5),(rec.l||0)*WALL_H+1.5)};g.add(f);
   g.userData.wl=w;w.sig=sigOf(rec);WL.all.add(w);show(w,1);
   const win=state.windows?.[key],door=state.doors[key];if(win&&!DH.length&&!low&&WIN_BY[win.type])g.add(makeWindow(rec,win.type,key,win,WMATS[rec.style].body));if(door&&DOOR_BY[door.type]){const dg=makeDoor(rec,door.type,h,key,door);if(door.bp&&!rec.bp)blueprintify(dg,door.bp);g.add(dg);}
   g.userData.anim=t=>{const n=w.near;if(w.on!==1||!n||!n.userData.wan)return;if(camera.position.distanceToSquared(w.c)>WL.NEAR*WL.NEAR)return;for(const a of n.userData.wan)a(t);};return g;}
@@ -174,11 +179,11 @@ function show(w,first){const d=camera.position.distanceTo(w.c),want=WL.sync||w.n
 function dress(w,o){const m=w.g.userData.bpM;if(m)o.traverse(q=>{if(q.isMesh)q.material=m;});}
 let tk=0;function noAnim(){}/* the loop keeps a list of who moves: never null there */
 WL.tick=function(dt){if((tk-=dt)>0)return;tk=.1;const l=[];for(const w of WL.all){if(!w.g.parent){if((w.gone=(w.gone||0)+1)>30)WL.all.delete(w);continue;}w.gone=0;const d=camera.position.distanceToSquared(w.c);if(w.on!==(d<WL.NEAR*WL.NEAR?1:2))l.push([d,w]);}l.sort((a,b)=>a[0]-b[0]);for(const[,w]of l)show(w);
-  /* a wall next to it came or went: its ends are cut anew */if(WL.v!==DMV){WL.v=DMV;for(const[k,o]of objs.walls){const w=o.userData.wl;if(w&&state.walls[k]&&sigOf(w.rec)!==w.sig){const r=state.walls[k];removeObj('walls',k);addObj('walls',k,r);}}WL.v=DMV;}};
-{const m0=makeWall;makeWall=function(rec,gm){return !gm&&WL.by[rec.style]?wlWall(rec):m0(rec,gm);};}
+  /* a wall next to it came or went: its ends are cut anew */if(WL.v!==DMV){WL.v=DMV;roomCache=new Map();for(const[k,o]of objs.walls){const w=o.userData.wl;if(w&&state.walls[k]&&sigOf(w.rec)!==w.sig){const r=state.walls[k];removeObj('walls',k);addObj('walls',k,r);}}WL.v=DMV;}};
+{const m0=makeWall;makeWall=function(rec,gm){if(WL_OLD[rec.style])rec.style=wlNow(rec.style);return !gm&&WL.by[rec.style]?wlWall(rec):m0(rec,gm);};}
 
 /* ================= the list ================= */
-WL.add=function(id,o){const def=WL.by[id]={id,dep:.03,col:'#999',...o},w={id,name:o.name,set:o.set||'old',th:'earth',price:0,wl:1,icon:`background:${def.col}`};if(o.from)w.from=o.from;const i=WALLS.findIndex(x=>x.id===id);if(i>=0)WALLS[i]=w;else WALLS.push(w);WALL_BY[id]=w;
+WL.add=function(id,o){const def=WL.by[id]={id,dep:.03,col:'#999',...o},w={id,name:o.name,set:o.set||'old',th:'earth',price:0,wl:1,get icon(){return wallIcon(def);}};if(o.from)w.from=o.from;const i=WALLS.findIndex(x=>x.id===id);if(i>=0)WALLS[i]=w;else WALLS.push(w);WALL_BY[id]=w;
   /* for whatever only wants a plain sheet of it: gables, connectors, round windows, pits */const m=o.pic?picMat(o.pic.id,def.col):new THREE.MeshStandardMaterial({color:def.col,roughness:.85});WMATS[id]={body:m,top:m,bot:m};return w;};
 
 /* ================= the example: whitewashed shiplap ================= */
@@ -186,12 +191,12 @@ WL.add('wship',{name:'Whitewashed shiplap',set:'wood',col:'#e6e0d2',dep:.045,bui
   K.face(0,K.H,'#4a4238',{n:-.012});
   /* boards of different length, each a little crooked, their joints running on along the wall */const y0=.20,y1=K.H-.095,n=Math.max(1,Math.round((y1-y0)/.245)),h=(y1-y0)/n;
   for(let r=0;r<n;r++){const y=y0+r*h;K.course(r,[1.5,3.3],(a,b,q,k,A,B)=>{const patch=q()<.07,c=patch?old:K.vary(wh,.055,q),t=.017+.008*q(),sk=(q()-.5)*.010;K.box(a+(a>0?.003:0),b-(b<K.L?.003:0),y+.005,y+h-.004,-.01,t,c,{b:.009,sk:a>0&&b<K.L?sk:0,ln:-.006});
-      /* nails in pairs at the joints; now and then one is bent over */for(const[s,on]of[[A+.05,a>0],[B-.05,b<K.L]])if(on&&s>0&&s<K.L)for(const e of[.27,.73]){const z=y+h*e;if(q()<.08){K.put(G.cyl(5),iron,s,z,t+.010,{sx:.006,sy:.030,sz:.006,r:[.5,0,1.1+q()]});}else K.put(G.stud(),iron,s,z,t-.001,{k:.018,sz:.008});}
-      /* a knot where the paint went */if(!patch&&q()<.34){const s=A+(B-A)*(.2+.6*q()),z=y+h*(.35+.3*q());if(s>.06&&s<K.L-.06){K.put(G.disc(9),K.c('#c7b797',{rough:.9}),s,z,t+.0006,{sx:.075,sy:.040,r:(q()-.5)*.4});K.put(G.disc(8),K.c('#8a6f4e',{rough:.9}),s,z,t+.0014,{sx:.034,sy:.021});}}
+      /* nails in pairs at the joints; now and then one is bent over */for(const[s,on]of[[A+.05,a>0],[B-.05,b<K.L]])if(on&&s>0&&s<K.L)for(const e of r&1?[.5]:[.27,.73]){const z=y+h*e;if(q()<.08){K.put(G.cyl(5),iron,s,z,t+.010,{sx:.006,sy:.030,sz:.006,r:[.5,0,1.1+q()]});}else K.put(G.stud(),iron,s,z,t-.001,{k:.018,sz:.008});}
+      /* a knot where the paint went */if(!patch&&q()<.34){const s=A+(B-A)*(.2+.6*q()),z=y+h*(.35+.3*q());if(s>.06&&s<K.L-.06){K.put(G.disc(7),K.c('#c7b797',{rough:.9}),s,z,t+.0006,{sx:.075,sy:.040,r:(q()-.5)*.4});K.put(G.disc(6),K.c('#8a6f4e',{rough:.9}),s,z,t+.0014,{sx:.034,sy:.021});}}
       if(patch&&K.L>1){for(const s of[a+.06,b-.06])if(s>.04&&s<K.L-.04)K.put(G.stud(),iron,s,y+h/2,t,{k:.028,sz:.012});}});}
   /* skirting, a moulded ledge at the top with little blocks under it */
   K.rail([[0,0],[.040,.0],[.040,.150],[.034,.166],[.022,.176],[.020,.196],[0,.205]],foot);K.rail([[0,0],[.022,0],[.022,.030],[.034,.048],[.042,.075],[.042,.098],[0,.098]],K.vary(wh,.02),{y:K.H-.10});
-  for(let s=.25;s<K.L;s+=.5)K.box(s-.030,s+.030,K.H-.185,K.H-.098,.010,.040,wh,{b:.007,far:0});
+  for(let s=.25;s<K.L;s+=.5)K.box(s-.030,s+.030,K.H-.185,K.H-.098,.010,.040,wh,{far:0});
   /* corner boards */for(const[e,a,b]of[[K.a,0,.095],[K.b,K.L-.095,K.L]])if(e==='out'||e==='end'){K.box(a,b,.18,K.H-.10,0,.036,K.vary(wh,.03),{b:.010});K.box(a?a-.012:0,a?b:b+.012,.18,.30,0,.044,foot,{b:.010});for(const y of[.5,1.2,1.9,2.6])K.put(G.stud(),iron,(a+b)/2,y,.035,{k:.022,sz:.010});}
   /* a snail that lives here */if(!K.in&&K.rnd()<.16){const s=K.rnd(.3,K.L-.3),y=K.rnd(.35,.9),d=K.rnd()<.5?1:-1,sk=K.c('#c98f6a',{rough:.4}),sh=K.c('#a8553c',{rough:.35});K.put(G.half(8),sk,s,y,.026,{sx:.075*d,sy:.022,sz:.02,skip:1});K.put(G.ball(9),sh,s-.008*d,y+.018,.040,{sx:.060,sy:.060,sz:.040});K.put(G.ring(.16,10),K.c('#7c3b2b'),s-.008*d,y+.018,.053,{k:.026});for(const e of[-.006,.006])K.put(G.cyl(4),sk,s+.036*d,y+.016,.034+e,{sx:.004,sy:.026,sz:.004,r:-.3*d});}
   K.cap(foot,{over:.040});K.jamb(old);}});

@@ -8,7 +8,7 @@
      C.P the parts (Groups, turned about their own hinge) · C.look
    The shapes come from models/deco/beetle.glb (blender/beetle/make_beetle.py), fetched when the first car is wanted; until then a stand-in of boxes has the same parts and the same C (what was set meanwhile is kept).
    In the file every point knows its part and its material (pack.mjs); a part 'x|m' is half of something the same left and right (the other half is made here), a door, a lamp and a wheel are there once and turned over for the other side.
-   A car is three draws, whatever moves: solid, glass, ink. Every point carries its colour (color), how rough and how metal it is, which lamp it belongs to and which fine pattern lies on it (aRM), and which moving part it is (aPt): the shader turns it with that part's matrix, read from the empty Groups in C.P.
+   A car is three draws, whatever moves: solid, glass, ink. Every point carries its colour (color), how rough and how metal it is, which lamp it belongs to and which fine pattern lies on it (aRM), and which moving part it is (aPt; its second number: 1 = the car itself is over it, so no snow lies there and the light has no colour of the grass in it): the shader turns it with that part's matrix, read from the empty Groups in C.P.
    Three details by distance (C.lod): near, from 12 m, from 38 m. A new material: a row in CAR_M; a new moving part: its name in CARP and its Group in carNew.
    The user's photo is the model: orange paint, a chrome strip down the middle of the bonnet, louvres before the windscreen, chrome bumpers with a black stripe, amber lights on the wings, black lattice wheels, black running boards, a plate from Ecuador. */
 var CARM={L:3.98,F:1.90,B:-2.08,W:1.52,H:1.47,WB:2.35,lock:.60,r:.315,tw:.185,
@@ -47,7 +47,7 @@ var CAR_M={paint:[0xf26410,.15,0],wing:[0xf26410,.15,0],inpaint:[0xe25a0e,.22,0]
 {const V=THREE.Vector3,M4=THREE.Matrix4;
 /* the file: one set of points, three lists of triangles one after the other (near, mid, far) */
 const get=()=>{if(CARG.on)return;CARG.on=1;ASSET.load('deco/beetle').then(b=>{ASSET.free('deco/beetle');const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);ld.parse(b,'',gl=>{let o;gl.scene.updateMatrixWorld(true);gl.scene.traverse(m=>{if(m.isMesh)o=m;});
-   const g=floatGeo(o.geometry),c=g.attributes.color,n=c.count,A=new Uint8Array(n*3),X=g.index.array;let at=0;g.applyMatrix4(o.matrixWorld);for(let i=0;i<n;i++){A[i*3]=Math.round(c.getX(i)*255);A[i*3+1]=Math.round(c.getY(i)*255);A[i*3+2]=Math.round(c.getZ(i)*255);}
+   const g=floatGeo(o.geometry),c=g.attributes.color,n=c.count,A=new Uint8Array(n*4),X=g.index.array;let at=0;g.applyMatrix4(o.matrixWorld);for(let i=0;i<n;i++){A[i*4]=Math.round(c.getX(i)*255);A[i*4+1]=Math.round(c.getY(i)*255);A[i*4+2]=Math.round(c.getZ(i)*255);A[i*4+3]=c.getW(i)>.5?1:0;}
    CARG.f={P:g.attributes.position.array,N:g.attributes.normal.array,A,I:o.userData.n.map(k=>X.subarray(at,at+=k)),parts:o.userData.parts,mats:o.userData.mats};
    CARG.wait.splice(0).forEach(f=>{try{f();}catch(e){console.error(e);}});},e=>console.error(e));}).catch(e=>{CARG.on=0;console.warn(e.message);});};
 /* parts drawn once in the file and turned over for the other side; lamps by where they are */
@@ -58,14 +58,14 @@ const SWM=new M4().compose(new V(...CARM.sw.p),new THREE.Quaternion().setFromUni
 function whole(l){let R=CARG.geo.get(l);if(R)return R;const F=CARG.f,I=F.I[l],nv=F.P.length/3,G=F.mats.map(m=>l<2&&!!GLASS[m]),late=F.parts.map(n=>/^(boot|motor|belt)/.test(n)),out={};
  const copies=F.parts.map(n0=>{const[n,m]=n0.split('|');if(n==='wh')return[0,1,2,3].map(i=>[5+i,0,n,i]);const on=k=>Math.max(0,CARP.indexOf(k)),L=[[on(n),0,n]];if(m==='m')L.push([on(n),1,n]);else if(OVER[n])L.push([on(OVER[n]),1,OVER[n]]);return L;});
  const order=F.parts.map((_,i)=>i).sort((a,b)=>late[a]-late[b]||a-b);
- for(const kind of[0,1]){const tri=F.parts.map(()=>[]);let nt=0,x=0,n=0,x0=-1;for(let i=0;i<I.length;i+=3){const a=I[i]*3;if(G[F.A[a+1]]===!!kind)tri[F.A[a+2]].push(i);}copies.forEach((c,p)=>nt+=tri[p].length*c.length);if(!nt)continue;
+ for(const kind of[0,1]){const tri=F.parts.map(()=>[]);let nt=0,x=0,n=0,x0=-1;for(let i=0;i<I.length;i+=3){const a=I[i]*4;if(G[F.A[a+1]]===!!kind)tri[F.A[a+2]].push(i);}copies.forEach((c,p)=>nt+=tri[p].length*c.length);if(!nt)continue;
   const X=new Uint32Array(nt*3),id=new Int32Array(nv),src=[],how=[];
   for(const p of order){if(late[p]&&x0<0)x0=x;if(tri[p].length)for(const q of copies[p]){id.fill(-1);for(const i of tri[p])for(let k=0;k<3;k++){const v=I[i+(q[1]&&k?3-k:k)];let j=id[v];if(j<0){j=id[v]=n++;src.push(v);how.push(q);}X[x++]=j;}}}
   const P=new Float32Array(n*3),N=new Int16Array(n*3),U=new Float32Array(n*2),W=new Uint8Array(n*4),pic={},a=new V(),b=new V();
   for(let j=0;j<n;j++){const v=src[j],q=how[j],s=q[1]?-1:1;a.set(F.P[v*3]*s,F.P[v*3+1],F.P[v*3+2]);b.set(F.N[v*3]*s,F.N[v*3+1],F.N[v*3+2]);if(q[3]!==undefined){const w=CARM.wheel[q[3]],r=q[3]&1?-1:1;a.set(a.x*r+w[0],a.y+CARM.r,a.z*r+w[1]);b.x*=r;b.z*=r;}else if(q[2]==='steer'||q[2]==='steerAx'){a.applyMatrix4(SWM);b.transformDirection(SWM);}
-   a.toArray(P,j*3);N[j*3]=Math.round(b.x*32767);N[j*3+1]=Math.round(b.y*32767);N[j*3+2]=Math.round(b.z*32767);U[j*2]=.004;U[j*2+1]=.996;const m=F.A[v*3+1];W[j*4]=q[0];W[j*4+1]=m;W[j*4+2]=LAMP[q[2]]?GLOW.indexOf(LAMP[q[2]]):0;W[j*4+3]=F.A[v*3];if(PIC[F.mats[m]])(pic[F.mats[m]]??=[]).push(j);}
+   a.toArray(P,j*3);N[j*3]=Math.round(b.x*32767);N[j*3+1]=Math.round(b.y*32767);N[j*3+2]=Math.round(b.z*32767);U[j*2]=.004;U[j*2+1]=.996;const m=F.A[v*4+1];W[j*4]=q[0];W[j*4+1]=m;W[j*4+2]=LAMP[q[2]]?GLOW.indexOf(LAMP[q[2]]):0;W[j*4+3]=F.A[v*4];if(PIC[F.mats[m]])(pic[F.mats[m]]??=[]).push(j);}
   for(const m in pic)picUV(P,N,pic[m],PIC[m],U);
-  const g=new THREE.BufferGeometry(),T=new Uint8Array(n*4);for(let j=0;j<n;j++)T[j*4]=W[j*4];g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3,true));g.setAttribute('uv',new THREE.BufferAttribute(U,2));g.setAttribute('aPt',new THREE.BufferAttribute(T,4));g.setIndex(new THREE.BufferAttribute(n>65535?X:new Uint16Array(X),1));g.boundingSphere=new THREE.Sphere(new V(0,.75,0),3.1);g.boundingBox=new THREE.Box3().setFromArray(P);out[kind?'g':'o']={g,W,n0:x0<0?x:x0,n:x};}
+  const g=new THREE.BufferGeometry(),T=new Uint8Array(n*4);for(let j=0;j<n;j++){T[j*4]=W[j*4];T[j*4+1]=F.A[src[j]*4+3];}g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3,true));g.setAttribute('uv',new THREE.BufferAttribute(U,2));g.setAttribute('aPt',new THREE.BufferAttribute(T,4));g.setIndex(new THREE.BufferAttribute(n>65535?X:new Uint16Array(X),1));g.boundingSphere=new THREE.Sphere(new V(0,.75,0),3.1);g.boundingBox=new THREE.Box3().setFromArray(P);out[kind?'g':'o']={g,W,n0:x0<0?x:x0,n:x};}
  CARG.geo.set(l,out);return out;}
 /* pictures on it: [u0, v0, u1, v1] on one sheet, up = which way is up in them */
 const PIC={plateF:[0,0,.5,.25],plateR:[0,0,.5,.25],badge:[.5,.75,.75,1,'back'],dial:[.5,.25,1,.75]};
@@ -80,7 +80,7 @@ function sheet(){if(CARG.tex)return CARG.tex;const c=document.createElement('can
 /* ---- the materials of a car: solid, glass, ink, and the one that casts its shadow. Its lamps (uGl) and parts (uPM) are its own; the shaders are the same for all cars ---- */
 const HEAD=`attribute vec4 aPt;uniform mat4 uPM[${CARP.length}];
 `,TURN=`transformed=(carM*vec4(transformed,1.)).xyz;`;
-const VARS='varying vec4 vRM;varying float vGw;varying vec3 vOp,vUv3;\n';
+const VARS='varying vec4 vRM;varying float vGw,vCv;varying vec3 vOp,vUv3;\n';
 /* the reflection's own piece of shader stands long before main and needs these: they go right in front of it */
 const lib0=VARS+`float carEd=.45,carEs=.45,carMe=0.,carK=0.;vec3 carSC;
 vec3 carGrey(vec3 c,float k){return mix(vec3(dot(c,vec3(.25,.60,.15))),c,k);}
@@ -99,28 +99,26 @@ vec3 carBump(vec3 n,float h){vec3 p=-vViewPosition,X=dFdx(p),Y=dFdy(p),a=cross(Y
 `;
 const WCS=`const vec3 carWC[4]=vec3[4](${CARM.wheel.map(([x,z])=>`vec3(${x.toFixed(3)},${CARM.r.toFixed(3)},${z.toFixed(3)})`).join()});
 `;
-function dress(m,U,T,glass){m.onBeforeCompile=sh=>{sh.uniforms.uGl=U;sh.uniforms.uPM=T;sh.vertexShader=(HEAD+'attribute vec4 aRM;'+VARS+'uniform float uGl['+GLOW.length+'];\n'+WCS+sh.vertexShader).replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nint carI=int(aPt.x+.5);mat4 carM=uPM[carI];objectNormal=mat3(carM)*objectNormal;').replace('#include <begin_vertex>','#include <begin_vertex>\n'+TURN+`vRM=aRM;vOp=position;if(carI>4&&carI<9)vOp-=carWC[carI-5];{vec3 q=(modelMatrix*vec4(transformed,1.)).xyz;vUv3=(viewMatrix*vec4(length(q)>9.?normalize(q):vec3(0.,1.,0.),0.)).xyz;}vGw=uGl[int(aRM.z*255.+.5)];`);
+function dress(m,U,T,glass){m.onBeforeCompile=sh=>{sh.uniforms.uGl=U;sh.uniforms.uPM=T;sh.vertexShader=(HEAD+'attribute vec4 aRM;'+VARS+'uniform float uGl['+GLOW.length+'];\n'+WCS+sh.vertexShader).replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nint carI=int(aPt.x+.5);mat4 carM=uPM[carI];objectNormal=mat3(carM)*objectNormal;').replace('#include <begin_vertex>','#include <begin_vertex>\n'+TURN+`vRM=aRM;vOp=position;if(carI>4&&carI<9)vOp-=carWC[carI-5];{vec3 q=(modelMatrix*vec4(transformed,1.)).xyz;vUv3=(viewMatrix*vec4(length(q)>9.?normalize(q):vec3(0.,1.,0.),0.)).xyz;}vGw=uGl[int(aRM.z*255.+.5)];vCv=aPt.y;`);
   const env=THREE.ShaderChunk.envmap_physical_pars_fragment.split('envMapIntensity');let e=env[0];for(let i=1;i<env.length;i++)e+=(/getIBLIrradiance[^}]*$/.test(e)?'carEd':'carEs')+env[i];
   /* the ground's green stays out of the chrome (and mostly out of the paint): what it mirrors from below is silver */e=e.replace(/return envMapColor\.rgb \* carEs;/,'float carU=smoothstep(-.15,.4,dot(normalize(vUv3),reflect(-viewDir,normal)));return carGrey(envMapColor.rgb,mix(mix(.4,.08,carMe),mix(.9,.6,carMe),carU))*carEs*mix(mix(1.,1.45,carMe),1.,carU);');
   sh.fragmentShader=sh.fragmentShader.replace('void main() {',lib+'void main() {').replace('#include <envmap_physical_pars_fragment>',lib0+e).replace('#include <color_fragment>',`#include <color_fragment>
-carK=mod(floor(vRM.w*255.+.5),16.);if(carK>.5){vec3 w=fwidth(vOp);carPat(carK,max(w.x,max(w.y,w.z)));diffuseColor.rgb*=carD;}`)
+carK=floor(vRM.w*255.+.5);if(carK>.5){vec3 w=fwidth(vOp);carPat(carK,max(w.x,max(w.y,w.z)));diffuseColor.rgb*=carD;}`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=vRM.x;').replace('#include <metalnessmap_fragment>',`float metalnessFactor=vRM.y;carEs=metalnessFactor>.5?1.:roughnessFactor<.3?1.05:.45;carEd=metalnessFactor>.5?.9:.45;carMe=metalnessFactor>.5?1.:0.;`)
    /* the game's second light comes from the side away from the sun, so from below the horizon: it brightens the shaded side, but shiny paint must not mirror it as a white patch */
-   .replace('#include <lights_fragment_begin>',THREE.ShaderChunk.lights_fragment_begin.replace(/(DirectionalLight directionalLight;[\s\S]*?)(RE_Direct\([^;]*;)/,'$1carSC=material.specularColor;if(UNROLLED_LOOP_INDEX>0)material.specularColor*=.10;$2material.specularColor=carSC;'))
-   .replace('#include <lights_fragment_end>','{float k=vRM.w*255.>15.5?.10:.5;irradiance=carGrey(irradiance,k);iblIrradiance=carGrey(iblIrradiance,k);}\n#include <lights_fragment_end>')
+   .replace('#include <lights_fragment_begin>',THREE.ShaderChunk.lights_fragment_begin.replace('vSnS<.5','vSnS+vCv<.5').replace(/(DirectionalLight directionalLight;[\s\S]*?)(RE_Direct\([^;]*;)/,'$1carSC=material.specularColor;if(UNROLLED_LOOP_INDEX>0)material.specularColor*=.10;\n#if NUM_DIR_LIGHT_SHADOWS == 0\ndirectLight.color*=1.-.7*vCv;\n#endif\n$2material.specularColor=carSC;'))
+   .replace('#include <lights_fragment_end>','{float k=vCv>.5?.10:.5;irradiance=carGrey(irradiance,k);iblIrradiance=carGrey(iblIrradiance,k);}\n#include <lights_fragment_end>')
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(carK>.5)normal=carBump(normal,carH);')
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vGw;'+(glass?'diffuseColor.a=min(1.,diffuseColor.a+vGw*.12);':''));};
- m.customProgramCacheKey=()=>'car4'+(glass?'g':'');m.userData.envSet=1;m.envMapIntensity=1;return m;}
+ m.customProgramCacheKey=()=>'car5'+(glass?'g':'');m.userData.envSet=1;m.envMapIntensity=1;return m;}
 function mats(U,T){const o=dress(new THREE.MeshStandardMaterial({vertexColors:true,map:sheet(),side:THREE.DoubleSide,shadowSide:THREE.BackSide,roughness:1,metalness:0}),U,T),g=dress(new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,roughness:1,metalness:0}),U,T,1);o.name='car_body';g.name='car_glass';g.forceSinglePass=true;
  const d=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});d.onBeforeCompile=sh=>{sh.uniforms.uPM=T;sh.vertexShader=(HEAD+sh.vertexShader).replace('#include <begin_vertex>','#include <begin_vertex>\nmat4 carM=uPM[int(aPt.x+.5)];'+TURN);};d.customProgramCacheKey=()=>'car3d';
  const k=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uW:{value:.0055},uPM:T},vertexShader:HEAD+'uniform float uW;void main(){gl_Position=projectionMatrix*modelViewMatrix*uPM[int(aPt.x+.5)]*vec4(position+normalize(normal)*uW,1.);}',fragmentShader:TOOL_INK.fragmentShader});return{o,g,d,k};}
-/* what is inside: the light there has no colour of the grass in it */
-const INMAT=new Set(['leather','piping','cloth','carpet','card']);
 /* a detail in the colours of a look (its points and normals are shared); look.m[material] = [colour, rough, metal, lamp, pattern] in place of CAR_M's */
 const c3=new THREE.Color();
 function wear(l,kind,look){const E=whole(l)[kind];if(!E)return null;const key=l+kind+JSON.stringify(look.m);let g=CARG.worn.get(key);if(g)return g;g=new THREE.BufferGeometry();for(const k of['position','normal','uv','aPt'])g.setAttribute(k,E.g.attributes[k]);g.setIndex(E.g.index);g.boundingSphere=E.g.boundingSphere;g.boundingBox=E.g.boundingBox;g.userData.E=E;
- const n=E.W.length/4,C=new Uint16Array(n*4),R=new Uint8Array(n*4),T=CARG.f.mats.map(mat=>{const see=kind==='g',m=see?[GLASS[mat]?GLASS[mat][0]:0,.04,0]:look.m[mat]||(l===2&&FAR[mat])||CAR_M[mat]||CAR_M[mat.replace(/[FR]$/,'')]||CAR_M.dark;c3.setHex(m[0]);return{r:c3.r*257,g:c3.g*257,b:c3.b*257,a:(see&&GLASS[mat]?GLASS[mat][1]:1)*65535,q:m[1]*255,e:m[2]*255,lens:mat==='lens',own:m[3]?GLOW.indexOf(m[3]):0,glows:!!m[3],bulb:mat==='bulb',pat:m[4]||0,ins:INMAT.has(mat)?16:0};});
- for(let i=0;i<n;i++){const t=T[E.W[i*4+1]],s=E.W[i*4+3],on=E.W[i*4+2];C[i*4]=t.r*s;C[i*4+1]=t.g*s;C[i*4+2]=t.b*s;C[i*4+3]=t.a;R[i*4]=t.q;R[i*4+1]=t.e;R[i*4+2]=on&&(t.lens||t.glows)?on:Math.max(0,t.own);R[i*4+3]=(t.lens?1:on&&kind==='o'&&!t.bulb&&t.glows?2:t.pat)+t.ins;}
+ const n=E.W.length/4,C=new Uint16Array(n*4),R=new Uint8Array(n*4),T=CARG.f.mats.map(mat=>{const see=kind==='g',m=see?[GLASS[mat]?GLASS[mat][0]:0,.04,0]:look.m[mat]||(l===2&&FAR[mat])||CAR_M[mat]||CAR_M[mat.replace(/[FR]$/,'')]||CAR_M.dark;c3.setHex(m[0]);return{r:c3.r*257,g:c3.g*257,b:c3.b*257,a:(see&&GLASS[mat]?GLASS[mat][1]:1)*65535,q:m[1]*255,e:m[2]*255,lens:mat==='lens',own:m[3]?GLOW.indexOf(m[3]):0,glows:!!m[3],bulb:mat==='bulb',pat:m[4]||0,};});
+ for(let i=0;i<n;i++){const t=T[E.W[i*4+1]],s=E.W[i*4+3],on=E.W[i*4+2];C[i*4]=t.r*s;C[i*4+1]=t.g*s;C[i*4+2]=t.b*s;C[i*4+3]=t.a;R[i*4]=t.q;R[i*4+1]=t.e;R[i*4+2]=on&&(t.lens||t.glows)?on:Math.max(0,t.own);R[i*4+3]=t.lens?1:on&&kind==='o'&&!t.bulb&&t.glows?2:t.pat;}
  g.setAttribute('color',new THREE.BufferAttribute(C,4,true));g.setAttribute('aRM',new THREE.BufferAttribute(R,4,true));if(CARG.worn.size>8)CARG.worn.delete(CARG.worn.keys().next().value);CARG.worn.set(key,g);return g;}
 /* the ink line round it, for near and mid: a hull from the mid version, only of what is seen from outside */
 const INKM=new Set(['paint','wing','tyre','chrome']);
