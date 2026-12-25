@@ -14,3 +14,4 @@
 #walPan button[data-w^="curve"]{width:74px}
 body:has(#inv:not([hidden])) #bpTip{display:none}
 body:not(.fp):not(.title) #skHud,body.diving #skHud{display:none}
+/* somebody is talking to you */body:has(#dlg:not([hidden])) #bpTip{display:none}
