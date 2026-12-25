@@ -173,7 +173,8 @@ function mazeTick(dt){const on=!!(state&&state.maze);
       if(direct)tgt=me;else if(E.hall)tgt=bossHallWay(E,me);else{const n=mzNext(E.cell,meCell,Math.round(14*needNotice()));if(n>=0)tgt=mzCellDir(n);else E.mode='wander';}
       if(tgt){const t=tgt.clone().addScaledVector(E.p,-tgt.dot(E.p));if(t.lengthSq()>1e-10)E.h.lerp(t.normalize(),Math.min(1,dt*7)).normalize();speed=(dme>MZ_MS*.95?3.9:0)*mzPace(E);}
       const ln=dme<13&&mzLine(E.p,me),legs=mzLegsLeft(E);
-      if(E.wl&&E.wl.a>.9){/* off the wall, at you */if(ln&&dme>1.8&&dme<10.5&&now>E.jumpT&&Math.random()<dt*2.2&&mzSees(E)){mzStart(E,'jump');speed=0;}else if(dme<2.2)E.wl.T=0;else if(ln&&mzHas(E,'tail')&&dme>3&&dme<8&&now>(E.stT||0)&&Math.random()<dt*.5&&mzSees(E)){mzStart(E,'sting');speed=0;}}
+      if(E.wl&&(E.wl.go||E.wl.c!=null)){/* going over: nothing else */}
+      else if(E.wl&&E.wl.a>.9){/* off the wall, at you */if(ln&&dme>1.8&&dme<10.5&&now>E.jumpT&&Math.random()<dt*2.2&&mzSees(E)){mzStart(E,'jump');speed=0;}else if(dme<2.2)E.wl.T=0;else if(ln&&mzHas(E,'tail')&&dme>3&&dme<8&&now>(E.stT||0)&&Math.random()<dt*.5&&mzSees(E)){mzStart(E,'sting');speed=0;}}
       else if(dme<MZ_MS*1.05&&now>E.atkT&&!E.wl&&mzSees(E)){E.hitDone=false;E.clipT=0;E.mode='attack';E.atk='Bite';mzPlay(E,'Bite',{once:true,fade:.12});speed=0;}
       else if(ln&&!E.wl&&mzHas(E,'tail')&&dme>2.6&&dme<8.4&&now>E.atkT&&now>(E.stT||0)&&Math.random()<dt*1.1){mzStart(E,'sting');speed=0;}
       else if(ln&&legs>=3&&!E.wl&&dme>4&&dme<12.5&&now>E.jumpT&&Math.random()<dt*1.2){mzStart(E,'jump');speed=0;}}

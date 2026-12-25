@@ -1,0 +1,4 @@
+/* looks round for a creature it can really see that still has a note to give, follows it with the mouse until the note is written; swims closer for the second */
+window.hNOTE=(o={})=>{const t0=PLAYT,S=atxS(),n0=atxNoteN();let c=null,L=0,turn=0;const F=HK.F;while(PLAYT-t0<(o.max||40)&&atxNoteN()===n0){if(ATL.under&&OX.l+OX.t<11)return'air';let b=null,bs=1e9;for(const s of FSH.sc)if(s.on&&OG_PH[s.kind]){const h=S.note[s.kind]||0;if((h&3)===3)continue;for(let i=0;i<s.n;i++){const p=new V3(s.P[i*3],s.P[i*3+1],s.P[i*3+2]),l=p.distanceTo(camera.position);if(l<13+s.L[i]*6&&l<bs&&HK.vis(p)){bs=l;b=[p,s.kind,h,s.L[i],l];}}}
+ if(!b){HK.off();const v=fp.f.clone().applyAxisAngle(fp.p,.5);HK.aim(atxMe().addScaledVector(v,5));F(4);turn+=.3;if(turn>6)return'nothing to see here';continue;}
+ HK.aim(b[0]);const near=2.6+b[3]*1.6-.4;if(b[4]>((b[2]&1)?near:10))HK.dn('KeyW');else HK.up('KeyW');F();}HK.off();return (atxNoteN()>n0?'note':'no')+' after '+(PLAYT-t0).toFixed(1);};1

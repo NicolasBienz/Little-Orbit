@@ -22,15 +22,15 @@
   fonts/             *.css is used as it is; any other *.woff2 (variable weight) becomes an @font-face named after the file
   vendor/three/      three.js r160
 """
-import base64, glob, gzip, hashlib, json, os, re, shutil, subprocess, sys, tempfile
+import base64, glob, gzip, hashlib, json, os, re, shutil, struct, subprocess, sys, tempfile, unicodedata
 here = os.path.dirname(os.path.abspath(__file__))
 p = lambda *a: os.path.join(here, *a)
 read = lambda f: open(f, encoding='utf-8').read()
 rel = lambda f: os.path.relpath(f, here).replace(os.sep, '/')
 stem = lambda f: os.path.splitext(os.path.basename(f))[0]
 release, artifact = '--release' in sys.argv[1:], '--artifact' in sys.argv[1:]
-PACK = 2.5 * 1048576   # bytes of files in a pack, before base85
-MOST = 250   # files online (claude.ai takes 256 at once). As many of the biggest pictures and sounds as fit are files of their own (claude.ai serves .webp and .mp3 as they are, and base85 would make them a quarter bigger); the rest go in packs
+PACK = 2.5 * 1048576   # bytes of files in a pack, before they are written as text (`text`)
+MOST = 250   # files online (claude.ai takes 256 at once). As many of the biggest pictures and sounds as fit are files of their own (claude.ai serves .webp and .mp3 as they are, and as text they'd be a quarter bigger); the rest go in packs
 
 
 def zipped(raw):
@@ -53,19 +53,85 @@ def zipped(raw):
 
 
 def packed_models(fs):
-    """{file: (packed bytes, size as the game gets it)}: models with their numbers in a better order (tools/packmodel.mjs, a quarter smaller once zipped; it checks that each comes back the same). Kept in the temp folder.
+    """fs: {file: its bytes, without normals where the game works them out (`bare`)} → {file: (packed bytes, size as the game gets it)}: models with their numbers in a better order (tools/packmodel.mjs, a quarter smaller once zipped; it checks that each comes back the same). Kept in the temp folder.
     Without node or its packages (tools/setup.sh): nothing, and they are only zipped"""
     how = hashlib.sha1(b''.join(open(p(f), 'rb').read() for f in ('src/unmodel.js', 'tools/packmodel.mjs'))).hexdigest()[:12]
     kept = os.path.join(tempfile.gettempdir(), 'little-orbit-models', how)
-    name = {f: os.path.join(kept, hashlib.sha1(open(f, 'rb').read()).hexdigest()) for f in fs}
-    todo = [f for f in fs if not os.path.exists(name[f] + '.json')]
+    name = {f: os.path.join(kept, hashlib.sha1(raw).hexdigest()) for f, raw in fs.items()}
+    todo = [name[f] + '.glb' for f in fs if not os.path.exists(name[f] + '.json')]
     if todo:
         if not shutil.which('node') or not os.path.isdir(p('tools/node_modules/meshoptimizer')):
             print('build: models only zipped, about 6 MiB bigger: node or its packages are missing (sh tools/setup.sh)')
             return {}
-        if subprocess.run(['node', p('tools/packmodel.mjs'), kept, *todo]).returncode:
+        os.makedirs(kept, exist_ok=True)
+        for f, raw in fs.items():
+            if name[f] + '.glb' in todo:
+                open(name[f] + '.glb', 'wb').write(raw)
+        done = subprocess.run(['node', p('tools/packmodel.mjs'), kept, *todo]).returncode
+        for f in todo:
+            if os.path.exists(f):
+                os.remove(f)
+        if done:
             sys.exit('build: a model could not be packed')
     return {f: (open(name[f] + '.bin', 'rb').read(), json.loads(read(name[f] + '.json'))['size']) for f in fs}
+
+
+LETTERS = [chr(c) for c in range(32, 127) if chr(c) not in '"\\']   # what a JSON text takes as it is in one byte, and in two (none that a program may join with its neighbour)
+PAIRS = [c for c in map(chr, range(0xA1, 0x800)) if unicodedata.is_normalized('NFC', c) and (unicodedata.category(c) not in ('Cc', 'Cf', 'Mn', 'Me') or c > '\u0362' and c not in '\u0653\u0654' and unicodedata.combining(c) == 230)][:10322 - len(LETTERS) ** 2]
+
+
+DENSE = False   # True: packs in `text`'s denser writing (4% smaller, letters beyond ASCII). Never tried on claude.ai itself: if it changed one of those letters the game wouldn't start. False = base85, which has always worked there
+
+
+def text(raw):
+    """bytes as text for a JSON file, 6 bytes of text for 5 (base85: 5 for 4). A digit is two one-byte letters or one two-byte letter: 10322 of them, so three hold 40 bits. The first letter: how many bytes to leave off at the end. Undone by `bin` in loader.js"""
+    if not DENSE:
+        return base64.b85encode(raw).decode()
+    unit = [a + b for a in LETTERS for b in LETTERS] + PAIRS
+    left, n = -len(raw) % 5, len(unit)
+    raw += bytes(left)
+    out = [str(left)]
+    for i in range(0, len(raw), 5):
+        v = int.from_bytes(raw[i:i + 5], 'big')
+        out += (unit[v // (n * n)], unit[v // n % n], unit[v % n])
+    return ''.join(out)
+
+
+def bare(raw):
+    """a .glb without its normals, for models the game works them out for while loading (loadModel in 02, foodGet in 12v4, the light rifle in 12o2). The list of points keeps its normals, but blank: an accessor with no
+    bufferView, which reads as zeros. tools/lead/artcheck.py compares the loaded shapes"""
+    n = struct.unpack('<I', raw[12:16])[0]
+    J, B = json.loads(raw[20:20 + n]), raw[28 + n:]
+    acc, views = J['accessors'], J['bufferViews']
+    nor = {q['attributes']['NORMAL'] for m in J['meshes'] for q in m['primitives'] if 'NORMAL' in q['attributes']}
+    if any(q.get('targets') for m in J['meshes'] for q in m['primitives']):
+        return raw
+    drop = {acc[i].get('bufferView') for i in nor} - {a.get('bufferView') for i, a in enumerate(acc) if i not in nor} - {None}
+    for i in nor:
+        if acc[i].get('bufferView') in drop:
+            for k in ('bufferView', 'byteOffset', 'min', 'max'):
+                acc[i].pop(k, None)
+    out, new, kept = bytearray(), {}, []
+    for i, v in enumerate(views):
+        if i in drop:
+            continue
+        e = v.get('extensions', {}).get('EXT_meshopt_compression', v)
+        if e['buffer'] == 0:
+            at = e.get('byteOffset', 0)
+            e['byteOffset'] = len(out)
+            out += B[at:at + e['byteLength']] + bytes(-e['byteLength'] % 4)
+        new[i] = len(kept)
+        kept.append(v)
+    J['bufferViews'] = kept
+    J['buffers'][0]['byteLength'] = len(out)
+    for a in acc + J.get('images', []):
+        if 'bufferView' in a:
+            a['bufferView'] = new[a['bufferView']]
+    if any('sparse' in a for a in acc):
+        return raw
+    j = json.dumps(J, separators=(',', ':'), ensure_ascii=False).encode()
+    j += b' ' * (-len(j) % 4)
+    return struct.pack('<4sIIII', b'glTF', 2, 28 + len(j) + len(out), len(j), 0x4E4F534A) + j + struct.pack('<II', len(out), 0x004E4942) + bytes(out)
 
 
 def cut_out(im, holes):
@@ -241,7 +307,11 @@ packs = {}
 if artifact:
     n = size = 0
     last = None
-    small = packed_models([p(f) for f, _ in files.values() if f.endswith('.glb')])
+    models = {p(f): open(p(f), 'rb').read() for f, _ in files.values() if f.endswith('.glb')}
+    for k, (f, _) in files.items():
+        if f.endswith('.glb') and (k.startswith(('model/', 'food/')) or k == 'deco/hlrifle_lite'):
+            models[p(f)] = bare(models[p(f)])
+    small = packed_models(models)
     beside = len([f for d in ('vendor', 'fonts') for f in glob.glob(p(d, '**'), recursive=True) if os.path.isfile(f) and not f.endswith('.css')]) + len(glob.glob(p('sounds', 'LICENSE*'))) + 26   # 26: the page, the code and room for the packs
     own = set(sorted((k for k in files if files[k][0].endswith(('.webp', '.mp3'))), key=lambda k: (-files[k][1], k))[:MOST - beside])
     for k, (f, b) in files.items():
@@ -253,12 +323,15 @@ if artifact:
         if z:
             if p(f) in small:
                 raw, b = small[p(f)]
+            else:
+                raw = models[p(f)]
+                b = len(raw)
             raw = zipped(raw)
         zb = len(raw)
         if last and (kind != last or size + zb > (PACK / 3 if kind == 'floor' else PACK)):
             n, size = n + 1, 0
         last, size, name = kind, size + zb, f'packs/{n}.json'
-        packs.setdefault(name, {})[k] = base64.b85encode(raw).decode()
+        packs.setdefault(name, {})[k] = text(raw)
         files[k] = [name, b, (3 if p(f) in small else 2) if z else 1]
 
 fontcss = ''.join(read(f) for f in sorted(glob.glob(p('fonts', '*.css'))))
@@ -272,7 +345,7 @@ if release or artifact:
     js = slim(js)
 if artifact:   # the code is a third as big in a pack; ASSET.code (loader.js) runs it
     raw = js.encode()
-    packs['packs/code.json'] = {'code/game': base64.b85encode(zipped(raw)).decode()}
+    packs['packs/code.json'] = {'code/game': text(zipped(raw))}
     files['code/game'] = ['packs/code.json', len(raw), 2]
 loader = read(p('src/loader.js'))
 
@@ -285,6 +358,9 @@ def put(s, old, new):
 
 loader = put(loader, '/*@list*/{}/*list@*/', json.dumps(files, separators=(',', ':')))
 loader = put(loader, '/*@unmodel*/', slim(read(p('src/unmodel.js'))) if artifact else '')
+P = [ord(c) for c in PAIRS]   # in the page as [from, how many, ...]
+runs = [i for i in range(len(P)) if not i or P[i] != P[i - 1] + 1] + [len(P)]
+loader = put(loader, '/*@pairs*/[]/*pairs@*/', json.dumps([x for i, j in zip(runs, runs[1:]) for x in (P[i], j - i)] if artifact and DENSE else [], separators=(',', ':')))
 page = put(put(read(p('src/page.html')), '<!--@css-->', '<style>\n' + css + '</style>'), '<!--@loader-->', loader)
 out = p('dist-artifact') if artifact else p('dist') if release else here
 if out != here:
@@ -296,7 +372,7 @@ if out != here:
         os.makedirs(os.path.dirname(t), exist_ok=True)
         shutil.copyfile(f, t)
     os.replace(os.path.join(out, 'vendor/three/three.module.min.js'), os.path.join(out, 'vendor/three/three.module.js'))   # three.js' own small build of the same version
-for name, s in (('index.html', page.replace('<link rel="modulepreload" href="./game.js">\n', '') if artifact else page), *(() if artifact else (('game.js', js),)), *((k, json.dumps(v, separators=(',', ':'))) for k, v in packs.items())):
+for name, s in (('index.html', page.replace('<link rel="modulepreload" href="./game.js">\n', '') if artifact else page), *(() if artifact else (('game.js', js),)), *((k, json.dumps(v, separators=(',', ':'), ensure_ascii=False)) for k, v in packs.items())):
     os.makedirs(os.path.dirname(os.path.join(out, name)), exist_ok=True)
     with open(os.path.join(out, name), 'w', encoding='utf-8') as f:
         f.write(s)
