@@ -1,7 +1,8 @@
 /* ---------- the flag ----------
    Rows of its own in Customize (the user's wish): z size of the cloth (FZ), n one or two poles, t how tall the poles are (FT: metres from the ground to the cloth). On one pole it flies free (FREE in the cloth's shader).
    Hung between two poles: American (13 stripes, 50 stars) or Ecuadorian (with its coat of arms), drawn on a canvas; one cloth shape for all, moved by the wind in the vertex shader (FLAGP.t).
-   Row p, Picture: every flags/*.png on GitHub is a choice, exactly in the middle of the American flag (flags/README.md). Look at a new picture before it goes in the game.
+   Row p, Picture: every flags/*.png on GitHub is a choice, exactly in the middle of whichever flag you picked (flags/README.md; the user's rule: every picture on every flag). Look at a new picture before it goes in the game.
+   A new flag: its painter (x,w,h,bare) in FLD (bare = a picture goes in the middle, so leave out what stands there) and a row in `styles`.
    Poles, feet, cords and rings come from the styles kit (12w8b); the cloth is hung on in `after`. Build menu → House → Garden. */
 var FLAGP={t:{value:0},geo:null,W:2.5,H:1.5,Y:.62};
 {const PI=Math.PI,{ball}=SHP,W=FLAGP.W,H=FLAGP.H,Y=FLAGP.Y;
@@ -9,7 +10,7 @@ const us=(x,w,h)=>{for(let i=0;i<13;i++){x.fillStyle=i&1?'#f4efe4':'#b3142c';x.f
   const cw=w*.4,ch=Math.round(h*7/13);x.fillStyle='#1c2f66';x.fillRect(0,0,cw,ch);x.fillStyle='#f8f4ea';
   for(let r=0;r<9;r++)for(let k=0;k<(r&1?5:6);k++){const X=cw*((r&1?2:1)+k*2)/12,Z=ch*(r+1)/10,R=h*.0308*1.05;x.beginPath();for(let q=0;q<10;q++){const a=-PI/2+q*PI/5,l=q&1?R*.382:R;x.lineTo(X+Math.cos(a)*l,Z+Math.sin(a)*l);}x.closePath();x.fill();}};
 /* Ecuador: yellow (half the height), blue, red, and the coat of arms in the middle: condor, Chimborazo, the steamer on the Guayas, the sun between four signs, four flags, laurel and palm, the fasces */
-const ec=(x,w,h)=>{x.fillStyle='#ffd21f';x.fillRect(0,0,w,h/2);x.fillStyle='#0b3f98';x.fillRect(0,h/2,w,h/4+1);x.fillStyle='#d3172b';x.fillRect(0,h*.75,w,h/4+1);
+const ec=(x,w,h,bare)=>{x.fillStyle='#ffd21f';x.fillRect(0,0,w,h/2);x.fillStyle='#0b3f98';x.fillRect(0,h/2,w,h/4+1);x.fillStyle='#d3172b';x.fillRect(0,h*.75,w,h/4+1);if(bare)return;/* a picture takes the place of the coat of arms, as on the plain flag */
   x.save();x.translate(w/2,h*.515);x.scale(h/616*1.2,h/616*1.2);x.lineJoin=x.lineCap='round';const I='#1d1612',P=(f,q,l=3)=>{x.beginPath();q();if(f){x.fillStyle=f;x.fill();}if(l){x.strokeStyle=I;x.lineWidth=l;x.stroke();}},poly=a=>()=>{a.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.closePath();};
   /* the flags, two a side, on their poles */for(const s of[-1,1])for(const[r,l]of[[.98,170],[.60,182]]){x.save();x.scale(s,1);x.translate(18,70);x.rotate(r);P('#8a5a2c',()=>x.rect(-3,-l,6,l+20),2);P('#e9c04a',poly([[-6,-l],[0,-l-20],[6,-l]]),2);
       for(const[c,a,b]of[['#ffd21f',0,.5],['#0b3f98',.5,.75],['#d3172b',.75,1]]){const y=u=>-l+8+u*74;P(c,()=>{x.moveTo(3,y(a));x.quadraticCurveTo(34,y(a)+14,60,y(a)+4);x.lineTo(60,y(b)+4);x.quadraticCurveTo(34,y(b)+14,3,y(b));x.closePath();},1.6);}x.restore();}
@@ -27,10 +28,11 @@ const ec=(x,w,h)=>{x.fillStyle='#ffd21f';x.fillRect(0,0,w,h/2);x.fillStyle='#0b3
   /* the condor, wings spread over it */for(const s of[-1,1]){x.save();x.scale(s,1);P('#2b2422',()=>{x.moveTo(6,-86);x.quadraticCurveTo(30,-128,64,-126);x.quadraticCurveTo(100,-122,122,-94);x.lineTo(110,-93);x.lineTo(113,-80);x.lineTo(98,-83);x.lineTo(98,-68);x.lineTo(84,-76);x.lineTo(80,-62);x.lineTo(66,-73);x.lineTo(58,-60);x.quadraticCurveTo(34,-74,10,-64);x.closePath();},3);P('#f4efe4',()=>{x.moveTo(24,-93);x.quadraticCurveTo(56,-112,96,-93);x.quadraticCurveTo(58,-98,28,-82);x.closePath();},1.4);x.restore();}
   P('#2b2422',()=>{x.moveTo(-15,-94);x.quadraticCurveTo(0,-106,15,-94);x.quadraticCurveTo(16,-72,8,-60);x.lineTo(-8,-60);x.quadraticCurveTo(-16,-72,-15,-94);x.closePath();},3);P('#fbf7ee',()=>x.ellipse(0,-100,13,7,0,0,PI*2),2.2);P('#c8685a',()=>x.ellipse(3,-111,9,8,0,0,PI*2),2.4);P('#f0c24a',()=>{x.moveTo(10,-114);x.quadraticCurveTo(24,-112,20,-102);x.quadraticCurveTo(16,-106,9,-106);x.closePath();},1.8);x.fillStyle='#fff';x.beginPath();x.arc(5,-113,2.6,0,PI*2);x.fill();x.fillStyle=I;x.beginPath();x.arc(5.6,-113,1.3,0,PI*2);x.fill();
   x.restore();};
-/* one cloth material for each flag and picture. The pictures are flags/*.png on GitHub (build.py makes them images/fs_*.webp): in the middle of the American flag, as big as fits */
+const FLD={stars:us,ecuador:ec};
+/* one cloth material for each flag and picture. The pictures are flags/*.png on GitHub (build.py makes them images/fs_*.webp): in the middle of the flag, as big as fits */
 const SK=ASSET.names('img').filter(n=>n.startsWith('fs_')).map(n=>n.slice(3)),MT=new Map();
 const pic=(s,k)=>{const c=document.createElement('canvas'),w=c.width=1024,h=c.height=616,x=c.getContext('2d'),t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;
-  const draw=im=>{(s==='ecuador'?ec:us)(x,w,h);if(im){const f=Math.min(w*.86/im.width,h*.9/im.height),a=im.width*f,b=im.height*f;x.imageSmoothingQuality='high';x.drawImage(im,(w-a)/2,(h-b)/2,a,b);}
+  const draw=im=>{(FLD[s]||us)(x,w,h,!!k);if(im){const f=Math.min(w*.86/im.width,h*.9/im.height),a=im.width*f,b=im.height*f;x.imageSmoothingQuality='high';x.drawImage(im,(w-a)/2,(h-b)/2,a,b);}
     /* the hem, sewn all round */x.strokeStyle='rgba(20,14,20,.20)';x.lineWidth=2;x.setLineDash([7,4]);x.strokeRect(11,11,w-22,h-22);x.setLineDash([]);x.strokeStyle='rgba(20,14,20,.16)';x.lineWidth=5;x.strokeRect(2,2,w-4,h-4);t.needsUpdate=true;};
   draw();if(k)ASSET.load('img/fs_'+k).then(b=>createImageBitmap(new Blob([b],{type:'image/webp'}))).then(draw,e=>console.warn('flag picture '+k,e));return t;};
 /* p.xy across and up the cloth (metres from its middle); held along both sides, so it bellies in between and ripples run along it */
@@ -52,7 +54,7 @@ const it={id:'flag',name:'Flag',cat:'home',th:'earth',price:120,make(){return ne
 for(const r of BROOMS.house)if(r[0]==='garden')r[2].push('flag');
 const FZ={s:.6,m:1,l:1.6,xl:2.4},FT={low:.25,mid:Y,high:1.8,top:3.6,max:6.5},dimOf=L=>{const z=FZ[L.z]||1,y=FT[L.t]??Y;return{z,y,w:W*z,h:H*z,one:L.n==='one',px:W*z/2+.10,top:y+H*z+.10};};
 styled('flag',{sz:[.4,2,{h:2.3}],fins:[...(SK.length?[['p','Picture',Object.fromEntries([['none','None'],...SK.map(k=>[k,k[0].toUpperCase()+k.slice(1).replace(/-/g,' ')])]),'none']]:[]),['z','Flag size',{s:'Small',m:'Medium',l:'Large',xl:'Huge'},'m'],['n','How many poles',{two:'Two poles',one:'One pole'},'two'],['t','Pole height',{low:'Low',mid:'Medium',high:'Tall',top:'Very tall',max:'Giant'},'mid'],['h','Poles','MET,W','bsteel']],
-  styles:[{id:'stars',name:'American flag'},{id:'ecuador',name:'Ecuadorian flag',no:['p']}],build(K,L){const F=K.F,m=K.h,D=dimOf(L),c=K.mat('flagcord',{color:0xe8dfc8,roughness:.9}),q=Math.max(1,Math.min(2.2,Math.sqrt(D.top/2.22))),r0=.024*q,r1=.020*q,J=D.top*.55;
+  styles:[{id:'stars',name:'American flag'},{id:'ecuador',name:'Ecuadorian flag'}],build(K,L){const F=K.F,m=K.h,D=dimOf(L),c=K.mat('flagcord',{color:0xe8dfc8,roughness:.9}),q=Math.max(1,Math.min(2.2,Math.sqrt(D.top/2.22))),r0=.024*q,r1=.020*q,J=D.top*.55;
     /* one pole stands in the middle of its place, the cloth flies off to its right */for(const s of D.one?[-1]:[-1,1]){const x=D.one?0:s*D.px,cl0=D.one?D.px:0,V=a=>a.map(([r,y])=>[r*q,y*q]);
       /* the foot: a plate, a collar and four splayed legs on rubber pads */K.turn(F,V([[0,0],[.10,0],[.105,.008],[.10,.018],[.045,.024],[.038,.05],[.034,.12],[.026,.13]]),m,x,0,0,{n:24});
       for(let i=0;i<4;i++){const a=PI/4+i*PI/2,cx=Math.cos(a)*q,cz=Math.sin(a)*q;K.rod(F,[[x+cx*.03,.115*q,cz*.03],[x+cx*.13,.085*q,cz*.13],[x+cx*.235,.016*q,cz*.235]],.0125*q,m,{n:12});K.put(F,ball(.020*q,10,8),K.mat('flagpad',{color:0x1c1a1a,roughness:.95}),x+cx*.238,.014*q,cz*.238).scale.y=.7;}
