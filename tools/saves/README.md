@@ -15,5 +15,6 @@ The user's rule: a save is never lost. Run this before every update that changes
 - `check.sh` prints per planet: how many things before > after, GONE, new, changed; the profile; what is unknown, isn't drawn, or no longer fits its place (only told: nothing is ever thrown out for that).
   Expected: earned food and stone, walls of `WL_OLD` in their new style, rocks and ore of the mining planet where the camp went, signs of six city plots, Pip's planet new, Inkwell's things moved to the bigger planet.
 - Pictures: `PICS=/tmp/o sh tools/saves/old.sh ...`, after check.sh `UP_PORT=8781 sh tools/saves/pics.sh /tmp/n`, then `python3 tools/saves/side.py /tmp/o /tmp/n out.jpg h0_out h1_in ...` (old left, new right; `MODES=up` = upstairs).
+- "not drawn" = nothing there yet at that moment: small wall things, ceiling lights and towers come a little later; ask SVFIT() again.
 - `cloud.py`: `CASE=2` = one case, `CASE=T` = the last one; `TRACE=1` = who wrote the save while the page opened. The account is a stand-in in the page's own storage; the real one on claude.ai is not touched.
 - `oldlot.py` makes a save with a city lot bought where the Builder's district stands today (`ncbOff` in 13c3 keeps the district's streets off it).
