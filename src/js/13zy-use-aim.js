@@ -4,7 +4,7 @@
    put its function in the list below. The signs of things that had none are here too: seats and the jukebox (end of the file). */
 var useAim,useSmall;
 {/* how near those have to be */const RN={jukebox:1.8,swisskit:2.6,lucauld:1.9,mdrillbox:2,phone:1.8},_uP=new THREE.Vector3(),_uQ=new THREE.Vector3();let at=-9,last=null;const usable=(r,k)=>{const d=ITEM_BY[r.type];if(!d||r.bp)return false;
-  return!!(NEED_USE[r.type]||stySeat(r)||r.type==='chair'||r.type==='sofa2'||(LAMP_AUTO.has(r.type)&&ROOM.lamps.has(k))||FR_BOX[r.type]||kcOfType(r.type)||['phone','jukebox','swisskit','lucauld','beetle','gcabinet','telescope','wreck','dnalab','mdrillbox','wpnrack','wpnstand'].includes(r.type)||d.grow&&growP(r,d.grow)>=1);};
+  return!!(NEED_USE[r.type]||stySeat(r)||r.type==='chair'||r.type==='sofa2'||(LAMP_AUTO.has(r.type)&&ROOM.lamps.has(k))||FR_BOX[r.type]||kcOfType(r.type)||['phone','jukebox','swisskit','lucauld','beetle','gcabinet','telescope','wreck','dnalab','mdrillbox','wpnrack','wpnstand','dtrophy','dglobe','dmobile'].includes(r.type)||d.grow&&growP(r,d.grow)>=1);};
  useAim=(fresh=0)=>{const n=useAim.f;if(!fresh&&n-at<5)return last;at=n;last=null;if(!fp||fp.inRocket)return null;const f0=ray.far;ray.far=Math.min(f0,LOTCAM.on?9:8);
   try{aimCenter();const o=pickObj([groups.walls,groups.items],3.3);if(o){if(o.userData.kind==='doors')last={key:o.userData.key,door:1};else{const k=o.userData.key,r=o.userData.kind==='walls'?null:state.items[k];if(r&&usable(r,k)&&!(RN[r.type]&&o.getWorldPosition(_uP).distanceTo(_uQ.copy(fp.p).multiplyScalar(R+(fp.y||0)))>RN[r.type]))last={key:k,type:r.type};}}}finally{ray.far=f0;}return last;};
  useAim.f=0;/* counts frames (pokeTick) */
