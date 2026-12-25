@@ -2,13 +2,17 @@
 """The pictures of the ten walls of stone, brick and clay (src/js/12wb-walls-stone.js), painted with the floors' kit (tools/floors/kit.py).
    python3 tools/walls/make_walls_stone.py [name ...] [--sheet out.jpg]      --sheet: all of them side by side, lit from the upper left so the relief shows
 Each is 3 x 3 metres: the top of the picture is the top of the wall, it repeats sideways. images/wl_<name>.webp colour, _n lean and roughness (as the floors'), together at most 90 KB.
-What stands out for real is built in the game over the same stones: --lay prints where the pieces of a wall lie ([middle s, middle y from the floor, width, height])."""
-import io, os, sys
+The outlines of the painted stones go to src/js/12wb-walls-stone-lay.js (written by this script, never by hand): the game lifts some of them out of the picture (K.lift). Paint all ten, or run it with one name: the others keep their rows."""
+import io, json, os, re, sys
 import numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); sys.path.insert(0, os.path.join(ROOT, 'tools/floors'))
 from kit import *
-OUT = os.path.join(ROOT, 'images'); H = 3.; WL = {}; LAY = {}
+PC = []
+_i = Pieces.__init__
+def _init(s, *a, **k): _i(s, *a, **k); PC.append(s)
+Pieces.__init__ = _init
+OUT = os.path.join(ROOT, 'images'); H = 3.; WL = {}
 
 
 def wl(name, q=70, kb=60, size=768):
@@ -18,13 +22,12 @@ def wl(name, q=70, kb=60, size=768):
 
 def courses(ys, cut, seed, gap=.02, rk=40, wob=.004, name=None, jit=0.):
     """rows of blocks: ys = the heights of the joints from the top down; cut(row, rng) = widths of a row (any sum: scaled to the picture)"""
-    P = Pieces(.03); g = rng(seed); w = (per(8, 41, 3) - .5) * 2 * wob if wob else None; L = []
+    P = Pieces(.03); g = rng(seed); w = (per(8, 41, 3) - .5) * 2 * wob if wob else None
     for j, (a, b) in enumerate(zip(ys, ys[1:])):
         ws = np.array(cut(j, g), float); ws = ws / ws.sum() * W.S; x = (g.random() if jit == 0 else (j % 2) * jit) * W.S
         for q in ws:
             P.rect(x + q / 2, (a + b) / 2, q - gap, b - a - gap, rk=rk) if w is None else P.poly([(x + gap / 2, a + gap / 2), (x + q - gap / 2, a + gap / 2), (x + q - gap / 2, b - gap / 2), (x + gap / 2, b - gap / 2)], rk=rk, wob=w)
-            L.append([round(float((x + q / 2) % W.S), 3), round(float(H - (a + b) / 2), 3), round(float(q - gap), 3), round(float(b - a - gap), 3)]); x += q
-    if name: LAY[name] = L
+            x += q
     return P
 
 
@@ -46,29 +49,29 @@ def moss(c, h, k, col1='#6f8a3c', col2='#98ab52', s=11):
 def _():   # fieldstone: greys and warm greys, big ones at the foot, pale lime between, moss low down
     P = stones(9, 5, .86, .020, 55, wob=.012, pad=.05)
     x = 0; G = rng(77); w = (per(9, 41, 3) - .5) * .03; e = W.Y > H - .56 + .05 * np.sin(W.X * 2 * np.pi / 3 * 4); P.d[e] = -9.; ws = np.array([.62, .80, .52, .60, .46]); ws = ws / ws.sum() * H      # the big ones he started with
-    for q in ws: P.poly([(x + .012, H - .50 + G.uniform(-.05, .04)), (x + q * .5, H - .56 + G.uniform(-.03, .03)), (x + q - .012, H - .50 + G.uniform(-.05, .04)), (x + q - .012, H - .01), (x + .012, H - .01)], rk=30, wob=w); LAY.setdefault('wfield', []).append([round(x + q / 2, 3), .27, round(q, 3), .5]); x += q
-    c = pick(P, ('#8d8a84', '#a19b90', '#77756f', '#b0a58f', '#8a7f72', '#6e7074', '#98917f')); c = mul(c, .84 + .3 * P.a(4)); c, n, f = rock(P, c, 7, .5)
+    for q in ws: P.poly([(x + .012, H - .50 + G.uniform(-.05, .04)), (x + q * .5, H - .56 + G.uniform(-.03, .03)), (x + q - .012, H - .50 + G.uniform(-.05, .04)), (x + q - .012, H - .01), (x + .012, H - .01)], rk=30, wob=w); x += q
+    c = pick(P, ('#938877', '#a8997f', '#7d7364', '#b5a080', '#8f7d68', '#76706a', '#a08c6c')); c = mul(c, .84 + .3 * P.a(4)); c, n, f = rock(P, c, 7, .5)
     band = nz(P.u * 4 + P.a(6) * 50, P.v * 26, 6); c = mix(c, mul(c, .74), st(.62, .72, band) * (P.a(7) > .6)); D = dome(P, .085); h = .040 * D + .006 * (n - .5); c = mul(c, .72 + .36 * D); m = st(-.002, .004, P.d)
-    g = mul(flat('#cbbf a6'.replace(' ', '')), .80 + .3 * per(50, 3, 4)); c, h, r = mix(g, c, m), mix(.004 * per(40, 4, 3), h, m), mix(.95, .80 + .1 * n, m); c = edge(c, P, h); c = mul(c, 1 - .35 * np.exp(-(P.d / .010) ** 2)); c, h, k = moss(c, h, .95 * low(.95, .1) + .35 * (1 - m)); return c, h, mix(r, .95, k)
+    g = mul(flat('#cbbf a6'.replace(' ', '')), .80 + .3 * per(50, 3, 4)); c, h, r = mix(g, c, m), mix(.004 * per(40, 4, 3), h, m), mix(.95, .80 + .1 * n, m); c = edge(c, P, h); c = mul(c, 1 - .35 * np.exp(-(P.d / .010) ** 2)); c, h, k = moss(c, h, .62 * low(.75, .02) + .35 * (1 - m)); return c, h, mix(r, .95, k)
 
 
 @wl('wcast')
 def _():   # a castle: big dressed blocks, a little out of true, chisel marks, soot and damp
-    ys = [0, .42, .88, 1.36, 1.84, 2.36, 3.]; P = courses(ys, lambda j, g: g.uniform(.62, 1.15, 4 if j % 2 else 3), 6, .022, 34, .010, 'wcast'); c = pick(P, ('#a39a8a', '#948c80', '#b2a792', '#8a857d', '#9c9484')); c = mul(c, .88 + .24 * P.a(4)); c, n, f = rock(P, c, 4, .44)
+    ys = [0, .42, .88, 1.36, 1.84, 2.36, 3.]; P = courses(ys, lambda j, g: g.uniform(.62, 1.15, 4 if j % 2 else 3), 6, .022, 34, .010, 'wcast'); c = pick(P, ('#ab9a7c', '#9b8a70', '#b9a582', '#8f826e', '#a5906f')); c = mul(c, .88 + .24 * P.a(4)); c, n, f = rock(P, c, 4, .44)
     ta = P.a(5) * .8 - .4 + .7; chis = np.sin((P.u * np.cos(ta) + P.v * np.sin(ta)) * 300 + 6 * n); mk = st(.42, .6, fb(P.u * 5 + P.a(3) * 60, P.v * 5, 8, 3)); D = dome(P, .040); marg = st(.050, .058, P.d); h = .022 * D + .0014 * chis * mk * marg - .003 * marg + .005 * (n - .5)
-    c = mul(c, 1 + .07 * chis * mk * marg - .05 * (1 - marg)); c = mul(c, .78 + .28 * D); cr = np.abs(nz(P.u * 5 + P.a(8) * 80, P.v * 5, 9) - .5); ck = np.exp(-(cr / .010) ** 2) * (P.a(9) > .72); c = mul(c, 1 - .55 * ck); h = h - .006 * ck
+    c = mul(c, 1 + .07 * chis * mk * marg - .05 * (1 - marg)); c = mul(c, .78 + .28 * D); cr = np.abs(nz(P.u * 3.2 + P.a(8) * 80, P.v * 1.6, 9) - .5); ck = np.exp(-(cr / .006) ** 2) * (P.a(9) > 2); c = mul(c, 1 - .55 * ck); h = h - .006 * ck
     m = st(-.002, .003, P.d); g = mul(flat('#6f675a'), .8 + .35 * per(50, 3, 4)); c, h, r = mix(g, c, m), mix(.002 * per(40, 4, 3), h, m), mix(.95, .82 + .1 * n, m); c = edge(c, P, h, li=.2); c = mul(c, 1 - .30 * np.exp(-(P.d / .009) ** 2))
     st_ = st(.52, .70, per(16, 21, 4, fy=1)) * st(2.4, .2, W.Y); c = mul(c, 1 - .22 * st_); c, h, k = moss(c, h, .8 * low(.6, .02)); return c, h, mix(r, .95, k)
 
 
 def bricks(nx, ny, gap, name, bond='flemish', wob=.0016, rk=160):
-    P = Pieces(.02); w = (per(26, 41, 3) - .5) * 2 * wob; L = []; bh = W.S / ny; u = W.S / nx   # u = a stretcher and a header
+    P = Pieces(.02); w = (per(26, 41, 3) - .5) * 2 * wob; bh = W.S / ny; u = W.S / nx   # u = a stretcher and a header
     for j in range(ny):
         x = (j % 2) * u / 2
         for i in range(nx):
             for a, k in ((.0, .6667), (.6667, .3333)) if bond == 'flemish' else ((0, 1.),):
-                q = u * k; X = x + (i + a) * u; P.poly([(X + gap / 2, j * bh + gap / 2), (X + q - gap / 2, j * bh + gap / 2), (X + q - gap / 2, (j + 1) * bh - gap / 2), (X + gap / 2, (j + 1) * bh - gap / 2)], rk=rk, wob=w, kind=0 if k > .5 else 1); L.append([round((X + q / 2) % W.S, 3), round(H - (j + .5) * bh, 3), round(q - gap, 3), round(bh - gap, 3)])
-    LAY[name] = L; return P
+                q = u * k; X = x + (i + a) * u; P.poly([(X + gap / 2, j * bh + gap / 2), (X + q - gap / 2, j * bh + gap / 2), (X + q - gap / 2, (j + 1) * bh - gap / 2), (X + gap / 2, (j + 1) * bh - gap / 2)], rk=rk, wob=w, kind=0 if k > .5 else 1)
+    return P
 
 
 @wl('wbrik')
@@ -89,7 +92,7 @@ def _():   # a loft: old brick painted white many times over, worn through here 
 def _():   # thin strips of slate stacked dry, no two as deep
     g = rng(3); ys = [0.]
     while ys[-1] < H - .05: ys.append(ys[-1] + g.choice([.048, .062, .078, .10]))
-    ys = np.array(ys) / ys[-1] * H; P = courses(list(ys), lambda j, g: g.uniform(.5, 1.6, 6 + j % 3), 8, .005, 260, .0022, 'wslat'); c = pick(P, ('#4b5560', '#3f474f', '#5c6660', '#665d5a', '#53585f', '#7a6a58', '#39424b')); c = mul(c, .84 + .34 * P.a(4)); a, b = P.u + P.a(1) * 90, P.v + P.a(2) * 90
+    ys = np.array(ys) / ys[-1] * H; P = courses(list(ys), lambda j, g: g.uniform(.5, 1.6, 6 + j % 3), 8, .005, 260, .0022, 'wslat'); c = pick(P, ('#5e5d5a', '#4c4945', '#66695c', '#72645a', '#625e58', '#8a7358', '#47443f', '#55585a')); c = mul(c, .84 + .34 * P.a(4)); a, b = P.u + P.a(1) * 90, P.v + P.a(2) * 90
     n = fb(a * 5, b * 20, 5, 5); lay = n * 6; e = lay - np.floor(lay); c = mul(c, .76 + .48 * n); c = mul(c, 1 + .28 * st(.86, .98, e)); c = mix(c, col('#a0704a'), st(.62, .76, fb(a * 3, b * 8, 9, 4)) * .55); D = dome(P, .008); h = .034 * P.a(7) + .006 * D + .003 * np.floor(lay) / 3; m = st(-.0008, .001, P.d)
     c = mul(c, .74 + .30 * D); c, h = mix(col('#14171a'), c, m), mix(-.012, h, m); return edge(c, P, h, li=.22, da=.25), h * .55, mix(.95, .60 + .2 * (n - .5), m)
 
@@ -141,6 +144,43 @@ def _():   # the Maze: huge dark blocks grown together with moss, scratched and 
     c, h, k = moss(c, h, cl(k0 + .7 * cl(gy * 60)), '#4a6a34', '#7d9a48'); return c, h, mix(.80 - .25 * wet, .95, k)
 
 
+KEEP = {'wfield': (99, .05), 'wcast': (99, .05), 'wbrik': (44, .012), 'wbrkw': (44, .012), 'wslat': (56, .012), 'wspar': (99, .05), 'wmaze': (99, .05), 'wmine': (99, .05)}   # how many outlines, at least this many metres from edge to middle
+def outlines(P, c, name):
+    """[colour, s, y, s, y, ...] in millimetres, y from the floor, for the pieces of a picture; s may run past the picture's edge"""
+    many, least = KEEP[name]; k = W.S / N; out = []; inn = P.d > .001; ids = P.n.ravel(); order = np.argsort(ids, kind='stable'); b = np.searchsorted(ids[order], np.arange(P.m + 1)); C = c.reshape(-1, 3); D = P.d.ravel()
+    for i in range(P.m):
+        w = order[b[i]:b[i + 1]]; w = w[inn.ravel()[w]]
+        if len(w) < 60 or D[w].max() < least: continue
+        y, x = np.divmod(w, N); t = x * 2 * np.pi / N; mx = np.angle(np.exp(1j * t).mean()) / 2 / np.pi * N; dx = (x - mx + N / 2) % N - N / 2; dy = y - y.mean(); cy = y.mean(); dx -= 0; an = np.arctan2(dy, dx); r_ = np.hypot(dx, dy); bn = ((an + np.pi) / 2 / np.pi * 96).astype(int) % 96; rad = np.zeros(96); np.maximum.at(rad, bn, r_)
+        for q in np.where(rad == 0)[0]: rad[q] = max(rad[q - 1], rad[(q + 1) % 96])
+        A = (np.arange(96) + .5) / 96 * 2 * np.pi - np.pi; pts = np.stack([mx + rad * np.cos(A), cy + rad * np.sin(A)], 1) * k
+        # its convex hull, then only the corners that matter
+        q = sorted(map(tuple, pts)); H_ = []
+        for part in (q, q[::-1]):
+            L = []
+            for v in part:
+                while len(L) > 1 and (L[-1][0] - L[-2][0]) * (v[1] - L[-2][1]) - (L[-1][1] - L[-2][1]) * (v[0] - L[-2][0]) <= 0: L.pop()
+                L.append(v)
+            H_ += L[:-1]
+        P_ = [np.array(v) for v in H_]; tol = .0035 if least < .02 else .008
+        while len(P_) > 4:
+            e = []
+            for j in range(len(P_)): a_, o_, z_ = P_[j - 1], P_[j], P_[(j + 1) % len(P_)]; d_ = z_ - a_; e.append(abs(d_[0] * (o_[1] - a_[1]) - d_[1] * (o_[0] - a_[0])) / (np.hypot(*d_) + 1e-9))
+            j = int(np.argmin(e))
+            if e[j] > tol and len(P_) <= 10: break
+            P_.pop(j)
+        m = C[w].mean(0); out.append(['#%02x%02x%02x' % tuple(int(v * 255) for v in np.clip(m, 0, 1))] + [int(round(v * 1000)) for q in P_ for v in (q[0], H - q[1])])
+    if len(out) > many: g = rng(5); out = [out[i] for i in sorted(g.permutation(len(out))[:many])]
+    return out
+
+
+def put_lay(name, L):
+    p = os.path.join(ROOT, 'src/js/12wb-walls-stone-lay.js'); head = '/* outlines of the stones painted on the walls of 12wb-walls-stone.js: [colour, s, y, s, y, ...] in mm, y from the floor; the picture repeats every 3 m. Written by tools/walls/make_walls_stone.py, never by hand */\nvar WSL={};\n'
+    import fcntl
+    with open('/tmp/wsl.lock', 'w') as k:
+        fcntl.flock(k, fcntl.LOCK_EX); old = [l for l in (open(p).read().split('\n') if os.path.exists(p) else []) if l.startswith('WSL.') and not l.startswith('WSL.%s=' % name)]; old.append('WSL.%s=%s;' % (name, json.dumps(L, separators=(',', ':')))); open(p, 'w').write(head + '\n'.join(sorted(old)) + '\n')
+
+
 def pack(im, path, q, cap):
     for k in range(q, 14, -4):
         b = io.BytesIO(); im.save(b, 'webp', quality=k, method=6)
@@ -149,7 +189,8 @@ def pack(im, path, q, cap):
 
 
 def make(name):
-    f, q, kb, size = WL[name]; begin(H, sum(ord(x) * (i + 3) for i, x in enumerate(name)) % 9973); c, n, g = finish(*f(), aoR=.010); P = lambda a, s: Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).resize((s, s), Image.LANCZOS)
+    f, q, kb, size = WL[name]; begin(H, sum(ord(x) * (i + 3) for i, x in enumerate(name)) % 9973); PC.clear(); c, n, g = finish(*f(), aoR=.010); c0 = c; P = lambda a, s: Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).resize((s, s), Image.LANCZOS)
+    if name in KEEP: s_ = max(1, N // c.shape[0]); Q_ = PC[0 if name != 'wadob' else -1]; put_lay(name, outlines(Q_, np.repeat(np.repeat(c, s_, 0), s_, 1), name))
     print(name, pack(P(c, size), f'{OUT}/wl_{name}.webp', q, kb), pack(P(n, 512), f'{OUT}/wl_{name}_n.webp', 60, 88 - kb), flush=True)
 
 
@@ -164,7 +205,5 @@ def sheet(L, out, s=640, cols=4):
 if __name__ == '__main__':
     A = sys.argv[1:]; out = None
     if '--sheet' in A: i = A.index('--sheet'); out = A[i + 1]; del A[i:i + 2]
-    lay = '--lay' in A; A = [a for a in A if a != '--lay']
     for n in A or list(WL): make(n)
-    if lay: import json; print(json.dumps(LAY))
     if out: sheet(A or list(WL), out)
