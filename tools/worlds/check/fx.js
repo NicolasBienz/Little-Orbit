@@ -38,3 +38,10 @@ window.FXMISC=()=>ND(()=>{const o=[];const at=(type,dist=1.2)=>{const u=fp.p.clo
  o.push(SK('x4',()=>{const h=profile.res.hoverboard;profile.res.hoverboard=1;fp.tp=true;boardRide();const v=SPEED(0,.6);try{boardOff();}catch(e){}profile.res.hoverboard=h;STEP(4);return v;},'hoverboard'));
  o.push('spring pad: '+(()=>{const d=fp.p.clone().normalize();state.items.chsp={type:'cspring',p:d.toArray(),f:basisAt(d)[0].toArray()};addObj('items','chsp',state.items.chsp);STEP(2);const g=fp.y;let top=0;springTick();for(let i=0;i<120;i++){STEP(1,.02);top=Math.max(top,fp.y-g);}removeObj('items','chsp');delete state.items.chsp;return f2(top)+' m up';})());return o.join('\n');});
 return'FX';})()
+/* changing profession: free points go, your own points come back; PSCHK() a line a step: own points left / free points left / skills */
+window.PSCHK=()=>{const k=JSON.stringify([profile.styles,profile.skills,profile.psUsed,profile.skillFree]),o=[],own=()=>skillPoints(),say=t=>o.push(t.padEnd(46)+' own '+own()+' free '+psFreeTotal()+' has '+Object.keys(SKILL_BY).filter(skillHas).length+' paid '+Object.keys(profile.skills).length);
+ try{profile.skillFree={};profile.skills={};profile.psUsed={};psSet([]);say('nothing');const all=own();psSet(['killer']);say('killer (War Zone whole)');skillBuy('e1');skillBuy('e2');say('+ e1 e2');psSet(['explorer']);say('explorer: e1 e2 come back');if(own()!==all)o.push('  WRONG own '+own()+' of '+all);
+ psSet(['wizard','miner']);say('wizard + miner');for(const id of['gp','gp2','m1','w1'])skillBuy(id);say('+ gp gp2 m1 (free) w1 (own)');if(own()!==all-1)o.push('  WRONG own');psSet(['completionist']);say('completionist: only w1 stays');if(Object.keys(profile.skills).join()!=='w1'||own()!==all-1)o.push('  WRONG '+Object.keys(profile.skills));
+ for(const id of['e1','e2','e3','gp'])skillBuy(id);say('+ e1 e2 (free) e3 (own) gp (free)');psSet(['killer']);say('killer: w1 comes back, e3 has lost its way in');if(own()!==all)o.push('  WRONG own '+own()+' of '+all+' '+Object.keys(profile.skills));}
+ finally{[profile.styles,profile.skills,profile.psUsed,profile.skillFree]=JSON.parse(k);saveProfile();}return o.join('\n');};
+'FX2'
