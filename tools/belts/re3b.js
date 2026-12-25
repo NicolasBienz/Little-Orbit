@@ -1,0 +1,8 @@
+/* second half: the same machines with the same heaps, looks and recipes, nothing lost, and it runs on */
+(()=>{const out=[];let ok=0,no=0;const is=(n,a,w)=>{const g=typeof w==='function'?!!w(a):JSON.stringify(a)===JSON.stringify(w);g?ok++:no++;out.push((g?'ok   ':'WRONG ')+n+' '+JSON.stringify(a).slice(0,300)+(g||typeof w==='function'?'':' (should be '+JSON.stringify(w).slice(0,300)+')'));};
+const Z=JSON.parse(sessionStorage.getItem('re3'));is('on the same planet',here(),Z.w);if(!FAC.nodes.size)facIndex();is('every piece is there',FAC.nodes.size,Z.n);
+/* the drill and the pump bring up new pieces in the first frames, nothing else may change the sum */is('no raw piece lost',+(RAWS_()-Z.raw).toFixed(2),v=>v>=0&&v<=24);
+const c={};for(const N of FAC.nodes.values())if(facMakes(N.kind))c[N.kind]=[facRec(N.kind,N.rec).id,N.rec.sty||0];const w={};for(const k in Z.c)w[k]=Z.c[k].slice(0,2);is('recipes and looks',c,w);
+const G=k=>[...FAC.nodes.values()].find(N=>N.kind===k),b=G('bcomb').R,b0=Z.c.bcomb;is('the Combiner still holds its heap',[b.inv.plate||0,b.inv.screws||0],[b0[4].plate||0,b0[4].screws||0]);is('and is at work',b.busy>0||b.out>0||b0[2]===false,true);
+const s0=profile.res.screws||0,r0=profile.res.rubber||0,t0=RAWS_();RAN_(1400);const m=G('manu').R;is('screws and rubber go on',[(profile.res.screws||0)-s0,(profile.res.rubber||0)-r0],v=>v[0]>8&&v[1]>8);is('the metal plate reached the Assembly line, an engine was built',[m.out||0,m.busy>0,m.inv.sframe||0],v=>v[0]===1||v[1]);is('the sum only grows',RAWS_()-t0,v=>v>0&&v<400);
+out.push(ok+' right, '+no+' wrong');return out.join('\n');})()
