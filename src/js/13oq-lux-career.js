@@ -54,8 +54,9 @@ const luxLit=()=>(magPro().lit||[]).reduce((a,b)=>a+b,0);
  for(const id in LXJB)Object.defineProperty(PW.IC,'lx_'+id,{get:LXI(LXJB[id].ic)});}
 LXPT.push(()=>2*(PW.rank(LXWD)-1));
 /* what counts */
-LXEV.push((ev,a,C,g)=>{if(!luxHas()||CREATIVE&&ev!=='cast')return;const m=MAG.on;if(ev==='cast'){PW.count(LXWD,'cast');if(m&&g&&g[0]==='Perfect'){PW.count(LXWD,'perfect');const n=(LXF.last||[]).filter(x=>x===a).length;if(magOffR('villa',fp.p)<24&&n<2){PW.count(LXWD,'show');magSnd('cheer',{soft:1});}if(n<2)PW.pts(LXWD,2);}}
- else if(ev==='combo'){PW.count(LXWD,'combo');if(C)PW.pts(LXWD,15,luxTip());}else if(ev==='kill'&&m){PW.count(LXWD,'kill');PW.pts(LXWD,Math.max(2,Math.round(a*.4)));}else if(ev==='learn')PW.pts(LXWD,20);});
+let LXWD_SH=null;
+LXEV.push((ev,a,C,g)=>{if(!luxHas()||CREATIVE&&ev!=='cast')return;const m=MAG.on;if(ev==='cast'){PW.count(LXWD,'cast');if(m&&g&&g[0]==='Perfect'){PW.count(LXWD,'perfect');const n=(LXF.last||[]).filter(x=>x===a).length;if(n<2)PW.pts(LXWD,2);}}
+ /* the drawing counts, also when there was nothing to cast it at */else if(ev==='draw'&&m&&g&&g[0]==='Perfect'){if(magOffR('villa',fp.p)<24){/* never the same one twice in a row: beginners only know four or five */if(LXWD_SH!==a){LXWD_SH=a;PW.count(LXWD,'show');magSnd('cheer',{soft:1});}else if(PW.active(LXWD).some(c=>c.tp==='show'))luxNote('Again? Another spell!');}}else if(ev==='combo'){PW.count(LXWD,'combo');if(C)PW.pts(LXWD,15,luxTip());}else if(ev==='kill'&&m){PW.count(LXWD,'kill');PW.pts(LXWD,Math.max(2,Math.round(a*.4)));}else if(ev==='learn')PW.pts(LXWD,20);});
 {const s0=magStat;magStat=function(k,v){s0(k,v);if(k==='light')PW.pts(LXWD,60);else if(k==='brew')PW.pts(LXWD,8);};}
 /* ================= the notice board, by the gate ================= */
 const LXBD={x:-3.6,z:-10.4};
