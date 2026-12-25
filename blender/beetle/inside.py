@@ -42,8 +42,8 @@ def fittings(part, f, z0=0.):
     o = sideP(np.array([-.338, .945]))-V(.036, 0, 0); knob(part, 'black~fine', o, V(0, 1, 0), [(.0085, -.010), (.0085, -.002), (.0048, .002), (.0048, .014), (.0085, .020), (.0080, .028), (0, .030)], 8)
 def make_door_in():
     part = 'doorL'; ins = np.array([0, .007, .020, .032]); z = np.r_[DZ0+ins, np.linspace(DZ0+.032, DZ1-.032, 6)[1:-1], DZ1-ins[::-1]]; y = np.r_[DLO+ins, .50, .68]; D = np.stack(np.meshgrid(z, y, indexing='ij'), -1); D = np.concatenate([D, yw(z)[:, None]], 1); P = sideP(D)-sideN(D)*doordeep(D)[..., None]; skin(part, 'inpaint', P, inward(P, sideN(D)))
-    S = [yw(np.linspace(DZ0, DZ1, 11)), seg([DZ1, YW(DZ1)], _gl[0], n=3), _gl, seg(_gl[-1], [DZ0, YW(DZ0)], n=6)]; D, I, O = ringD(DWO, S, [0, .25, .55, .85, 1]); P = sideP(D)-sideN(D)*doordeep(D)[..., None]; skin(part, 'inpaint', P, inward(P, sideN(D)))
-    h = along(DWO, 41, closed=True)[:-1]; rubber_in(part, sideP(h), sideN(h), sideP(DWO.mean(0)), True)
+    gl = gutline(DZ1, DZ0, 30, .016); gl[0, 0] = DZ1; gl[-1, 0] = DZ0; S = [yw(np.linspace(DZ0, DZ1, 16)), seg([DZ1, YW(DZ1)], gl[0], n=3), gl, seg(gl[-1], [DZ0, YW(DZ0)], n=10)]; D, I, O = ringD(DWO, S, [0, .12, .26, .45, .68, .86, 1]); P = sideP(D)-sideN(D)*doordeep(D)[..., None]; skin(part, 'inpaint', P, inward(P, sideN(D)))
+    h = dense(DWO); rubber_in(part, sideP(h), sideN(h), sideP(DWO.mean(0)), True)
     # rubber strip on the door's rim (seen when it's open), the lock on its back edge
     e = along(DOUT, 46, closed=True)[:-1]; e = e+unit(V(0, .68)-e)*.006; tube(part, 'black~fine', sideP(e)-sideN(e)*(RIM+.0005), .0050, 4, closed=True); box(part, 'metal~fine', .022, .075, .004, sideP(np.array([DZ0, .80]))+V(-.022, 0, -.001), .001)
     # the card: padded, pressed pleats between two seams (the game draws them, pattern 7), a chrome line
@@ -68,7 +68,7 @@ def make_lining():
     # the sides behind the door, round the window
     a = DR-g_; zz = TP.e(np.linspace(TP.l(1.12, -1.295), TP.l(.88, -1.492), 200)); i = int(np.abs(zz[:, 1]-YW(zz[:, 2])).argmin()); ze = zz[i, 2]; g = np.array([[p[2], p[1]] for p in TP.e(np.linspace(TP.l(1.466, -.35), TP.l(1.12, -1.295), 300))]); g = g[g[:, 0] < a]; g = np.r_[[[a, gutz(a)]], g, zz[:i+1, [2, 1]]]
     D, I, O = ringD(QWO, [yw(np.linspace(ze, a, 8)), seg([a, YW(a)], [a, gutz(a)], n=5), along(g, 14)], [0, .15, .5, 1]); P = sideP(D)-sideN(D)*np.array([.012, .017, .026, .030])[:, None, None]; k = np.arange(len(O)) >= 11; k[-1] = False; P[-1][k] = welt(O[k, 0]); fr = np.abs(O[:, 0]-a) < 1e-6; P[-1][fr] = sideP(O[fr])-sideN(O[fr])*RIM; skin(BODY, 'cloth', P, inward(P, sideN(D)))
-    h = along(QWO, 35, closed=True)[:-1]; rubber_in(BODY, sideP(h), sideN(h), sideP(QWO.mean(0)), True)
+    h = dense(QWO); rubber_in(BODY, sideP(h), sideN(h), sideP(QWO.mean(0)), True)
     # a soft welt along the gutter, over the doors too
     z = np.linspace(.455, -1.16, 20); w = welt(z); tube(BODY, 'cloth', w, .0085, 5, cap=False)
     # below the waist: a card, bulging over the wheel
@@ -88,6 +88,7 @@ def make_floor():
     for c, w, h in (((.325, .385), .40, .50), ((.325, -.665), .42, .17)): pad(BODY, 'mat~fine', top, c, w, h, .04, [(0, 0), (.001, .008), (.008, .0085), (.011, .0045), (.016, .004)], 3, 3)
     # behind the bench: the shelf and the low wall behind it, up to the lining
     P = np.array([[[(side(z, .888)-.028)*k, .888, z] for z in (-1.22, -1.30, -1.386)] for k in (0, .45, .8, 1)]); N = np.zeros_like(P); N[..., 1] = 1; skin(BODY, 'carpet', P, N)
+    e = P[-1]; P = np.array([e, e+[.004, .055, 0]]); skin(BODY, 'carpet', P, np.broadcast_to(V(-1, 0, 0), P.shape))      # turned up at its ends, behind the lining
     t = np.linspace(0, 1, 9); a = np.stack([0*t+LSH, t], 1); a = TP.P(a)-TP.N(a)*.024; a[-1] = welt(l=LSH); lb = TP.l(.880, -1.487); b = np.stack([0*t+lb, t], 1); b = TP.P(b)-TP.N(b)*.030; b[-1] = welt(l=lb); b[:, 2] = np.maximum(b[:, 2], -1.388); b[:, 1] = .8885; a[0, 0] = b[0, 0] = 0; P = np.array([a, a*.5+b*.5, b]); n = gnorm(P); skin(BODY, 'cloth', P, n*np.sign(n[..., 2].sum()))
 
 # ---------- seats ----------

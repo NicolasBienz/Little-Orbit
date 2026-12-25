@@ -1,0 +1,16 @@
+# Build mode by hand
+
+A script plays the builder with the real mouse and checks what a player would notice: price, money back, undo, redo, storage, menus that overlap.
+
+    DEV=0 python3 tools/test_build.py . /tmp/tp        # the game as players get it
+    (cd /tmp/tp && python3 -m http.server 8766 &)
+    sh tools/build/start.sh 8772                       # a browser on it, everything unlocked, an empty lot
+    UP_PORT=8772 sh tools/items/r.sh eval "window.x_=0;window.WW=[];BMR();1"
+
+- `python3 tools/build/bm.py 8772 id,id,... [looks]`: things. Place, undo, redo, select, turn, copy, every Customize button (at most `looks`), storage and back, sell, outside, destroy. A line a thing, `ok` or `BAD` with what was wrong.
+- `python3 tools/build/walls.py 8772 [id,...]`: walls. A closed room, a door, a window, half and third sizes, a curve, another wall on the corner, destroying. Pictures in /tmp/s/w_*.jpg.
+- `python3 tools/build/structure.py 8772 [part,...]`: floors doors windows fences lots levels roofs connect sky bridges paths copy blueprint hang.
+- `sheet.js`: `sh tools/items/pic.sh "LOTSHEET(['well','flag'])" out.jpg`, things as they stand on the lot.
+
+One script a browser at a time. What `bm.py` calls BAD but is meant: "Nothing to customize" (crops, belts, prizes), a locked style ("does nothing"), what a splitter, merger or lift is set to isn't kept in the storage (looks only).
+Belts, pipes and walkways are laid by dragging: tools/belts/all.sh.

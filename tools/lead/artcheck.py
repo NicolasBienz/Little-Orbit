@@ -9,7 +9,7 @@ class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
 CHROME='/opt/pw-browsers/chromium' if os.path.exists('/opt/pw-browsers/chromium') else None
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=here));threading.Thread(target=srv.serve_forever,daemon=True).start()
-want=json.loads(re.search(r'const LIST=(\{.*?\}),BOOT',open(here+'/index.html',encoding='utf-8').read()).group(1))
+want=json.loads(re.search(r'const LIST=(\{.*?\}),SIZE',open(here+'/index.html',encoding='utf-8').read()).group(1))
 files={k:v[0] for k,v in want.items()};want={k:hashlib.sha256(open(os.path.join(here,v[0]),'rb').read()).hexdigest() for k,v in want.items()}
 SHAPES='''async L=>{const T=await import('three'),{GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'),{MeshoptDecoder}=await import('three/addons/libs/meshopt_decoder.module.js'),THREE=T;%s
 const nums=a=>a.isInterleavedBufferAttribute||a.array.length!==a.count*a.itemSize?Array.from({length:a.count*a.itemSize},(_,i)=>a[['getX','getY','getZ','getW'][i%%a.itemSize]](i/a.itemSize|0)):a.array;
