@@ -16,7 +16,7 @@ const farOf=st=>st?st.magV?'magic':st.bolV?'bolon':st.mecV?'mecharis':null:null;
 /* how far the tallest thing sticks out of the ball */
 const farTop=st=>st?st.magV?80:st.bolV?26:st.mecV?22:0:0;
 function farMini(st){const id=farOf(st),g=new THREE.Group();if(!id)return g;const F=farGeo(id),put=()=>{if(!FAR.m){FAR.m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.78,metalness:.04,side:THREE.DoubleSide});FAR.l=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});}
-    const lay=g.layers.mask,a=new THREE.Mesh(F.geo,FAR.m);a.raycast=()=>{};a.layers.mask=lay;g.add(a);if(F.glow){const b=new THREE.Mesh(F.glow,FAR.l);b.raycast=()=>{};b.layers.mask=lay;g.add(b);}};
+    const lay=g.layers.mask,a=new THREE.Mesh(F.geo,FAR.m);a.raycast=()=>{};a.layers.mask=lay;g.add(a);if(F.glow){const b=new THREE.Mesh(F.glow,FAR.l);b.raycast=()=>{};b.layers.mask=lay;g.add(b);}if(g.parent)g.updateWorldMatrix(true,true);/* come in during a flight, when nothing in the sky is worked out any more: without this they hung round the middle of the world you left */};
   try{if(id==='magic')farStar(g);farRings(g,id);}catch(e){console.warn('far copy',e);}if(F.geo)put();else F.wait.push(put);return g;}
 /* thin hoops don't survive the baking: the big wheel, the rings round the Observatory */
 function farRings(g,id){if(id==='mecharis')return;const m=new THREE.MeshStandardMaterial({color:id==='bolon'?0xf6e6c8:0xd09a3c,roughness:.5,metalness:.25}),tor=(r,w)=>new THREE.TorusGeometry(r,w,5,30),M=new THREE.Matrix4(),put=(G,L,R0,y,X)=>{const o=new THREE.Mesh(G,m);o.raycast=()=>{};o.matrixAutoUpdate=false;o.matrix.makeBasis(L.x,L.o,L.z).setPosition(L.o.clone().multiplyScalar(R0+y));if(X)o.matrix.multiply(X);g.add(o);};

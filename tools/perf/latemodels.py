@@ -7,7 +7,7 @@ class Q(SimpleHTTPRequestHandler):
     def log_message(s,*a):pass
 def serve(d):
     s=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory=d));threading.Thread(target=s.serve_forever,daemon=True).start();return s.server_port
-START=re.compile(r'/models/(little|toon|userhands|fist|glove_|rocket_|roadrunner|ck_|ctree|logs|asteroid)')
+START=re.compile(r'/models/(little|toon|userhands|fist|glove_|rocket_|ctree|logs)')
 ASK="""(()=>{window.__L=[];window.__sig=g=>{let n=0,t=0;g.updateMatrixWorld(true);g.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.attributes.position){n++;const q=o.geometry;t+=(q.index?q.index.count:q.attributes.position.count);}});const b=new THREE.Box3().setFromObject(g);return[n,t,...(b.isEmpty()?[]:[...b.min.toArray(),...b.max.toArray()].map(v=>+v.toFixed(1)))].join();};
  for(const it of ITEMS){const n=modelMiss.n;let g=null,e='';try{g=it.make({type:it.id});}catch(x){e=String(x);}if(window.__all?__all.includes(it.id):modelMiss.n!==n||e)__L.push([it.id,g,e,(()=>{try{return it.icon.length;}catch(x){return String(x);}})(),(()=>{try{return JSON.stringify(footBox({type:it.id}));}catch(x){return String(x);}})()]);}
  return JSON.stringify([__L.map(l=>l[0]),__L.filter(l=>l[2]).map(l=>[l[0],l[2]]),__L.filter(l=>l[1]).length,window.modelsPending]);})()"""

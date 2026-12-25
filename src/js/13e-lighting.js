@@ -125,13 +125,13 @@ function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.
   const B=LIT.base,elev=up.dot(sunDir)+dip,inSpace=camera.position.length()>R*3.5;/* well out in space: no air between you and things */
   const dayK=THREE.MathUtils.smoothstep(elev,-.1,.18);LIT.dayK=dayK;
   /* the sky over where you are: day colour, to space at night or from high up (was in 05) */
-  if(theme==='earth'||theme==='desert'){const cr=camera.position.length(),k0=Math.max(THREE.MathUtils.smoothstep(cr,R*1.5,R*4.2),(1-dayK)*.92),k=intro&&intro.op&&intro.op.sky!=null?intro.op.sky/* the opening film (13jb) paints its own */:k0;scene.background.copy(theme==='desert'?DSKY:SKY).lerp(SPACE,k);starMat.opacity=k;rim.intensity=B.rim*(.6+.5*(1-dayK));}
+  if(theme==='earth'||theme==='desert'){const cr=camera.position.length(),k0=Math.max(THREE.MathUtils.smoothstep(cr,R*1.5,R*4.2),(1-dayK)*.92),k=flight&&flight.boom&&flight.boom.burst?1/* the planet has gone, and its blue sky with it */:intro&&intro.op&&intro.op.sky!=null?intro.op.sky/* the opening film (13jb) paints its own */:k0;scene.background.copy(theme==='desert'?DSKY:SKY).lerp(SPACE,k);starMat.opacity=k;rim.intensity=B.rim*(.6+.5*(1-dayK));}
   /* the sun: theme colour, warmer and weaker low in the sky (more air to go through), gone below the horizon */
   const warm=THREE.MathUtils.smoothstep(elev,-.05,.5);const tint=new THREE.Color(1,.62+.38*warm,.38+.62*warm);
   sun.color.copy(B.sunC).multiply(tint);sun.intensity=B.sun*1.15*dayK*(.55+.45*THREE.MathUtils.smoothstep(elev,-.05,.35));
   const H=LIT_HEMI[theme]||LIT_HEMI.earth;LIT.hemi.position.copy(up);
   LIT.hemi.color.copy(scene.background).lerp(new THREE.Color(1,1,1),.35);LIT.hemi.groundColor.set(litGround());
-  const cv=1-.86*(MW.deep||0);/* deep in the mine no daylight reaches you */LIT.hemi.intensity=H[0]*(.3+.7*dayK)*cv;amb.color.copy(B.ambC);amb.intensity=B.amb*H[1]*(.75+.25*dayK)*cv;
+  const cv=1-.86*(MW.deep||0);/* deep in the mine no daylight reaches you *//* Mecharis is dark iron: its nights keep more of the sky's light */const nt=MEC.on?.3+.55*(1-dayK):.3;LIT.hemi.intensity=H[0]*(nt+(1-nt)*dayK)*cv;amb.color.copy(B.ambC);amb.intensity=B.amb*H[1]*(.75+.25*dayK)*(MEC.on?1+.8*(1-dayK):1)*cv;
   /* shadows: the sun's box round the focus, sized to what you can see, snapped to whole texels */
   LIT.sh=!!P.sh&&dayK>0;if(LIT.sh){const cd=camera.position.distanceTo(focus);let S=Math.max(14,Math.min(theme==='desert'?60:90,cd*1.15+8));
     /* standing on a lot, the box takes in the whole lot: in a big house the far end of the room was outside it, unshadowed, so the
@@ -159,7 +159,7 @@ function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.
   F.uSunUV.value.set(sp.x*.5+.5,sp.y*.5+.5,vis?1:0);F.uShaftK.value=(theme==='noir'?0:theme==='earth'?.5:.38)*dayK*(inSpace?.3:1);F.uShaftC.value.copy(sun.color).multiplyScalar(.6);
   F.uAOStr.value=theme==='noir'?.5:theme==='earth'?.85:.8;F.uAOR.value=theme==='desert'?1.1:.75;
   /* exposure: ease towards the target */
-  if(LIT.avg){/* the frame is measured before tone mapping, so the reading doesn't depend on the exposure itself */const key=MW.on?.155:ATL.under?.088:(LIT_KEY[theme]||.15)*(MEC.on&&MEC.dim?1-.72*MEC.dim:1);const r=Math.pow(key/Math.max(LIT.avg,1e-4),.5);LIT.expT=B.exp*Math.min(1+.35*LIT.dayK+.15,Math.max(ATL.under?.5:.7,r));}if(IKW.on)LIT.expT=1;/* ink is drawn as it should look (13s) */
+  if(LIT.avg){/* the frame is measured before tone mapping, so the reading doesn't depend on the exposure itself */const key=MW.on?.155:ATL.under?.088:(LIT_KEY[theme]||.15)*(MEC.on?(1+.9*(1-LIT.dayK))*(1-.72*(MEC.dim||0)):1);const r=Math.pow(key/Math.max(LIT.avg,1e-4),.5);LIT.expT=B.exp*Math.min(MEC.on?1.35-.15*LIT.dayK:1+.35*LIT.dayK+.15,Math.max(ATL.under?.5:.7,r));}if(IKW.on)LIT.expT=1;/* ink is drawn as it should look (13s) */
   LIT.exp+=(LIT.expT-LIT.exp)*Math.min(1,dt*1.2);renderer.toneMappingExposure=LIT.exp*Math.max(.5,Math.min(1.6,(SET.bri||100)/100));HERO.value=.62/Math.max(.35,LIT.exp);/* the least light Little ever gets (12s) */}
 /* ---- city towers' shadows: the skyline is drawn as a few huge instanced batches (a sixth of the planet each), far too much
    to draw again into the shadow map every frame. Instead plain boxes the size of each tower near you cast the shadows; they

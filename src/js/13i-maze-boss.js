@@ -146,7 +146,8 @@ function bossEyes(dt){const B=BOSS,me=fp&&!fp.inRocket?fp.p.clone().multiplyScal
     e.lids[1].quaternion.setFromUnitVectors(_bY,_bA.copy(e.ez).multiplyScalar(-Math.cos(al)).addScaledVector(e.n,Math.sin(al)).normalize());}}
 function bossClouds(dt){const B=BOSS,t=B.t,C=B.cl,m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),p=new THREE.Vector3(),s=new THREE.Vector3();const n=[0,0,0];
   const go=B.dead>3?bossSm(3,7.5,B.dead):0;
-  for(const P of C.puffs){const a=P.a+P.w*t,r=P.r*(1+go*2.2),sc=P.s*(1+.05*Math.sin(t*.9+P.ph))*(1-go*.95);p.set(Math.sin(a)*r,P.h+.35*Math.sin(t*.7+P.ph)+go*4,Math.cos(a)*r);
+  /* the ones under his chin make room for his jaw: they stood in his open mouth, over his lower teeth */const jw=(B.jaw?Math.min(1,Math.max(0,B.jaw.value)):0)*(1-go),dn=P=>{if(P.h<6)return 0;if(P.r<2)return -(4+2.5*jw)*(1-go);const c=Math.cos(P.a+P.w*t);return -bossSm(-.1,.75,c)*(P.h>8.5?2.0+2.4*jw:P.h>7?.9+1.7*jw:.8*jw)*(1-go);};
+  for(const P of C.puffs){const a=P.a+P.w*t,r=P.r*(1+go*2.2),sc=P.s*(1+.05*Math.sin(t*.9+P.ph))*(1-go*.95);p.set(Math.sin(a)*r,P.h+dn(P)+.35*Math.sin(t*.7+P.ph)+go*4,Math.cos(a)*r);
     e.set(.06*Math.sin(t*.5+P.ph),a+.15*Math.sin(t*.3+P.ph),.05*Math.sin(t*.4+P.ph*1.3));q.setFromEuler(e);s.setScalar(Math.max(.001,sc));m4.compose(p,q,s);
     const I=C.im[P.v];I.b.setMatrixAt(n[P.v],m4);I.k.setMatrixAt(n[P.v],m4);n[P.v]++;}
   for(const I of C.im){I.b.instanceMatrix.needsUpdate=I.k.instanceMatrix.needsUpdate=true;}}
@@ -203,7 +204,7 @@ function bossDie(){const B=BOSS;needKill(true);B.dead=.001;B.roar={t:0,d:3,k:1};
 /* water in his eye (12y): he blinks, and once it's said what does work */
 function bossSplash(p){const B=BOSS;for(const e of B.eyes){const c=e.grp.getWorldPosition(_bA),r=e.r*B.hm.scale.x;if(p.distanceTo(c)>r+.15)continue;const n=p.clone().sub(c).normalize();if(!e.shut){if(!(e.blink>0))e.blink=.12;if(!B.toldG){B.toldG=1;toast('Water only makes him blink: hit his eyes up close, by hand',false);}}return{p:p.clone(),n};}return null;}
 /* the reward, once he's sunk into his clouds */
-function bossPay(){const B=BOSS;B.paid=1;if(B.st)B.st.bossWon=1;/* beaten is beaten in this maze, also when it's built again */bossBeaten('maze');const o={credits:15000,gold:40,crystal:20,iron:25,starmetal:8,adrenaline:1},k=buffMul('loot');for(const q in o)o[q]*=k;lootGive(o);xpGain(2500);lootCard('You beat the Red Monster!',o,2500);try{sample('celebration-popper',{g:.8});}catch(e){}}
+function bossPay(){const B=BOSS;B.paid=1;if(B.st)B.st.bossWon=1;/* beaten is beaten in this maze, also when it's built again */bossBeaten('maze');const o={credits:15000,gold:40,crystal:20,iron:25,starmetal:8,adrenaline:1},k=buffMul('loot');for(const q in o)o[q]*=k;lootGive(o);xpGain(profile.beat.maze>1?800:2500);lootCard('You beat the Red Monster!',o,2500);try{sample('celebration-popper',{g:.8});}catch(e){}}
 /* ---- effects: the warning ring, the shock wave, the POW, sounds ---- */
 function bossFrame(o,x,y,z){/* lay a flat thing on the ground (his frame) at x,z, y metres up */const W=bossWorld(x,y,z),L=bossToLocal(W),up=W.clone().normalize();
   o.position.copy(L);_bQ.setFromUnitVectors(_bY,_bA.set(up.dot(BOSS.X),up.dot(BOSS.C),up.dot(BOSS.F)).normalize());o.quaternion.copy(_bQ);}

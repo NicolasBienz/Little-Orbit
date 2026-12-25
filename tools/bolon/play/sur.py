@@ -25,7 +25,7 @@ while n<1100:
     if q['a']=='Shoo!':go('SPICK.g','food',.5,4)
     elif q['d']>1.5:go('SPICK.m.p.clone()','food',max(.9,(q['r'] or 2)-1.0),10,not cake)
     while q['sel']>=0 and json.loads(ev('BRC.on&&BRC.on.x?BRC.on.x.sel:%d'%q['sel']))!=q['sel']:key('KeyQ')
-    face('SPICK.m.p.clone()');h=float(ev('(()=>{const m=SPICK.m,e=camera.position,v=m.m||m.p.clone().addScaledVector(m.p.clone().normalize(),m.h||.6);const d=v.clone().sub(e),u=fp.p,k=d.dot(u);return Math.atan2(k,Math.sqrt(d.lengthSq()-k*k))-fp.pitch})()') or 0);turn(0,-h*57.3)
+    face('(SPICK.m.m||SPICK.m.p).clone()');h=float(ev('(()=>{const m=SPICK.m,e=camera.position,v=m.m||m.p.clone().addScaledVector(m.p.clone().normalize(),m.h||.6);const d=v.clone().sub(e),u=fp.p,k=d.dot(u);return Math.atan2(k,Math.sqrt(d.lengthSq()-k*k))-fp.pitch})()') or 0);turn(0,-h*57.3)
     a=ev('BRC.sel?BRC.sel.a+"|"+BRC.sel.t+(BRC.sel.p.distanceTo(SPICK.m.p)>.3&&!BRC.sel.sur?"!":""):"-"')
     if q['sur'] and sh<7:shot('s%d'%sh);sh+=1
     rc();step(4);b=st();ok=a.split('|')[0]==q['a'] and a[-1]!='!'

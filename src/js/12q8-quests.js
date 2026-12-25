@@ -5,17 +5,22 @@
 const _qr=k=>profile.res[k]||0,_qb=id=>!!(profile.beat&&profile.beat[id]);
 const _qFarm=()=>!!state&&here()==='nhome'&&Object.entries(state.items).some(([k,r])=>!r.bp&&ITEM_BY[r.type]&&earns(ITEM_BY[r.type])&&!farmTheirs(k));
 const _qLot=()=>state&&here()==='nhome'?Object.keys(state.lots).length:0;
-/* walls, a door, a roof, a bed: how many of the four stand on New Home */
-const _qHouse=()=>{if(!state||here()!=='nhome')return 0;const I=Object.values(state.items);return(Object.values(state.walls).filter(w=>!w.bp).length>=4)+(Object.keys(state.doors||{}).length>0)+I.some(r=>r.type==='roof')+I.some(r=>/^bed/.test(r.type));};
+/* walls, a door, a roof, a bed: what of the four is still missing on New Home, and how many stand */
+const _qHM=()=>{if(!state||here()!=='nhome')return['walls','a door','a roof','a bed'];const I=Object.values(state.items),L=[];if(Object.values(state.walls).filter(w=>!w.bp).length<4)L.push('walls');if(!Object.keys(state.doors||{}).length)L.push('a door');if(!I.some(r=>r.type==='roof'))L.push('a roof');if(!I.some(r=>/^bed/.test(r.type)))L.push('a bed');return L;};
+const _qHouse=()=>4-_qHM().length;
+/* the quests that are done in build mode are shown there too, without "B to build" */
+const Q_BUILD=new Set(['lot','house','farm','dn1','dn2']);
 var QUESTS=[
   {id:'axe',on:()=>profile.level<1,done:()=>_qr('axe')>0||profile.level>0,t:'Make an axe',s:'1 stick, 1 small rock, 1 rope (3 leaves) · E to craft',n:()=>[Math.min(1,_qr('sticks'))+Math.min(1,_qr('pebbles'))+Math.min(1,_qr('rope')),3]},
   {id:'wood',on:()=>profile.level<1,done:()=>_qr('wood')>=10||profile.level>0,t:'Chop 10 wood',s:'Swing the axe at a tree',n:()=>[_qr('wood'),10]},
   {id:'boat',on:()=>profile.level<1,done:()=>profile.level>0,t:'Bring your rocket ashore',s:'Get inside · Repairs on its screen · 10 wood'},
   {id:'home',on:()=>profile.level>=1&&!profile.newHome,done:()=>!!profile.newHome,t:'Find a new home',s:'In the rocket: the big button on its screen'},
+  {id:'fly',at:'home',on:()=>!!profile.newHome&&!homeLeft(),done:()=>homeLeft(),t:'Fly to your new home',s:'In the rocket: the big button, then right click the chair to sit down'},
   /* the first house, on New Home */
   {id:'pick',at:'nhome',on:()=>!!profile.newHome&&profile.level<3,done:()=>_qr('pickaxe')>0||_qr('stone')>0||_qLot()>0,t:'Make a pickaxe',s:'1 stick, 2 small rocks, 1 rope · E to craft',n:()=>[Math.min(1,_qr('sticks'))+Math.min(2,_qr('pebbles'))+Math.min(1,_qr('rope')),4]},
+  {id:'eat',at:'nhome',on:()=>!!profile.newHome&&!profile.qAte&&_qr('food')>0&&(profile.needs?.food??100)<60,done:()=>!!profile.qAte||(profile.needs?.food??100)>=60,t:'Eat something',s:'I for your bag · right click the food',end:()=>{profile.qAte=1;}},
   {id:'lot',at:'nhome',on:()=>!!profile.newHome&&(_qr('pickaxe')>0||_qLot()>0),done:()=>_qLot()>0||!!profile.qHouse,t:'Lay out a lot for your house',s:'Break boulders: 10 stone a square · B to build, Structure → Lot',n:()=>[_qr('stone'),90]},
-  {id:'house',at:'nhome',on:()=>!!profile.newHome&&_qLot()>0,done:()=>!!profile.qHouse||_qHouse()>=4,t:'Build your first house',s:'B to build · walls, a door, a roof and a bed',n:()=>[_qHouse(),4],end:()=>{profile.qHouse=1;}},
+  {id:'house',at:'nhome',on:()=>!!profile.newHome&&_qLot()>0,done:()=>!!profile.qHouse||_qHouse()>=4,t:'Build your first house',get s(){return'B to build · still needs '+_qHM().join(', ');},n:()=>[_qHouse(),4],end:()=>{profile.qHouse=1;}},
   {id:'farm',at:'nhome',on:()=>!!profile.newHome&&(!!profile.qHouse||_qr('stone')>0)&&profile.level<3,done:()=>_qFarm()||_qr('food')>5,t:'Start a farm',s:'B to build, House → Farm · it brings food and ₵ by itself'},
   {id:'lv3',on:()=>!!profile.newHome&&profile.level<3,done:()=>profile.level>=3,t:'Repair the rocket to level 3',s:'Wood, stone and food · Repairs on its screen',n:()=>[profile.level,3]},
   {id:'alien',on:()=>profile.level>=3&&!!profile.homeBoom,done:()=>!!profile.alienSaved,t:'Rescue the alien',s:'Fly to the remains of Provisional Home'},
@@ -29,13 +34,13 @@ var QUESTS=[
 var QST={t:0,last:null,tick:{},sig:'',st:null};
 /* creative mode (04c) has only the quests that belong to the world you're standing on: there's no home to look for and nothing to earn */
 const qOn=q=>!(CREATIVE&&q.at!==here())&&q.on();
-function questOpen(){const h=here(),L=[];for(const q of QUESTS){let ok=false;try{ok=!profile.qOff?.[q.id]&&qOn(q)&&!q.done();}catch(e){}if(ok)L.push(q);}return L.sort((a,b)=>(b.at===h)-(a.at===h)).slice(0,2);}
+function questOpen(){const h=here(),L=[];for(const q of QUESTS){let ok=false;try{ok=!profile.qOff?.[q.id]&&qOn(q)&&!q.done()&&(q.at!=='nhome'||h===q.at||homeLeft())&&!(q.id==='lv3'&&!homeLeft());}catch(e){}if(ok)L.push(q);}return L.sort((a,b)=>(b.at===h)-(a.at===h)).slice(0,2);}
 function questTick(dt){QST.t-=dt;if(QST.t>0||!profile||!state)return;QST.t=.5;let el=$('quests');if(!el){el=document.createElement('section');el.id='quests';el.setAttribute('aria-label','Quests');document.body.appendChild(el);}
   const L=questOpen(),ids=L.map(q=>q.id),now=performance.now(),pts=CREATIVE?0:skillPoints();
   /* one that was open and is finished now: ticked for three seconds */
   if(QST.last)for(const id of QST.last)if(!ids.includes(id)&&!QST.tick[id]&&!profile.qOff?.[id]){const q=QUESTS.find(x=>x.id===id);let d=false;try{d=q.done();}catch(e){}if(d){QST.tick[id]=now+3000;if(q.end){q.end();saveProfile();}try{tone(784,784,.1,'triangle',.08);tone(1175,1175,.16,'triangle',.08,.09);}catch(e){}}}
   QST.last=ids;const T=Object.keys(QST.tick).filter(id=>QST.tick[id]>now).map(id=>QUESTS.find(q=>q.id===id));for(const id in QST.tick)if(QST.tick[id]<=now)delete QST.tick[id];
-  const row=(q,ok)=>{const n=!ok&&q.n?q.n():null;return`<li class="${ok?'ok':''}"><i></i><div><b>${esc(q.t)}</b>${ok?'':`<span>${esc(q.s)}</span>`}${n?`<em><u style="width:${Math.min(100,100*n[0]/n[1])}%"></u><small>${fmt(Math.min(n[0],n[1]))} / ${n[1]}</small></em>`:''}</div></li>`;};
+  const row=(q,ok)=>{const n=!ok&&q.n?q.n():null;return`<li class="${ok?'ok':''}"${Q_BUILD.has(q.id)?' data-b="1"':''}><i></i><div><b>${esc(q.t)}</b>${ok?'':`<span>${esc(fp?q.s:q.s.replace(/(^| · )B to build( · |, )/,(m,a)=>a).replace(/^./,c=>c.toUpperCase()))}</span>`}${n?`<em><u style="width:${Math.min(100,100*n[0]/n[1])}%"></u><small>${fmt(Math.min(n[0],n[1]))} / ${n[1]}</small></em>`:''}</div></li>`;};
   const h=PW.chipHTML()/* your job and rank here (12zw) */+(T.length||L.length?`<ul>${T.map(q=>row(q,true)).join('')}${L.slice(0,Math.max(1,(L.m||2)-T.length)).map(q=>row(q)).join('')}</ul>`:'')+(pts>0&&!profile.qOff?._sk?`<p class="qsk"><b>${pts}</b> skill point${pts>1?'s':''} to spend <kbd>K</kbd></p>`:'');
   if(h!==QST.sig){QST.sig=h;el.innerHTML=h;}el.hidden=!h||mapBig;}
 /* ---- the Quests page of the Tab menu: every quest you've come to, each with a switch (off: it isn't shown under the map) ---- */

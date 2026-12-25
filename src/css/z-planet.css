@@ -58,3 +58,7 @@ body.flying #pwMk,body.title #pwMk,body.intro #pwMk,body.alscene #pwMk{display:n
 #dlg.pw #dlgCh button{font:600 18px/1.2 Fredoka,system-ui,sans-serif;border-color:#14112b;box-shadow:0 4px 0 #14112b;border-radius:14px}#dlg.pw #dlgCh button b{background:var(--acc);color:#14112b;box-sizing:border-box;border:2.5px solid #14112b;line-height:19px}#dlg.pw #dlgCh button:hover{background:#ffe9b8}
 /* short answers side by side, long ones under each other: the panel stays low and doesn't hide who's talking */
 #dlg.pw #dlgCh{flex-direction:row;flex-wrap:wrap}#dlg.pw #dlgCh button{flex:1 1 auto}#subScope{position:fixed;inset:0;z-index:3;pointer-events:none;display:none;background:radial-gradient(circle at 50% 50%,transparent 0 37vmin,#14112b 37.6vmin,#0b0a18 48vmin)}#subScope i,#subScope b{position:absolute;background:#14112bb0}#subScope i{left:50%;top:calc(50% - 37vmin);width:2px;height:74vmin;margin-left:-1px}#subScope b{top:50%;left:calc(50% - 37vmin);height:2px;width:74vmin;margin-top:-1px}
+/* nothing over the big map */body.fp:has(#minimap.big) #bpTip{display:none}
+/* while somebody talks nothing lies over their face */body:has(#dlg:not([hidden])) :is(#pinHud,#pwMk,#bpTip){visibility:hidden}
+#dlg.pw #dlgHint{font:600 15px Fredoka,system-ui,sans-serif;color:#14112b}
+/* a line said while you walk: on ink, so it reads over anything */#cine:not(.on) .sb{width:max-content;max-width:min(720px,80vw);background:#14112be6;border-radius:16px;padding:9px 20px 11px;box-sizing:border-box;text-shadow:none}

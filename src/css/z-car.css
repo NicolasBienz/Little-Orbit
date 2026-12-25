@@ -8,7 +8,7 @@ body.incar #carHud.on{display:block}
 #carHud .ky{display:none;position:absolute;right:0;bottom:calc(100% + 12px);gap:12px;white-space:nowrap;background:#fff6e0;border:3px solid #141a2b;border-radius:12px;padding:6px 12px;color:#141a2b;font-size:15px;font-weight:600}
 #carHud .ky span{display:inline-flex;align-items:center;gap:5px}
 #carHud.tip .ky{display:flex}
-body.incar #cross{display:none}
+body.incar #cross,body.incar #hotbar{display:none}
 #carHud .kn,#carHud .gr{contain:strict}
 #carHud .kn{height:24px}
 #carLap{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:6;display:none;align-items:center;gap:14px;padding:7px 18px;background:#fff6e0;border:3px solid #141a2b;border-radius:14px;box-shadow:0 4px 0 #141a2b;color:#141a2b;font:600 16px Fredoka,sans-serif;pointer-events:none;white-space:nowrap}

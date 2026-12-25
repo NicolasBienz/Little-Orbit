@@ -13,6 +13,7 @@
 #walPan .wbd{flex-wrap:wrap;width:189px}
 #walPan button[data-w^="curve"]{width:92px}
 body:has(#inv:not([hidden])) #bpTip{display:none}
+/* somebody is talking to you */body:has(#dlg:not([hidden])) #bpTip{display:none}
 #walPan{max-height:calc(100vh - 340px);overflow-y:auto;scrollbar-width:thin}
 #walPan .wph{display:flex;align-items:center;gap:9px;font-size:14px;line-height:1.15}
 #walPan .wph i{width:44px;height:44px;flex:none;background-size:cover;background-position:center;border-radius:9px;border:2px solid #7ff6ff}
@@ -29,3 +30,5 @@ body:has(#inv:not([hidden])) #bpTip{display:none}
 body:not(.fp):not(.title) #skHud,body.diving #skHud{display:none}/* the connector's panel: what it costs and its buttons always in sight */
 #fillPanel .fillEnd{position:sticky;bottom:-14px;margin:12px -14px -14px;padding:8px 14px 14px;background:#1b2130;border-top:1px solid var(--line)}
 #fillPanel .fillEnd .cost{margin-top:0}#fillPanel .fillEnd .acts2{margin-top:8px}
+/* Provisional Home's end (12h2): the flash and the porthole you watch it from */#boomFx{position:absolute;inset:0;overflow:hidden}#boomFx[hidden]{display:none}#boomFx canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}#boomFx .p{position:absolute;inset:0}#flyV.boom .port{display:none}#flyV.boom .cap{font:600 max(17px,2.3vmin) Fredoka,system-ui;padding:7px 16px;border-radius:14px;background:rgba(20,15,22,.82)}#flyV.boom .cap:empty{display:none}
+#flyV.boom~#toast,body:has(#flyV.boom) #toast{opacity:0!important}

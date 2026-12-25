@@ -109,9 +109,13 @@ RSL.tabs=[['diner','Diner'],['report','Report',report],['regs','Regulars',regs],
 /* ================= how you get one: quests under the map (12q8), from Doña Meche's licence or the first Food skill on ================= */
 {const ALL=[],S=()=>profile.rst&&profile.rst.nhome||null,V=()=>RSL.on&&here()==='nhome'?RSL.V:null,sv_=()=>S()&&S().tot?S().tot.served:0,lab=()=>!!(S()&&S().lot)||here()==='nhome'&&!!rmLot(),can=()=>!!profile.newHome&&(!!(profile.bolM&&profile.bolM.food&&profile.bolM.food.st>=2)||skillHas('fd1')||lab()),lvN=n=>skillHas('fd'+n);
 const Q=(id,t,s,done,n)=>({id,get at(){return lab()||CREATIVE||profile.bolM&&profile.bolM.food&&profile.bolM.food.st>=2||/* a house of his own and a dish he can cook: time for it, before the rocket's next level */!!profile.qHouse&&skillHas('fd1')?'nhome':undefined;},t,get s(){return typeof s==='function'?s():s;},on:()=>can()&&!ALL.slice(0,ALL.findIndex(q=>q.id===id)).some(q=>!q.done()),done,...(n?{n}:{})});
+/* the dish he's nearest to, and what's missing for it, with where it comes from */
+const nearest=()=>{let b=null;const F=S()?RSL.larder(S(),true):profile.res;for(const id of rslMenuAll()){const N=PLATES[id].need,m=Object.keys(N).filter(k=>(F[k]||0)<N[k]);if(!b||m.length<b.m.length)b={id,m};}if(!b||!b.m.length)return'Food in the diner\u2019s fridge, or a dish you cooked';const k=b.m[0];return`${PLATES[b.id].n}: ${b.m.slice(0,3).map(k=>FOOD_ING[k][0].toLowerCase()).join(', ')} · ${FOOD_SRC[k]||''}`;};
+/* a house, a free point and no idea of cooking yet */
+QUESTS.push({id:'dn0',at:'nhome',on:()=>!!profile.newHome&&!!profile.qHouse&&!CREATIVE&&!sv_()&&(skillHas('fd1')||skillPoints()>0),done:()=>skillHas('fd1'),t:'Learn to cook',s:'K · Food level 1, and you can open a diner'});
 ALL.push(Q('dn1','Start a diner','B to build · click the floor of a closed room, then Diner',()=>lab()||sv_()>0),
  Q('dn2','Furnish the diner',()=>V()&&V().miss.length?'B to build · needs '+V().miss.slice(0,3).join(', '):'Worktops, an oven, a washstand, tables and chairs',()=>sv_()>0||!!(V()&&!V().miss.length)),
- Q('dn3','Get something on the menu',()=>lvN(1)?'All it takes for a dish, in your bag or the diner\u2019s fridge':'Skill Food level 1 (K)',()=>sv_()>0||!!(V()&&!V().miss.length&&!V().bare)),
+ Q('dn3','Get something on the menu',()=>lvN(1)?nearest():'Skill Food level 1 (K)',()=>sv_()>0||!!(V()&&!V().miss.length&&!V().bare)),
  Q('dn4','Open the diner','Right click at the till',()=>sv_()>0||!!(S()&&S().open&&V()&&!V().miss.length)),
  Q('dn5','Serve 10 guests','The marks show what to do',()=>sv_()>=10,()=>[Math.min(10,sv_()),10]),
  Q('dn6','Unlock a worker','At the till',()=>!!(S()&&S().unl>0)));QUESTS.push(...ALL);}
