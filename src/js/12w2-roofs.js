@@ -51,7 +51,9 @@ function roofBuild(rec0){const L=[rec0,...(hover&&hover.rec===rec0&&hover.more||
   /* the old flat ceiling tiles under it go */for(const[k,t]of Object.entries(state.floors))if(t.ceil&&t.lot===rec.lot&&(t.l||0)===rec.l-1&&t.i>=f.x0-.1&&t.i<f.x1&&t.j>=f.y0-.1&&t.j<f.y1)delete state.floors[k];
   state.items[key]=rec;}rebuild();commit();toast('Roof built · Customize (top bar) changes its shape, height, curve and tiles',true);}
 /* picking the Roof tool takes you up above the highest walls, if you're still down among them */
-{const s0=setTool;setTool=function(t){const r=s0.apply(this,arguments);if(t==='roof'&&state){let m=-1;for(const w of Object.values(state.walls))m=Math.max(m,w.l||0);if(m>=lvl)setLvl(m+1);}return r;};}
+/* the Roof tool goes up to the storey the roof stands on, and back to where you were as soon as you take something else in hand (a bed bought after the roof belongs downstairs), unless you went to another storey yourself */
+{let back=null;const s0=setTool;setTool=function(t){const r=s0.apply(this,arguments);if(t==='roof'&&state){let m=-1;for(const w of Object.values(state.walls))m=Math.max(m,w.l||0);if(m>=lvl){back={from:lvl,to:m+1,st:state};setLvl(m+1);}}
+ else if(back&&!['pick','look','delete'].includes(t)){if(back.st===state&&lvl===back.to)setLvl(back.from);back=null;}return r;};}
 /* ---- its panel ---- */
 /* the row Wall: only for a roof that makes one */
 function roofWalls(r){if(!roofGables(r).length)return'';const L=WALLS.filter(w=>!w.fence&&(avail(w)||w.id===r.wl));return`<div class="rfS rfWT">Wall</div><div class="rfRow rfWal rfS" id="rfWal" role="group" aria-label="Wall"><button data-rw="" class="${r.wl?'':'on'}">Like the house</button>${L.map(w=>`<button data-rw="${w.id}" class="${w.id===r.wl?'on':''}" title="${esc(w.name)}" aria-label="${esc(w.name)}" style="${esc(w.icon||'')}"></button>`).join('')}</div>`;}
