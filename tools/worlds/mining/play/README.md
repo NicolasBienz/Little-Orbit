@@ -8,6 +8,7 @@ The scripts expect to lie in one folder outside the repo: `mkdir -p /tmp/mplay &
 - `sh $S/lifego.sh` the career bot from landing on (prints ranks, repairs, upgrades with minutes); then `r.sh file $S/more.js` again and again for the later ranks.
 - `sh $S/career.sh` the bot to the last rank, log in `$S/career.log` (half an hour or more).
 - `wet.js` `LOWP(level,below)`, `PUT(level,place)`: into the lava or the lake (after `lv2.js`).
+- `walk.js` `WALKV(ore)`: finds a way over the floor to the nearest vein and walks it with W.
 - `use.js` every spot answers · `cre.js` Creative (load `games.js` first) · `old.js` old saves · `perf.js` speed.
 
 ## Where to pick up
