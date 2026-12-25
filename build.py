@@ -4,11 +4,12 @@
   python3 build.py             the test build, here in the repo: index.html + game.js (endless credits, everything unlocked)
   python3 build.py --release   the game for players, in dist/: the same with every file it needs, ready to upload or wrap in an app
 
-  python3 build.py --artifact  what goes on claude.ai, in dist-artifact/: the test build with models, pictures and sounds in packs (packs/*.json; the biggest pictures and sounds as they are: OWN), as .glb files
+  python3 build.py --artifact  what goes on claude.ai, in dist-artifact/: the test build with models, pictures and sounds in packs (packs/*.json; the biggest pictures and sounds as they are: MOST), as .glb files
                                aren't served there. With --release as well: the same
 
   src/page.html      page markup, with @css / @loader markers     -> index.html
   src/css/*.css      styles (joined in name order)                -> index.html
+  src/unmodel.js     unpacks the models of the online copy, goes in front of the loader there
   src/loader.js      fetches the files below; their list goes in  -> index.html
   src/js/*.js        game code, joined in name order into one module (they share one scope) -> game.js
   models/*.glb       3D models (those listed in models/ORDER)
@@ -21,7 +22,7 @@
   fonts/             *.css is used as it is; any other *.woff2 (variable weight) becomes an @font-face named after the file
   vendor/three/      three.js r160
 """
-import base64, glob, gzip, hashlib, json, os, re, shutil, sys, tempfile
+import base64, glob, gzip, hashlib, json, os, re, shutil, subprocess, sys, tempfile
 here = os.path.dirname(os.path.abspath(__file__))
 p = lambda *a: os.path.join(here, *a)
 read = lambda f: open(f, encoding='utf-8').read()
@@ -29,7 +30,7 @@ rel = lambda f: os.path.relpath(f, here).replace(os.sep, '/')
 stem = lambda f: os.path.splitext(os.path.basename(f))[0]
 release, artifact = '--release' in sys.argv[1:], '--artifact' in sys.argv[1:]
 PACK = 2.5 * 1048576   # bytes of files in a pack, before base85
-OWN = 150   # online the biggest pictures and sounds are files of their own (claude.ai serves .webp and .mp3 as they are, and base85 would make them a quarter bigger); the rest go in packs: at most 256 files in all
+MOST = 250   # files online (claude.ai takes 256 at once). As many of the biggest pictures and sounds as fit are files of their own (claude.ai serves .webp and .mp3 as they are, and base85 would make them a quarter bigger); the rest go in packs
 
 
 def zipped(raw):
@@ -49,6 +50,22 @@ def zipped(raw):
         f.write(z)
     os.replace(f.name, kept)
     return z
+
+
+def packed_models(fs):
+    """{file: (packed bytes, size as the game gets it)}: models with their numbers in a better order (tools/packmodel.mjs, a quarter smaller once zipped; it checks that each comes back the same). Kept in the temp folder.
+    Without node or its packages (tools/setup.sh): nothing, and they are only zipped"""
+    how = hashlib.sha1(b''.join(open(p(f), 'rb').read() for f in ('src/unmodel.js', 'tools/packmodel.mjs'))).hexdigest()[:12]
+    kept = os.path.join(tempfile.gettempdir(), 'little-orbit-models', how)
+    name = {f: os.path.join(kept, hashlib.sha1(open(f, 'rb').read()).hexdigest()) for f in fs}
+    todo = [f for f in fs if not os.path.exists(name[f] + '.json')]
+    if todo:
+        if not shutil.which('node') or not os.path.isdir(p('tools/node_modules/meshoptimizer')):
+            print('build: models only zipped, about 6 MiB bigger: node or its packages are missing (sh tools/setup.sh)')
+            return {}
+        if subprocess.run(['node', p('tools/packmodel.mjs'), kept, *todo]).returncode:
+            sys.exit('build: a model could not be packed')
+    return {f: (open(name[f] + '.bin', 'rb').read(), json.loads(read(name[f] + '.json'))['size']) for f in fs}
 
 
 def cut_out(im, holes):
@@ -224,7 +241,9 @@ packs = {}
 if artifact:
     n = size = 0
     last = None
-    own = set(sorted((k for k in files if files[k][0].endswith(('.webp', '.mp3'))), key=lambda k: (-files[k][1], k))[:OWN])
+    small = packed_models([p(f) for f, _ in files.values() if f.endswith('.glb')])
+    beside = len([f for d in ('vendor', 'fonts') for f in glob.glob(p(d, '**'), recursive=True) if os.path.isfile(f) and not f.endswith('.css')]) + len(glob.glob(p('sounds', 'LICENSE*'))) + 26   # 26: the page, the code and room for the packs
+    own = set(sorted((k for k in files if files[k][0].endswith(('.webp', '.mp3'))), key=lambda k: (-files[k][1], k))[:MOST - beside])
     for k, (f, b) in files.items():
         if k in own:
             continue
@@ -232,13 +251,15 @@ if artifact:
         raw = open(p(f), 'rb').read()
         z = f.endswith('.glb')   # models get a quarter smaller; loader.js unzips them
         if z:
+            if p(f) in small:
+                raw, b = small[p(f)]
             raw = zipped(raw)
         zb = len(raw)
         if last and (kind != last or size + zb > (PACK / 3 if kind == 'floor' else PACK)):
             n, size = n + 1, 0
         last, size, name = kind, size + zb, f'packs/{n}.json'
         packs.setdefault(name, {})[k] = base64.b85encode(raw).decode()
-        files[k] = [name, b, 2 if z else 1]
+        files[k] = [name, b, (3 if p(f) in small else 2) if z else 1]
 
 fontcss = ''.join(read(f) for f in sorted(glob.glob(p('fonts', '*.css'))))
 fonts = sorted(glob.glob(p('fonts', '*.woff2')))
@@ -263,6 +284,7 @@ def put(s, old, new):
 
 
 loader = put(loader, '/*@list*/{}/*list@*/', json.dumps(files, separators=(',', ':')))
+loader = put(loader, '/*@unmodel*/', slim(read(p('src/unmodel.js'))) if artifact else '')
 page = put(put(read(p('src/page.html')), '<!--@css-->', '<style>\n' + css + '</style>'), '<!--@loader-->', loader)
 out = p('dist-artifact') if artifact else p('dist') if release else here
 if out != here:
