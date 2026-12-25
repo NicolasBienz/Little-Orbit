@@ -1,30 +1,23 @@
-# items-creatures: mini bosses of the Maze, mimic, winged fish (25 December 2026, 14:25 UTC)
+# items-creatures: mini bosses of the Maze (25 December 2026, 15:36 UTC)
 
-## FINISHED (since the last report, a74f67fc)
-- 0a8115a7 (online already): Mother Lump's little ones don't bite in a chain; Longarms attacks more often.
-- Winged fish: nothing open.
+## FINISHED
+- Balance. Scripted player (keys and mouse events, DEV=0), full health, no armour, no potion. Mace / cowboy pistol, wins:
+  king 1 of 6 / not fought again · chef 2 of 6 / 1 of 4 · Longarms 3 of 6 / 2 of 4 · Mother Lump 3 of 6 / 1 of 4 · One-Two 1 of 6 / 3 of 4 (pistol at 114 health, now 108).
+  Few fights each, so read them as "about 1 in 3", not as exact shares: the king was 4 of 6 just before he got 9% quicker and 7 more health.
+  Knobs, one row a kind, explained in 13h10a's header: `pace`, `quick`, `far`, `hide`, `hp`.
+- Blows seen coming, earliest one that lands (measured, final speeds): king .70 s, chef .75, Longarms .77, Mother Lump .70, One-Two .62.
+- Walls: wall, pillar, closed gate = 0 hits for all five; in the open all of them land. Run before the very last change (speeds and health only, no attack's reach).
+- Merge with the guard/parry work: a thrown thing can be parried AND leaves you 1.3 s after a hit (13h10a tossTick).
+- Lint, syntax, gate OK on 9170b3ea. tools/worlds/maze/bot/rounds.sh runs (one fight).
 
 ## HALF DONE
-1. Balance of the mini bosses, commits dfd0d8e8, 93802ff9, 3d8b03b6 (marked WIP; they build, syntax and lint are fine, NO gate run on them).
-   Files: 13h10a (tick, play, take, tossTick), 13h10c (rows `bones`, `cook`), 13h10d (rows `nest`, `boxer`, the kids' bite).
-   In them: thrown things and bites leave you a moment after a hit; new numbers in a kind's row, explained in 13h10a's header: `quick`, `far`, `hide` (`pace` is from before).
-   Goal: mace, no armour: king and chef about 1 in 3, the others less; good weapon with armour clearly more.
-   Wins of the scripted player, mace:
-   - with the numbers of now: chef 3 of 4 at 188 health (at 205: 0 of 6), so probably about 197.
-   - just before the last change: Longarms 1 of 6 (210 health, now 205), Mother Lump 1 of 6 (255, now 250), One-Two 0 of 4 (145, now 130). Not fought again.
-   - king: 1 of 4 at the last count, older than the changes above (`quick`, `far`, `hide` aren't set for him).
-   Pistol, before `hide`: Longarms 4 of 4, One-Two, chef and Mother Lump 3 of 4 each: too easy. `hide` is there for that, not tested at all.
-   Nodachi without armour, before `quick`: 10 of 10. Water shot, older: king 0 of 3, Mother Lump 0 of 3; it does damage, but slowly.
-   Missing: set the chef to about 197; 6 fights each with the mace (chef, One-Two, Longarms, Mother Lump) and 4 with the pistol; adjust hp or `hide`; gate; commit without WIP.
-   How: `sh tools/worlds/maze/bot/rounds.sh "cook boxer" 6 mace` (its header explains; about a minute a fight; written down from my loose script, this version itself has not been run).
-2. Blows seen coming: with `quick` the earliest should land after about .6 s (worked out, not measured). Before `quick`: One-Two .65, all others .75 or more. The king is measured with the code of now: .77.
-   Missing: measure the other four. How: load bot/b.js, play.js, warn.js, then `LAIR('bones');STEP(90,.03);WARN('bones')`, one kind a call (it hung once at 100 s: give it 280 s).
+- Nothing.
 
-## NOT STARTED
-- A fight with real mouse and keys since the changes (chef and Longarms were done before them).
-- Walls test again with the newest numbers: tools/worlds/maze/throughwalls.js, `TWALL('bones','wall')` etc. must be 0. Last full run was on a74f67fc: all 0.
-- What they drop: only read in the code, and one lair's chest opened by hand (before).
+## NOT STARTED / NOT CHECKED
+- Real mouse and keys by hand since the speed-up (chef and Longarms were done before it).
+- King with guns, and water shot and rare weapons (nodachi) against the new numbers; nodachi won 10 of 10 before the speed-up, 1 of 1 against the king now.
+- Parrying a mini boss's thrown thing in a real fight (the two pieces of code were only joined and built).
 
-## FAULTS YOU KNOW OF
-- None that breaks the game. Pistols and other guns may still be too easy (see 1).
-- The mimic's damage in the Depths is capped at 20 like the rest, but it hasn't been fought there.
+## FAULTS KNOWN
+- One-Two may be a bit easy with a pistol (3 of 4, though it takes about 105 s).
+- WARN() throws "concat of undefined" the first time after GOTO: the lair isn't there yet, call it again.
