@@ -20,5 +20,10 @@
   Pip rank 1 127, rank 8 1,390 with pipRate 10^ (planned) → base 4 now, which works out at about 820 for a player who never fails.
   Bolon, five stars, without the time between shifts: dishwasher 124 / 541 / 1,177, cook 125 / 416 / 1,031, porter 143 / 646 / 1,438 at levels 0 / 3 / 5.
   Mining with contracts at 40 %: ranks 1 to 3 173, rank 5 141, rank 8 286 → so 40 % only at rank 1, rising to 140 % at rank 10. After that: ranks 1 to 4 212, rank 8 460 (the test player only digs near the lift; somebody who goes for gold and gems gets more).
+  Pip rank 8 after the cut: 530 a minute.
+  Mecharis (econ.js, sold only): 140 / 242 / 356 / 870 at ranks 1 / 3 / 6 / 10; a full market pays 40 % of what it did from rank 3 on (before that 1,425 at the top, 677 at rank 6).
+  War Zone: 914 at the start and 1,330 to 1,950 at rank 8 → contracts at .7 of `fair` (was 1.5), beaten soldiers at .4. After that, without one-time prizes: 170 + 124 in goods at ranks 1 to 4, 610 + 124 at rank 8.
+  Maze ranks 1 to 2: 177. Its rank 8 can't be measured with a player who has none of the upgrades.
+  Lumbra ranks 1 to 3: 570 + 194, nearly all of it one-time prizes of the story.
 - Fusion core comes out at 7,000 by the rule (8,400 planned).
-- Not built: grades for farm ingredients (jobs pay in cash instead). Not measured: Maze, War Zone, Atlantis, Lumbra, Inkwell, the city, a whole business over hours.
+- Not built: grades for farm ingredients (jobs pay in cash instead). Not measured: the Maze at high ranks, Lumbra after its story, Atlantis, Inkwell, the city, a whole business over hours.

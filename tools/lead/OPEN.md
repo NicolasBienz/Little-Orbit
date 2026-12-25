@@ -7,10 +7,10 @@ When a line is done: take it out here, and out of the branch's own file.
 
 ## Now (25 Dec, 23:15 UTC): artifact 1798240422-80a1 holds the economy, computers, robots at home, tools and house things made of parts
 Not checked yet, first in line:
-- Economy: Maze, War Zone, Atlantis, Lumbra, Inkwell, the city and a whole business over hours not measured; Pip rank 8 not measured again after the cut (reckoned 820, goal 600); mine at ranks 9 and 10; crafting menu and price label under the build belt by eye; small window; older saves than d6bd462 and a Creative save.
-- Computers: checked by mouse in all styles and views (25 Dec). Left: the desk's hold switch and planner with a running factory, small window.
-- Parts as payment: blueprint paste, doors, Creative. Robots: flight home, copying a lot, big machines. Tools: sounds, real mouse, avatars; both drill upgrades give 36 %. (Elevator and reactor: ok in bm.py; the elevator was BAD only while its model was still being made. bm.py needs parts in the bag.)
-- Belts: t25, t28 corrected but not run again; compact panel; blueprint paste of a turned belt.
+- Economy: not measured yet: the Maze at high ranks, Lumbra after its story, Atlantis, Inkwell, the city, a whole business over hours, the mine at ranks 9 and 10 (tools/economy/PLAN.md). Older saves than d6bd462 and a Creative save.
+- Computers: checked by mouse in all styles and views, planner and market too. Left: small window.
+- Parts as payment: blueprint ok (structure.py blueparts); left: Creative. Robots: big machines ok; left: a real flight home, copying a lot. Tools: sounds, real mouse, avatars; both drill upgrades give 36 %. (Elevator and reactor: ok in bm.py; the elevator was BAD only while its model was still being made. bm.py needs parts in the bag.)
+- Belts: all.sh right everywhere (25 Dec); left: compact panel; blueprint paste of a turned belt.
 
 ## Running now
 
