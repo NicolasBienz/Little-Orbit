@@ -22,3 +22,9 @@ What we learned: `d` on the key where the blow lands (or the blade slaps with it
 A stroke against the real enemies, on film: load `tools/weapons/world.js`, land on the Maze or the War Zone, then `sh tools/items/pic.sh "WFILM('taser','heavy',{to:1.4,m:3.2})" /tmp/a.jpg` (its header has the options). Sounds of the taser and the whip: `python3 tools/weapons/sounds.py`.
 
 Two traps: `GOTO("maze",{fresh:1})` keeps the monsters you beat, so reload the page before each long fight there. Some hundred drawn frames in one call choke the test browser whatever the weapon: draw every sixth or none.
+
+## Aim, real enemies, the rack at home
+
+    tools/weapons/high.js   HIGH(id,{tp:1}) which strokes reach a dummy at each height you look at · WALLHIT(id,{n:8}) monsters running on the Maze's walls · VS(id, E=>yes, {secs,walk:1,tp:1}) a real fight: strokes, blows, damage, KOs
+                            (soldiers: E=>E.E&&!E.E.dead with walk:1, they step back · a mini boss in its own room: E=>E.grp===boss)
+    tools/weapons/rack.js   RACK() all racks and stands on the test lot, filled (after tools/items/lot.js) · RACKSEE()
