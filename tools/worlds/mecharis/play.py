@@ -88,7 +88,9 @@ def pick(shelf,thing):
             continue
         if not L['b']:css('#beltBack');wait(.8)
         elif 'Factory' not in L['p']:css('#tabs [data-tab="factory"]',0) or click(480,473);wait(.8)
-        else:M.move(640,600);M.wheel(0,300);wait(.8)
+        else:
+            a,b=(1000,500) if tries%4<2 else (300,1000)
+            M.move(a,600);M.down();go({'talk':1},.1);M.move((a+b)/2,600);go({'talk':1},.1);M.move(b,600);go({'talk':1},.1);M.up();wait(1)
     say(f'{T/60:5.1f}m NOT IN THE MENU: {thing} (sees {L})');shot(f'menu{int(T)}');return False
 def px(i,j):
     """where a tile is on the page; behind the menus or off the page: moves the view there first"""
