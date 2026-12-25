@@ -121,7 +121,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
 /* what goes with a camera: the sun over the place you look at (focus), the colour of the sky, the stars (scenes with their own camera call it too) */
 function camSky(focus,cf){skyUpdate();
   /* ceilings: always there when you walk around; in the editor only for levels below the one you're looking into */
-  for(const o of objs.floors.values())if(o.userData.ceil)o.visible=fp&&!LOTCAM.on?true:o.userData.l<lvl;
+  for(const o of objs.floors.values())if(o.userData.ceil)o.visible=fp&&!LOTCAM.on?!o.userData.hzOff:o.userData.l<lvl;
   /* real sunlight from the sun; a soft cool fill from the opposite side so the night side stays playable */
   sun.position.copy(focus).addScaledVector(sunDir,60);sun.target.position.copy(focus);
   rim.position.copy(focus).addScaledVector(sunDir,-40).addScaledVector(cf,25);rim.target.position.copy(focus);
@@ -207,7 +207,9 @@ function pickEdge(){let b=null;const O=ray.ray.origin,D=ray.ray.direction,g=grou
 /* the upright side of a lowered or raised tile, nearer than max: counts as the tile at its foot, right at that side (the picks are flat, so the mouse went between them) */
 function pickSide(max){let b=null;const O=ray.ray.origin,D=ray.ray.direction;for(const[lot,F]of LF){if(!F.hs)continue;let lo=0,hi=0;for(const v of Object.values(F.hs)){lo=Math.min(lo,v);hi=Math.max(hi,v);}const h0=O.dot(F.c)-(R-(F.s||0)),dh=D.dot(F.c);if(dh>-1e-4)continue;const x0=O.dot(F.ex)/T+F.w/2,dx=D.dot(F.ex)/T,y0=O.dot(F.ez)/T+F.h/2,dy=D.dot(F.ez)/T,t1=Math.min((lo-h0)/dh,max);let i=null,j=null;
   for(let t=Math.max(0,(hi+.05-h0)/dh);t<=t1;t+=.04){const u=Math.floor(x0+dx*t),v=Math.floor(y0+dy*t),y=h0+dh*t,inn=u>=0&&v>=0&&u<F.w&&v<F.h;if(inn&&y<lvH(F,u,v)-.03){if(i!=null&&(u!==i||v!==j)&&t<(b?b.t:max)-.05)b={t,lot,F,gi:cl(x0+dx*t,i+.02,i+.98),gj:cl(y0+dy*t,j+.02,j+.98)};break;}if(inn){i=u;j=v;}else i=null;}}return b;}
-function pickObj(list,maxD=Infinity){const gT=Math.min(groundT()+.3,maxD),S=fp||!list.includes(groups.items)?null:softAt(gT);for(const h of ray.intersectObjects(list,true)){if(h.distance>gT)break;if(S&&S.d<h.distance)return S.o;let a=h.object;while(a&&!a.userData.kind)a=a.parent;if(a&&a.userData.l===lvl)return a;}return S?S.o:null;}
+/* in the raised view on a lot the ray starts behind you (aimCenter): there the reach counts from your own eyes */
+const reachFar=m=>fp&&LOTCAM.on&&m<30?m+2.6:m,reachOk=(h,m)=>!(fp&&LOTCAM.on&&m<30)||h.point.distanceTo(tpEye)<=m;
+function pickObj(list,maxD=Infinity){const gT=Math.min(groundT()+.3,reachFar(maxD)),S=fp||!list.includes(groups.items)?null:softAt(gT);for(const h of ray.intersectObjects(list,true)){if(h.distance>gT)break;if(!reachOk(h,maxD))continue;if(S&&S.d<h.distance)return S.o;let a=h.object;while(a&&!a.userData.kind)a=a.parent;if(a&&a.userData.l===lvl)return a;}return S?S.o:null;}
 /* things with gaps in them (blades of grass, pots on a rail): while building, a click between the blades means the thing too. type → how much of its box counts sideways */
 const SOFT_HIT={plgrass:.72,plherb:1,plhang:.8},softB=new WeakMap(),_shR=new THREE.Ray(),_shM=new THREE.Matrix4(),_shP=new V3();
 function softAt(gT){let b=null;for(const k in state.items){const rec=state.items[k],w=SOFT_HIT[rec.type];if(!w||(rec.l||0)!==lvl)continue;const o=objs.items.get(k);if(!o||!o.visible)continue;let q=softB.get(o);if(!q||q.n!==o.children.length){o.updateMatrixWorld(true);const inv=_shM.copy(o.matrixWorld).invert(),B=new THREE.Box3(),m4=new THREE.Matrix4();
@@ -262,7 +264,7 @@ function updateHover(){if(drag?.type==='pipe')return;
       const C=selContents(S);setHint(`${Math.max(1,Math.round(S.x1-S.x0))} × ${Math.max(1,Math.round(S.y1-S.y0))} m · ${C.lots.length} lot${C.lots.length===1?'':'s'} · ${C.items.length} thing${C.items.length===1?'':'s'} selected`);return;}
     selBoxShow(selArea);if(selArea)foot.visible=false;else if(dir){freeFrame(foot,dir,basisAt(dir)[0],.05);foot.scale.setScalar(.6);foot.visible=true;}else foot.visible=false;return;}
   selBox.visible=false;
-  if(tool==='paste'){hl.visible=marker.visible=foot.visible=false;const dir=lvl?null:pickSphere();if(!clip||!dir){hideAll();hover=null;return;}
+  if(tool==='paste'){hl.visible=marker.visible=foot.visible=false;const dir=lvl?null:pickSphere();if(!clip||!dir){hideAll();hover=null;return;}if(!modelsHand(clip.items.map(i=>i.type))){clearGhost();hideAll();hover=null;hoverKey='~';return;}
     const k='P'+dir.toArray().map(x=>x.toFixed(3))+pasteRot;if(k===hoverKey)return;hoverKey=k;const plan=clipPlan(dir,pasteRot);hover={plan};
     clearGhost();const gm=plan.bad?ghostBad:ghostOk;for(const L of plan.lots){const g=slab(prepLot(L.rec),.06,gm,gm);g.userData.disp=1;ghost.add(g);}
     for(const it of plan.items){const def=ITEM_BY[it.type];if(!def)continue;const o=ghostReal(def.make(it),!!plan.bad);freeFrame(o,it.p,it.f,.02);ghost.add(o);}
@@ -274,7 +276,7 @@ function updateHover(){if(drag?.type==='pipe')return;
       const k='w'+drag.ci+','+drag.cj+wallStyle+wszKey();if(k===hoverKey)return;hoverKey=k;clearGhost();
       const path=wallPath(drag);let n=0,bad=0;const GW=drag.gw||(drag.gw=new Map());/* pieces made during this drag, shown again instead of made again */
       for(const s of path){const o=wallRec(s),q=wszOn(s),ok=drag.out?null:o?wallJoin(o,q):supported(q);if(ok)n++;else if(!o)bad++;const gr={...(ok&&o?ok:q),style:wallStyle},gk=JSON.stringify(gr)+!!ok;let gw=GW.get(gk);if(!gw)GW.set(gk,gw=makeWall(gr,ok?null:ghostBad));ghost.add(gw);}
-      placeMarker(P.F,...(drag.end||[drag.ci,drag.cj]));{const wd=wallStyle==='log'&&n&&!CREATIVE?wallWood(path.map(s=>({...wszOn(s),style:'log'}))):0,no=wd>matHave('wood');walTag(drag.out?'Over the edge':bad&&!n?'Nothing below':wd?`${n} · ${wd} wood`:`${n}${CREATIVE?'':' · Free'}`,drag.out||bad||no);}setHint(`${n} wall${n===1?'':'s'}`+(wallStyle==='log'&&n&&!CREATIVE?` · ${wallWood(path.map(s=>({...s,style:'log'})))} wood (you have ${matHave('wood')})`:'')+(drag.out?' · over the edge of the lot':bad?` · ${bad} need support below`:'')+(WSZ.curve?' · mouse wheel bends it, R turns it over':''));
+      placeMarker(P.F,...(drag.end||[drag.ci,drag.cj]));{const wd=wallStyle==='log'&&n&&!CREATIVE?wallWood(path.map(s=>({...wszOn(s),style:'log'}))):0,no=wd>matHave('wood');walTag(drag.out?'Over the edge':bad&&!n?'Nothing below':wd?`${n} · ${wd} wood`:`${n}${CREATIVE?'':' · Free'}`,drag.out||bad||no);}setHint(`${n} wall${n===1?'':'s'}`+(wallStyle==='log'&&n&&!CREATIVE?` · ${wallWood(path.map(s=>({...s,style:'log'})))} wood (you have ${matHave('wood')})`:'')+(drag.out?' · over the edge of the lot':bad?` · ${bad} need support below`:'')+(WSZ.curve===1?' · mouse wheel bends it, R turns it over':''));
     }else{if(!P){hideAll();return;}const[ci,cj]=wallPt(P),k='c'+P.lot+ci+','+cj;if(k!==hoverKey){hoverKey=k;clearGhost();placeMarker(P.F,ci,cj);}}
     return;
   }
@@ -302,6 +304,7 @@ function updateHover(){if(drag?.type==='pipe')return;
   if(tool==='item'){
     const def=ITEM_BY[itemType];if(def?.line&&!moving){btHover(P);return;}const poor=moving?moving.copy>0&&state.credits<moving.copy:stored(itemType)<=0&&state.credits<(def?.price||0);
     /* the look it will have (12w8b) */const lkq=def?.sty?(moving?(moving.rec.lk?{lk:moving.rec.lk}:{}):styNew(def)):{},lkK=(lkq.lk?JSON.stringify(lkq.lk):'')+(lookTake(itemType)?JSON.stringify(STY.take):'');
+    /* its model is still on its way (02) */if(!modelsHand([itemType])){clearGhost();hideAll();hover=null;hoverKey='~';return;}
     /* its shape is still being made: the ghost waits (12w8b2) */if(def?.sty){const q=moving?moving.rec:{...styNew(def),sz:lookSz(itemType),...(P?{lot:P.lot}:{})};if(!styReady(q,0)){STY.hand=styPKey(def,styLook(def,q),q);hover=null;return;}}
     /* what hangs on a wall (12w-lot-grid) */if(def?.wall&&hangHover(def,P,lkq,lkK,poor))return;
     if(P){const r4=Math.round(rot/2)%4,rq=def.stairs?r4:(rot/2)%4,sz=moving?moving.rec.sz||1:lookSz(itemType);
@@ -386,7 +389,7 @@ function wallRunPlan(d){const r=d.r,g=gridAt(r.lot);if(!g)return d.plan;const F=
   let bad=out?'lot':'';for(const g2 of segs){const k=segKey(g2);if(!old.has(k)&&(state.walls[k]||!supported(g2)))bad=bad||(state.walls[k]?'wall':'support');}
   if(!bad)for(const k of old)if(!segs.some(g2=>segKey(g2)===k)){const w=state.walls[k];if(w&&state.walls[wk(w.lot,w.i,w.j,w.d,(w.l||0)+1)])bad='above';}
   return{line,a,b,segs,bad,same:line===r.line&&a===r.a&&b===r.b};}
-function showWallRunPlan(d){const P=d.plan=wallRunPlan(d),k='wr'+P.line+','+P.a+','+P.b;if(k===hoverKey)return;hoverKey=k;clearGhost();const style=state.walls[segKey(runSegs(d.r)[0])]?.style||wallStyle;
+function showWallRunPlan(d){const P=d.plan=wallRunPlan(d),k='wr'+P.line+','+P.a+','+P.b;if(k===hoverKey)return;hoverKey=k;clearGhost();wallsHide(P.box?null:runSegs(d.r).map(segKey),P.segs.map(segKey));const style=state.walls[segKey(runSegs(d.r)[0])]?.style||wallStyle;
   for(const g2 of P.segs){const gw=makeWall({...g2,style},P.bad?ghostBad:null);gw.userData.disp=1;ghost.add(gw);}
   const n=P.b-P.a,o=d.r.b-d.r.a;setHint(P.bad==='lot'?'Walls can only go where there is lot · make the lot bigger first':P.bad==='wall'?'Another wall is in the way':P.bad==='support'?'Walls up here need a wall below them or a floor to stand on':P.bad==='above'?'There is a wall on top of this one':
     d.mode==='box'?(P.same?'':`Room ${P.b-P.a} × ${P.depth||0}`):d.mode==='move'?'Sliding the wall · let go to place it':`${n} segment${n===1?'':'s'}`+(n>o?` · ${n-o} new piece${n-o===1?'':'s'}`:n<o?` · ${o-n} removed`:''));}
@@ -404,7 +407,7 @@ function applyWallRun(d){const P=d.plan;if(!P||P.same)return;if(P.bad){toast(P.b
   {const g0=P.segs[0]||oldSegs[0];if(g0?.lot){const n=autoRoof([g0.lot],g0.l||0);if(n)toast(`Room closed · ${n} floor tile${n>1?'s':''} added on top`,true);}}
   doorsFix();houseRedo();commit();renderTray();}
 /* like the Sims: when walls close a room, the room gets a floor on the level above  */
-function roomTris(lot,l){const ck='t'+lot+'|'+l;if(roomCache.has(ck))return roomCache.get(ck);const F=LF.get(lot),rooms=new Set();if(!F)return rooms;const W=new Set();for(const w of Object.values(state.walls))if(w.lot===lot&&(w.l||0)===l&&wallShut(w))W.add((w.d||0)+'|'+w.i+'|'+w.j);
+function roomTris(lot,l){const ck='t'+lot+'|'+l;if(roomCache.has(ck))return roomCache.get(ck);const F=LF.get(lot),rooms=new Set();rooms.id=new Map();/* which room a quarter is in */if(!F)return rooms;const W=new Set();for(const w of Object.values(state.walls))if(w.lot===lot&&(w.l||0)===l&&wallShut(w))W.add((w.d||0)+'|'+w.i+'|'+w.j);
   /* every tile as four triangles (0 top, 1 right, 2 bottom, 3 left), so a diagonal wall can split it. Fill outwards from each: what never reaches the lot's edge is a room */
   const seen=new Uint8Array(F.w*F.h*4),CV=curvesAt(lot,l);
   for(let s0=0;s0<seen.length;s0++){if(seen[s0])continue;const q=[s0],cells=[];seen[s0]=1;let open=false;const goN=n=>{if(!seen[n]){seen[n]=1;q.push(n);}};
@@ -414,18 +417,19 @@ function roomTris(lot,l){const ck='t'+lot+'|'+l;if(roomCache.has(ck))return room
       if(!a)go(c*4+3-t);if(!b)go(c*4+(t^1));
       const[di,dj,key]=t===0?[0,-1,'0|'+i+'|'+j]:t===1?[1,0,'1|'+(i+1)+'|'+j]:t===2?[0,1,'0|'+i+'|'+(j+1)]:[-1,0,'1|'+i+'|'+j];if(W.has(key))continue;const ni=i+di,nj=j+dj;
       if(ni<0||nj<0||ni>=F.w||nj>=F.h){open=true;continue;}go((nj*F.w+ni)*4+((t+2)&3));}
-    if(!open)for(const c of cells)rooms.add(c);}
+    if(!open)for(const c of cells){rooms.add(c);rooms.id.set(c,s0);}}
   roomCache.set(ck,rooms);return rooms;}
 function roomCells(lot,l){const S=new Set([...roomTris(lot,l)].map(c=>c.slice(0,c.lastIndexOf(','))));cvCells(lot,l,S);return[...S].map(c=>c.split(',').map(Number));}
-function autoRoof(lots,l){if(l+1>=maxLv())return 0;let n=0;roomCache=new Map();
-  for(const lot of lots)for(const[i,j]of roomCells(lot,l)){const key=fk(lot,i,j,l+1);if(state.floors[key]||isStair(state.items[fk(lot,i,j,l)]))continue;
+/* only: just these tiles (Set of 'i,j'). A room set higher or open (13n5f0) gets no floor over it */
+function autoRoof(lots,l,only){if(l+1>=maxLv())return 0;let n=0;roomCache=new Map();
+  for(const lot of lots)for(const[i,j]of rmCeil(lot,l)){const key=fk(lot,i,j,l+1);if(only&&!only.has(i+','+j)||state.floors[key]||isStair(state.items[fk(lot,i,j,l)]))continue;
     const f={lot,i,j,l:l+1,style:'oak'};f.bp=bpNew('floors',f);state.floors[key]=f;n++;}
   return n;}
 function finishDrag(){
   const d=drag;drag=null;if(!d)return;
   if(d.type==='select'){selArea=selRect(d.B,d.b);selBoxShow(selArea);openSelPop();setHint();return;}
   if(d.type==='wall'){
-    wallBuild(d);WSZ.man=0;
+    if(d.rm&&d.ci===d.si&&d.cj===d.sj)roomPaint(d.rm);else wallBuild(d);WSZ.man=0;
   }else if(d.type==='level'){lvApply(d);hoverKey='~';
   }else if(d.type==='roof'){const h=hover?.rec;if(h){if(hover.bad)toast('You can only build on your own lot');else roofBuild(h);}hoverKey='~';
   }else if(d.type==='floor'){

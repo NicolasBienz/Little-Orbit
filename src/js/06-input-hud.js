@@ -57,7 +57,8 @@ canvas.addEventListener('pointerdown',e=>{
   if(tool==='paste'){if(!hover?.plan)return;if(hover.plan.bad)return toast(hover.plan.bad==='lock'?`Not unlocked yet: ${clipLocked(clip).slice(0,3).join(', ')}`:hover.plan.bad==='money'?`You need ${clipTxt()} for this`:'Not enough open, dry ground here');applyPaste(hover.plan);hoverKey='~';return;}
   /* the level above the top storey is only for roofs */if(lvl>=maxLv()&&(['wall','floor','door','window','skybridge','connect'].includes(tool)||(tool==='item'&&!ITEM_BY[itemType]?.roof&&!ITEM_BY[itemType]?.chim)))return toast('Only a roof goes up here · go down a level to build');
   const P=pickLot()||(tool==='wall'?pickLotEdge():null)||(tool==='wall'?pickEdge():null);
-  if(tool==='wall'){if(!P)return toast(`${isFence({style:wallStyle})?'Fences':'Walls'} go on a lot · lay one with the Lot tool`);{const q=wallPt(P);drag={type:'wall',lot:P.lot,si:q[0],sj:q[1]};}drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
+  if(tool==='wall'&&EASE.rm&&EASE.rm.sh)return roomPaint(EASE.rm);
+  if(tool==='wall'){if(!P)return toast(`${isFence({style:wallStyle})?'Fences':'Walls'} go on a lot · lay one with the Lot tool`);{const q=wallPt(P);drag={type:'wall',lot:P.lot,si:q[0],sj:q[1],rm:EASE.rm};}drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
   else if(tool==='level'){lvDown(P);}
   else if(tool==='roof'){if(!P)return toast('Roofs go on a lot · point at a building');drag={type:'roof',lot:P.lot,si:cl(Math.floor(P.gi),0,P.F.w-1),sj:cl(Math.floor(P.gj),0,P.F.h-1)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
   else if(tool==='floor'){if(!P)return toast('Floors go on a lot · lay one with the Lot tool');drag={type:'floor',lot:P.lot,si:cl(Math.floor(P.gi),0,P.F.w-1),sj:cl(Math.floor(P.gj),0,P.F.h-1)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
@@ -130,7 +131,7 @@ canvas.addEventListener('pointerup',e=>{
      that 45° (and it stays selected); anywhere else it puts the tool back */
   if(drag?.type==='cam'&&drag.btn===2&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5&&tool!=='look'){drag=null;
     if(rotSel){const k=rotSel.key;rotSel=null;aim({x:e.clientX,y:e.clientY});const o=clickable();if(o&&o.userData.kind==='items'&&o.userData.key===k){const nk=rotateItem(k);const o2=objs.items.get(nk||k);if(o2)openPop(o2,e.clientX,e.clientY);return;}}if(tool==='item'){if(btBack()||pipeOut())return;rot=(rot+(ITEM_BY[itemType]?.stairs||ITEM_BY[itemType]?.quarter?2:1))%8;hoverKey='~';updateHover();return;}   /* 45° a turn (stairs 90°) */setTool('look');return;}
-  if(drag?.type==='wallrun'){const d=drag;drag=null;canvas.style.cursor='';clearGhost();hoverKey='~';setHint();if(d.moved){applyWallRun(d);const s=d.plan&&!d.plan.bad&&d.plan.segs[0];if(s&&state.walls[segKey(s)])selectWall(segKey(s));else if(selWall)showWallSel();}
+  if(drag?.type==='wallrun'){const d=drag;drag=null;wallsHide();canvas.style.cursor='';clearGhost();hoverKey='~';setHint();if(d.moved){applyWallRun(d);const s=d.plan&&!d.plan.bad&&d.plan.segs[0];if(s&&state.walls[segKey(s)])selectWall(segKey(s));else if(selWall)showWallSel();}
     else if(d.door&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5){deselectLot();deselectWall();if(!sameSel(d.door))openPop(d.door,e.clientX,e.clientY);}
     else if(CUZ.on&&!d.sel){deselectLot();closePop();toast('Nothing to customize on a wall');}
     else if(!d.sel&&selWall&&runSegs(d.r).some(s=>segKey(s)===selWall.key))deselectWall();/* a second click on the wall lets it go */
@@ -167,7 +168,7 @@ addEventListener('keydown',e=>{
   if(k==='Escape'&&!$('menuWrap').hidden){closeMenu();return;}
   if(k==='KeyI'&&!e.ctrlKey){/* over the Esc menu or the Tab menu too: they close and it opens (the user's wish) */let m=false;if(!$('menuWrap').hidden){closeMenu();m=true;}if(!$('pins').hidden){pinTab('map');$('pins').hidden=true;m=true;}m||$('inv').hidden?openInv():closeInv();return;}
   if(k==='KeyJ'&&!e.ctrlKey){openDiary();return;}
-  if(k==='Tab'){e.preventDefault();togglePins();return;}
+  if(k==='Tab'){if(HS.ask)return;/* the bed's question: Tab goes round its buttons */e.preventDefault();togglePins();return;}
   if(k==='KeyB'&&$('worlds').hidden&&$('pins').hidden){if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and right click');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store'&&!mcfBuild())return toast(state.visit==='mecharis'?'Take your plot on the works first':`You're visiting ${worldName(here())} · you can only build at home`);if(fp)exitFP();else enterFP();return;}
   if(k==='KeyF'&&!e.ctrlKey&&!intro){toggleFriends();return;}
   if(k==='Escape'&&fillEdit){closeFillPanel();return;}
@@ -188,7 +189,7 @@ addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&(k==='KeyY'||(k==='KeyZ'&&e.shiftKey))){e.preventDefault();redo();return;}
   if((e.ctrlKey||e.metaKey)&&k==='KeyZ'){e.preventDefault();if(tool==='item'&&!fp&&BT.on)btBack();/* a belt being laid: its last piece */else undo();return;}
   if(btKey(k,e)||hangKey(k,e)){e.preventDefault();return;}
-  if(k==='KeyR'&&!e.ctrlKey){if(tool==='lot')lotRot+=(e.shiftKey?-1:1)*Math.PI/36;else if(tool==='wall'&&WSZ.curve)cvBendTo(null);else if(tool==='paste')pasteRot+=Math.PI/12;else rot=(rot+(hover?.free?1:2))%8;hoverKey='~';}
+  if(k==='KeyR'&&!e.ctrlKey){if(tool==='lot')lotRot+=(e.shiftKey?-1:1)*Math.PI/36;else if(tool==='wall'&&WSZ.curve===1)cvBendTo(null);else if(tool==='paste')pasteRot+=Math.PI/12;else rot=(rot+(hover?.free?1:2))%8;hoverKey='~';}
   if(k==='KeyC'&&!e.ctrlKey)toggleCut();
   if(k==='KeyV'&&!e.ctrlKey)toggleAll();
   if(!fp&&(k==='ControlLeft'||k==='ControlRight')&&(!moving||moving.copy!=null)&&(tool==='item'||tool==='door'||tool==='window')){setTool('look');toast('Done placing',true);return;}
@@ -251,7 +252,7 @@ function cuzSet(on){const hand=!moving&&(tool==='item'||tool==='door'||tool==='w
 /* a door or window hangs in its wall's group */
 function cuzWallObj(s){let d=null;objs.walls.get(s.key)?.traverse(q=>{if(!d&&q.userData.kind===s.kind)d=q;});return d;}
 $('bCust').onclick=()=>{cuzSet(!CUZ.on);canvas.focus();};
-function setTool(t){if(HANG)HANG.id='';if(CUZ.on){if(t==='look')t='pick';else if(!['pick','item','door','window'].includes(t))CUZ.on=false;}if(t==='look'&&selDefault)t='pick';closePop();if(t!=='pick')deselectWall();skyFrom=null;fillPick=null;if(moving)cancelMove();if(t!=='pick')deselectLot();tool=t;cuzMark();$('bDel').classList.toggle('on',t==='delete');$('bDel').setAttribute('aria-pressed',t==='delete');$('bPin').classList.toggle('on',t==='pin');$('bPin').setAttribute('aria-pressed',t==='pin');clearGhost();hoverKey='~';hl.visible=marker.visible=foot.visible=selBox.visible=false;canvas.style.cursor='';overlay.visible=!(t==='look'||t==='pick')||lvl>0;renderTray();}
+function setTool(t){handSign('');if(HANG)HANG.id='';if(CUZ.on){if(t==='look')t='pick';else if(!['pick','item','door','window'].includes(t))CUZ.on=false;}if(t==='look'&&selDefault)t='pick';closePop();if(t!=='pick')deselectWall();skyFrom=null;fillPick=null;if(moving)cancelMove();if(t!=='pick')deselectLot();tool=t;cuzMark();$('bDel').classList.toggle('on',t==='delete');$('bDel').setAttribute('aria-pressed',t==='delete');$('bPin').classList.toggle('on',t==='pin');$('bPin').setAttribute('aria-pressed',t==='pin');clearGhost();hoverKey='~';hl.visible=marker.visible=foot.visible=selBox.visible=false;canvas.style.cursor='';overlay.visible=!(t==='look'||t==='pick')||lvl>0;renderTray();}
 /* three views: walls down (low cutaway walls), walls up, and every level at once */
 function setView(v){viewMode=v;const wasCut=cutaway,wasAll=showAll;cutaway=v!=='all';showAll=false;
   const NAME={down:'Walls down',up:'Two far sides up',all:'Walls up'},NEXT={down:'up',up:'all',all:'down'};document.querySelectorAll('#views [data-v]').forEach(x=>x.hidden=x.dataset.v!==v);

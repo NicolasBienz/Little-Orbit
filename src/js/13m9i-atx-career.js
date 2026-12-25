@@ -7,7 +7,7 @@ const atxHaveCam=()=>CREATIVE||(profile.res.dvcamera||0)>0,atxGear=(k,r,x=1.5)=>
 const atxPick=(rnd,L)=>L[Math.floor(rnd()*L.length)],atxFairP=min=>PW.fair('atlantis',min);
 const ATX_SHY=['turtle','manta','octo','seahorse','moray','lion','puffer','parrot','idol','grouper','barra','jelly'],ATX_BIG=['whale','mola','dolphin','angler','lantern','manta'];
 PW.def('atlantis',{job:'Explorer',acc:'#2fc4c0',star:4000,
- ranks:[{n:'Paddler'},{n:'Snorkeller',gets:['Sea camera','Picture contracts']},{n:'Frogman',gets:['Mask','Head lamp','Lift bags'],pay:{cr:200}},{n:'Pearl Diver',gets:['Oxygen tank','Pearl contracts'],pay:{cr:400}},{n:'Pathfinder',gets:['Treasure finder','Lift vest'],pay:{cr:900}},{n:'Wreck Hunter',gets:['Diving suit'],pay:{cr:2200}},{n:'Navigator',gets:['Twin tanks'],pay:{cr:6000}},{n:'Deep Diver',gets:['Sea scooter'],pay:{cr:10000}},{n:'Abyss Walker',gets:['Rebreather'],pay:{cr:16000}},{n:'Legend of the Deep',pay:{cr:30000}}],
+ ranks:[{n:'Paddler'},{n:'Snorkeller',gets:['Sea camera','Picture contracts']},{n:'Frogman',gets:['Mask','Head lamp','Lift bags'],pay:{cr:200}},{n:'Pearl Diver',gets:['Oxygen tank','Pearl contracts'],pay:{cr:400}},{n:'Pathfinder',gets:['Treasure finder','Lift vest'],pay:{cr:900}},{n:'Wreck Hunter',gets:['Diving suit','The Commodore\'s submarine'],pay:{cr:2200}},{n:'Navigator',gets:['Twin tanks'],pay:{cr:6000}},{n:'Deep Diver',gets:['Sea scooter'],pay:{cr:10000}},{n:'Abyss Walker',gets:['Rebreather'],pay:{cr:16000}},{n:'Legend of the Deep',pay:{cr:30000}}],
  board:{who:'Commodore Blubb',slots:4,take:3,tpl:[
   {id:'weed',to:6,w:1.2,make:(q,r)=>{const n=8+4*r+Math.floor(q()*4);return{t:'Seaweed for his pillow',ic:'seaweed',need:{seaweed:n},pay:atxFairP(1.5)};}},
   {id:'shell',to:7,make:(q,r)=>({t:'Shells for the bathtub',ic:'seashell',need:{seashell:4+r},pay:atxFairP(2)})},
@@ -45,6 +45,7 @@ PW.goal('atlantis',[
  {id:'gran',t:'Who snores in the east?',s:'By the reef. Listen',done:()=>(atxS().tu||0)>1,pts:40},
  {id:'m5',t:'Five machines',s:()=>atxTipS('Each one lights its quarter'),n:()=>[Math.min(5,atxN()),5],done:()=>atxN()>=5,cr:800,pts:60},
  {id:'rel6',t:'Six relics on the shelf',n:()=>[Math.min(6,atxRelN()),6],done:()=>atxRelN()>=6,cr:1200,pts:60},
+ {id:'sub',t:'The Commodore\'s submarine',s:()=>atxS().sub?'':'Ask him about it',on:()=>PW.rank('atlantis')>=6||subGot(),n:()=>subLeft(),done:()=>subGot(),pts:300},
  {id:'c50',t:'Chart half the sea',n:()=>[Math.min(50,atxChartPc()),50],done:()=>atxChartPc()>=50,pts:120},
  {id:'m17',t:'Make the whole city sing',s:()=>atxTipS(''),n:()=>[atxN(),17],done:()=>atxN()>=17,cr:20000,pts:400},
  {id:'gate',t:'Ring the bell at the Great Gate',done:()=>atxS().gate,pts:200},

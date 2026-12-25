@@ -9,8 +9,10 @@ A script plays the builder with the real mouse and checks what a player would no
 
 - `python3 tools/build/bm.py 8772 id,id,... [looks]`: things. Place, undo, redo, select, turn, copy, every Customize button (at most `looks`), storage and back, sell, outside, destroy. A line a thing, `ok` or `BAD` with what was wrong.
 - `python3 tools/build/walls.py 8772 [id,...]`: walls. A closed room, a door, a window, half and third sizes, a curve, another wall on the corner, destroying. Pictures in /tmp/s/w_*.jpg.
-- `python3 tools/build/structure.py 8772 [part,...]`: floors doors windows fences lots levels roofs connect sky bridges paths copy blueprint hang.
+- `python3 tools/build/structure.py 8772 [part,...]`: floors doors windows fences lots levels roofs connect sky bridges paths copy blueprint hang roofwall pipes.
 - `python3 tools/build/move.py 8772 id,id,...`: moves things by dragging them.
+- `use.js`: right-clicks things like a player: `UDO('chair',{v:1})` (v 1 first person, 2 third, 3 raised view), `USEALL([ids],{v:1,sty:1})` with every style, `UBRK('phone',{v:1})` = Esc, jump, inventory, Tab... in the middle. '-' = nothing happened.
+- `look.js`: sheets of roofs, tiles, floors, windows, paths to judge by eye (its header).
 - `sheet.js`: `sh tools/items/pic.sh "LOTSHEET(['well','flag'])" out.jpg`, things as they stand on the lot.
 
 One script a browser at a time. What `bm.py` calls BAD but is meant: "Nothing to customize" (crops, belts, prizes), a locked style ("does nothing"), what a splitter, merger or lift is set to isn't kept in the storage (looks only).

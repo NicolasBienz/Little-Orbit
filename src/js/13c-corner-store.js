@@ -743,7 +743,24 @@ function hzSmall(on){const S=HZS;if(!on){if(S.L){for(const e of S.L)if(e.o.userD
   if(S.st!==state||S.v!==ITMV||S.R!==R||!S.L){const was=S.st===state&&S.R===R;if(!was)hzSmall(false);S.L=[];S.st=state;S.v=ITMV;S.R=R;for(const[k,o]of objs.items){const rec=state.items[k],A=o.userData.nat;if(!A||!rec||rec.lot||rec.bp||rec.y||o.parent!==groups.items)continue;
       const b=A.m.geometry.boundingSphere||(A.m.geometry.computeBoundingSphere(),A.m.geometry.boundingSphere),r=Math.max(.8,(b.radius+b.center.length())*1.3*(o.scale.x||1)*Math.max(1,A.sz)),d=o.userData.hzD=o.position.clone(),h=d.length()-R+r;if(!(d.lengthSq()>1)){o.userData.hzD=null;continue;}d.normalize();S.L.push({o,d,a:hzAngle(R+Math.max(.8,h))+r/R+.03});}HZ_ITEMS_ON=true;}
   const cp=camera.position,rc=cp.length()||1,x=cp.x/rc,y=cp.y/rc,z=cp.z/rc,hc=rc<R-1?Math.PI:hzAngle(rc);for(const{o,d,a}of S.L){const l=hc+a,show=l>=Math.PI||x*d.x+y*d.y+z*d.z>Math.cos(l);if(show){if(o.userData.hzOff){o.userData.hzOff=0;o.visible=true;}}else if(o.visible){o.visible=false;o.userData.hzOff=1;}}}
-function hzItems(){if(FLY.on){hzSmall(false);return;}/* in flight: flyHere (13pa) */if(R<60){hzSmall(true);return;}if(HZS.L)hzSmall(false);
+/* ...and what stands on lots: walls, floors, things, the lots themselves (you walking: in the raised and building views the storeys are shown and hidden by others). Each is measured once, a few a frame; until then it stays in sight.
+   Behind the planet is a cone with nothing hollow about it: if every corner of a thing's parts is in there, all of it is, and no shadow of it falls on ground you see */
+var HZL={L:null,M:new WeakMap(),n:0,v:'',st:null,p:new V3(),P:[]};
+/* d = which way it is from the planet's middle, a = how far round from there it can still be seen */
+function hzReach(o){const P=HZL.P,p=HZL.p,d=new V3();let n=0;const put=()=>{(P[n]||(P[n]=new V3())).copy(p);n++;d.add(p);};o.updateWorldMatrix(true,true);
+  o.traverse(q=>{const g=q.geometry,A=g&&g.attributes&&g.attributes.position;if(!A)return;
+    if(o.userData.kind==='lots'&&!q.isInstancedMesh){/* a lot is drawn in the planet's own frame: its points, not its box */const st=Math.max(1,Math.ceil(A.count/3000));for(let i=0;i<A.count;i+=st){p.fromBufferAttribute(A,i).applyMatrix4(q.matrixWorld);put();}return;}
+    let b;if(q.isInstancedMesh||q.isSkinnedMesh){if(!q.boundingBox)q.computeBoundingBox();b=q.boundingBox;}else{if(!g.boundingBox)g.computeBoundingBox();b=g.boundingBox;}
+    if(b&&!b.isEmpty())for(let i=0;i<8;i++){p.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).applyMatrix4(q.matrixWorld);put();}});
+  if(!n||!(d.lengthSq()>1))return{d:null,a:0};d.normalize();let a=0;for(let i=0;i<n;i++){const l=P[i].length();if(l>1)a=Math.max(a,Math.acos(Math.min(1,Math.max(-1,P[i].dot(d)/l)))+hzAngle(Math.max(l+.4/* what moves on it */,R+.5)));}
+  return a>=0?{d,a:a+.04}:{d:null,a:0};}
+function hzLots(on){const H=HZL;if(!on||!showAll||LF.size<2||LOTCAM.on){if(H.L){for(const e of H.L){const U=e.o.userData;if(U.hzOff){U.hzOff=0;e.o.visible=showAll||(U.l||0)<=lvl;}}H.L=null;}return;}
+  const v=DMV+'/'+ITMV+'/'+objs.floors.size+'/'+LF.size+'/'+R;if(!H.L||H.st!==state||H.v!==v){if(H.R!==R||H.st!==state)H.M=new WeakMap();H.st=state;H.v=v;H.R=R;H.L=[];H.n=0;
+    for(const[kind,m]of[['lots',objs.lots],['walls',objs.walls],['floors',objs.floors],['items',objs.items]])for(const[k,o]of m){const r=state[kind][k];if(r&&(kind==='lots'||r.lot))H.L.push({o,r:H.M.get(o)||null});}}
+  /* measuring: half a millisecond a frame at most */if(H.n<H.L.length){const t0=performance.now();while(H.n<H.L.length){const e=H.L[H.n];if(!e.r){if(performance.now()-t0>.5)break;H.M.set(e.o,e.r=hzReach(e.o));}H.n++;}}
+  const cp=camera.position,rc=cp.length()||1,x=cp.x/rc,y=cp.y/rc,z=cp.z/rc,hc=rc<R-1?Math.PI:hzAngle(rc);
+  for(const{o,r}of H.L){if(!r||!r.d)continue;const d=r.d,l=hc+r.a;if(l>=Math.PI||x*d.x+y*d.y+z*d.z>Math.cos(l)){if(o.userData.hzOff){o.userData.hzOff=0;o.visible=true;}}else if(o.visible){o.visible=false;o.userData.hzOff=1;o.userData.hzD=d;}}}
+function hzItems(){if(FLY.on){hzSmall(false);hzLots(false);return;}/* in flight: flyHere (13pa) */if(R<60){hzSmall(true);hzLots(true);return;}if(HZS.L){hzSmall(false);hzLots(false);}
   HZ_ITEMS_ON=true;const cp=camera.position,rc=cp.length(),cu=cp.clone().divideScalar(rc||1),hc=hzAngle(rc),tmp=new V3(),ug=MW.on&&(MW.inT||rc<R-1.5);/* down in the mine there's no horizon: by distance */
   for(const m of[objs.items,objs.walls,objs.floors,objs.lots]){if(!showAll&&m!==objs.items)continue;/* storeys are being shown/hidden by the lot view: leave those alone */
    for(const[k,o]of m){let U=o.userData;if(U.ncbFar)continue;/* its house is drawn as one shape (13c8b) */if(m===objs.items&&!showAll&&state.items[k]&&state.items[k].lot)continue;
