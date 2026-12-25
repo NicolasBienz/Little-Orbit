@@ -203,7 +203,7 @@ class Boss{
  /* ---- every frame ---- */
  start(){this.on=1;this.bar=1;if(this.B){this.D.enter(this);this.aimOn(true);}else this.late=1;}
  tick(dt){if(this.off)return;dt=Math.min(dt,.05);this.clk+=dt;if(!this.B){if(!MBS.work(this.id,4))return;this.build();if(this.late){this.late=0;this.start();}}
-  const D=this.D;this.t+=dt;this.imm-=dt;this.poise=Math.max(0,this.poise-dt*2.2);this.arm=Math.min(this.max*.08,(this.arm??99)+dt*this.max/62*(this.isOpen()?1.6:1));this.fl=Math.max(0,(this.fl||0)-dt*7);
+  const D=this.D;this.t+=dt;this.imm-=dt;this.poise=Math.max(0,this.poise-dt*2.2);this.arm=Math.min(this.max*.08,(this.arm??99)+dt*this.max/70*(this.isOpen()?1.6:1));this.fl=Math.max(0,(this.fl||0)-dt*7);
   const me=this.me(),ign=!me||typeof playerIgnored==='function'&&playerIgnored();let tg,gait=null,V=null;
   if(this.jp){const j=this.jp;j.t+=dt;const k=Math.min(1,j.t/j.T);this.p.copy(j.a).applyAxisAngle(j.ax,j.g*k).normalize();this.h.addScaledVector(this.p,-this.h.dot(this.p)).normalize();this.y=4*j.h*k*(1-k)+j.y0*(1-k);if(k>=1){this.jp=null;this.y=0;this.vy=0;this.sit=0;j.f&&j.f();}}
   else if(this.y>0||this.vy>0){this.vy-=dt*(this.gv||16);this.y+=this.vy*dt;if(this.y<=0){this.y=0;this.vy=0;const l=this.land;this.land=null;if(l)l();}}
