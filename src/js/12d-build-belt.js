@@ -91,8 +91,9 @@ function beltInit(){const cv=$('beltCv');let r;
 const BELT_S=1.8,RING={off:0x8f6bff,hover:0xffd66b,on:0x7ff6ff};
 function slotX(i){return -BELT.G.halfW+BELT_S*.75+i*BELT_S;}
 function offRange(){const n=BELT.slots.length,span=n?(n-1)*BELT_S:0,view=2*BELT.G.halfW-1.5*BELT_S;return[0,Math.max(0,span-view)];}
+var B_ERR=null;/* why the last card couldn't be drawn */
 function beltModel(e){let m;
-  if(e.model){try{m=e.model();}catch(err){m=null;e.bad=1;}}
+  if(e.model){try{m=e.model();}catch(err){m=null;e.bad=1;B_ERR=err;}}
   if(!m){/* a display panel for textures (wall, floor, ceiling and lot styles) */m=new THREE.Group();
     const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
     const hx=(e.css||'').match(/#[0-9a-f]{6}/gi)||[];x.fillStyle=hx[hx.length-1]||'#555';x.fillRect(0,0,128,128);if(hx[0]){x.fillStyle=hx[0];x.fillRect(0,23,128,8);x.fillRect(0,100,128,8);}
@@ -127,7 +128,6 @@ function beltRender(){if(!BELT)return;const B=BELT;
   $('beltPath').textContent=B.path||'';$('beltBack').hidden=!(B.room||B.view==='tool');
   const em=!list.length?(B.cat==='storage'?'Storage is empty. Click a placed thing and choose Put in storage, or pick it up with the Delete tool.':B.view==='tool'?'No styles to choose here.':BEMPTY[B.cat]||'Nothing here yet.'):'';
   $('beltEmpty').hidden=!em;$('beltEmpty').textContent=em;
-  /* what couldn't be drawn yet while the page was loading: once more */if(!B.again&&B.slots.some(s=>s.e.bad)&&!fp){B.again=1;B.key='';}
   if(key!==B.key){B.key=key;
     /* the old run tumbles off the back of the belt, the new one rolls in from the right */
     for(const s of B.slots){s.leave=0;s.lab.style.opacity=0;B.leaving.push(s);}
@@ -143,6 +143,8 @@ function beltResize(){const G=BELT.G,cv=G.cv,w=cv.clientWidth,h=cv.clientHeight;
 let beltLast=performance.now();
 function beltLoop(){requestAnimationFrame(beltLoop);const B=BELT;if(!B||!B.G)return;const now=performance.now(),dt=Math.min(.05,(now-beltLast)/1000);beltLast=now;
   if(!$('dock').getClientRects().length||!beltResize())return;const G=B.G,t=now/1000;
+  /* a card whose thing couldn't be drawn yet (its parts still loading): again, one a try, a little later each time */
+  B.badT=(B.badT||0)-dt;if(B.badT<=0){B.badT=.4;const s=B.slots.find(s=>s.e.bad&&(s.try||0)<12&&!(s.at>now));if(s){s.try=(s.try||0)+1;s.at=now+s.try*400;s.e.bad=0;const m=beltModel(s.e);if(!s.e.bad){m.position.copy(s.model.position);s.g.remove(s.model);s.g.add(m);s.model=m;s.panel=!!m.userData.inner.children[0].userData.panel;}}}
   /* sliding: rolling in, inertia after a fling, springing back at the ends */
   const[lo,hi]=offRange();
   if(B.enter){B.enter.t+=dt;const k=Math.min(1,B.enter.t/.65),e=1-Math.pow(1-k,3);B.off=B.enter.from+(lo-B.enter.from)*e;if(k>=1)B.enter=null;}

@@ -22,7 +22,7 @@ function visitKeep(){if(!profile||profile.keptV)return;const O={c1:['nlamp','nhy
 visitKeep();
 {const p0=psSet;psSet=function(ids){visitKeep();/* before a new game's first profession, or it would count as already unlocked */return p0(ids);};}
 /* what a first landing brings, in a few words */
-function visitNews(w){const n={};for(const[k,L]of[['walls',WALLS.filter(x=>!x.fence)],['fences',FENCES],['floors',FLOORS],['doors',DOORS],['windows',WINDOWS],['buildings and decorations',ITEMS.filter(x=>x.cat!=='city')]]){const c=L.filter(x=>x.from===w&&!x.hide);if(c.length)n[k]=c.length;}
+function visitNews(w){const n={};for(const[k,L]of[['walls',WALLS.filter(x=>!x.fence)],['fences',FENCES],['floors',FLOORS],['doors',DOORS],['windows',WINDOWS],['buildings, decorations',ITEMS.filter(x=>x.cat!=='city')]]){const c=L.filter(x=>x.from===w&&!x.hide);if(c.length)n[k]=c.length;}
   const p=Object.keys(n);return p.length?`New in your build menu from ${worldName(w)}: ${p.length>1?p.slice(0,-1).join(', ')+' and '+p[p.length-1]:p[0]}`:'';}
 {const a0=achVisit;achVisit=function(id){const first=!(profile.visited&&profile.visited[id]);a0(id);if(!first)return;const t=visitNews(id);if(t)setTimeout(()=>{toast(t,true,6500);try{beltRender();}catch(e){}},3500);};}
 for(const[k,t]of Object.entries({magic:'Land on Lumbra for its houses and decorations, or press K for the Magic skills',cartoon:'Land in Inkwell for its furniture and stairs, or press K for the Roleplaying skills',mining:'Land on the Mining facilities for their props, or press K for the machines',
