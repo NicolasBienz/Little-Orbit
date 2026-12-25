@@ -38,6 +38,10 @@ const dress=(m,C,glass)=>{const b=m.onBeforeCompile,k=m.customProgramCacheKey;m.
  m.customProgramCacheKey=()=>k.call(m)+(glass?'r':'d');m.needsUpdate=true;};
 const fit=(g,C)=>{if(!C.real||C.dirtOn)return;let n=0;const E=C.lod;for(const o of g.children)if(o.isMesh&&(o.name==='car'||o.name==='car_glass')&&o.material.onBeforeCompile){dress(o.material,C,o.name==='car_glass');n++;}if(n)C.dirtOn=1;};
 {const m0=carModel;carModel=function(look){const g=m0(look),C=g.userData.car;if(!C)return g;C.dirt=new THREE.Vector3();C.drops=new THREE.Vector4();const s0=C.set;C.set=o=>{s0(o);if(!C.dirtOn)fit(g,C);};fit(g,C);return g;};}
+/* for other players: carPack's text also tells what the car looks like and how dirty it is, after a '~'; carUnpack puts it in P.look and P.dt, only words and numbers a look can have (draw it with carModel(styLook(ITEM_BY.beetle,{lk:P.look}))) */
+const LKS='spqdwyrvoti';
+{const p0=carPack,u0=carUnpack;carPack=()=>{const t=p0();if(t===null)return t;const r=CAR.on.rec||{},L=[];for(const k of LKS){const v=r.lk&&r.lk[k];if(/^[a-z0-9]{1,8}$/i.test(v||''))L.push(k+v);}const d=(r.dt||[0,0]).map(v=>Math.round(cl(v,0,1)*9)).join('');return t+'~'+d+(L.length?'.'+L.join('.'):'');};
+ carUnpack=(t,P,k)=>{const[a,b='']=String(t||'').split('~');P=u0(a,P,k);if(!P)return P;const m=/^(\d)(\d)((?:\.[a-z0-9]{2,9}){0,11})$/i.exec(b);if(m){P.dt=[m[1]/9,m[2]/9];P.look={};for(const q of m[3].split('.'))if(q&&LKS.includes(q[0]))P.look[q[0]]=q.slice(1);}return P;};}
 const isCar=r=>!!r&&r.type==='beetle',look=(o,r)=>{const C=o&&o.userData.car;if(C&&C.dirt)C.dirt.set(r.dt?r.dt[0]:0,r.dt?r.dt[1]:0,C.dirt.z);};
 {const a0=addObj;addObj=function(kind,key,rec){a0(kind,key,rec);if(kind==='items'&&isCar(rec))look(objs.items.get(key),rec);};}
 const add=(r,m,s)=>{const D=r.dt||(r.dt=[0,0]);D[0]=cl(+(D[0]+m).toFixed(4),0,1);D[1]=cl(+(D[1]+s).toFixed(4),0,1);if(!D[0]&&!D[1])delete r.dt;};
