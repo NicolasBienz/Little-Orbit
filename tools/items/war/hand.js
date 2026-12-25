@@ -16,8 +16,10 @@
   W.g=eval('('+s+')')(o.secs||240,{dodge:1,react:.25,see:.85,...o});return'ok';};
 window.HT=()=>{const W=HW,S=()=>({shut:BOSS.eyes.filter(e=>e.shut).length,hp:Math.round(profile.hp),y:+fp.y.toFixed(1),noSJ:+(BOSS.noSJ||0).toFixed(1),mode:BOSS.mode,mons:MZ.mons.filter(e=>e.hall&&!e.dead).length,on:BOSS.standOn?BOSS.standOn.i:-1});
   W.dx=W.dy=W.eye=0;W.ev=[];if(W.tap){W.ev.push(['let',W.tap]);W.tap=0;}if(W.up){W.ev.push(['up']);W.up=0;}
-  if(BEAT.test!=null&&BEAT.on)BEAT.test+=1/30;const hp0=profile.hp,sh0=S().shut;RSTEP(1,1/30);W.t+=1/30;const n=S(),why=BOSS.whyT!=null&&BOSS.t-BOSS.whyT<.2?BOSS.why:'';
-  if(profile.hp<hp0-.5)W.log.push([+W.t.toFixed(1),'hit -'+(hp0-profile.hp).toFixed(0),why,JSON.stringify(n)].join(' '));if(n.shut!==sh0)W.log.push(W.t.toFixed(1)+' EYE '+n.shut+' '+JSON.stringify(n));
+  if(BEAT.test!=null&&BEAT.on)BEAT.test+=1/30;/* the warning each blow gave: how long the hand had been coming (warn), how much of that it was in the picture (seen) */
+  const am=W.am||(W.am=new Map());for(const h of BOSS.hands){const a=h.a;if(!a||!a.set||a.k==='grab')continue;let q=am.get(a);if(!q)am.set(a,q={t:W.t,s:0,a});const v=h.g?0:BW(h.P.x,h.P.z,h.P.y).project(camera);if(v&&v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1)q.s+=1/30;}
+  const hp0=profile.hp,sh0=S().shut;RSTEP(1,1/30);W.t+=1/30;const n=S(),why=BOSS.whyT!=null&&BOSS.t-BOSS.whyT<.2?BOSS.why:'';
+  if(profile.hp<hp0-.5)W.log.push([+W.t.toFixed(1),'hit -'+(hp0-profile.hp).toFixed(0),why,(()=>{let b=null;for(const q of am.values())if(q.a.k===BOSS.why&&why!==''&&Math.abs(q.a.Tb-BEAT.t)<1.6&&(!b||Math.abs(q.a.Tb-BEAT.t)<Math.abs(b.a.Tb-BEAT.t)))b=q;return b?'warn '+(W.t-b.t).toFixed(1)+' seen '+b.s.toFixed(1):'other: '+(VIT.why||'')+' near '+MZ.mons.filter(E=>E.hall&&!E.dead&&E.near<4).length;})(),'jy'+(fp.jy?1:0),JSON.stringify(n)].join(' '));if(n.shut!==sh0)W.log.push(W.t.toFixed(1)+' EYE '+n.shut+' '+JSON.stringify(n));
   let r;try{r=W.g.next();}catch(e){return JSON.stringify({end:'ERR '+e.message,log:W.log});}
   if(r.done||BOSS.dead||VIT.down||n.mode==='sleep'&&W.t>8)return JSON.stringify({end:r.done?'time':BOSS.dead?'WON':VIT.down?'fainted':'asleep',t:+W.t.toFixed(1),n,log:W.log,bot:r.value});
   return JSON.stringify({dx:Math.round(W.dx),dy:Math.round(W.dy),ev:W.ev});};return'ok';})()
