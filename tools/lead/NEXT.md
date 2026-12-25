@@ -5,3 +5,5 @@
 3. Merge what the agents pushed (tools/lead/README.md; the branches with "WIP:" at the top not yet): telephone (items-kitchen2), melee weapons (weapons-blades), guns (items-magic, items-bath), belts (items-business), Red Monster (items-decor ff97de4, then items-nature: REALLY hard, upright hands to wall-ride along), Inkwell's stage (world-inkwell-cases), mining (world-mining-camp).
 4. Car: maker on branch car-model (merged into this one), DRIVE on items-roofs, CABIN on items-seats.
 5. Friends don't see each other's shots yet (nothing fills st.gunfire; GUN.net is written).
+6. The owner: "i want you to redo the flying fish. keep the idea of the dragon wings but make it match the vibes of the game more." → 08 (winged alien fish), Diary entry 'fish' in 12t.
+7. The owner: "the snow does a weird thing where it starts going up every couple seconds and it looks bad" → 13e4 weather: snow must only ever fall.
