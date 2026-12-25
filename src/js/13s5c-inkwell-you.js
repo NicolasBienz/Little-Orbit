@@ -5,7 +5,7 @@
 /* INR.hook: f(id) → true = this conversation belongs to a story · INR.extra: f(id) → [[text, fn], …] more things to say (the roles add theirs) */
 var INR={tick:[],hook:[],extra:[],enter:[],left_:[]};
 {const PLN={office:'your office',bar:'the Inkblot',paper:'the Daily Blot',theatre:'the Grand Etching',docks:'the docks',police:'the station house',pawn:'Uncle Tick’s',hotel:'the Hotel Parenthesis',diner:'Dot’s Diner',tailor:'Hemm & Sons',station:'the railway station',manor:'Plume Hill',church:'Saint Serif’s',alley1:'the alley',alley2:'the back alley',square:'the square',edge:'the empty page'};
-INR.PLACES=Object.keys(PLN);INR.pl=id=>(typeof INK_AT!=='undefined'&&INK_AT[id]?.n)||PLN[id]||id;INR.nm=id=>id==='you'?INR.me():id==='artist'?'The Draughtsman':(INR_CAST[id]?.n||id);
+INR.PLACES=Object.keys(PLN);INR.pl=id=>(typeof INK_AT!=='undefined'&&INK_AT[id]?.n)||PLN[id]||id;INR.nm=id=>id==='you'?INR.me():id==='artist'?'The Draughtsman':id==='coat'?'Somebody in a coat':(INR_CAST[id]?.n||id);
 INR.me=()=>INR.S().nm||'Stranger';INR.hr=h=>['midnight','one','two','three','four','five','six','seven','eight','nine','ten','eleven'][h%12];
 INR.on=()=>here()==='noir'&&!!fp&&(typeof INK_AT==='undefined'||!!INK_AT.square);/* and the town is laid out */
 let own=null;INR.S=()=>{let S;if(typeof PW!=='undefined')S=PW.S('noir');else{own=own||STORE.get('neon-orbit-inr-dev',{})||{};S=own;}if(!S.p){S.p={};S.name={street:0,police:0,press:0,under:0};S.files={};S.done=0;S.rep=[];}return S;};

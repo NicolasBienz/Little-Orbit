@@ -73,13 +73,13 @@ function atlUpload(st,U,main){const on=!!(st&&st.water&&st.water.sea);U.uSea.val
 /* ================= how it looks ================= */
 /* the surface from underneath: a round window straight up with the sky in it, bent by the ripples; further off it mirrors the deep */
 var ATL_TOP=null,ATL_SNOW=null;
-function atlTop(){if(ATL_TOP)return ATL_TOP;const m=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uT:{value:0},uSky:{value:new THREE.Color()},uDeep:{value:new THREE.Color()},uL:{value:new THREE.Vector3()},uDay:{value:1}},
+function atlTop(){if(ATL_TOP)return ATL_TOP;const m=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uT:{value:0},uSky:{value:new THREE.Color()},uDeep:{value:new THREE.Color()},uL:{value:new THREE.Vector3()},uDay:{value:1},uSt:{value:0}},
   vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`uniform float uT,uDay;uniform vec3 uSky,uDeep,uL;varying vec3 vP;
+  fragmentShader:`uniform float uT,uDay,uSt;uniform vec3 uSky,uDeep,uL;varying vec3 vP;
    float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
    float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
    vec3 rip(vec3 p){float t=uT;return vec3(n3(p*.8+vec3(t*.5,0.,-t*.3)),n3(p*.8+vec3(7.3,-t*.45,t*.35)),n3(p*.8+vec3(-t*.4,13.1,t*.5)))*.65+vec3(n3(p*2.3+vec3(t*.9,3.,0.)),n3(p*2.3+vec3(17.,-t*.8,0.)),n3(p*2.3+vec3(0.,29.,t*.9)))*.35-.5;}
-   void main(){vec3 n=normalize(vP),I=normalize(vP-cameraPosition);float dl=length(vP-cameraPosition);vec3 dn=normalize(-n+rip(vP)*(.34/(1.+dl*.012)));float c=dot(-I,dn);vec3 T=refract(I,dn,1.33);float in_=smoothstep(.62,.70,c);
+   void main(){vec3 n=normalize(vP),I=normalize(vP-cameraPosition);float dl=length(vP-cameraPosition);vec3 dn=normalize(-n+rip(vP)*((.34+.42*uSt)/(1.+dl*.012)));float c=dot(-I,dn);vec3 T=refract(I,dn,1.33);float in_=smoothstep(.62,.70,c);
     float sg=max(dot(T,uL),0.);vec3 sky=uSky*(1.15+.35*pow(max(dot(T,n),0.),2.))+vec3(1.,.93,.78)*(pow(sg,700.)*26.+pow(sg,40.)*.9)*uDay;vec3 mir=uDeep*(.75+1.1*n3(vP*.55+uT*.3))+uSky*.10*smoothstep(.55,.9,n3(vP*1.9-uT*.6))*uDay;
     vec3 col=mix(mir,sky,in_);col+=uSky*.55*exp(-pow((c-.655)/.035,2.));gl_FragColor=vec4(col,1.);}`});
   const o=ATL_TOP=new THREE.Mesh(new THREE.SphereGeometry(ATL_R-.35,200,100),m);o.frustumCulled=false;o.raycast=()=>{};o.userData.noShadow=1;ATL.g.add(o);return o;}
