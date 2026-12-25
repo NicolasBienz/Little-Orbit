@@ -33,7 +33,7 @@ const LXI=k=>()=>LUX[k]?luxSvg(k,'#ffe27a',{plain:1}).replace('<svg','<svg style
 const luxLit=()=>(magPro().lit||[]).reduce((a,b)=>a+b,0);
 {const own=()=>luxHas(),kn=a=>()=>own()&&a.some(k=>k==='light'?luxKnows('glow'):LUX[k]&&luxKnows(k)),SITES=[['villa','the village',1],['flor','the Garden',3],['tinta','the Library',4],['hora','the Clock',5],['astro','the Observatory',6]];
  const place=(rnd,r)=>{const L=SITES.filter(s=>s[2]<=r),s=rnd()<.55?L[0]:L[Math.floor(rnd()*L.length)];return s;};
- const scene_=(id,r,w,min,to)=>({id,r,to,w,on:kn(LXJB[id].k),make(rnd,rank){const T=LXJB[id],n=T.n(rank),s=place(rnd,rank),far=s[0]!=='villa';return{t:T.t(n)+(far?` · ${s[1]}`:''),ic:'lx_'+id,site:s[0],key:'job_'+id,n,...(T.secs&&rnd()<.6?{secs:T.secs(n)+(far?60:0)}:{}),pay:PW.fair(LXWD,min+(far?1:0))};}});
+ const scene_=(id,r,w,min,to)=>({id,r,to,w,on:kn(LXJB[id].k),make(rnd,rank){const T=LXJB[id],n=T.n(rank),s=place(rnd,rank),far=s[0]!=='villa';return{t:T.t(n)+(far?` · ${s[1]}`:''),ic:'lx_'+id,site:s[0],key:'job_'+id,n,...(T.secs&&rnd()<.6?{secs:T.secs(n)+(far?60:0)}:{}),pay:PW.fair(LXWD,min+(far?.5:0))};}});
  for(const id in LXJB)PW.IC['lx_'+id]='';
  const need=(id,r,w,min,f)=>({id,r,w,on:own,make(rnd,rank){const q=f(rnd,rank);if(!q)return null;return{...q,pay:PW.fair(LXWD,min)};}}),pick=(rnd,A)=>A[Math.floor(rnd()*A.length)];
  PW.def(LXWD,{job:'Wizard',acc:'#c79bff',star:6000,
