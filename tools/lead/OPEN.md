@@ -6,8 +6,11 @@ When a line is done: take it out here, and out of the branch's own file.
 
 ## Running now
 
+- **The user's newest wish, top of the list (25 Dec, 15:13 UTC): belts, fabricators, advanced parts** (lead). Word for word:
+  "I want conveyor belts to be more polished. it will be one of the most important features in the game. Make sure conveyor belts can connect like in satisfactory, change the angle at which they turn,, etc. make the fabricators bigger, to take up more space, and make them a little more realistic, with pistons that have animations to make it seem more real and detailed.
+  Add parts that have to be combined to make more advanced items, and those advanced items can be used to make a lot of different things. Like a metal plate can go on cars, hoverboards, armour, shields, etc. then a chip can be used for hoverboards, computers, high rocket levels, etc. these advance materials have to require a lot of resources. like 500 metal ore. and the metal ore has to be smelted, then you can create a metal plate with metal ore and screws, for example. add a lot of different recipes for these advanced materials and a lot of different implementations for objects and tools, etc."
+  Plan and state: `tools/belts/PLAN.md`.
 - Mini bosses of the Maze: how strong they are (items-creatures).
-- The diner's first hour by hand (items-tools).
 - Three rivals, real mirrors, wipers and speedometers of the car (items-roofs).
 
 ## 1. Half done: started, not finished
@@ -15,7 +18,6 @@ When a line is done: take it out here, and out of the branch's own file.
 | what | branch | what is missing |
 |---|---|---|
 | Mini bosses of the Maze, how strong they are | items-creatures (WIP commits) | chef to about 197 health; 6 fights each with the mace for chef, One-Two, Longarms, Mother Lump, 4 each with a pistol (`hide` is untested); how early their blows are seen; gate |
-| The diner's first hour by hand | items-tools (WIP) | chair beside a table faces it, or the diner says why it doesn't count; room panel near the bottom of the screen; cooking, opening, first guests by real mouse |
 | Three rivals to race against on your own track | items-roofs (WIP) | they drive through each other, how fast they are, winning and the prize, real keys, first person, saving |
 | Robots who come home with you, their charging place | items-business (WIP) | asking one along, night and dusk, buying the place by mouse, save and reload, Creative, the 10 % limit on what they earn |
 | Money for every way of playing | items-decor | the measuring script has never run (tools/worlds/check/money.js); no numbers |
@@ -32,7 +34,6 @@ When a line is done: take it out here, and out of the branch's own file.
 
 ## 2. Faults somebody has seen
 
-- The room panel lies over the build tabs at 1280x720 (in work with the diner; the Customize panel is fine).
 - A hedge on a strip one tile wide sticks through the fence.
 - Ammunition: snipers find more than they fire.
 - Mecharis: orders pay far more than the market with two or three cheap goods.
@@ -68,5 +69,6 @@ The user on 25 December: "details on lumbra can be left for later, finish any im
 - 14:52: right click with a weapon in hand uses what you face (Mungo, doors, chests), a crafting film cut short still gives the thing, boxer's guard, calm after waking by the Red Monster's door, no needs messages in a boss fight: gate OK, online.
 - `sh tools/belts/reload.sh`: 8 right, 0 wrong, twice (Mecharis had seen one wrong).
 - The project notes are split: CLAUDE.md is short, everything else in notes/.
+- 25 December 15:13: the diner's first hour by hand (bed to first paid guests), as many guests as chairs and food, chairs turn to the table: merged. Not checked: the 58 minutes to five stars after it.
 - 25 December, Lumbra's night of lanterns finished: starts at a real sunset, the old night comes back for it, clouds make room, six pictures glow, your own lantern by real mouse, 0.2 ms a frame. Fountains on the build belt show real water.
 - 25 December, what animals and businesses earn: a hen lays every 5 minutes (was 45 s), everything has paid for itself after 30 to 70 minutes; with the game closed animals and crops go on for 8 hours, machines and shops for 1; card "While you were away". Tried by closing and opening the page: paid once.
