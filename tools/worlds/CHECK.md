@@ -96,7 +96,7 @@ Slowest to fastest 1.55. Rules: what earns by itself `XPS` (12v), contracts `PW.
 | 28 dishes | cooked and eaten: food, comfort, buff as their rows say; one cooking gives 4 plates | |
 | tool looks | 48 (axe, pickaxe, hammer, hoe, spear, hoverboard): closed before the landing, open after, a model each | |
 | Warp cruise, World scout | flight 7.25 s instead of 15; one more world | |
-| Factory skills | belt tests: the 23 that had finished all right, 0 wrong | |
+| Factory skills | all 25 belt tests right, 0 wrong | |
 
 Tools: `ach.js` (`ACHV('id')`), `quests.js`, `dishes.js`, `looks.js`, `counters.py`, `money.js`.
 
