@@ -14,7 +14,7 @@ function diaryPlanets(){const nh=profile.newHome;return[
 function diaryCreatures(){return[
   {id:'monkey',name:'Cool Ass Monkey',model:'monkey',desc:'CAM for short. Wanders the planet as if he owns it, a third of your height and twice as cool. Doesn\'t follow orders.',hint:'Something small and cool wanders around on New Home.'},
   {id:'alien',name:'Green alien helper',model:'alien',desc:'A little green alien who floats about whistling a tune and nodding along to it. Bring him a hammer and he builds things for you.',hint:'Someone at home needs rescuing.'},
-  {id:'fish',name:'Winged alien fish',model:'fish',desc:'Swims in lakes and rivers and now and then leaps out to glide on little dragon wings. Comes in crimson, green, light blue and purple. A spear catches one.',hint:'Something swims in the lakes.'},
+  {id:'fish',name:'Winged alien fish',mk:()=>fishShow(0),yaw:.95,desc:'Swims in lakes and rivers and now and then leaps out to glide on little dragon wings. Comes in crimson, green, light blue and purple. A spear catches one.',hint:'Something swims in the lakes.'},
   {id:'pip',name:FRIEND.name,draw:'pip',desc:`Your farmer friend on ${FRIEND.planet}. Always out and about, tending his crops.`,hint:'A friend lives on another planet.'},
   {id:'slim',name:'Slim',draw:'slim',desc:'Lanky, in a trench coat with his hat pulled low, leaning on a wall in Inkwell. He knows things, and he\'ll tell you, pal.',hint:'Somebody hangs around in the ink-drawn city.'},
   {id:'marmot',name:'Yodelling marmot',mk:()=>marmotModel(),desc:'A marmot in lederhosen and a feathered hat, freed from a first-aid kit. He potters about in the grass and yodels when he thinks nobody is listening. There is only one of him.',hint:'Something Swiss is hiding in a first-aid kit.'},
@@ -109,7 +109,7 @@ function diaryPump(){if(DY.pt)return;const next=()=>{DY.pt=DY.q.length?setTimeou
     Promise.resolve(r).then(cv=>{DY.qk.delete(k);if(cv){const pid=/^p:(.+):photo$/.exec(k),P=DY.pics[k]=diaryPicOf(cv,!!pid);if(pid)diaryKeep(pid[1],P.url);document.querySelectorAll('#diary img[data-pk]').forEach(im=>{if(im.dataset.pk===k)im.src=im.dataset.dk==='1'?P.dark:P.url;});}next();},()=>{DY.qk.delete(k);next();});};DY.pt=setTimeout(run,260);}
 function diaryPic(s,e){const photo=s==='p'&&!!diaryData().p[e.id],k=s+':'+e.id+(photo?':photo':'');if(DY.pics[k])return Object.assign({k},DY.pics[k]);let cv=null,make=null;
   try{if(s==='p'){if(photo)make=()=>diaryPlanetPhoto(e.id);const dk='p:'+e.id;if(!DY.pics[dk])DY.pics[dk]=diaryPicOf(diaryPlanetPic(e.id));if(make){const kept=DPHOTO.saved[e.id];if(kept)DY.pics[k]={url:kept,dark:kept,t:0};else diaryQueue(k,make);return Object.assign({k},DY.pics[k]||DY.pics[dk]);}return Object.assign({k:dk},DY.pics[dk]);}
-    else if(s==='c'){if(e.mk)make=()=>diaryShot(e.mk(),{yaw:.45});else if(e.model&&MODEL[e.model])make=()=>diaryShot(MODEL[e.model],{yaw:e.id==='fish'?1.1:.45});
+    else if(s==='c'){if(e.mk)make=()=>diaryShot(e.mk(),{yaw:e.yaw??.45});else if(e.model&&MODEL[e.model])make=()=>diaryShot(MODEL[e.model],{yaw:e.id==='fish'?1.1:.45});
       else if(e.draw==='slim'||e.draw==='newsie'){const im=flatTex(e.draw).image;cv=diaryCanvas(x=>{const k2=236/im.height;x.drawImage(im,128-im.width*k2/2,10,im.width*k2,im.height*k2);});}
       else if(e.draw==='pip')cv=diaryCanvas(x=>{x.font='170px "Orbit Icons",serif';x.textAlign='center';x.textBaseline='middle';x.fillText(FRIEND.emoji,128,140);});}
     else if(s==='r'){const m=MODEL['rocket_'+e.id];if(m)make=()=>diaryShot(m,{yaw:.6,pitch:.12});}

@@ -89,6 +89,6 @@ const hush=f=>{/* its sounds too */const s=sfx,L=[];sfx=(...a)=>{L.push(a);};try
  const h0=hoeDig;hoeDig=function(){const n=tilled[tilled.length-1],L=hush(h0),t=tilled[tilled.length-1];if(!t||t===n){for(const a of L)sfx(...a);return;}const p=t.d.clone().normalize();p.multiplyScalar(R+groundH(p));t.m.visible=false;
    SWT.wait.push({p,go(){t.m.visible=true;for(const a of L)sfx(...a);const up=p.clone().normalize(),me=fp?playerFeet().sub(p):new V3(1,0,0);me.addScaledVector(up,-me.dot(up)).normalize();
      axeChips(p.clone().addScaledVector(up,.05),me.multiplyScalar(.7).addScaledVector(up,.5),up,16,[0x5a3b22,0x6e4a2a,0x46301c,0x7a9a45]);sample('impact-medium-soft',{rate:.8,g:.4});}});};
- const f0=spearFish;spearFish=function(F){const was=F.gone,m=F.m.clone();const L=hush(()=>f0(F));if(!F.gone||F.gone===was){for(const a of L)sfx(...a);return;}
-   m.userData={};m.traverse(o=>{if(o!==m)o.userData={ink:o.userData.ink};});m.visible=true;scene.add(m);SWT.wait.push({p:m.position.clone(),go(){scene.remove(m);for(const a of L)sfx(...a);wgSplash(m.position,m.position.clone().normalize());}});};}
+ const f0=spearFish;spearFish=function(F){const was=F.gone,m=F.m.clone();const fk=F.m.userData.fk,L=hush(()=>f0(F));if(!F.gone||F.gone===was){for(const a of L)sfx(...a);return;}
+   m.userData={};m.traverse(o=>{if(o!==m)o.userData={ink:o.userData.ink};});m.visible=true;scene.add(m);SWT.wait.push({p:m.position.clone(),go(){scene.remove(m);for(const a of L)sfx(...a);wgSplash(m.position,m.position.clone().normalize());m.userData.fk=fk;fishCaught(m);}});};}
 }
