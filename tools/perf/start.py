@@ -1,4 +1,4 @@
-"""How long the start of the game takes, and where. python3 tools/perf/start.py [repo folder] [--prof out.json] [--runs 3]
+"""How long the start of the game takes, and where. python3 tools/perf/start.py [repo folder] [--prof out.json] [--runs 3] [--save dump.json]  (a saved game: what tools/items/serve.py's /dump wrote)
 Makes a copy with a clock between the source files, loads it in a fresh browser and prints: page → code there → top level run → models read → first frame, the dearest files at the top level, long tasks,
 the JS heap after a forced collection. With --prof also the dearest functions (self time) of the whole start, by source file. Nothing is changed in the repo."""
 import glob,json,os,re,subprocess,sys,threading,functools,shutil
@@ -37,6 +37,7 @@ with sync_playwright() as P:
         ex=next((x for x in('/opt/pw-browsers/chromium','/usr/bin/google-chrome') if os.path.exists(x)),None)
         B=P.chromium.launch(executable_path=ex,args=['--use-gl=swiftshader','--enable-unsafe-swiftshader','--js-flags=--expose-gc']);p=B.new_page(viewport={'width':640,'height':360});err=[]
         p.on('pageerror',lambda e:err.append(str(e)[:300]));p.add_init_script(INIT);p.add_init_script("localStorage.setItem('neon-orbit-save-v3-settings',JSON.stringify({gfx:'low'}))")
+        if opt('--save'):p.add_init_script('for(const[k,v]of Object.entries('+json.dumps(json.load(open(opt('--save'))))+'))if(!localStorage.getItem(k))localStorage.setItem(k,v)')
         c=p.context.new_cdp_session(p)
         if PROF and run==RUNS-1:c.send('Profiler.enable');c.send('Profiler.setSamplingInterval',{'interval':500});c.send('Profiler.start')
         p.goto(f'http://127.0.0.1:{srv.server_port}/index.html',timeout=180000,wait_until='domcontentloaded')

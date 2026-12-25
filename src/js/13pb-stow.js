@@ -15,6 +15,10 @@ function stowWorld(id){const X=STW_ON[id](),g=X.g;if(!g||STW.W[id])return;const 
       const e=seen.get(a.array);if(e)e.a.push(a);else{const n={a:[a],T:a.array.constructor,z:null};seen.set(a.array,n);S.A.push(n);}}}
   /* a list that something outside uses under another shape stays too */
   for(const q of[...out,...held])for(const a of[...Object.values(q.attributes),q.index]){const e=a&&a.array&&seen.get(a.array);if(e)S.A.splice(S.A.indexOf(e),1),seen.delete(a.array);}
+  /* its pictures come off the card too, if nothing else shows them (what's painted stays in the page, so they go up again by themselves) */
+  const pics=(r,to)=>r.traverse(o=>{for(const m of o.material?[].concat(o.material):[]){for(const k in m)if(m[k]&&m[k].isTexture)to.add(m[k]);if(m.uniforms)for(const k in m.uniforms){const v=m.uniforms[k].value;for(const t of Array.isArray(v)?v:[v])if(t&&t.isTexture)to.add(t);}}}),T=new Set(),TO=new Set();
+  pics(g,T);for(const c of scene.children)if(c!==g)pics(c,TO);for(const m of minis.values())if(m.g)pics(m.g,TO);
+  for(const t of T)if(!TO.has(t)&&!t.isRenderTargetTexture&&!t.isVideoTexture&&t.image&&(t.image.data||t.image.width))S.q.push(t);
   stowZip(S);}
 async function stowZip(S){S.busy=1;try{while(S.q.length&&!S.back)await new Promise(r=>setTimeout(r,60));/* first they all come off the card */
     for(const e of S.A){if(S.back)break;const u=e.a[0].array,z=await stwPack(new Uint8Array(u.buffer,u.byteOffset,u.byteLength),new CompressionStream('gzip')).blob();if(S.back)break;e.z=z;for(const a of e.a)a.array=new e.T(0);}}

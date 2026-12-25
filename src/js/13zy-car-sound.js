@@ -1,0 +1,50 @@
+/* ---------- what the car sounds like ----------
+   Files: sounds/car-*.mp3, made by tools/cars/sounds.py (its header says how; the loops' lengths are its LEN lines: LOOP below).
+   ENG: nine loops of the engine go round all the time while it runs: six under load, three with the foot off; what you hear is the two nearest its speed (revs), each played a little faster or slower to fit exactly, cross-faded by load.
+   carSoundOn/Off start and stop it (the scenes of getting in and out, 13zy-car-inout, do that at the key), carSound(dt) every frame from DRIVE, carNoise(name) one noise by name, carShift(gear), carHorn(on), carRadio().
+   Everything on sfxGain; the radio on musGain. From inside (first person) it's duller, with more hum than hiss. Loudness: idling about -37 dB(A), flat out -29. */
+var carSoundOn,carSoundOff,carSound,carNoise,carShift,carHorn,carRadio,CARS={on:null,L:{},rad:null,ch:-1};
+{
+const LOOP={on850:1.694127,on1300:1.661542,on1900:1.705261,on2700:1.688889,on3600:1.7,on4600:1.695646,off1300:1.661542,off2300:1.721746,off3700:1.686485,horn:.9,grass:2,stone:2,wood:2,squeal:2},ON=[850,1300,1900,2700,3600,4600],OFF=[1300,2300,3700],SK=.06;
+const cl=(x,a,b)=>Math.max(a,Math.min(b,x)),ez=(a,b,r)=>a+(b-a)*Math.min(1,r),rnd=(a,b)=>a+Math.random()*(b-a);
+/* one loop for as long as it's wanted */
+const loop=(n,to)=>{const A=actx,b=smpLoad('car-'+n);if(!A||!b)return null;const s=A.createBufferSource(),v=A.createGain();s.buffer=b;s.loop=true;s.loopStart=SK;s.loopEnd=SK+LOOP[n];v.gain.value=0;s.connect(v).connect(to);s.start(0,SK+Math.random()*LOOP[n]*.9);return{s,v};};
+const end=(q,k=.05)=>{if(!q)return;const t=actx.currentTime;q.v.gain.setTargetAtTime(0,t,k);try{q.s.stop(t+k*8);}catch(e){}};
+/* the tyres and the horn: there only while they're heard */
+const ln=(n,g,rate=1,k=.06)=>{const E=CARS.on;if(!E)return;let q=E.x[n];if(g<.004){if(q){end(q,k);delete E.x[n];}return;}if(!q){q=loop(n,n==='horn'?E.near:E.f);if(!q)return;E.x[n]=q;}const t=actx.currentTime;q.v.gain.setTargetAtTime(g,t,k);q.s.playbackRate.setTargetAtTime(rate,t,.05);};
+carSoundOn=()=>{const A=audio();if(!A||CARS.on)return;const out=A.createGain(),f=A.createBiquadFilter(),b=A.createBiquadFilter(),near=A.createGain();f.type='lowpass';f.frequency.value=16000;f.Q.value=.4;b.type='peaking';b.frequency.value=165;b.Q.value=.8;b.gain.value=0;f.connect(b).connect(out).connect(sfxGain);near.connect(sfxGain);CARS.on={A,out,f,b,near,e:{},x:{},rpm:850,ld:0,t:0,n:0,up:0,eng:0};};
+carSoundOff=(k=.07)=>{const E=CARS.on;if(!E)return;CARS.on=null;for(const n in E.e)end(E.e[n],k);for(const n in E.x)end(E.x[n],k);setTimeout(()=>{try{E.out.disconnect();E.near.disconnect();}catch(e){}},900);};
+const pair=(L,r,o)=>{let i=0;while(i<L.length-2&&r>L[i+1])i++;const k=cl(Math.log(r/L[i])/Math.log(L[i+1]/L[i]),0,1);o[0]=i;o[1]=k;return o;},pa=[0,0];
+const engine=(dt,run)=>{const E=CARS.on,A=E.A,t=A.currentTime,want=850+cl((CAR.rpm-.22)/.78,0,1)*3750;E.rpm=ez(E.rpm,want,dt*12);E.ld=ez(E.ld,Math.max(CAR.thr,E.rpm<1050?.55:0),dt*11);E.up=ez(E.up,run,dt*14);
+ for(const n of ON)if(!E.e['on'+n])E.e['on'+n]=loop('on'+n,E.f);for(const n of OFF)if(!E.e['off'+n])E.e['off'+n]=loop('off'+n,E.f);
+ const r=E.rpm*(1+.006*Math.sin(E.t*9.1)+.004*Math.sin(E.t*23)),g=(.21+.25*Math.pow((E.rpm-850)/3750,.8)+.07*E.ld)*E.up,set=(L,p,w)=>{pair(L,r,pa);const i=pa[0],k=pa[1];for(let j=0;j<L.length;j++){const q=E.e[p+L[j]];if(!q)continue;const a=j===i?Math.cos(k*Math.PI/2):j===i+1?Math.sin(k*Math.PI/2):0;q.v.gain.setTargetAtTime(a*w*g,t,.03);if(a>0)q.s.playbackRate.setTargetAtTime(cl(r/L[j],.5,2),t,.02);}};
+ set(ON,'on',Math.sin(E.ld*Math.PI/2));set(OFF,'off',Math.cos(E.ld*Math.PI/2)*.95);const inn=fp&&!fp.tp;E.f.frequency.setTargetAtTime(CAR.wet>.5?520:inn?2600+1500*CAR.rpm:15000,t,.08);E.b.gain.setTargetAtTime(inn?4.5:0,t,.1);};
+/* what's under the tyres: 'grass' | 'stone' | 'wood' */
+const under=()=>{const d=CAR.p;if(bridgeAt(d)!=null)return'wood';const h=fpGround(d,CAR.y+.1,.36);if(h>Math.max(groundH(d),-1)+.05)return'stone';if(state.theme==='desert'&&aveDist(d)<9)return'stone';const p=pathAtDir(d);if(p&&p.D>0){const m=PATH_M[p.i%16]||{};return m.id==='planks'?'wood':/dirt|bark/.test(m.id)?'grass':'stone';}return state.theme==='desert'?'stone':'grass';};
+carSound=dt=>{const Q=CAR.on;if(!Q)return;if(Q.ph==='drive'&&!CARS.on&&CARF.eng)carSoundOn();const E=CARS.on;if(!E)return;E.t+=dt;const sp=Math.hypot(CAR.v,CAR.u),dr=Q.ph==='drive';engine(dt,CARF.eng?1:0);
+ if((E.ut=(E.ut||0)-dt)<0){E.ut=.2;try{E.un=CAR.api&&CAR.api.near?CAR.api.near(under):under();}catch(e){E.un='grass';}}
+ const roll=dr&&CAR.on4&&CAR.wet<.3?cl(sp/13,0,1)*(CAR.on4/4):0;for(const n of['grass','stone','wood'])ln(n,E.un===n?Math.pow(roll,.75)*(n==='wood'?.42:.20):0,n==='wood'?cl(sp/6,.35,2.1):.75+.55*roll,.09);
+ const brk=CAR.brk>.8&&CAR.v>5?.45:0,sl=dr&&CAR.on4>2&&CAR.wet<.2&&sp>2?Math.max(cl((CAR.slip-.32)*1.5,0,1),brk):0;ln('squeal',sl*(E.un==='grass'?.05:.17),(.86+.24*cl(sp/12,0,1))*(E.un==='wood'?.94:1),.035);
+ ln('horn',CARS.horn?.22:0,1,.012);if(!dr)return;
+ /* the foot comes off: pop, pop-pop in the pipes */if(E.lt>.7&&CAR.thr<.55&&CAR.rpm>.62&&!E.bf)E.bf={n:1+(Math.random()*3|0),t:.10};E.lt=Math.max(CAR.thr,(E.lt||0)-dt*4);if(E.bf&&(E.bf.t-=dt)<0){sample('car-pop'+(Math.random()<.5?1:2),{rate:rnd(.9,1.2),g:rnd(.09,.17)});if(CAR.api){const o=new THREE.Vector3(...CARM.pipe[Math.random()<.5?0:1]).applyQuaternion(Q.o.quaternion).add(Q.o.position);lwPuff(o,CAR.api.U,CAR.api.F.clone().multiplyScalar(-2.5),.09);}if(--E.bf.n>0)E.bf.t=rnd(.06,.20);else E.bf=null;}
+ if(CAR.hit.n!==E.hn){if(E.hn!=null&&CAR.hit.n)carNoise('bump',{k:CAR.hit.k});E.hn=CAR.hit.n;}
+ /* down from a hop, and the springs over rough ground */const am=CAR.air||0;if(E.am>.22&&am<.02&&CAR.lt>=0){const k=cl((E.am-.15)/.8,.15,1);sample('car-bump'+(Math.random()<.5?1:2),{rate:rnd(.78,.9),g:.07+.17*k});sample('car-spring',{at:.05,rate:rnd(.8,1.1),g:.03+.04*k});}E.am=am>0?Math.max(am,E.am||0):0;
+ let s=0;for(let i=0;i<4;i++)s+=Math.abs(CAR.sus[i]-(E.sus?E.sus[i]:CAR.sus[i]));(E.sus||(E.sus=[0,0,0,0])).forEach((_,i,a)=>a[i]=CAR.sus[i]);E.sc=(E.sc||0)-dt;if(dt>0&&s/dt>.95&&E.sc<0&&sp>1){E.sc=rnd(.22,.6);sample('car-spring',{rate:rnd(.75,1.35),g:rnd(.012,.032)});}
+ const hb=CAR.hb>.5?1:0;if(hb!==E.hb){if(E.hb!=null)hb?sample('mechanical-ratchet-heavy',{rate:1.45,g:.20,dur:.34}):sample('mechanical-latch-heavy',{rate:.8,g:.16});E.hb=hb;}
+};
+const N={latch:()=>{sample('mechanical-latch-heavy',{rate:.92,g:.30});},open:()=>{sample('car-hinge',{rate:rnd(.94,1.08),g:.10});},
+ sit:()=>{sample('foley-fabric-slide',{rate:.8,g:.30});sample('car-spring',{at:.03,rate:.72,g:.10});sample('car-spring',{at:.19,rate:.95,g:.05});sample('impact-medium-soft',{rate:.7,g:.4});},up:()=>{sample('car-spring',{rate:1.15,g:.08});sample('foley-fabric-slide',{rate:1.05,g:.24});},
+ slide:()=>{sample('foley-fabric-slide',{rate:.7,g:.36});sample('car-spring',{at:.1,rate:.9,g:.07});},pull:()=>sample('car-hinge',{rate:1.25,g:.07,off:.05}),slam:()=>{sample('car-slam',{rate:rnd(.96,1.03),g:.26});sample('mechanical-latch-heavy',{at:.012,rate:.8,g:.26});sample('car-spring',{at:.09,rate:1.2,g:.035});},
+ key:()=>sample('mechanical-switch-heavy',{rate:1.35,g:.16}),starter:()=>sample('car-starter',{g:.085}),catch:()=>sample('car-catch',{g:.115}),off:()=>{sample('mechanical-switch-heavy',{rate:1.2,g:.13});sample('car-off',{g:.15});},ratchet:()=>sample('mechanical-ratchet-heavy',{rate:1.4,g:.24,dur:.40}),
+ bump:o=>{const k=o&&o.k||.4;sample('car-bump'+(Math.random()<.5?1:2),{rate:rnd(.92,1.08),g:.08+.22*k});}};
+carNoise=(n,o)=>{if(N[n])N[n](o);};
+carShift=g=>{if(!CARS.on)return;sample('mechanical-switch-heavy',{rate:g==='r'?.62:rnd(.72,.80),g:.13});sample('mechanical-latch-light',{at:.055,rate:.7,g:.12});if(g==='r')sample('mechanical-ratchet-heavy',{at:.03,rate:1.9,g:.06,dur:.2});};
+carHorn=on=>{CARS.horn=CARF.horn=on?1:0;if(on)CARS.ht=performance.now();if(!on&&CARS.on){/* a tap is still a beep */const e=performance.now()-(CARS.ht||0);if(e<170){CARS.horn=1;setTimeout(()=>{if(!CARF.horn)CARS.horn=0;},170-e);}}};
+/* ---- the radio: the jukebox's songs through a little speaker in the dashboard. Each press: the next station, after the last one off ---- */
+const hiss=(to,d,g)=>{const A=actx,n=A.sampleRate*d|0,b=A.createBuffer(1,n,A.sampleRate),x=b.getChannelData(0);let k=0;for(let i=0;i<n;i++){if(i%700===0)k=Math.random();x[i]=(Math.random()*2-1)*(.4+.6*k);}const s=A.createBufferSource(),v=A.createGain();s.buffer=b;v.gain.value=g;v.gain.setTargetAtTime(0,A.currentTime+d*.7,d*.1);s.connect(v).connect(to);s.start();};
+const radOff=()=>{const P=CARS.rad;if(!P)return;CARS.rad=null;const t=actx.currentTime;P.o.gain.setTargetAtTime(0,t,.04);setTimeout(()=>{try{P.o.disconnect();}catch(e){}},400);};
+const radOn=(tune)=>{radOff();const A=audio();if(!A||!SET.vol)return;const o=A.createGain(),i=A.createGain(),h=A.createBiquadFilter(),l=A.createBiquadFilter(),p=A.createBiquadFilter(),w=A.createWaveShaper(),c=new Float32Array(257);for(let j=0;j<257;j++)c[j]=Math.tanh((j-128)/128*2.2)/1.0;w.curve=c;h.type='highpass';h.frequency.value=380;h.Q.value=.9;l.type='lowpass';l.frequency.value=3000;l.Q.value=.8;p.type='peaking';p.frequency.value=1250;p.Q.value=1.2;p.gain.value=6;i.connect(h).connect(w).connect(p).connect(l).connect(o).connect(musGain);o.gain.value=.34;if(tune)hiss(i,.42,.2);const s=JB_SONGS[CARS.ch];CARS.rad={o,i,e:jbNotes(A,s,i,3)};};
+carRadio=()=>{if(!CAR.on||!audio())return;CARF.dial=1;sample('mechanical-switch-heavy',{at:.2,rate:1.7,g:.09});if(CARS.ch+1>=JB_SONGS.length){CARS.ch=-1;radOff();return;}if(CARS.ch<0&&CARS.last!=null){CARS.ch=CARS.last;}else CARS.ch++;CARS.last=CARS.ch===JB_SONGS.length-1?null:CARS.ch;radOn(1);toast(JB_SONGS[CARS.ch].t,true);};
+/* out of the car, however that came about: quiet. The radio goes with the key */
+{const b0=boardTick;boardTick=function(dt){if(!CAR.on||flight){if(CARS.on)carSoundOff();if(CARS.rad){radOff();CARS.ch=-1;}CARS.horn=CARF.horn=0;}else{if(CAR.on.ph==='out'&&!CARF.eng&&CARS.rad){radOff();CARS.ch=-1;}if(CARS.rad&&actx.currentTime>CARS.rad.e)radOn(0);}return b0(dt);};}
+}

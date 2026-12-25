@@ -222,4 +222,4 @@ function*mineDecor(st){const M=st.mine,rnd=mineNoise(M.seed+7).rnd,V=(...a)=>new
 /* the caves' rock: the planet's own ground shader (so the two match where they meet), with its shape taken from the mesh */
 var CAVE_ROCK=null;
 function mineCaveMat(){if(CAVE_ROCK)return CAVE_ROCK;return CAVE_ROCK=new THREE.ShaderMaterial({uniforms:Object.assign({},WU,MN_U),side:THREE.FrontSide,defines:{MINE_CAVE:''},
-  vertexShader:'attribute float aDk;uniform float uR;varying vec3 vP,vW,vNo;varying float vDk;void main(){vW=position;vP=normalize(position)*uR;vNo=normal;vDk=aDk;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:mnRock(planetMat.fragmentShader)});}
+  vertexShader:'attribute float aDk;uniform float uR;varying vec3 vP,vW,vNo;varying float vDk;void main(){vW=position;vP=normalize(position)*uR;vNo=normal;vDk=aDk;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:mnRock(planetMat.fragmentShader).replace('pow(max(d,.1),-1.25));}return c;}','pow(max(d,.1),-1.25));}/* a lamp right at the wall never burns it out */c/=1.+max(0.,max(c.r,max(c.g,c.b))-1.15)*.62;return c;}')});}

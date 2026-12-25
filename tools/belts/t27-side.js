@@ -1,0 +1,6 @@
+/* out of the side of a splitter that sits in a belt, by mouse; and into the side of a merger that does; a belt right along another one is still refused */
+TEST_(is=>{const go=(id,wy)=>{btReset();setTool('look');STEP(1);CLR_();TAKE_('fbelt');CK_(4,8);CK_(16,8);CK_(16,8);TAKE_(id);CK_(10,8);if(wy==='b'){setTool('look');STEP(1);CK_(10,8,.15);[...document.querySelectorAll('#popB [data-b]')][2]?.click();STEP(1);closePop();}STEP(3);};
+for(const[wy,y]of[['a',11],['a',5],['b',11],['b',5]]){go('fsplit2',wy);TAKE_('fbelt');const N=[...FAC.nodes.values()].find(N=>N.kind==='s2'),p=N.outs.find(p=>Math.abs(p.dy)>.5),s=Math.sign(p.dy);if(s!==Math.sign(y-8))continue;CK_(10,8+s);CK_(10,y);CK_(10,y);STEP(2);is(wy+' out of its side',LINKS_(),['line>s2','s2>line','s2>line']);is(wy+' leads away from it',RUNS_().length,3);}
+for(const y of[5,11]){go('fmerge');TAKE_('fbelt');CK_(10,y);CK_(10,y>8?9:7);STEP(1);if(BT.on)KEY_('Enter');STEP(2);is('into a merger from '+y,LINKS_(),['line>merge','line>merge','merge>line']);}
+go('fsplit2','a');TAKE_('fbelt');CK_(12,9);CK_(15,9);is('right beside another belt it fits',BT.why||'',v=>true);
+const F=LF.get('tst');const w=beltFits(F,{type:'fbelt',lot:'tst',l:0,i:3,j:2,gx:10/3,gy:8.5/3,rot:0,path:{m:'r',P:[[0,0,0],[4,0,0]]}},null);is('through another one: refused',w.ok,false);});
