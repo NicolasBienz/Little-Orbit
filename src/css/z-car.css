@@ -20,3 +20,14 @@ body.incar #carLap.on{display:flex}
 #carPop .best b{color:#ffd34d}
 #carPop span{font-size:19px;font-weight:600;paint-order:stroke;-webkit-text-stroke:6px #141a2b;white-space:nowrap}
 @keyframes carPop{0%{transform:scale(.2) rotate(-7deg);opacity:0}9%{transform:scale(1.22,.86) rotate(2deg);opacity:1}15%{transform:scale(.93,1.08)}21%,78%{transform:none;opacity:1}100%{transform:translateY(-26px) scale(.9);opacity:0}}
+/* the race: who's where, and the way in */
+#carRace{position:fixed;right:18px;top:26%;z-index:6;display:none;flex-direction:column;gap:5px;padding:10px 14px 11px;background:#fff6e0;border:3px solid #141a2b;border-radius:14px;box-shadow:0 4px 0 #141a2b;color:#141a2b;font:600 16px Fredoka,sans-serif;pointer-events:none}
+body.incar #carRace.on{display:flex}
+#carRace b{font-size:20px;font-weight:700}
+#carRace div{display:flex;align-items:center;gap:8px;white-space:nowrap}
+#carRace .me{font-weight:700}
+#carRace i{width:23px;height:23px;border:2.5px solid #141a2b;border-radius:50%;color:#fff;font:700 14px/19px Fredoka,sans-serif;text-align:center;box-sizing:border-box}
+#carRace em{margin-left:auto;padding-left:10px;font-style:normal;font-variant-numeric:tabular-nums}
+#carRaceGo{position:fixed;top:78px;left:50%;transform:translateX(-50%);z-index:6;display:none;align-items:center;gap:9px;padding:5px 16px 6px 8px;background:#fff6e0;border:3px solid #141a2b;border-radius:13px;box-shadow:0 4px 0 #141a2b;color:#141a2b;font:700 18px Fredoka,sans-serif;pointer-events:none}
+body.incar #carRaceGo.on{display:flex}
+#carRaceGo kbd{font:700 16px Fredoka,sans-serif;padding:1px 9px 2px;background:#fff;border:2.5px solid #141a2b;border-radius:8px}
