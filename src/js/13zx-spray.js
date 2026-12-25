@@ -76,7 +76,7 @@ function sprTick(dt){sprCloudTick(dt);sprBar(dt);const S=SPR.on;SPR.k+=((S&&!S.o
   /* the can is empty: the next one */if(S.gasp){S.gasp+=dt;S.prs=S.gasp<.45?1:0;if(S.gasp>.7){SPR.on=null;if((profile.res.dvspray||0)>0&&SPR.down())ogSpray();}return;}
   const want=OG.un&&(SPR.down()||!S.go||S.go<.30);if(!want){S.prs+=(0-S.prs)*Math.min(1,dt*25);S.off=1;sprHiss(false);SPR.last=performance.now();S.end=(S.end||0)+dt;if(SPR.down()&&OG.un&&S.end>.05){S.off=0;S.end=0;S.go=0;return;}if(S.end>.5)SPR.on=null;return;}
   if(!S.go){try{sample('spr-psst',{g:.5,rate:.97+.06*Math.random()});}catch(e){}S.em=0;S.sm=0;}S.go+=dt;S.prs+=(1-S.prs)*Math.min(1,dt*30);sprHiss(true);sprNozzle(_spA,_spB);/* it goes where the crosshair points, 4 m off */if(!fp.front)_spB.multiplyScalar(4.2+(fp.tp?camera.position.distanceTo(_spA):0)).add(camera.position).sub(_spA).normalize();
-  /* ink and bubbles */S.em+=dt*17;while(S.em>1){S.em--;sprPuff(_spA,_spB);}if((S.bb=(S.bb||0)-dt)<0){S.bb=.035;_spC.copy(_spB).multiplyScalar(4.6);oxBub(_spD.copy(_spA).addScaledVector(_spB,.10+.35*Math.random()),{n:3,sp:.09,s:.030,j:1.6,up:.5,v:_spC});}
+  /* ink and bubbles */S.em+=dt*(fp.tp?25:18);while(S.em>1){S.em--;sprPuff(_spA,_spB);}if((S.bb=(S.bb||0)-dt)<0){S.bb=.035;_spC.copy(_spB).multiplyScalar(4.6);oxBub(_spD.copy(_spA).addScaledVector(_spB,.10+.35*Math.random()),{n:3,sp:.09,s:.030,j:1.6,up:.5,v:_spC});}
   /* what the sharks smell: samples that fly along with it */if((S.sm-=dt)<0){S.sm=.09;SPRC.s.push({p:_spA.clone(),v:_spB.clone().multiplyScalar(7),t:0});if(SPRC.s.length>90)SPRC.s.shift();if((S.fs=(S.fs||0)+1)%4===1)fshScare(_spD.copy(_spA).addScaledVector(_spB,2.6),4.2,1);}
   sprReach(_spA,_spB);
   {const T=buffTimed();if(!(T.repel>0)){buffAdd('repel',SPR.BUF);}else T.repel=Math.max(T.repel,Math.min(SPR.MAX,T.repel+dt*SPR.BUF));}
@@ -86,7 +86,7 @@ function sprBar(dt){if((SPR.bt=(SPR.bt||0)-dt)>0)return;SPR.bt=.12;const l=sprLe
 {const h0=renderHot;renderHot=function(){h0();for(const el of $('hotbar').children){const on=profile.hot[+el.dataset.i]==='dvspray';let b=el.querySelector('.sprB');if(on&&!b){b=document.createElement('u');b.className='sprB';b.innerHTML='<i></i>';el.appendChild(b);SPR.br=1;}else if(!on&&b)b.remove();}};}
 
 /* ================= the cloud ================= puffs of ink: a few balls each, light on top, one draw for all and one for their outlines */
-var SPRC={m:null,N:84,i:0,p:[],s:[]};
+var SPRC={m:null,N:112,i:0,p:[],s:[]};
 function sprCloudMake(){const B=new THREE.IcosahedronGeometry(1,2),q=[[0,0,0,1],[.70,-.16,.14,.64],[-.62,-.06,-.24,.72],[.06,.46,.52,.62]],P=[],I=[],C=[],A=B.attributes.position;for(const b of q)for(let i=0;i<A.count;i++){const x=A.getX(i),y=A.getY(i),z=A.getZ(i),l=y>.45?1.12:y>-.25?1:.80;P.push((b[0]+x*b[3])*.76,(b[1]+y*b[3])*.76,(b[2]+z*b[3])*.76);I.push((b[0]+x*(b[3]+.085))*.76,(b[1]+y*(b[3]+.085))*.76,(b[2]+z*(b[3]+.085))*.76);C.push(l,l*(y<-.25?.90:1),l*(y<-.25?.82:1));}
   const g=new THREE.BufferGeometry(),k=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));k.setAttribute('position',new THREE.Float32BufferAttribute(I,3));B.dispose();
   const m=SPRC.m=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({vertexColors:true}),SPRC.N),o=SPRC.k=new THREE.InstancedMesh(k,new THREE.MeshBasicMaterial({color:0x4a2208,side:THREE.BackSide}),SPRC.N);m.setColorAt(0,new THREE.Color(1,1,1));o.instanceMatrix=m.instanceMatrix;o.userData.ink=1;for(const x of[m,o]){x.frustumCulled=false;x.raycast=()=>{};x.userData.noShadow=1;x.count=0;x.visible=false;scene.add(x);}for(let i=0;i<SPRC.N;i++)SPRC.p.push({a:1,p:new THREE.Vector3(),v:new THREE.Vector3(),q:new THREE.Quaternion(),s:0,w:1});}
@@ -134,7 +134,7 @@ const _spE=new THREE.Euler(),ogSm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a))
 delete OG_FP.dvspray;
 {const u0=useVMTick;useVMTick=function(dt,held){u0(dt,held);sprVMTick(dt,held);};const h0=hpTick;hpTick=function(dt){h0(dt);if(profile&&state)sprTick(dt);};}
 /* third person: the new can is smaller than the old one, and his fist goes round its middle */
-Object.assign(OG_TP.dvspray,{s:1.22,g:[[0,.004,0]],pole:[.9,-.6,-.35]});
+Object.assign(OG_TP.dvspray,{s:1.22,flat:[-.25,.70,.20,-1.3,0,0],use:[-.165,.560,.260,0,0,0],useF:[-.27,.87,.20,-1.5708,0,0],g:[[0,.004,0]],pole:[.9,-.6,-.35]});
 const _spW=new THREE.Vector3(),_spF=new THREE.Vector3(),_spL=new THREE.Vector3(),_spX=new THREE.Vector3(),_spY=new THREE.Vector3(),_spZ=new THREE.Vector3(),_sq1=new THREE.Quaternion(),_sq2=new THREE.Quaternion();
 /* the glove whose fingers bend, in place of his own right one (uGun 1), and his arm to its wrist */
 {const h0=ogHold;ogHold=function(T,dt,st,k,own){h0(T,dt,st,k,own);const H=T.ogT,o=H&&H.k==='dvspray'&&H.o,S=LITTLE.S;if(!o||!o.visible||H.e<.35){if(T.spH&&T.spH.on){T.spH.on=0;T.spH.g.visible=false;if(T.U.uGun.value===1&&!(T.gun&&T.gun.visible))T.U.uGun.value=0;}return;}
