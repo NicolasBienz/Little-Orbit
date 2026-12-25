@@ -25,6 +25,7 @@ A new kind of machine: `FAC_KINDS`, `FAC_HOOK`, `facRate`, `facPrice`, `facEv`, 
   13f9b wanted soldiers, 13f9c the Bronze Rooster. Whatever flies and hits must leave `ENEMIES` when it's used up (dead targets there swallowed the shots).
 
 **The Maze** (`maze`) · 13h4-13h9 `MZR*`: runs below the Hatch (13h4 floors from a seed, 13h5 rooms, 13h6 relics, 13h7 monsters and guardians), camp and career 13h8, 13h9; 13h8b explorers, merchant, mural. A run in progress is saved. `MZRN` = everything, `MZRD` = the run now (`.on .run .F`). Later by game time: `MZRN.after(f,ms)`, never setTimeout; people find their way with `MZRN.way(a,b)`. Tests: tools/worlds/maze/bot.js `RUN({d:1,to:3,secs:500})`; solve.js `SOLVE(1500)` after any change to floors.
+  The purple monsters: 13h1 (body, feet, tail, parts, death `mzDead`, `MZHIT` told of every hit, `mzSees` no blow through a wall), 13h1b running on walls (`E.wl`, `MZW` how long; header = manual).
   Above ground: rooms `MZRM` (13h9b header = manual; a new kind = a row in `MZRM.K`): 13h9c the mini bosses' lairs, 13h9d special rooms, 13h9e chests, mimics, groups of monsters. `MZRM.go(kind,n)` takes you there, `MZRM.check(n)` checks n mazes.
   Mini bosses `MBS` (13h10a header = manual; a boss = `MBS.D[id]`: body, rig, poses, moves): king, bones, cook, nest, boxer; `MBS.make(id,{c,r,f,lv,g})` → {start,tick,dead,remove}; the chest with teeth 13h10b; hooks into the Maze 13h9z. A tail strike needs `B.ts` 2.5-3 while it hits.
 

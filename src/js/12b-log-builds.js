@@ -86,7 +86,7 @@ const lhash=(s)=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;re
 /* ---- walls: courses of logs. The two directions sit half a log apart, so at every corner they cross like a real cabin's ---- */
 function logWallRects(rec,F,rects,g,holes){const set=rec.style==='log'?LOGC:LOGM;if(!set.ready)return false;const B=logBatch(set),L=(rec.l||0)*WALL_H,up=F.c,d=LOG_D,dir=rec.d===1?1:rec.d>1?.5:0,wl=wallLen(rec),ext=.2/T/wl,seed0=lhash(wk(rec.lot,rec.i,rec.j,rec.d,rec.l));
   /* where the wall carries on straight into the next piece, the logs stop flush (overlapping logs flicker) */
-  const nb=di=>!!state.walls[wallStep(rec,di)],cont0=nb(-1),cont1=nb(1);
+  const nb=di=>rec.d===4?(di<0?rec.cv[4]>0:rec.cv[4]<rec.cv[5]-1):!!state.walls[wallStep(rec,di)],cont0=nb(-1),cont1=nb(1);
   /* where this wall's end meets the middle of a straight wall running across it (a T), its logs stop just short of that wall's
      middle (11 cm), inside its logs, instead of poking out through it or showing in the grooves between them; only a real corner of the building (an L) shows crossed log ends */
   const W=(i,j,d)=>!!state.walls[wk(rec.lot,i,j,d,rec.l)],thru=(x,y)=>[0,1,2,3].some(d=>d!==(rec.d||0)&&W(x,y,d)&&W(x-WALL_DIR[d][0],y-WALL_DIR[d][1],d));

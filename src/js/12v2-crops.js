@@ -49,7 +49,7 @@ void cropDeform(vec3 p0,vec3 n0){vec3 S=vec3(length(modelMatrix[0].xyz),length(m
  float fq=sin(uCT*6.3+sd*21.+dot(p0,vec3(9.,7.,11.))),fa=fl*(.007+.010*abs(g))*(tree>.5?1.6:1.);w+=(N*fq+e1*sin(uCT*4.7+dot(p0,vec3(13.,5.,8.))))*fa*min(1.,gk);
  vec3 lw=vec3(dot(w,modelMatrix[0].xyz)/(S.x*S.x),dot(w,modelMatrix[1].xyz)/(S.x*S.y),dot(w,modelMatrix[2].xyz)/(S.x*S.z));p+=lw;p.y-=dot(lw.xz,lw.xz)/(2.*h+.25);
  cropG=fr*rdy*pow(max(0.,sin(uCT*2.4-p.y*3.-dot(W,vec3(.5)))),10.);
- cropP=(root+p)*un;}
+ cropP=(root+p)*un;cropP.y=max(cropP.y,-.05);/* no roots through the floor of an upper storey */}
 `;
 /* the same for the plants being pulled out: aH is the middle of what flies off, uHv the time since, uTo where you stand (in the bed's own frame) */
 const CROP_FX=`attribute vec4 aP;attribute vec3 aH;uniform float uHv,uAp;uniform vec3 uTo;vec3 cropP;vec3 cropN;float cropG;
