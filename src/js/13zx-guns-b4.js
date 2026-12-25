@@ -5,7 +5,7 @@ const T=GB.T,num=GB.num,shot=GB.shot,last=GB.lastShot,cl=(x,a,b)=>x<a?a:x>b?b:x,
 const away=d=>T(d,{gun:`0 O|${d} .03,-.38,-.10,-48,-16,-32 in`,L:`0 fore grip|${d*.45} fore open|${d} free open`},'.05 cloth');
 /* The Harvester: he knocks the empty magazine out with the full one and rocks it in. The bolt on the right is pulled with the right hand */
 {const A=T(2.45,{gun:'0 O|.22 M|.70 M|.80 -.05,.115,.03,28,-7,-28|.92 M|1.16 -.05,.09,.02,23,-9,-38|1.36 -.05,.115,.02,29,-8,-31|1.50 M|1.95 0,.012,0,4,0,2|2.45 O',
-   L:'0 fore grip|.14 fore open|.40 pouch two|.62 nm two|1.12 nm two|1.125 mag two step|1.36 mag two|1.52 mag open|1.86 fore open|1.98 fore grip|2.45 fore grip',
+   L:'0 fore grip|.14 fore open|.40 pouch two|.62 nm two|1.12 nm two|1.14 mag two step|1.36 mag two|1.52 mag open|1.86 fore open|1.98 fore grip|2.45 fore grip',
    mag:'0 0|.78 0|.84 0,-.02,-.02,30,0,0 lin|1.0 -.03,-.30,-.12,150,10,-20 lin|1.12 -.05,-.70,-.16,280,20,-40 lin|1.13 off|1.14 .03,-.10,.05,-30,0,-10|1.24 0,-.022,.020,-26,0,0|1.36 0 io',
    nm:'0 off|.42 off|.44 .15,-.29,-.02,-20,0,-20|.62 .06,-.125,.09,-20,0,-10|.72 .05,-.085,.12,-34,0,-10|.80 .02,-.07,.012,-34,0,-4 in|.94 .03,-.12,.05,-30,0,-10|1.12 .03,-.10,.05,-30,0,-10|1.13 off',
    lever:'0 0|.76 0|.80 24|.95 0|1.28 14|1.37 0',body:'0 0|.3 4,0,0,0,-16,8|.8 -3,0,0,0,-16,6|1.3 6,0,0,0,-16,8|2.45 0'},'.80 knock|1.24 tap|1.36 magin|1.98 grab');

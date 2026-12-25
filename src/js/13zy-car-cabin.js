@@ -7,7 +7,7 @@
    carWheelMan(dt)  the driver, worked out from CAR each frame: feet on the pedals, both gloves on the wheel at ten to two (one after the other lets go and takes hold again further round), the right hand to the gear stick and back for each change,
      leaning with the bends, looking where he steers, over his shoulder in reverse.
    Another player's avatar: st.car = P, its group placed by carSeat(group, the car's Group, P). */
-var CARF={hs:1.55,roof:1.39,eng:1,hip:[.33,.44,-.27],D:null};
+var CARF={hs:1.55,roof:1.39,eng:1,hip:[.282,.44,-.27],D:null};
 var carFig,carSeat,carMixV,carWheelMan,carHands,carKnob,carRim;
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),PI=Math.PI,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),ez=(a,b,r)=>a+(b-a)*Math.min(1,r),ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);};
@@ -15,8 +15,8 @@ const _a=V(),_b=V(),_c=V(),_d=V(),_e=V(),_f=V(),_g=V(),_h=V(),_q=Q(),_q1=Q(),_q2
 const HIPM=()=>_h.set(LITTLE_X0,.30,-.0615).multiplyScalar(LITTLE.S);
 /* ---- where his own frame stands in the car's ---- */
 /* under the roof there's only so much room: he's pressed together to fit (his head's top is .998 above his hip), more with a hat on and when he's thrown up. hatOf: [where a hat is squashed towards, how far at most before his head would show through it, what it then still needs] */
-const HK={cap:[.37,.77,.035],beanie:[.37,.62,.045],tophat:[.565,.10,.05],straw:[.49,.55,.045]},hatOf=T=>HK[(T.cfg||TOON.cfg).hat]||null,under=P=>P.free?0:1-ss(.52,.78,Math.abs(P.hip[0]));
-const fit=(T,P)=>{const w=under(P);let sy=P.sy||1;if(w>0){const h=hatOf(T),most=((P.roof||CARF.roof)-(h?h[2]:.012)-(P.press||0)*.6-P.hip[1])/.998;if(sy>most)sy+=(Math.max(.74,most)-sy)*w;}P.fy=sy;};
+const HK={cap:[.37,.77,.035],beanie:[.37,.62,.045],tophat:[.565,.10,.05],straw:[.49,.55,.045]},hatOf=T=>HK[(T.cfg||TOON.cfg).hat]||null,under=P=>P.free?0:1-ss(.66,.92,Math.abs(P.hip[0])),/* the lining comes down towards the door, whose opening is lower still */roofAt=P=>(P.roof||CARF.roof)-.075*ss(.30,.55,Math.abs(P.hip[0]+.6*(P.roll||0)));
+const fit=(T,P)=>{const w=under(P);let sy=P.sy||1;if(w>0){const h=hatOf(T),most=(roofAt(P)-(h?h[2]:.012)-(P.press||0)*.6-P.hip[1])/.998;if(sy>most)sy+=(Math.max(.74,most)-sy)*w;}P.fy=sy;};
 const place=P=>{P.q=P.q||Q();P.o=P.o||V();P.q.setFromEuler(_E.set(P.lean||0,P.yaw||0,-(P.roll||0),'YXZ'));P.o.set(...P.hip).sub(HIPM().applyQuaternion(P.q));return P;};
 carSeat=(g,o,P)=>{g.quaternion.copy(o.quaternion).multiply(P.q);g.position.copy(P.o).applyQuaternion(o.quaternion).add(o.position);};
 carFig=(T,dt,P,st)=>{fit(T,P);hatBack(T);/* 12s6 places the head by its size: it has to be the real one */place(P);toonAnim(T,dt,{speed:0,air:false,vy:0,swim:false,held:null,swing:null,car:P,...st,dv:{kick:0,flut:0,spread:0,yaw:P.head?P.head[0]:0,pit:P.head?P.head[1]:0,ab:.02,pi:.12,el:.35,ub:P.ub||[0,0,0],sy:P.fy||P.sy||1,an:.30}});};
@@ -44,7 +44,7 @@ const pose=(T,P)=>{const U=T.U,S=LITTLE.S,M=T.mov;M.updateMatrix();_m.compose(P.
 const hatH=new THREE.Box3(),hatTop=T=>{const k=T.head.children.length+'|'+(T.cfg?.hat||'')+(TOON.cfg.hat||'');if(T.carHk!==k){T.carHk=k;let y=0;T.head.updateMatrixWorld(true);_m.copy(T.head.matrixWorld).invert();T.head.traverse(o=>{if(!o.isMesh||!o.visible||!o.geometry)return;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();hatH.copy(o.geometry.boundingBox).applyMatrix4(_m1.multiplyMatrices(_m,o.matrixWorld));if(isFinite(hatH.max.y))y=Math.max(y,hatH.max.y);});T.carHt=y;}return T.carHt;};
 const hatBack=T=>{if(T.carHs){T.head.scale.y=T.carHs;T.carHs=0;T.head.position.sub(T.carHp);}};
 const hat=(T,P)=>{hatBack(T);const w=under(P),K=hatOf(T);if(!K||w<=0)return;const h=T.head,s0=h.scale.y,top=hatTop(T);if(top<=0)return;
- _a.set(0,1,0).applyQuaternion(h.quaternion);_b.copy(h.position).addScaledVector(_a,K[0]*s0);_c.copy(_b).applyMatrix4(_m.compose(P.o,P.q,_d.set(1,1,1)).multiply(T.mov.matrix));const room=(P.roof||CARF.roof)-_c.y-(P.press||0)*.5,need=(top-K[0])*s0;if(need<=room)return;
+ _a.set(0,1,0).applyQuaternion(h.quaternion);_b.copy(h.position).addScaledVector(_a,K[0]*s0);_c.copy(_b).applyMatrix4(_m.compose(P.o,P.q,_d.set(1,1,1)).multiply(T.mov.matrix));const room=roofAt(P)-_c.y-(P.press||0)*.5,need=(top-K[0])*s0;if(need<=room)return;
  const k=1+(cl(room/need,K[1],1)-1)*w;T.carHs=s0;h.scale.y=s0*k;(T.carHp||(T.carHp=V())).copy(_a).multiplyScalar(K[0]*s0*(1-k));h.position.add(T.carHp);};
 /* ================= the driver ================= */
 const SW=CARM.sw,AX=V(...SW.ax).normalize(),LX=V(1,0,0),UPW=V(0,-AX.z,AX.y),WC=V(...SW.p),TURN=4.4;
@@ -74,15 +74,15 @@ carWheelMan=dt=>{const Q0=CAR.on,D=CARF.D||(CARF.D=newD()),P=D.P,C=Q0&&Q0.C;D.t+
   else if(CARF.dial>0){const q=1-CARF.dial,k=ss(0,.3,q)*(1-ss(.72,1,q));_a.set(.02,.86,.33);H.p.lerp(_a,k);H.p.y+=.03*Math.sin(PI*k);H.u.lerp(_b.set(.5*Math.sin(q*14),1,-.1),k).normalize();H.f.lerp(_c.set(.1,.05,1),k).normalize();H.v=k>.98?HANDS.pinch:mixV(GRIP,HANDS.pinch,k);H.pole.lerp(_b.set(-.6,-.8,-.2),k);}}
  /* the pedals: right foot on the gas or over to the brake, the left beside the clutch, on it for a change */
  D.br=ez(D.br,CAR.brk>.25?1:0,dt*13);D.cl=ez(D.cl,D.gt<.30&&!(D.g==='n')?1:0,dt*16);D.gas=ez(D.gas,CAR.thr,dt*14);
- {const pd=CARM.pedal,R1=P.feet[0],L1=P.feet[1],press=(q,k)=>q[2]+k*.05;_a.set(...pd.gas);_a.z=press(pd.gas,D.gas);_b.set(...pd.brake);_b.z=press(pd.brake,D.br*CAR.brk);R1.b.lerpVectors(_a,_b,ss(0,1,D.br));R1.b.z-=.035*Math.sin(PI*D.br)+.02;R1.b.y-=.01;
-  _a.set(...pd.clutch);_a.z=press(pd.clutch,D.cl);_b.set(pd.clutch[0]+.10,CARM.floor+.06,pd.clutch[2]-.10);L1.b.lerpVectors(_b,_a,ss(0,1,D.cl));L1.b.z-=.02;
-  for(const F of P.feet){const li=F===L1?1:0,up=li?.50+.25*D.cl:.75-.16*D.gas;F.n.set(0,Math.cos(up),-Math.sin(up));F.t.set(li?.12:-.10,Math.sin(up),Math.cos(up));F.out=li?.45:.30;F.bend=.10;}}
+ {const pd=CARM.pedal,R1=P.feet[0],L1=P.feet[1],press=(q,k)=>q[2]+k*.05;_a.set(...pd.gas);_a.z=press(pd.gas,D.gas);_b.set(...pd.brake);_b.x-=.045;_b.z=press(pd.brake,D.br*CAR.brk);R1.b.lerpVectors(_a,_b,ss(0,1,D.br));R1.b.z-=.035*Math.sin(PI*D.br)+.02;R1.b.y-=.01;
+  _a.set(...pd.clutch);_a.x=.405;_a.z=press(pd.clutch,D.cl);_b.set(.415,CARM.floor+.06,pd.clutch[2]-.12);L1.b.lerpVectors(_b,_a,ss(0,1,D.cl));L1.b.z-=.02;
+  for(const F of P.feet){const li=F===L1?1:0,up=li?.50+.25*D.cl:.75-.16*D.gas;F.n.set(0,Math.cos(up),-Math.sin(up));F.t.set(li?.02:-.10,Math.sin(up),Math.cos(up));F.out=li?.45:.30;F.bend=.10;}}
  /* his body: pushed back when it goes, forward when it brakes, over in the bends; up out of the seat when it drops away under him */
  const la=cl(v*CAR.w,-12,12)/12,fa=cl((v-(D.v0??v))/Math.max(dt,1e-3),-14,10);D.v0=v;D.ax=ez(D.ax,la,dt*7);D.ay=ez(D.ay,fa/14,dt*8);
  if(CAR.hit.t<.05&&D.hn!==CAR.hit.n){D.hn=CAR.hit.n;D.vy+=CAR.hit.k*1.6;D.pv=(D.pv||0)+CAR.hit.k*7;}if(D.yo==null)D.yo=CAR.y;const cy=(CAR.vy||0);D.vy+=(-D.y*150-D.vy*11-cl((cy-(D.cy??cy))/Math.max(dt,1e-3),-60,60)*.22)*dt;D.cy=cy;D.y=cl(D.y+D.vy*dt,-.05,.09);if(!isFinite(D.y))D.y=D.vy=0;
  D.pv=(D.pv||0)+(-(D.p||0)*130-(D.pv||0)*10)*dt;D.p=cl((D.p||0)+D.pv*dt,-.4,.5);
  const run=CARF.eng,sh=run*(.0016+.0022*Math.pow(1-CAR.rpm,3)),jit=Math.sin(t*61)*sh,air=ss(.12,.4,CAR.air);
- P.hip[0]=CARF.hip[0]+D.ax*-.035;P.hip[1]=CARF.hip[1]+D.y+jit+.03*air;P.hip[2]=CARF.hip[2]-.02*D.ay;P.roll=D.ax*-.16;P.lean=-.04-.10*D.ay+.5*(D.p||0)*.6;P.yaw=rev*-.35;P.sy=1+D.y*1.6+.05*air;
+ const lx=D.ax*(D.ax<0?.22:1);/* towards the window there's hardly any room for his head */P.hip[0]=CARF.hip[0]+lx*-.035;P.hip[1]=CARF.hip[1]+D.y+jit+.03*air;P.hip[2]=CARF.hip[2]-.02*D.ay;P.roll=lx*-.16;P.lean=-.04-.10*D.ay+.5*(D.p||0)*.6;P.yaw=rev*-.35;P.sy=1+D.y*1.6+.05*air;
  /* he looks where he steers, now and then in the mirror; backwards over his right shoulder */
  D.mt=(D.mt??5)-dt;if(D.mt<0)D.mt=5+Math.random()*6;const mir=sp>2&&D.mt<.75?Math.sin(PI*Math.min(1,D.mt/.75))**.5:0;
  D.yw=ez(D.yw,cl(CAR.st*.62+(sp<.4?.22*Math.sin(t*.55)*Math.max(0,Math.sin(t*.21)):0),-.8,.8)*(1-rev)-mir*.42*(1-rev)-rev*1.55,dt*8);D.pt=ez(D.pt,-.02+mir*.16-.25*Math.max(0,(CAR.th||0)),dt*8);

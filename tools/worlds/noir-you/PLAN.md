@@ -11,8 +11,9 @@
 | Detective | magnifying glass: footprints, prints to match, torn letters to put together; tailing; a chase | whom you believe, what you pin to the board, whom you name and with what proof |
 | Reporter | a real camera: your own picture is on tomorrow's front page | which quotes, which headline: true, kind or loud |
 | Jazz musician | rhythm on stage, played on recorded instruments, band members join as layers | set list, risk (solos), whom you hire |
+| Stage magician | misdirection: the house's eyes follow your right hand, the left does the work | three tricks a night, encore or not, how sharp-eyed a house |
 
-Later, when these three are complete: taxi, stage magician, smooth-talking gangster.
+Later, when these three are complete: taxi, smooth-talking gangster.
 
 **Cases that are always fair** (`INRC`, plain logic, no graphics; checked by a solver over thousands of seeds):
 1. 4–5 suspects with checkable traits (sole, fingerprint, hand, what they carry) and a statement each (where, with whom).
