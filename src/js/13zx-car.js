@@ -70,28 +70,31 @@ function sheet(){if(CARG.tex)return CARG.tex;const c=document.createElement('can
   x.font='500 30px Fredoka,sans-serif';x.fillText('km/h',0,-66);x.fillStyle='#1d1d20';x.fillRect(-78,74,156,46);x.fillStyle='#f2efe4';x.font='600 36px "Chakra Petch",monospace';x.fillText('01930',0,99);x.restore();}
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return CARG.tex=t;}
 /* the two materials of a car (its lamps shine by themselves, so each car has its own; the shader is the same one) */
-const lib=`varying vec4 vRM;varying float vGw;varying vec3 vOp,vAx,vAy;
-float carEd=.45,carEs=.45,carSat=1.;
+const lib=`varying vec4 vRM;varying float vGw;varying vec3 vOp,vAx,vAy,vUv3;
+float carEd=.45,carEs=.45,carMe=0.;
+vec3 carGrey(vec3 c,float k){return mix(vec3(dot(c,vec3(.25,.60,.15))),c,k);}
 `;
-function dress(m,U,glass){m.onBeforeCompile=sh=>{sh.uniforms.uGl=U;sh.vertexShader=('attribute vec4 aRM;varying vec4 vRM;varying float vGw;varying vec3 vOp,vAx,vAy;uniform float uGl['+GLOW.length+'];\n'+sh.vertexShader).replace('#include <begin_vertex>','#include <begin_vertex>\nvRM=aRM;vOp=position;vAx=normalMatrix*vec3(1.,0.,0.);vAy=normalMatrix*vec3(0.,1.,0.);vGw=uGl[int(aRM.z*255.+.5)];');
+function dress(m,U,glass){m.onBeforeCompile=sh=>{sh.uniforms.uGl=U;sh.vertexShader=('attribute vec4 aRM;varying vec4 vRM;varying float vGw;varying vec3 vOp,vAx,vAy,vUv3;uniform float uGl['+GLOW.length+'];\n'+sh.vertexShader).replace('#include <begin_vertex>','#include <begin_vertex>\nvRM=aRM;vOp=position;{vec3 q=(modelMatrix*vec4(position,1.)).xyz;vUv3=(viewMatrix*vec4(length(q)>9.?normalize(q):vec3(0.,1.,0.),0.)).xyz;}vAx=normalMatrix*vec3(1.,0.,0.);vAy=normalMatrix*vec3(0.,1.,0.);vGw=uGl[int(aRM.z*255.+.5)];');
   const env=THREE.ShaderChunk.envmap_physical_pars_fragment.split('envMapIntensity');let e=env[0];for(let i=1;i<env.length;i++)e+=(/getIBLIrradiance[^}]*$/.test(e)?'carEd':'carEs')+env[i];
-  e=e.replace(/return envMapColor\.rgb \* carEs;/,'return mix(vec3(dot(envMapColor.rgb,vec3(.25,.6,.15))),envMapColor.rgb,carSat)*carEs;');
-  sh.fragmentShader=(lib+sh.fragmentShader).replace('#include <envmap_physical_pars_fragment>',e).replace('#include <roughnessmap_fragment>','float roughnessFactor=vRM.x;').replace('#include <metalnessmap_fragment>',`float metalnessFactor=vRM.y;carEs=metalnessFactor>.5?1.:roughnessFactor<.3?1.05:.45;carEd=metalnessFactor>.5?.9:.45;carSat=metalnessFactor>.5?.45:1.;`)
+  /* the ground's green stays out of the chrome (and mostly out of the paint): what it mirrors from below is silver */e=e.replace(/return envMapColor\.rgb \* carEs;/,'float carU=smoothstep(-.15,.4,dot(normalize(vUv3),reflect(-viewDir,normal)));return carGrey(envMapColor.rgb,mix(mix(.4,.08,carMe),mix(.9,.6,carMe),carU))*carEs*mix(mix(1.,1.45,carMe),1.,carU);');
+  sh.fragmentShader=(lib+sh.fragmentShader).replace('#include <envmap_physical_pars_fragment>',e).replace('#include <roughnessmap_fragment>','float roughnessFactor=vRM.x;').replace('#include <metalnessmap_fragment>',`float metalnessFactor=vRM.y;carEs=metalnessFactor>.5?1.:roughnessFactor<.3?1.05:.45;carEd=metalnessFactor>.5?.9:.45;carMe=metalnessFactor>.5?1.:0.;`)
+   .replace('#include <lights_fragment_end>','{float k=vRM.w*255.>15.5?.10:.5;irradiance=carGrey(irradiance,k);iblIrradiance=carGrey(iblIrradiance,k);}\n#include <lights_fragment_end>')
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-{float k=floor(vRM.w*255.+.5);if(k>.5){vec3 X=normalize(vAx);vec3 w=fwidth(vOp);float f=max(w.x,max(w.y,w.z));
+{float k=mod(floor(vRM.w*255.+.5),16.);if(k>.5){vec3 X=normalize(vAx);vec3 w=fwidth(vOp);float f=max(w.x,max(w.y,w.z));
  if(k<1.5){float a=vOp.x*503.;normal=normalize(normal+X*sin(a)*.35*(1.-smoothstep(.002,.006,f)));}
  else if(k<2.5){float a=vOp.y*900.;normal=normalize(normal+normalize(vAy)*sin(a)*.3*(1.-smoothstep(.001,.0035,f)));}}}`)
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vGw;'+(glass?'diffuseColor.a=min(1.,diffuseColor.a+vGw*.12);':''));};
- m.customProgramCacheKey=()=>'car1'+(glass?'g':'');m.userData.envSet=1;m.envMapIntensity=1;return m;}
-function mats(U){const o=dress(new THREE.MeshStandardMaterial({vertexColors:true,map:sheet(),roughness:1,metalness:0}),U),g=dress(new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,roughness:1,metalness:0}),U,1);o.name='car_body';g.name='car_glass';g.forceSinglePass=true;return{o,g};}
+ m.customProgramCacheKey=()=>'car2'+(glass?'g':'');m.userData.envSet=1;m.envMapIntensity=1;return m;}
+function mats(U){const o=dress(new THREE.MeshStandardMaterial({vertexColors:true,map:sheet(),side:THREE.DoubleSide,shadowSide:THREE.BackSide,roughness:1,metalness:0}),U),g=dress(new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,roughness:1,metalness:0}),U,1);o.name='car_body';g.name='car_glass';g.forceSinglePass=true;return{o,g};}
+/* what is inside: the light there has no colour of the grass in it */const INMAT=new Set(['leather','piping','cloth','carpet','card','inpaint']);
 /* a shape in the colours of a look (its points and normals are shared) */
 const LAMP={lf0:'head',lf1:'head',lr0:'tail',lr1:'tail',si0:'left',si1:'right',si2:'left',si3:'right',rv0:'rev',rv1:'rev'},c3=new THREE.Color();
 function wear(E,glass,look){const g=new THREE.BufferGeometry();for(const k of['position','normal','uv'])g.setAttribute(k,E.g.attributes[k]);g.setIndex(E.g.index);g.boundingSphere=E.g.boundingSphere;g.boundingBox=E.g.boundingBox;const n=E.S.length,C=new Uint16Array(n*4),R=new Uint8Array(n*4);
- for(const[mat,v,k,on]of E.M){const m=glass?[GLASS[mat][0],.04,0]:look.m[mat]||CAR_M[mat]||CAR_M[mat.replace(/[FR]$/,'')]||CAR_M.dark,a=glass?GLASS[mat][1]:1;c3.setHex(m[0]);const l=LAMP[on],gl=l&&(mat==='lens'||m[3])?l:m[3]&&GLOW.includes(m[3])?m[3]:'no',G=GLOW.indexOf(gl),pat=mat==='lens'?1:l&&!glass&&mat!=='bulb'?2:m[4]||0;
+ for(const[mat,v,k,on]of E.M){const m=glass?[GLASS[mat][0],.04,0]:look.m[mat]||CAR_M[mat]||CAR_M[mat.replace(/[FR]$/,'')]||CAR_M.dark,a=glass?GLASS[mat][1]:1;c3.setHex(m[0]);const l=LAMP[on],gl=l&&(mat==='lens'||m[3])?l:m[3]&&GLOW.includes(m[3])?m[3]:'no',G=GLOW.indexOf(gl),pat=(mat==='lens'?1:l&&!glass&&mat!=='bulb'?2:m[4]||0)+(INMAT.has(mat)?16:0);
   for(let i=v;i<v+k;i++){const s=E.S[i]/255;C[i*4]=c3.r*65535*s;C[i*4+1]=c3.g*65535*s;C[i*4+2]=c3.b*65535*s;C[i*4+3]=a*65535;R[i*4]=m[1]*255;R[i*4+1]=m[2]*255;R[i*4+2]=G;R[i*4+3]=pat;}}
  g.setAttribute('color',new THREE.BufferAttribute(C,4,true));g.setAttribute('aRM',new THREE.BufferAttribute(R,4,true));return g;}
 const INKM=new Set(['paint','wing','tyre','chrome']);
-function inkOf(E,part,lod){if(E.ink!==undefined)return E.ink;/* the full shape has the line of the lighter one: nobody sees the difference and it's a third of the points */if(lod===0){const e=shapes(part,1);if(e.o)return E.ink=inkOf(e.o,part,1);}const P=E.g.attributes.position,X=E.g.index.array,I=[];for(const[mat,v,n]of E.M)if(INKM.has(mat)&&!(mat==='chrome'&&n<120))for(let i=0;i<X.length;i+=3)if(X[i]>=v&&X[i]<v+n)I.push(X[i],X[i+1],X[i+2]);if(!I.length)return E.ink=null;
+function inkOf(E,part,lod){if(E.ink!==undefined)return E.ink;/* the full shape has the line of the lighter one: nobody sees the difference and it's a third of the points */if(lod===0){const e=shapes(part,1);if(e.o)return E.ink=inkOf(e.o,part,1);}const P=E.g.attributes.position,X=E.g.index.array,I=[],out=part==='wh'?i=>Math.hypot(P.getY(i),P.getZ(i))>.24:()=>true;for(const[mat,v,n]of E.M)if(INKM.has(mat)&&!(mat==='chrome'&&n<120))for(let i=0;i<X.length;i+=3)if(X[i]>=v&&X[i]<v+n&&out(X[i])&&out(X[i+1])&&out(X[i+2]))I.push(X[i],X[i+1],X[i+2]);if(!I.length)return E.ink=null;
  const g=new THREE.BufferGeometry();g.setAttribute('position',P);g.setIndex(I);smoothSeamNormals(g);g.boundingSphere=E.g.boundingSphere;return E.ink=g;}
 const INK=(()=>{let m;return()=>m||(m=(()=>{const t=TOOL_INK.clone();t.uniforms.uW.value=.0055;return t;})());})();
 /* one car: Groups for everything that moves, C to move it */
