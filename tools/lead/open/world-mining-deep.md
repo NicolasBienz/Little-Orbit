@@ -15,6 +15,9 @@
    The script also logs `ERR hotSel is not defined` once (no such name in the players' copy); take `hotSel=0` out.
 
 ## NOT STARTED
+- FIRST: the boxing gloves' guard in first person (lead, 13:54): side by side with the thumbs in the middle it reads as something else. Wanted: a boxer's guard, left glove higher and further forward, right one lower at the cheek,
+  a clear gap, both turned in (back of the hand, knuckles, lacing at an angle), thumbs up, a small bob. Poses `GP` in 13zx-weapons-d-guard.js. Check at 1280x720 and 1024x640, and whether any other pose (fists, knuckles, two hands at the chest, inventory hands) can be misread.
+- Looks: does the player see what exists and where it's earned? The item's panel lists the looks, locked ones name the rank (seen: "Lumbra rank 4"); wished: a grey silhouette with the planet's badge. And a card with the weapon turning when a look is won: not checked whether anything shows then.
 - Lines for CLAUDE.md about `GRD.missile/send/home` and `WPL` (the text above is enough).
 - Speed with the new looks (up to about 23,000 triangles near, one weapon).
 
