@@ -73425,8 +73425,8 @@ var ecoAway=0;{const L=[],e0=facEv;let sold=0,fed=0,t=0;facEv=function(k,N,g,n){
 /* a diner far away earns half while he works on another planet */
 {const a0=awRate;awRate=(S,L)=>a0(S,L)*(BIZ_AT[here()]&&!flight?1:.5);}
 /* ================= pay ================= */
-/* mining: 40% of an hour is cash, the rest is the ore he keeps or hands over at its price */
-{for(const T of PW.W.mining?.board?.tpl||[]){const m0=T.make;if(!m0||T.id==='first')continue;T.make=(r,k)=>{const q=m0(r,k);if(!q||!q.pay||!q.pay.cr)return q;let g=0;for(const i in q.need||{})g+=mcPr(i)*q.need[i];const f=q.pay.pts*7.5;q.pay.cr=Math.max(10,Math.round((g+.4*f)/10)*10);return q;};}
+/* mining, measured with the test player (tools/worlds/mining/play): at rank 1 the ore is most of it and 40% of a contract's fair pay is enough; at the top the rocks don't bring more by themselves, so contracts pay 140% */
+{for(const T of PW.W.mining?.board?.tpl||[]){const m0=T.make;if(!m0||T.id==='first')continue;T.make=(r,k)=>{const q=m0(r,k);if(!q||!q.pay||!q.pay.cr)return q;let g=0;for(const i in q.need||{})g+=mcPr(i)*q.need[i];const f=q.pay.pts*7.5;q.pay.cr=Math.max(10,Math.round((g+(.4+(Math.max(1,PW.rank('mining')||1)-1)/9)*f)/10)*10);return q;};}
  /* whoever fills an order in no time (bought goods) waits a little longer for the next one */
  const t0=PW.take;PW.take=(w,id)=>{const c=t0(w,id);if(c&&c.need&&c.pay&&c.pay.cr){const B=PW.S(w).k.b;B.next=Math.max(B.next,Date.now()+Math.min(19e4,6e4*.6*c.pay.cr/PW.fair(w,1).cr));}return c;};}
 /* ================= weapons, armour and potions ================= [materials, parts, minutes at the bench]; ITEM_WORTH = what one sells for */
