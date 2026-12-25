@@ -190,6 +190,8 @@ WL.add('wledl',{name:'Micro cement and light',set:'mod',col:'#bdb3a6',build(K){c
 /* ---- a curtain wall: glass from floor to ceiling in slim dark steel ---- */
 WL.add('wcurt',{name:'Curtain wall',set:'mod',col:'#7fa9b5',dep:.05,build(K){const R=run(K),al=K.c('#454d55',{grain:'metal',rough:.4,metal:.55}),li=K.c('#6c757d',{grain:'metal',rough:.35,metal:.6}),ru=K.c('#121315',{rough:.95}),br=K.c('#c9cdd0',{rough:.25,metal:.85}),T=K.H>2.9;K.open();if(K.side>0)K.glass(0,K.L,.03,K.H-.03,-.075,'#a9d2dc');
   const Y=T?[.135,1.02,2.42]:K.H>1.2?[.135,1.02]:[.135],top=K.H-.055;
+  /* an end that stands free gets its upright wherever the pattern stops */
+  if(K.a==='end')K.box(0,.030,0,K.H,-.07,.050,al,{b:.006});if(K.b==='end')K.box(K.L-.030,K.L,0,K.H,-.07,.050,al,{b:.006});
   R.at(1,0,(s,i,r)=>{if(s<-.03||s>K.L+.03)return;const a=Math.max(0,s-.028),b=Math.min(K.L,s+.028);K.box(a,b,0,K.H,-.07,.050,al,{b:.006});K.box(Math.max(0,s-.013),Math.min(K.L,s+.013),.02,K.H-.02,.048,.066,li,{b:.004});if(R.in(s,.014))for(let y=.32;y<K.H-.1;y+=.45)K.put(cyl(6),br,s,y,.067,{sx:.0065,sy:.0065,sz:.006});});
   for(const y of Y){K.rail([[-.07,y-.022],[.034,y-.022],[.040,y-.016],[.040,y+.016],[.034,y+.022],[-.07,y+.022]],al,{y:0,door:'cut'});}
   /* rubber round every pane */
