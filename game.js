@@ -36,7 +36,7 @@ const STORE=(()=>{let L=null;try{L=window.localStorage;}catch(e){}
   const SAME=/-settings$|-esc$|-look$|-lotsnap$|-seldef$|-clip$|-bprints?(-|$)|-berg-|-lost$/,K=k=>CREATIVE&&!SAME.test(k)?'neon-orbit-c~'+k.replace('neon-orbit-',''):k;const S={
     text(k){try{const t=B.get(K(k));return t==null?null:t;}catch(e){return null;}},
     get(k,def=null){const t=S.text(k);if(!t)return def;try{const v=JSON.parse(t);return v==null?def:v;}catch(e){console.warn('unreadable save',k,e);try{B.set(K(k)+'-broken',t);}catch(e2){}return def;}},
-    put(k,t,quiet){if(S.lock)return true;/* 04b: the page is about to start again on another save */try{B.set(K(k),t);return true;}catch(e){console.warn('not saved',k,e);if(!told&&!quiet){told=true;setTimeout(()=>{try{toast('⚠️ Saving failed: there’s no room left for saves in this browser. Free some space so you don’t lose progress',false,9000);}catch(e2){}},0);}return false;}},
+    put(k,t,quiet){if(S.lock&&!(SAVEG&&SAVEG.behind&&SAME.test(k)))return true;/* 04b: the page is about to start again on another save */try{B.set(K(k),t);return true;}catch(e){console.warn('not saved',k,e);if(!told&&!quiet){told=true;setTimeout(()=>{try{toast('⚠️ Saving failed: there’s no room left for saves in this browser. Free some space so you don’t lose progress',false,9000);}catch(e2){}},0);}return false;}},
     set(k,v,quiet){return S.put(k,JSON.stringify(v),quiet);},
     del(k){try{B.del(K(k));}catch(e){}},keys(){try{return B.keys().filter(k=>k.startsWith('neon-orbit'));}catch(e){return[];}}};return S;})();
 /* ---------- testing ----------
@@ -1837,10 +1837,10 @@ const payload=st=>({name:st.name||'World',size:st.size||20,theme:st.theme||'eart
 function push(k,st){if(!cloudReady||STORE.lock||!st||st.visit)return;const doc=payload(st),at=docPath(k);writeChain=writeChain.then(()=>cloud.doc(at).set(doc)).catch(()=>{$('wnote').textContent='Could not reach your Claude account just now · saved in this browser';});}
 /* your new home is kept in your Claude account too, not only in this browser */
 let nhT=null;function pushNewHome(st){if(!cloudReady||STORE.lock||!st)return;const doc=payload(st),at=udoc('nhome');writeChain=writeChain.then(()=>cloud.doc(at).set(doc)).catch(()=>{});}
-function save(){if(state.visit){if(state.visit==='nhome'){state.savedAt=Date.now();delete state.remade;}try{STORE.set(WORLDS[here()].key,state);}catch(e){}
-    if(state.visit==='nhome'&&cloudReady){clearTimeout(nhT);const st=state;nhT=setTimeout(()=>{if(state===st)pushNewHome(st);},2500);}return;}state.savedAt=Date.now();localSet(a=>{a.active=active;a.worlds[active]=persisted();});
+function save(){if(state.visit){if(state.visit==='nhome'){state.savedAt=saveDate(state.savedAt);delete state.remade;}try{STORE.set(WORLDS[here()].key,state);}catch(e){}
+    if(state.visit==='nhome'&&cloudReady){clearTimeout(nhT);const st=state;nhT=setTimeout(()=>{if(state===st)pushNewHome(st);},2500);}return;}state.savedAt=saveDate(state.savedAt);localSet(a=>{a.active=active;a.worlds[active]=persisted();});
   if(cloudReady){clearTimeout(cloudT);const k=active;cloudT=setTimeout(()=>{if(k===active)push(k,persisted());},2500);}}
-function flush(){if(state.visit)return save();clearTimeout(cloudT);state.savedAt=Date.now();localSet(a=>{a.active=active;a.worlds[active]=persisted();});push(active,persisted());}
+function flush(){if(state.visit)return save();clearTimeout(cloudT);state.savedAt=saveDate(state.savedAt);localSet(a=>{a.active=active;a.worlds[active]=persisted();});push(active,persisted());}
 /* newest copy of a slot, from the browser or the account */
 function slotState(k){let l=fixUp(localAll().worlds[k]);if(l&&l.visit)l=null;const c=cloudMeta['w'+k];
   if(c&&(!l||c.savedAt>l.savedAt)){try{return fixUp(JSON.parse(c.data));}catch(e){}}return l;}
@@ -1854,7 +1854,7 @@ function enterWorld(st,k){if(st&&st.visit==='nhome'&&!st.plants)genPlants(st);/*
 const cloudMine=docs=>docs.filter(d=>d.id.startsWith('c-')===CREATIVE).map(d=>CREATIVE?{id:d.id.slice(2),data:()=>d.data()}:d);
 function cloudRead(docs){let cp=null;cloudMeta={};for(const d of docs){if(/^w\d$/.test(d.id)){const v=d.data();/* a slot holding a planet you were only visiting (an old bug copied it there) is not a save of that slot: ignore it, the browser's copy replaces it */let bad=false;try{bad=!!JSON.parse(v.data).visit;}catch(e){}if(!bad)cloudMeta[d.id]=v;}else if(d.id==='nhome')cloudMeta[d.id]=d.data();else if(d.id==='profile')cp=d.data();}saveSeen(docs);return cp;}
 function cloudSeen(all,cached){
-    const cp=cloudRead(cloudMine(all));if(STORE.lock)return;const first=!cloudReady&&!cached;if(first&&saveMeet())return;
+    const cp=cloudRead(cloudMine(all));if(STORE.lock)return;if(!cached&&saveBehind())return;const first=!cloudReady&&!cached;if(first&&saveMeet())return;
     if(cp&&(cloudReady||first)&&cpBeats(cp)){try{profile=profReal(JSON.parse(cp.p));try{STORE.put(PKEY,cp.p);}catch(e){}renderLevel();}catch(e){}}
     if(!cloudReady&&!cached){cloudReady=true;
       /* reconcile: a newer copy in the account replaces the open world; slots only in this browser get uploaded */
@@ -1931,8 +1931,13 @@ const maxDist=()=>R*4.2+20;
      running game too (`daily`), the last 3 kept. They're listed under Worlds → Older saves (`bakHtml`, `bakRestore`), and a planet that was left behind is offered on the title screen (`lostCard`).
    - Changing to another save never reloads the page: `accountWrite` puts it in the account first, then `gameSwap` changes the
      running game over to it. `profile.rs` = when a save was last brought back: a game with a later one always beats one with an earlier one, whatever the dates say (`cpBeats`),
-     so a second window still running the old game can't win. `STORE.lock` stops all saving meanwhile */
-var SAVEG={WAIT:12000,t0:performance.now(),known:false,baks:{},cp:null,busy:false,late:false};
+     so a second window still running the old game can't win. `STORE.lock` stops all saving meanwhile
+   - Dates (`saveDate`): opening the page already saves (old saves are brought up to date, machines earn on the title). That is not playing: until the account has answered or somebody plays (SAVEG.play),
+     what's here keeps the date it had, or an old copy on a second computer would pass for the newest and be written over the later one in the account. Then the later one of the two comes in through
+     `gameSwap` (saveLater: planets that are newer here stay). A window left on its title screen while the game goes on elsewhere (`saveBehind`) stops saving, and Play brings in the newer save first */
+var SAVEG={WAIT:12000,t0:performance.now(),known:false,play:false,behind:false,baks:{},cp:null,busy:false,late:false};
+function saveDate(old){const now=Math.max(Date.now(),(old||0)+1);/* always forward, also when the other computer's clock is ahead */if(!SAVEG||SAVEG.known||SAVEG.off||SAVEG.play||!window.claude?.use)return now;
+  try{if(fp||flight){SAVEG.play=true;return now;}}catch(e){/* the game is still being put together */}return old||0;}
 const saveFresh=()=>!profile.introDone||!!profile.crNew;
 const bakDoc=(ts,id)=>udoc(`bak-${ts}-${id}`),BAK_RE=/^bak-(\d+)-(w\d|nhome|profile)$/;
 /* the account's documents as they are now → SAVEG.cp (profile), cloudMeta (planets, by 04), SAVEG.baks {time: {id: doc}} */
@@ -1948,9 +1953,19 @@ function bakPrune(){const D=Object.keys(SAVEG.baks).filter(t=>Object.values(SAVE
 function bakDaily(){const p=cpProfile();if(!p||!p.introDone)return;const last=Math.max(0,...Object.keys(SAVEG.baks).map(Number));if(Date.now()-last>20*3600e3)bakAll({daily:1});bakPrune();}
 /* called by 04 when the account answers for the first time, before anything is compared or uploaded → true: the page is about to start again with the account's save */
 function saveMeet(){SAVEG.known=true;const p=cpProfile(),some=(p&&p.introDone)||cloudMeta.nhome;
-  if(p&&p.introDone&&(!intro||intro.menu)&&!flight&&(saveFresh()||(p.rs||0)>(profile.rs||0))){if(gameSwap(p,cloudMeta))return false;}
-  else if(p&&p.introDone&&!sameGame())bakAll();/* two different games: the newer one goes on (04), the other is kept */
+  if(p&&p.introDone&&(!intro||intro.menu)&&!flight&&(saveFresh()||(p.rs||0)>(profile.rs||0)||saveLater(p))){const same=sameGame();if(!saveFresh()&&!same)bakLocal();if(gameSwap(p,(p.rs||0)>(profile.rs||0)||saveFresh()||!same?cloudMeta:saveMerge()))return false;}
+  else if(p&&p.introDone&&(!sameGame()||SAVEG.play&&SAVEG.cp.savedAt>(SAVEG.at||0)))bakAll();/* two different games, or he was already playing an older copy when the account answered: the one here goes on, the other is kept */
   bakDaily();setTimeout(lostCard,400);return false;}
+/* the account's game was played later than the one in this browser */
+const saveLater=p=>(p.rs||0)===(profile.rs||0)&&SAVEG.cp.savedAt>(profile.savedAt||0)&&!SAVEG.play;
+/* the account's planets, but the browser's own where they are later or only here */
+function saveMerge(){const D={...cloudMeta},put=(id,st)=>{if(st&&!st.visit&&!st.remade&&(!D[id]||(st.savedAt||0)>(D[id].savedAt||0)))D[id]=payload(st);};try{const W=localAll().worlds||{};for(const k in W)put('w'+k,W[k]);const n=STORE.get(HKEY);if(n){const v=n.visit;delete n.visit;put('nhome',n);n.visit=v;}}catch(e){console.warn('merge',e);}return D;}
+/* this browser's game into the account's older saves, before the account's takes its place */
+function bakLocal(){try{if(!cloud||!profile.introDone)return;const ts=Date.now(),D={profile:{p:JSON.stringify(profile),savedAt:profile.savedAt||0}},W=localAll().worlds||{};for(const k in W)if(W[k]&&!W[k].visit)D['w'+k]=payload(W[k]);const n=STORE.get(HKEY);if(n){delete n.visit;D.nhome=payload(n);}
+  for(const id in D){const at=bakDoc(ts,id),d=D[id];writeChain=writeChain.then(()=>cloud.doc(at).set(d)).catch(()=>{});}}catch(e){console.warn('keep',e);}}
+/* on the title screen, and the game in the account has gone on somewhere else since */
+function saveBehind(){if(SAVEG.behind||!cloudReady||!intro||!intro.menu||flight||fp)return false;const p=cpProfile();if(!p||!p.introDone||p.gid!==profile.gid||(p.rs||0)!==(profile.rs||0)||SAVEG.cp.savedAt<=(profile.savedAt||0)+3000)return false;
+  SAVEG.behind=true;STORE.lock=true;clearTimeout(profT);clearTimeout(cloudT);clearTimeout(nhT);return true;}
 /* does the account's profile win over the one running here? */
 function cpBeats(cp){let r=0;try{r=JSON.parse(cp.p).rs||0;}catch(e){return false;}const m=profile.rs||0;if(r!==m){if(r<m){if(cloudReady)saveProfile();return false;}
     if(cloudReady){STORE.lock=true;saveNote('A save was brought back in another window. Refresh this page to go on with it.');return false;}return true;}return cp.savedAt>(profile.savedAt||0);}
@@ -1974,8 +1989,9 @@ function gameShow(make,nh){const I=intro;
     hotSig='';bagSync();hotSync();renderHot();renderInv();refreshMini();$('worlds').hidden=true;$('menuWrap').hidden=true;startTitle();$('title').hidden=false;return true;}
 function saveNote(t){let el=$('saveNote');if(!el){el=document.createElement('div');el.id='saveNote';el.setAttribute('role','status');document.body.appendChild(el);}el.textContent=t||'';el.hidden=!t;}
 /* Play, with nothing saved in this browser: wait for the account's answer first */
-function playHold(go){if(!saveFresh()||SAVEG.known||!window.claude?.use||SAVEG.off)return false;if(SAVEG.busy)return true;SAVEG.busy=true;const t0=performance.now();saveNote('Looking for your saved game…');
-  const f=()=>{if(STORE.lock)return;if(!SAVEG.known&&!SAVEG.off&&performance.now()-t0<SAVEG.WAIT)return setTimeout(f,150);SAVEG.busy=false;SAVEG.off=true;saveNote('');go();};f();return true;}
+function playHold(go){if(SAVEG.behind){SAVEG.behind=false;STORE.lock=false;const p=cpProfile();if(p)gameSwap(p,cloudMeta);SAVEG.play=true;return false;}
+  if(SAVEG.known||!window.claude?.use||SAVEG.off){SAVEG.play=true;return false;}if(SAVEG.busy)return true;SAVEG.busy=true;const t0=performance.now();saveNote('Looking for your saved game…');
+  const f=()=>{if(STORE.lock)return;if(!SAVEG.known&&!SAVEG.off&&performance.now()-t0<SAVEG.WAIT)return setTimeout(f,150);SAVEG.busy=false;if(!SAVEG.known){SAVEG.at=profile.savedAt||0;SAVEG.off=true;}saveNote('');go();};f();return true;}
 /* ---- bringing one back ---- */
 const bakList=()=>Object.keys(SAVEG.baks).sort((a,b)=>b-a).map(t=>{const g=SAVEG.baks[t];let p=null;try{p=g.profile&&JSON.parse(g.profile.p);}catch(e){}const n=g.nhome;if(n&&p&&!p.newHome)p=null;/* a planet kept beside a game that had already lost it: bringing that game back would bring back nothing */const w=g.w0||g[Object.keys(g).find(k=>k[0]==='w')];return{t,g,p,n,at:n&&!p?n.savedAt||0:Math.max(...Object.values(g).map(x=>x.savedAt||0)),name:n?n.name:w?w.name:'Your progress',size:(n||w||{}).size};}).filter((b,i,L)=>!(b.n&&!b.p&&L.findIndex(x=>x.n&&!x.p&&x.n.savedAt===b.n.savedAt&&x.name===b.name)<i));
 function bakHtml(){const L=bakList();return L.length?`<h3 class="bakH">Older saves</h3>`+L.map(b=>`<div class="wrow"><div class="wi"><span class="wn">${esc(b.name)}</span><span class="wm">${b.size?b.size+' m · ':''}${b.p?`rocket level ${b.p.level||0} · `:'only the planet · '}saved ${ago(b.at)}</span></div><div class="wb"><button data-bak="${b.t}">Bring back</button></div></div>`).join(''):'';}
@@ -2014,7 +2030,7 @@ function crTxt(s){return typeof s!=='string'?s:s.replace(/^Sold (.+?)( · \+₵\
 function modeSwitch(on){if(on===CREATIVE)return true;
   clearTimeout(walletT);clearTimeout(profT);clearTimeout(cloudT);clearTimeout(nhT);
   try{STORE.set(PKEY,profile);}catch(e){}profileSend();if(state.visit==='nhome')pushNewHome(state);else push(active,persisted());
-  CREATIVE=on;cloudReady=false;SAVEG.cp=null;SAVEG.baks={};SAVEG.known=false;SAVEG.t0=performance.now();document.body.classList.toggle('creative',on);
+  CREATIVE=on;cloudReady=false;SAVEG.cp=null;SAVEG.baks={};SAVEG.known=false;SAVEG.play=false;if(SAVEG.behind){SAVEG.behind=false;STORE.lock=false;}SAVEG.t0=performance.now();document.body.classList.toggle('creative',on);
   const cp=CLOUD_DOCS?cloudRead(cloudMine(CLOUD_DOCS)):(cloudMeta={},null);let p=null;try{p=STORE.get(PKEY);if(p&&!p.res)p=null;}catch(e){}
   if(cp)try{const q=JSON.parse(cp.p);if(q&&q.res&&(!p||(q.rs||0)>(p.rs||0)||(q.rs||0)===(p.rs||0)&&cp.savedAt>(p.savedAt||0)))p=q;}catch(e){}
   profile=profReal(p||(on?creativeNew():{level:0,res:{wood:0,stone:0,food:0},introDone:0,savedAt:0}));if(!profile.gid)profile.gid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -2022,7 +2038,7 @@ function modeSwitch(on){if(on===CREATIVE)return true;
   try{DPHOTO.saved=STORE.get(DPKEY,{})||{};DPHOTO.fresh={};}catch(e){}
   gameShow(on?creativeHome:()=>Object.assign(starter(),{name:'World 1'}),!!cloudMeta.nhome||!!STORE.text(HKEY));renderLevel();
   if(CLOUD_DOCS)cloudSeen(CLOUD_DOCS,false);return true;}
-function modeGo(on){if(STORE.lock||SAVEG.busy||flight||!intro||!intro.menu)return;if(on!==CREATIVE)try{modeSwitch(on);}catch(e){console.error('changing mode',e);toast('That didn’t work just now. Your saves are safe');return;}
+function modeGo(on){if(STORE.lock&&!SAVEG.behind||SAVEG.busy||flight||!intro||!intro.menu)return;if(on!==CREATIVE)try{modeSwitch(on);}catch(e){console.error('changing mode',e);toast('That didn’t work just now. Your saves are safe');return;}
   if(playHold(()=>modeGo(on)))return;/* the account may still hold an older one: wait for its answer first */
   playFromTitle();if(profile.crNew){delete profile.crNew;saveProfile();}}
 /* ---------- camera ---------- */
@@ -3189,7 +3205,7 @@ if(!profile.gid){SAVEG.old=!!profile.introDone;profile.gid=Date.now().toString(3
 const maxPlanet=(L=profile.level)=>L<1?20:L===1?60:L===2?100:L===3?150:200+50*(L-4);
 const upCost=n=>n<=1?{wood:10,stone:0,food:0}:{wood:4+3*(n-1),stone:2+2*(n-1),food:3+3*(n-1)};
 let profT=null;
-function saveProfile(){profile.savedAt=Date.now();/* a stack holds at most 1 trillion */for(const k in profile.res)if(profile.res[k]>1e12)profile.res[k]=1e12;try{STORE.set(PKEY,profile);}catch(e){}renderLevel();
+function saveProfile(){profile.savedAt=saveDate(profile.savedAt);/* a stack holds at most 1 trillion */for(const k in profile.res)if(profile.res[k]>1e12)profile.res[k]=1e12;try{STORE.set(PKEY,profile);}catch(e){}renderLevel();
   clearTimeout(profT);profT=setTimeout(profileSend,2000);}
 function profileSend(){if(!cloudReady||STORE.lock)return;const at=udoc('profile'),d={p:JSON.stringify(profile),savedAt:profile.savedAt};writeChain=writeChain.then(()=>cloud.doc(at).set(d)).catch(()=>{});}
 /* birdseed used to be the rocket's fuel; it's gone from the game, also from old bags and storage */
@@ -20301,14 +20317,18 @@ function ncbGone(t,ask){const f=state&&state.ncb&&state.ncb.fr;if(!f||!f[t]||her
 function ncbFree(){if(!ncbOwned('a'))return;state.ncb=state.ncb||{};if(state.ncb.fr)return;state.ncb.fr={...NCB_FREE};for(const t in NCB_FREE)ncbGone(t);for(const w of Object.values(state.walls))if(w.lot==='ncb_a'&&(w.style===wlNow('tudor')||w.style===wlNow('plank'))&&!w.l)w.fr=1;}
 {const w0=wallBack;wallBack=function(w){if(w.fr&&!w.bp)return;return w0(w);};}
 /* ---- what you bump into: [x, z, half width, half depth, turn] in the district's metres ---- */
-function ncbBoxes(){const B=[];if(!ncbHere())return NCB.box=B;for(const p of ncbPlots())if(!ncbOwned(p.id))B.push([p.x,p.z,p.w+.05,p.h+.05,0]);B.push([NCB_HUT[0],NCB_HUT[1]-.3,1.75,1.35,0]);for(const f of NCB.boxers||[])f(B);NCB.box=B;return B;}
+function ncbBoxes(){const B=[];if(!ncbHere())return NCB.box=B;for(const p of ncbPlots())if(!ncbOwned(p.id))B.push([p.x,p.z,p.w+.05,p.h+.05,0]);B.push([NCB_HUT[0],NCB_HUT[1]-.3,1.75,1.35,0]);for(const f of NCB.boxers||[])f(B);if(state.ncb&&(state.ncb.old||[]).length)for(let i=B.length;i-->0;)if(ncbOff(B[i][0],B[i][1],.4))B.splice(i,1);NCB.box=B;return B;}
 NCB.boxers=[];
 {const c0=cityPen;cityPen=function(d){const p=c0(d);if(!NCB.on||!NCB.box.length||d.dot(NCB_C)<.8)return p;const q=ncbXZ(d);let m=p;for(const b of NCB.box){let x=q[0]-b[0],z=q[1]-b[1];if(b[4]){const c=Math.cos(b[4]),s=Math.sin(b[4]),u=x*c-z*s;z=x*s+z*c;x=u;}x=Math.abs(x);z=Math.abs(z);const hw=b[2]+.25,hd=b[3]+.25;if(x<hw&&z<hd)m=Math.max(m,Math.min(hw-x,hd-z));}return m;};}
+/* a lot somebody already owned here before there was a district keeps its ground: no street, kerb, tree or lamp of the district on it, and nothing to bump into. ncbOff(x,z,m) = is this within m metres of one */
+const _ncO=new V3();function ncbOff(x,z,m=.2){const O=state&&state.ncb&&state.ncb.old;if(!O||!O.length)return false;ncbD(x,z,_ncO);return O.some(k=>{const F=LF.get(k);return!!F&&insideLot(F,_ncO,m);});}
+function ncbSpare(K,id){if(!(state.ncb&&(state.ncb.old||[]).length)||!/^(ground|w-trees|w-lamps|w-neon1|w-tram)/.test(id))return;let deep=0;const at=K.at,box=K.box;K.at=function(x,y,z,...r){if(!deep&&ncbOff(x,z,.5))return;deep++;try{return at.call(K,x,y,z,...r);}finally{deep--;}};
+  if(id==='ground')K.box=function(w,h,d,c,o={}){if(!deep&&o.x!=null&&ncbOff(o.x,o.z||0,.1))return;return box.apply(K,arguments);};}
 /* ---- shapes ---- */
 let _ncG=null;const ncbG=()=>{if(!_ncG){_ncG=new THREE.Group();_ncG.name='ncb';}return _ncG;};
 /* f(K, C) draws; on(): shown or not; o.at [x,z] its origin (default 0,0), o.yaw, o.far metres from the camera it's drawn to */
 function ncbPart(id,f,on=()=>true,o={}){NCB.parts.set(id,{id,f,on,o,m:null,at:o.at||[0,0]});if(NCB.on)NCB.q.push(id);}
-function ncbMake(P){ncbDigits();const C=bolChunk({}),[x,z]=typeof P.at==='function'?P.at():P.at,F=ncbFr(x,z,typeof P.o.yaw==='function'?P.o.yaw():P.o.yaw||0),K=bkExt(atlBuild(0,0,0,0,(P.id.length*7+P.id.charCodeAt(0)*3+P.id.charCodeAt(P.id.length-1)),{frame:F,r0:NCB_R,buf:C.a,st:[],nosolid:1}),C);C.i=C.a;P.f(K,C);const g=C.a.geo();if(!g){P.m=new THREE.Group();return;}
+function ncbMake(P){ncbDigits();const C=bolChunk({}),[x,z]=typeof P.at==='function'?P.at():P.at,F=ncbFr(x,z,typeof P.o.yaw==='function'?P.o.yaw():P.o.yaw||0),K=bkExt(atlBuild(0,0,0,0,(P.id.length*7+P.id.charCodeAt(0)*3+P.id.charCodeAt(P.id.length-1)),{frame:F,r0:NCB_R,buf:C.a,st:[],nosolid:1}),C);C.i=C.a;if(P.o.at&&/^[ws]-/.test(P.id)&&ncbOff(x,z,1.5)){P.m=new THREE.Group();return;}ncbSpare(K,P.id);P.f(K,C);const g=C.a.geo();if(!g){P.m=new THREE.Group();return;}
   const m=new THREE.Mesh(g,bkMat());m.raycast=()=>{};m.castShadow=!P.o.flat;m.receiveShadow=true;m.userData.lsw=LIT.sw;if(C.g.k){const q=new THREE.Mesh(C.g.geo(),bkGlass());q.renderOrder=2;q.raycast=()=>{};m.add(q);}m.matrixAutoUpdate=false;P.c=F.o.clone().multiplyScalar(NCB_R+2);P.r=g.boundingSphere?g.boundingSphere.radius:5;P.m=m;P.L=C.lamps;ncbG().add(m);}
 function ncbRedo(id){const P=NCB.parts.get(id);if(!P)return;if(P.m){P.m.removeFromParent();P.m.traverse(o=>{if(o.isMesh)o.geometry.dispose();});P.m=null;}if(!NCB.q.includes(id))NCB.q.push(id);}
 /* makes what's still missing, ms at a time; the shops round the corner of the planet can wait */
@@ -20317,7 +20337,8 @@ function ncbWork(ms){const t0=performance.now();while(NCB.q.length&&performance.
 const _ncV=new V3();
 function ncbShow(){const cp=camera.position;for(const P of NCB.parts.values()){const on=P.on();if(!P.m){if(on&&!NCB.q.includes(P.id))NCB.q.push(P.id);continue;}P.m.visible=on&&(!P.o.far||!P.c||P.c.distanceTo(cp)<P.o.far+P.r);}}
 /* ground: a flat strip of pattern id, in pieces small enough to follow the planet */
-function ncbStrip(K,x0,z0,x1,z1,y,id,st=2.4){const nx=Math.max(1,Math.ceil((x1-x0)/st)),nz=Math.max(1,Math.ceil((z1-z0)/st)),V=[];for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++)V.push(K.V(x0+(x1-x0)*i/nx,y,z0+(z1-z0)*j/nz,0,1,0,id));for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=V[j*(nx+1)+i],b=V[j*(nx+1)+i+1],c=V[(j+1)*(nx+1)+i],d=V[(j+1)*(nx+1)+i+1];K.T3(a,c,b);K.T3(b,c,d);}}
+function ncbStrip(K,x0,z0,x1,z1,y,id,st=2.4){if(st===2.4&&state.ncb&&(state.ncb.old||[]).length){/* round an old lot in small pieces, none on it */const nx=Math.ceil((x1-x0)/st),nz=Math.ceil((z1-z0)/st),X=i=>x0+(x1-x0)*i/nx,Z=j=>z0+(z1-z0)*j/nz;for(let j=0;j<nz;j++)for(let i=0;i<nx;i++)if(!ncbOff((X(i)+X(i+1))/2,(Z(j)+Z(j+1))/2,1.8))ncbStrip(K,X(i),Z(j),X(i+1),Z(j+1),y,id,2.5);else for(let a=0;a<12;a++)for(let b=0;b<12;b++){const u=X(i)+(X(i+1)-X(i))*a/12,v=Z(j)+(Z(j+1)-Z(j))*b/12,p=(X(i+1)-X(i))/12,q=(Z(j+1)-Z(j))/12;if(!ncbOff(u+p/2,v+q/2,.08))ncbStrip(K,u,v,u+p,v+q,y,id,2.5);}return;}
+  const nx=Math.max(1,Math.ceil((x1-x0)/st)),nz=Math.max(1,Math.ceil((z1-z0)/st)),V=[];for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++)V.push(K.V(x0+(x1-x0)*i/nx,y,z0+(z1-z0)*j/nz,0,1,0,id));for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=V[j*(nx+1)+i],b=V[j*(nx+1)+i+1],c=V[(j+1)*(nx+1)+i],d=V[(j+1)*(nx+1)+i+1];K.T3(a,c,b);K.T3(b,c,d);}}
 /* ---------- the district's streets, hoardings and site hut (13c3b) ----------
    What you see before anything is built, and what stands there for good. The services that come later (lamps, trees, tram...) are in 13c6. ncbTick is called once a frame from bolTick (wrapped here).
    Right click: NCB.use = list of {at:[x,z], r metres, on(), t title(), s what the click does(), f()}; ncbReach() the nearest one. */
