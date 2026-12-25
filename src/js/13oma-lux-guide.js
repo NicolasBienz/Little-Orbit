@@ -17,7 +17,8 @@ const LXGW=.28;let _lgK=0;
   if(P.st===1){const A=MAG.ac.ambrosio;if(A)L.push({at:up(A.P.g.position,3.4),ic:hat,c:'#b79bff',edge:true});}
   else if(P.st===2){if(!(near>=0)||P.lit[near]||performance.now()>nt){nt=performance.now()+900;let b=near>=0&&!P.lit[near]?near:-1,bd=b<0?1e9:MAG.tow[b].p.angleTo(fp.p)*R-12;for(let i=0;i<4;i++)if(!P.lit[i]){const d=MAG.tow[i].p.angleTo(fp.p)*R;if(d<bd){bd=d;b=i;}}near=b;}
    for(let i=0;i<4;i++){if(P.lit[i])continue;const T=MAG.tow[i],d=T.p.angleTo(fp.p)*R;const y=fp.y||0;if(d<30&&y>T.y-2.5){L.push({at:up(T.s,1.7),ic:fl[i],c:hx[i],edge:true});continue;}if(d<30&&y>2)continue;const w=d<30&&MAG.way[i][0],q=w&&wayP(w,me);L.push({at:q?up(q,1.1):up(T.p,1.5),ic:fl[i],c:hx[i],edge:i===near});}}
-  else if(P.st===3&&(fp.y||0)<3){if(!foot){const a=MCA.at(.004);foot=magP('vela',Math.sin(a[0])*a[2],Math.cos(a[0])*a[2]).multiplyScalar(R+a[1]+1.6);}L.push({at:foot,ic:cand,c:'#fff3d6',edge:true});}
+  else if(P.st===4&&(fp.y||0)>30)L.push({at:bosP(0,0,3),ic:cand,c:'#fff3d6',edge:true});
+  else if((P.st===3||P.st===4)&&(fp.y||0)<3){if(!foot){const a=MCA.at(.004);foot=magP('vela',Math.sin(a[0])*a[2],Math.cos(a[0])*a[2]).multiplyScalar(R+a[1]+1.6);}L.push({at:foot,ic:cand,c:'#fff3d6',edge:true});}
   else if(P.st===5){for(let i=0;i<4;i++)if(!(P.cut||[])[i])L.push({at:up(magPost(i,0),2.6),ic:fl[i],c:hx[i],edge:true});}
   else if(P.free&&!P.rid&&DRG.mode&&DRG.mode!=='film'&&!DRG.on){const q=new THREE.Vector3();if(DRG.mode==='sleep'||DRG.mode==='rest')drgN(0,0,3,q);else drgAt(1,q);if(q.lengthSq()>1)L.push({at:q,ic:drg,c:'#ffb238',edge:true});}
   return L;});}
