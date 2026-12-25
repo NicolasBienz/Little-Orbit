@@ -11,12 +11,12 @@ function itemC(rec){return rec.gx!=null?[rec.gx,rec.gy]:[rec.i+.5,rec.j+.5];}
 /* its outline from above, in its own frame (meters, x along it, z across), at size 1 (things that grow scale it) */
 function footBox(rec){const def=ITEM_BY[rec.type],s=rec.sz||1;if(!def)return{x0:-.3,x1:.3,z0:-.3,z1:.3};
   if(def.stretch){const L=(rec.len||2)*SOFA.SC/2,c=(rec.off||0)*SOFA.SC,D=.42*SOFA.SC;return{x0:c-L,x1:c+L,z0:-SUB/2-D,z1:-SUB/2+D};}
-  const ck=def.sty?rec.type+'|'+styKey(rec):rec.type;let b=FOOT_C[ck];
+  const ck=def.sty?rec.type+'|'+styKey(rec):rec.type;let b=FOOT_C[ck];const ms=modelMiss.n;
   /* measured from its parts, leaving out flat light pools on the ground, hidden pick pads and what's high overhead
      (a street lamp's arm): those don't stand on the floor */
   if(!b){try{const o=def.make(def.sty?{...rec,sz:1}:{});o.updateMatrixWorld(true);const B=new THREE.Box3(),P=new THREE.Box3();
       o.traverse(m=>{if(!m.isMesh||!m.visible||m.userData.fine||m.userData.soft||m.userData.ink&&def.sty||m.material?.visible===false)return;P.setFromObject(m);if(P.isEmpty()||P.max.y-P.min.y<.01||P.min.y>2.2)return;B.union(P);});
-      if(!B.isEmpty()&&B.max.x-B.min.x>.05&&B.max.z-B.min.z>.02){b={x0:B.min.x,x1:B.max.x,z0:B.min.z,z1:B.max.z};FOOT_C[ck]=b;}}catch(e){}
+      if(!B.isEmpty()&&B.max.x-B.min.x>.05&&B.max.z-B.min.z>.02){b={x0:B.min.x,x1:B.max.x,z0:B.min.z,z1:B.max.z};if(ms===modelMiss.n)FOOT_C[ck]=b;}}catch(e){}
     if(!b){const r=radOf(rec.type);b={x0:-r,x1:r,z0:-r,z1:r};}}
   if(rec.type==='bed'&&!def.sty&&(rec.bw||rec.bl)){const D=bedDim(rec);return{x0:b.x0-D.dx,x1:b.x1+D.dx,z0:b.z0,z1:b.z1+D.dz};}
   return s===1?b:{x0:b.x0*s,x1:b.x1*s,z0:b.z0*s,z1:b.z1*s};}
@@ -177,8 +177,11 @@ function fitNear(F,rec,key,cx,cy,r){let first=null;
 /* older saves (and the starter house) have their things in the middle of a tile: once the models are in, each is put on
    the small squares where it is, or the nearest spot next to that where it fits, under its new key. Ones that fit
    nowhere near stay as they were */
-function gridMigrateNow(){state.grid=1;let n=0;
+var GRMG={st:null,k:null};
+function gridMigrateNow(){/* first how much room everything on a lot takes: a new model a frame, measuring one can take a while */const G=GRMG;if(G.st!==state){G.st=state;const I=Object.values(state.items).filter(r=>r.lot&&ITEM_BY[r.type]);G.k=I.some(r=>r.gx==null)?I:[];}
+  const t0=performance.now();while(G.k.length){footBox(G.k.pop());if(performance.now()-t0>3)return;}
+  G.st=G.k=null;state.grid=1;let n=0;const M=[];
   for(const[k,it]of Object.entries(state.items)){const def=ITEM_BY[it.type],F=LF.get(it.lot);if(!F||it.gx!=null||it.y||!def||def.stairs||def.wall||it.bp||!state.items[k])continue;
     const f=footRect(it),q=fitNear(F,it,k,(f.x0+f.x1)/2,(f.y0+f.y1)/2,it.rot||0);if(!q.fit.ok)continue;const m=q.m,nk=itemKeyFor(m);if(nk!==k&&state.items[nk])continue;
-    delete state.items[k];state.items[nk]=m;const t=state.items[k+'|t'];if(t){delete state.items[k+'|t'];state.items[nk+'|t']={...t,i:m.i,j:m.j,gx:m.gx,gy:m.gy};}n++;}
-  if(n)rebuild();}
+    delete state.items[k];state.items[nk]=m;M.push([k,nk]);const t=state.items[k+'|t'];if(t){M.push([k+'|t',nk+'|t']);delete state.items[k+'|t'];state.items[nk+'|t']={...t,i:m.i,j:m.j,gx:m.gx,gy:m.gy};}n++;}
+  /* a few (Inkwell's office): only those are drawn anew, not the whole world */if(n&&M.length<=20){for(const[k]of M)removeObj('items',k);for(const[,k]of M)addObj('items',k,state.items[k]);landBuilt();}else if(n)rebuild();}

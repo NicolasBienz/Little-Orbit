@@ -39,7 +39,7 @@ const glbKey=rec=>rec.type+'|'+(rec.color??'')+'|'+(rec.type==='roof'?JSON.strin
 function glbLite(rec,K){const it=glbLiteJob(rec,K);for(;;){const r=it.next();if(r.done)return r.value;}}
 function* glbLiteJob(rec,K,ctx=f=>f()){const k=glbKey(rec);let L=GLB.lite.get(k);if(L)return L;
   /* a thing in styles nobody has made yet is left to its own queue (12w8b2), at most 90 frames; whoever runs this in one go doesn't wait */if(ITEM_BY[rec.type]?.sty){let f=-1,n=0;for(const f0=STW.n;STW.n-f0<90&&n<2e4;n++){if(f!==STW.n){f=STW.n;n=0;if(styReady(rec,1))break;}yield;}}
-  if(rec.type==='cpark')L=glbPark();else try{const o=ctx(()=>{STY.thin=1;try{return ITEM_BY[rec.type].make(rec);}finally{STY.thin=0;}});yield;L=yield* glbMeltJob(o,K);}catch(e){L={pos:[],col:[],size:0,h:0};}GLB.lite.set(k,L);return L;}
+  if(rec.type==='cpark')L=glbPark();else try{const ms=modelMiss.n;let bad=false;const o=ctx(()=>{STY.thin=1;try{return ITEM_BY[rec.type].make(rec);}finally{STY.thin=0;bad=ms!==modelMiss.n;}});yield;if(bad){/* its model is still on its way: this globe again when it's there */if(!GLB.owe){GLB.owe=1;modelThen(()=>{GLB.owe=0;GLB.v=(GLB.v||0)+1;});}return yield* glbMeltJob(o,K);}L=yield* glbMeltJob(o,K);}catch(e){L={pos:[],col:[],size:0,h:0};}GLB.lite.set(k,L);return L;}
 /* the rocket car park: the real one takes a quarter of a second to make; from here it's a dark deck with lit lines and a few rockets */
 function glbPark(){const pos=[],col=[],bx=(x,y,z,w,h,d,c)=>{const g=new THREE.BoxGeometry(w,h,d).toNonIndexed().attributes.position;for(let i=0;i<g.count;i++){pos.push(g.getX(i)+x,g.getY(i)+y,g.getZ(i)+z);col.push(...c);}};bx(0,0,0,PARK_W,.5,PARK_D,[.05,.05,.09]);
   for(const z of PARK_ROWS)for(let i=0;i<=PARK_COLS;i++)bx((i-PARK_COLS/2)*PARK_SP,.3,z,.35,.12,4.6,[.1,.75,.9]);for(const[x,z]of[[-10,3.4],[6,-3.4],[14,9],[-2,-9]]){bx(x,1.6,z,1.3,3,1.3,[.85,.85,.8]);bx(x,3.4,z,.8,.9,.8,[.8,.2,.12]);}return{pos,col,size:PARK_W,h:4};}
@@ -73,7 +73,7 @@ function* glbJob(id){const sig=glbSig(id),G=yield* glbMakeJob(id);yield;if(!G)re
   yield* scrReady(G.g,GLB.cam,GLB.sc);const O=GLB.m.get(id);if(O){G.t0=O.t0;G.zoom=O.zoom;if(O.things)O.things.geometry.dispose();O.g.removeFromParent();}else G.t0=null;GLB.m.set(id,G);
   glbShow(G);glbTiny(GLB.sc,GLB.cam);}
 /* has this world changed since its globe was made? commit() counts changes to the world you're on */
-const glbSig=id=>[GLB.rev[id]||0,id==='home'&&profile.homeBoom?1:0,id==='magic'&&profile.mag?[profile.mag.free,...(profile.mag.lit||[])].join():''].join('|');
+const glbSig=id=>[GLB.rev[id]||0,GLB.v||0,id==='home'&&profile.homeBoom?1:0,id==='magic'&&profile.mag?[profile.mag.free,...(profile.mag.lit||[])].join():''].join('|');
 function* glbMakeJob(id){const G={id,g:new THREE.Group(),far:1,U:null};
   if(id==='home'&&profile.homeBoom){/* Provisional Home in pieces round its glowing core */const rk=(o,c)=>new THREE.Mesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshLambertMaterial({color:c,flatShading:true}));let sd=11;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
     G.g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(2.1,2),new THREE.MeshBasicMaterial({color:0xffb347})),new THREE.Mesh(new THREE.IcosahedronGeometry(2.7,2),new THREE.MeshBasicMaterial({color:0xff7a2a,transparent:true,opacity:.35,depthWrite:false})));
