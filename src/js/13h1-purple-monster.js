@@ -59,10 +59,10 @@ function mzTail(E,dt){const M=E.mdl,B=M.ch.tail,tipL=_v2.set(0,0,0).clone(),J=mz
   const c=new THREE.CubicBezierCurve3(S,S.clone().addScaledVector(up,1.5).addScaledVector(fwd,-.55),S.clone().lerp(T,.45).addScaledVector(up,1.35+.10*d),T);
   for(let i=1;i<n;i++){const k=i/(n-1),r=J[i].clone().addScaledVector(up,.55*k*rear).addScaledVector(fwd,-.55*k*rear);J[i].copy(r).lerp(c.getPoint(k),go);}mzLay(B,new THREE.Vector3(0,.08,0),J,1);}
 /* where a part is, to aim at */
-function mzPartPos(E,i){const p=MZP[i],M=E.mdl;if(p.g!=null){const B=M.ch[p.id][Math.min(1,M.ch[p.id].length-1)];return new THREE.Vector3().setFromMatrixPosition(B.matrixWorld).lerp(M.feet[i].w||E.p.clone().multiplyScalar(R),.45);}
+function mzPartPos(E,i){/* no body yet (far off, hit by a trap) */if(!E.mdl)return mzWorld(E).clone().setLength(R+.8);const p=MZP[i],M=E.mdl;if(p.g!=null){const B=M.ch[p.id][Math.min(1,M.ch[p.id].length-1)];return new THREE.Vector3().setFromMatrixPosition(B.matrixWorld).lerp(M.feet[i].w||E.p.clone().multiplyScalar(R),.45);}
   const B=M.ch[p.id];return new THREE.Vector3().setFromMatrixPosition(B[p.id==='tail'?3:0].matrixWorld).addScaledVector(E.p,p.id==='head'?.05:0);}
 /* aimable while it's near: one target for each part it still has (grp: a swing only hits one of them) */
-function mzAim(E,on){if(on===!!E.aim)return;if(on){E.aim=MZP.map((p,i)=>({grp:E,pos:()=>mzPartPos(E,i),r:(p.id==='head'?.42:p.id==='tail'?.42:.32)*(E.sc||1),hit:o=>mzHitPart(E,i,o)}));E.aim.forEach((a,i)=>{if(E.part[i]>0)ENEMIES.push(a);});}else{for(const a of E.aim){const i=ENEMIES.indexOf(a);if(i>=0)ENEMIES.splice(i,1);}E.aim=null;}}
+function mzAim(E,on){if(on===!!E.aim)return;if(on){E.aim=MZP.map((p,i)=>({grp:E,hd:p.id==='head',pos:()=>mzPartPos(E,i),r:(p.id==='head'?.42:p.id==='tail'?.42:.32)*(E.sc||1),hit:o=>mzHitPart(E,i,o)}));E.aim.forEach((a,i)=>{if(E.part[i]>0)ENEMIES.push(a);});}else{for(const a of E.aim){const i=ENEMIES.indexOf(a);if(i>=0)ENEMIES.splice(i,1);}E.aim=null;}}
 function mzHitPart(E,i,o){if(E.dead||!(E.part[i]>0))return;const p=MZP[i],at=mzPartPos(E,i);E.part[i]-=o.dmg||1;E.sq=1;mzGoo(at,8);mzTell(E,i,at);if(E.mode==='wall')mzDrop(E);else if(E.mode==='wander'||E.mode==='idle')E.mode='chase';E.mad=8;
   if(o.dir&&E.vel)E.vel.addScaledVector(o.dir,1.2);try{tone(300,120,.14,'sawtooth',.05);noise(.12,900,.3,.04,'bandpass');}catch(e){}if(E.part[i]<=0)mzLose(E,i,o.dir);}
 /* its parts and how they're doing, over it for a moment after each hit */

@@ -10,7 +10,7 @@ for(const[k]of INV)profile.res[k]=profile.res[k]||0;
 const ICON={sticks:'🥢',pebbles:'🪨',leaves:'🍃',rope:'🧶',axe:'🪓',pickaxe:'⛏️',hammer:'🔨',spear:'🔱',hoverboard:'🛹',appleseed:'🌱',hoe:'🪏',fabricator:'⚙️',computer:'💻',wood:'🪵',stone:'🧱',food:'🍎'};
 const HOT_ORDER=['axe','pickaxe','spear','hoverboard','hoe','hammer','rope','food','appleseed','wood','stone','sticks','pebbles','leaves','computer','fabricator'];
 if(!Array.isArray(profile.hot)||profile.hot.length!==6)profile.hot=[null,null,null,null,null,null];profile.hotSel=profile.hotSel||0;
-const heldItem=()=>{if(PIPJ&&PIPJ.on){if(WZG)WZG.drawn=false;return'pipjob';}/* a job on Pip's farm (13t2) */if(WZG&&WZG.drawn)return null;/* a water weapon is out (13f1) */if(PET&&PET.carry||RSL&&RSL.carry)return null;/* a plate of his restaurant (13n5f3) *//* your arms are full (12q5) */const k=profile.hot[profile.hotSel||0];return k&&(profile.res[k]||0)>0?k:null;};
+const heldItem=()=>{if(CAR&&CAR.on)return null;/* both hands on the wheel (13zy-car-drive) */if(PIPJ&&PIPJ.on){if(WZG)WZG.drawn=false;return'pipjob';}/* a job on Pip's farm (13t2) */if(WZG&&WZG.drawn)return null;/* a water weapon is out (13f1) */if(PET&&PET.carry||RSL&&RSL.carry)return null;/* a plate of his restaurant (13n5f3) *//* your arms are full (12q5) */const k=profile.hot[profile.hotSel||0];return k&&(profile.res[k]||0)>0?k:null;};
 /* tools you get go straight into an empty slot. Anything else stays in the bag (the user's rule): it only comes here when the bag has no room
    left, or when you put it here yourself. Used-up things leave their slot */
 var HOT_TOOLS=new Set(['axe','pickaxe','drill','spear','hoverboard','hoe','hammer']);
@@ -70,7 +70,7 @@ function closeInv(){const cr=document.body.classList.contains('craftonly');docum
 $('bInv2').onclick=openInv;$('invX').onclick=closeInv;
 /* the map in the inventory: drawn straight into the frame under its box (like the corner minimap), with you and your pins on top */
 /* the wheel over it zooms (the user's wish): INVZ 1 = as it opens, up to 6 times nearer, out to the whole side of the planet */
-let INVZ=1;function invMapSize(){const a=Math.min(R*1.05,30),b=Math.max(a,R*1.08);return Math.max(a/6,Math.min(b,a/INVZ));}
+let INVZ=1;/* metres the map shows; a place with its own measure (the Depths) puts it in invMapSize.own */function invMapSize(){const w=invMapSize.own&&invMapSize.own();if(w)return Math.max(w/6,Math.min(w,w/INVZ));const a=Math.min(R*1.05,30),b=Math.max(a,R*1.08);return Math.max(a/6,Math.min(b,a/INVZ));}
 $('invMap').addEventListener('wheel',e=>{if(IVP.k)return;e.preventDefault();e.stopPropagation();const a=Math.min(R*1.05,30);INVZ=Math.max(a/Math.max(a,R*1.08),Math.min(6,INVZ*Math.pow(1.0016,-e.deltaY*(e.deltaMode===1?32:1))));},{passive:false});
 function renderInvMap(){}
 var INVRT={rt:null,q:null,s:null,c:null,n:0,at:0,key:'',cc:new THREE.Color()};
