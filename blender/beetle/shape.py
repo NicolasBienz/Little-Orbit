@@ -81,7 +81,7 @@ class Loft:
         s.e, s.m, s.w, s.dent = spl(s.C.k, s.E), spl(s.C.k, [r[2] for r in rows]), spl(s.C.k, [r[3] for r in rows]), dent
     def raw(s, l, t):
         l, t = np.broadcast_arrays(np.asarray(l, float), np.asarray(t, float)); C, E, M, w = s.C.at(l), s.e(l), s.m(l), np.maximum(s.w(l), .2); sg = np.where(t < 0, -1., 1.); t = np.abs(t)
-        q = 1+(2*w-2)*t*(1-t); P = (((1-t)**2)[..., None]*C+(2*t*(1-t)*w)[..., None]*M+(t**2)[..., None]*E)/q[..., None]; P[..., 0] *= sg; return P
+        q = 1+(2*w-2)*t*(1-t); P = (((1-t)**2)[..., None]*C+(2*t*(1-t)*w)[..., None]*M+(t**2)[..., None]*E)/q[..., None]-(2*w*t*np.maximum(1-t, 0)**4)[..., None]*(M-C)*[0, 1, 1]; P[..., 0] *= sg; return P      # the last term: every section leaves the middle straight to the side, so the halves meet without a ridge
     def t(s, l, x):
         """which t is x metres off the middle"""
         l, X = np.broadcast_arrays(np.asarray(l, float), np.abs(np.asarray(x, float))); E, M, w = s.e(l), s.m(l), np.maximum(s.w(l), .2); xm, xe = M[..., 0], E[..., 0]; k = 2*w-2; a = -2*w*xm+xe+X*k; b = 2*w*xm-X*k

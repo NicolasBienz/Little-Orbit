@@ -23,6 +23,8 @@ The user's words (24 December 2026):
 - Third person: a hand between the camera and Little is cut open round him (`BH_SEE`, 13i2); his clouds are solid as far as you see them (`bossFog`, 13i), for the camera too (`bossRay`).
 - Bullets don't hurt his eyes, blows in reach do (a sword or fists); shooting one says so once.
 - Every blow is seen coming: the hand glows gold and rears up ahead of you in the view. Water makes an eye blink, nothing more. The hands a wall ride starts from and ends on (`h.stay`) never leave; no upright hand stands between the front door and his face.
+- Shaders: everything of his goes through gpuAsk (13pa) once you've landed; renderer.compile by itself makes them for the wrong picture and they are made again mid-fight. The clouds' wall (`bossFog`) is measured off the puffs: bigger puffs need a bigger wall, or your eye gets inside one.
+- The light over the hall goes with his anger (13i7, lightTick); the gold of a striking hand is worked out from his colour, so it stays the same. Stones and dust: `bhStones`, `bhDust`.
 - Beaten = gone for good in that maze (`st.bossWon`); a new trip is a new maze with a new boss and a new reward.
 
 ## A. Mechanics (session_019CYbhRWkkZj1U2ChpxSif8, branch claude/items-decor)
