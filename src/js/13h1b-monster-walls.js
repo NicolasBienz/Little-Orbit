@@ -72,3 +72,6 @@ const F_={x:new V3(),n:new V3(),t:new V3()};
 globalThis.mzFoot=(W,q)=>{if(W.c!=null||W.a>A1-1.4)return topFoot(W,q);at(W,W.s+_c.copy(q).sub(W.P).dot(W.t),F_);const N=F_.n,o=_c.copy(q).sub(F_.x).dot(N),y=q.length()-R,g=_n.copy(q).normalize();if(o<0||y<0){if(o<0)q.addScaledVector(N,-o);if(y<0)q.setLength(R);return q;}const wn=W.up.dot(N),wg=W.up.dot(g);let l=1e9;if(wn>.08)l=o/wn;if(wg>.08)l=Math.min(l,y/wg);return l<2?q.addScaledVector(W.up,-l):q;};
 }
 {const t0=mazeTick;mazeTick=function(dt){t0(dt);if(MZ.on)mzShadows();else if(MZSH.w){MZSH.w=0;for(const m of MZSH)m.visible=false;}};}
+
+/* knocked out above ground: when you come to in the clearing, those that got you don't stand waiting at its edge; whoever is near it has gone elsewhere (it's behind the black picture) */
+{const w0=hpWake;hpWake=function(){w0();if(!MZ.on||MZRD.on||!state.maze)return;const L=new THREE.Vector3(...state.landing).normalize();for(const E of MZ.mons){if(E.dead||E.hall||E.role||E.p.angleTo(L)*R>38)continue;E.cell=mzRandomCell(40);E.p.copy(mzCellDir(E.cell));E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();E.prevCell=E.to=-1;E.mode='wander';E.wl=E.j=E.tail=E.drop=null;E.hop=E.sp=E.mad=0;if(E.vel)E.vel.set(0,0,0);}};}

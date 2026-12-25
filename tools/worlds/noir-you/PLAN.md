@@ -13,7 +13,7 @@
 | Jazz musician | rhythm on stage, played on recorded instruments, band members join as layers | set list, risk (solos), whom you hire |
 | Stage magician | misdirection: the house's eyes follow your right hand, the left does the work | three tricks a night, encore or not, how sharp-eyed a house |
 
-The chase over the roofs (13s9f): for every hat from rank 2, once a game day, from Inspector Grubb or after a closed case. Next: taxi (drives with 13zy-car-drive). Later: smooth-talking gangster.
+The chase over the roofs (13s9f): for every hat from rank 2, once a game day, from Inspector Grubb or after a closed case. The taxi (13zy-inkwell-taxi): fifth hat, Cab driver; the game's own car and driving, six kinds of passenger (`KIND`), a meter. Test: playtaxi.js (`TGO`, `TBOT`, `TPIC`, `TIN`). Later: smooth-talking gangster.
 
 **Cases that are always fair** (`INRC`, plain logic, no graphics; checked by a solver over thousands of seeds):
 1. 4–5 suspects with checkable traits (sole, fingerprint, hand, what they carry) and a statement each (where, with whom).
@@ -21,6 +21,8 @@ The chase over the roofs (13s9f): for every hat from rank 2, once a game day, fr
 3. No single clue is enough; every innocent is cleared by at least one clue you can get.
 4. One innocent lies too, for a harmless reason you can find out; one trace is a false trail, and something tells you so.
 5. You can always finish: right and proven, right but thin (a smaller fee), wrong (the town remembers, the real one sends you a card).
+
+**Four kinds of cases** (13s9g; the engine is the same, `C.kind` changes what happened, one trace and what your hands do): theft · `pen` letters nobody signed, compared by handwriting · `coat` a ransom: leave the bag, hide, read the build of whoever fetches it (from rank 2) · `pet` an animal led away: prints through the streets, a stray's turn off halfway. The town remembers: whoever was in an old case says something about it once, and about a change of hat. Tests: solve.mjs, `PLAYCS(5,3,'pet')`, clock.js (`CLOCK()` minutes and pay by rank).
 
 **Talk**: trust and fear a person, memory of what you said, promised, did. Ask, press, bluff, charm, show a clue, gift. What you can choose depends on role, name and what you know.
 

@@ -8,7 +8,8 @@
    - A hand has something to do (h.a), or is on its way home (h.ret), or wanders. h.a: {k 'beat' | 0..5, Tb when it hits (BEAT.t, 13l2), lead, x z where, ty how high, ...}; its place comes from the
      time that's left, so it hits exactly on the beat at any frame rate. bhPlan (13i3) gives every coming slap a hand (bhPick), bhRound starts an attack.
    - The six attacks (BH_ATK, one a size): two pokes, a chop along a line, a slap, a fist, a grab, a slam with a wave to jump over. Up on the hands only the two smallest come, to flick you off. Nothing is marked on
-     the floor (the user's rule): the hand itself tells, rearing up, shaking, with its shadow and its sound. All of them 20 damage (BH_DMG). BOSS.anger 0..1 makes them faster and more.
+     the floor (the user's rule): the hand itself tells, rearing up, shaking, with its shadow and its sound. It glows gold and rears up AHEAD of you in the view, not over your head
+     (bhView, bhAhead, BH_BACK metres), and follows your view until .16 s before the blow; BOSS.why = what hit you, said when you're knocked out. All of them 20 damage (BH_DMG). BOSS.anger 0..1 makes them faster and more.
    - Drawn as one instanced mesh a pose, side (left, right) and detail, with its ink; aH = bend, finger drumming, its phase, spread. Shadows: BH_SHADOW nearest, from light shapes on layer 2.
    - BHD = cracks, waves and the two craters: one draw, bent to the planet. BHB = stones, dust and motes. ---------- */
 var BH_SIZE=[1.6,2.4,3.4,4.8,6.6,9],BH_N=[22,31,28,14,7,3],BH_WAYS=5,BH_FULL=7,BH_SHADOW=12,BH_POSES=['open','spread','grab','fist','point'];
@@ -57,7 +58,8 @@ function bhMeshes(){const K=bhShapes(),g=BOSS.g,n=BOSS.hands.length,skin=new THR
   BHST.M=M;}
 
 /* ================= where they float ================= */
-function bhLayout(){const B=BOSS,K=bhShapes();let best=null;for(let k=0;k<30;k++){const L=bhTry(mzRand(((B.st.mazeSeed>>>0)+k*7919)>>>0||1),K);if(!best||L.bad<best.bad)best=L;if(!best.bad)break;}
+/* worked out bit by bit on the way here (13i9b mzReady: BHST.lay); if not, all at once */
+function bhLayout(){const B=BOSS,P=BHST.lay,best=P&&P.st===B.st&&P.best||mzAll(bhLayPlan(B.st));BHST.lay=null;
   B.hands=best.H;B.bad=best.bad;BHST.ways=best.ways;}
 /* height you reach with one super jump, and how far you get in it when it goes up by dy: a good deal slower than running */
 const BH_VJ=9.2,BH_GR=14,BH_UP=BH_VJ*BH_VJ/2/BH_GR,BH_WALK=4.5;
@@ -75,7 +77,8 @@ function bhPlatforms(){if(BHST.plat)return BHST.plat;const B=BOSS;
       if(!b||worst<b.worst-.05)b={x,z,y,eyes:G.map(e=>e.i),G,worst};}return b&&(force||b.worst<=BOSS_REACH_PLAN)?b:null;};
   let M=EL.map(e=>place([e],true));for(;;){let q=null;for(let a=0;a<M.length;a++)for(let b=a+1;b<M.length;b++){const p=place([...M[a].G,...M[b].G]);if(!p)continue;const d=Math.hypot(M[a].x-M[b].x,M[a].z-M[b].z,(M[a].y-M[b].y)*2);if(!q||d<q.d)q={a,b,p,d};}if(!q)break;M=M.filter((_,i)=>i!==q.a&&i!==q.b);M.push(q.p);}
   return BHST.plat=M;}
-function bhTry(rnd,K){const B=BOSS,H=[],pool=[];BH_N.forEach((n,z)=>{for(let i=0;i<n;i++)pool.push(z);});for(let i=pool.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+function*bhLayPlan(st){const K=bhShapes();let best=null;for(let k=0;k<(best&&best.bad>=1?90:30);k++){/* on and on while a way up is missing */const L=yield*bhTry(mzRand(((st.mazeSeed>>>0)+k*7919)>>>0||1),K);if(!best||L.bad<best.bad)best=L;if(!best.bad)break;}return best;}
+function*bhTry(rnd,K){const B=BOSS,H=[],pool=[];BH_N.forEach((n,z)=>{for(let i=0;i<n;i++)pool.push(z);});for(let i=pool.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
   const take=ok=>{const i=pool.findIndex(ok);return i<0?-1:pool.splice(i,1)[0];},rr=(a,b)=>a+(b-a)*rnd(),RM=BOSS_ROOM-3.5,g0=rnd()*6.283;let bad=0;
   const mk=(z,x,zz,y,o={})=>{const own=o.pose||(z>3?['open','spread','grab','open','fist']:BH_POSES)[Math.floor(rnd()*5)],k=K[own],h={i:H.length,z,own,pose:own,mir:H.length%2,S:bhHalf(z)/k.half,home:{x,z:zz,y,yaw:rnd()*6.283},ax:o.ax??rr(.3,.7),ay:o.ay??rr(.1,.28),w:rr(.16,.34),ph:rnd()*6.283,p2:rnd()*6.283,sp:(rnd()<.5?-1:1)*rr(.02,.07),
       way:o.way??-1,eyes:o.eyes||null,nb:[],a:null,ret:null,act:null,actT:rr(1,14),dip:0,dv:0,P:new THREE.Vector3(),Q:new THREE.Quaternion(),Pp:new THREE.Vector3(),Qp:new THREE.Quaternion(),L:{x,y:0,z:zz},top:y,k:1,sq:1,hot:0,aH:[0,0,0,0]};H.push(h);return h;};
@@ -85,7 +88,7 @@ function bhTry(rnd,K){const B=BOSS,H=[],pool=[];BH_N.forEach((n,z)=>{for(let i=0
   /* the platforms at the eyes */const M=bhPlatforms();
   const faces=M.map(m=>{const f=bhF(m);take(z=>z===3);return mk(3,f.x,f.z,f.y,{pose:rnd()<.5?'open':'spread',ax:.18,ay:.12,eyes:m.eyes});});
   /* a wandering walk from hand to hand: from a (null: the floor) to hand b */
-  const walk=(from,b,way)=>{for(let t=0;t<110;t++){const made=[];let a=from,ok=true,ya=a?a.home.y:0,tries=0;
+  const walk=function*(from,b,way){for(let t=0;t<110;t++){if(t)yield;const made=[];let a=from,ok=true,ya=a?a.home.y:0,tries=0;
       const N=Math.max(1,Math.ceil(Math.max(Math.abs(b.home.y-ya)/2.1,(a?bhGap(a.home,b.home):0)/(4.8+t*.03)))+Math.floor(rnd()*2)),last=N-1;let cur=a&&a.home;
       for(let k=0;k<(a?last:N-1)&&ok;k++){const left=(a?last:N-1)-k,z=take(q=>q>=1&&q<=(t<30?4:3)&&(k||q<4));if(z<0){ok=false;break;}const ax=rr(.2,.45),ay=rr(.08,.18),y=a&&!cur?0:cur?cur.y+(b.home.y-cur.y)/(left+1)+(left>1?rr(-.25,.25):0):0;let c=null;const prv=made.length?made[made.length-1]:a,yy=cur?y:bhThick(z)+rr(.2,.4);/* the first one low enough to climb on without the super jump */
         for(let q=0;q<140&&!c;q++){tries++;let x,zz;if(!cur){/* each way up starts on its own side of the hall */const g=way<BH_WAYS?g0+way*6.283/3+rr(-.9,.9):rr(0,6.283),r=rr(15,RM-5);x=Math.sin(g)*r;zz=Math.cos(g)*r;if(Math.hypot(x-b.home.x,zz-b.home.z)>left*4.0)continue;}
@@ -96,15 +99,15 @@ function bhTry(rnd,K){const B=BOSS,H=[],pool=[];BH_N.forEach((n,z)=>{for(let i=0
     return null;};
   faces.sort((a,b)=>a.home.y-b.home.y);const ways=[];
   /* the platforms with each other, nearest first, then ways up to different ones of the lower platforms */
-  const inn=[faces[0]],out=faces.slice(1);while(out.length){let q=null;for(const a of inn)for(const b of out){const d=bhGap(a.home,b.home)+Math.abs(a.home.y-b.home.y)*2;if(!q||d<q.d)q={a,b,d};}if(!bhCan(q.a,q.b)||!bhCan(q.b,q.a)){const A=q.a.home.y<=q.b.home.y?[q.a,q.b]:[q.b,q.a];if(!walk(A[0],A[1],9))bad+=5;}inn.push(q.b);out.splice(out.indexOf(q.b),1);}
+  const inn=[faces[0]],out=faces.slice(1);while(out.length){let q=null;for(const a of inn)for(const b of out){const d=bhGap(a.home,b.home)+Math.abs(a.home.y-b.home.y)*2;if(!q||d<q.d)q={a,b,d};}if(!bhCan(q.a,q.b)||!bhCan(q.b,q.a)){const A=q.a.home.y<=q.b.home.y?[q.a,q.b]:[q.b,q.a];if(!(yield*walk(A[0],A[1],9)))bad+=5;yield;}inn.push(q.b);out.splice(out.indexOf(q.b),1);}
   /* the only ways up through the empty height BHW.LO..HI: hands held upright that you ride like a wall (13i8), each from a hand A below to a hand B above; then from B on to the nearest platform, and from the floor to every A */
-  const links=bhWallLinks(H,mk,fits,take,rnd,g0);for(const l of links){const F=faces.slice().sort((a,b)=>bhGap(a.home,l.B.home)-bhGap(b.home,l.B.home));l.ok=0;for(const f of F.slice(0,2))if(bhCan(l.B,f)||walk(l.B,f,9)){l.ok=1;break;}if(!l.ok)bad+=1.5;}
+  const links=bhWallLinks(H,mk,fits,take,rnd,g0);for(const l of links){const F=faces.slice().sort((a,b)=>bhGap(a.home,l.B.home)-bhGap(b.home,l.B.home));l.ok=0;for(const f of F.slice(0,4))if(bhCan(l.B,f)||(yield*walk(l.B,f,9))){l.ok=1;break;}if(!l.ok)bad+=1.5;}
   if(links.length<BHW.N)bad+=(BHW.N-links.length)*(links.length<2?6:.4);
-  for(let w=0;w<BH_WAYS&&links.length;w++){const to=links[w%links.length].A,m=walk(null,to,w);if(m)ways.push([...m,to]);}
+  for(let w=0;w<BH_WAYS&&links.length;w++){const to=links[w%links.length].A,m=yield*walk(null,to,w);if(m)ways.push([...m,to]);yield;}
   if(ways.length<3)bad+=3-ways.length;
   /* a few more low ones all round the hall */for(let k=0;k<6;k++){const z=take(q=>q===1||q===2);if(z<0)break;for(let q=0;q<80;q++){const g=g0+(k+rnd())*1.05,r=rr(13,RM-4),x=Math.sin(g)*r,zz=Math.cos(g)*r,y=bhThick(z)+rr(.2,.45);if(fits(z,x,zz,y,.3,1)){mk(z,x,zz,y,{ax:.3,ay:.08,pose:rnd()<.5?'open':'spread'});break;}}}
   /* the rest: anywhere, low and high, by the walls and over his head; big ones first, while there's room */
-  pool.sort((a,b)=>b-a);for(const z of pool.splice(0)){const near=z>0&&z<4&&rnd()<.78;let c=null,bs=null,bd=0,got=0;for(let q=0;q<160&&!c;q++){/* most of the middle sizes within a jump of others: more ways, and more hands he can take away */if(near&&q<110&&H.length){const p=H[Math.floor(rnd()*H.length)],g=rr(0,6.283),d=(bhStand(p.z)+bhStand(z)+rr(1,3.7))/(1+p.home.y/R),ax=rr(.3,.6),y=q%4?p.home.y+rr(-2,2):rr(1.3,2.2),T={z,home:{x:p.home.x+Math.sin(g)*d,z:p.home.z+Math.cos(g)*d,y},ax,ay:.18};if(y>1.2&&bhCan(p,T)&&fits(z,T.home.x,T.home.z,y,ax))c=mk(z,T.home.x,T.home.z,y,{ax,ay:.18});continue;}
+  pool.sort((a,b)=>b-a);for(const z of pool.splice(0)){yield;const near=z>0&&z<4&&rnd()<.78;let c=null,bs=null,bd=0,got=0;for(let q=0;q<160&&!c;q++){/* most of the middle sizes within a jump of others: more ways, and more hands he can take away */if(near&&q<110&&H.length){const p=H[Math.floor(rnd()*H.length)],g=rr(0,6.283),d=(bhStand(p.z)+bhStand(z)+rr(1,3.7))/(1+p.home.y/R),ax=rr(.3,.6),y=q%4?p.home.y+rr(-2,2):rr(1.3,2.2),T={z,home:{x:p.home.x+Math.sin(g)*d,z:p.home.z+Math.cos(g)*d,y},ax,ay:.18};if(y>1.2&&bhCan(p,T)&&fits(z,T.home.x,T.home.z,y,ax))c=mk(z,T.home.x,T.home.z,y,{ax,ay:.18});continue;}
     const g=rr(0,6.283),r=Math.sqrt(rnd())*(RM-2),x=Math.sin(g)*r,zz=Math.cos(g)*r,y=Math.max(bhHalf(z)*1.0+.5,rr(.6,BOSS_WALL-4.5)*(q<90?Math.pow(rnd(),.25):1)),ax=rr(.4,z<2?1.2:.8);if(fits(z,x,zz,y,ax)){/* of a dozen free places the one furthest from all the others */let d=99;for(const h of H)d=Math.min(d,Math.hypot(bhGap(h.home,{x,z:zz,y}),(h.home.y-y)*1.2)-bhHalf(h.z));if(d>bd){bd=d;bs=[x,zz,y,ax];}got++;}
     if(got>=12||q===159&&bs)c=mk(z,...bs.slice(0,3),{ax:bs[3],ay:rr(.2,.6)});}if(!c)bad+=.01;}
   for(const a of H){a.nb=[];if(!a.wl)for(const b of H)if(a!==b&&!b.wl&&a.z>0&&b.z>0&&bhCan(a,b))a.nb.push(b.i);a.low=!a.wl&&a.z>0&&a.home.y+a.ay<=BH_UP-.45;}
@@ -114,7 +117,7 @@ function bhTry(rnd,K){const B=BOSS,H=[],pool=[];BH_N.forEach((n,z)=>{for(let i=0
 function bhReachAll(H,gone,plus,all){const n=H.length,seen=new Uint8Array(n),st=[];for(const h of H)if(h.low&&h.i!==plus&&!(gone&&gone[h.i])){seen[h.i]=1;st.push(h.i);}while(st.length)for(const j of H[st.pop()].nb)if(!seen[j]&&j!==plus&&!(gone&&gone[j])){seen[j]=1;st.push(j);}
   for(const e of BOSS.eyes){if(!all&&e.shut)continue;let ok=false;for(const h of H)if(seen[h.i]&&h.eyes&&h.eyes.includes(e.i)){ok=true;break;}if(!ok)return false;}return true;}
 /* which hands must stay: the one you're on (or just left), those you could go to from it, and all close to you up there */
-function bhGuard(me){const H=BOSS.hands,G=BHST.guard=new Uint8Array(H.length);if(!me)return G;const s=BOSS.standOn||(BHST.stoodT<4&&me.y>1?BHST.stood:null);if(s){G[s.i]=1;for(const j of s.nb)G[j]=1;}if(me.y>1.3)for(const h of H)if(!h.a&&!h.ret&&Math.abs(h.top-me.y)<3&&bhGap(h.L,me)<3.4+bhHalf(h.z))G[h.i]=1;return G;}
+function bhGuard(me){const H=BOSS.hands,G=BHST.guard=new Uint8Array(H.length);/* the ones a wall ride starts from and ends on are always there */for(const h of H)if(h.stay)G[h.i]=1;if(!me)return G;const s=BOSS.standOn||(BHST.stoodT<4&&me.y>1?BHST.stood:null);if(s){G[s.i]=1;for(const j of s.nb)G[j]=1;}if(me.y>1.3)for(const h of H)if(!h.a&&!h.ret&&Math.abs(h.top-me.y)<3&&bhGap(h.L,me)<3.4+bhHalf(h.z))G[h.i]=1;return G;}
 const bhGone=()=>{const H=BOSS.hands,g=new Uint8Array(H.length);for(const h of H)if(h.a||h.ret)g[h.i]=1;return g;};
 function bhSafe(h,gone){return!h.wl&&!h.a&&!h.ret&&!BHST.guard[h.i]&&(!h.home||bhReachAll(BOSS.hands,gone,h.i));}
 
@@ -125,6 +128,13 @@ const bhSnap=h=>({...h.L,yaw:h.yaw||0,ti:h.ti||0,ro:h.ro||0,b:h.aH[0],w:h.aH[3]}
 
 /* ================= attacks ================= */
 /* several hands together, from all of them in turn: one from the left, one from the right, one where you're heading. The angrier, the more; another round may start before the last has landed */
+/* every blow rears up where you look, so that you see it coming (there are no marks on the floor): the direction (his floor, atan2(x,z)) from the place it hits to where the hand draws back: ahead of you,
+   aside a little for the second and third, turned away from his clouds and the wall. a.vw goes round with your view till shortly before the blow; the place it hits stays */
+const bhView=()=>Math.atan2(fp.f.dot(BOSS.X),fp.f.dot(BOSS.F));
+function bhAhead(x,z,D,hf,g){for(const o of[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6]){const r=Math.hypot(x+Math.sin(g+o)*D,z+Math.cos(g+o)*D);if(r>BOSS_CLOUD_R+2.4+hf&&r<BOSS_ROOM-1.5-hf*.6)return g+o;}return g;}
+/* the two places where the beats are slapped (BH_SPOT) belong to those hands alone: an attack that would land there lands beside it, and nobody flies through low down. k 0..1 how much */
+function bhOffSpot(p,hf,k=1){const s=p.x<0?-1:1,dx=p.x-s*BH_SPOT.x,dz=p.z-BH_SPOT.z,d=Math.hypot(dx,dz),r=(hf+2.4)*.62+.25;if(d<r&&k>0){const c=Math.atan2(p.x,p.z),q=(r-d)*k,l=d>.05;p.x+=(l?dx/d:s*Math.cos(c))*q;p.z+=(l?dz/d:-s*Math.sin(c))*q;}return p;}
+const BH_BACK=[0,6,7,8.5,8.5,11.5];
 function bhRound(me){const B=BOSS,S=BHST,A=B.anger||0,up=me.y>1.5,out=B.hands.reduce((n,h)=>n+(h.a&&h.a.k!=='beat'&&h.a.k!=='grab'?1:0),0),cap=up?(A>.5?2:1):2+Math.round(A*2.6);if(out>=cap||B.hands.some(h=>h.a&&h.a.k==='clap'&&!h.a.done))return false;/* nothing else lands while two hands close on you */bhGuard(me);if(bhClap(me,A))return true;const gone=bhGone();
   const n=Math.min(cap-out,up?(Math.random()<A?2:1):2+(Math.random()<.15+A?1:0)+(Math.random()<A-.45?1:0)),L=[];
   if(!S.pack.length){S.pack=B.hands.map(h=>h.i);for(let i=S.pack.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[S.pack[i],S.pack[j]]=[S.pack[j],S.pack[i]];}}
@@ -135,13 +145,13 @@ function bhRound(me){const B=BOSS,S=BHST,A=B.anger||0,up=me.y>1.5,out=B.hands.re
   const v=S.vel||{x:0,z:0},sp=Math.hypot(v.x,v.z),dx=sp>1?v.x/sp:0,dz=sp>1?v.z/sp:0,a0=Math.random()*6.283,sx=sp>1?-dz:Math.cos(a0),sz=sp>1?dx:Math.sin(a0),tm=bhTempo();let T=0;
   L.forEach((h,j)=>{const K=BH_ATK[h.z],ld=K.lead*tm;let Tb=BEAT.on?beatMain(BEAT.t+ld):BEAT.t+ld;if(Tb<=T+.05)Tb=T+BSCORE.beat*(h.z>3&&A<.6?2:1);T=Tb;const lead=Tb-BEAT.t;
     let x=me.x,z=me.z;if(!up){if(j===0){x+=dx*sp*.55;z+=dz*sp*.55;}else{const q=j%2?1:-1,o=(1.2+Math.random()*1.8+(h.z>3?1.2:0))*(j>2?1.6:1);x+=sx*o*q+dx*sp*.9;z+=sz*o*q+dz*sp*.9;}
-      const hf=bhHalf(h.z),r=Math.hypot(x,z)||1,r0=BOSS_CLOUD_R+1+hf*.8,r1=BOSS_ROOM-3.4-hf;const f=r<r0?r0/r:r>r1?r1/r:1;x*=f;z*=f;}
-    /* which way it comes: for the line of the poke and the chop */const from=Math.atan2(me.x-h.L.x,me.z-h.L.z),yaw=h.z===0?from-Math.PI/2:h.z===1?Math.random()*6.283:from-Math.PI/2;
-    bhStart(h,{k:h.z,Tb,lead,x,z,ty:up?me.y:0,up:up?1:0,dr:K.dr*(1-.35*A),H:up?0:K.H,yaw,hold:[.16,.34,.3,.4,.6,.7][h.z]*(1-.4*A),n:h.z===0&&!up?2:1,rad:up?1.05:[.75,.95,bhHalf(2)*1.05+.3,bhHalf(3)*.95+.3,bhHalf(4)*.8+.2,bhHalf(5)*.95][h.z],len:h.z===0?3.0:h.z===1?4.6:0});});
+      const hf=bhHalf(h.z),r=Math.hypot(x,z)||1,r0=BOSS_CLOUD_R+1+hf*.8,r1=BOSS_ROOM-3.4-hf;const f=r<r0?r0/r:r>r1?r1/r:1;x*=f;z*=f;const o=bhOffSpot({x,z},hf);x=o.x;z=o.z;}
+    /* which way it comes: for the line of the poke and the chop */const from=Math.atan2(me.x-h.L.x,me.z-h.L.z),vo=j?(j%2?.42:-.42)*(sx*Math.cos(bhView())-sz*Math.sin(bhView())<0?-1:1):0,D=up||h.z===0?3.2:BH_BACK[h.z],vw=bhAhead(x,z,D,bhHalf(h.z),bhView()+vo),yaw=up||h.z===0?vw+Math.PI/2:h.z===1?vw+Math.PI/2+(Math.random()-.5)*.9:vw+Math.PI/2;
+    bhStart(h,{k:h.z,Tb,lead,x,z,vw,vo,back:D,ty:up?me.y:0,up:up?1:0,dr:K.dr*(1-.35*A),H:up?0:K.H*.45,yaw,hold:[.16,.34,.3,.4,.6,.7][h.z]*(1-.4*A),n:h.z===0&&!up?2:1,rad:up?1.05:[.75,.95,bhHalf(2)*1.05+.3,bhHalf(3)*.95+.3,bhHalf(4)*.8+.2,bhHalf(5)*.95][h.z],len:h.z===0?3.0:h.z===1?4.6:0});});
   bossSnd('wind');return true;}
 /* inside a line: s along it from its middle, half length len, half width w */
 const bhLine=(a,p)=>{const dx=p.x-a.x,dz=p.z-a.z,c=Math.cos(a.yaw),s=-Math.sin(a.yaw);return[dx*c+dz*s,-dx*s+dz*c];};
-function bhHurt(a,x,z,dmg,v,vy){const B=BOSS,me=bhMe();if(!me||B.dead||B.koT||B.inv>0)return;B.inv=1.9;B.shake=Math.max(B.shake,.9);const d=new THREE.Vector3(me.x-x,0,me.z-z);if(d.lengthSq()<1e-4)d.set(1,0,0);bossFling(d.normalize(),v,vy);hurt(dmg,{big:true,inv:1.6});}
+function bhHurt(a,x,z,dmg,v,vy){const B=BOSS,me=bhMe();if(!me||B.dead||B.koT||B.inv>0)return;B.inv=1.9;B.shake=Math.max(B.shake,.9);B.why=a.k;B.whyT=B.t;const d=new THREE.Vector3(me.x-x,0,me.z-z);if(d.lengthSq()<1e-4)d.set(1,0,0);bossFling(d.normalize(),v,vy);hurt(dmg,{big:true,inv:1.6});}
 /* it hits: marks, dust, stones, and you if you're under it */
 function bhImpact(h,a,late){if(!a.up)bossSquash(a,bhHalf(h.z));const B=BOSS,me=bhMe(),hf=bhHalf(h.z),k=a.k,ign=typeof playerIgnored==='function'&&playerIgnored(),q=[.10,.17,.26,.42,.6,.95][h.z];
   if(k==='beat'){const s=a.s;bhWear(a.side,s);bhWave(a.x,a.z,hf*.8,hf*(1.5+.35*s),.28+.05*h.z,0,late);bhDust(a.x,a.z,hf*.8,3+h.z*2,.4+.28*h.z,late);bhHop(a.x,a.z,hf+3.5+h.z,(.35+.2*s)*(.6+.12*h.z));
@@ -167,7 +177,7 @@ function bossHands(dt){const B=BOSS,S=BHST,t=B.t,K=bhShapes(),sm=bossSm,bt=BEAT.
   bhGuard(me);if(on&&!B.koT)bhPlan(me);else for(const h of B.hands)if(h.a&&h.a.k!=='grab')bhHome(h);
   /* the song began again: whoever waits for a time that won't come goes home */for(const h of B.hands)if(h.a&&h.a.Tb-bt>6)bhHome(h);
   if(S.slam){const w=S.slam;w.t+=dt;const r=3.6+(19-3.6)*Math.min(1,w.t/1.65);if(w.t>1.65)S.slam=null;else if(me&&!w.hit&&me.y<.75&&Math.abs(Math.hypot(me.x-w.x,me.z-w.z)-r)<.75&&B.inv<=0){w.hit=1;bhHurt(w,w.x,w.z,BH_DMG,6,4);}}
-  for(const h of B.hands){if(h.a&&h.a.k==='grab')continue;/* the grab film moves it (13i5) and keeps h.L, h.P, h.Q, h.top */const o=bhWander(h,t,_bhw);let x=o.x,z=o.z,top=o.top,yaw=o.yaw,ti=o.ti,ro=o.ro,b=o.b,w=o.w,drm=0,dph=0,k=1,sq=1,pose=h.own,Kp,mid=null,hot=0;
+  for(const h of B.hands){if(h.a&&h.a.k==='grab')continue;/* the grab film moves it (13i5) and keeps h.L, h.P, h.Q, h.top */const o=bhWander(h,t,_bhw);let x=o.x,z=o.z,top=o.top,yaw=o.yaw,ti=o.ti,ro=o.ro,b=o.b,w=o.w,drm=0,dph=0,k=1,sq=1,pose=h.own,Kp,mid=null,hot=h.a&&h.a.k==='clap'&&h.a.set?bossSm(1.3,.7,h.a.Tb-bt)*(.72+.28*Math.sin(bt*26))*(1-sm(.1,.35,bt-h.a.Tb)):0;
     const near=S.guard[h.i];if(h.wl){bhWallPose(h,dt);continue;}
     /* now and then: drumming fingers, a stretch, a wave, a look round for you */
     if(!B.dead&&!h.a&&!h.ret){if(h.act){const c=h.act;c.t+=dt;const e=sm(0,.4,c.t)*(1-sm(c.d-.4,c.d,c.t));if(near&&c.t<c.d-.4)c.t=c.d-.4;if(c.k==='drum'){drm=1.5*e;dph=c.t*9;b+=.15*e;}else if(c.k==='stretch'){b-=.8*e*Math.sin(Math.min(1,c.t/c.d)*Math.PI);w+=.35*e;}else if(c.k==='wave'){ro+=.5*Math.sin(c.t*7)*e;ti+=.55*e;}
@@ -181,20 +191,22 @@ function bossHands(dt){const B=BOSS,S=BHST,t=B.t,K=bhShapes(),sm=bossSm,bt=BEAT.
     else if(a){const N=a.Tb-bt,beat=a.k==='beat',c=beat?-1:a.k;Pk=beat?(h.own==='point'?'open':h.own):a.up?'point':BH_MOVE[c];
       const s0=a.s0,L=a.L,u=Math.max(0,Math.min(1,1-(N-a.dr)/Math.max(.01,L-a.dr))),far=Math.hypot(a.x-s0.x,a.z-s0.z);if(u>.12||N<0)pose=Pk;Kp=K[pose];const Sc=h.S*K[h.own].half/Kp.half,flick=c===0||a.up,chop=c===1&&!a.up;
       /* how far its middle is over what it hits: flat, or on its edge */const under=chop?Kp.ez*Sc*.92:Kp.bot*Sc;
-      const e=sm(.06,.74,u),tr=sm(.50,.80,u)*(N>a.dr?1:0);bhVia(s0.x,s0.z,a.x,a.z,e,_bho);x=_bho.x;z=_bho.z;yaw=bhLerpA(s0.yaw,a.yaw,sm(0,.6,u));hot=beat?0:.25+.75*Math.max(0,Math.sin(bt*22))*u;const S0=s0.top-K[h.own].top*h.S;
+      const e=sm(.06,.74,u),tr=sm(.50,.80,u)*(N>a.dr?1:0);bhVia(s0.x,s0.z,a.x,a.z,e,_bho);x=_bho.x;z=_bho.z;yaw=bhLerpA(s0.yaw,a.yaw,sm(0,.6,u));hot=beat?0:sm(.10,.45,u)*(.72+.28*Math.sin(bt*26))*(1-sm(.12,.4,-N));const S0=s0.top-K[h.own].top*h.S;
+      /* round with your view */if(a.vw!=null&&N>a.dr+.16&&me&&a.vt!==bt){const d=Math.min(.1,Math.max(0,bt-(a.vt??bt)));a.vt=bt;const g=bhAhead(a.x,a.z,a.back,bhHalf(h.z),bhView()+a.vo),q=bhLerpA(a.vw,g,1-Math.exp(-d*5));if(!chop)a.yaw+=q-a.vw;a.vw=q;}
       if(flick){/* a poke: aims, draws back, and out it shoots; twice */const tm=N<-.17&&a.n>1?N+BSCORE.beat:N,dx=Math.cos(a.yaw),dz=-Math.sin(a.yaw),bk=a.up?2.4:3.2,len=a.up?.9:1.9;let q;if(tm>a.dr)q=-bk*(.55+.45*sm(.55,1,u));else if(tm>0)q=-bk+(bk+len*.25)*Math.pow(1-tm/a.dr,2);else q=len*.25*(1-sm(0,.16,-tm))-bk*.5*sm(.05,.2,-tm);
         if(N>a.dr){x+=dx*q*e;z+=dz*q*e;}else{x=a.x+dx*q;z=a.z+dz*q;}a.fx=a.x-dx;a.fz=a.z-dz;const hy=a.ty+(a.up?1.0:.95);mid=S0+(hy-S0)*e+Math.sin(Math.PI*e)*(far*.05+1);ti=0;ro=0;b=.04*Math.sin(bt*40)*tr;sq=1;k=1+.15*e;if(tm<a.dr&&tm>-.08)k*=1.12;}
-      else{const H=a.H;/* lift, stiffen, over the place, down */let y;if(N>a.dr){y=S0+(a.ty+under+H*(.8+.2*tr)-S0)*e+Math.sin(Math.PI*Math.min(1,u*1.25))*(1+far*.10);ti=pM2(s0.ti,chop?0:.38+.20*tr,sm(.35,.95,u))-.22*Math.sin(Math.min(1,u*3)*Math.PI);b=-.75*Math.sin(Math.min(1,u*2.2)*Math.PI)+.35*sm(.5,1,u);x+=(.05+.05*h.z)*Math.sin(bt*47+h.i)*tr;z+=(.03+.03*h.z)*Math.sin(bt*39+h.i*2)*tr;sq=1-.10*Math.sin(Math.min(1,u*5)*Math.PI);if(chop)ro=pM2(s0.ro,Math.PI/2*(h.mir?1:-1),sm(.1,.6,u));else ro=s0.ro*(1-u);if(c===4)w=.5*sm(.3,.9,u);}
-        else if(N>0){const f=1-N/a.dr;y=a.ty+under+H*(1-f*f);ti=chop?0:.58*(1-f*f*f);b=.35+.75*Math.sin(f*Math.PI*.96);b*=Math.min(1,N/.03);sq=1+.13*f;ro=chop?Math.PI/2*(h.mir?1:-1):0;if(c===4)w=.5;}
+      else{const H=a.H;/* lift, stiffen, over the place, down */let y;if(N>a.dr){y=S0+(a.ty+under+H*(.8+.2*tr)-S0)*e+Math.sin(Math.PI*Math.min(1,u*1.25))*(1+far*.10);ti=pM2(s0.ti,chop?0:.38+.20*tr,sm(.35,.95,u))-.22*Math.sin(Math.min(1,u*3)*Math.PI);b=-.75*Math.sin(Math.min(1,u*2.2)*Math.PI)+.35*sm(.5,1,u);x+=(.05+.05*h.z)*Math.sin(bt*47+h.i)*tr;z+=(.03+.03*h.z)*Math.sin(bt*39+h.i*2)*tr;sq=1-.10*Math.sin(Math.min(1,u*5)*Math.PI);if(chop)ro=pM2(s0.ro,Math.PI/2*(h.mir?1:-1),sm(.1,.6,u));else ro=s0.ro*(1-u);if(c===4)w=.5*sm(.3,.9,u);if(a.vw!=null){x+=Math.sin(a.vw)*a.back*e;z+=Math.cos(a.vw)*a.back*e;}}
+        else if(N>0){const f=1-N/a.dr;y=a.ty+under+H*(1-f*f*f);if(a.vw!=null){const q=a.back*(1-f)*(1+.35*f);x=a.x+Math.sin(a.vw)*q;z=a.z+Math.cos(a.vw)*q;}ti=chop?0:.58*(1-f*f*f);b=.35+.75*Math.sin(f*Math.PI*.96);b*=Math.min(1,N/.03);sq=1+.13*f;ro=chop?Math.PI/2*(h.mir?1:-1):0;if(c===4)w=.5;}
         else{const q=-N;sq=chop?1:1-.34*Math.exp(-q*13)*Math.cos(q*24);y=a.ty+under*sq;ti=0;ro=chop?Math.PI/2*(h.mir?1:-1):0;b=.16*Math.sin(Math.min(1,q/.09)*Math.PI);if(c===4){pose=q>.04?'grab':'spread';Kp=K[pose];if(q>.3)y+=(q-.3)*3;}}
         /* fingers never go into the floor */const dn=(1.65*Math.max(0,-b))*Sc*Kp.half*Kp.half*4,cl=Math.max(0,y-a.ty-under);if(b<0&&dn>cl)b*=cl/dn;const td=Math.max(0,ti)*Kp.half*Sc;if(td>cl)ti*=cl/td;mid=y;}
       if(!beat&&!a.rush&&N<a.dr+.02){a.rush=1;bossSnd('rush');}
-      if(N<=0&&!a.done&&a.k!=='beat'){a.done=1;a.now=1;bhImpact(h,a,-N);}if(a.n>1&&!a.d2&&N<-.17){a.x+=me?Math.max(-1.6,Math.min(1.6,me.x-a.x))*.6*1:0;a.z+=me?Math.max(-1.6,Math.min(1.6,me.z-a.z))*.6:0;a.d2=1;}
+      if(N<=0&&!a.done&&a.k!=='beat'){a.done=1;a.now=1;bhImpact(h,a,-N);}if(a.n>1&&!a.d2&&N<-.17){a.x+=me?Math.max(-1.6,Math.min(1.6,me.x-a.x))*.6*1:0;a.z+=me?Math.max(-1.6,Math.min(1.6,me.z-a.z))*.6:0;if(!a.up)bhOffSpot(a,bhHalf(h.z));a.d2=1;}
       if(a.n>1&&!a.d3&&N<=-BSCORE.beat){a.d3=1;bhImpact(h,a,-N-BSCORE.beat);}
       if(-N>a.hold+(a.n>1?BSCORE.beat:0)&&!a.now)h.end=1;a.now=0;}
    
     else if(h.ret&&!(B.dead&&h.drop)){const q=h.ret;q.t+=dt;const f=Math.min(1,q.t/q.d),e=sm(0,1,f),s=q.s;bhVia(s.x,s.z,x,z,e,_bho);x=_bho.x;z=_bho.z;top=s.top+(top-s.top)*sm(0,.9,f)+Math.sin(Math.PI*f)*(.6+.05*Math.hypot(s.x-o.x,s.z-o.z));yaw=bhLerpA(s.yaw,yaw,e);ti=s.ti*(1-e)+ti*e-.3*Math.sin(Math.min(1,f*2)*Math.PI);ro=s.ro*(1-e)+ro*e;b=s.b*(1-e)+b*e-.7*Math.sin(Math.min(1,f*2.2)*Math.PI);w=s.w*(1-e)+w*e;pose=f<.3?h.pose:h.own;if(f>=1)h.ret=null;}
     Kp=K[pose];const Sc=h.S*K[h.own].half/Kp.half*k;if(mid==null)mid=top-Kp.top*Sc;else top=mid+Kp.top*Sc;
+    if((h.ret||a&&a.k!=='beat'&&a.k!=='clap')&&mid<4.2){const o=bhOffSpot({x,z},bhHalf(h.z),1-sm(2.4,4.2,mid));x=o.x;z=o.z;}
     h.pose=pose;h.k=k;h.Sc=Sc;h.sq=sq;h.hot=hot;h.L.x=x;h.L.z=z;h.L.y=mid;h.L.top=top;h.top=top;h.yaw=yaw;h.ti=ti;h.ro=ro;h.aH[0]=b;h.aH[1]=drm;h.aH[2]=dph;h.aH[3]=w;
     h.Pp.copy(h.P);h.Qp.copy(h.Q);bhP(x,mid,z,h.P);_bhA.copy(h.P);_bhA.y+=R;_bhQ.setFromUnitVectors(_bY,_bhA.normalize());h.Q.copy(_bhQ).multiply(_bhR.setFromEuler(_bhE.set(ro,yaw,ti,'YXZ')));
     if(h.end){h.end=0;bhHome(h);if(B.dead)h.a=h.ret=null;}}
@@ -203,7 +215,7 @@ const pM2=(a,b,k)=>a+(b-a)*k;
 /* what the moods (13zx-maze) may still move goes in between; then they're drawn */
 function bossHandsDraw(){const B=BOSS,M=BHST.M;if(!M||BHST.g!==B.g)return;const H=B.hands,cp=_bhB.copy(camera.position).applyMatrix4(_bhM.copy(B.g.matrixWorld).invert()),dead=B.dead?1:0;for(const k in M)M[k].n=0;const tp=fp&&fp.tp&&!fp.inRocket&&!B.grab&&!BHST.all&&!B.koT;if(tp){_bhS.copy(fp.p).multiplyScalar(R+fp.y+1.05).applyMatrix4(camera.matrixWorldInverse.copy(camera.matrixWorld).invert());BH_SEE.value.set(_bhS.x,_bhS.y,_bhS.z,1);}else BH_SEE.value.w=0;
   for(const h of H){h.cd=h.P.distanceTo(cp);h.see=h.cd/BH_SIZE[h.z];}/* what's behind you isn't drawn */const f=camera.getWorldDirection(_bhC).transformDirection(_bhM),by=H.filter(h=>BHST.all||!(tp&&h!==B.standOn&&h.cd<BH_SIZE[h.z]*(h.wl?.2:.42))&&_bhA.copy(h.P).sub(cp).dot(f)>-BH_SIZE[h.z]).sort((a,b)=>a.see-b.see),sh=H.slice().sort((a,b)=>(a.cd-BH_SIZE[a.z]*2-(a.a&&a.a.set?14:0))-(b.cd-BH_SIZE[b.z]*2-(b.a&&b.a.set?14:0)));
-  by.forEach((h,r)=>{const m=M[h.pose+h.mir+(r<BH_FULL&&h.see<9?0:1)],s=h.Sc*(h.k<.01?.01:1),q=1+(1-h.sq)*.45;_bhM.compose(h.P,h.Q,_bhS.set(s*q,s*h.sq,s*q));m.b.setMatrixAt(m.n,_bhM);m.aH.array.set(h.aH,m.n*4);const c=1+h.hot*.9;if(h.wl)m.b.instanceColor.setXYZ(m.n,1.25+h.lit*.35,3.0+h.lit*2.2,1.1);else m.b.instanceColor.setXYZ(m.n,c,1+h.hot*1.4,1+h.hot*.8);m.n++;});
+  by.forEach((h,r)=>{const m=M[h.pose+h.mir+(r<BH_FULL&&h.see<9?0:1)],s=h.Sc*(h.k<.01?.01:1),q=1+(1-h.sq)*.45;_bhM.compose(h.P,h.Q,_bhS.set(s*q,s*h.sq,s*q));m.b.setMatrixAt(m.n,_bhM);m.aH.array.set(h.aH,m.n*4);const c=1+h.hot*.9;if(h.wl)m.b.instanceColor.setXYZ(m.n,1.25+h.lit*.35,3.0+h.lit*2.2,1.1);else /* the one that strikes glows yellow-hot, or it's lost among a hundred red ones */m.b.instanceColor.setXYZ(m.n,c,1+h.hot*15,1+h.hot*5);m.n++;});
   for(let i=0;i<BH_SHADOW&&i<sh.length;i++){const h=sh[i],m=M['s'+h.pose];_bhM.compose(h.P,h.Q,_bhS.set(h.Sc,h.Sc*h.sq,h.Sc*(h.mir?-1:1)));m.b.setMatrixAt(m.n++,_bhM);}
   for(const k in M){const m=M[k];m.b.count=m.n;m.b.visible=m.n>0;if(m.k){m.k.count=m.n;m.k.visible=m.n>0;m.aH.needsUpdate=true;m.b.instanceColor.needsUpdate=true;}if(m.n)m.b.instanceMatrix.needsUpdate=true;}
   bhDecals();}

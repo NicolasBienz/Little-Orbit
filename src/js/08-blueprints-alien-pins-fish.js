@@ -2,7 +2,7 @@
 const BPCOST={pine:{sticks:2,leaves:4},boulder:{stone:5,pebbles:3},wheat:{leaves:2},carrot:{leaves:2,sticks:1},corn:{leaves:3,sticks:2},pumpkin:{leaves:3,food:1},potato:{leaves:3,sticks:1},strawberry:{leaves:3,pebbles:1},tomato:{leaves:2,sticks:3},pepper:{leaves:3,sticks:1},lettuce:{leaves:2},onion:{leaves:2,sticks:1},apple:{appleseed:1,sticks:1},banana:{leaves:5,sticks:2},cocoa:{leaves:4,sticks:3},cow:{food:8},bull:{food:10},turkey:{food:5},beehive:{wood:5,rope:2},chicken:{food:3},coop:{wood:6,rope:1},
   scarecrow:{sticks:3,leaves:2,rope:1},hay:{leaves:6,rope:1},bed:{wood:5,leaves:4},table:{wood:4},bench:{wood:3},barrel:{wood:3,rope:1},campfire:{stone:3,sticks:3},
   lantern:{wood:2,stone:1},well:{stone:8,wood:2,rope:2},flowers:{leaves:2,pebbles:2},stairs:{wood:6},ladder:{sticks:6,rope:2},spiral:{wood:8},lstairs:{wood:8},switchstairs:{wood:10},
-  bridge:{wood:6,rope:2},longbridge:{wood:10,rope:3},stonebridge:{stone:12},
+  bridge:{wood:6,rope:2},longbridge:{wood:10,rope:3},stonebridge:{stone:12},roadbridge:{wood:20,stone:10},longroadbridge:{wood:30,stone:16},
   log:{wood:2},plank:{wood:2},stone:{stone:2},tudor:{wood:2,stone:1},oak:{wood:1},cobble:{stone:1},dirt:{pebbles:1},terra:{stone:1},
   plankdoor:{wood:2,rope:1},barndoor:{wood:3,rope:1},dutchdoor:{wood:3,rope:1},cottagedoor:{wood:3,pebbles:1}};
 const RESN={appleseed:'apple seeds',wood:'wood',stone:'stone',food:'food',sticks:'sticks',pebbles:'small rocks',leaves:'leaves',rope:'rope'},RES1={appleseed:'apple seed',sticks:'stick',pebbles:'small rock',leaves:'leaf'};
@@ -287,13 +287,18 @@ const distTxt=m=>m<1000?`${Math.round(m)} m`:`${(m/1000).toFixed(m<10000?1:0)} k
 /* how high the ground is at a pin: looked up twice a second */
 var PINH=new Map();
 function pinH(q,d){const t=performance.now(),k=q.id;let h=PINH.get(k);if(!h||h.st!==state||t>h.t||h.x!==q.p[0]||h.z!==q.p[2]){if(PINH.size>200)PINH.clear();PINH.set(k,h={st:state,x:q.p[0],z:q.p[2],t:t+500,h:Math.max(groundH(d),-.35)});}return h.h;}
+/* where signs over the world may stand (the pins here, the marks of 12zw): clear of the hotbar and the bars above it, and of the map and the goals on the right. hudKeep(x, y of a sign's middle, half its width, half its height) → [x, y] */
+var HUDK={t:-1e9,b:0,q:null,w:0,h:0};
+function hudKeep(x,y,a,b){const K=HUDK,t=performance.now(),W=innerWidth,H=innerHeight;if(t-K.t>400||t<K.t||K.w!==W||K.h!==H){K.t=t;K.w=W;K.h=H;let low=H-160;for(const id of['hotbar','oxB']){const e=$(id),r=e&&e.getBoundingClientRect();if(r&&r.height&&r.top>H*.5&&(id!=='oxB'||e.classList.contains('on')))low=Math.min(low,r.top-8);}K.b=Math.max(H*.45,low);
+    const L=['minimap','quests'].map(i=>$(i)).filter(e=>e&&!e.classList.contains('big')).map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height&&r.left>W*.5);const hp=$('hpB'),r=hp&&hp.getBoundingClientRect();K.l=r&&r.width&&r.height&&r.top<H*.3?[r.right+6,r.bottom+6]:null;K.q=L.length?[Math.min(...L.map(r=>r.left))-6,Math.max(...L.map(r=>r.bottom))+6]:null;}
+  y=Math.max(b+6,Math.min(K.b-b,y));x=Math.max(a+6,Math.min(W-a-6,x));if(K.q&&x>K.q[0]-a&&y<K.q[1]+b){/* the shorter way out: down, or to the left */if(K.q[1]+b<=K.b-b&&K.q[1]+b-y<x-K.q[0]+a)y=K.q[1]+b;else x=K.q[0]-a;}if(K.l&&x<K.l[0]+a&&y<K.l[1]+b)y=K.l[1]+b;return[x,y];}
 function updatePinHud(){const box=$('pinHud');if(!fp||!state){if(box.childElementCount)box.innerHTML='';return;}
   const L=pinList();if(box.childElementCount!==L.length)box.innerHTML=L.map(q=>`<div class="pinTag" data-id="${q.id}"></div>`).join('');
   const W=innerWidth,H=innerHeight;L.forEach((q,i)=>{const el=box.children[i],d=new V3(...q.p).normalize(),pos=d.clone().multiplyScalar(R+pinH(q,d)+1.4);
     const behind=pos.clone().applyMatrix4(camera.matrixWorldInverse).z>0,v=pos.project(camera);let x=v.x,y=v.y;if(behind){x=-x;y=-y;}
     const m=Math.max(Math.abs(x)/.9,Math.abs(y)/.82);if(behind||m>1){const k=1/Math.max(m,1e-6);x*=k;y*=k;}
     const dist=R*fp.p.angleTo(d),html=`${esc(q.name)}<br><b>${distTxt(dist)}</b>${q.icon?`<i class="e">${q.icon}</i>`:`<i style="background:${pinCol(q)}"></i>`}`;if(el.innerHTML!==html)el.innerHTML=html;
-    el.style.left=((x+1)/2*W)+'px';el.style.top=((1-y)/2*H)+'px';el.style.opacity=dist<1.2?.35:1;});}
+    if(el._n!==html.length){el._n=html.length;el._w=[el.offsetWidth/2,el.offsetHeight/2];}const k2=hudKeep((x+1)/2*W,(1-y)/2*H-el._w[1],el._w[0],el._w[1]);el.style.left=k2[0]+'px';el.style.top=k2[1]+el._w[1]+'px';el.style.opacity=dist<1.2?.35:1;});}
 /* the map: the planet seen from straight above you, your heading pointing up, like holding a map in Minecraft */
 const mapCam=new THREE.OrthographicCamera(-10,10,10,-10,.1,500);let mapBig=false;
 var MAPRT={rt:null,n:0};

@@ -1,0 +1,23 @@
+/* ---------- the first minutes of a new player ----------
+   · firstSpring(): a new game begins in spring (called by the opening film, 13jb): sticks and small rocks are hard to see in the snow, and the trees should have their leaves the first time you see them.
+     The time of day stays: only whole days are added to the time you have slept (profile.skyT), as many as bring Provisional Home nearest to FST.ph (and New Home not to its winter)
+   · until you've made both an axe and a pickaxe, wild things say what a right click does with them (after that the tips would only be in the way)
+   · a stick or a small rock is thin: a right click that hits nothing picks up the one nearest the crosshair, close by */
+var FST={ph:.15};
+function firstSpring(){const D=dayLen(),t0=orbNow(),far=(x,y)=>{const d=Math.abs(x-y);return Math.min(d,1-d);};let b=0,m=9;
+ for(let n=0;n<40;n++){const t=t0+n*D,e=far(ssnPh('home',t),FST.ph)+.8*Math.max(0,far(ssnPh('nhome',t+1200),.25)-.12);/* and New Home, reached some twenty minutes later, isn't in its winter */if(e<m-.02){m=e;b=n;}}profile.skyT=(profile.skyT||0)+b*D;return b;}
+{const small=t=>t==='stick'||t==='pebble',up=new THREE.Vector3(),to=new THREE.Vector3(),eye=new THREE.Vector3();
+ /* asked every frame while aiming: which sticks and small rocks lie within 4 m is listed again only when things came or went (ITMV), you moved half a metre, or a second went by */
+ const NS={v:-1,st:null,t:0,p:new THREE.Vector3(),L:[]};
+ const nearList=()=>{const now=performance.now();if(NS.v===ITMV&&NS.st===state&&now-NS.t<1000&&NS.p.distanceToSquared(eye)<.25)return NS.L;NS.v=ITMV;NS.st=state;NS.t=now;NS.p.copy(eye);NS.L.length=0;
+  for(const key in state.items){const rec=state.items[key];if(!small(rec.type)||rec.bp||rec.lot)continue;const o=objs.items.get(key);if(o&&o.position.distanceToSquared(eye)<16)NS.L.push(key);}return NS.L;};
+ const nearSmall=()=>{if(!fp||fp.inRocket||fp.sit||LOTCAM.on)return null;let b=null,m=.97;eye.copy(camera.position);camera.getWorldDirection(up);
+  for(const key of nearList()){const rec=state.items[key],o=objs.items.get(key);if(!rec||!o||o.position.distanceToSquared(eye)>9)continue;
+   const c=to.copy(o.position).sub(eye).normalize().dot(up);if(c<=m)continue;const def=ITEM_BY[rec.type];if(growP(rec,def.grow)<1)continue;m=c;b={rec,def,key};}return b;};
+ const r0=ripeAt;ripeAt=function(maxD){const r=r0(maxD);if(r||!fp||!(maxD<=5)||pickObj([groups.walls,groups.items],maxD))return r;return nearSmall();};
+ const T={stick:['Stick','Pick up'],pebble:['Small rock','Pick up'],pine:['Tree','Pick leaves'],boulder:['Boulder','']},learnt=()=>CREATIVE||(profile.res.axe||0)>0&&(profile.res.pickaxe||0)>0;
+ const u0=updateBpTip0;let was='';updateBpTip0=function(el){
+  if(!learnt()&&!fp.inRocket&&!fp.sit&&!LOTCAM.on){aimCenter();const r=!bpAt(5)&&ripeAt(4.5),t=r&&T[r.rec.type];
+   if(t){const hx=heldItem(),a=r.rec.type==='pine'&&hx==='axe'?'Chop':r.rec.type==='boulder'?(profile.res.pickaxe>0?'Break':''):t[1],h=`<b>${t[0]}</b>`+(a?`<div class="keys"><span>${a==='Chop'||a==='Break'?LMB_ICON:'<kbd class="rc" aria-label="Right click"></kbd>'}${a}</span></div>`:'<div class="keys"><span>Needs a pickaxe</span></div>');
+    if(was!==h||!el.querySelector('.keys')||el.innerHTML!==h){el.innerHTML=h;was=h;}el.classList.add('on');return;}}
+  return u0(el);};}

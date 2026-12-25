@@ -1,6 +1,6 @@
 /* ---------- Atlantis, the explorer's planet (13m9a): what everything of it stands on ----------
    All names start with ATX / atx. The files: 13m9a this · 13m9b the camp and Commodore Blubb · 13m9c chart, journal, pictures · 13m9d, 13m9e the city's 17 machines · 13m9f treasure and Pico the dolphin ·
-   13m9h the gate and the star whale · 13m9g the pilot fish (help when stuck) · 13m9i career, contracts, shop, quests (PW.def).
+   13m9h the gate and the star whale · 13m9g the pilot fish (help when stuck) · 13m9j Granny Moss, the turtle · 13m9k currents and storms · 13m9l the submarine · 13m9i career, contracts, shop, quests (PW.def).
    Saved in PW.S('atlantis') = atxS(): m {machine id: when it was solved}, seed, map (squares he has been in), seen {place id: 1}, note {animal: bits}, pic {animal: stars}, rel [relics], gate ... Nothing of it is in the world's own save.
    A machine (atxM(id, {...})): n name of its quarter, q [u, v, r] the part of the city that lights up when it runs, at [u, v, yaw, w, d, y] where it stands (its own metres: x, y up, z in front), hint what the Commodore says,
      st(K, m) what stands still (drawn into the city's own meshes, solid with K.cb / K.cc), mk(m) makes what moves, tk(m, dt, t) every frame while you're within 60 m, sp: what can be used [{p point, r reach, t name, s what the click does, f()}].
@@ -60,9 +60,9 @@ function atxWork(ms){if(ATX.made||ATX.dead)return;const J=ATX.job||(ATX.job=atxB
 {const w0=atlWork;atlWork=function(ms){w0(ms);if(ATL.done&&SEAC.done)atxWork(ms==null?60:ms);};}
 /* ---- what's within reach ---- the nearest, the one you look at counts for more */
 function atxNear(){if(!fp||!ATX.made||fp.inRocket||fp.dive||fp.hs||fp.sit||flight||VIT.down||GNT.held||ATL.ride||SEAC.on)return null;const me=atxMe(_axD),d=camera.getWorldDirection(_axC),c=camera.position;let b=null,bs=1e9;
-  const see=q=>{if(q.on&&!q.on())return;const l=q.p.distanceTo(me);if(l>(q.r||2.1))return;const v=_axA.copy(q.p).sub(c),k=v.lengthSq()>1e-6?v.normalize().dot(d):1,s=l*.35+(1-k)*(q.w??9);if(s<bs){bs=s;b=q;}};
+  const see=q=>{if(q.on&&!q.on())return;const l=q.p.distanceTo(me);if(l>(q.r||2.1))return;const v=_axA.copy(q.p).sub(c),k=v.lengthSq()>1e-6?v.normalize().dot(d):1,s=l*.35+(1-k)*(q.w??9)+(q.last?50:0);/* last: only when nothing else is there to use */if(s<bs){bs=s;b=q;}};
   for(const m of ATX.near)for(const q of m.sp)see(q);for(const q of ATX.sp)see(q);return b;}
-{const r0=atlReach;atlReach=function(){const q=r0();if(!ATL.on||!ATX.made)return q;if(q&&q.k==='off')return q;if(ATX.rf!==ATX.fr){ATX.rf=ATX.fr;ATX.q=atxNear();}const a=ATX.q;return a?{k:'atx',t:typeof a.t==='function'?a.t():a.t,s:typeof a.s==='function'?a.s():a.s,q:a}:q;};
+{const r0=atlReach;atlReach=function(){const q=r0();if(!ATL.on||!ATX.made)return q;if(q&&q.k==='off')return q;if(ATX.rf!==ATX.fr){ATX.rf=ATX.fr;ATX.q=atxNear();}const a=ATX.q;if(a&&a.last&&q)return q;return a?{k:'atx',t:typeof a.t==='function'?a.t():a.t,s:typeof a.s==='function'?a.s():a.s,q:a}:q;};
  const u0=atlUse;atlUse=function(){const q=atlReach();if(q&&q.k==='atx'){ATX.rf=-1;q.q.f();return true;}return u0();};}
 /* ---- the city's song ---- seventeen steps, one note a machine; you hear the ones that run and are near. All together it's a tune */
 const ATX_SONG=[[62,'hrp'],[69,'hrp'],[74,'glk'],[72,'hrp'],[69,'flt'],[67,'hrp'],[69,'glk'],[65,'hrp'],[62,'flt'],[64,'hrp'],[67,'hrp'],[72,'glk'],[74,'hrp'],[77,'glk'],[76,'flt'],[72,'hrp'],[74,'glk']];

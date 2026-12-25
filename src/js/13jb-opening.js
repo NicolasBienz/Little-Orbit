@@ -25,7 +25,7 @@ function opWords(dt){const Q=intro.op.line;if(!Q)return;Q.t+=dt;const n=Math.min
 /* ---- the asteroid ---- */
 let OP_AST=null;
 loadModel('asteroid','asteroid.json',sc=>{sc.updateMatrixWorld(true);OP_AST={};sc.traverse(o=>{if(!o.isMesh)return;const g=floatGeo(o.geometry.clone());g.applyMatrix4(o.matrixWorld);g.computeVertexNormals();OP_AST[/Chunk/.test(o.name)||/Chunk/.test(o.parent&&o.parent.name)?'chunk':'big']=g;});});
-function opRockMat(){if(OP_AST.mat)return OP_AST.mat;const L=(n,c)=>{const t=new THREE.TextureLoader().load(imgUri(n));t.wrapS=THREE.RepeatWrapping;t.anisotropy=renderer.capabilities.getMaxAnisotropy();if(c)t.colorSpace=THREE.SRGBColorSpace;return t;};
+function opRockMat(){if(OP_AST.mat)return OP_AST.mat;const L=(n,c)=>{const t=new THREE.Texture();ASSET.when(n,u=>{const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;};im.src=u;});t.wrapS=THREE.RepeatWrapping;t.anisotropy=renderer.capabilities.getMaxAnisotropy();if(c)t.colorSpace=THREE.SRGBColorSpace;return t;};
   const m=new THREE.MeshStandardMaterial({map:L('ast_c',1),normalMap:L('ast_n'),normalMapType:THREE.ObjectSpaceNormalMap,roughness:.92,metalness:.04,envMapIntensity:.5});
   /* close up the pictures run out of detail: pits, grit and specks are added from noise worked out on the spot, finer and finer
      (4 sizes, each fading out before it would shimmer), and a cool light round its edge stands it off the black of space */
@@ -69,7 +69,7 @@ function openingStart(I){const O=I.op={act:'fly',t:0,i:-1,lt:9,rocks:[],shake:0,
   /* Little at the window, his own head in the glass bubble */
   O.seat=new THREE.Group();O.seat.userData.keep=1;I.rk.add(O.seat);if(TOON.tpl){O.me=newToon();O.me.root.scale.setScalar(.38);O.me.root.position.set(.02,.17,.35);O.seat.add(O.me.root);opLighter(O.me,.6);}
   I.flame.userData.keep=1;I.ast=opRock('big',OP_AR);I.ast.visible=false;scene.add(I.ast);
-  if(!profile.introDone)/* the sun is up where he comes down, halfway through the morning */profile.skyT=(profile.skyT||0)+((8.2-localHour(I.P)+24)%24)/24*dayLen();
+  if(!profile.introDone){/* the sun is up where he comes down, halfway through the morning */profile.skyT=(profile.skyT||0)+((8.2-localHour(I.P)+24)%24)/24*dayLen();firstSpring();/* and it's spring (13e5) */}
   O.dv=I.C.clone().sub(I.S0).normalize();O.rad=I.S0.clone().normalize();O.side=new V3().crossVectors(O.rad,O.dv).normalize();if(O.side.dot(orbSun())<0)O.side.negate();/* the side the sun lights */O.q0=I.g.quaternion.clone();
   /* the window turned a little up and towards the camera's side */
   {const y=O.dv,z=O.rad.clone().multiplyScalar(-.55).add(O.side).addScaledVector(y,0);z.addScaledVector(y,-z.dot(y)).normalize();O.z=z;O.x=new V3().crossVectors(y,z);O.q1=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(O.x,y,z));}
@@ -139,7 +139,7 @@ function opMusicCut(){try{if(MMUS.on){const t=actx.currentTime,g=MMUS.g.gain;g.c
 /* Little climbs out by himself and drops into the sea beside the rocket */
 function openingOut(){const I=intro,cp=camera.position.clone(),f=I.e[0].clone();endIntro({f,quiet:true});const o=rocketObj(),mdl=o&&o.o&&o.o.getObjectByName('Hull')?.parent;
   if(!mdl||!TOON.tpl||!fp){openingHint();return;}o.o.userData.anim&&o.o.userData.anim(clock.elapsedTime);o.o.updateMatrixWorld(true);startClimbOut(mdl,{wet:true,then:openingHint});fp.dive.cp=cp;}
-function openingHint(){toast('Swim to shore · then gather sticks, small rocks and leaves (I for inventory)',true,6500);}
+function openingHint(){toast('Swim to shore · then gather a stick, a small rock and leaves with right click',true,6500);}
 
 /* ================= the thought bubble ================= */
 const OPB={W:3.05,H:2.02};/* its size in its own units; Little's parents are about 1.4 tall in there */

@@ -67,11 +67,13 @@ function bossCloudMats(){if(BOSS_CM)return BOSS_CM;const body=new THREE.MeshToon
   ink.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=normalize(normal)*.035;');};ink.customProgramCacheKey=()=>'bosscloudink';
   BOSS_CM={body,ink,geos:[4,5,6].map(bossCloudGeo)};return BOSS_CM;}
 /* his clouds' shapes and his hands', one a frame on the way there (worldWork, 13pa) */const BOSS_CG={},bossCloudGeo=i=>BOSS_CG[i]||(BOSS_CG[i]=cloudGeo(i));
-function bossWork(maze){for(const i of[4,5,6])if(!BOSS_CG[i]){bossCloudGeo(i);return false;}if(maze&&BOSS.tpl&&!BOSS.tpl.bh){bhShapes();return false;}if(maze&&MZ_TPL&&!BOSS.rig){BOSS.rig=1;mzRig();return false;}return true;}
+function bossWork(maze,st){for(const i of[4,5,6])if(!BOSS_CG[i]){bossCloudGeo(i);return false;}if(maze&&BOSS.tpl&&!BOSS.tpl.bh){bhShapes();return false;}if(maze&&MZ_TPL&&!BOSS.rig){BOSS.rig=1;mzRig();return false;}return !maze||mzReady(st);}
 /* ---- building him in his hall ---- */
 function bossClear(){if(BOSS.g&&BOSS.g.parent)BOSS.g.parent.remove(BOSS.g);for(const f of BOSS.fx)if(f.o.parent)f.o.parent.remove(f.o);BOSS.fx=[];BOSS.g=null;BOSS.live=false;BOSS.st=null;BOSS.pend=null;BOSS.hands=[];BOSS.eyes=[];
   BOSS.fling=null;BOSS.mode='sleep';BOSS.done=false;}
-function bossSetup(st){bossClear();if(!st||!st.mzBoss)return;if(!BOSS.tpl){BOSS.pend=st;return;}const T=BOSS.tpl,S=BOSS_S;
+/* where his eyes sit in the head (model units): each faces away from a point deep in it */
+function bossEyeSpots(T){const O=new THREE.Vector3(T.hc.x,T.hc.y-.005,T.hc.z-.07);return T.eyes.map((e,i)=>{const c=new THREE.Vector3(...e.c),r=(e.rmax||e.r*1.4)*.95,n=c.clone().sub(O).normalize();c.addScaledVector(n,-r*.18);return{i,c,r,n};});}
+function bossSetup(st){bossClear();if(!st||!st.mzBoss||st.bossWon)return;if(!BOSS.tpl){BOSS.pend=st;return;}const T=BOSS.tpl,S=BOSS_S;
   const C=new THREE.Vector3(...st.mzBoss).normalize();let F=null;const D=(MZ.doors||[])[0];
   if(D){F=mzCellDir(D.n);F.addScaledVector(C,-F.dot(C));}if(!F||F.lengthSq()<1e-8)F=basisAt(C)[0].clone();F.normalize();const X=new THREE.Vector3().crossVectors(C,F).normalize();
   const g=new THREE.Group();g.matrixAutoUpdate=false;g.matrix.makeBasis(X,C,F).setPosition(C.clone().multiplyScalar(R));g.matrixWorld.copy(g.matrix);
@@ -89,8 +91,7 @@ function bossSetup(st){bossClear();if(!st||!st.mzBoss)return;if(!BOSS.tpl){BOSS.
   /* the eyes: each a sphere turned to look, with an upper and a lower lid (half shells in his skin colour) */
   const eg=new THREE.SphereGeometry(1,28,20),lg=new THREE.SphereGeometry(1.07,28,12,0,Math.PI*2,0,Math.PI/2),emat=new THREE.MeshToonMaterial({map:bossEyeTex(),gradientMap:toonGrad});
   const lidM=new THREE.MeshToonMaterial({color:new THREE.Color('#c42a1c'),gradientMap:toonGrad}),lidShut=new THREE.MeshToonMaterial({color:new THREE.Color('#5c1230'),gradientMap:toonGrad});BOSS.lidShut=lidShut;BOSS.lid=lidM;
-  const O=new THREE.Vector3(T.hc.x,T.hc.y-.005,T.hc.z-.07);   /* a point deep in the head: each eye faces away from it */
-  BOSS.eyes=T.eyes.map((e,i)=>{const c=new THREE.Vector3(...e.c),r=(e.rmax||e.r*1.4)*.95,n=c.clone().sub(O).normalize();c.addScaledVector(n,-r*.18);
+  BOSS.eyes=bossEyeSpots(T).map(({i,c,r,n})=>{
     const up=new THREE.Vector3(0,1,0),ex=new THREE.Vector3().crossVectors(up,n).normalize(),ez=new THREE.Vector3().crossVectors(n,ex).normalize();
     const grp=new THREE.Group();grp.position.copy(c);hm.add(grp);const ball=new THREE.Mesh(eg,emat);ball.scale.setScalar(r);grp.add(ball);const bk=new THREE.Mesh(eg,ink);bk.userData.ink=1;ball.add(bk);
     const lids=[0,1].map(()=>{const l=new THREE.Mesh(lg,lidM);l.scale.setScalar(r);grp.add(l);const k=new THREE.Mesh(lg,ink);k.userData.ink=1;l.add(k);return l;});
@@ -150,7 +151,7 @@ function bossClouds(dt){const B=BOSS,t=B.t,C=B.cl,m4=new THREE.Matrix4(),q=new T
     const I=C.im[P.v];I.b.setMatrixAt(n[P.v],m4);I.k.setMatrixAt(n[P.v],m4);n[P.v]++;}
   for(const I of C.im){I.b.instanceMatrix.needsUpdate=I.k.instanceMatrix.needsUpdate=true;}}
 /* how far out his clouds are solid at a height: about as far as you see them (you used to walk into them blind) */
-function bossFog(y){return y<4?9.8:Math.max(BOSS_CLOUD_R,9.8-(y-4)*.3);}
+function bossFog(y){return y<2?11.5:y<4?11.5-(y-2)*.525:Math.max(BOSS_CLOUD_R,10.45-(y-4)*.31);}/* measured off the puffs at their furthest, ink and all: with less of it your eye got inside one, and half the picture was black */
 /* the camera stays out of them */
 function bossRay(o,d,len){if(!BOSS.live||BOSS.gone||BOSS.dead>3||!bossNear(_bC.copy(o).normalize()))return Infinity;for(let i=1;i<=14;i++){const t=len*i/14,L=bossToLocal(_bC.copy(o).addScaledVector(d,t),_bB),y=_bC.length()-R;if(y<BOSS_HC-4.5&&Math.hypot(L.x,L.z)<bossFog(y)+.35)return Math.max(.1,len*(i-1)/14);}return Infinity;}
 /* ---- standing on him, bumping into him ---- */
@@ -176,7 +177,7 @@ function bossFling(dirL,v,vy){const B=BOSS,W=_bA.copy(B.X).multiplyScalar(dirL.x
   B.fling={dir:W.normalize().clone(),v,t:0};fp.vy=Math.max(fp.vy||0,vy);fp.dj=1;fp.wr=null;}
 /* he gets his breath back too: half of his shut eyes open again (the later ones first), so he can't be worn down one eye a try */
 function bossRest(){const S=BOSS.eyes.filter(e=>e.shut),n=Math.ceil(S.length/2);for(const e of S.slice(-n)){e.shut=false;e.lids[0].material=e.lids[1].material=BOSS.lid||e.lids[0].material;}return n;}
-function bossKO(){const B=BOSS;B.koT=1.5;const n=bossRest();toast('😵 Knocked out! You come to outside his hall'+(n?` · ${n===1?'one of his eyes opens':n+' of his eyes open'} again`:''),false);$('fade').style.opacity=1;B.fling=null;B.mode='sleep';
+function bossKO(){const B=BOSS;B.koT=1.5;const n=bossRest();const why=B.t-(B.whyT??-9)<.3?({beat:'by the hand that beats the time',clap:'between two hands'}[B.why]||['by a poke','by a chop','by a slap','by a falling fist','by a grab from above','by the big slam'][B.why]||(B.why==null?'by the wave of the big slam':'')):'by his monsters';toast(`😵 Knocked out${why?' '+why:''}! You come to outside his hall`+(n?` · ${n===1?'one of his eyes opens':n+' of his eyes open'} again`:''),false);$('fade').style.opacity=1;B.fling=null;B.mode='sleep';
   B.koMove=1;}
 /* a moment after a knock-out (game time, so it keeps step with the frames): you wake outside his front door, most of your health back */
 function bossKOMove(){const B=BOSS;B.koMove=0;const D=(MZ.doors||[])[0];if(fp&&D){fp.p.copy(mzCellDir(D.n));const t=mzCellDir(D.c).sub(fp.p);t.addScaledVector(fp.p,-t.dot(fp.p));if(t.lengthSq()>1e-10)fp.f.copy(t.normalize());fp.y=groundH(fp.p);fp.vy=0;}
@@ -199,8 +200,10 @@ function bossDie(){const B=BOSS;needKill(true);B.dead=.001;B.roar={t:0,d:3,k:1};
   for(const f of B.fx)f.life=Math.min(f.life,.2);
   toast('👁️ The last eye shuts! The Red Monster is beaten',true);
 }
+/* water in his eye (12y): he blinks, and once it's said what does work */
+function bossSplash(p){const B=BOSS;for(const e of B.eyes){const c=e.grp.getWorldPosition(_bA),r=e.r*B.hm.scale.x;if(p.distanceTo(c)>r+.15)continue;const n=p.clone().sub(c).normalize();if(!e.shut){if(!(e.blink>0))e.blink=.12;if(!B.toldG){B.toldG=1;toast('Water only makes him blink: hit his eyes up close, by hand',false);}}return{p:p.clone(),n};}return null;}
 /* the reward, once he's sunk into his clouds */
-function bossPay(){const B=BOSS;B.paid=1;bossBeaten('maze');const o={credits:15000,gold:40,crystal:20,iron:25,starmetal:8,adrenaline:1},k=buffMul('loot');for(const q in o)o[q]*=k;lootGive(o);xpGain(2500);lootCard('You beat the Red Monster!',o,2500);try{sample('celebration-popper',{g:.8});}catch(e){}}
+function bossPay(){const B=BOSS;B.paid=1;if(B.st)B.st.bossWon=1;/* beaten is beaten in this maze, also when it's built again */bossBeaten('maze');const o={credits:15000,gold:40,crystal:20,iron:25,starmetal:8,adrenaline:1},k=buffMul('loot');for(const q in o)o[q]*=k;lootGive(o);xpGain(2500);lootCard('You beat the Red Monster!',o,2500);try{sample('celebration-popper',{g:.8});}catch(e){}}
 /* ---- effects: the warning ring, the shock wave, the POW, sounds ---- */
 function bossFrame(o,x,y,z){/* lay a flat thing on the ground (his frame) at x,z, y metres up */const W=bossWorld(x,y,z),L=bossToLocal(W),up=W.clone().normalize();
   o.position.copy(L);_bQ.setFromUnitVectors(_bY,_bA.set(up.dot(BOSS.X),up.dot(BOSS.C),up.dot(BOSS.F)).normalize());o.quaternion.copy(_bQ);}
@@ -210,11 +213,12 @@ function bossFxMats(){if(BOSS_FXM)return BOSS_FXM;const flat=(c,o)=>new THREE.Me
   BOSS_FXM={ring:new THREE.RingGeometry(.82,1,48).rotateX(-Math.PI/2),disc:new THREE.CircleGeometry(.82,48).rotateX(-Math.PI/2),wave:new THREE.RingGeometry(.7,1,48).rotateX(-Math.PI/2),
     red:flat(0xff2a1a,.85),redFill:flat(0xff2a1a,.18),white:flat(0xfff4e0,.75),dust:new THREE.MeshToonMaterial({color:0xece4da,gradientMap:CLOUD_TOON})};return BOSS_FXM;}
 var BOSS_POW=null;
-function bossPow(w){if(!BOSS_POW){const c=document.createElement('canvas');c.width=256;c.height=160;const x=c.getContext('2d');x.translate(128,80);
+function bossPowMat(){if(!BOSS_POW){const c=document.createElement('canvas');c.width=256;c.height=160;const x=c.getContext('2d');x.translate(128,80);
     x.beginPath();for(let i=0;i<24;i++){const a=i/24*Math.PI*2,r=i%2?52:76;x.lineTo(Math.cos(a)*r*1.4,Math.sin(a)*r);}x.closePath();x.fillStyle='#ffd23a';x.fill();x.lineWidth=7;x.strokeStyle='#1a0d06';x.stroke();
     x.font='900 54px Fredoka, system-ui';x.textAlign='center';x.textBaseline='middle';x.lineWidth=9;x.strokeText('POW!',0,4);x.fillStyle='#e8231a';x.fillText('POW!',0,4);
     BOSS_POW=new THREE.CanvasTexture(c);BOSS_POW.colorSpace=THREE.SRGBColorSpace;}
-  if(!BOSS_POW.mat)BOSS_POW.mat=new THREE.SpriteMaterial({map:BOSS_POW,depthTest:false,transparent:true});const s=new THREE.Sprite(BOSS_POW.mat);s.position.copy(bossToLocal(w));s.scale.set(4.2,2.6,1);s.renderOrder=9;BOSS.g.add(s);BOSS.fx.push({o:s,kind:'pow',life:.8,t:0});}
+  if(!BOSS_POW.mat)BOSS_POW.mat=new THREE.SpriteMaterial({map:BOSS_POW,depthTest:false,transparent:true});return BOSS_POW.mat;}
+function bossPow(w){const s=new THREE.Sprite(bossPowMat());s.position.copy(bossToLocal(w));s.scale.set(4.2,2.6,1);s.renderOrder=9;BOSS.g.add(s);BOSS.fx.push({o:s,kind:'pow',life:.8,t:0});}
 function bossFx(dt){const B=BOSS;for(let i=B.fx.length-1;i>=0;i--){const f=B.fx[i];f.t+=dt;const k=f.t/f.life;
     if(f.kind==='pow'){const s=k<.15?k/.15:1-bossSm(.7,1,k);f.o.scale.set(4.2*s,2.6*s,1);}
     if(f.t>=f.life){if(f.o.parent)f.o.parent.remove(f.o);B.fx.splice(i,1);}}}
@@ -237,7 +241,7 @@ function bossRoar(g=1){const A=audio();if(!A||!SET.vol)return;const t=A.currentT
 /* ---- the main tick (from mazeTick) ---- */
 function bossTick(dt){const B=BOSS;bossFeel(dt);if(!B.live){/* not in a frame that makes one of the purple ones */const m=MZ.made;MZ.made=0;if(m&&(B.pendM=(B.pendM||0)+1)%40)return;if(B.pend&&B.tpl&&(B.pendN=(B.pendN||0)+1)>1){const st=B.pend;B.pend=null;bossSetup(st);}return;}if(!B.g||B.gone)return;
   const cd=camera.position.distanceTo(_bA.copy(B.C).multiplyScalar(R+10)),vis=cd<100;   /* he's hidden by his walls and the planet's curve from further off */
-  if(!B.compiled&&B.t0==null)B.t0=performance.now();if(!B.compiled&&performance.now()-B.t0>4000){B.compiled=1;try{renderer.compile(B.g,camera,scene);}catch(e){}}   /* his shaders, a few seconds after you land (not all at once with the maze's) */if(vis!==(B.g.parent===scene)){if(vis)scene.add(B.g);else scene.remove(B.g);}
+  if(!B.compiled&&B.t0==null)B.t0=performance.now();if(!B.compiled&&performance.now()-B.t0>4000){B.compiled=1;gpuAsk([B.g,new THREE.Sprite(bossPowMat())]);}   /* his shaders, a few seconds after you land (not all at once with the maze's) */if(vis!==(B.g.parent===scene)){if(vis)scene.add(B.g);else scene.remove(B.g);}
   const me=bossMe(),inRoom=bossInRoom();if(!vis&&!inRoom&&!B.fling)return;
   B.t+=dt;B.inv=Math.max(0,B.inv-dt);B.shake=Math.max(0,B.shake-dt*1.8);B.koT=Math.max(0,(B.koT||0)-dt);if(B.koMove&&B.koT<=1.05)bossKOMove();B.standOn=me?bossHandUnder():null;
   /* waking up, the fight, losing track of you */
