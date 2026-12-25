@@ -57,7 +57,8 @@ canvas.addEventListener('pointerdown',e=>{
   if(tool==='paste'){if(!hover?.plan)return;if(hover.plan.bad)return toast(hover.plan.bad==='lock'?`Not unlocked yet: ${clipLocked(clip).slice(0,3).join(', ')}`:hover.plan.bad==='money'?`You need ${clipTxt()} for this`:'Not enough open, dry ground here');applyPaste(hover.plan);hoverKey='~';return;}
   /* the level above the top storey is only for roofs */if(lvl>=maxLv()&&(['wall','floor','door','window','skybridge','connect'].includes(tool)||(tool==='item'&&!ITEM_BY[itemType]?.roof&&!ITEM_BY[itemType]?.chim)))return toast('Only a roof goes up here · go down a level to build');
   const P=pickLot()||(tool==='wall'?pickLotEdge():null);
-  if(tool==='wall'){if(!P)return toast(`${isFence({style:wallStyle})?'Fences':'Walls'} go on a lot · lay one with the Lot tool`);{const q=wallPt(P);drag={type:'wall',lot:P.lot,si:q[0],sj:q[1]};}drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
+  if(tool==='wall'&&EASE.rm&&EASE.rm.sh)return roomPaint(EASE.rm);
+  if(tool==='wall'){if(!P)return toast(`${isFence({style:wallStyle})?'Fences':'Walls'} go on a lot · lay one with the Lot tool`);{const q=wallPt(P);drag={type:'wall',lot:P.lot,si:q[0],sj:q[1],rm:EASE.rm};}drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
   else if(tool==='level'){lvDown(P);}
   else if(tool==='roof'){if(!P)return toast('Roofs go on a lot · point at a building');drag={type:'roof',lot:P.lot,si:cl(Math.floor(P.gi),0,P.F.w-1),sj:cl(Math.floor(P.gj),0,P.F.h-1)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
   else if(tool==='floor'){if(!P)return toast('Floors go on a lot · lay one with the Lot tool');drag={type:'floor',lot:P.lot,si:cl(Math.floor(P.gi),0,P.F.w-1),sj:cl(Math.floor(P.gj),0,P.F.h-1)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
@@ -130,7 +131,7 @@ canvas.addEventListener('pointerup',e=>{
      that 45° (and it stays selected); anywhere else it puts the tool back */
   if(drag?.type==='cam'&&drag.btn===2&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5&&tool!=='look'){drag=null;
     if(rotSel){const k=rotSel.key;rotSel=null;aim({x:e.clientX,y:e.clientY});const o=clickable();if(o&&o.userData.kind==='items'&&o.userData.key===k){const nk=rotateItem(k);const o2=objs.items.get(nk||k);if(o2)openPop(o2,e.clientX,e.clientY);return;}}if(tool==='item'){if(btBack()||pipeOut())return;rot=(rot+(ITEM_BY[itemType]?.stairs||ITEM_BY[itemType]?.quarter?2:1))%8;hoverKey='~';updateHover();return;}   /* 45° a turn (stairs 90°) */setTool('look');return;}
-  if(drag?.type==='wallrun'){const d=drag;drag=null;canvas.style.cursor='';clearGhost();hoverKey='~';setHint();if(d.moved){applyWallRun(d);const s=d.plan&&!d.plan.bad&&d.plan.segs[0];if(s&&state.walls[segKey(s)])selectWall(segKey(s));else if(selWall)showWallSel();}
+  if(drag?.type==='wallrun'){const d=drag;drag=null;wallsHide();canvas.style.cursor='';clearGhost();hoverKey='~';setHint();if(d.moved){applyWallRun(d);const s=d.plan&&!d.plan.bad&&d.plan.segs[0];if(s&&state.walls[segKey(s)])selectWall(segKey(s));else if(selWall)showWallSel();}
     else if(d.door&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5){deselectLot();deselectWall();if(!sameSel(d.door))openPop(d.door,e.clientX,e.clientY);}
     else if(CUZ.on&&!d.sel){deselectLot();closePop();toast('Nothing to customize on a wall');}
     else if(!d.sel&&selWall&&runSegs(d.r).some(s=>segKey(s)===selWall.key))deselectWall();/* a second click on the wall lets it go */
