@@ -37,8 +37,12 @@ try{navigator.keyboard?.getLayoutMap?.().then(m=>{KB.names=m;if(!$('ctl')?.hidde
 function kbRemap(e){if(!KB.built){KB.built=1;kbRebuild();}
   if(KB.cap){if($('menuWrap').hidden||$('ctl').hidden)KB.cap=null;else{kbCapture(e);return;}}
   const t=e.target;if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable="true"]'))return;
-  if(!KB.map.size)return;const v=KB.map.get(e.code);if(v==null)return;try{Object.defineProperty(e,'code',{value:v,configurable:true});}catch(er){}}
+  if(!KB.map.size)return;const v=KB.map.get(e.code);if(v==null)return;e.raw=e.code;/* the key itself */try{Object.defineProperty(e,'code',{value:v,configurable:true});}catch(er){}}
 addEventListener('keydown',kbRemap,true);addEventListener('keyup',kbRemap,true);
+/* A game whose controls are letters gets each key before every other listener: keysFirst(h), h(e) for keydown and keyup. h looks whether its game is on, and calls e.stopImmediatePropagation() for what it takes.
+   (Listeners run in the order they were made: the skill tree's K used to open over a song.) Not while a choice or the skill tree is up. */
+const KEYS1=[];function keysFirst(h){KEYS1.push(h);}
+for(const T of['keydown','keyup'])addEventListener(T,e=>{if(!KEYS1.length||[$('pwPick'),$('skills')].some(q=>q&&!q.hidden))return;let done=false;const s0=e.stopImmediatePropagation;e.stopImmediatePropagation=function(){done=true;s0.call(e);};for(const h of KEYS1){h(e);if(done)return;}},true);
 /* waiting for the new key: Esc cancels, a key used by another action swaps with it */
 function kbCapture(e){e.preventDefault();e.stopImmediatePropagation();if(e.type!=='keydown')return;const id=KB.cap;KB.cap=null;const c=e.code;
   if(c==='Escape'||!c){kbRender();return;}
