@@ -24,7 +24,7 @@ const NR={p:V(),t:-9,i:-1,d:-1,st:null,items:{},walls:{},dm:null};
 const nearWork=()=>{const t=performance.now()/1000;if(NR.st===state&&NR.i===ITMV&&NR.d===(typeof DMV==='undefined'?0:DMV)&&t-NR.t<1.5&&NR.p.distanceTo(CAR.p)*R<4)return;NR.st=state;NR.i=ITMV;NR.d=typeof DMV==='undefined'?0:DMV;NR.t=t;NR.p.copy(CAR.p);NR.items={};NR.walls={};NR.dm=null;
  const me=_a.copy(CAR.p).multiplyScalar(R+CAR.y);for(const k in state.items){const r=state.items[k];if(k===CAR.me)continue;const o=objs.items.get(k);let d;if(o)d=o.position.distanceTo(me);else if(r.p)d=_b.set(r.p[0],r.p[1],r.p[2]).multiplyScalar(R).distanceTo(me);else continue;if(d<15+(r.len||0)*2+(BR[r.type]?25:0))NR.items[k]=r;}
  for(const k in state.walls){const w=state.walls[k],Q=LF.get(w.lot);if(!Q)continue;if(lp(Q,...wallP(w,.5),0).distanceTo(me)<14)NR.walls[k]=w;}};
-const near=f=>{nearWork();const i=state.items,w=state.walls,D=DMAP;state.items=NR.items;state.walls=NR.walls;DMAP=NR.dm;/* the list of doors goes by which walls there are */try{return f();}finally{NR.dm=DMAP;DMAP=D;state.items=i;state.walls=w;}};
+const near=f=>{nearWork();bridgeItems();/* that list is kept for a while: never made from the short one */const i=state.items,w=state.walls,D=DMAP;state.items=NR.items;state.walls=NR.walls;DMAP=NR.dm;/* the list of doors goes by which walls there are */try{return f();}finally{NR.dm=DMAP;DMAP=D;state.items=i;state.walls=w;}};
 /* the ground under a point of the car, in metres above its own flat plane at R */
 const groundAt=(x,z)=>{const d=dirAt(x,z,_d),y=CAR.y+z*CAR.th+x*CAR.ph,h=fpGround(d,y,.36);return(R+h)*d.dot(U)-R;};
 /* how deep a point is in something: walls, things, a step too high to climb */
