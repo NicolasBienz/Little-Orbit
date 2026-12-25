@@ -5,8 +5,8 @@
    - Gaps: HALL_GAPS places at the foot of the wall. A slab grinds aside, eyes look out of the dark, and after the 2nd, 4th and 6th eye HALL_WAVE purple monsters walk in, one after the other, never more than
      HALL_MAX alive. They are the maze's own monsters (13h, 13h1) with E.hall=1: they stay in here (mzNoGo), hunt you wherever you are, go round his clouds (bossHallWay) and leap up at low hands.
      A hand that comes down on one squashes it (bossSquash). Gone (bossHallClear) when he's beaten or you're knocked out. ---------- */
-var HALL_IN=5,HALL_GAPS=6,HALL_WAVE=[4,6,8],HALL_MAX=10,HALL={g:null,st:null,leaves:[],gaps:[],want:0,q:[],wave:0,t:0,open:0};
-const _hlA=new THREE.Vector3(),_hlB=new THREE.Vector3(),_hlM=new THREE.Matrix4();
+/* seconds the view is drawn to his face when the doors slam: once a landing, not on another try */var HALL_LOOK=2.3,HALL_IN=5,HALL_GAPS=6,HALL_WAVE=[4,6,8],HALL_MAX=10,HALL={g:null,st:null,leaves:[],gaps:[],want:0,q:[],wave:0,t:0,open:0};
+const _hlA=new THREE.Vector3(),_hlB=new THREE.Vector3(),_hlC=new THREE.Vector3(),_hlM=new THREE.Matrix4();
 function bossHallOff(){if(!HALL.st)return;for(const l of HALL.leaves)MZ.wg.remove(l.m);for(const g of HALL.gaps)scene.remove(g.g);HALL.leaves=[];HALL.gaps=[];HALL.st=null;HALL.q=[];HALL.wave=0;HALL.want=0;HALL.open=0;BOSS.shut=0;}
 /* the frame of a wall between cell c and its side s: middle at the foot, x along it, z into c */
 function hallFrame(c,s){const[A,B]=mzGrid().cor[c*4+s],up=A.clone().add(B).normalize(),x=B.clone().sub(A);x.addScaledVector(up,-x.dot(up)).normalize();const z=new THREE.Vector3().crossVectors(x,up),i=mzCellDir(c,_hlA).clone().sub(up);if(z.dot(i)<0){x.negate();z.negate();}return{up,x,z};}
@@ -21,6 +21,9 @@ function bossHallMake(){bossHallOff();HALL.st=state;const b=BOSS;
     const g=new THREE.Group();g.matrixAutoUpdate=false;g.matrix.makeBasis(q.F.x,q.F.up,q.F.z).setPosition(_hlA.copy(q.F.up).multiplyScalar(R));const fr=zxInked(zxGeo('mzgate|gap',hallGapFrame)),sl=zxInked(zxGeo('mzgate|slab',hallSlab)),ey=zxMesh(zxGeo('mzgate|eyes',hallEyes));sl.position.z=.80;ey.userData.noShadow=1;ey.castShadow=false;g.add(fr,sl,ey);g.updateMatrixWorld(true);scene.add(g);HALL.gaps.push({g,sl,ey,F:q.F,c:q.c,k:0,snd:0});}
   hallLeaves(0);}
 function hallLeaves(k){for(const l of HALL.leaves){const o=-Math.PI/2+l.s*.10,c=l.s>0?-Math.PI:0,a=o+(c-o)*k;l.m.matrix.makeRotationY(a).setPosition(l.s*2.02,.08,.62-.10*k).premultiply(_hlM.makeBasis(l.F.x,l.F.up,l.F.z).setPosition(_hlA.copy(l.F.up).multiplyScalar(R)));l.m.matrixWorldNeedsUpdate=true;}}
+/* your view goes k of the way to a point y metres up in the middle of his hall */
+function hallGaze(y,k){const e=_hlA.copy(fp.p).multiplyScalar(R+fp.y+1.6),v=_hlB.copy(BOSS.C).multiplyScalar(R+y).sub(e).normalize(),q=Math.asin(Math.max(-1,Math.min(1,v.dot(fp.p))));v.addScaledVector(fp.p,-v.dot(fp.p)).normalize();
+  fp.f.applyAxisAngle(fp.p,Math.atan2(_hlC.crossVectors(fp.f,v).dot(fp.p),fp.f.dot(v))*k).normalize();fp.pitch+=(q-fp.pitch)*k;}
 const hallNear=F=>fp?fp.p.angleTo(F.up)*R:99;
 /* every frame of the maze (from bossTick, before the hands) */
 function bossHallTick(dt){const B=BOSS,H=HALL;if(!state||!state.maze||typeof MZRD==='object'&&MZRD.on)return;if(!B.live||!B.g||!MZX.doors.length){if(H.st&&!MZX.doors.length)bossHallOff();return;}
@@ -31,9 +34,16 @@ function bossHallTick(dt){const B=BOSS,H=HALL;if(!state||!state.maze||typeof MZR
   if(B.dead&&B.dead<3)H.want=1;const was=B.shut||0;
   if(H.want){if(was<1){if(!was)try{busIn('foe',()=>{sample('whoosh-medium-hard',{g:.7,rate:.6});});}catch(e){}H.v=(H.v||.4)+dt*9;B.shut=Math.min(1,was+H.v*dt);if(B.shut>=1){H.v=0;H.jolt=.5;B.shake=Math.max(B.shake,.75);
         for(const D of MZX.doors){const p=bossToLocal(_hlB.copy(D.F.up).multiplyScalar(R)),f=bhF(p);bhDust(f.x,f.z,1.6,9,1.1,0);bhDust(f.x*.97,f.z*.97,.8,5,.8,0,3);}
-        try{busIn('foe',()=>{sample('cinematic-slam-massive',{g:.75,rate:1.15});sample('impact-deep-hard',{g:1,rate:.7});noise(.5,240,.7,.3,'lowpass');});}catch(e){}if(!H.said){H.said=1;toast('The doors slam shut!',false);}}}}
+        try{busIn('foe',()=>{sample('cinematic-slam-massive',{g:.75,rate:1.15});sample('impact-deep-hard',{g:1,rate:.7});noise(.5,240,.7,.3,'lowpass');});}catch(e){}if(!H.said){H.said=1;toast('The doors slam shut!',false);}if(on&&H.look0!==state){H.look0=state;H.look=HALL_LOOK;B.roar={t:-.45,d:2.2,k:1};H.lr=0;}}}}
   else if(was>0){if(was===1)try{busIn('foe',()=>{sample('bass-rumble-short',{g:.6});noise(1.6,320,3,.08,'bandpass');tone(70,95,1.4,'sawtooth',.03);});}catch(e){}H.v=0;B.shut=Math.max(0,was-dt/1.8);}
   H.jolt=Math.max(0,(H.jolt||0)-dt);{const k=B.shut||0,e=H.want?k:k*k*(3-2*k);hallLeaves(e-.035*Math.sin(H.jolt*38)*H.jolt*2);const v=H.leaves.length&&camera.position.distanceTo(_hlA.copy(B.C).multiplyScalar(R))<110;for(const l of H.leaves)l.m.visible=v;for(const g of H.gaps)g.g.visible=v&&cd.dot(B.C)>0;}
+  /* nothing strikes before the doors are shut and you have had your look: a blow in the doorway threw you out again and he went back to sleep */
+  if(on&&!B.dead&&((B.shut||0)<1||H.look>0))B.atkT=Math.max(B.atkT||0,1.6);
+  if(H.look>0){H.look-=dt;if(!on||B.dead||B.grab||!fp||fp.jy&&fp.y>3)H.look=0;else{if(!H.lr&&H.look<HALL_LOOK-.45){H.lr=1;bossSnd('roar',1);B.shake=Math.max(B.shake,.9);}
+      hallGaze(BOSS_HC,1-Math.exp(-dt*7*Math.min(1,H.look/.5)*Math.min(1,(HALL_LOOK-H.look)/.35+.1)));}}
+  /* his end: his last breath blows you clear of his clouds (you fell through them and saw black when they burst), and your eyes stay on him while he goes */
+  if(B.dead&&fp&&!fp.inRocket&&bossInRoom()){const p=bossToLocal(_hlB.copy(fp.p).multiplyScalar(R+fp.y)),r=Math.hypot(p.x,p.z);if(!H.bye&&B.dead>.75){H.bye=1;if(r<17){for(const h of B.hands)if(h===B.standOn&&h.drop)h.drop.wait=0;B.shake=1;bossFling(_hlC.set(p.x/(r||1),0,r?p.z/r:1),17,8.5);try{busIn('foe',()=>sample('whoosh-medium-hard',{g:.9,rate:.5}));}catch(e){}}}
+    if(H.bye&&B.dead<5.4)hallGaze(BOSS_HC*(1-.9*bossSm(2.5,6,B.dead)),1-Math.exp(-dt*6*Math.min(1,(B.dead-.75)/.4)*Math.min(1,(5.4-B.dead)/.8)));}else if(!B.dead)H.bye=0;
   /* the gaps: a wave a few seconds after the 2nd, 4th and 6th eye */
   const shut=B.eyes.filter(e=>e.shut).length,due=Math.min(3,Math.floor(shut/2));
   if(!on||B.dead){if(H.q.length||H.wave<due||MZ.mons.some(E=>E.hall))bossHallClear();H.wave=due;H.q=[];}
@@ -54,3 +64,5 @@ function bossHallWay(E,me){const B=BOSS,x=E.p.dot(B.X)*R,z=E.p.dot(B.F)*R,mx=me.
 function bossSquash(a,hf){for(const E of MZ.mons)if(E.hall&&!E.dead&&!E.ent&&Math.hypot(E.p.dot(BOSS.X)*R-a.x,E.p.dot(BOSS.F)*R-a.z)<hf*.95+.4){mzGoo(mzWorld(E),14);mzDie(E);}}
 function bossHallClear(){for(let i=MZ.mons.length-1;i>=0;i--){const E=MZ.mons[i];if(!E.hall)continue;mzAim(E,false);if(E.mdl){if(E.mdl.root.parent)mzGoo(mzWorld(E).multiplyScalar(1+.6/R),12);MZ.g.remove(E.mdl.root);}MZ.mons.splice(i,1);}for(const g of HALL.gaps)g.on=0;}
 {const bt0=bossTick;bossTick=function(dt){bt0(dt);try{bossHallTick(dt);}catch(e){if(!window._bhtErr){window._bhtErr=1;console.error(e);}}};}
+/* the first look: the picture closes in on his face while he roars, and opens again (an offset, taken off before every camera step, as the super jump does) */
+{const u0=updateCamera;updateCamera=function(dt){const H=HALL;if(H.fv){camera.fov+=H.fv;H.fv=0;camera.updateProjectionMatrix();}u0(dt);const t=H.look>0?HALL_LOOK-H.look:9,k=bossSm(.25,.75,t)*(1-bossSm(HALL_LOOK-.5,HALL_LOOK-.02,t));if(k>.002){H.fv=camera.fov*.56*k;camera.fov-=H.fv;camera.updateProjectionMatrix();}};}

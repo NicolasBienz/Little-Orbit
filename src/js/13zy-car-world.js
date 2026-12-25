@@ -36,9 +36,12 @@ const dress=(m,C,glass)=>{const b=m.onBeforeCompile,k=m.customProgramCacheKey;m.
 #include <normal_fragment_begin>`);
   if(sh.fragmentShader===f0&&!window._cdE){window._cdE=1;console.error('car life: its shader has changed');}};
  m.customProgramCacheKey=()=>k.call(m)+(glass?'r':'d');m.needsUpdate=true;};
-const DRESSED=new Set();
 const fit=(g,C)=>{if(!C.real||C.dirtOn)return;let n=0;const E=C.lod;for(const o of g.children)if(o.isMesh&&(o.name==='car'||o.name==='car_glass')&&o.material.onBeforeCompile){dress(o.material,C,o.name==='car_glass');n++;}if(n)C.dirtOn=1;};
 {const m0=carModel;carModel=function(look){const g=m0(look),C=g.userData.car;if(!C)return g;C.dirt=new THREE.Vector3();C.drops=new THREE.Vector4();const s0=C.set;C.set=o=>{s0(o);if(!C.dirtOn)fit(g,C);};fit(g,C);return g;};}
+/* for other players: carPack's text also tells what the car looks like and how dirty it is, after a '~'; carUnpack puts it in P.look and P.dt, only words and numbers a look can have (draw it with carModel(styLook(ITEM_BY.beetle,{lk:P.look}))) */
+const LKS='spqdwyrvoti';
+{const p0=carPack,u0=carUnpack;carPack=()=>{const t=p0();if(t===null)return t;const r=CAR.on.rec||{},L=[];for(const k of LKS){const v=r.lk&&r.lk[k];if(/^[a-z0-9]{1,8}$/i.test(v||''))L.push(k+v);}const d=(r.dt||[0,0]).map(v=>Math.round(cl(v,0,1)*9)).join('');return t+'~'+d+(L.length?'.'+L.join('.'):'');};
+ carUnpack=(t,P,k)=>{const[a,b='']=String(t||'').split('~');P=u0(a,P,k);if(!P)return P;const m=/^(\d)(\d)((?:\.[a-z0-9]{2,9}){0,11})$/i.exec(b);if(m){P.dt=[m[1]/9,m[2]/9];P.look={};for(const q of m[3].split('.'))if(q&&LKS.includes(q[0]))P.look[q[0]]=q.slice(1);}return P;};}
 const isCar=r=>!!r&&r.type==='beetle',look=(o,r)=>{const C=o&&o.userData.car;if(C&&C.dirt)C.dirt.set(r.dt?r.dt[0]:0,r.dt?r.dt[1]:0,C.dirt.z);};
 {const a0=addObj;addObj=function(kind,key,rec){a0(kind,key,rec);if(kind==='items'&&isCar(rec))look(objs.items.get(key),rec);};}
 const add=(r,m,s)=>{const D=r.dt||(r.dt=[0,0]);D[0]=cl(+(D[0]+m).toFixed(4),0,1);D[1]=cl(+(D[1]+s).toFixed(4),0,1);if(!D[0]&&!D[1])delete r.dt;};
@@ -77,7 +80,9 @@ let hc=0;const hopLook=dt=>{if(!own()||CAR.wet>.5)return;const v=CAR.v,sp=Math.a
  for(const B of BEINGS()){if(HOP.has(B.k))continue;_a.copy(B.p).normalize();const c=_a.dot(A.U);if(c<.6)continue;_b.copy(_a).multiplyScalar(R/c).addScaledVector(A.U,-R);const z=_b.dot(A.F)*s;if(z<-1.9||z>reach)continue;const x=_b.dot(A.X)-.5*kap*z*z*s;if(Math.abs(x)>1.12)continue;
   const side=Math.sign(x)||1,z0=_b.dot(A.F);let ok=0;for(const[q,e]of[[side,1.75],[side,2.4],[-side,1.75],[-side,2.4]]){at(q*e+.5*kap*z*z*s,z0+s*.35,_c);if(free(_c)){jump(B,_c,q===side?.55:.95,.42);ok=1;break;}}
   if(!ok){/* no room beside it: over the top */for(const e of[-3.2,-4.2,-5.4]){at(0,s*e,_c);if(free(_c)){jump(B,_c,2.5,.8);ok=1;break;}}if(!ok)jump(B,_a,2.6,Math.max(.8,3.6/sp));}}};
-const hopTick=dt=>{if(!HOP.size)return;const S=BEINGS();for(const[k,H]of HOP){const B=S.find(b=>b.k===k);H.t+=dt;const u=Math.min(1,H.t/H.T);if(B){_a.copy(H.a).lerp(H.b,u*(2-u)).normalize();B.set(_a);}if(!B||u>=1)HOP.delete(k);else H.lift=H.h*4*u*(1-u);}};
+const hopTick=dt=>{if(!HOP.size)return;const S=BEINGS();for(const[k,H]of HOP){const B=S.find(b=>b.k===k);H.t+=dt;const u=Math.min(1,H.t/H.T);if(B){_a.copy(H.a).lerp(H.b,u*(2-u)).normalize();B.set(_a);}if(!B||u>=1){HOP.delete(k);if(k.hopY)k.hopY=0;}else{H.lift=H.h*4*u*(1-u);if(typeof k==='object')k.hopY=H.lift;}}};
+/* people (Bolon, the city) share one drawing: their height goes into their own row's matrix */
+{const m0=pplMat;pplMat=function(N){const m=m0(N);if(N.hopY>0){_up.copy(N.p).normalize().multiplyScalar(N.hopY);m.elements[12]+=_up.x;m.elements[13]+=_up.y;m.elements[14]+=_up.z;}return m;};}
 const liftAll=()=>{for(const H of HOP.values())if(H.o&&H.lift>0)H.o.position.addScaledVector(_up.copy(H.o.position).normalize(),H.lift);};
 /* ================= the horn ================= */
 let hq=0;const animalOf=o=>{const u=o.userData;return u.an||u.A||null;};
@@ -92,10 +97,14 @@ const honked=()=>{const t=performance.now()/1000;if(!CAR.on||t-hq<.9)return;hq=t
  for(const[key,o]of objs.items){if(o.position.distanceToSquared(me)>far*far)continue;const A=animalOf(o);if(A&&typeof A.joy==='number'){A.joy=Math.max(A.joy,.9+Math.random()*.5);A.vo=Math.min(A.vo??9,.1+Math.random()*1.2);if(typeof AN!=='undefined')AN.next=0;}}};
 {const h0=carHorn;carHorn=function(on){h0(on);if(on)honk();};}const honk=guard('horn',honked);
 /* bumping an animal's stall: it hops and has its say */
-let hitN=0;const hitTick=()=>{const n=CAR.hit.n||0;if(n===hitN)return;hitN=n;if(!CAR.on||!n)return;for(const[,o]of objs.items){if(o.position.distanceToSquared(CAR.on.o.position)>9)continue;const A=animalOf(o);if(A&&typeof A.joy==='number'){A.joy=1.3;A.vo=0;if(typeof AN!=='undefined')AN.next=0;}}};
+/* what stands beside a road is made of rubber: it swings and stands again. Trees shake */
+const RUB=/^(road(sign|light|block)|racegate|racestart|lamp)$/,SWG=new Map(),_q=new THREE.Quaternion();
+const swing=(o,k)=>{const f=_a.copy(CAR.api.F).multiplyScalar(Math.sign(CAR.v0||CAR.v)||1),u=_b.copy(o.position).normalize(),ax=u.clone().cross(f.addScaledVector(u,-f.dot(u))).normalize(),W=SWG.get(o);SWG.set(o,{t:0,k:Math.min(.8,.16+k*.8),ax,q:W?W.q:o.quaternion.clone()});};
+const swingTick=dt=>{for(const[o,W]of SWG){W.t+=dt;if(W.t>2.4||!o.parent){o.quaternion.copy(W.q);SWG.delete(o);continue;}o.quaternion.copy(W.q).premultiply(_q.setFromAxisAngle(W.ax,W.k*Math.exp(-W.t*2.2)*Math.sin(W.t*11)));}};
+let hitN=0;const hitTick=dt=>{if(SWG.size)swingTick(dt);const n=CAR.hit.n||0;if(n===hitN){CAR.v0=CAR.v;return;}hitN=n;if(!CAR.on||!n)return;let nb=null,nd=7.5;for(const[key,o]of objs.items){const l=o.position.distanceToSquared(CAR.on.o.position);if(l>9)continue;const ty=state.items[key]?.type;if((RUB.test(ty)||ty==='pine')&&l<nd){nd=l;nb=[key,o,ty];}const A=animalOf(o);if(A&&typeof A.joy==='number'){A.joy=1.3;A.vo=0;if(typeof AN!=='undefined')AN.next=0;}}if(nb){if(nb[2]==='pine'){const e=CTW.L.get(nb[0])||[...CTW.L.values()].find(e=>e.o===nb[1]);if(e){ctShake(e,.4+.6*CAR.hit.k,CAR.api.F);ctRustle(e,.8);ctShed(e,Math.round(3+8*CAR.hit.k));}}else swing(nb[1],CAR.hit.k);}};
 /* ================= trees between the camera and the car let you see it ================= */
 const _sz=new THREE.Vector2(),seeTick=()=>{const W=CTU.uCr.value;if(!own()||!fp.tp){W.z=0;return;}renderer.getDrawingBufferSize(_sz);_a.copy(CAR.on.o.position).addScaledVector(CAR.api.U,.8);const l=_a.distanceTo(camera.position);camera.updateMatrixWorld();_a.project(camera);W.set((_a.x*.5+.5)*_sz.x,(_a.y*.5+.5)*_sz.y,_sz.y*.5*2.3/(l*Math.tan(camera.fov*Math.PI/360)),Math.max(.1,l-1.9));};
 const gS=guard('see',seeTick),gG=guard('grip',()=>{CAR.gk=own()?gripNow():1;}),gD=guard('dirt',dirtTick),gR=guard('rain',rainTick),gW=guard('weather',weatherTick),gL=guard('in the way',hopLook),gH=guard('hop',hopTick),gB=guard('bump',hitTick),gU=guard('lift',liftAll);
-{const u0=updateCamera;updateCamera=function(dt){u0(dt);if(!fp||!state||flight)return;gG();gD(dt);gW(dt);gR(dt);gL(dt);gH(dt);gB();};const l0=lightTick;lightTick=function(dt){gS();if(HOP.size)gU();return l0(dt);};}
+{const u0=updateCamera;updateCamera=function(dt){u0(dt);if(!fp||!state||flight)return;gG();gD(dt);gW(dt);gR(dt);gL(dt);gH(dt);gB(dt);};const l0=lightTick;lightTick=function(dt){gS();if(HOP.size)gU();return l0(dt);};}
 window.carLifeDev={HOP,BEINGS,add,GRIP,get inside(){return inside;}};
 }
