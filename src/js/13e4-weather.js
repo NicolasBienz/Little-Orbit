@@ -33,16 +33,16 @@ function wxWalk(p){const F=WXF,u=_wxA.copy(p).normalize(),c=F.u.dot(u);if(F.R!==
 const wxFr=x=>x-Math.floor(x);
 /* shared by all of them. uB: the near box, the far box, how high it is, where it begins; uO: how far along you are in each (as a share of the box); uW: the wind, metres a second along e1, e2;
    uFl: how far things have fallen, in boxes: at 1 m/s, and what the wind adds to it. Always added up, never time × speed: with that every flake went back up when the wind let go */
-var WXU=null;
+var WXU=null;const _wxE0=new THREE.Vector3();
 const WX_V=`uniform vec3 uU,uE1,uE2;uniform vec4 uB,uO;uniform vec2 uW,uFl;uniform float uRr,uT,uPx,uSz,uAl;
 ${CVR_GLSL}vec3 wxAt(vec2 p,float h){float r=max(length(p),1e-4),a=r/uRr;return(uU*cos(a)+(uE1*p.x+uE2*p.y)/r*sin(a))*(uRr+h);}
 `;
 /* ---- how each looks ---- */
 const WX_SH={
 /* a drop on its way down: a stroke, bright where it's going, thin and blue behind */
-rain:[`attribute vec4 aS;varying vec2 vQ;varying float vA;
+rain:[`uniform vec4 uHl;uniform float uWy;attribute vec4 aS;varying vec2 vQ;varying float vA;
 void main(){float fr=step(.66,fract(aS.w*7.31)),L=mix(uB.x,uB.y,fr),v=9.5+3.5*fract(aS.w*3.7);vec2 p=(fract(aS.xy-mix(uO.xy,uO.zw,fr)+.5)-.5)*L,s=uW/v;float h=uB.w+uB.z*fract(aS.z-uFl.x*v-uB.w/uB.z),l=mix(.40,.80,fr)*(.7+.6*fract(aS.w*31.7))*uSz;
- gl_Position=vec4(0.,0.,-2.,1.);vQ=position.xy;vA=0.;vec3 A=wxAt(p,h);if(cvAt(A).x>0.)return;vec3 a=(viewMatrix*vec4(A,1.)).xyz,b=(viewMatrix*vec4(wxAt(p-s*l,h+l),1.)).xyz;float d=-.5*(a.z+b.z);if(d<.3||a.z>-.12||b.z>-.12)return;
+ gl_Position=vec4(0.,0.,-2.,1.);vQ=position.xy;vA=0.;vec3 A=wxAt(p,h);if(cvAt(A).x>0.||length(A)<uWy||distance(A,uHl.xyz)<uHl.w)return;vec3 a=(viewMatrix*vec4(A,1.)).xyz,b=(viewMatrix*vec4(wxAt(p-s*l,h+l),1.)).xyz;float d=-.5*(a.z+b.z);if(d<.3||a.z>-.12||b.z>-.12)return;
  vec2 t=b.xy/-b.z-a.xy/-a.z,n=normalize(vec2(-t.y,t.x)+vec2(1e-6,0.));float w=max(mix(.0062,.0095,fr)*uSz,d*uPx*.8);vec3 q=mix(a,b,position.y);q.xy+=n*position.x*w*(1.-.65*position.y);
  vA=uAl*smoothstep(.4,1.4,d)*(1.-smoothstep(.34,.5,length(p)/L));gl_Position=projectionMatrix*vec4(q,1.);}`,
  `uniform vec3 uC1,uC2;varying vec2 vQ;varying float vA;void main(){float a=vA*(1.-smoothstep(.45,1.,abs(vQ.x)))*(1.-vQ.y*vQ.y)*smoothstep(0.,.04,vQ.y);if(a<.004)discard;gl_FragColor=vec4(mix(uC1,uC2,smoothstep(.0,.75,vQ.y)),a);}`],
@@ -94,7 +94,7 @@ function wxCloudGeo(sd){const B=[[0,0,0,.66]];for(let i=0;i<7;i++){const a=i/7*6
   const f=(x,y,z)=>{let d=1e9;for(const b of B){const dx=x-b[0],dy=y-b[1],dz=z-b[2],e=Math.sqrt(dx*dx+dy*dy+dz*dz)-b[3],h=Math.max(.14-Math.abs(d-e),0)/.14;d=Math.min(d,e)-h*h*.035;}return d;},g=mergeVertsLite(new THREE.IcosahedronGeometry(1,11)),P=g.attributes.position,v=new V3();
   for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).normalize();let lo=0,hi=2.6;for(let k=0;k<15;k++){const m=(lo+hi)/2;if(f(v.x*m,v.y*m,v.z*m)<0)lo=m;else hi=m;}P.setXYZ(i,v.x*lo,v.y*lo,v.z*lo);}g.computeVertexNormals();return g;}
 /* made once, a piece a frame, on the first landing on a planet that has weather */
-function*wxMake(){const U=WXU={uU:{value:WXF.u},uE1:{value:WXF.e1},uE2:{value:WXF.e2},uB:{value:new THREE.Vector4(10,24,12,0)},uO:{value:new THREE.Vector4()},uW:{value:new THREE.Vector2()},uFl:{value:new THREE.Vector2()},uWn:{value:new THREE.Vector2(1,0)},uRr:{value:40},uT:{value:0},uPx:{value:.002},uSz:{value:1},uC1:{value:new THREE.Color(1,1,1)},uC2:{value:new THREE.Color(.5,.6,.8)},uSd:{value:sunDir},uCvL:{value:SNW.l},uCvT:{value:[SNW.tex]}};
+function*wxMake(){const U=WXU={uU:{value:WXF.u},uE1:{value:WXF.e1},uE2:{value:WXF.e2},uB:{value:new THREE.Vector4(10,24,12,0)},uO:{value:new THREE.Vector4()},uW:{value:new THREE.Vector2()},uFl:{value:new THREE.Vector2()},uWn:{value:new THREE.Vector2(1,0)},uRr:{value:40},uT:{value:0},uPx:{value:.002},uSz:{value:1},uC1:{value:new THREE.Color(1,1,1)},uC2:{value:new THREE.Color(.5,.6,.8)},uSd:{value:sunDir},/* no rain below this height (the sea) nor inside this ball (a cabin) */uWy:{value:0},uHl:{value:new THREE.Vector4()},uCvL:{value:SNW.l},uCvT:{value:[SNW.tex]}};
   const g=WX.g=new THREE.Group();g.visible=false;WX.M={};const quad=(y0)=>{const b=new THREE.InstancedBufferGeometry();b.setAttribute('position',new THREE.Float32BufferAttribute([-1,y0,0,1,y0,0,1,1,0,-1,1,0],3));b.setIndex([0,1,2,0,2,3]);b.instanceCount=0;return b;};
   const add=(n,geo,n2,o={})=>{const[v,f]=WX_SH[n2||n],m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,...o,uniforms:{...U,uAl:{value:1},uC1:{value:new THREE.Color(1,1,1)},uC2:{value:new THREE.Color(.5,.6,.8)},...(o.uniforms||{})},vertexShader:WX_V+v,fragmentShader:f}),q=new THREE.Mesh(geo,m);q.frustumCulled=false;q.raycast=()=>{};q.userData={noShadow:1};q.layers.set(WX_L);q.visible=false;q.renderOrder=o.ro||6;q.matrixAutoUpdate=false;g.add(q);return WX.M[n]=q;};
   const at=(b,k,a)=>{const x=new THREE.InstancedBufferAttribute(a,4);x.setUsage(THREE.DynamicDrawUsage);b.setAttribute(k,x);return x;},seeds=(n,k)=>{const a=new Float32Array(n*4);for(let i=0;i<n*4;i++)a[i]=wxRnd(i,k);return a;};
@@ -116,7 +116,7 @@ function wxTick(dt,id){const t=orbNow(),W=WX;if(W.on!==id||W.t==null||Math.abs(t
   /* the wind goes round the planet, a little to one side or the other */const p=fp?_wxC.copy(fp.p):_wxC.copy(cam.f).normalize(),ax=ssnAx(id);W.wa=.5*Math.sin(t*.011)+.3*Math.sin(t*.037+2);_wxA.crossVectors(ax,p);if(_wxA.lengthSq()<.01)_wxA.copy(basisAt(p)[0]);W.wd.copy(_wxA.normalize()).applyAxisAngle(p,W.wa);if(CTW.fx&&CTW.fx.wd)CTW.fx.wd.value.copy(W.wd).multiplyScalar(1.15);
   wxSky(S);const see=!intro&&!flight&&!(fp&&(fp.inRocket||fp.dive))&&!(typeof LND!=='undefined'&&LND.on)&&W.k>.5;
   if(!W.ready){if(see||fp){if(!W.job)W.job=wxMake();const t0=performance.now();let r;do r=W.job.next();while(!r.done&&performance.now()-t0<2);if(r.done){W.ready=1;W.job=null;}}return;}
-  const wet=fp?!!fp.under:false;W.g.visible=see&&!wet;wxHear(dt,see,wet,p);if(!W.g.visible){W.walk=0;return;}
+  const wet=fp?!!(fp.under||ATL.on&&ATL.under):false,sb=ATL.on&&ASB.me&&ASB.lv?ASB.p:null;if(WXU){WXU.uWy.value=ATL.on?ATL_R-.45:0;if(sb)WXU.uHl.value.set(sb.x,sb.y,sb.z,1.75);else WXU.uHl.value.w=0;}W.g.visible=see&&!wet;wxHear(dt,see,wet,p);if(!W.g.visible){W.walk=0;return;}
   const eye=camera.position,foc=fp?eye:_wxB.copy(cam.f).multiplyScalar(R),dist=fp?0:cam.dist;wxWalk(foc);const F=WXF,U=WXU,q=WX_Q[GFX.q]||WX_Q.high,M=W.M,build=fp?0:1,zoom=build?Math.max(1,Math.min(3.4,dist/11)):1;
   const day=LIT.dayK,lit=(.16+.84*day)*(1-.25*W.ov)+W.fk*.6,wx=W.wd.dot(F.e1),wy=W.wd.dot(F.e2),L1=10*zoom,L2=24*zoom,H=11*zoom,low=build?-1:cr-R-4.2;
   /* which way it drifts */W.dr=W.dr||[0,0,0,0];const rw=1.7*W.gust,sw=1.15*W.gust;W.dr[0]+=wx*rw*dt;W.dr[1]+=wy*rw*dt;W.dr[2]+=wx*sw*dt;W.dr[3]+=wy*sw*dt;
@@ -132,7 +132,7 @@ function wxTick(dt,id){const t=orbNow(),W=WX;if(W.on!==id||W.t==null||Math.abs(t
 /* ---- drops landing: new places every frame, most of them where you look ---- */
 function wxSplash(dt,q,lit,build,zoom){const W=WX,o=W.M.splash,N=q.spl;if(W.rain<.02){if(o.visible&&(W.sp0=(W.sp0||0)+dt)>.7)o.visible=false;W.spd=0;return;}W.sp0=0;o.visible=true;const b=o.geometry,A=b.attributes.aP,K=b.attributes.aK,T=WXU.uT.value;b.instanceCount=N;o.material.uniforms.uAl.value=(build?.55:.85);o.material.uniforms.uC1.value.setRGB(.84,.93,1.).multiplyScalar(lit+.06);
   W.spd=Math.min(14,W.spd+dt*N/.46*Math.min(1,W.rain*1.2));let n=Math.floor(W.spd);W.spd-=n;n=Math.min(n,Math.ceil(N/16));const f=camera.getWorldDirection(_wxC),u=WXF.u;f.addScaledVector(u,-f.dot(u));if(f.lengthSq()>1e-4)f.normalize();
-  while(n-->0){const i=W.sp=(W.sp+1)%N,a=Math.random()*6.283,r=7.5*zoom*Math.sqrt(Math.random()),fw=build?0:4.6;const d=_wxB.copy(u).multiplyScalar(R).addScaledVector(WXF.e1,Math.cos(a)*r).addScaledVector(WXF.e2,Math.sin(a)*r).addScaledVector(f,fw).normalize(),h=skyTop(d);
+  while(n-->0){const i=W.sp=(W.sp+1)%N,a=Math.random()*6.283,r=7.5*zoom*Math.sqrt(Math.random()),fw=build?0:4.6;const d=_wxB.copy(u).multiplyScalar(R).addScaledVector(WXF.e1,Math.cos(a)*r).addScaledVector(WXF.e2,Math.sin(a)*r).addScaledVector(f,fw).normalize(),h=skyTop(d);/* not in a cabin */{const c=WXU.uHl.value;if(c.w>0&&_wxE0.set(c.x,c.y,c.z).angleTo(d)*R<c.w+.3)continue;}
     A.setXYZW(i,d.x*(R+h[0]+.015),d.y*(R+h[0]+.015),d.z*(R+h[0]+.015),T+Math.random()*.03);K.setXYZW(i,(.062+.055*Math.random())*(h[1]===1?1.35:1),Math.random(),h[1],0);A.needsUpdate=K.needsUpdate=true;}}
 /* ---- low, grey clouds: they swell up one after the other as it gets overcast ---- */
 function wxClouds(T,q,build,lit){const W=WX,cnt=[0,0,0],ov=build?0:W.ov;if(ov<.03){for(const c of W.CI)c[0].visible=c[1].visible=false;return;}const up=WXF.u,ax=ssnAx(W.on),top=Math.min(1,W.rain*.9+W.snow*.35+Math.max(0,W.ov-.5)*.5);W.cm.color.setRGB(.93-.62*top,.95-.55*top,1.-.42*top);

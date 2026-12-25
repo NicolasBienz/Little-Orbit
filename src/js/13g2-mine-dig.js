@@ -96,7 +96,7 @@ function mnBurst(l,clean,o={}){const v=l.v,O=v.o,up=l.p.clone().normalize(),st=M
   mnSnd('impact-heavy-soft',{rate:v.lode?.6:1.15+.2*Math.random(),g:.8});mnSnd('ck-crack',{rate:.8+.2*Math.random(),g:.4});if(O.gem)mnSnd('lum-gliss',{rate:1.3,g:.16,dur:.7});axeChips(l.p,l.n,up,v.lode?30:12,[MN_ROCKC[v.lv],MN_ROCKC[v.lv],O.col]);pickDust(l.p,l.n,v.lode?9:3,l.r*1.6);if(v.lode)AXE.shake=.12;
   for(let i=0;i<n;i++)mnToss(v.ore,l.p.clone().addScaledVector(l.n,l.r*.7),l.n.clone().multiplyScalar(1.6+1.6*Math.random()).addScaledVector(up,1.5+1.8*Math.random()).add(_dgb.randomDirection().multiplyScalar(1.1)));
   const left=v.L.some(q=>q.hp>0&&!q.row);if(!left&&v.L.some(q=>q.row&&q.hp>0)&&!v.row){/* it runs on in the wall */v.row=1;for(const q of v.L)if(q.row){q.fl=1;q.sh=1;mnLumpPut(q);pickSparks(q.p,q.n,up,8);pickDust(q.p,q.n,2,.5);}mnSnd('lum-creak',{rate:.8,g:.4});mnSnd('impact-deep-hard',{rate:.8,g:.5,at:.1});mnHudSay('The vein runs on!');}
-  else if(!v.L.some(q=>q.hp>0)){v.gone=1;const S=mnS();(S.mv=S.mv||{})[v.id]=Date.now();mnK().count('mining','veins');MND.gl=null;try{xpGain(v.lode?20:6);}catch(e){}mnDug(v);}
+  else if(!v.L.some(q=>q.hp>0)){v.gone=1;const S=mnS();(S.mv=S.mv||{})[v.id]=Date.now();mnK().count('mining','veins');MND.gl=null;try{xpGain(v.lode?40:14);}catch(e){}mnDug(v);}
   if(MN_BURST.length)for(const f of MN_BURST)f(l,v,o);}
 var MN_BURST=[];function mnDug(v){MN.saveT=2;}
 /* the weak point: on a lump in front of you, somewhere on the side you can see; another place after every blow */
