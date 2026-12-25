@@ -10,7 +10,7 @@
    Hooks for the rest: WZ.on(ev,f): 'down' (E,o), 'hurt' (E) you were hit by, 'gate' (in), 'squad' (Q) a squad all beaten. Numbers: WZN. */
 var WZ={Q:[],L:{},on(e,f){(WZ.L[e]=WZ.L[e]||[]).push(f);},emit(e,...a){for(const f of WZ.L[e]||[])try{f(...a);}catch(x){console.warn('war',e,x);}},t:0,say:0,pk:[],mark:[],me:null,C:null,vol:0,near:0,seen:0};
 /* health, damage by role */
-const WZN={hop:[5,9],vet:[8,11],swd:[6,11],lite:[3.5,7],bow:[3.5,8],bear:[6,6],drm:[5,5],cap:[15,14],fat:[13,15],rec:[8,0]};
+const WZN={hop:[5,9],vet:[8,11],swd:[6,11],lite:[3.5,6],bow:[3.5,6.5],bear:[6,6],drm:[5,5],cap:[15,14],fat:[13,15],rec:[8,0]};
 /* from level 12 on (the second campaign's end) they hardly get tougher: their generals' tricks make it harder, not longer */
 const wzHpK=lv=>1+.22*(Math.min(lv,12)-1)+.06*Math.max(0,lv-12),wzDmgK=lv=>Math.min(2.3,1.1+.19*(lv-1));
 /* what the general of this campaign has taught them (13f9f): q how quick, n how soon the next one strikes, w seconds less warning, hop they leap like swordsmen */
