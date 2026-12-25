@@ -19,7 +19,6 @@ When a line is done: take it out here, and out of the branch's own file.
 | Three rivals to race against on your own track | items-roofs (WIP) | they drive through each other, how fast they are, winning and the prize, real keys, first person, saving |
 | Robots who come home with you, their charging place | items-business (WIP) | asking one along, night and dusk, buying the place by mouse, save and reload, Creative, the 10 % limit on what they earn |
 | Money for every way of playing | items-decor | the measuring script has never run (tools/worlds/check/money.js); no numbers |
-| What animals and businesses earn | items-bath | chickens every 5 minutes, animals pay for themselves in 30-50 minutes, at most 8 hours while the game is closed, one card "While you were away" |
 | Price of guns after the new iron table; ammunition | items-magic | first pistol about an hour, best guns 6 hours and more; time to earn the rounds |
 | Bolon: last level of the restaurant too long | world-mining-camp (WIP) | an exam shortens it: untested; exams after the last change; three pictures |
 | Bolon: 7 special shifts of zoo and park | items-farm | their money and time are guesses, a test player has to run each |
@@ -39,6 +38,7 @@ When a line is done: take it out here, and out of the branch's own file.
 - Mecharis: orders pay far more than the market with two or three cheap goods.
 - The mine: rank 7 pays half of what ranks 6 and 8 pay, the top 590 a minute (goal 1,000).
 - fiddler: the left hand jumps 11 cm while drawing. The rose bush's far shape is paler than the near one.
+- Eating twenty different dishes gives twenty buffs at once; nobody decided whether that's wanted.
 - A big home seen from above: 5,500 draws (each plant a pot and a plant of its own).
 - Red Monster: one slap in 92 not quite flat; whether the two biggest hands can be dodged is not checked.
 
@@ -69,3 +69,4 @@ The user on 25 December: "details on lumbra can be left for later, finish any im
 - `sh tools/belts/reload.sh`: 8 right, 0 wrong, twice (Mecharis had seen one wrong).
 - The project notes are split: CLAUDE.md is short, everything else in notes/.
 - 25 December, Lumbra's night of lanterns finished: starts at a real sunset, the old night comes back for it, clouds make room, six pictures glow, your own lantern by real mouse, 0.2 ms a frame. Fountains on the build belt show real water.
+- 25 December, what animals and businesses earn: a hen lays every 5 minutes (was 45 s), everything has paid for itself after 30 to 70 minutes; with the game closed animals and crops go on for 8 hours, machines and shops for 1; card "While you were away". Tried by closing and opening the page: paid once.

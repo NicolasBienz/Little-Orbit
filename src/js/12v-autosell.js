@@ -2,7 +2,9 @@
    ingredients or seeds go in your bag, no money); U while looking at it switches (cropMode, 12v3's tip shows it). The user's rule. */
 /* ---------- money makes itself: anything on your farm that earns credits (crops, the apple tree, chickens) pays out the
    moment it's ready, without being clicked: the credits, its food and any seeds it drops (apple seeds) go straight to
-   you, and it starts growing again. While you were away it kept going: every time it would have been ready counts.
+   you, and it starts growing again. While you were away it kept going: every time it would have been ready counts. With the game open on another planet all of it; with the game closed animals and crops go on for AWAY_H.live hours, machines and shops for AWAY_H.work (the user's rule for the diner: it earns while you're online). A card says what came in.
+   state.hvT = when somebody was last here, state.hvO = profile.onS then; profile.onS = seconds the game has been open.
+   Animals have paid for themselves after 30 to 60 minutes, never sooner.
    A gold "+₵" floats up off it. Visiting someone else's planet, nothing there pays you.
    Also here: inventory stacks go up to 1 trillion, shown short (999, then 1k … 999k, 1M, 1B, 1T) on a background that
    says how big the stack is (grey under 1k, blue under 1M, purple under 1B, gold from 1B up) ---------- */
@@ -21,16 +23,26 @@ const CAR_OF={bghotel:'hotel',bgshop:'store'},carK=id=>CAR_OF[id]&&typeof BRC!==
 var XPS={a:2,cap:45,hold:150,v:150,t:0,f:0};
 function xpSelf(n){const now=Date.now();XPS.v=Math.min(XPS.hold,XPS.v+XPS.cap*Math.max(0,now-(XPS.t||now))/60000);XPS.t=now;XPS.f+=Math.min(n,XPS.v);XPS.v-=Math.min(n,XPS.v);const k=Math.floor(XPS.f);if(k>0){XPS.f-=k;xpGain(k);}}
 const xpGrown=(d,n)=>d.grow*n/60*XPS.a;
-function autoHarvest(){if(!state||!state.items||(state.visit&&state.visit!=='nhome'))return;const now=Date.now(),R_=profile.res;let got=0,any=false,xpN=0;
-  for(const[k,rec]of Object.entries(state.items)){const d=ITEM_BY[rec.type];if(!earns(d)||rec.bp||farmTheirs(k))continue;
+const AWAY_H={live:8,work:1};let hvSt=null,onLast=0;
+const hrs=ms=>{const m=Math.round(ms/6e4);return m>=60?Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':''):m+' min';};
+/* the card about it: how long, the money of the living things and of the machines, then what came most of */
+function awayCard(A,r0){const R_=profile.res,G=Object.keys(R_).map(k=>[k,Math.floor((R_[k]||0)-(r0[k]||0))]).filter(g=>g[1]>0&&typeof R_[g[0]]==='number').sort((a,b)=>b[1]-a[1]),rows=[];
+  if(A.live>0)rows.push(['Animals and crops · '+hrs(A.ms-A.lostL),'₵'+fmt(A.live)]);if(A.work>0)rows.push(['Machines and shops · '+hrs(A.ms-A.lostW),'₵'+fmt(A.work)]);for(const[k,n]of G.slice(0,4))rows.push([stName(k),'+'+stackTxt(n)]);
+  if(rows.length)PW.card({t:'While you were away',n:hrs(A.ms),ic:'time',rows,secs:6});}
+function autoHarvest(){if(!state||!state.items||!profile)return;const home=!state.visit||state.visit==='nhome',now=Date.now(),R_=profile.res;let got=0,any=false,xpN=0,pops=0;
+  profile.onS=(profile.onS||0)+(onLast?Math.min(90,Math.max(0,(now-onLast)/1000)):0);onLast=now;if(!home){hvSt=null;return;}
+  /* back after a while. A world from before this rule has no hvT: what had piled up there is paid in full, once */
+  const ms=hvSt!==state&&state.hvT?Math.max(0,now-state.hvT):0,shut=ms-Math.min(ms,Math.max(0,profile.onS-(state.hvO||0))*1000),A={ms,lostL:Math.max(0,shut-AWAY_H.live*36e5),lostW:Math.max(0,shut-AWAY_H.work*36e5),live:0,work:0},r0=ms>6e5&&!CREATIVE?{...R_}:null;hvSt=state;state.hvT=now;state.hvO=Math.round(profile.onS);
+  for(const[k,rec]of Object.entries(state.items)){const d=ITEM_BY[rec.type];if(!earns(d)||rec.bp||farmTheirs(k))continue;const lost=d.machine?A.lostW:A.lostL;if(lost&&rec.t0)rec.t0=Math.min(now,rec.t0+lost);
     const per=d.grow*1000;let n;
     if(!rec.t0)n=1;else{n=Math.floor((now-rec.t0)/per);if(n<1)continue;}
     n=Math.min(n,1e7);
-    const crop=!!SEED_T[rec.type],bag=crop&&rec.inv,money=bag?0:Math.round(cropPays(rec,d)*(d.machine&&skillHas('x3')?SKX.earn:1)*carK(d.id)*n);state.credits+=money;got+=money;let txt='';
+    const crop=!!SEED_T[rec.type],bag=crop&&rec.inv,money=bag?0:Math.round(cropPays(rec,d)*(d.machine&&skillHas('x3')?SKX.earn:1)*carK(d.id)*n);state.credits+=money;got+=money;A[d.machine?'work':'live']+=money;let txt='';
     if(bag)txt=cropBag(rec,n);else if(!crop){foodYield(rec.type,n);if(!d.machine)R_.food=Math.min(STACK_MAX,(R_.food||0)+(FOOD[rec.type]||1)*n);}if(d.yield&&!(typeof facFed==='function'&&facFed(k)))for(const[r,v]of Object.entries(d.yield))R_[r]=Math.min(STACK_MAX,(R_[r]||0)+v*n);xpN+=xpGrown(d,n);
     if(typeof cropHarvest==='function')try{cropHarvest(k,false);}catch(e){console.warn('crop',e);}
     rec.t0=rec.t0?rec.t0+n*per:now;any=true;
-    const o=objs.items.get(k);if(o)moneyPop(o,txt||money);}
+    const o=objs.items.get(k);if(o&&(!ms||pops++<12))moneyPop(o,txt||money);}
+  if(any&&r0)try{awayCard(A,r0);}catch(e){console.warn('away',e);}
   if(any){sfx('pick');if(xpN)try{xpSelf(xpN);}catch(e){}saveProfile();commit();renderInv();}}
 /* n harvests of a crop into the bag; the words for it. Sunflowers give their seeds, and oil for the kitchen */
 function cropBag(rec,n){const R_=profile.res,t=rec.type,add=(k,v)=>{R_[k]=Math.min(STACK_MAX,(R_[k]||0)+v);};

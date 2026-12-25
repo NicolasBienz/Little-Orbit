@@ -374,7 +374,7 @@ const ITEMS=[
  {id:'apple',name:'Apple tree',cat:'farm',th:'earth',price:300,grow:1500,value:120,crop:'apples',make:rec=>cropMake('apple',rec)},
  {id:'banana',name:'Banana tree',cat:'farm',th:'earth',price:340,grow:1700,value:130,crop:'bananas',make:rec=>cropMake('banana',rec)},
  {id:'cocoa',name:'Cocoa tree',cat:'farm',th:'earth',price:380,grow:1900,value:150,crop:'cocoa pods',make:rec=>cropMake('cocoa',rec)},
- {id:'chicken',name:'Chicken',cat:'farm',th:'earth',price:150,grow:45,value:25,crop:'eggs'},
+ {id:'chicken',name:'Chicken',cat:'farm',th:'earth',price:150,grow:300,value:25,crop:'eggs'},
  {id:'coop',name:'Chicken coop',cat:'farm',th:'earth',price:400,colors:PAINTS},
  {id:'scarecrow',name:'Scarecrow',cat:'farm',th:'earth',price:90,colors:SHIRT},
  {id:'hay',name:'Hay bale',cat:'farm',th:'earth',price:40},
