@@ -300,13 +300,23 @@ def bark():
     h = np.clip(h, 0, 1); return c * A(.82 + .36 * fbm(140, 194, 2)) * A(ao(h, (4, 1.3), (12, .7))), h, .035, 1.8
 
 
+def road():
+    # asphalt: chips of stone in tar, worn paler in broad patches, a mended piece, tar run into the cracks
+    d, i, *_ = cells(74, 231, .95, 90); b = np.clip(1 - d / (.72 / 74), 0, 1); g = fbm(3, 233, 4, .55); f2 = fbm(150, 234, 2); hi = (i * 7.31) % 1
+    c = mix(col('35333a'), col('4a474d'), A(st(.35, .68, g))); st1 = st(.10, .34, b) * (hi > .42); c = mix(c, pal(i, '6a666a', '5a575e', '78726e', '4b4a52', '857d74'), A(st1 * (.35 + .5 * st(.3, .7, g))))
+    h = .42 + .30 * b * (.35 + .65 * hi) + .10 * (f2 - .5) + .10 * (g - .5)
+    e = boxd(xx * 3 - 1.62, yy * 3 - 1.05, .86, .62, .10) / 3 + .004 * (fbm(18, 235, 3) - .5); m = st(-.001, .002, e); c = mix(c, c * .70 + col('1c1a20') * .10, A(m)); h = h + .06 * m; rim = st(.007, .003, np.abs(e))
+    q = np.abs(fbm(3, 236, 4, .52) - .5); k = st(.0075, .003, q) * st(.44, .56, fbm(2, 237, 2)); t = np.maximum(rim, k); c = mix(c, col('1b191f') * A(.9 + .3 * f2), A(t * .92)); h = h * (1 - .5 * t) + .34 * t
+    return c * A(.90 + .20 * f2) * A(ao(h, (3, .7))), h, .010, 3
+
+
 def kstone():
     f1, f2, b = fbm(8, 201, 5, .6), fbm(90, 202, 3, .7), fbm(3, 203, 3); c = mix(col('e4dccb'), col('cfc4ae'), A(st(.35, .65, f1))) * A(.84 + .30 * f2); c = mix(c, c * .78, A(st(.55, .75, b) * .4)); pit = blur(st(.72, .84, fbm(50, 204, 4, .7)), 1.5); c = c * A(1 - .25 * pit); ck = cracks(205, 7, .003, .4); return c * A(1 - .4 * ck), None, 0, 1
 def kwood():
     y = yy; g1, g2 = fbm(36, 211, 3, .6, cy=2), fbm(150, 212, 2, .7, cy=4); sp = st(.74, .84, fbm(44, 213, 2, .5, cy=2)); c = mix(col('6b4527'), col('a87a4a'), A(.55 * g1 + .45 * g2)); return c * A(1 - .55 * sp) * A(.80 + .35 * fbm(5, 214, 3)), None, 0, 1
 
 
-M = dict(dirt=dirt, gravel=gravel, sand=sand, flag=flag, cobble=cobble, herring=herring, terra=terra, slab=slab, planks=planks, slate=slate, checker=checker, bark=bark, kstone=kstone, kwood=kwood)
+M = dict(dirt=dirt, gravel=gravel, sand=sand, flag=flag, cobble=cobble, herring=herring, terra=terra, slab=slab, planks=planks, slate=slate, checker=checker, bark=bark, road=road, kstone=kstone, kwood=kwood)
 
 
 def save(a, name, q, size=N):

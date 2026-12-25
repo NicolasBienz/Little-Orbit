@@ -6,7 +6,7 @@
    your feet, shrinking to nothing at the edge, and the light (the ground's own: same colours, shadows and lamps) happen on the graphics card.
    GR_Q: how far and how thick for each graphics quality */
 var GR_C=8,GR_Q={low:{r:11,s:.42,b:4},medium:{r:16,s:.34,b:5},high:{r:21,s:.30,b:6},ultra:{r:27,s:.27,b:7}};
-var GRS={m:null,q:'',R:0,st:null,slots:new Map(),cache:new Map(),t:0,ver:0,sig:'',want:[],feet:new THREE.Vector3(),n:0};
+var GRS={m:null,q:'',R:0,st:null,slots:new Map(),cache:new Map(),t:0,ver:0,sig:'',want:[],feet:new THREE.Vector3(),/* a blanket lies here (13zy-car-picnic): no blades within w metres */mat4:new THREE.Vector4(),n:0};
 const grHas=()=>!!state&&!state.mine&&!state.atlV&&!state.bolV&&!state.magV&&!state.mecV&&!state.sparta&&!state.maze&&!state.sky&&theme==='earth';
 function grOn(){return grHas()&&!flight&&!(fp&&fp.inRocket&&rkInside&&!rkInside.out)&&$('title').hidden!==false;}
 const GR_F=[(u,v)=>[1,v,-u],(u,v)=>[-1,v,u],(u,v)=>[u,1,-v],(u,v)=>[u,-1,v],(u,v)=>[u,v,1],(u,v)=>[-u,v,-1]];
@@ -19,11 +19,11 @@ function grGeo(B,fl){const P=[],A=[],I=[];/* A: height 0..1, side, blade number,
     const q=P.length/3;for(const s of[-1,1])P.push(s*.009,0,0),A.push(0,s,0,3);for(const s of[-1,1])P.push(s*.007,1.31,0),A.push(1,s,0,3);I.push(q,q+1,q+2,q+1,q+3,q+2);}
   const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aB',new THREE.Float32BufferAttribute(A,4));g.setIndex(I);return g;}
 function grMat(){const f=planetMat.fragmentShader,head=f.slice(0,f.indexOf(' void main(){'));
-  return new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:Object.assign({},WU,{uEye:{value:new THREE.Vector3()},uFeet:{value:GRS.feet},uFar:{value:20},uDkG:{value:0}}),
-    vertexShader:`attribute vec4 aB,iP,iQ;uniform float uTime,uFar,uR,uPOn;uniform highp samplerCube uPm;uniform vec3 uEye,uFeet;varying vec3 vP,vW,vTi,vRt;varying vec4 vB;
+  return new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:Object.assign({},WU,{uEye:{value:new THREE.Vector3()},uFeet:{value:GRS.feet},uRug:{value:GRS.mat4},uFar:{value:20},uDkG:{value:0}}),
+    vertexShader:`attribute vec4 aB,iP,iQ;uniform float uTime,uFar,uR,uPOn;uniform highp samplerCube uPm;uniform vec3 uEye,uFeet;uniform vec4 uRug;varying vec3 vP,vW,vTi,vRt;varying vec4 vB;
 void main(){vec3 n=iP.xyz,ax=abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),e1=normalize(cross(ax,n)),e2=cross(n,e1);vec3 base=n*(uR+iP.w);float ds=distance(base,uEye),k=1.-smoothstep(uFar*.55,uFar,ds+iQ.z*uFar*.25),h=iQ.y*k,cs=cos(iQ.x),sn=sin(iQ.x);
  /* none on a painted path (12w8) */if(uPOn>.5){vec4 pm=texture(uPm,n);if(pm.b*2.55-1.28>mix(-.07,.10,pm.a))h=0.;}
- if(aB.z>2.5)h*=1.-smoothstep(uFar*.24,uFar*.36,ds);if(k<=.001||h<=.001){gl_Position=vec4(0.,0.,2.,0.);return;}
+ if(uRug.w>0.)h*=smoothstep(uRug.w*.92,uRug.w*1.12,distance(base,uRug.xyz));if(aB.z>2.5)h*=1.-smoothstep(uFar*.24,uFar*.36,ds);if(k<=.001||h<=.001){gl_Position=vec4(0.,0.,2.,0.);return;}
  vec3 p=position;p.xz*=mix(1.,1.35,smoothstep(uFar*.2,uFar*.7,ds));vec2 q=vec2(p.x*cs-p.z*sn,p.x*sn+p.z*cs)*(.75+iQ.y*1.1)*min(1.,k*1.6);
  /* wind: slow gusts rolling over the ground, and a quick shiver in each blade */
  float t2=aB.x*aB.x,g=sin(dot(base,vec3(.31,.23,.27))+uTime*1.1)*.6+sin(dot(base,vec3(.9,.4,-.7))+uTime*2.3)*.25+sin(uTime*5.+iQ.x*9.+aB.z)*.12;vec2 w=vec2(g,g*.6)*h*.42*t2;
