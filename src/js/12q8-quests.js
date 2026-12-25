@@ -3,6 +3,7 @@
    `done` whether it's finished, `t` what to do, `s` how, `n` [have, need] for a count. The first two open ones are shown; the ones for the
    world you're on come first (`at`). A finished one is ticked for a moment before the next slides in. Looked at twice a second */
 const _qr=k=>profile.res[k]||0,_qb=id=>!!(profile.beat&&profile.beat[id]);
+const _qFarm=()=>!!state&&here()==='nhome'&&Object.entries(state.items).some(([k,r])=>!r.bp&&ITEM_BY[r.type]&&earns(ITEM_BY[r.type])&&!farmTheirs(k));
 const _qLot=()=>state&&here()==='nhome'?Object.keys(state.lots).length:0;
 /* walls, a door, a roof, a bed: how many of the four stand on New Home */
 const _qHouse=()=>{if(!state||here()!=='nhome')return 0;const I=Object.values(state.items);return(Object.values(state.walls).filter(w=>!w.bp).length>=4)+(Object.keys(state.doors||{}).length>0)+I.some(r=>r.type==='roof')+I.some(r=>/^bed/.test(r.type));};
@@ -15,6 +16,7 @@ var QUESTS=[
   {id:'pick',at:'nhome',on:()=>!!profile.newHome&&profile.level<3,done:()=>_qr('pickaxe')>0||_qr('stone')>0||_qLot()>0,t:'Make a pickaxe',s:'1 stick, 2 small rocks, 1 rope · E to craft',n:()=>[Math.min(1,_qr('sticks'))+Math.min(2,_qr('pebbles'))+Math.min(1,_qr('rope')),4]},
   {id:'lot',at:'nhome',on:()=>!!profile.newHome&&(_qr('pickaxe')>0||_qLot()>0),done:()=>_qLot()>0||!!profile.qHouse,t:'Lay out a lot for your house',s:'Break boulders: 10 stone a square · B to build, Structure → Lot',n:()=>[_qr('stone'),90]},
   {id:'house',at:'nhome',on:()=>!!profile.newHome&&_qLot()>0,done:()=>!!profile.qHouse||_qHouse()>=4,t:'Build your first house',s:'B to build · walls, a door, a roof and a bed',n:()=>[_qHouse(),4],end:()=>{profile.qHouse=1;}},
+  {id:'farm',at:'nhome',on:()=>!!profile.newHome&&(!!profile.qHouse||_qr('stone')>0)&&profile.level<3,done:()=>_qFarm()||_qr('food')>5,t:'Start a farm',s:'B to build, House → Farm · it brings food and ₵ by itself'},
   {id:'lv3',on:()=>!!profile.newHome&&profile.level<3,done:()=>profile.level>=3,t:'Repair the rocket to level 3',s:'Wood, stone and food · Repairs on its screen',n:()=>[profile.level,3]},
   {id:'alien',on:()=>profile.level>=3&&!!profile.homeBoom,done:()=>!!profile.alienSaved,t:'Rescue the alien',s:'Fly to the remains of Provisional Home'},
   {id:'world',on:()=>!!profile.newHome&&storyLeft()>0&&STORY_WORLDS.some(w=>w.live&&!storyOpen(w.id)),done:()=>storyLeft()<=0,t:'Unlock a story world',s:'On the rocket\'s big screen'},

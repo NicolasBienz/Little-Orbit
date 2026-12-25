@@ -151,7 +151,7 @@ function bossClouds(dt){const B=BOSS,t=B.t,C=B.cl,m4=new THREE.Matrix4(),q=new T
     const I=C.im[P.v];I.b.setMatrixAt(n[P.v],m4);I.k.setMatrixAt(n[P.v],m4);n[P.v]++;}
   for(const I of C.im){I.b.instanceMatrix.needsUpdate=I.k.instanceMatrix.needsUpdate=true;}}
 /* how far out his clouds are solid at a height: about as far as you see them (you used to walk into them blind) */
-function bossFog(y){return y<4?9.8:Math.max(BOSS_CLOUD_R,9.8-(y-4)*.3);}
+function bossFog(y){return y<2?11.5:y<4?11.5-(y-2)*.525:Math.max(BOSS_CLOUD_R,10.45-(y-4)*.31);}/* measured off the puffs at their furthest, ink and all: with less of it your eye got inside one, and half the picture was black */
 /* the camera stays out of them */
 function bossRay(o,d,len){if(!BOSS.live||BOSS.gone||BOSS.dead>3||!bossNear(_bC.copy(o).normalize()))return Infinity;for(let i=1;i<=14;i++){const t=len*i/14,L=bossToLocal(_bC.copy(o).addScaledVector(d,t),_bB),y=_bC.length()-R;if(y<BOSS_HC-4.5&&Math.hypot(L.x,L.z)<bossFog(y)+.35)return Math.max(.1,len*(i-1)/14);}return Infinity;}
 /* ---- standing on him, bumping into him ---- */
@@ -213,11 +213,12 @@ function bossFxMats(){if(BOSS_FXM)return BOSS_FXM;const flat=(c,o)=>new THREE.Me
   BOSS_FXM={ring:new THREE.RingGeometry(.82,1,48).rotateX(-Math.PI/2),disc:new THREE.CircleGeometry(.82,48).rotateX(-Math.PI/2),wave:new THREE.RingGeometry(.7,1,48).rotateX(-Math.PI/2),
     red:flat(0xff2a1a,.85),redFill:flat(0xff2a1a,.18),white:flat(0xfff4e0,.75),dust:new THREE.MeshToonMaterial({color:0xece4da,gradientMap:CLOUD_TOON})};return BOSS_FXM;}
 var BOSS_POW=null;
-function bossPow(w){if(!BOSS_POW){const c=document.createElement('canvas');c.width=256;c.height=160;const x=c.getContext('2d');x.translate(128,80);
+function bossPowMat(){if(!BOSS_POW){const c=document.createElement('canvas');c.width=256;c.height=160;const x=c.getContext('2d');x.translate(128,80);
     x.beginPath();for(let i=0;i<24;i++){const a=i/24*Math.PI*2,r=i%2?52:76;x.lineTo(Math.cos(a)*r*1.4,Math.sin(a)*r);}x.closePath();x.fillStyle='#ffd23a';x.fill();x.lineWidth=7;x.strokeStyle='#1a0d06';x.stroke();
     x.font='900 54px Fredoka, system-ui';x.textAlign='center';x.textBaseline='middle';x.lineWidth=9;x.strokeText('POW!',0,4);x.fillStyle='#e8231a';x.fillText('POW!',0,4);
     BOSS_POW=new THREE.CanvasTexture(c);BOSS_POW.colorSpace=THREE.SRGBColorSpace;}
-  if(!BOSS_POW.mat)BOSS_POW.mat=new THREE.SpriteMaterial({map:BOSS_POW,depthTest:false,transparent:true});const s=new THREE.Sprite(BOSS_POW.mat);s.position.copy(bossToLocal(w));s.scale.set(4.2,2.6,1);s.renderOrder=9;BOSS.g.add(s);BOSS.fx.push({o:s,kind:'pow',life:.8,t:0});}
+  if(!BOSS_POW.mat)BOSS_POW.mat=new THREE.SpriteMaterial({map:BOSS_POW,depthTest:false,transparent:true});return BOSS_POW.mat;}
+function bossPow(w){const s=new THREE.Sprite(bossPowMat());s.position.copy(bossToLocal(w));s.scale.set(4.2,2.6,1);s.renderOrder=9;BOSS.g.add(s);BOSS.fx.push({o:s,kind:'pow',life:.8,t:0});}
 function bossFx(dt){const B=BOSS;for(let i=B.fx.length-1;i>=0;i--){const f=B.fx[i];f.t+=dt;const k=f.t/f.life;
     if(f.kind==='pow'){const s=k<.15?k/.15:1-bossSm(.7,1,k);f.o.scale.set(4.2*s,2.6*s,1);}
     if(f.t>=f.life){if(f.o.parent)f.o.parent.remove(f.o);B.fx.splice(i,1);}}}
@@ -240,7 +241,7 @@ function bossRoar(g=1){const A=audio();if(!A||!SET.vol)return;const t=A.currentT
 /* ---- the main tick (from mazeTick) ---- */
 function bossTick(dt){const B=BOSS;bossFeel(dt);if(!B.live){/* not in a frame that makes one of the purple ones */const m=MZ.made;MZ.made=0;if(m&&(B.pendM=(B.pendM||0)+1)%40)return;if(B.pend&&B.tpl&&(B.pendN=(B.pendN||0)+1)>1){const st=B.pend;B.pend=null;bossSetup(st);}return;}if(!B.g||B.gone)return;
   const cd=camera.position.distanceTo(_bA.copy(B.C).multiplyScalar(R+10)),vis=cd<100;   /* he's hidden by his walls and the planet's curve from further off */
-  if(!B.compiled&&B.t0==null)B.t0=performance.now();if(!B.compiled&&performance.now()-B.t0>4000){B.compiled=1;try{renderer.compile(B.g,camera,scene);}catch(e){}}   /* his shaders, a few seconds after you land (not all at once with the maze's) */if(vis!==(B.g.parent===scene)){if(vis)scene.add(B.g);else scene.remove(B.g);}
+  if(!B.compiled&&B.t0==null)B.t0=performance.now();if(!B.compiled&&performance.now()-B.t0>4000){B.compiled=1;gpuAsk([B.g,new THREE.Sprite(bossPowMat())]);}   /* his shaders, a few seconds after you land (not all at once with the maze's) */if(vis!==(B.g.parent===scene)){if(vis)scene.add(B.g);else scene.remove(B.g);}
   const me=bossMe(),inRoom=bossInRoom();if(!vis&&!inRoom&&!B.fling)return;
   B.t+=dt;B.inv=Math.max(0,B.inv-dt);B.shake=Math.max(0,B.shake-dt*1.8);B.koT=Math.max(0,(B.koT||0)-dt);if(B.koMove&&B.koT<=1.05)bossKOMove();B.standOn=me?bossHandUnder():null;
   /* waking up, the fight, losing track of you */

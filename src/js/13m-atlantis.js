@@ -73,13 +73,13 @@ function atlUpload(st,U,main){const on=!!(st&&st.water&&st.water.sea);U.uSea.val
 /* ================= how it looks ================= */
 /* the surface from underneath: a round window straight up with the sky in it, bent by the ripples; further off it mirrors the deep */
 var ATL_TOP=null,ATL_SNOW=null;
-function atlTop(){if(ATL_TOP)return ATL_TOP;const m=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uT:{value:0},uSky:{value:new THREE.Color()},uDeep:{value:new THREE.Color()},uL:{value:new THREE.Vector3()},uDay:{value:1}},
+function atlTop(){if(ATL_TOP)return ATL_TOP;const m=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uT:{value:0},uSky:{value:new THREE.Color()},uDeep:{value:new THREE.Color()},uL:{value:new THREE.Vector3()},uDay:{value:1},uSt:{value:0},...SUB_CUT},
   vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`uniform float uT,uDay;uniform vec3 uSky,uDeep,uL;varying vec3 vP;
+  fragmentShader:`uniform float uT,uDay,uSt;uniform vec3 uSky,uDeep,uL;varying vec3 vP;uniform mat4 uSubM;uniform float uSubK;${SUB_INS}
    float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
    float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
    vec3 rip(vec3 p){float t=uT;return vec3(n3(p*.8+vec3(t*.5,0.,-t*.3)),n3(p*.8+vec3(7.3,-t*.45,t*.35)),n3(p*.8+vec3(-t*.4,13.1,t*.5)))*.65+vec3(n3(p*2.3+vec3(t*.9,3.,0.)),n3(p*2.3+vec3(17.,-t*.8,0.)),n3(p*2.3+vec3(0.,29.,t*.9)))*.35-.5;}
-   void main(){vec3 n=normalize(vP),I=normalize(vP-cameraPosition);float dl=length(vP-cameraPosition);vec3 dn=normalize(-n+rip(vP)*(.34/(1.+dl*.012)));float c=dot(-I,dn);vec3 T=refract(I,dn,1.33);float in_=smoothstep(.62,.70,c);
+   void main(){if(uSubK>.5&&subIns((uSubM*vec4(vP,1.)).xyz))discard;vec3 n=normalize(vP),I=normalize(vP-cameraPosition);float dl=length(vP-cameraPosition);vec3 dn=normalize(-n+rip(vP)*((.34+.42*uSt)/(1.+dl*.012)));float c=dot(-I,dn);vec3 T=refract(I,dn,1.33);float in_=smoothstep(.62,.70,c);
     float sg=max(dot(T,uL),0.);vec3 sky=uSky*(1.15+.35*pow(max(dot(T,n),0.),2.))+vec3(1.,.93,.78)*(pow(sg,700.)*26.+pow(sg,40.)*.9)*uDay;vec3 mir=uDeep*(.75+1.1*n3(vP*.55+uT*.3))+uSky*.10*smoothstep(.55,.9,n3(vP*1.9-uT*.6))*uDay;
     vec3 col=mix(mir,sky,in_);col+=uSky*.55*exp(-pow((c-.655)/.035,2.));gl_FragColor=vec4(col,1.);}`});
   const o=ATL_TOP=new THREE.Mesh(new THREE.SphereGeometry(ATL_R-.35,200,100),m);o.frustumCulled=false;o.raycast=()=>{};o.userData.noShadow=1;ATL.g.add(o);return o;}
@@ -89,12 +89,13 @@ function atlSnow(){if(ATL_SNOW)return ATL_SNOW;const n=900,P=new Float32Array(n*
    fragmentShader:'uniform vec3 uC;varying float vS;void main(){vec2 q=gl_PointCoord-.5;if(dot(q,q)>.23)discard;gl_FragColor=vec4(uC*(.55+.7*vS),1.);}'});const o=ATL_SNOW=new THREE.Points(g,m);o.frustumCulled=false;o.raycast=()=>{};o.userData.noShadow=1;ATL.g.add(o);return o;}
 const _atU=new THREE.Vector3(),_atC=new THREE.Color();
 /* after the camera is where it will be: how deep it is decides the fog, the light and what you see of the surface */
-function atlLook(){const F=farBlur.uniforms;if(!ATL.on||flight){F.uUw.value.w=0;if(ATL.under){ATL.under=false;document.body.classList.remove('atl');}if(ATL_TOP)ATL_TOP.visible=false;if(ATL_SNOW)ATL_SNOW.visible=false;return;}
+function atlLook(){const F=farBlur.uniforms;F.uSbV.value.w=0;if(!ATL.on||flight){F.uUw.value.w=0;if(ATL.under){ATL.under=false;document.body.classList.remove('atl');}if(ATL_TOP)ATL_TOP.visible=false;if(ATL_SNOW)ATL_SNOW.visible=false;return;}
   const t=performance.now()/1000,cl=camera.position.length(),dep=ATL_R-.35-cl,un=dep>0,day=LIT.dayK;ATL.dep=dep;if(un!==ATL.under){ATL.under=un;document.body.classList.toggle('atl',un);}
-  const S=ATL.snow=atlSnow(),O=atlTop();O.visible=un;S.visible=un&&dep>.6;if(!un){F.uUw.value.w=0;return;}
+  const S=ATL.snow=atlSnow(),O=atlTop();O.visible=un;S.visible=un&&dep>.6;if(!un){F.uUw.value.w=0;if(!(ASB.inside&&fp&&!fp.tp))return;}
   _atU.copy(camera.position).divideScalar(cl);const D=Math.max(0,dep),ex=(r,g,b)=>[Math.exp(-D*r),Math.exp(-D*g),Math.exp(-D*b)],k=.05+.95*day,a=ex(.052,.023,.0145),b=ex(.046,.019,.0115);
   F.uUwC.value.setRGB(.085*a[0]*k+.0015,.40*a[1]*k+.004,.47*a[2]*k+.010);F.uUwT.value.setRGB(.30*b[0]*k+.002,.74*b[1]*k+.006,.80*b[2]*k+.014);F.uUwB.value.setRGB(.022*a[0]*k+.0008,.15*a[1]*k+.002,.20*a[2]*k+.005);
-  const up=_atU.clone().transformDirection(camera.matrixWorldInverse),L=sunDir.clone().transformDirection(camera.matrixWorldInverse);F.uUw.value.set(up.x,up.y,up.z,.026+.00040*Math.min(D,50));F.uUwL.value.set(L.x,L.y,L.z,day*Math.exp(-D*.021)*Math.max(0,Math.min(1,_atU.dot(sunDir)*2.2+.25)));F.uUwS.value=t%600;
+  const up=_atU.clone().transformDirection(camera.matrixWorldInverse),L=sunDir.clone().transformDirection(camera.matrixWorldInverse);F.uUw.value.set(up.x,up.y,up.z,un?.026+.00040*Math.min(D,50):0);F.uSbV.value.set(up.x,up.y,up.z,0);F.uUwL.value.set(L.x,L.y,L.z,day*Math.exp(-D*.021)*Math.max(0,Math.min(1,_atU.dot(sunDir)*2.2+.25)));F.uUwS.value=t%600;
+  if(!un){/* in the submarine, eye over the water */F.uInvP.value.set(1/camera.projectionMatrix.elements[0],1/camera.projectionMatrix.elements[5]);F.uSbV.value.w=-dep;return;}
   F.uHazeK.value=0;F.uShaftK.value=0;F.uInvP.value.set(1/camera.projectionMatrix.elements[0],1/camera.projectionMatrix.elements[5]);
   const U=O.material.uniforms;U.uT.value=t%1000;U.uSky.value.copy(scene.background).multiplyScalar(.95);U.uDeep.value.copy(F.uUwC.value).multiplyScalar(.9);U.uL.value.copy(sunDir);U.uDay.value=day;
   const W=S.material.uniforms;W.uT.value=t%10000;W.uUp.value.copy(_atU);W.uPx.value=renderer.getPixelRatio()*Math.max(.7,innerHeight/900);W.uC.value.setRGB(.30*a[0]*k+.02,.62*a[1]*k+.05,.62*a[2]*k+.07);}

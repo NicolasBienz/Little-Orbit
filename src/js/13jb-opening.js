@@ -25,7 +25,7 @@ function opWords(dt){const Q=intro.op.line;if(!Q)return;Q.t+=dt;const n=Math.min
 /* ---- the asteroid ---- */
 let OP_AST=null;
 loadModel('asteroid','asteroid.json',sc=>{sc.updateMatrixWorld(true);OP_AST={};sc.traverse(o=>{if(!o.isMesh)return;const g=floatGeo(o.geometry.clone());g.applyMatrix4(o.matrixWorld);g.computeVertexNormals();OP_AST[/Chunk/.test(o.name)||/Chunk/.test(o.parent&&o.parent.name)?'chunk':'big']=g;});});
-function opRockMat(){if(OP_AST.mat)return OP_AST.mat;const L=(n,c)=>{const t=new THREE.TextureLoader().load(imgUri(n));t.wrapS=THREE.RepeatWrapping;t.anisotropy=renderer.capabilities.getMaxAnisotropy();if(c)t.colorSpace=THREE.SRGBColorSpace;return t;};
+function opRockMat(){if(OP_AST.mat)return OP_AST.mat;const L=(n,c)=>{const t=new THREE.Texture();ASSET.when(n,u=>{const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;};im.src=u;});t.wrapS=THREE.RepeatWrapping;t.anisotropy=renderer.capabilities.getMaxAnisotropy();if(c)t.colorSpace=THREE.SRGBColorSpace;return t;};
   const m=new THREE.MeshStandardMaterial({map:L('ast_c',1),normalMap:L('ast_n'),normalMapType:THREE.ObjectSpaceNormalMap,roughness:.92,metalness:.04,envMapIntensity:.5});
   /* close up the pictures run out of detail: pits, grit and specks are added from noise worked out on the spot, finer and finer
      (4 sizes, each fading out before it would shimmer), and a cool light round its edge stands it off the black of space */
@@ -116,7 +116,7 @@ function openingUpdate(I,dt){if(!I.op)openingStart(I);const O=I.op,R3=(x,y,z)=>n
     rp=P.clone().multiplyScalar(R+y);I.g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(R3().crossVectors(P,I.e[0]),P,I.e[0]));I.g.rotateX(1.3);I.rk.rotation.y=Math.PI;
     if(T>1.4&&Math.random()<.25)opPuff(rp.clone().addScaledVector(P,.6),0x8a8688,.16,P.clone().multiplyScalar(1.1),2.0);
     const a=.9+.10*T;cp=P.clone().multiplyScalar(R+3.0-.12*T).addScaledVector(I.e[0],-Math.cos(a)*(7.4-.35*T)).addScaledVector(I.e[1],Math.sin(a)*(7.4-.35*T));look=P.clone().multiplyScalar(R+.4);once_(O,'sea',()=>{I.cp=null;});
-    if(T>1.9)once_(O,'end',()=>opSay(OP_END));if(T>5.9){openingOut();return P.clone().multiplyScalar(R);}}
+    if(T>1.9)once_(O,'end',()=>opSay(OP_END));if(T>5.9&&(homeFill(),!modelHold())){openingOut();return P.clone().multiplyScalar(R);}}
   O.sky=O.act==='fly'||O.act==='rock'?.93:O.act==='fall'?.93*(T<2.6?1:1-OP_S(2.6,6.4,T)):null;I.g.position.copy(rp);opWords(dt);introPuffs(I,dt);
   if(free||!I.cp){I.cp=cp.clone();I.lk=look.clone();}else{I.cp.lerp(cp,Math.min(1,dt*2.2));I.lk.lerp(look,Math.min(1,dt*(O.act==='fall'?14:5)));}
   camera.position.copy(I.cp);camera.up.copy(up||I.cp.clone().normalize());camera.lookAt(I.lk);opFov(fov);
