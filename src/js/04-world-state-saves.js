@@ -178,7 +178,7 @@ function rebuildPicks(){
     for(const[a,m]of[[fp2,fineMat],[tp2,fineTileMat]])if(a.length)fineG.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(a),m));}
   overlay.visible=!(tool==='look'||tool==='pick')||lvl>0;gridMat.color.set(theme==='cyber'?0x19e6ff:0xfff4c0);for(const m of[fineMat,fineTileMat])m.color.set(theme==='cyber'?0x19e6ff:0xfff4c0);}
 function finishBlueprints(){if(!state)return;for(const k of['lots','walls','floors','items','doors'])for(const r of Object.values(state[k]||{}))if(r&&r.bp)delete r.bp;if(state.alien?.q)state.alien.q=[];}
-function rebuild(kinds=['lots','walls','floors','items']){DMV=(DMV||0)+1;finishBlueprints();roomCache=new Map();rebuildPins();
+function rebuild(kinds=['lots','walls','floors','items']){DMV=(DMV||0)+1;wlRenew(state);finishBlueprints();roomCache=new Map();rebuildPins();
   LF.clear();for(const[id,r]of Object.entries(state.lots))LF.set(id,prepLot(r));uploadWater();shoreMesh();uploadLots();
   for(const k of kinds){for(const key of[...objs[k].keys()])removeObj(k,key);
     for(const[key,rec]of Object.entries(state[k])){if(k==='items'&&!ITEM_BY[rec.type])continue;if(rec.lot&&!LF.has(rec.lot))continue;addObj(k,key,rec);}}

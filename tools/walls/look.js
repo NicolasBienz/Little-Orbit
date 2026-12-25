@@ -2,6 +2,7 @@
    WSHEET('wbarn')            one contact sheet: a corner from outside with a door and a window · the same from inside · close, 1 m away · the foot · cut low · night · half and third heights and lengths · curved, outside and inside
    WSHEET('wbarn',{only:[0,2]})   just some of them; {w:640} wider; {door:'dplank', win:'wsq'} other ones
    WROW(['wship','wbarn'],{dist:6})   pieces of several walls side by side, 2 pieces each
+   WICON('wbarn')             what tools/walls/icons.py photographs for the menu
    WTRI('wbarn')              triangles of a piece: near, far
    Write a design without building: put WL.add('id',{...}) in a file, r.sh file it, WSHEET('id') again (it draws anew each time)
    sh tools/items/pic.sh "WSHEET('wbarn')" /tmp/a.jpg */
@@ -24,4 +25,6 @@ window.WSHEET=async(id,o={})=>{const w=o.w||640,h=Math.round(w*.66),S=(a,b,f)=>(
     ()=>__t.shot(P(4.4,6.9,1.7),P(4.3,3.6,1.3),80)];
   return sheet((o.only||V.map((_,i)=>i)).map(i=>V[i]),w,h,3);};
 window.WROW=async(ids,o={})=>{clear();ids=ids.slice(0,5);ids.forEach((id,k)=>{setW(k*2,4,0,id);setW(k*2+1,4,0,id);});await settle(ids);return sheet([()=>__t.shot(P(ids.length,4+(o.dist||6)/2,1.7),P(ids.length,4,1.4),o.fov||60)],o.w||1500,o.h||520,1);};
+/* the card in the build menu: three metres of the wall square on, a door's width of it in the sun */
+window.WICON=async id=>{clear();const o=WL.by[id]?0:1;for(let i=3;i<7;i++)setW(i,4,0,id);await settle([id]);const u=__t.shot(P(5.5,4+3.6,1.9),P(5,4,1.47),23.5);return u;};
 window.WTRI=id=>{const D=WL.by[id],r={lot:'tst',i:2,j:2,d:0,l:0,style:id};return[0,1].map(f=>{const g=WL.piece(r,D,f);return(f?'far ':'near ')+g.userData.tris+' in '+g.children.length+' meshes';}).join(' · ');};return'ok';})()
