@@ -34,6 +34,7 @@ const ev=(t,f)=>{if(SC.t>=t&&!SC.done.has(t)){SC.done.add(t);if(!SC.skip)f();}};
 /* the car on its springs while he climbs about in it (DRIVE keeps it still) */
 const kick=(y,r)=>{SC.sp.vy+=y;SC.sp.vr+=r;},springs=dt=>{const q=SC.sp,B=SC.base;for(let i=0;i<3;i++){const h=dt/3;q.vy+=(-q.y*170-q.vy*7)*h;q.vr+=(-q.r*150-q.vr*6.5)*h;q.y+=q.vy*h;q.r+=q.vr*h;}q.y=cl(q.y,-.07,.05);q.r=cl(q.r,-.09,.09);CAR.y=B.y+q.y;CAR.ph=B.ph+q.r;for(let i=0;i<4;i++)CAR.sus[i]=B.sus[i]-q.y-CARM.wheel[i][0]*q.r;};
 const base=()=>({y:CAR.y,ph:CAR.ph,sus:[...CAR.sus]}),unbase=()=>{const B=SC.base;CAR.y=B.y;CAR.ph=B.ph;for(let i=0;i<4;i++)CAR.sus[i]=B.sus[i];};
+/* with a hat on he opens the door wider, or its window's frame would cut through the brim */const DW=()=>['cap','beanie','straw','tophat'].includes(TOON.cfg.hat)?1.2:1;
 const doorSet=(k,sx)=>{SC.door=k;try{CAR.on.C.set(sx>0?{doorL:k}:{doorR:k});}catch(e){}};
 const begin=(k,o)=>{SC={k,t:0,walk:0,sx:1,door:0,done:new Set(),sp:{y:0,vy:0,r:0,vr:0},base:base(),P:newP(),C:CAR.on.C,...o};CARF.D=null;};
 const spare=()=>{if(CARF.sd)return CARF.sd;/* tests: 1 left door, -1 right */const L=free(1.24,-.60)&&free(1.02,-.24),Rr=free(-1.24,-.60)&&free(-1.02,-.24);return L||!Rr?1:-1;};
@@ -51,7 +52,7 @@ const finish=()=>{const S=SC;doorSet(0,S.sx);unbase();SC=null;if(S.k==='in'){CAR
 const sceneIn=(dt,t)=>{const S=SC,P=S.P,sx=S.sx,T=t-S.walk;P.show=0;
  if(T<0){/* his own walk (or a trot, when it's further) */const k=t/S.walk,w=walkTo(k,dt),v=S.len/S.walk;S.yw=wrapA(S.yw??S.yaw0,w[2]??-1.25*sx,Math.min(1,dt*14));if(k>.75)S.yw=wrapA(S.yw,-1.25*sx,Math.min(1,dt*10));S.at=w;P.walk={x:w[0],z:w[1],yw:S.yw,sp:Math.min(1,v/3),run:v>3.6?1:0};return P;}
  P.walk=null;if(S.g==null)S.g=gnd(1.2*sx,-.45);const g=S.g,A=stand(1.24,-.60,-1.25,g),A2=stand(1.32,-.70,-1.0,g),B=stand(1.05,-.27,1.15,g),D=carWheelMan(dt);
- /* the door */{const k=T<.24?0:T<.50?1.06*ss(.22,.50,T):T<.62?1.06-.06*ss(.50,.62,T):T<1.62?1:Math.max(0,1-Math.pow(cl((T-1.62)/.20,0,1),1.8));if(k!==S.door)doorSet(k,sx);}
+ /* the door */{const k=(T<.24?0:T<.50?1.06*ss(.22,.50,T):T<.62?1.06-.06*ss(.50,.62,T):T<1.62?1:Math.max(0,1-Math.pow(cl((T-1.62)/.20,0,1),1.8)))*DW();if(k!==S.door)doorSet(k,sx);}
  ev(.0001+S.walk+.16,()=>noise('latch'));ev(S.walk+.25,()=>noise('open'));ev(S.walk+1.06,()=>{kick(-.55,.42*sx);noise('sit');});ev(S.walk+1.56,()=>noise('pull'));ev(S.walk+1.82,()=>{kick(.10,-.75*sx);noise('slam');S.sl=T;});
  const e=S.walk+1.92+S.slide,K=t-e;/* the key part, always at the wheel */
  /* his body, in the left door's words */
@@ -84,7 +85,7 @@ const puff=()=>{for(const p of CARM.pipe){const w=toW(V(),_b.set(...p));for(let 
 carGetOut=key=>{begin('out',{});SC.sx=spare();SC.slide=SC.sx<0?.5:0;SC.end=1.78+SC.slide;};
 const sceneOut=(dt,t)=>{const S=SC,P=S.P,sx=S.sx,D=carWheelMan(dt),T=t-S.slide;P.walk=null;P.mouth=null;P.press=0;if(S.g==null)S.g=gnd(1.2*sx,-.45);const g=S.g,B=stand(1.06,-.26,1.15,g),A=stand(1.30,-.66,1.32,g);
  ev(.10,()=>{noise('off');CARF.eng=0;kick(.12,.35);if(typeof carSoundOff==='function')carSoundOff();});ev(.20,()=>noise('ratchet'));ev(S.slide+.26,()=>noise('latch'));ev(S.slide+.34,()=>noise('open'));ev(S.slide+.98,()=>{kick(.5,-.40*sx);noise('up');});ev(S.slide+1.50,()=>{kick(.08,-.7*sx);noise('slam');});
- {const k=T<.30?0:T<.56?1.05*ss(.28,.56,T):T<.66?1.05-.05*ss(.56,.66,T):T<1.30?1:Math.max(0,1-Math.pow(cl((T-1.30)/.20,0,1),1.7));if(k!==S.door)doorSet(k,sx);}
+ {const k=(T<.30?0:T<.56?1.05*ss(.28,.56,T):T<.66?1.05-.05*ss(.56,.66,T):T<1.30?1:Math.max(0,1-Math.pow(cl((T-1.30)/.20,0,1),1.7)))*DW();if(k!==S.door)doorSet(k,sx);}
  trk([[0,.282,.44,-.27,0,-.02,0,1],[.28,.292,.44,-.27,.05,.02,.06,1],[.46,.40,.44,-.27,.35,.03,.22,1],[.78,.50,.44,-.28,1.10,.05,0,.96],[.90,.52,.42,-.28,1.12,.62,0,.84],[1.08,1.02,g+.44,-.26,1.15,.15,0,1.10],[1.18,1.08,g+.40,-.28,1.15,.02,0,.94],[1.36,1.30,g+.42,-.64,.75,.02,0,1],[1.50,1.30,g+.42,-.66,.9,-.05,0,1.01],[1.78,1.30,g+.42,-.66,1.32,0,0,1]],T,_h);
  P.hip[0]=_h[0]*sx;P.hip[1]=_h[1];P.hip[2]=_h[2];P.yaw=_h[3]*sx;P.lean=_h[4];P.roll=_h[5]*sx;P.sy=_h[6];if(S.slide&&T<0){const u=t/S.slide;P.hip[0]=.282-.509*ss(0,1,u);P.hip[1]+=.10*Math.sin(PI*u);P.roll=.25*Math.sin(PI*u);}
  P.open=S.door;
