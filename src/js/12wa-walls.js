@@ -70,7 +70,7 @@ function face(S,B,Q,W,def,seed){const L=S.L,top=S.top,H=S.H,far=S.far,EPS=1e-4;l
   const end=i=>i?S.b:S.a,open=(s)=>s<=EPS?S.a!=='end':s>=L-EPS?S.b!=='end':false;/* an end that runs on into another piece or a corner needs no lid */
   /* a flat rectangle at n */
   const flat=(r,n,k=1)=>{const st=stations(r[0],r[1]);let p=null;for(const s of st){const a=vt(s,r[2],n,0,0,1,k),b=vt(s,r[3],n,0,0,1,k);if(p)quad(p[0],a,b,p[1]);p=[a,b];}};
-  const K={L,H,s0:S.s0,side:S.side,in:!!S.in,a:S.a,b:S.b,far,cut:top<H-.01,holes:S.holes,rnd:R,c:colr,glow:(h,s=1)=>colr(h,{glow:Math.min(6,s),rough:.6}),
+  const K={L,H,s0:S.s0,side:S.side,in:!!S.in,a:S.a,b:S.b,far,cut:top<H-.01,holes:S.over?[...S.holes,...S.over]:S.holes,rnd:R,c:colr,glow:(h,s=1)=>colr(h,{glow:Math.min(6,s),rough:.6}),
     /* a colour a little lighter or darker, warmer or colder: K.vary(col, .1) */
     vary:(c,a=.08,r=R)=>{c=colr(c);const k=1+(r()-.5)*2*a,w=(r()-.5)*a*.6;return{...c,rgb:[c.rgb[0]*(k+w),c.rgb[1]*k,c.rgb[2]*(k-w)]};},
     /* a patch of the plain face */
@@ -157,7 +157,7 @@ function sigOf(rec){const F=LF.get(rec.lot);return corners(rec).flat().map(a=>a.
 /* the shapes of a piece, near or far: a group in the wall's own frame (x along it, y up, z out of face 1) */
 function pieceGroup(rec,def,far,o={}){const L=T*wallLen(rec),H=o.H||wallH(rec),top=o.top??H,holes=o.holes||[],A=o.ang||corners(rec),cv=rec.d===4&&rec.cv[2]?arcOf(rec):null,ca=cv?Math.sin(cv.k/2):0,cb=cv?Math.cos(cv.k/2):0,/* a curve: along s, z off it, bent into the frame of its two ends */
     bend=(s,z)=>{const u=Math.max(0,Math.min(L,s)),f=cv.k*(u/L-.5),c=Math.cos(f),n=Math.sin(f),r=cv.r*T;return[r*(n+ca)+c*(s-u)-n*z,r*(cb-c)+n*(s-u)+c*z,c,n];},B=new Buf(),W=new Buf(),Q=new Map(),g=new THREE.Group(),anims=[],D=rec.d||0,along=D===4?rec.cv[4]*L:((D===1?rec.j:rec.i)+wallA(rec))*T*(D>1?Math.SQRT2:1);
-  for(const f of[0,1]){const side=f?-1:1,a=A[f],parts=[],S={L,H,top,side,far,a:kind(a[0]),b:kind(a[1]),sh:[shift(a[0]),shift(a[1])],s0:f?-(along+L):along,rs:hash(rec.lot,D,D===4?rec.cg:D===1?rec.i:D===0?rec.j:D===2?rec.j-rec.i:rec.i+rec.j,rec.l||0,f,def.id),holes:holes.map(h=>f?[L-h[1],L-h[0],h[2],h[3]]:h),parts,anims,in:o.in&&o.in[f],step:cv?Math.sqrt(Math.abs(cv.r)*T*(far?.2:.03)):0,
+  for(const f of[0,1]){const side=f?-1:1,a=A[f],parts=[],S={L,H,top,side,far,a:kind(a[0]),b:kind(a[1]),sh:[shift(a[0]),shift(a[1])],s0:f?-(along+L):along,rs:hash(rec.lot,D,D===4?rec.cg:D===1?rec.i:D===0?rec.j:D===2?rec.j-rec.i:rec.i+rec.j,rec.l||0,f,def.id),holes:holes.map(h=>f?[L-h[1],L-h[0],h[2],h[3]]:h),/* under a roof: what is above its line, for K.holes only: nothing is hung there, nothing is cut by it (13zx-roofs3) */over:o.over&&o.over.map(h=>f?[L-h[1],L-h[0],h[2],h[3]]:h),parts,anims,in:o.in&&o.in[f],step:cv?Math.sqrt(Math.abs(cv.r)*T*(far?.2:.03)):0,
       map:cv?(s,y,n,x,c,d,b)=>{const p=f?bend(L-s,-.08-n):bend(s,.08+n);if(f){x=-x;d=-d;}b.P.push(p[0],y,p[1]);b.N.push(x*p[2]-d*p[3],c,x*p[3]+d*p[2]);}:f?(s,y,n,x,c,d,b)=>{b.P.push(L-s,y,-.08-n);b.N.push(-x,c,-d);}:(s,y,n,x,c,d,b)=>{b.P.push(s,y,.08+n);b.N.push(x,c,d);}};
     try{face(S,B,Q,W,def,hash(rec.lot,rec.i,rec.j,D,rec.l||0,f,def.id));}catch(e){if(!WL.err)WL.err={};if(!WL.err[def.id]){WL.err[def.id]=1;console.error('wall '+def.id,e);}}
     for(const{h,m}of parts){if(cv){const s=m.position.x,p=f?bend(L-s,-.08):bend(s,.08),q=f?-1:1;h.position.set(p[0]-q*s*p[2],0,p[1]-q*s*p[3]);h.rotation.y=(f?PI:0)-Math.atan2(p[3],p[2]);}else if(f){h.position.set(L,0,-.08);h.rotation.y=PI;}else h.position.set(0,0,.08);g.add(h);}}
