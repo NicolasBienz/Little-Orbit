@@ -12,3 +12,4 @@
 #walPan button svg{display:block;align-self:center}
 #walPan .wbd{flex-wrap:wrap;width:189px}
 #walPan button[data-w^="curve"]{width:74px}
+body:has(#inv:not([hidden])) #bpTip{display:none}
