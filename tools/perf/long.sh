@@ -4,7 +4,7 @@ cd "$(dirname "$0")/../.."; P=$1;export UP_PORT=$P;O=/tmp/op;mkdir -p $O;cp tool
 python3 - <<'E'
 s=open('/tmp/op/rfl2.js').read()
 s=s.replace("if(d>min)big.push(","if(d>min)(window.SLOWF=window.SLOWF||[]).push([a,a+d,'flight '+n]);if(d>min)big.push(").replace("if(d>min)b2.push(","if(d>min)(window.SLOWF=window.SLOWF||[]).push([a,a+d,'landed '+after]);if(d>min)b2.push(")
-s=s.replace("return'ok';})()","window.pmark=()=>{const a=RT();while(RT()-a<12);window.SLOWF=[];return a;};return'ok';})()")
+s=s.replace("return'ok';})()","window.pmark=()=>{const a=RT();while(RT()-a<90);window.SLOWF=[];return a;};return'ok';})()")
 open('/tmp/op/rfl3.js','w').write(s)
 E
 curl -s -m 110 -X POST --data '320,180' localhost:$P/reload;echo;sh $O/crgo.sh $P | tail -1;sh $O/fw.sh $P $O/crst.js;echo;sh tools/items/r.sh file $O/rfl3.js;echo

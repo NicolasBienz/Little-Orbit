@@ -7,9 +7,13 @@ var FST={ph:.15};
 function firstSpring(){const D=dayLen(),t0=orbNow(),far=(x,y)=>{const d=Math.abs(x-y);return Math.min(d,1-d);};let b=0,m=9;
  for(let n=0;n<40;n++){const t=t0+n*D,e=far(ssnPh('home',t),FST.ph)+.8*Math.max(0,far(ssnPh('nhome',t+1200),.25)-.12);/* and New Home, reached some twenty minutes later, isn't in its winter */if(e<m-.02){m=e;b=n;}}profile.skyT=(profile.skyT||0)+b*D;return b;}
 {const small=t=>t==='stick'||t==='pebble',up=new THREE.Vector3(),to=new THREE.Vector3(),eye=new THREE.Vector3();
+ /* asked every frame while aiming: which sticks and small rocks lie within 4 m is listed again only when things came or went (ITMV), you moved half a metre, or a second went by */
+ const NS={v:-1,st:null,t:0,p:new THREE.Vector3(),L:[]};
+ const nearList=()=>{const now=performance.now();if(NS.v===ITMV&&NS.st===state&&now-NS.t<1000&&NS.p.distanceToSquared(eye)<.25)return NS.L;NS.v=ITMV;NS.st=state;NS.t=now;NS.p.copy(eye);NS.L.length=0;
+  for(const key in state.items){const rec=state.items[key];if(!small(rec.type)||rec.bp||rec.lot)continue;const o=objs.items.get(key);if(o&&o.position.distanceToSquared(eye)<16)NS.L.push(key);}return NS.L;};
  const nearSmall=()=>{if(!fp||fp.inRocket||fp.sit||LOTCAM.on)return null;let b=null,m=.97;eye.copy(camera.position);camera.getWorldDirection(up);
-  for(const[key,rec]of Object.entries(state.items)){if(!small(rec.type)||rec.bp||rec.lot)continue;const o=objs.items.get(key);if(!o||o.position.distanceToSquared(eye)>9)continue;const def=ITEM_BY[rec.type];if(growP(rec,def.grow)<1)continue;
-   const c=to.copy(o.position).sub(eye).normalize().dot(up);if(c>m){m=c;b={rec,def,key};}}return b;};
+  for(const key of nearList()){const rec=state.items[key],o=objs.items.get(key);if(!rec||!o||o.position.distanceToSquared(eye)>9)continue;
+   const c=to.copy(o.position).sub(eye).normalize().dot(up);if(c<=m)continue;const def=ITEM_BY[rec.type];if(growP(rec,def.grow)<1)continue;m=c;b={rec,def,key};}return b;};
  const r0=ripeAt;ripeAt=function(maxD){const r=r0(maxD);if(r||!fp||!(maxD<=5)||pickObj([groups.walls,groups.items],maxD))return r;return nearSmall();};
  const T={stick:['Stick','Pick up'],pebble:['Small rock','Pick up'],pine:['Tree','Pick leaves'],boulder:['Boulder','']},learnt=()=>CREATIVE||(profile.res.axe||0)>0&&(profile.res.pickaxe||0)>0;
  const u0=updateBpTip0;let was='';updateBpTip0=function(el){
