@@ -53,6 +53,17 @@ def _():   # whitewashed shiplap: ten boards to 2 m
 RED = '#9c3a2c'
 
 
+@wl('wplnk', 2)
+def _():   # cabin planks: standing pine boards oiled brown, three tones, a darker rubbed band at hand height is left to the light, silver splash marks at the foot
+    w = [1.15, .8, 1.25, .95, 1.1, .75, 1.2, 1.0]; P = rows(8, None, .014, 11, w, up=1); c, h, r = wood(P, ('#c08655', '#8c5836', '#482917'), tone=.30, knots=.85, ring=1.35, pore=.8, hue=.03)
+    # every other board was sawn later and is redder; oil went in unevenly
+    t = P.a(41); c = mix(c * col('#fff0de'), c * col('#ffd6b4') * 1.04, .8 * st(.45, .55, t)); oil = nz(P.u * 1.1 + P.a(42) * 60, P.v * 5, 21); c = mul(c, .90 + .20 * oil); r = r - .10 * st(.5, .8, oil)
+    # saw marks across the board, faint arcs, and cracks along the grain
+    a = np.sin((P.u + 1.1 * P.v * P.v + .03 * nz(P.u * 5, P.v * 9, 22)) * 2 * np.pi / .034); sm = st(.60, .85, nz(P.u * 1.6 + P.a(43) * 40, P.v * 3, 23)) * a; c = mul(c, 1 + .030 * sm); h = h + .00012 * sm
+    for f, sd in ((34, 19), (27, 26)): k = np.exp(-(np.abs(nz(P.u * .9 + P.a(sd) * 80, P.v * f + P.a(sd + 1) * 40, sd) - .5) / .010) ** 2) * st(.52, .72, nz(P.u * 1.4 + P.a(sd + 2) * 50, P.v * 5, sd + 1)); c = mul(c, 1 - .60 * k); h = h - .0024 * k
+    c, h, r, m = grout(P, c, h, r, '#1d0f07', 0, .014, .95, .0014); return c, h + bevel(P, .009, .006), r
+
+
 @wl('wbarn', 2)
 def _():   # standing barn boards, ox-blood red gone chalky, silver wood where it wore off, darker and splashed at the foot
     w = [1, .86, 1.12, .95, 1.05, .8, 1.15, .97, 1.1]; P = rows(9, None, .016, 6, w, up=1); c, h, r = wood(P, ('#b9aa94', '#83746a', '#40352e'), tone=.25, knots=.6, ring=1.3, wear=.5)
