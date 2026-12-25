@@ -125,5 +125,12 @@ let wasD=false,stt=null;
 {const f0=carFx;carFx=dt=>{ramps();cones();course();gD(dt);f0(dt);const d=CAR.on&&CAR.on.ph==='drive';if(d){if(!wasD){T.reset();wasD=true;}gT(dt);gL(dt);}};
  const u0=updateCamera;updateCamera=function(dt){u0(dt);if(stt!==state){stt=state;CN.length=0;if(LAP)lapEnd();if(BT.m)for(const o of BT.p)o.a=9;}if(wasD&&!(CAR.on&&CAR.on.ph==='drive')){wasD=false;if(LAP)lapEnd();}if(state){ramps();gC(dt);gB(dt);}};
  /* what's kept is where they stand, not where they were thrown */const c0=commit;commit=function(){if(CN.length)cnHome();return c0.apply(this,arguments);};}
+/* ================= a bridge with a roof: the camera behind him, or behind the car, stays under it ================= */
+let cvK=0,cvT=0,cvB=null;const cvM=V(),cvQ=new THREE.Quaternion();
+const covered=()=>{for(const it of bridgeItems()){if(!it.lk||it.lk.s!=='cover')continue;const B=BR[it.type];_a.set(...it.p);if(_a.distanceTo(fp.p)*R>B[0]/2+3)continue;_b.set(...it.f);_b.addScaledVector(_a,-_b.dot(_a)).normalize();_c.crossVectors(_a,_b);const z=R*Math.asin(cl(_b.dot(fp.p),-1,1)),x=_c.dot(fp.p)*R;if(Math.abs(z)<B[0]/2+1.5&&Math.abs(x)<(B[2]||.6)+.2)return{p:_a.clone(),f:_b.clone(),x:_c.clone(),L:B[0]/2,w:(B[4]||1.3)/2-.22};}return null;};
+const under=dt=>{if((cvT-=dt)<0){cvT=.15;cvB=fp&&fp.tp&&!flight&&!fp.inRocket&&!CIN.on&&!(typeof LOTCAM!=='undefined'&&LOTCAM.on)?covered():null;}const go=cvB&&fp&&fp.tp;cvK=go?Math.min(1,cvK+dt*3.5):Math.max(0,cvK-dt*3.5);if(cvB)CVL.b=cvB;const B=CVL.b;if(fp&&!fp.tp)cvK=0;if(cvK<=0||!B||!fp)return;
+ const k=cvK*cvK*(3-2*cvK),car=CAR.on;cvM.copy(fp.p).multiplyScalar(R+fp.y+(car?1.15:1.0));_a.copy(camera.position).sub(cvM);/* not out through its side */const x=_a.dot(B.x),x0=cvM.dot(B.x),z=Math.abs(R*Math.asin(cl(camera.position.dot(B.f)/camera.position.length(),-1,1)));if(z<B.L&&Math.abs(x0+x)>B.w&&Math.abs(x)>.01)_a.multiplyScalar(cl((Math.sign(x)*B.w-x0)/x,.22,1));
+ _a.add(cvM);_b.copy(_a).normalize();const cap=(bridgeAt(_b)??Math.min(fp.y,.3))+(car?1.95:1.75);if(_a.length()>R+cap)_a.setLength(R+cap);camera.position.lerp(_a,k);_q.copy(camera.quaternion);camera.lookAt(cvM);cvQ.copy(camera.quaternion);camera.quaternion.copy(_q).slerp(cvQ,k);},CVL={b:null};
+const gU=guard('covered bridge',under);{const u0=updateCamera;updateCamera=function(dt){u0(dt);gU(dt);};}
 Object.assign(carGameDev,{CN,GH,BT,rY,onRamp,pack,unpack,kick,ramps});
 }
