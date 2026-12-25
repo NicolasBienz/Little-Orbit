@@ -622,8 +622,15 @@ function headAll(){let n=0;if(!state||!LF.size||!STATUES)return n;for(const[k,it
    const v=headFit(it,it.sz||1);if(!v||v>=(it.sz||1))continue;n++;it.sz=v;removeObj('items',k);addObj('items',k,it);if(popSel?.key===k&&$('stSz')){$('stSz').value=v;$('stSz')._tx?.();}toast(`${ITEM_BY[it.type].name} made smaller to fit under ${freeRoof(it,v)}`,true);}return n;}
 {const c0=commit;commit=function(){try{headAll();}catch(e){console.error(e);}return c0.apply(this,arguments);};}
 function freeRoof(it,v){headOk(it,v+.03);return freeWhy||'the ceiling';}
+/* the menu gets longer or shorter while it's open (another style has other rows): it moves up so that all of it stays on the screen */
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{const p=$('pop');if(p.hidden)return;const t=parseFloat(p.style.top)||0,m=Math.max(8,innerHeight-p.offsetHeight-8);if(t>m)p.style.top=m+'px';}).observe($('pop'));
+/* where a thing is on the screen: {x0,x1,y0,y1} px, null = behind the camera */
+function scrBox(o){const b=new THREE.Box3().setFromObject(o);if(b.isEmpty())return null;const r=canvas.getBoundingClientRect(),q=new V3(),B={x0:1e9,x1:-1e9,y0:1e9,y1:-1e9};
+  for(let i=0;i<8;i++){q.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).project(camera);if(q.z>1)return null;const x=r.left+(q.x+1)/2*r.width,y=r.top+(1-q.y)/2*r.height;B.x0=Math.min(B.x0,x);B.x1=Math.max(B.x1,x);B.y0=Math.min(B.y0,y);B.y1=Math.max(B.y1,y);}return B;}
 /* a thing's menu opens beside where you clicked and beside its floating storage and sell buttons, never under them */
 function popPlace(x,y){const p=$('pop'),w=p.offsetWidth,q=OI.el&&!OI.el.hidden&&OI.el.style.display!=='none'?OI.el.getBoundingClientRect():null;let l=x+14;if(q&&q.width){l=Math.max(l,q.right+10);if(l+w>innerWidth-8&&Math.min(x-14,q.left-10)-w>=8)l=Math.min(x-14,q.left-10)-w;}
+  /* Customize: beside the thing itself, so you see what you change (on the side with more room, if there's room for it at all) */
+  if(CUZ.on&&popSel){const o=popSel.kind==='items'?objs.items.get(popSel.key):null,b=o&&scrBox(o);if(b&&b.x1>0&&b.x0<innerWidth){const r=innerWidth-b.x1,k=r>=w+24||r>=b.x0;l=k?Math.min(b.x1+14,innerWidth-w-8):Math.max(8,b.x0-14-w);}}
   p.style.left=Math.max(8,Math.min(l,innerWidth-w-8))+'px';p.style.top=Math.max(8,Math.min(y-24,innerHeight-p.offsetHeight-8))+'px';}
 function freeBlocker(d,r,skip){for(const[k,it]of Object.entries(state.items)){if(it.lot||it.y||k===skip)continue;if(d.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return 'the '+(ITEM_BY[it.type]?.name||it.type).toLowerCase();}return '';}   /* the loose thing in the way, if any */
 /* ---------- floating object icons (Sims style): put in storage, sell ---------- */
@@ -697,7 +704,9 @@ function objIconsTick(){hangTick();if(!OI.sel||!OI.el||OI.el.hidden)return;const
     o.traverse(m=>{if(m.isMesh&&m.visible&&m.geometry){if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();b.union(m.geometry.boundingBox.clone().applyMatrix4(m4.multiplyMatrices(inv,m.matrixWorld)));}});
     OI.top=b.isEmpty()?1:b.max.y;OI.cx=b.isEmpty()?0:(b.min.x+b.max.x)/2;OI.cz=b.isEmpty()?0:(b.min.z+b.max.z)/2;}
   _oiV.set(OI.cx,OI.top+.15,OI.cz);o.localToWorld(_oiV);_oiV.project(camera);
-  if(_oiV.z>1){OI.el.style.display='none';return;}OI.el.style.display='';OI.el.style.left=((_oiV.x+1)/2*innerWidth)+'px';OI.el.style.top=((1-_oiV.y)/2*innerHeight)+'px';}
+  if(_oiV.z>1){OI.el.style.display='none';return;}OI.el.style.display='';{/* a tall thing's buttons stay on the screen: under the top bar, above the build menu */
+    const w=OI.el.offsetWidth/2+8,h=OI.el.offsetHeight,tb=(OI.bar||(OI.bar=$('top')))?.getBoundingClientRect(),y0=(tb&&tb.height&&tb.top<20?tb.bottom:0)+h+8,y1=$('dock').offsetHeight?$('bcats').getBoundingClientRect().top-6:innerHeight-8;
+    OI.el.style.left=Math.max(w,Math.min((_oiV.x+1)/2*innerWidth,innerWidth-w))+'px';OI.el.style.top=Math.max(y0,Math.min((1-_oiV.y)/2*innerHeight,y1))+'px';}}
 /* turning a selected thing (right click on it): 45° at a time; on a lot its rot is in quarter turns, out in the open
    it's the way it faces. Stairs turn 90° (their steps line up with the floor squares); paintings stay flat on their wall */
 function rotateItem(key,to,deg){const rec=state.items[key],def=rec&&ITEM_BY[rec.type];if(!def||rec.bp)return false;/* to: the record already turned by deg degrees by hand (turnRec, 12w8d) */
