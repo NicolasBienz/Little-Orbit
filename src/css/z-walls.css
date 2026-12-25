@@ -25,3 +25,4 @@ body:has(#inv:not([hidden])) #bpTip{display:none}#walPan{max-height:calc(100vh -
 #walTag[hidden]{display:none}
 #beltOpts button[data-act^=wset]{background:rgba(20,16,34,.82);border-color:#0c0914;font-weight:600}
 #beltOpts button[data-act^=wset].on{border-color:#7ff6ff}
+body:not(.fp):not(.title) #skHud{display:none}

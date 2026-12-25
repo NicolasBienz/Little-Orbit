@@ -240,7 +240,7 @@ function updateHover(){if(drag?.type==='pipe')return;
     const dir=drag?.type==='lotturn'?drag.dir:pickSphere();if(!dir||lvl){hideAll();return;}
     const k='L'+dir.toArray().map(x=>x.toFixed(3))+lotSize+lotRot;if(k===hoverKey)return;hoverKey=k;
     const rec=(r=>lotSnap?snapLotRec(r):r)({c:dir.toArray(),ex:exFor(dir).toArray(),w:lotSize,h:lotSize}),bad=!lotValid(rec)||matHave('stone')<lotStone(lotSize,lotSize);hover={rec,bad};
-    clearGhost();const g=slab(prepLot(rec),.05,bad?ghostBad:ghostOk,bad?ghostBad:ghostOk);g.userData.disp=1;ghost.add(g);if(lotSnap==='mid')lotMidLine(ghost);hl.visible=marker.visible=foot.visible=false;return;
+    clearGhost();const gm=lotGhostMat(bad),g=slab(prepLot(rec),.05,gm,gm);g.traverse(o=>{o.renderOrder=6;});g.userData.disp=1;ghost.add(g);if(lotSnap==='mid')lotMidLine(ghost);hl.visible=marker.visible=foot.visible=false;return;
   }
   if(tool==='select'){hl.visible=marker.visible=false;const dir=pickSphere();ringMat.color.set(0x19f0ff);
     if(drag?.type==='select'){if(dir)drag.b=dir;const S=selRect(drag.B,drag.b);selBoxShow(S);foot.visible=false;
@@ -252,7 +252,7 @@ function updateHover(){if(drag?.type==='pipe')return;
     clearGhost();const gm=plan.bad?ghostBad:ghostOk;for(const L of plan.lots){const g=slab(prepLot(L.rec),.06,gm,gm);g.userData.disp=1;ghost.add(g);}
     for(const it of plan.items){const def=ITEM_BY[it.type];if(!def)continue;const o=ghostReal(def.make(it),!!plan.bad);freeFrame(o,it.p,it.f,.02);ghost.add(o);}
     setHint(`Paste · ${clipTxt()}`+(plan.bad==='lock'?' · not unlocked yet: '+clipLocked(clip).slice(0,3).join(', '):plan.bad==='money'?' · you don\'t have that much':plan.bad?' · no room here':'')+' · R turns it');return;}
-  const P=pickLot();foot.visible=false;
+  const P=pickLot()||(tool==='wall'?pickLotEdge():null);foot.visible=false;
   if(tool==='wall'){
     hl.visible=false;const w=WALL_BY[wallStyle];
     if(drag?.type==='wall'){if(!P||P.lot!==drag.lot)return;[drag.ci,drag.cj]=wallPt(P,1);
@@ -749,4 +749,10 @@ $('pop').addEventListener('click',e=>{
     if(sel.kind==='items'){delete state.items[sel.key];removeObj('items',sel.key);if(facThru(def.fac))facHeal(was);topsDrop(tops);}else{if(sel.kind==='windows')delete state.windows[sel.key];else delete state.doors[sel.key];wallRedraw(sel.key);}
     const got=ncbGone(def.id)?0:half;/* it came with the first plot of the city (13c3) */state.credits+=got;commit();toast(got||CREATIVE?`Sold ${def.name} · +₵${fmt(got)}`:`${def.name} is gone · it came with the house, ₵0`,true);}
 });
-
+/* a lot on the mouse: the plate is flat and the ground bulges through its middle, so it's drawn over everything, see-through */
+const _lgm={};function lotGhostMat(bad){const k=bad?'b':'o';if(!_lgm[k]){const m=(bad?ghostBad:ghostOk).clone();m.transparent=true;m.opacity=.42;m.depthTest=false;m.depthWrite=false;_lgm[k]=m;}return _lgm[k];}
+/* the mouse just beside a lot (up to EDGE_OUT squares): the nearest place on its edge. So a wall can be started and ended at a corner without hitting it exactly */
+const EDGE_OUT=.6;function pickLotEdge(){let b=null;const pl=new THREE.Plane(),h=new V3(),far=groundT()+1.5;
+  for(const[lot,F]of LF){const o=lp(F,0,0,lvl*WALL_H+.04),x=lp(F,1,0,lvl*WALL_H+.04).sub(o),z=lp(F,0,1,lvl*WALL_H+.04).sub(o);pl.setFromNormalAndCoplanarPoint(h.crossVectors(z,x).normalize(),o);if(!ray.ray.intersectPlane(pl,h)||h.distanceTo(ray.ray.origin)>far)continue;
+    h.sub(o);const gi=h.dot(x)/x.lengthSq(),gj=h.dot(z)/z.lengthSq(),ci=Math.max(0,Math.min(F.w,gi)),cj=Math.max(0,Math.min(F.h,gj)),d=Math.hypot(gi-ci,gj-cj);if(d<EDGE_OUT&&(!b||d<b.d))b={lot,F,gi:ci,gj:cj,d};}
+  return b;}

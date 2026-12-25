@@ -2263,7 +2263,7 @@ function updateHover(){if(drag?.type==='pipe')return;
     const dir=drag?.type==='lotturn'?drag.dir:pickSphere();if(!dir||lvl){hideAll();return;}
     const k='L'+dir.toArray().map(x=>x.toFixed(3))+lotSize+lotRot;if(k===hoverKey)return;hoverKey=k;
     const rec=(r=>lotSnap?snapLotRec(r):r)({c:dir.toArray(),ex:exFor(dir).toArray(),w:lotSize,h:lotSize}),bad=!lotValid(rec)||matHave('stone')<lotStone(lotSize,lotSize);hover={rec,bad};
-    clearGhost();const g=slab(prepLot(rec),.05,bad?ghostBad:ghostOk,bad?ghostBad:ghostOk);g.userData.disp=1;ghost.add(g);if(lotSnap==='mid')lotMidLine(ghost);hl.visible=marker.visible=foot.visible=false;return;
+    clearGhost();const gm=lotGhostMat(bad),g=slab(prepLot(rec),.05,gm,gm);g.traverse(o=>{o.renderOrder=6;});g.userData.disp=1;ghost.add(g);if(lotSnap==='mid')lotMidLine(ghost);hl.visible=marker.visible=foot.visible=false;return;
   }
   if(tool==='select'){hl.visible=marker.visible=false;const dir=pickSphere();ringMat.color.set(0x19f0ff);
     if(drag?.type==='select'){if(dir)drag.b=dir;const S=selRect(drag.B,drag.b);selBoxShow(S);foot.visible=false;
@@ -2275,7 +2275,7 @@ function updateHover(){if(drag?.type==='pipe')return;
     clearGhost();const gm=plan.bad?ghostBad:ghostOk;for(const L of plan.lots){const g=slab(prepLot(L.rec),.06,gm,gm);g.userData.disp=1;ghost.add(g);}
     for(const it of plan.items){const def=ITEM_BY[it.type];if(!def)continue;const o=ghostReal(def.make(it),!!plan.bad);freeFrame(o,it.p,it.f,.02);ghost.add(o);}
     setHint(`Paste · ${clipTxt()}`+(plan.bad==='lock'?' · not unlocked yet: '+clipLocked(clip).slice(0,3).join(', '):plan.bad==='money'?' · you don\'t have that much':plan.bad?' · no room here':'')+' · R turns it');return;}
-  const P=pickLot();foot.visible=false;
+  const P=pickLot()||(tool==='wall'?pickLotEdge():null);foot.visible=false;
   if(tool==='wall'){
     hl.visible=false;const w=WALL_BY[wallStyle];
     if(drag?.type==='wall'){if(!P||P.lot!==drag.lot)return;[drag.ci,drag.cj]=wallPt(P,1);
@@ -2772,7 +2772,13 @@ $('pop').addEventListener('click',e=>{
     if(sel.kind==='items'){delete state.items[sel.key];removeObj('items',sel.key);if(facThru(def.fac))facHeal(was);topsDrop(tops);}else{if(sel.kind==='windows')delete state.windows[sel.key];else delete state.doors[sel.key];wallRedraw(sel.key);}
     const got=ncbGone(def.id)?0:half;/* it came with the first plot of the city (13c3) */state.credits+=got;commit();toast(got||CREATIVE?`Sold ${def.name} · +₵${fmt(got)}`:`${def.name} is gone · it came with the house, ₵0`,true);}
 });
-
+/* a lot on the mouse: the plate is flat and the ground bulges through its middle, so it's drawn over everything, see-through */
+const _lgm={};function lotGhostMat(bad){const k=bad?'b':'o';if(!_lgm[k]){const m=(bad?ghostBad:ghostOk).clone();m.transparent=true;m.opacity=.42;m.depthTest=false;m.depthWrite=false;_lgm[k]=m;}return _lgm[k];}
+/* the mouse just beside a lot (up to EDGE_OUT squares): the nearest place on its edge. So a wall can be started and ended at a corner without hitting it exactly */
+const EDGE_OUT=.6;function pickLotEdge(){let b=null;const pl=new THREE.Plane(),h=new V3(),far=groundT()+1.5;
+  for(const[lot,F]of LF){const o=lp(F,0,0,lvl*WALL_H+.04),x=lp(F,1,0,lvl*WALL_H+.04).sub(o),z=lp(F,0,1,lvl*WALL_H+.04).sub(o);pl.setFromNormalAndCoplanarPoint(h.crossVectors(z,x).normalize(),o);if(!ray.ray.intersectPlane(pl,h)||h.distanceTo(ray.ray.origin)>far)continue;
+    h.sub(o);const gi=h.dot(x)/x.lengthSq(),gj=h.dot(z)/z.lengthSq(),ci=Math.max(0,Math.min(F.w,gi)),cj=Math.max(0,Math.min(F.h,gj)),d=Math.hypot(gi-ci,gj-cj);if(d<EDGE_OUT&&(!b||d<b.d))b={lot,F,gi:ci,gj:cj,d};}
+  return b;}
 /* ---------- building with what you gather (the user's rules): a Log cabin wall costs 10 wood a piece, a lot 10 stone a square ----------
    What was paid stands on the thing itself (wall.pw, lot.ps = stone), and comes back when it's taken away; things from before cost nothing back in
    materials (an old lot still gives its ₵). Undo and redo hand the difference back or take it again (matSwap). */
@@ -2851,7 +2857,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(tool==='select'){const dir=pickSphere();if(!dir)return;selArea=null;drag={type:'select',B:selBasis(dir),b:dir};return;}
   if(tool==='paste'){if(!hover?.plan)return;if(hover.plan.bad)return toast(hover.plan.bad==='lock'?`Not unlocked yet: ${clipLocked(clip).slice(0,3).join(', ')}`:hover.plan.bad==='money'?`You need ${clipTxt()} for this`:'Not enough open, dry ground here');applyPaste(hover.plan);hoverKey='~';return;}
   /* the level above the top storey is only for roofs */if(lvl>=maxLv()&&(['wall','floor','door','window','skybridge','connect'].includes(tool)||(tool==='item'&&!ITEM_BY[itemType]?.roof&&!ITEM_BY[itemType]?.chim)))return toast('Only a roof goes up here · go down a level to build');
-  const P=pickLot();
+  const P=pickLot()||(tool==='wall'?pickLotEdge():null);
   if(tool==='wall'){if(!P)return toast('Walls go on a lot · lay one with the Lot tool');{const q=wallPt(P);drag={type:'wall',lot:P.lot,si:q[0],sj:q[1]};}drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
   else if(tool==='level'){lvDown(P);}
   else if(tool==='roof'){if(!P)return toast('Roofs go on a lot · point at a building');drag={type:'roof',lot:P.lot,si:cl(Math.floor(P.gi),0,P.F.w-1),sj:cl(Math.floor(P.gj),0,P.F.h-1)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
@@ -21686,9 +21692,13 @@ var FST={ph:.15};
 function firstSpring(){const D=dayLen(),t0=orbNow(),far=(x,y)=>{const d=Math.abs(x-y);return Math.min(d,1-d);};let b=0,m=9;
  for(let n=0;n<40;n++){const t=t0+n*D,e=far(ssnPh('home',t),FST.ph)+.8*Math.max(0,far(ssnPh('nhome',t+1200),.25)-.12);/* and New Home, reached some twenty minutes later, isn't in its winter */if(e<m-.02){m=e;b=n;}}profile.skyT=(profile.skyT||0)+b*D;return b;}
 {const small=t=>t==='stick'||t==='pebble',up=new THREE.Vector3(),to=new THREE.Vector3(),eye=new THREE.Vector3();
+ /* asked every frame while aiming: which sticks and small rocks lie within 4 m is listed again only when things came or went (ITMV), you moved half a metre, or a second went by */
+ const NS={v:-1,st:null,t:0,p:new THREE.Vector3(),L:[]};
+ const nearList=()=>{const now=performance.now();if(NS.v===ITMV&&NS.st===state&&now-NS.t<1000&&NS.p.distanceToSquared(eye)<.25)return NS.L;NS.v=ITMV;NS.st=state;NS.t=now;NS.p.copy(eye);NS.L.length=0;
+  for(const key in state.items){const rec=state.items[key];if(!small(rec.type)||rec.bp||rec.lot)continue;const o=objs.items.get(key);if(o&&o.position.distanceToSquared(eye)<16)NS.L.push(key);}return NS.L;};
  const nearSmall=()=>{if(!fp||fp.inRocket||fp.sit||LOTCAM.on)return null;let b=null,m=.97;eye.copy(camera.position);camera.getWorldDirection(up);
-  for(const[key,rec]of Object.entries(state.items)){if(!small(rec.type)||rec.bp||rec.lot)continue;const o=objs.items.get(key);if(!o||o.position.distanceToSquared(eye)>9)continue;const def=ITEM_BY[rec.type];if(growP(rec,def.grow)<1)continue;
-   const c=to.copy(o.position).sub(eye).normalize().dot(up);if(c>m){m=c;b={rec,def,key};}}return b;};
+  for(const key of nearList()){const rec=state.items[key],o=objs.items.get(key);if(!rec||!o||o.position.distanceToSquared(eye)>9)continue;
+   const c=to.copy(o.position).sub(eye).normalize().dot(up);if(c<=m)continue;const def=ITEM_BY[rec.type];if(growP(rec,def.grow)<1)continue;m=c;b={rec,def,key};}return b;};
  const r0=ripeAt;ripeAt=function(maxD){const r=r0(maxD);if(r||!fp||!(maxD<=5)||pickObj([groups.walls,groups.items],maxD))return r;return nearSmall();};
  const T={stick:['Stick','Pick up'],pebble:['Small rock','Pick up'],pine:['Tree','Pick leaves'],boulder:['Boulder','']},learnt=()=>CREATIVE||(profile.res.axe||0)>0&&(profile.res.pickaxe||0)>0;
  const u0=updateBpTip0;let was='';updateBpTip0=function(el){
