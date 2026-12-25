@@ -19,3 +19,4 @@ The user's rule: a save is never lost. Run this before every update that changes
 - `cloud.py`: `CASE=2` = one case, `CASE=T` = the last one; `TRACE=1` = who wrote the save while the page opened. The account is a stand-in in the page's own storage; the real one on claude.ai is not touched.
 - `oldlot.py` makes a save with a city lot bought where the Builder's district stands today (`ncbOff` in 13c3 keeps the district's streets off it).
 - Real mouse and keys on an old save: after SVPLAY(), `/hand` of tools/items/serve.py: `[["keydown","w"],["step",14],["keyup","w"]]` (time only moves with step).
+- `white.py OLD.json WHITE.json PORT` the one-time repair of brown plank houses the online game turned white on Dec 25 (12wa6): OLD from `old.sh a5f76af`, WHITE from `FROM=OLD.json sh tools/saves/old.sh 06b15ad WHITE.json` (= OLD opened, played and saved by that build). Leave the browser alone while it runs.
