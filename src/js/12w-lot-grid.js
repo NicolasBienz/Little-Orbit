@@ -39,8 +39,8 @@ function snapOrigin(rec,gi,gj,r,F){if(rec.type==='spiral'){const g=towerMid(rec.
   const q=v=>Math.round(v*1e6)/1e6;return[q(ex+f.w/6-f.dx),q(ey+f.h/6-f.dy)];}
 /* a thing with a back turns it to the nearest wall by itself, a microwave stands the way of the worktop under it, until you turn it by hand (ROTH; 0 again with the next thing you pick) */
 /* not the sofas: they are placed as they always were (the user's rule) */
-var ROTH=0;const BACKED=new Set('bed nightstand pod kcounter stove sink cupboard fridge vend shower toilet nfiling lubooks xvend'.split(' '));
-function backTurn(P){if(ROTH||moving)return;if(itemType==='microwave'){const k=tableAim(P.lot,P.F,lvl)||lotTableAt(P.lot,lvl,P.gi,P.gj);if(k&&state.items[k])rot=(state.items[k].rot||0)*2%8;return;}if(!BACKED.has(itemType))return;
+var ROTH=0;const BACKED=new Set('microwave bed nightstand pod kcounter stove sink cupboard fridge vend shower toilet nfiling lubooks xvend'.split(' '));
+function backTurn(P){if(ROTH||moving)return;if(itemType==='microwave'){const k=tableAim(P.lot,P.F,lvl)||lotTableAt(P.lot,lvl,P.gi,P.gj);if(k&&state.items[k]){rot=(state.items[k].rot||0)*2%8;return;}}else if(itemType==='chair')return seatTurn(P);if(!BACKED.has(itemType))return;
   const i=Math.floor(P.gi),j=Math.floor(P.gj),x=P.gi-i,y=P.gj-j,g=[[i,j,0,y],[i,j,1,x],[i,j+1,0,1-y],[i+1,j,1,1-x]].map(([a,b,d,s])=>{const w=state.walls[wk(P.lot,a,b,d,lvl)];return w&&!w.bp&&!isFence(w)?s:9;}),m=Math.min(...g);if(m>.7)return;const r=rot/2;if(g[r]===undefined||g[r]>m+.08)rot=g.indexOf(m)*2;}
 const tileOf=(F,c)=>[cl(Math.floor(c[0]+1e-6),0,F.w-1),cl(Math.floor(c[1]+1e-6),0,F.h-1)];
 /* is there room for rec (lot, l, gx, gy, type, rot, ...) where it is? {ok, why, f}. selfKey: the thing being moved.
@@ -61,6 +61,12 @@ function lotFits(F,rec,selfKey,o={}){const l=rec.l||0,f=footRect(rec),e=1e-4,st=
     if(typeof facApart==='function'&&facApart(rec,it))continue;/* a floating belt passes over belts on the floor */
     const g=footRect(it);if(g.x0<f.x1-e&&g.x1>f.x0+e&&g.y0<f.y1-e&&g.y1>f.y0+e)return{ok:false,why:'the '+(ITEM_BY[it.type]?.name||it.type).toLowerCase(),f};}
   return{ok:true,why:'',f};}
+/* a chair beside a table looks at it and is pulled up to it, until you turn it by hand */
+function seatTurn(P){let b=null,bd=.5;for(const it of Object.values(state.items)){if(it.lot!==P.lot||(it.l||0)!==lvl||it.y||it.bp||BACKED.has(it.type)||ITEM_BY[it.type]?.stairs||!(styTopOf(it)>.5))continue;
+    const f=footRect(it),x=P.gi<f.x0?f.x0-P.gi:P.gi>f.x1?f.x1-P.gi:0,y=P.gj<f.y0?f.y0-P.gj:P.gj>f.y1?f.y1-P.gj:0,d=Math.hypot(x,y);if(d>=bd)continue;bd=d;b=[x,y,f];
+    /* the mouse on the table itself: its nearest side */if(d<.001){const s=[P.gi-f.x0,f.x1-P.gi,P.gj-f.y0,f.y1-P.gj],i=s.indexOf(Math.min(...s));b=[i===0?1:i===1?-1:0,i===2?1:i===3?-1:0,f];}}
+  if(!b)return;const[x,y,f]=b;rot=Math.abs(x)>Math.abs(y)?(x>0?2:6):y>0?0:4;
+  const c=footRect({type:itemType,lot:P.lot,sz:lookSz(itemType)},[0,0],rot/2);if(rot===2)P.gi=f.x0-c.w/6;else if(rot===6)P.gi=f.x1+c.w/6;else if(rot===0)P.gj=f.y0-c.h/6;else P.gj=f.y1+c.h/6;}
 /* the key a lot thing is kept under */
 function itemKeyFor(rec){const def=ITEM_BY[rec.type]||{},k=fk(rec.lot,rec.i,rec.j,rec.l);
   if(rec.gx!=null&&!def.stairs){

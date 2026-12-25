@@ -17,7 +17,7 @@ function craftFill(c){if(!c)return;$('ivRHead').textContent=c.name;const st=craf
 function craftShow(id){const c=id&&RECIPES.find(x=>x.id===id);IVP.k=c?c.id:null;$('invMap').hidden=!!c;$('invItem').hidden=!c;$('ivBack').hidden=!c;
   $('ivRHead').hidden=!c;if(c){craftFill(c);ivpModel(c.id);}
   $('invCraft').querySelectorAll('.cIcon').forEach(b=>b.classList.toggle('on',b.dataset.c===IVP.k));}
-$('invCraft').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;sfx('pick');craftShow(IVP.k===b.dataset.c?null:b.dataset.c);});
+$('invCraft').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;sfx('pick');/* a second click lets go of it, to have the map back; in the crafting menu alone there is no map, so it stays */if(IVP.k===b.dataset.c&&document.body.classList.contains('craftonly'))return;craftShow(IVP.k===b.dataset.c?null:b.dataset.c);});
 $('ivBack').onclick=()=>craftShow(null);
 $('invItemCraft').onclick=()=>{const c=RECIPES.find(x=>x.id===IVP.k);if(c)craftDo(c);};
 /* the picture: its own little scene drawn with the main renderer into the box's spot on screen (like the map), turning slowly */
