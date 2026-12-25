@@ -1,0 +1,26 @@
+/* ---------- Inkwell: the evening after (13s9k) ----------
+   What you did shows. Outside the last three places where you solved a case stands a sandwich board with the face of whoever it happened to, a word of thanks and what was found (from S.log; a right click reads it). A wrong name or a case without proof gets no board.
+   The first thing Slim says to you on a new evening is about the last case (INR.hello, asked by 13s7's menu), and the newsboy's shout about it comes once when you arrive (S.hl = the evening it was said, S.hs = Slim's).
+   The boards are made one a quarter of a second after you land, two leaves in one draw each. */
+{const{S:st,F,K,P}=INRD.kit,S=()=>INR.S(),N=3,good=l=>l.ok&&l.n>=2,ob=l=>l.ob,cap=s=>s[0].toUpperCase()+s.slice(1);
+const THANKS=['Thank you.','We can sleep again.','All is forgiven. Nearly.','Drinks were had.','Never again, please.'];
+const last=()=>(S().log||[]).filter(l=>l.day<INR.day()).pop();
+const wrap=(x,t,w)=>{const L=[''];for(const q of t.split(' ')){const u=(L[L.length-1]+' '+q).trim();if(x.measureText(u).width>w&&L[L.length-1])L.push(q);else L[L.length-1]=u;}return L;};
+const art=l=>{const c=document.createElement('canvas');c.width=256;c.height=400;const x=c.getContext('2d');x.lineJoin=x.lineCap='round';x.fillStyle=K;x.fillRect(0,0,256,400);x.fillStyle=P;x.fillRect(12,12,232,360);x.fillStyle=K;x.textAlign='center';x.font='900 44px Georgia';x.fillText(l.kind==='pen'?'SOLVED':'FOUND',128,56);x.fillRect(28,68,200,5);
+ x.save();x.beginPath();x.rect(63,82,130,130);x.fillStyle='#cfcac0';x.fill();x.clip();x.drawImage(INRF.uri2(l.v),63,82,130,130);x.restore();x.beginPath();x.rect(63,82,130,130);st(x,5);
+ x.fillStyle=K;x.font='700 25px Georgia';const L=wrap(x,cap(ob(l)),212).slice(0,3);L.forEach((t,i)=>x.fillText(t,128,246+i*29));x.font='italic 22px Georgia';x.fillText(THANKS[Math.max(0,(S().log||[]).indexOf(l))%THANKS.length],128,256+L.length*29+6);return c;};
+/* the face as a canvas (INRF.uri gives a picture's address) */
+INRF.uri2=INRF.uri2||(id=>{const i=new Image();i.src=INRF.uri(id,'smile',256);return i;});
+let B=[],key='',t=0,wait=null;const off=()=>{for(const b of B){b.sp.off();scene.remove(b.m);b.m.geometry.dispose();b.m.material.map.dispose();b.m.material.dispose();}B=[];key='';wait=null;};
+const list=()=>{const o=[],at=new Set();for(const l of(S().log||[]).slice().reverse())if(good(l)&&!at.has(l.at)&&INK_AT[l.at]&&INR_CAST[l.v]){at.add(l.at);o.push(l);if(o.length===N)break;}return o;};
+const make=l=>{const d=INR.beside(l.at,4.2),p=INR.on3(d),u=d.clone(),z=d.clone().sub(INK_AT[l.at].at().clone().normalize());z.addScaledVector(u,-z.dot(u));if(z.lengthSq()<1e-9)z.set(1,0,0).cross(u);z.normalize();
+ const G=[];for(const e of[0,1]){const g=new THREE.PlaneGeometry(.62,.97);g.translate(0,.485,0);g.rotateX(-.2);g.translate(0,0,.2);if(e)g.rotateY(Math.PI);G.push(g);}const g=mergeGeometries(G);G.forEach(q=>q.dispose());
+ const tx=new THREE.CanvasTexture(art(l));tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=4;const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide,color:'#d9d6cd'}));m.position.copy(p);m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(u,z),u,z));scene.add(m);const q=p.clone().addScaledVector(u,.7);/* reach counts from the eyes */
+ const sp=INR.spot({id:'inrthx',n:l.kind==='pen'?'SOLVED':'FOUND',a:'Read',r:2.8,p:()=>q,use:()=>{try{sample('foley-paper-slide',{g:.35});}catch(e){}toast(`“${cap(ob(l))}. ${THANKS[Math.max(0,(S().log||[]).indexOf(l))%THANKS.length]}” ${INR.nm(l.v)}`,true,4500);}});B.push({m,sp});};
+INR.tick.push(dt=>{if((t+=dt)<.25)return;t=0;if(!IKP.ready||!INR.role()||flight)return;const L=list(),k=R+L.map(l=>l.at+l.day+l.ob).join('|');if(k!==key){off();key=k;/* the faces first: a picture needs a moment */wait=L.map(l=>[l,INRF.uri2(l.v)]);const own={};for(const[l,i]of wait)own[l.v]=i;INRF.uri2=id=>own[id]||(own[id]=(()=>{const i=new Image();i.src=INRF.uri(id,'smile',256);return i;})());return;}
+ if(wait&&wait.length&&wait[0][1].complete)make(wait.shift()[0]);
+ const l=last(),d=INR.day();if(l&&S().hl!==d&&!dlg&&!mousePanel()&&!fp.inRocket&&S().evd===d){S().hl=d;INR.save();toast(l.ok&&l.n>=2?`“EXTRA! ${cap(ob(l))}: ${l.kind==='pen'?'explained':'found'}! ${INR.nm(l.cul)} very sorry!”`:l.ok?`“EXTRA! Everybody knows who! Nobody can prove it!”`:`“EXTRA! Wrong one named! ${INR.nm(l.who)} wants an apology!”`,l.ok,6000);}});
+/* Slim, first thing */
+const SL={ok:['!smile There’s the hat. {ob}, back where it belongs. They’re saying your name, pal. Mostly right.','!sly I heard about {ob}. I had money on you. Not a lot.','!smile {who} did it, huh? I’d have said the cat. Good work.'],no:['!sad {ob}. Rough one. You were right, and it did you no good. Welcome to Inkwell.','!sly You knew. I knew. The judge didn’t. Bring paper next time.'],bad:['!sad {who} came by. Wasn’t happy. Buy {who} a pie before you say hello.','!worry You pointed at the wrong one, pal. It happens. Not usually that loud.']};
+INR.hello=id=>{const l=id==='slim'&&last(),d=INR.day(),s=S();if(!l||s.hs===d||INR.T)return null;s.hs=d;INR.save();const A=SL[good(l)?'ok':l.ok?'no':'bad'];return A[(d+l.at.length)%A.length].replace(/(about )?\{ob\}/g,(m,b)=>b?b+ob(l):cap(ob(l))).replace(/\{who\}/g,INR.nm(l.ok?l.cul:l.who));};
+INR.left_.push(off);INR.boards=()=>B;}
