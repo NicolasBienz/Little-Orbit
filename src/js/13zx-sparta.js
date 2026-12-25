@@ -158,7 +158,7 @@ function spxBody(E,k,em){const g=E.m;k=k||spxPick();em=em||SPX_EM[Math.floor(Mat
  const b0=spBonk;spBonk=function(E,me){if(E.P){E.P.thr=.5;}b0(E,me);};
  const h0=spHit;spHit=function(E,o){const d=E.dead;h0(E,o);if(E.P&&!d){E.P.stag=.55;E.P.sd=(Math.random()<.5?-1:1);if(E.dead){E.P.die=0;E.P.dk=Math.floor(Math.random()*3);}}};
  spPose=function(E,dt,speed){if(E.m.userData.spb)return spbPose(E,dt,speed);const up=E.p,m=E.m;m.position.copy(up).multiplyScalar(R-.02+(E.alt||0));_zxf.copy(E.h).addScaledVector(up,-E.h.dot(up)).normalize();_zxx.crossVectors(up,_zxf).normalize();m.quaternion.setFromRotationMatrix(_zxm.makeBasis(_zxx,up,_zxf));if(E.flash>0)E.flash=Math.max(0,E.flash-dt*4);
-  const P=E.P||spxBody(E,E.role),d=m.position.distanceTo(camera.position),lo=d>(P.lo===2?21:23)?2:d>(P.lo?5.5:6.5)?1:0;if(lo!==P.lo||P.nw==null){P.lo=lo;P.nw=0;P.l.visible=lo===2;P.m2.visible=P.i2.visible=lo===1;P.m.visible=P.i.visible=!lo;}P.shd.visible=d<48;
+  const P=E.P||spxBody(E,E.role0||E.role),d=m.position.distanceTo(camera.position),lo=d>(P.lo===2?21:23)?2:d>(P.lo?5.5:6.5)?1:0;if(lo!==P.lo||P.nw==null){P.lo=lo;P.nw=0;P.l.visible=lo===2;P.m2.visible=P.i2.visible=lo===1;P.m.visible=P.i.visible=!lo;}P.shd.visible=d<48;
   if(E.dead){if(!(E.alt>.05))P.die=(P.die||0)+dt;E.fall=P.die<3.9?.1:3;}
   /* far ones are posed less often */P.acc=(P.acc||0)+dt;P.fr=(P.fr||0)+1;const n=d>75?5:d>45?3:d>27?2:1;if(P.fr%n&&!E.dead&&P.sk0)return;P.sk0=1;spxPose(E,P,Math.min(.1,P.acc),speed,d);P.acc=0;};}
 var _zxf=new THREE.Vector3(),_zxx=new THREE.Vector3(),_zxm=new THREE.Matrix4();
