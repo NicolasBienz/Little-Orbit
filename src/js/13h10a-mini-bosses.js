@@ -9,7 +9,9 @@
      where they stand, y eyes 0 open..1 shut, k knuckles on the ground, t tail 0 hangs..1 over the head. MP(pose) = its mirror.
    - An attack: B.act(name,{T seconds, keys:[[t,pose,ease]], ev:[[t,()=>…]], tick(t,dt), turn until when he still turns after you, step:[[t0,t1,metres a second]], open:[t0,t1] when he takes half as much again, end}).
      Hitting you: B.reach(bone, rest place, radius, damage, {m, up}) while the blow is on (once an attack). MBS.wave = stones thrown up in a ring that runs outwards: jump. No signs on the floor: the body and the sound tell.
-   - Being hit: hit({dmg,p,dir,kb,stun}); enough blows quickly = he staggers (poise); half health = second phase (B.ph 1). */
+   - Being hit: hit({dmg,p,dir,kb,stun}); enough blows quickly = he staggers (poise); half health = second phase (B.ph 1).
+   - Rules (the user's): no blow through a wall, a pillar, a closed gate: MBS.sees when it lands (test tools/worlds/maze/throughwalls.js); one blow takes 20 at most (dm). Harder = `pace` (rest between attacks, less = faster) and hp in a kind's row, never bigger numbers.
+     After a blow that landed: safe 1.3 s, mercy. Hearts at 75, 50, 25 % of his health: 13h10f. */
 var MBS=globalThis.MBS||(globalThis.MBS={});
 {
 const V3=THREE.Vector3,Q4=THREE.Quaternion,M4=THREE.Matrix4,PI=Math.PI,cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x);},rnd=(a=1,b=0)=>b+(a-b)*Math.random(),damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
