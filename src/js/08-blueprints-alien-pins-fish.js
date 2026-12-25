@@ -17,7 +17,9 @@ function blueprintify(o,bp){const m=bpMat(bpProg(bp));o.traverse(x=>{if(x.isMesh
 const bpRec=(kind,key)=>kind==='doors'?state.doors[key]:state[kind]?.[key];
 function bpName(kind,rec){return kind==='walls'?(WALL_BY[rec.style]?.name||'Wall'):kind==='floors'?(FLOOR_BY[rec.style]?.name||'Floor')+' floor':kind==='doors'?DOOR_BY[rec.type]?.name:ITEM_BY[rec.type]?.name;}
 /* what blueprint is under the crosshair (walking) */
-function bpAt(maxD){const gT=Math.min(groundT()+.3,maxD);for(const h of ray.intersectObjects([groups.walls,groups.items,groups.floors],true)){if(h.distance>gT)break;let a=h.object;
+/* is anything on this world still being built? If not, there's nothing to aim at (aiming goes through everything within reach) */
+function bpAny(){for(const m of[state.items,state.walls,state.floors,state.doors])for(const k in m)if(m[k]&&m[k].bp)return true;return false;}
+function bpAt(maxD){if(!bpAny())return null;const gT=Math.min(groundT()+.3,maxD);for(const h of ray.intersectObjects([groups.walls,groups.items,groups.floors],true)){if(h.distance>gT)break;let a=h.object;
     while(a&&!a.userData.kind)a=a.parent;if(!a||a.userData.l)continue;const rec=bpRec(a.userData.kind,a.userData.key);if(rec?.bp)return{kind:a.userData.kind,key:a.userData.key,rec};
     if(a.userData.kind==='walls'){const d=state.doors[a.userData.key];if(d?.bp&&h.object.parent&&isDoorMesh(h.object))return{kind:'doors',key:a.userData.key,rec:d};}
     if(!h.object.material?.transparent)return null;}return null;}

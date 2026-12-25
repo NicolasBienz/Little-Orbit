@@ -67,7 +67,8 @@ def export(raw='/tmp/beetle_raw.glb'):
     if L: print('light: %d points, %.0f s' % (sum(len(v) for v in L.values()), time.time()-t0))
     for k in sorted(B.m): P, N, T, S = B.join(k); nodes.append(dict(name='~'.join(map(str, k[:2])), mesh=(P, N, T, L.get(k, np.stack([S, S*0], 1)))))
     glb(raw, nodes); out = os.path.join(ROOT, 'models', 'deco', 'beetle.glb'); d = os.environ.get('PACKDIR', os.path.join(ROOT, 'tools'))
-    if '--pack' in sys.argv: t = os.path.join(d, '_beetle_pack.mjs'); shutil.copy(os.path.join(HERE, 'pack.mjs'), t); subprocess.run(['node', t, raw, out], check=True); os.remove(t)
+    if '--pack' in sys.argv:
+        for f, a in (('pack', [raw, out]), ('holes', [out])): t = os.path.join(d, '_beetle_%s.mjs' % f); shutil.copy(os.path.join(HERE, f+'.mjs'), t); subprocess.run(['node', t, *a], check=True); os.remove(t)
 if __name__ == '__main__':
     make_all(); export()
     import view; view.main(B, sys.argv[1:])
