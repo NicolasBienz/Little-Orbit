@@ -29,3 +29,6 @@ Made by `tools/kitchen/sounds.py` (its header lists every source, all CC0): ESC-
 
 ## The chainsaw (cs-*)
 Made by `tools/items/saw_sounds.py` from clips of the ESC-10 part of ESC-50 (https://github.com/karolpiczak/ESC-50), only ones whose originals on freesound.org are CC0: 3-118972-A and -B (esperri, Chainsaw.wav), 2-68391-B (Ohrwurm, Chainsaw - Tree cases.WAV), 4-149294-B (Vocalphobic, chainsaw_cutting01.wav).
+
+## The jetpack (jp-loop)
+Same script, from ESC-50 clip 5-235956-A (mffm, Airliner Flyby.wav on freesound.org, CC0), faster and brighter.
