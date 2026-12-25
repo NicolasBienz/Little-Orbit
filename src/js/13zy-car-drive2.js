@@ -6,18 +6,18 @@ var carFx,carCall;
 {
 const V=()=>new THREE.Vector3(),_a=V(),_b=V(),_c=V(),_d=V();
 /* ---- marks ---- */
-const N=360,MK={m:null,i:0,t:0,last:[null,null,null,null],st:null};
-const mkMake=()=>{const g=new THREE.BufferGeometry(),P=new THREE.BufferAttribute(new Float32Array(N*12),3),A=new THREE.BufferAttribute(new Float32Array(N*8).fill(-99),2),I=[];for(let i=0;i<N;i++){const k=i*4;I.push(k,k+1,k+2,k+2,k+1,k+3);}P.setUsage(THREE.DynamicDrawUsage);A.setUsage(THREE.DynamicDrawUsage);g.setAttribute('position',P);g.setAttribute('aT',A);g.setIndex(I);
- const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{uT:{value:0}},transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,vertexShader:'attribute vec2 aT;uniform float uT;varying float vA;void main(){float a=uT-aT.x;vA=aT.y*(1.-smoothstep(7.,14.,a));gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float vA;void main(){if(vA<.01)discard;gl_FragColor=vec4(.035,.03,.03,vA*.62);}'}));
+const N=1200,MK={m:null,i:0,t:0,last:[null,null,null,null],st:null};
+const mkMake=()=>{const g=new THREE.BufferGeometry(),P=new THREE.BufferAttribute(new Float32Array(N*12),3),A=new THREE.BufferAttribute(new Float32Array(N*12).fill(-99),3),I=[];for(let i=0;i<N;i++){const k=i*4;I.push(k,k+1,k+2,k+2,k+1,k+3);}P.setUsage(THREE.DynamicDrawUsage);A.setUsage(THREE.DynamicDrawUsage);g.setAttribute('position',P);g.setAttribute('aT',A);g.setIndex(I);
+ const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{uT:{value:0}},transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,vertexShader:'attribute vec3 aT;uniform float uT;varying float vA;varying vec3 vC;void main(){float a=uT-aT.x;vA=aT.y*(1.-smoothstep(9.,18.,a));vC=aT.z<.5?vec3(.035,.03,.03):aT.z<1.5?vec3(.075,.045,.02):aT.z<2.5?vec3(.30,.21,.10):vec3(.36,.46,.60);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float vA;varying vec3 vC;void main(){if(vA<.01)discard;gl_FragColor=vec4(vC,vA*.62);}'}));
  m.frustumCulled=false;m.raycast=()=>{};m.userData.noShadow=1;m.renderOrder=2;scene.add(m);MK.m=m;};
-const mark=(i,k)=>{const A=CAR.api,o=A.wheel(i,_a);const h=A.near(()=>fpGround(o,CAR.y+.1,.36));o.multiplyScalar(R+h+.022);const L=MK.last[i];if(!L){MK.last[i]={p:o.clone(),k};return;}const d=o.distanceTo(L.p);if(d<.14)return;if(d>1.2){L.p.copy(o);L.k=k;return;}
+const mark=(i,k)=>{const A=CAR.api,o=A.wheel(i,_a);const h=A.near(()=>fpGround(o,CAR.y+.1,.36));o.multiplyScalar(R+h+.022);const L=MK.last[i];if(!L){MK.last[i]={p:o.clone(),k};return;}const d=o.distanceTo(L.p);if(d<(GK>2?.26:.14))return;if(d>1.2){L.p.copy(o);L.k=k;return;}
  if(!MK.m)mkMake();const G=MK.m.geometry.attributes,j=MK.i=(MK.i+1)%N,s=_b.crossVectors(_c.copy(o).sub(L.p),A.U).normalize().multiplyScalar(CARM.tw*.5),q=j*4;G.position.setXYZ(q,L.p.x+s.x,L.p.y+s.y,L.p.z+s.z);G.position.setXYZ(q+1,L.p.x-s.x,L.p.y-s.y,L.p.z-s.z);G.position.setXYZ(q+2,o.x+s.x,o.y+s.y,o.z+s.z);G.position.setXYZ(q+3,o.x-s.x,o.y-s.y,o.z-s.z);
- for(let e=0;e<4;e++)G.aT.setXY(q+e,MK.t,e<2?L.k:k);G.position.needsUpdate=G.aT.needsUpdate=true;L.p.copy(o);L.k=k;};
+ for(let e=0;e<4;e++)G.aT.setXYZ(q+e,MK.t,e<2?L.k:k,GK);G.position.needsUpdate=G.aT.needsUpdate=true;L.p.copy(o);L.k=k;};
 const clearMarks=()=>{if(MK.m){MK.m.geometry.attributes.aT.array.fill(-99);MK.m.geometry.attributes.aT.needsUpdate=true;}MK.last=[null,null,null,null];};
-let pf=0;
+let pf=0,GK=0;/* what kind of track: 0 rubber, 1 earth, 2 sand, 3 snow */
 carFx=dt=>{hlMove();const A=CAR.api,sp=Math.hypot(CAR.v,CAR.u);if(MK.st!==state){MK.st=state;clearMarks();}
  const lock=CAR.hb>.5&&sp>1.5,k=Math.min(1,Math.max(CAR.slip*1.1,CAR.brk>.8&&CAR.v>4?.45:0,CAR.thr>.8&&CAR.v>0&&CAR.v<1.6?.5:0)),on=CAR.on4>2&&CAR.wet<.1;
- for(let i=0;i<4;i++){const w=i>1?k:CAR.slip>.35||CAR.brk>.8&&CAR.v>4?k*.8:0;if(on&&w>.16)mark(i,w);else MK.last[i]=null;}
+ GK={grass:1,sand:2,snow:3}[GND.k]||0;for(let i=0;i<4;i++){const w=GK>1&&sp>.4?Math.max(k,GK>2?.75:.42):i>1?k:CAR.slip>.35||CAR.brk>.8&&CAR.v>4?k*.8:0;if(on&&w>.16)mark(i,w);else MK.last[i]=null;}
  pf-=dt*(on?(k>.25?14*k:sp>5?1.6:0):0);if(pf<=-1){pf=0;const i=2+(Math.random()<.5?0:1);A.wheel(i,_a);_a.multiplyScalar(R+CAR.y+.08);lwPuff(_a,A.U,_d.copy(A.F).multiplyScalar(Math.sign(CAR.v)*(lock?1.2:2)),.10+.13*k);}
  /* coughing in the water */if(CAR.wet>.5&&CAR.thr>.5&&(CAR.cg=(CAR.cg||0)-dt)<0){CAR.cg=.35+Math.random()*.5;_a.set(...CARM.pipe[Math.random()<.5?0:1]).applyQuaternion(CAR.on.o.quaternion).add(CAR.on.o.position);lwPuff(_a,A.U,_d.copy(A.F).multiplyScalar(2),.16);}};
 /* ---- its head lamps on the road: two of the lamps every place shares (13e; there are never more lights than before), one just ahead, one further on ---- */
