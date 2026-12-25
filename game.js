@@ -962,8 +962,8 @@ const WINDOWS=[
    const top=new THREE.Mesh(new THREE.CircleGeometry(r,16,0,Math.PI),STAINED[2]);top.position.y=1.1;g.add(top);
    for(let j=1;j<4;j++)bx(g,.8,.025,.04,lead,0,j*.275,0);bx(g,.025,1.5,.04,lead,0,.75,0);for(const s of[-1,1])bx(g,.06,1.1,.2,std(0x8a8478,.8,0),s*.4,.55,0);
    const a=new THREE.Mesh(new THREE.TorusGeometry(.4,.04,8,18,Math.PI),std(0x8a8478,.8,0));a.position.y=1.1;g.add(a);bx(g,.94,.05,.3,std(0x8a8478,.8,0),0,-.03,0);return g;}},
- {id:'nblindwin',name:'Venetian blinds',th:'noir',price:120,w:1.2,y0:.9,h:1.3,make(){const g=new THREE.Group();winPane(g,GLASS,1.2,1.3,0,.65);winFrame(g,NK,1.2,1.3,.08);
-   for(let k=0;k<9;k++){const sl=bx(g,1.16,.045,.06,NW,0,.95+k*.04,.04);sl.rotation.x=.5;}bx(g,1.2,.06,.08,NK,0,1.33,.04);bx(g,.01,.9,.01,NK,.5,.85,.06);return inkOut(g);}},
+ {id:'nblindwin',name:'Venetian blinds',th:'noir',price:120,w:1.2,y0:.9,h:1.3,make(){const g=new THREE.Group();winFrame(g,NK,1.2,1.3,.08);
+   for(let k=0;k<9;k++){const sl=bx(g,1.16,.045,.06,NW,0,.95+k*.04,.04);sl.rotation.x=.5;}bx(g,1.2,.06,.08,NK,0,1.33,.04);bx(g,.01,.9,.01,NK,.5,.85,.06);inkOut(g);/* the glass after the ink: an inked pane was a black board from inside */winPane(g,GLASS,1.2,1.3,0,.65);return g;}},
  {id:'neonwin',name:'Neon window',th:'cyber',price:200,w:1.4,y0:.9,h:1.1,colors:NEON,make(rec){const g=new THREE.Group(),gm=tint(rec,NEON,c=>glow(c));winPane(g,GLASS,1.4,1.1,0,.55);winFrame(g,DARK2,1.4,1.1,.08);
    for(const y of[.04,1.06])bx(g,1.4,.025,.21,gm,0,y,0);for(const s of[-1,1])bx(g,.025,1.1,.21,gm,s*.66,.55,0);return g;}},
  {id:'slitwin',name:'Visor slit',th:'cyber',price:180,w:1.8,y0:1.5,h:.35,colors:NEON,make(rec){const g=new THREE.Group();winPane(g,GLASS,1.8,.35,0,.175);winFrame(g,DARK2,1.8,.35,.06);bx(g,1.8,.02,.22,tint(rec,NEON,c=>glow(c)),0,-.01,0);return g;}},
@@ -3047,7 +3047,7 @@ addEventListener('keydown',e=>{
   if(k==='Escape'&&!$('menuWrap').hidden){closeMenu();return;}
   if(k==='KeyI'&&!e.ctrlKey){/* over the Esc menu or the Tab menu too: they close and it opens (the user's wish) */let m=false;if(!$('menuWrap').hidden){closeMenu();m=true;}if(!$('pins').hidden){pinTab('map');$('pins').hidden=true;m=true;}m||$('inv').hidden?openInv():closeInv();return;}
   if(k==='KeyJ'&&!e.ctrlKey){openDiary();return;}
-  if(k==='Tab'){e.preventDefault();togglePins();return;}
+  if(k==='Tab'){if(HS.ask)return;/* the bed's question: Tab goes round its buttons */e.preventDefault();togglePins();return;}
   if(k==='KeyB'&&$('worlds').hidden&&$('pins').hidden){if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and right click');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store'&&!mcfBuild())return toast(state.visit==='mecharis'?'Take your plot on the works first':`You're visiting ${worldName(here())} · you can only build at home`);if(fp)exitFP();else enterFP();return;}
   if(k==='KeyF'&&!e.ctrlKey&&!intro){toggleFriends();return;}
   if(k==='Escape'&&fillEdit){closeFillPanel();return;}
@@ -17804,7 +17804,7 @@ function skOpen(){if(intro||!profile)return;skillMigrate();const el=skEl();el.hi
 function skClose(){const el=$('skills');if(!el||el.hidden)return;el.hidden=true;const t=$('skTip');if(t)t.hidden=true;canvas.focus();}
 addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;const el=$('skills'),open=el&&!el.hidden;
   if(e.code==='Escape'&&open){e.preventDefault();e.stopImmediatePropagation();skClose();return;}
-  if(e.code==='KeyK'&&!e.ctrlKey&&!e.metaKey&&!intro&&$('title').hidden&&(open||!document.body.classList.contains('inrplay')/* on stage in Inkwell K is a note */)){e.preventDefault();e.stopImmediatePropagation();open?skClose():skOpen();}},true);
+  if(e.code==='KeyK'&&!e.ctrlKey&&!e.metaKey&&!intro&&$('title').hidden&&(open||!document.body.classList.contains('inrplay')/* on stage in Inkwell K is a note */)){if(!open&&useSmall())return;/* not on top of a thing's small panel (13zy-use-aim) */e.preventDefault();e.stopImmediatePropagation();open?skClose():skOpen();}},true);
 /* the little level badge by the credits */
 function skHud(){let b=$('skHud');if(!b){b=document.createElement('button');b.id='skHud';b.title='Skill tree (K)';b.onclick=()=>skOpen();document.body.appendChild(b);}
   if(!profile)return;xpFix();const{L,into,need}=xpLevel(profile.xp||0),pts=skillPoints(),R=String(L);
@@ -21750,7 +21750,7 @@ vec4 ssnLit(vec2 q,float den,float kd,float aa){vec2 i=floor(q);float h=fract(si
  return vec4(mix(vec3(.10,.045,.025),c,kd>.5?1.:smoothstep(.02,.09+aa,e)),smoothstep(0.,.04+aa,e));}
 /* what lies on the ground: gc the ground as it is, lit; p metres on the ball, w where it is, d the sun on it, wd metres to the water, pa a painted path */
 vec3 ssnGround(vec3 gc,vec3 p,vec3 w,vec3 n,float d,float wd,float fw,float pa){float lk=.45+.9*d;vec2 q=ssnQ(p);
- if(uSg.x>.01&&wd>.1){float den=uSg.x*(.05+.50*smoothstep(.42,.64,fbm3(p*.42+vec3(31.)))),nr=1.-smoothstep(.022,.065,fw);if(nr>0.){vec4 a=ssnLit(q*3.3,den,0.,fw*3.3);gc=mix(gc,a.rgb*lk,a.a*nr);a=ssnLit(q*4.4+7.7,den*.8,0.,fw*4.4);gc=mix(gc,a.rgb*lk,a.a*nr);}gc=mix(gc,vec3(.62,.27,.05)*lk,den*.34*(1.-nr));}
+ if(uSg.x>.01&&wd>.1){float den=uSg.x*(.05+.50*smoothstep(.42,.64,fbm3(p*.42+vec3(31.))))*(1.-.45*pa),nr=1.-smoothstep(.022,.065,fw);if(nr>0.){vec4 a=ssnLit(q*3.3,den,0.,fw*3.3);gc=mix(gc,a.rgb*lk,a.a*nr);a=ssnLit(q*4.4+7.7,den*.8,0.,fw*4.4);gc=mix(gc,a.rgb*lk,a.a*nr);}gc=mix(gc,vec3(.62,.27,.05)*lk,den*.34*(1.-.62*pa)*(1.-nr));}
  if(uSg.y>.01&&wd>.1){float den=uSg.y*(.04+.46*smoothstep(.48,.66,fbm3(p*.50+vec3(57.)))),nr=1.-smoothstep(.010,.034,fw);if(nr>0.){vec4 a=ssnLit(q*7.1,den,1.,fw*7.1);gc=mix(gc,a.rgb*lk,a.a*nr);a=ssnLit(q*9.3+3.1,den*.8,1.,fw*9.3);gc=mix(gc,a.rgb*lk,a.a*nr);}gc=mix(gc,vec3(.95,.72,.76)*lk,den*.24*(1.-nr));}
  float wt=uSf.w;if(wt>.01){gc*=1.-.30*wt*smoothstep(-.1,.3,wd);
   /* puddles in the hollows: the sky in them, a dark line round them, rings while it rains */
@@ -29296,6 +29296,25 @@ function bhClapHit(h,a,late){const B=BOSS,p=a.pr,me=bhMe(),hf=bhHalf(h.z),k=h.z,
   if(Math.abs(u)<hf*.88&&Math.abs(v)<hf*1.0+.4&&yy>-1.5&&yy<Math.min(2.7,hf*1.25)&&B.standOn!==h){const was=profile.hp;bhHurt(a,p.x-c*2*(Math.sign(u)||1),p.z+s*2*(Math.sign(u)||1),BH_DMG,p.up?3.5:7,p.up?3:4.5);if(profile.hp<was||CREATIVE)BHC.sq=1;}}
 /* squeezed thin between two palms, and back like rubber */
 {const t0=bossTick;bossTick=function(dt){t0(dt);const Q=BHC;if(Q.sq<=0)return;Q.sq=Math.max(0,Q.sq-dt/1.25);const T=TOON.av,r=T&&T.root;if(!r)return;const u=1-Q.sq,k=Math.exp(-u*5)*Math.cos(Math.max(0,u-.12)*22);if(Q.sq<=0){r.scale.set(1,1,1);return;}r.scale.set(1-.62*k,1+.42*k,1+.25*k);};}
+/* ---------- a hand you can't see (13i9b) ----------
+   Every blow of the Red Monster gives about two seconds of warning, but while you climb and turn the hand is often out of the picture for most of it, and then being hit isn't your own mistake.
+   So a hand that is coming at YOU and is outside the picture shows as a golden, inked sweep at the edge of the screen on its side: thin at first, thick and trembling just before the blow. It says where the hand comes from, never where it lands
+   (no marks on the floor: the user's rule), and it goes as soon as you look at the hand. BEDG.el = the three sweeps, made with the page; bedTick runs after bossTick. ---------- */
+var BEDG={el:[],on:0};
+{const b=document.createElement('div');b.id='bossEdge';b.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden;display:none';
+  for(let i=0;i<3;i++){const e=document.createElement('div');e.style.cssText='position:absolute;left:0;top:0;width:0;height:0;opacity:0;will-change:transform,opacity';
+    e.innerHTML='<svg viewBox="-100 -40 200 80" style="position:absolute;left:-13vmin;top:-5.2vmin;width:26vmin;height:10.4vmin;overflow:visible"><path d="M-92 24Q0-44 92 24Q0-8-92 24Z" fill="#ffc62e" stroke="#1b0f12" stroke-width="6" stroke-linejoin="round"/><path d="M-44 34Q0 6 44 34Q0 20-44 34Z" fill="#ffe89a" stroke="#1b0f12" stroke-width="5" stroke-linejoin="round"/></svg>';b.appendChild(e);BEDG.el.push(e);}
+  document.body.appendChild(b);BEDG.box=b;}
+const _bed=new THREE.Vector3();
+function bedTick(){const B=BOSS,E=BEDG;let n=0;const me=B.live&&B.g&&!B.dead&&!B.koT&&!B.grab&&B.mode==='fight'&&fp?bhMe():null;
+  if(me){const asp=camera.aspect;for(const h of B.hands){const a=h.a;if(!a||!a.set||a.done||a.k==='grab'||n>2)continue;const N=a.Tb-BEAT.t;if(N<0||N>1.6)continue;
+      /* only one that is meant for you: its spot is where you stand */if(Math.hypot(a.x-me.x,a.z-me.z)>bhHalf(h.z)+(a.len||0)+2.2||Math.abs((a.ty||0)-me.y)>3.2)continue;
+      _bed.set(0,0,0).copy(B.X).multiplyScalar(h.P.x).addScaledVector(B.C,h.P.y+R).addScaledVector(B.F,h.P.z).applyMatrix4(camera.matrixWorldInverse);
+      const back=_bed.z>-.1,f=Math.tan(camera.fov*Math.PI/360),d=Math.max(.1,-_bed.z),m=bhHalf(h.z)*.6/d;if(!back&&Math.abs(_bed.x/d)/(f*asp)<1+m&&Math.abs(_bed.y/d)/f<1+m)continue;
+      let x=_bed.x,y=_bed.y;if(back)y=Math.min(y,-Math.abs(_bed.z)*.35);const l=Math.hypot(x,y)||1;x/=l;y/=l;const k=1-N/1.6,W=innerWidth/2,H=innerHeight/2,q=Math.min((W*.93)/Math.max(1e-3,Math.abs(x)),(H*.86)/Math.max(1e-3,Math.abs(y))),sh=k>.7?Math.sin(B.t*70)*4*(k-.7):0;
+      const s=E.el[n++].style;s.opacity=Math.min(1,.35+k*.9).toFixed(2);s.transform=`translate(${(W+x*q+sh).toFixed(1)}px,${(H-y*q+sh).toFixed(1)}px) rotate(${Math.atan2(x,y).toFixed(3)}rad) scale(${(.6+.75*k).toFixed(3)})`;}}
+  for(let i=n;i<E.on;i++)E.el[i].style.opacity=0;if((n>0)!==(E.on>0))E.box.style.display=n?'':'none';E.on=n;}
+{const t0=bossTick;bossTick=function(...a){const r=t0.apply(this,a);safe(bedTick);return r;};}
 /* ---------- the Maze, worked out on the way there ----------
    Where its walls stand, the blocks you see near by and the Red Monster's floating hands used to be worked out in the first frames after the landing (300 ms and more, all at once). They are generators now (mzWallPlan 13h, mzxLay 13zx-maze,
    bhLayPlan 13i2): mzReady(st) does a few milliseconds of them a frame, from bossWork (13i), before the take-off and while you land, and from zxJobTick (13zx-sparta) in flight. MZRDY holds what's ready, for that one maze (st); who needs something that isn't takes mzAll(generator): all at once.
@@ -35874,12 +35893,13 @@ const sv=d=>`<svg viewBox="0 0 28 28" aria-hidden="true"><g fill="#fff7e4" strok
 const IC={greet:sv('<path d="M9 24V13l-3-5c-.6-1.600 1.500-2.600 2.500-1.200L12 11V5c0-1.800 2.600-1.800 2.600 0v5l.6-5.500c.2-1.700 2.700-1.500 2.600.2L17.500 11l1.700-3.500c.8-1.500 3-.6 2.500 1l-2.500 9.500-2 6Z"/>'),order:sv('<path d="M7 4h14v20l-3-2-2 2-2-2-2 2-2-2-3 2Z"/><path d="M10.500 9h7M10.500 13h7M10.500 17h4" fill="none"/>'),cook:sv('<path d="M9 23v-7c-5 0-5-8 .5-7.500C10.500 3.500 17.500 3.500 18.500 8.500 24 8 24 16 19 16v7Z"/><path d="M9 20h10" fill="none"/>'),
  serve:sv('<path d="M4 20h20l-2 3H6Z"/><path d="M6 19c0-11 16-11 16 0Z"/><path d="M14 10.500V8" fill="none"/><circle cx="14" cy="7" r="1.500"/>'),clear:sv('<circle cx="14" cy="14" r="10"/><circle cx="14" cy="14" r="5.500" fill="#e9dcc0"/><path d="M12 13l3 2M15 12.500l1 1" fill="none"/>'),wash:sv('<circle cx="11" cy="16" r="7.500" fill="#a8e4f6"/><circle cx="19.500" cy="10" r="4.500" fill="#d8f6ff"/><circle cx="20" cy="20" r="2.500" fill="#d8f6ff"/>'),
  calm:sv('<path d="M14 24C2 16 4 6 9.500 6 12 6 14 9 14 9s2-3 4.500-3C24 6 26 16 14 24Z" fill="#ff8a9a"/>'),cashier:sv('<path d="M4 14h20v10H4Z"/><path d="M8 5h12v5H8Z" fill="#a8e4f6"/><path d="M7 14l1-4h12l1 4" /><path d="M4 19h20M12.500 21.500h3" fill="none"/>'),star:'<svg viewBox="0 0 28 28" aria-hidden="true"><path d="m14 3 3.300 7 7.700 1-5.700 5.300 1.500 7.700L14 20.200 7.200 24l1.500-7.700L3 11l7.700-1Z" fill="currentColor" stroke="#14112b" stroke-width="2" stroke-linejoin="round"/></svg>'};
-IC.waiter=IC.serve;IC.dish=IC.wash;
+IC.till=IC.cashier;IC.waiter=IC.serve;IC.dish=IC.wash;
 const SAY={greet:['A guest','Say hello'],order:['A guest','Take the order'],calm:['An angry guest','Calm them down'],cook:['','Cook it'],fetch:['','Take one'],give:['','Serve'],serve:['','Take the plate'],clear:['Dirty plate','Clear the table'],wash:['Dirty plates','Wash up']};
 const seatOf=j=>j&&j.for&&j.for.seat;
 const head=(p,h)=>_p.copy(p).addScaledVector(_u.copy(p).normalize(),h).clone();
 /* what there is to do: [{k, p where he stands by, m where the mark is, job, do}] */
 function todo(){const V=RSL.V,L=[],C=RSL.carry;if(!V||!RSL.ready)return L;if(C){const j=C.job;if(C.k==='serve'){const s=seatOf(j);if(s)L.push({k:'serve',p:s.tp,m:head(s.tp,.75),job:j,put:'Serve',id:C.id});}else L.push({k:'wash',p:V.sink.p,m:head(V.sink.p,1.55),job:j,put:'Put them in'});return L;}
+  /* closed, and he has hardly begun: which worktop is the till */{const S=rslSave();if(!S.open&&V.till&&!V.miss.length&&!V.bare&&S.tot.served<10){const o=objs.items.get(V.till.key);if(o)L.push({k:'till',p:V.till.p,m:head(o.getWorldPosition(new THREE.Vector3()),1.35)});}}
   const seen=new Set(),bag={};let src=null;for(const j of V.jobs){if(j.who||j.off||j.k==='seat'||j.k==='thank')continue;const G=j.for,N=G&&G.N;
     if(j.k==='cook'){if(j.step)continue;const id=j.d.id;if(bag[id]==null)bag[id]=PLATES[id]?profile.res[id]||0:0;if(bag[id]>0){const s=seatOf(j);if(s&&N&&N.p.distanceTo(s.p)<1.2){bag[id]--;L.push({k:'give',p:s.tp,m:head(s.tp,.75),job:j,id});}continue;}
       if(j.rd){const q=(src||(src=RSL.srcs())).find(q=>q.c.key===j.rd&&q.F.s.some(x=>x&&x.k===id));if(q&&!seen.has('f'+j.rd+id)){seen.add('f'+j.rd+id);const n=L.filter(o=>o.k==='fetch'&&o.key===j.rd).length;L.push({k:'fetch',p:q.c.p,m:head(q.c.o.getWorldPosition(new THREE.Vector3()),(q.stk?1.3:1.75)+n*.55),job:j,id,key:j.rd,F:q.F,stk:q.stk});}continue;}
@@ -36077,10 +36097,10 @@ const goalp=S=>`<div class="rsM rsQ">${GO.slice().sort((a,b)=>!!(S.goal&&S.goal[
 RSL.tabs=[['diner','Diner'],['report','Report',report],['regs','Regulars',regs],['goals','Goals',goalp]];RSL.tab='diner';RSL.tabClick=(f,a)=>{if(f==='tab'){RSL.tab=a;return true;}if(f==='day'){old=+a;return true;}return false;};
 /* ================= how you get one: quests under the map (12q8), from Doña Meche's licence or the first Food skill on ================= */
 {const ALL=[],S=()=>profile.rst&&profile.rst.nhome||null,V=()=>RSL.on&&here()==='nhome'?RSL.V:null,sv_=()=>S()&&S().tot?S().tot.served:0,lab=()=>!!(S()&&S().lot)||here()==='nhome'&&!!rmLot(),can=()=>!!profile.newHome&&(!!(profile.bolM&&profile.bolM.food&&profile.bolM.food.st>=2)||skillHas('fd1')||lab()),lvN=n=>skillHas('fd'+n);
-const Q=(id,t,s,done,n)=>({id,get at(){return lab()||CREATIVE||profile.bolM&&profile.bolM.food&&profile.bolM.food.st>=2?'nhome':undefined;},t,get s(){return typeof s==='function'?s():s;},on:()=>can()&&!ALL.slice(0,ALL.findIndex(q=>q.id===id)).some(q=>!q.done()),done,...(n?{n}:{})});
-ALL.push(Q('dn1','Start a diner','At home, in build mode: click the floor of a closed room',()=>lab()||sv_()>0),
- Q('dn2','Furnish the diner',()=>V()&&V().miss.length?'Needs '+V().miss.slice(0,3).join(', '):'Worktops, an oven, a washstand, tables and chairs',()=>sv_()>0||!!(V()&&!V().miss.length)),
- Q('dn3','Get something on the menu',()=>lvN(1)?'Food in the fridge, or a dish you cooked':'Skill Food level 1 (K)',()=>sv_()>0||!!(V()&&!V().miss.length&&!V().bare)),
+const Q=(id,t,s,done,n)=>({id,get at(){return lab()||CREATIVE||profile.bolM&&profile.bolM.food&&profile.bolM.food.st>=2||/* a house of his own and a dish he can cook: time for it, before the rocket's next level */!!profile.qHouse&&skillHas('fd1')?'nhome':undefined;},t,get s(){return typeof s==='function'?s():s;},on:()=>can()&&!ALL.slice(0,ALL.findIndex(q=>q.id===id)).some(q=>!q.done()),done,...(n?{n}:{})});
+ALL.push(Q('dn1','Start a diner','B to build · click the floor of a closed room, then Diner',()=>lab()||sv_()>0),
+ Q('dn2','Furnish the diner',()=>V()&&V().miss.length?'B to build · needs '+V().miss.slice(0,3).join(', '):'Worktops, an oven, a washstand, tables and chairs',()=>sv_()>0||!!(V()&&!V().miss.length)),
+ Q('dn3','Get something on the menu',()=>lvN(1)?'All it takes for a dish, in your bag or the diner\u2019s fridge':'Skill Food level 1 (K)',()=>sv_()>0||!!(V()&&!V().miss.length&&!V().bare)),
  Q('dn4','Open the diner','Right click at the till',()=>sv_()>0||!!(S()&&S().open&&V()&&!V().miss.length)),
  Q('dn5','Serve 10 guests','The marks show what to do',()=>sv_()>=10,()=>[Math.min(10,sv_()),10]),
  Q('dn6','Unlock a worker','At the till',()=>!!(S()&&S().unl>0)));QUESTS.push(...ALL);}
@@ -36262,7 +36282,7 @@ BRR.group=(S,o={})=>{const n=o.n||1+Math.floor(Math.random()*3.2),T=o.T||BRR.fre
   g.p=g.L.reduce((a,u)=>a.add(u.s.tp),new THREE.Vector3()).multiplyScalar(1/n);x.G=x.G||[];x.G.push(g);if(o.on)o.on(g);snd('props-shop-bell',{g:.14,rate:1.25});return g;};
 BRR.dish=S=>{const L=BRR.menu(S);return L[Math.floor(Math.random()*L.length)];};
 /* what's on the card grows with him */BRR.menu=S=>['bolon_queso','patacones','mora','encebollado','bolon_mixto','cafe','ceviche','humita','seco','empanadas','tigrillo','colada','bolon_chich','helado'].slice(0,Math.min(14,5+S.lv*2+(S.ev?1:0)));
-const pose=(u,p)=>{if(u.c)u.c.pose=p;};BRR.pose=pose;
+/* they all sit: a pose for standing would put them on their feet on the chair */const SITP={talk:'chat',laugh:'cheer',note:'menu',look:'call'},pose=(u,p)=>{if(u.c)u.c.pose=PSEAT.has(p)?p:SITP[p]||'sit';};BRR.pose=pose;
 BRR.off=(S,g,mood)=>{if(g.st==='out')return;g.st='out';g.t=0;for(const u of g.L){u.mo=mood;u.N.mood=mood;if(u.c)u.c.wait=0;}};
 BRR.tick=(S,dt,t)=>{const x=S.x,v=V();x.G=x.G||[];x.dishes=x.dishes||[];for(const g of x.G){g.t+=dt;if(g.st==='come'&&(g.L.every(u=>u.sat&&u.c&&u.c.k>.9)||g.t>26)){g.st='order';g.t=0;for(const u of g.L)pose(u,'menu');}
     if(g.st==='order'||g.st==='wait'){const k=g.t/g.pat;g.mood=Math.max(0,1-k);if(!(g.pt>t)){g.pt=t+3+Math.random()*3;for(const u of g.L)if(!u.h){u.N.mood=k<.4?.3:k<.7?-.2:-.8;pose(u,g.st==='order'?(k>.6?'call':Math.random()<.6?'menu':'chat'):k<.4?(Math.random()<.5?'chat':'sit'):k<.7?'drum':'call');}}if(k>=1){BRC.bad(S,{p:up(g.p,1),t:'They left'});snd('bol-squawk2',{g:.12});for(const u of g.L)for(const d of x.dishes)if(d.gu===u)d.gu=null;BRR.off(S,g,-1);BRR.dirty(S,g);}}
@@ -36329,7 +36349,7 @@ BRC.def({id:'waiter',at:'food',n:'Waiter',ic:IC.tray,lv:0,secs:200,goal:34,start
     else if(q.b){const g=q.b,h=g.happy*(1-.5*Math.min(1,g.t/g.pat)),T=g.L.reduce((a,u)=>a+rsRow(v,u.d).price,0);BRC.good(S,{p:up(g.p,1),q:.6+.4*h,t:'¡Gracias!',tip:Math.round(T*(.5+1.3*h)*(g.L[0].reg?1.8:1)*(g.ev?1.6:1))});BRR.dirty(S,g);BRR.off(S,g,.3+h*.6);snd('ck-clink',{g:.4});}
     else if(q.d){const g=q.d;x.dirty+=g.dirt;g.dirt=0;for(const u of g.L)if(u.h){u.h.free();u.h=null;}BRR.hands('tub');BRC.good(S,{p:up(g.p,.9),q:.8,t:'Clean'});snd('foley-glass-slide',{g:.45,rate:.8});}
     else if(q.c){const g=q.c;g.chat=0;const L=TALK[Math.floor(Math.random()*TALK.length)];pose(g.L[0],'talk');BRC.ask(S,{N:g.L[0].N,n:g.L[0].reg?g.L[0].reg.n:'Guest',q:L[0],a:L[1]},k=>{if(k<0)return;if(k>.5){BRC.good(S,{p:up(g.L[0].N.p,1.2),q:k,t:'Ha!',tip:8*k});g.happy=Math.min(1,(g.happy||.5)+.25);for(const u of g.L)pose(u,'laugh');}else{g.happy=(g.happy||.5)*.7;S.run=0;}});}},
-  tick(S,dt,t){const x=S.x,v=V();x.nx-=dt;x.ch-=dt;const act=x.G.filter(g=>g.st!=='out').length,mx=Math.min(6,2+Math.floor(S.lv*.6)+Math.floor(S.t/70)+(S.ev?1:0));if(x.nx<=0&&act<mx&&S.left>28){const e=S.ev&&BRC.E[S.ev],reg=!e&&Math.random()<.4&&BREG.filter(r=>!x.G.some(g=>g.L[0].reg===r));const g=BRR.group(S,{...(reg&&reg.length?{reg:reg[Math.floor(Math.random()*reg.length)],n:1+(Math.random()<.4?1:0)}:{}),...(e&&e.group?e.group(S):{})});x.nx=g?(act?9:3)/S.hard+Math.random()*5:2;}
+  tick(S,dt,t){const x=S.x,v=V();x.nx-=dt;x.ch-=dt;const act=x.G.filter(g=>g.st!=='out').length,mx=Math.min(6,2+Math.floor(S.lv*.6)+Math.floor(S.t/70)+(S.ev?1:0));if(x.nx<=0&&act<mx&&S.left>28){const e=S.ev&&BRC.E[S.ev],reg=!e&&Math.random()<.4&&BREG.filter(r=>!x.G.some(g=>g.L[0].reg===r));const g=BRR.group(S,{...(reg&&reg.length?{reg:reg[Math.floor(Math.random()*reg.length)],n:1+(Math.random()<.4?1:0)}:{}),...(e&&e.group?e.group(S):{})});x.nx=g?(act?9:S.t<8?.6:3)/S.hard+Math.random()*(S.t<8?1:5):2;}
     BRR.tick(S,dt,t);/* balance: three plates and more don't like sharp corners */const f=fp.f,l=x.f0||(x.f0=f.clone()),a=Math.acos(Math.min(1,l.dot(f)))/Math.max(dt,.001);l.copy(f);const n=x.tr.length;x.w=Math.max(0,x.w+dt*(n>2?Math.max(0,Math.min(6,a)-1.4)*.42*(n-2)/(1+S.sk*.22)-.55:-1));if(RSB_ME.tray&&n>2&&x.w>.2)RSB_ME.f.applyAxisAngle(fp.p,.1*Math.sin(t*22)*x.w);
     if(x.w>=1){x.w=.2;const d=x.tr.pop();x.sel=0;d.h.free();d.h=null;d.on=0;d.t=S.t+6;BRC.bad(S,{t:'Crash!'});snd('lum-glass',{g:.4});if(!x.tr.length)BRR.hands(null);}},
   end(S){for(const d of S.x.tr)if(d.h)d.h.free();S.x.tr=[];BRR.end(S);}});
@@ -36436,7 +36456,7 @@ const EV=(o)=>BRC.event({at:'food',...o});
 EV({id:'rush',n:'Rush hour',ic:IC.rush,lv:0,pay:1.35,hard:1.3,for:['waiter','cook','dish']});
 const team=[0xf6c23a,0x2f5fb8];EV({id:'team',n:'Football team',ic:IC.team,lv:1,pay:1.5,hard:1.2,for:['waiter','cook'],dish:S=>Math.random()<.65?'bolon_mixto':'patacones',group:S=>S.x.gn%3===2?{}:{n:4,pat:54,ev:'team',dish:i=>i===3?'mora':'bolon_mixto',dress:N=>{N.cols[1]=team[0];N.cols[2]=team[1];N.fl=0;N.hat=0;N.str=0;N.kid=0;}}});
 EV({id:'wedding',n:'Wedding',ic:IC.wed,lv:2,pay:1.7,hard:1.2,for:['waiter','lead'],group:S=>{const w=S.x.wd=S.x.wd||['ceviche','seco','bolon_queso'][Math.floor(Math.random()*3)],first=!S.x.wg;S.x.wg=1;return{n:4,pat:66,ev:'wedding',dish:i=>first&&i<2?'helado':i<3?w:'mora',dress:(N,i)=>{N.kid=0;if(first&&i===0){N.cols[1]=0xffffff;N.cols[2]=0xffffff;}else N.cols[1]=[0x1c1c2a,0xc86a9a,0x2f6f6a,0x8a3f9a][i%4];}};}});
-EV({id:'critic',n:'A critic in disguise',ic:IC.crit,lv:2,pay:1.6,hard:1.1,for:['waiter','lead'],start(S){S.x.ct=rnd(22,50);},group:S=>S.t>S.x.ct&&!S.x.cg?{n:1,pat:70,on:g=>{S.x.cg=g;}}:{},tick(S,dt,t){const g=S.x.cg;if(g&&(g.st==='wait'||g.st==='eat'||g.st==='order')){S.x.cn=(S.x.cn||0)+dt;if(S.x.cn%7<2.6)for(const u of g.L)if(u.c&&u.c.pose!=='eat')u.c.pose='note';}if(g&&g.happy&&!S.x.ch1){S.x.ch1=g.happy;}},
+EV({id:'critic',n:'A critic in disguise',ic:IC.crit,lv:2,pay:1.6,hard:1.1,for:['waiter','lead'],start(S){S.x.ct=rnd(22,50);},group:S=>S.t>S.x.ct&&!S.x.cg?{n:1,pat:70,on:g=>{S.x.cg=g;}}:{},tick(S,dt,t){const g=S.x.cg;if(g&&(g.st==='wait'||g.st==='eat'||g.st==='order')){S.x.cn=(S.x.cn||0)+dt;if(S.x.cn%7<2.6)for(const u of g.L)if(u.c&&u.c.pose!=='eat')BRR.pose(u,'note');}if(g&&g.happy&&!S.x.ch1){S.x.ch1=g.happy;}},
   end(S){const h=S.x.ch1||0;if(!S.x.cg)return;const n=Math.max(1,Math.round(h*5));S.news=(S.news||[]).concat([[h>.55?'“I came hungry and left humming.”':'“There was a table. I remember that.”',`${n} of 5 stars`]]);if(h>.55){const c=Math.round(120*(1+S.lv*.5)*h);S.tips+=c;}}});
 EV({id:'cut',n:'Power cut',ic:IC.cut,lv:1,pay:1.5,hard:1.05,for:['cook','waiter'],start(S){S.x.cuts=[28,95,150];},tick(S,dt){const x=S.x;if(!x.dark&&x.cuts.length&&S.t>x.cuts[0]){x.cuts.shift();x.dark=1;snd('mechanical-switch-heavy',{g:.6,rate:.7});BRC.float(null,'Lights out!','bad');}let e=$('brcDark');if(!e){e=document.createElement('div');e.id='brcDark';document.body.appendChild(e);}e.classList.toggle('on',!!x.dark);},
   marks:S=>S.x.dark&&!S.vb?[{ev:1,p:V().sink.p,m:up(V().sink.p,1.7),r:2.5,t:'Fuse box',a:'Put the lights back on',ic:IC.rush,edge:1,c:'#ff9a5c'}]:[],use(S){BRC.verb(S,{k:'stop',n:3,t:'Fuses',snd:'mechanical-latch-heavy',zone:.17},q=>{if(q<.35){BRC.float(null,'Bzzt!','bad');snd('lum-hiss',{g:.4});return;}S.x.dark=0;snd('mechanical-switch-heavy',{g:.6});BRC.good(S,{q,t:'Light!',tip:10});});},end(){const e=$('brcDark');if(e)e.classList.remove('on');}});
@@ -36505,6 +36525,77 @@ PW.goal('bolon',[L('job','Find a job','The board by your rocket',()=>!!BRC.S().s
  L('cook','Learn a recipe','Cook the same dish well, 4 times',()=>sum()>0,15,500),L('sp','Work a special shift','Yellow on the board',()=>!!BRC.S().sp,15,500),L('all','Work for all five owners','A licence from each',()=>lic()>=5,30,1000,{n:()=>[lic(),5]}),L('five','Get 5 stars five times','',()=>PW.n('bolon','five')>=5,40,2000,{n:()=>[PW.n('bolon','five'),5]}),L('rec','Learn ten recipes','In the kitchen',()=>sum()>=10,80,5000,{n:()=>[sum(),10]}),L('boss','Finish La Gran Sartén','A piece with every rank',()=>BRC.rank()>=10,0,0,{n:()=>[BRC.rank(),10]}),L('fire','Light the fire','At La Gran Sartén',()=>(BRC.S().fi||0)>0,0,0)]);}
 /* what the levels bring */
 for(const[a,l,t]of[['food',1,'3 plates on the tray'],['food',4,'Special shifts pay 40% more'],['food',5,'Doña Meche\'s right hand']])BRC.perk({at:a,lv:l,t});
+}
+/* ---------- something happens every evening (13n5j2) ----------
+   An ordinary shift at the restaurant (not the special ones of the board, 13n5j) brings one surprise from the second shift on: BSU.L[id]={n,for:[shifts],lv, start(S,e), tick(S,e,dt), marks(S,e), use(S,e,m), end(S,e)}, e = its own state (e.done = over).
+   The one he has seen least often comes next (BRC.S().sur[id] = how often, only counted when it's over), so ten shifts are ten different evenings. BSU.next='id' (tests) = that one, at once.
+   A mark of a surprise carries sur:1; the shift itself never sees it. The birthday cake is on his tray: S.x.cake stops the waiter from taking plates (13n5h asks for nothing, the marks are filtered here). */
+var BSU={L:{},next:null};
+{
+const V=()=>BOL.rst,snd=BRC.snd,up=(p,h)=>p.clone().addScaledVector(p.clone().normalize(),h),rnd=(a,b)=>a+Math.random()*(b-a),any=L=>L[Math.floor(Math.random()*L.length)],me=()=>fp.p.clone().multiplyScalar(R+(fp.y||0)),IC=BRR.IC;
+const sv=s=>`<svg viewBox="0 0 28 28" aria-hidden="true"><g fill="#fff7e4" stroke="#14112b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${s}</g></svg>`,
+ IK={cake:sv('<path d="M4 24V15h20v9Z"/><path d="M4 18c3 3 5-1 7 1s4-1 6 0 4 1 7-1" fill="none"/><path d="M14 15V9"/><path d="M14 9c-3-2 0-3.500 0-6 0 2.500 3 4 0 6Z" fill="#ffc83a"/>'),match:sv('<path d="M5 24L17 11" stroke-width="3.500"/><path d="M19 12c-5-1-3-6 0-9 0 3 5 3 4 7-.5 1.700-2 2.500-4 2Z" fill="#ff9a5c"/>'),kid:sv('<circle cx="14" cy="13" r="8"/><path d="M10.500 12h.1M17.500 12h.1" stroke-width="3"/><path d="M10.500 16c2 2.500 5 2.500 7 0M12 5c0-3 4-3 4 0" fill="none"/>'),cloth:sv('<path d="M3 9h22"/><path d="M5 9v11l3-2 3 2 3-2 3 2 3-2 3 2V9Z"/>'),hen:sv('<path d="M5 15c0 6 4 9 9 9s9-4 9-10c-3 2-6 1-8-2l-1-6c0-3-6-3-6 1 0 3-3 4-3 8Z"/><path d="M8 7l-4 2 4 1" fill="#ffc83a"/><path d="M11 3c0-2 3-2 3 .5" fill="#ff6a5a"/>'),door:sv('<path d="M7 25V4h14v21"/><path d="M4 25h20M17 15h.1" stroke-width="2.500"/>'),ring:sv('<circle cx="14" cy="17" r="7.500" fill="none" stroke-width="3.500"/><path d="M10 6h8l-4 5Z" fill="#8fd4f2"/>')};BSU.IK=IK;
+const say=(who,s)=>toast(`${who}: “${s}”`,true,4200),drop=N=>{const i=PPL.L.indexOf(N);if(i>=0)PPL.L.splice(i,1);},done=(S,e,o)=>{e.done=1;const s=BRC.S();s.sur=s.sur||{};s.sur[e.id]=(s.sur[e.id]||0)+1;if(o){BRC.good(S,o);S.news=(S.news||[]).concat([[BSU.L[e.id].n,o.w||'']]);}};
+/* ---- a birthday: the kitchen sends a cake with a candle. Run, and the candle goes out ---- */
+const NOTE=[[7,1],[7,.5],[9,1.5],[7,1.5],[12,1.5],[11,3],[7,1],[7,.5],[9,1.5],[7,1.5],[14,1.5],[12,3]];let CK=null;
+function cake(){if(CK)return CK;const G=new THREE.Group(),b=bolProp(K=>{K.lathe([[.01,0],[.105,0],[.11,.012],[.11,.075],[.10,.09],[.01,.09]],28,cS(0xf6e2b8),{cap:0});K.lathe([[.111,.060],[.116,.072],[.106,.094],[.01,.098]],28,cS(0xf07a9a),{cap:0});for(let i=0;i<8;i++)K.ball(Math.cos(i*.785)*.082,.104,Math.sin(i*.785)*.082,.013,.012,.013,cS(i%2?0xd8302a:0xfff7e4),{seg:9});K.tube([[0,.095,0],[0,.185,0]],.009,8,cS(0x8fd4f2));}),f=bolProp(K=>K.lathe([[.001,0],[.013,.014],[.010,.030],[.001,.052]],10,cN(0xffb03a),{cap:0}));f.position.y=.19;G.add(b,f);G.visible=false;bolG().add(G);return CK={G,f};}
+const put=(p,f)=>{const c=cake(),u=p.clone().normalize(),z=f.clone().addScaledVector(u,-f.dot(u)).normalize();c.G.position.copy(p);c.G.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(u.clone().cross(z),u,z));c.G.visible=true;};
+BSU.L.bday={n:'A birthday',for:['waiter','lead'],lv:0,
+ can:S=>(S.x.G||[]).find(g=>(g.st==='eat'||g.st==='wait'&&g.t<g.pat*.4)&&g.L.every(u=>u.sat)&&!g.ev),
+ start(S,e){e.g=this.can(S);e.u=e.g.L[e.g.L.length-1];e.st='hatch';e.lit=1;e.out=0;e.q=V().slots.length-1;snd('props-shop-bell',{g:.4,rate:.8});say(e.u.reg?e.u.reg.n:'Guest','Psst! It\'s a birthday at our table!');},
+ tick(S,e,dt){const x=S.x,c=cake(),v=V(),t=(e.T=(e.T||0)+dt);if(e.st!=='sing'&&(e.g.st==='out'||!x.G.includes(e.g))){if(e.st==='carry')BRR.hands(null);x.cake=0;c.G.visible=false;e.done=1;return;}if(e.st!=='sing'&&(e.g.st==='bill'||e.g.st==='eat'))e.g.t=Math.min(e.g.t,e.g.st==='eat'?(e.g.eT||13)*.75:e.g.pat*.3);
+  c.f.visible=!!e.lit;c.f.scale.set(1,1+.16*Math.sin(t*19),1);c.f.rotation.z=.12*Math.sin(t*11);
+  if(e.st==='hatch')put(v.hatch.put[v.hatch.put.length-1],v.hatch.f);
+  else if(e.st==='carry'){const[p,f]=rsbHand(RSB_ME);put(up(p,.035),f);const m=me(),sp=e.lp?m.distanceTo(e.lp)/Math.max(dt,.001):0;e.lp=m;e.w=Math.max(0,Math.min(1,(e.w||0)+dt*(sp>3.7?2.6:-1.5)));if(e.lit){c.f.rotation.z+=e.w*.9;c.f.scale.y*=1-e.w*.5;if(e.w>=1){e.lit=0;e.out++;snd('lum-hiss',{g:.25,rate:1.6});BRC.float(null,'The candle went out','bad');}}}
+  else if(e.st==='sing'){put(e.at,e.u.s.f);if(e.n<NOTE.length&&t>=e.nt){const[k,l]=NOTE[e.n++];e.nt=t+l*.27;snd('pno-c4',{g:.30,rate:Math.pow(2,k/12)});snd('pno-c3',{g:.16,rate:Math.pow(2,(e.n<7?0:5)/12)});}if(t>e.t0+5.6&&e.lit){e.lit=0;snd('whoosh-fast-soft',{g:.3});snd('bol-cheer',{g:.4});for(const g of x.G)for(const u of g.L)if(u.sat)BRR.pose(u,'laugh');}if(t>e.t0+8){c.G.visible=false;e.done=1;}}},
+ marks(S,e){const x=S.x,v=V(),o={sur:1,edge:1,c:'#ffb0d0',ic:IK.cake};if(e.st==='hatch')return x.dirty||x.tr&&x.tr.length?[{...o,p:v.hatch.p,m:up(v.hatch.put[v.hatch.put.length-1],.45),t:'Birthday cake'}]:[{...o,p:v.hatch.p,m:up(v.hatch.put[v.hatch.put.length-1],.45),r:3,t:'Birthday cake',a:'Take'}];
+  if(e.st==='carry')return e.lit?[{...o,p:e.u.N.p,h:.95,big:1,r:2.4,t:'Birthday',a:'Bring the cake'}]:[{...o,p:v.hatch.p,h:1.2,r:3,t:'Matches',a:'Light the candle',ic:IK.match}];return[];},
+ use(S,e){const x=S.x;if(e.st==='hatch'){e.st='carry';x.cake=1;BRR.hands('tray');RSB_ME.carry=[];e.lp=null;e.w=0;snd('foley-glass-slide',{g:.35});}else if(!e.lit){e.lit=1;e.w=0;snd('ck-knob',{g:.4,rate:1.3});}
+  else{const u=e.u;e.st='sing';x.cake=0;e.at=u.s.tp.clone();const c=e.g.L.reduce((a,u)=>a.add(u.s.tp),new THREE.Vector3()).multiplyScalar(1/e.g.L.length);if(e.g.L.length>1)e.at.copy(c.setLength(u.s.tp.length()));else e.at.addScaledVector(u.s.f.clone().normalize(),.24);BRR.hands(null);e.t0=e.T;e.nt=e.T+.2;e.n=0;for(const g of x.G)for(const w of g.L)if(w.sat){BRR.pose(w,'cheer');w.N.mood=.9;if(g.st==='wait'||g.st==='order')g.t*=.45;}done(S,e,{q:e.out?.7:1,n:2,p:up(u.N.p,1.2),t:'¡Feliz cumpleaños!',tip:e.out?16:30,w:e.out?'':'The candle never went out'});e.done=0;}},
+ end(S,e){if(e.st==='carry')BRR.hands(null);S.x.cake=0;if(CK)CK.G.visible=false;}};
+/* ---- a child under a table: the mother is at the door, a giggle is somewhere ---- */
+BSU.L.kid={n:'Hide and seek',for:['waiter','lead'],lv:0,can:()=>true,
+ start(S,e){const v=V(),T=Object.values(v.T).filter(T=>(T.s[0].t|0)<10).map(T=>({T,p:T.s.reduce((a,s)=>a.add(s.tp),new THREE.Vector3()).multiplyScalar(1/T.s.length),y:T.s[0].p.length()})).map(o=>({...o,p:o.p.setLength(o.y)})).sort((a,b)=>b.p.distanceTo(v.door.p)-a.p.distanceTo(v.door.p));e.L=T;e.k=any(T.slice(0,Math.max(2,Math.ceil(T.length*.7))));e.st='ask';e.nm=any(['Nico','Lola','Tomás','Vale']);
+  const inn=v.door.f.clone().negate(),at={at:'food',p:v.door.p.clone().addScaledVector(inn,1.7),f:inn.clone()};at.p.setLength(v.door.p.length());
+  const M=e.M=BRR.look({kid:0,fem:1}),N=e.N=BRR.look({kid:1});for(const P of[M,N]){P.y=v.door.p.length()-BOL_R;P.f.copy(inn);}M.p.copy(v.door.p);N.p.copy(e.k.p);N.y=e.k.y-BOL_R;
+  M.g=(function*(){yield{go:at};while(!e.fd)yield{wait:1.6,pose:any(['look','call'])==='look'?'look':'think',f:inn};while(!e.home)yield{wait:.4,pose:'wave',f:inn};yield{wait:1.4,pose:'laugh'};yield{go:v.door};yield{wait:.1};M.gone=1;})();
+  N.g=(function*(){while(!e.fd)yield{wait:.4,pose:'duck'};yield{wait:.9,pose:'cheer'};yield{go:{at:'food',p:at.p.clone().addScaledVector(inn,.7).setLength(at.p.length()),f:v.door.f}};e.home=1;yield{wait:1.5,pose:'laugh'};yield{go:v.door};yield{wait:.1};N.gone=1;})();snd('props-shop-bell',{g:.3});},
+ tick(S,e,dt){const d=e.N.p.distanceTo(me());e.gt=(e.gt==null?1:e.gt)-dt;if(!e.fd&&e.gt<0){e.gt=rnd(2.6,4.2);const g=Math.max(0,1-d/9);if(g>.05)snd('bol-laugh2',{g:.5*g*g,rate:1.75,dur:.9});if(d<4.2&&e.st==='seek')BRC.float(up(e.k.p,.9),'Hihi!');}for(const N of[e.M,e.N])if(N.gone)drop(N);if(e.M.gone&&e.N.gone)e.done=1;},
+ marks(S,e){const o={sur:1,c:'#ffb0d0'};if(e.st==='ask')return[{...o,p:e.M.p,h:1.25,r:2.6,edge:1,t:'A mother',a:'Listen',ic:IK.kid}];if(e.st!=='seek')return[];return e.L.map((q,i)=>({...o,p:q.p,h:.62,r:2,far:3.2,t:'Tablecloth',a:e['n'+i]?null:'Look under it',ic:IK.cloth,hide:!!e['n'+i],k:i}));},
+ use(S,e,m){if(e.st==='ask'){e.st='seek';say('A mother',`${e.nm} is playing hide and seek. Nobody else is playing.`);return;}const q=e.L[m.k];if(q!==e.k){e['n'+m.k]=1;snd('foley-fabric-slide',{g:.4});BRC.float(up(q.p,.8),any(['Crumbs','A shoe','Chewing gum','Just legs']));return;}e.st='found';e.fd=1;snd('foley-fabric-slide',{g:.5});snd('bol-laugh2',{g:.5,rate:1.6});done(S,e,{q:1,n:2,p:up(e.N.p,1),t:'Found you!',tip:24});e.done=0;},
+ end(S,e){drop(e.M);drop(e.N);}};
+/* ---- a hen in the dining room: it runs away from whoever shoos it, so go round it and drive it to the door ---- */
+BSU.L.hen={n:'A hen in the room',for:['waiter','lead'],lv:1,can:()=>true,
+ start(S,e){const v=V();e.g=CRK.henMake(null);e.g.remove(e.g.children[1],e.g.children[1]);e.A=e.g.userData.an;e.A.roam=.02;e.g.remove(...e.g.children.slice(1));bolG().add(e.g);const[x,z]=bolXZ('food',v.door.p.clone().normalize());Object.assign(e,{x,z,h:0,D:[x,z],way:[],w:0,n:0,fl:9});this.to(e,...bolXZ('food',any(Object.values(v.T).filter(T=>(T.s[0].t|0)<10)).s[0].p.clone().normalize()));snd('lum-rooster',{g:.3,rate:1.25});BRC.float(up(v.door.p,1),'Who let the hen in?','gold');},
+ to(e,x,z){const w=navWay(NAV.food,e.x,e.z,x,z);if(w){e.way=w;return true;}return false;},
+ ok(x,z){const G=NAV.food,k=navK(G,x,z);return k>=0&&G.ok[k];},
+ tick(S,e,dt){const G=NAV.food,A=e.A;e.w-=dt;e.fl=Math.max(0,(e.fl||0)-dt);if(e.way.length){const[x,z]=e.way[0],dx=x-e.x,dz=z-e.z,d=Math.hypot(dx,dz),v=(e.fl?3.1:.8)*dt;if(d<v+.03)e.way.shift();else{e.x+=dx/d*v;e.z+=dz/d*v;let a=Math.atan2(dx,dz)-e.h;a=Math.atan2(Math.sin(a),Math.cos(a));e.h+=a*Math.min(1,dt*10);}if(e.fl)A.joy=.5;else if(A.mode!=='step'){A.mode='step';A.tm=1;A.mt=0;}A.ph+=dt*(e.fl?4:1.6);A.w=1;if(!e.way.length){e.w=rnd(2,5);if(e.st!=='out'){e.fl=0;e.inn=1;}}}
+   else if(e.st==='out'){e.done=1;e.g.removeFromParent();return;}else if(e.w<0){const T=any(Object.values(V().T).filter(T=>(T.s[0].t|0)<10));this.to(e,...bolXZ('food',T.s[0].p.clone().normalize()));e.w=4;}
+  const k=navFree(G,e.x,e.z),d=bolP('food',e.x,e.z),y=k>=0?G.y[k]:.16;e.y=e.y==null?y:e.y+(y-e.y)*Math.min(1,dt*8);e.p=d.clone().multiplyScalar(BOL_R+e.y);const F=bolFrame('food'),f=F.z.clone().multiplyScalar(Math.cos(e.h)).addScaledVector(F.x,Math.sin(e.h));f.addScaledVector(d,-f.dot(d)).normalize();e.g.position.copy(e.p);e.g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(d.clone().cross(f),d,f));A.h=0;A.x=A.z=0;e.g.userData.anim();
+  e.ct=(e.ct||0)-dt;if(e.ct<0){e.ct=rnd(3,7);const q=hearK(e.p,11);if(q>.05)snd('an-peep',{g:.35*q,rate:.55});}},
+ marks(S,e){if(e.st==='out'||!e.p)return[];return[{sur:1,p:e.p,h:.62,r:2.6,edge:1,c:'#ffb0d0',t:'Hen',a:e.fl>.25||!e.inn?null:'Shoo!',ic:IK.hen},{sur:1,p:V().door.p,h:1.5,edge:1,far:30,ic:IK.door,c:'#8fe08a'}];},
+ use(S,e){const m=bolXZ('food',fp.p),a0=Math.atan2(e.x-m[0],e.z-m[1]);e.n++;e.fl=1.1;snd('bol-squawk',{g:.35,rate:1.35});snd('whoosh-fast-soft',{g:.3});const D=e.D;if(Math.hypot(D[0]-e.x,D[1]-e.z)<3.2&&Math.abs(Math.atan2(Math.sin(Math.atan2(D[0]-e.x,D[1]-e.z)-a0),Math.cos(Math.atan2(D[0]-e.x,D[1]-e.z)-a0)))<1.2){e.st='out';e.fl=9;this.to(e,...bolXZ('food',V().door.p.clone().addScaledVector(V().door.f,3).normalize()));done(S,e,{q:Math.max(.6,1-e.n*.05),n:2,p:up(e.p,.8),t:'¡Olé!',tip:26,w:`Out after ${e.n} shoo${e.n>1?'s':''}`});e.done=0;return;}
+  for(const l of[3.6,2.6,1.6])for(const b of[0,.35,-.35,.8,-.8,1.4,-1.4]){const x=e.x+Math.sin(a0+b)*l,z=e.z+Math.cos(a0+b)*l;if(this.ok(x,z)&&this.to(e,x,z))return;}this.to(e,e.x+Math.sin(a0+3.1)*3,e.z+Math.cos(a0+3.1)*3);},
+ end(S,e){if(e.g)e.g.removeFromParent();}};
+/* ---- a ring in the sink: whose face is the longest? ---- */
+BSU.L.ring={n:'A ring in the sink',for:['dish'],lv:0,at:[2,4],can:()=>true,
+ start(S,e){S.x.G=S.x.G||[];e.L=[];const not=[];for(let i=0;i<3;i++){const g=BRR.group(S,{n:1,pat:1e6,not});if(g){not.push(g.T);g.chat=0;e.L.push(g);}}e.i=Math.floor(Math.random()*e.L.length);e.rk=0;if(!e.L.length)e.done=1;},
+ tick(S,e,dt){const x=S.x;e.T=(e.T||0)+dt;BRR.tick(S,dt,S.t);for(const g of x.G)if(g.st==='order'||g.st==='sur'){g.st='sur';if(!(g.nt>e.T)){g.nt=e.T+3;const u=g.L[0],sad=g===e.L[e.i]&&!e.ok;u.N.mood=sad?-.9:.6;BRR.pose(u,sad?any(['drum','call']):any(['eat','chat','menu']));}}
+  if(!e.st&&x.no>=8&&x.st==='go'){e.st='find';snd('ck-clink',{g:.5,rate:1.7});BRC.float(null,'A ring!','gold');say('You','There was a ring between the forks. Somebody must be missing it.');}if(e.ok&&!x.G.length)e.done=1;},
+ marks(S,e){if(e.st!=='find'||S.x.st!=='go')return[];return e.L.filter(g=>g.st==='sur'&&!g.no).map(g=>({sur:1,p:g.L[0].N.p,h:1,r:2.5,edge:1,t:'Guest',a:'Is this yours?',ic:IK.ring,c:'#ffb0d0',g}));},
+ use(S,e,m){const g=m.g;if(g===e.L[e.i]){e.ok=1;e.st='ok';const t=e.L.some(g=>g.no)?.7:1;done(S,e,{q:t,n:4,p:up(g.p,1),t:'My ring!',tip:28*t,w:t===1?'The right one at once':''});e.done=0;snd('bol-cheer',{g:.25});for(const g of e.L)BRR.off(S,g,1);}else{g.no=1;BRC.float(up(g.L[0].N.p,1.2),any(['Too small','I wish!','Mine has a bolón on it']));snd('bol-laugh1',{g:.25});}},
+ end(){}};
+/* ---- the lights go out ---- the special shift's own (13n5j), once */
+BSU.L.cut={n:'A power cut',for:['cook','waiter'],lv:1,can:()=>true,start(S){BRC.E.cut.start(S);S.x.cuts=[0];},tick(S,e,dt){const w=S.x.dark;BRC.E.cut.tick(S,dt);if(e.was&&!S.x.dark)done(S,e);e.was=S.x.dark||w;},marks:S=>BRC.E.cut.marks(S).map(m=>({...m,sur:1})),use(S,e,m){BRC.E.cut.use(S,m);},end(){BRC.E.cut.end();}};
+/* ---- which, and when ---- */
+const pickS=S=>{const s=BRC.S().sur||{},L=Object.entries(BSU.L).filter(([k,d])=>d.for.includes(S.id)&&d.lv<=S.lv);if(BSU.next&&BSU.L[BSU.next])return BSU.next;L.sort((a,b)=>(s[a[0]]||0)-(s[b[0]]||0)||Math.random()-.5);return L.length?L[0][0]:null;};
+const run=(S,f,...a)=>{const e=S.su;if(!e||e.done)return;try{return BSU.L[e.id][f](S,e,...a);}catch(x){e.done=1;console.error(x);try{BSU.L[e.id].end(S,e);}catch(y){}}};
+for(const id of['waiter','cook','dish','lead']){const D=BRC.D[id];if(!D)continue;const{start:s0,tick:t0,marks:m0,use:u0,end:e0}=D;
+ D.start=function(S){s0.call(this,S);const n=Object.values(BRC.S().n||{}).reduce((a,b)=>a+b,0);S.sn=!S.ev&&(n>0||BSU.next)?pickS(S):null;if(S.sn){const q=BSU.L[S.sn].at||[38,85];S.sa=BSU.next?2:rnd(...q);}};
+ D.tick=function(S,dt,t){t0.call(this,S,dt,t);if(S.sn&&!S.su&&S.t>S.sa&&S.left>45&&!S.ask&&!S.vb&&BSU.L[S.sn].can(S)){S.su={id:S.sn};try{BSU.L[S.sn].start(S,S.su);}catch(x){S.su.done=1;console.error(x);}}run(S,'tick',dt);if(S.su&&S.su.done&&!S.su.off){S.su.off=1;BSU.L[S.su.id].end(S,S.su);}};
+ D.marks=function(S){const M=m0.call(this,S);return(S.x.cake?M.filter(m=>!m.a||m.d&&m.d.o||id==='lead'):M).concat(run(S,'marks')||[]);};
+ D.use=function(S,m){if(m.sur)run(S,'use',m);else u0.call(this,S,m);};
+ D.end=function(S){if(S.su&&!S.su.off){S.su.off=1;try{BSU.L[S.su.id].end(S,S.su);}catch(x){console.error(x);}}e0.call(this,S);};}
 }
 /* ---------- what Bolon teaches you for your own diner (13n5k) ----------
    Recipes: a dish plated well four times in a cook's shift (13n5i: PW.S('bolon').rcp[dish]) can be cooked and sold at home. HOM[dish] = the plate of his own it becomes. Six of them are plates only Bolon teaches (their rows in PLATES are here, their recipe has `learn` in place of a Food skill);
@@ -49296,7 +49387,7 @@ vec3 carBump(vec3 n,float h){vec3 p=-vViewPosition,X=dFdx(p),Y=dFdy(p),a=cross(Y
 `;
 const paint=`/* what's painted on it: rgb already times how much of it covers. uC2: the second colour and what is painted (1 all above the chrome strip, 2 the picture uDc, 3 the picture and a number on the doors) */
 uniform sampler2D uDc;uniform vec4 uC2;
-float carBelt(vec3 p){float z=clamp(p.z,-1.45,.5),y=.878813+z*(-.028659+z*(-.009679+z*(.006914-z*.002444))),x=abs(p.x);return y+.30*smoothstep(.415,.52,p.z)+(.115*smoothstep(.68,.50,x))*smoothstep(-1.10,-1.24,p.z);}
+float carBelt(vec3 p){float z=clamp(p.z,-1.45,.5),y=.878813+z*(-.028659+z*(-.009679+z*(.006914-z*.002444))),x=abs(p.x);return y+.30*smoothstep(.415,.52,p.z)+(.115*smoothstep(.76,.36,x))*smoothstep(-.96,-1.36,p.z);}
 vec4 carArt(vec3 X,vec3 Y){if(uC2.w<1.5){float a=clamp((vOp.y-carBelt(vOp))/(fwidth(vOp.y)+fwidth(vOp.z)*.12+1e-5)+.5,0.,1.);return vec4(uC2.rgb*a,a);}
  vec4 c;if(vRM.z>.5){vec2 k=vec2(1./4.096,.6348/1.30);c=textureGrad(uDc,(vOp.zy-vec2(-2.10,.20))*k+vec2(0.,.3652),X.zy*k,Y.zy*k);}
  else{/* from above: along the car the way is z and how far it goes down */float s=clamp((vOp.z+.36)*4.,-1.,1.);vec2 k=vec2(1./6.144,.3652/1.24);c=textureGrad(uDc,vec2(vOp.z+s*(1.467-vOp.y)+3.10,vOp.x+.62)*k,vec2(X.z-s*X.y,X.x)*k,vec2(Y.z-s*Y.y,Y.x)*k);}
@@ -66038,7 +66129,7 @@ const show=()=>{const Q=CAR.on,o=Q.o;quat(o.quaternion,U,F);o.position.copy(U).m
  fp.p.copy(U);fp.f.copy(F);fp.y=CAR.y;fp.vy=0;fp.gnd=CAR.y;fp.wr=null;fp.roll=null;fp.kick=null;fp.swim=false;};
 const CAR_K=2;/* the dial's numbers: a small planet's 15 m/s feels like more */
 /* ---- in and out ---- */
-carNear=()=>{if(!fp||fp.inRocket||fp.board||fp.swim||fp.dive||flight||fp.sit)return null;let b=null,bd=1.35;const me=_a.copy(fp.p).multiplyScalar(R+(fp.y||0)+.7);for(const[k,o]of objs.items){const r=state.items[k];if(!isCar(r)||r.bp)continue;if(o.position.distanceToSquared(me)>16)continue;const q=_b.copy(me).sub(o.position).applyQuaternion(_q.copy(o.quaternion).invert()),x=cl(q.x,-.72,.72),z=cl(q.z,-1.95,1.8),d=Math.hypot(q.x-x,q.z-z);if(d>=bd)continue;
+carNear=()=>{if(!fp||fp.inRocket||fp.board||fp.swim||fp.dive||flight||fp.sit)return null;let b=null,bd=1.35;const me=_a.copy(fp.p).multiplyScalar(R+(fp.y||0)+.7);for(const[k,o]of objs.items){const r=state.items[k];if(!isCar(r)||r.bp||!o.userData.car?.real/* its model is still on the way */)continue;if(o.position.distanceToSquared(me)>16)continue;const q=_b.copy(me).sub(o.position).applyQuaternion(_q.copy(o.quaternion).invert()),x=cl(q.x,-.72,.72),z=cl(q.z,-1.95,1.8),d=Math.hypot(q.x-x,q.z-z);if(d>=bd)continue;
   const l=_c.set(-q.x,0,cl(q.z,-1.2,.9)-q.z).applyQuaternion(o.quaternion);if(l.dot(fp.f)<l.length()*.15&&d>.3)continue;bd=d;b=k;}return b;};
 carEnter=key=>{const rec=state.items[key],o=objs.items.get(key);if(!isCar(rec)||!o||CAR.on||!fp)return false;const C=o.userData.car;if(!C)return false;
  const q=_b.copy(fp.p).multiplyScalar(R+(fp.y||0)).sub(o.position).applyQuaternion(_q.copy(o.quaternion).invert());if(CAR.fall)CAR.fallEnd();CAR.me=key;CAR.on={key,rec,o,C,ph:'in',side:q.x<0?'r':'l',t:0};
@@ -66562,7 +66653,6 @@ const dress=(m,C,glass)=>{const b=m.onBeforeCompile,k=m.customProgramCacheKey;m.
 #include <normal_fragment_begin>`);
   if(sh.fragmentShader===f0&&!window._cdE){window._cdE=1;console.error('car life: its shader has changed');}};
  m.customProgramCacheKey=()=>k.call(m)+(glass?'r':'d');m.needsUpdate=true;};
-const DRESSED=new Set();
 const fit=(g,C)=>{if(!C.real||C.dirtOn)return;let n=0;const E=C.lod;for(const o of g.children)if(o.isMesh&&(o.name==='car'||o.name==='car_glass')&&o.material.onBeforeCompile){dress(o.material,C,o.name==='car_glass');n++;}if(n)C.dirtOn=1;};
 {const m0=carModel;carModel=function(look){const g=m0(look),C=g.userData.car;if(!C)return g;C.dirt=new THREE.Vector3();C.drops=new THREE.Vector4();const s0=C.set;C.set=o=>{s0(o);if(!C.dirtOn)fit(g,C);};fit(g,C);return g;};}
 const isCar=r=>!!r&&r.type==='beetle',look=(o,r)=>{const C=o&&o.userData.car;if(C&&C.dirt)C.dirt.set(r.dt?r.dt[0]:0,r.dt?r.dt[1]:0,C.dirt.z);};
@@ -66874,7 +66964,7 @@ const show=(k0,o,r,near)=>{const u=o.userData,L=slotsOf(r),st=styLook(ITEM_BY[r.
 const place=(o,r)=>{const c=WPN.cam(),I=_m.copy(o.matrixWorld).invert(),a=_o.copy(c.o).applyMatrix4(I),d=_d.copy(c.d).transformDirection(I),sz=r.sz||1,z=(r.type==='wpnrack'?.07:0)*sz;if(Math.abs(d.z)<.05)return-1;const t=(z-a.z)/d.z;if(t<0)return-1;const x=(a.x+d.x*t)/sz,y=(a.y+d.y*t)/sz,L=slotsOf(r);let b=-1,bd=1e9;
  if(r.type==='wpnrack'){if(Math.abs(x)>.95||Math.abs(y-RH)>.85)return-1;L.forEach((S,i)=>{const q=Math.abs(y-S.p[1]);if(q<bd){bd=q;b=i;}});}else{if(Math.abs(x)>.85||y<-.1||y>1.9)return-1;L.forEach((S,i)=>{const q=Math.abs(x-S.p[0]+(S.r||0)*(y-S.p[1]));if(q<bd){bd=q;b=i;}});}return b;};
 const tick=dt=>{made=0;WPH.near=null;if(fp&&fp.inRocket)return;if((tk-=dt)<0){tk=.5;REC.clear();SEEN.clear();for(const k in state.items){const r=state.items[k];if(T.includes(r.type)){REC.set(k,r);for(const i in r.wp||{})if(!SEEN.has(r.wp[i]))SEEN.set(r.wp[i],k+'|'+i);}}}if(!REC.size)return;
- const me=fp?_a.copy(fp.p).multiplyScalar(R+(fp.y||0)+.9):_a.copy(camera.position);let bd=2.9;for(const k of REC.keys()){const r=state.items[k],o=objs.items.get(k);if(!r||!o||r.bp)continue;const d=_b.set(0,r.type==='wpnrack'?RH:.7,0).applyMatrix4(o.matrixWorld).distanceTo(me);if(d<45){show(k,o,r,d<9);if(o.userData.wpG)o.userData.wpG.visible=true;}else if(o.userData.wpG)o.userData.wpG.visible=false;
+ const me=fp?_a.copy(fp.p).multiplyScalar(R+(fp.y||0)+.9):_a.copy(camera.position);let bd=2.9;for(const k of REC.keys()){const r=state.items[k],o=objs.items.get(k);if(!r||!o||r.bp||!T.includes(r.type)/* another thing already stands there */)continue;const d=_b.set(0,r.type==='wpnrack'?RH:.7,0).applyMatrix4(o.matrixWorld).distanceTo(me);if(d<45){show(k,o,r,d<9);if(o.userData.wpG)o.userData.wpG.visible=true;}else if(o.userData.wpG)o.userData.wpG.visible=false;
   if(fp&&d<bd&&!mousePanel()){const i=place(o,r);if(i>=0){bd=d;WPH.near={k,r,i,o};}}}};
 const shown=(k,r,i)=>{const id=r.wp&&r.wp[i];return id&&ok(id)&&owned(id)&&first(k,i,id)?id:null;};
 /* what a right click would do here: [text, hang this, take that] */
@@ -67126,17 +67216,21 @@ phuTick=dt=>{joltTick(dt);if(PHU.calm){const C=PHU.calm;C.calm-=dt;if(C.calm<0||
    Some things answer to standing beside them (jukebox, first-aid kit, telephone, weapon rack, car...). When the crosshair (or the pointer, in the raised view) is on another
    thing that can be used, or on a door, that one wins: `useAim()` = {key,type,door} of what is looked at within 3.3 m and can be used, or null. A new thing that answers to being near:
    put its function in the list below. The signs of things that had none are here too: seats and the jukebox (end of the file). */
-var useAim;
+var useAim,useSmall;
 {/* how near those have to be */const RN={jukebox:1.8,swisskit:2.6,lucauld:1.9,mdrillbox:2,phone:1.8},_uP=new THREE.Vector3(),_uQ=new THREE.Vector3();let at=-9,last=null;const usable=(r,k)=>{const d=ITEM_BY[r.type];if(!d||r.bp)return false;
   return!!(NEED_USE[r.type]||stySeat(r)||r.type==='chair'||r.type==='sofa2'||(LAMP_AUTO.has(r.type)&&ROOM.lamps.has(k))||FR_BOX[r.type]||kcOfType(r.type)||['phone','jukebox','swisskit','lucauld','beetle','gcabinet','telescope','wreck','dnalab','mdrillbox','wpnrack','wpnstand'].includes(r.type)||d.grow&&growP(r,d.grow)>=1);};
  useAim=(fresh=0)=>{const n=useAim.f;if(!fresh&&n-at<5)return last;at=n;last=null;if(!fp||fp.inRocket)return null;const f0=ray.far;ray.far=Math.min(f0,LOTCAM.on?9:8);
   try{aimCenter();const o=pickObj([groups.walls,groups.items],3.3);if(o){if(o.userData.kind==='doors')last={key:o.userData.key,door:1};else{const k=o.userData.key,r=o.userData.kind==='walls'?null:state.items[k];if(r&&usable(r,k)&&!(RN[r.type]&&o.getWorldPosition(_uP).distanceTo(_uQ.copy(fp.p).multiplyScalar(R+(fp.y||0)))>RN[r.type]))last={key:k,type:r.type};}}}finally{ray.far=f0;}return last;};
  useAim.f=0;/* counts frames (pokeTick) */
  /* f: a function that finds the nearest one (its key) */
- const give=f=>function(...a){const k=f.apply(this,a);if(!k||!fp||fp.inRocket)return k;const A=useAim(),key=typeof k==='string'?k:k.key;if(!A||A.key===key)return k;return typeof k==='string'&&!A.door&&state.items[k]?.type===A.type?A.key:null;};
- jbNear=give(jbNear);swissNear=give(swissNear);drillBoxNear=give(drillBoxNear);boardNear=give(boardNear);cauldNear=give(cauldNear);phuNear=give(phuNear);carNear=give(carNear);
+ const give=f=>function(...a){if(fp&&fp.sit)return null;/* sitting: a right click gets him up, whatever stands beside him */const k=f.apply(this,a);if(!k||!fp||fp.inRocket)return k;const A=useAim(),key=typeof k==='string'?k:k.key;if(!A||A.key===key)return k;return typeof k==='string'&&!A.door&&state.items[k]?.type===A.type?A.key:null;};
+ jbNear=give(jbNear);swissNear=give(swissNear);drillBoxNear=give(drillBoxNear);boardNear=give(boardNear);cauldNear=give(cauldNear);phuNear=give(phuNear);carNear=give(carNear);{const f0=facNear;facNear=function(){return fp&&fp.sit?null:f0();};}
  /* these keep what is near in a variable of their own */
  const hold=fn=>{const A=fp&&!fp.inRocket&&(GHM.near||WPH.near)?useAim(1):null,g=GHM.near,w=WPH.near;if(A){if(g&&A.key!==g)GHM.near=null;if(w&&A.key!==w.k)WPH.near=null;}try{return fn();}finally{if(A){if(g&&!GHM.near)GHM.near=g;if(w&&!WPH.near)WPH.near=w;}}};
+ /* the small panels of things (fridge, lab, kit...): the other menus don't open on top of them, Tab goes round their buttons, Esc always closes the brew book (it lost Esc when a button in it was redrawn) */
+ const SMALL=['frPan','labPan','swissKit','facPanel','brew','sleepBox'],up=id=>{const e=$(id);return!!e&&!e.hidden&&getComputedStyle(e).display!=='none';};useSmall=()=>!!scope||SMALL.some(up);
+ addEventListener('keydown',e=>{const c=e.code;if(!/^(Tab|Escape|Key[IKJMPFBE])$/.test(c)||!fp||!useSmall())return;if(c==='Escape'||c==='KeyE'){if(up('brew')){e.preventDefault();e.stopImmediatePropagation();brewClose();}return;}if(!$('pins').hidden||!$('inv').hidden)return;if(scope&&c==='Tab')e.preventDefault();e.stopImmediatePropagation();},true);
+ /* Space gets him up from a seat too */addEventListener('keydown',e=>{if(e.code!=='Space'||e.repeat||!fp||!fp.sit||fp.hs||fp.inRocket||dlg||mousePanel()||fp.sit.bed||fp.sit.bath||fp.sit.wc||!fp.sit.key||/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''))return;e.preventDefault();e.stopImmediatePropagation();fpInteract('key');},true);
  const f0=fpInteract;fpInteract=function(how){if(how==='click')return f0(how);at=-9;return hold(()=>f0(how));};
  const rc=t=>`<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${t}</span></div>`,name=k=>{const r=state.items[k],d=ITEM_BY[r.type],S=r.lk&&d.sty?.by[r.lk.s];return esc((S||d).name);};
  const seat=()=>{if(fp.sit||fp.hs||fp.board||fp.swim||fp.inRocket||dlg)return null;const A=useAim(),r=A&&A.type&&state.items[A.key];return r&&(stySeat(r)||r.type==='chair'||r.type==='sofa2')&&sofaSeatAt()?A.key:null;};
