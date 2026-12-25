@@ -302,7 +302,7 @@ const tick=dt=>{WPN.t+=dt;KK.t+=dt;WPN.idleT+=dt;WPN.next=Math.max(0,WPN.next-dt
       else{
         if(h0&&t0<h0.t0-.02&&A.t>=h0.t0-.02&&!A.w0){A.w0=1;if(!(W.sound&&W.sound('whoosh',A)))WPN.whoosh(W,h0);}
         if(at.step&&h0){const e=h0.t0+.02,k0=EZ.io(cl(t0/e,0,1)),k1=EZ.io(cl(A.t/e,0,1));if(k1>k0){let m=at.step*(k1-k0);/* never into who he's hitting */look();WPN.chest(_a);const f=faceDir(A,_e);for(const E of ENEMIES){const[y,d]=yawOf(E,A);if(Math.abs(wrap(y-A.face/D))<40&&d-(E.r||.5)<.55){m=0;break;}}if(m>0)WPN.step(m,f);}}
-        if(at.move){const[a,b,m]=at.move,k0=EZ.io(cl((t0-a)/(b-a),0,1)),k1=EZ.io(cl((A.t-a)/(b-a),0,1));if(k1>k0)WPN.step(m*(k1-k0),faceDir(A,_e));}
+        if(at.move){const[a,b,m]=at.move,k0=EZ.io(cl((t0-a)/(b-a),0,1)),k1=EZ.io(cl((A.t-a)/(b-a),0,1));if(k1>k0){let q=m*(k1-k0);/* he doesn't run past somebody close before the blow has begun */if(h0&&m>0&&!A.n&&A.t<(h0.on??h0.t0)){look();WPN.chest(_a);for(const E of ENEMIES){if(E.nof)continue;const[y,d,h]=yawOf(E,A);if(Math.abs(wrap(y-A.face/D))<40&&Math.abs(h)<(E.r||.5)+1.15&&d-(E.r||.5)<.45){q=0;break;}}}if(q)WPN.step(q,faceDir(A,_e));}}
         if(at.at)for(;A.ei<at.at.length&&A.t>=at.at[A.ei][0];){if(!at.hit&&at.at[A.ei][0]>.08)askBoss(A);at.at[A.ei++][1](A);}
         if(W.chargeAt&&t0<W.chargeAt&&A.t>=W.chargeAt&&SWH.on&&W.heavy&&/^c\d/.test(A.kind)&&can()&&airH()<.12){/* slow ones: still held when it's drawn back = it stays up there and gathers strength */WPN.hold=.12;WPN.start('charge');return;}
         if(WPN.A===A)sweep(A,t0,A.t);
@@ -313,8 +313,10 @@ const tick=dt=>{WPN.t+=dt;KK.t+=dt;WPN.idleT+=dt;WPN.next=Math.max(0,WPN.next-dt
 {const s0=spearUpdate;spearUpdate=function(dt){try{tick(dt);}catch(e){if(!WPN.err){WPN.err=e;console.error(e);}}return s0(dt);};}
 
 /* ================= in the bag, on the bench ================= */
+/* damage to one enemy of the held (full), the running and the jumping stroke, measured (tools/weapons/dummy.js WPLAY): for the crafting menu, so you know they're there */
+const ALSO={ksword:[8.1,4.5,4.5],daggers:[6.5,2.1,1.4],claymore:[12.3,6.2,6.7],flamberge:[10.9,6.8,6.5],estoc:[11.4,3.8,3],katana:[7.7,3.6,3.8],nodachi:[12.7,7.6,7.8],oniblade:[8.3,2.9,3.7],daisho:[10.1,3.5,3.5],scythe:[21.5,7.8,8.1],poleaxe:[17.2,6.4,6.2],mace:[10.2,5.1,5.1],bhammer:[25.4,13.9,19.6],gloves:[7.4,3.6,3],knuckles:[14.6,4.7,4.7],cbat:[11,3.6,4.5],pencil:[5.9,2.5,3.4],nunchucks:[8.2,1.8,2.9],mangual:[17,9.6,15],whip:[6,7,6],taser:[15.6,3,5.6],kunai:[11.9,3.1,3.9],shuriken:[8.8,4.4,1.7]};
 WPN.add=(id,W)=>{const nw=!WPN.W[id];W.id=id;WPN.W[id]=W;if(!nw)return W;WPN.ids=Object.keys(WPN.W);ICON[id]=`<img class="icf" src="${ASSET.uri('ic_'+id)}" alt="" draggable="false">`;if(!INV.find(x=>x[0]===id))INV.push([id,W.n]);HOT_ORDER.push(id);HOT_TOOLS.add(id);profile.res[id]=profile.res[id]||0;RESN[id]=W.n.toLowerCase();ITEM_WORTH[id]=W.worth||200;
-  if(W.need)RECIPES.push({id,name:W.n,need:W.need,one:W.many?0:1,quick:1,sec:'weapons',from:W.from,n:W.many});CRAFT_STAT[id]=()=>{const w=WPN.W[id],n=x=>+x.toFixed(1);return w.stats?w.stats():[n(w.dmg)+' damage',n(w.rate)+' a second',n(w.reach)+' m reach'];};return W;};
+  if(W.need)RECIPES.push({id,name:W.n,need:W.need,one:W.many?0:1,quick:1,sec:'weapons',from:W.from,n:W.many});CRAFT_STAT[id]=()=>{const w=WPN.W[id],n=x=>+x.toFixed(1);return w.stats?w.stats():[n(w.dmg)+' damage',n(w.rate)+' a second',n(w.reach)+' m reach',...(ALSO[id]||[]).map((q,i)=>q?['Held ','Running ','Jumping '][i]+q:'').filter(Boolean)];};return W;};
 CRAFT_SECS.splice(1,0,['weapons','Weapons','#ff8f6b','<path d="M23.500 4.500 12 16M23.500 4.500l-1 5L11.500 20 8 16.500 18.500 5.500Z"/><path d="m6.500 13.500 8 8M8.500 19.500 4.500 23.500" fill="none"/>']);
 {const l0=craftLocked;craftLocked=function(c){return c.sec==='weapons'&&c.from&&!been(c.from)||l0(c);};const t0=craftSkillTxt;craftSkillTxt=function(c){return c.sec==='weapons'&&c.from?'Land on '+(c.from==='sparta'?'the War Zone':'The Maze')+' first':t0(c);};}
 /* the ready-made tab bar gets its button too (12v4 draws it before this file) */
