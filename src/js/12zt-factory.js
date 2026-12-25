@@ -108,7 +108,7 @@ function facPanel(){let el=$('facPanel');if(!el){el=document.createElement('div'
       else if(p&&M){if(p.dataset.p==='-')delete M.rec.pr;else M.rec.pr=+p.dataset.p;try{commit();}catch(e){}sfx('pick');facOpen(M);}
       else if(e.target.closest('[data-take]')&&M){const n=(M.R.q||[]).length;for(const t of M.R.q||[])facBack(t,1);M.R.q=[];facKeep();saveProfile();try{renderInv();}catch(e){}if(n){toast(`${n} thing${n>1?'s':''} into your inventory`,true);sfx('pick');}facOpen(M);}
       else if(e.target.closest('[data-x]'))facClose();});
-    el.addEventListener('change',e=>{const M=FAC.open,s=e.target.closest('select[data-i]');if(!M||!s)return;const f=[...(M.rec.fl||['any','any','any'])];f[+s.dataset.i]=s.value;M.rec.fl=f;try{commit();}catch(e){}});}return el;}
+    el.addEventListener('change',e=>{const M=FAC.open,s=e.target.closest('select[data-i],select[data-kp]');if(!M||!s)return;if(s.dataset.kp){if(+s.value)M.rec.kp=+s.value;else delete M.rec.kp;try{commit();}catch(e){}return;}const f=[...(M.rec.fl||['any','any','any'])];f[+s.dataset.i]=s.value;M.rec.fl=f;try{commit();}catch(e){}});}return el;}
 function facOpen(N){try{document.exitPointerLock();}catch(e){}const el=facPanel();FAC.open=N;const R=N.R,X='<button data-x="1" class="x">Close</button>',name=ITEM_BY[N.rec.type].name;
   if(FAC_KINDS[N.kind]?.open)return FAC_KINDS[N.kind].open(N,el);
   if(FAC_HOOK[N.kind]?.open)return FAC_HOOK[N.kind].open(N,el);
@@ -118,9 +118,11 @@ function facOpen(N){try{document.exitPointerLock();}catch(e){}const el=facPanel(
   else if(N.kind==='buf'){const q=R.q||[],c={};for(const t of q)c[t]=(c[t]||0)+1;el.innerHTML=`<h3>${name} · ${q.length} of ${FAC_BUF}</h3><div class="fbar"><i style="width:${q.length/FAC_BUF*100}%"></i></div><div class="fcq">${Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`<span title="${FAC_GOODS[t].n}">${ICON[t]||''}<b>${n}</b></span>`).join('')||'<small>Nothing in it yet</small>'}</div>${q.length?'<button data-take="1" class="x">Take it all</button> ':''}${X}`;}
   else if(N.kind==='smart')el.innerHTML=`<h3>${name}</h3>`+[['Left',0],['Ahead',1],['Right',2]].map(([n,i])=>`<label class="fcr"><span>${n}</span><select data-i="${i}">${smartOpts((N.rec.fl||[])[i]||'any')}</select></label>`).join('')+X;
   else if(N.kind==='merge')el.innerHTML=`<h3>${name}</h3>`+[['-','In turn'],[2,'Left first'],[0,'From behind first'],[1,'Right first']].map(([i,n])=>`<button data-p="${i}" class="${(N.rec.pr??'-')===i?'on':''}">${n}</button>`).join('')+X;
-  else{const cur=N.rec.res||'stone',ks=Object.keys(FAC_GOODS);
+  else{const cur=N.rec.res||'stone',ks=facPick(cur);
     el.innerHTML=`<h3>${name}</h3>`+(N.fed?'<p>A belt brings it things, so it loads those.</p>':'')+
-      ks.map(k=>`<button data-f="${k}" class="${k===cur?'on':''}"><span class="fi">${ICON[k]||''}</span><b>${FAC_GOODS[k].n}</b>${CREATIVE?'':`<small>you have ${fmt(profile.res[k]||0)}</small>`}</button>`).join('')+X;}
+      ks.map(k=>`<button data-f="${k}" class="${k===cur?'on':''}"><span class="fi">${ICON[k]||''}</span><b>${FAC_GOODS[k].n}</b>${CREATIVE?'':`<small>you have ${fmt(profile.res[k]||0)}</small>`}</button>`).join('')+(CREATIVE||N.fed?'':`<label class="fcr"><span>Leaves in the bag</span><select data-kp="1">${keepOpts(N.rec.kp)}</select></label>`)+X;}
   el.hidden=false;}
+/* a loader leaves so many of its goods in your bag (rec.kp), for orders and building */
+function keepOpts(v){v=v||0;return[...new Set([0,25,50,100,200,500,v])].sort((a,b)=>a-b).map(n=>`<option value="${n}"${n===v?' selected':''}>${n||'Nothing'}</option>`).join('');}
 function facClose(){const el=$('facPanel');if(el)el.hidden=true;FAC.open=null;canvas.focus();try{lockPointer();}catch(e){}}
 addEventListener('keydown',e=>{if(FAC.open&&(e.code==='Escape'||e.code==='KeyE'||e.code==='Use')){e.preventDefault();e.stopImmediatePropagation();facClose();}},true);

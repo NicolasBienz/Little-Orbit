@@ -148,7 +148,10 @@ function psConfirm(){const P=PSC;if(!P.sel.length||!P.on||P.c)return;psSet(P.sel
   P.page='done';P.dirty=true;P.c=P.t;P.tip=1;psPickHide();try{sample('shimmer-short-soft',{g:.9});}catch(e){}try{canvas.focus();}catch(e){}}
 /* after the landing (or the first crash): a reminder of what you got */
 function psAfterToast(){if(!PSC.tip)return;PSC.tip=0;setTimeout(()=>{try{toast(`${psWhat()}${psStyles().length===1&&!psAll()?' is yours':''} · press K for the skill tree`,true);}catch(e){}},7000);}
-{const f0=playFromTitle;playFromTitle=function(){if(playHold(playFromTitle))return;{const l=$('lostCard');if(l)l.hidden=true;}if(intro&&intro.menu&&!PSC.on&&psNeed()&&intro.rk&&intro.rk.getObjectByName('Hull')){
+/* the cockpit, its bird and the film's asteroid come right after the title (02): Play waits for them, on the title, and says so */
+var PLAY_M=['ck_low','ck_up','roadrunner','asteroid'],playW=0;
+function playWait(){if(PLAY_M.every(n=>MODEL[n])){if(playW){playW=0;saveNote('');}return false;}modelAsk(...PLAY_M);if(!playW){playW=1;const f=()=>{if(playW)PLAY_M.every(n=>MODEL[n])?playFromTitle():setTimeout(f,120);};setTimeout(f,120);setTimeout(()=>{if(playW)saveNote('Getting the rocket ready…');},400);}return true;}
+{const f0=playFromTitle;playFromTitle=function(){if(playHold(playFromTitle))return;if(playWait())return;{const l=$('lostCard');if(l)l.hidden=true;}if(intro&&intro.menu&&!PSC.on&&psNeed()&&intro.rk&&intro.rk.getObjectByName('Hull')){
     $('title').hidden=true;document.body.classList.remove('title');try{tiCredClose();}catch(e){}psCockStart(f0);return;}return f0.apply(this,arguments);};$('tiPlay').onclick=()=>modeGo(false);$('tiCre').onclick=()=>modeGo(true);}
 {const f0=introUpdate;introUpdate=function(dt){if(intro&&intro.cock&&PSC.on)return psCockUpdate(intro,dt);return f0(dt);};}
 {const f0=endIntro;endIntro=function(){if(PSC.on)psCockAbort();const r=f0.apply(this,arguments);psAfterToast();return r;};$('introSkip').onclick=function f(){homeFill();if(modelHold()){setTimeout(()=>intro&&f(),200);return;}endIntro();};}

@@ -30,10 +30,10 @@ SKILL_TREES.push({id:'food',name:'Food',col:'#ff9a5a',nodes:[
   {id:'fd2',name:'Food level 2',cost:1,items:[],icon:'cook2',desc:'You learn to cook ramen, pizza, spaghetti, fondue, pumpkin soup, kebabs and apple pie',got:'You can now cook ramen, pizza, spaghetti, fondue, pumpkin soup, kebabs and apple pie'},
   {id:'fd3',name:'Food level 3',cost:1,items:[],icon:'cook3',desc:'You learn to cook lasagna, sushi, carrot cake, ceviche, churros, banana splits and whole roasted turkey',got:'You can now cook lasagna, sushi, carrot cake, ceviche, churros, banana splits and whole roasted turkey'}]},
  {id:'manage',name:'Management',col:'#5fd08a',between:['fd1','x1'],mix:['food'],pool:'food',nodes:[
-  {id:'k2',name:'Store',cost:1,items:['mgstall'],prevAny:['fd1','x1'],desc:'A market stall that sells fruit: ₵6 every 30 s'},
-  {id:'k3',name:'Restaurant',cost:1,items:['mgdiner'],desc:'A diner counter with stools: serves ₵12 of food every 30 s'},
-  {id:'k4',name:'Hotel',cost:1,items:['mghotel'],desc:'A front desk with a room key for every guest: ₵16 every 30 s'},
-  {id:'k5',name:'Zoo',cost:1,items:['mgzoo'],desc:'A penguin enclosure people pay to see: ₵28 every 30 s'}]});
+  {id:'k2',name:'Store',cost:1,items:['mgstall'],prevAny:['fd1','x1'],get desc(){return`A market stall that sells fruit: ${skEarn('mgstall')}`;}},
+  {id:'k3',name:'Restaurant',cost:1,items:['mgdiner'],get desc(){return`A diner counter with stools: ${skEarn('mgdiner')}`;}},
+  {id:'k4',name:'Hotel',cost:1,items:['mghotel'],get desc(){return`A front desk with a room key for every guest: ${skEarn('mghotel')}`;}},
+  {id:'k5',name:'Zoo',cost:1,items:['mgzoo'],get desc(){return`A penguin enclosure people pay to see: ${skEarn('mgzoo')}`;}}]});
 for(const T of SKILL_TREES.slice(-2)){T.nodes.forEach((n,i)=>{n.tree=T;n.prev=i?T.nodes[i-1].id:null;SKILL_BY[n.id]=n;});}
 BCATS.push(['manage','Management']);BROOMS.manage=[['mgpark','Park',['mgfount','mgpicnic']],['mgbiz','Businesses',['mgstall','mgdiner','mghotel','mgzoo']]];BEMPTY.manage='Unlock Management builds in the skill tree: press K';
 setTimeout(()=>{for(const x of MG_ITEMS)try{iconFor(x);}catch(e){}},0);

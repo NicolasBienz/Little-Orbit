@@ -158,7 +158,9 @@ HSC.cook_use=function(H,t,dt,st,once,T){const K=KCK;if(!K)return{end:()=>hsStop(
   if(H.sk||K.t>=K.end)return{dv,end:()=>kcEnd(H,true)};return{dv};};
 function kcStool(K){const g=new THREE.Group(),h=K.F.sh;supMesh(g,'ckst'+h,q=>{q.b(.32,.024,.20,KC_WL,0,h-.012,0,0,0,0,.010);for(const x of[-1,1])for(const z of[-1,1])q.b(.028,h-.02,.028,KC_WK,x*.130,(h-.02)/2,z*.07,z*-.10,0,x*.10,.008);q.b(.26,.016,.016,KC_WD,0,.055,.07);q.b(.26,.016,.016,KC_WD,0,.055,-.07);});K.G.add(g);return g;}
 /* the one moment it costs and gives */
-function kcPay(H){const K=KCK,c=H.rc;if(!c||!have(c.need)){toast('Something is missing',false);return false;}K.paid=1;needPay(c.need);profile.res[c.id]=(profile.res[c.id]||0)+1;saveProfile();try{renderInv();}catch(e){}return true;}
+/* XP for a dish: more for a higher Food level, a little for every further one of the batch */
+const xpDish=(c,n)=>18+6*+(PLATES[c.id]?.skill||'fd1').slice(2)+3*(n-1);
+function kcPay(H){const K=KCK,c=H.rc;if(!c||!have(c.need)){toast('Something is missing',false);return false;}K.paid=1;needPay(c.need);profile.res[c.id]=(profile.res[c.id]||0)+1;try{xpGain(xpDish(c,1));}catch(e){}saveProfile();try{renderInv();}catch(e){}return true;}
 /* over: back to playing, beside the station */
 function kcEnd(H,ok){const K=KCK,c=H.rc;kcOver();if(!fp||fp.hs!==H)return;const U=H.U;fp.f.copy(hsD(H.o,0,0,-1)).addScaledVector(fp.p,-hsD(H.o,0,0,-1).dot(fp.p)).normalize();if(H.cancel&&!(K&&K.paid)){NEED.back=null;const d=avatar.position.clone().normalize();if(fpBlocked(d,avatar.position.length()-R)<=.02){fp.p.copy(d);fp.y=Math.max(H.y0,avatar.position.length()-R);}else{fp.p.copy(H.p0);fp.y=H.y0;}fp.sit=null;NEED.use=null;}hsLeave(H);if(ok&&K.paid)toast(c.name+' is ready',true);}
 function kcOver(){const K=KCK;KCK=null;kcUnhide();const e=$('ckSkip');if(e)e.hidden=true;if(K)K.kill();}

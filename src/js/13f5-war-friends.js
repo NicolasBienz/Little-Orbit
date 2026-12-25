@@ -15,7 +15,7 @@ function tick(E,dt,near,dc){const C=WZ.C,me=C.me;E.t+=dt;let sp=0;if(E.st==='sho
   if(E.jail){if(me&&E.st==='idle'&&wzDist(me,E.p)<16&&(E.ct=(E.ct||0)-dt)<0){E.ct=rnd(5,3);wzGo(E,'cheer',1.6);if(Math.random()<.5)wzSay(E,pick(['Over here!','The lock! Hit the lock!','They only feed us soup!','Psst! Wet one!']),1);face(E,me,1);}}
   else if(E.push2!=null){sp=E.push2;}
   else if(E.fol!=null&&me){const n=E.fol,to=wzAt(me,fp.f,n?-1.6:1.6,-1.7-.3*n),d=wzDist(E.p,to);if(d>34){E.p.copy(to);E.alt=2;E.fallV=0;}const F=C.out&&!C.ign?foeNear(E.p,20):null;if(d>(F?6:2.2)||E.mvn&&d>.7){E.mvn=1;sp=walk(E,to,d>7?6.6:d>3?4.4:2.2,dt);}else{E.mvn=0;if(F)face(E,F.p,dt);}shootAt(E,F,dt);if(C.vel.length()<.3&&!F&&(E.tk=(E.tk??20)-dt)<0){E.tk=rnd(50,25);wzSay(E,pick(TALK),1);}}
-  else{const F=foeNear(E.p,15);if(E.post&&wzDist(E.p,E.post)>.6)sp=walk(E,E.post,2,dt);else if(F)face(E,F.p,dt);else if(E.ph0)face(E,E.ph0,dt*.4);shootAt(E,F,dt);if(E.act)E.act(E,dt,C);}
+  else{const F=foeNear(E.p,15);if(E.post&&wzDist(E.p,E.post)>.6)sp=walk(E,E.post,2,dt);else if(F)face(E,F.p,dt);else if(E.ph0)face(E,E.ph0,dt*.4);shootAt(E,F,dt);if(E.act){const v=E.act(E,dt,C);if(v>0)sp=v;}}
   E.sp=sp;E.ph+=dt*sp*3.2;if(near)spPose(E,dt,sp);return false;}
 const shootAt=(E,F,dt)=>{E.cool-=dt;if(!F||E.cool>0||E.st!=='idle')return;const l=E.man?wzMenLv(E.man):2;E.cool=rnd(2.4,1.7)-.18*l;wzGo(E,'shoot',.55);face(E,F.p,.2);throwW(E,F);};
 window.wzFriend=o=>{const E=wzMake(o.role||'rec',o.at,o.lv||1,{h:o.h,tick});const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);E.ally=1;E.role=o.role||'rec';E.jail=o.jail;E.man=o.man;E.fol=o.follow;if(o.post&&!o.jail){E.post=E.p.clone();E.ph0=wzAt(E.p,E.h,0,30);}if(o.act)E.act=o.act;return E;};

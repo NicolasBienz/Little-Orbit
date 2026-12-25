@@ -4,10 +4,10 @@
    Everything that shows a tool asks here: your hands (AXE.vm, PICK.vm, toolVM, spearVM: only the model inside is swapped, never the gloves, poses or swings), lhMake (Little's hand, the inventory), the profile page
    (published as `tl`), the Diary (tkDiary), the crafting film (tkCraft: every tool is made as the stone one, rope and all, then turns into the look you wear) and ICON. tkTick runs every frame from spearUpdate. */
 {
-const TOOLS=['axe','pickaxe','hammer','hoe','spear'],LOOKS=[...TOOLS,'hoverboard'];
+const TOOLS=['axe','pickaxe','hammer','hoe','spear'],LOOKS=window.TK_LOOKS=[...TOOLS,'hoverboard']/* and the melee weapons: 13zx-weapons-l0 */;
 /* where the middle of the joint is on each handle: the crafting film looks at y .36 */
 const JOINT={axe:.36,pickaxe:.36,hammer:.348,hoe:.555,spear:.60};
-window.tkOpen=D=>!D.from||been(D.from);
+window.tkOpen=D=>D.open?!!D.open():!D.from||been(D.from);const whereOf=D=>D.why||worldName(D.from);
 window.tkValid=(t,id)=>!!(TGL.T[t]&&LOOKS.includes(t)&&TGL.T[t].some(d=>d.id===id));
 window.tkLook=t=>{const id=profile&&profile.toolLook&&profile.toolLook[t],D=tkOf(t,id);return D?(tkOpen(D)?D.id:TGL.T[t][0].id):null;};
 
@@ -66,7 +66,7 @@ boardMake=function(rec){return tkBoard(rec,force&&force.hoverboard||tkLook('hove
 
 /* ---- pictures: drawn from the model by the Diary's little camera (12t), kept as long as the page is open ---- */
 const PIC={},CLOSE={spear:.60,hoe:.80},VIEW={axe:[.45,-.72],pickaxe:[.35,-.52],hammer:[.50,-.72],hoe:[.75,-.72],spear:[.30,-.80],hoverboard:[.72,0,.62],gear:[.55,0,.42]};
-const snap=(t,id)=>{const[yaw,roll,pitch]=VIEW[t],D=tkOf(t,id),src=t==='hoverboard'?tkModel(t,id,(D.inkW||2.3)*1.2):tkModel(t,id,t==='spear'?2.4:1.7);const cv=diaryShot(src,{yaw,roll,pitch:pitch??.14});if(!cv)return null;const c=document.createElement('canvas');c.width=c.height=160;const x=c.getContext('2d'),k=240*(CLOSE[t]||1);x.imageSmoothingQuality='high';/* long thin ones come closer: the end of the handle runs out of the picture */x.drawImage(cv,248-k,8,k,k,0,0,160,160);return c;};
+const snap=(t,id)=>{const[yaw,roll,pitch]=VIEW[t]||[.35,-.72,.10],D=tkOf(t,id),src=WPN.W[t]?WPL.pic(t,id):t==='hoverboard'?tkModel(t,id,(D.inkW||2.3)*1.2):tkModel(t,id,t==='spear'?2.4:1.7);const cv=diaryShot(src,{yaw,roll,pitch:pitch??.14});if(!cv)return null;const c=document.createElement('canvas');c.width=c.height=160;const x=c.getContext('2d'),k=240*(CLOSE[t]||1);x.imageSmoothingQuality='high';/* long thin ones come closer: the end of the handle runs out of the picture */x.drawImage(cv,248-k,8,k,k,0,0,160,160);return c;};
 window.tkSnap=snap;
 window.tkPic=(t,id)=>{const k=t+':'+id;if(PIC[k]==null){let c=null;try{c=snap(t,id);}catch(e){console.warn('tool picture',k,e);}PIC[k]=c?c.toDataURL('image/webp',.9):'';}return PIC[k];};
 /* one a frame, each filling in its <img data-tk> */
@@ -89,7 +89,7 @@ window.tkSet=(t,id)=>{const D=tkValid(t,id)&&tkOf(t,id);if(!D||!tkOpen(D)||tkLoo
 $('invItemCraft').insertAdjacentHTML('beforebegin','<div id="tkRow" role="radiogroup" aria-label="Style" hidden></div>');
 const row=$('tkRow'),owned=t=>(profile.res[t]||0)>0||t==='hoverboard'&&!!BOARD.ride;
 window.tkLooksRow=()=>{const t=IVP.k,on=!!t&&LOOKS.includes(t)&&owned(t);row.hidden=!on;$('invItem').classList.toggle('tkOn',on);if(!on){row.innerHTML='';return;}const w=tkLook(t);row.style.setProperty('--n',Math.ceil(TGL.T[t].length/2));
-  row.innerHTML=TGL.T[t].map(D=>{const o=tkOpen(D),k=t+':'+D.id;return`<button role="radio" data-look="${D.id}" aria-checked="${D.id===w}" class="${o?'':'no'}" ${o?'':'aria-disabled="true"'} title="${esc(D.name)}${o?'':' · '+esc(worldName(D.from))}" aria-label="${esc(D.name)}${o?'':' ('+esc(worldName(D.from))+')'}"><img data-tk="${k}" src="${want(t,D.id)}" alt="" draggable="false">${o?'':`<small>${esc(worldName(D.from).replace('Intergalactic ',''))}</small>`}</button>`;}).join('');};
+  row.innerHTML=TGL.T[t].map(D=>{const o=tkOpen(D),k=t+':'+D.id;return`<button role="radio" data-look="${D.id}" aria-checked="${D.id===w}" class="${o?'':'no'}" ${o?'':'aria-disabled="true"'} title="${esc(D.name)}${o?'':' · '+esc(whereOf(D))}" aria-label="${esc(D.name)}${o?'':' ('+esc(whereOf(D))+')'}"><img data-tk="${k}" src="${want(t,D.id)}" alt="" draggable="false">${o?'':`<small>${esc(whereOf(D).replace('Intergalactic ',''))}</small>`}</button>`;}).join('');};
 row.addEventListener('click',e=>{const b=e.target.closest('[data-look]'),t=IVP.k;if(!b||!t||b.classList.contains('no'))return;if(!tkSet(t,b.dataset.look))return;sfx('pick');row.querySelectorAll('button').forEach(q=>q.setAttribute('aria-checked',String(q===b)));renderInv();ivpModel(t);});
 {const f0=craftFill;craftFill=function(c){f0(c);const s=c?c.id+owned(c.id)+tkSig():'';if(row.dataset.s!==s||!c){row.dataset.s=s;tkLooksRow();}};}
 const tkSig=()=>IVP.k&&LOOKS.includes(IVP.k)?tkLook(IVP.k)+TGL.T[IVP.k].filter(tkOpen).length:'';

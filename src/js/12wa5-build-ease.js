@@ -57,8 +57,8 @@ const _hsRooms=new Map();
 function roomsKeep(){const G=new Map(),old=new Map(_hsRooms);_hsRooms.clear();for(const[k,w]of Object.entries(state.walls))if(!isFence(w)&&(wallShut(w)||w.d===4)){const q=w.lot+'|'+(w.l||0);G.set(q,(G.get(q)||'')+k+(w.cv||'')+(w.h||'')+';');}roomCache=new Map();
   for(const[q,sg]of G){const[lot,l]=q.split('|'),F=LF.get(lot);if(!F)continue;const sig=sg+F.w+','+F.h,o=old.get(q);if(o&&o.sig===sig){for(const[k,v]of o.L)roomCache.set(k,v);_hsRooms.set(q,o);continue;}
     const t=roomTris(lot,+l),tk='t'+lot+'|'+l,ot=o&&o.L.find(e=>e[0]===tk)?.[1];if(ot&&ot.size===t.size&&[...t].every(x=>ot.has(x)))roomCache.set(tk,ot);const C=curvesAt(lot,+l),E=curveEnds(lot,+l);_hsRooms.set(q,{sig,L:[[tk,roomCache.get(tk)],['c'+q,C],['e'+q,E]]});}}
-function floorSig(f){return JSON.stringify(f)+(overStairs(f)?'s':'')+JSON.stringify(floorHalf(f)||0);}
-function houseRedo(){if(!state||WL.mini||typeof LND==='object'&&LND.defer)return rebuild();DMV=(DMV||0)+1;finishBlueprints();roomsKeep();const M=endMap(),hit=new Set();let n=0;
+function floorSig(f){return JSON.stringify(f)+(overStairs(f)?'s':'')+JSON.stringify(floorHalf(f)||0)+JSON.stringify(midHoles(f)||0);}
+function houseRedo(){if(!state||WL.mini||typeof LND==='object'&&LND.defer)return rebuild();DMV=(DMV||0)+1;WTL=null;finishBlueprints();roomsKeep();const M=endMap(),hit=new Set();let n=0;
   for(const[kind,sig]of[['walls',(r,k)=>wallSig(r,k,M)],['floors',floorSig]]){
     for(const k of[...objs[kind].keys()])if(!state[kind][k]){hit.add(k.split('|')[0]);removeObj(kind,k);n++;}
     for(const[k,r]of Object.entries(state[kind])){if(!LF.has(r.lot))continue;const s=sig(r,k),o=objs[kind].get(k);if(o&&o.userData.hs===s)continue;/* the first time after a full rebuild nothing is marked yet: see houseMark */if(o)removeObj(kind,k);addObj(kind,k,r);const q=objs[kind].get(k);if(q)q.userData.hs=s;hit.add(r.lot);n++;}}
