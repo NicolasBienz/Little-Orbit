@@ -1,0 +1,12 @@
+/* somebody at the keyboard: only key and mouse events. Sees what he does .28 s late, steps back when he winds up, goes in when he's done or open, hits when near. HAND(secs) → log */
+(()=>{const ev=(t,c)=>(document.activeElement||document.body).dispatchEvent(new KeyboardEvent(t,{code:c,key:c.replace(/^(Key|Digit)/,'').toLowerCase(),bubbles:true,cancelable:true}));const K=new Set(),key=(c,on)=>{if(on===K.has(c))return;on?K.add(c):K.delete(c);ev(on?'keydown':'keyup',c);};
+const mouse=t=>{const e=document.pointerLockElement||renderer.domElement;for(const T of['pointer','mouse'])e.dispatchEvent(new (T==='pointer'?PointerEvent:MouseEvent)(T+t,{bubbles:true,cancelable:true,button:0,buttons:t==='down'?1:0,clientX:640,clientY:360,pointerId:1,pointerType:'mouse'}));};window.MOUSE_=mouse;
+let seen=null,cd=0,side='KeyA',T=0;window.HL=[];window.HTR=[];
+window.HAND=(secs,o={})=>{const r=renderer.render;renderer.render=()=>{};const B=BB,dt=1/30;let h0=profile.hp,b0=B.hp;try{for(let i=0;i<secs*30;i++){T+=dt;AIMN();
+ if(VIT.down){HL.push(T.toFixed(1)+' DOWN');break;}if(B.hp<=0&&B.dead){HL.push(T.toFixed(1)+' DEAD');break;}
+ const A=B.A,op=B.isOpen(),d=B.dist(),name=A&&B.st==='act'&&!/taunt|flinch/.test(B.an)?B.an:null;if(name!==(seen&&seen.n)){seen=name?{n:name,t:T}:null;if(Math.random()<.4)side=side==='KeyA'?'KeyD':'KeyA';}
+ const dodge=seen&&T-seen.t>.28&&!op,near=o.wait&&!op?4.6:o.near||2.6;const HRT=!dodge&&MBS.HL&&MBS.HL[0]&&profile.hp<80&&MBS.HL[0].u.angleTo(fp.p)*R<14?MBS.HL[0]:null;if(HRT){AIMP(HRT.u);}const fwd=HRT||!dodge&&d>near,back=dodge&&d<9||!dodge&&d<(o.back||(o.wait&&!op?3.8:1.3));key('KeyW',fwd);key('KeyS',back);key(side,!!dodge);key('ShiftLeft',(dodge||fwd&&d>5)&&(o.run??1)>0);
+ const wv=MBS.WV.some(w=>{const q=w.u.angleTo(fp.p)*R-w.r;const sp=w.v*Math.min(1,.22+(w.t||0)*1.7);return q>0&&(q-.5)/sp<.16;});if(wv&&!(fp.y>.1)){ev('keydown','Space');ev('keyup','Space');}
+ cd-=dt;if((!dodge||o.hold)&&d<near+.9+(o.far||0)&&cd<=0&&(!o.wait||op)){cd=o.cd||.5;mouse('down');if(!o.hold)mouse('up');}
+ if(profile.hp<h0-1)HL.push(T.toFixed(1)+' '+B.an+' -'+(h0-profile.hp).toFixed(0)+'='+profile.hp.toFixed(0));h0=profile.hp;if(o.tr&&A)HTR.push(B.an[0]+B.an[1]+B.at.toFixed(2)+':'+d.toFixed(1)+(dodge?'<':''));STEP(1,dt);}}finally{for(const c of[...K])key(c,false);renderer.render=r;}
+ return JSON.stringify({t:+T.toFixed(1),boss:B.id+' '+B.hp.toFixed(0)+'/'+B.max+' '+B.st+' ph'+B.ph,me:profile.hp.toFixed(0),log:HL.slice(-60).join(', ')});};window.HZ=()=>{HL=[];T=0;seen=null;return 0;};return 1;})()
