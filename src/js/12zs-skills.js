@@ -151,7 +151,7 @@ var SK_ICON_URI={};
 function skTab(T){const c=BCATS.find(b=>b[0]===T.id);return c?c[1]:T.name;}
 /* the pictures (images/*.webp): the professions' badges ps_*, the Exploration skills pk_* (blender/playstyles) */
 function imgUri(n){return ASSET.uri(n);}
-function skIconUri(k){if(SK_ICON_URI[k])return SK_ICON_URI[k];if(/^pk_/.test(k))return SK_ICON_URI[k]=imgUri(k);const b=SK_ICON_SVG[k];if(!b)return null;
+function skIconUri(k){if(SK_ICON_URI[k])return SK_ICON_URI[k];if(/^pk_/.test(k))return imgUri(k);const b=SK_ICON_SVG[k];if(!b)return null;
   return SK_ICON_URI[k]='data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-24 -24 48 48"><g stroke="#14112b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">${b}</g></svg>`);}
 /* ---- the medallion's picture: you, meditating (the skill tree makes you meditate, like the Esc menu: 12x), floating in
    front of the planet of the branch you've put most points into. Your character is drawn live into it: the main renderer
@@ -315,12 +315,12 @@ function skOpen(){if(intro||!profile)return;skillMigrate();const el=skEl();el.hi
 function skClose(){const el=$('skills');if(!el||el.hidden)return;el.hidden=true;const t=$('skTip');if(t)t.hidden=true;canvas.focus();}
 addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;const el=$('skills'),open=el&&!el.hidden;
   if(e.code==='Escape'&&open){e.preventDefault();e.stopImmediatePropagation();skClose();return;}
-  if(e.code==='KeyK'&&!e.ctrlKey&&!e.metaKey&&!intro&&$('title').hidden){e.preventDefault();e.stopImmediatePropagation();open?skClose():skOpen();}},true);
+  if(e.code==='KeyK'&&!e.ctrlKey&&!e.metaKey&&!intro&&$('title').hidden&&(open||!document.body.classList.contains('inrplay')/* on stage in Inkwell K is a note */)){if(!open&&useSmall())return;/* not on top of a thing's small panel (13zy-use-aim) */e.preventDefault();e.stopImmediatePropagation();open?skClose():skOpen();}},true);
 /* the little level badge by the credits */
 function skHud(){let b=$('skHud');if(!b){b=document.createElement('button');b.id='skHud';b.title='Skill tree (K)';b.onclick=()=>skOpen();document.body.appendChild(b);}
   if(!profile)return;xpFix();const{L,into,need}=xpLevel(profile.xp||0),pts=skillPoints(),R=String(L);
   /* the level number, top left (the user wants plain numbers, not Roman numerals); the XP bar sits under the hotbar, as wide as it */
-  const html=`<b>${R}</b>${pts>0?`<em>${pts}</em>`:''}`;if(b.innerHTML!==html)b.innerHTML=html;b.setAttribute('aria-label',`Level ${L}${pts?`, ${pts} skill point${pts>1?'s':''} to spend`:''} · skill tree (K)`);b.hidden=!!intro||!$('title').hidden;
+  const html=`<b>${R}</b>${pts>0?`<em>${pts}</em>`:''}`;if(b.innerHTML!==html)b.innerHTML=html;b.setAttribute('aria-label',`Level ${L}${pts?`, ${pts} skill point${pts>1?'s':''} to spend`:''} · skill tree (K)`);b.hidden=!!intro||!$('title').hidden||!fp&&!!$('dock').getClientRects().length/* not over the build menu's labels */;
   xpBarSync(into/need);}
 function roman(n){n=Math.max(1,Math.floor(n));const T=[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];let r='';for(const[v,c]of T)while(n>=v){r+=c;n-=v;}return r;}
 /* the XP bar stays put under the hotbar's usual place, also while the inventory is open (the user's rule: it doesn't move or

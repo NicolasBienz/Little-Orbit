@@ -5,7 +5,7 @@
    little early or late), read off one small picture (ctYear, CT_YEAR): a wood goes from bare to full to gold to bare and nothing is rebuilt.
    ctG(tree, detail 0 near 1 middle 2 far) = {wood, leaf, ink, core, bloom, heap} geometries, made when first asked for; ctMat(kind, climate, tree) the materials; ctClim = a climate:
    its time of year, wind, snow. Which trees stand where, their detail and everything you can do to them: 12p3. */
-var CTN=5,CTG=[],CTU={},CT_T=null;
+var CTN=5,CTG=[],CTU={uCr:{value:new THREE.Vector4()}},CT_T=null;
 /* ---- the year: rows of numbers against the time of year (0 the first day of spring · .25 summer · .5 autumn · .75 winter) ---- */
 const CT_YEAR={ /* [time, value] ... smoothly joined, and round the year's end */
   count:[[.0,0],[.012,0],[.045,.215],[.075,.225],[.135,1],[.53,1],[.60,.95],[.655,.74],[.70,.40],[.745,.17],[.785,.03],[.81,0],[1,0]],
@@ -138,9 +138,9 @@ vec3 ctSway(vec3 p,float loose){float y=max(p.y,0.),h=y*y*.072,a=CTA.y*6.283,t=u
  if(CTS.w>0.){float st=t-CTS.z;if(st>=0.&&st<4.){float k=CTS.w*exp(-st*2.1);d+=CTS.xy*sin(st*13.)*k*h*.16+vec2(sin(st*31.+p.x*7.),cos(st*29.+p.z*7.))*k*loose*.05;p.y+=sin(st*19.+p.x*5.+p.z*4.)*k*loose*.035;}}
  p.xz+=d;p.y+=sin(t*1.9+a)*uWn*h*.008-dot(d,d)*.35/max(y,.4);return p;}
 `,CT_F=`
-varying float vFd;
-/* swapping one detail for the next: a sieve that lets through more and more of the new one and less of the old. near: leaves right in front of the lens thin out */
-void ctFade(float near){float z=1./gl_FragCoord.w,k=near>0.&&!isOrthographic?clamp((z-near*.4)/(near*.6),0.,1.):1.;if(vFd>.999&&k>.999)return;float b=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));if(vFd>0.?b>vFd*k:(b<=-vFd||b>k))discard;}
+varying float vFd;uniform vec4 uCr;
+/* uCr: a window in front of the car you drive (13zy-car-world): middle and radius in pixels, how far away it is; radius 0 = none. swapping one detail for the next: a sieve that lets through more and more of the new one and less of the old. near: leaves right in front of the lens thin out */
+void ctFade(float near){float z=1./gl_FragCoord.w,k=near>0.&&!isOrthographic?clamp((z-near*.4)/(near*.6),0.,1.):1.;if(uCr.z>0.&&!isOrthographic&&z<uCr.w)k=min(k,max(.10,smoothstep(.55,1.15,length(gl_FragCoord.xy-uCr.xy)/uCr.z)));if(vFd>.999&&k>.999)return;float b=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));if(vFd>0.?b>vFd*k:(b<=-vFd||b>k))discard;}
 `,CT_N=`
 float ctH(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float ctN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(ctH(i),ctH(i+vec3(1,0,0)),f.x),mix(ctH(i+vec3(0,1,0)),ctH(i+vec3(1,1,0)),f.x),f.y),mix(mix(ctH(i+vec3(0,0,1)),ctH(i+vec3(1,0,1)),f.x),mix(ctH(i+vec3(0,1,1)),ctH(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -186,7 +186,7 @@ function ctMat(kind,C,v=0){const key=kind==='wood'||kind==='cut'?kind+v:kind,M=C
   if(dep)m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:leaf?THREE.DoubleSide:THREE.FrontSide});
   else if(ink)m=new THREE.MeshBasicMaterial({color:0x1a0f0c,side:kind==='inkw'?THREE.BackSide:THREE.DoubleSide});
   else m=new THREE.MeshToonMaterial({gradientMap:leaf?CTU.gradL:toonGrad,side:leaf?THREE.DoubleSide:THREE.FrontSide});
-  m.userData.ct=1;m.userData.line=ink?1:0;m.name='tree '+kind;m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uPh:U.uPh,uCT:CTU.uCT,uWn:U.uWn,uSn:U.uSn,uCv:U.uCv,uDr:U.uDr,uYr:CTU.uYr,uA:m.userData.uA||{value:new THREE.Vector4(0,.5,1,0)},uS:m.userData.uS||{value:new THREE.Vector4(0,0,0,0)},uN:m.userData.uN||{value:new THREE.Vector4(0,0,0,0)}});
+  m.userData.ct=1;m.userData.line=ink?1:0;m.name='tree '+kind;m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uPh:U.uPh,uCT:CTU.uCT,uCr:CTU.uCr,uWn:U.uWn,uSn:U.uSn,uCv:U.uCv,uDr:U.uDr,uYr:CTU.uYr,uA:m.userData.uA||{value:new THREE.Vector4(0,.5,1,0)},uS:m.userData.uS||{value:new THREE.Vector4(0,0,0,0)},uN:m.userData.uN||{value:new THREE.Vector4(0,0,0,0)}});
     const put=(k,a,b)=>{if(!s[k].includes(a))console.warn('tree shader: '+kind+' '+a);s[k]=s[k].replace(a,b);};
     if(leaf){put('vertexShader','#include <common>','#include <common>\n'+CT_V+CT_LV);
       put('vertexShader','#include <begin_vertex>',`vec4 lc;float lk;vec3 lo=ctLeaf(position,normal,lc,lk);vec3 transformed=ctLoose>.5?ctSway(ctAt,1.)+lo:ctAt+lo;vLc=lc;vLu=vec3(uv,lk);vFd=min(CTA.z,1.);`);

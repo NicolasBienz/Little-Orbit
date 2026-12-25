@@ -155,13 +155,13 @@ WL.add('wupho',{name:'Padded panels',set:'mod',col:'#b5674a',build(K){const R=ru
 /* ---- a wall that grows ---- */
 WL.add('wmoss',{name:'Living wall',set:'mod',col:'#5d8238',pic:W3('wmoss'),build(K){const R=run(K),st=K.c('#3c4044',{grain:'metal',rough:.5,metal:.5}),cu=K.c('#b8693c',{rough:.35,metal:.8}),M=['#6d9a3c','#86a844','#4c8040','#9fb354','#3f6f42'].map(c=>K.c(c,{grain:'stone',rough:1,gs:2,gk:2.6})),Lf=['#6fa544','#4f8a3c','#8fbf55','#3c7550','#a9c860','#5f9a6a'].map(c=>K.c(c,{rough:.7}));K.pic(0,K.H);const y0=.17,y1=K.H-.07;
   /* cushions that swell out of it, covered with the same picture */
-  R.at(.4,.2,(s,i,r)=>{for(let j=0;j<6;j++){const y=y0+.16+j*.46+.3*(r(j)-.5),x=s+.16*(r(j+9)-.5),q=.085+.10*r(j+18);if(r(j+27)<.62||y+q>y1||y-q<y0-.02||!R.in(x,q))continue;K.put(mossy(r(j+50)*3|0),M[r(j+36)*5|0],x,y,-.012,{sx:q,sy:q*(.8+.3*r(j+45)),sz:.035+q*.22});}});
+  R.at(.4,.2,(s,i,r)=>{for(let j=0;j<6;j++){const y=y0+.16+j*.46+.3*(r(j)-.5),x=s+.16*(r(j+9)-.5),q=.085+.10*r(j+18);if(r(j+27)<.70||y+q>y1||y-q<y0-.02||!R.in(x,q))continue;K.put(mossy(r(j+50)*3|0),M[r(j+36)*5|0],x,y,-.012,{sx:q,sy:q*(.8+.3*r(j+45)),sz:.035+q*.22});}});
   /* ferns, round leaves and ribbons in bunches */
-  R.at(.5,.25,(s,i,r)=>{for(let j=0;j<4;j++){const y=y0+.28+j*.66+.36*(r(j+60)-.5),x=s+.30*(r(j+64)-.5),k=r(j+68);if(r(j+130)<.36||y>y1-.10||!R.in(x,.10))continue;const c=Lf[r(j+72)*6|0],d=Lf[r(j+76)*6|0];
-      if(k<.40){for(let f=0;f<5;f++){const L=.24+.12*r(f+84);K.put(frond(),f&1?c:d,x,y,.030+.004*f,{sx:L*.95,sy:L,sz:L*.8,r:[-.12,0,(f-2)*.72+.3*(r(f+80)-.5)]});}}
-      else if(k<.70){for(let f=0;f<7;f++){const a=(f/7)*6.28+r(f+88),L=.11+.06*r(f+95);K.put(rleaf(),f&1?c:d,x+Math.sin(a)*.018,y+Math.cos(a)*.018,.030+.005*f,{sx:L,sy:L,sz:L*1.1,r:[-.25,0,-a]});}}
-      else if(k<.90){for(let f=0;f<7;f++)K.put(leaf(),f&1?c:d,x+(f-3)*.016,y,.028,{sx:.055,sy:.24+.18*r(f+100),sz:.24,r:[.05,0,Math.PI+(f-3)*.18]});}
-      else{for(let f=0;f<5;f++){const px=x+.16*(r(f+110)-.5),py=y+.16*(r(f+115)-.5),o=K.c(r(j+77)<.5?'#f2b8c6':'#fff0d0',{rough:.8});for(let q=0;q<5;q++)K.put(rleaf(),o,px,py,.066,{sx:.026,sy:.028,sz:.02,r:[0,0,q*1.257]});K.put(dome(6),K.c('#f0b83c'),px,py,.066,{sx:.009,sy:.009,sz:.008});}}}});
+  R.at(.5,.25,(s,i,r)=>{for(let j=0;j<4;j++){const y=y0+.28+j*.66+.36*(r(j+60)-.5),x=s+.30*(r(j+64)-.5),k=r(j+68);if(r(j+130)<.48||y>y1-.10||!R.in(x,.10))continue;const c=Lf[r(j+72)*6|0],d=Lf[r(j+76)*6|0];
+      if(k<.40){for(let f=0;f<4;f++){const L=.24+.12*r(f+84);K.put(frond(),f&1?c:d,x,y,.030+.004*f,{sx:L*.95,sy:L,sz:L*.8,r:[-.12,0,(f-1.5)*.84+.3*(r(f+80)-.5)]});}}
+      else if(k<.70){for(let f=0;f<6;f++){const a=(f/6)*6.28+r(f+88),L=.11+.06*r(f+95);K.put(rleaf(),f&1?c:d,x+Math.sin(a)*.018,y+Math.cos(a)*.018,.030+.005*f,{sx:L,sy:L,sz:L*1.1,r:[-.25,0,-a]});}}
+      else if(k<.90){for(let f=0;f<6;f++)K.put(leaf(),f&1?c:d,x+(f-3)*.016,y,.028,{sx:.055,sy:.24+.18*r(f+100),sz:.24,r:[.05,0,Math.PI+(f-3)*.18]});}
+      else{for(let f=0;f<4;f++){const px=x+.16*(r(f+110)-.5),py=y+.16*(r(f+115)-.5),o=K.c(r(j+77)<.5?'#f2b8c6':'#fff0d0',{rough:.8});for(let q=0;q<5;q++)K.put(rleaf(),o,px,py,.066,{sx:.026,sy:.028,sz:.02,r:[0,0,q*1.257]});K.put(dome(6),K.c('#f0b83c'),px,py,.066,{sx:.009,sy:.009,sz:.008});}}}});
   /* who lives here */
   R.at(4,1.6,(s,i,r)=>{if(!R.in(s,.12)||K.H<1.5)return;for(const[x,y,q]of[[0,.62,1],[.045,.60,.7],[-.040,.585,.55]]){K.tube([[s+x,y-.05*q,.030],[s+x+.004,y,.062]],.010*q,K.c('#f1e6cf'));K.put(geo('cap',()=>new THREE.SphereGeometry(1,10,5,0,6.2832,0,1.45)),K.c('#d8483a',{rough:.35}),s+x+.004,y-.004,.066,{sx:.036*q,sy:.030*q,sz:.034*q,r:[.55,0,0]});for(let k=0;k<4;k++)K.put(ball(5,4),K.c('#fff6e6'),s+x+.004+.020*q*Math.cos(k*1.7+1),y+.012*q+.008*q*Math.sin(k*1.7),.066+.026*q,{sx:.005*q,sy:.005*q,sz:.003});}snail(K,s-.30>.06?s-.30:s+.30,1.18,.058,1);});
   R.at(3,.7,(s,i,r)=>{if(R.in(s,.05)&&K.H>1.8)bug(K,s,1.52,.052,r(3)*6);});
