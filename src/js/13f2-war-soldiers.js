@@ -74,7 +74,7 @@ window.wzHit=function(E,o){if(E.dead)return null;let m=1,crit=false;const Q=E.sq
 /* ================= beaten ================= he flies, or falls; coins, a canteen; the counter */
 const down=(E,o,crit)=>{E.dead=true;E.fall=0;E.wind=0;const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);const kb=o.kb||.3,P=E.P,air=(E.alt||0)>.4;if(P){P.die=0;P.dk=Math.floor(Math.random()*3);P.stag=0;P.pf=0;}
   if(kb>.45||air||o.k==='hydrant'){E.fly=1;E.fallV=Math.min(8,2.6+kb*2.4);E.alt=Math.max(.06,E.alt||0);E.spin=(Math.random()<.5?-1:1)*rnd(3,7);E.kv.addScaledVector(o.dir||E.h,1.5+kb*2);}
-  needKill(false,.35);const w=_b.copy(E.p).multiplyScalar(R+(E.alt||0)+1.5).clone();snd(w,pick(['bol-laugh1','bol-laugh2','atl-snarl']),0,1);snd(w,'pop-large-out',.5,.8);snd(w,'ck-clink',.45,.5+.1*Math.random(),40,.35);
+  needKill(false,.08);const w=_b.copy(E.p).multiplyScalar(R+(E.alt||0)+1.5).clone();snd(w,pick(['bol-laugh1','bol-laugh2','atl-snarl']),0,1);snd(w,'pop-large-out',.5,.8);snd(w,'ck-clink',.45,.5+.1*Math.random(),40,.35);
   const lv=E.lv||1,mul=wzComboMul()*buffMul('loot'),cr=Math.round(({cap:22,fat:16,vet:12,swd:11,bear:12,drm:9}[E.role]||8)*(1+.2*(lv-1))*mul*(crit?1.25:1));wzPay(cr,w);wzCombo(cr);xpGain(Math.round(4+1.2*lv));
   /* what he leaves */if(WZG.tank<wzMax()*.98&&wzHave().length>1&&Math.random()<(WZG.tank<40?.7:.34))drop('canteen',E.p);if(hpNow()<hpMax()*.75&&Math.random()<.16)drop('bread',E.p);
   if(P&&P.lo<2&&!E.noSh&&E.sh&&Math.random()<.5)wzDrop2(E,'shield');if(crit&&o.spot)wzDrop2(E,'helm');
@@ -97,7 +97,7 @@ const pkTick=(dt,me)=>{const mp=me?_c.copy(me).multiplyScalar(R+(fp.y||0)+.9).cl
 /* ================= the enemy's shots ================= */
 /* an arc from p that reaches q in T seconds */
 const lob=(p,q,T,g)=>{_u.copy(q).normalize();return V().copy(q).sub(p).divideScalar(T).addScaledVector(_u,g*T/2);};
-const strikeMe=window.wzStrikeMe=(E,dmg,dir,{kick=3,up=2.5,big=0}={})=>{if(!fp||WZ.C&&(WZ.C.ign||!WZ.C.out))return false;const SF=WZ.soft?WZ.soft():[1,1];if(!hurt(dmg*SF[0]*wzDmgK(E&&E.lv||1),{big}))return false;kick*=SF[1];up*=.5+.5*SF[1];if(dir){_a.copy(dir).addScaledVector(fp.p,-dir.dot(fp.p));if(_a.lengthSq()>1e-6){fp.kick=_a.normalize().multiplyScalar(kick*2.2).clone();}}fp.vy=Math.max(fp.vy||0,up);WZG.shake=Math.max(WZG.shake,.5);WZG.combo&&(WZG.comboT=Math.min(WZG.comboT,2));WZ.emit('hurt',E);if(E&&E.sq&&Math.random()<.3)say(E,'cheer');return true;};
+const strikeMe=window.wzStrikeMe=(E,dmg,dir,{kick=3,up=2.5,big=0}={})=>{if(!fp||WZ.C&&(WZ.C.ign||!WZ.C.out))return false;const SF=WZ.soft?WZ.soft():[1,1];if(!hurt(dmg*SF[0]*wzDmgK(E&&E.lv||1),{big,mild:.12}))return false;kick*=SF[1];up*=.5+.5*SF[1];if(dir){_a.copy(dir).addScaledVector(fp.p,-dir.dot(fp.p));if(_a.lengthSq()>1e-6){fp.kick=_a.normalize().multiplyScalar(kick*2.2).clone();}}fp.vy=Math.max(fp.vy||0,up);WZG.shake=Math.max(WZG.shake,.5);WZG.combo&&(WZG.comboT=Math.min(WZG.comboT,2));WZ.emit('hurt',E);if(E&&E.sq&&Math.random()<.3)say(E,'cheer');return true;};
 const mePt=(y=1)=>V().copy(fp.p).multiplyScalar(R+(fp.y||0)+y);
 /* k 'arrow' or 'stone': where you'll be, not quite right */
 window.wzThrow=(E,k,p,T=1.1,o={})=>{const q=mePt(k==='arrow'?1.0:.8),v=WZ.C.vel;q.addScaledVector(v,T*.75*rnd(1,.2));const sp=o.sp??(.55+.03*dist(E.p,fp.p));q.addScaledVector(_a.randomDirection(),sp*.6);const g=k==='arrow'?9:11,s=wzShot({p,v:lob(p,q,T,g),k:'own',g,r:k==='arrow'?.16:.14,T:T+1.6,by:1});s.E=E;s.kind=k;s.dmg=WZN[E.role]?WZN[E.role][1]:8;s.land=o.ring?q.clone():null;s.T0=T;

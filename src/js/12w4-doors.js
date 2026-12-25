@@ -214,7 +214,7 @@ function doorPass(q){return !!(q.def?.open||q.d.bp||(openDoors.has(q.k)&&(!q.def
 /* is this spot along wall piece k (t, 0..1) in an open doorway? pad: metres kept clear at each side */
 function doorGap(k,t,T1,pad=.02){const L=doorsOn(k);if(!L)return false;for(const q of L)if(t>q.p0+pad/T1&&t<q.p1-pad/T1&&doorPass(q))return true;return false;}
 /* can this door stand at x on wall w? every piece it covers must be there and free, and no other wall may join inside the opening. returns '' or what's wrong */
-function doorWhy(w,key,def,x,ig){const T1=doorT1(w),c=.5+x/T1,hw=(def.w||1)/2/T1,m=.05/T1,gate=!!def.gate,D=WALL_DIR[w.d||0];if(!!gate!==isFence(w))return gate?'Gates go in a fence':'Only a gate goes in a fence';
+function doorWhy(w,key,def,x,ig){const T1=doorT1(w),c=.5+x/T1,hw=(def.w||1)/2/T1,m=.05/T1,gate=!!def.gate,D=WALL_DIR[w.d||0];if(w.h&&!gate)return'The wall is too low for a door';if(!!gate!==isFence(w))return gate?'Gates go in a fence':'Only a gate goes in a fence';
   for(let i=Math.floor(c-hw+1e-4);i<=Math.ceil(c+hw-1e-4)-1;i++){const k=i?wallStep(w,i):key,r=state.walls[k];if(!r||r.bp||isFence(r)!==gate)return'The wall is too short for it';
     for(const q of doorsOn(k)||[])if(q.k!==ig&&q.t0<c+hw-i+m&&q.t1>c-hw-i-m)return'There is a door in the way';
     if(!gate)for(const q of winHoles(r))if(q[0]<c+hw-i+m&&q[1]>c-hw-i-m)return'There is a window in the way';
@@ -224,7 +224,7 @@ function doorWhy(w,key,def,x,ig){const T1=doorT1(w),c=.5+x/T1,hw=(def.w||1)/2/T1
 function doorSpot(w,key,def,t){const T1=doorT1(w),L=[],add=(k,x,d)=>{const r=state.walls[k];if(r)L.push({key:k,x,w:r,d,why:doorWhy(r,k,def,x)});};add(key,0,Math.abs(t-.5));if(state.walls[wallStep(w,1)])add(key,T1/2,Math.abs(t-1));if(state.walls[wallStep(w,-1)])add(wallStep(w,-1),T1/2,Math.abs(t));
   L.sort((a,b)=>a.d-b.d);const best=L[0];if(best&&best.why&&best.d>.18){const o=L.find(q=>!q.why);if(o)return o;}return best;}
 /* doors that lost part of their wall go to the storage */
-function doorsFix(){let n=0;for(const k of Object.keys(state.doors)){const w=state.walls[k],d=state.doors[k];if(w&&!doorSpanBroken(w,k,d))continue;if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[k];n++;if(w)wallRedraw(k);}if(n)toast(`${n===1?'A door':n+' doors'} went to your storage`,true);return n;}
+function doorsFix(){let n=0;for(const k of Object.keys(state.doors)){const w=state.walls[k],d=state.doors[k];if(w&&!(w.h&&!isFence(w))&&!doorSpanBroken(w,k,d))continue;if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[k];n++;if(w)wallRedraw(k);}if(n)toast(`${n===1?'A door':n+' doors'} went to your storage`,true);return n;}
 function doorSpanBroken(w,k,d){const q=doorSpan(w,d);if(DOOR_BY[d.type]&&isFence(w)!==!!DOOR_BY[d.type].gate)return true;for(let i=Math.floor(q.c-q.hw+1e-4);i<=Math.ceil(q.c+q.hw-1e-4)-1;i++)if(i&&!state.walls[wallStep(w,i)])return true;return false;}
 /* ---- cut-away walls: a door shows only up to the cut ---- */
 var DCUT=new Map();
