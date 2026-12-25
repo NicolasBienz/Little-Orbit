@@ -10,7 +10,7 @@
 
 ## HALF DONE
 1. The last commit has not been through gate.sh (last gate OK: 325d9d7e). Lint was fine before the last small edit (the hint for deep dives); the build with it loads and lands. To check: lint, build, node --check, gate.
-2. Frame times: software renderer, only for comparing, rough. Low: store 708 ms, New Home 510, Atlantis 746 / 1105 / 824 (three places; other work ran beside it). Medium: store 1405, Atlantis 1060 (one place). Missing: a clean run with nothing beside it; New Home on Medium gave nonsense. Atlantis draws less (66-157 calls on Low) than the store (556), so its cost is pixels: look at the water shaders and post first.
+2. Frame times: software renderer, only for comparing, rough. Low: store 708 ms, Atlantis 746 / 1105 / 824 (three places; other work ran beside it). Medium: store 1405, Atlantis 1060 (one place). Missing: a clean run with nothing beside it; New Home has no usable number at all (510 on Low, nonsense on Medium: another timing script was driving the same browser). Atlantis draws less (66-157 calls on Low) than the store (556), so its cost is pixels: look at the water shaders and post first.
 3. PLAN.md doesn't have the news yet (wreck from the start `S.subl`, mending from the water, Granny waits, errands, marks, auto2.js).
 
 ## NOT STARTED
