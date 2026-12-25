@@ -26,10 +26,12 @@ var _rfW=new Map();function roofRep(m){let o=_rfW.get(m);if(!o){o=m.clone();if(m
 /* the model */
 var roofModel;
 /* the walls it stands on decide what its gable ends look like */
-function roofWallOf(rec){if(!rec.lot||!rec.l)return WMATS.log.body;const c=footRect(rec),n={};for(const w of Object.values(state.walls))if(w.lot===rec.lot&&(w.l||0)===rec.l-1&&w.i>=c.x0-.1&&w.i<=c.x1+.1&&w.j>=c.y0-.1&&w.j<=c.y1+.1)n[w.style]=(n[w.style]||0)+1;
-  const k=Object.entries(n).sort((a,b)=>b[1]-a[1])[0];return(WMATS[k?k[0]:'log']||WMATS.log).body;}
-{const def={id:'roof',name:'Roof',cat:'roof',th:'earth',price:0,over:1,roof:1,colors:ROOF_COLORS,make:rec=>roofModel(rec&&rec.shape?rec:{shape:ROOF.shape,mat:ROOF.mat,color:ROOF.color??undefined},rec&&rec.lot&&rec.l&&state?roofWallOf(rec):null)};ITEMS.push(def);ITEM_BY.roof=def;HULL_NO.add?.('roof');}
-const roofLook=r=>Object.fromEntries(['rw','rd','shape','ht','cv','ov','mat','color'].filter(k=>r[k]!=null).map(k=>[k,r[k]]));
+/* rec.wl: the wall the player chose for it; none = like the house */
+function roofWallId(rec){let w=rec&&rec.wl;if(w){if(typeof WL_OLD!=='undefined'&&WL_OLD[w])w=WL_OLD[w];if(WMATS[w]&&WALL_BY[w]&&!WALL_BY[w].fence)return w;}if(!rec||!rec.lot||!rec.l)return'log';const c=footRect(rec),n={};for(const w of Object.values(state.walls))if(w.lot===rec.lot&&(w.l||0)===rec.l-1&&w.i>=c.x0-.1&&w.i<=c.x1+.1&&w.j>=c.y0-.1&&w.j<=c.y1+.1)n[w.style]=(n[w.style]||0)+1;
+  const k=Object.entries(n).sort((a,b)=>b[1]-a[1])[0];return k&&WMATS[k[0]]?k[0]:'log';}
+function roofWallOf(rec){return WMATS[roofWallId(rec)].body;}
+{const def={id:'roof',name:'Roof',cat:'roof',th:'earth',price:0,over:1,roof:1,colors:ROOF_COLORS,make:rec=>roofModel(rec&&rec.shape?rec:{shape:ROOF.shape,mat:ROOF.mat,color:ROOF.color??undefined},rec&&rec.lot&&(rec.l||rec.wl)&&state?roofWallOf(rec):null)};ITEMS.push(def);ITEM_BY.roof=def;HULL_NO.add?.('roof');}
+const roofLook=r=>Object.fromEntries(['rw','rd','shape','ht','cv','ov','mat','color','wl'].filter(k=>r[k]!=null).map(k=>[k,r[k]]));
 /* ---- where it goes ---- */
 function roofFoot(rec,c,r){const odd=Math.round(r)&1,w=(odd?rec.rd:rec.rw)||1,h=(odd?rec.rw:rec.rd)||1;return{x0:c[0]-w/2,x1:c[0]+w/2,y0:c[1]-h/2,y1:c[1]+h/2,w:w*3,h:h*3,dx:0,dy:0};}
 {const f0=footRect;footRect=function(rec,c,r){return rec.type==='roof'?roofFoot(rec,c||itemC(rec),r??(rec.rot||0)):f0(rec,c,r);};
@@ -51,9 +53,11 @@ function roofBuild(rec0){const L=[rec0,...(hover&&hover.rec===rec0&&hover.more||
 /* picking the Roof tool takes you up above the highest walls, if you're still down among them */
 {const s0=setTool;setTool=function(t){const r=s0.apply(this,arguments);if(t==='roof'&&state){let m=-1;for(const w of Object.values(state.walls))m=Math.max(m,w.l||0);if(m>=lvl)setLvl(m+1);}return r;};}
 /* ---- its panel ---- */
+/* the row Wall: only for a roof that makes one */
+function roofWalls(r){if(!roofGables(r).length)return'';const L=WALLS.filter(w=>!w.fence&&(avail(w)||w.id===r.wl));return`<div class="rfS rfWT">Wall</div><div class="rfRow rfWal rfS" id="rfWal" role="group" aria-label="Wall"><button data-rw="" class="${r.wl?'':'on'}">Like the house</button>${L.map(w=>`<button data-rw="${w.id}" class="${w.id===r.wl?'on':''}" title="${esc(w.name)}" aria-label="${esc(w.name)}" style="${esc(w.icon||'')}"></button>`).join('')}</div>`;}
 function roofPop(r){const d=roofDims(r),F=LF.get(r.lot),R=(id,n,mi,mx,st,v)=>`<label class="szl rfS">${n} <span id="${id}T"></span><input id="${id}" type="range" min="${mi}" max="${mx}" step="${st}" value="${v}"></label>`;
   return`<div class="rfRow" id="rfShapes" role="group" aria-label="Shape">${ROOFS.map(s=>`<button data-rs="${s.id}" class="${s.id===r.shape?'on':''}">${esc(s.name)}</button>`).join('')}</div>
-<div class="rfRow rfMats" id="rfMats" role="group" aria-label="Tiles">${ROOF_MATS.map(m=>`<button data-rm="${m.id}" class="${m.id===(r.mat||'clay')?'on':''}" title="${esc(m.name)}" aria-label="${esc(m.name)}" style="background-image:url(${roofPic(m.id)})"></button>`).join('')}</div>`
+<div class="rfRow rfMats" id="rfMats" role="group" aria-label="Tiles">${ROOF_MATS.map(m=>`<button data-rm="${m.id}" class="${m.id===(r.mat||'clay')?'on':''}" title="${esc(m.name)}" aria-label="${esc(m.name)}" style="background-image:url(${roofPic(m.id)})"></button>`).join('')}</div>`+roofWalls(r)
 +R('rfH','Height',d.s.flat?0:.2,d.s.flat?1.2:6,.05,d.ht)+(d.s.flat?'':R('rfC','Sharp to round',-1,1,.05,d.cv))+R('rfO','Edges past the walls',0,1.2,.05,d.ov)+R('rfW','Width',1,Math.max(F.w,F.h),1,r.rw)+R('rfD','Length',1,Math.max(F.w,F.h),1,r.rd)
 +`<div class="rfRow"><button data-rf="turn">⟳ Turn the ridge</button><button data-rf="rm" class="warnb">Remove roof</button></div>`;}
 var _rfP={};var roofPic;
@@ -63,9 +67,10 @@ function roofWire(sel,rec){let key=sel.key;const F=LF.get(rec.lot),$t=(id,s)=>{c
   for(const[id,f]of[['rfH',v=>{rec.ht=v;re();}],['rfC',v=>{rec.cv=Math.abs(v)<.06?0:v;re();}],['rfO',v=>{rec.ov=v;re();}],['rfW',v=>{const o=rec.rw;rec.rw=v;const f=roofFoot(rec,[0,0],rec.rot||0);if(f.w/3>F.w||f.h/3>F.h){rec.rw=o;$(id).value=o;return;}place();}],['rfD',v=>{const o=rec.rd;rec.rd=v;const f=roofFoot(rec,[0,0],rec.rot||0);if(f.w/3>F.w||f.h/3>F.h){rec.rd=o;$(id).value=o;return;}place();}]]){const e=$(id);if(e){e.oninput=()=>{if(state.items[key]===rec)f(+e.value);};e.onchange=done;}}
   $('popB').onclick=e=>{const b=e.target.closest('button');if(!b||state.items[key]!==rec)return;if(b.dataset.rs){const s=ROOF_BY[b.dataset.rs];rec.shape=ROOF.shape=s.id;delete rec.ht;delete rec.cut;delete rec.cv;delete rec.ov;const d=roofDims(rec);rec.ht=d.ht;rec.cv=d.cv;rec.ov=d.ov;re();done();$('popB').innerHTML=roofPop(rec);roofWire({kind:'items',key},rec);}
     else if(b.dataset.rm){rec.mat=ROOF.mat=b.dataset.rm;rec.color=ROOF.color=ROOF_MBY[rec.mat].c;for(const q of $('rfMats').children)q.classList.toggle('on',q===b);re();done();}
+    else if(b.dataset.rw!=null){if(b.dataset.rw)rec.wl=b.dataset.rw;else delete rec.wl;for(const q of $('rfWal').children)q.classList.toggle('on',q===b);re();done();}
     else if(b.dataset.rf==='turn'){delete rec.cut;rec.rot=((rec.rot||0)+1)%4;[rec.rw,rec.rd]=[rec.rd,rec.rw];delete rec.trim;$('rfW').value=rec.rw;$('rfD').value=rec.rd;re();done();}
     else if(b.dataset.rf==='rm'){begin();del('items',key);closePop();commit();toast('Roof removed',true);}};}
 /* undo and redo with a roof's panel open: the panel goes on with what is there now, or closes */
 {const w=f=>function(){const k=popSel&&popSel.kind==='items'&&state.items[popSel.key]?.type==='roof'?popSel.key:null,r=f.apply(this,arguments);if(k&&popSel){const q=state.items[k];if(q&&q.type==='roof'){$('popB').innerHTML=roofPop(q);roofWire({kind:'items',key:k},q);}else closePop();}return r;};undo=w(undo);redo=w(redo);}
 /* standing on one, and not walking in through its side */
-function roofTops(F,id,d,out){for(const it of Object.values(state.items)){if(it.type!=='roof'||it.lot!==id)continue;const b=lotY(it);let h=.1;for(let n=0;n<3;n++){const g=lotPlaneAt(F,d,b+h);if(!g)break;const c=itemC(it),u=(g.gi-c[0])*T,v=(g.gj-c[1])*T,a=(it.rot||0)*Math.PI/2,q=roofAt(it,u*Math.cos(a)-v*Math.sin(a),u*Math.sin(a)+v*Math.cos(a));if(q==null){h=null;break;}h=q;if(n===2&&!roofIn(it,(c[0]-F.w/2)*T+u,(c[1]-F.h/2)*T+v,b+h,1)){const s=roofSkin(it,u*Math.cos(a)-v*Math.sin(a),u*Math.sin(a)+v*Math.cos(a));out.push({h:g.h,stair:false,roof:it,u:g.h-(s?s[1]-s[0]:.1)});}}}}
+function roofTops(F,id,d,out){for(const it of roofLots().get(id)||[]){const b=lotY(it);let h=.1;for(let n=0;n<3;n++){const g=lotPlaneAt(F,d,b+h);if(!g)break;const c=itemC(it),u=(g.gi-c[0])*T,v=(g.gj-c[1])*T,a=(it.rot||0)*Math.PI/2;/* nowhere near this one */if(Math.max(Math.abs(u),Math.abs(v))>Math.max(it.rw,it.rd)*T/2+(it.ov??.35)+1.5)break;const q=roofAt(it,u*Math.cos(a)-v*Math.sin(a),u*Math.sin(a)+v*Math.cos(a));if(q==null){h=null;break;}h=q;if(n===2&&!roofIn(it,(c[0]-F.w/2)*T+u,(c[1]-F.h/2)*T+v,b+h,1)){const s=roofSkin(it,u*Math.cos(a)-v*Math.sin(a),u*Math.sin(a)+v*Math.cos(a));out.push({h:g.h,stair:false,roof:it,u:g.h-(s?s[1]-s[0]:.1)});}}}}

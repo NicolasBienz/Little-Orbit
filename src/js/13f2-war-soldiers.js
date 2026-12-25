@@ -53,13 +53,13 @@ const say=window.wzSay=(E,k,p=1)=>{if(WZ.say>0||Math.random()>p)return;const d=E
 const go=window.wzGo=(E,st,T=1e9)=>{E.st=st;E.t=0;E.T=T;E.hitMe=0;};
 window.wzHit=function(E,o){if(E.dead)return null;let m=1,crit=false;const Q=E.sq,big=E.role==='cap'||E.role==='fat',spot=o.spot,dir=o.dir||E.h;WZ.fightT=0;
   if(E.st==='bub'&&o.k!=='bubble'){/* the bubble bursts: down he comes, twice as wet */m=2;crit=true;E.fallV=0;go(E,'drop');_a.copy(E.p).multiplyScalar(R+E.alt+.9);wzBurst(_a,_u.copy(E.p),{big:1});wzWord(_a,'POP!','crit');snd(_a,'pop-large-bubble',.9,1.1);}
-  if(!o.burst&&o.k!=='bubble'&&covers(E,dir,spot)){E.gd-=(o.dmg||1)*(o.k==='can'?1.5:o.k==='hydrant'?1.6:1);E.P&&(E.P.push=1);E.kv.addScaledVector(dir,(o.kb||.3)*1.1);snd(o.p||E.api.pos(),'ck-clink',.35,.62+Math.random()*.08,30);if(E.gd>0){if(Math.random()<.12)say(E,'block',.6);if(Q&&Q.mode!=='fight')alert(Q,E);return{block:1};}
-    E.gd=E.gd0;E.open=2.2;go(E,'stag',1.1);wzWord(o.p,'CLANG!','crit');snd(o.p,'mechanical-lock-heavy',.7,1.5);}
+  if(!o.burst&&o.k!=='bubble'&&covers(E,dir,spot)){const thru=o.k==='gun'?wzThru(o):0;E.gd-=(o.dmg||1)*(o.k==='can'?1.5:o.k==='hydrant'?1.6:o.k==='gun'?.55:1);E.P&&(E.P.push=1);E.kv.addScaledVector(dir,(o.kb||.3)*1.1);snd(o.p||E.api.pos(),'ck-clink',.35,.62+Math.random()*.08,30);if(E.gd>0){if(Math.random()<.12)say(E,'block',.6);if(!thru){if(Q&&Q.mode!=='fight')alert(Q,E);return{block:1};}m*=thru;}
+    else{E.gd=E.gd0;E.open=2.2;go(E,'stag',1.1);wzWord(o.p,'CLANG!','crit');snd(o.p,'mechanical-lock-heavy',.7,1.5);}}
   if(o.burst&&E.sh&&!E.noSh&&E.up&&!(E.open>0)&&dir.dot(E.h)<-.3)m*=.6;
   if(spot==='plume'){m*=3;crit=true;}else if(spot==='head'){if(o.k==='gun'){m*=2;crit=true;}else m*=1.5;}
   /* from behind, at the shield's strap */if(E.sh&&!E.noSh&&!o.burst&&o.k!=='bubble'&&dir.dot(E.h)>.35&&spot!=='knee'&&(E.strp=(E.strp||0)+1)>1){E.noSh=1;if(E.P)wzDrop2(E,'shield');say(E,'strap');crit=true;wzWord(o.p,'Snip!','crit');}
   if(E.wet>=1)m*=1.25;
-  const dmg=(o.dmg||1)*m;E.hp-=dmg;E.flash=1;E.wet=Math.min(1.2,(E.wet||0)+(o.dmg||1)*(.20+(o.k==='hydrant'?.10:0)));E.dry=0;
+  const dmg=(o.dmg||1)*m;E.hp-=dmg;E.flash=1;if(o.k!=='gun'&&o.k!=='boom')E.wet=Math.min(1.2,(E.wet||0)+(o.dmg||1)*(.20+(o.k==='hydrant'?.10:0)));E.dry=0;
   const kb=(o.kb||.3)*(E.role==='fat'?.45:big?.6:1);E.kv.addScaledVector(dir,kb*3.4);E.kv.addScaledVector(E.p,-E.kv.dot(E.p));if(kb>1.1&&E.hp>0&&!big&&(E.alt||0)<.1){E.fallV=2.2+kb;E.alt=.06;go(E,'drop');}
   if(E.P){E.P.stag=.45;E.P.sd=Math.random()<.5?-1:1;}
   if(E.hp<=0){down(E,o,crit);return{ko:1,crit};}

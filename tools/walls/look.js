@@ -1,7 +1,8 @@
 /* Pictures of walls (test browser: up.sh, then lot.js and sun.js, then this file).
-   WSHEET('wbarn')            one contact sheet: a corner from outside with a door and a window · the same from inside · close, 1 m away · the foot · cut low · night · half and third heights and lengths
+   WSHEET('wbarn')            one contact sheet: a corner from outside with a door and a window · the same from inside · close, 1 m away · the foot · cut low · night · half and third heights and lengths · curved, outside and inside
    WSHEET('wbarn',{only:[0,2]})   just some of them; {w:640} wider; {door:'dplank', win:'wsq'} other ones
    WROW(['wship','wbarn'],{dist:6})   pieces of several walls side by side, 2 pieces each
+   WICON('wbarn')             what tools/walls/icons.py photographs for the menu
    WTRI('wbarn')              triangles of a piece: near, far
    Write a design without building: put WL.add('id',{...}) in a file, r.sh file it, WSHEET('id') again (it draws anew each time)
    sh tools/items/pic.sh "WSHEET('wbarn')" /tmp/a.jpg */
@@ -19,7 +20,11 @@ window.WSHEET=async(id,o={})=>{const w=o.w||640,h=Math.round(w*.66),S=(a,b,f)=>(
   const V=[S([6.9,8.3,1.8],[4.75,5.6,1.3],56),S([3.5,3.6,1.6],[4.9,5.9,1.25],70),S([4.95,6.95,1.45],[4.98,6.0,1.35],58),S([6.4,6.0,.75],[5.2,5.3,.35],58),
     ()=>{const f=fp,ca=cutaway,vm=viewMode,sa=showAll;cutaway=true;viewMode='down';fp=null;rebuild();STEP(0);const u=__t.shot(P(7.2,8.6,2.6),P(4.6,4.9,.3),50);cutaway=ca;viewMode=vm;fp=f;rebuild();return u;},
     ()=>{const h=ORB.hold,t=profile.skyT;ORB.hold=0;const c=LF.get('tst').c;let b=[9,0];for(let k=0;k<96;k++){profile.skyT=t+k*6;const s=orbSun().clone().normalize().dot(c);if(Math.abs(s+.5)<b[0])b=[Math.abs(s+.5),k];}profile.skyT=t+b[1]*6;ORB.hold=orbNow();STEP(6,.2);const u=__t.shot(P(6.9,8.3,1.8),P(4.75,5.6,1.3),56);profile.skyT=t;ORB.hold=h;STEP(6,.2);return u;},
-    ()=>{clear();for(const[i,j,d,o]of[[2,3,0,{h:2}],[3,3,0,{h:2}],[4,3,1,{h:2}],[4,4,0,{h:3}],[5,4,0,{h:3,b:3}],[6,3,0,{b:3}],[7,3,0,{b:2}]])Object.assign(setW(i,j,d,id),o);rebuild();STEP(2);return __t.shot(P(5.2,7.4,2.3),P(4.9,3.6,.75),60);}];
+    ()=>{clear();for(const[i,j,d,o]of[[2,3,0,{h:2}],[3,3,0,{h:2}],[4,3,1,{h:2}],[4,4,0,{h:3}],[5,4,0,{h:3,b:3}],[6,3,0,{b:3}],[7,3,0,{b:2}]])Object.assign(setW(i,j,d,id),o);rebuild();STEP(2);return __t.shot(P(5.2,7.4,2.3),P(4.9,3.6,.75),60);},
+    ()=>{clear();for(const[a,b,K]of[[[2,5],[4,3],90],[[4,3],[6,5],90],[[6,5],[8,5],-60]])for(const w of cvLay('tst',0,a,b,K,id))state.walls[wk('tst',w.i,w.j,4,0)]={...w,style:id};rebuild();STEP(2);return __t.shot(P(5.6,.9,2.2),P(4.9,3.9,1.2),68);},
+    ()=>__t.shot(P(4.4,6.9,1.7),P(4.3,3.6,1.3),80)];
   return sheet((o.only||V.map((_,i)=>i)).map(i=>V[i]),w,h,3);};
 window.WROW=async(ids,o={})=>{clear();ids=ids.slice(0,5);ids.forEach((id,k)=>{setW(k*2,4,0,id);setW(k*2+1,4,0,id);});await settle(ids);return sheet([()=>__t.shot(P(ids.length,4+(o.dist||6)/2,1.7),P(ids.length,4,1.4),o.fov||60)],o.w||1500,o.h||520,1);};
-window.WTRI=id=>{const D=WL.by[id],r={lot:'tst',i:2,j:2,d:0,l:0,style:id};return[0,1].map(f=>{const g=WL.piece(r,D,f);return(f?'far ':'near ')+g.userData.tris+' in '+g.children.length+' meshes';}).join(' · ');};return'ok';})()
+/* the card in the build menu: three metres of the wall square on, a door's width of it in the sun */
+window.WICON=async id=>{clear();const o=WL.by[id]?0:1;for(let i=3;i<7;i++)setW(i,4,0,id);await settle([id]);/* the side the sun shines on */const F=LF.get('tst'),q=orbSun().clone().normalize().dot(F.ez)>0?1:-1;return __t.shot(P(5+.5*q,4+3.6*q,1.9),P(5,4,1.47),23.5);};
+window.WTRI=id=>{const D=WL.by[id],r={lot:'tst',i:2,j:2,d:0,l:0,style:id};return[0,2,1].map(f=>{const g=WL.piece(r,D,f);return["near ","far ","middle "][f]+g.userData.tris+' in '+g.children.length+' meshes';}).join(' · ');};return'ok';})()
