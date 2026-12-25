@@ -22,5 +22,5 @@ Belts, pipes and walkways are laid by dragging: tools/belts/all.sh.
 
 After `use.js`: `r.sh file tools/build/open.js`, then `OPT(['cupboard','desk'],{v:1|2|3})` opens and shuts every style with the right button and checks that the shape is whole again; `pic.sh "OPS('cupboard',['plain'],[[1,3]])" a.jpg` = a picture with those fronts open.
 `r.sh file tools/build/small.js`, then `ZPLAY(['campfire/*','xscreen/*'])` says what each style answers; `HIM([...])`, `ODD()`, `LMP()` are pictures. Run a line twice after a reload: the first time some models are still being made.
-Rides at home: `ROFF()` on, off and the ride sold under him; `RSIDE([["bgcarou","swing",70,1.7]])` = him in his seat from the side (degrees, metres).
+Rides at home: `ROFF()` on, off and the ride sold under him; `RSIDE([["bgcarou","swing",70,1.7]])` = him in his seat from the side (degrees, metres). `ZZOUT([["bgcarou",0,2.7],["statue","frog"]])` = the same on open ground, outside a lot (id, style, how far off he stands).
 
