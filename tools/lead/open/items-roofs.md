@@ -9,22 +9,17 @@
 - 13zy-car-feel (header = manual): nod, squat, lean, squash at a landing, camera opens with speed; handbrake turns hold; whip-round out of reverse (`CAR.jt`).
   Measured before/after: extra nod up to .097 rad when braking, lean .08 in a bend; handbrake 71 -> 94 degrees in 1.1 s; out of reverse 12 -> 165 degrees.
 
-## HALF DONE: 1, three rivals on your own track (the WIP commit)
-Files: src/js/13zy-car-rivals.js (new, header = manual), src/css/z-car.css (#carRace, #carRaceGo), one-line hooks: `CAR.line`, `CAR.say` (13zy-car-games), `CAR.hold` (13zy-car-drive).
-- Works in one test race (Low, dev build, 93 m ring): X at the start line after a best lap, grid, countdown, Pip's tractor, the helper's bath, the monkey's buggy, mistakes, order list, finish; rivals never left the road (0 frames), all three finished.
-- Missing or to mend:
-  1. Rivals drive through each other: smallest distance between two was .04 m. Bumps between rivals are too weak (`step`, the part with 2.35 and 1.2).
-  2. They may be too quick: monkey 19.9 s for 2 laps from a standstill against a best lap of 8.93 s. The test driver cut corners and was 4th with 42 s, so the balance against a real player is unknown (`RV.k`, `RACE.f`).
-  3. After the last look: buggy made smaller (.84), its loudspeaker lowered, the helper raised in the bath. Not looked at again.
-  4. Not tested: real X key and DEV=0, winning and the prize (.15/.08/.04 credits a metre), bumps with you, two-abreast grid, bridges and ramps on the track, leaving mid-race, getting the monkey and helper back afterwards, first person, save and reload, Creative, sounds.
-  5. Lint not run on this file (`sh tools/lead/lint.sh`: declared twice 0, not defined 16).
-- How to check: tools/cars/garden.js, lay a road ring with item 'racestart' on it, drive a lap, then `raceDev.start()`, `raceDev.line()`, `raceDev.stop()`; RACE.L has s, x, v, fin of everyone.
+## DONE: three rivals, mirrors, wipers, speedometers
+- Rivals (13zy-car-rivals.js, header = manual): solid (`bumps`: real sizes `RV[..].b`, sideways on they're wider; no room for two = the one behind drops back), about .2 m of bumper still overlaps in tight bends, once .55. Everyone has a good or a bad day (`DAY`).
+  On paper (`raceDev.sim(q)` = you at q times your best lap, 60 races each): 1 wins 50, .97 wins 33, .94 wins 13, .9 mostly 2nd, .8 3rd or 4th, .6 always 4th, never lapped (at most .7 of a lap behind; far ahead they dawdle).
+  Bridge and ramp: over a bridge on its deck at 7 m/s or less, off a ramp they fly and land. The bridge was tried with a made-up lap, not one driven by hand.
+- Tried in the players' copy: the real X key (the car's own keys used to swallow it: now `CAR.go`), a win (15 credits a 100 m), 2nd, first person, getting out in the middle (monkey back on his feet), save and reload in the middle of a race, Creative (pays nothing).
+  The winning laps were guided along the line by a script, not driven by hand. The quest cards hide during a race.
+- Mirrors (13zy-car-mirrors.js, header = manual): Medium and up 256x96, every 3rd frame (Ultra 2nd), 4 a second standing still; Low paints sky, ground and road. Medium, software renderer, a frame: 450 ms without, 480 ms with. Not measured on a real graphics card.
+  In a test with drawing switched off (FAST(1)) the glass stays black: that's the test, not the game.
+- Wiped area .13 to .39 m, both dials 0 to 140 with the same number.
 
 ## NOT STARTED
-- (lead, 14:11, read only after stopping) Merge the finished Beetle model from 53802ab (models/deco/beetle.glb and 13zx-car.js belong together).
-- Rear-view and wing mirror are black from the driver's seat: Medium and up one small real picture of what's behind (about 256x96, every 2nd or 3rd frame, no shadows or post, only in first person, resting like the house mirrors), a cut of it for the wing mirror; Low: sky and ground colours that move with the car. C stays. Measure the cost a frame.
-- Wiped area on the glass (13zy-car-world) runs .05 to .40 m from the pivot, the new blades .13 to .39 m: make them agree.
-- The speedometer in the cabin and the dial at the right should show the same number.
 - Frame cost of driving across a big home on Medium, before and after (tools/perf).
 - First hour by hand, the rest: a race from start to end by real mouse and keys, how long 12,000 credits take to earn honestly, copying a dirty car.
 
