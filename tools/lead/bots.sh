@@ -13,9 +13,9 @@ for w in $W; do case $w in
  bolon) g bolon; f $D/bolon/bot.js $D/bolon/bot-hotel.js; for s in dish cook; do echo "bolon $s: $(e "return BSHIFT('$s',{lv:0,sk:0,skill:.9});")"; done; echo "bolon hotel porter: $(e "return BSHIFT('hoport',{lv:0,sk:0,skill:.9});")";;
  maze) g maze; f $D/maze/bot.js; echo "maze depth 1: $(e "return RUN({d:1,to:1,secs:150,god:1});")";;
  sparta) g sparta; f $D/sparta/war.js $D/sparta/bot.js; echo "sparta 60 s: $(e "return WBOT(60,{god:1});")";;
- atlantis) g atlantis; f $D/atlantis/solve.js $D/atlantis/career.js; echo "atlantis career: $(e "return CAR();")"; echo "atlantis machine: $(e "return SOLVE('market');")";;
+ atlantis) g atlantis; f $D/atlantis/solve.js; echo "atlantis machine: $(e "return SOLVE('market');")"; f $D/atlantis/career.js; echo "atlantis career: $(e "return ATCAR();")";;
  mecharis) g mecharis; f $D/mecharis/go.js $D/mecharis/fac.js; echo "mecharis recipes: $(timeout 100 sh tools/items/r.sh file $D/mecharis/recipes.js | tail -4 | cut -c1-600)";;
- store) g store; f tools/headless/city.js $D/store/sim.js; echo "store: $(e "const a=NREAD();const b=NSIM(40,{h:9});return a.slice(0,300)+' · '+NCP.L.length+' people';")";;
+ store) g store; f $D/store/sim.js; echo "store: $(e "const a=NREAD();const b=NSIM(40,{h:9});return (a||'an empty district').slice(0,300)+' · '+NCP.L.length+' people';")";;
  mining) g mining; echo "mining: $(e "return JSON.stringify(PW.S('mining')).slice(0,300);")";;
  magic) g magic; echo "magic: $(e "return JSON.stringify(PW.S('magic')).slice(0,300);")";;
  pip) g pip; echo "pip: $(e "return JSON.stringify(PW.S('pip')).slice(0,300);")";;

@@ -130,7 +130,7 @@ loadModel('monster','monster.json',sc=>{sc.traverse(o=>{if(o.isMesh){o.frustumCu
 function mzPlay(E,name,{once=false,ts=1,fade=.18}={}){if(!E.mdl)return;const A=E.mdl.acts[name];if(!A)return;if(E.cur===name&&!once){A.timeScale=ts;return;}
   const prev=E.cur?E.mdl.acts[E.cur]:null;A.reset();A.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);A.clampWhenFinished=once;A.timeScale=ts;A.enabled=true;A.setEffectiveWeight(1);
   if(prev&&prev!==A)A.crossFadeFrom(prev,fade,false);A.play();E.cur=name;E.clipT=0;}
-const mzClip=n=>(MZ_TPL.userData.anims||[]).find(c=>c.name===n)?.duration||1;
+const mzClip=n=>(MZ_TPL?.userData.anims||[]).find(c=>c.name===n)?.duration||1;
 function mzRandomCell(minFromMe){const G=mzGrid(),me=fp?fp.p:null;for(let k=0;k<300;k++){const c=Math.floor(Math.random()*G.C);if(mzNoGo(c))continue;const d=mzCellDir(c);if(d.angleTo(new THREE.Vector3(...state.landing))*R<MZ_SAFE+8)continue;if(me&&d.angleTo(me)*R<(minFromMe||0))continue;return c;}return 0;}
 function mzSpawnOne(wall){const c=mzRandomCell(40);const E={p:mzCellDir(c),cell:c,prevCell:-1,to:-1,h:null,mode:'wander',part:MZP.map(p=>p.hp),b:{y:0,vy:0,pt:0,vp:0,rl:0,vr:0,off:0,roll:0},near:99,dead:false,fall:0,idleT:0,atkT:0,jumpT:0,cur:null,clipT:0,mdl:null,hitDone:false,sq:0};
   const h=new THREE.Vector3().randomDirection();h.addScaledVector(E.p,-h.dot(E.p)).normalize();E.h=h;

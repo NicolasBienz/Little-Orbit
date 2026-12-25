@@ -16,6 +16,6 @@ Made since: 16 plants and corals in the journal (13m9d drawings, 13m9c pages; a 
 The submarine for two (13m9l to 13m9q; model blender/sub/make_sub.py, its header names the moving parts). Career goal from rank 6: `atxS().sub` 1 told, the hull lies by the sunken fleet · 2 at the jetty, parts and rust · 9 yours. Tests in the test copy: `subDev(1)` = she's yours, `subQuest(stage,{parts})` = any point of the repair, `subVisit('whale'|'croc'|'mega'|'sword'|'asquid')` = that animal comes now, `subSkin()`. In Creative she's there at once and her batteries never run down.
 Not made (ideas): pressure below 55 m.
 
-Tests (after `re.sh`, load them with r.sh file): solve.js + all.sh (machines), career.js `CAR()`, walk.js `WALK()` (needs tools/headless/vclock, plock, pt), treasure.js `TRE()`, `PIC()`, gate.js `GAT()`, `RIDW()`.
+Tests (after `re.sh`, load them with r.sh file): solve.js + all.sh (machines), career.js `ATCAR()`, walk.js `WALK()` (needs tools/headless/vclock, plock, pt), treasure.js `TRE()`, `PIC()`, gate.js `GAT()`, `RIDW()`.
 
 Decisions: 45 s of breath stay; pressure costs air, never blocks; the city from the seed is untouched, everything new stands beside it; everything solved is in `PW.S('atlantis')`.

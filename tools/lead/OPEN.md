@@ -57,7 +57,6 @@ Not checked yet, first in line:
 - War Zone football and duels without weapons in hand (items-sparta-maze).
 - Quests "Spend a skill point" and "Cook a meal" (items-bath).
 - Bolon's hotel and store careers hour by hour; the rest of the mine by hand; a long play as a completionist.
-- tools/lead/bots.sh: the lines for Atlantis, the store, the mine and Pip.
 
 ## 4. Lumbra: for later
 
