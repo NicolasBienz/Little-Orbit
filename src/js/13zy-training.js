@@ -5,7 +5,7 @@
    S (one a dummy near you): T/V lean and its speed [x, z], a the arm's angle about y, st its state. Test: tools/weapons/train.js */
 var TRN={S:new Map(),REACH:2.35};
 {const V=()=>new THREE.Vector3(),PI=Math.PI,S=Math.sin,_a=V(),_b=V(),_c=V(),snd=(n,g,r=1)=>{try{sample(n,{g,rate:r});}catch(e){}};
-{const it={id:'tdummy',name:'Training dummy',cat:'home',th:'earth',price:380,make:LATER};ITEMS.push(it);ITEM_BY.tdummy=it;RAD.tdummy=.55;BPCOST.tdummy={wood:6,leaves:4};const r=BROOMS.house.find(r=>r[2].includes('gtarget'));if(r)r[2].push('tdummy');}
+{const it={id:'tdummy',name:'Training dummy',cat:'home',th:'earth',price:380,make:LATER};ITEMS.push(it);ITEM_BY.tdummy=it;RAD.tdummy=.55;BPCOST.tdummy={wood:6,leaves:4};/* the build menu's Decorations takes it in by itself */}
 const TS={straw:{mat:'wood',y:1.12,r:.42},arm:{mat:'wood',y:1.12,r:.42,arm:1},bronze:{mat:'armour',y:1.15,r:.44,arm:1}};
 /* ================= shapes ================= he's 1.75 tall; 'Body' leans about the foot of the post, 'Arm' turns about y at 1.12, its far end along +z */
 const SACK=0xd9b878,STR=0xe6c35a,INK=0x2a1c14,RED=0xd8432e;
