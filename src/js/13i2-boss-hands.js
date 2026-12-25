@@ -163,7 +163,7 @@ const _bhw={},_bho={};
 function bossHands(dt){const B=BOSS,S=BHST,t=B.t,K=bhShapes(),sm=bossSm,bt=BEAT.t,me=bhMe();if(BHST.g!==B.g)bhBuild();BHD.L.length=0;
   if(me){const v=S.vel||(S.vel={x:0,z:0,px:me.x,pz:me.z});if(dt>0){const k=Math.min(1,dt*6);let vx=(me.x-v.px)/dt,vz=(me.z-v.pz)/dt;const l=Math.hypot(vx,vz);if(l>8){vx*=8/l;vz*=8/l;}v.x+=(vx-v.x)*k;v.z+=(vz-v.z)*k;}v.px=me.x;v.pz=me.z;}
   if(B.standOn){S.stood=B.standOn;S.stoodT=0;}else S.stoodT+=dt;
-  const on=BEAT.on&&BEAT.id==='maze';if(BEAT.end!==S.end){S.end=BEAT.end;for(const h of B.hands)if(h.a&&h.a.k!=='grab')bhHome(h,.9);S.plan=0;S.last=[];}
+  const on=BEAT.on&&BEAT.id==='maze';/* another song, or this one from the start again (you were knocked out early): the beats are given out anew */if(BEAT.end!==S.end||BEAT.i<(S.i0||0)-2){S.end=BEAT.end;for(const h of B.hands)if(h.a&&h.a.k!=='grab')bhHome(h,.9);S.plan=0;S.last=[];}S.i0=BEAT.i;
   bhGuard(me);if(on&&!B.koT)bhPlan(me);else for(const h of B.hands)if(h.a&&h.a.k!=='grab')bhHome(h);
   /* the song began again: whoever waits for a time that won't come goes home */for(const h of B.hands)if(h.a&&h.a.Tb-bt>6)bhHome(h);
   if(S.slam){const w=S.slam;w.t+=dt;const r=3.6+(19-3.6)*Math.min(1,w.t/1.65);if(w.t>1.65)S.slam=null;else if(me&&!w.hit&&me.y<.75&&Math.abs(Math.hypot(me.x-w.x,me.z-w.z)-r)<.75&&B.inv<=0){w.hit=1;bhHurt(w,w.x,w.z,BH_DMG,6,4);}}
