@@ -46,7 +46,7 @@ INR.tick.push(()=>{if(V.id)face();});
 {const s0=showDlg;showDlg=function(){s0();if(dlg&&/^bol_i_/.test(dlg.id)&&V.raw)mood();};const c0=closeDlg;closeDlg=function(){$('dlg')?.classList.remove('ink');if($('dlgFace'))$('dlgFace').hidden=true;if($('dlgSide'))$('dlgSide').hidden=true;return c0();};}
 /* ---- somebody who won't talk: how do you put it? ---- */
 const HOW={straight:['Straight out','“I need to know. That’s all there is to it.”'],charm:['Be charming','“Nobody in this town sees as clearly as you.”'],press:['Lean on them','“Then we’ll talk at the station.”'],bluff:['Bluff','“Funny. I’ve just heard the other half.”']};
-INR.coax=(id,then)=>{const p=INR.P(id),c=INR_CAST[id],day=INR.day();if(p.shut===day){INR.say(id,ln('shut',id),[[`Tip ₵${INR.tip()}`,()=>{if(state.credits<INR.tip()&&!CREATIVE)return toast('Not enough credits');if(!CREATIVE)state.credits-=INR.tip();p.shut=0;INR.trust(id,3);then();}],['Leave it',()=>{}]]);return;}
+INR.coax=(id,then)=>{const p=INR.P(id),c=INR_CAST[id],day=INR.day();if(p.shut===day){INR.say(id,ln('shut',id),[[CREATIVE?'Tip':`Tip ₵${INR.tip()}`,()=>{if(state.credits<INR.tip()&&!CREATIVE)return toast('Not enough credits');if(!CREATIVE)state.credits-=INR.tip();p.shut=0;INR.trust(id,3);then();}],['Leave it',()=>{}]]);return;}
  const L=Object.keys(HOW);INR.say(id,ln('shut',id),[...L.map(k=>[`${HOW[k][0]} <i>${HOW[k][1]}</i>`,()=>{if(T.KEY[c.tone]===k||p.t>=60){p.key=k;INR.trust(id,4);INR.say(id,ln('open',id),[['Go on',then]]);}else{p.shut=day;INR.trust(id,-8);if(k==='press')p.f=Math.min(100,p.f+15);INR.say(id,ln('slam',id),[['Fine',()=>{}]]);}}]),['Never mind',()=>{}]]);};
 /* does he talk about others just like that? */
 INR.willing=(id,hard=0)=>{const p=INR.P(id);return INR.S().rk0||p.t+(p.f>40?20:0)>=hard;};

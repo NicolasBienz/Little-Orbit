@@ -151,7 +151,7 @@ function bossClouds(dt){const B=BOSS,t=B.t,C=B.cl,m4=new THREE.Matrix4(),q=new T
     const I=C.im[P.v];I.b.setMatrixAt(n[P.v],m4);I.k.setMatrixAt(n[P.v],m4);n[P.v]++;}
   for(const I of C.im){I.b.instanceMatrix.needsUpdate=I.k.instanceMatrix.needsUpdate=true;}}
 /* how far out his clouds are solid at a height: about as far as you see them (you used to walk into them blind) */
-function bossFog(y){return y<4?9.8:Math.max(BOSS_CLOUD_R,9.8-(y-4)*.3);}
+function bossFog(y){return y<2?11.5:y<4?11.5-(y-2)*.525:Math.max(BOSS_CLOUD_R,10.45-(y-4)*.31);}/* measured off the puffs at their furthest, ink and all: with less of it your eye got inside one, and half the picture was black */
 /* the camera stays out of them */
 function bossRay(o,d,len){if(!BOSS.live||BOSS.gone||BOSS.dead>3||!bossNear(_bC.copy(o).normalize()))return Infinity;for(let i=1;i<=14;i++){const t=len*i/14,L=bossToLocal(_bC.copy(o).addScaledVector(d,t),_bB),y=_bC.length()-R;if(y<BOSS_HC-4.5&&Math.hypot(L.x,L.z)<bossFog(y)+.35)return Math.max(.1,len*(i-1)/14);}return Infinity;}
 /* ---- standing on him, bumping into him ---- */
