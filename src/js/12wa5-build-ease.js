@@ -40,7 +40,7 @@ function walHand(w){const cur=WALL_BY[wlNow(w?w.style:wallStyle)];if(!cur||w||is
 /* ---- beside the mouse while you draw: how many pieces, and what they cost ---- */
 function walTag(txt,no){let e=EASE.tag;if(!txt||!pointer){if(e)e.hidden=true;return;}if(!e){e=EASE.tag=document.createElement('div');e.id='walTag';e.setAttribute('role','status');$('dock').parentNode.appendChild(e);}e.hidden=false;if(e._t!==txt){e._t=txt;e.textContent=txt;}e.classList.toggle('no',!!no);e.style.left=Math.min(innerWidth-150,pointer.x+20)+'px';e.style.top=Math.max(52,pointer.y-38)+'px';}
 /* the wall tool's sections, always one click away beside the belt */
-const WALL_SHORT={wood:'Wood',stone:'Stone',mod:'Modern',metal:'Metal',toon:'Cartoon',old:'Classics'};
+const WALL_SHORT={wood:'Wood',stone:'Stone',mod:'Modern',metal:'Metal',toon:'Fantasy',old:'Classics'};
 function wallOpts(){const S=wallSets();if(S.length<2)return'';const c=BELT.fs||'w:'+(S.find(q=>q[2].some(x=>x.id===wallStyle))||S[0])[0];return S.map(([id])=>`<button data-act="wset:${id}" class="${c==='w:'+id?'on':''}">${WALL_SHORT[id]||id}</button>`).join('');}
 /* ---- building is quick in a big house: only what really changed is made again ----
    houseRedo() instead of rebuild() after a change to walls, floors, doors or windows: every wall and floor tile carries a line of text that says all its look depends on (its own record, openings, corners, neighbours,
