@@ -58,9 +58,10 @@ def surD(hole, l0, l1, n, rows):
     """like surround (body.py), only the places: (l, t) between a window and the lines l0, l1 and the gutter"""
     m = hole*[1, .5]; d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(m, axis=0), axis=1))]; i, j = int((m[:, 0]-m[:, 1]*.6).argmin()), int((m[:, 0]+m[:, 1]*.6).argmax()); f0, f1 = d[i]/d[-1], d[j]/d[-1]
     I = np.r_[along(m, n[0], 0, f0), along(m, n[1], f0, f1)[1:], along(m, n[2], f1, 1)[1:]]/[1, .5]; O = np.r_[seg([l0, 0], [l0, 1], n=n[0]), seg([l0, 1], [l1, 1], n=n[1])[1:], seg([l1, 1], [l1, 0], n=n[2])[1:]]; return rowsof(I, O, rows), O
+LSH = TP.l(.977, -1.418)                                       # where the lining ends under the back window: over the engine lid's upper edge
 def make_lining():
     r = [0, .10, .35, .7, 1]; dp = np.array([.012, .017, .024, .025, .024])
-    for hole, l0, l1, n in ((WSO, LB-.030, LRoof0, (5, 9, 8)), (RWO, LRoof1, TP.l(.885, -1.488), (8, 8, 6))):
+    for hole, l0, l1, n in ((WSO, LB-.030, LRoof0, (5, 9, 8)), (RWO, LRoof1, LSH, (8, 8, 6))):
         D, O = surD(hole, l0, l1, n, r); P = TP.P(D)-TP.N(D)*dp[:, None, None]; k = O[:, 1] > .999; P[-1][k] = welt(l=O[k, 0]); P[-2][k] = mix(P[-3][k], P[-1][k], .55); P[D[..., 1] == 0, 0] = 0; skin(BODY, 'cloth', P, inward(P, TP.N(D)))
         h = along(hole*[1, .5], 26)/[1, .5]; p, n_ = TP.P(h), TP.N(h); O = outw(p, n_, TP.at(hole[:, 0].mean(), 0)); O[0], O[-1] = unit(O[0]*[0, 1, 1]), unit(O[-1]*[0, 1, 1]); band(BODY, 'black~fine', p, -n_, O, [(-.013, .003), (-.010, .012), (.002, .0185), (.011, .0185), (.014, .013)])
     ls = np.linspace(LRoof0, LRoof1, 9); v = np.array([0, .25, .5, .72, .88, 1]); D = np.stack(np.meshgrid(ls, v, indexing='ij'), -1); P = TP.P(D)-TP.N(D)*np.array([.025, .025, .025, .024, .021, 0])[None, :, None]; P[:, -1] = welt(l=ls); P[:, 0, 0] = 0; skin(BODY, 'cloth', P, inward(P, TP.N(D)))
@@ -85,8 +86,9 @@ def make_floor():
     # rubber mats with a raised edge
     top = lambda x, z, o: np.stack(np.broadcast_arrays(x, .3005+np.asarray(o, float), z), -1)
     for c, w, h in (((.325, .385), .40, .50), ((.325, -.665), .42, .17)): pad(BODY, 'mat~fine', top, c, w, h, .04, [(0, 0), (.001, .008), (.008, .0085), (.011, .0045), (.016, .004)], 3, 3)
-    # behind the bench: the shelf
-    P = np.array([[[x, .888, z] for z in (-1.23, -1.34, -1.462)] for x in (0, .28, .50, .60)]); N = np.zeros_like(P); N[..., 1] = 1; skin(BODY, 'carpet', P, N)
+    # behind the bench: the shelf and the low wall behind it, up to the lining
+    P = np.array([[[(side(z, .888)-.028)*k, .888, z] for z in (-1.22, -1.30, -1.386)] for k in (0, .45, .8, 1)]); N = np.zeros_like(P); N[..., 1] = 1; skin(BODY, 'carpet', P, N)
+    t = np.linspace(0, 1, 9); a = np.stack([0*t+LSH, t], 1); a = TP.P(a)-TP.N(a)*.024; a[-1] = welt(l=LSH); lb = TP.l(.880, -1.487); b = np.stack([0*t+lb, t], 1); b = TP.P(b)-TP.N(b)*.030; b[-1] = welt(l=lb); b[:, 2] = np.maximum(b[:, 2], -1.388); b[:, 1] = .8885; a[0, 0] = b[0, 0] = 0; P = np.array([a, a*.5+b*.5, b]); n = gnorm(P); skin(BODY, 'cloth', P, n*np.sign(n[..., 2].sum()))
 
 # ---------- seats ----------
 def cushion(part, w, h, d, o, R, r=.06, nu=5, nv=5, seam=.070):

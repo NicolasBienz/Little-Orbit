@@ -39,7 +39,7 @@ window.carStandIn=look=>{const g=new THREE.Group(),P={},M={o:mt(0xf26a12),k:mt(0
 /* ---------- the real one ---------- */
 /* [colour, rough, metal, lamp (GLOW), pattern: 1 ribs up and down, 2 ribs across, 3 leather, 4 carpet, 5 little holes, 6 a tyre, 7 a door card, 8 a seat's pleats] */
 var CAR_M={paint:[0xf26410,.15,0],wing:[0xf26410,.15,0],inpaint:[0xe25a0e,.22,0],chrome:[0xe9edf0,.08,1],black:[0x141416,.55,0],dark:[0x0b0b0d,.9,0],rubber:[0x17171a,.72,0,0,1],tyre:[0x1b1b1e,.86,0,0,6],rim:[0x141518,.38,.25],metal:[0x8d9196,.36,.85],white:[0xf0efe8,.35,0],bowl:[0xf4f6f8,.10,1,'head'],bulb:[0xfff2d0,.2,0,'head'],
- leather:[0x3a2b21,.46,0,0,3],pleat:[0x3a2b21,.46,0,0,8],piping:[0x171210,.4,0],card:[0x3a2b21,.52,0,0,7],pad:[0x17171a,.62,0,0,3],visor:[0xe0d5bb,.65,0,0,3],mat:[0x17171a,.78,0,0,1],boot:[0x17171a,.7,0],strap:[0x17171b,.75,0],tread:[0xb4b8bb,.34,.8,0,1],
+ leather:[0x3a2b21,.46,0,0,3],pleat:[0x3a2b21,.46,0,0,8],piping:[0x171210,.4,0],card:[0x3a2b21,.52,0,0,7],pad:[0x17171a,.62,0,0,3],visor:[0xe0d5bb,.65,0,0,3],case:[0x8f5c2c,.48,0,0,3],mat:[0x17171a,.78,0,0,1],boot:[0x17171a,.7,0],strap:[0x17171b,.75,0],tread:[0xb4b8bb,.34,.8,0,1],
  paper:[0xf4b52e,.55,0,'dash'],redk:[0xbf2a1c,.4,0],ivory:[0xe6dcc4,.3,0],turq:[0x2fb8ae,.25,0],emblem:[0xffffff,.25,.3],radio:[0xffffff,.35,0,'dash'],domelens:[0xf4efe0,.35,0,'dome'],
  cloth:[0xe2d6ba,.95,0,0,5],carpet:[0x4b423b,1,0,0,4],mirror:[0xe8eef2,.03,1],amber:[0xf08a1c,.10,0,'ind'],red:[0xb8140e,.10,0,'tail'],rev:[0xf1f1ec,.12,0,'rev'],dial:[0xffffff,.4,0,'dash'],badge:[0xffffff,.25,.3],plate:[0xffffff,.45,0]},
  GLOW=['no','head','side','tail','left','right','rev','dome','dash'],
@@ -49,8 +49,9 @@ var CAR_M={paint:[0xf26410,.15,0],wing:[0xf26410,.15,0],inpaint:[0xe25a0e,.22,0]
 {const V=THREE.Vector3,M4=THREE.Matrix4;
 /* the file: one set of points, lists of triangles one after the other (near + what is only drawn beside it, mid, far) */
 const get=()=>{if(CARG.on)return;CARG.on=1;ASSET.load('deco/beetle').then(b=>{ASSET.free('deco/beetle');const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);ld.parse(b,'',gl=>{let o;gl.scene.updateMatrixWorld(true);gl.scene.traverse(m=>{if(m.isMesh)o=m;});
-   const g=floatGeo(o.geometry),c=g.attributes.color,n=c.count,A=new Uint8Array(n*4),X=g.index.array;let at=0;g.applyMatrix4(o.matrixWorld);for(let i=0;i<n;i++){A[i*4]=Math.round(c.getX(i)*255);A[i*4+1]=Math.round(c.getY(i)*255);A[i*4+2]=Math.round(c.getZ(i)*255);A[i*4+3]=c.getW(i)>.5?1:0;}
-   CARG.f={P:g.attributes.position.array,N:g.attributes.normal.array,A,fine:o.userData.n[0],I:[o.userData.n[0]+o.userData.n[1],o.userData.n[2],o.userData.n[3]].map(k=>X.subarray(at,at+=k)),parts:o.userData.parts,mats:o.userData.mats};
+   const g=floatGeo(o.geometry),c=g.attributes.color,n=c.count,A=new Uint8Array(n*4),X=g.index.array;let at=0;g.applyMatrix4(o.matrixWorld);const U=o.geometry.attributes.uv,N=new Float32Array(n*3);for(let i=0;i<n;i++){let x=U.getX(i)/1023,y=U.getY(i)/1023;const z=1-Math.abs(x)-Math.abs(y);if(z<0)[x,y]=[(1-Math.abs(y))*(x<0?-1:1),(1-Math.abs(x))*(y<0?-1:1)];const q=Math.hypot(x,y,z)||1;N[i*3]=x/q;N[i*3+1]=y/q;N[i*3+2]=z/q;
+    A[i*4]=Math.round(c.getX(i)*255/63*255);A[i*4+1]=Math.round(c.getY(i)*255);A[i*4+2]=Math.round(c.getZ(i)*255);A[i*4+3]=c.getW(i)>.5?1:0;}
+   CARG.f={P:g.attributes.position.array,N,A,fine:o.userData.n[0],I:[o.userData.n[0]+o.userData.n[1],o.userData.n[2],o.userData.n[3]].map(k=>X.subarray(at,at+=k)),parts:o.userData.parts,mats:o.userData.mats};
    CARG.wait.splice(0).forEach(f=>{try{f();}catch(e){console.error(e);}});},e=>console.error(e));}).catch(e=>{CARG.on=0;console.warn(e.message);});};
 /* parts drawn once in the file and turned over for the other side; lamps by where they are */
 const OVER={doorL:'doorR',lf0:'lf1',lr0:'lr1',si0:'si1',si2:'si3',rv0:'rv1'},LAMP={lf0:'head',lf1:'head',lr0:'tail',lr1:'tail',si0:'left',si1:'right',si2:'left',si3:'right',rv0:'rev',rv1:'rev'};
@@ -62,10 +63,10 @@ function whole(l){let R=CARG.geo.get(l);if(R)return R;const F=CARG.f,I=F.I[l],nv
  for(const kind of[0,1]){/* three stretches: always drawn, only beside it (n0), under bonnet and lid (n1) */const tri=[0,1,2].map(()=>F.parts.map(()=>[])),end=[0,0,0];let nt=0,x=0,n=0;for(let i=0;i<I.length;i+=3){const a=I[i]*4,p=F.A[a+2];if(G[F.A[a+1]]===!!kind){tri[late[p]?2:!l&&i>=F.fine?1:0][p].push(i);nt+=copies[p].length;}}if(!nt)continue;
   const X=new Uint32Array(nt*3),id=new Int32Array(nv),src=[],how=[];
   for(let y=0;y<3;y++){tri[y].forEach((L,p)=>{if(L.length)for(const q of copies[p]){id.fill(-1);for(const i of L)for(let k=0;k<3;k++){const v=I[i+(q[1]&&k?3-k:k)];let j=id[v];if(j<0){j=id[v]=n++;src.push(v);how.push(q);}X[x++]=j;}}});end[y]=x;}
-  const P=new Float32Array(n*3),N=new Int16Array(n*3),U=new Float32Array(n*2),W=new Uint8Array(n*4),pic={},a=new V(),b=new V();
+  const P=new Float32Array(n*3),N=new Int16Array(n*3),U=new Float32Array(n*2),W=new Uint8Array(n*4),pic={},spots=[],a=new V(),b=new V();
   for(let j=0;j<n;j++){const v=src[j],q=how[j],s=q[1]?-1:1;a.set(F.P[v*3]*s,F.P[v*3+1],F.P[v*3+2]);b.set(F.N[v*3]*s,F.N[v*3+1],F.N[v*3+2]);if(q[3]!==undefined){const w=CARM.wheel[q[3]],r=q[3]&1?-1:1;a.set(a.x*r+w[0],a.y+CARM.r,a.z*r+w[1]);b.x*=r;b.z*=r;}else if(q[2]==='steer'||q[2]==='steerAx'){a.applyMatrix4(SWM);b.transformDirection(SWM);}
-   a.toArray(P,j*3);N[j*3]=Math.round(b.x*32767);N[j*3+1]=Math.round(b.y*32767);N[j*3+2]=Math.round(b.z*32767);U[j*2]=.25;U[j*2+1]=.5;/* a white place on the sheet */const m=F.A[v*4+1];W[j*4]=q[0];W[j*4+1]=m;W[j*4+2]=LAMP[q[2]]?GLOW.indexOf(LAMP[q[2]]):0;W[j*4+3]=255-(255-F.A[v*4])*(1-l*.3);if(PIC[F.mats[m]])(pic[F.mats[m]]??=[]).push(j);}
-  for(const m in pic)picUV(P,N,pic[m],PIC[m],U);
+   a.toArray(P,j*3);N[j*3]=Math.round(b.x*32767);N[j*3+1]=Math.round(b.y*32767);N[j*3+2]=Math.round(b.z*32767);U[j*2]=.25;U[j*2+1]=.5;/* a white place on the sheet */const m=F.A[v*4+1];W[j*4]=q[0];W[j*4+1]=m;W[j*4+2]=LAMP[q[2]]?GLOW.indexOf(LAMP[q[2]]):0;W[j*4+3]=255-(255-F.A[v*4])*(1-l*.3);if(PIC[F.mats[m]]){let k=F.mats[m];if(k==='emblem'){/* there are several of these */const s=spots.findIndex(s=>s.distanceTo(a)<.12);k+=':'+(s<0?spots.push(a.clone())-1:s);}(pic[k]??=[]).push(j);}}
+  for(const m in pic)picUV(P,N,pic[m],PIC[m.split(':')[0]],U);
   const g=new THREE.BufferGeometry(),T=new Uint8Array(n*4);for(let j=0;j<n;j++){T[j*4]=W[j*4];T[j*4+1]=F.A[src[j]*4+3];}g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3,true));g.setAttribute('uv',new THREE.BufferAttribute(U,2));g.setAttribute('aPt',new THREE.BufferAttribute(T,4));g.setIndex(new THREE.BufferAttribute(n>65535?X:new Uint16Array(X),1));g.boundingSphere=new THREE.Sphere(new V(0,.75,0),3.1);g.boundingBox=new THREE.Box3().setFromArray(P);out[kind?'g':'o']={g,W,n0:end[0],n1:end[1],n:x};}
  CARG.geo.set(l,out);return out;}
 /* pictures on it: [u0, v0, u1, v1] on one sheet, up = which way is up in them */
