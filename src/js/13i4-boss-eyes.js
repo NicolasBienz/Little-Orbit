@@ -19,7 +19,7 @@ float bn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(b
 /* ---- the pictures ---- */
 var BE_TX=null;
 /* across: round the iris, up: from the pupil's edge to the rim. r fibres, g pits, b flecks, a the frill round the pupil */
-function beIris(){const rt=new THREE.WebGLRenderTarget(1024,256,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,wrapS:THREE.RepeatWrapping,depthBuffer:false});rt.texture.anisotropy=4;
+function beIris(rt){rt=rt||new THREE.WebGLRenderTarget(1024,256,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,wrapS:THREE.RepeatWrapping,depthBuffer:false});rt.texture.anisotropy=4;
   const m=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`varying vec2 v;
     float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
     float n(vec2 p,float w){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=mod(i.x,w),b=mod(i.x+1.,w);return mix(mix(h(vec2(a,i.y)),h(vec2(b,i.y)),f.x),mix(h(vec2(a,i.y+1.)),h(vec2(b,i.y+1.)),f.x),f.y);}
@@ -31,7 +31,11 @@ function beIris(){const rt=new THREE.WebGLRenderTarget(1024,256,{generateMipmaps
       float fl=smoothstep(.86,.93,n(vec2(u*58.,y*9.+40.),58.))*smoothstep(.15,.4,y);
       float edge=.25+.10*(n(vec2(u*30.,1.),30.)-.5)+.06*(n(vec2(u*70.,2.),70.)-.5),co=exp(-pow((y-edge)/.07,2.));
       gl_FragColor=vec4(clamp(f+co*.28,0.,1.),pit,fl,co);}`});
-  const s=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),m),c=new THREE.Camera(),o=renderer.getRenderTarget(),tm=renderer.toneMapping;q.frustumCulled=false;s.add(q);renderer.toneMapping=THREE.NoToneMapping;renderer.setRenderTarget(rt);renderer.render(s,c);renderer.setRenderTarget(o);renderer.toneMapping=tm;m.dispose();q.geometry.dispose();return rt.texture;}
+  const s=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),m),c=new THREE.Camera(),o=renderer.getRenderTarget(),tm=renderer.toneMapping;q.frustumCulled=false;s.add(q);renderer.toneMapping=THREE.NoToneMapping;renderer.setRenderTarget(rt);renderer.render(s,c);renderer.setRenderTarget(o);renderer.toneMapping=tm;m.dispose();q.geometry.dispose();return rt;}
+/* the picture lies only on the graphics card: if the card lost it (or nothing could be drawn when it was made) it's painted again. Asked on arrival, when a fight starts and when the card comes back */
+var BE_BAD=0;
+function beIrisOk(){const T=BE_TX;if(!T||renderer.getContext().isContextLost())return;const p=new Uint8Array(32);renderer.readRenderTargetPixels(T.rt,500,64,8,1,p);let s=0;for(const v of p)s+=v;if(s)return;BE_BAD=(BE_BAD||0)+1;beIris(T.rt);}
+renderer.domElement.addEventListener('webglcontextrestored',()=>setTimeout(()=>{try{beIrisOk();}catch(e){console.error('iris',e);}},300));
 /* across: round the look, up: from the look's pole (top) backwards. r the thick veins, g the hairs, b stains */
 function beVeins(){const W=1024,H=512,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,W,H);let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;x.globalCompositeOperation='lighter';x.lineCap='round';
   for(let i=0;i<46;i++){const px=rnd()*W,py=H*(.24+.4*rnd()),r=30+rnd()*70;for(const o of[-W,0,W]){const g=x.createRadialGradient(px+o,py,0,px+o,py,r);g.addColorStop(0,`rgba(0,0,${70+rnd()*60|0},.8)`);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(px+o-r,py-r,2*r,2*r);}}
@@ -122,7 +126,7 @@ function beInkMat(U){return new THREE.ShaderMaterial({side:THREE.BackSide,unifor
 /* ---- building ---- */
 var BE_G=null;
 {const s0=bossSetup;bossSetup=function(st){s0(st);if(!BOSS.live)return;try{beMake();}catch(e){console.error('boss eyes',e);}};}
-function beMake(){if(!BE_TX)BE_TX={iris:beIris(),veins:beVeins()};if(!BE_G)BE_G={ball:beBallGeo(),lid:beLidGeo()};if(!BED.im)beDropsMake();BED.L=[];BOSS.g.add(BED.im);
+function beMake(){if(!BE_TX){const rt=beIris();BE_TX={rt,iris:rt.texture,veins:beVeins()};}else beIrisOk();if(!BE_G)BE_G={ball:beBallGeo(),lid:beLidGeo()};if(!BED.im)beDropsMake();BED.L=[];BOSS.g.add(BED.im);
   BOSS.eyes.forEach((e,i)=>{for(const m of[e.ball,...e.lids])e.grp.remove(m);const u=v=>({value:v}),U={uIr:u(BE_TX.iris),uVe:u(BE_TX.veins),uRot:u(new THREE.Matrix3()),uPu:u(.36),uAng:u(0),uPain:u(0),uSun:u(new THREE.Vector3(0,1,0)),uTint:u(new THREE.Color().setRGB(...[[.075,.36,.045],[.17,.37,.03],[.04,.33,.11],[.25,.32,.03],[.09,.40,.04],[.05,.34,.06],[.20,.38,.05],[.05,.36,.09]][i%8])),
       uAu:u(BE_A.up),uAl:u(BE_A.lo),uSl:u(0),uIn:u((e.c.x-BOSS.tpl.hc.x)*e.ex.x>0?-1:1),uSk:u(Math.min(1,Math.abs(e.c.x-BOSS.tpl.hc.x)*BOSS_S/1.6)),uSw:u(0),uShut:u(0),uSeed:u(i*1.7+.4),uLk:u(new THREE.Vector3(0,0,1))};
     const F=new THREE.Group();F.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(e.ex,e.ez,e.n));F.scale.setScalar(e.r);e.grp.add(F);const ball=new THREE.Mesh(BE_G.ball,beBallMat(U)),lid=new THREE.Mesh(BE_G.lid,beLidMat(U)),ink=new THREE.Mesh(BE_G.lid,beInkMat(U));
@@ -131,7 +135,7 @@ function beMake(){if(!BE_TX)BE_TX={iris:beIris(),veins:beVeins()};if(!BE_G)BE_G=
 /* ---- every frame ---- */
 const _beQ=new THREE.Quaternion(),_beV=new THREE.Vector3(),_beW=new THREE.Vector3(),_beM=new THREE.Matrix4(),_beZ=new THREE.Vector3(0,1,0);
 function beAnger(){const B=BOSS;return B.anger!=null?B.anger:Math.min(1,B.eyes.filter(e=>e.shut).length/7);}
-bossEyes=function(dt){const B=BOSS;if(!B.eyes.length||!B.eyes[0].F)return;const me=fp&&!fp.inRocket?_beV.copy(fp.p).multiplyScalar(R+fp.y+1.45):null,an=beAnger(),t=B.t,held=!!(typeof heldItem==='function'&&heldItem()),strike=B.hands.some(h=>h.a&&h.a.k!=='beat'),night=1-Math.max(0,Math.min(1,sunDir.dot(B.C)*3+.4));
+bossEyes=function(dt){const B=BOSS;if(!B.eyes.length||!B.eyes[0].F)return;if(B.mode!==B.irM){B.irM=B.mode;if(B.mode==='fight')beIrisOk();}const me=fp&&!fp.inRocket?_beV.copy(fp.p).multiplyScalar(R+fp.y+1.45):null,an=beAnger(),t=B.t,held=!!(typeof heldItem==='function'&&heldItem()),strike=B.hands.some(h=>h.a&&h.a.k!=='beat'),night=1-Math.max(0,Math.min(1,sunDir.dot(B.C)*3+.4));
   if(!isFinite(B.piv.position.y+(me?me.x:0)))return;
   for(const e of B.eyes){const V=e.V,U=e.U;e.F.updateWorldMatrix(true,false);_beM.copy(e.F.matrixWorld).invert();let near=99;
     /* where he looks, in the eye's own frame: at you, within 52°, with small jumps */

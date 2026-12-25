@@ -30,7 +30,7 @@ const RATE=[85,130,200,290,400,520];BRC.rate=(at,l=BRC.lv(at))=>RATE[l];
 const PEAK={food:[.20,.38],hotel:[.0,.16],store:[.36,.54],zoo:[.12,.30],park:[.48,.68]};BRC.peak=at=>{const c=bolClock()[0],p=PEAK[at];return c>=p[0]&&c<p[1];};BRC.PEAK=PEAK;
 /* what an offer, a special shift and a busy hour do to the pay, together never more than 1.7 · what he has earned up to now, tips and all (the user's aim: ₵100-200 a minute at first, about 300 at level 1 on a good day, up to about 1,000 at the top) */
 BRC.payK=(at,p,E)=>Math.min(1.7,(p||1)*(E?E.pay*(BRC.lv(at)>=4?1.4:1):1)*(BRC.peak(at)?1.25:1));
-const wageOf=(S,st)=>Math.round(BRC.rate(S.at,S.lv)*S.t/60*(.35+.65*st/5)*S.pay/5)*5;BRC.earned=S=>wageOf(S,Math.min(5,BRC.stars(S)))+S.tips;
+const wageOf=(S,st)=>Math.round(BRC.rate(S.at,S.lv)*S.t/60*(/* whoever does nothing earns nothing */.35*Math.min(1,st)+.65*st/5)*S.pay/5)*5;BRC.earned=S=>wageOf(S,Math.min(5,BRC.stars(S)))+S.tips;
 const say=(n,o)=>{try{sample(n,o);}catch(e){}};BRC.snd=say;
 /* ================= a shift ================= */
 BRC.go=(id,o={})=>{const d=BRC.D[id];if(!d||BRC.on)return false;if(BOL.job&&BOL.job.id)bolJobStop();BRC.close();const e=o.ev?BRC.E[o.ev]:null,l=BRC.lv(d.at),T=Math.round((o.secs||d.secs)*(e&&e.secs||1));const S=BRC.on={id,at:d.at,def:d,t:0,T,left:T,lv:l,sk:BRC.skill(id),hard:(1+l*.14)*(e?e.hard:1),ev:e?e.id:null,pay:BRC.payK(d.at,o.pay,e),offer:o.offer,ok:0,bad:0,pt:0,run:0,best:0,tips:0,x:{},on:1,pre:3.2};

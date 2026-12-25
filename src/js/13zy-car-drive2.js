@@ -60,5 +60,6 @@ CAR.fallEnd=()=>{const Q=CAR.fall;if(!Q)return;CAR.fall=null;if(CH)CH.removeFrom
  /* a borrowed one doesn't stay behind: gone when he leaves, never in the save */
  const tmpOut=st=>{let n=0;if(st&&st.items)for(const k in st.items)if(st.items[k]&&st.items[k].tmp&&st.items[k].type==='beetle'){delete st.items[k];n++;}return n;};
  const e0=enterWorld;enterWorld=function(st,k){if(CAR.on)carDrop();if(CAR.fall)CAR.fallEnd();if(state&&state!==st)tmpOut(state);tmpOut(st);return e0.apply(this,arguments);};
+ /* the end of a flight writes the world he left by itself (14) */const a0=arrive;arrive=function(){if(CAR.on)carDrop();if(CAR.fall)CAR.fallEnd();tmpOut(state);return a0.apply(this,arguments);};
  const s0=save;save=function(){let T=null;for(const k in state.items)if(state.items[k].tmp&&state.items[k].type==='beetle'){(T=T||{})[k]=state.items[k];delete state.items[k];}try{return s0.apply(this,arguments);}finally{if(T)Object.assign(state.items,T);}};}
 }
