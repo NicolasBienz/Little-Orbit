@@ -24,7 +24,7 @@ const NR={p:V(),t:-9,i:-1,d:-1,st:null,items:{},walls:{},dm:null};
 const nearWork=()=>{const t=performance.now()/1000;if(NR.st===state&&NR.i===ITMV&&NR.d===(typeof DMV==='undefined'?0:DMV)&&t-NR.t<1.5&&NR.p.distanceTo(CAR.p)*R<4)return;NR.st=state;NR.i=ITMV;NR.d=typeof DMV==='undefined'?0:DMV;NR.t=t;NR.p.copy(CAR.p);NR.items={};NR.walls={};NR.dm=null;
  const me=_a.copy(CAR.p).multiplyScalar(R+CAR.y);for(const k in state.items){const r=state.items[k];if(k===CAR.me)continue;const o=objs.items.get(k);let d;if(o)d=o.position.distanceTo(me);else if(r.p)d=_b.set(r.p[0],r.p[1],r.p[2]).multiplyScalar(R).distanceTo(me);else continue;if(d<15+(r.len||0)*2+(BR[r.type]?25:0))NR.items[k]=r;}
  for(const k in state.walls){const w=state.walls[k],Q=LF.get(w.lot);if(!Q)continue;if(lp(Q,...wallP(w,.5),0).distanceTo(me)<14)NR.walls[k]=w;}};
-const near=f=>{nearWork();const i=state.items,w=state.walls,D=DMAP;state.items=NR.items;state.walls=NR.walls;DMAP=NR.dm;/* the list of doors goes by which walls there are */try{return f();}finally{NR.dm=DMAP;DMAP=D;state.items=i;state.walls=w;}};
+const near=f=>{nearWork();bridgeItems();/* that list is kept for a while: never made from the short one */const i=state.items,w=state.walls,D=DMAP;state.items=NR.items;state.walls=NR.walls;DMAP=NR.dm;/* the list of doors goes by which walls there are */try{return f();}finally{NR.dm=DMAP;DMAP=D;state.items=i;state.walls=w;}};
 /* the ground under a point of the car, in metres above its own flat plane at R */
 const groundAt=(x,z)=>{const d=dirAt(x,z,_d),y=CAR.y+z*CAR.th+x*CAR.ph,h=fpGround(d,y,.36);return(R+h)*d.dot(U)-R;};
 /* how deep a point is in something: walls, things, a step too high to climb */
@@ -60,12 +60,18 @@ const step=(dt,I)=>{const top=carTop(),wetD=surfAt()-near(()=>groundH(CAR.p)),de
  turn(dw);go(CAR.u*dt,CAR.v*dt);
  /* bumps */
  const all=(CAR.rn=(CAR.rn||0)+1)%3===0||Math.abs(CAR.v)<1||CAR.hit.t<.5;/* the end that leads every step, the rest every third */near(()=>{let left=0;for(let it=0;it<3;it++){let b=null,bp=1e-3;for(const q of RING){if(!all&&q[1]*CAR.v<.9)continue;const p=penAt(q[0],q[1]);if(p>bp){bp=p;b=q;}}left=b?bp:0;if(!b)break;bump(b,bp);}CAR.jam=left>.03?(CAR.jam||0)+dt:0;});
+ corner(dt,I);
  /* the body: gravity less what the speed round the ball takes off it, the springs, squat and dive, leaning out of bends */
  const acc=(CAR.v-v0)/dt;CAR.vy+=(Fz-g+Math.min(g*.55,CAR.v*CAR.v/R))*dt;CAR.vt+=(Mt/1.05+cl(acc,-14,8)*.62*grip-CAR.vt*(n?1.2:.5)-(n?0:CAR.th*1.5))*dt;CAR.vp+=(Mp/.52+cl(CAR.v*CAR.w,-12,12)*1.05*grip-CAR.vp*(n?1.2:.5)-(n?0:CAR.ph*1.5))*dt;
  CAR.vy=Math.min(CAR.vy,6.5*Math.sqrt(FPG.g));CAR.vt=cl(CAR.vt,-4,4);CAR.vp=cl(CAR.vp,-4,4);CAR.y+=CAR.vy*dt;CAR.th=cl(CAR.th+CAR.vt*dt,-.75,.75);CAR.ph=cl(CAR.ph+CAR.vp*dt,-.6,.6);{let lo=-1e9;for(let i=0;i<4;i++){const[x,z]=CARM.wheel[i];lo=Math.max(lo,Math.min(CAR.G[i],CAR.y+z*CAR.th+x*CAR.ph+.5)-.17-z*CAR.th-x*CAR.ph);}if(CAR.y<lo){CAR.y=lo;if(CAR.vy<0)CAR.vy*=-.12;}}
  if(n<1)CAR.air+=dt;else{if(CAR.air>.35)thud(CAR.air);CAR.air=0;}
  for(let i=0;i<4;i++){const lk=I.hb&&i>1&&sp>1;CAR.roll[i]=(CAR.roll[i]+(lk?0:(n?CAR.v:CAR.thr*top*(i>1?1:.4))/CARM.r)*dt)%6283.2;}
  gears(dt,top,n);};
+/* held up by a corner with the pedal down: it feels which way its nose (or its tail) is freer and slides round, so tight passages don't stop it */
+const feel=(s,D,a,x,z)=>{_p1.copy(CAR.p);_f1.copy(CAR.f);turn(s*a);go(s*x,D*z);let t=0;for(const q of RING)if(q[1]*D>.2||Math.abs(q[1])<.5)t+=Math.min(.3,penAt(q[0],q[1]));CAR.p.copy(_p1);CAR.f.copy(_f1);frame();return t;},_p1=V(),_f1=V();
+const corner=(dt,I)=>{const D=I.f>0?1:-1;if(!I.f||Math.abs(CAR.v)>.7||CAR.wet>.3||CAR.on4<2){CAR.sk=Math.max(0,(CAR.sk||0)-dt*2);if(!CAR.sk)CAR.skS=0;return;}CAR.sk=(CAR.sk||0)+dt;if(CAR.sk<.3)return;if(CAR.sk>2.8){/* a dead end: only backwards helps */CAR.sk=3;return;}
+ CAR.skT=(CAR.skT||0)-dt;if(CAR.skT<=0||!CAR.skS){CAR.skT=.35;near(()=>{let b=0,bt=feel(0,D,0,0,.3)-.02;if(bt<=0){CAR.skS=0;return;}for(const[a,x]of[[.14,.05],[.05,.22],[.4,.1],[.75,.15]]){for(const s of[1,-1]){const t=feel(s,D,a,x,.22)+(I.s?-.05*s*I.s*D:0)+(CAR.skS&&s!==CAR.skS?.08:0);if(t<bt){bt=t;b=s;}}if(b&&bt<.05)break;}CAR.skS=b;});}
+ if(CAR.skS){turn(CAR.skS*.95*dt);go(CAR.skS*.34*dt,0);CAR.st=ez(CAR.st,CAR.skS*D,dt*5);}};
 const thud=t=>{CAR.land=Math.min(1,t);CAR.landT=0;for(const[x,z]of CARM.wheel){const w=dirAt(x*1.25,z,V()).multiplyScalar(R+CAR.y+.05);for(const s of[-1,1])lwPuff(w,U,X.clone().multiplyScalar(Math.sign(x)*1.8).addScaledVector(F,s*1.2),.13);}};
 /* four gears and reverse; the revs climb in each and drop at the change */
 const gears=(dt,top,n)=>{const k=Math.abs(CAR.v)/top,T=[0,.22,.45,.72,1.02];let g=CAR.gN||0;if(CAR.v<-.25)g=-1;else if(CAR.v<.12&&!(CAR.thr>.2))g=0;else{if(g<1)g=1;while(g<4&&k>T[g])g++;while(g>1&&k<T[g-1]-.06)g--;}if(g!==CAR.gN){CAR.gN=g;CAR.gT=0;}CAR.gT=(CAR.gT||0)+dt;CAR.gear=g<0?'r':g?''+g:'n';
@@ -118,7 +124,7 @@ const mine={Space:1,KeyH:1,KeyL:1,KeyR:1,KeyC:1,KeyX:1,KeyY:1,ControlLeft:1,Cont
 addEventListener('keydown',e=>{if(!CAR.on||!fp||!mine[e.code]||mousePanel()||/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||''))return;e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;CAR.keys.add(e.code);if(CAR.on.ph!=='drive')return;if(e.code==='KeyL'){CAR.light=(CAR.light+1)%3;try{sfx('click');}catch(x){}}else if(e.code==='KeyH'&&typeof carHorn==='function')carHorn(true);else if(e.code==='KeyR'&&typeof carRadio==='function')carRadio();},true);
 addEventListener('keyup',e=>{if(!CAR.keys.has(e.code))return;CAR.keys.delete(e.code);if(e.code==='KeyH'&&typeof carHorn==='function')carHorn(false);},true);addEventListener('blur',()=>CAR.keys.clear());
 {const f0=fpInteract;fpInteract=function(how){if(fp&&!dlg&&CAR.on){if(how!=='click'&&CAR.on.ph==='drive')carExit();return;}if(fp&&how!=='click'&&!dlg&&!fp.hs&&!NEED.trip&&!VIT.down){const k=carNear();if(k){carEnter(k);return;}}return f0(how);};
- const u0=updateBpTip0;updateBpTip0=function(el){if(CAR.on){el.classList.remove('on');return;}const k=carNear();if(k){el.innerHTML=`<b>${ITEM_BY.beetle.name}</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Drive</span></div>`;el.classList.add('on');return;}return u0(el);};}
+ const u0=updateBpTip0;updateBpTip0=function(el){if(CAR.on){el.classList.remove('on');return;}const k=carNear();if(k){el.innerHTML=`<b>${state.items[k].taxi?'Taxi':ITEM_BY.beetle.name}</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Drive</span></div>`;el.classList.add('on');return;}return u0(el);};}
 /* ---- the camera: behind it, swinging after it; through his eyes from his seat ---- */
 const _b0=V(),camF=V(),camE=V(),camT=V();let camD=5;
 const camera3=dt=>{const o=CAR.on.o,first=!fp.tp,sp=Math.abs(CAR.v);if(!CAR.ck){CAR.ck=1;camF.copy(F);camD=5;}

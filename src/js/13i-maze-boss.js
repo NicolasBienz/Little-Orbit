@@ -71,7 +71,7 @@ function bossWork(maze){for(const i of[4,5,6])if(!BOSS_CG[i]){bossCloudGeo(i);re
 /* ---- building him in his hall ---- */
 function bossClear(){if(BOSS.g&&BOSS.g.parent)BOSS.g.parent.remove(BOSS.g);for(const f of BOSS.fx)if(f.o.parent)f.o.parent.remove(f.o);BOSS.fx=[];BOSS.g=null;BOSS.live=false;BOSS.st=null;BOSS.pend=null;BOSS.hands=[];BOSS.eyes=[];
   BOSS.fling=null;BOSS.mode='sleep';BOSS.done=false;}
-function bossSetup(st){bossClear();if(!st||!st.mzBoss)return;if(!BOSS.tpl){BOSS.pend=st;return;}const T=BOSS.tpl,S=BOSS_S;
+function bossSetup(st){bossClear();if(!st||!st.mzBoss||st.bossWon)return;if(!BOSS.tpl){BOSS.pend=st;return;}const T=BOSS.tpl,S=BOSS_S;
   const C=new THREE.Vector3(...st.mzBoss).normalize();let F=null;const D=(MZ.doors||[])[0];
   if(D){F=mzCellDir(D.n);F.addScaledVector(C,-F.dot(C));}if(!F||F.lengthSq()<1e-8)F=basisAt(C)[0].clone();F.normalize();const X=new THREE.Vector3().crossVectors(C,F).normalize();
   const g=new THREE.Group();g.matrixAutoUpdate=false;g.matrix.makeBasis(X,C,F).setPosition(C.clone().multiplyScalar(R));g.matrixWorld.copy(g.matrix);
@@ -176,7 +176,7 @@ function bossFling(dirL,v,vy){const B=BOSS,W=_bA.copy(B.X).multiplyScalar(dirL.x
   B.fling={dir:W.normalize().clone(),v,t:0};fp.vy=Math.max(fp.vy||0,vy);fp.dj=1;fp.wr=null;}
 /* he gets his breath back too: half of his shut eyes open again (the later ones first), so he can't be worn down one eye a try */
 function bossRest(){const S=BOSS.eyes.filter(e=>e.shut),n=Math.ceil(S.length/2);for(const e of S.slice(-n)){e.shut=false;e.lids[0].material=e.lids[1].material=BOSS.lid||e.lids[0].material;}return n;}
-function bossKO(){const B=BOSS;B.koT=1.5;const n=bossRest();toast('😵 Knocked out! You come to outside his hall'+(n?` · ${n===1?'one of his eyes opens':n+' of his eyes open'} again`:''),false);$('fade').style.opacity=1;B.fling=null;B.mode='sleep';
+function bossKO(){const B=BOSS;B.koT=1.5;const n=bossRest();const why=B.t-(B.whyT??-9)<.3?({beat:'by the hand that beats the time',clap:'between two hands'}[B.why]||['by a poke','by a chop','by a slap','by a falling fist','by a grab from above','by the big slam'][B.why]||(B.why==null?'by the wave of the big slam':'')):'by his monsters';toast(`😵 Knocked out${why?' '+why:''}! You come to outside his hall`+(n?` · ${n===1?'one of his eyes opens':n+' of his eyes open'} again`:''),false);$('fade').style.opacity=1;B.fling=null;B.mode='sleep';
   B.koMove=1;}
 /* a moment after a knock-out (game time, so it keeps step with the frames): you wake outside his front door, most of your health back */
 function bossKOMove(){const B=BOSS;B.koMove=0;const D=(MZ.doors||[])[0];if(fp&&D){fp.p.copy(mzCellDir(D.n));const t=mzCellDir(D.c).sub(fp.p);t.addScaledVector(fp.p,-t.dot(fp.p));if(t.lengthSq()>1e-10)fp.f.copy(t.normalize());fp.y=groundH(fp.p);fp.vy=0;}
@@ -199,8 +199,10 @@ function bossDie(){const B=BOSS;needKill(true);B.dead=.001;B.roar={t:0,d:3,k:1};
   for(const f of B.fx)f.life=Math.min(f.life,.2);
   toast('👁️ The last eye shuts! The Red Monster is beaten',true);
 }
+/* water in his eye (12y): he blinks, and once it's said what does work */
+function bossSplash(p){const B=BOSS;for(const e of B.eyes){const c=e.grp.getWorldPosition(_bA),r=e.r*B.hm.scale.x;if(p.distanceTo(c)>r+.15)continue;const n=p.clone().sub(c).normalize();if(!e.shut){if(!(e.blink>0))e.blink=.12;if(!B.toldG){B.toldG=1;toast('Water only makes him blink: hit his eyes up close, by hand',false);}}return{p:p.clone(),n};}return null;}
 /* the reward, once he's sunk into his clouds */
-function bossPay(){const B=BOSS;B.paid=1;bossBeaten('maze');const o={credits:15000,gold:40,crystal:20,iron:25,starmetal:8,adrenaline:1},k=buffMul('loot');for(const q in o)o[q]*=k;lootGive(o);xpGain(2500);lootCard('You beat the Red Monster!',o,2500);try{sample('celebration-popper',{g:.8});}catch(e){}}
+function bossPay(){const B=BOSS;B.paid=1;if(B.st)B.st.bossWon=1;/* beaten is beaten in this maze, also when it's built again */bossBeaten('maze');const o={credits:15000,gold:40,crystal:20,iron:25,starmetal:8,adrenaline:1},k=buffMul('loot');for(const q in o)o[q]*=k;lootGive(o);xpGain(2500);lootCard('You beat the Red Monster!',o,2500);try{sample('celebration-popper',{g:.8});}catch(e){}}
 /* ---- effects: the warning ring, the shock wave, the POW, sounds ---- */
 function bossFrame(o,x,y,z){/* lay a flat thing on the ground (his frame) at x,z, y metres up */const W=bossWorld(x,y,z),L=bossToLocal(W),up=W.clone().normalize();
   o.position.copy(L);_bQ.setFromUnitVectors(_bY,_bA.set(up.dot(BOSS.X),up.dot(BOSS.C),up.dot(BOSS.F)).normalize());o.quaternion.copy(_bQ);}

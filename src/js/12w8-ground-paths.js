@@ -151,9 +151,9 @@ function pathKerbs(D){const t0=performance.now(),M=PMAP;if(!PKERB.g){PKERB.g=new
   PKERB.cost=performance.now()-t0;}
 function pathLoopDrop(l){for(const m of l.ms||[]){m.geometry.dispose();PKERB.g.remove(m);}l.ms=l.runs=null;}
 /* cut a loop into the stretches that carry an edge */
-function pathRuns(M,l){const n=l.length,side=new Array(n).fill(0),v=new V3(),br=[];for(const x of Object.values(state.items))if(BR[x.type]&&!x.lot&&x.p){const p=new V3(...x.p),f=new V3(...x.f);f.addScaledVector(p,-f.dot(p)).normalize();br.push([p,f,new V3().crossVectors(p,f),BR[x.type][0]/2+.25]);}
+function pathRuns(M,l){const n=l.length,side=new Array(n).fill(0),v=new V3(),br=[];for(const x of Object.values(state.items))if(BR[x.type]&&!x.lot&&x.p){const p=new V3(...x.p),f=new V3(...x.f);f.addScaledVector(p,-f.dot(p)).normalize();br.push([p,f,new V3().crossVectors(p,f),BR[x.type][0]/2+(BR[x.type][3]||.25),(BR[x.type][4]||1.3)/2+.3]);}
   for(let i=0;i<n;i++){const q=l[i],s=M.C[q.si]?.side||0;if(!s||q.lab===1||q.lab===3)continue;let ok=true;for(const F of LF.values())if(insideLot(F,q.p,.14)){ok=false;break;}
-    if(ok)for(const[p,f,g,h]of br){if(p.distanceTo(q.p)*R>h+1.2)continue;v.copy(q.p).sub(p).multiplyScalar(R);if(Math.abs(v.dot(f))<h&&Math.abs(v.dot(g))<.95){ok=false;break;}}if(ok)side[i]=s;}
+    if(ok)for(const[p,f,g,h,hw]of br){if(p.distanceTo(q.p)*R>h+hw+.25)continue;v.copy(q.p).sub(p).multiplyScalar(R);if(Math.abs(v.dot(f))<h&&Math.abs(v.dot(g))<hw){ok=false;break;}}if(ok)side[i]=s;}
   /* where the eraser cut right across a path it's open; where it only nibbled at its side the edge follows */
   let a=l.findIndex(q=>q.lab!==2);if(a>=0)for(let k=0;k<n;k++){const i=(a+k)%n;if(l[i].lab!==2)continue;let m=k;while(m<n&&l[(a+m)%n].lab===2)m++;const p=l[(a+k-1+n)%n],q=l[(a+m)%n];if(p.v*q.v<0)for(let j=k;j<m;j++)side[(a+j)%n]=0;k=m;}
   const runs=[],push=(i0,c,closed)=>{const p=[];for(let k=0;k<c;k++)p.push(l[(i0+k)%n].p);if(c*PATH_STEP>.55)runs.push({side:side[i0%n],p,closed,cap:[l[(i0-1+n)%n].lab===1,l[(i0+c)%n].lab===1]});};let s0=-1;for(let i=0;i<n;i++)if(side[i]!==side[(i-1+n)%n]){s0=i;break;}

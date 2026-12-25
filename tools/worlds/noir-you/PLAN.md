@@ -13,7 +13,7 @@
 | Jazz musician | rhythm on stage, played on recorded instruments, band members join as layers | set list, risk (solos), whom you hire |
 | Stage magician | misdirection: the house's eyes follow your right hand, the left does the work | three tricks a night, encore or not, how sharp-eyed a house |
 
-The chase over the roofs (13s9f): for every hat from rank 2, once a game day, from Inspector Grubb or after a closed case. Next: taxi (drives with 13zy-car-drive). Later: smooth-talking gangster.
+The chase over the roofs (13s9f): for every hat from rank 2, once a game day, from Inspector Grubb or after a closed case. The taxi (13zy-inkwell-taxi): fifth hat, Cab driver; the game's own car and driving, six kinds of passenger (`KIND`), a meter. Test: playtaxi.js (`TGO`, `TBOT`, `TPIC`, `TIN`). Later: smooth-talking gangster.
 
 **Cases that are always fair** (`INRC`, plain logic, no graphics; checked by a solver over thousands of seeds):
 1. 4–5 suspects with checkable traits (sole, fingerprint, hand, what they carry) and a statement each (where, with whom).
