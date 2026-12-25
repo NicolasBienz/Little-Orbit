@@ -177,8 +177,11 @@ function fitNear(F,rec,key,cx,cy,r){let first=null;
 /* older saves (and the starter house) have their things in the middle of a tile: once the models are in, each is put on
    the small squares where it is, or the nearest spot next to that where it fits, under its new key. Ones that fit
    nowhere near stay as they were */
-function gridMigrateNow(){state.grid=1;let n=0;
+var GRMG={st:null,k:null};
+function gridMigrateNow(){/* first how much room everything on a lot takes: a new model a frame, measuring one can take a while */const G=GRMG;if(G.st!==state){G.st=state;const I=Object.values(state.items).filter(r=>r.lot&&ITEM_BY[r.type]);G.k=I.some(r=>r.gx==null)?I:[];}
+  const t0=performance.now();while(G.k.length){footBox(G.k.pop());if(performance.now()-t0>3)return;}
+  G.st=G.k=null;state.grid=1;let n=0;const M=[];
   for(const[k,it]of Object.entries(state.items)){const def=ITEM_BY[it.type],F=LF.get(it.lot);if(!F||it.gx!=null||it.y||!def||def.stairs||def.wall||it.bp||!state.items[k])continue;
     const f=footRect(it),q=fitNear(F,it,k,(f.x0+f.x1)/2,(f.y0+f.y1)/2,it.rot||0);if(!q.fit.ok)continue;const m=q.m,nk=itemKeyFor(m);if(nk!==k&&state.items[nk])continue;
-    delete state.items[k];state.items[nk]=m;const t=state.items[k+'|t'];if(t){delete state.items[k+'|t'];state.items[nk+'|t']={...t,i:m.i,j:m.j,gx:m.gx,gy:m.gy};}n++;}
-  if(n)rebuild();}
+    delete state.items[k];state.items[nk]=m;M.push([k,nk]);const t=state.items[k+'|t'];if(t){M.push([k+'|t',nk+'|t']);delete state.items[k+'|t'];state.items[nk+'|t']={...t,i:m.i,j:m.j,gx:m.gx,gy:m.gy};}n++;}
+  /* a few (Inkwell's office): only those are drawn anew, not the whole world */if(n&&M.length<=20){for(const[k]of M)removeObj('items',k);for(const[,k]of M)addObj('items',k,state.items[k]);landBuilt();}else if(n)rebuild();}

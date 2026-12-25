@@ -75,6 +75,11 @@ MCO.goals=[{id:'plot',t:'Take your plot on the works',s:'The sign with YOUR PLOT
  {id:'copper',t:'Bring in copper',s:'An extractor, a long belt, an Intake',on:()=>on()&&mcfRank()>=2,done:()=>S().ln.some(l=>l.f&&MCFD[l.n].g==='copper'),pts:40},
  {id:'plot2',t:'Buy a second plot',on:()=>on()&&mcfRank()>=3,done:()=>S().own.length>1,pts:40},
  {id:'coal',t:'Run a Steam engine on coal',on:()=>on()&&mcfRank()>=3,done:ever('coal',()=>nodes('steam').some(N=>N.R.burn>0)),pts:60},
+ /* one new thing to make at a time, on every rank */
+ ...[[3,'glass','Make glass','Sand into a Smelter',30],[3,'lantern','Make a lantern','Assembler: glass, wire and plates',60],[4,'steel','Make steel','Smelter: iron bars and coal',60],[4,'spring','Press steel into springs','',60],[4,'clock','Make a clock','Assembler: gears, springs and glass',120],
+  [5,'rubber','Make rubber','Refinery: oil barrels',100],[5,'cable','Make cable','Assembler: wire and rubber',150],[6,'circuit','Make a circuit board','Assembler: plastic and wire',200],[6,'dynamo','Make a dynamo','Assembler: gears, cable and plates',300],[7,'piston','Make a piston','Assembler: pipes, rubber and machine oil',400],
+  [8,'heart','Make a clockwork heart','Clockmaker’s bench: clocks, springs, dynamos, steel',600],[9,'thinker','Make a thinking box','Clockmaker’s bench: circuit boards, lanterns, cable, plates',800],[10,'sun','Make a little sun','Clockmaker’s bench: engines, star eyes, cut quartz, circuit boards',1000]]
+  .map(([r,g,t,s,pts])=>({id:'mk_'+g,t,s,pts,on:()=>on()&&mcfRank()>=r,done:()=>!!S().made[g]})),
  {id:'perfect',t:'A perfect line',s:'5 machines, 5 minutes at 100 %',on:()=>on()&&mcfRank()>=3,done:()=>(S().best.aw||0)>0,pts:80},
  {id:'rank',t:()=>`Rank ${Math.min(10,mcfRank()+1)}`,s:()=>{const r=mcfRank()+1,L=[...Object.keys(MCM).filter(k=>MCM[k].r===r&&!ITEM_BY[k].no&&!ITEM_BY[k].hide).map(k=>MCM[k].n),...Object.keys(MCF_GOODS).filter(k=>MCF_GOODS[k].r===r&&FAC_GOODS[k]).map(k=>FAC_GOODS[k].n)];return'Opens: '+L.slice(0,5).join(', ');},on,done:()=>mcfRank()>=10}];
 PW.goal('mecharis',MCO.goals);
