@@ -3281,7 +3281,7 @@ function useClick(){keys.delete('Use');useSend('keydown');useSend('keyup');}
 function leftUse(){if(dlg||heldItem()||!wgCanShoot())return fpInteract('click');if(typeof bossMelee==='function'&&bossMelee())return;wgHold();}
 addEventListener('mouseup',e=>{if(e.button!==2||!RCL.at)return;const a=RCL.at;RCL.at=null;if(fp&&LOTCAM.on&&Math.hypot(e.clientX-a.x,e.clientY-a.y)<6&&performance.now()-a.t<450)useClick();});
 /* E: the crafting menu alone, nothing else of the inventory */
-function openCraft(){if($('inv').hidden===false)return closeInv();document.body.classList.add('craftonly','invopen');const el=$('inv');el.hidden=false;fpDrag=null;keys.clear();renderInv();if(!IVP.k){const c=craftList()[0];if(c)craftShow(c.id);}try{document.exitPointerLock();}catch(e){}try{sfx('pick');}catch(e){}}
+function openCraft(){if($('inv').hidden===false)return closeInv();document.body.classList.add('craftonly','invopen');const el=$('inv');el.hidden=false;fpDrag=null;keys.clear();renderInv();if(!IVP.k){const c=craftList()[0];if(c)craftShow(c.id);}/* what's picked must be in sight */const on=el.querySelector('#invCraft .cIcon.on');if(on)on.scrollIntoView({block:'nearest'});try{document.exitPointerLock();}catch(e){}try{sfx('pick');}catch(e){}}
 /* ---------- the player's rocket: its level (0-100) decides how big a new planet can be ----------
    Level 0: floating where it crashed. Level 1: a boat pushes it to shore. Then upgrades cost wood, stone and food. */
 const PKEY='neon-orbit-profile',MAXLEVEL=10;
@@ -3765,7 +3765,7 @@ function renderCock(){if(!CK.cv||!rkInside)return;const x=CK.cv.getContext('2d')
     try{const ids=ORB_ORDER.filter(id=>id==='home'?!profile.homeBoom:id==='nhome'?!!WORLDS.nhome:!!WORLDS[id]);for(const id of ids){const p=orbPos(id,orbNow()),a=Math.atan2(p.z,p.x),r=R0*(ORB_ORDER.indexOf(id)+1)/(ORB_ORDER.length+.6),X=cx+Math.cos(a)*r,Y=cy+Math.sin(a)*r,me=id===here(),lk=worldRow(id).note==='Locked',dst=RI.dest===id||CK.hover==='w:'+id,c=WORLD_DOT[id]||['#ccc','#666'];
         if(dst){x.strokeStyle='#40e0a0';x.lineWidth=4;x.setLineDash([10,8]);const h=orbPos(here(),orbNow()),ha=Math.atan2(h.z,h.x),hr=R0*(ORB_ORDER.indexOf(here())+1)/(ORB_ORDER.length+.6);x.beginPath();x.moveTo(cx+Math.cos(ha)*hr,cy+Math.sin(ha)*hr);x.lineTo(X,Y);x.stroke();x.setLineDash([]);}
         const g=x.createRadialGradient(X-4,Y-4,1,X,Y,14);g.addColorStop(0,lk?'#7a8696':c[0]);g.addColorStop(1,lk?'#3a4454':c[1]);x.fillStyle=g;x.beginPath();x.arc(X,Y,me?11:8.5,0,7);x.fill();x.strokeStyle=INK;x.lineWidth=3;x.stroke();if(me){x.strokeStyle='#ff5a4a';x.lineWidth=4;x.beginPath();x.arc(X,Y,20+4*Math.sin(performance.now()/160),0,7);x.stroke();}}}catch(e){}
-    pin(66,622);tx('you',84,623,F(600,24),'#ffd2c8');x.fillStyle='#7a8696';x.strokeStyle=INK;x.lineWidth=3;x.beginPath();x.arc(166,622,9,0,7);x.fill();x.stroke();tx('locked',184,623,F(600,24),'#a8b8c8');tx(`${fmt(profile.tripN||0)} trips flown`,436,623,F(600,24),'#7fd6e0','right');}
+    pin(66,622);tx('you',84,623,F(600,24),'#ffd2c8');x.fillStyle='#7a8696';x.strokeStyle=INK;x.lineWidth=3;x.beginPath();x.arc(166,622,9,0,7);x.fill();x.stroke();tx('locked',184,623,F(600,24),'#a8b8c8');tx(`${fmt(profile.tripN||0)} trip${(profile.tripN||0)===1?'':'s'} flown`,436,623,F(600,24),'#7fd6e0','right');}
   /* what the ship has: two bars */
   rr(28,676,430,142,26,PNL,LN,4);const bar=(Y,n,k,c,s)=>{tx(n,52,Y,F(600,24),'#bfe6ee');rr(184,Y-13,164,26,13,'rgba(255,255,255,.09)',null);if(k>0)rr(184,Y-13,Math.max(26,164*k),26,13,c,null);rr(184,Y-13,164,26,13,null,INK,3);tx(s,436,Y,F(700,24),'#ffffff','right');};
   bar(720,'Bird',1,'#ffc83a','happy');bar(772,'Rocket',profile.level/MAXLEVEL,'#40e0a0',`${profile.level}/${MAXLEVEL}`);
@@ -3777,7 +3777,7 @@ function renderCock(){if(!CK.cv||!rkInside)return;const x=CK.cv.getContext('2d')
     const cx=X+72,cy=Y+h/2,th=typeof wmThumb==='function'?wmThumb(id):null;if(th)x.drawImage(th,cx-66,cy-66,132,132);else{const c=WORLD_DOT[id]||['#ccc','#666'],g=x.createRadialGradient(cx-14,cy-16,4,cx,cy,50);g.addColorStop(0,c[0]);g.addColorStop(1,c[1]);x.fillStyle=g;x.beginPath();x.arc(cx,cy,48,0,7);x.fill();x.strokeStyle=INK;x.lineWidth=4;x.stroke();}
     if(e.pin){x.save();x.translate(X+22,Y+22);x.rotate(-.55);x.strokeStyle=INK;x.lineWidth=4;x.fillStyle='#e6edf2';x.beginPath();x.rect(-2.5,8,5,19);x.stroke();x.fill();x.fillStyle='#ff5a4a';x.beginPath();x.roundRect(-9,-14,18,20,4);x.stroke();x.fill();x.beginPath();x.roundRect(-14,4,28,8,4);x.stroke();x.fill();x.restore();}
     x.globalAlpha=r.ok||me?1:.6;tx(worldName(id),X+146,Y+46,F(700,38),'#ffffff','left',w-146-214);
-    if(e.n){for(let k=0;k<Math.min(e.n,12);k++){x.fillStyle=k<e.n?'#7ff6ff':'#345';x.beginPath();x.arc(X+154+k*19,Y+95,6.5,0,7);x.fill();}tx(`${e.n} trip${e.n>1?'s':''}`,X+164+Math.min(e.n,12)*19,Y+96,F(600,25),'#bfe6ee');}else tx(me?'You are here':'Not lately',X+146,Y+96,F(500,25),'#8fa8bc');x.globalAlpha=1;
+    if(e.n){for(let k=0;k<Math.min(e.n,12);k++){x.fillStyle=k<e.n?'#7ff6ff':'#345';x.beginPath();x.arc(X+154+k*19,Y+95,6.5,0,7);x.fill();}tx(`${e.n} trip${e.n>1?'s':''}`,X+164+Math.min(e.n,12)*19,Y+96,F(600,25),'#bfe6ee');}else tx(me?'You are here':been(e.id)?'Not lately':'New',X+146,Y+96,F(500,25),'#8fa8bc');x.globalAlpha=1;
     const bw=168,bx=X+w-bw-20,by=Y+h/2-33;if(r.ok){rr(bx,by,bw,66,33,on?'#6affc0':dst?'#ffd24a':'#40e0a0',INK,5);tx(dst?'SET ✓':'FLY',bx+(dst?84:62),by+35,F(700,36),INK,'center');if(!dst){x.fillStyle=INK;x.beginPath();x.moveTo(bx+104,by+19);x.lineTo(bx+130,by+33);x.lineTo(bx+104,by+47);x.closePath();x.fill();}CK.btns.push({id:'w:'+id,X,Y,w,h});}
     else tx(r.note,X+w-26,Y+h/2+2,F(600,27),me?'#ffd24a':'#9fb0c2','right',240);});
   /* the bottom bar: repairs on the left; on the right what the mouse does, or where you're off to */
@@ -4125,7 +4125,7 @@ var MAPRT={rt:null,n:0};
 function mapUp(){const me=$('mmArrow'),U=fp.p;let up=fp.f,a=0;if(LOTCAM.on){const m=LOTCAM.map||(LOTCAM.map=lotCamFwd(fp.up||fp.p).clone());m.addScaledVector(U,-m.dot(U)).normalize();up=m;a=Math.atan2(new V3().crossVectors(fp.f,m).dot(U),fp.f.dot(m));}else LOTCAM.map=null;
   if(me&&mapUp.a!==a){mapUp.a=a;me.style.rotate=a?a+'rad':'';}return up;}
 /* the planet's name above a map: this one and the inventory's (12) */
-function mapNameSet(t){let n='';try{n=worldName(here());}catch(e){n=state.name||'';}if(t.textContent!==n)t.textContent=t.title=n;}
+function mapNameSet(t){let n='';try{n=worldName(here());}catch(e){n=state.name||'';}if(t.textContent!==n){t.textContent=t.title=n;t.style.fontSize=n.length>19?'13px':'';}}
 function renderMap(){if(!fp||CIN.on||LND.on)return;const el=$('minimap'),r=el.getBoundingClientRect(),bw=4,w=r.width-2*bw,h=r.height-2*bw;if(w<10)return;
   mapNameSet($('mapName'));
   const sz=mapBig?invMapSize.own&&invMapSize.own()||Math.min(R*1.08,80):Math.min(R*1.08,18);mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();
@@ -6242,8 +6242,9 @@ function beltInit(){const cv=$('beltCv');let r;
 const BELT_S=1.8,RING={off:0x8f6bff,hover:0xffd66b,on:0x7ff6ff};
 function slotX(i){return -BELT.G.halfW+BELT_S*.75+i*BELT_S;}
 function offRange(){const n=BELT.slots.length,span=n?(n-1)*BELT_S:0,view=2*BELT.G.halfW-1.5*BELT_S;return[0,Math.max(0,span-view)];}
+var B_ERR=null;/* why the last card couldn't be drawn */
 function beltModel(e){let m;
-  if(e.model){try{m=e.model();}catch(err){m=null;e.bad=1;}}
+  if(e.model){try{m=e.model();}catch(err){m=null;e.bad=1;B_ERR=err;}}
   if(!m){/* a display panel for textures (wall, floor, ceiling and lot styles) */m=new THREE.Group();
     const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
     const hx=(e.css||'').match(/#[0-9a-f]{6}/gi)||[];x.fillStyle=hx[hx.length-1]||'#555';x.fillRect(0,0,128,128);if(hx[0]){x.fillStyle=hx[0];x.fillRect(0,23,128,8);x.fillRect(0,100,128,8);}
@@ -6278,7 +6279,6 @@ function beltRender(){if(!BELT)return;const B=BELT;
   $('beltPath').textContent=B.path||'';$('beltBack').hidden=!(B.room||B.view==='tool');
   const em=!list.length?(B.cat==='storage'?'Storage is empty. Click a placed thing and choose Put in storage, or pick it up with the Delete tool.':B.view==='tool'?'No styles to choose here.':BEMPTY[B.cat]||'Nothing here yet.'):'';
   $('beltEmpty').hidden=!em;$('beltEmpty').textContent=em;
-  /* what couldn't be drawn yet while the page was loading: once more */if(!B.again&&B.slots.some(s=>s.e.bad)&&!fp){B.again=1;B.key='';}
   if(key!==B.key){B.key=key;
     /* the old run tumbles off the back of the belt, the new one rolls in from the right */
     for(const s of B.slots){s.leave=0;s.lab.style.opacity=0;B.leaving.push(s);}
@@ -6294,6 +6294,8 @@ function beltResize(){const G=BELT.G,cv=G.cv,w=cv.clientWidth,h=cv.clientHeight;
 let beltLast=performance.now();
 function beltLoop(){requestAnimationFrame(beltLoop);const B=BELT;if(!B||!B.G)return;const now=performance.now(),dt=Math.min(.05,(now-beltLast)/1000);beltLast=now;
   if(!$('dock').getClientRects().length||!beltResize())return;const G=B.G,t=now/1000;
+  /* a card whose thing couldn't be drawn yet (its parts still loading): again, one a try, a little later each time */
+  B.badT=(B.badT||0)-dt;if(B.badT<=0){B.badT=.4;const s=B.slots.find(s=>s.e.bad&&(s.try||0)<12&&!(s.at>now));if(s){s.try=(s.try||0)+1;s.at=now+s.try*400;s.e.bad=0;const m=beltModel(s.e);if(!s.e.bad){m.position.copy(s.model.position);s.g.remove(s.model);s.g.add(m);s.model=m;s.panel=!!m.userData.inner.children[0].userData.panel;}}}
   /* sliding: rolling in, inertia after a fling, springing back at the ends */
   const[lo,hi]=offRange();
   if(B.enter){B.enter.t+=dt;const k=Math.min(1,B.enter.t/.65),e=1-Math.pow(1-k,3);B.off=B.enter.from+(lo-B.enter.from)*e;if(k>=1)B.enter=null;}
@@ -8610,7 +8612,7 @@ function needTick(dt){needHud(dt);needFlies(dt);needZ(dt);if(!state||!profile)re
   if(n.cozy<NEED_LOW&&!buffOn('adrenaline')){if(!(NEED.tripIn>0))NEED.tripIn=60+60*Math.random();NEED.tripIn-=dt;
     if(NEED.tripIn<=0){const mv=WRA.hv&&WRA.hv.length()>1;if(mv&&!fp.jy&&!S&&!fp.swim&&!fp.board&&!fp.inRocket&&!fp.dive&&!fp.wr&&!fp.roll){needTrip();NEED.tripIn=0;}else NEED.tripIn=.2;}}else NEED.tripIn=0;
   /* a word the first time each one runs low (and again after it has been fine) */
-  const say={food:'You\'re hungry · hold food and click to eat · stamina comes back slowly',wash:'You smell · swim, wash or have a bath · enemies notice you from further away',rest:'You\'re tired · sleep in a bed · your stamina bar is shrinking',cozy:'You\'re uncomfortable · sit down or sleep · you\'ll start tripping over your own feet'};
+  const say={food:'You\'re hungry · right click food in your bag (I) · stamina comes back slowly',wash:'You smell · swim, wash or have a bath · enemies notice you from further away',rest:'You\'re tired · sleep in a bed · your stamina bar is shrinking',cozy:'You\'re uncomfortable · sit down or sleep · you\'ll start tripping over your own feet'};
   for(const[k]of NEED_DEF){if(n[k]<NEED_LOW&&!NEED.said[k]){NEED.said[k]=1;toast(say[k]);break;}if(n[k]>50)NEED.said[k]=0;}
   NEED.save+=dt;if(NEED.save>12){NEED.save=0;saveProfile();}}
 /* ---- on screen ---- cartoon badges with one flat colour and an ink outline, like the menu buttons */
@@ -8961,7 +8963,7 @@ function buffAdd(id,secs){const B=BUFFS[id];if(!B)return;const T=buffTimed(),was
    Everything he eats goes through foodFill(id, how much it fills); profile.ate {id, n in a row} */
 function foodLv(){const a=profile.ate;return a?Math.min(5,Math.floor(a.n/5)):0;}
 function foodNm(id){return id==='food'?'This food':id==='bolbit'?'The planet':id==='swissC'?'Swiss cheese':id==='swissH'?'Swiss chocolate':typeof RESN!=='undefined'&&RESN[id]||'This food';}
-function foodFill(id,v){const a=profile.ate&&profile.ate.id===id?profile.ate:(profile.ate={id,n:0}),l0=foodLv();needAdd('food',v*(skillHas('c2')?1.25:1)*(buffOn('adrenaline')?1:Math.pow(.75,l0)));a.n=Math.min(25,a.n+1);const l=foodLv();VIT.sig='';
+function foodFill(id,v){if(profile)profile.qAte=1;const a=profile.ate&&profile.ate.id===id?profile.ate:(profile.ate={id,n:0}),l0=foodLv();needAdd('food',v*(skillHas('c2')?1.25:1)*(buffOn('adrenaline')?1:Math.pow(.75,l0)));a.n=Math.min(25,a.n+1);const l=foodLv();VIT.sig='';
   const n=a.n,nm=foodNm(id).replace(/^./,c=>c.toUpperCase());if(l>l0)setTimeout(()=>toast(`${nm} ${n} times in a row · it fills you ${Math.round(100-100*Math.pow(.75,l))}% less until you eat something else`),900);}
 function buffList(){const L=[],T=buffTimed(),n=needs();if(foodLv())L.push({id:'samey',left:Infinity,tag:'×'+foodLv()});for(const id in T)if(T[id]>0&&BUFFS[id])L.push({id,left:T[id]});
   if(compWith('marmot'))L.push({id:'marmotb',left:Infinity});if(compWith('alien')){const c=compCool();L.push(c>0?{id:'alienc',left:c}:{id:'alienb',left:Infinity});}
@@ -9105,6 +9107,7 @@ var QUESTS=[
   {id:'home',on:()=>profile.level>=1&&!profile.newHome,done:()=>!!profile.newHome,t:'Find a new home',s:'In the rocket: the big button on its screen'},
   /* the first house, on New Home */
   {id:'pick',at:'nhome',on:()=>!!profile.newHome&&profile.level<3,done:()=>_qr('pickaxe')>0||_qr('stone')>0||_qLot()>0,t:'Make a pickaxe',s:'1 stick, 2 small rocks, 1 rope · E to craft',n:()=>[Math.min(1,_qr('sticks'))+Math.min(2,_qr('pebbles'))+Math.min(1,_qr('rope')),4]},
+  {id:'eat',at:'nhome',on:()=>!!profile.newHome&&!profile.qAte&&_qr('food')>0&&(profile.needs?.food??100)<60,done:()=>!!profile.qAte||(profile.needs?.food??100)>=60,t:'Eat something',s:'I for your bag · right click the food',end:()=>{profile.qAte=1;}},
   {id:'lot',at:'nhome',on:()=>!!profile.newHome&&(_qr('pickaxe')>0||_qLot()>0),done:()=>_qLot()>0||!!profile.qHouse,t:'Lay out a lot for your house',s:'Break boulders: 10 stone a square · B to build, Structure → Lot',n:()=>[_qr('stone'),90]},
   {id:'house',at:'nhome',on:()=>!!profile.newHome&&_qLot()>0,done:()=>!!profile.qHouse||_qHouse()>=4,t:'Build your first house',s:'B to build · walls, a door, a roof and a bed',n:()=>[_qHouse(),4],end:()=>{profile.qHouse=1;}},
   {id:'farm',at:'nhome',on:()=>!!profile.newHome&&(!!profile.qHouse||_qr('stone')>0)&&profile.level<3,done:()=>_qFarm()||_qr('food')>5,t:'Start a farm',s:'B to build, House → Farm · it brings food and ₵ by itself'},

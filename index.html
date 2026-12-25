@@ -1895,6 +1895,7 @@ body.flying #pwMk,body.title #pwMk,body.intro #pwMk,body.alscene #pwMk{display:n
 #walPan .wbd{flex-wrap:wrap;width:189px}
 #walPan button[data-w^="curve"]{width:92px}
 body:has(#inv:not([hidden])) #bpTip{display:none}
+/* somebody is talking to you */body:has(#dlg:not([hidden])) #bpTip{display:none}
 #walPan{max-height:calc(100vh - 340px);overflow-y:auto;scrollbar-width:thin}
 #walPan .wph{display:flex;align-items:center;gap:9px;font-size:14px;line-height:1.15}
 #walPan .wph i{width:44px;height:44px;flex:none;background-size:cover;background-position:center;border-radius:9px;border:2px solid #7ff6ff}
