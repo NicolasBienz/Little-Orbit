@@ -51,7 +51,7 @@ DCO.groups=w=>{const G=[],A=(stat()[w]&&stat()[w].k||{}).a||{},d=PW.W[w],by={};i
   for(const g of G){g.m=g.L.length;g.n=g.L.reduce((n,x)=>n+(x.got?1:0),0);}return G;};
 /* a section of the book: only what can be found at all (planets nobody can fly to yet don't count) */
 const live=id=>{const w=STORY_WORLDS.find(q=>q.id===id);return!w||w.live;};
-DCO.sec=s=>{const L=diaryList(s).filter(e=>s!=='p'||live(e.id)),d=diaryData()[s==='h'?'c':s];return[L.filter(e=>d[e.id]).length,L.length];};
+DCO.sec=s=>{const L=diaryList(s).filter(e=>s!=='p'||live(e.id)),d=diaryData()[s];return[L.filter(e=>d[e.id]).length,L.length];};
 DCO.sum=()=>{const t=performance.now();if(DCO.c&&t-DCO.ct<1000&&DCO.ct)return DCO.c;const o={n:0,m:0,W:[],S:{}};
   for(const w of DCO.order()){const G=DCO.groups(w),q={w,G,n:0,m:0};for(const g of G){q.n+=g.n;q.m+=g.m;}o.W.push(q);o.n+=q.n;o.m+=q.m;}
   for(const s of DIARY_SEC)if(s.id!=='k'){const q=DCO.sec(s.id);o.S[s.id]=q;o.n+=q[0];o.m+=q[1];}const a=[ACH.filter(x=>achGot(x.id)).length,ACH.length];o.S.ach=a;o.n+=a[0];o.m+=a[1];DCO.c=o;DCO.ct=t;return o;};
@@ -66,7 +66,7 @@ const icon=x=>{if(typeof x!=='function')return PW.ic(x);let k=DCO.pic.get(x);if(
 let pt=0;const pump=()=>{if(pt||!DCO.q.length)return;pt=setTimeout(()=>{pt=0;if($('diary').hidden){return;}const[f,k]=DCO.q.shift();let h='';try{h=PW.ic(f());}catch(e){}DCO.pic.set(f,h||PW.IC.crate);document.querySelectorAll(`#diary [data-dq="${k}"]`).forEach(s=>s.outerHTML=DCO.pic.get(f));pump();},45);};
 DCO.pump=()=>pump();
 /* a planet's picture: its photo once you've been there, else as it's drawn on the map */
-const wPic=w=>{const p=diaryPic('p',{id:w});return p?`<img src="${p.url}" ${diaryData().p[w]?`data-pk="${p.k}" data-dk="0"`:''} alt="">`:'';};
+const wPic=DCO.wPic=w=>{const p=diaryPic('p',{id:w});return p?`<img src="${p.url}" ${diaryData().p[w]?`data-pk="${p.k}" data-dk="0"`:''} alt="">`:'';};
 DCO.left=()=>{const o=DCO.sum(),row=(id,ic,nm,n,m)=>`<button class="dkR${DCO.w===id?' on':''}${n>=m&&m?' full':''}" data-k="${id}"><span>${ic}</span><b>${esc(nm)}</b>${bar(n,m)}<em>${n} / ${m}</em></button>`;
   return`<h2>Collections</h2><p class="dCount">Found ${o.n} of ${o.m}</p><div class="dkL">${row('all',I.all,'Everything',o.n,o.m)}${o.W.map(q=>row(q.w,wPic(q.w),DCO.name(q.w),q.n,q.m)).join('')}</div>`;};
 DCO.right=()=>{const o=DCO.sum();if(DCO.w==='all'){const S=o.S,sn=s=>DIARY_SEC.find(x=>x.id===s).name,N=DCO.next();
