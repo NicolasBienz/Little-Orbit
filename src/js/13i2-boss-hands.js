@@ -58,7 +58,8 @@ function bhMeshes(){const K=bhShapes(),g=BOSS.g,n=BOSS.hands.length,skin=new THR
   BHST.M=M;}
 
 /* ================= where they float ================= */
-function bhLayout(){const B=BOSS,K=bhShapes();let best=null;for(let k=0;k<30;k++){const L=bhTry(mzRand(((B.st.mazeSeed>>>0)+k*7919)>>>0||1),K);if(!best||L.bad<best.bad)best=L;if(!best.bad)break;}
+/* worked out bit by bit on the way here (13i9b mzReady: BHST.lay); if not, all at once */
+function bhLayout(){const B=BOSS,P=BHST.lay,best=P&&P.st===B.st&&P.best||mzAll(bhLayPlan(B.st));BHST.lay=null;
   B.hands=best.H;B.bad=best.bad;BHST.ways=best.ways;}
 /* height you reach with one super jump, and how far you get in it when it goes up by dy: a good deal slower than running */
 const BH_VJ=9.2,BH_GR=14,BH_UP=BH_VJ*BH_VJ/2/BH_GR,BH_WALK=4.5;
@@ -76,7 +77,8 @@ function bhPlatforms(){if(BHST.plat)return BHST.plat;const B=BOSS;
       if(!b||worst<b.worst-.05)b={x,z,y,eyes:G.map(e=>e.i),G,worst};}return b&&(force||b.worst<=BOSS_REACH_PLAN)?b:null;};
   let M=EL.map(e=>place([e],true));for(;;){let q=null;for(let a=0;a<M.length;a++)for(let b=a+1;b<M.length;b++){const p=place([...M[a].G,...M[b].G]);if(!p)continue;const d=Math.hypot(M[a].x-M[b].x,M[a].z-M[b].z,(M[a].y-M[b].y)*2);if(!q||d<q.d)q={a,b,p,d};}if(!q)break;M=M.filter((_,i)=>i!==q.a&&i!==q.b);M.push(q.p);}
   return BHST.plat=M;}
-function bhTry(rnd,K){const B=BOSS,H=[],pool=[];BH_N.forEach((n,z)=>{for(let i=0;i<n;i++)pool.push(z);});for(let i=pool.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+function*bhLayPlan(st){const K=bhShapes();let best=null;for(let k=0;k<30;k++){const L=yield*bhTry(mzRand(((st.mazeSeed>>>0)+k*7919)>>>0||1),K);if(!best||L.bad<best.bad)best=L;if(!best.bad)break;}return best;}
+function*bhTry(rnd,K){const B=BOSS,H=[],pool=[];BH_N.forEach((n,z)=>{for(let i=0;i<n;i++)pool.push(z);});for(let i=pool.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
   const take=ok=>{const i=pool.findIndex(ok);return i<0?-1:pool.splice(i,1)[0];},rr=(a,b)=>a+(b-a)*rnd(),RM=BOSS_ROOM-3.5,g0=rnd()*6.283;let bad=0;
   const mk=(z,x,zz,y,o={})=>{const own=o.pose||(z>3?['open','spread','grab','open','fist']:BH_POSES)[Math.floor(rnd()*5)],k=K[own],h={i:H.length,z,own,pose:own,mir:H.length%2,S:bhHalf(z)/k.half,home:{x,z:zz,y,yaw:rnd()*6.283},ax:o.ax??rr(.3,.7),ay:o.ay??rr(.1,.28),w:rr(.16,.34),ph:rnd()*6.283,p2:rnd()*6.283,sp:(rnd()<.5?-1:1)*rr(.02,.07),
       way:o.way??-1,eyes:o.eyes||null,nb:[],a:null,ret:null,act:null,actT:rr(1,14),dip:0,dv:0,P:new THREE.Vector3(),Q:new THREE.Quaternion(),Pp:new THREE.Vector3(),Qp:new THREE.Quaternion(),L:{x,y:0,z:zz},top:y,k:1,sq:1,hot:0,aH:[0,0,0,0]};H.push(h);return h;};
@@ -86,7 +88,7 @@ function bhTry(rnd,K){const B=BOSS,H=[],pool=[];BH_N.forEach((n,z)=>{for(let i=0
   /* the platforms at the eyes */const M=bhPlatforms();
   const faces=M.map(m=>{const f=bhF(m);take(z=>z===3);return mk(3,f.x,f.z,f.y,{pose:rnd()<.5?'open':'spread',ax:.18,ay:.12,eyes:m.eyes});});
   /* a wandering walk from hand to hand: from a (null: the floor) to hand b */
-  const walk=(from,b,way)=>{for(let t=0;t<110;t++){const made=[];let a=from,ok=true,ya=a?a.home.y:0,tries=0;
+  const walk=function*(from,b,way){for(let t=0;t<110;t++){if(t)yield;const made=[];let a=from,ok=true,ya=a?a.home.y:0,tries=0;
       const N=Math.max(1,Math.ceil(Math.max(Math.abs(b.home.y-ya)/2.1,(a?bhGap(a.home,b.home):0)/(4.8+t*.03)))+Math.floor(rnd()*2)),last=N-1;let cur=a&&a.home;
       for(let k=0;k<(a?last:N-1)&&ok;k++){const left=(a?last:N-1)-k,z=take(q=>q>=1&&q<=(t<30?4:3)&&(k||q<4));if(z<0){ok=false;break;}const ax=rr(.2,.45),ay=rr(.08,.18),y=a&&!cur?0:cur?cur.y+(b.home.y-cur.y)/(left+1)+(left>1?rr(-.25,.25):0):0;let c=null;const prv=made.length?made[made.length-1]:a,yy=cur?y:bhThick(z)+rr(.2,.4);/* the first one low enough to climb on without the super jump */
         for(let q=0;q<140&&!c;q++){tries++;let x,zz;if(!cur){/* each way up starts on its own side of the hall */const g=way<BH_WAYS?g0+way*6.283/3+rr(-.9,.9):rr(0,6.283),r=rr(15,RM-5);x=Math.sin(g)*r;zz=Math.cos(g)*r;if(Math.hypot(x-b.home.x,zz-b.home.z)>left*4.0)continue;}
@@ -97,15 +99,15 @@ function bhTry(rnd,K){const B=BOSS,H=[],pool=[];BH_N.forEach((n,z)=>{for(let i=0
     return null;};
   faces.sort((a,b)=>a.home.y-b.home.y);const ways=[];
   /* the platforms with each other, nearest first, then ways up to different ones of the lower platforms */
-  const inn=[faces[0]],out=faces.slice(1);while(out.length){let q=null;for(const a of inn)for(const b of out){const d=bhGap(a.home,b.home)+Math.abs(a.home.y-b.home.y)*2;if(!q||d<q.d)q={a,b,d};}if(!bhCan(q.a,q.b)||!bhCan(q.b,q.a)){const A=q.a.home.y<=q.b.home.y?[q.a,q.b]:[q.b,q.a];if(!walk(A[0],A[1],9))bad+=5;}inn.push(q.b);out.splice(out.indexOf(q.b),1);}
+  const inn=[faces[0]],out=faces.slice(1);while(out.length){let q=null;for(const a of inn)for(const b of out){const d=bhGap(a.home,b.home)+Math.abs(a.home.y-b.home.y)*2;if(!q||d<q.d)q={a,b,d};}if(!bhCan(q.a,q.b)||!bhCan(q.b,q.a)){const A=q.a.home.y<=q.b.home.y?[q.a,q.b]:[q.b,q.a];if(!(yield*walk(A[0],A[1],9)))bad+=5;yield;}inn.push(q.b);out.splice(out.indexOf(q.b),1);}
   /* the only ways up through the empty height BHW.LO..HI: hands held upright that you ride like a wall (13i8), each from a hand A below to a hand B above; then from B on to the nearest platform, and from the floor to every A */
-  const links=bhWallLinks(H,mk,fits,take,rnd,g0);for(const l of links){const F=faces.slice().sort((a,b)=>bhGap(a.home,l.B.home)-bhGap(b.home,l.B.home));l.ok=0;for(const f of F.slice(0,4))if(bhCan(l.B,f)||walk(l.B,f,9)){l.ok=1;break;}if(!l.ok)bad+=1.5;}
+  const links=bhWallLinks(H,mk,fits,take,rnd,g0);for(const l of links){const F=faces.slice().sort((a,b)=>bhGap(a.home,l.B.home)-bhGap(b.home,l.B.home));l.ok=0;for(const f of F.slice(0,4))if(bhCan(l.B,f)||(yield*walk(l.B,f,9))){l.ok=1;break;}if(!l.ok)bad+=1.5;}
   if(links.length<BHW.N)bad+=(BHW.N-links.length)*(links.length<2?6:.4);
-  for(let w=0;w<BH_WAYS&&links.length;w++){const to=links[w%links.length].A,m=walk(null,to,w);if(m)ways.push([...m,to]);}
+  for(let w=0;w<BH_WAYS&&links.length;w++){const to=links[w%links.length].A,m=yield*walk(null,to,w);if(m)ways.push([...m,to]);yield;}
   if(ways.length<3)bad+=3-ways.length;
   /* a few more low ones all round the hall */for(let k=0;k<6;k++){const z=take(q=>q===1||q===2);if(z<0)break;for(let q=0;q<80;q++){const g=g0+(k+rnd())*1.05,r=rr(13,RM-4),x=Math.sin(g)*r,zz=Math.cos(g)*r,y=bhThick(z)+rr(.2,.45);if(fits(z,x,zz,y,.3,1)){mk(z,x,zz,y,{ax:.3,ay:.08,pose:rnd()<.5?'open':'spread'});break;}}}
   /* the rest: anywhere, low and high, by the walls and over his head; big ones first, while there's room */
-  pool.sort((a,b)=>b-a);for(const z of pool.splice(0)){const near=z>0&&z<4&&rnd()<.78;let c=null,bs=null,bd=0,got=0;for(let q=0;q<160&&!c;q++){/* most of the middle sizes within a jump of others: more ways, and more hands he can take away */if(near&&q<110&&H.length){const p=H[Math.floor(rnd()*H.length)],g=rr(0,6.283),d=(bhStand(p.z)+bhStand(z)+rr(1,3.7))/(1+p.home.y/R),ax=rr(.3,.6),y=q%4?p.home.y+rr(-2,2):rr(1.3,2.2),T={z,home:{x:p.home.x+Math.sin(g)*d,z:p.home.z+Math.cos(g)*d,y},ax,ay:.18};if(y>1.2&&bhCan(p,T)&&fits(z,T.home.x,T.home.z,y,ax))c=mk(z,T.home.x,T.home.z,y,{ax,ay:.18});continue;}
+  pool.sort((a,b)=>b-a);for(const z of pool.splice(0)){yield;const near=z>0&&z<4&&rnd()<.78;let c=null,bs=null,bd=0,got=0;for(let q=0;q<160&&!c;q++){/* most of the middle sizes within a jump of others: more ways, and more hands he can take away */if(near&&q<110&&H.length){const p=H[Math.floor(rnd()*H.length)],g=rr(0,6.283),d=(bhStand(p.z)+bhStand(z)+rr(1,3.7))/(1+p.home.y/R),ax=rr(.3,.6),y=q%4?p.home.y+rr(-2,2):rr(1.3,2.2),T={z,home:{x:p.home.x+Math.sin(g)*d,z:p.home.z+Math.cos(g)*d,y},ax,ay:.18};if(y>1.2&&bhCan(p,T)&&fits(z,T.home.x,T.home.z,y,ax))c=mk(z,T.home.x,T.home.z,y,{ax,ay:.18});continue;}
     const g=rr(0,6.283),r=Math.sqrt(rnd())*(RM-2),x=Math.sin(g)*r,zz=Math.cos(g)*r,y=Math.max(bhHalf(z)*1.0+.5,rr(.6,BOSS_WALL-4.5)*(q<90?Math.pow(rnd(),.25):1)),ax=rr(.4,z<2?1.2:.8);if(fits(z,x,zz,y,ax)){/* of a dozen free places the one furthest from all the others */let d=99;for(const h of H)d=Math.min(d,Math.hypot(bhGap(h.home,{x,z:zz,y}),(h.home.y-y)*1.2)-bhHalf(h.z));if(d>bd){bd=d;bs=[x,zz,y,ax];}got++;}
     if(got>=12||q===159&&bs)c=mk(z,...bs.slice(0,3),{ax:bs[3],ay:rr(.2,.6)});}if(!c)bad+=.01;}
   for(const a of H){a.nb=[];if(!a.wl)for(const b of H)if(a!==b&&!b.wl&&a.z>0&&b.z>0&&bhCan(a,b))a.nb.push(b.i);a.low=!a.wl&&a.z>0&&a.home.y+a.ay<=BH_UP-.45;}

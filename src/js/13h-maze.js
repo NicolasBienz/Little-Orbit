@@ -83,21 +83,24 @@ function mazeNew(){const size=200,R0=size/2;
 var MZ_MAT=null;
 var mzMat;
 function mzClear(){for(const c of MZ.chunks){MZ.wg.remove(c);}MZ.chunks=[];mzMonClear();MZ.open=null;MZ.boss=null;if(typeof bossClear==='function')bossClear();}
-function mzBuild(st){mzClear();const G=mzGrid(),{open,safe,boss,doors}=mzCarve(st);MZ.open=open;MZ.safe=safe;MZ.boss=boss;MZ.doors=doors;const N=MZ_N,Rr=st.size/2;
-  const byChunk=new Map(),pil=new Map(),geo=new THREE.BoxGeometry(1,1,1),mat=mzMat();
+/* what mzBuild needs worked out: on the way here, a bit at a time (13i9b), or all at once. No globals but MZ.boss (mzWallH), which is C.boss meanwhile */
+function*mzWallPlan(st,C){const G=mzGrid(),{open}=C,N=MZ_N,Rr=st.size/2;
+  const byChunk=new Map(),pil=new Map();
   const chunkOf=c=>{const f=Math.floor(c/(N*N)),r=c%(N*N),i=Math.floor(r/N),j=r%N;return f*16+Math.floor(i/7)*4+Math.floor(j/7);};
   const m4=new THREE.Matrix4(),xa=new THREE.Vector3(),za=new THREE.Vector3(),pos=new THREE.Vector3(),pk=P=>P.x.toFixed(4)+','+P.y.toFixed(4)+','+P.z.toFixed(4);
-  for(let c=0;c<G.C;c++)for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(n<c||open.has(mzEdge(c,n))||MZRMcrk(st,mzEdge(c,n)))continue;const[A,B]=G.cor[c*4+s],H=mzWallH(c,n);
+  for(let c=0;c<G.C;c++)for(let s=0;s<4;s++){if(!s&&c%60===0)yield;const n=G.nb[c*4+s];if(n<c||open.has(mzEdge(c,n))||MZRMcrk(st,mzEdge(c,n)))continue;const[A,B]=G.cor[c*4+s],H=mzWallH(c,n);
     const up=A.clone().add(B).normalize();xa.copy(B).sub(A);const len=xa.length()*Rr;xa.addScaledVector(up,-xa.dot(up)).normalize();za.crossVectors(xa,up);
     pos.copy(up).multiplyScalar(Rr+H/2-.15);m4.makeBasis(xa,up,za).scale(new THREE.Vector3(len+.05,H,MZ_T)).setPosition(pos);
     const k=chunkOf(c);if(!byChunk.has(k))byChunk.set(k,[]);byChunk.get(k).push(m4.clone());
     for(const P of[A,B]){const key=pk(P);const q=pil.get(key);if(!q)pil.set(key,{P,k,h:H});else q.h=Math.max(q.h,H);}}
-  for(const{P,k,h}of pil.values()){const up=P.clone(),x=new THREE.Vector3(0,1,0).cross(up);if(x.lengthSq()<1e-6)x.set(1,0,0);x.normalize();const z=new THREE.Vector3().crossVectors(x,up);
+  let q0=0;for(const{P,k,h}of pil.values()){if(++q0%120===0)yield;const up=P.clone(),x=new THREE.Vector3(0,1,0).cross(up);if(x.lengthSq()<1e-6)x.set(1,0,0);x.normalize();const z=new THREE.Vector3().crossVectors(x,up);
     m4.makeBasis(x,up,z).scale(new THREE.Vector3(1.2,h+.4,1.2)).setPosition(up.clone().multiplyScalar(Rr+(h+.4)/2-.15));if(!byChunk.has(k))byChunk.set(k,[]);byChunk.get(k).push(m4.clone());}
-  for(const list of byChunk.values()){const im=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((m,i)=>im.setMatrixAt(i,m));im.instanceMatrix.needsUpdate=true;im.computeBoundingSphere();im.castShadow=im.receiveShadow=true;MZ.wg.add(im);MZ.chunks.push(im);}
   /* which corners really have a pillar, and how tall (an open side's corner often has none: in a room, none at all) */
-  MZ.pilH=new Float32Array(G.C*8);for(let c=0;c<G.C;c++)for(let s=0;s<4;s++)G.cor[c*4+s].forEach((P,k)=>{const q=pil.get(pk(P));MZ.pilH[c*8+s*2+k]=q?q.h+.4:0;});
-  MZ.pillars=[...pil.values()].map(x=>x.P);MZ.lastBuild=st;/* he comes a frame later (bossTick): all of it in one frame was a long one */bossClear();BOSS.pend=st;BOSS.pendN=0;}
+  const pilH=new Float32Array(G.C*8);for(let c=0;c<G.C;c++)for(let s=0;s<4;s++){if(!s&&c%100===0)yield;G.cor[c*4+s].forEach((P,k)=>{const q=pil.get(pk(P));pilH[c*8+s*2+k]=q?q.h+.4:0;});}
+  return{C,byChunk,pilH,pillars:[...pil.values()].map(x=>x.P)};}
+function mzBuild(st){mzClear();const Q=MZRDY.st===st&&MZRDY.walls,C=Q?Q.C:mzCarve(st);MZ.open=C.open;MZ.safe=C.safe;MZ.boss=C.boss;MZ.doors=C.doors;const W=Q||mzAll(mzWallPlan(st,C)),geo=new THREE.BoxGeometry(1,1,1),mat=mzMat();MZRDY.walls=null;
+  for(const list of W.byChunk.values()){const im=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((m,i)=>im.setMatrixAt(i,m));im.instanceMatrix.needsUpdate=true;im.computeBoundingSphere();im.castShadow=im.receiveShadow=true;MZ.wg.add(im);MZ.chunks.push(im);}
+  MZ.pilH=W.pilH;MZ.pillars=W.pillars;MZ.lastBuild=st;/* he comes a frame later (bossTick): all of it in one frame was a long one */bossClear();BOSS.pend=st;BOSS.pendN=0;}
 /* a wall's height: the Red Monster's hall has walls taller than he is, so nothing of him shows over them */
 const mzWallH=(c,n)=>MZ.boss&&(MZ.boss.has(c)||MZ.boss.has(n))?BOSS_WALL:MZ_H;
 /* collision: the closed sides of the cell you're in, and its corner pillars */
