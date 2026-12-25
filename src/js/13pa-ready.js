@@ -153,6 +153,16 @@ function readyTick(){const t0=performance.now(),used=()=>performance.now()-t0;if
 /* ================= what you look at =================
    Six times a second the game looks along your aim (updateBpTip, 08) and three.js goes through every piece of every thing on the planet for it: a tenth of a second on a well-built one. For a short
    ray only the things that stand near enough are asked. AIMR: how far a thing may reach from where it stands, generously */
+/* a shape of more than a thousand triangles (your rocket's hull: 15,500, twice) is first gone over quickly, straight through its numbers; three.js' own careful test, ten times as slow, then gets only the triangles the ray may touch. The hits are the same.
+   AIMQ.on=false switches it off */
+var AIMQ={on:true,s:new THREE.Sphere(),r:new THREE.Ray(),m:new THREE.Matrix4(),v:new THREE.Vector3(),h:[]};
+{const r0=THREE.Mesh.prototype.raycast;THREE.Mesh.prototype.raycast=function(rc,out){const g=this.geometry,p=g&&g.attributes.position,ix=g&&g.index;
+  if(!AIMQ.on||!p||!p.isBufferAttribute||!(p.array instanceof Float32Array)||p.itemSize!==3||(ix?ix.count:p.count)<3000||this.isSkinnedMesh||g.morphAttributes.position||this.material===undefined)return r0.call(this,rc,out);
+  const Q=AIMQ,q=Q.r.copy(rc.ray).recast(rc.near);if(!g.boundingSphere)g.computeBoundingSphere();Q.s.copy(g.boundingSphere).applyMatrix4(this.matrixWorld);if(!Q.s.containsPoint(q.origin)&&(!q.intersectSphere(Q.s,Q.v)||q.origin.distanceToSquared(Q.v)>(rc.far-rc.near)**2))return;
+  q.copy(rc.ray).applyMatrix4(Q.m.copy(this.matrixWorld).invert());const A=p.array,I=ix&&ix.array,R0=g.drawRange,s=R0.start,c=R0.count,e=Math.min(ix?ix.count:p.count,s+c),{x:ox,y:oy,z:oz}=q.origin,{x:dx,y:dy,z:dz}=q.direction,H=Q.h;H.length=0;
+  for(let i=s;i+2<e;i+=3){const a=(I?I[i]:i)*3,b=(I?I[i+1]:i+1)*3,d=(I?I[i+2]:i+2)*3,ax=A[a],ay=A[a+1],az=A[a+2],x1=A[b]-ax,y1=A[b+1]-ay,z1=A[b+2]-az,x2=A[d]-ax,y2=A[d+1]-ay,z2=A[d+2]-az,px=dy*z2-dz*y2,py=dz*x2-dx*z2,pz=dx*y2-dy*x2,D=x1*px+y1*py+z1*pz;
+    if(D===0)continue;const f=1/D,tx=ox-ax,ty=oy-ay,tz=oz-az,u=(tx*px+ty*py+tz*pz)*f;if(!(u>=-1e-4&&u<=1.0001))continue;const qx=ty*z1-tz*y1,qy=tz*x1-tx*z1,qz=tx*y1-ty*x1,w=(dx*qx+dy*qy+dz*qz)*f;if(w>=-1e-4&&u+w<=1.0001&&(x2*qx+y2*qy+z2*qz)*f>-1e-3)H.push(i);}
+  try{for(const i of H){R0.start=i;R0.count=3;r0.call(this,rc,out);}}finally{R0.start=s;R0.count=c;}};}
 var AIMCUT=true;
 function aimR(rec){if(!rec)return 60;let r=0;try{r=radRec(rec);}catch(e){}const B=BR[rec.type];return Math.max(18,(r||0)*3+8,B?B[0]*2.5+8:0,(rec.len||0)*2+8);}
 /* and the things are asked once: the six or seven questions of one look all use the same ray (AIMM) */
