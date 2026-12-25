@@ -142,7 +142,7 @@ function psCardsSay(s){const mix=s.length>1;psPickEl().querySelectorAll('.psCard
 function psPickSync(){const s=PSC.sel;psPickEl().querySelectorAll('.psCard').forEach(b=>{const on=s.includes(b.dataset.ps);b.setAttribute('aria-pressed',on);b.classList.toggle('dim',s.length>=2&&!on);});
   $('psCount').textContent=s.length>1?`Mix · ${s.map(id=>PS_BY[id].name).join(' + ')}`:s.length?PS_BY[s[0]].name:'';$('psGo').disabled=!s.length;psCardsSay(s);}
 function psPickShow(){const el=psPickEl();PSC.sel=PSC.sel.filter(id=>PS_BY[id]).slice(0,2);psPickSync();el.classList.remove('out');el.hidden=false;try{document.exitPointerLock();}catch(e){}
-  setTimeout(()=>{const b=el.querySelector('.psCard');if(b&&!el.hidden)b.focus({preventScroll:true});},380);}
+  setTimeout(()=>{if(!el.hidden){el.tabIndex=-1;el.style.outline='none';el.focus({preventScroll:true});}/* not the first card: its ring looked like a choice already made */},380);}
 function psPickHide(now){const el=$('psPick');if(!el||el.hidden)return;if(now){el.hidden=true;el.classList.remove('out');return;}el.classList.add('out');setTimeout(()=>{el.hidden=true;el.classList.remove('out');},260);}
 function psConfirm(){const P=PSC;if(!P.sel.length||!P.on||P.c)return;psSet(P.sel);
   P.page='done';P.dirty=true;P.c=P.t;P.tip=1;psPickHide();try{sample('shimmer-short-soft',{g:.9});}catch(e){}try{canvas.focus();}catch(e){}}
