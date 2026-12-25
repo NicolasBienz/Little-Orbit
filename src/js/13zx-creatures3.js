@@ -267,7 +267,7 @@ CRK.zooKind=k=>CRK.kind('z_'+k,CRZ[k].f,{coarse:CRZ[k].coarse});
 zooKind=k=>ZOO.kinds[k]=ZOO.kinds[k]||{L:[]};
 /* made a kind at a time during the flight there */
 bolZoo=function*(){for(const k in CRZ){CRK.zooKind(k);yield;}yield*k0();};
-zooHerds=function(){h0();P={};for(const k in ZOO.kinds){const Z=ZOO.kinds[k];Z.L.forEach((A,i)=>{const q=k==='parrot'?['parrot','toucan','macaw'][i%3]:k;(P[q]=P[q]||[]).push(A);});}
+zooHerds=function(){h0();P=ZOO.P={};for(const k in ZOO.kinds){const Z=ZOO.kinds[k];Z.L.forEach((A,i)=>{const q=k==='parrot'?['parrot','toucan','macaw'][i%3]:k;(P[q]=P[q]||[]).push(A);});}
  for(const q in P){const L=P[q],H=CRK.herd(CRK.zooKind(q),L.length,bolG()),t=CRZ[q].tints;P[q]={L,H,k:q};L.forEach((A,i)=>{A.S={i,in:{v:0,hp:0,hy:0,wing:0},fr:q==='capybara'&&i===1};if(i&&i===L.length-1&&['llama','capybara','giraffe','monkey','tortoise'].includes(q))A.sc*=.62;H.tint(i,A.ph,t[(i*7+(q==='llama'?i>>1:0))%t.length]);});}};
 const PLAYS=(a,b,x)=>THREE.MathUtils.smoothstep(x,a,b);
 bolZooTick=function(dt,t){if(!P)return;const cp=camera.position;ZOO.n=(ZOO.n||0)+1;const F=bolFrame('zoo');for(const q in P){const{L,H}=P[q];let any=0;for(let i=0;i<L.length;i++){const A=L[i],far=A.p.lengthSq()?A.p.distanceTo(cp):0;if(far>66&&ZOO.n>3)continue;any=1;const x0=A.x,z0=A.z;zooStep(A,dt,t);

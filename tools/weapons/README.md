@@ -28,6 +28,7 @@ Two traps: `GOTO("maze",{fresh:1})` keeps the monsters you beat, so reload the p
     tools/weapons/high.js   HIGH(id,{tp:1}) which strokes reach a dummy at each height you look at · WALLHIT(id,{n:8}) monsters running on the Maze's walls · VS(id, E=>yes, {secs,walk:1,tp:1}) a real fight: strokes, blows, damage, KOs
                             (soldiers: E=>E.E&&!E.E.dead with walk:1, they step back · a mini boss in its own room: E=>E.grp===boss)
     tools/weapons/rack.js   RACK() all racks and stands on the test lot, filled (after tools/items/lot.js) · RACKSEE()
+    tools/weapons/looks.js  LKS([ids]) a sheet of all looks of a weapon (13zx-weapons-l0-looks.js is their manual)
 
 ## First person, the hit, the way there
 - `WFPS('scythe',{asp:1.6})` (strip.js) = every stroke in first person on one sheet; `WOFF` afterwards = how long the weapon was out of the picture (a whirl round him up to .11 s is fine).
@@ -38,3 +39,5 @@ Two traps: `GOTO("maze",{fresh:1})` keeps the monsters you beat, so reload the p
 - `PBOT('gloves',{ko:10,guard:.6})` (player.js, in the DEV=0 copy) = a middling player with real health: seconds, damage taken, parries, loot. War Zone near the landing: gloves 24-44 s for ten soldiers, 56-110 damage taken; knight's sword 25-31 s.
 - The guard: 13zx-weapons-d-guard.js (header = manual).
 - Loudness: `sh tools/items/r.sh file tools/weapons/loud.js > calls.json`, then `python3 tools/weapons/loud.py calls.json`. Whooshes -44 to -26, hits -35 to -23 dB(A).
+- The guard against any enemy: guard.js `GTEST(name,()=>E,{secs,d})` = without, block, parry. The training dummy at home (13zy-training): train.js `TRAIN(); TRAINT(1,'parry')`.
+- A new game played by hand, timed: `python3 tools/worlds/new/play.py 8766 240 out.txt` (real presses; no opening, flights or rocket repairs: add those), `grep MADE out.txt`.

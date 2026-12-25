@@ -11,7 +11,7 @@
 {
 const V=()=>new THREE.Vector3(),D=Math.PI/180,cl=(x,a,b)=>x<a?a:x>b?b:x,F=WPN.F,YY=new THREE.Vector3(0,1,0),GEO=new Map();
 /* several drawn shapes as one: each point knows its piece */
-const weld=(key,L)=>{key+=WPN.hot||'';let g=GEO.get(key);if(g)return g;const out={};for(const w of['g','k']){let nv=0,ni=0;for(const x of L){nv+=x.G[w].attributes.position.count;ni+=x.G[w].index.count;}const A={},ix=new Uint16Array(ni),B=new Uint16Array(nv);let v0=0,i0=0;
+const weld=(key,L)=>{key+=(WPN.hot||'')+(WPL.cur&&WPL.cur.L?'~'+WPL.cur.L.id:'');let g=GEO.get(key);if(g)return g;const out={};for(const w of['g','k']){let nv=0,ni=0;for(const x of L){nv+=x.G[w].attributes.position.count;ni+=x.G[w].index.count;}const A={},ix=new Uint16Array(ni),B=new Uint16Array(nv);let v0=0,i0=0;
   for(const x of L){const G=x.G[w],n=G.attributes.position.count;for(const k in G.attributes){const a=G.attributes[k],q=A[k]||(A[k]=new THREE.BufferAttribute(new a.array.constructor(nv*a.itemSize),a.itemSize,a.normalized));q.array.set(a.array,v0*a.itemSize);}for(let i=0;i<G.index.count;i++)ix[i0+i]=G.index.array[i]+v0;
     const P=A.position.array;for(let i=0;i<n;i++){const j=(v0+i)*3;if(x.by){const[b,y]=x.by(P[j+1]);B[v0+i]=b;P[j+1]-=y;}else B[v0+i]=x.b;}v0+=n;i0+=G.index.count;}out[w]={A,ix:new THREE.BufferAttribute(ix,1),B};}
   GEO.set(key,out);return out;};
