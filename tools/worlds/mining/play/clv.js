@@ -1,0 +1,1 @@
+(()=>{window.CLV=(i,d=3.2)=>{const c=MCC2.L[i],l=Math.hypot(c.x,c.z),x=c.x-c.x/l*d,z=c.z-c.z/l*d;fp.p.copy(mcP(x,z));fp.y=mcH(x,z)+.02;fp.vy=0;MN.lv=0;MW.inT=false;lastP.copy(fp.p);RUNQ(1);LOOKAT(c.hp);RUNQ(.4);window.SNAP(2);return PW.reach()?PW.reach().id:'no reach';};return 1;})()

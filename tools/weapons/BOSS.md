@@ -14,6 +14,17 @@ The user's words (24 December 2026):
 >
 > the eyes need to look better. try to refine them, make them more detailed and more realistic
 
+
+## Newest words of the user (they win over everything below)
+
+- "i want to the boss fight to be really hard, because i will add better weapons, potions, stats and armor in the future": replaces "a good player wins one in three". With 100 health and no healing the test player (`BBOT`, 250 ms, sees 85 %) shuts 2 to 5 of the 8 eyes and loses; without damage it can finish. Knocked out: half of his shut eyes open again (`bossRest`, 13i).
+- "you could add some hands horizontally so that the player needs to wallride them to jump to the next closest hand": 13i8 (header = manual), four orange hands held upright, the only ways up; ridden from both sides, up and down. Tests: `BGRAPH`, the bot's `rides`.
+- "add an attack where it claps two hands on the player, like trying to squash them": 13i9 (header = manual). One hand left and one right of where you look; nothing else lands with it.
+- Third person: a hand between the camera and Little is cut open round him (`BH_SEE`, 13i2); his clouds are solid as far as you see them (`bossFog`, 13i), for the camera too (`bossRay`).
+- Bullets don't hurt his eyes, blows in reach do (a sword or fists); shooting one says so once.
+- Every blow is seen coming: the hand glows gold and rears up ahead of you in the view. Water makes an eye blink, nothing more. The hands a wall ride starts from and ends on (`h.stay`) never leave; no upright hand stands between the front door and his face.
+- Beaten = gone for good in that maze (`st.bossWon`); a new trip is a new maze with a new boss and a new reward.
+
 ## A. Mechanics (session_019CYbhRWkkZj1U2ChpxSif8, branch claude/items-decor)
 
 YOURS (13i, 13i2, new file 13i3-boss-fight.js; sync first, branch claude/items-decor):

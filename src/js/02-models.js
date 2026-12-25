@@ -168,12 +168,6 @@ function loadModel(name,file,prep){const fk='model/'+file.replace(/\.json$/,''),
   loadModel('statue','statue.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=floatGeo(o.geometry.clone());o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();o.geometry.computeVertexNormals();}});});
 loadModel('roadrunner','roadrunner.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();}});});
 loadModel('jukebox','jukebox.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=o.geometry.clone();o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();}});});
-  /* winged fish: scaled skin, glowing eyes, glassy fins, leathery dragon-wing membranes */
-  const scaleTex=tex(128,128,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);for(let r=0;r<9;r++)for(let c=0;c<9;c++){const cx=c*16+(r%2)*8,cy=r*16;x.strokeStyle='rgba(0,20,40,.35)';x.lineWidth=2;x.beginPath();x.arc(cx,cy,10,.15*Math.PI,.85*Math.PI);x.stroke();
-    const g=x.createRadialGradient(cx,cy+3,1,cx,cy+3,9);g.addColorStop(0,'rgba(255,255,255,.35)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(cx-9,cy-6,18,18);}});
-  scaleTex.wrapS=scaleTex.wrapT=THREE.RepeatWrapping;
-  const skinM=new THREE.MeshStandardMaterial({vertexColors:true,map:scaleTex,roughness:.42,metalness:.3}),eyeM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.08,metalness:.2}),
-    finM=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,transparent:true,opacity:.82,roughness:.4}),wingM=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.7,color:new THREE.Color(2.6,1.7,1.8)});
   /* the alien: layered fur (a stack of see-through shells), wet eyes and mouth, glowing pink antenna ball */
   const furTex=tex(256,256,(x,w,h)=>{const id=x.createImageData(w,h),d=id.data;for(let i=0;i<w*h;i++){const v=Math.random();d[i*4]=d[i*4+1]=d[i*4+2]=180+75*Math.random();d[i*4+3]=v<.72?Math.floor(255*Math.pow(Math.random(),.6)):0;}x.putImageData(id,0,0);});
   furTex.wrapS=furTex.wrapT=THREE.RepeatWrapping;furTex.magFilter=THREE.NearestFilter;
@@ -319,22 +313,7 @@ uniform vec3 uRkBody,uRkPaint;`)
     for(const o of ms){const n=o.name;if(n==='Seat'){const ink=new THREE.Mesh(o.geometry,rkInk);ink.raycast=()=>{};o.add(ink);continue;}const key=Object.keys(RKM).sort((a,b)=>b.length-a.length).find(m=>n.startsWith(m))||'Metal';o.material=RKM[key];if(key==='Hull'&&(k==='intact'||k==='big'))o.material=rkHullNew;
       if(key!=='Dark'&&key!=='Cabin'&&!key.startsWith('Glass')&&o.geometry.attributes.normal){const ink=new THREE.Mesh(o.geometry,rkInk);ink.userData.ink=1;ink.raycast=()=>{};o.add(ink);}}
 });
-  loadModel('fish','wingfish.json',sc=>sc.traverse(o=>{if(o.isMesh)o.material=o.name.startsWith('Body')?skinM:o.name.startsWith('Eyes')?eyeM:o.name.startsWith('Fins')?finM:wingM;}));
-  /* every fish gets its own copy of the materials, so each one can swim with its own rhythm */
-  const BODY_GLSL=`float tw=1.-smoothstep(-.36,.12,transformed.z);transformed.x+=uAmp*(.12+tw*tw)*sin(uPh-transformed.z*9.);`;
-  const WING_GLSL=`float sx=transformed.x<0.?-1.:1.;float w=smoothstep(0.,.3,abs(transformed.x));vec3 q=transformed;
-    float b=uFold*1.3*w*sx;q=vec3(q.x*cos(b)+q.z*sin(b),q.y,-q.x*sin(b)+q.z*cos(b));
-    float c=(uFlap-uFold*.38)*w*sx;q=vec3(q.x*cos(c)-q.y*sin(c),q.x*sin(c)+q.y*cos(c),q.z);
-    float ax=abs(transformed.x),r=uRow*w*sin(uPh*.55-ax*2.5);q=vec3(q.x*cos(r)+q.z*sin(r),q.y,-q.x*sin(r)+q.z*cos(r));q.x+=uSway;transformed=q;`;
-  /* colour variants: the model is painted crimson; each fish recolours the saturated (red) parts with its own tint,
-     keeping the pale bony parts and the dark struts as they are. Body and wings get different, matching tints */
-  const RECOLOR=`
-    {vec3 vc=vColor.rgb;float mx=max(vc.r,max(vc.g,vc.b)),mn=min(vc.r,min(vc.g,vc.b)),sat=clamp((mx-mn)/max(mx,1e-4),0.,1.);
-     vec3 rc=mix(vec3(mx)*mix(vec3(1.),normalize(uTint+1e-4)*1.,.35),mx*uTint,sat);diffuseColor.rgb*=mix(vc,rc,uMix);}`;
-  window.__fishMats=(pal)=>{const U={uPh:{value:0},uAmp:{value:0},uFlap:{value:0},uFold:{value:1},uSway:{value:0},uRow:{value:0}};
-    const mk=(m,kind,tint)=>{const c=m.clone(),tu={uTint:{value:new THREE.Color(...(tint||[1,0,0]))},uMix:{value:tint?1:0}};c.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,tu);sh.vertexShader='uniform float uPh,uAmp,uFlap,uFold,uSway,uRow;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+(kind==='w'?WING_GLSL:BODY_GLSL));
-        if(tint)sh.fragmentShader='uniform vec3 uTint;uniform float uMix;\n'+sh.fragmentShader.replace('#include <color_fragment>',RECOLOR);};c.customProgramCacheKey=()=>'fish-'+kind+m.uuid+(tint?'t':'');return c;};
-    const P=pal||{};return{U,Body:mk(skinM,'b',P.body),Eyes:mk(eyeM,'b'),Fins:mk(finM,'b',P.wing),Wing:mk(wingM,'w',P.wing)};};}
+}
 /* noir models: flat grey toon shading in three tones, and a thick black ink outline round every part */
 const NOIR_GRAD=(()=>{const d=new Uint8Array([70,70,70,255,170,170,170,255,255,255,255,255]);const t=new THREE.DataTexture(d,3,1,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t;})();
 const NG=v=>new THREE.MeshToonMaterial({color:new THREE.Color(v,v,v),gradientMap:NOIR_GRAD}),NK=NG(.05),NW=NG(.93),NM=NG(.45);
@@ -421,6 +400,8 @@ const ITEMS=[
  {id:'mlampa',name:'Arc lamp',cat:'home',th:'earth',price:220},
  {id:'clight',name:'Pendant light',cat:'home',th:'earth',price:140,over:1,ceil:1},
  {id:'cspot',name:'Ceiling light',cat:'home',th:'earth',price:110,over:1,ceil:1},
+ {id:'roadbridge',name:'Road bridge',cat:'stairs',th:'earth',price:900,bridge:true},
+ {id:'longroadbridge',name:'Long road bridge',cat:'stairs',th:'earth',price:1500,bridge:true},
  {id:'neonbridge',name:'Neon bridge',cat:'stairs',th:'cyber',price:1200,bridge:true},
  {id:'wreck',name:'Your rocket',cat:'wreck',th:'earth',price:0,make(rec){const g=new THREE.Group(),inner=new THREE.Group();if(rec&&rec.away)return g;const rk=rec&&(rec.land||rec.float)?myRocket():rocketModel('junk');inner.add(rk);g.add(inner);
    if(rec&&rec.float){rk.position.y=-.2;const ph=Math.random()*6;g.userData.anim=t=>{inner.position.y=.05*Math.sin(t*1.4+ph);inner.rotation.z=.05*Math.sin(t*.8+ph);inner.rotation.x=.04*Math.sin(t*1.1+ph);};}
@@ -435,7 +416,7 @@ const ITEMS=[
  {id:'wplant',name:'Wild plant',cat:'wild',th:'earth',price:25,plant:1},
  {id:'stick',name:'Stick',cat:'wild',th:'earth',price:0,grow:60,value:1,res:'sticks',crop:'stick'},
  {id:'pebble',name:'Small rock',cat:'wild',th:'earth',price:0,grow:60,value:1,res:'pebbles',crop:'rock'},
- {id:'boulder',name:'Boulder',cat:'wild',th:'earth',price:60,plant:1,grow:120,value:2,res:'stone',crop:'stone'},
+ {id:'boulder',name:'Boulder',cat:'wild',th:'earth',price:60,plant:1,grow:120,value:5,res:'stone',crop:'stone'},   /* 5 stone: a lot of 4×4 squares is some thirty boulders */
  {id:'neonstairs',name:'Neon stairs',cat:'stairs',th:'cyber',price:900,stairs:true},
  /* neon city: the rows only, they are drawn in 13zx-neon */
  {id:'vend',name:'Snack vendor',cat:'neon',th:'cyber',price:650,make:LATER},

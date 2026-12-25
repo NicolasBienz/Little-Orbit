@@ -172,7 +172,7 @@ function axeHand(T,i,hand){if(T!==TOON.av)return;const S=swingTP(),A=S.A,held=he
 function heldItemTP(){try{return heldItem();}catch(e){return null;}}
 
 /* ---------- chopping a pine: three bites fell it ---------- */
-const AXE_HITS=3,AXE_REACH=1.6;
+const AXE_HITS=3,AXE_REACH=2.08;/* 30% further than at first (the user's rule) */
 function treeObjOf(rec){for(const[k,v]of Object.entries(state.items))if(v===rec)return{k,o:objs.items.get(k)};return null;}
 function playerFeet(){const up=fp.p.clone().normalize();return up.multiplyScalar(R+(fp.y!=null?fp.y:groundH(up)));}
 /* aim at the trunk: a ray from your chest to the tree's axis, against the bark only (not the needles) */

@@ -6,7 +6,7 @@
    (bprCloud merges both ways; one that was in the account and isn't any more was deleted on another device). */
 const BPR_MAX=50,BPR_KEY='neon-orbit-bprints';var BPR={list:null,cl:{},ren:null,seen:false};
 const bprList=()=>BPR.list||(BPR.list=(L=>Array.isArray(L)?L.filter(b=>b&&b.id):[])(STORE.get(BPR_KEY,[]))),bprKeep=()=>STORE.set(BPR_KEY,bprList()),bprPath=id=>`data/users/${uid}/bp-${id}`;
-function bprData(id){const D=STORE.get('neon-orbit-bprint-'+id);if(D&&D.clip)return D;try{const c=BPR.cl[id];return c?JSON.parse(c.d):null;}catch(e){return null;}}
+function bprData(id){const D=STORE.get('neon-orbit-bprint-'+id);if(D&&D.clip){wlRenew(D.clip);return D;}try{const c=BPR.cl[id],o=c?JSON.parse(c.d):null;if(o)wlRenew(o.clip);return o;}catch(e){return null;}}
 function bprSend(b){if(!BPR.seen||!cloud||!uid)return;const D=bprData(b.id);if(!D)return;const at=bprPath(b.id),{up,...m}=b,doc={m:JSON.stringify(m),d:JSON.stringify(D)};
   writeChain=writeChain.then(()=>cloud.doc(at).set(doc)).then(()=>{b.up=1;bprKeep();}).catch(()=>{});}
 function bprCloud(docs,cached){const C={};for(const d of docs)if(d.id.startsWith('bp-'))try{const v=d.data();C[d.id.slice(3)]={m:JSON.parse(v.m),d:v.d};}catch(e){}

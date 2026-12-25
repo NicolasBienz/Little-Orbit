@@ -11,7 +11,7 @@ var WZG={sel:'finger',last:'can',drawn:false,tank:100,k:0,s:9,spin:0,ch:-1,wheel
 var WZP={L:[],im:null,pick:[]};
 var WZ_ORD=['finger','can','hose','bucket','balloon','bubble','hydrant'];
 /* what's kept: the planet's own drawer in the planet kit */
-function wzS(){let S=null;try{if(typeof PW!=='undefined'&&PW.S)S=PW.S('sparta');}catch(e){}if(!S)S=profile.wz||(profile.wz={});if(!S.own)S.own={};return S;}
+function wzS(){let S=null;try{if(typeof PW!=='undefined'&&PW.S)S=PW.S('sparta');}catch(e){}if(!S)S=profile.wz||(profile.wz={});if(!S.own)S.own={};if(!S.up){S.up={};if(S.k&&S.k.u&&S.k.u.tank)S.up.tank=S.k.u.tank;/* bought before this was here */}return S;}
 function wzSave(){try{typeof PW!=='undefined'&&PW.save?PW.save():saveProfile();}catch(e){saveProfile();}}
 const wzLv=id=>id==='finger'?1:(wzS().own[id]||(CREATIVE||DEV_BUILD?1:0));
 const wzMax=()=>100+25*((wzS().up&&wzS().up.tank)||0);
@@ -198,7 +198,7 @@ window.wzCombo=(pay=0)=>{const G=WZG;G.combo++;WZ.emit('combo',G.combo);G.comboT
 const comboTick=dt=>{const G=WZG;if(!G.combo)return;G.comboT-=dt;const e=G.cb;if(e&&G.combo>1)e.children[2].firstChild.style.transform=`scaleX(${Math.max(0,G.comboT/6.5).toFixed(3)})`;if(G.comboT<=0){if(typeof wzComboEnd==='function')wzComboEnd(G.combo,G.pay);G.combo=0;G.pay=0;if(e)e.className='';}};
 /* ================= the tank and the wheel ================= */
 const I_=(b)=>`<svg viewBox="0 0 48 48" fill="none" stroke="#120c18" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">${b}</svg>`;
-window.WZ_IC={finger:I_('<path d="M5 20h22l12-1c4 0 4 6 0 6l-11 1c2 1 2 4 0 5 1 2 0 4-2 4 0 3-2 4-4 4H12c-4 0-7-3-7-7Z" fill="#fff8ea"/><path d="M14 20c0-6 2-11 6-12 3 0 3 3 2 5l-2 7" fill="#fff8ea"/><path d="M27 26h-7M27 31h-6M25 35h-4"/>'),
+window.WZ_IC={gun:I_('<path d="M4 15h38v9H27l-2 5h-6l-3 10H7l4-15-7-2z" fill="#8fa0b8"/><path d="M4 15h38v4H4z" fill="#5a6a86"/><path d="M25 24c0 4-2 5-6 5"/>'),finger:I_('<path d="M5 20h22l12-1c4 0 4 6 0 6l-11 1c2 1 2 4 0 5 1 2 0 4-2 4 0 3-2 4-4 4H12c-4 0-7-3-7-7Z" fill="#fff8ea"/><path d="M14 20c0-6 2-11 6-12 3 0 3 3 2 5l-2 7" fill="#fff8ea"/><path d="M27 26h-7M27 31h-6M25 35h-4"/>'),
  can:I_('<path d="M10 18h20v20H10Z" fill="#3f9a68"/><path d="M30 32l9-13" stroke-width="7"/><path d="M30 32l9-13" stroke="#3f9a68" stroke-width="3"/><path d="M35 13l9 7-3 4-9-7Z" fill="#e0a83c"/><path d="M13 18c0-12 14-12 14 0" /><path d="M10 26c-8 0-7 10 0 9"/><circle cx="20" cy="28" r="5" fill="#f6c232"/><circle cx="20" cy="28" r="1.6" fill="#5a3216"/>'),
  hose:I_('<circle cx="17" cy="28" r="13" fill="#3f9a46"/><circle cx="17" cy="28" r="8" fill="#2c7434"/><circle cx="17" cy="28" r="3.500" fill="#e0a83c"/><path d="M17 15h16" stroke-width="8"/><path d="M17 15h16" stroke="#3f9a46" stroke-width="4"/><path d="M31 10h9l4 5-4 5h-9Z" fill="#e0a83c"/>'),
  bucket:I_('<path d="M9 17h30l-4 24H13Z" fill="#b07a42"/><path d="M11 25h26M12.500 35h23" stroke="#5a6068" stroke-width="3.500"/><ellipse cx="24" cy="17" rx="15" ry="5" fill="#4ab0f2"/><path d="M9 17C10 3 38 3 39 17"/>'),

@@ -15,11 +15,16 @@ const mark=(i,k)=>{const A=CAR.api,o=A.wheel(i,_a);const h=A.near(()=>fpGround(o
  for(let e=0;e<4;e++)G.aT.setXY(q+e,MK.t,e<2?L.k:k);G.position.needsUpdate=G.aT.needsUpdate=true;L.p.copy(o);L.k=k;};
 const clearMarks=()=>{if(MK.m){MK.m.geometry.attributes.aT.array.fill(-99);MK.m.geometry.attributes.aT.needsUpdate=true;}MK.last=[null,null,null,null];};
 let pf=0;
-carFx=dt=>{const A=CAR.api,sp=Math.hypot(CAR.v,CAR.u);if(MK.st!==state){MK.st=state;clearMarks();}
+carFx=dt=>{hlMove();const A=CAR.api,sp=Math.hypot(CAR.v,CAR.u);if(MK.st!==state){MK.st=state;clearMarks();}
  const lock=CAR.hb>.5&&sp>1.5,k=Math.min(1,Math.max(CAR.slip*1.1,CAR.brk>.8&&CAR.v>4?.45:0,CAR.thr>.8&&CAR.v>0&&CAR.v<1.6?.5:0)),on=CAR.on4>2&&CAR.wet<.1;
  for(let i=0;i<4;i++){const w=i>1?k:CAR.slip>.35||CAR.brk>.8&&CAR.v>4?k*.8:0;if(on&&w>.16)mark(i,w);else MK.last[i]=null;}
  pf-=dt*(on?(k>.25?14*k:sp>5?1.6:0):0);if(pf<=-1){pf=0;const i=2+(Math.random()<.5?0:1);A.wheel(i,_a);_a.multiplyScalar(R+CAR.y+.08);lwPuff(_a,A.U,_d.copy(A.F).multiplyScalar(Math.sign(CAR.v)*(lock?1.2:2)),.10+.13*k);}
  /* coughing in the water */if(CAR.wet>.5&&CAR.thr>.5&&(CAR.cg=(CAR.cg||0)-dt)<0){CAR.cg=.35+Math.random()*.5;_a.set(...CARM.pipe[Math.random()<.5?0:1]).applyQuaternion(CAR.on.o.quaternion).add(CAR.on.o.position);lwPuff(_a,A.U,_d.copy(A.F).multiplyScalar(2),.16);}};
+/* ---- its head lamps on the road: two of the lamps every place shares (13e; there are never more lights than before), one just ahead, one further on ---- */
+const HL=[[3.1,.8,7,7],[7.6,1.3,15,11]].map(([z,y,i,r],n)=>({z,y,w:V(),d:0,L:[0xffedc8,i,r,0],k:'car-lamp'+n}));
+{const p0=potLamps;potLamps=function(cp,list){p0(cp,list);const Q=CAR.on;if(!Q||CAR.light<2||!Q.o)return;hlMove();for(const l of HL){l.d=1+l.z*.1;list.push(l);}};}
+/* the shared lamps look for their places twice a second only: these two move with the car every frame */
+const hlMove=()=>{const Q=CAR.on;if(!Q||CAR.light<2||!Q.o)return;for(const l of HL){l.w.set(0,l.y,l.z).applyQuaternion(Q.o.quaternion).add(Q.o.position);/* along the ground, not off into space: the planet curves away */const h=R+Math.max(CAR.y,-.35)+l.y;l.w.setLength(h);}};
 /* ---- the key ---- */
 const isCar=r=>!!r&&r.type==='beetle'&&!r.bp,ours=()=>!state.visit||state.visit==='nhome';
 INV.push(['carkey','Car key']);HOT_TOOLS.add('carkey');
@@ -39,7 +44,7 @@ const room=(P=fp.p,D=fp.f,Y=fp.y,L=null)=>{const A=CAR.api,sv=CAR.y;P=P.clone();
 CAR.unjam=()=>{const p=CAR.p.clone(),f=CAR.f.clone(),y=CAR.y,L=[];for(const q of[.5,1,1.6,2.3,3.2,4.5,6,8])for(let i=0;i<8;i++)L.push([q,i*.785]);if(room(p,f,y,L))return true;CAR.p.copy(p);CAR.f.copy(f);CAR.y=y;CAR.api.frame();return false;};
 carCall=()=>{if(!fp||CAR.on||CAR.fall||fp.inRocket||fp.swim||fp.sit||fp.board||flight||dlg||fp.dive)return false;if(ATL.on||MW.on&&MW.inT||UP.on||CIN.on){toast('No room for a car here');return false;}
  CAR.me=null;if(!room()){toast('No room for a car here');return false;}
- let key=null;for(const k in state.items)if(isCar(state.items[k])&&(state.items[k].tmp||ours())){key=k;break;}
+ let key=null;for(const k in state.items)if(isCar(state.items[k])&&!state.items[k].taxi&&(state.items[k].tmp||ours())){key=k;break;}
  if(!key&&ours()&&!(profile.carIs))return false;let rec;if(key){rec=state.items[key];removeObj('items',key);if(rec.lot){for(const n of['lot','i','j','l','gx','gy','rot'])delete rec[n];delete state.items[key];key=null;}}else{rec={type:'beetle',tmp:1};try{const l=JSON.parse(profile.carIs&&profile.carIs.lk||'null');if(l)rec.lk=l;}catch(e){}}
  key=key||'car'+Date.now().toString(36);const A=CAR.api;A.frame();rec.p=A.U.toArray();rec.f=A.F.toArray();delete rec.at;rec.dr=(rec.dr||0)+1;state.items[key]=rec;addObj('items',key,rec);const o=objs.items.get(key);if(!o)return false;stlThaw();
  CAR.me=key;A.fresh();CAR.fall={key,rec,o,C:o.userData.car,t:0,g:CAR.y,h:14,st:state,ph:0};CAR.v=CAR.u=CAR.w=0;CAR.vt=CAR.vp=CAR.vy=0;const c=chute();c.visible=true;c.scale.setScalar(.1);scene.add(c);fall(0);try{sample('celebration-popper',{g:.16,rate:.7});}catch(e){}return true;};
@@ -55,5 +60,6 @@ CAR.fallEnd=()=>{const Q=CAR.fall;if(!Q)return;CAR.fall=null;if(CH)CH.removeFrom
  /* a borrowed one doesn't stay behind: gone when he leaves, never in the save */
  const tmpOut=st=>{let n=0;if(st&&st.items)for(const k in st.items)if(st.items[k]&&st.items[k].tmp&&st.items[k].type==='beetle'){delete st.items[k];n++;}return n;};
  const e0=enterWorld;enterWorld=function(st,k){if(CAR.on)carDrop();if(CAR.fall)CAR.fallEnd();if(state&&state!==st)tmpOut(state);tmpOut(st);return e0.apply(this,arguments);};
+ /* the end of a flight writes the world he left by itself (14) */const a0=arrive;arrive=function(){if(CAR.on)carDrop();if(CAR.fall)CAR.fallEnd();tmpOut(state);return a0.apply(this,arguments);};
  const s0=save;save=function(){let T=null;for(const k in state.items)if(state.items[k].tmp&&state.items[k].type==='beetle'){(T=T||{})[k]=state.items[k];delete state.items[k];}try{return s0.apply(this,arguments);}finally{if(T)Object.assign(state.items,T);}};}
 }

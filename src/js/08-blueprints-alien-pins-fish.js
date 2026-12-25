@@ -2,7 +2,7 @@
 const BPCOST={pine:{sticks:2,leaves:4},boulder:{stone:5,pebbles:3},wheat:{leaves:2},carrot:{leaves:2,sticks:1},corn:{leaves:3,sticks:2},pumpkin:{leaves:3,food:1},potato:{leaves:3,sticks:1},strawberry:{leaves:3,pebbles:1},tomato:{leaves:2,sticks:3},pepper:{leaves:3,sticks:1},lettuce:{leaves:2},onion:{leaves:2,sticks:1},apple:{appleseed:1,sticks:1},banana:{leaves:5,sticks:2},cocoa:{leaves:4,sticks:3},cow:{food:8},bull:{food:10},turkey:{food:5},beehive:{wood:5,rope:2},chicken:{food:3},coop:{wood:6,rope:1},
   scarecrow:{sticks:3,leaves:2,rope:1},hay:{leaves:6,rope:1},bed:{wood:5,leaves:4},table:{wood:4},bench:{wood:3},barrel:{wood:3,rope:1},campfire:{stone:3,sticks:3},
   lantern:{wood:2,stone:1},well:{stone:8,wood:2,rope:2},flowers:{leaves:2,pebbles:2},stairs:{wood:6},ladder:{sticks:6,rope:2},spiral:{wood:8},lstairs:{wood:8},switchstairs:{wood:10},
-  bridge:{wood:6,rope:2},longbridge:{wood:10,rope:3},stonebridge:{stone:12},
+  bridge:{wood:6,rope:2},longbridge:{wood:10,rope:3},stonebridge:{stone:12},roadbridge:{wood:20,stone:10},longroadbridge:{wood:30,stone:16},
   log:{wood:2},plank:{wood:2},stone:{stone:2},tudor:{wood:2,stone:1},oak:{wood:1},cobble:{stone:1},dirt:{pebbles:1},terra:{stone:1},
   plankdoor:{wood:2,rope:1},barndoor:{wood:3,rope:1},dutchdoor:{wood:3,rope:1},cottagedoor:{wood:3,pebbles:1}};
 const RESN={appleseed:'apple seeds',wood:'wood',stone:'stone',food:'food',sticks:'sticks',pebbles:'small rocks',leaves:'leaves',rope:'rope'},RES1={appleseed:'apple seed',sticks:'stick',pebbles:'small rock',leaves:'leaf'};
@@ -326,10 +326,8 @@ function mapHzShow(sz){const out=[];if(typeof HZ_ITEMS_ON==='undefined'||!HZ_ITE
   return out;}
 /* ---------- winged alien fish: they swim in lakes and rivers, sometimes leap and glide on little dragon wings ---------- */
 const fishG=new THREE.Group();scene.add(fishG);let fishes=[],fishSig='';
-/* crimson (as painted), green with golden wings, light blue with violet wings, purple with magenta wings */
-const FISH_PALS=[null,{body:[.4,1.7,.28],wing:[1.25,.85,.08]},{body:[1.6,3.4,4.6],wing:[.75,.45,1.5]},{body:[.85,.18,1.5],wing:[1.6,.15,.7]}];
-function fishModel(){const g=new THREE.Group();g.scale.setScalar(.8+Math.random()*.25);g.userData.U=null;
-  useModel('fish',m=>{const c=m.clone(true),M=window.__fishMats(FISH_PALS[Math.floor(Math.random()*FISH_PALS.length)]);g.userData.U=M.U;c.traverse(o=>{if(!o.isMesh)return;const n=o.name;o.material=n.startsWith('Wing')?M.Wing:n.startsWith('Body')?M.Body:n.startsWith('Eyes')?M.Eyes:M.Fins;o.frustumCulled=false;});g.add(c);});return g;}
+/* how it looks and moves its body: 13zx-fish */
+function fishModel(){const g=fishMake(Math.floor(Math.random()*4));g.scale.setScalar(.92+Math.random()*.28);return g;}
 const FISH_SPACE=.75,FISH_GAP=.25+.32,fishDepthOk=d=>waterDist(d)<-FISH_GAP&&groundH(d)<-.35-.7;/* never in a pond too shallow for them */
 function fishSpot(c,rad,avoid){let best=null,bs=-1;for(let t=0;t<40;t++){const[e1,e2]=basisAt(c),a=Math.random()*6.283,r=Math.sqrt(Math.random())*rad/R;
     const q=c.clone().applyAxisAngle(e1.clone().multiplyScalar(Math.cos(a)).addScaledVector(e2,Math.sin(a)),r).normalize();if(!fishDepthOk(q))continue;
@@ -348,7 +346,7 @@ function migrationTarget(F){const here=lakeOf(F.p);if(here<0)return null;const W
   for(let k=0;k<30;k++){const[e1,e2]=basisAt(c),a=Math.random()*6.283,q=c.clone().applyAxisAngle(e1.clone().multiplyScalar(Math.cos(a)).addScaledVector(e2,Math.sin(a)),Math.random()*L[3]*.4/R).normalize();if(fishDepthOk(q))return q;}return null;}
 const ss01=(a,b,x)=>{const k=Math.min(1,Math.max(0,(x-a)/(b-a)));return k*k*(3-2*k);};
 function fishUpdate(dt,t){if(!state)return;const sig=R+'|'+JSON.stringify(state.water||0);if(sig!==fishSig){fishSig=sig;spawnFish();}
-  const now=Date.now(),surf=-.35;dt=Math.min(dt,.05);
+  const now=Date.now(),surf=-.35;dt=Math.min(dt,.05);if(fishes.length&&!FSH.ok)fishJob();
   for(const F of fishes){const m=F.m;if(F.gone){if(now<F.gone){m.visible=false;continue;}F.gone=0;m.visible=true;const d=fishSpot(F.home[0],F.home[1],fishes.filter(o=>o!==F&&!o.gone).map(o=>o.p));if(d)F.p.copy(d);F.st='swim';F.y=F.yT=-.9;F.v=.4;}m.visible=m.position.distanceToSquared(camera.position)<8100;/* over 90 m off nobody sees them */
     F.f.addScaledVector(F.p,-F.f.dot(F.p));if(F.f.lengthSq()<1e-6){const[e1]=basisAt(F.p);F.f.copy(e1);}F.f.normalize();
     const bed=groundH(F.p),depth=surf-bed;F.stT+=dt;F.tT-=dt;
@@ -375,13 +373,13 @@ function fishUpdate(dt,t){if(!state)return;const sig=R+'|'+JSON.stringify(state.
       for(const O of fishes){if(O===F||O.gone||O.st==='fly')continue;if(O.p.distanceTo(F.p)*R<FISH_SPACE*1.4)F.yT+=(F.y>=O.y?1:-1)*dt*.4;}}
     F.turn+=(F.turnT-F.turn)*Math.min(1,dt*1.2);F.v+=(F.vT-F.v)*Math.min(1,dt*(F.vT>1?5:1.2));if(F.st==='swim')F.v=Math.max(F.v,.25);
     let air=false,yGoal=F.yT;
-    if(F.st==='pre'){F.vT=1.6;yGoal=surf-.15;if(F.stT>1.1&&!F.mig&&[1.2,2.2,3.2].some(d=>!fishDepthOk(F.p.clone().applyAxisAngle(new V3().crossVectors(F.p,F.f).normalize(),d/R).normalize()))){F.st='swim';F.tT=0;}else if(F.stT>1.1){if(F.mig){F.st='fly';F.from=F.p.clone();F.u=0;F.dist=Math.max(1,F.from.angleTo(F.mig)*R);}else{F.st='air';F.yv=4.2;}F.stT=0;}}
+    if(F.st==='pre'){F.vT=1.6;yGoal=surf-.15;if(F.stT>1.1&&!F.mig&&[1.2,2.2,3.2].some(d=>!fishDepthOk(F.p.clone().applyAxisAngle(new V3().crossVectors(F.p,F.f).normalize(),d/R).normalize()))){F.st='swim';F.tT=0;}else if(F.stT>1.1){if(F.mig){F.st='fly';F.from=F.p.clone();F.u=0;F.dist=Math.max(1,F.from.angleTo(F.mig)*R);}else{F.st='air';F.yv=4.6;fishSplash(F,.5);}F.stT=0;}}
     else if(F.st==='fly'){/* flying over land to another big lake: up, glide, flap, then dive in */
       F.u=Math.min(1,F.u+dt*2.6/F.dist);const q=new THREE.Quaternion().setFromUnitVectors(F.from,F.mig),pu=F.from.clone().applyQuaternion(new THREE.Quaternion().slerp(q,F.u)).normalize();
       const dir=F.mig.clone().sub(F.from);dir.addScaledVector(pu,-dir.dot(pu));if(dir.lengthSq()>1e-8)F.f.copy(dir.normalize());
       const hTop=Math.min(4,1+F.dist*.25),y0=surf+.1,y1=Math.max(groundH(pu),surf)+.8,yy=y0+(hTop)*Math.sin(Math.PI*F.u);F.yv=(Math.max(yy,y1)-F.y)/Math.max(dt,1e-3);F.y=Math.max(yy,y1);F.p.copy(pu);F.v=2.6;
       if(F.u>=1){F.st='dive';F.stT=0;F.mig=null;F.yv=-2.5;}}
-    else if(F.st==='air'){air=true;F.yv-=7*dt;F.vT=1.8;if(F.y<surf-.05&&F.stT>.3){F.st='dive';F.stT=0;}}
+    else if(F.st==='air'){/* up with three strokes of the wings, a glide, a belly flop */air=true;F.yv-=(F.yv<.4?2.6:7)*dt;F.yv=Math.max(F.yv,-2.6);F.vT=1.9;if(F.y<surf-.05&&F.stT>.3){F.st='dive';F.stT=0;F.flopT=.5;fishSplash(F,1.1);}}
     else if(F.st==='dive'){F.vT=.9;if(F.stT>.8){F.st='swim';F.tT=0;}}
     const flying=F.st==='fly';const ax=new V3().crossVectors(F.p,F.f).normalize();
     if(!flying){F.f.applyAxisAngle(F.p,F.turn*dt).addScaledVector(F.p,-F.f.dot(F.p)).normalize();const nx=F.p.clone().applyAxisAngle(ax,F.v*dt/R).normalize();
@@ -395,14 +393,17 @@ function fishUpdate(dt,t){if(!state)return;const sig=R+'|'+JSON.stringify(state.
       dv.addScaledVector(F.p,-dv.dot(F.p)).normalize();const nx=F.p.clone().applyAxisAngle(new V3().crossVectors(F.p,dv).normalize(),Math.min((FISH_SPACE-d)*.5,1.5*dt)/R).normalize();if(fishDepthOk(nx))F.p.copy(nx);else if(d<FISH_SPACE*.6)F.yT+=(F.y>=O.y?1:-1)*dt;}}
     /* animation: tail beat speed follows swimming speed; wings stay folded and still underwater, open for the jump */
     const spd=Math.abs(F.v);F.ph+=dt*(5+spd*9);F.amp+=((.035+.03*Math.min(spd,1.8))-F.amp)*Math.min(1,dt*3);
-    const open=F.st==='pre'?.45+.55*ss01(.3,1.1,F.stT):F.st==='air'||F.st==='fly'?1:F.st==='dive'?1-.55*ss01(0,.6,F.stT):.45;F.fold=1-open;
+    const open=F.st==='pre'?.12*ss01(.5,1.1,F.stT):F.st==='air'?ss01(0,.13,F.stT):F.st==='fly'?ss01(0,.02,F.u):F.st==='dive'?1-ss01(.25,.8,F.stT):0;F.fold=1-open;
     F.row=(F.row||0)+((F.st==='swim'||F.st==='dive'?.32+.18*Math.min(1,spd):F.st==='pre'?.3*(1-ss01(.3,1.1,F.stT)):0)-(F.row||0))*Math.min(1,dt*3);
-    F.flap=F.st==='air'?Math.sin(F.stT*20)*.75+.15:F.st==='fly'?(Math.sin(F.stT*14)*(.55+.35*Math.max(0,Math.sin(F.stT*.9)))+.1):F.st==='pre'?open*Math.sin(F.stT*9)*.35:0;
-    F.pitch+=(Math.atan2(F.yv,Math.max(.3,spd))*.9-F.pitch)*Math.min(1,dt*4);F.roll+=(-F.turn*.35-F.roll)*Math.min(1,dt*3);
+    {const d=F.st==='air'?F.y-surf:9;F.flopT=Math.max(0,(F.flopT||0)-dt);F.flop=F.flopT>0?1:F.yv<0?1-ss01(.15,.9,d):0;}
+    F.flap=F.st==='air'?(F.yv>-.1?Math.sin(F.stT*19)*.8+.15:.30+.07*Math.sin(F.stT*7)+.25*F.flop):F.st==='fly'?(Math.sin(F.stT*14)*(.55+.35*Math.max(0,Math.sin(F.stT*.9)))+.1):F.st==='pre'?open*Math.sin(F.stT*9)*.35:0;
+    F.pitch+=(Math.atan2(F.yv,Math.max(.3,spd))*(F.st==='air'&&F.yv<0?.35:.9)*(1-(F.flop||0))+.12*(F.flop||0)-F.pitch)*Math.min(1,dt*(F.st==='air'?7:4));F.roll+=(-F.turn*.35-F.roll)*Math.min(1,dt*3);
     m.position.copy(F.p).multiplyScalar(R+F.y);
     const fw=F.f.clone().applyAxisAngle(ax,-F.pitch),up=F.p.clone().applyAxisAngle(ax,-F.pitch).applyAxisAngle(fw,F.roll),rt=new V3().crossVectors(up,fw).normalize(),u2=new V3().crossVectors(fw,rt);
     m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rt,u2,fw));
-    const U=m.userData.U;if(U){U.uPh.value=F.ph;U.uAmp.value=F.amp;U.uFlap.value=F.flap;U.uFold.value=F.fold;U.uRow.value=F.row;const zS=.08,tw=ss01(.12,-.36,zS);U.uSway.value=F.amp*(.12+tw*tw)*Math.sin(F.ph-zS*9);}}}
+    fishPose(F,dt);}}
+/* going out and coming in: only when you're near enough to see it */
+function fishSplash(F,h){if(F.m.position.distanceTo(camera.position)<26)try{if(h>1){waterSplash(F.p,h);}else wgSplash(F.m.position.clone().setLength(R-.33),F.p.clone(),0);}catch(e){}}
 function fishAt(maxD){for(const h of ray.intersectObject(fishG,true)){if(h.distance>maxD)return null;let a=h.object;while(a&&a.userData.i==null)a=a.parent;const F=a&&fishes[a.userData.i];if(F&&!F.gone)return F;/* a caught one is hidden, but a ray still finds it */}return null;}
 function spearFish(F){const r=profile.res;if(!(r.spear>0))return toast('A winged alien fish! Craft a spear (2 sticks, a small rock, a rope) to catch it');
   hotUse('spear');spearThrust=.35;F.gone=Date.now()+(300+Math.random()*300)*1000;F.m.visible=false;r.food=(r.food||0)+2;r.ffish=(r.ffish||0)+1;saveProfile();renderInv();toast('Caught a winged alien fish · +2 food · +1 fish',true);}
