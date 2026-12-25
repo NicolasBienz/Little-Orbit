@@ -1,0 +1,7 @@
+/* SUR('bday','waiter',{lv}) starts a shift with that surprise and plays only the surprise (after bot.js, pt.js): walks to its marks, uses them; → a log. SURP=ms pictures: call it with {stop:n} = stop after n uses and look */
+window.SUR=(id,sh='waiter',o={})=>{BSU.next=id;if(!BSTART(sh,{lv:o.lv??1}))return'did not start';const L=[],r=renderer.render;renderer.render=()=>{};let n=0;try{for(let i=0;i<30*(o.secs||150)&&BRC.on;i++){STEP(1,1/30);const S=BRC.on,e=S&&S.su;if(!S)break;if(S.pre>0)continue;
+  if(!e){if(i%30===0&&sh!=='dish'){const M=BRC.marks().filter(m=>m.a&&m.d&&(m.d.o));if(M[0]){S.def.use(S,M[0]);}}if(sh==='dish'&&S.t>o.t0){S.x.no=9;S.x.st='go';}continue;}
+  if(!L.length)L.push('starts '+S.t.toFixed(0));if(S.su.off){L.push('over '+S.t.toFixed(0)+' ok '+S.ok+' tips '+S.tips);break;}
+  if(sh==='dish')S.x.no=9;if(i%(o.every||12))continue;const M=BRC.marks().filter(m=>m.sur&&m.a);if(!M.length)continue;const m=M[Math.floor(Math.random()*M.length)];if(o.stop!=null&&n>=o.stop){L.push('stopped');LOOKAT(m.p.clone().addScaledVector(m.p.clone().normalize(),.5));break;}
+  const p=m.p.clone(),d=p.clone().normalize(),me=fp.p.clone().multiplyScalar(p.length());let to=me.sub(p);if(to.length()<.1)to.copy(fp.f);to.normalize();if(id==='hen'){const D=BOL.rst.door.p.clone();to=p.clone().sub(D).normalize();}fp.p.copy(p).addScaledVector(to,1.1).normalize();lastP.copy(fp.p);L.push(S.t.toFixed(0)+' '+m.a+'/'+m.t);S.def.use(S,m);n++;}}
+ catch(e){L.push(String(e.stack).slice(0,300));}finally{renderer.render=r;BSU.next=null;}return L.join(' · ');};'SUR'
