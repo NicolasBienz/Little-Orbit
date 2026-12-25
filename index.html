@@ -1622,6 +1622,9 @@ body:has(#minimap.big) #mzrHud,body:has(#minimap.big) #mzrBar{visibility:hidden}
 #pwPan .moL tr.nk td{background:#ff8a6a}
 #mcfGoal{position:fixed;right:16px;top:64px;z-index:11;width:250px;box-sizing:border-box;display:grid;gap:3px;padding:10px 14px;border-radius:14px;border:3px solid #14112b;border-left:10px solid #e8a03c;background:#fff3d6;color:#14112b;box-shadow:0 4px 0 #14112b;font-family:Fredoka,system-ui,sans-serif;pointer-events:none}#mcfGoal[hidden]{display:none}#mcfGoal b{font-size:18px;font-weight:600;line-height:1.2}#mcfGoal small{font-size:15px;line-height:1.25}#mcfGoal em{height:10px;border-radius:6px;border:2px solid #14112b;background:#fff;overflow:hidden}#mcfGoal u{display:block;height:100%;background:#e8a03c}
 #mcfGoal.nw{animation:mcfGoalIn .45s cubic-bezier(.2,1.5,.4,1)}@keyframes mcfGoalIn{from{transform:translateX(40px) scale(.9);opacity:0}}@media (prefers-reduced-motion:reduce){#mcfGoal.nw{animation:none}}
+/* Cogtown's page (13r8d) */
+#pwPan .mctC h3{margin-top:14px}#pwPan .mctC .mctG{grid-template-columns:repeat(2,minmax(0,1fr))}
+#pwPan .mctC li .chip svg,#pwPan .mctC li span svg{width:18px;height:18px}
 /* the Great Clockwork's page on Mecharis' panel (13r9) */
 #pwPan .mcrDots{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}#pwPan .mcrDots i{width:34px;height:34px;border-radius:50%;border:3px solid #14112b;display:grid;place-items:center;font:700 16px/1 Fredoka,system-ui,sans-serif;font-style:normal;background:#d8cfc4;color:#6c5a72}#pwPan .mcrDots i.on{background:var(--acc);color:#14112b}#pwPan .mcrDots i.nx{background:#fff;color:#14112b;box-shadow:0 0 0 3px var(--acc)}
 #pwPan .mcrC li p{min-height:0}#pwPan .mcrBar{position:relative;height:24px;border:3px solid #14112b;border-radius:12px;background:#efe4d0;overflow:hidden}#pwPan .mcrBar u{position:absolute;inset:0 auto 0 0;background:var(--acc);text-decoration:none}#pwPan .mcrBar em{position:relative;display:block;text-align:center;font:700 15px/18px Fredoka,system-ui,sans-serif;font-style:normal;color:#14112b}
@@ -1793,6 +1796,7 @@ body.flying #pwMk,body.title #pwMk,body.intro #pwMk,body.alscene #pwMk{display:n
 #dlg.pw #dlgCh button{font:600 18px/1.2 Fredoka,system-ui,sans-serif;border-color:#14112b;box-shadow:0 4px 0 #14112b;border-radius:14px}#dlg.pw #dlgCh button b{background:var(--acc);color:#14112b;box-sizing:border-box;border:2.5px solid #14112b;line-height:19px}#dlg.pw #dlgCh button:hover{background:#ffe9b8}
 /* short answers side by side, long ones under each other: the panel stays low and doesn't hide who's talking */
 #dlg.pw #dlgCh{flex-direction:row;flex-wrap:wrap}#dlg.pw #dlgCh button{flex:1 1 auto}#subScope{position:fixed;inset:0;z-index:3;pointer-events:none;display:none;background:radial-gradient(circle at 50% 50%,transparent 0 37vmin,#14112b 37.6vmin,#0b0a18 48vmin)}#subScope i,#subScope b{position:absolute;background:#14112bb0}#subScope i{left:50%;top:calc(50% - 37vmin);width:2px;height:74vmin;margin-left:-1px}#subScope b{top:50%;left:calc(50% - 37vmin);height:2px;width:74vmin;margin-top:-1px}
+/* nothing over the big map */body.fp:has(#minimap.big) #bpTip{display:none}
 /* ---------- the player's restaurant (13n5f3): marks over the jobs, and its screen ---------- */
 #rstMk{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
 #rstMk .mk{position:absolute;left:0;top:0;width:54px;height:60px;transform-origin:50% 100%}
