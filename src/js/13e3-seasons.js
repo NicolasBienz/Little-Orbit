@@ -48,7 +48,7 @@ vec4 ssnLit(vec2 q,float den,float kd,float aa){vec2 i=floor(q);float h=fract(si
  return vec4(mix(vec3(.10,.045,.025),c,kd>.5?1.:smoothstep(.02,.09+aa,e)),smoothstep(0.,.04+aa,e));}
 /* what lies on the ground: gc the ground as it is, lit; p metres on the ball, w where it is, d the sun on it, wd metres to the water, pa a painted path */
 vec3 ssnGround(vec3 gc,vec3 p,vec3 w,vec3 n,float d,float wd,float fw,float pa){float lk=.45+.9*d;vec2 q=ssnQ(p);
- if(uSg.x>.01&&wd>.1){float den=uSg.x*(.05+.50*smoothstep(.42,.64,fbm3(p*.42+vec3(31.)))),nr=1.-smoothstep(.022,.065,fw);if(nr>0.){vec4 a=ssnLit(q*3.3,den,0.,fw*3.3);gc=mix(gc,a.rgb*lk,a.a*nr);a=ssnLit(q*4.4+7.7,den*.8,0.,fw*4.4);gc=mix(gc,a.rgb*lk,a.a*nr);}gc=mix(gc,vec3(.62,.27,.05)*lk,den*.34*(1.-nr));}
+ if(uSg.x>.01&&wd>.1){float den=uSg.x*(.05+.50*smoothstep(.42,.64,fbm3(p*.42+vec3(31.))))*(1.-.45*pa),nr=1.-smoothstep(.022,.065,fw);if(nr>0.){vec4 a=ssnLit(q*3.3,den,0.,fw*3.3);gc=mix(gc,a.rgb*lk,a.a*nr);a=ssnLit(q*4.4+7.7,den*.8,0.,fw*4.4);gc=mix(gc,a.rgb*lk,a.a*nr);}gc=mix(gc,vec3(.62,.27,.05)*lk,den*.34*(1.-.62*pa)*(1.-nr));}
  if(uSg.y>.01&&wd>.1){float den=uSg.y*(.04+.46*smoothstep(.48,.66,fbm3(p*.50+vec3(57.)))),nr=1.-smoothstep(.010,.034,fw);if(nr>0.){vec4 a=ssnLit(q*7.1,den,1.,fw*7.1);gc=mix(gc,a.rgb*lk,a.a*nr);a=ssnLit(q*9.3+3.1,den*.8,1.,fw*9.3);gc=mix(gc,a.rgb*lk,a.a*nr);}gc=mix(gc,vec3(.95,.72,.76)*lk,den*.24*(1.-nr));}
  float wt=uSf.w;if(wt>.01){gc*=1.-.30*wt*smoothstep(-.1,.3,wd);
   /* puddles in the hollows: the sky in them, a dark line round them, rings while it rains */

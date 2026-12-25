@@ -85,7 +85,7 @@ const show=()=>{const Q=CAR.on,o=Q.o;quat(o.quaternion,U,F);o.position.copy(U).m
  fp.p.copy(U);fp.f.copy(F);fp.y=CAR.y;fp.vy=0;fp.gnd=CAR.y;fp.wr=null;fp.roll=null;fp.kick=null;fp.swim=false;};
 const CAR_K=2;/* the dial's numbers: a small planet's 15 m/s feels like more */
 /* ---- in and out ---- */
-carNear=()=>{if(!fp||fp.inRocket||fp.board||fp.swim||fp.dive||flight||fp.sit)return null;let b=null,bd=1.35;const me=_a.copy(fp.p).multiplyScalar(R+(fp.y||0)+.7);for(const[k,o]of objs.items){const r=state.items[k];if(!isCar(r)||r.bp)continue;if(o.position.distanceToSquared(me)>16)continue;const q=_b.copy(me).sub(o.position).applyQuaternion(_q.copy(o.quaternion).invert()),x=cl(q.x,-.72,.72),z=cl(q.z,-1.95,1.8),d=Math.hypot(q.x-x,q.z-z);if(d>=bd)continue;
+carNear=()=>{if(!fp||fp.inRocket||fp.board||fp.swim||fp.dive||flight||fp.sit)return null;let b=null,bd=1.35;const me=_a.copy(fp.p).multiplyScalar(R+(fp.y||0)+.7);for(const[k,o]of objs.items){const r=state.items[k];if(!isCar(r)||r.bp||!o.userData.car?.real/* its model is still on the way */)continue;if(o.position.distanceToSquared(me)>16)continue;const q=_b.copy(me).sub(o.position).applyQuaternion(_q.copy(o.quaternion).invert()),x=cl(q.x,-.72,.72),z=cl(q.z,-1.95,1.8),d=Math.hypot(q.x-x,q.z-z);if(d>=bd)continue;
   const l=_c.set(-q.x,0,cl(q.z,-1.2,.9)-q.z).applyQuaternion(o.quaternion);if(l.dot(fp.f)<l.length()*.15&&d>.3)continue;bd=d;b=k;}return b;};
 carEnter=key=>{const rec=state.items[key],o=objs.items.get(key);if(!isCar(rec)||!o||CAR.on||!fp)return false;const C=o.userData.car;if(!C)return false;
  const q=_b.copy(fp.p).multiplyScalar(R+(fp.y||0)).sub(o.position).applyQuaternion(_q.copy(o.quaternion).invert());if(CAR.fall)CAR.fallEnd();CAR.me=key;CAR.on={key,rec,o,C,ph:'in',side:q.x<0?'r':'l',t:0};
