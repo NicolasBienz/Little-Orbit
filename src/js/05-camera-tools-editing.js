@@ -128,7 +128,7 @@ function camSky(focus,cf){skyUpdate();
   const dayK=ss(-.2,.25,focus.clone().normalize().dot(sunDir));
   planetMat.uniforms.uLight.value.copy(sun.position).sub(focus).normalize();
   const cr=camera.position.length();atmoMat.uniforms.uFade.value=ss(R*1.16,R*1.6,cr);
-  if(theme==='earth'||theme==='desert'){const k=Math.max(ss(R*1.5,R*4.2,cr),(1-dayK)*.92);scene.background.copy(theme==='desert'?DSKY:SKY).lerp(SPACE,k);starMat.opacity=k;amb.intensity=.75+.35*dayK;rim.intensity=.5+.35*(1-dayK);}else{scene.background.copy(SPACE);starMat.opacity=1;}
+  if(theme==='earth'||theme==='desert'){const k=flight&&flight.boom&&flight.boom.burst?1/* Provisional Home is gone, its blue sky too */:Math.max(ss(R*1.5,R*4.2,cr),(1-dayK)*.92);scene.background.copy(theme==='desert'?DSKY:SKY).lerp(SPACE,k);starMat.opacity=k;amb.intensity=.75+.35*dayK;rim.intensity=.5+.35*(1-dayK);}else{scene.background.copy(SPACE);starMat.opacity=1;}
 }
 
 /* ---------- tools & hover ---------- */

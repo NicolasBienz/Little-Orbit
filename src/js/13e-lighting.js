@@ -125,7 +125,7 @@ function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.
   const B=LIT.base,elev=up.dot(sunDir)+dip,inSpace=camera.position.length()>R*3.5;/* well out in space: no air between you and things */
   const dayK=THREE.MathUtils.smoothstep(elev,-.1,.18);LIT.dayK=dayK;
   /* the sky over where you are: day colour, to space at night or from high up (was in 05) */
-  if(theme==='earth'||theme==='desert'){const cr=camera.position.length(),k0=Math.max(THREE.MathUtils.smoothstep(cr,R*1.5,R*4.2),(1-dayK)*.92),k=intro&&intro.op&&intro.op.sky!=null?intro.op.sky/* the opening film (13jb) paints its own */:k0;scene.background.copy(theme==='desert'?DSKY:SKY).lerp(SPACE,k);starMat.opacity=k;rim.intensity=B.rim*(.6+.5*(1-dayK));}
+  if(theme==='earth'||theme==='desert'){const cr=camera.position.length(),k0=Math.max(THREE.MathUtils.smoothstep(cr,R*1.5,R*4.2),(1-dayK)*.92),k=flight&&flight.boom&&flight.boom.burst?1/* the planet has gone, and its blue sky with it */:intro&&intro.op&&intro.op.sky!=null?intro.op.sky/* the opening film (13jb) paints its own */:k0;scene.background.copy(theme==='desert'?DSKY:SKY).lerp(SPACE,k);starMat.opacity=k;rim.intensity=B.rim*(.6+.5*(1-dayK));}
   /* the sun: theme colour, warmer and weaker low in the sky (more air to go through), gone below the horizon */
   const warm=THREE.MathUtils.smoothstep(elev,-.05,.5);const tint=new THREE.Color(1,.62+.38*warm,.38+.62*warm);
   sun.color.copy(B.sunC).multiply(tint);sun.intensity=B.sun*1.15*dayK*(.55+.45*THREE.MathUtils.smoothstep(elev,-.05,.35));
