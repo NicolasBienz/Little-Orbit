@@ -302,7 +302,7 @@ const tick=dt=>{WPN.t+=dt;KK.t+=dt;WPN.idleT+=dt;WPN.next=Math.max(0,WPN.next-dt
       else{
         if(h0&&t0<h0.t0-.02&&A.t>=h0.t0-.02&&!A.w0){A.w0=1;if(!(W.sound&&W.sound('whoosh',A)))WPN.whoosh(W,h0);}
         if(at.step&&h0){const e=h0.t0+.02,k0=EZ.io(cl(t0/e,0,1)),k1=EZ.io(cl(A.t/e,0,1));if(k1>k0){let m=at.step*(k1-k0);/* never into who he's hitting */look();WPN.chest(_a);const f=faceDir(A,_e);for(const E of ENEMIES){const[y,d]=yawOf(E,A);if(Math.abs(wrap(y-A.face/D))<40&&d-(E.r||.5)<.55){m=0;break;}}if(m>0)WPN.step(m,f);}}
-        if(at.move){const[a,b,m]=at.move,k0=EZ.io(cl((t0-a)/(b-a),0,1)),k1=EZ.io(cl((A.t-a)/(b-a),0,1));if(k1>k0)WPN.step(m*(k1-k0),faceDir(A,_e));}
+        if(at.move){const[a,b,m]=at.move,k0=EZ.io(cl((t0-a)/(b-a),0,1)),k1=EZ.io(cl((A.t-a)/(b-a),0,1));if(k1>k0){let q=m*(k1-k0);/* he doesn't run past somebody close before the blow has begun */if(h0&&m>0&&!A.n&&A.t<(h0.on??h0.t0)){look();WPN.chest(_a);for(const E of ENEMIES){if(E.nof)continue;const[y,d,h]=yawOf(E,A);if(Math.abs(wrap(y-A.face/D))<40&&Math.abs(h)<(E.r||.5)+1.15&&d-(E.r||.5)<.45){q=0;break;}}}if(q)WPN.step(q,faceDir(A,_e));}}
         if(at.at)for(;A.ei<at.at.length&&A.t>=at.at[A.ei][0];){if(!at.hit&&at.at[A.ei][0]>.08)askBoss(A);at.at[A.ei++][1](A);}
         if(W.chargeAt&&t0<W.chargeAt&&A.t>=W.chargeAt&&SWH.on&&W.heavy&&/^c\d/.test(A.kind)&&can()&&airH()<.12){/* slow ones: still held when it's drawn back = it stays up there and gathers strength */WPN.hold=.12;WPN.start('charge');return;}
         if(WPN.A===A)sweep(A,t0,A.t);
