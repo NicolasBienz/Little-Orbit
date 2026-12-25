@@ -152,7 +152,7 @@ const _dv=new V3();
 /* how far you are from the way through a door (0: standing in it) */
 function doorFar(D){_dv.copy(fp.p).sub(D.dir).multiplyScalar(R);return Math.hypot(Math.max(0,Math.abs(_dv.dot(D.a))-Math.max(0,D.hw-.45)),_dv.dot(D.n));}
 function autoDoors(){if(!fp||fp.wr)return;const me=fp.p.clone().multiplyScalar(R+fp.y);
-  for(const k of Object.keys(state.doors)){const D=doorInfo(k);if(!D||!D.def||D.def.open||state.doors[k].bp)continue;if(D.dir.dot(fp.p)<.5&&!doorAuto.has(k))continue;const far=doorFar(D),level=Math.abs(fp.y-D.h)<1.4,sl=(D.def.slow?1.5:0)+(CAR.on&&D.def.w>1.6?3.2:0)/* a car needs it open sooner (13zy-car-drive) */;
+  for(const k of Object.keys(state.doors)){const D=doorInfo(k);if(!D||!D.def||D.def.open||state.doors[k].bp)continue;if(D.dir.dot(fp.p)<.5&&!doorAuto.has(k))continue;const far=doorFar(D),level=Math.abs(fp.y-D.h)<1.4,sl=(D.def.slow?1.5:0)+(CAR.on&&D.def.w>1.6?3.2+Math.abs(CAR.v)*.8:0)/* a car needs it open sooner (13zy-car-drive) */;
     if(doorHold.has(k)){if(far>2.2+sl)doorHold.delete(k);continue;}
     if(doorAuto.has(k)){if(far>1.35+sl||!level){doorAuto.delete(k);const o=doorObj(k);if(o&&openDoors.has(k))toggleDoor(o);}continue;}
     if(openDoors.has(k))continue;
