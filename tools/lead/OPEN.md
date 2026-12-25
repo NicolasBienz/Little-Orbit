@@ -30,7 +30,6 @@ Not checked yet, first in line:
 | Robots who come home with you, their charging place | items-business (WIP) | asking one along, night and dusk, buying the place by mouse, save and reload, Creative, the 10 % limit on what they earn |
 | Money for every way of playing | lead | measured: Pip, Bolon, mine (tools/economy/PLAN.md). Not yet: Maze, War Zone, Atlantis, Lumbra, Inkwell, city, a business over hours; grades for farm ingredients not built |
 | Price of guns after the new iron table; ammunition | items-magic | first pistol about an hour, best guns 6 hours and more; time to earn the rounds |
-| Bolon: last level of the restaurant too long | world-mining-camp (WIP) | an exam shortens it: untested; exams after the last change; three pictures |
 | Bolon: 7 special shifts of zoo and park | items-farm | their money and time are guesses, a test player has to run each |
 | Mecharis: ranks 5 to 10 with the new rules | items-machines | not measured, 9 and 10 never reached by the test player |
 | The city by real mouse, ranks 2 to 4 | items-city | "The smallest house" and "round" not finished by hand |
@@ -48,7 +47,6 @@ Not checked yet, first in line:
 - The mine: rank 7 pays half of what ranks 6 and 8 pay, the top 590 a minute (goal 1,000).
 - fiddler: the left hand jumps 11 cm while drawing. The rose bush's far shape is paler than the near one.
 - Eating twenty different dishes gives twenty buffs at once; nobody decided whether that's wanted.
-- A big home seen from above: 5,500 draws (each plant a pot and a plant of its own).
 - Red Monster: one slap in 92 not quite flat; whether the two biggest hands can be dodged is not checked.
 
 ## 3. Wishes of mine, not started (only when 1 and 2 are done)

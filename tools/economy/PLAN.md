@@ -25,5 +25,6 @@
   War Zone: 914 at the start and 1,330 to 1,950 at rank 8 → contracts at .7 of `fair` (was 1.5), beaten soldiers at .4. After that, without one-time prizes: 170 + 124 in goods at ranks 1 to 4, 610 + 124 at rank 8.
   Maze ranks 1 to 2: 177. Its rank 8 can't be measured with a player who has none of the upgrades.
   Lumbra ranks 1 to 3: 570 + 194, nearly all of it one-time prizes of the story.
+  Bolon, a whole career with a bot (career.js, 85 % skill, 35 s between shifts): restaurant levels 3 / 8 / 19 / 24 / 53 min, ₵352 a minute over 2 h; hotel 3 / 7 / 10 / 23 min, ₵339 a minute in the first 44 min (the bot can't do the hotel's exam).
 - Fusion core comes out at 7,000 by the rule (8,400 planned).
 - Not built: grades for farm ingredients (jobs pay in cash instead). Not measured: the Maze at high ranks, Lumbra after its story, Atlantis, Inkwell, the city, a whole business over hours.
