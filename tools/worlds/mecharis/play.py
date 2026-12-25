@@ -12,7 +12,7 @@ G.goto(f'http://localhost:{WEB}/index.html',timeout=180000,wait_until='domconten
 ev=lambda s:G.evaluate('__t.evalT('+json.dumps(s)+')')
 ev("window.requestAnimationFrame=()=>0;window.__mc=miniContent;miniContent=function*(){};SET.vol=0;window.TL=[];window.STEP=(n,dt=.05)=>{for(let i=0;i<n;i++){clock.getDelta=()=>dt;clock.elapsedTime+=dt;frame();}};0")
 for f in['tools/headless/vclock.js','tools/headless/plock.js','tools/worlds/go.js','tools/worlds/mecharis/fac.js']:ev(open(ROOT+'/'+f).read())
-say(ev("MCFW.free=0;profile.homeBoom=1;(profile.visited||(profile.visited={})).nhome=1;GOTO('mecharis',{fresh:1})+' credits '+state.credits+' dev '+DEV_BUILD+' creative '+CREATIVE"));say(ev(open(H+'/play.js').read()))
+say(ev("MCFW.free=0;profile.homeBoom=1;(profile.visited||(profile.visited={})).nhome=1;GOTO('mecharis',{fresh:1})+(()=>{const l=new V3(...state.landing);TPME(l.clone().applyAxisAngle(basisAt(l)[0],2.6/R).normalize(),{at:mcrFolk.rivett?mcrFolk.rivett.p.clone():l.clone().multiplyScalar(R+1)});return ''})()+' credits '+state.credits+' dev '+DEV_BUILD+' creative '+CREATIVE"));say(ev(open(H+'/play.js').read()))
 M,K=G.mouse,G.keyboard;T=0;W0=time.time();pic=300;last=''
 class Over(Exception):pass
 def shot(n):
@@ -37,8 +37,11 @@ def wait(s):
     while T<end:
         if go({},end-T)=='talk':talk()
 def click(x,y,b='left'):M.move(x,y);wait(.35+.35*rnd.random());M.down(button=b);go({'talk':1},.05);M.up(button=b);go({'talk':1},.25)
+def free():
+    """a caught mouse talks to the game wherever it is; here it has to lie on the bare picture for that"""
+    if ev('document.pointerLockElement?1:0')==1:M.move(640,250)
 def use():
-    wait(.2);M.down(button='right');go({'talk':1},.05);M.up(button='right');go({'talk':1},.4)
+    wait(.2);free();M.down(button='right');go({'talk':1},.05);M.up(button='right');go({'talk':1},.4)
 def css(s,must=True):
     e=G.query_selector(s);b=e and e.bounding_box()
     if not b:
@@ -54,7 +57,7 @@ def talk(want=r'orders|build|here,|find|bye'):
         n+=1;q=json.loads(ev("JSON.stringify({l:dlg.lines[dlg.i]||'',a:dlg.ans&&dlg.i===dlg.lines.length-1?dlg.ans.map(a=>a[0]):null})"));say(f"{T/60:5.1f}m   “{q['l']}”");go({'talk':1},.7+len(q['l'])/22)
         if q['a']:
             i=next((i for w in want.split('|') for i,a in enumerate(q['a']) if re.search(w,a,re.I)),len(q['a'])-1);say(f"{T/60:5.1f}m   → {q['a'][i]}");css(f'#dlgCh [data-b="{i}"]')
-        else:M.down();go({'talk':1},.05);M.up();go({'talk':1},.4)
+        else:free();M.down(button='right');go({'talk':1},.05);M.up(button='right');go({'talk':1},.4)
 def walk(d,stop=2.2,secs=90,flat=0):
     t=T
     while T-t<secs:
@@ -88,7 +91,12 @@ def pick(shelf,thing):
         else:M.move(640,600);M.wheel(0,300);wait(.8)
     say(f'{T/60:5.1f}m NOT IN THE MENU: {thing} (sees {L})');shot(f'menu{int(T)}');return False
 def px(i,j):
-    x,y=ev(f'PX({i},{j}).join()').split(',');return float(x),float(y)
+    """where a tile is on the page; behind the menus or off the page: moves the view there first"""
+    for _ in range(40):
+        x,y=[float(v) for v in ev(f'PX({i},{j}).join()').split(',')];k='s' if y>435 else 'w' if y<75 else 'd' if x>1000 else 'a' if x<60 else ''
+        if not k:return x,y
+        K.down(k);go({'talk':1},.15);K.up(k);go({'talk':1},.1)
+    say(f'{T/60:5.1f}m CAN’T SEE {i},{j}: {x},{y}');return x,y
 def put(shelf,thing,i,j,turn=0):
     n=ev('Object.keys(state.items).length')
     if not pick(shelf,thing):return False
@@ -97,7 +105,7 @@ def put(shelf,thing,i,j,turn=0):
     if w:say(f'{T/60:5.1f}m {thing} at {i},{j}: {w}');shot(f'put{int(T)}')
     click(x,y);ok=ev('Object.keys(state.items).length')!=n;say(f"{T/60:5.1f}m {'puts' if ok else 'CAN’T PUT'} {thing} · ₵{ev('Math.round(state.credits)')}");return ok
 def belt(*p):
-    n=ev('Object.keys(state.items).length');pick('Conveyor belts','Conveyor belt')
+    n=ev('Object.keys(state.items).length');pick('Belts','Conveyor belt')
     for i,j in p:click(*px(i,j));wait(.3)
     if ev('Object.keys(state.items).length')==n:
         s=ev("($('beltPan')||{}).textContent||''");

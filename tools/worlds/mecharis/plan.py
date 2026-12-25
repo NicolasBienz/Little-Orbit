@@ -13,8 +13,8 @@ def main():
     K.up('w');walk('mcfPlotD(7)',4,flat=1);build();shot('b0')
     put('Works','Intake',10.5,18.5);build(False)
     line('iron',0)
-    build();put('Electricity','Mainspring motor',10.5,22.2);build(False);wind()
-    build();put('Works','Smelter',13.5,20.5);belt((10.5,18.4),(13.5,20.4));put('Belts and boxes','Sell box',13.5,23.17);belt((13.5,20.4),(13.5,23.1));build(False);shot('line')
+    build();put('Power','Mainspring motor',10.5,22.2);build(False);wind()
+    build();put('Works','Smelter',13.5,20.5);belt((10.5,18.4),(13.5,20.4));put('Machines on belts','Sell box',13.5,23.17);belt((13.5,20.4),(13.5,23.1));build(False);shot('line')
     wait(120)
 def wind():
     for n in range(int(ev("[...FAC.nodes.values()].filter(N=>N.kind==='spr').length"))):at(mach('mspring',n),'wind',2.2)
