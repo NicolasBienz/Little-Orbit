@@ -184,7 +184,7 @@ WL.piece=pieceGroup;
 const frame=(rec)=>{const g=winFrameAt(rec);g.position.copy(lp(LF.get(rec.lot),...wallP(rec,0),(rec.l||0)*WALL_H));return g;};
 function wlWall(rec){const def=WL.by[rec.style],key=wk(rec.lot,rec.i,rec.j,rec.d,rec.l),low=wallCut(rec),h=low?CUT:wallH(rec),g=new THREE.Group(),L=T*wallLen(rec),f=frame(rec);g.userData.cutLow=low;
   const DH=(doorsOn(key)||[]).map(q=>[q.t0,q.t1,0,Math.min(q.h,h)]),HO=[...DH,...(low?[]:winHoles(rec))].map(q=>[q[0]*L,q[1]*L,q[2],q[3]]),opt={top:h,holes:HO,in:wallIns(rec,f.quaternion)},w={g,f,rec,def,opt,v:[],sh:null,on:0,c:lp(LF.get(rec.lot),...wallP(rec,.5),(rec.l||0)*WALL_H+1.5)};g.add(f);
-  g.userData.wl=w;w.sig=sigOf(rec);WL.all.add(w);show(w,1);shade(w);
+  g.userData.wl=w;w.sig=sigOf(rec);/* on a planet's far copy (miniCtx, 14): the far version, once */if(WL.mini){f.add(pieceGroup(rec,def,1,opt));w.on=2;}else{WL.all.add(w);show(w,1);shade(w);}
   const win=state.windows?.[key],door=state.doors[key];if(win&&!DH.length&&!low&&WIN_BY[win.type])g.add(makeWindow(rec,win.type,key,win,WMATS[rec.style].body));if(door&&DOOR_BY[door.type]){const dg=makeDoor(rec,door.type,h,key,door);if(door.bp&&!rec.bp)blueprintify(dg,door.bp);g.add(dg);}
   g.userData.anim=t=>{const n=w.v[w.on];if(!n||!n.userData.wan)return;if(camera.position.distanceToSquared(w.c)>WL.NEAR*WL.NEAR)return;for(const a of n.userData.wan)a(t);};return g;}
 /* which version is up: 1 near (every detail), 2 far (at most FAR_T triangles a face), 3 in between, from MID metres (the kit makes it out of the same build(): no broken edges, small shapes simpler). first: made just now, so make the fine one at once if there's time left in this frame */
