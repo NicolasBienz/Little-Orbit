@@ -180,6 +180,17 @@ def blue():
     step('blueprint placed '+cost,lambda:(spot(10),do(['down'],['up'])),{'lots':1,'walls':14,'credits':-c['cr'],'stone':-c['stone'],'wood':-c['wood'],'items':'?'},True)
     ev("doAct('tool:prints');STEP(2);1");press('#bprints [data-del]');press('#bprints [data-del]');print('   after delete',ev("''+bprList().length"));ev("bprClose();1")
 PT['blueprint']=blue
+def blueparts():
+    """a lot with things made of parts (computer, elevator, automatic door): pasting takes the parts, undo gives them back, without them it says so"""
+    clean();house();K="['mchip','emotor','sframe','pscreen']"
+    print('   ',ev("""(()=>{const D=DOORS.find(d=>d.auto);for(const k of %s)profile.res[k]=50;const it=(t,i,j)=>state.items['tst|'+i+'|'+j+'|0']={type:t,lot:'tst',i,j,l:0,rot:0};it('dcomp',3,3);it('elevator',5,3);const w=Object.keys(state.doors)[0];if(w)state.doors[w].type=D.id;rebuild();commit();return 'door '+w+' '+D.id+JSON.stringify(D.parts);})()"""%K))
+    bag=lambda:ev("JSON.stringify(%s.map(k=>profile.res[k]||0))"%K)
+    ev("setTool('pick');STEP(1);1");click(1.5,1.5);press('#popB [data-p="bprint"]');ev('STEP(3)')
+    ev("doAct('tool:prints');STEP(2);1");press('#bprints .pri');print('   needs',ev("JSON.stringify(clipNeed())"));print('   bag chips motors frames screens',bag())
+    spot(10);do(['down'],['up']);print('   pasted',bag(),'lots',ev("Object.keys(state.lots).length"),ev('BMT()'));do(['key','Control+z']);print('   undone',bag());do(['key','Control+y']);print('   redone',bag());do(['key','Control+z'])
+    ev("profile.res.mchip=0;setTool('look');doAct('tool:prints');STEP(2);1");press('#bprints .pri');n=ev("Object.keys(state.lots).length");spot(10);do(['down'],['up']);print('   without chips: lots',n,'→',ev("Object.keys(state.lots).length"),bag(),ev('BMT()'))
+    ev("bprClose();setTool('look');1")
+PT['blueparts']=blueparts
 def copy():
     clean();house(i=1,j=1,a=2,b=2);ev("state.lots.tst.w=state.lots.tst.h=4;rebuild();commit();BMV(2,3.5,{d:26});setTool('look');doAct('tool:select');STEP(2);1");drag((-.5,.5),(4.5,4.5));ev('STEP(2)');print('   ',ev("$('pop').hidden?'no menu':$('popB').innerText.slice(0,90)"));press('#popB [data-p="copy"]')
     c=J("JSON.stringify(clip?clipNeed():{cr:-1,stone:0,wood:0})");ev("doAct('tool:paste');STEP(1);1");step('paste %s'%c,lambda:(spot(4),do(['down'],['up'])),{'lots':1,'walls':8,'credits':-c['cr'],'stone':-c['stone'],'wood':-c['wood'],'items':'?'},True)
