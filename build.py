@@ -32,11 +32,11 @@ PACK = 2.5 * 1048576   # bytes of files in a pack, before they are written as te
 OWN = 150   # online the biggest pictures and sounds are files of their own (claude.ai serves .webp and .mp3 as they are, and as text they'd be a fifth bigger); the rest go in packs: at most 256 files in all
 # when a file is needed: the first line that fits (kind/name) is its group. The groups are loaded in this order, each in packs of its own (loader.js: ASSET). Only 'start' holds up the title; what isn't named anywhere is 'home',
 # so a new family of files never does. 'late' and 'floor' aren't fetched in the background at all, only when something asks for them
-NEED = [('start', r'^code/|^model/|^img/(ic_|ctree_|wd_|fl_icons$)'),
+NEED = [('start', r'^code/|^model/(little|toon|userhands|fist|glove_|rocket_|roadrunner|ck_|ctree|logs|asteroid)|^img/(ic_|ctree_|wd_|fl_icons$)'),
         ('soon', r'^img/(ps|ast|pk|wi|dc|ds)_|^far/(?!sea_)'),   # the opening, the title's panels, the other planets in the sky
-        ('late', r'^snd/music-(boss|berg)'), ('floor', r'^img/fl_'),
-        ('atlantis', r'^far/sea_|^snd/atl-'), ('bolon', r'^snd/bol-'), ('home', '')]
-ORDER = ['start', 'soon', 'home', 'bolon', 'atlantis', 'floor', 'late']
+        ('late', r'^snd/music-(boss|berg)|^model/guy'), ('floor', r'^img/fl_'),
+        ('maze', r'^model/(monster|redboss)'), ('store', r'^model/(iceberg|bergdeck)'), ('things', r'^model/'), ('atlantis', r'^far/sea_|^snd/atl-'), ('bolon', r'^snd/bol-'), ('home', '')]
+ORDER = ['start', 'soon', 'things', 'home', 'store', 'maze', 'bolon', 'atlantis', 'floor', 'late']
 need = lambda k: next(g for g, r in NEED if re.search(r, k))
 
 
