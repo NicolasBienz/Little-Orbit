@@ -14,7 +14,7 @@ const WORD=INREV.WORD={
  cabbie:['!smile You drove my aunt. She’s never been round a corner that fast. She’s asked for you by name.','!sly Heard you coming two streets away. That’s a compliment. I think it’s a compliment.']};
 const RUM=INREV.RUM=[
  {at:'quay',s:'They say the tide brings something up by the pier. Every time somebody loses a hat.',d:'bottle',n:'A bottle with a letter in it',f:'“To whoever finds this: I have plenty. Have some.”'},
- {at:'church',s:'They say there’s a parcel by the bell tower. Been there since the war. Nobody remembers which one.',d:'parcel',n:'A parcel, very patient',f:'It’s addressed to “anybody”. That’s you'},
+ {at:'theatre',s:'They say there’s a parcel in front of the theatre. Been there since the war. Nobody remembers which one.',d:'parcel',n:'A parcel, very patient',f:'It’s addressed to “anybody”. That’s you'},
  {at:'station',s:'They say somebody leaves an umbrella at the station. Every week. Always a full one.',d:'brolly',n:'An umbrella. It rattles',f:'You open it. It rains coins, briefly'},
  {at:'square',s:'They say if you stand in the square long enough, someone drops a purse. You’ve just got to not look.',d:'bag',n:'Somebody’s bag',f:'“Thank you for not looking”, says the note inside'},
  {at:'alley2',s:'They say Smudge Alley pays its debts. Once a year. In a bag. On the floor.',d:'bag',n:'A bag, on the floor',f:'Paid in full. For what, it doesn’t say'},
@@ -36,7 +36,7 @@ const put=i=>{off();gk=i+':'+R;const r=RUM[i],d=dry(r.at);if(!d){ev().r=null;ret
 const here_=id=>{const w=INR.who(id);return w&&w.p&&isFinite(w.p.x)?w:null;};
 const EVK=[
  ['word',()=>{const r=INR.role(),me=INR.eye(),L=Object.keys(INR_CAST).filter(id=>id!=='slim'&&INR_CAST[id].tone!=='kid'&&INR.P(id).n&&INR.P(id).t>-20&&here_(id)).map(id=>[here_(id).p.distanceTo(me),id]).sort((a,b)=>a[0]-b[0]).slice(0,5);if(!L.length||!WORD[r])return false;const id=L[Math.floor(Math.random()*L.length)][1];ev().w={id,role:r};toast(`${INR.nm(id)} wants a word`,true,5000);return true;}],
- ['rumour',()=>{const e=ev(),me=INR.eye(),L=RUM.map((r,i)=>i).filter(i=>!e.seen.includes(i)&&INK_AT[RUM[i].at]&&INR.at(RUM[i].at).distanceTo(me)>14&&dry(RUM[i].at));if(!L.length)return false;const i=L[Math.floor(Math.random()*L.length)];e.r=i;toast(`“${RUM[i].s}”`,true,8000);return true;}],
+ ['rumour',()=>{const e=ev(),me=INR.eye(),L=RUM.map((r,i)=>i).filter(i=>!e.seen.includes(i)&&INK_AT[RUM[i].at]&&INR.at(RUM[i].at).distanceTo(me)>14&&dry(RUM[i].at));if(!L.length){e.seen=[];/* heard them all: from the start again next time */return false;}const i=L[Math.floor(Math.random()*L.length)];e.r=i;toast(`“${RUM[i].s}”`,true,8000);return true;}],
  ['sky',()=>{const wet=(IKW.rain||0)>.25;sky=150;inkRainDev(wet?0:.85);ev().sky=wet?2:1;toast(wet?'The rain stops. The whole street comes out · next job +20%':'Down it comes. Nobody’s going anywhere tonight · next job +20%',true,6000);return true;}]];
 let sky=0,due=0,t=0;const free=()=>INR.on()&&IKP.ready&&!dlg&&!mousePanel()&&!fp.inRocket&&!flight&&!INR.T&&!INR.busy()&&!CIN.on&&!document.body.classList.contains('inrplay');
 const rw0=INR.reward;INR.reward=(cr,pts,tx)=>{const e=ev(),r=INR.role(),big=r&&pts>=PW.fair('noir',.9).pts;if(big&&e.sky){const w=e.sky===2?'dry':'rain';e.sky=0;cr=cr*1.2;tx+=` · ${w} +20%`;}rw0(cr,pts,tx);if(big){const n=e.n[r]=(e.n[r]||0)+1;if(n>=3&&n%2===1&&!e.w&&e.r==null&&!(Date.now()-(e.t||0)<36e4)){due=7;e.t=Date.now();}INR.save();}};
