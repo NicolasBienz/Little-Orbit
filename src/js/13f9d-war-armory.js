@@ -115,7 +115,7 @@ PW.def('sparta',{tabs:[{id:'arms',n:'Armory',html:tab,click:(f,k)=>{if(PWP.far&&
 /* ================= rounds from the beaten ================= for a gun you own */
 const kinds=()=>{const K=new Set();for(const id in GUN.L)if((profile.res[id]||0)>0)K.add(GUN.L[id].ammo);return[...K];};
 const drop=(p,n)=>{if(CREATIVE)return;const L=kinds();if(!L.length)return;const h=GUN.L[heldItem()],k=h&&L.includes(h.ammo)&&Math.random()<.75?h.ammo:pick(L),a=GUN.AMMO[k],c=Math.max(1,Math.round(a[2]*n));profile.res[a[0]]=(profile.res[a[0]]||0)+c;PW.float(p,'+'+c+' '+a[1].toLowerCase(),'#ffe08a');hotSig='';};
-WZ.on('down',E=>{if(!E.ally&&Math.random()<(E.role==='cap'?1:.45))drop(E.p.clone().multiplyScalar(R+1.6),E.role==='cap'?.8:.3);});WZ.on('thing',E=>{if(!E.ally&&Math.random()<.6)drop(E.p.clone().multiplyScalar(R+2),.7);});
+ARM.drop=drop;/* also for the Maze and Lumbra: 13zx-guns-rounds */WZ.on('down',E=>{if(!E.ally&&Math.random()<(E.role==='cap'?1:.45))drop(E.p.clone().multiplyScalar(R+1.6),E.role==='cap'?.8:.3);});WZ.on('thing',E=>{if(!E.ally&&Math.random()<.6)drop(E.p.clone().multiplyScalar(R+2),.7);});
 /* ================= how the war takes bullets ================= soldiers: wzHit (13f2). A shield stops light rounds and pellets; what goes through: rifle and belt rounds at half, heavy ones nearly whole */
 const THRU={rifle:.5,belt:.5,heavy:.85};window.wzThru=o=>{const D=GUN.L[o.gun];return D?THRU[D.ammo]||0:0;};
 /* the Champion's armour: bullets and rockets count little and never more than CH a second, or he'd be gone before the first verse */
