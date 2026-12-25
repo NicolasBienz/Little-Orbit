@@ -30,7 +30,7 @@ const pose=(T,P)=>{const U=T.U,S=LITTLE.S,M=T.mov;M.updateMatrix();inside(T,P);_
  if(P.mouth!=null){if(T.carMo==null)T.carMo=U.uMouth.value;U.uMouth.value=P.mouth;}else if(T.carMo!=null){U.uMouth.value=T.carMo;T.carMo=null;}
  U.uWl.value=1;
  for(let li=0;li<2;li++){const F=P.feet[li],s=li?1:-1,H=LW.hip[li],N=dirM(_a.copy(F.n)),t=dirM(_b.copy(F.t));t.addScaledVector(N,-t.dot(N)).normalize();
-  const A=toM(_c.copy(F.b)).addScaledVector(N,.105).addScaledVector(t,-LW.BALL),HA=_d.copy(A).sub(H),l=HA.length(),dir=_e.copy(HA).multiplyScalar(1/Math.max(l,1e-4)),kn=_f.set(s*(F.out??.35),1,.35);kn.addScaledVector(dir,-kn.dot(dir)).normalize();
+  const A=toM(_c.copy(F.b)).addScaledVector(N,.105).addScaledVector(t,-LW.BALL),HA=_d.copy(A).sub(H),l=HA.length(),dir=_e.copy(HA).multiplyScalar(1/Math.max(l,1e-4)),kn=_f.set(s*(F.out??.35),F.ku??1,F.kz??.35)/* ku, kz: how much the knee goes up and forward */;kn.addScaledVector(dir,-kn.dot(dir)).normalize();
   const bend=.92*Math.sqrt(Math.max(0,.205*.205-l*l))+(F.bend??.10),l3=Math.max(l/3,.05);
   U.uLg.value[li*3].copy(A);U.uLg.value[li*3+1].copy(H).addScaledVector(HA,.36).addScaledVector(kn,bend*1.2);U.uLg.value[li*3+2].copy(A).addScaledVector(N,l3).addScaledVector(kn,bend*.5);const q=lwTurn(LW.toe[li],N,t,_q);U.uLq.value[li].set(q.x,q.y,q.z,q.w);}
  /* the arms: from his shoulders as they are now to the glove's cuff */
