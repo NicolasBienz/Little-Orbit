@@ -33,13 +33,23 @@ function rsbBoardTick(V,dt){const B=V.bd;if(!B||BOL.warm)return;B.t-=dt;if(B.t>0
 /* ================= your shift ================= */
 /* where what's carried is drawn: yours before you, the others' where the engine says */
 function rsbHand(N){if(!N.me)return rsHand(N);const u=_rsA.copy(fp.p),f=_rsB.copy(fp.f).addScaledVector(u,-fp.f.dot(u)).normalize();if(fp.tp)return[u.clone().multiplyScalar(R+fp.y+.735).addScaledVector(f,.44),f.clone()];const d=camera.getWorldDirection(new THREE.Vector3());return[camera.position.clone().addScaledVector(d,.62).addScaledVector(camera.up,-.34+.008*Math.sin(performance.now()/160)),f.clone()];}
-function rsbShift(){const V=BOL.rst;if(!V)return;V.me=RSB_ME;RSB_ME.J=null;BOL.carry=null;BOL.job={id:'food',live:1,n:0,N:3,st:'from',T:null,q:null,txt:'',act:''};rsbShiftTick();toast(BOL.job.txt,true);}
-function rsbShiftEnd(){const V=BOL.rst;if(!V||!V.me)return;if(V.me.J)rstDrop(V,V.me.J);rsHands(V,V.me);V.me=V.mine=null;}
+/* the trial shift has a table of its own: three guests who come in when it starts, so there's no waiting for an order, also at night (RTR: the guests' small shift for BRR, 13n5h; when no table is free it's the restaurant's own jobs, as below) */
+let RTR=null;
+const rtrOff=()=>{const x=RTR;RTR=null;if(x)BRR.end(x);},
+ rtrNew=()=>{rtrOff();const S={x:{G:[],dishes:[]},t:0,lv:0,sk:0,hard:1,run:0,ok:0,bad:0,at:'food',def:{id:'trial',at:'food'}},L=['bolon_queso','patacones','mora'],g=BRR.group(S,{n:3,pat:1e6,dish:i=>L[i%3]});if(!g||g.L.length<3){BRR.end(S);return;}g.chat=0;for(const u of g.L)u.reg=null;S.g=g;RTR=S;S.d=BRR.cook(S,g.L[0],.6);},
+ rtrTick=dt=>{const S=RTR;if(!S||!BOL.rst){RTR=null;return;}if(BRC.on){rtrOff();return;}S.t+=dt;BRR.tick(S,dt,S.t);const g=S.g;if(g.st==='order'){g.st='wait';g.t=0;}if(g.st==='bill'){for(const u of g.L)if(u.h){u.h.free();u.h=null;}BRR.off(S,g,1);}if(S.fed&&(!S.x.G.length||S.t>S.fed+60))rtrOff();},
+ rtrJob=j=>{const S=RTR,u=S&&S.g.L[j.n];if(!u||S.fed)return null;const d=S.d;return d.on?{u,d,k:u.sat?'give':'sit',T:{N:u.N},txt:u.sat?'Take it to the guest':'They\'re just sitting down',act:u.sat?'Serve':''}:{u,d,k:d.h?'take':'cook',T:{p:d.q?d.q.p:BOL.rst.hatch.p},txt:'Fetch the order at the hatch',act:d.h?'Pick it up':''};},
+ rtrDo=j=>{const S=RTR,q=rtrJob(j);if(!q||!q.act)return;const{u,d}=q;if(q.k==='take'){BRR.hands('tray');BRR.lift(S,d);RSB_ME.carry=[d];try{sample('pop-large-in',{g:.4,rate:1.2});sample('foley-glass-slide',{g:.35,rate:1.2});}catch(e){}rsbShiftTick();return;}
+  S.x.dishes=S.x.dishes.filter(e=>e!==d);u.h=d.h;d.h=null;u.h.at(u.s.tp,u.s.f);BRR.pose(u,'eat');u.N.mood=.9;BRR.hands(null);try{sample('foley-glass-slide',{g:.4});}catch(e){}toast(`“${BJOBS.food.say[j.n%3]}”`,true);
+  const n=S.g.L[j.n+1];if(n)S.d=BRR.cook(S,n,.2);else{S.fed=S.t;S.g.st='eat';S.g.t=0;S.g.eT=14;S.g.happy=1;}bolJobPaid();};
+{const l0=bolLife;bolLife=function(dt,t){l0(dt,t);if(RTR)rtrTick(dt);};}
+function rsbShift(){const V=BOL.rst;if(!V)return;V.me=RSB_ME;RSB_ME.J=null;BOL.carry=null;BOL.job={id:'food',live:1,n:0,N:3,st:'from',T:null,q:null,txt:'',act:''};rtrNew();rsbShiftTick();toast(BOL.job.txt,true);}
+function rsbShiftEnd(){const V=BOL.rst;if(RTR&&!RTR.fed)rtrOff();if(!V||!V.me)return;if(V.me.J)rstDrop(V,V.me.J);rsHands(V,V.me);V.me=V.mine=null;}
 /* the floor under the dirty plate: the arrow is over it */
 function rsbDirt(j){const q=j.T&&j.T.s.find(q=>q.dirt&&!q.who);return q&&q.tp?q.tp.clone().addScaledVector(q.tp.clone().normalize(),-.30):null;}
-function rsbShiftTick(){const V=BOL.rst,j=BOL.job,me=RSB_ME;if(!V||!fp)return;me.p.copy(fp.p).multiplyScalar(R+fp.y);let q=j.q;
+function rsbShiftTick(){const V=BOL.rst,j=BOL.job,me=RSB_ME;if(!V||!fp)return;me.p.copy(fp.p).multiplyScalar(R+fp.y);{const w=rtrJob(j);if(w){j.T=w.T;j.act=w.act;j.st=w.d.on?'to':'from';if(w.txt!==j.txt){j.txt=w.txt;bolJobHud();}return;}}let q=j.q;
   if(q&&(q.off||q.who!==me)){/* the guest is gone, or it took too long */j.q=q=null;BOL.carry=null;j.st='from';toast('That guest has left');}
   if(!q){const m=V.mine;if(!m||m.off||m.who&&m.who!==me)V.mine=rstFind(V,me,['serve'])||rstFind(V,me,['clear']);}const T=q||V.mine,k=T?T.k+T.step:'';
   const txt={'':'Wait for the next order',serve0:'Fetch the order at the hatch',serve1:'Take it to the guest',clear0:'Clear the table',clear1:'Take it to the sink'}[k];j.act={serve0:'Pick it up',serve1:'Serve',clear0:'Clear',clear1:'Put it down'}[k];j.T=!T?null:k==='serve1'?{N:T.for.N}:{p:k==='clear0'&&rsbDirt(T)||T.p};if(txt!==j.txt){j.txt=txt;bolJobHud();}}
-function rsbDo(){const V=BOL.rst,j=BOL.job,me=RSB_ME;let q=j.q||V.mine;if(!q||q.off)return;if(!j.q){if(q.who===me||rstTake(V,me,q))j.q=q;else{V.mine=null;return;}}const G=q.for,k=q.k+q.step,r=rstDone(V,me,q);if(r){j.st='to';BOL.carry='rst';if(k!=='clear0')try{sample('pop-large-in',{g:.4,rate:1.2});}catch(e){}rsbShiftTick();return;}
+function rsbDo(){const V=BOL.rst,j=BOL.job,me=RSB_ME;if(rtrJob(j)){rtrDo(j);return;}let q=j.q||V.mine;if(!q||q.off)return;if(!j.q){if(q.who===me||rstTake(V,me,q))j.q=q;else{V.mine=null;return;}}const G=q.for,k=q.k+q.step,r=rstDone(V,me,q);if(r){j.st='to';BOL.carry='rst';if(k!=='clear0')try{sample('pop-large-in',{g:.4,rate:1.2});}catch(e){}rsbShiftTick();return;}
   j.q=null;V.mine=null;BOL.carry=null;if(k==='serve1'&&G){G.N.hold2=GNOW()+2.4;toast(`“${BJOBS.food.say[j.n%3]}”`,true);}bolJobPaid();}
