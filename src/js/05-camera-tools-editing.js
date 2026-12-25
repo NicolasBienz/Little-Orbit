@@ -35,7 +35,7 @@ function camBlendApply(dt){if(!CAMB)return;CAMB.t+=dt;const k=Math.min(1,CAMB.t/
     camera.up.copy(camera.position.clone().normalize().lerp(up,e).normalize());camera.lookAt(CAMB.look.clone().lerp(tgt,e));}
   else{camera.position.lerpVectors(CAMB.p,camera.position,e);camera.quaternion.slerpQuaternions(CAMB.q,camera.quaternion,e);}
   if(k>=1)CAMB=null;}
-var SIZE_OPT={statue:{min:.1,max:2.22,h:1.58},mlampf:{min:.6,max:1.15,h:1.65},mlampt:{min:.6,max:1.6,h:.49},mlampa:{min:.75,max:1.1,h:2},
+var SIZE_OPT={statue:{min:.1,max:8.88/* 14 m: the user's wish */,h:1.58},mlampf:{min:.6,max:1.15,h:1.65},mlampt:{min:.6,max:1.6,h:.49},mlampa:{min:.75,max:1.1,h:2},
   clight:{min:.6,max:1.6,w:.4},cspot:{min:.6,max:1.8,w:.4}};
 /* how strongly the ground pulls, how high you jump, and the fastest fall (0: no limit) */
 var FPG={g:1,j:1,fall:0};
@@ -302,7 +302,7 @@ function updateHover(){if(drag?.type==='pipe')return;
       const fit=top?{ok:true,why:'',f:footRect(full)}:lotFits(P.F,full,moving?.key,{cut:SN?.cut?.k});
       let bad=!fit.ok||poor||!!def.bridge||(def.stairs&&lvl>=maxLv()-1),why=fit.why;if(def.wet&&!(lvl===0&&state.lots[P.lot].wt?.[i+','+j])){bad=true;why='wet';}/* water plants: only where there's water */if(storeBlocks(P.lot)){bad=true;why='notyours';}if(def.freeOnly){bad=true;why='freeonly';}/* the desert city: only your own lot */
       /* a statue that's been made big also needs room up to the ceiling */
-      if(STATUES.has(itemType)&&!top&&sz>1&&!freeOkSz(moving?.key||'~',full,sz)){bad=true;why=why||freeWhy;}
+      if(STATUES.has(itemType)&&!top&&!(sz>1?freeOkSz(moving?.key||'~',full,sz):headOk(full,sz))){bad=true;why=why||freeWhy;}
       hover={rec,bad,top,why,cut:SN?.cut,say:fit.say};
       clearGhost();const o=def.fac?ghostReal(def.make({...(moving?.rec||{}),...full}),bad):placeModel(def,{lot:P.lot,...(ext?{len:ext.len,off:ext.off}:{}),...(top?{y:top}:{}),...(def.roof&&moving?roofLook(moving.rec):{}),...(def.sty?.place?def.sty.place(rec,full):{})},def.chim&&!moving&&sz===1?chimStart(full):sz,bad);frameOnLot(o,P.F,c[0],c[1],lotY(rec)+.01+top,rr);ghost.add(o);setHLRect(P.F,fit.f,bad);return;}
     hl.visible=false;let dir=lvl?null:pickSphere();const sz=moving?moving.rec.sz||1:lookSz(itemType),tT=!lvl&&onTopOk(itemType,sz)?tableAimOut():null;if(tT)dir=tT.dir;if(!dir){hideAll();hover=null;return;}
@@ -542,7 +542,7 @@ function cancelMove(){const m=moving;moving=null;if(!m||m.copy!=null)return;/* a
 /* its size slider, for types in SIZE_OPT */
 function sizeRow(rec){const SO=SIZE_OPT[rec.type];return(SO?`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <span id="stSzT"></span><input id="stSz" type="range" min="${SO.min}" max="${rec.y&&STATUES.has(rec.type)&&!PLN.top.has(rec.type)?ON_TOP_MAX:SO.max}" step=".01" value="${rec.sz||1}" style="width:100%"></label>`:'')+hangRow(rec);}
 /* the size slider (statue, lamps, ceiling lights): it resizes as you drag. The statue goes from an ornament for a table up to
-     3 times as tall as you; lamps only between sizes a real lamp could be (the user's rule: no giant lamps) */
+     14 m; lamps only between sizes a real lamp could be (the user's rule: no giant lamps) */
 function sizeWire(sel,rec){hangWire(sel);if(SIZE_OPT[rec.type]&&$('stSz')){const SO=SIZE_OPT[rec.type],sl=$('stSz'),tx=()=>{$('stSzT').textContent=SO.h?`· ${((SO.hBy?SO.hBy(rec):SO.h)*rec.sz).toFixed(2)} m tall`:`· ${Math.round(SO.w*rec.sz*100)} cm across`;};rec.sz=rec.sz||1;tx();sl._tx=()=>{rec=state.items[sel.key]||rec;rec.sz=rec.sz||1;tx();};/* its look changed: its height may too */
     let on=0;sl.oninput=()=>{rec=state.items[sel.key]||rec;if(!on){on=1;begin();}let v=+sl.value;
       /* growing into something else stops at the biggest size that still fits */
@@ -589,15 +589,41 @@ function openPop(o,x,y){/* the desert city's own buildings and signs aren't your
    along its depth, so it can still stand close to things in front and behind) */
 const STAT={r:.62,h:1.58};let freeWhy='';   // what stopped it, for the message
 function freeOkSz(key,rec,v){freeWhy='';if(rec.y)return true;/* on a table: its size is capped there (ON_TOP_MAX) */const r=STAT.r*v,top=STAT.h*v;
-  if(!rec.lot){const d=new V3(...rec.p).normalize();if(!freeOk(d,radOf(rec.type)*v,key)){freeWhy=freeBlocker(d,radOf(rec.type)*v,key)||'a building or the water';return false;}for(const F of LF.values())if(insideLot(F,d,r)){freeWhy='a building';return false;}return true;}
-  const F=LF.get(rec.lot);if(!F)return true;const l=rec.l||0,C0=itemC(rec),cx=C0[0]*T,cy=C0[1]*T,ci=Math.floor(C0[0]),cj=Math.floor(C0[1]);
-  /* the storey above: any floor (or roof) over a tile it reaches, once it's taller than the room */
-  if(top>WALL_H-.06){const n=Math.ceil(r/T);for(let i=ci-n;i<=ci+n;i++)for(let j=cj-n;j<=cj+n;j++){
+  if(!rec.lot){const d=new V3(...rec.p).normalize();const rw=styRad(rec)*v;if(!freeOk(d,rw,key)){freeWhy=freeBlocker(d,rw,key)||'a building or the water';return false;}for(const F of LF.values())if(insideLot(F,d,r)){freeWhy='a building';return false;}return true;}
+  const F=LF.get(rec.lot);if(!F)return true;const C0=itemC(rec),st=STATUES.has(rec.type);
+  /* the storey above, or the roof: a statue by its real shape (headOk), anything else once it's taller than the room */
+  if(st){if(!headOk(rec,v))return false;}else if(top>WALL_H-.06){const l=rec.l||0,cx=C0[0]*T,cy=C0[1]*T,ci=Math.floor(C0[0]),cj=Math.floor(C0[1]),n=Math.ceil(r/T);for(let i=ci-n;i<=ci+n;i++)for(let j=cj-n;j<=cj+n;j++){
     const nx=Math.max(i*T,Math.min(cx,(i+1)*T)),ny=Math.max(j*T,Math.min(cy,(j+1)*T));if(Math.hypot(nx-cx,ny-cy)<r&&state.floors[fk(rec.lot,i,j,l+1)]){freeWhy='the ceiling';return false;}}}
   /* walls and the things round it: the small squares it covers at that size (it may reach past the lot's edge) */
   {const fr=lotFits(F,{...rec,sz:v},key,{edge:false});if(!fr.ok){freeWhy=fr.why;return false;}}
   /* and what's just outside the lot */
   const d=lp(F,C0[0],C0[1],0).normalize(),b=freeBlocker(d,r,key);if(b){freeWhy=b;return false;}return true;}
+/* ---------- the room over a statue ----------
+   shapeMap(rec): its outline at size 1 as it stands now (style, with or without the stone), cells of SHM m: [x, z, lowest, highest] in its own frame.
+   headOk(rec,v): does it fit at size v under what's over that spot: the floors and ceilings of every storey above, the roof's own slope, the walls up there. Measured from what it stands on (lotY: a tile lowered or raised too). */
+const SHM=.1,SHAPES=new Map();
+function shapeMap(rec){const d=ITEM_BY[rec.type],k=rec.type+'|'+styKey(rec)+'|'+(rec.skin||'');let S=SHAPES.get(k);if(S)return S;const G=new Map(),put=(x0,x1,z0,z1,lo,hi)=>{for(let a=Math.floor(x0/SHM);a<=Math.floor(x1/SHM);a++)for(let b=Math.floor(z0/SHM);b<=Math.floor(z1/SHM);b++){const q=a+','+b,c=G.get(q);if(!c)G.set(q,[(a+.5)*SHM,(b+.5)*SHM,lo,hi]);else{if(lo<c[2])c[2]=lo;if(hi>c[3])c[3]=hi;}}};
+  if(d.sty)try{const o=d.make({...rec,sz:1});o.updateMatrixWorld(true);const A=[new V3(),new V3(),new V3()],B=new THREE.Box3();o.traverse(m=>{if(!m.isMesh||!m.visible||m.userData.ink||m.userData.fine||m.userData.soft||m.userData.sty||m.material?.visible===false)return;if(m.isInstancedMesh){B.setFromObject(m);if(!B.isEmpty())put(B.min.x,B.max.x,B.min.z,B.max.z,B.min.y,B.max.y);return;}
+    const P=m.geometry?.attributes.position,X=m.geometry?.index;if(!P)return;for(let i=0,n=X?X.count:P.count;i+2<n;i+=3){for(let q=0;q<3;q++)A[q].fromBufferAttribute(P,X?X.getX(i+q):i+q).applyMatrix4(m.matrixWorld);const[a,b,c]=A;put(Math.min(a.x,b.x,c.x),Math.max(a.x,b.x,c.x),Math.min(a.z,b.z,c.z),Math.max(a.z,b.z,c.z),Math.min(a.y,b.y,c.y),Math.max(a.y,b.y,c.y));}});}catch(e){console.error(e);}
+  if(!G.size){const SO=SIZE_OPT[rec.type],h=SO?.hBy?SO.hBy(rec):SO?.h||STAT.h,r=Math.min(STAT.r,radOf(rec.type));put(-r,r,-r,r,0,h);if(d.sty)return[...G.values()];}
+  S=[...G.values()];S.top=Math.max(...S.map(c=>c[3]));if(SHAPES.size>80)SHAPES.clear();SHAPES.set(k,S);return S;}
+function headOk(rec,v){freeWhy='';const F=LF.get(rec.lot);if(!F||rec.y)return true;const S=shapeMap(rec),l=rec.l||0,y0=lotY(rec),c=itemC(rec),th=(rec.rot||0)*Math.PI/2,cs=Math.cos(th),sn=Math.sin(th),hf=SHM*v/2;
+  const rf=[],ws=[];for(const it of Object.values(state.items))if(it.type==='roof'&&it.lot===rec.lot&&(it.l||0)>=l){const q=itemC(it),a=(it.rot||0)*Math.PI/2;rf.push([it,lotY(it),q[0],q[1],Math.cos(a),Math.sin(a)]);}
+  for(const w of Object.values(state.walls))if(w.lot===rec.lot&&(w.l||0)>l)ws.push([w,(w.l||0)*WALL_H,wallLen(w)]);
+  for(const[x,z,,hi]of S){const u=c[0]+(x*cs+z*sn)*v/T,w=c[1]+(z*cs-x*sn)*v/T,y=y0+hi*v,e=hf*.7/T;
+    for(let m=l+1;m*WALL_H-.05<y&&m<=maxLv();m++)for(const[p,q]of e<.1?[[0,0]]:[[0,0],[e,e],[-e,e],[e,-e],[-e,-e]])if(state.floors[fk(rec.lot,Math.floor(u+p),Math.floor(w+q),m)]){freeWhy='the ceiling';return false;}
+    for(const[it,b,gx,gy,C,N]of rf){const a=(u-gx)*T,d=(w-gy)*T,h=roofAt(it,a*C-d*N,a*N+d*C);if(h!=null&&y>b+h-.17&&y0<b+h){freeWhy='the roof';return false;}}
+    for(const[q,b,L]of ws)if(y>b){const[a,o]=wallLocal(q,u,w);if(a>-.03&&a<1.03&&Math.abs(o)*T<hf+.09){freeWhy='a wall';return false;}}}
+  return true;}
+/* the biggest size up to v that fits */
+function headFit(rec,v){if(headOk(rec,v))return v;const min=SIZE_OPT[rec.type]?.min||.1;if(!headOk(rec,min))return 0;let lo=min,hi=v;for(let k=0;k<12;k++){const m=(lo+hi)/2;if(headOk(rec,m))lo=m;else hi=m;}return Math.floor(lo*100)/100;}
+/* a floor, a ceiling, a roof built over a statue, or a look that makes it taller (back on its stone): it comes down to what fits, in the same step (undo brings it back) */
+var headLate=0;
+function headAll(){let n=0;if(!state||!LF.size||!STATUES)return n;for(const[k,it]of Object.entries(state.items)){if(!STATUES.has(it.type)||!it.lot||it.y||it.bp||!LF.has(it.lot)||storeBlocks(it.lot)||!objs.items.has(k))continue;
+   /* still being drawn: looked at again in a moment */if(!styReady(it,8)){if(!headLate)headLate=setTimeout(()=>{headLate=0;try{if(headAll())commit();}catch(e){console.error(e);}},1200);continue;}
+   const v=headFit(it,it.sz||1);if(!v||v>=(it.sz||1))continue;n++;it.sz=v;removeObj('items',k);addObj('items',k,it);if(popSel?.key===k&&$('stSz')){$('stSz').value=v;$('stSz')._tx?.();}toast(`${ITEM_BY[it.type].name} made smaller to fit under ${freeRoof(it,v)}`,true);}return n;}
+{const c0=commit;commit=function(){try{headAll();}catch(e){console.error(e);}return c0.apply(this,arguments);};}
+function freeRoof(it,v){headOk(it,v+.03);return freeWhy||'the ceiling';}
 /* a thing's menu opens beside where you clicked and beside its floating storage and sell buttons, never under them */
 function popPlace(x,y){const p=$('pop'),w=p.offsetWidth,q=OI.el&&!OI.el.hidden&&OI.el.style.display!=='none'?OI.el.getBoundingClientRect():null;let l=x+14;if(q&&q.width){l=Math.max(l,q.right+10);if(l+w>innerWidth-8&&Math.min(x-14,q.left-10)-w>=8)l=Math.min(x-14,q.left-10)-w;}
   p.style.left=Math.max(8,Math.min(l,innerWidth-w-8))+'px';p.style.top=Math.max(8,Math.min(y-24,innerHeight-p.offsetHeight-8))+'px';}

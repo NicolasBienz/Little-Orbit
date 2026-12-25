@@ -28,7 +28,7 @@ ZL.clay=clay;
  /* the display stone's height, by style */STN={friends:.28,cat:.20,nose:.75,whale:.14,banana:.15,astro:.256,armil:.335,frog:.173,hand:.20,knot:.248,octo:.14,helm:.677,moon:.13},stone=['p','Display stone',{with:'With',none:'Without'},'with'],
  bare=(K,h)=>{const F=K.grp(K.F,0,-h,0);return Object.create(K,{F:{value:F},bare:{value:1},part:{value:(n,x,y,z,on)=>K.part(n,x,on?y:y-h,z,on)}});},cols=(r,y0,y1)=>[[r+.05,y0],[r+.05,y0+.03],[r+.02,y0+.04],[r+.035,y0+.055],[r+.02,y0+.075],[r,y0+.09],[r*.92,y1-.09],[r+.015,y1-.075],[r+.01,y1-.06],[r+.045,y1-.03],[r+.045,y1]];
 const S0='STO,MAR,GRA,CER,ENA,MET,verd,hcop,gilt,W',S1='gilt,silv,MET,ENA,CER,STO',S2='STO,MAR,GRA,W,MET';
-const D={grain:1.5,sz:[.1,2.22,{h:1.58}],fins:[['a','Statue',S0,'stlim'],['c','Plinth',S2,'stbas']],
+const D={grain:1.5,sz:[.1,8.88,{h:1.58}],fins:[['a','Statue',S0,'stlim'],['c','Plinth',S2,'stbas']],
  styles:[
  {id:'friends',name:'Three friends',fins:[],build(K){},after(g,rec,L){K0(g,L.p==='none');}},
  {id:'cat',name:'Stretching cat',d:{a:'ceblk',b:'gilt',c:'mawht'},fins:[['a','Cat',S0,'grblk'],['b','Face, collar',S1,'gilt'],['c','Plinth',S2,'stlim']],build(K){const F=K.F,B=.20;block(K,1.38,.56,B,K.c);const H=[.37,.56,.02,.75];const q=clay(.021);
@@ -100,6 +100,6 @@ const D={grain:1.5,sz:[.1,2.22,{h:1.58}],fins:[['a','Statue',S0,'stlim'],['c','P
    K.rod(g,[[0,.310,-.004],[0,.375,-.020],[-.035,.400,-.060],[-.080,.345,-.085],[-.090,.300,-.085]],u=>.074*Math.pow(1-u,.8)+.010,b,{s:16,n:24});K.put(g,ZL.revo([[.068,0],[.079,.004],[.080,.018],[.068,.024]],30),K.fin('white'),0,.292,.0,{rx:-.08,gr:'r'});K.put(g,ball(.021,10,8),K.fin('white'),-.090,.285,-.085);
    /* rod, line and a star on it */const A=[[-.02,.075,.135],[.04,.14,.16],[.24,.30,.20],[.42,.33,.24]];K.rod(g,A,u=>.0065-.0042*u,K.fin('honey'),{s:7,n:26});g.updateMatrix&&g.updateMatrix();const e=V(...A[3]).applyEuler(new THREE.Euler(0,.35,0)).add(V(sx,sy,0)),l=K.part('line',e.x,e.y,e.z);K.tube(l,[0,0,0],[0,-.60,0],.0018,K.fin('white'));const S=[...Array(10)].map((_,i)=>{const t=i/10*TAU+PI/2,k=i&1?.040:.085;return[Math.cos(t)*k,Math.sin(t)*k];});K.put(l,K.plate(S,.026,[],.008),K.fin('gilt'),0,-.680,0);both(s=>K.put(l,ball(.0065,8,6),dMat('dark'),s*.018,-.672,.0135));K.rod(l,[[-.012,-.695,.0135],[0,-.701,.0135],[.012,-.695,.0135]],.0024,dMat('dark'),{s:5,n:8});}}]};
 for(const st of D.styles){const h=STN[st.id];if(!h)continue;const f=st.fins,b=st.build,i=f.findIndex(r=>r[0]==='c');f.splice(i<0?f.length:i,0,stone);st.build=(K,L,rec)=>b(L.p==='none'?bare(K,h):K,L,rec);}
-styled('statue',D);SIZE_OPT.statue.hBy=rec=>{const L=styLook(ITEM_BY.statue,rec);return 1.58-(L.p==='none'?STN[L.s]||0:0);};
+styled('statue',D);SIZE_OPT.statue.hBy=rec=>{/* as it really is, once it's drawn (05) */if(styReady(rec,0))return shapeMap(rec).top;const L=styLook(ITEM_BY.statue,rec);return 1.58-(L.p==='none'?STN[L.s]||0:0);};
 /* the user's own three figures, as they always stood */function K0(g,no){const b=(w,h,d,m,y)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.y=y;o.castShadow=o.receiveShadow=true;g.add(o);};if(!no){b(1.45,.22,.95,STATUE_BASE_M,.11);b(1.3,.06,.82,STATUE_M,.25);}useModel('statue',m=>{const c=m.clone(true);c.traverse(o=>{if(o.isMesh)o.material=STATUE_M;});c.scale.setScalar(1.3);c.position.y=no?0:.28;g.add(c);});}
 }
