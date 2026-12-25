@@ -22,6 +22,8 @@ The user's words (24 December 2026):
 - "add an attack where it claps two hands on the player, like trying to squash them": 13i9 (header = manual). One hand left and one right of where you look; nothing else lands with it.
 - Third person: a hand between the camera and Little is cut open round him (`BH_SEE`, 13i2); his clouds are solid as far as you see them (`bossFog`, 13i), for the camera too (`bossRay`).
 - Bullets don't hurt his eyes, blows in reach do (a sword or fists); shooting one says so once.
+- Every blow is seen coming: the hand glows gold and rears up ahead of you in the view. Water makes an eye blink, nothing more. The hands a wall ride starts from and ends on (`h.stay`) never leave; no upright hand stands between the front door and his face.
+- Beaten = gone for good in that maze (`st.bossWon`); a new trip is a new maze with a new boss and a new reward.
 
 ## A. Mechanics (session_019CYbhRWkkZj1U2ChpxSif8, branch claude/items-decor)
 

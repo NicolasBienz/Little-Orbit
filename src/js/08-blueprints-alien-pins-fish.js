@@ -2,7 +2,7 @@
 const BPCOST={pine:{sticks:2,leaves:4},boulder:{stone:5,pebbles:3},wheat:{leaves:2},carrot:{leaves:2,sticks:1},corn:{leaves:3,sticks:2},pumpkin:{leaves:3,food:1},potato:{leaves:3,sticks:1},strawberry:{leaves:3,pebbles:1},tomato:{leaves:2,sticks:3},pepper:{leaves:3,sticks:1},lettuce:{leaves:2},onion:{leaves:2,sticks:1},apple:{appleseed:1,sticks:1},banana:{leaves:5,sticks:2},cocoa:{leaves:4,sticks:3},cow:{food:8},bull:{food:10},turkey:{food:5},beehive:{wood:5,rope:2},chicken:{food:3},coop:{wood:6,rope:1},
   scarecrow:{sticks:3,leaves:2,rope:1},hay:{leaves:6,rope:1},bed:{wood:5,leaves:4},table:{wood:4},bench:{wood:3},barrel:{wood:3,rope:1},campfire:{stone:3,sticks:3},
   lantern:{wood:2,stone:1},well:{stone:8,wood:2,rope:2},flowers:{leaves:2,pebbles:2},stairs:{wood:6},ladder:{sticks:6,rope:2},spiral:{wood:8},lstairs:{wood:8},switchstairs:{wood:10},
-  bridge:{wood:6,rope:2},longbridge:{wood:10,rope:3},stonebridge:{stone:12},
+  bridge:{wood:6,rope:2},longbridge:{wood:10,rope:3},stonebridge:{stone:12},roadbridge:{wood:20,stone:10},longroadbridge:{wood:30,stone:16},
   log:{wood:2},plank:{wood:2},stone:{stone:2},tudor:{wood:2,stone:1},oak:{wood:1},cobble:{stone:1},dirt:{pebbles:1},terra:{stone:1},
   plankdoor:{wood:2,rope:1},barndoor:{wood:3,rope:1},dutchdoor:{wood:3,rope:1},cottagedoor:{wood:3,pebbles:1}};
 const RESN={appleseed:'apple seeds',wood:'wood',stone:'stone',food:'food',sticks:'sticks',pebbles:'small rocks',leaves:'leaves',rope:'rope'},RES1={appleseed:'apple seed',sticks:'stick',pebbles:'small rock',leaves:'leaf'};
