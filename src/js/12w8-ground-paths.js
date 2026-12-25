@@ -215,8 +215,9 @@ function pathCancel(){PB.raw=null;PB.live=null;pathSync();}
 /* strokes the eraser has wholly taken away needn't be kept, nor the eraser's own once nothing painted is left before them */
 function pathTidy(){const L=state.paths,M=PMAP;pathSync();const alive=new Set();const v=new V3();L.forEach((s,i)=>{if(s.e)return;const c=pathComp(s,R);for(let k=0;k<=c.n;k++)for(const o of[0,-.5,.5,-.9,.9]){v.crossVectors(c.P[k],c.T[k]).multiplyScalar(o*c.hw/R).add(c.P[k]).normalize();const a=pathAtDir(v);if(a&&a.D>-.15){alive.add(i);return;}}});
   let any=false;const out=L.filter((s,i)=>{if(s.e)return any;if(alive.has(i)){any=true;return true;}return false;});if(out.length!==L.length)state.paths=out;if(!state.paths.length)delete state.paths;}
-/* little wild plants under a new path are trodden down */
-function pathWeeds(s){const c=pathComp(s,R);for(const[k,it]of Object.entries(state.items)){if(it.lot||it.type!=='wplant')continue;const p=new V3(...it.p);let on=false;for(let i=0;i<=c.n&&!on;i++)on=p.distanceTo(c.P[i])*R<c.hw+.1;if(on){delete state.items[k];removeObj('items',k);}}}
+/* little wild plants under a new path are trodden down; a road, a crossing or parking bays also clear the wild trees and rocks that would stand on it (one undo step with the paint) */
+function pathWeeds(s){const c=pathComp(s,R),road=!!PATH_BY[s.m]?.mk,W=road?{wplant:.1,stick:0,pebble:0,pine:.45,boulder:.5}:{wplant:.1};let n=0;for(const[k,it]of Object.entries(state.items)){if(it.lot||W[it.type]==null||it.type!=='wplant'&&!isWild(it))continue;const p=new V3(...it.p);let on=false;for(let i=0;i<=c.n&&!on;i++)on=p.distanceTo(c.P[i])*R<c.hw+W[it.type];if(on){if(W[it.type]>.2)n++;delete state.items[k];removeObj('items',k);}}
+  if(n)toast(`Cleared ${n} tree${n>1?'s':''} and rock${n>1?'s':''} for the road`.replace('tree and rock','tree or rock'),true);}
 function pathPick(d){const a=pathAtDir(d);return a&&a.D>-.12?a.i:null;}
 /* change the chosen stroke */
 function pathEdit(f){const s=(state.paths||[])[PB.sel];if(!s)return;if(!PB.ed){begin();changed();PB.ed=1;}const n={...s};f(n);if(n.s)delete n.f;else if(n.f==null)n.f=.35;state.paths=state.paths.map((x,i)=>i===PB.sel?n:x);pathSync();clearTimeout(PB.et);PB.et=setTimeout(()=>{PB.ed=0;commit();},400);}
