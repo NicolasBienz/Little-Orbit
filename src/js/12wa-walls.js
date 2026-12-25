@@ -7,7 +7,7 @@
    Near version (WL.NEAR m) and far version are both made from the same build(): far, a box is only its front, small shapes are left out and the smallest fronts go until at most WL.FAR_T triangles a face are left. */
 var WL={by:{},NEAR:14,MID:5.5,FAR_T:30,q:[],all:new Set(),ms:0,fr:-1,sync:0};
 var WALL_SETS=[['wood','Wood and farm'],['stone','Stone, brick and clay'],['mod','Modern'],['metal','Metal and machines'],['toon','Cartoon and magic'],['old','Classics']];
-{const PI=Math.PI,CUT=.7,TOPUP0=.044;
+{const PI=Math.PI,CUT=.7,TOPUP0=.034;
 /* ================= the material of everything that isn't a picture ================= */
 const GRAINS=['none','wood','stone','plaster','metal','cloth'],GN=128;
 /* the grains: r colour (.5 = as it is), g b lean, a roughness (.5 = as it is); they repeat */

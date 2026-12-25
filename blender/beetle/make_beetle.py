@@ -7,7 +7,7 @@ from bkit import *; from shape import *; from body import *; from inside import 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 def make_all():
     make_bonnet(); make_nose(); make_top(); make_tail(); make_door(); make_sides(); make_wing(WFr, 44, None); make_wing(WRe, 40, None)
-    make_trim(); make_lamps(); make_bumper(1); make_bumper(0); make_boards(); make_rear(); make_plates(); make_wheel(); make_fit(); make_louvres(); make_under(); make_inside(); make_steer(); make_levers(); make_needle(); make_open(); make_extras(); tuck()
+    make_trim(); make_rail(); make_lamps(); make_bumper(1); make_bumper(0); make_boards(); make_rear(); make_plates(); make_wheel(); make_fit(); make_louvres(); make_under(); make_inside(); make_steer(); make_levers(); make_needle(); make_open(); make_extras(); tuck()
 
 def tuck():
     """behind the side windows the skin curves in more than the lines the lining follows: what lies there keeps this far behind it"""

@@ -239,12 +239,14 @@ ${PATH_GLSL} void main(){vec3 n=normalize(vP);float dk=0.;
   /* alpha .98 leaves banks and beds out of the corner shading (aoMat, 00), like grass: it found the edges of the ground's triangles there and drew them as rows of dark dashes */
   gl_FragColor=vec4(gc,wd<.45&&uSea<.5?.98:1.);}`});
 /* the water surface: a see-through shell that only draws over water, clearer in the shallows, darker where the bed is deep */
-const waterMat=new THREE.ShaderMaterial({uniforms:WU,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,/* keeps the ground's alpha mark */
+const SUB_CUT={uSubM:{value:new THREE.Matrix4()},uSubK:{value:0}};
+const waterMat=new THREE.ShaderMaterial({uniforms:Object.assign(WU,SUB_CUT),transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,/* keeps the ground's alpha mark */
  vertexShader:`varying vec3 vP,vWp,vCen;void main(){vP=position;vWp=(modelMatrix*vec4(position,1.)).xyz;vCen=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;vec4 q=modelViewMatrix*vec4(position,1.);
   /* judged a hand's breadth nearer than it is (same place in the picture): the ground is made of triangles, and their corners would nibble at the water's edge */
   float l=length(q.xyz),o=min(.12,l*.02);if(projectionMatrix[2][3]==0.)q.z+=o;else q.xyz*=1.-o/l;gl_Position=projectionMatrix*q;}`,
- fragmentShader:`${WG}varying vec3 vP,vWp,vCen;
+ fragmentShader:`${WG}varying vec3 vP,vWp,vCen;uniform mat4 uSubM;uniform float uSubK;${SUB_INS}
  void main(){vec3 n=normalize(vP);float wd=waterD(n);float dp=wDepth(wd,n)-WL;if(dp<=0.)discard;float fw=length(fwidth(vP)),rf=1.-smoothstep(.1,.6,fw);float k=1.-exp(-dp*.32),d=max(dot(n,normalize(uLight)),0.),sh=mix(.45,ripple(vP),rf);
+  if(uSubK>.5){/* no water inside the submarine (13m9n) */vec3 b=(uSubM*vec4(vWp,1.)).xyz;if(subIns(b))discard;}
   if(uSea>.5){/* the open sea of Atlantis: turquoise over the sand, dark blue over the deep, the sky in it at a slant, foam where it runs up the beach */
    vec3 nW=normalize(vWp-vCen),V=normalize(cameraPosition-vWp);float t=uTime,r2=1.-smoothstep(.25,2.2,fw);vec3 q=vP;
    /* the swell: thirteen trains of waves with sharp crests, each going its own way through space, their fronts bent and broken up by a slow noise */
@@ -336,13 +338,14 @@ const cloudList=orbiters(22,false);
 const dummy=new THREE.Object3D(),qq=new THREE.Quaternion();
 function orbit(c,t,r){qq.setFromAxisAngle(c.axis,t*c.sp);const p=c.base.clone().applyQuaternion(qq),tan=new V3().crossVectors(c.axis,p).normalize();
   dummy.position.copy(p).multiplyScalar(r);dummy.up.copy(p);dummy.lookAt(dummy.position.clone().add(tan));return{p,tan};}
+const _cldB=new V3(),_cldD=new V3(),_cldE=new V3();
 function updateSky(t){
   if(theme==='cyber'||theme==='desert'){const DSk=theme==='desert';for(const{im,list}of cars){list.forEach((c,k)=>{orbit(c,t*(DSk?.35:1),DSk?R+22+38*c.alt:R+17+R*(.1+.2*c.alt));dummy.scale.setScalar(DSk?5:1);dummy.updateMatrix();im.setMatrixAt(k,dummy.matrix);});im.instanceMatrix.needsUpdate=true;}}
   else{/* clouds stay solid, except in building mode when you zoom in close: then they fade so they don't block your view */
     const zf=(maxDist()-cam.dist)/(maxDist()-6),op=fp||intro?1:zf<=.25?1:zf>=.5?.15:1-(zf-.25)/.25*.85;
     for(const cm of[cloudMat,cloudInk]){const tr=op<1;cm.opacity=op;if(cm.transparent!==tr){cm.transparent=tr;cm.depthWrite=!tr;cm.needsUpdate=true;}}
     const cr=Math.max(R,camera.position.length()),hzC=Math.acos(R/cr);const cnt=[0,0,0];cloudList.forEach((c,i)=>{const z=(.45+R*.035)*c.s,rc=R+6.5+R*.25*c.alt,{p}=orbit(c,t,rc);/* behind the horizon: not drawn (12,500 triangles each, twice) */if(p.dot(camera.position)/cr<Math.cos(Math.min(3.14,hzC+Math.acos(R/(rc+1.5*z))+2.2*z/R+.03)))return;
-      const fd=Math.min(1,Math.max(0,(dummy.position.distanceTo(camera.position)-1.6*z)/(2*z)))*(MEC.on&&p.dot(mecFrame('clock').o)>.965?0:1)*(typeof BOSS!=='undefined'&&BOSS.live&&!BOSS.gone&&BOSS.C&&p.dot(BOSS.C)>Math.cos((BOSS_ROOM+16)/R)?0:1);   /* none drift through the Red Monster's hall (13i) */dummy.scale.set(1.45*z*fd,1.3*z*fd,1.2*z*fd);dummy.updateMatrix();
+      const fd=Math.min(1,Math.max(0,(dummy.position.distanceTo(camera.position)-1.6*z)/(2*z)))*(MEC.on&&p.dot(mecFrame('clock').o)>.965?0:1)*(typeof BOSS!=='undefined'&&BOSS.live&&!BOSS.gone&&BOSS.C&&p.dot(BOSS.C)>Math.cos((BOSS_ROOM+16)/R)?0:1);   /* none drift through the Red Monster's hall (13i) */let fv=fd;if(!fp&&!intro){/* building: none between you and what you look at */const A=camera.position,B=_cldB.copy(cam.f).multiplyScalar(R),D=_cldD.subVectors(B,A),u=Math.max(0,Math.min(1,_cldE.subVectors(dummy.position,A).dot(D)/D.lengthSq())),q=_cldE.copy(A).addScaledVector(D,u).distanceTo(dummy.position);fv*=Math.min(1,Math.max(0,(q-1.8*z-R*.06)/(1.5*z)));}dummy.scale.set(1.45*z*fv,1.3*z*fv,1.2*z*fv);dummy.updateMatrix();
       const v=i%3,I=CLOUD_IM[v];if(cnt[v]<8){I.body.setMatrixAt(cnt[v],dummy.matrix);I.ink.setMatrixAt(cnt[v],dummy.matrix);cnt[v]++;}});
     CLOUD_IM.forEach((I,v)=>{I.body.count=I.ink.count=cnt[v];I.body.instanceMatrix.needsUpdate=I.ink.instanceMatrix.needsUpdate=true;});}
 }
