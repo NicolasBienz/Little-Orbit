@@ -207,7 +207,7 @@ function toolTarget(kind){const type=kind==='axe'?'pine':'boulder',reach=kind===
   aimCenter();const r=ripeAt(4.5);if(r&&r.rec.type===type){const q=on(r.rec,r.def);if(q)return q;}
   let best=null;const cone=fp.tp?.76:.93,feet=playerFeet(),up=feet.clone().normalize(),fw=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize();
   for(const rec of Object.values(state.items)){if(rec.type!==type||rec.bp||!rec.p)continue;const def=ITEM_BY[type],d=new V3(...rec.p).normalize();if(d.dot(up)<Math.cos(4/R)||growP(rec,def.grow)<1)continue;
-    const v=d.multiplyScalar(R).sub(feet);v.addScaledVector(up,-v.dot(up));if(v.normalize().dot(fw)<cone)continue;const q=on(rec,def);if(q&&(!best||q.H.dist<best.H.dist))best=q;}
+    const v=d.multiplyScalar(R).sub(feet);v.addScaledVector(up,-v.dot(up));if(v.normalize().dot(fw)<cone)continue;const q=on(rec,def);if(q&&!fp.tp&&walledAim(q.H.dist))continue;/* not through a wall */if(q&&(!best||q.H.dist<best.H.dist))best=q;}
   return best;}
 /* enemies the tool's head reaches at the end of the stroke: in front of you, within arm's length of their hitbox */
 var MELEE_REACH=1.75,MELEE_DMG=2;
