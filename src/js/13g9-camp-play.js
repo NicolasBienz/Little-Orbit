@@ -70,7 +70,7 @@ PW.def('mining',{name:'Nugget Hollow',job:'Miner',acc:'#ffb23e',dark:'#4a2a1c',b
   {id:'finds',r:2,w:1,on:()=>PW.n('mining','finds')>0,make(r,k){return{t:'Bring up a find',ic:'mcbone',key:'finds',n:1,pay:PW.fair('mining',5)};}},
   {id:'carts',r:3,w:1,on:()=>mcDeep,make(r,k){const n=1+(k>5?1:0);return{t:n>1?`${n} full carts`:'A full cart',ic:'crate',key:'carts',n,pay:PW.fair('mining',4.5*n)};}}]},
  ups:[{id:'pick',n:'Pickaxe',ic:'pickaxe',lv:[{t:'Copper, iron'},{t:'Silver, gold',cr:500,need:{bcopper:4}},{t:'Sapphire',cr:3000,need:{biron:8,mgear:2},r:3},{t:'Ruby, emerald',cr:9000,need:{bsteel:8,bsilver:3},r:5},{t:'Diamond',cr:26000,need:{bsteel:12,bgold:6},r:7},{t:'Starstone',cr:60000,need:{bgold:10,cut_diamond:3},r:9}]},
-  {id:'pack',n:'Backpack',ic:'mcpack',lv:[{t:'30 ore'},{t:'45 ore',cr:350},{t:'60 ore',cr:1500,need:{biron:4},r:2},{t:'80 ore',cr:5000,need:{bsteel:4},r:4},{t:'100 ore',cr:14000,need:{bsteel:8,bsilver:4},r:6},{t:'130 ore',cr:36000,need:{bgold:6},r:8}]},
+  {id:'pack',n:'Backpack',ic:'mcpack',lv:[{t:'40 ore'},{t:'55 ore',cr:350},{t:'70 ore',cr:1500,need:{biron:4},r:2},{t:'90 ore',cr:5000,need:{bsteel:4},r:4},{t:'110 ore',cr:14000,need:{bsteel:8,bsilver:4},r:6},{t:'130 ore',cr:36000,need:{bgold:6},r:8}]},
   {id:'lamp',n:'Lamp',ic:'mclamp',lv:[{t:'9 m'},{t:'12 m',cr:300,need:{bcopper:2}},{t:'15 m',cr:1800,need:{bcopper:6},r:3},{t:'19 m',cr:7000,need:{bsilver:3},r:5},{t:'24 m',cr:25000,need:{bsilver:6,cut_crystal:4},r:7}]},
   {id:'drill',n:'Hand drill',ic:'drill',lv:[{t:'Normal'},{t:'12% faster',cr:900,need:{mgear:2},r:2},{t:'24% faster',cr:4000,need:{mgear:4,bsteel:3},r:4},{t:'36% faster',cr:13000,need:{mgear:6,bsteel:8},r:6},{t:'48% faster',cr:40000,need:{mgear:10,bgold:4},r:8}]},
   {id:'helmet',n:'Helmet',ic:'mchelm',lv:[{t:'No protection'},{t:'40% less from rocks',cr:600,need:{biron:3},r:2},{t:'70% less from rocks',cr:4500,need:{bsteel:5},r:4},{t:'90% less from rocks',cr:16000,need:{bsteel:8,bgold:3},r:7}]},
@@ -120,6 +120,7 @@ function mcTalk(N){if(!N||N.gone)return;const S=mcS(),D=MC_SAY[N.id]||MC_SAY._,A
  S.ln=S.ln||{};const i=S.ln[id]=((S.ln[id]??-1)+1)%D.l.length;let L=[D.l[(i+(D.l===MC_SAY._.l?N.i*3:0))%D.l.length]];
  /* no pickaxe? he lends his spare, and it comes off the first pay */const lend=id==='foreman'&&!CREATIVE&&!S.lent&&!(profile.res.pickaxe>0)&&!(profile.res.drill>0)?()=>{S.lent=1;for(const c of[...S.k.b.off,...S.k.b.got])if(c.tp==='first'&&c.pay&&c.pay.cr>100)c.pay.cr-=100;mcGet({res:{pickaxe:1}});}:null;
  if(id==='foreman'&&!S.met){S.met=1;PW.save();if(lend){say(['Fresh paws! Mortimer Digby, foreman of Nugget Hollow.','That rusty giant over the pit is the Great Drill. It has slept for thirty years.','No pickaxe? Take my spare. It comes off your first pay.'],[['Take the pickaxe',go(()=>{lend();mcOpen('contracts');})]]);return;}say(['Fresh paws! Mortimer Digby, foreman of Nugget Hollow.','That rusty giant over the pit is the Great Drill. It has slept for thirty years.','Dig ore, make bars, wake it up. The board is right outside.'],[['Show me the board',go(()=>mcOpen('contracts'))],bye]);return;}
+ /* full hands: he takes it from you straight away */if(id==='foreman'&&!CREATIVE){const C=S.k.b.got.filter(c=>c.need&&PW.prog('mining',c)[0]>=PW.prog('mining',c)[1]);if(C.length){for(const c of C)PW.hand('mining',c);N.re={act:'cheer',t:1.4};say([mcPick(['Good ore. Good miner.','Right on time. Or late. Who counts.','Heavy! I like heavy.','That goes straight to the pile.'])],[['Contracts',go(()=>mcOpen('contracts'))],bye]);return;}}
  if(N.act==='lie'||N.act==='doze'&&N.sit!=null)L=['Zzz… five more minutes… zzz…'];
  const q=D.ask,f=S.fav||(S.fav={}),rdy=q&&(q.r||1)<=PW.rank('mining')&&Date.now()-(f[id]||0)>15e5;
  if(lend)A.push(['Borrow your pickaxe',()=>{lend();N.tk=null;}]);
@@ -146,14 +147,15 @@ const cmpWayO={};function cmpDoorTo(p,h=1.7){const o=cmpWayO,t=performance.now()
 const mcPlace=(id,k,h,t,a,use,r=1.7,on)=>PW.spot('mining',{id,at:()=>mcSp(k,h),r,t,a,use,on:()=>mcOK()&&(!on||on())&&cmpSeen(mcSp(k,h),cmpSeeO[id]||(cmpSeeO[id]={}))});
 PW.spot('mining',{id:'mole',r:2.8,at:()=>{const N=mcNearMole();return N?mcV(N.x,N.z,(N.y||0)+(N.act==='lie'?.5:1.12*N.sc)):null;},t:()=>mcNearMole()?.n||'',a:'Talk',use:()=>mcTalk(mcNearMole()),on:()=>mcOK()&&!!mcNearMole()});
 /* the one you face, near enough to talk over a desk */
-function mcNearMole(){let b=null,bs=1e9;const me=mcXZ(fp.p),f=mcXZ(_mnmA.copy(fp.p).addScaledVector(fp.f,.05).normalize()),fx=(f[0]-me[0])/3.5,fz=(f[1]-me[1])/3.5;for(const N of MCW.L){if(N.gone||N.act==='dive'||N.act==='rise'||N.ld>2.8)continue;const x=N.x-me[0],z=N.z-me[1],l=Math.hypot(x,z)||1,q=l-1.6*(x*fx+z*fz)/l;if(q<bs&&cmpSeen(mcV(N.x,N.z,(N.y||0)+1.2),N.sn||(N.sn={}))){bs=q;b=N;}}return b;}
+/* the parked rocket stands on the pad at (0, 12): nobody is spoken to through it */function mcByRkt(me,x,z){const rx=-me[0],rz=12-me[1],l=x*x+z*z||1,k=(rx*x+rz*z)/l;return k>0&&k<1&&Math.hypot(rx-x*k,rz-z*k)<.95;}
+function mcNearMole(){let b=null,bs=1e9;const me=mcXZ(fp.p),f=mcXZ(_mnmA.copy(fp.p).addScaledVector(fp.f,.05).normalize()),fx=(f[0]-me[0])/3.5,fz=(f[1]-me[1])/3.5;for(const N of MCW.L){if(N.gone||N.act==='dive'||N.act==='rise'||N.ld>2.8)continue;const x=N.x-me[0],z=N.z-me[1],l=Math.hypot(x,z)||1,q=l-1.6*(x*fx+z*fz)/l;if(q<bs&&!mcByRkt(me,x,z)&&cmpSeen(mcV(N.x,N.z,(N.y||0)+1.2),N.sn||(N.sn={}))){bs=q;b=N;}}return b;}
 const _mnmA=new THREE.Vector3();
 mcPlace('board','board',1.5,"Mortimer's board",'Contracts',()=>mcOpen('contracts'),2.2);mcPlace('shop','assay',1.0,'Assay office','Sell and buy',()=>mcOpen('shop'),1.8);mcPlace('work','bench',.9,'Workshop','Upgrades',()=>mcOpen('ups'));mcPlace('smelt','furnace',1.0,'Furnace','Smelt',()=>mcOpen('smelt'),2);
 mcPlace('drill','drill',1.0,'The Great Drill',()=>(mcS().drill|0)<10?'Repair':'Look',()=>mcOpen('drill'),2.2);
 /* ================= what to do next ================= */
 PW.goal('mining',[{id:'met',t:'Meet the foreman',s:'The mole in the black bowler hat',done:()=>mcS().met,pts:10},
  {id:'take',t:'Take a contract',s:"Mortimer's board",done:()=>mcS().k.b.got.length>0||PW.n('mining','contracts')>0,pts:10},
- {id:'ore',t:'Dig up 6 copper',s:'Down the shaft or in the pit',n:()=>[Math.min(6,Math.max(profile.res.copper||0,PW.n('mining','ore_copper'))),6],done:()=>(profile.res.copper||0)>=6||PW.n('mining','ore_copper')>=6||PW.n('mining','contracts')>0,pts:15},
+ {id:'ore',t:'Ride down the shaft',s:'The lift under the big wheel',done:()=>MW.inT&&MN.lv>0||PW.n('mining','ore_copper')>0||PW.n('mining','contracts')>0,pts:15},
  {id:'job',t:'Hand in a contract',s:"Mortimer's board",done:()=>PW.n('mining','contracts')>0,pts:15},
  {id:'pour',t:'Make copper bars',s:()=>CREATIVE||profile.res.coal?'At the smelter: 3 copper and 1 coal a bar':'First some coal: black lumps in the mine',done:()=>PW.n('mining','bars')>0,pts:20},
  {id:'rep',t:'Repair the Great Drill',s:'The sign at the edge of the pit',done:()=>(mcS().drill|0)>=1,pts:30},
