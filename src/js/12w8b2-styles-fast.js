@@ -8,7 +8,7 @@
      and different materials keep their border. Which one is shown depends on how many pixels a cell is (styLod), so big screens and binoculars see the full shape from further off. Plain colours are one draw (PAL, a palette of all colours in use).
      A style with a thin coat lying on a round shape (a band 3 mm above a drum) says tight:.3, or the coat sinks into it when both get lighter.
      What after() adds or paints with its own material (lamp shades, flames, cloths) stays as it is.
-   · Things that stand still aren't worked out again every frame (matrixWorldAutoUpdate), moving parts sleep when they're out of sight or further than STY.sleep m. */
+   · Things that stand still aren't worked out again every frame (matrixWorldAutoUpdate), moving parts sleep when they're out of sight or further than STY.sleep m (but for how fine a plant is drawn: natL). */
 var SLW={slw:1},SL={on:0,end:0,memo:null,i:0,hit:0,n:0,in:0,rc:0,rnd:null},styRec=new WeakMap(),STYL=new Set();
 Object.assign(STY,{jobs:[],by:new Map(),async:0,sleep:25,wait:new Map(),ms:4,bold:.062,px:2,px2:1.7,all:1});
 /* ================= in slices ================= */
@@ -123,7 +123,7 @@ const styShM=new THREE.MeshBasicMaterial({color:0});styShM.name='sty_shadow';
 /* a thing that now stands in the world */
 function styReg(o){const r=styRec.get(o);if(!r)return;const p=r.p,U=o.userData;r.lv=0;r.far=null;r.pos=null;STYL.add(r);if(!p.lo)styJob('lo|'+p.k,()=>styLite(p),3,0);
   /* what after() changed keeps its full shape; the rest may be swapped */for(const e of r.near)e.ok=e.o.parent&&e.o.material===e.m&&/* a finish with a shader of its own (magic light, gems, wax) or seen through */!(e.p&&(e.m.transparent||Object.prototype.hasOwnProperty.call(e.m,'onBeforeCompile')))&&e.o.castShadow!==undefined&&Object.keys(e.o.geometry.attributes).every(k=>k==='position'||k==='normal'||k==='uv'||k==='color'&&e.m.vertexColors);
-  const st=r.st,a0=U.anim;if(a0&&!st.awake&&!r.def.sty.awake){U.anim=t=>{if(r.up)a0(t);};r.up=1;}r.an=!!a0;/* its footprint, for the first time something is put down beside it */const rec=state.items[U.key];if(rec&&rec.lot){const ck=rec.type+'|'+styKey(rec);if(!FOOT_C[ck])styJob('foot|'+ck,function*(){footBox(rec);},3,0);}}
+  const st=r.st,a0=U.anim;if(a0&&!st.awake&&!r.def.sty.awake){U.anim=t=>{if(r.up)a0(t);else if(U.natL&&!(t<r.nt&&r.nt-t<3)){/* asleep, but still as fine or plain as you're near (NAT.hang) */r.nt=t+.6;U.natL(t);}};r.up=1;}r.an=!!a0;/* its footprint, for the first time something is put down beside it */const rec=state.items[U.key];if(rec&&rec.lot){const ck=rec.type+'|'+styKey(rec);if(!FOOT_C[ck])styJob('foot|'+ck,function*(){footBox(rec);},3,0);}}
 const styRay=function(a,b){if(this.visible)THREE.Mesh.prototype.raycast.call(this,a,b);};
 /* its light shapes: made the first time they're wanted */
 function styFar(r){const lo=r.p.lo,F=r.far={a:[],b:[],sh:[]},add=(to,x,l,k,w=k)=>{for(const e of x[w]){const n=e.pal?null:l[e.i];if(e.i>=0&&!(n&&n.ok))continue;const m=new THREE.Mesh(e.g,e.pal?palMat():n.o.material);m.receiveShadow=true;m.castShadow=false;m.userData.noShadow=1;m.userData.recvShadow=1;m.userData.sty=k;/* aimed at while it's the one shown */if(!n||n.o.raycast===THREE.Mesh.prototype.raycast)m.raycast=styRay;else m.raycast=()=>{};m.visible=false;if(n&&n.o.renderOrder)m.renderOrder=n.o.renderOrder;to.add(m);F[k].push({m,n,e,l});
