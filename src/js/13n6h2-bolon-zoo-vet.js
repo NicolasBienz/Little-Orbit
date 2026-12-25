@@ -63,7 +63,7 @@ function check(S,o){const P=BZW.side(o),{A,W,sc,u,F0,sd,sv,D,c}=P,T={},tm=[0,0,0
 /* the plaster stays on till it has run off */
 BZP.life.push(()=>{const o=BZW.L.find(o=>o.pl&&o.st==='dry');if(!o)return;const m=kit.plaster();bzpSkinAt(o.A,[o.pl]);m.visible=true;lie(m,o.pl.p.clone().addScaledVector(o.pl.m,.004),o.pl.m,.4);if(o.t>1.55)m.visible=false;});
 const call=S=>{const x=S.x,ks=pick(BZW.PENS.filter(k=>k!==x.ks));BZW.send(S,ks,sick,S.hard>1.3?2:1+(Math.random()<.5));if(!BZW.L.length){x.ks=null;return;}for(const o of BZW.L){const L=ILL.filter(k=>k!==x.li);x.li=o.ill=pick(L);x.n=(x.n||0)+1;}};
-BRC.def({id:'vet',at:'zoo',n:'The vet\'s round',ic:IC.vet,lv:3,secs:200,goal:12,start(S){S.x={c:0};BZP.base=()=>{};call(S);},
+BRC.def({id:'vet',at:'zoo',n:'The vet\'s round',ic:IC.vet,lv:3,secs:200,goal:30,start(S){S.x={c:0};BZP.base=()=>{};call(S);},
   tick(S){for(const o of BZW.L)if(o.ill&&o.A.S&&!o.A.S.post&&o.st!=='dry'&&o.st!=='gone')signs(o);for(const o of BZW.L)if(o.st==='wait'&&o.here&&o.ill==='fever'&&(!BZP.act))o.A.hpT=.15;if(BZW.L.length&&!BZW.L.every(o=>o.st==='gone'))return;S.x.c+=BZW.L.length;BZW.L=[];call(S);},
   marks:S=>BZW.wayTo(S,'Check',IC.vet),use(S,m){if(m.d&&m.d.st==='wait'&&m.d.D)check(S,m.d);},hud:S=>`${IC.vet}<b>${S.x.c+BZW.L.filter(o=>o.st==='gone'||o.st==='dry').length}</b>`,end(){BZW.endAll();hide();}});
 }

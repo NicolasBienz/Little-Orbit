@@ -34,7 +34,7 @@ var ATX_K={value:1},ATX_Q={value:Array.from({length:17},()=>new THREE.Vector4(0,
 function atxSolve(m,quiet){const S=atxS();if(S.m[m.id])return;S.m[m.id]=Date.now();m.dawn=ATX.t;const n=atxN(),L=ATX.L.length;atxSave();m.can1=0;
   const p=m.c;atxSnd('cinematic-slam-massive',{g:.35,rate:.8});atxSnd('bass-rumble-short',{g:.7,rate:.6});atxSnd('lum-gurgle',{g:.7,rate:.7});[0,4,7,12,16,19].forEach((k,i)=>atxNote('hrp',55+k,{at:.25+i*.13,v:.9}));[12,16,19,24].forEach((k,i)=>atxNote('glk',60+k,{at:1+i*.16,v:.6}));atxNote('cho',60,{at:.5,d:3.5,v:.7});atxNote('cho',67,{at:.5,d:3.5,v:.7});setTimeout(()=>atxSnd('atl-whale-song',{g:.3,rate:.8}),1800);
   VIT.shake=Math.max(VIT.shake||0,.5);for(let i=0;i<5;i++)atlBubble(m.wp((i-2)*.8,.4,(i%2)*.8),9,.8);
-  const pay=250+170*n;state.credits=(state.credits||0)+pay;try{commit();}catch(e){}
+  const pay=150+90*n;state.credits=(state.credits||0)+pay;try{commit();}catch(e){}
   setTimeout(()=>{atxP('card',{t:m.n,n:n===L?'The whole city sings':`${n} of ${L} machines run`,gets:['₵'+fmt(pay),...(m.gets||[])]});atxP('pts','atlantis',90+n*6,p);atxP('count','atlantis','machine');xpGain(120);},1500);
   atxLight(m,1);if(m.done)m.done();for(const f of ATX.start)f(m);ACH_BY.atxall&&n===L&&achieve('atxall');}
 /* what a solved one has round it: brighter lamps, an air spring, fish */
@@ -60,9 +60,9 @@ function atxWork(ms){if(ATX.made||ATX.dead)return;const J=ATX.job||(ATX.job=atxB
 {const w0=atlWork;atlWork=function(ms){w0(ms);if(ATL.done&&SEAC.done)atxWork(ms==null?60:ms);};}
 /* ---- what's within reach ---- the nearest, the one you look at counts for more */
 function atxNear(){if(!fp||!ATX.made||fp.inRocket||fp.dive||fp.hs||fp.sit||flight||VIT.down||GNT.held||ATL.ride||SEAC.on)return null;const me=atxMe(_axD),d=camera.getWorldDirection(_axC),c=camera.position;let b=null,bs=1e9;
-  const see=q=>{if(q.on&&!q.on())return;const l=q.p.distanceTo(me);if(l>(q.r||2.1))return;const v=_axA.copy(q.p).sub(c),k=v.lengthSq()>1e-6?v.normalize().dot(d):1,s=l*.35+(1-k)*(q.w??9);if(s<bs){bs=s;b=q;}};
+  const see=q=>{if(q.on&&!q.on())return;const l=q.p.distanceTo(me);if(l>(q.r||2.1))return;const v=_axA.copy(q.p).sub(c),k=v.lengthSq()>1e-6?v.normalize().dot(d):1,s=l*.35+(1-k)*(q.w??9)+(q.last?50:0);/* last: only when nothing else is there to use */if(s<bs){bs=s;b=q;}};
   for(const m of ATX.near)for(const q of m.sp)see(q);for(const q of ATX.sp)see(q);return b;}
-{const r0=atlReach;atlReach=function(){const q=r0();if(!ATL.on||!ATX.made)return q;if(q&&q.k==='off')return q;if(ATX.rf!==ATX.fr){ATX.rf=ATX.fr;ATX.q=atxNear();}const a=ATX.q;return a?{k:'atx',t:typeof a.t==='function'?a.t():a.t,s:typeof a.s==='function'?a.s():a.s,q:a}:q;};
+{const r0=atlReach;atlReach=function(){const q=r0();if(!ATL.on||!ATX.made)return q;if(q&&q.k==='off')return q;if(ATX.rf!==ATX.fr){ATX.rf=ATX.fr;ATX.q=atxNear();}const a=ATX.q;if(a&&a.last&&q)return q;return a?{k:'atx',t:typeof a.t==='function'?a.t():a.t,s:typeof a.s==='function'?a.s():a.s,q:a}:q;};
  const u0=atlUse;atlUse=function(){const q=atlReach();if(q&&q.k==='atx'){ATX.rf=-1;q.q.f();return true;}return u0();};}
 /* ---- the city's song ---- seventeen steps, one note a machine; you hear the ones that run and are near. All together it's a tune */
 const ATX_SONG=[[62,'hrp'],[69,'hrp'],[74,'glk'],[72,'hrp'],[69,'flt'],[67,'hrp'],[69,'glk'],[65,'hrp'],[62,'flt'],[64,'hrp'],[67,'hrp'],[72,'glk'],[74,'hrp'],[77,'glk'],[76,'flt'],[72,'hrp'],[74,'glk']];

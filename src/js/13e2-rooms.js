@@ -18,18 +18,19 @@ function roomGrid(id,F,old,ver){const walls=[];let tl=0;for(const[k,w]of Object.
     ex0=one(H*nl),ex1=one(H*nl),ey0=one(W*nl),ey1=one(W*nl);
   /* overhead: a floor or ceiling on the storey above, or a roof. A square open to the one right above shares its light. (Doors opening don't change it: kept from last time) */
   G.ver=ver;if(old&&old.cov&&old.ver===ver&&old.cov.length===N){G.cov=old.cov;G.sky=old.sky;G.gz=old.gz;}else for(let l=nl-1;l>=0;l--)for(let j=0;j<F.h;j++)for(let i=0;i<F.w;i++){let f=state.floors[fk(id,i,j,l+1)],c=state.floors[fk(id,i,j,l)+'|c'];if(f&&overStairs(f))f=null;if(c&&overStairs(c))c=null;const q=f||c,hv=q?floorHalf(q):null;
-    for(let y=0;y<3;y++)for(let x=0;x<3;x++){const a=i*3+x,b=j*3+y,n=l*L+b*W+a;if(q&&(!hv||(hv.d===2?x>y:x+y<2)===hv.top)){G.cov[n]=1;continue;}
+    for(let y=0;y<3;y++)for(let x=0;x<3;x++){const a=i*3+x,b=j*3+y,n=l*L+b*W+a;if(q&&(!hv||(hv.f?hv.f((x+.5)/3+1e-4,(y+.5)/3+2e-4):(hv.d===2?x>y:x+y<2)===hv.top))){G.cov[n]=1;continue;}
       if(l+1<nl&&G.cov[n+L]){G.cov[n]=1;G.gz[n]=1;continue;}
       for(const r of roofs){if((r.l||0)<=l)continue;const c0=itemC(r),u=((a+.5)/3-c0[0])*T,v=((b+.5)/3-c0[1])*T,t=(r.rot||0)*Math.PI/2,X=u*Math.cos(t)-v*Math.sin(t),Z=u*Math.sin(t)+v*Math.cos(t),d=roofDims(r);if(Math.abs(X)>d.W/2+.02||Math.abs(Z)>d.D/2+.02||roofAt(r,X,Z)==null)continue;G.cov[n]=1;if(r.mat==='glass')G.sky[n]=.75;}}}
   /* walls: how much light each third of one lets through */
-  for(const[k,w]of walls){const l=w.l||0,d=w.d||0,z=l*L,o=[0,0,0],ad=(t0,t1,q)=>{for(let s=0;s<3;s++){const f=Math.min(t1,(s+1)/3)-Math.max(t0,s/3);if(f>0)o[s]+=f*3*q;}};
-    for(const h of winHoles(w))ad(h[0],h[1],(h[3]-h[2])/WALL_H*1.15);for(const q of doorsOn(k)||[])ad(q.t0,q.t1,q.h/WALL_H*(doorPass(q)?1:doorLight(q.def)));
-    for(let s=0;s<3;s++){const g=Math.min(1,o[s]),st=(A,n)=>{if(n>=0&&n<A.length)A[n]=Math.min(A[n],g);};
+  for(const[k,w]of walls){const l=w.l||0,d=w.d||0,z=l*L,o=[0,0,0],ad=(t0,t1,q)=>{for(let s=0;s<3;s++){const f=Math.min(t1,(s+1)/3)-Math.max(t0,s/3);if(f>0)o[s]+=f*3*q;}},A=wallA(w),B=wallB(w)-A;if(w.h)ad(0,1,1-1/w.h);if(wallPart(w)){ad(0,A,1);ad(A+B,1,1);}/* a low or short piece lets it by */
+    for(const h of winHoles(w))ad(A+B*h[0],A+B*h[1],(h[3]-h[2])/WALL_H*1.15);for(const q of doorsOn(k)||[])ad(A+B*q.t0,A+B*q.t1,q.h/WALL_H*(doorPass(q)?1:doorLight(q.def)));
+    for(let s=0;s<3;s++){const g=Math.min(1,o[s]),st=(A,n,v=g)=>{if(n>=0&&n<A.length)A[n]=Math.min(A[n],v);};
+      if(d===4){if(!s)cvLight(w,o,(x,y,down,g)=>{if(x>=0&&y>=0&&x<W&&y<H)st(down?G.hy:G.hx,z+y*W+x,g);});continue;}
       if(d===0){const a=w.i*3+s,b=w.j*3;if(a<0||a>=W)continue;if(b<=0)st(ey0,l*W+a);else if(b>=H)st(ey1,l*W+a);else st(G.hy,z+(b-1)*W+a);}
       else if(d===1){const b=w.j*3+s,a=w.i*3;if(b<0||b>=H)continue;if(a<=0)st(ex0,l*H+b);else if(a>=W)st(ex1,l*H+b);else st(G.hx,z+b*W+a-1);}
       else{/* a diagonal: the squares it crosses go with their lower half */const a=w.i*3+s,b=d===2?w.j*3+s:w.j*3-1-s,n=z+b*W+a;if(a<0||b<0||a>=W||b>=H)continue;G.dg[n]=d===2?128:255;if(b>0)st(G.hy,n-W);if(d===2){if(a<W-1)st(G.hx,n);}else if(a>0)st(G.hx,n-1);}}}
   for(let l=0;l<nl;l++){for(let b=0;b<H;b++){G.out[l*L+b*W]+=ex0[l*H+b];G.out[l*L+b*W+W-1]+=ex1[l*H+b];}for(let a=0;a<W;a++){G.out[l*L+a]+=ey0[l*W+a];G.out[l*L+(H-1)*W+a]+=ey1[l*W+a];}}
-  return G;}
+  cvSquares(G,id);return G;}
 /* every square's four (six) ways on: f(neighbour, how open) */
 function roomNb(G,n,f){const{W,H,L,nl}=G,l=Math.floor(n/L),r=n-l*L,b=Math.floor(r/W),a=r-b*W;if(a<W-1)f(n+1,G.hx[n]);if(a>0)f(n-1,G.hx[n-1]);if(b<H-1)f(n+W,G.hy[n]);if(b>0)f(n-W,G.hy[n-W]);if(l<nl-1&&G.gz[n])f(n+L,1);if(l>0&&G.gz[n-L])f(n-L,1);}
 /* number the rooms: squares joined without a wall between them. A covered place open to the outside (a porch, a carport) counts as outdoors */
@@ -64,10 +65,10 @@ function roomTick(dt){if(!renderer.capabilities.isWebGL2)return;roomHands(dt);co
   for(const q of L.slice(0,8)){const c=ROOM.cache.get(q.id);if(c&&c.key===key&&(c.F===q.F||!c.cov))continue;ROOM.job=roomWork(q,key,ver);break;}
   lampTick(now);
   const use=L.map(q=>ROOM.cache.get(q.id)).filter(G=>G&&G.cov&&G.rooms!=null).slice(0,4),sig=use.map(G=>G.id+':'+G.key).join('|')+'#'+(ROOM.bv||0);if(sig===ROOM.sig&&!ch){if(!ROOM.job)ROOM.dirty=0;return;}ROOM.sig=sig;roomLay(use);}
-function roomLay(use){let x=0,y=0,row=0,id0=0,n=0;const lay=[],old=ROOM.layKey;for(const G of use){let nl=G.nl;while(nl>1&&G.H*nl>248)nl--;const h=G.H*nl;if(G.W>256||h>248)continue;if(x+G.W>256){x=0;y+=row;row=0;}if(y+h>248)continue;lay.push([G,x,y,nl]);G.id0=id0;id0+=G.rooms;if(id0>250)break;x+=G.W;row=Math.max(row,h);}
-  const T0=ROOM.tgt||(ROOM.tgt=new Float32Array(RM.S*RM.S*2)),C=ROOM.cur||(ROOM.cur=new Float32Array(RM.S*RM.S*2)),P=RM.px;ROOM.lay=lay;ROOM.layKey=lay.map(([G,a,b,l])=>[G.id,a,b,l,G.W,G.H].join()).join('|');const same=old===ROOM.layKey;
+function roomLay(use){let x=0,y=0,row=0,id0=0,n=0;const lay=[],old=ROOM.layKey;for(const G of use){let nl=G.nl;while(nl>1&&G.H*nl>247)nl--;const h=G.H*nl;if(G.W>256||h>247)continue;if(x+G.W>256){x=0;y+=row;row=0;}if(y+h>247)continue;lay.push([G,x,y,nl]);G.id0=id0;id0+=G.rooms;if(id0>250)break;x+=G.W;row=Math.max(row,h);}
+  const T0=ROOM.tgt||(ROOM.tgt=new Float32Array(RM.S*RM.S*2)),C=ROOM.cur||(ROOM.cur=new Float32Array(RM.S*RM.S*2)),P=RM.px;ROOM.lay=lay;let cn=0;ROOM.layKey=lay.map(([G,a,b,l])=>[G.id,a,b,l,G.W,G.H].join()).join('|');const same=old===ROOM.layKey;
   lay.forEach(([G,ox,oy,nl],i)=>{const F=G.F,A=RM.a,q=i*16;A.set([F.c.x,F.c.y,F.c.z,R-(F.s||0),F.ex.x,F.ex.y,F.ex.z,G.W,F.ez.x,F.ez.y,F.ez.z,G.H,ox,oy,nl,0],q);roomLamps(G);
-    for(let l=0;l<nl;l++)for(let b=0;b<G.H;b++)for(let a=0;a<G.W;a++){const s=l*G.L+b*G.W+a,t=((oy+l*G.H+b)*RM.S+ox+a),r=G.rid[s];T0[t*2]=roomDay(G.v[s]);T0[t*2+1]=1-Math.exp(-G.b[s]);P[t*4+2]=r?Math.min(255,G.id0+r):0;P[t*4+3]=G.dg[s];if(!same){C[t*2]=T0[t*2];C[t*2+1]=T0[t*2+1];}}});
+    for(let l=0;l<nl;l++)for(let b=0;b<G.H;b++)for(let a=0;a<G.W;a++){const s=l*G.L+b*G.W+a,t=((oy+l*G.H+b)*RM.S+ox+a),r=G.rid[s];T0[t*2]=roomDay(G.v[s]);T0[t*2+1]=1-Math.exp(-G.b[s]);P[t*4+2]=r?Math.min(255,G.id0+r):0;let dg=G.dg[s];if(G.cv){const c=G.cv.get(s);if(c){dg=0;if(cn<252){cn++;dg=cn<128?cn:cn+1;P.set(c,(247*RM.S+dg)*4);}}}P[t*4+3]=dg;if(!same){C[t*2]=T0[t*2];C[t*2+1]=T0[t*2+1];}}});
   RM.b[0]=lay.length;roomConn(lay);ROOM.ease=same?1:.001;ROOM.pool='';roomEase(same?0:1);}
 /* a change (a door, a lamp) comes in over a moment */
 function roomEase(dt){const C=ROOM.cur,D=ROOM.tgt,P=RM.px,k=Math.min(1,dt*5);ROOM.ease=Math.max(0,ROOM.ease-dt*.8);const e=ROOM.ease<=0?1:k;for(const[G,ox,oy,nl]of ROOM.lay||[])for(let y=oy;y<oy+G.H*nl;y++){let t=y*RM.S+ox;for(let a=0;a<G.W;a++,t++){const i=t*2;C[i]+=(D[i]-C[i])*e;C[i+1]+=(D[i+1]-C[i+1])*e;P[t*4]=C[i]*255+.5;P[t*4+1]=C[i+1]*255+.5;}}RM.tex.needsUpdate=true;}
