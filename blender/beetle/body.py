@@ -66,6 +66,9 @@ def make_bonnet():
     G = np.array(G); f = FR.N(G); P = FR.P(G)-f*np.array(Z)[..., None]; P[:, -1, 0] = 0; N = gnorm(P); N = N*np.sign(-(N*f).sum()); skin('hood|m', 'inpaint', P, N)
 
 # --- what lies between the bonnet and the wings, the apron ---
+def hoodside(n=20):
+    """places l along the bonnet's side edge, from its back corner to the wing: the side panel meets it there"""
+    l = np.linspace(0, .7, 3000); return np.linspace(0, l[np.abs(FR.e(l)[:, 2]-1.24).argmin()], n)
 def make_nose():
     I, _ = bonnet_line(5, 44, -GAP); i0 = int(np.argmin(np.abs(I[:, 0]-.335))); I = I[i0:]; I[-1] = [HTIP+GAP, 0]
     lw = np.linspace(I[0, 0], FR.L, 60); out = np.r_[np.stack([lw, 0*lw+1.03], 1), np.stack([np.full(12, FR.L), np.linspace(1.03, 0, 12)], 1)]; O = along(out*[1, .3], len(I))/[1, .3]; O[-1, 1] = 0
@@ -76,8 +79,9 @@ def make_nose():
         d = ((w-P[-1, c])**2).sum(1); k = int(d.argmin())
         if 0 < k < 399: P[:, c] += (w[k]-P[-1, c])[None]*smooth(0, 1, s)[:, None]*smooth(1.08, 1.22, P[-1, c, 2])
     N = FR.N(D); panel(BODY, 'paint', P, N, 'a', deep=.012); lip(BODY, 'paint', P[-1][~ok], N[-1][~ok], P[-2][~ok], deep=.03)
-    # the little corner behind the bonnet's round back corner
-    c, _ = bonnet_line(6, 30, -GAP); c = c[:6]; t0, t1 = c[0, 1], c[-1, 0]; e = np.array([[0, t0], [0, mix(t0, 1.0, .5)], [0, 1.0], [t1*.35, 1.0], [t1*.7, 1.0], [t1, 1.0]]); D = rowsof(c, e, 2); skin(BODY, 'paint', FR.P(D), FR.N(D))
+    # beside the bonnet, from its round back corner to the nose: the gap is the same all along. Its outer points are the side's own, behind the corner the scuttle's
+    c, _ = bonnet_line(24, 240, -GAP); lh = hoodside(); lh = lh[1:][lh[1:] < I[0, 0]-.012]; o = np.r_[[[0, .8], [0, .9], [0, 1.]], np.stack([lh, 0*lh+1], 1), [[I[0, 0], 1.]]]; q = np.r_[c[0, 0], .0039, .0139, o[3:, 0]]; D = rowsof(np.stack([q, np.interp(q, c[:, 0], c[:, 1])], 1), o, [0, .5, 1])
+    P, N = FR.P(D), FR.N(D); g = gnorm(P); g = g*np.sign((g*N).sum(-1).mean()); bad = (g*N).sum(-1) < .9; bad[:, 0] = False; N[bad] = g[bad]; N[-1, :3] = TP.N(o[:3]); N[:, 0] = N[-1, 0]; panel(BODY, 'paint', P, N, 'a', deep=.012)
 
 # --- the top: windscreen frame, roof, back ---
 LB, LT = TP.l(1.024, .492), TP.l(1.339, .301)                 # the windscreen's rubber: bottom and top, along the middle line
@@ -97,7 +101,7 @@ def pillarfoot(n=7):
     """the roof's edge in front of the door: n places l from the bonnet's back corner up to the door's front corner. The top and the side meet there, point for point"""
     l = np.linspace(0, TP.l(1.06, .452), 3000); l = l[TP.e(l)[:, 2] > DF+GAP+.004]; return np.linspace(0, l[-1], n)
 def make_top():
-    lp = pillarfoot(); P, N = surround(WSO, 0, LRoof0, (11, np.r_[lp, np.linspace(lp[-1], LRoof0, 13)[1:]], 11), [0, .12, .35, .65, 1]); lip(BODY, 'paint', P[-1][:11], N[-1][:11], P[-2][:11], deep=.03, S0=.10); ls = np.linspace(LRoof0, LRoof1, 13); v = np.linspace(0, 1, 11); D = np.stack(np.meshgrid(ls, v, indexing='ij'), -1); skin(BODY, 'paint', TP.P(D), TP.N(D))
+    lp = pillarfoot(); P, N = surround(WSO, 0, LRoof0, (11, np.r_[lp, np.linspace(lp[-1], LRoof0, 13)[1:]], 11), [0, .12, .35, .65, 1]); lip(BODY, 'paint', P[-1][:9], N[-1][:9], P[-2][:9], deep=.03, S0=.10); ls = np.linspace(LRoof0, LRoof1, 13); v = np.linspace(0, 1, 11); D = np.stack(np.meshgrid(ls, v, indexing='ij'), -1); skin(BODY, 'paint', TP.P(D), TP.N(D))
     surround(RWO, LRoof1, LQ, (11, 11, 17), [0, .12, .28, .46, .64, .82, 1])
 
 # --- the engine lid and the skin round it ---
@@ -145,8 +149,8 @@ def flange(W, a, b, n, off=0):
     th = np.linspace(np.radians(a), np.radians(b), n); p = W.raw(th, 0*th); zy = p[:, [2, 1]]; c = np.array([W.z0, R0]); return zy+unit(zy-c)*off
 def make_sides():
     # in front of the door: under the bonnet's edge, down to the wing and the sill
-    k = np.linspace(0, 1, 26); e1 = TP.e(pillarfoot())[::-1, [2, 1]]; hb = [[z, y] for z, y in HE_[1:]]+[[1.24, .783]]
-    f = flange(WFr, 186, 84, 24, -.014); lo = np.r_[[[DF+GAP+.004, YS]], [[.60, YS]], f]; U, Lw = np.r_[e1, along(np.r_[e1[-1:], hb], 27-len(e1))[1:]], along(lo, 26)
+    e1 = TP.e(pillarfoot())[::-1, [2, 1]]; hb = FR.e(hoodside())[1:, [2, 1]]
+    f = flange(WFr, 186, 84, 24, -.014); lo = np.r_[[[DF+GAP+.004, YS]], [[.60, YS]], f]; U = np.r_[e1, hb]; Lw = along(lo, len(U))
     # matched so that the lines stand upright near the door
     t = np.array([0, .1, .25, .42, .6, .78, .9, .96, 1]); D = rowsof(Lw, U, t); P, N = sideP(D), sideN(D); panel(BODY, 'paint', P, N, 'c', deep=room(P[:, 0], N[:, 0], .03))
     # behind the door, below the waist, to the tail's edge and down to the wing
