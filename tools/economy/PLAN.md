@@ -5,3 +5,10 @@
 - Factory goods then pay about a quarter (metal plate 1,200 → 300). Home market today: at most 5,722 a minute (sum of PMK), payback of a metal plate line about 32 min.
 - To correct: Bolon's jobs up to ×1.9 at the top (RATE 85..520), Pip up to ×1.5 (pipRate 100..650), Mecharis rank 10 ÷1.5. The Maze has never been measured.
 - Open: does a business earn in full while he works elsewhere? (full: a miner with a business makes 91,000 at 7.4 h)
+
+## Second round: resources count too (the user's wish, 26 Dec UTC). Replaces "goods pay a quarter" above
+- An hour = cash + what the resources sell for; the target is for both together. Cash part: mining 40 %, farming 30 %, magic 30 %, killer 50 %.
+- One price rule: a made thing = its materials at market price + minutes of work × the target of the rank that can make it. So buying, digging or making all pay the same.
+- Iron, copper, coal, sand, stone ₵1 everywhere (iron is 8 in the bag and 1 on a belt today); a lump dug by hand gives about 8 times as many. Big machines a third as fast; metal plate ₵1,060 (500 ore, 53 machine minutes at ₵20).
+- V8 ~4,700, processor ~5,200, fusion core ~8,400. Lumbra's potions ~1,600 (260 today). Big Bertha ~8,500 with 3 metal plates in it (18,000 from ₵764 of material today).
+- Market planet = 'trading' (Intergalactic Trading Facilities), a name in 14-other-worlds, never built. Buying 20 % dearer than selling; a price falls as he sells and comes back.
