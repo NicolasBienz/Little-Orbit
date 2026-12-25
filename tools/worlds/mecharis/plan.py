@@ -64,9 +64,9 @@ def recs():
 def loader(i,j,g):
     """clicked in the build view: its menu has a list of goods"""
     build();K.press('Escape');wait(.3)
-    res=lambda:ev(f"(()=>{{const N=[...FAC.nodes.values()].find(N=>N.kind==='loader'&&Math.hypot(itemC(N.rec)[0]-{i},itemC(N.rec)[1]-{j})<.12);return N?N.rec.res||'':'?';}})()")
-    for y in(j,j-.1,j+.1):
-        click(*px(i,y));wait(.5);e=G.query_selector('#popB select[data-q="res"]')
+    res=lambda:ev(f"(()=>{{const N=[...FAC.nodes.values()].find(N=>N.kind==='loader'&&Math.hypot(itemC(N.rec)[0]-{i},itemC(N.rec)[1]-{j})<.3);return N?N.rec.res||'':'?';}})()")
+    for y in(10,4,18):
+        a,b=px(i,j);click(a,b-y);wait(.5);e=G.query_selector('#popB select[data-q="res"]')
         if e and e.is_visible():
             try:e.select_option(g,timeout=2000)
             except Exception as x:note('no '+g+' in the list')
@@ -95,7 +95,7 @@ def raw(g):
 def outlet(g):
     i,j=SLOTS[0];SOUT.append(g);k=len(SOUT)-1
     if k%6==0:OUTS.append(SLOTS.pop(0))
-    i,j=OUTS[-1];x=i-1.333+(k%2)*2;y=j-.5+(k%6//2)*.5
+    i,j=OUTS[-1];x=i-1.333+(k%2)*2;y=j+((k%6)//2-1)*.667
     build();put('Machines on belts','Loader',x,y);put('Machines on belts','Sell box',x+1,y);belt((x,y),(x+1,y));loader(x,y,g);SOLD.add(g);note('sells '+g)
 SOUT=[];OUTS=[]
 def grow():
