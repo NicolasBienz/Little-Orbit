@@ -7,7 +7,7 @@
   /* looks at a point; true once the crosshair is on it */
   const LOOKAT=p=>{const e=camera.getWorldPosition(new V3()),v=p.clone().sub(e).normalize(),a=yaw(v),q=Math.asin(cl(v.dot(fp.p),1))-fp.pitch;W.dx=-cl(a*9*dt,turn*dt)*px;W.dy=-cl(q*9*dt,turn*dt)*px;W.eye=1;return Math.abs(a)<.09&&Math.abs(q)<.09;};
   const click=()=>{W.ev.push(['down']);W.up=1;};
-  let s=BBOT.toString();const sub=(a,b)=>{if(!s.includes(a))throw new Error('hand.js: '+a.slice(0,60));s=s.split(a).join(b);};
+  W.key=key;let s=BBOT.toString();const sub=(a,b)=>{if(!s.includes(a))throw new Error('hand.js: '+a.slice(0,60));s=s.split(a).join(b);};
   s=s.replace(/^\(([^]*?)\)=>\{/,'function*($1){');sub("K=(c,on)=>{if(on&&!keys.has(c))DOWN(c);if(!on&&keys.has(c))window.UP(c);}","K=key");sub("DOWN('Space');window.UP('Space')","tap('Space')");
   sub("if(b.d-b.r<3.3&&t-last>.7){last=t;LOOKAT(b.w);STEP(1,dt);BOSS.tries=(BOSS.tries||0)+1;fpInteract('click');}","if(b.d-b.r<3.6&&LOOKAT(b.w)&&t-last>.7){last=t;click();}");
   sub("if(BEAT.test!=null&&BEAT.on)BEAT.test+=dt;","");s=s.replace(/STEP\(1,dt\);/g,'yield t;');s=s.replace("renderer.render=()=>{};const H=","const H=");
@@ -23,6 +23,11 @@ window.HT=()=>{const W=HW,S=()=>({shut:BOSS.eyes.filter(e=>e.shut).length,hp:Mat
   /* drinks a healing potion from slot 2 with his own hands when he's low, then takes the weapon (slot 1) again; a click meanwhile would drink another */
   const tail=[];if(W.o.drink){const D=W.dr||(W.dr={s:0,t:0,n:0});D.t+=1/30;if(D.s===0&&profile.hp<hpMax()*W.o.drink&&(profile.res.potion||0)>0&&!BOSS.grab&&!VIT.use){D.s=1;D.t=0;tail.push(['key','Digit2']);}
     else if(D.s===1&&D.t>.12){tail.push(['down']);W.up=1;D.s=2;D.t=0;}else if(D.s===2&&D.t>.3&&!VIT.use){tail.push(['key','Digit1']);D.s=3;D.t=0;D.n++;W.log.push(W.t.toFixed(1)+' drank '+Math.round(profile.hp));}else if(D.s===3&&D.t>.2)D.s=0;}
+  /* o.parry (0..1): how often he raises his guard in time with the right button when a blow he didn't get away from is about to land; the button goes down once and up again .3 s later */
+  if(W.gd>0&&(W.gd-=1/30)<=0){W.gd=0;tail.push(['up','right']);W.gw=.45;}else if(W.gw>0)W.gw-=1/30;
+  else if(W.o.parry&&!W.gd&&!(W.dr&&W.dr.s)&&WPN.W[heldItem()]&&BOSS.inv<=0&&!BOSS.grab){const m=bhMe();for(const h of BOSS.hands){const a=h.a;if(!a||!a.set||a.done||a.k==='grab'||!m)continue;const N=a.Tb-BEAT.t;if(N<.05||N>.15||a.pq!=null)continue;const hf=bhHalf(h.z),d=Math.hypot(m.x-a.x,m.z-a.z);
+      if(d<(a.k==='clap'?hf:a.k==='beat'?hf*.92:(a.k<2&&!a.up?a.len:a.rad))+.3&&Math.abs(m.y-(a.ty||0))<2.2){a.pq=Math.random();if(a.pq<W.o.parry){W.gd=.3;W.pn=(W.pn||0)+1;W.key('KeyW',false);W.key('ShiftLeft',false);tail.push(['down','right']);break;}}}}
+  if(window.HPQ!==BOPN.p){if(BOPN.p)W.log.push(W.t.toFixed(1)+' PARRIED');window.HPQ=BOPN.p;}
   let r;try{r=W.g.next();}catch(e){return JSON.stringify({end:'ERR '+e.message,log:W.log});}
   if(r.done||BOSS.dead||VIT.down||n.mode==='sleep'&&W.t>8)return JSON.stringify({end:r.done?'time':BOSS.dead?'WON':VIT.down?'fainted':'asleep',t:+W.t.toFixed(1),n,log:W.log,bot:r.value});
-  if(W.dr&&W.dr.s)W.ev=W.ev.filter(e=>e[0]!=='down');W.ev.push(...tail);return JSON.stringify({dx:Math.round(W.dx),dy:Math.round(W.dy),ev:W.ev});};return'ok';})()
+  if(W.dr&&W.dr.s)W.ev=W.ev.filter(e=>e[0]!=='down');if(W.gd>0){W.key('KeyW',false);W.key('ShiftLeft',false);W.ev=W.ev.filter(e=>e[0]!=='hold'&&e[0]!=='down');for(const c of['KeyW','ShiftLeft'])W.k.delete(c);}W.ev.push(...tail);return JSON.stringify({dx:Math.round(W.dx),dy:Math.round(W.dy),ev:W.ev});};return'ok';})()
