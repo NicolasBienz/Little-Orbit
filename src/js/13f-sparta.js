@@ -48,7 +48,7 @@ function spHit(E,o){if(E.dead)return;E.hp-=o.dmg||1;E.flash=1;if(o.dir){const t=
     else SP.respawn.push(performance.now()/1000+40);}}
 /* move along the ground by a distance in metres, keeping off the plaza and out of deep water */
 function spMove(E,dir,dist){const ax=new THREE.Vector3().crossVectors(E.p,dir).normalize(),np=E.p.clone().applyAxisAngle(ax,dist/R).normalize();
-  if(np.angleTo(spDir())*R<SP_SAFE_R+1.5||armNo(E,np))return false;{const w=waterDist(np);if(w<.3&&w<=waterDist(E.p))return false;}/* out of the water again he may */E.p.copy(np);E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();return true;}
+  if(!E.ally&&np.angleTo(spDir())*R<SP_SAFE_R+1.5||armNo(E,np))return false;{const w=waterDist(np);if(w<.3&&w<=waterDist(E.p))return false;}/* out of the water again he may */E.p.copy(np);E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();return true;}
 function spartaTick(dt){const on=!!(state&&state.sparta);try{planetMat.uniforms.uDry.value=on?1:0;}catch(e){}
   if(on&&SP.live&&SP.b0!==state.spBoss?.[0])spClear();/* another War Zone than a moment ago */SP.b0=state.spBoss?.[0];
   if(on&&!SP.live)spSpawn();if(!on&&SP.live)spClear();if(!on)return;
