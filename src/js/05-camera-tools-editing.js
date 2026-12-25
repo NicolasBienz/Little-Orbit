@@ -270,7 +270,7 @@ function updateHover(){if(drag?.type==='pipe')return;
     clearGhost();const gm=plan.bad?ghostBad:ghostOk;for(const L of plan.lots){const g=slab(prepLot(L.rec),.06,gm,gm);g.userData.disp=1;ghost.add(g);}
     if(plan.paths.length)ghost.add(clipPathGhost(plan.paths,!!plan.bad));for(const it of plan.items){const def=ITEM_BY[it.type];if(!def)continue;const o=ghostReal(def.make(it),!!plan.bad);freeFrame(o,it.p,it.f,.02);ghost.add(o);}
     setHint(`Paste · ${clipTxt()}`+(plan.bad==='lock'?' · not unlocked yet: '+clipLocked(clip).slice(0,3).join(', '):plan.bad==='money'?' · you don\'t have that much':plan.bad?' · no room here':'')+' · R turns it');return;}
-  const P=pickLot()||(tool==='wall'?pickLotEdge():null)||(tool==='wall'?pickEdge():null);foot.visible=false;
+  if(tool==='roof')roofFollow();const P=pickLot()||(tool==='wall'?pickLotEdge():null)||(tool==='wall'?pickEdge():null);foot.visible=false;
   if(tool==='wall'){
     hl.visible=false;const w=WALL_BY[wallStyle];
     if(drag?.type==='wall'){if(!P||P.lot!==drag.lot)return;[drag.ci,drag.cj]=wallPt(P,1);
@@ -308,7 +308,7 @@ function updateHover(){if(drag?.type==='pipe')return;
     /* its model is still on its way (02) */if(!modelsHand([itemType])){clearGhost();hideAll();hover=null;hoverKey='~';return;}
     /* its shape is still being made: the ghost waits (12w8b2) */if(def?.sty){const q=moving?moving.rec:{...styNew(def),sz:lookSz(itemType),...(P?{lot:P.lot}:{})};if(!styReady(q,0)){STY.hand=styPKey(def,styLook(def,q),q);hover=null;return;}}
     /* what hangs on a wall (12w-lot-grid) */if(def?.wall&&hangHover(def,P,lkq,lkK,poor))return;
-    if(P){const r4=Math.round(rot/2)%4,rq=def.stairs?r4:(rot/2)%4,sz=moving?moving.rec.sz||1:lookSz(itemType);
+    if(P){backTurn(P);const r4=Math.round(rot/2)%4,rq=def.stairs?r4:(rot/2)%4,sz=moving?moving.rec.sz||1:lookSz(itemType);
       /* everything else keeps to the small squares: as many as its real size covers, centred on the mouse */
       const ext=def.stretch?sofaSnapRec({lot:P.lot,len:moving?.rec.len||2,off:moving?.rec.off||0}):null,full={lot:P.lot,l:lvl,type:itemType,rot:rq,sz,...lkq,...(ext?{len:ext.len,off:ext.off}:{}),...(def.roof&&moving?roofLook(moving.rec):{}),...(moving&&bedKeep(moving.rec)),...(def.fac==='lift'?{rh:BT.rh,td:BT.td}:{}),...(def.fac&&moving?beltKeep(moving.rec):{})};
       /* a small statue over a table goes on top of it, in its middle */
