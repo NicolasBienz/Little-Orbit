@@ -39,7 +39,7 @@ const room=(P=fp.p,D=fp.f,Y=fp.y,L=null)=>{const A=CAR.api,sv=CAR.y;P=P.clone();
 CAR.unjam=()=>{const p=CAR.p.clone(),f=CAR.f.clone(),y=CAR.y,L=[];for(const q of[.5,1,1.6,2.3,3.2,4.5,6,8])for(let i=0;i<8;i++)L.push([q,i*.785]);if(room(p,f,y,L))return true;CAR.p.copy(p);CAR.f.copy(f);CAR.y=y;CAR.api.frame();return false;};
 carCall=()=>{if(!fp||CAR.on||CAR.fall||fp.inRocket||fp.swim||fp.sit||fp.board||flight||dlg||fp.dive)return false;if(ATL.on||MW.on&&MW.inT||UP.on||CIN.on){toast('No room for a car here');return false;}
  CAR.me=null;if(!room()){toast('No room for a car here');return false;}
- let key=null;for(const k in state.items)if(isCar(state.items[k])&&(state.items[k].tmp||ours())){key=k;break;}
+ let key=null;for(const k in state.items)if(isCar(state.items[k])&&!state.items[k].taxi&&(state.items[k].tmp||ours())){key=k;break;}
  if(!key&&ours()&&!(profile.carIs))return false;let rec;if(key){rec=state.items[key];removeObj('items',key);if(rec.lot){for(const n of['lot','i','j','l','gx','gy','rot'])delete rec[n];delete state.items[key];key=null;}}else{rec={type:'beetle',tmp:1};try{const l=JSON.parse(profile.carIs&&profile.carIs.lk||'null');if(l)rec.lk=l;}catch(e){}}
  key=key||'car'+Date.now().toString(36);const A=CAR.api;A.frame();rec.p=A.U.toArray();rec.f=A.F.toArray();delete rec.at;rec.dr=(rec.dr||0)+1;state.items[key]=rec;addObj('items',key,rec);const o=objs.items.get(key);if(!o)return false;stlThaw();
  CAR.me=key;A.fresh();CAR.fall={key,rec,o,C:o.userData.car,t:0,g:CAR.y,h:14,st:state,ph:0};CAR.v=CAR.u=CAR.w=0;CAR.vt=CAR.vp=CAR.vy=0;const c=chute();c.visible=true;c.scale.setScalar(.1);scene.add(c);fall(0);try{sample('celebration-popper',{g:.16,rate:.7});}catch(e){}return true;};
