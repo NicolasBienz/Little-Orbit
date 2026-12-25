@@ -20,7 +20,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(e.button===0&&tool==='pick'&&WSEL.key){aim({x:e.clientX,y:e.clientY});const ws=pickWinArrow();if(ws){const k=WSEL.key;closePop();winSelect(k);canvas.focus();canvas.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY};drag=winDragStart(ws);if(drag){canvas.style.cursor='grabbing';hoverKey='~';return;}}}
   const keepW=e.button!==0||e.altKey;closePop(keepW);canvas.focus();try{canvas.setPointerCapture(e.pointerId);}catch(err){}pointer={x:e.clientX,y:e.clientY};aim(pointer);
   /* hold the right button on the selected thing and move the mouse: it turns (12w8d) */if(e.button===2&&rotSel&&turnOver(rotSel.key,e)){const t=turnStart(rotSel.key,e);if(t){drag=t;return;}}
-  if(e.button===0&&tool==='pick'&&selLot){const side=pickArrow();if(side==='move'){const g0=pickSphere();if(g0){drag={type:'lotmove',lot:selLot,orig:JSON.parse(JSON.stringify(state.lots[selLot])),g0,ok:true,t:0};canvas.style.cursor='grabbing';hoverKey='~';return;}}if(side&&side!=='move'){drag={type:'resize',lot:selLot,side,k:0};canvas.style.cursor='grabbing';hoverKey='~';return;}}
+  if(e.button===0&&tool==='pick'&&selLot){const side=pickArrow();if(side==='move'||side==='turn'){const g0=pickSphere();if(g0){drag={type:'lotmove',turn:side==='turn',lot:selLot,orig:JSON.parse(JSON.stringify(state.lots[selLot])),g0,ok:true,t:0};canvas.style.cursor='grabbing';hoverKey='~';return;}}if(side&&side!=='move'&&side!=='turn'){drag={type:'resize',lot:selLot,side,k:0};canvas.style.cursor='grabbing';hoverKey='~';return;}}
   if(e.button===0&&tool==='pick'){const r=ripeAt();if(r&&!clickable()){toast('Gather and harvest in the world · press B or Go back to world');return;}}
   if(e.button===0&&tool==='pick'&&selWall&&!e.altKey){const side=pickWallArrow();if(side){const r=wallRun(selWall.key),g=r&&gridAt(r.lot);
       if(r&&g){drag={type:'wallrun',r,mode:side==='move'?(r.d>1||wallSplits(r)?'move':'box'):side,g0:g,sx:e.clientX,sy:e.clientY,moved:false,door:null,sel:true};wallSelG.visible=false;canvas.style.cursor=side==='move'?'move':'ew-resize';return;}}}
@@ -189,7 +189,7 @@ addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&(k==='KeyY'||(k==='KeyZ'&&e.shiftKey))){e.preventDefault();redo();return;}
   if((e.ctrlKey||e.metaKey)&&k==='KeyZ'){e.preventDefault();if(tool==='item'&&!fp&&BT.on)btBack();/* a belt being laid: its last piece */else undo();return;}
   if(btKey(k,e)||hangKey(k,e)){e.preventDefault();return;}
-  if(k==='KeyR'&&!e.ctrlKey){if(tool==='lot')lotRot+=(e.shiftKey?-1:1)*Math.PI/36;else if(tool==='wall'&&WSZ.curve===1)cvBendTo(null);else if(tool==='paste')pasteRot+=Math.PI/12;else{rot=(rot+(hover?.free?1:2))%8;ROTH=1;}hoverKey='~';}
+  if(k==='KeyR'&&!e.ctrlKey){if(tool==='pick'&&selLot&&!drag){lotTurnBy(selLot,(e.shiftKey?1:-1)*5);return;}if(tool==='lot')lotRot+=(e.shiftKey?-1:1)*Math.PI/36;else if(tool==='wall'&&WSZ.curve===1)cvBendTo(null);else if(tool==='paste')pasteRot+=Math.PI/12;else{rot=(rot+(hover?.free?1:2))%8;ROTH=1;}hoverKey='~';}
   if(k==='KeyC'&&!e.ctrlKey)toggleCut();
   if(k==='KeyV'&&!e.ctrlKey)toggleAll();
   if(!fp&&(k==='ControlLeft'||k==='ControlRight')&&(!moving||moving.copy!=null)&&(tool==='item'||tool==='door'||tool==='window')){setTool('look');toast('Done placing',true);return;}
