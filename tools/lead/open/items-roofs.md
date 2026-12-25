@@ -19,6 +19,11 @@
   In a test with drawing switched off (FAST(1)) the glass stays black: that's the test, not the game.
 - Wiped area .13 to .39 m, both dials 0 to 140 with the same number.
 
+## DONE: upgrades for the Beetle (13zy-car-upgrades.js, header = manual)
+- Bumpers, sport engine, racing tyres, nitro, navigation, jets, carbon: shapes, driving, sound, panel (U, or in the boot), paid and given back in parts.
+- Tried: into the storage and out, copied, sold, undone (at once and late), save and reload, by parachute on Mining. New Home, no jump cap: plain car 12.0 m/s after 5 s, engine 15.5, nitro 21.8; a hop of 1.05 s glides 3.5 s with jets.
+- Rivals go by `carUpK()` (all on = 1.215 times); estimated from a few test laps, not from races by hand. Other players don't see the add-ons yet.
+
 ## NOT STARTED
 - Frame cost of driving across a big home on Medium, before and after (tools/perf).
 - First hour by hand, the rest: a race from start to end by real mouse and keys, how long 12,000 credits take to earn honestly, copying a dirty car.

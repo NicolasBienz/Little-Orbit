@@ -14,7 +14,7 @@ var carEnter,carExit,carStart,carLeave,carDrop,carPose,carTop,carNear,carSay;
 const V=()=>new THREE.Vector3(),U=V(),F=V(),X=V(),_a=V(),_b=V(),_c=V(),_d=V(),_q=new THREE.Quaternion(),_m=new THREE.Matrix4(),cl=(x,a,b)=>Math.max(a,Math.min(b,x)),clamp1=x=>cl(x,0,1),ez=(a,b,r)=>a+(b-a)*Math.min(1,r);
 const RING=[[.48,1.66],[0,1.72],[-.48,1.66],[.52,1.0],[-.52,1.0],[.52,.3],[-.52,.3],[.52,-.4],[-.52,-.4],[.52,-1.1],[-.52,-1.1],[.48,-1.78],[0,-1.84],[-.48,-1.78]];
 const GR=9.5,isCar=r=>!!r&&r.type==='beetle';
-carTop=()=>Math.min(15,.72*Math.sqrt(14*R));
+carTop=()=>Math.min(15,.72*Math.sqrt(14*R))*CARU.top;
 /* the car's own frame at a place and heading */
 const frame=()=>{U.copy(CAR.p);F.copy(CAR.f).addScaledVector(U,-CAR.f.dot(U)).normalize();CAR.f.copy(F);X.crossVectors(U,F);};
 const quat=(q,u,f)=>{_c.crossVectors(u,f);q.setFromRotationMatrix(_m.makeBasis(_c,u,f));return q.multiply(_q2.setFromAxisAngle(_X,-CAR.th)).multiply(_q2.setFromAxisAngle(_Z,CAR.ph));},_q2=new THREE.Quaternion(),_X=new THREE.Vector3(1,0,0),_Z=new THREE.Vector3(0,0,1);
@@ -23,7 +23,7 @@ const dirAt=(x,z,o)=>o.copy(U).multiplyScalar(R+CAR.y).addScaledVector(X,x).addS
 /* ---- what's near ---- */
 const NR={p:V(),t:-9,i:-1,d:-1,st:null,items:{},walls:{},dm:null};
 const nearWork=()=>{const t=performance.now()/1000;if(NR.st===state&&NR.i===ITMV&&NR.d===(typeof DMV==='undefined'?0:DMV)&&t-NR.t<1.5&&NR.p.distanceTo(CAR.p)*R<4)return;NR.st=state;NR.i=ITMV;NR.d=typeof DMV==='undefined'?0:DMV;NR.t=t;NR.p.copy(CAR.p);NR.items={};NR.walls={};NR.dm=null;
- const me=_a.copy(CAR.p).multiplyScalar(R+CAR.y);for(const k in state.items){const r=state.items[k];if(k===CAR.me)continue;const o=objs.items.get(k);let d;if(o)d=o.position.distanceTo(me);else if(r.p)d=_b.set(r.p[0],r.p[1],r.p[2]).multiplyScalar(R).distanceTo(me);else continue;if(d<15+(r.len||0)*2+(BR[r.type]?25:0))NR.items[k]=r;}
+ const me=_a.copy(CAR.p).multiplyScalar(R+CAR.y);for(const k in state.items){const r=state.items[k];if(k===CAR.me||CAR.flung&&CAR.flung(k))continue;const o=objs.items.get(k);let d;if(o)d=o.position.distanceTo(me);else if(r.p)d=_b.set(r.p[0],r.p[1],r.p[2]).multiplyScalar(R).distanceTo(me);else continue;if(d<15+(r.len||0)*2+(BR[r.type]?25:0))NR.items[k]=r;}
  for(const k in state.walls){const w=state.walls[k],Q=LF.get(w.lot);if(!Q)continue;if(lp(Q,...wallP(w,.5),0).distanceTo(me)<14)NR.walls[k]=w;}loadNear();};
 const near=f=>{nearWork();bridgeItems();/* that list is kept for a while: never made from the short one */const i=state.items,w=state.walls,D=DMAP;state.items=NR.items;CAR.all=CAR.all||i;state.walls=NR.walls;DMAP=NR.dm;/* the list of doors goes by which walls there are */try{return f();}finally{NR.dm=DMAP;DMAP=D;state.items=i;state.walls=w;if(CAR.all===i)CAR.all=null;}};
 /* the ground under a point of the car, in metres above its own flat plane at R */
@@ -45,7 +45,7 @@ const bump=(q,p,pen=penAt)=>{const[x,z]=q,e=.07,gx=pen(x+e,z)-pen(x-e,z),gz=pen(
  const vx=CAR.u+CAR.w*z,vz=CAR.v-CAR.w*x,vn=vx*nx+vz*nz;if(vn<0){const arm=z*nx-x*nz,j=-vn*(vn<-2?1.38:1.02)/(1+arm*arm/1.5);CAR.u+=j*nx;CAR.v+=j*nz;CAR.w=cl(CAR.w+j*arm/1.5,-3,3);const k=clamp1((-vn-.8)/9);if(k>0&&CAR.hit.t>.12){CAR.hit={t:0,k,side:nx,n:(CAR.hit.n||0)+1};CAR.vy+=k*1.5;CAR.vt+=-nz*k*-2.4;CAR.vp+=nx*k*2;bang(x,z,k);}}};
 const bang=(x,z,k)=>{const w=dirAt(x*1.45,z*1.1,V()).multiplyScalar(R+CAR.y+.5);for(let i=0;i<3+k*4;i++)lwPuff(w,U,_a.copy(X).multiplyScalar((Math.random()-.5)*4).addScaledVector(F,(Math.random()-.5)*4).clone(),.10+k*.10);};
 /* ---- one step ---- */
-const step=(dt,I)=>{const top=carTop(),wetD=surfAt()-near(()=>groundH(CAR.p)),deep=wetD>.7;if(deep&&CAR.wet<.1&&!CAR.spl){CAR.spl=1;waterSplash(CAR.p,1.2+Math.abs(CAR.v)*.3+Math.max(0,-CAR.vy),surfAt());}else if(!deep&&CAR.wet<.02)CAR.spl=0;CAR.wet=ez(CAR.wet,deep?1:0,dt*5);
+const step=(dt,I)=>{const top=carTop(),GR=9.5*CARU.grip,wetD=surfAt()-near(()=>groundH(CAR.p)),deep=wetD>.7;if(deep&&CAR.wet<.1&&!CAR.spl){CAR.spl=1;waterSplash(CAR.p,1.2+Math.abs(CAR.v)*.3+Math.max(0,-CAR.vy),surfAt());}else if(!deep&&CAR.wet<.02)CAR.spl=0;CAR.wet=ez(CAR.wet,deep?1:0,dt*5);
  frame();const g=14*FPG.g;
  /* the wheels: their ground, how far their springs are pressed */
  let n=0,Fz=0,Mt=0,Mp=0;const wl=surfAt()-.38,C0=[];near(()=>{for(let i=0;i<4;i++){const[x,z]=CARM.wheel[i];let q=groundAt(x,z);if(deep&&wl>q)q=wl+.03*Math.sin(CAR.t*2.3+i);CAR.G[i]=q;}});
@@ -53,26 +53,26 @@ const step=(dt,I)=>{const top=carTop(),wetD=surfAt()-near(()=>groundH(CAR.p)),de
  CAR.on4=n;const grip=n/4;
  /* engine, brakes, steering */
  const v0=CAR.v,sp0=Math.abs(v0);let a=0;CAR.thr=ez(CAR.thr,I.f>0?1:0,dt*7);const back=I.f<0;CAR.brk=ez(CAR.brk,(back&&CAR.v>.5)||(I.f>0&&CAR.v<-.5)||I.stop?1:0,dt*10);
- if(I.f>0&&CAR.v>-.5)a+=deep?0:(CAR.v<top*.35?6.4:5)*Math.max(0,1-Math.pow(Math.max(0,CAR.v)/top,2.2));else if(I.f>0)a+=11;
+ if(I.f>0&&CAR.v>-.5)a+=deep?0:(CAR.v<top*.35?6.4:5)*CARU.acc*Math.max(0,1-Math.pow(Math.max(0,CAR.v)/top,2.2));else if(I.f>0)a+=11;
  if(back&&CAR.v>.5)a-=12;else if(back)a-=deep?3.2:4.6*Math.max(0,1+CAR.v/(deep?1.8:Math.min(5,top*.5)));
  if(I.stop&&Math.abs(CAR.v)>.05)a-=Math.sign(CAR.v)*7;if(I.hb)a-=Math.sign(CAR.v)*Math.min(I.s&&sp0>2?3.4:5.5,Math.abs(CAR.v)*6);
  a-=(I.f?0:.9)*Math.tanh(CAR.v*3)+.012*CAR.v*Math.abs(CAR.v);if(deep)a-=CAR.v*2.6;a*=grip;if(CAR.jt)a=0;if(!deep&&(CAR.gk??1)<1){const m=GR*CAR.gk;a=cl(a,-m*1.05,m*.95);}
  {/* downhill */const s=((CAR.G[0]+CAR.G[1])-(CAR.G[2]+CAR.G[3]))/2/CARM.WB,s1=((CAR.G[0]+CAR.G[2])-(CAR.G[1]+CAR.G[3]))/2/1.3;if(n&&!deep&&(Math.abs(CAR.v)>.15||I.f||Math.abs(s)>.35)){a-=g*.62*cl(s,-.9,.9)*grip;if(Math.abs(s1)>.3)CAR.u-=g*.5*s1*dt;}}
  CAR.v+=a*dt;if(!I.f&&!deep&&Math.abs(CAR.v)<.12)CAR.v=0;
- const sp=Math.abs(CAR.v);CAR.st=ez(CAR.st,I.s,dt*(I.s?5.5:7.5)*(1-.35*clamp1(sp/15)));
- const gk=deep?1:CAR.gk??1,mu=(CAR.jt?.3:I.hb?3.6:GR)*gk*grip,lock=CARM.lock/(1+Math.pow(sp/7.5,1.6)*.9);let want=CAR.v*Math.tan(lock*CAR.st)/CARM.WB*(I.hb&&sp>2.2?2.5:1);/* on snow it turns more than it goes round: the tail comes out */const lim=(I.hb?2.15:1)*GR*Math.min(1,gk*1.45)/Math.max(1.2,sp);want=cl(want,-lim,lim);if(grip>0)CAR.w=ez(CAR.w,want,dt*(I.hb?7:9)*grip);else if(CAR.air>.08&&!deep)/* in the air he can spin it */CAR.w=cl(CAR.w+I.s*13*dt,-5.2,5.2);
+ const sp=Math.abs(CAR.v);CAR.st=ez(CAR.st,I.s,dt*CARU.turn*(I.s?5.5:7.5)*(1-.35*clamp1(sp/15)));
+ const gk=deep?1:CAR.gk??1,mu=(CAR.jt?.3:I.hb?3.6:GR)*gk*grip,lock=CARM.lock/(1+Math.pow(sp/7.5,1.6)*.9);let want=CAR.v*Math.tan(lock*CAR.st)/CARM.WB*(I.hb&&sp>2.2?2.5:1);/* on snow it turns more than it goes round: the tail comes out */const lim=(I.hb?2.15:1)*GR*Math.min(1,gk*1.45)/Math.max(1.2,sp);want=cl(want,-lim*CARU.turn,lim*CARU.turn);if(grip>0)CAR.w=ez(CAR.w,want,dt*(I.hb?7:9)*grip);else if(CAR.air>.08&&!deep)/* in the air he can spin it */CAR.w=cl(CAR.w+I.s*13*dt,-5.2,5.2);
  /* out of reverse with the handbrake: the nose whips round and it rolls on forwards */
  if(!CAR.jt&&I.hb&&I.s&&CAR.v<-2.2&&grip>.7&&!deep)CAR.jt={s:-I.s,a:0,k:Math.max(3,-CAR.v)};if(CAR.jt){const J=CAR.jt,e=1-J.a/2.95;if(e<=0){CAR.jt=null;CAR.v=Math.max(CAR.v,J.k*.85);CAR.u*=.3;}else if(CAR.hit.t<.1||grip<.5||deep||J.a>.6&&sp+Math.abs(CAR.u)<.7){CAR.jt=null;}else{CAR.w=ez(CAR.w,J.s*(1.2+5.2*Math.min(1,e*2.4)),dt*11);J.a+=Math.abs(CAR.w)*dt;}}
  /* turning takes the speed sideways; the tyres bring it back as well as they can */
  const dw=CAR.w*dt,v1=CAR.v*Math.cos(dw)+CAR.u*Math.sin(dw),u1=CAR.u*Math.cos(dw)-CAR.v*Math.sin(dw);CAR.v=v1;CAR.u=u1;const m=mu*dt,du=cl(-CAR.u,-m,m);CAR.u+=du;if(Math.abs(CAR.u)<.002)CAR.u=0;CAR.v+=Math.sign(CAR.v)*Math.abs(du)*(I.hb?.62:.45);CAR.slip=ez(CAR.slip,grip*clamp1(Math.abs(CAR.u)/2.6+(I.hb&&sp>1.5?.5:0)),dt*9);
- if(sp>top*1.08)CAR.v*=1-dt;
+ if(sp>top*(CARU.push>0?1.5:1.08))CAR.v*=1-dt;
  turn(dw);go(CAR.u*dt,CAR.v*dt);
  /* bumps */
  const all=(CAR.rn=(CAR.rn||0)+1)%3===0||Math.abs(CAR.v)<1||CAR.hit.t<.5;/* the end that leads every step, the rest every third */near(()=>{let left=0;for(let it=0;it<3;it++){let b=null,bp=1e-3;for(const q of RING){if(!all&&q[1]*CAR.v<.9)continue;const p=penAt(q[0],q[1]);if(p>bp){bp=p;b=q;}}left=b?bp:0;if(!b)break;bump(b,bp);}CAR.jam=left>.03?(CAR.jam||0)+dt:0;loadBump();});
  corner(dt,I);
  /* the body: gravity less what the speed round the ball takes off it, the springs, squat and dive, leaning out of bends */
  const acc=(CAR.v-v0)/dt;CAR.ac=CAR.jt?0:acc;CAR.vy+=(Fz-g+Math.min(g*.55,CAR.v*CAR.v/R))*dt;CAR.vt+=(Mt/1.05+cl(acc,-14,8)*.62*grip-CAR.vt*(n?1.2:.5)-(n?0:CAR.th*1.5))*dt;CAR.vp+=(Mp/.52+cl(CAR.v*CAR.w,-12,12)*1.05*grip-CAR.vp*(n?1.2:.5)-(n?0:CAR.ph*1.5))*dt;
- CAR.vy=Math.min(CAR.vy,6.5*Math.sqrt(FPG.g));CAR.vt=cl(CAR.vt,-4,4);CAR.vp=cl(CAR.vp,-4,4);CAR.y+=CAR.vy*dt;CAR.th=cl(CAR.th+CAR.vt*dt,-.75,.75);CAR.ph=cl(CAR.ph+CAR.vp*dt,-.6,.6);{let lo=-1e9;for(let i=0;i<4;i++){const[x,z]=CARM.wheel[i];lo=Math.max(lo,Math.min(CAR.G[i],CAR.y+z*CAR.th+x*CAR.ph+.5)-.17-z*CAR.th-x*CAR.ph);}if(CAR.y<lo){CAR.y=lo;if(CAR.vy<0)CAR.vy*=-.12;}}
+ CARU.fly(dt,I,n,deep,top);CAR.vy=Math.min(CAR.vy,6.5*Math.sqrt(FPG.g)*CARU.jump);CAR.vt=cl(CAR.vt,-4,4);CAR.vp=cl(CAR.vp,-4,4);CAR.y+=CAR.vy*dt;CAR.th=cl(CAR.th+CAR.vt*dt,-.75,.75);CAR.ph=cl(CAR.ph+CAR.vp*dt,-.6,.6);{let lo=-1e9;for(let i=0;i<4;i++){const[x,z]=CARM.wheel[i];lo=Math.max(lo,Math.min(CAR.G[i],CAR.y+z*CAR.th+x*CAR.ph+.5)-.17-z*CAR.th-x*CAR.ph);}if(CAR.y<lo){CAR.y=lo;if(CAR.vy<0)CAR.vy*=-.12;}}
  if(n<1)CAR.air+=dt;else{if(CAR.air>.35)thud(CAR.air);CAR.air=0;}
  for(let i=0;i<4;i++){const lk=I.hb&&i>1&&sp>1;CAR.roll[i]=(CAR.roll[i]+(lk?0:(n?CAR.v:CAR.thr*top*(i>1?1:.4))/CARM.r)*dt)%6283.2;}
  gears(dt,top,n);};
@@ -120,7 +120,7 @@ const openWay=()=>near(()=>{let b=0,bs=-9;for(let i=0;i<12;i++){const a=i*PI2/12
 const rescue=()=>{const G=CAR.good;if(!G)return;bang(0,0,1);CAR.p.copy(G.p);CAR.f.copy(G.f);frame();CAR.f.applyAxisAngle(U,openWay());CAR.y=G.y+1.2;CAR.v=CAR.u=CAR.w=0;CAR.vy=0;CAR.th=CAR.ph=CAR.vt=CAR.vp=0;CAR.wet=0;CAR.wetT=0;NR.t=-9;frame();bang(0,0,1);};
 /* ---- every frame while he's in it ---- */
 const drive=dt=>{const Q=CAR.on;if(!Q)return;if(!state.items[Q.key]||!objs.items.get(Q.key)){CAR.on=null;hud(false);fp.board=0;return;}if(objs.items.get(Q.key)!==Q.o){Q.o=objs.items.get(Q.key);Q.C=Q.o.userData.car;}Q.rec=state.items[Q.key];Q.t+=dt;CAR.t+=dt;CAR.hit.t+=dt;CAR.lt+=dt;
- const free=Q.ph==='drive'&&!CAR.hold/* on the grid (13zy-car-rivals) */&&!mousePanel()&&!dlg&&!ZEN.k&&!(PW.open&&PW.open()),K=c=>keys.has(c),I=free?{f:(K('KeyW')||K('ArrowUp')?1:0)-(K('KeyS')||K('ArrowDown')?1:0),s:(K('KeyA')||K('ArrowLeft')?1:0)-(K('KeyD')||K('ArrowRight')?1:0),hb:CAR.keys.has('Space')}:{f:0,s:0,hb:0,stop:1};if(CAR.wantOut){I.f=0;I.stop=1;I.hb=0;}
+ const free=Q.ph==='drive'&&!CAR.hold/* on the grid (13zy-car-rivals) */&&!mousePanel()&&!dlg&&!ZEN.k&&!(PW.open&&PW.open()),K=c=>keys.has(c),I=free?{f:(K('KeyW')||K('ArrowUp')?1:0)-(K('KeyS')||K('ArrowDown')?1:0),s:(K('KeyA')||K('ArrowLeft')?1:0)-(K('KeyD')||K('ArrowRight')?1:0),hb:CAR.keys.has('Space')}:{f:0,s:0,hb:0,stop:1};if(CAR.wantOut){I.f=0;I.stop=1;I.hb=0;}CARU.keys(dt,I);
  CAR.hb=ez(CAR.hb,I.hb||Q.ph!=='drive'?1:0,dt*12);
  if(Q.ph==='drive'){const n=Math.max(1,Math.min(6,Math.ceil(dt/.0175)));for(let i=0;i<n;i++)step(dt/n,I);
   if(CAR.wet>.5){CAR.wetT=(CAR.wetT||0)+dt;if(CAR.wetT>4.5&&CAR.good)rescue();}else{CAR.wetT=0;if(CAR.on4===4&&CAR.wet<.05&&Math.abs(CAR.th)<.35&&Math.abs(CAR.ph)<.3&&(CAR.gt=(CAR.gt||0)+dt)>.5){CAR.gt=0;const w=surfAt()-CAR.y;/* a place well away from the shore stays the one to come back to until he's far from it */const dry=waterDist(CAR.p)>3.5,G=CAR.good;if(w<.05&&(dry||!G||!G.dry||G.p.angleTo(CAR.p)*R>16))CAR.good={p:CAR.p.clone(),f:CAR.f.clone(),y:CAR.y,dry};}}
@@ -132,7 +132,7 @@ const drive=dt=>{const Q=CAR.on;if(!Q)return;if(!state.items[Q.key]||!objs.items
  const s0=fpStep;fpStep=function(dt,fw,st){if(CAR.on)return;return s0(dt,fw,st);};
  const l0=fpLook;fpLook=function(mx,my){if(!CAR.on)return l0(mx,my);const k=.0025*SET.sens/100;CAR.ly=cl(CAR.ly-mx*k,-3.1,3.1);CAR.lp=cl(CAR.lp-my*k,-.95,.8);if(Math.abs(mx)+Math.abs(my)>.5)CAR.lt=0;};}
 /* the wheel, the lights, the horn: H L are keys of the car while he's in it; Space the handbrake */
-const mine={Space:1,KeyH:1,KeyL:1,KeyR:1,KeyC:1,KeyX:1,KeyY:1,ControlLeft:1,ControlRight:1};
+const mine={Space:1,KeyH:1,KeyL:1,KeyR:1,KeyC:1,KeyX:1,KeyY:1,ControlLeft:1,ControlRight:1,ShiftLeft:1,ShiftRight:1};
 addEventListener('keydown',e=>{if(!CAR.on||!fp||!mine[e.code]||mousePanel()||/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||''))return;e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;if(e.code==='KeyX'&&CAR.go)CAR.go();CAR.keys.add(e.code);if(CAR.on.ph!=='drive')return;if(e.code==='KeyL'){CAR.light=(CAR.light+1)%3;try{sfx('click');}catch(x){}}else if(e.code==='KeyH'&&typeof carHorn==='function')carHorn(true);else if(e.code==='KeyR'&&typeof carRadio==='function')carRadio();},true);
 addEventListener('keyup',e=>{if(!CAR.keys.has(e.code))return;CAR.keys.delete(e.code);if(e.code==='KeyH'&&typeof carHorn==='function')carHorn(false);},true);addEventListener('blur',()=>CAR.keys.clear());
 {const f0=fpInteract;fpInteract=function(how){if(fp&&!dlg&&CAR.on){if(how!=='click'&&CAR.on.ph==='drive')carExit();return;}if(fp&&how!=='click'&&!dlg&&!fp.hs&&!NEED.trip&&!VIT.down){const k=carNear();if(k){carEnter(k);return;}}return f0(how);};
@@ -159,7 +159,7 @@ const camera3=dt=>{const o=CAR.on.o,first=!fp.tp,sp=Math.abs(CAR.v);if(!CAR.ck){
 const keep=()=>{const m={};for(const k in state.items){const r=state.items[k];if(isCar(r)&&!r.lot)m[k]={p:r.p,f:r.f,at:r.at,dr:r.dr||0};}return m;},back=m=>{for(const k in m){const r=state.items[k];if(!isCar(r)||r.lot||(r.dr||0)>=m[k].dr)continue;Object.assign(r,m[k]);const o=objs.items.get(k);if(o)carPose(o,r);}};
 for(const n of['undo','redo','storeCheck']){const f0={undo,redo,storeCheck}[n],f=function(){const m=keep(),r=f0.apply(this,arguments);back(m);return r;};if(n==='undo')undo=f;else if(n==='redo')redo=f;else storeCheck=f;}
 KB_ACTIONS.splice(KB_ACTIONS.findIndex(a=>a[1]==='edit'),0,['horn','walk','Car horn · Heal in the Depths',['KeyH']]);
-CAR.api={step,frame,quat,near,penAt,groundAt,dirAt,surfAt,settle,stepStill,bang,wheel:(i,o)=>dirAt(CARM.wheel[i][0],CARM.wheel[i][1],o),U,F,X,fresh(){NR.t=-9;}};
+CAR.api={step,frame,quat,near,penAt,groundAt,dirAt,surfAt,settle,stepStill,bang,drop(k){delete NR.items[k];},wheel:(i,o)=>dirAt(CARM.wheel[i][0],CARM.wheel[i][1],o),U,F,X,fresh(){NR.t=-9;}};
 /* ---- the dial ---- */
 let H=null,sig='';const ICO={l:'<svg viewBox="0 0 24 24"><path d="M11 4C4 4 3 9 3 12s1 8 8 8z" fill="#ffe9a8" stroke="#141a2b" stroke-width="2" stroke-linejoin="round"/><path d="M14 7l7-2M14 12h7M14 17l7 2" stroke="#ffd34d" stroke-width="2.4" stroke-linecap="round"/></svg>'};
 const hud=on=>{if(on&&!H){H=document.createElement('div');H.id='carHud';let t='';for(let i=0;i<=14;i++){/* 0 to 140, like the one in the car */const a=(-225+i*270/14)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),r=i%2?40:37;t+=`<path d="M${60+c*r} ${60+s*r}L${60+c*46} ${60+s*46}" stroke="#141a2b" stroke-width="${i%2?1.8:3.2}" stroke-linecap="round"/>`;}
