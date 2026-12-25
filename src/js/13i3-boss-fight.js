@@ -98,8 +98,9 @@ function bhCaught(){const S=BHST;S.pw=fp&&fp.y!=null&&!fp.inRocket?bhFeet(S.pw||
 /* ================= the super jump, and how angry he is ================= */
 const bossOn=()=>{const B=BOSS;return B.live&&B.g&&!B.gone&&!B.dead&&!B.koT&&B.mode==='fight'&&bossInRoom();};
 function bossSJ(){if(!fp||fp.swim||!bossOn()||BOSS.noSJ>0)return 0;fp.sj={t:0};return BOSS_SJ;}
-const bhTempo=()=>1-.40*(BOSS.anger||0);
-function bhPause(m){const A=BOSS.anger||0;return m.y>1.5?4.7-2.6*A+Math.random()*1.4:(2.35-1.48*A+Math.random()*(.8-.4*A))*(BOSS.noSJ>0?1.2:1);}
+const bhTempo=()=>1-.42*(BOSS.anger||0);
+/* meant to be really hard with today's things (the user's rule: better weapons, potions, stats and armour will come) */
+function bhPause(m){const A=BOSS.anger||0;return m.y>1.5?4.4-2.6*A+Math.random()*1.4:1.9-1.45*A+Math.random()*(.8-.5*A);}
 function bossFeel(dt){const B=BOSS,on=bossOn();if(B.live&&B.eyes&&B.eyes.length){const w=Math.min(1,B.eyes.filter(e=>e.shut).length/(B.eyes.length-1));B.anger=(B.anger||0)+Math.sign(w-(B.anger||0))*Math.min(Math.abs(w-(B.anger||0)),dt*.12);}else B.anger=0;
   BHST.low+=((on?1:0)-BHST.low)*Math.min(1,dt*3);if(BHST.low<.002&&!on)BHST.low=0;
   if(B.noSJ>0)B.noSJ=on?Math.max(0,B.noSJ-dt):0;bossSpring();

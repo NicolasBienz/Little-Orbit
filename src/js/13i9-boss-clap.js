@@ -6,7 +6,7 @@
 var BHC={LOCK:.34,LEAD:1.75,AHEAD:6.2,next:9,sq:0,pow:null};
 function bhClap(me,A){const B=BOSS,S=BHST;if(B.t<(S.clapT||0)&&S.clapT-B.t<20||B.hands.some(h=>h.a&&h.a.k==='clap'))return false;const up=me.y>1.5;if(Math.random()>(up?.30:.42)+.25*A)return false;const gone=bhGone();
   for(const z of up?[2,1]:[4,3,2]){const C=B.hands.filter(h=>h.z===z&&bhSafe(h,gone)&&bhGap(h.L,me)>3.5).sort((a,b)=>bhGap(a.L,me)-bhGap(b.L,me));if(C.length<2)continue;let a=C[0],b=C.slice(1).find(h=>h.mir!==a.mir)||C[1];const g=gone.slice();g[a.i]=1;if(!bhReachAll(B.hands,g,b.i))continue;
-    const ld=BHC.LEAD*bhTempo()*(up?1.1:1),Tb=BEAT.on?beatMain(BEAT.t+ld):BEAT.t+ld,/* one left and one right of where you look, so you see them both */vx=fp.f.dot(B.X),vz=fp.f.dot(B.F),yaw=Math.atan2(-vz,vx);
+    const ld=BHC.LEAD*bhTempo()*(up?1.1:1),Tb=BEAT.on?beatMain(BEAT.t+ld):BEAT.t+ld;/* not with another blow: there must always be a way out */if(B.hands.some(h=>h.a&&h.a.k!=='beat'&&h.a.Tb>Tb-.6))return false;const /* one left and one right of where you look, so you see them both */vx=fp.f.dot(B.X),vz=fp.f.dot(B.F),yaw=Math.atan2(-vz,vx);
     /* which one goes left: the nearer way for both */const o=(a.L.x-me.x)*Math.sin(yaw)+(a.L.z-me.z)*Math.cos(yaw),q=(b.L.x-me.x)*Math.sin(yaw)+(b.L.z-me.z)*Math.cos(yaw);if(o<q)[a,b]=[b,a];
     const pr={x:me.x,z:me.z,ty:up?me.y:0,yaw,done:0,up:up?1:0};[a,b].forEach((h,i)=>bhStart(h,{k:'clap',Tb,lead:Tb-BEAT.t,x:me.x,z:me.z,ty:pr.ty,dr:.12*(1-.25*A),H:0,yaw,sd:i?-1:1,pr,hold:.42*(1-.4*A),n:1,rad:bhHalf(z)*.75,len:0,up:pr.up}));
     S.clapT=B.t+(8-4.5*A)*(.8+.5*Math.random());bossSnd('wind');try{busIn('foe',()=>sample('whoosh-medium-hard',{g:.6,rate:.55}));}catch(e){}return true;}

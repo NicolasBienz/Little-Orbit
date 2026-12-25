@@ -123,7 +123,7 @@ const bhSnap=h=>({...h.L,yaw:h.yaw||0,ti:h.ti||0,ro:h.ro||0,b:h.aH[0],w:h.aH[3]}
 
 /* ================= attacks ================= */
 /* several hands together, from all of them in turn: one from the left, one from the right, one where you're heading. The angrier, the more; another round may start before the last has landed */
-function bhRound(me){const B=BOSS,S=BHST,A=B.anger||0,up=me.y>1.5,out=B.hands.reduce((n,h)=>n+(h.a&&h.a.k!=='beat'&&h.a.k!=='grab'?1:0),0),cap=up?(A>.5?2:1):2+Math.round(A*2.6);if(out>=cap)return false;bhGuard(me);if(bhClap(me,A))return true;const gone=bhGone();
+function bhRound(me){const B=BOSS,S=BHST,A=B.anger||0,up=me.y>1.5,out=B.hands.reduce((n,h)=>n+(h.a&&h.a.k!=='beat'&&h.a.k!=='grab'?1:0),0),cap=up?(A>.5?2:1):2+Math.round(A*2.6);if(out>=cap||B.hands.some(h=>h.a&&h.a.k==='clap'&&!h.a.done))return false;/* nothing else lands while two hands close on you */bhGuard(me);if(bhClap(me,A))return true;const gone=bhGone();
   const n=Math.min(cap-out,up?(Math.random()<A?2:1):2+(Math.random()<.15+A?1:0)+(Math.random()<A-.45?1:0)),L=[];
   if(!S.pack.length){S.pack=B.hands.map(h=>h.i);for(let i=S.pack.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[S.pack[i],S.pack[j]]=[S.pack[j],S.pack[i]];}}
   const big=()=>L.reduce((a,h)=>a+(h.z>3?1:0),0);
