@@ -172,7 +172,7 @@ vec3 carBump(vec3 n,float h){vec3 p=-vViewPosition,X=dFdx(p),Y=dFdy(p),a=cross(Y
 `;
 const paint=`/* what's painted on it: rgb already times how much of it covers. uC2: the second colour and what is painted (1 all above the chrome strip, 2 the picture uDc, 3 the picture and a number on the doors) */
 uniform sampler2D uDc;uniform vec4 uC2;
-float carBelt(vec3 p){float z=clamp(p.z,-1.45,.5),y=.878813+z*(-.028659+z*(-.009679+z*(.006914-z*.002444))),x=abs(p.x);return y+.30*smoothstep(.415,.52,p.z)+(.115*smoothstep(.68,.50,x))*smoothstep(-1.10,-1.24,p.z);}
+float carBelt(vec3 p){float z=clamp(p.z,-1.45,.5),y=.878813+z*(-.028659+z*(-.009679+z*(.006914-z*.002444))),x=abs(p.x);return y+.30*smoothstep(.415,.52,p.z)+(.115*smoothstep(.76,.36,x))*smoothstep(-.96,-1.36,p.z);}
 vec4 carArt(vec3 X,vec3 Y){if(uC2.w<1.5){float a=clamp((vOp.y-carBelt(vOp))/(fwidth(vOp.y)+fwidth(vOp.z)*.12+1e-5)+.5,0.,1.);return vec4(uC2.rgb*a,a);}
  vec4 c;if(vRM.z>.5){vec2 k=vec2(1./4.096,.6348/1.30);c=textureGrad(uDc,(vOp.zy-vec2(-2.10,.20))*k+vec2(0.,.3652),X.zy*k,Y.zy*k);}
  else{/* from above: along the car the way is z and how far it goes down */float s=clamp((vOp.z+.36)*4.,-1.,1.);vec2 k=vec2(1./6.144,.3652/1.24);c=textureGrad(uDc,vec2(vOp.z+s*(1.467-vOp.y)+3.10,vOp.x+.62)*k,vec2(X.z-s*X.y,X.x)*k,vec2(Y.z-s*Y.y,Y.x)*k);}
