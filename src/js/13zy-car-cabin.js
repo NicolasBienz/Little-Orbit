@@ -7,7 +7,7 @@
    carWheelMan(dt)  the driver, worked out from CAR each frame: feet on the pedals, both gloves on the wheel at ten to two (one after the other lets go and takes hold again further round), the right hand to the gear stick and back for each change,
      leaning with the bends, looking where he steers, over his shoulder in reverse.
    Another player's avatar: st.car = P, its group placed by carSeat(group, the car's Group, P). */
-var CARF={hs:1.55,roof:1.39,eng:1,hip:[.282,.44,-.27],D:null};
+var CARF={side:.282,hs:1.55,roof:1.39,eng:1,hip:[.282,.44,-.27],D:null};
 var carFig,carSeat,carMixV,carWheelMan,carHands,carKnob,carRim;
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),PI=Math.PI,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),ez=(a,b,r)=>a+(b-a)*Math.min(1,r),ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);};
@@ -24,7 +24,9 @@ carFig=(T,dt,P,st)=>{fit(T,P);hatBack(T);/* 12s6 places the head by its size: it
 {const h0=littleHeld;littleHeld=function(T,dt,st){h0(T,dt,st);const P=st.car;if(!P){if(T.carOn)off(T);return;}T.carOn=1;pose(T,P);};}
 const off=T=>{T.carOn=0;const U=T.U;if(!T.wl)U.uWl.value=0;U.uUb.value.set(0,0,0);U.uHr.value=0;if(T.swC)T.swC.k=0;if(U.uGun.value===2)U.uGun.value=0;if(T.carH)for(const h of T.carH)h.g.visible=false;if(T.carMo!=null){U.uMouth.value=T.carMo;T.carMo=null;}hatBack(T);};
 const Bi=new THREE.Matrix4(),Bq=Q(),toM=p=>{p.applyMatrix4(Bi);p.multiplyScalar(1/LITTLE.S);p.y+=.5;return p;},dirM=v=>v.applyQuaternion(Bq).normalize();
-const pose=(T,P)=>{const U=T.U,S=LITTLE.S,M=T.mov;M.updateMatrix();_m.compose(P.o,P.q,_a.set(1,1,1)).multiply(M.matrix);Bi.copy(_m).invert();Bq.copy(P.q).multiply(M.quaternion).invert();
+/* his head stays on this side of the side windows, however he's thrown about: all of him is moved over. P.open (0..1) = how far that door stands open */
+const inside=(T,P)=>{const w=under(P)*(1-Math.min(1,(P.open||0)*6));if(w<=0)return;const h=T.head;_a.set(0,.27*(T.carHs||h.scale.y),0).applyQuaternion(h.quaternion).add(h.position);if(T.carHs)_a.sub(T.carHp);_a.applyMatrix4(T.mov.matrix).applyQuaternion(P.q).add(P.o);const m=CARF.side,d=_a.x-cl(_a.x,-m,m);P.o.x-=d*w;P.hx=_a.x-d*w;};
+const pose=(T,P)=>{const U=T.U,S=LITTLE.S,M=T.mov;M.updateMatrix();inside(T,P);_m.compose(P.o,P.q,_a.set(1,1,1)).multiply(M.matrix);Bi.copy(_m).invert();Bq.copy(P.q).multiply(M.quaternion).invert();
  if(P.mouth!=null){if(T.carMo==null)T.carMo=U.uMouth.value;U.uMouth.value=P.mouth;}else if(T.carMo!=null){U.uMouth.value=T.carMo;T.carMo=null;}
  U.uWl.value=1;
  for(let li=0;li<2;li++){const F=P.feet[li],s=li?1:-1,H=LW.hip[li],N=dirM(_a.copy(F.n)),t=dirM(_b.copy(F.t));t.addScaledVector(N,-t.dot(N)).normalize();
