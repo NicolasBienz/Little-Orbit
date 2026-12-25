@@ -86,10 +86,26 @@ Slowest to fastest 1.55. Rules: what earns by itself `XPS` (12v), contracts `PW.
 | guns | damage, shots a second, rounds, reload | shots within 3%; the reload time is until you can fire again, the rounds are in a bit earlier | |
 | potions, dishes, armour | | read from the buffs themselves | |
 
+## 6. Achievements, quests, dishes, looks (second round)
+
+| what | result | fixed? |
+|---|---|---|
+| 29 achievements | each earned once in the players' version, one pop-up each; a script set the stage, the last step was the real one where it could be (see "Not checked") | "Under the sea": the Acropolis (31 m down) counts now, it wanted 34 m |
+| quests under the map | wood, eat, 5 crystals, rocket to 10 done and ticked; Champion and Red Monster ticked by calling what their defeat calls | |
+| goals and contracts | every counter they read is counted somewhere (`counters.py`, dynamic names looked up by hand) | |
+| 28 dishes | cooked and eaten: food, comfort, buff as their rows say; one cooking gives 4 plates | |
+| tool looks | 48 (axe, pickaxe, hammer, hoe, spear, hoverboard): closed before the landing, open after, a model each | |
+| Warp cruise, World scout | flight 7.25 s instead of 15; one more world | |
+| Factory skills | belt tests: the 23 that had finished all right, 0 wrong | |
+
+Tools: `ach.js` (`ACHV('id')`), `quests.js`, `dishes.js`, `looks.js`, `counters.py`, `money.js`.
+
 ## Not checked
 
-- No achievement or quest was played to its end; conditions were read and compared with what exists.
-- Not measured: Warp cruise's shorter flight (e4), one more world (e5), what the pieces of the Factory skills do together (tools/belts has its own tests), penguin pool and the other businesses beyond their income.
-- Rare dishes: their buffs run through the same numbers as the potions, not one by one.
+- Achievements whose last step was a call, not a key or click: atlmega, atxall, atxbook, bolfiesta, magfree, magfoes, magbrew (button clicked by script).
+- Bolon's zoo and park trial shifts: the bot can't feed the animals, licences were taken at the hotel and the shop.
+- Quests axe (the crafting film needs a real frame clock), drill, home, lot, house, farm, lv3, alien, world, store; the planets' own goals were not played.
+- Tool looks: models built, not looked at in the hand.
+- Penguin pool and the other businesses beyond their income. How far a throw or a shot really reaches.
 - XP marked "reckoned" comes from how long a piece of work takes, not from a test player; test players only played the first ranks.
-- How far a throw or a shot really reaches.
+- MONEY: only begun, no numbers yet (tools/lead/open/items-decor.md).
