@@ -207,8 +207,14 @@ def window_top(hole, n, rows, part=BODY):
 def chains(o):
     """a closed outline cut at its two ends (least and most z): the lower and the upper chain, both from the back to the front"""
     i, j = int(o[:, 0].argmin()), int(o[:, 0].argmax()); a = np.r_[o[i:j+1]] if i < j else np.r_[o[i:], o[:j+1]]; b = np.r_[o[j:i+1]] if j < i else np.r_[o[j:], o[:i+1]]; b = b[::-1]; return (a, b) if a[:, 1].mean() < b[:, 1].mean() else (b, a)
+def dense(D, step=.07):
+    """a closed outline's own points (its round corners stay round), long stretches divided"""
+    o = []
+    for a, b in zip(D, np.roll(D, -1, 0)):
+        if np.linalg.norm(b-a) > 1e-4: n = max(1, int(np.ceil(np.linalg.norm(b-a)/step))); o += [a+(b-a)*k/n for k in range(n)]
+    return np.array(o)
 def window_side(part, hole, n, cols, rows=5, chrome=True, rub=RUB):
-    h = along(hole, n+1, closed=True)[:-1]; P, N = sideP(h), sideN(h); O = outw(P, N, sideP(hole.mean(0)), True); band(part, 'black', P, N, O, rub, True)
+    h = dense(hole, .10); P, N = sideP(h), sideN(h); O = outw(P, N, sideP(hole.mean(0)), True); band(part, 'black', P, N, O, rub, True)
     if chrome: band(part, 'chrome~in', P, N, O, CHR, True)
     a, b = chains(along(hole, 200, closed=True)); D = rowsof(along(a, cols), along(b, cols), rows); p, nn = sideP(D), sideN(D); skin(part, 'glass', p-nn*.004, nn)
 STR = [(-.0065, 0), (-.0055, .0035), (-.002, .0062), (.002, .0062), (.0055, .0035), (.0065, 0)]
