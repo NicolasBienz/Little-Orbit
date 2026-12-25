@@ -1,8 +1,8 @@
 from start import *
-begin('store','The till',40);M='PM()[0]&&PM()[0].p';print(go(M,'store',1.4));rc();step(10)
+begin('store','The till',int((sys.argv+['40'])[1]));M='PM()[0]&&PM()[0].p';print(go(M,'store',1.4));rc();step(10)
 # reads the panel as a player would: dots = weight; change = due
 Q='''JSON.stringify((()=>{const N=BRC.on&&BRC.on.x&&BRC.on.x.cur;if(!N||N.done||!$("brcGame")||$("brcGame").hidden)return 0;return N.tst==="pack"?{g:N.gs.map((g,i)=>[i+1,g.n,g.w,N.bag.includes(i)]),n:N.name}:{due:N.pay-TLsum(),chg:N.chg,coins:[...document.querySelectorAll("#brcGame .ch button")].map(b=>+b.innerText.replace(/.*₵/s,""))};})())'''
-ev('window.TLsum=()=>+/₵(\\d+), and/.exec($("brcGame").innerText)[1];1')
+ev('window.TLsum=()=>BRC.on.x.cur.gs.reduce((a,g)=>a+g.p,0);1')
 wait=0;log=[];sh=0;last=None
 for i in range(700):
     s=st()
