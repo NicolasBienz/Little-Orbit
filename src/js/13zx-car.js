@@ -45,10 +45,10 @@ var CAR_M={paint:[0xf26410,.15,0],wing:[0xf26410,.15,0],inpaint:[0xe25a0e,.22,0]
  CARP=['body','doorL','doorR','hood','lid','wh0','wh1','wh2','wh3','steer','gear','hand','gas','brake','clutch','needle','wipL','wipR','belt'],
  CARG={f:null,on:0,wait:[],geo:new Map(),worn:new Map()};
 {const V=THREE.Vector3,M4=THREE.Matrix4;
-/* the file: one set of points, three lists of triangles (near, mid, far) */
-const get=()=>{if(CARG.on)return;CARG.on=1;ASSET.load('deco/beetle').then(b=>{ASSET.free('deco/beetle');const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);ld.parse(b,'',gl=>{const o={};gl.scene.updateMatrixWorld(true);gl.scene.traverse(m=>{if(m.isMesh)o[m.name]=m;});
-   const g=floatGeo(o.near.geometry.clone()),c=g.attributes.color,n=c.count,A=new Uint8Array(n*3);g.applyMatrix4(o.near.matrixWorld);for(let i=0;i<n;i++){A[i*3]=Math.round(c.getX(i)*255);A[i*3+1]=Math.round(c.getY(i)*255);A[i*3+2]=Math.round(c.getZ(i)*255);}
-   CARG.f={P:g.attributes.position.array,N:g.attributes.normal.array,A,I:['near','mid','far'].map(k=>o[k].geometry.index.array),parts:o.near.userData.parts,mats:o.near.userData.mats};
+/* the file: one set of points, three lists of triangles one after the other (near, mid, far) */
+const get=()=>{if(CARG.on)return;CARG.on=1;ASSET.load('deco/beetle').then(b=>{ASSET.free('deco/beetle');const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);ld.parse(b,'',gl=>{let o;gl.scene.updateMatrixWorld(true);gl.scene.traverse(m=>{if(m.isMesh)o=m;});
+   const g=floatGeo(o.geometry),c=g.attributes.color,n=c.count,A=new Uint8Array(n*3),X=g.index.array;let at=0;g.applyMatrix4(o.matrixWorld);for(let i=0;i<n;i++){A[i*3]=Math.round(c.getX(i)*255);A[i*3+1]=Math.round(c.getY(i)*255);A[i*3+2]=Math.round(c.getZ(i)*255);}
+   CARG.f={P:g.attributes.position.array,N:g.attributes.normal.array,A,I:o.userData.n.map(k=>X.subarray(at,at+=k)),parts:o.userData.parts,mats:o.userData.mats};
    CARG.wait.splice(0).forEach(f=>{try{f();}catch(e){console.error(e);}});},e=>console.error(e));}).catch(e=>{CARG.on=0;console.warn(e.message);});};
 /* parts drawn once in the file and turned over for the other side; lamps by where they are */
 const OVER={doorL:'doorR',lf0:'lf1',lr0:'lr1',si0:'si1',si2:'si3',rv0:'rv1'},LAMP={lf0:'head',lf1:'head',lr0:'tail',lr1:'tail',si0:'left',si1:'right',si2:'left',si3:'right',rv0:'rev',rv1:'rev'};
@@ -80,10 +80,11 @@ function sheet(){if(CARG.tex)return CARG.tex;const c=document.createElement('can
 /* ---- the materials of a car: solid, glass, ink, and the one that casts its shadow. Its lamps (uGl) and parts (uPM) are its own; the shaders are the same for all cars ---- */
 const HEAD=`attribute vec4 aPt;uniform mat4 uPM[${CARP.length}];
 `,TURN=`transformed=(carM*vec4(transformed,1.)).xyz;`;
-const VARS='varying vec4 vRM;varying float vGw;varying vec3 vOp,vAx,vAy,vUv3;\n';
-const lib=VARS+`float carEd=.45,carEs=.45,carMe=0.,carK=0.;
+const VARS='varying vec4 vRM;varying float vGw;varying vec3 vOp,vUv3;\n';
+/* the reflection's own piece of shader stands long before main and needs these: they go right in front of it */
+const lib0=VARS+`float carEd=.45,carEs=.45,carMe=0.,carK=0.;vec3 carSC;
 vec3 carGrey(vec3 c,float k){return mix(vec3(dot(c,vec3(.25,.60,.15))),c,k);}
-float carN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(vec4(0.,57.,113.,170.)+dot(i,vec3(1.,57.,113.)))*43758.5453),k=fract(sin(vec4(1.,58.,114.,171.)+dot(i,vec3(1.,57.,113.)))*43758.5453);h=mix(h,k,f.x);return mix(mix(h.x,h.y,f.y),mix(h.z,h.w,f.y),f.z);}
+`,lib=`float carN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=fract(sin(vec4(0.,57.,113.,170.)+dot(i,vec3(1.,57.,113.)))*43758.5453),k=fract(sin(vec4(1.,58.,114.,171.)+dot(i,vec3(1.,57.,113.)))*43758.5453);h=mix(h,k,f.x);return mix(mix(h.x,h.y,f.y),mix(h.z,h.w,f.y),f.z);}
 /* how high (metres) the fine pattern stands, and what it does to the colour */
 float carH=0.,carD=1.;
 void carPat(float k,float f){
@@ -98,18 +99,18 @@ vec3 carBump(vec3 n,float h){vec3 p=-vViewPosition,X=dFdx(p),Y=dFdy(p),a=cross(Y
 `;
 const WCS=`const vec3 carWC[4]=vec3[4](${CARM.wheel.map(([x,z])=>`vec3(${x.toFixed(3)},${CARM.r.toFixed(3)},${z.toFixed(3)})`).join()});
 `;
-function dress(m,U,T,glass){m.onBeforeCompile=sh=>{sh.uniforms.uGl=U;sh.uniforms.uPM=T;sh.vertexShader=(HEAD+'attribute vec4 aRM;'+VARS+'uniform float uGl['+GLOW.length+'];\n'+WCS+sh.vertexShader).replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nint carI=int(aPt.x+.5);mat4 carM=uPM[carI];objectNormal=mat3(carM)*objectNormal;').replace('#include <begin_vertex>','#include <begin_vertex>\n'+TURN+`vRM=aRM;vOp=position;if(carI>4&&carI<9)vOp-=carWC[carI-5];{vec3 q=(modelMatrix*vec4(transformed,1.)).xyz;vUv3=(viewMatrix*vec4(length(q)>9.?normalize(q):vec3(0.,1.,0.),0.)).xyz;}vAx=normalMatrix*(mat3(carM)*vec3(1.,0.,0.));vAy=normalMatrix*(mat3(carM)*vec3(0.,1.,0.));vGw=uGl[int(aRM.z*255.+.5)];`);
+function dress(m,U,T,glass){m.onBeforeCompile=sh=>{sh.uniforms.uGl=U;sh.uniforms.uPM=T;sh.vertexShader=(HEAD+'attribute vec4 aRM;'+VARS+'uniform float uGl['+GLOW.length+'];\n'+WCS+sh.vertexShader).replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nint carI=int(aPt.x+.5);mat4 carM=uPM[carI];objectNormal=mat3(carM)*objectNormal;').replace('#include <begin_vertex>','#include <begin_vertex>\n'+TURN+`vRM=aRM;vOp=position;if(carI>4&&carI<9)vOp-=carWC[carI-5];{vec3 q=(modelMatrix*vec4(transformed,1.)).xyz;vUv3=(viewMatrix*vec4(length(q)>9.?normalize(q):vec3(0.,1.,0.),0.)).xyz;}vGw=uGl[int(aRM.z*255.+.5)];`);
   const env=THREE.ShaderChunk.envmap_physical_pars_fragment.split('envMapIntensity');let e=env[0];for(let i=1;i<env.length;i++)e+=(/getIBLIrradiance[^}]*$/.test(e)?'carEd':'carEs')+env[i];
   /* the ground's green stays out of the chrome (and mostly out of the paint): what it mirrors from below is silver */e=e.replace(/return envMapColor\.rgb \* carEs;/,'float carU=smoothstep(-.15,.4,dot(normalize(vUv3),reflect(-viewDir,normal)));return carGrey(envMapColor.rgb,mix(mix(.4,.08,carMe),mix(.9,.6,carMe),carU))*carEs*mix(mix(1.,1.45,carMe),1.,carU);');
-  sh.fragmentShader=sh.fragmentShader.replace('void main() {',lib+'void main() {').replace('#include <envmap_physical_pars_fragment>',VARS_E+e).replace('#include <color_fragment>',`#include <color_fragment>
+  sh.fragmentShader=sh.fragmentShader.replace('void main() {',lib+'void main() {').replace('#include <envmap_physical_pars_fragment>',lib0+e).replace('#include <color_fragment>',`#include <color_fragment>
 carK=mod(floor(vRM.w*255.+.5),16.);if(carK>.5){vec3 w=fwidth(vOp);carPat(carK,max(w.x,max(w.y,w.z)));diffuseColor.rgb*=carD;}`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=vRM.x;').replace('#include <metalnessmap_fragment>',`float metalnessFactor=vRM.y;carEs=metalnessFactor>.5?1.:roughnessFactor<.3?1.05:.45;carEd=metalnessFactor>.5?.9:.45;carMe=metalnessFactor>.5?1.:0.;`)
+   /* the game's second light comes from the side away from the sun, so from below the horizon: it brightens the shaded side, but shiny paint must not mirror it as a white patch */
+   .replace('#include <lights_fragment_begin>',THREE.ShaderChunk.lights_fragment_begin.replace(/(DirectionalLight directionalLight;[\s\S]*?)(RE_Direct\([^;]*;)/,'$1carSC=material.specularColor;if(UNROLLED_LOOP_INDEX>0)material.specularColor*=.10;$2material.specularColor=carSC;'))
    .replace('#include <lights_fragment_end>','{float k=vRM.w*255.>15.5?.10:.5;irradiance=carGrey(irradiance,k);iblIrradiance=carGrey(iblIrradiance,k);}\n#include <lights_fragment_end>')
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(carK>.5)normal=carBump(normal,carH);')
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vGw;'+(glass?'diffuseColor.a=min(1.,diffuseColor.a+vGw*.12);':''));};
- m.customProgramCacheKey=()=>'car3'+(glass?'g':'');m.userData.envSet=1;m.envMapIntensity=1;return m;}
-/* the reflection's own piece of shader stands before main's helpers, so it needs these early */
-const VARS_E='';
+ m.customProgramCacheKey=()=>'car4'+(glass?'g':'');m.userData.envSet=1;m.envMapIntensity=1;return m;}
 function mats(U,T){const o=dress(new THREE.MeshStandardMaterial({vertexColors:true,map:sheet(),side:THREE.DoubleSide,shadowSide:THREE.BackSide,roughness:1,metalness:0}),U,T),g=dress(new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,roughness:1,metalness:0}),U,T,1);o.name='car_body';g.name='car_glass';g.forceSinglePass=true;
  const d=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});d.onBeforeCompile=sh=>{sh.uniforms.uPM=T;sh.vertexShader=(HEAD+sh.vertexShader).replace('#include <begin_vertex>','#include <begin_vertex>\nmat4 carM=uPM[int(aPt.x+.5)];'+TURN);};d.customProgramCacheKey=()=>'car3d';
  const k=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uW:{value:.0055},uPM:T},vertexShader:HEAD+'uniform float uW;void main(){gl_Position=projectionMatrix*modelViewMatrix*uPM[int(aPt.x+.5)]*vec4(position+normalize(normal)*uW,1.);}',fragmentShader:TOOL_INK.fragmentShader});return{o,g,d,k};}
@@ -125,6 +126,8 @@ function wear(l,kind,look){const E=whole(l)[kind];if(!E)return null;const key=l+
 const INKM=new Set(['paint','wing','tyre','chrome']);
 function ink(){if(CARG.ink)return CARG.ink;const E=whole(1).o,M=CARG.f.mats,P=E.g.attributes.position,X=E.g.index.array,W=E.W,I=[],out=i=>{const p=W[i*4];if(p<5||p>8)return INKM.has(M[W[i*4+1]]);const w=CARM.wheel[p-5];return M[W[i*4+1]]==='tyre'&&Math.hypot(P.getY(i)-CARM.r,P.getZ(i)-w[1])>.24;};for(let i=0;i<X.length;i+=3)if(out(X[i])&&out(X[i+1])&&out(X[i+2]))I.push(X[i],X[i+1],X[i+2]);
  const g=new THREE.BufferGeometry();g.setAttribute('position',P);g.setIndex(I);smoothSeamNormals(g);g.setAttribute('aPt',E.g.attributes.aPt);g.boundingSphere=E.g.boundingSphere;return CARG.ink=g;}
+/* what you bump into (itemHull, 11): the outline of the shut car between ankle and head height, worked out once */
+function hull(){if(CARG.hull)return CARG.hull;const P=whole(1).o.g.attributes.position.array,s=new Float64Array(16).fill(-1e9);let r=0;for(let i=0;i<P.length;i+=3)if(P[i+1]>.10&&P[i+1]<1.6)for(let d=0;d<16;d++)s[d]=Math.max(s[d],P[i]*HULL_D[d][0]+P[i+2]*HULL_D[d][1]);for(const x of s)r=Math.max(r,x);return CARG.hull={s,r};}
 /* one car: C.P are Groups with nothing in them, moved by C.set and whoever holds the car; turn() hands them to the shader */
 const _a=new M4(),_b=new M4(),NO=()=>{};
 const at=(q,g,o)=>{q.updateMatrix();o.copy(q.matrix);while((q=q.parent)&&q!==g){q.updateMatrix();o.premultiply(q.matrix);}return o;};
@@ -136,8 +139,8 @@ function real(g,C,look){const U={value:C.gl=new Float32Array(GLOW.length)},T={va
  const make=l=>{const o=put(wear(l,'o',L),M.o),r=[o],E=o.geometry.userData.E;o.name='car';o.castShadow=o.receiveShadow=true;o.customDepthMaterial=M.d;o.onBeforeShadow=turn;o.onBeforeRender=()=>{turn();/* the engine and what is under the bonnet only when one of them is open */o.geometry.setDrawRange(0,C.now.hood||C.now.lid?E.n:E.n0);};o.raycast=(rc,h)=>{hit.matrixWorld.copy(o.matrixWorld);const n=h.length;hit.raycast(rc,h);for(let i=n;i<h.length;i++)h[i].object=o;};
   if(l<2){const k=C.inkM||(C.inkM=put(ink(),M.k));k.userData.ink=1;r.push(k);const q=wear(l,'g',L);if(q){const m=put(q,M.g);m.name='car_glass';m.renderOrder=2;r.push(m);}}return r;};
  C.lod=l=>{if(C.l===l)return;if(C.l>=0)for(const m of D[C.l])g.remove(m);C.l=l;for(const m of D[l]||(D[l]=make(l))){g.add(m);m.matrixWorld.copy(g.matrixWorld);}};C.lod(0);
- /* which detail: by how far your eye is, looked at when it's drawn */{const q=new V(),b=new THREE.Mesh(CARG.dot||(CARG.dot=new THREE.SphereGeometry(1.9,6,4).translate(0,.7,0)),CARG.dotM||(CARG.dotM=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,depthTest:false})));b.raycast=NO;b.userData.noShadow=1;b.userData.ink=1;b.renderOrder=-9;b.onBeforeRender=(r,sc,cam)=>{if(cam!==camera)return;const d=q.setFromMatrixPosition(g.matrixWorld).distanceTo(cam.position)*(cam.fov||60)/60,n=C.l;C.lod(d<(n<1?14:12)?0:d<(n<2?42:38)?1:2);};g.add(b);C.eye=b;}
- C.real=1;}
+ /* which detail: by how far your eye is, looked at when it's drawn */{const q=new V(),b=new THREE.Mesh(CARG.dot||(CARG.dot=new THREE.SphereGeometry(1.9,6,4).translate(0,.7,0)),CARG.dotM||(CARG.dotM=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,depthTest:false})));b.raycast=NO;b.userData.noShadow=b.userData.ink=b.userData.fine=1;b.renderOrder=-9;b.onBeforeRender=(r,sc,cam)=>{if(cam!==camera||C.hold!=null)return;const d=q.setFromMatrixPosition(g.matrixWorld).distanceTo(cam.position)*(cam.fov||60)/60,n=C.l;C.lod(d<(n<1?14:12)?0:d<(n<2?42:38)?1:2);};g.add(b);C.eye=b;}
+ if(typeof HULL_D!=='undefined')g.userData.zxHull=hull();C.real=1;}
 window.carReal=(g,C,look)=>{if(CARG.f)real(g,C,look);else{CARG.wait.push(()=>{real(g,C,look);C.set(C.now);});get();}};
 const WA=new V(...CARM.wip.ax).normalize(),GEARS={n:[0,0],1:[1,1],2:[1,-1],3:[-.7,1],4:[-.7,-1],r:[1.5,-1]};
 window.carNew=function(look){const g=carStandIn(look),C=g.userData.car,s0=C.set,P=C.P;C.now={};C.gl=null;C.l=-1;
