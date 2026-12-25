@@ -1,5 +1,10 @@
 # FACTORY (Mecharis) · branch claude/items-machines · stopped 25 Dec, 14:32 UTC
 
+## FINISHED 25 Dec, 16:00 UTC: the big machines (src/js/13zx-machines.js)
+- bfab, bsmelt, bcomb, bmanu, three styles each; real strokes, clamps, cranks, robot arms, pouring metal, goods seen going through; stack light, gauges, turning light, sounds at the stroke. Films looked at for all four; footprints 5x7, 5x7, 7x7, 9x11 right, also turned.
+- Over the wish: 19-31 draws near (wished 12), 31,700-37,600 triangles near for the Assembly line and 31,700 for the Blast furnace (wished 30,000).
+- Not done here: the lead's code that reads `io`, their electricity (`PWR_USE`), the rank they open at on Mecharis (`MCF_BR`), Mecharis' own panel texts (`MCM`); the sounds were not listened to; the old ffab/fcomb are untouched.
+
 ## FINISHED (pushed)
 - Orders: the board mostly offers what you make, no ore orders after rank 1 (13r9-mecharis-career).
 - Goods lists of Loaders and smart splitters start with what you have (`facPick`).
