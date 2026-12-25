@@ -144,7 +144,7 @@ MBS.sees=B=>!!fp&&mzClear2(B.p,(B.y||0)+1.3,fp.p,(fp.y||0)+1,Math.min(B.D&&B.D.r
 MBS.toss=o=>{if(o.by&&!mzClear2(o.by.p,1.5,o.m.position.clone().normalize(),1.5,.4,.05))o.m.position.normalize().lerp(o.by.p,.9).normalize().multiplyScalar(R+1.6);TS.push({t:0,ax:new V3().randomDirection(),...o});};
 const tossTick=dt=>{for(let i=TS.length-1;i>=0;i--){const o=TS[i],p=o.m.position,u=_a.copy(p).normalize();o.t+=dt;o.v.addScaledVector(u,-(o.g||13)*dt);p.addScaledVector(o.v,dt);o.m.rotateOnWorldAxis(o.ax,dt*6);const y=p.length()-R;let end=y<o.r*.5||o.t>5||y<8&&mazePen(p.clone().normalize(),o.r*.5)>0;if(fp&&!VIT.down&&!o.hit){const h=cl(p.dot(fp.p)-R-(fp.y||0),.2,1.6);if(_b.copy(fp.p).multiplyScalar(R+(fp.y||0)+h).distanceTo(p)<o.r+.4&&mzClear2(p.clone().normalize(),y,fp.p,(fp.y||0)+h,0,.2)){o.hit=1;if(hurt(dm(o.dmg)))MZRN.shove(o.v.clone().normalize(),o.sh??1.8,o.up);end=true;}}
   if(end&&o.end){o.end(p,o);TS.splice(i,1);}else if(end){for(let k=0;k<12;k++)MZRN.bit('rock',p,.10+.16*Math.random(),null,3);MBS.puff(p,6,.5,2);snd('impact-deep-hard',p,{g:.8,rate:.8});jolt(p,.4,10);o.m.parent&&o.m.parent.remove(o.m);TS.splice(i,1);}}};
-const dm=n=>MZRD.on&&MZRN.dmg?MZRN.dmg(n):n;MBS.dm=dm;
+const dm=n=>Math.min(20,MZRD.on&&MZRN.dmg?MZRN.dmg(n):n);/* one blow never takes more than 20 (the user's rule), also in later rounds and deep down: harder through speed */MBS.dm=dm;
 /* nobody walks through them: you slide off, gently */
 MBS.apart=(p,m)=>{if(!fp||VIT.down||(fp.y||0)>2.2)return;const d=fp.p.angleTo(p)*R;if(d>=m)return;const v=_a.copy(fp.p).sub(p);v.addScaledVector(p,-v.dot(p));if(v.lengthSq()<1e-10)v.set(p.y,p.z,p.x).cross(p);v.normalize();const q=_b.copy(fp.p).addScaledVector(v,Math.min(m-d,.09)/R).normalize();if(mazePen(q,.38)<=Math.max(0,mazePen(fp.p,.38)))fp.p.copy(q);};
 /* ================= one of them ================= */
@@ -177,7 +177,7 @@ class Boss{
  fit(to,max=13,rad){const g=Math.min(max/R,this.p.angleTo(to)),ax=new V3().crossVectors(this.p,to).normalize();for(let a=g;a>.4/R;a-=.5/R){const q=this.p.clone().applyAxisAngle(ax,a).normalize();if(mazePen(q,rad||this.D.rad)<=0&&q.angleTo(this.c)*R<=this.r)return q;}return this.p.clone();}
  /* ---- doing something ---- */
  act(n,A){this.st='act';this.A=A;this.an=n;this.at=0;this.ei=0;this.hitOnce=0;this.from.set(this.P);this.last=n;A.keys=A.keys||[];}
- idle(cd){this.st='fight';this.A=null;this.cd=(cd??(this.ph?rnd(1.3,.35):rnd(1.8,.5)))+(this.mercy||0);this.mercy=0;}/* mercy: he lets you get up after a blow that landed */
+ idle(cd){this.st='fight';this.A=null;this.cd=(cd??(this.ph?rnd(1.3,.35):rnd(1.8,.5))*(this.D.pace||1))+(this.mercy||0);this.mercy=0;}/* mercy: he lets you get up after a blow that landed */
  play(dt){const A=this.A,t0=this.at,t=this.at=t0+dt*(A.rate||1)*(this.ph&&A.att?1.14:1);while(A.ev&&this.ei<A.ev.length&&A.ev[this.ei][0]<=t){A.ev[this.ei++][1]();if(this.A!==A)return this.tg;}
   let a=this.from,ta=0,out=this.tg=this.tg||new Float32Array(NP);const K=A.keys;let i=0;while(i<K.length&&K[i][0]<=t){a=K[i][1];ta=K[i][0];i++;}if(i<K.length){const k=(K[i][2]||E.s)((t-ta)/Math.max(1e-4,K[i][0]-ta)),b=K[i][1];for(let q=0;q<NP;q++)out[q]=a[q]+(b[q]-a[q])*k;}else out.set(a);
   if(A.step)for(const[s,e,v]of A.step)if(t>=s&&t<e)this.slide(_c.copy(this.h).multiplyScalar(v).clone(),dt);if(fp&&t<(A.turn??0)&&!this.blind)this.face(dt,A.tr||3);if(A.tick)A.tick(t,dt);if(this.A===A&&t>=A.T){const e=A.end;if(e)e();else this.idle();}return out;}
