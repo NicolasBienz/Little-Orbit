@@ -29,6 +29,8 @@ The user's words (24 December 2026):
 - A hand that comes at you from outside the picture shows as a golden sweep at the edge of the screen (13i9b-boss-edge): where it comes FROM, never where it lands.
 - Fought with real mouse and keys: tools/items/war/hand.py PORT seconds (hand.js decides, says for each blow how long its warning was and how long it was in the picture). December: no armour 1 eye, Knight's armour 1 to 4, Robotic armour + two potions 6 or 7 before losing; starting with one eye left it won 2 of 3.
 - Openings (13i9c-boss-opening): his blows can be parried (guard raised just before: he's dizzy 3 s), and from the fifth eye a slam or clap that just misses you sticks in the floor for 2.4 s. So skill, not only health, decides the last eyes.
+- Every blow must be one you can get away from: tools/items/war/fair.js (at full anger out if you react within .5 s, squashed at .9 s). The bigger a clapping hand, the sooner it stops following you (bhLock).
+- Fights with real mouse and keys, the player who parries half the time (hand.py 8771 900 '{"wall":300,"drink":.45,"parry":.5}'): Robotic armour, a dish, two buffs, six healing potions = 6 to 8 eyes in about 8 minutes, some wins; no armour = beaten after about 5 eyes. Without parrying 3 to 8 eyes. Keep it there.
 - No safe spot: tools/items/war/hide.js (HIDE('high'), HIDEW()). Against the outer wall his big hands have no room, so the first of a round is always a poke or a chop there.
 - At the first look the hands draw aside from his face; the clouds under his chin make room for his jaw.
 - Beaten = gone for good in that maze (`st.bossWon`); a new trip is a new maze with a new boss and a new reward.
