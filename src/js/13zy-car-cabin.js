@@ -7,15 +7,15 @@
    carWheelMan(dt)  the driver, worked out from CAR each frame: feet on the pedals, both gloves on the wheel at ten to two (one after the other lets go and takes hold again further round), the right hand to the gear stick and back for each change,
      leaning with the bends, looking where he steers, over his shoulder in reverse.
    Another player's avatar: carPack / carUnpack (end of this file) carry P over; st.car = P, its group placed by carSeat(group, the car's Group, P). */
-var CARF={side:.282,hs:1.55,hs1:1.28,roof:1.39,eng:1,hip:[.282,.44,-.27],D:null};
+var CARF={side:.282,top:1.40,hs:1.55,hs1:1.28,roof:1.39,eng:1,hip:[.282,.44,-.27],D:null};
 var carSide,carPack,carUnpack,carFig,carSeat,carMixV,carWheelMan,carHands,carKnob,carRim;
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),PI=Math.PI,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),ez=(a,b,r)=>a+(b-a)*Math.min(1,r),ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);};
 const _a=V(),_b=V(),_c=V(),_d=V(),_e=V(),_f=V(),_g=V(),_h=V(),_q=Q(),_q1=Q(),_q2=Q(),_q3=Q(),_m=new THREE.Matrix4(),_m1=new THREE.Matrix4(),_E=new THREE.Euler();
 const HIPM=()=>_h.set(LITTLE_X0,.30,-.0615).multiplyScalar(LITTLE.S);
 /* ---- where his own frame stands in the car's ---- */
-/* under the roof there's only so much room: he's pressed together to fit (his head's top is .998 above his hip), more with a hat on and when he's thrown up. hatOf: [where a hat is squashed towards, how far at most before his head would show through it, what it then still needs] */
-const HK={cap:[.37,.77,.035],beanie:[.37,.62,.045],tophat:[.565,.10,.05],straw:[.49,.55,.045]},hatOf=T=>HK[(T.cfg||TOON.cfg).hat]||null,under=P=>P.free?0:1-ss(.66,.92,Math.abs(P.hip[0])),/* the lining comes down towards the door, whose opening is lower still */roofAt=P=>(P.roof||CARF.roof)-.075*ss(.30,.55,Math.abs(P.hip[0]+.6*(P.roll||0)));
+/* under the roof there's only so much room: he's pressed together to fit (his head's top is .998 above his hip), more with a hat on and when he's thrown up. hatOf: [where a hat is squashed towards, how far at most before his head would show through it, what it then still needs, how much narrower a wide brim gets] */
+const HK={cap:[.37,.77,.035],beanie:[.37,.62,.045],tophat:[.565,.10,.05],straw:[.49,.55,.045,.62]},hatOf=T=>HK[(T.cfg||TOON.cfg).hat]||null,under=P=>P.free?0:1-ss(.66,.92,Math.abs(P.hip[0])),/* the lining comes down towards the door, whose opening is lower still */roofAt=P=>(P.roof||CARF.roof)-.075*ss(.30,.55,Math.abs(P.hip[0]+.6*(P.roll||0)));
 const fit=(T,P)=>{const w=under(P);let sy=P.sy||1;if(w>0){const h=hatOf(T),most=(roofAt(P)-(h?h[2]:.012)-(P.press||0)*.6-P.hip[1])/.998;if(sy>most)sy+=(Math.max(.74,most)-sy)*w;}P.fy=sy;};
 const place=P=>{P.q=P.q||Q();P.o=P.o||V();P.q.setFromEuler(_E.set(P.lean||0,P.yaw||0,-(P.roll||0),'YXZ'));P.o.set(...P.hip).sub(HIPM().applyQuaternion(P.q));return P;};
 carSeat=(g,o,P)=>{g.quaternion.copy(o.quaternion).multiply(P.q);g.position.copy(P.o).applyQuaternion(o.quaternion).add(o.position);};
@@ -25,7 +25,7 @@ carFig=(T,dt,P,st)=>{fit(T,P);hatBack(T);/* 12s6 places the head by its size: it
 const off=T=>{T.carOn=0;const U=T.U;if(!T.wl)U.uWl.value=0;U.uUb.value.set(0,0,0);U.uHr.value=0;if(T.swC)T.swC.k=0;if(U.uGun.value===2)U.uGun.value=0;if(T.carH)for(const h of T.carH)h.g.visible=false;if(T.carMo!=null){U.uMouth.value=T.carMo;T.carMo=null;}hatBack(T);};
 const Bi=new THREE.Matrix4(),Bq=Q(),toM=p=>{p.applyMatrix4(Bi);p.multiplyScalar(1/LITTLE.S);p.y+=.5;return p;},dirM=v=>v.applyQuaternion(Bq).normalize();
 /* his head stays on this side of the side windows, however he's thrown about: all of him is moved over. P.open (0..1) = how far that door stands open */
-const inside=(T,P)=>{const w=under(P)*(1-Math.min(1,(P.open||0)*6));if(w<=0)return;const h=T.head;_a.set(0,.27*(T.carHs||h.scale.y),0).applyQuaternion(h.quaternion).add(h.position);if(T.carHs)_a.sub(T.carHp);_a.applyMatrix4(T.mov.matrix).applyQuaternion(P.q).add(P.o);const m=CARF.side,d=_a.x-cl(_a.x,-m,m);P.o.x-=d*w;P.hx=_a.x-d*w;};
+const inside=(T,P)=>{const w=under(P)*(1-Math.min(1,(P.open||0)*6));if(w<=0)return;const h=T.head;_a.set(0,.27*(T.carHs||h.scale.y),0).applyQuaternion(h.quaternion).add(h.position);if(T.carHs)_a.sub(T.carHp);_a.applyQuaternion(P.q).add(P.o);const m=Math.min(CARF.side,.322-.33*(_a.y-1)),/* the glass leans in towards the roof */d=_a.x-cl(_a.x,-m,m);P.o.x-=d*w;P.hx=_a.x-d*w;const up=_a.y+.284*(P.fy||1)-CARF.top;P.hy=_a.y-Math.max(0,up)*w;if(up>0)P.o.y-=up*w;/* nor through the roof */};
 const pose=(T,P)=>{const U=T.U,S=LITTLE.S,M=T.mov;M.updateMatrix();inside(T,P);_m.compose(P.o,P.q,_a.set(1,1,1)).multiply(M.matrix);Bi.copy(_m).invert();Bq.copy(P.q).multiply(M.quaternion).invert();
  if(P.mouth!=null){if(T.carMo==null)T.carMo=U.uMouth.value;U.uMouth.value=P.mouth;}else if(T.carMo!=null){U.uMouth.value=T.carMo;T.carMo=null;}
  U.uWl.value=1;
@@ -44,10 +44,10 @@ const pose=(T,P)=>{const U=T.U,S=LITTLE.S,M=T.mov;M.updateMatrix();inside(T,P);_
  C.k=1;hat(T,P);};
 /* ---- the hat against the roof ---- told by how high its top would be */
 const hatH=new THREE.Box3(),hatTop=T=>{const k=T.head.children.length+'|'+(T.cfg?.hat||'')+(TOON.cfg.hat||'');if(T.carHk!==k){T.carHk=k;let y=0;T.head.updateMatrixWorld(true);_m.copy(T.head.matrixWorld).invert();T.head.traverse(o=>{if(!o.isMesh||!o.visible||!o.geometry)return;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();hatH.copy(o.geometry.boundingBox).applyMatrix4(_m1.multiplyMatrices(_m,o.matrixWorld));if(isFinite(hatH.max.y))y=Math.max(y,hatH.max.y);});T.carHt=y;}return T.carHt;};
-const hatBack=T=>{if(T.carHs){T.head.scale.y=T.carHs;T.carHs=0;T.head.position.sub(T.carHp);}};
+const hatBack=T=>{if(T.carHs){T.head.scale.y=T.carHs;T.head.scale.x=T.carHx;T.head.scale.z=T.carHz;T.carHs=0;T.head.position.sub(T.carHp);}};
 const hat=(T,P)=>{hatBack(T);const w=under(P),K=hatOf(T);if(!K||w<=0)return;const h=T.head,s0=h.scale.y,top=hatTop(T);if(top<=0)return;
- _a.set(0,1,0).applyQuaternion(h.quaternion);_b.copy(h.position).addScaledVector(_a,K[0]*s0);_c.copy(_b).applyMatrix4(_m.compose(P.o,P.q,_d.set(1,1,1)).multiply(T.mov.matrix));const room=roofAt(P)-_c.y-(P.press||0)*.5,need=(top-K[0])*s0;if(need<=room)return;
- const k=1+(cl(room/need,K[1],1)-1)*w;T.carHs=s0;h.scale.y=s0*k;(T.carHp||(T.carHp=V())).copy(_a).multiplyScalar(K[0]*s0*(1-k));h.position.add(T.carHp);};
+ _a.set(0,1,0).applyQuaternion(h.quaternion);_b.copy(h.position).addScaledVector(_a,K[0]*s0);_c.copy(_b).applyQuaternion(P.q).add(P.o);const room=roofAt(P)-_c.y-(P.press||0)*.5,need=(top-K[0])*s0;if(need<=room&&!K[3])return;
+ const k=1+(cl(room/need,K[1],1)-1)*w;T.carHs=s0;T.carHx=h.scale.x;T.carHz=h.scale.z;h.scale.y=s0*k;if(K[3]){const n=1+(K[3]-1)*w;h.scale.x*=n;h.scale.z*=n;}(T.carHp||(T.carHp=V())).copy(_a).multiplyScalar(K[0]*s0*(1-k));h.position.add(T.carHp);};
 /* ================= the driver ================= */
 const SW=CARM.sw,AX=V(...SW.ax).normalize(),LX=V(1,0,0),UPW=V(0,-AX.z,AX.y),WC=V(...SW.p),TURN=4.4;
 /* a spot on the wheel's rim, a from its top (+ towards his right), and which way the rim runs there (upwards for a hand at its side) */
