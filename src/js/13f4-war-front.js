@@ -10,7 +10,7 @@ const WZ_RQ=window.WZ_RQ=[1,2,2,3,3,4,4,5,7];window.wzOpen=i=>CREATIVE||PW.rank(
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),S=Math.sin,CS=Math.cos,TAU=Math.PI*2,_a=V(),_b=V(),_c=V(),_u=V(),_x=V(),_z=V(),_m=new THREE.Matrix4(),rnd=(a=1,b=0)=>b+Math.random()*(a-b),pick=L=>L[Math.floor(Math.random()*L.length)],snd=(...a)=>wzFoeSnd(...a);
 const F=window.wzF=()=>{const Q=PW.S('sparta');return Q.f||(Q.f={t:0,l:{},k:0});};
-window.wzPlaceLv=i=>1+i+3*(F().k||0);
+window.wzPlaceLv=i=>1+i+3*Math.min(8,F().k||0);
 window.wzMine=i=>i<F().t&&!F().l[WZR[i].id];
 const W=(P,x,z,y=0)=>wzAt(P.d,P.h,-x,z).multiplyScalar(R+y),D=(P,x,z)=>wzAt(P.d,P.h,-x,z);window.wzIn=D;
 const near=(P,q)=>wzDist(P.d,q);

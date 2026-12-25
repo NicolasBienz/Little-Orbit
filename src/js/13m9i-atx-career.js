@@ -35,6 +35,7 @@ PW.goal('atlantis',[
  {id:'hello',t:'Talk to the Commodore',s:'In the hut by the jetty',done:()=>atxS().met,pts:10},
  {id:'stuff',t:'4 seaweed and 3 shells',s:'On the beach and in the shallows. Then back to the hut',n:()=>[atxW('seaweed')[0]+atxW('seashell')[0],7],done:()=>atxS().jr,pts:20},
  {id:'see',t:'Write 2 notes',s:'Look at a fish and stay with it',n:()=>[Math.min(2,atxNoteN()),2],done:()=>atxNoteN()>=2,pts:20},
+ {id:'hull',t:'What rusts by the jetty?',s:'East of it, ten metres down',done:()=>!!(atxS().subl||atxS().sub),pts:20},
  {id:'mach',t:'Start a machine of Atlantis',s:()=>atxTipS('Ask the Commodore for a riddle'),done:()=>atxN()>0,pts:30},
  {id:'pico',t:'Who squeaks near the harbour?',s:'By the top of the great stairs',done:()=>atxS().pico,pts:20},
  {id:'bott',t:'Find a bottle on the beach',s:'Walk along the water',done:()=>atxS().tmap||PW.n('atlantis','dig')>0,pts:15},

@@ -14,6 +14,7 @@ var QUESTS=[
   {id:'home',on:()=>profile.level>=1&&!profile.newHome,done:()=>!!profile.newHome,t:'Find a new home',s:'In the rocket: the big button on its screen'},
   /* the first house, on New Home */
   {id:'pick',at:'nhome',on:()=>!!profile.newHome&&profile.level<3,done:()=>_qr('pickaxe')>0||_qr('stone')>0||_qLot()>0,t:'Make a pickaxe',s:'1 stick, 2 small rocks, 1 rope · E to craft',n:()=>[Math.min(1,_qr('sticks'))+Math.min(2,_qr('pebbles'))+Math.min(1,_qr('rope')),4]},
+  {id:'eat',at:'nhome',on:()=>!!profile.newHome&&!profile.qAte&&_qr('food')>0&&(profile.needs?.food??100)<60,done:()=>!!profile.qAte||(profile.needs?.food??100)>=60,t:'Eat something',s:'I for your bag · right click the food',end:()=>{profile.qAte=1;}},
   {id:'lot',at:'nhome',on:()=>!!profile.newHome&&(_qr('pickaxe')>0||_qLot()>0),done:()=>_qLot()>0||!!profile.qHouse,t:'Lay out a lot for your house',s:'Break boulders: 10 stone a square · B to build, Structure → Lot',n:()=>[_qr('stone'),90]},
   {id:'house',at:'nhome',on:()=>!!profile.newHome&&_qLot()>0,done:()=>!!profile.qHouse||_qHouse()>=4,t:'Build your first house',s:'B to build · walls, a door, a roof and a bed',n:()=>[_qHouse(),4],end:()=>{profile.qHouse=1;}},
   {id:'farm',at:'nhome',on:()=>!!profile.newHome&&(!!profile.qHouse||_qr('stone')>0)&&profile.level<3,done:()=>_qFarm()||_qr('food')>5,t:'Start a farm',s:'B to build, House → Farm · it brings food and ₵ by itself'},

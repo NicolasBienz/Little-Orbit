@@ -1,7 +1,7 @@
 from pd import *
 def begin(at,name,lv):
     ev('BRC.on&&BRC.stop(1);fp.tp=false;for(const i of["food","hotel","store","zoo","park"])bolM(i).st=2;BRC.close();BRC.S().lv.%s=%d;BRC.pick("%s");1'%(at,lv,at));step(3)
-    Q='JSON.stringify([...document.querySelectorAll("#brcPan .sw")].filter(e=>e.textContent.includes("%s")).map(e=>{const b=e.querySelector("button").getBoundingClientRect();return [e.innerText,b.x+b.width/2,b.y+b.height/2]})[0])'%name
+    Q='JSON.stringify([...document.querySelectorAll("#brcPan .sw")].filter(e=>e.textContent.includes("%s")).map(e=>{e.scrollIntoView({block:"nearest"});const b=e.querySelector("button").getBoundingClientRect();return [e.innerText,b.x+b.width/2,b.y+b.height/2]})[0])'%name
     q=json.loads(ev(Q));print(q)
     if 'Start' in q[0]:do([['click',q[1],q[2]]]);step(4)
     if not st().get('id'):# go there first

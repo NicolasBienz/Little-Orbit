@@ -23,7 +23,7 @@ function mnLiftTick(dt){const C=MN.cg;if(!C||!fp||flight||fp.y==null)return;cons
   /* it comes when you wait at a gate */if(!C.in&&C.at>=0&&q<4.6&&p[2]>1&&Math.abs(p[0])<2.2){const s=MN_FL.findIndex(f=>Math.abs(fp.y+f)<1.4);if(s>=0&&s!==C.at&&(C.call=(C.call||0)+dt)>.5){C.call=0;if(mnOpen(s)){C.to=s;C.wait=.3;if(Math.abs(C.y+MN_FL[s])>16)C.y=-MN_FL[s]+(C.y>-MN_FL[s]?14:-14);C.at=-1;mnSnd('props-shop-bell',{rate:.8,g:.4});}}}else C.call=0;
   const go=C.to>=0;C.gate+=((go?0:C.at>=0&&(q<6||C.in)?1:0)-C.gate>0?1:-1)*Math.min(Math.abs((go?0:C.at>=0&&(q<6||C.in)?1:0)-C.gate),dt*2.6);
   if(go){if(C.at>=0){C.wait-=dt;if(C.wait<=0&&C.gate<=.02&&(C.to<2||MN.ready[C.to])){C.at=-1;C.v=0;mnSnd('mechanical-lock-heavy',{g:.6});MNL.k=.6;}}
-    else{const D=-MN_FL[C.to]-C.y,s=Math.sign(D),a=Math.abs(D),mx=C.in?6.2:9,want=Math.min(mx,Math.sqrt(2*3.2*a)+.12);C.v+=(want-C.v)*Math.min(1,dt*(want<C.v?9:1.1));const st=Math.min(a,C.v*dt);C.y+=s*st;C.jt=(C.jt||0)+st;
+    else{const D=-MN_FL[C.to]-C.y,s=Math.sign(D),a=Math.abs(D),mx=C.in?6.2:9,want=Math.min(mx,Math.sqrt(2*3.2*a)+.12);C.v+=(want-C.v)*Math.min(1,dt*(want<C.v?9:1.1));if(C.in&&BOR.ride(C,a,dt))C.v=0;const st=Math.min(a,C.v*dt);C.y+=s*st;C.jt=(C.jt||0)+st;
       if(C.jt>1.5){C.jt=0;const g=C.in?.4:Math.max(0,.3-q*.03);if(g>0){mnSnd(Math.random()<.5?'mechanical-latch-light':'mechanical-latch-heavy',{rate:.7+.25*Math.random(),g:g*Math.min(1,C.v/4)});if(C.in)MNL.k=.35+.4*Math.random();}}
       if(C.in&&(MNL.snd-=dt)<=0){MNL.snd=1.1;mnSnd('bass-rumble-short',{rate:.8+C.v*.04,g:.35,dry:1});if(Math.random()<.4)mnSnd('lum-creak',{rate:.6+.4*Math.random(),g:.3});}
       if(typeof MC!=='undefined'&&MC.wheel)try{MC.wheel(-s*C.v);}catch(e){}

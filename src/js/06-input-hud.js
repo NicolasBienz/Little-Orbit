@@ -63,9 +63,9 @@ canvas.addEventListener('pointerdown',e=>{
   else if(tool==='roof'){if(!P)return toast('Roofs go on a lot · point at a building');drag={type:'roof',lot:P.lot,si:cl(Math.floor(P.gi),0,P.F.w-1),sj:cl(Math.floor(P.gj),0,P.F.h-1)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
   else if(tool==='floor'){if(!P)return toast('Floors go on a lot · lay one with the Lot tool');drag={type:'floor',lot:P.lot,si:cl(Math.floor(P.gi),0,P.F.w-1),sj:cl(Math.floor(P.gj),0,P.F.h-1)};drag.ci=drag.si;drag.cj=drag.sj;hoverKey='';updateHover();}
   else if(tool==='window'){if(!hover?.key)return;const{key}=hover,wd=WIN_BY[windowType];state.windows=state.windows||{};
-    if(!state.walls[key]||isFence(state.walls[key]))return toast('Windows go in a wall');const old=state.windows[key];if(old&&old.type===windowType)return toast('That window is already there');const fs=stored(windowType)>0,wp=wd.price||0;
+    if(!state.walls[key]||isFence(state.walls[key]))return toast('Windows go in a wall');const old=state.windows[key];if(old&&old.type===windowType){/* a click on one like it selects it, to stretch, copy or sell it */const x=pointer?pointer.x:innerWidth/2,y=pointer?pointer.y:innerHeight/2;setTool('pick');openPop({userData:{kind:'windows',key}},x,y);return;}const fs=stored(windowType)>0,wp=wd.price||0;
     if(!fs&&state.credits<wp)return toast(`Not enough credits · ${wd.name} costs ₵${fmt(wp)}`);
-    if((doorsOn(key)||[]).some(q=>!q.own))return toast('There is a door in the way');begin();changed();if(old)stash(old.type);let gd='';if(state.doors[key]){stash(state.doors[key].type);delete state.doors[key];gd=' · the door there is in your storage';}
+    if((doorsOn(key)||[]).some(q=>!q.own))return toast('There is a door in the way');if(winUps(state.walls[key]).length)return toast('There is a window in the way');begin();changed();if(old)stash(old.type);let gd='';if(state.doors[key]){stash(state.doors[key].type);delete state.doors[key];gd=' · the door there is in your storage';}
     state.windows[key]={type:windowType,...(WCOPY&&WCOPY.type===windowType?WCOPY.o:{})};if(fs)state.storage[windowType]--;else{state.credits-=wp;if(wp)toast(`${wd.name} fitted · ₵${fmt(wp)}`+gd,true);}if(gd&&(fs||!wp))toast(`${wd.name} fitted`+gd,true);
     wallRedraw(key);commit();renderTray();keepPlacing();}
   else if(tool==='door')doorPlace();

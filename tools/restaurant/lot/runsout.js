@@ -6,5 +6,5 @@ try{
  START({},{food:0});bag(add('f_salad',9));order();const V=RSL.V,J=V.jobs.filter(j=>j.k==='cook');ok('ordered '+J.map(j=>j.d.id),J.length>0&&J.every(j=>j.d.id==='f_salad'));
  bag(add('f_omelette',9));RUN(6);ok('takes another one: '+V.jobs.filter(j=>j.k==='cook').map(j=>j.d.id)+' · '+Ts.slice(-1),V.jobs.some(j=>j.k==='cook'&&j.d.id==='f_omelette')&&!V.jobs.some(j=>j.k==='cook'&&j.d.id==='f_salad'));
  const c0=state.credits;bag({});RUN(30);ok('nothing left: they go, money back '+(state.credits-c0),!V.jobs.some(j=>j.k==='cook')&&state.credits<c0);
- bag(sum(add('f_salad',4),add('f_fondue',4)));RSL.due=['f_salad','f_salad'];const n=KCB.keep('f_fondue'),need=PLATES.f_fondue.need.fcheese,sl=PLATES.f_salad.need.fcheese||0;ok(`fondue leaves the cheese for two salads: ${n} of ${Math.floor(profile.res.fcheese/need)}`,profile.res.fcheese-n*need>=2*sl);
+ bag(sum(add('f_salad',4),add('f_fondue',4)));RSL.due=['f_salad','f_salad'];const n=KCB.keep('f_fondue'),need=PLATES.f_fondue.need.fcheese,sl=PLATES.f_salad.need.fcheese||0;ok(`fondue leaves the cheese for two salads: ${n} of ${KCB.SET*Math.floor(profile.res.fcheese/need)}`,profile.res.fcheese-KCB.sets(n)*need>=KCB.sets(2)*sl);
 }catch(e){O.push(e.stack)}finally{toast=t0;}return O.join('\n');})()

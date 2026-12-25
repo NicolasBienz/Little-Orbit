@@ -390,7 +390,7 @@ function makeClip(SA,only){const c=SA.c,[e1,e2]=basisAt(c),loc=d=>{const q=d.clo
   for(const id of S.lots){const L=state.lots[id],src={walls:[],floors:[],items:[]};
     for(const[k,w]of Object.entries(state.walls))if(w.lot===id){src.walls.push({...w,door:state.doors[k]||null,win:state.windows?.[k]?{...state.windows[k]}:null});out.cost+=state.windows?.[k]?WIN_BY[state.windows[k].type]?.price||0:0;out.cost+=priceOf('walls',w)+(state.doors[k]?DOOR_BY[state.doors[k].type]?.price||0:0);}
     for(const f of Object.values(state.floors))if(f.lot===id){src.floors.push({...f});out.cost+=priceOf('floors',f);}
-    for(const it of Object.values(state.items))if(it.lot===id){src.items.push({...it});out.cost+=priceOf('items',it);}
+    for(const it of Object.values(state.items))if(it.lot===id){const{dt,...n}=it;/* (a car's dirt stays behind) */src.items.push(n);out.cost+=priceOf('items',it);}
     out.cost+=lotPrice(L.w,L.h);out.lots.push({xy:loc(new V3(...L.c)),a:ang(new V3(...L.ex)),w:L.w,h:L.h,...(L.hs?{hs:{...L.hs}}:{}),...(L.wt?{wt:{...L.wt}}:{}),...(L.rm?{rm:L.rm.map(m=>({...m}))}:{}),src});}
   for(const k of S.items){const it=state.items[k];const own={};for(const f of CLIP_F)if(it[f]!=null)own[f]=it[f];out.items.push({type:it.type,color:it.color,...own,xy:loc(new V3(...it.p)),a:ang(new V3(...it.f))});out.cost+=priceOf('items',it);}
   if(S.paths&&S.paths.length)out.paths=S.paths.map(({p,P,...s})=>({...s,q:pathUnpack(p).map(d=>loc(d).map(v=>+v.toFixed(3)))}));

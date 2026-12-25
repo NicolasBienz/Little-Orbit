@@ -79,7 +79,7 @@ function needTick(dt){needHud(dt);needFlies(dt);needZ(dt);if(!state||!profile)re
   if(n.cozy<NEED_LOW&&!buffOn('adrenaline')){if(!(NEED.tripIn>0))NEED.tripIn=60+60*Math.random();NEED.tripIn-=dt;
     if(NEED.tripIn<=0){const mv=WRA.hv&&WRA.hv.length()>1;if(mv&&!fp.jy&&!S&&!fp.swim&&!fp.board&&!fp.inRocket&&!fp.dive&&!fp.wr&&!fp.roll){needTrip();NEED.tripIn=0;}else NEED.tripIn=.2;}}else NEED.tripIn=0;
   /* a word the first time each one runs low (and again after it has been fine) */
-  const say={food:'You\'re hungry · hold food and click to eat · stamina comes back slowly',wash:'You smell · swim, wash or have a bath · enemies notice you from further away',rest:'You\'re tired · sleep in a bed · your stamina bar is shrinking',cozy:'You\'re uncomfortable · sit down or sleep · you\'ll start tripping over your own feet'};
+  const say={food:'You\'re hungry · right click food in your bag (I) · stamina comes back slowly',wash:'You smell · swim, wash or have a bath · enemies notice you from further away',rest:'You\'re tired · sleep in a bed · your stamina bar is shrinking',cozy:'You\'re uncomfortable · sit down or sleep · you\'ll start tripping over your own feet'};
   for(const[k]of NEED_DEF){if(n[k]<NEED_LOW&&!NEED.said[k]){NEED.said[k]=1;toast(say[k]);break;}if(n[k]>50)NEED.said[k]=0;}
   NEED.save+=dt;if(NEED.save>12){NEED.save=0;saveProfile();}}
 /* ---- on screen ---- cartoon badges with one flat colour and an ink outline, like the menu buttons */

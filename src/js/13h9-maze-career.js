@@ -37,6 +37,7 @@ Object.defineProperty(MZRN,'bright',{get:()=>1+.2*MZRN.upv('lamp'),configurable:
 {let tt=0;const t0=MZRN.tick;MZRN.tick=dt=>{t0(dt);if(!MZRD.on||!MZRD.F||(tt-=dt)>0)return;tt=.5;for(const D of MZRD.F.doors)if(!D.sn&&!D.open&&D.W&&D.k!=='move'&&D.k!=='guard'&&(D.k!=='crack'||MZRN.has('sledge'))&&D.W.o.angleTo(fp.p)*R<7&&mzLine(mzCellDir(D.c),fp.p))D.sn=1;};}
 MZRN.tease=(r,won)=>{const F=MZRD.F,s=MZRN.S(),up=r.offer&&r.offer.d===r.d,d=r.d+(up?1:0),lk=sv(IC.key),dn=PW.IC.down;
  const E=!won&&MZ.mons.find(E=>E.role==='boss'&&!E.dead&&E.hp<E.hp0);if(E)return{ic:PW.IC.medal,t:`${MZRN.GD[E.gd].n} had ${Math.max(1,Math.round(100*E.hp/E.hp0))}% left`};
+ const B=!won&&MZRN.hall()&&MZRN.hall().B;if(B&&!B.dead&&B.hp>0&&B.hp<B.max)return{ic:PW.IC.medal,t:`${B.name} had ${Math.max(1,Math.round(100*B.hp/B.max))}% left`};
  const n=F?F.doors.filter(D=>D.sn&&!D.open).length:0;if(n)return{ic:lk,t:`${n===1?'A door':n+' doors'} left shut at depth ${r.d}`};
  if(s.best>r.d)return{ic:dn,t:`Your best: depth ${s.best} · ${s.best-r.d} deeper`};
  return{ic:dn,t:d%3===0?`Depth ${d}: ${MZRN.GD[MZRN.look(d,r.ord)].n} waits`:`Depth ${d}: ${MZR_TH[MZRN.look(d,r.ord)].n}`};};

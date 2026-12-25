@@ -146,7 +146,8 @@ function bossEyes(dt){const B=BOSS,me=fp&&!fp.inRocket?fp.p.clone().multiplyScal
     e.lids[1].quaternion.setFromUnitVectors(_bY,_bA.copy(e.ez).multiplyScalar(-Math.cos(al)).addScaledVector(e.n,Math.sin(al)).normalize());}}
 function bossClouds(dt){const B=BOSS,t=B.t,C=B.cl,m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),p=new THREE.Vector3(),s=new THREE.Vector3();const n=[0,0,0];
   const go=B.dead>3?bossSm(3,7.5,B.dead):0;
-  for(const P of C.puffs){const a=P.a+P.w*t,r=P.r*(1+go*2.2),sc=P.s*(1+.05*Math.sin(t*.9+P.ph))*(1-go*.95);p.set(Math.sin(a)*r,P.h+.35*Math.sin(t*.7+P.ph)+go*4,Math.cos(a)*r);
+  /* the ones under his chin make room for his jaw: they stood in his open mouth, over his lower teeth */const jw=(B.jaw?Math.min(1,Math.max(0,B.jaw.value)):0)*(1-go),dn=P=>{if(P.h<6)return 0;if(P.r<2)return -(4+2.5*jw)*(1-go);const c=Math.cos(P.a+P.w*t);return -bossSm(-.1,.75,c)*(P.h>8.5?2.0+2.4*jw:P.h>7?.9+1.7*jw:.8*jw)*(1-go);};
+  for(const P of C.puffs){const a=P.a+P.w*t,r=P.r*(1+go*2.2),sc=P.s*(1+.05*Math.sin(t*.9+P.ph))*(1-go*.95);p.set(Math.sin(a)*r,P.h+dn(P)+.35*Math.sin(t*.7+P.ph)+go*4,Math.cos(a)*r);
     e.set(.06*Math.sin(t*.5+P.ph),a+.15*Math.sin(t*.3+P.ph),.05*Math.sin(t*.4+P.ph*1.3));q.setFromEuler(e);s.setScalar(Math.max(.001,sc));m4.compose(p,q,s);
     const I=C.im[P.v];I.b.setMatrixAt(n[P.v],m4);I.k.setMatrixAt(n[P.v],m4);n[P.v]++;}
   for(const I of C.im){I.b.instanceMatrix.needsUpdate=I.k.instanceMatrix.needsUpdate=true;}}

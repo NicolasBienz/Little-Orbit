@@ -1,8 +1,8 @@
-// how high a room is (rmHigh, 13n5f0): sh tools/items/r.sh file tools/items/lot.js, then this file → 13 lines "ok"
+// how high a room is (rmHigh, 13n5f0): sh tools/items/r.sh file tools/items/lot.js, then this file → 15 lines "ok"
 (()=>{const o=[],ok=(n,c)=>o.push((c?'ok ':'NOT ok ')+n),W=(i,j,d,l,s='wbrik')=>{state.walls[wk('tst',i,j,d,l)]={lot:'tst',i,j,d,l,style:s};},box=(a,b,c,e,l)=>{for(let i=a;i<c;i++){W(i,b,0,l);W(i,e,0,l);}for(let j=b;j<e;j++){W(a,j,1,l);W(c,j,1,l);}},N=l=>Object.values(state.floors).filter(f=>f.lot==='tst'&&f.l===l).length;
 for(const k in state.walls)if(state.walls[k].lot==='tst')delete state.walls[k];for(const k in state.floors)if(state.floors[k].lot==='tst')delete state.floors[k];delete state.lots.tst.rm;
 box(1,1,5,4,0);W(3,1,1,0);W(3,2,1,0);W(3,3,1,0);autoRoof(['tst'],0);rebuild();commit();ok('two rooms, 12 tiles',N(1)===12);
-rmHigh('tst',1.5,2.5,3);ok('left one 9 m: 6 stay',N(1)===6);box(1,1,3,4,1);autoRoof(['tst'],1);ok('second storey closed: still open',N(2)===0);box(1,1,3,4,2);autoRoof(['tst'],2);ok('third storey: ceiling at 9 m',N(3)===6);
+rmHigh('tst',1.5,2.5,3);const NW=l=>Object.values(state.walls).filter(w=>w.lot==='tst'&&(w.l||0)===l).length;ok('left one 9 m: 6 stay',N(1)===6);ok('its 10 walls go up twice',NW(1)===10&&NW(2)===10);ok('ceiling at 9 m at once',N(3)===6&&N(2)===0);box(1,1,3,4,1);autoRoof(['tst'],1);ok('second storey closed: still open',N(2)===0);box(1,1,3,4,2);autoRoof(['tst'],2);ok('third storey: ceiling at 9 m',N(3)===6);
 autoRoof(['tst'],0);ok('does not come back',N(1)===6);const f={lot:'tst',i:1,j:1,l:1,style:'oak'};state.floors[fk('tst',1,1,1)]=f;rebuild();ok('a gallery tile can be laid',N(1)===7);
 rmHigh('tst',1.5,2.5,2);ok('6 m: ceiling on the second storey, gallery stays',N(2)===6&&N(1)===7);rmHigh('tst',1.5,2.5,1);ok('back to 3 m',N(1)===12&&!state.lots.tst.rm);undo();ok('undo',state.lots.tst.rm?.[0].h===2&&N(1)===7);redo();ok('redo',N(1)===12);
 rmHigh('tst',1.5,2.5,9);ok('open: nothing above',N(1)===6&&N(2)===0&&N(3)===0);ok('floors drawn',[...objs.floors.keys()].filter(k=>k.startsWith('tst')).length===Object.keys(state.floors).filter(k=>k.startsWith('tst')).length);
