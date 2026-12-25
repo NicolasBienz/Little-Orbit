@@ -22,6 +22,11 @@
 - A look at another planet after the Loader change (elsewhere `FAC_ORD` gives null, by the code nothing changes).
 - Golden pieces: leaving by rocket and back in a real flight; Creative was only tried by switching the flag in a test.
 - Lines for CLAUDE.md and tools/worlds/MAP.md about the above.
+- Found by the town's session playing by mouse to rank 3 (written 13:26 UTC, not checked against the newest version), worst first:
+  1 a Splitter put in a belt always gets "Left + ahead", also with the machine on the right · 2 nobody says bars only reach the bag through a Storage box · 3 raised view: big ore belts hide machines and take the clicks, Destroy hits the box in front of the belt
+  4 a box beside a belt's end isn't joined and nothing shows it · 5 bolts earn no more than their bars · 6 about 5 minutes of only waiting for the Steam engine and coal after the first plot · 7 build mode doesn't show a machine without electricity
+  8 B at the iron deposit jumps to the plot 111 m away, and leaving puts you there · 9 the same machine stays in hand, red · 10 four walks of 110 m in the first tasks · 11 goal "Rank n" doesn't say what gives points
+  12 the build menu covers the lower third of the plot · 13 how to cross a belt isn't shown · 14 the Sell box's opening can't be seen · 15 "Buy a second plot" has no marker
 
 ## FAULTS YOU KNOW OF
 - `sh tools/belts/reload.sh`: 7 right, 1 wrong ("it runs on, sells 0") at 14:31, after the Loader change. Not looked into: it may be a real fault (cargo not selling after a reload) or the test. Look at this first, before the next update.
