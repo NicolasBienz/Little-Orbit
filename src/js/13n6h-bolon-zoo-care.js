@@ -57,7 +57,7 @@ function dry(S,o,q){const A=o.A;for(const D of o.D)for(const s of D.O)s.mud=s.fo
 const wayTo=(S,a,ic)=>{if(BZP.act)return[];const x=S.x,G=BZP.gates[x.ks],[px,pz]=bolXZ('zoo',fp.p),i=Math.hypot(px,pz)>13.5,W=BZW.L.filter(o=>o.st==='wait'),L=[];if(!G)return L;const mine=Object.values(BZP.gates).find(g=>g!==G&&i&&Math.hypot(g.x-px,g.z-pz)<16&&bzpWhich(px,pz)===g.ks);if(mine)L.push({p:mine.inn,h:1,ic:BZIC.gate,edge:1,far:60});if(!i||mine)L.push({p:G.p,h:1.5,ic:BZIC.gate,edge:1,far:60,lb:`${W.length}`});for(const o of W)L.push({p:o.A.p.clone(),h:DIM[o.A.k].h*2*o.A.sc+.2,t:NM[o.A.k],a:o.here&&o.D?a:null,ic,r:2.6,edge:i,far:40,d:o});return L;};
 const endAll=()=>{BZP.base=null;bzpDone(true);for(const o of BZW.L){o.A.bz=null;o.A.fix=0;o.A.t=1;o.A.hpT=o.A.hyT=0;if(o.A.S)o.A.S.post=null;}BZW.L=[];for(const k of['mud','foam'])if(BZW[k])BZW[k].visible=false;for(const k in BZP.gates)if(BZP.gates[k].open)bzpSwing(BZP.gates[k],0);};
 Object.assign(BZW,{send,side,wayTo,endAll,PENS,DIM});
-BRC.def({id:'washer',at:'zoo',n:'Keeper: bath day',ic:IC.brush,lv:2,secs:190,goal:19,start(S){S.x={};BZP.base=()=>{};send(S,pick(PENS));},
+BRC.def({id:'washer',at:'zoo',n:'Keeper: bath day',ic:IC.brush,lv:2,secs:190,goal:21,start(S){S.x={};BZP.base=()=>{};send(S,pick(PENS));},
   tick(S){const x=S.x;if(BZW.L.length&&!BZW.L.every(o=>o.st==='gone'))return;BZW.L=[];send(S,pick(PENS.filter(k=>k!==x.ks)));if(!BZW.L.length)x.ks=null;},
   marks:S=>wayTo(S,'Wash',IC.brush),
   use(S,m){if(m.d&&m.d.st==='wait'&&m.d.D)wash(S,m.d);},hud(){const n=BZW.L.length;return n?`${IC.brush}<b>${BZW.L.filter(o=>o.st==='gone'||o.st==='dry').length} / ${n}</b>`:'';},

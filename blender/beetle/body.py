@@ -113,7 +113,7 @@ def gutline(z0, z1, n, off=0):
 DWO = rpoly([[.404, .974], [-.380, .956], [-.380, 1.293], [-.10, 1.288], [.045, 1.255], [.165, 1.198], [.275, 1.108], [.354, 1.012]], [.022, .045, .045, .5, .5, .5, .5, .3], 5)
 QWO = rpoly([[-.568, .952], [-1.165, .946], [-1.160, 1.025], [-1.090, 1.130], [-.99, 1.205], [-.86, 1.262], [-.70, 1.287], [-.568, 1.289]], [.045, .05, .5, .5, .5, .5, .5, .055], 5)
 def yw(z): return np.stack([z, YW(z)], -1)
-def ring(part, inner, sides, rows, lips=True, mat='paint', deep=.014, S=None):
+def ringD(inner, sides, rows):
     """inner: a closed outline; sides: [(outer line, points)...] all round, starting opposite the inner outline's first point"""
     n = sum(len(s)-1 for s in sides); O = np.concatenate([s[:-1] for s in sides]); L = [np.linalg.norm(np.diff(s, axis=0), axis=1).sum() for s in sides]; c = inner.mean(0)
     # the inner outline is met by angle at the outer corners, evenly in between
@@ -122,7 +122,8 @@ def ring(part, inner, sides, rows, lips=True, mat='paint', deep=.014, S=None):
     if np.sign(np.sum(np.angle(np.exp(1j*np.diff(ia))))) != dirn: I0 = I0[::-1]; idx = [len(I0)-1-i for i in idx]
     for k, s in enumerate(sides):
         a, b = idx[k], idx[(k+1) % len(sides)]; b = b+len(I0) if b <= a else b; J = np.round(np.linspace(a, b, len(s))).astype(int)[:-1] % len(I0); I.append(I0[J])
-    I = np.concatenate(I); I, O = np.r_[I, I[:1]], np.r_[O, O[:1]]; D = rowsof(I, O, rows); P, N = sideP(D), sideN(D); skin(part, mat, P, N, S); return P, N, I, O
+    I = np.concatenate(I); I, O = np.r_[I, I[:1]], np.r_[O, O[:1]]; return rowsof(I, O, rows), I, O
+def ring(part, inner, sides, rows, mat='paint'): D, I, O = ringD(inner, sides, rows); P, N = sideP(D), sideN(D); skin(part, mat, P, N); return P, N, I, O
 DOORS = 'doorL'
 def make_door():
     g = GAP+.004; a, b = DF-g, DR+g; z = np.linspace(a, b, 15); t = np.array([0, .10, .28, .48, .66, .82, .93, .975, 1]); lo = np.stack([z, 0*z+DB+g], 1); r = .03     # below the waist
