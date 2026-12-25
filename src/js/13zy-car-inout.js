@@ -7,7 +7,7 @@ var carGetIn,carGetOut,carScene,carSceneOn=()=>false,carSceneAt=()=>9;
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),PI=Math.PI,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);};
 const _a=V(),_b=V(),_c=V(),_d=V(),_q=new THREE.Quaternion(),_m=new THREE.Matrix4();
-let SC=null,BL=null;carSceneOn=()=>!!SC;/* how far the scene is, 0..1 */carSceneAt=()=>SC?SC.k==='in'?Math.max(0,SC.t-SC.walk)/(SC.end-SC.walk):SC.t/SC.end:9;
+let SC=null,BL=null;carSide=()=>SC?SC.sx:1;carSceneOn=()=>!!SC;/* how far the scene is, 0..1 */carSceneAt=()=>SC?SC.k==='in'?Math.max(0,SC.t-SC.walk)/(SC.end-SC.walk):SC.t/SC.end:9;
 /* a row of keys at time t, eased from each to the next */
 const trk=(K,t,o)=>{let i=0;while(i<K.length-1&&K[i+1][0]<=t)i++;const a=K[i],b=K[Math.min(i+1,K.length-1)],k=b===a?0:ss(a[0],b[0],t);for(let j=1;j<a.length;j++)o[j-1]=a[j]+(b[j]-a[j])*k;return o;};
 /* a foot: [t, x,y,z of the ball of the sole, where the toes point (yaw), toes up (pitch), how high it swings on the way here] */
@@ -57,14 +57,14 @@ const sceneIn=(dt,t)=>{const S=SC,P=S.P,sx=S.sx,T=t-S.walk;P.show=0;
  /* his body, in the left door's words */
  trk([[0,1.24,g+.42,-.60,-1.25,0,0,1],[.20,1.22,g+.41,-.58,-1.25,.12,0,.99],[.42,1.31,g+.40,-.70,-1.0,-.16,0,1.02],[.64,1.08,g+.42,-.30,.2,.05,0,1],[.82,1.05,g+.34,-.27,1.10,.28,0,.86],[.95,.78,.60,-.28,1.15,.52,0,.92],[1.07,.47,.41,-.28,1.10,.40,0,.80],[1.20,.44,.455,-.28,.95,.22,0,.92],[1.46,.292,.44,-.27,0,-.02,0,1],[1.60,.33,.44,-.27,.10,.04,.30,1],[1.82,.265,.44,-.27,0,0,-.10,.97],[1.95,.282,.44,-.27,0,-.03,0,1]],T,_h);
  P.hip[0]=_h[0]*sx;P.hip[1]=_h[1];P.hip[2]=_h[2];P.yaw=_h[3]*sx;P.lean=_h[4];P.roll=_h[5]*sx;P.sy=_h[6];
- if(sx<0&&Math.abs(P.hip[0])<.6){P.hip[0]+=.055;if(P.roll<0&&S.door<.5)P.roll*=.2;}
+ P.open=S.door;
  P.ub[0]=.25*ss(.72,.86,T)*(1-ss(1.2,1.45,T))+.10*ss(1.4,1.6,T);P.ub[1]=0;P.ub[2]=sx*-.12*ss(1.46,1.60,T)*(1-ss(1.78,1.9,T));
  trk([[0,-.35,.12],[.35,-.25,.05],[.62,.2,.1],[.82,-.45,.25],[1.1,-.2,.25],[1.36,0,.10],[1.55,.75,.15],[1.80,.55,.05],[1.86,0,-.12],[2.1,0,0]],T,_k);P.head[0]=_k[0]*sx;P.head[1]=_k[1];
- const pd=CARM.pedal,g1=[pd.gas[0],pd.gas[1]-.01,pd.gas[2]-.02,-.13,.7],l1=[.415,CARM.floor+.06,pd.clutch[2]-.14,.02,.5];
+ const pd=CARM.pedal,g1=[pd.gas[0],pd.gas[1]-.01,pd.gas[2]-.02,-.13,.7],l1=[.365,CARM.floor+.06,pd.clutch[2]-.14,.02,.5];
  const FR=[[0,...A[0]],[.30,...A[0]],[.42,...A2[0],.05],[.60,...B[0],.08],[.84,...B[0]],[1.05,1.12,g+.13,-.36,1.3,.35,.04],[1.12,1.12,g+.13,-.36,1.3,.35],[1.25,.78,.46,0,1.0,.35,.10],[1.34,.42,.46,.20,.4,.5],[1.46,...g1]],FL=[[0,...A[1]],[.34,...A[1]],[.50,...A2[1],.05],[.68,...B[1],.08],[.84,...B[1]],[1.05,1.16,g+.16,-.06,1.1,.4,.04],[1.20,1.16,g+.16,-.06,1.1,.4],[1.35,.82,.48,.05,1.1,.4,.12],[1.45,.48,.46,.22,.5,.45],[1.56,...l1]];
  /* told for the left door; at the right one his left foot does what the right one did */const iR=sx>0?0:1,iL=1-iR;foot(FR,T,P.feet[iR],sx);foot(FL,T,P.feet[iL],sx);
  /* the hands: the left pulls the handle, later pulls the door shut from inside; the right holds on to the wheel meanwhile */
- const out=o=>{onDoor(o.p,CARM.door.handle[0]+.03,CARM.door.handle[1],CARM.door.handle[2]-.02,sx);o.u.set(.2*sx,.95,.1);o.f.set(-.75*sx,.1,.65).applyAxisAngle(_d.set(0,1,0),-S.door*CARM.door.max*sx);o.v=HOOK;o.pole.set(.7*sx,-.7,-.3);},inn=o=>{onDoor(o.p,.515,.86,-.24,sx);o.u.set(0,1,.1);o.f.set(.10*sx,.1,1).applyAxisAngle(_d.set(0,1,0),-S.door*CARM.door.max*sx);o.v=EDGE;o.pole.set(.8*sx,-.5,-.4);};
+ const out=o=>{onDoor(o.p,CARM.door.handle[0]+.075,CARM.door.handle[1],CARM.door.handle[2]-.03,sx);o.u.set(.1*sx,1,.1);o.f.set(-.22*sx,.1,.97).applyAxisAngle(_d.set(0,1,0),-S.door*CARM.door.max*sx);o.v=HOOK;o.pole.set(.7*sx,-.7,-.3);},inn=o=>{onDoor(o.p,.515,.86,-.24,sx);o.u.set(0,1,.1);o.f.set(.10*sx,.1,1).applyAxisAngle(_d.set(0,1,0),-S.door*CARM.door.max*sx);o.v=EDGE;o.pole.set(.8*sx,-.5,-.4);};
  const pill=o=>{/* the edge of the roof over his head */o.p.set(.55*sx,1.335,-.10);o.u.set(0,0,1);o.f.set(-.5*sx,.8,.0);o.v=EDGE;o.pole.set(.8*sx,-.6,.2);};
  const L=[[.03,.14,out],[.52,.14,NONE],[.80,.12,pill],[1.16,.16,NONE],[1.40,.17,inn]],Rr=[[1.24,.20,wheelH(D,0)]];
  if(sx>0)L.push([1.84,.16,wheelH(D,1)]);else{L.push([1.84,.14,LAP(iL)]);Rr[0][2]=LAP(iR);}
@@ -87,9 +87,9 @@ const sceneOut=(dt,t)=>{const S=SC,P=S.P,sx=S.sx,D=carWheelMan(dt),T=t-S.slide;P
  {const k=T<.30?0:T<.56?1.05*ss(.28,.56,T):T<.66?1.05-.05*ss(.56,.66,T):T<1.30?1:Math.max(0,1-Math.pow(cl((T-1.30)/.20,0,1),1.7));if(k!==S.door)doorSet(k,sx);}
  trk([[0,.282,.44,-.27,0,-.02,0,1],[.28,.292,.44,-.27,.05,.02,.06,1],[.46,.40,.44,-.27,.35,.03,.22,1],[.78,.50,.44,-.28,1.10,.05,0,.96],[.90,.52,.42,-.28,1.12,.62,0,.84],[1.08,1.02,g+.44,-.26,1.15,.15,0,1.10],[1.18,1.08,g+.40,-.28,1.15,.02,0,.94],[1.36,1.30,g+.42,-.64,.75,.02,0,1],[1.50,1.30,g+.42,-.66,.9,-.05,0,1.01],[1.78,1.30,g+.42,-.66,1.32,0,0,1]],T,_h);
  P.hip[0]=_h[0]*sx;P.hip[1]=_h[1];P.hip[2]=_h[2];P.yaw=_h[3]*sx;P.lean=_h[4];P.roll=_h[5]*sx;P.sy=_h[6];if(S.slide&&T<0){const u=t/S.slide;P.hip[0]=.282-.509*ss(0,1,u);P.hip[1]+=.10*Math.sin(PI*u);P.roll=.25*Math.sin(PI*u);}
- if(sx<0&&T>=0&&Math.abs(P.hip[0])<.6){P.hip[0]+=.055;if(P.roll<0&&S.door<.5)P.roll*=.2;}
+ P.open=S.door;
  P.ub[0]=.10+.15*ss(.80,.90,T)*(1-ss(1.0,1.1,T))-.08*ss(1.1,1.2,T);P.ub[1]=P.ub[2]=0;trk([[0,0,0],[.2,.1,.2],[.40,.7,.1],[.8,.1,.1],[1.1,0,0],[1.3,-.6,.05],[1.55,-.35,0],[1.78,0,0]],T,_k);P.head[0]=_k[0]*sx;P.head[1]=_k[1];
- const pd=CARM.pedal,g1=[pd.gas[0],pd.gas[1]-.01,pd.gas[2]-.02,-.13,.7],l1=[.415,CARM.floor+.06,pd.clutch[2]-.14,.02,.5];
+ const pd=CARM.pedal,g1=[pd.gas[0],pd.gas[1]-.01,pd.gas[2]-.02,-.13,.7],l1=[.365,CARM.floor+.06,pd.clutch[2]-.14,.02,.5];
  foot([[0,...g1],[.50,...g1],[.60,.42,.46,.20,.4,.5],[.70,.80,.46,0,1.0,.3,.05],[.84,1.06,g,-.38,1.2,0,.05],[1.10,1.06,g,-.38,1.2,0],[1.22,...A[0],.09],[1.78,...A[0]]],T,P.feet[sx>0?0:1],sx);foot([[0,...l1],[.40,...l1],[.49,.48,.46,.22,.5,.45],[.59,.82,.48,.04,1.1,.4,.06],[.74,1.10,g,-.10,1.1,0,.05],[1.18,1.10,g,-.10,1.1,0],[1.34,...A[1],.09],[1.78,...A[1]]],T,P.feet[sx>0?1:0],sx);
  const push=o=>{onDoor(o.p,.515,.86,-.24,sx);o.u.set(0,1,.1);o.f.set(.10*sx,.1,1).applyAxisAngle(_d.set(0,1,0),-S.door*CARM.door.max*sx);o.v=HANDS.palm;o.pole.set(.8*sx,-.5,-.4);},shut=o=>{onDoor(o.p,.78,.92,-.40,sx);o.u.set(0,1,.1);o.f.set(-.8*sx,.1,.6).applyAxisAngle(_d.set(0,1,0),-S.door*CARM.door.max*sx);o.v=HANDS.palm;o.pole.set(.7*sx,-.6,-.4);};
  const key=o=>{o.p.set(.115,.845,.36);o.u.set(.3,.9,-.1);o.f.set(.15,.05,1);o.v=KEY;o.pole.set(-.6,-.8,-.2);},hb=o=>{const h=CARM.hand.p;o.p.set(h[0],h[1]+.05+.09*CAR.hb,h[2]-.20);o.u.set(0,.35,.9);o.f.set(.2,-.8,.35);o.v=HOOK;o.pole.set(-.5,-.4,-.7);};

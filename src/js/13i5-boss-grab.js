@@ -37,8 +37,8 @@ function grWay(a,b,f,r,o){const r0=Math.hypot(a.x,a.z),r1=Math.hypot(b.x,b.z),g=
 /* ---- the start ---- */
 function bossGrab(e){const B=BOSS;if(B.grab||B.dead||!fp||fp.inRocket||flight||VIT.down||B.koT)return false;const me=bhMe();if(!me)return false;const M=grMake(),p0=bhP(me.x,me.y,me.z);
   /* which hand: a middle sized one that's free, near, with nothing of him in between; not the one he stands on */
-  let h=null,bs=1e9;for(const c of B.hands){if(c.a||c.ret||c.drop||c===B.standOn||c.z<1||c.z>4)continue;const d=c.P.distanceTo(p0)+(c.z===2||c.z===3?0:9)+(bhFree(c.L.top==null?c.home:{x:c.L.x,z:c.L.z,y:c.L.top},me)?0:16)+(c.P.distanceTo(p0)<2.4?8:0);if(d<bs){bs=d;h=c;}}
-  if(!h)h=B.hands.find(c=>c!==B.standOn)||B.hands[0];
+  let h=null,bs=1e9;for(const c of B.hands){if(c.wl||c.a||c.ret||c.drop||c===B.standOn||c.z<1||c.z>4)continue;const d=c.P.distanceTo(p0)+(c.z===2||c.z===3?0:9)+(bhFree(c.L.top==null?c.home:{x:c.L.x,z:c.L.z,y:c.L.top},me)?0:16)+(c.P.distanceTo(p0)<2.4?8:0);if(d<bs){bs=d;h=c;}}
+  if(!h)h=B.hands.find(c=>c!==B.standOn&&!c.wl)||B.hands[0];
   try{if(fp.board)boardOff();if(fp.sit)sofaStand();}catch(x){}fp.roll=null;fp.emote=null;fp.flipT=null;fp.kick=null;fp.wr=null;fp.sj=null;B.fling=null;fp.vy=0;try{petDrop&&PET.carry&&petDrop();}catch(x){}
   for(const c of B.hands)if(c.a&&c.a.k!=='beat')bhHome(c);h.a=null;h.act=null;const from={P:h.P.clone(),Q:h.Q.clone(),Sc:h.Sc||h.S};h.ret={t:0,d:1e9,s:bhSnap(h)};h.held=1;
   /* where he's thrown: in front, on the side with the fewest hands in the way */
@@ -65,7 +65,7 @@ function grHand(G,t,o){const m=G.mir?1:-1,y=_rgA.set(0,0,-1).applyQuaternion(G.q
   const S=LITTLE.S,c=new THREE.Vector3(-.034*S,.29*S*Math.min(1.25,G.sy),-.05*S).applyQuaternion(G.q).add(G.p);o.p=(o.p||new THREE.Vector3()).set(GR_AX[0],GR_AX[1],GR_AX[2]*m).multiplyScalar(-GR.Sc).applyQuaternion(o.q).add(c);o.y=y;o.x=x;/* through his own eyes: it closes round him from below, not through his head */if(fp&&!fp.tp&&G.t<GR.grab+.2)o.p.addScaledVector(_rgA.set(0,1,0).applyQuaternion(G.q),-.95*(1-dvS(GR.shut,GR.grab+.2,G.t)));return o;}
 /* ---- every frame (from updateCamera) ---- */
 function grOnce(G,k,f){if(G.snd[k])return;G.snd[k]=1;try{f();}catch(e){if(!window._grE){window._grE=1;console.error('grab',e);}}}
-function grTick(dt){const B=BOSS,G=B.grab,M=GRM,h=G.h,s=dvS;const t=G.t+=dt;B.inv=9;B.atkT=Math.max(B.atkT,1.5);
+function grTick(dt){const B=BOSS,G=B.grab,M=GRM,h=G.h,s=dvS;/* the first two in full; after that the lift and the roar go by quicker, and from the sixth quicker still */const n=B.eyes.filter(e=>e.shut).length,q=n>5?2.1:n>2?1.55:1;dt*=G.t<GR.wind||G.t>GR.pop?q:G.t<GR.let?1:Math.min(q,1.25);const t=G.t+=dt;B.inv=9;B.atkT=Math.max(B.atkT,1.5);
   if(!B.live||B.g!==M.for||B.dead||B.koT||VIT.down||flight||fp.inRocket){grEnd(true);return;}
   grOnce(G,'come',()=>sample('whoosh-medium-hard',{g:.7,rate:.75}));if(t>GR.shut)grOnce(G,'shut',()=>{sample('impact-heavy-soft',{g:.8,rate:.9});sample('foley-fabric-slide',{g:.6,rate:.7});B.shake=Math.max(B.shake,.55);});if(t>GR.grab+.05)grOnce(G,'lift',()=>sample('whoosh-medium-soft',{g:.7,rate:.7}));
   if(t>GR.up+.06)grOnce(G,'roar',()=>{B.roar={t:0,d:GR.roar-GR.up+.12,k:1.15};bossSnd('roar',.95);B.shake=.75;});
