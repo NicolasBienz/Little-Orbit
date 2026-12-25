@@ -60,16 +60,14 @@ def leafline(n=1200, r=.010):
         if w: c = np.arange(-60, 61)*k[-1]/m; g = np.exp(-(c/w)**2/2); g /= g.sum(); D = np.stack([np.convolve(np.r_[D[-60:, i], D[:, i], D[:60, i]], g, 'valid') for i in (0, 1)], 1)
     return D
 LFD = leafline(); LFP = _raw(LFD)[::4]; LFq = LFD[::4]
-def onstep(P, r=.0128):
-    """which points lie on the leaves' step: no ink there"""
-    Q = np.abs(P)*[1, 0, 0]+P*[0, 1, 1]; V_ = np.roll(LFP, -1, 0)-LFP; v = Q[:, None]-LFP; u = np.clip((v*V_).sum(-1)/(V_*V_).sum(-1), 0, 1); return np.sqrt(((v-V_*u[..., None])**2).sum(-1).min(1)) < r
+LW = [-.010, .010]      # the step begins and ends so far from the outline
 def leaf(l, t, P):
     """how far the skin stands proud there: 9 mm on a leaf, a step 2 cm wide at its outline"""
     s = np.shape(l); l, t, Q = np.ravel(l), np.abs(np.ravel(t)), (np.abs(P)*[1, 0, 0]+P*[0, 1, 1]).reshape(-1, 3); h = np.zeros(len(l)); a, b = LFq, np.roll(LFq, -1, 0); A, V_ = LFP, np.roll(LFP, -1, 0)-LFP
     for i in np.array_split(np.flatnonzero((l > .01) & (l < 1.19) & (t < 1)), 1+len(l)//8000):
         if not len(i): continue
         x, y = l[i, None], t[i, None]; c = (a[:, 1] > y) != (b[:, 1] > y); k = np.where(np.abs(b[:, 1]-a[:, 1]) < 1e-12, 1, b[:, 1]-a[:, 1]); q = ((c & (x < (b[:, 0]-a[:, 0])*(y-a[:, 1])/k+a[:, 0])).sum(1) % 2)*2-1
-        v = Q[i, None]-A; u = np.clip((v*V_).sum(-1)/(V_*V_).sum(-1), 0, 1); h[i] = .0090*smooth(-.010, .010, q*np.sqrt(((v-V_*u[..., None])**2).sum(-1).min(1)))
+        v = Q[i, None]-A; u = np.clip((v*V_).sum(-1)/(V_*V_).sum(-1), 0, 1); h[i] = .0090*smooth(*LW, q*np.sqrt(((v-V_*u[..., None])**2).sum(-1).min(1)))
     return h.reshape(s)
 FR.dent = leaf
 def make_bonnet():
@@ -77,8 +75,10 @@ def make_bonnet():
     E, _ = bonnet_line(5, 38, GAP+.004); m, n1, n3 = len(E), 12, 34; l0 = E[0, 0]; B = np.r_[np.stack([np.full(n1, l0), E[0, 1]*np.arange(n1)/n1], 1), E, np.stack([np.linspace(E[-1, 0], l0, n3+2)[1:-1], np.zeros(n3)], 1)]; n = len(B)
     x = _raw(LFD)[:, 0]; N0 = len(LFD); at = lambda l, w: int(((LFD[:, 0]-l)**2+(x-w)**2).argmin()); c = [at(.100, .068), at(.055, .432), at(.135, .4655), at(1.158, .080)]; c = [c[0]]+[c[0]+(i-c[0]) % N0 for i in c[1:]]+[c[0]+N0]
     e = _raw(E[4:]); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(e, axis=0), axis=1))]; k = np.r_[mix(c[0], c[1], np.arange(n1)/n1), np.linspace(c[1], c[2], 5)[:-1], mix(c[2], c[3], d/d[-1]), np.linspace(c[3], c[4], n3+2)[1:-1]]; K = LFD[np.round(k).astype(int) % N0]
-    inn = [.55, .45]; ring_ = [inset(_raw, K, d, inn, True) for d in (-.012, -.004, .004, .012)]; D = np.array([B*(1-f)+ring_[0]*f for f in (0, .15, .40, .70)]+ring_); D = np.concatenate([D, D[:, :1]], 1); P, N = FR.P(D), FR.N(D); P[D[..., 1] == 0, 0] = 0; skin('hood|m', 'paint', P, N)
-    i = n1+m-1; h = n//2; j = np.arange(h+1); R = rowsof(ring_[3][(i+j) % n], ring_[3][(i-j) % n], 7); skin('hood|m', 'paint', FR.P(R), FR.N(R))
+    inn = [.55, .45]; ring_ = [inset(_raw, K, d, inn, True) for d in (-.012, -.004, .004, .012)]; D = np.array([B*(1-f)+ring_[0]*f for f in (0, .15, .40, .70)]+ring_); D = np.concatenate([D, D[:, :1]], 1); P, N = FR.P(D), FR.N(D); P[D[..., 1] == 0, 0] = 0; skin('hood|m', 'paint~lip', P, N)
+    i = n1+m-1; h = n//2; j = np.arange(h+1); R = rowsof(ring_[3][(i+j) % n], ring_[3][(i-j) % n], 7); skin('hood|m', 'paint~lip', FR.P(R), FR.N(R))
+    # from further away, and for the ink: the same leaves with a soft slope in place of the step, or the few points left would make dents
+    LW[:] = -.018, .060; r = inset(_raw, K, .030, inn, True); F = np.array([B, B*.5+ring_[0]*.5, ring_[0], ring_[3], r]); F = np.concatenate([F, F[:, :1]], 1); Q = FR.P(F); Q[F[..., 1] == 0, 0] = 0; skin('hood|m', 'paint~soft', Q, FR.N(F)); F = rowsof(r[(i+j) % n], r[(i-j) % n], 9); skin('hood|m', 'paint~soft', FR.P(F), FR.N(F)); LW[:] = -.010, .010
     q = slice(0, n1+m); lip('hood|m', 'paint', P[0, q], N[0, q], P[1, q], deep=.018); seal(P[0, q], N[0, q], P[1, q], w=.010, deep=.015)
     E, _ = bonnet_line(5, 46, GAP+.004); n = len(E); u = np.linspace(0, 1, n); M = np.stack([np.maximum(1.085*np.clip((u-.10)/.72, 0, 1)**.92, E[0, 0]), 0*u], 1); a = FR.raw(E[:, 0], E[:, 1]); b = FR.raw(M[:, 0], M[:, 1]); L = np.linalg.norm(a-b, axis=1)
     # its inner side: a pressed frame round the edge
