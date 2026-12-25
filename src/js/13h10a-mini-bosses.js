@@ -10,7 +10,7 @@
    - An attack: B.act(name,{T seconds, keys:[[t,pose,ease]], ev:[[t,()=>…]], tick(t,dt), turn until when he still turns after you, step:[[t0,t1,metres a second]], open:[t0,t1] when he takes half as much again, end}).
      Hitting you: B.reach(bone, rest place, radius, damage, {m, up}) while the blow is on (once an attack). MBS.wave = stones thrown up in a ring that runs outwards: jump. No signs on the floor: the body and the sound tell.
    - Being hit: hit({dmg,p,dir,kb,stun}); enough blows quickly = he staggers (poise); half health = second phase (B.ph 1).
-   - Rules (the user's): no blow through a wall, a pillar, a closed gate: MBS.sees when it lands (test tools/worlds/maze/throughwalls.js); one blow takes 20 at most (dm). Harder = `pace` (rest between attacks, less = faster) and hp in a kind's row, never bigger numbers.
+   - Rules (the user's): no blow through a wall, a pillar, a closed gate: MBS.sees when it lands (test tools/worlds/maze/throughwalls.js); one blow takes 20 at most (dm). Harder = `pace` (rest between attacks, less = faster), `quick` (speed of the attacks; the earliest blow stays at .6 s or more), `far` (how much faster he's ready again when you keep over 5 m away: guns) and hp in a kind's row, never bigger numbers.
      After a blow that landed: safe 1.3 s, mercy. Hearts at 75, 50, 25 % of his health: 13h10f. */
 var MBS=globalThis.MBS||(globalThis.MBS={});
 {
@@ -180,7 +180,7 @@ class Boss{
  /* ---- doing something ---- */
  act(n,A){this.st='act';this.A=A;this.an=n;this.at=0;this.ei=0;this.hitOnce=0;this.from.set(this.P);this.last=n;A.keys=A.keys||[];}
  idle(cd){this.st='fight';this.A=null;this.cd=(cd??(this.ph?rnd(1.3,.35):rnd(1.8,.5))*(this.D.pace||1))+(this.mercy||0);this.mercy=0;}/* mercy: he lets you get up after a blow that landed */
- play(dt){const A=this.A,t0=this.at,t=this.at=t0+dt*(A.rate||1)*(this.ph&&A.att?1.14:1);while(A.ev&&this.ei<A.ev.length&&A.ev[this.ei][0]<=t){A.ev[this.ei++][1]();if(this.A!==A)return this.tg;}
+ play(dt){const A=this.A,t0=this.at,t=this.at=t0+dt*(A.rate||1)*(A.att?(this.D.quick||1)*(this.ph?1.14:1):1);while(A.ev&&this.ei<A.ev.length&&A.ev[this.ei][0]<=t){A.ev[this.ei++][1]();if(this.A!==A)return this.tg;}
   let a=this.from,ta=0,out=this.tg=this.tg||new Float32Array(NP);const K=A.keys;let i=0;while(i<K.length&&K[i][0]<=t){a=K[i][1];ta=K[i][0];i++;}if(i<K.length){const k=(K[i][2]||E.s)((t-ta)/Math.max(1e-4,K[i][0]-ta)),b=K[i][1];for(let q=0;q<NP;q++)out[q]=a[q]+(b[q]-a[q])*k;}else out.set(a);
   if(A.step)for(const[s,e,v]of A.step)if(t>=s&&t<e)this.slide(_c.copy(this.h).multiplyScalar(v).clone(),dt);if(fp&&t<(A.turn??0)&&!this.blind)this.face(dt,A.tr||3);if(A.tick)A.tick(t,dt);if(this.A===A&&t>=A.T){const e=A.end;if(e)e();else this.idle();}return out;}
  face(dt,k){const a=this.ang(),m=k*dt;this.turn(cl(a,-m,m));return Math.abs(a);}
@@ -213,7 +213,7 @@ class Boss{
   else if(this.y>0||this.vy>0){this.vy-=dt*(this.gv||16);this.y+=this.vy*dt;if(this.y<=0){this.y=0;this.vy=0;const l=this.land;this.land=null;if(l)l();}}
   if(this.A)tg=this.play(dt);
   if(!this.A){if(this.st==='fight'){if(ign){tg=D.base(this);this.cd=Math.max(this.cd,.8);this.idleT=(this.idleT||0)+dt;if(this.idleT>3.5&&this.on&&!VIT.down){this.idleT=0;D.taunt(this);}}
-     else{this.cd-=dt;const d=this.dist(),a=this.face(dt,D.tr||2.2);if(this.cd<=0&&(a<.5||this.cd<-1.5)){D.think(this,d,a);}if(!this.A){tg=D.base(this);const w=D.walk(this,d,a)||0,z=D.side?D.side(this,d):0;if(w||z){V=_c.copy(this.h).multiplyScalar(w).addScaledVector(_x.crossVectors(this.p,this.h),z).clone();this.slide(V,dt);gait=1;}}else tg=this.play(1e-4);}}
+     else{const d=this.dist();this.cd-=dt*(d>5?this.D.far||1:1);const a=this.face(dt,D.tr||2.2);if(this.cd<=0&&(a<.5||this.cd<-1.5)){D.think(this,d,a);}if(!this.A){tg=D.base(this);const w=D.walk(this,d,a)||0,z=D.side?D.side(this,d):0;if(w||z){V=_c.copy(this.h).multiplyScalar(w).addScaledVector(_x.crossVectors(this.p,this.h),z).clone();this.slide(V,dt);gait=1;}}else tg=this.play(1e-4);}}
    else tg=D.base(this);}
   if(this.kb.lengthSq()>.02){this.go(this.kb,dt);this.kb.multiplyScalar(Math.exp(-5*dt));}
   this.v.lerp(this.mv||V||_c.set(0,0,0),1-Math.exp(-(this.mv?14:6)*dt));
