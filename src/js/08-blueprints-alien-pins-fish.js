@@ -17,7 +17,9 @@ function blueprintify(o,bp){const m=bpMat(bpProg(bp));o.traverse(x=>{if(x.isMesh
 const bpRec=(kind,key)=>kind==='doors'?state.doors[key]:state[kind]?.[key];
 function bpName(kind,rec){return kind==='walls'?(WALL_BY[rec.style]?.name||'Wall'):kind==='floors'?(FLOOR_BY[rec.style]?.name||'Floor')+' floor':kind==='doors'?DOOR_BY[rec.type]?.name:ITEM_BY[rec.type]?.name;}
 /* what blueprint is under the crosshair (walking) */
-function bpAt(maxD){const gT=Math.min(groundT()+.3,maxD);for(const h of ray.intersectObjects([groups.walls,groups.items,groups.floors],true)){if(h.distance>gT)break;let a=h.object;
+/* is anything on this world still being built? If not, there's nothing to aim at (aiming goes through everything within reach) */
+function bpAny(){for(const m of[state.items,state.walls,state.floors,state.doors])for(const k in m)if(m[k]&&m[k].bp)return true;return false;}
+function bpAt(maxD){if(!bpAny())return null;const gT=Math.min(groundT()+.3,maxD);for(const h of ray.intersectObjects([groups.walls,groups.items,groups.floors],true)){if(h.distance>gT)break;let a=h.object;
     while(a&&!a.userData.kind)a=a.parent;if(!a||a.userData.l)continue;const rec=bpRec(a.userData.kind,a.userData.key);if(rec?.bp)return{kind:a.userData.kind,key:a.userData.key,rec};
     if(a.userData.kind==='walls'){const d=state.doors[a.userData.key];if(d?.bp&&h.object.parent&&isDoorMesh(h.object))return{kind:'doors',key:a.userData.key,rec:d};}
     if(!h.object.material?.transparent)return null;}return null;}
@@ -35,10 +37,10 @@ function farRocket(){const h=ray.intersectObjects([groups.items,groups.walls,pla
   if(!a||a.userData.kind!=='items')return null;const it=state.items[a.userData.key];return it?.type==='wreck'?{k:a.userData.key,it,dist:h.distance}:null;}
 const LMB_ICON='<svg viewBox="0 0 16 22" aria-label="Left mouse button"><rect x="1" y="1" width="14" height="20" rx="7" fill="none" stroke="#dbeeff" stroke-width="1.5"/><path d="M8 1.2A6.8 6.8 0 0 0 1.2 8V9H8Z" fill="#8fd0ff"/><line x1="8" y1="1" x2="8" y2="9" stroke="#dbeeff" stroke-width="1.2"/><line x1="1" y1="9" x2="15" y2="9" stroke="#dbeeff" stroke-width="1.2"/></svg>';
 function updateBpTip(dt){bpTipT-=dt;if(bpTipT>0)return;bpTipT=.15;const el=$('bpTip');if(!fp){el.classList.remove('on');return;}
-  /* only things within reach are worth testing: a short ray skips everything else by its bounding sphere */const f0=ray.far;ray.far=6.5;try{updateBpTip0(el);}finally{ray.far=f0;}}
+  /* only things within reach are worth testing: a short ray skips everything else by its bounding sphere */const f0=ray.far;ray.far=LOTCAM.on?9:6.5;try{updateBpTip0(el);}finally{ray.far=f0;}}
 function updateBpTip0(el){
   {const fx=typeof facNear==='function'&&facNear();if(fx&&FAC.open){el.classList.remove('on');return;}if(fx){el.innerHTML=facTip(fx);el.classList.add('on');return;}}
-  {const nt=!fp.hs&&needThing();if(nt){el.innerHTML=`<b>${ITEM_BY[nt.it.type].name}</b>${tapTip(nt)}<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${NEED_USE[nt.it.type]}</span></div>`;el.classList.add('on');return;}const lt=!fp.hs&&lampThing();if(lt){el.innerHTML=`<b>${ITEM_BY[lt.it.type].name}</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${ROOM.lamps.get(lt.key).on?'Switch off':'Switch on'}</span></div>`;el.classList.add('on');return;}}
+  {const nt=!fp.hs&&needThing();if(nt){el.innerHTML=`<b>${ITEM_BY[nt.it.type].name}</b>${tapTip(nt)}<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${NEED_USE[nt.it.type]}</span></div>`;el.classList.add('on');return;}const lt=!fp.hs&&lampThing();if(lt){el.innerHTML=`<b>${ITEM_BY[lt.it.type].name}</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${(q=>/lamp|light|lantern|candle|chandelier|torch|sconce|lava|bulb/i.test(ITEM_BY[lt.it.type].name)?q?'Switch off':'Switch on':q?'Light off':'Light on')(ROOM.lamps.get(lt.key).on)}</span></div>`;el.classList.add('on');return;}}
   aimCenter();const B=bpAt(5);if(!B){
     /* the monkey: aim at him and his name shows */
     if(typeof MONKEY!=='undefined'&&MONKEY.g.visible){const near=monkeyNear(),h=near?null:ray.intersectObject(MONKEY.g,true)[0];if(near||(h&&h.distance<12)){

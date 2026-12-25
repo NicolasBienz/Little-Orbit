@@ -29,7 +29,7 @@ function landTick(dt){if(!LND.on){if(LND.dust&&LND.dust.visible){LND.U.uK.value-
   /* the first moments are yours: the drop from the window plays smoothly */
   if(LND.t<.12)return;let p=0;
   if(LND.ph==='world'){p=1-Math.exp(-LND.t/2.5);if(landWorldWork(7))LND.ph='build';gpuTick(2.5);}
-  else if(LND.ph==='build'){do{if(!LND.q.length)break;landOne();}while(left(6.5));gpuTick(2.5);p=1-LND.q.length/Math.max(1,LND.n);if(!LND.q.length){landBuilt();LND.ph='sky';LND.it=refreshMiniJob();LND.i=0;}}
+  else if(LND.ph==='build'){do{if(!LND.q.length)break;landOne();}while(left(6.5));gpuTick(2.5);p=1-LND.q.length/Math.max(1,LND.n);if(!LND.q.length&&!window.modelsPending/* models still on their way (02) */){landBuilt();LND.ph='sky';LND.it=refreshMiniJob();LND.i=0;}}
   else if(LND.ph==='sky'){let d=false;try{do{d=LND.it.next().done;LND.i++;}while(!d&&left(5));}catch(e){console.warn('landing sky',e);d=true;}p=Math.min(1,LND.i/45);gpuTick(2.5);if(d){LND.it=null;LND.ph='gpu';LND.wait=0;LND.n=0;}}
   /* all that's in view goes to the graphics card; once more when it's done, for what the world has made in the meantime */
   else if(LND.ph==='gpu'){if(LND.n<2&&!gpuLeft()){LND.n++;gpuAsk(scene,true);LND.m=Math.max(1,gpuLeft());}gpuTick(9);LND.wait+=dt;p=(LND.n>1?1:1-gpuLeft()/LND.m);if(LND.n>1&&!gpuLeft()||LND.wait>20){landHide();LND.ph='show';}}

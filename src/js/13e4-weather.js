@@ -166,7 +166,7 @@ function wxLight(){const W=WX,S=SSN.S;if(!SSN.on||!S||!W.on){if(W.lit){W.lit=0;S
   sun.color.r*=L(0);sun.color.g*=L(1);sun.color.b*=L(2);sun.intensity*=1-.62*o;const day=LIT.dayK;LIT.hemi.intensity*=1+.30*o*day+1.3*W.fk;amb.intensity*=1+.22*o+.7*W.fk;if(S.snow>.01)LIT.hemi.groundColor.lerp(WXC.b.setRGB(.62,.70,.86),S.snow*.8*k);
   if(W.fk>.01)scene.background.lerp(WXC.b.setRGB(.70,.78,1.),W.fk*.42);starMat.opacity*=1-.88*o;sunBall.material.color.copy(WXC.ball).lerp(WXC.b.copy(scene.background).multiplyScalar(1.22),Math.min(1,o*1.35));sunGlow.material.opacity=1-Math.min(1,o*1.3);
   /* mist: on autumn mornings by itself, before the sun is well up */let mi=0;if(S.gold>.05&&fp){if((W.mt=(W.mt||0)+1)%30===1)W.lh=localHour(fp.p);const h=W.lh||12;mi=wxSm((h-4)/1.4)*(1-wxSm((h-6.4)/1.8))*Math.min(1,S.gold*1.3)*.34;}W.mist=mi;
-  const f=Math.min(1,Math.max(W.fog,mi)+W.snow*.14+W.rain*.05)*k*(1-W.inn*.75);F.uShaftK.value*=1-Math.min(1,o*1.2);if(f>.004){F.uHazeK.value=Math.max(F.uHazeK.value,.004)+.060*f;F.uHazeMax.value+=(.90-F.uHazeMax.value)*Math.min(1,f*1.6);F.uHazeC.value.copy(scene.background).lerp(WXC.b.setRGB(1,1,1),.15+.10*day);}}
+  const f=Math.min(1,Math.max(W.fog,mi)+W.snow*.14+W.rain*.05)*k*(1-W.inn*.75)*(fp?1:.28)/* you still see what you build */;F.uShaftK.value*=1-Math.min(1,o*1.2);if(f>.004){F.uHazeK.value=Math.max(F.uHazeK.value,.004)+.060*f;F.uHazeMax.value+=(.90-F.uHazeMax.value)*Math.min(1,f*1.6);F.uHazeC.value.copy(scene.background).lerp(WXC.b.setRGB(1,1,1),.15+.10*day);}}
 {const l0=lightTick;lightTick=function(dt){l0(dt);try{wxLight();}catch(e){if(!window._wxLe){window._wxLe=1;console.error(e);}}};}
 /* ================= what you hear ================= */
 var WSN={};
