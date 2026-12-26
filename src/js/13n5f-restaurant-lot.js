@@ -129,7 +129,7 @@ function*survey(G,V){const F=G.F,id=G.id,RM=rmDiner(id),GL=G.lv,LS=!!state.lots[
   /* the room isn't closed: that comes first */if(!RM)miss.splice(0,miss.length,'a room with closed walls');/* nothing can be reached: it's shut in */else if(miss.filter(m=>m.startsWith('room ')).length>2)miss.splice(0,miss.length,'a door');
   V.ck={seats:seats.length,tables:TB.length,kit:!!(till&&hatch&&cook.length),sink:!!sink};Object.assign(V,{gr:G,F,seats,till,queue:Q,hatch,cook,sink,rest,door,owner,land,miss,fr:BX,room:RM});return V;}
 /* the whole place */
-rslMake=function*(id){const G=yield*grid(id);if(!G)return null;const V={id:'lot:'+here()+':'+id,lot:id,R,root:null,seats:[]};yield*survey(G,V);
+rslMake=function*(id){const G=yield*grid(id);if(!G||!state.lots[id])return null;const V={id:'lot:'+here()+':'+id,lot:id,R,root:null,seats:[]};yield*survey(G,V);
   V.R=R;const lift=(G,l,d)=>{if(!l||!G.lv[l]){const[x,z]=xz(V.F,d);return floorAt(G,x,z);}const q=lotPlaneAt(V.F,d,yl(V.F,l));return q?q.h:0;};
   /* the storey somebody stands on who isn't on his way */const at=(G,N)=>N.y==null?0:loc(G,_a.copy(N.p).normalize().multiplyScalar(R+N.y))[2];
   V.floor=(d,N)=>{const G=V.gr,w=N&&N.way,e=w&&w.length?w[Math.min(N.wi,w.length-1)][2]:null;if(N)N.stair=e&&e.length?1:0;if(e&&e.length)return slope(d,e[0],e[1]);return lift(G,e!=null?e:N?at(G,N):0,d);};

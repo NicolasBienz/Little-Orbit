@@ -23,7 +23,7 @@ const def=v=>{if(DF[v])return DF[v];const L=LK[v],w=L.w;return DF[v]={key:'mzc'+
   else if(L.h==='cap'){K.ball(0,1.10,-.015,.222,.135,.215,CO,{seg:24});K.push();K.mv(0,1.10,.17);K.rx(.2);K.ball(0,0,.06,.13,.018,.12,CO,{seg:16});K.pop();K.ball(0,1.235,-.015,.025,.016,.025,SC,{seg:7});}
   else{K.ball(0,1.09,-.02,.222,.13,.210,HA,{seg:22});K.lathe([[.206,1.07],[.222,1.085],[.216,1.13],[.206,1.14]],26,SC,{cap:0});for(const s of[1,-1])K.tube([[s*.01,1.10,-.215],[s*.06,1.02,-.26],[s*.05,.95,-.25]],[.02,.022,.006],6,SC);}
  }};};
-var MZC=globalThis.MZC=(v,k=1.05)=>{const P=new Pup(def(v%LK.length),{k,seed:v*7+3});P.v=P.v||{};P.lk=v;P.up=new V3();P.g.scale.setScalar(k);P.g.traverse(o=>{o.userData.noShadow=1;});return P;};
+MZRN.def=def;var MZC=globalThis.MZC=(v,k=1.05)=>{const P=new Pup(def(v%LK.length),{k,seed:v*7+3});P.v=P.v||{};P.lk=v;P.up=new V3();P.g.scale.setScalar(k);P.g.traverse(o=>{o.userData.noShadow=1;});return P;};
 /* stand it: p on the ball (unit), f the way it faces, y above the ground */
 const _m=new THREE.Matrix4(),_x=new V3(),_z=new V3();const plant=(P,p,f,y=0)=>{const u=_a.copy(p).normalize();_z.copy(f).addScaledVector(u,-f.dot(u)).normalize();_x.crossVectors(u,_z);P.g.quaternion.setFromRotationMatrix(_m.makeBasis(_x,u,_z));P.g.position.copy(u).multiplyScalar(R+y);};MZRN.plant=plant;
 const turnTo=(P,to,dt)=>{_z.copy(to).addScaledVector(P.p,-to.dot(P.p));if(_z.lengthSq()>1e-9)P.f.lerp(_z.normalize(),Math.min(1,dt*4)).normalize();};
