@@ -54,7 +54,7 @@ function stairPen(F,id,gi,gj,y){let pen=0;const rb=.22;
   return pen;}
 /* everything you could stand on over this spot of a lot: steps, upper floors and the tops of ceilings (heights like groundH) */
 function lotSurfaces(d){const out=[];
-  for(const[id,F]of LF){if(!insideLot(F,d,.3))continue;
+  for(const[id,F]of LF){if(!insideLot(F,d,.3)){/* the edge of a roof reaches past the lot */if(fp&&d===fp.p&&insideLot(F,d,2))roofTops(F,id,d,out);continue;}
     for(const it of itemsOf('stairs',isStair)){if(it.lot!==id||it.bp)continue;if(it.type==='spiral'){wstTops(it,d,out);continue;}const base=lotY(it),g0=lotPlaneAt(F,d,base+1.5);if(!g0||Math.abs(g0.gi-it.i-.5)>.9||Math.abs(g0.gj-it.j-.5)>.9)continue;
       /* a step counts if, at that step's own height, you're over it */
       for(const top of new Set(stairBox(it).map(b=>b[4]))){const Y=base+top,g=lotPlaneAt(F,d,Y);if(!g)continue;const dx=(g.gi-it.i-.5)*T,dz=(g.gj-it.j-.5)*T,th=(it.rot||0)*Math.PI/2,c=Math.cos(th),sn=Math.sin(th),tmp=[];
@@ -69,9 +69,9 @@ function lotSurfaces(d){const out=[];
 const storeyOf=(y,q)=>lvOf(q,y+.6);
 function fpGround(d,y=Infinity,tol=.42){let h=groundH(d);for(const it of itemsOf('stand',isStand)){if(it.lot||it.bp)continue;if(new V3(...it.p).distanceTo(d)*R<radOf(it.type)*.5)h=Math.max(h,itemTop(it));}
   for(const s of lotSurfaces(d)){const t=s.stair&&tol>0?Math.max(tol,1.25):tol;if(s.h>h&&s.h<=y+t)h=s.h;}
-  if(y<1e8){const sk=skySurface(d,y,tol);if(sk>h)h=sk;for(const fh of fillSurfaces(d))if(fh>h&&fh<=y+tol)h=fh;}return h;}
+  if(y<1e8){const sk=skySurface(d,y,Math.max(tol,.42)/* a jump up its slope: the deck still carries you */);if(sk>h)h=sk;for(const fh of fillSurfaces(d))if(fh>h&&fh<=y+tol)h=fh;}return h;}
 /* how deep you'd be inside something at d (0 = free). y = your feet: high enough and you pass over boulders */
-function fpCross(p0,p1,y){if(fillCross(p0,p1,y))return true;for(const[id,F]of LF){if(p0.dot(F.c)<=.2||p1.dot(F.c)<=.2)continue;const A=lotAt(F,p0,y),B=lotAt(F,p1,y);if(Math.min(Math.abs(A.X),Math.abs(B.X))>F.w*T/2+1||Math.min(Math.abs(A.Z),Math.abs(B.Z))>F.h*T/2+1)continue;
+function fpCross(p0,p1,y){if(fillCross(p0,p1,y)||skyCross(p0,p1,y))return true;for(const[id,F]of LF){if(p0.dot(F.c)<=.2||p1.dot(F.c)<=.2)continue;const A=lotAt(F,p0,y),B=lotAt(F,p1,y);if(Math.min(Math.abs(A.X),Math.abs(B.X))>F.w*T/2+1||Math.min(Math.abs(A.Z),Math.abs(B.Z))>F.h*T/2+1)continue;
     const a=[A.X/T+F.w/2,A.Z/T+F.h/2],b=[B.X/T+F.w/2,B.Z/T+F.h/2],ry=A.H;
     for(const[k,w]of Object.entries(state.walls)){if(w.lot!==id||w.bp)continue;const bot=LY(w.lot,w.l);if(!(ry<wallTop(w)-.16&&ry+1.65>bot+.02))continue;
       const[u0,s0]=wallLocal(w,...a),[u1,s1]=wallLocal(w,...b);if(s0*s1>0||s0===s1)continue;const tt=s0/(s0-s1),along=u0+(u1-u0)*tt;
@@ -101,10 +101,11 @@ function itemReach(it,o){const U=o?.userData;return Math.max(2.2+(it.sz>2?it.sz:
 function itemPen(key,p){const o=objs.items.get(key),it=state.items[key];if(!o||!it||HULL_NO.has(it.type)&&!o.userData.solid)return 0;/* solid: a flower bed in a planter, of brick... (13zx) */if(o.parent)o.updateMatrixWorld(true);
   _hlq.copy(p).applyMatrix4(_hlm.copy(o.matrixWorld).invert());const po=o.userData.posts;/* only these posts are in the way [x, z, radius] (a flag high up on its poles) */if(po){let m=0;for(const[x,z,r]of po){const d=Math.hypot(_hlq.x-x,_hlq.z-z)-r;if(d<.2)m=Math.max(m,.205-d);}return m;}const hr=HULL_R[it.type];if(hr){const d=Math.hypot(_hlq.x,_hlq.z)-hr;return d<.2?.205-d:0;}const H=itemHull(o,it);if(!H||H.r<.1)return 0;if(Math.hypot(_hlq.x,_hlq.z)>H.r*1.1+.3)return 0;let d=-1e9;for(let i=0;i<16;i++)d=Math.max(d,_hlq.x*HULL_D[i][0]+_hlq.z*HULL_D[i][1]-H.s[i]);return d<.2?.205-d:0;}
 function fpBlocked(d,y=-1e9){
-  {const b=bridgeAt(d);if(b!=null)return roadRail(d,y,b);}let pen=0;
+  {const b=bridgeAt(d);if(b!=null)return fp&&y===fp.y&&y<b-.5?.5/* from under or beside it you don't come up through a bridge over water or a road */:roadRail(d,y,b);}let pen=0;
   {const cp=cavePen(d,y);if(cp>0)return cp;}
   {const tp=typeof cityPen==='function'?cityPen(d):0;if(tp>0)return tp;}/* the city planet's towers */
-  {const sp=skyPen(d,y);if(sp>0)return sp;if(onSkyDeck(d,y))return 0;const fp2=fillPen(d,y);if(fp2>0)return fp2;}
+  {const sp=skyPen(d,y);if(sp>0)return sp;if(onSkyDeck(d,y))return 0;const fp2=fillPen(d,y);if(fp2>0)return fp2;
+    if(fp&&fp.jy&&y===fp.y){const s=slabPen(d,y);if(s>0&&!(slabPen(fp.p,y)>0))return s;}}
   const O=itemsNear('out',isOut,250);for(let n=0;n<O.k.length;n++){const ik=O.k[n],it=O.r[n];if(it.lot||it.bp)continue;if(MW.on&&(it.y!=null?Math.abs(it.y-y)>3:MW.inT&&y<-6))continue;/* above or below you, in the mine */
     /* things in the open block by their real outline too (12 m round them is as far as it's worth looking) */
     /* how high it is comes last: that asks for the ground under it */if(Math.abs(it.p[0]*d.x+it.p[1]*d.y+it.p[2]*d.z)<.2)continue;const dx=it.p[0]-d.x,dy=it.p[1]-d.y,dz=it.p[2]-d.z,dd=Math.sqrt(dx*dx+dy*dy+dz*dz)*R;if(dd>4.5+(it.sz>2?it.sz:0)+(it.len||0)+Math.abs(it.off||0)||ik===fp?.sit?.key||state.items[ik]!==it||y>=itemTop(it)-.3)continue;
@@ -121,7 +122,7 @@ function fpBlocked(d,y=-1e9){
   return 0;}
 /* as it is before other files add to it: 13zy-hitboxes tells by it what is a wall, a thing or a stair */var fpBlocked0=fpBlocked;
 /* slide along the planet by a tangent vector (metres), unless that pushes you deeper into something */
-function fpNudge(v){const L=v.length();if(L<1e-6)return;const ax=new V3().crossVectors(fp.p,v).normalize(),q=new THREE.Quaternion().setFromAxisAngle(ax,L/R),np=fp.p.clone().applyQuaternion(q).normalize();
+function fpNudge(v){const L=v.length();if(L<1e-6)return;/* over a sky bridge in short steps, up its slope with your feet on it */if(L>.16&&skyPaths.size&&onSkyDeck(fp.p,fp.y)){const n=Math.ceil(L/.15),q=v.clone().divideScalar(n);for(let i=0;i<n;i++){fpNudge(q);const g=skySurface(fp.p,fp.y,.42);if(g>fp.y)fp.y=g;}return;}const ax=new V3().crossVectors(fp.p,v).normalize(),q=new THREE.Quaternion().setFromAxisAngle(ax,L/R),np=fp.p.clone().applyQuaternion(q).normalize();
   if(fpBlocked(np,fp.y)>fpBlocked(fp.p,fp.y)+1e-4||fpCross(fp.p,np,fp.y))return;fp.p.copy(np);fp.f.applyQuaternion(q);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();}
 function fpLook(mx,my){if(fp.hs)return;const k=.0025*SET.sens/100;fp.f.applyAxisAngle(fp.p,-mx*k).normalize();fp.pitch=Math.max(-1.3,Math.min(1.3,fp.pitch-my*k));
   /* sitting in first person you can look round the half the sofa faces, no further (90° either side) */
@@ -130,7 +131,11 @@ function fpLook(mx,my){if(fp.hs)return;const k=.0025*SET.sens/100;fp.f.applyAxis
 function sitLookYaw(){const f=fp.sit.f,l=fp.f.clone().addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();return Math.atan2(new V3().crossVectors(f,l).dot(fp.p),f.dot(l));}
 /* how much faster than a gentle breaststroke you swim: Shift kicks harder (it takes stamina); in Atlantis everyone is quicker, it's a big place */
 function swimV(){return(ATL.on?1.75:1)*((keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK()?(NEED.run=true,1.75):1);}
-function fpStep(dt,fw,st){if(fp.wr||NEED.trip)return;if(fp.sit){if((fw||st)&&!((NEED.use?.t??9)<.6&&(fp.sit.bed||fp.sit.bath)))sofaUp();return;}if((!fw&&!st)||fp.inRocket||fp.dive||scope||flight||dlg||!$('inv').hidden||!$('diary').hidden)return;const sp=(fp.board?BOARD.SPEED*(skillHas('x4')?SKX.board:1):fp.swim?1.7*swimV()*(skillHas('e1')?SKX.swim:1)*Math.max(.3,Math.cos(fp.pitch)):(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK()?(NEED.run=true,6*(skillHas('e2')?SKX.run:1)):3)*(fp.board?1:buffMul('speed'))*dt,up=fp.p,right=new V3().crossVectors(fp.f,up).normalize();
+function fpStep(dt,fw,st){if(fp.wr||NEED.trip)return;if(fp.sit){if((fw||st)&&!((NEED.use?.t??9)<.6&&(fp.sit.bed||fp.sit.bath)))sofaUp();return;}if((!fw&&!st)||fp.inRocket||fp.dive||scope||flight||dlg||!$('inv').hidden||!$('diary').hidden)return;const sp=(fp.board?BOARD.SPEED*(skillHas('x4')?SKX.board:1):fp.swim?1.7*swimV()*(skillHas('e1')?SKX.swim:1)*Math.max(.3,Math.cos(fp.pitch)):(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK()?(NEED.run=true,6*(skillHas('e2')?SKX.run:1)):3)*(fp.board?1:buffMul('speed'))*dt;
+  /* fast up a steep sky bridge: in short steps, his feet follow each one */if(sp>.16&&skyPaths.size&&!fp.jy&&onSkyDeck(fp.p,fp.y)){const n=Math.ceil(sp/.15),q=dt/n;for(let i=0;i<n&&fp;i++){fpStep1(sp/n,fw,st,q);const g=skySurface(fp.p,fp.y,fp.board?.6:.42);if(g+(fp.board?.15:0)>fp.y)fp.y=g+(fp.board?.15:0);}return;}
+  fpStep1(sp,fw,st,dt);}
+/* one step of sp metres */
+function fpStep1(sp,fw,st,dt){const up=fp.p,right=new V3().crossVectors(fp.f,up).normalize();
   const mv=new V3().addScaledVector(fp.f,fw).addScaledVector(right,st).normalize().multiplyScalar(sp);
   const tryMove=m=>{if(m.lengthSq()<1e-10)return false;const q=new THREE.Quaternion().setFromAxisAngle(new V3().crossVectors(fp.p,m).normalize(),m.length()/R),np=fp.p.clone().applyQuaternion(q).normalize();
     if(fpCross(fp.p,np,fp.y))return false;
