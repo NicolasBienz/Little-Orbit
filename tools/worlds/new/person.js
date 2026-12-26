@@ -13,7 +13,7 @@ const D=d=>wzDist(d,fp.p);
 /* walk to a place; round what's in the way as people do: a step aside, a jump */
 const walk=(d,dt,near=1.4)=>{const q=D(d);if(q<near){stop();return true;}const a=face(d.clone().multiplyScalar(R+1.6),dt,6);let kw=a<.9,ks=false;key('Shift',a<.5&&q>5);const v=M.lp?D(M.lp):1;M.lp=fp.p.clone();if(M.keys.w&&v<(fp.swim?.35:1.2)*dt)M.jam=(M.jam||0)+dt;else M.jam=Math.max(0,(M.jam||0)-dt*.6);const sd=M.side>M.t;if(M.jam>.6&&!sd){M.nj=M.t-(M.side||0)<4?(M.nj||0)+1:0;M.side=M.t+1.1+.5*Math.min(4,M.nj);if(!M.nj||M.nj%2===0)M.sd=rnd()<.5?'a':'d';if(once('jump',1.5))at(.05,['tap',' ']);}if(sd){kw=M.side-M.t<.35;ks=M.side-M.t>.8;}key('s',ks);key('w',kw&&!ks);key('a',sd&&M.sd==='a');key('d',sd&&M.sd==='d');if(M.jam>9){M.jam=0;L('STUCK');M.skip&&M.skip();M.out.push(['pic']);}return false;};
 const have1=n=>Object.entries(n).every(([k,v])=>(profile.res[k]||0)>=v),rec=id=>RECIPES.find(r=>r.id===id);M.k={ko:0};M.done={};
-const WANT=()=>{const r=profile.res,W=['axe','pickaxe','cbat','gloves','ksword','mace','katana','claymore'];return W.find(id=>!(r[id]>0));};
+const WANT=()=>{const r=profile.res,W=['axe','pickaxe','cbat','gloves','ksword','mace','katana','claymore'];return W.find(id=>!(r[id]>0)&&!(profile.clOn&&profile.clOn.hid[id]));};
 /* what's missing for it, ropes taken apart */
 const lack=id=>{const n={...rec(id).need},r=profile.res,o={};if(n.rope){const m=n.rope-(r.rope||0);if(m>0)n.leaves=(n.leaves||0)+m*3;delete n.rope;}for(const k in n)if((r[k]||0)<n[k])o[k]=n[k]-(r[k]||0);return o;};
 const SRC={sticks:['stick'],pebbles:['pebble'],leaves:['pine'],wood:['pine'],stone:['boulder']},bad={};
