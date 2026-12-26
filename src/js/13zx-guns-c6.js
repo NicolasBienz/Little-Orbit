@@ -10,7 +10,7 @@ const RB=(t,s=1,h='palm')=>[[0,G,TR],[t-.14,G,G],[t-.02,'bolt',h],[t+.48/s,'bolt
 
 /* ===== 1. the wooden hunting rifle ===== */
 {const r=[0,.068,.086],b=.092,top=[.015,.022,-.01,12,8,26];
-GC.T.wood={n:'Hunter',cls:'sniper',need:{iron:20,wood:12},price:9800,rank:2,dmg:14,rate:.8,auto:0,mag:5,ammo:'rifle',load:'one',reach:[110,220],pierce:1,spread:{hip:6,aim:.05,move:1.4},kick:{up:9,side:1.2,back:.07,settle:.45,pattern:[[.4,1],[-.4,1]]},aim:{fov:.18,scope:'cross'},slow:.08,
+GC.T.wood={n:'Hunter',cls:'sniper',need:{iron:112,wood:12},price:31500,rank:2,dmg:14,rate:.8,auto:0,mag:5,ammo:'rifle',load:'one',reach:[110,220],pierce:1,spread:{hip:6,aim:.05,move:1.4},kick:{up:9,side:1.2,back:.07,settle:.45,pattern:[[.4,1],[-.4,1]]},aim:{fov:.18,scope:'cross'},slow:.08,
  hold:hold([.116,-.146,.330,1,4,0]),
  fire:T(1.25,{gun:[...shock(.080,11,-3,.38).slice(0,4),...lean(.44)],trigger:trig,R:RB(.44),bolt:turn(.44,b),body:[[0,O],[.06,[-5,-9,0,-.04,-3]],[.5,[3,2,0,0,4]],[1.25,O]]},[[0,'bang'],[.46,'boltu'],[.60,'boltb'],[.63,'case'],[.80,'boltf'],[.88,'boltd']]),
  last:T(.55,{gun:shock(.080,11,-3,.55),trigger:trig},[[0,'bang']]),
@@ -30,7 +30,7 @@ GC.T.wood={n:'Hunter',cls:'sniper',need:{iron:20,wood:12},price:9800,rank:2,dmg:
 const mg=t=>[[0,O],[t,O],[t+.12,[0,-.05,.0,6,0,0],'in'],[t+.46,[.08,-.40,.0,30,10,-24],'in'],[t+.47,'off'],[t+.66,[.10,-.40,.02,-14,0,-20]],[t+1.10,[.012,-.135,.006,-8,0,-4],'out'],/* misses the hole once */[t+1.24,[.008,-.100,.024,-10,0,-3]],[t+1.32,[.010,-.125,.016,-8,0,-3]],[t+1.50,[0,-.055,0,0,0,0]],[t+1.62,[0,-.018,0,0,0,0]],[t+1.80,[0,-.020,0,0,0,0]],[t+1.86,O,'hit']];
 const LH=(t,e)=>[[0,'fore',G],[t-.18,'fore','open'],[t,'mag','palm'],[t+.42,'mag','palm'],[t+.56,'pouch','open'],[t+.70,'mag','palm'],[t+1.62,'mag','palm'],[t+1.72,[.03,-.22,.156,0,.1,1,-1,0,0,.03],'fist'],[t+1.86,'mag','fist','in'],[t+1.98,'mag','open'],...e];
 /* tipped right over to him: the bolt is behind his hand */const big=t=>[[t,[-.140,.030,.17,6,-26,14]],[t+.16,[-.165,.040,.19,7,-31,20]],[t+.34,[-.160,.030,.15,4,-30,18],'out'],[t+.62,[-.140,.020,.21,0,-25,14],'out'],[t+.76,[-.060,.006,.10,0,-11,6]],[t+1.02,O]];
-GC.T.huge={n:'Big Bertha',cls:'sniper',need:{iron:60,plastic:16,chips:4,gold:2},price:60000,rank:9,dmg:32,rate:.55,auto:0,mag:5,ammo:'heavy',load:'mag',reach:[180,340],pierce:4,spread:{hip:11,aim:.04,move:2},kick:{up:14,side:2,back:.12,settle:.7,pattern:[[.5,1],[-.6,1]]},aim:{fov:.12,scope:'mil'},slow:.30,
+GC.T.huge={n:'Big Bertha',cls:'sniper',need:{iron:380,plastic:16,chips:4,gold:2},price:135000,rank:9,dmg:32,rate:.55,auto:0,mag:5,ammo:'heavy',load:'mag',reach:[180,340],pierce:4,spread:{hip:11,aim:.04,move:2},kick:{up:14,side:2,back:.12,settle:.7,pattern:[[.5,1],[-.6,1]]},aim:{fov:.12,scope:'mil'},slow:.30,
  hold:hold([.122,-.150,.330,1,4,0]),
  fire:T(1.80,{gun:[...shock(.125,17,-5,.62).slice(0,4),...big(.74)],trigger:trig,R:RB(.74,.72),bolt:turn(.74,b,.72),body:[[0,O],[.08,[-10,-18,0,-.16,-6]],[.45,[-4,-4,0,-.10,0]],[.8,[3,2,0,0,4]],[1.7,O]]},[[0,'bang'],[.77,'boltu'],[.98,'boltb'],[1.02,'case'],[1.24,'boltf'],[1.36,'boltd']]),
  last:T(.95,{gun:shock(.125,17,-5,.95),trigger:trig,body:[[0,O],[.08,[-10,-18,0,-.16,-6]],[.5,[-4,-4,0,-.10,0]],[.9,O]]},[[0,'bang']]),
@@ -45,7 +45,7 @@ GC.T.huge={n:'Big Bertha',cls:'sniper',need:{iron:60,plastic:16,chips:4,gold:2},
 {const b=.080,up=[.030,.035,-.03,20,20,-22];
 const mg=t=>[[0,O],[t,O],[t+.16,[0,-.040,0,0,0,0]],[t+.48,[.04,-.36,-.10,20,10,-10]],[t+.49,'off'],[t+.70,[.06,-.34,-.04,-10,0,-14]],[t+1.02,[.003,-.060,.002,-3,0,-1],'out'],[t+1.24,O]];
 const LH=(t,e)=>[[0,'fore',G],[t-.16,'fore','open'],[t,'mag','pinch'],[t+.46,'mag','pinch'],[t+.62,'pouch','open'],[t+.74,'mag','pinch'],[t+1.22,'mag','palm'],[t+1.34,'mag','palm'],...e];
-GC.T.hush={n:'Whisper',cls:'sniper',need:{iron:34,plastic:16,wood:4,chips:2},price:38000,rank:7,dmg:13,rate:1,auto:0,mag:5,ammo:'rifle',load:'mag',quiet:1,reach:[130,250],pierce:1,spread:{hip:6,aim:.04,move:1},kick:{up:5,side:.6,back:.05,settle:.4,pattern:[[.2,1],[-.3,1]]},aim:{fov:.15,scope:'mil'},slow:.10,
+GC.T.hush={n:'Whisper',cls:'sniper',need:{iron:258,plastic:16,wood:4,chips:2},price:85000,rank:7,dmg:13,rate:1,auto:0,mag:5,ammo:'rifle',load:'mag',quiet:1,reach:[130,250],pierce:1,spread:{hip:6,aim:.04,move:1},kick:{up:5,side:.6,back:.05,settle:.4,pattern:[[.2,1],[-.3,1]]},aim:{fov:.15,scope:'mil'},slow:.10,
  hold:hold([.116,-.142,.320,1,4,0]),
  fire:T(1.00,{gun:[...shock(.052,5.5,-1.5,.30).slice(0,4),...lean(.32,1.1,12)],trigger:trig,R:RB(.32,1.1,'pinch'),bolt:turn(.32,b,1.1),body:[[0,O],[.06,[-3,-5,0,0,-2]],[1,O]]},[[0,'bang'],[.34,'boltu'],[.47,'boltb'],[.50,'case'],[.66,'boltf'],[.74,'boltd']]),
  last:T(.50,{gun:shock(.052,5.5,-1.5,.50),trigger:trig},[[0,'bang']]),
@@ -60,7 +60,7 @@ GC.T.hush={n:'Whisper',cls:'sniper',need:{iron:34,plastic:16,wood:4,chips:2},pri
 {const V1=[-.050,-.185,.08,48,3,0],V2=[-.050,-.200,.08,51,3,0],Y=.0465;
 const hp=[0,0,0,90,0,0],R0=2.10,rod=t=>[[t,0],[t+.26,.50,'out'],[t+.38,[0,Y,.55,0,0,0]],[t+.62,[0,Y,.22,0,0,0],'in'],[t+.70,[0,Y,.30,0,0,0]],[t+.86,[0,Y,.05,0,0,0],'in'],[t+.96,[0,Y,.16,0,0,0]],[t+1.08,[0,Y,.03,0,0,0],'in'],[t+1.32,[0,Y,.55,0,0,0]],[t+1.44,.50],[t+1.68,0,'in']];
 const f=T(1.15,{gun:[[0,O],[.04,[0,0,0,-.6,0,0]],[.09,[0,.025,-.105,18,2,-6],'snap'],[.30,[0,.02,-.06,14,-1,4]],[.70,[0,-.010,.008,-3,0,0]],[1.15,O]],cock:[[0,42],[.03,0,'hit']],trigger:trig,body:[[0,O],[.10,[-7,-12,0,-.08,-4]],[.5,[-3,-3,0,-.05,0]],[1.1,O]]},[[0,'click'],[.04,'bang']]);
-GC.T.musk={n:'Old faithful',cls:'sniper',need:{iron:12,wood:10,copper:4},price:4400,rank:1,dmg:24,rate:.9,auto:0,mag:1,ammo:'rifle',load:'mag',reach:[90,170],pierce:2,spread:{hip:7,aim:.08,move:1.4},kick:{up:12,side:1.5,back:.10,settle:.6,pattern:[[.4,1]]},aim:{fov:.22,scope:'post'},slow:.10,smoke:1,
+GC.T.musk={n:'Old faithful',cls:'sniper',need:{iron:70,wood:10,copper:4},price:18000,rank:1,dmg:24,rate:.9,auto:0,mag:1,ammo:'rifle',load:'mag',reach:[90,170],pierce:2,spread:{hip:7,aim:.08,move:1.4},kick:{up:12,side:1.5,back:.10,settle:.6,pattern:[[.4,1]]},aim:{fov:.22,scope:'post'},slow:.10,smoke:1,
  hold:hold([.116,-.148,.330,1,4,0]),rest:{cock:42},open:{cock:0},fire:f,last:f,
  reload:T(5.70,{gun:[[0,O],[.38,V1],[1.10,V1],[1.18,[-.05,-.19,.08,49,3,3]],[1.26,[-.05,-.185,.08,48,3,-3]],[1.36,V1],[2.0,V1],[2.2,V2],[3.72,V2],[4.10,[.02,.02,.0,12,10,26]],[5.14,[.02,.022,.0,12,10,27]],[5.40,[0,.008,0,2,0,0]],[5.70,O]],
    L:[[0,'fore',G],[.18,'fore','open'],[.44,'pouch','open'],[.52,'horn','palm'],[1.44,'horn','palm'],[1.56,'pouch','pinch'],[1.62,'lead','pinch'],[1.88,'lead','pinch'],[1.96,'lead','thumb'],[2.04,'lead','thumb'],[2.14,'rod','pinch'],[3.80,'rod','pinch'],[3.98,'fore','open'],[4.08,'pouch','pinch'],[4.18,'cap1','pinch'],[4.56,'cap1','pinch'],[4.64,'cap1','thumb'],[4.74,'cap1','thumb'],[5.05,'fore',G]],
@@ -78,7 +78,7 @@ GC.T.musk={n:'Old faithful',cls:'sniper',need:{iron:12,wood:10,copper:4},price:4
 const LH=(e)=>[[0,'fore',G],[.12,'fore','open'],[.22,'mag','pinch'],[.40,'mag','pinch'],[.50,'pouch','open'],[.64,'sp1','pinch'],[1.06,'sp1','pinch'],...e];
 const mg=[[0,O],[.22,O],[.32,[0,-.045,0,0,0,0],'in'],[.50,[.06,-.30,-.02,20,0,-20],'in'],[.51,'off'],[1.30,'off']],sp=[[0,O],[.66,O],[.74,[0,-.035,0,0,0,0]],[.92,[0,-.050,-q,0,0,0]],[1.02,[0,0,-q,0,0,0],'hit'],[1.30,[0,0,-q,0,0,0]]];
 const pl=t=>[[t,0],[t+.09,b,'out'],[t+.13,b],[t+.22,0,'out']],RH=t=>[[0,G,TR],[t-.08,G,G],[t,'bolt','trigger'],[t+.13,'bolt','trigger'],[t+.18,'bolt','flat'],[t+.23,'bolt','flat'],[t+.36,G,TR]];
-GC.T.pull={n:'Snowbird',cls:'sniper',need:{iron:24,plastic:12,wood:6,glass:2},price:24000,rank:5,dmg:8.5,rate:1.75,auto:0,mag:5,ammo:'light',load:'mag',reach:[100,190],pierce:1,spread:{hip:4.5,aim:.05,move:.8},kick:{up:3.4,side:.5,back:.032,settle:.28,pattern:[[.2,1],[-.2,1]]},aim:{fov:.20,scope:'ring'},slow:.05,
+GC.T.pull={n:'Snowbird',cls:'sniper',need:{iron:194,plastic:12,wood:6,glass:2},price:60000,rank:5,dmg:8.5,rate:1.75,auto:0,mag:5,ammo:'light',load:'mag',reach:[100,190],pierce:1,spread:{hip:4.5,aim:.05,move:.8},kick:{up:3.4,side:.5,back:.032,settle:.28,pattern:[[.2,1],[-.2,1]]},aim:{fov:.20,scope:'ring'},slow:.05,
  hold:hold([.114,-.142,.330,1,4,0]),
  fire:T(.57,{gun:[...shock(.036,4,-1.5,.18).slice(0,4),[.24,[.003,.008,-.012,3,1,6],'out'],[.36,[0,-.002,.008,-1,0,2],'out'],[.57,O]],trigger:trig,R:RH(.15),bolt:pl(.15)},[[0,'bang'],[.18,'boltb'],[.23,'case'],[.36,'boltf']]),
  last:T(.34,{gun:shock(.036,4,-1.5,.34),trigger:trig},[[0,'bang']]),
@@ -91,7 +91,7 @@ GC.T.pull={n:'Snowbird',cls:'sniper',need:{iron:24,plastic:12,wood:6,glass:2},pr
 /* ===== 6. one giant round at a time ===== */
 {const r=[0,.066,.214],side=[.012,.022,-.01,12,8,24];
 const f=T(.95,{gun:shock(.115,15,-5,.95),trigger:trig,hammer:[[0,0],[.025,-50,'hit']],body:[[0,O],[.08,[-9,-16,0,-.12,-5]],[.5,[-4,-4,0,-.06,0]],[.95,O]]},[[0,'bang']]);
-GC.T.one={n:'The One',cls:'sniper',need:{iron:36,wood:12,gold:4,copper:6},price:46000,rank:8,dmg:30,rate:1,auto:0,mag:1,ammo:'heavy',load:'mag',reach:[160,300],pierce:3,spread:{hip:9,aim:.03,move:1.6},kick:{up:13,side:1.8,back:.115,settle:.65,pattern:[[.5,1]]},aim:{fov:.13,scope:'fine'},slow:.18,
+GC.T.one={n:'The One',cls:'sniper',need:{iron:320,wood:12,gold:4,copper:6},price:105000,rank:8,dmg:30,rate:1,auto:0,mag:1,ammo:'heavy',load:'mag',reach:[160,300],pierce:3,spread:{hip:9,aim:.03,move:1.6},kick:{up:13,side:1.8,back:.115,settle:.65,pattern:[[.5,1]]},aim:{fov:.13,scope:'fine'},slow:.18,
  hold:hold([.116,-.148,.330,1,4,0]),open:{hammer:-50},fire:f,last:f,
  reload:T(3.10,{gun:[[0,O],[.20,[.01,.02,-.01,10,4,10]],[.40,[.012,.03,-.03,16,7,20],'out'],[.70,side],[1.92,side],[2.06,[.010,.03,-.01,14,6,18]],[2.18,[.004,-.010,.012,0,2,6],'in'],[2.32,[0,.006,0,3,0,4]],[2.74,[0,.006,0,3,0,5]],[3.10,O]],
    R:[[0,G,TR],[.10,G,G],[.20,'lever',G],[2.24,'lever',G],[2.38,G,G],[2.48,'ham','thumb'],[2.72,'ham','thumb'],[2.96,G,TR]],lever:[[.20,0],[.38,58,'out'],[2.02,58],[2.18,0,'hit']],block:[[.22,0],[.36,.062,'out'],[2.04,.062],[2.17,0,'hit']],hammer:[[0,-50],[2.50,-50],[2.70,0]],

@@ -4,7 +4,7 @@ const P=(m,c,w=0,t=0,e=0)=>tkP(m,c,w,t,e),PI=Math.PI,S=Math.sin,C=Math.cos;
 /* ================= Long rider ================= a big top-break six-shooter: the barrel tips down on its hinge, all six cases hop out, six fingers of brass go in one by one, a flick of the wrist shuts it.
    The cylinder: chamber i is on top when it has turned -60·i; firing uses the last one filled */
 const CY=.082,CZ0=.030,CZ1=.078,CR=.0150,HG=[0,.049,.092];
-GUN.add('cowboy',{n:'Long rider',cls:'pistol',need:{iron:10,wood:3,copper:3},price:1200,rank:2,dmg:5.5,rate:2.6,auto:0,mag:6,ammo:'light',load:'one',reach:[24,55],spread:{hip:1.1,aim:.15,move:1.3},fan:{rate:5.4,spread:2.4},
+GUN.add('cowboy',{n:'Long rider',cls:'pistol',need:{iron:42,wood:3,copper:3},price:7900,rank:2,dmg:5.5,rate:2.6,auto:0,mag:6,ammo:'light',load:'one',reach:[24,55],spread:{hip:1.1,aim:.15,move:1.3},fan:{rate:5.4,spread:2.4},
  kick:{up:3.4,side:.7,back:.045,settle:.5,keep:.2,pat:[[1,.4],[1.05,-.6],[1.1,.8],[1.1,-.8]]},aim:{fov:40,d:.27},fl:1.25,case:{r:.0085,l:.030},push:.5,
  make(K){const n=K.n,B=P('steel','#6c7b90',.55,.2),B2=P('steel','#4d596a',.35,.5),N=P('steel','#d5dce4',.7,.3),W=P('wood','#9a5228',.55,.4),W2=P('wood','#74391a',.3,.4),G=P('gold','#d9a336',.6),DK=P('paint','#15110f');
   /* the plough handle: two walnut cheeks on a steel strap */
@@ -56,7 +56,7 @@ GUN.add('cowboy',{n:'Long rider',cls:'pistol',need:{iron:10,wood:3,copper:3},pri
 
 /* ================= Big Forty-Five ================= a slab of a pistol: slide, tipping barrel, hammer, magazine up the grip */
 const UP=[0,1,.27];
-GUN.add('big45',{snd:{shot:[['gc-thump',.72,1.42]]},n:'Big forty-five',cls:'pistol',need:{iron:9,wood:2,copper:1},price:900,rank:1,dmg:2.7,rate:5,auto:0,mag:8,ammo:'light',load:'mag',reach:[20,45],spread:{hip:1.2,aim:.22,move:1.3},
+GUN.add('big45',{snd:{shot:[['gc-thump',.72,1.42]]},n:'Big forty-five',cls:'pistol',need:{iron:36,wood:2,copper:1},price:6800,rank:1,dmg:2.7,rate:5,auto:0,mag:8,ammo:'light',load:'mag',reach:[20,45],spread:{hip:1.2,aim:.22,move:1.3},
  kick:{up:2.1,side:.5,back:.030,settle:.38,keep:.22},aim:{fov:40,d:.25},open:{slide:.044},case:{r:.0085,l:.023},push:.35,
  make(K){const n=K.n,B=P('steel','#76808f',.5,.2),B2=P('steel','#4a5361',.35,.5),N=P('steel','#d0d6dd',.7,.3),W=P('wood','#a35a36',.5,.3),W2=P('wood','#713a20',.3,.3),G=P('gold','#d9a336',.6),DK=P('paint','#15110f'),IV=P('enamel','#f2ead6',.1);
   /* frame: grip, guard bow, the dust cover under the slide */

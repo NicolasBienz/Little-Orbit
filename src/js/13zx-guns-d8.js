@@ -3,7 +3,7 @@
    Loaded one by one (Quartet, Popcorn): d3's whole reload is cut at the times in STEP into start, one for each place (reload.one is a function of the state: 13zx-guns-1 trackOf) and end. */
 {
 const D2=Math.PI/180,cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,EN=new Set(['in','out','io','lin','back','spr','step']),MECH=/^(reload|empty|rs|ro|re|fire|last)$/;
-const NEED={lmgtop:{iron:22,wood:8,copper:6},lmgpan:{iron:26,wood:8,copper:8},lmgbelt:{iron:32,copper:12,wood:6},lmgsaw:{iron:38,copper:14,gold:2},lmgwater:{iron:40,copper:26,gold:3},lmgsix:{iron:60,copper:30,gold:8,crystal:4},rkonce:{iron:14,wood:10,coal:8},rktube:{iron:24,wood:8,coal:10},rkpoint:{iron:22,wood:12,coal:12},rkdrum:{iron:28,copper:14,wood:8},rkshark:{iron:34,copper:12,gold:4},rksteer:{iron:36,copper:20,gold:4,crystal:2},rkfour:{iron:44,copper:24,gold:10}};
+const NEED={lmgtop:{iron:138,wood:8,copper:6},lmgpan:{iron:162,wood:8,copper:8},lmgbelt:{iron:200,copper:12,wood:6},lmgsaw:{iron:250,copper:14,gold:2},lmgwater:{iron:300,copper:70,gold:3},lmgsix:{iron:400,copper:90,gold:8,crystal:4},rkonce:{iron:106,wood:10,coal:8},rktube:{iron:150,wood:8,coal:10},rkpoint:{iron:172,wood:12,coal:12},rkdrum:{iron:194,copper:14,wood:8},rkshark:{iron:290,copper:12,gold:4},rksteer:{iron:330,copper:60,gold:4,crystal:2},rkfour:{iron:380,copper:70,gold:10}};
 /* the value of a line of keys at t */
 const at=(L,t)=>{let a=null;for(const b of L){if(b[0]>t+1e-6){if(!a)return b[1];const A=a[1],B=b[1];if(typeof A==='string'||typeof B==='string')return A;const u=(t-a[0])/(b[0]-a[0]),k=u*u*(3-2*u),p=v=>Array.isArray(v)?v:[0,0,0,0,0,0];return typeof A==='number'&&typeof B==='number'?A+(B-A)*k:p(A).map((v,i)=>v+(p(B)[i]-v)*k);}a=b;}return a[1];};
 const lastAt=(L,t)=>{let a=L[0];for(const b of L)if(b[0]<=t+1e-6)a=b;return a;};

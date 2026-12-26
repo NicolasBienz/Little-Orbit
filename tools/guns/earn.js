@@ -1,0 +1,8 @@
+/* what a player gets in the course of a play: rank in the War Zone, credits earned (all that came in, spent or not), ore and wood found, once a minute, in window.EARN and as "EARN {...}" lines.
+   python3 tools/worlds/sparta/play.py WEBPORT minutes out.txt tools/guns/earn.js   then   python3 tools/guns/times.py out.txt */
+(()=>{const G=window.EARN={cr:0,res:{}},K=['iron','copper','wood','coal','gold','crystal','plastic','starmetal','leaves','stone','silver','mzamber'];let l=null,lr={},nx=0,rk={},g=0;/* the table of prices as it is in this copy */
+window.GTAB=()=>JSON.stringify({g:Object.values(GUN.L).map(D=>[D.id,D.cls,D.rank||1,D.price,(RECIPES.find(r=>r.id===D.id)||{}).need||{},WKB[D.id]||0,itemWorth(D.id)]),w:WPN.ids.map(i=>[i,(RECIPES.find(r=>r.id===i)||{}).need||{},WKB[i]||0,itemWorth(i)]),a:GUN.AMMO,v:Object.fromEntries(['iron','copper','gold','crystal','plastic','chips','glass','coal','sframe','mplate','hydcyl','pscreen','starmetal'].map(k=>[k,itemWorth(k)]))});
+const tick=()=>{if(!window.MAN)return;if(!g){g=1;MAN.ev.push('GUNS '+GTAB());}const c=state.credits||0;if(l===null)l=c;if(c>l)G.cr+=c-l;l=c;for(const k of K){const n=profile.res[k]||0;if(lr[k]===undefined)lr[k]=n;if(n>lr[k])G.res[k]=(G.res[k]||0)+n-lr[k];lr[k]=n;}
+ for(const w of['sparta','maze']){const r=PW.rank(w);if(rk[w]!==r){rk[w]=r;MAN.ev.push(`RANK ${w} ${r} at ${(MAN.t/60).toFixed(1)}m`);}}
+ if(MAN.t>=nx){nx+=60;MAN.ev.push('EARN '+JSON.stringify({t:Math.round(MAN.t/60),rank:PW.rank('sparta'),mz:PW.rank('maze'),cr:Math.round(G.cr),...G.res}));}};
+const f0=frame;frame=function(){const r=f0.apply(this,arguments);try{tick();}catch(e){window.MAN&&MAN.ev.push('ERR '+e.message);}return r;};return'earn ready';})()

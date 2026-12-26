@@ -3,7 +3,7 @@
 const P=(m,c,w=0,t=0,e=0)=>tkP(m,c,w,t,e),PI=Math.PI,S=Math.sin,C=Math.cos,Z6=[0,0,0,0,0,0];
 /* ================= Gumshoe ================= a small nickel five-shooter with pearl cheeks. The cylinder swings out to his left; he slaps the rod, five cases drop, a round loader puts five new ones in at once, a flick of the wrist shuts it */
 const CY=.070,CR=.0138,Z0=.026,Z1=.064,HX=[.008,.043,0];
-GUN.add('snub',{n:'Gumshoe',cls:'pistol',need:{iron:6,copper:2,leaves:4},price:600,rank:1,dmg:3,rate:4,auto:0,mag:5,ammo:'light',load:'clip',reach:[13,32],spread:{hip:1.5,aim:.45,move:.8},
+GUN.add('snub',{n:'Gumshoe',cls:'pistol',need:{iron:34,copper:2,leaves:4},price:5500,rank:1,dmg:3,rate:4,auto:0,mag:5,ammo:'light',load:'clip',reach:[13,32],spread:{hip:1.5,aim:.45,move:.8},
  kick:{up:2.4,side:.8,back:.030,settle:.34,keep:.15,pat:[[1,.5],[1,-.7],[1.1,.6]]},aim:{fov:42,d:.24},fl:.9,case:{r:.0080,l:.024},push:.3,
  make(K){const n=K.n,N=P('steel','#aab7c4',.75,.2),N2=P('steel','#8793a0',.6,.4),B=P('steel','#5a6676',.4,.4),W=P('enamel','#f6efe2',.25,.3),W2=P('enamel','#dccdb6',.2,.3),G=P('gold','#d9a336',.6),DK=P('paint','#15110f'),RB=P('rubber','#26262b');
   /* a fat little handle: pearl cheeks, a black diamond with a gold star in each */
@@ -44,7 +44,7 @@ GUN.add('snub',{n:'Gumshoe',cls:'pistol',need:{iron:6,copper:2,leaves:4},price:6
  snd:{shot:[['gc-snap',.5,1.4],['gc-thump',.35,1.95]]}});
 
 /* ================= Broomhandle ================= magazine in front of the trigger, a round wooden handle like a broom's, a long sight. Ten rounds on a strip go in from above: pressed down with the thumb, strip away, and the bolt runs home by itself */
-GUN.add('broom',{n:'Broomhandle',cls:'pistol',need:{iron:9,wood:3,copper:2},price:2400,rank:3,dmg:1.9,rate:7.5,auto:1,mag:10,ammo:'light',load:'clip',reach:[24,60],spread:{hip:1.4,aim:.25,move:1.3,heat:.8},
+GUN.add('broom',{n:'Broomhandle',cls:'pistol',need:{iron:50,wood:3,copper:2},price:12000,rank:3,dmg:1.9,rate:7.5,auto:1,mag:10,ammo:'light',load:'clip',reach:[24,60],spread:{hip:1.4,aim:.25,move:1.3,heat:.8},
  kick:{up:1.35,side:.55,back:.020,settle:.42,keep:.3,view:1.2,pat:[[.8,.2],[1,.3],[1.1,-.4],[1.1,-.8],[1.1,-.5],[1,.6],[1,.9],[1,.5],[1,-.6],[1,-.4]]},aim:{fov:36,d:.27},fl:.85,open:{bolt:.034,hammer:50},case:{r:.0062,l:.020},push:.18,
  make(K){const n=K.n,B=P('steel','#717d8c',.6,.2),B2=P('steel','#4c5768',.4,.4),N=P('steel','#d4dbe2',.7,.3),W=P('wood','#a45c2c',.55,.3),W2=P('wood','#6f3617',.3,.3),G=P('gold','#d9a336',.6);
   /* the broom handle: turned grooves all the way round, a steel spine, a lanyard ring */
