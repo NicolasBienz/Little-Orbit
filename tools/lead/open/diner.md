@@ -16,7 +16,7 @@
 - Guests sat down through the table: they pull the chair out, sit, slide in, and back (13n5f7).
 
 ## Missing, or worth knowing
-- Phone orders: only he packs, the staff doesn't. Pip's planet sends no guests.
+- Phone orders: only he packs, the staff doesn't. Nobody walks against the player for ever: after 2 s they squeeze past (`inw`, 13n5f2; `bl` is the blink timer). Pip's planet sends no guests.
 - A chair at the back of the hacker desk touches the computer tower a little.
 - Six workers were bought and measured in 8 to 15 minute runs, not in one long game. Five workers were not played by hand. The two diners were tested in memory, not built by hand.
 - On another planet the diner earns half (economy plan). The user only said that it should earn there.

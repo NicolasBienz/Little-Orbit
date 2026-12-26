@@ -3,7 +3,7 @@ import json,os,sys,time
 from http.server import BaseHTTPRequestHandler,HTTPServer
 from playwright.sync_api import sync_playwright
 P=sync_playwright().start();B=None;PG=None;ERR=[]
-RST=[None]
+RST=[os.environ.get('SAVE') or None]   # SAVE=/tmp/d6.json: starts with that save at once, in the big window (no second load by /restore)
 CHROME=next((x for x in('/opt/pw-browsers/chromium','/usr/bin/google-chrome') if os.path.exists(x)),None)
 WEB,PORT=[int(x) for x in(sys.argv[1:]+['8765','8770'][len(sys.argv)-1:])]   # serve.py [the game's port] [this one's]
 def boot(w=640,h=360,cap='low'):
@@ -107,5 +107,5 @@ class H(BaseHTTPRequestHandler):
         except Exception as e:r='EXC '+str(e)[:900]
         if isinstance(r,str):r=r.encode()
         self.send_response(200);self.send_header('Content-Type',ct);self.send_header('Content-Length',str(len(r)));self.end_headers();self.wfile.write(r)
-print(boot(),flush=True)
+print(boot(960,540) if RST[0] else boot(),flush=True)
 HTTPServer(('127.0.0.1',PORT),H).serve_forever()
