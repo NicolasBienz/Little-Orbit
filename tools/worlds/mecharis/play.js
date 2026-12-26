@@ -1,4 +1,5 @@
 /* the eyes and legs of the player in play.py: PMW(what, secs) lets the game run until something has to be pressed. what: {} wait | {d:'js for a direction', stop:m} walk there and look at it | {talk:1} read what's said */
+/* the board of orders goes by the clock on the wall: let that run with the player's own time (it was a factor 8 behind, and the orders never changed) */{const D0=Date.now.bind(Date),r0=D0();Date.now=()=>Math.max(D0(),r0+(window.MAN?MAN.t*1000:0));}
 (()=>{const M=window.MAN={t:0,keys:{},ev:[],idle:0,inc:[],lcr:state.credits||0,w:60,lr:1,st:0,shut:0};let s=7;const rnd=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};M.rnd=rnd;
 const L=x=>M.ev.push(`${(M.t/60).toFixed(1).padStart(5)}m ${x}`);M.L=L;
 {const t0=toast;toast=function(q,...a){L('toast: '+String(q).replace(/<[^>]*>/g,''));return t0(q,...a);};const c0=PW.card;PW.card=o=>{L('CARD '+[o.t,o.n,...(o.gets||[])].join(' · '));return c0(o);};}
