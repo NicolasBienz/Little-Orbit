@@ -53,4 +53,4 @@ ATX.F.push(()=>{atxGranMake();ATX.sp.push({get p(){const S=ATXG.S;return S?_agD.
 FSH_DO.turtle=(S,...a)=>S.gran?atxGranStep(S,...a):fshStep(S,...a);
 ATX.tick.push(()=>{const D=ATXG;if((ATX.fr&31)===11&&!D.S)atxGranMake();if(!D.S)return;D.S.at.copy((atxS().tu||0)<2?D.home:camera.position);if(D.hd&&!atxGranOn()){D.hd=0;PW.hud(null);atxSave();}});
 PW.mark('atlantis',()=>{const D=ATXG;if(!ATL.on||!ATX.made||!D.S||atxS().tu||!(D.cry>ATL.t)||!ATL.under||D.home.distanceTo(camera.position)>75)return null;_agP.at.copy(D.home).setLength(D.home.length()+1.6);_agL[0]=_agP;return _agL;});
-PW.def('atlantis',{board:{tpl:[{id:'gran',r:3,w:.9,on:()=>(atxS().tu||0)>1,make:(q,r)=>({t:'Take Granny out, 500 m',ic:ATX_TIC,key:'granm',n:500,pay:PW.fair('atlantis',4)})}]}});
+PW.def('atlantis',{board:{tpl:[{id:'gran',r:3,w:.9,on:()=>(atxS().tu||0)>1,make:(q,r)=>({t:'Take Granny out, 500 m',ic:ATX_TIC,key:'granm',n:500,pay:atxFairP(4)})}]}});

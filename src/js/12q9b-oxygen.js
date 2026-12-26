@@ -52,7 +52,8 @@ function oxBreath(dt){const O=OX,md=oxMode(),L=oxLeft(),last=oxCl((OX_LAST-L)/OX
     /* his heart, once a second at first, twice at the end */
     if(last>0&&L>0){O.beat=(O.beat||0)-dt;if(O.beat<=0){O.beat=1-.45*last;try{sample('impact-medium-soft',{g:.35+.45*last,rate:.55});sample('impact-medium-soft',{at:.2,g:.22+.3*last,rate:.48});}catch(e){}O.thump=1;}}else O.beat=0;}}
 /* where a tank's breath comes out (13m8 knows the mouthpiece better) */
-function oxVent(){return oxMouth();}
+/* the tank's cloud, twenty bubbles a breath: in first person at the edge of what you see, left and right in turn, or they hide what you look at */
+function oxVent(){const p=oxMouth();if(!fp.tp)p.addScaledVector(_oxV.cross(fp.p).normalize(),OX.vs=OX.puffs>.65?-(OX.vs>0?.47:-.47):OX.vs||.47);return p;}
 /* up for air: a real gasp (the breath drawn in at the start of the dragon's sneeze, back at its own speed) */
 function oxGasp(k,well){OX.gasp=.35+.65*k;try{sample('drg-sneeze',{off:.4,dur:1.0,rate:1.9-.15*k,g:.5+1.1*k});if(well)sample('pop-large-bubble',{g:.5,rate:.8});}catch(e){}}
 /* ---- the bar ---- lungs on the left, the tank on the right (as long as what each can hold), what's left of both in seconds */
