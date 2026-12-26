@@ -55,8 +55,8 @@ void main(){float fr=step(.62,fract(aS.w*7.31)),L=mix(uB.x,uB.y,fr),v=.70+.65*fr
  if(vK.x>.5&&vK.y>4.5){float an=abs(mod(atan(vQ.y,vQ.x)+.5236,1.0472)-.5236);vec2 q=r*vec2(cos(an),sin(an)),w=q-vec2(.46,0.);float d1=max(q.y-.085,q.x-.88),t=clamp(dot(w,vec2(.5,.866)),0.,.32),d=min(min(d1,length(w-vec2(.5,.866)*t)-.075),r-.20),e=1.3/vK.y;a=1.-smoothstep(.07,.07+e,d);c=mix(uC1,uC2,smoothstep(-.02,.02+e,d));}
  if(a*vK.z<.004)discard;gl_FragColor=vec4(c,a*vK.z);}`],
 /* where a drop lands: a ring that opens and four drops that jump up */
-splash:[`attribute vec4 aP,aK;varying vec2 vQ;varying vec3 vK;
-void main(){float u=(uT-aP.w)/(.36+.16*fract(aK.y*7.));gl_Position=vec4(0.,0.,-2.,1.);vQ=vec2(position.x,position.y*.8+.2);vK=vec3(u,aK.y,0.);if(u<0.||u>1.)return;vec3 up=normalize(aP.xyz),V=cameraPosition-aP.xyz;float d=length(V);V/=d;vec3 X=normalize(cross(up,V)),Y=cross(V,X);vK.z=max(dot(up,V),.12);
+splash:[`uniform vec4 uHl;attribute vec4 aP,aK;varying vec2 vQ;varying vec3 vK;
+void main(){float u=(uT-aP.w)/(.36+.16*fract(aK.y*7.));gl_Position=vec4(0.,0.,-2.,1.);vQ=vec2(position.x,position.y*.8+.2);vK=vec3(u,aK.y,0.);if(u<0.||u>1.||uHl.w>0.&&distance(aP.xyz,uHl.xyz)<uHl.w*1.5/* the submarine has sailed over it since */)return;vec3 up=normalize(aP.xyz),V=cameraPosition-aP.xyz;float d=length(V);V/=d;vec3 X=normalize(cross(up,V)),Y=cross(V,X);vK.z=max(dot(up,V),.12);
  vec3 P=aP.xyz+(X*vQ.x+Y*vQ.y)*aK.x*uSz+V*.05;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
  `uniform vec3 uC1,uC2;uniform float uAl;varying vec2 vQ;varying vec3 vK;void main(){float u=vK.x,r=length(vec2(vQ.x,vQ.y/vK.z)),a=smoothstep(.13,.04,abs(r-.12-.74*u))*(1.-u)*.75;for(int i=0;i<4;i++){float k=fract(vK.y*(7.3+float(i)*3.17));vec2 c=vec2((float(i)-1.5)*.40*(.35+1.1*u)*(.8+.4*k),(1.9+1.5*k)*u*(1.-u)*1.15);a=max(a,smoothstep(.115,.055,length(vQ-c)*(1.+.5*u)));}
  a*=uAl;if(a<.006)discard;gl_FragColor=vec4(uC1,a);}`],

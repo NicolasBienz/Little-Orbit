@@ -86,7 +86,7 @@ function seaFlyTick(dt){for(let i=SEAC.fly.length-1;i>=0;i--){const f=SEAC.fly[i
 /* pearls: into the bag while something still needs one, else sold as before */
 function seaPearlNeed(){let n=0;for(const k in OGD)if(!OGD[k].c&&!((profile.res[k]||0)>0))n+=OGD[k].need.pearl||0;return n-(profile.res.pearl||0);}
 {const u0=atlUse;atlUse=function(){const q=atlReach();if(!q||q.k!=='pearl')return u0();const n=ogAct('dvnetbag')?OGV.net:1,need=Math.max(0,Math.min(n,seaPearlNeed()));if(need<=0&&n===1)return u0();atlFinds()['p'+atlClamId(q.c)]=Date.now();ATLF.at.set(1e9,0,0);if(need>0)seaTake('pearl',need,q.c.p.clone().addScaledVector(q.c.u,.3));
-  if(n>need){let c=0;for(let i=need;i<n;i++)c+=Math.round((350+Math.random()*350)*buffMul('loot'));lootGive({credits:c});if(need<=0)xpGain(20);setTimeout(()=>toast(`${n-need>1?n-need+' pearls':'A pearl'} · sold for ₵`+fmt(c),true),need>0?900:0);}saveProfile();return true;};}
+  if(n>need){let c=0;for(let i=need;i<n;i++)c+=atxPearlPay();lootGive({credits:c});if(need<=0)xpGain(20);setTimeout(()=>toast(`${n-need>1?n-need+' pearls':'A pearl'} · sold for ₵`+fmt(c),true),need>0?900:0);}saveProfile();return true;};}
 {const f0=fpInteract;fpInteract=function(how){if(how!=='click'&&fp&&!dlg&&!SEAC.on&&!(ATL.on&&atlReach())&&seaUse())return;return f0(how);};
  const u0=updateBpTip0;updateBpTip0=function(el){const q=(ATL.on||SEAC.tent)&&!(ATL.on&&atlReach())?seaNear():null;if(q){el.innerHTML=seaTip(q);el.classList.add('on');return;}return u0(el);};}
 /* what was cut grows back while you're elsewhere (or after a good while anyway) */

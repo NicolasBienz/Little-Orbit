@@ -28,4 +28,6 @@ const tick=dt=>{if((w-=dt)>0)return;w=.2;if(!fp||!fp.swim||fp.board||fp.inRocket
 tick.off=off;ATX.tick.push(tick);
 /* the stair: a mark over the bowl that's next */
 PW.mark('atlantis',()=>{const m=ATX.M.stair;if(!on||!m||!m.L||m.i>7||atxHm()!==m)return null;return[{at:m.wp(0,0,0).copy(m.L[m.i].p).multiplyScalar(1+.9/m.L[m.i].p.length()),ic:ICON.flame||axSvg('flame','#ffd23f'),edge:1}];});
+/* at the submarine's wheel the bag bar goes to the right corner, small: it lay over the dials (z-dive.css) */
+let sb=false;const sf=()=>{const q=!!(ASB.me&&ASB.me.ph==='sail'&&fp&&fp.board&&!fp.tp);if(q!==sb){sb=q;document.body.classList.toggle('insub',q);}};sf.off=()=>{if(sb){sb=false;document.body.classList.remove('insub');}};ATX.tick.push(sf);
 }

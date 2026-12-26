@@ -77,3 +77,6 @@ body.dvsee.under:not(.atl) #c{filter:saturate(.95) brightness(.95) sepia(.08) hu
 body.seacraft .pinTag{visibility:hidden!important}
 
 #invItemCost[hidden]{display:none!important}
+
+/* at the submarine's wheel: the dials stand where the bag bar is */
+body.insub:not(.invopen) #hotbar{left:auto;right:16px;bottom:16px;transform:scale(.78);transform-origin:right bottom;transition:none}body.insub:not(.invopen) :is(#xpBar,#xpPops,#skHud){display:none!important}body.insub #hotbarName{left:auto;right:16px;bottom:72px;transform:none}

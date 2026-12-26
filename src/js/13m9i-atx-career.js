@@ -15,7 +15,7 @@ function atxNoteLeft(){const N=atxS().note,cam=atxHaveCam();let n=0;for(const k 
 function atxPearlLeft(){let n=0;const t=Date.now()-ATL_AGAIN;if(!ATLF.ready)return 1e3;for(const c of atxClamAll())if(!(atlFinds()['p'+atlClamId(c)]>t))n++;return n;}
 const atxLeft=tp=>{let n=tp==='note'?atxNoteLeft():tp==='map'?ATX_CELLS-atxChartN():tp==='mach'?17-atxN():tp==='pearl'?atxPearlLeft():tp==='lift'?ATX_T.cr.filter(c=>atxCrOn(c)).length:tp==='dig'?atxS().tmap||atxBottleReady()?1:0:1e9;for(const c of PW.active('atlantis'))if(c.tp===tp){const q=PW.prog('atlantis',c);n-=Math.max(0,q[1]-q[0]);}return n;},atxCan=c=>atxLeft(c.tp)>=(c.n||1);
 PW.def('atlantis',{job:'Explorer',acc:'#2fc4c0',star:4000,
- ranks:[{n:'Paddler'},{n:'Snorkeller',gets:['Sea camera','Picture contracts']},{n:'Frogman',gets:['Mask','Head lamp','Lift bags'],pay:{cr:200}},{n:'Pearl Diver',gets:['Oxygen tank','Pearl contracts'],pay:{cr:400}},{n:'Pathfinder',gets:['Treasure finder','Lift vest'],pay:{cr:900}},{n:'Wreck Hunter',gets:['Diving suit','The Commodore\'s submarine'],pay:{cr:2200}},{n:'Navigator',gets:['Twin tanks'],pay:{cr:6000}},{n:'Deep Diver',gets:['Sea scooter'],pay:{cr:10000}},{n:'Abyss Walker',gets:['Rebreather'],pay:{cr:16000}},{n:'Legend of the Deep',pay:{cr:30000}}],
+ ranks:[{n:'Paddler'},{n:'Snorkeller',gets:['Sea camera','Picture contracts']},{n:'Frogman',gets:['Mask','Head lamp','Lift bags'],pay:{cr:200}},{n:'Pearl Diver',gets:['Oxygen tank','Pearl contracts'],pay:{cr:400}},{n:'Pathfinder',gets:['Treasure finder','Lift vest'],pay:{cr:600}},{n:'Wreck Hunter',gets:['Diving suit','The Commodore\'s submarine'],pay:{cr:1200}},{n:'Navigator',gets:['Twin tanks'],pay:{cr:2500}},{n:'Deep Diver',gets:['Sea scooter'],pay:{cr:4000}},{n:'Abyss Walker',gets:['Rebreather'],pay:{cr:6000}},{n:'Legend of the Deep',pay:{cr:12000}}],
  board:{who:'Commodore Blubb',slots:4,take:3,tpl:[
   {id:'weed',to:6,w:1.2,on:atxChore,end:atxChDone,make:(q,r)=>{const n=8+4*r+Math.floor(q()*4);return{t:atxName(q,'Seaweed for his pillow','Seaweed for a new wig','Seaweed soup for eleven'),ic:'seaweed',need:{seaweed:n},pay:atxFairP(1.5)};}},
   {id:'shell',to:7,on:atxChore,end:atxChDone,make:(q,r)=>({t:atxName(q,'Shells for the bathtub','Shells for his buttons','Shells for the doorbell'),ic:'seashell',need:{seashell:4+r},pay:atxFairP(2)})},
@@ -56,7 +56,7 @@ PW.goal('atlantis',[
  {id:'rel6',t:'Six relics on the shelf',n:()=>[Math.min(6,atxRelN()),6],done:()=>atxRelN()>=6,cr:1200,pts:60},
  {id:'sub',t:'The Commodore\'s submarine',s:()=>atxS().sub?'':'Ask him about it',on:()=>PW.rank('atlantis')>=6||subGot(),n:()=>subLeft(),done:()=>subGot(),pts:300},
  {id:'c50',t:'Chart half the sea',n:()=>[Math.min(50,atxChartPc()),50],done:()=>atxChartPc()>=50,pts:120},
- {id:'m17',t:'Make the whole city sing',s:()=>atxTipS(''),n:()=>[atxN(),17],done:()=>atxN()>=17,cr:20000,pts:400},
+ {id:'m17',t:'Make the whole city sing',s:()=>atxTipS(''),n:()=>[atxN(),17],done:()=>atxN()>=17,cr:6000,pts:400},
  {id:'gate',t:'Ring the bell at the Great Gate',done:()=>atxS().gate,pts:200},
  {id:'whale',t:'Hold on to the star whale',done:()=>atxS().rides,pts:200},
  {id:'c100',t:'Chart the whole sea',n:()=>[atxChartPc(),100],done:()=>atxChartPc()>=100,pts:500}]);
