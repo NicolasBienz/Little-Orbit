@@ -6,6 +6,6 @@ for(let i=1;i<9;i++)for(let j=2;j<9;j++)state.floors[fk(lot,i,j,0)]={lot,i,j,l:0
 const P=(t,x,y,r=0,o={})=>PUT(t,x,y,r,o);
 P('stove',2,2.36);P('kcounter',3.0,2.36);P('fridge',1.4,3.2,1);P('sink',4.2,2.36);
 P('kcounter',2.4,4.3,0);P('kcounter',3.1,4.3,0);P('kcounter',6.6,7.2,1);
-for(const[x,y]of[[6,3.6],[7.6,3.6],[6,5.4],[7.6,5.4]]){P('table',x,y);P('chair',x,y+.52,2);P('chair',x,y-.52,0);}
+/* window.TUCKED: the chairs pushed in under the tables, as build mode does it; TUCKED=[[chair, style], [table, style]] */const Q=window.TUCKED,qs=(t,s)=>s?{lk:{s}}:{};for(const[x,y]of[[6,3.6],[7.6,3.6],[6,5.4],[7.6,5.4]]){const[c,t]=Q||[['chair'],['table']],tb={type:t[0]||'table',lot,l:0,i:x|0,j:y|0,gx:x,gy:y,rot:0,...qs(...t)};P(t[0],x,y,0,qs(...t));for(const s of[1,-1]){let d=.52;if(Q){const S=tabShape(tb),b=footBox({type:c[0],...qs(...c)}),E=stySeat({type:c[0],...qs(...c)}),w=b.x1-b.x0;d=((S.z1-S.z0)/2+(E&&E.arm||w>.6&&w<.95?b.z1+.015:Math.max(.14,Math.min(b.z1,E&&E.fr||.2)-.045)))/T;}P(c[0],x,y+s*d,s>0?2:0,qs(...c));}}
 P('fcrate',.5,4);P('fcrate',.5,5.5);P('fcrate',.5,7);delete state.items.zz;rebuild();commit();out.push(Object.keys(state.items).filter(k=>state.items[k].lot===lot).length+' things');
 }catch(e){out.push(e.stack)}return out.join('\n')})()
