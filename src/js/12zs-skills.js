@@ -11,7 +11,7 @@ var SKX={fire:1.5,aim:2,splash:2,hard:1.5,ball:2,swim:1.5,run:1.25,jump:1.14,war
 const skP=v=>Math.round(Math.abs(v-1)*100)+'%',skMin=s=>s%60?s+' s':s/60+(s===60?' minute':' minutes'),skEarn=id=>{const d=ITEM_BY[id];return`₵${d.value} every ${d.grow} s`;},skDig=id=>{const d=ITEM_BY[id];return`${d.yield.stone} stone and ₵${d.value} every ${d.grow} s`;};
 var SKILL_TREES=[ /* every skill costs 1 point (the user's rule) */
   /* between Magic and Exploration: open from the first skill of either path */
-  {id:'hover',name:'Hoverboard',col:'#7fe0ff',between:['gp','e1'],nodes:[{id:'hb',name:'Hoverboard',cost:1,items:[],prevAny:['gp','e1'],desc:'Lets you craft a hoverboard in your inventory (I): 1 metal plate and 1 chip. Hold it and click to glide at twice your running speed'}]},
+  {id:'hover',name:'Hoverboard',col:'#7fe0ff',between:['gp','e1'],nodes:[{id:'hb',name:'Hoverboard',icon:'hboard',cost:1,items:[],prevAny:['gp','e1'],desc:'Lets you craft a hoverboard in your inventory (I): 1 metal plate and 1 chip. Hold it and click to glide at twice your running speed'}]},
   /* Supply: a mix of Factory and Food, drawn between them (the user's rule). `mix`: having either of these branches whole gives this one whole too (psWhole). Its things: 12zt2 */
   {id:'supply',name:'Supply',col:'#d9b45a',between:['f4','fd1'],mix:['factory','food'],nodes:[
     {id:'f1',name:'Crates & sacks',cost:1,items:['fcrate','fpallet'],prevAny:['f4','fd1'],desc:'Ingredients in a crate and seeds in sacks never go bad'},
@@ -130,7 +130,7 @@ function skillBuy(id){skillMigrate();const N=SKILL_BY[id];if(!N||skillHas(id))re
   const how=free?` with ${free===N.cost?'':free+' '}free profession point${free>1?'s':''}`:'';
   toast(N.id==='hb'?`Unlocked: Hoverboard${how} · craft one in your inventory (I)`:N.items.length?`Unlocked: ${N.name}${how} · find it in the build menu (B), ${N.tab||skTab(N.tree)} tab${N.got?' · '+N.got+' (I)':''}`:`Unlocked: ${N.name}${how} · ${N.got||N.desc}`,true);skRender();skSpendSync();try{beltRender();}catch(e){}}
 /* the War Zone skills' pictures: minimal cartoon drawings (flat fills, one ink line), like the title buttons */
-var SK_ICON_SVG={
+var SK_ICON_SVG={hboard:'<g transform="rotate(-10)"><ellipse cx="-9" cy="10.500" rx="6" ry="2.600" fill="#7fe0ff"/><ellipse cx="9" cy="10.500" rx="6" ry="2.600" fill="#7fe0ff"/><path d="M-20-6.500c2 5 4.500 6.500 8 6.500h25c3.500 0 6-2.500 7.500-6 1.200 7-2 11-7.500 11h-25c-5.500 0-9-4-8-11.500Z" fill="#19b89a"/><path d="M-5 0v5M4 0v5" stroke="#ff9a2e" stroke-width="3.600"/></g><path d="M-19 17h9M-6 20h12M10 16h8" fill="none" stroke="#7fe0ff"/>',
   forage:'<path d="M-2 18 C-18 10 -18 -8 -4 -18 C8 -8 10 8 -2 18Z" fill="#6fcf5a"/><path d="M-3 18 V-8" fill="none"/><circle cx="12" cy="11" r="8" fill="#b9bec8"/>',
   arms:'<path d="M-14 19 L4 -9" fill="none" stroke-width="8"/><path d="M-14 19 L4 -9" fill="none" stroke="#c08648" stroke-width="3.500"/><path d="M-6 -15 Q6 -22 17 -8 L10 -1 Q5 -9 -6 -15Z" fill="#dfe6ee"/>',
   easy:'<path d="M-13 -13 Q-13 -18 -7 -18 H7 Q13 -18 13 -13 V4 H-13Z" fill="#ff8a7a"/><path d="M-20 -3 Q-13 -8 -11 2 H11 Q13 -8 20 -3 V13 H-20Z" fill="#e8584a"/><path d="M-14 13 V19 M14 13 V19" fill="none"/>',
