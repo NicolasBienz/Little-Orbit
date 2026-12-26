@@ -314,7 +314,7 @@ function updateHover(){if(drag?.type==='pipe')return;
       /* a small statue over a table goes on top of it, in its middle */
       let top=0,tk=onTopOk(itemType,sz)?tableAim(P.lot,P.F,lvl)||lotTableAt(P.lot,lvl,P.gi,P.gj):null;if(tk&&state.items[tk+'|t'])tk=null;if(tk)top=styTopOf(state.items[tk]);
       /* or on a low wall (12wa2) */const wt=!tk&&onTopOk(itemType,sz)?wallTopAim(P,lvl):null;if(wt)top=wt.top;
-      const t=tk&&state.items[tk],SN=def.fac&&!t?facSnap(full,P):null,rr=SN?SN.r:rq,c=t?itemC(t):wt?wt.c:SN?SN.c:snapOrigin(full,P.gi,P.gj,rq,P.F),[i,j]=t?[t.i,t.j]:itemType==='spiral'?[cvR(c[0]-.5),cvR(c[1]-.5)]:tileOf(P.F,c);
+      const t=tk&&state.items[tk],SN=def.fac&&!t?facSnap(full,P):null,rr=SN?SN.r:rq,c=t?itemC(t):wt?wt.c:SN?SN.c:P.tuck?P.tuck:snapOrigin(full,P.gi,P.gj,rq,P.F),[i,j]=t?[t.i,t.j]:itemType==='spiral'?[cvR(c[0]-.5),cvR(c[1]-.5)]:tileOf(P.F,c);
       const rec={lot:P.lot,i,j,l:lvl,...(def.stairs||(t&&t.gx==null)?{}:{gx:c[0],gy:c[1]}),...(ext?{len:ext.len,off:ext.off}:{}),...(wt?{wt:1}:{})};Object.assign(full,rec);
       /* belts, splitters, lifts: joined to what's there, as high as it is (12zt1c) */
       if(def.fac){if(SN){full.rot=rr;delete full.el;delete full.eh;delete full.dn;if(SN.eh)full.eh=SN.eh;if(SN.rh)full.rh=SN.rh;if(SN.dn)full.dn=1;if(SN.wy&&!full.wy)full.wy=SN.wy;}else if(moving&&!def.line){delete full.eh;delete full.el;}Object.assign(rec,beltKeep(full),{rot:rr});}

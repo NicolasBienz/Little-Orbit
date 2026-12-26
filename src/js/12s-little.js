@@ -346,7 +346,7 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
   T.jv+=((jumping?Math.max(-1,Math.min(1,(st.vy||0)/5)):0)-(T.jv||0))*Math.min(1,dt*12)||0;
   T.amp+=((sp>.05&&!jumping&&!(st.air&&!st.swim)?Math.min(1,sp/3+.35):0)-T.amp)*Math.min(1,dt*(jumping?14:8));T.ph+=dt*(2.25+sp*2.3)*1.5*(1+.5*(T.run||0))*(sp>.05&&!jumping?1:0);
   T.run=(T.run||0)+((st.run||0)-(T.run||0))*Math.min(1,dt*6);   /* running (st.run, from how fast you're going): blends in the run */
-  T.sit+=((st.sit?1:0)-T.sit)*Math.min(1,dt*10);T.swim+=((st.swim?1:0)-T.swim)*Math.min(1,dt*4);
+  T.sit=st.sitK!=null?st.sitK:T.sit+((st.sit?1:0)-T.sit)*Math.min(1,dt*10);T.swim+=((st.swim?1:0)-T.swim)*Math.min(1,dt*4);
   littleSwim(T,dt,st);
   const walk=T.amp*(1-T.sit)*(1-T.swim),s=Math.sin(T.ph),c=Math.cos(T.ph);
   U.uPh.value=T.ph;U.uRun.value=T.run*(1-T.air)*(1-T.swim);U.uAmp.value=T.amp*(1-T.swim)*(1-T.air);U.uJump.value=T.air;U.uJv.value=T.jv||0;U.uT.value=T.t;const G=0;   /* no wave: both hands stay down (the user's wish) */
@@ -377,7 +377,7 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
   if(st.flip!=null||(st.zen||0)>0)for(const a of T.arm){const w=Math.max(st.zen||0,st.flip!=null?.8:0);a.tw*=1-w;a.el+=(.34-a.el)*w;a.wr*=1-w;}
   const mid=.5*S,flip=st.roll!=null?st.roll:st.flip;const Rn=T.run*(1-T.air),pc=Math.pow(Math.abs(c),1.5);const q2=2*T.ph,bn=Math.pow(.5+.5*Math.cos(q2-.45),.8);   /* each step: down just after the heel lands, up just after the legs pass */
   T.mov.position.set(Math.sin(T.ph)*.015*S*walk,mid+((1-Rn)*(bn*.08+.005)+Rn*((1-pc)*.1+0))*S*walk,0);   /* running: lowest as a foot takes his weight, up in the air between steps (both feet off the ground) */
-  T.mov.rotation.set(T.sw.pitch+.35*Rn*walk-.09*(1-Rn)*walk*Math.sin(q2),T.sw.yaw,-s*.07*walk*(1-T.air)+T.sw.roll);T.mov.position.y+=T.sw.bob*S;
+  T.mov.rotation.set(T.sw.pitch+(st.lean||0)+.35*Rn*walk-.09*(1-Rn)*walk*Math.sin(q2),T.sw.yaw,-s*.07*walk*(1-T.air)+T.sw.roll);T.mov.position.y+=T.sw.bob*S;
   /* rubber-hose stretch on the way up, round at the top, squash on landing that springs back with a wobble */
   {const up=Math.max(0,T.jv||0)*T.air,dn=Math.max(0,-(T.jv||0))*T.air;if(T.land>0)T.land=Math.max(0,T.land-dt/.42);
    const L=T.land>0?Math.sin((1-T.land)*Math.PI*2.2)*T.land*(T.landA||1):0,sy=1+.3*up-.06*dn-.32*L,sx=1-.14*up+.05*dn+.24*L;

@@ -2445,7 +2445,7 @@ function updateHover(){if(drag?.type==='pipe')return;
       /* a small statue over a table goes on top of it, in its middle */
       let top=0,tk=onTopOk(itemType,sz)?tableAim(P.lot,P.F,lvl)||lotTableAt(P.lot,lvl,P.gi,P.gj):null;if(tk&&state.items[tk+'|t'])tk=null;if(tk)top=styTopOf(state.items[tk]);
       /* or on a low wall (12wa2) */const wt=!tk&&onTopOk(itemType,sz)?wallTopAim(P,lvl):null;if(wt)top=wt.top;
-      const t=tk&&state.items[tk],SN=def.fac&&!t?facSnap(full,P):null,rr=SN?SN.r:rq,c=t?itemC(t):wt?wt.c:SN?SN.c:snapOrigin(full,P.gi,P.gj,rq,P.F),[i,j]=t?[t.i,t.j]:itemType==='spiral'?[cvR(c[0]-.5),cvR(c[1]-.5)]:tileOf(P.F,c);
+      const t=tk&&state.items[tk],SN=def.fac&&!t?facSnap(full,P):null,rr=SN?SN.r:rq,c=t?itemC(t):wt?wt.c:SN?SN.c:P.tuck?P.tuck:snapOrigin(full,P.gi,P.gj,rq,P.F),[i,j]=t?[t.i,t.j]:itemType==='spiral'?[cvR(c[0]-.5),cvR(c[1]-.5)]:tileOf(P.F,c);
       const rec={lot:P.lot,i,j,l:lvl,...(def.stairs||(t&&t.gx==null)?{}:{gx:c[0],gy:c[1]}),...(ext?{len:ext.len,off:ext.off}:{}),...(wt?{wt:1}:{})};Object.assign(full,rec);
       /* belts, splitters, lifts: joined to what's there, as high as it is (12zt1c) */
       if(def.fac){if(SN){full.rot=rr;delete full.el;delete full.eh;delete full.dn;if(SN.eh)full.eh=SN.eh;if(SN.rh)full.rh=SN.rh;if(SN.dn)full.dn=1;if(SN.wy&&!full.wy)full.wy=SN.wy;}else if(moving&&!def.line){delete full.eh;delete full.el;}Object.assign(rec,beltKeep(full),{rot:rr});}
@@ -5240,7 +5240,7 @@ function fpLook(mx,my){if(fp.hs)return;const k=.0025*SET.sens/100;fp.f.applyAxis
 function sitLookYaw(){const f=fp.sit.f,l=fp.f.clone().addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();return Math.atan2(new V3().crossVectors(f,l).dot(fp.p),f.dot(l));}
 /* how much faster than a gentle breaststroke you swim: Shift kicks harder (it takes stamina); in Atlantis everyone is quicker, it's a big place */
 function swimV(){return(ATL.on?1.75:1)*((keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK()?(NEED.run=true,1.75):1);}
-function fpStep(dt,fw,st){if(fp.wr||NEED.trip)return;if(fp.sit){if((fw||st)&&!((NEED.use?.t??9)<.6&&(fp.sit.bed||fp.sit.bath)))sofaStand();return;}if((!fw&&!st)||fp.inRocket||fp.dive||scope||flight||dlg||!$('inv').hidden||!$('diary').hidden)return;const sp=(fp.board?BOARD.SPEED*(skillHas('x4')?SKX.board:1):fp.swim?1.7*swimV()*(skillHas('e1')?SKX.swim:1)*Math.max(.3,Math.cos(fp.pitch)):(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK()?(NEED.run=true,6*(skillHas('e2')?SKX.run:1)):3)*(fp.board?1:buffMul('speed'))*dt,up=fp.p,right=new V3().crossVectors(fp.f,up).normalize();
+function fpStep(dt,fw,st){if(fp.wr||NEED.trip)return;if(fp.sit){if((fw||st)&&!((NEED.use?.t??9)<.6&&(fp.sit.bed||fp.sit.bath)))sofaUp();return;}if((!fw&&!st)||fp.inRocket||fp.dive||scope||flight||dlg||!$('inv').hidden||!$('diary').hidden)return;const sp=(fp.board?BOARD.SPEED*(skillHas('x4')?SKX.board:1):fp.swim?1.7*swimV()*(skillHas('e1')?SKX.swim:1)*Math.max(.3,Math.cos(fp.pitch)):(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK()?(NEED.run=true,6*(skillHas('e2')?SKX.run:1)):3)*(fp.board?1:buffMul('speed'))*dt,up=fp.p,right=new V3().crossVectors(fp.f,up).normalize();
   const mv=new V3().addScaledVector(fp.f,fw).addScaledVector(right,st).normalize().multiplyScalar(sp);
   const tryMove=m=>{if(m.lengthSq()<1e-10)return false;const q=new THREE.Quaternion().setFromAxisAngle(new V3().crossVectors(fp.p,m).normalize(),m.length()/R),np=fp.p.clone().applyQuaternion(q).normalize();
     if(fpCross(fp.p,np,fp.y))return false;
@@ -5320,7 +5320,7 @@ function avatarUpdate(dt){autoDoors();boardTick(dt);if(fp&&(fp.dive||fp.hs))retu
   avatar.position.copy(fp.p).multiplyScalar(R+fp.y);avatar.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rt,up,fw));
   if(fp.board){avatar.rotateZ(BOARD.bank*.7);avatar.rotateX(.12);}   /* surfing it: leaning forward and into the turns */
   const moved=lastP.distanceTo(fp.p)*(MW.inT?R+fp.y:R)/Math.max(dt,1e-3);lastP.copy(fp.p);const sp=Math.min(1,moved/3);walkPh+=dt*(fp.swim?4:12)*Math.max(sp,fp.swim?.3:0);
-  if(TOON.tpl){if(!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);}avatar.children.forEach(ch=>ch.visible=ch===TOON.av.root);TOON.av.root.position.y=zenLift();toonAnim(TOON.av,dt,zenSt({board:!!fp.board,sit:!!fp.sit&&!fp.sit.bed,lie:!!(fp.sit&&fp.sit.bed),bath:!!(fp.sit&&fp.sit.bath),trip:NEED.trip?NEED.trip.t:null,eat:NEED.eat?NEED.eat.t:null,headYaw:fp.sit?Math.max(-Math.PI/2,Math.min(Math.PI/2,sitLookYaw())):0,headPitch:fp.sit?fp.pitch:0,speed:fp.sit||fp.board?0:sp,run:fp.sit||fp.board||fp.swim?0:Math.max(0,Math.min(1,(moved-3.6)/1.6)),air:!!fp.jy&&!fp.swim,vy:fp.vy||0,swim:!!fp.swim,under:!!fp.under,wall:fp.wr?-Math.sign(fp.wr.n.dot(rt))||1:0,wr:fp.wr||null,flip:fp.flipT,roll:fp.roll?Math.min(1,fp.roll.t/ROLL_T):null,emote:fp.emote}));return;}
+  if(TOON.tpl){if(!TOON.av){TOON.av=newToon();avatar.add(TOON.av.root);}avatar.children.forEach(ch=>ch.visible=ch===TOON.av.root);TOON.av.root.position.y=zenLift();toonAnim(TOON.av,dt,zenSt({board:!!fp.board,sit:!!fp.sit&&!fp.sit.bed,lie:!!(fp.sit&&fp.sit.bed),bath:!!(fp.sit&&fp.sit.bath),trip:NEED.trip?NEED.trip.t:null,eat:NEED.eat?NEED.eat.t:null,sitK:fp.sit&&fp.sit.k!=null?fp.sit.k:null,lean:fp.sit&&fp.sit.lean||0,headYaw:fp.sit?Math.max(-Math.PI/2,Math.min(Math.PI/2,sitLookYaw()))*(fp.sit.k??1):0,headPitch:fp.sit?fp.pitch:0,speed:fp.sit?fp.sit.v||0:fp.board?0:sp,run:fp.sit||fp.board||fp.swim?0:Math.max(0,Math.min(1,(moved-3.6)/1.6)),air:!!fp.jy&&!fp.swim,vy:fp.vy||0,swim:!!fp.swim,under:!!fp.under,wall:fp.wr?-Math.sign(fp.wr.n.dot(rt))||1:0,wr:fp.wr||null,flip:fp.flipT,roll:fp.roll?Math.min(1,fp.roll.t/ROLL_T):null,emote:fp.emote}));return;}
   const U=avatar.userData,sw=Math.sin(walkPh)*(fp.swim?.9:.7)*Math.max(sp,fp.swim?.4:0);U.legL.rotation.x=sw;U.legR.rotation.x=-sw;U.armL.rotation.x=fp.swim?-2.2+Math.sin(walkPh)*.8:-sw*.8;U.armR.rotation.x=fp.swim?-2.2-Math.sin(walkPh)*.8:sw*.8;
   const has=profile.outfit==='leaf';U.leaf.visible=U.vine.visible=has;}
 const tpRay=new THREE.Raycaster();
@@ -5331,7 +5331,7 @@ function togglePerson(){if(!fp)return;
   else if(fp.tp&&!fp.front)fp.tp=false;else if(!fp.tp){fp.tp=true;fp.front=true;}else fp.front=false;
   if(!fp.inRocket){SET.view=!fp.tp?'first':fp.front?'front':'third';saveSet();}lastP.copy(fp.p);
   toast(!fp.tp?'First person':fp.front?'Third person · front':'Third person · behind',true);}
-function fpInteract(how){if(dlg){advanceDlg();return;}if(fp.hs)return;if(NEED.trip)return;if(VIT.down)return;if(how==='click'&&VIT.use)return;if(how==='click'&&!fp.inRocket&&!fp.sit){const hk=heldItem();if(hk==='food'?needEat():hk&&(USE[hk]||ARMORS[hk])&&useItem(hk))return;}if(how==='key'&&!fp.inRocket&&!fp.board&&needUse())return;if(how==='key'&&!fp.inRocket&&petHello())return;if(how==='key'&&!fp.inRocket&&lampUse())return;if(how==='click'&&toolClick())return;if(how==='click'&&typeof bossMelee==='function'&&bossMelee())return;if(how==='key'&&!fp.inRocket&&typeof mshopNear==='function'){const sh=mshopNear();if(sh){mshopOpen(sh[1].shop||0);return;}}if(how==='key'&&!fp.inRocket){const tk=teleNear();if(tk){teleGo(tk);return;}}if(how==='key'&&!fp.inRocket&&typeof mzChestNear==='function'&&mzChestNear()){mzChestOpen();return;}if(how==='key'&&!fp.inRocket){const db=drillBoxNear();if(db){drillBoxOpen(db);return;}const sk=swissNear();if(sk){swissOpen(sk);return;}}if(how==='key'&&!fp.inRocket){const jk=jbNear();if(jk){jbPick(jk);return;}}if(how==='key'&&!fp.inRocket){const fx=facNear();if(fx){facOpen(fx);return;}}if(how==='key'&&fp.sit){sofaStand();return;}if(how==='key'&&fp.board){boardOff();return;}if(how==='key'&&!fp.inRocket&&!fp.swim){const b=boardNear();if(b){boardPick(b);return;}}if(how==='key'&&!fp.inRocket&&storeSignNear())return;if(how==='key'&&monkeyNear()){toast(`${MONKEY.name} doesn't follow orders`);return;}if(how==='key'&&!fp.inRocket){const s=sofaSeatAt();if(s){sofaSit(s);return;}}aimCenter();if(npcAt(5))return npcTalk();
+function fpInteract(how){if(dlg){advanceDlg();return;}if(fp.hs)return;if(NEED.trip)return;if(VIT.down)return;if(how==='click'&&VIT.use)return;if(how==='click'&&!fp.inRocket&&!fp.sit){const hk=heldItem();if(hk==='food'?needEat():hk&&(USE[hk]||ARMORS[hk])&&useItem(hk))return;}if(how==='key'&&!fp.inRocket&&!fp.board&&needUse())return;if(how==='key'&&!fp.inRocket&&petHello())return;if(how==='key'&&!fp.inRocket&&lampUse())return;if(how==='click'&&toolClick())return;if(how==='click'&&typeof bossMelee==='function'&&bossMelee())return;if(how==='key'&&!fp.inRocket&&typeof mshopNear==='function'){const sh=mshopNear();if(sh){mshopOpen(sh[1].shop||0);return;}}if(how==='key'&&!fp.inRocket){const tk=teleNear();if(tk){teleGo(tk);return;}}if(how==='key'&&!fp.inRocket&&typeof mzChestNear==='function'&&mzChestNear()){mzChestOpen();return;}if(how==='key'&&!fp.inRocket){const db=drillBoxNear();if(db){drillBoxOpen(db);return;}const sk=swissNear();if(sk){swissOpen(sk);return;}}if(how==='key'&&!fp.inRocket){const jk=jbNear();if(jk){jbPick(jk);return;}}if(how==='key'&&!fp.inRocket){const fx=facNear();if(fx){facOpen(fx);return;}}if(how==='key'&&fp.sit){sofaUp();return;}if(how==='key'&&fp.board){boardOff();return;}if(how==='key'&&!fp.inRocket&&!fp.swim){const b=boardNear();if(b){boardPick(b);return;}}if(how==='key'&&!fp.inRocket&&storeSignNear())return;if(how==='key'&&monkeyNear()){toast(`${MONKEY.name} doesn't follow orders`);return;}if(how==='key'&&!fp.inRocket){const s=sofaSeatAt();if(s){sofaSit(s);return;}}aimCenter();if(npcAt(5))return npcTalk();
   /* a rocket bobbing on the water: haul it in from anywhere you can see it */
   if(how==='key'){const fr=farRocket();if(fr&&fr.it.float)return towRocket(fr.k);}if(alienAt(5))return alienSay();const B=bpAt(5);if(!B){const F=fishAt(6);if(F)return spearFish(F);}if(B)return deposit(B);const r=ripeAt(4.5);if(r)return harvest(r);
   {const dr=fpDoorAt(5);if(dr){clickDoor(dr);return;}}
@@ -7137,7 +7137,8 @@ const ACH=[
   {id:'hero',name:'My hero',desc:'Save the green alien helper',icon:'🦸'},
   {id:'outerwild',name:'That was (Outer) wild',desc:'Visit every planet',icon:'🪐'},
   /* the user wants no description on this one: leave it empty */
-  {id:'berg',name:'Berg Drill!',desc:'',icon:'🧊'}];
+  {id:'berg',name:'Berg Drill!',desc:'',icon:'🧊'},
+  /* struck by lightning (13e4 wxHit) */{id:'kachow',name:'Kachow!',desc:'',get icon(){return`<span class="achI">${DCO.IC.storm||PW.IC.storm}</span>`;}}];
 /* every planet you've set foot on is remembered (profile.visited); once that covers them all, "That was (Outer) wild" unlocks.
    Only worlds that exist count */
 function achVisit(id){profile.visited=profile.visited||{};if(!profile.visited[id]){profile.visited[id]=Date.now();saveProfile();}
@@ -8171,6 +8172,52 @@ function sofaSit(s){const P=s.o.localToWorld(new V3(s.x,s.y||0,s.zo+.13)),f=new 
   const d=P.clone().normalize();fp.p.copy(d);fp.y=P.length()-R;fp.vy=0;fp.jy=0;f.addScaledVector(d,-f.dot(d)).normalize();fp.f.copy(f);fp.pitch=0;
   fp.sit={key:s.key,x:s.x,zo:s.zo,a:s.a||0,f:f.clone(),hy:s.y?fp.y:null,st:{...(s.st||{sh:.45,fr:.26}),fl:P.length()-s.o.localToWorld(new V3(s.x,0,s.zo+.13)).length()}};/* st: his legs (13zx-a-forms) */toast('Sitting · right click or walk to get up');}
 function sofaStand(){if(fp.hs)return;if(fp.sit&&(fp.sit.bed||fp.sit.bath||fp.sit.wc)){needGetUp();return;}const S=fp.sit;fp.sit=null;const o=S&&objs.items.get(S.key);if(!o)return;const P=o.localToWorld(new V3(S.x+Math.sin(S.a||0)*(S.st?.up||.69),0,S.zo+.13+Math.cos(S.a||0)*(S.st?.up||.69))/* up: which way he gets up, a bench at a table: backwards */);fp.p.copy(P.normalize());fp.y=null;}
+/* ---------- sitting down and getting up ----------
+   He walks to the seat, turns his back to it, leans forward, sits with a small bounce and settles; at a table the chair is pulled out for him first and slides back in with him on it. Getting up is the same the other way round.
+   sofaSit(s, 1) / sofaStand() are at once (tests, somebody grabs him, a flight); sofaSit(s) and sofaUp() are the films. fp.sit is set all the while; fp.sit.fm = the film, fp.sit.v how fast he walks, fp.sit.k how much he sits (0..1, 12s-little),
+   fp.sit.lean. SITC = a chair that's out of its place: off metres back along its own z. */
+var SITC=null;
+const _sfv=new V3();
+/* the chair's own frame where it stands in the save, not where the film has pushed it */
+function sitBase(o){if(!SITC||SITC.o!==o){if(SITC)sitChair(0);SITC={o,p:o.position.clone(),q:o.quaternion.clone(),off:0,to:0};}return SITC;}
+function sitChair(off){const C=SITC;if(!C)return;C.off=off;C.o.position.copy(_sfv.set(0,0,-off).applyQuaternion(C.q)).add(C.p);C.o.updateMatrixWorld(true);}
+/* metres in that frame → world */
+const sitAt=(C,x,y,z)=>new V3(x,y,z).applyQuaternion(C.q).add(C.p);
+function sitPut(P,f){const d=P.clone().normalize();fp.p.copy(d);fp.y=P.length()-R;fp.vy=0;fp.jy=0;if(fp.sit){fp.sit.hy=fp.y;fp.sit.f.copy(f).addScaledVector(d,-f.dot(d)).normalize();}fp.f.addScaledVector(d,-fp.f.dot(d)).normalize();}
+const sitFree=(C,x,z)=>{const P=sitAt(C,x,.05,z);return fpBlocked(P.clone().normalize(),P.length()-R)<=0;};
+var sofaUp,sitFilm;const _sfw=new V3();
+{const st0=sofaSit,ez=u=>u*u*(3-2*u),cl1=u=>Math.max(0,Math.min(1,u)),turnTo=(a,b,k)=>{/* a turned towards b */const up=fp.p,q=Math.atan2(_sfv.crossVectors(a,b).dot(up),a.dot(b));return a.applyAxisAngle(up,q*k).normalize();},
+  wood=(g,r)=>{try{busIn('sfx',()=>sample('foley-wood-slide',{g,rate:r}));}catch(e){}},cloth=()=>{try{busIn('sfx',()=>sample('foley-fabric-slide',{g:.22,rate:1.1}));}catch(e){}};
+/* which way in or out: [x, z] places from the seat's front to the open, in the chair's frame */
+const ways=(C,s,pull,tab,side)=>{const S=[s.x,s.z],a=s.a,F=(l,q)=>[S[0]+Math.cos(a)*l+Math.sin(a)*q,S[1]-Math.sin(a)*l+Math.cos(a)*q];if(!tab)return[F(0,.40)];/* at a table: out to the side of the pulled chair, else round behind it */
+  if(!TUCK.slide.has(state.items[C.o.userData.key]?.type)){/* a bench doesn't move: along it to its end */const b=footBox(state.items[C.o.userData.key]||{}),e=k=>k*Math.cos(a)>0?b.x1-s.x+.32:s.x-b.x0+.32,L=[side,-side];if(Math.abs(e(side)-e(-side))>.4&&e(side)>e(-side))L.reverse();for(const k of L)if(sitFree(C,...F(k*e(k),.12)))return[F(0,.20),F(k*(e(k)-.05),.22),F(k*(e(k)+.12),.05)];}
+  for(const k of[side,-side])if(sitFree(C,...F(k*.54,.06-pull)))return[F(0,.36-pull),F(k*.50,.10-pull)];for(const k of[side,-side])for(const z of[-.72,-.95])if(sitFree(C,...F(k*.42,z-pull*.4)))return[F(0,.36-pull),F(k*.40,.02-pull),F(k*.46,z-pull*.4)];return[F(0,.36-pull)];};
+sofaSit=function(s,now){const me=fp.p.clone().multiplyScalar(R+fp.y),f0=fp.f.clone(),y0=fp.y,p0=fp.p.clone();if(SITC)sitChair(0);const rec=state.items[s.key],tab=tuckOf(rec);st0(s);const X=fp.sit;if(!X)return;if(tab&&tab.d<.42)X.st.tab={d:tab.d-(s.zo+.13),y:tab.top,go:now};
+  if(X.bed||X.bath||X.wc)return;X.end={p:fp.p.clone(),y:fp.y,hy:X.hy,fl:X.st.fl,f:X.f.clone()};if(now)return;
+  const C=sitBase(s.o),sx={x:s.x,z:s.zo+.13,a:s.a||0,y:s.y||0},L=me.clone().sub(C.p).applyQuaternion(C.q.clone().invert());let pull=0;if(tab&&TUCK.slide.has(rec.type)&&tab.d<.66){pull=.66-tab.d;/* a wall right behind it: as far as it goes */const b=footBox(rec).z0,A=sitAt(C,sx.x,.3,b+.05);while(pull>.05&&fpCross(A.clone().normalize(),sitAt(C,sx.x,.3,b-pull-.02).normalize(),y0))pull-=.1;pull=Math.max(0,pull);}
+  const lat=(L.x-sx.x)*Math.cos(sx.a)-(L.z-sx.z)*Math.sin(sx.a),W=ways(C,sx,pull,!!tab&&tab.d<.66,lat<0?-1:1).reverse();
+  /* what stands between him and the first place: he starts there */let q=[L.x,L.z];const[bx,bz]=W[0],n=8;for(let i=1;i<=n;i++)if(!sitFree(C,q[0]+(bx-q[0])*i/n,q[1]+(bz-q[1])*i/n)){q=W[0];break;}
+  const P=[q,...W],D=[0];for(let i=1;i<P.length;i++)D.push(D[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));const len=D[D.length-1],y1=q===W[0]?0:L.y;
+  X.fm={in:1,t:0,C,s:sx,P,D,len,y1,pull,tw:Math.max(.12,len/2.9),ts:.44,tp:pull?.42:0};X.k=0;X.v=0;X.st.fl=0;fp.f.copy(f0);X.f.copy(f0);sitPut(sitAt(C,q[0],y1,q[1]),f0);if(pull)wood(.35,1);sitFilm(0);};
+/* out of the seat again */
+sofaUp=function(){const X=fp&&fp.sit;if(!X)return;if(X.fm){X.fm.out=X.fm.in&&X.fm.t>.25;/* already wants up again: as soon as he sits */return;}const o=objs.items.get(X.key),rec=state.items[X.key];if(X.bed||X.bath||X.wc||fp.hs||!o||!rec||!X.end)return sofaStand();const C=sitBase(o),tab=tuckOf(rec),sx={x:X.x,z:X.zo+.13,a:X.a||0,y:X.end.y-0};
+  sx.y=Math.max(0,X.end.fl);let pull=0;if(tab&&TUCK.slide.has(rec.type)&&tab.d<.66){pull=.66-tab.d;const b=footBox(rec).z0,A=sitAt(C,sx.x,.3,b+.05);while(pull>.05&&fpCross(A.clone().normalize(),sitAt(C,sx.x,.3,b-pull-.02).normalize(),fp.y))pull-=.1;pull=Math.max(0,pull);}
+  const a=sitLookYaw(),W=ways(C,sx,pull,!!tab&&tab.d<.66,a>0?1:-1);if(W.length===1){const u=X.st.up||.62;W.push([sx.x+Math.sin(sx.a)*u,sx.z+Math.cos(sx.a)*u]);if(u<0)W.shift();}
+  const P=W,D=[0];for(let i=1;i<P.length;i++)D.push(D[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));X.fm={in:0,t:0,C,s:sx,P,D,len:D[D.length-1],pull,tw:D[D.length-1]/2.7,ts:.40,tp:pull?.34:0};if(X.st.tab)X.st.tab.go=0;if(pull)wood(.3,1.08);};
+const along=(F,d)=>{const{P,D}=F;let i=1;while(i<P.length-1&&D[i]<d)i++;if(P.length<2)return P[0];const u=cl1((d-D[i-1])/Math.max(1e-6,D[i]-D[i-1])),a=P[i-1],b=P[i];return[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u];};
+sitFilm=function(dt){const X=fp&&fp.sit,F=X&&X.fm;if(SITC&&!F&&(!X||!X.key||objs.items.get(X.key)!==SITC.o)){/* nobody on it: it slides back into its place */const C=SITC;if(!C.o.parent||C.off<.004){if(C.o.parent)sitChair(0);SITC=null;}else sitChair(C.off*Math.exp(-dt*9));}
+  if(!F)return;const C=F.C,s=F.s;if(!C.o.parent||SITC!==C){delete X.fm;X.k=null;X.v=0;return;}F.t+=dt;const f1=_sfw.set(Math.sin(s.a),0,Math.cos(s.a)).applyQuaternion(C.q).clone(),Q=F.in?F.P[F.P.length-1]:F.P[0],up=C.p.clone().normalize();
+  if(F.in){const t=F.t;/* the chair comes out while he walks up */if(F.pull)sitChair(F.pull*ez(cl1(t/Math.min(.34,Math.max(.2,F.tw)))));
+    if(t<F.tw){const u=cl1(t/F.tw),d=F.len*(1-(1-u)*(1-u*.35)),p=along(F,d),q=along(F,Math.min(F.len,d+.06)),y=F.y1*(1-u);X.v=F.len>.05?2.9*(1-.5*u):0;X.k=0;X.st.fl=y;const g=sitAt(C,q[0],0,q[1]).sub(sitAt(C,p[0],0,p[1])),near=cl1((d-F.len+.34)/.34),w=near>.02||g.lengthSq()<1e-6?f1:g.normalize(),b=X.f.clone();turnTo(b,w,1-Math.exp(-dt*(near>.02?11:16)));sitPut(sitAt(C,p[0],y,p[1]),b);}
+    else if(t<F.tw+F.ts){/* back and down (or up onto a high seat), leaning forward as one does */const u=(t-F.tw)/F.ts,e=ez(u),z=-F.pull*Math.cos(s.a)*1,x=s.x+(Q[0]-s.x)*(1-e),zz=s.z+z+(Q[1]-(s.z+z))*(1-e),y=s.y*e+.055*Math.sin(Math.PI*u);X.v=0;X.k=ez(cl1((u-.10)/.80));X.lean=.34*Math.sin(Math.PI*Math.pow(u,.8));X.st.fl=y;const b=X.f.clone();turnTo(b,f1,1-Math.exp(-dt*22));sitPut(sitAt(C,x,y,zz),b);}
+    else{if(!F.down){F.down=1;cloth();if(TOON.av){TOON.av.land=1;TOON.av.landA=.2;}if(F.tp)wood(.32,.92);}X.k=1;X.lean=0;const u=F.tp?cl1((t-F.tw-F.ts-.16)/F.tp):1,/* two little shuffles */e=u<.5?.55*ez(u*2):.55+.45*ez(u*2-1),off=F.pull*(1-e);sitChair(off);X.st.fl=s.y;if(X.st.tab)X.st.tab.go=u>.4;X.lean=F.tp?.10*Math.sin(Math.PI*u):0;sitPut(sitAt(C,s.x,s.y,s.z-off),f1);
+      if(u>=1){sitChair(0);const E=X.end;if(X.st.tab)X.st.tab.go=1;delete X.fm;X.k=null;X.lean=0;X.hy=E.hy;X.st.fl=E.fl;X.f.copy(E.f);fp.p.copy(E.p);fp.y=E.y;fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();if(F.out)sofaUp();}}
+    /* what you look at comes round with him */if(X.k!==1||F.pull){const k=1-Math.exp(-dt*5);turnTo(fp.f,f1,k);fp.pitch*=1-k;}}
+  else{let t=F.t;if(t<F.tp){const e=ez(t/F.tp),off=F.pull*e;sitChair(off);X.k=1;X.lean=.10*Math.sin(Math.PI*e);sitPut(sitAt(C,s.x,s.y,s.z-off),f1);}
+    else if((t-=F.tp)<F.ts){const u=t/F.ts,e=ez(u),z=s.z-F.pull,y=s.y*(1-e)+(F.P.length===1?.18:.05)*Math.sin(Math.PI*u);if(!F.off){F.off=1;cloth();}X.k=1-ez(cl1((u-.12)/.75));X.lean=.40*Math.sin(Math.PI*Math.pow(u,.7));X.st.fl=y;sitPut(sitAt(C,s.x+(Q[0]-s.x)*e,y,z+(Q[1]-z)*e),f1);}
+    else if((t-=F.ts)<F.tw&&F.len>.04){const u=t/F.tw,d=F.len*(u*(1.2-.2*u)),p=along(F,d),q=along(F,Math.min(F.len,d+.05)),g=sitAt(C,q[0],0,q[1]).sub(sitAt(C,p[0],0,p[1])),b=X.f.clone();X.k=0;X.lean=0;X.v=2.6;X.st.fl=0;if(g.lengthSq()>1e-6)turnTo(b,g.normalize(),1-Math.exp(-dt*12));sitPut(sitAt(C,p[0],0,p[1]),b);}
+    else{const e=F.P[F.P.length-1],P=sitAt(C,e[0],.02,e[1]);fp.sit=null;fp.p.copy(P.normalize());fp.y=null;fp.vy=0;fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();}}};
+{const a0=avatarUpdate;avatarUpdate=function(dt){safe(sitFilm,dt);return a0(dt);};}}
 /* ---------- the user's own rifle statue (blender/hlrifle), House → Decorations ----------
    'hlrifle': 45k triangles, cut down from the user's 5 million (they compared the two in the game and chose this one). Two looks, picked in its menu: rec.skin none = the user's own
    texture, 'stone' = carved marble; 'bare' and 'stonebare' = the same two without the display stone (the user's wish). Files in models/deco, fetched in the background: hlrifle_lite (shape + colour, normals as seen from the object, roughness/metal), hlrifle_stone. */
@@ -10307,7 +10354,7 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
   T.jv+=((jumping?Math.max(-1,Math.min(1,(st.vy||0)/5)):0)-(T.jv||0))*Math.min(1,dt*12)||0;
   T.amp+=((sp>.05&&!jumping&&!(st.air&&!st.swim)?Math.min(1,sp/3+.35):0)-T.amp)*Math.min(1,dt*(jumping?14:8));T.ph+=dt*(2.25+sp*2.3)*1.5*(1+.5*(T.run||0))*(sp>.05&&!jumping?1:0);
   T.run=(T.run||0)+((st.run||0)-(T.run||0))*Math.min(1,dt*6);   /* running (st.run, from how fast you're going): blends in the run */
-  T.sit+=((st.sit?1:0)-T.sit)*Math.min(1,dt*10);T.swim+=((st.swim?1:0)-T.swim)*Math.min(1,dt*4);
+  T.sit=st.sitK!=null?st.sitK:T.sit+((st.sit?1:0)-T.sit)*Math.min(1,dt*10);T.swim+=((st.swim?1:0)-T.swim)*Math.min(1,dt*4);
   littleSwim(T,dt,st);
   const walk=T.amp*(1-T.sit)*(1-T.swim),s=Math.sin(T.ph),c=Math.cos(T.ph);
   U.uPh.value=T.ph;U.uRun.value=T.run*(1-T.air)*(1-T.swim);U.uAmp.value=T.amp*(1-T.swim)*(1-T.air);U.uJump.value=T.air;U.uJv.value=T.jv||0;U.uT.value=T.t;const G=0;   /* no wave: both hands stay down (the user's wish) */
@@ -10338,7 +10385,7 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
   if(st.flip!=null||(st.zen||0)>0)for(const a of T.arm){const w=Math.max(st.zen||0,st.flip!=null?.8:0);a.tw*=1-w;a.el+=(.34-a.el)*w;a.wr*=1-w;}
   const mid=.5*S,flip=st.roll!=null?st.roll:st.flip;const Rn=T.run*(1-T.air),pc=Math.pow(Math.abs(c),1.5);const q2=2*T.ph,bn=Math.pow(.5+.5*Math.cos(q2-.45),.8);   /* each step: down just after the heel lands, up just after the legs pass */
   T.mov.position.set(Math.sin(T.ph)*.015*S*walk,mid+((1-Rn)*(bn*.08+.005)+Rn*((1-pc)*.1+0))*S*walk,0);   /* running: lowest as a foot takes his weight, up in the air between steps (both feet off the ground) */
-  T.mov.rotation.set(T.sw.pitch+.35*Rn*walk-.09*(1-Rn)*walk*Math.sin(q2),T.sw.yaw,-s*.07*walk*(1-T.air)+T.sw.roll);T.mov.position.y+=T.sw.bob*S;
+  T.mov.rotation.set(T.sw.pitch+(st.lean||0)+.35*Rn*walk-.09*(1-Rn)*walk*Math.sin(q2),T.sw.yaw,-s*.07*walk*(1-T.air)+T.sw.roll);T.mov.position.y+=T.sw.bob*S;
   /* rubber-hose stretch on the way up, round at the top, squash on landing that springs back with a wobble */
   {const up=Math.max(0,T.jv||0)*T.air,dn=Math.max(0,-(T.jv||0))*T.air;if(T.land>0)T.land=Math.max(0,T.land-dt/.42);
    const L=T.land>0?Math.sin((1-T.land)*Math.PI*2.2)*T.land*(T.landA||1):0,sy=1+.3*up-.06*dn-.32*L,sx=1-.14*up+.05*dn+.24*L;
@@ -12836,7 +12883,7 @@ function snapOrigin(rec,gi,gj,r,F){if(rec.type==='spiral'){const g=towerMid(rec.
 /* a thing with a back turns it to the nearest wall by itself, a microwave stands the way of the worktop under it, until you turn it by hand (ROTH; 0 again with the next thing you pick) */
 /* not the sofas: they are placed as they always were (the user's rule) */
 var ROTH=0;const BACKED=new Set('microwave bed nightstand pod kcounter stove sink cupboard fridge vend shower toilet nfiling lubooks xvend'.split(' '));
-function backTurn(P){if(ROTH||moving)return;if(itemType==='microwave'){const k=tableAim(P.lot,P.F,lvl)||lotTableAt(P.lot,lvl,P.gi,P.gj);if(k&&state.items[k]){rot=(state.items[k].rot||0)*2%8;return;}}else if(itemType==='chair')return seatTurn(P);if(!BACKED.has(itemType))return;
+function backTurn(P){if(TUCK.on.has(itemType))return seatTurn(P);if(ROTH||moving)return;if(itemType==='microwave'){const k=tableAim(P.lot,P.F,lvl)||lotTableAt(P.lot,lvl,P.gi,P.gj);if(k&&state.items[k]){rot=(state.items[k].rot||0)*2%8;return;}}if(!BACKED.has(itemType))return;
   const i=Math.floor(P.gi),j=Math.floor(P.gj),x=P.gi-i,y=P.gj-j,g=[[i,j,0,y],[i,j,1,x],[i,j+1,0,1-y],[i+1,j,1,1-x]].map(([a,b,d,s])=>{const w=state.walls[wk(P.lot,a,b,d,lvl)];return w&&!w.bp&&!isFence(w)?s:9;}),m=Math.min(...g);if(m>.7)return;const r=rot/2;if(g[r]===undefined||g[r]>m+.08)rot=g.indexOf(m)*2;}
 const tileOf=(F,c)=>[cl(Math.floor(c[0]+1e-6),0,F.w-1),cl(Math.floor(c[1]+1e-6),0,F.h-1)];
 /* is there room for rec (lot, l, gx, gy, type, rot, ...) where it is? {ok, why, f}. selfKey: the thing being moved.
@@ -12855,14 +12902,8 @@ function lotFits(F,rec,selfKey,o={}){const l=rec.l||0,f=footRect(rec),e=1e-4,st=
   for(const[k,it]of Object.entries(state.items)){if(it.lot!==rec.lot||it.y||ITEM_BY[it.type]?.wall||ov||ITEM_BY[it.type]?.over||(selfKey&&(k===selfKey||k.startsWith(selfKey+'|'))))continue;
     const il=it.l||0,ist=!!ITEM_BY[it.type]?.stairs;if(!(il===l||(ist&&il===l-1)||(st&&il===l+1)))continue;
     if(typeof facApart==='function'&&facApart(rec,it))continue;/* a floating belt passes over belts on the floor */
-    const g=footRect(it);if(g.x0<f.x1-e&&g.x1>f.x0+e&&g.y0<f.y1-e&&g.y1>f.y0+e)return{ok:false,why:'the '+(ITEM_BY[it.type]?.name||it.type).toLowerCase(),f};}
+    const g=footRect(it);if(g.x0<f.x1-e&&g.x1>f.x0+e&&g.y0<f.y1-e&&g.y1>f.y0+e&&!tuckOk(rec,it))return{ok:false,why:'the '+(ITEM_BY[it.type]?.name||it.type).toLowerCase(),f};}
   return{ok:true,why:'',f};}
-/* a chair beside a table looks at it and is pulled up to it, until you turn it by hand */
-function seatTurn(P){let b=null,bd=.5;for(const it of Object.values(state.items)){if(it.lot!==P.lot||(it.l||0)!==lvl||it.y||it.bp||BACKED.has(it.type)||ITEM_BY[it.type]?.stairs||!(styTopOf(it)>.5))continue;
-    const f=footRect(it),x=P.gi<f.x0?f.x0-P.gi:P.gi>f.x1?f.x1-P.gi:0,y=P.gj<f.y0?f.y0-P.gj:P.gj>f.y1?f.y1-P.gj:0,d=Math.hypot(x,y);if(d>=bd)continue;bd=d;b=[x,y,f];
-    /* the mouse on the table itself: its nearest side */if(d<.001){const s=[P.gi-f.x0,f.x1-P.gi,P.gj-f.y0,f.y1-P.gj],i=s.indexOf(Math.min(...s));b=[i===0?1:i===1?-1:0,i===2?1:i===3?-1:0,f];}}
-  if(!b)return;const[x,y,f]=b;rot=Math.abs(x)>Math.abs(y)?(x>0?2:6):y>0?0:4;
-  const c=footRect({type:itemType,lot:P.lot,sz:lookSz(itemType)},[0,0],rot/2);if(rot===2)P.gi=f.x0-c.w/6;else if(rot===6)P.gi=f.x1+c.w/6;else if(rot===0)P.gj=f.y0-c.h/6;else P.gj=f.y1+c.h/6;}
 /* the key a lot thing is kept under */
 function itemKeyFor(rec){const def=ITEM_BY[rec.type]||{},k=fk(rec.lot,rec.i,rec.j,rec.l);
   if(rec.gx!=null&&!def.stairs){
@@ -12996,6 +13037,43 @@ function gridMigrateNow(){/* first how much room everything on a lot takes: a ne
     const f=footRect(it),q=fitNear(F,it,k,(f.x0+f.x1)/2,(f.y0+f.y1)/2,it.rot||0);if(!q.fit.ok)continue;const m=q.m,nk=itemKeyFor(m);if(nk!==k&&state.items[nk])continue;
     delete state.items[k];state.items[nk]=m;M.push([k,nk]);const t=state.items[k+'|t'];if(t){M.push([k+'|t',nk+'|t']);delete state.items[k+'|t'];state.items[nk+'|t']={...t,i:m.i,j:m.j,gx:m.gx,gy:m.gy};}n++;}
   /* a few (Inkwell's office): only those are drawn anew, not the whole world */if(n&&M.length<=20){for(const[k]of M)removeObj('items',k);for(const[,k]of M)addObj('items',k,state.items[k]);landBuilt();}else if(n)rebuild();}
+/* ---------- a chair goes with the table beside it ----------
+   A seat in your hand within half a tile of a table (also one you're moving) turns to the table's nearest side and slides up to its real edge, its front a little under the top (seatTurn, called by backTurn in 12w-lot-grid): in the
+   middle of the side, or shared out evenly along a longer one (as many as have room), round a round table at every eighth of a turn. Turned by hand (R) it stays where the grid puts it, unless it looks at the table like that.
+   P.tuck = where it goes (gx, gy off the small squares; kept in the save like any other place). lotFits lets a seat stand partly under a table it looks at (tuckOk), and two seats side by side count by their own width.
+   tabShape(rec): the outline of its top, seen from above, in its own frame (metres): {top, P: corners, w, d, round}. tuckOf(rec): how far in front of a seat's middle the table's edge is, and how high its top: null = no table there */
+const TUCK={on:new Set('chair nchair bench nbench mdbench'.split(' ')),slide:new Set('chair nchair'.split(' ')),under:.045,C:{}};
+const isSeat=rec=>TUCK.on.has(rec.type)&&!rec.y;
+const isTable=it=>!it.y&&!it.bp&&!BACKED.has(it.type)&&!ITEM_BY[it.type]?.stairs&&!isSeat(it)&&!ITEM_BY[it.type]?.wall&&styTopOf(it)>.62&&styTopOf(it)<1;
+function tabShape(rec){const def=ITEM_BY[rec.type],s=rec.sz||1,top=styTopOf(rec)/s,ck=rec.type+'|'+(def.sty?styKey(rec):'');let q=TUCK.C[ck];
+  if(!q){const ms=modelMiss.n,L=[],v=new V3();try{const o=def.make(def.sty?{...rec,sz:1}:{});o.updateMatrixWorld(true);o.traverse(m=>{const p=m.isMesh&&!m.isInstancedMesh&&!m.userData.ink&&!m.userData.fine&&m.geometry.attributes.position;if(!p)return;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);if(v.y>top-.05&&v.y<top+.012)L.push([v.x,v.z]);}});}catch(e){}
+    if(L.length<3){const b=footBox({...rec,sz:1});L.length=0;L.push([b.x0,b.z0],[b.x1,b.z0],[b.x1,b.z1],[b.x0,b.z1]);}
+    /* the hull round them */L.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const half=A=>{const H=[];for(const p of A){while(H.length>1){const a=H[H.length-2],b=H[H.length-1];if((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])>1e-9)break;H.pop();}H.push(p);}H.pop();return H;},P=half(L).concat(half(L.slice().reverse()));
+    const X=P.map(p=>p[0]),Z=P.map(p=>p[1]),x0=Math.min(...X),x1=Math.max(...X),z0=Math.min(...Z),z1=Math.max(...Z);let ar=0;P.forEach((p,i)=>{const n=P[(i+1)%P.length];ar+=(p[0]*n[1]-n[0]*p[1])/2;});
+    q={P,x0,x1,z0,z1,round:Math.abs(ar)/((x1-x0)*(z1-z0))<.88&&Math.abs((x1-x0)-(z1-z0))<.12};if(ms===modelMiss.n)TUCK.C[ck]=q;}
+  return s===1?{...q,top}:{P:q.P.map(p=>[p[0]*s,p[1]*s]),x0:q.x0*s,x1:q.x1*s,z0:q.z0*s,z1:q.z1*s,round:q.round,top:top*s};}
+/* from (x, z) along (dx, dz): how far to where it enters the outline; null: never. -1: it starts inside */
+function tabHit(S,x,z,dx,dz){let a=-1e9,b=1e9;const P=S.P;for(let i=0;i<P.length;i++){const p=P[i],n=P[(i+1)%P.length],nx=n[1]-p[1],nz=p[0]-n[0],c=(p[0]-x)*nx+(p[1]-z)*nz,v=dx*nx+dz*nz;/* outward normal (nx, nz) */if(Math.abs(v)<1e-9){if(c<0)return null;continue;}const t=c/v;if(v<0)a=Math.max(a,t);else b=Math.min(b,t);}return a>b?null:a<0?b<0?null:-1:a;}
+/* a place on the lot (tiles) in the thing's own frame (metres), and back; a direction */
+const inFrame=(rec,gx,gy)=>{const c=itemC(rec),t=(rec.rot||0)*Math.PI/2,u=(gx-c[0])*T,v=(gy-c[1])*T,cs=Math.cos(t),sn=Math.sin(t);return[u*cs-v*sn,u*sn+v*cs];};
+const offFrame=(rec,x,z)=>{const c=itemC(rec),t=(rec.rot||0)*Math.PI/2,cs=Math.cos(t),sn=Math.sin(t);return[c[0]+(x*cs+z*sn)/T,c[1]+(z*cs-x*sn)/T];};
+/* how far in front of the seat's middle that table's edge is */
+function tuckAt(rec,it,S=tabShape(it)){const c=itemC(rec),[x,z]=inFrame(it,c[0],c[1]),a=((rec.rot||0)-(it.rot||0))*Math.PI/2;return tabHit(S,x,z,Math.sin(a),Math.cos(a));}
+/* its real outline on the lot in metres [x0, x1, y0, y1], when it's turned by whole quarters */
+const realRect=rec=>{const r=rec.rot||0;if(Math.abs(r-Math.round(r))>.01)return null;const b=footBox(rec),c=itemC(rec),P=[offFrame(rec,b.x0,b.z0),offFrame(rec,b.x1,b.z1)];return[Math.min(P[0][0],P[1][0])*T,Math.max(P[0][0],P[1][0])*T,Math.min(P[0][1],P[1][1])*T,Math.max(P[0][1],P[1][1])*T];};
+const tuckOk=(a,b)=>{const s=isSeat(a)?a:isSeat(b)?b:null,o=s===a?b:a;if(!s)return false;if(isSeat(o)){/* two seats: by their real size, not by whole squares */const p=itemC(s),q=itemC(o),A=realRect(s),B=realRect(o);if(A&&B)return!(A[0]<B[1]-.02&&A[1]>B[0]+.02&&A[2]<B[3]-.02&&A[3]>B[2]+.02);const f=footBox(s),g=footBox(o);return Math.hypot(p[0]-q[0],p[1]-q[1])*T>(f.x1-f.x0+g.x1-g.x0)/2-.03;}
+  if(!isTable(o))return false;const d=tuckAt(s,o);return d!=null&&d>.09&&d<1.3;};
+function tuckOf(rec){if(!rec||!rec.lot||!isSeat(rec))return null;let b=null;for(const it of Object.values(state.items)){if(it.lot!==rec.lot||(it.l||0)!==(rec.l||0)||it===rec||!styTopOf(it)||!isTable(it))continue;const c=itemC(rec),k=itemC(it);if(Math.hypot(c[0]-k[0],c[1]-k[1])>2)continue;const S=tabShape(it),d=tuckAt(rec,it,S);if(d!=null&&d>=0&&d<.7&&(!b||d<b.d))b={d,top:S.top};}return b;}
+function seatTurn(P){const rec={type:itemType,lot:P.lot,l:lvl,...(moving?moving.rec.lk?{lk:moving.rec.lk}:{}:styNew(ITEM_BY[itemType])),sz:moving?.rec.sz||lookSz(itemType)};let b=null,bd=.6*T;
+  for(const[k,it]of Object.entries(state.items)){if(it.lot!==P.lot||(it.l||0)!==lvl||k===moving?.key||!isTable(it))continue;const c=itemC(it);if(Math.hypot(c[0]-P.gi,c[1]-P.gj)>3)continue;
+    const S=tabShape(it),[x,z]=inFrame(it,P.gi,P.gj),e=Math.max(S.x0-x,x-S.x1,S.z0-z,z-S.z1);if(e<bd){bd=e;b={it,S,x,z};}}
+  if(!b)return;const{it,S,x,z}=b,f=footBox(rec),E=stySeat(rec),wd=f.x1-f.x0,mx=(S.x0+S.x1)/2,mz=(S.z0+S.z1)/2,/* arms don't go under a top: they stop at its edge */front=E&&E.arm||wd>.6&&wd<.95?f.z1+.015:Math.max(.14,Math.min(f.z1,E&&E.fr||.2)-TUCK.under),L=[];
+  if(S.round&&wd<.8){const a=Math.round(Math.atan2(x-mx,z-mz)/(Math.PI/4))*Math.PI/4,h=tabHit(S,mx+Math.sin(a)*4,mz+Math.cos(a)*4,-Math.sin(a),-Math.cos(a)),r=4-h+front;L.push({x:mx+Math.sin(a)*r,z:mz+Math.cos(a)*r,a:a+Math.PI,d:0});}
+  else{const W=S.x1-S.x0,D=S.z1-S.z0,ds=[S.z1-z,x-S.x0,z-S.z0,S.x1-x],inside=Math.min(...ds)>0,/* 0 front, 1 left, 2 back, 3 right */
+      out=ds.map(q=>-q),i=inside?ds.indexOf(Math.min(...ds)):out.indexOf(Math.max(...out)),al=i%2===0,len=al?W:D,m=al?mx:mz,u=(al?x:z)-m,n=Math.max(1,Math.floor((len-.10)/(wd+.04))),C=[0];for(let j=0;j<n;j++)C.push((j-(n-1)/2)*(len-.10)/n);
+    const v=C.reduce((p,q)=>Math.abs(q-u)<Math.abs(p-u)-1e-6?q:p),dx=[0,1,0,-1][i],dz=[-1,0,1,0][i],sx=al?m+v:i===1?S.x0-4:S.x1+4,sz=al?i===0?S.z1+4:S.z0-4:m+v,h=tabHit(S,sx,sz,dx,dz)??4,q=h-front;L.push({x:sx+dx*q,z:sz+dz*q,a:Math.atan2(dx,dz)});}
+  const g=L[0],r4=((g.a/(Math.PI/2)+(it.rot||0))%4+4)%4,r=Math.round(r4*2)/2%4;if(Math.abs(r-r4)>.02&&Math.abs(r-r4)<3.98)return;if(ROTH&&Math.round(rot)%8!==Math.round(r*2)%8)return;
+  const c=offFrame(it,g.x,g.z),R6=v=>Math.round(v*1e6)/1e6;if(c[0]<.05||c[1]<.05||c[0]>P.F.w-.05||c[1]>P.F.h-.05)return;rot=Math.round(r*2)%8;P.tuck=[R6(c[0]),R6(c[1])];}
 /* ---------- roofs, as in The Sims 4 ----------
    The Roof tool (it replaced the ceiling tiles): pick a shape on the belt, then drag over the lot, or just click a building and it fits the whole of it.
    A roof is a thing on the lot (state.items, type 'roof'), so saving, undo, copying and moving work as for the rest: it stands on the storey you're on
@@ -22854,9 +22932,18 @@ function wxClouds(T,q,build,lit){const W=WX,cnt=[0,0,0],ov=build?0:W.ov;if(ov<.0
   for(let v=0;v<3;v++)for(const m of W.CI[v]){m.visible=cnt[v]>0;m.count=cnt[v];m.instanceMatrix.needsUpdate=true;}}
 /* ---- lightning: far off, one soft flash, then the thunder ---- */
 function wxBolt(dt,build){const W=WX,o=W.M.bolt,U=o.material.uniforms;W.bolt+=dt;if(W.ty==='storm'&&W.rain>.6){W.next-=dt;if(W.next<=0){W.next=8+9*Math.random();W.bolt=0;W.flash=1;const f=camera.getWorldDirection(_wxC),u=WXF.u;f.addScaledVector(u,-f.dot(u)).normalize().applyAxisAngle(u,(Math.random()-.5)*1.5);const far=34+26*Math.random();U.uBs.value=far*.46;U.uBp.value.copy(u).multiplyScalar(R+far*.34).addScaledVector(f,far);
-      let x=(Math.random()-.5)*.2;for(let i=0;i<7;i++){U.uZ.value[i].set(x,1-i*.31-(i?Math.random()*.06:0));x+=(i%2?-1:1)*(.14+.13*Math.random())*(W.next%2>1?1:-1);}const z=U.uZ.value[3];U.uZ.value[7].set(z.x+(z.x>0?.20:-.20),z.y-.34);const at=.5+far*.03+Math.random()*.6;W.thun=at;W.tk=1-(far-34)/60;}}
+      let x=(Math.random()-.5)*.2;for(let i=0;i<7;i++){U.uZ.value[i].set(x,1-i*.31-(i?Math.random()*.06:0));x+=(i%2?-1:1)*(.14+.13*Math.random())*(W.next%2>1?1:-1);}const z=U.uZ.value[3];U.uZ.value[7].set(z.x+(z.x>0?.20:-.20),z.y-.34);const at=.5+far*.03+Math.random()*.6;W.thun=at;W.tk=1-(far-34)/60;if((W.zap||Math.random()<WX_HIT)&&wxCanHit())wxHit(U);}}
   o.visible=W.bolt<.55&&!build;if(o.visible){U.uGr.value=Math.min(1.1,W.bolt/.07);U.uAl.value=W.bolt<.22?1:Math.max(0,1-(W.bolt-.22)/.32);}
   /* close by: 1 or 2, far off: 3 or 4, in turn. Quiet, like the rain (the user's rule) */if(W.thun>0&&(W.thun-=dt)<=0){W.tn=(W.tn||0)+1;busIn('wx',()=>sample('wx-thunder'+((W.tk>.8?1:3)+W.tn%2),{g:.42*W.tk*(1-.45*W.inn),rate:.92+.14*Math.random()}));}}
+/* ---- once in thousands of strokes it hits you ("Kachow!", 12i): out in the open only. It never knocks you out. WX.zap=1 (tests): the next stroke does ---- */
+const WX_HIT=1/3000;
+function wxCanHit(){const W=WX;return!!fp&&!fp.inRocket&&!fp.dive&&!fp.under&&!fp.hs&&!flight&&!dlg&&!intro&&!VIT.down&&!NEED.trip&&!(typeof CIN!=='undefined'&&CIN.on)&&W.inn<.12;}
+function wxHit(U){const W=WX,u=fp.p.clone().normalize(),me=u.clone().multiplyScalar(R+fp.y),Z=U.uZ.value,x0=Z[6].x,s=9;W.zap=0;for(const z of Z)z.x-=x0;U.uBs.value=s;U.uBp.value.copy(me).addScaledVector(u,1.15-Z[6].y*s);W.flash=1;W.thun=.05;W.tk=1;
+  busIn('sfx',()=>sample('wp-zap-big',{g:.5}));hurt(Math.min(25,Math.max(0,(profile.hp||0)-3)));fp.vy=0;fp.kick=null;if(fp.board)try{boardOff();}catch(e){}
+  if(!fp.sit&&!fp.swim)NEED.trip={t:0,dir:fp.f.clone(),v:.6,thud:false};
+  const any=()=>new V3().randomDirection(),top=me.clone().addScaledVector(u,1.0);for(let i=0;i<4;i++)pickSparks(top,any(),u,7);usePuff('#fff0a0');
+  /* he smokes for a while */let n=0;const iv=setInterval(()=>{if(!fp||++n>20||!state){clearInterval(iv);return;}const v=fp.p.clone().normalize();drillPuff(v.clone().multiplyScalar(R+fp.y+(NEED.trip?.35:.95)).addScaledVector(any(),.18),v.multiplyScalar(.8).addScaledVector(any(),.3),n%3?0x3a3a40:0x6a6a72,.05+.05*Math.random(),1);},200);
+  setTimeout(()=>achieve('kachow'),1500);}
 /* ---- the rainbow stands opposite the sun and keeps its distance ---- */
 function wxBow(day){const W=WX,o=W.M.bow,U=o.material.uniforms,al=W.bow*wxSm((day-.45)/.4)*(1-.55*W.ov);o.visible=al>.01;if(!o.visible)return;const u=WXF.u,f=_wxB.copy(sunDir).addScaledVector(u,-sunDir.dot(u)).negate();if(f.lengthSq()<.0025)f.copy(W.bd||WXF.e1);f.normalize();W.bd=(W.bd||new V3()).copy(f);const D=Math.min(46,R*1.15),s=D*.60;U.uBs.value=s;U.uBp.value.copy(u).multiplyScalar(R-s*.24).addScaledVector(f,D);U.uBx.value.crossVectors(u,f).normalize();U.uAl.value=al;}
 /* ---- steps in the snow ---- */
@@ -49681,7 +49768,7 @@ FRM.oldWood=was('a',{0x8a5a32:'teak',0x5a3a22:'walnut',0xc89a62:'honey',0x6b8f8a
   if(q.rock){/* rolling on the rockers: about their middle, which stays at the same height */const a=.075*Math.sin(t*1.9)*k,h=q.rock-(q.fl||0),Q=E(a),c=new V3(0,h-.0*S,q.rz||0);const M=T.mov;M.position.sub(c).applyQuaternion(Q).add(c);M.position.z+=q.rock*a;M.quaternion.premultiply(Q);T.rock=a;}
   if(q.legs===0)return r;
   T.mov.updateMatrix();const Mi=T.mov.matrix.clone().invert(),Bq=T.mov.quaternion.clone().invert(),toM=p=>{const v=p.applyMatrix4(Mi);v.y+=.5*S;return v.multiplyScalar(1/S);},dirM=v=>v.applyQuaternion(Bq).normalize();
-  /* his hands: on the arms (`arm`: [out, up, forward] of the wrist), else on his knees */if(T.arm&&!st.held&&!st.use&&!st.swing&&!st.gun&&!st.inv&&st.eat==null&&!(own&&(lhLocal()||VIT.use||!$('inv').hidden))){const ar=q.arm,y0=(q.sh??.45)-(q.fl||0);laCalm(T,k,0,0);for(let i=0;i<2;i++){const s=i?1:-1,p=toM(ar?new V3(LITTLE_X0*S+s*ar[0],ar[1]-(q.fl||0),ar[2]):new V3((LITTLE_X0+s*.125)*S,y0+.185,(q.fr??.22)-.075));laHand(T.arm[i],k,p,new V3(s*.9,-.35,-.6),new V3(0,-1,ar?0:-.25),new V3(ar?0:-s*.12,ar?-.05:-.45,1));}}
+  /* his hands: on the arms (`arm`: [out, up, forward] of the wrist), else on his knees */if(T.arm&&!st.held&&!st.use&&!st.swing&&!st.gun&&!st.inv&&st.eat==null&&!(own&&(lhLocal()||VIT.use||!$('inv').hidden))){const tb=T.tbK=q.tab?Math.max(0,Math.min(1,(T.tbK||0)+(q.tab.go&&T.sit>.98?dt*3:-dt*6))):0,ar=q.arm,y0=(q.sh??.45)-(q.fl||0);laCalm(T,k,0,0);for(let i=0;i<2;i++){const s=i?1:-1,v=ar?new V3(LITTLE_X0*S+s*ar[0],ar[1]-(q.fl||0),ar[2]):new V3((LITTLE_X0+s*.155)*S,y0+.185,(q.fr??.22)-.075);if(tb){/* up over the edge, then down on the table */const e=tb*tb*(3-2*tb);v.lerp(new V3((LITTLE_X0+s*.20)*S,q.tab.y-(q.fl||0)+.055,q.tab.d+.10),e);v.y+=.10*Math.sin(Math.PI*e);v.z-=.10*Math.sin(Math.PI*e);}const p=toM(v);laHand(T.arm[i],k,p,new V3(s*.9,-.35,-.6),new V3(0,-1,ar||tb?0:-.25),new V3(ar?0:-s*(.12+.35*tb),ar?-.05:-.45*(1-tb),1));}}
   T.stLeg=1;U.uWl.value=k;U.uUb.value.set(0,0,0);U.uHr.value=0;const fr=(q.fr??.22)+.02,fy=(q.ft||0)-(q.fl||0);
   for(let li=0;li<2;li++){const s=li?1:-1,H=LW.hip[li],sw=.5+.5*Math.sin(t*.5+li*2.2),tap=Math.max(0,Math.sin(t*(li?.31:.23)+li*2))>.86?Math.max(0,Math.sin(t*9)):0;/* now and then a foot taps */
     const N=dirM(new V3(s*.03,1,-.05-.35*tap).normalize()),Tb=dirM(new V3(s*.30,.30*tap,1));Tb.addScaledVector(N,-Tb.dot(N)).normalize();
