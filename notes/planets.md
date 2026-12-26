@@ -130,3 +130,16 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - **Rainbow film in Sparta** (13f7c, `wzRainbow`): seven talking shots, then one last shot like in the user's video: `grade(1)` = cold light (a CSS filter on the canvas), you at `p2` behind on the left, the general big on the right; `endT` turns your head (`P.yaw`, `P.pit` through zenSt), closes your eyes halfway (`uLid`, 12s-little) and moves your mouth 1.2 s; then black (`grade(2)`). `done` puts everything back, also when it's skipped. Film strip: tools/worlds: `wzRainbow(general)`, then `CIN.i`/`CIN.t`.
 - The Maze above ground (13h `mzCarve`, 13h9b `MZRcarve`), the user's rules: a way one cell wide goes round the Red Monster's hall (`C.ring`), no other wall touches his, the maze opens onto it on all sides (every 9 m); no dead end without a chest in it (`C.ends` = those that get opened), the Depths too (13h4). `mzRmV` 2 = rooms planned with that; raise it when the plan of rooms changes. Test: tools/worlds/maze/ways.js `WAYS(12)`.
 - Market planet: every lot you own has a pin of its own (`pinLots`, 08; id 'lot:<lot>', fixed: only hidden, never removed).
+
+## Atlantis, 26 December
+
+- 13m9r the strip at a machine: `ATX_STRIP[id](m)` → [words, share, seconds], says goal and count at the nearest unsolved machine, never the answer. A new machine needs its row there.
+- 12zw: a contract's `can(c,S)` = it can still be done. Asked when the offer is made (`c.tp` is set by then) and every half second: an offer that can't goes off the board. Atlantis: `atxCan`, `atxLeft(kind)` = what is left without what taken contracts will use. Giants (`ATX_COME`) never count and are never asked for. The loop over ranks 1 to 10 and 0 to 60 notes, 32,450 offers, found none that asks for too much.
+- The mark for a note (`atxNewFind`) says whose it is; a camera = only its picture is missing. Third notes of plants: at night, or below 38 m (he may hang 2 m above, `atxDark`).
+- Marks to the nearest thing an errand asks for (end of 13m9i, `short(k)`). 12zw: two marks at the edge never lie on each other.
+- Air: the bar goes red as soon as the way up (2 m a second, measured 1.8) is longer than the air (12q9b `oxHud`). Bubbles in first person come at the sides (`ATL.brS`, `OX.vs`): in the middle they covered what you look at.
+- `atxNear`: a spot of a machine looked straight at may be 1 m further away than its reach, or a coral before it takes the click.
+- Workshop 13m9s: fins, lens, air, cells, prop; `atxUpK(id)` = the factor. Rank pay cut to 27,000 in all; pearls `atxPearlPay()`; a chest opened again pays 40 %.
+- Speed: the city's stone (`atlMat`, 13m2) was half of the frame. `atlPre` draws its depth first (a child of every patch, 13m3 `atlFlushJ`): -25 %, the picture stays the same. Its patches lie at the planet's middle, so three.js can't sort them by distance. No grain on Low (`uBp`). To find a dear thing: hide the children of the scene in halves and time STEP + readPixels.
+- Submarine: `body.insub` puts the bag bar small into the corner (dials); rain rings are left out inside the hull (`uHl` in 13e4's splash shader).
+- Tests: a helper that fills the lungs every frame hides every fault of the air bar: turn it off before looking at oxygen.
