@@ -16,15 +16,15 @@ function compWith(k){return!!profile&&profile.comp===k&&!!state&&compHave(k)&&!c
 function compShown(){return!!fp&&!fp.inRocket&&!flight&&!intro&&!fp.dive&&!(ATL.on&&ATL.under)&&!CIN.on;}
 const compDry=(d,y)=>waterDist(d)>.3||fpGround(d,y+.1)>.05;
 /* a free spot by you: behind you to one side, else further round */
-function compSpot(air){if(!fp)return new V3(0,1,0);const f=fp.f.clone().addScaledVector(fp.p,-fp.f.dot(fp.p));if(f.lengthSq()<1e-8)f.copy(basisAt(fp.p)[0]);f.normalize();
-  for(const a of[1.9,-1.9,2.5,-2.5,3.14,1.7,-1.7,.9,-.9,0]){const d=fp.p.clone().applyAxisAngle(new V3().crossVectors(fp.p,f.clone().applyAxisAngle(fp.p,a)).normalize(),1.15/R).normalize();if(!fpCross(fp.p,d,fp.y)&&fpBlocked(d,fp.y)<=0&&(air||compDry(d,fp.y))&&Math.abs(fpGround(d,fp.y+.2)-fp.y)<1)return d;}
+function compSpot(air){if(!fp)return new V3(0,1,0);const f=fp.f.clone().addScaledVector(fp.p,-fp.f.dot(fp.p));if(f.lengthSq()<1e-8)f.copy(basisAt(fp.p)[0]);f.normalize();const y0=fpFloorY();/* you may stand on a table: he's on the floor beside it, not in it */
+  for(const a of[1.9,-1.9,2.5,-2.5,3.14,1.7,-1.7,.9,-.9,0]){const d=fp.p.clone().applyAxisAngle(new V3().crossVectors(fp.p,f.clone().applyAxisAngle(fp.p,a)).normalize(),1.15/R).normalize();if(!fpCross(fp.p,d,fp.y)&&fpBlocked(d,fp.y)<=0&&(air||compDry(d,y0))&&Math.abs(fpGround(d,y0+.2)-y0)<1&&(y0===fp.y||fpBlocked(d,y0)<=0))return d;}
   /* nothing dry beside you (you're wading): null */return air||compDry(fp.p,fp.y)?fp.p.clone():null;}
 function compShore(){const[a,b]=basisAt(fp.p);for(let r=2;r<=16;r+=1.5)for(let k=0;k<12;k++){const w=k/12*Math.PI*2+r,d=fp.p.clone().addScaledVector(a,Math.cos(w)*r/R).addScaledVector(b,Math.sin(w)*r/R).normalize();if(waterDist(d)>.3&&fpBlocked(d,groundH(d))<=0)return d;}return fp.p.clone();}
-function compPop(C){const q=compSpot(C.air);if(!q&&C.p){/* he waits on the shore while you wade */C.st=0;return;}C.p=q||compShore();C.y=fpGround(C.p,fp.y+.2);C.st=0;C.v=0;C.pop=0;C.f=fp.p.clone().sub(C.p);C.f.addScaledVector(C.p,-C.f.dot(C.p));if(C.f.lengthSq()<1e-10)C.f=basisAt(C.p)[0].clone();C.f.normalize();
+function compPop(C){const q=compSpot(C.air);if(!q&&C.p){/* he waits on the shore while you wade */C.st=0;return;}C.p=q||compShore();C.y=fpGround(C.p,fpFloorY()+.2);C.st=0;C.v=0;C.pop=0;C.f=fp.p.clone().sub(C.p);C.f.addScaledVector(C.p,-C.f.dot(C.p));if(C.f.lengthSq()<1e-10)C.f=basisAt(C.p)[0].clone();C.f.normalize();
   try{dvPuff(C.p.clone().multiplyScalar(R+C.y+.25),5);sample('pop-large-in',{rate:1.35,g:.22});}catch(e){}}
 function compStep(C,dt){const S=C;if(!S.p||S.w!==here()||!S.on){S.w=here();S.on=1;S.p=null;compPop(S);}
   C.pop=Math.min(1,(C.pop||0)+dt/.28);const me=fp.p,far=S.p.angleTo(me)*R,grounded=!fp.swim&&fp.y<=(fp.gnd??fpGround(me,fp.y+.1))+.12,ok=C.air||!fp.swim;
-  if(ok&&(far>17||S.st>1.5&&far>2.6||Math.abs(S.y-fp.y)>2.2&&far<6&&(S.lv=(S.lv||0)+dt)>1.2)&&(grounded||C.air&&fp.swim)){S.lv=0;compPop(S);return 0;}if(Math.abs(S.y-fp.y)<2.2)S.lv=0;
+  if(ok&&(far>17||S.st>1.5&&far>2.6||Math.abs(S.y-fpFloorY())>2.2&&far<6&&(S.lv=(S.lv||0)+dt)>1.2)&&(grounded||C.air&&fp.swim)){S.lv=0;compPop(S);return 0;}if(Math.abs(S.y-fpFloorY())<2.2)S.lv=0;
   /* where he wants to be: at your right side, a little behind, where you see him from behind too; he only sets off once you've got a few steps away, and stops before he runs into you */
   const f=fp.f.clone().addScaledVector(me,-fp.f.dot(me)).normalize(),rt=new V3().crossVectors(f,me),to=me.clone().addScaledVector(f,-.3/R).addScaledVector(rt,1.1/R).normalize(),d=S.p.angleTo(to)*R;
   if(!S.go&&far>2.3)S.go=1;if(S.go&&(d<.3||far<.95))S.go=0;

@@ -41,6 +41,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   `laPut` writes the hose curves `uAg`/`uAq` the shader draws. The elbow is halfway down and only folds forward. `uTw` = shoulders against hips. Carried tools: `a.hq` holds
   the head up and out to his right (12s2). Film strips: /tmp/tests/strip.js (`STRIP([{st,ang,...}])` on a plain background with light skin)
 - Hitboxes: `itemPen` (11) uses the model's real outline between ankle and head (`itemHull`, 16 half planes, cached by type/length/size); `HULL_NO` = walk through, `HULL_R` = trunk radius.
+- On top of furniture (13zy-stand-on, its header): from .19 m above a thing's own floor its real shape counts (`frnPen` in fpBlocked, `frnTop` in updateCamera), below that the outline as ever. The grids are measured 2 ms a frame while you're near; `frnGrid` finishes one at once when you touch it (about 10 ms, 27 at most). Not stood on: wall and ceiling things, `HULL_NO`, `HULL_R` (crops, trees, animals: you jump over what's lower), stairs, elevator, flags' `posts`, tops under .19 m. `fpFloorY()` = the floor under you while you stand on something (companions and pets go there). Test: tools/items/stand.js.
   Creature noises go through `hearK(point, reach)` (12z): 1 beside you, 0 past reach
 - 12r alien's whistled tune; his pose (`alienPose`, called at the end of alienUpdate): the head turns on the neck (`uHeadM`, pivot (0,.36,.02),
   looks round in flicks, drifts, cocks, follows the camera within 5.5 m) and each arm swings from its shoulder (`uArmRM`/`uArmLM`, capsule weights
