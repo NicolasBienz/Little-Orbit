@@ -77106,7 +77106,7 @@ var OPN_AT,OPN_IN,opnHas,opnAt,opnGo,opnTick;
      if(!F.to&&F.s<=0){F.s=0;if(F.v<-.9){F.v*=-.18;}else F.v=0;if(!F.hit){F.hit=1;try{sample('impact-light-soft',{g:.3*(far?hearK(_v,8):1),rate:F.q.k==='d'?1.15:.9});}catch(e){}}if(F.v===0){drop(A,F);n=1;continue;}}if(F.to)F.hit=0;if(Math.abs(F.v)>1e-4||Math.abs(F.to-F.s)>1e-4||!F.done){put(F);F.done=1;}}
    if(n){again(A);if(!A.f.size){A.r.hold=0;ON.delete(k);}}}};
  opnTick.on=ON;opnTick.rows=rows;
- const other=q=>{const L=lampThing();return!!(L&&L.key!==q.key||bpAt(5)||npcAt(5));};
+ const other=q=>{if(BZV.reach()||rslReach())return true;const L=lampThing();return!!(L&&L.key!==q.key||bpAt(5)||npcAt(5));};
  const f0=fpInteract;fpInteract=function(how){if(how!=='click'&&!mousePanel()&&!VIT.down&&!NEED.trip){const q=opnAt();if(q&&!other(q)){opnGo(q);return;}}return f0(how);};
  const u0=updateBpTip0;let was='';updateBpTip0=function(el){const q=fp&&!mousePanel()&&opnAt();if(!q||other(q)){if(was){was='';el.classList.remove('on');}u0(el);return;}const A=ON.get(q.key),F=A&&A.f.get(q.i),d=ITEM_BY[state.items[q.key].type],S=state.items[q.key].lk&&d.sty.by[state.items[q.key].lk.s],h=`<b>${esc((S||d).name)}</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${F&&F.to?'Close':'Open'}</span></div>`;if(was!==h||!el.querySelector('kbd')){el.innerHTML=h;was=h;}el.classList.add('on');};}
 /* ---------- small answers: things that did nothing on a right click ----------
@@ -77129,7 +77129,7 @@ var POKE,pokeAt,pokeGo,pokeTick;
    const e=(1-u)*(1-u);let y=0,a=0,up=0,tw=0;if(A.m==='hop'){const h=Math.sin(Math.PI*Math.min(1,u/.55));y=u<.55?.10*h:-.10*Math.sin(Math.PI*(u-.55)/.45);up=u<.55?.12*h:0;}else if(A.m==='jelly')y=-.13*e*Math.sin(u*19);else if(A.m==='knock'){y=-.05*e*Math.sin(u*16);a=.045*e*Math.sin(u*22);}else if(A.m==='twirl'){const w=1-Math.pow(1-u,3);tw=w*Math.PI*4;y=.05*e*Math.sin(u*15);}else a=.13*e*Math.sin(u*17);
    o.scale.set(A.s.x*(1-y*.5),A.s.y*(1+y),A.s.z*(1-y*.5));o.position.copy(A.p).addScaledVector(Y.copy(A.p).normalize(),up);o.quaternion.copy(A.q).multiply(Q.setFromAxisAngle(tw?U1:X,tw||a));}};
  /* does something else answer here? */
- const busy=()=>!!(useAim(1)||jbNear()||swissNear()||teleNear()||drillBoxNear()||boardNear()||facNear()||phuNear()||cauldNear()||carNear()||GHM.near||WPH.near||npcAt(5)||bpAt(5)||ripeAt(4.5));
+ const busy=()=>!!(BZV.reach()||rslReach()||useAim(1)||jbNear()||swissNear()||teleNear()||drillBoxNear()||boardNear()||facNear()||phuNear()||cauldNear()||carNear()||GHM.near||WPH.near||npcAt(5)||bpAt(5)||ripeAt(4.5));
  const f0=fpInteract;fpInteract=function(how){if(how!=='click'&&!mousePanel()&&!VIT.down&&!NEED.trip){const q=pokeAt();if(q&&!lampThing()&&!busy()){pokeGo(q);return;}}return f0(how);};
  const u0=updateBpTip0;let was='';updateBpTip0=function(el){u0(el);if(el.classList.contains('on')||mousePanel()){was='';return;}const q=pokeAt();if(!q||busy()){was='';return;}const d=ITEM_BY[q.r.type],S=q.r.lk&&d.sty?.by[q.r.lk.s],h=`<b>${esc((S||d).name)}</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${typeof q.P[0]==='function'?q.P[0](q):q.P[0]}</span></div>`;if(was!==h||!el.querySelector('kbd')){el.innerHTML=h;was=h;}el.classList.add('on');};}
 /* ---------- rides at home, a closer look, a snack at a stall ----------
