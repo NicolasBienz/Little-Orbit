@@ -141,9 +141,18 @@ function wxClouds(T,q,build,lit){const W=WX,cnt=[0,0,0],ov=build?0:W.ov;if(ov<.0
   for(let v=0;v<3;v++)for(const m of W.CI[v]){m.visible=cnt[v]>0;m.count=cnt[v];m.instanceMatrix.needsUpdate=true;}}
 /* ---- lightning: far off, one soft flash, then the thunder ---- */
 function wxBolt(dt,build){const W=WX,o=W.M.bolt,U=o.material.uniforms;W.bolt+=dt;if(W.ty==='storm'&&W.rain>.6){W.next-=dt;if(W.next<=0){W.next=8+9*Math.random();W.bolt=0;W.flash=1;const f=camera.getWorldDirection(_wxC),u=WXF.u;f.addScaledVector(u,-f.dot(u)).normalize().applyAxisAngle(u,(Math.random()-.5)*1.5);const far=34+26*Math.random();U.uBs.value=far*.46;U.uBp.value.copy(u).multiplyScalar(R+far*.34).addScaledVector(f,far);
-      let x=(Math.random()-.5)*.2;for(let i=0;i<7;i++){U.uZ.value[i].set(x,1-i*.31-(i?Math.random()*.06:0));x+=(i%2?-1:1)*(.14+.13*Math.random())*(W.next%2>1?1:-1);}const z=U.uZ.value[3];U.uZ.value[7].set(z.x+(z.x>0?.20:-.20),z.y-.34);const at=.5+far*.03+Math.random()*.6;W.thun=at;W.tk=1-(far-34)/60;}}
+      let x=(Math.random()-.5)*.2;for(let i=0;i<7;i++){U.uZ.value[i].set(x,1-i*.31-(i?Math.random()*.06:0));x+=(i%2?-1:1)*(.14+.13*Math.random())*(W.next%2>1?1:-1);}const z=U.uZ.value[3];U.uZ.value[7].set(z.x+(z.x>0?.20:-.20),z.y-.34);const at=.5+far*.03+Math.random()*.6;W.thun=at;W.tk=1-(far-34)/60;if((W.zap||Math.random()<WX_HIT)&&wxCanHit())wxHit(U);}}
   o.visible=W.bolt<.55&&!build;if(o.visible){U.uGr.value=Math.min(1.1,W.bolt/.07);U.uAl.value=W.bolt<.22?1:Math.max(0,1-(W.bolt-.22)/.32);}
   /* close by: 1 or 2, far off: 3 or 4, in turn. Quiet, like the rain (the user's rule) */if(W.thun>0&&(W.thun-=dt)<=0){W.tn=(W.tn||0)+1;busIn('wx',()=>sample('wx-thunder'+((W.tk>.8?1:3)+W.tn%2),{g:.42*W.tk*(1-.45*W.inn),rate:.92+.14*Math.random()}));}}
+/* ---- once in thousands of strokes it hits you ("Kachow!", 12i): out in the open only. It never knocks you out. WX.zap=1 (tests): the next stroke does ---- */
+const WX_HIT=1/3000;
+function wxCanHit(){const W=WX;return!!fp&&!fp.inRocket&&!fp.dive&&!fp.under&&!fp.hs&&!flight&&!dlg&&!intro&&!VIT.down&&!NEED.trip&&!(typeof CIN!=='undefined'&&CIN.on)&&W.inn<.12;}
+function wxHit(U){const W=WX,u=fp.p.clone().normalize(),me=u.clone().multiplyScalar(R+fp.y),Z=U.uZ.value,x0=Z[6].x,s=9;W.zap=0;for(const z of Z)z.x-=x0;U.uBs.value=s;U.uBp.value.copy(me).addScaledVector(u,1.15-Z[6].y*s);W.flash=1;W.thun=.05;W.tk=1;
+  busIn('sfx',()=>sample('wp-zap-big',{g:.5}));hurt(Math.min(25,Math.max(0,(profile.hp||0)-3)));fp.vy=0;fp.kick=null;if(fp.board)try{boardOff();}catch(e){}
+  if(!fp.sit&&!fp.swim)NEED.trip={t:0,dir:fp.f.clone(),v:.6,thud:false};
+  const any=()=>new V3().randomDirection(),top=me.clone().addScaledVector(u,1.0);for(let i=0;i<4;i++)pickSparks(top,any(),u,7);usePuff('#fff0a0');
+  /* he smokes for a while */let n=0;const iv=setInterval(()=>{if(!fp||++n>20||!state){clearInterval(iv);return;}const v=fp.p.clone().normalize();drillPuff(v.clone().multiplyScalar(R+fp.y+(NEED.trip?.35:.95)).addScaledVector(any(),.18),v.multiplyScalar(.8).addScaledVector(any(),.3),n%3?0x3a3a40:0x6a6a72,.05+.05*Math.random(),1);},200);
+  setTimeout(()=>achieve('kachow'),1500);}
 /* ---- the rainbow stands opposite the sun and keeps its distance ---- */
 function wxBow(day){const W=WX,o=W.M.bow,U=o.material.uniforms,al=W.bow*wxSm((day-.45)/.4)*(1-.55*W.ov);o.visible=al>.01;if(!o.visible)return;const u=WXF.u,f=_wxB.copy(sunDir).addScaledVector(u,-sunDir.dot(u)).negate();if(f.lengthSq()<.0025)f.copy(W.bd||WXF.e1);f.normalize();W.bd=(W.bd||new V3()).copy(f);const D=Math.min(46,R*1.15),s=D*.60;U.uBs.value=s;U.uBp.value.copy(u).multiplyScalar(R-s*.24).addScaledVector(f,D);U.uBx.value.crossVectors(u,f).normalize();U.uAl.value=al;}
 /* ---- steps in the snow ---- */

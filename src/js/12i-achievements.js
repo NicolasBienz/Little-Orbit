@@ -7,7 +7,8 @@ const ACH=[
   {id:'hero',name:'My hero',desc:'Save the green alien helper',icon:'🦸'},
   {id:'outerwild',name:'That was (Outer) wild',desc:'Visit every planet',icon:'🪐'},
   /* the user wants no description on this one: leave it empty */
-  {id:'berg',name:'Berg Drill!',desc:'',icon:'🧊'}];
+  {id:'berg',name:'Berg Drill!',desc:'',icon:'🧊'},
+  /* struck by lightning (13e4 wxHit) */{id:'kachow',name:'Kachow!',desc:'',get icon(){return`<span class="achI">${DCO.IC.storm||PW.IC.storm}</span>`;}}];
 /* every planet you've set foot on is remembered (profile.visited); once that covers them all, "That was (Outer) wild" unlocks.
    Only worlds that exist count */
 function achVisit(id){profile.visited=profile.visited||{};if(!profile.visited[id]){profile.visited[id]=Date.now();saveProfile();}
