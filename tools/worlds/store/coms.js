@@ -14,7 +14,7 @@ const P={
  nest:(K,q)=>{home(K,0,0,4,0,3);K.put('nplant',0,0,4,0,3);K.put('table',0,0,4,0,3);K.put('chair',0,0,4,0,3);},
  shopfit:K=>{many(K,'cupboard',2,0,0,4,0,3);K.put('table',0,0,4,0,3);many(K,'clight',2,0,0,4,0,3);many(K,'nplant',2,0,0,4,0,3);},
  noodle:(K,q)=>{K.put('stove',0,0,4,0,4);many(K,'table',2,0,0,4,0,4);many(K,'chair',q.seat,0,0,4,0,4);K.put('clight',0,0,4,0,4);},
- tiny:K=>{K.box(3,2,0,'plank');K.door(1,2,0,0);K.win(0,0,0,0);K.win(2,0,0,0);K.roof(0,3,0,2,1);home(K,0,0,3,0,2);},
+ tiny:K=>{K.box(3,3,0,'plank');K.door(1,3,0,0);K.win(0,0,0,0);K.win(2,0,0,0);K.roof(0,3,0,3,1);home(K,0,0,3,0,3);},
  gall:(K,q)=>{K.box(5,5,0,'stone');K.door(2,5,0,0);K.win(0,5,0,0);K.win(4,5,0,0);K.roof(0,5,0,5,1);many(K,'statue',q.art,0,0,5,0,5);many(K,'clight',3,0,0,5,0,5);},
  garden:(K,q)=>{stack(K,5,5,1,'stone');for(let i=0;i<5;i++)for(let j=0;j<5;j++)if(i||j)state.floors[fk(state.LT,i,j,1)]={lot:state.LT,i,j,l:1,style:'oak'};K.put('ladder',0,0,1,0,1);home(K,0,1,5,0,5);many(K,'nplant',q.plant,1,0,5,1,5);},
  arcade:(K,q)=>{const h=Math.min(6,Math.ceil(q.tile/6));K.box(6,h,0,q.front);K.door(2,h,0,0);K.win(0,h,0,0);K.roof(0,6,0,h,1);many(K,'vend',4,0,0,6,0,h);many(K,'clight',2,0,0,6,0,h);},
