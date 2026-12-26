@@ -48,7 +48,7 @@ const nod=(L,k='yes',n=2)=>{L.nod={k,n,t:0};};
 const act=(L,id,d)=>{const r=LH[id];L.act=id;L.at=0;L.ad=d||rnd(...r[5]);};
 const kp=V(),kn=V();
 const keysNear=X=>{const C=X.C;if(X.side<0||!C.kg&&!PHN.M)return false;C.keyAt(4,kp);const me=fp.p.clone().multiplyScalar(R+fp.y+.75),d=kp.distanceTo(me),h=me.sub(kp);C.keyN(kn);return d<1.25&&h.normalize().dot(kn)>.15&&-h.dot(fp.f)>.25;};
-PHL.tick=(X,dt,still)=>{const L=X.L;if(!L)return;const hold=X.k==='hold',first=!fp.tp,ear=hold||X.k==='take'&&X.t>1.12;if(ear&&!X.A&&!X.Ax){X.Ax=1;X.A=lineOpen(X);lineVol(X.A,first?.17:.12,.03);L.tn=tones(X.A,[350,440],.05,7,.055);hiss(X.A);}
+PHL.tick=(X,dt,still)=>{const L=X.L;if(!L)return;const hold=X.k==='hold',first=!fp.tp,ear=hold||X.k==='take'&&X.t>1.12;if(ear&&!X.A&&!X.Ax){X.Ax=1;X.A=lineOpen(X);lineVol(X.A,first?.17:.12,.03);if(!X.inc)/* (he called; 13n5fa: somebody calls him) */L.tn=tones(X.A,[350,440],.05,7,.055);hiss(X.A);}
  if(X.A&&hold)lineVol(X.A,(first?.17:.12)*(1+.5*L.off),.08);
  L.t+=dt;L.at+=dt;const t=L.t,k=x=>1-Math.exp(-dt*x);let dl=0,off=0,back=0,mo=null,pit=0,yaw=0,roll=0,buzz=0,sh=0;
  if(hold)switch(L.s){

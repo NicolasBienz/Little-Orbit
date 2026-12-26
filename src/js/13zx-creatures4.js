@@ -174,7 +174,7 @@ ALA.put=(P,k)=>{const U=alien.userData,b=U.body,c=ALA.c.set(0,.40*ALIEN_H,0),sm=
   ALA.ry=b.rotation.y;ALA.rz=b.rotation.z;
   /* he blinks, sometimes twice */
   ALA.blink-=dt;if(ALA.blink<-.2)ALA.blink=Math.random()<.2?.12:1.6+Math.random()*3.6;ALA.lid=ALA.blink<0?Math.sin(Math.min(1,-ALA.blink/.2)*Math.PI):0;ALA.U.uLid.value=ALA.lid;
-  const q=state.alien&&alienHere()&&state.alien.q,work=!!(q&&q.length),carried=PET&&PET.carry==='alien',busy=carried||work||SQ.mv>.25&&S.id!=='startle'||SQ.mode==='dart',p=alien.position,dist=fp&&!fp.inRocket?camera.position.distanceTo(p):99;
+  const q=state.alien&&alienHere()&&state.alien.q,work=!!(q&&q.length),carried=PET&&PET.carry==='alien',busy=carried||CSEAT.k==='alien'||work||SQ.mv>.25&&S.id!=='startle'||SQ.mode==='dart',p=alien.position,dist=fp&&!fp.inRocket?camera.position.distanceTo(p):99;
   ALA.cd-=dt;
   /* the last thing on his list is done */
   if(ALA.work&&!work&&!carried&&ALA.st===state&&dist<60)ALA.go('cheer',2.5);ALA.work=work;ALA.st=state;
@@ -219,7 +219,7 @@ MMA.put=(P,g,k)=>{const Q=g.userData.P,set=(X,x,y,z,e)=>{if(X){const r=X.w.rotat
   if(P.f>0||MMA.fl){const F=MMA.flower();if(P.f*k>.05){if(F.parent!==g)g.add(F);F.visible=true;const y=.565+.05*(1-P.f);F.position.set(0,y-.075,.215);F.rotation.set(-.25,0,0);F.scale.setScalar(.35+.9*P.f*k);}else F.visible=false;}
   MMA.v.set(0,P.y*k,P.z*k).applyQuaternion(g.quaternion).multiplyScalar(g.scale.y);g.position.add(MMA.v);g.quaternion.multiply(MMA.q.setFromEuler(MMA.e.set(P.L[0]*k,P.yaw*(k>.5?1:k),P.L[1]*k,'YXZ')));};
 {const p0=marmotPose;marmotPose=function(P,dt,st){p0(P,dt,st);const S=MMA.S,g=MARMOT.g;if(!g||g.userData.P!==P)return;
-  const p=MARMOT.p,carried=st.held||PET.carry==='marmot',busy=carried||st.walk>.05||!!st.sing||g.scale.y<.9;if(MMA.fl&&!S.id)MMA.fl.visible=false;
+  const p=MARMOT.p,carried=st.held||PET.carry==='marmot',busy=carried||CSEAT.k==='marmot'||st.walk>.05||!!st.sing||g.scale.y<.9;if(MMA.fl&&!S.id)MMA.fl.visible=false;
   /* how fast you come at him, and from how far */
   const you=fp&&!fp.inRocket?fp.p:null,dist=you?you.distanceTo(p)*R:99,v=MMA.ld==null?0:(MMA.ld-dist)/Math.max(dt,.004);MMA.ld=dist;MMA.sp+=(v-MMA.sp)*Math.min(1,dt*6);
   const comp=compWith('marmot');if(!busy&&!comp&&dist<3.2&&MMA.sp>4.2&&S.id!=='dead'&&(MMA.cd||0)<performance.now()){MMA.cd=performance.now()+30000;MARMOT.goal=null;S.k=.001;MMA.go('dead',6.2);}

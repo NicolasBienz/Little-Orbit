@@ -14,7 +14,6 @@
 - Guests sat down through the table: they pull the chair out, sit, slide in, and back (13n5f7).
 
 ## Missing, or worth knowing
-- Companions can't sit: they have no pose for it. They stand beside him.
 - A chair at the back of the hacker desk touches the computer tower a little.
 - A guest sitting down on a bench wasn't seen in the film (it ended too early); they end up exactly on their seats, and getting up was seen.
 - Six workers were bought and measured in 8 to 15 minute runs, not in one long game. Five workers were not played by hand. The two diners were tested in memory, not built by hand.
