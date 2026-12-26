@@ -149,6 +149,8 @@ function mzDrop(E){const W=E.wl;if(!W)return;E.wl=null;E.wt=1.5;E.tail=null;E.j=
 function mzBonk(E,kind){if(!fp||E.dead||!mzSees(E))return;/* never through a wall (the user's rule) */if(E.hall){/* in his hall: one blow at a time, whoever it's from */if(BOSS.inv>0||BOSS.held)return;BOSS.inv=1.1;}const me=fp.p,away=me.clone().sub(E.p);away.addScaledVector(me,-away.dot(me));if(away.lengthSq()<1e-8)away.copy(E.h);away.normalize();
   const ax=new THREE.Vector3().crossVectors(me,away).normalize();for(let k=0;k<6;k++){const np=me.clone().applyAxisAngle(ax,.5/R).normalize();if(mazePen(np)>0)break;me.copy(np);}fp.vy=Math.max(fp.vy||0,4.4);hurt((E.role==='boss'?mzBig:mzFoe)((kind==="Sting"?16:kind==="Leap"?18:12)*(E.hall?E.dmg:MZRD.on?1:mzWild())));
   try{tone(kind==='Sting'?900:160,kind==='Sting'?300:70,.22,'sawtooth',.08);noise(.2,kind==='Sting'?2400:500,.5,.06,'bandpass');}catch(e){}if(!MZRD.on)toast(kind==='Sting'?'☠️ Stung!':kind==='Leap'?'💥 It landed on you!':'💢 Bitten!');}
+/* Normal and Hard: one further off than 32 m has a body only if no wall is between (looked at again three times a second), or if you're up over the walls */
+function mzShown(E,cam){if((E.shT=(E.shT??Math.random()*20)-1)<0){E.shT=20;E.shn=E.wl||E.mode==='chase'||cam.length()-R>MZ_H-.5||mzLine(E.p,cam.clone().normalize());}return!!E.shn;}
 function mazeTick(dt){const on=!!(state&&state.maze);
   if(on&&(!MZ.on||MZ.lastBuild!==state)){MZ.on=true;mzBuild(state);MZ.chest=false;MZ.inSafe=null;setTimeout(()=>{if(MZ.on&&!MZRD.on)toast('Something purple moves along these walls… and the tallest ones, a quarter of the way round, hide something much bigger',true);},1600);}
   if(!on&&MZ.on){MZ.on=false;mzClear();MZ.lastBuild=null;}
@@ -160,7 +162,7 @@ function mazeTick(dt){const on=!!(state&&state.maze);
   const meSafe=me?MZ.safe.has(meCell):true;if(me&&!MZRD.on&&MZ.inSafe!==null&&meSafe!==MZ.inSafe)toast(meSafe?'🛡️ The clearing · nothing follows you in here':'🌀 Into the maze · stay out of reach of the purple things');if(me)MZ.inSafe=meSafe;
   while(MZ.respawn.length&&MZ.respawn[0]<now&&MZ_TPL){MZ.respawn.shift();mzSpawnOne(Math.random()<.25);}
   mzTrack(dt);mzBits(dt);const ign=typeof playerIgnored==='function'&&playerIgnored();
-  let mk=1;/* bodies made in one frame */for(let i=MZ.mons.length-1;i>=0;i--){const E=MZ.mons[i],w=mzWorld(E),near=E.hall||w.distanceTo(cam)<(MZRD.on?38:MZ_VIEW);MZ.hallE=E.hall?1:0;E.near=fp?w.distanceTo(fp.p.clone().multiplyScalar(R)):99;
+  const crowd=mzLevel().en;let mk=1;/* bodies made in one frame */for(let i=MZ.mons.length-1;i>=0;i--){const E=MZ.mons[i],w=mzWorld(E),dc=w.distanceTo(cam),near=E.hall||dc<(MZRD.on?38:MZ_VIEW)&&(dc<32||crowd<=1||mzShown(E,cam));MZ.hallE=E.hall?1:0;E.near=fp?w.distanceTo(fp.p.clone().multiplyScalar(R)):99;
     if(near&&!E.mdl&&MZ_TPL&&mk-->0){MZ.made=1;E.mdl=mzModel();mzPlay(E,'Idle');/* half of them are on a wall when you come */if(!E.wl&&E.near>14&&Math.random()<(E.lurk?1:.4))mzWallPut(E);}mzAim(E,near&&!!E.mdl&&!E.dead);
     if(E.mdl&&near!==(E.mdl.root.parent===MZ.g)){if(near)MZ.g.add(E.mdl.root);else MZ.g.remove(E.mdl.root);}
     if(E.dead){E.fall+=dt;if(E.mdl)mzPose(E,dt);if(E.fall>2.1){if(E.mdl)MZ.g.remove(E.mdl.root);MZ.mons.splice(i,1);}continue;}if(E.role&&MZRN.role(E,dt,near))continue;/* the Depths' own (13h7) */if(E.hall&&bossHallMon(E,dt))continue;
