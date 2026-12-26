@@ -191,7 +191,7 @@ window.wzArmyNew=()=>{WZ.Q.length=0;WZ.pk.length=0;DEB.length=0;if(typeof wzFron
 window.wzArmyOff=()=>{if(typeof wzFrontOff==='function')wzFrontOff();WZ.Q.length=0;WZ.pk.length=0;DEB.length=0;flush();};
 /* ================= how it all looks ================= (from spxPose, 13zx-sparta; T, sT, wT as there). Returns how fast his legs go */
 const hit1=t=>t<=0||t>=1?0:t<.28?S(t/.28*1.5708):Math.pow(1-(t-.28)/.72,2)*(3-2*(1-(t-.28)/.72));
-window.wzPose=function(E,P,dt,sp,T,sT,wT,m,o,G){const t=E.t,st=E.st,u=E.T<1e8?_zcl(t/E.T):0,h=m.b.h??1,sd=P.sd||1;P.push=Math.max(0,(P.push||0)-dt*4);if(E.nap>.01){const n=E.nap,w=S(WZ.t*1.5);T.hx+=(.42+.10*w)*n;T.lx+=.10*n+.04*w*n;T.lid=Math.max(T.lid||0,1.05*n);T.mo=.22*(1+w)*n;T.rz+=.05*S(WZ.t*.8)*n;}if(P.push>0&&o.sh){T.lx-=.18*P.push;T.rz-=.10*P.push;T.bz-=.08*P.push;T.lid=.8*P.push;}
+window.wzPose=function(E,P,dt,sp,T,sT,wT,m,o,G){const t=E.t,st=E.st,u=E.T<1e8?_zcl(t/E.T):0,h=m.b.h??1,sd=P.sd||1;P.push=Math.max(0,(P.push||0)-dt*4);if(E.nap>.01){const n=E.nap,w=S(WZ.t*1.5);T.hx+=(.42+.10*w)*n;T.lx+=.10*n+.04*w*n;T.lid=Math.max(T.lid||0,1.05*n);T.mo=.22*(1+w)*n;T.rz+=.05*S(WZ.t*.8)*n;}if(E.film)E.film(T,P);/* he's in a film (13f7c) */if(P.push>0&&o.sh){T.lx-=.18*P.push;T.rz-=.10*P.push;T.bz-=.08*P.push;T.lid=.8*P.push;}
   /* the shield's gone: that hand is empty */if(E.noSh&&o.sh&&!P.ns){P.ns=1;wzNoShield(P);}
   if(E.role==='drm')wzDrumPose(E,P,T,sT,wT,m,st);
   switch(st){
