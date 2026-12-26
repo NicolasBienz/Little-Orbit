@@ -16,3 +16,31 @@ The format and the drawing kit: header of `src/js/13zx-guns-0kit.js`. Engine and
 - `GDUMMY(id,{d:12,secs:6,aim:1,steady:1})` damage a second (reloading included), hits, spread, how far the view climbs. `GCOST(id)` milliseconds a frame.
 - Look at every track in both views. Usual mistakes: the hand's direction (thumb, fingers) wrong so the arm goes over the gun; a part that appears before the hand holds it (start it 'off' for .07 s); the reload below the picture in first person (lift the gun: y +.09).
 - Twirls: `spin` turns the gun about the guard, the hand stays with `HANDS.twirl`.
+
+## Prices: how long a player needs (December)
+
+- Goal: first pistol 15-25 minutes, middle guns 1-2 hours, best guns 4-6 hours; a round never costs more than the time it saves. Only `need`/`price`/`rank` in the GUN.add rows (d*: 13zx-guns-d7, -d8), `GUN.AMMO` in 13zx-guns-1 and the parts and bench minutes in 13zz9 make the prices.
+- Measured with the War Zone's stand-in player from a fresh save: `python3 tools/worlds/sparta/play.py WEBPORT 205 out.txt tools/guns/nodraw.js tools/guns/earn.js` (no drawing: about 5 game minutes a real one), then `python3 tools/guns/times.py out.txt [table.json]`.
+  He reached rank 5 at 25 min, 8 at 85, 9 at 114, 10 at 147 and had earned ₵17,700 / 33,300 / 81,500 / 165,700 / 296,900 and 73 / 140 / 195 / 252 / 294 iron after ½, 1, 1½, 2, 2½ hours. The end of the war (rank 10) pays about ₵100,000 at once.
+- Assumed: a person needs 1.4 times his minutes; half of all credits go into guns. A gun's time = the sooner of bought and made.
+
+| gun | rank | price before → now | iron before → now | time before → now |
+|---|---|---|---|---|
+| snub (first pistol) | 1 | 600 → 5,500 | 6 → 34 | at once → 0:22 |
+| cowboy | 2 | 1,200 → 7,900 | 10 → 42 | at once → 0:24 |
+| plumber | 1 | 2,400 → 12,000 | 16 → 64 | 0:06 → 0:38 |
+| fiddler | 3 | 6,800 → 24,500 | 22 → 106 | 0:13 → 1:09 |
+| harvester | 3 | 7,800 → 27,000 | 26 → 128 | 0:14 → 1:24 |
+| raven | 4 | 12,500 → 37,500 | 26 → 140 | 0:21 → 1:28 |
+| lmgpan | 5 | 18,000 → 49,000 | 26 → 162 | 0:36 → 1:55 |
+| lmgbelt | 6 | 24,000 → 60,000 | 32 → 200 | 1:00 → 2:17 |
+| lmgwater | 8 | 36,000 → 90,000 | 40 → 300 | 1:59 → 3:02 |
+| rksteer | 9 | 42,000 → 165,000 | 36 → 330 | 2:40 → 3:58 |
+| gc_huge | 9 | 60,000 → 175,000 | 60 → 380 | 2:40 → 4:06 |
+| rkfour | 10 | 52,000 → 170,000 | 44 → 380 | 3:26 → 4:04 |
+| lmgsix | 10 | 60,000 → 190,000 | 60 → 400 | 3:26 → 4:19 |
+
+- Rounds: `AMMOS()` (ammo.js) = the time a round saves against the finger gun (free, always there), in credits of the gun's rank, against its price in the Armory. The last number must not be below 1; lowest: wasp 1.1, burp 1.3, first 1.3. Against a good sword up close a light gun saves nothing: guns are for the distance.
+  A box now: light 110, shells 20, rifle 80, heavy 16, belt 150, rockets 6 (before 24, 12, 20, 6, 50, 2), same materials and price. What soldiers drop still goes by the old box (6th field of an AMMO row).
+- Fired and found, three minutes of fighting (War Zone): warden 357 / 136, plumber 697 / 176, harvester 739 / 124, gc_pump 89 / 88, gc_dmr 280 / 120, gc_wood 76 / 112, lmgbelt 928 / 495, rktube 38 / 15.
+- After a change of any price: `LOOPS()` (tools/economy/loops.js) must say [], `BOARDS()` (tools/worlds/boards.js) no fault.

@@ -11,14 +11,14 @@ GBG.num={
  lmgbelt:lmg('Carry-On',6,60000,1.20,10,100,.68,.50,2.2,[28,58],[0,.5,.5,-.5,-.5,.2]),
  lmgsaw:lmg('Table Saw',7,71000,.85,14.3,120,.66,.44,2.3,[22,46],[0,-.3,-.6,-.3,.4,.7,.3]),
  lmgwater:lmg('Kettle',8,90000,1.45,8.3,200,.50,.30,1.6,[36,75],[0,.2,-.2]),
- lmgsix:lmg('Merry-go-round',10,140000,.60,20,300,.42,.22,1.9,[24,50],[0,.2,.3,.2,-.2,-.3],{wait:.35}),
+ lmgsix:lmg('Merry-go-round',10,190000,.60,20,300,.42,.22,1.9,[24,50],[0,.2,.3,.2,-.2,-.3],{wait:.35}),
  rkonce:rk('One-Shot Wonder',4,29500,16,3.5,1,1,.86,26),
  rktube:rk('Stovepipe',5,45000,16,3.5,1.2,1,.76,24),
  rkpoint:rk('Turnip',6,53000,18,3.2,1.3,1,.80,30,{g:2.2}),
  rkdrum:rk('Popcorn',6,60000,7,2.4,2.4,6,.78,17,{load:'one',g:11,reach:[26,26]}),
  rkshark:rk('Big Bite',8,88000,24,3.8,1,1,.66,20),
- rksteer:rk('Carrier Pigeon',9,110000,18,3.5,1,1,.72,13,{turn:2.1,T:9}),
- rkfour:rk('Quartet',10,125000,11,2.8,2.4,4,.56,25,{load:'one'})};
+ rksteer:rk('Carrier Pigeon',9,165000,18,3.5,1,1,.72,13,{turn:2.1,T:9}),
+ rkfour:rk('Quartet',10,170000,11,2.8,2.4,4,.56,25,{load:'one'})};
 /* the name is written once, with the model */
 for(const id in GBG.num){const N=GBG.num[id],D=GBG.def[id];if(D&&D.n)N.n=D.n;const M=GBG.move[id];if(M)N.reloadTime=[M.reload.d,M.empty.d];N.dps=+(N.cls==='lmg'?N.dmg*N.rate:N.dmg*N.mag/(N.mag/N.rate+M.reload.d)).toFixed(1);}
 /* somebody pulls the trigger of a bazooka: the engine calls this at the event 'shot' */

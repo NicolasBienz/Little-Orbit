@@ -21,6 +21,5 @@
 - The lot tool lays one lot and is put away.
 - A window on a lower storey can't be clicked from a higher level.
 - Roof tool: the level changes only once the mouse is over the other house's roof.
-- A hedge on a strip one tile wide sticks through the fence.
 - The fountains' water looks burnt out white on the build belt.
 - Ends of a low log wall stick a little into a round tower.

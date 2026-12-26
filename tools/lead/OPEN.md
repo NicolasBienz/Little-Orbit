@@ -27,7 +27,6 @@ Nobody but the lead.
 
 | what | branch | what is missing |
 |---|---|---|
-| Price of guns after the new iron table; ammunition | items-magic | first pistol about an hour, best guns 6 hours and more; time to earn the rounds |
 | The city by real mouse, ranks 2 to 4 | items-city | read through: every wish can be met (3 or more things exist in each style asked, bed+shower+stove fit 6 tiles); only the clicking by hand is missing |
 | Inkwell's cab: five stars by hand | world-inkwell-cases | why it bumps so often; sitting down before the car's model is there |
 | War Zone: a run to rank 10 | items-sparta-maze | stopped at rank 8 |
@@ -37,8 +36,6 @@ Nobody but the lead.
 
 ## 2. Faults somebody has seen
 
-- A hedge on a strip one tile wide sticks through the fence.
-- fiddler: the left hand jumps 11 cm while drawing. The rose bush's far shape is paler than the near one.
 - Eating twenty different dishes gives twenty buffs at once; nobody decided whether that's wanted.
 
 ## 3. Wishes of mine, not started (only when 1 and 2 are done)
