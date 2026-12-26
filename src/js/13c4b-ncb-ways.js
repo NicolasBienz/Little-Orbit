@@ -6,9 +6,9 @@ var NCW={RG:.25,SC:.8,SH:88,M:2.5};NCB.ways=new Map();NCB.sg=null;
 var ncbWay,ncbTrip,ncbLoc,ncbSpotAt,ncbV,ncbWaysDirty,ncbNear;
 {
 const RG=NCW.RG,KN=.42/RG,SK=.42/NCW.SC/* .42 = NC, the cell navWay thinks in (13n5) */,_d=new V3(),_p=new V3();
-const yOf=l=>l*WALL_H+.04;
+const yOf=(F,l)=>LY(F,l)+.04;
 /* the point x, z metres from the lot's middle on storey l */
-const wp=(W,l,x,z)=>{const F=W.F;if(l>0)return lp(F,x/T+F.w/2,z/T+F.h/2,yOf(l));const p=lp(F,x/T+F.w/2,z/T+F.h/2,.04),G=W.lv[0];if(!G)return p;const k=ck(G,x,z);return k>=0&&G.y?p.setLength(R+G.y[k]):p;};
+const wp=(W,l,x,z)=>{const F=W.F;if(l>0)return lp(F,x/T+F.w/2,z/T+F.h/2,yOf(F,l));const p=lp(F,x/T+F.w/2,z/T+F.h/2,.04),G=W.lv[0];if(!G)return p;const k=ck(G,x,z);return k>=0&&G.y?p.setLength(R+G.y[k]):p;};
 const ck=(G,x,z)=>{const i=Math.round(x/RG)+G.h,j=Math.round(z/RG)+G.h;return i<0||j<0||i>=G.n||j>=G.n?-1:j*G.n+i;};
 /* the nearest free cell, at most r m off */
 function near(G,x,z,r=1,lab){const i0=Math.round(x/RG)+G.h,j0=Math.round(z/RG)+G.h,q=Math.ceil(r/RG);let b=null,bd=1e9;for(let j=-q;j<=q;j++)for(let i=-q;i<=q;i++){const X=i0+i,J=j0+j;if(X<0||J<0||X>=G.n||J>=G.n)continue;const k=J*G.n+X;if(!G.ok[k]||lab!=null&&G.cc[k]!==lab)continue;const px=(X-G.h)*RG,pz=(J-G.h)*RG,d=Math.hypot(px-x,pz-z)+(G.ok[k]<2?.12:0);if(d<=r&&d<bd){bd=d;b=[px,pz,k];}}return b;}
@@ -32,7 +32,7 @@ function*make(id){const F=LF.get(id);if(!F)return null;const hw=F.w*T/2,hh=F.h*T
     for(let i=0;i<n;i++)ok[i]=ok[(n-1)*n+i]=ok[i*n]=ok[i*n+n-1]=0;for(let j=1;j<n-1;j++)for(let i=1;i<n-1;i++){const k=j*n+i;if(ok[k]&&(!ok[k-1]||!ok[k+1]||!ok[k-n]||!ok[k+n]))ok[k]=1;}
     /* which cells hang together */const cc=G.cc=new Int16Array(n*n).fill(-1);let m=0;const Q=[];for(let s=0;s<n*n;s++){if(!ok[s]||cc[s]>=0)continue;cc[s]=m;Q.push(s);while(Q.length){const k=Q.pop();for(const e of[1,-1,n,-n])if(ok[k+e]&&cc[k+e]<0){cc[k+e]=m;Q.push(k+e);}}m++;}yield;}
   /* the stairs as links between them */
-  W.E=[];for(const s of W.st){const a=s.P[0],b=s.P[s.P.length-1],A=near(W.lv[s.l],a[0],a[1],.7),B=W.lv[s.l+1]&&near(W.lv[s.l+1],b[0],b[1],.7);if(!A||!B)continue;const y0=s.l*WALL_H+.04;const pts=s.P.map(q=>lp(F,q[0]/T+F.w/2,q[1]/T+F.h/2,y0+q[2]));W.E.push({a:[s.l,W.lv[s.l].cc[A[2]]],b:[s.l+1,W.lv[s.l+1].cc[B[2]]],A,B,pts});}
+  W.E=[];for(const s of W.st){const a=s.P[0],b=s.P[s.P.length-1],A=near(W.lv[s.l],a[0],a[1],.7),B=W.lv[s.l+1]&&near(W.lv[s.l+1],b[0],b[1],.7);if(!A||!B)continue;const y0=LY(F,s.l)+.04;const pts=s.P.map(q=>lp(F,q[0]/T+F.w/2,q[1]/T+F.h/2,y0+q[2]));W.E.push({a:[s.l,W.lv[s.l].cc[A[2]]],b:[s.l+1,W.lv[s.l+1].cc[B[2]]],A,B,pts});}
   /* ways out: free places on the open ground round it */
   W.out=[];const G=W.lv[0];for(const[x,z]of[[0,1],[0,-1],[1,0],[-1,0],[.6,1],[-.6,1],[.6,-1],[-.6,-1],[1,.6],[1,-.6],[-1,.6],[-1,-.6]]){const X=x===1||x===-1?x*(hw+1.6):x*hw,Z=z===1||z===-1?z*(hh+1.6):z*hh,e=near(G,X,Z,1);if(e)W.out.push(e);}return W;}
 const label=(W,l,x,z,r=1.1)=>{const G=W.lv[l];if(!G)return null;const e=near(G,x,z,r);return e?[e,G.cc[e[2]]]:null;};
@@ -48,7 +48,7 @@ function*streets(){const h=NCW.SH,n=2*h+1,ok=new Uint8Array(n*n),S=NCW.SC,G={n,h
   return G;}
 const sway=(a,b)=>{const G=NCB.sg;if(!G)return null;const w=navWay(G,a[0]*SK,a[1]*SK,b[0]*SK,b[1]*SK);if(!w)return null;const O=[];let p=a;for(const q0 of w){const q=[q0[0]/SK,q0[1]/SK],l=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.max(1,Math.ceil(l/3));for(let i=1;i<=n;i++){const x=p[0]+(q[0]-p[0])*i/n,z=p[1]+(q[1]-p[1])*i/n;ncbD(x,z,_d);O.push(ncbP(x,z,Math.max(0,groundH(_d))));}p=q;}return O;};
 /* where a world point is */
-ncbLoc=p=>{const d=_d.copy(p).normalize();for(const[id,W]of NCB.ways){const F=W.F;if(F.c.dot(d)<.9)continue;const L=lotLocal(F,d);if(!L)continue;if(Math.abs(L.X)>F.w*T/2+.4||Math.abs(L.Z)>F.h*T/2+.4)continue;const y=p.dot(F.c)-(R-(F.s||0))-.04,l=Math.max(0,Math.min(W.top,Math.round(y/WALL_H)));/* higher up, straight over the plane */const v=_p.copy(p).addScaledVector(F.c,-(R-(F.s||0)));return{id,l,x:v.dot(F.ex),z:v.dot(F.ez)};}const q=ncbXZ(d);return{id:null,x:q[0],z:q[1]};};
+ncbLoc=p=>{const d=_d.copy(p).normalize();for(const[id,W]of NCB.ways){const F=W.F;if(F.c.dot(d)<.9)continue;const L=lotLocal(F,d);if(!L)continue;if(Math.abs(L.X)>F.w*T/2+.4||Math.abs(L.Z)>F.h*T/2+.4)continue;const y=p.dot(F.c)-(R-(F.s||0))-.04,l=Math.min(W.top,lvOf(F,y+1.5));/* higher up, straight over the plane */const v=_p.copy(p).addScaledVector(F.c,-(R-(F.s||0)));return{id,l,x:v.dot(F.ex),z:v.dot(F.ez)};}const q=ncbXZ(d);return{id:null,x:q[0],z:q[1]};};
 /* out of a building to the open ground nearest to t (district metres): [points, where that is] */
 function exit(W,a,t){const L=W.out.map(e=>{const q=ncbXZ(_d.copy(wp(W,0,e[0],e[1])).normalize());return{e,q,d:Math.hypot(q[0]-t[0],q[1]-t[1])+Math.hypot(e[0]-(a.x||0),e[1]-(a.z||0))*.7};}).sort((x,y)=>x.d-y.d);for(const o of L){const w=ncbWay(W,a,{l:0,x:o.e[0],z:o.e[1]});if(w)return[w,o.q,o.e];}return null;}
 ncbTrip=(a,b)=>{if(a.id&&a.id===b.id){const W=NCB.ways.get(a.id);return W?ncbWay(W,a,b):null;}const mid=q=>{if(!q.id)return[q.x,q.z];const F=LF.get(q.id);return F?ncbXZ(F.c):[0,0];};let A=[a.x,a.z],B=[b.x,b.z],O=[],E=null;

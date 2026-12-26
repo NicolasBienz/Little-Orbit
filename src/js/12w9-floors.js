@@ -26,7 +26,7 @@ const FL_BAD=new THREE.Color(0xff5a5a),flGhost=new Map();
 function flGhostMat(id,bad){const k=id+(bad?1:0),b=FMATS[id]||FMATS.oak;let m=flGhost.get(k);if(!m){m=b.clone();m.onBeforeCompile=b.onBeforeCompile;m.customProgramCacheKey=b.customProgramCacheKey;if(b.onBeforeRender)m.onBeforeRender=function(...a){b.onBeforeRender(...a);if(m.map!==b.map||m.normalMap!==b.normalMap){m.map=b.map;m.normalMap=b.normalMap;if(!bad)m.emissiveMap=b.emissiveMap;m.needsUpdate=true;}};
     if(bad){m.color.copy(FL_BAD);m.emissive.set(0x661018);m.emissiveMap=null;m.emissiveIntensity=1;}flGhost.set(k,m);}return m;}
 {const h0=setHL;setHL=function(F,i0,j0,i1,j1,bad){h0(F,i0,j0,i1,j1,bad);if(tool!=='floor'){hl.material=hlMat;return;}let lot;for(const[k,v]of LF)if(v===F)lot=k;const l=[];let need=0;const p=FLOOR_BY[floorStyle]?.price||0;for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){l.push([i,j]);const o=state.floors[fk(lot,i,j,lvl)];if(o?.style!==floorStyle)need+=p-(o?.pd||0);}
-  hl.geometry.dispose();hl.geometry=lotGeo(F,l,lvl*WALL_H+.075,true,2);hl.material=flGhostMat(floorStyle,need>state.credits);};}
+  hl.geometry.dispose();hl.geometry=lotGeo(F,l,LY(F,lvl)+.075,true,2);hl.material=flGhostMat(floorStyle,need>state.credits);};}
 /* ---- the build menu: a section, then its floors ---- */
 function floorCards(B){const S=FLOOR_SETS.map(([id,n])=>[id,n,FLOORS.filter(x=>x.set===id&&avail(x))]).filter(q=>q[2].length),c=S.find(q=>q[0]===B.fs);
   if(!c){B.fs=null;return S.map(([id,n,L])=>{const on=L.find(x=>x.id===floorStyle);return{key:'fset:'+id,act:'fset:'+id,name:n,price:`${L.length} ${L.length===1?'style':'styles'}`,icon:(on||L[id==='wood'?Math.min(2,L.length-1):0]).icon,fset:id,on:!!on};});}

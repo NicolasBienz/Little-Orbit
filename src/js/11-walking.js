@@ -62,18 +62,18 @@ function lotSurfaces(d){const out=[];
     /* low walls */for(const w of Object.values(state.walls)){if(!w.h||w.lot!==id||w.bp||isFence(w))continue;const g=lotPlaneAt(F,d,wallTop(w)+.004);if(!g)continue;const[u,o]=wallLocal(w,g.gi,g.gj),m=.06/wallLen(w);if(Math.abs(o)<.09&&u>-m&&u<1+m)out.push({h:g.h,stair:false});}
     roofTops(F,id,d,out);if(F.hs)lvStepTops(F,id,d,out);
     for(let l=0;l<=maxLv();l++){
-      {const g=lotPlaneAt(F,d,l*WALL_H+.04);if(l>0&&g){const f=state.floors[fk(id,Math.floor(g.gi),Math.floor(g.gj),l)];if(f&&!f.bp&&!overStairs(f)&&!arcOff(f,g)&&!offHole(f,g))out.push({h:g.h,stair:false});}}
-      {const g=lotPlaneAt(F,d,(l+1)*WALL_H);if(g){const c=state.floors[fk(id,Math.floor(g.gi),Math.floor(g.gj),l)+'|c'];if(c&&!c.bp&&!overStairs(c)&&!arcOff(c,g)&&!offHole(c,g))out.push({h:g.h,stair:false});}}}}
+      {const g=lotPlaneAt(F,d,LY(F,l)+.04);if(l>0&&g){const f=state.floors[fk(id,Math.floor(g.gi),Math.floor(g.gj),l)];if(f&&!f.bp&&!overStairs(f)&&!arcOff(f,g)&&!offHole(f,g))out.push({h:g.h,stair:false});}}
+      {const g=lotPlaneAt(F,d,LY(F,l+1));if(g){const c=state.floors[fk(id,Math.floor(g.gi),Math.floor(g.gj),l)+'|c'];if(c&&!c.bp&&!overStairs(c)&&!arcOff(c,g)&&!offHole(c,g))out.push({h:g.h,stair:false});}}}}
   return out;}
 /* which storey a height is on */
-const storeyOf=y=>Math.max(0,Math.floor((y+.6)/WALL_H));
+const storeyOf=(y,q)=>lvOf(q,y+.6);
 function fpGround(d,y=Infinity,tol=.42){let h=groundH(d);for(const it of itemsOf('stand',isStand)){if(it.lot||it.bp)continue;if(new V3(...it.p).distanceTo(d)*R<radOf(it.type)*.5)h=Math.max(h,itemTop(it));}
   for(const s of lotSurfaces(d)){const t=s.stair&&tol>0?Math.max(tol,1.25):tol;if(s.h>h&&s.h<=y+t)h=s.h;}
   if(y<1e8){const sk=skySurface(d,y,tol);if(sk>h)h=sk;for(const fh of fillSurfaces(d))if(fh>h&&fh<=y+tol)h=fh;}return h;}
 /* how deep you'd be inside something at d (0 = free). y = your feet: high enough and you pass over boulders */
 function fpCross(p0,p1,y){if(fillCross(p0,p1,y))return true;for(const[id,F]of LF){if(p0.dot(F.c)<=.2||p1.dot(F.c)<=.2)continue;const A=lotAt(F,p0,y),B=lotAt(F,p1,y);if(Math.min(Math.abs(A.X),Math.abs(B.X))>F.w*T/2+1||Math.min(Math.abs(A.Z),Math.abs(B.Z))>F.h*T/2+1)continue;
     const a=[A.X/T+F.w/2,A.Z/T+F.h/2],b=[B.X/T+F.w/2,B.Z/T+F.h/2],ry=A.H;
-    for(const[k,w]of Object.entries(state.walls)){if(w.lot!==id||w.bp)continue;const bot=(w.l||0)*WALL_H;if(!(ry<wallTop(w)-.16&&ry+1.65>bot+.02))continue;
+    for(const[k,w]of Object.entries(state.walls)){if(w.lot!==id||w.bp)continue;const bot=LY(w.lot,w.l);if(!(ry<wallTop(w)-.16&&ry+1.65>bot+.02))continue;
       const[u0,s0]=wallLocal(w,...a),[u1,s1]=wallLocal(w,...b);if(s0*s1>0||s0===s1)continue;const tt=s0/(s0-s1),along=u0+(u1-u0)*tt;
       if(along<-.08||along>1.08)continue;if(doorGap(k,along,T*wallLen(w),-.02))continue;return true;}}
   return false;}
@@ -110,11 +110,11 @@ function fpBlocked(d,y=-1e9){
   for(const[id,F]of LF){if(d.dot(F.c)<=.2)continue;const L=y<-1e8?lotLocal(F,d):lotAt(F,d,y);if(!L||Math.abs(L.X)>F.w*T/2+1||Math.abs(L.Z)>F.h*T/2+1)continue;const gi=L.X/T+F.w/2,gj=L.Z/T+F.h/2;
     /* storey measured from this lot's own floor (lots are sunk, so the planet's ground level means nothing here) */
     /* walls block whatever they physically overlap: your body (feet to head) against the wall's full height */
-    const ry=y<-1e8?0:L.H,lv=storeyOf(ry),hit=(b,t)=>ry<t-.16&&ry+1.65>b+.02;/* feet within .16 of a wall's top = standing on it (e.g. on a connector roof at a level-1 doorway) */
-    for(const[k,w]of Object.entries(state.walls)){if(w.lot!==id||w.bp||!hit((w.l||0)*WALL_H,wallTop(w)))continue;const[ax,off]=wallLocal(w,gi,gj),t=Math.max(0,Math.min(1,ax));
+    const ry=y<-1e8?0:L.H,lv=storeyOf(ry,F),hit=(b,t)=>ry<t-.16&&ry+1.65>b+.02;/* feet within .16 of a wall's top = standing on it (e.g. on a connector roof at a level-1 doorway) */
+    for(const[k,w]of Object.entries(state.walls)){if(w.lot!==id||w.bp||!hit(LY(w.lot,w.l),wallTop(w)))continue;const[ax,off]=wallLocal(w,gi,gj),t=Math.max(0,Math.min(1,ax));
       const dist=Math.hypot((ax-t)*wallLen(w),off)*T;if(dist>.32)continue;if(doorGap(k,ax,T*wallLen(w),.02))continue;return .33-dist;}
     {const sp=stairPen(F,id,gi,gj,ry);if(sp>0)return sp;}if(F.hs){const q=lvPen(F,gi,gj,ry);if(q>0)return q;}
-    const I=itemsNear('lot '+id,q=>q.lot===id,250);for(let n=0;n<I.k.length;n++){const ik=I.k[n],it=I.r[n];if(it.lot!==id||ik===fp?.sit?.key||it.bp||ITEM_BY[it.type]?.stairs||!hit((it.l||0)*WALL_H,(it.l||0)*WALL_H+1.5))continue;{const c=itemC(it);if(Math.hypot(gi-c[0],gj-c[1])*T>2.2+(it.sz>2?it.sz:0)+(it.len||0)*1.2+Math.abs(it.off||0)*1.2||state.items[ik]!==it)continue;if(it.hy>0&&hangBox(it).y0+it.hy>1.62)continue;/* hung over your head */}const ip=itemPen(ik,lp(F,gi,gj,(it.l||0)*WALL_H+.3));if(ip>0)return ip;}}
+    const I=itemsNear('lot '+id,q=>q.lot===id,250);for(let n=0;n<I.k.length;n++){const ik=I.k[n],it=I.r[n];if(it.lot!==id||ik===fp?.sit?.key||it.bp||ITEM_BY[it.type]?.stairs||!hit(LY(it.lot,it.l),LY(it.lot,it.l)+1.5))continue;{const c=itemC(it);if(Math.hypot(gi-c[0],gj-c[1])*T>2.2+(it.sz>2?it.sz:0)+(it.len||0)*1.2+Math.abs(it.off||0)*1.2||state.items[ik]!==it)continue;if(it.hy>0&&hangBox(it).y0+it.hy>1.62)continue;/* hung over your head */}const ip=itemPen(ik,lp(F,gi,gj,LY(it.lot,it.l)+.3));if(ip>0)return ip;}}
   return 0;}
 /* slide along the planet by a tangent vector (metres), unless that pushes you deeper into something */
 function fpNudge(v){const L=v.length();if(L<1e-6)return;const ax=new V3().crossVectors(fp.p,v).normalize(),q=new THREE.Quaternion().setFromAxisAngle(ax,L/R),np=fp.p.clone().applyQuaternion(q).normalize();
@@ -214,9 +214,10 @@ const tpRay=new THREE.Raycaster();
    In the rocket it just swaps between your own eyes and looking at the rocket from outside */
 function togglePerson(){if(!fp)return;
   if(fp.inRocket){if(landHeld())return;fp.tp=!fp.tp;fp.front=false;}
+  else if(CAR.on){fp.tp=!fp.tp;fp.front=false;}
   else if(fp.tp&&!fp.front)fp.tp=false;else if(!fp.tp){fp.tp=true;fp.front=true;}else fp.front=false;
   if(!fp.inRocket){SET.view=!fp.tp?'first':fp.front?'front':'third';saveSet();}lastP.copy(fp.p);
-  toast(!fp.tp?'First person':fp.front?'Third person · front':'Third person · behind',true);}
+  toast(!fp.tp?'First person':fp.front?'Third person · front':CAR.on?'Third person':'Third person · behind',true);}
 function fpInteract(how){if(dlg){advanceDlg();return;}if(fp.hs)return;if(NEED.trip)return;if(VIT.down)return;if(how==='click'&&VIT.use)return;if(how==='click'&&!fp.inRocket&&!fp.sit){const hk=heldItem();if(hk==='food'?needEat():hk&&(USE[hk]||ARMORS[hk])&&useItem(hk))return;}if(how==='key'&&!fp.inRocket&&!fp.board&&needUse())return;if(how==='key'&&!fp.inRocket&&petHello())return;if(how==='key'&&!fp.inRocket&&lampUse())return;if(how==='click'&&toolClick())return;if(how==='click'&&typeof bossMelee==='function'&&bossMelee())return;if(how==='key'&&!fp.inRocket&&typeof mshopNear==='function'){const sh=mshopNear();if(sh){mshopOpen(sh[1].shop||0);return;}}if(how==='key'&&!fp.inRocket){const tk=teleNear();if(tk){teleGo(tk);return;}}if(how==='key'&&!fp.inRocket&&typeof mzChestNear==='function'&&mzChestNear()){mzChestOpen();return;}if(how==='key'&&!fp.inRocket){const db=drillBoxNear();if(db){drillBoxOpen(db);return;}const sk=swissNear();if(sk){swissOpen(sk);return;}}if(how==='key'&&!fp.inRocket){const jk=jbNear();if(jk){jbPick(jk);return;}}if(how==='key'&&!fp.inRocket){const fx=facNear();if(fx){facOpen(fx);return;}}if(how==='key'&&fp.sit){sofaUp();return;}if(how==='key'&&fp.board){boardOff();return;}if(how==='key'&&!fp.inRocket&&!fp.swim){const b=boardNear();if(b){boardPick(b);return;}}if(how==='key'&&!fp.inRocket&&storeSignNear())return;if(how==='key'&&monkeyNear()){toast(`${MONKEY.name} doesn't follow orders`);return;}if(how==='key'&&!fp.inRocket){const s=sofaSeatAt();if(s){sofaSit(s);return;}}aimCenter();if(npcAt(5))return npcTalk();
   /* a rocket bobbing on the water: haul it in from anywhere you can see it */
   if(how==='key'){const fr=farRocket();if(fr&&fr.it.float)return towRocket(fr.k);}if(alienAt(5))return alienSay();const B=bpAt(5);if(!B){const F=fishAt(6);if(F)return spearFish(F);}if(B)return deposit(B);const r=ripeAt(4.5);if(r)return harvest(r);
@@ -239,5 +240,5 @@ document.addEventListener('mousemove',e=>{if(fp&&!$('inv').hidden)return;if(docu
 document.addEventListener('pointerlockchange',()=>{const mp=MAPX.skip;MAPX.skip=false;if(fp&&document.pointerLockElement!==canvas&&!mp/* it closed the big map (06b) */)setTimeout(()=>{if(fp&&!document.pointerLockElement&&!LOTCAM.on&&!mousePanel()&&!fp.hs&&!scope&&!flight&&!ALS&&!CIN.on/* a film: Escape skips it */)openMenu();},60);});
 /* panels that need the mouse: letting go of the pointer for one of these doesn't bring up the Esc menu */
 const MOUSE_PANELS=['inv','bprints','swissKit','diary','pins','craft','rocket','rinv','menuWrap','friends','skills','facPanel','mshop','buyLot','profView','sleepBox','psPick','bigScr','scanScr','worlds','custom','rkCust','cmpPan'],mousePanel=()=>MOUSE_PANELS.some(id=>{const e=$(id);return!!e&&!e.hidden&&getComputedStyle(e).display!=='none'&&(id==='inv'/* open from the key press on, though it stays invisible until the hands have pulled it up (12z4) */||getComputedStyle(e).visibility!=='hidden');});
-$('bWalk').onclick=()=>enterFP();$('bEdit').onclick=()=>{if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and right click');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store'&&!mcfBuild())return toast(state.visit==='mecharis'?'Take your plot on the works first':`You're visiting ${worldName(here())} · you can only build at home`);exitFP();};
+$('bWalk').onclick=()=>enterFP();$('bEdit').onclick=()=>{if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and right click');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store'&&!mcfBuild())return toast(state.visit==='mecharis'?'Take your plot on the works first':`You're visiting ${worldName(here())} · you can only build at home`);buildHere();};
 

@@ -68,7 +68,7 @@ function sofaRoom(d,o,fixed){const ax=new V3().setFromMatrixColumn(o.matrixWorld
      - a wall running along the sofa only stops it if it lies inside the sofa's depth: one at its back or front (the
        sofa against a wall) never does, so a sofa can still stretch along the wall it stands against */
   const HD=.42,WT=.1/SOFA.SC;
-  for(const w of Object.values(state.walls)){const F=LF.get(w.lot);if(!F)continue;const[e0,e1]=edgeEnds(w),Y=(w.l||0)*WALL_H+.3;
+  for(const w of Object.values(state.walls)){const F=LF.get(w.lot);if(!F)continue;const[e0,e1]=edgeEnds(w),Y=LY(w.lot,w.l)+.3;
     const A=o.worldToLocal(lp(F,...e0,Y)),B=o.worldToLocal(lp(F,...e1,Y));if(Math.max(A.y,B.y)<-.5||Math.min(A.y,B.y)>1.6)continue;
     A.z-=zo;B.z-=zo;const dx=B.x-A.x,dz=B.z-A.z;
     if(Math.abs(dz)<Math.abs(dx)){/* along the sofa */if(Math.abs((A.z+B.z)/2)>HD-.02)continue;

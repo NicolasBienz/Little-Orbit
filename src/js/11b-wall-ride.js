@@ -20,7 +20,7 @@ function wrSpring(o,k,to,w,z,dt){const v=k+'_v';let n=Math.max(1,Math.ceil(dt*w*
 function wrGroups(P){const G=[],y=P.length()-R,d=P.clone().normalize();
   for(const[id,F]of LF){if(d.dot(F.c)<=.2)continue;const X=P.dot(F.ex),Z=P.dot(F.ez),H=P.dot(F.c)-(R-(F.s||0));
     if(Math.abs(X)>F.w*T/2+8||Math.abs(Z)>F.h*T/2+8||H<-4)continue;const L=new Map();
-    for(const[k,w]of Object.entries(state.walls)){const bot=(w.l||0)*WALL_H;if(w.lot!==id||w.bp||w.h||isFence(w)||!(H<bot+WALL_H-.3&&H+1.4>bot+.3))continue;if(w.d===4){(L.cv||(L.cv=[])).push([k,w,H,bot]);continue;}
+    for(const[k,w]of Object.entries(state.walls)){const bot=LY(w.lot,w.l);if(w.lot!==id||w.bp||w.h||isFence(w)||!(H<bot+wallH(w)-.3&&H+1.4>bot+.3))continue;if(w.d===4){(L.cv||(L.cv=[])).push([k,w,H,bot]);continue;}
       const D=WALL_DIR[w.d||0],N=WALL_N[w.d||0],q=w.d>1?Math.SQRT1_2:1,P0=wallP(w,0),x=(P0[0]-F.w/2)*T,z=(P0[1]-F.h/2)*T,a=(x*D[0]+z*D[1])*q,off=x*N[0]+z*N[1],key=(w.d||0)+':'+off.toFixed(2);
       if(!L.has(key))L.set(key,{F,up:F.c,dx:D[0]*q,dz:D[1]*q,nx:N[0],nz:N[1],off,p:[],half:.08});
       const g=L.get(key),len=wallLen(w)*T;g.p.push([a,a+len]);if(w.style==='log')g.half=.14;
@@ -30,7 +30,7 @@ function wrGroups(P){const G=[],y=P.length()-R,d=P.clone().normalize();
       g.p.sort((a,b)=>a[0]-b[0]);g.runs=[];for(const[a,b]of g.p){const r=g.runs[g.runs.length-1];if(r&&a-r[1]<T*1.06){if(a-r[1]>.05)(g.holes=g.holes||[]).push([r[1],a]);r[1]=Math.max(r[1],b);}else g.runs.push([a,b]);}
       G.push(g);}}
   let FS=null;try{FS=fillShapes;}catch(e){}
-  if(FS)for(const S of FS.values()){const m=S.at(.5,.5,0);if(m.distanceTo(P)>S.gm/2+Math.abs(S.lim[1]-S.lim[0])/2+8)continue;const base=S.levels[0]*WALL_H;
+  if(FS)for(const S of FS.values()){const m=S.at(.5,.5,0);if(m.distanceTo(P)>S.gm/2+Math.abs(S.lim[1]-S.lim[0])/2+8)continue;const base=S.ly(S.levels[0]);
     S.side.forEach(L=>{const pts=[],ups=[],ok=[];S.vs.forEach((v,i)=>{const s=L[i][0],h0=S.base(s,v,0).length()-R,Y=y-h0,q=S.base(s,v,Y);pts.push(q);ups.push(S.base(s,v,Y+.5).sub(q).normalize());ok.push(Y<S.top-.3&&Y+1.4>base+.3);});
       if(ok.some(x=>x))G.push({pts,ups,ok,half:.1});});}
   bhWallGroups(G,P);/* the Red Monster's upright hands (13i8) */

@@ -49,7 +49,7 @@ function*roomSolving(G,v,base,src,loss,sweeps){const{cov,hx,hy,gz,out,sky,W,H,L,
 /* one lot, a slice at a time */
 function*roomWork(q,key,ver){const c=ROOM.cache.get(q.id),G=roomGrid(q.id,q.F,c,ver)||{F:q.F};G.key=key;yield;if(G.cov){roomIds(G);yield;if(c&&c.cov&&c.cov.length===G.cov.length){G.v.set(c.v);G.b.set(c.b);}yield*roomSolving(G,G.v,1,null,ROOM_LOSS,48);}ROOM.cache.set(q.id,G);return true;}
 /* where a point is: its lot's grid and square, if one of the lots worked out covers it */
-function roomAt(w){for(const G of ROOM.cache.values()){if(!G||!G.cov)continue;const F=G.F,q=_rmA.copy(w).addScaledVector(F.c,-(R-(F.s||0))),Y=q.dot(F.c),a=Math.floor(q.dot(F.ex)*1.5+G.W/2),b=Math.floor(q.dot(F.ez)*1.5+G.H/2),l=Math.max(0,Math.floor(Y/WALL_H));if(a<0||b<0||a>=G.W||b>=G.H||Y<-3||l>=G.nl)continue;const n=l*G.L+b*G.W+a;return{G,n,v:G.v[n],id:G.rid[n],gid:G.rid[n]?G.id0+G.rid[n]:0};}return null;}
+function roomAt(w){for(const G of ROOM.cache.values()){if(!G||!G.cov)continue;const F=G.F,q=_rmA.copy(w).addScaledVector(F.c,-(R-(F.s||0))),Y=q.dot(F.c),a=Math.floor(q.dot(F.ex)*1.5+G.W/2),b=Math.floor(q.dot(F.ez)*1.5+G.H/2),l=lvOf(F,Y);if(a<0||b<0||a>=G.W||b>=G.H||Y<-3||l>=G.nl)continue;const n=l*G.L+b*G.W+a;return{G,n,v:G.v[n],id:G.rid[n],gid:G.rid[n]?G.id0+G.rid[n]:0};}return null;}
 var _rmA=new V3();
 var _rmB=new V3();
 /* what you hold in first person has lights of its own: they go down with the room's, but never far (nothing of his is ever too dark, the user's rule) */
@@ -67,7 +67,7 @@ function roomTick(dt){if(!renderer.capabilities.isWebGL2)return;roomHands(dt);co
   const use=L.map(q=>ROOM.cache.get(q.id)).filter(G=>G&&G.cov&&G.rooms!=null).slice(0,4),sig=use.map(G=>G.id+':'+G.key).join('|')+'#'+(ROOM.bv||0);if(sig===ROOM.sig&&!ch){if(!ROOM.job)ROOM.dirty=0;return;}ROOM.sig=sig;roomLay(use);}
 function roomLay(use){let x=0,y=0,row=0,id0=0,n=0;const lay=[],old=ROOM.layKey;for(const G of use){let nl=G.nl;while(nl>1&&G.H*nl>247)nl--;const h=G.H*nl;if(G.W>256||h>247)continue;if(x+G.W>256){x=0;y+=row;row=0;}if(y+h>247)continue;lay.push([G,x,y,nl]);G.id0=id0;id0+=G.rooms;if(id0>250)break;x+=G.W;row=Math.max(row,h);}
   const T0=ROOM.tgt||(ROOM.tgt=new Float32Array(RM.S*RM.S*2)),C=ROOM.cur||(ROOM.cur=new Float32Array(RM.S*RM.S*2)),P=RM.px;ROOM.lay=lay;let cn=0;ROOM.layKey=lay.map(([G,a,b,l])=>[G.id,a,b,l,G.W,G.H].join()).join('|');const same=old===ROOM.layKey;
-  lay.forEach(([G,ox,oy,nl],i)=>{const F=G.F,A=RM.a,q=i*16;A.set([F.c.x,F.c.y,F.c.z,R-(F.s||0),F.ex.x,F.ex.y,F.ex.z,G.W,F.ez.x,F.ez.y,F.ez.z,G.H,ox,oy,nl,0],q);roomLamps(G);
+  lay.forEach(([G,ox,oy,nl],i)=>{const F=G.F,A=RM.a,q=i*16;A.set([F.c.x,F.c.y,F.c.z,R-(F.s||0),F.ex.x,F.ex.y,F.ex.z,G.W,F.ez.x,F.ez.y,F.ez.z,G.H,ox,oy,nl,F.fh?[5,4,3,2,1,0].reduce((n,l)=>n*3+(F.fh[l]|0),0):0],q);roomLamps(G);
     for(let l=0;l<nl;l++)for(let b=0;b<G.H;b++)for(let a=0;a<G.W;a++){const s=l*G.L+b*G.W+a,t=((oy+l*G.H+b)*RM.S+ox+a),r=G.rid[s];T0[t*2]=roomDay(G.v[s]);T0[t*2+1]=1-Math.exp(-G.b[s]);P[t*4+2]=r?Math.min(255,G.id0+r):0;let dg=G.dg[s];if(G.cv){const c=G.cv.get(s);if(c){dg=0;if(cn<252){cn++;dg=cn<128?cn:cn+1;P.set(c,(247*RM.S+dg)*4);}}}P[t*4+3]=dg;if(!same){C[t*2]=T0[t*2];C[t*2+1]=T0[t*2+1];}}});
   RM.b[0]=lay.length;roomConn(lay);ROOM.ease=same?1:.001;ROOM.pool='';roomEase(same?0:1);}
 /* a change (a door, a lamp) comes in over a moment */

@@ -15,7 +15,7 @@ function copyThing(sel){const{kind,key}=sel,rec=kind==='items'?state.items[key]:
   const why=copyWhy(kind,rec,def);if(why)return toast(why==='locked'?`${def.name} · not unlocked yet`:`${def.name} can't be copied`);const cost=copyCost(kind,rec,def),say=()=>toast(`${def.name} copied${CREATIVE||!cost&&!def.parts?'':` · ${[cost?'₵'+fmt(cost):'',def.parts?prtTxt(def):''].filter(Boolean).join(' and ')} each`} · Esc puts it away`,true);
   if(kind==='doors'){const L={};for(const q of['fin','fr','hw','gl','flip'])if(rec[q]!=null)L[q]=rec[q];DOOR_LAST[rec.type]=L;doorType=rec.type;setTool('door');say();return;}
   if(kind==='windows'){const o={...rec};delete o.type;delete o.bp;setTool('window');windowType=rec.type;WCOPY={type:rec.type,o};renderTray();say();return;}
-  const r=JSON.parse(JSON.stringify(rec));for(const f of COPY_NO)delete r[f];setTool('look');itemType=rec.type;tab=def.cat==='farm'||def.cat==='home'||def.cat==='neon'?def.cat:def.stairs||def.bridge?'stairs':tab;setTool('item');
+  const r=JSON.parse(JSON.stringify(rec));for(const f of COPY_NO)delete r[f];setTool('look');if(rec.lot&&(rec.l||0)!==lvl)setLvl(rec.l||0);itemType=rec.type;tab=def.cat==='farm'||def.cat==='home'||def.cat==='neon'?def.cat:def.stairs||def.bridge?'stairs':tab;setTool('item');
   moving={key:null,rec:r,snap:null,tops:[],copy:cost,one:1};rot=turnRot(rec);ROTH=TUCK.on.has(rec.type)?0:1;hoverKey='~';setHint();renderTray();say();}
 /* how a thing stands, in the eighths of a turn the placing tools count in */
 function turnRot(rec){if(rec.lot)return(((rec.rot||0)*2)%8+8)%8;if(!rec.f)return 0;const d=new V3(...rec.p).normalize(),f0=cam.t.clone().negate();f0.addScaledVector(d,-f0.dot(d)).normalize();

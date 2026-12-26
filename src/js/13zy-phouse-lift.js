@@ -13,7 +13,7 @@ ITEMS.push({id:'elevator',name:'Elevator',cat:'stairs',th:'earth',price:0,parts:
 const isL=r=>!!r&&r.type==='elevator',FR=rec=>{const r=Math.round(rec.rot||0)&3;return[rec.i+[0,1,0,-1][r],rec.j+[1,0,-1,0][r]];};
 const PL=new WeakMap();
 const plan=rec=>{if(!rec||!rec.lot||rec.i==null||!state||!LF.get(rec.lot))return{y:[0],stop:[true],top:0,sig:'0'};const t=performance.now(),o=PL.get(rec);if(o&&t-o.t<200&&o.st===state&&o.r===rec.rot)return o;
-  const l=rec.l||0,b=lotY(rec),y=[0],stop=[true],[a,c]=FR(rec);let top=0;for(let q=l+1;q<maxLv();q++){const f=state.floors[fk(rec.lot,a,c,q)],on=!!f&&!f.bp&&!holeAt(rec.lot,a,c,q);y.push(Math.round((q*WALL_H+.04-b)*1000)/1000);stop.push(on);if(on)top=q-l;}
+  const l=rec.l||0,b=lotY(rec),y=[0],stop=[true],[a,c]=FR(rec);let top=0;for(let q=l+1;q<maxLv();q++){const f=state.floors[fk(rec.lot,a,c,q)],on=!!f&&!f.bp&&!holeAt(rec.lot,a,c,q);y.push(Math.round((LY(rec.lot,q)+.04-b)*1000)/1000);stop.push(on);if(on)top=q-l;}
   y.length=stop.length=top+1;const p={y,stop,top,sig:y.join()+'|'+stop.map(Number).join(''),t,st:state,r:rec.rot};PL.set(rec,p);return p;};
 ELV.plan=plan;
 /* the elevator whose shaft goes through this tile from below (its own storey doesn't count) */

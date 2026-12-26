@@ -84,7 +84,7 @@ function logFinish(B,g,tag){if(!B.n)return g;const ink=[];for(const k of['Bark',
 const lhash=(s)=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h);};
 
 /* ---- walls: courses of logs. The two directions sit half a log apart, so at every corner they cross like a real cabin's ---- */
-function logWallRects(rec,F,rects,g,holes){const set=rec.style==='log'?LOGC:LOGM;if(!set.ready)return false;const B=logBatch(set),L=(rec.l||0)*WALL_H,up=F.c,d=LOG_D,dir=rec.d===1?1:rec.d>1?.5:0,wl=wallLen(rec),ext=.2/T/wl,seed0=lhash(wk(rec.lot,rec.i,rec.j,rec.d,rec.l));
+function logWallRects(rec,F,rects,g,holes){const set=rec.style==='log'?LOGC:LOGM;if(!set.ready)return false;const B=logBatch(set),L=LY(rec.lot,rec.l),up=F.c,d=LOG_D,dir=rec.d===1?1:rec.d>1?.5:0,wl=wallLen(rec),ext=.2/T/wl,seed0=lhash(wk(rec.lot,rec.i,rec.j,rec.d,rec.l));
   /* where the wall carries on straight into the next piece, the logs stop flush (overlapping logs flicker) */
   const nb=di=>rec.d===4?(di<0?rec.cv[4]>0:rec.cv[4]<rec.cv[5]-1):!!state.walls[wallStep(rec,di)],cont0=nb(-1),cont1=nb(1);
   /* where this wall's end meets the middle of a straight wall running across it (a T), its logs stop just short of that wall's
@@ -95,7 +95,7 @@ function logWallRects(rec,F,rects,g,holes){const set=rec.style==='log'?LOGC:LOGM
   const at=(t,Y)=>lp(F,...wallP(rec,t),Y);
   /* every course runs the whole wall, as if there were no opening (same logs, same look); a door or window then just cuts
      its stretch out of the courses it crosses (holes: [t0, t1, y0, y1], heights from this storey's floor) */
-  const Y0=Math.min(...rects.map(r=>r[2])),Y1=Math.max(...rects.map(r=>r[3])),n=Math.ceil(WALL_H/d)+1;
+  const Y0=Math.min(...rects.map(r=>r[2])),Y1=Math.max(...rects.map(r=>r[3])),n=Math.ceil(wallH(rec)/d)+1;
   for(let k=-1;k<n;k++){const c=L+(1-dir)*d/2+k*d;if(c<Y0-d*.26||c>=Y1-d*.26)continue;
     const a=cont0?0:thru0?ins:-ext,b=cont1?1:thru1?1-ins:1+ext,s=seed0+k*7,hh=d*(1.14+(s%4)*.015),rev=k%2;
     /* alternate which end is thick, like a real stack of logs */

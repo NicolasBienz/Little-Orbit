@@ -37,16 +37,16 @@ var FENCE_H=1.15;
 }
 /* the lowest of the tiles a pillar touches, and the pillar made longer to reach it */
 function edgeBase(rec){if(rec.l||!state.lots[rec.lot]?.hs)return 0;const c=itemC(rec),e=.02;let m=9;for(const x of[-e,e])for(const y of[-e,e])m=Math.min(m,lvAt(rec.lot,Math.floor(c[0]+x),Math.floor(c[1]+y)));return m===9?0:m;}
-{const m0=makeItem;makeItem=function(rec){const g=m0(rec);if(rec.lot&&ITEM_BY[rec.type]?.edge&&!rec.l){const b=edgeBase(rec);if(b)g.scale.y*=(WALL_H-b)/WALL_H;}return g;};}
+{const m0=makeItem;makeItem=function(rec){const g=m0(rec);if(rec.lot&&ITEM_BY[rec.type]?.edge){const h=SH(rec.lot,rec.l)-edgeBase(rec);if(h!==WALL_H)g.scale.y*=h/WALL_H;}return g;};}
 const isFence=w=>!!(w&&WALL_BY[w.style]?.fence);
 /* a fence piece is merged into one mesh a material, so long fences stay cheap; kept by style, length, openings (gaps, metres from its middle) and which end posts are its own */
 var FENCE_C=new Map(),FENCES=[];/* the list is in 12w6 */
 function fenceGeo(id,L,gaps,e0=true,e1=true){const k=[id,L.toFixed(2),(gaps||[]).map(q=>q.map(v=>v.toFixed(2)).join(':')).join('/'),e0?1:0,e1?1:0].join('|');let a=FENCE_C.get(k);if(a)return a;const g=new THREE.Group();WALL_BY[id].fx(g,L,gaps,{e0,e1});a=doorBake(g).map(([G,m])=>[m,G]);FENCE_C.set(k,a);return a;}
 /* where fence pieces meet, one of them draws the post: the first by name */
 function fencePost(rec,key,end){if(rec.d===4)return !end||rec.cv[4]===rec.cv[5]-1;const D=WALL_DIR[rec.d||0],gi=rec.i+D[0]*end,gj=rec.j+D[1]*end,b=typeof lvWallBase==='function'?lvWallBase(rec):0;for(let d=0;d<4;d++){const E=WALL_DIR[d];for(const[i,j]of[[gi,gj],[gi-E[0],gj-E[1]]]){const k=wk(rec.lot,i,j,d,rec.l),w=state.walls[k];if(w&&k<key&&isFence(w)&&(typeof lvWallBase!=='function'||Math.abs(lvWallBase(w)-b)<.01)&&!(doorsOn(k)||[]).some(q=>{const t=i===gi&&j===gj?0:1;return t>q.t0-.001&&t<q.t1+.001;}))return false;}}return true;}
-{const w0=makeWall;makeWall=function(rec,gm){if(!isFence(rec))return w0(rec,gm);const F=LF.get(rec.lot),L=(rec.l||0)*WALL_H+(typeof lvWallBase==='function'?lvWallBase(rec):0),m=wallP(rec,.5),up=lotUp(F,m[0],m[1],L),l=T*wallLen(rec),g=new THREE.Group(),q=doorFrameAt(rec);if(L-(rec.l||0)*WALL_H)q.position.copy(lp(F,m[0],m[1],L));
+{const w0=makeWall;makeWall=function(rec,gm){if(!isFence(rec))return w0(rec,gm);const F=LF.get(rec.lot),L=LY(rec.lot,rec.l)+(typeof lvWallBase==='function'?lvWallBase(rec):0),m=wallP(rec,.5),up=lotUp(F,m[0],m[1],L),l=T*wallLen(rec),g=new THREE.Group(),q=doorFrameAt(rec);if(L-LY(rec.lot,rec.l))q.position.copy(lp(F,m[0],m[1],L));
    const key=wk(rec.lot,rec.i,rec.j,rec.d,rec.l),door=gm?null:state.doors[key],gaps=gm?null:(doorsOn(key)||[]).map(h=>[(h.t0-.5)*l,(h.t1-.5)*l]);for(const[M,G]of fenceGeo(rec.style,l,gaps&&gaps.length?gaps:null,!!gm||fencePost(rec,key,0),!!gm||fencePost(rec,key,1))){const o=new THREE.Mesh(G,gm||M);o.castShadow=!M.transparent;o.receiveShadow=true;q.add(o);}g.add(q);
-   if(door){const d=makeDoor(rec,door.type,2.12,key,door);if(L)d.position.addScaledVector(up,L-(rec.l||0)*WALL_H);g.add(d);}return g;};
+   if(door){const d=makeDoor(rec,door.type,2.12,key,door);if(L)d.position.addScaledVector(up,L-LY(rec.lot,rec.l));g.add(d);}return g;};
  const r0=roomTris;roomTris=function(lot,l){const S=state.walls;let any=false;for(const k in S)if(isFence(S[k])){any=true;break;}if(!any)return r0(lot,l);/* a fence doesn't close a room */const W={};for(const k in S)if(!isFence(S[k]))W[k]=S[k];state.walls=W;try{return r0(lot,l);}finally{state.walls=S;}};}
 /* where a wall's top is, for bumping into it and jumping over it */
-const wallTop=w=>(w.l||0)*WALL_H+(isFence(w)?FENCE_H+(typeof lvWallBase==='function'?lvWallBase(w):0):wallH(w));
+const wallTop=w=>LY(w.lot,w.l)+(isFence(w)?FENCE_H+(typeof lvWallBase==='function'?lvWallBase(w):0):wallH(w));

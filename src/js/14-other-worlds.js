@@ -442,7 +442,7 @@ const STORY_WORLDS=[
 /* unlocks made under the old placeholder names carry over to the new worlds */
 {const OLD={mosslight:'forest',cinderpeak:'mining',frostbell:'trading',saltwind:'sparta',coralune:'atlantis',gearwood:'mecharis'};
   if(Array.isArray(profile.story)&&profile.story.some(id=>OLD[id])){profile.story=profile.story.map(id=>OLD[id]||id);try{saveProfile();}catch(e){}}}
-let storyAsk=null,renaming=false;
+let renaming=false;
 /* an Inkwell you had already been to before it became a choice stays open, without using an unlock */
 /* The Maze used to be half of War Zone (a coin flip on landing): whoever had War Zone open before the split keeps both */
 function mazeSplit(){if(profile.mazeSplit)return;profile.mazeSplit=1;if(Array.isArray(profile.story)&&profile.story.includes('sparta'))profile.mazeFree=1;}
@@ -456,25 +456,24 @@ const dotCSS=(c1,c2)=>`background:radial-gradient(circle at 35% 30%,${c1},${c2})
 /* what a card says about its world: the user writes these later (id: text); the Diary keeps its own (STORY_WORLDS blurb) */
 const WORLD_DESC={};
 /* every world as a card, two to a row: your homes, your friend's planet, then the story worlds (unlocked or not) */
-function worldCard(id,{name,c,blurb,status,cls='',extra='',pre=''}){return`<div class="sw ${cls}" data-w="${id}">${skillBadge(id)}${worldHave(id)?`<button class="pinW${pinWorlds().includes(id)?' on':''}" data-pinw="${id}" aria-pressed="${pinWorlds().includes(id)}" aria-label="Pin ${esc(name)} to the rocket's screen" title="${pinWorlds().includes(id)?'Unpin':'Pin to the rocket’s screen'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v7l3 4H5l3-4z"/><path d="M12 14v7"/></svg></button>`:''}${pre||glbHTML(id,c)}<div class="t"><b>${esc(name)}</b>${blurb?`<p>${esc(blurb)}</p>`:''}${id!=='nhome'&&ORB_R[id]?`<p>${ORB_R[id]*2} m</p>`:''}${status}${extra}</div></div>`;}
+function worldCard(id,{name,c,blurb,status,cls='',extra='',pre=''}){return`<div class="sw ${cls}" data-w="${id}">${skillBadge(id)}${SPZ.icon(id,name)&&(!STORY_WORLDS.some(w=>w.id===id)||storyOpen(id))?SPZ.icon(id,name):''}${worldHave(id)?`<button class="pinW${pinWorlds().includes(id)?' on':''}" data-pinw="${id}" aria-pressed="${pinWorlds().includes(id)}" aria-label="Pin ${esc(name)} to the rocket's screen" title="${pinWorlds().includes(id)?'Unpin':'Pin to the rocket’s screen'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v7l3 4H5l3-4z"/><path d="M12 14v7"/></svg></button>`:''}${pre||glbHTML(id,c)}<div class="t"><b>${esc(name)}</b>${blurb?`<p>${esc(blurb)}</p>`:''}${id!=='nhome'&&ORB_R[id]?`<p>${ORB_R[id]*2} m</p>`:''}${status}${extra}</div></div>`;}
 function flyStatus(id){const r=worldRow(id);return{ok:r.ok,html:`<div class="st${r.ok?' fly':''}">${esc(r.note)}</div>`};}
 function renderWorldCards(){const left=storyLeft(),cards=[];
   $('storyLeft').textContent=!homeLeft()?'':left?`${left} unlock${left>1?'s':''} available`:(profile.level||0)<1?'repair the rocket first':'';
   /* your planet comes first, twice the size, with a little turning globe of it (buildings and all) */
   const mine=WORLDS.nhome&&profile.newHome?'nhome':'home',globe='<div id="homePrev" class="hprev" aria-label="Your planet, turning"></div>';
   if(mine==='nhome'){const f=flyStatus('nhome'),H=profile.newHome;
-    const ren=renaming?`<div class="ren"><input id="renIn" maxlength="24" value="${esc(H.name)}" aria-label="New name"><button data-rensave="1">Save</button><button class="no" data-rencancel="1">Cancel</button></div>`:`<button class="pen" data-ren="1" title="Rename your planet">✏️ Rename</button>`;
-    cards.push(worldCard('nhome',{name:H.name,c:WORLD_DOT.nhome,blurb:`${H.size} m · ${H.water}% water`,status:f.html,cls:'home big '+(f.ok&&!renaming?'ok':''),extra:ren,pre:globe}));}
+    const ren=renaming?`<div class="ren"><input id="renIn" maxlength="24" value="${esc(H.name)}" aria-label="New name"><button data-rensave="1">Save</button><button class="no" data-rencancel="1">Cancel</button></div>`:`<button class="pen" data-ren="1" title="Rename your planet">Rename</button>`;
+    cards.push(worldCard('nhome',{name:H.name,c:WORLD_DOT.nhome,blurb:'',status:f.html+SPZ.card(),cls:'home big '+(f.ok&&!renaming?'ok':''),extra:ren,pre:globe}));}
   {const f=flyStatus('home'),big=mine==='home';cards.push(worldCard('home',{name:worldName('home'),c:profile.homeBoom?['#6b5a4a','#2a1e16']:WORLD_DOT.home,blurb:WORLD_DESC.home,status:f.html,cls:(big?'home big ':'')+(f.ok?'ok':''),pre:big?globe:''}));}
   {const f=flyStatus('store'),mine=storeLotOwned();cards.push(worldCard('store',{name:WORLDS.store.name,c:WORLD_DOT.store,blurb:WORLD_DESC.store,status:f.html,cls:f.ok?'ok':''}));}
-  for(const W of STORY_WORLDS){const on=storyOpen(W.id),ask=storyAsk===W.id;let st,cls;
+  for(const W of STORY_WORLDS){const on=storyOpen(W.id),dt=W=>`<div><button data-info="${W.id}">Details</button></div>`;let st,cls;
     if(on&&W.live){const f=flyStatus(W.id);st=f.html;cls='on '+(f.ok?'ok':'');}
     /* not built yet: it can't be picked, so no unlock is wasted on it (ones picked before that are given back: storyLeft) */
-    else if(W.live&&!homeLeft()){st='<div class="st">🔒 Find your new home first</div>';cls='lock';}
+    else if(W.live&&!homeLeft()){st='<div class="st">🔒 Find your new home first</div>'+dt(W);cls='lock';}
     else if(!W.live){st='<div class="st">🚧 Coming in a later update</div>';cls='lock';}
-    else if(ask){st=`<div><button data-yes="${W.id}">Unlock ${esc(W.name)}</button><button class="no" data-no="1">Cancel</button></div>`;cls='';}
-    else if(left){st=`<div><button data-pick="${W.id}">Unlock</button></div>`;cls='';}
-    else{st=`<div class="st">🔒 ${(profile.level||0)<1?'Repair the rocket to unlock a world':'Upgrade your rocket to unlock another world'}</div>`;cls='lock';}
+    else if(left){st=dt(W);cls='';}
+    else{st=`<div class="st">🔒 ${(profile.level||0)<1?'Repair the rocket to unlock a world':'Upgrade your rocket to unlock another world'}</div>`+dt(W);cls='lock';}
     cards.push(worldCard(W.id,{name:W.name,c:W.c,blurb:WORLD_DESC[W.id],status:st,cls}));}
   $('bigWorlds').innerHTML=cards.join('');glbKeep($('bigWorlds'));homePreview(mine);
   if(renaming){const inp=$('renIn');if(inp){inp.focus();inp.select();inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')renameHome(inp.value);if(e.key==='Escape'){renaming=false;renderWorldCards();}};}}}
@@ -488,23 +487,23 @@ let bigFriends=false;
 function renderFriendCards(){$('bigFriends').innerHTML=['pip'].map(id=>{const f=flyStatus(id);return worldCard(id,{name:worldName(id),c:WORLD_DOT[id],blurb:WORLD_DESC[id],status:f.html,cls:f.ok?'ok':''});}).join('');glbKeep($('bigFriends'));}
 function setBigView(fr){bigFriends=fr;$('friendsSec').hidden=!fr;$('worldsSec').hidden=fr;const b=$('bigFr');b.textContent=fr?'🌍 Worlds':'👥 Friends';b.setAttribute('aria-pressed',fr);if(fr)renderFriendCards();else renderBigScreen();}
 $('bigFr').onclick=()=>setBigView(!bigFriends);
-$('bigFriends').addEventListener('click',e=>{const b=e.target.closest('[data-pinw]');if(b){pinWorld(b.dataset.pinw);return;}const w=e.target.closest('.sw.ok');if(!w)return;$('bigScr').hidden=true;try{lockPointer();}catch(err){}launchTo(w.dataset.w);});
-function renderBigScreen(){if(bigFriends){renderFriendCards();return;}storyAsk=storyAsk&&!storyOpen(storyAsk)?storyAsk:null;renderWorldCards();
+$('bigFriends').addEventListener('click',e=>{const b=e.target.closest('[data-pinw]');if(b){pinWorld(b.dataset.pinw);return;}const q=e.target.closest('[data-info]');if(q){SPZ.info(q.dataset.info);return;}const w=e.target.closest('.sw.ok');if(!w)return;$('bigScr').hidden=true;try{lockPointer();}catch(err){}launchTo(w.dataset.w);});
+function renderBigScreen(){if(bigFriends){renderFriendCards();return;}renderWorldCards();
   const b=$('leaveB'),L=leaveState();b.hidden=homeLeft();b.disabled=!L.ok;b.innerHTML=`<span>${esc(L.t[0]+L.t.slice(1).toLowerCase().replace(profile.newHome?profile.newHome.name.toLowerCase():'\0',profile.newHome?profile.newHome.name:''))}<small>${L.s}</small></span>`;}
 $('leaveB').onclick=leaveGo;
 $('bigX').onclick=closeBigScreen;
 $('bigWorlds').addEventListener('click',e=>{const b=e.target.closest('button');
-  if(b){if(b.dataset.pinw){pinWorld(b.dataset.pinw);return;}if(b.dataset.pick){storyAsk=b.dataset.pick;renderWorldCards();return;}
-    if(b.dataset.no){storyAsk=null;renderWorldCards();return;}
+  if(b){if(b.dataset.pinw){pinWorld(b.dataset.pinw);return;}if(b.dataset.info){SPZ.info(b.dataset.info);return;}if(b.dataset.spec){SPZ.open();return;}
     if(b.dataset.ren){renaming=true;renderWorldCards();return;}
     if(b.dataset.rencancel){renaming=false;renderWorldCards();return;}
     if(b.dataset.rensave){renameHome($('renIn')?.value);return;}
-    if(b.dataset.yes&&storyLeft()>0&&!storyOpen(b.dataset.yes)){const W=STORY_WORLDS.find(w=>w.id===b.dataset.yes);profile.story=[...storyPicked(),W.id];storyAsk=null;saveProfile();GLB.open[W.id]=performance.now()/1000;
-      try{[523,659,784,1046].forEach((f,i)=>tone(f,f,.14,'square',.05,i*.09));}catch(err){}
-      toast(W.live?`${W.name} unlocked · fly there from the rocket screen`:`${W.name} unlocked · you'll be able to fly there in a future update`,true);renderBigScreen();try{renderCock();}catch(err){}}
     return;}
   if(e.target.closest('input'))return;
   const w=e.target.closest('.sw.ok');if(!w)return;$('bigScr').hidden=true;try{lockPointer();}catch(err){}launchTo(w.dataset.w);});
+/* from the planet's page (13zz99) */
+function storyUnlock(id){const W=STORY_WORLDS.find(w=>w.id===id);profile.story=[...storyPicked(),W.id];saveProfile();GLB.open[W.id]=performance.now()/1000;
+      try{[523,659,784,1046].forEach((f,i)=>tone(f,f,.14,'square',.05,i*.09));}catch(err){}
+      toast(W.live?`${W.name} unlocked · fly there from the rocket screen`:`${W.name} unlocked · you'll be able to fly there in a future update`,true);renderBigScreen();try{renderCock();}catch(err){}}
 addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('bigScr').hidden){e.stopPropagation();closeBigScreen();}},true);
 /* living on your new home: start there, not on Provisional Home */
 /* players who found their new home before the explosion existed: Provisional Home is gone for them too (no cinematic),

@@ -2047,6 +2047,23 @@ body.flying #pwMk,body.title #pwMk,body.intro #pwMk,body.alscene #pwMk{display:n
 .ssnB svg{display:block;width:100%;height:100%;overflow:visible}.ssnB svg.wx{position:absolute;right:-9px;bottom:-9px;width:25px;height:25px}
 #minimap.big .ssnB{width:84px;height:84px;left:-42px;top:-22px}#minimap.big .ssnB svg.wx{width:44px;height:44px;right:-14px;bottom:-12px}
 #invMap{position:relative}#invMap .ssnB{width:54px;height:54px;left:-24px;top:-14px;pointer-events:auto}#invMap .ssnB svg.wx{width:29px;height:29px}
+/* your planet's card: rename small in its corner, the specialization; the i button; a planet's page; choosing the specialization (13zz99) */
+#bigScr .sw .plI{position:absolute;right:8px;top:8px;width:26px;height:26px;padding:0;margin:0;border-radius:50%;border:2px solid #14112b;background:#7fe9ff;z-index:3;display:grid;place-items:center;box-shadow:0 2px 0 #14112b;cursor:pointer}
+#bigScr .sw .plI svg,.plI svg{width:20px;height:20px;fill:#14112b}#bigScr .sw .plI:hover{background:#d2f8ff}
+.sw:has(.plI) .wSkill{right:40px}.sw:has(.plI) .t{padding-right:90px}
+#bigScr .sw.big .pen{position:absolute;left:10px;bottom:10px;margin:0;padding:2px 9px;font-size:12px;line-height:1.5;border-width:1.5px;border-radius:8px;background:rgba(14,22,34,.8);z-index:3}#bigScr .sw.big .pen:hover{background:#3a3418}
+#bigScr .sw .spB{display:flex;align-items:center;gap:12px;margin:14px 0 0;padding:8px 18px 8px 8px;border-radius:16px;border:2.5px solid #14112b;background:linear-gradient(#34377f,#1b1a4a);color:#fff;text-align:left;box-shadow:0 4px 0 #14112b;cursor:pointer}#bigScr .sw .spB:hover{filter:brightness(1.15)}
+.spB img,.spB i{width:64px;height:64px;flex:none}.sw .spB i{display:grid;place-items:center;border-radius:50%;background:#ffd24a;color:#14112b;font:800 34px/1 var(--cartoon);border:3px solid #14112b;width:52px;height:52px}
+.spB small{display:block;font-size:12px;font-weight:600;color:#bfcbea}#bigScr .sw .spB b{font-family:var(--cartoon);font-size:22px;line-height:1.1}.spB em{font-style:normal;font-size:13px;font-weight:700;color:#ffd24a}
+.plBox{position:fixed;inset:0;z-index:62;display:grid;place-items:center;background:rgba(2,6,12,.66)}.plBox[hidden]{display:none}
+.plC{position:relative;display:flex;width:min(940px,94vw);max-height:90vh;box-sizing:border-box;border-radius:24px;border:8px solid #2a2f38;box-shadow:0 0 0 2px #444b57,0 30px 80px rgba(0,0,0,.6);background:linear-gradient(#0e1a2a,#081019);color:#eaf6ff;overflow:auto;animation:bigIn .28s cubic-bezier(.2,1.3,.4,1)}
+.plX{position:absolute;right:12px;top:12px;width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:#16202e;color:#fff;font-size:16px;cursor:pointer;z-index:2}.plX:hover{background:#ff5a4a}
+.plL{flex:0 0 290px;padding:26px 20px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;background:radial-gradient(circle at 50% 28%,color-mix(in srgb,var(--ac) 34%,transparent),transparent 70%)}.plL canvas{width:208px;height:208px}.plL h2{margin:4px 0 0;font-family:var(--cartoon);font-size:31px;line-height:1.05}.plL small{color:#a9bacb;font-size:14px}
+.plF{margin-top:auto;padding-top:14px;display:grid;gap:6px;justify-items:center}.plF .st{font-size:15px;color:#b8c4d2}.plF .go{font-family:var(--cartoon);font-size:20px;font-weight:700;color:#14112b;background:#ffd24a;border:3px solid #14112b;border-radius:14px;padding:8px 22px;box-shadow:0 4px 0 #000;cursor:pointer}.plF .go:hover{background:#ffe28a}
+.plR{flex:1;min-width:0;padding:26px 28px 24px 14px}.plR .plT{margin:0 44px 16px 0;font-size:17px;line-height:1.45}.plR h3{margin:0 0 8px;font-family:var(--cartoon);font-size:20px;color:var(--ac)}.plR ul{margin:0 0 18px;padding:0;list-style:none;display:grid;gap:7px}.plR li{position:relative;padding-left:24px;font-size:16px;line-height:1.35}.plR li::before{content:"";position:absolute;left:3px;top:5px;width:10px;height:10px;border-radius:3px;background:var(--ac);transform:rotate(45deg)}
+.plS{display:flex;gap:14px;align-items:center;padding:12px 16px 12px 10px;border-radius:18px;background:rgba(255,255,255,.06);border:2px solid color-mix(in srgb,var(--ac) 55%,transparent)}.plS img{width:104px;height:104px;flex:none}.plS h3{margin:0 0 4px}.plS p{margin:0;font-size:15px;line-height:1.42;color:#d6e2ee}
+.plC.sp{display:block;width:min(1080px,95vw);padding:20px 24px 24px}.plC.sp h2{margin:0;font-family:var(--cartoon);font-size:29px}.plC.sp header p{margin:4px 0 12px;font-size:17px;font-weight:600;color:#ffd24a}.plC.sp .psCards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:4px 6px}.plC.sp .psCard{min-height:0;padding:8px 14px 8px 10px}.plC.sp .psIco{width:78px;height:78px}
+@media (max-width:720px){.plC{flex-direction:column}.plL{flex:none}.plR{padding:14px 20px 22px}.plC.sp .psCards{grid-template-columns:minmax(0,1fr)}}
 /* the shark spray: what's left in the open can, in its slot */
 #hotbar .sprB{position:absolute;left:14%;right:14%;bottom:5px;height:6px;border-radius:4px;background:#14112b;border:1.5px solid #14112b;overflow:hidden;pointer-events:none}
 #hotbar .sprB>i{position:static;display:block;height:100%;border-radius:3px;background:#ff8a1f}
@@ -2133,6 +2150,7 @@ body:not(.fp):not(.title) #skHud,body.diving #skHud{display:none}/* the connecto
 #fillPanel .fillEnd .cost{margin-top:0}#fillPanel .fillEnd .acts2{margin-top:8px}
 /* Provisional Home's end (12h2): the flash and the porthole you watch it from */#boomFx{position:absolute;inset:0;overflow:hidden}#boomFx[hidden]{display:none}#boomFx canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}#boomFx .p{position:absolute;inset:0}#flyV.boom .port{display:none}#flyV.boom .cap{font:600 max(17px,2.3vmin) Fredoka,system-ui;padding:7px 16px;border-radius:14px;background:rgba(20,15,22,.82)}#flyV.boom .cap:empty{display:none}
 #flyV.boom~#toast,body:has(#flyV.boom) #toast{opacity:0!important}
+#walPan .sth button{font-weight:700}
 /* the War Zone: water weapons (13f1), soldiers, the front */
 #wzHud{position:fixed;left:calc(50% + 196px);bottom:28px;z-index:8;display:none;align-items:center;gap:7px;height:66px;box-sizing:border-box;padding:6px 9px 6px 7px;border-radius:14px;background:#2b2140;border:3px solid #120c18;box-shadow:3px 4px 0 rgba(8,5,16,.6);pointer-events:none}
 #wzHud.on{display:flex}

@@ -89,15 +89,15 @@ const diagWall=(rec,r)=>{const L=diagLie({...rec,rot:r});return diagKey(rec.lot,
    at; hangSnap: 5 cm steps, level with its usual height or with what hangs near it), Page Up / Page Down or Shift + the wheel set it (HANG.k: from then on the mouse only moves it along); pointing at
    the floor by a wall works too. A placed one has a Height slider in its menu (hangRow, hangWire). Over a door, over or under a window is fine when there's room */
 var HANG={id:'',hy:0,k:false,ox:0,oy:0,by:null,C:{}};
-const HANG_LO=.03,HANG_HI=WALL_H-.07,hangTag=rec=>rec.hy?'^'+Math.round(rec.hy*20):'';
+const HANG_LO=.03,hangTag=rec=>rec.hy?'^'+Math.round(rec.hy*20):'';
 /* how far it reaches down and up at its usual height, over the floor it hangs above */
 function hangBox(rec){const def=ITEM_BY[rec.type],s=rec.sz||1,ck=def.sty?rec.type+'|'+styKey(rec):rec.type;let b=HANG.C[ck];
   if(!b){const B=new THREE.Box3(),P=new THREE.Box3();try{const o=def.make(def.sty?{...rec,sz:1}:{});o.updateMatrixWorld(true);o.traverse(m=>{if(!m.isMesh||!m.visible||m.userData.ink)return;if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();B.union(P.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld));});}catch(e){}
     if(B.isEmpty())return{y0:1,y1:2};b=HANG.C[ck]={y0:B.min.y,y1:B.max.y};}
   if(s===1)return b;const c=def.cy??(b.y0+b.y1)/2;return{y0:c+(b.y0-c)*s,y1:c+(b.y1-c)*s};}
-const hangMid=rec=>{const b=hangBox(rec);return(b.y0+b.y1)/2;},hangUp=rec=>lotY(rec)-(rec.l||0)*WALL_H;/* its floor over the foot of the wall */
+const hangMid=rec=>{const b=hangBox(rec);return(b.y0+b.y1)/2;},hangUp=rec=>lotY(rec)-LY(rec.lot,rec.l);/* its floor over the foot of the wall */
 /* the lowest and highest hy: over the floor, under the top of the wall */
-function hangLim(rec){const b=hangBox(rec),u=hangUp(rec),lo=Math.max(HANG_LO,HANG_LO-u)-b.y0,hi=HANG_HI-u-b.y1;return lo>hi?[(lo+hi)/2,(lo+hi)/2]:[lo,hi];}
+function hangLim(rec){const b=hangBox(rec),u=hangUp(rec),lo=Math.max(HANG_LO,HANG_LO-u)-b.y0,hi=SH(rec.lot,rec.l)-.07-u-b.y1;return lo>hi?[(lo+hi)/2,(lo+hi)/2]:[lo,hi];}
 const hangFit=(rec,v)=>{const[lo,hi]=hangLim(rec);v=Math.round(cl(v,lo,hi)*1000)/1000;return Math.abs(v)<.004?0:v;};
 /* where it hangs: line = which wall, which side; m its middle and h half its width along it, in pieces of wall; y0, y1 how far up from the foot of the wall; key(i), cross(i) = that piece, and a wall that meets it where piece i starts */
 function hangLie(rec){const r=wallTurn(rec),b=hangBox(rec),u=hangUp(rec)+(rec.hy||0),l=rec.l||0,lot=rec.lot,Y={r,y0:b.y0+u,y1:b.y1+u};if(r%1){const L=diagLie(rec);return{...Y,line:r+'|'+L.line,m:L.m,h:L.h,key:i=>diagKey(lot,l,L,i)};}
@@ -113,7 +113,7 @@ function hangWhy(rec,self){const L=hangLie(rec),a=L.m-L.h,b=L.m+L.h;HANG.by=null
 /* the wall the mouse is on: which tile's side it is (the side you look at), where along it and how high. low: it's cut away, so the mouse says nothing about the height */
 function hangAim(){const gT=groundT()+.3;for(const h of ray.intersectObjects(groups.walls.children,true)){if(h.distance>gT)break;if(h.object.material?.side===THREE.BackSide)continue;let a=h.object;while(a&&!a.userData.kind)a=a.parent;
     if(!a||(a.userData.l||0)!==lvl)continue;const k=a.userData.key,w=state.walls[k];if(!w||isFence(w)||w.bp)continue;const F=LF.get(w.lot);if(!F)continue;
-    const at=v=>{const q=v.clone().addScaledVector(F.c,-(R-(F.s||0)));return[q.dot(F.ex)/T+F.w/2,q.dot(F.ez)/T+F.h/2,q.dot(F.c)-(w.l||0)*WALL_H];},[gi,gj,y]=at(h.point),[ci,cj]=at(camera.position),d=w.d||0;let i=w.i,j=w.j,side;
+    const at=v=>{const q=v.clone().addScaledVector(F.c,-(R-(F.s||0)));return[q.dot(F.ex)/T+F.w/2,q.dot(F.ez)/T+F.h/2,q.dot(F.c)-LY(w.lot,w.l)];},[gi,gj,y]=at(h.point),[ci,cj]=at(camera.position),d=w.d||0;let i=w.i,j=w.j,side;
     if(d===0){side=cj>w.j?0:2;if(side===2)j--;}else if(d===1){side=ci>w.i?1:3;if(side===3)i--;}else if(d===2)side=cj-w.j>ci-w.i?3.5:1.5;else{j--;side=ci-w.i+cj-j>1?.5:2.5;}
     if(i<0||j<0||i>=F.w||j>=F.h)return null;return{lot:w.lot,F,l:lvl,d,side,i,j,gi:d===1?i+(side===1?.1:.9):cl(gi,i,i+.9999),gj:d===0?j+(side===0?.1:.9):cl(gj,j,j+.9999),y,low:!!objs.walls.get(k)?.userData.cutLow};}
   return null;}
@@ -172,7 +172,7 @@ function paintWallOff(rec,side){const c=itemC(rec),r=wallTurn({rot:side??rec.rot
   const logs=w&&w.style==='log'&&typeof LOGC!=='undefined'&&LOGC.ready;if(!logs)return[0,0];
   const o=.13/T,th=r*Math.PI/2;return[Math.sin(th)*o,Math.cos(th)*o];}
 /* the blue (or red) squares under the thing you're placing */
-function setHLRect(F,f,bad){const pos=[],idx=[],p=new V3(),Y=lvl*WALL_H+.07,e=.02;let n=0;
+function setHLRect(F,f,bad){const pos=[],idx=[],p=new V3(),Y=LY(F,lvl)+.07,e=.02;let n=0;
   for(let a=0;a<f.w;a++)for(let b=0;b<f.h;b++){const x=f.x0+a/3,y=f.y0+b/3;
     for(const[u,v]of[[e,e],[1/3-e,e],[1/3-e,1/3-e],[e,1/3-e]]){lp(F,x+u,y+v,Y,p);pos.push(p.x,p.y,p.z);}idx.push(n,n+3,n+2,n,n+2,n+1);n+=4;}
   hl.geometry.dispose();const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);hl.geometry=g;

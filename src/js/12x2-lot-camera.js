@@ -5,7 +5,7 @@
    editor's "walls up" cut, following this camera), like cutaway walls. Stepping off the lot brings the normal camera back ---------- */
 var LOTCAM={on:false,k:0,t:0,dir:null,pitch:.78,dist:7.5,tgt:null,drag:null,saved:null,mx:0,my:0,seen:false,lot:false,lotT:0};
 function lotCamWanted(){return SET.lotcam!==false&&!!fp&&!!fp.tp&&!fp.front&&LOTCAM.lot&&!fp.wr&&!fp.inRocket&&!fp.dive&&(!fp.hs||(LOTCAM.on&&fp.hs.ph!=='night'))&&!fp.board&&!flight&&!scope&&!intro&&!camBlendOn();}
-function lotStorey(){try{const F=fpLotUp();if(!F)return lvl;const L=lotAt(F,fp.p,fp.y);return L?storeyOf(L.H):lvl;}catch(e){return lvl;}}
+function lotStorey(){try{const F=fpLotUp();if(!F)return lvl;const L=lotAt(F,fp.p,fp.y);return L?storeyOf(L.H,F):lvl;}catch(e){return lvl;}}
 function lotCamEnter(){LOTCAM.on=true;LOTCAM.dir=fp.f.clone();/* the view keeps its heading across the switch, both ways, so the key you're holding goes on meaning the same way */LOTCAM.saved={cutaway,showAll,viewMode,lvl};
   if(document.pointerLockElement)try{document.exitPointerLock();}catch(e){}
   cutaway=true;viewMode='up';showAll=false;lvl=lotStorey();viewSwitch();document.body.classList.add('lotcam');

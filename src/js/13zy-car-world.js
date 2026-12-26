@@ -3,7 +3,7 @@
    Dirt: rec.dt = [mud 0..1, slush 0..1], shown by the car's own shader (dress(): the uniforms uDt mud slush wet, C.dirt) low down and behind the wheels first. From driving on grass, earth, sand, snow; off again by rain, deep water, and the water shot (12y: wgSplash close to it).
    Weather: the wipers (C.set wip) and drops on the glass (uRn: how much, the wipers' way, their direction, clock), never under a roof. Exhaust: puffs from the pipes, thick ones when it's cold.
    Nobody is run over: BEINGS() = who walks about here (marmot, alien, monkey, Pip, people), each {k,p(),set(d),o,y}; whoever is in its way hops aside (hopTick), over the car if there's no room. The arc is added right before drawing (lightTick), after they were placed.
-   The horn: honked(). C held: look back. */
+   The horn: honked(). C held: look back, only through his own eyes. */
 {
 const V=()=>new THREE.Vector3(),_a=V(),_b=V(),_c=V(),_d=V(),_e=V(),_up=V(),cl=(x,a,b)=>Math.max(a,Math.min(b,x)),ez=(a,b,r)=>a+(b-a)*Math.min(1,r);
 const guard=(n,f)=>{let bad=0;return(...a)=>{if(bad>20)return;try{return f(...a);}catch(e){if(!bad++)console.error('car life: '+n,e);}};};

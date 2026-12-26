@@ -6,7 +6,7 @@
    Pools: 12w3b (state.lots[id].wt = the lowered tiles that hold water). */
 var LEVEL={d:.5,MIN:-2.5,MAX:2.25};
 var lvBy;const lvH=(F,i,j)=>(F&&F.hs&&F.hs[i+','+j])||0,lvAt=(lot,i,j)=>{const L=state&&state.lots[lot];return(L&&L.hs&&L.hs[i+','+j])||0;};
-{const p0=prepLot;prepLot=function(r){const F=p0(r);if(r.hs){let m=0,n=0;for(const k in r.hs){n++;m=Math.min(m,r.hs[k]);}if(n){F.hs=r.hs;F.pit=-m;if(r.wt)F.wt=r.wt;}}return F;};}
+{const p0=prepLot;prepLot=function(r){const F=p0(r);if(r.hs){let m=0,n=0;for(const k in r.hs){n++;m=Math.min(m,r.hs[k]);}if(n){F.hs=r.hs;F.pit=-m;if(r.wt)F.wt=r.wt;}}if(r.fh)F.fh=r.fh;return F;};}
 /* the two tiles either side of a wall */
 const lvSides=w=>w.d===4?[arcP(w,.5,.05).map(Math.floor),arcP(w,.5,-.05).map(Math.floor)]:w.d===0?[[w.i,w.j-1],[w.i,w.j]]:w.d===1?[[w.i-1,w.j],[w.i,w.j]]:w.d===2?[[w.i,w.j],[w.i,w.j]]:[[w.i,w.j-1],[w.i,w.j-1]];
 function lvWallBase(w){if(w.l||!state.lots[w.lot]?.hs)return 0;const h=lvSides(w).map(t=>lvAt(w.lot,...t));return Math.max(...h)||Math.min(...h);}
@@ -25,7 +25,7 @@ function lvWallBase(w){if(w.l||!state.lots[w.lot]?.hs)return 0;const h=lvSides(w
    /* a statue: what stands on the ground needs its tile's own height, the rest only has to clear the blocks beside it (arms reach out over the edge of a pit) */if(STATUES.has(rec.type)&&rec.gx!=null){const v=rec.sz||1,h0=lvH(F,rec.i,rec.j),th=(rec.rot||0)*Math.PI/2,cs=Math.cos(th),sn=Math.sin(th),q=SHM*v*.3/T;for(const[x,z,lo]of shapeMap(rec)){const u=rec.gx+(x*cs+z*sn)*v/T,w=rec.gy+(z*cs-x*sn)*v/T,down=lo<.05;for(const[a,b]of[[-q,-q],[q,-q],[-q,q],[q,q]]){const i=Math.floor(u+a),j=Math.floor(w+b),g=i<0||j<0||i>=F.w||j>=F.h?0:lvH(F,i,j);if(down?Math.abs(g-h0)>.01:h0+lo*v<g-.02)return{ok:false,why:'a step in the ground',f};}}return r;}
    let h=null;for(let i=Math.floor(f.x0+e);i<f.x1-e;i++)for(let j=Math.floor(f.y0+e);j<f.y1-e;j++){const q=lvH(F,i,j);if(h==null)h=q;else if(q!==h)return{ok:false,why:'a step in the ground',f};}return r;};
  const s0=shiftLot;shiftLot=function(id,di,dj){const L=state.lots[id];if(L&&L.hs&&(di||dj)){const n={};for(const k in L.hs){const[i,j]=k.split(',').map(Number);n[(i+di)+','+(j+dj)]=L.hs[k];}L.hs=n;if(L.wt){const w={};for(const k in L.wt){const[i,j]=k.split(',').map(Number);w[(i+di)+','+(j+dj)]=1;}L.wt=w;}}return s0(id,di,dj);};
- const z0=resized;resized=function(id,side,k){const r=z0(id,side,k),L=state.lots[id];if(L.hs)r.rec.hs={...L.hs};if(L.wt)r.rec.wt={...L.wt};return r;};}
+ const z0=resized;resized=function(id,side,k){const r=z0(id,side,k),L=state.lots[id];if(L.hs)r.rec.hs={...L.hs};if(L.wt)r.rec.wt={...L.wt};if(L.fh)r.rec.fh={...L.fh};return r;};}
 /* the ground under d on a lot with levels: which tile you're over at that tile's own height */
 function lvGround(F,d,gi,gj){let i=Math.floor(gi),j=Math.floor(gj),h=lvH(F,i,j);for(let n=0;n<2;n++){const g=lotPlaneAt(F,d,h);if(!g)break;i=cl(Math.floor(g.gi),0,F.w-1);j=cl(Math.floor(g.gj),0,F.h-1);const q=lvH(F,i,j);if(q===h)break;h=q;}return h;}
 /* the side of a raised tile (or of a pit you're in) stops you; steps lead up it */

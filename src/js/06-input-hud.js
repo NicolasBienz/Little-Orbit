@@ -141,7 +141,6 @@ canvas.addEventListener('pointerup',e=>{
     if(rotSel){const k=rotSel.key;rotSel=null;aim({x:e.clientX,y:e.clientY});const o=clickable();if(o&&o.userData.kind==='items'&&o.userData.key===k){const nk=rotateItem(k);const o2=objs.items.get(nk||k);if(o2)openPop(o2,e.clientX,e.clientY);return;}}if(tool==='item'){if(btBack()||pipeOut())return;ROTH=1;rot=(rot+(ITEM_BY[itemType]?.stairs||ITEM_BY[itemType]?.quarter?2:1))%8;hoverKey='~';updateHover();return;}   /* 45° a turn (stairs 90°) */setTool('look');return;}
   if(drag?.type==='wallrun'){const d=drag;drag=null;wallsHide();canvas.style.cursor='';clearGhost();hoverKey='~';setHint();if(d.moved){applyWallRun(d);const s=d.plan&&!d.plan.bad&&d.plan.segs[0];if(s&&state.walls[segKey(s)])selectWall(segKey(s));else if(selWall)showWallSel();}
     else if(d.door&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5){deselectLot();deselectWall();if(!sameSel(d.door))openPop(d.door,e.clientX,e.clientY);}
-    else if(CUZ.on&&!d.sel){deselectLot();closePop();toast('Nothing to customize on a wall');}
     else if(!d.sel&&selWall&&runSegs(d.r).some(s=>segKey(s)===selWall.key))deselectWall();/* a second click on the wall lets it go */
     else{selectWall(segKey(runSegs(d.r)[0]));if(d.sel)showWallSel();}return;}
   if(drag?.type==='fillpaint'){drag=null;commit();hoverKey='~';return;}
@@ -177,7 +176,7 @@ addEventListener('keydown',e=>{
   if(k==='KeyI'&&!e.ctrlKey){/* over the Esc menu or the Tab menu too: they close and it opens (the user's wish) */let m=false;if(!$('menuWrap').hidden){closeMenu();m=true;}if(!$('pins').hidden){pinTab('map');$('pins').hidden=true;m=true;}m||$('inv').hidden?openInv():closeInv();return;}
   if(k==='KeyJ'&&!e.ctrlKey){openDiary();return;}
   if(k==='Tab'){if(HS.ask)return;/* the bed's question: Tab goes round its buttons */e.preventDefault();togglePins();return;}
-  if(k==='KeyB'&&$('worlds').hidden&&$('pins').hidden){if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and right click');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store'&&!mcfBuild())return toast(state.visit==='mecharis'?'Take your plot on the works first':`You're visiting ${worldName(here())} · you can only build at home`);if(fp)exitFP();else enterFP();return;}
+  if(k==='KeyB'&&$('worlds').hidden&&$('pins').hidden){if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and right click');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store'&&!mcfBuild())return toast(state.visit==='mecharis'?'Take your plot on the works first':`You're visiting ${worldName(here())} · you can only build at home`);if(fp)buildHere();else enterFP();return;}
   if(k==='KeyF'&&!e.ctrlKey&&!intro){toggleFriends();return;}
   if(k==='Escape'&&fillEdit){closeFillPanel();return;}
   if(flight){if(k==='KeyP')togglePerson();return;}
@@ -218,6 +217,8 @@ addEventListener('blur',()=>keys.clear());
 
 /* ---------- levels ---------- */
 function updLvl(){$('lvlN').textContent=lvl>=maxLv()?'Roof level':`Level ${lvl+1} of ${maxLv()}`;$('lvlDn').disabled=lvl===0;$('lvlUp').disabled=lvl>=maxLv();}
+/* out of walking into building, on the storey you stand on (the user's rule) */
+function buildHere(){let l=0;try{const F=fpLotUp(),L=F&&lotAt(F,fp.p,fp.y);if(L)l=Math.max(0,Math.min(maxLv(),storeyOf(L.H,F)));}catch(e){}exitFP();if(!fp&&l!==lvl)setLvl(l,true);}
 function setLvl(n,force){
   if(n<0)return;if(n>maxLv()&&!force)return toast('That\'s the top');
   if(n===lvl&&!force)return;lvl=n;drag=null;pending=null;clearGhost();hoverKey='~';hl.visible=marker.visible=foot.visible=selBox.visible=false;rebuild();updLvl();setHint();
@@ -256,7 +257,7 @@ function renderTray(){if(typeof beltRender==='function')beltRender();setHint();}
 function cuzMark(){$('bCust').classList.toggle('on',CUZ.on);$('bCust').setAttribute('aria-pressed',CUZ.on);const p=tool==='pick'&&!CUZ.on;$('bPick').classList.toggle('on',p);$('bPick').setAttribute('aria-pressed',p);}
 function cuzSet(on){const hand=!moving&&(tool==='item'||tool==='door'||tool==='window'),s=popSel&&{...popSel},r=$('pop').getBoundingClientRect(),x=s&&!$('pop').hidden?r.left-14:innerWidth/2,y=s&&!$('pop').hidden?r.top+24:innerHeight/3;CUZ.on=on;
   if(hand){cuzMark();renderTray();if(on&&tool==='item'&&!styMore(ITEM_BY[itemType]))toast(`Nothing to customize on the ${ITEM_BY[itemType].name.toLowerCase()} · click something else`);return;}
-  setTool(on?'pick':'look');const o=on&&s&&(s.kind==='items'?objs.items.get(s.key):s.kind==='doors'||s.kind==='windows'?cuzWallObj(s):null);if(o)openPop(o,x,y);else if(on)toast('Customize · click a thing to change how it looks',true);}
+  setTool(on?'pick':'look');const o=on&&s&&(s.kind==='items'?objs.items.get(s.key):s.kind==='doors'||s.kind==='windows'?cuzWallObj(s):null);if(o)openPop(o,x,y);else if(on&&selWall)walPan();else if(on)toast('Customize · click a thing to change how it looks',true);}
 /* a door or window hangs in its wall's group */
 function cuzWallObj(s){let d=null;objs.walls.get(s.key)?.traverse(q=>{if(!d&&q.userData.kind===s.kind)d=q;});return d;}
 $('bCust').onclick=()=>{cuzSet(!CUZ.on);canvas.focus();};
@@ -276,7 +277,7 @@ $('bDel').onclick=()=>{setTool(tool==='delete'?'look':'delete');canvas.focus();}
 $('tray').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)doAct(b.dataset.act);});
 /* every pick in the build menu (belt, core boxes, storage) goes through here */
 function doAct(act){if(act==='tool:prints'){setTool('look');bprOpen();return;}const[k,v,n]=act.split(':');
-  if(k==='sell'){const x=ITEM_BY[v]||DOOR_BY[v]||WIN_BY[v];if(!x||!stored(v))return;begin();changed();state.storage[v]--;lookGone(v,n?lookList(v,state.storage[v]+1)[+n-1]:null);if(!state.storage[v])delete state.storage[v];const half=ncbGone(v)?0:Math.floor(x.price/2);/* what came with the city's first plot brings nothing (13c3) */state.credits+=half;if(x.parts)prtBack(x);commit();renderTray();toast(x.parts&&!CREATIVE?`${x.name} taken apart · +${prtTxt(x)}${half?` · +₵${fmt(half)}`:''}`:`Sold ${x.name} · +₵${fmt(half)}`,true);return;}
+  if(k==='sell'){const x=ITEM_BY[v]||DOOR_BY[v]||WIN_BY[v];if(!x||!stored(v))return;begin();changed();state.storage[v]--;lookGone(v,n?lookList(v,state.storage[v]+1)[+n-1]:null);if(!state.storage[v])delete state.storage[v];const half=ncbGone(v)?0:Math.floor(SPZ.sold(()=>x.price)/2);/* what came with the city's first plot brings nothing (13c3) */state.credits+=half;if(x.parts)prtBack(x);commit();renderTray();toast(x.parts&&!CREATIVE?`${x.name} taken apart · +${prtTxt(x)}${half?` · +₵${fmt(half)}`:''}`:`Sold ${x.name} · +₵${fmt(half)}`,true);return;}
   /* clicking the selected card again deselects it */
   if((k==='item'&&tool==='item'&&itemType===v)||(k==='door'&&tool==='door'&&doorType===v)||(k==='win'&&tool==='window'&&windowType===v)||(k==='tool'&&tool===v&&v!=='look'&&!(v==='wall'&&isFence({style:wallStyle})))){setTool('look');canvas.focus();return;}
   if(k==='tool'&&v==='fence'){if(tool==='wall'&&isFence({style:wallStyle})){setTool('look');canvas.focus();return;}wallStyle=BELT.lastF||'fpicket';setTool('wall');renderTray();}else if(k==='tool'&&v==='wall'&&isFence({style:wallStyle})){wallStyle=BELT.lastW||'log';if(tool!=='wall')setTool('wall');renderTray();}

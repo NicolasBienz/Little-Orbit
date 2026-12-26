@@ -30,7 +30,7 @@ var bizOwn=()=>{const E=ECO(),w=here();if(BIZ_AT[w]&&state&&state.items&&!flight
 /* the prices under the build belt go up with each one placed */
 var bizLab=()=>{for(const s of BELT.slots){const x=s.e.kind==='item'&&s.e.x||ITEM_BY[(/^item:(.+)/.exec(s.e.act||'')||[])[1]];if(!x||!BIZ[x.id]||s.e.sell!=null)continue;const i=s.lab.querySelector('i');if(i)i.innerHTML=x.parts?`₵${fmt(x.price)} ${prtCost(x)}`:'₵'+fmt(x.price);}};
 /* many at once (a pasted lot): each next one dearer */
-var bizMany=L=>{if(CREATIVE||!BIZ_AT[here()])return 0;let n=bizOwn(),d=0;for(const t of L)if(BIZ[t]&&ITEM_BY[t].price){d+=bizSum(n,BIZ[t])-ITEM_BY[t].price;n+=BIZ[t];}return d;};
+var bizMany=L=>{if(CREATIVE||!BIZ_AT[here()])return 0;let n=bizOwn(),d=0;for(const t of L)if(BIZ[t]&&ITEM_BY[t].price){d+=SPZ.biz(t,bizSum(n,BIZ[t]))-ITEM_BY[t].price;n+=BIZ[t];}return d;};
 /* while he's away on another planet the Sell boxes at home go on at half of what they brought by themselves (not what a Loader fed them out of his bag) */
 var ecoAway=0;{const L=[],e0=facEv;let sold=0,fed=0,t=0;facEv=function(k,N,g,n){if(e0)e0(k,N,g,n);if(BIZ_AT[here()]){if(k==='sold')sold+=n;else if(k==='load')fed+=(FAC_GOODS[g]?.w||0)*(n||1);}};
  let c=0,wr=0;var ecoTick=dt=>{ecoUp=1;if(!profile||CREATIVE)return;wkTick(dt);if(BELT&&ITMV!==bizLab.v){bizLab.v=ITMV;bizLab();}if((t+=dt)<2)return;const d=t;t=0;const w=here(),E=ECO();if(BIZ_AT[w]&&!flight){L.push([d,sold,fed]);sold=fed=0;let T=0,s=0,f=0;for(const q of L){T+=q[0];s+=q[1];f+=q[2];}while(T>300){const q=L.shift();T-=q[0];s-=q[1];f-=q[2];}if(T>60)E.r[w]=Math.round(Math.max(0,Math.min((s-f)*60/T,ECO_MIN*(E.b[w]||0))));return;}
@@ -79,7 +79,7 @@ const SHP_NO=new Set(['fspoiled','carkey','luxwand','drill','hoverboard','comput
 /* cooked food counts as one good: many dishes don't sell for more than one */
 const shpKey=k=>PLATES[k]?'_plates':fishAs(k),shpSold=k=>{const M=ECO().m,b=M[shpKey(k)];if(!b)return 0;const F=2*shpFull(k),v=b[0]-F*Math.max(0,Date.now()-b[1])/36e5;return v>0?v:0;};
 /* what n of k bring here, one after the other as the price falls: [₵, price of the first] */
-function shpQuote(k,n,si=MSH.si){const w=itemWorth(k)*(shpAt(k)===si?1:.8),F=shpFull(k),at=s=>s<=F?1:Math.max(SHP_LOW,1-(1-SHP_LOW)*(s-F)/F);let s=shpSold(k),v=0,L=n;const st=Math.max(1,Math.ceil(n/200));while(L>0){const q=Math.min(st,L);v+=w*q*at(s+itemWorth(k)*q/2);s+=itemWorth(k)*q;L-=q;}return[Math.floor(v+1e-6),w*at(shpSold(k)),s];}
+function shpQuote(k,n,si=MSH.si){const w=itemWorth(k)*SPZ.w(k)*(shpAt(k)===si?1:.8),F=shpFull(k),at=s=>s<=F?1:Math.max(SHP_LOW,1-(1-SHP_LOW)*(s-F)/F);let s=shpSold(k),v=0,L=n;const st=Math.max(1,Math.ceil(n/200));while(L>0){const q=Math.min(st,L);v+=w*q*at(s+itemWorth(k)*q/2);s+=itemWorth(k)*q;L-=q;}return[Math.floor(v+1e-6),w*at(shpSold(k)),s];}
 const shpTake=(k,n)=>{ECO().m[shpKey(k)]=[shpQuote(k,n)[2],Date.now()];needPay({[k]:n});},shpName=k=>INV.find(x=>x[0]===k)?.[1]||k,shpCity=()=>typeof MSH.si==='number',shpRe=()=>{saveProfile();try{renderInv();hotSig='';renderHot();}catch(e){}const c=$('credits');if(c&&!crFree())c.textContent='₵ '+fmt(state.credits);mshopRender();};
 function shpSell(k,n){n=Math.min(n||1e9,profile.res[k]||0);if(CREATIVE||!(n>0)||!shpBuys(k))return;const v=shpQuote(k,n)[0];if(!(v>0))return toast('Too few to be worth anything');shpTake(k,n);state.credits+=v;try{save();sample('props-shop-bell',{g:.3});}catch(e){}toast(`Sold ${fmt(n)} × ${shpName(k)} · +₵${fmt(v)}`,true);shpRe();}
 /* what one of g counts for in a swap: its price here, or swapping would go round it */

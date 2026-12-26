@@ -32,3 +32,4 @@ body:not(.fp):not(.title) #skHud,body.diving #skHud{display:none}/* the connecto
 #fillPanel .fillEnd .cost{margin-top:0}#fillPanel .fillEnd .acts2{margin-top:8px}
 /* Provisional Home's end (12h2): the flash and the porthole you watch it from */#boomFx{position:absolute;inset:0;overflow:hidden}#boomFx[hidden]{display:none}#boomFx canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}#boomFx .p{position:absolute;inset:0}#flyV.boom .port{display:none}#flyV.boom .cap{font:600 max(17px,2.3vmin) Fredoka,system-ui;padding:7px 16px;border-radius:14px;background:rgba(20,15,22,.82)}#flyV.boom .cap:empty{display:none}
 #flyV.boom~#toast,body:has(#flyV.boom) #toast{opacity:0!important}
+#walPan .sth button{font-weight:700}

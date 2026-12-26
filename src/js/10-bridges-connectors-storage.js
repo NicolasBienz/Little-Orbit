@@ -7,7 +7,7 @@ const hexG=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasic
 const SKY_W=1.25,SKY_PRICE=30;const skyG=new THREE.Group();scene.add(skyG);
 const SKY_DECK=std(0x9a6a3c,.85,0),SKY_RAIL=std(0x5a3a22,.8,0);
 /* a door on the planet: p the middle of the way through it on its floor, dir, n straight out of its wall, a along its wall, hw half the width you can walk through */
-function doorInfo(key){const w=state.walls[key],d=state.doors[key];if(!w||!d)return null;const F=LF.get(w.lot);if(!F)return null;const L=(w.l||0)*WALL_H+.04,q=doorSpan(w,d),pa=q.def?.pass||[-q.W/2,q.W/2],fl=(!!d.flip)!==(!!d.turn),mid=(pa[0]+pa[1])/2*(fl?-1:1),m=wallP(w,q.c+mid/q.T1);
+function doorInfo(key){const w=state.walls[key],d=state.doors[key];if(!w||!d)return null;const F=LF.get(w.lot);if(!F)return null;const L=LY(w.lot,w.l)+.04,q=doorSpan(w,d),pa=q.def?.pass||[-q.W/2,q.W/2],fl=(!!d.flip)!==(!!d.turn),mid=(pa[0]+pa[1])/2*(fl?-1:1),m=wallP(w,q.c+mid/q.T1);
   const p=lp(F,...m,L),dir=p.clone().normalize(),n=wallNrm(F,w);n.addScaledVector(dir,-n.dot(dir)).normalize();return{p,dir,n,a:new V3().crossVectors(dir,n).normalize(),hw:(pa[1]-pa[0])/2,h:p.length()-R,F,w,def:q.def};}
 function skyPath(ka,kb){const A=doorInfo(ka),B=doorInfo(kb);if(!A||!B||ka===kb)return null;
   const AB=B.p.clone().sub(A.p);if(A.n.dot(AB)<0)A.n.negate();if(B.n.dot(AB)>0)B.n.negate();
@@ -63,7 +63,7 @@ function fillShape(f){const FA=LF.get(f.a.lot),FB=LF.get(f.b.lot);if(!FA||!FB||f
   /* compare in one frame: carry B's direction over the planet's curve to A */
   const nBt=nB.clone().applyQuaternion(new THREE.Quaternion().setFromUnitVectors(FB.c,FA.c)),abt=ab.clone().addScaledVector(FA.c,-ab.dot(FA.c));
   if(nA.dot(nBt)>-.8||abt.dot(nA)<-.15||abt.dot(nBt)>.15)return null;
-  const S={FA,FB,a0,a1,b0,b1,gap,levels:[...f.levels].sort((x,y)=>x-y)};
+  const S={FA,FB,a0,a1,b0,b1,gap,levels:[...f.levels].sort((x,y)=>x-y),ly:l=>LY(FA,l)};
   /* the connector is laid out like a sheet of the first lot's own grid: s runs along A's side in metres (0 at its corner), v from A (0) to
      B (1). dl is where B's side starts on that scale. base(s, v, Y) is a point of the sheet; Y is height above the lot floors */
   const un=(p,q)=>{const L=Math.hypot(q[0]-p[0],q[1]-p[1]);return[(q[0]-p[0])/L,(q[1]-p[1])/L,L*T];},eA=un(a0,a1),eB=un(b0,b1),WA=eA[2],WB=eB[2],
@@ -85,7 +85,7 @@ function fillShape(f){const FA=LF.get(f.a.lot),FB=LF.get(f.b.lot);if(!FA||!FB||f
   S.lim=[Math.min(0,dl),Math.max(WA,dl+WB)];const mid=(S.lim[0]+S.lim[1])/2;S.gapAt=Y=>S.base(mid,0,Y).distanceTo(S.base(mid,1,Y));
   /* a point of the filling: u runs from one open side to the other (0..1) */
   S.at=(u,v,Y)=>{const l=S.sL(v);return S.base(l+(S.sR(v)-l)*u,v,Y);};
-  S.hAt=(u,v,Y)=>S.at(u,v,Y).length()-R;S.top=(S.levels[S.levels.length-1]+1)*WALL_H;
+  S.hAt=(u,v,Y)=>S.at(u,v,Y).length()-R;S.top=S.ly(S.levels[S.levels.length-1]+1);
   /* the two open sides as lines in metres (s, t = v × gap), for bumping into them */
   S.gm=Math.max(.3,S.gapAt(1));S.side=[S.sL,S.sR].map(fn=>S.vs.map(v=>[fn(v),v*S.gm]));
   /* gnomonic projection onto a plane at the middle, where the sheet is a plain quadrilateral, for "where am I in it" */
@@ -113,7 +113,7 @@ function fillUVy(S,d,y){if(y==null||!isFinite(y))return fillUV(S,d);const p=S.pr
     const dY=y-S.hAt(cl01(uv[0]),cl01(uv[1]),Y);Y+=dY;if(Math.abs(dY)<1e-4)break;}
   return uv;}
 function fillMesh(S,f){/* in the editor's cut-away view, match the houses: only up to the level you're on, walls cut low */
-  const cut=!fp&&cutaway&&viewMode==='down',topY=cut?Math.min(S.top,lvl*WALL_H+.7):S.top,lv=cut?S.levels.filter(l=>l<=lvl):S.levels,vs=S.vs;
+  const cut=!fp&&cutaway&&viewMode==='down',topY=cut?Math.min(S.top,S.ly(lvl)+.7):S.top,lv=cut?S.levels.filter(l=>l<=lvl):S.levels,vs=S.vs;
   const g=new THREE.Group(),NU=Math.max(2,Math.ceil((S.lim[1]-S.lim[0])/1.5)),put=(pos,uv,idx,mat)=>{const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));if(uv)ge.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));ge.setIndex(idx);ge.computeVertexNormals();
       const m=new THREE.Mesh(ge,mat);m.userData.own=1;g.add(m);return m;};
   const sheet=(Y,mat)=>{const pos=[],uv=[],idx=[],n=vs.length;for(let i=0;i<=NU;i++)for(const v of vs){const p=S.at(i/NU,v,Y);pos.push(p.x,p.y,p.z);uv.push(i/2,v*S.gm/2);}
@@ -136,12 +136,12 @@ function fillMesh(S,f){/* in the editor's cut-away view, match the houses: only 
         const tk=lk+'|'+a+'|'+b,st=f.tiles?.[tk]||f.floor,logT=st==='logf'&&LOGM.ready;
         /* a split-log tile keeps its flat sheet, unseen, so you can still click it to repaint */
         const m=put(pos,uv,idx,logT?LOG_PICK:FMATS[st]||FMATS.oak);m.userData.tile=tk;if(logT)logFillTile(S,a,b,G,Y,g,(eA[0]!==0)!==!!f.turn);}}};
-  const under=fillMat(FILL_ROOF,'under');for(const l of lv){tiles(l*WALL_H+.04,l);sheet(l*WALL_H-.1,under);}
+  const under=fillMat(FILL_ROOF,'under');for(const l of lv){tiles(S.ly(l)+.04,l);sheet(S.ly(l)-.1,under);}
   if(topY>=S.top){tiles(S.top,'r');sheet(S.top-.08,under);}
   /* the two open sides: walls from under the ground up to the roof, built on the same verticals as the two lots
      (blending from one to the other), so their edges meet the houses' corners all the way down */
   if(f.wall==='log'&&LOGC.ready){logFillWalls(S,g,topY>=S.top?S.top+.05:topY,LOGC);wm.body=CHINK2();}
-  for(const u of[0,1]){const pos=[],uv=[],idx=[],NH=6,TY=topY>=S.top?S.top+.05:topY,base=S.levels[0]*WALL_H;let run=0,last=null;
+  for(const u of[0,1]){const pos=[],uv=[],idx=[],NH=6,TY=topY>=S.top?S.top+.05:topY,base=S.ly(S.levels[0]);let run=0,last=null;
     for(const v of vs){const d=S.at(u,v,0).normalize(),Yb=Math.min(groundH(d)-S.hAt(u,v,0),base)-1.4,q=S.at(u,v,1);if(last)run+=q.distanceTo(last);last=q;
       for(let k=0;k<=NH;k++){const Y=Yb+(TY-Yb)*k/NH,p=S.at(u,v,Y);pos.push(p.x,p.y,p.z);uv.push(run/2,(Y-base)/WALL_H);}}
     for(let j=0;j+1<vs.length;j++)for(let k=0;k<NH;k++){const a=j*(NH+1)+k,b=a+NH+1;idx.push(a,b,a+1,a+1,b,b+1);}
@@ -166,7 +166,7 @@ function rebuildFills(){fillG.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometr
 function fillSurfaces(d){const out=[];for(const S of fillShapes.values()){
     /* each floor (and the roof) is looked up at its own height: a connector between two lots that meet at an angle is a wedge,
        so where it is under you depends on how high up you are */
-    for(const Y of[...S.levels.map(l=>l*WALL_H+.04),S.top]){let uv=fillUVy(S,d,S.hAt(.5,.5,Y));if(!uv)continue;
+    for(const Y of[...S.levels.map(l=>S.ly(l)+.04),S.top]){let uv=fillUVy(S,d,S.hAt(.5,.5,Y));if(!uv)continue;
       for(let k=0;k<2;k++){const n=fillUVy(S,d,S.hAt(cl01(uv[0]),cl01(uv[1]),Y));if(!n)break;uv=n;}
       if(uv[0]<-.01||uv[0]>1.01||uv[1]<0||uv[1]>1)continue;out.push(S.hAt(uv[0],uv[1],Y));}}return out;}
 function fillPen(d,y){for(const S of fillShapes.values()){const uv=fillUVy(S,d,y<-1e8?0:y),pad=.4/S.gm;if(!uv||uv[1]<-pad||uv[1]>1+pad)continue;
@@ -391,14 +391,14 @@ function makeClip(SA,only){const c=SA.c,[e1,e2]=basisAt(c),loc=d=>{const q=d.clo
     for(const[k,w]of Object.entries(state.walls))if(w.lot===id){src.walls.push({...w,door:state.doors[k]||null,win:state.windows?.[k]?{...state.windows[k]}:null});out.cost+=state.windows?.[k]?WIN_BY[state.windows[k].type]?.price||0:0;out.cost+=priceOf('walls',w)+(state.doors[k]?DOOR_BY[state.doors[k].type]?.price||0:0);}
     for(const f of Object.values(state.floors))if(f.lot===id){src.floors.push({...f});out.cost+=priceOf('floors',f);}
     for(const it of Object.values(state.items))if(it.lot===id){const{dt,...n}=it;/* (a car's dirt stays behind) */src.items.push(n);out.cost+=priceOf('items',it);}
-    out.cost+=lotPrice(L.w,L.h);out.lots.push({xy:loc(new V3(...L.c)),a:ang(new V3(...L.ex)),w:L.w,h:L.h,...(L.hs?{hs:{...L.hs}}:{}),...(L.wt?{wt:{...L.wt}}:{}),...(L.rm?{rm:L.rm.map(m=>({...m}))}:{}),src});}
+    out.cost+=lotPrice(L.w,L.h);out.lots.push({xy:loc(new V3(...L.c)),a:ang(new V3(...L.ex)),w:L.w,h:L.h,...(L.hs?{hs:{...L.hs}}:{}),...(L.wt?{wt:{...L.wt}}:{}),...(L.fh?{fh:{...L.fh}}:{}),...(L.rm?{rm:L.rm.map(m=>({...m}))}:{}),src});}
   for(const k of S.items){const it=state.items[k];const own={};for(const f of CLIP_F)if(it[f]!=null)own[f]=it[f];out.items.push({type:it.type,color:it.color,...own,xy:loc(new V3(...it.p)),a:ang(new V3(...it.f))});out.cost+=priceOf('items',it);}
   if(S.paths&&S.paths.length)out.paths=S.paths.map(({p,P,...s})=>({...s,q:pathUnpack(p).map(d=>loc(d).map(v=>+v.toFixed(3)))}));
   return out;}
 function clipPlan(P,th){const[e1,e2]=basisAt(P),cs=Math.cos(th),sn=Math.sin(th);
   const toDir=([x,z])=>P.clone().multiplyScalar(R).addScaledVector(e1,x*cs-z*sn).addScaledVector(e2,x*sn+z*cs).normalize();
   const dirA=(d,a)=>{const v=e1.clone().multiplyScalar(Math.cos(a+th)).addScaledVector(e2,Math.sin(a+th));v.addScaledVector(d,-v.dot(d)).normalize();return v;};
-  const lots=clip.lots.map(L=>{const c=toDir(L.xy);return{rec:{c:c.toArray(),ex:dirA(c,L.a).toArray(),w:L.w,h:L.h,...(L.hs?{hs:{...L.hs}}:{}),...(L.wt?{wt:{...L.wt}}:{}),...(L.rm?{rm:L.rm.map(m=>({...m}))}:{})},src:L.src};});
+  const lots=clip.lots.map(L=>{const c=toDir(L.xy);return{rec:{c:c.toArray(),ex:dirA(c,L.a).toArray(),w:L.w,h:L.h,...(L.hs?{hs:{...L.hs}}:{}),...(L.wt?{wt:{...L.wt}}:{}),...(L.fh?{fh:{...L.fh}}:{}),...(L.rm?{rm:L.rm.map(m=>({...m}))}:{})},src:L.src};});
   /* a parking lot: only where the planet has none yet */const one=t=>ITEM_BY[t]?.onePerPlanet&&Object.values(state.items).some(x=>x.type===t),items=clip.items.filter(it=>!one(it.type)).map(it=>{const p=toDir(it.xy);const n={type:it.type,color:it.color,p,f:dirA(p,it.a)};for(const k of CLIP_F)if(it[k]!=null)n[k]=it[k];return n;});
   const N=clipNeed();let bad=clipLocked(clip).length?'lock':matHave('stone')<N.stone||matHave('wood')<N.wood||state.credits<N.cr||Object.keys(N.pt).some(k=>matHave(k)<N.pt[k])?'money':'';
   if(!bad)for(const L of lots)if(!lotValid(L.rec)){bad='room';break;}

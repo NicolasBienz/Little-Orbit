@@ -146,11 +146,18 @@ function makeEngineOstrich(){/* a cartoon ostrich in 1930s rubber-hose style: th
       L.blur.material.opacity=Math.max(0,(run-.55)/.45)*.55;L.mesh.visible=L.ink.visible=run<.9;}}
   setLegs(0,0);
   B.userData={body,head:neck,wings,legs:[],knees:[],gog,eyes,setLegs};return B;}
+/* clear glass: almost nothing of it, and two slanting glints */
+function engGlass(){if(ENG.gl)return ENG.gl;const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='rgba(205,236,255,.07)';x.fillRect(0,0,256,256);
+  x.fillStyle='rgba(255,255,255,.30)';for(const[a,w]of[[34,26],[72,9]]){x.beginPath();x.moveTo(a+70,14);x.lineTo(a+70+w,14);x.lineTo(a+w-20,118);x.lineTo(a-20,118);x.fill();}x.fillStyle='rgba(255,255,255,.16)';x.beginPath();x.moveTo(226,150);x.lineTo(240,150);x.lineTo(196,240);x.lineTo(182,240);x.fill();
+  const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;return ENG.gl=new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});}
 function makeEngine(){const g=new THREE.Group(),MET=eMat(0x3a4048,{metalness:.55,roughness:.45}),IN=eMat(0x23262c,{emissive:0x0c0d10}),RIV=eMat(0xaab3bc,{metalness:.7,roughness:.3});
   const W=2.2,H=2.1,D=1.2,z0=-.55,t=.08;
   const panel=(w,h,d,x,y,z,m=MET)=>{const p=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);p.position.set(x,y,z);g.add(p);return p;};
-  panel(W,t,D,0,-t/2,z0+D/2,IN);panel(W,t,D,0,H+t/2,z0+D/2);panel(W,H,t,0,H/2,z0-t/2,IN);panel(t,H,D,-W/2-t/2,H/2,z0+D/2);panel(t,H,D,W/2+t/2,H/2,z0+D/2);
-  for(const x of[-W/2-t/2,W/2+t/2])for(const y of[.15,H-.15])for(const z of[z0+.12,z0+D-.12]){const r=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),RIV);r.position.set(x+(x<0?-.04:.04),y,z);g.add(r);}
+  /* a clear glass box in a thin metal frame: the bird shows all the time (the user's wish) */
+  const GL=engGlass(),pane=(w,h,x,y,z,ry,to,rx=0)=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),GL);p.position.set(x,y,z);p.rotation.set(rx,ry,0);p.renderOrder=3;to.add(p);return p;},f=.07;
+  panel(W+.16,t,D+.1,0,-t/2,z0+D/2,IN);pane(W,H,0,H/2,z0,0,g);pane(D,H,-W/2,H/2,z0+D/2,Math.PI/2,g);pane(D,H,W/2,H/2,z0+D/2,Math.PI/2,g);pane(W,D,0,H,z0+D/2,0,g,-Math.PI/2);
+  for(const x of[-W/2,W/2]){panel(f,H,f,x,H/2,z0);panel(f,H,f,x,H/2,z0+D-f/2);panel(f,f,D,x,H,z0+D/2);panel(f,f,D,x,f/2,z0+D/2);}for(const z of[z0,z0+D-f/2]){panel(W+f,f,f,0,H,z);panel(W+f,f,f,0,f/2,z);}
+  for(const x of[-W/2,W/2])for(const z of[z0,z0+D-f/2]){const r=new THREE.Mesh(new THREE.SphereGeometry(.062,10,8),RIV);r.position.set(x,H,z);g.add(r);}
   /* a warm lamp inside so you can see it once it's open */
   const lamp=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),new THREE.MeshBasicMaterial({color:0xffe6a0}));lamp.position.set(0,H-.1,z0+.2);g.add(lamp);
   /* the running wheel, turning about the axis that points at you */
@@ -164,15 +171,10 @@ function makeEngine(){const g=new THREE.Group(),MET=eMat(0x3a4048,{metalness:.55
   const lines=new THREE.Group();for(let i=0;i<4;i++){const l=new THREE.Mesh(new THREE.BoxGeometry(.45,.025,.025),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0}));l.position.set(-.6,.35+i*.22,.1);lines.add(l);}g.add(lines);
   /* the hatch: hinged at the bottom front edge, it drops toward you */
   const hatch=new THREE.Group();hatch.position.set(0,0,z0+D+.02);g.add(hatch);
-  const hp=new THREE.Mesh(new THREE.BoxGeometry(W+.18,H+.12,t),MET);hp.position.y=(H+.12)/2;hatch.add(hp);
-  const cv=document.createElement('canvas');cv.width=256;cv.height=256;const x=cv.getContext('2d');x.fillStyle='#3a4048';x.fillRect(0,0,256,256);
-  for(let i=-4;i<12;i++){x.fillStyle=i%2?'#f2c230':'#1a1a1a';x.beginPath();x.moveTo(i*32,0);x.lineTo(i*32+32,0);x.lineTo(i*32-8,40);x.lineTo(i*32-40,40);x.fill();}
-  x.fillStyle='#f2c230';x.font='900 44px system-ui,sans-serif';x.textAlign='center';x.fillText('ENGINE',128,120);x.font='700 26px system-ui,sans-serif';x.fillStyle='#d8dee4';x.fillText('1 bird power',128,170);
-  x.strokeStyle='#aab3bc';x.lineWidth=6;x.strokeRect(10,52,236,190);
-  const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;const face=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshStandardMaterial({map:tx,roughness:.6,metalness:.3}));face.position.set(0,(H+.12)/2,t/2+.005);hatch.add(face);
-  {const lc=document.createElement('canvas');lc.width=256;lc.height=64;const lt=new THREE.CanvasTexture(lc);lt.colorSpace=THREE.SRGBColorSpace;const lm=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.375),new THREE.MeshBasicMaterial({map:lt,transparent:true,toneMapped:false}));lm.position.set(0,.32,t/2+.012);hatch.add(lm);ENG.lab=lc;ENG.labT=lt;}
-  const handle=new THREE.Mesh(new THREE.TorusGeometry(.16,.035,8,16,Math.PI),RIV);handle.position.set(0,H-.15,t/2+.02);hatch.add(handle);
-  g.scale.setScalar(ENG_S);bird.visible=false;
+  pane(W-.06,H-.06,0,H/2,0,0,hatch);for(const[w,h,x,y]of[[W+.02,.09,0,.045],[W+.02,.09,0,H-.045],[.09,H,-W/2+.035,H/2],[.09,H,W/2-.035,H/2]]){const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,.06),MET);q.position.set(x,y,0);hatch.add(q);}
+  {const lc=document.createElement('canvas');lc.width=512;lc.height=128;const lt=new THREE.CanvasTexture(lc);lt.colorSpace=THREE.SRGBColorSpace;const lm=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.375),new THREE.MeshBasicMaterial({map:lt,transparent:true,toneMapped:false}));lm.position.set(0,.25,.045);hatch.add(lm);ENG.lab=lc;ENG.labT=lt;}
+  const handle=new THREE.Mesh(new THREE.TorusGeometry(.16,.035,8,16,Math.PI),RIV);handle.position.set(0,H-.17,.04);hatch.add(handle);
+  g.scale.setScalar(ENG_S);bird.rotation.y=1.15;
   Object.assign(ENG,{g,hatch,bird,wheel,lines});return g;}
 function mountEngine(mdl){unmountEngine();const g=makeEngine();g.position.copy(ENG_P);setTimeout(engLabel,0);g.rotation.y=Math.atan2(RI_SEAT.x-ENG_P.x,RI_SEAT.z-ENG_P.z);
   /* a low plinth, and everything in the cockpit's flat cartoon light */
@@ -182,16 +184,19 @@ function mountEngine(mdl){unmountEngine();const g=makeEngine();g.position.copy(E
 function unmountEngine(){try{osrStop(.3);}catch(e){}if(ENG.g){ENG.g.parent?.remove(ENG.g);ENG.g=null;}ENG.cine=null;ENG.pet=null;}
 function engDust(){const m=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({color:0xe8dccb,transparent:true,opacity:.7,depthWrite:false}));m.position.set(-.15+(Math.random()-.5)*.2,.08,(Math.random()-.5)*.3);m.scale.setScalar(.05);m.userData.a=0;ENG.g.add(m);ENG.dust.push(m);}
 /* ---------- the engine: knock on it (E) and the bird pops her head out to say hello ---------- */
-function engLabel(){/* the sign on the hatch */if(!ENG.lab)return;const x=ENG.lab.getContext('2d');x.clearRect(0,0,256,64);x.fillStyle='rgba(10,14,20,.85)';x.beginPath();x.roundRect(6,4,244,56,12);x.fill();
-  x.font='800 32px Fredoka,system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#ffd97a';x.fillText('BIRD INSIDE',128,34);ENG.labT.needsUpdate=true;}
+function engLabel(){/* the only words on it */if(!ENG.lab)return;const x=ENG.lab.getContext('2d');x.clearRect(0,0,512,128);x.fillStyle='#f2c230';x.strokeStyle='#14110c';x.lineWidth=9;x.beginPath();x.roundRect(24,14,464,100,22);x.fill();x.stroke();
+  x.font='700 62px Fredoka,system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#14110c';x.fillText('1 birdpower',256,68);ENG.labT.needsUpdate=true;}
 function engPet(){if(!ENG.g||ENG.cine||ENG.pet)return;ENG.pet={t:0,last:performance.now(),s:{}};try{sample('impact-light-soft',{rate:1.3,g:.6});sample('impact-light-soft',{at:.16,rate:1.4,g:.6});}catch(e){}}
-function engPetTick(){const P=ENG.pet;if(!P)return;if(!ENG.g){ENG.pet=null;return;}const now=performance.now(),dt=Math.min(.05,(now-P.last)/1000);P.last=now;P.t+=dt;const t=P.t,U=ENG.bird.userData,B=ENG.bird,once=(k,f)=>{if(!P.s[k]){P.s[k]=1;f();}};
-  ENG.hatch.rotation.x=1.72*sst(.35,.8,t)*(1-sst(2.7,3.1,t));B.visible=t>.3&&t<3.1;if(t>.8)once('a',()=>engineChirp());if(t>1.5)once('b',()=>{engineChirp();engineChirp(.18);});
-  B.rotation.y=.9*sst(.8,1.1,t);B.position.y=.06+.16*Math.abs(Math.sin(Math.max(0,t-1.4)*9))*(t<2.4?1:0);U.head.rotation.x=.25*(1-sst(.7,1,t))-.2*Math.sin(Math.max(0,t-1.4)*18)*(t<2.4?1:0);U.wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*(t>1.4&&t<2.4?.5+Math.sin(t*34)*.5:.05));
-  if(t>3.2){ENG.pet=null;ENG.hatch.rotation.x=0;B.visible=false;B.rotation.y=0;B.position.y=.06;U.head.rotation.x=0;}}
+/* you see him all the time through the glass: he stands about, and runs for as long as the rocket is out in space */
+function engLive(){if(!ENG.g||ENG.cine)return;const now=performance.now(),dt=Math.min(.05,(now-(ENG.lt||now))/1000),U=ENG.bird.userData,want=RI.fixed?0:.75;ENG.lt=now;ENG.lr=(ENG.lr||0)+(want-(ENG.lr||0))*Math.min(1,dt*2);const r=ENG.lr<.02?0:ENG.lr;ENG.lp=(ENG.lp||0)+r*60*dt;
+  if(r||!ENG.pet)ENG.bird.rotation.y=1.15+(Math.PI/2-1.15)*Math.min(1,r*3);U.setLegs(ENG.lp,r);ENG.wheel.rotation.z-=(U.wheelW||0)*dt;}
+function engPetTick(){engLive();const P=ENG.pet;if(!P)return;if(!ENG.g||!RI.fixed){ENG.pet=null;if(ENG.hatch)ENG.hatch.rotation.x=0;return;}const now=performance.now(),dt=Math.min(.05,(now-P.last)/1000);P.last=now;P.t+=dt;const t=P.t,U=ENG.bird.userData,B=ENG.bird,once=(k,f)=>{if(!P.s[k]){P.s[k]=1;f();}};
+  ENG.hatch.rotation.x=1.72*sst(.35,.8,t)*(1-sst(2.7,3.1,t));if(t>.8)once('a',()=>engineChirp());if(t>1.5)once('b',()=>{engineChirp();engineChirp(.18);});
+  B.rotation.y=1.15-.75*sst(.5,.9,t)*(1-sst(2.7,3.1,t));B.position.y=.06+.16*Math.abs(Math.sin(Math.max(0,t-1.4)*9))*(t<2.4?1:0);U.head.rotation.x=.25*(1-sst(.7,1,t))-.2*Math.sin(Math.max(0,t-1.4)*18)*(t<2.4?1:0);U.wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*(t>1.4&&t<2.4?.5+Math.sin(t*34)*.5:.05));
+  if(t>3.2){ENG.pet=null;ENG.hatch.rotation.x=0;B.rotation.y=1.15;B.position.y=.06;U.head.rotation.x=0;}}
 function engineChirp(d=0){try{tone(2300,3100,.05,'sine',.05,d);tone(2600,3400,.05,'sine',.05,d+.08);}catch(e){}}
 /* the show: camera to the box, the hatch drops; the roadrunner is standing in his wheel, looks round at you, cocks his head, flicks his tail, ducks... and runs */
-function playEngine(done){if(!ENG.g||!rkInside){done();return;}ENG.pet=null;rkInside.yaw=0;RI.tr=null;ENG.cine={t:0,last:performance.now(),done,snd:{}};ENG.bird.visible=true;ENG.bird.userData.idleAt(6.6);}
+function playEngine(done){if(!ENG.g||!rkInside){done();return;}ENG.pet=null;rkInside.yaw=0;RI.tr=null;ENG.lr=0;ENG.cine={t:0,last:performance.now(),done,snd:{}};ENG.bird.visible=true;ENG.bird.userData.idleAt(6.6);}
 const sst=(a,b,t)=>{const k=Math.min(1,Math.max(0,(t-a)/(b-a)));return k*k*(3-2*k);};
 const ENG_RUN=3.75,ENG_END=6.1;/* seconds: when he sets off, when it's over */
 function engineUpdate(){const C=ENG.cine;if(!C)return null;const now=performance.now(),dt=Math.min(.05,(now-C.last)/1000);C.last=now;C.t+=dt;const t=C.t,U=ENG.bird.userData,once=(k,f)=>{if(!C.snd[k]){C.snd[k]=1;f();}};
@@ -213,7 +218,7 @@ function engineUpdate(){const C=ENG.cine;if(!C)return null;const now=performance
   const tgt=g.localToWorld(new V3(.02,.72,0)),near=g.localToWorld(new V3(-.30,.92,2.12)),k=sst(0,.8,t);
   const pos=eye.clone().lerp(near,k),shake=SET.shake===false?0:run*run*.004;pos.x+=(Math.random()-.5)*shake;pos.y+=(Math.random()-.5)*shake;pos.z+=(Math.random()-.5)*shake;
   const look=RI.root.localToWorld(riEyeNow().add(new V3(0,-.35,1))).lerp(tgt,k);
-  if(t>ENG_END){try{osrStop(.5);}catch(e){}const d=C.done;ENG.cine=null;ENG.hatch.rotation.x=0;ENG.bird.visible=false;U.body.scale.set(1,1,1);ENG.lines.children.forEach(l=>l.material.opacity=0);ENG.dust.forEach(x=>ENG.g.remove(x));ENG.dust=[];U.setLegs(0,0);d();return null;}
+  if(t>ENG_END){try{osrStop(.5);}catch(e){}const d=C.done;ENG.cine=null;ENG.hatch.rotation.x=0;ENG.bird.rotation.y=1.15;U.body.scale.set(1,1,1);ENG.lines.children.forEach(l=>l.material.opacity=0);ENG.dust.forEach(x=>ENG.g.remove(x));ENG.dust=[];d();return null;}
   return{pos,look};}
 $('rcOut').onclick=exitRocket;
 

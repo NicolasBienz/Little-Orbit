@@ -25,7 +25,7 @@ function wstPlan(H,en){const key=H.toFixed(3)+'|'+en;let p=WST_PL.get(key);if(p!
 const wstY=(p,a)=>a<p.a0-1e-6?p.h:a<p.a1-1e-6?(Math.floor((a-p.a0)/p.d+1e-6)+2)*p.h:p.H;
 const wstLine=(p,a)=>p.h*((a-p.a0)/p.d+2);
 /* from its own floor to the floor above */
-function wstH(rec){return rec&&rec.lot&&rec.i!=null&&LF.has(rec.lot)?((rec.l||0)+1)*WALL_H+.04-lotY({...rec,type:'spiral'}):WALL_H;}
+function wstH(rec){return rec&&rec.lot&&rec.i!=null&&LF.has(rec.lot)?LY(rec.lot,(rec.l||0)+1)+.04-lotY({...rec,type:'spiral'}):WALL_H;}
 /* where you can get on: what was chosen if it goes, else the nearest that does */
 function wstEn(H,en){for(const e of[en,1,0,2])if(e!=null&&wstPlan(H,e))return e;return 0;}
 function wstPlanOf(rec,L){const H=wstH(rec);return wstPlan(H,wstEn(H,WST_EN[(L||(rec&&rec.lk)||{}).e]))||wstPlan(WALL_H,1);}
