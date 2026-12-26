@@ -46,3 +46,4 @@
   Workers cost 3,250 / 4,250 / 5,650 / 7,450 / 9,850 / 13,050 once (43,500 for all six), no wages: all six are paid back after about 75 minutes. Guests, not hands, are the limit from four workers on.
   Against the goal: the plan gives a worker 2 units = 40 a minute, so 5 workers 200 a minute (12,000 an hour) by themselves; measured 470 to 660. Working along earns 700 to 750 a minute, the goal of rank 8 to 9. The user finds the price a guest pays fine, so nothing was changed.
   On another planet it earns half (`awRate` .5): 200 a minute with one worker each, 250 with all six; nothing with the game closed, nothing without a waiter or plates.
+- 26 Dec, the user's word: NPC shops are only there in case no player sells a thing, so they ask ten times the price (`SHP_X` = 10). What they pay for your goods is unchanged.

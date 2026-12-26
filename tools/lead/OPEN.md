@@ -5,26 +5,18 @@ Details of every line: `tools/lead/open/<branch>.md` on that branch (what is wri
 When a line is done: take it out here, and out of the branch's own file.
 
 
-## The user's order (26 Dec, 01:55 UTC): only these, most important first; everything else is ON HOLD until the user says so
-1. Customize menu in front of the inventory: real click check · 2. Sparta cinematic: last shot like the video · 3. Belts, parts, tools and house things made of parts: last checks
-4. Arms in his own colour (done, online) · 5. A roof limits a thing's height only where the roof really is · 6. Corals and more plants in the home planet's lakes · 7. Flying fish without a mouth
-8. Hold a fish in the hand (animation), fish in inventory or storage, one a slot · 9. Chicken statue (done, online) · 10. Chairs at tables: last checks (mouse, first person, diner guests)
-11. The player's diner: last checks · 12. Mining: exams, pay at the top ranks · 13. Mecharis · 14. The Maze · 15. Red Monster: last details · 16. Speed and memory · 17. Newcomer play-throughs
-18. Last check of everything, then copy to `main` (the user said yes on 26 Dec: no need to ask)
-Added on 26 Dec: pulling walls, lots and lowered tiles bigger or smaller (done, 12wa7); no explosion warning in Creative (done); 5 done (12wa8).
-Newest wishes (26 Dec, user's words), before the numbered list goes on:
-- "add a feature, that before going to sparta or the maze, you edit your class. here you can choose which weapons you are gonna have. You won't have an inventory here. Instead you choose 3 weapons or melee weapons which you can swap around with mouse wheel or 1 2 3, and then you can also choose grenades, potions or healing items which you choose by pressing the mouse wheel and a item wheel appears, for you to choose the item you want. You can edit the controls in a different section in controls specifically for weapon classes. You have to have the weapons in a weapon room storage in your main world for you to be able to choose these. The weapon room is free and unlocked as the first passive skill point in the killer category."
+## The user's order (26 Dec, 01:55 UTC): only these; everything else is ON HOLD until the user says so
+Done and online: Customize, Sparta film, belts and parts, arms' colour, roof limits, lake plants, flying fish, fish in hand, chicken, chairs at tables, the diner, mining, Mecharis, the Maze, Red Monster, pulling walls and lots, weapon classes and weapon room, space in game, rocket hull, market prices x10 (`SHP_X`).
+Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with every planet kept, flights 1.5 to 14 ms a frame), newcomer play-throughs, last check, copy to `main` (the user said yes on 26 Dec: no need to ask).
 On hold: Bolon careers, War Zone, Atlantis, Inkwell, Corner Store city, Pip, melee weapons and firearms, Beetle, paintings and restyled items, Lumbra.
 
-## Now (25 Dec, 23:15 UTC): artifact 1798240422-80a1 holds the economy, computers, robots at home, tools and house things made of parts
-Not checked yet, first in line:
-- Economy: not measured yet: the Maze at high ranks, Lumbra after its story, the city, a whole business over hours (tools/economy/PLAN.md). Older saves than d6bd462 and a Creative save.
-- Parts as payment: blueprint ok (structure.py blueparts); left: Creative. Robots: big machines ok; copying a lot can't copy one (nothing about them is in the thing); left: a real flight home. Friends don't see a car's add-ons. Tools: sounds, real mouse, avatars; both drill upgrades give 36 %. (Elevator and reactor: ok in bm.py; the elevator was BAD only while its model was still being made. bm.py needs parts in the bag.)
-- Belts: all.sh right everywhere (25 Dec), turned belts in blueprints too (t29); compact panel right (26 Dec).
+## Small things nobody has looked at yet (parts, tools, robots)
+- Economy: the Maze at high ranks, Lumbra after its story, the city, a whole business over hours (tools/economy/PLAN.md); saves older than d6bd462.
+- Parts as payment in Creative. A robot's real flight home. Friends don't see a car's add-ons. Tools: friends' avatars; hook on a gable roof. Looked at on 26 Dec: shields (guard, four of them), three suits, hoverboard with all upgrades (speed, three jumps, glide, first person), desk's hold switch, chainsaw on garden trees, class screen, its Controls section, skill tree.
+- `tools/worlds/boards.js`: BOARDS(1) tries every contract of every planet at every rank (52,720 orders, no fault).
 
 ## Running now
-(26 Dec, 02:40 UTC; the user asked for five agents, one session each, branch claude/items-<name>, report in tools/lead/open/<name>.md)
-- weaponclass session_019CYbhQiSSG6AsPdw1Wdezf · diner (and chairs) session_019CYbhQMQA2JoArK9Y86Mik. Done and online: space, rocket hull, fish, map closing, Maze path and chest rooms, market prices x10 (`SHP_X`), owned lots pinned.
+Nobody but the lead.
 
 - **Done and online (25 Dec, 15:13 UTC): belts, fabricators, advanced parts** (lead). Word for word:
   "I want conveyor belts to be more polished. it will be one of the most important features in the game. Make sure conveyor belts can connect like in satisfactory, change the angle at which they turn,, etc. make the fabricators bigger, to take up more space, and make them a little more realistic, with pistons that have animations to make it seem more real and detailed.
@@ -48,7 +40,6 @@ Not checked yet, first in line:
 - A hedge on a strip one tile wide sticks through the fence.
 - fiddler: the left hand jumps 11 cm while drawing. The rose bush's far shape is paler than the near one.
 - Eating twenty different dishes gives twenty buffs at once; nobody decided whether that's wanted.
-- Red Monster: one slap in 92 not quite flat.
 
 ## 3. Wishes of mine, not started (only when 1 and 2 are done)
 
