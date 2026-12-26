@@ -1,7 +1,7 @@
 /* ---------- the car's two lids (the car: 13zx-car, C.set({hood,lid,belt}); his pose: 13zy-car-cabin, whose words are used here) ----------
    Right click standing before its nose: the front lid, and under it the boot (the engine is behind): 8 places for materials, food, seeds and medicine. They're kept like a fridge's (12v5: FR_BOX.beetle, profile.fridges[rec.fid]),
    so copying, undoing, selling or a blueprint can neither lose nor double them: a car that's gone gives everything back to the bag. Tools and weapons stay in the bag. Food in it goes on ageing.
-   Right click behind it: the engine lid. The engine runs while it's open; left click = he pulls the throttle.
+   Right click behind it: the engine lid. The engine runs while it's open; R = he pulls the throttle. Out of it (the user's rule): Esc, E, left click, right click, Space, walking, or the button Close in #lidB (the usual tip is hidden in scenes). A press while the lid still goes up counts too (H.quit).
    Both are home scenes (12q61: fp.hs) of the kind 'lid': H.w 'hood'|'lid', H.ph in | open | out, H.t seconds in it. carLid(key,w) starts one, carLidShut() ends it nicely.
    Everything is told in the car's frame as if he stood before the nose; behind it, it's the same turned round (H.s = -1). */
 var carLid,carLidShut,carLidAt;
@@ -60,7 +60,7 @@ const tick=dt=>{const H=isLid(),T=hsAv();if(!H||!T)return;dt=Math.min(dt,.05);co
    H.jp=Math.max(0,(H.jp||0)-dt*2.2);const w=ss(0,.18,H.rev>0?1.1-H.rev:0)*(H.rev>0?1:0),e=h[0];H.th=(H.th||0)+(w-(H.th||0))*Math.min(1,dt*12);const q=H.th;if(q>.01){e.p.x+=(X(0)*.10-e.p.x)*q;e.p.y+=(.66+.02*Math.sin(c*60)*H.rpm-e.p.y)*q;e.p.z+=(-1.66-e.p.z)*q;e.f.lerp(_a.set(0,-.2,1),q).normalize();e.v=q>.6?HANDS.pinch:HANDS.open;}
    const b=Math.sin(c*2*PI*1.9);P.hip[1]=0;dn+=.012*b*(1-H.rpm);P.head[1]=.30+.10*b*(1-H.rpm)-.55*Math.sin(PI*H.jp)+.02*Math.sin(c*58)*(1+H.rpm);P.head[0]=.22*Math.sin(c*.7)*(1-H.rpm);P.ub[2]=.05*Math.sin(c*PI*1.9);P.mouth=H.jp>.25?5:H.rpm>.5?4:1;back=.12*Math.sin(PI*H.jp);lean-=.22*Math.sin(PI*H.jp);
    if(Math.random()<dt*(2.5+9*H.rpm))puff(H,1,.07+.05*H.rpm);}
-  if(t>.35&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].some(k=>keys.has(k)))carLidShut();}
+  if(t>.35&&H.quit||t>.35&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].some(k=>keys.has(k)))carLidShut();}
  else{/* takes hold of the edge, down with it, leans on it till it clicks, wipes his gloves */
   H.rpm+=(0-H.rpm)*Math.min(1,dt*6);if(H.w==='lid')once('off',()=>{carNoise('off');H.run=0;H.sh.y+=.35;});const e=ss(.24,.52,u),f=u<.24?1:Math.max(0,1-Math.pow(cl((u-.24)/.26,0,1),1.7));want=f;H.op=u<.24?H.op:Math.min(H.op,f);
   if(u>.50)once('slam',()=>{carNoise('slam');H.sh.y=-1.0;const p=o.localToWorld(V(0,D.ed[0],D.ed[1]));for(let i=0;i<4;i++)lwPuff(p,H.U.clone(),hsD(o,(i-1.5)*.7,.1,s*.5),.07);});
@@ -78,8 +78,14 @@ const _t={p:V(),u:V(),f:V(),v:null,pole:V(),w:0};
 /* seen from his side and a little from behind the lid's edge: his face and what's under it */const cam=H=>H.s>0?PI/2+.62:-PI/2+.75;
 {const u0=hsUpdate;hsUpdate=function(dt){return isLid()?tick(dt):u0(dt);};
  const s0=hsStop;hsStop=function(){const H=isLid();if(H){if(FR.fid&&FR.fid===H.rec.fid)frClose();calm(H);H0=null;}return s0();};
- const i0=fpInteract;fpInteract=function(how){const H=isLid();if(H&&!dlg){if(H.ph==='open'&&H.w==='lid'){if(how==='click'){H.rev=1.1;H.was=1;}else carLidShut();}return;}if(fp&&how!=='click'&&!dlg&&!fp.hs&&!CAR.on&&!fp.sit&&!NEED.trip&&!VIT.down&&!(PET&&PET.carry)){const a=carLidAt();if(a){carLid(a.key,a.w);return;}}return i0(how);};
- const t0=updateBpTip0;updateBpTip0=function(el){const H=isLid(),rc='<kbd class="rc" aria-label="Right click"></kbd>';if(H){if(H.w==='lid'&&H.ph==='open'){el.innerHTML=`<b>Engine</b><div class="keys"><span>${LMB_ICON}Rev</span><span>${rc}Close</span></div>`;el.classList.add('on');}else el.classList.remove('on');return;}
+ const i0=fpInteract;fpInteract=function(how){const H=isLid();if(H&&!dlg){if(H.ph==='open'&&H.w==='lid')carLidShut();return;}if(fp&&how!=='click'&&!dlg&&!fp.hs&&!CAR.on&&!fp.sit&&!NEED.trip&&!VIT.down&&!(PET&&PET.carry)){const a=carLidAt();if(a){carLid(a.key,a.w);return;}}return i0(how);};
+ const t0=updateBpTip0;updateBpTip0=function(el){const H=isLid(),rc='<kbd class="rc" aria-label="Right click"></kbd>';if(H){el.classList.remove('on');return;}
   if(!CAR.on&&fp&&!fp.hs){const a=carLidAt();if(a){const F=a.w==='hood'&&frOf(state.items[a.key].fid),n=F?F.s.filter(Boolean).length:0;el.innerHTML=a.w==='hood'?`<b>Boot</b> · ${n} of ${FR_BOX.beetle.sl}<div class="keys"><span>${rc}Open</span></div>`:`<b>Engine</b><div class="keys"><span>${rc}Open</span></div>`;el.classList.add('on');return;}}return t0(el);};
+ /* the ways out, whatever else listens to these keys */
+ const eng=()=>{const H=isLid();return H&&H.w==='lid'&&!dlg&&!mousePanel()?H:null;},out=e=>{const H=eng();if(!H)return false;if(e){e.preventDefault();e.stopImmediatePropagation();}H.quit=1;return true;},rev=H=>{if(H.ph==='open'&&!H.quit){H.rev=1.1;H.was=1;}};
+ addEventListener('keydown',e=>{const H=eng();if(!H||e.repeat)return;if(e.code==='Escape'||e.code==='KeyE'||e.code==='Space')out(e);else if(e.code==='KeyR'){e.preventDefault();e.stopImmediatePropagation();rev(H);}},true);
+ addEventListener('pointerdown',e=>{const H=eng();if(!H)return;if(e.target.closest&&e.target.closest('#lidB [data-rev]')){e.preventDefault();e.stopImmediatePropagation();rev(H);}else if(e.button===0||e.button===2)out(e);},true);
+ document.addEventListener('pointerlockchange',()=>{/* Escape while the mouse is caught only tells this */if(!document.pointerLockElement&&document.hasFocus())out();});
+ let bar=null;const b0=bolTick;bolTick=function(dt){const r=b0(dt),H=eng(),on=!!H&&H.ph!=='out'&&!H.quit;if(on&&!bar){bar=document.createElement('div');bar.id='lidB';bar.innerHTML='<button data-rev="1"><kbd>R</kbd>Rev</button><button data-x="1"><kbd>Esc</kbd>Close</button>';document.body.appendChild(bar);bar.addEventListener('click',e=>{/* by keyboard */if(!e.detail){const H=eng();if(H)e.target.closest('[data-rev]')?rev(H):out();}});}if(bar&&bar.hidden===on)bar.hidden=!on;return r;};
  if(typeof lotCamWanted==='function'){const w0=lotCamWanted;lotCamWanted=function(){return isLid()?false:w0();};}}
 }

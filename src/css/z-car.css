@@ -47,3 +47,7 @@ body.incar #carRaceGo.on{display:flex}
 #carUp em,#carUpHud em{display:inline-block;width:15px;height:20px;margin-right:4px;border:2.5px solid #14112b;border-radius:5px;background:#fff;box-sizing:border-box}#carUp em.f,#carUpHud em.f{background:#2f7bea}#carUp .nf{margin-top:6px;line-height:0}
 #carUpHud{position:fixed;right:166px;bottom:98px;z-index:6;display:none;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;font:600 16px Fredoka,system-ui,sans-serif;color:#141a2b}body.incar #carUpHud.on{display:flex}
 #carUpHud div{display:flex;align-items:center;gap:7px;padding:5px 10px;background:#fff6e0;border:3px solid #141a2b;border-radius:12px}#carUpHud div.go{background:#ffc53a}#carUpHud em{width:11px;height:17px;margin:0 0 0 3px;vertical-align:middle}#carUpHud span{line-height:0}
+/* out of the engine lid (13zy-car-lids) */
+#lidB{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:30;display:flex;gap:10px}#lidB[hidden]{display:none}
+#lidB button{display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:14px;border:3px solid #15100d;background:#fffaf0;color:#15100d;box-shadow:3px 3px 0 #15100d;font:600 16px Fredoka,system-ui,sans-serif;cursor:pointer}#lidB button:hover{background:#ffe08a}#lidB button:focus-visible{outline:3px solid #2a7de1;outline-offset:2px}
+#lidB kbd{padding:1px 7px;border-radius:5px;background:#15100d;color:#fffaf0;font:800 12px system-ui}
