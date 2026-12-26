@@ -28,7 +28,7 @@
   Bolon, a whole career with a bot (career.js, 85 % skill, 35 s between shifts): restaurant levels 3 / 8 / 19 / 24 / 53 min, ₵352 a minute over 2 h; hotel 3 / 7 / 10 / 23 min, ₵339 a minute in the first 44 min (the bot can't do the hotel's exam).
   Atlantis (auto.js, knows every answer): ranks 2 to 6 760 a minute → cash of a job halved: ranks 1 to 4 320, rank 5 230 (goal 278).
   The mine, a whole career (life.js): ranks 2 / 3 / 4 / 5 / 6 / 7 at about 5 / 20 / 41 / 65 / 103 / 158 min; rank 7 200 a minute → contracts 140 % from rank 6 on, 160 % at 10; rank 8 then 700 a minute (a big order of 35,630 in it), 80 min to rank 9. Ranks 9 and 10: 140 to 700 a minute, by how well the jobs taken fit one trip → they ask for a quarter less (mcCount .42).
-  Inkwell: a case is meant for 10 to 12 minutes and takes a stand-in 72 to 87 talks; pays the fair price for them.
+  Inkwell: a case is meant for 10 to 12 minutes and takes a stand-in 72 to 87 talks; pays the fair price for them. 26 Dec: full proof ×1.1 (was 1.35), partly .95, hat evenings +15 % (was 30), name up to half as much, weather +10 %: ranks 1 to 5 pay about 111 / 147 / 190 / 228 / 295 a minute before bonuses (goal 100 / 129 / 166 / 215 / 278).
 - Fusion core comes out at 7,000 by the rule (8,400 planned).
 - Not built: grades for farm ingredients (jobs pay in cash instead). Not measured: the Maze at high ranks, Lumbra after its story, the city, a whole business over hours.
 - Bolon, special shifts of zoo and park, stand-in player at level 3 to 4, 170 to 200 s each, wage + tips: zobus 1,222 (2.5 stars), zostorm 1,696, zomud 1,985, zonight 3,885 (level 4); pafair 1,853, pabus 2,358, paboom 3,306 (level 4). All can be finished, 4 to 5 stars but the busload.
