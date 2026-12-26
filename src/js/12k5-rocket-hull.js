@@ -13,7 +13,7 @@
 var RKH_Y0=-.36,RKH_H=2.84,RKH_SKIP=.85,RKH_M={},RKH_N={value:0};
 var RKH=(()=>{const t=()=>{const x=new THREE.DataTexture(new Uint8Array([128,128,191,90]),1,1);x.needsUpdate=true;return{value:x};};return{hull:t(),fin:t(),drum:t(),st:0,job:null};})();
 /* what stands on the hull: [text, angle, height, letter height] in stencil letters; the picture is 8 lines of 1024 x 64 */
-var RKH_TX=[['LITTLE ORBIT',-1.13,.66,.050],['No 7',1.08,.675,.072],['NO STEP',-1.38,.36,.034],['RESCUE',2.46,.875,.036],['FUEL',-1.86,.81,.034],['HOT',.52,.118,.036],['LO-30',-1.16,1.41,.11],['LIFT HERE',1.95,1.34,.034]];
+var RKH_TX=[['LITTLE ORBIT',-1.06,.66,.047],['No 7',1.08,.675,.072],['NO STEP',-1.38,.36,.034],['RESCUE',2.46,.875,.036],['FUEL',-1.66,.805,.034],['HOT',.26,.118,.036],['LO-30',-1.16,1.41,.11],['LIFT HERE',1.95,1.34,.034]];
 var RKH_GLSL=`precision highp float;varying vec2 vUv;uniform sampler2D uTx;uniform float uFinP;uniform vec4 uT[8];uniform float uTw[8];
 const float TAU=6.2831853,R0=.424;
 float h1(float n){return fract(sin(n*127.1)*43758.5453);}
@@ -67,13 +67,13 @@ vec3 plates(vec2 p){float a=(p.x-.5)*TAU,y=RKH_Y0f+p.y*RKH_Hf,r=rad(y),s=a*r;vec
  q=vec2(wrapA(a+1.95)*R0,y-1.45);panel(q,vec2(.075,.11),.03,o);screw(abs(q)-vec2(.058,.09),o);
  q=vec2(wrapA(a+.98)*R0,y-.13);panel(q,vec2(.05,.05),.012,o);
  q=vec2(wrapA(a-.86)*r,y-1.90);panel(q,vec2(.058,.042),.012,o);screw(abs(q)-vec2(.046,.030),o);
- q=vec2(wrapA(a+2.1)*r,y-1.92);panel(q,vec2(.07,.05),.012,o);screw(abs(q)-vec2(.058,.038),o);
+ q=vec2(wrapA(a+2.36)*r,y-1.92);panel(q,vec2(.07,.05),.012,o);screw(abs(q)-vec2(.058,.038),o);
  /* the fuel flap's round frame */
- q=vec2(wrapA(a+1.86)*R0,y-.70);{float d=length(q)-.072;if(d<.05){o.y-=.6*ln(d,.0058);o.y-=.45*ln(d+.018,.004);o.x+=.005*(1.-smoothstep(-.006,0.,d));for(int k=0;k<8;k++){float t=(float(k)+.5)*.7854;rivet(q-vec2(cos(t),sin(t))*.0625,.0058,o);}}}
+ q=vec2(wrapA(a+1.66)*R0,y-.70);{float d=length(q)-.072;if(d<.05){o.y-=.6*ln(d,.0058);o.y-=.45*ln(d+.018,.004);o.x+=.005*(1.-smoothstep(-.006,0.,d));for(int k=0;k<8;k++){float t=(float(k)+.5)*.7854;rivet(q-vec2(cos(t),sin(t))*.0625,.0058,o);}}}
  /* louvred vents */
- for(int k=0;k<2;k++){vec2 c=k==0?vec2(1.72,.70):vec2(1.16,1.38);q=vec2(wrapA(a-c.x)*R0,y-c.y);float d=bx(q,vec2(.078,.082),.014);panel(q,vec2(.078,.082),.014,o);if(d<-.012){float t=fract((q.y+.07)/.028),i=smoothstep(.066,.058,abs(q.x));o.x+=i*.010*(1.-t)*smoothstep(0.,.12,t);o.y-=i*(.75*(1.-smoothstep(.0,.24,t))*step(.02,t)+.2*smoothstep(.8,1.,t));o.y+=i*.12*ln(t-.36,.09);}}
+ for(int k=0;k<2;k++){vec2 c=k==0?vec2(1.62,.70):vec2(1.16,1.38);q=vec2(wrapA(a-c.x)*R0,y-c.y);float d=bx(q,vec2(.078,.082),.014);panel(q,vec2(.078,.082),.014,o);if(d<-.012){float t=fract((q.y+.07)/.028),i=smoothstep(.066,.058,abs(q.x));o.x+=i*.010*(1.-t)*smoothstep(0.,.12,t);o.y-=i*(.75*(1.-smoothstep(.0,.24,t))*step(.02,t)+.2*smoothstep(.8,1.,t));o.y+=i*.12*ln(t-.36,.09);}}
  /* a patch somebody welded on, and one bolted over it */
- q=vec2(wrapA(a+2.75)*R0,y-1.12);{float c=cos(.12),z=sin(.12);q=mat2(c,z,-z,c)*q;}{float d=bx(q,vec2(.09,.055),.01);if(d<.03){o.x+=.006*(1.-smoothstep(-.005,0.,d));o.y-=.5*ln(d,.005);o.x+=.004*ln(d-.006,.008)*(.5+.5*sin((q.x+q.y)*420.));for(int k=0;k<4;k++)rivet(abs(q)-vec2(.03+.05*float(k/2),.04),.0068,o);}}
+ q=vec2(wrapA(a-2.36)*R0,y-1.10);{float c=cos(.12),z=sin(.12);q=mat2(c,z,-z,c)*q;}{float d=bx(q,vec2(.09,.055),.01);if(d<.03){o.x+=.006*(1.-smoothstep(-.005,0.,d));o.y-=.5*ln(d,.005);o.x+=.004*ln(d-.006,.008)*(.5+.5*sin((q.x+q.y)*420.));for(int k=0;k<4;k++)rivet(abs(q)-vec2(.03+.05*float(k/2),.04),.0068,o);}}
  /* soot licking up from the engine, dirt gathering low on each plate, brushed lines along the sheet */
  float fl=vn(vec2(p.x*34.,1.),34.)*.7+vn(vec2(p.x*90.,3.),90.)*.3;float so=1.-smoothstep(-.02,.10+.30*fl*fl,y+(fb(np*2.,40.)-.5)*.08);o.y-=so*(.42+.2*fb(np*1.5,30.));
  o.y-=cl*.09*exp(-up/.05)*fb(np*1.2,24.);o.y+=(fb(np,20.)-.5)*.10;
@@ -113,21 +113,23 @@ function rkBakeTick(){if(RKH.st===2)return true;const R=renderer;let J=RKH.job;
   if(!J){const cv=document.createElement('canvas');cv.width=1024;cv.height=512;const x=cv.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,1024,512);x.fillStyle='#fff';x.font='700 58px Fredoka, "Arial Rounded MT Bold", Arial, sans-serif';x.textBaseline='middle';
     const tw=RKH_TX.map(([t],i)=>{const w=x.measureText(t).width;x.fillText(t,4,i*64+34);return(w+8)/64;});x.fillStyle='#000';
     /* stencil bridges */RKH_TX.forEach((t,i)=>{x.fillRect(0,i*64+31,tw[i]*64,3.5);});
-    const tx=new THREE.CanvasTexture(cv),small=matchMedia('(pointer:coarse)').matches||R.capabilities.maxTextureSize<4096,W=small?1024:2048;
+    const tx=new THREE.CanvasTexture(cv),small=matchMedia('(pointer:coarse)').matches||R.capabilities.maxTextureSize<4096||RKH.slow,W=small?1024:2048;
     const m=new THREE.ShaderMaterial({uniforms:{uTx:{value:tx},uFinP:{value:0},uT:{value:RKH_TX.map(t=>new THREE.Vector4(t[1],t[2],t[3],0))},uTw:{value:tw}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:RKH_GLSL,depthTest:false,depthWrite:false,toneMapped:false});
     const s=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),m);q.frustumCulled=false;s.add(q);const c=new THREE.Camera();
     J=RKH.job={W,m,s,c,tx,q,i:0,ok:false,t0:performance.now(),parts:[{w:W,h:W,k:0},{w:W/4,h:W/2,k:1},{w:W/4,h:W/4,k:2}].map(p=>({...p,buf:new Uint8Array(p.w*p.h*4),y:0}))};
     J.rows=W/16;J.rt=new THREE.WebGLRenderTarget(W,J.rows,{depthBuffer:false,generateMipmaps:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
     try{R.compileAsync(s,c).then(()=>{J.ok=true;if(J.end)m.dispose();else J.cd=true;},()=>{J.ok=true;});}catch(e){J.ok=true;}return false;}
   if(!J.ok&&performance.now()-J.t0<8000)return false;
-  const p=J.parts[J.i];if(p){const n=Math.min(J.rows,p.h-p.y),uv=J.q.geometry.attributes.uv,a=p.y/p.h,b=(p.y+J.rows)/p.h,u=J.W/p.w;uv.setXY(0,0,b);uv.setXY(1,u,b);uv.setXY(2,0,a);uv.setXY(3,u,a);uv.needsUpdate=true;J.m.uniforms.uFinP.value=p.k;
+  const p=J.parts[J.i];if(p){const n=Math.min(J.rows,p.h-p.y),uv=J.q.geometry.attributes.uv,a=p.y/p.h,b=(p.y+J.rows)/p.h,u=J.W/p.w,t0=performance.now();uv.setXY(0,0,b);uv.setXY(1,u,b);uv.setXY(2,0,a);uv.setXY(3,u,a);uv.needsUpdate=true;J.m.uniforms.uFinP.value=p.k;
     const o=R.getRenderTarget(),ac=R.autoClear;R.autoClear=false;R.setRenderTarget(J.rt);R.render(J.s,J.c);R.readRenderTargetPixels(J.rt,0,0,p.w,n,p.buf.subarray(p.y*p.w*4,(p.y+n)*p.w*4));R.setRenderTarget(o);R.autoClear=ac;
+    /* a machine that draws slowly gets the pictures at half the size (the second strip tells: the first may still wait for the program) */
+    if(J.i===0&&p.y===n&&J.W>1024&&!RKH.all&&performance.now()-t0>90){RKH.slow=1;J.end=true;J.rt.dispose();RKH.job=null;return false;}
     p.y+=n;if(p.y>=p.h)J.i++;return false;}
-  J.parts.forEach(p=>{const t=new THREE.DataTexture(p.buf,p.w,p.h);t.wrapS=p.k===1?THREE.ClampToEdgeWrapping:THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());t.needsUpdate=true;try{R.initTexture(t);}catch(e){}const U=[RKH.hull,RKH.fin,RKH.drum][p.k];U.value.dispose();U.value=t;});
+  J.parts.forEach(p=>{const t=new THREE.DataTexture(p.buf,p.w,p.h);t.wrapS=p.k===1?THREE.ClampToEdgeWrapping:THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(RKH.slow?2:8,R.capabilities.getMaxAnisotropy());t.needsUpdate=true;try{R.initTexture(t);}catch(e){}const U=[RKH.hull,RKH.fin,RKH.drum][p.k];U.value.dispose();U.value=t;});
   J.rt.dispose();J.tx.dispose();/* three still looks at the program while it waits for it */J.end=true;if(J.cd)J.m.dispose();J.q.geometry.dispose();RKH.job=null;RKH.st=2;return true;}
 function rkBakeRun(){if(RKH.st)return;RKH.st=1;const go=()=>{let d=true;try{d=rkBakeTick();}catch(e){console.warn('rocket skin',e);RKH.st=2;}if(!d)setTimeout(go,24);};
   /* the stencil letters want the game's own font */(document.fonts&&document.fonts.load?document.fonts.load('700 58px Fredoka').catch(()=>0):Promise.resolve()).then(()=>setTimeout(go,30));}
-function rkBakeAll(){if(RKH.st===2)return;if(!RKH.job)rkBakeTick();RKH.job.ok=true;for(let i=0;i<99&&!rkBakeTick();i++);}
+function rkBakeAll(){if(RKH.st===2)return;RKH.all=1;if(!RKH.job)rkBakeTick();RKH.job.ok=true;for(let i=0;i<99&&!rkBakeTick();i++);}
 /* ---- the hull's shader ---- */
 /* the drawn light and shade over a colour, and the light that moves over the relief: the same on hull, fins and barrels */
 var RKH_COAT=`  float sh=skT.b-.75,dk=(1.-smoothstep(.03,.12,dot(col,vec3(.333))));vec3 ld=col*(1.+max(sh,0.)*1.5)+max(sh,0.)*.05;float sd2=clamp(-sh*1.34,0.,1.);
@@ -137,7 +139,7 @@ var RKH_COAT=`  float sh=skT.b-.75,dk=(1.-smoothstep(.03,.12,dot(col,vec3(.333))
     L+=directionalLights[0].direction*min(1.5,dot(directionalLights[0].color,vec3(.333)));
 #endif
     L=normalize(L);float rf=dot(skNb-skNs,L);outgoingLight*=1.+clamp(rf*1.25,-.55,.6);
-    vec3 Hv=normalize(L+normalize(vViewPosition));float sp=pow(max(dot(normalize(mix(skNs,skNb,.6)),Hv),0.),14.);outgoingLight+=outgoingLight*sp*(.10+1.1*skM);}`;
+    vec3 Hv=normalize(L+normalize(vViewPosition));float sp=pow(max(dot(normalize(mix(skNs,skNb,.6)),Hv),0.),14.);outgoingLight+=outgoingLight*sp*(.06+1.1*skM);}`;
 var RKH_VARY='varying vec3 vHP,vHR,vHU;\n';
 function rkSkinVert(sh){sh.vertexShader=RKH_VARY+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvHP=position;vHR=normalMatrix*vec3(position.x,0.,position.z);vHU=normalMatrix*vec3(0.,1.,0.);');}
 function rkSkinShader(sh,U,kind){const old=kind==='junk'||kind==='patched',tall=kind==='big';rkSkinVert(sh);
@@ -152,7 +154,7 @@ float bnd(float y,float c,float h){return h-abs(y-c);}`)
   vec2 uv=vec2(ang/6.2831853+.5,(P.y${tall?'':`+(P.y>.93?${RKH_SKIP}:0.)`}-(${RKH_Y0.toFixed(3)}))/${RKH_H.toFixed(3)}),dx=dFdx(P.xz),dy=dFdy(P.xz);
   float r2=max(rr*rr,1e-5);vec2 gx=vec2((P.z*dx.x-P.x*dx.y)/r2/6.2831853,dFdx(P.y)/${RKH_H.toFixed(3)}),gy=vec2((P.z*dy.x-P.x*dy.y)/r2/6.2831853,dFdy(P.y)/${RKH_H.toFixed(3)});
   vec2 fv=vec2((rr-.38)/.70,(P.y+.36)/1.36),fx=dFdx(fv),fy=dFdy(fv);
-  skF=step(.442,rr)*step(P.y,.5);skT=skF>.5?textureGrad(uFinT,fv,fx,fy):textureGrad(uSkin,uv,gx,gy);
+  skF=step(.434,rr)*step(P.y,.5);skT=skF>.5?textureGrad(uFinT,fv,fx,fy):textureGrad(uSkin,uv,gx,gy);
   float wob=(skT.a-.42)*.012,lum=dot(vc,vec3(.333)),hole=0.;vec3 col;float pd;
 ${old?`  /* the wreck and the patched one: paint, rust and holes come from the model */
   float red=vc.r-max(vc.g,vc.b)+wob*3.,wr=fwidth(red)*1.6+.004;float isRed=max(aa(.27,red),skF*${kind==='patched'?'1.':'0.'});
@@ -163,10 +165,10 @@ ${old?`  /* the wreck and the patched one: paint, rust and holes come from the m
   float isRed=max(aa(0.,pd),skF),wr=fwidth(pd)*1.5+.0035;col=mix(CREAM,RED,isRed);col=mix(col,INK,(1.-smoothstep(wr*.5,wr,abs(pd)))*(1.-skF)*.88);
   float wear=skT.a+.13*(1.-smoothstep(0.,.022,abs(pd)))*(1.-skF);rust_:;`.replace('rust_:;','float rust=0.;')}
   /* small enamel plates: yellow by the hot end, the paint's colour round the fuel flap, a blue one by the door */
-  {float s=ang*rr;vec2 q=vec2(s-.52*.424,P.y-.118);vec2 d=abs(q)-vec2(.066,.031);float e=max(d.x,d.y),k=(1.-aa(0.,e))*(1.-skF)*${old?'0.':'1.'};float hz=aa(.5,fract((q.x+q.y)*44.))*aa(.0,abs(q.x)-.043);vec3 yl=mix(vec3(.98,.72,.08),INK,hz);col=mix(col,yl,k);
+  {float s=ang*rr;vec2 q=vec2(s-.26*.424,P.y-.118);vec2 d=abs(q)-vec2(.066,.031);float e=max(d.x,d.y),k=(1.-aa(0.,e))*(1.-skF)*${old?'0.':'1.'};float hz=aa(.5,fract((q.x+q.y)*44.))*aa(.0,abs(q.x)-.043);vec3 yl=mix(vec3(.98,.72,.08),INK,hz);col=mix(col,yl,k);
    float ed=fwidth(e)*1.2+.0028;col=mix(col,INK,(1.-smoothstep(ed*.5,ed,abs(e)))*(1.-skF)*${old?'0.':'.9'});
-   float f=length(vec2((ang+1.86)*.424,P.y-.70))-.063;col=mix(col,RED,(1.-aa(.010,abs(f)))*${old?'0.':'1.'});
-   q=vec2((ang-1.93)*.424,P.y-.885);d=abs(q)-vec2(.05,.022);e=max(d.x,d.y);col=mix(col,vec3(.10,.30,.62),(1.-aa(0.,e))*${old?'0.':'1.'});col=mix(col,vec3(.95,.93,.85),(1.-aa(.0035,abs(e+.008)))*${old?'0.':'1.'});}
+   float f=length(vec2((ang+1.66)*.424,P.y-.70))-.063;col=mix(col,RED,(1.-aa(.010,abs(f)))*${old?'0.':'1.'});
+   q=vec2((ang-2.08)*.424,P.y-.885);d=abs(q)-vec2(.05,.022);e=max(d.x,d.y);col=mix(col,vec3(.10,.30,.62),(1.-aa(0.,e))*${old?'0.':'1.'});col=mix(col,vec3(.95,.93,.85),(1.-aa(.0035,abs(e+.008)))*${old?'0.':'1.'});}
   /* polished straps that come with the levels */
   float st=0.,br=0.;${old?'':`{float a1=bnd(P.y,.27,.021)*step(3.5,uRkLv)+(uRkLv>3.5?0.:-1.),a2=bnd(P.y,${tall?'1.20':'.93'},.021)+(uRkLv>5.5?0.:-1.),a3=max(bnd(P.y,${tall?'1.555':'.70'},.0085),bnd(P.y,${tall?'1.080':'.84'},.0085))+(uRkLv>8.5?0.:-1.);
    float sd=max(max(a1,a2),a3);st=aa(0.,sd)*(1.-skF)*smoothstep(.255,.262,min(length(vec2(ang*rr,P.y-.56)),length(vec2(ang*rr,P.y-${tall?'1.5':'9.'}))));br=step(0.,a3);float ws=fwidth(sd)*1.4+.0025;col=mix(col,INK,(1.-smoothstep(ws*.5,ws,abs(sd)))*step(-.5,sd)*(1.-skF)*.8);}`}
@@ -201,7 +203,7 @@ function rkDrumMat(c,U){const m=RK_TOON({color:c});if(U){m.onBeforeCompile=sh=>{
 /* the engine bell and other bare parts: turned rings, heat colours and soot below the hull */
 function rkMetalSkin(sh){rkSkinVert(sh);sh.fragmentShader=RKH_VARY+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
   if(vHP.y<.0&&length(vHP.xz)<.43){float y=vHP.y,t=clamp((-y)/.27,0.,1.),g=fract(y/.045),w=fwidth(y/.045);vec3 c=diffuseColor.rgb;
-    vec3 h=mix(mix(vec3(.34,.34,.36),vec3(.46,.30,.14),smoothstep(.15,.5,t)),mix(vec3(.24,.15,.20),vec3(.10,.12,.20),smoothstep(.65,.95,t)),smoothstep(.45,.72,t));diffuseColor.rgb=mix(c,h,.88);
+    vec3 h=mix(mix(vec3(.21,.21,.225),vec3(.25,.15,.065),smoothstep(.2,.55,t)),mix(vec3(.13,.075,.085),vec3(.045,.055,.09),smoothstep(.68,.95,t)),smoothstep(.5,.74,t));diffuseColor.rgb=mix(c,h,.94);
     float k=1.-smoothstep(.4,1.,w);diffuseColor.rgb*=1.-k*.55*(1.-smoothstep(.06,.06+w+.06,abs(g-.5)))+k*.22*(1.-smoothstep(.05,.14,abs(g-.68)));diffuseColor.rgb*=1.-.6*smoothstep(.82,1.,t);}`);}
 /* ---- real pieces on the hull: a ladder at the back, hinges and handle of the door, the fuel cap ---- */
 function rkHullParts(sc,kind){if(kind!=='intact'&&kind!=='big')return;const hull=sc.getObjectByName('Hull');if(!hull)return;const prof=rkProfile(sc),G=[],V3_=(a,y,o)=>{const r=prof(y)+o;return new V3(r*Math.sin(a),y,r*Math.cos(a));};
@@ -215,7 +217,7 @@ function rkHullParts(sc,kind){if(kind!=='intact'&&kind!=='big')return;const hull
   for(const y of[.53,.75]){at(new THREE.CylinderGeometry(.0105,.0105,.062,10),2.46-.150/.424,y,.009,ST);for(const s of[-1,1])at(new THREE.BoxGeometry(.034,.036,.007),2.46-(.150+s*.022)/.424,y,.004,ST);}
   {const a=2.46+.088/.424;at(new THREE.CylinderGeometry(.022,.024,.012,14).rotateX(Math.PI/2),a,.64,.007,DK);tube([V3_(a,.64,.006),V3_(a,.64,.03),V3_(a-.02,.625,.034),V3_(a-.03,.575,.034)],.0082,BR,10);}
   /* the fuel cap: knurled, with a bar to turn it, and its hinge */
-  {const a=-1.86;at(new THREE.CylinderGeometry(.036,.040,.018,18).rotateX(Math.PI/2),a,.70,.010,BR);at(new THREE.BoxGeometry(.058,.013,.012),a,.70,.023,ST);at(new THREE.CylinderGeometry(.0085,.0085,.05,8),a-.075/.424,.70,.009,ST);}
+  {const a=-1.66;at(new THREE.CylinderGeometry(.036,.040,.018,18).rotateX(Math.PI/2),a,.70,.010,BR);at(new THREE.BoxGeometry(.058,.013,.012),a,.70,.023,ST);at(new THREE.CylinderGeometry(.0085,.0085,.05,8),a-.075/.424,.70,.009,ST);}
   /* lifting eyes just under the nose */
   for(const a of[.62,-.62,2.9]){const y=kind==='big'?1.99:1.14;tube([V3_(a,y-.022,-.004),V3_(a,y-.022,.026),V3_(a,y,.036),V3_(a,y+.022,.026),V3_(a,y+.022,-.004)],.0075,ST,10);}
   const m=new THREE.Mesh(mergeGeometries(G),RK_LADM());m.name='Ladder';m.castShadow=true;sc.add(m);const ink=new THREE.Mesh(m.geometry,RK_INKT());ink.userData.ink=1;ink.raycast=()=>{};m.add(ink);}
