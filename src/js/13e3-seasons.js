@@ -107,7 +107,7 @@ var CVR={L:new Map(),job:null,t:0,sig:'',use:[]};
 /* one lot: for every third of a tile how high (over the lot) the topmost floor, ceiling or roof above the ground storey is; -99 none. kind 1 flat, 2 a roof */
 function*cvLot(id,F,roofs,ver){const W=F.w*3,H=F.h*3,top=new Float32Array(W*H).fill(-99),kd=new Uint8Array(W*H),mx=maxLv()+1;let any=false;
   for(let j=0;j<F.h;j++){for(let i=0;i<F.w;i++){let left=9;for(let l=mx;l>0&&left;l--){let f=state.floors[fk(id,i,j,l)]||null;const c=state.floors[fk(id,i,j,l-1)+'|c'];if(f&&(f.bp||overStairs(f)))f=null;const q=f||(c&&!c.bp&&!overStairs(c)?c:null);if(!q)continue;const hv=floorHalf(q);
-        for(let y=0;y<3;y++)for(let x=0;x<3;x++){const n=(j*3+y)*W+i*3+x;if(top[n]>-90||hv&&(hv.f?/* a curve: under cover if any of it is, or snow lay along the wall inside */![[.5,.5],[.05,.05],[.95,.05],[.05,.95],[.95,.95]].some(q=>hv.f((x+q[0])/3,(y+q[1])/3)):(hv.d===2?x>y:x+y<2)!==hv.top))continue;top[n]=LY(F,l)+.04;kd[n]=1;left--;any=true;}}}if(j%4===3)yield;}
+        for(let y=0;y<3;y++)for(let x=0;x<3;x++){const n=(j*3+y)*W+i*3+x;if(top[n]>-90||hv&&(hv.f?/* a curve: under cover if any of it is, or snow lay along the wall inside */![[.5,.5],[.05,.05],[.95,.05],[.05,.95],[.95,.95]].some(q=>hv.f((x+q[0])/3,(y+q[1])/3)):/* a diagonal: the thirds it runs through are under cover on both sides, or it would rain in along the wall */hv.d===2?x!==y&&x>y!==hv.top:x+y!==2&&x+y<2!==hv.top))continue;top[n]=LY(F,l)+.04;kd[n]=1;left--;any=true;}}}if(j%4===3)yield;}
   for(const r of roofs){const c0=itemC(r),d=roofDims(r),t=(r.rot||0)*Math.PI/2,cs=Math.cos(t),sn=Math.sin(t),b=lotY(r),rx=Math.hypot(d.W/2+d.ov,d.D/2+d.ov)/T*3;
     for(let q=Math.max(0,Math.floor(c0[1]*3-rx));q<Math.min(H,c0[1]*3+rx);q++)for(let a=Math.max(0,Math.floor(c0[0]*3-rx));a<Math.min(W,c0[0]*3+rx);a++){const u=((a+.5)/3-c0[0])*T,v=((q+.5)/3-c0[1])*T,h=roofAt(r,u*cs-v*sn,u*sn+v*cs);if(h==null)continue;const n=q*W+a;if(b+h+.05>top[n]){top[n]=b+h+.05;kd[n]=2;any=true;}}yield;}
   CVR.L.set(id,{F,W,H,top,kd,any,ver});}
@@ -123,10 +123,11 @@ function cvTick(){if(CVR.job){const t0=performance.now();let r;do r=CVR.job.next
 /* how far below the topmost roof or floor over it a place (world) is, metres; less than 0: under the open sky */
 function cvOver(w){for(const[id,F]of LF){const c=CVR.L.get(id);if(!c||!c.any||c.F!==F)continue;const q=_cvA.copy(w).addScaledVector(F.c,-(R-(F.s||0))),a=Math.floor(q.dot(F.ex)*1.5+c.W/2),b=Math.floor(q.dot(F.ez)*1.5+c.H/2);if(a<0||b<0||a>=c.W||b>=c.H)continue;const Y=q.dot(F.c),h=c.top[b*c.W+a];if(Y<-6)continue;return h>-90?h-Y:-9;}return-9;}
 var _cvA=new V3(),_cvB=new V3();
-/* the topmost thing in direction d: how high it is over the ball (radius R), and what: 0 ground, 1 water, 2 a roof or a floor */
+/* the topmost thing in direction d: how high it is over the ball (radius R), and what: 0 ground, 1 water, 2 a roof or a floor, 3 nothing lands here: a place under cover, close to a wall, where that line comes in under the edge of the roof (or a hand's width outside: the splash would show through the wall) */
 function skyTop(d){for(const[id,F]of LF){const c=CVR.L.get(id);if(!c||c.F!==F)continue;const m=d.dot(F.c);if(m<.6)continue;const g=lotPlaneAt(F,d,0);if(!g||g.gi<-1||g.gj<-1||g.gi>F.w+1||g.gj>F.h+1)continue;
     if(c.any){/* the line from the middle of the planet leans against the lot's upright: guess a height, look again where it meets that one */const at=h=>{const q=lotPlaneAt(F,d,h);if(!q)return-99;const a=Math.floor(q.gi*3),b=Math.floor(q.gj*3);return a<0||b<0||a>=c.W||b>=c.H?-99:c.top[b*c.W+a];};
-      for(let h=9;h>=0;h-=3){const t=at(h);if(t<-90)continue;const u=at(t);if(u>-90&&Math.abs(u-t)<.5)return[lotPlaneAt(F,d,u).h,2];}}
+      let mt=9;if(c.mt==null){for(let i=0;i<c.top.length;i++)if(c.top[i]>mt)mt=c.top[i];c.mt=mt;}for(let h=c.mt;h>=0;h-=h>3?3:h||1){const t=at(h);if(t<-90)continue;const u=at(t);if(u>-90&&Math.abs(u-t)<.5)return[lotPlaneAt(F,d,u).h,2];}
+      const y=groundH(d);for(let k=0;k<5;k++){const a=Math.floor(g.gi*3+(k===1?.45:k===2?-.45:0)),b=Math.floor(g.gj*3+(k===3?.45:k===4?-.45:0));if(a>=0&&b>=0&&a<c.W&&b<c.H&&c.top[b*c.W+a]>y+(F.s||0)+.3)return[y,3];}}
     if(g.gi>=0&&g.gj>=0&&g.gi<F.w&&g.gj<F.h){const w=poolTop(d);return w!=null?[w,1]:[groundH(d),0];}}
   const wd=waterDist(d,state.water);if(wd<0&&bedDepth(wd,d)>.36)return[-.35,1];return[groundH(d),0];}
 /* the same soft patches as snT in 00b: has the snow come (or gone) here? */

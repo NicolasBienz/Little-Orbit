@@ -61,7 +61,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
       else fp.vy+=(tv-fp.vy)*Math.min(1,dt*4);
       {const y0=fp.y;fp.y+=fp.vy*dt;/* a cave's roof (or floor) stops you */if(cavePen(fp.p,fp.y)>Math.max(1e-4,cavePen(fp.p,y0))){fp.y=y0;fp.vy=0;}}if(fp.y<gh+.1){fp.y=gh+.1;fp.vy=Math.max(0,fp.vy);}}
     else if(fp.sit&&fp.sit.hy!=null){fp.y=fp.sit.hy;fp.vy=0;}   /* sitting on a chair: held at the seat (gravity would pull you through it) */
-    else{const wet=fp.y<surf-.3,tol=fp.vy>.5?0:.42+Math.max(0,-fp.vy)*dt*1.5,top=fpGround(fp.p,fp.y,tol),fl=top>fp.y+1.3?gh:top,airborne=fp.y>fl+(fp.vy<=0&&pathStep(fp.y-fl)?.2:.06);
+    else{const wet=fp.y<surf-.3,tol=fp.vy>.5?0:.42+Math.max(0,-fp.vy)*dt*1.5,top=Math.max(fpGround(fp.p,fp.y,tol),/* what you've placed: 13zy-stand-on */frnTop(fp.p,fp.y,tol)),fl=top>fp.y+1.3?gh:top,airborne=fp.y>fl+(fp.vy<=0&&pathStep(fp.y-fl)?.2:.06);
       if(!airborne&&fp.vy<=0){fp.dj=0;if(fp.wr)wrEnd('land');fp.wj=0;fp.grab=0;WRA.hop=null;}
       /* wall riding: in the air, holding forward, beside a wall you're not facing away from */
       const nearSky=[...skyPaths.values()].some(P=>{const q=skyNear(P,fp.p);return q&&q.lat<SKY_W/2+.4&&q.out<.6&&fp.y>q.h-.3&&fp.y<q.h+2.5;});
@@ -74,7 +74,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
       if(fp.kick){fpNudge(fp.kick.clone().multiplyScalar(dt));fp.kick.multiplyScalar(Math.pow(.08,dt));if(fp.kick.length()<.2)fp.kick=null;}
       if(fp.flipT!=null){fp.flipT+=dt/.5;if(fp.flipT>=1)fp.flipT=null;}
       if(fp.roll){fp.roll.t+=dt;const k=fp.roll.t/ROLL_T;if(k>=1||fp.swim)fp.roll=null;else fpNudge(fp.roll.dir.clone().multiplyScalar(ROLL_V*(1-.55*k)*dt));}
-      if(fp.vy>0){const head=fp.y+1.72;for(const sf of[...lotSurfaces(fp.p),...fillSurfaces(fp.p,fp.y).map(h=>({h}))]){if(sf.stair)continue;const under=sf.u??sf.h-.06;if(under>fp.y+.6&&under<head+fp.vy*dt+.02){fp.y=Math.min(fp.y,under-1.73);fp.vy=0;break;}}}
+      if(fp.vy>0){const head=fp.y+1.72;for(const sf of[...lotSurfaces(fp.p),...fillSurfaces(fp.p,fp.y).map(h=>({h})),...skyHeads(fp.p)]){if(sf.stair)continue;const under=sf.u??sf.h-.06;if(under>fp.y+.6&&under<head+fp.vy*dt+.02){fp.y=Math.min(fp.y,under-1.73);fp.vy=0;break;}}}
       {let dy=fp.vy*dt;if(fp.y+dy<=fl){dy=fl-fp.y;/* up a step: your eyes follow in a moment, not at once */if(dy>.1&&dy<.45)fp.ez=Math.max(-.45,(fp.ez||0)-dy);fp.vy=Math.max(0,fp.vy);}if(rode)wrRise(dy);else fpRise(dy);if(fp.y<fl)fp.y=fl;}fp.gnd=fl;}
     wrView(dt);
     fp.h=fp.y;fp.jy=fp.y<=(deep?gh:fp.gnd??gh)+.01||(!fp.swim&&fp.vy<=0&&fp.gnd!=null&&pathStep(fp.y-fp.gnd))?0:1;

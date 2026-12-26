@@ -72,3 +72,4 @@ The user: "Space looks beautiful in the main menu. Make it look like that in gam
 - Play and take-off don't move it: `SPC.off` takes the menu's turn over into the game.
 - Cost, software renderer, 1280x720, night on Provisional Home, looking up, old stars against new sky in turns: high 113.5 → 125.0 ms, low 110.6 → 127.5 ms a frame. Lights unchanged. Texture 19 MB high, 8 medium, 5 low (the menu's alone was 38).
 - Trap: the texture is drawn by real renders, a strip a frame after a change of graphics: a test that skips drawing then (GOTO, NODRAW) leaves black pieces. `SPC.W=0` and 24 drawn frames mend it.
+- Rain indoors: `skyTop(d)` answers kind 3 (nothing lands) where the line to the planet's middle comes in under a roof's edge; the splash there used to be drawn on the floor along the walls. Test: count splashes under cover with tools as in the header of 13e4 (`cvOver` of every `aP` > .3 = wrong).

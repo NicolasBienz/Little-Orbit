@@ -2144,7 +2144,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
       else fp.vy+=(tv-fp.vy)*Math.min(1,dt*4);
       {const y0=fp.y;fp.y+=fp.vy*dt;/* a cave's roof (or floor) stops you */if(cavePen(fp.p,fp.y)>Math.max(1e-4,cavePen(fp.p,y0))){fp.y=y0;fp.vy=0;}}if(fp.y<gh+.1){fp.y=gh+.1;fp.vy=Math.max(0,fp.vy);}}
     else if(fp.sit&&fp.sit.hy!=null){fp.y=fp.sit.hy;fp.vy=0;}   /* sitting on a chair: held at the seat (gravity would pull you through it) */
-    else{const wet=fp.y<surf-.3,tol=fp.vy>.5?0:.42+Math.max(0,-fp.vy)*dt*1.5,top=fpGround(fp.p,fp.y,tol),fl=top>fp.y+1.3?gh:top,airborne=fp.y>fl+(fp.vy<=0&&pathStep(fp.y-fl)?.2:.06);
+    else{const wet=fp.y<surf-.3,tol=fp.vy>.5?0:.42+Math.max(0,-fp.vy)*dt*1.5,top=Math.max(fpGround(fp.p,fp.y,tol),/* what you've placed: 13zy-stand-on */frnTop(fp.p,fp.y,tol)),fl=top>fp.y+1.3?gh:top,airborne=fp.y>fl+(fp.vy<=0&&pathStep(fp.y-fl)?.2:.06);
       if(!airborne&&fp.vy<=0){fp.dj=0;if(fp.wr)wrEnd('land');fp.wj=0;fp.grab=0;WRA.hop=null;}
       /* wall riding: in the air, holding forward, beside a wall you're not facing away from */
       const nearSky=[...skyPaths.values()].some(P=>{const q=skyNear(P,fp.p);return q&&q.lat<SKY_W/2+.4&&q.out<.6&&fp.y>q.h-.3&&fp.y<q.h+2.5;});
@@ -2157,7 +2157,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
       if(fp.kick){fpNudge(fp.kick.clone().multiplyScalar(dt));fp.kick.multiplyScalar(Math.pow(.08,dt));if(fp.kick.length()<.2)fp.kick=null;}
       if(fp.flipT!=null){fp.flipT+=dt/.5;if(fp.flipT>=1)fp.flipT=null;}
       if(fp.roll){fp.roll.t+=dt;const k=fp.roll.t/ROLL_T;if(k>=1||fp.swim)fp.roll=null;else fpNudge(fp.roll.dir.clone().multiplyScalar(ROLL_V*(1-.55*k)*dt));}
-      if(fp.vy>0){const head=fp.y+1.72;for(const sf of[...lotSurfaces(fp.p),...fillSurfaces(fp.p,fp.y).map(h=>({h}))]){if(sf.stair)continue;const under=sf.u??sf.h-.06;if(under>fp.y+.6&&under<head+fp.vy*dt+.02){fp.y=Math.min(fp.y,under-1.73);fp.vy=0;break;}}}
+      if(fp.vy>0){const head=fp.y+1.72;for(const sf of[...lotSurfaces(fp.p),...fillSurfaces(fp.p,fp.y).map(h=>({h})),...skyHeads(fp.p)]){if(sf.stair)continue;const under=sf.u??sf.h-.06;if(under>fp.y+.6&&under<head+fp.vy*dt+.02){fp.y=Math.min(fp.y,under-1.73);fp.vy=0;break;}}}
       {let dy=fp.vy*dt;if(fp.y+dy<=fl){dy=fl-fp.y;/* up a step: your eyes follow in a moment, not at once */if(dy>.1&&dy<.45)fp.ez=Math.max(-.45,(fp.ez||0)-dy);fp.vy=Math.max(0,fp.vy);}if(rode)wrRise(dy);else fpRise(dy);if(fp.y<fl)fp.y=fl;}fp.gnd=fl;}
     wrView(dt);
     fp.h=fp.y;fp.jy=fp.y<=(deep?gh:fp.gnd??gh)+.01||(!fp.swim&&fp.vy<=0&&fp.gnd!=null&&pathStep(fp.y-fp.gnd))?0:1;
@@ -4673,7 +4673,9 @@ function rebuildSky(){skyG.clear();skyPaths.clear();if(!state)return;state.bridg
   for(const[id,b]of Object.entries(state.bridges)){const P=skyPath(b.a,b.b);if(!P)continue;skyPaths.set(id,P);const g=skyGeo(P,b.style);g.traverse(o=>{o.userData.kind='bridges';o.userData.key=id;});skyG.add(g);}}
 function skySurface(d,y,tol){let h=-1e9;for(const P of skyPaths.values()){const q=skyNear(P,d);if(q&&q.lat<=SKY_W/2-.02&&q.out<.2&&q.h<=y+tol&&q.h>h)h=q.h;}return h;}
 function onSkyDeck(d,y){for(const P of skyPaths.values()){const q=skyNear(P,d);if(q&&q.out<=0&&q.lat<=SKY_W/2&&Math.abs(y-q.h)<.6)return true;}return false;}
-function skyPen(d,y){for(const P of skyPaths.values()){const q=skyNear(P,d);if(!q||q.out>0.01||Math.abs(y-q.h)>.6)continue;const e=SKY_W/2-.12;if(q.lat>e&&q.lat<SKY_W/2+.5)return q.lat-e+.01;}return 0;}
+/* the undersides of the bridges over you: your head stops there */
+function skyHeads(d){const L=[];for(const P of skyPaths.values()){const q=skyNear(P,d);if(q&&q.out<=.1&&q.lat<=SKY_W/2+.12)L.push({h:q.h,u:q.h-.2});}return L;}
+function skyPen(d,y){for(const P of skyPaths.values()){const q=skyNear(P,d);if(!q||q.out>0.01)continue;/* the deck beside your body: you can't get in from the side */{const u=q.h-.2-y;if(u>.45&&u<1.70&&q.lat<SKY_W/2+.2)return SKY_W/2+.21-q.lat;}if(Math.abs(y-q.h)>.6)continue;const e=SKY_W/2-.12;if(q.lat>e&&q.lat<SKY_W/2+.5)return q.lat-e+.01;}return 0;}
 /* raycast doors on any level (so you can link a ground floor door to an upper one) */
 function pickDoorAny(){for(const h of ray.intersectObjects(groups.walls.children,true)){let a=h.object,vis=true;for(let x=a;x;x=x.parent)if(!x.visible)vis=false;if(!vis)continue;while(a&&!a.userData.kind)a=a.parent;if(a?.userData.kind==='doors')return a.userData.key;if(a?.userData.kind==='walls')return null;}return null;}
 
@@ -5207,7 +5209,7 @@ function fpBlocked(d,y=-1e9){
   const O=itemsNear('out',isOut,250);for(let n=0;n<O.k.length;n++){const ik=O.k[n],it=O.r[n];if(it.lot||it.bp)continue;if(MW.on&&(it.y!=null?Math.abs(it.y-y)>3:MW.inT&&y<-6))continue;/* above or below you, in the mine */
     /* things in the open block by their real outline too (12 m round them is as far as it's worth looking) */
     /* how high it is comes last: that asks for the ground under it */if(Math.abs(it.p[0]*d.x+it.p[1]*d.y+it.p[2]*d.z)<.2)continue;const dx=it.p[0]-d.x,dy=it.p[1]-d.y,dz=it.p[2]-d.z,dd=Math.sqrt(dx*dx+dy*dy+dz*dz)*R;if(dd>4.5+(it.sz>2?it.sz:0)+(it.len||0)+Math.abs(it.off||0)||ik===fp?.sit?.key||state.items[ik]!==it||y>=itemTop(it)-.3)continue;
-    const ip=itemPen(ik,d.clone().multiplyScalar(R+(y>-1e8?y:groundH(d))+.3));if(ip>pen)pen=ip;}
+    const oo=objs.items.get(ik),ot=y>-1e8&&oo&&frnHome()?y-(oo.position.length()-R):0;let ip=null;if(ot>.3)ip=frnPen(oo,it,d.clone().multiplyScalar(R+y));if(ip==null)ip=itemPen(ik,d.clone().multiplyScalar(R+(y>-1e8?y:groundH(d))+.3));if(ip>pen)pen=ip;}
   if(pen>0)return pen;
   for(const[id,F]of LF){if(d.dot(F.c)<=.2)continue;const L=y<-1e8?lotLocal(F,d):lotAt(F,d,y);if(!L||Math.abs(L.X)>F.w*T/2+1||Math.abs(L.Z)>F.h*T/2+1)continue;const gi=L.X/T+F.w/2,gj=L.Z/T+F.h/2;
     /* storey measured from this lot's own floor (lots are sunk, so the planet's ground level means nothing here) */
@@ -5216,7 +5218,7 @@ function fpBlocked(d,y=-1e9){
     for(const[k,w]of Object.entries(state.walls)){if(w.lot!==id||w.bp||!hit(LY(w.lot,w.l),wallTop(w)))continue;const[ax,off]=wallLocal(w,gi,gj),t=Math.max(0,Math.min(1,ax));
       const dist=Math.hypot((ax-t)*wallLen(w),off)*T;if(dist>.32)continue;if(doorGap(k,ax,T*wallLen(w),.02))continue;return .33-dist;}
     {const sp=stairPen(F,id,gi,gj,ry);if(sp>0)return sp;}if(F.hs){const q=lvPen(F,gi,gj,ry);if(q>0)return q;}
-    const I=itemsNear('lot '+id,q=>q.lot===id,250);for(let n=0;n<I.k.length;n++){const ik=I.k[n],it=I.r[n];if(it.lot!==id||ik===fp?.sit?.key||it.bp||ITEM_BY[it.type]?.stairs||!hit(LY(it.lot,it.l),LY(it.lot,it.l)+1.5))continue;{const c=itemC(it);if(Math.hypot(gi-c[0],gj-c[1])*T>2.2+(it.sz>2?it.sz:0)+(it.len||0)*1.2+Math.abs(it.off||0)*1.2||state.items[ik]!==it)continue;if(it.hy>0&&hangBox(it).y0+it.hy>1.62)continue;/* hung over your head */}const ip=itemPen(ik,lp(F,gi,gj,LY(it.lot,it.l)+.3));if(ip>0)return ip;}}
+    const I=itemsNear('lot '+id,q=>q.lot===id,250);for(let n=0;n<I.k.length;n++){const ik=I.k[n],it=I.r[n];if(it.lot!==id||ik===fp?.sit?.key||it.bp||ITEM_BY[it.type]?.stairs)continue;const ib=LY(it.lot,it.l);if(!hit(ib,ib+3.3))continue;/* above the floor its real shape counts (13zy-stand-on) */const up=ry-ib>.3;if(!up&&!hit(ib,ib+1.5))continue;{const c=itemC(it);if(Math.hypot(gi-c[0],gj-c[1])*T>2.2+(it.sz>2?it.sz:0)+(it.len||0)*1.2+Math.abs(it.off||0)*1.2||state.items[ik]!==it)continue;if(it.hy>0&&(up||hangBox(it).y0+it.hy>1.62))continue;/* hung over your head */}let ip=null;if(up){const oo=objs.items.get(ik);if(oo)ip=frnPen(oo,it,lp(F,gi,gj,ry));if(ip==null&&!hit(ib,ib+1.5))continue;}if(ip==null)ip=itemPen(ik,lp(F,gi,gj,ib+.3));if(ip>0)return ip;}}
   return 0;}
 /* slide along the planet by a tangent vector (metres), unless that pushes you deeper into something */
 function fpNudge(v){const L=v.length();if(L<1e-6)return;const ax=new V3().crossVectors(fp.p,v).normalize(),q=new THREE.Quaternion().setFromAxisAngle(ax,L/R),np=fp.p.clone().applyQuaternion(q).normalize();
@@ -11435,7 +11437,7 @@ function boardHover(dt,gh,surf){const top=Math.max(fpGround(fp.p,fp.y,.6),gh),ba
   /* over an edge: he falls, he isn't pulled down */if(!BOARD.jv&&!(BOARD.jy>0)&&fp.y-base-BOARD.H>1.2){BOARD.jy=fp.y-base-BOARD.H;BOARD.jv=-.01;BOARD.dj=0;}
   if(BOARD.jv||BOARD.jy>0){BOARD.jv-=15*dt;if(BOARD.gl&&BOARD.jv<-BOARD.gl)BOARD.jv=-BOARD.gl;BOARD.jy+=BOARD.jv*dt;if(BOARD.jy<=0){BOARD.jy=0;BOARD.jv=0;BOARD.dj=0;try{noise(.12,500,.8,.05,'lowpass');}catch(e){}}}
   /* your head stops at a floor, a ceiling or a roof's boards, as when you jump on foot (05) */
-  if(BOARD.jy>0){const y=base+BOARD.H;for(const sf of[...lotSurfaces(fp.p),...fillSurfaces(fp.p,fp.y).map(h=>({h}))]){if(sf.stair)continue;const u=sf.u??sf.h-.06;if(u>fp.y+.6&&u<y+BOARD.jy+1.73){BOARD.jy=Math.max(0,Math.min(BOARD.jy,u-1.73-y));BOARD.jv=Math.min(0,BOARD.jv);}}}
+  if(BOARD.jy>0){const y=base+BOARD.H;for(const sf of[...lotSurfaces(fp.p),...fillSurfaces(fp.p,fp.y).map(h=>({h})),...skyHeads(fp.p)]){if(sf.stair)continue;const u=sf.u??sf.h-.06;if(u>fp.y+.6&&u<y+BOARD.jy+1.73){BOARD.jy=Math.max(0,Math.min(BOARD.jy,u-1.73-y));BOARD.jv=Math.min(0,BOARD.jv);}}}
   const want=base+BOARD.H+BOARD.jy;if(BOARD.jy>0){fp.y=want;fp.vy=0;fp.gnd=base+BOARD.H;fp.wr=null;fp.roll=null;return;}
   fp.y+=(want-fp.y)*Math.min(1,dt*12);fp.vy=0;fp.gnd=fp.y;fp.wr=null;fp.roll=null;}
 
@@ -23138,7 +23140,7 @@ var CVR={L:new Map(),job:null,t:0,sig:'',use:[]};
 /* one lot: for every third of a tile how high (over the lot) the topmost floor, ceiling or roof above the ground storey is; -99 none. kind 1 flat, 2 a roof */
 function*cvLot(id,F,roofs,ver){const W=F.w*3,H=F.h*3,top=new Float32Array(W*H).fill(-99),kd=new Uint8Array(W*H),mx=maxLv()+1;let any=false;
   for(let j=0;j<F.h;j++){for(let i=0;i<F.w;i++){let left=9;for(let l=mx;l>0&&left;l--){let f=state.floors[fk(id,i,j,l)]||null;const c=state.floors[fk(id,i,j,l-1)+'|c'];if(f&&(f.bp||overStairs(f)))f=null;const q=f||(c&&!c.bp&&!overStairs(c)?c:null);if(!q)continue;const hv=floorHalf(q);
-        for(let y=0;y<3;y++)for(let x=0;x<3;x++){const n=(j*3+y)*W+i*3+x;if(top[n]>-90||hv&&(hv.f?/* a curve: under cover if any of it is, or snow lay along the wall inside */![[.5,.5],[.05,.05],[.95,.05],[.05,.95],[.95,.95]].some(q=>hv.f((x+q[0])/3,(y+q[1])/3)):(hv.d===2?x>y:x+y<2)!==hv.top))continue;top[n]=LY(F,l)+.04;kd[n]=1;left--;any=true;}}}if(j%4===3)yield;}
+        for(let y=0;y<3;y++)for(let x=0;x<3;x++){const n=(j*3+y)*W+i*3+x;if(top[n]>-90||hv&&(hv.f?/* a curve: under cover if any of it is, or snow lay along the wall inside */![[.5,.5],[.05,.05],[.95,.05],[.05,.95],[.95,.95]].some(q=>hv.f((x+q[0])/3,(y+q[1])/3)):/* a diagonal: the thirds it runs through are under cover on both sides, or it would rain in along the wall */hv.d===2?x!==y&&x>y!==hv.top:x+y!==2&&x+y<2!==hv.top))continue;top[n]=LY(F,l)+.04;kd[n]=1;left--;any=true;}}}if(j%4===3)yield;}
   for(const r of roofs){const c0=itemC(r),d=roofDims(r),t=(r.rot||0)*Math.PI/2,cs=Math.cos(t),sn=Math.sin(t),b=lotY(r),rx=Math.hypot(d.W/2+d.ov,d.D/2+d.ov)/T*3;
     for(let q=Math.max(0,Math.floor(c0[1]*3-rx));q<Math.min(H,c0[1]*3+rx);q++)for(let a=Math.max(0,Math.floor(c0[0]*3-rx));a<Math.min(W,c0[0]*3+rx);a++){const u=((a+.5)/3-c0[0])*T,v=((q+.5)/3-c0[1])*T,h=roofAt(r,u*cs-v*sn,u*sn+v*cs);if(h==null)continue;const n=q*W+a;if(b+h+.05>top[n]){top[n]=b+h+.05;kd[n]=2;any=true;}}yield;}
   CVR.L.set(id,{F,W,H,top,kd,any,ver});}
@@ -23154,10 +23156,11 @@ function cvTick(){if(CVR.job){const t0=performance.now();let r;do r=CVR.job.next
 /* how far below the topmost roof or floor over it a place (world) is, metres; less than 0: under the open sky */
 function cvOver(w){for(const[id,F]of LF){const c=CVR.L.get(id);if(!c||!c.any||c.F!==F)continue;const q=_cvA.copy(w).addScaledVector(F.c,-(R-(F.s||0))),a=Math.floor(q.dot(F.ex)*1.5+c.W/2),b=Math.floor(q.dot(F.ez)*1.5+c.H/2);if(a<0||b<0||a>=c.W||b>=c.H)continue;const Y=q.dot(F.c),h=c.top[b*c.W+a];if(Y<-6)continue;return h>-90?h-Y:-9;}return-9;}
 var _cvA=new V3(),_cvB=new V3();
-/* the topmost thing in direction d: how high it is over the ball (radius R), and what: 0 ground, 1 water, 2 a roof or a floor */
+/* the topmost thing in direction d: how high it is over the ball (radius R), and what: 0 ground, 1 water, 2 a roof or a floor, 3 nothing lands here: a place under cover, close to a wall, where that line comes in under the edge of the roof (or a hand's width outside: the splash would show through the wall) */
 function skyTop(d){for(const[id,F]of LF){const c=CVR.L.get(id);if(!c||c.F!==F)continue;const m=d.dot(F.c);if(m<.6)continue;const g=lotPlaneAt(F,d,0);if(!g||g.gi<-1||g.gj<-1||g.gi>F.w+1||g.gj>F.h+1)continue;
     if(c.any){/* the line from the middle of the planet leans against the lot's upright: guess a height, look again where it meets that one */const at=h=>{const q=lotPlaneAt(F,d,h);if(!q)return-99;const a=Math.floor(q.gi*3),b=Math.floor(q.gj*3);return a<0||b<0||a>=c.W||b>=c.H?-99:c.top[b*c.W+a];};
-      for(let h=9;h>=0;h-=3){const t=at(h);if(t<-90)continue;const u=at(t);if(u>-90&&Math.abs(u-t)<.5)return[lotPlaneAt(F,d,u).h,2];}}
+      let mt=9;if(c.mt==null){for(let i=0;i<c.top.length;i++)if(c.top[i]>mt)mt=c.top[i];c.mt=mt;}for(let h=c.mt;h>=0;h-=h>3?3:h||1){const t=at(h);if(t<-90)continue;const u=at(t);if(u>-90&&Math.abs(u-t)<.5)return[lotPlaneAt(F,d,u).h,2];}
+      const y=groundH(d);for(let k=0;k<5;k++){const a=Math.floor(g.gi*3+(k===1?.45:k===2?-.45:0)),b=Math.floor(g.gj*3+(k===3?.45:k===4?-.45:0));if(a>=0&&b>=0&&a<c.W&&b<c.H&&c.top[b*c.W+a]>y+(F.s||0)+.3)return[y,3];}}
     if(g.gi>=0&&g.gj>=0&&g.gi<F.w&&g.gj<F.h){const w=poolTop(d);return w!=null?[w,1]:[groundH(d),0];}}
   const wd=waterDist(d,state.water);if(wd<0&&bedDepth(wd,d)>.36)return[-.35,1];return[groundH(d),0];}
 /* the same soft patches as snT in 00b: has the snow come (or gone) here? */
@@ -23239,8 +23242,8 @@ ${CVR_GLSL}vec3 wxAt(vec2 p,float h){float r=max(length(p),1e-4),a=r/uRr;return(
 const WX_SH={
 /* a drop on its way down: a stroke, bright where it's going, thin and blue behind */
 rain:[`uniform vec4 uHl;uniform float uWy;attribute vec4 aS;varying vec2 vQ;varying float vA;
-void main(){float fr=step(.66,fract(aS.w*7.31)),L=mix(uB.x,uB.y,fr),v=9.5+3.5*fract(aS.w*3.7);vec2 p=(fract(aS.xy-mix(uO.xy,uO.zw,fr)+.5)-.5)*L,s=uW/v;float h=uB.w+uB.z*fract(aS.z-uFl.x*v-uB.w/uB.z),l=mix(.40,.80,fr)*(.7+.6*fract(aS.w*31.7))*uSz;
- gl_Position=vec4(0.,0.,-2.,1.);vQ=position.xy;vA=0.;vec3 A=wxAt(p,h);if(cvAt(A).x>0.||length(A)<uWy||distance(A,uHl.xyz)<uHl.w)return;vec3 a=(viewMatrix*vec4(A,1.)).xyz,b=(viewMatrix*vec4(wxAt(p-s*l,h+l),1.)).xyz;float d=-.5*(a.z+b.z);if(d<.3||a.z>-.12||b.z>-.12)return;
+void main(){float fr=step(.66,fract(aS.w*7.31)),L=mix(uB.x,uB.y,fr),v=9.5+3.5*fract(aS.w*3.7);vec2 p=(fract(aS.xy-mix(uO.xy,uO.zw,fr)+.5)-.5)*L,s=uW/v;float h=uB.w+uB.z*fract(aS.z-uFl.x*v-uB.w/uB.z),l=mix(.40,.80,fr)*(.7+.6*fract(aS.w*31.7))*uSz;vec3 U=wxAt(p-s*l,h+l);
+ gl_Position=vec4(0.,0.,-2.,1.);vQ=position.xy;vA=0.;vec3 A=wxAt(p,h);if(cvAt(A).x>0./* nor one that leans in through a wall with the wind */||cvAt(U).x>0.||length(A)<uWy||distance(A,uHl.xyz)<uHl.w)return;vec3 a=(viewMatrix*vec4(A,1.)).xyz,b=(viewMatrix*vec4(U,1.)).xyz;float d=-.5*(a.z+b.z);if(d<.3||a.z>-.12||b.z>-.12)return;
  vec2 t=b.xy/-b.z-a.xy/-a.z,n=normalize(vec2(-t.y,t.x)+vec2(1e-6,0.));float w=max(mix(.0062,.0095,fr)*uSz,d*uPx*.8);vec3 q=mix(a,b,position.y);q.xy+=n*position.x*w*(1.-.65*position.y);
  vA=uAl*smoothstep(.4,1.4,d)*(1.-smoothstep(.34,.5,length(p)/L));gl_Position=projectionMatrix*vec4(q,1.);}`,
  `uniform vec3 uC1,uC2;varying vec2 vQ;varying float vA;void main(){float a=vA*(1.-smoothstep(.45,1.,abs(vQ.x)))*(1.-vQ.y*vQ.y)*smoothstep(0.,.04,vQ.y);if(a<.004)discard;gl_FragColor=vec4(mix(uC1,uC2,smoothstep(.0,.75,vQ.y)),a);}`],
@@ -23330,7 +23333,7 @@ function wxTick(dt,id){const t=orbNow(),W=WX;if(W.on!==id||W.t==null||Math.abs(t
 /* ---- drops landing: new places every frame, most of them where you look ---- */
 function wxSplash(dt,q,lit,build,zoom){const W=WX,o=W.M.splash,N=q.spl;if(W.rain<.02){if(o.visible&&(W.sp0=(W.sp0||0)+dt)>.7)o.visible=false;W.spd=0;return;}W.sp0=0;o.visible=true;const b=o.geometry,A=b.attributes.aP,K=b.attributes.aK,T=WXU.uT.value;b.instanceCount=N;o.material.uniforms.uAl.value=(build?.55:.85);o.material.uniforms.uC1.value.setRGB(.84,.93,1.).multiplyScalar(lit+.06);
   W.spd=Math.min(14,W.spd+dt*N/.46*Math.min(1,W.rain*1.2));let n=Math.floor(W.spd);W.spd-=n;n=Math.min(n,Math.ceil(N/16));const f=camera.getWorldDirection(_wxC),u=WXF.u;f.addScaledVector(u,-f.dot(u));if(f.lengthSq()>1e-4)f.normalize();
-  while(n-->0){const i=W.sp=(W.sp+1)%N,a=Math.random()*6.283,r=7.5*zoom*Math.sqrt(Math.random()),fw=build?0:4.6;const d=_wxB.copy(u).multiplyScalar(R).addScaledVector(WXF.e1,Math.cos(a)*r).addScaledVector(WXF.e2,Math.sin(a)*r).addScaledVector(f,fw).normalize(),h=skyTop(d);/* not in a cabin */{const c=WXU.uHl.value;if(c.w>0&&_wxE0.set(c.x,c.y,c.z).angleTo(d)*R<c.w+.3)continue;}
+  while(n-->0){const i=W.sp=(W.sp+1)%N,a=Math.random()*6.283,r=7.5*zoom*Math.sqrt(Math.random()),fw=build?0:4.6;const d=_wxB.copy(u).multiplyScalar(R).addScaledVector(WXF.e1,Math.cos(a)*r).addScaledVector(WXF.e2,Math.sin(a)*r).addScaledVector(f,fw).normalize(),h=skyTop(d);if(h[1]===3)continue;/* not in a cabin */{const c=WXU.uHl.value;if(c.w>0&&_wxE0.set(c.x,c.y,c.z).angleTo(d)*R<c.w+.3)continue;}
     A.setXYZW(i,d.x*(R+h[0]+.015),d.y*(R+h[0]+.015),d.z*(R+h[0]+.015),T+Math.random()*.03);K.setXYZW(i,(.062+.055*Math.random())*(h[1]===1?1.35:1),Math.random(),h[1],0);A.needsUpdate=K.needsUpdate=true;}}
 /* ---- low, grey clouds: they swell up one after the other as it gets overcast ---- */
 function wxClouds(T,q,build,lit){const W=WX,cnt=[0,0,0],ov=build?0:W.ov;if(ov<.03){for(const c of W.CI)c[0].visible=c[1].visible=false;return;}const up=WXF.u,ax=ssnAx(W.on),top=Math.min(1,W.rain*.9+W.snow*.35+Math.max(0,W.ov-.5)*.5);W.cm.color.setRGB(.93-.62*top,.95-.55*top,1.-.42*top);
@@ -74389,6 +74392,39 @@ SPC.tick=()=>{const v=orbView();if(intro&&(intro.menu||SPC.film>.99))SPC.off.cop
 SPC.now=()=>{if(!SPC.rt)strips(24);};
 try{renderer.domElement.addEventListener('webglcontextrestored',()=>{SPC.W=0;SPC.in=0;});}catch(e){}
 }
+/* ---------- on top of furniture ----------
+   Beds, tables, chests, sofas and everything else you've placed have the height you see: you can jump onto them, stand and walk on them, and jump over what's low.
+   Standing on the floor nothing changes: there the outline of the thing blocks (itemPen, 11). From .3 m above the thing's own floor its real shape counts instead:
+   frnGrid = a grid of 10 cm squares seen from above, for each the slices of 5 cm (up to 3.2 m) in which there's something, and how high exactly it goes in each. Measured once per kind, style and size, when first needed.
+   frnPen (fpBlocked, 11): how deep your body, from your feet + .12 to your head, is inside it. frnTop (updateCamera, 05): the highest place under your feet. The player only: animals and cars ask fpGround, which doesn't know furniture. */
+var FRN={M:new Map(),C:.1,S:.05,N:64};
+const _frnA=new V3(),_frnB=new V3(),_frnC=new V3(),_frnM=new THREE.Matrix4(),_frnI=new THREE.Matrix4(),_frnP=new V3();
+const frnOK=(o,it)=>!(HULL_NO.has(it.type)&&!o.userData.solid||HULL_R[it.type]||STAND[it.type]!=null||o.userData.posts||o.userData.zxHull||ITEM_BY[it.type]?.stairs||it.type==='roof'||it.type==='steps'||it.bp);
+const frnHome=()=>{const h=here();return h==='home'||h==='nhome';};
+function frnGrid(o,it){if(!frnOK(o,it))return null;const H=itemHull(o,it);if(!H||H.r<.1)return null;const U=o.userData;if(U.frnS===U.hullSig)return U.frn;U.frnS=U.hullSig;let G=FRN.M.get(U.hullSig);
+  if(G===undefined){G=null;const C=FRN.C,r=Math.min(3.2,H.r+.4),n=Math.ceil(r*2/C),k=n*n;const lo=new Uint32Array(k),hi=new Uint32Array(k),top=new Map(),inv=o.matrixWorld.clone().invert(),sub=(p,q,t,a,b)=>p+(q-p)*a+(t-p)*b;
+    const put=(x,y,z)=>{if(y<.02||y>=3.2)return;const a=Math.floor((x+r)/C),b=Math.floor((z+r)/C);if(a<0||b<0||a>=n||b>=n)return;const i=b*n+a,s=Math.floor(y/FRN.S);if(s<32)lo[i]|=1<<s;else hi[i]|=1<<s-32;const e=i*64+s,v=top.get(e);if(v===undefined||y>v)top.set(e,y);};
+    const ok=m=>{const x=Array.isArray(m)?m[0]:m;return x&&x.visible!==false&&x.colorWrite!==false&&x.blending!==THREE.AdditiveBlending&&!(x.transparent&&x.opacity<.35)&&x.side!==THREE.BackSide&&!(x.isShaderMaterial&&x.uniforms&&x.uniforms.uW);};
+    const go=(m,first)=>{if(!first&&!m.visible)return;if(m.isMesh&&m.geometry&&m.geometry.attributes.position&&!m.userData.ink&&!m.userData.fine&&!m.userData.soft&&ok(m.material)){const P=m.geometry.attributes.position,X=m.geometry.index,T3=(X?X.count:P.count)/3,N=m.isInstancedMesh?m.count:1,st=Math.max(1,Math.floor(T3*N/60000));
+        for(let q=0;q<N;q++){_frnM.multiplyMatrices(inv,m.matrixWorld);if(m.isInstancedMesh){m.getMatrixAt(q,_frnI);_frnM.multiply(_frnI);}
+          for(let i=0;i<T3;i+=st){const g=j=>X?X.getX(i*3+j):i*3+j;_frnA.fromBufferAttribute(P,g(0)).applyMatrix4(_frnM);_frnB.fromBufferAttribute(P,g(1)).applyMatrix4(_frnM);_frnC.fromBufferAttribute(P,g(2)).applyMatrix4(_frnM);
+            const l=Math.max(_frnA.distanceTo(_frnB),_frnB.distanceTo(_frnC),_frnC.distanceTo(_frnA)),d=Math.max(1,Math.min(80,Math.ceil(l/.045)));
+            for(let a=0;a<=d;a++)for(let b=0;a+b<=d;b++)put(sub(_frnA.x,_frnB.x,_frnC.x,a/d,b/d),sub(_frnA.y,_frnB.y,_frnC.y,a/d,b/d),sub(_frnA.z,_frnB.z,_frnC.z,a/d,b/d));}}}
+      for(const c of m.children)go(c);};
+    o.updateMatrixWorld(true);go(o,true);if(top.size)G={r,n,lo,hi,top};if(FRN.M.size>200)FRN.M.clear();FRN.M.set(U.hullSig,G);}
+  return U.frn=G;}
+/* p: your feet in the world, up .. = the thing's floor; null: it has no grid (then as before) */
+function frnPen(o,it,p){const G=frnGrid(o,it);if(!G)return null;const q=_frnP.copy(p).applyMatrix4(_frnM.copy(o.matrixWorld).invert());let m=0;const a=Math.max(0,Math.floor((q.y+.12)/FRN.S)),b=Math.min(63,Math.floor((q.y+1.6)/FRN.S));if(b<a)return 0;
+  let lo=0,hi=0;for(let s=a;s<=b;s++)if(s<32)lo|=1<<s;else hi|=1<<s-32;const C=FRN.C,x=q.x+G.r,z=q.z+G.r,rb=.2;
+  for(let j=Math.max(0,Math.floor((z-rb)/C));j<=Math.min(G.n-1,Math.floor((z+rb)/C));j++)for(let i=Math.max(0,Math.floor((x-rb)/C));i<=Math.min(G.n-1,Math.floor((x+rb)/C));i++){const k=j*G.n+i;if(!(G.lo[k]&lo)&&!(G.hi[k]&hi))continue;const d=Math.hypot((i+.5)*C-x,(j+.5)*C-z);if(d<rb)m=Math.max(m,.205-d);}return m;}
+/* the top of whatever furniture is under your feet, as high as groundH counts, no higher than y + tol; -1e9: none */
+function frnTop(d,y,tol){if(!fp||fp.sit||fp.hs||!frnHome())return-1e9;const P=d.clone().multiplyScalar(R+y);let best=-1e9;
+  const one=(k,it,far)=>{if(it.bp||it.hy>0||ITEM_BY[it.type]?.ceil||state.items[k]!==it)return;const o=objs.items.get(k);if(!o||!o.parent||o.position.distanceToSquared(P)>far*far)return;const s=o.position.length()-R;if(y-s<.25||y-s>4.5)return;o.updateMatrixWorld(true);const G=frnGrid(o,it);if(!G)return;
+    const q=_frnP.copy(P).applyMatrix4(_frnM.copy(o.matrixWorld).invert()),C=FRN.C,x=Math.floor((q.x+G.r)/C),z=Math.floor((q.z+G.r)/C);if(x<0||z<0||x>=G.n||z>=G.n)return;let t=-1;const L=q.y+tol;
+    for(const[i,j]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const a=x+i,b=z+j;if(a<0||b<0||a>=G.n||b>=G.n)continue;const n=b*G.n+a;for(let u=Math.min(63,Math.floor(L/FRN.S));u>=0;u--){if(!(u<32?G.lo[n]>>>u&1:G.hi[n]>>>u-32&1))continue;const h=G.top.get(n*64+u);if(h<=L){t=Math.max(t,h);break;}}if(!i&&!j&&t>0)break;/* the edge carries you too, a hand wide */}
+    if(t>.12)best=Math.max(best,y+(t-q.y)*o.scale.y);};
+  for(const[id,F]of LF){if(!insideLot(F,d,.3))continue;const I=itemsNear('lot '+id,q=>q.lot===id,250);for(let n=0;n<I.k.length;n++)one(I.k[n],I.r[n],5.5);}
+  const O=itemsNear('out',isOut,250);for(let n=0;n<O.k.length;n++){const it=O.r[n];if(!it.lot&&it.p&&it.p[0]*d.x+it.p[1]*d.y+it.p[2]*d.z>.9)one(O.k[n],it,5.5);}return best;}
 /* ---------- how tall a storey is, chosen on its wall ----------
    Select a wall, Customize on: the row "Floor height" in the wall's panel (walPan, 12wa2) makes that whole storey of the lot 3 (the default), 4 or 5 m tall: every full wall of it, and everything above it goes up or down along.
    Kept in the lot: fh = {storey: index into STH} (04: SH, LY, lvOf, UPH). Free, like the walls.

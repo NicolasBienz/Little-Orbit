@@ -44,7 +44,9 @@ function rebuildSky(){skyG.clear();skyPaths.clear();if(!state)return;state.bridg
   for(const[id,b]of Object.entries(state.bridges)){const P=skyPath(b.a,b.b);if(!P)continue;skyPaths.set(id,P);const g=skyGeo(P,b.style);g.traverse(o=>{o.userData.kind='bridges';o.userData.key=id;});skyG.add(g);}}
 function skySurface(d,y,tol){let h=-1e9;for(const P of skyPaths.values()){const q=skyNear(P,d);if(q&&q.lat<=SKY_W/2-.02&&q.out<.2&&q.h<=y+tol&&q.h>h)h=q.h;}return h;}
 function onSkyDeck(d,y){for(const P of skyPaths.values()){const q=skyNear(P,d);if(q&&q.out<=0&&q.lat<=SKY_W/2&&Math.abs(y-q.h)<.6)return true;}return false;}
-function skyPen(d,y){for(const P of skyPaths.values()){const q=skyNear(P,d);if(!q||q.out>0.01||Math.abs(y-q.h)>.6)continue;const e=SKY_W/2-.12;if(q.lat>e&&q.lat<SKY_W/2+.5)return q.lat-e+.01;}return 0;}
+/* the undersides of the bridges over you: your head stops there */
+function skyHeads(d){const L=[];for(const P of skyPaths.values()){const q=skyNear(P,d);if(q&&q.out<=.1&&q.lat<=SKY_W/2+.12)L.push({h:q.h,u:q.h-.2});}return L;}
+function skyPen(d,y){for(const P of skyPaths.values()){const q=skyNear(P,d);if(!q||q.out>0.01)continue;/* the deck beside your body: you can't get in from the side */{const u=q.h-.2-y;if(u>.45&&u<1.70&&q.lat<SKY_W/2+.2)return SKY_W/2+.21-q.lat;}if(Math.abs(y-q.h)>.6)continue;const e=SKY_W/2-.12;if(q.lat>e&&q.lat<SKY_W/2+.5)return q.lat-e+.01;}return 0;}
 /* raycast doors on any level (so you can link a ground floor door to an upper one) */
 function pickDoorAny(){for(const h of ray.intersectObjects(groups.walls.children,true)){let a=h.object,vis=true;for(let x=a;x;x=x.parent)if(!x.visible)vis=false;if(!vis)continue;while(a&&!a.userData.kind)a=a.parent;if(a?.userData.kind==='doors')return a.userData.key;if(a?.userData.kind==='walls')return null;}return null;}
 
