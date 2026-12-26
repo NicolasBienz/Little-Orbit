@@ -108,7 +108,7 @@ function fpBlocked(d,y=-1e9){
   const O=itemsNear('out',isOut,250);for(let n=0;n<O.k.length;n++){const ik=O.k[n],it=O.r[n];if(it.lot||it.bp)continue;if(MW.on&&(it.y!=null?Math.abs(it.y-y)>3:MW.inT&&y<-6))continue;/* above or below you, in the mine */
     /* things in the open block by their real outline too (12 m round them is as far as it's worth looking) */
     /* how high it is comes last: that asks for the ground under it */if(Math.abs(it.p[0]*d.x+it.p[1]*d.y+it.p[2]*d.z)<.2)continue;const dx=it.p[0]-d.x,dy=it.p[1]-d.y,dz=it.p[2]-d.z,dd=Math.sqrt(dx*dx+dy*dy+dz*dz)*R;if(dd>4.5+(it.sz>2?it.sz:0)+(it.len||0)+Math.abs(it.off||0)||ik===fp?.sit?.key||state.items[ik]!==it||y>=itemTop(it)-.3)continue;
-    const oo=objs.items.get(ik),ot=y>-1e8&&oo&&frnHome()?y-(oo.position.length()-R):0;let ip=null;if(ot>.19)ip=frnPen(oo,it,d.clone().multiplyScalar(R+y));if(ip==null)ip=itemPen(ik,d.clone().multiplyScalar(R+(y>-1e8?y:groundH(d))+.3));if(ip>pen)pen=ip;}
+    const oo=objs.items.get(ik),ot=y>-1e8&&oo?y-(oo.position.length()-R):0;let ip=null;if(ot>.19&&frnOut(oo,it))ip=frnPen(oo,it,d.clone().multiplyScalar(R+y));if(ip==null)ip=itemPen(ik,d.clone().multiplyScalar(R+(y>-1e8?y:groundH(d))+.3));if(ip>pen)pen=ip;}
   if(pen>0)return pen;
   for(const[id,F]of LF){if(d.dot(F.c)<=.2)continue;const L=y<-1e8?lotLocal(F,d):lotAt(F,d,y);if(!L||Math.abs(L.X)>F.w*T/2+1||Math.abs(L.Z)>F.h*T/2+1)continue;const gi=L.X/T+F.w/2,gj=L.Z/T+F.h/2;
     /* storey measured from this lot's own floor (lots are sunk, so the planet's ground level means nothing here) */
