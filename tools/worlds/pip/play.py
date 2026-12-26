@@ -40,7 +40,7 @@ while True:
         elif k=='bu':M.up()
         elif k=='wheel':M.wheel(0,a[1])
         elif k=='css':
-            b=G.query_selector(a[1]);q=b and b.bounding_box()
+            b=G.query_selector(a[1]);b and b.scroll_into_view_if_needed(timeout=3000);q=b and b.bounding_box()
             if not q:say('NO BUTTON '+a[1]);continue
             x,y=q['x']+q['width']/2,q['y']+q['height']/2;hit=G.evaluate('([s,x,y])=>{const e=document.querySelector(s),h=document.elementFromPoint(x,y);return e===h||e.contains(h)}',[a[1],x,y])
             if not hit:say('COVERED '+a[1])
