@@ -79,13 +79,13 @@ function sjLooseTick(dt){if(!SJ.lm||!BOSS.g)return;for(const g of SJ.lm){const D
     if(D.y<fl){D.y=fl;if(D.vy<-1.2){D.vy*=-.55;D.hit=1;}else D.vy=0;D.vx*=.62;D.vz*=.62;D.w*=.6;}
     D.ro+=D.w*dt;D.hit=Math.max(0,(D.hit||0)-dt*5);bhP(D.x,D.y,D.z,g.position);g.quaternion.setFromUnitVectors(LA.Y,p.set(g.position.x,g.position.y+R,g.position.z).normalize());g.rotateY(D.ph);g.rotateZ(1.45+D.ro);const k=(1-dvS(2.6,3.1,D.t))*LITTLE.S;g.scale.setScalar(Math.max(.001,k));SJ.lx.uSpL.value=.10+.05*Math.sin(D.t*30)*Math.exp(-D.t*2);if(D.t>3.1)g.visible=false;}}
 /* ---- through his own eyes: both gloves are thrown up into the picture, a kick in the view, the floor drops away; a dip when he lands ---- */
-function sjGloves(){if(SJ.gl||!INVH.geo.open)return SJ.gl;const white=drawnMat('#fffdf3',.14),ink=penMat(.0055),hv=drawnMat(fpArmCol()),hi=penMat(.0050),q=INVH_POSE.open;SJ.hv=hv;
+function sjGloves(){if(SJ.gl||!INVH.geo.open)return SJ.gl;const white=drawnMat('#fffdf3',.14),ink=penMat(.0055),hv=drawnMat(fpArmRgb()),hi=penMat(.0050),q=INVH_POSE.open;SJ.hv=hv;
   return SJ.gl=[0,1].map(i=>{const G=new THREE.Group(),A=new THREE.Group(),M=new THREE.Group();G.userData.fpHand=1;M.rotation.y=Math.PI;A.rotation.order='ZXY';A.rotation.set(q.p*D2R,0,q.r*D2R);M.add(new THREE.Mesh(INVH.geo.open,ink),new THREE.Mesh(INVH.geo.open,white));A.add(M);const H=new THREE.Group();H.scale.x=i?-1:1;H.add(A);G.add(H);
     const arm=new THREE.Mesh(invhHose(),hv),ak=new THREE.Mesh(arm.geometry,hi);arm.add(ak);const g=new THREE.Group();g.userData.fpHand=1;g.add(G,arm);g.traverse(o=>o.frustumCulled=false);g.visible=false;vmCam.add(g);return{g,G,arm};});}
 const _sj=[...Array(5)].map(()=>new THREE.Vector3());
 /* how far the gloves are in the picture (0..1), and how far what he holds drops out of it meanwhile */
 function sjFp(){const S=SJ;if(!fp||fp.tp||S.m!=='up'||BOSS.grab)return 0;const w=typeof invhHeld==='function'&&S.sw;return w?0:dvS(0,.10,S.t)*(1-dvS(.42,.62,S.t));}
-function sjGloveTick(){const L=SJ.gl;if(!L)return;const k=sjFp(),S=SJ,t=S.t;L.forEach((h,i)=>{h.g.visible=k>.01;if(!h.g.visible)return;if(SJ.hv)SJ.hv.uniforms.uCol.value.set(fpArmCol());const s=i?-1:1,[p,w,b,c,e]=_sj,wv=Math.sin(t*30+i*1.7);
+function sjGloveTick(){const L=SJ.gl;if(!L)return;const k=sjFp(),S=SJ,t=S.t;L.forEach((h,i)=>{h.g.visible=k>.01;if(!h.g.visible)return;if(SJ.hv)SJ.hv.uniforms.uCol.value.copy(fpArmRgb());const s=i?-1:1,[p,w,b,c,e]=_sj,wv=Math.sin(t*30+i*1.7);
     p.set(s*(.23+.03*wv*k),-.52+.60*k+.03*Math.sin(t*24+i*2),-.50+.05*(1-k));const z=1.0+.10*(1-dvS(.05,.2,t)),wd=.92/Math.sqrt(z);h.G.position.copy(p);h.G.scale.set(wd,.92*z,wd);const a=-s*(.16+.14*wv);h.G.rotation.z=a;
     const W=INVH.wrist.open||(sjWrist());w.set(W.x*s*wd,W.y*.92*z,W.z*wd).applyAxisAngle(LA.Z,a).add(p);e.set(s*.24,-.62,-.36);const l=w.distanceTo(e);b.copy(w).add(c.set(Math.sin(a),-Math.cos(a),0).multiplyScalar(l*.35));c.copy(e);c.y+=l*.3;w.addScaledVector(_sj[4].clone().sub(w).normalize(),.012);w.z-=.012;invhHoseSet(h.arm.geometry,w,b,c,e,.034,.046);});}
 /* the cuff's middle, as 12z4 works it out (its own canvas may not be there yet) */

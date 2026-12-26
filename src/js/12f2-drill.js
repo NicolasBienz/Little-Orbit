@@ -36,7 +36,7 @@ function drillVM(){if(DRILL.vm)return DRILL.vm;if(!DRILL.fist||typeof uvFist!=='
   const R=uvFist(),L=uvFist();L.scale.z=-1;g.add(R,L);const arm=[0,1].map(()=>{const a=new THREE.Mesh(new THREE.BufferGeometry(),ARM_M),k=new THREE.Mesh(a.geometry,INK_ARM);a.add(k);g.add(a);return a;});
   Object.assign(g.userData,{d,b,R,L,arm});for(const h of[R,L,...arm])h.traverse(o=>{o.userData.fpHand=true;});g.traverse(o=>{o.frustumCulled=false;});g.visible=false;vmCam.add(g);return g;}
 var DVM={s:.46,e:0,sx:0,sv:0,tl:.80,q:new THREE.Quaternion()};
-function drillVMPose(g,dt,K){const D=g.userData,t=performance.now()/1000,mv=fp&&(keys.has('KeyW')||keys.has('KeyS')||keys.has('KeyA')||keys.has('KeyD'))&&!K.ride?1:0,X=DVM;ARM_M.uniforms.uCol.value.set(fpArmCol());
+function drillVMPose(g,dt,K){const D=g.userData,t=performance.now()/1000,mv=fp&&(keys.has('KeyW')||keys.has('KeyS')||keys.has('KeyA')||keys.has('KeyD'))&&!K.ride?1:0,X=DVM;ARM_M.uniforms.uCol.value.copy(fpArmRgb());
   /* a spring for the recoil: each blow kicks it, and when it's over it rocks back to rest */
   if(K.n>=0&&K.n!==X.n)X.sv+=1.5+.7*Math.random();X.n=K.n;X.sv+=(-190*X.sx-13*X.sv)*dt;X.sx+=X.sv*dt;
   const r=K.ride,on=K.on,j=on*.0055,rj=()=>(Math.random()-.5)*2,put=.0016*Math.sin(t*38)*(1-on),wk=Math.sin(t*9)*mv,lift=K.b*on*.050;

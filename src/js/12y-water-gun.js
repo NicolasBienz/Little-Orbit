@@ -51,7 +51,7 @@ function wgAway(){WGUN.up=WGUN.q=WGUN.hold=false;}
 /* using something puts it away (doors: toggleDoor, 11; panels and the rocket: wgStay). A right click on nothing doesn't */
 addEventListener('keydown',e=>{if(e.code==='Use'&&fp&&WGUN.up&&$('bpTip').classList.contains('on'))wgAway();},true);
 function wgStay(){return wgCanShoot()&&WGUN.slot===profile.hotSel&&!heldItem()&&!document.body.classList.contains('invopen')&&!mousePanel()&&!fp.swim===!WGUN.wet;}
-function wgPose(e,s){const V=WGUN.vm,A=WGUN_AT,S=wgShot(s),t=performance.now()/1000,W=WGUN.walk||0,ph=WGUN.step||0,bob=Math.sin(t*2.1)*.0035+Math.abs(Math.sin(ph))*.011*W;ARM_M.uniforms.uCol.value.set(fpArmCol());
+function wgPose(e,s){const V=WGUN.vm,A=WGUN_AT,S=wgShot(s),t=performance.now()/1000,W=WGUN.walk||0,ph=WGUN.step||0,bob=Math.sin(t*2.1)*.0035+Math.abs(Math.sin(ph))*.011*W;ARM_M.uniforms.uCol.value.copy(fpArmRgb());
   const b=e<1?1+2.2*Math.pow(e-1,3)+1.2*Math.pow(e-1,2):1;   /* up with a little overshoot */
   V.position.set(A.p[0]+.03*(1-b)+Math.sin(ph)*.007*W,A.p[1]-.40*(1-b)+bob+S.rise,A.p[2]+.05*(1-b)+S.back);V.rotation.set(-.7*(1-b)+Math.sin(t*2.1-.7)*.010,Math.sin(t*1.3)*.008,Math.sin(ph)*.018*W);
   /* the shot: the finger is thrown up and back, squashed along its length, and springs past its rest before it settles */

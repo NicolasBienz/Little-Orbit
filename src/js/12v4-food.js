@@ -173,7 +173,7 @@ function plateVMSet(){if(PVM.g)return true;if(!DRILL.fist||typeof drawnMat!=='fu
   PVM.P=new THREE.Group();PVM.P.userData.vmThing=1;/* (12z4) */g.add(PVM.P);g.traverse(o=>{o.frustumCulled=false;o.userData.fpHand=true;});g.visible=false;vmCam.add(g);return true;}
 const _pvB=(x,y)=>{x.normalize();y.addScaledVector(x,-y.dot(x)).normalize();return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,new V3().crossVectors(x,y)));};
 function plateVM(dt,held){const X=VIT.use,eat=X&&PLATES[X.k]?X:null,ok=!!fp&&!fp.tp&&!fp.inRocket&&!flight&&!scope&&!fp.dive&&!fp.hs&&!VIT.down&&!fp.swim,k=eat?eat.k:held&&PLATES[held]?held:null;if(!PVM.g&&!k||!plateVMSet())return;
-  PVM.e+=((ok&&k?1:0)-PVM.e)*Math.min(1,dt*(k?11:14));if(k)PVM.k=k;const g=PVM.g;g.visible=ok&&PVM.e>.02&&!!PVM.k;if(!g.visible)return;ARM_M.uniforms.uCol.value.set(fpArmCol());
+  PVM.e+=((ok&&k?1:0)-PVM.e)*Math.min(1,dt*(k?11:14));if(k)PVM.k=k;const g=PVM.g;g.visible=ok&&PVM.e>.02&&!!PVM.k;if(!g.visible)return;ARM_M.uniforms.uCol.value.copy(fpArmRgb());
   const o=PVM.set[PVM.k]||(PVM.set[PVM.k]=plateMake(PVM.k));if(o&&!o.parent)PVM.P.add(o);for(const q in PVM.set)if(PVM.set[q])PVM.set[q].visible=q===PVM.k;
   const a=eat?plateAt(eat.t):{e:0,nod:0,left:1},t=performance.now()/1000,go=keys.has('KeyW')||keys.has('KeyS')||keys.has('KeyA')||keys.has('KeyD')?1:0;if(o)plateLeft(o,a.left);
   const P=PVM.P;P.position.set(0,-.232+.004*Math.sin(t*2.2)+.009*go*Math.sin(t*9)-.30*(1-PVM.e)+.095*a.e+.02*a.nod,-.52+.10*a.e+.03*a.nod);P.rotation.set(.40+.30*a.e,.0,.012*go*Math.sin(t*4.5));P.scale.setScalar(.135);P.updateMatrix();

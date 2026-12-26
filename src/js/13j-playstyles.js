@@ -23,7 +23,7 @@ loadModel('glove_point','glove_point.json',sc=>{const g=invhGeo(sc);if(!g)return
 function psHandMake(){if(PSC.hand)return PSC.hand;if(!PSG.geo||typeof drawnMat!=='function')return null;
   const root=new THREE.Group(),G=new THREE.Group();root.add(G);
   G.add(new THREE.Mesh(PSG.geo,penMat(.0055)),new THREE.Mesh(PSG.geo,drawnMat('#fffdf3',.14)));
-  const armM=drawnMat(fpArmCol()),arm=new THREE.Mesh(new THREE.BufferGeometry(),armM),ak=new THREE.Mesh(arm.geometry,penMat(.0028));arm.add(ak);root.add(arm);
+  const armM=drawnMat(fpArmRgb()),arm=new THREE.Mesh(new THREE.BufferGeometry(),armM),ak=new THREE.Mesh(arm.geometry,penMat(.0028));arm.add(ak);root.add(arm);
   root.traverse(o=>{o.frustumCulled=false;o.raycast=()=>{};});return PSC.hand={root,G,arm,armM};}
 const PS_HS=.27;/* the glove's size in the rocket's model units: the screen is .2 wide */
 /* the hand with its fingertip at tip (model units), pointing along F, thumb toward U; the arm runs back to the shoulder */
@@ -83,7 +83,7 @@ function psGoInside(){const P=PSC,I=intro,m=P.mdl;P.inside=true;P.ti=P.t;
   /* how far to lean in so the screen nearly fills the view */
   P.leanMax=Math.max(0,1-(CK_SW/(2*Math.tan(camera.fov*Math.PI/360)))/dS.length());
   P.page='off';P.dirty=true;
-  const H=psHandMake();if(H){RI.mroot.add(H.root);H.root.visible=false;H.armM.uniforms.uCol.value.set(fpArmCol());}
+  const H=psHandMake();if(H){RI.mroot.add(H.root);H.root.visible=false;H.armM.uniforms.uCol.value.copy(fpArmRgb());}
   /* your right shoulder and where the hand waits, out of sight: to the right of and below your eyes as you face the screen */
   const fw=new V3(dS.x,0,dS.z).normalize();P.rt=new V3().crossVectors(fw,new V3(0,1,0)).normalize();
   P.shoulder=CK_EYE.clone().addScaledVector(P.rt,.1).add(new V3(0,-.2,0)).addScaledVector(fw,-.05);P.rest=CK_EYE.clone().addScaledVector(P.rt,.06).add(new V3(0,-.27,0)).addScaledVector(fw,.08);

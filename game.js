@@ -6580,7 +6580,7 @@ function drillVM(){if(DRILL.vm)return DRILL.vm;if(!DRILL.fist||typeof uvFist!=='
   const R=uvFist(),L=uvFist();L.scale.z=-1;g.add(R,L);const arm=[0,1].map(()=>{const a=new THREE.Mesh(new THREE.BufferGeometry(),ARM_M),k=new THREE.Mesh(a.geometry,INK_ARM);a.add(k);g.add(a);return a;});
   Object.assign(g.userData,{d,b,R,L,arm});for(const h of[R,L,...arm])h.traverse(o=>{o.userData.fpHand=true;});g.traverse(o=>{o.frustumCulled=false;});g.visible=false;vmCam.add(g);return g;}
 var DVM={s:.46,e:0,sx:0,sv:0,tl:.80,q:new THREE.Quaternion()};
-function drillVMPose(g,dt,K){const D=g.userData,t=performance.now()/1000,mv=fp&&(keys.has('KeyW')||keys.has('KeyS')||keys.has('KeyA')||keys.has('KeyD'))&&!K.ride?1:0,X=DVM;ARM_M.uniforms.uCol.value.set(fpArmCol());
+function drillVMPose(g,dt,K){const D=g.userData,t=performance.now()/1000,mv=fp&&(keys.has('KeyW')||keys.has('KeyS')||keys.has('KeyA')||keys.has('KeyD'))&&!K.ride?1:0,X=DVM;ARM_M.uniforms.uCol.value.copy(fpArmRgb());
   /* a spring for the recoil: each blow kicks it, and when it's over it rocks back to rest */
   if(K.n>=0&&K.n!==X.n)X.sv+=1.5+.7*Math.random();X.n=K.n;X.sv+=(-190*X.sx-13*X.sv)*dt;X.sx+=X.sv*dt;
   const r=K.ride,on=K.on,j=on*.0055,rj=()=>(Math.random()-.5)*2,put=.0016*Math.sin(t*38)*(1-on),wk=Math.sin(t*9)*mv,lift=K.b*on*.050;
@@ -7966,7 +7966,7 @@ function fpArmsTick(held){
   const vm=held==='axe'&&typeof AXE!=='undefined'?AXE.vm:held==='pickaxe'&&typeof PICK!=='undefined'?PICK.vm:swtHand(held);
   const h=vm&&vm.visible&&vm.children[0]&&vm.children[0].children.find(c=>c.userData.fpHand);
   if(!FPA.arms.length)for(let i=0;i<2;i++){const a=new THREE.Mesh(invhHose(),ARM_M),k=new THREE.Mesh(a.geometry,INK_ARM);a.add(k);a.frustumCulled=k.frustumCulled=false;a.visible=false;vmCam.add(a);FPA.arms.push(a);}
-  if(h&&typeof fpArmCol==='function')ARM_M.uniforms.uCol.value.set(fpArmCol());
+  if(h&&typeof fpArmCol==='function')ARM_M.uniforms.uCol.value.copy(fpArmRgb());
   FPA.arms.forEach((a,i)=>{a.visible=!!h;if(!h)return;
     h.updateWorldMatrix(true,false);const w=UH_WRIST[i].clone().applyMatrix4(h.userData.local);h.localToWorld(w);vmCam.worldToLocal(w);
     /* one soft curve: out of the glove the way the forearm points (the model's own "down"), then easing to the shoulder below the
@@ -10834,7 +10834,7 @@ function uvSetup(){if(UVM.g)return true;if(!DRILL.fist||typeof drawnMat!=='funct
 /* a hose from a fist's wrist back to a shoulder off the screen */
 function uvArm(i,H,sh,str,arms=UVM.arm){const a=arms[i],w=new V3(H.userData.x0+.012,.0,0).applyMatrix4(H.matrix),d=new V3(-1,0,0).applyQuaternion(H.quaternion),L=w.distanceTo(sh)*.4,g=new THREE.TubeGeometry(str?new THREE.LineCurve3(w,sh):new THREE.CubicBezierCurve3(w,w.clone().addScaledVector(d,L),sh.clone().addScaledVector(d,-L*.3),sh),16,.033,12,false);if(!a.geometry.attributes.position){a.geometry.dispose();a.geometry=g;a.children[0].geometry=g;}else{for(const n of['position','normal']){a.geometry.attributes[n].array.set(g.attributes[n].array);a.geometry.attributes[n].needsUpdate=true;}g.dispose();}}
 const _uvE=(x,y,z)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z,'YXZ'));
-function useVMTick(dt,held){const X=VIT.use,ok=!!fp&&!fp.tp&&!fp.inRocket&&!flight&&!scope&&!fp.dive&&!fp.hs&&!VIT.down;const k=X?X.k:held&&(USE[held]||held==='starmetal')?held:null;if(!UVM.g&&!k)return;if(!uvSetup())return;const g=UVM.g;const want=ok&&k;UVM.e+=((want?1:0)-UVM.e)*Math.min(1,dt*(want?12:14));if(k&&ok)UVM.k=k;g.visible=ok&&UVM.e>.02&&!!UVM.k;if(!g.visible)return;ARM_M.uniforms.uCol.value.set(fpArmCol());
+function useVMTick(dt,held){const X=VIT.use,ok=!!fp&&!fp.tp&&!fp.inRocket&&!flight&&!scope&&!fp.dive&&!fp.hs&&!VIT.down;const k=X?X.k:held&&(USE[held]||held==='starmetal')?held:null;if(!UVM.g&&!k)return;if(!uvSetup())return;const g=UVM.g;const want=ok&&k;UVM.e+=((want?1:0)-UVM.e)*Math.min(1,dt*(want?12:14));if(k&&ok)UVM.k=k;g.visible=ok&&UVM.e>.02&&!!UVM.k;if(!g.visible)return;ARM_M.uniforms.uCol.value.copy(fpArmRgb());
   const K=UVM.k,t=X?X.t:0,sm=(a,b,x)=>{const q=Math.max(0,Math.min(1,(x-a)/(b-a)));return q*q*(3-2*q);},T0=performance.now()/1000,bob=.004*Math.sin(T0*2.3),sp=fp&&(keys.has('KeyW')||keys.has('KeyS')||keys.has('KeyA')||keys.has('KeyD'))?1:0,wk=.008*sp*Math.sin(T0*9),R0=UVM.R,L0=UVM.L;for(const q in UVM.it)UVM.it[q].visible=q===K&&(q!=='bandage'||true);UVM.coil.visible=K==='bandage';UVM.strip.visible=false;L0.visible=UVM.arm[1].visible=K==='bandage';R0.visible=UVM.arm[0].visible=K!=='bandage'||!!X;
   /* resting at the lower right, the thing upright in his fist; the wrist to the right and down */const rest={p:new V3(.215,-.205+bob+wk-.32*(1-UVM.e),-.47),q:_uvE(.10,2.45,.10)};let p=rest.p.clone(),q=rest.q.clone(),it=UVM.it[K].userData;if(it.cork)it.cork.visible=!X;if(it.plunger)it.plunger.position.y=.09;UVM.it[K].position.set(0,K==='bandage'?.0:.035,0);UVM.it[K].rotation.set(0,-2.45,0);
   if(X&&(K==='potion'||K==='vigor'||K!=='adrenaline'&&K!=='bandage'&&K!=='starmetal')){/* up to his mouth, tipped right back, three gulps */const e=sm(0,.26,t)*(1-sm(X.dur-.24,X.dur,t)),tip=sm(.16,.44,t)*(1-sm(X.dur-.30,X.dur-.05,t)),gl=.010*Math.sin(t*24)*tip;p.lerp(new V3(.075,-.060+gl,-.33),e);q.slerp(_uvE(0,2.7,0),e);q.premultiply(new THREE.Quaternion().setFromAxisAngle(new V3(1,0,0),2.05*tip));}
@@ -11768,7 +11768,7 @@ function plateVMSet(){if(PVM.g)return true;if(!DRILL.fist||typeof drawnMat!=='fu
   PVM.P=new THREE.Group();PVM.P.userData.vmThing=1;/* (12z4) */g.add(PVM.P);g.traverse(o=>{o.frustumCulled=false;o.userData.fpHand=true;});g.visible=false;vmCam.add(g);return true;}
 const _pvB=(x,y)=>{x.normalize();y.addScaledVector(x,-y.dot(x)).normalize();return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,new V3().crossVectors(x,y)));};
 function plateVM(dt,held){const X=VIT.use,eat=X&&PLATES[X.k]?X:null,ok=!!fp&&!fp.tp&&!fp.inRocket&&!flight&&!scope&&!fp.dive&&!fp.hs&&!VIT.down&&!fp.swim,k=eat?eat.k:held&&PLATES[held]?held:null;if(!PVM.g&&!k||!plateVMSet())return;
-  PVM.e+=((ok&&k?1:0)-PVM.e)*Math.min(1,dt*(k?11:14));if(k)PVM.k=k;const g=PVM.g;g.visible=ok&&PVM.e>.02&&!!PVM.k;if(!g.visible)return;ARM_M.uniforms.uCol.value.set(fpArmCol());
+  PVM.e+=((ok&&k?1:0)-PVM.e)*Math.min(1,dt*(k?11:14));if(k)PVM.k=k;const g=PVM.g;g.visible=ok&&PVM.e>.02&&!!PVM.k;if(!g.visible)return;ARM_M.uniforms.uCol.value.copy(fpArmRgb());
   const o=PVM.set[PVM.k]||(PVM.set[PVM.k]=plateMake(PVM.k));if(o&&!o.parent)PVM.P.add(o);for(const q in PVM.set)if(PVM.set[q])PVM.set[q].visible=q===PVM.k;
   const a=eat?plateAt(eat.t):{e:0,nod:0,left:1},t=performance.now()/1000,go=keys.has('KeyW')||keys.has('KeyS')||keys.has('KeyA')||keys.has('KeyD')?1:0;if(o)plateLeft(o,a.left);
   const P=PVM.P;P.position.set(0,-.232+.004*Math.sin(t*2.2)+.009*go*Math.sin(t*9)-.30*(1-PVM.e)+.095*a.e+.02*a.nod,-.52+.10*a.e+.03*a.nod);P.rotation.set(.40+.30*a.e,.0,.012*go*Math.sin(t*4.5));P.scale.setScalar(.135);P.updateMatrix();
@@ -17610,7 +17610,7 @@ function wgAway(){WGUN.up=WGUN.q=WGUN.hold=false;}
 /* using something puts it away (doors: toggleDoor, 11; panels and the rocket: wgStay). A right click on nothing doesn't */
 addEventListener('keydown',e=>{if(e.code==='Use'&&fp&&WGUN.up&&$('bpTip').classList.contains('on'))wgAway();},true);
 function wgStay(){return wgCanShoot()&&WGUN.slot===profile.hotSel&&!heldItem()&&!document.body.classList.contains('invopen')&&!mousePanel()&&!fp.swim===!WGUN.wet;}
-function wgPose(e,s){const V=WGUN.vm,A=WGUN_AT,S=wgShot(s),t=performance.now()/1000,W=WGUN.walk||0,ph=WGUN.step||0,bob=Math.sin(t*2.1)*.0035+Math.abs(Math.sin(ph))*.011*W;ARM_M.uniforms.uCol.value.set(fpArmCol());
+function wgPose(e,s){const V=WGUN.vm,A=WGUN_AT,S=wgShot(s),t=performance.now()/1000,W=WGUN.walk||0,ph=WGUN.step||0,bob=Math.sin(t*2.1)*.0035+Math.abs(Math.sin(ph))*.011*W;ARM_M.uniforms.uCol.value.copy(fpArmRgb());
   const b=e<1?1+2.2*Math.pow(e-1,3)+1.2*Math.pow(e-1,2):1;   /* up with a little overshoot */
   V.position.set(A.p[0]+.03*(1-b)+Math.sin(ph)*.007*W,A.p[1]-.40*(1-b)+bob+S.rise,A.p[2]+.05*(1-b)+S.back);V.rotation.set(-.7*(1-b)+Math.sin(t*2.1-.7)*.010,Math.sin(t*1.3)*.008,Math.sin(ph)*.018*W);
   /* the shot: the finger is thrown up and back, squashed along its length, and springs past its rest before it settles */
@@ -17906,7 +17906,7 @@ function invhSetup(){if(INVH.r)return true;if(!INVH.geo.open||!INVH.geo.grab||ty
   let r;try{r=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true});}catch(e){cv.remove();return false;}
   r.setClearColor(0x000000,0);
   const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(62,1,.01,10);sc.add(cam);
-  const white=drawnMat('#fffdf3',.14),ink=penMat(.0055),armM=drawnMat(fpArmCol()),armInk=penMat(.0050);INVH.armM=armM;
+  const white=drawnMat('#fffdf3',.14),ink=penMat(.0055),armM=drawnMat(fpArmRgb()),armInk=penMat(.0050);INVH.armM=armM;
   /* where each pose's wrist (the cuff) is, in the hand's own frame: the middle of the lowest few millimetres of the glove */
   const _m=new THREE.Matrix4(),_v=new V3();
   for(const pn of['open','grab']){const q=INVH_POSE[pn],P=new THREE.Object3D();P.rotation.order='ZXY';P.rotation.set(q.p*D2R,0,q.r*D2R);P.updateMatrix();
@@ -17926,7 +17926,7 @@ function invhPx(d=INVH_D){return innerHeight/2/(d*Math.tan(31*D2R));}   /* pixel
 /* a hose with fixed points that are only moved: HOSE_N rings of HOSE_M along a curve, nothing made anew while it plays */
 const HOSE_N=26,HOSE_M=14;
 function invhHose(){const g=new THREE.BufferGeometry(),n=(HOSE_N+1)*(HOSE_M+1),ix=[];for(const k of['position','normal'])g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage));
-  for(let i=0;i<HOSE_N;i++)for(let j=0;j<HOSE_M;j++){const a=i*(HOSE_M+1)+j,b=a+HOSE_M+1;ix.push(a,b,a+1,b,b+1,a+1);}g.setIndex(ix);return g;}
+  for(let i=0;i<HOSE_N;i++)for(let j=0;j<HOSE_M;j++){const a=i*(HOSE_M+1)+j,b=a+HOSE_M+1;ix.push(a,a+1,b,b,a+1,b+1);}g.setIndex(ix);return g;}/* facing outwards: the outline round it is its inside */
 const _ho=[...Array(6)].map(()=>new V3());
 /* along the cubic A,B,C,D, r0 thick at the hand, r1 at the far end */
 function invhHoseSet(g,A,B,C,D,r0,r1){const P=g.attributes.position,Q=g.attributes.normal,[p,t,n,b,q]=_ho;n.set(0,0,1);let k=0;
@@ -17948,8 +17948,10 @@ function invhHand(h,px,py,pose,gpx,sq,rz,sx,sy){const s=gpx/(.27*invhPx()),[w,S,
   invhHoseSet(h.arm.geometry,w,B,C,S,r,r*1.25);h.arm.visible=true;}
 /* the arms are your character's skin colour (Customize), read each time they're drawn */
 function fpArmCol(){return (typeof TOON!=='undefined'&&TOON.cfg.lskin)||'#28272b';}
+/* for the hand-drawn material (drawnMat), which goes to the screen as it is: the colour exactly as chosen */
+var _fpRgb=null;function fpArmRgb(){return (_fpRgb||(_fpRgb=new THREE.Color())).set(fpArmCol()).convertLinearToSRGB();}
 function invhHide(){if(INVH.hands)for(const h of INVH.hands){h.H.visible=false;h.arm.visible=false;h.at=null;}if(INVH.cv)INVH.cv.style.display='none';}
-function invhDraw(){if(INVH.armM)INVH.armM.uniforms.uCol.value.set(fpArmCol());const r=INVH.r,q=Math.min(2,devicePixelRatio||1,Math.max(1,renderer.getPixelRatio()),Math.max(1,2560/innerWidth))/* no finer than the game itself, nor than a big screen needs */,k=innerWidth+'x'+innerHeight+'x'+q;if(INVH.size!==k){INVH.size=k;r.setPixelRatio(q);r.setSize(innerWidth,innerHeight,false);INVH.cam.aspect=innerWidth/innerHeight;INVH.cam.updateProjectionMatrix();}
+function invhDraw(){if(INVH.armM)INVH.armM.uniforms.uCol.value.copy(fpArmRgb());const r=INVH.r,q=Math.min(2,devicePixelRatio||1,Math.max(1,renderer.getPixelRatio()),Math.max(1,2560/innerWidth))/* no finer than the game itself, nor than a big screen needs */,k=innerWidth+'x'+innerHeight+'x'+q;if(INVH.size!==k){INVH.size=k;r.setPixelRatio(q);r.setSize(innerWidth,innerHeight,false);INVH.cam.aspect=innerWidth/innerHeight;INVH.cam.updateProjectionMatrix();}
   if(INVH.cv.style.display!=='block')INVH.cv.style.display='block';r.render(INVH.sc,INVH.cam);}
 /* the tool in your hand (a view model other than the arms and the water-shot hand), its gloves, and where its hands are on screen */
 /* what he's holding: g its view model, it = the thing itself, gl = the gloves and arms on it (hidden while the hands of this canvas stand in for them), at = [right, left]:
@@ -23187,7 +23189,7 @@ const pose=(id,g,o)=>{const P=g.userData.P;if(id==='can'){const t=o.s,q=t<.20||t
 const VMG={g:null,H:null,arm:null,k:null,e:0};
 function vmSetup(){if(VMG.g)return true;if(!DRILL.fist||typeof drawnMat!=='function')return false;const g=VMG.g=new THREE.Group();VMG.H=[uvFist(),uvFist()];VMG.H[1].scale.z=-1;VMG.arm=[0,1].map(()=>{const a=new THREE.Mesh(new THREE.BufferGeometry(),ARM_M),k=new THREE.Mesh(a.geometry,INK_ARM);a.add(k);g.add(a);return a;});g.add(...VMG.H);g.traverse(o=>{o.frustumCulled=false;o.userData.fpHand=true;});g.visible=false;vmCam.add(g);return true;}
 const _qa=new THREE.Quaternion(),_qb=new THREE.Quaternion(),_e=new THREE.Euler(),_X=new THREE.Vector3(1,0,0);
-function vmTick(dt){const id=WZG.sel,on=wzOn()&&!!fp&&!fp.tp&&WGUN.out>.02;if(!on){if(VMG.g)VMG.g.visible=false;return;}if(!vmSetup())return;const W=WZW[id],F=W.fp,G=WZG;if(!G.it[id]){const m=G.it[id]=wzModel(id,1);VMG.g.add(m);}for(const k in G.it)G.it[k].visible=k===id;const m=G.it[id],g=VMG.g;g.visible=true;ARM_M.uniforms.uCol.value.set(fpArmCol());
+function vmTick(dt){const id=WZG.sel,on=wzOn()&&!!fp&&!fp.tp&&WGUN.out>.02;if(!on){if(VMG.g)VMG.g.visible=false;return;}if(!vmSetup())return;const W=WZW[id],F=W.fp,G=WZG;if(!G.it[id]){const m=G.it[id]=wzModel(id,1);VMG.g.add(m);}for(const k in G.it)G.it[k].visible=k===id;const m=G.it[id],g=VMG.g;g.visible=true;ARM_M.uniforms.uCol.value.copy(fpArmRgb());
   const e=WGUN.out,b=e<1?1+2.2*Math.pow(e-1,3)+1.2*Math.pow(e-1,2):1,wk=WGUN.walk||0,ph=WGUN.step||0,t=G.t,k=G.k,p=_a.set(...F.p),wob=G.beam*.004;
   p.x+=S(ph)*.008*wk+S(t*61)*wob;p.y+=-.42*(1-b)+S(t*2.1)*.0035+Math.abs(S(ph))*.012*wk+S(t*53)*wob;p.z+=.085*k;_e.set(F.e[0]+.20*k-.9*(1-b),F.e[1]+Math.PI+.05*S(t*1.3)*.2,F.e[2]+.02*S(ph)*wk,'YXZ');
   /* a pump, a charge, a throw */let thr=0;if(id==='can'){const q=G.s>.20&&G.s<.72?S((G.s-.20)/.52*Math.PI):0;p.y-=.030*q;_e.z+=.16*q;_e.x-=.10*q;}if(id==='bucket'&&G.ch>0){p.y-=.03*G.ch;_e.x+=.22*G.ch;p.z+=.05*G.ch;p.x+=S(t*47)*.0018*G.ch;}if(id==='balloon'){thr=G.s<.42?jab1(G.s/.42):0;p.z-=.20*thr;p.y+=.10*thr;p.x-=.07*thr;_e.x-=.7*thr;}
@@ -30618,13 +30620,13 @@ function sjLooseTick(dt){if(!SJ.lm||!BOSS.g)return;for(const g of SJ.lm){const D
     if(D.y<fl){D.y=fl;if(D.vy<-1.2){D.vy*=-.55;D.hit=1;}else D.vy=0;D.vx*=.62;D.vz*=.62;D.w*=.6;}
     D.ro+=D.w*dt;D.hit=Math.max(0,(D.hit||0)-dt*5);bhP(D.x,D.y,D.z,g.position);g.quaternion.setFromUnitVectors(LA.Y,p.set(g.position.x,g.position.y+R,g.position.z).normalize());g.rotateY(D.ph);g.rotateZ(1.45+D.ro);const k=(1-dvS(2.6,3.1,D.t))*LITTLE.S;g.scale.setScalar(Math.max(.001,k));SJ.lx.uSpL.value=.10+.05*Math.sin(D.t*30)*Math.exp(-D.t*2);if(D.t>3.1)g.visible=false;}}
 /* ---- through his own eyes: both gloves are thrown up into the picture, a kick in the view, the floor drops away; a dip when he lands ---- */
-function sjGloves(){if(SJ.gl||!INVH.geo.open)return SJ.gl;const white=drawnMat('#fffdf3',.14),ink=penMat(.0055),hv=drawnMat(fpArmCol()),hi=penMat(.0050),q=INVH_POSE.open;SJ.hv=hv;
+function sjGloves(){if(SJ.gl||!INVH.geo.open)return SJ.gl;const white=drawnMat('#fffdf3',.14),ink=penMat(.0055),hv=drawnMat(fpArmRgb()),hi=penMat(.0050),q=INVH_POSE.open;SJ.hv=hv;
   return SJ.gl=[0,1].map(i=>{const G=new THREE.Group(),A=new THREE.Group(),M=new THREE.Group();G.userData.fpHand=1;M.rotation.y=Math.PI;A.rotation.order='ZXY';A.rotation.set(q.p*D2R,0,q.r*D2R);M.add(new THREE.Mesh(INVH.geo.open,ink),new THREE.Mesh(INVH.geo.open,white));A.add(M);const H=new THREE.Group();H.scale.x=i?-1:1;H.add(A);G.add(H);
     const arm=new THREE.Mesh(invhHose(),hv),ak=new THREE.Mesh(arm.geometry,hi);arm.add(ak);const g=new THREE.Group();g.userData.fpHand=1;g.add(G,arm);g.traverse(o=>o.frustumCulled=false);g.visible=false;vmCam.add(g);return{g,G,arm};});}
 const _sj=[...Array(5)].map(()=>new THREE.Vector3());
 /* how far the gloves are in the picture (0..1), and how far what he holds drops out of it meanwhile */
 function sjFp(){const S=SJ;if(!fp||fp.tp||S.m!=='up'||BOSS.grab)return 0;const w=typeof invhHeld==='function'&&S.sw;return w?0:dvS(0,.10,S.t)*(1-dvS(.42,.62,S.t));}
-function sjGloveTick(){const L=SJ.gl;if(!L)return;const k=sjFp(),S=SJ,t=S.t;L.forEach((h,i)=>{h.g.visible=k>.01;if(!h.g.visible)return;if(SJ.hv)SJ.hv.uniforms.uCol.value.set(fpArmCol());const s=i?-1:1,[p,w,b,c,e]=_sj,wv=Math.sin(t*30+i*1.7);
+function sjGloveTick(){const L=SJ.gl;if(!L)return;const k=sjFp(),S=SJ,t=S.t;L.forEach((h,i)=>{h.g.visible=k>.01;if(!h.g.visible)return;if(SJ.hv)SJ.hv.uniforms.uCol.value.copy(fpArmRgb());const s=i?-1:1,[p,w,b,c,e]=_sj,wv=Math.sin(t*30+i*1.7);
     p.set(s*(.23+.03*wv*k),-.52+.60*k+.03*Math.sin(t*24+i*2),-.50+.05*(1-k));const z=1.0+.10*(1-dvS(.05,.2,t)),wd=.92/Math.sqrt(z);h.G.position.copy(p);h.G.scale.set(wd,.92*z,wd);const a=-s*(.16+.14*wv);h.G.rotation.z=a;
     const W=INVH.wrist.open||(sjWrist());w.set(W.x*s*wd,W.y*.92*z,W.z*wd).applyAxisAngle(LA.Z,a).add(p);e.set(s*.24,-.62,-.36);const l=w.distanceTo(e);b.copy(w).add(c.set(Math.sin(a),-Math.cos(a),0).multiplyScalar(l*.35));c.copy(e);c.y+=l*.3;w.addScaledVector(_sj[4].clone().sub(w).normalize(),.012);w.z-=.012;invhHoseSet(h.arm.geometry,w,b,c,e,.034,.046);});}
 /* the cuff's middle, as 12z4 works it out (its own canvas may not be there yet) */
@@ -30852,7 +30854,7 @@ loadModel('glove_point','glove_point.json',sc=>{const g=invhGeo(sc);if(!g)return
 function psHandMake(){if(PSC.hand)return PSC.hand;if(!PSG.geo||typeof drawnMat!=='function')return null;
   const root=new THREE.Group(),G=new THREE.Group();root.add(G);
   G.add(new THREE.Mesh(PSG.geo,penMat(.0055)),new THREE.Mesh(PSG.geo,drawnMat('#fffdf3',.14)));
-  const armM=drawnMat(fpArmCol()),arm=new THREE.Mesh(new THREE.BufferGeometry(),armM),ak=new THREE.Mesh(arm.geometry,penMat(.0028));arm.add(ak);root.add(arm);
+  const armM=drawnMat(fpArmRgb()),arm=new THREE.Mesh(new THREE.BufferGeometry(),armM),ak=new THREE.Mesh(arm.geometry,penMat(.0028));arm.add(ak);root.add(arm);
   root.traverse(o=>{o.frustumCulled=false;o.raycast=()=>{};});return PSC.hand={root,G,arm,armM};}
 const PS_HS=.27;/* the glove's size in the rocket's model units: the screen is .2 wide */
 /* the hand with its fingertip at tip (model units), pointing along F, thumb toward U; the arm runs back to the shoulder */
@@ -30912,7 +30914,7 @@ function psGoInside(){const P=PSC,I=intro,m=P.mdl;P.inside=true;P.ti=P.t;
   /* how far to lean in so the screen nearly fills the view */
   P.leanMax=Math.max(0,1-(CK_SW/(2*Math.tan(camera.fov*Math.PI/360)))/dS.length());
   P.page='off';P.dirty=true;
-  const H=psHandMake();if(H){RI.mroot.add(H.root);H.root.visible=false;H.armM.uniforms.uCol.value.set(fpArmCol());}
+  const H=psHandMake();if(H){RI.mroot.add(H.root);H.root.visible=false;H.armM.uniforms.uCol.value.copy(fpArmRgb());}
   /* your right shoulder and where the hand waits, out of sight: to the right of and below your eyes as you face the screen */
   const fw=new V3(dS.x,0,dS.z).normalize();P.rt=new V3().crossVectors(fw,new V3(0,1,0)).normalize();
   P.shoulder=CK_EYE.clone().addScaledVector(P.rt,.1).add(new V3(0,-.2,0)).addScaledVector(fw,-.05);P.rest=CK_EYE.clone().addScaledVector(P.rt,.06).add(new V3(0,-.27,0)).addScaledVector(fw,.08);
@@ -33457,7 +33459,7 @@ var OGVM={g:null,it:{},k:null,e:0};
 function ogVMSetup(){if(OGVM.g)return true;if(!DRILL.fist||typeof drawnMat!=='function')return false;const V=OGVM,g=V.g=new THREE.Group();V.H=[uvFist(),uvFist()];V.H[1].scale.z=-1;V.arm=[0,1].map(()=>{const a=new THREE.Mesh(new THREE.BufferGeometry(),ARM_M),k=new THREE.Mesh(a.geometry,INK_ARM);a.add(k);g.add(a);return a;});g.add(...V.H);g.traverse(o=>{o.frustumCulled=false;o.userData.fpHand=true;});g.visible=false;vmCam.add(g);return true;}
 {const u0=useVMTick;useVMTick=function(dt,held){u0(dt,held);ogVMTick(dt,held);};}
 function ogVMTick(dt,held){const V=OGVM,want=OG_FP[held]?held:null;if(!V.g&&!want)return;if(!ogVMSetup())return;const ok=!!fp&&!fp.tp&&!fp.inRocket&&!flight&&!scope&&!fp.dive&&!fp.hs&&!VIT.down&&!VIT.use&&!fp.sit&&!fp.board&&!ATL.ride;const k=ok?want:null;if(V.k!==k&&V.e<.03){V.k=k;}V.e+=((V.k===k&&k?1:0)-V.e)*Math.min(1,dt*11);if(V.e<.02&&!k)V.k=null;const K=V.k;V.g.visible=!!K&&V.e>.01;if(!V.g.visible)return;
-  if(!V.it[K]){const m=ogHeldModel(K);if(!m){V.g.visible=false;return;}m.traverse(o=>{o.frustumCulled=false;});const P=new THREE.Group();P.userData.vmThing=1;P.add(m);V.it[K]=P;V.g.add(P);P.userData.m=m;}for(const q in V.it)V.it[q].visible=q===K;ARM_M.uniforms.uCol.value.set(fpArmCol());
+  if(!V.it[K]){const m=ogHeldModel(K);if(!m){V.g.visible=false;return;}m.traverse(o=>{o.frustumCulled=false;});const P=new THREE.Group();P.userData.vmThing=1;P.add(m);V.it[K]=P;V.g.add(P);P.userData.m=m;}for(const q in V.it)V.it[q].visible=q===K;ARM_M.uniforms.uCol.value.copy(fpArmRgb());
   const D=OG_FP[K],P=V.it[K],X=ogUse(K)||{},t=OG.T,mv=fp&&(OG.fw||0)!==0?1:0,wk=.007*mv*Math.sin(t*(fp&&fp.swim?3.2:9)),bob=.0045*Math.sin(t*2.1),p=new THREE.Vector3(...D.p);if(D.use)p.lerp(_ogA.set(...D.use),X.k||0);p.y+=bob+wk-.40*(1-V.e);p.x+=.5*wk;const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(D.e[0],D.e[1]+Math.PI,D.e[2],'YXZ'));
   if(K==='dvscooter'){const g=OG.sc;p.z+=.05*g;p.x+=.0022*g*Math.sin(t*63);p.y+=.0022*g*Math.sin(t*57)-.015*g;q.premultiply(new THREE.Quaternion().setFromAxisAngle(LA.X,-.05*g));}if(X.kick){p.z+=.075*X.kick;q.premultiply(new THREE.Quaternion().setFromAxisAngle(LA.X,.16*X.kick));}if(X.sway){p.x+=.09*Math.sin(X.sway)*(X.k||0);q.premultiply(new THREE.Quaternion().setFromAxisAngle(LA.Y,-.6*Math.sin(X.sway)*(X.k||0)));}
   P.position.copy(p);P.quaternion.copy(q);P.scale.setScalar(D.s);ogToolTick(P.userData.m,K,dt,X,true);
@@ -39644,7 +39646,7 @@ function blhPose(H,t){const h=BLH.hit;if(H.k==='wash'){const s=Math.min(1,(H.x.s
   return{l:[-.12,.0,.02],r:[.09,.17-.19*h+.012*Math.sin(t*5),.02]};}
 function blhSet(){if(BLH.g)return true;if(!DRILL.fist)return false;const g=BLH.g=new THREE.Group();BLH.R=uvFist();BLH.L=uvFist();for(const h of[BLH.R,BLH.L])h.scale.setScalar(.78);BLH.L.scale.z=-.78;g.add(BLH.R,BLH.L);BLH.arm=[0,1].map(()=>{const a=new THREE.Mesh(new THREE.BufferGeometry(),ARM_M);a.add(new THREE.Mesh(a.geometry,INK_ARM));g.add(a);return a;});g.traverse(o=>{o.frustumCulled=false;o.userData.fpHand=true;});g.visible=false;vmCam.add(g);return true;}
 function blhTick(dt){const H=brcHands();if(H){const n=H.v?H.v.i:0;if(BLH.on!==(H.v||1)){BLH.on=H.v||1;BLH.i=n;}else if(n!==BLH.i){BLH.i=n;BLH.hit=1;}BLH.H=H;}BLH.hit*=Math.exp(-dt*7);BLH.t+=dt;const ok=!!fp&&!fp.tp&&!fp.inRocket&&!flight;BLH.e+=((H&&ok?1:0)-BLH.e)*Math.min(1,dt*10);if(!H&&BLH.e<.02){if(BLH.g)BLH.g.visible=false;return;}if(!BLH.H||!blhSet())return;const g=BLH.g;g.visible=ok&&BLH.e>.02;if(!g.visible)return;
-  ARM_M.uniforms.uCol.value.set(fpArmCol());const P=blhPose(BLH.H,BLH.t),w=BLH.H.k==='wash',x0=w?(BLH.H.x.sh||0)*.35:0,y0=w?-.16:-.27,K=Math.tan(vmCam.fov*Math.PI/360)/Math.tan(camera.fov*Math.PI/360),D=w?.57:.5;
+  ARM_M.uniforms.uCol.value.copy(fpArmRgb());const P=blhPose(BLH.H,BLH.t),w=BLH.H.k==='wash',x0=w?(BLH.H.x.sh||0)*.35:0,y0=w?-.16:-.27,K=Math.tan(vmCam.fov*Math.PI/360)/Math.tan(camera.fov*Math.PI/360),D=w?.57:.5;
   for(const i of[0,1]){const s=i?-1:1,h=i?BLH.L:BLH.R,q=i?P.l:P.r;h.position.set((x0+q[0])*K,(y0+q[1])*K-.35*(1-BLH.e),-D-q[2]*.8);h.quaternion.copy(_pvB(new V3(-s*.45,.72,-.5),new V3(-s*.2,.3,-1)));h.updateMatrix();uvArm(i,h,new V3(s*.40,-.55-.2*(1-BLH.e),-.12),0,BLH.arm);}}
 {const u0=useVMTick;useVMTick=function(dt,held){u0(dt,brcHands()?null:held);blhTick(dt);};
  const z0=zenSt;zenSt=function(st){const r=z0(st),H=brcHands();if(!H||!fp||r.zen||r.dv&&r.dv.hands)return r;const u=fp.p,f=fp.f,rt=_bkA.crossVectors(f,u).normalize(),P=blhPose(H,BLH.t),w=H.k==='wash',b=u.clone().multiplyScalar(R+(fp.y||0)+(w?.76:.66)).addScaledVector(f,w?.40:.38).addScaledVector(rt,w?(H.x.sh||0)*.5:0);
@@ -47787,7 +47789,8 @@ function props(){
  prop('hoop',K=>{const L=[];for(let i=0;i<24;i++)L.push([0,Math.sin(i/24*PI2)*.36,Math.cos(i/24*PI2)*.36]);K.tube(L,.016,8,iW,true);});
  for(let i=0;i<3;i++)prop('lock'+i,K=>{K.box(.19,.16,.055,iMe,{b:.024});K.tube([[-.055,.14,0],[-.055,.21,0],[0,.255,0],[.055,.21,0],[.055,.14,0]],.013,8,iG);K.ball(0,.08,.026,.052,.052,.010,iW);K.ball(0,.092,.036,.014,.014,.004,iK);K.box(.012,.035,.006,iK,{y:.052,z:.036,b:.002});});
 }
-function bodyOf(){/* two gloves on black sleeves */if(hands||!INVH.geo.open||!INVH.geo.grab)return;const wh=drawnMat('#fffdf3',.14),ink=penMat(.0050),sl=drawnMat('#1a1a1e'),si=penMat(.0050),cf=drawnMat('#f2efe6');hands=[0,1].map(i=>{const g=new THREE.Group(),H_=new THREE.Group();H_.scale.x=i?1:-1;const M={};for(const p of['open','grab']){const q=INVH_POSE[p]||INVH_POSE.open,A=new THREE.Group(),m=new THREE.Group();m.rotation.y=Math.PI;A.rotation.order='ZXY';A.rotation.set((q.p||0)*Math.PI/180,0,(q.r||0)*Math.PI/180);m.add(new THREE.Mesh(INVH.geo[p],ink),new THREE.Mesh(INVH.geo[p],wh));A.add(m);H_.add(A);M[p]=A;}
+let slM=null;
+function bodyOf(){if(slM)slM.uniforms.uCol.value.copy(fpArmRgb());/* two gloves on his own arms */if(hands||!INVH.geo.open||!INVH.geo.grab)return;const wh=drawnMat('#fffdf3',.14),ink=penMat(.0050),sl=slM=drawnMat(fpArmRgb()),si=penMat(.0050),cf=drawnMat('#f2efe6');hands=[0,1].map(i=>{const g=new THREE.Group(),H_=new THREE.Group();H_.scale.x=i?1:-1;const M={};for(const p of['open','grab']){const q=INVH_POSE[p]||INVH_POSE.open,A=new THREE.Group(),m=new THREE.Group();m.rotation.y=Math.PI;A.rotation.order='ZXY';A.rotation.set((q.p||0)*Math.PI/180,0,(q.r||0)*Math.PI/180);m.add(new THREE.Mesh(INVH.geo[p],ink),new THREE.Mesh(INVH.geo[p],wh));A.add(m);H_.add(A);M[p]=A;}
   g.add(H_);const arm=new THREE.Group(),c=new THREE.CylinderGeometry(.036,.062,.6,16,1,true);c.translate(0,-.30,0);arm.add(new THREE.Mesh(c,si),new THREE.Mesh(c,sl));const k=new THREE.CylinderGeometry(.039,.041,.035,16,1,true);k.translate(0,.0,0);arm.add(new THREE.Mesh(k,si),new THREE.Mesh(k,cf));G.add(arm);g.userData={M,arm,s:i?1:-1};G.add(g);g.traverse(o=>{o.frustumCulled=false;});return g;});}
 /* i 0 left, 1 right: the palm at p, pose, turn about the view (0 = fingers up) */
 const _q=new THREE.Quaternion(),UP=new V3(0,1,0);function hand(i,p,pose='open',rz=0,rx=0){if(!hands)return;const g=hands[i],s=g.userData.s;g.position.copy(p);g.rotation.set(rx,0,rz);g.scale.setScalar(INRM.hs||1);for(const k in g.userData.M)g.userData.M[k].visible=k===pose;const a=g.userData.arm,w=new V3(0,-.075,0).applyEuler(g.rotation).add(p),e=new V3(s*.34,.62,-.10);a.position.copy(w);_v.copy(w).sub(e).normalize();a.quaternion.copy(_q.setFromUnitVectors(UP,_v));}
@@ -55104,7 +55107,7 @@ const fpTick=GUN.fpTick=(dt,g)=>{if(!g||!g.D){if(VM.g)VM.g.visible=false;VM.id=n
   R.position.set(mixN(F.p[0],r.p[0],k)*kx,mixN(F.p[1],r.p[1],k),-mixN(F.p[2],r.p[2],k));eul(F.r[0],F.r[1],F.r[2],_q[0]);if(k>0)_q[0].slerp(eul(r.r[0],r.r[1],r.r[2],_q[1]),k);R.quaternion.copy(RYPI).multiply(_q[0]);
   if(a>0){const A=aimOf(g,m);R.position.lerp(A.p,a);R.quaternion.slerp(A.q,a);}
   const s=F.s,z=1-a*.45;_p[1].set(o[0],o[1],o[2]).multiplyScalar(s).applyQuaternion(R.quaternion);R.position.add(_p[1]);R.quaternion.multiply(eul(o[3]*z,o[4]*z,o[5]*z,_q[1]));R.scale.setScalar(s);R.updateMatrix();
-  if(D.tick)D.tick(dt,g);handsTick(g,m,fpView);ARM_M.uniforms.uCol.value.set(fpArmCol());
+  if(D.tick)D.tick(dt,g);handsTick(g,m,fpView);ARM_M.uniforms.uCol.value.copy(fpArmRgb());
   for(let i=0;i<2;i++){const H=VM.H[i],x=g.H[i];putHand(H,x,1/s*(h.fp.hs||1));const w=_p[2].set(0,HAND_CUFF+.004,-.002).applyMatrix4(H.g.matrix).applyMatrix4(R.matrix),dn=_p[3].set(0,-1,0).applyQuaternion(H.g.quaternion).applyQuaternion(R.quaternion),sh=_p[4].set((i?-1:1)*.30,-.50,.04);const off=w.y<-.40;H.g.visible=VM.arm[i].visible=!off&&!GUN.scoped;if(off)continue;const L=Math.max(.05,w.distanceTo(sh)*.42);invhHoseSet(VM.arm[i].geometry,w,_p[5].copy(w).addScaledVector(dn,L),_p[6].copy(sh).setY(sh.y+L*.45),sh,.0265,.036);}
   m.visible=!GUN.scoped;};
 
@@ -65439,7 +65442,7 @@ function sprVMTick(dt,held){const V=SPV,want=held==='dvspray'&&!!fp&&!fp.tp&&!fp
   R0.position.set(L(.175,.100,-.075)*kx+.5*wk-V.sx*.10,L(-.150,-.115,.045)+bob+wk-.42*(1-V.e)*(1-V.e*.5)+.050*X.shk+V.sy*.06,-L(.45,.50,-.06)+.035*X.kick);
   const E=_spE.set(L(.06,-.02,.10)+V.sy*.5-.42*X.shk+.05*X.kick,Math.PI+L(-.50,-.06,-.42)+V.sx*.7,L(.10,.03,-.10)-.05*X.shk+.02*Math.sin(t*61)*(X.prs>.5?1:0),'YXZ');R0.quaternion.setFromEuler(E);
   const s=.92;R0.scale.setScalar(s);/* tin, but a cartoon's: long and thin on the way up, short and fat on the way down */const st=1+.10*(X.shk||0)*Math.sign(Math.cos((X.t||0)/SPR.SH*Math.PI*6))-.03*X.prs;V.m.scale.set(1/Math.sqrt(st),st,1/Math.sqrt(st));R0.updateMatrix();
-  sprParts(V.m,X.prs,sprLeft());V.H.set(sprHand(X.prs));handAt(V.H,_spA.set(0,SPR.hy??.029,0),_spB.set(0,1,0),_spC.set(...(SPR.hf||SPR_HF)),V.H.v);V.H.g.updateMatrix();ARM_M.uniforms.uCol.value.set(fpArmCol());
+  sprParts(V.m,X.prs,sprLeft());V.H.set(sprHand(X.prs));handAt(V.H,_spA.set(0,SPR.hy??.029,0),_spB.set(0,1,0),_spC.set(...(SPR.hf||SPR_HF)),V.H.v);V.H.g.updateMatrix();ARM_M.uniforms.uCol.value.copy(fpArmRgb());
   const w=_spA.set(0,HAND_CUFF+.004,-.002).applyMatrix4(V.H.g.matrix).applyMatrix4(R0.matrix),dn=_spB.set(0,-1,0).applyQuaternion(V.H.g.quaternion).applyQuaternion(R0.quaternion),sh=_spC.set(.32,-.52,.02),l=Math.max(.05,w.distanceTo(sh)*.42);invhHoseSet(V.arm.geometry,w,_spP.copy(w).addScaledVector(dn,l),_spD.copy(sh).setY(sh.y+l*.45),sh,.0265,.036);}
 const _spE=new THREE.Euler(),ogSm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);};
 delete OG_FP.dvspray;
@@ -67585,7 +67588,7 @@ const vmMake=()=>{if(VM.g)return true;if(!DRILL.fist||typeof drawnMat!=='functio
 {const t0=tkVMShown;window.tkVMShown=()=>VM.g&&VM.g.visible?VM.g:t0();}
 let FY=0/* W.fy: held higher in first person */,FIN=1/* 0..1: how much of it: the trail keeps its wide arc and only meets the blade at its end */;const fpOne=(v,b,off,pos,q)=>{const f=Math.abs(wrap(v[F.trn]))<.5?v[b+3]:wrap(v[b+3]+v[F.trn]);fpMap(v[b],v[b+1],v[b+2],f,v[b+4],_f5);{/* spinning, it goes behind him all the way round: no jump from one side to the other */const h=Math.abs(wrap(f));_f5[3]+=wrap(f)*.38*ss(100,180,h)*Math.min(1,Math.abs(wrap(v[F.trn]))/40);}const kx=Math.min(1,vmCam.aspect/1.6);pos.set((_f5[0]+v[off])*kx,_f5[1]+FY+v[off+1]+v[F.hop]*.12-v[F.cr]*.012-v[F.ln]*.03,_f5[2]+v[off+2]);let ff=_f5[3]+v[off+3],ee=_f5[4]+v[off+4];/* swung out to the side it would hang past the edge of the picture: it leans out only so far, the hand comes in a little and the tip up (not while he spins, nor where it points over his back) */if(FIN){const a=Math.abs(ff),k=ss(26,72,a)*(1-Math.min(1,Math.abs(wrap(v[F.trn]))/40)*ss(104,112,a))*(1-ss(72,104,ee))*FIN;if(k>0){const g=Math.sign(ff);ff=g*(a+(Math.min(a,40+(a-40)*.22)-a)*k);if(g*pos.x>0)pos.x*=1-.42*k;pos.y+=k*Math.max(0,-.155-pos.y)*.8;ee+=k*Math.max(0,42-ee)*.85;}}/* never out of the picture: it slows down towards its lower edge */{const m=pos.z*.68,h=pos.y-m;if(h<.05)pos.y=m+.05*Math.exp(h/.05-1);}toolQ(ff,ee,v[b+5]+(b===F.a?v[F.vd]:0),q,0);};
 WPN.fpTick=(dt,id)=>fpTick(dt,id);const fpTick=(dt,id)=>{const W=id&&WPN.W[id];if(!W){if(VM.g){VM.g.visible=false;VM.e=0;VM.id=null;}return;}if(!vmMake())return;FY=W.fy||0;FIN=W.hands!=='fists'?1:0;const g=VM.g;let I=VM.it[id];if(!I){I=VM.it[id]={g:WPN.model(id,1,1,0)};g.add(I.g);if(W.hands==='pair'||W.hands==='fists'){I.g2=WPN.model(id,1,1,1);g.add(I.g2);}}
-  if(VM.id!==id){VM.id=id;VM.e=0;}for(const k in VM.it){VM.it[k].g.visible=k===id;if(VM.it[k].g2)VM.it[k].g2.visible=k===id;}g.visible=true;ARM_M.uniforms.uCol.value.set(fpArmCol());VM.e=Math.min(1,VM.e+dt*4.5);
+  if(VM.id!==id){VM.id=id;VM.e=0;}for(const k in VM.it){VM.it[k].g.visible=k===id;if(VM.it[k].g2)VM.it[k].g2.visible=k===id;}g.visible=true;ARM_M.uniforms.uCol.value.copy(fpArmRgb());VM.e=Math.min(1,VM.e+dt*4.5);
   const A=WPN.A&&WPN.A.id===id?WPN.A:null,at=A&&A.at,cx=VM.cx||(VM.cx={}),mv=fp&&!fp.swim?cl((VM.sp||0)/3,0,1):0;cx.t=WPN.t;VM.ph=(VM.ph||0)+dt*(4+5*mv);cx.ph=VM.ph;VM.amp=(VM.amp||0)+(mv-(VM.amp||0))*Math.min(1,dt*8);cx.amp=VM.amp*.8;cx.run=NEED.run?1:0;cx.air=0;cx.own=true;cx.fpv=1;VM.run=(VM.run||0)+(cx.run-(VM.run||0))*Math.min(1,dt*6);cx.run=VM.run;
   carryV(W,cx,_car);const v=_v;if(at)poseAt(W,at,A.t,A.from,_car,v,A);else v.set(_car);const pos=_p[0],q=_q[0],posL=_p[1],qL=_q[1],two=W.hands==='pair'||W.hands==='fists',fist=W.hands==='fists';fpOne(v,F.a,F.vx,pos,q);fpOne(v,F.La,F.wx,posL,qL);
   const dn=.42*Math.pow(1-VM.e,2),j=A&&A.stop>0?Math.sin(WPN.t*170)*.006:0;pos.y-=dn;posL.y-=dn;pos.x+=j;const sz=.6*(v[F.s]+v[F.vs])*(W.fs||1),put=(m,p,q)=>{m.position.copy(p);m.quaternion.copy(q);m.scale.set(sz*v[F.sx],sz*v[F.sy],sz);if(m.userData.bend)m.userData.bend.value=v[F.bn];};put(I.g,pos,q);if(I.g2)put(I.g2,posL,qL);
@@ -72957,7 +72960,7 @@ const jetHide=()=>jetHall()||ATL.on||!!fp.board||CAR.on;
 /* both fists on the sticks, first person, hands empty */
 const HV={g:null,e:0};const hands=dt=>{const show=JET.fly&&!fp.tp&&!heldItem()&&!wgShown()&&!camBlendOn();HV.e+=((show?1:0)-HV.e)*Math.min(1,dt*9);if(!show&&HV.e<.03){if(HV.g)HV.g.visible=false;return;}
   if(!HV.g){if(!DRILL.fist)return;const g=HV.g=new THREE.Group();HV.H=[1,-1].map(s=>{const o=new THREE.Group(),st=tkModel('ptool','jetstick',0),h=uvFist();if(s>0)h.scale.z=-1;o.add(st);g.add(o,h);return{s,o,h};});HV.arm=[0,1].map(()=>{const a=new THREE.Mesh(new THREE.BufferGeometry(),ARM_M),k=new THREE.Mesh(a.geometry,INK_ARM);a.add(k);g.add(a);return a;});for(const x of[...HV.H.map(q=>q.h),...HV.arm])x.traverse(o=>{o.userData.fpHand=true;});g.traverse(o=>{o.frustumCulled=false;});g.visible=false;vmCam.add(g);}
-  const g=HV.g,t=WPN.t;g.visible=true;ARM_M.uniforms.uCol.value.set(fpArmCol());for(const{s,o,h}of HV.H){const j=JET.k*.0035,x=s*(.25-.02*JET.lz),y=-.27-.34*(1-HV.e)+.006*Math.sin(t*2.1+s)+rn(-j,j),z=-.52;o.position.set(x,y,z);o.rotation.set(-.35-.35*JET.lz*JET.k,0,-.30*JET.lx-s*.06);
+  const g=HV.g,t=WPN.t;g.visible=true;ARM_M.uniforms.uCol.value.copy(fpArmRgb());for(const{s,o,h}of HV.H){const j=JET.k*.0035,x=s*(.25-.02*JET.lz),y=-.27-.34*(1-HV.e)+.006*Math.sin(t*2.1+s)+rn(-j,j),z=-.52;o.position.set(x,y,z);o.rotation.set(-.35-.35*JET.lz*JET.k,0,-.30*JET.lx-s*.06);
     const up=_a.set(0,1,0).applyQuaternion(o.quaternion),b=_f.set(s*.10,-.42,.90);b.addScaledVector(up,-b.dot(up)).normalize();const X=b.clone().negate();h.position.copy(o.position).addScaledVector(up,.018);h.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,up,_u.crossVectors(X,up)));h.updateMatrix();uvArm(s>0?0:1,h,new V3(s*.36,-.50,.30),false,HV.arm);}};
 tkDef('ptool','jetstick','',null,null,K=>{K.lathe([[.026,-.20],[.024,-.10],[.020,-.06]],14,DK);K.lathe([[.0165,-.07],[.0185,-.03],[.0175,.05],[.0150,.075]],16,RU);K.at(0,.078,0,()=>K.lathe([[.016,-.006],[.022,.002],[.022,.012],[.014,.020]],16,RD));K.at(0,.098,0,()=>K.ball(.0095,YE,{seg:12,lat:6}));K.at(0,-.085,0,()=>K.ring(.026,.006,ST,{n:18,seg:6}));});
 /* the roar */
@@ -73459,7 +73462,7 @@ const env=()=>USH.T?sm(0,Math.min(.22,USH.T*.35),USH.t)*(1-sm(USH.T-Math.min(.3,
   if(USH.warm){const w=.018*Math.sin(USH.t*5.2);for(const i of[0,1])one(i,V((i?1:-1)*(.10+w*(i?1:-1)*.6),.50+w*(i?1:-1),.36));T.U.uPit.value+=.12*e;}else if(!T.arm[1].hq)one(1,p);};}
 const up=()=>{if(USH.g)return true;if(!DRILL.fist||typeof drawnMat!=='function'||typeof uvFist!=='function')return false;const g=USH.g=new THREE.Group();USH.H=[uvFist(),uvFist()];USH.H[1].scale.z=-1;USH.arm=[0,1].map(()=>{const a=new THREE.Mesh(new THREE.BufferGeometry(),ARM_M),k=new THREE.Mesh(a.geometry,INK_ARM);a.add(k);g.add(a);return a;});g.add(...USH.H);g.traverse(o=>{o.frustumCulled=false;o.userData.fpHand=true;});g.visible=false;vmCam.add(g);return true;};
 const _q=(x,y,z)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z,'YXZ'));
-const hands=dt=>{if(USH.T){USH.t+=dt;if(USH.t>USH.T)USH.T=0;}const on=USH.T&&fp&&!fp.tp&&!fp.inRocket&&!fp.hs&&!scope&&!VIT.down;if(!on){if(USH.g)USH.g.visible=false;return;}if(!up())return;const e=env();USH.g.visible=e>.01;if(!USH.g.visible)return;ARM_M.uniforms.uCol.value.set(fpArmCol());const held=!!heldItem(),w=USH.warm;USH.H[0].visible=USH.arm[0].visible=!!w&&!held;
+const hands=dt=>{if(USH.T){USH.t+=dt;if(USH.t>USH.T)USH.T=0;}const on=USH.T&&fp&&!fp.tp&&!fp.inRocket&&!fp.hs&&!scope&&!VIT.down;if(!on){if(USH.g)USH.g.visible=false;return;}if(!up())return;const e=env();USH.g.visible=e>.01;if(!USH.g.visible)return;ARM_M.uniforms.uCol.value.copy(fpArmRgb());const held=!!heldItem(),w=USH.warm;USH.H[0].visible=USH.arm[0].visible=!!w&&!held;
   for(const i of[0,1]){const H=USH.H[i];if(!H.visible)continue;const s=i?-1:1,wb=.012*Math.sin(USH.t*5.2+i*2);const out=w?V(s*.135,-.115+wb,-.50):V(-.045,-.055,-.56);H.position.set(s*.34,-.50,-.36).lerp(out,e);H.quaternion.copy(i?_q(.55,.95,-.15):_q(.55,2.19,.15));H.updateMatrix();uvArm(i,H,V(s*.38,-.50,-.10),0,USH.arm);}};
 /* ================= screens ================= */
 const face=(x,X,Y,r,c)=>{x.fillStyle=c;x.beginPath();x.arc(X,Y,r,0,7);x.fill();},pie=(x,X,Y,r,a=0)=>{x.fillStyle='#fff';x.beginPath();x.ellipse(X,Y,r*.8,r,0,0,7);x.fill();x.fillStyle='#111';x.beginPath();x.moveTo(X,Y+r*.25);x.arc(X,Y+r*.25,r*.55,a-.4+.8,a-.4+6.283);x.fill();},ink=(x,w=5)=>{x.strokeStyle='#17120f';x.lineWidth=w;x.lineCap=x.lineJoin='round';},cap=(x,W,H,a,b)=>{x.fillStyle='#17120f';x.fillRect(0,H-52,W,52);x.textAlign='left';x.fillStyle='#ffd84a';x.font='900 25px system-ui';x.fillText(a,18,H-18);if(b){x.textAlign='right';x.fillStyle='#fff';x.font='700 19px system-ui';x.fillText(b,W-18,H-19);}};

@@ -111,7 +111,7 @@ const fpTick=GUN.fpTick=(dt,g)=>{if(!g||!g.D){if(VM.g)VM.g.visible=false;VM.id=n
   R.position.set(mixN(F.p[0],r.p[0],k)*kx,mixN(F.p[1],r.p[1],k),-mixN(F.p[2],r.p[2],k));eul(F.r[0],F.r[1],F.r[2],_q[0]);if(k>0)_q[0].slerp(eul(r.r[0],r.r[1],r.r[2],_q[1]),k);R.quaternion.copy(RYPI).multiply(_q[0]);
   if(a>0){const A=aimOf(g,m);R.position.lerp(A.p,a);R.quaternion.slerp(A.q,a);}
   const s=F.s,z=1-a*.45;_p[1].set(o[0],o[1],o[2]).multiplyScalar(s).applyQuaternion(R.quaternion);R.position.add(_p[1]);R.quaternion.multiply(eul(o[3]*z,o[4]*z,o[5]*z,_q[1]));R.scale.setScalar(s);R.updateMatrix();
-  if(D.tick)D.tick(dt,g);handsTick(g,m,fpView);ARM_M.uniforms.uCol.value.set(fpArmCol());
+  if(D.tick)D.tick(dt,g);handsTick(g,m,fpView);ARM_M.uniforms.uCol.value.copy(fpArmRgb());
   for(let i=0;i<2;i++){const H=VM.H[i],x=g.H[i];putHand(H,x,1/s*(h.fp.hs||1));const w=_p[2].set(0,HAND_CUFF+.004,-.002).applyMatrix4(H.g.matrix).applyMatrix4(R.matrix),dn=_p[3].set(0,-1,0).applyQuaternion(H.g.quaternion).applyQuaternion(R.quaternion),sh=_p[4].set((i?-1:1)*.30,-.50,.04);const off=w.y<-.40;H.g.visible=VM.arm[i].visible=!off&&!GUN.scoped;if(off)continue;const L=Math.max(.05,w.distanceTo(sh)*.42);invhHoseSet(VM.arm[i].geometry,w,_p[5].copy(w).addScaledVector(dn,L),_p[6].copy(sh).setY(sh.y+L*.45),sh,.0265,.036);}
   m.visible=!GUN.scoped;};
 

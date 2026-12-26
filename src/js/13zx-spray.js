@@ -128,7 +128,7 @@ function sprVMTick(dt,held){const V=SPV,want=held==='dvspray'&&!!fp&&!fp.tp&&!fp
   R0.position.set(L(.175,.100,-.075)*kx+.5*wk-V.sx*.10,L(-.150,-.115,.045)+bob+wk-.42*(1-V.e)*(1-V.e*.5)+.050*X.shk+V.sy*.06,-L(.45,.50,-.06)+.035*X.kick);
   const E=_spE.set(L(.06,-.02,.10)+V.sy*.5-.42*X.shk+.05*X.kick,Math.PI+L(-.50,-.06,-.42)+V.sx*.7,L(.10,.03,-.10)-.05*X.shk+.02*Math.sin(t*61)*(X.prs>.5?1:0),'YXZ');R0.quaternion.setFromEuler(E);
   const s=.92;R0.scale.setScalar(s);/* tin, but a cartoon's: long and thin on the way up, short and fat on the way down */const st=1+.10*(X.shk||0)*Math.sign(Math.cos((X.t||0)/SPR.SH*Math.PI*6))-.03*X.prs;V.m.scale.set(1/Math.sqrt(st),st,1/Math.sqrt(st));R0.updateMatrix();
-  sprParts(V.m,X.prs,sprLeft());V.H.set(sprHand(X.prs));handAt(V.H,_spA.set(0,SPR.hy??.029,0),_spB.set(0,1,0),_spC.set(...(SPR.hf||SPR_HF)),V.H.v);V.H.g.updateMatrix();ARM_M.uniforms.uCol.value.set(fpArmCol());
+  sprParts(V.m,X.prs,sprLeft());V.H.set(sprHand(X.prs));handAt(V.H,_spA.set(0,SPR.hy??.029,0),_spB.set(0,1,0),_spC.set(...(SPR.hf||SPR_HF)),V.H.v);V.H.g.updateMatrix();ARM_M.uniforms.uCol.value.copy(fpArmRgb());
   const w=_spA.set(0,HAND_CUFF+.004,-.002).applyMatrix4(V.H.g.matrix).applyMatrix4(R0.matrix),dn=_spB.set(0,-1,0).applyQuaternion(V.H.g.quaternion).applyQuaternion(R0.quaternion),sh=_spC.set(.32,-.52,.02),l=Math.max(.05,w.distanceTo(sh)*.42);invhHoseSet(V.arm.geometry,w,_spP.copy(w).addScaledVector(dn,l),_spD.copy(sh).setY(sh.y+l*.45),sh,.0265,.036);}
 const _spE=new THREE.Euler(),ogSm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);};
 delete OG_FP.dvspray;

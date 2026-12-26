@@ -25,7 +25,7 @@ function invhSetup(){if(INVH.r)return true;if(!INVH.geo.open||!INVH.geo.grab||ty
   let r;try{r=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true});}catch(e){cv.remove();return false;}
   r.setClearColor(0x000000,0);
   const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(62,1,.01,10);sc.add(cam);
-  const white=drawnMat('#fffdf3',.14),ink=penMat(.0055),armM=drawnMat(fpArmCol()),armInk=penMat(.0050);INVH.armM=armM;
+  const white=drawnMat('#fffdf3',.14),ink=penMat(.0055),armM=drawnMat(fpArmRgb()),armInk=penMat(.0050);INVH.armM=armM;
   /* where each pose's wrist (the cuff) is, in the hand's own frame: the middle of the lowest few millimetres of the glove */
   const _m=new THREE.Matrix4(),_v=new V3();
   for(const pn of['open','grab']){const q=INVH_POSE[pn],P=new THREE.Object3D();P.rotation.order='ZXY';P.rotation.set(q.p*D2R,0,q.r*D2R);P.updateMatrix();
@@ -45,7 +45,7 @@ function invhPx(d=INVH_D){return innerHeight/2/(d*Math.tan(31*D2R));}   /* pixel
 /* a hose with fixed points that are only moved: HOSE_N rings of HOSE_M along a curve, nothing made anew while it plays */
 const HOSE_N=26,HOSE_M=14;
 function invhHose(){const g=new THREE.BufferGeometry(),n=(HOSE_N+1)*(HOSE_M+1),ix=[];for(const k of['position','normal'])g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage));
-  for(let i=0;i<HOSE_N;i++)for(let j=0;j<HOSE_M;j++){const a=i*(HOSE_M+1)+j,b=a+HOSE_M+1;ix.push(a,b,a+1,b,b+1,a+1);}g.setIndex(ix);return g;}
+  for(let i=0;i<HOSE_N;i++)for(let j=0;j<HOSE_M;j++){const a=i*(HOSE_M+1)+j,b=a+HOSE_M+1;ix.push(a,a+1,b,b,a+1,b+1);}g.setIndex(ix);return g;}/* facing outwards: the outline round it is its inside */
 const _ho=[...Array(6)].map(()=>new V3());
 /* along the cubic A,B,C,D, r0 thick at the hand, r1 at the far end */
 function invhHoseSet(g,A,B,C,D,r0,r1){const P=g.attributes.position,Q=g.attributes.normal,[p,t,n,b,q]=_ho;n.set(0,0,1);let k=0;
@@ -67,8 +67,10 @@ function invhHand(h,px,py,pose,gpx,sq,rz,sx,sy){const s=gpx/(.27*invhPx()),[w,S,
   invhHoseSet(h.arm.geometry,w,B,C,S,r,r*1.25);h.arm.visible=true;}
 /* the arms are your character's skin colour (Customize), read each time they're drawn */
 function fpArmCol(){return (typeof TOON!=='undefined'&&TOON.cfg.lskin)||'#28272b';}
+/* for the hand-drawn material (drawnMat), which goes to the screen as it is: the colour exactly as chosen */
+var _fpRgb=null;function fpArmRgb(){return (_fpRgb||(_fpRgb=new THREE.Color())).set(fpArmCol()).convertLinearToSRGB();}
 function invhHide(){if(INVH.hands)for(const h of INVH.hands){h.H.visible=false;h.arm.visible=false;h.at=null;}if(INVH.cv)INVH.cv.style.display='none';}
-function invhDraw(){if(INVH.armM)INVH.armM.uniforms.uCol.value.set(fpArmCol());const r=INVH.r,q=Math.min(2,devicePixelRatio||1,Math.max(1,renderer.getPixelRatio()),Math.max(1,2560/innerWidth))/* no finer than the game itself, nor than a big screen needs */,k=innerWidth+'x'+innerHeight+'x'+q;if(INVH.size!==k){INVH.size=k;r.setPixelRatio(q);r.setSize(innerWidth,innerHeight,false);INVH.cam.aspect=innerWidth/innerHeight;INVH.cam.updateProjectionMatrix();}
+function invhDraw(){if(INVH.armM)INVH.armM.uniforms.uCol.value.copy(fpArmRgb());const r=INVH.r,q=Math.min(2,devicePixelRatio||1,Math.max(1,renderer.getPixelRatio()),Math.max(1,2560/innerWidth))/* no finer than the game itself, nor than a big screen needs */,k=innerWidth+'x'+innerHeight+'x'+q;if(INVH.size!==k){INVH.size=k;r.setPixelRatio(q);r.setSize(innerWidth,innerHeight,false);INVH.cam.aspect=innerWidth/innerHeight;INVH.cam.updateProjectionMatrix();}
   if(INVH.cv.style.display!=='block')INVH.cv.style.display='block';r.render(INVH.sc,INVH.cam);}
 /* the tool in your hand (a view model other than the arms and the water-shot hand), its gloves, and where its hands are on screen */
 /* what he's holding: g its view model, it = the thing itself, gl = the gloves and arms on it (hidden while the hands of this canvas stand in for them), at = [right, left]:

@@ -70,3 +70,4 @@ Nine separate glove hands (open, point, peace, fist, spread, finger_gun, grab, t
 - `powerList` is wrapped by ELC: `rec.off` = switched off by hand; a battery keeps `rec.e` (unit-seconds, at most `CAP`).
 - Home scenes: `fp.hs.k==='arc'` = he plays; 12q61 lets those keys through.
 - A door's `slow` may be a number: how fast its motor runs (1 = a garage door). `state.doors[key].stay` = kept open by hand. A door that needs lamps: a `K.leaf` whose pose sets `visible`.
+- **Statue style Chicken** (12o3-chicken-statue, `models/deco/chicken.glb`, made by `blender/chicken`): the user's own model, cut to 42,000 triangles, wall behind the road taken away, second road foot, beak. Original colours or stone, with or without the base. A model that arrives after its statue stands: `G.userData.hk` changes and 12w8b2 works its place out again (things that stand still are never updated otherwise, so it would stay invisible).
