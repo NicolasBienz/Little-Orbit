@@ -16,3 +16,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - 13zy-car-feel: the rubber on top (nods, leans, squashes), only seen, never driven or saved; whoever places the car's model in a new way calls `carFeelOn`.
 - The car's view (the user's rules, 26 Dec): third person only from behind, and turned with the mouse it stays turned, relative to the car; nothing swings it back. V: behind or his own eyes.
 - The way out of the lids: 13zy-car-lids header; `python3 tools/cars/lid.py PORT` tries every key. The corner map sees 48 m to each side while `CAR.on`, else 18 (`mapDrive`, 08).
+
+- **Drift boost (13zy-car-upgrades `CARU.drift`)**: every car has it. NEED 2 s of drifting in one go (the same test as the drift's score in 13zy-car-games; a gap up to .15 s doesn't end it), then Left Alt within KEEP 3 s after the drift: PUSH 1.5 s, up to 1.45 times the top speed. A new drift takes away what was kept. The sign stands with nitro and jets in `#carUpHud` (.db): blue loads, orange counts down. AltLeft is in 13zy-car-drive's `mine`, so the dash never sees it in a car.
+- **Camera under a roof (13zy-car-drive camera3)**: `CAR.eT` is the highest the camera may go before the line from the car meets a roof or an upper floor (`headLid`), `CAR.em` follows it softly.
+- **Engine view (13zy-car-lids)**: its keys are registered with `keysFirst`, before 12q61's listener that eats every key but Esc in a scene. tools/cars/lid.py presses them all.

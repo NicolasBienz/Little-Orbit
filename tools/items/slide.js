@@ -1,0 +1,4 @@
+/* The slide (13zy-moves SLD): r.sh file tools/items/slide.js, then SLIDE() how far and how long from a run, SLIDE(1) with C held (ends crouched) */
+window.SLIDE=hold=>{if(CAR.on)carDrop();if(fp.hs)hsStop();fp.slide=null;CRH.on=false;CRH.up=0;keys.clear();const ev=(t,c,k)=>dispatchEvent(new KeyboardEvent(t,{code:c,key:k,bubbles:true}));
+ keys.add('KeyW');keys.add('ShiftLeft');NODRAW(24,.04);const run=NEED.run||NEED.ran,p0=fp.p.clone(),s0=NEED.sta;ev('keydown','KeyC','c');keys.add('KeyC');const on=!!fp.slide,D=fp.slide;if(!hold){ev('keyup','KeyC','c');keys.delete('KeyC');}let t=0,low=0;while(fp.slide&&t<5){NODRAW(1,.04);t+=.04;low=Math.max(low,fp.cr||0);}const dist=fp.p.distanceTo(p0)*R;keys.delete('KeyW');NODRAW(20,.04);
+ const r='run '+!!run+' slides '+on+' '+t.toFixed(2)+' s '+dist.toFixed(1)+' m, eyes lower by '+low.toFixed(2)+', crouched after '+CRH.on;ev('keyup','KeyC','c');keys.clear();CRH.on=false;return r;};1;
