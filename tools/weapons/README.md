@@ -33,7 +33,8 @@ Two traps: `GOTO("maze",{fresh:1})` keeps the monsters you beat, so reload the p
 ## First person, the hit, the way there
 - `WFPS('scythe',{asp:1.6})` (strip.js) = every stroke in first person on one sheet; `WOFF` afterwards = how long the weapon was out of the picture (a whirl round him up to .11 s is fine).
 - What a hit looks and sounds like: one table, `WPN.FEEL` in 13zx-weapons-d-feel.js, by kind of weapon; `WPN.MAT` = what armour, stone, bone and wood add. See it against real soldiers: `WFILM('claymore','c0',{roles:['swd'],hp:60})` (world.js).
-- The way there: from the start boxing gloves and the cartoon bat (leaves, wood) · with iron, from the mines or from beaten soldiers, the ten plain ones · after landing on the War Zone or the Maze theirs (gold, crystals) · the four strongest (poleaxe, battle hammer, scythe, brass knuckles) want a star metal: the Champion, the Maze's chests.
+- The way there: from the start boxing gloves and the cartoon bat (leaves, wood) · with iron, from the mines or from beaten soldiers, the ten plain ones · after landing on the War Zone or the Maze theirs (gold, crystals) · the four strongest (poleaxe, battle hammer, scythe, brass knuckles) want three star metals each: the Champion (3), the Red Monster (8), Lumbra's story (9 in all), the Maze's chests (above ground 5 / 22 / 75 % by kind of chest).
+  Measured in the War Zone alone (stand-in player × 1.4 for a person): 3 star metals after 0:38, 6 after 2:28, 9 after 3:16, 12 after about 4 hours (estimated), so one of the four every hour or so. The Maze alone isn't measured: its player got stuck at depth 5 and at the door of a hall (see tools/lead/OPEN.md).
 
 ## Fights
 - `PBOT('gloves',{ko:10,guard:.6})` (player.js, in the DEV=0 copy) = a middling player with real health: seconds, damage taken, parries, loot. War Zone near the landing: gloves 24-44 s for ten soldiers, 56-110 damage taken; knight's sword 25-31 s.

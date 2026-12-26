@@ -49,3 +49,4 @@
 - 26 Dec, the user's word: NPC shops are only there in case no player sells a thing, so they ask ten times the price (`SHP_X` = 10). What they pay for your goods is unchanged.
 
 - 26 Dec, after the storeys, planet guests and phone orders (one run each, evenings.js and away.js): one of each 31,300 an hour, all six workers 35,800; away 9,800 and 15,900. Phone orders come on top, only while he is there and packs them himself.
+- Guns (26 Dec): price = about half of what he has earned by the time he should have it, iron the same way (tools/guns/README.md "Prices"); worth = materials + bench minutes (2 + .45 a rank) × the rank's target, so making and selling guns pays no more than any other work. Test: `LOOPS()` in tools/economy/loops.js: everything made only of things a shop sells must be worth less than it costs.

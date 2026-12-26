@@ -20,6 +20,5 @@ Nothing.
 
 ## FAULTS I KNOW OF
 - City landing: behind the O2 view frames of 40-130 ms, single ones up to 213 (measured in the software renderer). Not visible as a stop after the door opens.
-- The rose bush's far shape has paler, bigger blossoms than the near one.
 - tools/perf/arrays.js (ARR=1) keeps models from being read on a LATE=1 page: use it on a page without LATE.
 - Real mouse and keys were tried before the last merge, only for the plants (build mode in and out, walking, wheel); after the merge only the gate and after.sh ran.

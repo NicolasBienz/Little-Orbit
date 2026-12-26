@@ -3,7 +3,7 @@
 const P=(m,c,w=0,t=0,e=0)=>tkP(m,c,w,t,e),PI=Math.PI,S=Math.sin,C=Math.cos,Z6=[0,0,0,0,0,0];
 /* ================= Pocket cannon ================= a real little bronze cannon on a pistol's handle. One ball: down the muzzle, two strokes with the rod, thumb the cock back. It throws him about */
 const BY=.082,IRON=()=>P('steel','#4d545e',.3,.4);
-GUN.add('cannon',{n:'Pocket cannon',cls:'pistol',need:{iron:12,copper:8,wood:4},price:4800,rank:4,dmg:20,rate:1.4,auto:0,mag:1,ammo:'heavy',load:'one',reach:[16,34],spread:{hip:1.8,aim:.5,move:1.5},hole:.09,trace:3,traceC:'#ffb050',
+GUN.add('cannon',{n:'Pocket cannon',cls:'pistol',need:{iron:72,copper:24,wood:4},price:19000,rank:4,dmg:20,rate:1.4,auto:0,mag:1,ammo:'heavy',load:'one',reach:[16,34],spread:{hip:1.8,aim:.5,move:1.5},hole:.09,trace:3,traceC:'#ffb050',
  kick:{up:9,side:1.6,back:.085,settle:.8,keep:.25,view:1.1,shove:.35},aim:{fov:44,d:.30},fl:2.3,swell:1.0,push:2.2,slow:.05,
  make(K){const n=K.n,BZ=P('bronze','#d0914a',.6,.2),BZ2=P('bronze','#a86c30',.5,.4),W=P('wood','#8f4a24',.5,.4),W2=P('wood','#5b2812',.3,.4),I=IRON(),N=P('steel','#c4ccd4',.6,.3),G=P('gold','#e0ab3c',.6),R=P('rope','#e2c791',.1);
   /* the stock: a swan-necked handle running on under the barrel, a bronze cap at its foot */
@@ -42,7 +42,7 @@ GUN.add('cannon',{n:'Pocket cannon',cls:'pistol',need:{iron:12,copper:8,wood:4},
 
 /* ================= Ace up the sleeve ================= two short fat barrels, one above the other, small enough for a cuff. It shoots out of his sleeve on its own; the barrels tip up on the hinge at the top and two rounds go in */
 const HG=[0,.0640,.0240],OY=[.0540,.0340];
-GUN.add('sleeve',{n:'Ace up the sleeve',cls:'pistol',need:{iron:4,copper:2,wood:1},price:750,rank:1,dmg:7,rate:4.5,auto:0,mag:2,ammo:'light',load:'one',reach:[7,18],spread:{hip:2.2,aim:1.0,move:.4},
+GUN.add('sleeve',{n:'Ace up the sleeve',cls:'pistol',need:{iron:34,copper:2,wood:1},price:6100,rank:1,dmg:7,rate:4.5,auto:0,mag:2,ammo:'light',load:'one',reach:[7,18],spread:{hip:2.2,aim:1.0,move:.4},
  kick:{up:3.6,side:1.0,back:.040,settle:.36,keep:.15},aim:{fov:44,d:.22},fl:1.15,case:{r:.0080,l:.020},push:.6,
  make(K){const n=K.n,N=P('steel','#c3ced8',.75,.2),N2=P('steel','#8492a0',.5,.4),W=P('enamel','#c2322c',.35,.2),IV=P('enamel','#f6efe2',.2),G=P('gold','#e0ab3c',.6),DK=P('paint','#15110f');
   /* a bird's head for a handle, red cheeks with an ace on them */

@@ -48,13 +48,15 @@ for(const w in PW.W)for(const q of PW.W[w].shop?.buy||[]){const k=q.k||q.res,c=q
 var WKB={};{const rate=p=>100*Math.pow(10,Math.max(0,Math.min(1,Math.log(p/180)/Math.log(40)))),mats=n=>Object.entries(n||{}).reduce((a,[k,v])=>a+itemWorth(k)*v,0),rec=id=>RECIPES.find(r=>r.id===id),
   set=(r,w)=>{const n=r.n||1,m=mats(r.need),c=Math.max(m*1.15+30,w);ITEM_WORTH[r.id]=Math.round(c/n>=100?Math.round(c/n/10)*10:c/n);const t=Math.round((c-m)/rate(c)*60);if(t>=60)WKB[r.id]=t;};
  const P1={mg:['sframe','mplate'],bazooka:['hydcyl','sframe'],sniper:['pscreen','mplate'],marksman:['mplate','pscreen'],rifle:['mplate','sframe'],smg:['mplate','sframe'],shotgun:['mplate','sframe']};
- for(const r of RECIPES){if(r.sec==='guns'&&r.gcls!=='ammo'){const p=GUN.L[r.id]?.price||600,q=p*.3,w=q<=1000?q:1000*Math.pow(q/1000,.74),L=P1[r.gcls]||['mplate','sframe'],n=r.id==='gc_huge'?3:q>=12000?3:q>=5000?2:q>=2700?1:0;if(n)r.need={...r.need,[L[0]]:n>1&&r.id!=='gc_huge'?n-1:n,...(n>1&&r.id!=='gc_huge'?{[L[1]]:1}:{})};set(r,w);}
+ for(const r of RECIPES){if(r.sec==='guns'&&r.gcls!=='ammo'){/* the Armory's price (GUN.add) is about ten times this worth, like every shop's; better guns want parts; the work: 2 minutes at War Zone rank 1, 6 at rank 10, each worth what that rank earns. Times: tools/guns/README.md */
+    const p=GUN.L[r.id]?.price||5500,k=GUN.L[r.id]?.rank||1,L=P1[r.gcls]||['mplate','sframe'],[a,b]=p>=86e3?[3,2]:p>=46e3?[2,1]:p>=29e3?[1,0]:[0,0];if(a)r.need={...r.need,[L[0]]:a,...(b?{[L[1]]:b}:{})};
+    const m=mats(r.need),t=2+(k-1)*.45,c=m+t*ecoGoal(k);ITEM_WORTH[r.id]=Math.round(c/10)*10;WKB[r.id]=Math.round(t*60);}
   else if(r.gcls==='ammo')ITEM_WORTH[r.id]=Math.round(mats(r.need)*110/(r.n||1))/100;
   else if(r.sec==='weapons'){const w=(ITEM_WORTH[r.id]||200)*(r.n||1);set(r,mats(r.need)+.8*Math.max(150,w));}
   else if(ARMORS[r.id])set(r,mats(r.need)+.35*(ITEM_WORTH[r.id]||400));
   else if(r.sec==='gadgets'||['drbit','drmotor','drmagnet','chainsaw','grapple'].includes(r.id))ITEM_WORTH[r.id]=Math.round(mats(r.need)*1.15/(r.n||1)/10)*10||1;
   /* diving gear is made in no time: it sells for little more than what's in it */else if(OGD[r.id])ITEM_WORTH[r.id]=Math.max(1,Math.round(mats(r.need)*1.15/(r.n||1)));
-  else if(r.id==='pmight'||r.id==='pstone')ITEM_WORTH[r.id]=330;}
+  else if(r.id==='pmight'||r.id==='pstone')ITEM_WORTH[r.id]=330;/* two of them out of a rope and leaves from the shops */else if(r.id==='bandage')ITEM_WORTH[r.id]=Math.min(ITEM_WORTH[r.id],24);}
  for(const k of['pswift','pmoon','pmight','pstone','pluck','vigor','adrenaline']){const r=rec(k);if(r)WKB[k]=Math.max(60,Math.round((itemWorth(k)-mats(r.need))/200*60));}
  /* Lumbra's: the more towers it takes, the dearer; brewing takes its time */
  if(typeof MPOT!=='undefined')for(const k in MPOT){const t=Math.min(4,MPOT[k].t||0);ITEM_WORTH[k]=[700,1000,1300,1500,1600][t];WKB[k]=[180,165,150,130,120][t];}}

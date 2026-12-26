@@ -3,7 +3,7 @@
 const P=(m,c,w=0,t=0,e=0)=>tkP(m,c,w,t,e),PI=Math.PI,S=Math.sin,C=Math.cos,Z6=[0,0,0,0,0,0],D2=PI/180;
 /* ================= Knee-jerk ================= the toggle lock: a slim barrel, a steep handle, and a steel knee on top that kicks up at every shot. One number (tog, degrees) moves the whole knee; tick() works out the other link and the bolt */
 const TA=[0,.0800,-.0440],TL=.0350;
-GUN.add('toggle',{n:'Knee-jerk',cls:'pistol',need:{iron:9,wood:2,copper:3},price:1900,rank:2,dmg:2.7,rate:5.2,auto:0,mag:8,ammo:'light',load:'mag',reach:[28,65],spread:{hip:1.0,aim:.12,move:1.3},
+GUN.add('toggle',{n:'Knee-jerk',cls:'pistol',need:{iron:44,wood:2,copper:3},price:10500,rank:2,dmg:2.7,rate:5.2,auto:0,mag:8,ammo:'light',load:'mag',reach:[28,65],spread:{hip:1.0,aim:.12,move:1.3},
  kick:{up:1.8,side:.35,back:.026,settle:.34,keep:.18},aim:{fov:36,d:.25},fl:.9,open:{tog:62},case:{r:.0070,l:.019},push:.25,
  make(K){const n=K.n,B=P('steel','#657285',.65,.2),B2=P('steel','#47536a',.45,.4),N=P('steel','#d9e0e7',.7,.3),ST=P('gold','#d2a04a',.7,.2),W=P('wood','#9a4f28',.55,.3),W2=P('wood','#5d2a12',.3,.3);
   const c=y=>-.0165+(y+.02)*.42;/* the handle leans a lot */
@@ -47,7 +47,7 @@ GUN.add('toggle',{n:'Knee-jerk',cls:'pistol',need:{iron:9,wood:2,copper:3},price
 
 /* ================= Night warden ================= square, light, matter-of-fact: a rubbery frame with finger grooves, fifteen rounds, a lamp under the barrel that lights the way, and three dots that glow */
 const c2=y=>-.0155+(y+.02)*.27;
-GUN.add('warden',{n:'Night warden',cls:'pistol',need:{iron:8,plastic:2,crystal:1},price:3200,rank:3,dmg:1.6,rate:7.2,auto:0,mag:15,ammo:'light',load:'mag',reach:[20,48],spread:{hip:1.0,aim:.2,move:.9},
+GUN.add('warden',{n:'Night warden',cls:'pistol',need:{iron:58,plastic:2,crystal:1},price:14500,rank:3,dmg:1.6,rate:7.2,auto:0,mag:15,ammo:'light',load:'mag',reach:[20,48],spread:{hip:1.0,aim:.2,move:.9},
  kick:{up:1.25,side:.35,back:.022,settle:.26,keep:.18},aim:{fov:42,d:.24},fl:.85,open:{slide:.040},case:{r:.0068,l:.019},push:.18,lamp:1,
  make(K){const n=K.n,F=P('rubber','#4a515c',.1,.2),F2=P('rubber','#343a44',.1,.3),B=P('steel','#7d8896',.35,.2),B2=P('steel','#4e5866',.3,.4),N=P('steel','#ccd4dc',.6,.3),O=P('enamel','#ff8a2a',.1),GL=P('glow','#fff1b8',0,0,1),GR=P('glow','#6dffb0',0,0,1);
   /* the frame, with a hump for each finger */

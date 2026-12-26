@@ -19,7 +19,7 @@ const hold=GC.hd=(fp,o={})=>({fp,aim:[0,0,0,0,0,0],walk:1,run:[.05,-.06,-.04,-18
 {const pv=[0,.018,.150],A=54,r1=[.0225,.062,.108],r2=[-.0225,.062,.108],w1=[.0150,.062,.108],w2=[-.0150,.062,.108],F=(r,p,x,y,z)=>from(r,p,x,y,z,A,pv);
 const open=t=>[[t,0],[t+.13,A*1.06,'in'],[t+.21,A*.95],[t+.30,A]],shut=(t,e)=>[[t,A],[t+.11,0,'in'],[t+.13,3],[t+.18,0],[e,0]];
 /* a spent one hops out over his shoulder, turning */const hop=(t,x)=>[[t,O],[t+.05,[0,0,-.045,0,0,0],'out'],[t+.20,[x*.05,.16,-.16,-170,20,0],'out'],[t+.42,[x*.16,.05,-.34,-420,60,0],'in'],[t+.43,'off']];
-GC.T.dbl={n:'Double barrel',cls:'shotgun',need:{iron:14,wood:8},price:4200,rank:2,dmg:1.5,rate:3.2,auto:0,mag:2,ammo:'shells',load:'mag',reach:[7,16],pellets:9,spread:{hip:5.2,aim:3.6,move:1.2},kick:{up:7.5,side:1.4,back:.06,settle:.34,pattern:[[0,1],[-.6,1.1]]},aim:{fov:.80},slow:.06,
+GC.T.dbl={n:'Double barrel',cls:'shotgun',need:{iron:68,wood:8},price:17500,rank:2,dmg:1.5,rate:3.2,auto:0,mag:2,ammo:'shells',load:'mag',reach:[7,16],pellets:9,spread:{hip:5.2,aim:3.6,move:1.2},kick:{up:7.5,side:1.4,back:.06,settle:.34,pattern:[[0,1],[-.6,1.1]]},aim:{fov:.80},slow:.06,
  hold:hold([.115,-.140,.330,1,4,0]),
  fire:T(.46,{gun:shock(.075,11,-3,.46),trigger2:[[0,0],[.02,20],[.12,0]]},[[0,'bang']]),
  last:T(.62,{gun:shock(.082,12,4,.62,-1),trigger:[[0,0],[.02,20],[.12,0]],lever:[[.40,0],[.47,5],[.56,0]]},[[0,'bang'],[.44,'tick']]),
@@ -44,7 +44,7 @@ GC.T.dbl={n:'Double barrel',cls:'shotgun',need:{iron:14,wood:8},price:4200,rank:
 {const pv=[0,.016,.136],A=60,r1=[.0230,.058,.098],r2=[-.0230,.058,.098];
 const open=t=>[[t,0],[t+.10,A*1.1,'in'],[t+.17,A*.92],[t+.26,A]],F=(r,p,x,y,z)=>from(r,p,x,y,z,A,pv);
 /* shaken out over his shoulder: the gun turned up, they fall by themselves */const fall=(t,x)=>[[t,O],[t+.12,[0,0,-.07,0,0,0],'in'],[t+.36,[x*.04,-.10,-.24,60,30,0],'in'],[t+.50,[x*.08,-.34,-.30,160,50,0],'lin'],[t+.51,'off']];
-GC.T.saw={n:'Sawn-off',cls:'shotgun',need:{iron:9,wood:4},price:1900,rank:1,dmg:1.35,rate:4.5,auto:0,mag:2,ammo:'shells',load:'mag',reach:[4,9],pellets:10,spread:{hip:9,aim:7.5,move:1},kick:{up:12,side:3.2,back:.08,settle:.42,pattern:[[.5,1],[-1,1.2]]},aim:{fov:.88},slow:0,
+GC.T.saw={n:'Sawn-off',cls:'shotgun',need:{iron:44,wood:4},price:10500,rank:1,dmg:1.35,rate:4.5,auto:0,mag:2,ammo:'shells',load:'mag',reach:[4,9],pellets:10,spread:{hip:9,aim:7.5,move:1},kick:{up:12,side:3.2,back:.08,settle:.42,pattern:[[.5,1],[-1,1.2]]},aim:{fov:.88},slow:0,
  hold:hold([.120,-.150,.360,3,5,0],{back:0,hip:1}),
  fire:T(.42,{gun:shock(.095,21,-7,.42),ham2:[[0,0],[.025,-34,'hit']],trigger2:[[0,0],[.02,20],[.12,0]]},[[0,'bang']]),
  last:T(.60,{gun:shock(.105,24,8,.60),ham1:[[0,0],[.025,-34,'hit']],ham2:[[0,-34]],trigger:[[0,0],[.02,20],[.12,0]]},[[0,'bang']]),
@@ -65,7 +65,7 @@ GC.T.saw={n:'Sawn-off',cls:'shotgun',need:{iron:9,wood:4},price:1900,rank:1,dmg:
 /* ===== 3. the pump ===== */
 {const r=[0,.024,.100],up=GC.belly=[.050,.085,.04,22,46,-62],in1=(t,p='sh1')=>[[t,from(r,[.07,-.28,.06],-60,0,0)],[t+.22,from(r,[0,-.045,.075],-22)],[t+.30,[0,-.020,.0,-6,0,0]],[t+.40,[0,0,.050,0,0,0],'in'],[t+.41,'off']];
 const rack=(t,s=1)=>[[t,0],[t+.11/s,.074,'out'],[t+.16/s,.074],[t+.27/s,0,'out']];
-GC.T.pump={n:'Pump gun',cls:'shotgun',need:{iron:18,wood:6,plastic:2},price:6800,rank:3,dmg:1.5,rate:1.15,auto:0,mag:6,ammo:'shells',load:'one',reach:[8,18],pellets:9,spread:{hip:4.6,aim:3.2,move:1},kick:{up:7,side:1,back:.05,settle:.32,pattern:[[.3,1],[-.4,1],[.6,1]]},aim:{fov:.80},slow:.07,
+GC.T.pump={n:'Pump gun',cls:'shotgun',need:{iron:90,wood:6,plastic:2},price:24500,rank:3,dmg:1.5,rate:1.15,auto:0,mag:6,ammo:'shells',load:'one',reach:[8,18],pellets:9,spread:{hip:4.6,aim:3.2,move:1},kick:{up:7,side:1,back:.05,settle:.32,pattern:[[.3,1],[-.4,1],[.6,1]]},aim:{fov:.80},slow:.07,
  hold:hold([.115,-.145,.325,1,4,0]),
  fire:T(.80,{gun:[...shock(.070,10,-3,.30).slice(0,4),[.34,[.010,.012,-.010,5,3,5]],[.45,[.005,-.006,.020,-2,1,1],'out'],[.60,[0,.003,0,1,0,0]],[.80,O]],trigger:[[0,0],[.02,20],[.12,0]],pump:rack(.24),bolt:[[.25,0],[.35,.062],[.41,.062],[.52,0]],body:[[0,O],[.05,[-4,-5,0,0,0]],[.35,[4,2,0,0,0]],[.8,O]]},[[0,'bang'],[.27,'pumpb'],[.33,'case'],[.45,'pumpf']]),
  /* the last one: it stays open, you see it's empty */
@@ -82,7 +82,7 @@ GC.T.pump={n:'Pump gun',cls:'shotgun',need:{iron:18,wood:6,plastic:2},price:6800
 
 /* ===== 4. the lever: spun round his hand ===== */
 {const r=[0,.034,.120],side=[-.010,.055,.060,12,56,14],lv=(t,d=.34,a=72)=>[[t,0],[t+d*.42,a,'out'],[t+d*.52,a],[t+d,0]],hm=t=>[[0,0],[.025,-46,'hit'],[t+.05,-46],[t+.15,6],[t+.34,0]];
-GC.T.lev={n:'Lever gun',cls:'shotgun',need:{iron:14,wood:7,copper:6},price:5600,rank:3,dmg:1.6,rate:1.35,auto:0,mag:5,ammo:'shells',load:'one',reach:[8,17],pellets:9,spread:{hip:4.8,aim:3.3,move:1},kick:{up:8,side:1.8,back:.055,settle:.32,pattern:[[.6,1],[.6,1],[-1,1.1]]},aim:{fov:.80},slow:.05,
+GC.T.lev={n:'Lever gun',cls:'shotgun',need:{iron:80,wood:7,copper:6},price:21500,rank:3,dmg:1.6,rate:1.35,auto:0,mag:5,ammo:'shells',load:'one',reach:[8,17],pellets:9,spread:{hip:4.8,aim:3.3,move:1},kick:{up:8,side:1.8,back:.055,settle:.32,pattern:[[.6,1],[.6,1],[-1,1.1]]},aim:{fov:.80},slow:.05,
  hold:hold([.115,-.140,.330,1,4,0]),
  fire:T(.72,{gun:[...shock(.075,12,-4,.28).slice(0,4),[.33,[0,.02,-.01,12,2,-4]],[.52,[0,-.004,.008,-2,0,1]],[.72,O]],R:[[0,G,TR],[.17,G,G],[.22,'loop',G],[.52,'loop',G],[.60,G,TR]],trigger:[[0,0],[.02,20],[.12,0]],lever:lv(.20),hammer:hm(.18),bolt:[[.22,0],[.33,.055],[.38,.055],[.52,0]]},[[0,'bang'],[.24,'levo'],[.32,'case'],[.52,'levc']]),
  last:T(.60,{gun:shock(.075,12,-4,.6),trigger:[[0,0],[.02,20],[.12,0]],hammer:[[0,0],[.025,-46,'hit']]},[[0,'bang']]),open:{hammer:-46},
@@ -101,7 +101,7 @@ GC.T.lev={n:'Lever gun',cls:'shotgun',need:{iron:14,wood:7,copper:6},price:5600,
 const swap=t=>[[0,0],[t,0],[t+.10,[0,-.030,.0,4,0,0]],[t+.30,[.05,-.18,.02,30,10,-20],'in'],[t+.52,[.14,-.48,-.06,120,30,-60],'in'],[t+.53,'off'],[t+.70,[.10,-.36,.02,-20,-10,-20]],[t+1.02,[.012,-.075,.004,-6,0,-4]],[t+1.16,[0,-.032,0,0,0,0]],[t+1.26,O,'in']];
 const LH=(t,e)=>[[0,'fore',G],[t-.16,'fore','open'],[t,'mag','palm'],[t+.30,'mag','palm'],[t+.44,'pouch','open'],[t+.66,'pouch','palm'],[t+.74,'mag','palm'],[t+1.26,'mag','palm'],...e];
 const fr=(back,l)=>T(.24,{gun:shock(.045,6,-2,.24),trigger:[[0,0],[.02,18],[.10,0]],bolt:l?[[0,0],[.04,.048,'out']]:[[0,0],[.04,.048,'out'],[.06,.048],[.13,0]],rot:[[0,0],[.05,0],[.16,45,'out']],key:[[0,0],[.05,0],[.16,-40,'out']]},[[0,'bang'],[.03,'case']]);
-GC.T.drum={n:'Fairground drum',cls:'shotgun',need:{iron:30,copper:8,plastic:6,wood:4},price:21000,rank:6,dmg:.95,rate:4,auto:1,mag:16,ammo:'shells',load:'mag',reach:[6,14],pellets:8,spread:{hip:6.5,aim:5,move:1.5},kick:{up:3.2,side:1.8,back:.04,settle:.22,pattern:[[0,1],[.8,1],[1,.8],[-.5,1],[-1.2,.9],[-.4,1],[.9,1]]},aim:{fov:.84},slow:.16,
+GC.T.drum={n:'Fairground drum',cls:'shotgun',need:{iron:182,copper:8,plastic:6,wood:4},price:55000,rank:6,dmg:.95,rate:4,auto:1,mag:16,ammo:'shells',load:'mag',reach:[6,14],pellets:8,spread:{hip:6.5,aim:5,move:1.5},kick:{up:3.2,side:1.8,back:.04,settle:.22,pattern:[[0,1],[.8,1],[1,.8],[-.5,1],[-1.2,.9],[-.4,1],[.9,1]]},aim:{fov:.84},slow:.16,
  hold:hold([.118,-.135,.330,1,4,0]),
  fire:fr(1,0),last:fr(1,1),open:{bolt:.048},
  reload:T(2.75,{gun:[[0,O],[.30,up],[.42,[.050,.075,-.01,20,18,-38],'out'],[1.44,up],[1.58,[.050,.082,-.01,18,18,-35],'out'],[1.75,up],[2.40,[.045,.05,-.01,12,20,-20]],[2.75,O]],R:[[0,G,TR],[.2,G,G],[2.6,G,TR]],
@@ -117,7 +117,7 @@ GC.T.drum={n:'Fairground drum',cls:'shotgun',need:{iron:30,copper:8,plastic:6,wo
 /* a thing out of the pocket, held over the bell, let go, gone */const junk=(t,sp)=>[[0,'off'],[t,[.16,-.10,-.24,0,0,40]],[t+.20,[.01,.03,.115,sp*.3,20,0],'out'],[t+.32,[0,0,.10,sp*.4,0,0]],[t+.46,[0,0,-.10,sp,40,0],'in'],[t+.47,'off']],jh=(t,n)=>[[t-.02,'pouch','pinch'],[t+.03,n,'pinch'],[t+.32,n,'pinch'],[t+.36,[.02,.064,.56,0,0,-1,-1,0,0,.02],'open']];
 const rod=t=>[[t,0],[t+.22,.290],[t+.34,[0,.05,.34,0,0,0]],[t+.48,[0,.054,.20,0,0,0]],[t+.62,[0,.054,-.02,0,0,0],'in'],[t+.72,[0,.054,.10,0,0,0]],[t+.82,[0,.054,-.03,0,0,0],'in'],[t+1.02,[0,.05,.34,0,0,0]],[t+1.14,.290],[t+1.34,0]];
 const kick=T(1.05,{gun:[[0,O],[.05,[0,0,0,-1,0,0]],[.10,[0,.035,-.13,30,3,-10],'snap'],[.30,[.0,.03,-.08,24,-2,8]],[.62,[0,-.015,.01,-4,0,0]],[1.05,O]],cock:[[0,42],[.03,0,'hit']],friz:[[0,0],[.025,0],[.05,58,'snap']],trigger:[[0,0],[.02,18],[.2,0]],body:[[0,O],[.12,[-10,-16,0,-.16,-4]],[.5,[-4,-4,0,-.10,0]],[1,O]]},[[0,'flint'],[.05,'bang']]);
-GC.T.blun={n:'Blunderbuss',cls:'shotgun',need:{copper:16,iron:6,wood:8},price:7400,rank:4,dmg:2.3,rate:1,auto:0,mag:1,ammo:'shells',load:'mag',reach:[7,15],pellets:14,junk:1,spread:{hip:8,aim:6.5,move:1},kick:{up:17,side:3,back:.13,settle:.55,pattern:[[.4,1]]},aim:{fov:.86},slow:.08,
+GC.T.blun={n:'Blunderbuss',cls:'shotgun',need:{copper:48,iron:40,wood:8},price:26000,rank:4,dmg:2.3,rate:1,auto:0,mag:1,ammo:'shells',load:'mag',reach:[7,15],pellets:14,junk:1,spread:{hip:8,aim:6.5,move:1},kick:{up:17,side:3,back:.13,settle:.55,pattern:[[.4,1]]},aim:{fov:.86},slow:.08,
  hold:hold([.118,-.150,.350,2,5,0]),rest:{cock:42},
  fire:kick,last:kick,open:{cock:0,friz:58},
  reload:T(5.0,{gun:[[0,O],[.36,V1],[.90,V1],[1.0,[-.050,-.125,.06,47,3,0]],[2.34,V1],[2.50,[-.05,-.12,.06,50,3,3]],[2.60,[-.05,-.115,.06,48,3,-3]],[2.70,V2],[3.66,V2],[3.92,[.035,.01,-.02,18,14,24]],[4.52,[.035,.012,-.02,18,14,24]],[4.72,[0,.01,0,4,0,-2]],[5.0,O]],
@@ -132,7 +132,7 @@ GC.T.blun={n:'Blunderbuss',cls:'shotgun',need:{copper:16,iron:6,wood:8},price:74
 
 /* ===== 7. today's kind ===== */
 {const r=[0,.026,.108],up=[.045,.045,-.02,18,14,-44],fr=l=>T(.30,{gun:shock(.050,6.5,-2,.30),trigger:[[0,0],[.02,18],[.10,0]],bolt:l?[[0,0],[.045,.050,'out']]:[[0,0],[.045,.050,'out'],[.065,.050],[.14,0]]},[[0,'bang'],[.03,'case']]);
-GC.T.semi={n:'Quick six',cls:'shotgun',need:{iron:26,plastic:14,copper:4},price:15500,rank:5,dmg:1.3,rate:2.9,auto:0,mag:7,ammo:'shells',load:'one',reach:[9,20],pellets:8,spread:{hip:4.4,aim:3,move:1},kick:{up:5,side:1.2,back:.045,settle:.26,pattern:[[.3,1],[.6,1],[-.6,1],[-.8,1],[.5,1]]},aim:{fov:.78},slow:.08,
+GC.T.semi={n:'Quick six',cls:'shotgun',need:{iron:148,plastic:14,copper:4},price:44000,rank:5,dmg:1.3,rate:2.9,auto:0,mag:7,ammo:'shells',load:'one',reach:[9,20],pellets:8,spread:{hip:4.4,aim:3,move:1},kick:{up:5,side:1.2,back:.045,settle:.26,pattern:[[.3,1],[.6,1],[-.6,1],[-.8,1],[.5,1]]},aim:{fov:.78},slow:.08,
  hold:hold([.115,-.135,.330,1,4,0]),
  fire:fr(0),last:fr(1),open:{bolt:.050},
  /* one from the holder on its side, quick as a card trick */
