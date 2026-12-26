@@ -25,6 +25,8 @@ function pipMarks(J,t){let M=PIPJ.mk;if(!M){const g=new THREE.TorusGeometry(.30,
 const _pUp=new THREE.Vector3(0,1,0),PIP_GO=new THREE.Color(0xffd040),PIP_WHT=new THREE.Color(0xfff6e0);
 /* the one in front of him */
 function pipAim(J,reach=1.75){let b=null,m=1e9;const f=fp.f;for(const q of J.L){if(q.done||q.hide)continue;const D=pipAng(fp.p,q.d);if(D>(q.r||reach))continue;const v=_pyA.copy(q.d).addScaledVector(fp.p,-q.d.dot(fp.p)),c=D<.35?1:v.normalize().dot(f);if(c<-.2)continue;const s=D-1.3*c;if(s<m){m=s;b=q;}}J.aim=b;return b;}
+/* marks while one runs: its own (J.mk), else the nearest place still to do, when it isn't in sight nearby */
+function pipJobMarks(J){const L=J.mk?J.mk():[];if(L.length||J.aim||J.lock||!J.L.length)return L;let b=null,m=1e9;for(const q of J.L){if(q.done||q.hide)continue;const D=pipAng(fp.p,q.d);if(D<m){m=D;b=q;}}return b&&m>2.6?[{at:pipAt(b.d,(b.h||.9)+.6),ic:PIP_IC[J.id]||PIC.hat,c:'#ffd84a',edge:1,far:1e9}]:L;}
 /* ================= on the screen ================= */
 const pEl=(id,html='')=>{let e=$(id);if(!e){e=document.createElement('div');e.id=id;e.hidden=true;e.innerHTML=html;document.body.appendChild(e);}return e;};
 const pipScr=p=>{const v=_pyA.copy(p).project(camera);return v.z>1||Math.abs(v.x)>1.1||Math.abs(v.y)>1.1?null:[(v.x*.5+.5)*innerWidth,(-v.y*.5+.5)*innerHeight];};

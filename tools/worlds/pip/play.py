@@ -28,6 +28,7 @@ while True:
     for e in r['e']:
         say(e);w=e.split()
         if os.environ.get('PICS') and w[1:2]==['starts'] and w[2] not in seen:seen[w[2]]=r['t']+float(os.environ['PICS'])   # PICS=5: a picture 5 seconds into each job, the first time
+        if os.environ.get('PICS') and w[1:]==['a','film']:seen[f'film{len(seen)}']=r['t']+7
     for j,t9 in list(seen.items()):
         if t9 and r['t']>=t9:seen[j]=0;ev('STEP(1,.02)');G.screenshot(path=OUT.replace('.txt','')+f'-job-{j}.jpg',type='jpeg',quality=70)
     for a in r['o']:
