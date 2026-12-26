@@ -6,7 +6,9 @@
    frnPen (fpBlocked, 11): how deep your body, from your feet + .12 to your head, is inside it. frnTop (updateCamera, 05): the highest place under your feet. frnSlip: falling along the side of something you slide off it. frnHop: out of a hollow in the middle of a thing that has no way out.
    Crops, trees and animals (HULL_R) can't be stood on, but you can jump over what's lower than you. Outdoors only on your own planets; the other planets' things stay as they were. The player only: animals and cars ask fpGround, which doesn't know furniture. */
 var FRN={M:new Map(),Q:[],t:0,on:false};
-const _frnA=new V3(),_frnB=new V3(),_frnC=new V3(),_frnM=new THREE.Matrix4(),_frnI=new THREE.Matrix4(),_frnP=new V3(),_frnX=new THREE.Box3();
+const _frnA=new V3(),_frnB=new V3(),_frnC=new V3(),_frnM=new THREE.Matrix4(),_frnI=new THREE.Matrix4(),_frnP=new V3(),_frnX=new THREE.Box3(),_frnN=new V3(),_frnU=new V3();
+/* right under or beside you: then it's measured to the end at once, else frnTick does it bit by bit */
+const frnClose=(o,it,P)=>{_frnU.set(0,1,0).applyQuaternion(o.quaternion);const h=_frnN.copy(P).sub(o.position).dot(_frnU);return Math.sqrt(Math.max(0,_frnN.lengthSq()-h*h))<itemReach(it,o);};
 const frnOK=(o,it)=>!(HULL_NO.has(it.type)&&!o.userData.solid||HULL_R[it.type]||STAND[it.type]!=null||o.userData.posts||ITEM_BY[it.type]?.stairs||it.type==='roof'||it.type==='steps'||it.type==='chicken'||it.bp);
 const frnHome=()=>{const h=here();return h==='home'||h==='nhome';};
 /* the meshes that count, with their matrices in the thing's own space, and how far they reach */
@@ -26,7 +28,7 @@ function*frnMake(o,key){o.updateMatrixWorld(true);const{L,B}=frnParts(o);if(!L.l
   return G.top>.12?G:null;}
 /* its grid; null: none (then as before), undefined: not measured yet. now: finish it here */
 function frnGrid(o,it,now=true){const U=o.userData,t=performance.now();if(U.frnK!==undefined&&U.frn!==undefined&&t-U.frnT<500&&t>=U.frnT)return U.frn;if(!frnOK(o,it))return null;let k=0;o.traverse(m=>{if(m.isMesh)k+=m.geometry?.attributes?.position?.count||0;});k+='|'+hullKey(o,it);/* the parcel a model comes in has another number of points */U.frnT=t;if(U.frnK===k&&U.frn!==undefined)return U.frn;U.frnK=k;U.frn=undefined;
-  if(FRN.M.has(k))return U.frn=FRN.M.get(k);let i=FRN.Q.findIndex(q=>q.k===k);if(i<0){i=FRN.Q.length;FRN.Q.push({k,g:frnMake(o,k)});}if(!now)return;const q=FRN.Q[i];let r;do r=q.g.next();while(!r.done);FRN.Q.splice(i,1);return U.frn=frnKeep(k,r.value);}
+  if(FRN.M.has(k))return U.frn=FRN.M.get(k);let i=FRN.Q.findIndex(q=>q.k===k);if(i<0){i=FRN.Q.length;FRN.Q.push({k,g:frnMake(o,k)});}if(!now)return;const q=FRN.Q[i];let r;try{do r=q.g.next();while(!r.done);}catch(e){r={value:null};}FRN.Q.splice(i,1);return U.frn=frnKeep(k,r.value||null);}
 function frnKeep(k,G){if(FRN.M.size>100)for(const x of[...FRN.M.keys()].slice(0,30))FRN.M.delete(x);FRN.M.set(k,G);return G;}
 /* while you walk about: whatever is within 9 m gets measured, bit by bit */
 function frnTick(){const t=performance.now();if(!FRN.Q.length&&(t-FRN.t>400||t<FRN.t)){FRN.t=t;const P=_frnP.copy(fp.p).multiplyScalar(R+(fp.y||0));let b=null,bd=81;
@@ -44,16 +46,16 @@ function frnPen(o,it,p){const q=_frnP.copy(p).applyMatrix4(_frnM.copy(o.matrixWo
   /* the slice your feet are in counts only if what's in it reaches above them */const v0=Math.min(255,((y0+.12)/S-a)*255);
   for(let j=Math.max(0,Math.floor((z-rb)/C));j<=Math.min(G.n-1,Math.floor((z+rb)/C));j++)for(let i=Math.max(0,Math.floor((x-rb)/C));i<=Math.min(G.n-1,Math.floor((x+rb)/C));i++){const k=j*G.n+i,l=G.lo[k]&lo,h=G.hi[k]&hi;if(!l&&!h)continue;if((a<32?l===(1<<a)&&!h:!l&&h===(1<<a-32))&&y0+.12>0&&G.V[k*64+a]<=v0)continue;const d=Math.hypot((i+.5)*C-x,(j+.5)*C-z);if(d<rb)m=Math.max(m,.205-d);}return m;}
 /* everything near enough to touch at height y */
-function frnNear(d,y,f){const P=d.clone().multiplyScalar(R+y);const one=(k,it)=>{if(it.bp||ITEM_BY[it.type]?.ceil||ITEM_BY[it.type]?.wall||state.items[k]!==it)return;const o=objs.items.get(k);if(!o||!o.parent)return;const s=o.position.length()-R,h=y-s;if(h<.19||h>14)return;const dd=o.position.distanceToSquared(P)-h*h;if(dd>64)return;const U=o.userData;if(dd>Math.pow(U.frn?U.frn.r*1.42+.3:U.hull?U.hull.r+2:7,2))return;f(o,it,P,k);};
+function frnNear(d,y,f){const P=d.clone().multiplyScalar(R+y);const one=(k,it)=>{if(it.bp||ITEM_BY[it.type]?.ceil||ITEM_BY[it.type]?.wall||state.items[k]!==it)return;const o=objs.items.get(k);if(!o||!o.parent)return;const h=_frnN.copy(P).sub(o.position).dot(_frnU.set(0,1,0).applyQuaternion(o.quaternion));/* along its own upright: a lot is flat, the planet isn't */if(h<.19||h>14)return;const dd=o.position.distanceToSquared(P)-h*h;if(dd>64)return;const U=o.userData;if(dd>Math.pow(U.frn?U.frn.r*1.42+.3:U.hull?U.hull.r+2:7,2))return;f(o,it,P,k);};
   for(const[id,F]of LF){if(!insideLot(F,d,.6))continue;const I=itemsNear('lot '+id,q=>q.lot===id,250);for(let n=0;n<I.k.length;n++)one(I.k[n],I.r[n]);}
   if(frnHome()){const O=itemsNear('out',isOut,250);for(let n=0;n<O.k.length;n++){const it=O.r[n];if(!it.lot&&it.p&&it.p[0]*d.x+it.p[1]*d.y+it.p[2]*d.z>.9)one(O.k[n],it);}}}
 /* the top of whatever furniture is under your feet, as high as groundH counts, no higher than y + tol; -1e9: none */
 function frnTop(d,y,tol){FRN.on=false;if(!fp)return-1e9;frnTick();if(fp.sit||fp.hs||CAR.on)return-1e9;let best=-1e9;
-  frnNear(d,y,(o,it,P)=>{o.updateMatrixWorld(true);const G=frnGrid(o,it);if(!G)return;const q=_frnP.copy(P).applyMatrix4(_frnM.copy(o.matrixWorld).invert()),C=G.C,S=G.S,x=q.x+G.r,z=q.z+G.r,e=Math.max(.02,.07-C*.5)/* the edge carries you a little too */,L=q.y+tol;let t=-1;
+  frnNear(d,y,(o,it,P)=>{o.updateMatrixWorld(true);const G=frnGrid(o,it,frnClose(o,it,P));if(!G)return;const q=_frnP.copy(P).applyMatrix4(_frnM.copy(o.matrixWorld).invert()),C=G.C,S=G.S,x=q.x+G.r,z=q.z+G.r,e=Math.max(.02,.07-C*.5)/* the edge carries you a little too */,L=q.y+tol;let t=-1;
     for(let b=Math.max(0,Math.floor((z-e)/C));b<=Math.min(G.n-1,Math.floor((z+e)/C));b++)for(let a=Math.max(0,Math.floor((x-e)/C));a<=Math.min(G.n-1,Math.floor((x+e)/C));a++){const n=b*G.n+a;if(!G.lo[n]&&!G.hi[n])continue;for(let u=Math.min(63,Math.floor(L/S));u>=0;u--){if(!(u<32?G.lo[n]>>>u&1:G.hi[n]>>>u-32&1))continue;const h=(u+(G.V[n*64+u]-1)/255)*S;if(h<=L){t=Math.max(t,h);break;}}}
     if(t>.19)best=Math.max(best,y+(t-q.y));});FRN.on=best>-1e8&&y-best<.3;return best;}
 /* falling along something's side: off it */
-function frnSlip(dt){if(!(fp.vy<0)||fp.sit||fp.hs||CAR.on)return;const L=[];frnNear(fp.p,fp.y,(o,it)=>{if(frnGrid(o,it))L.push([o,it]);});if(!L.length)return;const pen=p=>{let m=0;for(const[o,it]of L)m=Math.max(m,frnPen(o,it,p)||0);return m;},c=pen(fp.p.clone().multiplyScalar(R+fp.y));if(c<.01)return;
+function frnSlip(dt){if(!(fp.vy<0)||fp.sit||fp.hs||CAR.on)return;const L=[];frnNear(fp.p,fp.y,(o,it,P)=>{if(frnGrid(o,it,frnClose(o,it,P)))L.push([o,it]);});if(!L.length)return;const pen=p=>{let m=0;for(const[o,it]of L)m=Math.max(m,frnPen(o,it,p)||0);return m;},c=pen(fp.p.clone().multiplyScalar(R+fp.y));if(c<.01)return;
   const e1=fp.f.clone().normalize(),e2=new V3().crossVectors(fp.p,e1).normalize(),v=new V3();let b=null,bp=c-1e-4;for(let i=0;i<12;i++){const a=i*Math.PI/6;v.copy(e1).multiplyScalar(Math.cos(a)).addScaledVector(e2,Math.sin(a));const q=pen(fp.p.clone().addScaledVector(v,.1/R).normalize().multiplyScalar(R+fp.y));if(q<bp){bp=q;b=v.clone();}}
   if(b)fpNudge(b.multiplyScalar(Math.min(.1,1.8*dt)));}
 /* standing on something, shut in on all sides (the hollow of a bowl, between two arms): out, rather the way you want to go */
