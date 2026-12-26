@@ -9,19 +9,15 @@
 - By mouse and keys at one or two levels each: porter, housekeeping, room service, reception, evening manager, till, advice, window, store manager.
 - Restaurant, one save from the first shift, no points set (tools/worlds/bolon/career.js; a bot, shift length + 35-45 s between shifts): minutes per level 3, 8, 12, 21, 42 (good player), 3, 9, 28, 21, 63 (clumsy).
 
-## HALF DONE
-1. The last restaurant level is too long (42-63 min). Changed, NOT TESTED: an exam counts 1.5 times for the career, passing it first brings 50 points (`S.lpx`: BRC.prize in 13n5j2, `pay` in 13n5g). Check: build, then `CAREER('food',{n:3})`, `CAREER.go(3)`. The bot is bad at the exam (1.5-3 stars) and at the till with skill .55 (0 stars), so its times are too long rather than too short.
-2. Exams after the last change (owners arrive closer together, goals 23 and 25 in place of 18 and 21): not played again. Check: tools/bolon/play/exam.py hoexam|stexam [seconds to think].
-3. Pictures: penguin (now on the bath mat, not behind the curtain), pillow fight (two children) and the quarrelling pair (moved away from the till) not looked at again after the change. Check: HSUR in tools/worlds/bolon/surprise2.js.
+## DONE on wip-bolon2
+- Hotel, store and restaurant careers played from an empty save (tools/economy/PLAN.md, notes/bolon.md): level 5 after 60, 57 and 86 minutes with a good stand-in player. Pay follows the whole career; stars after the last level.
+- Both exams by mouse and keys; the 7 zoo and park specials; every kind of shift once by real mouse and keys; letter keys during shifts; pictures of penguin, pillow fight, quarrel; the gaps he can stand in.
 
-## NOT STARTED
-- Special shifts of hotel and store measured (pay, stars); hotel and store careers hour by hour (career.js has no player for them; the thresholds are the restaurant's).
-- Every shift at every level from first to top; panels at 1024x640 for the new things.
-- Creative, save and reload, frame time, gate.sh with this work.
-- tools/worlds/MAP.md and tools/bolon/play.md: 13n6l, 13n6m, exam.py, career.js, pockets.js.
-- Zoo and park (tell the lead first).
+## NOT TESTED
+- Creative, save and reload, frame time, gate.sh with this work. The shift leader's gestures on R while other keys are off: only through lead.py (5 stars).
+- Zoo and park careers hour by hour; every shift at every level.
 
 ## FAULTS KNOWN
-- stexam: in one run by keys the player spent about 100 s failing to reach a crate of tins near the entrance (3.3 m away). Player's fault or the game's: not found out.
-- Housekeeping at level 1 by keys: only 5-6 rooms' jobs done, 4 mistakes, ₵70 a minute, below the ₵100 wanted. The player is slow on doors; look whether people are too.
-- tools/worlds/bolon/pockets.js (10 cm steps) lists tiny pockets at the restaurant (7.1,-8.1; -6.2,1.8; 6,1.8; 11.6,5.4) and the hotel (9.7,-11.1); not looked at. It misses thinner ones; fpUnwedge gets you out.
+- One of 8 store exams at 2.5 to 3 s fell flat (nothing done for 100 s, no error); not seen again, exam.py now prints what the player was doing.
+- The restaurant's shift leader with the critic pays about 2.4 times the goal to a perfect player; the restaurant exam pays the bot little (by hand 5 stars).
+- `CAREER('food',{keys:1})` can't wash dishes (0 stars): use keys:0 there.

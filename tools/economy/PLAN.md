@@ -32,7 +32,7 @@
 - Fusion core comes out at 7,000 by the rule (8,400 planned).
 - Not built: grades for farm ingredients (jobs pay in cash instead). Not measured: the Maze at high ranks, Lumbra after its story, the city, a whole business over hours.
 - Bolon, special shifts of zoo and park, stand-in player with real keys at the level each comes with, wage + tips a minute of shift (goal of the rank): zobus 167 (155; 3 stars), zostorm 320 (208), zomud 421 (271), zonight 786 (361), pafair 257 (164), pabus 524 (278), paboom 727 (359); 3 to 5 stars. The two of level 4 were cut after that from 1.6 to 1.45 times (reckoned: about 720 and 670).
-- Bolon's hotel and store careers (career.js, good stand-in player, 35 s between shifts, a person needs 1.4 times as long): hotel level 5 after 60 min, 114 min bring ₵51,103; store level 5 after 57 min, 83 min bring ₵33,892. About ₵100 a minute at the start, 400 to 450 at the end, goal 100 to 495.
+- Bolon's hotel and store careers (career.js, good stand-in player, 35 s between shifts, a person needs 1.4 times as long): hotel level 5 after 60 min, 114 min bring ₵51,103; store level 5 after 57 min, 83 min bring ₵33,892. Restaurant (walks by itself, not by keys): level 5 after 86 min, 103 min bring ₵31,183. About ₵100 a minute at the start, 400 to 450 at the end, goal 100 to 495.
 - Maze, rank 8, bot that can't faint, loot alone: depth 4 466 a minute, depth 8 440, depth 12 770; contracts pay by PW.fair on top. A player who faints now and then loses bags: about the goal (600). Left as it is.
 - Your own diner (26 Dec, dishes of level 1 to 3, 137 a dish on average, 8 seats; tools/restaurant/lot: road.js, evenings.js, away.js, hand.py). Cash an hour, ingredients not taken off:
 
