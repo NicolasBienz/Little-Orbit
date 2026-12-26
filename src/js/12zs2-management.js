@@ -15,7 +15,7 @@ const MG_ITEMS=[
       J.forEach((d,i)=>{const k=(t*1.1+i/5)%1,a=i*2.5;d.position.set(Math.cos(a)*.14*k,1.2+1.1*k*(1-k),Math.sin(a)*.14*k);d.scale.setScalar(.03*(1-.4*k));});};return g;}},
   {id:'mgpicnic',name:'Picnic table',cat:'home',th:'earth',price:120,skill:'k1',make(){const g=new THREE.Group();machineModel('m_picnic',g);return g;}},
   {id:'mgstall',name:'Market stall',cat:'home',th:'earth',price:500,skill:'k2',machine:1,grow:30,value:6,make(){const g=new THREE.Group(),P=machineModel('m_stall',g);g.userData.anim=t=>machSpin(P.Coin,.9*Math.sin(t*1.3));return g;}},
-  {id:'mgdiner',name:'Diner counter',cat:'home',th:'earth',price:900,skill:'k3',machine:1,grow:30,value:12,make(){const g=new THREE.Group(),P=machineModel('m_diner',g),s1=mgSteam(g,.56,1.12,-.06),s2=mgSteam(g,-.15,1.16,0,2);
+  {id:'mgdiner',name:'Bar counter',cat:'home',th:'earth',price:900,skill:'k3',machine:1,grow:30,value:12,make(){const g=new THREE.Group(),P=machineModel('m_diner',g),s1=mgSteam(g,.56,1.12,-.06),s2=mgSteam(g,-.15,1.16,0,2);
     g.userData.anim=t=>{machGlow(P.Glow,Math.sin(t*2.6)>-.2?1.25:.7);s1(t);s2(t+.4);};return g;}},
   {id:'mghotel',name:'Hotel front desk',cat:'home',th:'earth',price:1200,skill:'k4',machine:1,grow:30,value:16,make(){const g=new THREE.Group(),P=machineModel('m_hotel',g);
     g.userData.anim=t=>{/* someone rings the bell now and then */const k=Math.max(0,1-((t%7)/.7));machSpin(P.Bell,.22*k*Math.sin(t*38));machGlow(P.Glow,1.15);};return g;}},
@@ -31,7 +31,7 @@ SKILL_TREES.push({id:'food',name:'Food',col:'#ff9a5a',nodes:[
   {id:'fd3',name:'Food level 3',cost:1,items:[],icon:'cook3',desc:'You learn to cook lasagna, sushi, carrot cake, ceviche, churros, banana splits and whole roasted turkey',got:'You can now cook lasagna, sushi, carrot cake, ceviche, churros, banana splits and whole roasted turkey'}]},
  {id:'manage',name:'Management',col:'#5fd08a',between:['fd1','x1'],mix:['food'],pool:'food',nodes:[
   {id:'k2',name:'Store',cost:1,items:['mgstall'],prevAny:['fd1','x1'],get desc(){return`A market stall that sells fruit: ${skEarn('mgstall')}`;}},
-  {id:'k3',name:'Restaurant',cost:1,items:['mgdiner'],get desc(){return`A diner counter with stools: ${skEarn('mgdiner')}`;}},
+  {id:'k3',name:'Restaurant',cost:1,items:['mgdiner'],get desc(){return`A bar counter with stools: ${skEarn('mgdiner')}`;}},
   {id:'k4',name:'Hotel',cost:1,items:['mghotel'],get desc(){return`A front desk with a room key for every guest: ${skEarn('mghotel')}`;}},
   {id:'k5',name:'Zoo',cost:1,items:['mgzoo'],get desc(){return`A penguin enclosure people pay to see: ${skEarn('mgzoo')}`;}}]});
 for(const T of SKILL_TREES.slice(-2)){T.nodes.forEach((n,i)=>{n.tree=T;n.prev=i?T.nodes[i-1].id:null;SKILL_BY[n.id]=n;});}

@@ -18,7 +18,7 @@ const A=[
  ['seedsp','Straight-S student','Grow an S+ seed','ic_seedbag',()=>dk('seed:')>0],
  ['vivaldi','Vivaldi was right','Be at home in all four seasons','k:autumn',()=>['spring','summer','autumn','winter'].every(k=>DCO.has('sky:'+k))],
  ['weather','Under the weather','Stand in every kind of weather at home','k:storm',()=>['rain','storm','snow','fog','wind'].every(k=>DCO.has('sky:'+k))],
- ['diner50','Table for fifty','Serve 50 guests in your own diner','ic_f_burger',()=>Object.values(profile.rst||{}).some(S=>S&&S.tot&&S.tot.served>=50)],
+ ['diner50','Table for fifty','Serve 50 guests in your own restaurant','ic_f_burger',()=>Object.values(profile.rst||{}).some(S=>S&&S.tot&&S.tot.served>=50)],
  ['lap','Are we there yet?','Drive a lap in your own car','ic_beetle',()=>Object.keys(profile.laps||{}).length>0],
  ['armed','Dressed for a picnic','Own ten weapons','ic_flamberge',()=>own()[0]>=10],
  ['armall','The museum would like a word','Own every weapon there is','ic_ksword',()=>{const o=own();return o[0]>=o[1];}],

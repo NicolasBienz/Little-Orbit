@@ -12,7 +12,7 @@ awRate=(S,L)=>{const w=rslWish(S,L);if(!w)return 0;const crew=(S.staff.cook>1?1:
 function one(S,w){const{L,P}=card(S);if(!L.length)return false;const D=S.day,h0=RSL.hot(S),id=h0&&L.includes(h0)&&Math.random()<.2?h0:L[Math.random()*L.length|0];if((P[id]||0)>0?!RSL.takePlate(S,id,null):!RSL.take(S,id,KCB.SET))return false;if(!((P[id]||0)>0)&&!CREATIVE)RSL.putAway(S,id,KCB.SET-1);D.guests++;D.served++;S.tot.served++;RSL.sold(S,[id]);const p=rslPrice(id,S),h=Math.min(1,rslStars(S)/5.4+(Math.random()-.5)*.2);RSL.pay(null,p,'order',S);if(h>.58)RSL.pay(null,p*(.08+(h-.58)*.55)*RSL.dishTip(S,[id]),'tip',S);return true;}
 const T={},SV={t:0,n:0};
 awTick=dt=>{if(!RST_LOT||!profile.rst||intro)return;dt=Math.min(1,dt);for(const w of['home','nhome']){const S0=profile.rst[w];if(!S0||!S0.open||!S0.k||RSL.on&&RSL.w===w||w==='home'&&profile.homeBoom)continue;/* he's there and it's about to start */if(here()===w&&!flight)continue;const S=rslSave(w),a=T[w]||(T[w]={c:0,r:0,g:0});if(rslAwayNeeds(S).length)continue;
-    if((a.c-=dt)<=0){a.c=2;const L=card(S).L;a.r=awRate(S,L);if(L.length)a.out=0;else if(!a.out){a.out=1;toast('Diner: nothing left to serve');}}
+    if((a.c-=dt)<=0){a.c=2;const L=card(S).L;a.r=awRate(S,L);if(L.length)a.out=0;else if(!a.out){a.out=1;toast('Restaurant: nothing left to serve');}}
     a.g+=dt*a.r*(.6+.8*Math.random());while(a.g>=1){a.g--;if(one(S,w))SV.n=1;else{a.c=0;break;}}}
   if(SV.n&&(SV.t+=dt)>5){SV.t=SV.n=0;saveProfile();}};
 {const b0=bolTick;let err=0;bolTick=function(dt){b0(dt);try{awTick(dt);}catch(e){if(!err){err=1;console.error('diner away',e);}}};}
