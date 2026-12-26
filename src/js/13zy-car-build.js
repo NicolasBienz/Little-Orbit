@@ -6,7 +6,7 @@
    R still turns it: 'over' and 'on' look whichever way is nearer to what you'd turned it to, 'side' by eighths from there. */
 var weedsOut,roadSnap;
 {
-/* (some of them are defined in files after this one) */queueMicrotask(()=>{for(const id of['beetle','racestart','racegate','racecone','carramp','roadsign','roadlight','roadblock'])if(ITEM_BY[id])ITEM_BY[id].weeds=1;});
+/* (some of them are defined in files after this one) */queueMicrotask(()=>{for(const id of['beetle','racestart','racegate','racecone','carramp','roadsign','roadlight','roadblock',/* fields and farm animals too: a new planet has a tuft every few steps, a first field fitted nowhere */...Object.keys(SEED_T),'apple','banana','cocoa','chicken','cow','bull','turkey','beehive'])if(ITEM_BY[id])ITEM_BY[id].weeds=1;});
 const v=new THREE.Vector3();
 weedsOut=rec=>{const d=new THREE.Vector3(...rec.p),r=styRad(rec)*(rec.sz||1);for(const[k,it]of Object.entries(state.items))if(!it.lot&&!it.y&&it!==rec&&WEEDS.has(it.type)&&v.set(...it.p).distanceTo(d)*R<r+radRec(it)-.05){delete state.items[k];removeObj('items',k);}};
 const NAME={pine:'A tree',boulder:'A rock',wreck:'Your rocket',wplant:'A plant',stick:'A stick',pebble:'A pebble'};

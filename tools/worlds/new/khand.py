@@ -1,6 +1,6 @@
 """the kitchen and the till by hand: python3 khand.py mid at=microwave,.7 rc 'css=.cIcon[data-c="f_popcorn"]' 'css=#invItemCraft' step=20 pic (at=<item type>,<height aimed at>; key= step= js=)"""
-import sys;A=sys.argv[1:];sys.argv=['x','8772']
-sys.path.insert(0,'/home/user/Little-Orbit/tools/worlds/new')
+import sys;A=sys.argv[1:];sys.argv=['x',__import__('os').environ.get('UP_PORT','8772')]
+sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from first import *
 blind(1);do(*[['let',k] for k in ['w','a','s','d','Shift']]);ev('MAN.goal=()=>{};MAN.keys={};1')
 for a in A:
