@@ -23915,7 +23915,7 @@ const GC=[['pistol','A pistol'],['smg','A submachine gun'],['auto','An automatic
 PW.def('sparta',{tabs:[{id:'arms',n:'Armory',html:tab,click:(f,k)=>{if(PWP.far&&!ARM.near)return;if(f==='gtake'){take(k);PW.close();return;}if(f==='gbuy')buy(k);if(f==='ammo')ammo(k);}}],stats:[{t:'Guns bought',key:'guns'}],album:GC.map(q=>({n:q[1],id:'gn_'+q[0],ic:()=>WZ_IC.gun,g:'Firearms'})),sets:{Firearms:{cr:15000,pts:600}}});
 /* ================= rounds from the beaten ================= for a gun you own */
 const kinds=()=>{const K=new Set();for(const id in GUN.L)if((profile.res[id]||0)>0)K.add(GUN.L[id].ammo);return[...K];};
-const drop=(p,n)=>{if(CREATIVE)return;const L=kinds();if(!L.length)return;const h=GUN.L[heldItem()],k=h&&L.includes(h.ammo)&&Math.random()<.75?h.ammo:pick(L),a=GUN.AMMO[k],c=Math.max(1,Math.round(a[2]*n));profile.res[a[0]]=(profile.res[a[0]]||0)+c;PW.float(p,'+'+c+' '+a[1].toLowerCase(),'#ffe08a');hotSig='';};
+const drop=(p,n)=>{if(CREATIVE)return;const L=kinds();if(!L.length)return;const h=GUN.L[heldItem()],k=h&&L.includes(h.ammo)&&Math.random()<.75?h.ammo:pick(L),a=GUN.AMMO[k],c=Math.max(1,Math.round(a[2]*n*(h&&k===h.ammo&&h.cls==='sniper'?.4:1)/* a sniper needs few rounds a head: it found 90 for 53 fired */));profile.res[a[0]]=(profile.res[a[0]]||0)+c;PW.float(p,'+'+c+' '+a[1].toLowerCase(),'#ffe08a');hotSig='';};
 ARM.drop=drop;/* also for the Maze and Lumbra: 13zx-guns-rounds */WZ.on('down',E=>{if(!E.ally&&Math.random()<(E.role==='cap'?1:.45))drop(E.p.clone().multiplyScalar(R+1.6),E.role==='cap'?.8:.3);});WZ.on('thing',E=>{if(!E.ally&&Math.random()<.6)drop(E.p.clone().multiplyScalar(R+2),.7);});
 /* ================= how the war takes bullets ================= soldiers: wzHit (13f2). A shield stops light rounds and pellets; what goes through: rifle and belt rounds at half, heavy ones nearly whole */
 const THRU={rifle:.5,belt:.5,heavy:.85};window.wzThru=o=>{const D=GUN.L[o.gun];return D?THRU[D.ammo]||0:0;};
@@ -25758,7 +25758,7 @@ const mcRnd=(r,L)=>L[Math.floor(r()*L.length)%L.length],mcRound=n=>n<20?Math.max
 const mcPrK=()=>1+.15*(PW.rank('mining')-1)*(CREATIVE?0:1),mcPr=k=>mcW(k)*(k==='coal'?1:mcPrK());
 const mcOrd=(k,n,min,f=1)=>{const q=PW.fair('mining',min),c=Math.round((Math.max(mcPr(k)*n,q.cr*.45)+q.cr*.55)*f/10)*10;return{cr:c,pts:Math.round(q.pts*f/5)*5};};
 /* never more than about half a pack, and what's asked for grows with your rank: the best five ores you can get */
-const mcCount=(k,min)=>mcRound(Math.min(PW.fair('mining',min).cr*.55/mcPr(k),mnCap()*.5)),mcBest=f=>mcOreList(f).sort((a,b)=>mcW(a)-mcW(b)).slice(PW.rank('mining')>4?-5:0);
+const mcCount=(k,min)=>mcRound(Math.min(PW.fair('mining',min).cr*.42/mcPr(k),mnCap()*.5)),mcBest=f=>mcOreList(f).sort((a,b)=>mcW(a)-mcW(b)).slice(PW.rank('mining')>4?-5:0);
 /* ================= the career ================= */
 const mcStage=n=>({ok:S=>(S.drill|0)>=n,needs:S=>[[`Great Drill: ${MC_DSTG[n].n}`,(S.drill|0)>=n]]});
 PW.def('mining',{name:'Nugget Hollow',job:'Miner',acc:'#ffb23e',dark:'#4a2a1c',builds:1,star:7000,

@@ -8,7 +8,7 @@ When a line is done: take it out here, and out of the branch's own file.
 ## Now (25 Dec, 23:15 UTC): artifact 1798240422-80a1 holds the economy, computers, robots at home, tools and house things made of parts
 Not checked yet, first in line:
 - Economy: not measured yet: the Maze at high ranks, Lumbra after its story, the city, a whole business over hours (tools/economy/PLAN.md). Older saves than d6bd462 and a Creative save.
-- Parts as payment: blueprint ok (structure.py blueparts); left: Creative. Robots: big machines ok; left: a real flight home. Tools: sounds, real mouse, avatars; both drill upgrades give 36 %. (Elevator and reactor: ok in bm.py; the elevator was BAD only while its model was still being made. bm.py needs parts in the bag.)
+- Parts as payment: blueprint ok (structure.py blueparts); left: Creative. Robots: big machines ok; copying a lot can't copy one (nothing about them is in the thing); left: a real flight home. Friends don't see a car's add-ons. Tools: sounds, real mouse, avatars; both drill upgrades give 36 %. (Elevator and reactor: ok in bm.py; the elevator was BAD only while its model was still being made. bm.py needs parts in the bag.)
 - Belts: all.sh right everywhere (25 Dec), turned belts in blueprints too (t29); left: compact panel.
 
 ## Running now
@@ -17,19 +17,13 @@ Not checked yet, first in line:
   "I want conveyor belts to be more polished. it will be one of the most important features in the game. Make sure conveyor belts can connect like in satisfactory, change the angle at which they turn,, etc. make the fabricators bigger, to take up more space, and make them a little more realistic, with pistons that have animations to make it seem more real and detailed.
   Add parts that have to be combined to make more advanced items, and those advanced items can be used to make a lot of different things. Like a metal plate can go on cars, hoverboards, armour, shields, etc. then a chip can be used for hoverboards, computers, high rocket levels, etc. these advance materials have to require a lot of resources. like 500 metal ore. and the metal ore has to be smelted, then you can create a metal plate with metal ore and screws, for example. add a lot of different recipes for these advanced materials and a lot of different implementations for objects and tools, etc."
   Plan and state: `tools/belts/PLAN.md`.
-- Mini bosses of the Maze: how strong they are (items-creatures).
-- Three rivals, real mirrors, wipers and speedometers of the car (items-roofs).
 
 ## 1. Half done: started, not finished
 
 | what | branch | what is missing |
 |---|---|---|
-| Mini bosses of the Maze, how strong they are | items-creatures (WIP commits) | chef to about 197 health; 6 fights each with the mace for chef, One-Two, Longarms, Mother Lump, 4 each with a pistol (`hide` is untested); how early their blows are seen; gate |
-| Three rivals to race against on your own track | items-roofs (WIP) | they drive through each other, how fast they are, winning and the prize, real keys, first person, saving |
-| Robots who come home with you, their charging place | items-business (WIP) | asking one along, night and dusk, buying the place by mouse, save and reload, Creative, the 10 % limit on what they earn |
 | Price of guns after the new iron table; ammunition | items-magic | first pistol about an hour, best guns 6 hours and more; time to earn the rounds |
 | Bolon: 7 special shifts of zoo and park | items-farm | their money and time are guesses, a test player has to run each |
-| Mecharis: ranks 5 to 10 with the new rules | items-machines | not measured, 9 and 10 never reached by the test player |
 | The city by real mouse, ranks 2 to 4 | items-city | "The smallest house" and "round" not finished by hand |
 | Inkwell's cab: five stars by hand | world-inkwell-cases | why it bumps so often; sitting down before the car's model is there |
 | War Zone: a run to rank 10 | items-sparta-maze | stopped at rank 8 |
@@ -40,7 +34,6 @@ Not checked yet, first in line:
 ## 2. Faults somebody has seen
 
 - A hedge on a strip one tile wide sticks through the fence.
-- Ammunition: snipers find more than they fire.
 - fiddler: the left hand jumps 11 cm while drawing. The rose bush's far shape is paler than the near one.
 - Eating twenty different dishes gives twenty buffs at once; nobody decided whether that's wanted.
 - Red Monster: one slap in 92 not quite flat; whether the two biggest hands can be dodged is not checked.

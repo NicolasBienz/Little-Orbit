@@ -47,7 +47,7 @@ const mcRnd=(r,L)=>L[Math.floor(r()*L.length)%L.length],mcRound=n=>n<20?Math.max
 const mcPrK=()=>1+.15*(PW.rank('mining')-1)*(CREATIVE?0:1),mcPr=k=>mcW(k)*(k==='coal'?1:mcPrK());
 const mcOrd=(k,n,min,f=1)=>{const q=PW.fair('mining',min),c=Math.round((Math.max(mcPr(k)*n,q.cr*.45)+q.cr*.55)*f/10)*10;return{cr:c,pts:Math.round(q.pts*f/5)*5};};
 /* never more than about half a pack, and what's asked for grows with your rank: the best five ores you can get */
-const mcCount=(k,min)=>mcRound(Math.min(PW.fair('mining',min).cr*.55/mcPr(k),mnCap()*.5)),mcBest=f=>mcOreList(f).sort((a,b)=>mcW(a)-mcW(b)).slice(PW.rank('mining')>4?-5:0);
+const mcCount=(k,min)=>mcRound(Math.min(PW.fair('mining',min).cr*.42/mcPr(k),mnCap()*.5)),mcBest=f=>mcOreList(f).sort((a,b)=>mcW(a)-mcW(b)).slice(PW.rank('mining')>4?-5:0);
 /* ================= the career ================= */
 const mcStage=n=>({ok:S=>(S.drill|0)>=n,needs:S=>[[`Great Drill: ${MC_DSTG[n].n}`,(S.drill|0)>=n]]});
 PW.def('mining',{name:'Nugget Hollow',job:'Miner',acc:'#ffb23e',dark:'#4a2a1c',builds:1,star:7000,
