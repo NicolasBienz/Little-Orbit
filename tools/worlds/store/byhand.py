@@ -15,11 +15,14 @@ def one(id,k):
     bad=[];print('==',id,ev("BH.offer('%s',%d)"%(id,k)));r=do(['press','[data-f^="pw-take"]']);ev('PW.close();STEP(3);1')
     pl=J('BH.plan()')
     if not pl:return
-    print('  plan',pl['n'],pl['said'][:160]);c0=J('state.credits');ev('BH.go();STEP(3);1');do(['key','b'],['step',4])
+    print('  plan',pl['n'],pl['said'][:160]);c0=J('state.credits');ev('BH.go();STEP(3);1');do(['key','b'],['step',40]);ev('BH.view(0);STEP(20,.05);1')# the camera settles, or the first wall lands a tile off
     if ev("''+!!fp")=='true':print('  no build mode');return
     for s,l,a,b,c,d in J('BH.runs()'):
         ev("BH.view(%d);setView('down');setTool('look');if(tool!=='wall')doAct('tool:wall');doAct('wall:%s');STEP(1);1"%(l,s));p,q=J('BH.pt(%s,%s,%d)'%(a,b,l)),J('BH.pt(%s,%s,%d)'%(c,d,l))
         do(['drag',*p,*q])
+    for s,l,a,b,c,d,k in J('BH.bows()') or []:
+        ev("BH.view(%d);setView('down');setTool('look');if(tool!=='wall')doAct('tool:wall');doAct('wall:%s');Object.assign(WSZ,{h:1,len:1,curve:1,bend:%s});STEP(1);1"%(l,s,k));p,q=J('BH.pt(%s,%s,%d)'%(a,b,l)),J('BH.pt(%s,%s,%d)'%(c,d,l))
+        n=J('BH.cnt()')[0];do(['drag',*p,*q]);print('  bow',s,k,J('BH.cnt()')[0]-n,'pieces');ev('Object.assign(WSZ,{curve:0,bend:90});1')
     print('  walls',J('BH.cnt()'))
     for kind,act in(('doors','door'),('windows','win')):
         for o in J("BH.list('%s')"%kind):
@@ -46,6 +49,9 @@ def one(id,k):
             p=J('BH.pt(%s,%s,%d)'%(q[0],q[1],o['l']));ev('rot=%d;1'%q[2]);do(['move',p[0]-9,p[1]-4],['move',*p]);ev('(()=>{for(let i=0;i<60&&!hover;i++)STEP(1,.016);return 1})()');do(['click',*p])
         if J('BH.cnt()')[3]==n:bad.append('%s (%.1f,%.1f,%d) %s'%(o['t'],o['x'],o['y'],o['l'],ev("(hover&&(hover.why||hover.bad)||'')+' '+(TL.slice(-1)[0]||'')")))
     ev('BH.looks()')
+    fl=J("PW.active('store').find(a=>a.lot===BH.lot())?.rq.find(q=>q[0]==='fl')||0")
+    if fl:# tiles the client wishes for, dragged over the middle of the room
+        ev("BH.view(0);setView('down');setTool('look');doAct('floor:%s');if(tool!=='floor')doAct('tool:floor');STEP(20,.05);1"%fl[1]);p,q=J('BH.pt(.5,2.5,0)'),J('BH.pt(4.5,3.5,0)');do(['drag',*p,*q]);print('  floor',ev("TL.slice(-1)[0]"))
     ev("setTool('look');STEP(4);1");c=J('BH.cnt()');print('  all in',c,'credits',c0,'>',c[5]);print('  still asked:',ev('BH.left()'));print('  not placed:',bad or 'nothing')
     if ev('BH.left()')=='[]':
         do(['key','b'],['step',4]);ev("BH.client();STEP(30,.05);BH.client();STEP(6,.05);1");print('  in front of the client:',ev("(ncbReach()||{s:()=>'nothing'}).s()"));c1=J('state.credits');do(['right',640,360],['step',8])

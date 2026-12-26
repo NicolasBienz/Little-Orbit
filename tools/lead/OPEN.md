@@ -28,7 +28,6 @@ Done 26 Dec: restaurant upstairs, guests of the planets, phone orders; Inkwell's
 
 | what | branch | what is missing |
 |---|---|---|
-| The city by real mouse | items-city | 26 Dec: first flat, noodle bar, smallest house (now 9 tiles) done to the money; round house: curved walls not by hand; the very first wall drag after a fresh start is missed in the test (game or test: not known) |
 | Inkwell's cab: a "gently" fare to five stars | world-inkwell-cases | 4 and 2 stars at best; the rest gets 5 (tools/worlds/noir-you/cabman.js) |
 | How long the rare weapons take in the Maze | wip-guns | War Zone measured (tools/weapons/README.md). The Maze's stand-in player gets stuck with a sword (nothing drawn: tools/guns/nodraw.js was on): lever at depth 5, then 36 minutes before a hall that "doesn't start" (depth 2, 1.9 m from the spot); player's fault or the game's not known |
 | A second visit to the online game | weapons-blades | whether the browser may keep the files there; title in 15 s |

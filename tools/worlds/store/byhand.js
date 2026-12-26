@@ -6,7 +6,9 @@ BH.plan=()=>{const a=PW.active('store').find(a=>a.id===c.id);if(!a||!a.lot)retur
 BH.go=()=>{const F=LF.get(L),S=state.lots[L],q=lp(F,S.w/2,S.h+1,0);fp.p.copy(q).normalize();fp.y=0;return 1;};
 BH.view=(l,p=.95,d=0)=>{const F=LF.get(L),S=state.lots[L];if(lvl!==l)setLvl(l);cam.f.copy(lp(F,S.w/2,S.h/2,0)).normalize();cam.t.copy(F.ez).multiplyScalar(-1);cam.t.addScaledVector(cam.f,-cam.t.dot(cam.f)).normalize();cam.dist=d||15+Math.max(S.w,S.h)*1.6;cam.pitch=p;flyTo=null;STEP(3,.05);return lvl;};
 /* walls as straight runs to drag: [style, l, i0,j0,i1,j1] */
-BH.runs=()=>{const R=[],by={};for(const[,w]of P.walls)(by[[w.style,w.l||0,w.d,w.d?w.i:w.j]]=by[[w.style,w.l||0,w.d,w.d?w.i:w.j]]||[]).push(w.d?w.j:w.i);for(const k in by){const[s,l,d,n]=k.split(','),v=by[k].sort((a,b)=>a-b);let a=v[0],e=a;for(let i=1;i<=v.length;i++){if(v[i]===e+1){e=v[i];continue;}R.push(+d?[s,+l,+n,a,+n,e+1]:[s,+l,a,+n,e+1,+n]);a=e=v[i];}}return JSON.stringify(R.sort((a,b)=>a[1]-b[1]));};
+BH.runs=()=>{const R=[],by={};for(const[,w]of P.walls)if(w.d<4)(by[[w.style,w.l||0,w.d,w.d?w.i:w.j]]=by[[w.style,w.l||0,w.d,w.d?w.i:w.j]]||[]).push(w.d?w.j:w.i);for(const k in by){const[s,l,d,n]=k.split(','),v=by[k].sort((a,b)=>a-b);let a=v[0],e=a;for(let i=1;i<=v.length;i++){if(v[i]===e+1){e=v[i];continue;}R.push(+d?[s,+l,+n,a,+n,e+1]:[s,+l,a,+n,e+1,+n]);a=e=v[i];}}return JSON.stringify(R.sort((a,b)=>a[1]-b[1]));};
+/* the bows: [style, l, i0,j0,i1,j1, how many degrees, + or -] */
+BH.bows=()=>JSON.stringify([...new Set(P.walls.filter(e=>e[1].d===4).map(([,w])=>JSON.stringify([w.style,w.l||0,...w.cg.split('_').map(Number)])))].map(q=>JSON.parse(q)));
 BH.pt=(i,j,l,h=.05)=>JSON.stringify(pr(i,j,l*WALL_H+h));
 BH.list=k=>JSON.stringify(P[k].map(([key,r])=>k==='items'?{ar:(f=>(f.x1-f.x0)*(f.y1-f.y0))(footRect(r)),key,t:r.type,l:r.l||0,x:r.gx??r.i+.5,y:r.gy??r.j+.5,rot:r.rot||0,top:!!ITEM_BY[r.type]?.ceil,roof:r.type==='roof'?[r.shape,r.mat]:0,rw:r.rw,rd:r.rd}:{key,t:r.type,...(()=>{const w=state.walls[key];return w?{l:w.l||0,x:wallP(w,.5)[0],y:wallP(w,.5)[1]}:{l:-1};})()}));
 /* another free spot for a thing, in the room where most things go: [x, y, rot] */
