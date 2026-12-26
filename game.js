@@ -152,7 +152,7 @@ const farBlur=new ShaderPass({uniforms:{tDiffuse:{value:null},tDepth:{value:null
    for(int i=0;i<28;i++){if(float(i)>=uShaftN)break;float t=(float(i)+ign)/uShaftN;vec2 p=vUv+dl*t;if(p.x<0.||p.y<0.||p.x>1.||p.y>1.)continue;float sk=dist(p)>uHazeZ*1.5?1.:0.;acc+=sk*min(lum(texture2D(tDiffuse,p).rgb),3.)*(1.-.5*t);}
    acc/=uShaftN;float fall=exp(-length(dl*vec2(uRes.x/uRes.y,1.))*2.4);c.rgb+=uShaftC*acc*fall*uShaftK;}
   c.a=1.;gl_FragColor=uNoir>.5?noir(c,z):c;if(uDbg>.5)gl_FragColor=vec4(vec3(z<260.?aoAt(vUv,z):1.),1.);if(uDbg>1.5)gl_FragColor=vec4(texture2D(tAO,vUv).rgb,1.);if(uDbg>2.5)gl_FragColor=vec4(fract(z*.5),fract(z*.05),z>1e8?1.:0.,1.);if(uDbg>3.5)gl_FragColor=vec4(z/100.,fract(z),texture2D(tDepth,vUv).x>.999?1.:0.,1.);}`});
-farBlur.render=function(r,wb,rb,dt,m){const U=this.uniforms;U.tDepth.value=rb.depthTexture;U.uT.value=(U.uT.value+.37)%100;U.uNear.value=camera.near;U.uFar.value=camera.far;U.uOn.value=(typeof scope!=='undefined'&&scope)?0:1;
+farBlur.render=function(r,wb,rb,dt,m){const U=this.uniforms;U.tDepth.value=rb.depthTexture;U.uT.value=(U.uT.value+.37)%100;U.uNear.value=camera.near;U.uFar.value=camera.far;U.uOn.value=(typeof scope!=='undefined'&&scope)||SPC.out>.5?0:1;
   if(U.uAOOn.value>.5){const w=Math.max(1,rb.width>>1),h=Math.max(1,rb.height>>1);if(!aoRT||aoRT.width!==w||aoRT.height!==h){if(aoRT)aoRT.dispose();aoRT=new THREE.WebGLRenderTarget(w,h,{depthBuffer:false,type:THREE.HalfFloatType});}
     const A=aoMat.uniforms;A.tDepth.value=rb.depthTexture;A.tCol.value=rb.texture;A.uNear.value=camera.near;A.uFar.value=camera.far;A.uInvP.value.copy(U.uInvP.value);A.uTx.value.set(1/rb.width,1/rb.height);A.uR.value=U.uAOR.value;
     r.setRenderTarget(aoRT);r.render(aoQuad,aoCam);U.tAO.value=aoRT.texture;U.uAOTx.value.set(1/w,1/h);}
@@ -180,7 +180,7 @@ const moonTex=(()=>{const c=document.createElement('canvas');c.width=512;c.heigh
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
 const moon=new THREE.Mesh(new THREE.SphereGeometry(1,40,24),new THREE.MeshStandardMaterial({map:moonTex,bumpMap:moonTex,bumpScale:2,roughness:1,metalness:0}));scene.add(moon);
 const sunDir=new V3(1,0,0),moonDir=new V3(0,0,1);
-function skyUpdate(){const S=orbSun(),d=S.length(),m=((orbNow()/MOON_SEC)%1)*Math.PI*2;sunDir.copy(S).divideScalar(d);sunBall.position.copy(S);sunBall.scale.setScalar(SUN_R);if(SPC&&SPC.tick)safe(SPC.tick);
+function skyUpdate(){const S=orbSun(),d=S.length(),m=((orbNow()/MOON_SEC)%1)*Math.PI*2;sunDir.copy(S).divideScalar(d);sunBall.position.copy(S);sunBall.scale.setScalar(SUN_R);
   /* its glow: wide on the near worlds, still a clear star on the far ones */sunGlow.position.copy(S);sunGlow.scale.setScalar(d*.20+SUN_R*2.6);
   moonDir.set(Math.cos(m),.45*Math.sin(m+.6),Math.sin(m)).normalize();const Rr=Math.max(R,3);
   moon.position.copy(moonDir).multiplyScalar(Rr*3.4);moon.scale.setScalar(Rr*.24);moon.rotation.y=-m;}
@@ -22671,7 +22671,7 @@ function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.
   F.uSunUV.value.set(sp.x*.5+.5,sp.y*.5+.5,vis?1:0);F.uShaftK.value=(theme==='noir'?0:theme==='earth'?.5:.38)*dayK*(inSpace?.3:1);F.uShaftC.value.copy(sun.color).multiplyScalar(.6);
   F.uAOStr.value=theme==='noir'?.5:theme==='earth'?.85:.8;F.uAOR.value=theme==='desert'?1.1:.75;
   /* exposure: ease towards the target */
-  if(LIT.avg){/* the frame is measured before tone mapping, so the reading doesn't depend on the exposure itself */const key=MW.on?.155:ATL.under?.088:(LIT_KEY[theme]||.15)*(MEC.on?(1+.9*(1-LIT.dayK))*(1-.72*(MEC.dim||0)):1);const r=Math.pow(key/Math.max(LIT.avg,1e-4),.5);LIT.expT=B.exp*Math.min(MEC.on?1.35-.15*LIT.dayK:1+.35*LIT.dayK+.15,Math.max(ATL.under?.5:.7,r));}if(IKW.on)LIT.expT=1;/* ink is drawn as it should look (13s) */
+  if(LIT.avg){/* the frame is measured before tone mapping, so the reading doesn't depend on the exposure itself */const key=MW.on?.155:ATL.under?.088:(LIT_KEY[theme]||.15)*(MEC.on?(1+.9*(1-LIT.dayK))*(1-.72*(MEC.dim||0)):1);const r=Math.pow(key/Math.max(LIT.avg,1e-4),.5);LIT.expT=B.exp*Math.min(MEC.on?1.35-.15*LIT.dayK:1+.35*LIT.dayK+.15,Math.max(ATL.under?.5:.7,r));}if(SPC.out)LIT.expT+=(B.exp*1.5-LIT.expT)*SPC.out;/* out in space as in the menu's film (13zy-space) */if(IKW.on)LIT.expT=1;/* ink is drawn as it should look (13s) */
   LIT.exp+=(LIT.expT-LIT.exp)*Math.min(1,dt*1.2);renderer.toneMappingExposure=LIT.exp*Math.max(.5,Math.min(1.6,(SET.bri||100)/100));HERO.value=.62/Math.max(.35,LIT.exp);/* the least light Little ever gets (12s) */}
 /* ---- city towers' shadows: the skyline is drawn as a few huge instanced batches (a sixth of the planet each), far too much
    to draw again into the shadow map every frame. Instead plain boxes the size of each tower near you cast the shadows; they
@@ -73449,9 +73449,10 @@ window.rbDev=(a,b)=>{if(a==='dusk'||a==='day'||a==='night')return RB.hour={dusk:
      Low above the ground a little of the sky's own colour stays along the horizon (SPC.air): rising out of it there's no jump.
    A render with scene.background = null (pictures of planets, the map) gets no sky.
    SPC.q = how it's turned: still in the menu; from there on it hangs still while the worlds turn under it (orbView), starting from where the menu left it, so Play doesn't move it.
+   SPC.out (0..1) = flying, out of the air: then things are as in the film: exposure 1.5 (13e), no blur on far things (farBlur, 00), the bubble you look through (12k3) clear.
    The texture: 8 bits a channel, the square root of the light, with a grain that hides the steps: 19 MB high, 8 medium, 5 low (it was 38 of half floats, for the menu alone). In the menu it's drawn in one go, later
      (another graphics setting, a lost context) a strip a frame while the old one stays. */
-var SPC={film:0,q:new THREE.Quaternion(),off:new THREE.Quaternion(),rt:null,job:null,W:0,in:0,air:.5};
+var SPC={film:0,q:new THREE.Quaternion(),off:new THREE.Quaternion(),rt:null,job:null,W:0,in:0,air:.5,out:0};
 {
 const TAU=Math.PI*2,cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x);},BN=new V3(.35,.86,-.36).normalize(),NS=6200,NL=3200;
 const wantW=()=>GFX.q==='low'?1536:GFX.q==='medium'?2048:3072;
@@ -73490,14 +73491,16 @@ const stars=new THREE.Points(sg,new THREE.ShaderMaterial({transparent:true,depth
 const g=SPC.g=new THREE.Group();[dome,stars].forEach((o,i)=>{o.frustumCulled=false;o.renderOrder=i-60;o.raycast=()=>{};o.layers.enable(5);o.userData.noShadow=1;g.add(o);});g.visible=false;scene.add(g);
 /* set for every render there is, from what holds at that moment */
 const _m=new THREE.Matrix4(),onto=(r,s)=>{const no=s.background===null||!SPC.rt,op=starMat.visible===false?0:starMat.opacity,f=no?0:SPC.film;
-  U.uF.value=f;U.uG.value=no?0:ss(.10,.86,op)*SPC.in;U.uS.value=no?0:ss(.25,.92,op);U.uL.value=f+(1-f)*cl(1/renderer.toneMappingExposure,.35,1.4);/* your eyes get used to the dark, the sky stays as it is */
+  U.uF.value=f;U.uG.value=no?0:ss(.10,.86,op)*SPC.in;U.uS.value=no?0:ss(.25,.92,op);U.uL.value=f+(1-f)*cl(1.5/renderer.toneMappingExposure,.5,2);/* your eyes get used to the dark, the sky stays as it is */
   U.uR.value.setFromMatrix4(_m.makeRotationFromQuaternion(SPC.q));U.uT.value=performance.now()/1000%900;const rt=r.getRenderTarget();U.uK.value=(rt?rt.height:r.getPixelRatio()*innerHeight)/900;
   const p=camera.position,l=p.length();U.uUp.value.set(p.x/l,p.y/l,p.z/l,SPC.air*(1-ss(R*1.25,R*2.6,l)));};
 dome.onBeforeRender=stars.onBeforeRender=onto;
-/* once a frame, from skyUpdate (00) */
+/* once a drawn frame, when light and weather have said how many stars there are (in a flight too, where skyUpdate rests) */
 SPC.tick=()=>{const v=orbView();if(intro&&(intro.menu||SPC.film>.99))SPC.off.copy(v).invert().multiply(SPC.q);else SPC.q.copy(v).multiply(SPC.off);
+  const F=flight;SPC.out=F?ss(1.6,4,camera.position.length()/R):0;const gl=F&&F.dome&&F.dome.gl;if(gl&&gl.material.uniforms)gl.material.uniforms.uK.value=.3-.26*SPC.out;
   sg.setDrawRange(0,GFX.q==='low'?NL:NS);if(SPC.W!==wantW())strips(SPC.film>0&&!SPC.rt?24:1);SPC.in=SPC.rt?Math.min(1,SPC.in+.02):0;
   g.visible=SPC.film>.004||starMat.visible!==false&&starMat.opacity>.1;};
+{const l0=lightTick;lightTick=function(dt){try{l0(dt);}finally{safe(SPC.tick);}};}
 /* the film can't wait for it */
 SPC.now=()=>{if(!SPC.rt)strips(24);};
 try{renderer.domElement.addEventListener('webglcontextrestored',()=>{SPC.W=0;SPC.in=0;});}catch(e){}

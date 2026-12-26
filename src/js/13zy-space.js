@@ -6,9 +6,10 @@
      Low above the ground a little of the sky's own colour stays along the horizon (SPC.air): rising out of it there's no jump.
    A render with scene.background = null (pictures of planets, the map) gets no sky.
    SPC.q = how it's turned: still in the menu; from there on it hangs still while the worlds turn under it (orbView), starting from where the menu left it, so Play doesn't move it.
+   SPC.out (0..1) = flying, out of the air: then things are as in the film: exposure 1.5 (13e), no blur on far things (farBlur, 00), the bubble you look through (12k3) clear.
    The texture: 8 bits a channel, the square root of the light, with a grain that hides the steps: 19 MB high, 8 medium, 5 low (it was 38 of half floats, for the menu alone). In the menu it's drawn in one go, later
      (another graphics setting, a lost context) a strip a frame while the old one stays. */
-var SPC={film:0,q:new THREE.Quaternion(),off:new THREE.Quaternion(),rt:null,job:null,W:0,in:0,air:.5};
+var SPC={film:0,q:new THREE.Quaternion(),off:new THREE.Quaternion(),rt:null,job:null,W:0,in:0,air:.5,out:0};
 {
 const TAU=Math.PI*2,cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x);},BN=new V3(.35,.86,-.36).normalize(),NS=6200,NL=3200;
 const wantW=()=>GFX.q==='low'?1536:GFX.q==='medium'?2048:3072;
@@ -47,14 +48,16 @@ const stars=new THREE.Points(sg,new THREE.ShaderMaterial({transparent:true,depth
 const g=SPC.g=new THREE.Group();[dome,stars].forEach((o,i)=>{o.frustumCulled=false;o.renderOrder=i-60;o.raycast=()=>{};o.layers.enable(5);o.userData.noShadow=1;g.add(o);});g.visible=false;scene.add(g);
 /* set for every render there is, from what holds at that moment */
 const _m=new THREE.Matrix4(),onto=(r,s)=>{const no=s.background===null||!SPC.rt,op=starMat.visible===false?0:starMat.opacity,f=no?0:SPC.film;
-  U.uF.value=f;U.uG.value=no?0:ss(.10,.86,op)*SPC.in;U.uS.value=no?0:ss(.25,.92,op);U.uL.value=f+(1-f)*cl(1/renderer.toneMappingExposure,.35,1.4);/* your eyes get used to the dark, the sky stays as it is */
+  U.uF.value=f;U.uG.value=no?0:ss(.10,.86,op)*SPC.in;U.uS.value=no?0:ss(.25,.92,op);U.uL.value=f+(1-f)*cl(1.5/renderer.toneMappingExposure,.5,2);/* your eyes get used to the dark, the sky stays as it is */
   U.uR.value.setFromMatrix4(_m.makeRotationFromQuaternion(SPC.q));U.uT.value=performance.now()/1000%900;const rt=r.getRenderTarget();U.uK.value=(rt?rt.height:r.getPixelRatio()*innerHeight)/900;
   const p=camera.position,l=p.length();U.uUp.value.set(p.x/l,p.y/l,p.z/l,SPC.air*(1-ss(R*1.25,R*2.6,l)));};
 dome.onBeforeRender=stars.onBeforeRender=onto;
-/* once a frame, from skyUpdate (00) */
+/* once a drawn frame, when light and weather have said how many stars there are (in a flight too, where skyUpdate rests) */
 SPC.tick=()=>{const v=orbView();if(intro&&(intro.menu||SPC.film>.99))SPC.off.copy(v).invert().multiply(SPC.q);else SPC.q.copy(v).multiply(SPC.off);
+  const F=flight;SPC.out=F?ss(1.6,4,camera.position.length()/R):0;const gl=F&&F.dome&&F.dome.gl;if(gl&&gl.material.uniforms)gl.material.uniforms.uK.value=.3-.26*SPC.out;
   sg.setDrawRange(0,GFX.q==='low'?NL:NS);if(SPC.W!==wantW())strips(SPC.film>0&&!SPC.rt?24:1);SPC.in=SPC.rt?Math.min(1,SPC.in+.02):0;
   g.visible=SPC.film>.004||starMat.visible!==false&&starMat.opacity>.1;};
+{const l0=lightTick;lightTick=function(dt){try{l0(dt);}finally{safe(SPC.tick);}};}
 /* the film can't wait for it */
 SPC.now=()=>{if(!SPC.rt)strips(24);};
 try{renderer.domElement.addEventListener('webglcontextrestored',()=>{SPC.W=0;SPC.in=0;});}catch(e){}
