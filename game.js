@@ -2099,7 +2099,7 @@ var SIZE_OPT={statue:{min:.1,max:8.88/* 14 m: the user's wish */,h:1.58},mlampf:
   clight:{min:.6,max:1.6,w:.4},cspot:{min:.6,max:1.8,w:.4}};
 /* how strongly the ground pulls, how high you jump, and the fastest fall (0: no limit) */
 var FPG={g:1,j:1,fall:0};
-function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCam();return;}if(fp&&fp.inRocket&&rkInside){rocketCam(dt);return;}if(fp&&fp.dive){diveUpdate(Math.min(dt,.05));return;}if(fp&&fp.hs){/* at home: bed, bath, toilet, washstand (12q61) */hsUpdate(dt);if(!fp)return;}else HS.film=0;
+function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCam();return;}if(fp&&fp.inRocket&&rkInside){if(fp.swim){/* boarded from the water: it's dry in here */fp.swim=false;document.body.classList.remove('swim','under');}rocketCam(dt);return;}if(fp&&fp.dive){diveUpdate(Math.min(dt,.05));return;}if(fp&&fp.hs){/* at home: bed, bath, toilet, washstand (12q61) */hsUpdate(dt);if(!fp)return;}else HS.film=0;
   let focus,cf=cam.f,ct=cam.t;
   if(intro){focus=introUpdate(dt);if(!intro)return;cf=focus.clone().normalize();ct=basisAt(cf)[0];}
   else if(fp&&HS.film){cf=fp.p;ct=fp.f;focus=fp.p.clone().multiplyScalar(R);}/* a scene at home is being filmed (12q61) */
@@ -9879,7 +9879,8 @@ const _qFarm=()=>!!state&&here()==='nhome'&&Object.entries(state.items).some(([k
 const _qLot=()=>state&&here()==='nhome'?Object.keys(state.lots).length:0;
 /* walls, a door, a roof, a bed: what of the four is still missing on New Home, and how many stand */
 const _qHM=()=>{if(!state||here()!=='nhome')return['walls','a door','a roof','a bed'];const I=Object.values(state.items),L=[];if(Object.values(state.walls).filter(w=>!w.bp).length<4)L.push('walls');if(!Object.keys(state.doors||{}).length)L.push('a door');if(!I.some(r=>r.type==='roof'))L.push('a roof');if(!I.some(r=>/^bed/.test(r.type)))L.push('a bed');return L;};
-const _qKit=()=>{for(const r of Object.values(state.items))if(!r.bp&&(r.type==='kcounter'||r.type==='stove'||r.type==='microwave'))return r.type==='kcounter'?'worktop':r.type==='stove'?'oven':'microwave';return'';};
+/* a dish of level 1 for the oven that he has everything for */const _qDish=()=>{for(const id in PLATES)if(PLATES[id].skill==='fd1'&&KC_OF[id]==='oven'&&!craftLocked(RECIPES.find(r=>r.id===id)||{id})&&Object.entries(PLATES[id].need).every(([k,n])=>_qr(k)>=n))return PLATES[id].n;return'';};
+const _qKit=()=>!!state&&Object.values(state.items).some(r=>!r.bp&&r.type==='stove');/* the oven: no electricity, and most dishes of Food level 1 */
 const _qHouse=()=>4-_qHM().length;
 /* the quests that are done in build mode are shown there too, without "B to build" */
 const Q_BUILD=new Set(['lot','house','farm','cook','dn1','dn2']);
@@ -9892,12 +9893,12 @@ var QUESTS=[
   /* the first house, on New Home */
   {id:'pick',at:'nhome',on:()=>!!profile.newHome&&profile.level<3,done:()=>_qr('pickaxe')>0||_qr('stone')>0||_qLot()>0,t:'Make a pickaxe',s:'1 stick, 2 small rocks, 1 rope · E to craft',n:()=>[Math.min(1,_qr('sticks'))+Math.min(2,_qr('pebbles'))+Math.min(1,_qr('rope')),4]},
   {id:'eat',at:'nhome',on:()=>!!profile.newHome&&!profile.qAte&&_qr('food')>0&&(profile.needs?.food??100)<60,done:()=>!!profile.qAte||(profile.needs?.food??100)>=60,t:'Eat something',s:'I for your bag · right click the food',end:()=>{profile.qAte=1;}},
-  {id:'sk',at:'nhome',on:()=>!CREATIVE&&!!profile.newHome&&!profile.qSk&&skillPoints()>0,done:()=>!!profile.qSk||Object.keys(profile.skills||{}).length>0,t:'Spend a skill point',s:'K for the skill tree · click a ring that glows',end:()=>{profile.qSk=1;}},
+  {id:'sk',at:'nhome',on:()=>!CREATIVE&&!!profile.newHome&&!profile.qSk&&skillPoints()>0,done:()=>!!profile.qSk||Object.keys(profile.skills||{}).length>0,t:'Spend a skill point',s:'K for the skill tree · click one with a blinking ring',end:()=>{profile.qSk=1;}},
   {id:'lot',at:'nhome',on:()=>!!profile.newHome&&(_qr('pickaxe')>0||_qLot()>0),done:()=>_qLot()>0||!!profile.qHouse,t:'Lay out a lot for your house',s:'Break boulders: 10 stone a square · B to build, Structure → Lot',n:()=>[_qr('stone'),90]},
   {id:'house',at:'nhome',on:()=>!!profile.newHome&&_qLot()>0,done:()=>!!profile.qHouse||_qHouse()>=4,t:'Build your first house',get s(){return'B to build · still needs '+_qHM().join(', ');},n:()=>[_qHouse(),4],end:()=>{profile.qHouse=1;}},
   {id:'farm',at:'nhome',on:()=>!!profile.newHome&&(!!profile.qHouse||_qr('stone')>0)&&profile.level<3,done:()=>_qFarm()||_qr('food')>5,t:'Start a farm',s:'B to build, House → Farm · it brings food and ₵ by itself'},
   /* a first dish: the skill, a place to cook, the dish itself; profile.qCook: he has cooked (12v8c) */
-  {id:'cook',at:'nhome',on:()=>!CREATIVE&&!!profile.newHome&&!!profile.qHouse&&_qFarm()&&profile.level<6,done:()=>!!profile.qCook,t:'Cook a meal',get s(){return!skillHas('fd1')?'K for the skill tree · Food · '+SKILL_BY.fd1.name:!_qKit()?'B to build, House → Kitchen · a worktop or an oven':'Right click the '+_qKit()+' · each dish shows what it needs';},n:()=>[(skillHas('fd1')?1:0)+(_qKit()?1:0)+(profile.qCook?1:0),3]},
+  {id:'cook',at:'nhome',on:()=>!CREATIVE&&!!profile.newHome&&!!profile.qHouse&&_qFarm()&&profile.level<6,done:()=>!!profile.qCook,t:'Cook a meal',get s(){return!skillHas('fd1')?'K for the skill tree · Food · '+SKILL_BY.fd1.name:!_qKit()?'B to build, House → Kitchen · an oven':_qDish()?'Right click the oven · '+_qDish():'Omelette: a chicken, a dairy cow, onions, peppers · U on a field keeps what grows';},n:()=>[(skillHas('fd1')?1:0)+(_qKit()?1:0),3]},
   {id:'lv3',on:()=>!!profile.newHome&&profile.level<3,done:()=>profile.level>=3,t:'Repair the rocket to level 3',s:'Wood, stone and food · Repairs on its screen',n:()=>[profile.level,3]},
   {id:'alien',on:()=>profile.level>=3&&!!profile.homeBoom,done:()=>!!profile.alienSaved,t:'Rescue the alien',s:'Fly to the remains of Provisional Home'},
   {id:'world',on:()=>!!profile.newHome&&storyLeft()>0&&STORY_WORLDS.some(w=>w.live&&!storyOpen(w.id)),done:()=>storyLeft()<=0,t:'Unlock a story world',s:'On the rocket\'s big screen'},
@@ -9917,7 +9918,7 @@ function questTick(dt){QST.t-=dt;if(QST.t>0||!profile||!state)return;QST.t=.5;le
   if(QST.last)for(const id of QST.last)if(!ids.includes(id)&&!QST.tick[id]&&!profile.qOff?.[id]){const q=QUESTS.find(x=>x.id===id);let d=false;try{d=q.done();}catch(e){}if(d){QST.tick[id]=now+3000;if(q.end){q.end();saveProfile();}try{tone(784,784,.1,'triangle',.08);tone(1175,1175,.16,'triangle',.08,.09);}catch(e){}}}
   QST.last=ids;const T=Object.keys(QST.tick).filter(id=>QST.tick[id]>now).map(id=>QUESTS.find(q=>q.id===id));for(const id in QST.tick)if(QST.tick[id]<=now)delete QST.tick[id];
   const row=(q,ok)=>{const n=!ok&&q.n?q.n():null;return`<li class="${ok?'ok':''}"${Q_BUILD.has(q.id)?' data-b="1"':''}><i></i><div><b>${esc(q.t)}</b>${ok?'':`<span>${esc(fp?q.s:q.s.replace(/(^| · )B to build( · |, )/,(m,a)=>a).replace(/^./,c=>c.toUpperCase()))}</span>`}${n?`<em><u style="width:${Math.min(100,100*n[0]/n[1])}%"></u><small>${fmt(Math.min(n[0],n[1]))} / ${n[1]}</small></em>`:''}</div></li>`;};
-  const h=PW.chipHTML()/* your job and rank here (12zw) */+(T.length||L.length?`<ul>${T.map(q=>row(q,true)).join('')}${L.slice(0,Math.max(1,(L.m||2)-T.length)).map(q=>row(q)).join('')}</ul>`:'')+(pts>0&&!profile.qOff?._sk?`<p class="qsk"><b>${pts}</b> skill point${pts>1?'s':''} to spend <kbd>K</kbd></p>`:'');
+  const h=PW.chipHTML()/* your job and rank here (12zw) */+(T.length||L.length?`<ul>${T.map(q=>row(q,true)).join('')}${L.slice(0,Math.max(1,(L.m||2)-T.length)).map(q=>row(q)).join('')}</ul>`:'')+(pts>0&&!profile.qOff?._sk&&!ids.includes('sk')/* the quest says it already */?`<p class="qsk"><b>${pts}</b> skill point${pts>1?'s':''} to spend <kbd>K</kbd></p>`:'');
   if(h!==QST.sig){QST.sig=h;el.innerHTML=h;}el.hidden=!h||mapBig;}
 /* ---- the Quests page of the Tab menu: every quest you've come to, each with a switch (off: it isn't shown under the map) ---- */
 {const b=document.createElement('button');b.setAttribute('role','tab');b.dataset.p='quest';b.setAttribute('aria-selected','false');b.textContent='📜 Quests';$('pinTabs').querySelector('[data-p=char]').before(b);const f0=pinTab;
@@ -24634,13 +24635,15 @@ function wxHear(dt,see,under,p){const W=WX;if((W.ht=(W.ht||0)+dt)<.12)return;con
 function wxOff(){const W=WX;if(!W.on)return;W.on=null;W.t=null;W.k=0;if(W.g)W.g.visible=false;wxQuiet();for(const k of['ov','rain','snow','fog','mist','wet','flash','fk','bow','inn'])W[k]=0;W.wind=W.gust=1;W.sun=1;SKY.copy(WXC.sky);cloudMat.color.set(0xffffff);sunBall.material.color.copy(WXC.ball);sunGlow.material.opacity=1;}
 /* ---------- the first minutes of a new player ----------
    · firstSpring(): a new game begins in spring (called by the opening film, 13jb): sticks and small rocks are hard to see in the snow, and the trees should have their leaves the first time you see them.
-     The time of day stays: only whole days are added to the time you have slept (profile.skyT), as many as bring Provisional Home nearest to FST.ph (and New Home not to its winter)
+     The time of day stays: only whole days are added to the time you have slept (profile.skyT), as many as bring Provisional Home nearest to FST.ph. homeSpring() does the same for New Home when you launch to it
    · until you've made both an axe and a pickaxe, wild things say what a right click does with them (after that the tips would only be in the way)
    · a stick or a small rock is thin: a right click that hits nothing picks up the one nearest the crosshair, close by
    · one message in the water, one on the beach; what else has to be said (the skill tree, the Diary, Esc, how to dive) waits until the axe is made, then comes one at a time (FSQ) */
 var FST={ph:.15};
 function firstSpring(){const D=dayLen(),t0=orbNow(),far=(x,y)=>{const d=Math.abs(x-y);return Math.min(d,1-d);};let b=0,m=9;
- for(let n=0;n<40;n++){const t=t0+n*D,e=far(ssnPh('home',t),FST.ph)+.8*Math.max(0,far(ssnPh('nhome',t+1200),.25)-.12);/* and New Home, reached some twenty minutes later, isn't in its winter */if(e<m-.02){m=e;b=n;}}profile.skyT=(profile.skyT||0)+b*D;return b;}
+ for(let n=0;n<40;n++){const e=far(ssnPh('home',t0+n*D),FST.ph);if(e<m-.02){m=e;b=n;}}profile.skyT=(profile.skyT||0)+b*D;return b;}
+/* New Home has a year of its own, and only from the scanner's Launch on (14 createNewHome): it was winter there for one newcomer in four, snow over every stick and rock. Whole days again, so that he lands early in its spring */
+function homeSpring(){if(CREATIVE||profile.homeBoom||!orbAll().nhome)return 0;const D=dayLen(),t0=orbNow()+90;let b=0,m=9;for(let n=0;n<14;n++){const p=ssnPh('nhome',t0+n*D),e=p<.02?.3:p<.14?0:p-.1;if(e<m-.01){m=e;b=n;}}profile.skyT=(profile.skyT||0)+b*D;return b;}
 var walledAim=()=>false;/* a wall (no fence) nearer than anything else you aim at */
 {const small=t=>t==='stick'||t==='pebble',up=new THREE.Vector3(),to=new THREE.Vector3(),eye=new THREE.Vector3();
  /* asked every frame while aiming: which sticks and small rocks lie within 4 m is listed again only when things came or went (ITMV), you moved half a metre, or a second went by */
@@ -39753,7 +39756,7 @@ function rslSitIn(N,c,dt,t){const s=c.sit,P=s.pul,up=!(c.wait>0),T=dt>.2?.5:2.2;
    A card "Restaurant" (Structure, Lots, Management and its room Restaurant): click it, then the lot. RLB.arm = the next lot or floor clicked gets the label (openPop, 13n5f0). */
 {const b0=beltList,ic='data:image/svg+xml;utf8,'+encodeURIComponent(RLB.svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" ').replace('<g ','<rect width="28" height="28" fill="#c4483c"/><g '));
 beltList=function(){const L=b0(),B=BELT,w=here();if(!(w==='home'||w==='nhome')||!RST_LOT)return L;const c={key:'rlabel',act:'rlabel',name:'Restaurant',price:'Free',sub:'',icon:ic,on:!!RLB.arm};
-  if(B.view==='tool')return tool==='lot'?[...L,c]:L;if(B.cat==='structure'){const i=L.findIndex(e=>e&&e.key==='tool:lot');return[...L.slice(0,i+1),c,...L.slice(i+1)];}
+  if(B.view==='tool')return tool==='lot'?[...L,c]:L;if(B.cat==='structure'){const i=L.findIndex(e=>e&&e.key===(profile.qHouse||CREATIVE?'tool:lot':'tool:roof'));/* until his first house stands the labels wait behind the roof: walls, a door and a roof come first */return[...L.slice(0,i+1),c,...L.slice(i+1)];}
   return B.cat==='manage'&&(!B.room||B.room==='mgfood')?[c,...L]:L;};
 const d0=doAct;doAct=function(a){if(a!=='rlabel'){RLB.arm=0;return d0.apply(this,arguments);}const on=!RLB.arm;setTool('pick');RLB.arm=on?1:0;if(on)toast('Click a lot',true);renderTray();canvas.focus();};
 const s0=setTool;setTool=function(t){if(t!=='pick'&&t!=='look')RLB.arm=0;return s0.apply(this,arguments);};}
@@ -72118,7 +72121,7 @@ const worn=()=>ARMORS[profile.armor]||null;
    R still turns it: 'over' and 'on' look whichever way is nearer to what you'd turned it to, 'side' by eighths from there. */
 var weedsOut,roadSnap;
 {
-/* (some of them are defined in files after this one) */queueMicrotask(()=>{for(const id of['beetle','racestart','racegate','racecone','carramp','roadsign','roadlight','roadblock'])if(ITEM_BY[id])ITEM_BY[id].weeds=1;});
+/* (some of them are defined in files after this one) */queueMicrotask(()=>{for(const id of['beetle','racestart','racegate','racecone','carramp','roadsign','roadlight','roadblock',/* fields and farm animals too: a new planet has a tuft every few steps, a first field fitted nowhere */...Object.keys(SEED_T),'apple','banana','cocoa','chicken','cow','bull','turkey','beehive'])if(ITEM_BY[id])ITEM_BY[id].weeds=1;});
 const v=new THREE.Vector3();
 weedsOut=rec=>{const d=new THREE.Vector3(...rec.p),r=styRad(rec)*(rec.sz||1);for(const[k,it]of Object.entries(state.items))if(!it.lot&&!it.y&&it!==rec&&WEEDS.has(it.type)&&v.set(...it.p).distanceTo(d)*R<r+radRec(it)-.05){delete state.items[k];removeObj('items',k);}};
 const NAME={pine:'A tree',boulder:'A rock',wreck:'Your rocket',wplant:'A plant',stick:'A stick',pebble:'A pebble'};
@@ -77916,7 +77919,7 @@ function createNewHome(o){const size=Math.round(o.size),s=o.state||makeNewHome(o
   
   /* it hangs in the sky away from the others, further out the bigger it is so it never fills the view */
   const dir=new V3(-.55,-.35,-.76).normalize(),pos=dir.multiplyScalar(170+size*2.4);
-  bakHome();try{STORE.set(HKEY,s);}catch(e){}pushNewHome(s);profile.newHome={name:o.name,size,water:o.water,pos:pos.toArray()};saveProfile();registerNewHome();
+  bakHome();try{STORE.set(HKEY,s);}catch(e){}pushNewHome(s);profile.newHome={name:o.name,size,water:o.water,pos:pos.toArray()};registerNewHome();homeSpring();/* 13e5 */saveProfile();
   if(!state.visit)save();return s;}
 const here=()=>state.visit?(state.visit===1?'pip':state.visit):'home';
 const worldName=id=>id==='home'?CREATIVE?'Creative Planet':'Provisional Home':WORLDS[id].name;

@@ -7,6 +7,7 @@ const _qFarm=()=>!!state&&here()==='nhome'&&Object.entries(state.items).some(([k
 const _qLot=()=>state&&here()==='nhome'?Object.keys(state.lots).length:0;
 /* walls, a door, a roof, a bed: what of the four is still missing on New Home, and how many stand */
 const _qHM=()=>{if(!state||here()!=='nhome')return['walls','a door','a roof','a bed'];const I=Object.values(state.items),L=[];if(Object.values(state.walls).filter(w=>!w.bp).length<4)L.push('walls');if(!Object.keys(state.doors||{}).length)L.push('a door');if(!I.some(r=>r.type==='roof'))L.push('a roof');if(!I.some(r=>/^bed/.test(r.type)))L.push('a bed');return L;};
+/* a dish of level 1 for the oven that he has everything for */const _qDish=()=>{for(const id in PLATES)if(PLATES[id].skill==='fd1'&&KC_OF[id]==='oven'&&!craftLocked(RECIPES.find(r=>r.id===id)||{id})&&Object.entries(PLATES[id].need).every(([k,n])=>_qr(k)>=n))return PLATES[id].n;return'';};
 const _qKit=()=>!!state&&Object.values(state.items).some(r=>!r.bp&&r.type==='stove');/* the oven: no electricity, and most dishes of Food level 1 */
 const _qHouse=()=>4-_qHM().length;
 /* the quests that are done in build mode are shown there too, without "B to build" */
@@ -25,7 +26,7 @@ var QUESTS=[
   {id:'house',at:'nhome',on:()=>!!profile.newHome&&_qLot()>0,done:()=>!!profile.qHouse||_qHouse()>=4,t:'Build your first house',get s(){return'B to build · still needs '+_qHM().join(', ');},n:()=>[_qHouse(),4],end:()=>{profile.qHouse=1;}},
   {id:'farm',at:'nhome',on:()=>!!profile.newHome&&(!!profile.qHouse||_qr('stone')>0)&&profile.level<3,done:()=>_qFarm()||_qr('food')>5,t:'Start a farm',s:'B to build, House → Farm · it brings food and ₵ by itself'},
   /* a first dish: the skill, a place to cook, the dish itself; profile.qCook: he has cooked (12v8c) */
-  {id:'cook',at:'nhome',on:()=>!CREATIVE&&!!profile.newHome&&!!profile.qHouse&&_qFarm()&&profile.level<6,done:()=>!!profile.qCook,t:'Cook a meal',get s(){return!skillHas('fd1')?'K for the skill tree · Food · '+SKILL_BY.fd1.name:!_qKit()?'B to build, House → Kitchen · an oven':'Right click the oven · Humita: corn rows and a dairy cow give all it needs';},n:()=>[(skillHas('fd1')?1:0)+(_qKit()?1:0),3]},
+  {id:'cook',at:'nhome',on:()=>!CREATIVE&&!!profile.newHome&&!!profile.qHouse&&_qFarm()&&profile.level<6,done:()=>!!profile.qCook,t:'Cook a meal',get s(){return!skillHas('fd1')?'K for the skill tree · Food · '+SKILL_BY.fd1.name:!_qKit()?'B to build, House → Kitchen · an oven':_qDish()?'Right click the oven · '+_qDish():'Omelette: a chicken, a dairy cow, onions, peppers · U on a field keeps what grows';},n:()=>[(skillHas('fd1')?1:0)+(_qKit()?1:0),3]},
   {id:'lv3',on:()=>!!profile.newHome&&profile.level<3,done:()=>profile.level>=3,t:'Repair the rocket to level 3',s:'Wood, stone and food · Repairs on its screen',n:()=>[profile.level,3]},
   {id:'alien',on:()=>profile.level>=3&&!!profile.homeBoom,done:()=>!!profile.alienSaved,t:'Rescue the alien',s:'Fly to the remains of Provisional Home'},
   {id:'world',on:()=>!!profile.newHome&&storyLeft()>0&&STORY_WORLDS.some(w=>w.live&&!storyOpen(w.id)),done:()=>storyLeft()<=0,t:'Unlock a story world',s:'On the rocket\'s big screen'},
