@@ -262,7 +262,7 @@ LIA.put=(T,P,k)=>{const U=T.U,A=T.arm;for(let i=0;i<2;i++){const e=(i?P.lk:P.rk)
 {const l0=littleAnim,h0=littleHeld;
  littleAnim=function(T,dt,st,...r){if(T!==TOON.av||!fp)return l0(T,dt,st,...r);const S=LIA.S,U=T.U;if(LIA.abx){U.uAbX.value=0;LIA.abx=0;}
   /* anything at all going on: the act is dropped at once */
-  if(st.swim)LIA.wet=45;else LIA.wet=Math.max(0,LIA.wet-dt);const free=fp.tp&&!(st.speed>.02)&&!st.air&&!st.swim&&!st.sit&&!st.lie&&!st.bath&&!st.wr&&!st.zen&&!st.board&&!st.inv&&!st.gun&&!st.use&&st.flip==null&&st.roll==null&&st.trip==null&&st.eat==null&&st.emote==null&&!st.dv&&!st.swing&&!fp.hs&&!fp.dive&&!PET.carry&&!VIT.use&&!VIT.down&&!(T.wl&&T.wl.on)&&!AXE.chop&&!PICK.mine&&!(DRILL&&DRILL.on);
+  if(st.swim)LIA.wet=45;else LIA.wet=Math.max(0,LIA.wet-dt);const free=fp.tp&&!CIN.on&&!(st.speed>.02)&&!st.air&&!st.swim&&!st.sit&&!st.lie&&!st.bath&&!st.wr&&!st.zen&&!st.board&&!st.inv&&!st.gun&&!st.use&&st.flip==null&&st.roll==null&&st.trip==null&&st.eat==null&&st.emote==null&&!st.dv&&!st.swing&&!fp.hs&&!fp.dive&&!PET.carry&&!VIT.use&&!VIT.down&&!(T.wl&&T.wl.on)&&!AXE.chop&&!PICK.mine&&!(DRILL&&DRILL.on);
   if(!free){LIA.idle=0;LIA.next=LIA.wet>0?1.6:9;}else LIA.idle+=dt;
   if(free&&!S.id&&LIA.idle>LIA.next){LIA.next=LIA.idle+9+Math.random()*9;const held=heldItem(),r=Math.random(),low=needs().rest<35;
     if(LIA.wet>0){LIA.go('shiver',3.4);LIA.next=LIA.idle+6;}else if(low&&r<.6)LIA.go('yawn',2.8);else if(held)LIA.go(...(r<.5?['look',4.2]:['hold',3.5]));

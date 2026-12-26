@@ -192,7 +192,7 @@ beltSetup();
    His bubble says, in emoji only: don't build here 🧱🔨❌ · this world will blow up 🌍💥 · leave by rocket 🚀⬆️ ---------- */
 var AW=null;
 const AW_LINES=['🧱🔨❌','🌍💥','🚀⬆️'],AW_STEP=2.3;
-function alienWarn(){try{if(here()!=='home'||intro)return;}catch(e){return;}
+function alienWarn(){/* not in Creative (the user's rule) */try{if(here()!=='home'||intro||CREATIVE)return;}catch(e){return;}
   if(!AW){let r;try{r=new THREE.WebGLRenderer({canvas:$('alienWarnCv'),antialias:true,alpha:true});}catch(e){return;}
     r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(200,230,false);r.setClearColor(0,0);r.toneMapping=THREE.ACESFilmicToneMapping;
     const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xeaf2ff,0x3a3050,1.6));const dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(2,3,4);sc.add(dl);
