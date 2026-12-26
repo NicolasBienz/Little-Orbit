@@ -699,7 +699,7 @@ var MSHOPS=[
 var MSHOP_RES={sticks:40,pebbles:40,leaves:25,rope:160,wood:90,stone:90,food:120,appleseed:220,axe:1500,pickaxe:1500,hammer:1400,spear:1800,hoe:1200,planks:260,bricks:320,bolts:420,glass:480,chips:1300};
 const mshopCut=p=>skillHas('x5')?Math.round(p*SKX.shop):p;
 function mshopResPrice(k){return mshopCut(Math.max(MSHOP_RES[k]||0,Math.round((ITEM_WORTH[k]||0)*15))||100);}
-function mshopItemPrice(t){const d=ITEM_BY[t];return mshopCut(Math.max(800,Math.round(((d&&d.price)||100)*6/10)*10));}
+function mshopItemPrice(t){const d=ITEM_BY[t];return mshopCut(((d&&d.price)||100)*10);}
 var MSHOP_SKIN={};
 function mshopKeeper(si,g){const S=MSHOPS[si%MSHOPS.length],h=new THREE.Group();g.add(h);
   useModel('alien',m=>{const c=m.clone(true);c.scale.setScalar(.95);c.traverse(o=>{if(!o.isMesh)return;const key=si+'|'+o.material.uuid;let mt=MSHOP_SKIN[key];

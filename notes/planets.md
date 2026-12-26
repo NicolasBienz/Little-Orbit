@@ -35,6 +35,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   · 13c2b looks (`bergBuild`, `bergShow`, `BGM` materials, `bergBurst` spray, lamps through the `potLamps` list, party colour on the water `uBg`, the city's neon in `waterMat` under `uDesert`). · 13c2c play: `bergStart/bergStop` (12f2's `drillHoldStart`),
   the flight `bergFling/bergFlyTick`, dancing `bergMoves`, tune `bergMusic` (on the same clock as the lights, `BG_BPM`), HUD `#bergHud`, `bergEvents`. Models blender/iceberg (`make_iceberg.py`, `make_deck.py`; `tools/pack_plain.mjs`), tune tools/music/berg_swing.py.
   Test: `bergDev(minutes)`, `bergDev('flip')`, `bergDev('back')`, `bergDev('ice')`
+- The keepers sell at `SHP_X` = 10 times the worth (13zz9; the user's rule: only there in case no player sells it), swaps and things for storage too; they buy at the worth. La Crocante on Bolon (kitchen food) stays at 1.2.
 - Market shops (end of 13c): a 'cshop' counter in front of every plaza tower (`storeShops`, added once per save, `st.shopsV`), kind `rec.shop`
   → `MSHOPS` (8 shops, one per planet/theme: name, icon, colour, keeper tint, greeting, `res` materials, `items` things). The keeper is the alien
   model with its green hue-rotated at the end of the fragment shader (`mshopKeeper`, drawn within 45 m). E at a counter (`mshopNear` in `fpInteract`)

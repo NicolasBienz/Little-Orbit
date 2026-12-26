@@ -20966,7 +20966,7 @@ var MSHOPS=[
 var MSHOP_RES={sticks:40,pebbles:40,leaves:25,rope:160,wood:90,stone:90,food:120,appleseed:220,axe:1500,pickaxe:1500,hammer:1400,spear:1800,hoe:1200,planks:260,bricks:320,bolts:420,glass:480,chips:1300};
 const mshopCut=p=>skillHas('x5')?Math.round(p*SKX.shop):p;
 function mshopResPrice(k){return mshopCut(Math.max(MSHOP_RES[k]||0,Math.round((ITEM_WORTH[k]||0)*15))||100);}
-function mshopItemPrice(t){const d=ITEM_BY[t];return mshopCut(Math.max(800,Math.round(((d&&d.price)||100)*6/10)*10));}
+function mshopItemPrice(t){const d=ITEM_BY[t];return mshopCut(((d&&d.price)||100)*10);}
 var MSHOP_SKIN={};
 function mshopKeeper(si,g){const S=MSHOPS[si%MSHOPS.length],h=new THREE.Group();g.add(h);
   useModel('alien',m=>{const c=m.clone(true);c.scale.setScalar(.95);c.traverse(o=>{if(!o.isMesh)return;const key=si+'|'+o.material.uuid;let mt=MSHOP_SKIN[key];
@@ -74185,7 +74185,8 @@ function wkTick(dt){const Q=profile.wkq;if(!Q||!Q.length)return;const q=Q[0],a=q
  const b0=brewDo;brewDo=function(k){const P=MPOT[k];if(!wkOn(k)||!have(P.need))return b0(k);if(!wkPut(k,1))return;b0(k);profile.res[k]=Math.max(0,(profile.res[k]||0)-1);saveProfile();try{hotSig='';renderHot();}catch(e){}brewRender();toast(`${P.n} is brewing · ${wkLeft()}`,true);};}
 /* ================= the shopkeepers buy and swap ================= shpFull ₵ of one good at the full price, then down to 30% over as much again; an hour brings it back */
 var SHW={tab:'buy',pick:null};
-const SHP_MARG=1.2,SHP_LOW=.3,shpFull=k=>PLATES[k]?6000:Math.max(3*itemWorth(k),WPN.W[k]||GUN.L[k]||ARMORS[k]?4000:/^p|potion|vigor|adrenaline|bandage/.test(k)&&shpAt(k)===5?WKB[k]?4000:1500:12000);
+/* the city's keepers sell at ten times what a thing is worth (the user, 26 Dec: they're only there in case no player sells it); what they pay hasn't changed */
+const SHP_X=10,SHP_MARG=1.2,SHP_LOW=.3,shpFull=k=>PLATES[k]?6000:Math.max(3*itemWorth(k),WPN.W[k]||GUN.L[k]||ARMORS[k]?4000:/^p|potion|vigor|adrenaline|bandage/.test(k)&&shpAt(k)===5?WKB[k]?4000:1500:12000);
 /* whose goods these are (index in MSHOPS) */
 function shpAt(k){if(MC_GOOD[k]||ORE_PC[k]||k==='gold'||k==='crystal'||k==='starmetal')return 3;if(FOOD_ING[k]||PLATES[k]||/^f_/.test(k)||k==='food'||k==='appleseed')return 1;if(VPOT[k]||typeof MPOT!=='undefined'&&(MPOT[k]||MING[k])||['potion','vigor','adrenaline','bandage','mzamber'].includes(k))return 5;
   if(WPN.W[k]||GUN.L[k]||ARMORS[k]||/^am_/.test(k)||/^dv/.test(k)||['axe','pickaxe','hammer','spear','hoe','chainsaw','grapple','jetpack','scanner'].includes(k))return 7;if(['wood','stone','sticks','pebbles','leaves','rope'].includes(k)||/^sea|^pearl$/.test(k))return 0;return FAC_GOODS[k]?4:-1;}
@@ -74196,17 +74197,17 @@ const shpKey=k=>PLATES[k]?'_plates':k,shpSold=k=>{const M=ECO().m,b=M[shpKey(k)]
 function shpQuote(k,n,si=MSH.si){const w=itemWorth(k)*(shpAt(k)===si?1:.8),F=shpFull(k),at=s=>s<=F?1:Math.max(SHP_LOW,1-(1-SHP_LOW)*(s-F)/F);let s=shpSold(k),v=0,L=n;const st=Math.max(1,Math.ceil(n/200));while(L>0){const q=Math.min(st,L);v+=w*q*at(s+itemWorth(k)*q/2);s+=itemWorth(k)*q;L-=q;}return[Math.floor(v+1e-6),w*at(shpSold(k)),s];}
 const shpTake=(k,n)=>{ECO().m[shpKey(k)]=[shpQuote(k,n)[2],Date.now()];needPay({[k]:n});},shpName=k=>INV.find(x=>x[0]===k)?.[1]||k,shpCity=()=>typeof MSH.si==='number',shpRe=()=>{saveProfile();try{renderInv();hotSig='';renderHot();}catch(e){}const c=$('credits');if(c&&!crFree())c.textContent='₵ '+fmt(state.credits);mshopRender();};
 function shpSell(k,n){n=Math.min(n||1e9,profile.res[k]||0);if(CREATIVE||!(n>0)||!shpBuys(k))return;const v=shpQuote(k,n)[0];if(!(v>0))return toast('Too few to be worth anything');shpTake(k,n);state.credits+=v;try{save();sample('props-shop-bell',{g:.3});}catch(e){}toast(`Sold ${fmt(n)} × ${shpName(k)} · +₵${fmt(v)}`,true);shpRe();}
-/* what one of g counts for in a swap: its price here without the fifth on top */
-const shpVal=g=>Math.max(itemWorth(g),mshopResPrice(g)/SHP_MARG);
-/* m of g for as many k as they're worth, less a tenth */
-function shpNeed(k,g,m){const v=shpVal(g)*m/.9,h=profile.res[k]||0;if(h<1||shpQuote(k,h)[0]<v)return 0;let a=1,b=h;while(a<b){const c=(a+b)>>1;if(shpQuote(k,c)[0]>=v)b=c;else a=c+1;}return a;}
+/* what one of g counts for in a swap: its price here, or swapping would go round it */
+const shpVal=g=>Math.max(itemWorth(g),mshopResPrice(g));
+/* m of g for as many k as pay for them */
+function shpNeed(k,g,m){const v=shpVal(g)*m,h=profile.res[k]||0;if(h<1||shpQuote(k,h)[0]<v)return 0;let a=1,b=h;while(a<b){const c=(a+b)>>1;if(shpQuote(k,c)[0]>=v)b=c;else a=c+1;}return a;}
 function shpSwap(k,g,m){const n=shpNeed(k,g,m);if(CREATIVE||!n||k===g)return;shpTake(k,n);profile.res[g]=(profile.res[g]||0)+m;try{sample('props-shop-bell',{g:.3});}catch(e){}toast(`${fmt(n)} × ${shpName(k)} for ${m} × ${shpName(g)}`,true);shpRe();}
 /* the most any planet's own shop may ever pay for one (their prices swing up to 30% a day): the city never sells below that */
 const ecoTop=k=>{let m=MC_GOOD[k]?mcPr(k):0;for(const w in PW.W)for(const q of PW.W[w]?.shop?.sell||[])if(q.k===k)try{const p=typeof q.p==='function'?q.p(PW.S(w)):q.p;m=Math.max(m,q.fix?p:p*1.3);}catch(e){}return m;};
-{/* what's for sale: the finer factory goods and the plain ore too, 20% above their worth; goods Mecharis pays for by order never below what it pays */
+{/* what's for sale: the finer factory goods and the plain ore too, at SHP_X times their worth; goods Mecharis pays for by order never below what it pays */
  const by=n=>MSHOPS.find(s=>s.n===n),F=by('Factory Surplus'),M=by('Mining Supplies'),E=by('Magic Emporium');for(const k in PRTS)if(PRTS[k].tier&&!F.res.includes(k))F.res.push(k);for(const k of['iron','copper','coal'])if(!M.res.includes(k))M.res.push(k);for(const k of['potion','vigor','bandage'])if(!E.res.includes(k))E.res.push(k);
  F.greet='Factory fresh, slightly dented. I buy as well.';
- const TOOL={axe:150,pickaxe:150,hammer:140,spear:180,hoe:120,appleseed:40},p0=mshopResPrice;mshopResPrice=function(k){const S=MSHOPS[MSH.si];if(!S||MSH.si==='mecharis')return p0(k);const w=itemWorth(k);return Math.ceil(Math.max(mshopCut(Math.max(w*SHP_MARG,TOOL[k]||0)),w*1.05,ecoTop(k),MCF_GOODS[k]&&MCF_GOODS[k].tier?MCF_GOODS[k].w*2.4:0));};
+ const TOOL={axe:150,pickaxe:150,hammer:140,spear:180,hoe:120,appleseed:40},p0=mshopResPrice;mshopResPrice=function(k){const S=MSHOPS[MSH.si];if(!S||MSH.si==='mecharis')return p0(k);const w=itemWorth(k);return Math.ceil(Math.max(mshopCut((MSH.si==='bolon'?SHP_MARG:SHP_X)*Math.max(w,TOOL[k]||0)),w*1.05,ecoTop(k),MCF_GOODS[k]&&MCF_GOODS[k].tier?MCF_GOODS[k].w*2.4:0));};
  const r0=mshopRender;mshopRender=function(){r0();const el=$('mshop'),S=MSHOPS[MSH.si],L=$('mshL');let T=el.querySelector('.mshT');if(!T){T=document.createElement('div');T.className='mshT';T.setAttribute('role','tablist');T.innerHTML=[['buy','Buy'],['sell','Sell'],['swap','Swap']].map(([k,n])=>`<button role="tab" data-st="${k}">${n}</button>`).join('');L.before(T);
     el.addEventListener('click',e=>{const b=e.target.closest('[data-st],[data-ss],[data-sp],[data-sw]');if(!b||b.disabled)return;const d=b.dataset;if(d.st){SHW.tab=d.st;mshopRender();$('mshop').querySelector('.mshBox').scrollTop=0;}else if(d.ss){const[k,n]=d.ss.split(':');shpSell(k,+n);}else if(d.sp){SHW.pick=d.sp;mshopRender();}else{const[g,m]=d.sw.split(':');shpSwap(SHW.pick,g,+m);}});}
   const on=shpCity()&&!CREATIVE;T.hidden=!on;if(!on)return;for(const b of T.children)b.setAttribute('aria-selected',b.dataset.st===SHW.tab);if(SHW.tab==='buy')return;const nt=el.querySelector('.mshNote');if(nt)nt.hidden=true;
@@ -74214,7 +74215,7 @@ const ecoTop=k=>{let m=MC_GOOD[k]?mcPr(k):0;for(const w in PW.W)for(const q of P
   if(!mine.length){L.innerHTML='<p>Your bag has nothing to sell.</p>';return;}
   if(SHW.tab==='sell'){L.innerHTML=mine.map(k=>{const h=profile.res[k],[v,p]=shpQuote(k,h),f=p/itemWorth(k),lo=f<(shpAt(k)===MSH.si?.995:.795);return`<div class="mshR s">${ic(k)}<b>${esc(shpName(k))}</b><small>${fmt(h)} in your bag${shpAt(k)===MSH.si?'':' · 80%'}${lo?' · price is down':''}</small><em class="${lo?'lo':''}">${pr(p)}</em><button data-ss="${k}:1">1</button><button data-ss="${k}:10" ${h<10?'disabled':''}>10</button><button data-ss="${k}:0" class="go">All · ₵${fmt(v)}</button></div>`;}).join('');return;}
   if(!mine.includes(SHW.pick))SHW.pick=mine[0];const k=SHW.pick,G=S.res.filter((g,i,A)=>A.indexOf(g)===i&&g!==k);
-  L.innerHTML=`<h4>You give</h4><div class="mshP">${mine.map(q=>`<button data-sp="${q}" aria-pressed="${q===k}">${ICON[q]||''}<b>${esc(shpName(q))}</b><small>${fmt(profile.res[q])}</small></button>`).join('')}</div><h4>You get</h4>`+(G.map(g=>{const a=Math.max(1,Math.floor(.9*shpQuote(k,1)[1]/shpVal(g))),c=[a,a*10].map(m=>[m,shpNeed(k,g,m)]);/* the first: as many as one of yours brings */return`<div class="mshR s">${ic(g)}<b>${esc(shpName(g))}</b><small>${fmt(profile.res[g]||0)} in your bag</small><em></em>${c.map(([m,n])=>`<button data-sw="${g}:${m}" ${n?'':'disabled'}>${fmt(m)} for ${n?fmt(n):'—'} ${n?(ICON[k]||''):''}</button>`).join('')}</div>`;}).join('')||'<p>Nothing to swap here.</p>');};
+  L.innerHTML=`<h4>You give</h4><div class="mshP">${mine.map(q=>`<button data-sp="${q}" aria-pressed="${q===k}">${ICON[q]||''}<b>${esc(shpName(q))}</b><small>${fmt(profile.res[q])}</small></button>`).join('')}</div><h4>You get</h4>`+(G.map(g=>{const a=Math.max(1,Math.floor(shpQuote(k,1)[1]/shpVal(g))),c=[a,a*10].map(m=>[m,shpNeed(k,g,m)]);/* the first: as many as one of yours brings */return`<div class="mshR s">${ic(g)}<b>${esc(shpName(g))}</b><small>${fmt(profile.res[g]||0)} in your bag</small><em></em>${c.map(([m,n])=>`<button data-sw="${g}:${m}" ${n?'':'disabled'}>${fmt(m)} for ${n?fmt(n):'—'} ${n?(ICON[k]||''):''}</button>`).join('')}</div>`;}).join('')||'<p>Nothing to swap here.</p>');};
  const o0=mshopOpen;mshopOpen=function(si){SHW.tab='buy';return o0(si);};
  if(MSHOPS.bolon)MSHOPS.bolon.mul=SHP_MARG;}
 /* ===================== other worlds: Pip's planet (an NPC friend) and Inkwell (the far-off noir planet) =====================
