@@ -30,7 +30,7 @@ Nobody but the lead.
 | The city by real mouse, ranks 2 to 4 | items-city | read through: every wish can be met (3 or more things exist in each style asked, bed+shower+stove fit 6 tiles); only the clicking by hand is missing |
 | Inkwell's cab: five stars by hand | world-inkwell-cases | why it bumps so often; sitting down before the car's model is there |
 | War Zone: a run to rank 10 | items-sparta-maze | stopped at rank 8 |
-| How long the rare weapons take to get | world-mining-deep | tools/weapons/rare.js |
+| How long the rare weapons take in the Maze | wip-guns | War Zone measured (tools/weapons/README.md). The Maze's stand-in player gets stuck with a sword (nothing drawn: tools/guns/nodraw.js was on): lever at depth 5, then 36 minutes before a hall that "doesn't start" (depth 2, 1.9 m from the spot); player's fault or the game's not known |
 | Atlantis: frame times | world-atlantis | a clean run with nothing beside it |
 | A second visit to the online game | weapons-blades | whether the browser may keep the files there; title in 15 s |
 

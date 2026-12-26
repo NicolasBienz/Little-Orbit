@@ -40,7 +40,7 @@ The format and the drawing kit: header of `src/js/13zx-guns-0kit.js`. Engine and
 | rkfour | 10 | 52,000 → 170,000 | 44 → 380 | 3:26 → 4:04 |
 | lmgsix | 10 | 60,000 → 190,000 | 60 → 400 | 3:26 → 4:19 |
 
-- Rounds: `AMMOS()` (ammo.js) = the time a round saves against the finger gun (free, always there), in credits of the gun's rank, against its price in the Armory. The last number must not be below 1; lowest: wasp 1.1, burp 1.3, first 1.3. Against a good sword up close a light gun saves nothing: guns are for the distance.
+- Rounds: `AMMOS()` (ammo.js) = the time a round saves against the finger gun (free, always there), in credits of the gun's rank, against its price in the Armory. The last number must not be below 1; lowest: wasp 1.1, first 1.3, burp 1.4. Against a good sword up close a light gun saves nothing: guns are for the distance.
   A box now: light 110, shells 20, rifle 80, heavy 16, belt 150, rockets 6 (before 24, 12, 20, 6, 50, 2), same materials and price. What soldiers drop still goes by the old box (6th field of an AMMO row).
 - Fired and found, three minutes of fighting (War Zone): warden 357 / 136, plumber 697 / 176, harvester 739 / 124, gc_pump 89 / 88, gc_dmr 280 / 120, gc_wood 76 / 112, lmgbelt 928 / 495, rktube 38 / 15.
 - After a change of any price: `LOOPS()` (tools/economy/loops.js) must say [], `BOARDS()` (tools/worlds/boards.js) no fault.
