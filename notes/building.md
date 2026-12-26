@@ -28,6 +28,9 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   (more panes, never stretched) and for its wall (`K.zo/K.zi` = the faces, thick log and stone too), cached per style and size with the furniture's shapes (`STY.geo`; `winForget` drops the sizes passed while it's pulled). Looks work as for furniture: `rec.lk`, Customize, storage (`STY`, 12w8b).
   Opening: right click, `winClick(key)`, `rec.op` 1 open, 2 shutters shut; `winTick` in 13-loop moves what is in `WINA`; an unseen plane (`WIN_AIM`) keeps an open one easy to point at. Over several storeys nothing opens, each storey's wall gets its slice (`winSlice`).
   Glass is one material a kind, no depth written, no light added. Log walls (12b): the logs over a window end in a squared beam.
+- Windows of houses: 12w43 (bay, French, Georgian, awning, jalousie, gabled lattice, shoji, greenhouse; header = manual). Helpers in `HW_`: `bay` (a glass box after a plan of points), `fly` (a light of it that opens), `roof`/`hood`, `slats` (all slats turn as ONE part), `pot`/`plant`;
+  `share` = several lights that move alike are one part, `each` = what stands on a wide window (roofs, domes) comes several times instead of growing. A part's function runs only when it is opened: draw it shut in an inner group.
+  `onePaint` gives earth, leaves, flowers and books one material with the colour in the corners: every material is a draw call a window. Asked without a size (thumbnails), `rec.y` is NaN: use `hang(K,r)`.
 - Windows can be stretched: `state.windows[key]` {type,w,h,x,y} (`winFit`), over neighbouring pieces of a straight wall (`winHoles` = openings in one piece; redraw with `wallRedraw`);
   handles `WSEL`/`winHandles`/`winDrag*` (05).
 - `lotSnap` false/'grid'/'mid' (middle to middle, `snapLotRec`, `lotCentre`). Removing water: `waterAt/openWaterPop/drainWater` (05), tool 'drain' or a click on the water; ₵5k, big lakes ₵20k
