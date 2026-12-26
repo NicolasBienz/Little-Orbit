@@ -40374,7 +40374,7 @@ function bolJobDo(){const j=BOL.job,J=BJOBS[j.id];if(j.live){rsbDo();return;}if(
 /* one of the three is done: money, and after the third the licence */
 function bolJobPaid(){const j=BOL.job,J=BJOBS[j.id];j.n++;BOL.carry=null;lootGive({credits:J.pay});bolCoin(_rP.copy(fp.p).multiplyScalar(R+fp.y).clone(),J.pay);try{sample('props-shop-bell',{g:.35,rate:1.2});}catch(e){}xpGain(12);if(j.n>=j.N){const M=bolM(j.id),first=M.st<2;M.st=2;M.done++;saveProfile();bolJobStop();BOL.praise=j.id;toast(first?`Shift done · tell ${MGR_DEF[j.id].n}`:`Shift done · ₵${J.pay*3} earned`,true,4200);if(first){xpGain(120);bolLicence(j.id);}else{lootGive({credits:60});}return;}j.st='from';j.T=J.live?null:J.src();bolJobHud();}
 const GNOW=()=>performance.now()/1000;
-function bolLicence(id){const D=MGR_DEF[id];try{sample('celebration-popper',{g:.6});}catch(e){}const L=ITEMS.filter(x=>x.lic===id||x.lic2===id);lootCard(`Licence: ${D.job}`,{},120);toast(`New in your build menu under Management: ${L.map(x=>x.name).join(', ')}`,true,6500);try{for(const x of L)iconFor(x);renderTray();}catch(e){}if(['food','hotel','store','zoo','park'].every(bolLic))achieve('bolall');else achieve('bolone');}
+function bolLicence(id){const D=MGR_DEF[id];try{sample('celebration-popper',{g:.6});}catch(e){}const L=ITEMS.filter(x=>(x.lic===id||x.lic2===id)&&!x.craftOnly);lootCard(`Licence: ${D.job}`,{},120);toast(`New in your build menu under Management: ${L.map(x=>x.name).join(', ')}`,true,6500);try{for(const x of L)iconFor(x);renderTray();}catch(e){}if(['food','hotel','store','zoo','park'].every(bolLic))achieve('bolall');else achieve('bolone');}
 /* ================= talking ================= */
 const BTALK={food:{go:'Give me the apron',hi:['¡Hola, mijo! Welcome to El Bolón de Oro. I\'m Doña Meche.','You\'re standing on the biggest bolón in the galaxy. Somebody ought to cook here!'],ask:'Serve three guests for me, and you get a licence for a restaurant of your own.',work:'Follow the arrow! Plates at the hatch, dirty ones on the tables.',done:['Three guests, three smiles! Here\'s your licence.','At home, label your lot a Restaurant, and save me a table.'],again:'My kitchen can always use a pair of hands.'},
   hotel:{go:'Where are the bags?',hi:['Good day! Don Ernesto, director of the Gran Hotel Océano.','There is no ocean. We have a pond of coffee. Nobody complained.'],ask:'Bring three suitcases to the lifts, and I\'ll sign you a hotelier\'s licence.',work:'Suitcases from the trolley to the lift. Do mind the marble.',done:['Not a scratch on the marble! Remarkable.','Your licence, with my signature and a small coffee stain.'],again:'The bags never stop coming.'},
@@ -41854,7 +41854,9 @@ Object.assign(RAD,{bgresto:3.6,bggrill:1.0,bgtable:1.15,bgmenu:.45,bghotel:3.4,b
 Object.assign(LIT_LAMP,{bgresto:[0xffd49a,3,7,2.0],bghotel:[0xffd49a,3,8,2.4],bgshop:[0xffe2b0,3,7,2.0],bgcarou:[0xffd8a0,3.5,8,2.2],bgwheel:[0xffd0a0,3,9,2.6],bggrill:[0xff8a3a,2.5,4,1.1,1],bgticket:[0xffd49a,2,5,1.8]});
 /* the older Management things come with the licences too (lic2), besides their skills */
 for(const[k,l]of Object.entries({mgdiner:'food',mghotel:'hotel',mgstall:'store',mgzoo:'zoo',mgfount:'park',mgpicnic:'park'}))ITEM_BY[k].lic2=l;
-BROOMS.manage=[['mgfood','Restaurant',['bgresto','bggrill','mgdiner','bgtable','bgmenu','bgsarten']],['mghot','Hotel',['bghotel','mghotel','bgtrolley','bglounge','bgpalm']],['mgsto','Store',['bgshop','bgfruit','mgstall','bgrack','bgdummy']],['mgzo','Zoo',['bgllama','bgcapy','bgbirds','mgzoo']],['mgpark','Theme park',['bgcarou','bgwheel','bgballoon','bgticket','mgfount','mgpicnic']]];
+/* the user's rule (26 Dec): a restaurant is a label on a lot (13n5f0), never a finished building: this one can't be bought any more; those that stand, or lie in the storage, stay */
+ITEM_BY.bgresto.craftOnly=1;
+BROOMS.manage=[['mgfood','Restaurant',['bggrill','mgdiner','bgtable','bgmenu','bgsarten']],['mghot','Hotel',['bghotel','mghotel','bgtrolley','bglounge','bgpalm']],['mgsto','Store',['bgshop','bgfruit','mgstall','bgrack','bgdummy']],['mgzo','Zoo',['bgllama','bgcapy','bgbirds','mgzoo']],['mgpark','Theme park',['bgcarou','bgwheel','bgballoon','bgticket','mgfount','mgpicnic']]];
 BEMPTY.manage='Fly to Bolon and work a shift for one of its managers to get a licence, or press K for the Management skills';
 /* the kit's clock and night away from Bolon */
 {const l0=lightTick;lightTick=function(...a){const r=l0(...a);if(BK_MAT&&!BOL.on&&!(typeof MAG!=='undefined'&&MAG&&MAG.on)){const U=BK_MAT.userData.U;U.uBT.value=performance.now()/1000%5000;U.uNt.value=Math.max(0,Math.min(1,1-LIT.dayK));}return r;};}
@@ -76642,7 +76644,7 @@ var VISIT_ITEMS={
   mining:['mrocks','mlantern','mcart','mentrance','fbench'],
   magic:['gcrystal','gcandles','gcauldron','grunes','gorb','lufaro','lubells','luhongo','lupaper','lubooks','lufly','lubrass','luclock','lucrys','luflota','luarm','luhat','lutriple','lutea','lulamp'],
   store:['xled','xledarch','xscreen','xwscreen','xhwy','xhwyramp','xshop'],
-  bolon:['bgresto','bgtable','bgmenu','bghotel','bgtrolley','bglounge','bgpalm','bgshop','bgrack','bgdummy','bgticket','mgfount','mgpicnic'],
+  bolon:['bgtable','bgmenu','bghotel','bgtrolley','bglounge','bgpalm','bgshop','bgrack','bgdummy','bgticket','mgfount','mgpicnic'],
   mecharis:['mcnest','mdlamp','mdclock','mdgear','mdbench','mdplug','mdboil']};
 var VISIT_THEME={noir:'noir',cyber:'store'};
 function been(w){if(CREATIVE)return true;if(profile&&!profile.keptV)visitKeep();return!!(profile&&(profile.visited&&profile.visited[w]||w==='noir'&&profile.noir||profile.loc===w||(profile.trips||[]).includes(w)));}
