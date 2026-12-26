@@ -3333,6 +3333,18 @@ function kbRender(){const el=$('ctl');if(!el)return;const back=$('bHelpX');let h
   el.innerHTML=h;if(back)el.querySelector('.kbFoot').appendChild(back);
   el.querySelectorAll('[data-kb]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();KB.cap=KB.cap===b.dataset.kb?null:b.dataset.kb;kbRender();});
   $('kbReset').onclick=()=>{SET.keys={};KB.cap=null;saveSet();kbRebuild();kbRender();toast('Keys back to their defaults',true);};}
+/* ---- the big map (M) ---- the user's rule: left click, right click, Tab, M or Esc closes it, and that press does nothing else.
+   Esc also lets go of the mouse (the browser does that): no Esc menu then, and the next key or click takes the mouse back. */
+const MAPX={held:0,re:false,skip:false};
+function mapClose(){mapBig=false;$('minimap').classList.remove('big');}
+{const on=()=>mapBig&&fp&&!mousePanel(),eat=e=>{e.preventDefault();e.stopImmediatePropagation();};
+addEventListener('keydown',e=>{if(MAPX.re&&e.code!=='Escape'){MAPX.re=false;if(fp&&!document.pointerLockElement&&!mousePanel()&&!LOTCAM.on)lockPointer();}
+  if(!on()||e.ctrlKey||e.metaKey||e.altKey||!/^(Tab|KeyM|Escape)$/.test(e.code))return;eat(e);if(!e.repeat){mapClose();MAPX.esc=e.code==='Escape'?performance.now():0;}},true);
+for(const T of['pointerdown','mousedown','pointerup','mouseup','click','contextmenu','auxclick'])addEventListener(T,e=>{
+  if(T==='pointerdown'&&on()&&(e.button===0||e.button===2)){mapClose();MAPX.held=performance.now();MAPX.up=0;eat(e);return;}
+  if(T==='pointerdown'){MAPX.held=0;if(MAPX.re){MAPX.re=false;if(fp&&!document.pointerLockElement&&!mousePanel()&&!LOTCAM.on){lockPointer();MAPX.held=performance.now();MAPX.up=0;eat(e);}}return;}
+  if(!MAPX.held)return;/* the rest of that same press */if(T==='pointerup')MAPX.up=performance.now();if(MAPX.up&&performance.now()-MAPX.up>250){MAPX.held=0;return;}eat(e);},true);
+document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement){MAPX.re=false;return;}if(fp&&(mapBig||performance.now()-(MAPX.esc||-1e9)<300)&&!mousePanel()&&!LOTCAM.on){mapClose();MAPX.skip=true;MAPX.re=true;}});}
 /* ---------- right click is the Interact button (the user's wish; E opens the crafting menu) ----------
    A right click sends the key event 'Use' through the page, so everything that waits for Interact (walking, the cockpit, films, panels) listens to
    one code, and it can be bound to a key as well (06b). The left button uses what's in your hand; with an empty slot it's the finger gun (12y).
@@ -5350,7 +5362,7 @@ function lookDelta(e){const dx=e.movementX||0,dy=e.movementY||0,m=Math.hypot(dx,
   mOdd=0;mAvg=mAvg*.75+m*.25;return[dx,dy];}
 document.addEventListener('pointerlockchange',()=>{mFresh=true;mAvg=0;mOdd=0;});
 document.addEventListener('mousemove',e=>{if(fp&&!$('inv').hidden)return;if(document.pointerLockElement!==canvas)return;const D=lookDelta(e);if(!D)return;e={movementX:D[0],movementY:D[1]};if(flight){domeLook(e.movementX,e.movementY);return;}if(fp&&fp.inRocket&&document.pointerLockElement===canvas){rocketLook(e.movementX,e.movementY);return;}if(scope&&document.pointerLockElement===canvas){scopeLook(e.movementX,e.movementY);return;}if(fp&&document.pointerLockElement===canvas)fpLook(e.movementX,e.movementY);});
-document.addEventListener('pointerlockchange',()=>{if(fp&&document.pointerLockElement!==canvas)setTimeout(()=>{if(fp&&!document.pointerLockElement&&!LOTCAM.on&&!mousePanel()&&!fp.hs&&!scope&&!flight&&!ALS&&!CIN.on/* a film: Escape skips it */)openMenu();},60);});
+document.addEventListener('pointerlockchange',()=>{const mp=MAPX.skip;MAPX.skip=false;if(fp&&document.pointerLockElement!==canvas&&!mp/* it closed the big map (06b) */)setTimeout(()=>{if(fp&&!document.pointerLockElement&&!LOTCAM.on&&!mousePanel()&&!fp.hs&&!scope&&!flight&&!ALS&&!CIN.on/* a film: Escape skips it */)openMenu();},60);});
 /* panels that need the mouse: letting go of the pointer for one of these doesn't bring up the Esc menu */
 const MOUSE_PANELS=['inv','bprints','swissKit','diary','pins','craft','rocket','rinv','menuWrap','friends','skills','facPanel','mshop','buyLot','profView','sleepBox','psPick','bigScr','scanScr','worlds','custom','rkCust','cmpPan'],mousePanel=()=>MOUSE_PANELS.some(id=>{const e=$(id);return!!e&&!e.hidden&&getComputedStyle(e).display!=='none'&&(id==='inv'/* open from the key press on, though it stays invisible until the hands have pulled it up (12z4) */||getComputedStyle(e).visibility!=='hidden');});
 $('bWalk').onclick=()=>enterFP();$('bEdit').onclick=()=>{if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and right click');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store'&&!mcfBuild())return toast(state.visit==='mecharis'?'Take your plot on the works first':`You're visiting ${worldName(here())} · you can only build at home`);exitFP();};
@@ -27165,7 +27177,10 @@ function mzCarve(st){const G=mzGrid(),rnd=mzRand(st.mazeSeed),open=new Set(),see
     for(const c of boss)for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(boss.has(n))continue;const d=mzCellDir(n),t=d.clone().addScaledVector(bossC,-d.dot(bossC)).normalize().dot(f);
       if(!a||t>a.t)a={c,n,t};if(!b||t<b.t)b={c,n,t};}
     for(const D of[a,b])if(D){open.add(mzEdge(D.c,D.n));doors.push(D);}}
-  const C={open,safe,boss,doors};if(typeof MZRM==='object')MZRcarve(st,C);/* its rooms (13h9b) */return C;}
+  /* the open way round his hall, one cell wide (the user's rule): no wall of the maze touches his, so whoever finds the hall can walk round it to a door. MZRcarve opens the maze onto it on all sides */
+  const ring=new Set();for(const c of boss){const by=new Map();for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(!boss.has(n))ring.add(n);for(let t=0;t<4;t++){const q=G.nb[n*4+t];if(q===c||boss.has(q))continue;if(by.has(q)&&by.get(q)!==n)ring.add(q);else by.set(q,n);}}}
+  for(const c of ring)for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(ring.has(n))open.add(mzEdge(c,n));}
+  const C={open,safe,boss,doors,ring,ends:[]};if(typeof MZRM==='object')MZRcarve(st,C);/* its rooms (13h9b) */return C;}
 /* cells the purple monsters never go into: the landing clearing and the Red Monster's hall */
 /* (MZ.hallE: while one of those that came in through the gaps of his hall, 13i6, is moved: it stays in there) */
 const mzNoGo=c=>MZ.hallE?!(MZ.boss&&MZ.boss.has(c)):MZ.safe.has(c)||(MZ.boss&&MZ.boss.has(c))||(MZ.noGo&&!MZRD.on&&MZ.noGo.has(c));
@@ -28338,7 +28353,7 @@ function mzVines(st){for(const m of MZV.L){MZ.g.remove(m);m.dispose();}MZV.L=[];
 var MZL_DECO=['mzskel','mzshroom','mzcrys','mzstat','mzfount','mzcamp'],MZL_GOOD=['vigor','swift','might','stoneskin','moonlegs','lucky'],MZL_BAD=['lead','weak','brittle','loud'];
 function mzLandmarks(s){const R0=s.size/2,V=a=>new THREE.Vector3(...a),fr=(d,k)=>{const[a,b]=basisAt(d);return a.clone().multiplyScalar(Math.cos(k)).addScaledVector(b,Math.sin(k)).toArray();},off=(d,r,k)=>{const[a,b]=basisAt(d);return d.clone().addScaledVector(a,Math.cos(k)*r/R0).addScaledVector(b,Math.sin(k)*r/R0).normalize();};let mono=0;
   s.mzHalls.forEach((h,i)=>{const d=V(h),k=Math.random()*6.28;s.items['mzl'+i]={type:MZL_DECO[i%MZL_DECO.length],p:off(d,1.2,k).toArray(),f:fr(d,k),placed:1};if(i%3===0){mono++;s.items['mzm'+i]={type:'mzmono',p:off(d,4.4,k+Math.PI).toArray(),f:fr(d,k),placed:1};}});
-  const G=mzGrid(),{open,safe,boss}=mzCarve(s),got=[],E=[];for(let c=0;c<G.C;c++){if(safe.has(c)||boss.has(c))continue;const o=[0,1,2,3].filter(q=>open.has(mzEdge(c,G.nb[c*4+q])));if(o.length===1)E.push([c,G.nb[c*4+o[0]]]);}
+  const{safe,ring,ends}=mzCarve(s),got=[],E=ends.filter(e=>!safe.has(e[0])&&!ring.has(e[0]));/* the dead ends that would be opened (13h9b): one with a chest stays */
   for(let t=0;t<900&&got.length<14&&E.length;t++){const[c,n]=E[Math.floor(Math.random()*E.length)],d=mzCellDir(c,new THREE.Vector3());if(!MZRfar(s,d,.56)||d.angleTo(V(s.landing))*R0<26||got.some(q=>q.angleTo(d)*R0<32)||MZRMany(s,c))continue;got.push(d);const w=mzCellDir(n,new THREE.Vector3()).sub(d);w.addScaledVector(d,-w.dot(d)).normalize();s.items['mza'+got.length]={type:'mzalien',p:d.clone().addScaledVector(w,-.9/R0).normalize().toArray(),f:w.toArray(),placed:1};}}
 {const n0=mazeNew;mazeNew=function(){const s=n0.apply(this,arguments);try{mzLandmarks(s);}catch(e){console.error('landmarks',e);}return s;};}
 /* ---- the things (13zx-maze draws them) ---- */
@@ -28426,6 +28441,8 @@ function gen1(seed,d,f,o){const G=mzGrid(),rnd=mzRand((seed^(d*2654435761))>>>0)
   /* a cracked wall in front of a dead end, something good behind it */
   if(ends.length&&rnd()<.8){const c=ends.splice(Math.floor(rnd()*ends.length),1)[0],s=[0,1,2,3].find(s=>F.open.has(mzEdge(c,G.nb[c*4+s]))),q=G.nb[c*4+s];if(!room.has(q)){const o={c,n:q,e:mzEdge(c,q),k:'crack',open:false,i:F.doors.length,secret:1};F.doors.push(o);F.used.add(c);F.put.push({k:'secret',c});}else ends.push(c);}
   MZRN.furnish&&MZRN.furnish(F,{take,ends,rnd,pick,deg,room,cor,D,tree,G,ways});
+  /* dead ends with nothing in them are opened through (the user's rule), corridor to corridor: no door is passed by */
+  for(const c of cor){if(F.used.has(c)||F.put.some(p=>p.c===c)||deg(c)!==1)continue;let b=-1,bs=-1;for(let s=0;s<4;s++){const q=nb(c,s);if(q<0||room.has(q)||F.open.has(mzEdge(c,q))||F.put.some(p=>p.c===q&&(p.k==='secret'||deg(q)===1)))continue;const w=(deg(q)===1?2:0)+((c*7+s*13)%5)/5;if(w>bs){bs=w;b=q;}}if(b>=0)F.open.add(mzEdge(c,b));}
   for(const q of F.doors)if(!q.open)F.open.delete(q.e);
   return F;}
 const _a=new V3(),_b=new V3(),_c=new V3(),_x=new V3(),_z=new V3(),_m=new THREE.Matrix4();
@@ -29253,14 +29270,14 @@ PW.mark('maze',()=>{if(MZRD.on){const F=MZRD.F,L=[];if(!F)return L;const k=MZRN.
 var MZRM=globalThis.MZRM={K:{},on:[],st:null,plats:[],cd:new Map()};
 /* which room a cell of this maze belongs to (built with the walls) */
 function MZRcarve(st,C){
- const G=mzGrid(),N=MZ_N,R0=100,V=THREE.Vector3,v=new V(),w=new V(),{open,safe,boss}=C,KD=MZRM.K,plan=!st.mzRm||st.mzRmV!==1,of=new Map(),land=new V(...st.landing),heart=new V(...st.mzHeart),bc=st.mzBoss?new V(...st.mzBoss):null;
+ const G=mzGrid(),N=MZ_N,R0=100,V=THREE.Vector3,v=new V(),w=new V(),{open,safe,boss,ring}=C,KD=MZRM.K,plan=!st.mzRm||st.mzRmV!==2/* 2: nothing on the way round the boss's hall, more chests; an older maze gets its rooms anew */,of=new Map(),land=new V(...st.landing),heart=new V(...st.mzHeart),bc=st.mzBoss?new V(...st.mzBoss):null;
  if(plan&&!Object.keys(KD).length)return;const rnd=mzRand((st.mazeSeed^0x3c6ef372)>>>0);for(let i=0;i<5;i++)rnd();
  const cen=c=>{v.set(0,0,0);for(const q of c)v.add(mzCellDir(q,w));return v.clone().normalize();},m=(a,b)=>a.angleTo(b)*R0;
  const wall=r=>{const s=new Set(r.c);for(const c of r.c)for(let k=0;k<4;k++){const n=G.nb[c*4+k],e=mzEdge(c,n);if(s.has(n))open.add(e);else open.delete(e);}for(const[a,b]of r.q)open.add(mzEdge(a,b));},claim=r=>{for(const c of r.c)of.set(c,r);};
- if(plan){const L=st.mzRm=[],items=Object.entries(st.items).filter(([,i])=>i.type!=='mzsafe'&&i.p).map(([,i])=>new V(...i.p)),halls=(st.mzHalls||[]).map(h=>new V(...h)),taken=new Set();st.mzRmV=1;
+ if(plan){const L=st.mzRm=[],items=Object.entries(st.items).filter(([,i])=>i.type!=='mzsafe'&&i.p).map(([,i])=>new V(...i.p)),halls=(st.mzHalls||[]).map(h=>new V(...h)),taken=new Set();st.mzRmV=2;
   const want=[];for(const t in KD)for(let i=0;i<KD[t].n;i++)if(!KD[t].end)want.push([KD[t].w*KD[t].h+rnd()*.9-(i?1.5:0),t]);want.sort((a,b)=>b[0]-a[0]);let soon=3;
   for(const[,t]of want){const D=KD[t];let ok=null;for(let k=0;k<420&&!ok;k++){const turn=Math.floor(rnd()*4),wi=turn&1?D.h:D.w,hj=turn&1?D.w:D.h,f=Math.floor(rnd()*6),i0=1+Math.floor(rnd()*(N-wi-1)),j0=1+Math.floor(rnd()*(N-hj-1)),i1=(i0+wi/2)/N*2-1,j1=(j0+hj/2)/N*2-1;
-    /* near a corner of the grid cells are no squares any more */if(Math.abs(i1)>.6&&Math.abs(j1)>.6)continue;const c=[];let good=true;for(let i=-1;i<=wi&&good;i++)for(let j=-1;j<=hj;j++){const q=f*N*N+(i0+i)*N+j0+j,core=i>=0&&j>=0&&i<wi&&j<hj;if(i0+i<0||j0+j<0||i0+i>=N||j0+j>=N){if(core)good=false;continue;}if(boss.has(q)||safe.has(q)||taken.has(q)){good=false;break;}if(core)c.push(q);}if(!good)continue;
+    /* near a corner of the grid cells are no squares any more */if(Math.abs(i1)>.6&&Math.abs(j1)>.6)continue;const c=[];let good=true;for(let i=-1;i<=wi&&good;i++)for(let j=-1;j<=hj;j++){const q=f*N*N+(i0+i)*N+j0+j,core=i>=0&&j>=0&&i<wi&&j<hj;if(i0+i<0||j0+j<0||i0+i>=N||j0+j>=N){if(core)good=false;continue;}if(boss.has(q)||ring.has(q)||safe.has(q)||taken.has(q)){good=false;break;}if(core)c.push(q);}if(!good)continue;
     const o=cen(c),half=Math.hypot(wi,hj)*2.8,far=m(o,land);if(far<(D.min||28)+half*.5||m(o,heart)<half+11||bc&&m(o,bc)<BOSS_ROOM+half+3)continue;if(soon>0&&!D.min&&k<200&&far>62)continue;
     if(halls.some(h=>m(o,h)<half+8)||items.some(p=>m(o,p)<half+2)||k<260&&L.some(r=>r.t===t&&m(cen(r.c),o)<75))continue;
     /* the front is the side `turn`: 0 +j, 1 +i, 2 -j, 3 -i; then its right, its left, its back */const sd=[2,0,3,1],mid=s=>{const e=s<2?[s===0?wi-1:0,Math.floor(hj/2)]:[Math.floor(wi/2),s===2?hj-1:0],q=f*N*N+(i0+e[0])*N+j0+e[1];return[q,G.nb[q*4+s]];},q=[];for(const x of(D.d||[0])){const p=mid(sd[(turn+x)%4]);if(!boss.has(p[1]))q.push(p);}
@@ -29271,10 +29288,15 @@ function MZRcarve(st,C){
  /* what can't be reached any more gets a way: through a plain wall if there's one, else through the wall of a room that isn't a lair */
  {const seen=new Uint8Array(G.C),q=[];const from=c=>{seen[c]=1;q.push(c);while(q.length){const a=q.pop();for(let s=0;s<4;s++){const n=G.nb[a*4+s];if(!seen[n]&&open.has(mzEdge(a,n))){seen[n]=1;q.push(n);}}}};from(mzCellOf(land));
   for(let pass=0;pass<2;pass++)for(let more=true;more;){more=false;for(let c=0;c<G.C;c++){if(seen[c]||boss.has(c))continue;for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(!seen[n]||boss.has(n))continue;const a=of.get(c),b=of.get(n);if(a||b){if(!pass)continue;const r=a||b;if(KD[r.t]&&KD[r.t].lair||r.q.length>5)continue;if(plan)r.q.push(a?[c,n]:[n,c]);}open.add(mzEdge(c,n));from(c);more=true;break;}}}}
+ /* the way round the boss's hall: the maze opens onto it every 9 m or so, on every side */
+ if(bc&&ring.size){const f=land.clone().addScaledVector(bc,-land.dot(bc)).normalize(),g=new V().crossVectors(bc,f),L=[];for(const c of ring)for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(ring.has(n)||boss.has(n)||of.has(n))continue;mzCellDir(n,v);L.push([Math.atan2(v.dot(g),v.dot(f)),c,n]);}L.sort((a,b)=>a[0]-b[0]);let last=-9;for(const[a,c,n]of L)if((a-last)*BOSS_ROOM>9){last=a;open.add(mzEdge(c,n));}}
  /* the small ones, at dead ends: single chests, and vaults behind a cracked wall */
- if(plan){const E=[],used=Object.values(st.items).filter(i=>i.p&&i.type!=='mzsafe').map(i=>new V(...i.p));for(let c=0;c<G.C;c++){if(of.has(c)||safe.has(c)||boss.has(c))continue;const o=[0,1,2,3].filter(k=>open.has(mzEdge(c,G.nb[c*4+k])));if(o.length===1&&!of.has(G.nb[c*4+o[0]]))E.push([c,G.nb[c*4+o[0]]]);}
+ if(plan){const E=[],used=Object.values(st.items).filter(i=>i.p&&i.type!=='mzsafe').map(i=>new V(...i.p));for(let c=0;c<G.C;c++){if(of.has(c)||safe.has(c)||boss.has(c)||ring.has(c))continue;const o=[0,1,2,3].filter(k=>open.has(mzEdge(c,G.nb[c*4+k])));if(o.length===1&&!of.has(G.nb[c*4+o[0]]))E.push([c,G.nb[c*4+o[0]]]);}
   for(const t in KD)if(KD[t].end)for(let i=0;i<KD[t].n;i++)for(let k=0;k<260&&E.length;k++){const[c,n]=E[Math.floor(rnd()*E.length)],o=mzCellDir(c,new V()),l=m(o,land);if(l<24||(i<1&&l>70&&k<150)||used.some(p=>m(p,o)<(k<150?24:14)))continue;used.push(o);st.mzRm.push({t,c:[c],q:[[c,n]],s:Math.floor(rnd()*1e6),x:{},e:1});break;}}
  const crk=new Set();for(const r of st.mzRm)if(r.e){claim(r);if(KD[r.t]&&KD[r.t].crack&&!r.x.o){const e=mzEdge(...r.q[0]);open.delete(e);crk.add(e);}}
+ /* no dead end without something in it (the user's rule): every other one is opened through, best into another one, else straight on */
+ {const kept=new Set();for(const k in st.items){const i=st.items[k];if(i.p)kept.add(mzCellOf(v.set(...i.p)));}const out=c=>{let n=0,at=-1;for(let k=0;k<4;k++)if(open.has(mzEdge(c,G.nb[c*4+k]))){n++;at=k;}return n===1?at:-1;},free=c=>!of.has(c)&&!boss.has(c)&&!kept.has(c);
+  for(let c=0;c<G.C;c++){if(!free(c))continue;const k0=out(c);if(k0<0)continue;C.ends.push([c,G.nb[c*4+k0]]);let b=-1,bs=-1;for(let k=0;k<4;k++){const n=G.nb[c*4+k];if(k===k0||!free(n))continue;const q=(out(n)>=0?4:0)+((k^1)===k0?2:0)+((c*7+k*13)%5)/5;if(q>bs){bs=q;b=n;}}if(b>=0)open.add(mzEdge(c,b));}}
  C.rooms=of;of.crk=crk;MZRM.cd.set(st.mazeSeed,of);if(MZRM.cd.size>4)MZRM.cd.delete(MZRM.cd.keys().next().value);}
 /* asked by 13zx-maze when it lays the walls: is this cell in a room (wide floor, an arch at its doors)? is this side one of their doors? */
 function MZRMcell(st,c){const m=MZRM.cd.get(st.mazeSeed),r=m&&m.get(c);return!!r&&!r.e;}
@@ -29574,8 +29596,8 @@ X.mimic=(Q,o)=>{if(typeof MBS==='undefined'||!MBS.mimic)return chest(Q,{...o,mim
  const M=MBS.mimic({p:p.clone(),f:fd,lv:1+Math.floor(l/3),g:Q.g,big,gold}),T={M,mim:1,s:Q.so(o.x||0,o.z||0,.6,(o.y||0)+.8),tick(dt){if(M.gone){if(!T.gone){T.gone=1;if(M.fled&&!Q.gone&&o.then)o.then();}return;}if(!M.asleep&&T.s){Q.unso(T.s);T.s=null;T.h.off();if(o.now)o.now();}M.tick(dt);if(M.dead&&!T.paid){T.paid=1;const w=M.wp(0,.8,0);PW.count('maze','mimics');X.give(X.loot(gold?2:Math.min(2,(o.tier||0)+1)),w,'Mimic');if(o.then)o.then();}}};
  (Q.tk||(Q.tk=[])).push(T);(Q.mm||(Q.mm=[])).push(M);T.h=Q.use({p,r:2.4,t:o.t||'Open',use(){M.wake();}});return T;};
 /* ================= the rooms with chests ================= */
-K.end={w:1,h:1,n:5,end:1,build(Q){Q.step(()=>chest(Q,{z:-1.1,tier:Q.r.s%3?0:1,mimic:Q.r.s%5===0||Q.r.s%5===3&&Q.r.s%2===0,then(){Q.r.x.got=1;done(Q);}}));}};
-K.vault={w:1,h:1,n:4,end:1,crack:1,ic:PW.IC.crate,build(Q){Q.step(()=>{const r=Q.r,[a,b]=r.q[0],e=mzEdge(a,b);chest(Q,{z:-1.1,tier:2,then(){r.x.got=1;done(Q);}});if(r.x.o)return;const S=MZRN.side(a,mzSideTo(a,b)),m=MZRN.mesh('dcrack');MZRN.set(m,S);m.scale.x=(S.len+.03)/5.6;Q.g.add(m);const box=new THREE.Mesh(BX||(BX=new THREE.BoxGeometry(5.6,8,.8)));box.visible=false;box.position.copy(m.position).addScaledVector(S.o,4);box.quaternion.copy(m.quaternion);box.updateMatrixWorld();MZ.wg.add(box);Q.bx=box;let hp=4;
+K.end={w:1,h:1,n:13,end:1,build(Q){Q.step(()=>chest(Q,{z:-1.1,tier:Q.r.s%3?0:1,mimic:Q.r.s%5===0||Q.r.s%5===3&&Q.r.s%2===0,then(){Q.r.x.got=1;done(Q);}}));}};
+K.vault={w:1,h:1,n:7,end:1,crack:1,ic:PW.IC.crate,build(Q){Q.step(()=>{const r=Q.r,[a,b]=r.q[0],e=mzEdge(a,b);chest(Q,{z:-1.1,tier:2,then(){r.x.got=1;done(Q);}});if(r.x.o)return;const S=MZRN.side(a,mzSideTo(a,b)),m=MZRN.mesh('dcrack');MZRN.set(m,S);m.scale.x=(S.len+.03)/5.6;Q.g.add(m);const box=new THREE.Mesh(BX||(BX=new THREE.BoxGeometry(5.6,8,.8)));box.visible=false;box.position.copy(m.position).addScaledVector(S.o,4);box.quaternion.copy(m.quaternion);box.updateMatrixWorld();MZ.wg.add(box);Q.bx=box;let hp=4;
   const en=Q.hit({p:MZRN.at(S,0,0,1.5),r:1.3,wall:1,hit(h){if(r.x.o)return;hp-=(h.dmg||1)*(h.melee?1.6:1);at('impact-medium-soft',m.position,{g:.8,rate:.9});for(let k=0;k<5;k++)MZRN.bit('rock',h.p||MZRN.at(S,0,0,1.5),.10+Math.random()*.1,S.o,2);if(hp>0)return;r.x.o=1;MZ.open.add(e);Q.unhit(en);m.visible=false;if(box.parent)box.parent.remove(box);for(let k=0;k<20;k++)MZRN.bit('rock',MZRN.at(S,(Math.random()-.5)*4,0,.4+Math.random()*4.4),.25+Math.random()*.3,S.o,3);at('impact-deep-hard',m.position,{g:1,rate:.7,far:60});at('impact-heavy-soft',m.position,{g:.8,rate:.8,at:.12});MZRN.pop(MZRN.at(S,0,0,2.6),'Secret!');PW.count('maze','secrets');Q.save();}});});},
  off(Q){if(Q.bx&&Q.bx.parent)Q.bx.parent.remove(Q.bx);}};
 let BX=null;
@@ -29583,16 +29605,16 @@ const def=(id,o)=>{K[id]={w:3,h:3,n:2,d:[0],floor:1,ic:PW.IC.crate,c:'#d9a35c',.
 /* three on their plinths: one is yours */
 shape('threeR',K=>{floor(K,[0x827a8e,0x756d82,0x8e869a]);tiles(K,0,1.5,2.6,11,3,9,()=>bm(BM.carpet,0x3a6a5a),.05);for(const x of[-4.4,0,4.4])K.at(x,0,-4.2,0,()=>{K.lathe([[1.35,0],[1.35,.16],[1.15,.22],[1.05,.50],[1.22,.60],[1.22,.70],[.001,.70]],8,ROCK(0x8a8498),{cap:0});});for(const s of[1,-1])for(const z of[-6.8,6.8])K.at(s*7,0,z,0,()=>{K.lathe([[.55,0],[.42,.3],[.36,3.6],[.55,3.9],[.001,3.95]],12,ROCK(0x7a7488),{cap:0});K.xtal&&K.at(0,3.9,0,0,()=>K.xtal(.28,.9,bm(BM.crystal,0x9a7aff)));});});
 shape('threeH',K=>{/* the hand on the wall: one finger */K.box(2.6,1.5,.16,cW(0x6a4326),{y:2.4,b:.05});K.tube([[-.4,2.7,.2],[-.4,3.55,.2]],.12,8,cS(0xfff6e0));K.ball(-.3,2.75,.2,.32,.28,.14,cS(0xfff6e0),{seg:12});for(let i=0;i<3;i++)K.ball(-.16+i*.14,2.86,.28,.10,.12,.10,cS(0xfff6e0),{seg:8});K.tube([[.5,3.4,.12],[1.0,2.8,.12]],.05,5,cS(0xe04a4a));K.tube([[1.0,3.4,.12],[.5,2.8,.12]],.05,5,cS(0xe04a4a));});
-def('three',{name:'One of three',build(Q){Q.step(()=>{Q.put('threeR');Q.put('threeH',0,-7.3);for(const s of[1,-1])for(const z of[-6.8,6.8])Q.so(s*7,z,.5,4);Q.lamp(-7,-6.8,4.4);Q.lamp(7,-6.8,4.4);});
+def('three',{name:'One of three',n:5,build(Q){Q.step(()=>{Q.put('threeR');Q.put('threeH',0,-7.3);for(const s of[1,-1])for(const z of[-6.8,6.8])Q.so(s*7,z,.5,4);Q.lamp(-7,-6.8,4.4);Q.lamp(7,-6.8,4.4);});
   Q.step(()=>{if(Q.r.x.got)return;const r=mzRand(Q.r.s+5),P=[2,1,0].sort(()=>r()-.5),mi=Math.floor(r()*3);Q.T=[];[-4.4,0,4.4].forEach((x,i)=>{Q.so(x,-4.2,1.05,.7);const T=chest(Q,{x,z:-4.2,y:.70,tier:P[i],mimic:i===mi,t:'Open <b>one</b>',now(){Q.T.forEach((o,j)=>{if(j!==i&&!o.sk){o.sk=.01;o.h.off();if(o.s)Q.unso(o.s);}});at('mechanical-slider-heavy',Q.at(0,-4.2),{g:.7,rate:.6,far:30});},then(){Q.r.x.got=1;done(Q);}});Q.T.push(T);});});},
  tick(Q,dt){for(const o of Q.T||[])if(o.sk&&o.sk<1){o.sk=Math.min(1,o.sk+dt*.8);const g=o.C?o.C.g:o.M.g;g.position.addScaledVector(Q.d,-dt*1.1);if(o.sk>=1){g.visible=false;if(o.M&&!o.M.gone)o.M.remove();const i=Q.tk.indexOf(o);if(i>=0)Q.tk.splice(i,1);}}}});
 /* gold among sleepers */
 shape('hoardR',K=>{floor(K,[0x6d706c,0x5f6660,0x7a7c74]);K.at(0,0,-3.6,0,()=>{K.ball(0,.0,0,3.0,1.0,2.4,cB(0xd89a28),{seg:22});for(let i=0;i<80;i++){const a=i*2.4,q=3.1*Math.sqrt(i/80),y=Math.sqrt(Math.max(0,1-q*q/9.6))*.98;K.push();K.mv(Math.sin(a)*q,y,Math.cos(a)*q*.8);K.rx(K.pm(.7));K.ry(K.r(3));K.rt(.2,1);K.lathe([[.21,0],[.22,.03],[.21,.06],[.001,.06]],9,cB(i%3?0xf0b838:0xd89828),{cap:0});K.pop();}for(let i=0;i<7;i++)K.at(Math.sin(i*2.1)*2.1,.55,Math.cos(i*2.1)*1.5,i,()=>{K.push();K.rz(K.pm(.6));K.xtal(.14,.42,bm(BM.crystal,[0xe04a7a,0x5ac0ff,0x7ae07a][i%3]));K.pop();});K.at(1.9,.6,.9,.5,()=>K.lathe([[.14,0],[.05,.10],[.05,.32],[.22,.5],[.24,.78],[.20,.76],[.001,.5]],14,cB(0xf0c040),{cap:0}));K.at(-2.0,.55,.8,-.4,()=>{K.push();K.rx(.4);K.lathe([[.34,0],[.36,.05],[.34,.22],[.30,.05]],16,cB(0xf0c040),{cap:0});K.pop();});});X.bones(K,-3,4,6,3);X.skulls(K,6.4,-6.4,6,1);});
-def('hoard',{name:'The hoard',n:3,go:1,d:[0,1],build(Q){Q.step(()=>{Q.put('hoardR');Q.so(0,-4.2,2.2,.9);Q.so(1.6,-3.9,1.5,.8);Q.so(-1.6,-3.9,1.5,.8);Q.lamp(0,-7,3.2);chest(Q,{x:0,z:-1.55,tier:2,mimic:fake(Q),then(){Q.r.x.got=1;done(Q);}});});Q.step(()=>{if(!Q.r.x.got&&X.nap)for(const[x,z,s]of[[-4.6,-.6,0],[4.8,-1.0,1],[-3.2,3.6,2],[4.0,4.2,0]])X.nap(Q,x,z,s);});}});
+def('hoard',{name:'The hoard',n:5,go:1,d:[0,1],build(Q){Q.step(()=>{Q.put('hoardR');Q.so(0,-4.2,2.2,.9);Q.so(1.6,-3.9,1.5,.8);Q.so(-1.6,-3.9,1.5,.8);Q.lamp(0,-7,3.2);chest(Q,{x:0,z:-1.55,tier:2,mimic:fake(Q),then(){Q.r.x.got=1;done(Q);}});});Q.step(()=>{if(!Q.r.x.got&&X.nap)for(const[x,z,s]of[[-4.6,-.6,0],[4.8,-1.0,1],[-3.2,3.6,2],[4.0,4.2,0]])X.nap(Q,x,z,s);});}});
 /* up there */
 const LG=[[5.6,4.4,1.3,1.3,.85],[5.8,.6,1.2,1.4,1.75],[5.2,-3.4,1.5,1.3,2.65],[1.4,-5.6,1.4,1.2,3.55],[-3.6,-5.0,2.2,1.9,4.45]];
 shape('highR',K=>{floor(K,[0x6d706c,0x5f6660,0x7a7c74]);for(const[x,z,a,b,h]of LG){const n=Math.ceil(h/.9);for(let j=0;j<n;j++){const y0=j*h/n,hh=h/n;for(const s of[-1,1]){K.rt(.1,.9);const w=j%2?a:b;K.push();K.mv(x,0,z);if(j%2)K.box(a-.02,hh-.02,b*2-.04+.06*(j===n-1),ROCK(K.pick(MZX_ST)),{x:s*a/2,y:y0,b:.05,bot:1});else K.box(a*2-.04,hh-.02,b-.02,ROCK(K.pick(MZX_ST)),{z:s*b/2,y:y0,b:.05,bot:1});K.pop();}}K.at(x,h-.02,z,0,()=>{mzxMoss(K,a*.7,.0,b*.6,.32,.2);mzxTuft(K,-a*.7,-b*.7,.3,5);});}for(let i=0;i<9;i++)K.rock(-5+K.pm(2.4),.1,3+K.pm(3),.25+K.r(.4),ROCK(K.pick(MZX_ST)));});
-def('high',{name:'Up there',build(Q){Q.step(()=>{Q.put('highR');for(const[x,z,a,b,h]of LG)Q.plat(x,z,a,b,h);Q.lamp(-3.6,-6.4,6.6);chest(Q,{x:-3.9,z:-5.4,y:4.45,tier:2,a:.4,then(){Q.r.x.got=1;done(Q);}});});}});
+def('high',{name:'Up there',n:4,build(Q){Q.step(()=>{Q.put('highR');for(const[x,z,a,b,h]of LG)Q.plat(x,z,a,b,h);Q.lamp(-3.6,-6.4,6.6);chest(Q,{x:-3.9,z:-5.4,y:4.45,tier:2,a:.4,then(){Q.r.x.got=1;done(Q);}});});}});
 /* ================= sleepers ================= */
 const blank=(p,h)=>({p,cell:mzCellOf(p),prevCell:-1,to:-1,h,mode:'idle',part:MZP.map(q=>q.hp),b:{y:0,vy:0,pt:0,vp:0,rl:0,vr:0,off:0,roll:0},near:99,dead:false,fall:0,idleT:1,atkT:0,jumpT:0,cur:null,clipT:0,mdl:null,hitDone:false,sq:0});
 X.nap=(Q,x,z,s=0)=>{if(!MZ_TPL)return null;const D=Q.den||(Q.den={heap:true,kd:'sleep',c:Q.r.c[0],m:[],o:null,Q});if(!MZXM.dens.includes(D))MZXM.dens.push(D);const p=Q.at(x,z).normalize(),h=Q.d.clone().sub(p);h.applyAxisAngle(p,s*2);h.addScaledVector(p,-h.dot(p)).normalize();const E=blank(p,h);E.role='nap';E.den={D,s:s%3,p:p.clone(),h:h.clone()};D.m.push(E);MZ.mons.push(E);return E;};
@@ -53812,9 +53834,9 @@ zxStyled('dnalab',{ink:0,styles:[
 ]});
 }
 /* ---------- the winged fish of the lakes and rivers (13zx-fish) ---------- drawn with the creature kit (13zx-creatures). Where they swim, when they leap and how one is caught stays in 08 (fishUpdate, spearFish).
-   `WFSH_K` four kinds: a row each (colours, how long l, wide w, tall h; its own things: moustache, tuft, spots, stripes). One skinned mesh and its ink per fish: a plump body that bends all along (bones T1, T2, Tail), a big smile, pie-cut eyes (bones PuL/PuR look about, lids blink),
+   `WFSH_K` four kinds: a row each (colours, how long l, wide w, tall h; its own things: moustache, tuft, spots, stripes). One skinned mesh and its ink per fish: a plump body that bends all along (bones T1, T2, Tail), no mouth (the user's rule), pie-cut eyes (bones PuL/PuR look about, lids blink),
    gloves for fins (GL/GR), dragon wings: shoulder WL, then three fingers aL bL cL from the wrist with the skin between them, scalloped; `fold` 1 lies along the body, 0 is wide open.
-   `fishMake(k)` → group with userData {fk, pose(P)}: P {ph, amp, turn, fold 0..1, flap, mouth 0..1, look [side, up], bl blink, flop 0..1, dt}. fishPose(F,dt) works P out from 08's fish. Shapes are made a kind at a time in quiet moments (`fishJob`), a fish shows once its kind is there. */
+   `fishMake(k)` → group with userData {fk, pose(P)}: P {ph, amp, turn, fold 0..1, flap, look [side, up], bl blink, flop 0..1, dt}. fishPose(F,dt) works P out from 08's fish. Shapes are made a kind at a time in quiet moments (`fishJob`), a fish shows once its kind is there. */
 var WFSH_K=[
  {id:'red',c:0xdc3338,b:0xffe3b4,w:0xf58a2c,s:0x8f1822,l:1,wd:1.06,h:1.02},
  {id:'green',c:0x4cae48,b:0xf8efb6,w:0xf6b92f,s:0x246a34,l:1.16,wd:.88,h:.90,tache:1},
@@ -53823,15 +53845,12 @@ var WFSH_K=[
 {
 const{add,sub,nrm,cross,mix,mix3,ss,col}=CRK,PI=Math.PI,cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const draw=D=>C=>{const L=D.l,W=D.wd,H=D.h,z=v=>v*L,B=(n,u,p)=>C.bone(n,u,p),cB=col(D.c),cb=col(D.b),cS=col(D.s),INK=0x17101a,CR=0xfff3d8;
- B('Body',null,[0,0,0]);B('Head','Body',[0,.01,z(.07)]);B('T1','Body',[0,.005,z(-.09)]);B('T2','T1',[0,.01,z(-.19)]);B('Tail','T2',[0,.015,z(-.285)]);B('Mo','Head',[0,-.045*H,z(.245)]);
+ B('Body',null,[0,0,0]);B('Head','Body',[0,.01,z(.07)]);B('T1','Body',[0,.005,z(-.09)]);B('T2','T1',[0,.01,z(-.19)]);B('Tail','T2',[0,.015,z(-.285)]);
  const belly=(x,y,q)=>{let c=mix3(cB,cS,.55*ss(.06,.15,y/H));if(D.stripes&&q<z(.10)&&q>z(-.27)){const s=Math.sin(q/L*44+Math.abs(x)*9);c=mix3(c,cS,.9*ss(.35,.6,s)*ss(-.05,.03,y));}return mix3(c,cb,ss(-.012,-.040,y/H+.05*Math.max(0,-q/L-.05)));};
  C.skin([{c:[0,0,z(.03)],r:[.122*W,.142*H,.175*L],n:'Body',k:.05},{c:[0,-.012,z(.165)],r:[.108*W,.106*H,.090*L],n:'Head',k:.06},{c:[.052*W,-.030*H,z(.200)],r:[.052,.044,.048],n:'Head',k:.03},{c:[-.052*W,-.030*H,z(.200)],r:[.052,.044,.048],n:'Head',k:.03},
   {a:[0,.005,z(-.08)],b:[0,.01,z(-.19)],r:.100*(W+H)/2,q:.058,n:'T1',k:.06,f:1.1},{a:[0,.01,z(-.19)],b:[0,.015,z(-.31)],r:.056,q:.026,n:'T2',k:.03},{c:[0,.022*H,z(.245)],r:[.036,.026,.030],n:'Head',k:.022}],{h:.0165,color:belly,soft:.05,ao:.25});
  const f=C.f,on=(p,o=0)=>{const S=C.on(p);return add(S.p,S.n,o);};
  if(D.spots&&!C.lo)for(const[x,y,q,r]of[[.10,.05,.02,.020],[.09,.085,-.06,.015],[.11,.015,-.05,.013],[.06,.12,.05,.014],[.05,.09,-.13,.012],[-.02,.14,-.02,.017]])for(const s of[1,-1]){const S=C.on([x*s*W,y*H,z(q)]),e=new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(...S.n)));C.ball([['Body',.6],['T1',.4]],S.p,[r,.0035,r*1.15],D.s,{seg:10,e:[e.x,e.y,e.z]});}
- /* the smile: from cheek to cheek, with a dimple at each end; the open mouth waits behind it, flat */
- {const P=[];for(let i=0;i<=14;i++){const a=(i/14-.5)*2,x=a*.099*W;P.push(on([x,(-.076+.074*a*a)*H,z(.262-.085*a*a)],.001));}C.tube('Head',P,.0060,INK,{seg:5});for(const s of[1,-1])C.tube('Head',[on([s*.090*W,.016*H,z(.186)],.001),on([s*.101*W,-.001*H,z(.174)],.0015),on([s*.098*W,-.018*H,z(.168)],.001)],[.002,.0055,.002],INK,{seg:5});}
- C.ball('Mo',[0,-.070*H,z(.228)],[.072*W,.048,.044],0x3a0d18,{seg:14});C.ball('Mo',[0,-.094*H,z(.243)],[.046*W,.022,.036],0xf2607c,{seg:10});C.ball('Mo',[0,-.036*H,z(.254)],[.040*W,.0095,.016],0xfffaf0,{seg:10});
  /* cheeks */for(const s of[1,-1]){const S=C.on([s*.105*W,-.028*H,z(.135)]),e=new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(...S.n)));if(!C.lo)C.ball('Head',S.p,[.021,.003,.017],mix3(cB,col(0xffa0a0),.55),{seg:10,e:[e.x,e.y,e.z]});}
  /* eyes on the sides, bulging: white, a lid, a pie-cut pupil on its own bone */
  {const p=[.074*W,.070*H,z(.158)],out=nrm([.80,.22,.56]),r=.050;{const e=new THREE.Euler();for(const s of[1,-1]){e.setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),new THREE.Vector3(out[0]*s,out[1],out[2])));C.ball('Head',[p[0]*s-out[0]*s*.006,p[1]-out[1]*.006,p[2]-out[2]*.006],[r*1.09,r*1.20,r*.60],INK,{seg:18,e:[e.x,e.y,e.z]});}}C.eyes(p,out,r,{white:0xfffdf4,ir:.01,glint:0,lid:mix3(cB,cS,.35),flat:.74});
@@ -53864,28 +53883,27 @@ window.fishJob=all=>{WFSH.j=WFSH.j||job();do{if(WFSH.j.next().done){WFSH.ok=1;re
 const pose=(H,D)=>P=>{const B=H.B,t=P.ph,a=P.amp,tn=cl(P.turn||0,-1.4,1.4),w=(l,k)=>Math.sin(t-l)*a*k,F=P.fold,o=1-F,fl=P.flap||0,fp_=P.flop||0;
  /* the wave runs from the head to the tail, growing; in a turn the whole body lies in the curve */
  B.r('Body',0,w(0,1.0)-tn*.05,0);B.r('Head',(P.look?-P.look[1]*.35:0)-fp_*.35,w(.2,-2.4)+tn*.26+(P.look?P.look[0]*.55:0),0);B.r('T1',fp_*.15,w(.8,3.2)-tn*.26,0);B.r('T2',fp_*.2,w(1.7,5.0)-tn*.30,0);B.r('Tail',fp_*.25,w(2.7,7.5)-tn*.34,0);
- const m=P.mouth||0;B.s('Mo',m>.03?.55+.45*m:.001,m>.03?m:.001,m>.03?.7+.3*m:.001);
  for(const s of[1,-1]){const q=s>0?'L':'R';B.s('Lid'+q,P.bl>.03?1:0,Math.max(.001,P.bl||0),P.bl>.03?1:0);const l=P.look||[0,0];B.r('Pu'+q,-l[1]*.4,cl(l[0]*.6,-.45,.45),0);
   /* gloves scull; spread wide in the air */const sc=Math.sin(t*.45+(s>0?0:1.1));B.r('G'+q,.25*sc*F,s*(.25*sc*F-.5*o),s*(.18*Math.cos(t*.45)*F+.5*o+.35*fp_));
   /* folded: the arm back along the flank, the fingers closed on it like a fan */const row=.07*Math.sin(t*.5+(s>0?0:.5))*F;
   B.r('W'+q,.22*F-.25*fl*o,s*(1.22*F+row),s*(-.42*F+fl*.85*o));B.r('a'+q,0,s*(.05*F),s*(-.05*F+fl*.55*o));B.r('b'+q,0,s*(-.50*F),s*(-.03*F+fl*.42*o));B.r('c'+q,0,s*(-.92*F),s*(fl*.25*o));}
  B.solve();H.put();};
 window.fishMake=(k=0)=>{const g=new THREE.Group();g.userData.fk=k;const fill=()=>{const K=CRK.k['fish_'+WFSH_K[k].id],M=mats(),H=CRK.one(K,M.toon,M.ink);g.add(H.g);g.userData.pose=pose(H,WFSH_K[k]);g.userData.pose({ph:1,amp:.05,fold:1});g.userData.det=(lo,ink)=>H.detail(lo,ink);};if(WFSH.k[k])fill();else g.userData.late=fill;return g;};
-/* for a picture: wings open, smiling */
-window.fishShow=(k=0)=>{while(!WFSH.k[k])if(fishJob())break;const g=fishMake(k);g.userData.pose({ph:1.2,amp:.05,fold:0,flap:.42,mouth:1,turn:.1,bl:0,look:[.3,.1]});g.traverse(o=>{if(o.isSkinnedMesh)o.boundingBox=o.geometry.boundingBox.clone().expandByScalar(.07);});return g;};
+/* for a picture: wings open */
+window.fishShow=(k=0)=>{while(!WFSH.k[k])if(fishJob())break;const g=fishMake(k);g.userData.pose({ph:1.2,amp:.05,fold:0,flap:.42,turn:.1,bl:0,look:[.3,.1]});g.traverse(o=>{if(o.isSkinnedMesh)o.boundingBox=o.geometry.boundingBox.clone().expandByScalar(.07);});return g;};
 const _d=new THREE.Vector3(),_u=new THREE.Vector3(),_s=new THREE.Vector3();
 /* 08's fish → its pose. near = drawn in full */
-window.fishPose=(F,dt)=>{const g=F.m,U=g.userData;if(!U.pose){if(!WFSH.k[U.fk])return;U.late();U.late=null;}const S=F.S||(F.S={mo:0,lk:[0,0],lt:0,see:2+Math.random()*4,fl:0,A:{}}),d=g.position.distanceTo(camera.position),lo=d>9;if(d>70){U.det(true,false);return;}U.det(lo,d<34);if(d>30&&(S.sk=!S.sk))return;
+window.fishPose=(F,dt)=>{const g=F.m,U=g.userData;if(!U.pose){if(!WFSH.k[U.fk])return;U.late();U.late=null;}const S=F.S||(F.S={lk:[0,0],lt:0,see:2+Math.random()*4,fl:0,A:{}}),d=g.position.distanceTo(camera.position),lo=d>9;if(d>70){U.det(true,false);return;}U.det(lo,d<34);if(d>30&&(S.sk=!S.sk))return;
  const to=(k,v,s)=>{S[k]+=(v-S[k])*(1-Math.exp(-dt*s));return S[k];};
  /* it looks at you when you're close: a glance over the shoulder, then on it swims */let l=[0,0];if(fp&&F.st==='swim'){_d.copy(fp.p).multiplyScalar(R+(fp.y||0)+1).sub(g.position);const q=_d.length();S.see-=dt;if(q<8&&S.see<0){if(S.see<-2.2)S.see=2.5+Math.random()*5;_u.copy(F.p);_s.crossVectors(_u,F.f);l=[cl(Math.atan2(_d.dot(_s),_d.dot(F.f)),-1.5,1.5),cl(_d.dot(_u)/q,-1,1)];}}
  S.lk[0]+=(l[0]-S.lk[0])*(1-Math.exp(-dt*5));S.lk[1]+=(l[1]-S.lk[1])*(1-Math.exp(-dt*5));
- to('mo',F.st==='air'||F.st==='fly'?.9:F.st==='pre'?.35:S.see<0&&l[0]?.35:0,9);to('fl',F.flop||0,16);
- U.pose({ph:F.ph,amp:F.amp,turn:F.turn,fold:F.fold,flap:F.flap,mouth:S.mo,look:S.lk,bl:Math.max(CRK.blink(S.A,dt),S.fl>.4?.8:0),flop:S.fl});};
+ to('fl',F.flop||0,16);
+ U.pose({ph:F.ph,amp:F.amp,turn:F.turn,fold:F.fold,flap:F.flap,look:S.lk,bl:Math.max(CRK.blink(S.A,dt),S.fl>.4?.8:0),flop:S.fl});};
 /* ---- caught: on the point of your spear for a moment, wriggling and dizzy, then it's in the bag ---- first person: in the view with the spear; third person: at the end of the one in his hand */
 window.fishCaught=m=>{const k=m.userData.fk??0;if(!WFSH.k[k])return;if(WFSH.on)drop();const g=fishMake(k);g.traverse(o=>{o.frustumCulled=false;o.raycast=()=>{};});WFSH.on={g,t:0};};
 const drop=()=>{const O=WFSH.on;WFSH.on=null;if(O&&O.g.parent)O.g.parent.remove(O.g);},tipOf=o=>{/* how far its point is from the grip, along +y */if(o.userData.fshTip==null){const b=new THREE.Box3(),q=new THREE.Box3(),I=new THREE.Matrix4();o.updateWorldMatrix(true,true);I.copy(o.matrixWorld).invert();o.traverse(c=>{if(c.isMesh&&c.geometry&&c.visible&&!c.userData.ink){if(!c.geometry.boundingBox)c.geometry.computeBoundingBox();b.union(q.copy(c.geometry.boundingBox).applyMatrix4(c.matrixWorld).applyMatrix4(I));}});o.userData.fshTip=isFinite(b.max.y)?b.max.y:.8;}return o.userData.fshTip;};
 window.fishSpearTick=dt=>{const O=WFSH.on;if(!O)return;O.t+=dt;const T=TOON&&TOON.av,held=fp&&heldItem()==='spear',o=fp&&fp.tp?T&&T.held&&T.held.o:spearVM;if(!held||!o||O.t>1.9)return drop();if(O.g.parent!==o){tipOf(o);o.add(O.g);}
- const t=O.t,sc=Math.min(1,t/.12)*(1-ss(1.6,1.9,t)),S=(fp.tp?.62:.21)*(1+.25*Math.exp(-t*9)*Math.cos(t*30));O.g.scale.setScalar(Math.max(.001,S*sc));O.g.position.set(0,tipOf(o)-(fp.tp?.16:.12),0);O.g.rotation.set(0,(fp.tp?-1.07:1.75)+.16*Math.sin(t*17)*Math.exp(-t*.6),fp.tp?0:-1.2);const a=t*7;O.g.userData.pose({ph:t*24,amp:.09*Math.exp(-t*.9)+.02,turn:.3*Math.sin(t*9),fold:.72+.25*Math.sin(t*13)*Math.exp(-t),flap:.3*Math.sin(t*22)*Math.exp(-t),mouth:.8,look:[Math.sin(a),Math.cos(a)],bl:0});};
+ const t=O.t,sc=Math.min(1,t/.12)*(1-ss(1.6,1.9,t)),S=(fp.tp?.62:.21)*(1+.25*Math.exp(-t*9)*Math.cos(t*30));O.g.scale.setScalar(Math.max(.001,S*sc));O.g.position.set(0,tipOf(o)-(fp.tp?.16:.12),0);O.g.rotation.set(0,(fp.tp?-1.07:1.75)+.16*Math.sin(t*17)*Math.exp(-t*.6),fp.tp?0:-1.2);const a=t*7;O.g.userData.pose({ph:t*24,amp:.09*Math.exp(-t*.9)+.02,turn:.3*Math.sin(t*9),fold:.72+.25*Math.sin(t*13)*Math.exp(-t),flap:.3*Math.sin(t*22)*Math.exp(-t),look:[Math.sin(a),Math.cos(a)],bl:0});};
 }
 /* ---------- the flag ----------
    Rows of its own in Customize (the user's wish): z size of the cloth (FZ), n one or two poles, t how tall the poles are (FT: metres from the ground to the cloth). On one pole it flies free (FREE in the cloth's shader).
@@ -59110,6 +59128,88 @@ const MS=[
     pan(K,K.fin('stsla'),.006,.272);for(let i=0;i<3;i++)MGK.rune(K,g,i*3+2,.026,K.g,.166+i*.034,.092,.2060,{u0:i*.7,d0:.0008});
     const d=mdo(K,a,[[.394,-.146],[.404,.138],[.20,.150],[.004,.146],[.010,-.148]],DN(.07),{rim:M});for(const e of[-1,1]){K.put(d,K.plate([[0,-.010],[.070,-.007],[.095,-.018],[.118,0],[.095,.018],[.070,.007],[0,.010]],.005,[],.001),M,.006,e*.120,.0305,{gr:'h'});}K.rod(d,[[.378,-.075,.026],[.374,-.055,.050],[.381,0,.060],[.374,.055,.050],[.378,.075,.026]],u=>.0075+.003*Math.sin(PI*u),M,{s:8,n:16});dial(K,q=>{K.put(q,ball(.033,18,12),K.fin('cewht'),0,0,.004);K.put(q,DK.LAT([[0,0],[.017,0],[.016,.003],[0,.006]],16),K.fin('engrn'),0,.007,.0350,{rx:PI/2-.2});K.box(q,.006,.022,.003,dk(K),0,.008,.0415,{b:.001,rx:-.2});});btns(K,(q,i)=>K.put(q,DK.LAT([[0,0],[.017,0],[.017,.004],[.008,.016],[0,.018]],6),P(K,'gem'+i,[0x8a4ad0,0x2fb08a,0xd8a030,0xd0406a][i],{roughness:.2}),0,0,-.001,{rx:PI/2}));tray(K,a,M);}}];
 styled('microwave',{ink:.0055,near:9,grain:1.8,after:KP.micro,key:rec=>rec.y?'t':'o',styles:MS.map(s=>({id:s.id,name:s.name,from:s.from,d:s.d,fins:s.fins,build(K,L,rec){s.mk(K);K.part('pl',MW_.x,.096,.005,'B');if(!(rec&&rec.y))TR[s.t](K,K.b,K.M);slim(K,.301,(rec&&rec.y?0:KC_H)+.0265,0);}}))});}
+}
+/* ---------- what grows in and round the lakes and rivers of the player's own planets (13zx-lakes) ---------- the user's wish: corals and more plants.
+   The corals, sea grass and ribbons are Atlantis' models (ATL_SPD, 13m4) with its material's movement (sways, leans away from you); new ones here: weed (tall pondweed), reeds (cattails), iris, lily (pads on the water with blossoms), lotus.
+   LKP: `sow` (a generator, a few hundred spots a frame) goes over the ball once: same water, same plants. A row of LKP_SP: [model, how far seen, size from-to, colours, chance(e)], e = {D depth, w metres to the shore (minus = in the water), a b c slow noises -1..1, riv in a river}.
+   Sown again when the water, the size of the planet or a lot changes; nothing on lots. `pack` puts what's near you into one instanced draw a kind. Lilies, irises and lotus sleep in winter, reeds turn straw-coloured.
+   A corner's kind (aC.x): as in 13m4, and 7 a cattail's head, 8 petals (their colour: iB.w 0 white, .5 pink, 1 violet), 9 a flower's heart. Look at it: tools/lakes/look.js */
+var LKP={sig:'',cells:new Map(),n:0,at:new THREE.Vector3(1e9,0,0),g:null,job:null,ims:null,want:'',wt:0};
+{const S=Math.sin,C=Math.cos,PI=Math.PI,TAU=PI*2,V3_=THREE.Vector3,kit=(seed,fn)=>()=>{const K=atlFlatKit(seed);K.gr=t=>{K.tone(t);return K;};K.sw=w=>{K.wear(w/2.55);return K;};const v=K.V;K.V=(x,y,z,a,b,c,id,sh)=>{const l=1/(Math.hypot(a,b,c)||1);return v(x,y,z,a*l,b*l,c*l,id,sh);};fn(K);return K.B.geo();};
+/* a leaf standing up: from p, along angle a, el how steep, l long, w wide, curling over by c, folded a little along its middle; sway s0 to s1 */
+const leaf=(K,p,a,el,l,w,c,s0,s1,o={})=>{const n=o.n||5,id=o.id??1,ca=C(a),sa=S(a),pr=o.pr||(t=>S(PI*Math.min(1,.10+t*.90))**.7);let x=0,y=0,L=null;for(let i=0;i<=n;i++){const t=i/n,e=el-c*t*t,h=w*.5*pr(t),nx=-S(e),ny=C(e),d=h*(o.cup??.35);K.gr((o.t0??.12)+((o.t1??1)-(o.t0??.12))*t).sw(s0+(s1-s0)*t*t);const q=[p[0]+x*ca,p[1]+y,p[2]+x*sa],V=(k,u,sh)=>K.V(q[0]-k*sa+nx*ca*u,q[1]+ny*u,q[2]+k*ca+nx*sa*u,nx*ca-(k?Math.sign(k):0)*-sa*.45,ny,nx*sa-(k?Math.sign(k):0)*ca*.45,id,sh);
+  const M=[V(-h,d,.80+.2*t),V(0,0,.62+.3*t),V(h,d,.80+.2*t)];if(L){K.Q(L[0],L[1],M[1],M[0]);K.Q(L[1],L[2],M[2],M[1]);}L=M;x+=C(e)*l/n;y+=S(e)*l/n;}return[p[0]+x*ca,p[1]+y,p[2]+x*sa];};
+/* a stem: points, radius from-to */
+const stem=(K,P,r0,r1,s0,s1,o={})=>{const n=P.length-1,m=o.m||5,id=o.id??1;let L=null;for(let i=0;i<=n;i++){const t=i/n,r=r0+(r1-r0)*t;K.gr((o.t0??.1)+((o.t1??.7)-(o.t0??.1))*t).sw(s0+(s1-s0)*t*t);const M=[];for(let k=0;k<m;k++){const b=k/m*TAU;M.push(K.V(P[i][0]+C(b)*r,P[i][1],P[i][2]+S(b)*r,C(b),.1,S(b),id,.75));}if(L)for(let k=0;k<m;k++)K.Q(L[k],L[(k+1)%m],M[(k+1)%m],M[k]);L=M;}};
+/* something turned on a stalk's end, swaying with it: rows [y, r, tone] */
+const knob=(K,p,rows,id,sw,m=9,ax=[0,1,0])=>{let L=null;rows.forEach(([y,r,g],i)=>{K.gr(g).sw(sw);const M=[],q=rows[Math.min(i+1,rows.length-1)],z=rows[Math.max(0,i-1)],ny=-(q[1]-z[1])/((q[0]-z[0])||1);for(let k=0;k<m;k++){const b=k/m*TAU;M.push(K.V(p[0]+C(b)*r,p[1]+y,p[2]+S(b)*r,C(b),ny,S(b),id,.7+.3*(k&1)));}if(L)for(let k=0;k<m;k++)K.Q(L[k],L[(k+1)%m],M[(k+1)%m],M[k]);L=M;});};
+/* a blossom of water: rings of petals round a yellow heart */
+const bloom=(K,p,r,sw,rings=3)=>{for(let q=0;q<rings;q++){const n=9-q*2,el=.30+q*.42,l=r*(1-.17*q);for(let i=0;i<n;i++)leaf(K,[p[0],p[1]+.012*q,p[2]],(i+.5*(q&1))/n*TAU+q*.2,el,l,r*.46*(1-.12*q),-.55,sw,sw,{id:8,n:4,cup:.55,t0:.05,t1:1,pr:t=>S(PI*(.12+.80*t))**.75*(t>.98?.25:1)});}
+  knob(K,[p[0],p[1]+r*.10,p[2]],[[0,r*.20,.2],[r*.14,r*.22,.6],[r*.22,r*.15,.9],[r*.25,.002,1]],9,sw,9);for(let i=0;i<14;i++){const a=i*2.4;leaf(K,[p[0]+C(a)*r*.12,p[1]+r*.12,p[2]+S(a)*r*.12],a,1.05,r*.32,r*.055,-.4,sw,sw,{id:9,n:2,cup:0,t0:.5,t1:1});}};
+/* a floating pad: round, slit to the middle, the rim turned up a little, veins */
+const pad=(K,x,z,r,a0,y=0,o={})=>{const n=26,R_=[0,.35,.72,.95,1],cut=o.whole?0:.17;let L=null;for(let i=0;i<R_.length;i++){const q=R_[i],M=[];for(let k=0;k<=n;k++){const a=a0+cut+(TAU-2*cut)*k/n,v=k&1,rr=r*q*(1+.035*S(a*3+r*20)+.02*S(a*7));K.gr(.30+.55*q-(v?0:.22*S(PI*Math.min(1,q*1.05)))).sw(0);M.push(K.V(x+C(a)*rr,y+(o.dish||0)*q*q*r+(i===4?r*.085:i===3?r*.012:0)+.006*S(a*4+i),z+S(a)*rr,-C(a)*q*.25,1,-S(a)*q*.25,o.id??0,.80+.2*q*(v?1:.8)));}if(L)for(let k=0;k<n;k++)K.Q(L[k],L[k+1],M[k+1],M[k]);L=M;}};
+const OWN={
+ weed:kit(71,K=>{for(let s=0;s<5;s++){const a=s*2.4,q=.10*Math.sqrt(s),H=1.5+K.r(.6),lx=K.pm(.18),lz=K.pm(.18),P=[];for(let i=0;i<=5;i++){const t=i/5;P.push([C(a)*q+lx*t+.03*S(t*7+s),H*t-.05,S(a)*q+lz*t]);}stem(K,P,.016,.007,0,.34,{t0:.05,t1:.7,m:4});for(let i=0;i<14;i++){const t=.10+.88*i/13,k=Math.min(4,Math.floor(t*5)),f=t*5-k,A=P[k],B=P[k+1];leaf(K,[A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f,A[2]+(B[2]-A[2])*f],i*2.4+s,.75+.4*t,.30*(1.1-.45*t),.062,1.0,.34*t*t,.34*t*t+.10,{n:3,t0:.2+.4*t});}}}),
+ reeds:kit(72,K=>{for(let s=0;s<7;s++){const a=s*2.4,q=.17*Math.sqrt(s/1.4),x=C(a)*q,z=S(a)*q,H=1.35+K.r(.65),lx=C(a)*.10+K.pm(.05),lz=S(a)*.10+K.pm(.05),P=[];for(let i=0;i<=5;i++){const t=i/5;P.push([x+lx*t*t,H*t-.08,z+lz*t*t]);}stem(K,P,.011,.007,0,.10,{t0:.1,t1:.8});if(s<5){const e=P[5];knob(K,[e[0],e[1]-.03,e[2]],[[-.005,.004,.1],[.004,.027,.25],[.05,.031,.5],[.16,.031,.75],[.205,.026,.9],[.215,.006,.6]],7,.10,10);stem(K,[[e[0],e[1]+.18,e[2]],[e[0],e[1]+.32,e[2]]],.0045,.002,.10,.12,{t0:.8,t1:1,m:4});}
+   for(let i=0;i<3;i++)leaf(K,[x,-.06,z],a+i*2.1+K.pm(.4),1.42-K.r(.16),H*(.80+K.r(.35)),.036,.55+K.r(.75),0,.16,{n:6,cup:.5});}}),
+ iris:kit(73,K=>{for(let i=0;i<13;i++){const a=i*2.4,q=.09*Math.sqrt(i/3);leaf(K,[C(a)*q,-.05,S(a)*q],a,1.36-K.r(.20),.62+K.r(.34),.050,.35+K.r(.5),0,.09,{n:5,cup:.45});}
+   for(let f=0;f<3;f++){const a=f*2.1+.4,x=C(a)*.09,z=S(a)*.09,H=.80+.12*f,P=[0,.33,.66,1].map(t=>[x+C(a)*.08*t*t,H*t-.05,z+S(a)*.08*t*t]);stem(K,P,.009,.006,0,.09,{t0:.1,t1:.6});const e=P[3];for(let i=0;i<3;i++){const b=i/3*TAU+f;leaf(K,e,b,.75,.145,.095,2.4,.09,.09,{id:8,n:5,cup:-.25,t0:0,t1:1});leaf(K,e,b+PI/3,1.15,.120,.060,.4,.09,.09,{id:8,n:4,cup:.5,t0:.35,t1:.8});leaf(K,[e[0]+C(b)*.012,e[1]+.022,e[2]+S(b)*.012],b,.80,.055,.020,1.6,.09,.09,{id:9,n:3,cup:0});}}}),
+ lily:kit(74,K=>{const L=[[0,0,.36],[.56,.22,.29],[-.42,.44,.31],[-.36,-.45,.27],[.30,-.58,.33],[.92,-.22,.20],[-.86,.02,.19]];L.forEach(([x,z,r],i)=>{pad(K,x,z,r,i*2.1+.5,.004*(i%3));/* its stalk, down into the dark */stem(K,[[x,0,z],[x*.75,-.3,z*.75],[x*.45,-.8,z*.45]],.010,.008,0,0,{t0:.4,t1:0,id:0,m:4});});bloom(K,[.31,.02,-.17],.17,0);bloom(K,[-.10,.015,.62],.135,0);/* a bud */knob(K,[-.62,.0,-.18],[[0,.02,.0],[.03,.045,.3],[.08,.040,.8],[.125,.004,1]],8,0,8);}),
+ lotus:kit(75,K=>{for(let i=0;i<5;i++){const a=i*2.4+.3,q=.16+.12*i,x=C(a)*q,z=S(a)*q,H=.34+K.r(.36);stem(K,[[x*.6,-.7,z*.6],[x*.9,-.1,z*.9],[x,H,z]],.013,.010,0,.03,{t0:0,t1:.5});K.push();pad(K,x,z,.23+K.r(.10),a,H,{whole:1,dish:.42,id:0});K.pop();}
+   for(let f=0;f<2;f++){const a=f*2.7+1.5,x=C(a)*.20,z=S(a)*.20,H=.82-.16*f;stem(K,[[x*.5,-.7,z*.5],[x*.9,.1,z*.9],[x,H,z]],.012,.009,0,0,{t0:0,t1:.5});bloom(K,[x,H,z],.21-.03*f,0,3);}})};
+const mdl=id=>(OWN[id]||ATL_SPD[id])();
+const col=(...h)=>h.map(x=>new THREE.Color(x)),sm=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+/* where corals stand: in patches, from .7 m down */const reef=e=>sm(-.05,.28,e.a)*sm(.65,1.0,e.D),deep=e=>sm(.9,1.5,e.D);
+var LKP_SP=[
+ ['sgrass',34,[.45,1.0],[col(0x1f4a1c,0x7cc04a),col(0x24502a,0x9ad06a),col(0x1c4636,0x5ab890)],e=>.62*sm(-.1,.25,e.b)*sm(.45,.8,e.D),'g'],
+ ['ribbon',38,[.40,.95],[col(0x4a1420,0xc0586a),col(0x3a3a10,0xb0a040),col(0x14402a,0x6ac070)],e=>.24*sm(0,.35,-e.b)*sm(.6,1,e.D),'g'],
+ ['weed',44,[.5,1.25],[col(0x24401a,0x8ab840),col(0x3a3a14,0xb8a848),col(0x1a4030,0x58b078)],e=>.34*sm(.05,.35,e.c)*sm(.95,1.4,e.D),'h'],
+ ['stag',46,[.5,1.15],[col(0xa8501c,0xffd08a),col(0x5a2a8a,0xe0a8ff),col(0x8a2a5a,0xffb0c8),col(0x1f6a7a,0x9af0e0)],e=>.24*reef(e)],
+ ['brain',46,[.45,1.2],[col(0x7a6a2a,0xe0d068),col(0x3f7a4a,0xa8e08a),col(0x9a4a5a,0xf0a0a0)],e=>.12*reef(e)],
+ ['table',46,[.55,1.2],[col(0x7a4a2a,0xe8b070),col(0x2f5a8a,0x9ad0ff),col(0x6a3a6a,0xe8b0e0)],e=>.12*reef(e)*deep(e)],
+ ['fan',42,[.5,1.1],[col(0x7a1040,0xff6aa0),col(0x8a3a10,0xffa040),col(0x4a1a7a,0xc07aff)],e=>.16*reef(e)*sm(.8,1.2,e.D)],
+ ['tubes',42,[.45,1.0],[col(0x8a5a10,0xffd84a),col(0x5a2a7a,0xd090ff),col(0x8a3a2a,0xff9a70)],e=>.13*reef(e)],
+ ['barrel',46,[.45,.95],[col(0x6a3226,0xc87858),col(0x5a4a26,0xb09a58)],e=>.05*reef(e)*deep(e)],
+ ['anem',26,[.6,1.2],[col(0x8a2a4a,0xffb8d8),col(0x5a7a2a,0xe0ffa0),col(0x6a3a9a,0xd8b0ff),col(0xa0522a,0xffe0a0)],e=>.14*reef(e)],
+ ['lettuce',42,[.45,1.0],[col(0x3a6a4a,0xb0f0a0),col(0x8a5a3a,0xf0c890),col(0x7a3a6a,0xf0a0d8)],e=>.14*reef(e)],
+ ['star',24,[.5,1.0],[col(0xb0401a,0xff9a50),col(0x8a1a3a,0xff6a80),col(0x3a4aa0,0x90a8ff)],e=>.035*sm(.5,.8,e.D)],
+ ['reeds',44,[.75,1.15],[col(0x2f5a1e,0x8fbf4a),col(0x3a5a22,0xa8b850)],e=>e.w>.10||e.w<-1.1?0:.62*sm(.26,.42,-e.a)*sm(-1.1,-.6,e.w),'r'],
+ ['iris',44,[.75,1.1],[col(0x2a5a2a,0x78b858),col(0x24542f,0x66b070)],e=>e.w>.30||e.w<-.45?0:.50*sm(.12,.34,e.c)*sm(-.45,-.2,e.w),'f'],
+ ['lily',60,[.8,1.35],[col(0x1f5a26,0x6fb84a),col(0x3a5a20,0x9ab848),col(0x5a3a2a,0x88a850)],e=>e.riv||e.w>-1.0||e.D>3.2?0:.34*sm(.02,.28,-e.c)*sm(.3,.6,e.D),'s'],
+ ['lotus',60,[.8,1.2],[col(0x1f5a36,0x7ac878),col(0x2a6040,0x90d090)],e=>e.riv||e.w>-.7||e.D>2?0:.26*sm(.12,.35,e.b)*sm(.35,.6,e.D),'s']];
+const MX=[900,260,200,170,130,120,160,140,60,140,150,60,420,220,110,60];
+function mat(){if(LKP.mat)return LKP.mat;const A=atlFloraMat(),m=LKP.mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.78,metalness:0,side:THREE.DoubleSide});m.envMapIntensity=.5;m.userData.envSet=1;const up=sh=>{sh.vertexShader=sh.vertexShader.replace('if(k>.5&&k<1.5){','if(k>.5&&k<1.5||k>6.5){');};
+ m.onBeforeCompile=sh=>{A.onBeforeCompile(sh);up(sh);sh.fragmentShader=sh.fragmentShader.replace('aEm=vec3(0.);',`aEm=vec3(0.);if(k>6.5&&k<7.5)b=mix(vec3(.16,.065,.02),vec3(.36,.17,.06),t)*(.8+.2*sin(vFp.y*420.));else if(k>7.5&&k<8.5){vec3 c1=vGl<.25?vec3(.98,.96,.90):vGl<.75?vec3(.95,.34,.55):vec3(.38,.20,.80),c0=vGl<.25?vec3(.98,.90,.62):vGl<.75?vec3(1.,.82,.80):vec3(.80,.72,.98);b=mix(c0,c1,smoothstep(.15,.95,t))*(.62+.38*vC.y);}else if(k>8.5)b=mix(vec3(.90,.48,.04),vec3(1.,.82,.16),t);`).replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularColor*=.35;material.specularF90=.12;');};
+ m.customProgramCacheKey=()=>'lkflora2';const D=LKP.dm=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});D.onBeforeCompile=sh=>{ATLF.dm.onBeforeCompile(sh);up(sh);};D.customProgramCacheKey=()=>'lkflorad';return m;}
+const CELL=8,key=(x,y,z)=>Math.floor(x/CELL)+'|'+Math.floor(y/CELL)+'|'+Math.floor(z/CELL);
+/* slow noise, -1..1 */const N3=(x,y,z)=>(S(x*1.7+S(y*2.1+1)*1.3)+S(y*1.9+S(z*1.6+2)*1.4+3)+S(z*2.2+S(x*1.8+4)*1.2+5))/3;
+function*sow(){const W=state.water,q=atlRng(977+Math.round(R)),cells=new Map(),d=new V3_(),p=new V3_(),t1=new V3_(),t2=new V3_(),M=Math.min(130000,Math.round(4*PI*R*R*3.2)),ga=PI*(3-Math.sqrt(5)),e={},LL=[...LF.values()],th=Object.values(state.items).filter(x=>x.p&&!x.lot&&!isWild(x)).map(x=>[new V3_(...x.p).normalize(),(RAD[x.type]||.8)+.25]);let n=0;
+ for(let i=0;i<M;i++){if((i&255)===255)yield;const y=1-2*(i+.5)/M,r=Math.sqrt(1-y*y),a=i*ga;d.set(C(a)*r+(q()-.5)*.5/R,y+(q()-.5)*.5/R,S(a)*r+(q()-.5)*.5/R).normalize();const z=q(),z2=q(),z3=q(),z4=q(),z5=q();const w=waterDist(d,W);if(w>.3)continue;
+  if(LL.some(F=>insideLot(F,d,.35))||th.some(([c,rr])=>c.distanceTo(d)*R<rr))continue;if(BERG.f){const b=bergXZ(d);if(b&&b.r<13)continue;}
+  const g=groundH(d);e.D=-.35-g;e.w=w;const k=R*.42;e.a=N3(d.x*k,d.y*k,d.z*k);e.b=N3(d.z*k*1.3+7,d.x*k*1.3,d.y*k*1.3);e.c=N3(d.y*k*.9+3,d.z*k*.9+11,d.x*k*.9);e.riv=!W.lakes.some(L=>Math.acos(Math.min(1,d.x*L[0]+d.y*L[1]+d.z*L[2]))*R<L[3]*1.1);
+  let x=z;for(let s=0;s<LKP_SP.length;s++){const Q=LKP_SP[s],c=Q[4](e);if(x>=c){x-=c;continue;}let sc=Q[2][0]+(Q[2][1]-Q[2][0])*Math.pow(z2,1.4),h=g-.02;const up=d.clone();
+    if(Q[5]==='s'){h=-.330;}else if(Q[5]==='h')sc=Math.min(sc,(e.D-.12)/2.05);else if(Q[5]!=='r'&&Q[5]!=='f'){/* it stands on the slope, and stays under the water */t1.set(-d.z,.001,d.x).normalize();t2.crossVectors(d,t1);const f=.4/R;up.addScaledVector(t1,-(groundH(p.copy(d).addScaledVector(t1,f).normalize())-g)/.4*.7).addScaledVector(t2,-(groundH(p.copy(d).addScaledVector(t2,f).normalize())-g)/.4*.7).normalize();sc=Math.min(sc,e.D*.95);}
+    if(Q[5]==='s'){/* pads don't lie on the bank, nor on each other */const near=[];p.copy(d).multiplyScalar(R);for(const o of cells.get(key(p.x,p.y,p.z))||[])if(LKP_SP[o.s][5]==='s'&&o.d.distanceTo(d)*R<1.3*(o.sc+sc)*.75)near.push(o);if(near.length)break;}
+    p.copy(d).multiplyScalar(R+h);const o={s,p:p.clone(),d:d.clone(),u:up,r:z3*TAU,sc,ph:z4*6.28,c:Math.floor(z5*Q[3].length),v:z3};const k2=key(p.x,p.y,p.z);let A=cells.get(k2);if(!A)cells.set(k2,A=[]);A.push(o);n++;break;}}
+ LKP.cells=cells;LKP.n=n;LKP.at.set(1e9,0,0);}
+/* the draws, one a frame */
+function*make(){const g=new THREE.Group();g.visible=false;scene.add(g);LKP.ims=[];for(let s=0;s<LKP_SP.length;s++){const n=MX[s],G=mdl(LKP_SP[s][0]),im=new THREE.InstancedMesh(G,mat(),n);G.setAttribute('iA',new THREE.InstancedBufferAttribute(new Float32Array(n*4),4));G.setAttribute('iB',new THREE.InstancedBufferAttribute(new Float32Array(n*4),4));im.count=0;im.frustumCulled=false;im.raycast=()=>{};im.receiveShadow=true;im.castShadow=s>1&&s!==14;im.customDepthMaterial=LKP.dm;if(typeof LIT!=='undefined')im.userData.lsw=LIT.sw;
+  im.onBeforeShadow=()=>{im.userData.n=im.count;im.count=im.userData.ns||0;};im.onAfterShadow=()=>{im.count=im.userData.n;};LKP.ims.push(im);g.add(im);yield;}LKP.g=g;}
+const M4=new THREE.Matrix4(),Q1=new THREE.Quaternion(),Q2=new THREE.Quaternion(),Y=new V3_(0,1,0),SC=new V3_();
+function pack(c,k0,wi){const L=LKP_SP.map(()=>[]),r=Math.ceil(60*k0/CELL),x0=Math.floor(c.x/CELL),y0=Math.floor(c.y/CELL),z0=Math.floor(c.z/CELL);
+ for(let x=-r;x<=r;x++)for(let y=-r;y<=r;y++)for(let z=-r;z<=r;z++){if(x*x+y*y+z*z>(r+1)*(r+1))continue;const A=LKP.cells.get((x0+x)+'|'+(y0+y)+'|'+(z0+z));if(A)for(const b of A){const d=b.p.distanceTo(c),Q=LKP_SP[b.s];if(d>Q[1]*k0*(.6+.4*b.v)||wi>1&&(Q[5]==='s'||Q[5]==='f'))continue;b.q=d;L[b.s].push(b);}}
+ LKP.ims.forEach((im,s)=>{const A=L[s],Q=LKP_SP[s],cap=im.instanceMatrix.count;A.sort((a,b)=>a.q-b.q);if(A.length>cap)A.length=cap;let n=0;while(n<A.length&&A[n].q<14)n++;im.userData.ns=n;const iA=im.geometry.attributes.iA,iB=im.geometry.attributes.iB,dry=Q[5]==='r'?[0,.55,.9][wi]:0;
+  A.forEach((b,i)=>{Q1.setFromUnitVectors(Y,b.u);Q1.multiply(Q2.setFromAxisAngle(Y,b.r));im.setMatrixAt(i,M4.compose(b.p,Q1,SC.setScalar(b.sc)));const[a,z]=Q[3][b.c],m=.82+.36*b.v,mx=(x,y)=>(x+(y-x)*dry)*m;iA.setXYZW(i,mx(a.r,.24),mx(a.g,.15),mx(a.b,.06),b.ph);iB.setXYZW(i,mx(z.r,.62),mx(z.g,.42),mx(z.b,.16),Q[0]==='iris'?1:Q[0]==='lotus'?.5:b.c?.5:0);});
+  im.count=A.length;im.visible=A.length>0;im.instanceMatrix.needsUpdate=iA.needsUpdate=iB.needsUpdate=true;});}
+const own=()=>{const W=state&&state.water;return W&&!W.sea&&(W.lakes.length||W.rivers.length)&&ssnHome(here());};
+/* every frame; n > 0: that many steps of the work at once (while a planet loads, tests) */
+window.lakeTick=(dt,t,n=0)=>{if(!own()){if(LKP.g)LKP.g.visible=false;if(LKP.sig){LKP.sig='';LKP.cells=new Map();LKP.job=null;}return;}
+ LKP.wt-=dt;if(LKP.wt<=0||n){LKP.wt=1;const s=R+'|'+here()+'|'+JSON.stringify(state.water)+'|'+JSON.stringify(Object.values(state.lots||{}))+'|'+Object.values(state.items).filter(x=>x.p&&!x.lot&&!isWild(x)).length;/* only once it has held still for a second */if(s!==LKP.sig&&(s===LKP.want||n)){LKP.sig=s;LKP.job=sow();}LKP.want=s;}
+ for(let i=0;i<Math.max(1,n);i++){if(LKP.job){if(LKP.job.next().done)LKP.job=null;}else if(!LKP.g){LKP.mk=LKP.mk||make();LKP.mk.next();}else break;}
+ if(!LKP.g)return;LKP.g.visible=true;const U=ATLF.mat.userData.U;U.uFT.value=t%5000;if(fp&&!fp.inRocket)U.uPl.value.copy(fp.p).multiplyScalar(R+(fp.y||0)+.8);else U.uPl.value.set(1e6,0,0);
+ const c=_c.copy(camera.position),h=c.length()-R;/* from high up: what lies below the view */if(h>18)c.setLength(R+18);const S_=season(here()),wi=S_.key==='winter'?2:S_.key==='autumn'?1:0,k0=(SET.gfx==='low'?.62:1)*(h>10?1.15:1),out=h>70;if(out){LKP.g.visible=false;return;}
+ if(LKP.at.distanceTo(c)<4&&LKP.k===k0+wi*10)return;LKP.at.copy(c);LKP.k=k0+wi*10;pack(c,k0,wi);};const _c=new V3_();
+{const f0=fishUpdate;fishUpdate=function(dt,t){const r=f0.apply(this,arguments);try{lakeTick(dt,t);}catch(e){if(!window._lkErr){window._lkErr=1;console.error(e);}}return r;};}
 }
 /* ---------- lamps in styles: floor, table and arc lamps (ceiling lights, lanterns and fires: 13zx-lamps2.js) ----------
    All drawn with the kit of 12w8b. What lamps have more than other things is in SHP.zl (ZL below), for both files and for anything else that gives light:
