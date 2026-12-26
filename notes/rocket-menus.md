@@ -110,3 +110,4 @@ The user: "the outside texture of the rocket needs a better texture and a lot mo
 - `Material.copy` doesn't copy `defines` of a toon material: the old RK_NEW details were lost on every rocket that went through `rkCutMat` (all of the player's). Pass such things in a closure or a uniform.
 - three keeps a compiled shader by `customProgramCacheKey`: trying out another shader text in the open page needs another key.
 - Pictures: `sh tools/items/r.sh file tools/rocket/hull.js`, then `sh tools/items/pic.sh 'RKALL()' /tmp/a.jpg` (all levels, four colour choices).
+- Menu film's pilot (12j2 `sitter`): your own Little, a second model on the pilot seat; `sitCut` clones his materials with clippingPlanes (`renderer.localClippingEnabled`), so nothing of him sticks out of the hull. Another look = new `lookKey()` = made again.

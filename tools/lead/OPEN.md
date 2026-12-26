@@ -13,11 +13,7 @@ When a line is done: take it out here, and out of the branch's own file.
 18. Last check of everything, then copy to `main` (the user said yes on 26 Dec: no need to ask)
 Added on 26 Dec: pulling walls, lots and lowered tiles bigger or smaller (done, 12wa7); no explosion warning in Creative (done); 5 done (12wa8).
 Newest wishes (26 Dec, user's words), before the numbered list goes on:
-- "when the map is open with M, pressing left click, right click, tab, M or esc should close it" (06b).
-- Maze: "the boss wall shouldnt be touching any other walls … open path"; "one corridor is fine. enemies can be there. the maze should open onto it from many sides"; "too many dead ends … not enough chest rooms" (13h mzCarve, 13h9b).
 - "add a feature, that before going to sparta or the maze, you edit your class. here you can choose which weapons you are gonna have. You won't have an inventory here. Instead you choose 3 weapons or melee weapons which you can swap around with mouse wheel or 1 2 3, and then you can also choose grenades, potions or healing items which you choose by pressing the mouse wheel and a item wheel appears, for you to choose the item you want. You can edit the controls in a different section in controls specifically for weapon classes. You have to have the weapons in a weapon room storage in your main world for you to be able to choose these. The weapon room is free and unlocked as the first passive skill point in the killer category."
-- "Space looks beautiful in the main menu. Make it look like that in game too when its night or when you are traveling in space"
-- "the outside texture of the rocket needs a better texture and a lot more detail. Like the body of it"
 On hold: Bolon careers, War Zone, Atlantis, Inkwell, Corner Store city, Pip, melee weapons and firearms, Beetle, paintings and restyled items, Lumbra.
 
 ## Now (25 Dec, 23:15 UTC): artifact 1798240422-80a1 holds the economy, computers, robots at home, tools and house things made of parts
@@ -28,9 +24,9 @@ Not checked yet, first in line:
 
 ## Running now
 (26 Dec, 02:40 UTC; the user asked for five agents, one session each, branch claude/items-<name>, report in tools/lead/open/<name>.md)
-- weaponclass session_019CYbhQiSSG6AsPdw1Wdezf · space session_019CYbhQtRDYmnkDvkDYayb5 · rockethull session_019CYbhSonif5pS6RzA3QnjW · fish session_019CYbhQRdeitMUfKg1w7MmG · diner (and chairs) session_019CYbhQMQA2JoArK9Y86Mik
+- weaponclass session_019CYbhQiSSG6AsPdw1Wdezf · diner (and chairs) session_019CYbhQMQA2JoArK9Y86Mik. Done and online: space, rocket hull, fish, map closing, Maze path and chest rooms, market prices x10 (`SHP_X`), owned lots pinned.
 
-- **The user's newest wish, top of the list (25 Dec, 15:13 UTC): belts, fabricators, advanced parts** (lead). Word for word:
+- **Done and online (25 Dec, 15:13 UTC): belts, fabricators, advanced parts** (lead). Word for word:
   "I want conveyor belts to be more polished. it will be one of the most important features in the game. Make sure conveyor belts can connect like in satisfactory, change the angle at which they turn,, etc. make the fabricators bigger, to take up more space, and make them a little more realistic, with pistons that have animations to make it seem more real and detailed.
   Add parts that have to be combined to make more advanced items, and those advanced items can be used to make a lot of different things. Like a metal plate can go on cars, hoverboards, armour, shields, etc. then a chip can be used for hoverboards, computers, high rocket levels, etc. these advance materials have to require a lot of resources. like 500 metal ore. and the metal ore has to be smelted, then you can create a metal plate with metal ore and screws, for example. add a lot of different recipes for these advanced materials and a lot of different implementations for objects and tools, etc."
   Plan and state: `tools/belts/PLAN.md`.
