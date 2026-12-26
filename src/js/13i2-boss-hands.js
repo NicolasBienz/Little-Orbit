@@ -154,7 +154,7 @@ function bhRound(me){const B=BOSS,S=BHST,A=B.anger||0,up=me.y>1.5,out=B.hands.re
   bossSnd('wind');return true;}
 /* inside a line: s along it from its middle, half length len, half width w */
 const bhLine=(a,p)=>{const dx=p.x-a.x,dz=p.z-a.z,c=Math.cos(a.yaw),s=-Math.sin(a.yaw);return[dx*c+dz*s,-dx*s+dz*c];};
-function bhHurt(a,x,z,dmg,v,vy){const B=BOSS,me=bhMe();if(!me||B.dead||B.koT||B.inv>0)return;B.inv=1.9;B.shake=Math.max(B.shake,.9);B.why=a.k;B.whyT=B.t;const d=new THREE.Vector3(me.x-x,0,me.z-z);if(d.lengthSq()<1e-4)d.set(1,0,0);bossFling(d.normalize(),v,vy);hurt(dmg,{big:true,inv:1.6});}
+function bhHurt(a,x,z,dmg,v,vy){const B=BOSS,me=bhMe();if(!me||B.dead||B.koT||B.inv>0)return;B.inv=1.9;B.shake=Math.max(B.shake,.9);B.why=a.k;B.whyT=B.t;const d=new THREE.Vector3(me.x-x,0,me.z-z);if(d.lengthSq()<1e-4)d.set(1,0,0);bossFling(d.normalize(),v,vy);hurt(mzBig(dmg),{big:true,inv:1.6});}
 /* it hits: marks, dust, stones, and you if you're under it */
 function bhImpact(h,a,late){if(!a.up)bossSquash(a,bhHalf(h.z));const B=BOSS,me=bhMe(),hf=bhHalf(h.z),k=a.k,ign=typeof playerIgnored==='function'&&playerIgnored(),q=[.10,.17,.26,.42,.6,.95][h.z];
   if(k==='beat'){const s=a.s;bhWear(a.side,s);bhWave(a.x,a.z,hf*.8,hf*(1.5+.35*s),.28+.05*h.z,0,late);bhDust(a.x,a.z,hf*1.02,6+h.z*2,.55+.28*h.z,late);bhStones(a.x,a.z,hf*.95,2+h.z*2,.55+.12*h.z);bhHop(a.x,a.z,hf+3.5+h.z,(.35+.2*s)*(.6+.12*h.z));
