@@ -263,6 +263,6 @@ function screenClick(cx,cy,btn=0){if(riBusy())return;const b=RI.deck?null:screen
    you're off. The engine bird runs us off; flying costs nothing (the user's rule) ---- */
 function launchTo(dest){if(!worldRow(dest).ok)return false;if(landHeld())return false;
   if(rkInside&&!rkInside.out&&RI.on&&RI.seat!=='pilot'){RI.dest=dest;renderCock();try{tone(880,880,.07,'triangle',.05);tone(1320,1320,.12,'triangle',.05,.08);}catch(e){}toast(`${worldName(dest)} it is · sit in the pilot's chair to launch`,true);return true;}
-  RI.dest=null;
+  RI.dest=null;if(CLAS.ask(dest))return true;/* War Zone and Maze: first his class (13zy-class-1edit) */
   saveProfile();engLabel();renderInv();rkDest=dest;prepareDest(dest);playEngine(()=>startFlight(dest));renderCock();return true;}
 setInterval(()=>{if(rkInside&&!flight&&!rkInside.out&&$('bigScr').hidden)renderCock();},500);

@@ -69,7 +69,7 @@ window.armNo=(E,d)=>ARM.on&&!E.ally&&wzDist(d,ARM.P.d)<17.5;
 const loan=ARM.loan=id=>{const was=GUN.loan;if(was===id)return;GUN.loan=id||null;hang(id||(ARM.v?ARM.v.id:null));if(id){WZG.drawn=false;(profile.guns||(profile.guns={}))[id]={n:GUN.L[id].mag};}if(was&&!id){try{toast('Back on the rack');}catch(e){}snd('mechanical-latch-heavy',.4);}if(id){GUN.warm&&!GUN.warm.done.has(id)&&(GUN.warm.done.add(id),GUN.warm.q.unshift([id,true],[id,false],[id,'vm']));toast('Yours while you\'re here. Rounds are on the house',true);}hotSig='';try{renderHot();}catch(e){}};
 /* ================= looking at one ================= */
 MOUSE_PANELS.push('armV');
-const own=id=>CREATIVE||(profile.res[id]||0)>0,rk=()=>PW.rank('sparta'),lockd=D=>!CREATIVE&&(D.rank||1)>rk();
+const own=id=>CREATIVE||wrmOwn(id)/* also in the weapon room (13zy-class-0room) */,rk=()=>PW.rank('sparta'),lockd=D=>!CREATIVE&&(D.rank||1)>rk();
 /* sold in chests: four boxes for the price of two */const CH=k=>[GUN.AMMO[k][2]*4,GUN.AMMO[k][4]*2];
 const order=()=>{const C=['pistol',...Object.keys(WALL)],S=slots();return Object.keys(S).sort((a,b)=>C.indexOf(S[a].cls)-C.indexOf(S[b].cls));};
 const stat=D=>{const f=x=>+x.toFixed(1),B=[['Damage',f(D.dmg*(D.pellets||1)),Math.sqrt(D.dmg*(D.pellets||1)/32)],['Shots a second',f(D.rate),Math.sqrt(D.rate/20)],['Magazine',D.mag,Math.sqrt(D.mag/300)],['Reload',f(GUN.reloadTime(D))+' s',1-Math.min(.95,GUN.reloadTime(D)/8)],['Reach',(D.reach?D.reach[0]:30)+' m',Math.sqrt((D.reach?D.reach[0]:30)/180)]];return B.map(([n,v,k])=>`<dt>${n}</dt><dd><u style="width:${(100*cl(k,.04,1)).toFixed(0)}%"></u><b>${v}</b></dd>`).join('');};
