@@ -17,11 +17,16 @@ function skyPath(ka,kb){const A=doorInfo(ka),B=doorInfo(kb);if(!A||!B||ka===kb)r
   for(let q=0;q<=N;q++){const t=q/N,u=1-t,c=a0.clone().multiplyScalar(u*u*u).addScaledVector(a1,3*u*u*t).addScaledVector(b1,3*u*t*t).addScaledVector(b0,t*t*t),d=c.normalize();
     const e=t*t*(3-2*t);let h=A.h+(B.h-A.h)*e;h=Math.max(h,groundH(d)+.12);dirs.push(d);hs.push(h);pts.push(d.clone().multiplyScalar(R+h));
     const ends=A.F.c.clone().lerp(B.F.c,e).normalize(),m=Math.sin(Math.PI*t);ups.push(ends.lerp(d,m).normalize());}
-  let len=0;for(let q=1;q<=N;q++)len+=pts[q].distanceTo(pts[q-1]);return{pts,dirs,hs,ups,len,N};}
-/* where you are relative to a bridge: distance from its centre line, deck height there, and whether you're past either end */
-function skyNear(P,d){let best=null;for(let q=0;q<P.N;q++){const a=P.dirs[q],b=P.dirs[q+1],ab=b.clone().sub(a),t0=d.clone().sub(a).dot(ab)/ab.lengthSq(),t=Math.max(0,Math.min(1,t0));
-    const c=a.clone().lerp(b,t),lat=c.distanceTo(d)*R;if(!best||lat<best.lat)best={lat,h:P.hs[q]+(P.hs[q+1]-P.hs[q])*t,out:(q===0&&t0<0)?-t0*ab.length()*R:(q===P.N-1&&t0>1)?(t0-1)*ab.length()*R:0};}return best;}
-function skyGeo(P,style){const side=[],up=[];for(let q=0;q<=P.N;q++){const tg=P.pts[Math.min(P.N,q+1)].clone().sub(P.pts[Math.max(0,q-1)]).normalize();const U=P.ups[q];tg.addScaledVector(U,-tg.dot(U)).normalize();side.push(new V3().crossVectors(tg,U).normalize());up.push(U);}
+  let len=0;for(let q=1;q<=N;q++)len+=pts[q].distanceTo(pts[q-1]);
+  /* across the deck: which way its side goes, and how much higher it lies per metre that way (its ends lie flat with their house, so they lean on a small planet) */
+  const side=[],sl=[];let rad=0;for(let q=0;q<=N;q++){const U=ups[q],tg=pts[Math.min(N,q+1)].clone().sub(pts[Math.max(0,q-1)]).normalize();tg.addScaledVector(U,-tg.dot(U)).normalize();const S=new V3().crossVectors(tg,U).normalize(),k=S.dot(dirs[q]);side.push(S);sl.push(k/Math.sqrt(Math.max(.2,1-k*k)));rad=Math.max(rad,dirs[q].distanceTo(dirs[N>>1]));}
+  return{pts,dirs,hs,ups,side,sl,rad,len,N};}
+/* where you are relative to a bridge: distance from its centre line (in metres up there, not on the ground below), the deck's height under or over that spot, and whether you're past either end. null: nowhere near it */
+function skyNear(P,d){const m=P.dirs[P.N>>1];if(Math.hypot(d.x-m.x,d.y-m.y,d.z-m.z)>P.rad+3/R)return null;let bd=1e9,bq=0,bt=0,b0=0;
+  for(let q=0;q<P.N;q++){const a=P.dirs[q],b=P.dirs[q+1],x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,u=d.x-a.x,v=d.y-a.y,w=d.z-a.z,t0=(u*x+v*y+w*z)/(x*x+y*y+z*z),t=t0<0?0:t0>1?1:t0,e=(u-x*t)**2+(v-y*t)**2+(w-z*t)**2;if(e<bd){bd=e;bq=q;bt=t;b0=t0;}}
+  const a=P.dirs[bq],b=P.dirs[bq+1],S=P.side[bq],h=P.hs[bq]+(P.hs[bq+1]-P.hs[bq])*bt,k=R+h,s=((d.x-a.x-(b.x-a.x)*bt)*S.x+(d.y-a.y-(b.y-a.y)*bt)*S.y+(d.z-a.z-(b.z-a.z)*bt)*S.z)*k,hw=SKY_W/2;
+  return{lat:Math.sqrt(bd)*k,h:h+Math.max(-hw,Math.min(hw,s))*(P.sl[bq]+(P.sl[bq+1]-P.sl[bq])*bt),out:(bq===0&&b0<0?-b0:bq===P.N-1&&b0>1?b0-1:0)*a.distanceTo(b)*k};}
+function skyGeo(P,style){const side=P.side,up=P.ups;
   if(style==='log'&&LOGM.ready){const lg=new THREE.Group();logSky(P,side,up,lg);return lg;}
   const g=new THREE.Group(),pos=[],uv=[],idx=[];let acc=0,n0=0;const hw=SKY_W/2,th=.14;
   const ring=(q,s0)=>{const c=P.pts[q],S=side[q],U=up[q];return[c.clone().addScaledVector(S,-hw),c.clone().addScaledVector(S,hw),c.clone().addScaledVector(S,hw).addScaledVector(U,-th),c.clone().addScaledVector(S,-hw).addScaledVector(U,-th)];};
@@ -42,11 +47,26 @@ function skyGeo(P,style){const side=[],up=[];for(let q=0;q<=P.N;q++){const tg=P.
 const skyPaths=new Map();
 function rebuildSky(){skyG.clear();skyPaths.clear();if(!state)return;state.bridges=state.bridges||{};
   for(const[id,b]of Object.entries(state.bridges)){const P=skyPath(b.a,b.b);if(!P)continue;skyPaths.set(id,P);const g=skyGeo(P,b.style);g.traverse(o=>{o.userData.kind='bridges';o.userData.key=id;});skyG.add(g);}}
-function skySurface(d,y,tol){let h=-1e9;for(const P of skyPaths.values()){const q=skyNear(P,d);if(q&&q.lat<=SKY_W/2-.02&&q.out<.2&&q.h<=y+tol&&q.h>h)h=q.h;}return h;}
+/* What is solid of a bridge: the deck from above (skySurface), from below with everything that hangs under it, SKY_U (skyHeads, for headLid), the deck beside your body, and its rails from both sides up to SKY_RL (skyPen; skyCross for steps too long to notice them) */
+const SKY_U=.28,SKY_RL=.9;
+function skySurface(d,y,tol){let h=-1e9;for(const P of skyPaths.values()){const q=skyNear(P,d);if(q&&q.lat<=SKY_W/2-.05&&q.out<.2&&q.h<=y+tol&&q.h>h)h=q.h;}return h;}
 function onSkyDeck(d,y){for(const P of skyPaths.values()){const q=skyNear(P,d);if(q&&q.out<=0&&q.lat<=SKY_W/2&&Math.abs(y-q.h)<.6)return true;}return false;}
-/* the undersides of the bridges over you: your head stops there */
-function skyHeads(d){const L=[];for(const P of skyPaths.values()){const q=skyNear(P,d);if(q&&q.out<=.1&&q.lat<=SKY_W/2+.12)L.push({h:q.h,u:q.h-.2});}return L;}
-function skyPen(d,y){for(const P of skyPaths.values()){const q=skyNear(P,d);if(!q||q.out>0.01)continue;/* the deck beside your body: you can't get in from the side */{const u=q.h-.2-y;if(u>.45&&u<1.70&&q.lat<SKY_W/2+.2)return SKY_W/2+.21-q.lat;}if(Math.abs(y-q.h)>.6)continue;const e=SKY_W/2-.12;if(q.lat>e&&q.lat<SKY_W/2+.5)return q.lat-e+.01;}return 0;}
+function skyHeads(d){const L=[];for(const P of skyPaths.values()){const q=skyNear(P,d);if(q&&q.out<=.25&&q.lat<SKY_W/2+.2)L.push({h:q.h,u:q.h-SKY_U});}return L;}
+function skyPen(d,y){const hw=SKY_W/2,to=hw+.21;for(const P of skyPaths.values()){const q=skyNear(P,d);if(!q||q.out>.01||q.lat>=hw+.2)continue;const u=q.h-SKY_U-y;
+    if(u>=1.7||y>q.h+SKY_RL)continue;/* the deck at your body: out to the side, or to where there's more room under it */if(u>.45)return Math.min(to-q.lat,(1.7-u)*.5+.005);
+    /* outside the rail, or with your knees in the deck */if(q.lat>hw-.05||q.h-y>.42)return to-q.lat;const e=hw-.12;if(q.lat>e)return q.lat-e+.01;}return 0;}
+/* does a step from p0 to p1 go through a rail, or right through the deck? */
+function skyCross(p0,p1,y){for(const P of skyPaths.values()){const L=p0.distanceTo(p1)*R,n=Math.max(1,Math.ceil(L/.25));let was=0,q=skyNear(P,p0);if(!q&&!skyNear(P,p1))continue;const in0=n>1&&skyPen(p0,y)>0;
+    for(let i=0;i<=n;i++){const p=i?p0.clone().lerp(p1,i/n).normalize():p0;if(i)q=skyNear(P,p);if(!q||q.out>.05||y>q.h+SKY_RL){was=0;continue;}const u=q.h-SKY_U-y;if(u>.45){was=0;if(i&&n>1&&!in0&&u<1.7&&q.lat<SKY_W/2+.2)return true;continue;}
+      const c=q.lat<SKY_W/2-.05?1:2;if(was&&c!==was)return true;was=c;}}return false;}
+/* the lowest thing over your head at d: the underside of a floor, a ceiling, a roof's boards, a connector or a sky bridge, if it's between your feet (y) and `top`; else 1e9 */
+function headLid(d,y,top){let m=1e9;for(const L of[lotSurfaces(d),fillSurfaces(d),skyHeads(d)])for(const sf of L){if(sf.stair)continue;const u=typeof sf==='number'?sf-.06:sf.u??sf.h-.06;if(u>y+.6&&u<top&&u<m)m=u;}return m;}
+/* in the air beside an upper floor, a ceiling or a connector: its edge stops you, you don't slip into it and up through it. How deep (0: free); on your feet (stairs, ladders) nothing changes */
+function slabPen(d,y){let m=0;const at=h=>{const u=h-.06-y;if(u>.36&&u<1.7)m=Math.max(m,(1.7-u)*.3+.002);};
+  for(const[id,F]of LF){if(!insideLot(F,d,.3))continue;for(let l=0;l<=maxLv();l++){
+      if(l){const g=lotPlaneAt(F,d,LY(F,l)+.04),f=g&&state.floors[fk(id,Math.floor(g.gi),Math.floor(g.gj),l)];if(f&&!f.bp&&!overStairs(f)&&!arcOff(f,g)&&!offHole(f,g))at(g.h);}
+      const g=lotPlaneAt(F,d,LY(F,l+1)),c=g&&state.floors[fk(id,Math.floor(g.gi),Math.floor(g.gj),l)+'|c'];if(c&&!c.bp&&!overStairs(c)&&!arcOff(c,g)&&!offHole(c,g))at(g.h);}}
+  for(const h of fillSurfaces(d))at(h);return m;}
 /* raycast doors on any level (so you can link a ground floor door to an upper one) */
 function pickDoorAny(){for(const h of ray.intersectObjects(groups.walls.children,true)){let a=h.object,vis=true;for(let x=a;x;x=x.parent)if(!x.visible)vis=false;if(!vis)continue;while(a&&!a.userData.kind)a=a.parent;if(a?.userData.kind==='doors')return a.userData.key;if(a?.userData.kind==='walls')return null;}return null;}
 
