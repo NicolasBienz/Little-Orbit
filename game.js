@@ -2769,7 +2769,7 @@ function freeOkSz(key,rec,v){freeWhy='';if(rec.y)return true;/* on a table: its 
    headOk(rec,v): does it fit at size v under what's over that spot: the floors and ceilings of every storey above, the roof's own slope, the walls up there. Measured from what it stands on (lotY: a tile lowered or raised too). */
 const SHM=.1,SHAPES=new Map();
 function shapeMap(rec){const d=ITEM_BY[rec.type],k=rec.type+'|'+styKey(rec)+'|'+(rec.skin||'');let S=SHAPES.get(k);if(S)return S;const G=new Map(),put=(x0,x1,z0,z1,lo,hi)=>{for(let a=Math.floor(x0/SHM);a<=Math.floor(x1/SHM);a++)for(let b=Math.floor(z0/SHM);b<=Math.floor(z1/SHM);b++){const q=a+','+b,c=G.get(q);if(!c)G.set(q,[(a+.5)*SHM,(b+.5)*SHM,lo,hi]);else{if(lo<c[2])c[2]=lo;if(hi>c[3])c[3]=hi;}}};
-  if(d.sty)try{const o=d.make({...rec,sz:1});o.updateMatrixWorld(true);const A=[new V3(),new V3(),new V3()],B=new THREE.Box3();o.traverse(m=>{if(!m.isMesh||!m.visible||m.userData.ink||m.userData.fine||m.userData.soft||m.userData.sty||m.material?.visible===false)return;if(m.isInstancedMesh){B.setFromObject(m);if(!B.isEmpty())put(B.min.x,B.max.x,B.min.z,B.max.z,B.min.y,B.max.y);return;}
+  if(d.sty)try{const o=d.make({...rec,sz:1});o.updateMatrixWorld(true);const A=[new V3(),new V3(),new V3()],B=new THREE.Box3();o.traverse(m=>{if(!m.isMesh||!m.visible||m.userData.ink||m.userData.fine||m.userData.soft||m.userData.sty||m.material?.visible===false&&!m.userData.room/* stands in for a model on its way */)return;if(m.isInstancedMesh){B.setFromObject(m);if(!B.isEmpty())put(B.min.x,B.max.x,B.min.z,B.max.z,B.min.y,B.max.y);return;}
     const P=m.geometry?.attributes.position,X=m.geometry?.index;if(!P)return;for(let i=0,n=X?X.count:P.count;i+2<n;i+=3){for(let q=0;q<3;q++)A[q].fromBufferAttribute(P,X?X.getX(i+q):i+q).applyMatrix4(m.matrixWorld);const[a,b,c]=A;put(Math.min(a.x,b.x,c.x),Math.max(a.x,b.x,c.x),Math.min(a.z,b.z,c.z),Math.max(a.z,b.z,c.z),Math.min(a.y,b.y,c.y),Math.max(a.y,b.y,c.y));}});}catch(e){console.error(e);}
   if(!G.size){const SO=SIZE_OPT[rec.type],h=SO?.hBy?SO.hBy(rec):SO?.h||STAT.h,r=Math.min(STAT.r,radOf(rec.type));put(-r,r,-r,r,0,h);if(d.sty)return[...G.values()];}
   S=[...G.values()];S.top=Math.max(...S.map(c=>c[3]));if(SHAPES.size>80)SHAPES.clear();SHAPES.set(k,S);return S;}
@@ -8171,30 +8171,34 @@ function sofaSit(s){const P=s.o.localToWorld(new V3(s.x,s.y||0,s.zo+.13)),f=new 
   const d=P.clone().normalize();fp.p.copy(d);fp.y=P.length()-R;fp.vy=0;fp.jy=0;f.addScaledVector(d,-f.dot(d)).normalize();fp.f.copy(f);fp.pitch=0;
   fp.sit={key:s.key,x:s.x,zo:s.zo,a:s.a||0,f:f.clone(),hy:s.y?fp.y:null,st:{...(s.st||{sh:.45,fr:.26}),fl:P.length()-s.o.localToWorld(new V3(s.x,0,s.zo+.13)).length()}};/* st: his legs (13zx-a-forms) */toast('Sitting · right click or walk to get up');}
 function sofaStand(){if(fp.hs)return;if(fp.sit&&(fp.sit.bed||fp.sit.bath||fp.sit.wc)){needGetUp();return;}const S=fp.sit;fp.sit=null;const o=S&&objs.items.get(S.key);if(!o)return;const P=o.localToWorld(new V3(S.x+Math.sin(S.a||0)*(S.st?.up||.69),0,S.zo+.13+Math.cos(S.a||0)*(S.st?.up||.69))/* up: which way he gets up, a bench at a table: backwards */);fp.p.copy(P.normalize());fp.y=null;}
-/* ---------- the user's own rifle statue (blender/hlrifle), House → Decorations ----------
-   'hlrifle': 45k triangles, cut down from the user's 5 million (they compared the two in the game and chose this one). Two looks, picked in its menu: rec.skin none = the user's own
+/* ---------- the user's own rifle statue (blender/hlrifle), a style of the Statue ----------
+   In the build menu it stands among the other statues: style 'rifle' of 'statue' (13zx-ornaments2; hlrBody draws both). The item of its own it was before, 'hlrifle', is hidden there, but the ones people have stay as they are.
+   The model: 45k triangles, cut down from the user's 5 million (they compared the two in the game and chose this one). Two looks, picked in its menu: rec.skin none = the user's own
    texture, 'stone' = carved marble; 'bare' and 'stonebare' = the same two without the display stone (the user's wish). Files in models/deco, fetched in the background: hlrifle_lite (shape + colour, normals as seen from the object, roughness/metal), hlrifle_stone. */
 var HLR={M:{},job:{},lite:null,wait:[]},STATUES=new Set(['statue','hlrifle']);
 function hlrParse(k){return ASSET.load('deco/'+k).then(b=>new Promise((ok,no)=>{ASSET.free('deco/'+k);const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);ld.parse(b,'',gl=>{let m=null;gl.scene.updateMatrixWorld(true);gl.scene.traverse(o=>{if(o.isMesh&&!m)m=o;});ok(m);},no);}));}
 function hlrOnce(k,f){return HLR.job[k]||(HLR.job[k]=f().catch(e=>{delete HLR.job[k];console.warn('rifle statue',k,e);throw e;}));}
 var HLR_TEX=t=>{t.anisotropy=8;return t;};
 function hlrLite(){return hlrOnce('lite',async()=>{const m=await hlrParse('hlrifle_lite'),g=floatGeo(m.geometry);g.applyMatrix4(m.matrixWorld);g.computeVertexNormals();smoothSeamNormals(g);g.computeBoundingBox();g.computeBoundingSphere();
-  /* its normal picture holds directions as seen from the object, not from the surface: nothing to work out, no seams */const M=m.material;if(M.normalMap){M.normalMapType=THREE.ObjectSpaceNormalMap;M.normalScale.set(1,1);}for(const t of[M.map,M.normalMap,M.roughnessMap])if(t)HLR_TEX(t);M.needsUpdate=true;HLR.M.lite=M;HLR.lite=g;HLR.wait.splice(0).forEach(f=>f());});}
+  /* its normal picture holds directions as seen from the object, not from the surface: nothing to work out, no seams */const M=m.material;if(M.normalMap){M.normalMapType=THREE.ObjectSpaceNormalMap;M.normalScale.set(1,1);}for(const t of[M.map,M.normalMap,M.roughnessMap])if(t)HLR_TEX(t);M.needsUpdate=true;HLR.M.lite=M;HLR.lite=g;SHAPES.clear();HLR.wait.splice(0).forEach(f=>f());});}
 /* the marble: the same shape pictures, its own colour (veins, dirt in the folds, wear on the edges are painted in) and one dry roughness */
 function hlrStone(){if(HLR.M.stone)return HLR.M.stone;const from=HLR.M.lite;
   const M=HLR.M.stone=new THREE.MeshStandardMaterial({color:0xefebe3,roughness:.72,metalness:0,normalMap:from.normalMap,normalMapType:from.normalMapType});M.normalScale.copy(from.normalScale);
   hlrOnce('stone',async()=>{const b=await ASSET.load('deco/hlrifle_stone');ASSET.free('deco/hlrifle_stone');const t=new THREE.Texture(await createImageBitmap(new Blob([b],{type:'image/webp'}),{colorSpaceConversion:'none'}));t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;HLR_TEX(t);t.needsUpdate=true;return t;})
     .then(t=>{M.map=t;M.color.set(0xffffff);M.needsUpdate=true;}).catch(()=>{});return M;}
 var hlrBare=r=>/bare$/.test(r?.skin||''),hlrSkin=r=>(r?.skin||'').replace('bare','');
-function hlrMake(rec){const G=new THREE.Group(),g=new THREE.Group();G.add(g);g.scale.setScalar(rec?.sz||1);const stone=hlrSkin(rec)==='stone',bare=hlrBare(rec);
+function hlrMake(rec){const G=new THREE.Group(),g=new THREE.Group();G.add(g);g.scale.setScalar(rec?.sz||1);hlrBody(g,hlrSkin(rec)==='stone',hlrBare(rec),G);return G;}
+/* the statue at size 1 into g; G = the whole thing: what you bump into is measured again once the model is there (itemHull, 11) */
+function hlrBody(g,stone,bare,G){
   if(!bare){bx(g,.84,.22,.98,STATUE_BASE_M,0,.11,0);bx(g,.74,.06,.88,STATUE_M,0,.25,0);}
   const P=new THREE.Group();P.scale.setScalar(1.3);P.position.y=bare?0:.275;g.add(P);
-  /* its room, until the model is here (menus measure things when they make them) */const box=new THREE.Mesh(BOX,HLR_NO);box.scale.set(.45,1,.57);box.position.y=.5;P.add(box);
-  const put=()=>{P.remove(box);const m=new THREE.Mesh(HLR.lite,stone?hlrStone():HLR.M.lite);m.castShadow=m.receiveShadow=true;P.add(m);};
-  if(HLR.lite)put();else{HLR.wait.push(put);hlrLite().catch(()=>{});}
-  return G;}
+  /* its room, until the model is here (menus measure things when they make them) */const box=new THREE.Mesh(BOX,HLR_NO);box.userData.room=1;box.scale.set(.45,1,.57);box.position.y=.5;P.add(box);
+  const put=()=>{P.remove(box);const m=new THREE.Mesh(HLR.lite,stone?hlrStone():HLR.M.lite);m.castShadow=m.receiveShadow=true;P.add(m);G.userData.hk='rifle';};
+  if(HLR.lite)put();else{HLR.wait.push(put);hlrLite().catch(()=>{});}}
+/* is the model here? If not it's asked for, again after 5 s when that failed */
+function hlrHere(){if(!HLR.lite&&!HLR.job.lite&&performance.now()-(HLR.at??-1e9)>5000){HLR.at=performance.now();hlrLite().catch(()=>{});}return!!HLR.lite;}
 var HLR_NO=new THREE.MeshBasicMaterial({visible:false});
-{const it={id:'hlrifle',name:'Rifle statue',cat:'home',th:'earth',price:600,skins:[['','Original'],['stone','Statue']],stone:1,make:hlrMake};ITEMS.push(it);ITEM_BY.hlrifle=it;RAD.hlrifle=.6;SIZE_OPT.hlrifle={min:.1,max:2.22,h:1.575,hBy:r=>hlrBare(r)?1.3:1.575};
+{const it={id:'hlrifle',name:'Rifle statue',cat:'home',th:'earth',price:600,skins:[['','Original'],['stone','Statue']],stone:1,hide:1,make:hlrMake};ITEMS.push(it);ITEM_BY.hlrifle=it;RAD.hlrifle=.6;SIZE_OPT.hlrifle={min:.1,max:8.88,h:1.575,hBy:r=>hlrBare(r)?1.3:1.575};
  /* the full-size one of the comparison: a save that has it shows this one */ITEM_BY.hlriflehd={...it,id:'hlriflehd',hide:1};RAD.hlriflehd=.6;SIZE_OPT.hlriflehd=SIZE_OPT.hlrifle;STATUES.add('hlriflehd');}
 /* the two looks in its menu while customizing (openPop, 05; hidden otherwise like every look: #pop.plain) */
 function skinPop(rec,def){const row=(n,l,cur)=>`<div class="dfr"><b>${n}</b></div><div class="dfb skr">${l.map(([k,t])=>`<button data-skin="${k}" class="${k===cur?'on':''}" aria-pressed="${k===cur}">${t}</button>`).join('')}</div>`;
@@ -14332,7 +14336,7 @@ function pathThumbs(el){for(const q of el.querySelectorAll('[data-im]')){const k
      anim(g,rec,L) → t=>{},                        // moving parts: g.userData.parts[name]; what it returns becomes g.userData.anim
      after(g,rec,L),                               // anything else to add to a finished model (a light, a screen, water)
      bend(shape,rec),                              // a last hand on each finished shape (its points in the thing's own metres): bridges follow the planet with it
-     ready: () => true,                            // is everything its picture in the panel needs there (a photo from a file)?
+     ready: s => true,                             // (s = the style) is everything its picture in the panel needs there (a photo from a file)?
      clear: {t:'none'},                            // when something is put on top, these rows change to this
      grain: 1.4,                                   // how fine the wood's grain is: 1 as on doors (for big things: bridges, stairs, stalls), 1.4 usual, 2 for small ones
      near: 14,                                     // metres up to which K.fine is drawn
@@ -14654,7 +14658,7 @@ const finReady=id=>{const f=DFIN[id];return!f||!f.ramp||!!(DGR[f.g]&&DGR[f.g].d)
 function styFill(el){for(const q of el.querySelectorAll('[data-fin]')){const id=q.dataset.fin;if(!FINPIC[id])STY.want.push({q,id});}for(const q of el.querySelectorAll('[data-pic]')){const k=q.dataset.pic;if(STY.pics.has(k))q.style.backgroundImage=`url(${STY.pics.get(k)})`;else STY.want.push({q,k});}}
 function styTick(){if(!STY.want.length)return;const t=performance.now(),later=[];while(STY.want.length&&performance.now()-t<7){const w=STY.want.shift();if(!w.q.isConnected)continue;
     if(w.id){const u=finPic(w.id);w.q.style.background=u;if(!FINPIC[w.id]&&(w.n=(w.n||0)+1)<200)later.push(w);}
-    else{/* wood has to be loaded first */const[id,s]=w.k.split('|'),d=ITEM_BY[id],R=styRows(d,d.sty.by[s]).filter(r=>!r[4]);if(d.sty.ready&&!d.sty.ready()&&(w.p=(w.p||0)+1)<300){later.push(w);continue;}for(const r of R)finMat(r[3]);if(R.some(r=>!finReady(r[3]))&&(w.n=(w.n||0)+1)<90){later.push(w);continue;}/* its shape first, a little at a time */if(!STY.pics.has(w.k)&&STY.all){const r={type:id,lk:{s}},L=styLook(d,r);STY.shot=1;const k=styPKey(d,L,r),ok=STY.geo.has(k);if(!ok&&!w.b)styWant(d,L,r,2);STY.shot=0;if(!ok&&!w.b){later.push(w);if(STY.by.size>1)break;continue;}/* its finishes are painted by finRun, a little a frame */if(FINQ.length&&(w.m=(w.m||0)+1)<400){later.push(w);break;}}if(STY.all&&!STY.pics.has(w.k)&&w.r!==true){if(!w.r){STY.shot=1;try{w.r=iconWarm(()=>d.make({type:id,lk:{s}}));}catch(e){w.r=true;}STY.shot=0;later.push(w);break;}if(!w.r()&&(w.o=(w.o||0)+1)<300){later.push(w);break;}w.r=true;}const u=styPic(w.k);if(u)w.q.style.backgroundImage=`url(${u})`;else if(window.modelsPending)later.push(w);break;}}
+    else{/* wood has to be loaded first */const[id,s]=w.k.split('|'),d=ITEM_BY[id],R=styRows(d,d.sty.by[s]).filter(r=>!r[4]);if(d.sty.ready&&!d.sty.ready(s)&&(w.p=(w.p||0)+1)<300){later.push(w);continue;}for(const r of R)finMat(r[3]);if(R.some(r=>!finReady(r[3]))&&(w.n=(w.n||0)+1)<90){later.push(w);continue;}/* its shape first, a little at a time */if(!STY.pics.has(w.k)&&STY.all){const r={type:id,lk:{s}},L=styLook(d,r);STY.shot=1;const k=styPKey(d,L,r),ok=STY.geo.has(k);if(!ok&&!w.b)styWant(d,L,r,2);STY.shot=0;if(!ok&&!w.b){later.push(w);if(STY.by.size>1)break;continue;}/* its finishes are painted by finRun, a little a frame */if(FINQ.length&&(w.m=(w.m||0)+1)<400){later.push(w);break;}}if(STY.all&&!STY.pics.has(w.k)&&w.r!==true){if(!w.r){STY.shot=1;try{w.r=iconWarm(()=>d.make({type:id,lk:{s}}));}catch(e){w.r=true;}STY.shot=0;later.push(w);break;}if(!w.r()&&(w.o=(w.o||0)+1)<300){later.push(w);break;}w.r=true;}const u=styPic(w.k);if(u)w.q.style.backgroundImage=`url(${u})`;else if(window.modelsPending)later.push(w);else if(d.sty.ready&&!d.sty.ready(s)){w.p=0;later.push(w);}break;}}
   STY.want.push(...later);}
 /* the rows of choices: styles as pictures, then what each part is made of */
 function styHTML(def,L){const S=def.sty,st=S.by[L.s],av=id=>{const f=DFIN[id];return FINPIC[id]||hex(f.ramp?f.ramp[1]:f.c);};
@@ -62572,12 +62576,13 @@ const clay=(cell=.022)=>{const L=[];let M=new THREE.Matrix4();const q={
 ZL.clay=clay;
 /* plinths */const block=(K,w,d,h,m)=>{if(K.bare)return;K.box(K.F,w,h*.40,d,m,0,h*.20,0,{b:.008});K.put(K.F,swp(K.rectP(w-.09,d-.09),[[.035,0],[.030,.012],[.008,.030],[0,.040]],{f:null}),m,0,h*.40-.001,0,{rx:-PI/2,gr:'r'});K.box(K.F,w-.09,h*.62,d-.09,m,0,h*.38+h*.31,0,{b:.006});},drum=(K,r,h,m)=>K.bare?null:K.turn(K.F,[[0,0],[r,0],[r+.004,.006],[r+.004,h*.30],[r-.004,h*.34],[r-.030,h*.42],[r-.040,h*.55],[r-.034,h*.72],[r-.012,h*.80],[r-.006,h*.84],[r-.006,h-.006],[r-.012,h],[0,h]],m,0,0,0,{n:56}),
  /* everything k times as big */big=(K,k)=>{const F=K.grp(K.F,0,0,0);F.scale.setScalar(k);return Object.create(K,{F:{value:F}});},
- /* the display stone's height, by style */STN={friends:.28,cat:.20,nose:.75,whale:.14,banana:.15,astro:.256,armil:.335,frog:.173,hand:.20,knot:.248,octo:.14,helm:.677,moon:.13},stone=['p','Display stone',{with:'With',none:'Without'},'with'],
+ /* the display stone's height, by style */STN={friends:.28,rifle:.275,cat:.20,nose:.75,whale:.14,banana:.15,astro:.256,armil:.335,frog:.173,hand:.20,knot:.248,octo:.14,helm:.677,moon:.13},stone=['p','Display stone',{with:'With',none:'Without'},'with'],
  bare=(K,h)=>{const F=K.grp(K.F,0,-h,0);return Object.create(K,{F:{value:F},bare:{value:1},part:{value:(n,x,y,z,on)=>K.part(n,x,on?y:y-h,z,on)}});},cols=(r,y0,y1)=>[[r+.05,y0],[r+.05,y0+.03],[r+.02,y0+.04],[r+.035,y0+.055],[r+.02,y0+.075],[r,y0+.09],[r*.92,y1-.09],[r+.015,y1-.075],[r+.01,y1-.06],[r+.045,y1-.03],[r+.045,y1]];
 const S0='STO,MAR,GRA,CER,ENA,MET,verd,hcop,gilt,W',S1='gilt,silv,MET,ENA,CER,STO',S2='STO,MAR,GRA,W,MET';
-const D={grain:1.5,sz:[.1,8.88,{h:1.58}],fins:[['a','Statue',S0,'stlim'],['c','Plinth',S2,'stbas']],
+const D={grain:1.5,ready:s=>s!=='rifle'||hlrHere(),sz:[.1,8.88,{h:1.58}],fins:[['a','Statue',S0,'stlim'],['c','Plinth',S2,'stbas']],
  styles:[
  {id:'friends',name:'Three friends',fins:[],build(K){},after(g,rec,L){K0(g,L.p==='none');}},
+ /* the user's own rifle statue (12o2) */{id:'rifle',rad:.6,name:'Rifle',fins:[['t','Texture',{own:'Original',stone:'Statue'},'own',1]],build(K){},after(g,rec,L,G){if(!HLR.lite)modelMiss.n++;hlrBody(g,L.t==='stone',L.p==='none',G);}},
  {id:'cat',name:'Stretching cat',d:{a:'ceblk',b:'gilt',c:'mawht'},fins:[['a','Cat',S0,'grblk'],['b','Face, collar',S1,'gilt'],['c','Plinth',S2,'stlim']],build(K){const F=K.F,B=.20;block(K,1.38,.56,B,K.c);const H=[.37,.56,.02,.75];const q=clay(.021);
    q.l([[.20,.43,0],[.02,.47,0],[-.16,.61,0],[-.32,.76,0]],[.125,.130,.135,.150]);for(const z of[.085,-.085]){q.l([[.58,B+.040,z*1.15],[.42,B+.045,z*1.15],[.28,B+.12,z],[.18,.42,z*.8]],[.047,.044,.055,.085],{k:.05});q.e(.60,B+.043,z*1.15,.062,.045,.052,{k:.03});q.e(-.33,.68,z,.135,.17,.085,{k:.05,r:[0,0,.35]});q.l([[-.33,.58,z*1.2],[-.45,.42,z*1.2],[-.40,B+.07,z*1.2],[-.33,B+.045,z*1.2]],[.075,.048,.040,.044],{k:.04});q.e(-.29,B+.040,z*1.2,.068,.042,.050,{k:.03});}
    q.l([[-.43,.84,0],[-.575,1.00,0],[-.60,1.22,0],[-.49,1.38,0],[-.35,1.36,.01],[-.34,1.24,.02]],[.050,.046,.045,.044,.040,.030],{k:.06});q.at(...H,q=>{q.e(0,0,0,.150,.130,.135,{k:.06});q.e(.030,-.040,.105,.050,.040,.045,{k:.03,m:1});q.e(0,-.075,.085,.055,.040,.045,{k:.03});q.l([[.085,.075,.0],[.115,.185,-.01]],[.062,.012],{k:.035,m:1});q.e(.096,.125,.038,.024,.050,.022,{k:.02,cut:1,m:1,r:[0,0,-.25]});});
