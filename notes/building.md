@@ -27,7 +27,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - What windows look like: 12w41 the kit (header = manual: `winStyled`, frames, sashes, glass, leaded pictures, shutters, curtains, things that move), 12w42 the list with all styles; WINDOWS (02) holds only name, price and size. A window is drawn for the size it has
   (more panes, never stretched) and for its wall (`K.zo/K.zi` = the faces, thick log and stone too), cached per style and size with the furniture's shapes (`STY.geo`; `winForget` drops the sizes passed while it's pulled). Looks work as for furniture: `rec.lk`, Customize, storage (`STY`, 12w8b).
   Opening: right click, `winClick(key)`, `rec.op` 1 open, 2 shutters shut; `winTick` in 13-loop moves what is in `WINA`; an unseen plane (`WIN_AIM`) keeps an open one easy to point at. Over several storeys nothing opens, each storey's wall gets its slice (`winSlice`).
-  Glass is one material a kind, no depth written, no light added. Log walls (12b): the logs over a window end in a squared beam.
+  Glass is one material a kind, no light added; `userData.ro` = its renderOrder (with the water, or water behind would be drawn over it). Log walls (12b): the logs over a window end in a squared beam.
 - Windows can be stretched: `state.windows[key]` {type,w,h,x,y} (`winFit`), over neighbouring pieces of a straight wall (`winHoles` = openings in one piece; redraw with `wallRedraw`);
   handles `WSEL`/`winHandles`/`winDrag*` (05).
 - `lotSnap` false/'grid'/'mid' (middle to middle, `snapLotRec`, `lotCentre`). Removing water: `waterAt/openWaterPop/drainWater` (05), tool 'drain' or a click on the water; ₵5k, big lakes ₵20k
