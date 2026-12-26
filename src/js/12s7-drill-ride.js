@@ -6,8 +6,10 @@
    Out: T.drC (both arms, blended in by laNow, 12s1), the shader's legs (uWl, uLg, uLq as on a wall, 12s3), T.mov, the drill's own matrix. */
 var DRR={ds:.78,z:.175,lift:.185};   /* the drill's size in his heights, how far in front of him the chisel stands, how high his shoes' floor is lifted */
 function drrSwing(){return fp&&fp.tp?drillSwing():null;}
+/* his gloves shut round the grips are the user's fist (lhFists, 12s2), his own open ones hidden (uGun 2): undone at the start of every frame, so nothing else he takes finds them */
+function drrOpen(T){if(!T.drF)return;T.drF=0;if(T.fists)for(const x of T.fists)x.visible=false;if(T.U.uGun.value===2)T.U.uGun.value=0;}
 function drrOff(T){if(T.drC)T.drC.k=0;if(T.drLeg){T.drLeg=0;if(!T.wl)T.U.uWl.value=0;}if(T.drMo!=null){T.U.uMouth.value=T.drMo;T.drMo=null;}if(T.drFace){T.drFace=0;T.root.rotation.y=0;}if(T===TOON.av)T.drTip=null;}
-{const h0=littleHeld;littleHeld=function(T,dt,st){const own=T===TOON.av,sw=st.swing!==undefined?st.swing:own?drrSwing():null,mine=sw&&sw.kind==='drill';
+{const h0=littleHeld;littleHeld=function(T,dt,st){drrOpen(T);const own=T===TOON.av,sw=st.swing!==undefined?st.swing:own?drrSwing():null,mine=sw&&sw.kind==='drill';
   h0(T,dt,mine?{...st,swing:null}:st);const o=T.held&&T.held.k==='drill'&&T.held.o;
   if(!o||!o.visible||st.dv||T.wl||T.useR){if(T.drC)drrOff(T);return;}
   const U=T.U,S=LITTLE.S,Q4=()=>new THREE.Quaternion(),E=(x,y,z)=>Q4().setFromEuler(new THREE.Euler(x,y,z,'YXZ')),C=T.drC||(T.drC={k:0,arm:[laNew(),laNew()]}),K=drillBeat(mine?sw.t:null,mine?sw.dur:0),t=T.t,r=K.ride,on=K.on,sc=DRR.ds*S,x0=LITTLE_X0*S;
@@ -32,11 +34,14 @@ function drrOff(T){if(T.drC)T.drC.k=0;if(T.drLeg){T.drLeg=0;if(!T.wl)T.U.uWl.val
   o.matrixAutoUpdate=false;o.matrix.multiplyMatrices(Mi,D);o.matrixWorldNeedsUpdate=true;drillPose(o.userData.d,lift,Math.max(on,.3*r),on);
   if(own){T.root.updateWorldMatrix(true,false);T.drTip=new V3(0,.05-lift,0).applyMatrix4(D).applyMatrix4(T.root.matrixWorld);}
   /* ---- the arms ---- fists closed round the grips, knuckles ahead, elbows out */
+  const F=C.k>.6?lhFists(T):null;if(F){T.drF=1;U.uGun.value=2;}
   for(let i=0;i<2;i++){const s=i?1:-1,G=i?new V3(-LWA.G.x,LWA.G.y,LWA.G.z):LWA.G.clone(),ax=dirM(new V3(s,-.14,0).applyQuaternion(dq)),fw=dirM(new V3(s*-.10,-.55+.25*r,.80).applyQuaternion(T.mov.quaternion));
     /* the glove hangs fingers down (-y), palm to his leg (x, inwards): the palm goes down onto the grip, the fingers ahead over it, the thumb inwards */
     const f=fw.addScaledVector(ax,-fw.dot(ax)).normalize(),pl=new V3().crossVectors(f,ax).multiplyScalar(s);if(pl.dot(dirM(new V3(0,1,0)))>0)pl.negate();
     const B=(a,b)=>Q4().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a,b,new V3().crossVectors(a,b))),q=B(pl,f).multiply(B(new V3(-s,0,0),new V3(0,-1,0)).invert());
-    const g=toM(new V3(s*DRILL_AT.hand,DRILL_AT.y,DRILL_AT.z).applyMatrix4(D)).addScaledVector(pl,-.030),W=g.sub(G.applyQuaternion(q)),a=C.arm[i];a.S.copy(lwMir(LWA.S,!i));laReach(a,i,W,new V3(s*.9,-.35+.5*r,-.45),null,q);}
+    const at=new V3(s*DRILL_AT.hand,DRILL_AT.y,DRILL_AT.z).applyMatrix4(D),a=C.arm[i];let W;
+    if(F){const x=F[i],H=i?new V3().crossVectors(pl,f):new V3().crossVectors(f,pl);x.position.copy(at).applyMatrix4(Mi);x.quaternion.copy(B(H,f));x.visible=true;W=LH_CUFF.clone();if(i)W.z*=-1;W.applyQuaternion(x.quaternion).multiplyScalar(1/S).add(toM(at));}
+    else W=toM(at).addScaledVector(pl,-.030).sub(G.applyQuaternion(q));a.S.copy(lwMir(LWA.S,!i));laReach(a,i,W,new V3(s*.9,-.35+.5*r,-.45),null,q);}
   /* ---- the legs ---- shoes on the pegs, knees out; a big blow shakes a shoe loose for a moment */
   if(r>.001){T.drLeg=1;U.uWl.value=r;U.uUb.value.set(0,0,0);U.uHr.value=0;
     for(let li=0;li<2;li++){const s=li?1:-1,H=LW.hip[li],loose=on*Math.max(0,Math.sin(t*7.3+li*2.6)-.35)*1.2,b=Math.pow(Math.abs(Math.sin(Math.PI*(K.p-.24))),.8)*on;
