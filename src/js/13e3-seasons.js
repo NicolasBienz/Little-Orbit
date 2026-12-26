@@ -127,7 +127,7 @@ var _cvA=new V3(),_cvB=new V3();
 function skyTop(d){for(const[id,F]of LF){const c=CVR.L.get(id);if(!c||c.F!==F)continue;const m=d.dot(F.c);if(m<.6)continue;const g=lotPlaneAt(F,d,0);if(!g||g.gi<-1||g.gj<-1||g.gi>F.w+1||g.gj>F.h+1)continue;
     if(c.any){/* the line from the middle of the planet leans against the lot's upright: guess a height, look again where it meets that one */const at=h=>{const q=lotPlaneAt(F,d,h);if(!q)return-99;const a=Math.floor(q.gi*3),b=Math.floor(q.gj*3);return a<0||b<0||a>=c.W||b>=c.H?-99:c.top[b*c.W+a];};
       let mt=9;if(c.mt==null){for(let i=0;i<c.top.length;i++)if(c.top[i]>mt)mt=c.top[i];c.mt=mt;}for(let h=c.mt;h>=0;h-=h>3?3:h||1){const t=at(h);if(t<-90)continue;const u=at(t);if(u>-90&&Math.abs(u-t)<.5)return[lotPlaneAt(F,d,u).h,2];}
-      const y=groundH(d);for(let k=0;k<5;k++){const a=Math.floor(g.gi*3+(k===1?.45:k===2?-.45:0)),b=Math.floor(g.gj*3+(k===3?.45:k===4?-.45:0));if(a>=0&&b>=0&&a<c.W&&b<c.H&&c.top[b*c.W+a]>y+(F.s||0)+.3)return[y,3];}}
+      const y=groundH(d),yl=_cvB.copy(d).multiplyScalar(R+y).dot(F.c)-(R-(F.s||0));/* over the lot's flat floor, as top is */for(let k=0;k<5;k++){const a=Math.floor(g.gi*3+(k===1?.45:k===2?-.45:0)),b=Math.floor(g.gj*3+(k===3?.45:k===4?-.45:0));if(a>=0&&b>=0&&a<c.W&&b<c.H&&c.top[b*c.W+a]>yl+.3)return[y,3];}}
     if(g.gi>=0&&g.gj>=0&&g.gi<F.w&&g.gj<F.h){const w=poolTop(d);return w!=null?[w,1]:[groundH(d),0];}}
   const wd=waterDist(d,state.water);if(wd<0&&bedDepth(wd,d)>.36)return[-.35,1];return[groundH(d),0];}
 /* the same soft patches as snT in 00b: has the snow come (or gone) here? */
