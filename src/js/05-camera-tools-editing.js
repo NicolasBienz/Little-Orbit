@@ -700,14 +700,14 @@ const WIN_HIT=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite
 function pickWinArrow(){if(!WSEL.key)return null;for(const h of ray.intersectObjects(WSEL.g.children,true)){let a=h.object;while(a&&!a.userData.ws)a=a.parent;if(a)return a.userData.ws;}return null;}
 function winPoint(){const G=WSEL.g,n=new V3(0,0,1).applyQuaternion(G.quaternion),p=ray.ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(n,G.position),new V3());return p&&G.worldToLocal(p);}
 function winDragStart(ws){const k=WSEL.key,rec=state.walls[k],win=state.windows[k],p=winPoint();if(!rec||!win||!p)return null;const f=winFit(rec,win.w!=null?win:{...win,w:WIN_BY[win.type].w});f.top=Math.max(f.top,winTop(rec,win,f));
-  return{type:'winsize',key:k,ws,p0:p,f0:f,orig:{...win},snap:snapState(),t:0};}
+  return{type:'winsize',key:k,ws,p0:p,f0:f,orig:{...win},snap:snapState(),t:0,had:new Set(STY.geo.keys())};}
 function winDragMove(d){const p=winPoint();if(!p)return;const f=d.f0,[sx,sy]=d.ws,sn=v=>Math.round(v*20)/20,win=state.windows[d.key];let w=f.w,h=f.h,x=f.x,y=f.y;const dx=(p.x-d.p0.x)*sx,dy=(p.y-d.p0.y)*sy;
   /* the room there is on the side(s) being pulled */const mw=sx>0?f.hi-(f.x-f.w/2):sx<0?f.x+f.w/2-f.lo:f.w,mh=sy>0?f.top-f.y:sy<0?f.y+f.h-.13:f.h;
   if(sx&&sy){let k=1+(dx*f.w+dy*f.h)/(f.w*f.w+f.h*f.h);k=Math.max(WIN_MIN/Math.min(f.w,f.h),Math.min(k,mw/f.w,mh/f.h));w=f.w*k;h=f.h*k;}
   else if(sx)w=Math.max(WIN_MIN,Math.min(mw,sn(f.w+dx)));else h=Math.max(WIN_MIN,Math.min(mh,sn(f.h+dy)));
   if(sx)x=f.x+sx*(w-f.w)/2;if(sy<0)y=f.y+f.h-h;d.moved=true;const r=v=>+v.toFixed(3);Object.assign(win,{w:r(w),h:r(h),x:r(x),y:r(y)});WTL=null;setHint(`Window · ${w.toFixed(2)} m wide · ${h.toFixed(2)} m tall`);
   const now=performance.now();if(now-d.t<50)return;d.t=now;wallRedraw(d.key);winHandles();}
-function winDragEnd(d){setHint();if(d.moved){pending=d.snap;changed();wallRedraw(d.key);commit();}winHandles();
+function winDragEnd(d){setHint();if(d.moved){winForget(d.had);pending=d.snap;changed();wallRedraw(d.key);commit();}winHandles();
   /* its storage and sell buttons come back once you let go */const w=state.windows[d.key];if(w){popSel={kind:'windows',key:d.key};popCamOn=false;objIcons(popSel,WIN_BY[w.type],w);}}
 /* ---------- filling in a lake or a river ---------- */
 const WATER_SMALL=5000,WATER_BIG=20000,waterHi=new THREE.Group();scene.add(waterHi);

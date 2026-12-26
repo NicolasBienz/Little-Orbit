@@ -246,6 +246,8 @@ function winSlice(G,y0,y1){const L=[];G.traverse(o=>{if(o.isMesh)L.push(o);});fo
 var WFAR=new Map();
 function winFar(def,wrec,f){const L=styLook(def,{...(wrec||{}),type:def.id}),k=[def.id,winCm(f.w),winCm(f.h)].join('|');let p=WFAR.get(k);if(!p){const O=winOutline(def,f.w,f.h),a=DK.geo([],[],[],[]),fr=[],b=winBars();for(let i=0;i<O.length;i+=O.length>10?3:1){const q=O[(i+(O.length>10?3:1))%O.length];b.bar(O[i],q,[[.02,-.10],[.02,.10],[-.05,.10],[-.05,-.10]]);}const g=winPanes();g.pane(O);p=[b.geo(),g.geo()];WFAR.set(k,p);if(WFAR.size>200)WFAR.clear();}const G=new THREE.Group();G.add(new THREE.Mesh(p[0],finMat(L.a||'white')),new THREE.Mesh(p[1],finMat('wgcle')));return G;}
 
+/* the sizes it had on the way while it was pulled aren't needed any more (05): all shapes made since, but not the `had` ones */
+function winForget(had){for(const[k,p]of[...STY.geo])if(!had.has(k)&&WIN_BY[k.split('|')[0]]){STY.geo.delete(k);for(const L of[p.m,p.f,...p.parts.map(q=>q.m)])for(const[g]of L||[])g.dispose&&g.dispose();}}
 /* ================= opening ================= right click, saved as op in its record; WINA: those on their way, key → [e, s] */
 var WINA=new Map(),winSv=0;
 function winGoal(rec){const o=rec&&rec.op||0;return[o===1?1:0,o===2?1:0];}

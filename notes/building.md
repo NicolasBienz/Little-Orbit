@@ -24,8 +24,12 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   Clicking a selected thing again deselects it (`downSel`/`sameSel` in 06). Lots have only the stone edge (earth/log foundations removed at the user's request)
 - Connectors (10): `fillShape` lays them out as a sheet of lot A's own grid (`S.base(s metres, v, Y)`), cut to an outline `S.sL/S.sR(v)` (`f.shape` taper/big/small, `f.sharp` 0 soft … 1 square,
   `f.turn` boards a quarter turn); `S.at(u,v,Y)` stays inside it. Collisions use the outline as lines (`fillNear`). Panel: `renderFillPanel`, live preview `fillPreview`
+- What windows look like: 12w41 the kit (header = manual: `winStyled`, frames, sashes, glass, leaded pictures, shutters, curtains, things that move), 12w42 the list with all styles; WINDOWS (02) holds only name, price and size. A window is drawn for the size it has
+  (more panes, never stretched) and for its wall (`K.zo/K.zi` = the faces, thick log and stone too), cached per style and size with the furniture's shapes (`STY.geo`; `winForget` drops the sizes passed while it's pulled). Looks work as for furniture: `rec.lk`, Customize, storage (`STY`, 12w8b).
+  Opening: right click, `winClick(key)`, `rec.op` 1 open, 2 shutters shut; `winTick` in 13-loop moves what is in `WINA`; an unseen plane (`WIN_AIM`) keeps an open one easy to point at. Over several storeys nothing opens, each storey's wall gets its slice (`winSlice`).
+  Glass is one material a kind, no depth written, no light added. Log walls (12b): the logs over a window end in a squared beam.
 - Windows can be stretched: `state.windows[key]` {type,w,h,x,y} (`winFit`), over neighbouring pieces of a straight wall (`winHoles` = openings in one piece; redraw with `wallRedraw`);
-  handles `WSEL`/`winHandles`/`winDrag*` (05). `winStretch` keeps frame bars their thickness
+  handles `WSEL`/`winHandles`/`winDrag*` (05).
 - `lotSnap` false/'grid'/'mid' (middle to middle, `snapLotRec`, `lotCentre`). Removing water: `waterAt/openWaterPop/drainWater` (05), tool 'drain' or a click on the water; ₵5k, big lakes ₵20k
 - Parking: `rkparkMine(st)` (12q3) picks the bay for every landing. Hoverboard is an inventory tool (12u `boardRide/boardOff/boardPick`). Diary photos come from the sky copies (`diarySkyShot`)
 - Diagonal walls: `rec.d` 2 (i+1,j+1) and 3 (i+1,j-1) besides 0/1. Always use `wallP/wallLen/wallLocal/wallNrm` (04) instead of reading d; straight runs `runSeg/runPar/runOff` (05);
