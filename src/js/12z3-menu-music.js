@@ -18,6 +18,6 @@ addEventListener('keydown',()=>{if(mmusWant()){try{audio();actx&&actx.resume&&ac
    stronger while it comes down to land after Play; it dies away once you're on the ground. Take-off keeps its own (12) */
 var MENG={on:false};
 function mengTick(){const I=typeof intro!=='undefined'?intro:null,A=actx;if(!A||A.state!=='running'||!SET.vol)return;
-  const lvl=I&&!I.takeoff&&(I.menu?.22:I.flame&&I.flame.visible?.4:0);
+  const lvl=I&&!I.takeoff&&(I.menu?.22:I.land?(I.pw>.03?.2+.6*I.pw:0)/* off while it turns, 12j2 */:I.flame&&I.flame.visible?.4:0);
   if(lvl){rengSet(lvl,MENG.on?.6:2.5);MENG.on=true;}else if(MENG.on){MENG.on=false;if(!(I&&I.takeoff))rengStop(1.6);}}
 setInterval(()=>{try{mengTick();}catch(e){}},250);

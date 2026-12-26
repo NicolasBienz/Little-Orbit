@@ -23,8 +23,7 @@ Not checked yet, first in line:
 | what | branch | what is missing |
 |---|---|---|
 | Price of guns after the new iron table; ammunition | items-magic | first pistol about an hour, best guns 6 hours and more; time to earn the rounds |
-| Bolon: 7 special shifts of zoo and park | items-farm | their money and time are guesses, a test player has to run each |
-| The city by real mouse, ranks 2 to 4 | items-city | "The smallest house" and "round" not finished by hand |
+| The city by real mouse, ranks 2 to 4 | items-city | read through: every wish can be met (3 or more things exist in each style asked, bed+shower+stove fit 6 tiles); only the clicking by hand is missing |
 | Inkwell's cab: five stars by hand | world-inkwell-cases | why it bumps so often; sitting down before the car's model is there |
 | War Zone: a run to rank 10 | items-sparta-maze | stopped at rank 8 |
 | How long the rare weapons take to get | world-mining-deep | tools/weapons/rare.js |

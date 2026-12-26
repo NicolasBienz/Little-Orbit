@@ -122,7 +122,7 @@ function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.
     LIT.th=theme;LIT.base={sun:sun.intensity,sunC:sun.color.clone(),amb:amb.intensity,ambC:amb.color.clone(),exp:renderer.toneMappingExposure,rim:rim.intensity};LIT.exp=LIT.base.exp;LIT.envT=-99;}
   /* on foot on a small planet you see the sun until it's well below the level of your feet (the ground curves away): the sky keeps its day as long as the sun is really in view */
   const dip=fp&&!flight?Math.sqrt(Math.max(0,1-(R/(R+1.6))**2))*.85:0;
-  const B=LIT.base,elev=up.dot(sunDir)+dip,inSpace=camera.position.length()>R*3.5;/* well out in space: no air between you and things */
+  const B=LIT.base,e0=up.dot(sunDir)+dip,elev=e0+(Math.max(e0,.6)-e0)*(FILM.lit||0)/* out in space the menu's rocket is in the sun, whatever hour it is below (12j2) */,inSpace=camera.position.length()>R*3.5;/* well out in space: no air between you and things */
   const dayK=THREE.MathUtils.smoothstep(elev,-.1,.18);LIT.dayK=dayK;
   /* the sky over where you are: day colour, to space at night or from high up (was in 05) */
   if(theme==='earth'||theme==='desert'){const cr=camera.position.length(),k0=Math.max(THREE.MathUtils.smoothstep(cr,R*1.5,R*4.2),(1-dayK)*.92),k=flight&&flight.boom&&flight.boom.burst?1/* the planet has gone, and its blue sky with it */:intro&&intro.op&&intro.op.sky!=null?intro.op.sky/* the opening film (13jb) paints its own */:k0;scene.background.copy(theme==='desert'?DSKY:SKY).lerp(SPACE,k);starMat.opacity=k;rim.intensity=B.rim*(.6+.5*(1-dayK));}

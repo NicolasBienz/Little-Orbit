@@ -31,3 +31,5 @@
   Inkwell: a case is meant for 10 to 12 minutes and takes a stand-in 72 to 87 talks; pays the fair price for them.
 - Fusion core comes out at 7,000 by the rule (8,400 planned).
 - Not built: grades for farm ingredients (jobs pay in cash instead). Not measured: the Maze at high ranks, Lumbra after its story, the city, a whole business over hours.
+- Bolon, special shifts of zoo and park, stand-in player at level 3 to 4, 170 to 200 s each, wage + tips: zobus 1,222 (2.5 stars), zostorm 1,696, zomud 1,985, zonight 3,885 (level 4); pafair 1,853, pabus 2,358, paboom 3,306 (level 4). All can be finished, 4 to 5 stars but the busload.
+- Maze, rank 8, bot that can't faint, loot alone: depth 4 466 a minute, depth 8 440, depth 12 770; contracts pay by PW.fair on top. A player who faints now and then loses bags: about the goal (600). Left as it is.

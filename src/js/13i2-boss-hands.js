@@ -137,10 +137,12 @@ function bhOffSpot(p,hf,k=1){const s=p.x<0?-1:1,dx=p.x-s*BH_SPOT.x,dz=p.z-BH_SPO
 const BH_BACK=[0,6,7,8.5,8.5,11.5];
 function bhRound(me){const B=BOSS,S=BHST,A=B.anger||0,up=me.y>1.5,out=B.hands.reduce((n,h)=>n+(h.a&&h.a.k!=='beat'&&h.a.k!=='grab'?1:0),0),cap=up?(A>.5?2:1):2+Math.round(A*2.6);if(out>=cap||B.hands.some(h=>h.a&&h.a.k==='clap'&&!h.a.done))return false;/* nothing else lands while two hands close on you */bhGuard(me);if(bhClap(me,A))return true;const gone=bhGone();
   const n=Math.min(cap-out,up?(Math.random()<A?2:1):2+(Math.random()<.15+A?1:0)+(Math.random()<A-.45?1:0)),L=[];
-  if(!S.pack.length){S.pack=B.hands.map(h=>h.i);for(let i=S.pack.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[S.pack[i],S.pack[j]]=[S.pack[j],S.pack[i]];}}
+  const fresh=()=>{S.pack=B.hands.map(h=>h.i);for(let i=S.pack.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[S.pack[i],S.pack[j]]=[S.pack[j],S.pack[i]];}};if(!S.pack.length)fresh();
   const big=()=>L.reduce((a,h)=>a+(h.z>3?1:0),0);
   /* with your back to the wall the big ones have no room: the first is always a poke or a chop, and those reach you there (nowhere in the hall is safe) */const rm=Math.hypot(me.x,me.z),rim=!up&&rm>BOSS_ROOM-6.5;
-  for(let q=0;q<S.pack.length&&L.length<n;q++){const h=B.hands[S.pack[q]];if(up?h.z>1:big()&&h.z>3)continue;if(rim&&!L.length&&h.z>1)continue;if(L.some(o=>o.z===h.z)&&q<S.pack.length-6)continue;if(!bhSafe(h,gone)||bhGap(h.L,me)<4||bhGap(h.L,me)>30)continue;L.push(h);gone[h.i]=1;S.pack.splice(q--,1);}
+  /* what's left of the pack may be nothing but hands that can't come now (guarded, too far, ways up): then it's shuffled afresh, or only single small ones would come for the rest of the fight */
+  for(let go=0;go<2&&L.length<n;go++){if(go)fresh();
+  for(let q=0;q<S.pack.length&&L.length<n;q++){const h=B.hands[S.pack[q]];if(up?h.z>1:big()&&h.z>3)continue;if(rim&&!L.length&&h.z>1)continue;if(L.some(o=>o.z===h.z)&&q<S.pack.length-6)continue;if(!bhSafe(h,gone)||bhGap(h.L,me)<4||bhGap(h.L,me)>30)continue;if(L.includes(h))continue;L.push(h);gone[h.i]=1;S.pack.splice(q--,1);}}
   if(!L.length){const C=B.hands.filter(h=>!h.wl&&h.z<(up||rim?2:4)&&bhSafe(h,gone)&&bhGap(h.L,me)>4);if(C.length)L.push(C[Math.floor(Math.random()*C.length)]);}
   if(!L.length)return false;L.sort((a,b)=>BH_ATK[a.z].lead-BH_ATK[b.z].lead);S.rounds++;
   const v=S.vel||{x:0,z:0},sp=Math.hypot(v.x,v.z),dx=sp>1?v.x/sp:0,dz=sp>1?v.z/sp:0,a0=Math.random()*6.283,sx=sp>1?-dz:Math.cos(a0),sz=sp>1?dx:Math.sin(a0),tm=bhTempo();let T=0;
