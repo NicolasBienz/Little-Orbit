@@ -10,5 +10,5 @@ MZRN.shape('batbox',K=>{const W=cW(0xa8703c),D=cW(0x7a4c2a);K.box(.98,.50,.62,W,
 const m0=MZRN.campMore;MZRN.campMore=C=>{if(m0)m0(C);
  if(last!==state){last=state;const s=S();s.vs=(s.vs==null?((s.best||0)>0||PW.rank('maze')>1?2:0):s.vs)+1;MZRN.save();}
  C.Q.push(()=>{if(S().bat||armed())return;const F=C.pl(.50,7.6),g=C.put('batbox',F),b=WPN.model('cbat',1,0,0),h=new THREE.Group();h.add(b);h.scale.setScalar(1.75);h.rotation.set(-PI2,0,-PI2+.12);h.position.set(-.42,.60,0);g.add(h);C.solid(g,.55,.7);let T;
-  T=C.use({p:g.position.clone(),r:2.1,t:'Cartoon bat',use(){if(S().bat)return;S().bat=1;h.visible=false;lootGive({cbat:1});if(T&&T.off)T.off();toast('Cartoon bat · in your bag: <kbd>I</kbd>',true,3600);try{sample('impact-medium-soft',{g:.5,rate:1.6});sample('ck-ding',{g:.4,at:.08});}catch(e){}MZRN.save();}});});};
+  T=C.use({p:g.position.clone(),r:2.1,t:'Cartoon bat',use(){if(S().bat)return;S().bat=1;h.visible=false;lootGive({cbat:1});if(T&&T.off)T.off();toast('Cartoon bat',true,3600);try{sample('impact-medium-soft',{g:.5,rate:1.6});sample('ck-ding',{g:.4,at:.08});}catch(e){}MZRN.save();}});});};
 }

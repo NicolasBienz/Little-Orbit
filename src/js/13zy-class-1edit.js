@@ -3,7 +3,7 @@
    Up there: profile.clOn = {to, w, got: {id: n} out of the weapon room, hid: {id: n} weapons and items of the bag that stay at home, b0: {id: n} what of a thing of `got` was in the bag already, hot, sel: the hotbar as it was, cr: Creative (made of nothing)}.
      clasBegin(to, class) puts all that into the one profile at once; clasEnd() turns it back: of what was `got` goes back into the room what's left of it, anything more than that was found and stays in the bag.
      Both are called from CLAS.tick by where he IS, not by how he got there: landing, fainting home, a page closed in the middle (Play always starts at home) all come out right. So nothing is ever in two places, and nothing lost.
-   Without a room or with an empty one he goes with the water shot, as ever; weapons he finds up there fill his empty places (13zy-class-2play). Ammunition: all rounds of the room that fit his guns come along, and those in his bag. */
+   Without a weapon in the room he takes one of his bag (clasSpare), and the finger gun, as ever; weapons he finds up there fill his empty places (13zy-class-2play). Ammunition: all rounds of the room that fit his guns come along, and those in his bag. */
 Object.assign(CLAS,{to:null,sel:'w0',go:null,pend:null,MAX:5,KINDS:6,TO:{sparta:'War Zone',maze:'The Maze'}});
 function clasAt(){return!!state&&(state.visit==='sparta'||state.visit==='maze');}
 function clasOn(){return!!(profile&&profile.clOn)&&clasAt();}
@@ -17,10 +17,12 @@ function clasBack(k){const c=profile.clOn;return!c||c.cr||!c.got[k]?0:Math.max(0
 function clasPool(k){return CREATIVE?clasCap(k):(wrmS()[k]||0)+clasBack(k);}
 /* the class as it can be today */
 function clasReal(C){const w=[0,1,2].map(i=>{const k=C&&C.w[i];return k&&clasWeapon(k)&&C.w.indexOf(k)===i&&clasPool(k)>0?k:null;}),i=[],had=new Set();for(const[k,n]of(C&&C.i)||[]){const m=clasItem(k)&&!had.has(k)?Math.min(n,clasCap(k),clasPool(k)):0;if(m>0&&i.length<CLAS.KINDS){i.push([k,m]);had.add(k);}}return{w,i};}
-function clasBegin(to,C){if(profile.clOn)clasEnd(true);const q=clasReal(C),r=profile.res,s=wrmS(),c={to,w:q.w.slice(),i:q.i.map(a=>a[0]),got:{},hid:{},b0:{},hot:(profile.hot||[]).slice(),sel:profile.hotSel||0};if(CREATIVE)c.cr=1;
-  for(const k in r)if(r[k]>0&&(clasWeapon(k)||clasItem(k))){c.hid[k]=r[k];r[k]=0;}
+/* no weapon in the room at all: one of his bag comes along (what's in his hand, else on the hotbar, else the first), so nobody goes with nothing who has something */
+function clasSpare(){if(CREATIVE||clasOn()||wrmAll().some(k=>clasWeapon(k)&&clasPool(k)>0))return null;const h=profile.hot||[],ok=k=>k&&clasWeapon(k)&&(profile.res[k]||0)>0;return[h[profile.hotSel||0],...h,...INV.map(x=>x[0])].find(ok)||null;}
+function clasBegin(to,C){if(profile.clOn)clasEnd(true);const q=clasReal(C),sp=clasSpare(),r=profile.res,s=wrmS(),c={to,w:q.w.slice(),i:q.i.map(a=>a[0]),got:{},hid:{},b0:{},hot:(profile.hot||[]).slice(),sel:profile.hotSel||0};if(CREATIVE)c.cr=1;if(sp)c.w[0]=q.w[0]=sp;
+  for(const k in r)if(r[k]>0&&k!==sp&&(clasWeapon(k)||clasItem(k))){c.hid[k]=r[k];r[k]=0;}
   const take=(k,n)=>{if(!CREATIVE)n=Math.min(n,s[k]||0);if(!(n>0))return;c.b0[k]=r[k]||0;c.got[k]=n;r[k]=(r[k]||0)+n;if(!CREATIVE&&!((s[k]-=n)>0))delete s[k];};
-  for(const k of q.w)if(k){take(k,clasCap(k));const g=GUN.L[k],a=g&&GUN.AMMO[g.ammo][0];if(a&&!c.got[a]&&!CREATIVE)take(a,Infinity);}
+  for(const k of q.w)if(k){if(k!==sp)take(k,clasCap(k));const g=GUN.L[k],a=g&&GUN.AMMO[g.ammo][0];if(a&&!c.got[a]&&!CREATIVE)take(a,Infinity);}
   for(const[k,n]of q.i)take(k,n);
   profile.clOn=c;profile.hot=[...q.w,null,null,null];profile.hotSel=Math.max(0,q.w.findIndex(Boolean));WRM.v++;hotSig='';saveProfile();try{renderHot();}catch(e){}}
 function clasEnd(quiet){const c=profile.clOn;if(!c)return;const r=profile.res,s=wrmS();let n=0;
@@ -37,7 +39,7 @@ const stats=k=>{let L=[];try{L=craftStat({id:k})||[];}catch(e){}/* how it is mad
 const save=()=>{saveProfile();draw();};
 /* what can be chosen for the place that's picked */
 const choice=()=>wrmAll().filter(k=>(CLAS.sel[0]==='w'?clasWeapon(k):clasItem(k))&&clasPool(k)>0);
-const note=()=>{if(CREATIVE)return'';const free='You go with your water shot.';if(!wrmHas())return`<p class="clN">You have no weapon room yet. ${skillHas('w0')?'Build it at home: B, House. It is free.':'It is the first skill of War Zone (K). After that you build it at home for free.'} ${free}</p>`;if(!wrmAll().some(k=>(clasWeapon(k)||clasItem(k))&&clasPool(k)>0))return`<p class="clN">Your weapon room is empty. Put your weapons in it at home. ${free}</p>`;return'';};
+const note=()=>{if(CREATIVE)return'';const sp=clasSpare(),free=sp?`You go with your ${esc(nameOf(sp).toLowerCase())}.`:'You go with your finger gun.';if(!wrmHas())return`<p class="clN">You have no weapon room yet. ${skillHas('w0')?'Build it at home: B, House. It is free.':'It is the first skill of War Zone (K). After that you build it at home for free.'} ${free}</p>`;const any=f=>wrmAll().some(k=>f(k)&&clasPool(k)>0);if(!any(clasWeapon))return`<p class="clN">${any(clasItem)?'No weapons in your weapon room':'Your weapon room is empty'}. Put your weapons in it at home. ${free}</p>`;return'';};
 const wslot=(C,i)=>{const k=C.w[i],ok=k&&clasPool(k)>0,on=CLAS.sel==='w'+i;return`<div class="clW${on?' on':''}${k&&!ok?' gone':''}"><button class="p" data-s="w${i}" aria-pressed="${on}" aria-label="Weapon ${i+1}: ${k?esc(nameOf(k)):'empty'}"><kbd>${clasKey('c'+(i+1))}</kbd>${k?`<i>${pic(k)}</i><b>${esc(nameOf(k))}</b>`:'<i class="e"></i><b>Empty</b>'}</button>${k?`<div class="st">${ok?stats(k).map(s=>`<span>${s}</span>`).join(''):'<span>Not in the weapon room</span>'}</div><button class="x" data-c="w${i}" aria-label="Take out">✕</button>`:'<div class="st"></div>'}</div>`;};
 const islot=(C,i)=>{const q=C.i[i],on=CLAS.sel==='i'+i;if(!q)return`<div class="clI${on?' on':''}"><button class="p" data-s="i${i}" aria-label="Item ${i+1}: empty"><i class="e"></i></button></div>`;const[k,n]=q,mx=Math.min(clasCap(k),clasPool(k));return`<div class="clI${on?' on':''}${mx?'':' gone'}"><button class="p" data-s="i${i}" title="${esc(nameOf(k))}" aria-label="Item ${i+1}: ${esc(nameOf(k))}"><i>${pic(k)}</i><b>${esc(nameOf(k))}</b></button><div class="n"><button data-m="${i}" aria-label="One less">−</button><em>${Math.min(n,mx)}</em><button data-p="${i}" ${n<mx?'':'disabled'} aria-label="One more">+</button></div></div>`;};
 const draw=()=>{const el=$('clsPan');if(!open())return;const Q=clasL(),C=cur(),L=choice(),kinds=[...new Set(L.map(wrmKind))],sc=el.querySelector('.clP')?.scrollTop||0,used=k=>C.w.includes(k)||C.i.some(q=>q[0]===k),f=document.activeElement&&el.contains(document.activeElement)?Object.entries(document.activeElement.dataset)[0]:null;
