@@ -62,3 +62,13 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - Ground textures get the maximum anisotropic filtering (13e).
 - 13zx-lakes: corals and plants of the home lakes (16 kinds in `LKP_SP`: a row = name, how far drawn, sizes, colours, where it grows, how it moves); made from the lakes themselves, nothing saved; never on lots or placed things. Reeds only in clumps: they must not shut the lake in. In winter lilies, irises and lotus sleep, reeds are straw. Tests tools/lakes. 13zx-fish: the winged fish has no mouth (the user's rule).
 - 12wx lightning can hit you (very rare): `WX.zap=1` in a test makes the next one hit; achievement 'Kachow!'.
+
+## Space (13zy-space, Dec 26)
+
+The user: "Space looks beautiful in the main menu. Make it look like that in game too when its night or when you are traveling in space."
+- One sky, `SPC` (header = manual): the dust drawn once into a texture and the stars, for the menu's film (`skyTick`, 12j2), the nights and the flights. The old points (`STARS`) are gone. `starMat.opacity` / `.visible` draw nothing any more but still say how much of the stars shows: weather and planets take from that number, as before.
+- It lies at the far end of the depth and follows no camera: right in the telescope and in mirrors, never in front of the moon or a planet. `scene.background=null` = no sky (pictures of planets, the map).
+- `SPC.out` (0..1) = flying outside the air: exposure 1.5 as in the film (13e), no far blur (00), the window's bubble clear. `skyUpdate` rests during a flight, so `SPC.tick` hangs on `lightTick`.
+- Play and take-off don't move it: `SPC.off` takes the menu's turn over into the game.
+- Cost, software renderer, 1280x720, night on Provisional Home, looking up, old stars against new sky in turns: high 113.5 → 125.0 ms, low 110.6 → 127.5 ms a frame. Lights unchanged. Texture 19 MB high, 8 medium, 5 low (the menu's alone was 38).
+- Trap: the texture is drawn by real renders, a strip a frame after a change of graphics: a test that skips drawing then (GOTO, NODRAW) leaves black pieces. `SPC.W=0` and 24 drawn frames mend it.

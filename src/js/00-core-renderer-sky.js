@@ -154,7 +154,7 @@ const farBlur=new ShaderPass({uniforms:{tDiffuse:{value:null},tDepth:{value:null
    for(int i=0;i<28;i++){if(float(i)>=uShaftN)break;float t=(float(i)+ign)/uShaftN;vec2 p=vUv+dl*t;if(p.x<0.||p.y<0.||p.x>1.||p.y>1.)continue;float sk=dist(p)>uHazeZ*1.5?1.:0.;acc+=sk*min(lum(pxOk(texture2D(tDiffuse,p).rgb)),3.)*(1.-.5*t);}
    acc/=uShaftN;float fall=exp(-length(dl*vec2(uRes.x/uRes.y,1.))*2.4);c.rgb+=uShaftC*acc*fall*uShaftK;}
   c.a=1.;gl_FragColor=uNoir>.5?noir(c,z):c;gl_FragColor.rgb=pxOk(gl_FragColor.rgb);if(uDbg>.5)gl_FragColor=vec4(vec3(z<260.?aoAt(vUv,z):1.),1.);if(uDbg>1.5)gl_FragColor=vec4(texture2D(tAO,vUv).rgb,1.);if(uDbg>2.5)gl_FragColor=vec4(fract(z*.5),fract(z*.05),z>1e8?1.:0.,1.);if(uDbg>3.5)gl_FragColor=vec4(z/100.,fract(z),texture2D(tDepth,vUv).x>.999?1.:0.,1.);}`});
-farBlur.render=function(r,wb,rb,dt,m){const U=this.uniforms;U.tDepth.value=rb.depthTexture;U.uT.value=(U.uT.value+.37)%100;U.uNear.value=camera.near;U.uFar.value=camera.far;U.uOn.value=(typeof scope!=='undefined'&&scope)?0:1;
+farBlur.render=function(r,wb,rb,dt,m){const U=this.uniforms;U.tDepth.value=rb.depthTexture;U.uT.value=(U.uT.value+.37)%100;U.uNear.value=camera.near;U.uFar.value=camera.far;U.uOn.value=(typeof scope!=='undefined'&&scope)||SPC.out>.5?0:1;
   if(U.uAOOn.value>.5){const w=Math.max(1,rb.width>>1),h=Math.max(1,rb.height>>1);if(!aoRT||aoRT.width!==w||aoRT.height!==h){if(aoRT)aoRT.dispose();aoRT=new THREE.WebGLRenderTarget(w,h,{depthBuffer:false,type:THREE.HalfFloatType});}
     const A=aoMat.uniforms;A.tDepth.value=rb.depthTexture;A.tCol.value=rb.texture;A.uNear.value=camera.near;A.uFar.value=camera.far;A.uInvP.value.copy(U.uInvP.value);A.uTx.value.set(1/rb.width,1/rb.height);A.uR.value=U.uAOR.value;
     r.setRenderTarget(aoRT);r.render(aoQuad,aoCam);U.tAO.value=aoRT.texture;U.uAOTx.value.set(1/w,1/h);}
@@ -182,7 +182,7 @@ const moonTex=(()=>{const c=document.createElement('canvas');c.width=512;c.heigh
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
 const moon=new THREE.Mesh(new THREE.SphereGeometry(1,40,24),new THREE.MeshStandardMaterial({map:moonTex,bumpMap:moonTex,bumpScale:2,roughness:1,metalness:0}));scene.add(moon);
 const sunDir=new V3(1,0,0),moonDir=new V3(0,0,1);
-function skyUpdate(){const S=orbSun(),d=S.length(),m=((orbNow()/MOON_SEC)%1)*Math.PI*2;sunDir.copy(S).divideScalar(d);sunBall.position.copy(S);sunBall.scale.setScalar(SUN_R);if(STARS){STARS.quaternion.copy(orbView());STARS.position.copy(camera.position);}
+function skyUpdate(){const S=orbSun(),d=S.length(),m=((orbNow()/MOON_SEC)%1)*Math.PI*2;sunDir.copy(S).divideScalar(d);sunBall.position.copy(S);sunBall.scale.setScalar(SUN_R);
   /* its glow: wide on the near worlds, still a clear star on the far ones */sunGlow.position.copy(S);sunGlow.scale.setScalar(d*.20+SUN_R*2.6);
   moonDir.set(Math.cos(m),.45*Math.sin(m+.6),Math.sin(m)).normalize();const Rr=Math.max(R,3);
   moon.position.copy(moonDir).multiplyScalar(Rr*3.4);moon.scale.setScalar(Rr*.24);moon.rotation.y=-m;}
