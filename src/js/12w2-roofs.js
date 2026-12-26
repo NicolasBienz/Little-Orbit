@@ -57,7 +57,7 @@ function roofHover(P){if(!P){if(drag?.type!=='roof')hideAll();return;}const i=cl
   setHint(`${q[2]-q[0]+1} × ${q[3]-q[1]+1} tiles · click to build · or drag to choose the size`);}
 function roofBuild(rec0){const L=[rec0,...(hover&&hover.rec===rec0&&hover.more||[])];begin();changed();if(hover?.rec===rec0&&hover.one)for(const k of roofGone(L))delete state.items[k];for(const rec of L){const F=LF.get(rec.lot),f=footRect(rec);while(state.items[itemKeyFor(rec)])rec.uid=(rec.uid||'')+'b';const key=itemKeyFor(rec);
   /* the old flat ceiling tiles under it go */for(const[k,t]of Object.entries(state.floors))if(t.ceil&&t.lot===rec.lot&&(t.l||0)===rec.l-1&&t.i>=f.x0-.1&&t.i<f.x1&&t.j>=f.y0-.1&&t.j<f.y1)delete state.floors[k];
-  state.items[key]=rec;}rebuild();commit();toast('Roof built · Customize (top bar) changes its shape, height, curve and tiles',true);}
+  state.items[key]=rec;}roofOpen([rec0.lot],rec0.l);rebuild();commit();toast('Roof built · Customize (top bar) changes its shape, height, curve and tiles',true);}
 /* picking the Roof tool takes you up above the highest walls, if you're still down among them */
 /* the Roof tool goes up to the storey the roof stands on, and back to where you were as soon as you take something else in hand (a bed bought after the roof belongs downstairs), unless you went to another storey yourself */
 /* "the highest walls" are those of the lot in the middle of the picture, then of the one whose top is under the mouse (roofFollow, from the hover): next to a tall house a small one got its roof up in the air */

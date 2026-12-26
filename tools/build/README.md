@@ -24,3 +24,4 @@ After `use.js`: `r.sh file tools/build/open.js`, then `OPT(['cupboard','desk'],{
 `r.sh file tools/build/small.js`, then `ZPLAY(['campfire/*','xscreen/*'])` says what each style answers; `HIM([...])`, `ODD()`, `LMP()` are pictures. Run a line twice after a reload: the first time some models are still being made.
 Rides at home: `ROFF()` on, off and the ride sold under him; `RSIDE([["bgcarou","swing",70,1.7]])` = him in his seat from the side (degrees, metres). `ZZOUT([["bgcarou",0,2.7],["statue","frog"]])` = the same on open ground, outside a lot (id, style, how far off he stands).
 
+Pulling walls, lots and tiles: after `sh tools/belts/init.sh`, `r.sh file tools/build/pull.js` (every kind of pull, prints what stands where), then `pull2.js` (levels, undo, too little wood or stone, two storeys) and `roofroom.js` (how tall a thing may be under each roof).

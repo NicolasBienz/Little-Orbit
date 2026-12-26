@@ -233,7 +233,7 @@ function updateHover(){if(drag?.type==='pipe')return;
   if(fp||intro)return;
   if(!pointer||drag?.type==='cam'||drag?.type==='pan'||drag?.type==='resize'||drag?.type==='lotmove'||drag?.type==='sofa'||drag?.type==='winsize'||drag?.type==='beltpt')return;
   aim(pointer);
-  if((tool==='look'||tool==='pick')){canvas.style.cursor=tool==='pick'?((selLot&&pickArrow())||pickSofaArrow()?'grab':clickable()?'pointer':wallCursor()):'';hl.visible=marker.visible=foot.visible=false;return;}
+  if((tool==='look'||tool==='pick')){canvas.style.cursor=tool==='pick'?(((selLot||PULL.lv)&&pickArrow())||pickSofaArrow()?'grab':clickable()?'pointer':wallCursor()):'';hl.visible=marker.visible=foot.visible=false;return;}
   canvas.style.cursor='';
   if(tool==='path'){hl.visible=marker.visible=foot.visible=false;return;}/* 12w8 */
   if(tool==='connect'){hl.visible=marker.visible=foot.visible=false;if(fillEdit)return;const L=lotUnder(),edge=L?edgeAt(LF.get(L.lot),L.d):-1,hk='cn'+(L?.lot)+edge+JSON.stringify(fillPick);canvas.style.cursor=L?'pointer':'';if(hk===hoverKey)return;hoverKey=hk;clearGhost();
@@ -436,7 +436,7 @@ function finishDrag(){
   }else if(d.type==='roof'){const h=hover?.rec;if(h){if(hover.bad)toast('You can only build on your own lot');else roofBuild(h);}hoverKey='~';
   }else if(d.type==='floor'){
     const st_=d.ceil?ceilStyle:floorStyle,sx_=d.ceil?'|c':'';const[a,b,c,e]=rect(d),list=[];for(let i=a;i<=c;i++)for(let j=b;j<=e;j++){const key=fk(d.lot,i,j,lvl)+sx_;if(state.floors[key]?.style!==st_)list.push([key,i,j]);}
-    if(list.length&&floorsPay(list,st_)){for(const[key,i,j]of list){if(state.floors[key]?.bp)bpRefund(state.floors[key].bp);const n={lot:d.lot,i,j,l:lvl,style:st_};if(d.ceil)n.ceil=1;floorMark(n);n.bp=bpNew('floors',n);state.floors[key]=n;}houseRedo();toast(`${list.length} ${d.ceil?'ceiling':'floor'} tile${list.length>1?'s':''} built`,true);}
+    if(list.length&&floorsPay(list,st_)){for(const[key,i,j]of list){if(state.floors[key]?.bp)bpRefund(state.floors[key].bp);const n={lot:d.lot,i,j,l:lvl,style:st_};if(d.ceil)n.ceil=1;else if(lvl)n.hd=1;/* laid by hand (12wa8) */floorMark(n);n.bp=bpNew('floors',n);state.floors[key]=n;}houseRedo();toast(`${list.length} ${d.ceil?'ceiling':'floor'} tile${list.length>1?'s':''} built`,true);}
   }
   pending=null;clearGhost();commit();setHint();/* walls, floors and ceilings stay in your hand, so you can keep building with the same one (the user's rule); Esc or a right click puts them away */if(d.type==='wall'||d.type==='floor')hoverKey='~';
 }
@@ -579,7 +579,7 @@ function sizeRow(rec){const SO=SIZE_OPT[rec.type];return(SO?`<label class="szl" 
 /* the size slider (statue, lamps, ceiling lights): it resizes as you drag. The statue goes from an ornament for a table up to
      14 m; lamps only between sizes a real lamp could be (the user's rule: no giant lamps) */
 function sizeWire(sel,rec){hangWire(sel);if(SIZE_OPT[rec.type]&&$('stSz')){const SO=SIZE_OPT[rec.type],sl=$('stSz'),tx=()=>{$('stSzT').textContent=SO.h?`· ${((SO.hBy?SO.hBy(rec):SO.h)*rec.sz).toFixed(2)} m tall`:`· ${Math.round(SO.w*rec.sz*100)} cm across`;};rec.sz=rec.sz||1;tx();sl._tx=()=>{rec=state.items[sel.key]||rec;rec.sz=rec.sz||1;tx();};/* its look changed: its height may too */
-    let on=0;sl.oninput=()=>{rec=state.items[sel.key]||rec;if(!on){on=1;begin();}let v=+sl.value;
+    let on=0;sl.oninput=()=>{rec=state.items[sel.key]||rec;if(!on){on=1;begin();if(rec.lot&&roofOpen([rec.lot],(rec.l||0)+1))houseRedo();}let v=+sl.value;
       /* growing into something else stops at the biggest size that still fits */
       if(!rec.y&&v>rec.sz&&!freeOkSz(sel.key,rec,v)){let lo=rec.sz,hi=v;for(let k=0;k<12;k++){const m=(lo+hi)/2;if(freeOkSz(sel.key,rec,m))lo=m;else hi=m;}v=Math.floor(lo*100)/100;sl.value=v;if(!rec.fullT||Date.now()-rec.fullT>1500){toast(`No room to make it any bigger · ${freeWhy||'something'} is in the way`);}}
       rec.sz=v;tx();if(ITEM_BY[rec.type].wall&&rec.lot){hangSet(rec,hangFit(rec,rec.hy||0));$('hgS')?._sync(true);}removeObj('items',sel.key);addObj('items',sel.key,rec);if(!rec.y)styOnTop(sel.key,rec);};
@@ -626,8 +626,8 @@ const STAT={r:.62,h:1.58};let freeWhy='';   // what stopped it, for the message
 function freeOkSz(key,rec,v){freeWhy='';if(rec.y)return true;/* on a table: its size is capped there (ON_TOP_MAX) */const r=STAT.r*v,top=STAT.h*v;
   if(!rec.lot){const d=new V3(...rec.p).normalize();const rw=styRad(rec)*v;if(!freeOk(d,rw,key)){freeWhy=freeBlocker(d,rw,key)||'a building or the water';return false;}for(const F of LF.values())if(insideLot(F,d,r)){freeWhy='a building';return false;}return true;}
   const F=LF.get(rec.lot);if(!F)return true;const C0=itemC(rec),st=STATUES.has(rec.type);
-  /* the storey above, or the roof: a statue by its real shape (headOk), anything else once it's taller than the room */
-  if(st){if(!headOk(rec,v))return false;}else if(top>WALL_H-.06){const l=rec.l||0,cx=C0[0]*T,cy=C0[1]*T,ci=Math.floor(C0[0]),cj=Math.floor(C0[1]),n=Math.ceil(r/T);for(let i=ci-n;i<=ci+n;i++)for(let j=cj-n;j<=cj+n;j++){
+  /* the storey above, or the roof: things with a size slider by their real shape (headOk), anything else once it's taller than the room */
+  if(st||SIZE_OPT[rec.type]&&ITEM_BY[rec.type]?.sty&&!ITEM_BY[rec.type].ceil){if(!headOk(rec,v))return false;}else if(top>WALL_H-.06){const l=rec.l||0,cx=C0[0]*T,cy=C0[1]*T,ci=Math.floor(C0[0]),cj=Math.floor(C0[1]),n=Math.ceil(r/T);for(let i=ci-n;i<=ci+n;i++)for(let j=cj-n;j<=cj+n;j++){
     const nx=Math.max(i*T,Math.min(cx,(i+1)*T)),ny=Math.max(j*T,Math.min(cy,(j+1)*T));if(Math.hypot(nx-cx,ny-cy)<r&&state.floors[fk(rec.lot,i,j,l+1)]){freeWhy='the ceiling';return false;}}}
   /* walls and the things round it: the small squares it covers at that size (it may reach past the lot's edge) */
   {const fr=lotFits(F,{...rec,sz:v},key,{edge:false});if(!fr.ok){freeWhy=fr.why;return false;}}

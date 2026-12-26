@@ -11,6 +11,7 @@ When a line is done: take it out here, and out of the branch's own file.
 8. Hold a fish in the hand (animation), fish in inventory or storage, one a slot · 9. Chicken statue (done, online) · 10. Chairs at tables: last checks (mouse, first person, diner guests)
 11. The player's diner: last checks · 12. Mining: exams, pay at the top ranks · 13. Mecharis · 14. The Maze · 15. Red Monster: last details · 16. Speed and memory · 17. Newcomer play-throughs
 18. Last check of everything, then copy to `main` (the user said yes on 26 Dec: no need to ask)
+Added on 26 Dec: pulling walls, lots and lowered tiles bigger or smaller (done, 12wa7); no explosion warning in Creative (done); 5 done (12wa8).
 On hold: Bolon careers, War Zone, Atlantis, Inkwell, Corner Store city, Pip, melee weapons and firearms, Beetle, paintings and restyled items, Lumbra.
 
 ## Now (25 Dec, 23:15 UTC): artifact 1798240422-80a1 holds the economy, computers, robots at home, tools and house things made of parts
