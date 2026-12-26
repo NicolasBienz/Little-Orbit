@@ -91,28 +91,10 @@ const blast=(I,at,h,pw,dt)=>{if(I.gg)I.gg.visible=false;const near=cl(1-h/5.5);i
 /* sparks the jet carries away, and small white puffs of the steering jets */
 const sparks=(I,pos,nose,pw,dt)=>{I.sk=(I.sk||0)+dt*22*pw;while(I.sk>1){I.sk--;const s=new V3().randomDirection().multiplyScalar(.7);smk(pos.clone().addScaledVector(nose,-.3).addScaledVector(s,.12),nose.clone().multiplyScalar(-9-Math.random()*7).add(s),{s:.035+Math.random()*.04,g:0,l:.25+Math.random()*.35,c:Math.random()<.6?0xffa040:0xffd890,a:.9,d:.4,spark:1});}};
 const rcs=(I,p,out)=>{for(let i=0;i<5;i++)smk(p.clone().addScaledVector(out,.06*i),out.clone().multiplyScalar(2.4+Math.random()*1.6).add(new V3().randomDirection().multiplyScalar(.35)),{s:.05,g:.5,l:.45+Math.random()*.25,c:0xf4f6ff,a:.34,d:1.5});try{sample('spr-hiss',{g:.10,rate:1.5});}catch(e){}};
-/* ================= the sky of the menu: dust clouds, a band of stars, bright ones ================= */
-const skyMake=()=>{const hi=SET.gfx!=='low',W=hi?3072:1536,H=W/2,rt=new THREE.WebGLRenderTarget(W,H,{depthBuffer:false,type:THREE.HalfFloatType});rt.texture.wrapS=THREE.RepeatWrapping;
-  const bm=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`varying vec2 v;${NOISE}
-    float fb(vec3 p){float s=0.,a=.5;for(int i=0;i<7;i++){s+=a*vn(p);p=p*2.03+vec3(7.1,3.7,1.9);a*=.5;}return s;}
-    void main(){float a=v.x*6.2831853,b=(v.y-.5)*3.1415927;vec3 d=vec3(cos(b)*cos(a),sin(b),cos(b)*sin(a));
-      vec3 w=d*2.3+1.6*vec3(fb(d*2.+4.),fb(d*2.+11.),fb(d*2.+19.));float n=fb(w),m=fb(w*1.9+5.);
-      n=clamp((n-.5)*1.45+.5,0.,1.);m=clamp((m-.5)*1.5+.5,0.,1.);float fi=fb(d*17.+w*2.);n+=.22*(fi-.5);float band=dot(d,normalize(vec3(.35,.86,-.36)));float g=exp(-band*band*7.),lane=smoothstep(.42,.62,fb(d*5.+vec3(3.)));
-      vec3 c=mix(vec3(.004,.007,.020),vec3(.010,.022,.055),n);
-      c+=g*mix(vec3(.030,.035,.085),vec3(.16,.09,.12),smoothstep(.35,.75,m))*(.35+1.5*smoothstep(.35,.8,n))*(1.-.72*lane);
-      c+=vec3(.02,.11,.13)*smoothstep(.52,.80,fb(d*1.7+vec3(21.)))*smoothstep(.40,.75,m)*1.3;
-      c+=vec3(.16,.035,.11)*smoothstep(.54,.82,fb(d*1.5+vec3(41.)))*smoothstep(.38,.72,n)*1.2;
-      gl_FragColor=vec4(c,1.);}`});
-  const sc=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),bm);q.frustumCulled=false;sc.add(q);const o=renderer.getRenderTarget(),tm=renderer.toneMapping;renderer.toneMapping=THREE.NoToneMapping;renderer.setRenderTarget(rt);renderer.render(sc,new THREE.Camera());renderer.setRenderTarget(o);renderer.toneMapping=tm;q.geometry.dispose();bm.dispose();
-  const g=new THREE.Group(),dome=new THREE.Mesh(new THREE.SphereGeometry(900,48,32),new THREE.MeshBasicMaterial({map:rt.texture,side:THREE.BackSide,transparent:true,depthWrite:false,fog:false}));dome.renderOrder=-60;dome.frustumCulled=false;g.add(dome);
-  /* bright stars, each with its own colour, twinkling a little */
-  const N=hi?6200:3200,P=[],BN=new V3(.35,.86,-.36).normalize(),C=[],S=[];let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let i=0;i<N;i++){let z=r()*2-1,a=r()*TAU,k=Math.sqrt(1-z*z);if(i%5){/* most of them in the band */_v.set(k*Math.cos(a),z,k*Math.sin(a));const q=_v.dot(BN);_v.addScaledVector(BN,q*Math.abs(q)*.8-q).normalize();z=_v.y;a=Math.atan2(_v.z,_v.x);k=Math.sqrt(1-z*z);}P.push(k*Math.cos(a)*850,z*850,k*Math.sin(a)*850);const h=r();_c.setHSL(h<.5?.60:h<.8?.10:.03,.55*r(),.80);C.push(_c.r,_c.g,_c.b);S.push(i<420?1.5+5.5*Math.pow(r(),6):.55+.75*r(),r()*TAU);}
-  const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));sg.setAttribute('col',new THREE.Float32BufferAttribute(C,3));sg.setAttribute('dat',new THREE.Float32BufferAttribute(S,2));
-  const smt=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uT:{value:0},uA:{value:1},uK:{value:1}},vertexShader:'attribute vec3 col;attribute vec2 dat;varying vec3 vC;varying float vB;uniform float uT,uK;void main(){float w=.8+.2*sin(uT*(1.5+dat.x*.2)+dat.y);vC=col*w;vB=dat.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);float s=dat.x*3.2*uK;/* one too small for a dot is a faint dot */vC*=min(1.,s*s/9.);gl_PointSize=max(3.,s);}',
-    fragmentShader:'varying vec3 vC;varying float vB;uniform float uA;void main(){vec2 u=gl_PointCoord*2.-1.;float r=length(u),c=pow(max(0.,1.-r),4.)*2.2;/* the brightest have a fine cross */float x=vB>4.?(exp(-abs(u.x)*26.)*max(0.,1.-abs(u.y)*1.1)+exp(-abs(u.y)*26.)*max(0.,1.-abs(u.x)*1.1))*.45:0.;gl_FragColor=vec4(vC*(c+x)*uA,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
-  const st=new THREE.Points(sg,smt);st.frustumCulled=false;st.renderOrder=-59;g.add(st);g.userData={dome,smt,rt,sg};return g;};
-const skyFree=()=>{FILM.lit=0;if(typeof STARS!=='undefined'&&STARS)STARS.visible=true;const g=FILM.sky;if(!g)return;FILM.sky=null;scene.remove(g);const u=g.userData;u.dome.geometry.dispose();u.dome.material.dispose();u.rt.dispose();u.sg.dispose();u.smt.dispose();};
-const skyTick=(I,k)=>{FILM.lit=k;/* the everyday stars are coarser: they wait */if(typeof STARS!=='undefined'&&STARS)STARS.visible=k<.6;if(!FILM.sky){FILM.sky=skyMake();scene.add(FILM.sky);}const g=FILM.sky,u=g.userData;g.position.copy(camera.position);g.visible=k>.004;u.dome.material.opacity=k;u.smt.uniforms.uA.value=k;u.smt.uniforms.uT.value=I.t%900;u.smt.uniforms.uK.value=renderer.getPixelRatio()*innerHeight/900;};
+/* ================= the sky of the menu: SPC (13zy-space), the same that hangs over the nights and the flights ================= */
+FILM.NOISE=NOISE;
+const skyFree=()=>{FILM.lit=0;SPC.film=0;FILM.sky=null;};
+const skyTick=(I,k)=>{SPC.now();FILM.lit=SPC.film=k;FILM.sky=SPC.g;};
 /* ================= your planets, all round ================= */
 /* evenly round the rocket: each has its own direction (az from the way it flies, el up or down), its own distance; they go round very slowly */
 const EL=[.16,-.13,.26,-.03,-.24,.09,.31,-.17,.03,-.29],DI=[96,150,118,190,84,140,104,170,126,92],SZ=[1,1.5,.85,2.1,.8,1.3,1.1,1.7,1,.9];
