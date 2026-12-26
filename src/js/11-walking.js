@@ -83,7 +83,8 @@ function fpCross(p0,p1,y){if(fillCross(p0,p1,y))return true;for(const[id,F]of LF
 const HULL_NO=new Set(['pdirt','prock','pbrick','xhwy','xhwyramp','rkpark','cpark','ssafe','gtele','grunes','cspring','xledarch','flowers','wplant','stick','pebble','ctower','clight','cspot','fwpipe','fwline']),   /* walked on or through */
   HULL_R={wreck:.6,pine:.26,apple:.24,banana:.2,cocoa:.22,cow:.52,bull:.58,turkey:.38,beehive:.42,ntree:.16,palm:.28,wheat:.45,sunflower:.45,carrot:.4,corn:.45,pumpkin:.5,potato:.45,strawberry:.45,tomato:.45,pepper:.45,lettuce:.45,onion:.4,cboard:.33};   /* only the trunk, the thick of the crop, the post: metres round the middle */
 const HULL_D=[...Array(16)].map((_,i)=>[Math.cos(i*Math.PI/8),Math.sin(i*Math.PI/8)]);var HULLS=new Map();
-function itemHull(o,it){let n=0;o.traverse(m=>{if(m.isMesh)n++;});const U=o.userData,sig=[it.type,it.len||0,it.off||0,it.sz||1,it.pk||0,it.bw||0,it.bl||0,it.lot?1:0,n,styKey(it),U.hk||''].join('|');if(U.hull&&U.hullSig===sig)return U.hull;U.hullSig=sig;let H=HULLS.get(sig);
+function hullKey(o,it){let n=0;o.traverse(m=>{if(m.isMesh)n++;});return[it.type,it.len||0,it.off||0,it.sz||1,it.pk||0,it.bw||0,it.bl||0,it.lot?1:0,n,styKey(it),o.userData.hk||''].join('|');}
+function itemHull(o,it){const U=o.userData,sig=hullKey(o,it);if(U.hull&&U.hullSig===sig)return U.hull;U.hullSig=sig;let H=HULLS.get(sig);
   if(!H){o.updateMatrixWorld(true);const inv=o.matrixWorld.clone().invert(),s=new Float64Array(16).fill(-1e9),M=new THREE.Matrix4(),I=new THREE.Matrix4(),v=new V3();let any=false;
     const solid=m=>{const x=Array.isArray(m)?m[0]:m;return x&&x.visible!==false&&x.colorWrite!==false&&x.blending!==THREE.AdditiveBlending&&!(x.transparent&&x.opacity<.35)&&!(x.side===THREE.BackSide)&&!(x.isShaderMaterial&&x.uniforms&&x.uniforms.uW);};
     /* triangle by triangle, cut off at ankle and head height: a tall flat side counts even when all its corners are above or below that */
@@ -105,7 +106,7 @@ function fpBlocked(d,y=-1e9){
   const O=itemsNear('out',isOut,250);for(let n=0;n<O.k.length;n++){const ik=O.k[n],it=O.r[n];if(it.lot||it.bp)continue;if(MW.on&&(it.y!=null?Math.abs(it.y-y)>3:MW.inT&&y<-6))continue;/* above or below you, in the mine */
     /* things in the open block by their real outline too (12 m round them is as far as it's worth looking) */
     /* how high it is comes last: that asks for the ground under it */if(Math.abs(it.p[0]*d.x+it.p[1]*d.y+it.p[2]*d.z)<.2)continue;const dx=it.p[0]-d.x,dy=it.p[1]-d.y,dz=it.p[2]-d.z,dd=Math.sqrt(dx*dx+dy*dy+dz*dz)*R;if(dd>4.5+(it.sz>2?it.sz:0)+(it.len||0)+Math.abs(it.off||0)||ik===fp?.sit?.key||state.items[ik]!==it||y>=itemTop(it)-.3)continue;
-    const oo=objs.items.get(ik),ot=y>-1e8&&oo&&frnHome()?y-(oo.position.length()-R):0;let ip=null;if(ot>.3)ip=frnPen(oo,it,d.clone().multiplyScalar(R+y));if(ip==null)ip=itemPen(ik,d.clone().multiplyScalar(R+(y>-1e8?y:groundH(d))+.3));if(ip>pen)pen=ip;}
+    const oo=objs.items.get(ik),ot=y>-1e8&&oo&&frnHome()?y-(oo.position.length()-R):0;let ip=null;if(ot>.19)ip=frnPen(oo,it,d.clone().multiplyScalar(R+y));if(ip==null)ip=itemPen(ik,d.clone().multiplyScalar(R+(y>-1e8?y:groundH(d))+.3));if(ip>pen)pen=ip;}
   if(pen>0)return pen;
   for(const[id,F]of LF){if(d.dot(F.c)<=.2)continue;const L=y<-1e8?lotLocal(F,d):lotAt(F,d,y);if(!L||Math.abs(L.X)>F.w*T/2+1||Math.abs(L.Z)>F.h*T/2+1)continue;const gi=L.X/T+F.w/2,gj=L.Z/T+F.h/2;
     /* storey measured from this lot's own floor (lots are sunk, so the planet's ground level means nothing here) */
@@ -114,7 +115,7 @@ function fpBlocked(d,y=-1e9){
     for(const[k,w]of Object.entries(state.walls)){if(w.lot!==id||w.bp||!hit(LY(w.lot,w.l),wallTop(w)))continue;const[ax,off]=wallLocal(w,gi,gj),t=Math.max(0,Math.min(1,ax));
       const dist=Math.hypot((ax-t)*wallLen(w),off)*T;if(dist>.32)continue;if(doorGap(k,ax,T*wallLen(w),.02))continue;return .33-dist;}
     {const sp=stairPen(F,id,gi,gj,ry);if(sp>0)return sp;}if(F.hs){const q=lvPen(F,gi,gj,ry);if(q>0)return q;}
-    const I=itemsNear('lot '+id,q=>q.lot===id,250);for(let n=0;n<I.k.length;n++){const ik=I.k[n],it=I.r[n];if(it.lot!==id||ik===fp?.sit?.key||it.bp||ITEM_BY[it.type]?.stairs)continue;const ib=LY(it.lot,it.l);if(!hit(ib,ib+3.3))continue;/* above the floor its real shape counts (13zy-stand-on) */const up=ry-ib>.3;if(!up&&!hit(ib,ib+1.5))continue;{const c=itemC(it);if(Math.hypot(gi-c[0],gj-c[1])*T>2.2+(it.sz>2?it.sz:0)+(it.len||0)*1.2+Math.abs(it.off||0)*1.2||state.items[ik]!==it)continue;if(it.hy>0&&(up||hangBox(it).y0+it.hy>1.62))continue;/* hung over your head */}let ip=null;if(up){const oo=objs.items.get(ik);if(oo)ip=frnPen(oo,it,lp(F,gi,gj,ry));if(ip==null&&!hit(ib,ib+1.5))continue;}if(ip==null)ip=itemPen(ik,lp(F,gi,gj,ib+.3));if(ip>0)return ip;}}
+    const I=itemsNear('lot '+id,q=>q.lot===id,250);for(let n=0;n<I.k.length;n++){const ik=I.k[n],it=I.r[n];if(it.lot!==id||ik===fp?.sit?.key||it.bp||ITEM_BY[it.type]?.stairs)continue;const ib=LY(it.lot,it.l);/* above the floor its real shape counts (13zy-stand-on) */const up=ry-ib>.19;if(up?ry<ib-1.7||ry>ib+13:!hit(ib,ib+1.5))continue;const oo=up?objs.items.get(ik):null;{const c=itemC(it);if(Math.hypot(gi-c[0],gj-c[1])*T>Math.max(2.2+(it.sz>2?it.sz:0)+(it.len||0)*1.2+Math.abs(it.off||0)*1.2,oo?.userData.frn?.r||0)||state.items[ik]!==it)continue;if(up?ITEM_BY[it.type]?.wall||ITEM_BY[it.type]?.ceil:it.hy>0&&hangBox(it).y0+it.hy>1.62)continue;/* hung over your head */}let ip=null;if(up){if(oo)ip=frnPen(oo,it,lp(F,gi,gj,ry));if(ip==null&&!hit(ib,ib+1.5))continue;}if(ip==null)ip=itemPen(ik,lp(F,gi,gj,ib+.3));if(ip>0)return ip;}}
   return 0;}
 /* slide along the planet by a tangent vector (metres), unless that pushes you deeper into something */
 function fpNudge(v){const L=v.length();if(L<1e-6)return;const ax=new V3().crossVectors(fp.p,v).normalize(),q=new THREE.Quaternion().setFromAxisAngle(ax,L/R),np=fp.p.clone().applyQuaternion(q).normalize();
@@ -137,7 +138,7 @@ function fpStep(dt,fw,st){if(fp.wr||NEED.trip)return;if(fp.sit){if((fw||st)&&!((
      length that runs that way (cos of the turn): look past it and you slip round it, look straight at it and you stop */
   if(fpSlide(mv,right,tryMove)){fp.wedge=0;return;}
   if(tryMove(fp.f.clone().multiplyScalar(mv.dot(fp.f)))||tryMove(right.clone().multiplyScalar(mv.dot(right)))){fp.wedge=0;return;}
-  fp.wedge=(fp.wedge||0)+dt;if(fp.wedge>.4){fp.wedge=0;fpUnwedge(mv);}}
+  fp.wedge=(fp.wedge||0)+dt;if(fp.wedge>.4){fp.wedge=0;frnHop(mv)||fpUnwedge(mv);}}
 /* in a gap between two things that's no wider than he is, nothing works any more, not even back the way he came: then he squeezes out to the nearest spot with room round it, rather the way he wants to go, never through a wall. Only when every way is shut (standing in front of a wall isn't that) */
 function fpUnwedge(mv){const at=(p,v)=>p.clone().applyAxisAngle(new V3().crossVectors(p,v).normalize(),v.length()/R).normalize(),dir=(a,l)=>mv.clone().applyAxisAngle(fp.p,a).setLength(l);
   if(fp.y<-.2||fp.swim)return false;for(let i=0;i<16;i++)if(!fpBlocked(at(fp.p,dir(i*.3927,.10)),fp.y))return false;
