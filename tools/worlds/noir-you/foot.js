@@ -1,9 +1,9 @@
 /* A visitor on his own feet: walks with the keys (W, Shift) and the mouse (fpLook), right clicks on what he looks at (fpInteract), clicks answers and buttons on the page. Nothing is called behind the game's back.
    Load go.js and playcase.js (ANS, BYE, SAYS, INRGL) first.
    FGO(point or ()=>point, {pl: place id if it's in a room, r: how near, secs}) → {ok, secs, m, why}     FTALK(id) walks to somebody and right clicks on him → true once the conversation is open
-   FUSE(spot) the same for a thing (a row of INR.sp)     FCASE(C) a whole case, nearest errand first     FLOG = what went wrong, with where */
+   FGUSE(spot) the same for a thing (a row of INR.sp)     FCASE(C) a whole case, nearest errand first     FLOG = what went wrong, with where */
 (()=>{window.FLOG=[];const ev=(t,c)=>(document.activeElement||document.body).dispatchEvent(new KeyboardEvent(t,{code:c,key:c.replace('Key','').toLowerCase(),bubbles:true,cancelable:true})),held=new Set(),hold=L=>{for(const c of[...held])if(!L.includes(c)){ev('keyup',c);held.delete(c);}for(const c of L)if(!held.has(c)){ev('keydown',c);held.add(c);}};
-const me=()=>fp.p.clone().multiplyScalar(R+(fp.y||0)),st=(n=1,dt=.05)=>{const r=renderer.render;renderer.render=()=>{};try{STEP(n,dt);}finally{renderer.render=r;}};window.FST=st;
+const me=()=>fp.p.clone().multiplyScalar(R+(fp.y||0)),st=(n=1,dt=.05)=>{const r=renderer.render;renderer.render=()=>{};try{STEP(n,dt);}finally{renderer.render=r;}};window.FGST=st;
 const turnTo=(p,pitch=1)=>{const e=me().addScaledVector(fp.p,pitch?1.55:0),v=p.clone().sub(e),f=v.clone().addScaledVector(fp.p,-v.dot(fp.p));if(f.lengthSq()<1e-6)return 0;f.normalize();const a=Math.atan2(new V3().crossVectors(fp.f,f).dot(fp.p),fp.f.dot(f)),k=.0025*SET.sens/100;let py=0;if(pitch){const w=Math.asin(v.normalize().dot(fp.p));py=-(w-fp.pitch)/k;}fpLook(-Math.max(-.6,Math.min(.6,a))/k,py);return Math.abs(a);};window.FTURN=turnTo;
 window.FGO=(to,o={})=>{const G=typeof to==='function'?to:()=>to,rr=o.r??1.7,dt=.05;let t=0,m=0,W=null,wt=0,i=0,sk=0,sn=0,lp=me(),bst=1e9;const T0=G();if(!T0)return{ok:false,why:'nobody there'};
  while(t<(o.secs||150)){const T=G();if(!T){hold([]);return{ok:false,why:'gone on the way',secs:t};}const p=me(),d=p.distanceTo(T),near=d<rr&&Math.abs(p.length()-T.length())<1.5;if(near){hold([]);st(2);return{ok:true,secs:+t.toFixed(0),m:Math.round(m),stuck:sn};}
@@ -14,6 +14,6 @@ window.FGO=(to,o={})=>{const G=typeof to==='function'?to:()=>to,rr=o.r??1.7,dt=.
  hold([]);return{ok:false,why:'too long, still '+me().distanceTo(G()).toFixed(1)+' m',secs:t};};
 /* looks at it until the game says that's what he'd use, then the right button */
 const use=(p,is,n)=>{for(let k=0;k<30;k++){turnTo(p());st(1);if(INR.now&&is(INR.now)){fpInteract('key');if(dlg||mousePanel()||INR.lens.M())return true;st(2);return true;}if(k===12){hold(['KeyW']);st(3);hold([]);}}FLOG.push('cannot get at '+n+' sees '+(INR.now?INR.now.who||INR.now.n:'nothing')+' tip '+($('bpTip')?.innerText||'')+' '+me().distanceTo(p()).toFixed(1)+' m');return false;};
-window.FTALK=id=>{const P=()=>INR.who(id)?.p;for(let k=0;k<3;k++){if(!P()){let t=0;while(!P()&&t++<200)st(2);if(!P()){FLOG.push(id+' is nowhere');return false;}}const r=FGO(P,{r:1.9,n:id,live:1});FT.t+=r.secs||0;FT.m+=r.m||0;if(!r.ok){FLOG.push('to '+id+': '+r.why);if(dlg)BYE();continue;}if(use(()=>P().addScaledVector(P().normalize(),1.1),o=>o.who===id||o.who&&INR.fid(o.who)===id,id)&&dlg)return true;}return false;};
-window.FUSE=s=>{const r=FGO(()=>s.p(),{r:(s.r||2.4)-.6,n:s.n});FT.t+=r.secs||0;FT.m+=r.m||0;if(!r.ok)FLOG.push('to '+s.n+': '+r.why);return use(()=>s.p(),o=>o===s||o.n===s.n,s.n);};
-window.FT={t:0,m:0};return'FGO FTALK FUSE';})()
+window.FTALK=id=>{const P=()=>INR.who(id)?.p;for(let k=0;k<3;k++){if(!P()){let t=0;while(!P()&&t++<200)st(2);if(!P()){FLOG.push(id+' is nowhere');return false;}}const r=FGO(P,{r:1.9,n:id,live:1});FGT.t+=r.secs||0;FGT.m+=r.m||0;if(!r.ok){FLOG.push('to '+id+': '+r.why);if(dlg)BYE();continue;}if(use(()=>P().addScaledVector(P().normalize(),1.1),o=>o.who===id||o.who&&INR.fid(o.who)===id,id)&&dlg)return true;}return false;};
+window.FGUSE=s=>{const r=FGO(()=>s.p(),{r:(s.r||2.4)-.6,n:s.n});FGT.t+=r.secs||0;FGT.m+=r.m||0;if(!r.ok)FLOG.push('to '+s.n+': '+r.why);return use(()=>s.p(),o=>o===s||o.n===s.n,s.n);};
+window.FGT={t:0,m:0};return'FGO FTALK FGUSE';})()
