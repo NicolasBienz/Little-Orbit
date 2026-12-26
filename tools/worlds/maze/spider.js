@@ -1,9 +1,9 @@
 /* The mimics on their spider legs (13h10b), in a test browser on the Maze (tools/worlds/go.js, GOTO('maze')):
    MIMP(kind,k)          a place: 'corridor' | 'dead' | 'room' (3x3 cells) | 'corner' → {p,f,q}: the chest there, looking along f, you 3 m in front (q). In the Depths the same words mean the floor you're on
    MIMK({big,gold,at,lv,awake})    → window.MIMO there, you in front of it; MIMT(n,dt,f) runs the game and MIMO n steps (f(i) before each)
-   MIMS([[time…]…],o)    a contact sheet (a data URL for tools/items/pic.sh): the times since now in seconds; o {ang,dist,h,th,fov,w,h2,cols,eye:1 = what you see,f(i) every step}
+   MIMS([times],o)         a contact sheet (a data URL for tools/items/pic.sh): the times since now in seconds; o {ang,dist,h,th,fov,w,h2,cols,eye:1 = what you see,f(i) every step}
    MIMF({gun,dps,secs,big,gold,at,dodge}) a fight by script: blows as the game deals them (meleeHit's rules) → {won, secs, hits, taken, buckled, moves}
-   MIMC(at,secs)         does anything stick into a wall or the ceiling while it chases you round? {feet, knees, box: share of the frames, slid: metres a planted claw moved, ms} */
+   MIMC({at,secs,k,big,gold}) does anything stick into a wall or the ceiling while it chases you round? {feet, knees, box: share of the frames, slid: metres a planted claw moved, ms} */
 (()=>{const V=THREE.Vector3,PI=Math.PI;window.VWME=0;
 const up=d=>d.clone().normalize(),at=(d,y=0)=>d.clone().multiplyScalar(R+y),off=(d,v,m)=>d.clone().addScaledVector(v,m/R).normalize();
 window.MIMP=(kind='corridor',k=0)=>{const G=mzGrid(),D=MZRD.on,ok=c=>D?MZRD.F.cells.has(c):!MZRMcell(state,c)&&!mzNoGo(c),op=(c,s)=>MZ.open.has(mzEdge(c,G.nb[c*4+s])),dir=(c,s)=>{const a=mzCellDir(c).clone(),v=mzCellDir(G.nb[c*4+s]).clone().sub(a);return v.addScaledVector(a,-v.dot(a)).normalize();},L=[];
