@@ -44,11 +44,11 @@ def plot(n):
     at(f"PW.W.mecharis.spots[{d}].at().clone().normalize()",'buy|plot',2.4);wait(1);return ev(f'mcfS().own.includes({n})')
 # ---- the steps: [rank, credits, {in the bag}, what, how]
 def s_second():
-    build();put('Works','Smelter',13.5,17.5);belt((10.5,18.4),(13.5,17.5));put('Machines on belts','Storage box',15.5,17.5);belt((13.5,17.5),(15.5,17.5));build(False);STORED.add('ibar')
+    build();put('Works','Smelter',13.5,17.5);belt((10.5,18.4),(13.5,17.5));put('In & out','Storage box',15.5,17.5);belt((13.5,17.5),(15.5,17.5));build(False);STORED.add('ibar')
 def s_press():
-    build();put('Works','Press',13.5,21.9);put('Machines on belts','Storage box',15.5,21.9);belt((13.5,21.9),(15.5,21.9));build(False);MADE.add('plate');STORED.add('plate')
+    build();put('Works','Press',13.5,21.9);put('In & out','Storage box',15.5,21.9);belt((13.5,21.9),(15.5,21.9));build(False);MADE.add('plate');STORED.add('plate')
 def s_copper():
-    ore('copper',8.5,17.5);build();put('Works','Smelter',8.5,19.5);belt((8.5,17.5),(8.5,19.5));put('Works','Press',8.5,21.2);belt((8.5,19.5),(8.5,21.2));put('Machines on belts','Sell box',8.5,23.17);belt((8.5,21.2),(8.5,23.1));build(False);recipe(8.5,21.2,'wire');MADE.add('wire')
+    ore('copper',8.5,17.5);build();put('Works','Smelter',8.5,19.5);belt((8.5,17.5),(8.5,19.5));put('Works','Press',8.5,21.2);belt((8.5,19.5),(8.5,21.2));put('In & out','Sell box',8.5,23.17);belt((8.5,21.2),(8.5,23.1));build(False);recipe(8.5,21.2,'wire');MADE.add('wire')
 def s_coal():
     ore('coal',10.5,16.5);build();put('Power','Steam engine',12.17,16.5);belt((10.5,16.5),(12.17,16.5));build(False)
 def s_bolts():
@@ -83,24 +83,24 @@ def cell(kind,rid,need,g):
     build()
     if not put('Works',name,i,j):fails+=1;return
     P=[(i-1.333,j+d) for d in {1:(0,),2:(-.333,.333),3:(-.333,0,.333),4:(-.333,0,.333)}[len(L)]]+([(i,j-1)] if len(L)==4 else [])
-    for(x,y) in P:put('Machines on belts','Loader',x,y)
+    for(x,y) in P:put('In & out','Loader',x,y)
     for(x,y) in P:belt((x,y),(i,y) if y>j-.9 else (i,j-.4))
-    put('Machines on belts','Storage box',i+1.667,j);belt((i,j),(i+1.667,j))
+    put('In & out','Storage box',i+1.667,j);belt((i,j),(i+1.667,j))
     for q,(x,y) in zip(L,P):loader(x,y,q)
     if ev(f"facRec('{kind}',([...FAC.nodes.values()].filter(N=>N.kind==='{kind}').sort((a,b)=>Math.hypot(itemC(a.rec)[0]-{i},itemC(a.rec)[1]-{j})-Math.hypot(itemC(b.rec)[0]-{i},itemC(b.rec)[1]-{j}))[0]||{{rec:{{}}}}).rec).id")!=rid:recipe(i,j,rid)
     CELLS.append((g,i,j));STORED.add(g);MADE.add(g);note(f'cell {g} ({(T-t0):.0f} s to build)')
 def power():
-    i,j=SLOTS.pop(0);build();put('Power','Steam engine',i,j);put('Machines on belts','Loader',i-1.333,j);belt((i-1.333,j),(i,j));loader(i-1.333,j,'coal');note('a Steam engine more')
+    i,j=SLOTS.pop(0);build();put('Power','Steam engine',i,j);put('In & out','Loader',i-1.333,j);belt((i-1.333,j),(i,j));loader(i-1.333,j,'coal');note('a Steam engine more')
 def raw(g):
     """an ore into the bag"""
     i,j=SLOTS.pop(0)
     if not ore(g,i-1,j):SLOTS.insert(0,(i,j));note('no '+g+' to be had');RAW.add(g);return
-    build();put('Machines on belts','Storage box',i+1,j);belt((i-1,j),(i+1,j));build(False);RAW.add(g);STORED.add(g)
+    build();put('In & out','Storage box',i+1,j);belt((i-1,j),(i+1,j));build(False);RAW.add(g);STORED.add(g)
 def outlet(g):
     i,j=SLOTS[0];SOUT.append(g);k=len(SOUT)-1
     if k%6==0:OUTS.append(SLOTS.pop(0))
     i,j=OUTS[-1];x=i-1.333+(k%2)*2;y=j+((k%6)//2-1)*.667
-    build();put('Machines on belts','Loader',x,y);put('Machines on belts','Sell box',x+1,y);belt((x,y),(x+1,y));loader(x,y,g,100);SOLD.add(g);note('sells '+g)
+    build();put('In & out','Loader',x,y);put('In & out','Sell box',x+1,y);belt((x,y),(x+1,y));loader(x,y,g,100);SOLD.add(g);note('sells '+g)
 SOUT=[];OUTS=[];MORE={}
 def grow():
     """what a sensible player builds next, when there's money for it; None = nothing now"""
@@ -152,7 +152,7 @@ def begin():
     walk('mcfPlotD(7)',4,flat=1);build();put('Works','Intake',10.5,18.5);build(False)
     at("mcfDir(MCFD[Object.keys(mcfS().ex)[0]])",'belt',3.4);at(mach(10.5,18.5),'ends here',2.4)
     build();put('Power','Mainspring motor',10.5,22.2);SPR.append((10.5,22.2));build(False);at(mach(10.5,22.2),'wind',2.2)
-    build();put('Works','Smelter',13.5,20.5);belt((10.5,18.4),(13.5,20.4));put('Machines on belts','Sell box',13.5,23.17);belt((13.5,20.4),(13.5,23.1));build(False);shot('line');MADE.add('ibar');note('first line stands')
+    build();put('Works','Smelter',13.5,20.5);belt((10.5,18.4),(13.5,20.4));put('In & out','Sell box',13.5,23.17);belt((13.5,20.4),(13.5,23.1));build(False);shot('line');MADE.add('ibar');note('first line stands')
 def main():
     wait(3)
     if not SAVE:begin()

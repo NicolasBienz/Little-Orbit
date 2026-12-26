@@ -24,7 +24,7 @@ On hold: Bolon careers, War Zone, Atlantis, Inkwell, Corner Store city, Pip, mel
 Not checked yet, first in line:
 - Economy: not measured yet: the Maze at high ranks, Lumbra after its story, the city, a whole business over hours (tools/economy/PLAN.md). Older saves than d6bd462 and a Creative save.
 - Parts as payment: blueprint ok (structure.py blueparts); left: Creative. Robots: big machines ok; copying a lot can't copy one (nothing about them is in the thing); left: a real flight home. Friends don't see a car's add-ons. Tools: sounds, real mouse, avatars; both drill upgrades give 36 %. (Elevator and reactor: ok in bm.py; the elevator was BAD only while its model was still being made. bm.py needs parts in the bag.)
-- Belts: all.sh right everywhere (25 Dec), turned belts in blueprints too (t29); left: compact panel.
+- Belts: all.sh right everywhere (25 Dec), turned belts in blueprints too (t29); compact panel right (26 Dec).
 
 ## Running now
 (26 Dec, 02:40 UTC; the user asked for five agents, one session each, branch claude/items-<name>, report in tools/lead/open/<name>.md)
