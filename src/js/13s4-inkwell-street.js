@@ -153,3 +153,6 @@ const s0=fpStep;fpStep=function(dt,fw,st){const q=BOL.ride;if(q&&q.ink){if((fw||
 const f0=fpInteract;fpInteract=function(how){if(IKW.on&&how!=='click'&&!dlg&&!(!BOL.ride&&npcAt(3))&&inkUse())return;return f0(how);};
 const u0=updateBpTip0;updateBpTip0=function(el){const q=IKW.on&&!(!BOL.ride&&npcAt(3))?inkReach():null;if(q){el.innerHTML=`<b>${q.t}</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${q.s}</span></div>`;el.classList.add('on');return;}return u0(el);};}
 var _inkB2=new THREE.Vector3();
+/* no lot across a street, on the square or into a house: people and cars would go through its walls. One that already stands there (from before) can still be changed */
+{const w0=lotWhy,town=rec=>{const F=prepLot(rec),nx=Math.ceil(F.w*T/.6),nz=Math.ceil(F.h*T/.6);let why='';for(let a=0;a<=nx&&!why;a++)for(let b=0;b<=nz;b++){const d=lp(F,F.w*a/nx,F.h*b/nz,0).normalize(),q=inkRoad(d.x,d.y,d.z),[x,z]=inkXZ(d);if(q.e<1.3||Math.hypot(x,z)<14)return'The street is in the way';if(bkPen(d,groundH(d),atlNear(_ib.copy(d).multiplyScalar(INK_R),8,IKW.ST))>0)return'The town is in the way';}return why;};
+lotWhy=function(rec,skip){const y=w0(rec,skip);if(y||!IKW.on||!IKW.done)return y;const t=town(rec);if(t&&skip&&state.lots[skip]&&town(state.lots[skip]))return'';return t;};}
