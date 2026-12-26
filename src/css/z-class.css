@@ -50,3 +50,4 @@ body:has(#wrPan:not([hidden])) #bpTip{display:none}
 #clWh span b{position:absolute;right:-5px;bottom:-5px;min-width:24px;padding:3px 5px;box-sizing:border-box;text-align:center;border-radius:99px;border:2.5px solid #14112b;background:#fff;color:#14112b;font:700 14px/1 Fredoka,system-ui}
 #clWh em{position:absolute;inset:32%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;font:600 18px/1.15 Fredoka,system-ui;color:#fff}#clWh em b{color:#ffd24a;font-size:24px}
 @media (prefers-reduced-motion:reduce){#clWh>div{animation:none}#clWh span{transition:none}}
+#hotbar.cls .hs[data-i="3"] i{left:50%;top:-11px;transform:translateX(-50%);padding:3px 6px;border-radius:7px;background:#14112b;color:#fff;font-size:10px}

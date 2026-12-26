@@ -44,7 +44,7 @@ for(const T of['pointerdown','mousedown','pointerup','mouseup','click','auxclick
 let wt=0,wa=0;addEventListener('wheel',e=>{if(CLKY.cap){stop(e);const d=e.deltaY||e.deltaX;if(d)take(d>0?'WheelDown':'WheelUp');return;}if(!clasPlay()||e.ctrlKey||GUN.scoped)return;const d=e.deltaY||e.deltaX;if(!d)return;stop(e);
  /* a touchpad sends many small ones: one step for each good bit */const t=performance.now();if(t-wt>200)wa=0;wt=t;wa+=e.deltaMode?d*40:d;if(Math.abs(wa)<40)return;wa=0;down(d>0?'WheelDown':'WheelUp');},{capture:true,passive:false});
 /* a panel, a scene, a faint or the flight home shuts the wheel */
-const u0=spearUpdate;spearUpdate=function(dt){if(CLKY.wh&&(!clasPlay()||VIT.down))closeW(false);return u0(dt);};
+let ck=0;const u0=spearUpdate;spearUpdate=function(dt){if(CLKY.wh&&(!clasPlay()||VIT.down))closeW(false);/* the last one used up, a weapon found, one thrown away and picked up again */if((ck-=dt)<0){ck=.3;if(clasOn()&&!VIT.use&&hotSync()){hotSig='';renderHot();}}return u0(dt);};
 /* ================= Esc, Controls: a section of its own ================= */
 const LOCK=new Set(['Escape','MetaLeft','MetaRight','AltLeft','AltRight','ContextMenu','F5','F11','F12','Mouse0','Mouse2']);
 const set=(id,c)=>{SET.ckeys=SET.ckeys||{};if(c===CLKY.A.find(a=>a[0]===id)[2])delete SET.ckeys[id];else SET.ckeys[id]=c;};
