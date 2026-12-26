@@ -8,7 +8,7 @@ When a line is done: take it out here, and out of the branch's own file.
 ## The user's order (26 Dec, 01:55 UTC): only these; everything else is ON HOLD until the user says so
 Done and online: Customize, Sparta film, belts and parts, arms' colour, roof limits, lake plants, flying fish, fish in hand, chicken, chairs at tables, the diner, mining, Mecharis, the Maze, Red Monster, pulling walls and lots, weapon classes and weapon room, space in game, rocket hull, market prices x10 (`SHP_X`).
 Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with every planet kept, flights 1.5 to 14 ms a frame), newcomer play-throughs, last check, copy to `main` (the user said yes on 26 Dec: no need to ask).
-On hold: Bolon careers, War Zone, Atlantis, Inkwell, Corner Store city, Pip, melee weapons and firearms, Beetle, paintings and restyled items, Lumbra.
+26 Dec, 19:12 UTC: the user took everything off hold: restaurant first, then all the rest (War Zone, Inkwell, weapons, then Bolon, Atlantis, city, Pip, Beetle, paintings, Lumbra; new planets last).
 
 ## Small things nobody has looked at yet (parts, tools, robots)
 - Economy: the Maze at high ranks, Lumbra after its story, the city, a whole business over hours (tools/economy/PLAN.md); saves older than d6bd462.
@@ -16,7 +16,7 @@ On hold: Bolon careers, War Zone, Atlantis, Inkwell, Corner Store city, Pip, mel
 - `tools/worlds/boards.js`: BOARDS(1) tries every contract of every planet at every rank (52,720 orders, no fault).
 
 ## Running now
-Nobody but the lead.
+Helpers on wip-rest (restaurant: upstairs, guests of other planets, phone), wip-war, wip-cab (Inkwell), wip-guns (prices, rare weapons, small faults).
 
 - **Done and online (25 Dec, 15:13 UTC): belts, fabricators, advanced parts** (lead). Word for word:
   "I want conveyor belts to be more polished. it will be one of the most important features in the game. Make sure conveyor belts can connect like in satisfactory, change the angle at which they turn,, etc. make the fabricators bigger, to take up more space, and make them a little more realistic, with pistons that have animations to make it seem more real and detailed.
