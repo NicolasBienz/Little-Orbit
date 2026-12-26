@@ -16,7 +16,7 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 - `tools/worlds/boards.js`: BOARDS(1) tries every contract of every planet at every rank (52,720 orders, no fault).
 
 ## Running now
-Helpers: wip-bolon2 (careers hour by hour), wip-parts (tools and house things of parts, Beetle, paintings, reloading hands), wip-pip (Pip, a newcomer's first hour).
+Helpers: wip-bolon2 (careers hour by hour), wip-parts (tools and house things of parts, Beetle, paintings, reloading hands), wip-pip (Pip, a newcomer's first hour), wip-trade (new planet Trading Facilities).
 Done 26 Dec: restaurant upstairs, guests of the planets, phone orders; Inkwell's cab; gun prices and rounds; bridges by parts, slide, drift boost, dark rooms, car camera.
 
 - **Done and online (25 Dec, 15:13 UTC): belts, fabricators, advanced parts** (lead). Word for word:
