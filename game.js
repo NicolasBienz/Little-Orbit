@@ -26672,7 +26672,7 @@ loadModel('monster','monster.json',sc=>{sc.traverse(o=>{if(o.isMesh){o.frustumCu
 function mzPlay(E,name,{once=false,ts=1,fade=.18}={}){if(!E.mdl)return;const A=E.mdl.acts[name];if(!A)return;if(E.cur===name&&!once){A.timeScale=ts;return;}
   const prev=E.cur?E.mdl.acts[E.cur]:null;A.reset();A.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);A.clampWhenFinished=once;A.timeScale=ts;A.enabled=true;A.setEffectiveWeight(1);
   if(prev&&prev!==A)A.crossFadeFrom(prev,fade,false);A.play();E.cur=name;E.clipT=0;}
-const mzClip=n=>(MZ_TPL.userData.anims||[]).find(c=>c.name===n)?.duration||1;
+const mzClip=n=>(MZ_TPL?.userData.anims||[]).find(c=>c.name===n)?.duration||1;
 function mzRandomCell(minFromMe){const G=mzGrid(),me=fp?fp.p:null;for(let k=0;k<300;k++){const c=Math.floor(Math.random()*G.C);if(mzNoGo(c))continue;const d=mzCellDir(c);if(d.angleTo(new THREE.Vector3(...state.landing))*R<MZ_SAFE+8)continue;if(me&&d.angleTo(me)*R<(minFromMe||0))continue;return c;}return 0;}
 function mzSpawnOne(wall){const c=mzRandomCell(40);const E={p:mzCellDir(c),cell:c,prevCell:-1,to:-1,h:null,mode:'wander',part:MZP.map(p=>p.hp),b:{y:0,vy:0,pt:0,vp:0,rl:0,vr:0,off:0,roll:0},near:99,dead:false,fall:0,idleT:0,atkT:0,jumpT:0,cur:null,clipT:0,mdl:null,hitDone:false,sq:0};
   const h=new THREE.Vector3().randomDirection();h.addScaledVector(E.p,-h.dot(E.p)).normalize();E.h=h;
@@ -34039,7 +34039,7 @@ PW.mark('atlantis',()=>{if(!ATL.on||!ATX.made||!atxGate.g||atxN()<17)return[];/*
 const ATX_JR={seaweed:4,seashell:3};
 const atxHaveCam=()=>CREATIVE||(profile.res.dvcamera||0)>0,atxGear=(k,r,x=1.5)=>({k,p:Math.round(OGD[k].w*x/10)*10,r,has:()=>OGD[k].c?false:(profile.res[k]||0)>0||ogWorn(k),...(OGD[k].sl?{/* what you buy you put on, unless you wear armour or something that would have to come off elsewhere */get(){atxP('give',{res:{[k]:1}},'atlantis');const W=ogSet();if(!profile.armor&&!(OG_OFF[OGD[k].sl]||[]).some(s=>W[s]))ogWear(k,true);}}:{})});
 /* what work is worth is set by how long it takes, measured with real swimming (Dec 25): seaweed 1 a second, coral 0.8, a shell 6 s, 2 new squares of the chart a second, 42 m down and up again 38 s; and a minute to the hut and back */
-const atxPick=(rnd,L)=>L[Math.floor(rnd()*L.length)],atxFairP=min=>PW.fair('atlantis',min);
+const atxPick=(rnd,L)=>L[Math.floor(rnd()*L.length)],atxFairP=min=>{const q=PW.fair('atlantis',min);/* half the cash: a test player did them in a quarter of the minutes they're meant for (760 a minute at ranks 2 to 6) */return{...q,cr:Math.round(q.cr*.5/10)*10};};
 /* errands for the Commodore's house: one at a time, and not again until two other contracts are done (S.er = how many were done by then). Each time he wants it for something else */
 const ATX_CHORE=['weed','shell','coral','sponge'],atxChore=()=>{const S=atxS(),B=S.k&&S.k.b;return!B||![...B.off,...B.got].some(c=>ATX_CHORE.includes(c.tp))&&(S.er==null||B.done-S.er>=2);},atxChDone=(c,S)=>{S.er=S.k.b.done;},atxName=(q,...L)=>L[Math.floor(q()*L.length)];
 const ATX_SHY=['turtle','manta','octo','seahorse','moray','lion','puffer','parrot','idol','grouper','barra','jelly'],ATX_BIG=['whale','mola','dolphin','angler','lantern','manta'];
@@ -34050,8 +34050,8 @@ PW.def('atlantis',{job:'Explorer',acc:'#2fc4c0',star:4000,
   {id:'shell',to:7,on:atxChore,end:atxChDone,make:(q,r)=>({t:atxName(q,'Shells for the bathtub','Shells for his buttons','Shells for the doorbell'),ic:'seashell',need:{seashell:4+r},pay:atxFairP(2)})},
   {id:'coral',r:2,to:8,w:.8,on:atxChore,end:atxChDone,make:(q,r)=>({t:atxName(q,'Coral samples','Coral for the mantelpiece'),ic:'seacoral',need:{seacoral:6+4*r},pay:atxFairP(1.5)})},
   {id:'sponge',r:2,w:.8,on:atxChore,end:atxChDone,make:(q,r)=>({t:atxName(q,'Sponges, he says for science','Sponges for his back'),ic:'seasponge',need:{seasponge:4+3*r},pay:atxFairP(2)})},
-  {id:'map',w:1.5,on:()=>ATX_CELLS-atxChartN()>150,make:(q,r)=>({t:`Chart ${Math.min(120,30+15*r)} squares`,ic:axSvg('ship','#2fc4c0'),key:'cell',n:Math.min(120,30+15*r),pay:atxFairP(2)})},
-  {id:'note',w:1.4,on:()=>atxNew12()>8,make:(q,r)=>{const n=2+Math.floor(r/3);return{t:`${n} new notes`,ic:'book',key:'note',n,pay:atxFairP(1.5+n*.5)};}},
+  {id:'map',w:1.5,on:()=>!!atxS().jr&&ATX_CELLS-atxChartN()>150,make:(q,r)=>({t:`Chart ${Math.min(120,30+15*r)} squares`,ic:axSvg('ship','#2fc4c0'),key:'cell',n:Math.min(120,30+15*r),pay:atxFairP(2)})},
+  {id:'note',w:1.4,on:()=>!!atxS().jr&&atxNew12()>8,make:(q,r)=>{const n=2+Math.floor(r/3);return{t:`${n} new notes`,ic:'book',key:'note',n,pay:atxFairP(1.5+n*.5)};}},
   {id:'pic',r:2,w:1.3,on:atxHaveCam,make:(q,r)=>{const n=3+Math.floor(r/3);return{t:`${n} pictures, 2 stars each`,ic:'dvcamera',key:'pic2',n,pay:atxFairP(3.5)};}},
   {id:'port',r:2,w:1.3,on:atxHaveCam,make:(q,r)=>{const k=atxPick(q,r>5?[...ATX_SHY,...ATX_BIG]:ATX_SHY);return{t:`Portrait: ${OG_PH[k][0]}, 2 stars`,ic:axSvg(ATX_NB[k][0],ATX_NB[k][1],.2),key:'p_'+k,n:1,pay:atxFairP(ATX_BIG.includes(k)?6:4.5)};}},
   {id:'best',r:5,on:atxHaveCam,make:(q,r)=>({t:'2 pictures with 3 stars',ic:'dvcamera',key:'pic3',n:2,pay:atxFairP(5)})},
@@ -73431,7 +73431,7 @@ var ecoAway=0;{const L=[],e0=facEv;let sold=0,fed=0,t=0;facEv=function(k,N,g,n){
 {const a0=awRate;awRate=(S,L)=>a0(S,L)*(BIZ_AT[here()]&&!flight?1:.5);}
 /* ================= pay ================= */
 /* mining, measured with the test player (tools/worlds/mining/play): at rank 1 the ore is most of it and 40% of a contract's fair pay is enough; at the top the rocks don't bring more by themselves, so contracts pay 140% */
-{for(const T of PW.W.mining?.board?.tpl||[]){const m0=T.make;if(!m0||T.id==='first')continue;T.make=(r,k)=>{const q=m0(r,k);if(!q||!q.pay||!q.pay.cr)return q;let g=0;for(const i in q.need||{})g+=mcPr(i)*q.need[i];const f=q.pay.pts*7.5;q.pay.cr=Math.max(10,Math.round((g+(.4+(Math.max(1,PW.rank('mining')||1)-1)/9)*f)/10)*10);return q;};}
+{for(const T of PW.W.mining?.board?.tpl||[]){const m0=T.make;if(!m0||T.id==='first')continue;T.make=(r,k)=>{const q=m0(r,k);if(!q||!q.pay||!q.pay.cr)return q;let g=0;for(const i in q.need||{})g+=mcPr(i)*q.need[i];const f=q.pay.pts*7.5;q.pay.cr=Math.max(10,Math.round((g+(.4+Math.min(1,((PW.rank('mining')||1)-1)/5)+Math.max(0,(PW.rank('mining')||1)-6)*.05)*f)/10)*10);return q;};}
  /* whoever fills an order in no time (bought goods) waits a little longer for the next one */
  const t0=PW.take;PW.take=(w,id)=>{const c=t0(w,id);if(c&&c.need&&c.pay&&c.pay.cr){const B=PW.S(w).k.b;B.next=Math.max(B.next,Date.now()+Math.min(19e4,6e4*.6*c.pay.cr/PW.fair(w,1).cr));}return c;};}
 /* what a planet's own shop sells is never worth more in the city than it costs there */

@@ -4,7 +4,7 @@
 const ATX_JR={seaweed:4,seashell:3};
 const atxHaveCam=()=>CREATIVE||(profile.res.dvcamera||0)>0,atxGear=(k,r,x=1.5)=>({k,p:Math.round(OGD[k].w*x/10)*10,r,has:()=>OGD[k].c?false:(profile.res[k]||0)>0||ogWorn(k),...(OGD[k].sl?{/* what you buy you put on, unless you wear armour or something that would have to come off elsewhere */get(){atxP('give',{res:{[k]:1}},'atlantis');const W=ogSet();if(!profile.armor&&!(OG_OFF[OGD[k].sl]||[]).some(s=>W[s]))ogWear(k,true);}}:{})});
 /* what work is worth is set by how long it takes, measured with real swimming (Dec 25): seaweed 1 a second, coral 0.8, a shell 6 s, 2 new squares of the chart a second, 42 m down and up again 38 s; and a minute to the hut and back */
-const atxPick=(rnd,L)=>L[Math.floor(rnd()*L.length)],atxFairP=min=>PW.fair('atlantis',min);
+const atxPick=(rnd,L)=>L[Math.floor(rnd()*L.length)],atxFairP=min=>{const q=PW.fair('atlantis',min);/* half the cash: a test player did them in a quarter of the minutes they're meant for (760 a minute at ranks 2 to 6) */return{...q,cr:Math.round(q.cr*.5/10)*10};};
 /* errands for the Commodore's house: one at a time, and not again until two other contracts are done (S.er = how many were done by then). Each time he wants it for something else */
 const ATX_CHORE=['weed','shell','coral','sponge'],atxChore=()=>{const S=atxS(),B=S.k&&S.k.b;return!B||![...B.off,...B.got].some(c=>ATX_CHORE.includes(c.tp))&&(S.er==null||B.done-S.er>=2);},atxChDone=(c,S)=>{S.er=S.k.b.done;},atxName=(q,...L)=>L[Math.floor(q()*L.length)];
 const ATX_SHY=['turtle','manta','octo','seahorse','moray','lion','puffer','parrot','idol','grouper','barra','jelly'],ATX_BIG=['whale','mola','dolphin','angler','lantern','manta'];
@@ -15,8 +15,8 @@ PW.def('atlantis',{job:'Explorer',acc:'#2fc4c0',star:4000,
   {id:'shell',to:7,on:atxChore,end:atxChDone,make:(q,r)=>({t:atxName(q,'Shells for the bathtub','Shells for his buttons','Shells for the doorbell'),ic:'seashell',need:{seashell:4+r},pay:atxFairP(2)})},
   {id:'coral',r:2,to:8,w:.8,on:atxChore,end:atxChDone,make:(q,r)=>({t:atxName(q,'Coral samples','Coral for the mantelpiece'),ic:'seacoral',need:{seacoral:6+4*r},pay:atxFairP(1.5)})},
   {id:'sponge',r:2,w:.8,on:atxChore,end:atxChDone,make:(q,r)=>({t:atxName(q,'Sponges, he says for science','Sponges for his back'),ic:'seasponge',need:{seasponge:4+3*r},pay:atxFairP(2)})},
-  {id:'map',w:1.5,on:()=>ATX_CELLS-atxChartN()>150,make:(q,r)=>({t:`Chart ${Math.min(120,30+15*r)} squares`,ic:axSvg('ship','#2fc4c0'),key:'cell',n:Math.min(120,30+15*r),pay:atxFairP(2)})},
-  {id:'note',w:1.4,on:()=>atxNew12()>8,make:(q,r)=>{const n=2+Math.floor(r/3);return{t:`${n} new notes`,ic:'book',key:'note',n,pay:atxFairP(1.5+n*.5)};}},
+  {id:'map',w:1.5,on:()=>!!atxS().jr&&ATX_CELLS-atxChartN()>150,make:(q,r)=>({t:`Chart ${Math.min(120,30+15*r)} squares`,ic:axSvg('ship','#2fc4c0'),key:'cell',n:Math.min(120,30+15*r),pay:atxFairP(2)})},
+  {id:'note',w:1.4,on:()=>!!atxS().jr&&atxNew12()>8,make:(q,r)=>{const n=2+Math.floor(r/3);return{t:`${n} new notes`,ic:'book',key:'note',n,pay:atxFairP(1.5+n*.5)};}},
   {id:'pic',r:2,w:1.3,on:atxHaveCam,make:(q,r)=>{const n=3+Math.floor(r/3);return{t:`${n} pictures, 2 stars each`,ic:'dvcamera',key:'pic2',n,pay:atxFairP(3.5)};}},
   {id:'port',r:2,w:1.3,on:atxHaveCam,make:(q,r)=>{const k=atxPick(q,r>5?[...ATX_SHY,...ATX_BIG]:ATX_SHY);return{t:`Portrait: ${OG_PH[k][0]}, 2 stars`,ic:axSvg(ATX_NB[k][0],ATX_NB[k][1],.2),key:'p_'+k,n:1,pay:atxFairP(ATX_BIG.includes(k)?6:4.5)};}},
   {id:'best',r:5,on:atxHaveCam,make:(q,r)=>({t:'2 pictures with 3 stars',ic:'dvcamera',key:'pic3',n:2,pay:atxFairP(5)})},

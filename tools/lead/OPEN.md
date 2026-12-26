@@ -43,7 +43,6 @@ Not checked yet, first in line:
 
 - A hedge on a strip one tile wide sticks through the fence.
 - Ammunition: snipers find more than they fire.
-- Mecharis: orders pay far more than the market with two or three cheap goods.
 - The mine: rank 7 pays half of what ranks 6 and 8 pay, the top 590 a minute (goal 1,000).
 - fiddler: the left hand jumps 11 cm while drawing. The rose bush's far shape is paler than the near one.
 - Eating twenty different dishes gives twenty buffs at once; nobody decided whether that's wanted.
