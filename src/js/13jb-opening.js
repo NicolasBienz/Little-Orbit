@@ -67,7 +67,7 @@ function opPuff(pos,col,sz,vel,life,grav,bang){const s=new THREE.Sprite(new THRE
 /* ---- set up, on the first frame after the cockpit scene ---- */
 function openingStart(I){const O=I.op={act:'fly',t:0,i:-1,lt:9,rocks:[],shake:0,fov0:camera.fov};scene.remove(I.ast);
   /* Little at the window, his own head in the glass bubble */
-  O.seat=new THREE.Group();O.seat.userData.keep=1;I.rk.add(O.seat);if(TOON.tpl){O.me=newToon();O.me.root.scale.setScalar(.38);O.me.root.position.set(.02,.17,.35);O.seat.add(O.me.root);opLighter(O.me,.6);}
+  O.seat=new THREE.Group();O.seat.userData.keep=1;I.rk.add(O.seat);if(TOON.tplLittle){O.me=newToon();O.seat.add(O.me.root);opLighter(O.me,.2);FILM.seat(I,O.me);}
   I.flame.userData.keep=1;I.ast=opRock('big',OP_AR);I.ast.visible=false;scene.add(I.ast);
   if(!profile.introDone){/* the sun is up where he comes down, halfway through the morning */profile.skyT=(profile.skyT||0)+((8.2-localHour(I.P)+24)%24)/24*dayLen();firstSpring();/* and it's spring (13e5) */}
   O.dv=I.C.clone().sub(I.S0).normalize();O.rad=I.S0.clone().normalize();O.side=new V3().crossVectors(O.rad,O.dv).normalize();if(O.side.dot(orbSun())<0)O.side.negate();/* the side the sun lights */O.q0=I.g.quaternion.clone();

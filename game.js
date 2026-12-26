@@ -7347,8 +7347,20 @@ const frame=(o,B,rp,I)=>{const asp=innerWidth/innerHeight,x=asp<1?o.x*.2:o.x;let
 const measure=I=>{const b=new THREE.Box3(),m=new THREE.Matrix4(),iv=new THREE.Matrix4();I.rk.updateMatrixWorld(true);iv.copy(I.rk.matrixWorld).invert();const go=o=>{if(o===I.plm||o===I.glo||o===I.flame||I.sit&&o===I.sit.root||!o.visible)return;if(o.isMesh&&o.geometry){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();const g=o.geometry.boundingBox.clone().applyMatrix4(m.multiplyMatrices(iv,o.matrixWorld));if(isFinite(g.min.y)&&g.max.y-g.min.y<9)b.union(g);}for(const c of o.children)go(c);};go(I.rk);
   const h=b.isEmpty()?2:b.max.y-b.min.y;I.mid=b.isEmpty()?.45:Math.min(1.6,(b.max.y+b.min.y)/2-.1);I.big=cl(h/2.15,1,1.9);};
 const basis=I=>{const x=I.C.clone().sub(I.S0).normalize(),r=I.S0.clone().normalize(),z=new V3().crossVectors(x,r).normalize(),y=new V3().crossVectors(z,x).normalize();return{x,y,z,o:I.S0.clone()};};
-/* he sits at the window, looks about and waves now and then */
-const sitter=(I,dt)=>{if(!TOON.tpl)return;if(!I.sit){I.sit=newToon();I.sit.root.scale.setScalar(.38);I.sit.root.position.set(.02,.17,.35);I.sit.root.userData.keep=1;try{opLighter(I.sit,.6);}catch(e){}}if(I.sit.root.parent!==I.rk)I.rk.add(I.sit.root);I.sit.root.rotation.y=.35*Math.sin(I.t*.5)*Math.sin(I.t*.23+1);toonAnim(I.sit,dt,{speed:0,air:false,vy:0,swim:false});};
+/* you, as you've dressed yourself, at the window: only once Little himself has loaded (newToon gives the classic stand-in before that), made anew when the look changes. SIT = how big he is and where, all of him inside the hull */
+const SIT={s:.385,x:0,y:.155,z:.34};FILM.SIT=SIT;
+const lookKey=()=>{const{top,hat,cloth,lskin,lshoe,hatCol,hatDes,mouth,leye,dj}=TOON.cfg;return[top,hat,cloth,lskin,lshoe,hatCol,hatDes,mouth,leye,dj].join();};
+const sitPlace=I=>{if(I.sit||I.cut){I.rk.updateWorldMatrix(true,false);for(let i=0;i<CUT.length;i++)CUT[i].copy(CUT0[i]).applyMatrix4(I.rk.matrixWorld);}};
+/* nothing of him outside the round cabin behind the glass (the model's Cabin: radius .21 round x 0, y .56): twelve planes round it cut everything he has on, whatever he does and wears */
+const CUT=Array.from({length:12},()=>new THREE.Plane()),CUT0=CUT.map((p,i)=>{const a=i/12*Math.PI*2,n=new V3(-Math.cos(a),-Math.sin(a),0);return new THREE.Plane(n,.198-n.y*.56);});/* and eight that lean in, so nothing comes through the bulging glass */for(let i=0;i<8;i++){const a=i/8*Math.PI*2,q=1/Math.hypot(1,.75);CUT.push(new THREE.Plane());CUT0.push(new THREE.Plane(new V3(-Math.cos(a)*.75*q,-Math.sin(a)*.75*q,-q),q*(.565+.75*Math.sin(a)*.56)));}
+const sitCut=o=>{renderer.localClippingEnabled=true;const own=m=>{const c=m.clone();if(m.onBeforeCompile){c.onBeforeCompile=m.onBeforeCompile;c.customProgramCacheKey=m.customProgramCacheKey;}c.clippingPlanes=CUT;if(c.isShaderMaterial)c.clipping=true;return c;};
+  o.traverse(x=>{if(!x.isMesh)return;x.frustumCulled=false;x.castShadow=false;x.material=Array.isArray(x.material)?x.material.map(own):own(x.material);});};
+/* the seat's cushion would go right through him; its back stays, behind him */
+const noCushion=rk=>rk.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.position||o.geometry.attributes.position.count!==24)return;const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox.clone(),i=rk.matrixWorld.clone().invert();b.copy(g.boundingBox).applyMatrix4(i.multiply(o.matrixWorld));if(b.max.y<.5&&b.min.y>.35&&b.max.z>.28)o.visible=false;});
+/* the same for the opening film's seat (13jb): T = him, sitting in I's rocket */
+FILM.seat=(I,T)=>{T.root.scale.setScalar(SIT.s);T.root.position.set(SIT.x,SIT.y,SIT.z);I.rk.updateWorldMatrix(true,true);sitCut(T.root);noCushion(I.rk);I.cut=1;};
+const sitter=(I,dt)=>{const k=TOON.tpl&&TOON.tplLittle?lookKey():'';if(I.sit&&I.sitK!==k){I.sit.root.removeFromParent();I.sit=null;}if(!k)return;
+  if(!I.sit){I.sit=newToon();I.sitK=k;I.sit.root.userData.keep=1;try{opLighter(I.sit,.2);}catch(e){}sitCut(I.sit.root);noCushion(I.rk);}const o=I.sit.root;if(o.parent!==I.rk)I.rk.add(o);o.scale.setScalar(SIT.s);o.position.set(SIT.x,SIT.y,SIT.z);o.rotation.y=.35*Math.sin(I.t*.5)*Math.sin(I.t*.23+1);toonAnim(I.sit,dt,{speed:0,air:false,vy:0,swim:false});};
 /* everything the film has put up, taken down */
 FILM.off=()=>{FILM.on=0;FILM.lift=null;FILM.B=null;skyFree();dip(0);clouds.visible=theme==='earth';clouds.scale.setScalar(1);if(camera.fov!==50){camera.fov=50;camera.updateProjectionMatrix();}};
 const setCam=(c,up)=>{const I=intro;I.cp=c.cp.clone();I.lk=c.lk.clone();camera.position.copy(c.cp);camera.up.copy(up);camera.lookAt(c.lk);if(Math.abs(camera.fov-c.fov)>.001){camera.fov=c.fov;camera.updateProjectionMatrix();}};
@@ -7427,7 +7439,7 @@ const step=(I,dt)=>{I.t+=dt;let r;if(I.takeoff)return riseStep(I,dt);if(I.land){
 /* the old balls of colour are gone wherever this fire burns: only the opening film draws its own */
 {const p0=puff;puff=function(pos,col,sz,vel,life,grav){if(intro&&!intro.first&&!grav)return;return p0(pos,col,sz,vel,life,grav);};}
 /* the film ends with the intro, however it ends */
-FILM.watch=dt=>{if(intro){PLM.tick(intro,dt);if(PSC.on&&!PSC.inside&&Math.abs(camera.fov-50)>.05){camera.fov+=(50-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix();}if(FILM.cut>0){FILM.cut-=dt/.6;dip(Math.max(0,FILM.cut));}else if(FILM.dv&&(PSC.on||!FILM.on))dip(0);}else{if(FILM.on||FILM.sky)FILM.off();if(SMK.L&&SMK.L.length)SMK.tick(dt);}};
+FILM.watch=dt=>{if(intro){sitPlace(intro);PLM.tick(intro,dt);if(PSC.on&&!PSC.inside&&Math.abs(camera.fov-50)>.05){camera.fov+=(50-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix();}if(FILM.cut>0){FILM.cut-=dt/.6;dip(Math.max(0,FILM.cut));}else if(FILM.dv&&(PSC.on||!FILM.on))dip(0);}else{if(FILM.on||FILM.sky)FILM.off();if(SMK.L&&SMK.L.length)SMK.tick(dt);}};
 }
 /* ---------- the porthole opens: the glass swings out on a hinge at its side, with a little knob to pull it by ----------
    The frame (MetalRim) stays on the hull; only the pane moves. Built once per rocket model, the first time it's needed */
@@ -30951,7 +30963,7 @@ function opPuff(pos,col,sz,vel,life,grav,bang){const s=new THREE.Sprite(new THRE
 /* ---- set up, on the first frame after the cockpit scene ---- */
 function openingStart(I){const O=I.op={act:'fly',t:0,i:-1,lt:9,rocks:[],shake:0,fov0:camera.fov};scene.remove(I.ast);
   /* Little at the window, his own head in the glass bubble */
-  O.seat=new THREE.Group();O.seat.userData.keep=1;I.rk.add(O.seat);if(TOON.tpl){O.me=newToon();O.me.root.scale.setScalar(.38);O.me.root.position.set(.02,.17,.35);O.seat.add(O.me.root);opLighter(O.me,.6);}
+  O.seat=new THREE.Group();O.seat.userData.keep=1;I.rk.add(O.seat);if(TOON.tplLittle){O.me=newToon();O.seat.add(O.me.root);opLighter(O.me,.2);FILM.seat(I,O.me);}
   I.flame.userData.keep=1;I.ast=opRock('big',OP_AR);I.ast.visible=false;scene.add(I.ast);
   if(!profile.introDone){/* the sun is up where he comes down, halfway through the morning */profile.skyT=(profile.skyT||0)+((8.2-localHour(I.P)+24)%24)/24*dayLen();firstSpring();/* and it's spring (13e5) */}
   O.dv=I.C.clone().sub(I.S0).normalize();O.rad=I.S0.clone().normalize();O.side=new V3().crossVectors(O.rad,O.dv).normalize();if(O.side.dot(orbSun())<0)O.side.negate();/* the side the sun lights */O.q0=I.g.quaternion.clone();
