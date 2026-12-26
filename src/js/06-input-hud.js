@@ -182,13 +182,7 @@ addEventListener('keydown',e=>{
   if(flight){if(k==='KeyP')togglePerson();return;}
   if(fp&&scope){if(k==='Escape'||k==='Use'||k==='KeyT')exitScope();return;}
   if(fp&&fp.inRocket){if(!$('rocket').hidden){if(k==='Escape'){$('rocket').hidden=true;lockPointer();}return;}if(k==='Use'){if(rkInside&&rkInside.out)exitRocket();else riUse();}else if(k==='KeyE')openCraft();else if(k==='Escape')openMenu();/* never out of the rocket (the user's rule) */else if(k==='KeyP')togglePerson();else if(k==='Space'){e.preventDefault?.();if(RI.tgt==='ladder'||RI.tgt==='down')rkClimb();}return;}
-  if(fp&&(k==='ControlLeft'||k==='ControlRight')){e.preventDefault();armCtrlGuard(true);
-    if(!fp.swim&&!fp.roll&&!fp.dive&&!fp.emote&&fp.y!=null&&fp.y<=(fp.gnd??groundH(fp.p))+.08&&performance.now()-(fp.rollEnd||0)>ROLL_CD*1000){
-      const up=fp.p.clone().normalize(),fwd=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=new V3().crossVectors(fwd,up).normalize();
-      const fw=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0),st=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
-      const dir=(fw||st)?fwd.clone().multiplyScalar(fw).addScaledVector(rt,st).normalize():fwd;fp.roll={t:0,dir};fp.rollEnd=performance.now()+ROLL_T*1000;fp.flipT=null;
-      noise(.25,500,.8,.18,'lowpass');tone(140,90,.18,'sine',.12);}
-    return;}
+  if(fp&&(k==='ControlLeft'||k==='ControlRight')){e.preventDefault();armCtrlGuard(true);return;}/* Ctrl only dives (05): the roll it did on land is gone (the user, Dec 26) */
   if(fp&&e.ctrlKey&&['KeyS','KeyD','KeyF','KeyP','KeyA','KeyE','KeyG','KeyH','KeyJ','KeyK','KeyL','KeyO','KeyU','KeyB'].includes(k))e.preventDefault();
   if(fp){if(k==='Escape'){openMenu();return;}{const hk=/^Digit([1-6])$/.exec(k);if(hk)hotSelect(+hk[1]-1);}if(k==='KeyT'){enterScope();return;}if(k==='KeyY')emoteGo();if(k==='Use')fpInteract('key');if(k==='KeyE'){if(!e.repeat&&!e.ctrlKey&&!fp.hs&&!fp.dive&&!VIT.down&&!dlg)openCraft();return;}if(k==='KeyP')togglePerson();if(k==='KeyM'){mapBig=!mapBig;$('minimap').classList.toggle('big',mapBig);}if(k==='Space'){e.preventDefault();if(NEED.trip||(fp.sit&&fp.sit.bed))return;const gh=groundH(fp.p),floatY=(poolTop(fp.p)??-.35)+.22-1.6;if(fp.swim){if(fp.y>floatY-.25){fp.vy=7.2;sfx('jump');}}else if(fp.wr){/* off the wall (each further jump before landing is a little weaker) */wrEnd('jump');sfx('jump');}
     else if(fp.y<=Math.max(gh,fp.gnd??gh)+.02){fp.vy=(bossSJ()||FPG.j*(fp.y<-.65?5.6:5))*(skillHas('e3')?SKX.jump:1)*buffMul('jump');fp.dj=0;sfx('jump');}

@@ -7,7 +7,7 @@
 const KB_ACTIONS=[
   /* [id, section, name, default codes (the first is the one checks use; the rest are alternates)] */
   ['fwd','walk','Move forward',['KeyW']],['left','walk','Move left',['KeyA']],['back','walk','Move back',['KeyS']],['right','walk','Move right',['KeyD']],
-  ['run','walk','Run',['ShiftLeft','ShiftRight']],['jump','walk','Jump · swim up',['Space']],['roll','walk','Roll',['ControlLeft','ControlRight']],
+  ['run','walk','Run',['ShiftLeft','ShiftRight']],['jump','walk','Jump · swim up',['Space']],['roll'/* its old name in the saves */,'walk','Dive',['ControlLeft','ControlRight']],
   ['use','walk','Interact',['Use']],['craft','walk','Crafting',['KeyE']],['dash','walk','Dash',['AltLeft']],['dive','walk','Crouch · dive',['KeyC']],['inv','walk','Inventory',['KeyI']],['diary','walk','Diary',['KeyJ']],
   ['skills','walk','Skill tree',['KeyK']],['map','walk','Big map',['KeyM']],['pins','walk','Map pins',['Tab']],['friends','walk','Friends',['KeyF']],
   ['view','walk','First / third person',['KeyP']],['lotv','walk','Raised view on lots',['KeyL']],['scope','walk','Telescope',['KeyT']],['emote','walk','Emote',['KeyY']],['carry','walk','Pick up · put down a companion',['KeyX']],['stay','walk','Tell a companion to stay',['KeyN']],['crop','walk','Crop: autosell or inventory',['KeyU']],['edit','walk','Planet editor',['KeyB']],

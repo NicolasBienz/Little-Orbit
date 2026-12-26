@@ -23,9 +23,7 @@ function fpRise(dy){if(!dy)return;
   const P=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(up,dy),np=P.clone().normalize(),q=new THREE.Quaternion().setFromUnitVectors(fp.p,np);
   fp.p.copy(np);fp.y=P.length()-R;fp.f.applyQuaternion(q);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();}
 /* a short glide from one camera pose into whatever the camera does next, so scene changes don't cut */
-/* the roll (Ctrl, on land): how long it lasts and how fast it carries you */
 var EMO_T=3.3;/* how long the emote is (13zy-moves) */
-const ROLL_T=.62,ROLL_V=6.2,ROLL_CD=.25;
 let CAMB=null;function camBlendFrom(p,q,dur=1,look=null,av=false){CAMB={p:p.clone(),q:q.clone(),t:0,dur,look:look&&look.clone(),av};}
 /* gliding from a third-person shot into your eyes: keep your character in view almost all the way, and nothing in your hand until you're there */
 const camBlendAv=()=>!!(CAMB&&CAMB.av&&CAMB.t<CAMB.dur*.93),camBlendOn=()=>!!(CAMB&&CAMB.av);
@@ -73,7 +71,6 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
       /* walking down a roof you stay on it */if(!rode&&!wet&&roofHug(fl)){fp.vy=0;fpRise(fl-fp.y);fp.y=fl;}
       if(fp.kick){fpNudge(fp.kick.clone().multiplyScalar(dt));fp.kick.multiplyScalar(Math.pow(.08,dt));if(fp.kick.length()<.2)fp.kick=null;}
       if(fp.flipT!=null){fp.flipT+=dt/.5;if(fp.flipT>=1)fp.flipT=null;}
-      if(fp.roll){fp.roll.t+=dt;const k=fp.roll.t/ROLL_T;if(k>=1||fp.swim)fp.roll=null;else fpNudge(fp.roll.dir.clone().multiplyScalar(ROLL_V*(1-.55*k)*dt));}
       if(fp.vy>0){const head=fp.y+1.72;for(const sf of[...lotSurfaces(fp.p),...fillSurfaces(fp.p,fp.y).map(h=>({h})),...skyHeads(fp.p)]){if(sf.stair)continue;const under=sf.u??sf.h-.06;if(under>fp.y+.6&&under<head+fp.vy*dt+.02){fp.y=Math.min(fp.y,under-1.73);fp.vy=0;break;}}}
       {let dy=fp.vy*dt;if(fp.y+dy<=fl){dy=fl-fp.y;/* up a step: your eyes follow in a moment, not at once */if(dy>.1&&dy<.45)fp.ez=Math.max(-.45,(fp.ez||0)-dy);fp.vy=Math.max(0,fp.vy);}if(rode)wrRise(dy);else fpRise(dy);if(fp.y<fl)fp.y=fl;}fp.gnd=fl;}
     wrView(dt);
@@ -111,8 +108,6 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
         near=Math.min(near,roofRay(eye,dir,len));if(ATL.on)near=Math.min(near,atlRay(eye,dir,len));if(BOL.on)near=Math.min(near,bolRay(eye,dir,len));if(MAG.on)near=Math.min(near,magRay(eye,dir,len));if(MEC.on)near=Math.min(near,mecRay(eye,dir,len));if(IKW.on)near=Math.min(near,inkRay(eye,dir,len));if(MC.on)near=Math.min(near,mcRay(eye,dir,len));if(PIP.on)near=Math.min(near,pipRay(eye,dir,len));if(BERG.f)near=Math.min(near,bergRay(eye,dir,len));if(ARM.on)near=Math.min(near,armRay(eye,dir,len));if(MZ.on)near=Math.min(near,bossRay(eye,dir,len),MZRD.on?MZRN.doorRay(eye,dir,len):Infinity);
         /* in at once, back out gently */const nl=Math.max(.12,Math.min(len,near));fp.camL=fp.camL==null||fp.camL>nl?nl:Math.min(nl,fp.camL+Math.max(.2,nl-fp.camL)*Math.min(1,dt*6));if(fp.camL<len)cp.copy(eye).addScaledVector(dir,fp.camL);/* the Maze: a wall close behind, and you look over his head instead of at the back of it */if(MZ.on&&!fp.front&&fp.camL<2.4)cp.addScaledVector(U,.8*(1-fp.camL/2.4));}
       camera.position.copy(cp);camera.up.copy(U);camera.lookAt(fp.front&&!fp.inRocket?eye.clone().addScaledVector(U,-.15):eye.clone().addScaledVector(look,1.5));}
-    else if(fp.roll){const k=Math.min(1,fp.roll.t/ROLL_T),e=k<.5?2*k*k:1-2*(1-k)*(1-k),a=-e*Math.PI*2,rt=new V3().crossVectors(fh,U).normalize();
-      const lk=look.clone().applyAxisAngle(rt,a),up=U.clone().applyAxisAngle(rt,a);camera.position.copy(eye).addScaledVector(U,-.95*Math.sin(Math.PI*k));camera.up.copy(up);camera.lookAt(camera.position.clone().add(lk));}
     else{camera.position.copy(eye);camera.up.copy(UT);camera.lookAt(eye.add(look));}
     lotCam(U,eye,dt);zenCam(U,fh);vitKick(camera);}
   else{if(!focusR)focusR=R;focusR+=(R+lvl*WALL_H-focusR)*Math.min(1,dt*6);focus=cam.f.clone().multiplyScalar(focusR);
