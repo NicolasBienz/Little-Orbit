@@ -59,7 +59,7 @@ function lotFits(F,rec,selfKey,o={}){const l=rec.l||0,f=footRect(rec),e=1e-4,st=
   for(const[k,it]of Object.entries(state.items)){if(it.lot!==rec.lot||it.y||ITEM_BY[it.type]?.wall||ov||ITEM_BY[it.type]?.over||(selfKey&&(k===selfKey||k.startsWith(selfKey+'|'))))continue;
     const il=it.l||0,ist=!!ITEM_BY[it.type]?.stairs;if(!(il===l||(ist&&il===l-1)||(st&&il===l+1)))continue;
     if(typeof facApart==='function'&&facApart(rec,it))continue;/* a floating belt passes over belts on the floor */
-    const g=footRect(it);if(g.x0<f.x1-e&&g.x1>f.x0+e&&g.y0<f.y1-e&&g.y1>f.y0+e&&!tuckOk(rec,it))return{ok:false,why:'the '+(ITEM_BY[it.type]?.name||it.type).toLowerCase(),f};}
+    const g=footRect(it);if(g.x0<f.x1-e&&g.x1>f.x0+e&&g.y0<f.y1-e&&g.y1>f.y0+e&&!tuckOk(rec,it,selfKey))return{ok:false,why:'the '+(ITEM_BY[it.type]?.name||it.type).toLowerCase(),f};}
   return{ok:true,why:'',f};}
 /* the key a lot thing is kept under */
 function itemKeyFor(rec){const def=ITEM_BY[rec.type]||{},k=fk(rec.lot,rec.i,rec.j,rec.l);
