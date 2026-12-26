@@ -103,6 +103,8 @@ function*work(V,N){for(;;){let b=null,bd=1e9;for(const j of V.jobs.values()){if(
 /* ================= jobs ================= */
 function scan(V){const M=new Map();if(!V.miss.length)for(const j of V.K.jobs(V)){const o=V.jobs.get(j.id);if(o){const{who,t0}=o;Object.assign(o,j);o.who=who;o.t0=t0;M.set(j.id,o);}else{j.t0=V.t;j.who=null;j.V=V;M.set(j.id,j);}}for(const[id,o]of V.jobs)if(!M.has(id))o.off=1;V.jobs=M;}
 BZV.scan=scan;
+/* a ticket booth is closed: whoever sells stands in front of it, beside the window, so that he and the visitor see each other */
+BZV.booth=(q,Q)=>{const g=Q.stand(q,0,0,.6);if(g){const u=[1.05,-1.05,1.4,-1.4];for(const d of u){const e=Q.stand(q,0,d,.4);if(!e)continue;const l=e.p.distanceTo(g.p);if(l<.7||l>1.9)continue;const s=Q.spot(e.xz[0],e.xz[1],g.p,q.l);[s,g].forEach(Q.use);return[s,g];}}return Q.pair(q);};
 /* the first in line pays: the job most kinds have */
 BZV.payJob=(V,o)=>{const N=V.q.L[0];if(!N||!N.at0||N.srv||!V.till)return null;return{id:'pay'+N.i,k:'pay',s:V.till,m:V.tillM,T:1.6,pose:'count',N,start(){N.busy=1;},drop(){N.busy=0;},...o,fin(w){N.busy=0;N.srv=1;o.fin(w,N);}};};
 /* ================= every frame ================= */

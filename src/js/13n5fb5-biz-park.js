@@ -4,7 +4,7 @@
 {
 const V3=THREE.Vector3,cl=BZV.cl,rnd=BZV.rnd,head=(p,h)=>BZV.head(p,h),_p=new V3();
 const RIDE={bgwheel:{n:'Ferris wheel',v:1.5,p:9,T:39},bgcarou:{n:'Carousel',v:1.2,p:7,T:22},bgballoon:{n:'Balloon cart',v:.4,p:4}};
-function*survey(W,Q){const miss=Q.miss,L=[];let shut=0,no=0;W.till=null;const tl=Q.items.filter(q=>q.r.type==='bgticket');for(const q of tl){const p=Q.pair(q);if(p){W.till=p[0];W.qspots=Q.line(p[1]);W.tillC=head(q.p,1);W.tillM=head(q.p,2.5);break;}if(Q.shut(q))shut=1;}W.nT=tl.length;yield;if(!tl.length)miss('a ticket booth');else if(!W.till)miss(shut?'a way in':'room at the booth');
+function*survey(W,Q){const miss=Q.miss,L=[];let shut=0,no=0;W.till=null;const tl=Q.items.filter(q=>q.r.type==='bgticket');for(const q of tl){const p=BZV.booth(q,Q);if(p){W.till=p[0];W.qspots=Q.line(p[1]);W.tillC=head(q.p,1);W.tillM=head(q.p,2.5);break;}if(Q.shut(q))shut=1;}W.nT=tl.length;yield;if(!tl.length)miss('a ticket booth');else if(!W.till)miss(shut?'a way in':'room at the booth');
   for(const q of Q.items){const E=RIDE[q.r.type];if(!E)continue;const b=footBox(q.r),w=(b.x1-b.x0)*.2,S=[];for(const s of[0,1,2,3])for(const d of[0,-w,w]){const e=Q.stand(q,s,d,.6);if(e&&!S.some(x=>x.p.distanceTo(e.p)<.6)){S.push(e);Q.use(e);}if(S.length>5)break;}if(!S.length){no++;continue;}L.push({key:q.k,kind:q.r.type,E,n:E.n,v:E.v,p:q.p,o:q.o,r:q.r,spots:S});yield;}
   W.sh=L;W.nS=L.length;if(!L.some(m=>m.E.T))miss(no?'room at the rides':'a ride');}
 const rides=V=>(V.sh||[]).filter(m=>!m.off),wear=m=>{const S=bzSave('park'),P=S.wear=S.wear||{};return P[m.key]||0;},ok_=m=>wear(m)<1;

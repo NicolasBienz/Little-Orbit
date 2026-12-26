@@ -15,7 +15,7 @@ const soldK=k=>PLATES[k]?'_plates':fishAs(k),full=k=>Math.max(1500,itemWorth(k)*
 const sold=(k,S)=>{const b=(S.sold||{})[soldK(k)];return b?Math.max(0,b[0]-full(k)*Math.max(0,Date.now()-b[1])/72e5):0;};
 BZV.price=(k,S=bzSave('store'))=>{const w=itemWorth(k)*SPZ.w(k),m=1.4-.38*cl(sold(k,S)/full(k));return Math.max(.01,Math.min(w*m,cheapest(k)*.97));};
 const sell=(k,n,S)=>{(S.sold=S.sold||{})[soldK(k)]=[sold(k,S)+itemWorth(k)*n,Date.now()];};
-const pTxt=v=>'₵'+(v<10?String(Math.round(v*10)/10):fmt(Math.round(v)));BZV.pTxt=pTxt;
+BZV.sellK=sell;const pTxt=v=>'₵'+(v<10?String(Math.round(v*10)/10):fmt(Math.round(v)));BZV.pTxt=pTxt;
 /* ================= the shelves ================= */
 const okK=k=>k!=='food'&&!HOT_TOOLS.has(k)&&shpBuys(k)&&itemWorth(k)>=.5;
 const top=()=>{const F=frOf(FR.fid);if(!F)return'';const L=F.s.filter(Boolean);return L.length&&bzLot('store')?`<p class="frP on"><span>${L.slice(0,6).map(q=>`${esc(nameK(q.k))} ${pTxt(BZV.price(q.k))}`).join(' · ')}</span></p>`:'';};
@@ -49,9 +49,9 @@ function*survey(W,Q){const miss=Q.miss,sh=[];let no=0;
 const stock=V=>{const L=[];for(const s of V.sh||[]){if(s.off)continue;const F=boxOf(state.items[s.key]);if(F)F.s.forEach((q,i)=>{if(!q)return;const n=frAll(q)-(V.res[s.r.fid+'|'+q.k]||0);if(n>0)L.push({s,F,i,k:q.k,n});});}return L;};BZV.stock=stock;
 const facts=V=>{if(V.fT&&V.t-V.fT[0]<1)return V.fT[1];const L=stock(V),sh=new Set(L.map(q=>q.s)).size,f={L,sh,kinds:new Set(L.map(q=>q.k)).size};V.fT=[V.t,f];return f;};
 /* how big and good it is, 0..1: shelves with goods, kinds of them */const size=f=>cl((f.sh-2)/9)*.6+cl((f.kinds-6)/24)*.4;
-/* what somebody has on him */const purse=V=>{const f=facts(V),S=bzSave('store'),q=(bzStars(S)-1)/4,z=size(f),B=(9+28*z)*(.6+.62*q),r=wish(V);return B*Math.min(1,BZV.top()*.9/Math.max(1,B*r));};
+/* what somebody has on him */const purse=V=>{const f=facts(V),S=bzSave('store'),q=(bzStars(S)-1)/4,z=size(f),B=(9+28*z)*(.6+.62*q),r=wish(V);return B*Math.min(1,BZV.top()*.85/Math.max(1,B*r));};
 const wish=V=>{const f=facts(V),q=(bzStars(bzSave('store'))-1)/4;return(1+2.5*size(f))*(.65+.5*q);};
-BZV.storeRate=(f,st)=>{const q=(st-1)/4,z=size(f),B=(9+28*z)*(.6+.62*q),r=(1+2.5*z)*(.65+.5*q);return[r,B*Math.min(1,BZV.top()*.9/Math.max(1,B*r))];};
+BZV.storeRate=(f,st)=>{const q=(st-1)/4,z=size(f),B=(9+28*z)*(.6+.62*q),r=(1+2.5*z)*(.65+.5*q);return[r,B*Math.min(1,BZV.top()*.85/Math.max(1,B*r))];};
 /* he takes n of it in his arms */
 function pickUp(V,N,q,n){const r=state.items[q.s.key];if(!r||!r.fid)return 0;const key=r.fid+'|'+q.k;n=Math.min(n,q.n);V.res[key]=(V.res[key]||0)+n;N.cart.push({k:q.k,n,p:BZV.price(q.k),fid:r.fid,key});V.fT=null;gt=0;return n;}
 const putBack=(V,N)=>{for(const c of N.cart)V.res[c.key]=Math.max(0,(V.res[c.key]||0)-c.n);N.cart=[];V.fT=null;gt=0;};
@@ -59,7 +59,7 @@ const putBack=(V,N)=>{for(const c of N.cart)V.res[c.key]=Math.max(0,(V.res[c.key
 function paid(V,N){const S=bzSave('store');let v=0,n=0;for(const c of N.cart){const F=frOf(c.fid),q=F&&F.s.find(q=>q&&q.k===c.k);V.res[c.key]=Math.max(0,(V.res[c.key]||0)-c.n);if(!q)continue;const m=btSum(btTake(q.b,Math.min(c.n,frAll(q))));if(!q.b.length)F.s[F.s.indexOf(q)]=null;if(!m)continue;v+=m*c.p;n+=m;sell(c.k,m,S);S.items=(S.items||0)+m;}N.cart=[];FR.v++;V.fT=null;gt=0;if(!n)return 0;return bzPay(V,N,Math.max(1,Math.floor(v+.25)),S);}
 function*guest(V,N){N.cart=[];V.res=V.res||{};const B=N.B0=purse(V)*rnd(.45,1.55);let left=B,got=0,dear=0;const seen=new Set(),n=2+(Math.random()*3|0);
   for(let i=0;i<n&&!V.bye;i++){const L=stock(V).filter(q=>!q.s.off&&!seen.has(q.s.key));if(!L.length)break;/* the emptier corner first */const S=[...new Set(L.map(q=>q.s))].map(s=>[s,(s.at||0)+Math.random()]).sort((a,b)=>a[1]-b[1])[0][0];seen.add(S.key);const s=S.spots.find(s=>!s.who)||S.spots[0];s.who=N;S.at=(S.at||0)+1;N.sat=s;yield{go:s};yield{wait:rnd(1.4,3),pose:Math.random()<.5?'look':'think',f:s.f};
-    const Q=stock(V).filter(q=>q.s===S);let t=null;if(Q.length){Q.sort(()=>Math.random()-.5);for(const q of Q.slice(0,3)){const p=BZV.price(q.k),can=Math.floor(left/p);if(can>=1){t=[q,Math.min(can,q.n,p<2?12:p<8?5:3,1+Math.floor(Math.random()*Math.max(1,can)))];/* one kind isn't the whole purse, except at the last shelf */if(i===n-1||seen.size>=(facts(V).sh||1))t[1]=Math.min(can,q.n,p<2?20:6);break;}dear++;if(Math.random()<left/p){t=[q,1];break;}}}
+    const Q=stock(V).filter(q=>q.s===S);let t=null;if(Q.length){Q.sort(()=>Math.random()-.5);for(const q of Q.slice(0,3)){const p=BZV.price(q.k),can=Math.floor(left/p);if(can>=1){t=[q,Math.min(can,q.n,p<2?12:p<8?5:3,1+Math.floor(Math.random()*Math.max(1,can)))];/* one kind isn't the whole purse, except at the last shelf */if(i===n-1||seen.size>=(facts(V).sh||1))t[1]=Math.min(can,q.n,p<2?20:6);break;}/* too dear for him: once a visit he may do it all the same, the rarer the dearer */if(!dear++&&Math.random()<.6*left/p){t=[q,1];break;}}}
     if(t){const p=BZV.price(t[0].k);yield{wait:.8,pose:'reach',f:s.f};const m=pickUp(V,N,t[0],t[1]);if(m){left=Math.max(0,left-m*p);got+=m;N.item=1;yield{wait:.5,pose:'take',f:s.f};}
       if(S.self&&paid(V,N))N.self=1;}
     s.who=null;S.at=Math.max(0,(S.at||1)-1);N.sat=null;if(left<B*.12)break;}
