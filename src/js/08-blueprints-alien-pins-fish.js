@@ -246,7 +246,14 @@ var PINW={k:null,s:null,v:-1,t:0};
 function pinWreck(){const I=state.items||{},r=PINW.s===I&&PINW.k!=null&&I[PINW.k];if(r&&r.type==='wreck')return r;if(PINW.s===I&&PINW.v===ITMV&&performance.now()<PINW.t)return;PINW.s=I;PINW.v=ITMV;PINW.t=performance.now()+1000;PINW.k=Object.keys(I).find(k=>I[k].type==='wreck');return I[PINW.k];}
 function allPins(){const L=state.pins||(state.pins=[]),wr=pinWreck();let q=L.find(x=>x.id==='rocket');
   if(wr){if(!q){q={id:'rocket',name:'Rocket',icon:'🚀',color:'#ff9a3c',fixed:1,p:wr.p.slice()};L.unshift(q);}else if(q.p[0]!==wr.p[0]||q.p[1]!==wr.p[1]||q.p[2]!==wr.p[2])q.p=wr.p.slice();}
-  return L;}
+  if(state.visit==='store')pinLots(L);return L;}
+/* the market planet: each lot you own has a pin of its own, like the rocket's: only hidden, never removed (looked for once a second) */
+var PINL={s:null,t:0};
+function pinLots(L){const now=performance.now();if(PINL.s===state&&now<PINL.t)return;PINL.s=state;PINL.t=now+1000;let ch=0;const own=new Set();
+  for(const k in state.lots){const o=state.lots[k];if(o.owner!=='you'||o.com||!o.c)continue;const id='lot:'+k;own.add(id);const q=L.find(x=>x.id===id);
+    if(!q){L.push({id,name:o.ncb?'My plot':'My lot',icon:'🏠',color:'#5ee06a',fixed:1,p:[...o.c]});ch=1;}else if(q.p[0]!==o.c[0]||q.p[1]!==o.c[1]||q.p[2]!==o.c[2]){q.p=[...o.c];ch=1;}}
+  for(let i=L.length;i--;)if(String(L[i].id).startsWith('lot:')&&!own.has(L[i].id)){L.splice(i,1);ch=1;}
+  if(ch)rebuildPins();}
 const pinList=()=>allPins().filter(q=>!q.hidden);
 const PIN_ICONS=[['','Pin'],['🍗','Food'],['🏠','House'],['🚀','Rocket'],['💧','Water'],['🧑‍🤝‍🧑','Friend'],['🔨','Tool'],['😊','Happy'],['😈','Devil']];
 const PIN_COLS=['#ff4b5c','#ff9a3c','#ffd84a','#5ee06a','#19f0ff','#4f8bff','#a66bff','#ff6bd6','#ffffff'];
@@ -291,7 +298,7 @@ function objDir(sel){if(sel.kind==='lots'){const F=LF.get(sel.key);return F&&lp(
 function addPin(dir,name){const L=allPins();if(L.some(q=>new V3(...q.p).angleTo(dir)*R<.6)){toast('There is already a pin here');return;}
   begin();changed();let n=1;while(L.some(q=>q.name==='Pin '+n))n++;L.push({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),p:dir.toArray(),name:name||'Pin '+n});rebuildPins();commit();
   toast(`📍 ${name||'Pin '+n} marked · it shows on your map and while walking`,true);}
-function removePin(id){if(allPins().find(q=>q.id===id)?.fixed)return toast('The rocket pin can\'t be removed · you can hide it in the pins menu (Tab)');begin();changed();state.pins=allPins().filter(q=>q.id!==id);rebuildPins();commit();}
+function removePin(id){if(allPins().find(q=>q.id===id)?.fixed)return toast(`The pin of your ${id==='rocket'?'rocket':'lot'} can't be removed · you can hide it in the pins menu (Tab)`);begin();changed();state.pins=allPins().filter(q=>q.id!==id);rebuildPins();commit();}
 const distTxt=m=>m<1000?`${Math.round(m)} m`:`${(m/1000).toFixed(m<10000?1:0)} km`;
 /* while walking: a floating tag for every pin with its distance, kept on screen at the edges */
 /* how high the ground is at a pin: looked up twice a second */

@@ -36,7 +36,7 @@ def due():
     return ev("PW.S('mecharis').k.b.got.some(c=>c.need&&Object.keys(c.need).every(g=>(profile.res[g]||0)+(c.in&&c.in[g]||0)>=c.need[g]))")
 def clock():
     """what the Great Clockwork wants"""
-    build(False);at("mcrHatches()[0].g.clone().normalize()",'hand it',2.4);wait(2)
+    build(False);at("mcrHatches()[0].g.clone().normalize()",'hand it|give|what it wants',2.4);wait(2)
     if ev('mcrFull()'):at("CLK.lv.getWorldPosition(new THREE.Vector3()).normalize()",'lever',2);wait(3)
 def plot(n):
     build(False);d=ev(f"(()=>{{const s=PW.W.mecharis.spots.map((s,i)=>[i,s]).filter(q=>{{try{{return /plot/i.test((typeof q[1].t==='function'?q[1].t():q[1].t)||'')&&q[1].at().clone().normalize().angleTo(mcfPlotD({n}))*R<12}}catch(e){{return 0}}}})[0];return s?s[0]:-1;}})()")

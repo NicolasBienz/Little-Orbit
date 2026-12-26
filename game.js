@@ -110,7 +110,7 @@ const aoMat=new THREE.ShaderMaterial({uniforms:{tDepth:{value:null},tCol:{value:
  void main(){/* on the depth buffer's own texel centres: a half-res pixel falls exactly between two depth texels, and which one a nearest lookup picks flips row by row (striped bands) */
   vec2 uv0=(floor(vUv/uTx)+.5)*uTx;float z=vz(uv0);if(z>260.||grs(uv0)){gl_FragColor=vec4(1.);return;}vec3 P=vp(uv0,z);
   vec2 ox=vec2(uTx.x,0.),oy=vec2(0.,uTx.y);vec3 pr=vp(uv0+ox,vz(uv0+ox))-P,pl=P-vp(uv0-ox,vz(uv0-ox)),pu=vp(uv0+oy,vz(uv0+oy))-P,pd=P-vp(uv0-oy,vz(uv0-oy));
-  vec3 dx=abs(pr.z)<abs(pl.z)?pr:pl,dy=abs(pu.z)<abs(pd.z)?pu:pd;vec3 N=normalize(cross(dx,dy));if(dot(N,P)>0.)N=-N;
+  vec3 dx=abs(pr.z)<abs(pl.z)?pr:pl,dy=abs(pu.z)<abs(pd.z)?pu:pd;vec3 N=normalize(cross(dx,dy));if(!(dot(N,N)>.5))N=vec3(0.,0.,1.);if(dot(N,P)>0.)N=-N;
   if(uMode>.5){gl_FragColor=uMode<1.5?vec4(N*.5+.5,1.):vec4(fract(P*.5),1.);return;}
   float rad=uR*clamp(z*.04,.35,2.5);vec2 sc=vec2(rad/(z*uInvP.x),rad/(z*uInvP.y))*.5;float k=min(1.,.08/max(sc.y,1e-5));sc*=k;rad*=k;
   float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));float ao=0.;
@@ -119,13 +119,15 @@ const aoMat=new THREE.ShaderMaterial({uniforms:{tDepth:{value:null},tCol:{value:
   ao=clamp(1.-uStr*ao*rad*3.6/uN,0.,1.);ao=ao*ao;gl_FragColor=vec4(ao,ao,ao,1.);}`});
 const aoQuad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),aoMat),aoCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);let aoRT=null,postFrame=0;
 const SUB_INS='bool subIns(vec3 b){float r=length(b.xy);return b.z>-1.28&&b.z<1.16?r<1.19-.10*max(0.,-b.z-.2)-.25*max(0.,b.z-.75):b.z>=1.16&&(length(vec2(r,(b.z-1.16)*1.28))<.83||b.z<1.28&&r<.98);}';/* inside the submarine's hull, in the boat's metres (13m9l) */
+/* a broken pixel (NaN, + or - infinity) spreads through the glow into a big black square on the screen. Looked at bit by bit: some graphics drivers throw a comparison with NaN away. Used wherever a picture is read before it is spread (here and in the bloom) */
+const PX_OK='vec3 pxOk(vec3 c){uvec3 b=floatBitsToUint(c)&0x7f800000u;return clamp(vec3(b.x==0x7f800000u?0.:c.x,b.y==0x7f800000u?0.:c.y,b.z==0x7f800000u?0.:c.z),0.,2e4);}';
 const farBlur=new ShaderPass({uniforms:{tDiffuse:{value:null},tDepth:{value:null},uNear:{value:.1},uFar:{value:7000},uRes:{value:new THREE.Vector2(innerWidth,innerHeight)},uOn:{value:1},uStart:{value:70},uSpan:{value:420},uMax:{value:5},uNoir:{value:0},uT:{value:0},
   tAO:{value:null},uAOOn:{value:0},uAOStr:{value:1},uAOR:{value:.75},uAOTx:{value:new THREE.Vector2(1/512,1/512)},uInvP:{value:new THREE.Vector2(1,1)},
   uHazeC:{value:new THREE.Color()},uHazeK:{value:0},uHazeMax:{value:.4},uHazeZ:{value:200},uSunUV:{value:new THREE.Vector3()},uShaftK:{value:0},uShaftC:{value:new THREE.Color(1,.9,.7)},uShaftN:{value:0},uDbg:{value:0},/* under water (13m): which way is up + how thick the water is; the colour straight ahead, overhead, below; the sun's direction + how strong its rays are */uUw:{value:new THREE.Vector4()},uUwC:{value:new THREE.Color()},uUwT:{value:new THREE.Color()},uUwB:{value:new THREE.Color()},uUwL:{value:new THREE.Vector4()},uUwS:{value:0},/* from inside the submarine with your eye over the water (13m9n): up + how high, view → boat */uSbV:{value:new THREE.Vector4()},uSbM:{value:new THREE.Matrix4()}},
  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`#include <packing>
  uniform sampler2D tDiffuse,tDepth,tAO;uniform float uNear,uFar,uOn,uStart,uSpan,uMax,uNoir,uT,uAOOn,uAOStr,uHazeK,uHazeMax,uHazeZ,uShaftK,uShaftN;uniform vec2 uRes,uAOTx;uniform vec3 uHazeC,uSunUV,uShaftC;uniform float uDbg,uUwS;uniform vec4 uUw,uUwL;uniform vec3 uUwC,uUwT,uUwB;uniform vec2 uInvP;uniform vec4 uSbV;uniform mat4 uSbM;varying vec2 vUv;
- ${SUB_INS}
+ ${SUB_INS}${PX_OK}
  float wh(float x){return fract(sin(x*127.1)*43758.5453);}float wn(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(wh(i),wh(i+1.),f);}
  float dist(vec2 uv){float d=texture2D(tDepth,uv).x;if(d>=1.)return 1e9;return -perspectiveDepthToViewZ(d,uNear,uFar);}
  float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}
@@ -136,9 +138,9 @@ const farBlur=new ShaderPass({uniforms:{tDiffuse:{value:null},tDepth:{value:null
   for(int i=0;i<4;i++){vec2 o=i==0?vec2(px.x,0.):i==1?vec2(-px.x,0.):i==2?vec2(0.,px.y):vec2(0.,-px.y);float zz=min(dist(vUv+o),9000.);e=max(e,abs(zz-zc)/max(min(zc,zz),.4));el=max(el,abs(lum(texture2D(tDiffuse,vUv+o).rgb)-g0));}
   float edge=max(smoothstep(.08,.2,e),smoothstep(.22,.4,el)*(uNoir>1.5?0.:.7));if(uNoir>1.5)edge*=1.-smoothstep(.86,.97,g0);float g=smoothstep(.04,.9,g0);if(uNoir<1.5)g=floor(g*5.+.5)/5.*.35+g*.65;else{g=g0*1.12;g*=1.+.018*sin(uT*37.)*sin(uT*11.);}g=mix(g,.03,edge);
   float n=fract(sin(dot(vUv*uRes+uT*61.,vec2(12.9898,78.233)))*43758.5453);g+=(n-.5)*.05;vec2 v=vUv-.5;g*=1.-.45*dot(v,v)*1.6;/* the one colour there is: what's painted pure magenta comes out red (13s9d) */if(c.g<.10*c.r&&c.b>.85*c.r&&c.b<1.18*c.r&&c.r>.45)return vec4(vec3(.80,.07,.05)*(1.-.8*edge)*(.92+(n-.5)*.1),c.a);return vec4(vec3(g)*vec3(1.,.985,.95),c.a);}
- void main(){vec4 c=texture2D(tDiffuse,vUv);float z=dist(vUv);if(!(c.r+c.g+c.b<1e5))c.rgb=vec3(0.);/* a broken pixel would spread through the glow */
+ void main(){vec4 c=texture2D(tDiffuse,vUv);float z=dist(vUv);c.rgb=pxOk(c.rgb);
   if(!(uOn<.5||z<uStart||z>2500.)){float r=clamp((z-uStart)/uSpan,0.,1.)*uMax;vec4 acc=c;float w=1.;
-   for(int i=0;i<12;i++){float a=float(i)*2.39996,rr=sqrt(float(i)+.5)/3.5*r;vec2 o=vec2(cos(a),sin(a))*rr/uRes;float zz=dist(vUv+o);if(zz<uStart)continue;acc+=texture2D(tDiffuse,vUv+o);w+=1.;}c=acc/w;}
+   for(int i=0;i<12;i++){float a=float(i)*2.39996,rr=sqrt(float(i)+.5)/3.5*r;vec2 o=vec2(cos(a),sin(a))*rr/uRes;float zz=dist(vUv+o);if(zz<uStart)continue;acc.rgb+=pxOk(texture2D(tDiffuse,vUv+o).rgb);w+=1.;}c=acc/w;}
   /* occlusion darkens corners and contacts; bright glowing things (neon, lamps) are left as they are */
   if(uAOOn>.5&&z<260.){float a=aoAt(vUv,z);c.rgb*=mix(1.,a,(1.-smoothstep(1.,3.,lum(c.rgb)))*uAOStr);}
   /* air: far ground fades a little towards the sky's colour (not the sky itself, not other planets) */
@@ -149,9 +151,9 @@ const farBlur=new ShaderPass({uniforms:{tDiffuse:{value:null},tDepth:{value:null
   if(uUw.w<=0.&&z<uHazeZ&&!sb){float h=(1.-exp(-z*uHazeK))*uHazeMax;c.rgb=mix(c.rgb,uHazeC,h);}
   /* light shafts: march towards the sun on screen, gathering bright sky; anything in the way leaves a darker ray */
   if(uShaftK>0.&&uSunUV.z>.5&&uShaftN>.5){vec2 dl=uSunUV.xy-vUv;float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),acc=0.;
-   for(int i=0;i<28;i++){if(float(i)>=uShaftN)break;float t=(float(i)+ign)/uShaftN;vec2 p=vUv+dl*t;if(p.x<0.||p.y<0.||p.x>1.||p.y>1.)continue;float sk=dist(p)>uHazeZ*1.5?1.:0.;acc+=sk*min(lum(texture2D(tDiffuse,p).rgb),3.)*(1.-.5*t);}
+   for(int i=0;i<28;i++){if(float(i)>=uShaftN)break;float t=(float(i)+ign)/uShaftN;vec2 p=vUv+dl*t;if(p.x<0.||p.y<0.||p.x>1.||p.y>1.)continue;float sk=dist(p)>uHazeZ*1.5?1.:0.;acc+=sk*min(lum(pxOk(texture2D(tDiffuse,p).rgb)),3.)*(1.-.5*t);}
    acc/=uShaftN;float fall=exp(-length(dl*vec2(uRes.x/uRes.y,1.))*2.4);c.rgb+=uShaftC*acc*fall*uShaftK;}
-  c.a=1.;gl_FragColor=uNoir>.5?noir(c,z):c;if(uDbg>.5)gl_FragColor=vec4(vec3(z<260.?aoAt(vUv,z):1.),1.);if(uDbg>1.5)gl_FragColor=vec4(texture2D(tAO,vUv).rgb,1.);if(uDbg>2.5)gl_FragColor=vec4(fract(z*.5),fract(z*.05),z>1e8?1.:0.,1.);if(uDbg>3.5)gl_FragColor=vec4(z/100.,fract(z),texture2D(tDepth,vUv).x>.999?1.:0.,1.);}`});
+  c.a=1.;gl_FragColor=uNoir>.5?noir(c,z):c;gl_FragColor.rgb=pxOk(gl_FragColor.rgb);if(uDbg>.5)gl_FragColor=vec4(vec3(z<260.?aoAt(vUv,z):1.),1.);if(uDbg>1.5)gl_FragColor=vec4(texture2D(tAO,vUv).rgb,1.);if(uDbg>2.5)gl_FragColor=vec4(fract(z*.5),fract(z*.05),z>1e8?1.:0.,1.);if(uDbg>3.5)gl_FragColor=vec4(z/100.,fract(z),texture2D(tDepth,vUv).x>.999?1.:0.,1.);}`});
 farBlur.render=function(r,wb,rb,dt,m){const U=this.uniforms;U.tDepth.value=rb.depthTexture;U.uT.value=(U.uT.value+.37)%100;U.uNear.value=camera.near;U.uFar.value=camera.far;U.uOn.value=(typeof scope!=='undefined'&&scope)?0:1;
   if(U.uAOOn.value>.5){const w=Math.max(1,rb.width>>1),h=Math.max(1,rb.height>>1);if(!aoRT||aoRT.width!==w||aoRT.height!==h){if(aoRT)aoRT.dispose();aoRT=new THREE.WebGLRenderTarget(w,h,{depthBuffer:false,type:THREE.HalfFloatType});}
     const A=aoMat.uniforms;A.tDepth.value=rb.depthTexture;A.tCol.value=rb.texture;A.uNear.value=camera.near;A.uFar.value=camera.far;A.uInvP.value.copy(U.uInvP.value);A.uTx.value.set(1/rb.width,1/rb.height);A.uR.value=U.uAOR.value;
@@ -160,7 +162,7 @@ farBlur.render=function(r,wb,rb,dt,m){const U=this.uniforms;U.tDepth.value=rb.de
   ShaderPass.prototype.render.call(this,r,wb,rb,dt,m);};
 composer.addPass(farBlur);
 
-const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.6,0.5,0.82);composer.addPass(bloom);composer.addPass(new OutputPass());
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.6,0.5,0.82);{const m=bloom.materialHighPassFilter;m.fragmentShader=m.fragmentShader.replace('void main()',PX_OK+'void main()').replace('vec4 texel = texture2D( tDiffuse, vUv );','vec4 texel = texture2D( tDiffuse, vUv );texel=vec4(pxOk(texel.rgb),1.);');}composer.addPass(bloom);composer.addPass(new OutputPass());
 /* anti-aliasing (SMAA) on the finished picture: the composer's buffers have no multisampling, so every edge (shorelines,
    outlines, silhouettes) came out jagged. Off on the Low setting (13e gfxApply) */
 const smaa=new SMAAPass(innerWidth*renderer.getPixelRatio(),innerHeight*renderer.getPixelRatio());composer.addPass(smaa);
@@ -2720,7 +2722,7 @@ function sizeWire(sel,rec){hangWire(sel);if(SIZE_OPT[rec.type]&&$('stSz')){const
 var CUZ={on:false};
 function openPop(o,x,y){/* the desert city's own buildings and signs aren't yours to move or sell */{const r=o.userData.kind==='items'&&state.items[o.userData.key];if(r&&ITEM_BY[r.type]?.city)return;}
   if(o.userData.kind==='pins'){const pn=pinList().find(q=>q.id===o.userData.key);if(!pn)return;styPopHide();popSel={kind:'pins',key:pn.id};$('popT').textContent='Map pin';$('popC').hidden=true;
-    $('popB').innerHTML=`<input id="pinName" maxlength="24" value="${esc(pn.name)}" aria-label="Pin name" style="width:100%;margin:0 0 6px;padding:7px 9px;border-radius:6px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font:inherit"><button data-p="rmpin" class="warnb">Remove pin</button>`;
+    $('popB').innerHTML=`<input id="pinName" maxlength="24" value="${esc(pn.name)}" aria-label="Pin name" style="width:100%;margin:0 0 6px;padding:7px 9px;border-radius:6px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font:inherit">${pn.fixed?'<button data-p="hidepin">Hide pin</button>':'<button data-p="rmpin" class="warnb">Remove pin</button>'}`;
     const pp=$('pop');pp.hidden=false;pp.style.left=Math.min(x+14,innerWidth-pp.offsetWidth-8)+'px';pp.style.top=Math.min(y+14,innerHeight-pp.offsetHeight-8)+'px';
     $('pinName').oninput=e=>{pn.name=e.target.value.trim()||'Pin';commit();};return;}
   const sel={kind:o.userData.kind,key:o.userData.key},I=popInfo(sel);if(!I)return;popSel=sel;const{rec,def}=I;$('popT').textContent=def.name+(CAR_OF[def.id]?' · '+growTxt(def):'');
@@ -2917,6 +2919,7 @@ $('pop').addEventListener('click',e=>{
   const p=b.dataset.p;
   if(p==='move'){closePop();if(sel.kind==='items')startMove(sel.key);return;}
   if(p==='copy'){closePop();copyThing(sel);return;}
+  if(p==='hidepin'){const q=allPins().find(x=>x.id===sel.key);closePop();if(q){q.hidden=true;rebuildPins();commit();toast('Pin hidden · show it again in the pins menu (Tab)');}return;}
   if(p==='rmpin'){closePop();removePin(sel.key);toast('Pin removed');return;}
   if(p==='pin'){closePop();const d=objDir(sel);if(d)addPin(d,sel.kind==='lots'?'Lot':popInfo(sel)?.def?.name);return;}
   if(p==='col'||p==='row'){growLot(sel.key,p==='col');const o=objs.lots.get(sel.key);if(o)openPop(o,parseFloat($('pop').style.left)-14,parseFloat($('pop').style.top)+24);return;}
@@ -4139,7 +4142,14 @@ var PINW={k:null,s:null,v:-1,t:0};
 function pinWreck(){const I=state.items||{},r=PINW.s===I&&PINW.k!=null&&I[PINW.k];if(r&&r.type==='wreck')return r;if(PINW.s===I&&PINW.v===ITMV&&performance.now()<PINW.t)return;PINW.s=I;PINW.v=ITMV;PINW.t=performance.now()+1000;PINW.k=Object.keys(I).find(k=>I[k].type==='wreck');return I[PINW.k];}
 function allPins(){const L=state.pins||(state.pins=[]),wr=pinWreck();let q=L.find(x=>x.id==='rocket');
   if(wr){if(!q){q={id:'rocket',name:'Rocket',icon:'🚀',color:'#ff9a3c',fixed:1,p:wr.p.slice()};L.unshift(q);}else if(q.p[0]!==wr.p[0]||q.p[1]!==wr.p[1]||q.p[2]!==wr.p[2])q.p=wr.p.slice();}
-  return L;}
+  if(state.visit==='store')pinLots(L);return L;}
+/* the market planet: each lot you own has a pin of its own, like the rocket's: only hidden, never removed (looked for once a second) */
+var PINL={s:null,t:0};
+function pinLots(L){const now=performance.now();if(PINL.s===state&&now<PINL.t)return;PINL.s=state;PINL.t=now+1000;let ch=0;const own=new Set();
+  for(const k in state.lots){const o=state.lots[k];if(o.owner!=='you'||o.com||!o.c)continue;const id='lot:'+k;own.add(id);const q=L.find(x=>x.id===id);
+    if(!q){L.push({id,name:o.ncb?'My plot':'My lot',icon:'🏠',color:'#5ee06a',fixed:1,p:[...o.c]});ch=1;}else if(q.p[0]!==o.c[0]||q.p[1]!==o.c[1]||q.p[2]!==o.c[2]){q.p=[...o.c];ch=1;}}
+  for(let i=L.length;i--;)if(String(L[i].id).startsWith('lot:')&&!own.has(L[i].id)){L.splice(i,1);ch=1;}
+  if(ch)rebuildPins();}
 const pinList=()=>allPins().filter(q=>!q.hidden);
 const PIN_ICONS=[['','Pin'],['🍗','Food'],['🏠','House'],['🚀','Rocket'],['💧','Water'],['🧑‍🤝‍🧑','Friend'],['🔨','Tool'],['😊','Happy'],['😈','Devil']];
 const PIN_COLS=['#ff4b5c','#ff9a3c','#ffd84a','#5ee06a','#19f0ff','#4f8bff','#a66bff','#ff6bd6','#ffffff'];
@@ -4184,7 +4194,7 @@ function objDir(sel){if(sel.kind==='lots'){const F=LF.get(sel.key);return F&&lp(
 function addPin(dir,name){const L=allPins();if(L.some(q=>new V3(...q.p).angleTo(dir)*R<.6)){toast('There is already a pin here');return;}
   begin();changed();let n=1;while(L.some(q=>q.name==='Pin '+n))n++;L.push({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),p:dir.toArray(),name:name||'Pin '+n});rebuildPins();commit();
   toast(`📍 ${name||'Pin '+n} marked · it shows on your map and while walking`,true);}
-function removePin(id){if(allPins().find(q=>q.id===id)?.fixed)return toast('The rocket pin can\'t be removed · you can hide it in the pins menu (Tab)');begin();changed();state.pins=allPins().filter(q=>q.id!==id);rebuildPins();commit();}
+function removePin(id){if(allPins().find(q=>q.id===id)?.fixed)return toast(`The pin of your ${id==='rocket'?'rocket':'lot'} can't be removed · you can hide it in the pins menu (Tab)`);begin();changed();state.pins=allPins().filter(q=>q.id!==id);rebuildPins();commit();}
 const distTxt=m=>m<1000?`${Math.round(m)} m`:`${(m/1000).toFixed(m<10000?1:0)} km`;
 /* while walking: a floating tag for every pin with its distance, kept on screen at the edges */
 /* how high the ground is at a pin: looked up twice a second */
@@ -74101,8 +74111,8 @@ var ecoAway=0;{const L=[],e0=facEv;let sold=0,fed=0,t=0;facEv=function(k,N,g,n){
 /* a diner far away earns half while he works on another planet */
 {const a0=awRate;awRate=(S,L)=>a0(S,L)*(BIZ_AT[here()]&&!flight?1:.5);}
 /* ================= pay ================= */
-/* mining, measured with the test player (tools/worlds/mining/play): at rank 1 the ore is most of it and 40% of a contract's fair pay is enough; at the top the rocks don't bring more by themselves, so contracts pay 140% */
-{for(const T of PW.W.mining?.board?.tpl||[]){const m0=T.make;if(!m0||T.id==='first')continue;T.make=(r,k)=>{const q=m0(r,k);if(!q||!q.pay||!q.pay.cr)return q;let g=0;for(const i in q.need||{})g+=mcPr(i)*q.need[i];const f=q.pay.pts*7.5;q.pay.cr=Math.max(10,Math.round((g+(.4+Math.min(1,((PW.rank('mining')||1)-1)/5)+Math.max(0,(PW.rank('mining')||1)-6)*.05)*f)/10)*10);return q;};}
+/* mining, measured with the test player (tools/worlds/mining/play): at rank 1 the ore is most of it and 40% of a contract's fair pay is enough; at the top the rocks don't bring more by themselves, so contracts pay 140% at rank 6 and 40% more with every rank after it (26 Dec: 300 to 350 a minute at rank 9, meant are 775) */
+{for(const T of PW.W.mining?.board?.tpl||[]){const m0=T.make;if(!m0||T.id==='first')continue;T.make=(r,k)=>{const q=m0(r,k);if(!q||!q.pay||!q.pay.cr)return q;let g=0;for(const i in q.need||{})g+=mcPr(i)*q.need[i];const f=q.pay.pts*7.5;q.pay.cr=Math.max(10,Math.round((g+(.4+Math.min(1,((PW.rank('mining')||1)-1)/5)+Math.max(0,(PW.rank('mining')||1)-6)*.4)*f)/10)*10);return q;};}
  /* whoever fills an order in no time (bought goods) waits a little longer for the next one */
  const t0=PW.take;PW.take=(w,id)=>{const c=t0(w,id);if(c&&c.need&&c.pay&&c.pay.cr){const B=PW.S(w).k.b;B.next=Math.max(B.next,Date.now()+Math.min(19e4,6e4*.6*c.pay.cr/PW.fair(w,1).cr));}return c;};}
 /* what a planet's own shop sells is never worth more in the city than it costs there */

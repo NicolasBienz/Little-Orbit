@@ -102,3 +102,4 @@ normalises the peak and writes the mp3s. Add a sound to the catalogue when you a
 - Floor-grid sizes for furniture other than the sofa.
 
 - `rocketBack(state)` (04b): whoever closes the game on another planet leaves his home rocket marked `away`; it stands at home again at the next start, in Creative too (the user missed it there, 25 Dec).
+- A broken pixel (NaN, infinity, below zero) becomes a big flashing black square through the glow: `pxOk` (PX_OK, 00) cleans every read before something spreads it (farBlur, bloom). To look for one: tools/items/nan.js (`NANS()`, `NANMESH()` names the mesh).
