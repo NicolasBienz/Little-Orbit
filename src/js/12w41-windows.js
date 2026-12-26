@@ -28,6 +28,11 @@
      K.shutters(kind, {m,m2})                  a pair outside: board, louvre, panel, heart, slat
      K.tall is true when it goes over several storeys: nothing moves then (each storey's wall draws its own slice)
    Soft things and extras: K.curtains({m,kind:'tie'|'cafe'|'drape'|'valance'}), K.blind({m,n}), K.roller({m}), K.flowerbox({m,fl}), K.grille({m,kind}), K.tubes(pts,{m,r}) a glowing tube on clips.
+     K.head('cornice'|'pediment'|'lintel') over it outside · K.catch(g,x,y,z) a small turn catch · K.arc, K.cloth, K.drape, K.rail are what the soft things and bars are made of (see them below)
+   K.k (.6 to 1) makes wood thinner on small windows; sash, frame and casing use it by themselves. K.box2(outline) (12w42) = {x0,x1,y0,y1,x,y,w,h}.
+   Options of a style besides id, name, d, draw: snd 'latch' (default) | 'slide' | 'blind' | 'metal' = its sound; long:1 = curtains that hang to the floor (the shape then also depends on how high the window hangs); ink = its line.
+   Adding a type: a line in WINDOWS (02), a winStyled in 12w42. Nothing else: card, ghost, panel, storage, copying, far shapes and saves follow. Then look at every style: inside, outside, open, .35 x .35, 5 x 2.6 and 13 x 8 m
+   (under ~40,000 triangles for an ordinary size; use K.n with a maximum for what gets many), and in a log wall.
    No lights: a window never adds one. Ink outline: ink on the style, as in 12w8b (none on ordinary windows, like the doors).
    Also here: opening (winClick, WINA), the shapes' slices for storeys (winSlice), planets seen from far (winFar). */
 

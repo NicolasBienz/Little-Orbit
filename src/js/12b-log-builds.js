@@ -100,10 +100,11 @@ function logWallRects(rec,F,rects,g,holes){const set=rec.style==='log'?LOGC:LOGM
     const a=cont0?0:thru0?ins:-ext,b=cont1?1:thru1?1-ins:1+ext,s=seed0+k*7,hh=d*(1.14+(s%4)*.015),rev=k%2;
     /* alternate which end is thick, like a real stack of logs */
     const X=t=>(rev?(b-t):(t-a))/(b-a)-.5;let keep=null;
-    for(const[h0,h1,hy0,hy1]of holes||[]){if(c<L+hy0-d*.26||c>=L+hy1-d*.26)continue;const xa=Math.min(X(h0),X(h1)),xb=Math.max(X(h0),X(h1));
+    for(const[h0,h1,hy0,hy1]of holes||[]){/* a window's own courses end at its head, a squared beam closes what's left (below) */if(c<L+hy0-d*.26||c>=L+hy1+d*(hy0>.1&&hy1<wallH(rec)-.02?.24:-.26))continue;const xa=Math.min(X(h0),X(h1)),xb=Math.max(X(h0),X(h1));
       keep=(keep||[[-.5,.5]]).flatMap(([p,q])=>[[p,Math.min(q,xa)],[Math.max(p,xb),q]]).filter(([p,q])=>q-p>1e-3);}
     if(keep&&!keep.length)continue;
     if(rev)logPiece(B,at(b,c),at(a,c),up,hh,s,d*.98,keep);else logPiece(B,at(a,c),at(b,c),up,hh,s,d*.98,keep);}
+  for(const[h0,h1,hy0,hy1]of holes||[]){if(hy0<.1)continue;const o=(1-dir)*d/2,kt=Math.ceil((hy1+d*.24-o)/d-1e-6),kb=Math.ceil((hy0-d*.26-o)/d-1e-6)-1;for(const[y0,y1]of[hy1<wallH(rec)-.02?[hy1,Math.min(o+(kt-.42)*d,wallH(rec))]:[0,0],[o+(kb+.42)*d,hy0]])if(y1-y0>.012){const m=new THREE.Mesh(wallGeo(F,rec,h0,h1,L+y0,L+y1,d*.86,0),LOGC.mats.Split);m.userData.own=1;g.add(m);}}
   logFinish(B,g);return true;}
 /* ---- floors: split logs, sawn side up ---- */
 function logFloorTile(F,i,j,Y,g){if(!LOGM.ready)return false;const B=logBatch(),n=5,up=F.c;
