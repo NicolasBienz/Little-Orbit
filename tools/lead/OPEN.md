@@ -16,7 +16,8 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 - `tools/worlds/boards.js`: BOARDS(1) tries every contract of every planet at every rank (52,720 orders, no fault).
 
 ## Running now
-Helpers on wip-rest (restaurant: upstairs, guests of other planets, phone), wip-war, wip-cab (Inkwell), wip-guns (prices, rare weapons, small faults).
+Helpers: wip-biz (Store, Hotel, Zoo, Theme park as labels on lots), wip-war (generals' times, trophies, football), wip-bolon2 (careers hour by hour, special shifts). Next: Inkwell on foot (wip-cab's list in open/world-inkwell-cases.md), Atlantis, city, Pip.
+Done 26 Dec: restaurant upstairs, guests of the planets, phone orders; Inkwell's cab; gun prices and rounds; bridges by parts, slide, drift boost, dark rooms, car camera.
 
 - **Done and online (25 Dec, 15:13 UTC): belts, fabricators, advanced parts** (lead). Word for word:
   "I want conveyor belts to be more polished. it will be one of the most important features in the game. Make sure conveyor belts can connect like in satisfactory, change the angle at which they turn,, etc. make the fabricators bigger, to take up more space, and make them a little more realistic, with pistons that have animations to make it seem more real and detailed.
@@ -28,7 +29,7 @@ Helpers on wip-rest (restaurant: upstairs, guests of other planets, phone), wip-
 | what | branch | what is missing |
 |---|---|---|
 | The city by real mouse, ranks 2 to 4 | items-city | read through: every wish can be met (3 or more things exist in each style asked, bed+shower+stove fit 6 tiles); only the clicking by hand is missing |
-| Inkwell's cab: five stars by hand | world-inkwell-cases | why it bumps so often; sitting down before the car's model is there |
+| Inkwell's cab: a "gently" fare to five stars | world-inkwell-cases | 4 and 2 stars at best; the rest gets 5 (tools/worlds/noir-you/cabman.js) |
 | How long the rare weapons take in the Maze | wip-guns | War Zone measured (tools/weapons/README.md). The Maze's stand-in player gets stuck with a sword (nothing drawn: tools/guns/nodraw.js was on): lever at depth 5, then 36 minutes before a hall that "doesn't start" (depth 2, 1.9 m from the spot); player's fault or the game's not known |
 | Atlantis: frame times | world-atlantis | a clean run with nothing beside it |
 | A second visit to the online game | weapons-blades | whether the browser may keep the files there; title in 15 s |
