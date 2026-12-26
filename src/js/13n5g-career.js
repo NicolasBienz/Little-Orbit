@@ -29,8 +29,8 @@ BRC.of=at=>Object.values(BRC.D).filter(d=>d.at===at).sort((a,b)=>a.lv-b.lv);
 const RATE=[90,155,260,430,680,990];/* a third of it is the level at the place, two thirds how far he is in the whole career (the points, places or not): otherwise one place alone paid ₵1,000 a minute after an hour (goal: ecoGoal, 13zz9) */BRC.far=()=>{const p=PT();let i=0;while(i<BRC_RK.length-1&&p>=BRC_RK[i+1].at)i++;return i+1+(i<BRC_RK.length-1?(p-BRC_RK[i].at)/(BRC_RK[i+1].at-BRC_RK[i].at):0);};BRC.rate=(at,l=BRC.lv(at))=>Math.cbrt(RATE[l]*ecoGoal(BRC.far())**2);
 /* when a place is full of people it pays more: [from, to] of the day (bolClock) */
 const PEAK={food:[.20,.38],hotel:[.0,.16],store:[.36,.54],zoo:[.12,.30],park:[.48,.68]};BRC.peak=at=>{const c=bolClock()[0],p=PEAK[at];return c>=p[0]&&c<p[1];};BRC.PEAK=PEAK;
-/* what an offer, a special shift and a busy hour do to the pay, together never more than 1.7 · what he has earned up to now, tips and all (the user's aim: ₵100-200 a minute at first, about 300 at level 1 on a good day, up to about 1,000 at the top) */
-BRC.payK=(at,p,E)=>Math.min(1.4,(p||1)*(E?E.pay*(BRC.lv(at)>=4?1.4:1):1)*(BRC.peak(at)?1.25:1))*(1+.01*Math.min(10,BRC.star(at)));
+/* what an offer, a special shift and a busy hour do to the pay, together never more than 1.4 (or the special shift's own `max`) · what he has earned up to now, tips and all (the user's aim: ₵100-200 a minute at first, about 300 at level 1 on a good day, up to about 1,000 at the top) */
+BRC.payK=(at,p,E)=>Math.min(E&&E.max||1.4,(p||1)*(E?E.pay*(BRC.lv(at)>=4?1.4:1):1)*(BRC.peak(at)?1.25:1))*(1+.01*Math.min(10,BRC.star(at)));
 const wageOf=(S,st)=>Math.round(BRC.rate(S.at,S.lv)*S.t/60*(/* whoever does nothing earns nothing */.35*Math.min(1,st)+.65*st/5)*S.pay/5)*5;BRC.earned=S=>wageOf(S,Math.min(5,BRC.stars(S)))+S.tips;
 const say=(n,o)=>{try{sample(n,o);}catch(e){}};BRC.snd=say;
 /* ================= a shift ================= */

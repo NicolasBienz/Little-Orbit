@@ -1,0 +1,8 @@
+/* Zoo or park career from an empty save, played by person.js (real mouse and keys), hour by hour:  WORLD=bolon python3 tools/worlds/pip/play.py WEBPORT 100 out.txt tools/worlds/bolon/career-zoo.js
+   For the park give first a file with window.SPAT='park'. Lines "#### n." a shift (money a minute, with the way since the last one; the goal of his rank by points), "=== " a level, "new:" what a player would call new and how long he waited for it. */
+(()=>{const at=window.SPAT||'zoo';window.MANAT=[at];let n=0,t0=0,tn=0,gap=0,m=0,tl=0,ml=0;const used={};
+const news=()=>{const s=BRC.S(),w={};for(const k in s.n||{})w['shift '+k]=1;for(const k in used)w['special '+k]=1;for(const k in s.sur||{})w['surprise '+k]=1;for(const k in s.sk||{})w['skill '+k]=BRC.skill(k);w['level '+at]=BRC.lv(at);w['star '+at]=BRC.star(at);return w;};
+const s0=BRC.stop;BRC.stop=function(e){const S=BRC.on,a=news(),l=BRC.lv(at),rk=BRC.far();s0.call(this,e);if(!S||e||!window.MAN)return;const q=BRC.last,T=MAN.t/60,c=q.wage+q.tips;if(S.ev)used[S.ev]=1;n++;m+=c;const b=news(),N=Object.keys(b).filter(k=>a[k]!==b[k]);
+MAN.L(`#### ${n}. ${S.id}${S.ev?' ['+S.ev+']':''} ★${q.st} ok${q.ok}/${q.bad} ₵${q.wage}+${q.tips} = ${Math.round(c/S.T*60)}/min, with the way ${Math.round(c/(T-t0))} (goal ${Math.round(ecoGoal(rk))}, rank by points ${rk.toFixed(1)}) · in all ₵${m}, points ${BRC.S().lv[at]}, rank points ${BRC.S().k.p}`);t0=T;
+if(N.length){const g=T-tn;gap=Math.max(gap,g);tn=T;MAN.L(`   new: ${N.join(', ')} · ${g.toFixed(0)} min after the last (longest ${gap.toFixed(0)})`);}
+const k=BRC.lv(at);if(k>l){MAN.L(`   === ${BRC_LN[l]} → ${BRC_LN[k]}: ${(T-tl).toFixed(0)} min, ₵${m-ml}`);tl=T;ml=m;}};return'career at the '+at;})()
