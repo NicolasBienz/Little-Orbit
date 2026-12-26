@@ -111,3 +111,4 @@ The user: "the outside texture of the rocket needs a better texture and a lot mo
 - three keeps a compiled shader by `customProgramCacheKey`: trying out another shader text in the open page needs another key.
 - Pictures: `sh tools/items/r.sh file tools/rocket/hull.js`, then `sh tools/items/pic.sh 'RKALL()' /tmp/a.jpg` (all levels, four colour choices).
 - Menu film's pilot (12j2 `sitter`): your own Little, a second model on the pilot seat; `sitCut` clones his materials with clippingPlanes (`renderer.localClippingEnabled`), so nothing of him sticks out of the hull. Another look = new `lookKey()` = made again.
+- 13zy-play-lands (header = manual): the rocket screen's "Play lands on" (07b draws it, `PLD`): `profile.playAt` nothing = own planet | a planet | 'space' (Play starts in the rocket; it lands from the pilot's chair). The big Play button's select sets the same thing.

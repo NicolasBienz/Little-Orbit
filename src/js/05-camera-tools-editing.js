@@ -24,6 +24,7 @@ function fpRise(dy){if(!dy)return;
   fp.p.copy(np);fp.y=P.length()-R;fp.f.applyQuaternion(q);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();}
 /* a short glide from one camera pose into whatever the camera does next, so scene changes don't cut */
 /* the roll (Ctrl, on land): how long it lasts and how fast it carries you */
+var EMO_T=3.3;/* how long the emote is (13zy-moves) */
 const ROLL_T=.62,ROLL_V=6.2,ROLL_CD=.25;
 let CAMB=null;function camBlendFrom(p,q,dur=1,look=null,av=false){CAMB={p:p.clone(),q:q.clone(),t:0,dur,look:look&&look.clone(),av};}
 /* gliding from a third-person shot into your eyes: keep your character in view almost all the way, and nothing in your hand until you're there */
@@ -53,7 +54,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
     if(fp.board)boardHover(dt,gh,surf);   /* on the hoverboard (12u): no gravity, no swimming, just floating */
     else if(deep){fp.roll=null;/* you swim where you look: forward while looking down takes you down. Ctrl dives, Space swims up.
          Underwater you hang where you stop (no more bobbing back up); at the surface you float */
-      const dive=keys.has('ControlLeft')||keys.has('ControlRight'),rise=keys.has('Space'),fw=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
+      const dive=keys.has('KeyC')||keys.has('ControlLeft')||keys.has('ControlRight'),rise=keys.has('Space'),fw=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
       const sv=swimV(),look=fw*Math.sin(fp.pitch)*1.7*sv,tv=Math.max(-2*sv,Math.min(2*sv,look+(rise?1.8:0)*sv-(dive?1.8:0)*sv)),atSurf=fp.y>floatY-.3;fp.under=!atSurf;/* head under water (the swim animation picks its stroke from this) */
       if(atSurf&&tv<=.05&&!(tv<-.3))fp.vy+=((floatY+.04*Math.sin(tt*2.2)-fp.y)*4-fp.vy*2.5)*dt;   // floating at the surface
       else if(atSurf&&tv>0&&fp.y>=floatY-.05&&fp.vy<3)fp.vy+=((floatY-fp.y)*4-fp.vy*2.5)*dt;           // can't swim higher than the surface (Space jumps out)
@@ -88,7 +89,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
     if(!fp.up)fp.up=fp.p.clone();fp.up.lerp(upT,Math.min(1,dt*5)).normalize();const U=fp.up;
     const fh=fp.f.clone().addScaledVector(U,-fp.f.dot(U)).normalize();
     /* the pause menu never moves your view (the user's rule) */
-    const eye=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(U,EYE-(fp.sit?.55:0)+(fp.ez||0)),look=fh.clone().multiplyScalar(Math.cos(fp.pitch)).addScaledVector(U,Math.sin(fp.pitch));let UT=U;
+    const eye=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(U,EYE-(fp.sit?.55:0)-(fp.cr||0)+(fp.ez||0)),look=fh.clone().multiplyScalar(Math.cos(fp.pitch)).addScaledVector(U,Math.sin(fp.pitch));let UT=U;
     /* tripping: seen through his own eyes, the ground comes up; asleep, his eyes are down on the pillow */
     if(!fp.tp&&NEED.trip){const q=tripPose(NEED.trip.t);eye.addScaledVector(U,-1.32*q.down).addScaledVector(fh,.55*q.down);look.applyAxisAngle(new V3().crossVectors(fh,U).normalize(),-.75*Math.min(1,q.a)-fp.pitch*q.down);UT=U.clone().applyAxisAngle(look,.22*q.down);}
     else if(fp.sit&&fp.sit.bed){if(fp.tp)eye.addScaledVector(U,-.4);else eye.addScaledVector(U,-.62).addScaledVector(fp.sit.f,-.5);}
@@ -96,7 +97,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
     if(WRA.k>0&&WRA.n&&!fp.inRocket){const k=Math.min(1,WRA.k);if(fp.tp)eye.addScaledVector(WRA.n,.6*k).addScaledVector(U,-.3*k);else{eye.addScaledVector(WRA.n,.2*k).addScaledVector(U,-.14*k);UT=U.clone().applyAxisAngle(look,(WRA.sg||1)*-.1*k);}}
     /* a gun in his hands: over his right shoulder, nearer while he aims (13zx-guns-1) */if(fp.tp&&!fp.front&&GUN.sh>.01)eye.addScaledVector(new V3().crossVectors(fh,U).normalize(),GUN.sh);
     tpEye.copy(eye);
-    if(fp.emote!=null){const fwd=fh.clone(),k=Math.min(1,fp.emote*4,(2.45-fp.emote)*4),back=eye.clone().addScaledVector(look,-3.4).addScaledVector(U,.45),front=eye.clone().addScaledVector(fwd,1.55).addScaledVector(U,-.15);
+    if(fp.emote!=null){const fwd=fh.clone(),k=Math.min(1,fp.emote*4,(EMO_T-fp.emote)*4),back=eye.clone().addScaledVector(look,-3.4).addScaledVector(U,.45),front=eye.clone().addScaledVector(fwd,1.55).addScaledVector(U,-.15);
       camera.position.copy(back.lerp(front,k*k*(3-2*k)));camera.up.copy(U);camera.lookAt(eye.clone().addScaledVector(U,-.28));}
     else if(fp.tp){/* from behind, or (fp.front) out in front looking back at your face; looking up or down swings it round you */const cp=fp.front&&!fp.inRocket?eye.clone().addScaledVector(fh,3*Math.cos(fp.pitch)).addScaledVector(U,.3-3*Math.sin(fp.pitch)):eye.clone().addScaledVector(look,-3.4+GUN.near).addScaledVector(U,.45-GUN.near*.2),cd=cp.clone().normalize(),minH=R+(ATL.on?groundH(cd):Math.max(groundH(cd),-.35))+.35;if(cp.length()<minH&&!(MW.on&&MW.inT))cp.setLength(minH);
       /* keep the camera on your side of walls, floors, connectors and sky bridges. Cast both ways: one-sided panels

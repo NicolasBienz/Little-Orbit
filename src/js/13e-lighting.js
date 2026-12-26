@@ -145,7 +145,7 @@ function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.
   /* at night the shadow map just isn't drawn. The sun stays a light that casts shadows: turning castShadow off and on (every dusk, and on every flight) made every lit
      shader compile again */
   sun.castShadow=P.sh>0;
-  sun.target.updateMatrixWorld();sun.updateMatrixWorld();planetMat.uniforms.uLight.value.copy(sunDir);renderer.shadowMap.needsUpdate=LIT.sh&&!(FLY.on&&camera.position.length()>R+45);/* up there the last one will do: nothing on the ground moves */try{alienGlow();}catch(e){}
+  sun.target.updateMatrixWorld();sun.updateMatrixWorld();planetMat.uniforms.uLight.value.copy(sunDir);renderer.shadowMap.needsUpdate=LIT.sh&&!((FLY.on||PLD.on)&&camera.position.length()>R+45);/* up there the last one will do: nothing on the ground moves */try{alienGlow();}catch(e){}
   /* the planet ground's own copy of the shadow map (filled after this frame's shadow pass: one frame behind, unnoticeable) */
   const WUu=planetMat.uniforms;WUu.uHzC.value.copy(scene.background).lerp(new THREE.Color(1,1,1),.2);WUu.uSunDir.value.copy(sunDir);WUu.uCamP.value.copy(camera.position);if(WUu.uShOn){const m=sun.shadow.map;WUu.uShOn.value=LIT.sh&&m?1:0;if(m){WUu.uShMap.value=m.texture;WUu.uShM.value.copy(sun.shadow.matrix);WUu.uShTx.value=1/P.sh;}}
   /* reflections */

@@ -751,3 +751,4 @@ body:not(.fp) #stam,body.inrocket #stam,body.invopen #stam,body.flying #stam{opa
 #turnTip{position:fixed;z-index:31;transform:translate(-50%,-100%);pointer-events:none;padding:4px 12px;border-radius:14px;border:2px solid #1b1520;background:#fff6dd;color:#1b1520;font-family:Fredoka,sans-serif;font-weight:700;font-size:17px;box-shadow:2px 3px 0 #1b1520;white-space:nowrap}
 #turnTip.bad{background:#ffb4a8;font-size:14px}
 #turnTip[hidden]{display:none}
+#bigPlay{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;color:#ffe08a}#bigPlay[hidden]{display:none}#bigPlay select{font:inherit;color:#fff;background:#1a2a3c;border:1px solid rgba(255,210,74,.6);border-radius:10px;padding:4px 8px;max-width:210px}

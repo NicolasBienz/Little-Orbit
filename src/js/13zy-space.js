@@ -54,7 +54,7 @@ const _m=new THREE.Matrix4(),onto=(r,s)=>{const no=s.background===null||!SPC.rt,
 dome.onBeforeRender=stars.onBeforeRender=onto;
 /* once a drawn frame, when light and weather have said how many stars there are (in a flight too, where skyUpdate rests) */
 SPC.tick=()=>{const v=orbView();if(intro&&(intro.menu||SPC.film>.99))SPC.off.copy(v).invert().multiply(SPC.q);else SPC.q.copy(v).multiply(SPC.off);
-  const F=flight;SPC.out=F?ss(1.6,4,camera.position.length()/R):0;const gl=F&&F.dome&&F.dome.gl;if(gl&&gl.material.uniforms)gl.material.uniforms.uK.value=.3-.26*SPC.out;
+  const F=flight;SPC.out=F||PLD.on?ss(1.6,4,camera.position.length()/R):0;const gl=F&&F.dome&&F.dome.gl;if(gl&&gl.material.uniforms)gl.material.uniforms.uK.value=.3-.26*SPC.out;
   sg.setDrawRange(0,GFX.q==='low'?NL:NS);if(SPC.W!==wantW())strips(SPC.film>0&&!SPC.rt?24:1);SPC.in=SPC.rt?Math.min(1,SPC.in+.02):0;
   g.visible=SPC.film>.004||starMat.visible!==false&&starMat.opacity>.1;};
 {const l0=lightTick;lightTick=function(dt){try{l0(dt);}finally{safe(SPC.tick);}};}

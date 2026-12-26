@@ -517,7 +517,7 @@ function homeBoomCheck(){try{if(profile.homeBoom||flight||!(profile.newHome||pro
 setInterval(homeBoomCheck,2000);
 /* Play always takes you to your own planet: Provisional Home, or your new home once it has blown up (wherever you left the
    rocket, it comes back with you) */
-function homeEnter(k){let L=profile.homeBoom&&WORLDS.nhome?'nhome':null;
+function homeEnter(k){let L=PLD.boot()||(profile.homeBoom&&WORLDS.nhome?'nhome':null);/* or the world he chose on the rocket's screen (13zy-play-lands) */
   let st=null;if(L)try{st=WORLDS[L].load();}catch(e){st=null;}
   if(st){if(!Object.values(st.items||{}).some(x=>x.type==='wreck')){try{const n=landNear(L,st),d=(L==='store'&&n?n:drySpot(st,n||(L==='nhome'?waterSpot(st,null):null))).normalize();
         st.items.myrocket={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1};}catch(e){}}

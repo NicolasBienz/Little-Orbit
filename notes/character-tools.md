@@ -118,3 +118,4 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - The big map (M): left click, right click, Tab, M, Esc close it and do nothing else (`MAPX`, 06b).
 - `uLid` (12s-little, 0..1): his eyelids come down, only used in films.
 - Trees: leaves can be picked from a quarter grown (`ripeAt`, 05), wood only full grown (`grow` 900 s).
+- 13zy-moves (header = manual): dash (Left Alt, `DSH`: distance, stamina, one frame without damage), crouch (C, `CRH`: speed, how far you're spotted through `needNotice()`; the War Zone asks needNotice too), the emote (Y, `EMO_T` in 05, built for Little: `epose` the body, `eyes` the eyes, jaw, tongue, heart). All pose him through `st.mv` round littleHeld: any other move of his can use it (body lean/stretch, spine, arms, shoes at places in metres).

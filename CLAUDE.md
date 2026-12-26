@@ -31,7 +31,7 @@ Look
 - Texts: stats only, no descriptions (the user writes those), no emojis as icons (font "Orbit Icons"), "skill" for a branch of the tree, a drawn mouse `<kbd class="rc" aria-label="Right click"></kbd>` for using something.
 
 Playing
-- Normal play gives nothing for free: no gifts, no endless money. Creative is a game of its own with its own saves. A farm the player didn't build gives nothing. New games start wild. Play goes to the player's own planet.
+- Normal play gives nothing for free: no gifts, no endless money. Creative is a game of its own with its own saves. A farm the player didn't build gives nothing. New games start wild. Play goes to the player's own planet, unless he chose another one or space on the rocket screen (13zy-play-lands).
 - Right click = Interact, E = crafting alone, I = the inventory. A right click on a tree never swaps what you hold: axe = chop, else 2 leaves. Whoever gives the right button another meaning asks `useHere()` (08) first.
 - Clicking a thing selects it; its looks open only with Customize on. What a click does stands in the thing's own panel, not in a hint line. The copy icon and pasting cost the real price; 50 blueprints.
 - Raised view on lots: WASD only, never click to walk; stepping on or off counts after 3 s; the map stays still. Pausing never moves the view, in first person his body isn't drawn then. Sleep is until a full hour, never a number of hours.
