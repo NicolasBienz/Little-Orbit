@@ -117,3 +117,4 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - **His arms in first person** (12z4-inv-anim): the colour is his skin (`TOON.cfg.lskin`): `fpArmCol()` for lit materials (`color.set`), `fpArmRgb()` for the hand-drawn one (`drawnMat`: shown as it is, so already in screen colours). `invhHose()` faces outwards; built inside out (until Dec 26) the outline round an arm covered the arm and every skin looked dark brown. Look at a bright skin (`TOON.cfg.lskin='#e8792b'`) after any change to arms.
 - The big map (M): left click, right click, Tab, M, Esc close it and do nothing else (`MAPX`, 06b).
 - `uLid` (12s-little, 0..1): his eyelids come down, only used in films.
+- Trees: leaves can be picked from a quarter grown (`ripeAt`, 05), wood only full grown (`grow` 900 s).

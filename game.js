@@ -2297,7 +2297,8 @@ const NO_CEIL='It needs a ceiling or a roof above it';
 function fenceAt(){let b=null;const gT=groundT()+.3,D=ray.ray.direction,O=ray.ray.origin,n=new V3(),q=new V3();for(const[k,w]of Object.entries(state.walls)){if((w.l||0)!==lvl||!isFence(w))continue;const o=objs.walls.get(k),F=LF.get(w.lot);if(!o||!F)continue;const y=(w.l||0)*WALL_H+lvWallBase(w),A=wallP(w,0),B=wallP(w,1),a=lp(F,A[0],A[1],y),e=lp(F,B[0],B[1],y).sub(a),u=F.c,L=e.lengthSq();n.crossVectors(e,u);const dn=D.dot(n);if(Math.abs(dn)<1e-6)continue;
     const d=q.copy(a).sub(O).dot(n)/dn;if(d<=0||d>gT||(b&&d>=b.distance))continue;q.copy(D).multiplyScalar(d).add(O).sub(a);const t=q.dot(e)/L,h=q.dot(u);if(t<0||t>1||h<0||h>FENCE_H)continue;b={distance:d,o,p:q.clone().add(a)};}return b;}
 function ripeAt(maxD){const o=pickObj([groups.items],maxD);if(!o)return null;const rec=state.items[o.userData.key],def=rec&&ITEM_BY[rec.type];if(def&&def.cat==='farm'&&farmTheirs(o.userData.key))return null;
-  return def&&!rec.bp&&def.grow&&growP(rec,def.grow)>=1?{rec,def,key:o.userData.key}:null;}
+  /* a tree that is a quarter grown already gives leaves (whoever felled every tree had none for 15 minutes); wood only when it's full grown */
+  return def&&!rec.bp&&def.grow&&growP(rec,def.grow)>=(rec.type==='pine'&&!/axe|saw/.test(heldItem()||'')?.25:1)?{rec,def,key:o.userData.key}:null;}
 const isNatural=o=>{const r=o?.userData.kind==='items'&&state.items[o.userData.key];return!!r&&((ITEM_BY[r.type]?.cat==='wild'&&!r.placed)||r.type==='wreck');};
 /* trees, bushes and rocks that grew here can be cleared with the Destroy tool (the user's wish): they're just gone, nothing goes to storage */
 const canClear=o=>['pine','boulder','wplant','stick','pebble'].includes(state.items[o.userData.key]?.type);
