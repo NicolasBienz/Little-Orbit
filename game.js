@@ -3091,7 +3091,7 @@ addEventListener('keydown',e=>{
   if(k==='KeyI'&&!e.ctrlKey){/* over the Esc menu or the Tab menu too: they close and it opens (the user's wish) */let m=false;if(!$('menuWrap').hidden){closeMenu();m=true;}if(!$('pins').hidden){pinTab('map');$('pins').hidden=true;m=true;}m||$('inv').hidden?openInv():closeInv();return;}
   if(k==='KeyJ'&&!e.ctrlKey){openDiary();return;}
   if(k==='Tab'){if(HS.ask)return;/* the bed's question: Tab goes round its buttons */e.preventDefault();togglePins();return;}
-  if(k==='KeyB'&&$('worlds').hidden&&$('pins').hidden){if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and right click');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store'&&!mcfBuild())return toast(state.visit==='mecharis'?'Take your plot on the works first':`You're visiting ${worldName(here())} · you can only build at home`);if(fp)buildHere();else enterFP();return;}
+  if(k==='KeyB'&&$('worlds').hidden&&$('pins').hidden){if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and right click');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store'&&!mcfBuild())return toast(state.visit==='mecharis'?'Take your plot on the works first':`You're visiting ${worldName(here())} · you can only build at home`);if(fp)buildHere();else backHere();return;}
   if(k==='KeyF'&&!e.ctrlKey&&!intro){toggleFriends();return;}
   if(k==='Escape'&&fillEdit){closeFillPanel();return;}
   if(flight){if(k==='KeyP')togglePerson();return;}
@@ -3127,7 +3127,12 @@ addEventListener('blur',()=>keys.clear());
 /* ---------- levels ---------- */
 function updLvl(){$('lvlN').textContent=lvl>=maxLv()?'Roof level':`Level ${lvl+1} of ${maxLv()}`;$('lvlDn').disabled=lvl===0;$('lvlUp').disabled=lvl>=maxLv();}
 /* out of walking into building, on the storey you stand on (the user's rule) */
-function buildHere(){let l=0;try{const F=fpLotUp(),L=F&&lotAt(F,fp.p,fp.y);if(L)l=Math.max(0,Math.min(maxLv(),storeyOf(L.H,F)));}catch(e){}exitFP();if(!fp&&l!==lvl)setLvl(l,true);}
+function buildHere(){let l=0;try{const F=fpLotUp(),L=F&&lotAt(F,fp.p,fp.y);if(L)l=Math.max(0,Math.min(maxLv(),storeyOf(L.H,F)));}catch(e){}const q=fp;exitFP();if(fp)return;/* where he stands: q as exitFP leaves it (out of the rocket, off his seat) */FPB=q?{w:fpbWorld(),p:q.p.clone(),f:q.f.clone(),y:q.y,swim:!!q.swim,pitch:q.pitch,tp:q.tp,front:q.front}:null;if(l!==lvl)setLvl(l,true);}
+/* back from the building menu: he's still where he was when it was opened, whatever you looked at meanwhile (the user's rule). Built on? Then the nearest free place beside it, on the same side of the walls and on the same floor if there's one */
+var FPB=null;const fpbWorld=()=>here()+'|'+active;
+function backHere(){const B=FPB;FPB=null;if(!B||B.w!==fpbWorld()){enterFP();return;}let p=B.p,y=B.y;if(y!=null){y=Math.max(y,groundH(p));/* the ground may have been raised; lowered: he drops */
+    if(!B.swim&&fpBlocked(p,y)>0){const[e1,e2]=basisAt(p);let best=null,bv=1e9;for(let r=.25;r<=8&&bv>=100;r+=.25)for(let a=0;a<16;a++){const d=p.clone().addScaledVector(e1,Math.cos(a*Math.PI/8)*r/R).addScaledVector(e2,Math.sin(a*Math.PI/8)*r/R).normalize(),g=Math.max(y,groundH(d));if(waterDist(d)<.3||fpBlocked(d,g)>0)continue;const v=r+(fpCross(p,d,g)?100:0)+(g-fpGround(d,g)>1?200:0)+(g>y+1?50:0);if(v<bv){bv=v;best=[d,g];}}if(best)[p,y]=best;}}
+  enterFP(p,p.clone().add(B.f));fp.y=y;fp.pitch=B.pitch;fp.tp=B.tp;fp.front=B.front;}
 function setLvl(n,force){
   if(n<0)return;if(n>maxLv()&&!force)return toast('That\'s the top');
   if(n===lvl&&!force)return;lvl=n;drag=null;pending=null;clearGhost();hoverKey='~';hl.visible=marker.visible=foot.visible=selBox.visible=false;rebuild();updLvl();setHint();
@@ -5242,7 +5247,7 @@ function fpSlide(mv,right,tryMove){const L=mv.length();if(L<1e-6)return false;co
   if(Math.abs(pr-pl)<.004)return false;const sg=pr<pl?-1:1;
   for(let a=10;a<=80;a+=10){const r=a*Math.PI/180,v=mv.clone().applyAxisAngle(fp.p,sg*r).multiplyScalar(Math.cos(r));if(tryMove(v))return true;}return false;}
 function findSpot(d){if(!fpBlocked(d)&&waterDist(d)>.3)return d;return nearestShore(d,.5)||d;}
-function enterFP(spawn,lookAt){if(fp)return;CUZ.on=false;closePop();deselectLot();setTool('look');$('worlds').hidden=$('rocket').hidden=true;if(lvl)setLvl(0,true);
+function enterFP(spawn,lookAt){if(fp)return;FPB=null;CUZ.on=false;closePop();deselectLot();setTool('look');$('worlds').hidden=$('rocket').hidden=true;if(lvl)setLvl(0,true);
   fpPrev=BLT.prev||{showAll,cutaway};BLT.prev=null;showAll=true;cutaway=false;if(BLT.st!==state||!BLT.walk)viewSwitch();overlay.visible=false;
   const p=(spawn||findSpot(cam.f.clone())).clone().normalize();let f=lookAt?lookAt.clone().sub(p):cam.t.clone();f.addScaledVector(p,-f.dot(p));if(f.lengthSq()<1e-8)f=basisAt(p)[0];f.normalize();
   fp={p,f,pitch:-Math.min(.6,Math.acos(R/(R+1.6))*.85),h:groundH(p),jy:0,vy:0,swim:false,tp:SET.view==='third'||SET.view==='front',front:SET.view==='front'};lastP.copy(p);/* tiny planets: the horizon sits well below eye level */document.body.classList.add('fp');camera.fov=SET.fov;camera.updateProjectionMatrix();
@@ -5333,7 +5338,7 @@ document.addEventListener('mousemove',e=>{if(fp&&!$('inv').hidden)return;if(docu
 document.addEventListener('pointerlockchange',()=>{const mp=MAPX.skip;MAPX.skip=false;if(fp&&document.pointerLockElement!==canvas&&!mp/* it closed the big map (06b) */)setTimeout(()=>{if(fp&&!document.pointerLockElement&&!LOTCAM.on&&!mousePanel()&&!fp.hs&&!scope&&!flight&&!ALS&&!CIN.on/* a film: Escape skips it */)openMenu();},60);});
 /* panels that need the mouse: letting go of the pointer for one of these doesn't bring up the Esc menu */
 const MOUSE_PANELS=['inv','bprints','swissKit','diary','pins','craft','rocket','rinv','menuWrap','friends','skills','facPanel','mshop','buyLot','profView','sleepBox','psPick','bigScr','scanScr','worlds','custom','rkCust','cmpPan'],mousePanel=()=>MOUSE_PANELS.some(id=>{const e=$(id);return!!e&&!e.hidden&&getComputedStyle(e).display!=='none'&&(id==='inv'/* open from the key press on, though it stays invisible until the hands have pulled it up (12z4) */||getComputedStyle(e).visibility!=='hidden');});
-$('bWalk').onclick=()=>enterFP();$('bEdit').onclick=()=>{if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and right click');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store'&&!mcfBuild())return toast(state.visit==='mecharis'?'Take your plot on the works first':`You're visiting ${worldName(here())} · you can only build at home`);buildHere();};
+$('bWalk').onclick=()=>backHere();$('bEdit').onclick=()=>{if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and right click');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store'&&!mcfBuild())return toast(state.visit==='mecharis'?'Take your plot on the works first':`You're visiting ${worldName(here())} · you can only build at home`);buildHere();};
 
 /* ---------- wall riding: running along the outside of a building ----------
    Jump beside a wall holding forward and he catches it and runs along it at full speed, holding his height, as long as his breath lasts

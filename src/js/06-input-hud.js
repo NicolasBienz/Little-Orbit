@@ -176,7 +176,7 @@ addEventListener('keydown',e=>{
   if(k==='KeyI'&&!e.ctrlKey){/* over the Esc menu or the Tab menu too: they close and it opens (the user's wish) */let m=false;if(!$('menuWrap').hidden){closeMenu();m=true;}if(!$('pins').hidden){pinTab('map');$('pins').hidden=true;m=true;}m||$('inv').hidden?openInv():closeInv();return;}
   if(k==='KeyJ'&&!e.ctrlKey){openDiary();return;}
   if(k==='Tab'){if(HS.ask)return;/* the bed's question: Tab goes round its buttons */e.preventDefault();togglePins();return;}
-  if(k==='KeyB'&&$('worlds').hidden&&$('pins').hidden){if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and right click');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store'&&!mcfBuild())return toast(state.visit==='mecharis'?'Take your plot on the works first':`You're visiting ${worldName(here())} · you can only build at home`);if(fp)buildHere();else enterFP();return;}
+  if(k==='KeyB'&&$('worlds').hidden&&$('pins').hidden){if(state.visit==='store'&&!storeMine())return toast('Buy a lot first · walk up to a FOR SALE sign and right click');if(state.visit&&state.visit!=='nhome'&&state.visit!=='store'&&!mcfBuild())return toast(state.visit==='mecharis'?'Take your plot on the works first':`You're visiting ${worldName(here())} · you can only build at home`);if(fp)buildHere();else backHere();return;}
   if(k==='KeyF'&&!e.ctrlKey&&!intro){toggleFriends();return;}
   if(k==='Escape'&&fillEdit){closeFillPanel();return;}
   if(flight){if(k==='KeyP')togglePerson();return;}
@@ -212,7 +212,12 @@ addEventListener('blur',()=>keys.clear());
 /* ---------- levels ---------- */
 function updLvl(){$('lvlN').textContent=lvl>=maxLv()?'Roof level':`Level ${lvl+1} of ${maxLv()}`;$('lvlDn').disabled=lvl===0;$('lvlUp').disabled=lvl>=maxLv();}
 /* out of walking into building, on the storey you stand on (the user's rule) */
-function buildHere(){let l=0;try{const F=fpLotUp(),L=F&&lotAt(F,fp.p,fp.y);if(L)l=Math.max(0,Math.min(maxLv(),storeyOf(L.H,F)));}catch(e){}exitFP();if(!fp&&l!==lvl)setLvl(l,true);}
+function buildHere(){let l=0;try{const F=fpLotUp(),L=F&&lotAt(F,fp.p,fp.y);if(L)l=Math.max(0,Math.min(maxLv(),storeyOf(L.H,F)));}catch(e){}const q=fp;exitFP();if(fp)return;/* where he stands: q as exitFP leaves it (out of the rocket, off his seat) */FPB=q?{w:fpbWorld(),p:q.p.clone(),f:q.f.clone(),y:q.y,swim:!!q.swim,pitch:q.pitch,tp:q.tp,front:q.front}:null;if(l!==lvl)setLvl(l,true);}
+/* back from the building menu: he's still where he was when it was opened, whatever you looked at meanwhile (the user's rule). Built on? Then the nearest free place beside it, on the same side of the walls and on the same floor if there's one */
+var FPB=null;const fpbWorld=()=>here()+'|'+active;
+function backHere(){const B=FPB;FPB=null;if(!B||B.w!==fpbWorld()){enterFP();return;}let p=B.p,y=B.y;if(y!=null){y=Math.max(y,groundH(p));/* the ground may have been raised; lowered: he drops */
+    if(!B.swim&&fpBlocked(p,y)>0){const[e1,e2]=basisAt(p);let best=null,bv=1e9;for(let r=.25;r<=8&&bv>=100;r+=.25)for(let a=0;a<16;a++){const d=p.clone().addScaledVector(e1,Math.cos(a*Math.PI/8)*r/R).addScaledVector(e2,Math.sin(a*Math.PI/8)*r/R).normalize(),g=Math.max(y,groundH(d));if(waterDist(d)<.3||fpBlocked(d,g)>0)continue;const v=r+(fpCross(p,d,g)?100:0)+(g-fpGround(d,g)>1?200:0)+(g>y+1?50:0);if(v<bv){bv=v;best=[d,g];}}if(best)[p,y]=best;}}
+  enterFP(p,p.clone().add(B.f));fp.y=y;fp.pitch=B.pitch;fp.tp=B.tp;fp.front=B.front;}
 function setLvl(n,force){
   if(n<0)return;if(n>maxLv()&&!force)return toast('That\'s the top');
   if(n===lvl&&!force)return;lvl=n;drag=null;pending=null;clearGhost();hoverKey='~';hl.visible=marker.visible=foot.visible=selBox.visible=false;rebuild();updLvl();setHint();
