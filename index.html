@@ -1464,6 +1464,9 @@ body.dvsee.under:not(.atl) #c{filter:saturate(.95) brightness(.95) sepia(.08) hu
 body.seacraft .pinTag{visibility:hidden!important}
 
 #invItemCost[hidden]{display:none!important}
+
+/* at the submarine's wheel: the dials stand where the bag bar is */
+body.insub:not(.invopen) #hotbar{left:auto;right:16px;bottom:16px;transform:scale(.78);transform-origin:right bottom;transition:none}body.insub:not(.invopen) :is(#xpBar,#xpPops,#skHud){display:none!important}body.insub #hotbarName{left:auto;right:16px;bottom:72px;transform:none}
 /* the Corner Store's counters: Buy, Sell, Swap (13zz9) */
 .mshT{display:flex;gap:6px;margin:0 0 8px}.mshT[hidden]{display:none}.mshT button{flex:1;background:#1c1236;border:1px solid #4a3a6a;color:#d8ccf4;border-radius:9px;padding:8px 10px;cursor:pointer;font:inherit;font-weight:700;font-size:14.5px}.mshT button[aria-selected=true]{background:#ffd34d;border-color:#ffd34d;color:#1a1030}
 .mshR.s{grid-template-columns:40px 1fr auto auto auto auto}.mshR em.lo{color:#ff9a6a}.mshR button.go{background:#ffd34d;border-color:#ffd34d;color:#1a1030;font-weight:700}.mshR button svg,.mshR button img{width:18px;height:18px;vertical-align:-4px}

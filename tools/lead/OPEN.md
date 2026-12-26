@@ -16,7 +16,7 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 - `tools/worlds/boards.js`: BOARDS(1) tries every contract of every planet at every rank (52,720 orders, no fault).
 
 ## Running now
-Helpers: wip-biz (Store, Hotel, Zoo, Theme park as labels on lots), wip-war (generals' times, trophies, football), wip-bolon2 (careers hour by hour, special shifts). Next: Inkwell on foot (wip-cab's list in open/world-inkwell-cases.md), Atlantis, city, Pip.
+Helpers: wip-bolon2 (careers hour by hour), wip-parts (tools and house things of parts, Beetle, paintings, reloading hands), wip-pip (Pip, a newcomer's first hour).
 Done 26 Dec: restaurant upstairs, guests of the planets, phone orders; Inkwell's cab; gun prices and rounds; bridges by parts, slide, drift boost, dark rooms, car camera.
 
 - **Done and online (25 Dec, 15:13 UTC): belts, fabricators, advanced parts** (lead). Word for word:
@@ -31,7 +31,6 @@ Done 26 Dec: restaurant upstairs, guests of the planets, phone orders; Inkwell's
 | The city by real mouse | items-city | 26 Dec: first flat, noodle bar, smallest house (now 9 tiles) done to the money; round house: curved walls not by hand; the very first wall drag after a fresh start is missed in the test (game or test: not known) |
 | Inkwell's cab: a "gently" fare to five stars | world-inkwell-cases | 4 and 2 stars at best; the rest gets 5 (tools/worlds/noir-you/cabman.js) |
 | How long the rare weapons take in the Maze | wip-guns | War Zone measured (tools/weapons/README.md). The Maze's stand-in player gets stuck with a sword (nothing drawn: tools/guns/nodraw.js was on): lever at depth 5, then 36 minutes before a hall that "doesn't start" (depth 2, 1.9 m from the spot); player's fault or the game's not known |
-| Atlantis: frame times | world-atlantis | a clean run with nothing beside it |
 | A second visit to the online game | weapons-blades | whether the browser may keep the files there; title in 15 s |
 
 ## 2. Faults somebody has seen
