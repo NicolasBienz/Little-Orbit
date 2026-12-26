@@ -79,6 +79,7 @@ RSL.phUse=o=>{const V=RSL.V;if(!O)return true;if(o.ph==='put'){const id=o.id0;if
 function tick(V,dt){const S=rslSave();if(!O&&S.ph){for(const k in S.ph)if(PLATES[k])RSL.putAway(S,k,S.ph[k]);delete S.ph;RSL.sv=2;}
  if(fn)callTick(V,dt);else ringTick(V,dt);
  if(C&&(C.V!==V||!RSL.L.includes(C.N))&&C.st!=='paid'){if(RSL.L.includes(C.N)){C.N.V=V;C.V=V;}else C=null;}
+ if(C&&C.st==='paid'&&(C.pt=(C.pt||0)+dt)>45){C.N.gone=1;C=null;}
  if(!O)return;O.t+=dt;if(B.V!==V)bag(V);const held=RSL.carry&&RSL.carry.k==='parcel';B.g.visible=!held;if(B.pop>0){B.pop=Math.max(0,B.pop-dt*3);const e=Math.sin(B.pop*Math.PI*2)*.10*B.pop;B.g.scale.set(1+e,1-e*1.4,1+e);}
  if(!C&&(full()||O.t>O.T-WAIT))courier(V);
  if(O.t>=O.T||!S.open){const c=!S.open;if(C&&C.st!=='paid')C.st='no';finish(0);toast(c?'Phone order cancelled':'Too late for the phone order');return;}
