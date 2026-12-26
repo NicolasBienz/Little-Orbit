@@ -108,6 +108,8 @@ for(const[k,l]of Object.entries({mgdiner:'food',mghotel:'hotel',mgstall:'store',
 /* the user's rule (26 Dec): a restaurant is a label on a lot (13n5f0), never a finished building: this one can't be bought any more; those that stand, or lie in the storage, stay */
 ITEM_BY.bgresto.craftOnly=ITEM_BY.bghotel.craftOnly=ITEM_BY.bgshop.craftOnly=1;/* a hotel and a store are labels too (13n5fb) */
 BROOMS.manage=[['mgfood','Restaurant',['bggrill','mgdiner','bgtable','bgmenu','bgsarten']],['mghot','Hotel',['mghotel','bgtrolley','bglounge','bgpalm']],['mgsto','Store',['mgstall','bgfruit','bgrack','bgdummy']],['mgzo','Zoo',['bgllama','bgcapy','bgbirds','mgzoo']],['mgpark','Theme park',['bgcarou','bgwheel','bgballoon','bgticket','mgfount','mgpicnic']]];
+/* the booth comes with the Zoo skill too */
+{const x=ITEM_BY.bgticket;delete x.lic;x.skill='k5';Object.defineProperty(x,'lic2',{enumerable:true,configurable:true,get:()=>bolLic('zoo')?'zoo':'park',set(){}});const k=SKILL_BY.k5;if(!k.items.includes('bgticket'))k.items.push('bgticket');k.desc='A penguin enclosure and a ticket booth';const b=BROOMS.manage.find(q=>q[0]==='mgzo');if(b&&!b[2].includes('bgticket'))b[2].unshift('bgticket');}
 BEMPTY.manage='Fly to Bolon and work a shift for one of its managers to get a licence, or press K for the Management skills';
 /* the kit's clock and night away from Bolon */
 {const l0=lightTick;lightTick=function(...a){const r=l0(...a);if(BK_MAT&&!BOL.on&&!(typeof MAG!=='undefined'&&MAG&&MAG.on)){const U=BK_MAT.userData.U;U.uBT.value=performance.now()/1000%5000;U.uNt.value=Math.max(0,Math.min(1,1-LIT.dayK));}return r;};}
