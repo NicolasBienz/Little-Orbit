@@ -421,7 +421,7 @@ function fishUpdate(dt,t){if(!state)return;const sig=R+'|'+JSON.stringify(state.
 function fishSplash(F,h){if(F.m.position.distanceTo(camera.position)<26)try{if(h>1){waterSplash(F.p,h);}else wgSplash(F.m.position.clone().setLength(R-.33),F.p.clone(),0);}catch(e){}}
 function fishAt(maxD){for(const h of ray.intersectObject(fishG,true)){if(h.distance>maxD)return null;let a=h.object;while(a&&a.userData.i==null)a=a.parent;const F=a&&fishes[a.userData.i];if(F&&!F.gone)return F;/* a caught one is hidden, but a ray still finds it */}return null;}
 function spearFish(F){const r=profile.res;if(!(r.spear>0))return toast('A winged alien fish! Craft a spear (2 sticks, a small rock, a rope) to catch it');
-  hotUse('spear');spearThrust=.35;F.gone=Date.now()+(300+Math.random()*300)*1000;F.m.visible=false;r.food=(r.food||0)+2;r.ffish=(r.ffish||0)+1;saveProfile();renderInv();toast('Caught a winged alien fish · +2 food · +1 fish',true);}
+  const got=fishCatch(F);if(!got)return;hotUse('spear');spearThrust=.35;F.gone=Date.now()+(300+Math.random()*300)*1000;F.m.visible=false;r.food=(r.food||0)+2;saveProfile();renderInv();hotSig='';renderHot();toast(`Caught a ${nameOf(got).toLowerCase()} · +2 food`,true);}
 /* the spear in your hand while walking */
 /* what's in your hand is drawn on top with its own fixed camera, so a wide field of view doesn't stretch it */
 const vmScene=new THREE.Scene(),vmCam=new THREE.PerspectiveCamera(62,1,.01,10);vmScene.add(new THREE.AmbientLight(0xffffff,1.15));{const l=new THREE.DirectionalLight(0xffffff,1.9);l.position.set(.6,1,.8);vmScene.add(l);}vmScene.add(vmCam);

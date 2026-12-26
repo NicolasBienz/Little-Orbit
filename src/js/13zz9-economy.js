@@ -72,11 +72,11 @@ function wkTick(dt){const Q=profile.wkq;if(!Q||!Q.length)return;const q=Q[0],a=q
 var SHW={tab:'buy',pick:null};
 const SHP_MARG=1.2,SHP_LOW=.3,shpFull=k=>PLATES[k]?6000:Math.max(3*itemWorth(k),WPN.W[k]||GUN.L[k]||ARMORS[k]?4000:/^p|potion|vigor|adrenaline|bandage/.test(k)&&shpAt(k)===5?WKB[k]?4000:1500:12000);
 /* whose goods these are (index in MSHOPS) */
-function shpAt(k){if(MC_GOOD[k]||ORE_PC[k]||k==='gold'||k==='crystal'||k==='starmetal')return 3;if(FOOD_ING[k]||PLATES[k]||/^f_/.test(k)||k==='food'||k==='appleseed')return 1;if(VPOT[k]||typeof MPOT!=='undefined'&&(MPOT[k]||MING[k])||['potion','vigor','adrenaline','bandage','mzamber'].includes(k))return 5;
+function shpAt(k){if(MC_GOOD[k]||ORE_PC[k]||k==='gold'||k==='crystal'||k==='starmetal')return 3;if(FOOD_ING[fishAs(k)]||PLATES[k]||/^f_/.test(k)||k==='food'||k==='appleseed')return 1;if(VPOT[k]||typeof MPOT!=='undefined'&&(MPOT[k]||MING[k])||['potion','vigor','adrenaline','bandage','mzamber'].includes(k))return 5;
   if(WPN.W[k]||GUN.L[k]||ARMORS[k]||/^am_/.test(k)||/^dv/.test(k)||['axe','pickaxe','hammer','spear','hoe','chainsaw','grapple','jetpack','scanner'].includes(k))return 7;if(['wood','stone','sticks','pebbles','leaves','rope'].includes(k)||/^sea|^pearl$/.test(k))return 0;return FAC_GOODS[k]?4:-1;}
 const SHP_NO=new Set(['fspoiled','carkey','luxwand','drill','hoverboard','computer','fabricator','phone']),shpBuys=k=>!SHP_NO.has(k)&&shpAt(k)>=0&&itemWorth(k)>0;
 /* cooked food counts as one good: many dishes don't sell for more than one */
-const shpKey=k=>PLATES[k]?'_plates':k,shpSold=k=>{const M=ECO().m,b=M[shpKey(k)];if(!b)return 0;const F=2*shpFull(k),v=b[0]-F*Math.max(0,Date.now()-b[1])/36e5;return v>0?v:0;};
+const shpKey=k=>PLATES[k]?'_plates':fishAs(k),shpSold=k=>{const M=ECO().m,b=M[shpKey(k)];if(!b)return 0;const F=2*shpFull(k),v=b[0]-F*Math.max(0,Date.now()-b[1])/36e5;return v>0?v:0;};
 /* what n of k bring here, one after the other as the price falls: [₵, price of the first] */
 function shpQuote(k,n,si=MSH.si){const w=itemWorth(k)*(shpAt(k)===si?1:.8),F=shpFull(k),at=s=>s<=F?1:Math.max(SHP_LOW,1-(1-SHP_LOW)*(s-F)/F);let s=shpSold(k),v=0,L=n;const st=Math.max(1,Math.ceil(n/200));while(L>0){const q=Math.min(st,L);v+=w*q*at(s+itemWorth(k)*q/2);s+=itemWorth(k)*q;L-=q;}return[Math.floor(v+1e-6),w*at(shpSold(k)),s];}
 const shpTake=(k,n)=>{ECO().m[shpKey(k)]=[shpQuote(k,n)[2],Date.now()];needPay({[k]:n});},shpName=k=>INV.find(x=>x[0]===k)?.[1]||k,shpCity=()=>typeof MSH.si==='number',shpRe=()=>{saveProfile();try{renderInv();hotSig='';renderHot();}catch(e){}const c=$('credits');if(c&&!crFree())c.textContent='₵ '+fmt(state.credits);mshopRender();};

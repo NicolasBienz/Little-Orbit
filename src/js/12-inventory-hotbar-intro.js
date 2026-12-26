@@ -30,7 +30,7 @@ function hotSelect(i){profile.hotSel=i;hotSig='';renderHot();saveProfile();const
 function hotUse(k){const i=profile.hot.indexOf(k);if(i>=0&&i!==profile.hotSel)hotSelect(i);}
 $('hotbar').addEventListener('click',e=>{const b=e.target.closest('.hs');if(!b)return;if(!$('inv').hidden)slotClick('H',+b.dataset.i);else hotSelect(+b.dataset.i);});
 $('hotbar').addEventListener('contextmenu',e=>{e.preventDefault();const b=e.target.closest('.hs');if(!b)return;profile.hot[+b.dataset.i]=null;profile.hotSeen=HOT_ORDER.filter(k=>(profile.res[k]||0)>0);hotSig='';renderHot();saveProfile();});
-const have=n=>CREATIVE||Object.entries(n).every(([k,v])=>(profile.res[k]||0)>=v);
+const have=n=>CREATIVE||Object.entries(n).every(([k,v])=>bagN(k)>=v)/* caught fish count as ffish (13zy-fish-hand) */;
 /* the bag: 8 rows of 6 slots under the hotbar. Everything you own that isn't on the hotbar sits in a slot; click (or drag) to move things between slots */
 function bagSync(){const r=profile.res,h=profile.hot;let o=profile.bag;if(!Array.isArray(o)||o.length!==48)o=profile.bag=Array(48).fill(null);
   for(let i=0;i<48;i++){const k=o[i];if(k&&(!((r[k]||0)>0)||h.includes(k)))o[i]=null;}
@@ -117,7 +117,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.cuTabs button')
 $('custBtn').onclick=custOpen;$('cuOk').onclick=()=>custClose(true);$('cuCancel').onclick=()=>custClose(false);
 $('cuCtl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;custMark();custRefresh();sfx('pick');if(k==='dj')charDjPreview();});
 /* what something costs in materials goes out of the bag; in creative mode nothing does */
-function needPay(need){if(!CREATIVE)for(const k in need)profile.res[k]-=need[k];}
+function needPay(need){if(!CREATIVE)for(const k in need)if(k==='ffish')fishPay(need[k]);else profile.res[k]-=need[k];}
 function craftDo(c){if(!c||craftLocked(c)||!have(c.need))return;if(c.one&&(profile.res[c.id]||0)>0){toast('You already have a '+c.name.toLowerCase());return;}if(c.id==='drill')profile.drillMade=1;
   /* the film comes between paying and getting it: what is due is kept, so closing the page in the middle loses nothing (craftDue) */const film=!(c.id==='rope'||c.store||c.quick||c.id==='hoverboard');
   needPay(c.need);if(film)profile.crf=[c.id,c.n||1];saveProfile();

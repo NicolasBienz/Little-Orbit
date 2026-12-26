@@ -7,7 +7,7 @@
    stkPut(rec,k,n,p) adds (another dish there goes to the bag first) · stkOf(rec) → F or null · stkTake(F,n) → into the bag · stkOut(F) one out of it for the diner's staff. */
 var KCB={MAX:8,SET:4,sets:n=>Math.ceil(n/KCB.SET),n:{},shop:()=>false,M:new Map(),miss:{}},stkOf=rec=>rec&&rec.ks&&profile.stacks&&profile.stacks[rec.ks]||null,stkN=F=>F&&F.s[0]?frAll(F.s[0]):0,stkPut,stkTake,stkOut;
 {
-const each=c=>Object.entries(c.need),most=c=>{if(CREATIVE)return KCB.MAX;let n=99;for(const[k,v]of each(c))n=Math.min(n,Math.floor((profile.res[k]||0)/v));return Math.max(0,Math.min(KCB.MAX,n*KCB.SET));};
+const each=c=>Object.entries(c.need),most=c=>{if(CREATIVE)return KCB.MAX;let n=99;for(const[k,v]of each(c))n=Math.min(n,Math.floor(bagN(k)/v));return Math.max(0,Math.min(KCB.MAX,n*KCB.SET));};
 const stNow=id=>{const s=KC_OF[id],N=s&&kcNear(s);return N||null;},shop=id=>{const N=stNow(id);return!!N&&KCB.shop(N);};
 KCB.many=c=>{const m=Math.max(KCB.SET,most(c)),n=KCB.n[c.id];return Math.min(m,n||(shop(c.id)?Math.min(m,KCB.keep?KCB.keep(c.id):m):KCB.SET));};
 const isDish=c=>!!(c&&KC_OF[c.id]);
