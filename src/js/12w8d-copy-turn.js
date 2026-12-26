@@ -16,7 +16,7 @@ function copyThing(sel){const{kind,key}=sel,rec=kind==='items'?state.items[key]:
   if(kind==='doors'){const L={};for(const q of['fin','fr','hw','gl','flip'])if(rec[q]!=null)L[q]=rec[q];DOOR_LAST[rec.type]=L;doorType=rec.type;setTool('door');say();return;}
   if(kind==='windows'){const o={...rec};delete o.type;delete o.bp;setTool('window');windowType=rec.type;WCOPY={type:rec.type,o};renderTray();say();return;}
   const r=JSON.parse(JSON.stringify(rec));for(const f of COPY_NO)delete r[f];setTool('look');itemType=rec.type;tab=def.cat==='farm'||def.cat==='home'||def.cat==='neon'?def.cat:def.stairs||def.bridge?'stairs':tab;setTool('item');
-  moving={key:null,rec:r,snap:null,tops:[],copy:cost,one:1};rot=turnRot(rec);ROTH=1;hoverKey='~';setHint();renderTray();say();}
+  moving={key:null,rec:r,snap:null,tops:[],copy:cost,one:1};rot=turnRot(rec);ROTH=TUCK.on.has(rec.type)?0:1;hoverKey='~';setHint();renderTray();say();}
 /* how a thing stands, in the eighths of a turn the placing tools count in */
 function turnRot(rec){if(rec.lot)return(((rec.rot||0)*2)%8+8)%8;if(!rec.f)return 0;const d=new V3(...rec.p).normalize(),f0=cam.t.clone().negate();f0.addScaledVector(d,-f0.dot(d)).normalize();
   const a=Math.atan2(new V3().crossVectors(f0,new V3(...rec.f)).dot(d),f0.dot(new V3(...rec.f)));return((a/(Math.PI/4))%8+8)%8;}
@@ -31,7 +31,7 @@ function turnOver(key,e){const o=objs.items.get(key);if(!o)return false;const b=
 /* the smallest turn it can make, degrees */
 const turnStep=(def,rec)=>def.stairs||def.quarter||def.fac||def.sbelt||def.roof||rec.type==='steps'?90:rec.lot&&(def.stretch||def.bedsz)?45:1;
 function turnStart(key,e){const rec=state.items[key],def=rec&&ITEM_BY[rec.type],o=objs.items.get(key);if(!def||!o||rec.bp||def.wall||def.city||def.pipe||rec.type==='fwline')return null;
-  const tops=topsOn(key,rec).map(k=>objs.items.get(k)).filter(Boolean).map(t=>({t,p:t.position.clone(),q:t.quaternion.clone()}));
+  const tops=topsOn(key,rec).concat(tableSeats(key,rec).map(q=>q[0])).map(k=>objs.items.get(k)).filter(Boolean).map(t=>({t,p:t.position.clone(),q:t.quaternion.clone()}));
   return{type:'turn',key,o,rec,def,st:turnStep(def,rec),sx:e.clientX,sy:e.clientY,deg:0,at:null,moved:false,p0:o.position.clone(),q0:o.quaternion.clone(),tops,why:''};}
 /* the record it would be, turned by a degrees; null (and d.why) when there's no room for it like that */
 function turnRec(d,a){const{rec,def,key}=d;d.why='';if(!rec.lot){const up=new V3(...rec.p).normalize(),f=rec.f?new V3(...rec.f):basisAt(up)[0];f.applyAxisAngle(up,a*Math.PI/180);f.addScaledVector(up,-f.dot(up)).normalize();return{...rec,f:f.toArray()};}

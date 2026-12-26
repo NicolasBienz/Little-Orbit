@@ -2455,7 +2455,7 @@ function updateHover(){if(drag?.type==='pipe')return;
       /* a statue that's been made big also needs room up to the ceiling */
       if(STATUES.has(itemType)&&!top&&!(sz>1?freeOkSz(moving?.key||'~',full,sz):headOk(full,sz))){bad=true;why=why||freeWhy;}
       hover={rec,bad,top,why,cut:SN?.cut,say};
-      clearGhost();const o=def.fac?ghostReal(def.make({...(moving?.rec||{}),...full}),bad):placeModel(def,{lot:P.lot,...(ext?{len:ext.len,off:ext.off}:{}),...(top?{y:top}:{}),...(def.roof&&moving?roofLook(moving.rec):{}),...(def.sty?.place?def.sty.place(rec,full):{})},def.chim&&!moving&&sz===1?chimStart(full):sz,bad);frameOnLot(o,P.F,c[0],c[1],lotY(rec)+.01+top,rr);ghost.add(o);setHLRect(P.F,fit.f,bad);return;}
+      clearGhost();const o=def.fac?ghostReal(def.make({...(moving?.rec||{}),...full}),bad):placeModel(def,{lot:P.lot,...(ext?{len:ext.len,off:ext.off}:{}),...(top?{y:top}:{}),...(def.roof&&moving?roofLook(moving.rec):{}),...(def.sty?.place?def.sty.place(rec,full):{})},def.chim&&!moving&&sz===1?chimStart(full):sz,bad);frameOnLot(o,P.F,c[0],c[1],lotY(rec)+.01+top,rr);ghost.add(o);seatsGhost(P.F,full);setHLRect(P.F,fit.f,bad);return;}
     hl.visible=false;let dir=lvl?null:pickSphere();const sz=moving?moving.rec.sz||1:lookSz(itemType),tT=!lvl&&onTopOk(itemType,sz)?tableAimOut():null;if(tT)dir=tT.dir;if(!dir){hideAll();hover=null;return;}
     const RS=def.road&&!tT?roadSnap(def,dir,fFor(dir)):null;if(RS)dir=RS.dir;/* onto the road painted there (13zy-car-build) */
     const tk=tT?tT.key:null,top=tk?styTopOf(state.items[tk]):0;
@@ -2699,12 +2699,12 @@ let popSel=null;
 function popInfo(sel){if(sel.kind==='lots'){const L=state.lots[sel.key];return L&&{rec:L,def:{name:`Lot ${L.w} × ${L.h}`}};}
   const rec=sel.kind==='items'?state.items[sel.key]:sel.kind==='windows'?state.windows?.[sel.key]:state.doors[sel.key];return rec&&{rec,def:sel.kind==='items'?ITEM_BY[rec.type]:sel.kind==='windows'?WIN_BY[rec.type]:DOOR_BY[rec.type]};}
 function startMove(key){const rec=state.items[key];if(!rec)return;if(rec.bp?.alien)return toast('The alien helper is building this one · move it when he is done');const snap=JSON.stringify(state);setTool('look');
-  const tops=topsOn(key,rec);delete state.items[key];removeObj('items',key);for(const k of tops)if(objs.items.get(k))objs.items.get(k).visible=false;itemType=rec.type;tool='item';const def=ITEM_BY[rec.type];tab=def.cat==='farm'||def.cat==='home'||def.cat==='neon'?def.cat:def.stairs||def.bridge?'stairs':tab;
-  setTool('item');moving={key,rec,snap,tops};
+  const tops=topsOn(key,rec),seats=tableSeats(key,rec);for(const[k]of[[key],...seats]){delete state.items[k];removeObj('items',k);}for(const k of tops)if(objs.items.get(k))objs.items.get(k).visible=false;itemType=rec.type;tool='item';const def=ITEM_BY[rec.type];tab=def.cat==='farm'||def.cat==='home'||def.cat==='neon'?def.cat:def.stairs||def.bridge?'stairs':tab;
+  setTool('item');moving={key,rec,snap,tops,seats};ROTH=0;
   /* keep the way it's turned: on a lot rot is in quarter turns (rot here is in eighths), out in the open it's the way it faces */
   rot=turnRot(rec);/* 12w8d */
   setHint();toast(`Moving ${def.name} · let go or click where it should go · right click turns it · Esc cancels`,true);}
-function cancelMove(){const m=moving;moving=null;if(!m||m.copy!=null)return;/* a copy was never in the world */state.items[m.key]=m.rec;addObj('items',m.key,m.rec);for(const k of m.tops||[])if(objs.items.get(k))objs.items.get(k).visible=true;}
+function cancelMove(){const m=moving;moving=null;if(!m||m.copy!=null)return;/* a copy was never in the world */state.items[m.key]=m.rec;addObj('items',m.key,m.rec);for(const[k,it]of m.seats||[]){state.items[k]=it;addObj('items',k,it);}for(const k of m.tops||[])if(objs.items.get(k))objs.items.get(k).visible=true;}
 /* its size slider, for types in SIZE_OPT */
 function sizeRow(rec){const SO=SIZE_OPT[rec.type];return(SO?`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <span id="stSzT"></span><input id="stSz" type="range" min="${SO.min}" max="${rec.y&&STATUES.has(rec.type)&&!PLN.top.has(rec.type)?ON_TOP_MAX:SO.max}" step=".01" value="${rec.sz||1}" style="width:100%"></label>`:'')+hangRow(rec);}
 /* the size slider (statue, lamps, ceiling lights): it resizes as you drag. The statue goes from an ornament for a table up to
@@ -2889,13 +2889,13 @@ function rotateItem(key,to,deg){const rec=state.items[key],def=rec&&ITEM_BY[rec.
     /* on a lot it keeps to the small squares: turned, it may cover others (a long thing turns about its middle), and they must be free */
     let n=to?{...to}:{...rec,rot:r};if(!to&&F&&!def.stairs&&!rec.y){const f=footRect(rec),q=fitNear(F,rec,key,(f.x0+f.x1)/2,(f.y0+f.y1)/2,r),fit=q.fit;n=q.m;
       if(!fit.ok){toast(fit.say?fit.say:fit.why==='edge'?'No room to turn it here · it would go off the lot':`No room to turn it here · ${fit.why} is in the way`);return false;}}
-    const nk=itemKeyFor(n);begin();changed();
+    const nk=itemKeyFor(n),seats=tableSeats(key,rec);begin();changed();
     if(nk!==key){delete state.items[key];removeObj('items',key);
       /* what stands on it goes with it */
       const tk=key+'|t',t=state.items[tk];if(t){delete state.items[tk];removeObj('items',tk);const m={...t,i:n.i,j:n.j};if(n.gx!=null){m.gx=n.gx;m.gy=n.gy;}state.items[nk+'|t']=m;addObj('items',nk+'|t',m);}}
     else removeObj('items',key);
     /* what stands on it turns too */{const q=nk+'|t',t=state.items[q];if(t){removeObj('items',q);state.items[q]={...t,rot:(((t.rot||0)+step)%4+4)%4};addObj('items',q,state.items[q]);}}
-    state.items[nk]=n;addObj('items',nk,n);commit();sfx('pick');if(SOFA.sel===key)sofaSelect(nk);return nk;}
+    state.items[nk]=n;addObj('items',nk,n);seatsCarry(seats,rec,n);commit();sfx('pick');if(SOFA.sel===key)sofaSelect(nk);return nk;}
   const tops=topsOn(key,rec),was={...rec};begin();{const up=new V3(...rec.p).normalize(),f=rec.f?new V3(...rec.f):basisAt(up)[0];if(to)f.set(...to.f);else f.applyAxisAngle(up,-Math.PI/4);f.addScaledVector(up,-f.dot(up)).normalize();rec.f=f.toArray();}
   changed();removeObj('items',key);addObj('items',key,rec);topsCarry(tops,was,key,rec);commit();sfx('pick');return key;}
 /* after undo or redo the open menu of a thing shows it as it is now; gone things take their menu along */
@@ -3048,7 +3048,7 @@ canvas.addEventListener('pointerdown',e=>{
     if(rec.lot&&ITEM_BY[rec.type]?.stretch)rec._snap=1;
     if(moving?.copy>0&&state.credits<moving.copy)return toast(`Not enough credits · ${it.name} costs ₵${fmt(moving.copy)}`);
     if(moving){const keep={...moving.rec};for(const f of['p','f','lot','i','j','l','rot','y','gx','gy','hy','wt'])delete keep[f];rec={...keep,...rec,t0:keep.t0??rec.t0};if(rec.t0==null)delete rec.t0;if(rec._snap){delete rec._snap;sofaSnapRec(rec);}
-      const mv=moving,cp=mv.copy!=null;if(cp){begin();copyPut(mv,rec);}else pending=moving.snap;changed();moving=null;if(rec.type==='rkpark')rkpClearNature(new V3(...rec.p),new V3(...rec.f),rec);if(it.weeds&&!rec.lot)weedsOut(rec);state.items[key]=rec;addObj('items',key,rec);if(it.fac)facPlaced(rec,hover.cut);if(rec.y)styMakeRoom(rec.lot?key.replace(/\|t$/,''):tableUnder(new V3(...rec.p)));topsCarry(mv.tops||[],mv.rec,key,rec);commit();if(cp){moving={...mv,rec:JSON.parse(JSON.stringify(mv.rec))};renderTray();keepPlacing();return;}toast(`${it.name} moved`,true);setTool('pick');return;}
+      const mv=moving,cp=mv.copy!=null;if(cp){begin();copyPut(mv,rec);}else pending=moving.snap;changed();moving=null;if(rec.type==='rkpark')rkpClearNature(new V3(...rec.p),new V3(...rec.f),rec);if(it.weeds&&!rec.lot)weedsOut(rec);state.items[key]=rec;addObj('items',key,rec);if(it.fac)facPlaced(rec,hover.cut);if(rec.y)styMakeRoom(rec.lot?key.replace(/\|t$/,''):tableUnder(new V3(...rec.p)));topsCarry(mv.tops||[],mv.rec,key,rec);seatsCarry(mv.seats||[],mv.rec,rec);commit();if(cp){moving={...mv,rec:JSON.parse(JSON.stringify(mv.rec))};renderTray();keepPlacing();return;}toast(`${it.name} moved`,true);setTool('pick');return;}
     if(rec._snap){delete rec._snap;sofaSnapRec(rec);}if(it.grow)rec.t0=Date.now();if(cropTree(it.id))rec.yt=1;if(it.cat==='wild')rec.placed=1;if(it.sty){const lk=styNew(it).lk;if(lk)rec.lk=lk;}
     const ip=it.price||0;if(!fs&&state.credits<ip)return toast(`Not enough credits · ${it.name} costs ₵${fmt(ip)}`);
     begin();changed();if(rec.type==='rkpark'&&!rec.lot){const n=rkpClearNature(new V3(...rec.p),new V3(...rec.f),rec);if(n)setTimeout(()=>toast(`Cleared ${n} natural thing${n>1?'s':''} under the parking lot`,true),600);}if(SEED_T[itemType]){delete rec.dna;if(fs)cropUnstash(rec,state.storage[itemType]);dnaOf(rec);}if(fs){state.storage[itemType]--;lookOut(rec);}else{state.credits-=ip;prtPay(it);if(ip)toast(`${it.name} · ₵${fmt(ip)}`,true);}if(it.weeds&&!rec.lot)weedsOut(rec);state.items[key]=rec;addObj('items',key,rec);if(it.fac)facPlaced(rec,hover.cut);if(rec.y)styMakeRoom(rec.lot?key.replace(/\|t$/,''):tableUnder(new V3(...rec.p)));commit();if(fs)renderTray();keepPlacing();}
@@ -12937,7 +12937,7 @@ function lotFits(F,rec,selfKey,o={}){const l=rec.l||0,f=footRect(rec),e=1e-4,st=
   for(const[k,it]of Object.entries(state.items)){if(it.lot!==rec.lot||it.y||ITEM_BY[it.type]?.wall||ov||ITEM_BY[it.type]?.over||(selfKey&&(k===selfKey||k.startsWith(selfKey+'|'))))continue;
     const il=it.l||0,ist=!!ITEM_BY[it.type]?.stairs;if(!(il===l||(ist&&il===l-1)||(st&&il===l+1)))continue;
     if(typeof facApart==='function'&&facApart(rec,it))continue;/* a floating belt passes over belts on the floor */
-    const g=footRect(it);if(g.x0<f.x1-e&&g.x1>f.x0+e&&g.y0<f.y1-e&&g.y1>f.y0+e&&!tuckOk(rec,it))return{ok:false,why:'the '+(ITEM_BY[it.type]?.name||it.type).toLowerCase(),f};}
+    const g=footRect(it);if(g.x0<f.x1-e&&g.x1>f.x0+e&&g.y0<f.y1-e&&g.y1>f.y0+e&&!tuckOk(rec,it,selfKey))return{ok:false,why:'the '+(ITEM_BY[it.type]?.name||it.type).toLowerCase(),f};}
   return{ok:true,why:'',f};}
 /* the key a lot thing is kept under */
 function itemKeyFor(rec){const def=ITEM_BY[rec.type]||{},k=fk(rec.lot,rec.i,rec.j,rec.l);
@@ -13075,6 +13075,7 @@ function gridMigrateNow(){/* first how much room everything on a lot takes: a ne
 /* ---------- a chair goes with the table beside it ----------
    A seat in your hand within half a tile of a table (also one you're moving) turns to the table's nearest side and slides up to its real edge, its front a little under the top (seatTurn, called by backTurn in 12w-lot-grid): in the
    middle of the side, or shared out evenly along a longer one (as many as have room), round a round table at every eighth of a turn. Turned by hand (R) it stays where the grid puts it, unless it looks at the table like that.
+   A side where the table has a seat of its own (tabFull) takes none; TUCK.was = how the seat in hand looked before a table turned it.
    P.tuck = where it goes (gx, gy off the small squares; kept in the save like any other place). lotFits lets a seat stand partly under a table it looks at (tuckOk), and two seats side by side count by their own width.
    tabShape(rec): the outline of its top, seen from above, in its own frame (metres): {top, P: corners, w, d, round}. tuckOf(rec): how far in front of a seat's middle the table's edge is, and how high its top: null = no table there */
 const TUCK={on:new Set('chair nchair bench nbench mdbench'.split(' ')),slide:new Set('chair nchair'.split(' ')),under:.045,C:{}};
@@ -13096,19 +13097,32 @@ const offFrame=(rec,x,z)=>{const c=itemC(rec),t=(rec.rot||0)*Math.PI/2,cs=Math.c
 function tuckAt(rec,it,S=tabShape(it)){const c=itemC(rec),[x,z]=inFrame(it,c[0],c[1]),a=((rec.rot||0)-(it.rot||0))*Math.PI/2;return tabHit(S,x,z,Math.sin(a),Math.cos(a));}
 /* its real outline on the lot in metres [x0, x1, y0, y1], when it's turned by whole quarters */
 const realRect=rec=>{const r=rec.rot||0;if(Math.abs(r-Math.round(r))>.01)return null;const b=footBox(rec),c=itemC(rec),P=[offFrame(rec,b.x0,b.z0),offFrame(rec,b.x1,b.z1)];return[Math.min(P[0][0],P[1][0])*T,Math.max(P[0][0],P[1][0])*T,Math.min(P[0][1],P[1][1])*T,Math.max(P[0][1],P[1][1])*T];};
-const tuckOk=(a,b)=>{const s=isSeat(a)?a:isSeat(b)?b:null,o=s===a?b:a;if(!s)return false;if(isSeat(o)){/* two seats: by their real size, not by whole squares */const p=itemC(s),q=itemC(o),A=realRect(s),B=realRect(o);if(A&&B)return!(A[0]<B[1]-.02&&A[1]>B[0]+.02&&A[2]<B[3]-.02&&A[3]>B[2]+.02);const f=footBox(s),g=footBox(o);return Math.hypot(p[0]-q[0],p[1]-q[1])*T>(f.x1-f.x0+g.x1-g.x0)/2-.03;}
-  if(!isTable(o))return false;const d=tuckAt(s,o);return d!=null&&d>.09&&d<1.3;};
+/* a side of it (0 front, 1 left, 2 back, 3 right) where something of its own stands: a picnic table's benches, a desk's chair. No seat goes there */
+const tabFull=(it,i,S=tabShape(it))=>{const b=footBox(it);return[b.z1-S.z1,S.x0-b.x0,S.z0-b.z0,b.x1-S.x1][i]>.2*(it.sz||1);};
+const tuckOk=(a,b,own)=>{const s=isSeat(a)?a:isSeat(b)?b:null,o=s===a?b:a;if(!s)return false;if(isSeat(o)){/* two seats: by their real size, not by whole squares */const p=itemC(s),q=itemC(o),A=realRect(s),B=realRect(o);if(A&&B)return!(A[0]<B[1]-.02&&A[1]>B[0]+.02&&A[2]<B[3]-.02&&A[3]>B[2]+.02);const f=footBox(s),g=footBox(o);return Math.hypot(p[0]-q[0],p[1]-q[1])*T>(f.x1-f.x0+g.x1-g.x0)/2-.03;}
+  if(!isTable(o))return false;/* the table at key own is being turned: its seats come along */if(o===a&&state.items[own]&&isSeatOf(s,state.items[own]))return true;const S=tabShape(o),c=itemC(s),t=((s.rot||0)-(o.rot||0))*Math.PI/2,dx=Math.sin(t),dz=Math.cos(t),f=footBox(s),w=(f.x1-f.x0)/2-.02,[x,z]=inFrame(o,c[0],c[1]);if(tabFull(o,Math.abs(dz)>=Math.abs(dx)?dz<0?0:2:dx>0?1:3,S))return false;
+  /* its middle, or for a wide one an end of it (two tables pushed together) */let ok=false;for(const k of w>.5?[0,-w,w]:[0]){const d=tabHit(S,x+dz*k,z-dx*k,dx,dz);if(d==null)continue;if(d<=.09||d>=1.3)return false;ok=true;}return ok;};
 function tuckOf(rec){if(!rec||!rec.lot||!isSeat(rec))return null;let b=null;for(const it of Object.values(state.items)){if(it.lot!==rec.lot||(it.l||0)!==(rec.l||0)||it===rec||!styTopOf(it)||!isTable(it))continue;const c=itemC(rec),k=itemC(it);if(Math.hypot(c[0]-k[0],c[1]-k[1])>2)continue;const S=tabShape(it),d=tuckAt(rec,it,S);if(d!=null&&d>=0&&d<.7&&(!b||d<b.d))b={d,top:S.top};}return b;}
-function seatTurn(P){const rec={type:itemType,lot:P.lot,l:lvl,...(moving?moving.rec.lk?{lk:moving.rec.lk}:{}:styNew(ITEM_BY[itemType])),sz:moving?.rec.sz||lookSz(itemType)};let b=null,bd=.6*T;
+function seatTurn(P){const id=moving?.key||itemType;if(TUCK.was&&!ROTH&&TUCK.was.id===id&&TUCK.was.r===rot)rot=TUCK.was.r0;/* away from the table again: it looks the way it did before */TUCK.was=null;
+  const rec={type:itemType,lot:P.lot,l:lvl,...(moving?moving.rec.lk?{lk:moving.rec.lk}:{}:styNew(ITEM_BY[itemType])),sz:moving?.rec.sz||lookSz(itemType)};let b=null,bd=.6*T;
   for(const[k,it]of Object.entries(state.items)){if(it.lot!==P.lot||(it.l||0)!==lvl||k===moving?.key||!isTable(it))continue;const c=itemC(it);if(Math.hypot(c[0]-P.gi,c[1]-P.gj)>3)continue;
     const S=tabShape(it),[x,z]=inFrame(it,P.gi,P.gj),e=Math.max(S.x0-x,x-S.x1,S.z0-z,z-S.z1);if(e<bd){bd=e;b={it,S,x,z};}}
   if(!b)return;const{it,S,x,z}=b,f=footBox(rec),E=stySeat(rec),wd=f.x1-f.x0,mx=(S.x0+S.x1)/2,mz=(S.z0+S.z1)/2,/* arms don't go under a top: they stop at its edge */front=E&&E.arm||wd>.6&&wd<.95?f.z1+.015:Math.max(.14,Math.min(f.z1,E&&E.fr||.2)-TUCK.under),L=[];
   if(S.round&&wd<.8){const a=Math.round(Math.atan2(x-mx,z-mz)/(Math.PI/4))*Math.PI/4,h=tabHit(S,mx+Math.sin(a)*4,mz+Math.cos(a)*4,-Math.sin(a),-Math.cos(a)),r=4-h+front;L.push({x:mx+Math.sin(a)*r,z:mz+Math.cos(a)*r,a:a+Math.PI,d:0});}
   else{const W=S.x1-S.x0,D=S.z1-S.z0,ds=[S.z1-z,x-S.x0,z-S.z0,S.x1-x],inside=Math.min(...ds)>0,/* 0 front, 1 left, 2 back, 3 right */
       out=ds.map(q=>-q),i=inside?ds.indexOf(Math.min(...ds)):out.indexOf(Math.max(...out)),al=i%2===0,len=al?W:D,m=al?mx:mz,u=(al?x:z)-m,n=Math.max(1,Math.floor((len-.10)/(wd+.04))),C=[0];for(let j=0;j<n;j++)C.push((j-(n-1)/2)*(len-.10)/n);
-    const v=C.reduce((p,q)=>Math.abs(q-u)<Math.abs(p-u)-1e-6?q:p),dx=[0,1,0,-1][i],dz=[-1,0,1,0][i],sx=al?m+v:i===1?S.x0-4:S.x1+4,sz=al?i===0?S.z1+4:S.z0-4:m+v,h=tabHit(S,sx,sz,dx,dz)??4,q=h-front;L.push({x:sx+dx*q,z:sz+dz*q,a:Math.atan2(dx,dz)});}
+    if(tabFull(it,i,S))return;const v=C.reduce((p,q)=>Math.abs(q-u)<Math.abs(p-u)-1e-6?q:p),dx=[0,1,0,-1][i],dz=[-1,0,1,0][i],sx=al?m+v:i===1?S.x0-4:S.x1+4,sz=al?i===0?S.z1+4:S.z0-4:m+v,h=tabHit(S,sx,sz,dx,dz)??4,q=h-front;L.push({x:sx+dx*q,z:sz+dz*q,a:Math.atan2(dx,dz)});}
   const g=L[0],r4=((g.a/(Math.PI/2)+(it.rot||0))%4+4)%4,r=Math.round(r4*2)/2%4;if(Math.abs(r-r4)>.02&&Math.abs(r-r4)<3.98)return;if(ROTH&&Math.round(rot)%8!==Math.round(r*2)%8)return;
-  const c=offFrame(it,g.x,g.z),R6=v=>Math.round(v*1e6)/1e6;if(c[0]<.05||c[1]<.05||c[0]>P.F.w-.05||c[1]>P.F.h-.05)return;rot=Math.round(r*2)%8;P.tuck=[R6(c[0]),R6(c[1])];}
+  const c=offFrame(it,g.x,g.z),R6=v=>Math.round(v*1e6)/1e6;if(c[0]<.05||c[1]<.05||c[0]>P.F.w-.05||c[1]>P.F.h-.05)return;TUCK.was={id,r0:rot,r:Math.round(r*2)%8};rot=TUCK.was.r;P.tuck=[R6(c[0]),R6(c[1])];}
+/* ---------- a table takes its seats along when it's moved or turned ----------
+   tableSeats(key, rec) → [[key, rec], ...]; while it's moved they're out of the state like the table (moving.seats). seatsCarry(them, the table as it was, as it is now): one that has no room there stays where it stood, or goes to the storage */
+const isSeatOf=(it,rec,S=tabShape(rec))=>{if(!isSeat(it)||it.lot!==rec.lot||(it.l||0)!==(rec.l||0))return false;const d=tuckAt(it,rec,S);return d!=null&&d>.09&&d<.55;};
+function tableSeats(key,rec){if(!rec.lot||rec.y||TUCK.on.has(rec.type)||!isTable(rec))return[];const S=tabShape(rec);return Object.entries(state.items).filter(([k,it])=>k!==key&&isSeat(it)&&!it.bp&&isSeatOf(it,rec,S));}
+function seatAlong(it,was,rec){const F=LF.get(rec.lot),c=itemC(it),[x,z]=inFrame(was,c[0],c[1]),g=offFrame(rec,x,z).map(v=>Math.round(v*1e6)/1e6),n={...it,lot:rec.lot,l:rec.l||0,gx:g[0],gy:g[1],rot:+((((it.rot||0)+(rec.rot||0)-(was.rot||0))%4+4)%4).toFixed(4)};if(it.l==null&&!n.l)delete n.l;[n.i,n.j]=tileOf(F,g);return n;}
+const seatFits=n=>{const F=LF.get(n.lot);return!!F&&!state.items[itemKeyFor(n)]&&lotFits(F,n).ok;};
+function seatsCarry(L,was,rec){for(const[k]of L)if(state.items[k]){delete state.items[k];removeObj('items',k);}for(const[,it]of L){const a=rec.lot?seatAlong(it,was,rec):null,n=a&&seatFits(a)?a:seatFits(it)?it:null;if(!n){stash(it.type,1,it);toast(`No room for the ${ITEM_BY[it.type].name.toLowerCase()} · it went to your storage`,true);continue;}const nk=itemKeyFor(n);state.items[nk]=n;addObj('items',nk,n);}}
+/* the seats beside the table in your hand */
+function seatsGhost(F,full){if(!moving?.seats?.length)return;for(const[,it]of moving.seats){const n=seatAlong(it,moving.rec,full);if(!seatFits(n))continue;const o=ghostReal(ITEM_BY[n.type].make({...n}),false),c=itemC(n);if((n.sz||1)!==1&&!ITEM_BY[n.type].sty)o.scale.multiplyScalar(n.sz);frameOnLot(o,F,c[0],c[1],lotY(n)+.01,n.rot||0);ghost.add(o);}}
 /* ---------- roofs, as in The Sims 4 ----------
    The Roof tool (it replaced the ceiling tiles): pick a shape on the belt, then drag over the lot, or just click a building and it fits the whole of it.
    A roof is a thing on the lot (state.items, type 'roof'), so saving, undo, copying and moving work as for the rest: it stands on the storey you're on
@@ -15091,7 +15105,7 @@ function copyThing(sel){const{kind,key}=sel,rec=kind==='items'?state.items[key]:
   if(kind==='doors'){const L={};for(const q of['fin','fr','hw','gl','flip'])if(rec[q]!=null)L[q]=rec[q];DOOR_LAST[rec.type]=L;doorType=rec.type;setTool('door');say();return;}
   if(kind==='windows'){const o={...rec};delete o.type;delete o.bp;setTool('window');windowType=rec.type;WCOPY={type:rec.type,o};renderTray();say();return;}
   const r=JSON.parse(JSON.stringify(rec));for(const f of COPY_NO)delete r[f];setTool('look');itemType=rec.type;tab=def.cat==='farm'||def.cat==='home'||def.cat==='neon'?def.cat:def.stairs||def.bridge?'stairs':tab;setTool('item');
-  moving={key:null,rec:r,snap:null,tops:[],copy:cost,one:1};rot=turnRot(rec);ROTH=1;hoverKey='~';setHint();renderTray();say();}
+  moving={key:null,rec:r,snap:null,tops:[],copy:cost,one:1};rot=turnRot(rec);ROTH=TUCK.on.has(rec.type)?0:1;hoverKey='~';setHint();renderTray();say();}
 /* how a thing stands, in the eighths of a turn the placing tools count in */
 function turnRot(rec){if(rec.lot)return(((rec.rot||0)*2)%8+8)%8;if(!rec.f)return 0;const d=new V3(...rec.p).normalize(),f0=cam.t.clone().negate();f0.addScaledVector(d,-f0.dot(d)).normalize();
   const a=Math.atan2(new V3().crossVectors(f0,new V3(...rec.f)).dot(d),f0.dot(new V3(...rec.f)));return((a/(Math.PI/4))%8+8)%8;}
@@ -15106,7 +15120,7 @@ function turnOver(key,e){const o=objs.items.get(key);if(!o)return false;const b=
 /* the smallest turn it can make, degrees */
 const turnStep=(def,rec)=>def.stairs||def.quarter||def.fac||def.sbelt||def.roof||rec.type==='steps'?90:rec.lot&&(def.stretch||def.bedsz)?45:1;
 function turnStart(key,e){const rec=state.items[key],def=rec&&ITEM_BY[rec.type],o=objs.items.get(key);if(!def||!o||rec.bp||def.wall||def.city||def.pipe||rec.type==='fwline')return null;
-  const tops=topsOn(key,rec).map(k=>objs.items.get(k)).filter(Boolean).map(t=>({t,p:t.position.clone(),q:t.quaternion.clone()}));
+  const tops=topsOn(key,rec).concat(tableSeats(key,rec).map(q=>q[0])).map(k=>objs.items.get(k)).filter(Boolean).map(t=>({t,p:t.position.clone(),q:t.quaternion.clone()}));
   return{type:'turn',key,o,rec,def,st:turnStep(def,rec),sx:e.clientX,sy:e.clientY,deg:0,at:null,moved:false,p0:o.position.clone(),q0:o.quaternion.clone(),tops,why:''};}
 /* the record it would be, turned by a degrees; null (and d.why) when there's no room for it like that */
 function turnRec(d,a){const{rec,def,key}=d;d.why='';if(!rec.lot){const up=new V3(...rec.p).normalize(),f=rec.f?new V3(...rec.f):basisAt(up)[0];f.applyAxisAngle(up,a*Math.PI/180);f.addScaledVector(up,-f.dot(up)).normalize();return{...rec,f:f.toArray()};}
