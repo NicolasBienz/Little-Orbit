@@ -7,10 +7,9 @@ When a line is done: take it out here, and out of the branch's own file.
 
 ## Now (25 Dec, 23:15 UTC): artifact 1798240422-80a1 holds the economy, computers, robots at home, tools and house things made of parts
 Not checked yet, first in line:
-- Economy: not measured yet: the Maze at high ranks, Lumbra after its story, Atlantis, Inkwell, the city, a whole business over hours, the mine at ranks 9 and 10 (tools/economy/PLAN.md). Older saves than d6bd462 and a Creative save.
-- Computers: checked by mouse in all styles and views, planner and market too. Left: small window.
-- Parts as payment: blueprint ok (structure.py blueparts); left: Creative. Robots: big machines ok; left: a real flight home, copying a lot. Tools: sounds, real mouse, avatars; both drill upgrades give 36 %. (Elevator and reactor: ok in bm.py; the elevator was BAD only while its model was still being made. bm.py needs parts in the bag.)
-- Belts: all.sh right everywhere (25 Dec); left: compact panel; blueprint paste of a turned belt.
+- Economy: not measured yet: the Maze at high ranks, Lumbra after its story, the city, a whole business over hours (tools/economy/PLAN.md). Older saves than d6bd462 and a Creative save.
+- Parts as payment: blueprint ok (structure.py blueparts); left: Creative. Robots: big machines ok; left: a real flight home. Tools: sounds, real mouse, avatars; both drill upgrades give 36 %. (Elevator and reactor: ok in bm.py; the elevator was BAD only while its model was still being made. bm.py needs parts in the bag.)
+- Belts: all.sh right everywhere (25 Dec), turned belts in blueprints too (t29); left: compact panel.
 
 ## Running now
 
@@ -28,7 +27,6 @@ Not checked yet, first in line:
 | Mini bosses of the Maze, how strong they are | items-creatures (WIP commits) | chef to about 197 health; 6 fights each with the mace for chef, One-Two, Longarms, Mother Lump, 4 each with a pistol (`hide` is untested); how early their blows are seen; gate |
 | Three rivals to race against on your own track | items-roofs (WIP) | they drive through each other, how fast they are, winning and the prize, real keys, first person, saving |
 | Robots who come home with you, their charging place | items-business (WIP) | asking one along, night and dusk, buying the place by mouse, save and reload, Creative, the 10 % limit on what they earn |
-| Money for every way of playing | lead | measured: Pip, Bolon, mine (tools/economy/PLAN.md). Not yet: Maze, War Zone, Atlantis, Lumbra, Inkwell, city, a business over hours; grades for farm ingredients not built |
 | Price of guns after the new iron table; ammunition | items-magic | first pistol about an hour, best guns 6 hours and more; time to earn the rounds |
 | Bolon: 7 special shifts of zoo and park | items-farm | their money and time are guesses, a test player has to run each |
 | Mecharis: ranks 5 to 10 with the new rules | items-machines | not measured, 9 and 10 never reached by the test player |
@@ -43,7 +41,6 @@ Not checked yet, first in line:
 
 - A hedge on a strip one tile wide sticks through the fence.
 - Ammunition: snipers find more than they fire.
-- The mine: rank 7 pays half of what ranks 6 and 8 pay, the top 590 a minute (goal 1,000).
 - fiddler: the left hand jumps 11 cm while drawing. The rose bush's far shape is paler than the near one.
 - Eating twenty different dishes gives twenty buffs at once; nobody decided whether that's wanted.
 - Red Monster: one slap in 92 not quite flat; whether the two biggest hands can be dodged is not checked.
