@@ -63,7 +63,7 @@ const dS=(w,h)=>min(h*.13,w*.17),steps=(w,h)=>{const s=dS(w,h),b=w*.345,c=w*.19;
 const LIST=[
  {id:'gothwin',name:'Pointed arch window',th:'earth',price:260,w:1,y0:.8,h:1.8,shape:gothic},
  {id:'rosewin',name:'Rose window',th:'earth',price:360,w:1.5,y0:.75,h:1.5,shape:'round'},
- {id:'venwin',name:'Three-part window',th:'earth',price:380,w:1.9,y0:.55,h:1.95,shape:three},
+ {id:'venwin',name:'Three-part window',th:'earth',price:380,w:1.75,y0:.55,h:1.95,shape:three},
  {id:'halfwin',name:'Half-moon window',th:'earth',price:200,w:1.6,y0:1.3,h:.8,shape:moon},
  {id:'ovalwin',name:'Oval window',th:'earth',price:240,w:.8,y0:1,h:1.1,shape:'round'},
  {id:'keywin',name:'Keyhole window',th:'earth',price:300,w:1.2,y0:.55,h:1.9,shape:keyh},
@@ -200,7 +200,7 @@ const dBase=(K,o={})=>{con(K);const s=dS(K.W,K.H),f=min(1,s/.085);K.lining(o.lm|
   const pw=clamp(.008,.05,K.W*.017),y0=S[0][1],X=[S[4][0],S[2][0],S[0][0]],Y=[S[5][1],S[3][1],S[1][1]],cols=[{x0:-X[0],x1:X[0],y1:Y[0],k:0}];for(const g of[1,-1])for(let i=1;i<3;i++){const a=X[i-1]+pw,b=X[i];cols.push({x0:g>0?a:-b,x1:g>0?b:-a,y1:Y[i],k:g*i});K.box(K.F,pw+.002,Y[i]-y0+.012,.078,K.h,g*(a-pw/2),(Y[i]+y0)/2,0,{b:.003});}for(const c of cols)c.P=[[c.x1,y0],[c.x1,c.y1],[c.x0,c.y1],[c.x0,y0]];return{S,cols,y0,X,Y,s,f,w:X[2],h:Y[0]-y0,pw};};
 /* glass with bars that run through all columns; segs in the window's own metres. L: bent lines */
 const dGlass=(K,q,o)=>{for(const c of q.cols){let g=K.F,P=c.P,dx=0,dy=0,z=0;if(c.k===0&&K.H>.7&&c.x1-c.x0>.16&&o.open!==0){const l=K.leaf('c',c.P,{hinge:'turn',z:0,max:1.2}),b=K.box2(c.P);dx=b.x;dy=b.y;g=l.g;P=K.sash(g,l.pts,{st:.020,d:.040,m:K.h});K.latch(l,{m:K.h});}const mv=s=>[s[0]-dx,s[1]-dy,s[2]-dx,s[3]-dy];if(o.stain)o.stain(g,P,dx,dy);else K.glaze(g,P,{segs:(o.segs?o.segs(c):[]).map(mv),m:o.m||K.h,w:o.w||.014,d:.026,putty:0,z,gm:o.gm&&o.gm(c)});for(const L of o.lines||[])ln(K,g,P,L.map(p=>[p[0]-dx,p[1]-dy]),0,{z:0,w:o.lw||.014,d:.028,m:o.m||K.h,slim:o.slim});}};
-styled('decowin',{fins:[FR('black','M,P,W,L'),HW('brass'),GL('wgold')],styles:[
+styled('decowin',{fins:[FR('black','M,P,W,L'),HW('gildp'),GL('wgold')],styles:[
  {id:'sun',name:'Sunburst',draw(K){const q=dBase(K),k=big(K,1.3),n=K.n(K.W,.15,7,19)|1,y=q.y0,R=q.w*.34;dGlass(K,q,{open:0,segs:()=>[...Array(n)].map((_,i)=>{const a=PI*(i+.5)/n;return[R*.6*C(a),y+R*.6*N_(a),20*C(a),y+20*N_(a)];}),w:.014*k,lines:[K.arc(0,y,R*1.5,0,PI,30)]});/* the sun, in steps */K.both(s=>{for(const[r,z]of[[1,.016],[.74,.026],[.46,.036]])K.put(K.F,K.plate([...K.arc(0,0,R*r,0,PI,26)],.020,[],.003),K.h,0,y,s*z);});}},
  {id:'chev',name:'Chevrons',d:{a:'walnut',h:'gildp',g:'wgcle'},draw(K){const q=dBase(K),k=big(K,1.3),n=K.n(q.h,.20*k,3,16),d=q.h/n,sl=.75;dGlass(K,q,{w:.013*k,segs:c=>{const L=c.k===0?[[0,-9,0,99]]:[];for(let i=-8;i<n+14;i++){const y=q.y0+d*i;for(const s of c.k===0?[-1,1]:[Math.sign(c.k)])for(const e of i%2?[0]:[0,.032*k])L.push([0,y+e,s*9,y+e-9*sl]);}return L;}});}},
  {id:'tower',name:'Skyscraper',d:{a:'galu',h:'chrome',b:'sttra',g:'wgsmo'},fins:[FR('galu','M,P,W,L'),ST('sttra','Fins','b'),['h','Metal','H,gildp,chrome,gold','chrome'],GL('wgcle')],draw(K){const q=dBase(K,{out:'x'}),k=big(K,1.3),W=K.W,H=K.H,s=q.s,z=K.zo;dGlass(K,q,{w:.012*k,segs:c=>{const w=c.x1-c.x0,L=[];for(let i=1,n=K.n(w,.14*k,2);i<n;i++)L.push([c.x0+w*i/n,-9,c.x0+w*i/n,99]);const m=K.n(q.h,.52*k,2);for(let i=1;i<m;i++)L.push([-9,q.y0+q.h*i/m,9,q.y0+q.h*i/m]);return L;}});
