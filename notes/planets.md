@@ -111,6 +111,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 ## Inkwell (noir)
 
 - Inkwell: 13s9e the stage magician (`INRM`): a trick = a row in `INRM.TR` made of phases from `INRM.PH`; 13s9f the chase over the roofs (`INRX`). Tests tools/worlds/noir-you. Never preventDefault on pointerdown in a dragging game: the browser then sends no mousemove while the button is held.
+- Inkwell: no new lot on streets, the square or in houses (13s4, end: `lotWhy`). A followed one, prints and strays walk `INR.way` (13s9d), which goes round what is solid (`round`). `INR.first()` (13s5c): somebody or a clue right in front comes before the chair or cat beside it. A panel over which letters must stay quiet: add its id in 13s5d (`keysHold`). A player with real keys, mouse and clicks: tools/worlds/noir-you/foot.js, footcase.js, footroles.js; checks of ways and walls: ways.js, walls.js.
 - Inkwell: a new kind of case 13s9g (`C.kind`), stake-outs 13s9j (`SKO`; `INR.lens.show(title,{paint,down,end})` = any drawn scene in the lens panel), small surprises 13s9i (`INREV.dev('word'|'rumour'|'sky')`, a new rumour = a row in `RUM`); `INR.busy()` = a chase or a fare is on, `INR.cr(text)` for labels with a sum.
 
 ## Mecharis
