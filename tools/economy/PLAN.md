@@ -39,10 +39,10 @@
   |---|---|---|---|
   | 0 | 0 | 41,000 | 21,800 (2.4 stars) |
   | 2 (waiter, cook) | 0 without a cashier: nobody takes the money | 45,000 | 42,000 (3.75 stars, first evening) |
-  | 3 (one each) | 29,300 | | |
-  | 5 | 28,200 | 44,000 | |
+  | 4 (one of each) | 29,300 | | |
+  | 5 | 28,000 to 39,000 (four runs of 8 minutes) | 44,000 | |
   | 6 | 34,700 | | |
 
-  Workers cost 3,250 / 4,250 / 5,650 / 7,450 / 9,850 / 13,050 once (43,500 for all six), no wages: all six are paid back after about 75 minutes. Guests, not hands, are the limit from three workers on.
-  Against the goal: the plan gives a worker 2 units = 40 a minute, so 5 workers 200 a minute (12,000 an hour) by themselves; measured 470 to 580. Working along earns 700 to 750 a minute, the goal of rank 8 to 9. The user finds the price a guest pays fine, so nothing was changed.
+  Workers cost 3,250 / 4,250 / 5,650 / 7,450 / 9,850 / 13,050 once (43,500 for all six), no wages: all six are paid back after about 75 minutes. Guests, not hands, are the limit from four workers on.
+  Against the goal: the plan gives a worker 2 units = 40 a minute, so 5 workers 200 a minute (12,000 an hour) by themselves; measured 470 to 660. Working along earns 700 to 750 a minute, the goal of rank 8 to 9. The user finds the price a guest pays fine, so nothing was changed.
   On another planet it earns half (`awRate` .5): 200 a minute with one worker each, 250 with all six; nothing with the game closed, nothing without a waiter or plates.
