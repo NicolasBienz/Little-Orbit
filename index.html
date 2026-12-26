@@ -1263,6 +1263,16 @@ body:has(#wrPan:not([hidden])) #bpTip{display:none}
 .clP{flex:1;min-height:90px;overflow:auto;padding:10px;border:3px solid #14112b;border-radius:18px;background:rgba(20,10,16,.42)}.clP p{margin:20px;text-align:center;font-size:16px;font-weight:600}#clsPan .wrS.used{background:#ffe48a}
 .clBox footer{justify-content:flex-end;gap:12px}#clsPan .clBox .go{min-width:150px;min-height:48px;font-size:21px}#clsPan .clBox .back{background:#fff7e4}
 @media (max-height:680px){#clsPan .clW .p{height:88px}.clW .p i{height:54px;font-size:44px}.clW .p i svg,.clW .p i .icf{width:54px;height:54px}.clW .p i img{height:54px}.clI{height:80px}.clW .st{min-height:30px}.clBox{padding:12px;gap:7px}}
+/* the hotbar with a class: three weapons and the item in hand; the item wheel */
+#hotbar.cls .hs:nth-child(n+5),#hotbar.cls .hs[data-i="3"][title="Empty"]{display:none}#hotbar.cls .hs i{white-space:nowrap}#hotbar.cls .hs[data-i="3"]{margin-left:12px}
+#clWh{position:fixed;inset:0;z-index:20;display:none;place-items:center;pointer-events:none}#clWh.on{display:grid}
+#clWh>div{position:relative;width:min(430px,74vh);aspect-ratio:1;border-radius:50%;background:rgba(58,14,20,.86);border:5px solid #14112b;box-shadow:0 0 0 3px #d8a13c inset,5px 7px 0 rgba(8,5,16,.6);animation:wzWh .16s cubic-bezier(.2,1.6,.4,1)}
+#clWh>div::before{content:'';position:absolute;inset:31%;border-radius:50%;background:#14112b;box-shadow:0 0 0 3px #d8a13c}
+#clWh span{position:absolute;width:21%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#fff7e4;border:4px solid #14112b;display:grid;place-items:center;font-size:36px;line-height:1;box-sizing:border-box;transition:transform .1s}
+#clWh span.on{background:#ffd24a;transform:translate(-50%,-50%) scale(1.24)}#clWh span svg,#clWh span .icf,#clWh span img{width:74%;height:74%;object-fit:contain;display:block}
+#clWh span b{position:absolute;right:-5px;bottom:-5px;min-width:24px;padding:3px 5px;box-sizing:border-box;text-align:center;border-radius:99px;border:2.5px solid #14112b;background:#fff;color:#14112b;font:700 14px/1 Fredoka,system-ui}
+#clWh em{position:absolute;inset:32%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;font:600 18px/1.15 Fredoka,system-ui;color:#fff}#clWh em b{color:#ffd24a;font-size:24px}
+@media (prefers-reduced-motion:reduce){#clWh>div{animation:none}#clWh span{transition:none}}
 /* the computers' screen (13zy-computers): a cream set with an ink outline, its keys on top, dark green glass */
 #cmpPan{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(10,8,20,.45)}#cmpPan[hidden]{display:none}
 #cmpPan .cpX{width:min(1100px,96vw);height:min(700px,94vh);box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:14px 18px 20px;border-radius:30px;background:#e9dcbf;border:4px solid #14112b;color:#1b1520;box-shadow:inset 0 -8px 0 #cdbb94}

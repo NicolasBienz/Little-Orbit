@@ -3888,7 +3888,7 @@ function screenClick(cx,cy,btn=0){if(riBusy())return;const b=RI.deck?null:screen
    you're off. The engine bird runs us off; flying costs nothing (the user's rule) ---- */
 function launchTo(dest){if(!worldRow(dest).ok)return false;if(landHeld())return false;
   if(rkInside&&!rkInside.out&&RI.on&&RI.seat!=='pilot'){RI.dest=dest;renderCock();try{tone(880,880,.07,'triangle',.05);tone(1320,1320,.12,'triangle',.05,.08);}catch(e){}toast(`${worldName(dest)} it is · sit in the pilot's chair to launch`,true);return true;}
-  RI.dest=null;
+  RI.dest=null;if(CLAS.ask(dest))return true;/* War Zone and Maze: first his class (13zy-class-1edit) */
   saveProfile();engLabel();renderInv();rkDest=dest;prepareDest(dest);playEngine(()=>startFlight(dest));renderCock();return true;}
 setInterval(()=>{if(rkInside&&!flight&&!rkInside.out&&$('bigScr').hidden)renderCock();},500);
 /* ---------- blueprints: building in the editor only marks the spot; you finish it in the world with materials ---------- */
@@ -71320,6 +71320,132 @@ addEventListener('keydown',e=>{if(!WRM.open||$('clsPan')&&!$('clsPan').hidden)re
 const at=()=>{if(!ks.length||!frFree()||mousePanel())return null;aimCenter();const x=labCropAt();return x&&x.rec.type==='wproom'&&!x.rec.bp?x:null;};
 {const f0=fpInteract;fpInteract=function(how){if(how!=='click'&&at()){WRM.show();return;}return f0(how);};
  const u0=updateBpTip0;let was='';updateBpTip0=function(el){if(at()){const s=wrmS(),n=Object.keys(s).filter(k=>GUN.L[k]||WPN.W[k]).length,h=`<b>Weapon room</b> · ${n} weapon${n===1?'':'s'}<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Open</span></div>`;if(was!==h||!el.querySelector('b')){el.innerHTML=h;was=h;}el.classList.add('on');return;}if(was){was='';el.classList.remove('on');}return u0(el);};}
+}
+/* ---------- your class for the War Zone and the Maze (13zy-class-1edit) ---------- Before a flight there launchTo (07b) asks CLAS.ask(dest): the screen #clsPan with three weapons and up to six kinds of items out of the weapon room (13zy-class-0room), five classes with names.
+   profile.cl = {s: which class, L: [{n: name, w: [three ids or null], i: [[id, how many], …]}]}. A class only says what he wants: what isn't in the room (any more) stays behind.
+   Up there: profile.clOn = {to, w, got: {id: n} out of the weapon room, hid: {id: n} weapons and items of the bag that stay at home, b0: {id: n} what of a thing of `got` was in the bag already, hot, sel: the hotbar as it was, cr: Creative (made of nothing)}.
+     clasBegin(to, class) puts all that into the one profile at once; clasEnd() turns it back: of what was `got` goes back into the room what's left of it, anything more than that was found and stays in the bag.
+     Both are called from CLAS.tick by where he IS, not by how he got there: landing, fainting home, a page closed in the middle (Play always starts at home) all come out right. So nothing is ever in two places, and nothing lost.
+   Without a room or with an empty one he goes with the water shot, as ever; weapons he finds up there fill his empty places (13zy-class-2play). Ammunition: all rounds of the room that fit his guns come along, and those in his bag. */
+Object.assign(CLAS,{to:null,sel:'w0',go:null,pend:null,MAX:5,KINDS:6,TO:{sparta:'War Zone',maze:'The Maze'}});
+function clasAt(){return!!state&&(state.visit==='sparta'||state.visit==='maze');}
+function clasOn(){return!!(profile&&profile.clOn)&&clasAt();}
+function clasL(){const q=profile.cl&&Array.isArray(profile.cl.L)&&profile.cl.L.length?profile.cl:profile.cl={s:0,L:[{n:'Class 1',w:[null,null,null],i:[]}]};q.s=Math.max(0,Math.min(q.L.length-1,q.s|0));return q;}
+const clasWeapon=k=>{const q=wrmKind(k);return q==='gun'||q==='melee';},clasItem=k=>{const q=wrmKind(k);return q==='heal'||q==='throw';};
+/* the most of one kind he takes along */
+function clasCap(k){return WPN.W[k]?30:k==='grenade'?8:k==='dvspray'?2:clasItem(k)?5:1;}
+/* what of the class he has on him would go back */
+function clasBack(k){const c=profile.clOn;return!c||c.cr||!c.got[k]?0:Math.max(0,Math.min(c.got[k],(profile.res[k]||0)-(c.b0[k]||0)));}
+/* how many of k there are to choose from */
+function clasPool(k){return CREATIVE?clasCap(k):(wrmS()[k]||0)+clasBack(k);}
+/* the class as it can be today */
+function clasReal(C){const w=[0,1,2].map(i=>{const k=C&&C.w[i];return k&&clasWeapon(k)&&C.w.indexOf(k)===i&&clasPool(k)>0?k:null;}),i=[],had=new Set();for(const[k,n]of(C&&C.i)||[]){const m=clasItem(k)&&!had.has(k)?Math.min(n,clasCap(k),clasPool(k)):0;if(m>0&&i.length<CLAS.KINDS){i.push([k,m]);had.add(k);}}return{w,i};}
+function clasBegin(to,C){if(profile.clOn)clasEnd(true);const q=clasReal(C),r=profile.res,s=wrmS(),c={to,w:q.w.slice(),i:q.i.map(a=>a[0]),got:{},hid:{},b0:{},hot:(profile.hot||[]).slice(),sel:profile.hotSel||0};if(CREATIVE)c.cr=1;
+  for(const k in r)if(r[k]>0&&(clasWeapon(k)||clasItem(k))){c.hid[k]=r[k];r[k]=0;}
+  const take=(k,n)=>{if(!CREATIVE)n=Math.min(n,s[k]||0);if(!(n>0))return;c.b0[k]=r[k]||0;c.got[k]=n;r[k]=(r[k]||0)+n;if(!CREATIVE&&!((s[k]-=n)>0))delete s[k];};
+  for(const k of q.w)if(k){take(k,clasCap(k));const g=GUN.L[k],a=g&&GUN.AMMO[g.ammo][0];if(a&&!c.got[a]&&!CREATIVE)take(a,Infinity);}
+  for(const[k,n]of q.i)take(k,n);
+  profile.clOn=c;profile.hot=[...q.w,null,null,null];profile.hotSel=Math.max(0,q.w.findIndex(Boolean));WRM.v++;hotSig='';saveProfile();try{renderHot();}catch(e){}}
+function clasEnd(quiet){const c=profile.clOn;if(!c)return;const r=profile.res,s=wrmS();let n=0;
+  for(const k in c.got){const m=Math.max(0,Math.min(c.got[k],(r[k]||0)-(c.b0[k]||0)));if(m>0){r[k]-=m;if(!c.cr){s[k]=(s[k]||0)+m;n+=m;}}}
+  for(const k in c.hid)r[k]=(r[k]||0)+c.hid[k];
+  profile.hot=Array.isArray(c.hot)&&c.hot.length===6?c.hot:[null,null,null,null,null,null];profile.hotSel=c.sel||0;delete profile.clOn;WRM.v++;hotSig='';saveProfile();try{renderHot();if(!$('inv').hidden)renderBag();}catch(e){}
+  if(!quiet&&n&&$('title').hidden)toast('What is left of your class is back in the weapon room',true);}
+CLAS.tick=()=>{if(!profile||!state)return;const c=profile.clOn;if(clasAt()){if(!c||c.to!==state.visit){const p=CLAS.pend;clasBegin(state.visit,p&&p.to===state.visit?p.C:clasL().L[clasL().s]);CLAS.pend=null;}}else if(c)clasEnd();};
+{const f0=spearUpdate;spearUpdate=function(dt){safe(CLAS.tick);return f0(dt);};setInterval(()=>safe(CLAS.tick),1000);}
+/* ================= the screen ================= */
+{MOUSE_PANELS.push('clsPan');
+const pic=k=>ICON[k]||'•',cur=()=>{const q=clasL();return q.L[q.s];},open=()=>{const e=$('clsPan');return!!e&&!e.hidden;};
+const stats=k=>{let L=[];try{L=craftStat({id:k})||[];}catch(e){}/* how it is made says nothing here */return L.filter(s=>!/^makes |of work$|at a time$/.test(s));};
+const save=()=>{saveProfile();draw();};
+/* what can be chosen for the place that's picked */
+const choice=()=>wrmAll().filter(k=>(CLAS.sel[0]==='w'?clasWeapon(k):clasItem(k))&&clasPool(k)>0);
+const note=()=>{if(CREATIVE)return'';const free='You go with your water shot.';if(!wrmHas())return`<p class="clN">You have no weapon room yet. ${skillHas('w0')?'Build it at home: B, House. It is free.':'It is the first skill of War Zone (K). After that you build it at home for free.'} ${free}</p>`;if(!wrmAll().some(k=>(clasWeapon(k)||clasItem(k))&&clasPool(k)>0))return`<p class="clN">Your weapon room is empty. Put your weapons in it at home. ${free}</p>`;return'';};
+const wslot=(C,i)=>{const k=C.w[i],ok=k&&clasPool(k)>0,on=CLAS.sel==='w'+i;return`<div class="clW${on?' on':''}${k&&!ok?' gone':''}"><button class="p" data-s="w${i}" aria-pressed="${on}" aria-label="Weapon ${i+1}: ${k?esc(nameOf(k)):'empty'}"><kbd>${clasKey('c'+(i+1))}</kbd>${k?`<i>${pic(k)}</i><b>${esc(nameOf(k))}</b>`:'<i class="e"></i><b>Empty</b>'}</button>${k?`<div class="st">${ok?stats(k).map(s=>`<span>${s}</span>`).join(''):'<span>Not in the weapon room</span>'}</div><button class="x" data-c="w${i}" aria-label="Take out">✕</button>`:'<div class="st"></div>'}</div>`;};
+const islot=(C,i)=>{const q=C.i[i],on=CLAS.sel==='i'+i;if(!q)return`<div class="clI${on?' on':''}"><button class="p" data-s="i${i}" aria-label="Item ${i+1}: empty"><i class="e"></i></button></div>`;const[k,n]=q,mx=Math.min(clasCap(k),clasPool(k));return`<div class="clI${on?' on':''}${mx?'':' gone'}"><button class="p" data-s="i${i}" title="${esc(nameOf(k))}" aria-label="Item ${i+1}: ${esc(nameOf(k))}"><i>${pic(k)}</i><b>${esc(nameOf(k))}</b></button><div class="n"><button data-m="${i}" aria-label="One less">−</button><em>${Math.min(n,mx)}</em><button data-p="${i}" ${n<mx?'':'disabled'} aria-label="One more">+</button></div></div>`;};
+const draw=()=>{const el=$('clsPan');if(!open())return;const Q=clasL(),C=cur(),L=choice(),kinds=[...new Set(L.map(wrmKind))],sc=el.querySelector('.clP')?.scrollTop||0,used=k=>C.w.includes(k)||C.i.some(q=>q[0]===k),f=document.activeElement&&el.contains(document.activeElement)?Object.entries(document.activeElement.dataset)[0]:null;
+ el.innerHTML=`<div class="wrBox clBox" role="dialog" aria-label="Edit your class"><header><h2>Edit your class</h2>${CLAS.to?`<span class="to">${esc(CLAS.TO[CLAS.to])}</span>`:''}<button class="wrX" data-a="x" aria-label="Back">✕</button></header>
+  <nav>${Q.L.map((c,i)=>`<button class="t${i===Q.s?' on':''}" data-t="${i}" aria-pressed="${i===Q.s}">${esc(c.n)}</button>`).join('')}${Q.L.length<CLAS.MAX?'<button class="t new" data-a="new">+ New class</button>':''}<span></span><label>Name <input id="clName" maxlength="18" value="${esc(C.n)}" autocomplete="off"></label>${Q.L.length>1?'<button class="t" data-a="del">Delete</button>':''}</nav>
+  ${note()}<div class="clR">${[0,1,2].map(i=>wslot(C,i)).join('')}</div><div class="clQ">${Array.from({length:CLAS.KINDS},(_,i)=>islot(C,i)).join('')}</div>
+  <div class="clP">${L.length?kinds.map(q=>`<h4>${(WRM.KIND.find(x=>x[0]===q)||['',''])[1]}</h4><div class="wrG">${L.filter(k=>wrmKind(k)===q).map(k=>`<button class="wrS${used(k)?' used':''}" data-k="${k}" title="${esc(nameOf(k)+' · '+stats(k).map(s=>String(s).replace(/<[^>]+>/g,'')).join(' · '))}"><span>${pic(k)}${clasPool(k)>1?`<b>${stackTxt(clasPool(k))}</b>`:''}</span><small>${esc(nameOf(k))}</small></button>`).join('')}</div>`).join(''):`<p>${CLAS.sel[0]==='w'?'No weapons':'No grenades, potions or healing items'} in the weapon room</p>`}</div>
+  <footer>${CLAS.to?'<button class="wrB back" data-a="x">Back</button><button class="wrB go" data-a="go">Go</button>':'<button class="wrB go" data-a="x">Done</button>'}</footer></div>`;
+ el.querySelector('.clP').scrollTop=sc;if(f){const q=el.querySelector(`[data-${f[0]}="${f[1]}"]`);if(q)q.focus();}};
+const put=k=>{const C=cur(),i=+CLAS.sel[1];if(CLAS.sel[0]==='w'){const j=C.w.indexOf(k);if(j===i){C.w[i]=null;return save();}if(j>=0)C.w[j]=C.w[i]||null;C.w[i]=k;const n=C.w.indexOf(null);if(n>=0)CLAS.sel='w'+n;}
+ else{const j=C.i.findIndex(q=>q[0]===k);if(j>=0)C.i.splice(j,1);else{const q=[k,Math.min(clasCap(k),clasPool(k))];if(C.i[i])C.i[i]=q;else C.i.push(q);}CLAS.sel='i'+Math.min(CLAS.KINDS-1,C.i.length);}try{sample('ck-clink',{g:.2,rate:.9+Math.random()*.2});}catch(e){}save();};
+const named=()=>{const e=$('clName');if(!e||!open())return;const n=e.value.trim().slice(0,18);if(n&&n!==cur().n){cur().n=n;saveProfile();}};
+const click=e=>{const el=$('clsPan'),b=e.target.closest('button');if(!b||b.disabled)return;named();const d=b.dataset,Q=clasL(),C=cur();
+ if(d.s){CLAS.sel=d.s[0]==='i'?'i'+Math.min(+d.s[1],C.i.length):d.s;sfx('pick');return draw();}if(d.c){C.w[+d.c[1]]=null;CLAS.sel=d.c;return save();}if(d.k)return put(d.k);
+ if(d.t){Q.s=+d.t;CLAS.sel='w0';sfx('pick');return save();}
+ if(d.m){const i=+d.m,q=C.i[i],m=Math.min(q[1],clasCap(q[0]),clasPool(q[0]))-1;if(m>0)q[1]=m;else C.i.splice(i,1);return save();}if(d.p){const q=C.i[+d.p];q[1]=Math.min(q[1]+1,clasCap(q[0]),clasPool(q[0]));return save();}
+ if(d.a==='new'){let n=1;while(Q.L.some(c=>c.n==='Class '+n))n++;Q.L.push({n:'Class '+n,w:[null,null,null],i:[]});Q.s=Q.L.length-1;CLAS.sel='w0';return save();}
+ if(d.a==='del'){Q.L.splice(Q.s,1);Q.s=Math.max(0,Q.s-1);CLAS.sel='w0';return save();}if(d.a==='x')return shut();if(d.a==='go')return fly();};
+const show=to=>{let el=$('clsPan');if(!el){el=document.createElement('div');el.id='clsPan';document.body.appendChild(el);el.addEventListener('click',click);el.addEventListener('change',e=>{if(e.target.id==='clName'){named();draw();}});el.addEventListener('contextmenu',e=>{e.preventDefault();const b=e.target.closest('.clW .p,.clI .p');if(!b)return;const i=+b.dataset.s[1];if(b.dataset.s[0]==='w')cur().w[i]=null;else cur().i.splice(i,1);save();});}
+ CLAS.to=to;CLAS.sel='w0';el.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}draw();el.querySelector(to?'[data-a=go]':'.wrX').focus();};
+const shut=()=>{const el=$('clsPan');if(!open())return;named();el.hidden=true;CLAS.to=null;keys.clear();canvas.focus();try{if(fp)lockPointer();}catch(e){}};
+const fly=()=>{const to=CLAS.to;shut();if(!to)return;CLAS.pend={to,C:JSON.parse(JSON.stringify(cur()))};CLAS.go=to;try{launchTo(to);}finally{CLAS.go=null;}};
+CLAS.edit=show;
+/* from launchTo: true = the screen is up, he flies when he presses Go */
+CLAS.ask=to=>{if(!CLAS.TO[to]||CLAS.go===to)return false;show(to);return true;};
+addEventListener('keydown',e=>{if(!open())return;const t=e.target&&e.target.id==='clName';if(e.code==='Escape'||!t&&['KeyE','KeyI'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();shut();return;}if(t){if(e.code==='Enter'){named();draw();}e.stopImmediatePropagation();return;}if(!['Tab','Enter','Space'].includes(e.code)&&!/^Arrow/.test(e.code))e.stopImmediatePropagation();},true);
+}
+/* ---------- playing with your class (13zy-class-2play) ---------- While clasOn() (13zy-class-1edit) in the War Zone and the Maze:
+   the hotbar is his three weapons (places 0 to 2: clOn.w; an empty place takes a weapon he finds) and, in the fourth, the item he picked in the item wheel (clOn.it). When that is used up he has his last weapon again (clOn.lw).
+   The inventory stays shut; what he finds lies in the bag at home. Crafting (E) is a panel of its own and stays.
+   Keys: CLKY.A = [id, name, default]; SET.ckeys = {id: code}, only what differs. A code is a key's own (what's printed there, whatever 06b makes of it), 'Mouse1' (the wheel pressed), 'Mouse3', 'Mouse4', 'WheelUp' or 'WheelDown'. They count only while he plays with a class, so the same key may do something else everywhere else.
+   Item wheel (#clWh): hold the key and point, let go = take it; a short press leaves it open for a click. Turning the wheel goes round too. Time goes on. */
+var CLKY={cap:null,wh:null,A:[['c1','Weapon 1','Digit1'],['c2','Weapon 2','Digit2'],['c3','Weapon 3','Digit3'],['cnext','Next weapon','WheelDown'],['cprev','Previous weapon','WheelUp'],['cwheel','Item wheel','Mouse1']]};
+function clasCode(id){return(SET.ckeys&&SET.ckeys[id])||CLKY.A.find(a=>a[0]===id)[2];}
+function clasKey(id,long){const c=clasCode(id),N={Mouse1:['Wheel','Press the wheel'],Mouse3:['M4','Mouse button 4'],Mouse4:['M5','Mouse button 5'],WheelUp:['Wheel ↑','Wheel up'],WheelDown:['Wheel ↓','Wheel down']}[c];return N?N[long?1:0]:kbName(c);}
+function clasPlay(){return clasOn()&&!!fp&&!fp.inRocket&&!flight&&!dlg&&!intro&&!CIN.on&&!scope&&!mousePanel();}
+{const res=k=>(profile.res[k]||0)>0;
+/* ---- the hotbar ---- */
+const s0=hotSync;hotSync=function(){if(!clasOn())return s0();const c=profile.clOn,h=profile.hot,was=h.join();
+ /* one put into his hand from outside (the Armory in Creative) takes the place */for(let i=0;i<3;i++)if(h[i]&&h[i]!==c.w[i]&&!c.w.includes(h[i])&&clasWeapon(h[i])&&res(h[i]))c.w[i]=h[i];
+ for(let i=c.w.indexOf(null);i>=0;i=c.w.indexOf(null)){const k=INV.map(x=>x[0]).find(k=>clasWeapon(k)&&res(k)&&!c.w.includes(k));if(!k)break;c.w[i]=k;}
+ for(let i=0;i<3;i++)h[i]=c.w[i]&&res(c.w[i])?c.w[i]:null;h[3]=c.it&&res(c.it)?c.it:null;h[4]=h[5]=null;
+ if(profile.hotSel>2&&!h[3])profile.hotSel=c.lw||0;return h.join()!==was;};
+const r0=renderHot;renderHot=function(){r0();const b=$('hotbar'),on=clasOn();if(b.classList.contains('cls')!==on)b.classList.toggle('cls',on);if(!on)return;for(let i=0;i<4;i++){const q=b.children[i]&&b.children[i].querySelector('i'),t=clasKey(i<3?'c'+(i+1):'cwheel');if(q&&q.textContent!==t)q.textContent=t;}};
+const h0=hotSelect;hotSelect=function(i){if(clasOn()){hotSync();if(i>3||i===3&&!profile.hot[3])return;if(i<3)profile.clOn.lw=i;}return h0(i);};
+const step=d=>{const h=profile.hot,c=profile.clOn;if(profile.hotSel>2)return hotSelect(h[c.lw||0]?c.lw||0:Math.max(0,h.findIndex(Boolean)));for(let n=1;n<3;n++){const i=((profile.hotSel||0)+d*n+6)%3;if(h[i])return hotSelect(i);}if(WZG&&WZG.drawn)hotSelect(profile.hotSel||0);};
+/* ---- no inventory there ---- */
+const o0=openInv;openInv=function(){if(clasOn()){toast('No inventory here. What you find is in your bag at home');return;}return o0();};$('bInv2').onclick=()=>openInv();
+/* ---- the item wheel ---- */
+const items=()=>[...new Set([...profile.clOn.i||[],...INV.map(x=>x[0])])].filter(k=>clasItem(k)&&res(k)).slice(0,10);
+const mark=()=>{const w=CLKY.wh,e=$('clWh').firstChild;[...e.querySelectorAll('span')].forEach((s,i)=>s.classList.toggle('on',i===w.i));e.lastChild.innerHTML=w.i<0?'':`${esc(nameOf(w.L[w.i]))}<b>${profile.res[w.L[w.i]]}</b>`;};
+const openW=()=>{const L=items();if(!L.length)return toast('No grenades, potions or healing items left');let e=$('clWh');if(!e){e=document.createElement('div');e.id='clWh';e.innerHTML='<div></div>';document.body.appendChild(e);}const n=L.length;
+ CLKY.wh={L,x:0,y:0,i:Math.max(0,L.indexOf(profile.clOn.it)),t:performance.now(),hold:true,mv:false};e.firstChild.innerHTML=L.map((k,i)=>{const a=i/n*Math.PI*2-Math.PI/2;return`<span style="left:${(50+38*Math.cos(a)).toFixed(1)}%;top:${(50+38*Math.sin(a)).toFixed(1)}%">${ICON[k]||'•'}<b>${profile.res[k]}</b></span>`;}).join('')+'<em></em>';e.className='on';mark();try{sample('whoosh-medium-soft',{g:.3,rate:1.3});}catch(x){}};
+const closeW=pick=>{const w=CLKY.wh;CLKY.wh=null;const e=$('clWh');if(e)e.className='';if(!pick||!w||w.i<0||!clasOn())return;const k=w.L[w.i];if(!res(k))return;profile.clOn.it=k;hotSig='';hotSync();hotSelect(3);};
+const turn=d=>{const w=CLKY.wh;w.i=(w.i+d+w.L.length)%w.L.length;w.mv=true;mark();try{sample('lum-tick',{g:.3,rate:1.3});}catch(x){}};
+addEventListener('mousemove',e=>{const w=CLKY.wh;if(!w)return;e.stopImmediatePropagation();w.x+=e.movementX||0;w.y+=e.movementY||0;const l=Math.hypot(w.x,w.y),T=Math.PI*2;if(l>90){w.x*=90/l;w.y*=90/l;}if(l<22)return;w.mv=true;const n=w.L.length,i=Math.floor(((Math.atan2(w.y,w.x)+Math.PI/2+T+Math.PI/n)%T)/T*n)%n;if(i!==w.i){w.i=i;mark();try{sample('lum-tick',{g:.3,rate:1.3});}catch(x){}}},true);
+CLAS.wheelShut=()=>{if(CLKY.wh)closeW(false);};addEventListener('blur',CLAS.wheelShut);
+/* ---- what a key does ---- down: true when it was one of his */
+const of=code=>{const a=CLKY.A.find(a=>clasCode(a[0])===code);return a&&a[0];};
+const down=(code,rep)=>{const id=of(code);if(!id)return false;if(rep)return true;if(id==='cwheel'){if(CLKY.wh)closeW(false);else if(!VIT.down)openW();return true;}
+ if(CLKY.wh){if(id==='cnext'||id==='cprev'){turn(id==='cnext'?1:-1);return true;}closeW(false);}
+ if(id==='cnext')step(1);else if(id==='cprev')step(-1);else hotSelect(+id[1]-1);return true;};
+const up=code=>{if(!CLKY.wh||!CLKY.wh.hold||of(code)!=='cwheel')return;const w=CLKY.wh;w.hold=false;if(w.mv||performance.now()-w.t>260)closeW(true);};
+keysFirst(e=>{const c=e.raw||e.code;if(e.type==='keyup'){up(c);return;}if(e.ctrlKey&&!/^Control/.test(c)||e.metaKey||e.altKey)return;if(CLKY.wh&&c==='Escape'){closeW(false);e.preventDefault();e.stopImmediatePropagation();return;}
+ if(!clasPlay()||e.target&&e.target.closest&&e.target.closest('input,textarea'))return;if(down(c,e.repeat)||/^Digit[1-6]$/.test(c)){e.preventDefault();e.stopImmediatePropagation();}});
+/* mouse buttons: mousedown, as a second button makes no pointerdown; the pointer events of the same press do nothing else (a map pin) */
+let eat=-1;const stop=e=>{e.preventDefault();e.stopImmediatePropagation();};
+for(const T of['pointerdown','mousedown','pointerup','mouseup','click','auxclick','contextmenu'])addEventListener(T,e=>{const b=T==='contextmenu'?2:e.button,isDown=T==='pointerdown'||T==='mousedown';
+ if(isDown&&clasPlay()&&(CLKY.wh&&(b===0||b===2)||of('Mouse'+b))){if(T==='pointerdown'){eat=b;e.stopImmediatePropagation();return;}eat=b;stop(e);if(CLKY.wh&&(b===0||b===2))closeW(b===0);else down('Mouse'+b);return;}
+ if(isDown){if(eat===b)eat=-1;return;}if(eat!==b)return;if(T==='mouseup'){up('Mouse'+b);setTimeout(()=>{if(eat===b)eat=-1;},60);}if(T==='pointerup')e.stopImmediatePropagation();else stop(e);},true);
+let wt=0,wa=0;addEventListener('wheel',e=>{if(CLKY.cap){stop(e);const d=e.deltaY||e.deltaX;if(d)take(d>0?'WheelDown':'WheelUp');return;}if(!clasPlay()||e.ctrlKey||GUN.scoped)return;const d=e.deltaY||e.deltaX;if(!d)return;stop(e);
+ /* a touchpad sends many small ones: one step for each good bit */const t=performance.now();if(t-wt>200)wa=0;wt=t;wa+=e.deltaMode?d*40:d;if(Math.abs(wa)<40)return;wa=0;down(d>0?'WheelDown':'WheelUp');},{capture:true,passive:false});
+/* a panel, a scene, a faint or the flight home shuts the wheel */
+const u0=spearUpdate;spearUpdate=function(dt){if(CLKY.wh&&(!clasPlay()||VIT.down))closeW(false);return u0(dt);};
+/* ================= Esc, Controls: a section of its own ================= */
+const LOCK=new Set(['Escape','MetaLeft','MetaRight','AltLeft','AltRight','ContextMenu','F5','F11','F12','Mouse0','Mouse2']);
+const set=(id,c)=>{SET.ckeys=SET.ckeys||{};if(c===CLKY.A.find(a=>a[0]===id)[2])delete SET.ckeys[id];else SET.ckeys[id]=c;};
+const take=c=>{const id=CLKY.cap;CLKY.cap=null;if(!id)return;if(c&&c!=='Escape'){if(LOCK.has(c))toast((c==='Mouse0'?'Left click':c==='Mouse2'?'Right click':kbName(c))+" can't be bound");else{const o=of(c),old=clasCode(id);if(o&&o!==id)set(o,old);set(id,c);saveSet();hotSig='';try{renderHot();sfx('click');}catch(x){}}}kbRender();};
+const live=()=>{if(CLKY.cap&&($('menuWrap').hidden||$('ctl').hidden))CLKY.cap=null;return!!CLKY.cap;};
+const k0=kbRender;kbRender=function(){k0();const el=$('ctl');if(!el)return;const n=el.querySelector('.kbNote');if(!n)return;if(KB.cap)CLKY.cap=null;
+ n.insertAdjacentHTML('beforebegin',`<h3>Weapon classes</h3><div class="kbList" id="kbCls">${CLKY.A.map(([id,name,d])=>{const w=CLKY.cap===id;return`<div class="kbRow"><span>${name}</span><button class="kbKey${w?' wait':''}${clasCode(id)!==d?' changed':''}" data-ck="${id}" title="Click, then press the new key, mouse button or turn the wheel (Esc cancels)">${w?'Press…':clasKey(id,1)}</button></div>`;}).join('')}</div>`);
+ el.querySelectorAll('[data-ck]').forEach(b=>b.onclick=e=>{e.stopPropagation();KB.cap=null;CLKY.cap=CLKY.cap===b.dataset.ck?null:b.dataset.ck;kbRender();});
+ const r=$('kbReset'),f=r&&r.onclick;if(r)r.onclick=()=>{SET.ckeys={};CLKY.cap=null;hotSig='';f();try{renderHot();}catch(x){}};};
+keysFirst(e=>{if(!live())return;e.preventDefault();e.stopImmediatePropagation();if(e.type==='keydown')take(e.raw||e.code);});
+let cu=-1;for(const T of['pointerdown','mousedown','mouseup','auxclick'])addEventListener(T,e=>{if(T==='mousedown'&&live()&&e.button!==0){cu=e.button;stop(e);take('Mouse'+e.button);return;}if(T==='pointerdown'&&live()&&e.button!==0){e.stopImmediatePropagation();return;}if(cu===e.button&&T!=='pointerdown'){stop(e);if(T==='auxclick')cu=-1;}},true);
 }
 /* ---------- computers: what they do (their looks: 13zx-computers.js; panel #cmpPan: src/css/z-computers.css) ----------
    Right click on a Computer, a Control desk or a Server rack opens the screen, three pages:

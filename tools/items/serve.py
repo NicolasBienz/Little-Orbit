@@ -35,7 +35,7 @@ def load(again=False):
     PG.evaluate("__t.evalT("+json.dumps("window.requestAnimationFrame=()=>0;window.__mc=miniContent;miniContent=function*(){};SET.vol=0;window.TL=[];{const t0=toast;toast=function(s,g){TL.push(s);t0(s,g);};}window.STEP=(n,dt=.05)=>{for(let i=0;i<n;i++){clock.getDelta=()=>dt;clock.elapsedTime+=dt;frame();}};0")+")")
     return 'ready %.0fs'%(time.time()-t)
 # /hand: a list of what a player's hands do, as real events, with frames in between:
-# ["move",x,y] ["click",x,y] ["right",x,y] ["down",x,y] ["up",x,y] ["drag",x,y,x2,y2] ["wheel",dy] ["key","Control+z"] ["keydown","w"] ["keyup","w"] ["press","css selector"] ["step",n] ["belt",n] ["type","text"]
+# ["move",x,y] ["click",x,y] ["right",x,y] ["down",x,y,"middle"] ["up",x,y,"middle"] (the button: left when left out) ["drag",x,y,x2,y2] ["wheel",dy] ["key","Control+z"] ["keydown","w"] ["keyup","w"] ["press","css selector"] ["step",n] ["belt",n] ["type","text"]
 def hand(L):
     M=PG.mouse;S=lambda n=2:PG.evaluate('__t.evalT("for(let i=0;i<%d;i++){STEP(1,.05);if(!fp){beltLast=performance.now()-50;beltLoop();}styTick();}")'%n);out=[]
     def mv(x,y):M.move(x,y);S(2)
@@ -43,8 +43,8 @@ def hand(L):
         k,a=q[0],q[1:]
         if k=='move':mv(*a)
         elif k in('click','right'):mv(*a);b='right' if k=='right' else 'left';M.down(button=b);S(1);M.up(button=b);S(2)
-        elif k=='down':mv(*a);M.down();S(1)
-        elif k=='up':mv(*a);M.up();S(2)
+        elif k=='down':mv(*a[:2]);M.down(button=a[2] if len(a)>2 else 'left');S(1)
+        elif k=='up':mv(*a[:2]);M.up(button=a[2] if len(a)>2 else 'left');S(2)
         elif k=='drag':
             mv(a[0],a[1]);M.down();S(1)
             for i in range(1,7):mv(a[0]+(a[2]-a[0])*i/6,a[1]+(a[3]-a[1])*i/6)
