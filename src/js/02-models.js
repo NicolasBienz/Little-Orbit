@@ -405,38 +405,20 @@ const ITEM_BY=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
 /* doors: the list is filled in 12w5 (12w4 has the kit they're drawn with) */
 const DOORS=[],DOOR_BY={};
 /* windows: w = opening width, y0 = sill height above the floor, h = opening height (metres); shape rect | round | arch.
-   Each model is built in the opening's own frame: x across, y up from the sill, z out of the wall */
-const GLASS=new THREE.MeshStandardMaterial({color:0xcfeaff,transparent:true,opacity:.28,roughness:.05,metalness:.2,depthWrite:false,side:THREE.DoubleSide});
-const STAINED=[0xd23a3a,0x3a6fd2,0xe8c23a,0x3aa860,0x8a3ad2].map(c=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.25,transparent:true,opacity:.75,roughness:.2,side:THREE.DoubleSide,depthWrite:false}));
-function winPane(g,m,W,H,x=0,y=0){const o=new THREE.Mesh(new THREE.PlaneGeometry(W,H),m);o.position.set(x,y,0);g.add(o);return o;}
-function winFrame(g,m,W,H,t=.07,d=.2){bx(g,W+t,t,d,m,0,0,0);bx(g,W+t,t,d,m,0,H,0);bx(g,t,H,d,m,-W/2,H/2,0);bx(g,t,H,d,m,W/2,H/2,0);bx(g,W+.14,.05,d+.1,m,0,-.03,0);}
-function winGrid(g,m,W,H,nx,ny,t=.035){for(let i=1;i<nx;i++)bx(g,t,H,.06,m,-W/2+W*i/nx,H/2,0);for(let j=1;j<ny;j++)bx(g,W,t,.06,m,0,H*j/ny,0);}
-function archShape(W,H){const r=W/2,s=new THREE.Shape();s.moveTo(-r,0);s.lineTo(r,0);s.lineTo(r,H-r);s.absarc(0,H-r,r,0,Math.PI,false);s.lineTo(-r,0);return s;}
-function winShapeOf(def){if(def.shape==='round'){const s=new THREE.Shape();s.absarc(0,def.h/2,def.w/2,0,Math.PI*2,false);return s;}if(def.shape==='arch')return archShape(def.w,def.h);return null;}
-const WINDOWS=[
- {id:'smallwin',name:'Small window',th:'earth',price:60,w:.6,y0:1.4,h:.6,colors:WOODS,make(rec){const g=new THREE.Group(),m=tint(rec,WOODS);winPane(g,GLASS,.6,.6,0,.3);winFrame(g,m,.6,.6);winGrid(g,m,.6,.6,2,2);return g;}},
- {id:'cottagewin',name:'Cottage window',th:'earth',price:120,w:1,y0:1,h:1.1,colors:PAINTS,make(rec){const g=new THREE.Group(),m=mat(0xf2ecdc),sh=tint(rec,PAINTS);winPane(g,GLASS,1,1.1,0,.55);winFrame(g,m,1,1.1);winGrid(g,m,1,1.1,2,2);
-   for(const s of[-1,1]){const p=bx(g,.46,1.1,.04,sh,s*.76,.55,.13);for(const y of[.25,.55,.85])bx(g,.4,.04,.05,mat(0x000000),s*.76,y,.135).material=std(0x222222,.8,0);}return g;}},
- {id:'tallwin',name:'Tall window',th:'earth',price:140,w:.8,y0:.5,h:1.9,colors:WOODS,make(rec){const g=new THREE.Group(),m=tint(rec,WOODS);winPane(g,GLASS,.8,1.9,0,.95);winFrame(g,m,.8,1.9);winGrid(g,m,.8,1.9,2,3);return g;}},
- {id:'widewin',name:'Wide window',th:'earth',price:160,w:1.6,y0:1,h:1,colors:WOODS,make(rec){const g=new THREE.Group(),m=tint(rec,WOODS);winPane(g,GLASS,1.6,1,0,.5);winFrame(g,m,1.6,1);winGrid(g,m,1.6,1,3,1,.05);return g;}},
- {id:'picturewin',name:'Picture window',th:'earth',price:220,w:1.8,y0:.35,h:2.1,colors:[0x2a2a2a,0xf2ecdc,0x5a3a22],make(rec){const g=new THREE.Group(),m=tint(rec,[0x2a2a2a,0xf2ecdc,0x5a3a22]);winPane(g,GLASS,1.8,2.1,0,1.05);winFrame(g,m,1.8,2.1,.05);return g;}},
- {id:'porthole',name:'Round window',th:'earth',price:110,w:.7,y0:1.25,h:.7,shape:'round',colors:[0xb08d57,0x8a5a32,0x6b8f8a],make(rec){const g=new THREE.Group(),m=tint(rec,[0xb08d57,0x8a5a32,0x6b8f8a]);
-   const gl=new THREE.Mesh(new THREE.CircleGeometry(.35,28),GLASS);gl.position.y=.35;g.add(gl);const ring=new THREE.Mesh(new THREE.TorusGeometry(.36,.05,8,28),m);ring.position.y=.35;g.add(ring);bx(g,.7,.03,.05,m,0,.35,0);bx(g,.03,.7,.05,m,0,.35,0);return g;}},
- {id:'archwin',name:'Arched window',th:'earth',price:180,w:.9,y0:.8,h:1.6,shape:'arch',colors:[0xf2ecdc,0x5a3a22,0x3d6b5a],make(rec){const g=new THREE.Group(),m=tint(rec,[0xf2ecdc,0x5a3a22,0x3d6b5a]);
-   g.add(new THREE.Mesh(new THREE.ShapeGeometry(archShape(.9,1.6),12),GLASS));for(const s of[-1,1])bx(g,.06,1.15,.2,m,s*.45,.575,0);bx(g,1.04,.05,.3,m,0,-.03,0);
-   const a=new THREE.Mesh(new THREE.TorusGeometry(.45,.035,8,18,Math.PI),m);a.position.y=1.15;g.add(a);bx(g,.035,1.6,.06,m,0,.8,0);bx(g,.9,.035,.06,m,0,1.15,0);return g;}},
- {id:'stainedwin',name:'Stained glass',th:'earth',price:300,w:.8,y0:.9,h:1.5,shape:'arch',make(rec){const g=new THREE.Group(),lead=std(0x2a2a2a,.6,.4),r=.4;
-   let n=0;for(let j=0;j<4;j++)for(let i=0;i<2;i++){winPane(g,STAINED[(n++)%5],.4,.275,-.2+i*.4,.1375+j*.275);}
-   const top=new THREE.Mesh(new THREE.CircleGeometry(r,16,0,Math.PI),STAINED[2]);top.position.y=1.1;g.add(top);
-   for(let j=1;j<4;j++)bx(g,.8,.025,.04,lead,0,j*.275,0);bx(g,.025,1.5,.04,lead,0,.75,0);for(const s of[-1,1])bx(g,.06,1.1,.2,std(0x8a8478,.8,0),s*.4,.55,0);
-   const a=new THREE.Mesh(new THREE.TorusGeometry(.4,.04,8,18,Math.PI),std(0x8a8478,.8,0));a.position.y=1.1;g.add(a);bx(g,.94,.05,.3,std(0x8a8478,.8,0),0,-.03,0);return g;}},
- {id:'nblindwin',name:'Venetian blinds',th:'noir',price:120,w:1.2,y0:.9,h:1.3,make(){const g=new THREE.Group();winFrame(g,NK,1.2,1.3,.08);
-   for(let k=0;k<9;k++){const sl=bx(g,1.16,.045,.06,NW,0,.95+k*.04,.04);sl.rotation.x=.5;}bx(g,1.2,.06,.08,NK,0,1.33,.04);bx(g,.01,.9,.01,NK,.5,.85,.06);inkOut(g);/* the glass after the ink: an inked pane was a black board from inside */winPane(g,GLASS,1.2,1.3,0,.65);return g;}},
- {id:'neonwin',name:'Neon window',th:'cyber',price:200,w:1.4,y0:.9,h:1.1,colors:NEON,make(rec){const g=new THREE.Group(),gm=tint(rec,NEON,c=>glow(c));winPane(g,GLASS,1.4,1.1,0,.55);winFrame(g,DARK2,1.4,1.1,.08);
-   for(const y of[.04,1.06])bx(g,1.4,.025,.21,gm,0,y,0);for(const s of[-1,1])bx(g,.025,1.1,.21,gm,s*.66,.55,0);return g;}},
- {id:'slitwin',name:'Visor slit',th:'cyber',price:180,w:1.8,y0:1.5,h:.35,colors:NEON,make(rec){const g=new THREE.Group();winPane(g,GLASS,1.8,.35,0,.175);winFrame(g,DARK2,1.8,.35,.06);bx(g,1.8,.02,.22,tint(rec,NEON,c=>glow(c)),0,-.01,0);return g;}},
- {id:'ringwin',name:'Ring port',th:'cyber',price:220,w:.8,y0:1.15,h:.8,shape:'round',colors:NEON,make(rec){const g=new THREE.Group();const gl=new THREE.Mesh(new THREE.CircleGeometry(.4,28),GLASS);gl.position.y=.4;g.add(gl);
-   const ring=new THREE.Mesh(new THREE.TorusGeometry(.41,.06,8,28),DARK2);ring.position.y=.4;g.add(ring);const n=new THREE.Mesh(new THREE.TorusGeometry(.41,.015,6,28),tint(rec,NEON,c=>glow(c)));n.position.set(0,.4,.07);g.add(n);return g;}},
+   Each model is built in the opening's own frame: x across, y up from the sill, z out of the house */
+const WINDOWS=[/* what they look like: 12w42. Every one is built for its real size */
+ {id:'smallwin',name:'Small window',th:'earth',price:60,w:.6,y0:1.4,h:.6},
+ {id:'cottagewin',name:'Cottage window',th:'earth',price:120,w:1,y0:1,h:1.1},
+ {id:'tallwin',name:'Tall window',th:'earth',price:140,w:.8,y0:.5,h:1.9},
+ {id:'widewin',name:'Wide window',th:'earth',price:160,w:1.6,y0:1,h:1},
+ {id:'picturewin',name:'Picture window',th:'earth',price:220,w:1.8,y0:.35,h:2.1},
+ {id:'porthole',name:'Round window',th:'earth',price:110,w:.7,y0:1.25,h:.7,shape:'round'},
+ {id:'archwin',name:'Arched window',th:'earth',price:180,w:.9,y0:.8,h:1.6,shape:'arch'},
+ {id:'stainedwin',name:'Stained glass',th:'earth',price:300,w:.8,y0:.9,h:1.5,shape:'arch'},
+ {id:'nblindwin',name:'Venetian blinds',th:'noir',price:120,w:1.2,y0:.9,h:1.3},
+ {id:'neonwin',name:'Neon window',th:'cyber',price:200,w:1.4,y0:.9,h:1.1},
+ {id:'slitwin',name:'Visor slit',th:'cyber',price:180,w:1.8,y0:1.5,h:.35},
+ {id:'ringwin',name:'Ring port',th:'cyber',price:220,w:.8,y0:1.15,h:.8,shape:'round'}
 ];
 const WIN_BY=Object.fromEntries(WINDOWS.map(i=>[i.id,i]));
 

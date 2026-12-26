@@ -17,7 +17,7 @@ function cvPath(d){const A=[d.si,d.sj],B=[d.ci,d.cj],lay=(a,b,k)=>cvLay(d.lot,lv
 /* the same curve is there already, cut up another way (logs, fences): its pieces make room */
 function cvReplaces(S){if(!S.length||S[0].d!==4)return[];const N=new Set(S.map(segKey)),G=new Set(S.map(s=>s.cg)),o=[];for(const[k,w]of Object.entries(state.walls))if(w.d===4&&G.has(w.cg)&&w.lot===S[0].lot&&(w.l||0)===(S[0].l||0)&&!N.has(k))o.push(k);return o;}
 /* a piece goes, with what's in it */
-function cvDrop(k){const w=state.walls[k],d=state.doors[k],v=state.windows?.[k];if(d){if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[k];}if(v){stash(v.type);delete state.windows[k];}wallBack(w);delete state.walls[k];}
+function cvDrop(k){const w=state.walls[k],d=state.doors[k],v=state.windows?.[k];if(d){if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[k];}if(v){stash(v.type,1,v);delete state.windows[k];}wallBack(w);delete state.walls[k];}
 /* ---- a curve as one thing: select it, move it, bend it ---- */
 const cvBare=w=>{const o={lot:w.lot,i:w.i,j:w.j,d:4,l:w.l||0,cv:w.cv,cg:w.cg};if(w.h)o.h=w.h;return o;};
 function cvRun(w){const A=Object.values(state.walls).filter(q=>q.d===4&&q.cg===w.cg&&q.lot===w.lot&&(q.l||0)===(w.l||0)&&(q.h||1)===(w.h||1)&&q.cv[5]===w.cv[5]).sort((a,b)=>a.cv[4]-b.cv[4]);let a=A.indexOf(w),b=a;while(a>0&&A[a-1].cv[4]===A[a].cv[4]-1)a--;while(b+1<A.length&&A[b+1].cv[4]===A[b].cv[4]+1)b++;

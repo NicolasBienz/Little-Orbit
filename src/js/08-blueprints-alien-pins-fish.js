@@ -43,7 +43,7 @@ function useHere(){bpTipT=0;updateBpTip(0);if($('bpTip').classList.contains('on'
   if(MZ.on&&!CIN.on){const o=MZRN.near();if(o&&faces(o.p)||mzChestNear())return true;}
   if(teleNear()||boardNear()||mshopNear()||PET.near==='marmot')return true;
   if(storeHere())for(const k in state.items){const it=state.items[k];if(it.type!=='csale')continue;const d=new V3(...it.p);if(d.angleTo(fp.p)*R<3.2&&faces(d.multiplyScalar(R)))return true;}
-  const f0=ray.far;ray.far=LOTCAM.on?9:6;try{aimCenter();return!!(npcAt(5)||alienAt(5)||fpDoorAt(3.2));}finally{ray.far=f0;}}
+  const f0=ray.far;ray.far=LOTCAM.on?9:6;try{aimCenter();return!!(npcAt(5)||alienAt(5)||fpDoorAt(3.2)||winAt(3.2));}finally{ray.far=f0;}}
 function updateBpTip(dt){bpTipT-=dt;if(bpTipT>0)return;bpTipT=.15;const el=$('bpTip');if(!fp){el.classList.remove('on');return;}
   /* only things within reach are worth testing: a short ray skips everything else by its bounding sphere */const f0=ray.far;ray.far=LOTCAM.on?9:6.5;try{updateBpTip0(el);}finally{ray.far=f0;}}
 function updateBpTip0(el){
