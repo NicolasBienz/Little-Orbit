@@ -92,7 +92,7 @@ def launch():
     (ev("String($('scanScr')&&!$('scanScr').hidden)")=='true') and click('#scGo');step(30);ev("!!rkInside+''")=='true' and sit();t=0
     while t<400:
         step(40);t+=2
-        if t%14==0 and ev("/Right click to/.test(document.body.innerText)+''")=='true':do(['down','right'],['up','right'])
+        if t%14==0 and ev("/Right click to|Fly on/.test(document.body.innerText)+''")=='true':do(['down','right'],['up','right'])
         if t%40==0:say(f'   {t} s',ev("here()+' '+document.body.className+' film '+!!CIN.on"))
         if ev("String(here()==='nhome'&&!!fp&&!flight&&!CIN.on&&!rkInside&&!intro)")=='true':break
         if ev("String(here()==='nhome'&&!!rkInside&&!flight&&!CIN.on&&!riBusy())")=='true' and t>20:break
