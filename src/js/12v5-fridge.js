@@ -29,7 +29,7 @@ function spoilNote(k,n){SPOIL.ks.set(k,(SPOIL.ks.get(k)||0)+n);}
 function spoilSay(){if(!SPOIL.ks.size||Date.now()-SPOIL.last<2e4||intro||flight||!$('title').hidden)return;const K=[...SPOIL.ks],sd=K.every(q=>isSeed(q[0])),N=new Map();for(const[k,n]of K){const m=k==='food'?'Food':isSeed(k)?seedShort(k):nameOf(k);N.set(m,(N.get(m)||0)+n);}
   const L=[...N].map(([m,n])=>`${m} ×${fmt(n)}`);SPOIL.last=Date.now();SPOIL.ks.clear();toast(`${sd?'Seeds':'Food'} expired · ${L.length>3?L.slice(0,2).join(', ')+` and ${L.length-2} more`:L.join(', ')}`);}
 function freshSync(){const F=profile.fresh&&profile.fresh.b&&profile.fresh.s?profile.fresh:profile.fresh={b:{},s:{}},now=Date.now(),res=profile.res,box=profile.rinv||null;let went=0;
-  const sd=new Set();for(const I of[res,box,F.b,F.s])if(I)for(const k in I)if(k.charCodeAt(0)===115&&isSeed(k))sd.add(k);if(held&&isSeed(held.k))sd.add(held.k);
+  const sd=new Set();for(const I of[res,box,F.b,F.s])if(I)for(const k in I)if(k.charCodeAt(0)===115&&isSeed(k)||isFish(k))sd.add(k);if(held&&(isSeed(held.k)||isFish(held.k)))sd.add(held.k);
   for(const k of[...(FR_KS||(FR_KS=['food',...Object.keys(PLATES),...Object.keys(FOOD_ING)].filter(foodOld))),...sd]){const end=now+lastsMs(k);
     const hb=held&&held.k===k?held.n:0,nb=(res[k]||0)+(hb&&held.src!=='S'?hb:0),ns=(box&&box[k]||0)+(hb&&held.src==='S'?hb:0);if(!nb&&!ns){if(F.b[k])delete F.b[k];if(F.s[k])delete F.s[k];continue;}
     const B=F.b[k]||(F.b[k]=[]),S=F.s[k]||(F.s[k]=[]);for(const L of[B,S])for(const b of L)if(b[1]>end)b[1]=end;   /* the computer's clock was put back */

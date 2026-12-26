@@ -18,7 +18,7 @@ function seedOf(k){const m=/^sd_([a-z]+)_([0-8]{8})$/.exec(k||'');return m&&SEED
 const SEED_KNOWN=new Set();
 function seedReg(k){if(SEED_KNOWN.has(k))return;const s=seedOf(k);if(!s)return;SEED_KNOWN.add(k);const[n,c]=SEED_T[s.type],nm=n+' seed · '+[...s.dna].map(x=>DNA_G[x]).join(' ');INV.push([k,nm]);RESN[k]=n.toLowerCase()+' seeds';ITEM_WORTH[k]=s.worth;
   ICON[k]=IVI(`<path d="M7 5.5h18v22H7z" fill="#fff3d6"/><path d="M7 5.5h18v6H7z" fill="${c}"/><path d="M10 5.5v2.5M14 5.5v2.5M18 5.5v2.5M22 5.5v2.5" stroke-width="1.4"/>`).replace('</g></svg>',`</g><text x="16" y="23.6" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="11" fill="#14112b">${s.worth}</text></svg>`);}
-function seedRegAll(){for(const I of[profile.res,profile.rinv])if(I)for(const k in I)if(k.charCodeAt(0)===115&&isSeed(k)&&!SEED_KNOWN.has(k)){if(!(I[k]>0)&&I===profile.res){delete I[k];continue;}seedReg(k);}}
+function seedRegAll(){fishRegAll();for(const I of[profile.res,profile.rinv])if(I)for(const k in I)if(k.charCodeAt(0)===115&&isSeed(k)&&!SEED_KNOWN.has(k)){if(!(I[k]>0)&&I===profile.res){delete I[k];continue;}seedReg(k);}}
 {const f=bagSync;bagSync=function(){seedRegAll();return f();};}{const f=hotSync;hotSync=function(){seedRegAll();return f();};}seedRegAll();
 const seedList=()=>Object.keys(profile.res).filter(k=>isSeed(k)&&profile.res[k]>0).map(seedOf).filter(Boolean).sort((a,b)=>b.worth-a.worth||(a.k<b.k?-1:1));
 function seedRoom(k){return(profile.res[k]||0)>0||bagHasRoom()||profile.hot.includes(null);}

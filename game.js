@@ -4320,7 +4320,7 @@ function fishUpdate(dt,t){if(!state)return;const sig=R+'|'+JSON.stringify(state.
 function fishSplash(F,h){if(F.m.position.distanceTo(camera.position)<26)try{if(h>1){waterSplash(F.p,h);}else wgSplash(F.m.position.clone().setLength(R-.33),F.p.clone(),0);}catch(e){}}
 function fishAt(maxD){for(const h of ray.intersectObject(fishG,true)){if(h.distance>maxD)return null;let a=h.object;while(a&&a.userData.i==null)a=a.parent;const F=a&&fishes[a.userData.i];if(F&&!F.gone)return F;/* a caught one is hidden, but a ray still finds it */}return null;}
 function spearFish(F){const r=profile.res;if(!(r.spear>0))return toast('A winged alien fish! Craft a spear (2 sticks, a small rock, a rope) to catch it');
-  hotUse('spear');spearThrust=.35;F.gone=Date.now()+(300+Math.random()*300)*1000;F.m.visible=false;r.food=(r.food||0)+2;r.ffish=(r.ffish||0)+1;saveProfile();renderInv();toast('Caught a winged alien fish · +2 food · +1 fish',true);}
+  const got=fishCatch(F);if(!got)return;hotUse('spear');spearThrust=.35;F.gone=Date.now()+(300+Math.random()*300)*1000;F.m.visible=false;r.food=(r.food||0)+2;saveProfile();renderInv();hotSig='';renderHot();toast(`Caught a ${nameOf(got).toLowerCase()} · +2 food`,true);}
 /* the spear in your hand while walking */
 /* what's in your hand is drawn on top with its own fixed camera, so a wide field of view doesn't stretch it */
 const vmScene=new THREE.Scene(),vmCam=new THREE.PerspectiveCamera(62,1,.01,10);vmScene.add(new THREE.AmbientLight(0xffffff,1.15));{const l=new THREE.DirectionalLight(0xffffff,1.9);l.position.set(.6,1,.8);vmScene.add(l);}vmScene.add(vmCam);
@@ -5528,7 +5528,7 @@ function hotSelect(i){profile.hotSel=i;hotSig='';renderHot();saveProfile();const
 function hotUse(k){const i=profile.hot.indexOf(k);if(i>=0&&i!==profile.hotSel)hotSelect(i);}
 $('hotbar').addEventListener('click',e=>{const b=e.target.closest('.hs');if(!b)return;if(!$('inv').hidden)slotClick('H',+b.dataset.i);else hotSelect(+b.dataset.i);});
 $('hotbar').addEventListener('contextmenu',e=>{e.preventDefault();const b=e.target.closest('.hs');if(!b)return;profile.hot[+b.dataset.i]=null;profile.hotSeen=HOT_ORDER.filter(k=>(profile.res[k]||0)>0);hotSig='';renderHot();saveProfile();});
-const have=n=>CREATIVE||Object.entries(n).every(([k,v])=>(profile.res[k]||0)>=v);
+const have=n=>CREATIVE||Object.entries(n).every(([k,v])=>bagN(k)>=v)/* caught fish count as ffish (13zy-fish-hand) */;
 /* the bag: 8 rows of 6 slots under the hotbar. Everything you own that isn't on the hotbar sits in a slot; click (or drag) to move things between slots */
 function bagSync(){const r=profile.res,h=profile.hot;let o=profile.bag;if(!Array.isArray(o)||o.length!==48)o=profile.bag=Array(48).fill(null);
   for(let i=0;i<48;i++){const k=o[i];if(k&&(!((r[k]||0)>0)||h.includes(k)))o[i]=null;}
@@ -5615,7 +5615,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.cuTabs button')
 $('custBtn').onclick=custOpen;$('cuOk').onclick=()=>custClose(true);$('cuCancel').onclick=()=>custClose(false);
 $('cuCtl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;custMark();custRefresh();sfx('pick');if(k==='dj')charDjPreview();});
 /* what something costs in materials goes out of the bag; in creative mode nothing does */
-function needPay(need){if(!CREATIVE)for(const k in need)profile.res[k]-=need[k];}
+function needPay(need){if(!CREATIVE)for(const k in need)if(k==='ffish')fishPay(need[k]);else profile.res[k]-=need[k];}
 function craftDo(c){if(!c||craftLocked(c)||!have(c.need))return;if(c.one&&(profile.res[c.id]||0)>0){toast('You already have a '+c.name.toLowerCase());return;}if(c.id==='drill')profile.drillMade=1;
   /* the film comes between paying and getting it: what is due is kept, so closing the page in the middle loses nothing (craftDue) */const film=!(c.id==='rope'||c.store||c.quick||c.id==='hoverboard');
   needPay(c.need);if(film)profile.crf=[c.id,c.n||1];saveProfile();
@@ -11525,7 +11525,7 @@ function seedOf(k){const m=/^sd_([a-z]+)_([0-8]{8})$/.exec(k||'');return m&&SEED
 const SEED_KNOWN=new Set();
 function seedReg(k){if(SEED_KNOWN.has(k))return;const s=seedOf(k);if(!s)return;SEED_KNOWN.add(k);const[n,c]=SEED_T[s.type],nm=n+' seed · '+[...s.dna].map(x=>DNA_G[x]).join(' ');INV.push([k,nm]);RESN[k]=n.toLowerCase()+' seeds';ITEM_WORTH[k]=s.worth;
   ICON[k]=IVI(`<path d="M7 5.5h18v22H7z" fill="#fff3d6"/><path d="M7 5.5h18v6H7z" fill="${c}"/><path d="M10 5.5v2.5M14 5.5v2.5M18 5.5v2.5M22 5.5v2.5" stroke-width="1.4"/>`).replace('</g></svg>',`</g><text x="16" y="23.6" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="11" fill="#14112b">${s.worth}</text></svg>`);}
-function seedRegAll(){for(const I of[profile.res,profile.rinv])if(I)for(const k in I)if(k.charCodeAt(0)===115&&isSeed(k)&&!SEED_KNOWN.has(k)){if(!(I[k]>0)&&I===profile.res){delete I[k];continue;}seedReg(k);}}
+function seedRegAll(){fishRegAll();for(const I of[profile.res,profile.rinv])if(I)for(const k in I)if(k.charCodeAt(0)===115&&isSeed(k)&&!SEED_KNOWN.has(k)){if(!(I[k]>0)&&I===profile.res){delete I[k];continue;}seedReg(k);}}
 {const f=bagSync;bagSync=function(){seedRegAll();return f();};}{const f=hotSync;hotSync=function(){seedRegAll();return f();};}seedRegAll();
 const seedList=()=>Object.keys(profile.res).filter(k=>isSeed(k)&&profile.res[k]>0).map(seedOf).filter(Boolean).sort((a,b)=>b.worth-a.worth||(a.k<b.k?-1:1));
 function seedRoom(k){return(profile.res[k]||0)>0||bagHasRoom()||profile.hot.includes(null);}
@@ -11809,7 +11809,7 @@ function spoilNote(k,n){SPOIL.ks.set(k,(SPOIL.ks.get(k)||0)+n);}
 function spoilSay(){if(!SPOIL.ks.size||Date.now()-SPOIL.last<2e4||intro||flight||!$('title').hidden)return;const K=[...SPOIL.ks],sd=K.every(q=>isSeed(q[0])),N=new Map();for(const[k,n]of K){const m=k==='food'?'Food':isSeed(k)?seedShort(k):nameOf(k);N.set(m,(N.get(m)||0)+n);}
   const L=[...N].map(([m,n])=>`${m} ×${fmt(n)}`);SPOIL.last=Date.now();SPOIL.ks.clear();toast(`${sd?'Seeds':'Food'} expired · ${L.length>3?L.slice(0,2).join(', ')+` and ${L.length-2} more`:L.join(', ')}`);}
 function freshSync(){const F=profile.fresh&&profile.fresh.b&&profile.fresh.s?profile.fresh:profile.fresh={b:{},s:{}},now=Date.now(),res=profile.res,box=profile.rinv||null;let went=0;
-  const sd=new Set();for(const I of[res,box,F.b,F.s])if(I)for(const k in I)if(k.charCodeAt(0)===115&&isSeed(k))sd.add(k);if(held&&isSeed(held.k))sd.add(held.k);
+  const sd=new Set();for(const I of[res,box,F.b,F.s])if(I)for(const k in I)if(k.charCodeAt(0)===115&&isSeed(k)||isFish(k))sd.add(k);if(held&&(isSeed(held.k)||isFish(held.k)))sd.add(held.k);
   for(const k of[...(FR_KS||(FR_KS=['food',...Object.keys(PLATES),...Object.keys(FOOD_ING)].filter(foodOld))),...sd]){const end=now+lastsMs(k);
     const hb=held&&held.k===k?held.n:0,nb=(res[k]||0)+(hb&&held.src!=='S'?hb:0),ns=(box&&box[k]||0)+(hb&&held.src==='S'?hb:0);if(!nb&&!ns){if(F.b[k])delete F.b[k];if(F.s[k])delete F.s[k];continue;}
     const B=F.b[k]||(F.b[k]=[]),S=F.s[k]||(F.s[k]=[]);for(const L of[B,S])for(const b of L)if(b[1]>end)b[1]=end;   /* the computer's clock was put back */
@@ -12491,7 +12491,7 @@ KT.grater=K=>K.make('grater',q=>{const s=new THREE.Shape([[-.044,0],[.044,0],[.0
    stkPut(rec,k,n,p) adds (another dish there goes to the bag first) · stkOf(rec) → F or null · stkTake(F,n) → into the bag · stkOut(F) one out of it for the diner's staff. */
 var KCB={MAX:8,SET:4,sets:n=>Math.ceil(n/KCB.SET),n:{},shop:()=>false,M:new Map(),miss:{}},stkOf=rec=>rec&&rec.ks&&profile.stacks&&profile.stacks[rec.ks]||null,stkN=F=>F&&F.s[0]?frAll(F.s[0]):0,stkPut,stkTake,stkOut;
 {
-const each=c=>Object.entries(c.need),most=c=>{if(CREATIVE)return KCB.MAX;let n=99;for(const[k,v]of each(c))n=Math.min(n,Math.floor((profile.res[k]||0)/v));return Math.max(0,Math.min(KCB.MAX,n*KCB.SET));};
+const each=c=>Object.entries(c.need),most=c=>{if(CREATIVE)return KCB.MAX;let n=99;for(const[k,v]of each(c))n=Math.min(n,Math.floor(bagN(k)/v));return Math.max(0,Math.min(KCB.MAX,n*KCB.SET));};
 const stNow=id=>{const s=KC_OF[id],N=s&&kcNear(s);return N||null;},shop=id=>{const N=stNow(id);return!!N&&KCB.shop(N);};
 KCB.many=c=>{const m=Math.max(KCB.SET,most(c)),n=KCB.n[c.id];return Math.min(m,n||(shop(c.id)?Math.min(m,KCB.keep?KCB.keep(c.id):m):KCB.SET));};
 const isDish=c=>!!(c&&KC_OF[c.id]);
@@ -18266,7 +18266,7 @@ function craftBtn(c){const lk=craftLocked(c),ok=!lk&&have(c.need);return`<button
 function craftGridRender(){setHTML($('invCraft'),craftSections(craftList()));
   if(IVP.k)craftFill(RECIPES.find(x=>x.id===IVP.k));}
 /* what a thing costs: each material with its icon, how many it takes and how many you have (red when short); credits as ₵ */
-function craftCostHTML(c){if(CREATIVE)return'';return Object.entries(c.need).map(([k,v])=>{const h=profile.res[k]||0,ok=h>=v,coin=k==='credits'||k==='coins';
+function craftCostHTML(c){if(CREATIVE)return'';return Object.entries(c.need).map(([k,v])=>{const h=bagN(k),ok=h>=v,coin=k==='credits'||k==='coins';
   return `<span class="cc${ok?'':' short'}"><i>${coin?'₵':ICON[k]||'•'}</i><b>${coin?fmt(v):v}</b> ${coin?'credits':v===1?RES1[k]||nameOf(k).toLowerCase():nameOf(k).toLowerCase()}<small>${fmt(h)}</small>${!ok&&FOOD_SRC[k]?`<em>${FOOD_SRC[k]}</em>`:''}</span>`;}).join('');}
 function craftFill(c){if(!c)return;$('ivRHead').textContent=c.name;const st=craftStat(c),tx=$('invItemTxt');tx.innerHTML=st.map(s=>`<b>${s}</b>`).join('');tx.hidden=!st.length;const lk=craftLocked(c),got=!lk&&c.one&&(profile.res[c.id]||0)>0,ok=!lk&&!got&&have(c.need),b=$('invItemCraft');b.disabled=!ok;b.classList.toggle('lock',lk);b.textContent=lk?craftSkillTxt(c):c.sec==='food'?'Cook':'Craft';b.title=ok||lk?'':got?'You already have one':'You need more materials';$('invItemCost').innerHTML=craftCostHTML(c);$('invItem').classList.toggle('tall',Object.keys(c.need).length>4);}
 /* show a recipe (id) in place of the map, or the map again (null) */
@@ -37652,7 +37652,7 @@ rslMenuAll=()=>Object.keys(PLATES).filter(id=>{const c=REC(id);return c&&!craftL
 /* the fridges and crates of a diner, here or far away: RSL.k0(S) = its fids */
 const boxes=S=>(S.k&&S.k.fids||[]).map(frOf).filter(F=>F&&F.t!=='fpallet');
 /* k → how many of it there are for the kitchen; what he cooks himself comes out of his bag */
-function larder(S,bag){const M={},add=(k,n)=>{M[k]=(M[k]||0)+n;};if(bag)for(const k in FOOD_ING)add(k,profile.res[k]||0);for(const F of boxes(S))for(const q of F.s)if(q&&FOOD_ING[q.k])add(q.k,frAll(q));return M;}
+function larder(S,bag){const M={},add=(k,n)=>{M[k]=(M[k]||0)+n;};if(bag)for(const k in FOOD_ING)add(k,bagN(k));for(const F of boxes(S))for(const q of F.s)if(q&&FOOD_ING[fishAs(q.k)])add(fishAs(q.k),frAll(q));return M;}
 /* ready plates: id → how many, in the lot's fridges and (while he's there) on the stations */
 function platesOf(S,V){const M={},add=q=>{if(q&&PLATES[q.k])M[q.k]=(M[q.k]||0)+frAll(q);};for(const F of boxes(S))F.s.forEach(add);if(V)for(const c of srcs(V))if(c.stk)add(c.F.s[0]);return M;}
 rslPlates=(S=rslSave(),V=RSL.V)=>platesOf(S,V);
@@ -37666,7 +37666,7 @@ const using=(L,M,P)=>{const C={};for(const id of L)C[id]=(C[id]||0)+1;for(const 
 function stock(S,V){const M=larder(S,!!V&&!(S.staff.cook>0)),P=platesOf(S,V);const U=[];if(V)for(const id of RSL.due)if(P[id]>0)P[id]--;else if(!CREATIVE)U.push(id);using(U,M,P);return{M,P};}
 rslCan=(id,Q=stock(rslSave(),RSL.V))=>Math.min(99,(Q.P[id]||0)+poss(id,Q.M));
 /* n times what it takes, out of the lot's fridges and crates */
-function take(S,id,n=1){if(CREATIVE)return true;const need=PLATES[id]?.need;if(!need)return true;if(poss(id,larder(S))<n)return false;for(const k in need){let m=need[k]*KCB.sets(n);for(const F of boxes(S))for(const q of F.s.slice())if(q&&q.k===k&&m>0)m-=cut(F,q,m);}FR.v++;store();return true;}
+function take(S,id,n=1){if(CREATIVE)return true;const need=PLATES[id]?.need;if(!need)return true;if(poss(id,larder(S))<n)return false;for(const k in need){let m=need[k]*KCB.sets(n);for(const F of boxes(S))for(const q of fishSmall(F.s))if(q&&fishAs(q.k)===k&&m>0)m-=cut(F,q,m);}FR.v++;store();return true;}
 function cut(F,q,m){const got=btSumN(btTake(q.b,Math.min(m,frAll(q))));if(!q.b.length)F.s[F.s.indexOf(q)]=null;return got;}
 const btSumN=L=>L.reduce((a,b)=>a+b[0],0);
 /* one ready plate, the oldest first */
@@ -37803,7 +37803,7 @@ function todo(){const V=RSL.V,L=[],C=RSL.carry;if(!V||!RSL.ready)return L;if(C){
   const seen=new Set(),bag={};let src=null;for(const j of V.jobs){if(j.who||j.off||j.k==='seat'||j.k==='thank')continue;const G=j.for,N=G&&G.N;
     if(j.k==='cook'){if(j.step)continue;const id=j.d.id;if(bag[id]==null)bag[id]=PLATES[id]?profile.res[id]||0:0;if(bag[id]>0){const s=seatOf(j);if(s&&N&&N.p.distanceTo(s.p)<1.2){bag[id]--;L.push({k:'give',p:s.tp,m:head(s.tp,.75),job:j,id});}continue;}
       if(j.rd){const q=(src||(src=RSL.srcs())).find(q=>q.c.key===j.rd&&q.F.s.some(x=>x&&x.k===id));if(q&&!seen.has('f'+j.rd+id)){seen.add('f'+j.rd+id);const n=L.filter(o=>o.k==='fetch'&&o.key===j.rd).length;L.push({k:'fetch',p:q.c.p,m:head(q.c.o.getWorldPosition(new THREE.Vector3()),(q.stk?1.3:1.75)+n*.55),job:j,id,key:j.rd,F:q.F,stk:q.stk});}continue;}
-      /* there's a cook: only when he's slow, and only what you could make from your own bag */const hc=V.staff.some(n=>n.role==='cook');if(!(hc&&(V.t-j.t0<12||RSL.poss(id,profile.res)<1)))for(const c of V.cook)if(c.st===KC_OF[id]&&!seen.has(c.key)){seen.add(c.key);L.push({k:'cook',p:c.p,m:head(c.o.getWorldPosition(new THREE.Vector3()),1.25),job:j,id,key:c.key,st:c.st});break;}continue;}
+      /* there's a cook: only when he's slow, and only what you could make from your own bag */const hc=V.staff.some(n=>n.role==='cook');if(!(hc&&(V.t-j.t0<12||RSL.poss(id,Object.create(profile.res,{ffish:{value:bagN('ffish')}}))<1)))for(const c of V.cook)if(c.st===KC_OF[id]&&!seen.has(c.key)){seen.add(c.key);L.push({k:'cook',p:c.p,m:head(c.o.getWorldPosition(new THREE.Vector3()),1.25),job:j,id,key:c.key,st:c.st});break;}continue;}
     if(j.k==='greet'||j.k==='calm'){if(N&&N.on)L.push({k:j.k,p:N.p,m:head(N.p,j.k==='calm'?1.45:1.85),job:j});continue;}
     if(j.k==='order'){L.push({k:'order',p:N.p,q:V.till.p,m:head(N.p,1.85),job:j});continue;}
     if(j.k==='serve'){const q=j.o.d.find(d=>d.q),p=q?q.q.p:V.hatch.p;L.push({k:'serve',p,m:head(p,.6),job:j,id:j.o.d[0].id});continue;}
@@ -37857,7 +37857,7 @@ rslPaint=()=>{const el=$('rstPan'),V=RSL.V;if(!el||el.hidden)return;if(!V){rslCl
   const h=`<div class="rsBox" role="dialog" aria-label="${esc(nm)}"><header><h2>${esc(nm)}</h2>${stars(rslStars())}<b class="rsK">${S.hist.length?rslStars().toFixed(1):'–'}</b><button class="rsO${S.open&&!miss?' on':''}" data-f="open" ${miss?'disabled':''} aria-pressed="${!!(S.open&&!miss)}"><i></i>${S.open&&!miss?'Open':miss?'Closed':'Open the diner'}</button><button class="rsX" data-f="x" aria-label="Close">✕</button></header>
   <nav class="rsY">${RSL.tabs.map(t=>`<button data-f="tab:${t[0]}" class="${RSL.tab===t[0]?'on':''}" aria-pressed="${RSL.tab===t[0]}">${t[1]}</button>`).join('')}</nav>${RSL.tab!=='diner'?RSL.tabs.find(t=>t[0]===RSL.tab)[2](S)+'</div>':`${miss?`<div class="rsN"><b>Needs</b>${V.miss.map(m=>`<span>${esc(m)}</span>`).join('')}</div>`:''}
   <section class="rsT" aria-label="Today">${tile('Guests',D.guests)}${tile('Served',D.served)}${tile('Lost',D.lost,D.lost?'bad':'')}${tile('Takings','₵'+fmt(D.takings))}${tile('Tips','₵'+fmt(D.tips))}${tile('Today','₵'+fmt(D.takings+D.tips),'net')}</section>
-  <div class="rsG"><section><h3>Menu</h3><div class="rsM">${M.map(({id,n,r})=>{const off=S.off[id],p=rslPrice(id),w=rslWorth(id),dr=RSL.dishRow(id,S);return`<div class="rsD${off?' off':n<1?' out':''}"><button class="rsI" data-f="off:${id}" aria-pressed="${!off}" title="${off?'Put on the menu':'Take off the menu'}">${ICON[id]||''}${dr.medal}</button><span><b>${esc(PLATES[id].n)}${dr.hot}</b><small>Level ${LV[PLATES[id].skill]||1} · ${off?'Off the menu':n<0?{oven:'Needs an oven',micro:'Needs a microwave',counter:'Needs a worktop'}[KC_OF[id]]:n<1?rslSave().staff.cook>0&&!CREATIVE&&(profile.res[id]>0||Object.keys(PLATES[id].need).every(k=>(profile.res[k]||0)>=PLATES[id].need[k]))?'In your bag, not the fridge':'No ingredients':r?r+' ready':n>98?'Can be made':n+(n===1?' portion':' portions')}</small>${dr.bar}</span><span class="rsP"><button data-f="dn:${id}" aria-label="Cheaper" ${p<=5?'disabled':''}>−</button><b class="${p>w*1.35?'hi':p<w*.8?'lo':''}">₵${p}</b><button data-f="up:${id}" aria-label="Dearer" ${p>=w*3?'disabled':''}>+</button></span></div>`;}).join('')||`<p>${skillHas('fd1')?'No dishes':'Dishes: skill Food level 1 (K)'}</p>`}</div></section>
+  <div class="rsG"><section><h3>Menu</h3><div class="rsM">${M.map(({id,n,r})=>{const off=S.off[id],p=rslPrice(id),w=rslWorth(id),dr=RSL.dishRow(id,S);return`<div class="rsD${off?' off':n<1?' out':''}"><button class="rsI" data-f="off:${id}" aria-pressed="${!off}" title="${off?'Put on the menu':'Take off the menu'}">${ICON[id]||''}${dr.medal}</button><span><b>${esc(PLATES[id].n)}${dr.hot}</b><small>Level ${LV[PLATES[id].skill]||1} · ${off?'Off the menu':n<0?{oven:'Needs an oven',micro:'Needs a microwave',counter:'Needs a worktop'}[KC_OF[id]]:n<1?rslSave().staff.cook>0&&!CREATIVE&&(profile.res[id]>0||Object.keys(PLATES[id].need).every(k=>bagN(k)>=PLATES[id].need[k]))?'In your bag, not the fridge':'No ingredients':r?r+' ready':n>98?'Can be made':n+(n===1?' portion':' portions')}</small>${dr.bar}</span><span class="rsP"><button data-f="dn:${id}" aria-label="Cheaper" ${p<=5?'disabled':''}>−</button><b class="${p>w*1.35?'hi':p<w*.8?'lo':''}">₵${p}</b><button data-f="up:${id}" aria-label="Dearer" ${p>=w*3?'disabled':''}>+</button></span></div>`;}).join('')||`<p>${skillHas('fd1')?'No dishes':'Dishes: skill Food level 1 (K)'}</p>`}</div></section>
   <section><h3>Workers<small>${bz} of ${un} at work</small></h3><div class="rsH">${RSL_ROLES.map(r=>{const n=S.staff[r]||0;return`<div class="${n?'on':''}"><i>${IC[r]}</i><span><b>${ROLE[r]}</b>${BRC.wl(r)?`<small>Trained ${BRC.wl(r)} of 5</small>`:''}</span><span class="rsP"><button data-f="fire:${r}" aria-label="One ${ROLE[r].toLowerCase()} less" ${n?'':'disabled'}>−</button><b>${n}</b><button data-f="hire:${r}" aria-label="One ${ROLE[r].toLowerCase()} more" ${n>=RSL_MAX[r]||bz>=un?'disabled':''}>+</button></span></div>`;}).join('')}</div>
   ${un<RSL_MOST?`<button class="rsU" data-f="unl" ${!crFree()&&(state.credits||0)<cost?'disabled':''}>Unlock a worker<b>${crFree()?'Free':'₵'+fmt(cost)}</b></button>`:''}
   <h3>While you're away</h3><div class="rsA${aw.length?'':' ok'}">${aw.length?`Needs ${aw.join(', ')}`:'Keeps working'}</div>
@@ -48947,11 +48947,11 @@ const PIP_ASK={water:'The beds are thirsty. Can\'s by the wheat!',weed:'Weeds! T
 function pipAskJob(){const L=pipOpenJobs();if(!L.length){pipSay(['Nothing right now! Sit down. Look at the sky. That\'s a job too.']);return;}const me=fp.p,id=L.includes('turnip')?'turnip':L.sort((a,b)=>(PW.n('pip','j_'+a)-PW.n('pip','j_'+b))*2+pipAng(me,PIP_JOB[a].at())-pipAng(me,PIP_JOB[b].at()))[0];PIP.want=id;pipSay([PIP_ASK[id]||PIP_JOB[id].n+'!']);}
 /* ================= presents ================= one a day; what Pip thinks of it: 3 loves, 2 likes, 1 polite, 0 oh dear */
 const PIP_LOVE=['f_applepie','f_psoup','f_carrotcake','fchoc','pearl'],PIP_NO=['ffish','stone','pebbles','fonion','iron'];
-const pipTaste=k=>PIP_LOVE.includes(k)?3:PIP_NO.includes(k)?0:PLATES[k]||['fhoney','fstraw','seashell','fapple','fpumpkin','crystal'].includes(k)?2:1;
+const pipTaste=k=>PIP_LOVE.includes(k)?3:PIP_NO.includes(fishAs(k))?0:PLATES[k]||['fhoney','fstraw','seashell','fapple','fpumpkin','crystal'].includes(k)?2:1;
 const pipGiftReady=()=>{const e=PIP.S().k&&PIP.S().k.e.gift;return!e||Date.now()-e>72e6;};
-const pipGifts=()=>{const R=profile.res||{},G=PIP.S().gf||{};return INV.map(x=>x[0]).filter(k=>(R[k]||0)>0&&(PLATES[k]||FOOD_ING[k]||['pearl','seashell','crystal','pebbles'].includes(k))&&k!=='fspoiled').sort((a,b)=>(G[b]??1.5)-(G[a]??1.5)||(PLATES[b]?1:0)-(PLATES[a]?1:0));};
+const pipGifts=()=>{const R=profile.res||{},G=PIP.S().gf||{};return INV.map(x=>x[0]).filter(k=>(R[k]||0)>0&&(PLATES[k]||FOOD_ING[fishAs(k)]||['pearl','seashell','crystal','pebbles'].includes(k))&&k!=='fspoiled').sort((a,b)=>(G[fishAs(b)]??1.5)-(G[fishAs(a)]??1.5)||(PLATES[b]?1:0)-(PLATES[a]?1:0));};
 function pipGive(){const L=pipGifts().slice(0,4),G=PIP.S().gf||{};if(!L.length){pipSay('For me? You\'ve got nothing in your pockets but pocket! It\'s the thought.');return;}const w=['Oh dear','Polite','Likes it','Loves it'];
-  setTimeout(()=>PW.pick({t:'A present for Pip',esc:1,acc:'#6fbb45',cards:L.map(k=>({n:nameOf(k),ic:k,rows:[G[k]!=null?w[G[k]]:'?'],tag:'You have '+fmt(profile.res[k])}))},i=>{const k=L[i];if(k==null||!((profile.res[k]||0)>0)||!PW.every('pip','gift',72000))return;profile.res[k]--;const S=PIP.S(),q=pipTaste(k);(S.gf=S.gf||{})[k]=q;saveProfile();try{renderInv();hotSig='';renderHot();}catch(e){}pipHeart([2,10,25,60][q]*(pipBday()?2:1));PIPY.busy={act:q>1?'dance':'idle',T:4};for(let j=0;j<=q;j++)pipSign(q?'heart':'what',()=>PIPY.P.g.position.clone().multiplyScalar(1+(1.9+.1*j)/PIP_R),1.4+.3*j,.26+.05*j);pSnd('ck-tada',q>1?.35:.15);
+  setTimeout(()=>PW.pick({t:'A present for Pip',esc:1,acc:'#6fbb45',cards:L.map(k=>({n:nameOf(k),ic:k,rows:[G[fishAs(k)]!=null?w[G[fishAs(k)]]:'?'],tag:'You have '+fmt(profile.res[k])}))},i=>{const k=L[i];if(k==null||!((profile.res[k]||0)>0)||!PW.every('pip','gift',72000))return;profile.res[k]--;const S=PIP.S(),q=pipTaste(k);(S.gf=S.gf||{})[fishAs(k)]=q;saveProfile();try{renderInv();hotSig='';renderHot();}catch(e){}pipHeart([2,10,25,60][q]*(pipBday()?2:1));PIPY.busy={act:q>1?'dance':'idle',T:4};for(let j=0;j<=q;j++)pipSign(q?'heart':'what',()=>PIPY.P.g.position.clone().multiplyScalar(1+(1.9+.1*j)/PIP_R),1.4+.3*j,.26+.05*j);pSnd('ck-tada',q>1?.35:.15);
    pipSay([[`Oh! ${nameOf(k)}! It's... it's certainly there!`,'How thoughtful. I\'ll put it somewhere. Far.'],['For me? How kind! I\'ll find a use for it.','Ooh, useful! I think!'],['For ME? Oh, that\'s lovely!','You shouldn\'t have! I\'m glad you did!'],[`${nameOf(k)}?! That's my FAVOURITE! How did you know?`,'I\'m not crying. It\'s the onions. There are no onions.']][q][Math.random()*2|0]);}),60);}
 /* ================= saying hello ================= */
 function pipTalk(){if(dlg||PIPJ.on)return;const S=PIP.S(),h=pipHearts();
@@ -71661,6 +71661,123 @@ function fbtIn(cam){FBT.fr++;FBT.use.length=0;FBT.out.length=0;if(!FBT.g){FBT.g=
 function fbtOff(){for(let i=0;i<FBT.out.length;i+=2)FBT.out[i].layers.mask=FBT.out[i+1];FBT.out.length=0;for(const P of FBT.use)P.im.visible=false;}
 {const b0=scene.onBeforeRender,a0=scene.onAfterRender;scene.onBeforeRender=function(r,s,c,...z){b0.call(this,r,s,c,...z);if(FBT.on&&!FBT.depth++&&FAC.nodes.size)try{fbtIn(c);}catch(e){fbtOff();FBT.on=false;console.error('factory batch',e);}};
  scene.onAfterRender=function(...z){if(FBT.depth>0&&!--FBT.depth)fbtOff();a0.apply(this,z);};}
+/* ---------- a caught fish: a thing of its own, in his bag and in his hands (the user's wish of 26 Dec) ----------
+   Each one is a bag item of its own, profile.res['wf_<kind>_<grams>_<when>'] = 1: kind = the first letter of WFSH_K's id (red, green, blue, purple; 13zx-fish), when = Date.now() in base 36 at the catch.
+   So nothing stacks, and its name, weight, picture, price and age all come out of the key: every storage that keeps keys and counts (bag, hotbar, rocket storage, fridge, crate, boot) keeps it whole.
+   fishRegAll makes the keys known (INV, ICON, ITEM_WORTH), called by seedRegAll (12v3). Old saves keep their stack of 'ffish' ("Fish"): it stays as it was and is used up first.
+   Whoever asks for 'ffish' (dishes, the diner, Pip, the shops) goes through these: bagN(k) how many there are, caught ones counted · fishPay(n) takes n: the old stack, then the smallest · fishAs(k) 'ffish' for a caught one, else k ·
+   fishSmall(slots) a storage's slots, the smallest fish first. All of them are plain functions: files before this one use them while the page loads.
+   Catching: spearFish (08) → fishCatch(F): the key, or null when there's no slot free (the fish stays in the water).
+   In his hands: FHD.step(H,dt) plays one fish (H: how lively it is, what it's up to: thrash, slip out and be caught again, flap; calmer with every second he holds it, still after 6 hours) and says where it is and where the hands go; tpHold (third person, any avatar whose st.held is such a key)
+   and fpHold (first person) put it there. Right click: into the water, into the fridge or crate he looks at, else he lifts it up (FHD.show). */
+function isFish(k){return typeof k==='string'&&k.startsWith('wf_');}
+function fishAs(k){return isFish(k)?'ffish':k;}
+function fishOf(k){const m=/^wf_([rgbp])_(\d+)_([0-9a-z]+)$/.exec(k||'');return m?{k,i:'rgbp'.indexOf(m[1]),g:+m[2],at:parseInt(m[3],36)||0}:null;}
+function fishMine(){return Object.keys(profile.res).filter(k=>isFish(k)&&profile.res[k]>0).sort((a,b)=>fishOf(a).g-fishOf(b).g);}
+function bagN(k){return(profile.res[k]||0)+(k==='ffish'?fishMine().length:0);}
+function fishSmall(s){return s.slice().sort((a,b)=>(a&&isFish(a.k)?fishOf(a.k).g:0)-(b&&isFish(b.k)?fishOf(b.k).g:0));}
+function fishPay(n){const r=profile.res,a=Math.min(n,r.ffish||0),L=fishMine().slice(0,n-a);r.ffish=(r.ffish||0)-a;for(const k of L)r[k]=0;if(L.length)toast('Used: '+(L.length>2?`${nameOf(L[0])} and ${L.length-1} more fish`:L.map(nameOf).join(', ')),true);}
+function fishReg(k){const S=fishReg.s||(fishReg.s=new Set());if(S.has(k))return;const f=fishOf(k);if(!f)return;S.add(k);const id=['red','green','blue','purple'][f.i],n=id[0].toUpperCase()+id.slice(1)+' fish · '+(f.g/1000).toFixed(1)+' kg';
+  INV.push([k,n]);RESN[k]=n.toLowerCase();ITEM_WORTH[k]=Math.round(6+f.g/400);ICON[k]=`<img class="icf" src="${ASSET.uri('ic_wf_'+id)}" alt="" draggable="false">`;}
+function fishRegAll(){for(const I of[profile.res,profile.rinv])if(I)for(const k in I)if(isFish(k)){if(!(I[k]>0)&&I===profile.res)delete I[k];else fishReg(k);}for(const id in profile.fridges||{})for(const q of profile.fridges[id].s||[])if(q&&isFish(q.k))fishReg(q.k);}
+/* a slot for one more: the bag, else the hotbar */
+function fishRoom(){bagSync();return profile.bag.includes(null)||profile.hot.includes(null);}
+function fishCatch(F){if(!fishRoom()){toast('Your bag is full · the fish stays in the water');return null;}
+  /* the bigger it looks the heavier; a rare one is much heavier */const i=F.m.userData.fk||0,q=Math.max(0,Math.min(1,(F.m.scale.x-.92)/.28)),g=F.g||Math.round([1100,1500,900,1300][i]*(.4+.8*q+1.5*Math.pow(Math.random(),5))/10)*10;
+  let t=Date.now(),k;do k=`wf_${'rgbp'[i]}_${g}_${(t++).toString(36)}`;while(profile.res[k]);fishReg(k);profile.res[k]=1;const j=profile.bag.indexOf(null);if(j>=0)profile.bag[j]=k;else profile.hot[profile.hot.indexOf(null)]=k;return k;}
+/* food like any other: it goes off, and the fridge and the crate take it */
+{const f0=foodIs;foodIs=k=>isFish(k)||f0(k);const c0=FR_BOX.fcrate.ok;FR_BOX.fcrate.ok=k=>isFish(k)||c0(k);fishRegAll();
+ const full=()=>{toast('Your bag is full');};
+ const g0=frGo;frGo=function(side,i,k,one,to){if(side==='F'){const F=frOf(FR.fid),q=F&&F.s[i];if(q&&isFish(q.k)&&!fishRoom())return full();}return g0(side,i,k,one,to);};
+ const s0=stClick;stClick=function(w,k,right){if(held&&isFish(held.k)&&held.src==='S'&&w==='B'&&!fishRoom())return full();return s0(w,k,right);};
+ /* its weight in the corner of the slot */
+ const kg=(el,k)=>{if(isFish(k)&&!el.querySelector('.fhW'))el.insertAdjacentHTML('beforeend',`<b class="fhW">${(fishOf(k).g/1000).toFixed(1)} kg</b>`);};
+ const b0=renderBag;renderBag=function(){b0();const V=bagView();for(const el of $('invBag').querySelectorAll('.bs'))kg(el,V[+el.dataset.i]);};
+ const h0=renderHot;renderHot=function(){h0();for(const el of $('hotbar').children)kg(el,profile.hot[+el.dataset.i]);};
+ /* the thing itself (on a fridge's shelf, in a picture): wings shut, lying still */
+ const l0=lhMake;lhMake=function(k){const f=fishOf(k);if(!f)return l0(k);if(!WFSH.k[f.i]){fishJob();return null;}const g=fishShow(f.i);g.userData.pose({ph:.6,amp:.02,fold:1,turn:.12,look:[0,0],bl:0});const G=new THREE.Group();G.add(g);G.scale.setScalar(.5*FHD.size(f.g));return G;};}
+var FHD={size:g=>Math.max(.74,Math.min(1.42,Math.cbrt(g/1200)))};
+{
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),PI=Math.PI,cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x);},rnd=(a,b)=>a+Math.random()*(b-a),mix=(a,b,t)=>a+(b-a)*t;
+const snd=(n,o)=>{try{sample(n,o);}catch(e){}},wet=(g=.4,r=1)=>{/* wet on a glove */snd('impact-light-soft',{g:g*.9,rate:1.55*r});snd('gd-water',{g:g*.35,rate:1.7*r,dur:.16});snd('props-drip',{g:g*.3,rate:1.3*r,at:.13});};
+/* ================= what it does =================
+   H {k,f,t seconds held, ph, ev {k,t,T,s}, nx till the next}; H.o the result, lengths in the fish's own (it is about .7 long): x along it (head +), y up, z towards him; roll, pitch, yaw; h = the two hands' own moves from their place under it [tail, belly]; p the pose of 13zx-fish; e how lively */
+const EV={thrash:1.05,slip:1.5,flap:1.35,slap:.6},SHOW=2.1,THR=.34;
+FHD.life=f=>{const h=(Date.now()-f.at)/36e5;return h<0?1:1-ss(.15,6,h);};
+FHD.make=k=>({k,f:fishOf(k),t:0,ph:rnd(0,6),nx:rnd(.5,1),ev:null,show:0,lk:[0,0],lt:0,A:{},o:{x:0,y:0,z:0,roll:0,pitch:0,yaw:0,h:[V(),V()],p:{},e:1}});
+FHD.step=(H,dt,own)=>{const o=H.o,life=FHD.life(H.f),h=o.h;H.t+=dt;let e=life*(.16+.84*Math.exp(-H.t/24)),sh=0;
+ if(H.show>0){H.show=Math.max(0,H.show-dt);const u=SHOW-H.show;sh=ss(0,.34,u)*(1-ss(SHOW-.42,SHOW,u));if(H.ev)H.ev=null;H.nx=Math.max(H.nx,.8);}
+ if(!H.ev&&!H.show&&e>.05&&(H.nx-=dt)<0){const q=Math.random(),k=H.t<2.5?'thrash':q<.34*(.4+e)?'slip':q<.62?'thrash':q<.80?'flap':'slap';H.ev={k,t:0,T:EV[k]*(1+.25*(1-e)),s:Math.random()<.5?-1:1,d:{}};H.nx=mix(8.5,1.5,Math.sqrt(e))*rnd(.7,1.35);}
+ o.e=e;o.sh=sh;o.x=o.y=o.z=0;o.roll=.07*e*Math.sin(H.t*3.1);o.pitch=.05*e*Math.sin(H.t*2.3+1);o.yaw=.06*e*Math.sin(H.t*2.7);h[0].set(0,0,0);h[1].set(0,0,0);
+ let sp=1.6+9*e,amp=life<.02?0:.008+.045*e*(.65+.35*Math.sin(H.t*1.9)),tn=(.10+.22*e)*Math.sin(H.t*(.8+1.7*e)),fold=1-.10*e*(.5+.5*Math.sin(H.t*4.3)),flap=0,flop=.12*(1-e),bl=0,sq=1;
+ const E=H.ev;if(E){E.t+=dt;const u=E.t/E.T,once=(n,at,f)=>{if(u>=at&&!E.d[n]){E.d[n]=1;if(own)f();}};if(u>=1)H.ev=null;else{const env=Math.sin(PI*Math.min(1,u*1.02)),k=.55+.45*e;
+  if(E.k==='thrash'){/* its whole body from side to side; the hands are dragged along */const a=Math.sin(u*PI*7)*env*k;tn+=1.15*a*E.s;amp+=.05*env*k;sp+=16*env;o.yaw+=.20*a*E.s;o.roll+=.28*Math.sin(u*PI*7+.9)*env*k;o.y+=.022*Math.abs(a);h[0].set(.02*a,.03*Math.abs(a),.05*a*E.s);h[1].set(-.01*a,.02*Math.abs(a),-.035*a*E.s);fold-=.35*env*k;flap=.35*Math.sin(u*40)*env;once('a',.20,()=>wet(.34*k,.95));once('b',.48,()=>wet(.26*k,1.12));}
+  else if(E.k==='slap'){/* one swipe of the tail */const w=ss(.05,.40,u)*(1-ss(.40,.52,u)),s=ss(.40,.52,u)*(1-ss(.60,1,u));tn+=E.s*(-1.2*w+1.35*s);o.yaw+=E.s*(.10*w-.16*s);h[0].set(0,-.03*s,.07*s*E.s);o.y+=.012*s;once('a',.47,()=>wet(.42*k,1.05));}
+  else if(E.k==='flap'){/* the wings open and pull him up a little */const o1=ss(0,.18,u)*(1-ss(.78,1,u));fold=1-.86*o1*k;flap=.75*Math.sin(E.t*27)*o1;o.y+=(.085*o1+.012*Math.sin(E.t*27+PI))*k;o.pitch+=.24*o1*k;tn*=1-.6*o1;h[0].y=h[1].y=.0;for(let i=0;i<4;i++)once('f'+i,.12+.17*i,()=>snd('foley-fabric-slide',{g:.20*k,rate:1.9+.1*(i%2),dur:.14}));}
+  else if(E.k==='slip'){/* squeezed out like soap, up, once round, and caught again after a grab too early */const w=ss(0,.15,u)*(1-ss(.15,.2,u)),q=cl((u-.17)/.50),air=q>0&&q<1?1:0,up=4*q*(1-q),c=u>.67?u-.67:0,b=c>0?Math.exp(-c*11)*Math.sin(c*32):0;
+   sq=1-.13*w;o.y+=-.03*w+.40*up*k-.10*b;o.x+=.10*Math.sin(q*PI)*E.s*k;o.roll+=2*PI*ss(0,1,q)*E.s;o.pitch+=.45*Math.sin(q*PI*2)*k+.18*b;tn+=.9*Math.sin(E.t*21)*air;amp+=.05*air;sp+=20*air;fold-=.75*Math.sin(q*PI);flap=air*.8*Math.sin(E.t*30);
+   /* the hands: apart, one snatches at nothing, the other, both close under it */const g1=Math.exp(-Math.pow((q-.36)/.12,2)),g2=Math.exp(-Math.pow((q-.62)/.12,2)),op=Math.sin(PI*cl(q));h[0].set(-.05*op,.20*g1*k-.02*op,.03*op);h[1].set(.05*op,.21*g2*k-.02*op,.03*op);
+   /* (their moves are from its place: take back what it does itself) */if(air){h[0].x-=o.x;h[1].x-=o.x;h[0].y-=o.y;h[1].y-=o.y;}
+   once('a',.13,()=>{wet(.30,1.25);snd('whoosh-fast-soft',{g:.10,rate:1.5});});once('b',.67,()=>wet(.46,.88));}}}
+ if(sh){/* held up for all to see: wings wide, proud and nearly quiet */fold=mix(fold,.06,sh);flap=mix(flap,.32+.18*Math.sin(H.t*7),sh);tn*=1-.6*sh;flop*=1-sh;o.pitch=mix(o.pitch,.12,sh);if(life<.02){fold=mix(1,.35,sh);flap=0;}}
+ /* swung back, then up and away (giveBack) */if(H.thr!=null){H.thr+=dt;const u=H.thr/THR,a=ss(0,.45,u)*(1-ss(.45,.8,u)),b=ss(.5,1,u);o.y+=-.10*a+.26*b;o.pitch+=-.25*a+.5*b;o.z+=.18*b;}
+ /* quite still after some hours: it hangs over his gloves */if(life<.02){tn=.10;flop=.55;bl=.88;o.pitch=0;}
+ /* it looks about, wide awake, later only now and then */if((H.lt-=dt)<0){H.lt=rnd(.5,1.4)+2*(1-e);H.lg=[rnd(-1,1)*(.35+.65*e),rnd(-.7,.7)*(.3+.7*e)];}const L=H.lg||[0,0],w=1-Math.exp(-dt*(4+8*e));H.lk[0]+=(L[0]-H.lk[0])*w;H.lk[1]+=(L[1]-H.lk[1])*w;
+ H.ph+=sp*dt;const P=o.p;P.ph=H.ph;P.amp=amp;P.turn=tn;P.fold=cl(fold);P.flap=flap;P.flop=cl(flop);P.look=H.lk;P.bl=Math.max(bl,CRK.blink(H.A,dt));o.sq=sq;return o;};
+/* its body, made when its kind is there */
+const body=H=>{if(H.g)return H.g;if(!WFSH.k[H.f.i]){fishJob();return null;}const g=fishMake(H.f.i);g.traverse(o=>{o.frustumCulled=false;o.raycast=()=>{};});const G=new THREE.Group();G.add(g);G.userData.f=g;return H.g=G;};
+/* the picture of o on it: s its size; the fish's x runs along `ry` */
+const place=(G,o,s)=>{const f=G.userData.f;f.userData.pose(o.p);G.rotation.order='YXZ';f.rotation.set(0,0,0);G.scale.set(s*o.sq,s*(2-o.sq),s*o.sq);};
+/* yours: the same fish in both views */
+let ME=null;const mine=k=>ME&&ME.k===k?ME:(ME&&ME.g&&ME.g.removeFromParent(),ME=FHD.make(k)),tick=(H,dt,own)=>{const n=performance.now();if(H.at!==FHD.fr){H.at=FHD.fr;FHD.step(H,Math.min(.05,dt),own);}return H.o;};FHD.me=()=>ME;FHD.fr=0;
+FHD.showOff=()=>{const k=heldItem(),H=isFish(k)?mine(k):null;if(!H||H.show>0)return false;H.show=SHOW;if(FHD.life(H.f)>.02){wet(.3,1.1);}snd('whoosh-medium-soft',{g:.10,rate:1.2});return true;};
+/* ================= third person: across his chest, both gloves under it, head to his left ================= */
+var FTP=FHD.tp={y:.415,z:.30,s:.56,hx:[-.17,.075],hy:.085,hz:.135,up:.36};
+{const h0=littleHeld;littleHeld=function(T,dt,st){const own=T===TOON.av;let k=st.held!==undefined?st.held:own?lhLocal():null;
+  if(!isFish(k)||!fishOf(k)||(st.use!==undefined?st.use:own?VIT.use:null)||st.swim||st.sit||st.lie||st.trip!=null||(st.zen||0)>.25||st.roll!=null||T.swim>.4||st.inv||own&&!$('inv').hidden||T.wl||!T.arm)k=null;
+  if(!k){if(T.fish&&T.fish.g&&T.fish.g.parent===T.mov)T.fish.g.visible=false;return h0(T,dt,st);}
+  if(own)T.fish=mine(k);else if(!T.fish||T.fish.k!==k){if(T.fish&&T.fish.g)T.fish.g.removeFromParent();T.fish=FHD.make(k);}
+  const H=T.fish,o=own?tick(H,dt,true):FHD.step(H,Math.min(.05,dt),false),G=body(H),S=LITTLE.S,Q=FHD.tp,s=Q.s*FHD.size(H.f.g),x0=LITTLE_X0,run=T.run||0,y=Q.y+Q.up*o.sh-.012*run,z=Q.z-.10*o.sh;
+  laCalm(T,1,0,0);for(const i of[0,1]){const q=o.h[i],d=i?1:-1,X=x0+(Q.hx[i]+(o.x+q.x)*s),Y=y+(o.y+q.y)*s-Q.hy*Math.sqrt(s/Q.s),Z=z+(o.z+q.z)*s-Q.hz;laHand(T.arm[i],1,V(X+d*.03,Y,Z),V(d,-.6,-.35),V(-d*.22,1,-.1),V(-d*.25,.10,1));}
+  T.U.uPit.value+=.10*(1-o.sh)-.22*o.sh;h0(T,dt,{...st,held:null,use:null,swing:null,gun:null});if(!G)return;if(G.parent!==T.mov)T.mov.add(G);G.visible=true;
+  G.position.set(x0+o.x*s,y+o.y*s,z+o.z*s).multiplyScalar(S);G.position.y-=.5*S;place(G,o,s*S);G.rotation.set(-o.pitch,PI/2+o.yaw,o.roll,'YXZ');};}
+/* ================= first person: low in the view, one fist round its tail, the other under its belly ================= */
+const FV=FHD.fp={g:null,e:0,y:-.142,z:-.50,s:.44};
+const vmSet=()=>{if(FV.g)return true;if(!DRILL.fist||typeof drawnMat!=='function')return false;const g=FV.g=new THREE.Group();FV.H=[uvFist(),uvFist()];FV.H[1].scale.z=-1;g.add(...FV.H);FV.arm=[0,1].map(()=>{const a=new THREE.Mesh(new THREE.BufferGeometry(),ARM_M);a.add(new THREE.Mesh(a.geometry,INK_ARM));g.add(a);return a;});FV.P=new THREE.Group();FV.P.userData.vmThing=1;g.add(FV.P);g.traverse(o=>{o.frustumCulled=false;o.userData.fpHand=true;});g.visible=false;vmCam.add(g);return true;};
+const fpHold=(dt,held)=>{const k=isFish(held)&&fishOf(held)?held:null,ok=!!fp&&!fp.tp&&!fp.inRocket&&!flight&&!scope&&!fp.dive&&!fp.hs&&!VIT.down&&!fp.swim;if(!FV.g&&!k||!vmSet())return;const g=FV.g;FV.e+=((ok&&k?1:0)-FV.e)*Math.min(1,dt*(k?9:14));if(k&&ok)FV.k=k;g.visible=ok&&FV.e>.02&&!!FV.k&&(!!k||!!(ME&&ME.k===FV.k));if(!g.visible)return;
+ const H=mine(FV.k),o=tick(H,dt,true),G=body(H);ARM_M.uniforms.uCol.value.copy(fpArmRgb());if(G&&G.parent!==FV.P)FV.P.add(G);if(G)G.visible=true;
+ const t=performance.now()/1000,go=keys.has('KeyW')||keys.has('KeyS')||keys.has('KeyA')||keys.has('KeyD')?1:0,s=FV.s*FHD.size(H.f.g),P=FV.P,b=s/FV.s;
+ P.position.set(-.01,FV.y-.02*(b-1)+.004*Math.sin(t*2.2)+.009*go*Math.sin(t*9)-.34*(1-FV.e)+.13*o.sh,FV.z-.05*o.sh);P.rotation.set(.10,-PI/2+.30,.012*go*Math.sin(t*4.5),'YXZ');P.updateMatrix();
+ if(G){place(G,o,s);G.position.set(o.z*s,o.y*s,o.x*s);G.rotation.set(-o.pitch,o.yaw,o.roll,'YXZ');}
+ for(const i of[0,1]){const F=FV.H[i],q=o.h[i],d=i?-1:1;/* 0 right: closed round the root of its tail; 1 left: under the belly, knuckles up */F.position.set((o.z+q.z)*s,(o.y+q.y)*s+(i?-.112*s-.026:-.004),(o.x+q.x)*s+(i?.10:-.255)*s).applyMatrix4(P.matrix);
+  F.quaternion.copy(i?_pvB(V(.42,.80,-.42),V(.30,.25,.92)):_pvB(V(-.45,.55,-.70),V(.92,.10,-.30)));F.updateMatrix();const v=UVM.arm;UVM.arm=FV.arm;try{uvArm(i,F,V(d*.40,-.54-.2*(1-FV.e),-.12));}finally{UVM.arm=v;}}};
+/* ================= right click ================= */
+/* where the crosshair meets the water, near enough: a unit direction, or null */
+const water=()=>{if(!state||!state.water||!fp)return null;const f0=ray.far;let o,d;ray.far=40;try{aimCenter();o=ray.ray.origin.clone();d=ray.ray.direction.clone();}finally{ray.far=f0;}const r=R-.33,b=o.dot(d),q=b*b-o.lengthSq()+r*r;if(q<0)return null;const t=-b-Math.sqrt(q);if(t<0)return null;const p=o.addScaledVector(d,t).normalize();return p.angleTo(fp.p)*R<6.5&&waterDist(p)<-.12?p:null;},
+ deep=p=>{if(fishDepthOk(p))return p;const[a,b]=basisAt(p);for(let m=.4;m<4;m+=.4)for(let i=0;i<12;i++){const w=i/12*2*PI,q=p.clone().multiplyScalar(R).addScaledVector(a,Math.cos(w)*m).addScaledVector(b,Math.sin(w)*m).normalize();if(fishDepthOk(q))return q;}return null;};
+/* what he'd do with it here: {box: the item, X: its kind} or {water: where} or null */
+const act=()=>{const k=heldItem();if(!isFish(k)||!frFree()||VIT.use||mousePanel()||fp.wr)return null;aimCenter();const x=labCropAt(),X=x&&FR_BOX[x.rec.type];if(X&&!X.own&&X.ok(k))return{k,box:x,X};const w=water();return w?{k,water:w}:null;};
+const gone=k=>{if(!((profile.res[k]||0)>0))return false;profile.res[k]=0;return true;},redo=()=>{saveProfile();hotSig='';renderHot();try{renderInv();}catch(e){}};
+const FLY=[];
+/* back into the lake: it takes the place of one that was caught there, or is one more */
+const giveBack=(k,to)=>{const H=mine(k),f=H.f;let P=V();if(fp.tp&&H.g&&H.g.parent){H.g.getWorldPosition(P);}else{const e=camera;e.getWorldPosition(P);P.add(V(0,-.12,-.6).applyQuaternion(e.quaternion));}
+ if(!gone(k))return;const m=fishMake(f.i),q=cl((f.g/[1100,1500,900,1300][f.i]-.4)/.8);m.scale.setScalar(.92+.28*q);scene.add(m);FLY.push({m,f,a:P.clone(),b:to.clone().multiplyScalar(R-.45),t:0,T:.62+.05*P.distanceTo(to.clone().multiplyScalar(R))});wet(.35,1.2);snd('whoosh-medium-soft',{g:.14,rate:1.15});redo();toast(`${nameOf(k)} · back in the water`,true);},
+ fly=dt=>{for(let i=FLY.length-1;i>=0;i--){const Y=FLY[i];Y.t+=dt;const u=Y.t/Y.T,up=Y.b.clone().normalize(),m=Y.m;if(u>=1||!state||!state.water){scene.remove(m);FLY.splice(i,1);if(!state||!state.water)continue;
+   let home=null,bd=1e9;for(const L of state.water.lakes||[]){const c=V(L[0],L[1],L[2]).normalize(),a=c.angleTo(up)*R-L[3];if(a<bd){bd=a;home=[c,L[3]*.8];}}for(const rv of state.water.rivers||[])for(const p of rv){const c=V(p[0],p[1],p[2]).normalize(),a=c.angleTo(up)*R-p[3];if(a<bd){bd=a;home=[c,Math.max(.6,p[3]*.4)];}}
+   const fw=Y.b.clone().sub(Y.a);fw.addScaledVector(up,-fw.dot(up));if(fw.lengthSq()<1e-6)fw.copy(basisAt(up)[0]);fw.normalize();let j=fishes.findIndex(F=>F.gone);if(j<0)j=fishes.length;else fishG.remove(fishes[j].m);m.userData.i=j;fishG.add(m);m.visible=true;
+   fishes[j]={home:home||[up.clone(),1],p:up.clone(),f:fw,y:-.45,v:1.2,vT:1.4,turn:0,turnT:0,tT:0,st:'dive',stT:0,ph:Math.random()*9,amp:.09,flap:0,fold:.3,pitch:-.5,roll:0,yT:-.9,yv:-1.2,gone:0,m,g:Y.f.g};fishSplash(fishes[j],1.1);snd('props-splash',{g:.4,rate:1.15});continue;}
+  const p=Y.a.clone().lerp(Y.b,u);p.addScaledVector(up,1.5*4*u*(1-u)*.5);const v=Y.b.clone().sub(Y.a).addScaledVector(up,3*(1-2*u)).normalize(),x=V().crossVectors(up,v).normalize();m.position.copy(p);m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,V().crossVectors(v,x),v)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0,0,1),2*PI*ss(0,.8,u)));
+  if(!m.userData.pose&&WFSH.k[Y.f.i]&&m.userData.late){m.userData.late();m.userData.late=null;}if(m.userData.pose)m.userData.pose({ph:Y.t*26,amp:.08,turn:.5*Math.sin(Y.t*20),fold:.15,flap:.7*Math.sin(Y.t*28),look:[0,0],bl:0});}};
+const put=A=>{const F=frMake(A.box.rec),n=(frAge(F,Date.now()),frIn(F,A.k,1));if(n===-1)return toast(A.X.full);if(!n)return;FR.v++;wet(.22,.9);snd('foley-plastic-slide',{rate:1.25,g:.35});redo();toast(`${nameOf(A.k)} · in the ${A.X.n.toLowerCase()}`,true);};
+{const f0=fpInteract;fpInteract=function(how){if(how!=='click'&&!dlg&&fp&&!mousePanel()&&isFish(heldItem())){const A=act(),k=heldItem();if(A&&A.box){put(A);return;}
+   if(A&&(TIP.on||!other())){const H=mine(k),to=deep(A.water);if(!to){toast('Too shallow for a fish');return;}if(H.thr==null){H.thr=0;H.to=to;H.ev=null;H.show=0;}return;}
+   if(frFree()&&!VIT.use&&!fp.swim&&!other()){FHD.showOff();return;}}return f0(how);};}
+/* does something else answer a right click here? */
+const TIP={on:0,was:''},other=()=>{if(useHere())return!TIP.on;aimCenter();return!!(ripeAt(4.5)||bpAt(5)||fpDoorAt(5));};
+{const u0=updateBpTip0;updateBpTip0=function(el){TIP.on=0;const A=isFish(fp&&heldItem())?act():null;if(!A){TIP.was='';return u0(el);}if(!A.box){u0(el);if(el.classList.contains('on')&&!fishAt(6)){TIP.was='';return;}}
+  const h=`<b>${nameOf(A.k)}</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${A.box?`Into the ${A.X.n.toLowerCase()}`:'Back into the water'}</span></div>`;if(TIP.was!==h||!el.querySelector('kbd')||!el.innerHTML.includes(A.k&&nameOf(A.k))){el.innerHTML=h;TIP.was=h;}el.classList.add('on');TIP.on=1;};}
+{const u0=useVMTick;useVMTick=function(dt,held){FHD.fr++;u0(dt,isFish(held)?null:held);fpHold(dt,held);if(FLY.length)fly(Math.min(.05,dt));if(ME&&ME.thr!=null&&(ME.thr>=THR||!fp||heldItem()!==ME.k)){const H=ME;H.thr=null;if(fp&&heldItem()===H.k)giveBack(H.k,H.to);}};}
+}
 /* ---------- guns at home (13zy-gun-home) ---------- House → Decorations: 'gcabinet' weapon cabinet (right click: the Armory's list, buy there too), 'gunrack' on the wall, 'gtarget' things to shoot at. All in styles (zxStyled).
    Cabinet and rack show the guns you own, the dearest first, as one mesh + one ink a kind (GHM.show); they change when you get another. Targets are only in ENEMIES while you hold a gun near them; they get up again by themselves and pay nothing. */
 var GHM={near:null};
@@ -74188,11 +74305,11 @@ var SHW={tab:'buy',pick:null};
 /* the city's keepers sell at ten times what a thing is worth (the user, 26 Dec: they're only there in case no player sells it); what they pay hasn't changed */
 const SHP_X=10,SHP_MARG=1.2,SHP_LOW=.3,shpFull=k=>PLATES[k]?6000:Math.max(3*itemWorth(k),WPN.W[k]||GUN.L[k]||ARMORS[k]?4000:/^p|potion|vigor|adrenaline|bandage/.test(k)&&shpAt(k)===5?WKB[k]?4000:1500:12000);
 /* whose goods these are (index in MSHOPS) */
-function shpAt(k){if(MC_GOOD[k]||ORE_PC[k]||k==='gold'||k==='crystal'||k==='starmetal')return 3;if(FOOD_ING[k]||PLATES[k]||/^f_/.test(k)||k==='food'||k==='appleseed')return 1;if(VPOT[k]||typeof MPOT!=='undefined'&&(MPOT[k]||MING[k])||['potion','vigor','adrenaline','bandage','mzamber'].includes(k))return 5;
+function shpAt(k){if(MC_GOOD[k]||ORE_PC[k]||k==='gold'||k==='crystal'||k==='starmetal')return 3;if(FOOD_ING[fishAs(k)]||PLATES[k]||/^f_/.test(k)||k==='food'||k==='appleseed')return 1;if(VPOT[k]||typeof MPOT!=='undefined'&&(MPOT[k]||MING[k])||['potion','vigor','adrenaline','bandage','mzamber'].includes(k))return 5;
   if(WPN.W[k]||GUN.L[k]||ARMORS[k]||/^am_/.test(k)||/^dv/.test(k)||['axe','pickaxe','hammer','spear','hoe','chainsaw','grapple','jetpack','scanner'].includes(k))return 7;if(['wood','stone','sticks','pebbles','leaves','rope'].includes(k)||/^sea|^pearl$/.test(k))return 0;return FAC_GOODS[k]?4:-1;}
 const SHP_NO=new Set(['fspoiled','carkey','luxwand','drill','hoverboard','computer','fabricator','phone']),shpBuys=k=>!SHP_NO.has(k)&&shpAt(k)>=0&&itemWorth(k)>0;
 /* cooked food counts as one good: many dishes don't sell for more than one */
-const shpKey=k=>PLATES[k]?'_plates':k,shpSold=k=>{const M=ECO().m,b=M[shpKey(k)];if(!b)return 0;const F=2*shpFull(k),v=b[0]-F*Math.max(0,Date.now()-b[1])/36e5;return v>0?v:0;};
+const shpKey=k=>PLATES[k]?'_plates':fishAs(k),shpSold=k=>{const M=ECO().m,b=M[shpKey(k)];if(!b)return 0;const F=2*shpFull(k),v=b[0]-F*Math.max(0,Date.now()-b[1])/36e5;return v>0?v:0;};
 /* what n of k bring here, one after the other as the price falls: [₵, price of the first] */
 function shpQuote(k,n,si=MSH.si){const w=itemWorth(k)*(shpAt(k)===si?1:.8),F=shpFull(k),at=s=>s<=F?1:Math.max(SHP_LOW,1-(1-SHP_LOW)*(s-F)/F);let s=shpSold(k),v=0,L=n;const st=Math.max(1,Math.ceil(n/200));while(L>0){const q=Math.min(st,L);v+=w*q*at(s+itemWorth(k)*q/2);s+=itemWorth(k)*q;L-=q;}return[Math.floor(v+1e-6),w*at(shpSold(k)),s];}
 const shpTake=(k,n)=>{ECO().m[shpKey(k)]=[shpQuote(k,n)[2],Date.now()];needPay({[k]:n});},shpName=k=>INV.find(x=>x[0]===k)?.[1]||k,shpCity=()=>typeof MSH.si==='number',shpRe=()=>{saveProfile();try{renderInv();hotSig='';renderHot();}catch(e){}const c=$('credits');if(c&&!crFree())c.textContent='₵ '+fmt(state.credits);mshopRender();};

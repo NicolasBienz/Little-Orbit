@@ -38,7 +38,7 @@ rslMenuAll=()=>Object.keys(PLATES).filter(id=>{const c=REC(id);return c&&!craftL
 /* the fridges and crates of a diner, here or far away: RSL.k0(S) = its fids */
 const boxes=S=>(S.k&&S.k.fids||[]).map(frOf).filter(F=>F&&F.t!=='fpallet');
 /* k → how many of it there are for the kitchen; what he cooks himself comes out of his bag */
-function larder(S,bag){const M={},add=(k,n)=>{M[k]=(M[k]||0)+n;};if(bag)for(const k in FOOD_ING)add(k,profile.res[k]||0);for(const F of boxes(S))for(const q of F.s)if(q&&FOOD_ING[q.k])add(q.k,frAll(q));return M;}
+function larder(S,bag){const M={},add=(k,n)=>{M[k]=(M[k]||0)+n;};if(bag)for(const k in FOOD_ING)add(k,bagN(k));for(const F of boxes(S))for(const q of F.s)if(q&&FOOD_ING[fishAs(q.k)])add(fishAs(q.k),frAll(q));return M;}
 /* ready plates: id → how many, in the lot's fridges and (while he's there) on the stations */
 function platesOf(S,V){const M={},add=q=>{if(q&&PLATES[q.k])M[q.k]=(M[q.k]||0)+frAll(q);};for(const F of boxes(S))F.s.forEach(add);if(V)for(const c of srcs(V))if(c.stk)add(c.F.s[0]);return M;}
 rslPlates=(S=rslSave(),V=RSL.V)=>platesOf(S,V);
@@ -52,7 +52,7 @@ const using=(L,M,P)=>{const C={};for(const id of L)C[id]=(C[id]||0)+1;for(const 
 function stock(S,V){const M=larder(S,!!V&&!(S.staff.cook>0)),P=platesOf(S,V);const U=[];if(V)for(const id of RSL.due)if(P[id]>0)P[id]--;else if(!CREATIVE)U.push(id);using(U,M,P);return{M,P};}
 rslCan=(id,Q=stock(rslSave(),RSL.V))=>Math.min(99,(Q.P[id]||0)+poss(id,Q.M));
 /* n times what it takes, out of the lot's fridges and crates */
-function take(S,id,n=1){if(CREATIVE)return true;const need=PLATES[id]?.need;if(!need)return true;if(poss(id,larder(S))<n)return false;for(const k in need){let m=need[k]*KCB.sets(n);for(const F of boxes(S))for(const q of F.s.slice())if(q&&q.k===k&&m>0)m-=cut(F,q,m);}FR.v++;store();return true;}
+function take(S,id,n=1){if(CREATIVE)return true;const need=PLATES[id]?.need;if(!need)return true;if(poss(id,larder(S))<n)return false;for(const k in need){let m=need[k]*KCB.sets(n);for(const F of boxes(S))for(const q of fishSmall(F.s))if(q&&fishAs(q.k)===k&&m>0)m-=cut(F,q,m);}FR.v++;store();return true;}
 function cut(F,q,m){const got=btSumN(btTake(q.b,Math.min(m,frAll(q))));if(!q.b.length)F.s[F.s.indexOf(q)]=null;return got;}
 const btSumN=L=>L.reduce((a,b)=>a+b[0],0);
 /* one ready plate, the oldest first */
