@@ -30,7 +30,6 @@ Helpers on wip-rest (restaurant: upstairs, guests of other planets, phone), wip-
 | Price of guns after the new iron table; ammunition | items-magic | first pistol about an hour, best guns 6 hours and more; time to earn the rounds |
 | The city by real mouse, ranks 2 to 4 | items-city | read through: every wish can be met (3 or more things exist in each style asked, bed+shower+stove fit 6 tiles); only the clicking by hand is missing |
 | Inkwell's cab: five stars by hand | world-inkwell-cases | why it bumps so often; sitting down before the car's model is there |
-| War Zone: a run to rank 10 | items-sparta-maze | stopped at rank 8 |
 | How long the rare weapons take to get | world-mining-deep | tools/weapons/rare.js |
 | Atlantis: frame times | world-atlantis | a clean run with nothing beside it |
 | A second visit to the online game | weapons-blades | whether the browser may keep the files there; title in 15 s |
@@ -46,7 +45,6 @@ Helpers on wip-rest (restaurant: upstairs, guests of other planets, phone), wip-
 - Wardrobe that opens Customize; record player, radio and music box (items-kitchen2).
 - Car: mirrors show what's behind, wiped area and speedometers agree (items-roofs).
 - The diner's name and sign, guests from every planet, phone orders (items-tools).
-- War Zone football and duels without weapons in hand (items-sparta-maze).
 - Quests "Spend a skill point" and "Cook a meal" (items-bath).
 - Bolon's hotel and store careers hour by hour; the rest of the mine by hand; a long play as a completionist.
 

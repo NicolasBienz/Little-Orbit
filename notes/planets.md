@@ -121,6 +121,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 
 - 12zw: a tab with `hid()` hides itself; `PW.hand(w,c)` = who hands a contract over. In the mine money goes through `mcPr(k)` (13g9, never `mcW`). `BOR/MNK/CMPR.wait=9999` = no worm, cave-in or runner during a test.
 - War Zone: 13f9g `WZH`, what happens between the places (a new one = a row in `HAP`, `wzHapDev('drop'|'cook'|'duel'|'match')`); helmets = a row in `HATS` (13f5b); lights after dark 13zy-war-places2 (`lamp:1, lh`).
+- War Zone, trophies for home: 13zy-war-trophies (a general = a row in its `G6` and `ids`; lic `wz:<album id>`, sent home once by `wzTrophy(album id)`). A soldier's weapon hangs on a bone of its own, `wL` (his shield on `shd`): `P.sc('wL',.001,.001,.001)` = empty hand; 13f9g `free(E,on)` does both, `E.lean` = leaning on the spear, `E.play` in a clay dog (13f3) = a tame one. Test player from rank 8: `play.py WEBPORT minutes out.txt [at.js] tools/worlds/sparta/rank8.js`, at.js = `window.AT={k:campaign-1,t:places taken}`. `SHT` is a name of the game's: don't put test pictures there.
 - Atlantis: contracts 13m9i: `tpl` + `ATX_WHERE` (where to look), `on:atxChore, end:atxChDone`.
 - Mecharis: speaking tube 13r8f (`MCTB`), golden pieces 13zy-mecharis-golden (`gldDev()`), `MCKIN/MCAT` = kinds of goods a rank asks for, `MCFX.dance` = machines on the beat.
 - The city: 13c8b furniture in houses shows from 8 m; `ncbShell/ncbLotValue` = what a house is worth (`c.nv` 2: once a save).

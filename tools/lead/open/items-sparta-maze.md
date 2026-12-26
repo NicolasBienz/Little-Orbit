@@ -9,27 +9,23 @@
 - Crossroads: the bar says "Beat N more" and marks them while it waits. Our own people may walk on the plaza (spMove, 13f-sparta).
 - Home items (cabinet, rack, targets) with the real mouse in normal play.
 
-## HALF DONE
-1. Crossroads keeps its flag progress for 4 minutes after you leave (`P.hold`, 13f4-war-front.js, mission of 'cross'). Written, builds, NOT tested, not in the gate run.
-   Check: build, take part of the flag, walk off until "still theirs", come back: the bar goes on where it was; after a new landing it starts at 0.
-2. Rank 10 run in campaign 2 (`tools/worlds/sparta/play.py`): stopped at 81 min, rank 8, at Fort Yawn. Rank 10 never reached in a run.
-   An earlier run made peace in campaign 2 and rank 9 at 55 min (build before the Rooster change).
+## DONE SINCE
+- The Crossroads keeps its flag: tested (0.31 when left, goes on there after 90 s, from 0 after 4 minutes).
+- Rank 10 in a run from rank 8 (`tools/worlds/sparta/rank8.js`): 36 min. Places 1 to 4 min each. Rooster 5.4 min at rank 9, 1.1 min at rank 10.
+- Fort Yawn: burst boilers stay burst when the tower turns round; driven off or knocked out, tower and general are kept for 4 minutes (`P.hold2`, 13f9f).
+- Football truce without weapons, a dog that steals the ball, match ball for home; duel onlookers lean on spears; trophies of the generals (13zy-war-trophies).
 
-## NOT STARTED
-- The lead's wishes for the football truce (13f9g): weapons stuck in the ground and shields leaned at the side line at the whistle, free hands while playing, fetched again afterwards;
-  a dog that runs off with the ball now and then; a goal cheer with arms up; something to keep for a won match (scarf, or the match ball as an item for home you can kick).
-- The duel's onlookers: shields down, leaning on their spears.
-- Generals other than Espresso in real play (the other five only tried by hand).
-- A trophy for home per beaten general (idea). Spectators on the stands of the Ring (idea).
-- Tins on their own from the build menu with the real mouse.
+## STILL OPEN
+1. General Seconds took 4.7 min and Drizzle 3.0 before their last health cut (13f9f, `come`): time both again, `window.AT={k:4,t:5}` and `{k:6,t:5}`.
+2. Are the generals' tricks avoidable: not measured (damage standing still against walking sideways).
+3. After the last build, GOTO('sparta') by script threw once although the landing went through and the page had no error: look before publishing.
+4. Trophies: placing with the real mouse, saving and loading not tested. Talking to Captain Halftime by a real right click neither.
+5. Spectators on the stands of the Ring (idea).
 
 ## FAULTS YOU KNOW OF
-- Campaign 2 is long for the test player at the Crossroads (44 min in the last run, 5 times "still theirs") and at Rubble Hill (19 min, catapults): 1 above is meant to help the first; the second is untouched.
-- Rooster's fight length after the change was not timed.
 - Football: often no room near a place (16 of 24 tries found some); another happening comes instead a little later.
 - Happenings: rewards of all four and the walk of the cook were tested by script; talking by a real right click was not.
 - Recruits page: the helmet button was not clicked with a real mouse; the 'Help up' spot was not either.
-- Seen once with a test teleport: the Champion's health bar lies over the place's line at the top when both are on.
 - Snore Camp's palisade stands on the straight way from the plaza. Fort Yawn's tower gets through often.
 - Frame rate on a real graphics card is not measured (six more fires a place, up to 24 lamps considered, the number of lights unchanged).
 
