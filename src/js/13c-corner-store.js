@@ -674,7 +674,7 @@ const XITEMS=[
 for(const x of XITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}Object.assign(RAD,{xled:.25,xledarch:.6,xvend:.55,xscreen:.9,xwscreen:.4,xhwy:1.4,xhwyramp:1.6,xshop:1.6});
 SKILL_TREES.push({id:'city',name:'Neon City',col:'#ff3fb8',nodes:[
   {id:'x1',name:'Master builder',cost:1,items:[],icon:'brick',desc:'Building gives you twice the XP',got:'Building gives twice the XP'},
-  {id:'x2',name:'Vending machine',cost:1,items:['xvend'],get desc(){return`A humming drinks machine: ${skEarn('xvend')}`;}},
+  {id:'x2',name:'Vending machine',cost:1,items:['xvend'],desc:'A humming drinks machine'},
   {id:'x3',name:'Advertising',cost:1,items:[],icon:'advert',get desc(){return`Everything that earns by itself, except crops and animals, earns ${skP(SKX.earn)} more`;},got:'Your machines and businesses earn more'},
   {id:'x4',name:'Fast lane',cost:1,items:[],icon:'fast',get desc(){return`Your hoverboard goes ${skP(SKX.board)} faster`;},got:'Your hoverboard goes faster'},
   {id:'x5',name:'VIP card',cost:1,items:[],icon:'vip',get desc(){return`The shops in the city charge you ${skP(SKX.shop)} less`;},got:'The city\'s shops are cheaper for you'}]});

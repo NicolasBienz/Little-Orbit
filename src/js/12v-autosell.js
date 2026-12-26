@@ -13,7 +13,9 @@ const STACK_MAX=1e12;
 function stackTxt(n){n=Math.floor(n||0);if(n<1e3)return String(n);for(const[v,s]of[[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'k']])if(n>=v)return Math.floor(n/v)+s;return String(n);}
 function stackCls(n){return n>=1e9?' tierB':n>=1e6?' tierM':n>=1e3?' tierK':'';}
 /* what earns money when it's ready: has a growing time and a value, and isn't a raw resource (wood, stone, birdseed) */
-const earns=d=>!!(d&&d.grow&&d.value&&!d.res&&(d.cat==='farm'||d.machine));   /* farm things, and the skill tree's machines (12zs) */
+/* the user's rule (26 Dec): what belongs to a shop, hotel, zoo, restaurant or fair never pays by standing there; only customers bring money (labels on lots: 13n5f0, 13n5f9) */
+const TRADE=new Set(['mgstall','mgdiner','mghotel','mgzoo','xvend','xshop','bgresto','bggrill','bghotel','bgshop','bgfruit','bgllama','bgcapy','bgbirds','bgcarou','bgwheel','bgballoon']);
+const earns=d=>!!(d&&d.grow&&d.value&&!d.res&&!TRADE.has(d.id)&&(d.cat==='farm'||d.machine));   /* farm things, and the skill tree's machines (12zs) */
 /* a farm you didn't build gives you nothing, by itself or by hand (the user's rule): Pip's, and the one that starting planets of older saves came with (starter's own things have keys f0, f1...; what you place has a long key) */
 function farmTheirs(key){return!!state.friend||here()==='pip'||(!state.visit&&/^f\d{1,2}$/.test(key));}
 /* your own little hotel and store earn 15% more for every level of your career there on Bolon (13n5g) */
@@ -27,7 +29,7 @@ const AWAY_H={live:8,work:1};let hvSt=null,onLast=0;
 const hrs=ms=>{const m=Math.round(ms/6e4);return m>=60?Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':''):m+' min';};
 /* the card about it: how long, the money of the living things and of the machines, then what came most of */
 function awayCard(A,r0){const R_=profile.res,G=Object.keys(R_).map(k=>[k,Math.floor((R_[k]||0)-(r0[k]||0))]).filter(g=>g[1]>0&&typeof R_[g[0]]==='number').sort((a,b)=>b[1]-a[1]),rows=[];
-  if(A.live>0)rows.push(['Animals and crops · '+hrs(A.ms-A.lostL),'₵'+fmt(A.live)]);if(A.work>0)rows.push(['Machines and shops · '+hrs(A.ms-A.lostW),'₵'+fmt(A.work)]);for(const[k,n]of G.slice(0,4))rows.push([stName(k),'+'+stackTxt(n)]);
+  if(A.live>0)rows.push(['Animals and crops · '+hrs(A.ms-A.lostL),'₵'+fmt(A.live)]);if(A.work>0)rows.push(['Machines · '+hrs(A.ms-A.lostW),'₵'+fmt(A.work)]);for(const[k,n]of G.slice(0,4))rows.push([stName(k),'+'+stackTxt(n)]);
   if(rows.length)PW.card({t:'While you were away',n:hrs(A.ms),ic:'time',rows,secs:6});}
 function autoHarvest(){if(!state||!state.items||!profile)return;const home=!state.visit||state.visit==='nhome',now=Date.now(),R_=profile.res;let got=0,any=false,xpN=0,pops=0;
   profile.onS=(profile.onS||0)+(onLast?Math.min(90,Math.max(0,(now-onLast)/1000)):0);onLast=now;if(!home){hvSt=null;return;}
