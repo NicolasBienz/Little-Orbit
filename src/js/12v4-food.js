@@ -161,12 +161,19 @@ function foodCrumbs(k){usePuff({f_ramen:'#ffe2a0',f_bolon:'#f0b24a',f_pizza:'#ff
 /* ---- in his hands, third person: both hands under the rim, the plate level (tipped to him as he eats) ---- */
 var PTP={y:.40,up:.15,z:.275,hx:.125,hy:.065,hz:.155,in:.15,dx:.15,dy:.12,s:.125};   /* where: the plate's height, lift, how far out; the wrists from it (across, below, behind), palm lean, fingers, size */
 {const h0=littleHeld;littleHeld=function(T,dt,st){const own=T===TOON.av,X=st.use!==undefined?st.use:own?VIT.use:null,eat=X&&PLATES[X.k]?X:null;let k=eat?eat.k:st.held!==undefined?st.held:own?lhLocal():null;
-   if(X&&!eat||!PLATES[k]||st.swim||st.sit||st.lie||st.trip!=null||(st.zen||0)>.25||st.roll!=null||T.swim>.4||st.inv||own&&!$('inv').hidden||T.wl||!T.arm)k=null;
+   /* on a seat: in his hands; at a table it stands in front of him (his seat: fp.sit.st) */const q=st.seat!==undefined?st.seat:own&&fp&&fp.sit&&fp.sit.key&&!fp.sit.bed&&!fp.sit.bath&&!fp.sit.wc?fp.sit.st:null;
+   if(X&&!eat||!PLATES[k]||st.swim||st.sit&&!q||st.lie||st.trip!=null||(st.zen||0)>.25||st.roll!=null||T.swim>.4||st.inv||own&&!$('inv').hidden||T.wl||!T.arm)k=null;
    if(!k){if(T.plate)T.plate.o&&(T.plate.o.visible=false);return h0(T,dt,st);}
    const H=T.plate||(T.plate={set:{},e:0});H.k=k;const o=H.set[k]||(H.set[k]=plateMake(k)),A=T.arm,a=eat?plateAt(eat.t):{e:0,nod:0,left:1},S=LITTLE.S;if(H.o&&H.o!==o)H.o.visible=false;H.o=o;
+   if(q&&st.sit&&q.tab&&q.tab.go&&T.sit>.98)return plateAtTable(T,dt,st,q,o,eat,a,h0);
    const Q=PTP,run=T.run||0,y=Q.y+Q.up*a.e+.012*a.nod-.01*run,z=Q.z-.03*a.e,x0=LITTLE_X0;laCalm(T,1,0,0);for(const i of[0,1]){const s=i?1:-1;laHand(A[i],1,new V3(x0+s*Q.hx,y-Q.hy-(k==='f_ramen'?0:.02),z-Q.hz),new V3(s,-.6,-.35),new V3(-s*Q.in,1,-.1),new V3(-s*Q.dx,Q.dy,1));}
    T.U.uPit.value+=.30*a.e+.22*a.nod;h0(T,dt,{...st,held:null,use:null,swing:null,gun:null});if(!o)return;if(o.parent!==T.mov)T.mov.add(o);
    o.visible=true;plateLeft(o,a.left);o.scale.setScalar(Q.s*S);o.position.set(x0,y,z).multiplyScalar(S);o.position.y-=.5*S;o.rotation.set(-.38*a.e,.35,0,'XYZ');};}
+/* sitting at a table: the plate stands on it, one hand lies beside it, the other brings each bite to his mouth */
+function plateAtTable(T,dt,st,q,o,eat,a,h0){const S=LITTLE.S,X0=LITTLE_X0,y=q.tab.y-(q.fl||0),z=q.tab.d+.19;T.mov.updateMatrix();const Mi=T.mov.matrix.clone().invert(),toM=v=>{const p=v.applyMatrix4(Mi);p.y+=.5*S;return p.multiplyScalar(1/S);};laCalm(T,1,0,0);
+   let b=0;if(eat)for(const t of PLATE_BITE)b=Math.max(b,plateSm(t-.30,t-.04,eat.t)*(1-plateSm(t+.05,t+.27,eat.t)));const L=toM(new V3((X0+.23)*S,y+.055,z-.10)),A=toM(new V3((X0-.17)*S,y+.10,z-.05)),B=new V3(X0-.05,.60,.20);
+   laHand(T.arm[0],1,A.lerp(B,b),new V3(-.9,-.35-.4*b,-.6),new V3(.35*b,-1+.9*b,-.3*b),new V3(.45,.55*b,1-.5*b));laHand(T.arm[1],1,L,new V3(.9,-.35,-.6),new V3(0,-1,0),new V3(-.45,-.05,1));
+   T.U.uPit.value+=.16*(eat?a.e:0)+.12*b;h0(T,dt,{...st,held:null,use:null,swing:null,gun:null});if(!o)return;const P=T.mov.parent;if(o.parent!==P)P.add(o);o.visible=true;plateLeft(o,a.left);o.scale.setScalar(PTP.s*S);o.position.set(X0*S,y+.012,z);o.rotation.set(0,.35,0);}
 /* ---- first person: the plate low in the view, a fist at each side of the rim ---- */
 var PVM={g:null,set:{},k:null,e:0};
 function plateVMSet(){if(PVM.g)return true;if(!DRILL.fist||typeof drawnMat!=='function')return false;const g=PVM.g=new THREE.Group();PVM.R=uvFist();PVM.L=uvFist();PVM.L.scale.z=-1;g.add(PVM.R,PVM.L);PVM.arm=[0,1].map(()=>{const a=new THREE.Mesh(new THREE.BufferGeometry(),ARM_M);a.add(new THREE.Mesh(a.geometry,INK_ARM));g.add(a);return a;});
