@@ -17,7 +17,7 @@ window.HSUR=(id,sh,o={})=>{BSU.next=id;const q0=BSTART(sh,{lv:o.lv??2});if(!q0)r
  catch(e){L.push(String(e.stack).slice(0,400));}finally{renderer.render=r;BSU.next=null;}return L.join(' · ');};'HSUR'
 
 /* XBOT('hoexam'|'stexam',{slow:secs a thing takes, lv}): the exam by a bot that needs that long for every hand and walks at 3.4 m/s → a log, the time with nothing to do, the result */
-window.XBOT=(id,o={})=>{const slow=o.slow??.6;if(!BSTART(id,{lv:o.lv??4}))return'did not start';const L=[],r=renderer.render;renderer.render=()=>{};let wait=0,idle=0,wrong={};try{for(let i=0;i<30*420&&BRC.on;i++){STEP(1,1/30);if(i%15===0)FLUSH();const S=BRC.on;if(!S||S.pre>0)continue;const x=S.x;
+window.XBOT=(id,o={})=>{const slow=o.slow??.6;if(!BSTART(id,{lv:'lv'in o?o.lv:4/* null: his own */}))return'did not start';const L=[],r=renderer.render;renderer.render=()=>{};let wait=0,idle=0,wrong={};try{for(let i=0;i<30*420&&BRC.on;i++){STEP(1,1/30);if(i%15===0)FLUSH();const S=BRC.on;if(!S||S.pre>0)continue;const x=S.x;
   if(S.ask){if(i%60===0){let b=0;S.ask.a.forEach((a,j)=>{if(a[1]>S.ask.a[b][1])b=j;});BRC.key(S,'Digit'+(b+1));}continue;}
   if(S.vb){const v=S.vb;if(v.k==='mash'){if(i%5===0)BRC.key(S,v.side?'KeyD':'KeyA');}else if(!(v.hold>0)&&Math.abs(v.u-v.z)<v.zone*.4)CLICK(0,.03);continue;}
   wait-=1/30;if(wait>0)continue;

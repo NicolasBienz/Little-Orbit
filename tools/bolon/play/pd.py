@@ -1,6 +1,6 @@
 # player's hands on Bolon: import pd; real keys and mouse only (the js reads what's on the page, and STEP lets time go by)
-import json,urllib.request,sys
-P=8772
+import json,urllib.request,sys,os
+P=int(os.environ.get("UP_PORT") or 8772)   # the test browser
 def post(path,b):
     try:return urllib.request.urlopen(urllib.request.Request('http://localhost:%d%s'%(P,path),data=b.encode()),timeout=100).read().decode()
     except Exception as e:return 'ERR '+str(e)
