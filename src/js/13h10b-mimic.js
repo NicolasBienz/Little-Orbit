@@ -81,7 +81,7 @@ class Mimic{
  /* where a line a → b meets this leg from the knee down */
  legTest(L,a,b,rad){let bd=1e9,hit=null;for(const[p,q,r]of[[L.K,L.A,.12*this.s/.72],[L.A,L.F,.08*this.s/.72]]){/* the nearest points of two lines */const u=_a.copy(b).sub(a),v=_b.copy(q).sub(p),w=_c.copy(a).sub(p),A=u.dot(u)||1e-9,B=u.dot(v),D=v.dot(v)||1e-9,d=u.dot(w),e=v.dot(w),n=A*D-B*B;let s=n>1e-9?cl((B*e-D*d)/n):0,t=cl((B*s+e)/D);s=cl((B*t-d)/A);const x=_d.copy(a).addScaledVector(u,s),y=_e3.copy(p).addScaledVector(v,t),l=x.distanceTo(y);if(l<r+rad+.03&&s<bd){bd=s;const n=l>1e-4?x.clone().sub(y).multiplyScalar(1/l):u.clone().normalize().negate();hit={p:y.clone().addScaledVector(n,r),n,spot:'leg'};}}return hit;}
  /* an explosion or a wide blow reaches the box and several legs at once: only the strongest counts */
- many(h,d){if(h.k==='gun'||!(h.burst||h.fin||h.k==='wpn'||h.k==='boom'))return d;if(this.mt!==this.t){this.mt=this.t;this.md=0;}const x=Math.max(0,d-this.md);this.md=Math.max(this.md,d);return x;}
+ many(h,d){if(h.k==='gun'&&!h.burst||!(h.burst||h.fin||h.k==='wpn'||h.k==='boom'))return d;if(this.mt!==this.t){this.mt=this.t;this.md=0;}const x=Math.max(0,d-this.md);this.md=Math.max(this.md,d);return x;}
  open_(){const s=this.st;return s==='pant'||s==='dizzy'||s==='coins'||s==='bite'&&this.stuck;}
  hit(h,k,b){if(this.dead||this.hp<=0||this.eat)return false;if(this.asleep){this.wake();this.hp-=(h.dmg||1);this.fl=1;return{crit:1};}
   const open=this.open_(),low=this.st==='dizzy',leg=k!=null&&!low,up=this.p,dir=h.dir?h.dir.clone():this.p.clone().sub(fp.p),under=!leg&&!open&&h.dir&&h.dir.dot(up)>.42*h.dir.length();const q=this.many(h,(h.dmg||1)*(open?1.5:leg?.5:under?1.25:1)*(this.st==='wake'?.5:1));if(q<=0)return{};this.hp-=q;this.fl=Math.max(this.fl,leg?.6:1);
