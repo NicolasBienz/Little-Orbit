@@ -1,6 +1,6 @@
 /* ---------- electricity from the advanced parts: solar panel 'fsolar', battery 'fbatt', fusion reactor 'freactor' (Factory → Power) ----------
    On top of powerList (12v5), which counts what makes (PWR_GIVE) and needs (PWR_USE) electricity on the whole planet: P.have grows by what these give, so every user works with them without knowing. They are not in PWR_GIVE, since what they give changes.
-   ELC.sol(rec) 0…1 how much sun a panel has now (day, and no floor over it) · a panel gives ELC.S x that, the reactor ELC.F while it's on.
+   ELC.sol(rec) 0…1 how much sun a panel has now (day, and no floor or roof over it but a glass one) · a panel gives ELC.S x that, the reactor ELC.F while it's on.
    A battery fills with what's left over and gives up to ELC.B a time when there's too little: rec.e = what is in it (units x seconds, full = ELC.CAP), counted once a second (ELC.tick), saved with the rest. P.bat = what the batteries give at the moment.
    Right click = switch off and on (rec.off). In the models: parts S0…S4 the battery's five lights, 'Yaw' 'Tilt' and 'P0'… (petals) a panel that follows the sun, G.userData.pls the reactor's plasma. */
 var ELC={S:4,F:20,B:4,CAP:600,t:0};
@@ -9,7 +9,9 @@ add('fsolar','Solar panel',{pcell:1,glass:20});add('fbatt','Battery',{pcell:2});
 RAD.fsolar=.8;RAD.fbatt=.5;RAD.freactor=1.7;
 const PI=Math.PI,TAU=PI*2,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),isE=r=>r&&(r.type==='fsolar'||r.type==='fbatt'||r.type==='freactor'),mine=()=>itemsOf('elc',isE).filter(r=>!r.bp),_u=new THREE.Vector3(),_s=new THREE.Vector3(),_q=new THREE.Quaternion();
 /* ---- how much ---- */
-const under=r=>{if(!r.lot||r.i==null)return false;for(let l=(r.l||0)+1;l<=maxLv();l++)if(state.floors[fk(r.lot,r.i,r.j,l)])return true;return false;};
+const under=r=>{if(!r.lot||r.i==null)return false;for(let l=(r.l||0)+1;l<=maxLv();l++)if(state.floors[fk(r.lot,r.i,r.j,l)])return true;return roofed(r);};
+/* a roof over it (glass lets the sun through) */
+const roofed=r=>{const L=roofLots().get(r.lot),F=L&&LF.get(r.lot);if(!F)return false;const c=itemC(r),X=(c[0]-F.w/2)*T,Z=(c[1]-F.h/2)*T,y=lotY(r)+(r.y||0)+.3;for(const o of L){if(o.mat==='glass')continue;const[x,z]=roofLoc(o,F,X,Z),s=roofSkin(o,x,z);if(s&&lotY(o)+s[0]>y)return true;}return false;};
 ELC.sol=r=>{const o=objs.items.get(itemKeyFor(r));if(!o||under(r))return 0;let s;try{s=orbSun();}catch(e){return 1;}return cl(_u.copy(o.position).normalize().dot(_s.copy(s).normalize())*3+.1,0,1);};
 const gives=r=>r.off?0:r.type==='freactor'?ELC.F:r.type==='fsolar'?Math.round(ELC.S*ELC.sol(r)):0;ELC.gives=gives;
 {const p0=powerList;powerList=function(){const P=p0(),L=mine();P.bat=0;if(!L.length)return P;for(const r of L)P.have+=gives(r);let miss=P.need-P.have;for(const r of L)if(r.type==='fbatt'&&!r.off&&r.e>0&&miss>0){const g=Math.min(ELC.B,miss);P.have+=g;P.bat+=g;miss-=g;}return P;};}

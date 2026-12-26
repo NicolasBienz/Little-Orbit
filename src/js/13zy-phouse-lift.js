@@ -7,7 +7,7 @@
    · Raised view: each storey of the shaft is a part of its own (S0, S1 …) and only shown up to the storey you look at.
    A style (STY_ below) draws: storey(Z,K,h,last) the shaft of one storey, leaf(Z,K,e) half a landing door (hinge = the outer edge, e -1 left, 1 right), cab(Z,K), cleaf(Z,K,e) half a cabin door, snd = what its doors sound like. ---------- */
 var ELV={C:new Map(),TL:3,on:null};
-ITEMS.push({id:'elevator',name:'Elevator',cat:'stairs',th:'earth',price:0,parts:{sframe:1,emotor:1,mchip:1},stairs:true,make:LATER});ITEM_BY.elevator=ITEMS[ITEMS.length-1];
+ITEM_BY.elevator={id:'elevator',name:'Elevator',cat:'stairs',th:'earth',price:0,parts:{sframe:1,emotor:1,mchip:1},stairs:true,make:LATER};{const i=ITEMS.findIndex(x=>x.id==='bridge');ITEMS.splice(i<0?ITEMS.length:i,0,ITEM_BY.elevator);}/* among the stairs, before the bridges */
 {const PI=Math.PI,TAU=PI*2,cl_=(v,a,b)=>Math.max(a,Math.min(b,v)),DH=2.12,DW=.56,ZF=.74;/* the doors: height, half the opening, where they run */
 /* ================= where it goes ================= */
 const isL=r=>!!r&&r.type==='elevator',FR=rec=>{const r=Math.round(rec.rot||0)&3;return[rec.i+[0,1,0,-1][r],rec.j+[1,0,-1,0][r]];};
@@ -43,6 +43,8 @@ const boxes=rec=>{const p=plan(rec),c=car(rec),H=p.y[p.top]+2.9,B=[[-.96,.96,-.9
 {const s0=lotSurfaces;lotSurfaces=d=>{const out=s0(d);for(const it of itemsOf('lifts',isL)){if(it.bp)continue;const F=LF.get(it.lot);if(!F||!insideLot(F,d,.3))continue;const c=car(it),p=plan(it),b=lotY(it),th=(it.rot||0)*PI/2,co=Math.cos(th),sn=Math.sin(th),L=[[-.84,.84,-.9,.70,c.y+FL_],...p.y.map(y=>[-.96,.96,.66,1,y+.02])];
   for(const[x0,x1,z0,z1,y]of L){const g=lotPlaneAt(F,d,b+y);if(!g)continue;const dx=(g.gi-it.i-.5)*T,dz=(g.gj-it.j-.5)*T,x=dx*co-dz*sn,z=dx*sn+dz*co;if(x>x0-.06&&x<x1+.06&&z>z0-.06&&z<z1+.06)out.push({h:g.h,stair:true});}}return out;};}
 
+/* until its shape is made (12w8b2: a little a frame, a second or more on a slow PC) its posts and a plain cabin stand there: before, nothing did after a click */
+{let bx=null;ITEM_BY.elevator.waitAs=(rec,m)=>{const p=plan(rec),H=p.y[p.top]+WALL_H-.06,G=new THREE.Group(),b=(w,h,d,x,y,z)=>{const o=new THREE.Mesh(bx||(bx=new THREE.BoxGeometry(1,1,1)),m);o.scale.set(w,h,d);o.position.set(x,y,z);G.add(o);};for(const x of[-.9,.9])for(const z of[-.93,.78])b(.06,H,.06,x,H/2,z);for(const y of p.y)for(const z of[-.93,.78])b(1.8,.05,.05,0,y+2.33,z);b(1.52,.06,1.46,0,.0,-.1);b(1.5,.85,.04,0,.45,-.8);for(const x of[-.74,.74])b(.04,.85,1.42,x,.45,-.1);b(1.52,.08,1.46,0,2.16,-.1);return G;};}
 /* ================= how it moves ================= */
 const _w=new THREE.Vector3(),hear=(o,n,x)=>{try{if(!fp&&!camera)return;const d=o.getWorldPosition(_w).distanceTo(fp?_w2.copy(fp.p).multiplyScalar(R+fp.y):camera.position),k=1/(1+Math.max(0,d-2)*.35);if(k>.08)sample(n,{...x,g:x.g*k});}catch(e){}},_w2=new THREE.Vector3();
 const ask=(rec,m)=>{const c=car(rec),p=plan(rec);if(!p.stop[m])return false;if(c.ph==='still'&&c.m===m){c.want=1;c.t=0;return true;}if(!c.q.includes(m))c.q.push(m);return true;};ELV.ask=ask;
