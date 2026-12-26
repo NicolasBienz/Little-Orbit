@@ -299,7 +299,7 @@ if artifact:
         raw = open(p(f), 'rb').read()
         z = f.endswith('.glb')   # models get a quarter smaller; loader.js unzips them
         if z:
-            if k.startswith(('model/', 'food/')) or k == 'deco/hlrifle_lite':
+            if k.startswith(('model/', 'food/')) or k in ('deco/hlrifle_lite', 'deco/chicken'):
                 raw = bare(raw)
                 b = len(raw)
             raw = zipped(raw)

@@ -8253,6 +8253,21 @@ function skinPop(rec,def){const row=(n,l,cur)=>`<div class="dfr"><b>${n}</b></di
 function skinPopClick(sel,b){const rec=state.items[sel.key];if(!rec)return;const v=b.dataset.skin,st=ITEM_BY[rec.type].stone,to=!st?v:v[0]==='+'?hlrSkin(rec)+(v==='+bare'?'bare':''):v+(hlrBare(rec)?'bare':'');if((rec.skin||'')===to)return;
   begin();changed();if(to)rec.skin=to;else delete rec.skin;removeObj('items',sel.key);addObj('items',sel.key,rec);commit();
   for(const x of b.parentNode.querySelectorAll('[data-skin]')){const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on);}$('stSz')?._tx?.();}
+/* ---------- the user's own chicken that crosses the road (blender/chicken), a style of the Statue ----------
+   Style 'chicken' of 'statue' (13zx-ornaments2). Their model had 1 million triangles and 45 MB; blender/chicken took the wall behind it away, gave the road its second foot and the chicken a real beak,
+   and made it 42k triangles with one picture (models/deco/chicken.glb, fetched in the background when the first one is drawn). Texture: its own colours, or the marble of the other statues. */
+var CKN={g:null,m:null,job:null,wait:[],at:-1e9};
+function ckLoad(){return CKN.job||(CKN.job=hlrParse('chicken').then(m=>{const g=floatGeo(m.geometry);g.applyMatrix4(m.matrixWorld);g.computeVertexNormals();smoothSeamNormals(g);g.computeBoundingBox();g.computeBoundingSphere();
+  CKN.m=m.material;CKN.m.metalness=0;CKN.m.roughness=.78;if(CKN.m.map)CKN.m.map.anisotropy=8;CKN.g=g;SHAPES.clear();CKN.wait.splice(0).forEach(f=>f());}).catch(e=>{CKN.job=null;console.warn('chicken statue',e);}));}
+/* is the model here? If not it's asked for, again after 5 s when that failed */
+function ckHere(){if(!CKN.g&&!CKN.job&&performance.now()-CKN.at>5000){CKN.at=performance.now();ckLoad();}return!!CKN.g;}
+/* the statue at size 1 into g; G = the whole thing (what you bump into is measured again once the model is there) */
+function ckBody(g,stone,bare,G){
+  if(!bare){bx(g,1.72,.17,.88,STATUE_BASE_M,0,.085,0);bx(g,1.62,.05,.78,STATUE_M,0,.195,0);}
+  const P=new THREE.Group();P.scale.setScalar(1.5);P.position.y=bare?0:.22;g.add(P);
+  const box=new THREE.Mesh(BOX,HLR_NO);box.userData.room=1;box.scale.set(1,.575,.46);box.position.y=.29;P.add(box);
+  const put=()=>{P.remove(box);const m=new THREE.Mesh(CKN.g,stone?STATUE_M:CKN.m);m.castShadow=m.receiveShadow=true;P.add(m);G.userData.hk='chicken';};
+  if(CKN.g)put();else{CKN.wait.push(put);ckLoad();}}
 /* ---------- wild plants: ferns, broad-leaved plants, grass tufts, wildflowers and flowering bushes ----------
    They grow in little patches all over New Home (genPlants, run once per planet: new ones get them when they're made,
    one you already have gets them the next time you arrive). They're natural like trees and rocks: laying a lot clears
@@ -14944,7 +14959,7 @@ function styLv(r,v){const F=r.far;if(v===2&&r.fine)v=1;if(v===2)for(const f of F
 const _sfF=new THREE.Frustum(),_sfM=new THREE.Matrix4(),_sfS=new THREE.Sphere(),_sfV=new V3();
 function styLod(){const e=camera.matrixWorld.elements,cx=e[12],cy=e[13],cz=e[14],low=SET.gfx==='low',px=canvas.height/(2*Math.tan(camera.fov*Math.PI/360)),k1=low?STY.px*1.7:STY.px,k2=low?STY.px2*1.7:STY.px2,sl=low?STY.sleep*.6:STY.sleep;_sfF.setFromProjectionMatrix(_sfM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
   for(const r of STYL){const G=r.G;if(!G.parent){STYL.delete(r);continue;}
-   /* standing still: worked out only when it was moved */const P=G.position,Q=G.quaternion,S=G.scale,w=r.pos;if(!w||w[0]!==P.x||w[1]!==P.y||w[2]!==P.z||w[3]!==Q.x||w[4]!==Q.y||w[5]!==Q.z||w[6]!==Q.w||w[7]!==S.x||w[8]!==S.y){r.pos=[P.x,P.y,P.z,Q.x,Q.y,Q.z,Q.w,S.x,S.y];G.matrixWorldAutoUpdate=true;G.updateMatrixWorld(true);r.c=(r.p.lo?_sfV.copy(r.p.lo.o):_sfV.set(0,.5,0)).multiplyScalar(r.s).applyMatrix4(G.matrixWorld).clone();}
+   /* standing still: worked out only when it was moved */const P=G.position,Q=G.quaternion,S=G.scale,w=r.pos;if(!w||w[0]!==P.x||w[1]!==P.y||w[2]!==P.z||w[3]!==Q.x||w[4]!==Q.y||w[5]!==Q.z||w[6]!==Q.w||w[7]!==S.x||w[8]!==S.y||w[9]!==G.userData.hk/* a model from a file has come */){r.pos=[P.x,P.y,P.z,Q.x,Q.y,Q.z,Q.w,S.x,S.y,G.userData.hk];G.matrixWorldAutoUpdate=true;G.updateMatrixWorld(true);r.c=(r.p.lo?_sfV.copy(r.p.lo.o):_sfV.set(0,.5,0)).multiplyScalar(r.s).applyMatrix4(G.matrixWorld).clone();}
    const lo=r.p.lo,d=Math.hypot(r.c.x-cx,r.c.y-cy,r.c.z-cz),R=(lo?lo.r:1)*r.s*Math.max(1,S.x);
    if(r.an){let up=false;if(G.visible&&d<(r.slp||sl)){if(d<R+3)up=true;else{_sfS.center.copy(r.c);_sfS.radius=R*1.4+.3;up=_sfF.intersectsSphere(_sfS);}}r.up=up;G.matrixWorldAutoUpdate=up;}else G.matrixWorldAutoUpdate=false;
    if(!lo)continue;if(!r.far){r.pos=null;styFar(r);continue;}if(!G.visible)continue;
@@ -62663,13 +62678,14 @@ const clay=(cell=.022)=>{const L=[];let M=new THREE.Matrix4();const q={
 ZL.clay=clay;
 /* plinths */const block=(K,w,d,h,m)=>{if(K.bare)return;K.box(K.F,w,h*.40,d,m,0,h*.20,0,{b:.008});K.put(K.F,swp(K.rectP(w-.09,d-.09),[[.035,0],[.030,.012],[.008,.030],[0,.040]],{f:null}),m,0,h*.40-.001,0,{rx:-PI/2,gr:'r'});K.box(K.F,w-.09,h*.62,d-.09,m,0,h*.38+h*.31,0,{b:.006});},drum=(K,r,h,m)=>K.bare?null:K.turn(K.F,[[0,0],[r,0],[r+.004,.006],[r+.004,h*.30],[r-.004,h*.34],[r-.030,h*.42],[r-.040,h*.55],[r-.034,h*.72],[r-.012,h*.80],[r-.006,h*.84],[r-.006,h-.006],[r-.012,h],[0,h]],m,0,0,0,{n:56}),
  /* everything k times as big */big=(K,k)=>{const F=K.grp(K.F,0,0,0);F.scale.setScalar(k);return Object.create(K,{F:{value:F}});},
- /* the display stone's height, by style */STN={friends:.28,rifle:.275,cat:.20,nose:.75,whale:.14,banana:.15,astro:.256,armil:.335,frog:.173,hand:.20,knot:.248,octo:.14,helm:.677,moon:.13},stone=['p','Display stone',{with:'With',none:'Without'},'with'],
+ /* the display stone's height, by style */STN={friends:.28,rifle:.275,chicken:.22,cat:.20,nose:.75,whale:.14,banana:.15,astro:.256,armil:.335,frog:.173,hand:.20,knot:.248,octo:.14,helm:.677,moon:.13},stone=['p','Display stone',{with:'With',none:'Without'},'with'],
  bare=(K,h)=>{const F=K.grp(K.F,0,-h,0);return Object.create(K,{F:{value:F},bare:{value:1},part:{value:(n,x,y,z,on)=>K.part(n,x,on?y:y-h,z,on)}});},cols=(r,y0,y1)=>[[r+.05,y0],[r+.05,y0+.03],[r+.02,y0+.04],[r+.035,y0+.055],[r+.02,y0+.075],[r,y0+.09],[r*.92,y1-.09],[r+.015,y1-.075],[r+.01,y1-.06],[r+.045,y1-.03],[r+.045,y1]];
 const S0='STO,MAR,GRA,CER,ENA,MET,verd,hcop,gilt,W',S1='gilt,silv,MET,ENA,CER,STO',S2='STO,MAR,GRA,W,MET';
-const D={grain:1.5,ready:s=>s!=='rifle'||hlrHere(),sz:[.1,8.88,{h:1.58}],fins:[['a','Statue',S0,'stlim'],['c','Plinth',S2,'stbas']],
+const D={grain:1.5,ready:s=>s==='rifle'?hlrHere():s==='chicken'?ckHere():true,sz:[.1,8.88,{h:1.58}],fins:[['a','Statue',S0,'stlim'],['c','Plinth',S2,'stbas']],
  styles:[
  {id:'friends',name:'Three friends',fins:[],build(K){},after(g,rec,L){K0(g,L.p==='none');}},
  /* the user's own rifle statue (12o2) */{id:'rifle',rad:.6,name:'Rifle',fins:[['t','Texture',{own:'Original',stone:'Statue'},'own',1]],build(K){},after(g,rec,L,G){if(!HLR.lite)modelMiss.n++;hlrBody(g,L.t==='stone',L.p==='none',G);}},
+ /* the user's own chicken and road (12o3) */{id:'chicken',rad:.8,name:'Chicken',fins:[['t','Texture',{own:'Original',stone:'Statue'},'own',1]],build(K){},after(g,rec,L,G){if(!CKN.g)modelMiss.n++;ckBody(g,L.t==='stone',L.p==='none',G);}},
  {id:'cat',name:'Stretching cat',d:{a:'ceblk',b:'gilt',c:'mawht'},fins:[['a','Cat',S0,'grblk'],['b','Face, collar',S1,'gilt'],['c','Plinth',S2,'stlim']],build(K){const F=K.F,B=.20;block(K,1.38,.56,B,K.c);const H=[.37,.56,.02,.75];const q=clay(.021);
    q.l([[.20,.43,0],[.02,.47,0],[-.16,.61,0],[-.32,.76,0]],[.125,.130,.135,.150]);for(const z of[.085,-.085]){q.l([[.58,B+.040,z*1.15],[.42,B+.045,z*1.15],[.28,B+.12,z],[.18,.42,z*.8]],[.047,.044,.055,.085],{k:.05});q.e(.60,B+.043,z*1.15,.062,.045,.052,{k:.03});q.e(-.33,.68,z,.135,.17,.085,{k:.05,r:[0,0,.35]});q.l([[-.33,.58,z*1.2],[-.45,.42,z*1.2],[-.40,B+.07,z*1.2],[-.33,B+.045,z*1.2]],[.075,.048,.040,.044],{k:.04});q.e(-.29,B+.040,z*1.2,.068,.042,.050,{k:.03});}
    q.l([[-.43,.84,0],[-.575,1.00,0],[-.60,1.22,0],[-.49,1.38,0],[-.35,1.36,.01],[-.34,1.24,.02]],[.050,.046,.045,.044,.040,.030],{k:.06});q.at(...H,q=>{q.e(0,0,0,.150,.130,.135,{k:.06});q.e(.030,-.040,.105,.050,.040,.045,{k:.03,m:1});q.e(0,-.075,.085,.055,.040,.045,{k:.03});q.l([[.085,.075,.0],[.115,.185,-.01]],[.062,.012],{k:.035,m:1});q.e(.096,.125,.038,.024,.050,.022,{k:.02,cut:1,m:1,r:[0,0,-.25]});});
