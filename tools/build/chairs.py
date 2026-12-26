@@ -64,7 +64,12 @@ def ghost():# the table in hand with its chairs, and a blueprint of it all
         click(*b);ev("STEP(3);doAct('tool:prints');STEP(2);1");b=J("(()=>{const r=document.querySelector('#bprints .pri').getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()");click(*b)
         ev("BMV(5,5,{off:26,d:24,p:1.1});STEP(2);1");do(['move',600,330],['move',640,340]);wait([]);do(['down'],['up']);ev('STEP(3)')
         print('lots',n0,J('Object.keys(state.lots).length'),ev('BMT()'));print(ev("JSON.stringify(Object.entries(state.items).filter(q=>q[1].lot&&q[1].lot!=='tst').map(([k,r])=>[r.type,r.gx,r.gy,r.rot,isSeat(r)?tuckOf(r)?.d:0]))"));ev("for(const k in state.items)if(state.items[k].lot&&state.items[k].lot!=='tst')delete state.items[k];for(const k in state.lots)if(k!=='tst')delete state.lots[k];bprClose();rebuild();commit();1")
-PT={'ghost':ghost,'place':place,'edit':edit,'edit2':edit2}
+def room():# a table moved to where a chair has no room: the chair stays where it stood, or goes to the storage when the table stands there now
+    for name,dx,dy in(('far',170,-40),('near',0,75)):
+        setup(P=((5,5.55),(5,4.45)));ev("BMK('a');1");drag(key('table'),dx,dy);A=J(NOW);t=next(q for q in A if q[1]=='table');do(['key','Control+z']);ev('STEP(2)')
+        gx,gy=t[2],t[3]+.55;ev("addObj('items','blk',state.items.blk={type:'crate',lot:'tst',l:0,gx:%f,gy:%f,rot:0,i:state.items[%s].i,j:state.items[%s].j});STEP(2);1"%(gx,gy,json.dumps(key('table')),json.dumps(key('table'))))
+        print(name,'before',ev(NOW));ev("BMK('a');1");drag(key('table'),dx,dy);print('after',ev(NOW),'storage',ev("JSON.stringify((state.stash||state.storage||[]))")[:200],ev("$('toast')?.innerText"));undo(name);ev("removeObj('items','blk');delete state.items.blk;1")
+PT={'room':room,'ghost':ghost,'place':place,'edit':edit,'edit2':edit2}
 if __name__=='__main__':
     for p in (A[2] if len(A)>2 else 'place').split(','):
         k=p.split(':');PT[k[0]](*k[1:])

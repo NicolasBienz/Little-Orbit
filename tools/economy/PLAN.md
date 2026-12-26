@@ -33,3 +33,16 @@
 - Not built: grades for farm ingredients (jobs pay in cash instead). Not measured: the Maze at high ranks, Lumbra after its story, the city, a whole business over hours.
 - Bolon, special shifts of zoo and park, stand-in player at level 3 to 4, 170 to 200 s each, wage + tips: zobus 1,222 (2.5 stars), zostorm 1,696, zomud 1,985, zonight 3,885 (level 4); pafair 1,853, pabus 2,358, paboom 3,306 (level 4). All can be finished, 4 to 5 stars but the busload.
 - Maze, rank 8, bot that can't faint, loot alone: depth 4 466 a minute, depth 8 440, depth 12 770; contracts pay by PW.fair on top. A player who faints now and then loses bags: about the goal (600). Left as it is.
+- Your own diner (26 Dec, dishes of level 1 to 3, 137 a dish on average, 8 seats; tools/restaurant/lot: road.js, evenings.js, away.js, hand.py). Cash an hour, ingredients not taken off:
+
+  | workers | you do nothing | a bot that works along, no films | real mouse and keys, with the films |
+  |---|---|---|---|
+  | 0 | 0 | 41,000 | 21,800 (2.4 stars) |
+  | 2 (waiter, cook) | 0 without a cashier: nobody takes the money | 45,000 | 42,000 (3.75 stars, first evening) |
+  | 3 (one each) | 29,300 | | |
+  | 5 | 28,200 | 44,000 | |
+  | 6 | 34,700 | | |
+
+  Workers cost 3,250 / 4,250 / 5,650 / 7,450 / 9,850 / 13,050 once (43,500 for all six), no wages: all six are paid back after about 75 minutes. Guests, not hands, are the limit from three workers on.
+  Against the goal: the plan gives a worker 2 units = 40 a minute, so 5 workers 200 a minute (12,000 an hour) by themselves; measured 470 to 580. Working along earns 700 to 750 a minute, the goal of rank 8 to 9. The user finds the price a guest pays fine, so nothing was changed.
+  On another planet it earns half (`awRate` .5): 200 a minute with one worker each, 250 with all six; nothing with the game closed, nothing without a waiter or plates.
