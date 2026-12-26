@@ -43,7 +43,7 @@ Playing
 - The iceberg: 60 minutes of drilling shared by everyone. Cool Ass Monkey lives on New Home only and is never a companion.
 
 Fights
-- Red Monster: every beat you hear is a slap, another hand each time, always the same two spots, left, right. No red circles or marks on the floor, 20 damage a blow, nobody falls through a hand, super jump instead of low gravity, angrier with every eye; then a hand grabs and throws you and the super jump is gone for 10 s;
+- Red Monster: every beat you hear is a slap, another hand each time, always the same two spots, left, right. No red circles or marks on the floor, 20 damage a blow on Easy (the Maze has Easy, Normal and Hard, 13h0), nobody falls through a hand, super jump instead of low gravity, angrier with every eye; then a hand grabs and throws you and the super jump is gone for 10 s;
   every second eye enemies come out of gaps; the doors close. Upright hands to wall-ride, two hands that clap. The fight is really hard.
 - Purple monsters: no hits through walls, on walls as often as on the ground, a leg comes off in one melee hit, red "CRITICAL" on the head, hitmarker on a kill, the red beam over the boss's hall. Mini bosses are big and humanoid, their doors close; some chests bite.
 - Every weapon has its own attacks, speed and animations.
