@@ -4,7 +4,7 @@
    `fishMake(k)` → group with userData {fk, pose(P)}: P {ph, amp, turn, fold 0..1, flap, look [side, up], bl blink, flop 0..1, dt}. fishPose(F,dt) works P out from 08's fish. Shapes are made a kind at a time in quiet moments (`fishJob`), a fish shows once its kind is there. */
 var WFSH_K=[
  {id:'red',c:0xdc3338,b:0xffe3b4,w:0xf58a2c,s:0x8f1822,l:1,wd:1.06,h:1.02},
- {id:'green',c:0x4cae48,b:0xf8efb6,w:0xf6b92f,s:0x246a34,l:1.16,wd:.88,h:.90,tache:1},
+ {id:'green',c:0x4cae48,b:0xf8efb6,w:0xf6b92f,s:0x246a34,l:1.16,wd:.88,h:.90},
  {id:'blue',c:0x55bdea,b:0xffffff,w:0x8d5cdc,s:0x2a6cae,l:.88,wd:1.16,h:1.14,spots:1},
  {id:'purple',c:0x8c4cd4,b:0xfbd2ea,w:0xec4c9c,s:0x522090,l:1.03,wd:.95,h:1.10,tuft:1,stripes:1}],WFSH={k:[]};
 {

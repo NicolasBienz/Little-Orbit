@@ -27,6 +27,8 @@ Not checked yet, first in line:
 - Belts: all.sh right everywhere (25 Dec), turned belts in blueprints too (t29); left: compact panel.
 
 ## Running now
+(26 Dec, 02:40 UTC; the user asked for five agents, one session each, branch claude/items-<name>, report in tools/lead/open/<name>.md)
+- weaponclass session_019CYbhQiSSG6AsPdw1Wdezf · space session_019CYbhQtRDYmnkDvkDYayb5 · rockethull session_019CYbhSonif5pS6RzA3QnjW · fish session_019CYbhQRdeitMUfKg1w7MmG · diner (and chairs) session_019CYbhQMQA2JoArK9Y86Mik
 
 - **The user's newest wish, top of the list (25 Dec, 15:13 UTC): belts, fabricators, advanced parts** (lead). Word for word:
   "I want conveyor belts to be more polished. it will be one of the most important features in the game. Make sure conveyor belts can connect like in satisfactory, change the angle at which they turn,, etc. make the fabricators bigger, to take up more space, and make them a little more realistic, with pistons that have animations to make it seem more real and detailed.
