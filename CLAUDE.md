@@ -40,6 +40,7 @@ Playing
 - A gauge panel needs pipes to a lake. No pipes = 24 in-game hours between uses. Oxygen 45 s. Statues up to 4 times bigger, lamps only as big as real ones.
 - Wall riding: always at running speed, costs stamina, the hand on the wall doesn't move. The drill is ridden like Club Penguin's.
 - Restaurant: a label on the lot (click the lot, switch Restaurant), never a premade building; guests spawn outside, come in, sit down and all the rest, walls or none; a closed room can be Private; it opens by itself when all is there; workers are bought once, each dearer than the last, no wages; price follows the food's level, buffs and ingredients; it earns on any planet while you're online; one cooking film makes a batch that is stored as one plate.
+- Nothing of a shop, hotel, zoo or fair pays by standing there (`TRADE`, 12v): money comes only from customers who came in and paid. Store, Hotel, Zoo are labels on lots like the restaurant, never premade buildings.
 - The iceberg: 60 minutes of drilling shared by everyone. Cool Ass Monkey lives on New Home only and is never a companion.
 
 Fights

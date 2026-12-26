@@ -21,7 +21,7 @@ var ECO=()=>profile.eco||(profile.eco={b:{},m:{},r:{}}),ecoGoal=(r,n=10)=>100*Ma
 const ORE_PC={iron:8,copper:9,coal:5};for(const k in ORE_PC)ITEM_WORTH[k]=ORE_PC[k];
 var oreHas=k=>(profile.orePc||{})[k]||0,oreOut=k=>{const n=ORE_PC[k];if(!n){profile.res[k]--;return;}const P=profile.orePc||(profile.orePc={});if(!(P[k]>0)){profile.res[k]--;P[k]=n;}P[k]--;},oreIn=(k,q)=>{const n=ORE_PC[k];if(!n)return q;const P=profile.orePc||(profile.orePc={}),s=(P[k]||0)+q;P[k]=s%n;return Math.floor(s/n);};
 /* ================= one rising price for every business ================= a step costs 1,500 and each one after it 15% more; it brings about ECO_MIN a minute by itself */
-var BIZ={bdrill:1,bpump:1,bsmelt:1,bfab:1,brefi:1,bcomb:1,bmanu:4,ffab:1,fcomb:1,fcoalgen:1,fwind:1,mdrill:1,mexcav:1,xvend:1,mgstall:1,mgdiner:1,mghotel:1,mgzoo:3},BIZ_CREW=2,BIZ_AT={home:1,nhome:1};
+var BIZ={bdrill:1,bpump:1,bsmelt:1,bfab:1,brefi:1,bcomb:1,bmanu:4,ffab:1,fcomb:1,fcoalgen:1,fwind:1,mdrill:1,mexcav:1},BIZ_CREW=2,BIZ_AT={home:1,nhome:1};
 var bizSum=(n,u)=>{let s=0;for(let i=0;i<u;i++)s+=1500*Math.pow(1.15,n+i);return Math.round(s/50)*50;};
 var bizOwn=()=>{const E=ECO(),w=here();if(BIZ_AT[w]&&state&&state.items&&!flight){const c=bizOwn;let st=0;for(const t in BIZ)st+=(state.storage?.[t]||0)*BIZ[t];if(c.v!==ITMV||c.I!==state.items||c.s!==st||!(performance.now()-c.t<900)){c.v=ITMV;c.I=state.items;c.s=st;c.t=performance.now();let n=st;for(const k in state.items)n+=BIZ[state.items[k].type]||0;E.b[w]=n;}}
   let n=0;for(const w in E.b)if(w!=='home'||!profile.homeBoom)n+=E.b[w];for(const w in BIZ_AT)n+=BIZ_CREW*((profile.rst&&profile.rst[w]&&profile.rst[w].unl)||0);return n;};

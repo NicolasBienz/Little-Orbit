@@ -6263,7 +6263,7 @@ function beltRooms(cat){const used=new Set(),rooms=[];
     const more=ITEMS.filter(x=>!used.has(x.id)&&x.cat!=='wild'&&x.cat!=='wreck'&&!x.craftOnly&&!x.roof&&!x.hide&&x.th!=='noir'&&avail(x)&&!(x.cat==='stairs')&&!(x.cat==='farm'||x.plant)).map(x=>({kind:'item',x}));
     if(more.length)rooms.push({id:'more',name:'Decorations',list:more});}
   return rooms;}
-const growTxt=x=>x.grow?`${x.res?x.value+' '+x.res:'₵'+Math.round(x.value*carK(x.id))} every ${x.grow<60?x.grow+'s':(x.grow<300?Math.round(x.grow/60*10)/10:Math.round(x.grow/60))+' min'}`:'';
+const growTxt=x=>x.grow&&!TRADE.has(x.id)?`${x.res?x.value+' '+x.res:'₵'+Math.round(x.value*carK(x.id))} every ${x.grow<60?x.grow+'s':(x.grow<300?Math.round(x.grow/60*10)/10:Math.round(x.grow/60))+' min'}`:'';
 function entryOf(e){const x=e.x,act=(e.kind==='item'?'item:':e.kind==='door'?'door:':'win:')+x.id,n=stored(x.id);
   const on=e.kind==='item'?tool==='item'&&itemType===x.id:e.kind==='door'?tool==='door'&&doorType===x.id:tool==='window'&&windowType===x.id;
   return{key:act,act,name:x.name,price:CREATIVE?'Free':'₵'+fmt(x.price||0),sub:[n?`${n} in storage`:'',growTxt(x),x.sty&&x.sty.styles.length>1?`${x.sty.styles.length} styles`:''].filter(Boolean).join(' · '),model:()=>x.make(x.sty?styNew(x):undefined),look:x.sty?JSON.stringify(styNew(x).lk||0):'',on};}
@@ -11480,7 +11480,9 @@ const STACK_MAX=1e12;
 function stackTxt(n){n=Math.floor(n||0);if(n<1e3)return String(n);for(const[v,s]of[[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'k']])if(n>=v)return Math.floor(n/v)+s;return String(n);}
 function stackCls(n){return n>=1e9?' tierB':n>=1e6?' tierM':n>=1e3?' tierK':'';}
 /* what earns money when it's ready: has a growing time and a value, and isn't a raw resource (wood, stone, birdseed) */
-const earns=d=>!!(d&&d.grow&&d.value&&!d.res&&(d.cat==='farm'||d.machine));   /* farm things, and the skill tree's machines (12zs) */
+/* the user's rule (26 Dec): what belongs to a shop, hotel, zoo, restaurant or fair never pays by standing there; only customers bring money (labels on lots: 13n5f0, 13n5f9) */
+const TRADE=new Set(['mgstall','mgdiner','mghotel','mgzoo','xvend','xshop','bgresto','bggrill','bghotel','bgshop','bgfruit','bgllama','bgcapy','bgbirds','bgcarou','bgwheel','bgballoon']);
+const earns=d=>!!(d&&d.grow&&d.value&&!d.res&&!TRADE.has(d.id)&&(d.cat==='farm'||d.machine));   /* farm things, and the skill tree's machines (12zs) */
 /* a farm you didn't build gives you nothing, by itself or by hand (the user's rule): Pip's, and the one that starting planets of older saves came with (starter's own things have keys f0, f1...; what you place has a long key) */
 function farmTheirs(key){return!!state.friend||here()==='pip'||(!state.visit&&/^f\d{1,2}$/.test(key));}
 /* your own little hotel and store earn 15% more for every level of your career there on Bolon (13n5g) */
@@ -11494,7 +11496,7 @@ const AWAY_H={live:8,work:1};let hvSt=null,onLast=0;
 const hrs=ms=>{const m=Math.round(ms/6e4);return m>=60?Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':''):m+' min';};
 /* the card about it: how long, the money of the living things and of the machines, then what came most of */
 function awayCard(A,r0){const R_=profile.res,G=Object.keys(R_).map(k=>[k,Math.floor((R_[k]||0)-(r0[k]||0))]).filter(g=>g[1]>0&&typeof R_[g[0]]==='number').sort((a,b)=>b[1]-a[1]),rows=[];
-  if(A.live>0)rows.push(['Animals and crops · '+hrs(A.ms-A.lostL),'₵'+fmt(A.live)]);if(A.work>0)rows.push(['Machines and shops · '+hrs(A.ms-A.lostW),'₵'+fmt(A.work)]);for(const[k,n]of G.slice(0,4))rows.push([stName(k),'+'+stackTxt(n)]);
+  if(A.live>0)rows.push(['Animals and crops · '+hrs(A.ms-A.lostL),'₵'+fmt(A.live)]);if(A.work>0)rows.push(['Machines · '+hrs(A.ms-A.lostW),'₵'+fmt(A.work)]);for(const[k,n]of G.slice(0,4))rows.push([stName(k),'+'+stackTxt(n)]);
   if(rows.length)PW.card({t:'While you were away',n:hrs(A.ms),ic:'time',rows,secs:6});}
 function autoHarvest(){if(!state||!state.items||!profile)return;const home=!state.visit||state.visit==='nhome',now=Date.now(),R_=profile.res;let got=0,any=false,xpN=0,pops=0;
   profile.onS=(profile.onS||0)+(onLast?Math.min(90,Math.max(0,(now-onLast)/1000)):0);onLast=now;if(!home){hvSt=null;return;}
@@ -20289,10 +20291,10 @@ SKILL_TREES.push({id:'food',name:'Food',col:'#ff9a5a',nodes:[
   {id:'fd2',name:'Food level 2',cost:1,items:[],icon:'cook2',desc:'You learn to cook ramen, pizza, spaghetti, fondue, pumpkin soup, kebabs and apple pie',got:'You can now cook ramen, pizza, spaghetti, fondue, pumpkin soup, kebabs and apple pie'},
   {id:'fd3',name:'Food level 3',cost:1,items:[],icon:'cook3',desc:'You learn to cook lasagna, sushi, carrot cake, ceviche, churros, banana splits and whole roasted turkey',got:'You can now cook lasagna, sushi, carrot cake, ceviche, churros, banana splits and whole roasted turkey'}]},
  {id:'manage',name:'Management',col:'#5fd08a',between:['fd1','x1'],mix:['food'],pool:'food',nodes:[
-  {id:'k2',name:'Store',cost:1,items:['mgstall'],prevAny:['fd1','x1'],get desc(){return`A market stall that sells fruit: ${skEarn('mgstall')}`;}},
-  {id:'k3',name:'Restaurant',cost:1,items:['mgdiner'],get desc(){return`A bar counter with stools: ${skEarn('mgdiner')}`;}},
-  {id:'k4',name:'Hotel',cost:1,items:['mghotel'],get desc(){return`A front desk with a room key for every guest: ${skEarn('mghotel')}`;}},
-  {id:'k5',name:'Zoo',cost:1,items:['mgzoo'],get desc(){return`A penguin enclosure people pay to see: ${skEarn('mgzoo')}`;}}]});
+  {id:'k2',name:'Store',cost:1,items:['mgstall'],prevAny:['fd1','x1'],desc:'A market stall'},
+  {id:'k3',name:'Restaurant',cost:1,items:['mgdiner'],desc:'A bar counter with stools'},
+  {id:'k4',name:'Hotel',cost:1,items:['mghotel'],desc:'A front desk with a room key for every guest'},
+  {id:'k5',name:'Zoo',cost:1,items:['mgzoo'],desc:'A penguin enclosure'}]});
 for(const T of SKILL_TREES.slice(-2)){T.nodes.forEach((n,i)=>{n.tree=T;n.prev=i?T.nodes[i-1].id:null;SKILL_BY[n.id]=n;});}
 BCATS.push(['manage','Management']);BROOMS.manage=[['mgpark','Park',['mgfount','mgpicnic']],['mgbiz','Businesses',['mgstall','mgdiner','mghotel','mgzoo']]];BEMPTY.manage='Unlock Management builds in the skill tree: press K';
 setTimeout(()=>{for(const x of MG_ITEMS)try{iconFor(x);}catch(e){}},0);
@@ -22388,7 +22390,7 @@ const XITEMS=[
 for(const x of XITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}Object.assign(RAD,{xled:.25,xledarch:.6,xvend:.55,xscreen:.9,xwscreen:.4,xhwy:1.4,xhwyramp:1.6,xshop:1.6});
 SKILL_TREES.push({id:'city',name:'Neon City',col:'#ff3fb8',nodes:[
   {id:'x1',name:'Master builder',cost:1,items:[],icon:'brick',desc:'Building gives you twice the XP',got:'Building gives twice the XP'},
-  {id:'x2',name:'Vending machine',cost:1,items:['xvend'],get desc(){return`A humming drinks machine: ${skEarn('xvend')}`;}},
+  {id:'x2',name:'Vending machine',cost:1,items:['xvend'],desc:'A humming drinks machine'},
   {id:'x3',name:'Advertising',cost:1,items:[],icon:'advert',get desc(){return`Everything that earns by itself, except crops and animals, earns ${skP(SKX.earn)} more`;},got:'Your machines and businesses earn more'},
   {id:'x4',name:'Fast lane',cost:1,items:[],icon:'fast',get desc(){return`Your hoverboard goes ${skP(SKX.board)} faster`;},got:'Your hoverboard goes faster'},
   {id:'x5',name:'VIP card',cost:1,items:[],icon:'vip',get desc(){return`The shops in the city charge you ${skP(SKX.shop)} less`;},got:'The city\'s shops are cheaper for you'}]});
@@ -76689,7 +76691,7 @@ var ECO=()=>profile.eco||(profile.eco={b:{},m:{},r:{}}),ecoGoal=(r,n=10)=>100*Ma
 const ORE_PC={iron:8,copper:9,coal:5};for(const k in ORE_PC)ITEM_WORTH[k]=ORE_PC[k];
 var oreHas=k=>(profile.orePc||{})[k]||0,oreOut=k=>{const n=ORE_PC[k];if(!n){profile.res[k]--;return;}const P=profile.orePc||(profile.orePc={});if(!(P[k]>0)){profile.res[k]--;P[k]=n;}P[k]--;},oreIn=(k,q)=>{const n=ORE_PC[k];if(!n)return q;const P=profile.orePc||(profile.orePc={}),s=(P[k]||0)+q;P[k]=s%n;return Math.floor(s/n);};
 /* ================= one rising price for every business ================= a step costs 1,500 and each one after it 15% more; it brings about ECO_MIN a minute by itself */
-var BIZ={bdrill:1,bpump:1,bsmelt:1,bfab:1,brefi:1,bcomb:1,bmanu:4,ffab:1,fcomb:1,fcoalgen:1,fwind:1,mdrill:1,mexcav:1,xvend:1,mgstall:1,mgdiner:1,mghotel:1,mgzoo:3},BIZ_CREW=2,BIZ_AT={home:1,nhome:1};
+var BIZ={bdrill:1,bpump:1,bsmelt:1,bfab:1,brefi:1,bcomb:1,bmanu:4,ffab:1,fcomb:1,fcoalgen:1,fwind:1,mdrill:1,mexcav:1},BIZ_CREW=2,BIZ_AT={home:1,nhome:1};
 var bizSum=(n,u)=>{let s=0;for(let i=0;i<u;i++)s+=1500*Math.pow(1.15,n+i);return Math.round(s/50)*50;};
 var bizOwn=()=>{const E=ECO(),w=here();if(BIZ_AT[w]&&state&&state.items&&!flight){const c=bizOwn;let st=0;for(const t in BIZ)st+=(state.storage?.[t]||0)*BIZ[t];if(c.v!==ITMV||c.I!==state.items||c.s!==st||!(performance.now()-c.t<900)){c.v=ITMV;c.I=state.items;c.s=st;c.t=performance.now();let n=st;for(const k in state.items)n+=BIZ[state.items[k].type]||0;E.b[w]=n;}}
   let n=0;for(const w in E.b)if(w!=='home'||!profile.homeBoom)n+=E.b[w];for(const w in BIZ_AT)n+=BIZ_CREW*((profile.rst&&profile.rst[w]&&profile.rst[w].unl)||0);return n;};
