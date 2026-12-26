@@ -60,3 +60,5 @@ function frnSlip(dt){if(!(fp.vy<0)||fp.sit||fp.hs||CAR.on)return;const L=[];frnN
 function frnHop(mv){if(!FRN.on||fp.swim)return false;const at=(a,l)=>{const v=mv.clone().applyAxisAngle(fp.p,a);return fp.p.clone().applyAxisAngle(new V3().crossVectors(fp.p,v).normalize(),l/R).normalize();};
   for(let i=0;i<16;i++)if(!fpBlocked(at(i*.3927,.1),fp.y)&&!fpBlocked(at(i*.3927,.3),fp.y))return false;
   for(let l=.3;l<=2.6;l+=.1)for(const a of[0,.4,-.4,.8,-.8,1.2,-1.2,1.6,-1.6,2,-2,2.4,-2.4,2.8,-2.8,3.14]){const q=at(a,l);for(const h of[0,.35,.7,1.05]){if(fpBlocked(q,fp.y+h)||fpCross(fp.p,q,fp.y+h))continue;fp.p.copy(q);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();fp.y+=h;fp.vy=0;return true;}}return false;}
+/* the floor under you, also when you stand on a table */
+function fpFloorY(){return FRN.on?fpGround(fp.p,fp.y+.1):fp.y;}
