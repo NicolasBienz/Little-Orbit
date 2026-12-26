@@ -53,7 +53,7 @@ function beltList(){const B=BELT;
     if(tool==='skybridge')return theme==='earth'?[{key:'skyst:plank',act:'skyst:plank',name:'Plank sky bridge',price:'Style',icon:FLOOR_BY_ID.plank?.icon||FLOORS[0].icon,on:skyStyle!=='log'},{key:'skyst:log',act:'skyst:log',name:'Log sky bridge',price:'Style',icon:iconUrl(WALL_BY.log?.icon),on:skyStyle==='log'}]:[];}
   B.view='cat';
   if(B.cat==='storage'){B.path='Storage';const out=[];
-    for(const[kind,arr]of[['item',ITEMS],['door',DOORS],['win',WINDOWS]])for(const x of arr)if(stored(x.id)>0)for(const c of kind==='item'?lookCards(x.id):[{o:null,n:stored(x.id)}]){const e=entryOf({kind,x}),i=c.o?lookList(x.id).findIndex(o=>lookEq(o,c.o))+1:0;e.key='st:'+e.key+(c.o?JSON.stringify(c.o):'');e.price=`×${c.n}`;if(kind==='item'&&x.sty&&x.sty.styles.length>1)e.price+=' · '+styOf({type:x.id,...c.o}).name;e.sub='';e.sell=x.id+(i?':'+i:'');e.sellP=ncbGone(x.id,1)?0:Math.floor(x.price/2);e.look='';/* the look it had (12w8b2) */if(kind==='item'){e.model=()=>x.make({type:x.id,...c.o});e.take={t:x.id,o:c.o||{},use:c.o};e.on=e.on&&!!STY.take&&lookEq(STY.take.use,c.o);}out.push(e);}
+    for(const[kind,arr]of[['item',ITEMS],['door',DOORS],['win',WINDOWS]])for(const x of arr)if(stored(x.id)>0)for(const c of kind!=='door'?lookCards(x.id):[{o:null,n:stored(x.id)}]){const e=entryOf({kind,x}),i=c.o?lookList(x.id).findIndex(o=>lookEq(o,c.o))+1:0;e.key='st:'+e.key+(c.o?JSON.stringify(c.o):'');e.price=`×${c.n}`;if(x.sty&&x.sty.styles.length>1)e.price+=' · '+styOf({type:x.id,...c.o}).name;e.sub='';e.sell=x.id+(i?':'+i:'');e.sellP=ncbGone(x.id,1)?0:Math.floor(x.price/2);e.look='';/* the look it had (12w8b2) */if(kind!=='door'){e.model=()=>x.make({type:x.id,...c.o});e.take={t:x.id,o:c.o||{},use:c.o};e.on=e.on&&!!STY.take&&lookEq(STY.take.use,c.o);}out.push(e);}
     return out;}
   if(B.cat==='structure'){B.path='Structure';
     const wi=iconUrl(WALL_BY[BELT.lastW||'log']?.icon)||iconUrl(WALLS.find(avail)?.icon),fi=(FLOOR_BY_ID?.[floorStyle]||FLOORS.find(avail))?.icon;
@@ -167,7 +167,7 @@ function beltPick(s){const e=s.e;
   if(e.jump){setTool('look');BELT.cat='house';BELT.room=e.jump;BELT.sub=null;BELT.home='structure';BELT.view='cat';renderTray();return;}
   if(e.room){BELT.room=e.act.split(':')[1];BELT.sub=null;beltRender();return;}if(e.dset){BELT.sub=e.dset;beltRender();return;}if(e.fset){BELT.fs=e.fset;beltRender();return;}
   if(e.toolId){const was=tool===e.toolId;BELT.cat='structure';doAct(e.act);BELT.view=(!was&&STYLE_TOOLS.has(e.toolId))||(e.toolId==='fence'&&beltFence())?'tool':'cat';renderTray();return;}
-  /* another look of the same thing from the storage: that one instead */if(e.take&&!e.on&&tool==='item'&&itemType===e.take.t)setTool('look');STY.take=e.take||null;doAct(e.act);renderTray();}
+  /* another look of the same thing from the storage: that one instead */if(e.take&&!e.on&&(tool==='item'&&itemType===e.take.t||tool==='window'&&windowType===e.take.t))setTool('look');STY.take=e.take||null;doAct(e.act);renderTray();}
 function beltSetup(){BELT={cat:'structure',room:null,view:'cat',slots:[],leaving:[],off:0,vel:0,key:'',G:null,hover:null,drag:null,enter:null,path:''};
   BELT.G=beltInit();
   $('bcats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;BELT.cat=b.dataset.cat;BELT.room=null;BELT.home=null;BELT.view='cat';

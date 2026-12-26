@@ -67,8 +67,8 @@ canvas.addEventListener('pointerdown',e=>{
   else if(tool==='window'){if(!hover?.key)return;const{key}=hover,wd=WIN_BY[windowType];state.windows=state.windows||{};
     if(!state.walls[key]||isFence(state.walls[key]))return toast('Windows go in a wall');const old=state.windows[key];if(old&&old.type===windowType){/* a click on one like it selects it, to stretch, copy or sell it */const x=pointer?pointer.x:innerWidth/2,y=pointer?pointer.y:innerHeight/2;setTool('pick');openPop({userData:{kind:'windows',key}},x,y);return;}const fs=stored(windowType)>0,wp=wd.price||0;
     if(!fs&&state.credits<wp)return toast(`Not enough credits · ${wd.name} costs ₵${fmt(wp)}`);
-    if((doorsOn(key)||[]).some(q=>!q.own))return toast('There is a door in the way');if(winUps(state.walls[key]).length)return toast('There is a window in the way');begin();changed();if(old)stash(old.type);let gd='';if(state.doors[key]){stash(state.doors[key].type);delete state.doors[key];gd=' · the door there is in your storage';}
-    state.windows[key]={type:windowType,...(WCOPY&&WCOPY.type===windowType?WCOPY.o:{})};if(fs)state.storage[windowType]--;else{state.credits-=wp;if(wp)toast(`${wd.name} fitted · ₵${fmt(wp)}`+gd,true);}if(gd&&(fs||!wp))toast(`${wd.name} fitted`+gd,true);
+    if((doorsOn(key)||[]).some(q=>!q.own))return toast('There is a door in the way');if(winUps(state.walls[key]).length)return toast('There is a window in the way');begin();changed();if(old)stash(old.type,1,old);let gd='';if(state.doors[key]){stash(state.doors[key].type);delete state.doors[key];gd=' · the door there is in your storage';}
+    state.windows[key]={...winHand(windowType),type:windowType};if(fs){state.storage[windowType]--;lookOut(state.windows[key]);}else{state.credits-=wp;if(wp)toast(`${wd.name} fitted · ₵${fmt(wp)}`+gd,true);}if(gd&&(fs||!wp))toast(`${wd.name} fitted`+gd,true);
     wallRedraw(key);commit();renderTray();keepPlacing();}
   else if(tool==='door')doorPlace();
   else if(tool==='item'){/* Customize on, one in your hand, and you click one that stands where this can't go: that one's look */

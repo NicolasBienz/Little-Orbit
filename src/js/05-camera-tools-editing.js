@@ -298,10 +298,10 @@ function updateHover(){if(drag?.type==='pipe')return;
     /* pointing straight at a wall picks that wall; otherwise the grid edge nearest the mouse */
     const isW=tool==='window',ty=isW?windowType:doorType,wo=pickObj([groups.walls])||(isW?null:fenceAt()?.o),wr=wo&&state.walls[wo.userData.key];
     if(!P&&!wr){hideAll();hover=null;return;}
-    const e=wr?{...wr,l:wr.l||0}:nearestEdge(P),key=wk(e.lot,e.i,e.j,e.d,e.l);if(!isW){doorHover(P,wo,wr,wr||state.walls[key]||e,key);return;}const k='w'+key+ty;if(k===hoverKey)return;hoverKey=k;hl.visible=false;
+    const e=wr?{...wr,l:wr.l||0}:nearestEdge(P),key=wk(e.lot,e.i,e.j,e.d,e.l);if(!isW){doorHover(P,wo,wr,wr||state.walls[key]||e,key);return;}const k='w'+key+ty+JSON.stringify(winHand(ty));if(k===hoverKey)return;hoverKey=k;hl.visible=false;
     const fn=isFence(state.walls[key]),bad=!state.walls[key]||fn||(doorsOn(key)||[]).some(q=>!q.own)||winUps(state.walls[key]).length>0;hover={key,bad};
     /* the window sits inside the (thicker) wall, so draw its preview on top or the wall hides it */
-    clearGhost();const dg=ghostReal(makeWindow(e,ty,key,null,null),bad);
+    clearGhost();const dg=ghostReal(makeWindow(e,ty,key,winHand(ty),null),bad);
     dg.traverse(m=>{if(!m.isMesh)return;const f=x=>{const c=x.clone();c.onBeforeCompile=x.onBeforeCompile;c.customProgramCacheKey=x.customProgramCacheKey;c.polygonOffset=true;c.polygonOffsetFactor=-60;c.polygonOffsetUnits=-400;return c;};m.material=Array.isArray(m.material)?m.material.map(f):f(m.material);});ghost.add(dg);return;
   }
   if(tool==='item'){
@@ -340,14 +340,14 @@ const stored=t=>state.storage[t]||0;
 const priceOf=(kind,rec)=>kind==='walls'?(WALL_BY[rec.style]?.price||0):kind==='floors'?(rec.pd||0/* what was paid for it (12w9) */):(ITEM_BY[rec.type]?.price||0)*beltUnits(rec);
 function del(kind,key){
   clearGhost();hoverKey='';const tops=kind==='items'&&state.items[key]?topsOn(key,state.items[key]):[];
-  if(kind==='windows'){const d=state.windows?.[key];if(!d)return;changed();stash(d.type);delete state.windows[key];wallRedraw(key);commit();renderTray();return;}
+  if(kind==='windows'){const d=state.windows?.[key];if(!d)return;changed();stash(d.type,1,d);delete state.windows[key];wallRedraw(key);commit();renderTray();return;}
   if(kind==='doors'){const d=state.doors[key];if(!d)return;changed();if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[key];wallRedraw(key);commit();renderTray();return;}
   const rec=state[kind][key];if(!rec)return;changed();
   if(rec.bp)bpRefund(rec.bp);else if(kind==='items'&&isWild(rec)){try{sample(rec.type==='boulder'||rec.type==='pebble'?'impact-light-soft':'foley-fabric-slide',{rate:rec.type==='boulder'?.6:1.1,g:.6,dur:.5});}catch(e){}}else if(kind==='items'&&(ITEM_BY[rec.type]?.roof||ITEM_BY[rec.type]?.nostash)){}else if(kind==='items'){cropStash(rec);stash(rec.type,beltUnits(rec),rec);state.credits+=sofaExtra(rec);}else if(kind==='walls')wallBack(rec);else state.credits+=priceOf(kind,rec);
   if(kind==='items'&&SOFA.sel===key)sofaDeselect();
   if(kind==='walls'&&drag?.type==='del')(drag.gone||(drag.gone=[])).push(rec);
   if(kind==='walls')for(const q of doorsOn(key)||[]){if(!state.doors[q.k])continue;if(q.d.bp)bpRefund(q.d.bp);else stash(q.d.type);delete state.doors[q.k];}/* also a door that stood half in it */
-  if(kind==='walls'&&state.windows?.[key]){stash(state.windows[key].type);delete state.windows[key];}
+  if(kind==='walls'&&state.windows?.[key]){stash(state.windows[key].type,1,state.windows[key]);delete state.windows[key];}
   delete state[kind][key];if(kind==='items')removeObj(kind,key);else if(kind==='lots')rebuild();else houseRedo();
   /* a table taken away drops what stood on it into your storage */
   topsDrop(tops);
@@ -356,7 +356,7 @@ function del(kind,key){
 /* removing a lot: its furniture and doors go to Storage, walls, floors and the lot itself are refunded */
 function removeLot(id){const L=state.lots[id];if(!L)return;begin();changed();
   for(const[k,it]of Object.entries(state.items))if(it.lot===id){if(it.bp)bpRefund(it.bp);else{cropStash(it);stash(it.type,beltUnits(it),it);}delete state.items[k];}
-  for(const[k,w]of Object.entries(state.walls))if(w.lot===id){wallBack(w);const d=state.doors[k];if(d){if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[k];}if(state.windows?.[k]){stash(state.windows[k].type);delete state.windows[k];}delete state.walls[k];}
+  for(const[k,w]of Object.entries(state.walls))if(w.lot===id){wallBack(w);const d=state.doors[k];if(d){if(d.bp)bpRefund(d.bp);else stash(d.type);delete state.doors[k];}if(state.windows?.[k]){stash(state.windows[k].type,1,state.windows[k]);delete state.windows[k];}delete state.walls[k];}
   for(const[k,f]of Object.entries(state.floors))if(f.lot===id){if(f.bp)bpRefund(f.bp);else state.credits+=priceOf('floors',f);delete state.floors[k];}
   lotBack(L,L.w*L.h);delete state.lots[id];if(selLot===id)deselectLot();rebuild();commit();renderTray();toast('Lot removed · its things are in Storage',true);}
 /* growing a lot adds a column (+i side) or a row (+j side); the centre slides so nothing already built moves */
@@ -405,7 +405,7 @@ function applyWallRun(d){const P=d.plan;if(!P||P.same)return;if(P.bad){toast(P.b
     for(const m of moved){delete state.walls[m.k];delete state.doors[m.k];if(m.win)delete state.windows[m.k];}
     P.segs.forEach((g2,i)=>{const m=moved[i],k=segKey(g2);state.walls[k]={...m.rec,i:g2.i,j:g2.j};if(m.door)state.doors[k]=m.door;if(m.win)state.windows[k]=m.win;});toast('Wall moved',true);}
   else{const style=state.walls[segKey(oldSegs[0])].style,keep=new Set(P.segs.map(segKey));let add=0;
-    for(const g2 of oldSegs){const k=segKey(g2);if(!keep.has(k)){const w=state.walls[k];wallBack(w);const dr=state.doors[k];if(dr){if(dr.bp)bpRefund(dr.bp);else stash(dr.type);delete state.doors[k];}if(state.windows?.[k]){stash(state.windows[k].type);delete state.windows[k];}delete state.walls[k];}}
+    for(const g2 of oldSegs){const k=segKey(g2);if(!keep.has(k)){const w=state.walls[k];wallBack(w);const dr=state.doors[k];if(dr){if(dr.bp)bpRefund(dr.bp);else stash(dr.type);delete state.doors[k];}if(state.windows?.[k]){stash(state.windows[k].type,1,state.windows[k]);delete state.windows[k];}delete state.walls[k];}}
     for(const g2 of P.segs){const k=segKey(g2);if(state.walls[k])wallCutTo(state.walls[k],g2);else{const n={...g2,style};if(style==='log'){n.pw=1;matAdd('wood',-LOG_WOOD);}n.bp=bpNew('walls',n);state.walls[k]=n;add++;}}
     toast(add?`Wall stretched · ${add} new piece${add>1?'s':''}`:'Wall shortened',true);}
   {const g0=P.segs[0]||oldSegs[0];if(g0?.lot){const n=autoRoof([g0.lot],g0.l||0);if(n)toast(`Room closed · ${n} floor tile${n>1?'s':''} added on top`,true);}}
@@ -781,7 +781,7 @@ $('pop').addEventListener('click',e=>{
     selArea=null;foot.visible=false;selBoxShow(null);closePop();return;}const sel=popSel,I=popInfo(sel);if(!I)return closePop();const{rec,def}=I;
   if(b.dataset.p==='bprint'){closePop();bprCopy(sel.key);return;}
   if(b.dataset.skin!=null){skinPopClick(sel,b);return;}
-  if(b.dataset.df){(sel.kind==='items'?finPopClick:doorPopClick)(sel,b);return;}
+  if(b.dataset.df){(sel.kind==='items'||sel.kind==='windows'?finPopClick:doorPopClick)(sel,b);return;}
   if(b.dataset.bd)return;/* a bed's size (bedWire, 12q62): the menu stays open */
   if(b.dataset.rs||b.dataset.rm||b.dataset.rf||b.dataset.rw!=null)return;/* a roof's shape, tiles, wall, turning (roofWire, 12w2): it stays open too */
   if(b.dataset.c){begin();changed();rec.color=+b.dataset.c;if(sel.kind==='items'){removeObj('items',sel.key);addObj('items',sel.key,rec);}else{removeObj('walls',sel.key);addObj('walls',sel.key,state.walls[sel.key]);}
