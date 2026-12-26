@@ -30,6 +30,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   Glass is one material a kind, no depth written, no light added. Log walls (12b): the logs over a window end in a squared beam.
 - 12w45 windows of planets, shops and fun (shopwin, factwin, hatchwin, minewin, wizwin, officewin, blockwin, hexwin, toonwin): `winSt` = winStyled for parts that rest turned (awnings, flaps: the movement at 0 says how); `odd()` = small coloured things that share one material (keeps the draw calls low); `domeG`, `vent`, `along`, `blockG` in its header.
   toonwin: every style has its own hole in the wall (not convex, seen from its middle, so `K.out`/`K.casing` don't work: `toon`, `trimT`). `def.shape` reads the style from `WTOON`, which makeWindow and winFar set; whoever calls `winOutline(WIN_BY.toonwin,...)` must set it too. Pictures of every style of a window in a real wall: tools/windows/sheet.js.
+  Glass is one material a kind, no light added; `userData.ro` = its renderOrder (with the water, or water behind would be drawn over it). Log walls (12b): the logs over a window end in a squared beam.
 - Windows can be stretched: `state.windows[key]` {type,w,h,x,y} (`winFit`), over neighbouring pieces of a straight wall (`winHoles` = openings in one piece; redraw with `wallRedraw`);
   handles `WSEL`/`winHandles`/`winDrag*` (05).
 - `lotSnap` false/'grid'/'mid' (middle to middle, `snapLotRec`, `lotCentre`). Removing water: `waterAt/openWaterPop/drainWater` (05), tool 'drain' or a click on the water; ₵5k, big lakes ₵20k
