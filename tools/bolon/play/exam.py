@@ -43,7 +43,10 @@ for i in range(1200):
         elif q['pick'] in b:do([['click',*b[q['pick']]]])
         step(6);do([['move',640,300]]);continue
     m=q['m']
-    if not m:idle+=.3;step(6);continue
+    if not m:
+        idle+=.3;step(6)
+        if int(idle/9)!=int((idle-.3)/9):print('  nothing to do, but',ev('JSON.stringify((()=>{const x=BRC.on.x;return{marks:BRC.marks().map(m=>[m.t,m.a||"",m.shelf||0,m.st||0]),C:(x.C||[]).map(c=>[c.d,c.st,c.bad?1:0]),H:(x.H||[]).map(g=>g.k),A:(x.A||[]).map(a=>[a.nm,a.st,a.g.k,a.g.d]),q:H_?0:BHM.q}})())'.replace('H_','1' if H else '0')))
+        continue
     step(int(TH*20))
     if m['r']:to('BHF.rooms.find(r=>r.n===%d).p.di.p'%m['r'],.5);step(2);continue
     try:d,T=to('((BRC.on&&BRC.marks().find(m=>m.t===%s&&(m.a||"")===%s))||{}).p'%(json.dumps(m['t']),json.dumps(m['a'])),1.1)
