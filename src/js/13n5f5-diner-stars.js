@@ -19,9 +19,9 @@ const kindOf=t=>{if(!PLN.done){PLN.done=1;for(const R of BROOMS.house){const S=/
 const SOFT={sofa:1,sofa2:1,bglounge:1,nchair:.75,pod:.8,bench:.25,nbench:.25,barrel:.1,mgpicnic:.25,mdbench:.35};
 const soft=r=>{let k=SOFT[r.type]??.5;try{const s=stySeat(r);if(s&&s.arm)k=Math.min(1,k+.25);}catch(e){}return k;};
 const seatRec=s=>state.items[s.key.replace(/\|\d+$/,'')];
-const _p=new THREE.Vector3(),c01=v=>Math.max(0,Math.min(1,v));
+const _p=new THREE.Vector3(),_q=new THREE.Vector3(),c01=v=>Math.max(0,Math.min(1,v));
 rslPlace=V=>{const L=[];for(const k in state.items){const r=state.items[k],kd=kindOf(r.type),o=kd&&objs.items.get(k);if(!o)continue;const p=o.getWorldPosition(new THREE.Vector3());if(p.distanceTo(V.till.p)<40)L.push({kd,p,id:r.type+(r.lk&&r.lk.s||''),mu:r.type==='jukebox'});}
-  for(const s of V.seats){const n=s.nr={plant:0,art:0,water:0,music:0,sofa:0},ids=new Set();for(const q of L){const d=q.p.distanceTo(s.tp);if(q.mu&&d<9)n.music=1;if(d>RS_NEAR+(q.kd==='water'?2:0))continue;if(q.kd==='plant')n.plant++;else{ids.add(q.id);if(q.kd==='water')n.water=1;}}n.art=ids.size;const r=seatRec(s);s.soft=r?soft(r):.5;n.sofa=s.soft>=.95?1:0;}V.placed=1;};
+  for(const s of V.seats){const n=s.nr={plant:0,art:0,water:0,music:0,sofa:0},ids=new Set();for(const q of L){const d=q.p.distanceTo(s.tp);if(q.mu&&d<9)n.music=1;if(d>RS_NEAR+(q.kd==='water'?2:0)||/* on another storey */Math.abs(_p.copy(q.p).sub(s.tp).dot(_q.copy(s.tp).normalize()))>1.9)continue;if(q.kd==='plant')n.plant++;else{ids.add(q.id);if(q.kd==='water')n.water=1;}}n.art=ids.size;const r=seatRec(s);s.soft=r?soft(r):.5;n.sofa=s.soft>=.95?1:0;}V.placed=1;};
 const lightAt=p=>{const u=_p.copy(p).normalize(),w=u.clone().multiplyScalar(p.length()+1),c=roomAt(w),d=Math.max(.05,LIT.dayK);if(!c||!c.id)return d;return c01(Math.max(roomDay(c.v)*d,1-Math.exp(-c.G.b[c.n]*1.3)));};
 /* the shares 0..1 of what is round a chair */
 const round=(V,s)=>{if(!s.nr)rslPlace(V);const near=V.seats.filter(q=>q!==s&&q.dirt&&!q.who&&q.tp.distanceTo(s.tp)<3.5).length;return{seat:s.soft,light:c01(lightAt(s.tp)/.55),clean:c01(1-near*.34-(s.wasDirt?.6:0)),decor:Math.min(1,s.nr.art/3),plant:Math.min(1,s.nr.plant/2),menu:Math.min(1,(V.bare?0:V.menu.length-1)/9)};};
