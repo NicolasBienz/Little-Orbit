@@ -52,7 +52,7 @@ canvas.addEventListener('pointerdown',e=>{
   hoverKey='~';updateHover();
   if(tool==='lot'){if(!hover?.rec)return;const{rec,bad}=hover,cost=lotStone(rec.w,rec.h);
     if(bad)return toast(matHave('stone')<cost?`This lot needs ${cost} stone · you have ${matHave('stone')}`:lotWhy(rec)||'No room for a lot here');
-    begin();changed();matAdd('stone',-cost);rec.ps=cost;const cleared=clearNature(rec);state.lots['L'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)]=rec;rebuild();commit();toast('Lot laid'+(CREATIVE?'':` · ${cost} stone`)+(cleared?` · cleared ${cleared} natural thing${cleared>1?'s':''}`:''),true);doneTool();return;}
+    begin();changed();matAdd('stone',-cost);rec.ps=cost;const cleared=clearNature(rec);const lid='L'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);state.lots[lid]=rec;rebuild();commit();toast('Lot laid'+(CREATIVE?'':` · ${cost} stone`)+(cleared?` · cleared ${cleared} natural thing${cleared>1?'s':''}`:''),true);/* chosen at once, with its arrows: pull a side to make it bigger or smaller */setTool('pick');selectLot(lid);return;}
   if(tool==='pin'){const pn=pickPin();if(pn){removePin(pn.userData.key);toast('Pin removed');return;}const dir=pickSphere();if(!dir)return;addPin(dir);return;}
   if(tool==='path'){pathDown(e);return;}
   if(tool==='select'){const dir=pickSphere();if(!dir)return;selArea=null;drag={type:'select',B:selBasis(dir),b:dir};return;}

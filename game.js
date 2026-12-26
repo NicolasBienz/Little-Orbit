@@ -1379,7 +1379,7 @@ function updateSky(t){
 
 /* ---------- lots: a building plot placed anywhere, turned any way, with its own square grid ----------
    */
-const T=2,LOT_TILE=25,LOT_SIZES=[2,3,4,5,6,8,10,12];
+const T=2,LOT_TILE=25,LOT_SIZES=[2]/* the only lot you lay is 2 × 2; bigger and smaller by pulling its sides (12wa7; the user, Dec 26) */;
 const maxSide=()=>Math.min(12,Math.floor(R*.9/T));
 function prepLot(rec){const c=new V3(...rec.c).normalize(),ex=new V3(...rec.ex);ex.addScaledVector(c,-ex.dot(c)).normalize();const ez=new V3().crossVectors(ex,c);
   /* sink the flat lot only until the middle of its nearest edges sits just above the ground, so grass never rises over
@@ -2215,7 +2215,7 @@ function camSky(focus,cf){skyUpdate();
 let selDefault=(()=>{try{return STORE.text('neon-orbit-seldef')!=='0';}catch(e){return true;}})();
 const saveSelDef=()=>{try{STORE.put('neon-orbit-seldef',selDefault?'1':'0');}catch(e){}};
 /* after you place, build or demolish something, go back to Select (unless you switched it off) */
-const doneTool=()=>setTool('look');let skyFrom=null,fillPick=null,fillEdit=null;let tab='build',tool='pick',wallStyle='log',floorStyle='oak',ceilStyle='plaster',itemType='wheat',doorType='plankdoor',windowType='cottagewin',rot=0,lotSize=3,lotRot=0;
+const doneTool=()=>setTool('look');let skyFrom=null,fillPick=null,fillEdit=null;let tab='build',tool='pick',wallStyle='log',floorStyle='oak',ceilStyle='plaster',itemType='wheat',doorType='plankdoor',windowType='cottagewin',rot=0,lotSize=2,lotRot=0;
 const ghost=new THREE.Group();scene.add(ghost);
 /* the top of a lot in hand: a lot is flat, so the middle of it lies under the round ground until it's laid (then the ground is pushed down); it shows through, or it had a hole in it */
 const ghostTop=bad=>{const k=bad?'b':'o',C=ghostTop.c||(ghostTop.c={});if(!C[k]){C[k]=(bad?ghostBad:ghostOk).clone();C[k].depthTest=false;C[k].side=THREE.FrontSide;}return C[k];};
@@ -2967,7 +2967,7 @@ canvas.addEventListener('pointerdown',e=>{
   hoverKey='~';updateHover();
   if(tool==='lot'){if(!hover?.rec)return;const{rec,bad}=hover,cost=lotStone(rec.w,rec.h);
     if(bad)return toast(matHave('stone')<cost?`This lot needs ${cost} stone · you have ${matHave('stone')}`:lotWhy(rec)||'No room for a lot here');
-    begin();changed();matAdd('stone',-cost);rec.ps=cost;const cleared=clearNature(rec);state.lots['L'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)]=rec;rebuild();commit();toast('Lot laid'+(CREATIVE?'':` · ${cost} stone`)+(cleared?` · cleared ${cleared} natural thing${cleared>1?'s':''}`:''),true);doneTool();return;}
+    begin();changed();matAdd('stone',-cost);rec.ps=cost;const cleared=clearNature(rec);const lid='L'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);state.lots[lid]=rec;rebuild();commit();toast('Lot laid'+(CREATIVE?'':` · ${cost} stone`)+(cleared?` · cleared ${cleared} natural thing${cleared>1?'s':''}`:''),true);/* chosen at once, with its arrows: pull a side to make it bigger or smaller */setTool('pick');selectLot(lid);return;}
   if(tool==='pin'){const pn=pickPin();if(pn){removePin(pn.userData.key);toast('Pin removed');return;}const dir=pickSphere();if(!dir)return;addPin(dir);return;}
   if(tool==='path'){pathDown(e);return;}
   if(tool==='select'){const dir=pickSphere();if(!dir)return;selArea=null;drag={type:'select',B:selBasis(dir),b:dir};return;}
@@ -6269,8 +6269,8 @@ function beltList(){const B=BELT;
     return out;}
   if(B.cat==='structure'){B.path='Structure';
     const wi=iconUrl(WALL_BY[BELT.lastW||'log']?.icon)||iconUrl(WALLS.find(avail)?.icon),fi=(FLOOR_BY_ID?.[floorStyle]||FLOORS.find(avail))?.icon;
-    const icon={lot:lotIcon[lotSize]||lotIcon[4],wall:wi,floor:fi,path:pathIcon()},css={wall:WALL_BY[BELT.lastW||'log']?.icon};
-    return[...BCORE,...(clip?[['paste','Paste']]:[])].map(([id,n])=>{if(id[0]==='~'){const r=beltRooms('house').find(r=>r.id===id.slice(1)),f=r&&r.list[0].x;return r?{key:'jump:'+r.id,act:'jump:'+r.id,name:n,price:'Styles ›',model:()=>f.make(f.sty?styNew(f):undefined),jump:r.id,on:id==='~doors'?tool==='door'&&!beltFence():id==='~windows'&&tool==='window'}:null;}return({key:'tool:'+id,act:'tool:'+id,toolId:id,name:n,price:STYLE_TOOLS.has(id)||id==='fence'?'Styles ›':'',icon:icon[id],css:css[id],glyph:BGLYPH[id],on:tool===id,...(id==='fence'?{model:()=>fenceModel(BELT.lastF||'fpicket'),on:beltFence()}:id==='wall'?{on:tool==='wall'&&!isFence({style:wallStyle})}:id==='level'?{model:()=>lvModel(LV_OPTS[1])}:id==='roof'?{model:()=>roofModel({shape:ROOF.shape,rw:2,rd:3,mat:ROOF.mat,color:ROOF.color??undefined})}:{})});}).filter(Boolean);}
+    const icon={lot:lotIcon[lotSize],wall:wi,floor:fi,path:pathIcon()},css={wall:WALL_BY[BELT.lastW||'log']?.icon};
+    return[...BCORE,...(clip?[['paste','Paste']]:[])].map(([id,n])=>{if(id[0]==='~'){const r=beltRooms('house').find(r=>r.id===id.slice(1)),f=r&&r.list[0].x;return r?{key:'jump:'+r.id,act:'jump:'+r.id,name:n,price:'Styles ›',model:()=>f.make(f.sty?styNew(f):undefined),jump:r.id,on:id==='~doors'?tool==='door'&&!beltFence():id==='~windows'&&tool==='window'}:null;}return({key:'tool:'+id,act:'tool:'+id,toolId:id,name:n,price:id==='lot'?(CREATIVE?'Free':lotStone(lotSize,lotSize)+' stone'):STYLE_TOOLS.has(id)||id==='fence'?'Styles ›':'',icon:icon[id],css:css[id],glyph:BGLYPH[id],on:tool===id,...(id==='fence'?{model:()=>fenceModel(BELT.lastF||'fpicket'),on:beltFence()}:id==='wall'?{on:tool==='wall'&&!isFence({style:wallStyle})}:id==='level'?{model:()=>lvModel(LV_OPTS[1])}:id==='roof'?{model:()=>roofModel({shape:ROOF.shape,rw:2,rd:3,mat:ROOF.mat,color:ROOF.color??undefined})}:{})});}).filter(Boolean);}
   const rooms=beltRooms(B.cat),name=BCATS.find(c=>c[0]===B.cat)[1];
   const R0=B.room&&rooms.find(r=>r.id===B.room);if(B.room&&!R0)B.room=null;
   if(!B.room){B.path=name;return rooms.map(r=>{const f=r.list[0].x;return{key:'room:'+r.id,act:'room:'+r.id,name:r.name,price:`${r.list.length} ${r.list.length===1?'thing':'things'}`,model:()=>f.make(f.sty?styNew(f):undefined),room:true,on:false};});}

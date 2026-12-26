@@ -132,7 +132,7 @@ function camSky(focus,cf){skyUpdate();
 let selDefault=(()=>{try{return STORE.text('neon-orbit-seldef')!=='0';}catch(e){return true;}})();
 const saveSelDef=()=>{try{STORE.put('neon-orbit-seldef',selDefault?'1':'0');}catch(e){}};
 /* after you place, build or demolish something, go back to Select (unless you switched it off) */
-const doneTool=()=>setTool('look');let skyFrom=null,fillPick=null,fillEdit=null;let tab='build',tool='pick',wallStyle='log',floorStyle='oak',ceilStyle='plaster',itemType='wheat',doorType='plankdoor',windowType='cottagewin',rot=0,lotSize=3,lotRot=0;
+const doneTool=()=>setTool('look');let skyFrom=null,fillPick=null,fillEdit=null;let tab='build',tool='pick',wallStyle='log',floorStyle='oak',ceilStyle='plaster',itemType='wheat',doorType='plankdoor',windowType='cottagewin',rot=0,lotSize=2,lotRot=0;
 const ghost=new THREE.Group();scene.add(ghost);
 /* the top of a lot in hand: a lot is flat, so the middle of it lies under the round ground until it's laid (then the ground is pushed down); it shows through, or it had a hole in it */
 const ghostTop=bad=>{const k=bad?'b':'o',C=ghostTop.c||(ghostTop.c={});if(!C[k]){C[k]=(bad?ghostBad:ghostOk).clone();C[k].depthTest=false;C[k].side=THREE.FrontSide;}return C[k];};

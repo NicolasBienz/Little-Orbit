@@ -351,7 +351,7 @@ function updateSky(t){
 
 /* ---------- lots: a building plot placed anywhere, turned any way, with its own square grid ----------
    */
-const T=2,LOT_TILE=25,LOT_SIZES=[2,3,4,5,6,8,10,12];
+const T=2,LOT_TILE=25,LOT_SIZES=[2]/* the only lot you lay is 2 × 2; bigger and smaller by pulling its sides (12wa7; the user, Dec 26) */;
 const maxSide=()=>Math.min(12,Math.floor(R*.9/T));
 function prepLot(rec){const c=new V3(...rec.c).normalize(),ex=new V3(...rec.ex);ex.addScaledVector(c,-ex.dot(c)).normalize();const ez=new V3().crossVectors(ex,c);
   /* sink the flat lot only until the middle of its nearest edges sits just above the ground, so grass never rises over

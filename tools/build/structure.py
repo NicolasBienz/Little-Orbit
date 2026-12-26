@@ -93,9 +93,19 @@ def fences():
     print('fences',len(ids),'gates',len(g),flush=True)
 PT['fences']=fences
 def lots():
-    clean();ids=J("JSON.stringify([...new Set(beltListOf('lot'))])") if 0 else [2,3,4,6,8,10]
-    for n in ids:
-        ev("lotSize=%d;setTool('look');doAct('tool:lot');BMV(5,5,{off:30});STEP(2);1"%n);step('lot %d'%n,lambda:(spot(n),ev('STEP(4)'),do(['down'],['up'])),{'lots':1,'stone':-10*n*n,'items':'?'},True)
+    """the one lot of the menu (2 x 2): laid, chosen at once, a side pulled out and in, undo"""
+    clean();ev("setTool('look');doAct('tool:lot');renderTray();STEP(2);1");C=J("JSON.stringify(beltList().map(c=>c.name+' '+c.price))");print('   cards',C,flush=True)
+    S0=set(J("JSON.stringify(Object.keys(state.lots))"));st0=J("''+matHave('stone')");x,y=spot(2);ev('STEP(4)');do(['down'],['up']);ev('STEP(4)');N=[k for k in J("JSON.stringify(Object.keys(state.lots))") if k not in S0]
+    if len(N)!=1:print('BAD lot not laid',ev("(TL||[]).slice(-3).join()"));return
+    id=N[0];q=lambda:J("JSON.stringify((L=>L?[L.w,L.h,matHave('stone'),selLot==='%s',tool,arrows.children.length]:null)(state.lots['%s']))"%(id,id));r=q();ok=r[:2]==[2,2] and r[3] and r[4]=='pick' and r[5]>0 and st0-r[2]==40
+    print('ok' if ok else 'BAD','laid',r,'stone paid',st0-r[2],flush=True)
+    at=lambda sd,k=0:J("(()=>{const F=LF.get('%s'),S=SIDES['%s'],a=arrows.children.find(a=>a.userData.side==='%s');scene.updateMatrixWorld(true);const p=a.getWorldPosition(new V3());p.addScaledVector(F[S.ax],S.s*%f*T).project(camera);return JSON.stringify([(p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight]);})()"%(id,sd,sd,k))
+    def pull(sd,k,want,paid):
+        a=q();p0=at(sd);p1=at(sd,k);do(['move',*p0],['down'],['move',(p0[0]+p1[0])/2,(p0[1]+p1[1])/2]);ev('STEP(2)');do(['move',*p1]);ev('STEP(2)');do(['up']);ev('STEP(3)');b=q();print('ok' if b[:2]==want and a[2]-b[2]==paid and b[3] else 'BAD','pull',sd,k,b,'stone',a[2]-b[2],flush=True)
+    ev("cam.dist=30;cam.f.copy(LF.get('%s').c);STEP(20);1"%id)
+    pull('px',2,[4,2],40);pull('pz',1,[4,3],40);pull('nx',1,[5,3],30)
+    a=q();p0=at('px');p1=at('px',-3);do(['move',*p0],['down'],['move',(p0[0]+p1[0])/2,(p0[1]+p1[1])/2]);ev('STEP(2)');do(['move',*p1]);ev('STEP(2)');do(['up']);ev('STEP(3)');b=q();print('ok' if b[:2]==[2,3] and b[2]-a[2]>=0 else 'BAD','smaller',b,'stone back',b[2]-a[2],flush=True)
+    do(['key','Control+z']);ev('STEP(3)');print('ok' if q()[:2]==[5,3] else 'BAD','undo',q(),flush=True)
 PT['lots']=lots
 def levels():
     clean();O=J("JSON.stringify(LV_OPTS.map(o=>[o[0],o[1],o[2]]))");ev("1")
