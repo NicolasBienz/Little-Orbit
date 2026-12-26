@@ -8,7 +8,7 @@ while True:
     j=json.loads(ev('JSON.stringify((()=>{const L=Object.values(BRC.on.x.P).sort((a,b)=>b.t/b.T-a.t/a.T)[0];return L?{ks:L.ks,k:L.k,need:L.need-L.n,b:BZP.bk.filter(k=>k===L.k).length,front:BZP.bk[0]}:null})())'))
     if not j:step(8);tl+=.4;continue
     if not j['b']:
-        w=go('bzpSpt("feed").p','zoo',1.2);step(1);s=st();print(s['t'],'store walk',w[1],s.get('sel'),'for',j['ks'],j['k'],'need',j['need']);rc();step(6)
+        w=go('bzpSpt("feed").p','zoo',1.2);step(1);turn(json.loads(ev('JSON.stringify(PA(BZP.crates[2].p))'))[0]);step(2);s=st();print(s['t'],'store walk',w[1],s.get('sel'),'for',j['ks'],j['k'],'need',j['need']);rc();step(6)
         if st().get('bz','').find('Tip')<0:print('no fill scene',st());step(8);continue
         # the pointer to the right crate
         for t in range(12):

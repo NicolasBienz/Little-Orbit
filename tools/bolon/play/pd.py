@@ -58,5 +58,6 @@ def go(jsp,at,r=1.2,secs=40,run=True,n=0):
     for i,q in enumerate(w[:-1]):
         x=walk('bolP("%s",%f,%f).multiplyScalar(R+fp.y)'%(at,q[0],q[1]),.45,8,run);T+=x[1]
     x=walk(jsp,r,8,run);T+=x[1]
-    if n<3 and json.loads(x[0])[1]>r+.3:y=go(jsp,at,r,secs,run,n+1);return y[0],round(T+y[1],1)
+    q=json.loads(x[0] or 'null')if x[0][:1]=='[' else None   # (the target can vanish on the way)
+    if n<3 and q and q[1]>r+.3:y=go(jsp,at,r,secs,run,n+1);return y[0],round(T+y[1],1)
     return x[0],round(T,1)

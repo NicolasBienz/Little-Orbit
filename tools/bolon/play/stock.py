@@ -13,7 +13,10 @@ while True:
     if s.get('vb'):verb();continue
     q=json.loads(ev(Q))
     if q.get('end'):break
-    if not q:idle+=.4;step(8);continue
+    if not q:
+        idle+=.4;step(8)
+        if int(idle/6)!=int((idle-.4)/6):print('  nothing to do, but',ev('JSON.stringify(BRC.marks().map(m=>[m.t,m.a||""]))')[:300])
+        continue
     step(int(TH*20));m='((BRC.marks().find(m=>m.t===%s&&m.a===%s))||{})'%(json.dumps(q['t']),json.dumps(q['a']))
     d,T=go(m+'.p','store',1.2)
     y=ev('JSON.stringify((()=>{const m=%s;return m.p?PA(m.m||m.p):null})())'%m)
