@@ -1,7 +1,7 @@
 /* ---------- on top of furniture ----------
    Beds, tables, chests, sofas and everything else you've placed have the height you see: you can jump onto them, stand and walk on them, and jump over what's low.
    Standing on the floor nothing changes: there the outline of the thing blocks (itemPen, 11). From .19 m above the thing's own floor its real shape counts instead:
-   frnGrid = a grid of 10 cm squares seen from above (bigger ones for very big things), each with 64 slices of 5 cm or more: is there something, and how high exactly does it go in there. One per kind, style and size (hullKey, 11).
+   frnGrid = a grid of 5 cm squares seen from above (never more than 64 x 64: bigger ones for big things), each with 64 slices of 5 cm or more: is there something, and how high exactly does it go in there. One per kind, style and size (hullKey, 11).
    It's measured a little at a time while you're near (frnTick, 2 ms a frame, the nearest first); only what you're about to touch and isn't done yet is finished at once.
    frnPen (fpBlocked, 11): how deep your body, from your feet + .12 to your head, is inside it. frnTop (updateCamera, 05): the highest place under your feet. frnSlip: falling along the side of something you slide off it. frnHop: out of a hollow in the middle of a thing that has no way out.
    Crops, trees and animals (HULL_R) can't be stood on, but you can jump over what's lower than you. Outdoors only on your own planets; the other planets' things stay as they were. The player only: animals and cars ask fpGround, which doesn't know furniture. */
@@ -10,12 +10,12 @@ const _frnA=new V3(),_frnB=new V3(),_frnC=new V3(),_frnM=new THREE.Matrix4(),_fr
 const frnOK=(o,it)=>!(HULL_NO.has(it.type)&&!o.userData.solid||HULL_R[it.type]||STAND[it.type]!=null||o.userData.posts||ITEM_BY[it.type]?.stairs||it.type==='roof'||it.type==='steps'||it.type==='chicken'||it.bp);
 const frnHome=()=>{const h=here();return h==='home'||h==='nhome';};
 /* the meshes that count, with their matrices in the thing's own space, and how far they reach */
-function frnParts(o){const L=[],B=new THREE.Box3(),inv=o.matrixWorld.clone().invert(),ok=m=>{const x=Array.isArray(m)?m[0]:m;return x&&x.visible!==false&&x.colorWrite!==false&&x.blending!==THREE.AdditiveBlending&&!(x.transparent&&x.opacity<.35)&&x.side!==THREE.BackSide&&!(x.isShaderMaterial&&x.uniforms&&x.uniforms.uW);};
+function frnParts(o){const L=[],B=new THREE.Box3(),inv=o.matrixWorld.clone().invert(),ok=m=>{const x=Array.isArray(m)?m[0]:m;return x&&x.visible!==false&&x.colorWrite!==false&&x.blending!==THREE.AdditiveBlending&&!(x.transparent&&x.opacity<.35&&!x.isMeshStandardMaterial/* clear glass is solid, a glow isn't */)&&x.side!==THREE.BackSide&&!(x.isShaderMaterial&&x.uniforms&&x.uniforms.uW);};
   const go=(m,first)=>{if(!first&&!m.visible)return;const g=m.geometry;if(m.isMesh&&g&&g.attributes.position&&!m.userData.ink&&!m.userData.fine&&!m.userData.soft&&ok(m.material)){if(!g.boundingBox)g.computeBoundingBox();
       for(let q=0,N=m.isInstancedMesh?m.count:1;q<N;q++){const M=inv.clone().multiply(m.matrixWorld);if(m.isInstancedMesh){m.getMatrixAt(q,_frnI);M.multiply(_frnI);}L.push([g,M]);B.union(_frnX.copy(g.boundingBox).applyMatrix4(M));}}
     for(const c of m.children)go(c);};go(o,true);return{L,B};}
 function*frnMake(o,key){o.updateMatrixWorld(true);const{L,B}=frnParts(o);if(!L.length||B.isEmpty())return null;const r=Math.min(6.4,Math.max(-B.min.x,B.max.x,-B.min.z,B.max.z)+.11),H=Math.min(12.8,B.max.y+.01);if(r<.2||H<.2)return null;
-  const C=Math.max(.1,r*2/72),n=Math.ceil(r*2/C),S=Math.max(.05,H/64),V=new Uint8Array(n*n*64),lo=new Uint32Array(n*n),hi=new Uint32Array(n*n),s0=C*.45,G={r,n,C,S,V,lo,hi,top:0};let w=0,tot=0;for(const[g]of L)tot+=(g.index?g.index.count:g.attributes.position.count)/3;const st=Math.max(1,Math.floor(tot/150000));
+  const C=Math.max(.05,r*2/64),n=Math.ceil(r*2/C),S=Math.max(.05,H/64),V=new Uint8Array(n*n*64),lo=new Uint32Array(n*n),hi=new Uint32Array(n*n),s0=C*.6,G={r,n,C,S,V,lo,hi,top:0};let w=0,tot=0;for(const[g]of L)tot+=(g.index?g.index.count:g.attributes.position.count)/3;const st=Math.max(1,Math.floor(tot/150000));
   const put=(x,y,z)=>{if(y<.02||y>=H)return;const a=Math.floor((x+r)/C),b=Math.floor((z+r)/C);if(a<0||b<0||a>=n||b>=n)return;const i=b*n+a,f=y/S,s=Math.min(63,Math.floor(f)),v=1+Math.floor(Math.min(.999,f-s)*255);if(s<32)lo[i]|=1<<s;else hi[i]|=1<<s-32;if(v>V[i*64+s])V[i*64+s]=v;if(y>G.top)G.top=y;};
   for(const[g,M]of L){const P=g.attributes.position,X=g.index,T3=Math.floor((X?X.count:P.count)/3);
     for(let i=0;i<T3;i+=st){const v=j=>X?X.getX(i*3+j):i*3+j;let A=_frnA.fromBufferAttribute(P,v(0)).applyMatrix4(M),D=_frnB.fromBufferAttribute(P,v(1)).applyMatrix4(M),E=_frnC.fromBufferAttribute(P,v(2)).applyMatrix4(M);
@@ -27,7 +27,7 @@ function*frnMake(o,key){o.updateMatrixWorld(true);const{L,B}=frnParts(o);if(!L.l
 /* its grid; null: none (then as before), undefined: not measured yet. now: finish it here */
 function frnGrid(o,it,now=true){const U=o.userData,t=performance.now();if(U.frnK!==undefined&&U.frn!==undefined&&t-U.frnT<500&&t>=U.frnT)return U.frn;if(!frnOK(o,it))return null;let k=0;o.traverse(m=>{if(m.isMesh)k+=m.geometry?.attributes?.position?.count||0;});k+='|'+hullKey(o,it);/* the parcel a model comes in has another number of points */U.frnT=t;if(U.frnK===k&&U.frn!==undefined)return U.frn;U.frnK=k;U.frn=undefined;
   if(FRN.M.has(k))return U.frn=FRN.M.get(k);let i=FRN.Q.findIndex(q=>q.k===k);if(i<0){i=FRN.Q.length;FRN.Q.push({k,g:frnMake(o,k)});}if(!now)return;const q=FRN.Q[i];let r;do r=q.g.next();while(!r.done);FRN.Q.splice(i,1);return U.frn=frnKeep(k,r.value);}
-function frnKeep(k,G){if(FRN.M.size>150)for(const x of[...FRN.M.keys()].slice(0,50))FRN.M.delete(x);FRN.M.set(k,G);return G;}
+function frnKeep(k,G){if(FRN.M.size>100)for(const x of[...FRN.M.keys()].slice(0,30))FRN.M.delete(x);FRN.M.set(k,G);return G;}
 /* while you walk about: whatever is within 9 m gets measured, bit by bit */
 function frnTick(){const t=performance.now();if(!FRN.Q.length&&(t-FRN.t>400||t<FRN.t)){FRN.t=t;const P=_frnP.copy(fp.p).multiplyScalar(R+(fp.y||0));let b=null,bd=81;
     const one=(k,it)=>{if(it.bp||ITEM_BY[it.type]?.wall||ITEM_BY[it.type]?.ceil)return;const o=objs.items.get(k);if(!o||!o.parent||o.userData.frn!==undefined&&t-o.userData.frnT<3000/* its model may have come meanwhile */)return;const d=o.position.distanceToSquared(P);if(d<bd&&frnOK(o,it)){bd=d;b=[o,it];}};
@@ -49,7 +49,7 @@ function frnNear(d,y,f){const P=d.clone().multiplyScalar(R+y);const one=(k,it)=>
   if(frnHome()){const O=itemsNear('out',isOut,250);for(let n=0;n<O.k.length;n++){const it=O.r[n];if(!it.lot&&it.p&&it.p[0]*d.x+it.p[1]*d.y+it.p[2]*d.z>.9)one(O.k[n],it);}}}
 /* the top of whatever furniture is under your feet, as high as groundH counts, no higher than y + tol; -1e9: none */
 function frnTop(d,y,tol){FRN.on=false;if(!fp)return-1e9;frnTick();if(fp.sit||fp.hs||CAR.on)return-1e9;let best=-1e9;
-  frnNear(d,y,(o,it,P)=>{o.updateMatrixWorld(true);const G=frnGrid(o,it);if(!G)return;const q=_frnP.copy(P).applyMatrix4(_frnM.copy(o.matrixWorld).invert()),C=G.C,S=G.S,x=q.x+G.r,z=q.z+G.r,e=.04/* the edge carries you a little too */,L=q.y+tol;let t=-1;
+  frnNear(d,y,(o,it,P)=>{o.updateMatrixWorld(true);const G=frnGrid(o,it);if(!G)return;const q=_frnP.copy(P).applyMatrix4(_frnM.copy(o.matrixWorld).invert()),C=G.C,S=G.S,x=q.x+G.r,z=q.z+G.r,e=Math.max(.02,.07-C*.5)/* the edge carries you a little too */,L=q.y+tol;let t=-1;
     for(let b=Math.max(0,Math.floor((z-e)/C));b<=Math.min(G.n-1,Math.floor((z+e)/C));b++)for(let a=Math.max(0,Math.floor((x-e)/C));a<=Math.min(G.n-1,Math.floor((x+e)/C));a++){const n=b*G.n+a;if(!G.lo[n]&&!G.hi[n])continue;for(let u=Math.min(63,Math.floor(L/S));u>=0;u--){if(!(u<32?G.lo[n]>>>u&1:G.hi[n]>>>u-32&1))continue;const h=(u+(G.V[n*64+u]-1)/255)*S;if(h<=L){t=Math.max(t,h);break;}}}
     if(t>.19)best=Math.max(best,y+(t-q.y));});FRN.on=best>-1e8&&y-best<.3;return best;}
 /* falling along something's side: off it */
