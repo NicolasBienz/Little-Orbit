@@ -31,6 +31,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - Windows of houses: 12w43 (bay, French, Georgian, awning, jalousie, gabled lattice, shoji, greenhouse; header = manual). Helpers in `HW_`: `bay` (a glass box after a plan of points), `fly` (a light of it that opens), `roof`/`hood`, `slats` (all slats turn as ONE part), `pot`/`plant`;
   `share` = several lights that move alike are one part, `each` = what stands on a wide window (roofs, domes) comes several times instead of growing. A part's function runs only when it is opened: draw it shut in an inner group.
   `onePaint` gives earth, leaves, flowers and books one material with the colour in the corners: every material is a draw call a window. Asked without a size (thumbnails), `rec.y` is NaN: use `hang(K,r)`.
+  Glass is one material a kind, no light added; `userData.ro` = its renderOrder (with the water, or water behind would be drawn over it). Log walls (12b): the logs over a window end in a squared beam.
 - Windows can be stretched: `state.windows[key]` {type,w,h,x,y} (`winFit`), over neighbouring pieces of a straight wall (`winHoles` = openings in one piece; redraw with `wallRedraw`);
   handles `WSEL`/`winHandles`/`winDrag*` (05).
 - `lotSnap` false/'grid'/'mid' (middle to middle, `snapLotRec`, `lotCentre`). Removing water: `waterAt/openWaterPop/drainWater` (05), tool 'drain' or a click on the water; ₵5k, big lakes ₵20k
