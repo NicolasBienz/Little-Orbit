@@ -25,3 +25,4 @@ After `use.js`: `r.sh file tools/build/open.js`, then `OPT(['cupboard','desk'],{
 Rides at home: `ROFF()` on, off and the ride sold under him; `RSIDE([["bgcarou","swing",70,1.7]])` = him in his seat from the side (degrees, metres). `ZZOUT([["bgcarou",0,2.7],["statue","frog"]])` = the same on open ground, outside a lot (id, style, how far off he stands).
 
 Pulling walls, lots and tiles: after `sh tools/belts/init.sh`, `r.sh file tools/build/pull.js` (every kind of pull, prints what stands where), then `pull2.js` (levels, undo, too little wood or stone, two storeys) and `roofroom.js` (how tall a thing may be under each roof).
+- What a test may call BAD but isn't: things made of parts (tvwall, clockwork doors) when the page has no parts.
