@@ -50,3 +50,13 @@
 
 - 26 Dec, after the storeys, planet guests and phone orders (one run each, evenings.js and away.js): one of each 31,300 an hour, all six workers 35,800; away 9,800 and 15,900. Phone orders come on top, only while he is there and packs them himself.
 - Guns (26 Dec): price = about half of what he has earned by the time he should have it, iron the same way (tools/guns/README.md "Prices"); worth = materials + bench minutes (2 + .45 a rank) × the rank's target, so making and selling guns pays no more than any other work. Test: `LOOPS()` in tools/economy/loops.js: everything made only of things a shop sells must be worth less than it costs.
+- 26 Dec, store, hotel, zoo, park as labels on lots (tools/biz/balance.js, 20 minutes each at rank 1, goal 100 a minute; before that the bare things paid 7,000 an hour with nobody coming). A minute:
+
+  | | he serves himself | with workers | from another planet (BALFAR, 30 minutes) |
+  |---|---|---|---|
+  | store, 2 / 3 / 5 / 10 shelves | 11 / 21 | 5: 55, 10: 88 | 10: 37 |
+  | hotel, 2 bare / 4 good / 8 good rooms | 20 | 84 / 84 (the cap) | 8: 32 |
+  | zoo, penguins / + llamas / 5 habitats | 4 | 2: 14, 5: 72 | 5: 34 |
+  | park, 1 / 2 / 4 rides | 8 / 44 | 4: 65 | 4: 33 |
+
+  The caps follow ecoGoal of his best rank (`BZV.top`). A store's takings are not all profit: the goods are worth about 70 % of them.

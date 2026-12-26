@@ -945,6 +945,45 @@ body.invopen #atxVf,body.seacraft #atxVf,body.invopen #atxEye{opacity:0}
 /* what a thing made of parts costs, on its card in the build menu (13zy-partspay) */
 .ptP{display:inline-flex;align-items:center;gap:2px;margin:1px 5px 0 0;font-size:14px;color:#fff;vertical-align:middle}.ptP:last-child{margin-right:0}.ptP svg,.ptP img{width:21px;height:21px;display:block}.ptP.no{color:#ff9d9d}.ptP.no svg,.ptP.no img{opacity:.62}
 @media (max-height:680px){#beltPan{top:52px;padding:8px 10px}#beltPan header{margin-bottom:2px}#beltPan .bsay{margin-bottom:4px}#pop:has(.bpm){top:56px!important;padding:8px 10px!important;gap:5px!important}#pop:has(.bpm) :is(.bpm,.bpt,.bps){margin-top:3px;margin-bottom:3px}}
+/* ---------- his store, hotel, zoo, park (13n5fb1): marks and books, in the restaurant's clothes ---------- */
+#bizMk{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+#bizMk .mk{position:absolute;left:0;top:0;width:54px;height:60px;transform-origin:50% 100%}
+#bizMk .mk i{position:absolute;left:0;top:0;width:54px;height:54px;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);background:#ffd84a;border:3px solid #14112b;box-sizing:border-box}
+#bizMk .mk b{position:absolute;left:8px;top:8px;width:38px;height:38px;display:block}#bizMk .mk b svg,#bizMk .mk b img{width:100%;height:100%;object-fit:contain;display:block}
+#bizMk .k-pay i,#bizMk .k-key i{background:#8fe08a}#bizMk .k-shelf i{background:#ffb27a}#bizMk .k-bed i{background:#a8d8f0}#bizMk .k-feed i{background:#ff9a5c}#bizMk .k-clean i{background:#e6cfa4}#bizMk .k-ticket i{background:#ffb0d0}
+#bizMk .late i{background:#ff6a5a}#bizMk .to i{background:#fff}#bizMk .run i{background:conic-gradient(from 45deg,#6fd37a var(--p),#fff7e4 0)}
+#bizMk em{position:absolute;font:700 22px/1 Fredoka,system-ui,sans-serif;font-style:normal;color:#ffe27a;-webkit-text-stroke:5px #14112b;paint-order:stroke fill;transform:translate(-50%,0);animation:bzUp 1.25s ease-out both}
+@keyframes bzUp{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}20%{opacity:1;transform:translate(-50%,-6px) scale(1.1)}100%{opacity:0;transform:translate(-50%,-64px)}}
+#bizPan{position:fixed;inset:0;z-index:60;display:grid;grid-template-rows:minmax(0,1fr);place-items:center;padding:16px;box-sizing:border-box;background:rgba(5,4,14,.45);font-family:Fredoka,system-ui,sans-serif;color:#fff}#bizPan[hidden]{display:none}
+#bizPan .rsBox{width:min(980px,100%);max-height:min(680px,100%);display:flex;flex-direction:column;gap:14px;box-sizing:border-box;padding:18px;border-radius:26px;border:3.5px solid #14112b;background:linear-gradient(180deg,var(--c,#2f8f6a),color-mix(in srgb,var(--c,#2f8f6a) 50%,#14112b));box-shadow:0 7px 0 #14112b,0 20px 44px rgba(0,0,0,.45)}
+#bizPan header{display:flex;align-items:center;gap:14px}#bizPan h2{margin:0;font:600 28px/1 Fredoka,system-ui,sans-serif;color:#fff;letter-spacing:0;text-transform:none}
+#bizPan h3{margin:0 0 8px;font:600 18px/1.2 Fredoka,system-ui,sans-serif;color:#fff;letter-spacing:0;text-transform:none}#bizPan section>h3:not(:first-child){margin-top:14px}
+#bizPan button{font:600 17px/1.1 Fredoka,system-ui,sans-serif;color:#14112b;background:#fff;border:3px solid #14112b;border-radius:14px;box-shadow:0 4px 0 #14112b;cursor:pointer;letter-spacing:0;text-transform:none;text-shadow:none;clip-path:none;margin:0;padding:0}
+#bizPan button:hover:not(:disabled){filter:brightness(1.06)}#bizPan button:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #14112b}#bizPan button:focus-visible{outline:3px solid #19f0ff;outline-offset:2px}#bizPan button:disabled{opacity:.4;cursor:default}
+#bizPan .rsX{width:44px;height:44px;font-size:18px}#bizPan .rsO{margin-left:auto;display:flex;align-items:center;gap:10px;height:44px;padding:0 18px;font-size:19px;background:#d9d3df}#bizPan .rsO i{width:14px;height:14px;border-radius:50%;border:2.5px solid #14112b;background:#ff6a5a}#bizPan .rsO:not(:disabled){background:#ffd84a}#bizPan .rsO.on:not(:disabled){background:#a5ec9a}#bizPan .rsO.on i{background:#2fbf4a}
+#bizPan .rsS{display:inline-flex;gap:2px}#bizPan .rsS i{width:26px;height:26px;color:#5c1b2a}#bizPan .rsS i.on{color:#ffd84a}#bizPan .rsS i.half{color:#e0a050}#bizPan .rsS svg{width:100%;height:100%;display:block}
+#bizPan .rsN{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:17px}#bizPan .rsN span{padding:5px 12px;border-radius:12px;border:2.5px solid #14112b;background:#ffd84a;color:#14112b;font-weight:600}
+#bizPan .rsT{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}#bizPan .rsE{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#bizPan .rsT>div,#bizPan .rsE>div{padding:9px 6px 8px;text-align:center;border-radius:14px;border:3px solid #14112b;background:#fff7e4;color:#14112b;min-width:0}#bizPan .rsT b,#bizPan .rsE b{display:block;font-size:21px;line-height:1.1;font-weight:600;white-space:nowrap}#bizPan .rsT small,#bizPan .rsE small{font-size:14px;font-weight:500;color:#5b4a50}
+#bizPan .rsT .net{background:#ffd84a}#bizPan .rsT .bad b{color:#c22b2b}
+#bizPan .rsG{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;min-height:0;flex:1}#bizPan .rsG>section{display:flex;flex-direction:column;min-height:0;min-width:0}
+#bizPan .rsM{overflow:auto;display:grid;align-content:start;gap:8px;padding:10px;border:3px solid #14112b;border-radius:18px;background:rgba(40,6,20,.4);min-height:120px}
+#bizPan .rsD,#bizPan .rsH>div{display:flex;align-items:center;gap:10px;padding:6px 10px 7px 7px;border-radius:14px;border:2.5px solid #14112b;background:#fff7e4;color:#14112b}
+#bizPan .rsP{flex:none;display:flex;align-items:center;gap:7px}#bizPan .rsP button{width:36px;height:36px;font-size:22px;box-shadow:0 3px 0 #14112b}#bizPan .rsP b{min-width:50px;text-align:center}#bizPan .rsH .rsP b{min-width:22px}#bizPan .rsP .hi{color:#b3261e}#bizPan .rsP .lo{color:#1c7a34}
+#bizPan .rsH{display:grid;gap:8px}#bizPan .rsH>div{background:#e6d9d2}#bizPan .rsH>div.on{background:#fff7e4}#bizPan .rsH i{flex:none;width:40px;height:40px}#bizPan .rsH i svg{width:100%;height:100%}
+@media (max-width:760px){#bizPan .rsBox{overflow:auto}#bizPan header{flex-wrap:wrap}#bizPan .rsT{grid-template-columns:repeat(3,minmax(0,1fr))}#bizPan .rsG{grid-template-columns:1fr;flex:none}#bizPan .rsM{max-height:320px}}
+@media (prefers-reduced-motion:reduce){#bizMk em{animation-duration:.01s}}
+#bizPan .rsG>section:last-child{overflow:auto;padding:0 3px 6px 0}#bizPan h3 small{margin-left:10px;font-size:15px;font-weight:500;opacity:.85}
+#bizPan .rsU{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;height:46px;margin-top:10px;padding:0 16px;background:#ffd84a;flex:none}#bizPan .rsU b{font-weight:600}
+#bizPan .rsA{padding:9px 14px;border-radius:14px;border:3px solid #14112b;background:#ffd84a;color:#14112b;font-size:17px;font-weight:600}#bizPan .rsA.ok{background:#a5ec9a}
+/* rooms and their labels (13n5f0) */
+@media (max-height:800px){#bizPan .rsH{gap:5px}#bizPan .rsH>div{min-height:0;height:46px;padding-top:0;padding-bottom:0}#bizPan .rsU{height:40px;margin-top:7px}#bizPan .rsG>section:last-child h3{margin-top:8px;margin-bottom:5px}#bizPan .rsA{padding:5px 12px}}
+#bizPan .rsG>section:last-child>h3:first-child{margin-top:0}
+
+#bizPan .rsM .bzR{display:flex;align-items:center;gap:10px;min-height:46px;padding:4px 12px 4px 8px;border-radius:14px;border:2.5px solid #14112b;background:#fff7e4;color:#14112b;font-size:17px;font-weight:600}#bizPan .bzR.no{background:#cfc3c0}#bizPan .bzR>i{flex:none;width:36px;height:36px;display:grid;place-items:center;font-size:26px;font-style:normal}#bizPan .bzR>i>*{width:100%;height:100%;object-fit:contain;display:block}#bizPan .bzR>span{flex:1;min-width:0}#bizPan .bzR small{display:block;font-size:14px;font-weight:500;color:#5b4a50}#bizPan .bzR>b{white-space:nowrap}#bizPan .bzR .lo{color:#b3261e}#bizPan .bzR .rsS i{width:19px;height:19px}
+/* the four switches in the lot's panel (13n5f0) */
+#rmPan .bzG{display:grid;grid-template-columns:1fr 1fr;gap:7px}#rmPan .bzG button{display:flex;align-items:center;gap:6px;height:42px;padding:0 8px 0 6px;background:#d9d3df;font-size:15px}#rmPan .bzG svg{width:26px;height:26px;flex:none}#rmPan .bzG span{text-align:left;line-height:1}
+#bizPan .rsH>div>span:not(.rsP){flex:1;min-width:0}
 /* the blueprints you keep (10b) */
 #bprints{position:fixed;inset:0;z-index:74;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(5,4,14,.45);font-family:Fredoka,system-ui,sans-serif;color:#fff}#bprints[hidden]{display:none}
 .bprBox{width:min(900px,100%);max-height:min(660px,100%);display:flex;flex-direction:column;box-sizing:border-box;padding:18px;gap:14px;border-radius:26px;border:3.5px solid #14112b;background:linear-gradient(180deg,#2f6fd0,#1b3a86);box-shadow:0 7px 0 #14112b,0 20px 44px rgba(0,0,0,.45)}
