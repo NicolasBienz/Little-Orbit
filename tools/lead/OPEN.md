@@ -41,8 +41,7 @@ Done 26 Dec: restaurant upstairs, guests of the planets, phone orders; Inkwell's
 ## 3. Wishes of mine, not started (only when 1 and 2 are done)
 
 - Wardrobe that opens Customize; record player, radio and music box (items-kitchen2).
-- Car: mirrors show what's behind, wiped area and speedometers agree (items-roofs).
-- The diner's name and sign, guests from every planet, phone orders (items-tools).
+
 - Quests "Spend a skill point" and "Cook a meal" (items-bath).
 - Bolon's hotel and store careers hour by hour; the rest of the mine by hand; a long play as a completionist.
 
