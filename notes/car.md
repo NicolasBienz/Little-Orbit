@@ -15,3 +15,4 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - 13zy-car-build (header = manual): `def.weeds` = flowers and pebbles don't stop it, `def.road` 'over'|'on'|'side' = how a thing takes its place on a painted road (`roadSnap`), `whyNot` = the reason beside the mouse. It sorts before 13zy-car-games, so it marks items in a microtask.
 - 13zy-car-feel: the rubber on top (nods, leans, squashes), only seen, never driven or saved; whoever places the car's model in a new way calls `carFeelOn`.
 - The car's view (the user's rules, 26 Dec): third person only from behind, and turned with the mouse it stays turned, relative to the car; nothing swings it back. V: behind or his own eyes.
+- The way out of the lids: 13zy-car-lids header; `python3 tools/cars/lid.py PORT` tries every key. The corner map sees 48 m to each side while `CAR.on`, else 18 (`mapDrive`, 08).

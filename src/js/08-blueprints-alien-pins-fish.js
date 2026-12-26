@@ -324,9 +324,11 @@ function mapUp(){const me=$('mmArrow'),U=fp.p;let up=fp.f,a=0;if(LOTCAM.on){cons
   if(me&&mapUp.a!==a){mapUp.a=a;me.style.rotate=a?a+'rad':'';}return up;}
 /* the planet's name above a map: this one and the inventory's (12) */
 function mapNameSet(t){let n='';try{n=worldName(here());}catch(e){n=state.name||'';}if(t.textContent!==n){t.textContent=t.title=n;t.style.fontSize=n.length>19?'13px':'';}}
+/* how far the corner map sees to each side: 18 m on foot, 48 m while he drives (the user's wish), gliding from one to the other */
+function mapDrive(){const now=performance.now(),dt=Math.min(.1,(now-(mapDrive.t||now))/1000),to=typeof CAR!=='undefined'&&CAR.on?48:18;mapDrive.t=now;let z=mapDrive.z||to;z+=(to-z)*Math.min(1,dt*3);if(Math.abs(to-z)<.05)z=to;return mapDrive.z=z;}
 function renderMap(){if(!fp||CIN.on||LND.on)return;const el=$('minimap'),r=el.getBoundingClientRect(),bw=4,w=r.width-2*bw,h=r.height-2*bw;if(w<10)return;
   mapNameSet($('mapName'));
-  const sz=mapBig?invMapSize.own&&invMapSize.own()||Math.min(R*1.08,80):Math.min(R*1.08,18);mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();
+  const sz=mapBig?invMapSize.own&&invMapSize.own()||Math.min(R*1.08,80):Math.min(R*1.08,mapDrive());mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();
   mapCam.position.copy(fp.p).multiplyScalar(R+(ATL.on&&ATL.under?Math.min(-2,(fp.y||0)+26):40));mapCam.up.copy(mapUp());mapCam.lookAt(0,0,0);mapCam.updateMatrixWorld();
   /* the map is drawn into its own small picture every 4th frame (it was a second full render of the world every frame) and pasted
      onto the screen in between; it looks 40 m down and a little past the ground, not through the planet to the far side */

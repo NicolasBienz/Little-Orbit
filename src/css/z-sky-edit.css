@@ -1,0 +1,9 @@
+/* a sky bridge's panel (13zy-sky-edit) */
+#skyPan{position:fixed;right:16px;top:84px;z-index:5;width:236px;padding:12px 14px;box-sizing:border-box;font-size:14px}
+#skyPan[hidden],body.fp #skyPan{display:none}
+#skyPan button{min-height:32px;margin:0;padding:0 10px;font-size:14px;line-height:1}
+#skyPan .skT,#skyPan .skN,#skyPan .skR,#skyPan .skB{display:flex;align-items:center;gap:8px}
+#skyPan .skT b{flex:1;font-size:16px}#skyPan .skT span{color:var(--mut)}#skyPan .skT button,#skyPan .skN button,#skyPan .skR button{width:32px;padding:0;text-align:center;font-size:18px;flex:none}
+#skyPan .skN{justify-content:space-between;margin:10px 0 4px}#skyPan .skN b{flex:1;text-align:center}
+#skyPan .skR{margin-top:6px}#skyPan .skR span{flex:1;color:var(--mut)}#skyPan .skR b{width:58px;text-align:center}
+#skyPan p{margin:10px 0 0}#skyPan .skB{flex-wrap:wrap;margin-top:12px}#skyPan .skB button{flex:1 1 auto}

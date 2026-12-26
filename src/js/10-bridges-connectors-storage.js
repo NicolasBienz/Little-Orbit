@@ -9,13 +9,14 @@ const SKY_DECK=std(0x9a6a3c,.85,0),SKY_RAIL=std(0x5a3a22,.8,0);
 /* a door on the planet: p the middle of the way through it on its floor, dir, n straight out of its wall, a along its wall, hw half the width you can walk through */
 function doorInfo(key){const w=state.walls[key],d=state.doors[key];if(!w||!d)return null;const F=LF.get(w.lot);if(!F)return null;const L=LY(w.lot,w.l)+.04,q=doorSpan(w,d),pa=q.def?.pass||[-q.W/2,q.W/2],fl=(!!d.flip)!==(!!d.turn),mid=(pa[0]+pa[1])/2*(fl?-1:1),m=wallP(w,q.c+mid/q.T1);
   const p=lp(F,...m,L),dir=p.clone().normalize(),n=wallNrm(F,w);n.addScaledVector(dir,-n.dot(dir)).normalize();return{p,dir,n,a:new V3().crossVectors(dir,n).normalize(),hw:(pa[1]-pa[0])/2,h:p.length()-R,F,w,def:q.def};}
-function skyPath(ka,kb){const A=doorInfo(ka),B=doorInfo(kb);if(!A||!B||ka===kb)return null;
+function skyPath(ka,kb,m){/* m: its bends (13zy-sky-edit) */const A=doorInfo(ka),B=doorInfo(kb);if(!A||!B||ka===kb)return null;
   const AB=B.p.clone().sub(A.p);if(A.n.dot(AB)<0)A.n.negate();if(B.n.dot(AB)>0)B.n.negate();
   const a0=A.dir.clone().multiplyScalar(R).addScaledVector(A.n,.14),b0=B.dir.clone().multiplyScalar(R).addScaledVector(B.n,.14);a0.setLength(R);b0.setLength(R);
   const span=a0.distanceTo(b0);if(span<.6||a0.angleTo(b0)>1.3)return null;const k=span*.42,a1=a0.clone().addScaledVector(A.n,k),b1=b0.clone().addScaledVector(B.n,k);
-  const N=Math.max(16,Math.ceil(span*3.5)),pts=[],dirs=[],hs=[],ups=[];
-  for(let q=0;q<=N;q++){const t=q/N,u=1-t,c=a0.clone().multiplyScalar(u*u*u).addScaledVector(a1,3*u*u*t).addScaledVector(b1,3*u*t*t).addScaledVector(b0,t*t*t),d=c.normalize();
-    const e=t*t*(3-2*t);let h=A.h+(B.h-A.h)*e;h=Math.max(h,groundH(d)+.12);dirs.push(d);hs.push(h);pts.push(d.clone().multiplyScalar(R+h));
+  const bz=t=>{const u=1-t;return a0.clone().multiplyScalar(u*u*u).addScaledVector(a1,3*u*u*t).addScaledVector(b1,3*u*t*t).addScaledVector(b0,t*t*t).normalize();},bd=m&&m.length?skyBend(m,span):null;let wide=span;if(bd){wide=0;let p=0;for(let q=1;q<=40;q++){const x=bd(q/40)[1];wide+=Math.hypot(span/40,x-p);p=x;}}
+  const N=Math.min(400,Math.max(bd?40:16,Math.ceil(wide*(bd?4.5:3.5)))),pts=[],dirs=[],hs=[],ups=[];
+  for(let q=0;q<=N;q++){const t=q/N,d=bz(t),o=bd&&bd(t);if(o){const g=bz(Math.min(1,t+.004)).sub(bz(Math.max(0,t-.004)));d.addScaledVector(new V3().crossVectors(g,d).normalize(),o[1]/R).normalize();}
+    const e=t*t*(3-2*t);let h=A.h+(B.h-A.h)*e+(o?o[0]:0);h=Math.max(h,groundH(d)+.12);dirs.push(d);hs.push(h);pts.push(d.clone().multiplyScalar(R+h));
     const ends=A.F.c.clone().lerp(B.F.c,e).normalize(),m=Math.sin(Math.PI*t);ups.push(ends.lerp(d,m).normalize());}
   let len=0;for(let q=1;q<=N;q++)len+=pts[q].distanceTo(pts[q-1]);
   /* across the deck: which way its side goes, and how much higher it lies per metre that way (its ends lie flat with their house, so they lean on a small planet) */
@@ -46,18 +47,20 @@ function skyGeo(P,style){const side=P.side,up=P.ups;
   return g;}
 const skyPaths=new Map();
 function rebuildSky(){skyG.clear();skyPaths.clear();if(!state)return;state.bridges=state.bridges||{};
-  for(const[id,b]of Object.entries(state.bridges)){const P=skyPath(b.a,b.b);if(!P)continue;skyPaths.set(id,P);const g=skyGeo(P,b.style);g.traverse(o=>{o.userData.kind='bridges';o.userData.key=id;});skyG.add(g);}}
+  for(const[id,b]of Object.entries(state.bridges)){const P=skyPath(b.a,b.b,b.m);if(!P)continue;skyPaths.set(id,P);const g=skyGeo(P,b.style);g.traverse(o=>{o.userData.kind='bridges';o.userData.key=id;});skyG.add(g);}}
 /* What is solid of a bridge: the deck from above (skySurface), from below with everything that hangs under it, SKY_U (skyHeads, for headLid), the deck beside your body, and its rails from both sides up to SKY_RL (skyPen; skyCross for steps too long to notice them) */
-const SKY_U=.28,SKY_RL=.9;
-function skySurface(d,y,tol){let h=-1e9;for(const P of skyPaths.values()){const q=skyNear(P,d);if(q&&q.lat<=SKY_W/2-.05&&q.out<.2&&q.h<=y+tol&&q.h>h)h=q.h;}return h;}
+const SKY_U=.28,SKY_RL=.72,/* the top of a rail, and how far from the middle it runs: you can stand and walk on it (the user's rule). A jump whose feet come over SKY_RL gets you up */SKY_RT=.95,SKY_RX=SKY_W/2-.055;
+function skyRail(q,y){const on=y!=null&&Math.abs(y-q.h-SKY_RT)<.1;return q.out<.05&&q.lat>SKY_RX-(on?.18:.05)&&q.lat<SKY_RX+.18?q.h+SKY_RT:-1e9;}
+/* how much room he needs over his feet to walk under something: his real height, less when he crouches (13zy-moves; his eyes go down with it) */function bodyH(){return CRH.on?1.1:1.5;}
+function skySurface(d,y,tol){let h=-1e9;for(const P of skyPaths.values()){const q=skyNear(P,d);if(!q)continue;if(q.lat<=SKY_W/2-.05&&q.out<.2&&q.h<=y+tol&&q.h>h)h=q.h;const r=skyRail(q,y);if(r<=y+Math.min(tol,.23)&&r>h)h=r;}return h;}
 function onSkyDeck(d,y){for(const P of skyPaths.values()){const q=skyNear(P,d);if(q&&q.out<=0&&q.lat<=SKY_W/2&&Math.abs(y-q.h)<.6)return true;}return false;}
 function skyHeads(d){const L=[];for(const P of skyPaths.values()){const q=skyNear(P,d);if(q&&q.out<=.25&&q.lat<SKY_W/2+.2)L.push({h:q.h,u:q.h-SKY_U});}return L;}
-function skyPen(d,y){const hw=SKY_W/2,to=hw+.21;for(const P of skyPaths.values()){const q=skyNear(P,d);if(!q||q.out>.01||q.lat>=hw+.2)continue;const u=q.h-SKY_U-y;
-    if(u>=1.7||y>q.h+SKY_RL)continue;/* the deck at your body: out to the side, or to where there's more room under it */if(u>.45)return Math.min(to-q.lat,(1.7-u)*.5+.005);
+function skyPen(d,y){const hw=SKY_W/2,to=hw+.21;for(const P of skyPaths.values()){const q=skyNear(P,d);if(!q||q.out>.01||q.lat>=hw+.2)continue;const u=q.h-SKY_U-y,H=bodyH();
+    if(u>=H||y>q.h+SKY_RL)continue;/* the deck at your body: out to the side, or to where there's more room under it */if(u>.45)return Math.min(to-q.lat,(H-u)*.5+.005);
     /* outside the rail, or with your knees in the deck */if(q.lat>hw-.05||q.h-y>.42)return to-q.lat;const e=hw-.12;if(q.lat>e)return q.lat-e+.01;}return 0;}
 /* does a step from p0 to p1 go through a rail, or right through the deck? */
 function skyCross(p0,p1,y){for(const P of skyPaths.values()){const L=p0.distanceTo(p1)*R,n=Math.max(1,Math.ceil(L/.25));let was=0,q=skyNear(P,p0);if(!q&&!skyNear(P,p1))continue;const in0=n>1&&skyPen(p0,y)>0;
-    for(let i=0;i<=n;i++){const p=i?p0.clone().lerp(p1,i/n).normalize():p0;if(i)q=skyNear(P,p);if(!q||q.out>.05||y>q.h+SKY_RL){was=0;continue;}const u=q.h-SKY_U-y;if(u>.45){was=0;if(i&&n>1&&!in0&&u<1.7&&q.lat<SKY_W/2+.2)return true;continue;}
+    for(let i=0;i<=n;i++){const p=i?p0.clone().lerp(p1,i/n).normalize():p0;if(i)q=skyNear(P,p);if(!q||q.out>.05||y>q.h+SKY_RL){was=0;continue;}const u=q.h-SKY_U-y;if(u>.45){was=0;if(i&&n>1&&!in0&&u<bodyH()&&q.lat<SKY_W/2+.2)return true;continue;}
       const c=q.lat<SKY_W/2-.05?1:2;if(was&&c!==was)return true;was=c;}}return false;}
 /* the lowest thing over your head at d: the underside of a floor, a ceiling, a roof's boards, a connector or a sky bridge, if it's between your feet (y) and `top`; else 1e9 */
 function headLid(d,y,top){let m=1e9;for(const L of[lotSurfaces(d),fillSurfaces(d),skyHeads(d)])for(const sf of L){if(sf.stair)continue;const u=typeof sf==='number'?sf-.06:sf.u??sf.h-.06;if(u>y+.6&&u<top&&u<m)m=u;}return m;}

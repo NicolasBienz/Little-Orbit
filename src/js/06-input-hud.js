@@ -18,6 +18,7 @@ canvas.addEventListener('pointerdown',e=>{
   /* the handles of a selected belt (12zt1e) */if((e.button===0||e.button===2)&&tool==='pick'&&BHN.key){const h=bhnPick(e,e.button===2?q=>q.k!=='+':null),d=h&&bhnStart(h,e,e.button===2?'turn':'move');if(d){closePop();canvas.focus();try{canvas.setPointerCapture(e.pointerId);}catch(x){}pointer={x:e.clientX,y:e.clientY};drag=d;hoverKey='~';return;}}
   /* grabbing a selected sofa's end arrow keeps it selected (its menu closes, its arrows stay) */
   if(e.button===0&&tool==='pick'&&SOFA.sel){aim({x:e.clientX,y:e.clientY});const s=pickSofaArrow();if(s){const k=SOFA.sel;closePop();SOFA.sel=k;sofaShowHandles();canvas.focus();canvas.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY};drag=sofaDragStart(s);if(drag){canvas.style.cursor='grabbing';hoverKey='~';return;}}}
+  /* a sky bridge's bends (13zy-sky-edit) */if(e.button===0&&tool==='pick'&&SKE.id){const d=SKE.down(e);if(d){canvas.focus();try{canvas.setPointerCapture(e.pointerId);}catch(x){}pointer={x:e.clientX,y:e.clientY};drag=d;canvas.style.cursor='grabbing';hoverKey='~';return;}}
   if(e.button===0&&tool==='pick'&&WSEL.key){aim({x:e.clientX,y:e.clientY});const ws=pickWinArrow();if(ws){const k=WSEL.key;closePop();winSelect(k);canvas.focus();canvas.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY};drag=winDragStart(ws);if(drag){canvas.style.cursor='grabbing';hoverKey='~';return;}}}
   const keepW=e.button!==0||e.altKey;closePop(keepW);canvas.focus();try{canvas.setPointerCapture(e.pointerId);}catch(err){}pointer=btHold(e)||{x:e.clientX,y:e.clientY};aim(pointer);
   /* hold the right button on the selected thing and move the mouse: it turns (12w8d) */if(e.button===2&&rotSel&&turnOver(rotSel.key,e)){const t=turnStart(rotSel.key,e);if(t){drag=t;return;}}
@@ -33,7 +34,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(e.button===2||e.button===1||(e.button===0&&e.altKey)){drag={type:'cam',x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,btn:e.button};return;}
   if(e.button!==0)return;
   if(tool==='delete'){const fh=ray.intersectObject(fillG,true)[0];if(fh&&fh.distance<groundT()+2){const id=fh.object.userData.key;begin();changed();state.credits+=Math.floor(fillCost(state.fills[id])/2)+fillPaid(state.fills[id]);delete state.fills[id];rebuild();commit();toast('Connector removed',true);return;}
-    const sh=ray.intersectObject(skyG,true)[0];if(sh&&sh.distance<groundT()+2){const id=sh.object.userData.key,P=skyPaths.get(id);begin();changed();delete state.bridges[id];const back=P?Math.floor(Math.ceil(P.len)*SKY_PRICE/2):0;state.credits+=back;rebuild();commit();toast(`Sky bridge removed · +₵${fmt(back)}`,true);return;}
+    const sh=ray.intersectObject(skyG,true)[0];if(sh&&sh.distance<groundT()+2){const id=sh.object.userData.key,P=skyPaths.get(id);const pdOf=state.bridges[id]?.pd||0;begin();changed();delete state.bridges[id];const back=P?Math.floor(Math.max(pdOf,Math.ceil(P.len))*SKY_PRICE/2):0;state.credits+=back;rebuild();commit();toast(`Sky bridge removed · +₵${fmt(back)}`,true);return;}
     begin();drag={type:'del'};hoverKey='~';updateHover();return;}
   if(tool==='floor'){const fh=ray.intersectObject(fillG,true).find(h=>h.object.userData.tile!=null);if(fh&&fh.distance<groundT()+2){begin();changed();drag={type:'fillpaint'};paintFill(fh.object);return;}}
   if(tool==='drain'){const d=pickSphere();if(!d||!openWaterPop(d,e.clientX,e.clientY))toast('Click a lake or a river');return;}
@@ -107,6 +108,7 @@ canvas.addEventListener('pointermove',e=>{
   if(drag?.type==='path'){pointer={x:e.clientX,y:e.clientY};pathMove(e);return;}
   if(drag?.type==='pipe'){pointer={x:e.clientX,y:e.clientY};aim(pointer);pipeMove();return;}
   if(drag?.type==='sofa'){pointer={x:e.clientX,y:e.clientY};aim(pointer);sofaDragMove(drag);return;}
+  if(drag?.type==='skyedit'){pointer={x:e.clientX,y:e.clientY};aim(pointer);SKE.move(drag);return;}
   if(drag?.type==='winsize'){pointer={x:e.clientX,y:e.clientY};aim(pointer);winDragMove(drag);return;}
   if(drag?.type==='lotmove'){pointer={x:e.clientX,y:e.clientY};aim(pointer);lotMovePreview(drag);return;}
   if(drag?.type==='wallrun'){pointer={x:e.clientX,y:e.clientY};aim(pointer);if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>4)drag.moved=true;drag.e=e;if(drag.moved)showWallRunPlan(drag);return;}
@@ -149,11 +151,12 @@ canvas.addEventListener('pointerup',e=>{
   if(drag?.type==='path'){drag=null;pathUp();return;}
   if(drag?.type==='pipe'){const d=drag;drag=null;pipeUp(d);return;}
   if(drag?.type==='sofa'){const d=drag;drag=null;canvas.style.cursor='';sofaDragEnd(d);return;}
+  if(drag?.type==='skyedit'){const d=drag;drag=null;canvas.style.cursor='';SKE.up(d);return;}
   if(drag?.type==='winsize'){const d=drag;drag=null;canvas.style.cursor='';winDragEnd(d);return;}
   if(drag?.type==='lotmove'){const d=drag;drag=null;canvas.style.cursor='';lotMoveEnd(d);return;}
 
   if(drag?.type==='pan'){const d=drag;drag=null;canvas.style.cursor='';if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5){
-    if(tool==='pick'){aim({x:e.clientX,y:e.clientY});const fh=ray.intersectObject(fillG,true)[0];if(fh&&fh.distance<groundT()+2){const id=fh.object.userData.key;closePop();return openFillPanel(state.fills[id],id);}}
+    if(tool==='pick'){aim({x:e.clientX,y:e.clientY});if(SKE.click())return;const fh=ray.intersectObject(fillG,true)[0];if(fh&&fh.distance<groundT()+2){const id=fh.object.userData.key;closePop();return openFillPanel(state.fills[id],id);}}
   if(tool!=='pick'){if(d.obj?.userData.kind==='lots'){setTool('pick');selectLot(d.obj.userData.key);openPop(d.obj,e.clientX,e.clientY);}else deselectLot();return;}deselectWall();if(sameSel(d.obj)&&!(d.obj.userData.kind==='lots'&&PULL.click())){deselectLot();return;}if(CUZ.on&&(!d.obj||d.obj.userData.kind==='lots')){deselectLot();closePop();return;}if(!d.obj&&!lvl){const w=pickSphere(),o=w&&waterDist(w)<0&&!ray.intersectObjects([groups.lots,groups.floors],true).some(h=>h.distance<groundT())&&openWaterPop(w,e.clientX,e.clientY);if(o){deselectLot();return;}}if((!d.obj||d.obj.userData.kind==='lots')&&PULL.click())return;if(d.obj?.userData.kind==='lots')selectLot(d.obj.userData.key);else deselectLot();if(d.obj){const wr=state.items[d.obj.userData.key];if(wr?.type==='wreck'){if(!wr.land)toast('Your rocket is stuck in the water · build a boat and push it ashore first');else openPop(d.obj,e.clientX,e.clientY);}else openPop(d.obj,e.clientX,e.clientY);}}return;}
   if(drag?.type==='del'){const G=drag.gone,n=G?airFloors(G):0;if(n){houseRedo();commit();toast(`The floor above went too · ${n} tile${n>1?'s':''}`,true);}drag=null;pending=null;hoverKey='~';updateHover();return;}
   if(drag?.type==='cam'){drag=null;pending=null;return;}finishDrag();});

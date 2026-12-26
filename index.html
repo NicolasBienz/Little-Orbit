@@ -1150,6 +1150,8 @@ body.incar #carRaceGo.on{display:flex}
 #lidB{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:30;display:flex;gap:10px}#lidB[hidden]{display:none}
 #lidB button{display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:14px;border:3px solid #15100d;background:#fffaf0;color:#15100d;box-shadow:3px 3px 0 #15100d;font:600 16px Fredoka,system-ui,sans-serif;cursor:pointer}#lidB button:hover{background:#ffe08a}#lidB button:focus-visible{outline:3px solid #2a7de1;outline-offset:2px}
 #lidB kbd{padding:1px 7px;border-radius:5px;background:#15100d;color:#fffaf0;font:800 12px system-ui}
+/* the drift's boost: how far it's loaded, how long it still keeps */
+#carUpHud .db u{display:block;width:64px;height:12px;border:2.5px solid #14112b;border-radius:6px;background:#fff;overflow:hidden;text-decoration:none;box-sizing:border-box}#carUpHud .db i{display:block;height:100%;background:#2f7bea;transform-origin:0 50%;transform:scaleX(0)}#carUpHud .db.full i,#carUpHud .db.go i{background:#f2571e}
 /* ---------- the hotel's and the store's panels during a shift (13n6b..e) ---------- */
 #brcBar .bhT{display:inline-grid;place-items:center;min-width:44px;height:32px;padding:0 9px;box-sizing:border-box;border-radius:10px;border:2.5px solid #14112b;background:#fff7e4;color:#14112b;font-size:18px}#brcBar .bhT.no{background:rgba(20,17,43,.35)}
 #brcBar .bhL{display:flex;gap:6px;flex-wrap:wrap;max-width:330px}#brcBar .bhL i{font-style:normal;font-size:15px;padding:3px 4px 3px 8px;border-radius:9px;background:rgba(20,17,43,.4)}#brcBar .bhL b{margin-left:5px;padding:1px 6px;border-radius:7px;background:#ffd84a;color:#14112b}
@@ -2057,6 +2059,15 @@ body.flying #pwMk,body.title #pwMk,body.intro #pwMk,body.alscene #pwMk{display:n
 .ssnB svg{display:block;width:100%;height:100%;overflow:visible}.ssnB svg.wx{position:absolute;right:-9px;bottom:-9px;width:25px;height:25px}
 #minimap.big .ssnB{width:84px;height:84px;left:-42px;top:-22px}#minimap.big .ssnB svg.wx{width:44px;height:44px;right:-14px;bottom:-12px}
 #invMap{position:relative}#invMap .ssnB{width:54px;height:54px;left:-24px;top:-14px;pointer-events:auto}#invMap .ssnB svg.wx{width:29px;height:29px}
+/* a sky bridge's panel (13zy-sky-edit) */
+#skyPan{position:fixed;right:16px;top:84px;z-index:5;width:236px;padding:12px 14px;box-sizing:border-box;font-size:14px}
+#skyPan[hidden],body.fp #skyPan{display:none}
+#skyPan button{min-height:32px;margin:0;padding:0 10px;font-size:14px;line-height:1}
+#skyPan .skT,#skyPan .skN,#skyPan .skR,#skyPan .skB{display:flex;align-items:center;gap:8px}
+#skyPan .skT b{flex:1;font-size:16px}#skyPan .skT span{color:var(--mut)}#skyPan .skT button,#skyPan .skN button,#skyPan .skR button{width:32px;padding:0;text-align:center;font-size:18px;flex:none}
+#skyPan .skN{justify-content:space-between;margin:10px 0 4px}#skyPan .skN b{flex:1;text-align:center}
+#skyPan .skR{margin-top:6px}#skyPan .skR span{flex:1;color:var(--mut)}#skyPan .skR b{width:58px;text-align:center}
+#skyPan p{margin:10px 0 0}#skyPan .skB{flex-wrap:wrap;margin-top:12px}#skyPan .skB button{flex:1 1 auto}
 /* your planet's card: rename small in its corner, the specialization; the i button; a planet's page; choosing the specialization (13zz99) */
 #bigScr .sw .plI{position:absolute;right:8px;top:8px;width:26px;height:26px;padding:0;margin:0;border-radius:50%;border:2px solid #14112b;background:#7fe9ff;z-index:3;display:grid;place-items:center;box-shadow:0 2px 0 #14112b;cursor:pointer}
 #bigScr .sw .plI svg,.plI svg{width:20px;height:20px;fill:#14112b}#bigScr .sw .plI:hover{background:#d2f8ff}

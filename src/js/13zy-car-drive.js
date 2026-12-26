@@ -65,7 +65,7 @@ const step=(dt,I)=>{const top=carTop(),GR=9.5*CARU.grip,wetD=surfAt()-near(()=>g
  if(!CAR.jt&&I.hb&&I.s&&CAR.v<-2.2&&grip>.7&&!deep)CAR.jt={s:-I.s,a:0,k:Math.max(3,-CAR.v)};if(CAR.jt){const J=CAR.jt,e=1-J.a/2.95;if(e<=0){CAR.jt=null;CAR.v=Math.max(CAR.v,J.k*.85);CAR.u*=.3;}else if(CAR.hit.t<.1||grip<.5||deep||J.a>.6&&sp+Math.abs(CAR.u)<.7){CAR.jt=null;}else{CAR.w=ez(CAR.w,J.s*(1.2+5.2*Math.min(1,e*2.4)),dt*11);J.a+=Math.abs(CAR.w)*dt;}}
  /* turning takes the speed sideways; the tyres bring it back as well as they can */
  const dw=CAR.w*dt,v1=CAR.v*Math.cos(dw)+CAR.u*Math.sin(dw),u1=CAR.u*Math.cos(dw)-CAR.v*Math.sin(dw);CAR.v=v1;CAR.u=u1;const m=mu*dt,du=cl(-CAR.u,-m,m);CAR.u+=du;if(Math.abs(CAR.u)<.002)CAR.u=0;CAR.v+=Math.sign(CAR.v)*Math.abs(du)*(I.hb?.62:.45);CAR.slip=ez(CAR.slip,grip*clamp1(Math.abs(CAR.u)/2.6+(I.hb&&sp>1.5?.5:0)),dt*9);
- if(sp>top*(CARU.push>0?1.5:1.08))CAR.v*=1-dt;
+ if(sp>top*(CARU.push>0||CARU.drift.on>0?1.5:1.08))CAR.v*=1-dt;
  turn(dw);go(CAR.u*dt,CAR.v*dt);
  /* bumps */
  const all=(CAR.rn=(CAR.rn||0)+1)%3===0||Math.abs(CAR.v)<1||CAR.hit.t<.5;/* the end that leads every step, the rest every third */near(()=>{let left=0;for(let it=0;it<3;it++){let b=null,bp=1e-3;for(const q of RING){if(!all&&q[1]*CAR.v<.9)continue;const p=penAt(q[0],q[1]);if(p>bp){bp=p;b=q;}}left=b?bp:0;if(!b)break;bump(b,bp);}CAR.jam=left>.03?(CAR.jam||0)+dt:0;loadBump();});
@@ -132,7 +132,7 @@ const drive=dt=>{const Q=CAR.on;if(!Q)return;if(!state.items[Q.key]||!objs.items
  const s0=fpStep;fpStep=function(dt,fw,st){if(CAR.on)return;return s0(dt,fw,st);};
  const l0=fpLook;fpLook=function(mx,my){if(!CAR.on)return l0(mx,my);const k=.0025*SET.sens/100;CAR.ly-=mx*k;if(fp.tp)CAR.ly=Math.atan2(Math.sin(CAR.ly),Math.cos(CAR.ly));else CAR.ly=cl(CAR.ly,-2.75,2.75);CAR.lp=cl(CAR.lp-my*k,-.95,.8);if(Math.abs(mx)+Math.abs(my)>.5)CAR.lt=0;};}
 /* the wheel, the lights, the horn: H L are keys of the car while he's in it; Space the handbrake */
-const mine={Space:1,KeyH:1,KeyL:1,KeyR:1,KeyC:1,KeyX:1,KeyY:1,ControlLeft:1,ControlRight:1,ShiftLeft:1,ShiftRight:1};
+const mine={Space:1,KeyH:1,KeyL:1,KeyR:1,KeyC:1,KeyX:1,KeyY:1,ControlLeft:1,ControlRight:1,ShiftLeft:1,ShiftRight:1,AltLeft:1/* the drift's boost, 13zy-car-upgrades */};
 addEventListener('keydown',e=>{if(!CAR.on||!fp||!mine[e.code]||mousePanel()||/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||''))return;e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;if(e.code==='KeyX'&&CAR.go)CAR.go();CAR.keys.add(e.code);if(CAR.on.ph!=='drive')return;if(e.code==='KeyL'){CAR.light=(CAR.light+1)%3;try{sfx('click');}catch(x){}}else if(e.code==='KeyH'&&typeof carHorn==='function')carHorn(true);else if(e.code==='KeyR'&&typeof carRadio==='function')carRadio();},true);
 addEventListener('keyup',e=>{if(!CAR.keys.has(e.code))return;CAR.keys.delete(e.code);if(e.code==='KeyH'&&typeof carHorn==='function')carHorn(false);},true);addEventListener('blur',()=>CAR.keys.clear());
 {const f0=fpInteract;fpInteract=function(how){if(fp&&!dlg&&CAR.on){if(how!=='click'&&CAR.on.ph==='drive')carExit();return;}if(fp&&how!=='click'&&!dlg&&!fp.hs&&!NEED.trip&&!VIT.down){const k=carNear();if(k){carEnter(k);return;}}return f0(how);};
@@ -145,8 +145,11 @@ const camera3=dt=>{const o=CAR.on.o,first=!fp.tp,sp=Math.abs(CAR.v);if(!CAR.ck){
  const yaw=CAR.ly;camD=ez(camD,4.7+Math.min(2.4,sp*.17)+(CAR.air>.2?.7:0)+carFeelCam(dt),dt*4);camT.copy(U).multiplyScalar(R+Math.max(CAR.y,-.6)+1.15);
  _b.copy(camF).applyAxisAngle(U,yaw);_c.crossVectors(_b,U).normalize();const el0=cl(-CAR.lp+.27,-.12,1.25),dir=e=>camE.copy(_b0).multiplyScalar(-Math.cos(e)).addScaledVector(U,Math.sin(e));_b0.copy(_b);
  /* never in the ground, a wall or a tower: out along the line as far as it's free; too close to the car's own back, it looks from higher up */
- let L=CAR.cL||0,up=CAR.cU||0;if(!L||(CAR.cn=(CAR.cn||0)+1)%3===0){L=up=0;near(()=>{const it=state.items;state.items={};try{for(let h=0;h<4;h++){const e=Math.min(1.35,el0+h*.33);dir(e);let l=camD;for(let s=2;s<=7;s++){const q=camD*s/7;_a.copy(camT).addScaledVector(camE,q);const r=_a.length();_a.divideScalar(r);if(q>1.1&&fpBlocked(_a,r-R-1.0)>0){l=camD*(s-1)/7-.15;break;}}if(l>L+.4){L=l;up=e-el0;}if(L>3.3)break;}}finally{state.items=it;}});CAR.cL=L;CAR.cU=up;}L=Math.max(1.6,L);
- CAR.ce=ez(CAR.ce||0,up,dt*5);dir(el0+CAR.ce);CAR.cl=L<(CAR.cl??L)?L:ez(CAR.cl??L,L,dt*3);camera.position.copy(camT).addScaledVector(camE,CAR.cl);
+ let L=CAR.cL||0,up=CAR.cU||0;if(!L||(CAR.cn=(CAR.cn||0)+1)%3===0){L=up=0;
+  /* under a roof or an upper floor it stays below it, on the car's own floor (the user's rule): CAR.em = how high it may look from. With something right over the car that goes for the whole way out */
+  near(()=>{let m=1.5;const T=camT.length()-R,h0=headLid(U,CAR.y,CAR.y+14);for(let s=0;s<=7;s+=1){const q=camD*Math.max(.4,s)/7;dir(Math.min(1.35,el0));_a.copy(camT).addScaledVector(camE,q).normalize();const h=s===7&&h0<1e8?Math.min(h0,headLid(_a,CAR.y,CAR.y+14)):headLid(_a,CAR.y,CAR.y+14);if(h<1e8)m=Math.min(m,Math.asin(cl((h-.38-T)/q,-.2,1)));}CAR.eT=m;});
+  near(()=>{const it=state.items;state.items={};try{for(let h=0;h<4;h++){const e=Math.min(1.35,CAR.eT,el0+h*.33);dir(e);let l=camD;for(let s=2;s<=7;s++){const q=camD*s/7;_a.copy(camT).addScaledVector(camE,q);const r=_a.length();_a.divideScalar(r);if(q>1.1&&fpBlocked(_a,r-R-1.0)>0){l=camD*(s-1)/7-.15;break;}}if(l>L+.4){L=l;up=Math.max(0,e-el0);}if(L>3.3)break;}}finally{state.items=it;}});CAR.cL=L;CAR.cU=up;}L=Math.max(1.6,L);
+ CAR.ce=ez(CAR.ce||0,up,dt*5);{const e=CAR.eT??1.5;CAR.em=e<(CAR.em??1.5)?ez(CAR.em??1.5,e,dt*14):ez(CAR.em??1.5,e,dt*2.5);}dir(Math.min(el0+CAR.ce,CAR.em));CAR.cl=L<(CAR.cl??L)?L:ez(CAR.cl??L,L,dt*3);camera.position.copy(camT).addScaledVector(camE,CAR.cl);
  {const r=camera.position.length();_a.copy(camera.position).divideScalar(r);const m=R+Math.max(near(()=>groundH(_a)),-.35)+.4;if(r<m)camera.position.setLength(m);}
  if(CAR.hit.t<.35){const k=(1-CAR.hit.t/.35)*CAR.hit.k*.16;camera.position.addScaledVector(U,Math.sin(CAR.hit.t*70)*k);}
  camera.up.copy(U);camera.lookAt(camT);};

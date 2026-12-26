@@ -5,7 +5,7 @@
    - lamps that are on spread a soft warm light round their room the same way (g), and out through its openings
    - rooms are numbered; a lamp's direct light stays in its own room but for what its doors and windows let through (rows 248..255 of the picture)
    Lamps (LAMP_AUTO) switch themselves on where it's dark and off where it isn't (Settings, `SET.lamp`); E on one switches it by hand until the light there next changes. */
-var ROOM={list:[],cache:new Map(),t:0,dirty:1,ver:0,cur:null,tgt:null,ease:0,sig:'',lampT:0,lamps:new Map(),conn:new Map(),doorSig:''},LAMP_AUTO=new Set(['mlampf','mlampt','mlampa','clight','cspot','lamp','lantern','nlamp','mirled','mirvan']),ROOM_LOSS=.013,ROOM_LOSS_B=.022,ROOM_LAMP=.030;for(const d of ITEMS)if(styLamp(d))LAMP_AUTO.add(d.id);
+var ROOM={list:[],cache:new Map(),t:0,dirty:1,ver:0,cur:null,tgt:null,ease:0,sig:'',lampT:0,lit:1,lamps:new Map(),conn:new Map(),doorSig:''},LAMP_AUTO=new Set(['mlampf','mlampt','mlampa','clight','cspot','lamp','lantern','nlamp','mirled','mirvan']),ROOM_LOSS=.013,ROOM_LOSS_B=.022,ROOM_LAMP=.030;for(const d of ITEMS)if(styLamp(d))LAMP_AUTO.add(d.id);
 {const c0=commit;commit=function(...a){const r=c0.apply(this,a);ROOM.dirty=1;ROOM.ver++;return r;};const r0=rebuild;rebuild=function(...a){const r=r0.apply(this,a);ROOM.dirty=1;ROOM.ver++;try{lampLook();}catch(e){}return r;};}
 /* the eye gets used to it: a room with a window looks much brighter than its share of the daylight */
 const roomDay=v=>v<=0?0:Math.min(1,1.22*Math.pow(v,.42));
@@ -53,10 +53,10 @@ function roomAt(w){for(const G of ROOM.cache.values()){if(!G||!G.cov)continue;co
 var _rmA=new V3();
 var _rmB=new V3();
 /* what you hold in first person has lights of its own: they go down with the room's, but never far (nothing of his is ever too dark, the user's rule) */
-let handK=1;function roomHands(dt){let k=1;if(fp&&!fp.inRocket&&RM.b[0]){const c=roomAt(_rmB.copy(fp.p).multiplyScalar(R+(fp.y||0)+1.2));if(c&&c.id)k=Math.max(.55,Math.min(1,RM.b[2]+(1-RM.b[2])*roomDay(c.v)+.75*(1-Math.exp(-c.G.b[c.n]*1.3))));}if(Math.abs(k-handK)<.004)return;handK+=(k-handK)*Math.min(1,dt*3);for(const l of vmScene.children)if(l.isLight){l.userData.i0??=l.intensity;l.intensity=l.userData.i0*handK;}}
+let handK=1;function roomHands(dt){let k=1,q=1;if(fp&&!fp.inRocket&&RM.b[0]){const c=roomAt(_rmB.copy(fp.p).multiplyScalar(R+(fp.y||0)+1.2));if(c&&c.id){q=Math.min(1,roomDay(c.v)*1.6+1.2*(1-Math.exp(-c.G.b[c.n]*1.3)));k=Math.max(.55,Math.min(1,RM.b[2]+(1-RM.b[2])*roomDay(c.v)+.75*(1-Math.exp(-c.G.b[c.n]*1.3))));}}ROOM.lit+=(q-ROOM.lit)*Math.min(1,dt*2);if(Math.abs(k-handK)<.004)return;handK+=(k-handK)*Math.min(1,dt*3);for(const l of vmScene.children)if(l.isLight){l.userData.i0??=l.intensity;l.intensity=l.userData.i0*handK;}}
 /* ---- the lots near you, worked out one at a time and laid into the picture ---- */
 function roomTick(dt){if(!renderer.capabilities.isWebGL2)return;roomHands(dt);const now=performance.now()/1000,off=!state||!!flight||!!scope||!!(intro&&!fp)||!LF.size||camera.position.length()>R*3+40;if(off){if(RM.b[0]){RM.b[0]=0;ROOM.sig='';ROOM.dirty=1;}lampTick(now);return;}
-  RM.b[2]=fp?(.11+.12*(1-LIT.dayK)):.6;RM.b[1]=fp&&(LOTCAM.on||!renderer.shadowMap.enabled)?1:0;RM.b[3]=1.15;
+  RM.b[2]=fp?(.035+.055*(1-LIT.dayK)):.6;RM.b[1]=fp&&(LOTCAM.on||!renderer.shadowMap.enabled)?1:0;RM.b[3]=1.15;
   if(ROOM.ease>0)roomEase(dt);let ch=false;if(ROOM.job){const t0=performance.now();let r;do r=ROOM.job.next();while(!r.done&&performance.now()-t0<3);if(!r.done)return;ROOM.job=null;ch=true;ROOM.t=0;}
   if(!ch&&now-ROOM.t<.2&&!(ROOM.dirty===1&&now-ROOM.t>.05))return;ROOM.t=now;
   /* an edit, or a door that opened or shut */const ds=[...openDoors].join()+(DOOR_E.size?[...DOOR_E.entries()].map(([k,e])=>e>.55?k:'').join():'');if(ds!==ROOM.doorSig){ROOM.doorSig=ds;ROOM.dirty=Math.max(ROOM.dirty,.5);ROOM.dv=(ROOM.dv||0)+1;}

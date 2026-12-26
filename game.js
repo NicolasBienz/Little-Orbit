@@ -2136,7 +2136,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
       /* up or down in steps of .3 m at most, however fast: your head stops under whatever is over it (headLid, 10), your feet on the first thing below. Near a house you move along its walls, so what's over and under you changes on the way */
       {let f=fl;const n=Math.max(1,Math.min(40,Math.ceil(Math.abs(fp.vy*dt)/.3))),one=fp.vy*dt/n;
         for(let i=0;i<n;i++){let dy=one;if(i)f=Math.max(fpGround(fp.p,fp.y,dy<0?.42:0),frnTop(fp.p,fp.y,dy<0?.42:0));
-          if(fp.vy>0){const u=headLid(fp.p,fp.y,fp.y+1.74+dy);if(u<1e8){fp.y=Math.min(fp.y,Math.max(u-1.73,fp.y-.25));fp.vy=0;dy=0;i=n;}}
+          if(fp.vy>0){const u=headLid(fp.p,fp.y,fp.y+1.74+dy);if(u<1e8){fp.y=Math.min(fp.y,Math.max(u-1.73,fp.y-.25,f));/* never down into what he stands on */fp.vy=0;dy=0;i=n;}}
           const land=fp.y+dy<=f;if(land){dy=f-fp.y;/* up a step: your eyes follow in a moment, not at once */if(dy>.1&&dy<.45)fp.ez=Math.max(-.45,(fp.ez||0)-dy);fp.vy=Math.max(0,fp.vy);}
           if(rode)wrRise(dy);else fpRise(dy);if(fp.y<f)fp.y=f;fl=f;if(land)break;}}fp.gnd=fl;}
     wrView(dt);
@@ -2916,6 +2916,7 @@ canvas.addEventListener('pointerdown',e=>{
   /* the handles of a selected belt (12zt1e) */if((e.button===0||e.button===2)&&tool==='pick'&&BHN.key){const h=bhnPick(e,e.button===2?q=>q.k!=='+':null),d=h&&bhnStart(h,e,e.button===2?'turn':'move');if(d){closePop();canvas.focus();try{canvas.setPointerCapture(e.pointerId);}catch(x){}pointer={x:e.clientX,y:e.clientY};drag=d;hoverKey='~';return;}}
   /* grabbing a selected sofa's end arrow keeps it selected (its menu closes, its arrows stay) */
   if(e.button===0&&tool==='pick'&&SOFA.sel){aim({x:e.clientX,y:e.clientY});const s=pickSofaArrow();if(s){const k=SOFA.sel;closePop();SOFA.sel=k;sofaShowHandles();canvas.focus();canvas.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY};drag=sofaDragStart(s);if(drag){canvas.style.cursor='grabbing';hoverKey='~';return;}}}
+  /* a sky bridge's bends (13zy-sky-edit) */if(e.button===0&&tool==='pick'&&SKE.id){const d=SKE.down(e);if(d){canvas.focus();try{canvas.setPointerCapture(e.pointerId);}catch(x){}pointer={x:e.clientX,y:e.clientY};drag=d;canvas.style.cursor='grabbing';hoverKey='~';return;}}
   if(e.button===0&&tool==='pick'&&WSEL.key){aim({x:e.clientX,y:e.clientY});const ws=pickWinArrow();if(ws){const k=WSEL.key;closePop();winSelect(k);canvas.focus();canvas.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY};drag=winDragStart(ws);if(drag){canvas.style.cursor='grabbing';hoverKey='~';return;}}}
   const keepW=e.button!==0||e.altKey;closePop(keepW);canvas.focus();try{canvas.setPointerCapture(e.pointerId);}catch(err){}pointer=btHold(e)||{x:e.clientX,y:e.clientY};aim(pointer);
   /* hold the right button on the selected thing and move the mouse: it turns (12w8d) */if(e.button===2&&rotSel&&turnOver(rotSel.key,e)){const t=turnStart(rotSel.key,e);if(t){drag=t;return;}}
@@ -2931,7 +2932,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(e.button===2||e.button===1||(e.button===0&&e.altKey)){drag={type:'cam',x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,btn:e.button};return;}
   if(e.button!==0)return;
   if(tool==='delete'){const fh=ray.intersectObject(fillG,true)[0];if(fh&&fh.distance<groundT()+2){const id=fh.object.userData.key;begin();changed();state.credits+=Math.floor(fillCost(state.fills[id])/2)+fillPaid(state.fills[id]);delete state.fills[id];rebuild();commit();toast('Connector removed',true);return;}
-    const sh=ray.intersectObject(skyG,true)[0];if(sh&&sh.distance<groundT()+2){const id=sh.object.userData.key,P=skyPaths.get(id);begin();changed();delete state.bridges[id];const back=P?Math.floor(Math.ceil(P.len)*SKY_PRICE/2):0;state.credits+=back;rebuild();commit();toast(`Sky bridge removed · +₵${fmt(back)}`,true);return;}
+    const sh=ray.intersectObject(skyG,true)[0];if(sh&&sh.distance<groundT()+2){const id=sh.object.userData.key,P=skyPaths.get(id);const pdOf=state.bridges[id]?.pd||0;begin();changed();delete state.bridges[id];const back=P?Math.floor(Math.max(pdOf,Math.ceil(P.len))*SKY_PRICE/2):0;state.credits+=back;rebuild();commit();toast(`Sky bridge removed · +₵${fmt(back)}`,true);return;}
     begin();drag={type:'del'};hoverKey='~';updateHover();return;}
   if(tool==='floor'){const fh=ray.intersectObject(fillG,true).find(h=>h.object.userData.tile!=null);if(fh&&fh.distance<groundT()+2){begin();changed();drag={type:'fillpaint'};paintFill(fh.object);return;}}
   if(tool==='drain'){const d=pickSphere();if(!d||!openWaterPop(d,e.clientX,e.clientY))toast('Click a lake or a river');return;}
@@ -3005,6 +3006,7 @@ canvas.addEventListener('pointermove',e=>{
   if(drag?.type==='path'){pointer={x:e.clientX,y:e.clientY};pathMove(e);return;}
   if(drag?.type==='pipe'){pointer={x:e.clientX,y:e.clientY};aim(pointer);pipeMove();return;}
   if(drag?.type==='sofa'){pointer={x:e.clientX,y:e.clientY};aim(pointer);sofaDragMove(drag);return;}
+  if(drag?.type==='skyedit'){pointer={x:e.clientX,y:e.clientY};aim(pointer);SKE.move(drag);return;}
   if(drag?.type==='winsize'){pointer={x:e.clientX,y:e.clientY};aim(pointer);winDragMove(drag);return;}
   if(drag?.type==='lotmove'){pointer={x:e.clientX,y:e.clientY};aim(pointer);lotMovePreview(drag);return;}
   if(drag?.type==='wallrun'){pointer={x:e.clientX,y:e.clientY};aim(pointer);if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>4)drag.moved=true;drag.e=e;if(drag.moved)showWallRunPlan(drag);return;}
@@ -3047,11 +3049,12 @@ canvas.addEventListener('pointerup',e=>{
   if(drag?.type==='path'){drag=null;pathUp();return;}
   if(drag?.type==='pipe'){const d=drag;drag=null;pipeUp(d);return;}
   if(drag?.type==='sofa'){const d=drag;drag=null;canvas.style.cursor='';sofaDragEnd(d);return;}
+  if(drag?.type==='skyedit'){const d=drag;drag=null;canvas.style.cursor='';SKE.up(d);return;}
   if(drag?.type==='winsize'){const d=drag;drag=null;canvas.style.cursor='';winDragEnd(d);return;}
   if(drag?.type==='lotmove'){const d=drag;drag=null;canvas.style.cursor='';lotMoveEnd(d);return;}
 
   if(drag?.type==='pan'){const d=drag;drag=null;canvas.style.cursor='';if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5){
-    if(tool==='pick'){aim({x:e.clientX,y:e.clientY});const fh=ray.intersectObject(fillG,true)[0];if(fh&&fh.distance<groundT()+2){const id=fh.object.userData.key;closePop();return openFillPanel(state.fills[id],id);}}
+    if(tool==='pick'){aim({x:e.clientX,y:e.clientY});if(SKE.click())return;const fh=ray.intersectObject(fillG,true)[0];if(fh&&fh.distance<groundT()+2){const id=fh.object.userData.key;closePop();return openFillPanel(state.fills[id],id);}}
   if(tool!=='pick'){if(d.obj?.userData.kind==='lots'){setTool('pick');selectLot(d.obj.userData.key);openPop(d.obj,e.clientX,e.clientY);}else deselectLot();return;}deselectWall();if(sameSel(d.obj)&&!(d.obj.userData.kind==='lots'&&PULL.click())){deselectLot();return;}if(CUZ.on&&(!d.obj||d.obj.userData.kind==='lots')){deselectLot();closePop();return;}if(!d.obj&&!lvl){const w=pickSphere(),o=w&&waterDist(w)<0&&!ray.intersectObjects([groups.lots,groups.floors],true).some(h=>h.distance<groundT())&&openWaterPop(w,e.clientX,e.clientY);if(o){deselectLot();return;}}if((!d.obj||d.obj.userData.kind==='lots')&&PULL.click())return;if(d.obj?.userData.kind==='lots')selectLot(d.obj.userData.key);else deselectLot();if(d.obj){const wr=state.items[d.obj.userData.key];if(wr?.type==='wreck'){if(!wr.land)toast('Your rocket is stuck in the water · build a boat and push it ashore first');else openPop(d.obj,e.clientX,e.clientY);}else openPop(d.obj,e.clientX,e.clientY);}}return;}
   if(drag?.type==='del'){const G=drag.gone,n=G?airFloors(G):0;if(n){houseRedo();commit();toast(`The floor above went too · ${n} tile${n>1?'s':''}`,true);}drag=null;pending=null;hoverKey='~';updateHover();return;}
   if(drag?.type==='cam'){drag=null;pending=null;return;}finishDrag();});
@@ -3216,7 +3219,7 @@ const KB_ACTIONS=[
   /* [id, section, name, default codes (the first is the one checks use; the rest are alternates)] */
   ['fwd','walk','Move forward',['KeyW']],['left','walk','Move left',['KeyA']],['back','walk','Move back',['KeyS']],['right','walk','Move right',['KeyD']],
   ['run','walk','Run',['ShiftLeft','ShiftRight']],['jump','walk','Jump · swim up',['Space']],['roll'/* its old name in the saves */,'walk','Dive',['ControlLeft','ControlRight']],
-  ['use','walk','Interact',['Use']],['craft','walk','Crafting',['KeyE']],['dash','walk','Dash',['AltLeft']],['dive','walk','Crouch · dive',['KeyC']],['inv','walk','Inventory',['KeyI']],['diary','walk','Diary',['KeyJ']],
+  ['use','walk','Interact',['Use']],['craft','walk','Crafting',['KeyE']],['dash','walk','Dash',['AltLeft']],['dive','walk','Crouch · slide · dive',['KeyC']],['inv','walk','Inventory',['KeyI']],['diary','walk','Diary',['KeyJ']],
   ['skills','walk','Skill tree',['KeyK']],['map','walk','Big map',['KeyM']],['pins','walk','Map pins',['Tab']],['friends','walk','Friends',['KeyF']],
   ['view','walk','First / third person',['KeyP']],['lotv','walk','Raised view on lots',['KeyL']],['scope','walk','Telescope',['KeyT']],['emote','walk','Emote',['KeyY']],['carry','walk','Pick up · put down a companion',['KeyX']],['stay','walk','Tell a companion to stay',['KeyN']],['crop','walk','Crop: autosell or inventory',['KeyU']],['edit','walk','Planet editor',['KeyB']],
   ['camL','edit','Turn camera left',['KeyQ']],['camR','edit','Turn camera right',['KeyE']],['rot','edit','Turn what you place',['KeyR']],
@@ -4163,9 +4166,11 @@ function mapUp(){const me=$('mmArrow'),U=fp.p;let up=fp.f,a=0;if(LOTCAM.on){cons
   if(me&&mapUp.a!==a){mapUp.a=a;me.style.rotate=a?a+'rad':'';}return up;}
 /* the planet's name above a map: this one and the inventory's (12) */
 function mapNameSet(t){let n='';try{n=worldName(here());}catch(e){n=state.name||'';}if(t.textContent!==n){t.textContent=t.title=n;t.style.fontSize=n.length>19?'13px':'';}}
+/* how far the corner map sees to each side: 18 m on foot, 48 m while he drives (the user's wish), gliding from one to the other */
+function mapDrive(){const now=performance.now(),dt=Math.min(.1,(now-(mapDrive.t||now))/1000),to=typeof CAR!=='undefined'&&CAR.on?48:18;mapDrive.t=now;let z=mapDrive.z||to;z+=(to-z)*Math.min(1,dt*3);if(Math.abs(to-z)<.05)z=to;return mapDrive.z=z;}
 function renderMap(){if(!fp||CIN.on||LND.on)return;const el=$('minimap'),r=el.getBoundingClientRect(),bw=4,w=r.width-2*bw,h=r.height-2*bw;if(w<10)return;
   mapNameSet($('mapName'));
-  const sz=mapBig?invMapSize.own&&invMapSize.own()||Math.min(R*1.08,80):Math.min(R*1.08,18);mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();
+  const sz=mapBig?invMapSize.own&&invMapSize.own()||Math.min(R*1.08,80):Math.min(R*1.08,mapDrive());mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();
   mapCam.position.copy(fp.p).multiplyScalar(R+(ATL.on&&ATL.under?Math.min(-2,(fp.y||0)+26):40));mapCam.up.copy(mapUp());mapCam.lookAt(0,0,0);mapCam.updateMatrixWorld();
   /* the map is drawn into its own small picture every 4th frame (it was a second full render of the world every frame) and pasted
      onto the screen in between; it looks 40 m down and a little past the ground, not through the planet to the far side */
@@ -4615,13 +4620,14 @@ const SKY_DECK=std(0x9a6a3c,.85,0),SKY_RAIL=std(0x5a3a22,.8,0);
 /* a door on the planet: p the middle of the way through it on its floor, dir, n straight out of its wall, a along its wall, hw half the width you can walk through */
 function doorInfo(key){const w=state.walls[key],d=state.doors[key];if(!w||!d)return null;const F=LF.get(w.lot);if(!F)return null;const L=LY(w.lot,w.l)+.04,q=doorSpan(w,d),pa=q.def?.pass||[-q.W/2,q.W/2],fl=(!!d.flip)!==(!!d.turn),mid=(pa[0]+pa[1])/2*(fl?-1:1),m=wallP(w,q.c+mid/q.T1);
   const p=lp(F,...m,L),dir=p.clone().normalize(),n=wallNrm(F,w);n.addScaledVector(dir,-n.dot(dir)).normalize();return{p,dir,n,a:new V3().crossVectors(dir,n).normalize(),hw:(pa[1]-pa[0])/2,h:p.length()-R,F,w,def:q.def};}
-function skyPath(ka,kb){const A=doorInfo(ka),B=doorInfo(kb);if(!A||!B||ka===kb)return null;
+function skyPath(ka,kb,m){/* m: its bends (13zy-sky-edit) */const A=doorInfo(ka),B=doorInfo(kb);if(!A||!B||ka===kb)return null;
   const AB=B.p.clone().sub(A.p);if(A.n.dot(AB)<0)A.n.negate();if(B.n.dot(AB)>0)B.n.negate();
   const a0=A.dir.clone().multiplyScalar(R).addScaledVector(A.n,.14),b0=B.dir.clone().multiplyScalar(R).addScaledVector(B.n,.14);a0.setLength(R);b0.setLength(R);
   const span=a0.distanceTo(b0);if(span<.6||a0.angleTo(b0)>1.3)return null;const k=span*.42,a1=a0.clone().addScaledVector(A.n,k),b1=b0.clone().addScaledVector(B.n,k);
-  const N=Math.max(16,Math.ceil(span*3.5)),pts=[],dirs=[],hs=[],ups=[];
-  for(let q=0;q<=N;q++){const t=q/N,u=1-t,c=a0.clone().multiplyScalar(u*u*u).addScaledVector(a1,3*u*u*t).addScaledVector(b1,3*u*t*t).addScaledVector(b0,t*t*t),d=c.normalize();
-    const e=t*t*(3-2*t);let h=A.h+(B.h-A.h)*e;h=Math.max(h,groundH(d)+.12);dirs.push(d);hs.push(h);pts.push(d.clone().multiplyScalar(R+h));
+  const bz=t=>{const u=1-t;return a0.clone().multiplyScalar(u*u*u).addScaledVector(a1,3*u*u*t).addScaledVector(b1,3*u*t*t).addScaledVector(b0,t*t*t).normalize();},bd=m&&m.length?skyBend(m,span):null;let wide=span;if(bd){wide=0;let p=0;for(let q=1;q<=40;q++){const x=bd(q/40)[1];wide+=Math.hypot(span/40,x-p);p=x;}}
+  const N=Math.min(400,Math.max(bd?40:16,Math.ceil(wide*(bd?4.5:3.5)))),pts=[],dirs=[],hs=[],ups=[];
+  for(let q=0;q<=N;q++){const t=q/N,d=bz(t),o=bd&&bd(t);if(o){const g=bz(Math.min(1,t+.004)).sub(bz(Math.max(0,t-.004)));d.addScaledVector(new V3().crossVectors(g,d).normalize(),o[1]/R).normalize();}
+    const e=t*t*(3-2*t);let h=A.h+(B.h-A.h)*e+(o?o[0]:0);h=Math.max(h,groundH(d)+.12);dirs.push(d);hs.push(h);pts.push(d.clone().multiplyScalar(R+h));
     const ends=A.F.c.clone().lerp(B.F.c,e).normalize(),m=Math.sin(Math.PI*t);ups.push(ends.lerp(d,m).normalize());}
   let len=0;for(let q=1;q<=N;q++)len+=pts[q].distanceTo(pts[q-1]);
   /* across the deck: which way its side goes, and how much higher it lies per metre that way (its ends lie flat with their house, so they lean on a small planet) */
@@ -4652,18 +4658,20 @@ function skyGeo(P,style){const side=P.side,up=P.ups;
   return g;}
 const skyPaths=new Map();
 function rebuildSky(){skyG.clear();skyPaths.clear();if(!state)return;state.bridges=state.bridges||{};
-  for(const[id,b]of Object.entries(state.bridges)){const P=skyPath(b.a,b.b);if(!P)continue;skyPaths.set(id,P);const g=skyGeo(P,b.style);g.traverse(o=>{o.userData.kind='bridges';o.userData.key=id;});skyG.add(g);}}
+  for(const[id,b]of Object.entries(state.bridges)){const P=skyPath(b.a,b.b,b.m);if(!P)continue;skyPaths.set(id,P);const g=skyGeo(P,b.style);g.traverse(o=>{o.userData.kind='bridges';o.userData.key=id;});skyG.add(g);}}
 /* What is solid of a bridge: the deck from above (skySurface), from below with everything that hangs under it, SKY_U (skyHeads, for headLid), the deck beside your body, and its rails from both sides up to SKY_RL (skyPen; skyCross for steps too long to notice them) */
-const SKY_U=.28,SKY_RL=.9;
-function skySurface(d,y,tol){let h=-1e9;for(const P of skyPaths.values()){const q=skyNear(P,d);if(q&&q.lat<=SKY_W/2-.05&&q.out<.2&&q.h<=y+tol&&q.h>h)h=q.h;}return h;}
+const SKY_U=.28,SKY_RL=.72,/* the top of a rail, and how far from the middle it runs: you can stand and walk on it (the user's rule). A jump whose feet come over SKY_RL gets you up */SKY_RT=.95,SKY_RX=SKY_W/2-.055;
+function skyRail(q,y){const on=y!=null&&Math.abs(y-q.h-SKY_RT)<.1;return q.out<.05&&q.lat>SKY_RX-(on?.18:.05)&&q.lat<SKY_RX+.18?q.h+SKY_RT:-1e9;}
+/* how much room he needs over his feet to walk under something: his real height, less when he crouches (13zy-moves; his eyes go down with it) */function bodyH(){return CRH.on?1.1:1.5;}
+function skySurface(d,y,tol){let h=-1e9;for(const P of skyPaths.values()){const q=skyNear(P,d);if(!q)continue;if(q.lat<=SKY_W/2-.05&&q.out<.2&&q.h<=y+tol&&q.h>h)h=q.h;const r=skyRail(q,y);if(r<=y+Math.min(tol,.23)&&r>h)h=r;}return h;}
 function onSkyDeck(d,y){for(const P of skyPaths.values()){const q=skyNear(P,d);if(q&&q.out<=0&&q.lat<=SKY_W/2&&Math.abs(y-q.h)<.6)return true;}return false;}
 function skyHeads(d){const L=[];for(const P of skyPaths.values()){const q=skyNear(P,d);if(q&&q.out<=.25&&q.lat<SKY_W/2+.2)L.push({h:q.h,u:q.h-SKY_U});}return L;}
-function skyPen(d,y){const hw=SKY_W/2,to=hw+.21;for(const P of skyPaths.values()){const q=skyNear(P,d);if(!q||q.out>.01||q.lat>=hw+.2)continue;const u=q.h-SKY_U-y;
-    if(u>=1.7||y>q.h+SKY_RL)continue;/* the deck at your body: out to the side, or to where there's more room under it */if(u>.45)return Math.min(to-q.lat,(1.7-u)*.5+.005);
+function skyPen(d,y){const hw=SKY_W/2,to=hw+.21;for(const P of skyPaths.values()){const q=skyNear(P,d);if(!q||q.out>.01||q.lat>=hw+.2)continue;const u=q.h-SKY_U-y,H=bodyH();
+    if(u>=H||y>q.h+SKY_RL)continue;/* the deck at your body: out to the side, or to where there's more room under it */if(u>.45)return Math.min(to-q.lat,(H-u)*.5+.005);
     /* outside the rail, or with your knees in the deck */if(q.lat>hw-.05||q.h-y>.42)return to-q.lat;const e=hw-.12;if(q.lat>e)return q.lat-e+.01;}return 0;}
 /* does a step from p0 to p1 go through a rail, or right through the deck? */
 function skyCross(p0,p1,y){for(const P of skyPaths.values()){const L=p0.distanceTo(p1)*R,n=Math.max(1,Math.ceil(L/.25));let was=0,q=skyNear(P,p0);if(!q&&!skyNear(P,p1))continue;const in0=n>1&&skyPen(p0,y)>0;
-    for(let i=0;i<=n;i++){const p=i?p0.clone().lerp(p1,i/n).normalize():p0;if(i)q=skyNear(P,p);if(!q||q.out>.05||y>q.h+SKY_RL){was=0;continue;}const u=q.h-SKY_U-y;if(u>.45){was=0;if(i&&n>1&&!in0&&u<1.7&&q.lat<SKY_W/2+.2)return true;continue;}
+    for(let i=0;i<=n;i++){const p=i?p0.clone().lerp(p1,i/n).normalize():p0;if(i)q=skyNear(P,p);if(!q||q.out>.05||y>q.h+SKY_RL){was=0;continue;}const u=q.h-SKY_U-y;if(u>.45){was=0;if(i&&n>1&&!in0&&u<bodyH()&&q.lat<SKY_W/2+.2)return true;continue;}
       const c=q.lat<SKY_W/2-.05?1:2;if(was&&c!==was)return true;was=c;}}return false;}
 /* the lowest thing over your head at d: the underside of a floor, a ceiling, a roof's boards, a connector or a sky bridge, if it's between your feet (y) and `top`; else 1e9 */
 function headLid(d,y,top){let m=1e9;for(const L of[lotSurfaces(d),fillSurfaces(d),skyHeads(d)])for(const sf of L){if(sf.stair)continue;const u=typeof sf==='number'?sf-.06:sf.u??sf.h-.06;if(u>y+.6&&u<top&&u<m)m=u;}return m;}
@@ -24130,7 +24138,7 @@ function lightTick(dt){const P=GFX.P,focus=sun.target.position.clone(),up=focus.
   F.uSunUV.value.set(sp.x*.5+.5,sp.y*.5+.5,vis?1:0);F.uShaftK.value=(theme==='noir'?0:theme==='earth'?.5:.38)*dayK*(inSpace?.3:1);F.uShaftC.value.copy(sun.color).multiplyScalar(.6);
   F.uAOStr.value=theme==='noir'?.5:theme==='earth'?.85:.8;F.uAOR.value=theme==='desert'?1.1:.75;
   /* exposure: ease towards the target */
-  if(LIT.avg){/* the frame is measured before tone mapping, so the reading doesn't depend on the exposure itself */const key=MW.on?.155:ATL.under?.088:(LIT_KEY[theme]||.15)*(MEC.on?(1+.9*(1-LIT.dayK))*(1-.72*(MEC.dim||0)):1);const r=Math.pow(key/Math.max(LIT.avg,1e-4),.5);LIT.expT=B.exp*Math.min(MEC.on?1.35-.15*LIT.dayK:1+.35*LIT.dayK+.15,Math.max(ATL.under?.5:.7,r));}if(SPC.out)LIT.expT+=(B.exp*1.5-LIT.expT)*SPC.out;/* out in space as in the menu's film (13zy-space) */if(IKW.on)LIT.expT=1;/* ink is drawn as it should look (13s) */
+  if(LIT.avg){/* the frame is measured before tone mapping, so the reading doesn't depend on the exposure itself */const key=MW.on?.155:ATL.under?.088:(LIT_KEY[theme]||.15)*(MEC.on?(1+.9*(1-LIT.dayK))*(1-.72*(MEC.dim||0)):1);const r=Math.pow(key/Math.max(LIT.avg,1e-4),.5);LIT.expT=B.exp*Math.min(MEC.on?1.35-.15*LIT.dayK:1+(.35*LIT.dayK+.15)*ROOM.lit/* a dark room isn't brightened again: 13e2 */,Math.max(ATL.under?.5:.7,r));}if(SPC.out)LIT.expT+=(B.exp*1.5-LIT.expT)*SPC.out;/* out in space as in the menu's film (13zy-space) */if(IKW.on)LIT.expT=1;/* ink is drawn as it should look (13s) */
   LIT.exp+=(LIT.expT-LIT.exp)*Math.min(1,dt*1.2);renderer.toneMappingExposure=LIT.exp*Math.max(.5,Math.min(1.6,(SET.bri||100)/100));HERO.value=.62/Math.max(.35,LIT.exp);/* the least light Little ever gets (12s) */}
 /* ---- city towers' shadows: the skyline is drawn as a few huge instanced batches (a sixth of the planet each), far too much
    to draw again into the shadow map every frame. Instead plain boxes the size of each tower near you cast the shadows; they
@@ -24163,7 +24171,7 @@ try{const el=$('sGfx');el.value=GFX.q;el.onchange=e=>{gfxSet(e.target.value);sfx
    - lamps that are on spread a soft warm light round their room the same way (g), and out through its openings
    - rooms are numbered; a lamp's direct light stays in its own room but for what its doors and windows let through (rows 248..255 of the picture)
    Lamps (LAMP_AUTO) switch themselves on where it's dark and off where it isn't (Settings, `SET.lamp`); E on one switches it by hand until the light there next changes. */
-var ROOM={list:[],cache:new Map(),t:0,dirty:1,ver:0,cur:null,tgt:null,ease:0,sig:'',lampT:0,lamps:new Map(),conn:new Map(),doorSig:''},LAMP_AUTO=new Set(['mlampf','mlampt','mlampa','clight','cspot','lamp','lantern','nlamp','mirled','mirvan']),ROOM_LOSS=.013,ROOM_LOSS_B=.022,ROOM_LAMP=.030;for(const d of ITEMS)if(styLamp(d))LAMP_AUTO.add(d.id);
+var ROOM={list:[],cache:new Map(),t:0,dirty:1,ver:0,cur:null,tgt:null,ease:0,sig:'',lampT:0,lit:1,lamps:new Map(),conn:new Map(),doorSig:''},LAMP_AUTO=new Set(['mlampf','mlampt','mlampa','clight','cspot','lamp','lantern','nlamp','mirled','mirvan']),ROOM_LOSS=.013,ROOM_LOSS_B=.022,ROOM_LAMP=.030;for(const d of ITEMS)if(styLamp(d))LAMP_AUTO.add(d.id);
 {const c0=commit;commit=function(...a){const r=c0.apply(this,a);ROOM.dirty=1;ROOM.ver++;return r;};const r0=rebuild;rebuild=function(...a){const r=r0.apply(this,a);ROOM.dirty=1;ROOM.ver++;try{lampLook();}catch(e){}return r;};}
 /* the eye gets used to it: a room with a window looks much brighter than its share of the daylight */
 const roomDay=v=>v<=0?0:Math.min(1,1.22*Math.pow(v,.42));
@@ -24211,10 +24219,10 @@ function roomAt(w){for(const G of ROOM.cache.values()){if(!G||!G.cov)continue;co
 var _rmA=new V3();
 var _rmB=new V3();
 /* what you hold in first person has lights of its own: they go down with the room's, but never far (nothing of his is ever too dark, the user's rule) */
-let handK=1;function roomHands(dt){let k=1;if(fp&&!fp.inRocket&&RM.b[0]){const c=roomAt(_rmB.copy(fp.p).multiplyScalar(R+(fp.y||0)+1.2));if(c&&c.id)k=Math.max(.55,Math.min(1,RM.b[2]+(1-RM.b[2])*roomDay(c.v)+.75*(1-Math.exp(-c.G.b[c.n]*1.3))));}if(Math.abs(k-handK)<.004)return;handK+=(k-handK)*Math.min(1,dt*3);for(const l of vmScene.children)if(l.isLight){l.userData.i0??=l.intensity;l.intensity=l.userData.i0*handK;}}
+let handK=1;function roomHands(dt){let k=1,q=1;if(fp&&!fp.inRocket&&RM.b[0]){const c=roomAt(_rmB.copy(fp.p).multiplyScalar(R+(fp.y||0)+1.2));if(c&&c.id){q=Math.min(1,roomDay(c.v)*1.6+1.2*(1-Math.exp(-c.G.b[c.n]*1.3)));k=Math.max(.55,Math.min(1,RM.b[2]+(1-RM.b[2])*roomDay(c.v)+.75*(1-Math.exp(-c.G.b[c.n]*1.3))));}}ROOM.lit+=(q-ROOM.lit)*Math.min(1,dt*2);if(Math.abs(k-handK)<.004)return;handK+=(k-handK)*Math.min(1,dt*3);for(const l of vmScene.children)if(l.isLight){l.userData.i0??=l.intensity;l.intensity=l.userData.i0*handK;}}
 /* ---- the lots near you, worked out one at a time and laid into the picture ---- */
 function roomTick(dt){if(!renderer.capabilities.isWebGL2)return;roomHands(dt);const now=performance.now()/1000,off=!state||!!flight||!!scope||!!(intro&&!fp)||!LF.size||camera.position.length()>R*3+40;if(off){if(RM.b[0]){RM.b[0]=0;ROOM.sig='';ROOM.dirty=1;}lampTick(now);return;}
-  RM.b[2]=fp?(.11+.12*(1-LIT.dayK)):.6;RM.b[1]=fp&&(LOTCAM.on||!renderer.shadowMap.enabled)?1:0;RM.b[3]=1.15;
+  RM.b[2]=fp?(.035+.055*(1-LIT.dayK)):.6;RM.b[1]=fp&&(LOTCAM.on||!renderer.shadowMap.enabled)?1:0;RM.b[3]=1.15;
   if(ROOM.ease>0)roomEase(dt);let ch=false;if(ROOM.job){const t0=performance.now();let r;do r=ROOM.job.next();while(!r.done&&performance.now()-t0<3);if(!r.done)return;ROOM.job=null;ch=true;ROOM.t=0;}
   if(!ch&&now-ROOM.t<.2&&!(ROOM.dirty===1&&now-ROOM.t>.05))return;ROOM.t=now;
   /* an edit, or a door that opened or shut */const ds=[...openDoors].join()+(DOOR_E.size?[...DOOR_E.entries()].map(([k,e])=>e>.55?k:'').join():'');if(ds!==ROOM.doorSig){ROOM.doorSig=ds;ROOM.dirty=Math.max(ROOM.dirty,.5);ROOM.dv=(ROOM.dv||0)+1;}
@@ -27219,7 +27227,7 @@ function cmpMakeRoom(st,M,c,wild){const S0=state,L0=[...LF],on0=MC.on,V=(...a)=>
     for(const[k,it]of Object.entries(I))if(!it.lot&&it.p&&it.y!=null&&it.y>-3.5){const h=it.y-hOf(dir(it));if(Math.abs(h)<4)over.set(k,h);}
     const rad=l=>Math.hypot(l.w,l.h)*T*.5,inCamp=(F,m)=>{const n=Math.ceil(F.w*T/.8),k=Math.ceil(F.h*T/.8);for(let a=0;a<=n;a++)for(let b=0;b<=k;b++)if(far(lp(F,F.w*a/n,F.h*b/k,0).normalize(),c)<MC_R0+m)return true;return false;};
     /* which lots belong together */const up={},root=k=>up[k]===k?k:up[k]=root(up[k]),wl=k=>st.walls?.[k]?.lot,J=[];for(const id in st.lots)up[id]=id;const join=(a,b)=>{if(up[a]&&up[b])up[root(a)]=root(b);};
-    for(const[id,f]of Object.entries(st.fills||{})){join(f.a?.lot,f.b?.lot);J.push(['fills',id,()=>fillShape(f)?fillCost(f)+fillPaid(f):0]);}for(const[id,b]of Object.entries(st.bridges||{})){join(wl(b.a),wl(b.b));J.push(['bridges',id,()=>{const P=skyPath(b.a,b.b);return P?Math.ceil(P.len)*SKY_PRICE:0;}]);}
+    for(const[id,f]of Object.entries(st.fills||{})){join(f.a?.lot,f.b?.lot);J.push(['fills',id,()=>fillShape(f)?fillCost(f)+fillPaid(f):0]);}for(const[id,b]of Object.entries(st.bridges||{})){join(wl(b.a),wl(b.b));J.push(['bridges',id,()=>{const P=skyPath(b.a,b.b,b.m);return P?Math.max(b.pd||0,Math.ceil(P.len))*SKY_PRICE:0;}]);}
     for(const j of J)try{j.push(j[2]());}catch(e){j.push(0);}
     const G={};for(const id in st.lots)(G[root(id)]=G[root(id)]||[]).push(id);
     /* the nearest place for these lots; dry: they may not lie on water */const place=(ids,dry)=>{const P=ids.map(id=>st.lots[id]),p0=P.reduce((a,l)=>a.add(V(...l.c).normalize()),V()).normalize(),W=st.water;let best=null;for(const id of ids)LF.delete(id);if(!dry)st.water=null;
@@ -71591,7 +71599,7 @@ const step=(dt,I)=>{const top=carTop(),GR=9.5*CARU.grip,wetD=surfAt()-near(()=>g
  if(!CAR.jt&&I.hb&&I.s&&CAR.v<-2.2&&grip>.7&&!deep)CAR.jt={s:-I.s,a:0,k:Math.max(3,-CAR.v)};if(CAR.jt){const J=CAR.jt,e=1-J.a/2.95;if(e<=0){CAR.jt=null;CAR.v=Math.max(CAR.v,J.k*.85);CAR.u*=.3;}else if(CAR.hit.t<.1||grip<.5||deep||J.a>.6&&sp+Math.abs(CAR.u)<.7){CAR.jt=null;}else{CAR.w=ez(CAR.w,J.s*(1.2+5.2*Math.min(1,e*2.4)),dt*11);J.a+=Math.abs(CAR.w)*dt;}}
  /* turning takes the speed sideways; the tyres bring it back as well as they can */
  const dw=CAR.w*dt,v1=CAR.v*Math.cos(dw)+CAR.u*Math.sin(dw),u1=CAR.u*Math.cos(dw)-CAR.v*Math.sin(dw);CAR.v=v1;CAR.u=u1;const m=mu*dt,du=cl(-CAR.u,-m,m);CAR.u+=du;if(Math.abs(CAR.u)<.002)CAR.u=0;CAR.v+=Math.sign(CAR.v)*Math.abs(du)*(I.hb?.62:.45);CAR.slip=ez(CAR.slip,grip*clamp1(Math.abs(CAR.u)/2.6+(I.hb&&sp>1.5?.5:0)),dt*9);
- if(sp>top*(CARU.push>0?1.5:1.08))CAR.v*=1-dt;
+ if(sp>top*(CARU.push>0||CARU.drift.on>0?1.5:1.08))CAR.v*=1-dt;
  turn(dw);go(CAR.u*dt,CAR.v*dt);
  /* bumps */
  const all=(CAR.rn=(CAR.rn||0)+1)%3===0||Math.abs(CAR.v)<1||CAR.hit.t<.5;/* the end that leads every step, the rest every third */near(()=>{let left=0;for(let it=0;it<3;it++){let b=null,bp=1e-3;for(const q of RING){if(!all&&q[1]*CAR.v<.9)continue;const p=penAt(q[0],q[1]);if(p>bp){bp=p;b=q;}}left=b?bp:0;if(!b)break;bump(b,bp);}CAR.jam=left>.03?(CAR.jam||0)+dt:0;loadBump();});
@@ -71658,7 +71666,7 @@ const drive=dt=>{const Q=CAR.on;if(!Q)return;if(!state.items[Q.key]||!objs.items
  const s0=fpStep;fpStep=function(dt,fw,st){if(CAR.on)return;return s0(dt,fw,st);};
  const l0=fpLook;fpLook=function(mx,my){if(!CAR.on)return l0(mx,my);const k=.0025*SET.sens/100;CAR.ly-=mx*k;if(fp.tp)CAR.ly=Math.atan2(Math.sin(CAR.ly),Math.cos(CAR.ly));else CAR.ly=cl(CAR.ly,-2.75,2.75);CAR.lp=cl(CAR.lp-my*k,-.95,.8);if(Math.abs(mx)+Math.abs(my)>.5)CAR.lt=0;};}
 /* the wheel, the lights, the horn: H L are keys of the car while he's in it; Space the handbrake */
-const mine={Space:1,KeyH:1,KeyL:1,KeyR:1,KeyC:1,KeyX:1,KeyY:1,ControlLeft:1,ControlRight:1,ShiftLeft:1,ShiftRight:1};
+const mine={Space:1,KeyH:1,KeyL:1,KeyR:1,KeyC:1,KeyX:1,KeyY:1,ControlLeft:1,ControlRight:1,ShiftLeft:1,ShiftRight:1,AltLeft:1/* the drift's boost, 13zy-car-upgrades */};
 addEventListener('keydown',e=>{if(!CAR.on||!fp||!mine[e.code]||mousePanel()||/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||''))return;e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;if(e.code==='KeyX'&&CAR.go)CAR.go();CAR.keys.add(e.code);if(CAR.on.ph!=='drive')return;if(e.code==='KeyL'){CAR.light=(CAR.light+1)%3;try{sfx('click');}catch(x){}}else if(e.code==='KeyH'&&typeof carHorn==='function')carHorn(true);else if(e.code==='KeyR'&&typeof carRadio==='function')carRadio();},true);
 addEventListener('keyup',e=>{if(!CAR.keys.has(e.code))return;CAR.keys.delete(e.code);if(e.code==='KeyH'&&typeof carHorn==='function')carHorn(false);},true);addEventListener('blur',()=>CAR.keys.clear());
 {const f0=fpInteract;fpInteract=function(how){if(fp&&!dlg&&CAR.on){if(how!=='click'&&CAR.on.ph==='drive')carExit();return;}if(fp&&how!=='click'&&!dlg&&!fp.hs&&!NEED.trip&&!VIT.down){const k=carNear();if(k){carEnter(k);return;}}return f0(how);};
@@ -71671,8 +71679,11 @@ const camera3=dt=>{const o=CAR.on.o,first=!fp.tp,sp=Math.abs(CAR.v);if(!CAR.ck){
  const yaw=CAR.ly;camD=ez(camD,4.7+Math.min(2.4,sp*.17)+(CAR.air>.2?.7:0)+carFeelCam(dt),dt*4);camT.copy(U).multiplyScalar(R+Math.max(CAR.y,-.6)+1.15);
  _b.copy(camF).applyAxisAngle(U,yaw);_c.crossVectors(_b,U).normalize();const el0=cl(-CAR.lp+.27,-.12,1.25),dir=e=>camE.copy(_b0).multiplyScalar(-Math.cos(e)).addScaledVector(U,Math.sin(e));_b0.copy(_b);
  /* never in the ground, a wall or a tower: out along the line as far as it's free; too close to the car's own back, it looks from higher up */
- let L=CAR.cL||0,up=CAR.cU||0;if(!L||(CAR.cn=(CAR.cn||0)+1)%3===0){L=up=0;near(()=>{const it=state.items;state.items={};try{for(let h=0;h<4;h++){const e=Math.min(1.35,el0+h*.33);dir(e);let l=camD;for(let s=2;s<=7;s++){const q=camD*s/7;_a.copy(camT).addScaledVector(camE,q);const r=_a.length();_a.divideScalar(r);if(q>1.1&&fpBlocked(_a,r-R-1.0)>0){l=camD*(s-1)/7-.15;break;}}if(l>L+.4){L=l;up=e-el0;}if(L>3.3)break;}}finally{state.items=it;}});CAR.cL=L;CAR.cU=up;}L=Math.max(1.6,L);
- CAR.ce=ez(CAR.ce||0,up,dt*5);dir(el0+CAR.ce);CAR.cl=L<(CAR.cl??L)?L:ez(CAR.cl??L,L,dt*3);camera.position.copy(camT).addScaledVector(camE,CAR.cl);
+ let L=CAR.cL||0,up=CAR.cU||0;if(!L||(CAR.cn=(CAR.cn||0)+1)%3===0){L=up=0;
+  /* under a roof or an upper floor it stays below it, on the car's own floor (the user's rule): CAR.em = how high it may look from. With something right over the car that goes for the whole way out */
+  near(()=>{let m=1.5;const T=camT.length()-R,h0=headLid(U,CAR.y,CAR.y+14);for(let s=0;s<=7;s+=1){const q=camD*Math.max(.4,s)/7;dir(Math.min(1.35,el0));_a.copy(camT).addScaledVector(camE,q).normalize();const h=s===7&&h0<1e8?Math.min(h0,headLid(_a,CAR.y,CAR.y+14)):headLid(_a,CAR.y,CAR.y+14);if(h<1e8)m=Math.min(m,Math.asin(cl((h-.38-T)/q,-.2,1)));}CAR.eT=m;});
+  near(()=>{const it=state.items;state.items={};try{for(let h=0;h<4;h++){const e=Math.min(1.35,CAR.eT,el0+h*.33);dir(e);let l=camD;for(let s=2;s<=7;s++){const q=camD*s/7;_a.copy(camT).addScaledVector(camE,q);const r=_a.length();_a.divideScalar(r);if(q>1.1&&fpBlocked(_a,r-R-1.0)>0){l=camD*(s-1)/7-.15;break;}}if(l>L+.4){L=l;up=Math.max(0,e-el0);}if(L>3.3)break;}}finally{state.items=it;}});CAR.cL=L;CAR.cU=up;}L=Math.max(1.6,L);
+ CAR.ce=ez(CAR.ce||0,up,dt*5);{const e=CAR.eT??1.5;CAR.em=e<(CAR.em??1.5)?ez(CAR.em??1.5,e,dt*14):ez(CAR.em??1.5,e,dt*2.5);}dir(Math.min(el0+CAR.ce,CAR.em));CAR.cl=L<(CAR.cl??L)?L:ez(CAR.cl??L,L,dt*3);camera.position.copy(camT).addScaledVector(camE,CAR.cl);
  {const r=camera.position.length();_a.copy(camera.position).divideScalar(r);const m=R+Math.max(near(()=>groundH(_a)),-.35)+.4;if(r<m)camera.position.setLength(m);}
  if(CAR.hit.t<.35){const k=(1-CAR.hit.t/.35)*CAR.hit.k*.16;camera.position.addScaledVector(U,Math.sin(CAR.hit.t*70)*k);}
  camera.up.copy(U);camera.lookAt(camT);};
@@ -72128,7 +72139,7 @@ const _t={p:V(),u:V(),f:V(),v:null,pole:V(),w:0};
   if(!CAR.on&&fp&&!fp.hs){const a=carLidAt();if(a){const F=a.w==='hood'&&frOf(state.items[a.key].fid),n=F?F.s.filter(Boolean).length:0;el.innerHTML=a.w==='hood'?`<b>Boot</b> · ${n} of ${FR_BOX.beetle.sl}<div class="keys"><span>${rc}Open</span></div>`:`<b>Engine</b><div class="keys"><span>${rc}Open</span></div>`;el.classList.add('on');return;}}return t0(el);};
  /* the ways out, whatever else listens to these keys */
  const eng=()=>{const H=isLid();return H&&H.w==='lid'&&!dlg&&!mousePanel()?H:null;},out=e=>{const H=eng();if(!H)return false;if(e){e.preventDefault();e.stopImmediatePropagation();}H.quit=1;return true;},rev=H=>{if(H.ph==='open'&&!H.quit){H.rev=1.1;H.was=1;}};
- addEventListener('keydown',e=>{const H=eng();if(!H||e.repeat)return;if(e.code==='Escape'||e.code==='KeyE'||e.code==='Space')out(e);else if(e.code==='KeyR'){e.preventDefault();e.stopImmediatePropagation();rev(H);}},true);
+ keysFirst(e=>{/* before 12q61, which eats every key but Escape in a scene */if(e.type!=='keydown')return;const H=eng();if(!H||e.repeat)return;if(e.code==='Escape'||e.code==='KeyE'||e.code==='Space')out(e);else if(e.code==='KeyR'){e.preventDefault();e.stopImmediatePropagation();rev(H);}});
  addEventListener('pointerdown',e=>{const H=eng();if(!H)return;if(e.target.closest&&e.target.closest('#lidB [data-rev]')){e.preventDefault();e.stopImmediatePropagation();rev(H);}else if(e.button===0||e.button===2)out(e);},true);
  document.addEventListener('pointerlockchange',()=>{/* Escape while the mouse is caught only tells this */if(!document.pointerLockElement&&document.hasFocus())out();});
  let bar=null;const b0=bolTick;bolTick=function(dt){const r=b0(dt),H=eng(),on=!!H&&H.ph!=='out'&&!H.quit;if(on&&!bar){bar=document.createElement('div');bar.id='lidB';bar.innerHTML='<button data-rev="1"><kbd>R</kbd>Rev</button><button data-x="1"><kbd>Esc</kbd>Close</button>';document.body.appendChild(bar);bar.addEventListener('click',e=>{/* by keyboard */if(!e.detail){const H=eng();if(H)e.target.closest('[data-rev]')?rev(H):out();}});}if(bar&&bar.hidden===on)bar.hidden=!on;return r;};
@@ -72670,12 +72681,19 @@ document.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest('#
 /* ================= driving with them ================= */
 const NF={t:0},say=()=>{};let spc=0;
 const LT={};const loop=(n,a,b,g,rate)=>{let q=LT[n];if(g<.004){if(q){const t=actx.currentTime;q.v.gain.setTargetAtTime(0,t,.09);try{q.s.stop(t+.7);}catch(e){}delete LT[n];}return;}const A=audio();if(!A)return;if(!q){const bf=smpLoad(n);if(!bf)return;q=LT[n]={s:A.createBufferSource(),v:A.createGain()};q.s.buffer=bf;q.s.loop=true;q.s.loopStart=a;q.s.loopEnd=Math.min(b,bf.duration-.02);q.v.gain.value=0;q.s.connect(q.v).connect(sfxGain);q.s.start(0,a);}const t=A.currentTime;q.v.gain.setTargetAtTime(g,t,.06);q.s.playbackRate.setTargetAtTime(rate,t,.06);};
+/* the drift's boost (the user's rule, every car has it): NEED seconds of drifting in one go load it; it can be fired (Left Alt) once the drift is over and is gone KEEP seconds after that. t drifted so far, gap how long he hasn't drifted, left what's left of KEEP, on seconds of push left */
+const DB=CARU.drift={NEED:2,KEEP:3,PUSH:1.5,t:0,gap:0,left:0,on:0};
+const driftTick=(dt,I)=>{const alt=CAR.keys.has('AltLeft'),dr=CAR.on4>2&&Math.abs(CAR.u)>1.5&&Math.hypot(CAR.v,CAR.u)>3.5&&CAR.hit.t>.4&&CAR.wet<.2;
+ if(dr){DB.t+=dt;DB.gap=0;if(DB.left>0&&DB.t>.25)DB.left=0;if(DB.t>=DB.NEED&&!DB.rdy){DB.rdy=1;snd('mechanical-latch-light',{rate:1.5,g:.3});}}
+ else if(DB.t){/* a moment with the tail in line is still the same drift */DB.gap+=dt;if(DB.gap>.15){if(DB.rdy)DB.left=DB.KEEP-DB.gap;DB.t=0;DB.rdy=0;}}
+ else if(DB.left>0)DB.left=Math.max(0,DB.left-dt);
+ if(alt&&!DB.dn&&DB.left>0&&!I.stop&&CAR.on.ph==='drive'){DB.left=0;DB.on=DB.PUSH;snd('gd-rocket1',{g:.30,rate:1.05});CAR.vt+=.7;}DB.dn=alt;if(DB.on>0)DB.on=Math.max(0,DB.on-dt);};
 /* before the step: Shift, and Space in the air */
-CARU.keys=(dt,I)=>{const o=CARU.on,sh=CAR.keys.has('ShiftLeft')||CAR.keys.has('ShiftRight');
+CARU.keys=(dt,I)=>{driftTick(dt,I);const o=CARU.on,sh=CAR.keys.has('ShiftLeft')||CAR.keys.has('ShiftRight');
  if(sh&&!NF.dn&&o.nit&&CARU.push<=0&&!I.stop&&CAR.on.ph==='drive'){if(o.nf>0){o.nf--;CARU.push=2.5;saveProfile();snd('gd-rocket1',{g:.34,rate:.8});CAR.vt+=.9;}else snd('mechanical-latch-light',{rate:.8,g:.2});}NF.dn=sh;
  if(CARU.push>0)CARU.push=Math.max(0,CARU.push-dt);const sp=CAR.keys.has('Space')&&!I.stop;if(!sp)CARU.glide=0;else if(o.jet&&!CARU.glide&&CAR.on4===0&&CAR.air>.12&&CAR.wet<.2){CARU.glide=1;snd('gd-rocket2',{g:.2,rate:.7});}
  /* he holds it on till he's down: that's no handbrake */if(CARU.glide)I.hb=0;if(o.bar)plow();};
-CARU.fly=(dt,I,n,deep,top)=>{if(deep){CARU.glide=0;return;}if(CARU.push>0){const m=top*1.45;if(CAR.v<m)CAR.v=Math.min(m,CAR.v+(n?13:7)*dt);}
+CARU.fly=(dt,I,n,deep,top)=>{if(deep){CARU.glide=0;return;}if(CARU.push>0||DB.on>0){const m=top*1.45;if(CAR.v<m)CAR.v=Math.min(m,CAR.v+(n?13:7)*dt);}
  /* lighter: it stays up longer */if(!n&&CARU.on.crb)CAR.vy+=14*FPG.g*.14*dt;
  if(!CARU.glide||n)return;/* the jets carry it: down slowly, level, on ahead, and it steers *//* a third of its weight is left; the speed round the ball has taken off some already */CAR.vy+=(14*FPG.g*.65-Math.min(14*FPG.g*.55,CAR.v*CAR.v/R))*dt;if(CAR.vy<-.9)CAR.vy=ez(CAR.vy,-.9,dt*7);if(CAR.v<top*1.1)CAR.v+=6*dt;CAR.w=ez(CAR.w,I.s*1.5,dt*9);CAR.u=ez(CAR.u,0,dt*3);CAR.vt+=((.05-CAR.th)*22-CAR.vt*6)*dt;CAR.vp+=((-I.s*.16-CAR.ph)*22-CAR.vp*6)*dt;};
 /* the bumpers: what's small enough flies */
@@ -72718,6 +72736,7 @@ const dress=(o,C,s)=>{const U=C.up||(C.up={g:{},s:''}),want=UPG.filter(u=>s&&s[u
  put('eng',()=>{const e=inked('engin');U.engin=e;U.fx=[0,1].map(i=>{const f=fl(0xff7a14,0xffe98a);f.position.set(i?-.19:.19,.263,-2.25);return add(f);});return[add(inked('eng')),add(e)];});
  put('tyr',()=>[0,1,2,3].map(i=>add(inked('tyr'),P['wh'+i])));
  put('nit',()=>{if(!U.fx)U.fx=[0,1].map(i=>{const f=fl(0xff7a14,0xffe98a);f.position.set(i?-.18:.18,.24,-2.03);return add(f);});return U.nit=[add(inked('nit'))];});
+ if(!U.fx)U.fx=[0,1].map(i=>{const f=fl(0xff7a14,0xffe98a);f.position.set(i?-.18:.18,.24,-2.03);return add(f);});
  put('jet',()=>{U.jf=[0,1].map(i=>{const f=fl(0x3a9cff,0xe8f8ff);f.position.set(i?-.67:.67,1.0,-1.80);return add(f);});return[add(inked('jet'))];});
  put('crb',()=>{const L=[],h=P.hood.position;for(const[a,b]of[[.045,.20],[-.20,-.045]]){const m=new THREE.Mesh(patch(a,b,.67,1.55,4,22),carbon());m.receiveShadow=true;m.raycast=()=>{};m.position.set(-h.x,-h.y,-h.z);L.push(add(m,P.hood));}
   const G=new THREE.Group();G.add(inked('crb'));for(let i=0;i<5;i++){const m=new THREE.Mesh(bar1||(bar1=(()=>{const g=new THREE.BoxGeometry(.80,.022,.075,1,1,1),u=g.attributes.uv;for(let j=0;j<u.count;j++)u.setXY(j,u.getX(j)*13,u.getY(j)*1.2);return g;})()),carbon());m.position.set(0,1.525+(i===4?-.015:0),.08-i*.23);m.castShadow=true;m.raycast=()=>{};G.add(m);}L.push(U.rack=add(G));return L;});
@@ -72733,10 +72752,10 @@ const navTick=dt=>{const Q=CAR.on,g=Q&&Q.C.up&&Q.C.up.g.nav&&Q.C.up.g.nav[0];if(
  if((N.t=(N.t||0)-dt)>0||!t)return;N.t=.2;const L=pinList(),k=SHH/SW;let i=0;for(const q of L){if(i>11)break;const d=_a.set(q.p[0],q.p[1],q.p[2]).normalize(),far=d.dot(fp.p)<0;_b.copy(d).multiplyScalar(R).project(mapCam);let x=_b.x,y=_b.y;const c=Math.max(Math.abs(x)/.92,Math.abs(y)/(k*.90));if(far||c>1){x/=c||1;y/=c||1;}
   let p=N.pins[i];if(!p){p=N.pins[i]=new THREE.Group();for(const[r,c]of[[.0088,0x14112b],[.0062,0xffffff]]){const e=new THREE.Mesh(new THREE.CircleGeometry(r,14),new THREE.MeshBasicMaterial({color:c,toneMapped:false}));e.position.z=c?.0006:0;e.raycast=()=>{};e.userData.noShadow=1;p.add(e);}g.add(p);}p.visible=true;p.position.set(x*SW,y*SW,.0135);p.children[1].material.color.set(pinCol(q));i++;}for(;i<N.pins.length;i++)N.pins[i].visible=false;};
 /* ================= every frame ================= */
-let ht=null,hs='',tk=0;const hud=()=>{const o=CARU.on,on=CAR.on&&CAR.on.ph==='drive'&&(o.nit||o.jet),s=on?`${o.nit?o.nf:'-'}${o.jet?1:0}${CARU.push>0?'!':''}${CARU.glide?'*':''}`:'';if(s===hs)return;hs=s;if(!ht){ht=document.createElement('div');ht.id='carUpHud';document.body.appendChild(ht);}ht.classList.toggle('on',!!on);if(on)ht.innerHTML=(o.nit?`<div class="${CARU.push>0?'go':''}"><kbd>Shift</kbd>Nitro<span>${Array.from({length:NIT},(_,i)=>`<em class="${i<o.nf?'f':''}"></em>`).join('')}</span></div>`:'')+(o.jet?`<div class="${CARU.glide?'go':''}"><kbd>${kbName(kbBind('jump'))}</kbd>Jets</div>`:'');};
+let ht=null,hs='',tk=0;const hud=()=>{const o=CARU.on,on=CAR.on&&CAR.on.ph==='drive'&&(o.nit||o.jet||DB.t>.4||DB.left>0||DB.on>0),dk=DB.t>.4||DB.left>0||DB.on>0,s=on?`${dk?(DB.on>0?'!':DB.left>0?'L':'D'+(DB.rdy?1:0)):''}|${o.nit?o.nf:'-'}${o.jet?1:0}${CARU.push>0?'!':''}${CARU.glide?'*':''}`:'';{const b=ht&&ht.querySelector('.db i');if(b)b.style.transform=`scaleX(${(DB.on>0?DB.on/DB.PUSH:DB.left>0?DB.left/DB.KEEP:Math.min(1,DB.t/DB.NEED)).toFixed(3)})`;}if(s===hs)return;hs=s;if(!ht){ht=document.createElement('div');ht.id='carUpHud';document.body.appendChild(ht);}ht.classList.toggle('on',!!on);if(on)ht.innerHTML=(dk?`<div class="db ${DB.left>0||DB.on>0?'go':DB.rdy?'full':''}"><kbd>${kbName(kbBind('dash'))}</kbd>Boost<u><i></i></u></div>`:'')+(o.nit?`<div class="${CARU.push>0?'go':''}"><kbd>Shift</kbd>Nitro<span>${Array.from({length:NIT},(_,i)=>`<em class="${i<o.nf?'f':''}"></em>`).join('')}</span></div>`:'')+(o.jet?`<div class="${CARU.glide?'go':''}"><kbd>${kbName(kbBind('jump'))}</kbd>Jets</div>`:'');};
 const flame=(L,k,t,w,l)=>{if(L)for(let i=0;i<2;i++){const f=L[i];f.visible=k>.03;if(f.visible)f.scale.set(w*(.9+.14*Math.sin(t*61+i*2)),w*(.9+.14*Math.sin(t*47+i)),l*k*(.82+.18*Math.sin(t*73+i*4)+.12*Math.sin(t*31)));}};
 let T0=0,kn=0,kj=0;const tick=dt=>{T0+=dt;if((tk-=dt)<0){tk=.3;fresh();if(fp&&!fp.inRocket)for(const[k,o]of objs.items){const r=state.items[k];if(!r||r.type!=='beetle')continue;const C=o.userData.car;if(!C||!C.real)continue;if(r.cu||C.up){C.recUp=r;dress(o,C,r.bp?null:setOf(r));}}}
- const Q=CAR.on;if(!Q){CARU.push=0;CARU.glide=0;kn=kj=0;}const U=Q&&Q.C.up;kn=ez(kn,Q&&CARU.push>0?1:0,dt*9);kj=ez(kj,Q&&CARU.glide&&CAR.on4===0?1:0,dt*9);if(U){flame(U.fx,kn,T0,CARU.on.eng?.085:.06,.55);flame(U.jf,kj+(CARU.push>0&&CARU.on.jet?.35*kn:0),T0,.082,.42);}else if(tick.u){flame(tick.u.fx,0,0,1,1);flame(tick.u.jf,0,0,1,1);}tick.u=U||null;
+ const Q=CAR.on;if(!Q){CARU.push=0;CARU.glide=0;kn=kj=0;DB.t=DB.left=DB.on=DB.rdy=0;}const U=Q&&Q.C.up;kn=ez(kn,Q&&(CARU.push>0||DB.on>0)?1:0,dt*9);kj=ez(kj,Q&&CARU.glide&&CAR.on4===0?1:0,dt*9);if(U){flame(U.fx,kn,T0,CARU.on.eng?.085:.06,.55);flame(U.jf,kj+(CARU.push>0&&CARU.on.jet?.35*kn:0),T0,.082,.42);}else if(tick.u){flame(tick.u.fx,0,0,1,1);flame(tick.u.jf,0,0,1,1);}tick.u=U||null;
  if(kn>.02||LT['fp-fire'])loop('fp-fire',.5,6,kn>.02?.30*kn:0,1.7);if(kj>.02||LT['gd-fly'])loop('gd-fly',.05,9,kj>.02?.22*kj:0,1);
  if(Q&&kn>.5&&(NF.p=(NF.p||0)-dt)<0){NF.p=.07;lwPuff(_a.set(Math.random()<.5?.19:-.19,.26,-2.7).applyQuaternion(Q.o.quaternion).add(Q.o.position),CAR.api.U,_b.copy(CAR.api.F).multiplyScalar(-3),.10);}
  hud();navTick(dt);};
@@ -74200,8 +74219,9 @@ WPH.tick=tick;/* from 13-loop, also while building */
    · Dash (key 'dash', Left Alt): DSH.go: D metres the way you're walking (standing still: ahead), in the air once a jump and without falling. COST stamina (a swing takes 8); too tired = no dash. Blows miss because you're gone;
      on top of that the frame it starts in takes no damage (DSH.inv, exactly one frame). Third person: he shoots along stretched out, coloured streaks behind him, and skids to a stop on his heels; first person: streaks round the edge, the view leans.
    · Crouch (key 'dive', C): tap = down, tap again = up; held = down while you hold it. Half speed; everything that asks needNotice() spots you from CRH.NOTICE times as far. Running, a jump, a dash, water and seats get him up. In water C dives.
+   · Slide (C while running): SLD: on his back, one leg ahead, V0 m/s and slowing down; faster and longer downhill; you steer it a little with the view; as low as crouching. A jump ends it and keeps some of its speed. At its end he's up again, or crouches while C is held.
    · Emote (Y): EMO_T seconds (05). He sees something: squint, a crouch, then he leaps up with his eyes out on stalks, jaw down, tongue out, legs running in the air; lands, his heart beats out of his chest, it all snaps back and he shakes his head. */
-var DSH={D:4.4,T:.24,TAIL:.24,CD:.3,COST:22,inv:0,air:0,end:0,fo:0,rx:0},CRH={on:false,k:0,NOTICE:.5,SPEED:.5,EYE:.52,ph:0};
+var DSH={D:4.4,T:.24,TAIL:.24,CD:.3,COST:22,inv:0,air:0,end:0,fo:0,rx:0},CRH={on:false,k:0,NOTICE:.5,SPEED:.5,EYE:.52,ph:0},SLD={V0:9.2,VE:2.4,FR:7.6,HILL:15,MAX:13,T:4,COST:10,k:0,p:null,fo:0,end:0};
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),cl=x=>Math.max(0,Math.min(1,x)),ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t);},mix=(a,b,k)=>a+(b-a)*k,PI=Math.PI,X_=V(1,0,0);
 /* ================= the pose layer ================= */
@@ -74268,13 +74288,29 @@ const dashTick=dt=>{const o=RB;if(!fp){if(o)o.visible=false;return;}if(!fp.jy)DS
 {const h0=hurt;hurt=function(d,o){if(DSH.inv&&fp&&!VIT.down&&!(VIT.inv>0)){DSH.inv=0;hpPop('Dodged',true);return false;}return h0(d,o);};}
 /* ================= crouching ================= */
 const canCr=()=>!!fp&&!fp.inRocket&&!fp.dive&&!fp.sit&&!fp.hs&&!fp.board&&!fp.swim&&!fp.wr&&!fp.roll&&!fp.jy&&!flight&&!scope&&!dlg&&!CIN.on&&!NEED.trip&&!VIT.down&&!(MAG.on&&(DRG.on||LXS.fly||MAG.gli))&&!ATL.ride&&!LOTCAM.on;
-const crUp=()=>{CRH.on=false;CRH.hold=0;};
-CRH.tick=dt=>{if(CRH.on&&(!fp||fp.inRocket||fp.swim||fp.sit||fp.board||fp.wr||fp.roll||fp.hs||fp.dive||flight||VIT.down||NEED.trip||fp.emote!=null||fp.vy>1||NEED.ran||BOSS&&BOSS.grab))crUp();
-  CRH.k+=((CRH.on?1:0)-CRH.k)*Math.min(1,dt*13);if(CRH.k<.004)CRH.k=0;const e=CRH.EYE*CRH.k;if(fp)fp.cr=e;};
+const crUp=()=>{if(fp)fp.slide=null;CRH.on=false;CRH.hold=0;CRH.up=0;};
+/* under something low he can't get up: he does once he's out from under it */const lid=()=>{const u=fp&&!flight?headLid(fp.p,fp.y,fp.y+1.75):1e9;return u-(fp?fp.y:0);},crTry=()=>{if(lid()<1.5)CRH.up=1;else crUp();};
+CRH.tick=dt=>{if(CRH.on&&(!fp||fp.inRocket||fp.swim||fp.sit||fp.board||fp.wr||fp.roll||fp.hs||fp.dive||flight||VIT.down||NEED.trip||fp.emote!=null||BOSS&&BOSS.grab))crUp();
+  const L=fp&&!fp.inRocket&&!fp.sit&&!fp.swim?lid():9;if(CRH.on&&!fp.slide&&(CRH.up||fp.vy>1||NEED.ran)&&L>=1.5)crUp();
+  CRH.k+=((CRH.on?1:0)-CRH.k)*Math.min(1,dt*13);if(CRH.k<.004)CRH.k=0;/* his eyes stay under what's over him */CRH.dk=(CRH.dk||0)+(Math.max(0,Math.min(.75,1.72-L))-(CRH.dk||0))*Math.min(1,dt*13);if(CRH.dk<.004)CRH.dk=0;if(fp)fp.cr=Math.max(CRH.EYE*CRH.k,CRH.dk);};
 {const n0=needNotice;needNotice=function(){return n0()*(CRH.on?CRH.NOTICE:1);};const b0=buffMul;buffMul=function(k){return b0(k)*(k==='speed'&&CRH.on?CRH.SPEED:1);};}
 const cpose=(st,dt)=>{const v=(st.speed||0)*3,k=CRH.k,w=cl(v/.9),f=v/1.05;CRH.ph=(CRH.ph+dt*Math.max(f,w>.05?.9:0))%1;const ph=CRH.ph,br=.012*Math.sin(clock.elapsedTime*2.2);
   /* sneaking: each foot is lifted high and set down on its toes */const ft=i=>{const s=i?1:-1,u=(ph+i*.5)%1,sw=u>.5?(u-.5)*2:0,L=.27*w,z=u<=.5?L*(1-4*u):mix(-L,L,ss(0,1,sw)),y=.13*Math.sin(sw*PI)*w;return foot(s*.155,y,z+(i?-.05:.06)*(1-w),u>.5?.55*Math.sin(sw*PI)*w:.10*w,.42,.7);};
   const bob=.02*Math.cos(ph*4*PI)*w;return{k,drop:.235+bob+br,z:-.07,sy:.90,ub:[.62+.03*Math.sin(ph*4*PI)*w,.10*Math.sin(ph*2*PI)*w,0],pit:(st.headPitch||0)+1.15,pi:.70,pid:.28*Math.sin(ph*2*PI)*w,ab:.12,el:1.35,ti:.25,feet:[ft(0),ft(1)],fk:k};};
+/* ================= the slide ================= */
+SLD.go=()=>{if(!canCr()||fp.dash||!(NEED.run||NEED.ran)||performance.now()-SLD.end<250)return false;const up=fp.p,fw=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=V().crossVectors(fw,up).normalize(),K=(...c)=>c.some(q=>keys.has(q))?1:0;let f=K('KeyW','ArrowUp')-K('KeyS','ArrowDown'),s=K('KeyD','ArrowRight')-K('KeyA','ArrowLeft');if(f<=0&&!s)return false;const l=Math.hypot(f,s);
+  staUse(SLD.COST);fp.slide={t:0,v:SLD.V0,a0:Math.atan2(s/l,f/l),dir:fw.multiplyScalar(f/l).addScaledVector(rt,s/l).normalize(),y:fp.y,d:0,side:s<0?-1:1};CRH.on=true;CRH.up=0;CRH.hold=0;fp.flipT=null;
+  try{sample('foley-fabric-slide',{g:.75,rate:.8});sample('foley-paper-slide',{g:.35,rate:.55});noise(.55,620,.6,.10,'bandpass');}catch(e){}return true;};
+const slOver=(D,keep)=>{fp.slide=null;SLD.end=performance.now();if(keep){fp.kick=D.dir.clone().multiplyScalar(Math.min(6,D.v*.6));crUp();}else if(!keys.has('KeyC'))crTry();else CRH.hold=performance.now()-400;};
+const slTick=dt=>{const D=fp&&fp.slide;if(!D)return;if(!canCr()&&!fp.jy||!CRH.on||VIT.down){fp.slide=null;return;}if(fp.vy>1)return slOver(D,1);D.t+=dt;
+  /* the view steers it */const f=fp.f.clone().applyAxisAngle(fp.p,-D.a0);D.dir.addScaledVector(f,Math.min(1,dt*1.6)).addScaledVector(fp.p,-D.dir.dot(fp.p)).normalize();let L=D.v*dt,go=0;const y0=fp.y;
+  while(L>1e-4){const s=Math.min(.16,L);L-=s;D.dir.addScaledVector(fp.p,-D.dir.dot(fp.p)).normalize();const p=fp.p.clone();fpNudge(D.dir.clone().multiplyScalar(s));const m=p.distanceTo(fp.p)*R;go+=m;if(!fp.jy){const g=fpGround(fp.p,fp.y,.42);if(g>fp.y||fp.y-g<.3)fp.y=g;}if(m<s*.3){D.v*=.35;break;}}
+  const sl=go>.01?Math.max(-1,Math.min(1,(fp.y-y0)/go)):0;D.v=Math.min(SLD.MAX,D.v-(SLD.FR+SLD.HILL*sl)*dt);D.d+=go;if(D.d>.55&&!fp.jy){D.d=0;const g=fp.p.clone().multiplyScalar(R+fp.y+.05).addScaledVector(D.dir,.25);for(let i=0;i<2;i++)lwPuff(g.clone().add(V().randomDirection().multiplyScalar(.14)),fp.p,D.dir.clone().negate(),.07+.04*Math.random());}
+  if(D.v<SLD.VE||D.t>SLD.T)slOver(D);};
+{const s0=fpStep;fpStep=function(...a){if(fp&&fp.slide)return;return s0(...a);};}
+/* a: which way he goes, seen from where he looks */
+const spose=(k,a,t,v)=>{const sh=.012*Math.sin(t*46)*cl(v/9),lx=-Math.sin(a),lz=Math.cos(a),ax=V(lz,0,-lx).normalize(),L=(x,y,z,th,tw,kx)=>foot(x*lz+z*lx,y,z*lz-x*lx,th,tw,kx);
+  return{k,drop:.30+sh,x:-.14*lx,z:-.14*lz,ax,an:-.92+.05*Math.sin(t*9),sy:1.04,ub:[.42,0,.10],pit:.62,yaw:0,pi:-.55,pid:.75,ab:.42,el:.35,ti:.1,feet:[L(.12,.10+sh,.66,-.95,.2,.1),L(-.13,.03,.30,-.25,.5,.9)],fk:k};};
 /* ================= the emote ================= */
 const INK_=new THREE.MeshBasicMaterial({color:0x0b090c,side:THREE.BackSide}),mk=(g,m,o=.012)=>{const a=new THREE.Mesh(g,m);if(o){const b=new THREE.Mesh(g,INK_);b.userData.hull=o;a.add(b);}return a;};
 const hull=a=>{const b=a.children[0],o=b.userData.hull;b.scale.set(1+o/a.scale.x,1+o/a.scale.y,1+o/a.scale.z);};
@@ -74310,17 +74346,18 @@ window.emoteGo=()=>{if(!fp||fp.emote!=null||fp.dash||CIN.on)return;crUp();fp.emo
 /* ================= into his body, and every frame ================= */
 {const z0=zenSt;zenSt=function(st){const r=z0(st);if(!fp||r.zen||r.dv||r.wr||r.lie||r.bath||r.trip!=null)return r;const D=fp.dash;
   if(D){r.mv=dpose(cl(D.t/DSH.T),cl((D.t-DSH.T)/DSH.TAIL),D.lx,D.lz);r.speed=0;r.run=0;r.air=false;r.flip=null;}
+  else if(SLD.k>.01&&!r.sit&&!r.swim&&SLD.p){r.mv=spose(SLD.k,SLD.p.a0,SLD.p.t,SLD.p.v);r.speed=0;r.run=0;r.air=false;r.flip=null;}
   else if(fp.emote!=null&&!r.sit&&!r.swim&&!r.board){r.mv=epose(fp.emote);r.speed=0;r.run=0;r.air=false;r.held=null;r.gun=null;}
   else if(CRH.k>0&&!r.sit&&!r.swim&&!r.air&&r.roll==null){r.mv=cpose(r,Math.min(.05,clock._mv||.016));r.run=0;}return r;};}
-{const u0=updateCamera;updateCamera=function(dt){const d=Math.min(dt,.05);clock._mv=dt;safe(dashTick,d);safe(CRH.tick,d);const D=fp&&fp.dash,tp=!!fp&&fp.tp;if(DSH.fo){camera.fov-=DSH.fo;DSH.fo=0;camera.updateProjectionMatrix();}const r=u0(dt);
+{const u0=updateCamera;updateCamera=function(dt){const d=Math.min(dt,.05);clock._mv=dt;safe(dashTick,d);safe(slTick,d);if(fp&&fp.slide)SLD.p=fp.slide;SLD.k+=((fp&&fp.slide?1:0)-SLD.k)*Math.min(1,d*(fp&&fp.slide?16:11));if(SLD.k<.01)SLD.k=0;safe(CRH.tick,d);const D=fp&&fp.dash,tp=!!fp&&fp.tp;if(DSH.fo){camera.fov-=DSH.fo;DSH.fo=0;camera.updateProjectionMatrix();}const r=u0(dt);if(SLD.fo){camera.fov-=SLD.fo;SLD.fo=0;}{const w=SLD.p?SLD.k*cl(SLD.p.v/9):0;if(w>0){SLD.fo=(tp?4:9)*w;camera.fov+=SLD.fo;if(!tp)camera.rotateZ(.045*w*SLD.p.side);}if(w>0||SLD.was)camera.updateProjectionMatrix();SLD.was=w>0;}
   if(D){const e=ss(0,.05,D.t)*(1-ss(DSH.T*.5,DSH.T+DSH.TAIL,D.t));DSH.fo=(tp?7:15)*e*(D.lz<-.3?-.5:1);camera.fov+=DSH.fo;camera.updateProjectionMatrix();if(!tp){camera.rotateZ(D.lx*.09*e);camera.rotateX(-.05*e*D.lz);}}
   const f=!tp&&D?1-ss(DSH.T*.6,DSH.T+DSH.TAIL,D.t):0;if(f>0||FX&&FX._on){const el=fxEl();el._on=f>0;el.style.display=f>0?'block':'none';el.style.opacity=f*.8;el.style.transform=`scale(${1.35-.3*f})`;}return r;};}
 /* ================= the keys ================= */
 addEventListener('keydown',e=>{const t=e.target;if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable="true"]'))return;const alt=e.code==='AltLeft'||e.raw==='AltLeft'||e.raw==='AltRight';
   if(alt)e.preventDefault();else if(e.altKey&&fp&&!e.ctrlKey&&/^(Key|Arrow|Space|Digit)/.test(e.code))e.preventDefault();/* Alt + D or an arrow is the browser's otherwise */
   if(!fp||e.repeat||e.ctrlKey&&e.code!=='AltLeft'||e.metaKey)return;if(e.code==='AltLeft'){DSH.go();return;}
-  if(e.code==='KeyC'){if(CRH.on){crUp();return;}if(!canCr()||mousePanel()||!$('inv').hidden||!$('menuWrap').hidden||!$('pins').hidden||!$('diary').hidden)return;CRH.on=true;CRH.hold=performance.now();try{sample('foley-fabric-slide',{g:.3,rate:1.2,dur:.2});}catch(x){}}});
-addEventListener('keyup',e=>{if(e.code==='AltLeft'||e.raw==='AltLeft')e.preventDefault();if(e.code==='KeyC'&&CRH.on&&CRH.hold&&performance.now()-CRH.hold>380)crUp();if(e.code==='KeyC')CRH.hold=0;});
+  if(e.code==='KeyC'){if(fp.slide)return;if(CRH.on){crTry();return;}if(!canCr()||mousePanel()||!$('inv').hidden||!$('menuWrap').hidden||!$('pins').hidden||!$('diary').hidden)return;if(SLD.go())return;CRH.on=true;CRH.hold=performance.now();try{sample('foley-fabric-slide',{g:.3,rate:1.2,dur:.2});}catch(x){}}});
+addEventListener('keyup',e=>{if(e.code==='AltLeft'||e.raw==='AltLeft')e.preventDefault();if(e.code==='KeyC'&&CRH.on&&CRH.hold&&performance.now()-CRH.hold>380)crTry();if(e.code==='KeyC')CRH.hold=0;});
 }
 /* ---------- wild things step aside for a big statue ----------
    The user's wish: trees, bushes and rocks don't stop a statue from growing (or from being put down big): they disappear while it stands on them, and when it's moved, made smaller, sold or put away they're back exactly as they were.
@@ -75927,6 +75964,72 @@ function rbTick(dt){if(!profile||!state||typeof MCR==='undefined')return;const S
  if(RB.save&&(RB.bt-=dt)<=0){RB.bt=8;RB.save=0;PW.save();}}
 /* for tests */
 window.rbDev=(a,b)=>{if(a==='dusk'||a==='day'||a==='night')return RB.hour={dusk:18.5,day:11,night:23.5}[a];if(a==='off')return RB.hour=null;const k={porter:'porter',hand:'stoker',sweeper:'sweeper',lamp:'lamp',courier:'courier'}[a];if(!k)return RB.L.map(N=>N.name+' '+N.role+' '+N.pose+' '+JSON.stringify(N.H).slice(-60)).join(' | ');rbHm().push({n:b||'Tappet '+a,kind:k,role:a,cols:(MCOL[k]?MCOL[k][0]:MCK[k].cols||[]).slice(),fl:k==='courier'?64:k==='sweeper'?256:1,sc:1,sp:1.2,m:80,e:100,c:0,nw:1,t:0});return'ok';};
+/* ---------- editing a sky bridge by parts (the user's wish): some parts higher or lower, some turned another way ----------
+   Build mode: click a sky bridge (06, `skyClick`). Balls on its deck are its bends; a small + between two of them makes a new one when you pull it. Pull a ball sideways = the bridge goes round there, its up arrow = higher or lower, its yellow knob = the way the deck turns there.
+   The panel (#skyPan) has the same three as numbers for the chosen bend, and takes it out or straightens the whole bridge.
+   Saved: state.bridges[id].m = [[t, y, x, a],...] sorted by t (0..1 along the plain curve): y metres up, x metres to the side, a degrees. pd: the length paid for so far. skyPath (10) reads m through skyBend(m,len)(t) → [y,x]. `skyWhy(P)` = why nobody could walk on it.
+   Test: tools/build/skyedit.js */
+var SKE={id:null,sel:-1,g:new THREE.Group()};
+/* smooth through every bend: flat and straight at the doors, a turned part keeps its angle */
+function skyBend(m,len){const K=[[0,0,0,0],...m,[1,0,0,0]],n=K.length,S=K.map((k,i)=>{if(!i||i===n-1)return[0,0];const a=K[i-1],b=K[i+1],h0=k[0]-a[0],h1=b[0]-k[0],f=j=>{const d0=(k[j]-a[j])/h0,d1=(b[j]-k[j])/h1;return d0*d1<=0?0:2*d0*d1/(d0+d1);};return[f(1),f(2)+Math.tan((k[3]||0)*Math.PI/180)*len];});
+  return t=>{let i=0;while(i<n-2&&t>K[i+1][0])i++;const a=K[i],b=K[i+1],h=b[0]-a[0]||1e-6,u=(t-a[0])/h,u2=u*u,u3=u2*u,q=j=>(2*u3-3*u2+1)*a[j]+(u3-2*u2+u)*h*S[i][j-1]+(3*u2-2*u3)*b[j]+(u3-u2)*h*S[i+1][j-1];return[q(1),q(2)];};}
+{
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),G=SKE.g;scene.add(G);const r2=v=>Math.round(v*100)/100,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const mat=c=>{const m=arrowMat.clone();m.color.set(c).multiplyScalar(1.3);return m;},MB=mat(0x19f0ff),MS=mat(0xffffff),MA=mat(0xffd23f),MP=mat(0x9af7ff);MP.opacity=.6;
+const BALL=new THREE.SphereGeometry(1,20,14),CON=new THREE.ConeGeometry(1,1,18),HITM=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,depthTest:false});
+const rec=()=>SKE.id&&state&&state.bridges&&state.bridges[SKE.id],path=()=>skyPaths.get(SKE.id),paid=(b,P)=>Math.max(b.pd||0,Math.ceil(P.len));
+/* can he walk on it? */
+window.skyWhy=function(P,P0){let up=0,bend=0,w=0;const lim=P0?1.05*P0.up:0;for(let q=1;q<=P.N;q++){const L=P.dirs[q].distanceTo(P.dirs[q-1])*R||1e-6;up=Math.max(up,Math.abs(P.hs[q]-P.hs[q-1])/L);if(q<P.N){const a=P.dirs[q].clone().sub(P.dirs[q-1]).normalize(),b=P.dirs[q+1].clone().sub(P.dirs[q]).normalize();bend=Math.max(bend,a.angleTo(b)/L);}}
+  P.up=up;P.bend=bend;return up>Math.max(1.15,lim)?'Too steep to walk on':bend>Math.max(1.35,P0?1.05*P0.bend:0)?'Too tight a turn':'';};
+const at=t=>{const P=path(),q=cl(t*P.N,0,P.N-1e-6),i=Math.floor(q),f=q-i;return{p:P.pts[i].clone().lerp(P.pts[i+1],f),U:P.ups[i].clone(),S:P.side[i].clone(),T:P.pts[i+1].clone().sub(P.pts[i]).normalize()};};
+/* where a new bend can go: the middle of every stretch that's long enough */
+const gaps=()=>{const b=rec(),P=path(),k=[0,...(b.m||[]).map(q=>q[0]),1],o=[];for(let i=1;i<k.length;i++)if((k[i]-k[i-1])*P.len>2.4)o.push((k[i]+k[i-1])/2);return o;};
+/* ---- what you see ---- */
+const show=()=>{G.traverse(o=>{if(o.isLine)o.geometry.dispose();});G.clear();const b=rec(),P=b&&path();if(!P)return close();if(fp)return;
+  const add=(ud,p,U,S,T,on)=>{const g=new THREE.Group();g.position.copy(p);g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(S,U,V().crossVectors(S,U)));const m=(geo,M,sx,sy,sz,x,y,z,h,tag)=>{const o=new THREE.Mesh(geo,M);o.scale.set(sx,sy,sz);o.position.set(x,y,z);o.renderOrder=4;o.userData.sk={...ud,h:tag};g.add(o);if(h){const q=new THREE.Mesh(BALL,HITM);q.scale.setScalar(h);q.position.copy(o.position);q.userData.sk=o.userData.sk;g.add(q);}return o;};
+    if(ud.k==='+'){m(BALL,MP,.13,.13,.13,0,.25,0,.3,'x');G.add(g);return;}
+    m(BALL,on?MS:MB,.21,.21,.21,0,.25,0,.34,'x');for(const s of[-1,1]){const c=m(CON,on?MS:MB,.1,.2,.1,s*.42,.25,0,.17,'x');c.rotation.z=-s*Math.PI/2;}
+    if(on){for(const s of[-1,1]){const c=m(CON,MA,.12,.24,.12,0,.25+s*.62+(s<0?.12:0),0,.24,'y');if(s<0)c.rotation.z=Math.PI;}
+      /* the knob: in front of the ball, the way the deck runs */const z=-1.15,l=m(BOXG,MA,.045,.045,.8,0,.25,z*.55,0,'a');l.renderOrder=3;m(BALL,MA,.15,.15,.15,0,.25,z,.3,'a');}
+    G.add(g);};
+  (b.m||[]).forEach((k,i)=>{const o=at(k[0]);add({k:'b',i},o.p,o.U,o.S,o.T,i===SKE.sel);});for(const t of gaps()){const o=at(t);add({k:'+',t},o.p,o.U,o.S,o.T);}G.updateMatrixWorld(true);};
+/* ---- the panel ---- */
+const el=()=>{let e=$('skyPan');if(e)return e;e=document.createElement('div');e.id='skyPan';e.className='panel';e.hidden=true;e.setAttribute('role','dialog');e.setAttribute('aria-label','Sky bridge');document.body.appendChild(e);e.addEventListener('pointerdown',q=>q.stopPropagation());
+  e.addEventListener('click',q=>{const b=q.target.closest('button');if(!b)return;const d=b.dataset;if(d.x!=null)return close();if(d.st)return step(+d.j,+d.st);if(d.del!=null)return edit(m=>{m.splice(SKE.sel,1);SKE.sel=Math.min(SKE.sel,m.length-1);});if(d.flat!=null)return edit(m=>{m.length=0;SKE.sel=-1;});if(d.nx)return pick((SKE.sel+ +d.nx+rec().m.length)%rec().m.length);if(d.sell!=null)return sell();});return e;};
+const pan=()=>{const b=rec(),P=b&&path();if(!P)return close();const e=el(),m=b.m||[],k=m[SKE.sel],row=(n,j,v,s,u)=>`<div class="skR"><span>${n}</span><button data-j="${j}" data-st="${-s}" aria-label="${n}: less">−</button><b>${v>0?'+':''}${r2(v)}${u}</b><button data-j="${j}" data-st="${s}" aria-label="${n}: more">+</button></div>`;
+  e.innerHTML=`<div class="skT"><b>Sky bridge</b><span>${P.len.toFixed(1)} m</span><button data-x aria-label="Close">×</button></div>`+(k?`<div class="skN">${m.length>1?'<button data-nx="-1" aria-label="Part before">‹</button>':''}<b>Part ${SKE.sel+1} of ${m.length}</b>${m.length>1?'<button data-nx="1" aria-label="Next part">›</button>':''}</div>${row('Height',1,k[1],.25,' m')}${row('Sideways',2,k[2],.25,' m')}${row('Angle',3,k[3]||0,5,'°')}`:`<p>Pull a ball on the bridge</p>`)+`<div class="skB">${k?'<button data-del>Undo this part</button>':''}${m.length?'<button data-flat>Straighten all</button>':''}${CREATIVE?'':`<button data-sell>Sell ₵${fmt(Math.floor(paid(b,P)*SKY_PRICE/2))}</button>`}</div>`;e.hidden=false;};
+const pick=i=>{SKE.sel=i;show();pan();};
+const close=SKE.close=()=>{SKE.id=null;SKE.sel=-1;G.clear();const e=$('skyPan');if(e)e.hidden=true;};
+const open=SKE.open=id=>{if(!skyPaths.has(id))return;closePop();deselectWall();deselectLot();SKE.id=id;SKE.sel=(rec().m||[]).length?0:-1;show();pan();};
+/* ---- changing it: every change is tried on the real bridge first ---- */
+const sorted=m=>m.map(k=>k.map(v=>Math.round(v*1e4)/1e4)).sort((a,b)=>a[0]-b[0]);
+const tryM=(b,m)=>{const P0=skyPath(b.a,b.b);if(!P0)return'No room there';skyWhy(P0);const P=skyPath(b.a,b.b,m.length?sorted(m):null);if(!P)return'No room there';const w=m.length?skyWhy(P,P0):'';if(w)return w;const c=(Math.ceil(P.len)-paid(b,path()))*SKY_PRICE;return c>0&&!crFree()&&state.credits<c?`Not enough credits · ₵${fmt(c)}`:'';};
+const put=(b,m)=>{const n={...b};if(m.length)n.m=sorted(m);else delete n.m;state.bridges[SKE.id]=n;rebuildSky();};
+/* what the longer bridge costs: only the metres it never had */
+const pay=b0=>{const b=rec(),was=Math.max(b0.pd||0,Math.ceil((skyPath(b0.a,b0.b,b0.m)||{len:0}).len)),n=Math.ceil(path().len);if(n>was||b.pd||n<was)b.pd=Math.max(n,was);const c=Math.max(0,n-was)*SKY_PRICE;if(c&&!crFree())state.credits-=c;return c;};
+const done=c=>{commit();show();pan();if(c)toast(`${Math.round(c/SKY_PRICE)} m longer · ₵${fmt(c)}`,true);};
+const edit=f=>{const b=rec();if(!b)return;const m=(b.m||[]).map(k=>[...k]);f(m);const w=tryM(b,m);if(w){toast(w);SKE.sel=Math.min(SKE.sel,(b.m||[]).length-1);return pan();}begin();changed();put(b,m);sfx('pick');done(pay(b));};
+const LIM=[0,[-6,9],[-14,14],[-60,60]],step=(j,s)=>edit(m=>{const k=m[SKE.sel];if(k)k[j]=cl((k[j]||0)+s,...LIM[j]);});
+const sell=()=>{const b=rec(),P=path();if(!P)return;begin();changed();const back=Math.floor(paid(b,P)*SKY_PRICE/2);delete state.bridges[SKE.id];state.credits+=back;close();rebuild();commit();toast(`Sky bridge removed · +₵${fmt(back)}`,true);};
+/* ---- pulling ---- */
+const hit=()=>{for(const h of ray.intersectObjects(G.children,true))if(h.object.userData.sk)return h.object.userData.sk;return null;};
+SKE.down=e=>{if(!SKE.id||fp||tool!=='pick')return null;aim({x:e.clientX,y:e.clientY});const s=hit(),b=rec();if(!s||!b)return null;const m=(b.m||[]).map(k=>[...k]);let i=s.i;if(s.k==='+'){const o=skyBend(b.m||[],1)(s.t);const[y,x]=(b.m||[]).length?skyBend(b.m,(skyPath(b.a,b.b)||{len:1}).len)(s.t):o;m.push([s.t,y,x,0]);m.sort((a,c)=>a[0]-c[0]);i=m.findIndex(k=>k[0]===s.t);}
+  const o=at(m[i][0]),n=s.h==='y'?camera.getWorldDirection(V()).addScaledVector(o.U,-camera.getWorldDirection(V()).dot(o.U)).normalize():o.U,pl=new THREE.Plane().setFromNormalAndCoplanarPoint(n,o.p.clone().addScaledVector(o.U,.25)),p0=ray.ray.intersectPlane(pl,V());if(!p0)return null;
+  /* the base's own side: x goes along it */const P0=skyPath(b.a,b.b),q=Math.round(m[i][0]*P0.N);SKE.sel=i;return{type:'skyedit',h:s.h,i,m0:m,m,b0:b,pl,p0,o,S:P0.side[Math.min(P0.N,q)].clone(),snap:snapState(),t:0,add:s.k==='+',sx:e.clientX,sy:e.clientY};};
+SKE.move=d=>{if(!d.moved&&Math.hypot(pointer.x-d.sx,pointer.y-d.sy)<4)return;const now=performance.now();if(d.moved&&now-d.t<45)return;const p=ray.ray.intersectPlane(d.pl,V());if(!p)return;d.t=now;const m=d.m0.map(k=>[...k]),k=m[d.i],v=p.clone().sub(d.p0);
+  if(d.h==='y')k[1]=cl(Math.round((k[1]+v.dot(d.o.U))*20)/20,...LIM[1]);else if(d.h==='x')k[2]=cl(Math.round((k[2]+v.dot(d.S))*20)/20,...LIM[2]);
+  else{const a=p.clone().sub(d.o.p),f=V().crossVectors(d.o.U,d.o.S),z0=d.p0.clone().sub(d.o.p),g=w=>Math.atan2(w.dot(d.o.S),w.dot(z0)),w=g(a)-g(z0);k[3]=cl(Math.round((k[3]||0)+w*180/Math.PI*(z0.dot(d.o.T)>0?1:-1)),...LIM[3]);}
+  const w=tryM(d.b0,m);d.moved=true;if(w){setHint(w);return;}put(d.b0,m);d.m=m;d.ok=1;setHint(d.h==='y'?`Height ${k[1]>0?'+':''}${r2(k[1])} m`:d.h==='x'?`Sideways ${k[2]>0?'+':''}${r2(k[2])} m`:`Angle ${r2(k[3])}°`);show();};
+SKE.up=d=>{setHint();if(!d.ok){state.bridges[SKE.id]=d.b0;rebuildSky();if(d.add)SKE.sel=-1;show();pan();return;}pending=d.snap;changed();done(pay(d.b0));};
+/* a click on a bridge that nothing stands in front of */
+SKE.click=()=>{const h=ray.intersectObject(skyG,true)[0];if(!h||h.distance>groundT()+2)return false;const w=ray.intersectObjects([groups.walls,groups.items].filter(Boolean),true).find(q=>q.object.visible);if(w&&w.distance<h.distance-.1)return false;const id=h.object.userData.key;if(!id||!state.bridges[id])return false;if(SKE.id===id){close();return true;}open(id);return true;};
+/* ---- walking on a rail: as long as you go more or less along it, your feet stay on it ---- */
+{const s0=fpStep1;fpStep1=function(sp,fw,st,dt){const p0=fp&&skyPaths.size&&!fp.jy?fp.p.clone():null;s0(sp,fw,st,dt);if(!p0||!fp)return;for(const P of skyPaths.values()){const a=skyNear(P,p0);if(!a||a.out>0||Math.abs(fp.y-a.h-SKY_RT)>.12)continue;const b=skyNear(P,fp.p),mv=fp.p.clone().sub(p0),L=mv.length()*R;if(!b||L<1e-4)return;const off=Math.abs(b.lat-a.lat)/L,e=SKY_RX-b.lat;if(off>.72||Math.abs(e)>.3)return;
+  let bq=0,bd=1e9;for(let q=0;q<P.N;q++){const d=P.dirs[q].distanceToSquared(fp.p);if(d<bd){bd=d;bq=q;}}const S=P.side[bq],s=fp.p.clone().sub(P.dirs[bq]).dot(S)>0?1:-1;fp.p.addScaledVector(S,s*e*Math.min(1,.35+dt*10)/(R+fp.y)).normalize();fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();return;}};}
+/* it goes with everything else that closes: another tool, a menu, the world, undo */
+{const c0=closePop;closePop=function(cam){if(SKE.id&&!cam&&!(drag&&drag.type==='skyedit')&&!SKE.keep)close();return c0(cam);};const s0=setTool;setTool=function(...a){if(SKE.id&&a[0]!=='pick')close();return s0(...a);};const r0=rebuildSky;rebuildSky=function(){r0();if(SKE.id&&!(drag&&drag.type==='skyedit')){if(fp||!path())close();}};for(const n of['undo','redo']){const f0=n==='undo'?undo:redo,f=function(...a){const r=f0(...a);if(SKE.id){rebuildSky();if(SKE.id){SKE.sel=Math.min(SKE.sel,(rec().m||[]).length-1);show();pan();}}return r;};if(n==='undo')undo=f;else redo=f;}}
+addEventListener('keydown',e=>{if(SKE.id&&e.code==='Escape'&&!fp&&$('menuWrap').hidden){e.preventDefault();e.stopImmediatePropagation();close();}},true);
+}
 /* ---------- space: one sky for the menu's film, the nights and the flights ----------
    SPC.g = the dome of dust clouds (a texture drawn once, SPC.rt) and the stars on it (one cloud of points). It has no place, only directions: it lies behind everything at the far end of the depth,
      for every camera there is (yours, the telescope's, a mirror's), and never writes depth. Two draw calls, no lights.

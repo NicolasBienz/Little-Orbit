@@ -4,8 +4,9 @@
    · Dash (key 'dash', Left Alt): DSH.go: D metres the way you're walking (standing still: ahead), in the air once a jump and without falling. COST stamina (a swing takes 8); too tired = no dash. Blows miss because you're gone;
      on top of that the frame it starts in takes no damage (DSH.inv, exactly one frame). Third person: he shoots along stretched out, coloured streaks behind him, and skids to a stop on his heels; first person: streaks round the edge, the view leans.
    · Crouch (key 'dive', C): tap = down, tap again = up; held = down while you hold it. Half speed; everything that asks needNotice() spots you from CRH.NOTICE times as far. Running, a jump, a dash, water and seats get him up. In water C dives.
+   · Slide (C while running): SLD: on his back, one leg ahead, V0 m/s and slowing down; faster and longer downhill; you steer it a little with the view; as low as crouching. A jump ends it and keeps some of its speed. At its end he's up again, or crouches while C is held.
    · Emote (Y): EMO_T seconds (05). He sees something: squint, a crouch, then he leaps up with his eyes out on stalks, jaw down, tongue out, legs running in the air; lands, his heart beats out of his chest, it all snaps back and he shakes his head. */
-var DSH={D:4.4,T:.24,TAIL:.24,CD:.3,COST:22,inv:0,air:0,end:0,fo:0,rx:0},CRH={on:false,k:0,NOTICE:.5,SPEED:.5,EYE:.52,ph:0};
+var DSH={D:4.4,T:.24,TAIL:.24,CD:.3,COST:22,inv:0,air:0,end:0,fo:0,rx:0},CRH={on:false,k:0,NOTICE:.5,SPEED:.5,EYE:.52,ph:0},SLD={V0:9.2,VE:2.4,FR:7.6,HILL:15,MAX:13,T:4,COST:10,k:0,p:null,fo:0,end:0};
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),cl=x=>Math.max(0,Math.min(1,x)),ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t);},mix=(a,b,k)=>a+(b-a)*k,PI=Math.PI,X_=V(1,0,0);
 /* ================= the pose layer ================= */
@@ -72,13 +73,29 @@ const dashTick=dt=>{const o=RB;if(!fp){if(o)o.visible=false;return;}if(!fp.jy)DS
 {const h0=hurt;hurt=function(d,o){if(DSH.inv&&fp&&!VIT.down&&!(VIT.inv>0)){DSH.inv=0;hpPop('Dodged',true);return false;}return h0(d,o);};}
 /* ================= crouching ================= */
 const canCr=()=>!!fp&&!fp.inRocket&&!fp.dive&&!fp.sit&&!fp.hs&&!fp.board&&!fp.swim&&!fp.wr&&!fp.roll&&!fp.jy&&!flight&&!scope&&!dlg&&!CIN.on&&!NEED.trip&&!VIT.down&&!(MAG.on&&(DRG.on||LXS.fly||MAG.gli))&&!ATL.ride&&!LOTCAM.on;
-const crUp=()=>{CRH.on=false;CRH.hold=0;};
-CRH.tick=dt=>{if(CRH.on&&(!fp||fp.inRocket||fp.swim||fp.sit||fp.board||fp.wr||fp.roll||fp.hs||fp.dive||flight||VIT.down||NEED.trip||fp.emote!=null||fp.vy>1||NEED.ran||BOSS&&BOSS.grab))crUp();
-  CRH.k+=((CRH.on?1:0)-CRH.k)*Math.min(1,dt*13);if(CRH.k<.004)CRH.k=0;const e=CRH.EYE*CRH.k;if(fp)fp.cr=e;};
+const crUp=()=>{if(fp)fp.slide=null;CRH.on=false;CRH.hold=0;CRH.up=0;};
+/* under something low he can't get up: he does once he's out from under it */const lid=()=>{const u=fp&&!flight?headLid(fp.p,fp.y,fp.y+1.75):1e9;return u-(fp?fp.y:0);},crTry=()=>{if(lid()<1.5)CRH.up=1;else crUp();};
+CRH.tick=dt=>{if(CRH.on&&(!fp||fp.inRocket||fp.swim||fp.sit||fp.board||fp.wr||fp.roll||fp.hs||fp.dive||flight||VIT.down||NEED.trip||fp.emote!=null||BOSS&&BOSS.grab))crUp();
+  const L=fp&&!fp.inRocket&&!fp.sit&&!fp.swim?lid():9;if(CRH.on&&!fp.slide&&(CRH.up||fp.vy>1||NEED.ran)&&L>=1.5)crUp();
+  CRH.k+=((CRH.on?1:0)-CRH.k)*Math.min(1,dt*13);if(CRH.k<.004)CRH.k=0;/* his eyes stay under what's over him */CRH.dk=(CRH.dk||0)+(Math.max(0,Math.min(.75,1.72-L))-(CRH.dk||0))*Math.min(1,dt*13);if(CRH.dk<.004)CRH.dk=0;if(fp)fp.cr=Math.max(CRH.EYE*CRH.k,CRH.dk);};
 {const n0=needNotice;needNotice=function(){return n0()*(CRH.on?CRH.NOTICE:1);};const b0=buffMul;buffMul=function(k){return b0(k)*(k==='speed'&&CRH.on?CRH.SPEED:1);};}
 const cpose=(st,dt)=>{const v=(st.speed||0)*3,k=CRH.k,w=cl(v/.9),f=v/1.05;CRH.ph=(CRH.ph+dt*Math.max(f,w>.05?.9:0))%1;const ph=CRH.ph,br=.012*Math.sin(clock.elapsedTime*2.2);
   /* sneaking: each foot is lifted high and set down on its toes */const ft=i=>{const s=i?1:-1,u=(ph+i*.5)%1,sw=u>.5?(u-.5)*2:0,L=.27*w,z=u<=.5?L*(1-4*u):mix(-L,L,ss(0,1,sw)),y=.13*Math.sin(sw*PI)*w;return foot(s*.155,y,z+(i?-.05:.06)*(1-w),u>.5?.55*Math.sin(sw*PI)*w:.10*w,.42,.7);};
   const bob=.02*Math.cos(ph*4*PI)*w;return{k,drop:.235+bob+br,z:-.07,sy:.90,ub:[.62+.03*Math.sin(ph*4*PI)*w,.10*Math.sin(ph*2*PI)*w,0],pit:(st.headPitch||0)+1.15,pi:.70,pid:.28*Math.sin(ph*2*PI)*w,ab:.12,el:1.35,ti:.25,feet:[ft(0),ft(1)],fk:k};};
+/* ================= the slide ================= */
+SLD.go=()=>{if(!canCr()||fp.dash||!(NEED.run||NEED.ran)||performance.now()-SLD.end<250)return false;const up=fp.p,fw=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=V().crossVectors(fw,up).normalize(),K=(...c)=>c.some(q=>keys.has(q))?1:0;let f=K('KeyW','ArrowUp')-K('KeyS','ArrowDown'),s=K('KeyD','ArrowRight')-K('KeyA','ArrowLeft');if(f<=0&&!s)return false;const l=Math.hypot(f,s);
+  staUse(SLD.COST);fp.slide={t:0,v:SLD.V0,a0:Math.atan2(s/l,f/l),dir:fw.multiplyScalar(f/l).addScaledVector(rt,s/l).normalize(),y:fp.y,d:0,side:s<0?-1:1};CRH.on=true;CRH.up=0;CRH.hold=0;fp.flipT=null;
+  try{sample('foley-fabric-slide',{g:.75,rate:.8});sample('foley-paper-slide',{g:.35,rate:.55});noise(.55,620,.6,.10,'bandpass');}catch(e){}return true;};
+const slOver=(D,keep)=>{fp.slide=null;SLD.end=performance.now();if(keep){fp.kick=D.dir.clone().multiplyScalar(Math.min(6,D.v*.6));crUp();}else if(!keys.has('KeyC'))crTry();else CRH.hold=performance.now()-400;};
+const slTick=dt=>{const D=fp&&fp.slide;if(!D)return;if(!canCr()&&!fp.jy||!CRH.on||VIT.down){fp.slide=null;return;}if(fp.vy>1)return slOver(D,1);D.t+=dt;
+  /* the view steers it */const f=fp.f.clone().applyAxisAngle(fp.p,-D.a0);D.dir.addScaledVector(f,Math.min(1,dt*1.6)).addScaledVector(fp.p,-D.dir.dot(fp.p)).normalize();let L=D.v*dt,go=0;const y0=fp.y;
+  while(L>1e-4){const s=Math.min(.16,L);L-=s;D.dir.addScaledVector(fp.p,-D.dir.dot(fp.p)).normalize();const p=fp.p.clone();fpNudge(D.dir.clone().multiplyScalar(s));const m=p.distanceTo(fp.p)*R;go+=m;if(!fp.jy){const g=fpGround(fp.p,fp.y,.42);if(g>fp.y||fp.y-g<.3)fp.y=g;}if(m<s*.3){D.v*=.35;break;}}
+  const sl=go>.01?Math.max(-1,Math.min(1,(fp.y-y0)/go)):0;D.v=Math.min(SLD.MAX,D.v-(SLD.FR+SLD.HILL*sl)*dt);D.d+=go;if(D.d>.55&&!fp.jy){D.d=0;const g=fp.p.clone().multiplyScalar(R+fp.y+.05).addScaledVector(D.dir,.25);for(let i=0;i<2;i++)lwPuff(g.clone().add(V().randomDirection().multiplyScalar(.14)),fp.p,D.dir.clone().negate(),.07+.04*Math.random());}
+  if(D.v<SLD.VE||D.t>SLD.T)slOver(D);};
+{const s0=fpStep;fpStep=function(...a){if(fp&&fp.slide)return;return s0(...a);};}
+/* a: which way he goes, seen from where he looks */
+const spose=(k,a,t,v)=>{const sh=.012*Math.sin(t*46)*cl(v/9),lx=-Math.sin(a),lz=Math.cos(a),ax=V(lz,0,-lx).normalize(),L=(x,y,z,th,tw,kx)=>foot(x*lz+z*lx,y,z*lz-x*lx,th,tw,kx);
+  return{k,drop:.30+sh,x:-.14*lx,z:-.14*lz,ax,an:-.92+.05*Math.sin(t*9),sy:1.04,ub:[.42,0,.10],pit:.62,yaw:0,pi:-.55,pid:.75,ab:.42,el:.35,ti:.1,feet:[L(.12,.10+sh,.66,-.95,.2,.1),L(-.13,.03,.30,-.25,.5,.9)],fk:k};};
 /* ================= the emote ================= */
 const INK_=new THREE.MeshBasicMaterial({color:0x0b090c,side:THREE.BackSide}),mk=(g,m,o=.012)=>{const a=new THREE.Mesh(g,m);if(o){const b=new THREE.Mesh(g,INK_);b.userData.hull=o;a.add(b);}return a;};
 const hull=a=>{const b=a.children[0],o=b.userData.hull;b.scale.set(1+o/a.scale.x,1+o/a.scale.y,1+o/a.scale.z);};
@@ -114,15 +131,16 @@ window.emoteGo=()=>{if(!fp||fp.emote!=null||fp.dash||CIN.on)return;crUp();fp.emo
 /* ================= into his body, and every frame ================= */
 {const z0=zenSt;zenSt=function(st){const r=z0(st);if(!fp||r.zen||r.dv||r.wr||r.lie||r.bath||r.trip!=null)return r;const D=fp.dash;
   if(D){r.mv=dpose(cl(D.t/DSH.T),cl((D.t-DSH.T)/DSH.TAIL),D.lx,D.lz);r.speed=0;r.run=0;r.air=false;r.flip=null;}
+  else if(SLD.k>.01&&!r.sit&&!r.swim&&SLD.p){r.mv=spose(SLD.k,SLD.p.a0,SLD.p.t,SLD.p.v);r.speed=0;r.run=0;r.air=false;r.flip=null;}
   else if(fp.emote!=null&&!r.sit&&!r.swim&&!r.board){r.mv=epose(fp.emote);r.speed=0;r.run=0;r.air=false;r.held=null;r.gun=null;}
   else if(CRH.k>0&&!r.sit&&!r.swim&&!r.air&&r.roll==null){r.mv=cpose(r,Math.min(.05,clock._mv||.016));r.run=0;}return r;};}
-{const u0=updateCamera;updateCamera=function(dt){const d=Math.min(dt,.05);clock._mv=dt;safe(dashTick,d);safe(CRH.tick,d);const D=fp&&fp.dash,tp=!!fp&&fp.tp;if(DSH.fo){camera.fov-=DSH.fo;DSH.fo=0;camera.updateProjectionMatrix();}const r=u0(dt);
+{const u0=updateCamera;updateCamera=function(dt){const d=Math.min(dt,.05);clock._mv=dt;safe(dashTick,d);safe(slTick,d);if(fp&&fp.slide)SLD.p=fp.slide;SLD.k+=((fp&&fp.slide?1:0)-SLD.k)*Math.min(1,d*(fp&&fp.slide?16:11));if(SLD.k<.01)SLD.k=0;safe(CRH.tick,d);const D=fp&&fp.dash,tp=!!fp&&fp.tp;if(DSH.fo){camera.fov-=DSH.fo;DSH.fo=0;camera.updateProjectionMatrix();}const r=u0(dt);if(SLD.fo){camera.fov-=SLD.fo;SLD.fo=0;}{const w=SLD.p?SLD.k*cl(SLD.p.v/9):0;if(w>0){SLD.fo=(tp?4:9)*w;camera.fov+=SLD.fo;if(!tp)camera.rotateZ(.045*w*SLD.p.side);}if(w>0||SLD.was)camera.updateProjectionMatrix();SLD.was=w>0;}
   if(D){const e=ss(0,.05,D.t)*(1-ss(DSH.T*.5,DSH.T+DSH.TAIL,D.t));DSH.fo=(tp?7:15)*e*(D.lz<-.3?-.5:1);camera.fov+=DSH.fo;camera.updateProjectionMatrix();if(!tp){camera.rotateZ(D.lx*.09*e);camera.rotateX(-.05*e*D.lz);}}
   const f=!tp&&D?1-ss(DSH.T*.6,DSH.T+DSH.TAIL,D.t):0;if(f>0||FX&&FX._on){const el=fxEl();el._on=f>0;el.style.display=f>0?'block':'none';el.style.opacity=f*.8;el.style.transform=`scale(${1.35-.3*f})`;}return r;};}
 /* ================= the keys ================= */
 addEventListener('keydown',e=>{const t=e.target;if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable="true"]'))return;const alt=e.code==='AltLeft'||e.raw==='AltLeft'||e.raw==='AltRight';
   if(alt)e.preventDefault();else if(e.altKey&&fp&&!e.ctrlKey&&/^(Key|Arrow|Space|Digit)/.test(e.code))e.preventDefault();/* Alt + D or an arrow is the browser's otherwise */
   if(!fp||e.repeat||e.ctrlKey&&e.code!=='AltLeft'||e.metaKey)return;if(e.code==='AltLeft'){DSH.go();return;}
-  if(e.code==='KeyC'){if(CRH.on){crUp();return;}if(!canCr()||mousePanel()||!$('inv').hidden||!$('menuWrap').hidden||!$('pins').hidden||!$('diary').hidden)return;CRH.on=true;CRH.hold=performance.now();try{sample('foley-fabric-slide',{g:.3,rate:1.2,dur:.2});}catch(x){}}});
-addEventListener('keyup',e=>{if(e.code==='AltLeft'||e.raw==='AltLeft')e.preventDefault();if(e.code==='KeyC'&&CRH.on&&CRH.hold&&performance.now()-CRH.hold>380)crUp();if(e.code==='KeyC')CRH.hold=0;});
+  if(e.code==='KeyC'){if(fp.slide)return;if(CRH.on){crTry();return;}if(!canCr()||mousePanel()||!$('inv').hidden||!$('menuWrap').hidden||!$('pins').hidden||!$('diary').hidden)return;if(SLD.go())return;CRH.on=true;CRH.hold=performance.now();try{sample('foley-fabric-slide',{g:.3,rate:1.2,dur:.2});}catch(x){}}});
+addEventListener('keyup',e=>{if(e.code==='AltLeft'||e.raw==='AltLeft')e.preventDefault();if(e.code==='KeyC'&&CRH.on&&CRH.hold&&performance.now()-CRH.hold>380)crTry();if(e.code==='KeyC')CRH.hold=0;});
 }

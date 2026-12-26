@@ -42,7 +42,7 @@ function cmpMakeRoom(st,M,c,wild){const S0=state,L0=[...LF],on0=MC.on,V=(...a)=>
     for(const[k,it]of Object.entries(I))if(!it.lot&&it.p&&it.y!=null&&it.y>-3.5){const h=it.y-hOf(dir(it));if(Math.abs(h)<4)over.set(k,h);}
     const rad=l=>Math.hypot(l.w,l.h)*T*.5,inCamp=(F,m)=>{const n=Math.ceil(F.w*T/.8),k=Math.ceil(F.h*T/.8);for(let a=0;a<=n;a++)for(let b=0;b<=k;b++)if(far(lp(F,F.w*a/n,F.h*b/k,0).normalize(),c)<MC_R0+m)return true;return false;};
     /* which lots belong together */const up={},root=k=>up[k]===k?k:up[k]=root(up[k]),wl=k=>st.walls?.[k]?.lot,J=[];for(const id in st.lots)up[id]=id;const join=(a,b)=>{if(up[a]&&up[b])up[root(a)]=root(b);};
-    for(const[id,f]of Object.entries(st.fills||{})){join(f.a?.lot,f.b?.lot);J.push(['fills',id,()=>fillShape(f)?fillCost(f)+fillPaid(f):0]);}for(const[id,b]of Object.entries(st.bridges||{})){join(wl(b.a),wl(b.b));J.push(['bridges',id,()=>{const P=skyPath(b.a,b.b);return P?Math.ceil(P.len)*SKY_PRICE:0;}]);}
+    for(const[id,f]of Object.entries(st.fills||{})){join(f.a?.lot,f.b?.lot);J.push(['fills',id,()=>fillShape(f)?fillCost(f)+fillPaid(f):0]);}for(const[id,b]of Object.entries(st.bridges||{})){join(wl(b.a),wl(b.b));J.push(['bridges',id,()=>{const P=skyPath(b.a,b.b,b.m);return P?Math.max(b.pd||0,Math.ceil(P.len))*SKY_PRICE:0;}]);}
     for(const j of J)try{j.push(j[2]());}catch(e){j.push(0);}
     const G={};for(const id in st.lots)(G[root(id)]=G[root(id)]||[]).push(id);
     /* the nearest place for these lots; dry: they may not lie on water */const place=(ids,dry)=>{const P=ids.map(id=>st.lots[id]),p0=P.reduce((a,l)=>a.add(V(...l.c).normalize()),V()).normalize(),W=st.water;let best=null;for(const id of ids)LF.delete(id);if(!dry)st.water=null;

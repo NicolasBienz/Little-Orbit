@@ -75,7 +75,7 @@ function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCa
       /* up or down in steps of .3 m at most, however fast: your head stops under whatever is over it (headLid, 10), your feet on the first thing below. Near a house you move along its walls, so what's over and under you changes on the way */
       {let f=fl;const n=Math.max(1,Math.min(40,Math.ceil(Math.abs(fp.vy*dt)/.3))),one=fp.vy*dt/n;
         for(let i=0;i<n;i++){let dy=one;if(i)f=Math.max(fpGround(fp.p,fp.y,dy<0?.42:0),frnTop(fp.p,fp.y,dy<0?.42:0));
-          if(fp.vy>0){const u=headLid(fp.p,fp.y,fp.y+1.74+dy);if(u<1e8){fp.y=Math.min(fp.y,Math.max(u-1.73,fp.y-.25));fp.vy=0;dy=0;i=n;}}
+          if(fp.vy>0){const u=headLid(fp.p,fp.y,fp.y+1.74+dy);if(u<1e8){fp.y=Math.min(fp.y,Math.max(u-1.73,fp.y-.25,f));/* never down into what he stands on */fp.vy=0;dy=0;i=n;}}
           const land=fp.y+dy<=f;if(land){dy=f-fp.y;/* up a step: your eyes follow in a moment, not at once */if(dy>.1&&dy<.45)fp.ez=Math.max(-.45,(fp.ez||0)-dy);fp.vy=Math.max(0,fp.vy);}
           if(rode)wrRise(dy);else fpRise(dy);if(fp.y<f)fp.y=f;fl=f;if(land)break;}}fp.gnd=fl;}
     wrView(dt);

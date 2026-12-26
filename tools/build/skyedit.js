@@ -1,0 +1,8 @@
+/* Sky bridges with bends (13zy-sky-edit) and walking under one, standing and crouched. After go.js, lot.js and skybridge.js: r.sh file tools/build/skyedit.js, then
+   SKT.bends() walks over a bent bridge both ways; SKT.duck() walks under one at each height: free from 1.5 m standing, from 1.1 m crouched, blocked lower. */
+(()=>{const T=window.SKT={};
+T.shapes={up:[[.5,1.5,0,0]],side:[[.5,0,3,0]],turn:[[.5,0,0,35]],wave:[[.25,.8,2,0],[.5,0,0,0],[.75,.8,-2,0]]};
+T.set=m=>{const b=state.bridges.t;if(m)b.m=m;else delete b.m;rebuildSky();SKB.P=skyPaths.get('t');return skyWhy(SKB.P)||'walkable';};
+T.bends=()=>{const o=[];SKB.build('up');for(const k in T.shapes){const w=T.set(T.shapes[k]);o.push(k+' '+SKB.P.len.toFixed(1)+' m '+w+' '+SKB.over());}return o.join('\n');};
+T.duck=()=>{SKB.build('up');const o=[],k=.5,h0=SKB.P.hs[SKB.P.N>>1]-SKY_U-groundH(SKB.P.dirs[SKB.P.N>>1]);for(const room of[1.75,1.55,1.4,1.2,1.0])for(const cr of[0,1]){T.set([[k,room-h0,0,0]]);const q=SKB.P.dirs[SKB.P.N>>1],g=groundH(q),real=SKB.P.hs[SKB.P.N>>1]-SKY_U-g;const a=SKB.at(k,2.2),b=SKB.at(k,-2.2),f=b.clone().sub(a);CRH.on=false;CRH.up=0;SKB.put(a,groundH(a),f);NODRAW(2,.03);if(cr)SKB.tap('KeyC');CRH.hold=0;let up=0,min=9;keys.add('KeyW');for(let i=0;i<120;i++){NODRAW(1,.05);const n=skyNear(SKB.P,fp.p);if(cr&&i===Math.round(17)&&0)SKB.tap('KeyC');if(n&&n.lat<.3)min=Math.min(min,1.6-(fp.cr||0));}keys.clear();const s=fp.p.distanceTo(b)*R,through=fp.p.clone().sub(a).dot(f)/f.lengthSq()>.8;o.push(real.toFixed(2)+(cr?' crouched ':' standing ')+(through?'THROUGH':'stopped')+' eye '+min.toFixed(2)+' '+CRH.on);}CRH.on=false;return o.join('\n');};
+return 1;})()
