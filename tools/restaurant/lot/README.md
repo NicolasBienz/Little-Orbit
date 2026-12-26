@@ -7,3 +7,4 @@ build.py PORT = a diner from an empty lot with the real mouse (walls, door, labe
 storeys.js (after start.js; tools/lead/fast.js for films) STOREY('tables'|'terrace'|'kitchen'|'all'|'two'|'private'|'nostairs',{stair:'spiral'}) = a restaurant on several storeys, RUN(400,.05,WATCH), STAT2(): who ate on which storey, anybody off the floor, money. A styled thing (stairs) shows only after some styTick() in the test browser
 - `planets.js` (after storeys.js): `HEADS()` builds all heads, `ROWOF([[world,i],...],{x,z,d,walk})` stands guests in a row, `WHOCAME(secs)` who came and how many got a dish they like, `SITTERS([[world,i],...])` sits them at the first tables.
 - `phone.js` (after storeys.js): `PHONE()` puts a telephone in the restaurant, `PHRUN({pack:0,give:0})` plays one order (or lets it run out).
+- `midclose.js` (after phone.js): closing with a phone order half packed. In an empty game set `profile.skills.fd1` to `fd3` first, or nobody comes (no dish known).
