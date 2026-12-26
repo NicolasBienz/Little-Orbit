@@ -240,6 +240,7 @@ class Plate{constructor(id,root){this.id=id;this.root=root;this.k=0;this.q=0;thi
   /* where it stands (world), which way the guest looks, and which way is up if not away from the planet's middle */
   at(p,f,up){_y.copy(up||p);if(_y.lengthSq()<1e-9)_y.set(0,1,0);_y.normalize();if(f)_z.copy(f).negate();else _z.set(0,0,1);_z.addScaledVector(_y,-_z.dot(_y));if(_z.lengthSq()<1e-9)_z.set(1,0,0).addScaledVector(_y,-_y.x);_z.normalize();_x.crossVectors(_y,_z);this.m.makeBasis(_x,_y,_z).setPosition(p);if(this.root.parent){this.root.updateWorldMatrix(true,false);this.m.premultiply(_i.copy(this.root.matrixWorld).invert());}this.pool.dirty=1;return this;}
   vis(b){if(this.on!==!!b){this.on=!!b;this.pool.dirty=1;}return this;}
+  /* on a storey that isn't shown now */cut(b){if(!!this.hid!==!!b){this.hid=!!b;this.pool.dirty=1;}return this;}
   free(){if(!ALL.delete(this))return;this.pool.L.delete(this);this.pool.dirty=1;}}
 /* RSP.as[plate of his own] = one of the dishes here: drawn as that one (13n5k) */RSP.as={};RSP.shape=(id,lo)=>shape(RSP.as[id]||id,lo);
 RSP.put=(id,p,f,root)=>{id=RSP.as[id]||id;if(!DISH[id]&&!THING[id]&&!(typeof PLATES!=='undefined'&&PLATES[id])){console.warn('no such dish',id);id='stack';}const h=new Plate(id,root||scene);h.at(p,f);return h;};
@@ -250,8 +251,8 @@ const shown=r=>{for(let o=r;o;o=o.parent)if(!o.visible)return false;return true;
 /* these fill up a whole piece at a time */const STEP_={tub:13,stack:11};
 RSP.tick=dt=>{CLK+=dt;if(!ALL.size&&!POOL.size)return;const cp=camera.position,nr=SET.gfx==='low'?2.5:SET.gfx==='medium'?3.5:5,ST=[];
   for(const[key,p]of POOL){if(!p.L.size){if(p.dirty){p.dirty=0;for(const q of p.im)for(const o of q)if(o)o.visible=false;}continue;}if(!shown(p.root))continue;if(p.redo)meshes(p,p.cap);if(p.L.size>p.cap)meshes(p,p.L.size*2);const W=p.root.matrixWorld;let ch=p.dirty;
-    for(const h of p.L){if(!h.on)continue;const sn=STEP_[h.id],k=sn?Math.round(cl(+h.k||0)*sn)/sn:cl(+h.k||0);if(h.q!==k){const d=k-h.q;h.q=Math.abs(d)<.0005||h.far>=2?k:h.q+Math.sign(d)*Math.min(Math.abs(d),Math.max(dt*.55,Math.abs(d)*dt*5));ch=1;}_p.setFromMatrixPosition(h.m).applyMatrix4(W);const d=_p.distanceTo(cp),f=d>45?3:d>nr*2.8*(h.far===2?.9:1)?2:d>nr*(h.far===1?.88:1)?1:0;if(f!==h.far){h.far=f;ch=1;}if(h.hot&&d<16&&h.q<.6){const a=cl(1-h.q/.55)*cl(1-(CLK-h.t0-40)/50)*cl((16-d)/5)*cl((CLK-h.t0)*2);if(a>.02)ST.push([h,a]);}}
-    if(!ch)continue;p.dirty=0;const n=[0,0,0];for(const h of p.L){if(!h.on||h.far===3)continue;const l=h.far,i=n[l]++;for(const o of p.im[l])if(o)o.setMatrixAt(i,h.m);const o=p.im[l][0]||p.im[l][1];o.geometry.attributes.aK.setXYZW(i,h.q,0,h.sd,0);}
+    for(const h of p.L){if(!h.on||h.hid)continue;const sn=STEP_[h.id],k=sn?Math.round(cl(+h.k||0)*sn)/sn:cl(+h.k||0);if(h.q!==k){const d=k-h.q;h.q=Math.abs(d)<.0005||h.far>=2?k:h.q+Math.sign(d)*Math.min(Math.abs(d),Math.max(dt*.55,Math.abs(d)*dt*5));ch=1;}_p.setFromMatrixPosition(h.m).applyMatrix4(W);const d=_p.distanceTo(cp),f=d>45?3:d>nr*2.8*(h.far===2?.9:1)?2:d>nr*(h.far===1?.88:1)?1:0;if(f!==h.far){h.far=f;ch=1;}if(h.hot&&d<16&&h.q<.6){const a=cl(1-h.q/.55)*cl(1-(CLK-h.t0-40)/50)*cl((16-d)/5)*cl((CLK-h.t0)*2);if(a>.02)ST.push([h,a]);}}
+    if(!ch)continue;p.dirty=0;const n=[0,0,0];for(const h of p.L){if(!h.on||h.hid||h.far===3)continue;const l=h.far,i=n[l]++;for(const o of p.im[l])if(o)o.setMatrixAt(i,h.m);const o=p.im[l][0]||p.im[l][1];o.geometry.attributes.aK.setXYZW(i,h.q,0,h.sd,0);}
     p.im.forEach((q,l)=>{for(const o of q)if(o){o.count=n[l];o.visible=n[l]>0;if(n[l]){o.instanceMatrix.needsUpdate=true;o.geometry.attributes.aK.needsUpdate=true;o.computeBoundingSphere();}}});}
   steam(ST);};
 {const l0=lightTick;lightTick=function(...a){RSP.tick(a[0]||0);return l0(...a);};}

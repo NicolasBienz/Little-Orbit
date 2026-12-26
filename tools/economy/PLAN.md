@@ -47,3 +47,5 @@
   Against the goal: the plan gives a worker 2 units = 40 a minute, so 5 workers 200 a minute (12,000 an hour) by themselves; measured 470 to 660. Working along earns 700 to 750 a minute, the goal of rank 8 to 9. The user finds the price a guest pays fine, so nothing was changed.
   On another planet it earns half (`awRate` .5): 200 a minute with one worker each, 250 with all six; nothing with the game closed, nothing without a waiter or plates.
 - 26 Dec, the user's word: NPC shops are only there in case no player sells a thing, so they ask ten times the price (`SHP_X` = 10). What they pay for your goods is unchanged.
+
+- 26 Dec, after the storeys, planet guests and phone orders (one run each, evenings.js and away.js): one of each 31,300 an hour, all six workers 35,800; away 9,800 and 15,900. Phone orders come on top, only while he is there and packs them himself.
