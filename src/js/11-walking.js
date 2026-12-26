@@ -116,6 +116,7 @@ function fpBlocked(d,y=-1e9){
     {const sp=stairPen(F,id,gi,gj,ry);if(sp>0)return sp;}if(F.hs){const q=lvPen(F,gi,gj,ry);if(q>0)return q;}
     const I=itemsNear('lot '+id,q=>q.lot===id,250);for(let n=0;n<I.k.length;n++){const ik=I.k[n],it=I.r[n];if(it.lot!==id||ik===fp?.sit?.key||it.bp||ITEM_BY[it.type]?.stairs)continue;const ib=LY(it.lot,it.l);if(!hit(ib,ib+3.3))continue;/* above the floor its real shape counts (13zy-stand-on) */const up=ry-ib>.3;if(!up&&!hit(ib,ib+1.5))continue;{const c=itemC(it);if(Math.hypot(gi-c[0],gj-c[1])*T>2.2+(it.sz>2?it.sz:0)+(it.len||0)*1.2+Math.abs(it.off||0)*1.2||state.items[ik]!==it)continue;if(it.hy>0&&(up||hangBox(it).y0+it.hy>1.62))continue;/* hung over your head */}let ip=null;if(up){const oo=objs.items.get(ik);if(oo)ip=frnPen(oo,it,lp(F,gi,gj,ry));if(ip==null&&!hit(ib,ib+1.5))continue;}if(ip==null)ip=itemPen(ik,lp(F,gi,gj,ib+.3));if(ip>0)return ip;}}
   return 0;}
+/* as it is before other files add to it: 13zy-hitboxes tells by it what is a wall, a thing or a stair */var fpBlocked0=fpBlocked;
 /* slide along the planet by a tangent vector (metres), unless that pushes you deeper into something */
 function fpNudge(v){const L=v.length();if(L<1e-6)return;const ax=new V3().crossVectors(fp.p,v).normalize(),q=new THREE.Quaternion().setFromAxisAngle(ax,L/R),np=fp.p.clone().applyQuaternion(q).normalize();
   if(fpBlocked(np,fp.y)>fpBlocked(fp.p,fp.y)+1e-4||fpCross(fp.p,np,fp.y))return;fp.p.copy(np);fp.f.applyQuaternion(q);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();}
