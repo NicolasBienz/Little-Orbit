@@ -22,6 +22,7 @@ const board=q=>{if(RID||BOL.ride||!fp||fp.sit||PET.carry)return false;const T=SE
   BOL.ride={home:1,R:{id:'home',st:'load',k:0},o:h,n:ITEM_BY[q.r.type].name,yaw:0,t:0,back:fp.p.clone(),by:fp.y,bf:fp.f.clone()};
   fp.sit={key:'bol',f:fp.f.clone(),hy:fp.y,x:0,zo:0,bol:1,...(RID.sm?{st:{sh:.45,fr:.10,fl:0,ft:.22}}:null)};fp.vy=0;fp.pitch=0;fp.swim=false;S('mechanical-latch-heavy',{g:.3,rate:1.15});S('foley-fabric-slide',{g:.3});
   if(!window._ridT){window._ridT=1;toast('Right click or walk to get off');}return false;};
+/* a seat on each of its places, for the visitors of his theme park (13n5fb5) */BZV.rideSeats=(r,o)=>{const T=SEATS[r.type]&&SEATS[r.type](styOf(r));return T?seats(o,T[0]).map(m=>{const h=new THREE.Object3D();h.position.set(T[1],T[2],T[3]);h.rotation.y=T[4];(T[5]&&m.children[0]||m).add(h);return h;}):[];};
 const off=()=>{const Q=BOL.ride,D=RID;RID=null;avatar.scale.setScalar(1);if(D&&D.g)D.g.scale.setScalar(1);if(D){D.h.removeFromParent();D.h2.removeFromParent();}try{tunePlay('rueda',0);}catch(e){}if(!Q||!Q.home)return;BOL.ride=null;if(!fp)return;fp.sit=null;fp.p.copy(Q.back);fp.y=Q.by;fp.vy=0;fp.f.copy(Q.bf);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();fp.pitch=0;lastP.copy(fp.p);S('foley-fabric-slide',{g:.3,rate:1.1});};
 {const o0=bolOff;bolOff=function(quiet){const Q=BOL.ride;if(Q&&Q.home){off();return true;}return o0(quiet);};
  const s0=sofaStand;sofaStand=function(){if(RID){if(RID.t>.4)off();return;}return s0();};
