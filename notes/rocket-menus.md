@@ -20,7 +20,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - 12z2 the engine ostrich's run (`OSR`): footfalls `osrStep` on its leg cycle (engineUpdate in 07), `osrHonk`, `osrScramble`, wheel `osrStart/osrSet/osrStop`; its own compressor and small metal-room reverb (`osrBus`). `tools/sfx/catalogue.py` `OSTRICH_RUN` schedules the same for the mp3s (`SFX_ONLY=name,...` renders just those)
 - Rocket look (12k2, 🎨 Customize on the rocket screen `#bigCust` → `rkcOpen`): `profile.rkLook` {model, body, paint, wings, win, ant,
   st:[{k,a,y,s}]}. `rkFixedKind` = chosen shell if unlocked, `rkTopKind` = best level (features: two decks, rescue). `myRocket()` is the
-  player's rocket everywhere (wreck item, flights, rescue); `rkApplyLook` recolours via the hull shader's `uRkBody/uRkPaint` uniforms
+  player's rocket everywhere (wreck item, flights, rescue); `rkApplyLook` recolours via the hull shader's `uRkBody/uRkPaint` uniforms (shader: 12k5)
   (per material `userData.rk`, defaults `RK_DEFU`), `rkCutMat` discards the model's fins (r > .433 below y .5) / antenna (above hull top),
   then adds new fins (3, at the old fins' angles π, ±π/3), window frames/portholes, antenna, sticker decals (curved strips, `rkProfile`
   radius by height). `rkLookRefit` rebuilds the parked rocket after saving (deferred while inside). Old saves: `homeBoomCheck` (14)
@@ -99,3 +99,14 @@ The user: planets all round and never bunched together, many close-ups of the ro
 - Landing: engine off, one turn tail first, lit once at 42 %, down. Its ground camera is looked for with one ray a frame (`sideFind`), so houses near the pad don't hide it.
 - The sun shines on the rocket at any hour while `FILM.lit` > 0 (13e).
 - Look at it: test copy with DEV on, `FILM.want='fire'` + `FILM.t=1e3` jumps to a shot. The nebula is drawn into a texture by a real render: a test that skips drawing must draw the first frame.
+
+## The rocket's body: sheet metal (12k5, Dec 26)
+
+The user: "the outside texture of the rocket needs a better texture and a lot more detail. Like the body of it".
+- `12k5-rocket-hull.js` (header = manual). Plates, rivets, dents, soot, stencils, hatches are one picture wrapped round the hull (relief in red/green, light and shade in blue, wear in alpha), drawn by the graphics card at the start in 16 strips, one a tick, then read back: every renderer (game, Customize, profile, Diary) uses the same `RKH.hull/fin/drum`. No file, nothing to download. 2048 x 2048; 1024 on phones and when the second strip takes over 90 ms.
+- Colours, stripes, worn paint and the straps of levels 4, 6 and 9 are in the shader, so everything in Customize works on it. Stripe heights: `pd` in `rkSkinShader` (two-deck: 1.0, 1.62, nose 2.05; level 2: .772, nose 1.205). The wreck and level 1 take paint, rust and holes from the model's corner colours.
+- To move or add something on the hull (keep it off the seams: plates per course in `N`, seams at (k+.5)/n of the way round): a `panel(...)`, `screw`, `rivet` line in `plates()`, words in `RKH_TX` (angle 0 = window, up from the hull's bottom; heights are the two-deck rocket's, level 2 skips .93 to 1.78). Free of kit parts: angle 2 to 2.9 (door) and -1.4 to -2.8 (ladder, fuel cap); the boosters stand at 1.72 up to height .55.
+- Real pieces (rungs, hinges, handle, fuel cap, lifting eyes): `rkHullParts`, one mesh called `Ladder` in the model, so clones, films and flights have it.
+- `Material.copy` doesn't copy `defines` of a toon material: the old RK_NEW details were lost on every rocket that went through `rkCutMat` (all of the player's). Pass such things in a closure or a uniform.
+- three keeps a compiled shader by `customProgramCacheKey`: trying out another shader text in the open page needs another key.
+- Pictures: `sh tools/items/r.sh file tools/rocket/hull.js`, then `sh tools/items/pic.sh 'RKALL()' /tmp/a.jpg` (all levels, four colour choices).

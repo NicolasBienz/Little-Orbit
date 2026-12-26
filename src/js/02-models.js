@@ -245,71 +245,15 @@ loadModel('jukebox','jukebox.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o
     x.lineWidth=3;x.beginPath();x.arc(cx,cy,30,0,7);x.stroke();});
   const toonRk=(o)=>new THREE.MeshToonMaterial({gradientMap:rkGrad,...o});RK_TOON=toonRk;
   const RKM={
-    Hull:toonRk({vertexColors:true,side:THREE.DoubleSide}),
+    Hull:null,
     Dark:new THREE.MeshBasicMaterial({color:0x14100e,side:THREE.BackSide}),
     Metal:toonRk({vertexColors:true,side:THREE.DoubleSide}),
     Glass:domeMat(),
     GlassCracked:toonRk({map:cCrack,emissive:0x0c2430,transparent:true,depthWrite:false,side:THREE.DoubleSide}),Cabin:new THREE.MeshBasicMaterial({color:0x1d2433,side:THREE.DoubleSide}),
     Wood:toonRk({vertexColors:true,map:cWood}),
     Rope:toonRk({vertexColors:true,map:cRope})};
-  RKM.Hull.color.setScalar(1.3);
-  /* the hull's paint used to be per-corner colours, smeared between far-apart corners. Now it is drawn per pixel:
-     the same layout (cream body, red bands and nose, soot and rust where the old colours were dark), with crisp edges,
-     fine rust specks, scratches, panel seams and rivets, so it stays sharp up close */
-  const rkHullCompile=()=>function(sh){const U=(this&&this.userData&&this.userData.rk)||RK_DEFU;sh.uniforms.uRkBody=U.body;sh.uniforms.uRkPaint=U.paint;
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vObjP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvObjP=position;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-varying vec3 vObjP;
-float hh(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
-float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
-  return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}
-float fbm(vec3 p){return vn(p)*.55+vn(p*2.03)*.28+vn(p*4.1)*.17;}
-float aa(float e,float x){float w=max(fwidth(x),1e-4)*.75;return smoothstep(e-w,e+w,x);}
-uniform vec3 uRkBody,uRkPaint;`)
-    .replace('#include <color_fragment>',`{
-  /* 1930s cartoon paint: a few flat colours, hand-drawn wobbly edges and black ink lines round every shape */
-  vec3 vc=vColor.rgb,P=vObjP;float lum=dot(vc,vec3(.333)),red=vc.r-max(vc.g,vc.b);
-  vec3 CREAM=uRkBody,RED=uRkPaint,PATCH=vec3(.6,.38,.22),INK=vec3(.05,.04,.035);
-  float wob=(vn(P*9.)-.5)*.07;float rv=red+wob;float isRed=aa(.27,rv);
-  float dv=clamp((.46-lum)/.26,0.,1.)*(1.-isRed)+(vn(P*6.+2.)-.5)*.2;float isPatch=aa(.8,dv);
-  vec3 col=mix(CREAM,RED,isRed);col=mix(col,PATCH,isPatch);
-  /* ink outlines along the edges of the stripes, nose and patches (width from how fast the value changes, so lines stay even) */
-  float wr=fwidth(rv)*1.6+.004,wd=fwidth(dv)*1.6+.004;
-  float inkR=1.-smoothstep(wr*.5,wr,abs(rv-.27)),inkD=1.-smoothstep(wd*.5,wd,abs(dv-.8));col=mix(col,INK,max(inkR,inkD)*.92);
-  /* a few cartoon rivet dots and a soft old-film grain */
-  float dots=1.-aa(.09,length(vec2(fract(atan(P.z,P.x)/.2618)-.5,(fract(P.y/.3)-.5)*1.6)));col=mix(col,INK,dots*.55*(1.-isRed));
-  col*=.97+.06*hh(floor(P*220.));
-  col=mix(col,INK,1.-aa(.07,lum));
-#ifdef RK_NEW
-  {/* the repaired rocket (level 2 and up): red fins, riveted panels, access hatches, a star, soot at the bottom */
-  float rr=length(P.xz),ang=atan(P.x,P.z),TAUf=6.2831853;
-  float fin=aa(.433,rr+wob*.1)*(1.-aa(.13,P.y));
-  /* the fins' paint is a dark red in the model (it read as rust): all of it red, like the nose */
-  fin=max(fin,aa(.1,vc.r)*(1.-aa(.07,max(vc.g,vc.b)))*(1.-aa(.45,P.y)));
-  col=mix(col,RED,fin);float wf=fwidth(rr)*1.6+.003;col=mix(col,INK,(1.-smoothstep(wf*.5,wf,abs(rr-.433)))*(1.-aa(.13,P.y))*.9);
-  float body=(1.-fin)*(1.-aa(.44,rr))*aa(-.02,P.y);
-  /* no seams or rivets across the portholes (the upper one is only on the level 3 rocket) */
-  float clear=aa(.25,min(length(vec2(ang*rr,P.y-.56)),length(vec2(ang*rr,P.y-1.5))));
-  /* panel seams: rings up the body and lines round it, a lighter lip above each ring like overlapping plates */
-  float py=P.y/.3+.35,dy=abs(fract(py)-.5)*.3,sa=TAUf/12.,dx=abs(fract(ang/sa+.5)-.5)*sa*rr;
-  float lnw=fwidth(P.y)*1.2+.0035;float seam=max(1.-smoothstep(lnw*.6,lnw,dy-.0),1.-smoothstep(lnw*.6,lnw,dx));
-  col=mix(col,INK,seam*.6*body*clear);float lip=(1.-smoothstep(.004,.012,abs(fract(py)-.5)*.3-.01))*step(.5,fract(py));col=mix(col,col*1.12+.03,lip*body*(1.-seam));
-  /* two rows of rivets beside every ring */
-  float ra=TAUf/64.,rx=(fract(ang/ra)-.5)*ra*rr;{float ry=dy-.026;float d=length(vec2(rx,ry));float rv2=1.-aa(.0075,d);
-    col=mix(col,mix(INK,vec3(.75,.72,.66),.25),rv2*body*clear*.85);col=mix(col,vec3(1.),(1.-aa(.003,length(vec2(rx+.002,ry-.002))))*body*clear*.5);}
-  /* access hatches on both sides, low down, with four screws each */
-  {float ca=1.65*sign(ang);vec2 q=vec2((ang-ca)*rr,P.y-.26);vec2 b=abs(q)-vec2(.085,.065);float sd=length(max(b,0.))+min(max(b.x,b.y),0.)-.015;
-    float wq=fwidth(sd)*1.4+.002;col=mix(col,col*.9,(1.-aa(0.,sd))*body);col=mix(col,INK,(1.-smoothstep(wq*.5,wq,abs(sd)))*body);
-    vec2 sq=abs(q)-vec2(.07,.05);col=mix(col,INK,(1.-aa(.008,length(sq)))*body);}
-  /* soot and streaks round the bottom, a little grime in every seam */
-  float soot=(1.-aa(.16,P.y+(fbm(vec3(ang*3.,P.y*6.,1.))-.5)*.12))*(.55+.25*vn(vec3(ang*9.,P.y*2.,3.)));col=mix(col,INK*1.6,soot*.55);
-  col*=.94+.08*fbm(P*14.);}
-#endif
-  diffuseColor.rgb=col;}`);
-};
-  RKM.Hull.onBeforeCompile=rkHullCompile();RKM.Hull.customProgramCacheKey=()=>'rkhull-crisp';
-  /* the repaired rockets' hull: the same paint plus the details under RK_NEW (rkHullNew) */
-  const rkHullNew=RKM.Hull.clone();rkHullNew.defines={RK_NEW:1};rkHullNew.onBeforeCompile=rkHullCompile();rkHullNew.customProgramCacheKey=()=>'rkhull-new';RKM.Metal.color.setScalar(1.35);RKM.Wood.color.setScalar(1.9);RKM.Rope.color.setScalar(1.7);
+  /* the hull's sheet metal, paint, wear and light: rkHullMat, rkMetalSkin and rkHullParts in 12k5 */
+  RKM.Metal.onBeforeCompile=sh=>rkMetalSkin(sh);RKM.Metal.customProgramCacheKey=()=>'rkmetal';RKM.Metal.color.setScalar(1.35);RKM.Wood.color.setScalar(1.9);RKM.Rope.color.setScalar(1.7);
   /* the ink outline: a black shell pushed out along the normals, drawn back faces only */
   const rkInk=new THREE.MeshBasicMaterial({color:0x0b0908,side:THREE.BackSide});rkInk.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=normalize(normal)*.017;');};rkInk.customProgramCacheKey=()=>'rkink';RK_INKM=rkInk;
   /* a bigger, see-through porthole: cut the hull (and the old little rim) away where the window goes, then add curved glass,
@@ -335,8 +279,9 @@ uniform vec3 uRkBody,uRkPaint;`)
      rocket you arrive in, before the crash). Inside the game they keep their old kinds */
   const RK_FILE={intact:'rocket_level_2',junk:'rocket_level_0',patched:'rocket_level_1',big:'rocket_level_3'};
   for(const k of['intact','junk','patched','big'])loadModel('rocket_'+k,RK_FILE[k]+'.json',sc=>{/* packed models keep their quantization scale on the node: bake it in first */sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();}});rkWindow(sc);const ms=[];sc.traverse(o=>{if(o.isMesh)ms.push(o);});
-    for(const o of ms){const n=o.name;if(n==='Seat'){const ink=new THREE.Mesh(o.geometry,rkInk);ink.raycast=()=>{};o.add(ink);continue;}const key=Object.keys(RKM).sort((a,b)=>b.length-a.length).find(m=>n.startsWith(m))||'Metal';o.material=RKM[key];if(key==='Hull'&&(k==='intact'||k==='big'))o.material=rkHullNew;
+    for(const o of ms){const n=o.name;if(n==='Seat'){const ink=new THREE.Mesh(o.geometry,rkInk);ink.raycast=()=>{};o.add(ink);continue;}const key=Object.keys(RKM).sort((a,b)=>b.length-a.length).find(m=>n.startsWith(m))||'Metal';o.material=key==='Hull'?rkHullMat(k):RKM[key];
       if(key!=='Dark'&&key!=='Cabin'&&!key.startsWith('Glass')&&o.geometry.attributes.normal){const ink=new THREE.Mesh(o.geometry,rkInk);ink.userData.ink=1;ink.raycast=()=>{};o.add(ink);}}
+  try{rkHullParts(sc,k);}catch(e){console.warn('hull parts',e);}
 });
 }
 /* noir models: flat grey toon shading in three tones, and a thick black ink outline round every part */

@@ -61,15 +61,15 @@ function rkStickerTex(k){if(RK_STK_TX[k])return RK_STK_TX[k];const c=document.cr
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return RK_STK_TX[k]=t;}
 function rkApplyLook(g,kind,L){const mdl=g.children.find(c=>!c.userData.rkDecor);if(!mdl)return;for(const c of[...g.children])if(c.userData.rkDecor)g.remove(c);
   const prof=rkProfile(mdl),top=prof.top,C=rkColors(L),wings=L.wings!=='classic',ant=L.ant!=='classic';
-  const U={body:{value:C.body},paint:{value:C.paint},fin:{value:{matte:0,metal:1,gloss:2}[L.fin]||0},cut:{value:new V3(wings?1:0,ant?top+.015:99,0)}};
+  const U={body:{value:C.body},paint:{value:C.paint},fin:{value:{matte:0,metal:1,gloss:2}[L.fin]||0},cut:{value:new V3(wings?1:0,ant?top+.015:99,0)},lv:{value:L.kl??(profile.level||0)}};
   const need=wings||ant;
   mdl.traverse(o=>{if(!o.isMesh||o.userData.rkOwn)return;const n=o.name||'',parent=o.parent;
     if(o.userData.ink){const pn=parent&&parent.name||'';if(need&&!/^(MetalRim|Glass|Cabin|Seat)/.test(pn)){o.material=rkCutMat(o.material,U,pn.startsWith('Hull')?.433:.5);}o.userData.rkOwn=1;return;}
-    if(n.startsWith('Hull')){o.material=rkCutMat(o.material,U,.433,!wings);if(!need)U.cut.value.set(0,99,0);}
+    if(n.startsWith('Hull')){o.material=rkCutMat(o.material,U,.433);if(!need)U.cut.value.set(0,99,0);}
     /* the other painted parts always get the material too: the classic fins (in Metal/Wood) take the paint colour, and every part the finish */
     else if(!/^(MetalRim|Glass|Cabin|Seat|Dark)/.test(n)&&o.material&&!o.material.isMeshBasicMaterial)o.material=rkCutMat(o.material,U,.5,!wings&&/^(Metal|Wood)/.test(n));o.userData.rkOwn=1;});
   const D=new THREE.Group();D.userData.rkDecor=1;g.add(D);
-  const toon=c=>{const m=RK_TOON?RK_TOON({color:c}):new THREE.MeshToonMaterial({color:c});m.onBeforeCompile=sh=>{sh.uniforms.uFin=U.fin;rkFinishInject(sh);};m.customProgramCacheKey=()=>'rkfinish';return m;},PAINT=toon(C.paint),METAL=toon(new THREE.Color(.62,.64,.68)),DARKG=toon(new THREE.Color(.05,.07,.1));
+  const toon=c=>{const m=RK_TOON?RK_TOON({color:c}):new THREE.MeshToonMaterial({color:c});m.onBeforeCompile=sh=>{sh.uniforms.uFin=U.fin;rkFinishInject(sh);};m.customProgramCacheKey=()=>'rkfinish';return m;},PAINT=toon(C.paint),DRUM=rkDrumMat(C.paint,U),METAL=toon(new THREE.Color(.62,.64,.68)),DARKG=toon(new THREE.Color(.05,.07,.1));
   const ink=(mesh,w=.017)=>{if(!RK_INKM)return;const k=new THREE.Mesh(mesh.geometry,RK_INKM);k.userData.ink=1;k.raycast=()=>{};mesh.add(k);};
   const add=(geo,mat,ik=true)=>{const m=new THREE.Mesh(geo,mat);m.castShadow=true;D.add(m);if(ik)ink(m);return m;};
   const surf=(a,y,off=0)=>{const r=prof(y)+off;return new V3(r*Math.sin(a),y,r*Math.cos(a));};
@@ -79,7 +79,7 @@ function rkApplyLook(g,kind,L){const mdl=g.children.find(c=>!c.userData.rkDecor)
     const shape=new THREE.Shape();if(SH){shape.moveTo(...SH[0]);for(const p of SH.slice(1))shape.lineTo(...p);shape.closePath();}
     else{shape.moveTo(0,.8);shape.quadraticCurveTo(.62,.55,.5,-.33);shape.lineTo(.36,-.33);shape.quadraticCurveTo(.3,.05,0,-.04);shape.closePath();}
     const geo=new THREE.ExtrudeGeometry(shape,{depth:.055,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:1,curveSegments:10});geo.translate(0,0,-.0275);
-    /* three, where the model's own fins were (so their roots are hidden) */for(let i=0;i<3;i++){const a=Math.PI+i*Math.PI*2/3+(kind==='patched'?(i===1?-.15:i===2?.15:0):0),f=add(geo,PAINT);const r0=prof(.1)-.03;f.position.set(Math.sin(a)*r0,0,Math.cos(a)*r0);f.rotation.y=a-Math.PI/2;}}
+    const FINM=rkPartSkin(toon(C.paint),'fin',prof(.1)-.03);/* three, where the model's own fins were (so their roots are hidden) */for(let i=0;i<3;i++){const a=Math.PI+i*Math.PI*2/3+(kind==='patched'?(i===1?-.15:i===2?.15:0):0),f=add(geo,FINM);const r0=prof(.1)-.03;f.position.set(Math.sin(a)*r0,0,Math.cos(a)*r0);f.rotation.y=a-Math.PI/2;}}
   /* the window(s): frames and extra portholes round the model's own */
   const Ys=[.56];if(top>2)Ys.push(1.5);
   for(const Y0 of Ys){if(L.win==='bolted'){for(let k=0;k<10;k++){const t=k/10*6.283,y=Y0+Math.sin(t)*.255,a=Math.cos(t)*.255/prof(y);const b=add(new THREE.SphereGeometry(.022,8,6),METAL,false);b.position.copy(surf(a,y,.012));}
@@ -89,7 +89,7 @@ function rkApplyLook(g,kind,L){const mdl=g.children.find(c=>!c.userData.rkDecor)
       const rim=add(new THREE.TorusGeometry(.09,.016,6,24),METAL);rim.position.copy(c);rim.lookAt(c.clone().add(n));}
     if(L.win==='visor'){const pts=[];for(let k=0;k<=24;k++){const t=Math.PI*(.08+.84*k/24),y=Y0+Math.sin(t)*.27,a=Math.cos(t)*.29/prof(y);pts.push(surf(a,y,.03));}add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),40,.04,8,false),PAINT);}}
   /* what the alien helper built on at levels 4 to 10 (13q2) */
-  try{rkKit(D,prof,top,L.kl??(profile.level||0),{PAINT,METAL});}catch(e){console.warn('kit',e);}
+  try{rkKit(D,prof,top,L.kl??(profile.level||0),{PAINT,METAL,DRUM});}catch(e){console.warn('kit',e);}
   /* antenna */
   if(ant){const T=top-.01,rod=(x,z,h,lean)=>{const m=add(new THREE.CylinderGeometry(.012,.016,h,6),METAL,false);m.position.set(x+Math.sin(lean)*h/2,T+Math.cos(lean)*h/2,z);m.rotation.z=-lean;return m;};
     if(L.ant==='twin'){for(const s of[-1,1]){rod(0,0,.32,s*.35);const b=add(new THREE.SphereGeometry(.035,10,8),PAINT);b.position.set(Math.sin(s*.35)*.32,T+Math.cos(.35)*.32,0);}}
