@@ -5,6 +5,14 @@ Details of every line: `tools/lead/open/<branch>.md` on that branch (what is wri
 When a line is done: take it out here, and out of the branch's own file.
 
 
+## The user's order (26 Dec, 01:55 UTC): only these, most important first; everything else is ON HOLD until the user says so
+1. Customize menu in front of the inventory: real click check · 2. Sparta cinematic: last shot like the video · 3. Belts, parts, tools and house things made of parts: last checks
+4. Arms in his own colour (done, online) · 5. A roof limits a thing's height only where the roof really is · 6. Corals and more plants in the home planet's lakes · 7. Flying fish without a mouth
+8. Hold a fish in the hand (animation), fish in inventory or storage, one a slot · 9. Chicken statue (done, online) · 10. Chairs at tables: last checks (mouse, first person, diner guests)
+11. The player's diner: last checks · 12. Mining: exams, pay at the top ranks · 13. Mecharis · 14. The Maze · 15. Red Monster: last details · 16. Speed and memory · 17. Newcomer play-throughs
+18. Last check of everything, then copy to `main` (the user said yes on 26 Dec: no need to ask)
+On hold: Bolon careers, War Zone, Atlantis, Inkwell, Corner Store city, Pip, melee weapons and firearms, Beetle, paintings and restyled items, Lumbra.
+
 ## Now (25 Dec, 23:15 UTC): artifact 1798240422-80a1 holds the economy, computers, robots at home, tools and house things made of parts
 Not checked yet, first in line:
 - Economy: not measured yet: the Maze at high ranks, Lumbra after its story, the city, a whole business over hours (tools/economy/PLAN.md). Older saves than d6bd462 and a Creative save.
@@ -35,7 +43,7 @@ Not checked yet, first in line:
 - A hedge on a strip one tile wide sticks through the fence.
 - fiddler: the left hand jumps 11 cm while drawing. The rose bush's far shape is paler than the near one.
 - Eating twenty different dishes gives twenty buffs at once; nobody decided whether that's wanted.
-- Red Monster: one slap in 92 not quite flat; whether the two biggest hands can be dodged is not checked.
+- Red Monster: one slap in 92 not quite flat.
 
 ## 3. Wishes of mine, not started (only when 1 and 2 are done)
 
