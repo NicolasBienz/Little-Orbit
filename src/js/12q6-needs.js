@@ -53,7 +53,7 @@ var needGetUp;
 /* ---- tripping ---- */
 const TRIP_T=1;
 function needTrip(){if(!fp||NEED.trip)return;NEED.trip={t:0,dir:fp.f.clone(),v:Math.min(6,(WRA.hv?WRA.hv.length():3)),thud:false};try{tone(420,190,.16,'triangle',.1);}catch(e){}}
-function needTripTick(dt){const X=NEED.trip;X.t+=dt;if(X.hold&&X.t>X.hold)X.t=X.hold;/* knocked out: he stays down (12q7) */if(!fp||fp.swim||fp.inRocket||fp.board||flight){NEED.trip=null;return;}
+function needTripTick(dt){const X=NEED.trip;X.t+=dt;if(X.hold&&VIT.down&&X.t>X.hold)X.t=X.hold;/* knocked out: he stays down (12q7) */if(!fp||fp.swim||fp.inRocket||fp.board||flight){NEED.trip=null;return;}
   if(X.t<.3){const d=X.dir.addScaledVector(fp.p,-X.dir.dot(fp.p)).normalize();fpNudge(d.clone().multiplyScalar(X.v*(1-X.t/.3)*.6*dt));}
   if(!X.thud&&X.t>.27){X.thud=true;try{noise(.16,260,.8,.5,'lowpass');tone(120,60,.16,'sine',.25);}catch(e){}const up=fp.p,g=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(X.dir,.55);for(let i=0;i<3;i++)lwPuff(g.clone().add(new V3().randomDirection().multiplyScalar(.25)),up,X.dir,.09);}
   if(X.t>=TRIP_T)NEED.trip=null;}
