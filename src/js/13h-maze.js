@@ -57,7 +57,10 @@ function mzCarve(st){const G=mzGrid(),rnd=mzRand(st.mazeSeed),open=new Set(),see
     for(const c of boss)for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(boss.has(n))continue;const d=mzCellDir(n),t=d.clone().addScaledVector(bossC,-d.dot(bossC)).normalize().dot(f);
       if(!a||t>a.t)a={c,n,t};if(!b||t<b.t)b={c,n,t};}
     for(const D of[a,b])if(D){open.add(mzEdge(D.c,D.n));doors.push(D);}}
-  const C={open,safe,boss,doors};if(typeof MZRM==='object')MZRcarve(st,C);/* its rooms (13h9b) */return C;}
+  /* the open way round his hall, one cell wide (the user's rule): no wall of the maze touches his, so whoever finds the hall can walk round it to a door. MZRcarve opens the maze onto it on all sides */
+  const ring=new Set();for(const c of boss){const by=new Map();for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(!boss.has(n))ring.add(n);for(let t=0;t<4;t++){const q=G.nb[n*4+t];if(q===c||boss.has(q))continue;if(by.has(q)&&by.get(q)!==n)ring.add(q);else by.set(q,n);}}}
+  for(const c of ring)for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(ring.has(n))open.add(mzEdge(c,n));}
+  const C={open,safe,boss,doors,ring,ends:[]};if(typeof MZRM==='object')MZRcarve(st,C);/* its rooms (13h9b) */return C;}
 /* cells the purple monsters never go into: the landing clearing and the Red Monster's hall */
 /* (MZ.hallE: while one of those that came in through the gaps of his hall, 13i6, is moved: it stays in there) */
 const mzNoGo=c=>MZ.hallE?!(MZ.boss&&MZ.boss.has(c)):MZ.safe.has(c)||(MZ.boss&&MZ.boss.has(c))||(MZ.noGo&&!MZRD.on&&MZ.noGo.has(c));

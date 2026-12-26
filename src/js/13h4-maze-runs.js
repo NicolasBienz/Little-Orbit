@@ -72,6 +72,8 @@ function gen1(seed,d,f,o){const G=mzGrid(),rnd=mzRand((seed^(d*2654435761))>>>0)
   /* a cracked wall in front of a dead end, something good behind it */
   if(ends.length&&rnd()<.8){const c=ends.splice(Math.floor(rnd()*ends.length),1)[0],s=[0,1,2,3].find(s=>F.open.has(mzEdge(c,G.nb[c*4+s]))),q=G.nb[c*4+s];if(!room.has(q)){const o={c,n:q,e:mzEdge(c,q),k:'crack',open:false,i:F.doors.length,secret:1};F.doors.push(o);F.used.add(c);F.put.push({k:'secret',c});}else ends.push(c);}
   MZRN.furnish&&MZRN.furnish(F,{take,ends,rnd,pick,deg,room,cor,D,tree,G,ways});
+  /* dead ends with nothing in them are opened through (the user's rule), corridor to corridor: no door is passed by */
+  for(const c of cor){if(F.used.has(c)||F.put.some(p=>p.c===c)||deg(c)!==1)continue;let b=-1,bs=-1;for(let s=0;s<4;s++){const q=nb(c,s);if(q<0||room.has(q)||F.open.has(mzEdge(c,q))||F.put.some(p=>p.c===q&&(p.k==='secret'||deg(q)===1)))continue;const w=(deg(q)===1?2:0)+((c*7+s*13)%5)/5;if(w>bs){bs=w;b=q;}}if(b>=0)F.open.add(mzEdge(c,b));}
   for(const q of F.doors)if(!q.open)F.open.delete(q.e);
   return F;}
 const _a=new V3(),_b=new V3(),_c=new V3(),_x=new V3(),_z=new V3(),_m=new THREE.Matrix4();

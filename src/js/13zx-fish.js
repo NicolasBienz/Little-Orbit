@@ -1,7 +1,7 @@
 /* ---------- the winged fish of the lakes and rivers (13zx-fish) ---------- drawn with the creature kit (13zx-creatures). Where they swim, when they leap and how one is caught stays in 08 (fishUpdate, spearFish).
-   `WFSH_K` four kinds: a row each (colours, how long l, wide w, tall h; its own things: moustache, tuft, spots, stripes). One skinned mesh and its ink per fish: a plump body that bends all along (bones T1, T2, Tail), a big smile, pie-cut eyes (bones PuL/PuR look about, lids blink),
+   `WFSH_K` four kinds: a row each (colours, how long l, wide w, tall h; its own things: moustache, tuft, spots, stripes). One skinned mesh and its ink per fish: a plump body that bends all along (bones T1, T2, Tail), no mouth (the user's rule), pie-cut eyes (bones PuL/PuR look about, lids blink),
    gloves for fins (GL/GR), dragon wings: shoulder WL, then three fingers aL bL cL from the wrist with the skin between them, scalloped; `fold` 1 lies along the body, 0 is wide open.
-   `fishMake(k)` → group with userData {fk, pose(P)}: P {ph, amp, turn, fold 0..1, flap, mouth 0..1, look [side, up], bl blink, flop 0..1, dt}. fishPose(F,dt) works P out from 08's fish. Shapes are made a kind at a time in quiet moments (`fishJob`), a fish shows once its kind is there. */
+   `fishMake(k)` → group with userData {fk, pose(P)}: P {ph, amp, turn, fold 0..1, flap, look [side, up], bl blink, flop 0..1, dt}. fishPose(F,dt) works P out from 08's fish. Shapes are made a kind at a time in quiet moments (`fishJob`), a fish shows once its kind is there. */
 var WFSH_K=[
  {id:'red',c:0xdc3338,b:0xffe3b4,w:0xf58a2c,s:0x8f1822,l:1,wd:1.06,h:1.02},
  {id:'green',c:0x4cae48,b:0xf8efb6,w:0xf6b92f,s:0x246a34,l:1.16,wd:.88,h:.90,tache:1},
@@ -10,15 +10,12 @@ var WFSH_K=[
 {
 const{add,sub,nrm,cross,mix,mix3,ss,col}=CRK,PI=Math.PI,cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const draw=D=>C=>{const L=D.l,W=D.wd,H=D.h,z=v=>v*L,B=(n,u,p)=>C.bone(n,u,p),cB=col(D.c),cb=col(D.b),cS=col(D.s),INK=0x17101a,CR=0xfff3d8;
- B('Body',null,[0,0,0]);B('Head','Body',[0,.01,z(.07)]);B('T1','Body',[0,.005,z(-.09)]);B('T2','T1',[0,.01,z(-.19)]);B('Tail','T2',[0,.015,z(-.285)]);B('Mo','Head',[0,-.045*H,z(.245)]);
+ B('Body',null,[0,0,0]);B('Head','Body',[0,.01,z(.07)]);B('T1','Body',[0,.005,z(-.09)]);B('T2','T1',[0,.01,z(-.19)]);B('Tail','T2',[0,.015,z(-.285)]);
  const belly=(x,y,q)=>{let c=mix3(cB,cS,.55*ss(.06,.15,y/H));if(D.stripes&&q<z(.10)&&q>z(-.27)){const s=Math.sin(q/L*44+Math.abs(x)*9);c=mix3(c,cS,.9*ss(.35,.6,s)*ss(-.05,.03,y));}return mix3(c,cb,ss(-.012,-.040,y/H+.05*Math.max(0,-q/L-.05)));};
  C.skin([{c:[0,0,z(.03)],r:[.122*W,.142*H,.175*L],n:'Body',k:.05},{c:[0,-.012,z(.165)],r:[.108*W,.106*H,.090*L],n:'Head',k:.06},{c:[.052*W,-.030*H,z(.200)],r:[.052,.044,.048],n:'Head',k:.03},{c:[-.052*W,-.030*H,z(.200)],r:[.052,.044,.048],n:'Head',k:.03},
   {a:[0,.005,z(-.08)],b:[0,.01,z(-.19)],r:.100*(W+H)/2,q:.058,n:'T1',k:.06,f:1.1},{a:[0,.01,z(-.19)],b:[0,.015,z(-.31)],r:.056,q:.026,n:'T2',k:.03},{c:[0,.022*H,z(.245)],r:[.036,.026,.030],n:'Head',k:.022}],{h:.0165,color:belly,soft:.05,ao:.25});
  const f=C.f,on=(p,o=0)=>{const S=C.on(p);return add(S.p,S.n,o);};
  if(D.spots&&!C.lo)for(const[x,y,q,r]of[[.10,.05,.02,.020],[.09,.085,-.06,.015],[.11,.015,-.05,.013],[.06,.12,.05,.014],[.05,.09,-.13,.012],[-.02,.14,-.02,.017]])for(const s of[1,-1]){const S=C.on([x*s*W,y*H,z(q)]),e=new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(...S.n)));C.ball([['Body',.6],['T1',.4]],S.p,[r,.0035,r*1.15],D.s,{seg:10,e:[e.x,e.y,e.z]});}
- /* the smile: from cheek to cheek, with a dimple at each end; the open mouth waits behind it, flat */
- {const P=[];for(let i=0;i<=14;i++){const a=(i/14-.5)*2,x=a*.099*W;P.push(on([x,(-.076+.074*a*a)*H,z(.262-.085*a*a)],.001));}C.tube('Head',P,.0060,INK,{seg:5});for(const s of[1,-1])C.tube('Head',[on([s*.090*W,.016*H,z(.186)],.001),on([s*.101*W,-.001*H,z(.174)],.0015),on([s*.098*W,-.018*H,z(.168)],.001)],[.002,.0055,.002],INK,{seg:5});}
- C.ball('Mo',[0,-.070*H,z(.228)],[.072*W,.048,.044],0x3a0d18,{seg:14});C.ball('Mo',[0,-.094*H,z(.243)],[.046*W,.022,.036],0xf2607c,{seg:10});C.ball('Mo',[0,-.036*H,z(.254)],[.040*W,.0095,.016],0xfffaf0,{seg:10});
  /* cheeks */for(const s of[1,-1]){const S=C.on([s*.105*W,-.028*H,z(.135)]),e=new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(...S.n)));if(!C.lo)C.ball('Head',S.p,[.021,.003,.017],mix3(cB,col(0xffa0a0),.55),{seg:10,e:[e.x,e.y,e.z]});}
  /* eyes on the sides, bulging: white, a lid, a pie-cut pupil on its own bone */
  {const p=[.074*W,.070*H,z(.158)],out=nrm([.80,.22,.56]),r=.050;{const e=new THREE.Euler();for(const s of[1,-1]){e.setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),new THREE.Vector3(out[0]*s,out[1],out[2])));C.ball('Head',[p[0]*s-out[0]*s*.006,p[1]-out[1]*.006,p[2]-out[2]*.006],[r*1.09,r*1.20,r*.60],INK,{seg:18,e:[e.x,e.y,e.z]});}}C.eyes(p,out,r,{white:0xfffdf4,ir:.01,glint:0,lid:mix3(cB,cS,.35),flat:.74});
@@ -51,26 +48,25 @@ window.fishJob=all=>{WFSH.j=WFSH.j||job();do{if(WFSH.j.next().done){WFSH.ok=1;re
 const pose=(H,D)=>P=>{const B=H.B,t=P.ph,a=P.amp,tn=cl(P.turn||0,-1.4,1.4),w=(l,k)=>Math.sin(t-l)*a*k,F=P.fold,o=1-F,fl=P.flap||0,fp_=P.flop||0;
  /* the wave runs from the head to the tail, growing; in a turn the whole body lies in the curve */
  B.r('Body',0,w(0,1.0)-tn*.05,0);B.r('Head',(P.look?-P.look[1]*.35:0)-fp_*.35,w(.2,-2.4)+tn*.26+(P.look?P.look[0]*.55:0),0);B.r('T1',fp_*.15,w(.8,3.2)-tn*.26,0);B.r('T2',fp_*.2,w(1.7,5.0)-tn*.30,0);B.r('Tail',fp_*.25,w(2.7,7.5)-tn*.34,0);
- const m=P.mouth||0;B.s('Mo',m>.03?.55+.45*m:.001,m>.03?m:.001,m>.03?.7+.3*m:.001);
  for(const s of[1,-1]){const q=s>0?'L':'R';B.s('Lid'+q,P.bl>.03?1:0,Math.max(.001,P.bl||0),P.bl>.03?1:0);const l=P.look||[0,0];B.r('Pu'+q,-l[1]*.4,cl(l[0]*.6,-.45,.45),0);
   /* gloves scull; spread wide in the air */const sc=Math.sin(t*.45+(s>0?0:1.1));B.r('G'+q,.25*sc*F,s*(.25*sc*F-.5*o),s*(.18*Math.cos(t*.45)*F+.5*o+.35*fp_));
   /* folded: the arm back along the flank, the fingers closed on it like a fan */const row=.07*Math.sin(t*.5+(s>0?0:.5))*F;
   B.r('W'+q,.22*F-.25*fl*o,s*(1.22*F+row),s*(-.42*F+fl*.85*o));B.r('a'+q,0,s*(.05*F),s*(-.05*F+fl*.55*o));B.r('b'+q,0,s*(-.50*F),s*(-.03*F+fl*.42*o));B.r('c'+q,0,s*(-.92*F),s*(fl*.25*o));}
  B.solve();H.put();};
 window.fishMake=(k=0)=>{const g=new THREE.Group();g.userData.fk=k;const fill=()=>{const K=CRK.k['fish_'+WFSH_K[k].id],M=mats(),H=CRK.one(K,M.toon,M.ink);g.add(H.g);g.userData.pose=pose(H,WFSH_K[k]);g.userData.pose({ph:1,amp:.05,fold:1});g.userData.det=(lo,ink)=>H.detail(lo,ink);};if(WFSH.k[k])fill();else g.userData.late=fill;return g;};
-/* for a picture: wings open, smiling */
-window.fishShow=(k=0)=>{while(!WFSH.k[k])if(fishJob())break;const g=fishMake(k);g.userData.pose({ph:1.2,amp:.05,fold:0,flap:.42,mouth:1,turn:.1,bl:0,look:[.3,.1]});g.traverse(o=>{if(o.isSkinnedMesh)o.boundingBox=o.geometry.boundingBox.clone().expandByScalar(.07);});return g;};
+/* for a picture: wings open */
+window.fishShow=(k=0)=>{while(!WFSH.k[k])if(fishJob())break;const g=fishMake(k);g.userData.pose({ph:1.2,amp:.05,fold:0,flap:.42,turn:.1,bl:0,look:[.3,.1]});g.traverse(o=>{if(o.isSkinnedMesh)o.boundingBox=o.geometry.boundingBox.clone().expandByScalar(.07);});return g;};
 const _d=new THREE.Vector3(),_u=new THREE.Vector3(),_s=new THREE.Vector3();
 /* 08's fish → its pose. near = drawn in full */
-window.fishPose=(F,dt)=>{const g=F.m,U=g.userData;if(!U.pose){if(!WFSH.k[U.fk])return;U.late();U.late=null;}const S=F.S||(F.S={mo:0,lk:[0,0],lt:0,see:2+Math.random()*4,fl:0,A:{}}),d=g.position.distanceTo(camera.position),lo=d>9;if(d>70){U.det(true,false);return;}U.det(lo,d<34);if(d>30&&(S.sk=!S.sk))return;
+window.fishPose=(F,dt)=>{const g=F.m,U=g.userData;if(!U.pose){if(!WFSH.k[U.fk])return;U.late();U.late=null;}const S=F.S||(F.S={lk:[0,0],lt:0,see:2+Math.random()*4,fl:0,A:{}}),d=g.position.distanceTo(camera.position),lo=d>9;if(d>70){U.det(true,false);return;}U.det(lo,d<34);if(d>30&&(S.sk=!S.sk))return;
  const to=(k,v,s)=>{S[k]+=(v-S[k])*(1-Math.exp(-dt*s));return S[k];};
  /* it looks at you when you're close: a glance over the shoulder, then on it swims */let l=[0,0];if(fp&&F.st==='swim'){_d.copy(fp.p).multiplyScalar(R+(fp.y||0)+1).sub(g.position);const q=_d.length();S.see-=dt;if(q<8&&S.see<0){if(S.see<-2.2)S.see=2.5+Math.random()*5;_u.copy(F.p);_s.crossVectors(_u,F.f);l=[cl(Math.atan2(_d.dot(_s),_d.dot(F.f)),-1.5,1.5),cl(_d.dot(_u)/q,-1,1)];}}
  S.lk[0]+=(l[0]-S.lk[0])*(1-Math.exp(-dt*5));S.lk[1]+=(l[1]-S.lk[1])*(1-Math.exp(-dt*5));
- to('mo',F.st==='air'||F.st==='fly'?.9:F.st==='pre'?.35:S.see<0&&l[0]?.35:0,9);to('fl',F.flop||0,16);
- U.pose({ph:F.ph,amp:F.amp,turn:F.turn,fold:F.fold,flap:F.flap,mouth:S.mo,look:S.lk,bl:Math.max(CRK.blink(S.A,dt),S.fl>.4?.8:0),flop:S.fl});};
+ to('fl',F.flop||0,16);
+ U.pose({ph:F.ph,amp:F.amp,turn:F.turn,fold:F.fold,flap:F.flap,look:S.lk,bl:Math.max(CRK.blink(S.A,dt),S.fl>.4?.8:0),flop:S.fl});};
 /* ---- caught: on the point of your spear for a moment, wriggling and dizzy, then it's in the bag ---- first person: in the view with the spear; third person: at the end of the one in his hand */
 window.fishCaught=m=>{const k=m.userData.fk??0;if(!WFSH.k[k])return;if(WFSH.on)drop();const g=fishMake(k);g.traverse(o=>{o.frustumCulled=false;o.raycast=()=>{};});WFSH.on={g,t:0};};
 const drop=()=>{const O=WFSH.on;WFSH.on=null;if(O&&O.g.parent)O.g.parent.remove(O.g);},tipOf=o=>{/* how far its point is from the grip, along +y */if(o.userData.fshTip==null){const b=new THREE.Box3(),q=new THREE.Box3(),I=new THREE.Matrix4();o.updateWorldMatrix(true,true);I.copy(o.matrixWorld).invert();o.traverse(c=>{if(c.isMesh&&c.geometry&&c.visible&&!c.userData.ink){if(!c.geometry.boundingBox)c.geometry.computeBoundingBox();b.union(q.copy(c.geometry.boundingBox).applyMatrix4(c.matrixWorld).applyMatrix4(I));}});o.userData.fshTip=isFinite(b.max.y)?b.max.y:.8;}return o.userData.fshTip;};
 window.fishSpearTick=dt=>{const O=WFSH.on;if(!O)return;O.t+=dt;const T=TOON&&TOON.av,held=fp&&heldItem()==='spear',o=fp&&fp.tp?T&&T.held&&T.held.o:spearVM;if(!held||!o||O.t>1.9)return drop();if(O.g.parent!==o){tipOf(o);o.add(O.g);}
- const t=O.t,sc=Math.min(1,t/.12)*(1-ss(1.6,1.9,t)),S=(fp.tp?.62:.21)*(1+.25*Math.exp(-t*9)*Math.cos(t*30));O.g.scale.setScalar(Math.max(.001,S*sc));O.g.position.set(0,tipOf(o)-(fp.tp?.16:.12),0);O.g.rotation.set(0,(fp.tp?-1.07:1.75)+.16*Math.sin(t*17)*Math.exp(-t*.6),fp.tp?0:-1.2);const a=t*7;O.g.userData.pose({ph:t*24,amp:.09*Math.exp(-t*.9)+.02,turn:.3*Math.sin(t*9),fold:.72+.25*Math.sin(t*13)*Math.exp(-t),flap:.3*Math.sin(t*22)*Math.exp(-t),mouth:.8,look:[Math.sin(a),Math.cos(a)],bl:0});};
+ const t=O.t,sc=Math.min(1,t/.12)*(1-ss(1.6,1.9,t)),S=(fp.tp?.62:.21)*(1+.25*Math.exp(-t*9)*Math.cos(t*30));O.g.scale.setScalar(Math.max(.001,S*sc));O.g.position.set(0,tipOf(o)-(fp.tp?.16:.12),0);O.g.rotation.set(0,(fp.tp?-1.07:1.75)+.16*Math.sin(t*17)*Math.exp(-t*.6),fp.tp?0:-1.2);const a=t*7;O.g.userData.pose({ph:t*24,amp:.09*Math.exp(-t*.9)+.02,turn:.3*Math.sin(t*9),fold:.72+.25*Math.sin(t*13)*Math.exp(-t),flap:.3*Math.sin(t*22)*Math.exp(-t),look:[Math.sin(a),Math.cos(a)],bl:0});};
 }

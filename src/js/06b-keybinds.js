@@ -64,3 +64,15 @@ function kbRender(){const el=$('ctl');if(!el)return;const back=$('bHelpX');let h
   el.innerHTML=h;if(back)el.querySelector('.kbFoot').appendChild(back);
   el.querySelectorAll('[data-kb]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();KB.cap=KB.cap===b.dataset.kb?null:b.dataset.kb;kbRender();});
   $('kbReset').onclick=()=>{SET.keys={};KB.cap=null;saveSet();kbRebuild();kbRender();toast('Keys back to their defaults',true);};}
+/* ---- the big map (M) ---- the user's rule: left click, right click, Tab, M or Esc closes it, and that press does nothing else.
+   Esc also lets go of the mouse (the browser does that): no Esc menu then, and the next key or click takes the mouse back. */
+const MAPX={held:0,re:false,skip:false};
+function mapClose(){mapBig=false;$('minimap').classList.remove('big');}
+{const on=()=>mapBig&&fp&&!mousePanel(),eat=e=>{e.preventDefault();e.stopImmediatePropagation();};
+addEventListener('keydown',e=>{if(MAPX.re&&e.code!=='Escape'){MAPX.re=false;if(fp&&!document.pointerLockElement&&!mousePanel()&&!LOTCAM.on)lockPointer();}
+  if(!on()||e.ctrlKey||e.metaKey||e.altKey||!/^(Tab|KeyM|Escape)$/.test(e.code))return;eat(e);if(!e.repeat){mapClose();MAPX.esc=e.code==='Escape'?performance.now():0;}},true);
+for(const T of['pointerdown','mousedown','pointerup','mouseup','click','contextmenu','auxclick'])addEventListener(T,e=>{
+  if(T==='pointerdown'&&on()&&(e.button===0||e.button===2)){mapClose();MAPX.held=performance.now();MAPX.up=0;eat(e);return;}
+  if(T==='pointerdown'){MAPX.held=0;if(MAPX.re){MAPX.re=false;if(fp&&!document.pointerLockElement&&!mousePanel()&&!LOTCAM.on){lockPointer();MAPX.held=performance.now();MAPX.up=0;eat(e);}}return;}
+  if(!MAPX.held)return;/* the rest of that same press */if(T==='pointerup')MAPX.up=performance.now();if(MAPX.up&&performance.now()-MAPX.up>250){MAPX.held=0;return;}eat(e);},true);
+document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement){MAPX.re=false;return;}if(fp&&(mapBig||performance.now()-(MAPX.esc||-1e9)<300)&&!mousePanel()&&!LOTCAM.on){mapClose();MAPX.skip=true;MAPX.re=true;}});}

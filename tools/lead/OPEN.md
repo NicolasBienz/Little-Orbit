@@ -12,6 +12,11 @@ When a line is done: take it out here, and out of the branch's own file.
 11. The player's diner: last checks · 12. Mining: exams, pay at the top ranks · 13. Mecharis · 14. The Maze · 15. Red Monster: last details · 16. Speed and memory · 17. Newcomer play-throughs
 18. Last check of everything, then copy to `main` (the user said yes on 26 Dec: no need to ask)
 Added on 26 Dec: pulling walls, lots and lowered tiles bigger or smaller (done, 12wa7); no explosion warning in Creative (done); 5 done (12wa8).
+Newest wishes (26 Dec, user's words), before the numbered list goes on:
+- "when the map is open with M, pressing left click, right click, tab, M or esc should close it" (06b).
+- Maze: "the boss wall shouldnt be touching any other walls … open path"; "one corridor is fine. enemies can be there. the maze should open onto it from many sides"; "too many dead ends … not enough chest rooms" (13h mzCarve, 13h9b).
+- "add a feature, that before going to sparta or the maze, you edit your class. here you can choose which weapons you are gonna have. You won't have an inventory here. Instead you choose 3 weapons or melee weapons which you can swap around with mouse wheel or 1 2 3, and then you can also choose grenades, potions or healing items which you choose by pressing the mouse wheel and a item wheel appears, for you to choose the item you want. You can edit the controls in a different section in controls specifically for weapon classes. You have to have the weapons in a weapon room storage in your main world for you to be able to choose these. The weapon room is free and unlocked as the first passive skill point in the killer category."
+- "Space looks beautiful in the main menu. Make it look like that in game too when its night or when you are traveling in space"
 On hold: Bolon careers, War Zone, Atlantis, Inkwell, Corner Store city, Pip, melee weapons and firearms, Beetle, paintings and restyled items, Lumbra.
 
 ## Now (25 Dec, 23:15 UTC): artifact 1798240422-80a1 holds the economy, computers, robots at home, tools and house things made of parts
