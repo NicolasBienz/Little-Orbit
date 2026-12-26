@@ -45,3 +45,10 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - 13i9c-boss-opening (header = manual, `BOPN`): a parry or a close miss makes the Red Monster dizzy or stuck for a moment. `bosCry` is Lumbra's Snuffer's. tools/items/war/hand.py plays him with real keys.
 - Looks for melee weapons: 13zx-weapons-l0 to l* (`WPL.add(id,look,name,{map,more})`), earned, never bought. Whoever is hit by a gun gives with the blow: 13zx-guns-flinch; rounds from the beaten: 13zx-guns-rounds.
 - 13h9g: the first two trips into the Maze are kinder (`mzKind()`), a bat stands by the hatch.
+
+## Weapon room and classes (13zy-class-*, headers = manuals)
+- `0room`: the item `wproom` (skill `w0`, free, one per game), `profile.wr = {w: world, s: {id: n}}`; `wrmKind(k)` says what belongs in it (gun, melee, throw, ammo, heal), `wrmOwn(k)` = has he got it anywhere (bag, room, left at home by a class): **ask this instead of `profile.res[k]>0` when something is given only to those who don't own it yet.** Room gone = everything is in the bag again.
+- `1edit`: the screen before the flight (`CLAS.ask` in launchTo 07b) and what goes along: `profile.cl` = his classes, `profile.clOn` = the class on him now. Weapons and items of the bag that aren't in it wait in `clOn.hid`, so `profile.res` is the truth about what he has up there. `CLAS.tick` looks only at where he is: in the War Zone and the Maze a class begins, anywhere else it ends. New worlds with classes: `CLAS.TO` and `clasAt()`.
+- `2play`: hotbar (places 0 to 2 = `clOn.w`, 3 = the item in hand), keys (`CLKY.A`, `SET.ckeys`, `clasKey(id)` = its name), item wheel, no inventory, the section in Controls. A new thing in the wheel: let `wrmKind` say 'heal' or 'throw' and give it a click or `USE`.
+- `3grenade`: the grenade (`GRN`), from Gadgets; `GUN.boom` does the damage.
+- Tests: fly there for real with `launchTo` out of the rocket (GOTO goes round the screen and takes the class chosen last). Compare the sum of `profile.res`, `profile.wr.s` and `profile.clOn.hid` before and after: it must stay the same.
