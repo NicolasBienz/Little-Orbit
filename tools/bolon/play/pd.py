@@ -1,6 +1,6 @@
 # player's hands on Bolon: import pd; real keys and mouse only (the js reads what's on the page, and STEP lets time go by)
-import json,urllib.request,sys
-P=8772
+import json,urllib.request,sys,os
+P=int(os.environ.get("UP_PORT") or 8772)   # the test browser
 def post(path,b):
     try:return urllib.request.urlopen(urllib.request.Request('http://localhost:%d%s'%(P,path),data=b.encode()),timeout=100).read().decode()
     except Exception as e:return 'ERR '+str(e)
@@ -58,5 +58,6 @@ def go(jsp,at,r=1.2,secs=40,run=True,n=0):
     for i,q in enumerate(w[:-1]):
         x=walk('bolP("%s",%f,%f).multiplyScalar(R+fp.y)'%(at,q[0],q[1]),.45,8,run);T+=x[1]
     x=walk(jsp,r,8,run);T+=x[1]
-    if n<3 and json.loads(x[0])[1]>r+.3:y=go(jsp,at,r,secs,run,n+1);return y[0],round(T+y[1],1)
+    q=json.loads(x[0] or 'null')if x[0][:1]=='[' else None   # (the target can vanish on the way)
+    if n<3 and q and q[1]>r+.3:y=go(jsp,at,r,secs,run,n+1);return y[0],round(T+y[1],1)
     return x[0],round(T,1)

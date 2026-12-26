@@ -12,7 +12,7 @@ Q='''JSON.stringify((()=>{const S=BRC.on;if(!S||!S.on)return{end:1};const x=S.x,
  const tr=x.Od&&x.Od.find(o=>o.st==="me");if(tr&&up&&!bag){const c=C.filter(([m])=>m.rm===tr.r);C=c.length?c:[[{t:"Room "+tr.r.n,a:""},-1]];}
  if(bag&&up){const c=C.filter(([m])=>m.rm===bag.r);C=c.length?c:[[{t:"Room "+bag.r.n,a:""},-1]];}
  C=C.map(([m,i])=>({i,t:m.t,a:m.a||"",r:/^Room (\\d+)/.test(m.t)&&!m.a?+m.t.slice(5):0,d:m.p?PA(m.p)[1]:5,k:m.lift!=null?60:m.till?20:0}));C.sort((a,b)=>a.d+a.k-b.d-b.k);return{up,m:C[0]||null};})())'''%(('1','1','1','1') if H else ('0','0','0','0'))
-last=-1;idle=0;miss=0;bad={}
+last=-1;idle=0;miss=0;bad={};HI=[];ok0=(0,0)
 for i in range(1200):
     s=st()
     if not s.get('id'):break
@@ -23,6 +23,9 @@ for i in range(1200):
     try:q=json.loads(raw)
     except Exception:print('!!',raw[:300]);break
     if q.get('end'):break
+    HI=(HI+[[q['m']['t'],q['m']['a']] if q.get('m') else {k:v for k,v in q.items() if k!='up'}])[-8:]
+    if s['ok']!=ok0[0]:ok0=(s['ok'],s['t'])
+    elif s['t']-ok0[1]>25:print('  25 s with nothing done:',HI);ok0=(s['ok'],s['t'])
     if 'desk' in q:
         if q.get('rest'):key('Escape') if 0 else do([['click',*json.loads(ev(G)).get('x',[640,300])]]);step(4)
         else:idle+=.3;step(6)
@@ -43,7 +46,10 @@ for i in range(1200):
         elif q['pick'] in b:do([['click',*b[q['pick']]]])
         step(6);do([['move',640,300]]);continue
     m=q['m']
-    if not m:idle+=.3;step(6);continue
+    if not m:
+        idle+=.3;step(6)
+        if int(idle/9)!=int((idle-.3)/9):print('  nothing to do, but',ev('JSON.stringify((()=>{const x=BRC.on.x;return{marks:BRC.marks().map(m=>[m.t,m.a||"",m.shelf||0,m.st||0]),C:(x.C||[]).map(c=>[c.d,c.st,c.bad?1:0]),H:(x.H||[]).map(g=>g.k),A:(x.A||[]).map(a=>[a.nm,a.st,a.g.k,a.g.d]),q:H_?0:BHM.q}})())'.replace('H_','1' if H else '0')))
+        continue
     step(int(TH*20))
     if m['r']:to('BHF.rooms.find(r=>r.n===%d).p.di.p'%m['r'],.5);step(2);continue
     try:d,T=to('((BRC.on&&BRC.marks().find(m=>m.t===%s&&(m.a||"")===%s))||{}).p'%(json.dumps(m['t']),json.dumps(m['a'])),1.1)

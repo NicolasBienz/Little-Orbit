@@ -1,0 +1,7 @@
+/* The seven special shifts of zoo and park, one after the other, played by person.js (real mouse and keys):  WORLD=bolon python3 tools/worlds/pip/play.py WEBPORT 40 out.txt tools/worlds/bolon/specials.js
+   Set before (a file of its own, named first): window.SPAT='park' (else 'zoo'), window.SPL=[['zomud',5],…] = [the special shift, his level at the place]. He gets the rank points somebody has who comes to that level by one place alone. */
+(()=>{const at=window.SPAT||'zoo',Q=window.SPL||{zoo:[['zobus',1],['zostorm',2],['zomud',3],['zonight',4]],park:[['pafair',1],['pabus',3],['paboom',4]]}[at],P=[0,25,80,180,340,560],F=[0,60,200,500,1000,1700];let i=0;window.MANAT=[at];
+const set=()=>{const s=BRC.S(),q=Q[Math.min(i,Q.length-1)],e=BRC.E[q[0]];s.lv[at]=P[q[1]];s.k.p=F[q[1]];window.MANONLY=e.for[0];return{k:'sp'+i,id:e.for[0],ev:q[0],pay:1,done:false};};
+BRC.offers=()=>[set()];const g0=BRC.go;BRC.go=(id,o)=>{const q=set();return g0(q.id,{ev:q.ev});};
+const s0=BRC.stop;BRC.stop=function(e){const S=BRC.on;s0.call(this,e);if(S&&S.ev&&!e){MAN.L(`#### ${S.ev} level ${S.lv}: ${BRC.last.st} stars, ${BRC.last.wage}+${BRC.last.tips} in ${S.T} s = ${Math.round((BRC.last.wage+BRC.last.tips)/S.T*60)} a minute, goal ${Math.round(ecoGoal(BRC.far()))}, ok ${S.ok} bad ${S.bad}`);i++;if(i>=Q.length)MAN.L('#### all played');}};
+for(const a of BRC.AT)bolM(a).st=2;set();return'specials of the '+at;})()

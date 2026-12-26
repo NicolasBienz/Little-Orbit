@@ -5,8 +5,7 @@
   trophy cabinet, orbit globe, planet mobile. Files 13zy-diary-all / -folk / -prizes / -things (headers = manual), css/z-diary.css, tools/diary (portraits).
 
 ## HALF DONE
-- The 7 special zoo and park shifts on Bolon: built, but their money and timing numbers are guesses. Missing: a stand-in player running each one.
-  Check: `WORLD=bolon python3 tools/worlds/pip/play.py WEBPORT minutes out.txt [setup.js]` (tools/worlds/bolon/person.js).
+- (done: the 7 special zoo and park shifts are measured, tools/worlds/bolon/specials.js, numbers in tools/economy/PLAN.md)
 
 ## NOT STARTED
 - A long real play as a completionist. The pages were judged from an old save (7f7b8f6, 61 things) and a middle state made by setting its counters (149 things).
