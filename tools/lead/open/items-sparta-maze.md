@@ -16,15 +16,13 @@
 - Football truce without weapons, a dog that steals the ball, match ball for home; duel onlookers lean on spears; trophies of the generals (13zy-war-trophies).
 
 ## STILL OPEN
-1. General Seconds took 4.7 min and Drizzle 3.0 before their last health cut (13f9f, `come`): time both again, `window.AT={k:4,t:5}` and `{k:6,t:5}`.
-2. Are the generals' tricks avoidable: not measured (damage standing still against walking sideways).
-3. After the last build, GOTO('sparta') by script threw once although the landing went through and the page had no error: look before publishing.
-4. Trophies: placing with the real mouse, saving and loading not tested. Talking to Captain Halftime by a real right click neither.
-5. Spectators on the stands of the Ring (idea).
+1. Spectators on the stands of the Ring (idea).
+
+Measured 26 Dec (rank 10, general at the fort at once, `window.AT={k,t:5,r:10,gen:1}`): Boing 1.2 min, Drizzle 1.5 (2.6 with the whole fort before), Seconds about 2, once broken off to fetch ammunition. Tricks in 40 s, standing still against running (13f9f): 420/87, 347/231 (0 when he runs straight away from the dogs), 116/58, 311/58, 261/116, 222/29. Trophies and ball: tools/build/bm.py ok for all seven; placed by hand, page loaded again, still there with their style.
 
 ## FAULTS YOU KNOW OF
-- Football: often no room near a place (16 of 24 tries found some); another happening comes instead a little later.
-- Happenings: rewards of all four and the walk of the cook were tested by script; talking by a real right click was not.
+- Football: finds room 119 times of 120 on the open field (places at least 34 m off).
+- Happenings: rewards of all four and the walk of the cook were tested by script; talking by a real right click was tested with Captain Halftime only.
 - Recruits page: the helmet button was not clicked with a real mouse; the 'Help up' spot was not either.
 - Snore Camp's palisade stands on the straight way from the plaza. Fort Yawn's tower gets through often.
 - Frame rate on a real graphics card is not measured (six more fires a place, up to 24 lamps considered, the number of lights unchanged).
