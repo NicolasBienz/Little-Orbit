@@ -1,0 +1,39 @@
+/* An ordinary player in the cab: only key events (keydown/keyup through every listener of the game), looks 10 times a second, his fingers are .18 s late, keeps to his side of the street, brakes for bends and for whatever drives in front.
+   Load tools/worlds/go.js and playtaxi.js (TGO, TWAY) first.   CABMAN(secs,{k: only this kind, v: speed he likes (7), one: stop after a fare, n: fares, late: .18, wild: 1 never looks out for others})
+   → each fare as the game rated it, and for every bump: when, how fast, how hard, what it was (traffic, parked car, lamp or other street furniture, house) */
+(()=>{const m2=(a,b)=>INRK.m2(a,b);
+const RING=[[.48,1.66],[0,1.72],[-.48,1.66],[.52,1.0],[-.52,1.0],[.52,.3],[-.52,.3],[.52,-.4],[-.52,-.4],[.52,-1.1],[-.52,-1.1],[.48,-1.78],[0,-1.84],[-.48,-1.78]];
+/* what the car touches now */
+window.CABTOUCH=(gr=.16)=>{const A=CAR.api,o=new V3(),L=new Map(),name=S=>{if(S.top===3.4)return'lamp';if(S.top===1.3)return'parked car';if(S.R===.16||S.top===2&&S.c.length)return'tree';if(S.R===.14)return'hydrant';if(S.R===.25)return'letter box';if(S.R===.24)return'bin';if(S.R===.52)return'poster column';if(S.R===.7)return'phone box';if(S.R===.9)return'bench';if(S.R===1.7)return'rail pier';if(S.R===.10)return'tram sign';return'house/other';};
+ for(const T of INKT.L){const mine=A.quat;const c=[T,...(T.cars||[])];for(const q of c)for(const[x,z]of RING){A.dirAt(x*(1+gr),z*(1+gr*.3),o).multiplyScalar(R+CAR.y+.6);const v=o.sub(q.p),a=Math.abs(v.dot(q.f)),b=Math.abs(v.dot(new V3().crossVectors(q.u,q.f)));if(a<q.L/2+.26&&b<(q.W||1.8)/2+.26&&Math.abs(v.dot(q.u))<3)L.set('traffic '+T.k+(v.dot(q.f)>0?' (its front)':' (its back)'),1);}}
+ const st=atlNear(o.copy(CAR.p).multiplyScalar(INK_R),14,IKW.ST);for(const S of st)for(const[x,z]of RING){A.dirAt(x*(1+gr),z*(1+gr*.3),o);if(bkPen(o,CAR.y+.12,[S])>0){const q=inkRoad(S.F.o.x,S.F.o.y,S.F.o.z);L.set(name(S)+' '+q.e.toFixed(1)+' off '+(q.S?.k),1);break;}}
+ for(const[k,ob]of objs.items){if(ob===INRK.cab.o)continue;const d=ob.position.distanceTo(INRK.cab.o.position);if(d<3.5)L.set('thing '+state.items[k]?.type+' '+d.toFixed(1),1);}
+ for(const N of IKP.C.L)if(N.on&&N.p.distanceTo(INRK.cab.o.position)<2.3)L.set('somebody',1);const q=inkRoad(CAR.p.x,CAR.p.y,CAR.p.z);return([...L.keys()].join(', ')||'?')+` [${q.S?.k} ${q.s.toFixed(0)} beside ${q.l.toFixed(1)}]`;};
+let WL=null;const wl=()=>{if(WL)return WL;WL=new Map();return WL;};
+/* where he wants to be beside the middle of a street: 1.1 m to the right of it, further left where something is parked */
+const OF=new Map(),want=(q,s)=>{const K=q.k+'|'+q.s+'|'+s;let x=OF.get(K);if(x!=null)return x;const m=IKW.moving;IKW.moving=false;const rt=new V3().crossVectors(q.f,q.p),L=[];for(let a=-q.S.w;a<=q.S.w+.01;a+=.2){const p=q.p.clone().addScaledVector(rt,a/INK_R).normalize();L.push([a,fpBlocked(p,groundH(p)+.2)>0]);}IKW.moving=m;const w=s*(q.S.k==='ring'?2.05:q.S.k==='sq'?0:Math.min(1.1,q.S.w-1.0)),B=L.filter(l=>l[1]).map(l=>l[0]),ok=L.filter(l=>!B.some(b=>Math.abs(b-l[0])<1));const c=ok.length?ok:L;x=c.reduce((a,b)=>Math.abs(b[0]-w)<Math.abs(a[0]-w)?b:a)[0];OF.set(K,x);return x;};
+window.CABMAN=(secs,o={})=>{const r0=renderer.render,dt=1/30,ev=(t,c)=>(document.activeElement||document.body).dispatchEvent(new KeyboardEvent(t,{code:c,key:c.replace('Key','').toLowerCase(),bubbles:true,cancelable:true})),held=new Set(),Q=[],log=[],bumps=[];renderer.render=()=>{};
+ let t=0,look=0,way=null,wt=0,goal=null,hits=CAR.hit.n||0,last=INRK.done,n=0,stuck=0,rev=0,vmax=0,vs=0,vn=0,backs=0,ns=0;const c0=state.credits,late=o.late??.18,fb0=hits;
+ let tm=0,continue_=0;const tr=K=>{const q=inkRoad(CAR.p.x,CAR.p.y,CAR.p.z);(window.CABTR=window.CABTR||[]).push([t.toFixed(1),q.S?.k,q.s.toFixed(1),q.l.toFixed(1),'v'+CAR.v.toFixed(1),K.map(c=>c[3]).join(''),window._cd||''].join(' '));};
+ const press=want=>{Q.push([t+late,want]);};
+ const act=()=>{while(Q.length&&Q[0][0]<=t){const w=Q.shift()[1];for(const c of[...held])if(!w.includes(c)){ev('keyup',c);held.delete(c);}for(const c of w)if(!held.has(c)){ev('keydown',c);held.add(c);if(!keys.has(c)&&!CAR.keys.has(c))log.push('PRESS LOST '+c);}}};
+ try{for(let f=0;f<secs*30&&CAR.on;f++){t+=dt;const r=INRK.R;if(o.k&&!r)for(const h of INRK.H)h.k=o.k;
+  if(INRK.done&&INRK.done!==last){last=INRK.done;n++;log.push(t.toFixed(0)+'s '+last.k+' '+'★'.repeat(Math.max(1,Math.round(last.mood*5)))+' mood '+last.mood+' ₵'+last.cr+' '+last.secs+'s '+last.m+'/'+last.len+' m');if(o.one||n>=(o.n||99))break;}
+  if((look-=dt)<=0){look=.1;continue_=0;let g=null;if(r&&r.st==='go')g=r.k==='follow'?(r.dn?null:r.car.p.clone().normalize()):r.k==='scenic'&&!r.seen?r.via.p:r.to.p;else if(!r){const L=INRK.H.filter(h=>h.w).sort((a,b)=>m2(a.p,CAR.p)-m2(b.p,CAR.p));if(L[0])g=L[0].N.p.clone().normalize();}
+   const K=[],F=CAR.api.F,X=CAR.api.X,sp=CAR.v,stop=!g||(r&&r.st==='go'&&r.k!=='follow'&&m2(CAR.p,g)<7&&!(r.k==='scenic'&&!r.seen))||!r&&INRK.H.some(h=>h.w&&h.N.p.distanceTo(INRK.cab.o.position)<4.9);
+   if(stop){if(sp>.5)K.push('KeyS');else if(sp<-.5)K.push('KeyW');}
+   else{if(!way||(wt-=.1)<0||goal!==r){way=TWAY(CAR.p,g);wt=1;goal=r;}let i=0,b=1e9;way.forEach((q,k)=>{const d=m2(q.p,CAR.p);if(d<b){b=d;i=k;}});
+    const pt=j=>{j=Math.min(way.length-1,j);const q=way[j],nx=way[Math.min(way.length-1,j+1)],dir=nx.p.clone().sub(way[Math.max(0,j-2)].p),s=Math.sign(dir.dot(q.f))||1,rt=new V3().crossVectors(q.f,q.p).normalize();return q.p.clone().addScaledVector(rt,want(q,s)/INK_R).normalize();};
+    const T=pt(i+Math.round(2.6+Math.abs(sp)*.42)).sub(CAR.p),a=Math.atan2(T.dot(X),T.dot(F));
+    window._cd=a.toFixed(2)+' to '+way[Math.min(way.length-1,i+3)].k+' '+way[Math.min(way.length-1,i+3)].s+' left '+way.length;/* the bend that comes: how much the way turns within his braking distance */let vm=o.v||7;for(let k=2;k<4+sp*1.5;k+=2){const e=i+k;if(e+3>=way.length)break;const A=way[e].p.clone().sub(way[Math.max(0,e-2)].p).normalize(),B=way[e+3].p.clone().sub(way[e+1].p).normalize(),w=A.angleTo(B);if(w>.55)vm=Math.min(vm,2.8+k*.22);else if(w>.3)vm=Math.min(vm,4.4+k*.22);}
+    if(Math.abs(a)>.5)vm=Math.min(vm,3);vm=Math.min(vm,1.8+m2(CAR.p,g)*.5);
+    if(!o.wild)for(const q of INKT.L){if(q.k==='train')continue;const v=q.p.clone().sub(INRK.cab.o.position),z=v.dot(F),x=Math.abs(v.dot(X));const pv=q.f.dot(F)*q.v;if(z>0&&z<4+sp*1.6&&x<1.7+z*.06)vm=Math.min(vm,Math.max(0,Math.max(0,pv)+(z-q.L/2-3)*.8));}
+    /* the wrong way round: turns in the street, forwards and back, as long as it takes */const room=d=>{for(let z=2.2;z<3.6;z+=.45)for(const x of[-.6,0,.6]){const p=CAR.api.dirAt(x,z*d,new V3());if(fpBlocked(p,CAR.y+.2)>0)return false;}return true;};
+    if(Math.abs(a)>1.25&&!rev){tm=tm||1;if(tm===1&&!room(1))tm=-1;else if(tm===-1&&!room(-1))tm=1;const w=tm>0?1.9:1.6;if(Math.sign(sp)!==tm||Math.abs(sp)<w)K.push(tm>0?'KeyW':'KeyS');K.push((a>0)===(tm>0)?'KeyA':'KeyD');press(K);if(o.tr)tr(K);continue_=1;}else tm=0;
+    if(continue_){}else if(rev>0){rev-=.1;K.push('KeyS');if(Math.abs(a)>.15)K.push(a>0?'KeyD':'KeyA');}else{const tol=.05+.012*Math.abs(sp);if(a>tol)K.push('KeyA');else if(a<-tol)K.push('KeyD');if(sp<vm-.2)K.push('KeyW');else if(sp>vm+1)K.push('KeyS');if(Math.abs(sp)<.35&&vm>.8){if((stuck+=.1)>1.5){stuck=0;rev=1.4;backs++;}}else stuck=0;}}
+   if(!continue_){press(K);if(o.tr)tr(K);}}
+  act();STEP(1,dt);const v=Math.abs(CAR.v);vmax=Math.max(vmax,v);if(v>.3){vs+=v;vn++;}
+  if((CAR.hit.n||0)>hits){hits=CAR.hit.n;bumps.push(t.toFixed(1)+'s v'+CAR.v.toFixed(1)+' k'+CAR.hit.k.toFixed(2)+' '+(INRK.R?INRK.R.st:'free')+': '+CABTOUCH());}
+ }}finally{renderer.render=r0;for(const c of held)ev('keyup',c);}
+ const r=INRK.R;return log.join('\n')+`\n${t.toFixed(0)}s, ₵${state.credits-c0}, bumps ${hits-fb0}, backed out ${backs}, average ${(vs/vn).toFixed(1)} top ${vmax.toFixed(1)} m/s, now ${r?r.k+' '+r.st+' mood '+r.mood.toFixed(2)+(r.to?' '+Math.round(m2(CAR.p,r.to.p))+' m':''):'free'}\n`+bumps.join('\n');};
+return'CABMAN CABTOUCH';})()

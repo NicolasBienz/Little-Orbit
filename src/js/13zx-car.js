@@ -22,9 +22,9 @@ var CARM={L:3.98,F:1.90,B:-2.08,W:1.52,H:1.47,WB:2.35,lock:.60,r:.315,tw:.185,
  door:{hinge:[.60,.80,.47],back:-.46,sill:.32,top:1.33,handle:[.70,.83,-.355],max:1.15},floor:.30,belt:[0,.60,-1.50],dome:[0,1.41,-.35],lant:[0,1.262,.232],dial:[.33,.905,.434],wip:{l:[.125,1.0106,.5165],r:[-.205,1.0075,.515],ax:[0,.42,.907],a:1.62},
  lamp:{f:[[.520,.598,1.588],[-.520,.598,1.588]],r:[[0.685,0.597,-1.660],[-0.685,0.597,-1.660]]},pipe:[[.18,.24,-2.02],[-.18,.24,-2.02]]};
 {
-/* a stand-in of boxes until the real one is unpacked: same axes, same parts, same C. Not drawn (window.CAR_BOXES=1 shows it), but it has the car's size */
+/* a stand-in of boxes until the real one is unpacked: same axes, same parts, same C. Drawn only once somebody is close or sits in it (C.box(true), 13zy-car-drive; window.CAR_BOXES=1 always), but it has the car's size */
 const mt=(c,o)=>new THREE.MeshStandardMaterial({color:c,roughness:.5,visible:!!window.CAR_BOXES,...o});
-window.carStandIn=look=>{const g=new THREE.Group(),P={},M={o:mt(0xf26a12),k:mt(0x1a1a1c),c:mt(0xd8dde2,{metalness:.8,roughness:.2}),g:mt(0x9fc6d8,{transparent:true,opacity:.3}),s:mt(0x2a2522),l:mt(0xfff3d0),r:mt(0xb01818)};
+window.carStandIn=look=>{const g=new THREE.Group(),P={},M={o:mt(look?.m?.paint?.[0]??0xf26a12),k:mt(0x1a1a1c),c:mt(0xd8dde2,{metalness:.8,roughness:.2}),g:mt(0x9fc6d8,{transparent:true,opacity:.3}),s:mt(0x2a2522),l:mt(0xfff3d0),r:mt(0xb01818)};
  const box=(p,w,h,d,x,y,z,m)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);p.add(q);return q;},part=(n,x,y,z,p=g)=>{const q=new THREE.Group();q.position.set(x,y,z);p.add(q);return P[n]=q;};
  box(g,1.30,.06,3.5,0,.29,-.1,M.k);box(g,1.24,.50,.95,0,.62,1.30,M.o);box(g,1.24,.55,1.0,0,.64,-1.45,M.o);box(g,1.14,.05,1.55,0,1.44,-.45,M.o);for(const s of[-1,1]){box(g,.05,.50,.30,s*.56,1.18,-1.10,M.o);box(g,.28,.30,.75,s*.62,.55,1.18,M.o);box(g,.28,.30,.75,s*.62,.55,-1.18,M.o);box(g,.18,.03,1.5,s*.68,.29,0,M.k);}
  box(g,1.10,.40,.02,0,1.18,.44,M.g);box(g,1.0,.34,.02,0,1.18,-1.22,M.g);box(g,1.44,.09,.06,0,.46,1.86,M.c);box(g,1.44,.09,.06,0,.46,-2.04,M.c);box(g,1.16,.22,.06,0,.86,.44,M.k);
@@ -35,7 +35,7 @@ window.carStandIn=look=>{const g=new THREE.Group(),P={},M={o:mt(0xf26a12),k:mt(0
  {const S=CARM.sw,q=part('steerAx',...S.p);q.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),new THREE.Vector3(...S.ax).normalize());const w=part('steer',0,0,0,q);w.add(new THREE.Mesh(new THREE.TorusGeometry(S.r,.012,8,28),M.k));box(w,S.r*2,.02,.02,0,0,0,M.c);}
  {const q=part('gear',...CARM.gear.p);box(q,.02,.34,.02,0,.17,0,M.c);const k=part('hand',...CARM.hand.p);box(k,.02,.02,.22,0,0,-.11,M.c);for(const n in CARM.pedal){const d=part(n,...CARM.pedal[n]);box(d,.06,.08,.02,0,0,0,M.k);}}
  for(const[i,p]of CARM.lamp.f.entries())P['lf'+i]=box(g,.18,.18,.05,...p,M.l);for(const[i,p]of CARM.lamp.r.entries())P['lr'+i]=box(g,.10,.16,.05,...p,M.r);
- const C={P,look,set(o){const D=CARM.door.max;if('doorL'in o)P.doorL.rotation.y=-o.doorL*D;if('doorR'in o)P.doorR.rotation.y=o.doorR*D;if('hood'in o)P.hood.rotation.x=-o.hood*1.0;if('lid'in o)P.lid.rotation.x=o.lid*1.0;
+ const C={P,look,box(v){for(const k in M)M[k].visible=v;},set(o){const D=CARM.door.max;if('doorL'in o)P.doorL.rotation.y=-o.doorL*D;if('doorR'in o)P.doorR.rotation.y=o.doorR*D;if('hood'in o)P.hood.rotation.x=-o.hood*1.0;if('lid'in o)P.lid.rotation.x=o.lid*1.0;
   if('steer'in o){P.st0.rotation.y=P.st1.rotation.y=o.steer*CARM.lock;P.steer.rotation.z=o.steer*4.4;}if(o.roll)o.roll.forEach((a,i)=>P['wh'+i].rotation.x=a);if(o.sus)o.sus.forEach((y,i)=>P['st'+i].position.y=CARM.r+y);
   if('hand'in o)P.hand.rotation.x=o.hand*.45;for(const k of['gas','brake','clutch'])if(k in o)P[k].position.z=CARM.pedal[k][2]+o[k]*.05;}};
  g.userData.car=C;return g;};
@@ -219,7 +219,7 @@ function lantern(g,C){const S=C.sw||(C.sw={x:0,z:0,vx:0,vz:0,p:new V(),v:new V()
  for(const k of['x','z'])if(Math.abs(S[k])>1.1){S[k]=Math.sign(S[k])*1.1;S['v'+k]*=-.3;}C.P.lant.rotation.set(S.x,0,S.z);}
 const at=(q,g,o)=>{q.updateMatrix();o.copy(q.matrix);while((q=q.parent)&&q!==g){q.updateMatrix();o.premultiply(q.matrix);}return o;};
 function real(g,C){const L=C.look,m=L.m,on=L.on,P=C.P,Q={uGl:{value:C.gl=new Float32Array(GLOW.length)},uPM:{value:new Float32Array(CARP.length*16)},uMt:{value:tint(m)},uDc:{value:art(L.art)},uC2:{value:new THREE.Vector4(1,1,1,0)}};{const k=L.art==='top'?1:L.art==='str'?3:L.art?2:0;if(k){c3.setHex(k===2&&L.art!=='dot'?0xffffff:L.c2);Q.uC2.value.set(c3.r,c3.g,c3.b,k);}}
- for(const o of[...g.children])if(!Object.values(P).includes(o))g.remove(o);for(const n in P)for(const o of[...P[n].children])if(!Object.values(P).includes(o))P[n].remove(o);
+ /* only the boxes go: a passenger's seat or whatever else hangs on it stays */const box=new Set(Object.values(P)),out=q=>{for(const o of[...q.children])if(o.userData.box1&&!box.has(o))q.remove(o);};out(g);for(const n in P)out(P[n]);
  if(typeof STY!=='undefined'&&STY.thin){/* far copies of a planet: plain colours, no shader of its own */const E=pick(2,'o',on),q=new THREE.BufferGeometry(),A=E.attributes.aPt.array,X=E.attributes.position.array,n=A.length/4,c=new Float32Array(n*3),T=tint(m).image.data;c3.setHex(L.c2);const two=L.art==='top'?[c3.r,c3.g,c3.b]:null;for(let i=0;i<n;i++){const k=A[i*4+2],v=two&&T[(64+k)*4+3]===9&&X[i*3+1]>.88&&X[i*3+2]<.5?two:null;for(let j=0;j<3;j++)c[i*3+j]=(v?v[j]:T[k*4+j])*A[i*4+3]/255;}
   q.setAttribute('position',E.attributes.position.clone());q.setAttribute('normal',new THREE.BufferAttribute(Float32Array.from({length:n*3},(_,i)=>E.attributes.normal.array[i]/32767),3));q.setAttribute('color',new THREE.BufferAttribute(c,3));q.setIndex(E.index.clone());g.add(new THREE.Mesh(q,CARG.thin||(CARG.thin=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.35}))));C.lod=NO;C.real=1;return;}
  const M=mats(Q),turn=C.turn=()=>{for(let i=0;i<CARP.length;i++){const q=P[CARP[i]];if(q)at(q,g,_a).multiply(C.rest[CARP[i]]);else _a.identity();_a.toArray(Q.uPM.value,i*16);}};turn();
@@ -238,7 +238,7 @@ window.carNew=function(look){const g=carStandIn(look=carLook(look)),C=g.userData
  C.set=o=>{Object.assign(C.now,o);s0(o);const n=C.now,p=P,w=(n.wip||0)*CARM.wip.a;p.needle.rotation.z=(-135+270*Math.min(150,Math.abs(n.kmh||0))/140)*Math.PI/180;for(const q of[p.wipL,p.wipR])q.quaternion.setFromAxisAngle(WA,w);if(n.belt!==undefined)p.belt.rotation.z=n.belt;
   if(n.gear){const v=Array.isArray(n.gear)?n.gear:GEARS[n.gear]||[0,0];p.gear.rotation.set(v[1]*.20,0,-v[0]*.16);}
   const G=C.gl;if(!G)return;const l=n.lights||0;G[1]=l>1?3.2:l>0?.35:0;G[2]=l?1:0;G[3]=(l?.7:0)+(n.stop?2.4:0);G[4]=n.left?2.6:0;G[5]=n.right?2.6:0;G[6]=n.rev?2.2:0;G[7]=n.dome?1.4:0;G[8]=l?.7:0;};
- carReal(g,C);return g;};
+ g.traverse(o=>{o.userData.box1=1;});carReal(g,C);return g;};
 }
 var carModel=window.carNew;window.CAR_REAL=1;
 /* the item: Build → House → Cars. It stands on open ground or on a lot; right click gets in (13zy-car-cabin.js) */

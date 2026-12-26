@@ -18,7 +18,7 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),cl=(v,a,b)=>v<a?a:v>b?b:v,ez=(a,
 for(const u of UPG)for(const k in u.need)partUse(k,'Beetle: '+u.n.toLowerCase());
 const setOf=r=>r&&r.cu&&profile.carUp&&profile.carUp[r.cu]||null,ours=()=>!state.visit||state.visit==='nhome',at=()=>state.visit||'home';
 carUpK=()=>{const o=CARU.on;return(o.eng?1.08:1)*(o.tyr?1.06:1)*(o.crb?1.03:1)*(o.nit?1.03:1);};
-const fresh=()=>{const o=CARU.on=CAR.on&&setOf(CAR.on.rec)||{};CARU.top=o.eng?1.35:1;CARU.acc=o.eng?1.4:1;CARU.grip=o.tyr?1.2:1;CARU.turn=o.crb?1.15:1;CARU.jump=o.crb?1.15:1;};
+const fresh=()=>{const o=CARU.on=CAR.on&&setOf(CAR.on.rec)||{};CARU.top=o.eng?1.35:1;CARU.acc=o.eng?1.4:1;CARU.grip=o.tyr?1.2:1;CARU.turn=o.crb?1.15:1;CARU.jump=o.crb?1.15:1;if(CAR.on&&CAR.on.rec.taxi){/* a town cab: calm, and tight round corners (13zy-inkwell-taxi) */CARU.top=.66;CARU.acc=.8;CARU.turn=1.15;}};
 /* ================= the panel ================= */
 let el=null,key=null;MOUSE_PANELS.push('carUp');
 const costs=(n,c=1)=>Object.entries(n).map(([k,v])=>`<i class="${CREATIVE||(profile.res[k]||0)>=v?'':'no'}" title="${esc(nameOf(k))}">${ICON[k]||''}<b>${fmt(v)}</b><small>${esc(nameOf(k))}</small></i>`).join('');
