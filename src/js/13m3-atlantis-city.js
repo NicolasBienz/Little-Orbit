@@ -11,7 +11,7 @@ function*atlCityBuild(){for(const lo of[0,1]){ATL_CUR=lo?ATL_CHL:ATL_CH;const O=
   atlIsland(own('isle',{}));yield;if(lo){ATL.glow.length=keep[0];ATL.vents.length=keep[1];}}
   ATL_CUR=ATL_CH;for(const _ of atlFlushJ())yield;}
 /* a patch of city: the full mesh near you, the plain one further off (atlCull); shadows are thrown by the plain one, on the layer only the sun's camera sees (13e) */
-function*atlFlushJ(){const mk=(g,sh)=>{const o=new THREE.Mesh(g,atlMat());o.raycast=()=>{};o.matrixAutoUpdate=false;o.receiveShadow=!sh;o.castShadow=!!sh;o.userData.atl=1;o.userData.lsw=LIT.sw;/* the shadow sweep leaves them be */if(sh){o.layers.set(2);sun.shadow.camera.layers.enable(2);}ATL.g.add(o);return o;};
+function*atlFlushJ(){const mk=(g,sh)=>{const o=new THREE.Mesh(g,atlMat());o.raycast=()=>{};o.matrixAutoUpdate=false;o.receiveShadow=!sh;o.castShadow=!!sh;o.userData.atl=1;o.userData.lsw=LIT.sw;/* the shadow sweep leaves them be */if(sh){o.layers.set(2);sun.shadow.camera.layers.enable(2);}else{const q=new THREE.Mesh(g,atlPre());q.raycast=()=>{};q.matrixAutoUpdate=false;q.renderOrder=-2;q.userData.atl=1;q.userData.lsw=1e9;q.userData.noShadow=1;o.add(q);}ATL.g.add(o);return o;};
   for(const[k,B]of ATL_CH){if(!B.n)continue;const L=ATL_CHL.get(k),hi=mk(B.geo());yield;const g=L&&L.n?L.geo():null;ATL.chunks.push({hi,lo:g?mk(g):null,sh:mk(g||hi.geometry,1),c:hi.geometry.boundingSphere.center,r:hi.geometry.boundingSphere.radius});yield;}ATL_CH.clear();ATL_CHL.clear();}
 /* ---- pieces the quarters share ---- */
 function atlParts(K){if(K.room)return K;const PI=Math.PI;
