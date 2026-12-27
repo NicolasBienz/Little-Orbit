@@ -1,9 +1,10 @@
 /* ---------- ore that counts, and the glowing vein (13g9l) ----------
    Career points for digging: every piece that lands in the pack gives MGV_PT points per ₵ of raw worth, out of a bank (S.opb {n points left, t when}) that fills by MGV_FILL of a fair minute's points and holds MGV_HOLD minutes: somebody who never takes a contract climbs too, slower.
-   The glowing vein: after 3.5 minutes underground the first one, then one every 4 to 6 (only minutes in the passages count), one vein 13 to 32 m away on Levels 1 to 3 turns into ore of the next level for MGV_LIFE seconds. It has its own copy of the ore (v.o) with hard 0,
+   The glowing vein: after about 2 minutes underground the first turn (a glowing vein or one of 13g9n's small finds), after a glowing vein the next in 4 to 6 (only minutes in the passages count), one vein 13 to 32 m away on Levels 1 to 3 turns into ore of the next level for MGV_LIFE seconds. It has its own copy of the ore (v.o) with hard 0,
    so every pickaxe and drill takes it. Stones glow in a wave, a halo with turning rays, rising motes, a light, and three glass notes that get louder as you come near. Crystals only become gems and stones only metal (the instances of 13g2 are counted by kind).
    MGV.v = the vein now. Test: mgvDev() starts one at once. */
-var MGV={v:null,t:0,wait:210,k:0,ch:0,frac:0,end:0};
+var mgvPick=f=>f()?240+120*Math.random():0;/* 13g9n: other small finds take turns with it */
+var MGV={v:null,t:0,wait:130,k:0,ch:0,frac:0,end:0};
 const MGV_PT=.06,MGV_FILL=.6,MGV_HOLD=10,MGV_LIFE=240;
 {const V=()=>new THREE.Vector3(),a=V(),b=V(),me=V();
  {const t0=mnTake;mnTake=function(k,n=1){t0(k,n);const o=MN_ORE[k];if(!o||CREATIVE)return;const S=mnS(),now=Date.now(),B=S.opb||(S.opb={n:20,t:now}),m=PW.fair('mining',1).pts*MGV_FILL;B.n=Math.min(m*MGV_HOLD,B.n+Math.max(0,now-B.t)/6e4*m);B.t=now;const p=Math.min(B.n,o.worth*n*MGV_PT);if(!(p>0))return;B.n-=p;S.opf=(S.opf||0)+p;const w=Math.floor(S.opf);if(w>0){S.opf-=w;PW.pts('mining',w);}};}
@@ -25,7 +26,7 @@ const MGV_PT=.06,MGV_FILL=.6,MGV_HOLD=10,MGV_LIFE=240;
   if(v.gone){/* the last stone: a ring of light, a fountain of sparks, and a tune */MGV.end=1e-3;PW.count('mining','glowveins');try{xpGain(40);}catch(e){}[0,2,4,7].forEach((q,i)=>mnSnd('lum-glass',{rate:mnNote(q),g:.45,at:.12+i*.11,dur:1}));mnSnd('shimmer-short-soft',{g:.6,at:.1});pickSparks(l.p,l.n,v.up,40);const up=v.up;for(let i=0;i<16;i++)mnPuff(v.c,up,i%3?G.col:0xffffff,.05+.08*Math.random(),3,1.3);}});
  {const o={w:V(),d:0,L:[0xffffff,6,11,0],k:'mn-glow'},p0=potLamps;potLamps=function(cp,list){p0(cp,list);const v=MGV.v;if(!v||!(MGV.k>.03)||MN.lv!==v.lv)return;o.w.copy(v.c).addScaledVector(v.n,.9).addScaledVector(v.up,.3);o.d=o.w.distanceTo(cp)*.7;if(o.d>26)return;o.L[0]=G.col;o.L[1]=(6.5+2*Math.sin(MGV.t*2.6))*MGV.k;list.push(o);};}
  MN_TICK.push(function mgvT(dt){dt=Math.min(.05,dt);const v=MGV.v;
-  if(!v){if(!MW.inT||!(MN.lv>0&&MN.lv<4)||!fp||fp.y==null||flight||VIT.down)return;MGV.wait-=dt;if(MGV.wait>0||MN.held()||MCG.on||dlg||mousePanel()||MNF.rush||CMPR.st||BOR.st||MNK.st||MN.cg&&MN.cg.in)return;MGV.wait=start()?240+120*Math.random():4;return;}
+  if(!v){if(!MW.inT||!(MN.lv>0&&MN.lv<4)||!fp||fp.y==null||flight||VIT.down)return;MGV.wait-=dt;if(MGV.wait>0||MN.held()||MCG.on||dlg||mousePanel()||MNF.rush||CMPR.st||BOR.st||MNK.st||MSM.k||MN.cg&&MN.cg.in)return;MGV.wait=mgvPick(start)||4;return;}
   if(MN.lv!==v.lv||!MW.inT&&fp&&fp.y>-1){if(!v.gone)MGV.wait=Math.min(MGV.wait,90);return back();}
   MGV.t+=dt;const t=MGV.t;if(!MGV.end&&t>MGV_LIFE)MGV.end=1e-3;
   if(MGV.end){MGV.end+=dt;MGV.k=Math.max(0,1-MGV.end/(v.gone?1.1:3));if(MGV.k<=0)return back();}else MGV.k=t<.5?0:Math.min(1,(t-.5)/1.1);

@@ -1,0 +1,6 @@
+/* the small finds of 13g9n one after another: ATV(lv) puts you in front of a vein of that level, MSMALL('nest') starts one and tells what stands where, TOSM(m) puts you m metres before it, looking at it. */
+window.STNDV=(p,n,at)=>{const f=p.clone().addScaledVector(n,1.2);fp.p.copy(f).normalize();fp.y=p.length()-R+.05;fp.vy=0;lastP.copy(fp.p);fp.tp=false;const e=fp.p.clone().multiplyScalar(R+fp.y+1.55),v=at.clone().sub(e),u=v.dot(fp.p);fp.f.copy(v).addScaledVector(fp.p,-u);fp.pitch=Math.atan2(u,fp.f.length());fp.f.normalize();};
+window.ATV=(lv=1,i=3)=>{MNK.wait=BOR.wait=CMPR.wait=9999;MGV.wait=9999;const L=MND.v[lv].filter(v=>!v.gone&&!v.lode);const v=L[i%L.length];MN.lv=lv;STNDV(v.foot,v.n,v.c);STEP(8,.05);return[MN.lv,MW.inT,v.id,v.ore].join(' ');};
+window.MSMALL=k=>{let r=false;for(let i=0;i<12&&!r;i++){r=msmDev(k);if(!r)ATV(MN.lv,Math.random()*30|0);}return[k,r,MSM.k,MSM.v&&MSM.v.id].join(' ');};
+window.TOSM=()=>{const k=MSM.k;if(MSM.v)STNDV(MSM.v.foot,MSM.v.n,MSM.v.c);else{const c=MSM.s?MSM.s:MSM.F?MSM.F:null;if(c){const[a,b]=basisAt(c.d);let n=a;for(let i=0;i<12;i++){n=a.clone().applyAxisAngle(c.d,i*.52);const e=c.p.clone().addScaledVector(n,2).addScaledVector(c.d,1);if(mineFree(state.mine,e.x,e.y,e.z)>.4)break;}STNDV(c.p,n,c.c);}else if(MSM.c){const d=MSM.c.d,[a]=basisAt(d);const p=d.clone().multiplyScalar(R+MSM.c.y);STNDV(p,a,p);}}return k;};
+'ok'

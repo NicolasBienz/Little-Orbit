@@ -51,3 +51,8 @@ Before: his goals were pickaxe, skill point, lot, house, farm, meal, rocket leve
 6. A canary cage, lamps and a name plate for every level reached, for the miner's own house.
 
 Not tested: the hand drill (the bot digs with the pickaxe, a player gets the drill from the crate in the first minutes and is faster), dynamite, Boris, ranks 7 to 10, the house in A.
+
+## Variety (27 Dec, later)
+- Levels 1 to 3 change from shift to shift (13g9n): the ores swap places (seams, mixed, as laid out), the gas moves; five small finds take turns with the glowing vein: geodes in a vein, gas out of the wall, an ore thief, a museum piece come loose, a lost sack. First after about 2 minutes below, then every 1.7 to 2.6 (after a glowing vein 4 to 6). Rushes: double, soft rock, geodes.
+- Bot life.js, 45 minutes, one run each, sales + contracts: before 3,222 at minute 15, 5,965 at 30, 9,222 at 45; after 3,618 · 5,311 · 8,305 and 1,274 · 3,164 · 7,919 (contracts make the difference between runs). Not more than before. It met a small find or a glowing vein 3 to 4 times in the 15 minutes it is really below.
+- Contracts page: "Hand in all", "Take n", "Sell: all but contracts" on one page: a round of 2 to hand in, 2 to take and selling is 3 clicks in place of 6 and a change of page.
