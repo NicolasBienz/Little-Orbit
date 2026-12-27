@@ -13,8 +13,8 @@ var ECO=()=>profile.eco||(profile.eco={b:{},m:{},r:{}}),ecoGoal=(r,n=10)=>100*Ma
    if(k in ECO_W&&!/^(iron|copper|coal)$/.test(k)/* a lump in the bag is worth more than a piece on a belt: below */||k==='sand'||k==='oil'){const b0=ITEM_WORTH[k];Object.defineProperty(ITEM_WORTH,k,{configurable:true,enumerable:true,get:()=>mc!=null&&ecoMec()?b0:h,set(){}});}if(PRTS[k])PRTS[k].w=h;}
  /* plain goods are for the beginning: a Sell box soon has enough of them */
  for(const k in PMK)if(!(PRTS[k]?.tier))PMK[k]=Math.min(PMK[k],k==='robots'?100:60);}
-/* Mecharis: its market takes a third less at the top */
-{const c0=mcfCap;mcfCap=t=>c0(t)*(1-.35*(mcfRank()-1)/9);}
+/* Mecharis: its market takes a third less at the top, and half at ranks 1 to 4 (27 Dec: over the first hour an automator made half as much again as a miner, tools/playstyles) */
+{const c0=mcfCap,e=[.5,.5,.5,.5,.65,.8,.9];mcfCap=t=>{const r=mcfRank();return c0(t)*(1-.35*(r-1)/9)*(e[r-1]||1);};}
 /* what a full market still pays: most of a works' money came from there, double the goal from rank 4 on (measured: tools/worlds/mecharis/econ.js) */
 {const l0=mcfLow;mcfLow=t=>mcfRank()<3?l0(t):Math.max(1,Math.round(l0(t)*.4));}
 /* ================= ore on belts ================= a lump of ore out of the bag is broken up: as many pieces on the belt as it is worth (iron 8, copper 9, coal 5), and that many pieces make a lump again */

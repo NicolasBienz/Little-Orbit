@@ -8,6 +8,8 @@ Played by bots with a person's pace: the start with real mouse and keys (tools/w
 | C the mine with contracts (before) | 1,950 | 6,730 | 11,340 | 17,390 | 5 | 6 |
 | C again (after: XP) | 1,890 | 4,310 | 8,540 | 13,940 | 4 | 7 |
 | C third (after: XP, lighter repairs) | 1,300 | 4,790 | 9,820 | 15,290 | 5 | 7 |
+| **F round 2, with contracts** (ore points, glowing vein) | 2,260 | 6,580 | 11,620 | **19,180** | 5 (min 46) | 8 |
+| **G round 2, no contracts** | 1,690 | 3,000 | 5,870 | **9,070** | 3 (min 30) | 5 |
 | D no contracts, only the Great Drill | 1,540 | 4,450 | 7,920 | 10,520 | 2 (min 53) | 4 |
 | E raw ore only | 1,570 | 3,510 | 5,930 | 7,950 | 1 | 4 |
 | B five excavators at home, then C, cash at the mine only | 2,300 | 5,190 | 10,000 | 14,140 | 4 | 6 |
@@ -33,11 +35,17 @@ Before: his goals were pickaxe, skill point, lot, house, farm, meal, rocket leve
 - Drill rig: 12 + 3 stone for the same price: nobody buys it. value 4 → 6 (18 + 3).
 - The planet's specialization makes machines cost a third, so any machine is paid back in 25 min instead of 75. For machines that earn a third off would do.
 
+## Round 2 (27 December): built
+- Ore he digs gives career points: `MGV_PT` .06 a ₵ of raw worth, out of a purse that fills by .6 of a fair minute and holds 10 minutes (13g9l). Without contracts rank 2 comes at min 13.5 (before: 52), rank 3 at 30. Money without contracts stays about half of what it is with them.
+- Glowing vein: the next level's ore in Levels 1 to 3, the first after 3.5 minutes below, then one every 4 to 6, stays 4 minutes, 13 to 32 m away. In run F (still every 6 to 8) he found 2 in the hour, the first at min 13.7: 6 or 7 silver, gold or gems each.
+- "Again" after a pour (13g9m), "Sell all but contracts" at the shop: menus and selling 13 % → 15 % with contracts (no gain: the bot already pressed what a person has to look for), a person saves about three presses a round.
+- The ore cart to ride: furnace, lift, assay office, 39 m in 11 s over a trestle, ten bells to ring by leaning (13g7c). The bot doesn't ride, so walking is still 37 %.
+
 ## Ideas (the best two marked)
-1. ** Ore that you dig gives the career a point for every 5 lumps: somebody who just likes digging climbs too (cures 52 min at rank 1).
-2. ** A strike: once in every 10 minutes or so a wall glows further in, a vein of the next level's ore (silver, amethyst) in Level 1; first come, a taste of what's below (cures the same four ores for 40 min).
-3. "Do it again" on the furnace and a "Sell all but what the contracts need" button at Penny's: three presses less a round (menus 13 %).
-4. A mine cart on the rails from the lift to the furnace and the shop, to ride (walking 36 %).
+1. (built) Ore that you dig gives the career a point for every 5 lumps: somebody who just likes digging climbs too (cures 52 min at rank 1).
+2. (built) A strike: once in every 10 minutes or so a wall glows further in, a vein of the next level's ore (silver, amethyst) in Level 1; first come, a taste of what's below (cures the same four ores for 40 min).
+3. (built) "Do it again" on the furnace and a "Sell all but what the contracts need" button at Penny's: three presses less a round (menus 13 %).
+4. (built) A mine cart on the rails from the lift to the furnace and the shop, to ride (walking 36 %).
 5. Your own mine at home: the mine entrance (mentrance) opens a small shaft with coal, iron and copper that comes back every day; now it's decoration.
 6. A canary cage, lamps and a name plate for every level reached, for the miner's own house.
 
