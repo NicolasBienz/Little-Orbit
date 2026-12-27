@@ -1,0 +1,8 @@
+# The other players (user's wish, 27 Dec 2026) — PAUSED, not in the game yet
+"NPCs that simulate real players, build restaurants, hotels, zoos, weapon shops, mining ore shops, potion shops, etc., shops for all playstyles, with realistic prices that represent how hard each item is to get; each can have different customizations in their character and rocket." "All that should be in the intergalactic corner store."
+Paused because the user then asked for one thing only: every playstyle played from scratch, balance and fun. Carry on afterwards.
+- Done: 13cp0-players.js beside this plan (move it to src/js to carry on) (24 players, lots, online hours, prices). Tried with an old save: everybody gets a lot 40 to 150 m from the landing, yours stays, 137 lots left for sale, about 13 online. Prices 1.15 to 1.45 times the worth, the eight keepers stay at ten times.
+- 13cp1: what they built on their lots: real walls, floors, doors, roofs and furniture of the game (like a blueprint, 10b), each another style; not kept in the save (made anew when he arrives, or the save grows), signs, no For sale sign.
+- 13cp2: Little for every one with his own Customize look (TOON.cfg: newToon with another cfg) and rocket (myRocket(look, kind), profile.rkLook's fields); rockets in the car park (parkAnim, 13c), arriving, walking to the shop, working there, visiting each other, leaving when they go offline.
+- 13cp3: the shop windows (mshop*, 13c + 13zz9): what each playstyle sells by level, stock that runs out and comes back (NPL.win), NPL.price. Nothing cheaper than any place in the game buys it for.
+- 13cp4: eating, sleeping, zoo and park tickets as a guest.
