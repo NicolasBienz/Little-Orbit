@@ -3,6 +3,7 @@
 var PIPL={on:0,wait:45,t:0,d:new THREE.Vector3(),m:null},PIPN={on:0,wait:40,t:0};const _phV=new THREE.Vector3();
 /* ================= letters ================= */
 function pipLetter(){const S=PIP.S(),n=S.ln||0,L=[],h=pipHearts(),b=PIP_PLAN.filter(id=>pipUp(id)>2);
+ const bd=pipBdayIn();if(bd<2)return{s:bd?'Tomorrow is my BIRTHDAY! I\'m not telling anybody. Only you. And the hens. And the scarecrow, twice.':'It\'s my BIRTHDAY! There\'s a cake in the yard and nobody to blow at it with!',ps:'P.S. There will be a cake. I know, because I made it.'};
  if((S.turn||0)>=PIP_TN)L.push('The turnip is READY. It hums at night. I can\'t pull it alone, I tried, and now I have a shorter rake. Come quickly!');
  if(pipFairDay()===2&&pipRank()>2)L.push('The fair is tomorrow! Buttercup has practised her walk. Gerald has practised eating pie. I\'ve practised saying “well done” without crying.');
  if(pipSiteNow())L.push(`I look at our ${PIP_PLANS[pipSiteNow()].n.toLowerCase()} every morning. It isn't finished, so it looks back. Bring your hammer arm!`);
