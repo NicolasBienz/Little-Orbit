@@ -43,7 +43,7 @@ Shell telephone (rank 3, ₵1,050 or 12 shells, 4 copper, 6 coral, 1 crystal), p
 |---|---|---|---|---|---|---|
 | before, goals | under 870 · 2 · 2 | 4,760 · 5 · 4 | 10,450 · 7 · 5 | 16,280 · 8 · 5 | 315 | 55 % |
 | telephone at full pay (not kept) | - | 9,370 · 7 · 4 | 18,060 · 9 · 5 | about 29,000 · 10 · 6 | 505 | - |
-| telephone at 60 % pay, run 1 | 200 · 2 · 1 | about 6,900 · 6 · 4 | about 14,000 · 8 · 5 | the bot stuck from 52.7 on, 17,400 by then | 395 | 23 % |
+| telephone at 60 % pay, run 1 | 200 · 2 · 1 | about 6,300 · 6 · 4 | about 14,000 · 8 · 5 | the bot stuck from 52.7 on, 17,400 by then | 395 | 23 % |
 | telephone at 60 % pay, run 2 (rank 2 only at 22 min, unlucky contracts) | 200 · 2 · 1 | about 4,000 · 5 · 3 | 8,500 · 7 · 4 | 16,300 · 9 · 5 | 315 | 27 % |
 
 At the hut a contract pays in full, by telephone 40 % less ₵ and all the points: near the jetty the way is worth it, far out it isn't. Found on the way: Pico, once free, came between the player and the next plant with his talk; for 5 s after picking he only looks on. Contracts gave 1 to 3 at a call, so he calls about every 2 minutes.
