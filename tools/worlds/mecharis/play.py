@@ -9,7 +9,8 @@ F=open(OUT,'w');say=lambda s:(F.write(str(s)+'\n'),F.flush());rnd=random.Random(
 G.on('pageerror',lambda e:say('ERROR '+str(e)[:300]));G.on('console',lambda m:m.type=='error' and '404' not in m.text and 'icon ' not in m.text[:6] and say('ERROR '+m.text[:300]))
 G.add_init_script("localStorage.setItem('neon-orbit-save-v3-settings',JSON.stringify({gfx:'low'}));window.requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),400)")
 SAVE=json.load(open(sys.argv[5])) if len(sys.argv)>5 else None
-if SAVE:G.add_init_script("(()=>{const d="+json.dumps(SAVE['ls'])+";if(!sessionStorage.getItem('rst')){for(const k in d)localStorage.setItem(k,d[k]);sessionStorage.setItem('rst',1);}})()")
+LS=json.load(open(os.environ['LS'])) if os.environ.get('LS') else SAVE and SAVE['ls']   # LS=save.json: starts with that save's worlds (a planet of his own), but fresh on Mecharis
+if LS:G.add_init_script("(()=>{const d="+json.dumps(LS)+";if(!sessionStorage.getItem('rst')){for(const k in d)localStorage.setItem(k,d[k]);sessionStorage.setItem('rst',1);}})()")
 G.goto(f'http://localhost:{WEB}/index.html',timeout=180000,wait_until='domcontentloaded');G.wait_for_function('window.__t&&!window.modelsPending',timeout=170000)
 ev=lambda s:G.evaluate('__t.evalT('+json.dumps(s)+')')
 ev("window.requestAnimationFrame=()=>0;window.__mc=miniContent;miniContent=function*(){};SET.vol=0;window.TL=[];window.STEP=(n,dt=.05)=>{for(let i=0;i<n;i++){clock.getDelta=()=>dt;clock.elapsedTime+=dt;frame();}};0")
@@ -92,7 +93,9 @@ def at(d,want,stop=2.2):
         go({'d':d,'stop':stop},1.2)
     say(f'{T/60:5.1f}m TIP IS "{last}", wanted {want}');shot(f'tip{int(T)}');return False
 # ---- building
+def did(d):PSN and ev(f"PACE.did('{d}');0")
 def build(on=True):
+    did('build' if on else 'walk and set')
     if (ev('fp?0:1')==1)!=on:K.press('b');wait(1.4)
 def pick(shelf,thing):
     """the build menu: a shelf of the Factory, a thing on it"""

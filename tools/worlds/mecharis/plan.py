@@ -20,7 +20,7 @@ def recipe(i,j,r):
     if at(mach(i,j),'open',2.2):wait(1);css(f'#facPanel [data-m="rc:{r}"]');wait(.5);css('#facPanel [data-x="1"]');note(f'sets {r}')
 def orders():
     global last_ord
-    last_ord=T;build(False)
+    last_ord=T;build(False);did('orders')
     if not at(RIV,'talk',2.2):return
     wait(.5);talk('orders');wait(1);k=0
     while k<8:
