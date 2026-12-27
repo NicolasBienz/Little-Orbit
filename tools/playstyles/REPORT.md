@@ -11,6 +11,9 @@ Every way of playing was played from an empty save by a stand-in, several approa
 | Miner (contracts / none) | 4,780 / 4,450 | 15,280 / 10,520 | 3,777 to 5,763 / 1,526 | 14,081 to 18,233 / 8,168 | menus, the same ores; he meets a glowing vein about twice an hour |
 | Automator | 10,720 | far over 30,000 (19,950 at 45) | 7,420 | 20,980 | the same cell of machines (it can be copied now) |
 
+## After the comparison (27 Dec)
+Less repetition, same or a little less pay: groups and buses (13n5fd1b), Pip (13t2b), mine (13g9n), bounties and arena (13f9i), wizard's orders (13oq3), Mecharis' orders, Inkwell's suspects, the way home in Atlantis. The hour from an empty save wasn't played again after that.
+
 ## Ideas, per way of playing (nothing of this is built; the user chooses)
 - **Killer**: a champion's rematch every day with a special rule; second levels for the War Zone skills; explorers he saves become recruits.
 - **Wizard**: longer story orders from rank 3; wishes of villagers when the board is empty; a magic shop label for a lot; second skill levels (7 points stay unused, as with the Killer).
