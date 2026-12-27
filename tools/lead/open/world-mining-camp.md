@@ -13,11 +13,11 @@
 - Hotel, store and restaurant careers played from an empty save (tools/economy/PLAN.md, notes/bolon.md): level 5 after 60, 57 and 86 minutes with a good stand-in player. Pay follows the whole career; stars after the last level.
 - Both exams by mouse and keys; the 7 zoo and park specials; every kind of shift once by real mouse and keys; letter keys during shifts; pictures of penguin, pillow fight, quarrel; the gaps he can stand in.
 
+- Save and reload after a shift and in the middle of one at all five places, a save made before the change (06cf911), Creative at all five; big delivery; frame time (tools/bolon/play/frame.js); zoo and park careers hour by hour.
+
 ## NOT TESTED
-- Creative, save and reload, frame time, gate.sh with this work. The shift leader's gestures on R while other keys are off: only through lead.py (5 stars).
-- Zoo and park careers hour by hour; every shift at every level.
+- gate.sh with this work. Reload in the middle of an exam (the test browser died there). Every shift at every level. Frame time of the evening manager and the store manager.
 
 ## FAULTS KNOWN
-- One of 8 store exams at 2.5 to 3 s fell flat (nothing done for 100 s, no error); not seen again, exam.py now prints what the player was doing.
-- The restaurant's shift leader with the critic pays about 2.4 times the goal to a perfect player; the restaurant exam pays the bot little (by hand 5 stars).
-- `CAREER('food',{keys:1})` can't wash dishes (0 stars): use keys:0 there.
+- "Special shifts pay 40% more" (level 4 of a place) does nothing: the pay on top is capped at 1.4, which a special shift reaches without it. Either the cap or the line has to change.
+- `CAREER('food',{keys:1})` can't wash dishes (0 stars): use keys:0 there. person.js sometimes stays in a pen in the feeding shift (0 stars).
