@@ -1,0 +1,2 @@
+/* after start.js: what one of each worker brings in 600 s by how many it has served before (rslKnown): 0, 60, 180 */
+(()=>{const O=[];for(const n of window.KN||[0,60,180]){START({cook:1,waiter:1,cashier:1,dish:1});const S=rslSave();S.tot.served=n;const c=state.credits;RUN(600);O.push(n+' before: '+Math.round((state.credits-c)/10)+' a minute, '+JSON.stringify(S.day)+' now known '+rslKnown(S).toFixed(2)+' stars '+rslStars().toFixed(1));}return O.join('\n');})()
