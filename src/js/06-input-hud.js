@@ -57,6 +57,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(tool==='pin'){const pn=pickPin();if(pn){removePin(pn.userData.key);toast('Pin removed');return;}const dir=pickSphere();if(!dir)return;addPin(dir);return;}
   if(tool==='path'){pathDown(e);return;}
   if(tool==='select'){const dir=pickSphere();if(!dir)return;selArea=null;drag={type:'select',B:selBasis(dir),b:dir};return;}
+  if(tool==='cell'){cellPut();return;}
   if(tool==='paste'){if(!hover?.plan)return;if(hover.plan.bad)return toast(hover.plan.bad==='lock'?`Not unlocked yet: ${clipLocked(clip).slice(0,3).join(', ')}`:hover.plan.bad==='money'?`You need ${clipTxt()} for this`:'Not enough open, dry ground here');applyPaste(hover.plan);hoverKey='~';return;}
   /* the level above the top storey is only for roofs */if(lvl>=maxLv()&&(['wall','floor','door','window','skybridge','connect'].includes(tool)||(tool==='item'&&!ITEM_BY[itemType]?.roof&&!ITEM_BY[itemType]?.chim)))return toast('Only a roof goes up here · go down a level to build');
   const P=pickLot()||(tool==='wall'?pickLotEdge():null)||(tool==='wall'?pickEdge():null);
@@ -140,7 +141,7 @@ canvas.addEventListener('pointerup',e=>{
   /* a right click that didn't drag turns an item or stairs you're placing by 90°; on the thing you have selected it turns
      that 45° (and it stays selected); anywhere else it puts the tool back */
   if(drag?.type==='cam'&&drag.btn===2&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5&&tool!=='look'){drag=null;
-    if(rotSel){const k=rotSel.key;rotSel=null;aim({x:e.clientX,y:e.clientY});const o=clickable();if(o&&o.userData.kind==='items'&&o.userData.key===k){const nk=rotateItem(k);const o2=objs.items.get(nk||k);if(o2)openPop(o2,e.clientX,e.clientY);return;}}if(tool==='item'){if(btBack()||pipeOut())return;ROTH=1;rot=(rot+(ITEM_BY[itemType]?.stairs||ITEM_BY[itemType]?.quarter?2:1))%8;hoverKey='~';updateHover();return;}   /* 45° a turn (stairs 90°) */setTool('look');return;}
+    if(rotSel){const k=rotSel.key;rotSel=null;aim({x:e.clientX,y:e.clientY});const o=clickable();if(o&&o.userData.kind==='items'&&o.userData.key===k){const nk=rotateItem(k);const o2=objs.items.get(nk||k);if(o2)openPop(o2,e.clientX,e.clientY);return;}}if(tool==='cell'){CELL.turn();updateHover();return;}if(tool==='item'){if(btBack()||pipeOut())return;ROTH=1;rot=(rot+(ITEM_BY[itemType]?.stairs||ITEM_BY[itemType]?.quarter?2:1))%8;hoverKey='~';updateHover();return;}   /* 45° a turn (stairs 90°) */setTool('look');return;}
   if(drag?.type==='wallrun'){const d=drag;drag=null;wallsHide();canvas.style.cursor='';clearGhost();hoverKey='~';setHint();if(d.moved){applyWallRun(d);const s=d.plan&&!d.plan.bad&&d.plan.segs[0];if(s&&state.walls[segKey(s)])selectWall(segKey(s));else if(selWall)showWallSel();}
     else if(d.door&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<5){deselectLot();deselectWall();if(!sameSel(d.door))openPop(d.door,e.clientX,e.clientY);}
     else if(!d.sel&&selWall&&runSegs(d.r).some(s=>segKey(s)===selWall.key))deselectWall();/* a second click on the wall lets it go */
@@ -193,7 +194,7 @@ addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&(k==='KeyY'||(k==='KeyZ'&&e.shiftKey))){e.preventDefault();redo();return;}
   if((e.ctrlKey||e.metaKey)&&k==='KeyZ'){e.preventDefault();if(tool==='item'&&!fp&&BT.on)btBack();/* a belt being laid: its last piece */else undo();return;}
   if(btKey(k,e)||hangKey(k,e)){e.preventDefault();return;}
-  if(k==='KeyR'&&!e.ctrlKey){if(tool==='pick'&&selLot&&!drag){lotTurnBy(selLot,(e.shiftKey?1:-1)*5);return;}if(tool==='lot')lotRot+=(e.shiftKey?-1:1)*Math.PI/36;else if(tool==='wall'&&WSZ.curve===1)cvBendTo(null);else if(tool==='paste')pasteRot+=Math.PI/12;else{rot=(rot+(hover?.free?1:2))%8;ROTH=1;}hoverKey='~';}
+  if(k==='KeyR'&&!e.ctrlKey){if(tool==='pick'&&selLot&&!drag){lotTurnBy(selLot,(e.shiftKey?1:-1)*5);return;}if(tool==='lot')lotRot+=(e.shiftKey?-1:1)*Math.PI/36;else if(tool==='wall'&&WSZ.curve===1)cvBendTo(null);else if(tool==='paste')pasteRot+=Math.PI/12;else if(tool==='cell')CELL.turn(e.shiftKey?-1:1);else{rot=(rot+(hover?.free?1:2))%8;ROTH=1;}hoverKey='~';}
   if(k==='KeyC'&&!e.ctrlKey)toggleCut();
   if(k==='KeyV'&&!e.ctrlKey)toggleAll();
   if(!fp&&(k==='ControlLeft'||k==='ControlRight')&&(!moving||moving.copy!=null)&&(tool==='item'||tool==='door'||tool==='window')){setTool('look');toast('Done placing',true);return;}
@@ -240,6 +241,7 @@ function hintFor(){
   if(tool==='path')return'Drag over the ground to paint a path · Shift: straight · Shift + wheel: width';
   if(tool==='delete')return'Furniture and doors go to Storage · walls and floors are refunded · trees, bushes and rocks that grew here are cleared away';
   if(tool==='select')return'Drag a box over lots and things to copy: from one corner to the other';
+  if(tool==='cell')return CELL.C?`Click to put it down · ${CELL.cost(CELL.C)} · R turns it`:'';
   if(tool==='paste')return clip?`Click to paste · R turns it · ${clipTxt()}`:'Copy something with Select first';
   if(tool==='door')return'Click a wall to fit the door';
   if(tool==='window')return'Click a wall to fit the window · it replaces a door there';
