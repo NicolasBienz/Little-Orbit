@@ -12,7 +12,7 @@ var BZV={K:{},ORD:['store','hotel','zoo','park'],B:[],X:[],st:null,C:null,root:n
 var bzSave,bzLot,bzLabel,bzOpenSet,bzHire,bzStaff,bzStars,bzRate,bzPay,bzTick,bzStop,bzTitle,BZ_NEAR=45;
 {
 const V3=THREE.Vector3,F_=['L','n','tex','im','ink','data','lv','root'],_v=new V3(),_w=new V3(),G_=RSL.geo;
-const own=()=>here()==='home'||here()==='nhome',cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+(b-a)*Math.random();
+const own=bizHere,cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+(b-a)*Math.random();
 /* f with these people in PPL's place */
 function mine(f){const C=BZV.C,k={};for(const n of F_){k[n]=PPL[n];PPL[n]=C[n];}try{return f();}finally{for(const n of F_){C[n]=PPL[n];PPL[n]=k[n];}}}
 BZV.mine=mine;BZV.rnd=rnd;BZV.cl=cl;
@@ -27,9 +27,9 @@ BZV.taken=()=>{let n=0;for(const w in profile.bzn||{})for(const k in profile.bzn
 BZV.top=()=>{let r=1;for(const w in PW.W)try{r=Math.max(r,PW.rank(w)||1);}catch(e){}return Math.max(ecoGoal(Math.min(10,r)),Math.min(1000,100*(1+BZV.taken()/19283)));};
 BZV.most1=k=>BZV.top()*{store:1.2,hotel:.75,zoo:.9,park:.9}[k];
 /* ================= the label ================= */
-bzLot=k=>{if(!own())return null;for(const id in state.lots)if(state.lots[id].bz===k)return id;return null;};
+bzLot=k=>{if(!own())return null;for(const id in state.lots)if(state.lots[id].bz===k&&bizMine(id))return id;return null;};
 bzTitle=id=>{const L=state.lots[id]||{};return L.bn||BZV.K[L.bz]?.n||'';};
-bzLabel=(lot,k)=>{const L0=state.lots[lot];if(!L0||!own())return false;const o=k&&bzLot(k);if(o&&o!==lot){toast(`This planet already has a ${BZV.K[k].n.toLowerCase()} on another lot`);return false;}begin();changed();const L=state.lots[lot];if(k){L.bz=k;/* a lot is one thing */if(L.rs){delete L.rs;delete L.rn;}if(L0.bz!==k)delete L.bn;}else{delete L.bz;delete L.bn;}commit();return true;};
+bzLabel=(lot,k)=>{const L0=state.lots[lot];if(!L0||!bizMine(lot))return false;const o=k&&bzLot(k);if(o&&o!==lot){toast(`This planet already has a ${BZV.K[k].n.toLowerCase()} on another lot`);return false;}begin();changed();const L=state.lots[lot];if(k){L.bz=k;/* a lot is one thing */if(L.rs){delete L.rs;delete L.rn;}if(L0.bz!==k)delete L.bn;}else{delete L.bz;delete L.bn;}commit();return true;};
 /* the label goes where the lot goes */
 {const z0=resized;resized=function(id,side,k){const r=z0(id,side,k),L=state.lots[id];if(L.bz)r.rec.bz=L.bz;if(L.bn)r.rec.bn=L.bn;return r;};
  const g0=growLot;growLot=function(id,col){const L0=state.lots[id]||{},r=g0(id,col),L1=state.lots[id];if(L1&&L0.bz&&!L1.bz){L1.bz=L0.bz;if(L0.bn)L1.bn=L0.bn;save();}return r;};
@@ -58,7 +58,7 @@ function*survey(G,W){const K=BZV.K[state.lots[G.id].bz],F=G.F,id=G.id,GL=G.lv,ne
   /* nice things around: plants, art, water, lamps, music */const deco={plant:0,art:new Set(),water:0,lamp:0,seat:0,music:0};for(const q of items){const d=RSL.kindOf(q.r.type);if(d==='plant')deco.plant++;else if(d==='water')deco.water=1;else if(d==='art')deco.art.add(q.r.type+(q.r.lk?.s||''));if(q.r.type==='jukebox')deco.music=1;if(styLampOf(q.r)||LIT_LAMP[q.r.type])deco.lamp++;if(stySeat(q.r)||['chair','sofa2','bench','mgpicnic'].includes(q.r.type))deco.seat++;}
   W.nice=cl(cl(deco.plant/5)*.30+cl(deco.art.size/4)*.25+deco.water*.12+cl(deco.lamp/4)*.18+cl(deco.seat/3)*.10+deco.music*.05);}
 /* everything on a lot that matters for it, as one text: the same = nothing to do */
-const sig=id=>{const L=state.lots[id];if(!L)return'';const a=[L.w,L.h,L.hs,L.fh,L.bz,JSON.stringify(L.rm||0),(L.c||[]).join()];for(const k in state.items){const r=state.items[k];if(r.lot===id)a.push(k,r.type,r.i,r.j,r.gx,r.gy,r.l,r.rot,r.sz,r.bp?1:0,r.y?1:0,r.lk?.s);}for(const k in state.walls){const w=state.walls[k];if(w.lot===id)a.push(k,w.bp?1:0,wallShut(w)?1:0,state.doors[k]?.type,state.windows[k]?.type);}for(const k in state.floors)if(state.floors[k].lot===id&&(state.floors[k].l||k.endsWith('c')))a.push(k);return a.join('|');};
+const sig=id=>{const L=state.lots[id];if(!L)return'';const a=[L.w,L.h,L.hs,L.fh,L.bz,JSON.stringify(L.rm||0),(L.c||[]).join()];for(const k in state.items){const r=state.items[k];if(r.lot===id)a.push(k,r.type,r.i,r.j,r.gx,r.gy,r.l,r.rot,r.sz,r.bp?1:0,r.y?1:0,r.hy,r.lk?.s);}for(const k in state.walls){const w=state.walls[k];if(w.lot===id)a.push(k,w.bp?1:0,wallShut(w)?1:0,w.style,w.h,state.doors[k]?.type,state.windows[k]?.type);}for(const k in state.floors)if(state.floors[k].lot===id&&(state.floors[k].l||k.endsWith('c')))a.push(k);return a.join('|');};
 {const c0=commit;commit=function(...a){const r=c0(...a);BZV.dirty=.5;return r;};}
 /* ================= start, stop ================= */
 function open_(){if(BZV.root)return;BZV.root=new THREE.Group();BZV.root.name='bz';scene.add(BZV.root);BZV.C={L:[],n:0};mine(()=>pplInit(BZV.root));}
@@ -115,7 +115,7 @@ BZV.booth=(q,Q)=>{const g=Q.stand(q,0,0,.6);if(g){const u=[1.05,-1.05,1.4,-1.4];
 BZV.payJob=(V,o)=>{const N=V.q.L[0];if(!N||!N.at0||N.srv||!V.till)return null;return{id:'pay'+N.i,k:'pay',s:V.till,m:V.tillM,T:1.6,pose:'count',N,start(){N.busy=1;},drop(){N.busy=0;},...o,fin(w){N.busy=0;N.srv=1;o.fin(w,N);}};};
 /* ================= every frame ================= */
 let tw=0;
-bzTick=dt=>{BZV.t+=dt;if(BZV.st&&(state!==BZV.st||flight||!own())){bzStop();return;}if((tw-=dt)<=0){tw=.8;if(!own()||flight||intro||LND.on||!state||!state.lots)return;for(const id in state.lots){const k=state.lots[id].bz;if(k&&BZV.K[k]&&!BZV.B.some(V=>V.lot===id)&&!BZV.B.some(V=>V.kind===k)&&LF.get(id)){BZV.st=state;start(id);}}}
+bzTick=dt=>{BZV.t+=dt;if(BZV.st&&(state!==BZV.st||flight||!own())){bzStop();return;}if((tw-=dt)<=0){tw=.8;if(!own()||flight||intro||LND.on||!state||!state.lots)return;for(const id in state.lots){const k=state.lots[id].bz;if(k&&bizMine(id)&&BZV.K[k]&&!BZV.B.some(V=>V.lot===id)&&!BZV.B.some(V=>V.kind===k)&&LF.get(id)){BZV.st=state;start(id);}}}
   if(BZV.sv&&(BZV.sv-=dt)<=0){BZV.sv=0;saveProfile();}if(!BZV.st)return;
   if(BZV.dirty>0&&(BZV.dirty-=dt)<=0){BZV.dirty=0;for(const V of BZV.B.slice()){const L=state.lots[V.lot];if(!L||L.bz!==V.kind){const S=bzSave(V.kind);if(!bzLot(V.kind)){S.open=0;delete S.lot;delete S.k;store();}end(V);tw=0;BZV.paint&&BZV.paint();continue;}const s=sig(V.lot);if(s!==V.sig){V.sig=s;V.job=rslMake(V.lot,survey);}}}
   {const V=BZV.B.find(V=>V.job);if(V){const t0=performance.now();let r;do r=V.job.next();while(!r.done&&performance.now()-t0<3);if(r.done){V.job=null;built(V,r.value);}}}
