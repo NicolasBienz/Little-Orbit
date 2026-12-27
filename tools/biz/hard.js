@@ -1,7 +1,7 @@
 /* after biz.js: hard cases with people inside. HARD(kind) → a line a case: what was done to the lot in a full house, then what went wrong ("ok" or: through a wall, stands still, gone with something in his hands, goods lost) and that it goes on afterwards.
    HWATCH() looks at everybody every step: HW.bad = [what, who, second] */
 (()=>{const W=window,G=RSL.geo;W.HW={t:0,bad:[],L:new Map()};
-const say=(w,N)=>{const k=w+N.i;if(HW.k.has(k))return;HW.k.add(k);HW.bad.push(w+(N.role?' '+N.role:'')+'@'+HW.t.toFixed(0)+(N.cmd&&N.cmd.go?' going':'')+' it'+(N.item||0));};
+const say=(w,N)=>{const k=w+N.i;if(HW.k.has(k))return;HW.k.add(k);HW.st=JSON.stringify([N.nw,N.nt,N.sl,N.v,N.wi,N.way&&N.way.length,N.gt,N.fout,N.fd,N.pose,G.loc(N.V.gr,N.p),N.cmd&&N.cmd.go&&N.cmd.go.xz]);HW.bad.push(w+(N.role?' '+N.role:'')+'@'+HW.t.toFixed(0)+(N.cmd&&N.cmd.go?' going':'')+' it'+(N.item||0));};
 W.HCLR=()=>{HW.t=0;HW.bad=[];HW.k=new Set();HW.L=new Map();HW.grace=0;};HCLR();
 const boxes=()=>Object.values(profile.fridges||{}).reduce((a,F)=>a+F.s.reduce((b,q)=>b+(q?frAll(q):0),0),0);
 W.HWATCH=(dt,C=BZV.C,rst)=>{HW.t+=dt;if(!C)return;const now=new Set();for(const N of C.L){if(rst&&!N.on)continue;now.add(N);const V=N.V,o=HW.L.get(N)||{p:null,still:0,t0:HW.t};HW.L.set(N,o);if(!V.gr||!LF.get(V.lot))continue;const a=G.loc(V.gr,N.p);
