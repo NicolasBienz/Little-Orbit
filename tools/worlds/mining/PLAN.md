@@ -23,3 +23,11 @@ Old saves: the site turns round the pit until there's no water, no way out of th
 
 ## Order
 1 ground + houses + collisions · 2 crew · 3 smelter, assay, workshop, contracts, career (kit) · 4 the Great Drill · 5 gem wheel, geodes, museum · 6 living there · 7 claims, treasure map, favours, events · 8 play it as a stranger, polish, speed.
+
+## A stranger's first half hour (27 December, real mouse and keys, 1280x720, empty save, rank 2 and level 2 after about 9 minutes)
+- Lands on the pad, sees the foreman's mark, is met half way; board → lift → iron in the third minute. The lump's name and the glint teach the pickaxe by themselves; 21 iron in 70 s. Surprise in minute 5: somebody knocks, five right clicks, Dusty digs along.
+- Two contracts handed in at minute 7 (₵650 and rank 2), bars through the panel's Smelt button straight at the furnace, 16 s of hand work. ₵500 → 1,820 in 15 minutes without selling ore: about 90 a minute in cash plus goods.
+- Fixed: in the lift at the top the goals fell back to 0 / 20 until he stepped out (`PW.prog` counts the pack until it's unloaded); the drill's sign said "Drill" but one click did nothing (now "Hold to drill", the crate's message too); the rocket's sign lay on the goals and on other marks at the edge (08, 12zw).
+- Reloaded with ore in the pack 20 m down: at home after Play, contracts as they were, the ore is safe on the next landing.
+- All 33 signs of the camp clicked twice (tools/worlds/stranger/signs.js): each does what it says.
+- Open: "Get a drill" (a goal of the whole game) stands above "Meet the foreman"; both have a mark, so nobody gets lost.

@@ -315,7 +315,7 @@ function updatePinHud(){const box=$('pinHud');if(!fp||!state){if(box.childElemen
     const behind=pos.clone().applyMatrix4(camera.matrixWorldInverse).z>0,v=pos.project(camera);let x=v.x,y=v.y;if(behind){x=-x;y=-y;}
     const m=Math.max(Math.abs(x)/.9,Math.abs(y)/.82);if(behind||m>1){const k=1/Math.max(m,1e-6);x*=k;y*=k;}
     const dist=R*fp.p.angleTo(d),html=`${esc(q.name)}<br><b>${distTxt(dist)}</b>${q.icon?`<i class="e">${q.icon}</i>`:`<i style="background:${pinCol(q)}"></i>`}`;if(el.innerHTML!==html)el.innerHTML=html;
-    if(el._n!==html.length){el._n=html.length;el._w=[el.offsetWidth/2,el.offsetHeight/2];}const k2=hudKeep((x+1)/2*W,(1-y)/2*H-el._w[1],el._w[0],el._w[1]);el.style.left=k2[0]+'px';el.style.top=k2[1]+el._w[1]+'px';el.style.opacity=dist<1.2?.35:1;});}
+    if(el._n!==html.length||!el._w[0]/* measured while hidden */){el._n=html.length;el._w=[el.offsetWidth/2,el.offsetHeight/2];}const off=behind||m>1,k2=hudKeep((x+1)/2*W,(1-y)/2*H-el._w[1],el._w[0],el._w[1]);/* your own rocket right behind you needs no sign */el.style.display=off&&q.id==='rocket'&&dist<8?'none':'';el._c=k2;/* 12zw: marks at the edge keep clear of it */el.style.left=k2[0]+'px';el.style.top=k2[1]+el._w[1]+'px';el.style.opacity=dist<1.2?.35:1;});}
 /* the map: the planet seen from straight above you, your heading pointing up, like holding a map in Minecraft */
 const mapCam=new THREE.OrthographicCamera(-10,10,10,-10,.1,500);let mapBig=false;
 var MAPRT={rt:null,n:0};
