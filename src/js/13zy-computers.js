@@ -8,7 +8,7 @@
 var CPT={key:null,pg:'m',f:'all',good:'mplate',per:0,rk:0,hold:0,made:new Map(),H:[],s0:null,back:0,html:'',down:0};
 const CPT_T=new Set(['dcomp','dctrl','dsrv']),CPT_MAX=5,CPT_ON=.2;
 PLN.top.add('dcomp');
-function cptLook(){let r=0,h=0;for(const k in state.items){const x=state.items[k];if(x.bp)continue;if(x.type==='dsrv')r++;else if(x.type==='dctrl'&&x.hold)h=1;}CPT.rk=Math.min(CPT_MAX,r);CPT.rn=r;CPT.hold=h;}
+function cptLook(){let r=0,h=0;for(const k in state.items){const x=state.items[k];if(x.bp||x.lot&&state.lots[x.lot]?.npc/* another player's (13cp1) */)continue;if(x.type==='dsrv')r++;else if(x.type==='dctrl'&&x.hold)h=1;}CPT.rk=Math.min(CPT_MAX,r);CPT.rn=r;CPT.hold=h;}
 {const r0=facRate;facRate=N=>{const v=r0(N);return CPT.rk&&v>0?v*(1+CPT_ON*CPT.rk):v;};}
 /* the market takes this one at the full price */
 const cptFull=(t,n=1)=>CREATIVE||!PMK[t]||mcfOn()&&MCF_GOODS[t]||prtDemand(t)[0]>=FAC_GOODS[t].w*n;
@@ -63,7 +63,7 @@ window.cptClose=()=>{const e=$('cmpPan');if(!e||e.hidden)return;e.hidden=true;CP
 {const c0=facClose;facClose=function(){const b=CPT.back;CPT.back=0;if(b&&state.items[b]){const el=$('facPanel');if(el)el.hidden=true;FAC.open=null;cptOpen(b);return;}return c0.apply(this,arguments);};}
 addEventListener('keydown',e=>{const p=$('cmpPan');if(!p||p.hidden)return;if(e.code==='Escape'||e.code==='KeyE'){e.preventDefault();e.stopImmediatePropagation();cptClose();}else if(e.code==='Tab'){const L=[...p.querySelectorAll('button:not(:disabled)')],i=L.indexOf(document.activeElement);e.preventDefault();e.stopImmediatePropagation();L[(i+(e.shiftKey?-1:1)+L.length)%L.length]?.focus();}},true);
 /* right click on one */
-const at=()=>{if(!fp||fp.inRocket||fp.sit||fp.hs||fp.board||mousePanel()||dlg)return null;const A=useAim();return A&&CPT_T.has(A.type)?A.key:null;};
+const at=()=>{if(!fp||fp.inRocket||fp.sit||fp.hs||fp.board||mousePanel()||dlg)return null;const A=useAim();return A&&CPT_T.has(A.type)&&!state.lots[state.items[A.key]?.lot]?.npc?A.key:null;};
 {const f0=fpInteract;fpInteract=function(how){if(how!=='click'){const k=at();if(k){cptOpen(k);return true;}}return f0.apply(this,arguments);};}
 {const u0=updateBpTip0;let was='';updateBpTip0=function(el){u0(el);if(el.classList.contains('on')){was='';return;}const k=at();if(!k){was='';return;}const t=ty0(k),h=`<b>${esc(ITEM_BY[t].name)}</b>${t==='dsrv'?`<small>Machines +${Math.round(CPT.rk*CPT_ON*100)} % · ${CPT.rk} of ${CPT_MAX} racks count</small>`:''}<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Use</span></div>`;if(h!==was||!el.querySelector('kbd')){el.innerHTML=h;was=h;}el.classList.add('on');};}
 const ty0=k=>state.items[k].type;

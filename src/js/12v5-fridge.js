@@ -58,8 +58,8 @@ function compostUse(x){if(!((profile.res.fspoiled||0)>0))return;profile.res.fspo
 
 /* ---- electricity ---- */
 var PWR_GIVE={hmill:1,fwind:4,fcoalgen:6},PWR_USE={fridge:1};
-function powerList(){const it=state.items;let have=0,need=0;const L=[];for(const k in it){const r=it[k];if(r.bp)continue;const g=PWR_GIVE[r.type],u=PWR_USE[r.type];if(g)have+=g;if(u){need+=u;L.push([r,u,need]);}}return{have,need,L};}
-function powerAt(rec){const P=powerList(),x=P.L.find(q=>q[0]===rec);return{on:!!x&&x[2]<=P.have,have:P.have,need:P.need};}
+function powerList(){const it=state.items;let have=0,need=0;const L=[];for(const k in it){const r=it[k];if(r.bp||r.lot&&state.lots[r.lot]?.npc/* another player's: his own electricity */)continue;const g=PWR_GIVE[r.type],u=PWR_USE[r.type];if(g)have+=g;if(u){need+=u;L.push([r,u,need]);}}return{have,need,L};}
+function powerAt(rec){const P=powerList();if(rec&&rec.lot&&state.lots[rec.lot]?.npc)return{on:true,have:P.have,need:P.need};const x=P.L.find(q=>q[0]===rec);return{on:!!x&&x[2]<=P.have,have:P.have,need:P.need};}
 const PWR_NONE='No electricity · build a Little windmill, a Wind turbine or a Coal generator',powerTxt=P=>P.on?`Power ${P.need} of ${P.have}`:P.have?`Not enough electricity (needs ${P.need}, there is ${P.have}) · build another Little windmill`:PWR_NONE;
 
 /* ---- the things ---- */

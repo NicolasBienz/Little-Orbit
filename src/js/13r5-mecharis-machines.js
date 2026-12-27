@@ -12,7 +12,7 @@ for(const id in MCM){const m=MCM[id];ITEMS.push({id,name:m.n,cat:'home',th:'eart
 /* two thumps, a pause: 0..1 */
 function mcfBeat(t){const q=t/2.6%1;return q<.5?Math.max(0,Math.sin(q/.16*Math.PI))*(q<.16?1:q<.34?0:0)+(q>.2&&q<.36?.7*Math.sin((q-.2)/.16*Math.PI):0):0;}
 /* ================= electricity ================= */
-{const p0=powerList;powerList=function(){const P=p0(),now=Date.now(),on=mcfOn();for(const k in state.items){const r=state.items[k],m=MCM[r.type];if(!m||r.bp)continue;if(m.k==='spr'){if(r.wu>now)P.have+=m.g;}else if(m.k==='steam'){const R=FAC.rt.get(k);if(R&&R.burn>0)P.have+=m.g;}else if(m.k==='coil')P.have+=on?m.g*(.6+.9*mcfBeat(performance.now()/1000)):30;else if(m.u&&r.oc&&r.oc!==1)P.need+=m.u*(r.oc*r.oc-1);}
+{const p0=powerList;powerList=function(){const P=p0(),now=Date.now(),on=mcfOn();for(const k in state.items){const r=state.items[k],m=MCM[r.type];if(!m||r.bp||r.lot&&state.lots[r.lot]?.npc)continue;if(m.k==='spr'){if(r.wu>now)P.have+=m.g;}else if(m.k==='steam'){const R=FAC.rt.get(k);if(R&&R.burn>0)P.have+=m.g;}else if(m.k==='coil')P.have+=on?m.g*(.6+.9*mcfBeat(performance.now()/1000)):30;else if(m.u&&r.oc&&r.oc!==1)P.need+=m.u*(r.oc*r.oc-1);}
   if(on&&MCFX.more)MCFX.more(P);return P;};}
 function mcfPower(dt){const p=MCFX.pw,P=powerList();let cap=0,has=0;for(const N of FAC.nodes.values()){const m=MCM[N.rec.type];if(!m)continue;has=1;if(m.k==='fly')cap+=600;}if(!has&&!mcfOn()){p.sat=1;return;}
   p.have=P.have;p.need=P.need;p.cap=cap;p.st=Math.min(cap,p.st||0);

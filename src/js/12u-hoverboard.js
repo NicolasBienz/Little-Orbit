@@ -10,7 +10,7 @@ const BOARD={SPEED:12,JUMP:1,AIR:1/* jumps in the air; these three grow with the
 var boardMake;
 /* the board you're standing next to (within 1.8 m), if any */
 function boardNear(){if(!fp||BOARD.ride)return null;let best=null,bd=1.8;
-  for(const[k,it]of Object.entries(state.items)){if(it.type!=='hoverboard'||it.bp)continue;const d=new V3(...it.p).distanceTo(fp.p)*R;if(d<bd){bd=d;best=k;}}return best;}
+  for(const[k,it]of Object.entries(state.items)){if(it.type!=='hoverboard'||it.bp||!it.p/* one in a shop (13cp1) */)continue;const d=new V3(...it.p).distanceTo(fp.p)*R;if(d<bd){bd=d;best=k;}}return best;}
 function boardOn(key){const o=objs.items.get(key),rec=state.items[key];if(!o||!rec)return;
   BOARD.ride={key,o,rec};fp.board=1;fp.vy=0;fp.roll=null;fp.wr=null;
   const f=new V3(...(rec.f||fp.f.toArray()));f.addScaledVector(fp.p,-f.dot(fp.p));if(f.lengthSq()>1e-6)fp.f.copy(f.normalize());

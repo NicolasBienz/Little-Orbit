@@ -1,5 +1,5 @@
 /* ---------- what they built: the zoo, the pet house and the park (13cp1e). K and Q as in 13cp1b ----------
-   K.spot('see', ...) = where a guest stands before the animals · K.ride(kind, record) = a ride of 13cp4 */
+   K.spot('see', ...) = where a guest stands before the animals */
 {
 const P=NPL.PL=NPL.PL||{};
 /* ZooZed: 12 x 12, a way in a cross between the pens, a house for the night birds */

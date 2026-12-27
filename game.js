@@ -9924,7 +9924,7 @@ const _qLot=()=>state&&here()==='nhome'?Object.keys(state.lots).length:0;
 /* walls, a door, a roof, a bed: what of the four is still missing on New Home, and how many stand */
 const _qHM=()=>{if(!state||here()!=='nhome')return['walls','a door','a roof','a bed'];const I=Object.values(state.items),L=[];if(Object.values(state.walls).filter(w=>!w.bp).length<4)L.push('walls');if(!Object.keys(state.doors||{}).length)L.push('a door');if(!I.some(r=>r.type==='roof'))L.push('a roof');if(!I.some(r=>/^bed/.test(r.type)))L.push('a bed');return L;};
 /* a dish of level 1 for the oven that he has everything for */const _qDish=()=>{for(const id in PLATES)if(PLATES[id].skill==='fd1'&&KC_OF[id]==='oven'&&!craftLocked(RECIPES.find(r=>r.id===id)||{id})&&Object.entries(PLATES[id].need).every(([k,n])=>_qr(k)>=n))return PLATES[id].n;return'';};
-const _qKit=()=>!!state&&Object.values(state.items).some(r=>!r.bp&&r.type==='stove');/* the oven: no electricity, and most dishes of Food level 1 */
+const _qKit=()=>!!state&&Object.values(state.items).some(r=>!r.bp&&r.type==='stove'&&!(r.lot&&state.lots[r.lot]?.npc));/* the oven: no electricity, and most dishes of Food level 1 */
 const _qHouse=()=>4-_qHM().length;
 /* a business of his own (13n5f0, 13n5fb0): the labels on his lots, and the first one that hasn't got going */
 const _qBL=()=>state?Object.values(state.lots).filter(L=>L.rs||L.bz):[],_qBz=()=>typeof BZV!=='undefined'&&here()==='nhome'&&Object.values(state.lots).map(L=>L.bz).find(k=>k&&bzSave(k).tot.served<1)||'';
@@ -11488,7 +11488,7 @@ const BOARD={SPEED:12,JUMP:1,AIR:1/* jumps in the air; these three grow with the
 var boardMake;
 /* the board you're standing next to (within 1.8 m), if any */
 function boardNear(){if(!fp||BOARD.ride)return null;let best=null,bd=1.8;
-  for(const[k,it]of Object.entries(state.items)){if(it.type!=='hoverboard'||it.bp)continue;const d=new V3(...it.p).distanceTo(fp.p)*R;if(d<bd){bd=d;best=k;}}return best;}
+  for(const[k,it]of Object.entries(state.items)){if(it.type!=='hoverboard'||it.bp||!it.p/* one in a shop (13cp1) */)continue;const d=new V3(...it.p).distanceTo(fp.p)*R;if(d<bd){bd=d;best=k;}}return best;}
 function boardOn(key){const o=objs.items.get(key),rec=state.items[key];if(!o||!rec)return;
   BOARD.ride={key,o,rec};fp.board=1;fp.vy=0;fp.roll=null;fp.wr=null;
   const f=new V3(...(rec.f||fp.f.toArray()));f.addScaledVector(fp.p,-f.dot(fp.p));if(f.lengthSq()>1e-6)fp.f.copy(f.normalize());
@@ -11564,7 +11564,7 @@ function stackCls(n){return n>=1e9?' tierB':n>=1e6?' tierM':n>=1e3?' tierK':'';}
 const TRADE=new Set(['mgstall','mgdiner','mghotel','mgzoo','xvend','xshop','bgresto','bggrill','bghotel','bgshop','bgfruit','bgllama','bgcapy','bgbirds','bgcarou','bgwheel','bgballoon']);
 const earns=d=>!!(d&&d.grow&&d.value&&!d.res&&!TRADE.has(d.id)&&(d.cat==='farm'||d.machine));   /* farm things, and the skill tree's machines (12zs) */
 /* a farm you didn't build gives you nothing, by itself or by hand (the user's rule): Pip's, and the one that starting planets of older saves came with (starter's own things have keys f0, f1...; what you place has a long key) */
-function farmTheirs(key){return!!state.friend||here()==='pip'||(!state.visit&&/^f\d{1,2}$/.test(key));}
+function farmTheirs(key){return!!state.friend||here()==='pip'||here()==='store'&&!!(state.lots[state.items[key]?.lot]||{}).npc/* another player's, 13cp1 */||(!state.visit&&/^f\d{1,2}$/.test(key));}
 /* your own little hotel and store earn 15% more for every level of your career there on Bolon (13n5g) */
 const CAR_OF={bghotel:'hotel',bgshop:'store'},carK=id=>CAR_OF[id]&&typeof BRC!=='undefined'&&BRC?1+.15*Math.min(5,BRC.lv(CAR_OF[id])):1;
 /* XP from what earns by itself (farm, animals, machines, businesses): each thing about XPS.a a minute, whatever it is (a harvest gives its growing time), never more than XPS.cap a minute for all together, so a big farm or factory isn't faster than playing.
@@ -12134,8 +12134,8 @@ function compostUse(x){if(!((profile.res.fspoiled||0)>0))return;profile.res.fspo
 
 /* ---- electricity ---- */
 var PWR_GIVE={hmill:1,fwind:4,fcoalgen:6},PWR_USE={fridge:1};
-function powerList(){const it=state.items;let have=0,need=0;const L=[];for(const k in it){const r=it[k];if(r.bp)continue;const g=PWR_GIVE[r.type],u=PWR_USE[r.type];if(g)have+=g;if(u){need+=u;L.push([r,u,need]);}}return{have,need,L};}
-function powerAt(rec){const P=powerList(),x=P.L.find(q=>q[0]===rec);return{on:!!x&&x[2]<=P.have,have:P.have,need:P.need};}
+function powerList(){const it=state.items;let have=0,need=0;const L=[];for(const k in it){const r=it[k];if(r.bp||r.lot&&state.lots[r.lot]?.npc/* another player's: his own electricity */)continue;const g=PWR_GIVE[r.type],u=PWR_USE[r.type];if(g)have+=g;if(u){need+=u;L.push([r,u,need]);}}return{have,need,L};}
+function powerAt(rec){const P=powerList();if(rec&&rec.lot&&state.lots[rec.lot]?.npc)return{on:true,have:P.have,need:P.need};const x=P.L.find(q=>q[0]===rec);return{on:!!x&&x[2]<=P.have,have:P.have,need:P.need};}
 const PWR_NONE='No electricity · build a Little windmill, a Wind turbine or a Coal generator',powerTxt=P=>P.on?`Power ${P.need} of ${P.have}`:P.have?`Not enough electricity (needs ${P.need}, there is ${P.have}) · build another Little windmill`:PWR_NONE;
 
 /* ---- the things ---- */
@@ -23804,28 +23804,30 @@ NCB.ticks.push((dt,near)=>{cfTick(dt);crTick(dt);if(lmT<2.2){lmT+=dt;const n=D()
      A  walls without a door, floors, roof, every piece: stands in for them always, also when you're inside (looks the same; rays for aiming still find the real, hidden ones)
      B  the walls with doors (their leaves turn, so near by they are the real ones), small pieces left out: from FAR metres on, where the walls would take their far versions anyway; what stands in the rooms is only drawn from IN metres on
    Only while walking; entering build mode or the lot view makes every object anew (rebuild), so nothing has to be put back there. The copies are made a little a frame (MS) and thrown away as soon as anything on the lot changes:
-   The other players' places (13cp1) are done here too, complete ones only; what stands indoors there is drawn from a little farther (shop windows).
+   The other players' places (13cp1) are done here too, complete ones only; H.up = what stands in their upper storeys.
    DMV and ITMV (04) say that something did, the sum of the objects' numbers says where. NCB.far = Map lot → {sum, A, B, offA, offB: the objects they stand in for, on: far away}. NCB.farOff=true switches it off. */
 {const FAR=15,NEAR=12,IN=8,MS=1.5,SMALL=.11,_v=new V3(),_n=new V3(),_m=new THREE.Matrix3();NCB.far=new Map();let ver='',st=null,job=null,root=null,quiet=0;
  const each=(id,f)=>{for(const K of['walls','floors','items'])for(const[k,o]of objs[K]){const r=state[K][k];if(r&&r.lot===id)f(K,k,o,r);}};
  /* walls of the wall kit (12wa: points with aC, aM, aU) are in B only: near by they choose their own detail */const kit=o=>{let k=false;o.traverse(q=>{if(q.isMesh&&q.geometry.attributes.aU)k=true;});return k;};
  const hide=(L,h)=>{for(const o of L){if(h){o.userData.ncbFar=1;o.userData.hzOff=0;o.visible=false;}else if(o.userData.ncbFar){o.userData.ncbFar=0;o.visible=true;}}};
- /* the furniture: only from IN metres on, you see it through a window or a door */const inShow=(H,on)=>{hide(H.inn,!on);H.io=!on;};
+ /* the furniture: only from IN metres on, you see it through a window or a door */const inShow=(H,on)=>{hide(H.inn,!on);H.io=!on;if(H.C)H.C.visible=on;};
  const show=(H,near)=>{if(H.B)H.B.visible=!near;hide(H.offB,!near);H.on=!near;};
  /* under a roof the sun casts no shadow of a bed: not drawn into the shadow map (noShadow: 13e) */const shade=(o,on)=>o.traverse(q=>{const u=q.userData;if(!q.isMesh)return;if(on){if(u.ncbSh){delete u.ncbSh;delete u.noShadow;delete u.recvShadow;}}else if(!u.noShadow&&!u.ncbSh){u.ncbSh=1;u.noShadow=1;u.recvShadow=1;q.castShadow=false;}});
- const drop=(id,H)=>{show(H,true);inShow(H,true);for(const o of H.inn)shade(o,true);hide(H.offA,false);for(const g of[H.A,H.B])if(g){g.removeFromParent();g.traverse(q=>{if(q.isMesh)q.geometry.dispose();});}NCB.far.delete(id);if(job&&job.id===id)job=null;};
- function*make(id,H){const np=typeof NPL==='object'&&NPL.innOf&&NPL.innOf(id),O=np?null:ncbInfo(id),inn=new Set(),open=new Set();if(O)for(const u of O.units)for(const e of u.I){inn.add(e[0]);if(u.miss.includes('a roof'))open.add(e[0]);}if(np)for(const k of np)inn.add(k);const A=[],B=[];each(id,(K,k,o,r)=>{if(K==='walls'&&(state.doors[k]||o.userData.wl))B.push(o);else if(r.type==='roof'){/* its gables are walls: they choose their own detail near by */for(const c of o.children)(c.isLOD||kit(c)?B:A).push(c);}else if(K!=='items')A.push(o);else if(inn.has(k)){H.inn.push(o);if(!open.has(k))shade(o,false);}});
-  H.A=yield*melt(id,A,H.offA,0);H.B=yield*melt(id,B,H.offB,SMALL);if(H.A){H.A.visible=true;hide(H.offA,true);}H.done=1;}
+ const drop=(id,H)=>{show(H,true);inShow(H,true);if(H.up){hide(H.up,false);for(const o of H.up)shade(o,true);}for(const o of H.inn)shade(o,true);hide(H.offA,false);if(H.offC)hide(H.offC,false);for(const g of[H.A,H.B,H.A2,H.C])if(g){g.removeFromParent();g.traverse(q=>{if(q.isMesh)q.geometry.dispose();});}NCB.far.delete(id);if(job&&job.id===id)job=null;};
+ function*make(id,H){const np=typeof NPL==='object'&&NPL.innOf&&NPL.innOf(id),O=np?null:ncbInfo(id),inn=new Set(),open=new Set();if(O)for(const u of O.units)for(const e of u.I){inn.add(e[0]);if(u.miss.includes('a roof'))open.add(e[0]);}if(np)for(const k of np)inn.add(k);const A=[],B=[],C=[],A2=[];each(id,(K,k,o,r)=>{if(K==='walls'&&(state.doors[k]||o.userData.wl))B.push(o);else if(r.type==='roof'){/* its gables are walls: they choose their own detail near by */for(const c of o.children)(c.isLOD||kit(c)?B:A).push(c);}else if(K!=='items')A.push(o);else if(np&&STILL.has(r.type)&&!((r.l||0)>0&&inn.has(k))){(inn.has(k)?C:A2).push(o);if(inn.has(k)){H.inn.push(o);shade(o,false);}}else if(inn.has(k)){if(np&&(r.l||0)>0){(H.up=H.up||[]).push(o);H.uo=false;}else H.inn.push(o);if(!open.has(k))shade(o,false);}});
+  H.A=yield*melt(id,A,H.offA,0);H.B=yield*melt(id,B,H.offB,SMALL);if(H.A){H.A.visible=true;hide(H.offA,true);}
+  /* furniture there that never moves: its shapes as one a material as well (their meshes H.offC are hidden, not the objects) */if(C.length||A2.length){H.offC=[];H.A2=yield*melt(id,A2,H.offC,-1);H.C=yield*melt(id,C,H.offC,-1);H.A2.visible=true;H.C.visible=!H.io;hide(H.offC,true);}H.done=1;}
+ const STILL=new Set('chair table kcounter bgtable mgdiner sofa sofa2 kstool nbench statue fpallet fpipes roadsign roadblock racecone stove sink fence shtill ndesk'.split(' '));
  /* the shapes of these objects as one a material; off gets those that are in it whole */
  function*melt(id,L,off,SMALL){const by=new Map();  for(const o of L){let whole=true;const mine=[];const w=o.userData.wl,lv=o.isLOD&&o.levels;if(lv)lv.forEach((e,i)=>e.object.visible=i===lv.length-1);if(w){WL.far(w);for(const q of[1,2,3])if(w.v[q])w.v[q].visible=q===2;}o.updateWorldMatrix(true,true);o.traverse(q=>{if(!q.isMesh)return;let vis=true;for(let p=q;p!==o;p=p.parent)if(!p.visible)vis=false;if(!vis)return;const a=q.geometry.attributes;
-     if(q.isInstancedMesh||q.isSkinnedMesh||Array.isArray(q.material)||!q.material.isMeshStandardMaterial||!a.normal||!a.uv&&!a.aU){/* near by nothing may be missing; from afar the ink and glow may */if(!SMALL||!q.material.isMeshBasicMaterial&&!q.material.isShaderMaterial)whole=false;return;}
+     if(q.isInstancedMesh||q.isSkinnedMesh||Array.isArray(q.material)||(SMALL<0?q.material.transparent||a.color||a.position.count>9000||!q.material.isMeshStandardMaterial&&!q.material.isMeshBasicMaterial&&!q.material.isMeshToonMaterial||a.aM&&!a.aU:!q.material.isMeshStandardMaterial||!a.normal||!a.uv&&!a.aU)){/* near by nothing may be missing; from afar the ink and glow may */if(!SMALL||!q.material.isMeshBasicMaterial&&!q.material.isShaderMaterial)whole=false;return;}
      if(!q.geometry.boundingSphere)q.geometry.computeBoundingSphere();if(q.geometry.boundingSphere.radius*q.matrixWorld.getMaxScaleOnAxis()<SMALL)return;mine.push(q);});if(w)for(const q of[1,2,3])if(w.v[q])w.v[q].visible=q===w.on;
-   if(!whole)continue;off.push(o);for(const q of mine){const k=q.material.uuid+(q.geometry.attributes.aU?'w':'')+q.layers.mask;(by.get(k)||by.set(k,[]).get(k)).push(q);}yield;}
+   if(SMALL<0)for(const q of mine)off.push(q);else if(!whole)continue;else off.push(o);for(const q of mine){const k=q.material.uuid+(q.geometry.attributes.aU?'w':'')+q.layers.mask;(by.get(k)||by.set(k,[]).get(k)).push(q);}yield;}
   const G=new THREE.Group();G.name='ncbFar '+id;G.visible=false;
   for(const Q of by.values()){const mat=Q[0].material,wk=!!Q[0].geometry.attributes.aU;let nv=0,ni=0;for(const q of Q){const g=q.geometry;nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count;}
    const C=wk&&new Uint8Array(nv*4),M=wk&&new Uint8Array(nv*4),P=new Float32Array(nv*3),N=new Float32Array(nv*3),U=new Float32Array(nv*2),I=new Uint32Array(ni);let v=0,i=0;
    for(const q of Q){const g=q.geometry,p=g.attributes.position,n=g.attributes.normal,t=g.attributes[wk?'aU':'uv'],W=q.matrixWorld,c=p.count,fl=W.determinant()<0;_m.getNormalMatrix(W);
-    for(let a=0;a<c;a++){_v.fromBufferAttribute(p,a).applyMatrix4(W).toArray(P,(v+a)*3);_n.fromBufferAttribute(n,a).applyMatrix3(_m).normalize().toArray(N,(v+a)*3);U[(v+a)*2]=t.getX(a);U[(v+a)*2+1]=t.getY(a);}if(wk){C.set(g.attributes.aC.array.subarray(0,c*4),v*4);M.set(g.attributes.aM.array.subarray(0,c*4),v*4);}
+    for(let a=0;a<c;a++){_v.fromBufferAttribute(p,a).applyMatrix4(W).toArray(P,(v+a)*3);if(n)_n.fromBufferAttribute(n,a).applyMatrix3(_m).normalize().toArray(N,(v+a)*3);if(t){U[(v+a)*2]=t.getX(a);U[(v+a)*2+1]=t.getY(a);}}if(wk){C.set(g.attributes.aC.array.subarray(0,c*4),v*4);M.set(g.attributes.aM.array.subarray(0,c*4),v*4);}
     const m=g.index?g.index.count:c;for(let a=0;a<m;a+=3){const x=g.index?g.index.getX(a):a,y=g.index?g.index.getX(a+1):a+1,z=g.index?g.index.getX(a+2):a+2;I[i++]=v+x;I[i++]=v+(fl?z:y);I[i++]=v+(fl?y:z);}v+=c;yield;}
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute(wk?'aU':'uv',new THREE.BufferAttribute(U,2));if(wk){g.setAttribute('aC',new THREE.BufferAttribute(C,4,true));g.setAttribute('aM',new THREE.BufferAttribute(M,4,true));}g.setIndex(new THREE.BufferAttribute(I,1));
    g.computeBoundingSphere();const o=new THREE.Mesh(g,mat);o.layers.mask=Q[0].layers.mask;o.castShadow=Q.some(q=>q.castShadow);o.receiveShadow=true;o.matrixAutoUpdate=false;o.renderOrder=Q[0].renderOrder;G.add(o);yield;}
@@ -23835,7 +23837,7 @@ NCB.ticks.push((dt,near)=>{cfTick(dt);crTick(dt);if(lmT<2.2){lmT+=dt;const n=D()
  NCB.ticks.push(dt=>{if(!NCB.on||NCB.farOff||!fp||!showAll||LOTCAM.on||FLY.on||flight||fp.inRocket){if(NCB.far.size)clear();return;}
   if(st!==state||root!==ncbG()){clear();st=state;root=ncbG();}
   const v=DMV+'/'+ITMV;if(v!==ver){ver=v;quiet=1.5;const S=sums();for(const[id,H]of[...NCB.far])if(S.get(id)!==H.sum)drop(id,H);for(const[id,s]of S)if(s&&!NCB.far.has(id)&&LF.has(id))NCB.far.set(id,{np:!!O_(id),sum:s,A:null,B:null,offA:[],offB:[],inn:[],io:false,on:false,done:0,rad:Math.hypot(state.lots[id].w,state.lots[id].h)});}
-  for(const[id,H]of NCB.far){const F=LF.get(id);if(!F)continue;const d=_v.copy(F.c).multiplyScalar(R).distanceTo(camera.position)-H.rad;if(H.done){const In=H.np?IN*1.75:IN;if(!H.io&&d>In+2)inShow(H,false);else if(H.io&&d<In)inShow(H,true);if(!H.on&&d>FAR)show(H,false);else if(H.on&&d<NEAR)show(H,true);}else if(!job&&d<160&&!NCB.q.length&&(quiet-=dt)<0)job={id,g:make(id,H)};}
+  for(const[id,H]of NCB.far){const F=LF.get(id);if(!F)continue;const d=_v.copy(F.c).multiplyScalar(R).distanceTo(camera.position)-H.rad;if(H.done){if(!H.io&&d>IN+2)inShow(H,false);else if(H.io&&d<IN)inShow(H,true);/* another player's place: the storeys above come later, the copy stays nearer, unless one of its doors is moving */if(H.up){const u=!H.io&&d<(H.uo?4:3);if(u!==!H.uo){hide(H.up,!u);H.uo=!u;}}const by=H.np&&d<FAR&&NPL.moving(id),f=H.np?6:FAR,n=H.np?4.5:NEAR;if(!H.on&&d>f&&!by)show(H,false);else if(H.on&&(d<n||by))show(H,true);}else if(!job&&d<160&&!NCB.q.length&&(quiet-=dt)<0)job={id,g:make(id,H)};}
   if(job){const t=performance.now();try{while(performance.now()-t<MS)if(job.g.next().done){job=null;break;}}catch(e){console.error('ncb far',e);const H=NCB.far.get(job.id);if(H)H.done=0,H.bad=1;job=null;NCB.farOff=true;}}});}
 /* ---------- the Builder's career and panel (13c9) ----------
    PW.def('store'): ten ranks, the collection, the tabs District, Homes, Streets, Landmark, Contest, Pictures (the kit draws Career and Contracts). The foreman at the site hut opens it. First steps: PW.goal.
@@ -24031,7 +24033,7 @@ bigBad=id=>{const L=state.lots[id];if(!L||!L.one)return null;const tall=(L.rm||[
   for(const k in state.floors){const f=state.floors[k];if(f.lot!==id||!((f.l||0)>0))continue;if((f.l||0)===1&&!k.endsWith('c')){C=C||new Set(roomCells(id,0).map(c=>c[0]+','+c[1]));if(C.has(f.i+','+f.j))continue;}else if(tall)continue;return f;}return null;};
 {const s0=storeCheck;storeCheck=function(){if(storeHere()&&!storeBypass&&undoStack.length>storeLen)for(const id in state.lots)if(state.lots[id].one&&state.lots[id].owner==='you'&&bigBad(id)){let prev;try{prev=JSON.parse(undoStack[undoStack.length-1]);}catch(e){break;}const visit=state.visit;Object.assign(state,prev,{visit});undoStack.pop();storeLen=undoStack.length;rebuild();toast('One floor only on this lot');return false;}return s0();};}
 }
-/* ---------- the other players of the Corner Store's city (13cp0; plan and who does what: tools/worlds/store/players/PLAN.md) ----------
+/* ---------- the other players of the Corner Store's city (13cp0; tests: tools/worlds/store/players/README.md) ----------
    The user's wish (27 Dec): people who simulate real players. Each has his own way of playing, his own lot with what he built on it (restaurant, hotel, zoo, or a shop for one way of playing), his own character and rocket. Only in the city ('store').
    NPL.L = the players: {id, nm, st how he plays, k what he runs ('shop'|'restaurant'|'hotel'|'zoo'|'park'), sh the name over his door, lv level 1..30 (what he can make, how fine his shelves are), m how dear he is, [w, h] the lot his plan (13cp1b...) is drawn for: as wide and as deep or bigger, never turned; over 10 tiles = one of the big one-floor lots (13cb), of which three always stay for you, on [hour, length] of his day in UTC, c his colour}.
    Everything about them follows from the clock and their id, so it is the same after a reload and for everybody: NPL.on(p, t) is he online · NPL.rnd(p, salt) → a random row that is always the same one · NPL.win(p, minutes) the number of the time window he is in (his next delivery).
@@ -24384,7 +24386,7 @@ const P=NPL.PL=NPL.PL||{};
 P.nood=K=>{const A=[0,0,7,5];K.floor(0,0,7,7,0,'fslate');K.floor(...A,0,'ftatami');K.floor(0,0,7,2,0,'fblack');K.box(...A,0,'wbamb',{n:'wtimb'});K.roof(...A,1,'pagoda','glazed',{rot:1,ht:2.2,ov:.7});K.roof(2,1,5,4,2,'pagoda','glazed',{rot:1,ht:1.6,ov:.5});K.box(2,1,5,4,1,'wbamb');K.floor(2,1,5,4,1,'fbamboo');
  K.door(3,5,0,0,'shoji');for(const i of[0,1,2,4,5,6])K.win(i,5,0,0,'shojiwin');for(const j of[1,3]){K.win(0,j,1,0,'shojiwin');K.win(7,j,1,0,'shojiwin');}for(const i of[2,3,4])K.win(i,4,0,1,'shojiwin');
  K.at('stove',A,'n',.6,'steel');K.at('stove',A,'n',1.35,'steel');K.at('kcounter',A,'n',2.1,'steel');K.at('sink',A,'n',2.8,'console');K.at('fridge',A,'n',3.5,'steel');K.at('cupboard',A,'n',4.2,'steel');K.at('gcauldron',A,'n',5.2,'iron',{sz:.8});K.at('kcounter',A,'n',6.2,'steel');for(let i=0;i<4;i++)K.put('kcounter',1.05+i*.68,1.85,0,'log');K.till(4.6,1.75,0,'wood');K.spot('till',2.0,1.35,0);
- for(const x of[1.1,1.75,2.4])K.put('chair',x,2.32,2,'cafe');K.dine(1.2,3.5,'trestle','folding',4);K.dine(5.7,3.5,'trestle','folding',4);K.dine(3.4,3.35,'trestle','folding',2);K.at('luclock',A,'w',2.45,'long');K.lamp(1.2,3.4,'paper');K.lamp(5.7,3.4,'paper');K.lamp(3.4,1.5,'paper');K.hang('painting',A,'e',2.45,'tapestry');K.hang('wpnrack',A,'w',1.3,'shield');
+ for(const x of[1.1,1.75,2.4])K.put('chair',x,2.32,2,'cafe');K.dine(1.2,3.5,'trestle','folding',4);K.dine(5.7,3.5,'trestle','folding',4);K.dine(3.4,3.35,'trestle','folding',2);K.at('luclock',A,'w',2.45,'long');K.lamp(1.2,3.4,'paper');K.lamp(5.7,3.4,'paper');K.lamp(3.4,1.5,'paper');K.hang('painting',A,'e',2.45,'tapestry');K.hang('wpnrack',A,'w',4.45,'shield');
  K.put('bsg_rest',5.6,6.3,0,'bowl');K.put('plbons',.4,5.4,0,'maple');K.put('plbons',6.6,5.4,0,'cherry');K.put('lantern',2.55,5.6,0,'stone');K.put('lantern',4.45,5.6,0,'stone');K.put('plbamb',1.2,5.35,0,'green');K.put('bgmenu',2.2,6.5,0,'easel');K.put('statue',.75,6.4,0,'knight',{sz:.8});
  K.x(Q=>{Q.name(3.5,5,2.72,0,2.6,{out:.75,lamps:false});for(const x of[2.05,4.95])Q.at(x,5,2.3,0,()=>{Q.tube([0,.5,.75],[0,.2,.75],.01,0x2a1a10);Q.ball(0,0,.75,.19,0xe03a24,1.15);Q.cyl(0,.22,.75,.09,.09,.04,0x2a1a10);Q.cyl(0,-.22,.75,.09,.09,.04,0x2a1a10);Q.glow.ball(0,0,.75,.05,0xffd080);});});
  K.spot('front',3.5,6.2,2);K.spot('front',2.9,6.2,1);K.spot('cook',.65,.8,2);K.spot('cook',2.1,.8,2);K.at_={door:[3.5,5,0],in:[3.5,4.5]};};
@@ -24419,7 +24421,7 @@ P.baron=K=>{const A=[0,1,6,5],B=[4,1,6,3];K.lawn(0,0,6,6);K.floor(...A,0,'fvict'
  K.x(Q=>{Q.name(2.5,5,3.1,0,2.3,{out:.42,lamps:false});});K.spot('front',2.5,5.8,2);K.spot('front',2.3,5.6,2);K.spot('yard',1.4,5.75,1);K.at_={door:[2.5,5,0],in:[2.5,4.4]};};
 }
 /* ---------- what they built: the zoo, the pet house and the park (13cp1e). K and Q as in 13cp1b ----------
-   K.spot('see', ...) = where a guest stands before the animals · K.ride(kind, record) = a ride of 13cp4 */
+   K.spot('see', ...) = where a guest stands before the animals */
 {
 const P=NPL.PL=NPL.PL||{};
 /* ZooZed: 12 x 12, a way in a cross between the pens, a house for the night birds */
@@ -24471,7 +24473,7 @@ const RK=(kind,body,paint,fin,wings,win,ant)=>({kind,L:{model:null,body,paint,fi
  volt:RK('intact','#1f2f7a','#ffd84a','gloss','swept','visor','zigzag'),gizmo:RK('intact','#7fc8ff','#ffb400','gloss','delta','triple','beacon'),plum:RK('patched','#e8d0b0','#b04a2a','matte','classic','bolted','dish'),fern:RK('patched','#a8d8a0','#2f7a3a','matte','round','classic','none'),dabs:RK('intact','#ffffff','#ff3fb8','gloss','swept','triple','twin'),
  coral:RK('intact','#8fd8f0','#f06a4a','matte','round','visor','classic'),nood:RK('patched','#fff0c8','#e8401f','matte','tiny','classic','beacon'),mamma:RK('big','#f2f2f2','#19a34a','gloss','big','triple','classic'),syrup:RK('patched','#f2b45a','#7a4018','gloss','round','classic','none'),snooze:RK('big','#8a98f0','#28305e','matte','round','bolted','none'),
  baron:RK('intact','#2b2f3a','#d8b060','metal','classic','bolted','twin'),zed:RK('big','#d8c890','#4f8a3a','matte','big','classic','dish'),wool:RK('patched','#ffd0e0','#f2f2f2','matte','round','triple','beacon'),loop:RK('big','#ff9ad8','#19b3ff','gloss','delta','triple','beacon')};
-NPL.bay=p=>2+NPL.L.indexOf(p);
+NPL.ROCK=ROCK;NPL.bay=p=>2+NPL.L.indexOf(p);
 /* ================= what they say ================= */
 const LINES={orla:'Dug it up myself.|Fresh from the pit!|Mind the rocks, they bite.',grit:'Cut by hand. Mostly.|Shiny things, no questions.|I once found a diamond in my shoe.',vex:'Careful. That one is sharp.|Everything here has a point.|Try the mace. Everyone tries the mace.',boom:'Loud things on the left, louder things on the right!|Point it away from me, please!|I test them all. Twice!',
  tank:'You look like someone who gets hit a lot.|Dents are free.|I sleep in mine.',moss:'Do not sniff the blue one.|The kettle is alive. We have an agreement.|Everything bubbles for a reason.',fizz:'It only exploded once this week!|New here? Me too!|Shake before use. No, wait, don’t.',turn:'Picked this morning.|Biggest turnip was this big. I swear.|Rain is good. Mud is better.',
@@ -24490,9 +24492,9 @@ const gone=a=>a==='trip'||a==='off';
 /* in the city: his rocket is here. land/leave = seconds of the car park's part of a slot */const IN_=24,OUT_=26;
 /* ================= rockets in their bays ================= */
 let rkBusy=0;const farOf=(kind,L)=>{const g=rkFar(kind);if(!g)return null;const a=g.children[0],h=a.material,C=rkColors(L),m=h.clone();m.userData={rk:{body:{value:C.body},paint:{value:C.paint},fin:{value:{matte:0,metal:1,gloss:2}[L.fin]||0},cut:{value:new V3(0,99,0)},lv:{value:L.kl||0}}};m.onBeforeCompile=h.onBeforeCompile;m.customProgramCacheKey=h.customProgramCacheKey;a.material=m;return g;};
-{const p0=parkAnim;parkAnim=function(bays,t){if(bays.length>30&&!bays[2].npl)for(const p of NPL.L){const B=bays[NPL.bay(p)];if(B)B.npl=p;}p0(bays,t);if(bays.length<30)return;const real=storeHere()&&!NPL.off;
- for(const p of NPL.L){const B=bays[NPL.bay(p)];if(!B)continue;const d=real?_v.setFromMatrixPosition(B.h.matrixWorld).distanceTo(camera.position):1e3,D=NPL.day(p),R0=ROCK[p.id];let show=!gone(D.at),y=0,fire=0;if(show&&gone(D.prev)&&D.age<8){const s=8-D.age;y=1.1*s*s;fire=1;}if(show&&gone(D.next)&&D.left<8){const s=8-D.left;y=1.1*s*s;fire=1;}if(d>170)show=false;
-  if(show&&!B.lo&&(B.lo=farOf(R0.kind,{...R0.L,kl:Math.floor(p.lv/3)})))B.h.add(B.lo);const near=show&&d<(B.rk&&B.rk.visible?25:22);
+{const p0=parkAnim;parkAnim=function(bays,t){if(bays.length>30&&!bays[2].npl)for(const p of NPL.L){const B=bays[NPL.bay(p)];if(B)B.npl=p;}p0(bays,t);if(bays.length<30)return;const real=storeHere()&&!NPL.off,ds=[];for(const p of NPL.L){const B=bays[NPL.bay(p)];if(B)ds.push(B.nd=real?_v.setFromMatrixPosition(B.h.matrixWorld).distanceTo(camera.position):1e3);}ds.sort((a,b)=>a-b);/* only the four nearest have every part */const nr=Math.min(20,ds[3]||20);
+ for(const p of NPL.L){const B=bays[NPL.bay(p)];if(!B)continue;const d=B.nd,D=NPL.day(p),R0=ROCK[p.id];let show=!gone(D.at),y=0,fire=0;if(show&&gone(D.prev)&&D.age<8){const s=8-D.age;y=1.1*s*s;fire=1;}if(show&&gone(D.next)&&D.left<8){const s=8-D.left;y=1.1*s*s;fire=1;}if(d>170)show=false;
+  if(show&&!B.lo&&(B.lo=farOf(R0.kind,{...R0.L,kl:Math.floor(p.lv/3)})))B.h.add(B.lo);const near=show&&d<=(B.rk&&B.rk.visible?nr*1.08:nr);
   if(near&&!B.rk&&performance.now()-rkBusy>400&&(MODEL['rocket_'+R0.kind]||useModel('rocket_'+R0.kind,()=>{}))){rkBusy=performance.now();const L={...R0.L,kl:Math.floor(p.lv/3)};B.rk=myRocket(L,R0.kind);B.rk.userData.mine=0;B.h.add(B.rk);gpuAsk(B.rk,true);B.rkT=performance.now();}
   const ready=B.rk&&performance.now()-B.rkT>250;if(B.rk){B.rk.visible=near&&ready;B.rk.position.y=.33+y;if(B.rk.userData.anim2&&B.rk.visible)B.rk.userData.anim2(t);if(d>60&&!near){B.h.remove(B.rk);B.rk=null;}}if(B.lo){B.lo.visible=show&&!(near&&ready);B.lo.position.y=.33+y;}
   B.fl.visible=!!(show&&fire);if(B.fl.visible){B.fl.position.y=.33+y;const k=.85+Math.random()*.3;B.fl.scale.set(k,k*(1+Math.min(1,y/6)),k);if(!B.sn&&d<60){B.sn=1;try{sample('rocket-land',{g:.2*cl(1-d/60)});}catch(e){}}}else B.sn=0;}};}
@@ -24562,6 +24564,7 @@ const leaveP=N=>{PK.L=PK.L.filter(q=>q!==N);if(N.g){puff(N.g.position,N.p.c);N.g
 /* ================= every frame ================= */
 const doorsUp=new Map();
 const doorTick=P=>{const F=P.G;for(const d of F.D){const near=P.L.some(N=>N.act==='walk'&&Math.hypot(N.x-d.x,N.z-d.z)<1.15),o=doorObj(d.k),def=DOOR_BY[state.doors[d.k]?.type];if(!o||!def||def.open||def.auto)continue;const mine=doorsUp.has(d.k);if(near&&!openDoors.has(d.k)){const N=P.L.find(N=>N.act==='walk'&&Math.hypot(N.x-d.x,N.z-d.z)<1.15);toggleDoor(o,world(F,d.x,d.z,_v).clone().sub(world(F,N.x,N.z,_w)),1);doorsUp.set(d.k,1);}else if(!near&&mine&&!P.L.some(N=>Math.hypot(N.x-d.x,N.z-d.z)<1.4)){doorsUp.delete(d.k);if(openDoors.has(d.k)&&!doorAuto.has(d.k)&&!doorHold.has(d.k)&&(!fp||world(F,d.x,d.z,_v).distanceTo(NPL.eye())>2.4))toggleDoor(o,null,1);}}};
+NPL.moving=lot=>{const P=doorsUp.size&&places.get(state.lots[lot]?.npc);return!!P&&P.G.D.some(d=>doorsUp.has(d.k));};
 const turn=(a,b,k)=>{let d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return a+d*k;};
 const step=(N,dt)=>{const P=N.P;N.t+=dt;N.v=0;
  if(N.act==='walk'){const w=N.way[0];if(!w){N.act=N.to;N.t=0;return;}const dx=w[0]-N.x,dz=w[1]-N.z,d=Math.hypot(dx,dz),sp=1.5;
@@ -48587,7 +48590,7 @@ for(const id in MCM){const m=MCM[id];ITEMS.push({id,name:m.n,cat:'home',th:'eart
 /* two thumps, a pause: 0..1 */
 function mcfBeat(t){const q=t/2.6%1;return q<.5?Math.max(0,Math.sin(q/.16*Math.PI))*(q<.16?1:q<.34?0:0)+(q>.2&&q<.36?.7*Math.sin((q-.2)/.16*Math.PI):0):0;}
 /* ================= electricity ================= */
-{const p0=powerList;powerList=function(){const P=p0(),now=Date.now(),on=mcfOn();for(const k in state.items){const r=state.items[k],m=MCM[r.type];if(!m||r.bp)continue;if(m.k==='spr'){if(r.wu>now)P.have+=m.g;}else if(m.k==='steam'){const R=FAC.rt.get(k);if(R&&R.burn>0)P.have+=m.g;}else if(m.k==='coil')P.have+=on?m.g*(.6+.9*mcfBeat(performance.now()/1000)):30;else if(m.u&&r.oc&&r.oc!==1)P.need+=m.u*(r.oc*r.oc-1);}
+{const p0=powerList;powerList=function(){const P=p0(),now=Date.now(),on=mcfOn();for(const k in state.items){const r=state.items[k],m=MCM[r.type];if(!m||r.bp||r.lot&&state.lots[r.lot]?.npc)continue;if(m.k==='spr'){if(r.wu>now)P.have+=m.g;}else if(m.k==='steam'){const R=FAC.rt.get(k);if(R&&R.burn>0)P.have+=m.g;}else if(m.k==='coil')P.have+=on?m.g*(.6+.9*mcfBeat(performance.now()/1000)):30;else if(m.u&&r.oc&&r.oc!==1)P.need+=m.u*(r.oc*r.oc-1);}
   if(on&&MCFX.more)MCFX.more(P);return P;};}
 function mcfPower(dt){const p=MCFX.pw,P=powerList();let cap=0,has=0;for(const N of FAC.nodes.values()){const m=MCM[N.rec.type];if(!m)continue;has=1;if(m.k==='fly')cap+=600;}if(!has&&!mcfOn()){p.sat=1;return;}
   p.have=P.have;p.need=P.need;p.cap=cap;p.st=Math.min(cap,p.st||0);
@@ -76649,7 +76652,7 @@ const gape=()=>{const X=VIT.use;return X&&PLATES[X.k]&&fp&&fp.sit?plateAt(X.t).e
 var CPT={key:null,pg:'m',f:'all',good:'mplate',per:0,rk:0,hold:0,made:new Map(),H:[],s0:null,back:0,html:'',down:0};
 const CPT_T=new Set(['dcomp','dctrl','dsrv']),CPT_MAX=5,CPT_ON=.2;
 PLN.top.add('dcomp');
-function cptLook(){let r=0,h=0;for(const k in state.items){const x=state.items[k];if(x.bp)continue;if(x.type==='dsrv')r++;else if(x.type==='dctrl'&&x.hold)h=1;}CPT.rk=Math.min(CPT_MAX,r);CPT.rn=r;CPT.hold=h;}
+function cptLook(){let r=0,h=0;for(const k in state.items){const x=state.items[k];if(x.bp||x.lot&&state.lots[x.lot]?.npc/* another player's (13cp1) */)continue;if(x.type==='dsrv')r++;else if(x.type==='dctrl'&&x.hold)h=1;}CPT.rk=Math.min(CPT_MAX,r);CPT.rn=r;CPT.hold=h;}
 {const r0=facRate;facRate=N=>{const v=r0(N);return CPT.rk&&v>0?v*(1+CPT_ON*CPT.rk):v;};}
 /* the market takes this one at the full price */
 const cptFull=(t,n=1)=>CREATIVE||!PMK[t]||mcfOn()&&MCF_GOODS[t]||prtDemand(t)[0]>=FAC_GOODS[t].w*n;
@@ -76704,7 +76707,7 @@ window.cptClose=()=>{const e=$('cmpPan');if(!e||e.hidden)return;e.hidden=true;CP
 {const c0=facClose;facClose=function(){const b=CPT.back;CPT.back=0;if(b&&state.items[b]){const el=$('facPanel');if(el)el.hidden=true;FAC.open=null;cptOpen(b);return;}return c0.apply(this,arguments);};}
 addEventListener('keydown',e=>{const p=$('cmpPan');if(!p||p.hidden)return;if(e.code==='Escape'||e.code==='KeyE'){e.preventDefault();e.stopImmediatePropagation();cptClose();}else if(e.code==='Tab'){const L=[...p.querySelectorAll('button:not(:disabled)')],i=L.indexOf(document.activeElement);e.preventDefault();e.stopImmediatePropagation();L[(i+(e.shiftKey?-1:1)+L.length)%L.length]?.focus();}},true);
 /* right click on one */
-const at=()=>{if(!fp||fp.inRocket||fp.sit||fp.hs||fp.board||mousePanel()||dlg)return null;const A=useAim();return A&&CPT_T.has(A.type)?A.key:null;};
+const at=()=>{if(!fp||fp.inRocket||fp.sit||fp.hs||fp.board||mousePanel()||dlg)return null;const A=useAim();return A&&CPT_T.has(A.type)&&!state.lots[state.items[A.key]?.lot]?.npc?A.key:null;};
 {const f0=fpInteract;fpInteract=function(how){if(how!=='click'){const k=at();if(k){cptOpen(k);return true;}}return f0.apply(this,arguments);};}
 {const u0=updateBpTip0;let was='';updateBpTip0=function(el){u0(el);if(el.classList.contains('on')){was='';return;}const k=at();if(!k){was='';return;}const t=ty0(k),h=`<b>${esc(ITEM_BY[t].name)}</b>${t==='dsrv'?`<small>Machines +${Math.round(CPT.rk*CPT_ON*100)} % · ${CPT.rk} of ${CPT_MAX} racks count</small>`:''}<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Use</span></div>`;if(h!==was||!el.querySelector('kbd')){el.innerHTML=h;was=h;}el.classList.add('on');};}
 const ty0=k=>state.items[k].type;
@@ -78604,7 +78607,7 @@ var ELC={S:4,F:20,B:4,CAP:600,t:0};
 {const add=(id,name,parts)=>{const it={id,name,cat:'home',th:'earth',price:0,parts,make:LATER};ITEMS.push(it);ITEM_BY[id]=it;const b=BROOMS.factory.find(r=>r[0]==='fpower');if(b)b[2].push(id);};
 add('fsolar','Solar panel',{pcell:1,glass:20});add('fbatt','Battery',{pcell:2});add('freactor','Fusion reactor',{fusion:1,mplate:2});
 RAD.fsolar=.8;RAD.fbatt=.5;RAD.freactor=1.7;
-const PI=Math.PI,TAU=PI*2,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),isE=r=>r&&(r.type==='fsolar'||r.type==='fbatt'||r.type==='freactor'),mine=()=>itemsOf('elc',isE).filter(r=>!r.bp),_u=new THREE.Vector3(),_s=new THREE.Vector3(),_q=new THREE.Quaternion();
+const PI=Math.PI,TAU=PI*2,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),isE=r=>r&&(r.type==='fsolar'||r.type==='fbatt'||r.type==='freactor'),mine=()=>itemsOf('elc',isE).filter(r=>!r.bp&&!(r.lot&&state.lots[r.lot]?.npc)),_u=new THREE.Vector3(),_s=new THREE.Vector3(),_q=new THREE.Quaternion();
 /* ---- how much ---- */
 const under=r=>{if(!r.lot||r.i==null)return false;for(let l=(r.l||0)+1;l<=maxLv();l++)if(state.floors[fk(r.lot,r.i,r.j,l)])return true;return roofed(r);};
 /* a roof over it (glass lets the sun through) */
@@ -80588,13 +80591,13 @@ const lotP=r=>r&&r.lot&&typeof state==='object'&&state&&state.lots&&state.lots[r
  const n0=needThing;needThing=function(...a){const T=n0.apply(this,a);if(!T||!lotP(T.it))return T;const k=T.it.type;return k==='bed'||k==='pod'||NPL.at(T.it.lot).k==='shop'?null:T;};
  const c0=typeof cptOpen==='function'&&cptOpen;if(c0)cptOpen=function(k,...a){if(lotP(state.items[k]))return;return c0(k,...a);};}
 /* ================= what is looked at ================= */
-const hit=()=>{if(!storeHere()||!NPL.live.size||!fp||fp.inRocket||fp.hs||fp.board||fp.swim||flight||dlg||CIN.on||mousePanel()||VIT.down||NEED.trip||RID||BOL.ride)return null;const f0=ray.far;ray.far=LOTCAM.on?9:6;try{aimCenter();const o=pickObj([groups.walls,groups.items],3.5);if(!o||o.userData.kind==='walls'||o.userData.kind==='doors'||o.userData.kind==='windows')return null;const k=o.userData.key,r=state.items[k],p=lotP(r);return p?{k,o,r,p}:null;}finally{ray.far=f0;}};
-const TILL=new Set(['shtill','mgdiner','bgtill','bgticket','mghotel','bgmenu','bgbell']),nameT=r=>{const d=ITEM_BY[r.type],S=r.lk&&d.sty?.by[r.lk.s];return(S||d).name;},cr=n=>'₵'+fmt(n);
+const hit=()=>{if(!storeHere()||!NPL.live.size||!fp||fp.inRocket||fp.hs||fp.board||fp.swim||flight||dlg||CIN.on||mousePanel()||VIT.down||NEED.trip||RID||BOL.ride)return null;const f0=ray.far;ray.far=LOTCAM.on?9:6;try{aimCenter();const o=pickObj([groups.walls,groups.items],3.5);if(!o||o.userData.kind==='walls'){/* between the boards of a shelf with a lamp */const L=typeof lampThing==='function'&&lampThing(),p=L&&lotP(L.it);return p?{k:L.key,o:objs.items.get(L.key),r:L.it,p}:null;}if(o.userData.kind==='doors'||o.userData.kind==='windows')return null;const k=o.userData.key,r=state.items[k],p=lotP(r);return p?{k,o,r,p}:null;}finally{ray.far=f0;}};
+const TILL=new Set(['shtill','mgdiner','bgtill','bgticket','mghotel','bgmenu','bgbell']),nameT=r=>{const d=ITEM_BY[r.type],S=r.lk&&d.sty?.by[r.lk.s];return S&&S.name!=='As it was'?S.name:d.name;},cr=n=>'₵'+fmt(n);
 NPL.act=q=>{const{r,p}=q,t=r.type,G=NPL.GOODS.has(t),till=TILL.has(t),open=s=>[p.sh,s,()=>NPL.open(p)];
  if(r.npb)return[nameT(r),`Rent for a night · ${cr(NPL.night(p))}`,()=>NPL.bed(p,q.o,q.k)];
  if(p.k==='shop'){if(G||till)return open('Shop');const g=NPL.goods(p).find(g=>g.t&&g.k===t);return g?[nameT(r),NPL.left(p,g)?`Shop · ${cr(NPL.cost(p,g))}`:'Shop · sold out',()=>NPL.open(p,t)]:null;}
  if(p.k==='restaurant')return G||till||t==='table'||t==='kcounter'&&!fp.sit?open('Menu'):null;
- if(p.k==='zoo'){if(till||G)return open('Shop');if(NPL.beast(t))return NPL.has(p)?[nameT(r),`Feed · ${cr(NPL.feedP(p,t))}`,()=>NPL.feed(p,q)]:[p.sh,`Ticket · ${cr(NPL.ticket(p))}`,()=>NPL.enter(p)];return null;}
+ if(p.k==='zoo'){if(till||G)return open('Shop');if(NPL.beast(t))return NPL.has(p)?[(t==='gorb'||t==='lufly'||t==='plterr'?nameT(r):ITEM_BY[t].name),`Feed · ${cr(NPL.feedP(p,t))}`,()=>NPL.feed(p,q)]:[p.sh,`Ticket · ${cr(NPL.ticket(p))}`,()=>NPL.enter(p)];return null;}
  if(p.k==='park'&&NPL.rides[t])return[nameT(r),`Ride · ${cr(NPL.ride(p,t))}`,()=>NPL.board(p,q)];
  return till||t==='shshelf'||t==='shtable'?open('Shop'):null;};
 let meal=0;/* on a seat the first right click is for the menu, once he has eaten it gets him up again */
@@ -80608,7 +80611,8 @@ MSHOPS.npl={n:'',i:'',c:'#fff',greet:'',res:[],items:[]};let tab='buy',mark=null
 NPL.open=(p,t)=>{NPL.shop=p;tab='buy';mark=t||null;const S=MSHOPS.npl;S.n=p.sh;S.c=p.c;S.who=p.nm;S.greet=NPL.line?NPL.line(p,p.k):'';mshopOpen('npl');if(t)$('mshL').querySelector('.mark')?.scrollIntoView({block:'center'});if(NPL.said)NPL.said(p,'hi');};
 const g0=mshopResPrice;mshopResPrice=function(k){return MSH.si==='npl'&&NPL.shop?NPL.price(NPL.shop,k):g0(k);};
 const ic=k=>`<span class="mshI">${ICON[k]||''}</span>`,has=k=>Math.floor(profile.res[k]||0),pr=v=>'₵'+(v<10?String(Math.round(v*100)/100):fmt(Math.round(v)));
-const draw=()=>{const p=NPL.shop,el=mshopEl(),L=$('mshL'),w=crFree()?1e15:state.credits||0,on=NPL.on(p);el.classList.remove('penny');const pb=$('pnyBox');if(pb)pb.innerHTML='';const T0=el.querySelector('.mshT');if(T0)T0.hidden=true;const nt=el.querySelector('.mshNote');if(nt)nt.hidden=true;
+/* the keys stay with the window when its rows are written anew */const draw=()=>{const el=mshopEl(),a=document.activeElement,q=a&&el.contains(a)?a.dataset.n?`[data-n="${a.dataset.n}"]`:a.dataset.t?`[data-t="${a.dataset.t}"]`:'':'';draw0();if(!el.hidden&&!el.contains(document.activeElement)){const b=q&&el.querySelector(q);(b&&!b.disabled?b:$('mshX')).focus({preventScroll:true});}};
+const draw0=()=>{const p=NPL.shop,el=mshopEl(),L=$('mshL'),w=crFree()?1e15:state.credits||0,on=NPL.on(p);el.classList.remove('penny');const pb=$('pnyBox');if(pb)pb.innerHTML='';const T0=el.querySelector('.mshT');if(T0)T0.hidden=true;const nt=el.querySelector('.mshNote');if(nt)nt.hidden=true;
  $('mshT').innerHTML=`<b style="color:${p.c}">${esc(p.sh)}</b>`;$('mshW').textContent=crFree()?'':`You have ₵${fmt(state.credits||0)}`;$('mshW').style.visibility='';$('mshG').innerHTML=`<b>${esc(p.nm)}</b> · Level ${p.lv} · ${on?'Online':'Offline'}${MSHOPS.npl.greet&&on?`<br>“${esc(MSHOPS.npl.greet)}”`:''}`;
  let T=$('nplT');if(!T){T=document.createElement('div');T.id='nplT';T.className='mshT';T.setAttribute('role','tablist');L.before(T);T.addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;draw();el.querySelector('.mshBox').scrollTop=0;}});
   L.addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b||b.disabled||MSH.si!=='npl')return;const P=NPL.shop,[a,k,n]=b.dataset.n.split(':'),g=NPL.goods(P).find(g=>g.k===k&&(g.t?'i':g.e?'e':'r')===a);if(a==='s')NPL.sell(P,k,+n||1e9);else if(a==='tk')NPL.enter(P);else if(g&&a==='e')return NPL.eat(P,g);else if(g)NPL.buy(P,g,+n);if(!$('mshop').hidden)draw();});}

@@ -8,7 +8,7 @@ const _qLot=()=>state&&here()==='nhome'?Object.keys(state.lots).length:0;
 /* walls, a door, a roof, a bed: what of the four is still missing on New Home, and how many stand */
 const _qHM=()=>{if(!state||here()!=='nhome')return['walls','a door','a roof','a bed'];const I=Object.values(state.items),L=[];if(Object.values(state.walls).filter(w=>!w.bp).length<4)L.push('walls');if(!Object.keys(state.doors||{}).length)L.push('a door');if(!I.some(r=>r.type==='roof'))L.push('a roof');if(!I.some(r=>/^bed/.test(r.type)))L.push('a bed');return L;};
 /* a dish of level 1 for the oven that he has everything for */const _qDish=()=>{for(const id in PLATES)if(PLATES[id].skill==='fd1'&&KC_OF[id]==='oven'&&!craftLocked(RECIPES.find(r=>r.id===id)||{id})&&Object.entries(PLATES[id].need).every(([k,n])=>_qr(k)>=n))return PLATES[id].n;return'';};
-const _qKit=()=>!!state&&Object.values(state.items).some(r=>!r.bp&&r.type==='stove');/* the oven: no electricity, and most dishes of Food level 1 */
+const _qKit=()=>!!state&&Object.values(state.items).some(r=>!r.bp&&r.type==='stove'&&!(r.lot&&state.lots[r.lot]?.npc));/* the oven: no electricity, and most dishes of Food level 1 */
 const _qHouse=()=>4-_qHM().length;
 /* a business of his own (13n5f0, 13n5fb0): the labels on his lots, and the first one that hasn't got going */
 const _qBL=()=>state?Object.values(state.lots).filter(L=>L.rs||L.bz):[],_qBz=()=>typeof BZV!=='undefined'&&here()==='nhome'&&Object.values(state.lots).map(L=>L.bz).find(k=>k&&bzSave(k).tot.served<1)||'';

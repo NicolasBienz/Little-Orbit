@@ -17,7 +17,7 @@ function stackCls(n){return n>=1e9?' tierB':n>=1e6?' tierM':n>=1e3?' tierK':'';}
 const TRADE=new Set(['mgstall','mgdiner','mghotel','mgzoo','xvend','xshop','bgresto','bggrill','bghotel','bgshop','bgfruit','bgllama','bgcapy','bgbirds','bgcarou','bgwheel','bgballoon']);
 const earns=d=>!!(d&&d.grow&&d.value&&!d.res&&!TRADE.has(d.id)&&(d.cat==='farm'||d.machine));   /* farm things, and the skill tree's machines (12zs) */
 /* a farm you didn't build gives you nothing, by itself or by hand (the user's rule): Pip's, and the one that starting planets of older saves came with (starter's own things have keys f0, f1...; what you place has a long key) */
-function farmTheirs(key){return!!state.friend||here()==='pip'||(!state.visit&&/^f\d{1,2}$/.test(key));}
+function farmTheirs(key){return!!state.friend||here()==='pip'||here()==='store'&&!!(state.lots[state.items[key]?.lot]||{}).npc/* another player's, 13cp1 */||(!state.visit&&/^f\d{1,2}$/.test(key));}
 /* your own little hotel and store earn 15% more for every level of your career there on Bolon (13n5g) */
 const CAR_OF={bghotel:'hotel',bgshop:'store'},carK=id=>CAR_OF[id]&&typeof BRC!=='undefined'&&BRC?1+.15*Math.min(5,BRC.lv(CAR_OF[id])):1;
 /* XP from what earns by itself (farm, animals, machines, businesses): each thing about XPS.a a minute, whatever it is (a harvest gives its growing time), never more than XPS.cap a minute for all together, so a big farm or factory isn't faster than playing.
