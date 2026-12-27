@@ -89,6 +89,8 @@ PW.def('mining',{name:'Nugget Hollow',job:'Miner',acc:'#ffb23e',dark:'#4a2a1c',b
  tabs:[{id:'smelt',n:'Smelter',live:1,html:S=>mcSmeltTab(S),click:(f,a,S)=>mcSmeltPress(f,a,S)},{id:'drill',n:'Great Drill',html:S=>mcDrillTab(S),click:(f,a,S)=>{if(f==='mcrep')mcDrillPay();}}]});
 /* what Penny buys: all that you have or once had */
 function mcSellList(){const S=mcS(),seen=S.seen||(S.seen={}),L=[];for(const k in MC_GOOD){if((profile.res[k]||0)>0)seen[k]=1;if(seen[k])L.push({k,p:()=>Math.round(mcPr(k)*(PW.rank('mining')>=10&&!CREATIVE&&k!=='coal'?1.15:1)*(mcEv&&mcEv.id==='pay'?1.25:1)*10)/10});}L.sort((a,b)=>(profile.res[b.k]>0)-(profile.res[a.k]>0)||mcW(a.k)-mcW(b.k));return L;}
+/* what the contracts you took still need, and what's missing of it in the shape it's made from (bars from ore, gears from bars, cut gems from raw ones) */
+PW.W.mining.shop.keep=()=>{const N={},add=(k,n)=>{if(!(n>0))return;const h=profile.res[k]||0,had=N[k]||0;N[k]=had+n;const miss=Math.max(0,had+n-h)-Math.max(0,had-h);if(!(miss>0))return;const F=MC_BARS[k]?MC_BARS[k].from:k==='mgear'?{biron:2}:k.startsWith('cut_')?{[k.slice(4)]:1}:null;for(const q in F||{})add(q,miss*F[q]);};for(const c of PW.S('mining').k.b.got)for(const k in c.need||{})add(k,c.need[k]-(c.in&&c.in[k]||0));return N;};
 function mcOpen(tab,o){PW.W.mining.shop.sell=mcSellList();PW.open('mining',tab,o);}
 {const o0=PW.open;PW.open=function(w,...a){if(w==='mining')PW.W.mining.shop.sell=mcSellList();return o0(w,...a);};}
 /* ---- paying at a bench of ours ---- */
