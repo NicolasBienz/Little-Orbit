@@ -4,6 +4,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 
 - 12q7 health, buffs, things to use (`VIT` state; `hurt(dmg,{big})`, `heal`, `hpMax()`; at 0 `hpDown` = cartoon iris, wake at the landing spot; `BUFFS`, `buffAdd(id,secs)`, `buffList()`, `buffMul('speed'|'dmg'|'take'|
   'jump'|'notice'|'loot')`; `useItem(id)`, `VIT.use`; `lootGive`/`lootCard`; item drawings are inline SVG in `ICON`). 12q8 quests under the map (`QUESTS`), buffs in the inventory (`ivBuffs`), crafting search (`CSR`).
+  Manager's goals in 12q8: `biz` (label a lot, no house needed), `bzgo` (what that store, hotel, zoo or park still needs, till 5 customers); the restaurant's own are dn1 to dn6 (13n5f5). What a labelled business needs is shown before other goals (`up`).
   XP: `xpNeed` = 100+50L+6L² (`xpFix` carries old saves over), `xpKill(n)`. Only tools go to the hotbar by themselves (`HOT_TOOLS`)
 - New games start wild: `starter(size,theme,farm)` (04) gives the cabin and farm only with `farm` true (Pip's planet). Cool Ass Monkey lives on New Home only. The user's rules.
 - Sleeping (12q61) is until a full hour you pick (`sleepSecs(d,h)`), never for a number of hours (the user's rule)

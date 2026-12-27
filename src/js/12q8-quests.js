@@ -10,8 +10,11 @@ const _qHM=()=>{if(!state||here()!=='nhome')return['walls','a door','a roof','a 
 /* a dish of level 1 for the oven that he has everything for */const _qDish=()=>{for(const id in PLATES)if(PLATES[id].skill==='fd1'&&KC_OF[id]==='oven'&&!craftLocked(RECIPES.find(r=>r.id===id)||{id})&&Object.entries(PLATES[id].need).every(([k,n])=>_qr(k)>=n))return PLATES[id].n;return'';};
 const _qKit=()=>!!state&&Object.values(state.items).some(r=>!r.bp&&r.type==='stove');/* the oven: no electricity, and most dishes of Food level 1 */
 const _qHouse=()=>4-_qHM().length;
+/* a business of his own (13n5f0, 13n5fb0): the labels on his lots, and the first one that hasn't got going */
+const _qBL=()=>state?Object.values(state.lots).filter(L=>L.rs||L.bz):[],_qBz=()=>typeof BZV!=='undefined'&&here()==='nhome'&&Object.values(state.lots).map(L=>L.bz).find(k=>k&&bzSave(k).tot.served<5)||'';
+/* the planets that go with his professions and are still locked */const _qMine=()=>{const S=profile.styles||[],n=STORY_WORLDS.filter(w=>w.live&&!storyOpen(w.id)&&S.includes(WORLD_SKILL[w.id])).map(w=>w.name),p=PLAYSTYLES.filter(q=>S.includes(q.id)).map(q=>q.name);return n.length?`${p.join(', ')}: ${n.join(', ')}`:'';};
 /* the quests that are done in build mode are shown there too, without "B to build" */
-const Q_BUILD=new Set(['lot','house','farm','cook','dn1','dn2']);
+const Q_BUILD=new Set(['lot','biz','bzgo','house','farm','cook','dn1','dn2']);
 var QUESTS=[
   {id:'axe',on:()=>profile.level<1,done:()=>_qr('axe')>0||profile.level>0,t:'Make an axe',s:'1 stick, 1 small rock, 1 rope (3 leaves) · E to craft',n:()=>[Math.min(1,_qr('sticks'))+Math.min(1,_qr('pebbles'))+Math.min(1,_qr('rope')),3]},
   {id:'wood',on:()=>profile.level<1,done:()=>_qr('wood')>=10||profile.level>0,t:'Chop 10 wood',s:'Swing the axe at a tree',n:()=>[_qr('wood'),10]},
@@ -23,13 +26,16 @@ var QUESTS=[
   {id:'eat',at:'nhome',on:()=>!!profile.newHome&&!profile.qAte&&_qr('food')>0&&(profile.needs?.food??100)<60,done:()=>!!profile.qAte||(profile.needs?.food??100)>=60,t:'Eat something',s:'I for your bag · right click the food',end:()=>{profile.qAte=1;}},
   {id:'sk',at:'nhome',on:()=>!CREATIVE&&!!profile.newHome&&!profile.qSk&&skillPoints()>0,done:()=>!!profile.qSk||Object.keys(profile.skills||{}).length>0,t:'Spend a skill point',s:'K for the skill tree · click one with a blinking ring',end:()=>{profile.qSk=1;}},
   {id:'lot',at:'nhome',on:()=>!!profile.newHome&&(_qr('pickaxe')>0||_qLot()>0),done:()=>_qLot()>0||!!profile.qHouse,t:'Lay out a lot for your house',s:'Break boulders: 10 stone a square · B to build, Structure → Lot',n:()=>[_qr('stone'),90]},
-  {id:'house',at:'nhome',on:()=>!!profile.newHome&&_qLot()>0,done:()=>!!profile.qHouse||_qHouse()>=4,t:'Build your first house',get s(){return'B to build · still needs '+_qHM().join(', ');},n:()=>[_qHouse(),4],end:()=>{profile.qHouse=1;}},
+  /* the Manager's: a lot can carry a business right away, no house needed. Then what that business still needs (the restaurant has its own quests, 13n5f5) */
+  {id:'biz',at:'nhome',on:()=>!CREATIVE&&!!profile.newHome&&!profile.qHouse&&_qLot()>0&&(profile.styles||[]).includes('manager'),done:()=>_qBL().length>0,t:'Open a business of your own',s:'B to build · click your lot: Restaurant, Store, Hotel, Zoo or Theme park'},
+  {id:'bzgo',at:'nhome',on:()=>!CREATIVE&&!!_qBz(),done:()=>!_qBz(),get t(){const k=_qBz();return k?`Get your ${BZV.K[k].n.toLowerCase()} going`:'Get your business going';},get s(){const k=_qBz(),V=k&&BZV.B.find(V=>V.kind===k);return V&&V.miss.length?'B to build · needs '+V.miss.slice(0,3).join(', '):V&&V.K.bare(V)?V.K.bareTxt.replace(/^./,c=>c.toUpperCase()):'Serve 5 customers · the marks show what to do';},n:()=>[Math.min(5,_qBz()?bzSave(_qBz()).tot.served:5),5]},
+  {id:'house',at:'nhome',on:()=>!!profile.newHome&&_qLot()>_qBL().length/* a lot with a business on it is no house */,done:()=>!!profile.qHouse||_qHouse()>=4,t:'Build your first house',get s(){return'B to build · still needs '+_qHM().join(', ');},n:()=>[_qHouse(),4],end:()=>{profile.qHouse=1;}},
   {id:'farm',at:'nhome',on:()=>!!profile.newHome&&(!!profile.qHouse||_qr('stone')>0)&&profile.level<3,done:()=>_qFarm()||_qr('food')>5,t:'Start a farm',s:'B to build, House → Farm · it brings food and ₵ by itself'},
   /* a first dish: the skill, a place to cook, the dish itself; profile.qCook: he has cooked (12v8c) */
   {id:'cook',at:'nhome',on:()=>!CREATIVE&&!!profile.newHome&&!!profile.qHouse&&_qFarm()&&profile.level<6,done:()=>!!profile.qCook,t:'Cook a meal',get s(){return!skillHas('fd1')?'K for the skill tree · Food · '+SKILL_BY.fd1.name:!_qKit()?'B to build, House → Kitchen · an oven':_qDish()?'Right click the oven · '+_qDish():'Omelette: a chicken, a dairy cow, onions, peppers · U on a field keeps what grows';},n:()=>[(skillHas('fd1')?1:0)+(_qKit()?1:0),3]},
   {id:'lv3',on:()=>!!profile.newHome&&profile.level<3,done:()=>profile.level>=3,t:'Repair the rocket to level 3',s:'Wood, stone and food · Repairs on its screen',n:()=>[profile.level,3]},
   {id:'alien',on:()=>profile.level>=3&&!!profile.homeBoom,done:()=>!!profile.alienSaved,t:'Rescue the alien',s:'Fly to the remains of Provisional Home'},
-  {id:'world',on:()=>!!profile.newHome&&storyLeft()>0&&STORY_WORLDS.some(w=>w.live&&!storyOpen(w.id)),done:()=>storyLeft()<=0,t:'Unlock a story world',s:'On the rocket\'s big screen'},
+  {id:'world',on:()=>!!profile.newHome&&storyLeft()>0&&STORY_WORLDS.some(w=>w.live&&!storyOpen(w.id)),done:()=>storyLeft()<=0,t:'Unlock a story world',get s(){const m=_qMine();return'On the rocket\'s big screen'+(m?' · '+m:'');}},
   {id:'drill',at:'mining',on:()=>storyOpen('mining'),done:()=>_qr('drill')>0,t:'Get a drill',s:'Craft one (E), or find the crate on the mining planet'},
   {id:'crys',at:'mining',on:()=>_qr('drill')>0,done:()=>_qr('crystal')>=5||!!profile.qCrys,t:'Drill 5 crystals',s:'The best veins are down in the old mine',n:()=>[_qr('crystal'),5],end:()=>{profile.qCrys=1;}},
   {id:'champ',at:'sparta',/* there the front's own goals lead to him: he's two hours away */on:()=>storyOpen('sparta')&&state.visit!=='sparta',done:()=>_qb('sparta'),t:'Beat the Spartan Champion',s:'On the far side of the War Zone'},
@@ -39,7 +45,7 @@ var QUESTS=[
 var QST={t:0,last:null,tick:{},sig:'',st:null};
 /* creative mode (04c) has only the quests that belong to the world you're standing on: there's no home to look for and nothing to earn */
 const qOn=q=>!(CREATIVE&&q.at!==here())&&q.on();
-function questOpen(){const h=here(),L=[];for(const q of QUESTS){let ok=false;try{ok=!profile.qOff?.[q.id]&&qOn(q)&&!q.done()&&(q.at!=='nhome'||h===q.at||homeLeft())&&!(q.id==='lv3'&&!homeLeft());}catch(e){}if(ok)L.push(q);}return L.sort((a,b)=>(b.at===h)-(a.at===h)).slice(0,2);}
+function questOpen(){const h=here(),L=[];for(const q of QUESTS){let ok=false;try{ok=!profile.qOff?.[q.id]&&qOn(q)&&!q.done()&&(q.at!=='nhome'||h===q.at||homeLeft())&&!(q.id==='lv3'&&!homeLeft());}catch(e){}if(ok)L.push(q);}/* what the business he has just labelled still needs comes first: behind the farm and the skill point it was never seen */const up=q=>/^(dn[2-5]|bzgo)$/.test(q.id);return L.sort((a,b)=>(b.at===h)-(a.at===h)||up(b)-up(a)).slice(0,2);}
 function questTick(dt){QST.t-=dt;if(QST.t>0||!profile||!state)return;QST.t=.5;let el=$('quests');if(!el){el=document.createElement('section');el.id='quests';el.setAttribute('aria-label','Quests');document.body.appendChild(el);}
   const L=questOpen(),ids=L.map(q=>q.id),now=performance.now(),pts=CREATIVE?0:skillPoints();
   /* one that was open and is finished now: ticked for three seconds */
