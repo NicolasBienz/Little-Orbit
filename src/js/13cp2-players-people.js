@@ -10,7 +10,7 @@
 {
 const S_=6,cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,SM=x=>{x=cl(x);return x*x*(3-2*x);},L_=s=>s.split('|');NPL.SLOT=S_;const MAX=9,NC_=.42;
 /* ================= looks ================= hat, hat colour, hat design, skin, shoes, mouth, eyes, size; ar armour he wears */
-const LK=(hat,hatCol,hatDes,lskin,lshoe,mouth,sc=1,o={})=>({hat,hatCol,hatDes,lskin,lshoe,mouth,leye:'black',sc,...o}),LOOK={
+const LK=(hat,hatCol,hatDes,lskin,lshoe,mouth,sc=1,o={})=>({hat,hatCol,hatDes,lskin,lshoe,mouth,leye:'black',sc,/* caps and woolly hats sit higher and further back on them, or the brim hides half the eyes (09) */...(hat==='cap'||hat==='beanie'?{hatUp:1}:0),...o}),LOOK={
  orla:LK('cap','#e8b84a','plain','#9a5bc4','#5a3218','grin',.98),grit:LK('beanie','#7fd0e8','stripes','#9aa0a8','#1f2f7a','smirk',1.02),vex:LK('none','#d8403a','plain','#8e1622','#14112b','smirk',1.04,{leye:'white'}),boom:LK('cap','#f08030','panels','#f27fb2','#2b2f3a','tongue',.95),
  tank:LK('none','#9aa8b8','plain','#4a7fd0','#5a5f68','smile',1.08,{ar:'arknight'}),moss:LK('tophat','#43206b','plain','#6fae4f','#43206b','smile',.97),fizz:LK('beanie','#55d8b0','twotone','#4a7fd0','#f08a24','oh',.90),turn:LK('straw','#f0c040','plain','#f08a24','#5a3218','grin',1.03),
  clover:LK('straw','#6fc85a','twotone','#f7c92b','#2f7a3a','smile',.94),cog:LK('cap','#e0873a','twotone','#9aa0a8','#3a2418','grin',1.06),volt:LK('beanie','#ffe04a','twotone','#1f2f7a','#ffe04a','grin',.96,{leye:'white'}),gizmo:LK('cap','#19d0ff','propeller','#f7c92b','#e2382e','open',.93),

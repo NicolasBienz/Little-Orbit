@@ -191,7 +191,8 @@ function wlWall(rec){const def=WL.by[rec.style],key=wk(rec.lot,rec.i,rec.j,rec.d
   g.userData.anim=t=>{const n=w.v[w.on];if(!n||!n.userData.wan)return;if(camera.position.distanceToSquared(w.c)>WL.NEAR*WL.NEAR)return;for(const a of n.userData.wan)a(t);};return g;}
 /* which version is up: 1 near (every detail), 2 far (at most FAR_T triangles a face), 3 in between, from MID metres (the kit makes it out of the same build(): no broken edges, small shapes simpler). first: made just now, so make the fine one at once if there's time left in this frame */
 const LOD=[0,0,1,2];
-function show(w,first){const d=camera.position.distanceTo(w.c),e=w.on,want=WL.sync||d<(e===1?WL.MID+.8:WL.MID)?1:d<(e===2?WL.NEAR:WL.NEAR+1.5)?3:2;if(want===e)return;const nw=performance.now();if(nw-WL.fr>40){WL.fr=nw;WL.ms=0;}let k=want;
+/* hush: another player's place has joined it (13cp1g), it stays as it is */
+function show(w,first){if(w.hush)return;const d=camera.position.distanceTo(w.c),e=w.on,want=WL.sync||d<(e===1?WL.MID+.8:WL.MID)?1:d<(e===2?WL.NEAR:WL.NEAR+1.5)?3:2;if(want===e)return;const nw=performance.now();if(nw-WL.fr>40){WL.fr=nw;WL.ms=0;}let k=want;
   if(k!==2&&!w.v[k]&&!(WL.sync||WL.ms<(first?9:5))){/* no time left: what there is, and the rest in a moment */if(e&&e!==2)return;k=2;if(e===2)return;}
   if(!w.v[k]){const o=w.v[k]=pieceGroup(w.rec,w.def,LOD[k],w.opt);w.f.add(o);dress(w,o);if(k!==2)WL.ms+=performance.now()-nw;}for(const q of[1,2,3])if(w.v[q])w.v[q].visible=q===k;w.on=k;}
 /* its shadow: a plain slab a little thinner than the wall, whichever version is up (only the sun sees layer 2). Walls you see through cast that of their middle version */
