@@ -465,7 +465,7 @@ function rkFar(kind){let f=RK_FAR[kind];if(!f){const m=MODEL['rocket_'+kind];if(
     if(!H.length||!L.length)return null;const h=mergeGeometries(H),r=mergeGeometries(L);f=RK_FAR[kind]={h,r,all:mergeGeometries([h,r]),hm,rm:RK_FAR.rm||(RK_FAR.rm=RK_TOON({vertexColors:true,side:THREE.DoubleSide}))};}
   const g=new THREE.Group(),a=new THREE.Mesh(f.h,f.hm),b=new THREE.Mesh(f.r,f.rm),k=new THREE.Mesh(f.all,RK_INKM);k.userData.ink=1;for(const o of[a,b,k])o.raycast=()=>{};a.castShadow=true;g.add(a,b,k);g.scale.set(...RK_S);return g;}
 function parkHash(n){const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);}
-function parkAnim(bays,t){for(let j=1;j<bays.length;j++){const B=bays[j],P=70+parkHash(j)*90,tt=t+parkHash(j+31)*P,c=Math.floor(tt/P),u=tt-c*P;
+function parkAnim(bays,t){for(let j=1;j<bays.length;j++){const B=bays[j];if(B.npl)continue;/* another player's bay (13cp2) */const P=70+parkHash(j)*90,tt=t+parkHash(j+31)*P,c=Math.floor(tt/P),u=tt-c*P;
   const occ=k=>parkHash(j*97+k*13.7)<.5,kind=k=>PARK_KIND[Math.floor(parkHash(j*7.3+k*29.1)*PARK_KIND.length)];
   let show=null,y=0,fire=0;if(u<P-20){if(occ(c))show=kind(c);}else if(u<P-12){if(occ(c)){const s=u-(P-20);show=kind(c);y=1.1*s*s;fire=1;}}
   else if(u>=P-8){if(occ(c+1)){const s=P-u;show=kind(c+1);y=1.1*s*s;fire=1;}}

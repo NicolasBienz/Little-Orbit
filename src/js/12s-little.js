@@ -274,7 +274,8 @@ const LITTLE_SKIN=`if(uNoHd>.5&&vLo.y>.578)discard;/* seen through his own eyes 
     else{/* oh! a small round open mouth */vec2 e=q-vec2(0.,-.02);float r=length(e*vec2(1.,.82));float ins=smoothstep(.032,.029,r),rim=smoothstep(.004,.0015,abs(r-.032));
       col=mix(mix(col,vec3(.22,.03,.05),ins),lc,rim);}
     #undef LIT_LINE
-    diffuseColor.rgb=mix(diffuseColor.rgb,col,zc*max(inM,step(.5,uMouth)*smoothstep(.15,.12,length(q))));}}`;
+    /* the skin around it stops at his eyes */vec2 ey=vLo.xy-vec2(-.046,.8);float ed=ey.x<-.02?-1.:1.;ey-=ed<0.?vec2(-.095,.052):vec2(.057,.054);ey/=ed<0.?vec2(.0445,.0545):vec2(.0465,.0525);
+    diffuseColor.rgb=mix(diffuseColor.rgb,col,zc*max(inM,step(.5,uMouth)*smoothstep(.15,.12,length(q)))*smoothstep(1.06,1.14,length(ey)));}}`;
 /* meditating, his mouth closes: a thin patch of skin shaped like his grin, lying just on the head's round surface over
    the mouth (the grin is a hollow with teeth, and the model has a crack in it that paint can't hide). It goes through
    the same shader (aPart -1), so it moves with his head; it shrinks to nothing inside his head unless he meditates.
