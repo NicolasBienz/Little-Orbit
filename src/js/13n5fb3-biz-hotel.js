@@ -21,7 +21,7 @@ function*survey(W,Q){const miss=Q.miss,L=[],F=Q.F,id=Q.id;W.till=null;let shut=0
   W.sh=L;W.nS=L.length;W.nBad=[open,noway];if(!L.length)miss(!beds.length?'a room with a bed':noway&&!open?'a way to the bed':'walls and a door round a bed');}
 const rooms=V=>(V.sh||[]).filter(m=>!m.off),free=V=>rooms(V).filter(m=>!m.st).sort((a,b)=>b.m-a.m);
 /* never above what playing brings in: all rooms full at their price */
-const night=(V,m)=>{const S=bzSave('hotel'),q=(bzStars(S)-1)/4,A=rooms(V),all=A.reduce((a,m)=>a+BZV.night(m.m),0)*(.7+.42*q)/4.3;return BZV.night(m.m)*(.7+.42*q)*Math.min(1,BZV.top()*.75/Math.max(1,all));};
+const night=(V,m)=>{const S=bzSave('hotel'),q=(bzStars(S)-1)/4,A=rooms(V),all=A.reduce((a,m)=>a+BZV.night(m.m),0)*(.7+.42*q)/4.3;return BZV.night(m.m)*(.7+.42*q)*Math.min(1,BZV.most1('hotel')/Math.max(1,all));};
 BZV.nightNow=night;
 const setSt=(V,m,st)=>{m.st=st;const S=bzSave('hotel'),D=S.dirty=S.dirty||{};if(st===2)D[m.key]=1;else if(!st)delete D[m.key];V.ck=1;const B=m.bed.o.userData.bed;if(B&&!m.N?.lying){B.r=6;B.t.f=st===2?.52:0;B.t.lift=st===2?.22:0;B.t.b=st===2?.14:0;}BZV.store();};
 /* how high one lies on this bed, and where */
