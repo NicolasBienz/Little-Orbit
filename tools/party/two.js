@@ -1,0 +1,7 @@
+/* for tests with two pages (serve.py, /b/…): LIVE(1) lets the game of this page run by itself in real time without drawing (a picture draws once: LIVE.pic()), LIVE(0) stops it. NST() = how the online side stands. */
+(()=>{const W=window;let iv=0,t0=0;const R0=W.LIVE_R||(W.LIVE_R=renderer.render);
+W.LIVE=on=>{clearInterval(iv);renderer.render=R0;if(!on)return'off';t0=performance.now();iv=setInterval(()=>{const t=performance.now(),d=Math.min(1,(t-t0)/1000);t0=t;renderer.render=()=>{};try{for(let k=Math.ceil(d/.1),i=0;i<k;i++)STEP(1,d/k);}finally{renderer.render=R0;}},90);return'on';};
+LIVE.pic=()=>{renderer.render=R0;STEP(1,.02);};
+/* the test planet has no rocket */W.ROCKET=()=>{const f=fp.f.clone(),d=fp.p.clone().addScaledVector(f,-6/R).normalize();state.items.myrocket={type:'wreck',p:d.toArray(),f:basisAt(d)[0].toArray(),land:1};rebuild();commit();return Object.keys(state.items).length;};
+W.NST=()=>{const H=PNET.H,P=PTY.data();return JSON.stringify({H:H&&{ok:H.ok,room:!!H.room,no:H.no,big:H.big,pub:H.pub,peers:H.peers.length},cur:P.cur&&{ph:P.cur.ph,at:Math.round(PTY.at(P.cur)),g:P.cur.g,gain:P.cur.gain,tk:P.cur.tk},tk:P.tk,my:P.my,cr:state.credits,inv:MAIL.live().map(q=>[q.t,q.from,q.act.n,q.act.off]),err:PNET.err,here:here(),fl:flight?+flight.t.toFixed(2):0,PAV:PAV.on&&{off:PAV.off,H:!!PAV.H,n:PAV.V&&PAV.V.by.size,beat:PAV.V&&PAV.V.beat.toFixed(1),over:PAV.over},toons:PNET.toonN(),lock:!!STORE.lock,cash:profile.credits});};
+return'ok';})()

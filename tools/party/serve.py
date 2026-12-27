@@ -6,7 +6,7 @@ def sub(a,b):
     global s
     assert s.count(a)==1,a;s=s.replace(a,b)
 sub("PG=B.new_page(viewport={'width':w,'height':h})","PG=B.new_context(viewport={'width':w,'height':h}).new_page()")
-sub("    return load()\n","    PG.context.add_init_script(open(FAKE).read())\n    return load()\n")
+sub("    return load()\n","    PG.add_init_script(open(FAKE).read())\n    return load()\n")
 sub("HTTPServer(('127.0.0.1',PORT),H).serve_forever()","")
 FAKE=os.path.join(D,'fake.js');exec(compile(s,'serve.py','exec'))
 PB=None;EB=[]
@@ -18,10 +18,10 @@ class H2(H):
         try:
             if self.path=='/open':
                 if PB:PB.close()
-                PB=a.context.new_page();EB.clear()
+                PB=a.context.new_page();PB.set_viewport_size({'width':720,'height':405});EB.clear()
                 PB.on('pageerror',lambda x:EB.append('PAGE '+str(x)[:400]));PB.on('console',lambda m:m.type=='error' and 'icon ' not in m.text[:6] and EB.append(m.text[:600]))
                 PB.add_init_script("(()=>{window.requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),400);window.cancelAnimationFrame=clearTimeout;let L=null;const ev=()=>setTimeout(()=>document.dispatchEvent(new Event('pointerlockchange')),0);Object.defineProperty(Document.prototype,'pointerLockElement',{get:()=>L,configurable:true});Element.prototype.requestPointerLock=function(){L=this;ev();return Promise.resolve();};Document.prototype.exitPointerLock=function(){if(L){L=null;ev();}};})()")
-                PG,ERR=PB,EB;PB._u=1;PB.add_init_script("window.__u='B'")
+                PG,ERR=PB,EB;PB.add_init_script("window.__u='B';"+open(FAKE).read()+"\nlocalStorage.setItem('neon-orbit-save-v3-settings',JSON.stringify({gfx:'low'}));")
                 r=load()
                 b=str(r).encode();self.send_response(200);self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b);return
             if self.path=='/close':

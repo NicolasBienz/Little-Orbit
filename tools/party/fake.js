@@ -8,7 +8,7 @@ if(F.skew){const n0=Date.now.bind(Date);Date.now=()=>n0()+F.skew;}
 const ch=new BroadcastChannel('fakeclaude'),wait=(f)=>new Promise((ok,no)=>setTimeout(()=>{if(F.refuse)return no({code:'not_permitted',message:'refused'});try{ok(f());}catch(e){no(e);}},F.slow||0));
 const freeze=o=>{if(o&&typeof o==='object'){Object.values(o).forEach(freeze);Object.freeze(o);}return o;};
 const snap=(p,v)=>({id:p.split('/').pop(),exists:v!=null,data:()=>v==null?undefined:freeze(JSON.parse(v)),metadata:{fromCache:false}});
-const OPEN=[/^(profiles|skillspend|parties|tickets)\/([^/]+)$/],may=p=>p.startsWith('data/users/'+U+'/')||p.startsWith('skilltotals')||OPEN.some(x=>{const m=x.exec(p);return m&&m[2]===U;});
+const OPEN=[/^(profiles|skillspend|parties|partylots|tickets)\/([^/]+)$/],may=p=>p.startsWith('data/users/'+U+'/')||p.startsWith('skilltotals')||OPEN.some(x=>{const m=x.exec(p);return m&&m[2]===U;});
 const subs=new Set(),keys=()=>{const K=[];for(let i=0;i<L.length;i++)K.push(k0.call(L,i));return K;};
 const list=c=>{const n=c.split('/').length+1,D=keys().filter(k=>k.startsWith('#db/'+c+'/')&&k.slice(4).split('/').length===n).sort().map(k=>snap(k.slice(4),g.call(L,k)));return{docs:D,size:D.length,empty:!D.length,metadata:{fromCache:false}};};
 const fire=p=>{for(const q of subs)if(q.p===p||q.c&&p.startsWith(q.c+'/'))setTimeout(()=>q.f(q.c?list(q.c):snap(p,g.call(L,'#db/'+p))),0);};

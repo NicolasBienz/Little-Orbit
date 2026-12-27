@@ -127,6 +127,7 @@ const epose=t=>{const A=.42,B=.56,L=1.50,H1=1.66,H2=2.10,C=2.56,E=EMO_T,beat=[H1
     eye:{t,x:.30*Math.max(0,out)+(t>H1&&t<C?.05*beat:0),w:cl(out*1.0),wob:t<C?.25+.75*Math.exp(-(t-B)*1.6):0,j:t<C+.05?ss(B-.02,B+.07,t)*(1+.10*Math.sin(t*20)*air):1-ss(C+.05,C+.14,t),tg:ss(B+.04,B+.22,t)*(1-ss(C-.10,C+.04,t)),h:ss(H1-.06,H1+.03,t)*(1-ss(C-.02,C+.1,t))*(.42+.58*beat),hb:beat}};};
 const emoSnd=()=>{const horn=(at,v=1)=>{tone(250,185,.20,'sawtooth',.13*v,at);tone(205,345,.34,'sawtooth',.15*v,at+.22);tone(500,372,.20,'square',.035*v,at);tone(410,690,.34,'square',.035*v,at+.22);};
   horn(.56);horn(1.14,.8);try{sample('whoosh-fast-soft',{at:.5,g:.6,rate:1.5});}catch(e){}tone(180,620,.16,'triangle',.12,.54);for(const h of[1.66,2.10]){tone(86,52,.13,'sine',.42,h);tone(74,46,.15,'sine',.34,h+.16);}tone(620,170,.13,'triangle',.14,2.56);try{sample('pop-large-out',{at:2.66,g:.6,rate:1.3});}catch(e){}for(let i=0;i<5;i++)noise(.05,700+90*(i%2),1.6,.10,'bandpass',2.74+i*.10);};
+window.emotePose=epose;/* the others at a party, 13zx-party-4-net */
 window.emoteGo=()=>{if(!fp||fp.emote!=null||fp.dash||CIN.on)return;crUp();fp.emote=0;try{emoSnd();}catch(e){}};
 /* ================= into his body, and every frame ================= */
 {const z0=zenSt;zenSt=function(st){const r=z0(st);if(!fp||r.zen||r.dv||r.wr||r.lie||r.bath||r.trip!=null)return r;const D=fp.dash;
