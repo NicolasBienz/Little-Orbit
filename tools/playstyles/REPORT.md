@@ -1,0 +1,14 @@
+# The seven ways of playing compared (27 Dec 2026)
+Every way of playing was played from an empty save by a stand-in, several approaches each, reading and thinking time added where it says so. Money = cash + goods earned. Aim for all: 5,000 to 7,000 after 30 minutes, 15,000 to 20,000 after 60.
+
+| way of playing | 30 min before | 60 min before | 30 min now | 60 min now | still repetitive |
+|---|---|---|---|---|---|
+| Killer (War Zone) | 11,113 to 18,639 | 36,579 | about 7,500 | about 18,600 | arena, bounties between ranks 6 and 7 |
+| Wizard | 29,654 | - | 7,080 | about 20,000 | the first 20 minutes earn little; one foe (Snuffer) can take 5 minutes |
+| Explorer | 4,760 | 16,280 | 4,000 to 6,300 | 16,300 to 19,000 | the way to the hut (23 to 27 %, was 55 %) |
+| Roleplayer: detective / reporter / musician | 2,540 / 3,910 / - | 8,530 / 10,000 / 10,130 | 3,700 / 5,300 / - | about 15,000 / 16,500 / 14,000 (sums, INR.beg) | speech boxes (36 a case, were 72) |
+| Manager: restaurant / hotel / store / zoo / park | 4,025 / 336 / 372 / 597 / 971 | 18,246 / 896 / 1,351 / 1,692 / 2,516 | 4,229 / 3,958 / 2,934 / 5,663 / 4,650 | 16,007 / 16,404 / 17,039 / 18,390 / 20,128 | the first quarter of an hour (stone), washing up |
+| Miner | (see miner.md) | 13,900 to 17,400 | | | same four ores until minute 37 to 52 |
+| Automator | 21,450 | 28,800 at 45 | | | the same cell of machines from rank 3 on |
+
+Miner and Automator: second round, see miner.md and automator.md. Details, what was not tested and every idea: the file of each way of playing.
