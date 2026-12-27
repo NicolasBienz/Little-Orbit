@@ -77,6 +77,9 @@ def fist_tool(loc,ang,s=3.3,tilt=0,end=(1.35,None,-1.15),sag=.3):
 def sparkle(L):
     gloss(0)
     for x,z,r,c in L:flat(star(4,r,r*.33,x,z),c,'done',-.9,.03)
+def lines(L,col=0xffffff,w=.05):
+    for (x0,z0,x1,z1) in L:
+        d=Vector((x1-x0,z1-z0));p=Vector((-d.y,d.x)).normalized()*w;flat([(x0+p.x,z0+p.y),(x1,z1),(x0-p.x,z0-p.y)],col,'done',.6,.02)
 def burst(x,z,y,s,cols,n=9,rot=.1):
     gloss(0)
     for i,(k,c) in enumerate(zip((.36,.27,.17,.09),cols)):flat(star(n,k,k*.46,rot=rot+i*.17),c,'z',.03-.03*i,.04)
@@ -113,9 +116,9 @@ def killer():
         for i in range(m):
             for j in range(12):F.append((i*12+j,i*12+(j+1)%12,(i+1)*12+(j+1)%12,(i+1)*12+j))
         F.append(tuple(m*12+j for j in range(12)));shell(V,F,(0xe93326,0xc4202a)[k%2],'h')
-    place('h',(-.30,.25,-.34),(4,-5,30),1.10)
-    revolver();fist_tool((.42,-.95,-.74),-118,2.45,end=(1.35,None,-1.25),sag=.12)
-    burst(.98,.44,-1.0,.72,(0xff7a1c,GOLD,W,W));sparkle([(-.93,.62,.12,GOLD),(-1.0,-.18,.09,W),(1.02,-.02,.08,CREAM)])
+    place('h',(-.36,.25,-.34),(4,-5,30),1.10)
+    revolver();fist_tool((.20,-.95,-.58),-116,2.4,end=(1.35,None,-1.25),sag=.12)
+    burst(.99,.36,-1.0,.66,(0xff7a1c,GOLD,W,W));sparkle([(-.93,.62,.12,GOLD),(-1.0,-.18,.09,W),(.50,.80,.12,W)])
 def revolver():
     """grip along z through the origin, the barrel towards +x"""
     gloss(1);ST,SD=0xd2dae6,0x7d879c
@@ -183,14 +186,15 @@ def miner():
     q=Matrix.Rotation(rad(-8),4,'X');box(.22,.10,.30,(0,-.66,.24),0x5a2f18,'q',bev=.02);cyl(.10,.20,(0,-.72,.30),0x6a7288,'q',rot=X90,n=32);cyl(.17,.12,(0,-.84,.30),0x9aa5ba,'q',rot=X90,n=44,r2=.235,bev=.012);torus(.232,.032,(0,-.905,.30),0xe6ecf4,'q',rot=X90,n=48);cyl(.205,.03,(0,-.90,.30),0xfff3b0,'q',rot=X90,n=44);cyl(.125,.03,(0,-.915,.30),W,'q',rot=X90,n=36)
     for k in range(6):a=TAU*k/6;sph(.02,(cos(a)*.235,-.93,.30+sin(a)*.235),DARK,'q',seg=10,ring=8)
     for o in GROUPS.pop('q'):o.data.transform(q@o.matrix_world);o.matrix_world=Matrix.Identity(4);GROUPS.setdefault('h',[]).append(o)
-    place('h',(-.24,.22,-.36),(12,-9,-24),1.14);gloss(0)
+    place('h',(-.22,.22,-.28),(12,-9,-24),1.12);gloss(0)
     # its light
-    flat([(-.62,-.05),(-1.55,.62),(-1.75,-.30),(-.66,-.32)],0xfff6c8,'done',1.3,.01)
+    lines([(-1.0,.36,-1.13,.66),(-.76,.42,-.76,.78),(-1.13,.14,-1.26,.26)],0xfff3b0,.055)
     # the heap
     for x,y,z,r,sd in((-.80,.35,-.92,.34,1),(-.30,.40,-1.00,.36,2),(.20,.4,-1.0,.34,5)):rock(r,(x,y,z),0x767c94 if sd%2 else 0x5f6580,'done',seed=sd)
     gloss(1)
     for x,y,z,r,sd in((-.58,-.35,-.80,.15,11),(-.86,-.25,-.70,.12,12),(-.22,-.45,-.90,.16,13),(.10,-.35,-.80,.14,14)):nugget(r,(x,y,z),sd)
     gem(.19,0xff3f62,'done',(-.40,-.5,-.72),(66,18,20),n=8,tall=1.1);gem(.17,0x2ea8ff,'done',(-.74,-.5,-.92),(64,-18,5),n=8,tall=1.1);gem(.14,0x35d67c,'done',(-.02,-.6,-.98),(64,10,0),n=6,tall=1.15)
+    for o in GROUPS['done']:o.location.z+=.12
     # the pickaxe
     tube([(0,0,-.60),(.01,0,0),(0,0,.90)],.052,WOOD,'TOOL')
     for z in(-.46,-.39,-.32):torus(.054,.018,(0,0,z),0x5a2f18,'TOOL',n=20)
@@ -203,7 +207,7 @@ def miner():
         for j in range(6):F.append((i*6+j,i*6+(j+1)%6,(i+1)*6+(j+1)%6,(i+1)*6+j))
     shell(V,F,0xcfd8e6,'TOOL',smooth=False);box(.19,.20,.23,(0,0,.875),0x4f586e,'TOOL',bev=.03);nut((0,-.105,.875),.045,GOLD,'TOOL',rot=X90,h=.03);gloss(0)
     fist_tool((.56,-.85,-.66),-102,2.95)
-    sparkle([(-.60,.16,.17,W),(.98,.46,.12,W),(.02,.84,.12,GOLD),(-.98,-.34,.08,W)])
+    sparkle([(.98,.46,.12,W),(.02,.84,.12,GOLD),(-.98,-.34,.08,W)])
 def explorer():
     # the brass diving helmet; a spyglass that has found something
     BR,BD,GL=0xeda43a,0xb0662a,0x1f7fb0;gloss(1)
@@ -222,15 +226,15 @@ def explorer():
         for o in GROUPS.pop('q'):o.data.transform(q@o.matrix_world);o.matrix_world=Matrix.Identity(4);GROUPS.setdefault('d',[]).append(o)
     port(4,2,.27);port(76,0,.17);port(-70,0,.17)
     cyl(.10,.14,(0,0,.60),BD,'d',n=32);cyl(.16,.06,(0,0,.68),BR,'d',n=32,bev=.02);sph(.07,(0,0,.74),CREAM,'d')
-    hose([(.30,.40,.26),(.60,.75,.42),(.62,.95,.85),(.30,.95,1.05),(.10,.95,1.5)],.075,0xd8402f,'d')
+    hose([(.30,.40,.30),(.62,.75,.52),(.92,.95,.30),(1.02,.95,-.15),(.90,.95,-.70)],.075,0xd8402f,'d')
     gloss(0);place('d',(-.28,.25,-.26),(6,-7,14),1.06)
     # the spyglass
     gloss(1);cyl(.115,.62,(0,0,-.05),0x7a2f22,'TOOL',n=32);cyl(.095,.36,(0,0,.42),BR,'TOOL',n=32);cyl(.075,.30,(0,0,.72),0xf6c25a,'TOOL',n=32)
     for z,r in((-.36,.135),(.26,.130),(.58,.110),(.87,.100)):cyl(r,.075,(0,0,z),GOLD,'TOOL',n=36,bev=.018)
     for z in(-.20,.12):torus(.117,.016,(0,0,z),GOLD,'TOOL',n=28)
-    gloss(0);fist_tool((.56,-.95,-.72),-112,2.9)
+    gloss(0);fist_tool((.44,-.95,-.76),-66,2.75)
     burst(.21,.33,-.8,.56,(GOLD,W,W,W),8) if False else None
-    sparkle([(.86,.70,.17,GOLD),(.60,.96,.09,W),(1.02,.30,.10,CREAM),(-1.0,.44,.10,W)])
+    sparkle([(.90,.44,.17,GOLD),(.50,.84,.11,W),(1.10,.06,.08,CREAM),(-1.0,.44,.10,W)])
     for x,z,r in((-.94,-.42,.075),(-1.04,-.22,.05),(-.92,.02,.04)):
         sph(r,(x,-.6,z),0xd8f4ff,'done',seg=20,ring=14)
 def manager():
@@ -249,10 +253,10 @@ def manager():
     place('h',(-.36,.2,-.76),(9,-10,10),1.13)
     # the tray and the dome
     gloss(1);lathe([(0,0),(.50,0),(.61,.055),(.64,.06),(.64,.035),(.53,-.035),(0,-.035)],0xc6d0de,'t',n=64,split=50);lathe([(.455,.02),(.475,.03),(.475,.07),(.455,.085),(.45,.16),(.40,.30),(.29,.41),(.13,.47),(0,.48)],0xe4ebf5,'t',n=64,split=60);torus(.475,.022,(0,0,.05),GOLD,'t',n=60);cyl(.055,.03,(0,0,.485),GOLD,'t',n=28);cyl(.025,.07,(0,0,.52),GOLD,'t');sph(.060,(0,0,.585),GOLD,'t',seg=24,ring=16)
-    T=lambda a,z:ell(a,profile([(.45,.085),(.45,.16),(.40,.30),(.29,.41)])(z),z);wrap([(-52,.14),(-40,.13),(-34,.30),(-44,.32)],T,W,'t',.008,th=.01);wrap([(-28,.13),(-23,.13),(-19,.30),(-23,.31)],T,W,'t',.008,th=.01);wrap([(38,.12),(60,.13),(52,.27),(34,.25)],T,0x9fb0cc,'t',.006,th=.01)
+    T=lambda a,z:ell(a,profile([(.45,.085),(.45,.16),(.40,.30),(.29,.41)])(z),z);wrap([(-52,.14),(-40,.13),(-34,.30),(-44,.32)],T,W,'t',.008,th=.01);wrap([(-28,.13),(-23,.13),(-19,.30),(-23,.31)],T,W,'t',.008,th=.01)
     gloss(0);place('t',(.42,-.80,-.42),(9,8,0),.86);put_glove('spread',(.46,-.70,-.80),(0,10,0),2.75,sag=.05,end=(1.0,None,-1.6))
     for x,z,k in((.22,.20,1),(.46,.28,1.15),(.72,.16,.9)):hose([(x,-.8,z),(x+.07*k,-.8,z+.11*k),(x-.05*k,-.8,z+.23*k),(x+.03*k,-.8,z+.36*k)],.026,W,'done')
-    sparkle([(-.98,-.36,.10,GOLD),(.98,.36,.12,GOLD),(-1.0,.28,.09,W),(.30,.88,.10,W)])
+    sparkle([(-.98,-.36,.10,GOLD),(.98,.36,.12,GOLD),(-1.02,.02,.08,W),(.34,.88,.10,W)])
 def roleplayer():
     # a felt hat with a band and a ticket in it; a laughing mask on a stick
     FE,FD=0x4b3f8f,0x352b6b;gloss(0)
@@ -344,6 +348,6 @@ def completionist():
     for k in range(13):
         a=Q.uniform(.1,2.9);r=Q.uniform(.80,1.10);x,z=cos(a)*r,sin(a)*r;w,h,t=.034,.058,Q.uniform(0,3);c,s=cos(t),sin(t)
         flat([(x+c*u-s*v,z+s*u+c*v) for u,v in((-w,-h),(w,-h),(w,h),(-w,h))],(RED,0x37b6ff,W,0xff8fd0,0x3ddc84)[k%5],'done',.95,.015)
-    sparkle([(.98,.60,.14,W),(-.98,.44,.11,W),(-1.0,-.38,.08,CREAM)])
+    sparkle([(.98,.60,.14,W),(-.94,.74,.11,W),(-.62,.92,.08,CREAM)])
 exec(open(os.path.join(HERE,'icons.py')).read().split('def nugget')[1].split('\ndef ')[0].join(('def nugget','')))
 globals()[WHICH]();render(OUT,PX,half=1.28)

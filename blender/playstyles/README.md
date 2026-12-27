@@ -13,3 +13,5 @@ Cartoon scenes built and rendered in Blender, then set into round comic badges.
 - `sheet.py`: a contact sheet of pictures, to look at them side by side.
 
 Don't render while the test browser is open: the workspace runs out of memory.
+
+**27 Dec 2026, second set** (the user: "they need to be a lot higher quality. the only one that is fine is the magic logo"): `logos.py` holds the seven new scenes, `PX=720 ./logos.sh [names]` renders them to /tmp/pl2 (about 90 s each), `python3 badge.py /tmp/pl2 /tmp/pb` makes the badges, `sheet2.py` shows them large and small. The recipe is the Wizard's: one big piece of headgear plus a glove with the profession's tool. The Wizard's stays as it is (icons.py); the old seven scenes in icons.py are only history.
