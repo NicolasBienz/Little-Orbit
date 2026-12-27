@@ -37,6 +37,6 @@ while True:
         elif k=='stop':say('STOP '+a[1]);r['t']=1e9
     if r['t']>=pic or r['t']>=MIN*60:
         ev('STEP(2,.02)');G.screenshot(path=OUT.replace('.txt','')+f'-{int(min(r["t"],99999)//60)}.jpg',type='jpeg',quality=70);pic+=120
-        say(f'--- {r["t"]/60:.0f} min, {time.time()-w0:.0f}s real · '+ev("JSON.stringify({rank:PW.rank('maze'),cr:state.credits,hp:profile.hp|0,downs:MAN.downs,d:MZRD.on&&MZRD.run?MZRD.run.d:0,best:MZRN.S().best||0,walk:MAN.walkT|0,fight:MAN.fightT|0,by:MAN.hb})"))
+        say(f'--- {r["t"]/60:.0f} min, {time.time()-w0:.0f}s real · '+ev("JSON.stringify({needs:['food','wash','rest','cozy'].map(k=>profile.needs?.[k]|0),rank:PW.rank('maze'),cr:state.credits,hp:profile.hp|0,downs:MAN.downs,d:MZRD.on&&MZRD.run?MZRD.run.d:0,best:MZRN.S().best||0,walk:MAN.walkT|0,fight:MAN.fightT|0,by:MAN.hb})"))
     if r['t']>=MIN*60:break
 say('END');B.close();P.stop()

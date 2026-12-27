@@ -55,7 +55,7 @@ function heal(n){const a=hpNow();profile.hp=Math.min(hpMax(),a+n);const g=Math.r
 /* something hits you. Returns whether it did (not while you're down, in the rocket, or just hit) */
 function hurt(dmg,o={}){if(!fp||VIT.down||VIT.inv>0||flight||fp.inRocket||intro)return false;
   if(compShield())return false;/* the alien at your side takes it (12q5b) */
-  const d=Math.max(1,Math.round(dmg*buffMul('take')));profile.hp=Math.max(0,hpNow()-d);VIT.inv=o.inv||.55;VIT.wait=10;VIT.shake=Math.min(1,.35+d/40);VIT.sig='';needHurt(o.big&&!o.mild,o.mild?d*o.mild:d);/* mild: where blows come by the dozen (the War Zone) they dirty you less */hpPop('-'+d,false);
+  const d=Math.max(1,Math.round(dmg*buffMul('take')));profile.hp=Math.max(0,hpNow()-d);VIT.inv=o.inv||.55;VIT.wait=10;VIT.shake=Math.min(1,.35+d/40);VIT.sig='';const mi=o.mild||(MZRD&&MZRD.on?.2:0);needHurt(o.big&&!mi,mi?d*mi:d);/* mild: where blows come by the dozen (the War Zone, the Depths) they dirty you less */hpPop('-'+d,false);
   const v=$('hurtV');if(v){v.classList.remove('on');void v.offsetWidth;v.style.setProperty('--h',Math.min(.9,.35+d/60));v.classList.add('on');}
   try{tone(230-Math.min(90,d*2),110,.16,'sawtooth',.09);noise(.12,420,.9,.35,'lowpass');sample('impact-medium-soft',{g:.7,rate:1.05+Math.random()*.2});}catch(e){}
   if(profile.hp<=0){saveProfile();if(typeof bossMe==='function'&&state.maze&&BOSS.live&&bossInRoom())bossKO();else hpDown();}
@@ -70,7 +70,7 @@ function hpWake(){/* where: the safe landing spot of the War Zone and the Maze, 
 function hpDownTick(dt){const D=VIT.down;D.t+=dt;const el=$('iris'),t=D.t;el.hidden=false;const k=t<1.0?1:t<1.85?1-wrSS(1.0,1.85,t):t<2.7?0:wrSS(2.7,3.5,t);el.style.setProperty('--r',(k>=.999?140:k*78)+'vmax');
   if(t>2.2&&!D.moved){D.moved=1;hpWake();NEED.trip={t:.52,dir:fp.f.clone(),v:0,thud:true,hold:t<2.9?.5:0};}
   if(t>2.9&&NEED.trip&&NEED.trip.hold)NEED.trip.hold=0;
-  if(t>3.5){el.hidden=true;VIT.down=null;toast(state.sparta||state.maze?'You came to back at the landing spot':'You came to beside your rocket');}}
+  if(t>3.5){el.hidden=true;VIT.down=null;toast(state.sparta||state.maze?'You woke up at the landing spot':'You woke up beside your rocket');}}
 {const p0=playerIgnored;playerIgnored=function(){return p0()||!!VIT.down||VIT.inv>1.2||VIT.calm>0;};/* VIT.calm = seconds in which nobody comes after you: just woken up somewhere dangerous */}
 /* ---- using things ---- */
 var USE={potion:{dur:1.25,at:.5,n:'Healing potion'},vigor:{dur:1.25,at:.5,n:'Extra health potion'},adrenaline:{dur:1.15,at:.45,n:'Adrenaline'},bandage:{dur:10,at:9.8,n:'Bandage'}},POTION_HP=60,BANDAGE_HP=45;

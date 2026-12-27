@@ -1,0 +1,4 @@
+/* people.js: a minute of a planet's people (PPL.L, the robots MCR.L): how many moved, jumped, or walked inside a wall. Load tools/worlds/newcomer/vclock.js first */
+(()=>{const all=()=>[...(PPL.L||[]).map(N=>({N,k:'ppl',id:N.id||N.nm||'?'})),...(typeof MCR!=='undefined'?MCR.L:[]).map(N=>({N,k:'bot',id:N.id||N.nm||N.k||'?'}))].filter(o=>o.N.on!==false&&o.N.p&&o.N.p.isVector3);
+const T=new Map();for(let s=0;s<120;s++){STEP(10,.05);for(const o of all()){const p=o.N.p,L=p.length(),d=p.clone().normalize();let q=T.get(o.N);if(!q)T.set(o.N,q={...o,l:p.clone(),w:0,n:0,b:0,j:0});const m=q.l.distanceTo(p);if(m>4)q.j++;else q.w+=m;q.l.copy(p);q.n++;const y=(L>R*.5?L:1+L)-R;try{if(m>.05&&fpBlocked(d,y)>.25)q.b++;}catch(e){}}}
+const A=[...T.values()],bad=A.filter(q=>q.b>q.n*.15);return JSON.stringify({w:here(),R,n:A.length,moved:A.filter(q=>q.w>3).length,jumps:A.reduce((s,q)=>s+q.j,0),inWall:bad.length,ex:bad.slice(0,8).map(q=>[q.k,q.id,q.b+'/'+q.n,q.w.toFixed(0)])});})()

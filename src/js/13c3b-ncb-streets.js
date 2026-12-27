@@ -40,7 +40,7 @@ NCB.lamps.push({x:NCB_HUT[0],z:NCB_HUT[1]+1.0,y:2.2,c:0xffc27a,i:3.2,r:9,on:()=>
 ncbPart('lamp0',K=>{K.lamp(3.6,bm(BM.metal,0x3a3c48),{st:0,c:0xffd9a0});},()=>true,{at:[-9.6,24.6]});NCB.lamps.push({x:-9.6,z:24.6,y:3.3,c:0xffd9a0,i:3.6,r:11,on:()=>true});
 /* ---- buying: the window the city's lots use ---- */
 ncbAsk=id=>{const p=ncbPlots().find(q=>q.id===id);if(!p)return;if(ncbRank()<NCB_PR[id]&&!CREATIVE){toast(`Rank ${NCB_PR[id]} opens plot ${p.n}`);return;}
-  if(crFree()){ncbBuy(id);return;}try{document.exitPointerLock();}catch(e){}$('buyTxt').innerHTML=`Plot ${p.n} · <b>${p.w} × ${p.h}</b>${p.flat?' with a small house':''} for <b>₵${fmt(ncbPrice(p))}</b>`;$('buyLot').hidden=false;$('buyYes').onclick=()=>{$('buyLot').hidden=true;ncbBuy(id);try{lockPointer();}catch(e){}};$('buyNo').onclick=()=>{$('buyLot').hidden=true;try{lockPointer();}catch(e){}};$('buyYes').focus();};
+  if(crFree()){ncbBuy(id);return;}try{document.exitPointerLock();}catch(e){}$('buyH').textContent='Buy this plot?';$('buyTxt').innerHTML=`Plot ${p.n} · <b>${p.w} × ${p.h}</b>${p.flat?' with a small house':''} for <b>₵${fmt(ncbPrice(p))}</b>`;$('buyLot').hidden=false;$('buyYes').onclick=()=>{$('buyLot').hidden=true;ncbBuy(id);try{lockPointer();}catch(e){}};$('buyNo').onclick=()=>{$('buyLot').hidden=true;try{lockPointer();}catch(e){}};$('buyYes').focus();};
 }
 /* ---- right click ---- */
 const _ncU=new V3();

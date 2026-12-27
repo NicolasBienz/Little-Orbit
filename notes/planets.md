@@ -150,3 +150,14 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - **New Home begins in spring** (13e5 `homeSpring()`, called by createNewHome, 14): whole days are added when you launch, so the season is right and the hour stays. `firstSpring()` can't do it: New Home has no orbit yet then.
 - First hour on New Home by hand (tools/worlds/new, `UP_PORT=`): axe to landing about 3 min for the stand-in, lot at 4, house right after; fields, fruit trees and farm animals push tufts, sticks and pebbles aside (`weeds`, 13zy-car-build); until `profile.qHouse` the labels (Restaurant, Store …) stand behind the roof in Structure (13n5f8).
   First dish: Food level 1, an oven (no electricity), an omelette (chicken, dairy cow, onions and peppers set to inventory with U). The microwave needs electricity (₵1,500), Humita is learned on Bolon.
+
+## Playing planets as a stranger, 26 and 27 December
+
+- What a newcomer goes through on each planet stands at the end of its `tools/worlds/<planet>/PLAN.md`. Tools in `tools/worlds/stranger/`: `signs.js` (does a right click do what the sign says; reads `#bpTip`, Inkwell's `#inrTip` and the Maze's `#mzTip`), `people.js` (does anybody walk in walls), `marks.js`, `fly.js`, `pl.py` (a player from the command line: `UP_PORT=8792 python3 pl.py setup`, then `key:b go:2 xy:640,360 rc tip ui shot:a`; pictures in `PICS=`).
+- **While flying, the global `R` is still the radius of the world you left**, and the next one is prepared then (`worldWork`). Whatever is prepared must run through `stepR(radius, job)` (13n), or floors, ways and walls are worked out with the wrong size: in Inkwell 4 of 10 floor spots of the bar stood in walls. A page that starts on the planet doesn't show it.
+- Signs at the edge: pins (08) and marks (12zw) go through `hudKeep` (clear of map, goals, bars) and `hudApart` (never on each other). No pins in the Depths.
+- The general quests (12q8) must not stand over a planet's own first goals: 'store' waits for rank 3 there, 'champ' isn't shown in the War Zone.
+- One mark at the edge for the thing the goal names, not for another one. City: `NCB.rentBox()`; a finished commission's mark goes to the client.
+- Mecharis: `icDraw` (12zt), `BT.soft` = straight belts (12zt1c), a walk's `until` (13r8). Inkwell: `INR.see(a,b)` = no wall between, `myRoom(p)`.
+- A blow can be `mild` (`hurt(d,{mild:.12})`): what it costs in hygiene and comfort.
+- A new game has ₵4,000.
