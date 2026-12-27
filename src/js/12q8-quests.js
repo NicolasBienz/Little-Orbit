@@ -48,7 +48,7 @@ var QUESTS=[
 var QST={t:0,last:null,tick:{},sig:'',st:null};
 /* creative mode (04c) has only the quests that belong to the world you're standing on: there's no home to look for and nothing to earn */
 const qOn=q=>!(CREATIVE&&q.at!==here())&&q.on();
-function questOpen(){const h=here(),L=[];for(const q of QUESTS){let ok=false;try{ok=!profile.qOff?.[q.id]&&qOn(q)&&!q.done()&&(q.at!=='nhome'||h===q.at||homeLeft())&&!(q.id==='lv3'&&!homeLeft());}catch(e){}if(ok)L.push(q);}/* what the business he has just labelled still needs comes first: behind the farm and the skill point it was never seen */const up=q=>/^(dn[2-4]|bzgo|mg\d+)$/.test(q.id);return L.sort((a,b)=>(b.at===h)-(a.at===h)||up(b)-up(a)).slice(0,2);}
+function questOpen(){const h=here(),L=[];for(const q of QUESTS){let ok=false;try{ok=!profile.qOff?.[q.id]&&qOn(q)&&!q.done()&&(q.at!=='nhome'||h===q.at||homeLeft())&&!(q.id==='lv3'&&!homeLeft());}catch(e){}if(ok)L.push(q);}/* what the business he has just labelled still needs comes first: behind the farm and the skill point it was never seen */const up=q=>/^(dn[2-4]|bzgo|mg\d+)$/.test(q.id);const S=L.sort((a,b)=>(b.at===h)-(a.at===h)||up(b)-up(a)),r=S.slice(0,2),kp=S.find(q=>q.keep&&q.at===h);if(kp&&!r.includes(kp))r.push(kp);/* a goal of his profession stands beside the two, or the rocket hid it for hours */return r;}
 function questTick(dt){QST.t-=dt;if(QST.t>0||!profile||!state)return;QST.t=.5;let el=$('quests');if(!el){el=document.createElement('section');el.id='quests';el.setAttribute('aria-label','Quests');document.body.appendChild(el);}
   const L=questOpen(),ids=L.map(q=>q.id),now=performance.now(),pts=CREATIVE?0:skillPoints();
   /* one that was open and is finished now: ticked for three seconds */
