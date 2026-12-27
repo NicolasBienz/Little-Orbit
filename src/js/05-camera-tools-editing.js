@@ -38,7 +38,7 @@ var SIZE_OPT={statue:{min:.1,max:8.88/* 14 m: the user's wish */,h:1.58},mlampf:
   clight:{min:.6,max:1.6,w:.4},cspot:{min:.6,max:1.8,w:.4}};
 /* how strongly the ground pulls, how high you jump, and the fastest fall (0: no limit) */
 var FPG={g:1,j:1,fall:0};
-function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCam();return;}if(fp&&fp.inRocket&&rkInside){rocketCam(dt);return;}if(fp&&fp.dive){diveUpdate(Math.min(dt,.05));return;}if(fp&&fp.hs){/* at home: bed, bath, toilet, washstand (12q61) */hsUpdate(dt);if(!fp)return;}else HS.film=0;
+function updateCamera(dt){if(flight){flightCam(dt);return;}if(scope&&fp){scopeCam();return;}if(fp&&fp.inRocket&&rkInside){if(fp.swim){/* boarded from the water: it's dry in here */fp.swim=false;document.body.classList.remove('swim','under');}rocketCam(dt);return;}if(fp&&fp.dive){diveUpdate(Math.min(dt,.05));return;}if(fp&&fp.hs){/* at home: bed, bath, toilet, washstand (12q61) */hsUpdate(dt);if(!fp)return;}else HS.film=0;
   let focus,cf=cam.f,ct=cam.t;
   if(intro){focus=introUpdate(dt);if(!intro)return;cf=focus.clone().normalize();ct=basisAt(cf)[0];}
   else if(fp&&HS.film){cf=fp.p;ct=fp.f;focus=fp.p.clone().multiplyScalar(R);}/* a scene at home is being filmed (12q61) */

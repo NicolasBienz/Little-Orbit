@@ -6,7 +6,7 @@
    R still turns it: 'over' and 'on' look whichever way is nearer to what you'd turned it to, 'side' by eighths from there. */
 var weedsOut,roadSnap;
 {
-/* (some of them are defined in files after this one) */queueMicrotask(()=>{for(const id of['beetle','racestart','racegate','racecone','carramp','roadsign','roadlight','roadblock'])if(ITEM_BY[id])ITEM_BY[id].weeds=1;});
+/* (some of them are defined in files after this one) */queueMicrotask(()=>{for(const id of['beetle','racestart','racegate','racecone','carramp','roadsign','roadlight','roadblock',/* fields and farm animals too: a new planet has a tuft every few steps, a first field fitted nowhere */...Object.keys(SEED_T),'apple','banana','cocoa','chicken','cow','bull','turkey','beehive'])if(ITEM_BY[id])ITEM_BY[id].weeds=1;});
 const v=new THREE.Vector3();
 weedsOut=rec=>{const d=new THREE.Vector3(...rec.p),r=styRad(rec)*(rec.sz||1);for(const[k,it]of Object.entries(state.items))if(!it.lot&&!it.y&&it!==rec&&WEEDS.has(it.type)&&v.set(...it.p).distanceTo(d)*R<r+radRec(it)-.05){delete state.items[k];removeObj('items',k);}};
 const NAME={pine:'A tree',boulder:'A rock',wreck:'Your rocket',wplant:'A plant',stick:'A stick',pebble:'A pebble'};
@@ -15,7 +15,7 @@ const whyNot=()=>{const def=ITEM_BY[itemType],me=moving?.key;if(!def)return'';
  if(def.bridge)return hover.why==='short'?'Both ends must reach land':'Bridges go over water';if(def.wet||def.pipe||def.sbelt||def.fac||def.stairs||def.ceil||itemType==='rkpark'||storeHere())return'';
  const r=styRad({type:itemType,...(moving?.rec||{})})*(moving?.rec.sz||1);let b=null,bd=0;
  for(const k in state.items){const it=state.items[k];if(it.lot||it.y||k===me||ITEM_BY[it.type]?.over||def.weeds&&WEEDS.has(it.type))continue;const q=r+radRec(it)-.05-v.set(it.p[0],it.p[1],it.p[2]).distanceTo(hover.dir)*R;if(q>bd){bd=q;b=it;}}
- if(b)return`${NAME[b.type]||ITEM_BY[b.type]?.name||'Something'} is in the way`;if(waterDist(hover.dir)<=r*.6)return'Too close to the water';return'A lot is in the way';};
+ if(b){const N=NAME[b.type]||ITEM_BY[b.type]?.name||'Something';return`${N} ${/s$/.test(N)?'are':'is'} in the way`;}if(waterDist(hover.dir)<=r*.6)return'Too close to the water';return'A lot is in the way';};
 const u0=updateHover;let k0='',s0='';updateHover=function(){u0.apply(this,arguments);if(tool!=='item'||!hover||!hover.free||!hover.bad||fp){k0='';return;}if(k0!==hoverKey){k0=hoverKey;s0=whyNot();}if(s0){hover.tell=s0;walTag(s0,1);}};
 /* ---- the road itself where one looks for it ---- */
 const IC={},icon=k=>IC[k]||(IC[k]=cv(128,128,(x,w,h)=>{x.drawImage(grassTex.image,0,0,w,h);x.fillStyle='#1b1720';x.fillRect(22,0,84,h);x.fillStyle='#cfc8ba';x.fillRect(26,0,76,h);x.fillStyle='#1b1720';x.fillRect(33,0,62,h);x.fillStyle='#45434b';x.fillRect(35,0,58,h);x.fillStyle='#f4efe2';

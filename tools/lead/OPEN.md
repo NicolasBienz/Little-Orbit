@@ -40,7 +40,6 @@ Done 26 Dec: restaurant upstairs, guests of the planets, phone orders; Inkwell's
 
 - Wardrobe that opens Customize; record player, radio and music box (items-kitchen2).
 
-- Quests "Spend a skill point" and "Cook a meal" (items-bath).
 - Bolon's hotel and store careers hour by hour; the rest of the mine by hand; a long play as a completionist.
 
 ## 4. Lumbra: for later

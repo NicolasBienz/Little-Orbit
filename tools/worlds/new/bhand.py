@@ -1,4 +1,4 @@
-import sys,json;sys.path.insert(0,'/home/user/Little-Orbit/tools/worlds/new');A=sys.argv[1:];sys.argv=['x','8772']
+import sys,json;sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)));A=sys.argv[1:];sys.argv=['x',__import__('os').environ.get('UP_PORT','8772')]
 from first import *
 ev("window.RR=window.RR||renderer.render;1")
 def belt(n=40):ev("const q_=window.requestAnimationFrame;window.requestAnimationFrame=()=>0;try{for(let i=0;i<%d;i++){beltLast=performance.now()-50;beltLoop();}}finally{window.requestAnimationFrame=q_;}STEP(3,.05);1"%min(n,30))

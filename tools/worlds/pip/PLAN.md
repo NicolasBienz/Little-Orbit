@@ -28,3 +28,5 @@ watering (the soil shows it, too much makes puddles) · weeding (tug, tug, pop) 
 **Living there.** Bed in the loft, soup at noon, tub in the yard.
 
 **Order of work.** 1 planet laid out, Pip, day, talk · 2 jobs and wages · 3 plans · 4 orders, market, fair · 5 friendship scenes, visits, letters · 6 lessons, living there · 7 festival · 8 replay from a fresh save.
+
+**Checked on 26 December** (play.py from an empty save 35 to 40 min, rank.js for ranks 5 and 10): every job starts, plays and pays; plans, orders, contracts, fair, market neighbour, festival, hearts 1 to 10, soup, tub, bed in the loft, all five seed lessons, a letter at home. Not seen: Pip's visit at your home, rank 8, the birthday.

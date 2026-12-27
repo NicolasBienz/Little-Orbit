@@ -1,5 +1,5 @@
 """python3 harvest.py [minutes]: waits so long, then walks to every ripe corn and cow and takes it with a right click; prints what he was told and what he has"""
-import sys;A=sys.argv[1:];sys.argv=['x','8772']
+import sys;A=sys.argv[1:];import os;sys.argv=['x',os.environ.get('UP_PORT','8772')]
 from first import *
 blind(1)
 if ev('fp?1:0')!='1':do(['key','b'])

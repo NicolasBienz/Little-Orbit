@@ -21,6 +21,7 @@
   Bolon, five stars, without the time between shifts: dishwasher 124 / 541 / 1,177, cook 125 / 416 / 1,031, porter 143 / 646 / 1,438 at levels 0 / 3 / 5.
   Mining with contracts at 40 %: ranks 1 to 3 173, rank 5 141, rank 8 286 → so 40 % only at rank 1, rising to 140 % at rank 10. After that: ranks 1 to 4 212, rank 8 460 (the test player only digs near the lift; somebody who goes for gold and gems gets more).
   Pip rank 8 after the cut: 530 a minute.
+  Pip again on 26 Dec with a stand-in who never idles and nearly always gets three stars (play.py): ranks 1 / 2 / 3 jobs 118 / 220 / 320 → `w` of the quick jobs cut to what they take, pipRate base 5, wage .66: 118 / 127+ / 230 and the fair (650, once a week). Rank 5 390 before the change, rank 10 about 1,050 with contracts before it; after it only 14 minutes seen (jobs and contracts about 1,600, one big order of 5,590 in it).
   Mecharis (econ.js, sold only): 140 / 242 / 356 / 870 at ranks 1 / 3 / 6 / 10; a full market pays 40 % of what it did from rank 3 on (before that 1,425 at the top, 677 at rank 6).
   War Zone: 914 at the start and 1,330 to 1,950 at rank 8 → contracts at .7 of `fair` (was 1.5), beaten soldiers at .4. After that, without one-time prizes: 170 + 124 in goods at ranks 1 to 4, 610 + 124 at rank 8.
   Maze ranks 1 to 2: 177. Its rank 8 can't be measured with a player who has none of the upgrades.

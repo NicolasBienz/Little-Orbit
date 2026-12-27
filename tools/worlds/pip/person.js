@@ -16,7 +16,7 @@ const stop=()=>{for(const k of['w','Shift','a','d'])key(k,0);};
 const near=(L,f)=>L.filter(f).sort((a,b)=>fp.p.angleTo(a.d)-fp.p.angleTo(b.d))[0];
 /* ---- each job, by what is seen on the screen ---- */
 const once=(k,g=.35)=>{M.w1=M.w1||{};if(M.w1[k]>M.t)return false;M.w1[k]=M.t+g;return true;};
-const P={water(J,dt){if(J.can<=0){if(M.walk(PIP_WELL(),dt,1.1,1)&&J.well&&once('r',.7))click(1);return;}const q=J.pour||near(J.L,q=>!q.done);if(!q)return;if(J.pour){if(!M.go2)M.go2=.76+.055*gau();if(J.pour.w/1.15>M.go2){hold(0);M.go2=0;}stop();return;}if(M.walk(q.d,dt,.95,1)&&J.aim)hold(1);},
+const P={water(J,dt){if(J.can<=0){if(M.walk(PIP_WELL(),dt,1.6,1)&&J.well&&once('r',.7))click(1);return;}const q=J.pour||near(J.L,q=>!q.done);if(!q)return;if(J.pour){if(!M.go2)M.go2=.76+.055*gau();if(J.pour.w/1.15>M.go2){hold(0);M.go2=0;}stop();return;}if(M.walk(q.d,dt,.95,1)&&J.aim)hold(1);},
  weed(J,dt){const q=J.grab||near(J.L,q=>!q.done&&!q.hide);if(!q)return;if(J.grab){stop();if(M.wv==null)M.wv=.03+.03*gau();if(J.v>=J.lo+.02+M.wv&&J.v<=J.hi&&once('l',.6)){click(0,.05);M.wv=null;}return;}if(M.walk(q.d,dt,.95,1)&&J.aim&&once('l',.6))click(0,.12);},
  eggs(J,dt){const q=near(J.L,q=>!q.done);if(!q)return;if(M.walk(q.d,dt,1.0,0)&&J.aim&&J.aim.up<=0&&once('l',.6))click(0,.2);},
  turkey(J,dt){const q=J.q,D=M.walk(q.d,dt,.8,1);if(J.aim&&(q.puff>0||q.st<.2||D)&&once('l',.7))click(0,.08);},
