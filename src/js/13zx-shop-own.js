@@ -1,7 +1,8 @@
 /* ---------- what a store is furnished with (13zx-shop-own) ----------
    shshelf Shop shelf (12 places on three boards), shtable Display table (8 places), shtill Shop counter with a till (skill Store, k2, or Bolon's licence). All in styles (Z, 13zx-0machkit); the boards stand at the same heights in every style (BZ_SLOTS): the goods on them are real models put there by 13n5fb2.
    Front = +z: customers stand there; behind the counter (-z) stands whoever serves. */
-var BZ_SLOTS={shshelf:{n:12,w:.24,h:.32,at:i=>[-.405+.27*(i%4),[1.205,.785,.365][i>>2],.05]},shtable:{n:8,w:.27,h:.42,at:i=>[-.48+.32*(i%4),.80,i>3?-.18:.17]}};
+var BZ_SLOTS={shshelf:{n:12,w:.24,h:.32,at:i=>[-.405+.27*(i%4),[1.205,.785,.365][i>>2],.05]},shtable:{n:8,w:.27,h:.42,at:i=>[-.48+.32*(i%4),.80,i>3?-.18:.17]},
+ /* the clothes rack (13zx-bolon), each style its own free places */bgrack:{n:4,w:.155,h:.16,at:(i,s)=>({rail:[[-.54,.156,.03],[-.17,.156,.03],[.17,.156,.03],[.54,.156,.03]],bamboo:[[-.24,.273,.13],[-.24,.273,-.10],[.22,.273,.16],[.61,.273,.06]],round:[[0,.066,-.29],[.29,.066,-.10],[-.29,.066,-.12],[-.02,.066,.32]],ward:[[-.64,.313,.08],[-.43,.313,.08],[-.22,.313,.08],[-.01,.313,.08]]}[s]||[])[i]||[-.45+.3*i,.16,.05]}};
 {
 const L=[{id:'shshelf',name:'Shop shelf',price:140,skill:'k2',lic2:'store'},{id:'shtable',name:'Display table',price:110,skill:'k2',lic2:'store'},{id:'shtill',name:'Shop counter',price:320,skill:'k2',lic2:'store'}];
 for(const x of L){x.cat='home';x.th='earth';x.make=()=>new THREE.Group();ITEMS.push(x);ITEM_BY[x.id]=x;}Object.assign(RAD,{shshelf:.6,shtable:.75,shtill:.85});

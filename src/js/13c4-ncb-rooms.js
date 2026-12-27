@@ -6,17 +6,17 @@
    u.q 0..100 how good it is, u.p its parts {size, comfort, beauty, light, view, calm, kit} 0..1, u.miss what's missing (words). uid stays the same while you rebuild: a saved point inside it (ncbS().u[uid] = {lot,x,y,l,…}). */
 const NCB_IS=(()=>{const S=(...a)=>new Set(a);return{
  bed:S('bed','pod'),wash:S('shower','bathtub'),loo:S('toilet'),sink:S('sink'),cook:S('stove','microwave','campfire'),work:S('kcounter','kcounter1'),fridge:S('fridge'),table:S('table','ntable','bgtable','desk','ndesk','nightstand'),
- seat:S('chair','nchair','sofa2','sofa','bench','nbench','bglounge'),shelf:S('cupboard','bgrack','rack','nfiling','lubooks','bgfruit','mgstall','xvend','vend','lupaper'),till:S('kcounter','kcounter1','mgdiner','table','desk','ndesk'),music:S('jukebox'),
+ seat:S('chair','nchair','sofa2','sofa','bench','nbench','bglounge'),shelf:S('cupboard','bgrack','rack','nfiling','lubooks','bgfruit','mgstall','xvend','vend','lupaper'),till:S('kcounter','kcounter1','mgdiner','table','desk','ndesk'),music:S('jukebox','recplayer','radio'),
  art:S('painting',...PNT.ids,'statue','hlrifle','holo','gorb','gcrystal','luarm','luhongo'),screen:S('xscreen','xwscreen','vend','xvend','holo'),mirror:S('mirround','miroval','mirarch','mirbaroq','mirsun','mirhex','mirpeb','mirdeco','mirport','mirrope','mirratt','mirlog','mirwob','mirled','mirvan','mirshave','mircheval','mirlean','mirdress'),
- plant:S('nplant','flowers','plant','palm','bgpalm','lushroom','sunflower','apple','ntree'),bench:S('fbench','ffab','fcomb','mdrill'),store:S('barrel','fcrate','fpallet','cupboard','nfiling','rack'),loud:S('jukebox','fcoalgen','ffab','fcomb','mdrill','mexcav','fwind','lubrass'),fun:S('jukebox','telescope','painting','xwscreen','xscreen','holo','bgdummy')};})();
+ plant:S('nplant','flowers','plant','palm','bgpalm','lushroom','sunflower','apple','ntree'),bench:S('fbench','ffab','fcomb','mdrill'),store:S('barrel','fcrate','fpallet','cupboard','nfiling','rack'),loud:S('jukebox','recplayer','radio','fcoalgen','ffab','fcomb','mdrill','mexcav','fwind','lubrass'),fun:S('jukebox','telescope','painting','xwscreen','xscreen','holo','bgdummy')};})();
 const ncbIs=(t,g)=>NCB_IS[g].has(t)||g==='mirror'&&t.startsWith('mir');
 /* the uses. ppl: who fits in (tiles a head), rent: the price level, core: [group, how many, the word for it] */
 const NCB_USE={
  home:{n:'Home',core:[['bed',1,'a bed'],['wash',1,'a shower or bath'],['loo',1,'a toilet'],['cook',1,'a stove']],c:0xffb23a},
  hotel:{n:'Capsule hotel',core:[['bed',4,'4 beds'],['wash',1,'a shower or bath'],['loo',1,'a toilet']],c:0x4fd8ff,biz:1},
  noodle:{n:'Noodle bar',core:[['cook',1,'a stove'],['till',2,'2 tables or worktops'],['seat',4,'4 seats']],c:0xff7a4a,biz:1,serve:'food'},
- bar:{n:'Bar',core:[['music',1,'a jukebox'],['till',1,'a table or worktop'],['seat',4,'4 seats']],c:0xff4fb0,biz:1,serve:'fun',loud:1},
- dance:{n:'Dance studio',core:[['mirror',2,'2 mirrors'],['music',1,'a jukebox']],min:7,c:0xb98aff,biz:1,serve:'fun',loud:1},
+ bar:{n:'Bar',core:[['music',1,'a jukebox or radio'],['till',1,'a table or worktop'],['seat',4,'4 seats']],c:0xff4fb0,biz:1,serve:'fun',loud:1},
+ dance:{n:'Dance studio',core:[['mirror',2,'2 mirrors'],['music',1,'a jukebox or radio']],min:7,c:0xb98aff,biz:1,serve:'fun',loud:1},
  arcade:{n:'Arcade',core:[['screen',3,'3 machines or screens']],c:0x5dff9a,biz:1,serve:'fun',loud:1},
  gallery:{n:'Gallery',core:[['art',4,'4 paintings or statues']],c:0xfff0c0,biz:1,serve:'fun'},
  shop:{n:'Shop',core:[['shelf',2,'2 cupboards or racks'],['till',1,'a table or worktop']],c:0x6ac8ff,biz:1,serve:'food'},
