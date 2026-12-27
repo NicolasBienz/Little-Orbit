@@ -60,3 +60,5 @@ The three ways are within about 10 % of each other. The goal (`ecoGoal`) is 100 
 The new detective stand-in asks nobody again who is cleared (a person would do the same); with the old way of asking everybody it's 9.1 to 11.3 minutes and 39 to 51 boxes. Naming early: right 630, wrong -310 at rank 3 (real keys).
 Cab 118 a minute at rank 3 (goal 170), 178 at rank 4 (goal 220), before 95. Word on the street ₵50 and 17 to 32 XP a walk, before 0 and 0. Chapter 1 stays long: 8.1 min, 59 boxes, ₵2,470. Songs: 3 at rank 1, 5 at rank 2; the list starts on the one not played for longest.
 Not tested again: naming early as a habit over an hour, ranks 6 to 10, two players.
+
+After that (not played again, by the sums above): `INR.beg` (13s6c) = pay times 1.5 at rank 1 down to 1 at rank 7 for cases, pages and songs: about 15,000 detective, 16,500 reporter, 14,000 musician after an hour.
