@@ -11,13 +11,13 @@ const nameK=k=>k==='food'?'Food':isSeed(k)?seedShort(k):nameOf(k);
 /* ================= what a thing costs in here ================= */
 const CH={};let chT=0;const cheapest=k=>{if(performance.now()-chT>2e4){chT=performance.now();for(const q in CH)delete CH[q];}if(CH[k])return CH[k];const w=itemWorth(k);let m=1e9;const B=MSHOPS.bolon,M=MSHOPS.mecharis;if(B&&B.res.includes(k))m=Math.min(m,Math.max(mshopCut(1.2*w),w*1.05));if(M&&M.res.includes(k))m=Math.min(m,w*M.mul/2);for(const i in MSHOPS)if(i!=='bolon'&&i!=='mecharis'&&MSHOPS[i].res.includes(k))m=Math.min(m,mshopCut(w*10));
   for(const q in PW.W)for(const b of PW.W[q].shop?.buy||[])if((b.k||b.res)===k&&typeof b.p==='number')m=Math.min(m,b.p/(b.n||1)*.9);return CH[k]=m;};
-const soldK=k=>PLATES[k]?'_plates':fishAs(k),full=k=>Math.max(1500,itemWorth(k)*6);
+const soldK=k=>PLATES[k]?'_plates':isCas(k)?'_cas'/* all cassettes are one good */:fishAs(k),full=k=>Math.max(1500,itemWorth(k)*6);
 const sold=(k,S)=>{const b=(S.sold||{})[soldK(k)];return b?Math.max(0,b[0]-full(k)*Math.max(0,Date.now()-b[1])/72e5):0;};
 BZV.price=(k,S=bzSave('store'))=>{const w=itemWorth(k)*SPZ.w(k),m=1.4-.38*cl(sold(k,S)/full(k));return Math.max(.01,Math.min(w*m,cheapest(k)*.97));};
 const sell=(k,n,S)=>{(S.sold=S.sold||{})[soldK(k)]=[sold(k,S)+itemWorth(k)*n,Date.now()];};
 BZV.sellK=sell;const pTxt=v=>'₵'+(v<10?String(Math.round(v*10)/10):fmt(Math.round(v)));BZV.pTxt=pTxt;
 /* ================= the shelves ================= */
-const okK=k=>k!=='food'&&!HOT_TOOLS.has(k)&&shpBuys(k)&&itemWorth(k)>=.5;
+const okK=k=>k!=='food'&&!HOT_TOOLS.has(k)&&(shpBuys(k)||isCas(k))&&itemWorth(k)>=.5;
 const top=()=>{const F=frOf(FR.fid);if(!F)return'';const L=F.s.filter(Boolean);return L.length&&bzLot('store')?`<p class="frP on"><span>${L.slice(0,6).map(q=>`${esc(nameK(q.k))} ${pTxt(BZV.price(q.k))}`).join(' · ')}</span></p>`:'';};
 for(const t in SHELF)FR_BOX[t]={n:t==='xvend'?'Vending machine':t==='shtable'?'Display table':'Shelf',own:1,age:1,shelf:1,sl:SHELF[t],ok:t==='xvend'?k=>okK(k)&&foodAll(k):okK,top,full:`It's full · it holds ${SHELF[t]} kinds of goods`,mine:'Your goods',none:'Nothing in your bag that a shop can sell.',back:'The goods from the shelf are in your bag'};
 const boxOf=r=>r&&SHELF[r.type]&&frOf(r.fid)||null,cnt=F=>F?F.s.filter(Boolean).length:0;
