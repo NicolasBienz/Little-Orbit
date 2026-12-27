@@ -52,6 +52,11 @@ const A=[
  ['mgcast','It was like that already','Cast 100 spells','ic_prayo',()=>c('magic','cast')>=100],
  ['mgduel','Mind the eyebrows','Win a duel','ic_luhat',()=>c('magic','duel')>0],
  ['mgtop','Archmage, size S',0,'dc_lila',()=>top('magic'),'magic'],
+ /* Trading Facilities */
+ ['trhold','Tetris was a documentary','Pack ten holds','ic_gloves',()=>c('trading','holds')>=10],
+ ['trsharp','Read him like a menu','Five sharp deals','ic_fcheese',()=>c('trading','sharp')>=5],
+ ['trswap','From spoon to gavel','Swap five times','ic_motors',()=>(PW.S('trading').sw||0)>=5],
+ ['trtop','Owner of the queue',0,'ic_robots',()=>top('trading'),'trading'],
  /* Mecharis */
  ['mefirst','Cogito ergo cog','Put up a machine on Mecharis','ic_robots',()=>c('mecharis','machines')>0],
  ['meclock','Quality time','Wind Sprocket up','dc_me_sprocket',()=>c('mecharis','wound')>0],

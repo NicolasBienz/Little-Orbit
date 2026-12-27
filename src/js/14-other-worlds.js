@@ -430,7 +430,7 @@ function scanMin(){const H=slotState(homeSlot);return Math.round((H&&H.size)||(s
    the others aren't built yet, so once unlocked they show as arriving in a future update ---- */
 const STORY_WORLDS=[
   {id:'noir',name:'Inkwell',c:['#f2f2f2','#222222'],blurb:'A world drawn in black ink on white paper. Visiting it unlocks the Ink & Paper building style.',live:true},
-  {id:'trading',name:'Intergalactic Trading Facilities',c:['#ffd35a','#5a3a8a'],blurb:'A busy space port where ships from all over the galaxy dock to buy, sell and swap.'},
+  {id:'trading',name:'Intergalactic Trading Facilities',c:['#ffd35a','#5a3a8a'],blurb:'A busy space port where ships from all over the galaxy dock to buy, sell and swap.',live:true},
   {id:'atlantis',name:'Atlantis',c:['#5ff0d6','#145a78'],blurb:'One small island, and under the waves around it a whole drowned city. Big things swim there.',live:true},
   {id:'bolon',name:'Bolon',c:['#f0b04a','#7a3a12'],blurb:'A bolón mixto the size of a planet, with cheese and chicharrón. Five managers run a restaurant, a hotel, a store, a zoo and a theme park there, and teach you the trade.',live:true},
   {id:'magic',name:'Lumbra',c:['#8a6bff','#1a0f3a'],blurb:'A world where night never ends. Its four towers have gone dark, and the candle people who live there have been waiting a hundred years for a lamplighter.',live:true},

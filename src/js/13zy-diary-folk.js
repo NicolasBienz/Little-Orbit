@@ -13,6 +13,7 @@ DCF.def={
  maze:[P('mz_mungo','Mungo','Camp leader'),P('mz_tuva','Old Tuva','Storyteller'),P('mz_pfennig','Pfennig','Merchant'),C('mz_purple','Purple monster'),...['king','bones','cook','nest','boxer'].map(k=>C('mz_'+k,MBS.D[k].name)),C('mz_red','The Red Monster')],
  atlantis:[P('at_blubb','Commodore Blubb','Explorer'),P('at_gran','Granny Moss','Turtle'),P('at_pico','Pico','Dolphin'),C('at_star','Star whale')],
  bolon:Object.keys(MGR_DEF).map(k=>P('bo_'+k,MGR_DEF[k].n,MGR_DEF[k].job)).concat([['giraffe','Giraffe'],['llama','Llama'],['penguin','Galápagos penguin'],['tortoise','Giant tortoise'],['booby','Blue-footed booby'],['flamingo','Flamingo'],['jaguar','Jaguar'],['capybara','Capybara'],['monkey','Capuchin'],['parrot','Macaw'],['condor','Condor']].map(q=>C('bo_'+q[0],q[1]))),
+ trading:[['t0','Trader'],['t1','Trader'],['t2','Trader'],['t3','Trader'],['t4','Trader'],['t5','Trader'],['dolly','Dockmaster'],['auct','Auctioneer'],['cook','Cook'],['officer','Customs']].map(([k,j],i)=>({...P('tp_'+k,TPPN[i],j),draw:()=>trpFace(i)})),
  mecharis:Object.keys(MCCAST).map(k=>P('me_'+k,MCCAST[k].n,(MCCAST[k].kind||'').replace(/^./,c=>c.toUpperCase())))};
 const v1=new V3(),v2=new V3(),up=(d,y)=>v1.copy(d).normalize().multiplyScalar(R+y);
 DCF.at={
@@ -23,6 +24,7 @@ DCF.at={
  maze(say){for(const N of MZRN.folk?MZRN.folk():[])DCF.pup(say,['mz_mungo','mz_tuva','mz_pfennig'][N.lk],N);for(const E of MZ.mons)if(!E.dead&&E.p)say('mz_purple',mzWorld(E,v1),E.f,1.1);for(const B of MBS.live)if(!B.dead&&B.on)say('mz_'+B.id,B.root.getWorldPosition(v1).addScaledVector(v2.copy(v1).normalize(),1.6),null,2);if(BOSS.g&&BOSS.g.visible&&BOSS.mode!=='sleep')say('mz_red',bossWorld(0,16,0),null,60);},
  atlantis(say){if(ATXC.P&&ATXC.P.g.visible)DCF.pup(say,'at_blubb',ATXC.P);for(const[id,S,r]of[['at_gran',ATXG.S,2.5],['at_pico',ATXD.S,1.5]])if(S&&S.P)say(id,v1.set(S.P[0],S.P[1],S.P[2]),null,r);if(ATXW.g&&ATXW.g.visible)say('at_star',ATXW.g.getWorldPosition(v1),null,30);},
  bolon(say){for(const N of MGR)say('bo_'+N.mgr,up(N.p,(N.y||0)+1.1),N.f,.7);const F=bolFrame('zoo');for(const k in ZOO.kinds)for(const A of ZOO.kinds[k].L||[])if(A.p)say('bo_'+k,v1.copy(A.p).setLength(A.p.length()+.55*A.sc),v2.copy(F.z).multiplyScalar(Math.cos(A.a)).addScaledVector(F.x,Math.sin(A.a)),1.1*A.sc);},
+ trading(say){for(const N of TFK)if(N.p0&&N.g.visible){const i=/^bid/.test(N.id)?'t'+N.kind:N.id;if(!N.hat)say('tp_'+i,v1.copy(N.p0).addScaledVector(N.up,1.2),N.fw,.8);}},
  mecharis(say){for(const k in mcrFolk){const N=mcrFolk[k];if(N.on!==false&&N.p)say('me_'+k,up(N.p,(N.y||0)+1),N.f,1);}},
  store(say){for(const N of NCP.L)if(N.key==='foreman'&&N.p)say('st_mo',up(N.p,(N.y||0)+1.1),N.f,.7);for(const k in state.items)if(state.items[k].type==='cshop'){const m=objs.items.get(k);if(m)say('st_alien',m.getWorldPosition(v1).addScaledVector(v2.copy(v1).normalize(),1),new V3(0,0,1).transformDirection(m.matrixWorld),1);}}};
 DCF.face=k=>{const c=document.createElement('canvas');c.width=c.height=256;INRF.draw(c.getContext('2d'),k,'calm',{s:256});return c;};
