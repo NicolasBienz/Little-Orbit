@@ -1,0 +1,3 @@
+/* killer-maze.js: the Maze's person (tools/worlds/maze/person.js, load it first) told to PACE. PACE.K: [minute, ₵, points, rank, deepest floor, knocked out, amber] */
+(()=>{let f0=0;setInterval(()=>{const M=window.MAN;if(!M||!PACE.R)return;const f=M.fightT||0;PACE.did(VIT.down?'down':M.gl?'guardian':f>f0?'fight':MZRD.on?'explore':'camp');f0=f;},1000);
+let m=-1;setInterval(()=>{const R=PACE.R;if(!R)return;const q=Math.floor(R.t/60);if(q!==m){m=q;(PACE.K||(PACE.K=[])).push([q,Math.round(state.credits),Math.round(PW.S('maze').k.p),PW.rank('maze'),MZRN.S().best||0,MAN.downs,profile.res.mzamber||0]);}},2000);return'killer in the maze';})()
