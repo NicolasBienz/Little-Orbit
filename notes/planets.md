@@ -46,6 +46,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 ## War Zone (sparta)
 
 - 13f Sparta (story world 'War Zone', id 'sparta', `live`): 500 m, `spartaNew()` makes it fresh on every arrival (arrive in 14; `spartaState` caches one for the sky copy and boot);
+- The Champion's loot (13f `chDue`): written to `wzF().due` at the last blow and saved, handed over 1.1 s later, or wherever he stands after a reload. Loot that comes with a delay belongs in the save first.
   `st.sparta` → planet `uDry` (sun-baked ground); safe spot 'ssafe' (plaza bent to the planet, 8 columns, braziers, glowing ring, `SP_SAFE_R` 13 m, `st.landing`),
   column ruins 'scol', boss ring at `st.spBoss`. Enemies aren't saved: `spartaTick` (loop) spawns `SP_N` (140) soldiers + one boss on arrival, clears on leaving.
   Models `spModel` share materials/shapes (`spInk`, `SP_MAT/SP_GEO`); only soldiers within 110 m (boss 160) are in the scene. AI: wander, chase within 18 m
@@ -86,6 +87,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   purple monsters (`models/monster.glb`, from blender/purple_monster: anims Idle/Walk/Crawl/Sting/Bite/Jump/JumpBite, SkeletonUtils clones,
   modes wander/chase/attack/jump/wall lurkers), treasure 'mzchest' at the antipode. Its body: 13h1 (feet planted like a spider's, health per part: legs, tail, head come off). 13h3: halls with landmarks, monoliths (random buff or debuff), chests in dead ends
 - Maze: the monsters take turns (`mzTurn`, `mzRanks`, 13h1), the order of the depths `MZRN.ord`, twists `MZRN.TW` (13h4), over the top of a wall `MZW` (13h1b); a test player tools/worlds/maze/play.py. Lumbra: 13ot falling stars, 13ot2 dream rooms. The diner's dishes: 13n5f6 (`RSL.rank/hot/dishTip`; a card from the diner goes through `RSL.say`).
+- A finished floor of the Depths picked up after a reload (`run.back`, 13h4 `floor`): the doors of the hatch room (`F.ht`) are open again and a guardian's hall counts as beaten; the floor itself is made anew from its seed, so whatever must stay open is set there. Lairs above ground save at once at the win (`Q.save(1)`, 13h9b).
 
 ## Atlantis
 

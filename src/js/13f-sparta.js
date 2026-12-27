@@ -51,7 +51,7 @@ function spHit(E,o){if(E.dead)return;E.hp-=o.dmg||1;E.flash=1;if(o.dir){const t=
 function spMove(E,dir,dist){const ax=new THREE.Vector3().crossVectors(E.p,dir).normalize(),np=E.p.clone().applyAxisAngle(ax,dist/R).normalize();
   if(!E.ally&&np.angleTo(spDir())*R<SP_SAFE_R+1.5||armNo(E,np))return false;{const w=waterDist(np);if(w<.3&&w<=waterDist(E.p))return false;}/* out of the water again he may */E.p.copy(np);E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();return true;}
 function chDue(){const f=wzF(),d=f.due;if(!d||performance.now()<(SP.dueT||0))return;delete f.due;PW.save();lootGive(d.o);xpGain(d.xp);lootCard('You beat the Spartan Champion!',d.o,d.xp);}
-function spartaTick(dt){const on=!!(state&&state.sparta);if(on&&fp&&!flight)safe(chDue);try{planetMat.uniforms.uDry.value=on?1:0;}catch(e){}
+function spartaTick(dt){const on=!!(state&&state.sparta);if(fp&&!flight)safe(chDue);try{planetMat.uniforms.uDry.value=on?1:0;}catch(e){}
   if(on&&SP.live&&SP.b0!==state.spBoss?.[0])spClear();/* another War Zone than a moment ago */SP.b0=state.spBoss?.[0];
   if(on&&!SP.live)spSpawn();if(!on&&SP.live)spClear();if(!on)return;
   const now=performance.now()/1000,cam=camera.position,me=fp&&!fp.inRocket?fp.p.clone().normalize():null,safeC=spDir();
