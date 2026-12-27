@@ -71,14 +71,14 @@ What changed on 27 Dec has its old number in brackets. Damage a second while cli
 | shenergy | 6.3 | 6.3 | 2.2 | 5.9 / 2.10 s | 2.8 | 3.2 |
 | nunchucks | 5.9 | 16.3 | 1.7 | 8.2 / 2.75 s | 3.0 | 2.1 |
 | mangual | 9.0 | 16.5 | 2.6 | 15.3 / 2.44 s | 6.3 | 3.5 |
-| whip | 7.1, 9.3 at 4 m (7.1, 11.5 at 4 m) | 15.0 | 5.6 | 6.0 / 1.99 s | 3.0 | 1.4 |
+| whip | 6.1, 8.0 at 4 m (7.1, 11.5 at 4 m) | 12.9 (15.0) | 5.6 | 6.0 / 1.99 s | 3.0 | 1.4 |
 | taser | 7.9 | 18.9 | 1.9 | 15.6 / 2.60 s | 6.0 | 1.7 |
 | kunai | 6.5, 5.2 at 4 m | 8.4 | 7.5 | 11.9 / 1.55 s | 7.7 | 0.9 |
 | shuriken | 8.9, 6.5 at 4 m (9.8, 7.1 at 4 m) | 10.6 (11.7) | 6.7 | 8.1 / 2.45 s (8.8) | 3.3 | 1.0 |
 | chainsaw | 6.1 | 6.9 | - | - | - | 1.7 |
 
 Reading it: the four that cost three star metals each (scythe, poleaxe, battle hammer, knuckles) are now worth it: scythe, poleaxe and knuckles are the best against one, the hammer against many and with its held blow; before, nodachi and thrown stars did more than poleaxe and hammer for a few iron. Far off: whip, kunai and stars, half as much as the best close by. Against many: battle hammer, flamberge, scythe, oni blade, nodachi. Daggers, gloves, plain swords: cheap, quick, little stamina. Shields: least damage, they are for blocking.
-Against five real soldiers (`MSQ(id,{n:3,g:0,roles:["swd","swd","spr","swd","swd"]})`, boss.js, no guard): 4 to 8 s nodachi, poleaxe, scythe, claymore, flamberge, mangual, mace · 6 to 12 s battle hammer, knuckles, estoc, katana, knight's sword, bat, pencil, nunchucks, daisho, gloves · 10 to 18 s daggers, oni blade, shields. Nobody lost.
+Against five real soldiers (`MSQ(id,{n:2,g:0,roles:["swd","swd","vet","swd","swd"]})`, boss.js, no guard, the same squad; two to four tries each, so give or take a third): 4 to 9 s battle hammer, mangual, scythe, poleaxe, nodachi, whip, thrown stars, kunai, daisho · 10 to 14 s flamberge, taser, katana, oni blade, mace, claymore, estoc, round shield, tower shield · 14 to 23 s knight's sword, gloves, bat, brass knuckles (they must get close), riot and energy shield, daggers, nunchucks, pencil. Nobody lost.
 A mini boss (`BOSSVS(id,"king",{secs:12})`): 88 to 106 of his 203 health for nearly all, 71 to 82 gloves, bat, nunchucks, kunai, 46 to 59 shields: his hide lets only so much through, so none is needed and none useless.
 
 ## Does it land when and where it shows
