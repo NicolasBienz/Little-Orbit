@@ -90,3 +90,11 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - A lot is flat, a planet isn't: 16 squares on R 20 stand 1.5 m over the ground at the middle of each side and no guest came ("a way in"). `flights(G)` in 13n5f-restaurant-lot puts a flight of steps on each side that is more than a step high (`G.fl`, drawn by `RSL.flights`, walked by the player through `groundH`; the grid asks `RSL.g0`). Where any part of an edge is level with the ground (city, R 32) there are none. Over 2.6 m none: a planet of R 10 takes no 16 x 16 lot.
 - Restaurant, hotel, zoo, park and store also open on the player's own lots in the city: `bizHere()`, `bizMine(id)` (13n5f-restaurant-lot).
 - Judge signs at night with the player near them: animation, lamp pool and the shine sleep from afar. 12w8b2 bug found with them: a lamp that switched while its thing was in the one-draw far shape could leave it drawn by nothing (`r.lv=-1` there now).
+
+## Parties (13zx-party-*, Dec 27)
+- A party stands on a LOT with the label `party` (`state.lots[id].bz`), only while it's planned or goes on; it is one more kind of the shops' engine (`BZV.K.party`, 13n5fb0): -1-items the things (pastand, pabuffet, pabowl, pagarland, patower, padisco), -2-host plan, price, guests, letter, dialog `#paPan`, -3-fun songs by the clock, dances, mishaps, bubbles,
+  -4-net invitations, tickets, room, other players' figures, -5-visit being a guest elsewhere, -0-mail the inbox (rocket-menus.md). State: `profile.party` (`PTY.data()`): cur, log, tk, my, box.
+- Money: `PTY.plan` (bounded by `BZV.top`, falling interest `PTY.interest`: .7 for each party of the last 8 h); measured numbers, the declaration for claude.ai and the sizes: tools/party/PLAN.md.
+- `pplLook(N)` gives every body a number `N.ls` its looks follow from: the same number = the same face on another player's screen.
+- While he's at somebody else's party (`PAV.on`, `here()==='party'`) `STORE.lock` is on and the profile is put back on the way home: anything that saves there must go through STORE. A new world-wide habit (a tick that pays, a quest) can ask `PTY.away()`.
+- Tests with two players: tools/party/serve.py (page A host, /b/ page B guest), fake.js = claude.ai's db, room and user; party.js, two.js (LIVE), bad.js (documents made to hurt).
