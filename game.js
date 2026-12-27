@@ -36374,6 +36374,12 @@ PW.mark('atlantis',()=>{if(!ATL.on||!ATX.made||!fp||!ATLF.ready||SEAC.on||fp.boa
   const F=ATLF,K=F.sp.map(q=>{const g=SEA_GET[q.id];return g&&g[0]!=='seashell'&&W.includes(g[0])?G[g[0]]:null;});if(K.some(Boolean))for(const C of F.cells.values())for(const c of C){const g=K[c.s];if(!g||c.cut)continue;const l=c.p.distanceTo(o);if(l<g.d){g.d=l;g.at.copy(c.p).addScaledVector(c.u,1);}}
   for(const k of W)if(G[k].d<1e8)L.push(G[k]);}
   return L.filter(m=>m.at.distanceTo(camera.position)>3.5);});}
+/* a portrait contract: the nearest animal of that kind (its shoal's middle while it's far off); a crate contract: the nearest crate that can be lifted. Looked for every second */
+{const Q={at:new THREE.Vector3(),edge:1},C={at:new THREE.Vector3(),ic:'crate',edge:1},L=[];let t0=0;
+PW.mark('atlantis',()=>{if(!ATL.on||!ATX.made||!fp||SEAC.on||fp.board||ATL.ride)return null;if(ATL.t>t0||ATL.t<t0-3){t0=ATL.t+1;L.length=0;const o=camera.position,A=PW.active('atlantis'),p=A.find(c=>c.tp==='port'),l=A.some(c=>c.tp==='lift');
+  if(p){const k=p.key.slice(2);let b=1e9;for(const S of FSH.sc)if(S.n&&S.kind===k){_axA.copy(S.on?_axB.set(S.P[0],S.P[1],S.P[2]):S.c);const d=_axA.distanceTo(o);if(d<b){b=d;Q.at.copy(_axA);}}if(b<1e8){Q.ic=p.ic;Q.t=atxNB(k)[0];L.push(Q);}}
+  if(l&&ATX_T.cr){let b=1e9;for(const c of ATX_T.cr)if(atxCrOn(c)&&!c.a){const d=c.p.distanceTo(o);if(d<b){b=d;C.at.copy(c.p).setLength(c.p.length()+1.2);}}if(b<1e8)L.push(C);}}
+  return L.filter(m=>m.at.distanceTo(camera.position)>3);});}
 /* ---------- Granny Moss, the old turtle (13m9j) ---------- a friend you win in three steps, and the one you steer yourself ----------
    atxS().tu: 0 asleep under her barnacles (she snores; scrub all eight off) · 1 awake and hungry (five seaweed) · 2 a friend: she follows at her own pace. S.ta = seconds of air in her garden (0..ATX_TA).
    The garden on her shell (the sea's own plants, drawn by the flora's material) makes air: under water it fills your lungs while you hold on, second for second, until it's used up. Seaweed makes it grow again
@@ -36434,8 +36440,8 @@ PW.def('atlantis',{board:{tpl:[{id:'gran',r:3,w:.9,on:()=>(atxS().tu||0)>1,make:
    ACU.L = the currents {id, n name, p [[u, v, depth under the surface] ...], loop, v metres a second}: a river of fast water about 3 m thick, high over the roofs, seen as streaks and bubbles rushing by (one instanced draw, laid along the lines
    of ACU.tex: a row a current, a point every ACU.st metres). Swim into one and it takes you along (atxCurTick moves fp after he has swum); swim out sideways, up or down and it lets go. Saved: S.cur {id: 1} = ridden, then it's on the chart.
    A storm comes over every few minutes of the clock everyone shares (atxStormAt): it uses the weather of 13e4 (rain, clouds, lightning, thunder) with its own numbers, makes the light and the water darker, tosses the surface and pushes you to
-   and fro near it; a dozen metres down it's a murmur and flashes, on the city's floor it's calm. When it's over there are new shells. In the console: stormDev(1), stormDev(0), stormDev() = the real one again. */
-var ACU={L:[{id:'stair',n:'Stair Stream',v:10,p:[[11,-121,2.6],[6,-108,5],[1,-92,8],[0,-72,10],[0,-48,12],[-1,-22,11],[1,4,10],[0,30,11],[-4,48,13]]},
+   and fro near it; a dozen metres down it's a murmur and flashes, on the city's floor it's calm. When it's over there are new shells. The Stair Stream starts 17 m from Pico's net (13m9f): from 4 m it carried off everybody who came to free him. In the console: stormDev(1), stormDev(0), stormDev() = the real one again. */
+var ACU={L:[{id:'stair',n:'Stair Stream',v:10,p:[[7,-110,4.4],[1,-92,8],[0,-72,10],[0,-48,12],[-1,-22,11],[1,4,10],[0,30,11],[-4,48,13]]},
   {id:'home',n:'Homeward',v:10,p:[[-20,52,13],[-44,40,12],[-60,14,11],[-62,-18,11],[-52,-52,12],[-42,-86,10],[-32,-108,6],[-25,-122,2.6]]},
   {id:'round',n:'The Big Round',v:12,loop:1,p:Array.from({length:18},(_,i)=>{const a=i/18*Math.PI*2-Math.PI/2,k=Math.max(0,-Math.sin(a));return[Math.cos(a)*(122-6*k),Math.sin(a)*(122-15*k*k),11-5*k*k*k];})}],st:2,on:null,k:0,made:0};
 const _acA=new THREE.Vector3(),_acB=new THREE.Vector3(),_acC=new THREE.Vector3(),_acD=new THREE.Vector3(),_acM=new THREE.Vector3();
@@ -50214,7 +50220,7 @@ INR.extra.push(id=>{if(id!=='blot')return null;const S=INR.S(),L=[],g=Object.val
 }
 /* ---------- Inkwell: a name in this town (13s9b) ---------- the career through the planet kit (12zw): ten ranks shared by all roles, contracts that belong to the hat you wear, counters. INR.role() decides what's offered.
    Counters: solved, proven (all three proofs), front (pages printed), star3 (perfect pictures), kindp, truep, loudp, shows, tips, clean (a set without a wrong note), talked, gifts, friends */
-{const h=r=>()=>INR.role()===r,any=()=>!!INR.role(),n=(r,a,b)=>a+Math.floor(r()*(b-a+1)),K=(id,o)=>({id,...o}),f=m=>({...PW.fair('noir',m)});
+{const h=r=>()=>INR.role()===r,any=()=>!!INR.role(),n=(r,a,b)=>a+Math.floor(r()*(b-a+1)),K=(id,o)=>({id,...o,can:()=>!o.on||!!o.on()})/* changed his hat: jobs of the old one leave the board */,f=m=>({...PW.fair('noir',m)});
 /* what a rank brings, for the hat you wear: a musician reads nothing of stake-outs */
 const GETS={all:{2:['The Magpie, over the roofs'],3:['A wall clock'],5:['A telephone'],7:['A brass plate'],9:['A leather sofa'],10:['Stars']},detective:{2:['Four suspects a case','Ransom cases'],3:['Pockets as clues','Stake-outs','Follow a suspect'],5:['Five suspects a case']},musician:{5:['A record of your own'],6:['The stage of the Reel Theatre']},cabbie:{2:['Sleepers','The scenic way'],3:['“Follow that car!”']}},
  gets=r=>{const o=INR.role(),L=[...(GETS[o]?.[r]||[])];if(o==='reporter')L.push(CREATIVE?'':`A page up to ₵${fmt(Math.round(210*Math.pow(10,(r-1)/9)*1.45/10)*10)}`);if(o==='musician'){L.push(...Object.values(INRJ.SONGS).filter(q=>q.r===r).map(q=>q.n));const b=(PW.W.noir.ups.find(u=>u.id==='band')?.lv||[]).find(l=>l.r===r);if(b)L.push(b.t.split(' · ')[0]+' for your band');}if(o==='magician')L.push(...Object.values(INRM.TR).filter(q=>q.r===r).map(q=>q.n));if(r<9&&INR.CH?.some(c=>c.r===r))L.push('A page of the story');if(r===9)L.push('The end of the page');return[...L,...(GETS.all[r]||[])].filter(Boolean);};
