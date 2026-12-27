@@ -43,7 +43,7 @@ function beltFence(){return(tool==='wall'&&isFence({style:wallStyle}))||(tool===
 function fenceModel(id){const g=new THREE.Group();for(const[M,G]of fenceGeo(id,2,null))g.add(new THREE.Mesh(G,M));return g;}
 function beltList(){const B=BELT;
   if(B.view==='tool'&&(STYLE_TOOLS.has(tool)||beltFence())){B.path=({lot:'Lots',wall:'Walls',floor:'Floors',roof:'Roofs',level:'Raise & lower',skybridge:'Sky bridges'})[tool];
-    if(tool==='lot'){const L=LOT_SIZES.filter(n=>n<=maxSide()).map(n=>({key:'lot:'+n,act:'lot:'+n,name:`${n} × ${n} lot`,price:CREATIVE?'Free':lotStone(n,n)+' stone',sub:CREATIVE?'':`you have ${matHave('stone')}`,icon:lotIcon[n],on:lotSize===n}));
+    if(tool==='lot'){const L=LOT_SIZES.filter(n=>n<=maxSide()).map(n=>({key:'lot:'+n,act:'lot:'+n,name:`${n} × ${n} lot`,price:CREATIVE?'Free':'₵'+fmt(lotPrice(n,n)),sub:'',icon:lotIcon[n],on:lotSize===n}));
       return L;}
     if(beltFence()){B.path='Structure › Fences and gates';return[...FENCES.filter(avail).map(s=>({key:'wall:'+s.id,act:'wall:'+s.id,name:s.name,price:'Free',model:()=>fenceModel(s.id),on:tool==='wall'&&wallStyle===s.id})),...DOORS.filter(x=>x.gate&&avail(x)).map(x=>entryOf({kind:'door',x}))];}
     if(tool==='wall')return wallCards(B);
@@ -58,7 +58,7 @@ function beltList(){const B=BELT;
   if(B.cat==='structure'){B.path='Structure';
     const wi=iconUrl(WALL_BY[BELT.lastW||'log']?.icon)||iconUrl(WALLS.find(avail)?.icon),fi=(FLOOR_BY_ID?.[floorStyle]||FLOORS.find(avail))?.icon;
     const icon={lot:lotIcon[lotSize],wall:wi,floor:fi,path:pathIcon()},css={wall:WALL_BY[BELT.lastW||'log']?.icon};
-    return[...BCORE,...(clip?[['paste','Paste']]:[])].map(([id,n])=>{if(id[0]==='~'){const r=beltRooms('house').find(r=>r.id===id.slice(1)),f=r&&r.list[0].x;return r?{key:'jump:'+r.id,act:'jump:'+r.id,name:n,price:'Styles ›',model:()=>f.make(f.sty?styNew(f):undefined),jump:r.id,on:id==='~doors'?tool==='door'&&!beltFence():id==='~windows'&&tool==='window'}:null;}return({key:'tool:'+id,act:'tool:'+id,toolId:id,name:n,price:id==='lot'?(CREATIVE?'Free':lotStone(lotSize,lotSize)+' stone'):STYLE_TOOLS.has(id)||id==='fence'?'Styles ›':'',icon:icon[id],css:css[id],glyph:BGLYPH[id],on:tool===id,...(id==='fence'?{model:()=>fenceModel(BELT.lastF||'fpicket'),on:beltFence()}:id==='wall'?{on:tool==='wall'&&!isFence({style:wallStyle})}:id==='level'?{model:()=>lvModel(LV_OPTS[1])}:id==='roof'?{model:()=>roofModel({shape:ROOF.shape,rw:2,rd:3,mat:ROOF.mat,color:ROOF.color??undefined})}:{})});}).filter(Boolean);}
+    return[...BCORE,...(clip?[['paste','Paste']]:[])].map(([id,n])=>{if(id[0]==='~'){const r=beltRooms('house').find(r=>r.id===id.slice(1)),f=r&&r.list[0].x;return r?{key:'jump:'+r.id,act:'jump:'+r.id,name:n,price:'Styles ›',model:()=>f.make(f.sty?styNew(f):undefined),jump:r.id,on:id==='~doors'?tool==='door'&&!beltFence():id==='~windows'&&tool==='window'}:null;}return({key:'tool:'+id,act:'tool:'+id,toolId:id,name:n,price:id==='lot'?(CREATIVE?'Free':'₵'+fmt(lotPrice(lotSize,lotSize))):STYLE_TOOLS.has(id)||id==='fence'?'Styles ›':'',icon:icon[id],css:css[id],glyph:BGLYPH[id],on:tool===id,...(id==='fence'?{model:()=>fenceModel(BELT.lastF||'fpicket'),on:beltFence()}:id==='wall'?{on:tool==='wall'&&!isFence({style:wallStyle})}:id==='level'?{model:()=>lvModel(LV_OPTS[1])}:id==='roof'?{model:()=>roofModel({shape:ROOF.shape,rw:2,rd:3,mat:ROOF.mat,color:ROOF.color??undefined})}:{})});}).filter(Boolean);}
   const rooms=beltRooms(B.cat),name=BCATS.find(c=>c[0]===B.cat)[1];
   const R0=B.room&&rooms.find(r=>r.id===B.room);if(B.room&&!R0)B.room=null;
   if(!B.room){B.path=name;return rooms.map(r=>{const f=r.list[0].x;return{key:'room:'+r.id,act:'room:'+r.id,name:r.name,price:`${r.list.length} ${r.list.length===1?'thing':'things'}`,model:()=>f.make(f.sty?styNew(f):undefined),hang:!!f.wall,room:true,on:false};});}
@@ -115,7 +115,7 @@ function makeSlot(e,i){const G=BELT.G,g=new THREE.Group();g.position.set(slotX(i
   const model=beltModel(e);model.position.y=.27;g.add(model);
   const pick=new THREE.Mesh(G.ped.pick,G.ped.pickM);pick.position.y=.85;g.add(pick);
   const lab=document.createElement('div');lab.className='blab';
-  lab.innerHTML=`<b>${esc(e.name)}</b>${e.price?`<i>${e.ph&&e.sell==null?e.ph:esc(e.price)}</i>`:''}${e.sub?`<em>${esc(e.sub)}</em>`:''}${e.sell!=null?`<button data-act="sell:${e.sell}">${e.apart&&!CREATIVE?'Take apart':'Sell ₵'+fmt(e.sellP)}</button>`:''}`;
+  lab.innerHTML=`<b>${esc(e.name)}</b>${e.price?`<i>${esc(e.price)}</i>`:''}${e.sub?`<em>${esc(e.sub)}</em>`:''}${e.sell!=null?`<button data-act="sell:${e.sell}">${e.apart&&!CREATIVE?'Take apart':'Sell ₵'+fmt(e.sellP)}</button>`:''}`;
   $('beltLabels').appendChild(lab);G.sc.add(g);
   const sl={e,i,g,ring,model,pick,lab,spin:Math.random()*6,lift:0,panel:slotSway(e,model)};pick.userData.slot=sl;return sl;}
 function beltRender(){if(!BELT)return;const B=BELT;

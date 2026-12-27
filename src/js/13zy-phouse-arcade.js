@@ -4,7 +4,7 @@
    Best five of each game: profile.arc[id] = [scores] (saveProfile). Nobody plays → title, best scores, demo in turn; like the televisions drawn only while somebody can see it (TVC.sees).
    Playing gives comfort as sitting does (SIT_COMFORT). A new game = a row in ACD.G and a style with the same id. */
 var ACD={G:{},on:null,W:128,H:160,FPS:15};
-{const it={id:'arcade',name:'Arcade machine',cat:'home',th:'earth',price:0,parts:{mchip:1,pscreen:1},make:LATER};ITEMS.push(it);ITEM_BY[it.id]=it;const b=BROOMS.house.find(r=>r[0]==='living');if(b)b[2].push(it.id);}
+{const it={id:'arcade',name:'Arcade machine',cat:'home',th:'earth',price:2100,make:LATER};ITEMS.push(it);ITEM_BY[it.id]=it;const b=BROOMS.house.find(r=>r[0]==='living');if(b)b[2].push(it.id);}
 RAD.arcade=.45;BACKED.add('arcade');
 {const PI=Math.PI,TAU=PI*2,W=ACD.W,H=ACD.H,G=ACD.G,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=(a,b)=>a+Math.random()*(b-a),snd=(n,o)=>{if(ACD.on)try{sample(n,o);}catch(e){}};
 /* ================= pixels ================= */

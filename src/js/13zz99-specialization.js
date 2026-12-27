@@ -29,12 +29,12 @@ const lower=(o,f,kind,fn)=>{if(!o||!kind)return;const d=Object.getOwnPropertyDes
  Object.defineProperty(o,f,{configurable:true,enumerable:true,get:()=>{const b=base();if(b==null||!NOW(kind)||CREATIVE)return b;if(typeof b!=='object')return fn(b);if(cv!==b){cv=b;c=fn(b);}return c;},set(n){if(d.set)d.set.call(o,n);else v=n;}});};
 for(const c of RECIPES)lower(c,'need',SPZ.recipe(c),third);
 if(typeof MPOT!=='undefined')for(const k in MPOT)if(!RECIPES.some(c=>c===MPOT[k]))lower(MPOT[k],'need','wizard',third);
-for(const x of[...ITEMS,...DOORS,...WINDOWS]){const k=ITEM_BY[x.id]===x?SPZ.thing(x):x.from==='noir'?'roleplayer':'manager';if(x.price>0)lower(x,'price',k,cr);if(x.parts)lower(x,'parts',k,third);}
+for(const x of[...ITEMS,...DOORS,...WINDOWS]){const k=ITEM_BY[x.id]===x?SPZ.thing(x):x.from==='noir'?'roleplayer':'manager';if(x.price>0)lower(x,'price',k,cr);}
 for(const k in FLOOR_BY)if(FLOOR_BY[k].price>0)lower(FLOOR_BY[k],'price','manager',cr);
 /* the workshops on the planets: better tools for that planet's playstyle (the city's is the manager's) */
 for(const w in PW.W)for(const u of PW.W[w].ups||[])for(const v of u.lv||[])if(v&&typeof v==='object'){const k=WORLD_SKILL[w]==='community'?'manager':WORLD_SKILL[w];if(v.cr>0)lower(v,'cr',k,cr);if(v.need)lower(v,'need',k,third);}
 /* selling and taking apart */
-{const b0=prtBack;prtBack=(d,n=1)=>SPZ.sold(()=>b0(d,n));const v0=ncbLotValue;ncbLotValue=l=>SPZ.sold(()=>v0(l));/* what it cost him, never the usual price: a client paid three times what a Manager had spent on the materials */}
+{const v0=ncbLotValue;ncbLotValue=l=>SPZ.sold(()=>v0(l));/* what it cost him, never the usual price: a client paid three times what a Manager had spent on the materials */}
 SPZ.biz=(t,n)=>NOW(ITEM_BY[t]&&SPZ.thing(ITEM_BY[t]))?cr(n):n;
 /* what one is worth to a shopkeeper: made in no time out of a third, it can't bring three times what's in it */
 const WR={};SPZ.w=k=>{if(WKB[k]>0||PLATES[k])return 1;const c=k in WR?WR[k]:WR[k]=RECIPES.find(r=>r.id===k)||null;if(!c||!SPZ.recipe(c))return 1;const m=n=>Object.entries(n||{}).reduce((a,[i,v])=>a+itemWorth(i)*v,0),full=SPZ.raw(()=>m(c.need));return full>0?Math.min(1,SPZ.sold(()=>m(c.need))/full):1;};

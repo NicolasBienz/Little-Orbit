@@ -7,7 +7,7 @@
    · Raised view: each storey of the shaft is a part of its own (S0, S1 …) and only shown up to the storey you look at.
    A style (STY_ below) draws: storey(Z,K,h,last) the shaft of one storey, leaf(Z,K,e) half a landing door (hinge = the outer edge, e -1 left, 1 right), cab(Z,K), cleaf(Z,K,e) half a cabin door, snd = what its doors sound like. ---------- */
 var ELV={C:new Map(),TL:3,on:null};
-ITEM_BY.elevator={id:'elevator',name:'Elevator',cat:'stairs',th:'earth',price:0,parts:{sframe:1,emotor:1,mchip:1},stairs:true,make:LATER};{const i=ITEMS.findIndex(x=>x.id==='bridge');ITEMS.splice(i<0?ITEMS.length:i,0,ITEM_BY.elevator);}/* among the stairs, before the bridges */
+ITEM_BY.elevator={id:'elevator',name:'Elevator',cat:'stairs',th:'earth',price:3300,stairs:true,make:LATER};{const i=ITEMS.findIndex(x=>x.id==='bridge');ITEMS.splice(i<0?ITEMS.length:i,0,ITEM_BY.elevator);}/* among the stairs, before the bridges */
 {const PI=Math.PI,TAU=PI*2,cl_=(v,a,b)=>Math.max(a,Math.min(b,v)),DH=2.12,DW=.56,ZF=.74;/* the doors: height, half the opening, where they run */
 /* ================= where it goes ================= */
 const isL=r=>!!r&&r.type==='elevator',FR=rec=>{const r=Math.round(rec.rot||0)&3;return[rec.i+[0,1,0,-1][r],rec.j+[1,0,-1,0][r]];};

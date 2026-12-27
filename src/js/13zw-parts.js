@@ -83,7 +83,7 @@ function prtDemand(t){const B=profile.prtMk||(profile.prtMk={}),c=PMK[t],H=Math.
 Object.assign(FAC_ASK,{dig:3.4,pump:3.8,forge:3.8,bfab:3.8,bcomb:4.3,brefi:4.3,manu:5.7});
 /* what a part is used for: the machines' own recipes, the crafting list, the rocket's levels, things in the build menu with `parts`, and what partUse was told (the car) */
 var PUS=null;function prtUses(k){if(!PUS){PUS={};const add=(q,n)=>{const L=PUS[q]||(PUS[q]=[]);if(!L.includes(n))L.push(n);};for(const m in PREC)for(const r of PREC[m])if(PRTS[r.id]?.tier)for(const q in r.need)add(q,r.name);
-  for(const r of RECIPES)for(const q in r.need||{})if(PRTS[q])add(q,r.name);for(const L in RK_PART)for(const q in RK_PART[L])add(q,'Rocket level '+L);for(const x of ITEMS)for(const q in x.parts||{})add(q,x.name);for(const q in PUSE)for(const n of PUSE[q])add(q,n);}return PUS[k]||[];}
+  for(const r of RECIPES)for(const q in r.need||{})if(PRTS[q])add(q,r.name);for(const L in RK_PART)for(const q in RK_PART[L])add(q,'Rocket level '+L);for(const q in PUSE)for(const n of PUSE[q])add(q,n);}return PUS[k]||[];}
 /* the panel of a big machine: what goes in (how far the heap is), what comes out, what it is for, and everything it can make. Its numbers go on while it's open */
 var PRP={N:null,t:0,html:''};
 {const cr=v=>'₵'+fmt(v),num=v=>v>=10||Math.abs(v-Math.round(v))<.05?fmt(Math.round(v)):v.toFixed(1),per=(r,n)=>num(n*60/r.time),pct=v=>Math.max(0,Math.min(100,Math.round(v*100)));

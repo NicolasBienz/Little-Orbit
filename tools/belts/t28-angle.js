@@ -9,7 +9,7 @@ const pull=(a,b)=>{const p=SQS(...a),q=SQS(...b);ev(p[0],p[1],'pointermove');STE
 /* handles */
 const hs=()=>BHN.L.map(h=>{const r=canvas.getBoundingClientRect(),q=h.p.clone().project(camera);return{k:h.k,i:h.i,x:r.left+(q.x+1)/2*r.width,y:r.top+(1-q.y)/2*r.height};});
 const han=(k,i,to,b=0,o={})=>{const h=hs().find(h=>h.k===k&&h.i===i);if(!h)return'no handle '+k+i;const q=o.raw?[h.x+to[0],h.y+to[1]]:SQS(...to),bs=b===2?2:1;ev(h.x,h.y,'pointermove');ev(h.x,h.y,'pointerdown',b,bs);if(o.raw&&!to[0]&&!to[1]){ev(h.x,h.y,'pointerup',b,0);STEP(2);return'';}for(let n=1;n<=6;n++){ev(h.x+(q[0]-h.x)*n/6,h.y+(q[1]-h.y)*n/6,'pointermove',b,bs,o);STEP(1);}const t=TURNT.el&&!TURNT.el.hidden?TURNT.el.textContent:'';ev(q[0],q[1],'pointerup',b,0);STEP(2);return t;};
-const sel=(x,y)=>{setTool('pick');STEP(1);CK_(x,y);STEP(1);return popSel&&popSel.key;};
+const sel=(x,y)=>{setTool('pick');STEP(1);CK_(x,y);STEP(1);document.querySelector('#popB [data-b="sc:belt"]')?.click();STEP(1);return popSel&&popSel.key;};
 /* 1 from a loader to a fabricator and on to a seller, by clicking */
 A();PUT('floader',6/3+.1667,14/3+.1667,0,{cfg:{t:'wood'}});PUT('ffab',14/3+.1667,10/3+.1667,1,{});PUT('fsell',22/3+.1667,18/3+.1667,0);DONE();facIndex();
 TAKE_('fbelt');STEP(1);is('arrows at the openings',[BWA.g.visible,BWA.fill.count>6,BWA.L.some(a=>!a.in),BWA.L.some(a=>a.in)],[true,true,true,true]);let c=state.credits;

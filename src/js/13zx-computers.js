@@ -25,9 +25,9 @@ const lamps=(Z,n,w,x,y,z,C,r=.007)=>{for(let i=0;i<n;i++)Z.sp(r,Z.e(C[i%C.length
 const BLC=[0x7dff8a,0xffc84a,0xff6a4a,0x66d0ff];
 const blinkers=(Z,L,r)=>{for(let k=0;k<3;k++)Z.part('Bl'+k,0,0,0,()=>{L.forEach(([x,y,z],i)=>{if((i*7+(i>>2)*5)%3===k)Z.sp(r,Z.e(BLC[(i*5+k)%7%4]),x,y,z,null,{n:6});});});};
 const blink=(P,t,ph=0)=>{for(let k=0;k<3;k++)if(P['Bl'+k])P['Bl'+k].visible=Math.sin(t*(2.3+k*1.7)+ph+k*2.1)+Math.sin(t*(5.1-k)+k)>-.35;};
-const it=(id,name,parts,rad,o={})=>{const d={id,name,cat:'home',th:'earth',price:0,parts,noMec:1,make:LATER,...o};ITEMS.push(d);ITEM_BY[id]=d;RAD[id]=rad;};
-it('dcomp','Computer',{mchip:1,pscreen:1},.42);SIZE_OPT.dcomp={min:.8,max:1.6,h:.52};/* on tables: PLN.top, in 13zy-computers (PLN comes after this file) */
-it('dctrl','Control desk',{mchip:2,pscreen:2},1.15);it('dsrv','Server rack',{cpu:1,pcell:1},.6);
+const it=(id,name,price,rad,o={})=>{const d={id,name,cat:'home',th:'earth',price,noMec:1,make:LATER,...o};ITEMS.push(d);ITEM_BY[id]=d;RAD[id]=rad;};
+it('dcomp','Computer',2100,.42);SIZE_OPT.dcomp={min:.8,max:1.6,h:.52};/* on tables: PLN.top, in 13zy-computers (PLN comes after this file) */
+it('dctrl','Control desk',4200,1.15);it('dsrv','Server rack',5700,.6);
 for(const k of['dcomp','dctrl','dsrv'])BACKED.add(k);
 BROOMS.factory.push(['fcomp','Computers',['dcomp','dctrl','dsrv']]);
 /* ================= the computer ================= */

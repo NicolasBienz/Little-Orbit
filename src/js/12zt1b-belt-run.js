@@ -174,7 +174,7 @@ function facPut(l,t,d){const x={t,d};let i=l.items.length;while(i&&l.items[i-1].
 function facTake(M,t,does,f=1){const R=M.R,p=R.pend[t]||0;let all=0;for(const k in R.pend)all+=R.pend[k];if(does&&!f){/* it was promised a place when it began to fall */R.pend[t]=Math.max(0,p-1);}
   if(facMakes(M.kind)){const n=facRec(M.kind,M.rec).need[t];if(does)R.tin=FAC.clock;if(does&&!f){R.inv[t]=(R.inv[t]||0)+1;return true;}if(!n||(R.inv[t]||0)+p>=facCap(n))return false;if(does)R.inv[t]=(R.inv[t]||0)+1;return true;}
   if(FAC_HOOK[M.kind])return FAC_HOOK[M.kind].take?FAC_HOOK[M.kind].take(M,t,does,f):false;
-  if(M.kind==='sell'){if(does){const v=facPrice(t,M);facEv&&facEv('sold',M,t,v);state.credits+=v;FAC.sold+=v;FAC.gain.set(M.k,(FAC.gain.get(M.k)||0)+v);FAC.dirtySave=1;}return true;}
+  if(M.kind==='sell'){if(does){const v=facPrice(t,M);facEv&&facEv('sold',M,t,v);if(mcfOn())return true;/* Mecharis: only its quests pay */state.credits+=v;FAC.sold+=v;FAC.gain.set(M.k,(FAC.gain.get(M.k)||0)+v);FAC.dirtySave=1;}return true;}
   if(M.kind==='store'||M.kind==='loader'&&!M.outB.length){if(does){facBack(t,1);R.blink=.25;facEv&&facEv('store',M,t,1);}return true;}
   if(M.kind==='buf'||M.kind==='loader'){if(!f&&does||R.q.length+all<(M.kind==='buf'?FAC_BUF:16)){if(does){R.q.push(t);R.blink=.25;}return true;}return false;}
   return false;}

@@ -2,7 +2,7 @@
    The title screen's second button. Everything is free and unlocked there: credits, materials, skills, licences, every world, the finished rocket, teleporters. It's a game of its own beside
    the normal one: its saves have their own keys (STORE, 00: 'neon-orbit-c~...') and their own documents in the account (udoc, 04: 'c-w0', 'c-profile'...), so nothing goes from one to the other.
    Only settings, looks, copied things and blueprints are shared (SAME in 00).
-   CREATIVE (00) = playing it now. Ask `have(need)`/`needPay(need)` (12) for materials, `matHave/matPay` (05b), `skillHas`, `been`, `bolLic`, `storyOpen`; code that takes something in another way must ask CREATIVE itself.
+   CREATIVE (00) = playing it now. Ask `have(need)`/`needPay(need)` (12) for materials, `matHave`, coins `crHave/crCan/crTake` (05b), `skillHas`, `been`, `bolLic`, `storyOpen`; code that takes something in another way must ask CREATIVE itself.
    The game always starts on the normal one; `modeGo(true|false)` is what the two buttons do. */
 /* a first creative game: a bigger green planet with the finished rocket parked on it */
 function creativeNew(){return{level:MAXLEVEL,res:{wood:0,stone:0,food:0},introDone:1,crNew:1,keptV:1,giftV:1,credits:DEV_CR,savedAt:0,gid:Date.now().toString(36)+Math.random().toString(36).slice(2,8)};}

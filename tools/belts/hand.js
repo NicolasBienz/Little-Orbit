@@ -1,4 +1,4 @@
-window.WH_=(x,y,n)=>{const p=SQS(x,y);canvas.dispatchEvent(new WheelEvent('wheel',{clientX:p[0],clientY:p[1],deltaY:n,shiftKey:true,bubbles:true,cancelable:true}));STEP(1);};
+window.WH_=(x,y,n)=>{const p=SQS(x,y);canvas.dispatchEvent(new WheelEvent('wheel',{clientX:p[0],clientY:p[1],deltaY:n,shiftKey:!BT.on,bubbles:true,cancelable:true}));STEP(1);};
 window.KEY_=(c,k,o={})=>{window.dispatchEvent(new KeyboardEvent('keydown',{code:c,key:k||c,bubbles:true,cancelable:true,...o}));window.dispatchEvent(new KeyboardEvent('keyup',{code:c,key:k||c,bubbles:true,...o}));STEP(1);};
 window.CLR_=()=>{setTool('look');for(const k in state.items)if(state.items[k].lot==='tst')delete state.items[k];for(const k in state.floors)if(k.startsWith('tst'))delete state.floors[k];rebuild();commit();FAC.dirty=true;STEP(1);};
 window.NODES_=()=>{FAC.dirty=true;facIndex();return[...FAC.nodes.values()].map(N=>N.kind+(N.b?'@'+N.b.toFixed(2):'')+' ['+N.lanes.map(l=>'L'+l.L.toFixed(2)+'->'+(l.to?(l.to.node?l.to.node.kind+(l.to.fall?' falls '+l.to.fall.toFixed(2):''):'belt'):'-')).join(' ')+']').join(' | ');};

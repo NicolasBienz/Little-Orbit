@@ -1,10 +1,10 @@
 /* ---------- automatic sliding doors (DOORS with auto:1; build menu: Doors → Automatic doors) ----------
    They run like any door (hinge, pose, openDoors: 11 and 12w4), but autoDoors (11) leaves them alone: AUD.tick opens one when he, his companion or anybody else on foot comes within AUD.IN of the way through, and shuts it
-   AUD.WAIT after the last one has gone. Right click = it stays open, once more = by itself again (state.doors[key].stay, saved). Paid with parts (13zy-partspay). slow is how fast the motor runs, as a number (1 = a garage door). */
+   AUD.WAIT after the last one has gone. Right click = it stays open, once more = by itself again (state.doors[key].stay, saved). slow is how fast the motor runs, as a number (1 = a garage door). */
 var AUD={IN:1.9,OUT:2.3,WAIT:1.1,m:new Map(),t:0,who:[]};
 {const PI=Math.PI,CYL=DK.CYL;DOOR_SETS.push(['auto','Automatic doors']);
 const LED=(id,c,i)=>{const m=new THREE.MeshStandardMaterial({color:0,emissive:c,emissiveIntensity:i});m.name='aud_'+id;return m;},GO=LED('go',0x39ff7a,1.7),NO=LED('no',0xff3a2a,1.5);
-const add=(id,name,o,build)=>{const d={id,name,set:'auto',price:0,parts:{emotor:1,glass:10},auto:1,th:'earth',w:o.w||1.7,h:o.h||2.25,fins:o.f,fd:o.d,fr:o.fr||'same',hw:o.hw||'steel',gl:o.gl,slow:o.sp||1.9,snd:'auto',D:o.D||.036,build,make:r=>doorModel(d,r||{})};DOORS.push(d);DOOR_BY[id]=d;return d;};
+const add=(id,name,o,build)=>{const d={id,name,set:'auto',price:1250,auto:1,th:'earth',w:o.w||1.7,h:o.h||2.25,fins:o.f,fd:o.d,fr:o.fr||'same',hw:o.hw||'steel',gl:o.gl,slow:o.sp||1.9,snd:'auto',D:o.D||.036,build,make:r=>doorModel(d,r||{})};DOORS.push(d);DOOR_BY[id]=d;return d;};
 /* two lamps on the header, both sides: red while it's shut, green while it runs or stands open */
 const lamps=(K,x,y,z,r=.016)=>{for(const[m,on]of[[NO,0],[GO,1]]){const c=K.leaf(0,0,0,0,(g,e)=>{g.visible=(Math.abs(e)>.02)===!!on;});K.both(s=>{K.put(c,new THREE.SphereGeometry(r,14,8,0,PI*2,0,PI/2),m,x,y,s*z,{rx:s*PI/2});});}};
 /* the eye that sees who comes */

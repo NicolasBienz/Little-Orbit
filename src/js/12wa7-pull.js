@@ -32,8 +32,8 @@ function settle(W,S0,F0,ax,s,far=0){const L=[],m={...state},was=(r,k)=>{const S=
   /* a thing upstairs whose floor went */}
 /* ---- walls ---- */
 const openOut=(W,k)=>{for(const m of['doors','windows'])if(state[m][k]){const d=state[m][k];if(d.bp)W.bp.push(d.bp);else W.st.push({type:d.type,_d:1});delete state[m][k];}};
-function wallGone(W,k){const w=state.walls[k];if(!w)return;openOut(W,k);if(w.bp)W.bp.push(w.bp);else if(w.style!=='log')W.cr+=priceOf('walls',w);delete state.walls[k];}
-function wallMore(W,like,g){const n={...like,...g};for(const k of['a','b','bp','pw','fr'])delete n[k];if(g.a>0)n.a=g.a;if(g.b<6)n.b=g.b;if(n.style==='log')n.pw=1;const k=segKey(n);if(state.walls[k])return;state.walls[k]=n;}
+function wallGone(W,k){const w=state.walls[k];if(!w)return;openOut(W,k);if(w.bp)W.bp.push(w.bp);else if(w.pw===2)W.cr+=wallCost([w]);delete state.walls[k];}
+function wallMore(W,like,g){const n={...like,...g};for(const k of['a','b','bp','pw','fr'])delete n[k];if(g.a>0)n.a=g.a;if(g.b<6)n.b=g.b;const k=segKey(n);if(state.walls[k])return;W.cr-=wallCost([wallMark(n)]);state.walls[k]=n;}
 const perp=(W,ax,l,q,m)=>{const[i,j]=tl(ax,m,q);return{lot:W.lot,i,j,d:ax?1:0,l};};
 /* its door or window goes n pieces further along the same wall, if there's a free piece */
 function openOn(W,g,ax,s,n){const k=segKey(g);for(const m of['doors','windows']){const d=state[m][k];if(!d)continue;for(const x of[n,...Array.from({length:n+2},(_,i)=>i+1)]){const h={...g};h[ax?'j':'i']+=s*x;const t=segKey(h),w=state.walls[t];if(!w||wallPart(w)||w.h&&!isFence(w)||W.no&&W.no.has(t)||state.doors[t]||state.windows[t])continue;delete state[m][k];state[m][t]=d;if(m==='doors'&&doorSpanBroken(w,t,d)){delete state[m][t];state[m][k]=d;continue;}break;}}openOut(W,k);}
@@ -85,7 +85,7 @@ function lotStep(W,S0,side,k){const id=W.lot,L=S0.lots[id],X=SIDES[side],ax=X.ax
     for(let l=0;l<=maxLv()+1;l++)W.pl.push([l,ax,s,X.s>0?dim+9:-9,to,-9,99]);finish(W,S0,F0,ax,s);
     for(const[q,r]of Object.entries(state.items))if(r.lot===id&&!r.y&&r.type!=='roof'&&state.items[q]){const f=footRect(r);if(past(s>0?(ax?f.y0:f.x0):(ax?f.y1:f.x1)))out(W,q);}
     if(rec.hs){rec.hs={...rec.hs};for(const q in rec.hs)if(past(+q.split(',')[ax]+.5))delete rec.hs[q];if(!Object.keys(rec.hs).length)delete rec.hs;}if(rec.wt){rec.wt={...rec.wt};for(const q in rec.wt)if(past(+q.split(',')[ax]+.5))delete rec.wt[q];if(!Object.keys(rec.wt).length)delete rec.wt;}if(rec.rm)rec.rm=rec.rm.filter(m=>!past(ax?m.y:m.x)||m.n||m.d||m.h).map(m=>past(ax?m.y:m.x)?{...m,[ax?'y':'x']:to+s*.5}:m);}
-  const di=R2.di,dj=R2.dj;if(di||dj)renum(W,rec,di,dj);const nn=rec.w*rec.h-L.w*L.h,ps=L.ps||0;if(nn>0)rec.ps=ps+nn*LOT_STONE;else{const b=Math.min(ps,-nn*LOT_STONE);rec.ps=ps-b;W.cr+=Math.max(0,-nn-b/LOT_STONE)*LOT_TILE;}
+  const di=R2.di,dj=R2.dj;if(di||dj)renum(W,rec,di,dj);const nn=rec.w*rec.h-L.w*L.h,ps=L.ps||0;const b=Math.min(ps,Math.max(0,-nn*LOT_STONE));if(ps-b)rec.ps=ps-b;else delete rec.ps;W.cr-=(nn+b/LOT_STONE)*LOT_TILE;
   state.lots[id]=rec;const F=prepLot(rec);LF.set(id,F);W.F=F;
   if(k>0){for(const[q,r]of Object.entries(state.items))if(!r.lot&&insideLot(F,new V3(...r.p),radOf(r.type)*.8)){if(isWild(r))delete state.items[q];else if(!r.y&&!D_(r).city&&!D_(r).nostash&&r.type!=='wreck'&&r.type!=='rkpark'&&!r.bp)aside(W,q,F,ax,X.s);}if(lotWhy(rec,id)){W.say=lotWhy(rec,id);W.why='room';}}}
 /* a thing out in the open steps aside for the lot */

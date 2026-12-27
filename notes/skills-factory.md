@@ -74,8 +74,8 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 ## Computers: 13zx-computers (models), 13zy-computers (panel), css z-computers
 - `dcomp` desk computer (6 styles), `dctrl` control desk (4; can hold Sell boxes back, rec.hold), `dsrv` server rack (4; each +20 % speed, up to 5). Right click opens Machines, Planner, Market (`cptOpen(k,page)`). All screens share one canvas (`CMSC`).
 
-## Things that cost parts: 13zy-partspay.js
-- `parts:{mplate:2}` on an item, door or window: placing, copying, undo, storage and taking apart count them (`prtPay`, `prtBack`, `prtMiss`).
+## Parts in the build menu
+- Until Dec 27 some things in it cost parts; they cost coins now (items.md). Parts go into tools, the car, the rocket, better parts, and the market.
 - Smallest line that makes a metal plate, built by mouse from an empty lot: Loader (iron), Smelter, splitter, two Fabricators (sheets, screws), Combiner (plates), Storage box, 7 belts; the first plate after about 25 game minutes, some 107 iron.
 
 - 27 Dec, the user: the profession Builder is gone, the Manager has everything that was his (planet specialization: floors, doors, furniture, axe, the city's workshop), and Neon City's five skills are deleted (Master builder, Vending machine, Advertising, Fast lane, VIP card). `psFix` (12zs, once a save, `profile.psV`) turns 'builder' into 'manager' in `styles`, `spec`, `spH`; points spent on x1..x5 are free again because `SKILL_BY` doesn't know them. The vending machine comes with the first landing in the city (13zz-visit-builds). Management is a branch of its own now, where Neon City stood, open without Food level 1. Seven professions and the Completionist.

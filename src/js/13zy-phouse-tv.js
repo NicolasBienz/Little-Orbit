@@ -6,7 +6,7 @@
    Right click works from a seat as well (pokeAt, up to 7 m). Sitting in front of one that's on gives comfort twice as fast (TVC.cosy).
    A style's sc = {w,h,y,z,r round corners,rx tilt} where its picture is. */
 var TVC={W:416,H:272,FPS:12,NEAR:26,cosy:0,ch:[],on:[]};
-for(const[id,name]of[['tvset','Television'],['tvwall','Wall television']]){const it={id,name,cat:'home',th:'earth',price:0,parts:{pscreen:2,mchip:1},make:LATER,...(id==='tvwall'?{wall:1}:{})};ITEMS.push(it);ITEM_BY[id]=it;const b=BROOMS.house.find(r=>r[0]==='living');if(b)b[2].push(id);}
+for(const[id,name]of[['tvset','Television'],['tvwall','Wall television']]){const it={id,name,cat:'home',th:'earth',price:3150,make:LATER,...(id==='tvwall'?{wall:1}:{})};ITEMS.push(it);ITEM_BY[id]=it;const b=BROOMS.house.find(r=>r[0]==='living');if(b)b[2].push(id);}
 RAD.tvset=.6;BACKED.add('tvset');
 {const PI=Math.PI,TAU=PI*2,W=TVC.W,H=TVC.H,INK='#17130f',CR='#efe6cf',LG='#cfc6b0',MG='#9b9280',DG='#5b5448',RED='#c8402e';
 /* ================= the cartoonist ================= */

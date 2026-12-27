@@ -4,7 +4,7 @@
    It asks the walls and things as he does (fpBlocked, fpGround): so it stays on its floor, off the stairs, and goes through open doors. Only while you're within VAC.NEAR.
    A companion who stands about gets on (VAC.ride; compStep, 12q5b) and gets off when you walk away. In a room with your diner open it takes the dirty plates off the pile. */
 var VAC={m:new Map(),NEAR:24,ride:null,run:170,rest:25};
-{const it={id:'robovac',name:'Robot vacuum',cat:'home',th:'earth',price:0,parts:{emotor:1,mchip:1},make:LATER};ITEMS.push(it);ITEM_BY[it.id]=it;const b=BROOMS.house.find(r=>r[0]==='living');if(b)b[2].push(it.id);
+{const it={id:'robovac',name:'Robot vacuum',cat:'home',th:'earth',price:2250,make:LATER};ITEMS.push(it);ITEM_BY[it.id]=it;const b=BROOMS.house.find(r=>r[0]==='living');if(b)b[2].push(it.id);
 RAD.robovac=.3;BACKED.add('robovac');HULL_NO.add('robovac');
 const PI=Math.PI,TAU=PI*2,isV=r=>r&&r.type==='robovac',HX=0,HZ=.02,OUT=.50,_w=new THREE.Vector3(),_d=new THREE.Vector3(),_m=new THREE.Vector3(),wrap=a=>((a+PI)%TAU+TAU)%TAU-PI,near=(n,v,g,o)=>{const k=1-v/9;if(k>.05)try{sample(n,{...o,g:g*k});}catch(e){}};
 /* is this spot of the dock's frame free floor? */

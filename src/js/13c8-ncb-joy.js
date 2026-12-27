@@ -32,12 +32,12 @@ NCB.photo=(lot,id,title)=>{if(!LF.get(lot))return;let im='';try{im=bprPhoto(lot)
 const topOf=lot=>{let l=0;for(const w of Object.values(state.walls))if(w.lot===lot&&!w.bp)l=Math.max(l,w.l||0);return l;};
 const stairsAt=(lot,l)=>Object.entries(state.items).filter(([,r])=>r.lot===lot&&(r.l||0)===l&&ITEM_BY[r.type]?.stairs);
 const plan=lot=>{const L=topOf(lot),up=k=>{const a=k.split('|');return a;};if(L<1)return{why:'Two storeys first'};if(L+1>=maxLv())return{why:`${maxLv()} storeys is the most`};const st=stairsAt(lot,L-1);if(!st.length)return{why:'No stairs to the top storey'};const W=Object.entries(state.walls).filter(([,w])=>w.lot===lot&&(w.l||0)===L&&!w.bp),F=Object.values(state.floors).filter(f=>f.lot===lot&&(f.l||0)===L&&!f.ceil&&!f.bp),I=Object.values(state.items).filter(r=>r.lot===lot&&(r.l||0)===L&&r.type!=='roof'&&!r.bp&&!ITEM_BY[r.type]?.stairs),S=st.map(e=>e[1]);
-  let v=0;for(const[k,w]of W){v+=priceOf('walls',w);if(state.doors[k])v+=DOOR_BY[state.doors[k].type]?.price||0;if(state.windows[k])v+=WIN_BY[state.windows[k].type]?.price||0;}for(const f of F)v+=priceOf('floors',f);for(const r of[...I,...S])v+=priceOf('items',r);return{L,W,F,I,S,v,wood:wallWood(W.map(e=>e[1]))};};
-ncbStoreyNeed=lot=>{const p=plan(lot);return p.why?{why:p.why}:{cr:p.v,wood:p.wood,l:p.L+2};};
-ncbStorey=lot=>{const p=plan(lot);if(p.why){toast(p.why);return false;}const need=p.wood?{wood:p.wood}:{};if(p.wood&&!have(need)){toast(`Needs ${p.wood} wood`);return false;}if(!crFree()&&state.credits<p.v){toast(`Not enough credits · this costs ₵${fmt(p.v)}`);return false;}
-  begin();changed();const L=p.L,c=o=>JSON.parse(JSON.stringify(o));if(!crFree())state.credits-=p.v;needPay(need);
+  let v=wallCost(W.map(e=>e[1]));for(const[k]of W){if(state.doors[k])v+=DOOR_BY[state.doors[k].type]?.price||0;if(state.windows[k])v+=WIN_BY[state.windows[k].type]?.price||0;}for(const f of F)v+=priceOf('floors',f);for(const r of[...I,...S])v+=priceOf('items',r);return{L,W,F,I,S,v};};
+ncbStoreyNeed=lot=>{const p=plan(lot);return p.why?{why:p.why}:{cr:p.v,l:p.L+2};};
+ncbStorey=lot=>{const p=plan(lot);if(p.why){toast(p.why);return false;}if(!crFree()&&state.credits<p.v){toast(`Not enough credits · this costs ₵${fmt(p.v)}`);return false;}
+  begin();changed();const L=p.L,c=o=>JSON.parse(JSON.stringify(o));if(!crFree())state.credits-=p.v;
   /* roofs go up a storey */for(const[k,r]of Object.entries(state.items))if(r.lot===lot&&r.type==='roof'&&(r.l||0)>L){delete state.items[k];const q=c(r);q.l=(r.l||0)+1;state.items[itemKeyFor(q)]=q;}
-  for(const[k,w]of p.W){const q=c(w);q.l=L+1;const nk=wk(lot,w.i,w.j,w.d||0,L+1);state.walls[nk]=q;if(state.doors[k])state.doors[nk]=c(state.doors[k]);if(state.windows[k])state.windows[nk]=c(state.windows[k]);}
+  for(const[k,w]of p.W){const q=wallMark(c(w));q.l=L+1;const nk=wk(lot,w.i,w.j,w.d||0,L+1);state.walls[nk]=q;if(state.doors[k])state.doors[nk]=c(state.doors[k]);if(state.windows[k])state.windows[nk]=c(state.windows[k]);}
   for(const f of p.F){const q=c(f);q.l=L+1;state.floors[fk(lot,f.i,f.j,L+1)]=q;}for(const r of p.I){const q=c(r);q.l=L+1;delete q.fid;state.items[itemKeyFor(q)]=q;}for(const r of p.S){const q=c(r);q.l=L;state.items[itemKeyFor(q)]=q;}
   rebuild();commit();ncbSfx('build');toast(`Storey ${L+2} is up`,true);return true;};
 /* ================= the Landmark ================= */
