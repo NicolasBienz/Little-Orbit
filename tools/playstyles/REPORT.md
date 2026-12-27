@@ -7,7 +7,7 @@ Every way of playing was played from an empty save by a stand-in, several approa
 | Wizard | 29,654 | - | 7,080 | about 20,000 | the first 20 minutes earn little; one foe (Snuffer) can take 5 minutes |
 | Explorer | 4,760 | 16,280 | 4,000 to 6,300 | 16,300 to 19,000 | the way to the hut (23 to 27 %, was 55 %) |
 | Roleplayer: detective / reporter / musician | 2,540 / 3,910 / - | 8,530 / 10,000 / 10,130 | 3,700 / 5,300 / - | about 15,000 / 16,500 / 14,000 (sums, INR.beg) | speech boxes (36 a case, were 72) |
-| Manager: restaurant / hotel / store / zoo / park | 4,025 / 336 / 372 / 597 / 971 | 18,246 / 896 / 1,351 / 1,692 / 2,516 | 4,229 / 3,958 / 2,934 / 5,663 / 4,650 | 16,007 / 16,404 / 17,039 / 18,390 / 20,128 | the first quarter of an hour (stone), washing up |
+| Manager: restaurant / hotel / store / zoo / park | 4,025 / 336 / 372 / 597 / 971 | 18,246 / 896 / 1,351 / 1,692 / 2,516 | 5,299 / 5,643 / 2,934 / 5,663 / 4,650 | 21,047 (2,000 to 3,000 of it for ingredients) / 17,983 / 17,039 (8,900 of it for goods) / 18,390 / 20,128 | minute 11 to 17 (stone, building), washing up |
 | Miner | (see miner.md) | 13,900 to 17,400 | | | same four ores until minute 37 to 52 |
 | Automator | 21,450 | 28,800 at 45 | | | the same cell of machines from rank 3 on |
 
