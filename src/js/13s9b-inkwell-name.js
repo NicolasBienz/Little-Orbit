@@ -1,16 +1,19 @@
 /* ---------- Inkwell: a name in this town (13s9b) ---------- the career through the planet kit (12zw): ten ranks shared by all roles, contracts that belong to the hat you wear, counters. INR.role() decides what's offered.
    Counters: solved, proven (all three proofs), front (pages printed), star3 (perfect pictures), kindp, truep, loudp, shows, tips, clean (a set without a wrong note), talked, gifts, friends */
 {const h=r=>()=>INR.role()===r,any=()=>!!INR.role(),n=(r,a,b)=>a+Math.floor(r()*(b-a+1)),K=(id,o)=>({id,...o}),f=m=>({...PW.fair('noir',m)});
+/* what a rank brings, for the hat you wear: a musician reads nothing of stake-outs */
+const GETS={all:{2:['The Magpie, over the roofs'],3:['A wall clock'],5:['A telephone'],7:['A brass plate'],9:['A leather sofa'],10:['Stars']},detective:{2:['Four suspects a case','Ransom cases'],3:['Pockets as clues','Stake-outs','Follow a suspect'],5:['Five suspects a case']},musician:{5:['A record of your own'],6:['The stage of the Reel Theatre']},cabbie:{2:['Sleepers','The scenic way'],3:['“Follow that car!”']}},
+ gets=r=>{const o=INR.role(),L=[...(GETS[o]?.[r]||[])];if(o==='reporter')L.push(CREATIVE?'':`A page up to ₵${fmt(Math.round(210*Math.pow(10,(r-1)/9)*1.45/10)*10)}`);if(o==='musician'){L.push(...Object.values(INRJ.SONGS).filter(q=>q.r===r).map(q=>q.n));const b=(PW.W.noir.ups.find(u=>u.id==='band')?.lv||[]).find(l=>l.r===r);if(b)L.push(b.t.split(' · ')[0]+' for your band');}if(o==='magician')L.push(...Object.values(INRM.TR).filter(q=>q.r===r).map(q=>q.n));if(r<9&&INR.CH?.some(c=>c.r===r))L.push('A page of the story');if(r===9)L.push('The end of the page');return[...L,...(GETS.all[r]||[])].filter(Boolean);};
 PW.def('noir',{job:'Nobody yet',name:'Inkwell',acc:'#f2efe6',dark:'#17171b',
- ranks:[{n:'Stranger'},{n:'A face',gets:['Four suspects a case','Ransom cases','The Magpie, over the roofs','A new tune, a new trick','A page of the story']},{n:'A name',gets:['Pockets as clues','Stake-outs','Follow a suspect','A new tune','Another trick']},{n:'A regular',gets:['Better tips','A new tune','A page of the story']},{n:'Known on Main Street',gets:['Five suspects a case','A record of your own','Another trick','A telephone']},{n:'Trusted',gets:['The Grand Etching’s stage','The last tune']},{n:'Talk of the town',gets:['The hardest trick','Brass for your band','A brass plate']},{n:'Front page name',gets:['One small colour']},{n:'Big name',gets:['The end of the page','A leather sofa']},{n:'Legend in ink',gets:['Stars']}],star:4000,
+ ranks:[{n:'Stranger'},...[['A face',2],['A name',3],['A regular',4],['Known on Main Street',5],['Trusted',6],['Talk of the town',7],['Front page name',8],['Big name',9],['Legend in ink',10]].map(([n,r])=>({n,get gets(){return gets(r);}}))],star:4000,
  board:{who:'Slim knows a guy',slots:4,take:3,tpl:[
   K('solve',{on:h('detective'),w:3,make:(r,k)=>{const c=n(r,1,2);return{t:c>1?`Close ${c} cases`:'Close a case',ic:'book',key:'solved',n:c,pay:f(3*c)};}}),
   K('prove',{on:h('detective'),r:2,w:2,make:()=>({t:'Prove a case in full',ic:'ok',key:'proven',n:1,pay:f(5)})}),
-  K('front',{on:h('reporter'),w:3,make:r=>{const c=n(r,1,3);return{t:c>1?`${c} front pages`:'A front page',ic:'paper',key:'front',n:c,pay:f(2.5*c)};}}),
-  K('star3',{on:h('reporter'),r:2,w:2,make:r=>{const c=n(r,1,2);return{t:c>1?`${c} three-star pictures`:'A three-star picture',ic:'star',key:'star3',n:c,pay:f(3*c)};}}),
-  K('truep',{on:h('reporter'),r:2,make:()=>({t:'Print a true headline',ic:'ok',key:'truep',n:1,pay:f(3.5)})}),K('kindp',{on:h('reporter'),make:()=>({t:'Print a kind headline',ic:'hand',key:'kindp',n:1,pay:f(3)})}),
-  K('shows',{on:h('musician'),w:3,make:r=>{const c=n(r,2,3);return{t:`Play ${c} numbers`,ic:'star',key:'shows',n:c,pay:f(2.2*c)};}}),
-  K('clean',{on:h('musician'),r:2,w:2,make:()=>({t:'A number with nine in ten notes right',ic:'ok',key:'clean',n:1,pay:f(4)})}),
+  K('front',{on:h('reporter'),w:3,make:r=>{const c=n(r,2,4);return{t:c>1?`${c} front pages`:'A front page',ic:'paper',key:'front',n:c,pay:f(.8*c)};}}),
+  K('star3',{on:h('reporter'),r:2,w:2,make:r=>{const c=n(r,2,3);return{t:c>1?`${c} three-star pictures`:'A three-star picture',ic:'star',key:'star3',n:c,pay:f(c)};}}),
+  K('truep',{on:h('reporter'),r:2,make:()=>({t:'Print a true headline',ic:'ok',key:'truep',n:1,pay:f(1.3)})}),K('kindp',{on:h('reporter'),make:()=>({t:'Print a kind headline',ic:'hand',key:'kindp',n:1,pay:f(1.1)})}),
+  K('shows',{on:h('musician'),w:3,make:r=>{const c=n(r,3,5);return{t:`Play ${c} numbers`,ic:'star',key:'shows',n:c,pay:f(.4*c)};}}),
+  K('clean',{on:h('musician'),r:2,w:2,make:()=>({t:'A number with nine in ten notes right',ic:'ok',key:'clean',n:1,pay:f(1)})}),
   K('talked',{on:any,make:r=>{const c=n(r,4,7);return{t:`Say hello to ${c} people`,ic:'hand',key:'talked',n:c,pay:f(3)};}}),K('gifts',{on:any,r:2,make:()=>({t:'Bring two people a present',ic:'crate',key:'gifts',n:2,pay:f(4)})})]},
  stats:[{t:'Cases closed',key:'solved'},{t:'Front pages',key:'front'},{t:'Numbers played',key:'shows'},{t:'Friends',key:'friends'}]});
 /* the four sides of your name, on a page of its own */
