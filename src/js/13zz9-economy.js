@@ -73,7 +73,7 @@ function wkTick(dt){const Q=profile.wkq;if(!Q||!Q.length)return;const q=Q[0],a=q
 /* ================= the shopkeepers buy and swap ================= shpFull ₵ of one good at the full price, then down to 30% over as much again; an hour brings it back */
 var SHW={tab:'buy',pick:null};
 /* the city's keepers sell at ten times what a thing is worth (the user, 26 Dec: they're only there in case no player sells it); what they pay hasn't changed */
-const SHP_X=10,SHP_MARG=1.2,SHP_LOW=.3,shpFull=k=>PLATES[k]?6000:Math.max(3*itemWorth(k),WPN.W[k]||GUN.L[k]||ARMORS[k]?4000:/^p|potion|vigor|adrenaline|bandage/.test(k)&&shpAt(k)===5?WKB[k]?4000:1500:12000);
+const SHP_X=10,SHP_MARG=1.2,SHP_LOW=.3,shpFull=k=>PLATES[k]?Math.max(1800,4*itemWorth(k))/* 6,000 until 27 Dec: a cook without a restaurant sold 40 plates of one cheap dish at the full price, ₵800 a minute from minute 15 */:Math.max(3*itemWorth(k),WPN.W[k]||GUN.L[k]||ARMORS[k]?4000:/^p|potion|vigor|adrenaline|bandage/.test(k)&&shpAt(k)===5?WKB[k]?4000:1500:12000);
 /* whose goods these are (index in MSHOPS) */
 function shpAt(k){if(MC_GOOD[k]||ORE_PC[k]||k==='gold'||k==='crystal'||k==='starmetal')return 3;if(FOOD_ING[fishAs(k)]||PLATES[k]||/^f_/.test(k)||k==='food'||k==='appleseed')return 1;if(VPOT[k]||typeof MPOT!=='undefined'&&(MPOT[k]||MING[k])||['potion','vigor','adrenaline','bandage','mzamber'].includes(k))return 5;
   if(WPN.W[k]||GUN.L[k]||ARMORS[k]||/^am_/.test(k)||/^dv/.test(k)||['axe','pickaxe','hammer','spear','hoe','chainsaw','grapple','jetpack','scanner'].includes(k))return 7;if(['wood','stone','sticks','pebbles','leaves','rope'].includes(k)||/^sea|^pearl$/.test(k))return 0;return FAC_GOODS[k]?4:-1;}
