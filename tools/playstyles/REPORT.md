@@ -11,4 +11,14 @@ Every way of playing was played from an empty save by a stand-in, several approa
 | Miner (contracts / none) | 4,780 / 4,450 | 15,280 / 10,520 | 3,777 to 5,763 / 1,526 | 14,081 to 18,233 / 8,168 | menus, the same ores; he meets a glowing vein about twice an hour |
 | Automator | 10,720 | far over 30,000 (19,950 at 45) | 7,420 | 20,980 | the same cell of machines (it can be copied now) |
 
+## Ideas, per way of playing (nothing of this is built; the user chooses)
+- **Killer**: a champion's rematch every day with a special rule; second levels for the War Zone skills; explorers he saves become recruits.
+- **Wizard**: longer story orders from rank 3; wishes of villagers when the board is empty; a magic shop label for a lot; second skill levels (7 points stay unused, as with the Killer).
+- **Explorer**: contracts on other planets; chains of contracts that tell one story; Pico carries him part of the way.
+- **Roleplayer**: cases of two minutes; a rival reporter; more emotes; a diary of who he has been; skills (Street performer, Smooth talker, Party host ...).
+- **Manager**: city tenants who ask for a certain shop; three new tasks for groups (all groups ask the same three); a cook who also washes up.
+- **Miner**: a shaft that is new every day at home; trophies of big finds for the wall.
+- **Automator**: one machine for home at each rank; breakdowns to mend; an order board on the telephone; belts to ride.
+- **Economy**: Pip's jobs a little less XP and more kinds (ten kinds come back 9 to 11 times an hour); Pip's orders only ask for what the player can have; Easygoing and Good eater become one skill.
+
 Details, what was not tested and every idea: the file of each way of playing.
