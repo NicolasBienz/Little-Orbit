@@ -23,7 +23,7 @@ for(const t in SHELF)FR_BOX[t]={n:t==='xvend'?'Vending machine':t==='shtable'?'D
 const boxOf=r=>r&&SHELF[r.type]&&frOf(r.fid)||null,cnt=F=>F?F.s.filter(Boolean).length:0;
 const shelfTip=r=>{const F=boxOf(r);return` · ${cnt(F)} of ${SHELF[r.type]}`;};
 /* right click on one: the two shop things anywhere, the others on a store's lot or while something is in them */
-BZV.aims.push(x=>{const t=x.rec.type;if(!SHELF[t]||!(BZ_SLOTS[t]||cnt(boxOf(x.rec))||state.lots[x.rec.lot]?.bz==='store')||here()!=='home'&&here()!=='nhome')return null;return{k:'shelf',name:ITEM_BY[t].name,sub:shelfTip(x.rec),tx:'Goods',do:()=>{const F=frMake(x.rec);while(F.s.length<SHELF[t])F.s.push(null);frOpen(x);}};});
+BZV.aims.push(x=>{const t=x.rec.type;if(!SHELF[t]||!(BZ_SLOTS[t]||cnt(boxOf(x.rec))||state.lots[x.rec.lot]?.bz==='store')||!bizHere())return null;return{k:'shelf',name:ITEM_BY[t].name,sub:shelfTip(x.rec),tx:'Goods',do:()=>{const F=frMake(x.rec);while(F.s.length<SHELF[t])F.s.push(null);frOpen(x);}};});
 {const f0=frGo;frGo=function(...a){const r=f0(...a);for(const V of BZV.B)V.sc=0;return r;};}
 /* ================= the goods on them ================= */
 /* a good that has no model of its own: its picture on a small stand */

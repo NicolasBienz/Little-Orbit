@@ -9,7 +9,9 @@ W.BGOOD='ftomato,fegg,fpotato,fmilk,fcorn,fhoney,fapple,iron,chairs,copper,toys,
 W.BHOUSE=(kind,o={})=>{try{delete (profile.bzn||{}).nhome;{const z=(W.BSIZE||{})[kind]||10;BCLEAR(o.w||z,o.h||z);}BFOOD();const P=(t,x,y,r=0,q={})=>PUT(t,x,y,r,q);
 if(kind==='store'){if(!o.open){BBOX(1,2,9,9);BDOOR(4,9,0);}P('shtill',2.3,7.2,1);for(const[t,x,y]of BSHV.slice(0,o.n||2))P(t,x,y);if(o.nice)for(const[t,x,y]of[['plhang',1.6,2.6],['clight',5,4],['clight',3,6]])ITEM_BY[t]&&P(t,x,y);}
 if(W['BH_'+kind])W['BH_'+kind](P,o);
-rebuild();commit();fp.p.copy(L_(o.x??-1,o.y??11,0).normalize());bzLabel('tst',kind);BRUN(3);return BSTAT(kind);}catch(e){return e.stack}};
+rebuild();commit();fp.p.copy(L_(o.x??-1,o.y??11,0).normalize());bzLabel('tst',kind);BRUN(3);if(o.sign!==0)BSIGN(kind);return BSTAT(kind);}catch(e){return e.stack}};
+/* the big sign it needs (13n5fc), at the best free place; o.sign:0 = without */
+W.BSIGN=kind=>{if(!BSG.by[kind])return'';const V=BZV.B.find(V=>V.kind===kind);for(let i=0;i<4000&&(V.job||BZV.dirty>0||!V.ready);i++)bzTick(.02);const g=V.sign&&!V.sign.ok&&BSGN.spot(kind,'tst',V.sign,[]);if(!g)return'no place';state.items[g[0]]=g[1];rebuild(['items']);commit();BRUN(1);for(let i=0;i<4000&&(V.job||BZV.dirty>0);i++)bzTick(.02);return JSON.stringify(g[1]);};
 /* goods on the shelves: kinds a shelf, n of each */
 W.BSTOCK=(kinds=3,n=40,L=BGOOD)=>{const G=L.filter(k=>shpBuys(k)&&(ITEM_WORTH[k]||itemWorth(k)));let i=0,c=0;for(const k in state.items){const r=state.items[k];if(!SHELF[r.type])continue;const F=frMake(r);while(F.s.length<SHELF[r.type])F.s.push(null);for(let j=0;j<kinds;j++){F.s[j]={k:G[i++%G.length],b:[[n,FOOD_LASTS]]};c++;}}for(const V of BZV.B)V.fT=null;return c+' of '+G.length+' '+G.map(k=>k+':'+itemWorth(k)).join(' ');};
 W.BRUN=(s,dt=.05,f)=>{const N=Math.round(s/dt);for(let i=0;i<N;i++){try{swingStep(dt);}catch(e){}bzTick(dt);f&&f(i*dt);}};
