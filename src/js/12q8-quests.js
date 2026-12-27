@@ -11,7 +11,7 @@ const _qHM=()=>{if(!state||here()!=='nhome')return['walls','a door','a roof','a 
 const _qKit=()=>!!state&&Object.values(state.items).some(r=>!r.bp&&r.type==='stove');/* the oven: no electricity, and most dishes of Food level 1 */
 const _qHouse=()=>4-_qHM().length;
 /* a business of his own (13n5f0, 13n5fb0): the labels on his lots, and the first one that hasn't got going */
-const _qBL=()=>state?Object.values(state.lots).filter(L=>L.rs||L.bz):[],_qBz=()=>typeof BZV!=='undefined'&&here()==='nhome'&&Object.values(state.lots).map(L=>L.bz).find(k=>k&&bzSave(k).tot.served<5)||'';
+const _qBL=()=>state?Object.values(state.lots).filter(L=>L.rs||L.bz):[],_qBz=()=>typeof BZV!=='undefined'&&here()==='nhome'&&Object.values(state.lots).map(L=>L.bz).find(k=>k&&bzSave(k).tot.served<1)||'';
 /* the planets that go with his professions and are still locked */const _qMine=()=>{const S=profile.styles||[],n=STORY_WORLDS.filter(w=>w.live&&!storyOpen(w.id)&&S.includes(WORLD_SKILL[w.id])).map(w=>w.name),p=PLAYSTYLES.filter(q=>S.includes(q.id)).map(q=>q.name);return n.length?`${p.join(', ')}: ${n.join(', ')}`:'';};
 /* the quests that are done in build mode are shown there too, without "B to build" */
 const Q_BUILD=new Set(['lot','biz','bzgo','house','farm','cook','dn1','dn2']);
@@ -31,7 +31,7 @@ var QUESTS=[
   {id:'lot',at:'nhome',on:()=>!!profile.newHome&&(_qr('pickaxe')>0||_qLot()>0),done:()=>_qLot()>0||!!profile.qHouse,t:'Lay out a lot for your house',s:'Break boulders: 10 stone a square · B to build, Structure → Lot',n:()=>[_qr('stone'),90]},
   /* the Manager's: a lot can carry a business right away, no house needed. Then what that business still needs (the restaurant has its own quests, 13n5f5) */
   {id:'biz',at:'nhome',on:()=>!CREATIVE&&!!profile.newHome&&!profile.qHouse&&_qLot()>0&&(profile.styles||[]).includes('manager'),done:()=>_qBL().length>0,t:'Open a business of your own',s:'B to build · click your lot: Restaurant, Store, Hotel, Zoo or Theme park'},
-  {id:'bzgo',at:'nhome',on:()=>!CREATIVE&&!!_qBz(),done:()=>!_qBz(),get t(){const k=_qBz();return k?`Get your ${BZV.K[k].n.toLowerCase()} going`:'Get your business going';},get s(){const k=_qBz(),V=k&&BZV.B.find(V=>V.kind===k);return V&&V.miss.length?'B to build · needs '+V.miss.slice(0,3).join(', '):V&&V.K.bare(V)?V.K.bareTxt.replace(/^./,c=>c.toUpperCase()):'Serve 5 customers · the marks show what to do';},n:()=>[Math.min(5,_qBz()?bzSave(_qBz()).tot.served:5),5]},
+  {id:'bzgo',at:'nhome',on:()=>!CREATIVE&&!!_qBz(),done:()=>!_qBz(),get t(){const k=_qBz();return k?`Get your ${BZV.K[k].n.toLowerCase()} going`:'Get your business going';},get s(){const k=_qBz(),V=k&&BZV.B.find(V=>V.kind===k);return V&&V.miss.length?'B to build · needs '+V.miss.slice(0,3).join(', '):V&&V.K.bare(V)?V.K.bareTxt.replace(/^./,c=>c.toUpperCase()):'Serve your first customer · the marks show what to do';},n:()=>[_qBz()?0:1,1]},
   {id:'house',at:'nhome',on:()=>!!profile.newHome&&_qLot()>_qBL().length/* a lot with a business on it is no house */,done:()=>!!profile.qHouse||_qHouse()>=4,t:'Build your first house',get s(){return'B to build · still needs '+_qHM().join(', ');},n:()=>[_qHouse(),4],end:()=>{profile.qHouse=1;}},
   {id:'farm',at:'nhome',on:()=>!!profile.newHome&&(!!profile.qHouse||_qr('stone')>0)&&profile.level<3,done:()=>_qFarm()||_qr('food')>5,t:'Start a farm',s:'B to build, House → Farm · it brings food and ₵ by itself'},
   /* a first dish: the skill, a place to cook, the dish itself; profile.qCook: he has cooked (12v8c) */
@@ -48,7 +48,7 @@ var QUESTS=[
 var QST={t:0,last:null,tick:{},sig:'',st:null};
 /* creative mode (04c) has only the quests that belong to the world you're standing on: there's no home to look for and nothing to earn */
 const qOn=q=>!(CREATIVE&&q.at!==here())&&q.on();
-function questOpen(){const h=here(),L=[];for(const q of QUESTS){let ok=false;try{ok=!profile.qOff?.[q.id]&&qOn(q)&&!q.done()&&(q.at!=='nhome'||h===q.at||homeLeft())&&!(q.id==='lv3'&&!homeLeft());}catch(e){}if(ok)L.push(q);}/* what the business he has just labelled still needs comes first: behind the farm and the skill point it was never seen */const up=q=>/^(dn[2-5]|bzgo)$/.test(q.id);return L.sort((a,b)=>(b.at===h)-(a.at===h)||up(b)-up(a)).slice(0,2);}
+function questOpen(){const h=here(),L=[];for(const q of QUESTS){let ok=false;try{ok=!profile.qOff?.[q.id]&&qOn(q)&&!q.done()&&(q.at!=='nhome'||h===q.at||homeLeft())&&!(q.id==='lv3'&&!homeLeft());}catch(e){}if(ok)L.push(q);}/* what the business he has just labelled still needs comes first: behind the farm and the skill point it was never seen */const up=q=>/^(dn[2-4]|bzgo|mg\d+)$/.test(q.id);return L.sort((a,b)=>(b.at===h)-(a.at===h)||up(b)-up(a)).slice(0,2);}
 function questTick(dt){QST.t-=dt;if(QST.t>0||!profile||!state)return;QST.t=.5;let el=$('quests');if(!el){el=document.createElement('section');el.id='quests';el.setAttribute('aria-label','Quests');document.body.appendChild(el);}
   const L=questOpen(),ids=L.map(q=>q.id),now=performance.now(),pts=CREATIVE?0:skillPoints();
   /* one that was open and is finished now: ticked for three seconds */

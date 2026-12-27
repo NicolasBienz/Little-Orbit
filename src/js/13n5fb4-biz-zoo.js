@@ -19,7 +19,7 @@ function*survey(W,Q){const miss=Q.miss,L=[],F=Q.F,id=Q.id;let shut=0;W.till=null
 const pens=V=>(V.sh||[]).filter(m=>!m.off),st=m=>{const S=bzSave('zoo'),P=S.pens=S.pens||{};return P[m.key]||(P[m.key]=[1,1]);},good=m=>{const[f,c]=st(m);return(f>.12?1:.35)*(c>.15?1:.5);};
 const A_=(L,g=1)=>{const K={};let a=0;for(const m of L.slice().sort((a,b)=>b.v-a.v)){const n=K[m.kind]=(K[m.kind]||0)+1;a+=m.v*(n>1?.33/(n-1):1)*(g?good(m):1);}return Math.min(8,a);};BZV.zooA=V=>A_(pens(V));BZV.zooA0=V=>A_(pens(V),0);BZV.EATS=[['ffish','fprawn'],GREEN,FRUIT];
 /* [visitors a minute, ₵ a ticket] */
-BZV.zooRate=(a,s,nice=0)=>{const q=(s-1)/4,r=(1.4+.42*a)*(.6+.5*q),p=(11+1.6*a)*(.8+.3*q+.15*nice);return[r,p*Math.min(1,BZV.most1('zoo')/Math.max(1,p*r))];};
+BZV.zooRate=(a,s,nice=0)=>{const q=(s-1)/4,r=(2.2+.6*a)*(.6+.5*q),p=(28+12*a)*(.8+.3*q+.15*nice);return[r,p*Math.min(1,BZV.most1('zoo')/Math.max(1,p*r))];};
 const now=V=>BZV.zooRate(BZV.zooA(V),bzStars(bzSave('zoo')),V.nice);
 function*guest(V,N){N.pat=rnd(55,85);const ok=yield*BZV.line(V,N);if(!ok){BZV.bye(V,N,0,.06);yield{wait:.8,pose:'cross'};return;}const wq=N.qt/N.pat;yield{wait:.8,pose:'pay',f:N.qs&&N.qs.f};const cam=Math.random()<.45;let h=0,n=0;const seen=new Set(),all=pens(V).length,want=Math.max(1,Math.ceil(all*rnd(.6,1)));
   while(n<want&&!V.bye){const L=pens(V).filter(m=>!seen.has(m.key));if(!L.length)break;L.sort((a,b)=>N.p.distanceTo(a.p)+(a.at||0)*4-N.p.distanceTo(b.p)-(b.at||0)*4);const m=L[Math.random()<.7?0:Math.random()*L.length|0];seen.add(m.key);const F=m.spots.filter(s=>!s.who),s=F.length?F[Math.random()*F.length|0]:m.spots[Math.random()*m.spots.length|0];s.who=N;N.sat=s;m.at=(m.at||0)+1;N.pen=m;N.item=0;yield{go:s};const g=good(m);n++;h+=g;

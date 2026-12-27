@@ -2,7 +2,7 @@
    A lot labelled Store (13n5fb0): a counter with a till, two shelves, goods on them that he put there out of his own bag. Customers come, look at the shelves, take what they can afford, stand in line and pay him (right click at the till) or a cashier; the goods are gone then. Nothing on the shelves = nobody comes.
    Shelves (SHELF): shshelf, shtable (13zx-shop-own), market and fruit stand, the vending machine (food and drinks; they pay at it). Right click = goods in and out, on any lot. The contents are kept like a fridge's (12v5: FR_BOX, profile.fridges[rec.fid]), so nothing is ever doubled or lost; food on a shelf gets older as in the bag. The goods stand on them as real models (goodsTick).
    What a customer has in his arms stays booked on the shelf until he pays (V.res[fid|good]): a reload in between loses nothing.
-   Price: BZV.price(k) = what it's worth (itemWorth, his specialization) + 40%, less the more of the same he sold in the last hours (down to +2%), and always a little under the cheapest shop anywhere, so buying in a shop and selling here never pays.
+   Price: BZV.price(k) = what it's worth (itemWorth, his specialization) twice, less the more of the same he sold in the last hours (down to +15%), and never more than 30% over the cheapest shop anywhere. Buying in a shop and selling here pays that little: how much goes over the counter is bounded by the customers and what they have on them (BZV.storeRate).
    What a customer spends (budget) follows shelves, kinds of goods and stars, not the goods: a dear thing is bought by few. Measured: tools/biz/balance.js, numbers in tools/economy/PLAN.md. */
 var SHELF={shshelf:12,shtable:8,mgstall:8,bgfruit:8,xvend:12},BZ_TILL={store:['shtill','mgdiner','kcounter','kcounter1','mghotel']};
 {
@@ -13,7 +13,7 @@ const CH={};let chT=0;const cheapest=k=>{if(performance.now()-chT>2e4){chT=perfo
   for(const q in PW.W)for(const b of PW.W[q].shop?.buy||[])if((b.k||b.res)===k&&typeof b.p==='number')m=Math.min(m,b.p/(b.n||1)*.9);return CH[k]=m;};
 const soldK=k=>PLATES[k]?'_plates':isCas(k)?'_cas'/* all cassettes are one good */:fishAs(k),full=k=>Math.max(1500,itemWorth(k)*6);
 const sold=(k,S)=>{const b=(S.sold||{})[soldK(k)];return b?Math.max(0,b[0]-full(k)*Math.max(0,Date.now()-b[1])/72e5):0;};
-BZV.price=(k,S=bzSave('store'))=>{const w=itemWorth(k)*SPZ.w(k),m=1.4-.38*cl(sold(k,S)/full(k));return Math.max(.01,Math.min(w*m,cheapest(k)*.97));};
+BZV.price=(k,S=bzSave('store'))=>{const w=itemWorth(k)*SPZ.w(k),m=2.4-.8*cl(sold(k,S)/full(k));return Math.max(.01,Math.min(w*m,cheapest(k)*1.3));};
 const sell=(k,n,S)=>{(S.sold=S.sold||{})[soldK(k)]=[sold(k,S)+itemWorth(k)*n,Date.now()];};
 BZV.sellK=sell;const pTxt=v=>'₵'+(v<10?String(Math.round(v*10)/10):fmt(Math.round(v)));BZV.pTxt=pTxt;
 /* ================= the shelves ================= */
@@ -50,7 +50,7 @@ const stock=V=>{const L=[];for(const s of V.sh||[]){if(s.off)continue;const F=bo
 const facts=V=>{if(V.fT&&V.t-V.fT[0]<1)return V.fT[1];const L=stock(V),sh=new Set(L.map(q=>q.s)).size,f={L,sh,kinds:new Set(L.map(q=>q.k)).size};V.fT=[V.t,f];return f;};
 /* how big and good it is, 0..1: shelves with goods, kinds of them */const size=f=>cl((f.sh-2)/9)*.6+cl((f.kinds-6)/24)*.4;
 /* [customers a minute, what one has on him]; f = {sh, kinds}. The goods are worth most of what comes in, so the limit is higher than the others' */
-BZV.storeRate=(f,st)=>{const q=(st-1)/4,z=size(f),B=(14+26*z)*(.6+.62*q),r=(1.7+2.1*z)*(.65+.5*q);return[r,B*Math.min(1,BZV.most1('store')/Math.max(1,B*r))];};
+BZV.storeRate=(f,st)=>{const q=(st-1)/4,z=size(f),B=(92+100*z)*(.6+.62*q),r=(2+2.2*z)*(.65+.5*q);return[r,B*Math.min(1,BZV.most1('store')/Math.max(1,B*r))];};
 const now=V=>BZV.storeRate(facts(V),bzStars(bzSave('store'))),purse=V=>now(V)[1],wish=V=>now(V)[0];
 /* he takes n of it in his arms */
 function pickUp(V,N,q,n){const r=state.items[q.s.key];if(!r||!r.fid)return 0;const key=r.fid+'|'+q.k;n=Math.min(n,q.n);V.res[key]=(V.res[key]||0)+n;N.cart.push({k:q.k,n,p:BZV.price(q.k),fid:r.fid,key});V.fT=null;gt=0;return n;}

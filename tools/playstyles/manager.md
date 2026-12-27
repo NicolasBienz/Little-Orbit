@@ -1,5 +1,30 @@
 # Manager, from an empty save (27 Dec 2026)
 
+## After the ladder, the group of the day and the new balance
+Bot `manager.js` (MGO('rest'|'hotel'|'store'|'zoo'|'park'), MTO(minute), MTAB()), a person's time with gathering, building, flights and films in it, all businesses from the same start (minute 0 = landed with ₵4,000). Money taken in from customers and goals, what was spent not taken off. One run each; two runs of the same differ by up to 25 % (restaurant 16,000 to 18,000, park 20,100 to 21,400).
+
+| min | Restaurant before | after | Hotel before | after | Store before | after* | Zoo before | after | Park before | after |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 5, 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 15 | 0 | 0 | 0 | 0 | 0 | 0 | 57 | 558 | 217 | 827 |
+| 20 | 758 | 336 | 112 | 732 | 148 | 501 | 237 | 2,813 | 456 | 2,527 |
+| 30 | 4,025 | 4,229 | 336 | 3,958 | 372 | 2,934 | 597 | 5,663 | 971 | 4,650 |
+| 45 | 9,319 | 9,426 | 644 | 11,010 | 873 | 9,246 | 1,152 | 10,246 | 1,838 | 12,203 |
+| 60 | 18,246 | 16,007 | 896 | 16,404 | 1,351 | 17,039 | 1,692 | 18,390 | 2,516 | 20,128 |
+
+\* A store buys what it sells: about ₵8,900 of the 17,039 went to the supplier; the other run 16,385.
+
+- Standing still beside four workers: new restaurant 88 a minute against 436 for one who plays along; known one (400 guests) 368 against 534. Before: 643 against 640.
+- Three businesses with staff on one planet, he does nothing: about 450 a minute together after ten minutes (limit of one then 324).
+- Goals reached in the hour: five or six of the fifteen (first guest, three at once, full house, a worker, a group, 4 stars); four to five groups an hour.
+
+What is new: 13n5fd0 (his own work, guests who go on, ladder), 13n5fd1 (group of the day), 13n5fd2 (supplier, which planet sells it).
+
+Still repetitive: ten to seventeen minutes of stone, building and flying before the first guest, nothing earned till then · serving, washing and clearing by hand till the second worker (over 100 plates washed in the hour) · every group is the same three tasks (put four up, hand something over, tidy), only things and people change · tickets and greetings at zoo and park · the store's crate each day.
+
+Not tested: a human player · the second business within the hour (no bot buys one) · a group while he is on another planet · on a real slow machine · multiplayer.
+
+## Before (how it was, and what came of it)
 Players' build. Everything below comes from bots; times are stretched to a person's (building clicks, walks, flights, menus added). Pip: real keys and mouse by a bot. Bolon: the shift bot (85 % skill, 35 s between shifts, its time × 1.15). City: the plan bot, streets walked with 12 s per job. Hotel, zoo, park: five-minute measurements of a finished place, not a whole hour. The first 4.4 minutes (beach, axe, rocket, landing) are the same for all and not counted: minute 0 = landed on New Home with ₵4,000. Bolon has 3 minutes of flight in it; the city and Pip start on arrival (add 3).
 
 ## Side by side
