@@ -24,6 +24,8 @@ function front(G,ent,kind){const F=G.F,id=G.id,hw=F.w*T/2,hh=F.h*T/2,lotBox=[-hw
   /* the edge where they come onto the lot */let i=P.findIndex(q=>Math.abs(q[0])<hw&&Math.abs(q[1])<hh);if(i<0)i=P.length-1;const p=P[i];R0.p=p;R0.u=Math.abs(p[0])/hw>Math.abs(p[1])/hh?[Math.sign(p[0]),0]:[0,Math.sign(p[1])];return R0;}
 /* what the eye goes to: its middle and near its top, on the lot's plane [x, z, y], and the way it looks */
 function lookAt(F,o,r,D){o.updateWorldMatrix(true,false);const l=r.l||0,p=o.getWorldPosition(new V3()),[x,z]=G_.xzl(F,p,l),y=p.dot(F.c)-(R-(F.s||0)),f=_a.set(0,0,1).applyQuaternion(o.getWorldQuaternion(_q)),n=[f.dot(F.ex),f.dot(F.ez)],q=Math.hypot(n[0],n[1])||1;n[0]/=q;n[1]/=q;const b=hangBox(r),h=[(b.y0+b.y1)/2,b.y1-(b.y1-b.y0)*.18];return{x,z,n,T:h.map(e=>[x+(D.wall?-n[0]*.45:0),z+(D.wall?-n[1]*.45:0),y+e])};}
+/* somebody standing on the ground in that direction: his eyes on the lot's plane */
+const eye=(F,x,z)=>{const pl=R-(F.s||0),k=(R+1.6)/Math.hypot(x,z,pl);return[x*k,z*k,pl*k-pl];};
 /* one sign: '' = good, else what's wrong */
 function why(G,FR,L,RO,o,r,dry){const F=G.F,id=G.id,D=ITEM_BY[r.type],l=r.l||0,E=o?lookAt(F,o,r,D):dry,x=E.x,z=E.z,hw=F.w*T/2,hh=F.h*T/2,u=FR.u,B=FR.box;
   if(new Set(roomTris(id,l)).has(rmTri(x/T+F.w/2,z/T+F.h/2)))return'inside';if(!u)return'';
@@ -32,7 +34,7 @@ function why(G,FR,L,RO,o,r,dry){const F=G.F,id=G.id,D=ITEM_BY[r.type],l=r.l||0,E
   if(own?!D.wall&&s<back:s<-deep/3)return own?'behind the building':'at the back of the lot';
   if(!own&&Math.min(deep-s,wide-Math.abs(c))>6)return'too far from the edge';
   /* from the street in front, then along both sides */const A=[],W=wide+4,S=deep+5;for(let i=-3;i<=3;i++)A.push([S,i/3*wide]);for(const e of[-1,1])for(let i=0;i<4;i++)A.push([Math.max(back,-deep)+(deep-Math.max(back,-deep))*(i+.5)/4,e*(wide+4)]);
-  let seen=0,roof=0;for(const[a,b]of A){const e=[u[0]*a+u[1]*b,u[1]*a+u[0]*b,1.6-(a*a+b*b)/(2*R)];const f=(e[0]-x)*E.n[0]+(e[1]-z)*E.n[1];if(D.wall&&f<.4)continue;let ok=0;for(const t of E.T){if(cut(L,e,t))continue;if(RO.length){const p=at(F,e[0],e[1],e[2]),q=at(F,t[0],t[1],t[2]);ray_.set(p,_b.copy(q).sub(p).normalize());ray_.far=p.distanceTo(q)-.25;if(ray_.intersectObjects(RO,true).some(h=>!h.object.userData.ink)){roof=1;continue;}}ok=1;break;}if(ok&&++seen>1)return'';}
+  let seen=0,roof=0;for(const[a,b]of A){const e=eye(F,u[0]*a+u[1]*b,u[1]*a+u[0]*b);const f=(e[0]-x)*E.n[0]+(e[1]-z)*E.n[1];if(D.wall&&f<.4)continue;let ok=0;for(const t of E.T){if(cut(L,e,t))continue;if(RO.length){const p=at(F,e[0],e[1],e[2]),q=at(F,t[0],t[1],t[2]);ray_.set(p,_b.copy(q).sub(p).normalize());ray_.far=p.distanceTo(q)-.25;if(ray_.intersectObjects(RO,true).some(h=>!h.object.userData.ink)){roof=1;continue;}}ok=1;break;}if(ok&&++seen>1)return'';}
   return roof?'hidden by the roof':'hidden by a wall';}
 const RANK=['hidden by a wall','hidden by the roof','too far from the edge','turned to the back','at the back of the lot','behind the building','inside'];
 const roofs=id=>{const O=[];for(const k in state.items){const r=state.items[k];if(r.lot===id&&!r.bp&&ITEM_BY[r.type]?.roof){const o=objs.items.get(k);if(o){o.updateWorldMatrix(true,true);O.push(o);}}}return O;};
