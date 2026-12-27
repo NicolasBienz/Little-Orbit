@@ -2,6 +2,8 @@
 
 You are the new engineer of a planet that fell asleep. You dig its ore, make parts on your own works and send them to the Great Clockwork.
 
+*(27 Dec: the overland belts, the Sell box and the market are gone, see notes/skills-factory.md "Mecharis".)*
+
 **Loop.** Extractor on a deposit → overland belt → intake on your plot → machines → Dispatch (orders, the Great Clockwork) or Sell box (credits) → better machines, another plot.
 
 **First ten minutes.** One goal at a time, each with a mark: extractor on the iron · walk the belt to your plot · a Smelter · wind the Mainspring motor · belt into the Dispatch · first delivery.
