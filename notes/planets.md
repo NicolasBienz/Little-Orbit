@@ -70,6 +70,8 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   r noise, g cracks, b id, a stones) with the mip level worked out by hand (`P3`), cheap and no shimmer. `mineShade`: coarse land on layer 2 that only casts shadows.
   Tests: /tmp/tests/mgo.js (MGO, MP, MFLY), mwalk.js + mw1-3.js (walk every passage), mleak.js (holes, sky painted magenta), mrim.js (seams round the mouths)
 - 13g9g the mine from the player's side: `cmpMap` draws the level's passages in place of renderMap while `MW.inT`; `cmpWhy(text)` just before a hurt() names what did it, so every new danger there needs one. A right click on a motherlode is dynamite, the pickaxe is left click.
+- The mine for the miner (27 Dec, tools/playstyles/miner.md): 13g9l ore he digs gives career points (bounded: `S.opb`) and the glowing vein of the next level's ore (`mgvDev()` starts one, `MGV`); 13g9m "Again" after a pour; the shop's "sell all but what contracts need" = `D.shop.keep` / `rest()` (12zw, filled in 13g9);
+  13g7c the camp's railway, one cart to ride furnace, lift, assay office (`MRY.go(0|1|2)`, points `MRY_P`; the track itself is `mnTrackOf` of 13g3, also used below ground). Whoever moves a building of the camp looks at `MRY_P`.
 - The mine, newest: 13g9j Boris the worm (`borDev('come'|'leap'|'feed'|'end')`), 13g9k cave-ins (`mnkDev()`). Mecharis' town: 13r8c wishes of the robots, 13r8d the town's thanks, 13r8e Penny's goods. The city: 13c9c traffic (`NCR.go()`). At home: 13zy-use-open doors and drawers, 13zy-use-small books, screens, clocks (tests tools/build/open.js, small.js).
 
 ## The Maze

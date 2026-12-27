@@ -448,6 +448,6 @@ function applyPaste(plan){begin();changed();{const N=clipNeed();matAdd('stone',-
   if(plan.paths.length){const L=plan.paths.map(({P,...s})=>({...s,p:pathPack(P)}));state.paths=[...(state.paths||[]),...L];for(const s of L)if(!s.e)pathWeeds(s);}
   rebuild();commit();renderTray();toast('Pasted'+(cl?` · cleared ${cl} natural thing${cl>1?'s':''}`:''),true);}
 function openSelPop(){const S=selContents(selArea);styPopHide();popSel={kind:'sel'};$('popT').textContent='Selection';$('popC').hidden=true;
-  $('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${S.lots.length} lot${S.lots.length===1?'':'s'} and ${S.items.length} outdoor thing${S.items.length===1?'':'s'}${S.paths.length?`, ${S.paths.length} path${S.paths.length===1?'':'s'}`:''}</p><button data-p="copy">Copy</button><button data-p="clearsel">Clear selection</button>`;
+  $('popB').innerHTML=`<p style="margin:0 0 4px;font-size:13px;color:var(--mut)">${S.cell?CELL.say(S):`${S.lots.length} lot${S.lots.length===1?'':'s'} and ${S.items.length} outdoor thing${S.items.length===1?'':'s'}`}${S.paths.length?`, ${S.paths.length} path${S.paths.length===1?'':'s'}`:''}</p><button data-p="copy">Copy</button><button data-p="clearsel">Clear selection</button>`;
   const p=$('pop');p.hidden=false;p.style.left='12px';p.style.top='74px';}
 

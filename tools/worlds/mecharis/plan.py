@@ -24,8 +24,8 @@ def orders():
     if not at(RIV,'talk',2.2):return
     wait(.5);talk('orders');wait(1);k=0
     while k<8:
-        k+=1;q=json.loads(ev("(()=>{const B=PW.S('mecharis').k.b,f=c=>({id:c.id,t:c.t,need:c.need||null,in:c.in||{},rate:c.rate||0,g:c.g,pay:c.pay,left:c.left});return JSON.stringify({got:B.got.map(f),off:B.off.map(f),bag:profile.res});})()"))
-        h=next((c for c in q['got'] if c['need'] and any(q['bag'].get(g,0)>0 and c['in'].get(g,0)<n for g,n in c['need'].items())),None)
+        k+=1;q=json.loads(ev("(()=>{const B=PW.S('mecharis').k.b,f=c=>({id:c.id,t:c.t,need:c.need||null,in:c.in||{},room:c.need?Object.fromEntries(Object.keys(c.need).map(k=>[k,mcrRoom(c,k)])):{},rate:c.rate||0,g:c.g,pay:c.pay,left:c.left});return JSON.stringify({got:B.got.map(f),off:B.off.map(f),bag:profile.res});})()"))
+        h=next((c for c in q['got'] if c['need'] and any(q['bag'].get(g,0)>0 and c['room'].get(g,0)>0 for g in c['need'])),None)
         if h:css(f"#pwPan [data-f=\"pw-in:{h['id']}\"]");note('hands in for '+h['t']);wait(1);continue
         c=next((c for c in q['off'] if (c['need'] and all(g in STORED for g in c['need'])) or (c['rate'] and c['g'] in MADE and ev(f"mcfRate('{c['g']}')")>=c['rate']*.9)),None) if len(q['got'])<3 else None
         if c:css(f"#pwPan [data-f=\"pw-take:{c['id']}\"]");note(f"takes {c['t']} {json.dumps(c['pay'])}");wait(1);continue
@@ -33,7 +33,7 @@ def orders():
     note(f"orders: has {[c['t'] for c in q['got']]}, could not take {[c['t'] for c in q['off']]}");css('#pwPan [data-f="pw-x"]');wait(.5)
 def due():
     """an order that can be handed in now"""
-    return ev("PW.S('mecharis').k.b.got.some(c=>c.need&&Object.keys(c.need).every(g=>(profile.res[g]||0)+(c.in&&c.in[g]||0)>=c.need[g]))")
+    return ev("PW.S('mecharis').k.b.got.some(c=>{if(!c.need)return false;const q=PW.prog('mecharis',c);return q[0]>=q[1];})")
 def clock():
     """what the Great Clockwork wants"""
     build(False);at("mcrHatches()[0].g.clone().normalize()",'hand it|give|what it wants',2.4);wait(2)
