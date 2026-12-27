@@ -1,0 +1,54 @@
+# Manager, from an empty save (27 Dec 2026)
+
+Players' build. Everything below comes from bots; times are stretched to a person's (building clicks, walks, flights, menus added). Pip: real keys and mouse by a bot. Bolon: the shift bot (85 % skill, 35 s between shifts, its time × 1.15). City: the plan bot, streets walked with 12 s per job. Hotel, zoo, park: five-minute measurements of a finished place, not a whole hour. The first 4.4 minutes (beach, axe, rocket, landing) are the same for all and not counted: minute 0 = landed on New Home with ₵4,000. Bolon has 3 minutes of flight in it; the city and Pip start on arrival (add 3).
+
+## Side by side
+
+Money earned (what was spent on the business not taken off) / level / what's new. City: earned = after the materials of contracts were paid. "About" = between two measured minutes.
+
+| min | Restaurant at home | Jobs on Bolon | District in the city | Pip |
+|---|---|---|---|---|
+| 5 | 0, breaking stone | 0, on the way, trial | about 700, two flats | 735, L3, rank 1 |
+| 10 | 0, furnished (min 10.4) | 626, L2, first job | 1,329, rank 2, landmark | 1,610, L5, rank 2 |
+| 15 | 0, buying ingredients; open at 17 | 1,191, L3, cook | 2,325, rank 3 | 2,610, L6 |
+| 30 | about 4,000, L4, fetching goods again | 4,819, L6, hotel | about 8,000, rank 4 | about 7,000, L9, rank 3 |
+| 45 | 11,408, L5 | 9,884, L7, rank 4 | about 12,500 | about 11,600, L11, rank 4 |
+| 60 | about 23,500, L6, 2 workers | 15,084, L8 | 17,649, L6 | about 17,700, L12, rank 5 |
+| 90 | not played | 28,620, L10 | about 30,600, L8 | not played |
+| rate at the end | 758 to 1,177 a minute | 450 to 600 | 300 to 400 | 300 to 450 |
+
+Own business at home, five minutes each, finished place (R 32 planet, rank 1):
+
+| what | things + walls | a minute | pays back |
+|---|---|---|---|
+| Restaurant, 8 seats, no walls | 669 | about 640, alone | 2 minutes, plus the ingredients' trip |
+| Restaurant, 4 workers, owner stands still | 669 + 20,600 | 643 | 33 min |
+| Store, 3 shelves / 10 shelves with cashier | 300 / 1,413 | 38 / 116 to 125 | about 10 min |
+| Hotel, 2 bare rooms / 4 good rooms | 2,000 / 4,378 | 17 / 58 | 2 h / 75 min |
+| Zoo, 1 / 2 / 4 habitats and a farm | 740 / 2,474 / 5,809 | 22 / 33 / 85 | 35 / 75 / 68 min |
+| Theme park, 1 / 2 / 4 rides | 2,640 / 6,640 / 9,551 | 57 / 106 / 79 | 46 / 63 / 120 min |
+
+A hotel or a park on the starter planet (R 20) had no guests at all with lots of 14 and 16 squares: too big for it. On R 32 they came.
+
+## Minute by minute, the best one (restaurant)
+0 to 10 pickaxe and stone (350 for a lot of 5 × 6) · 10.4 furnished for ₵669 · 10 to 17 to Bolon and the city for ingredients · 17 open, 605 a minute at once · 22 out of corn, guests leave, 1.8 stars · 34 second trip · 34 to 46 alone, 400 to 890 a minute · 46 cashier and cook, up to 1,177 · 58 ₵22,596 taken in.
+
+## Waits, walks, being lost
+- The game never said that a Manager can start a business before he has a house: goals were pickaxe, rocket level 3, skill point, house. (Now: "Open a business of your own".)
+- The ingredients of the dish he can cook are on two other planets. No screen says which before he flies.
+- Before he has unlocked it nothing said that Bolon is his planet. (Now on that goal.)
+- The first big lot is five minutes of the same boulder.
+
+## Too repetitive
+- Stone for a lot: 5 to 6 minutes of one action. Serving alone: 12 minutes in a row. Pip: ten jobs of 7 to 30 seconds, each done 9 to 11 times in the hour; only pies, pump, show, raising and honey broke it, 7 times in all. City from minute 23: plot, two flats, contract, again; only the contract is something new. Bolon is the best here: a new kind of shift about every 4 minutes up to minute 71.
+
+## Not tested
+The goals' path to its end (only to the house: walls, door and bed cost ₵370, about minute 5 of a person's time after 90 stone) · farming at home as a trade · a whole hour of store, hotel, zoo or park from nothing · the new big signs and big lots · how it feels by hand: nobody human played this.
+
+## Ideas (* = the best two)
+1. * **The first week.** The Manager's goals as a small ladder with his own business: 3 guests, a full room, a critic, the first worker, a second business. Cures: nobody tells him where to begin, and the hour of serving without a turn.
+2. * **A rush a day.** Once every in-game day a bus stops at one business (a wedding, a school class at the zoo, a football team at the hotel) and asks for something you have to prepare. Cures: standing still beside four workers earns as much as playing.
+3. **A supplier.** A phone call on the way: Bolon's market sends one crate a day for the price plus a delivery fee. Cures: the seven minutes' flight whenever corn runs out.
+4. **A crossed business.** Hotel guests eat at your restaurant, zoo visitors buy at your store: a second business is worth more than a bigger first one. Cures: the store, hotel and zoo are not worth building beside a restaurant.
+5. **Tenants with a trade.** In the city a tenant asks for a shop to work in; give him one and the street gets a new sort of visitor. Cures: the city's plot, two flats, contract round after minute 23.
+6. **Boulders with a seam.** Hitting the crack that shows gives 15 stone instead of 5. Cures: the stone.
