@@ -103,3 +103,9 @@ PW.mark('atlantis',()=>{if(!ATL.on||!ATX.made||!fp||!ATLF.ready||SEAC.on||fp.boa
   const F=ATLF,K=F.sp.map(q=>{const g=SEA_GET[q.id];return g&&g[0]!=='seashell'&&W.includes(g[0])?G[g[0]]:null;});if(K.some(Boolean))for(const C of F.cells.values())for(const c of C){const g=K[c.s];if(!g||c.cut)continue;const l=c.p.distanceTo(o);if(l<g.d){g.d=l;g.at.copy(c.p).addScaledVector(c.u,1);}}
   for(const k of W)if(G[k].d<1e8)L.push(G[k]);}
   return L.filter(m=>m.at.distanceTo(camera.position)>3.5);});}
+/* a portrait contract: the nearest animal of that kind (its shoal's middle while it's far off); a crate contract: the nearest crate that can be lifted. Looked for every second */
+{const Q={at:new THREE.Vector3(),edge:1},C={at:new THREE.Vector3(),ic:'crate',edge:1},L=[];let t0=0;
+PW.mark('atlantis',()=>{if(!ATL.on||!ATX.made||!fp||SEAC.on||fp.board||ATL.ride)return null;if(ATL.t>t0||ATL.t<t0-3){t0=ATL.t+1;L.length=0;const o=camera.position,A=PW.active('atlantis'),p=A.find(c=>c.tp==='port'),l=A.some(c=>c.tp==='lift');
+  if(p){const k=p.key.slice(2);let b=1e9;for(const S of FSH.sc)if(S.n&&S.kind===k){_axA.copy(S.on?_axB.set(S.P[0],S.P[1],S.P[2]):S.c);const d=_axA.distanceTo(o);if(d<b){b=d;Q.at.copy(_axA);}}if(b<1e8){Q.ic=p.ic;Q.t=atxNB(k)[0];L.push(Q);}}
+  if(l&&ATX_T.cr){let b=1e9;for(const c of ATX_T.cr)if(atxCrOn(c)&&!c.a){const d=c.p.distanceTo(o);if(d<b){b=d;C.at.copy(c.p).setLength(c.p.length()+1.2);}}if(b<1e8)L.push(C);}}
+  return L.filter(m=>m.at.distanceTo(camera.position)>3);});}
