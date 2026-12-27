@@ -11,6 +11,8 @@
 const KIND=['walls','floors','items','doors','windows'],IN=62,OUT=84,MS=3;
 NPL.PL=NPL.PL||{};NPL.live=new Map();const G=NPL.G=new THREE.Group();G.name='players';
 const plans=new Map(),GOODS=NPL.GOODS=new Set(['shshelf','shtable','mgstall','bgfruit','xvend']);/* what shows his goods: fid 'npl|player|number' (13cp3) */
+/* what hangs on their weapon racks and stands in their cabinets: [weapons, guns], always the same ones, as good as his level */const ARMS=new Set(['wpnrack','wpnstand','gunrack','gcabinet']);
+NPL.arms=(p,n)=>{const r=NPL.rnd(p,'arms'+n),take=(A,m)=>{const S=A.sort((a,b)=>itemWorth(a)-itemWorth(b)),L=S.slice(0,Math.max(6,Math.ceil(S.length*Math.min(1,.4+p.lv/40)))),o=[];while(o.length<m&&L.length)o.push(L.splice(Math.floor(r()*L.length),1)[0]);return o;};return[take(Object.keys(WPN.W).filter(k=>!GUN.L[k]&&(p.st==='armour')===/^sh[a-z]/.test(k)&&!/shuriken|gloves/.test(k)),5),take(Object.keys(GUN.L),10)];};
 /* ================= the kit the plans are written with ================= */
 NPL.kit=(p,lot,L)=>{const ox=Math.floor((L.w-p.w)/2),oy=L.h-p.h,R={walls:{},floors:{},items:{},doors:{},windows:{}},inn=new Set(),X=[],spots=[],F0={w:L.w,h:L.h};
  const q=v=>Math.round(v*1e4)/1e4,K={p,lot,R,inn,X,ox,oy,w:p.w,h:p.h,spots,roofs:[]};
@@ -27,7 +29,7 @@ NPL.kit=(p,lot,L)=>{const ox=Math.floor((L.w-p.w)/2),oy=L.h-p.h,R={walls:{},floo
  K.wins=(x0,x1,y,l,type,o)=>{for(let i=x0;i<x1;i++)K.win(i,y,0,l,type,o);};K.winsY=(y0,y1,x,l,type,o)=>{for(let j=y0;j<y1;j++)K.win(x,j,1,l,type,o);};
  K.roof=(x0,y0,x1,y1,l,shape,mat,o={})=>{const w=x1-x0,h=y1-y0,rot=o.rot??(w>=h?1:0),r={type:'roof',lot,l,gx:(x0+x1)/2+ox,gy:(y0+y1)/2+oy,rot,rw:rot%2?h:w,rd:rot%2?w:h,shape,mat};r.i=Math.min(L.w-1,Math.floor(r.gx));r.j=Math.min(L.h-1,Math.floor(r.gy));Object.assign(r,o);r.rot=rot;const u=roofDims(r);r.ht=u.ht;r.cv=u.cv;r.ov=u.ov;R.items[itemKeyFor(r)]=r;K.roofs.push([x0,y0,x1,y1,l]);return r;};
  /* a thing with its middle at x, y (tiles). rot 0 faces the street, 1 right, 2 back, 3 left. st its style, o the rest of the record */
- const rec=(type,x,y,rot,st,o={})=>{const{l=0,lk,...e}=o,r={type,lot,l,gx:q(x+ox),gy:q(y+oy),rot:rot||0,...e};if(GOODS.has(type))r.fid='npl|'+p.id+'|'+(K.sn=(K.sn||0)+1);r.i=cl(Math.floor(r.gx),0,L.w-1);r.j=cl(Math.floor(r.gy),0,L.h-1);if(ITEM_BY[type]?.sty&&(st||lk))r.lk={...(st?{s:st}:{}),...lk};return r;};
+ const rec=(type,x,y,rot,st,o={})=>{const{l=0,lk,...e}=o,r={type,lot,l,gx:q(x+ox),gy:q(y+oy),rot:rot||0,...e};if(ARMS.has(type)){const L=NPL.arms(p,K.an=(K.an||0)+1);if(type==='gunrack'||type==='gcabinet')r.npg=L[1];else{r.npw=1;r.wp={...L[0]};}}if(GOODS.has(type))r.fid='npl|'+p.id+'|'+(K.sn=(K.sn||0)+1);r.i=cl(Math.floor(r.gx),0,L.w-1);r.j=cl(Math.floor(r.gy),0,L.h-1);if(ITEM_BY[type]?.sty&&(st||lk))r.lk={...(st?{s:st}:{}),...lk};return r;};
  const add=r=>{const k=itemKeyFor(r);R.items[k]=r;r.npk=k;return r;};
  K.put=(type,x,y,rot,st,o)=>{return add(rec(type,x,y,rot,st,o));};
  /* with its back against the wall of a room [x0, y0, x1, y1]: side n (faces the street), w (faces right), s, e; t = where along that wall (tiles from its left or back end), gap = metres from the wall */

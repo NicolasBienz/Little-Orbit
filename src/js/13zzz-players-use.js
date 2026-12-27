@@ -1,0 +1,48 @@
+/* ---------- the other players' places: what a right click does there, and their shop window (13zzz: after everything that also answers a right click) ----------
+   NPL.act(q) = [title, what a click does, f] for the thing you look at on one of their lots (q {k key, o object, r record, p player}), or null: then the game's own answer counts (doors, windows, seats, taps, lamps, a pebble in the well...).
+   What would give you something of theirs for nothing (ripe crops, eggs, their fridge, crates, stoves, cauldrons, machines, first-aid kits) doesn't answer there: the finders of those (labCropAt, ripeAt, ...) leave their lots out.
+   The window is the shops' own (13c mshop*), with MSH.si = 'npl' and NPL.shop = the player: Buy (or Menu), Sell. Goods, stock, prices: 13cp3; meals, beds, tickets, rides: 13cp4. */
+{
+const lotP=r=>r&&r.lot&&typeof state==='object'&&state&&state.lots&&state.lots[r.lot]?.npc?NPL.at(r.lot):null;NPL.of=lotP;
+/* ================= theirs stays theirs ================= */
+{const no=x=>x&&lotP(state.items[typeof x==='string'?x:x.key])?null:x,l0=labCropAt;labCropAt=function(){return no(l0());};
+ for(const[get,set]of[[()=>cauldNear,f=>cauldNear=f],[()=>swissNear,f=>swissNear=f],[()=>drillBoxNear,f=>drillBoxNear=f],[()=>facNear,f=>facNear=f]]){const f0=get();set(function(...a){return no(f0.apply(this,a));});}
+ const r0=ripeAt;ripeAt=function(...a){const x=r0.apply(this,a);const k=x&&(typeof x==='string'?x:x.key||x.k);return k&&lotP(state.items[k])?null:x;};
+ const n0=needThing;needThing=function(...a){const T=n0.apply(this,a);if(!T||!lotP(T.it))return T;const k=T.it.type;return k==='bed'||k==='pod'||NPL.at(T.it.lot).k==='shop'?null:T;};
+ const c0=typeof cptOpen==='function'&&cptOpen;if(c0)cptOpen=function(k,...a){if(lotP(state.items[k]))return;return c0(k,...a);};}
+/* ================= what is looked at ================= */
+const hit=()=>{if(!storeHere()||!NPL.live.size||!fp||fp.inRocket||fp.hs||fp.board||fp.swim||flight||dlg||CIN.on||mousePanel()||VIT.down||NEED.trip||RID||BOL.ride)return null;const f0=ray.far;ray.far=LOTCAM.on?9:6;try{aimCenter();const o=pickObj([groups.walls,groups.items],3.5);if(!o||o.userData.kind==='walls'||o.userData.kind==='doors'||o.userData.kind==='windows')return null;const k=o.userData.key,r=state.items[k],p=lotP(r);return p?{k,o,r,p}:null;}finally{ray.far=f0;}};
+const TILL=new Set(['shtill','mgdiner','bgtill','bgticket','mghotel','bgmenu','bgbell']),nameT=r=>{const d=ITEM_BY[r.type],S=r.lk&&d.sty?.by[r.lk.s];return(S||d).name;},cr=n=>'₵'+fmt(n);
+NPL.act=q=>{const{r,p}=q,t=r.type,G=NPL.GOODS.has(t),till=TILL.has(t),open=s=>[p.sh,s,()=>NPL.open(p)];
+ if(r.npb)return[nameT(r),`Rent for a night · ${cr(NPL.night(p))}`,()=>NPL.bed(p,q.o,q.k)];
+ if(p.k==='shop'){if(G||till)return open('Shop');const g=NPL.goods(p).find(g=>g.t&&g.k===t);return g?[nameT(r),NPL.left(p,g)?`Shop · ${cr(NPL.cost(p,g))}`:'Shop · sold out',()=>NPL.open(p,t)]:null;}
+ if(p.k==='restaurant')return G||till||t==='table'||t==='kcounter'&&!fp.sit?open('Menu'):null;
+ if(p.k==='zoo'){if(till||G)return open('Shop');if(NPL.beast(t))return NPL.has(p)?[nameT(r),`Feed · ${cr(NPL.feedP(p,t))}`,()=>NPL.feed(p,q)]:[p.sh,`Ticket · ${cr(NPL.ticket(p))}`,()=>NPL.enter(p)];return null;}
+ if(p.k==='park'&&NPL.rides[t])return[nameT(r),`Ride · ${cr(NPL.ride(p,t))}`,()=>NPL.board(p,q)];
+ return till||t==='shshelf'||t==='shtable'?open('Shop'):null;};
+let meal=0;/* on a seat the first right click is for the menu, once he has eaten it gets him up again */
+const now=()=>{if(fp&&fp.sit&&!(fp.sit.key&&lotP(state.items[fp.sit.key])?.k==='restaurant'&&!meal))return null;if(fp&&!fp.sit)meal=0;const w=NPL.who&&NPL.who();if(w&&!(fp&&fp.sit))return w;const q=hit();if(q){const a=NPL.act(q);if(a)return a;}
+ /* sitting at the table, he may look anywhere */if(fp&&fp.sit&&fp.sit.key&&!VIT.use&&!NPL.eating()){const p=lotP(state.items[fp.sit.key]);if(p&&p.k==='restaurant')return[p.sh,'Menu',()=>NPL.open(p)];}return null;};
+{const e0=NPL.eat;NPL.eat=(p,g)=>{e0(p,g);if(NPL.eating())meal=1;};}
+{const f0=fpInteract;fpInteract=function(how){if(how!=='click'&&storeHere()){const a=now();if(a){a[2]();bpTipT=0;return;}if(fp&&NPL.eating())return;}return f0.apply(this,arguments);};
+ const u0=updateBpTip0;let was='';updateBpTip0=function(el){const a=storeHere()&&!mousePanel()?now():null;if(!a){was='';return u0(el);}const h=`<b>${esc(a[0])}</b>${a[3]||''}<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${esc(a[1])}</span></div>`;if(was!==h||!el.querySelector('kbd.rc')){el.innerHTML=h;was=h;}el.classList.add('on');el.classList.remove('dnaT','frT');};}
+/* ================= the window ================= */
+MSHOPS.npl={n:'',i:'',c:'#fff',greet:'',res:[],items:[]};let tab='buy',mark=null,sig='';
+NPL.open=(p,t)=>{NPL.shop=p;tab='buy';mark=t||null;const S=MSHOPS.npl;S.n=p.sh;S.c=p.c;S.who=p.nm;S.greet=NPL.line?NPL.line(p,p.k):'';mshopOpen('npl');if(t)$('mshL').querySelector('.mark')?.scrollIntoView({block:'center'});if(NPL.said)NPL.said(p,'hi');};
+const g0=mshopResPrice;mshopResPrice=function(k){return MSH.si==='npl'&&NPL.shop?NPL.price(NPL.shop,k):g0(k);};
+const ic=k=>`<span class="mshI">${ICON[k]||''}</span>`,has=k=>Math.floor(profile.res[k]||0),pr=v=>'₵'+(v<10?String(Math.round(v*100)/100):fmt(Math.round(v)));
+const draw=()=>{const p=NPL.shop,el=mshopEl(),L=$('mshL'),w=crFree()?1e15:state.credits||0,on=NPL.on(p);el.classList.remove('penny');const pb=$('pnyBox');if(pb)pb.innerHTML='';const T0=el.querySelector('.mshT');if(T0)T0.hidden=true;const nt=el.querySelector('.mshNote');if(nt)nt.hidden=true;
+ $('mshT').innerHTML=`<b style="color:${p.c}">${esc(p.sh)}</b>`;$('mshW').textContent=crFree()?'':`You have ₵${fmt(state.credits||0)}`;$('mshW').style.visibility='';$('mshG').innerHTML=`<b>${esc(p.nm)}</b> · Level ${p.lv} · ${on?'Online':'Offline'}${MSHOPS.npl.greet&&on?`<br>“${esc(MSHOPS.npl.greet)}”`:''}`;
+ let T=$('nplT');if(!T){T=document.createElement('div');T.id='nplT';T.className='mshT';T.setAttribute('role','tablist');L.before(T);T.addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;draw();el.querySelector('.mshBox').scrollTop=0;}});
+  L.addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b||b.disabled||MSH.si!=='npl')return;const P=NPL.shop,[a,k,n]=b.dataset.n.split(':'),g=NPL.goods(P).find(g=>g.k===k&&(g.t?'i':g.e?'e':'r')===a);if(a==='s')NPL.sell(P,k,+n||1e9);else if(a==='tk')NPL.enter(P);else if(g&&a==='e')return NPL.eat(P,g);else if(g)NPL.buy(P,g,+n);if(!$('mshop').hidden)draw();});}
+ T.hidden=CREATIVE;T.innerHTML=[['buy',p.k==='restaurant'?'Menu':'Buy'],['sell','Sell']].map(([k,n])=>`<button role="tab" data-t="${k}" aria-selected="${k===tab}">${n}</button>`).join('');
+ if(tab==='sell'&&!CREATIVE){const A=NPL.wants(p);L.innerHTML=A.length?A.map(q=>{const h=has(q.k),m=Math.min(h,q.n),v=n=>Math.floor(q.p*n+1e-6);return`<div class="mshR s">${ic(q.k)}<b>${esc(nameOf(q.k))}</b><small>${fmt(h)} in your bag · ${q.n?`buys ${fmt(q.n)} more today`:'has enough for today'}</small><em>${pr(q.p)}</em><button data-n="s:${q.k}:1" ${m<1||v(1)<1?'disabled':''}>1</button><button data-n="s:${q.k}:10" ${m<10||v(10)<1?'disabled':''}>10</button><button data-n="s:${q.k}:0" class="go" ${v(m)<1?'disabled':''}>All · ₵${fmt(v(m))}</button></div>`;}).join(''):`<p>${esc(p.nm)} is offline.</p>`;return;}
+ const G=NPL.goods(p),rows=[];if(p.k==='zoo')rows.push(`<div class="mshR"><span class="mshI">${PW.ic('ok')}</span><b>Ticket</b><small>${NPL.has(p)?'You have one for today':'Feed the animals, all day'}</small><em>${cr(NPL.ticket(p))}</em><button data-n="tk:0:0" ${NPL.has(p)||w<NPL.ticket(p)?'disabled':''}>Buy</button></div>`);
+ if(p.k==='hotel')rows.push(`<div class="mshR"><span class="mshI">${ICON.bed||PW.ic('ok')}</span><b>A night</b><small>In any bed</small><em>${cr(NPL.night(p))}</em></div>`);if(p.k==='park')for(const t in NPL.rides)rows.push(`<div class="mshR"><span class="mshI">${ITEM_BY[t].icon?`<img src="${ITEM_BY[t].icon}" alt="">`:PW.ic('ok')}</span><b>${esc(ITEM_BY[t].name)}</b><small>A ride</small><em>${cr(NPL.ride(p,t))}</em></div>`);
+ for(const g of G){const c=NPL.cost(p,g),n=NPL.left(p,g),d=g.t&&ITEM_BY[g.k],pl=g.e&&PLATES[g.k],a=g.t?'i':g.e?'e':'r';rows.push(`<div class="mshR${g.t&&g.k===mark?' mark':''}${n?'':' out'}">${d?`<span class="mshI">${d.icon?`<img src="${d.icon}" alt="">`:''}</span>`:ic(g.k)}<b>${esc(d?d.name:nameOf(g.k))}</b><small>${n?`${n} left`:'Sold out'}${d?` · ${state.storage[g.k]||0} in storage`:pl?` · ${esc(buffStat(pl.buff)[0]||'')}`:` · ${fmt(has(g.k))} in your bag`}</small><em>${cr(c)}</em><button data-n="${a}:${g.k}:1" ${n<1||w<c?'disabled':''}>${pl?'Eat here':'Buy'}</button>${pl||d?'':`<button data-n="r:${g.k}:10" ${n<10||w<c*10?'disabled':''}>×10</button>${g.n>=100?`<button data-n="r:${g.k}:100" ${n<100||w<c*100?'disabled':''}>×100</button>`:''}`}</div>`);}
+ L.innerHTML=(G.length?`<p class="nplN">New stock in ${NPL.next(p)} min</p>`:'')+(rows.join('')||'<p>Sold out</p>');sig=NPL.win(p,NPL.DEL)+'|'+on;};
+const r0=mshopRender;mshopRender=function(){if(MSH.si==='npl'&&NPL.shop)return draw();const T=$('nplT');if(T)T.hidden=true;return r0.apply(this,arguments);};
+setInterval(()=>{const el=$('mshop');if(!el||el.hidden||MSH.si!=='npl'||!NPL.shop)return;const s=NPL.win(NPL.shop,NPL.DEL)+'|'+NPL.on(NPL.shop);if(s!==sig)draw();else{const n=el.querySelector('.nplN');if(n)n.textContent=`New stock in ${NPL.next(NPL.shop)} min`;}},4000);
+/* what you have of theirs isn't sold on at a profit (13cp3) */
+{const p0=BZV.price;BZV.price=(k,...a)=>{const v=p0(k,...a);return NPL.mine(k)>0?Math.min(v,itemWorth(k)*SPZ.w(k)*1.05):v;};}
+}

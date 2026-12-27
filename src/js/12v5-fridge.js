@@ -87,7 +87,7 @@ var FR_BOX={fridge:{n:'Fridge',ok:k=>foodAll(k),pw:1,full:'The fridge is full ·
  fcrate:{n:'Crate',ok:k=>k==='food'||!!FOOD_ING[k],keep:'Ingredients in here never go bad',full:'The crate is full · it holds 12 kinds of ingredients',mine:'Your ingredients',none:'No ingredients in your bag.',back:'The ingredients from the crate are in your bag'},
  fpallet:{n:'Sacks',ok:k=>isSeed(k),keep:'Seeds in here never go bad',full:'The sacks are full · they hold 12 kinds of seeds',mine:'Your seeds',none:'No seeds in your bag.',back:'The seeds from the sacks are in your bag'}};
 const frBox=F=>FR_BOX[F&&F.t]||FR_BOX.fridge,seedShort=k=>{const s=seedOf(k);return s?SEED_T[s.type][0]+' seed':'Seed';};
-const frOf=fid=>fid&&profile.fridges&&profile.fridges[fid]||null;
+const frOf=fid=>fid&&typeof NPL==='object'&&NPL.box&&fid.startsWith('npl|')?NPL.box(fid)/* another player's shelf (13cp3) */:fid&&profile.fridges&&profile.fridges[fid]||null;
 function frMake(rec){if(!rec.fid||!frOf(rec.fid)){if(!rec.fid){rec.fid='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);save();}(profile.fridges||(profile.fridges={}))[rec.fid]={w:here(),t:rec.type,at:Date.now(),on:FR_BOX[rec.type].age?0:!FR_BOX[rec.type].pw||powerAt(rec).on?1:0,s:Array(FR_BOX[rec.type].sl||FR_N).fill(null)};saveProfile();}return frOf(rec.fid);}
 /* a fridge's clocks up to now; what went off is gone */
 function frAge(F,now){const el=Math.max(0,now-F.at);F.at=now;if(F.on||!el)return 0;let went=0;for(let i=0;i<FR_N;i++){const q=F.s[i];if(!q||!foodOld(q.k))continue;for(const b of q.b)b[1]-=el;let n=0;while(q.b.length&&q.b[0][1]<=0)n+=q.b.shift()[0];if(!n)continue;went=1;spoilNote(q.k,n);if(!q.b.length)F.s[i]=null;}return went;}

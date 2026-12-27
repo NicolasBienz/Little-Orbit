@@ -14,7 +14,7 @@ const CH={};let chT=0;const cheapest=k=>{if(performance.now()-chT>2e4){chT=perfo
 const soldK=k=>PLATES[k]?'_plates':isCas(k)?'_cas'/* all cassettes are one good */:fishAs(k),full=k=>Math.max(1500,itemWorth(k)*6);
 const sold=(k,S)=>{const b=(S.sold||{})[soldK(k)];return b?Math.max(0,b[0]-full(k)*Math.max(0,Date.now()-b[1])/72e5):0;};
 BZV.price=(k,S=bzSave('store'))=>{const w=itemWorth(k)*SPZ.w(k),m=2.4-.8*cl(sold(k,S)/full(k));return Math.max(.01,Math.min(w*m,cheapest(k)*1.3));};
-const sell=(k,n,S)=>{(S.sold=S.sold||{})[soldK(k)]=[sold(k,S)+itemWorth(k)*n,Date.now()];};
+const sell=(k,n,S)=>{if(typeof NPL==='object'&&NPL.sold)NPL.sold(k,n)/* bought from another player (13cp3) */;(S.sold=S.sold||{})[soldK(k)]=[sold(k,S)+itemWorth(k)*n,Date.now()];};
 BZV.sellK=sell;const pTxt=v=>'₵'+(v<10?String(Math.round(v*10)/10):fmt(Math.round(v)));BZV.pTxt=pTxt;
 /* ================= the shelves ================= */
 const okK=k=>k!=='food'&&!HOT_TOOLS.has(k)&&(shpBuys(k)||isCas(k))&&itemWorth(k)>=.5;

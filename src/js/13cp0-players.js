@@ -39,7 +39,7 @@ NPL.on=(p,t=Date.now())=>{const H=36e5,D=24*H;for(const d of[0,-1]){const day=Ma
 NPL.win=(p,min)=>Math.floor((Date.now()/6e4+NPL.rnd(p,'win')()*min)/min);
 /* one of k with this player, ₵ (0: nobody can say what it is worth) */
 NPL.price=(p,k)=>{const w=itemWorth(k);if(!(w>0))return 0;const day=Math.floor(Date.now()/864e5),r=NPL.rnd(p,k+day)()*.12-.06;/* a little up and down from day to day */
- const G=MCF_GOODS[k];return Math.max(1,Math.ceil(Math.max(w*(p.m+r),w*1.08,ecoTop(k)*1.02,G&&G.tier?G.w*2.4:0)));};
+ const G=MCF_GOODS[k];return Math.max(1,Math.ceil(Math.max(w*(p.m+r),w*1.08,ecoTop(k)*1.02,G&&G.tier?G.w*2.44:0)));};
 /* ================= the lots ================= */
 const mine=(st,id,L)=>L.owner==='you'||L.ncb||L.com;
 NPL.lotOf=(id,st=state)=>{const l=st&&st.npl&&st.npl[id];return l&&st.lots[l]&&st.lots[l].npc===id?l:null;};
