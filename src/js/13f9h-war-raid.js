@@ -1,5 +1,5 @@
 /* ---------- the night raid (13f9h) ---------- what the War Zone is between the Champion's Ring and the Coop (the hour in which he earns ranks 5 to 7): out of the dark they come for three of your places at once; you choose which one you save, the other two look after themselves.
-   WF.raid = {L:[{i place, k kind, z prize}], t seconds left to choose}: three signs with what is at stake (wzRaidMarks); the first one you reach is your choice. The next raid comes RD_GAP seconds after the last one, at places where it's night now.
+   WF.raid = {L:[{i place, k kind, z prize}], t seconds left to choose}: three signs with what is at stake (wzRaidMarks); the first one you reach is your choice. The next raid comes RD_GAP seconds after the last one, at places where it's night now; if the front lies in daylight for long (all seven places are on one side of the planet), by day (rdN = its name).
    Kinds (RK): fire = heaps of supplies burn, squirt them out before they're ash, runners with torches light them again · thief = they carry your sacks off into the dark; soak one and he drops it · horn = somebody out there blows for more soldiers: follow the sound, he moves twice.
    They run as WF.m like every place (13f4: K.tick, hud, marks, end) but end here, in finish(): stars 0 to 3 = what's left. Losing costs nothing but the prize. Prizes (PRZ): a helmet for your recruits, a part for your next gun, ammunition, double pay.
    window.wzRaidDev(kind) starts one at the nearest place that's yours (tests). */
@@ -22,10 +22,11 @@ const PRZ={hat:{ok:()=>typeof wzHatGift==='function'&&!!wzHatGift(1),n:()=>wzHat
  ammo:{ok:()=>typeof GUN==='object'&&Object.keys(GUN.L).some(k=>(profile.res[k]||0)>0),n:()=>'Ammunition',give(){const g=GUN.L[pick(Object.keys(GUN.L).filter(k=>(profile.res[k]||0)>0))];PW.give({res:{[GUN.AMMO[g.ammo][0]]:g.mag*4}},'sparta');}},
  iron:{ok:()=>true,n:()=>'20 iron',give:()=>PW.give({res:{iron:20}},'sparta')},cash:{ok:()=>true,n:()=>'Double pay',give(){}}};
 /* ================= the end of one ================= */
+let RDN='Night raid';const rdN=()=>RDN;window.wzRaidN=rdN;
 const finish=(P,M,stars)=>{if(M.done)return;M.done=1;wzStop(stars>0);wipe(M);const f=wzF();f.nr=rnd(...RD_GAP);const c=M.c||{z:{k:'cash'}},Z=PRZ[c.z.k],p=PW.fair('sparta',3),k=stars/3*(c.z.k==='cash'?2:1),cr=Math.round(p.cr*.8*k/10)*10,pts=Math.round(PW.fair('sparta',5).pts*1.2*(.4+.2*stars));PW.count('sparta','raids');
-  if(!stars){PW.card({t:'Night raid',n:P.n,sub:M.K.lost,ic:IC[M.K.id]});return;}
+  if(!stars){PW.card({t:rdN(),n:P.n,sub:M.K.lost,ic:IC[M.K.id]});return;}
   const pz=stars>1&&c.z.k!=='cash'?Z.n(c.z):null;PW.give({cr,pts},'sparta',P3(P.d,1.8));if(pz)Z.give(c.z);PW.count('sparta','rd_'+M.K.id);PW.found('sparta','rd_'+M.K.id);if(stars>2&&PW.count('sparta','rd3')>=3)PW.found('sparta','rd_3');heal(20);WZG.tank=wzMax();snd(null,'bol-cheer',.5);for(const E of SP.list)if(E.ally&&!E.dead&&wzDist(E.p,P.d)<P.r+6)wzGo(E,'cheer',2.6);
-  PW.card({t:'Night raid',n:P.n,stars,gets:CREATIVE?[]:['₵'+fmt(cr),'+'+pts,...(pz?[pz]:[])],ic:IC[M.K.id],big:stars>2});};
+  PW.card({t:rdN(),n:P.n,stars,gets:CREATIVE?[]:['₵'+fmt(cr),'+'+pts,...(pz?[pz]:[])],ic:IC[M.K.id],big:stars>2});};
 const wipe=M=>{for(const q of M.own||[])if(!q.gone)wzRemove(q);for(const Q of M.Q||[])if(!Q.done){const L=Q.m.filter(E=>!E.dead&&!E.gone);if(L.length){wzRout(Q,L);Q.T=99;}setTimeout(()=>Q.done||wzDisband(Q),7000);}M.own=[];};
 /* run off or knocked out: the raid is over, nothing else is lost */
 const given=(P,M)=>{if(VIT.down||(M.away||0)>18||WF.fly){finish(P,M,0);return true;}return false;};
@@ -52,26 +53,26 @@ thief:{id:'thief',t:'Stop the thieves',lost:'They took everything',n:'Thieves',s
  hud:(P,M)=>({s:(M.left??6)+' of 6 sacks',pr:(M.left??6)/6}),marks:(P,M)=>[...(M.own||[]).filter(E=>!E.dead&&!E.gone).map(E=>({p:E.p,y:2.7,ic:E.sk?'thief':'foe'})),...M.S.filter(s=>s.st===2).map(s=>({p:s.p,y:1.6,ic:'thief',pr:s.t/30}))]},
 /* ================= the horn in the dark ================= */
 horn:{id:'horn',t:'Follow the horn',lost:'He blew until morning',n:'Horn',start(P,M){M.T=0;M.b=2;M.n=0;M.k=0;M.a=rnd(TAU);hide(P,M);foes(P,M,0);},
- tick(P,M,dt,C){if(given(P,M))return 0;M.T+=dt;const B=M.B;if(!B||B.gone&&!B.dead){hide(P,M);return 0;}if(B.dead)return finish(P,M,M.T<90?3:M.T<150?2:1),0;if(M.T>210)return finish(P,M,0),0;
+ tick(P,M,dt,C){if(given(P,M))return 0;M.T+=dt;const B=M.B;if(!B||B.gone&&!B.dead){hide(P,M);return 0;}if(B.dead)return finish(P,M,M.T<110?3:M.T<175?2:1),0;if(M.T>240)return finish(P,M,0),0;
   if((M.b-=dt)<0){M.b=5;M.bl=2;snd(P3(B.p,1.4),'bol-horn',1,.75+.08*M.k,95);wzWord(P3(B.p,2.6),'TOOT!','crit');wzGo(B,'cheer',1.2);if(++M.n%4===0&&WZ.Q.filter(Q=>(M.Q||[]).includes(Q)&&!Q.done).length<2)foes(P,M,M.k);}M.bl=Math.max(0,(M.bl||0)-dt);
   /* a third of his health gone: off to another corner */if(B.hp<B.maxHp*(1-(M.k+1)/3)&&M.k<2){M.k++;const hp=B.hp;wzPuffAt(B);WZ.say=0;wzSay(B,pick(['You can\'t catch the music!','Encore!','Different corner!']));wzRemove(B);M.own=M.own.filter(E=>E!==B);hide(P,M);M.B.hp=hp;M.b=1.2;}return 0;},
  hud:(P,M)=>({s:M.bl>0?'There!':'Listen',pr:M.B?Math.max(0,M.B.hp/M.B.maxHp):1}),marks:(P,M)=>M.B&&!M.B.dead&&M.bl>0?[{p:M.B.p,y:3,ic:'horn'}]:[]}};
-const hide=(P,M)=>{M.a+=1.7+rnd(1.6);let u=null;for(let k=0;k<40;k++){const a=M.a+k*.3,r=P.r+rnd(15,7),q=D(P,S(a)*r,CS(a)*r);if(waterDist(q)>2&&!(fpBlocked(q,0)>0)&&wzDist(q,spDir())>SP_SAFE_R+4){u=q;break;}}u=u||D(P,0,P.r+6);const old=M.B&&M.B.maxHp;const B=M.B=runner(M,u,(E,dt)=>{if(WZ.C.me){wzToward(E.p,WZ.C.me,_a);E.h.lerp(_a,Math.min(1,dt*4));E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();}return 0;},'cap');B.nm='The horn blower';B.maxHp=old||B.maxHp*2.6;B.hp=B.maxHp;};
+const hide=(P,M)=>{M.a+=1.7+rnd(1.6);let u=null;for(let k=0;k<40;k++){const a=M.a+k*.3,r=P.r+rnd(15,7),q=D(P,S(a)*r,CS(a)*r);if(waterDist(q)>2&&!(fpBlocked(q,0)>0)&&wzDist(q,spDir())>SP_SAFE_R+4){u=q;break;}}u=u||D(P,0,P.r+6);const old=M.B&&M.B.maxHp;const B=M.B=runner(M,u,(E,dt)=>{if(WZ.C.me){wzToward(E.p,WZ.C.me,_a);E.h.lerp(_a,Math.min(1,dt*4));E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();}return 0;},'cap');B.nm='The horn blower';B.maxHp=old||B.maxHp*1.9;B.hp=B.maxHp;};
 /* a fire: a thing you can squirt at */
 const light=(P,M,h)=>{if(h.f||!h.s)return;const n=PW.rank('sparta');h.f=wzThing({p:h.u,h:P.h.clone(),lv:1,name:'Fire',role:'blaze',hp:7+n*1.5,r:.8,ay:1,far:110,balls:[[0,1.1,0,1.0,'fire',1]],make:()=>({}),tick(){},die(E){h.f=null;const w=P3(h.u,1);wzWord(w,'Psssh!','crit');snd(w,'ck-pour',.8,.7,50);wzBurst(w,h.u.clone(),{big:1});spxDust({p:h.u.clone(),h:P.h.clone()},14,1.4,.16);}});h.f.awake=1;snd(P3(h.u),'ignite',.8,.9,60);};
 for(const k in RK){const e0=RK[k].end;RK[k].end=(P,M)=>{if(e0)e0(P,M);wipe(M);};}
 {const f0=wzIc;wzIc=window.wzIc=k=>IC[k]||f0(k);}
 /* ================= three call for help ================= */
 const dark=P=>_b.copy(orbSun(orbNow())).normalize().dot(P.d)<.12,mine=()=>WF.P.filter(P=>P.d&&P.i<7&&wzMine(P.i));
-const call=()=>{const L=mine().filter(dark).sort(()=>Math.random()-.5);if(L.length<3)return false;const Z=['part','cash',...['hat','ammo','iron'].filter(k=>PRZ[k].ok()).sort(()=>Math.random()-.5)].slice(0,3).sort(()=>Math.random()-.5),K=['fire','thief','horn'].sort(()=>Math.random()-.5);WF.raid={t:RD_WAIT,L:L.slice(0,3).map((P,j)=>({i:P.i,k:K[j],z:{k:Z[j],p:pick(['sframe','mplate'])}}))};
-  PW.card({t:'Night raid',n:'Save one of three',gets:WF.raid.L.map(q=>`${WF.P[q.i].n}: ${PRZ[q.z.k].n(q.z)}`),ic:IC.fire,secs:6});snd(null,'bol-horn',.7,.7);snd(null,'bol-horn',.6,.9,1,.7);return true;};
+const call=day=>{let L=mine().filter(dark);RDN='Night raid';if(L.length<3){if(!day)return false;L=mine();if(L.length<3)return false;RDN='Raid';}L.sort(()=>Math.random()-.5);const Z=['part','cash',...['hat','ammo','iron'].filter(k=>PRZ[k].ok()).sort(()=>Math.random()-.5)].slice(0,3).sort(()=>Math.random()-.5),K=['fire','thief','horn'].sort(()=>Math.random()-.5);WF.raid={t:RD_WAIT,L:L.slice(0,3).map((P,j)=>({i:P.i,k:K[j],z:{k:Z[j],p:pick(['sframe','mplate'])}}))};
+  PW.card({t:rdN(),n:'Save one of three',gets:WF.raid.L.map(q=>`${WF.P[q.i].n}: ${PRZ[q.z.k].n(q.z)}`),ic:IC.fire,secs:6});snd(null,'bol-horn',.7,.7);snd(null,'bol-horn',.6,.9,1,.7);return true;};
 const chose=q=>{const P=WF.P[q.i],K=RK[q.k];WF.raid=null;wzBegin(P,K);WF.m.c=q;};
 window.wzRaidMarks=()=>{const r=WF.raid;return r&&!WF.m?r.L.map(q=>({at:P3(WF.P[q.i].d,7),ic:IC[q.k],c:'#ffb04a',edge:1,far:1e9,t:PRZ[q.z.k].n(q.z)+' · '+PW.time(r.t),pr:r.t/RD_WAIT})):null;};
 window.wzRaidAt=i=>{const r=WF.raid,q=r&&r.L.find(q=>q.i===i);return q?RK[q.k].n+' · '+PRZ[q.z.k].n(q.z):'';};
 window.wzRaidDev=(k,z)=>{const P=WF.P.filter(P=>P.d&&P.i<7).sort((a,b)=>wzDist(a.d,fp.p)-wzDist(b.d,fp.p))[0];chose({i:P.i,k,z:{k:z||'cash'}});return P.n;};window.wzRaidCall=call;
 {const f0=wzFrontTick;wzFrontTick=function(dt,me,C){f0(dt,me,C);const f=wzF();if(!me||f.pe)return;const r=WF.raid;if(r){f.na=Math.max(f.na||0,90);r.t-=dt;if(r.t<=0){WF.raid=null;f.nr=rnd(...RD_GAP);toast('The raid is over. Your places stand');return;}if(WF.m||WF.arena||WF.fly)return;const q=r.L.find(q=>wzDist(WF.P[q.i].d,me)<WF.P[q.i].r+11);if(q)chose(q);return;}
-  if(f.t<7||f.t>8||WF.m||WF.att||WF.arena||WF.fly||SP.fight||(f.nr=(f.nr??50)-dt)>0)return;if(!call())f.nr=20;};}
+  if(f.t<7||f.t>8||WF.m||WF.att||WF.arena||WF.fly||SP.fight||(f.nr=(f.nr??50)-dt)>0)return;WF.rw=(WF.rw||0)+1;if(call(WF.rw>3))WF.rw=0;else f.nr=20;};}
 {const n0=wzPlacesNew;wzPlacesNew=window.wzPlacesNew=P=>{n0(P);WF.raid=null;PW.mark('sparta',wzRaidMarks);};const o0=wzFrontOff;wzFrontOff=window.wzFrontOff=()=>{WF.raid=null;o0();};}
-QUESTS.unshift({id:'wzraid',at:'sparta',on:()=>!!(WF.raid&&!WF.m),done:()=>false,t:'Night raid: save one of three',get s(){return WF.raid?WF.raid.L.map(q=>WF.P[q.i].n).join(' · '):'';}});
+QUESTS.unshift({id:'wzraid',at:'sparta',on:()=>!!(WF.raid&&!WF.m),done:()=>false,get t(){return wzRaidN()+': save one of three';},get s(){return WF.raid?WF.raid.L.map(q=>WF.P[q.i].n).join(' · '):'';}});
 PW.def('sparta',{stats:[{t:'Night raids',key:'raids'}],album:[['Fire brigade','rd_fire','fire'],['Hands off','rd_thief','thief'],['Lights out, music off','rd_horn','horn'],['Nothing missing, three times','rd_3','horn']].map(q=>({n:q[0],id:q[1],ic:()=>IC[q[2]],g:'Night raids'})),sets:{'Night raids':{cr:3000,pts:300}}});
 }
