@@ -161,3 +161,4 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - Mecharis: `icDraw` (12zt), `BT.soft` = straight belts (12zt1c), a walk's `until` (13r8). Inkwell: `INR.see(a,b)` = no wall between, `myRoom(p)`.
 - A blow can be `mild` (`hurt(d,{mild:.12})`): what it costs in hygiene and comfort.
 - A new game has ₵4,000.
+- After `stepR` (27 December): Lumbra reached by a real flight has the same parts, walls and places as opened directly; Atlantis the same ground and walls. To fly in a test: GOTO("nhome") first (it ends the title), then STFLY.
