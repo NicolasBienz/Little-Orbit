@@ -15,7 +15,7 @@ One run each. The story's 25 minutes were played with the old finale; with the n
 ## What he goes through (story)
 - 1.4 on Lumbra, a film and two talks, the wand at 3.5, the first spells right after (a person: about 6 to 7). His profession starts soon, but the first 5 minutes pay nothing.
 - 5 to 9: four towers, 90 to 124 s each, each another climb, a new spell with each. The best part.
-- 12 to 17: the Snuffer: three tries, knocked out twice, and at each try he keeps the damage. Five minutes on one foe, the longest stretch of the same.
+- 12 to 17: the Snuffer: three tries, knocked out twice; he starts each try weaker (115, 101, 87 health). Five minutes on one foe, the longest stretch of the same.
 - 23.9: the finale. Then only orders: rank 3 still, seven free points.
 
 ## Orders first
