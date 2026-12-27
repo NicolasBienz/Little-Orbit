@@ -35,9 +35,10 @@ OWN = 150   # online the biggest pictures and sounds are files of their own (cla
 NEED = [('start', r'^code/|^model/(little|toon|userhands|fist|glove_|rocket_|ctree|logs)|^img/(ctree_|wd_|fl_icons$)'),
         ('play', r'^model/(ck_|roadrunner|asteroid)'),   # what Play shows first: fetched as soon as the title is up (PLAY_M in 13j)
         ('soon', r'^img/(ic|ps|ast|pk|wi|dc|ds)_|^far/(?!sea_)'),   # the opening, the title's panels, the other planets in the sky
+        ('band', r'^snd/ins-'),   # the instruments (13zx-music-0): when one is near or a jukebox has a cassette
         ('late', r'^snd/music-(boss|berg)|^model/guy'), ('floor', r'^img/fl_'),
         ('maze', r'^model/(monster|redboss)'), ('store', r'^model/(iceberg|bergdeck)'), ('things', r'^model/'), ('atlantis', r'^far/sea_|^snd/atl-'), ('bolon', r'^snd/bol-'), ('home', '')]
-ORDER = ['start', 'play', 'things', 'soon', 'home', 'store', 'maze', 'bolon', 'atlantis', 'floor', 'late']
+ORDER = ['start', 'play', 'things', 'soon', 'home', 'store', 'maze', 'bolon', 'atlantis', 'floor', 'band', 'late']
 need = lambda k: next(g for g, r in NEED if re.search(r, k))
 
 
