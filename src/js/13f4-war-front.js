@@ -16,6 +16,7 @@ const W=(P,x,z,y=0)=>wzAt(P.d,P.h,-x,z).multiplyScalar(R+y),D=(P,x,z)=>wzAt(P.d,
 const near=(P,q)=>wzDist(P.d,q);
 /* squads that turn up: strength by the number of the wave */
 const MIX=lv=>[['hop','hop','lite'],['hop','swd','hop','bow'],['cap','hop','hop','lite','bow'],...(lv>2?[['swd','swd','fat'],['hop','vet','hop','drm','bow']]:[]),...(lv>4?[['cap','vet','vet','bear','bow','bow'],['fat','fat','swd']]:[]),...(lv>6?[['vet','cap','vet','vet','drm','bear','bow'],['swd','swd','swd','swd']]:[])];
+window.wzMix=(lv,n)=>{const L=MIX(lv);return L[Math.min(L.length-1,Math.max(0,n+Math.floor(Math.random()*L.length*.7)))];};
 const wave=window.wzWave=(P,x,z,lv,n=0)=>{const L=MIX(lv),r=L[Math.min(L.length-1,Math.max(0,n+Math.floor(Math.random()*L.length*.7)))],Q=wzSquad({at:D(P,x,z),roles:r,lv,mode:'patrol',r:12,h:P.d.clone().sub(D(P,x,z)),reg:P.i,see:1.6});Q.wave=1;return Q;};
 const dogs=(P,n,x,z,lv)=>{const L=[];for(let i=0;i<n;i++){const E=wzDog(D(P,x+i*1.6,z),P.h.clone(),lv);E.reg=P.i;L.push(E);}for(const E of L)E.pack=L;return L;};window.wzDogs=dogs;
 const left=P=>{let n=0;for(const E of SP.list)if(!E.dead&&!E.boss&&!E.ally&&(E.reg===P.i||E.sq&&E.sq.reg===P.i)&&E.role!=='tower')n++;return n;};window.wzLeft=left;

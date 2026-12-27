@@ -59,7 +59,7 @@ function mnVeins(M,lv){const X=MN.L[lv],rnd=mineNoise(M.seed+900+lv).rnd,out=[],
 function mnBeyond(M,q,p){const a=q.d,b=q.q,t=b.clone().sub(a);return p.clone().normalize().sub(a).dot(t)>.0002&&p.clone().normalize().angleTo(b)*MINE_R<6;}
 /* the drawing of one level's veins: stones, their ink, and crystals growing out of the gems */
 function mnVeinShow(lv,g){const L=MND.v[lv],all=[];for(const v of L)for(const l of v.L)all.push(l);if(!all.length)return;const n=all.length,geo=mnLumpGeo().clone();geo.userData={};const aI=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4);geo.setAttribute('aI',aI);
-  const m=new THREE.InstancedMesh(geo,mnLumpMat(),n),ink=new THREE.InstancedMesh(mnLumpGeo(),MN_LI||(MN_LI=new THREE.MeshBasicMaterial({color:0x120d14,side:THREE.BackSide})),n),gs=all.filter(l=>l.v.o.gem),x=gs.length?new THREE.InstancedMesh(mnXGeo(),mnGemMat(),gs.length*4):null;
+  const m=new THREE.InstancedMesh(geo,mnLumpMat(),n),ink=new THREE.InstancedMesh(mnLumpGeo(),MN_LI||(MN_LI=new THREE.MeshBasicMaterial({color:0x120d14,side:THREE.BackSide})),n),gs=L[0].lv<4?all:all.filter(l=>l.v.o.gem)/* the ores of Levels 1 to 3 change places (13g9n): room for any */,x=gs.length?new THREE.InstancedMesh(mnXGeo(),mnGemMat(),gs.length*4):null;
   for(let i=0;i<n;i++)m.setColorAt(i,_mnC.set(0));for(let i=0;i<gs.length*4;i++)x.setColorAt(i,_mnC);all.forEach(l=>{l.ix=l.gx=-1;});const I=MND.im[lv]={m,ink,x,aI,all,g};for(const o of[m,ink,x])if(o){o.raycast=()=>{};o.frustumCulled=false;o.userData.lsw=-1;g.add(o);}
   const S=mnS().mv||{},now=Date.now();for(const v of L)if(S[v.id]&&now-S[v.id]<MN_BACK){for(const l of v.L)l.hp=0;v.gone=1;}I.at=new THREE.Vector3(1e9,0,0);mnLumpsNear(I);}
 /* only the stones near you are drawn (ix = its place in the draw, -1 none): the nearest first, they alone have ink */
@@ -86,6 +86,7 @@ var MN_AT=[];/* other things a pickaxe strikes: f(reach) → {p,n,strike(C,pow)}
 function mnClang(p,n,up,tip){mnSnd('mechanical-latch-heavy',{rate:1.9,g:.5,dur:.2});mnSnd('ck-clink',{rate:.7,g:.35});pickSparks(p,n,up,22);const t=performance.now();if(t-MND.lastFull>3500){MND.lastFull=t;toast(tip);}}
 function mnStrike(l,o){const v=l.v,O=v.o,up=l.p.clone().normalize(),p=l.p.clone().addScaledVector(l.n,l.r*.75);if(o.pick&&!mnPickOk(O)){mnClang(p,l.n,up,O.n+' is too hard for this pickaxe');MND.streak=0;return;}
   const G=MND.gl,clean=o.pick&&G&&G.l===l&&mnMiss(G.p)<(fp.tp?.36:.23)*(1+.2*cmpK('spark'));let pow=o.pow||1;if(clean){pow=2;MND.streak=MND.streakT>0?MND.streak+1:1;MND.streakT=4.2+1.5*cmpK('row');mnK().count('mining','clean');if(MND.streak===5||MND.streak===10)mnFloat(p,MND.streak+' in a row!');}else if(o.pick){MND.streak=0;}
+  if(MNF.rush&&MNF.rush.k==='soft'&&v.ore===MNF.rush.o)pow*=2;
   l.hp-=pow;l.fl=clean?1:.55;l.sh=1;MND.hot=v;
   /* stone, then metal: the note climbs with every clean strike in a row */const r=.92+.16*Math.random(),st=MND.streak;if(!o.quiet){mnSnd('impact-medium-soft',{rate:1.05*r,g:.55});mnSnd(O.gem?'lum-glass':'ck-clink',{rate:(clean?1:.72*r)*(clean?mnNote(st-1):1)*(O.gem?.8:1),g:clean?.55:.22,dur:.5});if(clean)mnSnd('ck-clink',{at:.05,rate:mnNote(st+1)*1.0,g:.3,dur:.4});}
   AXE.shake=clean?.05:.03;pickSparks(p,l.n,up,clean?26:9);axeChips(p,l.n,up,clean?9:6,[MN_ROCKC[v.lv],O.col,O.col]);if(o.pick)pickDust(p,l.n,2,.35);

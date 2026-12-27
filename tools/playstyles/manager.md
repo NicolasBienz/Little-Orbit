@@ -1,5 +1,11 @@
 # Manager, from an empty save (27 Dec 2026)
 
+## Variety (27 Dec, later)
+- Groups of the day: twelve tasks instead of three (13n5fd1b). Each group has two of its own and a third that changes: wedding (confetti, plates + flowers or tables), football club (drinks to the tables, plates), football team (bags up to the rooms, beds), brass band (four bells rung back in order, towels), school class (three questions: which animal, greens), photo club (a picture while the animal looks up, boards), collectors (price tags, cheapest first, goods), knitting circle (a hand off the bus, goods), birthday (balloons tied off in time, food), scouts (flags hidden from the booth, wood). Goods are taken from what he owns most of or can pick up anywhere.
+- Pay is as before: 410 at the start of a business at 100 % (school class, knitting circle, birthday each measured 410), nothing extra for a task. All ten played by a stand-in; brass band, collectors, photo club and birthday by real mouse and keys.
+- The three first buses differ: Planet Tours, then two of scouts (all want the same), builders (one after the other), knitting circle (two goods). 279, 301 (made a little cheaper since) and 280 a visit.
+- Not tested: a person's time for each task (bot: 5 to 15 s of clicks without walking), two groups in a row on a big lot.
+
 ## Round two: the first quarter of an hour
 A bus with five passengers lands beside him (13n5fd3), stone comes faster from the cracks (12f), the first business is a lunch counter of 4 x 4 squares with two seats (₵1,360) whose crate is ordered at the till. Money taken in, what was spent not taken off; minute 0 = landed with ₵4,000. `MGO('rest')`, `MGO('hotel')`; `{old:1}` = the way of before.
 

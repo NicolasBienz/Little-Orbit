@@ -1,0 +1,4 @@
+/* every twist of Pip's jobs (13t2b) once: TWISTS('weed') or TWISTS() → job, twist, how much there is to do, its knobs, errors. On Pip's planet (GOTO('pip')). TWIST('weed','legs') starts one and leaves it running (for a picture). */
+window.TWIST=(id,k)=>{if(PIPJ.on)pipJobStop();const S=PIP.S(),all=PIP_TW[id];S.tw=S.tw||{};S.tw[id]=0;PIP_TW[id]=[all.find(q=>q.id===k)];try{pipJobStart(id);}finally{PIP_TW[id]=all;}return PIPJ.on;};
+window.TWISTS=one=>{const O=[];for(const id in PIP_TW){if(one&&one!==id)continue;for(const t of PIP_TW[id]){try{const J=TWIST(id,t.id);if(!J){O.push(id+' '+t.id+' did not start');continue;}STEP(60,.05);O.push([id,J.tw&&J.tw.id,'of',J.of,'max',J.max,...['flow','leak','cn','nap','back','qk','wild','kg','z0'].filter(q=>J[q]!=null).map(q=>q+'='+J[q])].join(' '));}catch(e){O.push(id+' '+t.id+' ERROR '+e.message);}if(PIPJ.on)pipJobStop();STEP(5,.05);}}return O.join('\n');};
+'ok'

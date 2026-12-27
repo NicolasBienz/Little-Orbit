@@ -80,3 +80,8 @@ After that run the Champion's chest went from 1,500 to 1,000, the page "The fron
 - Rank 7 at 56, then the Coop: the bot was still fighting the Rooster at minute 64.
 - Bot fixed: it stood before the Coop while a taken place was being attacked.
 
+
+## Variety (27 Dec, later): bounties and arena (13f9i)
+- A bounty has another twist each time: five men, big men, runs away, in 75 seconds, 3 hits at most, last shot on the plume, finger gun only, or none; and another place (field, shore, beside a place of the front, near the plaza). 990 at rank 6 as before; with a condition 810 for him and 180 if it's kept.
+- Arena: every wave from the second on has soldiers of one kind (spears, swords, stones and arrows, big bellies, shield wall, officers, the big one) and comes from another side; as much health together as before, the shield wall three quarters. Three more cards: Reckless, Company, Big gulp.
+- Played by play.py + sparta/bounties.js with real keys, 25 minutes from rank 6: seven bounties beaten in 47 to 107 s of play each (one took 304 s with a front in between), one given up (he went to a raid instead). Arena at rank 6, three rounds each, its own pay: before 480, 610, 610 in 236 s (432 a minute), now 640, 680, 1,020 in 370 s (379 a minute).
