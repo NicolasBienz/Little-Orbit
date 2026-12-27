@@ -110,7 +110,7 @@ let tt=0,on=0;const tick=dt=>{
  let r=BZV.party();
  if(!r){if(P)drop();const O=BZV.opened().filter(k=>{const V=Vof(k);return V&&near(V)&&BZV.recOf(k).tot.served>=8;});if(!O.length){on=0;return;}if((on+=.25)<40)return;const g=G(),d=day();if(g.r&&(g.r.day===d||orbNow()-g.r.at<dayLen()*.8))return;if(mousePanel()||RSL.open)return;const L=O.length>1?O.filter(k=>k!==g.kl):O;on=0;BZV.rushStart(pick(L));return;}
  const V=Vof(r.k);if(!V||V.miss.length){if(P&&r.st==='in'&&r.k!=='rst')done();else if(P)drop();return;}
- if(!P||P.V!==V||P.sig!==V.sig||P.r!==r){if(r.st==='in'&&(!P||P.r!==r)&&r.k!=='rst'){/* the page was loaded again while they were there */r.st='prep';r.t=5;}const b=P&&P.r===r?{bus:P.bus,out:P.out,ot:P.ot,G:P.G}:null;if(b&&b.bus){P.bus=null;b.bus.g.removeFromParent();}setup(r,V);if(b){Object.assign(P,b);if(b.bus)P.root.add(b.bus.g);}}
+ if(!P||P.V!==V||P.sig!==V.sig||P.r!==r){if(r.st==='in'&&(!P||P.r!==r)&&(r.k!=='rst'||RSL.evK()!=='party')){/* the page was loaded again while they were there, or he flew away */r.st='prep';r.t=5;}const b=P&&P.r===r?{bus:P.bus,out:P.out,ot:P.ot,G:P.G}:null;if(b&&b.bus){P.bus=null;b.bus.g.removeFromParent();}setup(r,V);if(b){Object.assign(P,b);if(b.bus)P.root.add(b.bus.g);}}
  const ok=near(V)&&BZV.isOpen(r.k),T=T_(r);if(!ok&&r.st!=='in'){if(P0hud){P0hud=0;PW.hud(null);}return;}
  r.t-=.25;
  if(r.st==='ask'){if(r.t<=0){done();RSL.say({t:T.n,n:'Booking gone',ic:PW.ic('time')});}return;}

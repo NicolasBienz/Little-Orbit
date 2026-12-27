@@ -74,6 +74,7 @@ rslEvent=k=>{const V=RSL.V;if(!V||!RSL.ready||!RSL.ch&&k!=='critic')return false
 RSL.ev=()=>EV;
 const busN=V=>Math.min(9,V.seats.length+3);
 /* the next chiva: how many, and who (null: as ever) */
+RSL.evK=()=>EV&&EV.k||'';
 RSL.bus=()=>{const V=RSL.V;if(!EV||EV.sent)return null;if(EV.k==='bus'){EV.sent=1;EV.of=busN(V);const n=Math.max(1,Math.min(EV.of,V.seats.filter(s=>!s.who).length+V.queue.length-V.G.length));return{n,o:i=>({ev:'bus',i})};}if(EV.k==='party'){EV.sent=1;EV.of=BZV.partyN();if(RSL.ch)BZV.partyBus(RSL.ch);return{n:EV.of,grp:1,o:i=>({ev:'party',i})};}if(EV.k==='bday'){EV.sent=1;EV.of=4;return{n:4,grp:1,o:i=>({ev:'bday',i})};}if(EV.k==='eve'){EV.sent=1;EV.of=4;const W=EV.W||[];return{n:4,grp:1,o:i=>({ev:'eve',i,wk:W[i]})};}if(EV.k==='critic'){EV.sent=1;EV.of=1;return{n:0,plus:1,o:()=>({ev:'critic'})};}return null;};
 RSL.busK=()=>(EV&&EV.k==='rush'?1.6:1)*(WX.rain>.15||WX.snow>.15?1.25:1);
 RSL.busW=w=>EV&&EV.k==='rush'?Math.min(w,7):w;

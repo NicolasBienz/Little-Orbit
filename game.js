@@ -39916,6 +39916,7 @@ rslEvent=k=>{const V=RSL.V;if(!V||!RSL.ready||!RSL.ch&&k!=='critic')return false
 RSL.ev=()=>EV;
 const busN=V=>Math.min(9,V.seats.length+3);
 /* the next chiva: how many, and who (null: as ever) */
+RSL.evK=()=>EV&&EV.k||'';
 RSL.bus=()=>{const V=RSL.V;if(!EV||EV.sent)return null;if(EV.k==='bus'){EV.sent=1;EV.of=busN(V);const n=Math.max(1,Math.min(EV.of,V.seats.filter(s=>!s.who).length+V.queue.length-V.G.length));return{n,o:i=>({ev:'bus',i})};}if(EV.k==='party'){EV.sent=1;EV.of=BZV.partyN();if(RSL.ch)BZV.partyBus(RSL.ch);return{n:EV.of,grp:1,o:i=>({ev:'party',i})};}if(EV.k==='bday'){EV.sent=1;EV.of=4;return{n:4,grp:1,o:i=>({ev:'bday',i})};}if(EV.k==='eve'){EV.sent=1;EV.of=4;const W=EV.W||[];return{n:4,grp:1,o:i=>({ev:'eve',i,wk:W[i]})};}if(EV.k==='critic'){EV.sent=1;EV.of=1;return{n:0,plus:1,o:()=>({ev:'critic'})};}return null;};
 RSL.busK=()=>(EV&&EV.k==='rush'?1.6:1)*(WX.rain>.15||WX.snow>.15?1.25:1);
 RSL.busW=w=>EV&&EV.k==='rush'?Math.min(w,7):w;
@@ -40700,7 +40701,7 @@ const rec=k=>k==='rst'?rslSave():bzSave(k),nm=k=>k==='rst'?'Restaurant':BZV.K[k]
 const isOpen=k=>k==='rst'?!!(RSL.on&&RSL.ready&&RSL.V&&RSL.V.open()):BZV.B.some(V=>V.kind===k&&V.ready&&!V.miss.length&&bzSave(k).open);
 BZV.nmOf=nm;BZV.recOf=rec;BZV.isOpen=isOpen;BZV.opened=()=>flight||!state?[]:KIN.filter(isOpen);
 /* ================= on to the next one ================= */
-const LINK={hotel:[['rst',.6],['zoo',.3],['park',.3],['store',.2]],zoo:[['store',.45],['rst',.35]],park:[['store',.4],['rst',.4]],rst:[['store',.2],['hotel',.12]],store:[['rst',.25]]};
+const LINK={hotel:[['rst',.6],['zoo',.3],['park',.3],['store',.4]],zoo:[['store',.45],['rst',.35]],park:[['store',.4],['rst',.4]],rst:[['store',.2],['hotel',.12]],store:[['rst',.25]]};
 BZV.LINK=LINK;
 const roomIn=k=>{if(!isOpen(k))return false;if(k==='rst')return true;const V=BZV.B.find(V=>V.kind===k);return!V.K.bare(V)&&BZV.srv(V)&&V.K.room(V);};
 BZV.pass=(k,N)=>{if(N.hop||N.ev||N.grp||N.reg)return null;for(const[to,p]of LINK[k]||[])if(roomIn(to)&&Math.random()<p*BZV.careK(to))return to;return null;};
@@ -40850,7 +40851,7 @@ let tt=0,on=0;const tick=dt=>{
  let r=BZV.party();
  if(!r){if(P)drop();const O=BZV.opened().filter(k=>{const V=Vof(k);return V&&near(V)&&BZV.recOf(k).tot.served>=8;});if(!O.length){on=0;return;}if((on+=.25)<40)return;const g=G(),d=day();if(g.r&&(g.r.day===d||orbNow()-g.r.at<dayLen()*.8))return;if(mousePanel()||RSL.open)return;const L=O.length>1?O.filter(k=>k!==g.kl):O;on=0;BZV.rushStart(pick(L));return;}
  const V=Vof(r.k);if(!V||V.miss.length){if(P&&r.st==='in'&&r.k!=='rst')done();else if(P)drop();return;}
- if(!P||P.V!==V||P.sig!==V.sig||P.r!==r){if(r.st==='in'&&(!P||P.r!==r)&&r.k!=='rst'){/* the page was loaded again while they were there */r.st='prep';r.t=5;}const b=P&&P.r===r?{bus:P.bus,out:P.out,ot:P.ot,G:P.G}:null;if(b&&b.bus){P.bus=null;b.bus.g.removeFromParent();}setup(r,V);if(b){Object.assign(P,b);if(b.bus)P.root.add(b.bus.g);}}
+ if(!P||P.V!==V||P.sig!==V.sig||P.r!==r){if(r.st==='in'&&(!P||P.r!==r)&&(r.k!=='rst'||RSL.evK()!=='party')){/* the page was loaded again while they were there, or he flew away */r.st='prep';r.t=5;}const b=P&&P.r===r?{bus:P.bus,out:P.out,ot:P.ot,G:P.G}:null;if(b&&b.bus){P.bus=null;b.bus.g.removeFromParent();}setup(r,V);if(b){Object.assign(P,b);if(b.bus)P.root.add(b.bus.g);}}
  const ok=near(V)&&BZV.isOpen(r.k),T=T_(r);if(!ok&&r.st!=='in'){if(P0hud){P0hud=0;PW.hud(null);}return;}
  r.t-=.25;
  if(r.st==='ask'){if(r.t<=0){done();RSL.say({t:T.n,n:'Booking gone',ic:PW.ic('time')});}return;}

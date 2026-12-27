@@ -19,7 +19,7 @@ const rec=k=>k==='rst'?rslSave():bzSave(k),nm=k=>k==='rst'?'Restaurant':BZV.K[k]
 const isOpen=k=>k==='rst'?!!(RSL.on&&RSL.ready&&RSL.V&&RSL.V.open()):BZV.B.some(V=>V.kind===k&&V.ready&&!V.miss.length&&bzSave(k).open);
 BZV.nmOf=nm;BZV.recOf=rec;BZV.isOpen=isOpen;BZV.opened=()=>flight||!state?[]:KIN.filter(isOpen);
 /* ================= on to the next one ================= */
-const LINK={hotel:[['rst',.6],['zoo',.3],['park',.3],['store',.2]],zoo:[['store',.45],['rst',.35]],park:[['store',.4],['rst',.4]],rst:[['store',.2],['hotel',.12]],store:[['rst',.25]]};
+const LINK={hotel:[['rst',.6],['zoo',.3],['park',.3],['store',.4]],zoo:[['store',.45],['rst',.35]],park:[['store',.4],['rst',.4]],rst:[['store',.2],['hotel',.12]],store:[['rst',.25]]};
 BZV.LINK=LINK;
 const roomIn=k=>{if(!isOpen(k))return false;if(k==='rst')return true;const V=BZV.B.find(V=>V.kind===k);return!V.K.bare(V)&&BZV.srv(V)&&V.K.room(V);};
 BZV.pass=(k,N)=>{if(N.hop||N.ev||N.grp||N.reg)return null;for(const[to,p]of LINK[k]||[])if(roomIn(to)&&Math.random()<p*BZV.careK(to))return to;return null;};
