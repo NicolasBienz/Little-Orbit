@@ -58,8 +58,8 @@ function compostUse(x){if(!((profile.res.fspoiled||0)>0))return;profile.res.fspo
 
 /* ---- electricity ---- */
 var PWR_GIVE={hmill:1,fwind:4,fcoalgen:6},PWR_USE={fridge:1};
-function powerList(){const it=state.items;let have=0,need=0;const L=[];for(const k in it){const r=it[k];if(r.bp)continue;const g=PWR_GIVE[r.type],u=PWR_USE[r.type];if(g)have+=g;if(u){need+=u;L.push([r,u,need]);}}return{have,need,L};}
-function powerAt(rec){const P=powerList(),x=P.L.find(q=>q[0]===rec);return{on:!!x&&x[2]<=P.have,have:P.have,need:P.need};}
+function powerList(){const it=state.items;let have=0,need=0;const L=[];for(const k in it){const r=it[k];if(r.bp||r.lot&&state.lots[r.lot]?.npc/* another player's: his own electricity */)continue;const g=PWR_GIVE[r.type],u=PWR_USE[r.type];if(g)have+=g;if(u){need+=u;L.push([r,u,need]);}}return{have,need,L};}
+function powerAt(rec){const P=powerList();if(rec&&rec.lot&&state.lots[rec.lot]?.npc)return{on:true,have:P.have,need:P.need};const x=P.L.find(q=>q[0]===rec);return{on:!!x&&x[2]<=P.have,have:P.have,need:P.need};}
 const PWR_NONE='No electricity · build a Little windmill, a Wind turbine or a Coal generator',powerTxt=P=>P.on?`Power ${P.need} of ${P.have}`:P.have?`Not enough electricity (needs ${P.need}, there is ${P.have}) · build another Little windmill`:PWR_NONE;
 
 /* ---- the things ---- */
@@ -87,7 +87,7 @@ var FR_BOX={fridge:{n:'Fridge',ok:k=>foodAll(k),pw:1,full:'The fridge is full ·
  fcrate:{n:'Crate',ok:k=>k==='food'||!!FOOD_ING[k],keep:'Ingredients in here never go bad',full:'The crate is full · it holds 12 kinds of ingredients',mine:'Your ingredients',none:'No ingredients in your bag.',back:'The ingredients from the crate are in your bag'},
  fpallet:{n:'Sacks',ok:k=>isSeed(k),keep:'Seeds in here never go bad',full:'The sacks are full · they hold 12 kinds of seeds',mine:'Your seeds',none:'No seeds in your bag.',back:'The seeds from the sacks are in your bag'}};
 const frBox=F=>FR_BOX[F&&F.t]||FR_BOX.fridge,seedShort=k=>{const s=seedOf(k);return s?SEED_T[s.type][0]+' seed':'Seed';};
-const frOf=fid=>fid&&profile.fridges&&profile.fridges[fid]||null;
+const frOf=fid=>fid&&typeof NPL==='object'&&NPL.box&&fid.startsWith('npl|')?NPL.box(fid)/* another player's shelf (13cp3) */:fid&&profile.fridges&&profile.fridges[fid]||null;
 function frMake(rec){if(!rec.fid||!frOf(rec.fid)){if(!rec.fid){rec.fid='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);save();}(profile.fridges||(profile.fridges={}))[rec.fid]={w:here(),t:rec.type,at:Date.now(),on:FR_BOX[rec.type].age?0:!FR_BOX[rec.type].pw||powerAt(rec).on?1:0,s:Array(FR_BOX[rec.type].sl||FR_N).fill(null)};saveProfile();}return frOf(rec.fid);}
 /* a fridge's clocks up to now; what went off is gone */
 function frAge(F,now){const el=Math.max(0,now-F.at);F.at=now;if(F.on||!el)return 0;let went=0;for(let i=0;i<FR_N;i++){const q=F.s[i];if(!q||!foodOld(q.k))continue;for(const b of q.b)b[1]-=el;let n=0;while(q.b.length&&q.b[0][1]<=0)n+=q.b.shift()[0];if(!n)continue;went=1;spoilNote(q.k,n);if(!q.b.length)F.s[i]=null;}return went;}

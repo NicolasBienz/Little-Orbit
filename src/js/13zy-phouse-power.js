@@ -7,7 +7,7 @@ var ELC={S:4,F:20,B:4,CAP:600,t:0};
 {const add=(id,name,parts)=>{const it={id,name,cat:'home',th:'earth',price:0,parts,make:LATER};ITEMS.push(it);ITEM_BY[id]=it;const b=BROOMS.factory.find(r=>r[0]==='fpower');if(b)b[2].push(id);};
 add('fsolar','Solar panel',{pcell:1,glass:20});add('fbatt','Battery',{pcell:2});add('freactor','Fusion reactor',{fusion:1,mplate:2});
 RAD.fsolar=.8;RAD.fbatt=.5;RAD.freactor=1.7;
-const PI=Math.PI,TAU=PI*2,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),isE=r=>r&&(r.type==='fsolar'||r.type==='fbatt'||r.type==='freactor'),mine=()=>itemsOf('elc',isE).filter(r=>!r.bp),_u=new THREE.Vector3(),_s=new THREE.Vector3(),_q=new THREE.Quaternion();
+const PI=Math.PI,TAU=PI*2,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),isE=r=>r&&(r.type==='fsolar'||r.type==='fbatt'||r.type==='freactor'),mine=()=>itemsOf('elc',isE).filter(r=>!r.bp&&!(r.lot&&state.lots[r.lot]?.npc)),_u=new THREE.Vector3(),_s=new THREE.Vector3(),_q=new THREE.Quaternion();
 /* ---- how much ---- */
 const under=r=>{if(!r.lot||r.i==null)return false;for(let l=(r.l||0)+1;l<=maxLv();l++)if(state.floors[fk(r.lot,r.i,r.j,l)])return true;return roofed(r);};
 /* a roof over it (glass lets the sun through) */

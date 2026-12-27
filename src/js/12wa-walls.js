@@ -201,6 +201,7 @@ function shade(w){if(w.sh||w.rec.bp)return;const see=w.def.see??(w.def.see=(()=>
 function dress(w,o){const m=w.g.userData.bpM;if(m)o.traverse(q=>{if(q.isMesh)q.material=m;});}
 /* the far version of a wall, made if it isn't there yet (13c8b joins those of a whole house) */
 WL.far=w=>{if(!w.v[2]){const o=w.v[2]=pieceGroup(w.rec,w.def,LOD[2],w.opt);w.f.add(o);dress(w,o);o.visible=w.on===2;}return w.v[2];};
+/* the middle version, made before it is wanted (13c8b) */WL.warm=w=>{if(!w.v[3]){const o=w.v[3]=pieceGroup(w.rec,w.def,LOD[3],w.opt);w.f.add(o);dress(w,o);o.visible=w.on===3;}};
 let tk=0;function noAnim(){}/* the loop keeps a list of who moves: never null there */
 WL.tick=function(dt){if((tk-=dt)>0)return;tk=.1;const l=[];for(const w of WL.all){if(!w.g.parent){if((w.gone=(w.gone||0)+1)>30)WL.all.delete(w);continue;}w.gone=0;const d=camera.position.distanceToSquared(w.c);if(d<(WL.NEAR+2)**2||w.on!==2)l.push([d,w]);}l.sort((a,b)=>a[0]-b[0]);for(const[,w]of l)show(w);
   /* a wall next to it came or went: its ends are cut anew */if(WL.v!==DMV){WL.v=DMV;roomCache=new Map();for(const[k,o]of objs.walls){const w=o.userData.wl;if(w&&state.walls[k]&&sigOf(w.rec)!==w.sig){const r=state.walls[k];removeObj('walls',k);addObj('walls',k,r);}}WL.v=DMV;}};
