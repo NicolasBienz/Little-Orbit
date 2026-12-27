@@ -70,7 +70,7 @@ function hpWake(){/* where: the safe landing spot of the War Zone and the Maze, 
 function hpDownTick(dt){const D=VIT.down;D.t+=dt;const el=$('iris'),t=D.t;el.hidden=false;const k=t<1.0?1:t<1.85?1-wrSS(1.0,1.85,t):t<2.7?0:wrSS(2.7,3.5,t);el.style.setProperty('--r',(k>=.999?140:k*78)+'vmax');
   if(t>2.2&&!D.moved){D.moved=1;hpWake();NEED.trip={t:.52,dir:fp.f.clone(),v:0,thud:true,hold:t<2.9?.5:0};}
   if(t>2.9&&NEED.trip&&NEED.trip.hold)NEED.trip.hold=0;
-  if(t>3.5){el.hidden=true;VIT.down=null;toast(state.sparta||state.maze?'You came to back at the landing spot':'You came to beside your rocket');}}
+  if(t>3.5){el.hidden=true;VIT.down=null;toast(state.sparta||state.maze?'You woke up at the landing spot':'You woke up beside your rocket');}}
 {const p0=playerIgnored;playerIgnored=function(){return p0()||!!VIT.down||VIT.inv>1.2||VIT.calm>0;};/* VIT.calm = seconds in which nobody comes after you: just woken up somewhere dangerous */}
 /* ---- using things ---- */
 var USE={potion:{dur:1.25,at:.5,n:'Healing potion'},vigor:{dur:1.25,at:.5,n:'Extra health potion'},adrenaline:{dur:1.15,at:.45,n:'Adrenaline'},bandage:{dur:10,at:9.8,n:'Bandage'}},POTION_HP=60,BANDAGE_HP=45;

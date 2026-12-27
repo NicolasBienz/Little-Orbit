@@ -32,7 +32,7 @@ var QUESTS=[
   {id:'world',on:()=>!!profile.newHome&&storyLeft()>0&&STORY_WORLDS.some(w=>w.live&&!storyOpen(w.id)),done:()=>storyLeft()<=0,t:'Unlock a story world',s:'On the rocket\'s big screen'},
   {id:'drill',at:'mining',on:()=>storyOpen('mining'),done:()=>_qr('drill')>0,t:'Get a drill',s:'Craft one (E), or find the crate on the mining planet'},
   {id:'crys',at:'mining',on:()=>_qr('drill')>0,done:()=>_qr('crystal')>=5||!!profile.qCrys,t:'Drill 5 crystals',s:'The best veins are down in the old mine',n:()=>[_qr('crystal'),5],end:()=>{profile.qCrys=1;}},
-  {id:'champ',at:'sparta',on:()=>storyOpen('sparta'),done:()=>_qb('sparta'),t:'Beat the Spartan Champion',s:'On the far side of the War Zone'},
+  {id:'champ',at:'sparta',/* there the front's own goals lead to him: he's two hours away */on:()=>storyOpen('sparta')&&state.visit!=='sparta',done:()=>_qb('sparta'),t:'Beat the Spartan Champion',s:'On the far side of the War Zone'},
   {id:'red',at:'maze',on:()=>storyOpen('maze')&&(MZRN.S().best||0)>=3,done:()=>_qb('maze'),t:'Beat the Red Monster',s:'Behind the tallest walls of the Maze'},
   {id:'store',at:'store',/* not beside the foreman's own first errands: "a lot" and "plot 1" are two things */on:()=>profile.level>=1&&!!profile.newHome&&(state.visit!=='store'||PW.rank('store')>2),done:()=>!!profile.storeLot,t:'Buy a lot for your store',s:'Walk up to a FOR SALE sign on the market planet'},
   {id:'lv10',on:()=>profile.level>=3,done:()=>profile.level>=MAXLEVEL,t:'Finish the rocket',s:'Repair it to level 10',n:()=>[profile.level,MAXLEVEL]}];

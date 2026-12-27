@@ -21,3 +21,9 @@ a place with a catapult that throws you back or forth → better weapons → nex
 6. **The career** (13f8): ten ranks, medals, contracts, six named champions to hunt. (13f9) the Rooster, the feast, then harder campaigns for stars.
 
 **Numbers.** Level of a place 1..9: health ×(1 + .22 a level), damage ×(1 + .12 a level). First place about 3 minutes, Champion after about 2 hours, Rooster after 4 to 5.
+
+## A stranger's first quarter of an hour (Normal)
+- Three marked soldiers stand 30 m from the rocket, the goal says "Left click: finger gun": the first splash after about 10 seconds. Snore Camp in 1 to 2 minutes, with the first weapon; then the General (contracts) and the Quartermaster. `play.py` for 14 minutes: 4 places, rank 3, knocked out once at Rubble Hill.
+- Fixed: the list began with "Beat the Spartan Champion", two hours away, over the first real goal; on the planet only the front's own goals show now (12q8). "You came to back at the landing spot" → "You woke up at the landing spot" (12q7).
+- Checked: signs on the plaza (Doc, General, Quartermaster, Giggle, bed, tub, washstand, bread); reload and flying back keep the count, money and places taken (a camp half cleared starts afresh).
+- Open: nothing found. Not played: arena, ranges, Champion, Rooster.
