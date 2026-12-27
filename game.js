@@ -5519,7 +5519,9 @@ const have=n=>CREATIVE||Object.entries(n).every(([k,v])=>bagN(k)>=v)/* caught fi
 /* the bag: 8 rows of 6 slots under the hotbar. Everything you own that isn't on the hotbar sits in a slot; click (or drag) to move things between slots */
 function bagSync(){const r=profile.res,h=profile.hot;let o=profile.bag;if(!Array.isArray(o)||o.length!==48)o=profile.bag=Array(48).fill(null);
   for(let i=0;i<48;i++){const k=o[i];if(k&&(!((r[k]||0)>0)||h.includes(k)))o[i]=null;}
-  for(const[k]of INV){if((r[k]||0)>0&&!h.includes(k)&&!o.includes(k)){const i=o.indexOf(null);if(i>=0)o[i]=k;}}}
+  BAGX=[];for(const[k]of INV){if((r[k]||0)>0&&!h.includes(k)&&!o.includes(k)){const i=o.indexOf(null);if(i>=0)o[i]=k;else BAGX.push(k);}}
+  BAGX.sort((a,b)=>HOT_TOOLS.has(b)-HOT_TOOLS.has(a));while(BAGX.length%6)BAGX.push(null);}
+/* more kinds than the 48 slots hold: they stand in more rows below (scroll), tools first; never saved. Without them a new tool couldn't be reached */var BAGX=[];
 let invHold=null;
 const nameOf=k=>INV.find(x=>x[0]===k)?.[1]||k;
 /* sorting the bag: your own order (as you arranged it), most items first, or most valuable item first (an item's own
@@ -5528,13 +5530,13 @@ const nameOf=k=>INV.find(x=>x[0]===k)?.[1]||k;
 const BAG_SORTS=[['mine','Your order'],['count','Most items'],['worth','Most worth']];
 const ITEM_WORTH={};   // credit value of one of each inventory item, as they get one
 const itemWorth=k=>ITEM_WORTH[k]??ITEM_BY[k]?.value??1;
-function bagView(){const o=profile.bag,m=profile.bagSort||'mine';if(m==='mine')return o;const r=profile.res,ks=o.map((k,i)=>[k,i]).filter(x=>x[0]);
-  ks.sort((a,b)=>(m==='count'?(r[b[0]]||0)-(r[a[0]]||0):itemWorth(b[0])-itemWorth(a[0]))||a[1]-b[1]);const v=ks.map(x=>x[0]);while(v.length<o.length)v.push(null);return v;}
+function bagView(){const o=profile.bag,m=profile.bagSort||'mine';if(m==='mine')return o.concat(BAGX);const r=profile.res,O=o.concat(BAGX),ks=O.map((k,i)=>[k,i]).filter(x=>x[0]);
+  ks.sort((a,b)=>(m==='count'?(r[b[0]]||0)-(r[a[0]]||0):itemWorth(b[0])-itemWorth(a[0]))||a[1]-b[1]);const v=ks.map(x=>x[0]);while(v.length<O.length)v.push(null);return v;}
 function renderBag(){bagSync();const r=profile.res,V=bagView(),m=profile.bagSort||'mine';
   setHTML($('invBag'),`<div class="bagSort" role="group" aria-label="Sort the bag">${BAG_SORTS.map(([id,nm])=>`<button data-sort="${id}" class="${id===m?'on':''}" aria-pressed="${id===m}">${nm}</button>`).join('')}</div>`+V.map((k,i)=>`<div class="bs${k?stackCls(r[k]):''}${invHold&&invHold.w==='G'&&invHold.i===i?' lift':''}" data-w="G" data-i="${i}" ${k?`draggable="true" title="${esc(nameOf(k))}${r[k]>=1e3?' · '+fmt(r[k]):''}"`:''}>${k?`${ICON[k]||'•'}${r[k]>1?`<b>${stackTxt(r[k])}</b>`:''}`:''}</div>`).join(''));}
 /* a bag slot as you see it (sorted or not) maps back onto your own arrangement */
 const slotGet=(w,i)=>w==='H'?profile.hot[i]:bagView()[i],slotSet=(w,i,k)=>{if(w==='H'){profile.hot[i]=k;return;}
-  if(!profile.bagSort||profile.bagSort==='mine'){profile.bag[i]=k;return;}
+  if(!profile.bagSort||profile.bagSort==='mine'){if(i<48)profile.bag[i]=k;return;}
   const was=bagView()[i],j=was?profile.bag.indexOf(was):profile.bag.indexOf(null);if(j>=0)profile.bag[j]=k;};
 function slotMove(a,b){if(a.w===b.w&&a.i===b.i)return;if(a.w==='G'&&b.w==='G'&&profile.bagSort&&profile.bagSort!=='mine'){toast('Switch to “Your order” to rearrange the bag');return;}const ka=slotGet(a.w,a.i),kb=slotGet(b.w,b.i);slotSet(b.w,b.i,ka);slotSet(a.w,a.i,kb);profile.hotSeen=HOT_ORDER.filter(k=>(profile.res[k]||0)>0);saveProfile();sfx('pick');}
 function slotClick(w,i){if(!invHold){const k=slotGet(w,i);if(!k)return;invHold={w,i,k};const el=$('heldStack');el.innerHTML=`${ICON[k]||'•'}`;el.hidden=false;}
@@ -6274,7 +6276,7 @@ function beltRooms(cat){const used=new Set(),rooms=[];
 const growTxt=x=>x.grow&&!TRADE.has(x.id)?`${x.res?x.value+' '+x.res:'₵'+Math.round(x.value*carK(x.id))} every ${x.grow<60?x.grow+'s':(x.grow<300?Math.round(x.grow/60*10)/10:Math.round(x.grow/60))+' min'}`:'';
 function entryOf(e){const x=e.x,act=(e.kind==='item'?'item:':e.kind==='door'?'door:':'win:')+x.id,n=stored(x.id);
   const on=e.kind==='item'?tool==='item'&&itemType===x.id:e.kind==='door'?tool==='door'&&doorType===x.id:tool==='window'&&windowType===x.id;
-  return{key:act,act,name:x.name,price:CREATIVE?'Free':'₵'+fmt(x.price||0),sub:[n?`${n} in storage`:'',growTxt(x),x.sty&&x.sty.styles.length>1?`${x.sty.styles.length} styles`:''].filter(Boolean).join(' · '),model:()=>x.make(x.sty?styNew(x):undefined),look:x.sty?JSON.stringify(styNew(x).lk||0):'',on};}
+  return{key:act,act,name:x.name,price:CREATIVE?'Free':'₵'+fmt(x.price||0),sub:[n?`${n} in storage`:'',growTxt(x),x.sty&&x.sty.styles.length>1?`${x.sty.styles.length} styles`:''].filter(Boolean).join(' · '),model:()=>x.make(x.sty?styNew(x):undefined),look:x.sty?JSON.stringify(styNew(x).lk||0):'',hang:!!x.wall,on};}
 const iconUrl=s=>{const m=/url\(([^)]+)\)/.exec(s||'');return m?m[1].replace(/^["']|["']$/g,''):null;};
 /* the fences' own submenu: open while a fence or a gate is in hand */
 function beltFence(){return(tool==='wall'&&isFence({style:wallStyle}))||(tool==='door'&&!!DOOR_BY[doorType]?.gate);}
@@ -6299,7 +6301,7 @@ function beltList(){const B=BELT;
     return[...BCORE,...(clip?[['paste','Paste']]:[])].map(([id,n])=>{if(id[0]==='~'){const r=beltRooms('house').find(r=>r.id===id.slice(1)),f=r&&r.list[0].x;return r?{key:'jump:'+r.id,act:'jump:'+r.id,name:n,price:'Styles ›',model:()=>f.make(f.sty?styNew(f):undefined),jump:r.id,on:id==='~doors'?tool==='door'&&!beltFence():id==='~windows'&&tool==='window'}:null;}return({key:'tool:'+id,act:'tool:'+id,toolId:id,name:n,price:id==='lot'?(CREATIVE?'Free':lotStone(lotSize,lotSize)+' stone'):STYLE_TOOLS.has(id)||id==='fence'?'Styles ›':'',icon:icon[id],css:css[id],glyph:BGLYPH[id],on:tool===id,...(id==='fence'?{model:()=>fenceModel(BELT.lastF||'fpicket'),on:beltFence()}:id==='wall'?{on:tool==='wall'&&!isFence({style:wallStyle})}:id==='level'?{model:()=>lvModel(LV_OPTS[1])}:id==='roof'?{model:()=>roofModel({shape:ROOF.shape,rw:2,rd:3,mat:ROOF.mat,color:ROOF.color??undefined})}:{})});}).filter(Boolean);}
   const rooms=beltRooms(B.cat),name=BCATS.find(c=>c[0]===B.cat)[1];
   const R0=B.room&&rooms.find(r=>r.id===B.room);if(B.room&&!R0)B.room=null;
-  if(!B.room){B.path=name;return rooms.map(r=>{const f=r.list[0].x;return{key:'room:'+r.id,act:'room:'+r.id,name:r.name,price:`${r.list.length} ${r.list.length===1?'thing':'things'}`,model:()=>f.make(f.sty?styNew(f):undefined),room:true,on:false};});}
+  if(!B.room){B.path=name;return rooms.map(r=>{const f=r.list[0].x;return{key:'room:'+r.id,act:'room:'+r.id,name:r.name,price:`${r.list.length} ${r.list.length===1?'thing':'things'}`,model:()=>f.make(f.sty?styNew(f):undefined),hang:!!f.wall,room:true,on:false};});}
   /* doors come in kinds: pick one, then the door */
   if(R0.id==='doors'){const S=DOOR_SETS.map(([id,n])=>[id,n,R0.list.filter(e=>e.x.set===id)]).filter(q=>q[2].length),c=S.find(q=>q[0]===B.sub);if(!c){B.sub=null;B.path=name+' › Doors';return S.map(([id,n,l])=>({key:'dset:'+id,act:'dset:'+id,name:n,price:`${l.length} ${l.length===1?'style':'styles'}`,model:()=>l[0].x.make(),sub:'',dset:id,on:false}));}
     B.path=name+' › Doors › '+c[1];return c[2].map(entryOf);}
@@ -6345,6 +6347,8 @@ function beltModel(e){let m;
   const b=shownBox(m),sz=b.getSize(new V3());const s=Math.min(.98/Math.max(sz.y,.01),1.02/Math.max(sz.x,sz.z,.01),m.userData.panel?1:3);
   const wrap=new THREE.Group(),inner=new THREE.Group();inner.add(m);m.position.sub(new V3((b.min.x+b.max.x)/2,b.min.y,(b.min.z+b.max.z)/2));inner.scale.setScalar(s);wrap.add(inner);wrap.userData.inner=inner;
   m.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});return wrap;}
+/* sways instead of turning round: flat panels, and what hangs on a wall (a painting's back looks like an empty canvas) */
+const slotSway=(e,m)=>!!(e.hang||m.userData.inner.children[0].userData.panel);
 function makeSlot(e,i){const G=BELT.G,g=new THREE.Group();g.position.set(slotX(i)-BELT.off,0,0);
   const ped=new THREE.Mesh(G.ped.geo,G.ped.mat);ped.position.y=.235;g.add(ped);
   const ring=new THREE.Mesh(G.ped.ring,new THREE.MeshBasicMaterial({color:RING.off}));ring.rotation.x=Math.PI/2;ring.position.y=.27;g.add(ring);
@@ -6353,7 +6357,7 @@ function makeSlot(e,i){const G=BELT.G,g=new THREE.Group();g.position.set(slotX(i
   const lab=document.createElement('div');lab.className='blab';
   lab.innerHTML=`<b>${esc(e.name)}</b>${e.price?`<i>${e.ph&&e.sell==null?e.ph:esc(e.price)}</i>`:''}${e.sub?`<em>${esc(e.sub)}</em>`:''}${e.sell!=null?`<button data-act="sell:${e.sell}">${e.apart&&!CREATIVE?'Take apart':'Sell ₵'+fmt(e.sellP)}</button>`:''}`;
   $('beltLabels').appendChild(lab);G.sc.add(g);
-  const sl={e,i,g,ring,model,pick,lab,spin:Math.random()*6,lift:0,panel:!!model.userData.inner.children[0].userData.panel};pick.userData.slot=sl;return sl;}
+  const sl={e,i,g,ring,model,pick,lab,spin:Math.random()*6,lift:0,panel:slotSway(e,model)};pick.userData.slot=sl;return sl;}
 function beltRender(){if(!BELT)return;const B=BELT;
   /* category tabs */
   const sc=Object.values(state.storage||{}).reduce((a,b)=>a+b,0);
@@ -6383,7 +6387,7 @@ let beltLast=performance.now();
 function beltLoop(){requestAnimationFrame(beltLoop);const B=BELT;if(!B||!B.G)return;const now=performance.now(),dt=Math.min(.05,(now-beltLast)/1000);beltLast=now;
   if(!$('dock').getClientRects().length||!beltResize())return;const G=B.G,t=now/1000;
   /* a card whose thing couldn't be drawn yet (its parts still loading): again, one a try, a little later each time */
-  B.badT=(B.badT||0)-dt;if(B.badT<=0){B.badT=.4;const s=B.slots.find(s=>s.e.bad&&(s.try||0)<12&&!(s.at>now));if(s){s.try=(s.try||0)+1;s.at=now+s.try*400;s.e.bad=0;const m=beltModel(s.e);if(!s.e.bad){m.position.copy(s.model.position);s.g.remove(s.model);s.g.add(m);s.model=m;s.panel=!!m.userData.inner.children[0].userData.panel;}}}
+  B.badT=(B.badT||0)-dt;if(B.badT<=0){B.badT=.4;const s=B.slots.find(s=>s.e.bad&&(s.try||0)<12&&!(s.at>now));if(s){s.try=(s.try||0)+1;s.at=now+s.try*400;s.e.bad=0;const m=beltModel(s.e);if(!s.e.bad){m.position.copy(s.model.position);s.g.remove(s.model);s.g.add(m);s.model=m;s.panel=slotSway(s.e,m);}}}
   /* sliding: rolling in, inertia after a fling, springing back at the ends */
   const[lo,hi]=offRange();
   if(B.enter){B.enter.t+=dt;const k=Math.min(1,B.enter.t/.65),e=1-Math.pow(1-k,3);B.off=B.enter.from+(lo-B.enter.from)*e;if(k>=1)B.enter=null;}
@@ -8859,10 +8863,10 @@ function ctBark3(v,ox,oy,oz,dx,dz){const g=MODEL.ctree.getObjectByName('w'+v+'_0
 function ctCutMat(){const m=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:toonGrad,side:THREE.DoubleSide});m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;');};m.customProgramCacheKey=()=>'ct:cut';return m;}
 const ctBiteW=k=>.10+.15*k,ctBiteH=k=>.045+.080*k;/* as in CT_CUTF */
 function ctBite(e,N,H){const v=e.s.v,s=e.sz,A=CT_T[v].axis;
-  if(!N.at){const l=e.o.worldToLocal(H.p.clone()).divideScalar(s),y=Math.max(CT_CUT+.14,Math.min(1.5,l.y)),j=Math.min(20,Math.round(y*10))*3,cx=A[j],cz=A[j+1],a=Math.atan2(l.x-cx,l.z-cz),p=ctBark3(v,cx+Math.sin(a)*1.2,y,cz+Math.cos(a)*1.2,-Math.sin(a),-Math.cos(a))||[cx+Math.sin(a)*A[j+2],y,cz+Math.cos(a)*A[j+2]];N.at=p;N.c=[cx,cz];N.a=a;N.r=Math.hypot(p[0]-cx,p[2]-cz);}
+  if(!N.at){const l=e.o.worldToLocal(H.p.clone()).divideScalar(s),y=Math.max(CT_CUT+.14,Math.min(1.5,l.y)),j=Math.min(20,Math.round(y*10))*3,cx=A[j],cz=A[j+1],a=Math.atan2(l.x-cx,l.z-cz),p0=ctBark3(v,cx+Math.sin(a)*1.2,y,cz+Math.cos(a)*1.2,-Math.sin(a),-Math.cos(a)),p=p0&&Math.hypot(p0[0]-cx,p0[2]-cz)<A[j+2]*1.8?p0:[cx+Math.sin(a)*A[j+2],y,cz+Math.cos(a)*A[j+2]];/* a curled branch beside the trunk is not the trunk */N.at=p;N.c=[cx,cz];N.a=a;N.r=Math.hypot(p[0]-cx,p[2]-cz);}
   const k=Math.min(1,N.n/AXE_HITS+.18),w=ctBiteW(k),h=ctBiteH(k),dep=N.r*(.45+.60*k),[px,py,pz]=N.at,n=[Math.sin(N.a),Math.cos(N.a)],M=14,up=[],lo=[],cr=[],lu=[],ll=[];
   /* round the rim: the bark as it is there, above and below; the crease runs in between, deepest in the middle */
-  for(let i=0;i<=M;i++){const u=(i/M*2-1),a=N.a+u*Math.asin(Math.min(.98,w/N.r))*1.02,sa=Math.sin(a),ca=Math.cos(a),hit=y=>ctBark3(v,N.c[0]+sa*1.3,y,N.c[1]+ca*1.3,-sa,-ca)||[N.c[0]+sa*N.r,y,N.c[1]+ca*N.r],m=hit(py),q=Math.min(1,Math.hypot(m[0]-px,m[2]-pz)/w),e2=h*Math.sqrt(Math.max(0,1-q*q)),jag=1+.10*Math.sin(i*2.7+N.a*9),U=hit(py+e2*1.05+.004),L=hit(py-e2*1.05-.004),d=dep*Math.sqrt(Math.max(0,1-q*q));
+  for(let i=0;i<=M;i++){const u=(i/M*2-1),a=N.a+u*Math.asin(Math.min(.98,w/N.r))*1.02,sa=Math.sin(a),ca=Math.cos(a),hit=y=>{const b=ctBark3(v,N.c[0]+sa*1.3,y,N.c[1]+ca*1.3,-sa,-ca);return b&&Math.hypot(b[0]-N.c[0],b[2]-N.c[1])<N.r*1.45?b:[N.c[0]+sa*N.r,y,N.c[1]+ca*N.r];},m=hit(py),q=Math.min(1,Math.hypot(m[0]-px,m[2]-pz)/w),e2=h*Math.sqrt(Math.max(0,1-q*q)),jag=1+.10*Math.sin(i*2.7+N.a*9),U=hit(py+e2*1.05+.004),L=hit(py-e2*1.05-.004),d=dep*Math.sqrt(Math.max(0,1-q*q));
     const o=p=>[p[0]+sa*.004,p[1],p[2]+ca*.004];up.push(o(U));lo.push(o(L));cr.push([m[0]-n[0]*d,py-e2*.20,m[2]-n[1]*d]);const V=hit(py+e2*1.05+.004+.015*jag),W=hit(py-e2*1.05-.004-.014*jag),f=p=>[p[0]+sa*.007,p[1],p[2]+ca*.007];lu.push(f(V));ll.push(f(W));}
   const P=[],Q=[],C=[],I=[],strip=(a,b,nf,c0,c1)=>{const z=P.length/3;for(let i=0;i<=M;i++){P.push(...a[i],...b[i]);const f=nf(i);Q.push(...f,...f);const g=.93+.07*Math.sin(i*5.3);C.push(c0[0]*g,c0[1]*g,c0[2]*g,c1[0]*g,c1[1]*g,c1[2]*g);if(i)I.push(z+i*2-2,z+i*2-1,z+i*2,z+i*2,z+i*2-1,z+i*2+1);}};
   const rim=[.90,.56,.24],fresh=[.80,.45,.18],pale=[.95,.64,.31],dark=[.20,.085,.032],lip=[.050,.021,.010],nn=(y)=>{const l=1/Math.hypot(1,y);return()=>[n[0]*l,y*l,n[1]*l];};
@@ -8898,7 +8902,7 @@ function ctLogTick(F,dt){let n=0;for(const L of F.logs){if(!L.o)continue;n++;L.t
     /* to you */const k=Math.min(1,(L.t-1.05)/.34);if(!L.p0)L.p0=o.position.clone();const to=playerFeet();to.addScaledVector(up,.8);o.position.copy(L.p0).lerp(to,k*k).addScaledVector(up,.5*Math.sin(k*3.14));o.scale.setScalar(1-.85*k*k);o.rotateOnWorldAxis(L.ax,6*dt);if(k>=1){scene.remove(o);L.o=null;try{sample('pop-large-in',{g:.20,rate:1.5+Math.random()*.4});}catch(e){}}}
   if(!n){F.done=true;F.T.traverse(m=>{if(m.isInstancedMesh)m.dispose();});}}
 /* the pale rings on the end of a felled trunk */
-const CT_CAPG=[];function ctCapGeo(v){if(CT_CAPG[v])return CT_CAPG[v];const g=MODEL.ctree.getObjectByName('s'+v).geometry,P=g.attributes.position,N=g.attributes.normal,X=g.index,L=[];for(let i=0;i<X.count;i+=3){const a=X.getX(i),b=X.getX(i+1),c=X.getX(i+2);if(N.getY(a)>.9&&N.getY(b)>.9&&N.getY(c)>.9&&P.getY(a)>CT_CUT*.8)L.push(a,c,b);}
+const CT_CAPG=[];function ctCapGeo(v){if(CT_CAPG[v])return CT_CAPG[v];const g=MODEL.ctree.getObjectByName('s'+v).geometry,P=g.attributes.position,X=g.index,L=[];const A=new THREE.Vector3(),B=new THREE.Vector3(),C=new THREE.Vector3();/* by where the face looks, not by its corners' smoothed normals: those lean outwards at the rim, and most trees got no cap at all */for(let i=0;i<X.count;i+=3){const a=X.getX(i),b=X.getX(i+1),c=X.getX(i+2);A.fromBufferAttribute(P,a);B.fromBufferAttribute(P,b);C.fromBufferAttribute(P,c);if(Math.min(A.y,B.y,C.y)>CT_CUT*.8&&B.sub(A).cross(C.sub(A)).normalize().y>.8)L.push(a,c,b);}
   const h=new THREE.BufferGeometry();for(const k in g.attributes)h.setAttribute(k,g.attributes[k]);h.setIndex(L);return CT_CAPG[v]=h;}
 function ctCap(s){const g=ctShare(ctCapGeo(s.v),{iA:new THREE.InstancedBufferAttribute(new Float32Array([0,s.ha,1,0]),4),iS:new THREE.InstancedBufferAttribute(new Float32Array(4),4),iN:new THREE.InstancedBufferAttribute(new Float32Array(4),4)}),m=new THREE.InstancedMesh(g,CTW.capM||(CTW.capM=[])[s.v]||(CTW.capM[s.v]=new THREE.MeshBasicMaterial({map:ctBark(s.v),color:0xb9a892})),1);m.setMatrixAt(0,CT_ID);m.frustumCulled=false;m.raycast=()=>{};return m;}
 
@@ -10746,7 +10750,7 @@ function lhMake(k){if(k!=='drill')return null;/* a jackhammer: how he holds it a
 /* what your own avatar holds and swings */
 function lhLocal(){if(typeof fp==='undefined'||!fp||fp.dive||fp.inRocket||(typeof flight!=='undefined'&&flight)||(typeof WGUN!=='undefined'&&(wgShown())))return null;return heldItemTP();}
 function lhLocalSwing(){for(const[k,C]of[['axe',typeof AXE!=='undefined'?AXE.chop:null],['pickaxe',typeof PICK!=='undefined'?PICK.mine:null]])if(C&&C.tp)return{kind:k,t:C.t,face:C.face||0,stuck:C.stuck};return null;}
-function littleHeld(T,dt,st){const own=T===TOON.av,U=T.U;
+function littleHeld(T,dt,st){const own=T===TOON.av,U=T.U;if(T.lhF){/* last frame's closed hand */T.lhF=0;if(U.uGun.value===1)U.uGun.value=0;if(T.fists)T.fists[0].visible=false;if(T.swC)T.swC.k=0;}
   let k=st.held!==undefined?st.held:own?lhLocal():null;/* swimming he puts his tool away, but a strike takes it out */const s_=st.swim||T.swim>.4?(st.swing!==undefined?st.swing:own?lhLocalSwing():null):null,swimSw=!!(s_&&LH_TOOL[k]&&s_.kind===k&&s_.t!=null&&s_.t<CH.dur);const off=(st.swim&&!swimSw||st.sit||st.lie||st.trip!=null||(st.zen||0)>.25||st.roll!=null||T.swim>.4&&!swimSw);if(off)k=null;
   if(petLittle(T,dt))k=null;
   if(typeof invaLittle==='function'&&invaLittle(T,dt,st))k=null;   /* digging in the inventory sack: nothing in his hand */
@@ -10766,9 +10770,14 @@ function littleHeld(T,dt,st){const own=T===TOON.av,U=T.U;
   {const a=T.arm[0],w=LH_TOOL[k]&&!T.lhq?Math.min(1,U.uAmp.value*1.6+T.air):0;a.hk=w;if(w>0){const n=.22*Math.sin(T.ph)*U.uAmp.value;a.hq=axeQ(new V3(-.62,.62+n,.62-n).normalize(),new V3(-.30,-.62,.72).normalize()).clone().multiply(LH_REST.clone().invert());}}
   if(swinging){lhSwing(T,H.o,k==='pickaxe'?LH_PICK:LH_AXE,sw);return;}{const u=H.o.userData;if(u.sw){u.sw=0;H.o.scale.set(H.o.scale.x,H.o.scale.x,H.o.scale.x);}}
   littleHandR(T,H.o.position,_lh.q);
-  if(LH_TOOL[k]){H.o.quaternion.copy(_lh.q.multiply(LH_REST));}
+  if(LH_TOOL[k]){H.o.quaternion.copy(_lh.q.multiply(LH_REST));if(H.o.visible)lhShut(T,H.o);}
   else{/* small things sit in the palm, a little below the glove's middle, turned with the arm */H.o.quaternion.copy(_lh.q);H.o.position.add(_lh.p.set(0,-.12,.1).applyQuaternion(_lh.q));}}
 
+/* a tool he carries: his right hand is shut round its handle (the fist, his own open glove hidden: uGun 1), knuckles away from his wrist */
+function lhShut(T,o){const F=lhFists(T),S=LITTLE.S;if(!F||T.wl)return;const C=T.swC||(T.swC={k:0,arm:[laNew(),laNew()]}),r=laNow(T,0),l=laNow(T,1),a=C.arm[0],b=C.arm[1],m=o.position,g=m.clone().multiplyScalar(1/S);g.y+=.5;
+  const H=new V3(0,1,0).applyQuaternion(o.quaternion),f=g.clone().sub(r.W);f.addScaledVector(H,-f.dot(H)).normalize();const B=(x,y)=>new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,new V3().crossVectors(x,y))),G=F[0];
+  G.position.copy(m);G.quaternion.copy(B(H,f));G.visible=true;F[1].visible=false;for(const n of['S','E','W'])b[n].copy(l[n]);b.Q.copy(l.Q);
+  const W=LH_CUFF.clone().applyQuaternion(G.quaternion).multiplyScalar(1/S).add(g),q=B(new V3().crossVectors(H,f),f).multiply(B(new V3(1,0,0),new V3(0,-1,0)).invert());a.S.copy(r.S);laReach(a,0,W,new V3(-.8,-.7,-.35),null,q);C.k=1;T.U.uGun.value=1;T.lhF=1;}
 /* his two fists: right hand, then its mirror image. The handle runs along x through the hole (FIST_AT, 12s5), thumb at +x, knuckles +y */
 const LH_FS=1.12,LH_CUFF=new V3();
 function lhFists(T){if(T.fists)return T.fists;if(!DRILL.fist||typeof FIST_AT==='undefined')return null;const g0=T.mov.userData.fistG||(T.mov.userData.fistG=DRILL.fist.clone().translate(-FIST_AT.hole.x,-FIST_AT.hole.y,-FIST_AT.hole.z).scale(LH_FS,LH_FS,LH_FS));LH_CUFF.copy(LH_CUFF0).sub(FIST_AT.hole).multiplyScalar(LH_FS);
@@ -10800,14 +10809,14 @@ function lhSwing(T,o,K,sw){const U=T.U,S=LITTLE.S,M=T.mov,t=sw.t,C=T.swC||(T.swC
   if(w<1){littleHandR(T,_ls.h);pos.lerp(_ls.h,1-w);}
   o.position.copy(pos);o.quaternion.copy(q);o.scale.set(o.userData.s0*P.sx,o.userData.s0*P.sy,o.userData.s0);o.userData.sw=1;if(o.userData.bend)o.userData.bend.value=P.bend;
   /* the arms: each worked out from where its fist is on the handle. Closed, his gloves are the user's fist (as on the drill), his own open ones hidden (uGun 2) */
-  const H=new V3(0,1,0).applyQuaternion(q),B=(a,b)=>new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a,b,new V3().crossVectors(a,b))),F=lhFists(T),shut=!!F&&w>.5&&wl>.6;
+  const H=new V3(0,1,0).applyQuaternion(q),B=(a,b)=>new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a,b,new V3().crossVectors(a,b))),F=lhFists(T),shut=[!!F,!!F&&wl>.6];/* the right one is shut already as he carries it (lhShut) */
   for(let i=0;i<2;i++){const s=i?1:-1,a=C.arm[i],r=laNow(T,i),G=LWA.G.clone(),k=i?wl:w,m=at(i?K.L||LH_L:(K.R||0)*w,new V3());if(i)G.x*=-1;
     /* knuckles away from the shoulder, thumb towards the head of the tool */const g=m.clone().multiplyScalar(1/S);g.y+=.5;const f=g.clone().sub(r.S);f.y+=.10;f.addScaledVector(H,-f.dot(H)).normalize();const pl=i?new V3().crossVectors(f,H):new V3().crossVectors(H,f),qq=B(pl,f).multiply(B(new V3(-s,0,0),new V3(0,-1,0)).invert());
     a.Q.slerpQuaternions(r.Q,qq,k);let W;
-    if(shut){const Fi=F[i];Fi.position.copy(m);Fi.quaternion.copy(B(H,f));W=LH_CUFF.clone();if(i)W.z*=-1;W.applyQuaternion(Fi.quaternion).multiplyScalar(1/S).add(g);}
+    if(shut[i]){const Fi=F[i];Fi.position.copy(m);Fi.quaternion.copy(B(H,f));W=LH_CUFF.clone();if(i)W.z*=-1;W.applyQuaternion(Fi.quaternion).multiplyScalar(1/S).add(g);}
     else{W=g.addScaledVector(pl,-.012).sub(G.applyQuaternion(a.Q));if(i)W.lerpVectors(r.W,W,k);}
     a.S.copy(r.S);const e=r.E;laReach(a,i,W,new V3(s*.8,-.7,-.35),null,a.Q);if(k<1)a.E.lerpVectors(e,a.E,k);}
-  if(F)for(const x of F)x.visible=shut;U.uGun.value=shut?2:0;C.k=1;
+  if(F){F[0].visible=shut[0];F[1].visible=shut[1];}U.uGun.value=shut[1]?2:shut[0]?1:0;if(U.uGun.value===1)T.lhF=1;C.k=1;
   /* the smear behind the head */
   const sp=smearSpan(t,sw.stuck,K);if(sp){if(!T.smear){T.smear=smearMake(true);M.add(T.smear);}if(T.smear.parent!==M)M.add(T.smear);const pts=[],bb=bq.clone();
     for(let i=0;i<=12;i++){const Q=axePose(K,sp[0]+(sp[1]-sp[0])*i/12,_ls.P2,false),pp=cyl(Q.p,new V3()),v=bentPt(K.hd||.36,Q.bend,new V3()).multiplyScalar(sc);v.x*=Q.sx;v.y*=Q.sy;pts.push(v.applyQuaternion(bb.clone().multiply(Q.q)).add(pp));}
@@ -11191,8 +11200,10 @@ function climbOutUpdate(dt){const D=fp.dive,t=(D.t+=dt),T=TOON.av||hsAv(),S=LITT
    Out: T.drC (both arms, blended in by laNow, 12s1), the shader's legs (uWl, uLg, uLq as on a wall, 12s3), T.mov, the drill's own matrix. */
 var DRR={ds:.78,z:.175,lift:.185};   /* the drill's size in his heights, how far in front of him the chisel stands, how high his shoes' floor is lifted */
 function drrSwing(){return fp&&fp.tp?drillSwing():null;}
+/* his gloves shut round the grips are the user's fist (lhFists, 12s2), his own open ones hidden (uGun 2): undone at the start of every frame, so nothing else he takes finds them */
+function drrOpen(T){if(!T.drF)return;T.drF=0;if(T.fists)for(const x of T.fists)x.visible=false;if(T.U.uGun.value===2)T.U.uGun.value=0;}
 function drrOff(T){if(T.drC)T.drC.k=0;if(T.drLeg){T.drLeg=0;if(!T.wl)T.U.uWl.value=0;}if(T.drMo!=null){T.U.uMouth.value=T.drMo;T.drMo=null;}if(T.drFace){T.drFace=0;T.root.rotation.y=0;}if(T===TOON.av)T.drTip=null;}
-{const h0=littleHeld;littleHeld=function(T,dt,st){const own=T===TOON.av,sw=st.swing!==undefined?st.swing:own?drrSwing():null,mine=sw&&sw.kind==='drill';
+{const h0=littleHeld;littleHeld=function(T,dt,st){drrOpen(T);const own=T===TOON.av,sw=st.swing!==undefined?st.swing:own?drrSwing():null,mine=sw&&sw.kind==='drill';
   h0(T,dt,mine?{...st,swing:null}:st);const o=T.held&&T.held.k==='drill'&&T.held.o;
   if(!o||!o.visible||st.dv||T.wl||T.useR){if(T.drC)drrOff(T);return;}
   const U=T.U,S=LITTLE.S,Q4=()=>new THREE.Quaternion(),E=(x,y,z)=>Q4().setFromEuler(new THREE.Euler(x,y,z,'YXZ')),C=T.drC||(T.drC={k:0,arm:[laNew(),laNew()]}),K=drillBeat(mine?sw.t:null,mine?sw.dur:0),t=T.t,r=K.ride,on=K.on,sc=DRR.ds*S,x0=LITTLE_X0*S;
@@ -11217,11 +11228,14 @@ function drrOff(T){if(T.drC)T.drC.k=0;if(T.drLeg){T.drLeg=0;if(!T.wl)T.U.uWl.val
   o.matrixAutoUpdate=false;o.matrix.multiplyMatrices(Mi,D);o.matrixWorldNeedsUpdate=true;drillPose(o.userData.d,lift,Math.max(on,.3*r),on);
   if(own){T.root.updateWorldMatrix(true,false);T.drTip=new V3(0,.05-lift,0).applyMatrix4(D).applyMatrix4(T.root.matrixWorld);}
   /* ---- the arms ---- fists closed round the grips, knuckles ahead, elbows out */
+  const F=C.k>.6?lhFists(T):null;if(F){T.drF=1;U.uGun.value=2;}
   for(let i=0;i<2;i++){const s=i?1:-1,G=i?new V3(-LWA.G.x,LWA.G.y,LWA.G.z):LWA.G.clone(),ax=dirM(new V3(s,-.14,0).applyQuaternion(dq)),fw=dirM(new V3(s*-.10,-.55+.25*r,.80).applyQuaternion(T.mov.quaternion));
     /* the glove hangs fingers down (-y), palm to his leg (x, inwards): the palm goes down onto the grip, the fingers ahead over it, the thumb inwards */
     const f=fw.addScaledVector(ax,-fw.dot(ax)).normalize(),pl=new V3().crossVectors(f,ax).multiplyScalar(s);if(pl.dot(dirM(new V3(0,1,0)))>0)pl.negate();
     const B=(a,b)=>Q4().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a,b,new V3().crossVectors(a,b))),q=B(pl,f).multiply(B(new V3(-s,0,0),new V3(0,-1,0)).invert());
-    const g=toM(new V3(s*DRILL_AT.hand,DRILL_AT.y,DRILL_AT.z).applyMatrix4(D)).addScaledVector(pl,-.030),W=g.sub(G.applyQuaternion(q)),a=C.arm[i];a.S.copy(lwMir(LWA.S,!i));laReach(a,i,W,new V3(s*.9,-.35+.5*r,-.45),null,q);}
+    const at=new V3(s*DRILL_AT.hand,DRILL_AT.y,DRILL_AT.z).applyMatrix4(D),a=C.arm[i];let W;
+    if(F){const x=F[i],H=i?new V3().crossVectors(pl,f):new V3().crossVectors(f,pl);x.position.copy(at).applyMatrix4(Mi);x.quaternion.copy(B(H,f));x.visible=true;W=LH_CUFF.clone();if(i)W.z*=-1;W.applyQuaternion(x.quaternion).multiplyScalar(1/S).add(toM(at));}
+    else W=toM(at).addScaledVector(pl,-.030).sub(G.applyQuaternion(q));a.S.copy(lwMir(LWA.S,!i));laReach(a,i,W,new V3(s*.9,-.35+.5*r,-.45),null,q);}
   /* ---- the legs ---- shoes on the pegs, knees out; a big blow shakes a shoe loose for a moment */
   if(r>.001){T.drLeg=1;U.uWl.value=r;U.uUb.value.set(0,0,0);U.uHr.value=0;
     for(let li=0;li<2;li++){const s=li?1:-1,H=LW.hip[li],loose=on*Math.max(0,Math.sin(t*7.3+li*2.6)-.35)*1.2,b=Math.pow(Math.abs(Math.sin(Math.PI*(K.p-.24))),.8)*on;
@@ -16202,7 +16216,7 @@ function*styMake(k,def,L,rec){const S=def.sty,st=S.by[L.s],gs=st.grain||S.grain|
   const p={k,tg:st.tight,m:yield*styBake(K.F,gs),f:K.fine.children.length?yield*styBake(K.fine,gs):[],parts:[]};p.fr=stFronts(K);for(const q of K.parts)p.parts.push({name:q.name,p:q.p,on:q.on,mv:q.mv/* windows, 12w41 */,m:yield*styBake(q.g,gs)});{/* bridges: the finished shape bent onto the planet */const bd=st.bend||S.bend;if(bd)for(const[ge]of[...p.m,...p.f])bd(ge,rec||{});}if(st.warm&&!STY.shot)yield*st.warm(p);STY.geo.set(k,p);if(STY.geo.size>700)STY.geo.delete(STY.geo.keys().next().value);return p;}
 /* its outline: the same shape with its normals smoothed over every edge, pushed out a little */
 function stInk(ge){if(ge.userData.inkG)return ge.userData.inkG;const g=new THREE.BufferGeometry();g.setAttribute('position',ge.attributes.position);g.setIndex(ge.index);smoothSeamNormals(g);g.boundingSphere=ge.boundingSphere;g.boundingBox=ge.boundingBox;Object.defineProperty(ge.userData,'inkG',{value:g,enumerable:false});return g;}
-function styModel(def,rec){rec=rec||{};const S=def.sty,L=styLook(def,rec),st=S.by[L.s];if(STY.async&&!STY.geo.has(styPKey(def,L,rec)))return styWait(def,L,rec);const p=styProto(def,L,rec),near=[],G=new THREE.Group(),g=new THREE.Group(),s=S.own||st.own?1:rec.sz||1,thin=STY.thin,w=thin?0:st.ink??S.ink??0;G.add(g);if(s!==1)g.scale.setScalar(s);if(!STY.shot)p.live=1;
+function styModel(def,rec){rec=rec||{};const S=def.sty,L=styLook(def,rec),st=S.by[L.s];if(STY.async&&!STY.geo.has(styPKey(def,L,rec)))return styWait(def,L,rec);const p=styProto(def,L,rec),near=[],G=new THREE.Group(),g=new THREE.Group(),s=S.own||st.own?1:rec.sz||1,thin=STY.thin,w=thin?0:st.ink??S.ink??0;G.add(g);if(s!==1){g.scale.setScalar(s);/* on a wall it grows round its middle, as hangBox (12w) reckons: from the floor up a big television stuck out over the wall */if(def.wall&&!def.cy){const b=hangBox({...rec,type:def.id,sz:1});g.position.y=(b.y0+b.y1)/2*(1-s);}}if(!STY.shot)p.live=1;
   const fill=(to,l,fine,q)=>{for(const[ge,m0]of l){const m=m0.userData.slot?finMat(L[m0.userData.slot]):m0,o=new THREE.Mesh(ge,m);o.castShadow=!m.transparent&&!fine;o.receiveShadow=true;if(m.userData.ro)o.renderOrder=m.userData.ro;to.add(o);if(!fine)near.push({o,m,q:q||null,k:null,p:m0.userData.slot});if(fine){o.userData.fine=1;o.userData.noShadow=1;o.raycast=()=>{};}
       else if(w&&!m.transparent&&!m.userData.noInk){const k=new THREE.Mesh(stInk(ge),supInk(w));k.userData.ink=1;k.raycast=()=>{};k.castShadow=false;to.add(k);near[near.length-1].k=k;}}};
   fill(g,p.m);const P=G.userData.parts={};for(const q of p.parts){const a=new THREE.Group();a.position.set(...q.p);a.name=q.name;(q.on&&P[q.on]||g).add(a);fill(a,q.m,0,q);P[q.name]=a;}
@@ -16326,7 +16340,7 @@ function styDone(k){const W=STY.wait.get(k);if(W){STY.wait.delete(k);let n=0;for
   if(STY.hand===k){STY.hand=null;hoverKey='~';try{updateHover();}catch(e){}}}
 /* until then: a plain block about as big, in the colour it will have */
 const styBlk=new Map();function styWait(def,L,rec){const k=styWant(def,L,rec,STY.async>1?0:1),G=new THREE.Group(),s=rec.sz||1,r=Math.min(.45,styRad({...rec,type:def.id})*.62)*s,q=L.a&&DFIN[L.a],c=q?(q.ramp?q.ramp[1]:q.c):0x9a9288;let m=styBlk.get(c);if(!m)styBlk.set(c,m=new THREE.MeshStandardMaterial({color:c,roughness:.9}));
-  if(!STY.blk)STY.blk=new THREE.CylinderGeometry(.94,1,1,20).translate(0,.5,0);const o=new THREE.Mesh(STY.blk,m);o.scale.set(r,.34*s,r);if(!def.wall&&!def.ceil&&!def.stairs)G.add(o);G.userData.wait=k;G.userData.hk='wait';G.userData.parts={};return G;}
+  if(!STY.blk)STY.blk=new THREE.CylinderGeometry(.94,1,1,20).translate(0,.5,0);const o=new THREE.Mesh(STY.blk,m);o.scale.set(r,.34*s,r);if(def.waitAs)G.add(def.waitAs(rec,m));else if(!def.wall&&!def.ceil&&!def.stairs)G.add(o);G.userData.wait=k;G.userData.hk='wait';G.userData.parts={};return G;}
 {const a0=addObj;addObj=function(kind,key,rec){if(kind!=='items'||rec.bp||!ITEM_BY[rec.type]?.sty)return a0(kind,key,rec);const w=STY.async;STY.async=STY.all?1:0;try{a0(kind,key,rec);}finally{STY.async=w;}const o=objs.items.get(key);if(!o)return;const k=o.userData.wait;if(k){(STY.wait.get(k)||STY.wait.set(k,new Set()).get(k)).add(key);o.userData.wr={...rec};/* made again with another size or look: the old one stays to be seen until then */const e=STY.ex;if(e&&e.key===key&&e.type===rec.type&&e.st===state&&performance.now()-e.t<50)styWear(o,e.L);STY.ex=null;return;}styReg(o);};
  /* windows in a wall (12w41): lighter from far too */{const a1=addObj;addObj=function(kind,key,rec){a1(kind,key,rec);if(kind!=='walls'||rec.bp)return;const o=objs.walls.get(key);if(!o)return;let up=0;for(const c of o.children)if(c.userData.kind==='windows')for(const m of c.children)if(m.userData.win&&styRec.has(m)){if(!up){up=1;o.updateMatrixWorld(true);}m.userData.root=o;styReg(m);}};}
  const r0=removeObj;removeObj=function(kind,key){const o=kind==='items'&&objs.items.get(key);if(o&&(styRec.has(o)||o.userData.wait)){const rec=state&&state.items[key],k=o.userData.wait;STY.ex={key,type:rec&&rec.type,st:state,t:performance.now(),L:styRec.has(o)||o.userData.worn?[...o.children]:null};
@@ -57636,6 +57650,7 @@ const adv=(g,dt,st)=>{g.T+=dt;g.rs+=dt;if(g.mix>0)g.mix=Math.max(0,g.mix-dt/g.mi
 /* the parts of model m as they are now */
 const partsTick=(g,m)=>{const P=m.userData.P,k=g.tr&&g.tr.k,GG=m.userData.G,mk=g.mix>0?ss(0,1,g.mix):0;for(const q of GG.parts){if(q.n==='body')continue;let v=0;const L=k&&k[q.n];if(L){const row=q._r||(q._r=[0,0,0,0,0,0]);v=partV(L,g.t,row,q);}else if(g.pose&&g.pose[q.n]!==undefined)v=g.pose[q.n];else if(g.D.rest&&g.D.rest[q.n]!==undefined)v=g.D.rest[q.n];if(q.o.show&&v!=='off'&&!q.o.show(g.n,g))v='off';
    if(mk>0&&g.pv0){const a=g.pv0[q.n];if(a!==undefined&&a!=='off'&&v!=='off'){if(typeof a==='number'&&typeof v==='number')v=mixN(v,a,mk);else if(Array.isArray(a)||Array.isArray(v)){const A=Array.isArray(a)?a:num6(a,q,0),B=Array.isArray(v)?v:num6(v,q,1),o=q._r2||(q._r2=[0,0,0,0,0,0]);for(let i=0;i<6;i++)o[i]=mixN(B[i],A[i],mk);v=o;}}}
+   if(v==='off'&&L){/* out of sight it waits where it comes back, or the hand that fetches it jumps there with it */const nx=L.find(a=>a[0]>g.t);if(nx&&Array.isArray(nx[1])&&P[q.n])gunPart(m,q.n,nx[1]);}
    g.pv[q.n]=v;gunPart(m,q.n,v);const p=P[q.n];if(p.tip){const w=g.sw;p.tip.scale.set(1+w*1.0,1+w*1.0,1);p.tip.position.y=0;p.tip.rotation.x=cl(g.uv*.0007,-.06,.06);}}
   /* round his finger: the gun turns about the guard, the hand stays */{const L=k&&k.spin,a=L?partV(L,g.t,_six):0;if(a){const c=GG.pts.ring?GG.pts.ring.v:[0,.018,.040];m.quaternion.setFromAxisAngle(XX,-a*D2);_p[12].set(...c);m.position.copy(_p[12]).sub(_p[13].copy(_p[12]).applyQuaternion(m.quaternion));}else{m.quaternion.identity();m.position.set(0,0,0);}const Z=k&&k.size;m.scale.setScalar(Z?Math.max(1e-4,partV(Z,g.t,_six)):1);}
   if(P.trigger&&!(k&&k.trigger))gunPart(m,'trigger',g.trig*(GG.by.trigger.o.pull||16));};
@@ -58784,7 +58799,7 @@ num('burp',{cls:'smg',open:{bolt:.058},need:{iron:88,wood:8},price:17500,rank:2,
   draw:T(.7,{gun:'0 .02,-.34,-.12,-54,-16,-20|.36 0,.03,0,9,2,5 out|.52 0,-.012,0,-3,0,-2|.7 O',L:'0 free open|.28 .12,-.16,.22 open|.42 fore grip|.7 fore grip'},'.08 cloth|.42 grab'),away:T(.4,{gun:'0 O|.4 .02,-.36,-.12,-50,-14,-24 in',L:'0 fore grip|.2 fore open|.4 free open'},'.05 cloth')});}
 /* The Wasp: tiny and nervous. A flick of the wrist throws the magazine out, the gun turns once round his finger, the next one goes up through the grip */
 {const A=T(1.75,{gun:'0 O|.12 -.02,.06,.02,16,-10,-20|.24 -.02,.09,.03,26,14,44 in|.36 -.02,.09,.02,24,-6,-24|.42 -.03,.10,.02,30,-6,-30|.96 -.03,.10,.02,30,-6,-30|1.06 -.03,.115,.02,33,-6,-27|1.18 -.03,.10,.02,28,-6,-28|1.42 0,.02,0,5,0,3|1.75 O',
-   L:'0 fore grip|.16 .12,-.08,.10 open|.40 pouch two|.62 mag two|.96 mag two|1.10 .05,-.12,0 open|1.34 fore open|1.44 fore grip|1.75 fore grip',
+   L:'0 fore grip|.16 .12,-.08,.10 open|.40 pouch two|.50 pouch two|.60 mag two|.96 mag two|1.10 .05,-.12,0 open|1.34 fore open|1.44 fore grip|1.75 fore grip',
    mag:'0 0|.20 0|.24 0,-.02,0|.40 .10,-.36,.02,0,10,-90 lin|.46 .16,-.62,.02,0,20,-160 lin|.47 off|.50 .15,-.29,-.06,-20,0,-20|.66 .04,-.16,0|.94 0,-.012,0|1.0 0 in',body:'0 0|.2 6,3,0,0,-8,6|.7 4,0,0,0,-16,6|1.1 2,0,0,0,-12,4|1.75 0'},'.22 magout|.44 drop|1.0 magin|1.0 slap|1.42 grab');
 const spin='0 O|.10 0,.03,0,10,0,-6|.20 0,.05,0,-110,0,0 lin|.30 0,.05,0,-230,0,0 lin|.42 0,.04,0,-366,0,0|.50 0,.02,0,-356,0,0';
 num('wasp',{cls:'smg',open:{bolt:.040},need:{iron:62,copper:4},price:15500,rank:1,dmg:.62,rate:18,auto:1,mag:24,ammo:'light',load:'mag',reach:[14,30],spread:{hip:3.4,aim:2.0,move:1.3},
@@ -59447,7 +59462,7 @@ GC.T.lev={n:'Lever gun',cls:'shotgun',need:{iron:80,wood:7,copper:6},price:21500
  fire:T(.72,{gun:[...shock(.075,12,-4,.28).slice(0,4),[.33,[0,.02,-.01,12,2,-4]],[.52,[0,-.004,.008,-2,0,1]],[.72,O]],R:[[0,G,TR],[.17,G,G],[.22,'loop',G],[.52,'loop',G],[.60,G,TR]],trigger:[[0,0],[.02,20],[.12,0]],lever:lv(.20),hammer:hm(.18),bolt:[[.22,0],[.33,.055],[.38,.055],[.52,0]]},[[0,'bang'],[.24,'levo'],[.32,'case'],[.52,'levc']]),
  last:T(.60,{gun:shock(.075,12,-4,.6),trigger:[[0,0],[.02,20],[.12,0]],hammer:[[0,0],[.025,-46,'hit']]},[[0,'bang']]),open:{hammer:-46},
  reload:{in:T(.32,{gun:[[0,O],[.32,side]],R:[[0,G,TR],[.2,G,G]],L:[[0,'fore',G],[.12,'fore','open'],[.32,'pouch','open']],body:[[0,O],[.32,[-10,8,.02,0,18]]]},[[.2,'cloth']]),
-  one:T(.50,{gun:[[0,side],[.34,[-.010,.050,.056,11,55,13]],[.42,[-.004,.062,.064,14,58,16],'out'],[.50,side]],R:[[0,G,G]],L:[[0,'pouch','pinch'],[.07,'sh1','pinch'],[.28,'sh1','pinch'],[.36,'gate','thumb'],[.41,'gate','thumb'],[.50,'pouch','open']],sh1:[[.03,from(r,[.05,-.28,.06],-60)],[.20,from(r,[-.055,.030,.055],-4,18)],[.28,from(r,[-.030,.034,.085],0,12)],[.39,from(r,[0,.034,.150],0,0),'in'],[.40,'off']],hammer:[[0,0]]},[[.38,'shellin'],[.38,'round']]),
+  one:T(.50,{gun:[[0,side],[.34,[-.010,.050,.056,11,55,13]],[.42,[-.004,.062,.064,14,58,16],'out'],[.50,side]],R:[[0,G,G]],L:[[0,'pouch','pinch'],[.07,'sh1','pinch'],[.28,'sh1','pinch'],[.35,'gate','thumb'],[.385,'gate','thumb'],[.50,'pouch','open']],sh1:[[.03,from(r,[.05,-.28,.06],-60)],[.20,from(r,[-.055,.030,.055],-4,18)],[.28,from(r,[-.030,.034,.085],0,12)],[.39,from(r,[0,.034,.150],0,0),'in'],[.40,'off']],hammer:[[0,0]]},[[.38,'shellin'],[.38,'round']]),
   out:T(.36,{gun:[[0,side],[.2,[0,.01,.01,4,0,4],'out'],[.36,O]],L:[[0,'pouch','open'],[.2,'fore','open'],[.32,'fore',G]],R:[[0,G,G],[.28,G,TR]]})},
  /* from empty: one in, then the whole gun once round his fist */
  empty:T(1.62,{gun:[[0,O],[.24,side],[.72,side],[.86,[0,.02,.14,20,4,0]],[1.02,[-.02,.0,.30,-120,0,-6],'in'],[1.18,[-.02,.0,.26,-290,0,-4],'lin'],[1.30,[0,.015,.01,-368,0,2],'out'],[1.62,[0,0,0,-360,0,0]]],R:[[0,G,TR],[.2,G,G],[.74,G,G],[.84,'loop',G],[1.30,'loop',G],[1.44,G,TR]],L:[[0,'fore',G],[.10,'fore','open'],[.24,'pouch','open'],[.32,'pouch','pinch'],[.38,'sh1','pinch'],[.56,'gate','thumb'],[.66,'gate','thumb'],[.86,'free','open'],[1.18,'free','open'],[1.36,'fore',G]],
@@ -59465,16 +59480,16 @@ GC.T.drum={n:'Fairground drum',cls:'shotgun',need:{iron:182,copper:8,plastic:6,w
  hold:hold([.118,-.135,.330,1,4,0]),
  fire:fr(1,0),last:fr(1,1),open:{bolt:.048},
  reload:T(2.75,{gun:[[0,O],[.30,up],[.42,[.050,.075,-.01,20,18,-38],'out'],[1.44,up],[1.58,[.050,.082,-.01,18,18,-35],'out'],[1.75,up],[2.40,[.045,.05,-.01,12,20,-20]],[2.75,O]],R:[[0,G,TR],[.2,G,G],[2.6,G,TR]],
-   L:LH(.32,[[1.64,'pouch','flat'],[1.74,'mag','palm','in'],[1.86,'key','pinch'],[2.34,'key','pinch'],[2.60,'fore',G]]),mag:[...swap(.32),[1.73,O],[1.745,[0,.006,0,0,0,0]],[1.78,O]],key:[[0,0],[1.88,0],[2.02,150],[2.07,140],[2.20,300],[2.25,290],[2.34,440]],body:[[0,O],[.4,[-6,6,.03,0,16]],[1.74,[-4,6,.02,0,14]],[2.7,O]]},[[.34,'magout'],[1.0,'cloth'],[1.57,'magin'],[1.74,'slap'],[1.95,'wind'],[2.13,'wind'],[2.28,'wind']]),
+   L:LH(.32,[[1.655,[.03,-.225,.12,0,0,1,-1,0,0,.03],'flat'],[1.74,'mag','palm','in'],[1.86,'key','pinch'],[2.34,'key','pinch'],[2.60,'fore',G]]),mag:[...swap(.32),[1.73,O],[1.745,[0,.006,0,0,0,0]],[1.78,O]],key:[[0,0],[1.88,0],[2.02,150],[2.07,140],[2.20,300],[2.25,290],[2.34,440]],body:[[0,O],[.4,[-6,6,.03,0,16]],[1.74,[-4,6,.02,0,14]],[2.7,O]]},[[.34,'magout'],[1.0,'cloth'],[1.57,'magin'],[1.74,'slap'],[1.95,'wind'],[2.13,'wind'],[2.28,'wind']]),
  empty:T(3.35,{gun:[[0,O],[.30,up],[.42,[.050,.075,-.01,20,18,-38],'out'],[1.44,up],[1.58,[.050,.082,-.01,18,18,-35],'out'],[1.75,up],[2.38,[.045,.05,-.01,12,20,-20]],[2.62,[.04,.03,-.02,12,10,30]],[2.84,[.04,.03,-.035,14,10,32],'in'],[2.95,[.02,.0,.025,-3,4,4],'out'],[3.35,O]],R:[[0,G,TR],[.2,G,G],[2.42,G,G],[2.60,'bolt','pinch'],[2.84,'bolt','pinch'],[2.90,'bolt','open'],[3.12,G,TR]],
-   L:LH(.32,[[1.64,'pouch','flat'],[1.74,'mag','palm','in'],[1.86,'key','pinch'],[2.34,'key','pinch'],[2.58,'fore',G]]),mag:[...swap(.32),[1.73,O],[1.745,[0,.006,0,0,0,0]],[1.78,O]],key:[[0,0],[1.88,0],[2.02,150],[2.07,140],[2.20,300],[2.25,290],[2.34,440]],bolt:[[0,.048],[2.66,.048],[2.82,.060],[2.90,0,'hit']],body:[[0,O],[.4,[-6,6,.03,0,16]],[1.74,[-4,6,.02,0,14]],[2.8,[6,2,0,0,4]],[3.3,O]]},[[.34,'magout'],[1.0,'cloth'],[1.57,'magin'],[1.74,'slap'],[1.95,'wind'],[2.13,'wind'],[2.28,'wind'],[2.70,'boltb'],[2.90,'boltf']]),
+   L:LH(.32,[[1.655,[.03,-.225,.12,0,0,1,-1,0,0,.03],'flat'],[1.74,'mag','palm','in'],[1.86,'key','pinch'],[2.34,'key','pinch'],[2.58,'fore',G]]),mag:[...swap(.32),[1.73,O],[1.745,[0,.006,0,0,0,0]],[1.78,O]],key:[[0,0],[1.88,0],[2.02,150],[2.07,140],[2.20,300],[2.25,290],[2.34,440]],bolt:[[0,.048],[2.66,.048],[2.82,.060],[2.90,0,'hit']],body:[[0,O],[.4,[-6,6,.03,0,16]],[1.74,[-4,6,.02,0,14]],[2.8,[6,2,0,0,4]],[3.3,O]]},[[.34,'magout'],[1.0,'cloth'],[1.57,'magin'],[1.74,'slap'],[1.95,'wind'],[2.13,'wind'],[2.28,'wind'],[2.70,'boltb'],[2.90,'boltf']]),
  draw:draw(.80,[0,-.03,0,0,0,0],{key:[[0,0],[.45,0],[.8,-200,'out']]},[[.5,'wind']]),away:away(.50),
  look:T(5.4,{gun:[[0,O],[.6,[.06,.06,.05,14,54,8]],[2.2,[.06,.07,.05,12,60,10]],[2.9,[.05,.05,0,12,-26,16]],[4.4,[.05,.05,0,12,-30,18]],[5.4,O]],R:[[0,G,TR],[.4,G,G],[5.2,G,TR]],L:[[0,'fore',G],[2.9,'fore',G],[3.1,[.090,-.06,.12,0,0,1,-1,.2,0,.03],'flat'],[3.3,[.075,-.09,.17,0,0,1,-1,.2,0,.03],'flat'],[3.5,[.090,-.05,.10,0,0,1,-1,.2,0,.03],'flat'],[3.7,[.075,-.09,.17,0,0,1,-1,.2,0,.03],'flat'],[4.2,'fore',G]],rot:[[0,0],[3.2,0],[4.4,720,'out']],key:[[0,0],[3.2,0],[4.4,-720,'out']]},[[3.3,'wind'],[3.7,'wind']]),
  idle:T(2.6,{gun:[[0,O],[.6,[.02,.012,0,3,6,-6]],[2.0,[.02,.012,0,3,6,-6]],[2.6,O]],L:[[0,'fore',G],[.6,'key','pinch'],[1.8,'key','pinch'],[2.3,'fore',G]],key:[[0,0],[.7,0],[1.0,170],[1.1,150],[1.5,340]]},[[.8,'wind'],[1.3,'wind']])};}
 
 /* ===== 6. the blunderbuss ===== */
 {const V1=[-.050,-.115,.06,48,3,0],V2=[-.050,-.125,.06,52,3,0];
-/* a thing out of the pocket, held over the bell, let go, gone */const junk=(t,sp)=>[[0,'off'],[t,[.16,-.10,-.24,0,0,40]],[t+.20,[.01,.03,.115,sp*.3,20,0],'out'],[t+.32,[0,0,.10,sp*.4,0,0]],[t+.46,[0,0,-.10,sp,40,0],'in'],[t+.47,'off']],jh=(t,n)=>[[t-.02,'pouch','pinch'],[t+.03,n,'pinch'],[t+.32,n,'pinch'],[t+.36,[.02,.064,.56,0,0,-1,-1,0,0,.02],'open']];
+/* a thing out of the pocket, held over the bell, let go, gone */const junk=(t,sp)=>[[0,'off'],[t,[.16,-.10,-.24,0,0,40]],[t+.20,[.01,.03,.115,sp*.3,20,0],'out'],[t+.32,[0,0,.10,sp*.4,0,0]],[t+.46,[0,0,-.10,sp,40,0],'in'],[t+.47,'off']],jh=(t,n)=>[[t,'pouch','pinch'],[t+.04,n,'pinch'],[t+.30,n,'pinch'],[t+.34,[.02,.064,.53,0,0,-1,-1,0,0,.02],'open']];
 const rod=t=>[[t,0],[t+.22,.290],[t+.34,[0,.05,.34,0,0,0]],[t+.48,[0,.054,.20,0,0,0]],[t+.62,[0,.054,-.02,0,0,0],'in'],[t+.72,[0,.054,.10,0,0,0]],[t+.82,[0,.054,-.03,0,0,0],'in'],[t+1.02,[0,.05,.34,0,0,0]],[t+1.14,.290],[t+1.34,0]];
 const kick=T(1.05,{gun:[[0,O],[.05,[0,0,0,-1,0,0]],[.10,[0,.035,-.13,30,3,-10],'snap'],[.30,[.0,.03,-.08,24,-2,8]],[.62,[0,-.015,.01,-4,0,0]],[1.05,O]],cock:[[0,42],[.03,0,'hit']],friz:[[0,0],[.025,0],[.05,58,'snap']],trigger:[[0,0],[.02,18],[.2,0]],body:[[0,O],[.12,[-10,-16,0,-.16,-4]],[.5,[-4,-4,0,-.10,0]],[1,O]]},[[0,'flint'],[.05,'bang']]);
 GC.T.blun={n:'Blunderbuss',cls:'shotgun',need:{copper:48,iron:40,wood:8},price:26000,rank:4,dmg:2.3,rate:1,auto:0,mag:1,ammo:'shells',load:'mag',reach:[7,15],pellets:14,junk:1,spread:{hip:8,aim:6.5,move:1},kick:{up:17,side:3,back:.13,settle:.55,pattern:[[.4,1]]},aim:{fov:.86},slow:.08,
@@ -59482,7 +59497,7 @@ GC.T.blun={n:'Blunderbuss',cls:'shotgun',need:{copper:48,iron:40,wood:8},price:2
  fire:kick,last:kick,open:{cock:0,friz:58},
  reload:T(5.0,{gun:[[0,O],[.36,V1],[.90,V1],[1.0,[-.050,-.125,.06,47,3,0]],[2.34,V1],[2.50,[-.05,-.12,.06,50,3,3]],[2.60,[-.05,-.115,.06,48,3,-3]],[2.70,V2],[3.66,V2],[3.92,[.035,.01,-.02,18,14,24]],[4.52,[.035,.012,-.02,18,14,24]],[4.72,[0,.01,0,4,0,-2]],[5.0,O]],
    R:[[0,G,TR],[.2,G,G],[3.96,G,G],[4.16,'cock','thumb'],[4.44,'cock','thumb'],[4.66,G,TR]],
-   L:[[0,'fore',G],[.16,'fore','open'],...jh(.38,'ju3'),...jh(.92,'ju2'),...jh(1.46,'ju4').slice(0),[1.96,'pouch','pinch'],[2.02,'ju1','pinch'],[2.24,'ju1','pinch'],[2.34,'bell','flat'],[2.50,'bell','flat'],[2.64,'rod','pinch'],[3.98,'rod','pinch'],[4.14,'fore','open'],[4.40,'fore',G]],
+   L:[[0,'fore',G],[.16,'fore','open'],...jh(.38,'ju3'),...jh(.92,'ju2'),...jh(1.46,'ju4').slice(0),[1.98,'pouch','pinch'],[2.03,'ju1','pinch'],[2.24,'ju1','pinch'],[2.34,'bell','flat'],[2.50,'bell','flat'],[2.64,'rod','pinch'],[3.98,'rod','pinch'],[4.14,'fore','open'],[4.40,'fore',G]],
    ju3:junk(.38,300),ju2:junk(.92,120),ju4:junk(1.46,90),/* the duck sticks: he has to push it */ju1:[[0,'off'],[1.98,[.16,-.10,-.24,0,0,40]],[2.16,[.01,.02,.11,-90,0,0],'out'],[2.30,[0,0,-.030,-90,0,0],'in'],[2.40,[0,0,-.034,-80,8,0]],[2.50,[0,0,-.034,-96,-8,0]],[2.98,[0,0,-.036,-90,0,0]],[3.24,[0,0,-.17,-90,0,0],'in'],[3.25,'off']],
    rod:rod(2.62),cock:[[0,0],[4.18,0],[4.40,42]],friz:[[0,58],[4.44,58],[4.54,0]],body:[[0,O],[.4,[-6,4,0,0,10]],[2.4,[-4,8,0,0,16]],[4.0,[-6,6,0,0,16]],[4.9,O]]},
    [[.72,'junk1'],[1.26,'junk2'],[1.80,'junk3'],[2.31,'squeak'],[2.50,'squeak2'],[2.70,'rodout'],[3.23,'ram'],[3.43,'ram'],[3.90,'rodin'],[4.38,'cock'],[4.54,'tick'],[4.54,'magin']]),
@@ -59521,7 +59536,7 @@ GC.T.west={n:'Frontier rifle',cls:'marksman',need:{iron:76,wood:9,gold:1},price:
  fire:T(.57,{gun:[...shock(.050,6.5,-2,.22).slice(0,4),[.27,[0,.012,-.006,6,1,-3]],[.41,[0,-.003,.005,-1,0,1]],[.57,O]],R:[[0,G,TR],[.12,'loop',G],[.40,'loop',G],[.48,G,TR]],trigger:trig,lever:lv(.13,.27),hammer:hm(.12),bolt:[[.15,0],[.24,.055],[.28,.055],[.40,0]]},[[0,'bang'],[.16,'levo'],[.22,'case'],[.40,'levc']]),
  last:T(.45,{gun:shock(.050,6.5,-2,.45),trigger:trig,hammer:[[0,0],[.025,-46,'hit']]},[[0,'bang']]),open:{hammer:-46},
  reload:{in:T(.30,{gun:[[0,O],[.30,side]],R:[[0,G,TR],[.2,G,G]],L:[[0,'fore',G],[.12,'fore','open'],[.30,'pouch','open']],body:[[0,O],[.3,[-8,6,.02,0,18]]]},[[.18,'cloth']]),
-  one:T(.44,{gun:[[0,side],[.30,[-.010,.046,.047,7,53,9]],[.36,[-.006,.056,.053,10,55,12],'out'],[.44,side]],R:[[0,G,G]],L:[[0,'pouch','pinch'],[.05,'sh1','pinch'],[.24,'sh1','pinch'],[.30,'gate','thumb'],[.36,'gate','thumb'],[.44,'pouch','open']],sh1:[[.02,from(r,[.05,-.28,.06],-60)],[.17,from(r,[-.052,.030,.055],-4,18)],[.24,from(r,[-.028,.034,.085],0,12)],[.34,from(r,[0,.034,.150]),'in'],[.35,'off']],hammer:[[0,0]]},[[.33,'shellin'],[.33,'round']]),
+  one:T(.44,{gun:[[0,side],[.30,[-.010,.046,.047,7,53,9]],[.36,[-.006,.056,.053,10,55,12],'out'],[.44,side]],R:[[0,G,G]],L:[[0,'pouch','pinch'],[.05,'sh1','pinch'],[.24,'sh1','pinch'],[.29,'gate','thumb'],[.325,'gate','thumb'],[.44,'pouch','open']],sh1:[[.02,from(r,[.05,-.28,.06],-60)],[.17,from(r,[-.052,.030,.055],-4,18)],[.24,from(r,[-.028,.034,.085],0,12)],[.34,from(r,[0,.034,.150]),'in'],[.35,'off']],hammer:[[0,0]]},[[.33,'shellin'],[.33,'round']]),
   out:T(.34,{gun:[[0,side],[.2,[0,.008,.01,3,0,3],'out'],[.34,O]],L:[[0,'pouch','open'],[.2,'fore','open'],[.30,'fore',G]],R:[[0,G,G],[.26,G,TR]]})},
  /* from empty: action open, one dropped in at the top like a coin, shut with a slap */
  empty:T(1.45,{gun:[[0,O],[.22,[.03,.03,-.01,16,10,20]],[.95,[.03,.028,-.01,15,10,20]],[1.08,[0,.03,-.02,20,2,0]],[1.17,[0,-.012,.01,-3,0,0],'in'],[1.45,O]],R:[[0,G,TR],[.12,'loop',G],[1.18,'loop',G],[1.32,G,TR]],L:[[0,'fore',G],[.24,'fore','open'],[.42,'pouch','pinch'],[.50,'sh1','pinch'],[.72,'sh1','pinch'],[.80,'sh1','open'],[1.00,'fore',G]],lever:[[.16,0],[.30,60,'out'],[1.06,60],[1.17,0,'hit']],hammer:[[0,-46],[.18,-46],[.28,6],[1.17,0]],bolt:[[.18,0],[.30,.055],[1.07,.055],[1.17,0]],
@@ -59668,7 +59683,7 @@ const f=T(1.15,{gun:[[0,O],[.04,[0,0,0,-.6,0,0]],[.09,[0,.025,-.105,18,2,-6],'sn
 GC.T.musk={n:'Old faithful',cls:'sniper',need:{iron:70,wood:10,copper:4},price:18000,rank:1,dmg:24,rate:.9,auto:0,mag:1,ammo:'rifle',load:'mag',reach:[90,170],pierce:2,spread:{hip:7,aim:.08,move:1.4},kick:{up:12,side:1.5,back:.10,settle:.6,pattern:[[.4,1]]},aim:{fov:.22,scope:'post'},slow:.10,smoke:1,
  hold:hold([.116,-.148,.330,1,4,0]),rest:{cock:42},open:{cock:0},fire:f,last:f,
  reload:T(5.70,{gun:[[0,O],[.38,V1],[1.10,V1],[1.18,[-.05,-.19,.08,49,3,3]],[1.26,[-.05,-.185,.08,48,3,-3]],[1.36,V1],[2.0,V1],[2.2,V2],[3.72,V2],[4.10,[.02,.02,.0,12,10,26]],[5.14,[.02,.022,.0,12,10,27]],[5.40,[0,.008,0,2,0,0]],[5.70,O]],
-   L:[[0,'fore',G],[.18,'fore','open'],[.44,'pouch','open'],[.52,'horn','palm'],[1.44,'horn','palm'],[1.56,'pouch','pinch'],[1.62,'lead','pinch'],[1.88,'lead','pinch'],[1.96,'lead','thumb'],[2.04,'lead','thumb'],[2.14,'rod','pinch'],[3.80,'rod','pinch'],[3.98,'fore','open'],[4.08,'pouch','pinch'],[4.18,'cap1','pinch'],[4.56,'cap1','pinch'],[4.64,'cap1','thumb'],[4.74,'cap1','thumb'],[5.05,'fore',G]],
+   L:[[0,'fore',G],[.18,'fore','open'],[.44,'pouch','open'],[.52,'horn','palm'],[1.48,'horn','palm'],[1.56,'pouch','pinch'],[1.62,'lead','pinch'],[1.88,'lead','pinch'],[1.96,'lead','thumb'],[2.04,'lead','thumb'],[2.14,'rod','pinch'],[3.80,'rod','pinch'],[4.08,'pouch','pinch'],[4.18,'cap1','pinch'],[4.56,'cap1','pinch'],[4.64,'cap1','thumb'],[4.74,'cap1','thumb'],[5.05,'fore',G]],
    horn:[[0,'off'],[.50,[.14,-.30,-.40,230,0,30]],[.82,[.02,.05,.06,200,0,10],'out'],[.98,hp],[1.08,[0,0,.012,90,0,0]],[1.16,[0,0,-.006,90,0,0],'in'],[1.24,[0,0,.012,90,0,0]],[1.32,[0,0,-.006,90,0,0],'in'],[1.42,[.03,.04,.05,190,0,10]],[1.52,[.16,-.26,-.36,230,0,30],'in'],[1.53,'off']],
    lead:[[0,'off'],[1.58,[.14,-.30,-.38,0,0,0]],[1.84,[0,.0,.03,0,0,0],'out'],[1.94,[0,0,.004,0,0,0]],[2.04,[0,0,-.03,0,0,0]],[2.05,'off']],
    rod:rod(2.12),cap1:[[0,'off'],[4.14,[.12,-.30,.0,0,0,0]],[4.42,[0,.045,.012,-30,0,0],'out'],[4.56,[0,.012,.002,-30,0,0]],[4.66,[0,0,0,-30,0,0],'in'],[5.20,[0,0,0,-30,0,0]],[5.55,[0,0,0,-30,0,0]]],R:[[0,G,TR],[.2,G,G],[4.70,G,G],[4.86,'cock','thumb'],[5.12,'cock','thumb'],[5.36,G,TR]],cock:[[0,0],[4.10,0],[4.2,24],[4.88,24],[5.10,42]],body:[[0,O],[.4,[-6,4,0,0,10]],[2.2,[-4,6,0,0,12]],[3.0,[-2,10,.03,0,12]],[3.8,[-4,6,0,0,12]],[4.3,[-4,12,.02,0,20]],[5.0,[-4,12,.02,0,20]],[5.6,O]]},
@@ -60310,7 +60325,7 @@ M.rkpoint={hold:{fp:[.14,-.170,.28],tp:'shoulder',aim:[-.030,-.140,.26]},
  look:T(5.0,{gun:[[0,O],[.8,[-.12,-.0,.02,12,-58,-10]],[1.9,[-.12,.005,.02,14,-64,-12]],[2.6,[-.02,-.02,-.14,30,-16,6]],[3.9,[-.02,-.016,-.14,31,-18,8]],[5.0,O]],L:[[0,'fore','grip'],[2.4,'fore','grip'],[2.75,'nose','pinch'],[2.95,[0,.10,.70],'pinch'],[3.10,[.05,.12,.76],'open','out'],back(3.8)],R:GR},[[3.0,'pluck']])};
 
 /* 9 the quartet: four in, one after the other, then a run on the valves */
-const four=(()=>{const L=[[0,'fore','grip']],r=[[],[],[],[]],ev=[],g=[[0,O],[.40,[-.03,.02,-.04,20,-26,-6]]];let t=.30;for(let i=0;i<4;i++){const s=.62,x=[-.036,.036,.036,-.036][i],y=[.154,.154,.082,.082][i];L.push([t,'pouch',i?'pinch':'open'],[t+.12,'pouch','pinch'],[t+.40,'r'+i,'pinch'],[t+.54,'r'+i,'pinch']);r[i]=[[0,'off'],[t+.11,'off'],[t+.12,[.25-x,-.45-y,-.62,-20,0,20]],[t+.40,[0,0,.11,0,0,0],'out'],[t+.54,O,'in']];ev.push([t+.54,'magin1']);g.push([t+.50,[-.03,.02,-.04,20,-26,-6]],[t+.56,[-.03,.016,-.056,18,-26,-5],'out']);t+=s;}
+const four=(()=>{const L=[[0,'fore','grip']],r=[[],[],[],[]],ev=[],g=[[0,O],[.40,[-.03,.02,-.04,20,-26,-6]]];let t=.30;for(let i=0;i<4;i++){const s=.62,x=[-.036,.036,.036,-.036][i],y=[.154,.154,.082,.082][i];L.push(i?[t,[.07,-.03,.10,0,1,0,-.35,0,-1],'pinch']:[t,'pouch','open'],[t+.155,'pouch','pinch'],[t+.40,'r'+i,'pinch'],[t+.54,'r'+i,'pinch']);r[i]=[[0,'off'],[t+.155,'off'],[t+.16,[.25-x,-.45-y,-.62,-20,0,20]],[t+.40,[0,0,.11,0,0,0],'out'],[t+.54,O,'in']];ev.push([t+.54,'magin1']);g.push([t+.50,[-.03,.02,-.04,20,-26,-6]],[t+.56,[-.03,.016,-.056,18,-26,-5],'out']);t+=s;}
  L.push([t+.30,[0,.275,-.10],'flat'],[t+1.0,[0,.268,-.10],'flat'],back(t+1.4));g.push([t+.3,[-.01,-.05,.20,2,10,-3]],[t+1.05,[-.01,-.05,.20,3,11,-3]],[t+1.9,O]);const v=[0,1,2].map(i=>{const a=t+.36+i*.13;return[[0,0],[a,0],[a+.05,.018,'out'],[a+.12,0],[t+.80,0],[t+.85,.018,'out'],[t+.95,0]];});for(let i=0;i<3;i++)ev.push([t+.38+i*.13,'valve']);ev.push([t+.84,'toot']);
  return T(t+1.9,{gun:g,L,R:GR,r0:r[0],r1:r[1],r2:r[2],r3:r[3],v0:v[0],v1:v[1],v2:v[2]},ev);})();
 M.rkfour={hold:{fp:[.17,-.225,.26],tp:'shoulder',aim:[-.070,-.236,.24]},
@@ -72269,8 +72284,8 @@ const SW=CARM.sw,AX=V(...SW.ax).normalize(),LX=V(1,0,0),UPW=V(0,-AX.z,AX.y),WC=V
 carRim=(a,o,u,r=SW.r)=>{o.copy(WC).addScaledVector(UPW,r*Math.cos(a)).addScaledVector(LX,-r*Math.sin(a));if(u)u.copy(UPW).multiplyScalar(Math.abs(Math.sin(a))).addScaledVector(LX,Math.cos(a)*Math.sign(a||1));return o;};
 /* the knob of the gear stick, wherever the stick stands */
 carKnob=(C,o)=>{const p=CARM.gear.p,t=CARM.gear.top;o.set(t[0]-p[0],t[1]-p[1],t[2]-p[2]);const g=C&&C.P&&C.P.gear;if(g)o.applyQuaternion(g.quaternion);return o.set(o.x+p[0],o.y+p[1],o.z+p[2]);};
-const newD=()=>({t:0,w:0,h:[{a:1.22,hop:1,d:0},{a:-1.22,hop:1,d:0}],g:'n',gt:9,gs:'n',lg:'n',P:{hip:[...CARF.hip],yaw:0,lean:0,roll:0,sy:1,ub:[0,0,0],head:[0,0],mouth:null,hands:[{p:V(),u:V(),f:V(),v:HANDS.open,pole:V()},{p:V(),u:V(),f:V(),v:HANDS.open,pole:V()}],feet:[{b:V(),n:V(),t:V(),z:0},{b:V(),n:V(),t:V(),z:0}]},ax:0,ay:0,yw:0,pt:0,br:0,cl:0,rv:0,y:0,vy:0,yo:null,gas:0});
-const GRIP=handGrip(.012),KNOB=handGrip(.026),HOME=1.22,_v1=new Float32Array(20),mixV=(a,b,k)=>{for(let i=0;i<b.length;i++)_v1[i]=a[i]+(b[i]-a[i])*k;return _v1.slice(0,b.length);};carMixV=mixV;
+const newD=()=>({t:0,w:0,h:[{a:HOME[0],hop:1,d:0},{a:-HOME[1],hop:1,d:0}],g:'n',gt:9,gs:'n',lg:'n',P:{hip:[...CARF.hip],yaw:0,lean:0,roll:0,sy:1,ub:[0,0,0],head:[0,0],mouth:null,hands:[{p:V(),u:V(),f:V(),v:HANDS.open,pole:V()},{p:V(),u:V(),f:V(),v:HANDS.open,pole:V()}],feet:[{b:V(),n:V(),t:V(),z:0},{b:V(),n:V(),t:V(),z:0}]},ax:0,ay:0,yw:0,pt:0,br:0,cl:0,rv:0,y:0,vy:0,yo:null,gas:0});
+const GRIP=handGrip(.012),KNOB=handGrip(.026),HOME=[1.10,.78]/* right, left: the window is so near the rim that further down his left glove hung 5 cm inside it, the rim through its cuff */,_v1=new Float32Array(20),mixV=(a,b,k)=>{for(let i=0;i<b.length;i++)_v1[i]=a[i]+(b[i]-a[i])*k;return _v1.slice(0,b.length);};carMixV=mixV;
 const vOf={k:-1,v:GRIP},gripAt=k=>k<=.01?GRIP:k>=.99?HANDS.open:mixV(GRIP,HANDS.open,k);
 /* k (default 1): how far he is in this pose; getting in, his scene mixes it in */
 carWheelMan=dt=>{const Q0=CAR.on,D=CARF.D||(CARF.D=newD()),P=D.P,C=Q0&&Q0.C;D.t+=dt;const t=D.t,v=CAR.v,sp=Math.abs(v),top=typeof carTop==='function'?carTop():15;
@@ -72278,14 +72293,14 @@ carWheelMan=dt=>{const Q0=CAR.on,D=CARF.D||(CARF.D=newD()),P=D.P,C=Q0&&Q0.C;D.t+
  const w=CAR.st*TURN,dw=(w-D.w)/Math.max(dt,1e-3);D.w=w;const lead=cl(dw*.10,-.5,.5);
  if(CAR.gear!==D.g){D.g=CAR.gear;D.gs=D.lg;D.gt=0;}D.gt+=dt;const gk=D.g==='n'&&sp<.3&&D.gt>1?0:ss(0,.11,D.gt)*(1-ss(.30,.46,D.gt));if(D.gt>.13&&D.lg!==D.g){D.lg=D.g;if(typeof carShift==='function')carShift(D.g);}if(C)C.set({gear:D.lg});
  const rev=D.rv=ez(D.rv,CAR.gear==='r'&&v<-.35?1:0,dt*5);
- for(let i=0;i<2;i++){const h=D.h[i],s=i?-1:1,o=D.h[1-i];let a=h.a-w;const home=s*HOME;
+ for(let i=0;i<2;i++){const h=D.h[i],s=i?-1:1,o=D.h[1-i];let a=h.a-w;const home=s*HOME[i];
   if(h.hop>=1){const e=a-home,far=Math.abs(e)>1.05,calm=Math.abs(dw)<.4&&Math.abs(e)>.10;if((far||calm)&&o.hop>=1&&!(i===0&&(gk>0||rev>.3))){h.hop=0;h.a0=h.a;h.d=far?.17:.26;h.to=home-(far?Math.sign(e)*.62:0)+(far?lead*-1:0);}}
   if(h.hop<1){h.hop=Math.min(1,h.hop+dt/h.d);const k=ss(0,1,h.hop);h.a=h.a0+(h.to+w-h.a0)*k;}
-  a=h.a-w;const H=P.hands[i],lift=h.hop<1?Math.sin(PI*h.hop):0;carRim(a,H.p,H.u);H.p.addScaledVector(AX,.012+.075*lift);H.p.x=Math.min(H.p.x,.468);/* the window is right beside the rim */
+  a=h.a-w;const H=P.hands[i],lift=h.hop<1?Math.sin(PI*h.hop):0;carRim(a,H.p,H.u);H.p.addScaledVector(AX,.012+.075*lift);{const ov=Math.max(0,H.p.x-.468);H.p.x-=ov;H.p.addScaledVector(AX,ov*.9);}/* the window is right beside the rim: there his hand goes over it, towards him, or the rim ran through his cuff */
   /* the fingers go over the rim and away from him, a little towards the middle */_a.copy(WC).sub(H.p).normalize();H.f.copy(AX).negate().multiplyScalar(.92).addScaledVector(_a,-.10).addScaledVector(H.u,.20).normalize();H.v=gripAt(lift);H.pole.set((i?1:-1)*.75,-.85,-.10);}
  /* the right hand to the gear stick */
  if(gk>.001||D.gkOn){const H=P.hands[0];D.gkOn=gk>.001;carKnob(C,_a);_a.y-=.004;const k=ss(0,1,gk),arc=Math.sin(PI*k)*.07;H.p.lerp(_a,k);H.p.y+=arc;H.u.lerp(_b.set(.15,.30,.95),k).normalize();H.f.lerp(_b.set(.35,-.55,.75),k).normalize();H.v=k>.98?KNOB:mixV(GRIP,KNOB,k);H.pole.lerp(_b.set(-.5,-.7,-.5),k);}
- else if(rev>.001){/* backwards: his arm along the other seat's back, looking over his shoulder */const H=P.hands[0],k=ss(0,1,rev);_a.set(-.06,.98,-.52);H.p.lerp(_a,k);H.p.y+=Math.sin(PI*k)*.08;H.u.lerp(_b.set(0,.2,-1),k).normalize();H.f.lerp(_b.set(-.95,-.10,-.2),k).normalize();H.v=k>.98?HANDS.palm:mixV(GRIP,HANDS.palm,k);H.pole.lerp(_b.set(-.4,.2,-.8),k);D.h[0].a=HOME+w;}
+ else if(rev>.001){/* backwards: his arm along the other seat's back, looking over his shoulder */const H=P.hands[0],k=ss(0,1,rev);_a.set(-.06,.98,-.52);H.p.lerp(_a,k);H.p.y+=Math.sin(PI*k)*.08;H.u.lerp(_b.set(0,.2,-1),k).normalize();H.f.lerp(_b.set(-.95,-.10,-.2),k).normalize();H.v=k>.98?HANDS.palm:mixV(GRIP,HANDS.palm,k);H.pole.lerp(_b.set(-.4,.2,-.8),k);D.h[0].a=HOME[0]+w;}
  /* the horn: his palm on the middle of the wheel · the radio: he turns its knob (CARF.horn, CARF.dial: 1 falling to 0) */
  const hn=D.hk=ez(D.hk||0,CARF.horn?1:0,dt*22);if(CARF.dial>0)CARF.dial=Math.max(0,CARF.dial-dt/.75);if(rev<.3&&gk<.01){const H=P.hands[0];if(hn>.01){_a.copy(WC).addScaledVector(AX,.050-.022*hn);H.p.lerp(_a,hn);H.u.lerp(_b.copy(UPW),hn).normalize();H.f.lerp(_c.copy(AX).negate(),hn).normalize();H.v=hn>.98?HANDS.fist:mixV(GRIP,HANDS.fist,hn);}
   else if(CARF.dial>0){const q=1-CARF.dial,k=ss(0,.3,q)*(1-ss(.72,1,q));_a.set(.02,.86,.33);H.p.lerp(_a,k);H.p.y+=.03*Math.sin(PI*k);H.u.lerp(_b.set(.5*Math.sin(q*14),1,-.1),k).normalize();H.f.lerp(_c.set(.1,.05,1),k).normalize();H.v=k>.98?HANDS.pinch:mixV(GRIP,HANDS.pinch,k);H.pole.lerp(_b.set(-.6,-.8,-.2),k);}}
@@ -75663,7 +75678,7 @@ const _p=new THREE.Vector3(),_l=new THREE.Vector3(),tick=dt=>{const h=arc();HS.f
   if(TOON.av)TOON.av.root.visible=false;const m=h.o.userData.tv,s=h.o.userData.arcS;
   /* the camera before the glass */const f=38,ds=(s.h*.5*1.22)/Math.tan(f*PI/360)*Math.max(1,(s.w/s.h)*1.0/(camera.aspect*.98));m.updateWorldMatrix(true,false);_l.set(0,0,0);m.localToWorld(_l);_p.set(0,.075,ds);m.localToWorld(_p);const e=Math.min(1,t/.8),k=e*e*(3-2*e);camera.up.set(0,1,0).transformDirection(h.o.matrixWorld);camera.position.copy(_p);camera.lookAt(_l);if(k<1){const q=camera.quaternion.clone();camera.position.lerpVectors(h.c0.p,_p,k);camera.quaternion.slerpQuaternions(h.c0.q,q,k);}const fv=h.c0.f+(f-h.c0.f)*k;if(Math.abs(camera.fov-fv)>.02){camera.fov=fv;camera.updateProjectionMatrix();}
   /* the game */if(h.wait){g.draw(S,t);px(0,0,W,H,'rgba(14,12,36,.62)');const[a,b]=g.name.split(' ');big(a,18,'y',4);big(b,44,'o',4);g.keys.forEach((s,i)=>txt(s,W/2,82+i*12,'c',1,1));txt('ESC  LEAVE',W/2,82+g.keys.length*12,'s',1,1);if(Math.floor(t*2.4)&1)txt('SPACE TO START',W/2,134,'w',1,1);if(I.A&&t>.4){h.wait=0;h.S.hold=-1;sample('ck-ding',{g:.25,rate:1.2});}}
-  else if(S.over){S.ot+=dt;S.sh=0;fxs(S,dt);keep(S);frame(h.T,S,t);px(0,34,W,104,'rgba(14,12,36,.78)');big('GAME OVER',40,'r',3);txt(S.sc,W/2,60,'w',2,1);if(S.rec&&Math.floor(t*4)&1)txt('NEW BEST',W/2,74,'y',1,1);table(h.T.id,82,S);if(S.ot>.7&&Math.floor(t*2.4)&1)txt('SPACE AGAIN   ESC LEAVE',W/2,143,'w',1,1);if(I.A&&S.ot>.7){h.S=fresh(h.T.id);h.S.hold=-1;sample('ck-ding',{g:.25,rate:1.2});}}
+  else if(S.over){S.ot+=dt;S.sh=0;fxs(S,dt);keep(S);frame(h.T,S,t);px(0,34,W,104,'rgba(14,12,36,.78)');big('GAME OVER',40,'r',3);txt(S.sc,W/2,60,'w',2,1);if(S.rec&&Math.floor(t*4)&1)txt('NEW BEST',W/2,74,'y',1,1);table(h.T.id,82,S);if(S.ot>.7)px(0,139,W,13,'rgba(14,12,36,.92)');if(S.ot>.7&&Math.floor(t*2.4)&1)txt('SPACE AGAIN   ESC LEAVE',W/2,143,'w',1,1);if(I.A&&S.ot>.7){h.S=fresh(h.T.id);h.S.hold=-1;sample('ck-ding',{g:.25,rate:1.2});}}
   else{const n=Math.max(1,Math.ceil(dt/.02));for(let i=0;i<n&&!S.over;i++)g.step(S,dt/n,i?{...I,A:0,L:0,R:0}:I);S.sh=(S.sh||0)-dt;frame(h.T,S,t);needAdd('cozy',SIT_COMFORT/60*dt);}
   show(h.T);h.T.at=clock.elapsedTime;};ACD.step=tick;
 {const u0=hsUpdate;hsUpdate=function(dt){return arc()?tick(dt):u0(dt);};const s0=hsStop;hsStop=function(){if(arc())ACD.leave();return s0();};const w0=lotCamWanted;lotCamWanted=function(){return arc()?false:w0();};}
@@ -75790,7 +75805,7 @@ AUD.tick=dt=>{AUD.t+=dt;if(AUD.t<.1)return;const T=AUD.t;AUD.t=0;if(flight)retur
    · Raised view: each storey of the shaft is a part of its own (S0, S1 …) and only shown up to the storey you look at.
    A style (STY_ below) draws: storey(Z,K,h,last) the shaft of one storey, leaf(Z,K,e) half a landing door (hinge = the outer edge, e -1 left, 1 right), cab(Z,K), cleaf(Z,K,e) half a cabin door, snd = what its doors sound like. ---------- */
 var ELV={C:new Map(),TL:3,on:null};
-ITEMS.push({id:'elevator',name:'Elevator',cat:'stairs',th:'earth',price:0,parts:{sframe:1,emotor:1,mchip:1},stairs:true,make:LATER});ITEM_BY.elevator=ITEMS[ITEMS.length-1];
+ITEM_BY.elevator={id:'elevator',name:'Elevator',cat:'stairs',th:'earth',price:0,parts:{sframe:1,emotor:1,mchip:1},stairs:true,make:LATER};{const i=ITEMS.findIndex(x=>x.id==='bridge');ITEMS.splice(i<0?ITEMS.length:i,0,ITEM_BY.elevator);}/* among the stairs, before the bridges */
 {const PI=Math.PI,TAU=PI*2,cl_=(v,a,b)=>Math.max(a,Math.min(b,v)),DH=2.12,DW=.56,ZF=.74;/* the doors: height, half the opening, where they run */
 /* ================= where it goes ================= */
 const isL=r=>!!r&&r.type==='elevator',FR=rec=>{const r=Math.round(rec.rot||0)&3;return[rec.i+[0,1,0,-1][r],rec.j+[1,0,-1,0][r]];};
@@ -75826,6 +75841,8 @@ const boxes=rec=>{const p=plan(rec),c=car(rec),H=p.y[p.top]+2.9,B=[[-.96,.96,-.9
 {const s0=lotSurfaces;lotSurfaces=d=>{const out=s0(d);for(const it of itemsOf('lifts',isL)){if(it.bp)continue;const F=LF.get(it.lot);if(!F||!insideLot(F,d,.3))continue;const c=car(it),p=plan(it),b=lotY(it),th=(it.rot||0)*PI/2,co=Math.cos(th),sn=Math.sin(th),L=[[-.84,.84,-.9,.70,c.y+FL_],...p.y.map(y=>[-.96,.96,.66,1,y+.02])];
   for(const[x0,x1,z0,z1,y]of L){const g=lotPlaneAt(F,d,b+y);if(!g)continue;const dx=(g.gi-it.i-.5)*T,dz=(g.gj-it.j-.5)*T,x=dx*co-dz*sn,z=dx*sn+dz*co;if(x>x0-.06&&x<x1+.06&&z>z0-.06&&z<z1+.06)out.push({h:g.h,stair:true});}}return out;};}
 
+/* until its shape is made (12w8b2: a little a frame, a second or more on a slow PC) its posts and a plain cabin stand there: before, nothing did after a click */
+{let bx=null;ITEM_BY.elevator.waitAs=(rec,m)=>{const p=plan(rec),H=p.y[p.top]+WALL_H-.06,G=new THREE.Group(),b=(w,h,d,x,y,z)=>{const o=new THREE.Mesh(bx||(bx=new THREE.BoxGeometry(1,1,1)),m);o.scale.set(w,h,d);o.position.set(x,y,z);G.add(o);};for(const x of[-.9,.9])for(const z of[-.93,.78])b(.06,H,.06,x,H/2,z);for(const y of p.y)for(const z of[-.93,.78])b(1.8,.05,.05,0,y+2.33,z);b(1.52,.06,1.46,0,.0,-.1);b(1.5,.85,.04,0,.45,-.8);for(const x of[-.74,.74])b(.04,.85,1.42,x,.45,-.1);b(1.52,.08,1.46,0,2.16,-.1);return G;};}
 /* ================= how it moves ================= */
 const _w=new THREE.Vector3(),hear=(o,n,x)=>{try{if(!fp&&!camera)return;const d=o.getWorldPosition(_w).distanceTo(fp?_w2.copy(fp.p).multiplyScalar(R+fp.y):camera.position),k=1/(1+Math.max(0,d-2)*.35);if(k>.08)sample(n,{...x,g:x.g*k});}catch(e){}},_w2=new THREE.Vector3();
 const ask=(rec,m)=>{const c=car(rec),p=plan(rec);if(!p.stop[m])return false;if(c.ph==='still'&&c.m===m){c.want=1;c.t=0;return true;}if(!c.q.includes(m))c.q.push(m);return true;};ELV.ask=ask;
@@ -75934,7 +75951,7 @@ zxStyled('elevator',{/* without an anim the styles take a thing for one that sta
 }
 /* ---------- electricity from the advanced parts: solar panel 'fsolar', battery 'fbatt', fusion reactor 'freactor' (Factory → Power) ----------
    On top of powerList (12v5), which counts what makes (PWR_GIVE) and needs (PWR_USE) electricity on the whole planet: P.have grows by what these give, so every user works with them without knowing. They are not in PWR_GIVE, since what they give changes.
-   ELC.sol(rec) 0…1 how much sun a panel has now (day, and no floor over it) · a panel gives ELC.S x that, the reactor ELC.F while it's on.
+   ELC.sol(rec) 0…1 how much sun a panel has now (day, and no floor or roof over it but a glass one) · a panel gives ELC.S x that, the reactor ELC.F while it's on.
    A battery fills with what's left over and gives up to ELC.B a time when there's too little: rec.e = what is in it (units x seconds, full = ELC.CAP), counted once a second (ELC.tick), saved with the rest. P.bat = what the batteries give at the moment.
    Right click = switch off and on (rec.off). In the models: parts S0…S4 the battery's five lights, 'Yaw' 'Tilt' and 'P0'… (petals) a panel that follows the sun, G.userData.pls the reactor's plasma. */
 var ELC={S:4,F:20,B:4,CAP:600,t:0};
@@ -75943,7 +75960,9 @@ add('fsolar','Solar panel',{pcell:1,glass:20});add('fbatt','Battery',{pcell:2});
 RAD.fsolar=.8;RAD.fbatt=.5;RAD.freactor=1.7;
 const PI=Math.PI,TAU=PI*2,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),isE=r=>r&&(r.type==='fsolar'||r.type==='fbatt'||r.type==='freactor'),mine=()=>itemsOf('elc',isE).filter(r=>!r.bp),_u=new THREE.Vector3(),_s=new THREE.Vector3(),_q=new THREE.Quaternion();
 /* ---- how much ---- */
-const under=r=>{if(!r.lot||r.i==null)return false;for(let l=(r.l||0)+1;l<=maxLv();l++)if(state.floors[fk(r.lot,r.i,r.j,l)])return true;return false;};
+const under=r=>{if(!r.lot||r.i==null)return false;for(let l=(r.l||0)+1;l<=maxLv();l++)if(state.floors[fk(r.lot,r.i,r.j,l)])return true;return roofed(r);};
+/* a roof over it (glass lets the sun through) */
+const roofed=r=>{const L=roofLots().get(r.lot),F=L&&LF.get(r.lot);if(!F)return false;const c=itemC(r),X=(c[0]-F.w/2)*T,Z=(c[1]-F.h/2)*T,y=lotY(r)+(r.y||0)+.3;for(const o of L){if(o.mat==='glass')continue;const[x,z]=roofLoc(o,F,X,Z),s=roofSkin(o,x,z);if(s&&lotY(o)+s[0]>y)return true;}return false;};
 ELC.sol=r=>{const o=objs.items.get(itemKeyFor(r));if(!o||under(r))return 0;let s;try{s=orbSun();}catch(e){return 1;}return cl(_u.copy(o.position).normalize().dot(_s.copy(s).normalize())*3+.1,0,1);};
 const gives=r=>r.off?0:r.type==='freactor'?ELC.F:r.type==='fsolar'?Math.round(ELC.S*ELC.sol(r)):0;ELC.gives=gives;
 {const p0=powerList;powerList=function(){const P=p0(),L=mine();P.bat=0;if(!L.length)return P;for(const r of L)P.have+=gives(r);let miss=P.need-P.have;for(const r of L)if(r.type==='fbatt'&&!r.off&&r.e>0&&miss>0){const g=Math.min(ELC.B,miss);P.have+=g;P.bat+=g;miss-=g;}return P;};}
