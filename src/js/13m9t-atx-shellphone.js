@@ -1,6 +1,6 @@
 /* ---------- the shell telephone (13m9t) ---------- a conch with a brass dial: from rank 3 on, contracts are taken anywhere on Atlantis.
    The thing itself is a row in OGD (13m8, `dvshell`: bought at the Commodore's or made at the sea remote, both from rank 3), its picture images/ic_dvshell.webp. Its model is made here, in code: atxConch() → parts as ogGet gives them (13m8), so holding, ink, first person and the turning picture are those of all water gear.
-   Left click = he dials, holds it to his ear and the board opens with {far:2} (12zw): take, turn down, give up. What has to be shown (weed, shells, coral, sponges), the shop and the workshop stay at the hut.
+   Left click = he dials, holds it to his ear and the board opens with {far:2} (12zw): take (for 40 % less ₵: board.tel, 13m9i; points stay whole), turn down, give up. What has to be shown (weed, shells, coral, sponges), the shop and the workshop stay at the hut.
    OG.tel {t since when, on the board is open, end} · Test: ogTool('dvshell') with it in hand */
 const ATX_SHELL_R=3,atxShellOk=()=>CREATIVE||PW.rank('atlantis')>=ATX_SHELL_R;
 {const PAL=['#fff3dc','#ffd9b8','#f79a7a','#e4674f','#ff8fa0','#ffc2bd','#c98a2c','#f3c14b','#5c3a14','#2b1f3a','#fffaf0','#2f8f8a','#1d5f63','#7dfff0','#b3324a'],lin=new Float32Array(PAL.length*3);PAL.forEach((h,i)=>[1,3,5].forEach((o,j)=>{lin[i*3+j]=Math.pow(parseInt(h.substr(o,2),16)/255,2.2);}));
