@@ -25,7 +25,7 @@ for i in range(1200):
     if q.get('end'):break
     HI=(HI+[[q['m']['t'],q['m']['a']] if q.get('m') else {k:v for k,v in q.items() if k!='up'}])[-8:]
     if s['ok']!=ok0[0]:ok0=(s['ok'],s['t'])
-    elif s['t']-ok0[1]>25:print('  25 s with nothing done:',HI);ok0=(s['ok'],s['t'])
+    elif s['t']-ok0[1]>25:print('  25 s with nothing done:',HI,ev('JSON.stringify([window.BL&&BL.slice(-6),BRC.sel&&[BRC.sel.t,BRC.sel.a],(BRC.on.x.C||[]).map(c=>[c.d,c.st,c.bad?1:0,c.s]),BHM.q])'));ok0=(s['ok'],s['t'])
     if 'desk' in q:
         if q.get('rest'):key('Escape') if 0 else do([['click',*json.loads(ev(G)).get('x',[640,300])]]);step(4)
         else:idle+=.3;step(6)

@@ -34,7 +34,7 @@ BRC.payK=(at,p,E)=>Math.min(E&&E.max||1.4,(p||1)*(E?E.pay*(BRC.lv(at)>=4?1.4:1):
 const wageOf=(S,st)=>Math.round(BRC.rate(S.at,S.lv)*S.t/60*(/* whoever does nothing earns nothing */.35*Math.min(1,st)+.65*st/5)*S.pay/5)*5;BRC.earned=S=>wageOf(S,Math.min(5,BRC.stars(S)))+S.tips;
 const say=(n,o)=>{try{sample(n,o);}catch(e){}};BRC.snd=say;
 /* ================= a shift ================= */
-BRC.go=(id,o={})=>{const d=BRC.D[id];if(!d||BRC.on)return false;if(BOL.job&&BOL.job.id)bolJobStop();BRC.close();const e=o.ev?BRC.E[o.ev]:null,l=BRC.lv(d.at),T=Math.round((o.secs||d.secs)*(e&&e.secs||1));const S=BRC.on={id,at:d.at,def:d,t:0,T,left:T,lv:l,sk:BRC.skill(id),hard:(1+l*.14+Math.min(5,BRC.star(d.at))*.03)*(e?e.hard:1),ev:e?e.id:null,pay:BRC.payK(d.at,o.pay,e),offer:o.offer,ok:0,bad:0,pt:0,run:0,best:0,tips:0,x:{},on:1,pre:3.2};
+BRC.go=(id,o={})=>{const d=BRC.D[id];if(!d||BRC.on)return false;if(BOL.job&&BOL.job.id)bolJobStop();BRC.close();/* no hoverboard at work: it took Space away from every bar he has to stop */if(BOARD.ride)boardOff();const e=o.ev?BRC.E[o.ev]:null,l=BRC.lv(d.at),T=Math.round((o.secs||d.secs)*(e&&e.secs||1));const S=BRC.on={id,at:d.at,def:d,t:0,T,left:T,lv:l,sk:BRC.skill(id),hard:(1+l*.14+Math.min(5,BRC.star(d.at))*.03)*(e?e.hard:1),ev:e?e.id:null,pay:BRC.payK(d.at,o.pay,e),offer:o.offer,ok:0,bad:0,pt:0,run:0,best:0,tips:0,x:{},on:1,pre:3.2};
   try{d.start&&d.start(S);if(e&&e.start)e.start(S);}catch(x){console.error(x);BRC.on=null;return false;}BRC.goal=null;bar(S);say('props-shop-bell',{g:.4,rate:1.1});return true;};
 BRC.good=(S,o={})=>{if(!S||!S.on)return;const q=o.q==null?1:cl(o.q),n=o.n||1;S.ok+=n;S.pt+=n*(.55+.45*q);S.run++;S.best=Math.max(S.best,S.run);const T=(o.tip||0)*(S.id==="waiter"?.65:1)*(1+Math.min(1,S.run*.05));if(T)BRC.tip(S,T);const p=o.p||over();
   fl(p,o.t||(q>.92?'Perfect!':q>.6?'Good':'OK'),q>.92?'gold':'',S.run>2?'×'+S.run:'');say('ck-ding',{g:.22,rate:1+Math.min(12,S.run)*.045});if(S.run&&S.run%10===0){say('celebration-popper',{g:.45});fl(p,S.run+' in a row!','gold');}S.dirty=1;};
@@ -137,3 +137,4 @@ BRC.old=()=>{const s=BRC.S();if(s.old)return;s.old=1;for(const a of BRC.AT){cons
 }
 /* against the clock: a slip onto a menu key does nothing (06b) */
 keysHold(()=>!!(BRC.on&&BRC.on.on));
+{const r0=boardRide,n0=boardNear;boardRide=function(){if(BRC.on)return false;return r0();};boardNear=function(){return BRC.on?null:n0();};}
