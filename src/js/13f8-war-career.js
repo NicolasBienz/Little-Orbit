@@ -7,14 +7,14 @@ const ic=k=>()=>wzIc(k),fair=(m,k=1)=>{const p=PW.fair('sparta',m);return{cr:Mat
 const up=(id)=>PW.up('sparta',id);
 const TRN=m=>[0,600,1800,5000,14000][wzMenLv(m)]||0;/* what the next level of a recruit costs */
 PW.def('sparta',{job:'Soldier',acc:'#e8583c',star:9000,
- ranks:[{n:'Private',gets:['Finger gun','Map of the front']},{n:'Corporal',gets:['Garden hose','A bigger tank']},{n:'Sergeant',gets:['Balloons'],pay:{cr:1200}},{n:'Staff Sergeant',gets:['Soap rifle','Bounties']},{n:'Lieutenant',gets:['Bucket mortar','Two recruits']},{n:'Captain',gets:['Weapons level 2'],pay:{cr:6000}},{n:'Major',gets:['Fire hydrant']},{n:'Colonel',gets:['Weapons level 3'],pay:{cr:15000}},{n:'Brigadier',pay:{cr:25000}},{n:'General',gets:['Everything there is'],pay:{cr:60000}}],
+ ranks:[{n:'Private',gets:['Finger gun','Map of the front']},{n:'Corporal',gets:['Garden hose','A bigger tank']},{n:'Sergeant',gets:['Balloons'],pay:{cr:1200}},{n:'Staff Sergeant',gets:['Soap rifle','Bounties']},{n:'Lieutenant',gets:['Bucket mortar','Two recruits']},{n:'Captain',gets:['Weapons level 2'],pay:{cr:3000}},{n:'Major',gets:['Fire hydrant']},{n:'Colonel',gets:['Weapons level 3'],pay:{cr:9000}},{n:'Brigadier',pay:{cr:15000}},{n:'General',gets:['Everything there is'],pay:{cr:60000}}],
  board:{who:'Headquarters',slots:4,take:3,tpl:[
   {id:'ko',w:3,make:(r,k)=>{const n=cnt(r,12,20)+k*2;return{t:`Soak ${n} soldiers`,ic:wzIc('foe'),key:'ko',n,pay:fair(3+n/12,.55)};}},
   {id:'plume',w:2,make:(r,k)=>{const n=cnt(r,3,6)+k;return{t:`${n} hits on the plume`,ic:wzIc('foe'),key:'plume',n,pay:fair(4,.6)};}},
   {id:'arrow',w:1,r:2,make:(r,k)=>{const n=cnt(r,3,6);return{t:`Shoot down ${n} arrows`,ic:wzIc('target'),key:'arrow',n,pay:fair(4,.6)};}},
   {id:'cap',w:2,make:(r,k)=>{const n=cnt(r,2,3)+(k>5?1:0);return{t:`Beat ${n} captains`,ic:wzIc('champ'),key:'cap',n,pay:fair(5,.7)};}},
   {id:'combo',w:1,make:(r,k)=>{const n=5+Math.min(10,k);return{t:`${n} in one combo`,ic:'star',key:'cb'+n,n:1,pay:fair(4,.6)};}},
-  {id:'won',w:2,on:()=>wzF().t<8,make:(r,k)=>({t:'Win a place at the front',ic:wzIc('flag'),key:'won',n:1,pay:fair(6,.7)})},
+  {id:'won',w:2,on:()=>wzF().t<8&&wzOpen(wzF().t),make:(r,k)=>({t:'Win a place at the front',ic:wzIc('flag'),key:'won',n:1,pay:fair(6,.7)})},
   {id:'cat',w:1,r:3,make:(r,k)=>{const n=cnt(r,1,2);return{t:n>1?`Break ${n} catapults or chariots`:'Break a catapult or a chariot',ic:wzIc('cat'),key:'big',n,pay:fair(6,.8)};}},
   {id:'dry',w:1,r:2,make:(r,k)=>({t:'Beat 10 soldiers without being hit',ic:wzIc('medal'),key:'clean',n:1,pay:fair(5,.8)})}]},
  ups:[{id:'tank',n:'Water tank',ic:()=>WZ_TANK,lv:[{t:'100 l'},{t:'125 l',cr:600,r:2},{t:'150 l',cr:3200,r:4},{t:'175 l',cr:11000,r:6},{t:'200 l',cr:34000,r:8}],got:l=>{wzS().up.tank=l;wzSave();}},
@@ -47,5 +47,5 @@ WZ.soft=()=>[(1-.1*up('coat'))*(WZ.bs||1),1-.2*up('boots')];
 {const g0=WZGET.canteen;WZGET.canteen=w=>{g0(w);const l=up('flask');if(l)WZG.tank=Math.min(wzMax(),WZG.tank+wzMax()*[0,.13,.28][l]);};}
 PW.goal('sparta',[{id:'g1',t:'Beat the three outside the plaza',s:'Left click: finger gun. Aim for the plume',n:()=>[Math.min(3,PW.n('sparta','ko')),3],done:()=>PW.n('sparta','ko')>=3,pts:20},
  {id:'g2',t:'Take Snore Camp',s:'Follow the tent',done:()=>wzF().t>0,pts:30},{id:'g3',t:'Take a contract',s:'The General, on the plaza',done:()=>PW.active('sparta').length>0||PW.n('sparta','contracts')>0},{id:'g4',t:'Buy a second weapon',s:'The Quartermaster, on the plaza',on:()=>PW.rank('sparta')>1,done:()=>Object.entries(wzS().own).some(([k,l])=>l>0&&k!=='can'),pts:30},
- {id:'g5',t:()=>wzOpen(wzF().t)?'Take '+((WZR[wzF().t]||{}).n||'the next place'):'Reach rank '+WZ_RQ[wzF().t],s:()=>wzOpen(wzF().t)?'Follow the sign at the edge':'Contracts'+(PW.rank('sparta')>3?', bounties':'')+', the arena',on:()=>wzF().t<7,n:()=>[wzF().t,7],done:()=>wzF().t>=7,pts:200},{id:'g6',t:'Beat the Champion',done:()=>wzF().t>=8}]);
+ {id:'g5',t:()=>wzOpen(wzF().t)?'Take '+((WZR[wzF().t]||{}).n||'the next place'):'Reach rank '+WZ_RQ[wzF().t],s:()=>wzOpen(wzF().t)?'Follow the sign at the edge':'Contracts'+(PW.rank('sparta')>3?', bounties':'')+', the arena',on:()=>wzF().t<7,n:()=>[wzF().t,7],done:()=>wzF().t>=7,pts:200},/* the ring and the Coop wait for a rank too: said here, or he walks half round the planet for nothing */{id:'g6',t:()=>wzOpen(7)?'Beat the Champion':'Reach rank '+WZ_RQ[7],s:()=>wzOpen(7)?'':'Contracts, bounties, the arena',done:()=>wzF().t>=8}]);
 }

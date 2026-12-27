@@ -25,7 +25,7 @@ const tick=(dt,me,C)=>{for(let i=RINGS.length-1;i>=0;i--){const q=RINGS[i];q.t+=
 {const f0=wzFrontTick;wzFrontTick=function(dt,me,C){f0(dt,me,C);const h=B&&B.hud;if(B)B.hud=0;tick(dt,me,C);if(h&&!(B&&B.hud)&&!WF.m&&!WF.arena)PW.hud(null);};}
 {const o0=wzFrontOff;wzFrontOff=window.wzFrontOff=()=>{B=null;RINGS.length=0;o0();};}
 WZ.on('down',E=>{if(E.bty&&B&&B.E===E){PW.hud(null);PW.found('sparta','b_'+E.bty);PW.count('sparta','bounty');PW.count('sparta','bty_'+E.bty);wzDropAt('coin',E.p,14);B=null;for(const Q of WZ.Q)if(Q.reg===-7)wzRout(Q,Q.m.filter(q=>!q.dead));}});
-PW.def('sparta',{board:{tpl:[{id:'bty',w:3,r:4,on:()=>!PW.active('sparta').some(c=>c.key&&c.key.startsWith('bty_')),make:(r,k)=>{const L=WZB.filter(b=>!PW.has('sparta','b_'+b.id)),A=L.length?L:WZB,b=A[Math.floor(r()*A.length)],p=PW.fair('sparta',7);return{t:'Wanted: '+b.n,ic:wzIc('champ'),key:'bty_'+b.id,n:1,pay:{cr:Math.round(p.cr*1.1/10)*10,pts:Math.round(p.pts*1.1)}};}}]},
+PW.def('sparta',{board:{tpl:[{id:'bty',w:3,r:4,on:()=>!PW.active('sparta').some(c=>c.key&&c.key.startsWith('bty_')),make:(r,k)=>{const L=WZB.filter(b=>!PW.has('sparta','b_'+b.id)),A=L.length?L:WZB,b=A[Math.floor(r()*A.length)],p=PW.fair('sparta',4.5);return{t:'Wanted: '+b.n,ic:wzIc('champ'),key:'bty_'+b.id,n:1,pay:{cr:Math.round(p.cr*1.1/10)*10,pts:Math.round(p.pts*1.1)}};}}]},
  stats:[{t:'Bounties',key:'bounty'}],album:WZB.map(b=>({n:b.n,id:'b_'+b.id,ic:()=>wzIc('champ'),g:'Wanted'})),sets:{Wanted:{cr:25000,pts:800}}});
 {const n0=wzPlacesNew;wzPlacesNew=window.wzPlacesNew=P=>{n0(P);B=null;PW.mark('sparta',()=>B&&!B.E.dead&&!WF.m&&!WF.arena?[{at:B.E.p.clone().multiplyScalar(R+3.6),ic:wzIc('champ'),c:'#ffd84a',edge:1,far:1e9,t:B.b.n}]:null);};}
 }
