@@ -62,9 +62,9 @@ function spartaTick(dt){const on=!!(state&&state.sparta);try{planetMat.uniforms.
     if(!near&&!(E.mode==='chase'))continue;
     let speed=0;const dme=me?E.p.angleTo(me)*R:1e9;
     /* the Champion stays by his ring: he comes after you up to SP_LEASH m from it, then he goes back */const H=E.boss&&state.spBoss?spRingC.fromArray(state.spBoss).normalize():null;
-    if(me&&meOut&&!ign&&dme<(E.boss?28:18)*needNotice()&&(!H||me.angleTo(H)*R<SP_LEASH)){E.mode='chase';const t=me.clone().addScaledVector(E.p,-me.dot(E.p));if(t.lengthSq()>1e-8){E.h.lerp(t.normalize(),Math.min(1,dt*6)).normalize();}speed=dme>1.1&&!spHold(E)/* he drums first: 13l2 */?(E.boss?2.8:3.4):0;
-      if(dme<(E.boss?2.2:1.2)&&now-SP.hitT>.8){SP.hitT=now;spBonk(E,me);}}
-    else if(H&&E.p.angleTo(H)*R>7){E.mode='wander';const t=H.clone().addScaledVector(E.p,-H.dot(E.p)).normalize();E.h.lerp(t,Math.min(1,dt*4)).normalize();speed=2.6;}
+    if(me&&meOut&&!ign&&dme<(E.boss?28:18)*needNotice()&&(!H||me.angleTo(H)*R<SP_LEASH)){E.mode='chase';const q=spbRush(E,dt,dme),t=me.clone().addScaledVector(E.p,-me.dot(E.p));if(t.lengthSq()>1e-8&&!(q>0)){E.h.lerp(t.normalize(),Math.min(1,dt*6)).normalize();}speed=q!=null?q/* he storms: 13l2 */:dme>1.1&&!spHold(E)/* he drums first: 13l2 */?(E.boss?2.8:3.4):0;
+      if(dme<(E.boss?2.2:1.2)&&now-SP.hitT>.8&&!(E.puffed>0)){SP.hitT=now;spBonk(E,me);}}
+    else if(H&&E.p.angleTo(H)*R>7){E.mode='wander';E.wind=0;const t=H.clone().addScaledVector(E.p,-H.dot(E.p)).normalize();E.h.lerp(t,Math.min(1,dt*4)).normalize();speed=2.6;}
     else{E.mode='wander';E.turnT-=dt;if(E.turnT<=0){E.turnT=2+Math.random()*4;E.wait=Math.random()<.35;const r=new THREE.Vector3().randomDirection();r.addScaledVector(E.p,-r.dot(E.p));E.want=r.normalize();}
       if(E.want)E.h.lerp(E.want,Math.min(1,dt*1.5)).normalize();speed=E.wait?0:1.3;}
     if(speed>0&&!spMove(E,E.h,speed*dt)){E.h.negate();E.turnT=1;}
