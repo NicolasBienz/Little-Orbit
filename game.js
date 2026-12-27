@@ -9926,7 +9926,7 @@ var QUESTS=[
 var QST={t:0,last:null,tick:{},sig:'',st:null};
 /* creative mode (04c) has only the quests that belong to the world you're standing on: there's no home to look for and nothing to earn */
 const qOn=q=>!(CREATIVE&&q.at!==here())&&q.on();
-function questOpen(){const h=here(),L=[];for(const q of QUESTS){let ok=false;try{ok=!profile.qOff?.[q.id]&&qOn(q)&&!q.done()&&(q.at!=='nhome'||h===q.at||homeLeft())&&!(q.id==='lv3'&&!homeLeft());}catch(e){}if(ok)L.push(q);}/* what the business he has just labelled still needs comes first: behind the farm and the skill point it was never seen */const up=q=>/^(dn[2-5]|bzgo)$/.test(q.id);return L.sort((a,b)=>(b.at===h)-(a.at===h)||up(b)-up(a)).slice(0,2);}
+function questOpen(){const h=here(),L=[];for(const q of QUESTS){let ok=false;try{ok=!profile.qOff?.[q.id]&&qOn(q)&&!q.done()&&(q.at!=='nhome'||h===q.at||homeLeft())&&!(q.id==='lv3'&&!homeLeft());}catch(e){}if(ok)L.push(q);}/* what the business he has just labelled still needs comes first: behind the farm and the skill point it was never seen */const up=q=>/^(dn[2-5]|bzgo)$/.test(q.id);const S=L.sort((a,b)=>(b.at===h)-(a.at===h)||up(b)-up(a)),r=S.slice(0,2),kp=S.find(q=>q.keep&&q.at===h);if(kp&&!r.includes(kp))r.push(kp);/* a goal of his profession stands beside the two, or the rocket hid it for hours */return r;}
 function questTick(dt){QST.t-=dt;if(QST.t>0||!profile||!state)return;QST.t=.5;let el=$('quests');if(!el){el=document.createElement('section');el.id='quests';el.setAttribute('aria-label','Quests');document.body.appendChild(el);}
   const L=questOpen(),ids=L.map(q=>q.id),now=performance.now(),pts=CREATIVE?0:skillPoints();
   /* one that was open and is finished now: ticked for three seconds */
@@ -45411,7 +45411,7 @@ const QH=[{id:'lxh1',on:()=>luxKnows('glow'),done:()=>(HM().g||0)>=3,t:'Light up
  {id:'lxh2',on:()=>luxKnows('rain')&&_qFarm(),done:()=>(HM().w||0)>=5,t:'Water your field with a spell',get s(){return'Draw '+LUX.rain.n+' over it · it grows faster';},n:()=>[Math.min(5,HM().w||0),5],end:pay(50)},
  {id:'lxh3',on:()=>(magPro().br||0)>0,done:()=>cauld()||(HM().b||0)>0,t:'Put up a cauldron at home',s:'B to build · Magic · ₵900',end:pay(40)},
  {id:'lxh4',on:()=>(magPro().br||0)>0&&(cauld()||(HM().b||0)>0),done:()=>(HM().b||0)>0,t:'Brew a potion at home',s:'Right click the cauldron',end:pay(50)}];
-QH.forEach((q,i)=>{const on=q.on;q.at='nhome';q.on=()=>!CREATIVE&&!!profile.mag&&luxHas()&&home()&&on()&&!QH.slice(0,i).some(p=>p.o0()&&!p.done());q.o0=on;});
+QH.forEach((q,i)=>{const on=q.on;q.at='nhome';q.keep=1;q.on=()=>!CREATIVE&&!!profile.mag&&luxHas()&&home()&&on()&&!QH.slice(0,i).some(p=>p.o0()&&!p.done());q.o0=on;});
 /* beside the house, not behind the whole rocket */QUESTS.splice(QUESTS.findIndex(q=>q.id==='lot')+1,0,...QH);
 }
 /* ---------- the school by the Library: lessons, exams, duels (13or) ----------
