@@ -44,3 +44,7 @@ Of the 21,000: orders 8,500, ranks 4,000, Clockwork 1,150, market and the rest 7
 6. The order board on the telephone, so the way to Mr. Rivett isn't walked for every order.
 
 Not tested: ranks 6 to 10, factory lines at home (drill, smelter, Sell box), the mixed way after the fix, a person's building mistakes.
+
+## Round 3 (27 December): orders of other shapes (13r9e)
+Rank 2: sets of two goods in a proportion · one good after the other from the same machine (new recipe) · quick ones for what runs at that moment (4 min). Rank 3: two goods a minute at once · only by Dispatch, off the belt. Only goods he makes or can make out of what he makes; no kind comes back before four others.
+Paid per piece as before. Reckoned (`CAREER`, 40 careers to rank 4 each, the market and orders as in the game, not played): before 30.0 min and 168 a minute, after 31.7 min and 158. Every kind made 60 times at ranks 2, 3 and 6 (nothing impossible) and filled to the end by hand and by belt; one after the other also with a real smelter, belt and Dispatch: 400 s for 40 + 40 bars. Not played by the bot of play.py, so how it feels over an hour isn't known.

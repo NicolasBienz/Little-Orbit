@@ -49295,14 +49295,14 @@ const mcrOpenK=k=>CREATIVE||(MCF_GOODS[k]?.r||1)<=PW.rank('mecharis');
 const mcrOrd=()=>PW.active('mecharis').filter(c=>c.need);
 /* an order counts only what was made after you took it: c.m0 {good: how many had ever been made then}, c.u {good: of the ones since, how many went to your other orders}. mcrRoom = how many more of k it takes now. One taken before this rule (no m0) takes anything */
 const mcrEver=k=>PW.n('mecharis','made_'+k)+(MCFX.ev[k]||0),mcrFresh=(c,k)=>Math.max(0,mcrEver(k)-c.m0[k]-(c.u&&c.u[k]||0));
-function mcrRoom(c,k){const l=(c.need[k]||0)-(c.in&&c.in[k]||0);return CREATIVE||!c.m0||c.m0[k]==null?Math.max(0,l):Math.max(0,Math.min(l,mcrFresh(c,k)-(c.in&&c.in[k]||0)));}
+function mcrRoom(c,k,belt){const l=(c.need[k]||0)-(c.in&&c.in[k]||0),q=CREATIVE||!c.m0||c.m0[k]==null?Math.max(0,l):Math.max(0,Math.min(l,mcrFresh(c,k)-(c.in&&c.in[k]||0)));/* proportions, turns, only by belt: 13r9e */return q&&!CREATIVE&&(c.set||c.seq||c.belt)?mcrLim(c,k,q,belt):q;}
 /* q of k just went into c: they're gone for the others that were counting them */
-function mcrGone(c,k,q){if(!c.m0||c.m0[k]==null)return;const x=c.in[k]||0;for(const b of mcrOrd()){if(b===c||!b.m0||b.m0[k]==null)continue;const g=v=>Math.max(0,v-Math.max(0,b.m0[k]-c.m0[k])),d=g(x)-g(x-q);if(d>0)(b.u||(b.u={}))[k]=(b.u[k]||0)+d;}}
+function mcrGone(c,k,q){if(!c.m0||c.m0[k]==null)return;mcrNext(c,k);const x=c.in[k]||0;for(const b of mcrOrd()){if(b===c||!b.m0||b.m0[k]==null)continue;const g=v=>Math.max(0,v-Math.max(0,b.m0[k]-c.m0[k])),d=g(x)-g(x-q);if(d>0)(b.u||(b.u={}))[k]=(b.u[k]||0)+d;}}
 /* made while you were away (13r6) */
 const mcrAwayMade=(k,n)=>{for(const c of mcrOrd())if(c.m0&&c.m0[k]!=null)c.m0[k]-=n;};
-function mcrWant(w){if(w==='clock')return mcrLeft();const o={};if(w!=='clock')for(const c of mcrOrd())for(const k in c.need){const l=mcrRoom(c,k);if(l>0)o[k]=(o[k]||0)+l;}return o;}
+function mcrWant(w){if(w==='clock')return mcrLeft();const o={};if(w!=='clock')for(const c of mcrOrd())for(const k in c.need){const l=mcrRoom(c,k,w==='ship');if(l>0)o[k]=(o[k]||0)+l;}return o;}
 function mcrTake(w,k,n){n=Math.floor(n);if(!(n>0))return 0;const S=mcrS();if(w==='clock'){const l=mcrLeft()[k]||0,q=Math.min(l,n);if(!q)return 0;const c=S.cin||(S.cin={});c[k]=(c[k]||0)+q;PW.count('mecharis','clockin',q);PW.save();if(mcrFull())mcrReady();else if(CLK.g&&MEC.on){CLK.gulp=1;}return q;}
- let left=n;for(const c of mcrOrd()){if(!left)break;const h=c.in||(c.in={}),q=Math.min(mcrRoom(c,k),left);if(!(q>0))continue;h[k]=(h[k]||0)+q;left-=q;mcrGone(c,k,q);PW.count('mecharis','shipped',q);if(Object.keys(c.need).every(g=>(h[g]||0)>=c.need[g])){/* the kit finishes what needs nothing any more */c.had=c.need;delete c.need;c.n=1;c.x=1;}}
+ let left=n;for(const c of mcrOrd()){if(!left)break;const h=c.in||(c.in={}),q=Math.min(mcrRoom(c,k,w==='ship'),left);if(!(q>0))continue;h[k]=(h[k]||0)+q;left-=q;mcrGone(c,k,q);PW.count('mecharis','shipped',q);if(Object.keys(c.need).every(g=>(h[g]||0)>=c.need[g])){/* the kit finishes what needs nothing any more */c.had=c.need;delete c.need;c.n=1;c.x=1;}}
  if(left<n)PW.save();return n-left;}
 /* everything of it you carry; returns how much went in */
 function mcrGive(w){const W=mcrWant(w);let s=0;for(const k in W){const h=CREATIVE?W[k]:Math.min(W[k],profile.res[k]||0);if(h>0){const q=mcrTake(w,k,h);if(q&&!CREATIVE)profile.res[k]-=q;s+=q;}}if(s){try{renderInv();hotSig='';renderHot();}catch(e){}PW.save();}return s;}
@@ -49311,7 +49311,7 @@ function mcrReady(){if(!MEC.on)return;const t=mcrT0();mcrOn('phase');PW.card({t:
 /* ================= the orders ================= */
 const mcrNice=n=>n>=200?Math.round(n/20)*20:n>=60?Math.round(n/10)*10:n>=20?Math.round(n/5)*5:Math.max(1,Math.round(n));
 /* a good for an order. Most of the board is for what you make already, at most two orders ask for something new that your rank opens: with five orders for goods nobody can make yet, the board was dead for a quarter of an hour */
-const mcrMade=g=>!!mcfS().made[g]||!MCF_GOODS[g].tier&&mcfS().ln.some(l=>MCFD[l.n]&&MCFD[l.n].g===g),mcrDo=c=>c.rate?mcrMade(c.g):!c.need||Object.keys(c.need).every(mcrMade);
+const mcrMade=g=>!!mcfS().made[g]||!MCF_GOODS[g].tier&&mcfS().ln.some(l=>MCFD[l.n]&&MCFD[l.n].g===g),mcrDo=c=>c.rate?mcrMade(c.g):c.rates?Object.keys(c.rates).every(mcrMade):c.seq?c.seq.every(g=>mcrEasy(g,PW.rank('mecharis'))):!c.need||Object.keys(c.need).every(mcrMade);
 function mcrGood(r,k,no=[]){const all=[];for(const g in MCF_GOODS){const q=MCF_GOODS[g];if((!q.tier&&k>1)||q.r>k||no.includes(g))continue;all.push(g);}const own=all.filter(mcrMade),off=PW.S('mecharis').k?.b?.off||[],news=off.filter(c=>!mcrDo(c)).length,nu=all.filter(g=>!mcrMade(g));
  const from=own.length&&(!nu.length||news>=2||off.length-news<2||no.length&&mcrMade(no[0])||r()<.5)?own:nu.length?nu:all,L=from.map(g=>{const a=k-MCF_GOODS[g].r;return[g,a<=1?4:a<=3?2:.6];});let s=0;for(const l of L)s+=l[1];let x=r()*s;for(const l of L){x-=l[1];if(x<=0)return l[0];}return L.length?L[0][0]:'ibar';}
 /* a full board with fewer than two orders you could do: the oldest of the others goes, a new one comes. Orders for ore are for rank 1 only */
@@ -49336,7 +49336,7 @@ const MCGETS=[['Smelter','Iron','Belts'],['Press','Copper and coal','Steam engin
 const MCAT=[0,120,400,1000,2100,4400,8500,15000,25000,39000],MCKIN=[0,0,3,5,8,11,14,17,19,21],mcrKinds=()=>{let n=0;for(const g in mcfS().made)if(MCF_GOODS[g]&&MCF_GOODS[g].tier)n++;return n;};
 PW.def('mecharis',{name:'Mecharis',job:'Automator',acc:MCACC,builds:1,ranks:['Oil Boy','Bolt Turner','Belt Runner','Gear Smith','Line Boss','Foreman','Engineer','Clockmaker','Works Director','Master of Machines'].map((n,i)=>({n,at:MCAT[i],gets:MCGETS[i],...(MCKIN[i]?{ok:()=>mcrKinds()>=MCKIN[i],needs:()=>[[`${MCKIN[i]} kinds of goods made · you: ${Math.min(MCKIN[i],mcrKinds())}`,mcrKinds()>=MCKIN[i]]]}:{}),...(i?{pay:{cr:[0,300,600,1000,1800,3000,5000,8000,12000,20000][i]}}:{})})),star:6000,
  onRank(){mcrOn('rank');},board:{who:'Mr. Rivett',hand:'To Mr. Rivett',slots:5,take:3,tpl:MCORD,took(c){if(c.need){c.m0={};for(const k in c.need)c.m0[k]=mcrEver(k);}},room:mcrRoom,put:mcrGone,only:'Only goods made since you took it',
-  note:(c,mine)=>!c.need||CREATIVE?'':!mine?PW.chip('','New goods','nd'):c.m0?Object.keys(c.need).map(k=>PW.chip(PW.ic(k),`${fmt(Math.min(c.need[k],mcrFresh(c,k)))} / ${fmt(c.need[k])} new`,mcrFresh(c,k)<c.need[k]?'no':'')).join(''):''},
+  note:(c,mine)=>!c.need||CREATIVE?'':!mine?PW.chip('','New goods','nd')+(c.belt?PW.chip('','By Dispatch only','nd'):''):c.m0?(c.seq?[mcrNow(c)].filter(Boolean):Object.keys(c.need)).map(k=>PW.chip(PW.ic(k),`${fmt(Math.min(c.need[k],mcrFresh(c,k)))} / ${fmt(c.need[k])} new`,mcrFresh(c,k)<c.need[k]?'no':'')).join('')+(c.belt?PW.chip('','By Dispatch only','nd'):''):''},
  stats:[{t:'Goods shipped',key:'shipped'},{t:'Given to the Clockwork',key:'clockin'},{t:'Goods sold',key:'sold'},{t:'Friends made',key:'met'},{t:'Favours done',key:'favours'}],
  tabs:[{id:'clock',n:'Great Clockwork',live:1,html(S){const p=S.phase||0,q=MCF_PHASES[p],c=S.cin||{},near=mcrAtHatch();if(!q)return'<section class="mcrC"><h3>Awake</h3><p class="mcrDots">'+mcrDots(10)+'</p></section>';const full=mcrFull();
   return`<section class="mcrC"><h3>Phase ${p+1} of 10</h3><p class="mcrDots">${mcrDots(p)}</p><ul>${Object.keys(q.need).map(k=>{const n=q.need[k],h=Math.min(n,c[k]||0),b=CREATIVE?n-h:Math.min(n-h,profile.res[k]||0),lk=!mcrOpenK(k);return`<li class="${h>=n?'rd':''}"><i class="pwI">${PW.ic(k)}</i><div><b>${esc(FAC_GOODS[k].n)}</b><p>${lk?PW.chip(PW.IC.lock,'Rank '+MCF_GOODS[k].r):h<n&&b>0&&!CREATIVE?PW.chip('',b+' in your bag'):''}</p><div class="mcrBar"><u style="width:${(100*h/n).toFixed(1)}%"></u><em>${h} / ${n}</em></div></div></li>`;}).join('')}</ul>${full?`<p class="mcrGo">${p===9?'Wind the key at the back':'Pull the lever'}</p>`:PW.btn('give','Hand it over',{c:'go',off:!near||!mcrHas('clock')})}</section>`;},click(f,a,S,el){if(f==='give'){const n=mcrGive('clock');if(n){mcrGulp();}else toast('You have none of it with you');}}}]});
@@ -49685,6 +49685,44 @@ PW.spot('mecharis',{id:'derby',r:2.4,at:()=>MDB.at||null,on:()=>!!MDB.s&&!MDB.ra
 PW.spot('mecharis',{id:'derbyc',r:1.6,at:()=>MDB.K?(MDB.cp||(MDB.cp=MDB.K.wp(5.75,.9,2.9).clone())):null,on:()=>!!MDB.s&&!MDB.race,t:'Wind-up Derby',a:'Choose your toy',use(){PW.open('mecharis','derby');}});
 PW.goal('mecharis',[{id:'derby1',t:'Win a race at the Wind-up Derby',s:'In the town square',on:()=>mcrS().st>=2&&PW.n('mecharis','firstjob')>0&&(mcrS().phase||0)>=2,done:()=>PW.n('mecharis','derby')>0,pts:40}]);
 MEC_OUT.push(()=>{MDB.race=null;MDB.idle=null;});
+/* ---------- orders that ask for another works, not only for more of the same (13r9e) ----------
+   Five more kinds for Mr. Rivett's board (MCORD of 13r9 has the plain ones); every piece is paid what a plain order pays, so an hour brings the same. No kind comes back before four others have been offered (board.again).
+     sets   two goods in a proportion: c.set {good: how many in one set}. One good can't run ahead by more than a fifth of the order (mcrLim): both lines have to run side by side
+     turn   two or three goods of one kind of machine, one after the other: c.seq [good, …]. Only the one whose turn it is counts, from the moment it's its turn: the same machine gets another recipe
+     both   two goods a minute at the same time, for five minutes: c.rates {good: a minute}
+     belt   c.belt: only what a Dispatch sends to the dock counts, nothing by hand
+     now    a small order for what runs at this moment (mcfRate), four minutes: no building at all
+   Only goods he has made, or can make at once out of what he makes (mcrEasy).
+   mcrLim(c,k,l,belt) → how many of l more of k may go in now (13r9 mcrRoom asks it). mcrNext(c) after something went in: the next good's turn. Test: mcrDev('sets') puts one on the board. ---------- */
+const mcrRec=g=>{for(const k in MCF_REC){const q=MCF_REC[k].find(q=>facGood(q)===g&&!q.alt);if(q)return q;}return null;};
+const mcrEasy=(g,k)=>{const q=MCF_GOODS[g];if(!q||!q.tier||q.r>k)return false;if(mcrMade(g))return true;const r=mcrRec(g);return!!r&&Object.keys(r.need).every(mcrMade);};
+const mcrNow=c=>c.seq&&c.seq.find(g=>(c.in&&c.in[g]||0)<(c.need&&c.need[g]||0));
+function mcrLim(c,k,l,belt){if(c.belt&&!belt)return 0;if(c.seq&&mcrNow(c)!==k)return 0;if(c.set){const I=g=>c.in&&c.in[g]||0,has=g=>I(g)+(belt?0:Math.max(0,Math.min(profile.res[g]||0,mcrFresh(c,g)-I(g))));let m=1e9;for(const g in c.set)if(g!==k)m=Math.min(m,Math.floor(has(g)/c.set[g]));const box=Math.max(1,Math.ceil(c.need[k]/c.set[k]/5));return Math.max(0,Math.min(l,(m+box)*c.set[k]-I(k)));}return l;}
+/* its turn is over: the next good counts from now on */
+function mcrNext(c,k){if(!c.seq||!c.need||!c.m0||(c.in[k]||0)<c.need[k])return;const g=mcrNow(c);if(!g)return;c.m0[g]=mcrEver(g);if(c.u)delete c.u[g];c.sw=[k,Date.now()];sample('props-shop-bell',{g:.3,rate:1.2});toast(`Now ${mcrPlu(g,c.need[g])}`,true);}
+/* what still lies on the belt of the turn before goes through the Dispatch into the bag, or it would stop the next good */{const w0=mcrWant;mcrWant=function(w){const o=w0(w);if(w==='ship')for(const c of mcrOrd())if(c.sw&&Date.now()-c.sw[1]<4e4&&!o[c.sw[0]])o[c.sw[0]]=8;return o;};}
+const mcrPck=(r,L)=>L.length?L[Math.floor(r()*L.length)]:null,mcrMine=k=>Object.keys(MCF_GOODS).filter(g=>MCF_GOODS[g].tier&&MCF_GOODS[g].r<=k&&mcrMade(g));
+/* those of the last ranks more often, as on the rest of the board */const mcrLate=(r,L,k)=>{const W=[];for(const g of L)for(let i=k-MCF_GOODS[g].r<=1?3:k-MCF_GOODS[g].r<=3?2:1;i--;)W.push(g);return mcrPck(r,W);};
+const mcrCap=r=>Math.floor(r()*5),mcrWorth=need=>{let w=0;for(const g in need)w+=need[g]*MCF_GOODS[g].w;return w;};
+const mcrPay=(need,mins)=>({cr:Math.round(mcrWorth(need)*mcop()/10)*10,pts:PW.fair('mecharis',mins).pts});
+const mcrOne=g=>{const T=MCF_GOODS[g].tier;return T<3?30:T<5?15:T<6?7.5:3.75;};
+MCORD.push(
+ {id:'sets',r:2,w:3,on:()=>mcrMine(mcfRank()).length>1,make(r,k){const L=mcrMine(k),a=mcrLate(r,L,k),b=mcrPck(r,L.filter(g=>g!==a));if(!a||!b)return null;const wa=MCF_GOODS[a].w,wb=MCF_GOODS[b].w,[x,y]=wa>=wb?[a,b]:[b,a],q=MCF_GOODS[x].w/MCF_GOODS[y].w,m=q>5?4+Math.floor(r()*3):1+Math.floor(r()*3)+(q>2?1:0),set={[x]:1,[y]:m},n=Math.max(4,mcrNice(PW.fair('mecharis',6.5).cr/(2.2*mcrWorth(set)))),need={[x]:n,[y]:n*m},cap=mcrCap(r);
+   return{t:`${n} sets: ${mcrPlu(x,1)}, ${mcrPlu(y,m)}`,ic:x,g:x,cap,set,need,pay:mcrPay(need,6.5)};}},
+ {id:'turn',r:2,w:3,on:()=>!!mcrTurns(mcfRank()).length,make(r,k){const K=mcrPck(r,mcrTurns(k));if(!K)return null;let L=K.slice();const S=[];while(L.length&&S.length<(k>2?3:2)){const g=mcrPck(r,L);S.push(g);L=L.filter(q=>q!==g);}if(!S.some(mcrMade))return null;const need={},P=PW.fair('mecharis',S.length>2?2.4:3).cr;for(const g of S)need[g]=Math.max(1,mcrNice(P/(2.2*MCF_GOODS[g].w)));
+   return{t:'First '+S.map(g=>mcrPlu(g,need[g])).join(', then '),ic:S[0],g:S[0],cap:mcrCap(r),seq:S,need,pay:mcrPay(need,S.length*2.6)};}},
+ {id:'both',r:3,w:2,on:()=>mcrMine(mcfRank()).length>1&&mcfS().own.length>0,make(r,k){const L=mcrMine(k),a=mcrLate(r,L,k),A=mcrRec(a),b=mcrPck(r,L.filter(g=>g!==a&&!(mcrRec(g)?.need[a]||A?.need[g])));if(!a||!b)return null;const P=PW.fair('mecharis',6),x=k>=7?2:1,rates={[a]:mcrOne(a)*x,[b]:mcrOne(b)*x};
+   return{t:`Make ${rates[a]} ${RESN[a]} and ${rates[b]} ${RESN[b]} a minute, for five minutes`,ic:a,g:a,rates,n:300,pay:{cr:Math.round(P.cr*.8/10)*10,pts:Math.round(P.pts*1.2/5)*5}};},prog:c=>[Math.min(c.n,Math.floor(c.x||0)),c.n]},
+ {id:'belt',r:3,w:2,on:()=>mcrMine(mcfRank()).length>0,make(r,k){const g=mcrLate(r,mcrMine(k),k);if(!g)return null;const n=Math.max(1,mcrNice(PW.fair('mecharis',5).cr/(2.2*MCF_GOODS[g].w))),need={[g]:n};return{t:`Straight off the belt: ${mcrPlu(g,n)}`,ic:g,g,cap:mcrCap(r),belt:1,need,pay:mcrPay(need,5)};}},
+ {id:'now',r:2,w:3,on:()=>mcrRuns().length>0,can:c=>mcfRate(c.g)>0,make(r,k){const g=mcrPck(r,mcrRuns());if(!g)return null;const w=MCF_GOODS[g].w,n=Math.max(2,Math.min(mcrNice(mcfRate(g)*2.2),mcrNice(PW.fair('mecharis',3).cr/(2.2*w)))),need={[g]:n};return{t:`Quick: ${mcrPlu(g,n)}`,ic:g,g,cap:mcrCap(r),need,secs:240,pay:mcrPay(need,Math.max(.6,2.2*n*w/PW.fair('mecharis',1).cr))};}});
+/* the kinds of machines that can make two or more goods for him, as lists of goods */
+function mcrTurns(k){const O=[];for(const K in MCF_REC){const L=[...new Set(MCF_REC[K].filter(q=>!q.alt).map(facGood))].filter(g=>mcrEasy(g,k));if(L.length>1&&L.some(mcrMade))O.push(L);}return O;}
+/* what comes off his machines at this moment */
+function mcrRuns(){return mcrMine(mcfRank()).filter(g=>mcfRate(g)>=4);}
+PW.def('mecharis',{board:{again:4,tpl:MCORD}});
+/* the clock of 'both' */
+MCRTK.push(dt=>{for(const c of PW.active('mecharis'))if(c.rates){let q=1;for(const g in c.rates)if(mcfRate(g)<c.rates[g]*.97)q=0;c.x=Math.max(0,(c.x||0)+(q?dt:-dt*.25));}});
+function mcrDev(id){const B=PW.S('mecharis').k.b,T=MCORD.find(q=>q.id===id);for(let i=0;i<9;i++){const q=(!T.on||T.on())&&T.make(Math.random,mcfRank());if(q){const c={...q,id:B.seq++,tp:id,t0:Date.now()};B.off.unshift(c);B.off.length=Math.min(5,B.off.length);return c;}}return null;}
 /* ---------- Inkwell, the noir town (13s) ----------
    A ball of 64 m in black ink on white paper. This file: where everything is, the upgrade of old saves, the ground (heights, streets, lamplight) and its shader, the ink look of
    everything built here (inkStuff), being there (ticks, what's drawn, floors and walls).  13s1 streets, houses and rooms · 13s2 people and their days · 13s3 night, rain, tram, sound ·
