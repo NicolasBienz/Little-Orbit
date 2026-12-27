@@ -48,3 +48,16 @@ Shell telephone (rank 3, ₵1,050 or 12 shells, 4 copper, 6 coral, 1 crystal), p
 
 At the hut a contract pays in full, by telephone 40 % less ₵ and all the points: near the jetty the way is worth it, far out it isn't. Found on the way: Pico, once free, came between the player and the next plant with his talk; for 5 s after picking he only looks on. Contracts gave 1 to 3 at a call, so he calls about every 2 minutes.
 Machine 520 to 770 at ranks 1 to 3 with its contract, 1,040 to 1,550 with a rank or treasure in it at rank 5.
+
+## Third round (27 Dec 2026): the way home, and work that lies together
+On the way back to the hut something comes, once a trip, in turn: a current that goes home, a fish eight times as big (watch it 3 s), eight bubbles with air in them, the Commodore's rubber duck (take it home), another current, a turtle hatchling that swims after him. 147 m by real keys: 18 s with the current, 30 to 32 s with the others (24 s straight). Each pays half a minute's contract at most (₵30 at rank 1, 6 to 10 points).
+Contracts of one quarter (chart 10 to 16 squares there, 2 or 3 pictures there), portraits mostly of animals that live there; the quarter is the one of his riddle, a new one every three contracts.
+
+| stand-in from rank 3 with camera, contracts only | after 25.2 min | after 29 to 34 min |
+|---|---|---|
+| without all this | 2,619 points, ₵ +7,075 | 3,341 · +9,366 at 29.4 |
+| with it (he doesn't look at what comes) | 2,781 points, ₵ +6,325 | 3,664 · +9,370 at 33.6 |
+
+(₵ after shopping for about the same things.) No more pay a minute than before.
+**Still the same thing over**: "Chart 75 squares" and "Dive to 18 m" have nothing of their own; seaweed.
+**Not tested**: the hour from an empty save again, ranks 7 to 10, a storm with a current at the same time, the submarine on such a way, two players.

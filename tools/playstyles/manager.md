@@ -102,3 +102,10 @@ The goals' path to its end (only to the house: walls, door and bed cost ₵370, 
 4. **A crossed business.** Hotel guests eat at your restaurant, zoo visitors buy at your store: a second business is worth more than a bigger first one. Cures: the store, hotel and zoo are not worth building beside a restaurant.
 5. **Tenants with a trade.** In the city a tenant asks for a shop to work in; give him one and the street gets a new sort of visitor. Cures: the city's plot, two flats, contract round after minute 23.
 6. **Boulders with a seam.** Hitting the crack that shows gives 15 stone instead of 5. Cures: the stone.
+
+## Played by hand, third round (27 Dec 2026)
+tools/biz/rush_hand.py (THIRD= which third task, HIDE=1, HELLO=1), real keys and mouse, one run or two each:
+- School class at the zoo: quiz 3 of 3 (now nobody is asked for twice while there are other animals: it asked "Capybaras, Llamas, Capybaras" of three), greens, badges on 5 of 5 children as they get off.
+- Scouts at the park: 8 sticks, four flags, salutes 5 of 5. The flags were a guess: "Seen from the booth" came only after the click, 10 clicks in vain of 14, the four stood by the mercy of the fourth try. Now the tip says "in sight" before (looked up 3 times a second at most): 3 of 4 hidden at the first click in a spot without it.
+- Football team at the hotel: 4 bags in two walks, made beds, towels, all there when they came.
+Not played: the football club's drinks in the restaurant (same task as the bags), handshakes at the hotel, balloons and shears.
