@@ -29,7 +29,7 @@ Today's declaration (slug 6a952877-fb93-4380-b988-e4069b27e447) plus the lines m
 +"room":{"topics":{"party":"interact"}},
  "user":{"scopes":["profile"]}}
 ```
-Without it nothing breaks: writes are refused, the room is null, parties go on with neighbours alone (tested: db null, room null, both slow, both refusing).
+Without it nothing breaks: writes are refused, the room is null, parties go on with neighbours alone (tested with the stand-in: db null, room null, both null, 6 s slow, all refused; without a room no invitation is sent, without a written ticket nothing is paid).
 
 ## Sizes and writes
 | what | size | when written |
