@@ -116,7 +116,7 @@ function bolNight(){const c=_bq.copy(camera.position).normalize(),s=c.dot(sunDir
 function bolG(){if(!BOL.g){BOL.g=new THREE.Group();BOL.g.name='bolon';BOL.g.visible=false;/* until you're there */scene.add(BOL.g);}return BOL.g;}
 function bolEnter(on){bolG().visible=on;if(on)planet.material=bolGround();else if(planet.material===BOL_GM)planet.material=planetMat;/* another world may have put its own there already */planetMat.uniforms.uCof.value=on?1:0;if(on){bolUpload(planetMat.uniforms,true);if(!LND.on)bolWork();/* else the landing finishes it (13p) */}else{BOL.near.n=-1;if(typeof bolLeave==='function')bolLeave();}}
 /* everything heavy, a few milliseconds a frame while you fly there (ms left out: all of it now) */
-function bolWork(ms){if(BOL.done)return;const J=BOL.job||(BOL.job=(function*(){yield*bolField().fill();bolField().texture();mineN3();yield;bkAtlas();yield;if(typeof bolBuild==='function')yield*bolBuild();if(typeof bolPeople==='function')yield*bolPeople();})());const t=performance.now();while(ms==null||performance.now()-t<ms)if(J.next().done){BOL.done=true;if(ms!=null)gpuAsk(bolG());break;}}
+function bolWork(ms){if(BOL.done)return;const J=BOL.job||(BOL.job=(function*(){yield*bolField().fill();bolField().texture();mineN3();yield;bkAtlas();yield;if(typeof bolBuild==='function')yield*bolBuild();if(typeof bolPeople==='function')yield*bolPeople();})());const t=performance.now();while(ms==null||performance.now()-t<ms)if(stepR(BOL_R,J).done){BOL.done=true;if(ms!=null)gpuAsk(bolG());break;}}
 /* a place: its meshes, and how near you must be to see each of them */
 function bolChunk(o){return{a:bkBuf(),i:bkBuf(),g:bkBuf(),l:bkBuf(),lamps:[],...o};}
 function*bolFlush(C){const g=bolG(),mk=(b,m,sh)=>{const G=b.geo();if(!G)return null;const o=new THREE.Mesh(G,m);o.raycast=()=>{};o.matrixAutoUpdate=false;o.receiveShadow=!sh;o.castShadow=!!sh;o.userData.lsw=LIT.sw;if(sh){o.layers.set(2);sun.shadow.camera.layers.enable(2);}g.add(o);return o;};
@@ -128,6 +128,8 @@ function bolCull(){const c=camera.position,cl=c.length(),q=SET.gfx,k=q==='low'?.
 /* ---- walking about in it ---- floors, stairs and walls are the solid boxes the kit noted down */
 function bolHere(p){const N=BOL.near;if(N.p.distanceToSquared(p)>9||N.n!==BOL.ST.length){N.p.copy(p);N.n=BOL.ST.length;N.L=atlNear(p,14,BOL.ST);}return N.L;}
 /* the highest thing your feet (y metres above the ball) can stand on at d */
+/* a world's work on the way there: R is still the world you left, and bkFloor, bkPen and groundH count from R (without this the people's ways went through every wall) */
+function stepR(r,J){const k=R;R=r;try{return J.next();}finally{R=k;}}
 function bkFloor(d,y,L,tol=.46){let best=-1e9;for(const S of L){const F=S.F,c=d.dot(F.o),a=d.dot(F.x),b=d.dot(F.z),s=Math.sqrt(a*a+b*b),k=s>1e-7?Math.atan2(s,c)*S.r0/s:S.r0,X=a*k,Z=b*k,o=S.r0-R;if(X*X+Z*Z>(S.R+1)**2)continue;
     for(const q of S.b){const top=q[1]+q[4]+o;if(top>y+tol||top<=best)continue;const ex=X-q[0],ez=Z-q[2];if(Math.abs(ex*q[6]+ez*q[7])<q[3]+.10&&Math.abs(ez*q[6]-ex*q[7])<q[5]+.10)best=top;}
     for(const q of S.c){const top=q[4]+o;if(top>y+tol||top<=best)continue;if((X-q[0])**2+(Z-q[1])**2<(q[2]+.05)**2)best=top;}
