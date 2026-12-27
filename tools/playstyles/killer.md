@@ -1,15 +1,15 @@
 # Killer (27 Dec 2026, bots with real keys: tools/worlds/sparta/person.js, maze/person.js; helpers killer.js, killer-maze.js here)
 Money = cash + goods. A person needs 1.4 to 2 times a bot's time. The start all share (axe, wood, rocket, own planet) took 2.2 min by bot, about 6 by a person, and isn't counted; unlock, class screen and flight are (1.3 min).
 
-| minute | War Zone, goals (before the fixes) | Champion first (after) | Maze on Easy (before) |
-|---|---|---|---|
-| 5 | 1,393 · level 2 · rank 2 | 1,311 · 2 · 2 | 850 · 2 · 2 |
-| 10 | 5,989 · 4 · 3 | 3,790 · 3 · 3 | 4,900 · 4 · 3 |
-| 15 | 7,876 · 4 · 4 | 4,660 (min 13) · 4 · 3 | 7,100 · 5 · 3 |
-| 21 | 10,900 · 5 · 4 | | 9,374 · 6 · 3 |
-| 30 | 11,113 · 5 · 4 | | |
-| 45 | 27,604 · 7 · 5 | | |
-| 60 | 36,579 · 8 · 6 | | |
+| minute | War Zone, goals (before the fixes) | Champion first (after) | Maze on Easy (before) | War Zone, goals (after the fixes) |
+|---|---|---|---|---|
+| 5 | 1,393 · level 2 · rank 2 | 1,311 · 2 · 2 | 850 · 2 · 2 | ~800 net of the shop · level 2 · rank 3 |
+| 10 | 5,989 · 4 · 3 | 3,790 · 3 · 3 | 4,900 · 4 · 3 | ~4,900 · 4 · 3 |
+| 15 | 7,876 · 4 · 4 | 4,660 (min 13) · 4 · 3 | 7,100 · 5 · 3 | ~7,800 · 5 · 4 |
+| 21 | 10,900 · 5 · 4 | | 9,374 · 6 · 3 | ~9,400 · 5 · 5 |
+| 30 | 11,113 · 5 · 4 | | | ~18,600 · 7 · 5 |
+| 45 | 27,604 · 7 · 5 | | | not played |
+| 60 | 36,579 · 8 · 6 | | | not played |
 Others after 60 minutes: 15,000 to 23,000.
 
 ## What he goes through (War Zone, goals)
@@ -50,3 +50,12 @@ He stands there from the first landing on, 565 m from the plaza. A beginner gets
 4. War Zone skills for a Killer: he has all six at level 1 and seven free points by minute 45 with nothing of his to spend them on. Second levels for the branch of your profession.
 5. The Maze's explorers he has led out come to the War Zone as recruits: ties his two planets together.
 6. Bath and bed: when he smells for the first time, a small mark over the tub on the plaza.
+
+After the fixes the 30 minutes hold: seven places by 11.2 (before 16 to 17), rank 4 at 7.8, rank 5 at 14.2, Champion at 17.6 (before 35: the goal now sends him to rank 5 instead of the shut ring). "Money" there = what came in + goods − the 4,000 of the start is ~14,700 at minute 30; the table counts the start in, like the others.
+
+## Proposed, shared files (not changed)
+- 12q8: while the profession's own planet is locked, "Unlock the War Zone / Lumbra ..." is the first quest on New Home; today he is told "Make a pickaxe".
+- 12zs: skills of a profession's own branch are all given at level 1, so points have no use in it. Second levels, or points go to another branch by a hint.
+
+## Not tested
+Own guns and armour at the workbench (only the prices), the Coop and the Red Monster, the arena's ten waves, multiplayer, Normal and Hard in the Maze, the Maze after the chest change (only computed), the new goal texts on screen.
