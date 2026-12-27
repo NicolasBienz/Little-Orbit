@@ -3,7 +3,7 @@
    · NPL.PL[id] = K => ... is a player's plan, written with the kit K (below) in tiles of his own lot: x to the right, y from the back (0) to the street (h). NPL.plan(p) turns it into records once, on demand (NPL.plan.why tells what doesn't fit: NPLFIT() in tests).
    · tick: a place is put in from IN m on (its records at once, its objects a few ms a frame, asked for on the graphics card first), taken out again from OUT m on. What you land beside stands there already (rebuild).
    · from farther than that (you only see it from the air) stands NPL.mass: a coloured block of walls and roofs, one draw a place.
-   · walking, 13c8b makes its two cheap copies of every place, as for the houses of the Builder's district.
+   · walking, 13cp1g joins what stands still of every place, near by too; 13cp1f lights its front without a lamp.
    · state.items & co get a hidden toJSON that leaves these records out: saves, undo steps and signatures never see them. After undo, redo and rebuild they are put back (attach). storeCheck compares without them, and puts back what somebody changed on them.
    · K.x(fn) = more of a place's own look (sign with his shop's name, awnings, bunting), drawn with the small kit Q into one mesh.
    NPL.on1(id) = its place stands complete · NPL.G = the group all of it hangs in. */
