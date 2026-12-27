@@ -25,6 +25,9 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   Test helpers: tools/headless (bolin.sh, bol0.js, ptime.js `BTIME(c)`, own.js `OWN/SHEET/SOUT`, flb.js a real flight, wk.js walks).
 - Surprises and exams in the shifts: 13n5j2 the engine (`BSU`, `BSU.wrap`), 13n6l hotel, 13n6m store; how to play them in a test: tools/bolon/play.md.
 - Shift pay: `BRC.rate(place,level)` = cube root of (the place's rate x ecoGoal(rank by points alone)^2), so one place alone can't outrun the whole career. After the last level a place has stars, one each 120 points (`BRC.star`): +1% pay each (10 at most), the work harder up to the 5th, three surprises a shift from the 2nd.
+- `BRC.payK`: everything on top of the plain pay is capped at 1.4, or at the special shift's own `max`; to make one pay less, set `max`, not `pay`.
+- No hoverboard during a shift (13n5g, end): on it Space belongs to the jump, and the bar to stop stayed deaf; that was the store exam that "stood still".
+- Closing the page in the middle of a shift: that shift brings nothing, all else is kept, nothing hangs. Check: tools/bolon/play/save.js.
 - During a shift `OFFK` (13n5g) swallows E I J K F T B L R Tab unless the shift uses the key or a panel is open; M (map) stays.
 - Store: a crate in hand must always find a floor spot (`WAIT`, third row only for that), or the player is stuck with it for the rest of the shift; in the exam nothing comes that no stand has room for. The first shift with the shelves (level 0) has longer lives.
 - Exams with mouse and keys (exam.py), seconds of thinking: hotel 2.5 = 5 stars, 4 = 3.5; store 2.5 to 3 = 4 to 5 stars; nothing done = 0. Before calling a place "unreachable" look at the walking map (`MAPF`): so far it was the test player's fault or a person in the way.
