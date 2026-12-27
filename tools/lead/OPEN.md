@@ -16,7 +16,7 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 - `tools/worlds/boards.js`: BOARDS(1) tries every contract of every planet at every rank (52,720 orders, no fault).
 
 ## Running now
-Helpers: wip-pip (Pip and Atlantis, first visits and leftovers), wip-melee (hand weapons), wip-war (War Zone arena, ranges, Champion; the Maze below depth 3).
+Helpers: none (27 December). Newest: the build menu costs only coins except cars; Mecharis free, only quests pay, ordinary belts as its lesson; belts stay level, in sections.
 Forbidden Forest and Intergalactic Trading Facilities are deleted (the user, 27 December): Lumbra is the wizard planet, the Corner Store city the trading one. No new planet unless the user asks.
 Done 26 Dec: restaurant upstairs, guests of the planets, phone orders; Inkwell's cab; gun prices and rounds; bridges by parts, slide, drift boost, dark rooms, car camera.
 

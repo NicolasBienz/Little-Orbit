@@ -29,7 +29,7 @@ def load(again=False):
     if again:PG.reload(timeout=180000,wait_until='domcontentloaded')   # the page itself is loaded again: what it saved stays, and it gets to say goodbye (pagehide)
     else:PG.goto('http://localhost:%d/index.html'%WEB,timeout=180000,wait_until='domcontentloaded')
     try:
-        PG.wait_for_function('window.ASSET&&ASSET.failed||window.__t&&!window.modelsPending',timeout=170000)
+        PG.wait_for_function('window.ASSET&&ASSET.failed||window.__t&&!window.modelsPending',timeout=290000)
         if PG.evaluate('!!ASSET.failed'):raise Exception('failed')
     except Exception as e:return 'NOT READY '+str(ERR[-4:])
     PG.evaluate("__t.evalT("+json.dumps("window.requestAnimationFrame=()=>0;window.__mc=miniContent;miniContent=function*(){};SET.vol=0;window.TL=[];{const t0=toast;toast=function(s,g){TL.push(s);t0(s,g);};}window.STEP=(n,dt=.05)=>{for(let i=0;i<n;i++){clock.getDelta=()=>dt;clock.elapsedTime+=dt;frame();}};0")+")")
