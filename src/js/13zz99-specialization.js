@@ -4,7 +4,7 @@
    What counts: SPZ.recipe(c) for crafting (RECIPES, Lumbra's brews MPOT, the workshops' tools PW.W[w].ups), SPZ.thing(x) for the build menu (ITEMS, DOORS, WINDOWS, floors). `need`, `price` and `parts` of those are getters, so every menu, check and payment
    sees the lower number by itself. Each amount is a third, rounded up (never nothing).
    No free money by changing it: profile.spH = every specialization there has been; what belongs to one of those brings back a third as well when it's sold or taken apart (SPZ.sold), and a thing made in no time is worth what
-   its fewer materials make it (SPZ.w, asked by shpQuote). SPZ.raw(fn) = the usual prices while fn runs (what a plot is worth in the city).
+   its fewer materials make it (SPZ.w, asked by shpQuote). SPZ.raw(fn) = the usual prices while fn runs. What a plot is worth in the city (clients pay the materials, the city its grant): as SPZ.sold.
    The planets' page (SPZ.info(id)): what it is, what there is to do, its playstyle. Unlocking happens there. PLANETS = the texts. ---------- */
 var SPZ={raw0:0,back:0};
 {
@@ -34,7 +34,7 @@ for(const k in FLOOR_BY)if(FLOOR_BY[k].price>0)lower(FLOOR_BY[k],'price','manage
 /* the workshops on the planets: better tools for that planet's playstyle (the city's is the manager's) */
 for(const w in PW.W)for(const u of PW.W[w].ups||[])for(const v of u.lv||[])if(v&&typeof v==='object'){const k=WORLD_SKILL[w]==='community'?'manager':WORLD_SKILL[w];if(v.cr>0)lower(v,'cr',k,cr);if(v.need)lower(v,'need',k,third);}
 /* selling and taking apart */
-{const b0=prtBack;prtBack=(d,n=1)=>SPZ.sold(()=>b0(d,n));const v0=ncbLotValue;ncbLotValue=l=>SPZ.raw(()=>v0(l));}
+{const b0=prtBack;prtBack=(d,n=1)=>SPZ.sold(()=>b0(d,n));const v0=ncbLotValue;ncbLotValue=l=>SPZ.sold(()=>v0(l));/* what it cost him, never the usual price: a client paid three times what a Manager had spent on the materials */}
 SPZ.biz=(t,n)=>NOW(ITEM_BY[t]&&SPZ.thing(ITEM_BY[t]))?cr(n):n;
 /* what one is worth to a shopkeeper: made in no time out of a third, it can't bring three times what's in it */
 const WR={};SPZ.w=k=>{if(WKB[k]>0||PLATES[k])return 1;const c=k in WR?WR[k]:WR[k]=RECIPES.find(r=>r.id===k)||null;if(!c||!SPZ.recipe(c))return 1;const m=n=>Object.entries(n||{}).reduce((a,[i,v])=>a+itemWorth(i)*v,0),full=SPZ.raw(()=>m(c.need));return full>0?Math.min(1,SPZ.sold(()=>m(c.need))/full):1;};
