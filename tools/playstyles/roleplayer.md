@@ -62,3 +62,17 @@ Cab 118 a minute at rank 3 (goal 170), 178 at rank 4 (goal 220), before 95. Word
 Not tested again: naming early as a habit over an hour, ranks 6 to 10, two players.
 
 After that (not played again, by the sums above): `INR.beg` (13s6c) = pay times 1.5 at rank 1 down to 1 at rank 7 for cases, pages and songs: about 15,000 detective, 16,500 reporter, 14,000 musician after an hour.
+
+## Third round (27 Dec 2026): no two alike
+From the second case on: suspects who say one thing too much, turn out their pockets, write it down, only draw, run off, or point at somebody else; a scrap of cloth or a smell in place of the shoe; three pictures for each trace; the motive on a torn letter, a pad to rub with a pencil or blotting paper to hold a mirror to; in every second case a witness who comes to you. Pages: the subject has a picture ready (two stars), runs, or another paper is on it (3.5 minutes instead of 5). Songs: a lamp that flickers, a drummer in a hurry, tomatoes, a wish.
+
+| same seeds, rank 3, on foot (seconds without the talk) | before | now |
+|---|---|---|
+| case 21 | 174 s, 19 visits | 167 s, 18 |
+| case 22 | 159 s, 23 | 126 s, 23 |
+| case 23 | 185 s, 23 | 160 s, 20 |
+| case 26 | 96 s, 19 | 104 s, 19 |
+
+Fee as before. Two of the six (24, 25) the stand-in couldn't end in 200 steps, with and without the change. Pages: 43 to 66 s on foot, ₵470 with their own picture, 540 to 610 else. Songs: a drummer in a hurry pays a tenth less for a tenth less time.
+**Still the same thing over**: the board at the end of a case, and that every suspect is looked over with the glass; the piano is one game however the night is.
+**Not tested**: a real person's reading time, ranks 8 to 10, two players.
