@@ -42,5 +42,6 @@ WZ.on('squad',()=>{for(const E of with1())if(E.st==='idle'&&wzDist(E.p,WZ.C.me||
 {const n0=window.wzBring;window.wzBring=()=>{n0();PW.spot('sparta',{id:'up',at:()=>{const E=with1().find(E=>E.st==='sat');return E?E.p.clone().multiplyScalar(R+.8):new THREE.Vector3(0,1e5,0);},r:2.4,t:'Your recruit',a:'Help up',on:()=>with1().some(E=>E.st==='sat'),use(){const E=with1().find(E=>E.st==='sat');if(E)up(E);}});};}
 /* ---- the Recruits page: which helmet ---- */
 window.wzHat=(i)=>{const m=wzMen()[i];if(!m)return;const L=HATS.filter(has),k=L.findIndex(h=>h[0]===(m.hat||''));m.hat=L[(k+1)%L.length][0];PW.save();wzBring();};
+/* the next helmet he has none of yet: its name (look=1), or it's his (13f9h) */window.wzHatGift=look=>{const K=kl(),h=HATS.find(h=>h[0]&&!has(h));if(!h||!wzMen().length)return'';if(!look){K[h[0]]=Math.max(K[h[0]]||0,h[3]);PW.save();}return h[1];};
 window.wzHatN=m=>(HATS.find(h=>h[0]===(m.hat||''))||HATS[0])[1];
 }

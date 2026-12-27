@@ -6,7 +6,7 @@ def post(p,b='',raw=0):
     r=urllib.request.urlopen(urllib.request.Request('http://localhost:%s%s'%(PT,p),data=b.encode()),timeout=280).read();return r if raw else r.decode()
 ev=lambda c:post('/eval',c);F=open(OUT,'a');say=lambda s:(F.write(s+'\n'),F.flush())
 do=lambda L:post('/do',json.dumps(L))
-def pic(n):ev('FAST(0);STEP(2,.02);1');open(OUT.replace('.txt','')+n+'.jpg','wb').write(post('/shot',raw=1));ev('FAST(1);1')
+def pic(n):ev('window.QUIET&&(QUIET(0),composer.render=CR);FAST(0);STEP(2,.02);1');open(OUT.replace('.txt','')+n+'.jpg','wb').write(post('/shot',raw=1));ev('FAST(1);window.QUIET&&QUIET(1);1')
 ev(open(os.path.dirname(os.path.abspath(__file__))+'/../lead/fast.js').read())   # frames between two pictures aren't drawn
 for f in sys.argv[3:]:say(ev(open(f).read())[:300])
 do([['move',640,360]]);w0=time.time();t0=None;np=0
