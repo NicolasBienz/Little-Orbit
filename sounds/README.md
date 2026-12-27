@@ -32,3 +32,10 @@ Made by `tools/items/saw_sounds.py` from clips of the ESC-10 part of ESC-50 (htt
 
 ## The jetpack (jp-loop)
 Same script, from ESC-50 clip 5-235956-A (mffm, Airliner Flyby.wav on freesound.org, CC0), faster and brighter.
+
+## The instruments (ins-*)
+Made by `tools/instruments/pack.py` (its header = how to fetch them), all CC0 1.0 (licence files read on 27 December 2026):
+- `ins-grand` (Steinway B), `ins-organ` (Rode pipe organ), `ins-clap` and the woodblock, cowbell and brake drums in `ins-drums`: Versilian Community Sample Library (https://github.com/sgossner/VCSL).
+- `ins-arch`: Shinyguitar by D. Smolken, Karoryfer (https://github.com/sfzinstruments/karoryfer.shinyguitar). `ins-elec`: Black And Green Guitars, Karoryfer (https://github.com/sfzinstruments/karoryfer.black-and-green-guitars).
+- `ins-drums`: Big Rusty Drums, Karoryfer (https://github.com/sfzinstruments/karoryfer.big-rusty-drums).
+- The saloon piano plays Bolon's `pno-*`.

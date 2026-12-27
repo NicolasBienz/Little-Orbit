@@ -19,7 +19,7 @@ const S=s=>new Set(s.split(' ')),TH={
  wizard:S('gtele gcandles gcauldron grunes gorb'),
  explorer:S('telescope hoverboard rkpark beetle racestart racegate racecone carramp dtrophy dglobe roadsign roadlight roadblock flag'),
  manager:S('stove fridge microwave kcounter kcounter1 hmill mgfount mgpicnic mgstall mgdiner mghotel mgzoo xvend vend xshop bggrill bgtill bgbell bgapron scarecrow dnalab'),
- roleplayer:S('jukebox arcade tvset tvwall phone statue painting cbomb cspring dmobile well'),
+ roleplayer:S('jukebox piano guitar drums arcade tvset tvwall phone statue painting cbomb cspring dmobile well'),
  automator:S('fcrate fpallet fpipes elevator robovac fsolar fbatt freactor dcomp dctrl dsrv msmelt mpress massem mrefine mbench mgate mship mspring msteam mfly mcoil mboard')};
 SPZ.thing=x=>{for(const k in TH)if(TH[k].has(x.id))return k;if(x.th==='noir'||x.from==='noir'||/^pn_/.test(x.id))return'roleplayer';if(/^lu/.test(x.id)||x.from==='magic')return'wizard';if(x.from==='mining')return'miner';if(x.from==='bolon'||/^bg/.test(x.id)||x.cat==='farm')return'manager';
  if(x.from==='mecharis'||/^f\d|^fs$/.test(x.skill||'')||/^b(fab|smelt|comb|manu|drill|pump|refi)$/.test(x.id))return'automator';return x.wild||x.cat==='wild'?null:'manager';};
