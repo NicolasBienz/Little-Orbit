@@ -2,7 +2,7 @@
    Any telephone on a planet where he has a business: with the receiver on his ear a choice of up to four crates comes up (PW.pick), one crate an in-game day. OFFERS: for the restaurant the ingredients of a dish he can cook (first what he has no food for), feed for the zoo, wares for the store.
    Price = 1.2 × what the goods are worth (what Bolon's market asks) + FEE (a tenth, 60 at least): dearer than flying there, never cheaper. Wares are only what a customer pays well for (no shop sells it cheap).
    WAY seconds later it comes down on a parachute beside the business; it stands there until he has unpacked it (right click). profile.bzg.sup = {day, st 'way'|'here'|'', t, w world, k business, res {good: n}, n its name}. Nothing is lost when he flies away meanwhile.
-   RSL.noFood(id) = which ingredient a dish has none of, and where to get it. Tests: tools/biz/supplier.js */
+   RSL.noFood(id) = which ingredient a dish has none of, and where to get it. Tests: tools/biz/ladder.js */
 BZV.supplier={};
 {
 const V3=THREE.Vector3,WAY=25,FALL=11,head=(p,h)=>p.clone().addScaledVector(p.clone().normalize(),h),day=()=>Math.floor(orbNow()/dayLen()),S_=()=>bzG().sup;

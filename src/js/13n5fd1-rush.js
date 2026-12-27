@@ -3,7 +3,7 @@
    Accepted: LEAD seconds to prepare three things, by hand (no worker does them): `deco` = up to four pieces put up by right click at their marks; `goods` = things out of his bag, handed over at the till (the restaurant: plates of one dish, ready in the kitchen or in his bag); `up` = how the place stands when the bus lands: tables cleared, beds made, animals fed and clean, shelves stocked, rides in order.
    Then their bus (the chiva with a banner) lands and they come in as ordinary guests, dressed as what they are (PTY.look), and pay what everybody pays. When the last one is through the group pays on top: deal × (.1 + .9 × how much was prepared) × how many of them were served.
    deal = 1.6 minutes of what his businesses may bring now (BZV.top), so it grows with him. The clock only runs while he is near and it's open.
-   profile.bzg.r = the group of the day {day, k kind, i which of the two, st 'ask'|'prep'|'in', t seconds left, n people, g goods, need, put, d [1 = put up], deal}. BZV.party() = one is on. In the restaurant the coming and going is an event of 13n5f5 (KIND.party). Tests: tools/biz/rush.js */
+   profile.bzg.r = the group of the day {day, k kind, i which of the two, st 'ask'|'prep'|'in', t seconds left, n people, g goods, need, put, d [1 = put up], deal}. BZV.party() = one is on. In the restaurant the coming and going is an event of 13n5f5 (KIND.party). Tests: tools/biz/ladder.js */
 BZV.party=()=>null;
 {
 const V3=THREE.Vector3,F=PPF,cl=BZV.cl,rnd=BZV.rnd,head=(p,h)=>p.clone().addScaledVector(p.clone().normalize(),h),pick=L=>L[Math.floor(Math.random()*L.length)],LEAD={rst:180,hotel:200,store:150,zoo:150,park:150},ASK=120;
