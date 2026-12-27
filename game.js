@@ -9890,12 +9890,15 @@ const _qKit=()=>!!state&&Object.values(state.items).some(r=>!r.bp&&r.type==='sto
 const _qHouse=()=>4-_qHM().length;
 /* the quests that are done in build mode are shown there too, without "B to build" */
 const Q_BUILD=new Set(['lot','house','farm','cook','dn1','dn2']);
+/* the planet of his profession, until he has been there */const _qOwn=()=>{for(const id of psStyles())for(const w in WORLD_SKILL)if(w!=='maze'&&WORLD_SKILL[w]===id&&!been(w))return w;return'';};
 var QUESTS=[
   {id:'axe',on:()=>profile.level<1,done:()=>_qr('axe')>0||profile.level>0,t:'Make an axe',s:'1 stick, 1 small rock, 1 rope (3 leaves) · E to craft',n:()=>[Math.min(1,_qr('sticks'))+Math.min(1,_qr('pebbles'))+Math.min(1,_qr('rope')),3]},
   {id:'wood',on:()=>profile.level<1,done:()=>_qr('wood')>=10||profile.level>0,t:'Chop 10 wood',s:'Swing the axe at a tree',n:()=>[_qr('wood'),10]},
   {id:'boat',on:()=>profile.level<1,done:()=>profile.level>0,t:'Bring your rocket ashore',s:'Get inside · Repairs on its screen · 10 wood'},
   {id:'home',on:()=>profile.level>=1&&!profile.newHome,done:()=>!!profile.newHome,t:'Find a new home',s:'In the rocket: the big button on its screen'},
   {id:'fly',at:'home',on:()=>!!profile.newHome&&!homeLeft(),done:()=>homeLeft(),t:'Fly to your new home',s:'In the rocket: the big button, then right click the chair to sit down'},
+  /* the planet his profession is about comes first (27 Dec: it stood behind the house, the farm and rocket level 3, half an hour away, and the only unlock could go to another world) */
+  {id:'own',at:'nhome',on:()=>!CREATIVE&&!!profile.newHome&&!!_qOwn(),done:()=>!_qOwn(),get t(){const w=_qOwn();return w?(storyOpen(w)?'Fly to ':'Unlock ')+worldName(w):'Fly to your profession\'s planet';},get s(){const w=_qOwn();return w&&!storyOpen(w)?storyLeft()>0?'In the rocket: right click the screen, then Details':'Your next rocket level opens it':'In the rocket: click it on the screen';}},
   /* the first house, on New Home */
   {id:'pick',at:'nhome',on:()=>!!profile.newHome&&profile.level<3,done:()=>_qr('pickaxe')>0||_qr('stone')>0||_qLot()>0,t:'Make a pickaxe',s:'1 stick, 2 small rocks, 1 rope · E to craft',n:()=>[Math.min(1,_qr('sticks'))+Math.min(2,_qr('pebbles'))+Math.min(1,_qr('rope')),4]},
   {id:'eat',at:'nhome',on:()=>!!profile.newHome&&!profile.qAte&&_qr('food')>0&&(profile.needs?.food??100)<60,done:()=>!!profile.qAte||(profile.needs?.food??100)>=60,t:'Eat something',s:'I for your bag · right click the food',end:()=>{profile.qAte=1;}},
@@ -9908,7 +9911,7 @@ var QUESTS=[
   {id:'lv3',on:()=>!!profile.newHome&&profile.level<3,done:()=>profile.level>=3,t:'Repair the rocket to level 3',s:'Wood, stone and food · Repairs on its screen',n:()=>[profile.level,3]},
   {id:'alien',on:()=>profile.level>=3&&!!profile.homeBoom,done:()=>!!profile.alienSaved,t:'Rescue the alien',s:'Fly to the remains of Provisional Home'},
   {id:'world',on:()=>!!profile.newHome&&storyLeft()>0&&STORY_WORLDS.some(w=>w.live&&!storyOpen(w.id)),done:()=>storyLeft()<=0,t:'Unlock a story world',s:'On the rocket\'s big screen'},
-  {id:'drill',at:'mining',on:()=>storyOpen('mining'),done:()=>_qr('drill')>0,t:'Get a drill',s:'Craft one (E), or find the crate on the mining planet'},
+  {id:'drill',at:'mining',/* after the foreman and his first contract: two first goals at once confused people */on:()=>storyOpen('mining')&&PW.n('mining','contracts')>0,done:()=>_qr('drill')>0,t:'Get a drill',s:'Craft one (E), or find the crate on the mining planet'},
   {id:'crys',at:'mining',on:()=>_qr('drill')>0,done:()=>_qr('crystal')>=5||!!profile.qCrys,t:'Drill 5 crystals',s:'The best veins are down in the old mine',n:()=>[_qr('crystal'),5],end:()=>{profile.qCrys=1;}},
   {id:'champ',at:'sparta',/* there the front's own goals lead to him: he's two hours away */on:()=>storyOpen('sparta')&&state.visit!=='sparta',done:()=>_qb('sparta'),t:'Beat the Spartan Champion',s:'On the far side of the War Zone'},
   {id:'red',at:'maze',on:()=>storyOpen('maze')&&(MZRN.S().best||0)>=3,done:()=>_qb('maze'),t:'Beat the Red Monster',s:'Behind the tallest walls of the Maze'},
@@ -21583,7 +21586,7 @@ PW.count=(w,key,n=1)=>{const c=K(w).c;c[key]=(c[key]||0)+n;PW.save();return c[ke
 PW.name=w=>(W[w]&&W[w].name)||worldName(w);
 PW.fair=(w,min=5)=>{const r=PW.rank(w)-1,D=W[w],n=Math.max(1,(D?D.ranks.length:10)-1),c=100*Math.pow(10,r/n)*min,q=c>2e3?100:c>500?50:10;return{cr:Math.round(c/q)*q,pts:Math.max(5,Math.round(c/7.5/5)*5)};};
 /* XP for work worth this many points: XPW.min for every minute it's meant to take at your rank (PW.fair), so all planets and ranks teach at the same pace. XPW.k: less where what you do in between (beating, digging, shifts) gives XP itself */
-const XPW={min:45,k:{sparta:.2,maze:.3,mining:.5,bolon:.3}};
+const XPW={min:45,k:{sparta:.2,maze:.3,mining:.7,bolon:.3}};
 PW.xp=(w,pts)=>{const r=PW.rank(w)-1,D=W[w],n=Math.max(1,(D?D.ranks.length:10)-1);return Math.max(1,Math.round(XPW.min*(XPW.k[w]??1)*pts*7.5/(100*Math.pow(10,r/n))));};
 /* what you're given: money, materials (bag), things (storage), points */
 PW.post=(t,n=1,w)=>{const D=W[w||here()],h=here();if(h==='nhome'||h==='home'||D&&D.builds&&D.w===h){stash(t,n);try{save();renderTray();}catch(e){}return;}const B=profile.pwBox||(profile.pwBox={});B[t]=(B[t]||0)+n;PW.save();};
@@ -26813,7 +26816,7 @@ function mnBurst(l,clean,o={}){const v=l.v,O=v.o,up=l.p.clone().normalize(),st=M
   mnSnd('impact-heavy-soft',{rate:v.lode?.6:1.15+.2*Math.random(),g:.8});mnSnd('ck-crack',{rate:.8+.2*Math.random(),g:.4});if(O.gem)mnSnd('lum-gliss',{rate:1.3,g:.16,dur:.7});axeChips(l.p,l.n,up,v.lode?30:12,[MN_ROCKC[v.lv],MN_ROCKC[v.lv],O.col]);pickDust(l.p,l.n,v.lode?9:3,l.r*1.6);if(v.lode)AXE.shake=.12;
   for(let i=0;i<n;i++)mnToss(v.ore,l.p.clone().addScaledVector(l.n,l.r*.7),l.n.clone().multiplyScalar(1.6+1.6*Math.random()).addScaledVector(up,1.5+1.8*Math.random()).add(_dgb.randomDirection().multiplyScalar(1.1)));
   const left=v.L.some(q=>q.hp>0&&!q.row);if(!left&&v.L.some(q=>q.row&&q.hp>0)&&!v.row){/* it runs on in the wall */v.row=1;for(const q of v.L)if(q.row){q.fl=1;q.sh=1;mnLumpPut(q);pickSparks(q.p,q.n,up,8);pickDust(q.p,q.n,2,.5);}mnSnd('lum-creak',{rate:.8,g:.4});mnSnd('impact-deep-hard',{rate:.8,g:.5,at:.1});mnHudSay('The vein runs on!');}
-  else if(!v.L.some(q=>q.hp>0)){v.gone=1;const S=mnS();(S.mv=S.mv||{})[v.id]=Date.now();mnK().count('mining','veins');MND.gl=null;try{xpGain(v.lode?40:14);}catch(e){}mnDug(v);}
+  else if(!v.L.some(q=>q.hp>0)){v.gone=1;const S=mnS();(S.mv=S.mv||{})[v.id]=Date.now();mnK().count('mining','veins');MND.gl=null;try{xpGain(v.lode?80:28);}catch(e){}mnDug(v);}
   if(MN_BURST.length)for(const f of MN_BURST)f(l,v,o);}
 var MN_BURST=[];function mnDug(v){MN.saveT=2;}
 /* the weak point: on a lump in front of you, somewhere on the side you can see; another place after every blow */
@@ -27962,7 +27965,7 @@ setInterval(()=>{if(!profile||!state||CREATIVE)return;const S=profile.pw&&profil
    Its own metres: middle of the pit, x along the bridge, z towards the camp; the bridge's floor is at 12.6 m, the tower goes up to 28 m, the string down to the pit's floor. */
 var MCD={n:-1,yaw:Math.PI,h:[0,0],spin:0,v:0,dy:0,run:0,C:null,P:{},puff:[]};
 var MC_DSTG=[null,
- {n:'Straight tower',cr:500,need:{bcopper:3}},{n:'Boiler',cr:1200,need:{biron:4,mgear:2}},{n:'First string',cr:1800,need:{biron:5,mgear:2},lv:'Level 2'},
+ {n:'Straight tower',cr:500,need:{bcopper:3}},{n:'Boiler',cr:1200,need:{biron:3,mgear:1}},{n:'First string',cr:1800,need:{biron:4,mgear:1},lv:'Level 2'},
  {n:'Lamps',cr:4500,need:{bcopper:6,bsteel:4}},{n:'Twin engines',cr:8000,need:{bsteel:6,bsilver:4,mgear:6}},{n:'Heavy string',cr:13000,need:{bsteel:8,bsilver:6,cut_amethyst:3},lv:'Level 3'},
  {n:'Fresh paint',cr:20000,need:{bsteel:10,bgold:6,cut_sapphire:3}},{n:'Claw arm',cr:24000,need:{bgold:7,mgear:8,cut_ruby:3}},{n:'Golden crown',cr:28000,need:{bsteel:12,bgold:8,cut_emerald:3}},{n:'Diamond tip',cr:32000,need:{bgold:9,cut_ruby:4,cut_emerald:4,cut_sapphire:4},lv:'The Heart'}];
 const MCD_W=[4.4,17.6,7.7];/* flywheel x, etc. */

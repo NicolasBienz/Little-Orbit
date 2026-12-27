@@ -14,11 +14,20 @@ G.goto(f'http://localhost:{WEB}/index.html',timeout=180000,wait_until='domconten
 ev=lambda s:G.evaluate('__t.evalT('+json.dumps(s)+')')
 ev("window.requestAnimationFrame=()=>0;window.__mc=miniContent;miniContent=function*(){};SET.vol=0;window.TL=[];window.STEP=(n,dt=.05)=>{for(let i=0;i<n;i++){clock.getDelta=()=>dt;clock.elapsedTime+=dt;frame();}};0")
 for f in['tools/headless/vclock.js','tools/headless/plock.js','tools/worlds/go.js','tools/worlds/mecharis/fac.js']:ev(open(ROOT+'/'+f).read())
+# PS=name: the pace of a playstyle (tools/playstyles/pace.js), raw to /tmp/ps/<name>.json; SETUP=file.js runs first (profession, machines at home, time to get here); nothing drawn but the pictures: much faster on a busy machine
+PSN=os.environ.get('PS')
+if PSN:
+    ev(open(ROOT+'/tools/playstyles/pace.js').read());ev(open(ROOT+'/tools/playstyles/quiet.js').read())
+if os.environ.get('SETUP'):say(ev(open(os.environ['SETUP']).read()))
 say(ev("MCFW.free=0;profile.homeBoom=1;(profile.visited||(profile.visited={})).nhome=1;GOTO('mecharis'"+("" if SAVE else ",{fresh:1}")+")+(()=>{const l=new V3(...state.landing);TPME(l.clone().applyAxisAngle(basisAt(l)[0],2.6/R).normalize(),{at:mcrFolk.rivett?mcrFolk.rivett.p.clone():l.clone().multiplyScalar(R+1)});return ''})()+' credits '+state.credits+' dev '+DEV_BUILD+' creative '+CREATIVE"));say(ev(open(H+'/play.js').read()))
 M,K=G.mouse,G.keyboard;T=0;W0=time.time();pic=300;last=''
 class Over(Exception):pass
 def shot(n):
+    if PSN:
+        ev('BL(0);QUIET(0);0')
     ev('STEP(1,.02)');G.screenshot(path=OUT.replace('.txt','')+f'-{n}.jpg',type='jpeg',quality=70)
+    if PSN:
+        ev('BL(1);QUIET(1);0');open(f'/tmp/ps/{PSN}.json','w').write(ev('PACE.raw()'));open(OUT.replace('.txt','')+'.sum','w').write(ev('PACE.sum()'))
 RK=[0]
 def keep(n):
     """the save and what the plan knows, to go on from later"""
