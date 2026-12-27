@@ -27,7 +27,7 @@ BZV.taken=()=>{let n=0;for(const w in profile.bzn||{})for(const k in profile.bzn
 BZV.top=()=>{let r=1;for(const w in PW.W)try{r=Math.max(r,PW.rank(w)||1);}catch(e){}return Math.max(ecoGoal(Math.min(10,r)),Math.min(1000,270*(1+BZV.taken()/21000)));};
 /* several on one planet share the people who come: together 1.4 times one with two of them, 1.6 with three, 1.75 with four; how many ways it is shared: BZV.nOpen() */
 BZV.nOpen=()=>Math.max(1,['rst','store','hotel','zoo','park'].filter(k=>BZV.isOpen(k)).length);
-BZV.most1=k=>{const n=BZV.nOpen();return BZV.top()*{store:1.5,hotel:1,zoo:1,park:1}[k]/(1+.43*(n-1));};
+BZV.most1=k=>{const n=BZV.nOpen();return BZV.top()*{store:1.7,hotel:1,zoo:1,park:1}[k]/(1+.43*(n-1));};
 /* what the next worker of that kind costs: in a store he only pays or fills shelves, half the price */BZV.cost=k=>Math.round(rslCost()*(k==='store'?.5:1)/50)*50;
 /* ================= the label ================= */
 bzLot=k=>{if(!own())return null;for(const id in state.lots)if(state.lots[id].bz===k&&bizMine(id))return id;return null;};

@@ -13,7 +13,7 @@ const CH={};let chT=0;const cheapest=k=>{if(performance.now()-chT>2e4){chT=perfo
   for(const q in PW.W)for(const b of PW.W[q].shop?.buy||[])if((b.k||b.res)===k&&typeof b.p==='number')m=Math.min(m,b.p/(b.n||1)*.9);return CH[k]=m;};
 const soldK=k=>PLATES[k]?'_plates':isCas(k)?'_cas'/* all cassettes are one good */:fishAs(k),full=k=>Math.max(1500,itemWorth(k)*6);
 const sold=(k,S)=>{const b=(S.sold||{})[soldK(k)];return b?Math.max(0,b[0]-full(k)*Math.max(0,Date.now()-b[1])/72e5):0;};
-BZV.price=(k,S=bzSave('store'))=>{const w=itemWorth(k)*SPZ.w(k),m=2-.85*cl(sold(k,S)/full(k));return Math.max(.01,Math.min(w*m,cheapest(k)*1.3));};
+BZV.price=(k,S=bzSave('store'))=>{const w=itemWorth(k)*SPZ.w(k),m=2.4-.8*cl(sold(k,S)/full(k));return Math.max(.01,Math.min(w*m,cheapest(k)*1.3));};
 const sell=(k,n,S)=>{(S.sold=S.sold||{})[soldK(k)]=[sold(k,S)+itemWorth(k)*n,Date.now()];};
 BZV.sellK=sell;const pTxt=v=>'₵'+(v<10?String(Math.round(v*10)/10):fmt(Math.round(v)));BZV.pTxt=pTxt;
 /* ================= the shelves ================= */
@@ -50,7 +50,7 @@ const stock=V=>{const L=[];for(const s of V.sh||[]){if(s.off)continue;const F=bo
 const facts=V=>{if(V.fT&&V.t-V.fT[0]<1)return V.fT[1];const L=stock(V),sh=new Set(L.map(q=>q.s)).size,f={L,sh,kinds:new Set(L.map(q=>q.k)).size};V.fT=[V.t,f];return f;};
 /* how big and good it is, 0..1: shelves with goods, kinds of them */const size=f=>cl((f.sh-2)/9)*.6+cl((f.kinds-6)/24)*.4;
 /* [customers a minute, what one has on him]; f = {sh, kinds}. The goods are worth most of what comes in, so the limit is higher than the others' */
-BZV.storeRate=(f,st)=>{const q=(st-1)/4,z=size(f),B=(78+88*z)*(.6+.62*q),r=(2+2.2*z)*(.65+.5*q);return[r,B*Math.min(1,BZV.most1('store')/Math.max(1,B*r))];};
+BZV.storeRate=(f,st)=>{const q=(st-1)/4,z=size(f),B=(92+100*z)*(.6+.62*q),r=(2+2.2*z)*(.65+.5*q);return[r,B*Math.min(1,BZV.most1('store')/Math.max(1,B*r))];};
 const now=V=>BZV.storeRate(facts(V),bzStars(bzSave('store'))),purse=V=>now(V)[1],wish=V=>now(V)[0];
 /* he takes n of it in his arms */
 function pickUp(V,N,q,n){const r=state.items[q.s.key];if(!r||!r.fid)return 0;const key=r.fid+'|'+q.k;n=Math.min(n,q.n);V.res[key]=(V.res[key]||0)+n;N.cart.push({k:q.k,n,p:BZV.price(q.k),fid:r.fid,key});V.fT=null;gt=0;return n;}

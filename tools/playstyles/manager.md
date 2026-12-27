@@ -7,12 +7,12 @@ Bot `manager.js` (MGO('rest'|'hotel'|'store'|'zoo'|'park'), MTO(minute), MTAB())
 |---|---|---|---|---|---|---|---|---|---|---|
 | 5, 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 57 | 558 | 217 | 827 |
-| 20 | 758 | 336 | 112 | 732 | 148 | 630 | 237 | 2,813 | 456 | 2,527 |
-| 30 | 4,025 | 4,229 | 336 | 3,958 | 372 | 4,075 | 597 | 5,663 | 971 | 4,650 |
-| 45 | 9,319 | 9,426 | 644 | 11,010 | 873 | 10,214 | 1,152 | 10,246 | 1,838 | 12,203 |
-| 60 | 18,246 | 16,007 | 896 | 16,404 | 1,351 | 14,050 | 1,692 | 18,390 | 2,516 | 20,128 |
+| 20 | 758 | 336 | 112 | 732 | 148 | 501 | 237 | 2,813 | 456 | 2,527 |
+| 30 | 4,025 | 4,229 | 336 | 3,958 | 372 | 2,934 | 597 | 5,663 | 971 | 4,650 |
+| 45 | 9,319 | 9,426 | 644 | 11,010 | 873 | 9,246 | 1,152 | 10,246 | 1,838 | 12,203 |
+| 60 | 18,246 | 16,007 | 896 | 16,404 | 1,351 | 17,039 | 1,692 | 18,390 | 2,516 | 20,128 |
 
-\* A store buys what it sells: about ₵9,000 of the 14,050 in crates from the supplier.
+\* A store buys what it sells: about ₵8,900 of the 17,039 went to the supplier; the other run 16,385.
 
 - Standing still beside four workers: new restaurant 88 a minute against 436 for one who plays along; known one (400 guests) 368 against 534. Before: 643 against 640.
 - Three businesses with staff on one planet, he does nothing: about 450 a minute together after ten minutes (limit of one then 324).

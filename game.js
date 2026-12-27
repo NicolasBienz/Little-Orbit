@@ -40150,7 +40150,7 @@ BZV.taken=()=>{let n=0;for(const w in profile.bzn||{})for(const k in profile.bzn
 BZV.top=()=>{let r=1;for(const w in PW.W)try{r=Math.max(r,PW.rank(w)||1);}catch(e){}return Math.max(ecoGoal(Math.min(10,r)),Math.min(1000,270*(1+BZV.taken()/21000)));};
 /* several on one planet share the people who come: together 1.4 times one with two of them, 1.6 with three, 1.75 with four; how many ways it is shared: BZV.nOpen() */
 BZV.nOpen=()=>Math.max(1,['rst','store','hotel','zoo','park'].filter(k=>BZV.isOpen(k)).length);
-BZV.most1=k=>{const n=BZV.nOpen();return BZV.top()*{store:1.5,hotel:1,zoo:1,park:1}[k]/(1+.43*(n-1));};
+BZV.most1=k=>{const n=BZV.nOpen();return BZV.top()*{store:1.7,hotel:1,zoo:1,park:1}[k]/(1+.43*(n-1));};
 /* what the next worker of that kind costs: in a store he only pays or fills shelves, half the price */BZV.cost=k=>Math.round(rslCost()*(k==='store'?.5:1)/50)*50;
 /* ================= the label ================= */
 bzLot=k=>{if(!own())return null;for(const id in state.lots)if(state.lots[id].bz===k&&bizMine(id))return id;return null;};
@@ -40349,7 +40349,7 @@ const CH={};let chT=0;const cheapest=k=>{if(performance.now()-chT>2e4){chT=perfo
   for(const q in PW.W)for(const b of PW.W[q].shop?.buy||[])if((b.k||b.res)===k&&typeof b.p==='number')m=Math.min(m,b.p/(b.n||1)*.9);return CH[k]=m;};
 const soldK=k=>PLATES[k]?'_plates':isCas(k)?'_cas'/* all cassettes are one good */:fishAs(k),full=k=>Math.max(1500,itemWorth(k)*6);
 const sold=(k,S)=>{const b=(S.sold||{})[soldK(k)];return b?Math.max(0,b[0]-full(k)*Math.max(0,Date.now()-b[1])/72e5):0;};
-BZV.price=(k,S=bzSave('store'))=>{const w=itemWorth(k)*SPZ.w(k),m=2-.85*cl(sold(k,S)/full(k));return Math.max(.01,Math.min(w*m,cheapest(k)*1.3));};
+BZV.price=(k,S=bzSave('store'))=>{const w=itemWorth(k)*SPZ.w(k),m=2.4-.8*cl(sold(k,S)/full(k));return Math.max(.01,Math.min(w*m,cheapest(k)*1.3));};
 const sell=(k,n,S)=>{(S.sold=S.sold||{})[soldK(k)]=[sold(k,S)+itemWorth(k)*n,Date.now()];};
 BZV.sellK=sell;const pTxt=v=>'₵'+(v<10?String(Math.round(v*10)/10):fmt(Math.round(v)));BZV.pTxt=pTxt;
 /* ================= the shelves ================= */
@@ -40386,7 +40386,7 @@ const stock=V=>{const L=[];for(const s of V.sh||[]){if(s.off)continue;const F=bo
 const facts=V=>{if(V.fT&&V.t-V.fT[0]<1)return V.fT[1];const L=stock(V),sh=new Set(L.map(q=>q.s)).size,f={L,sh,kinds:new Set(L.map(q=>q.k)).size};V.fT=[V.t,f];return f;};
 /* how big and good it is, 0..1: shelves with goods, kinds of them */const size=f=>cl((f.sh-2)/9)*.6+cl((f.kinds-6)/24)*.4;
 /* [customers a minute, what one has on him]; f = {sh, kinds}. The goods are worth most of what comes in, so the limit is higher than the others' */
-BZV.storeRate=(f,st)=>{const q=(st-1)/4,z=size(f),B=(78+88*z)*(.6+.62*q),r=(2+2.2*z)*(.65+.5*q);return[r,B*Math.min(1,BZV.most1('store')/Math.max(1,B*r))];};
+BZV.storeRate=(f,st)=>{const q=(st-1)/4,z=size(f),B=(92+100*z)*(.6+.62*q),r=(2+2.2*z)*(.65+.5*q);return[r,B*Math.min(1,BZV.most1('store')/Math.max(1,B*r))];};
 const now=V=>BZV.storeRate(facts(V),bzStars(bzSave('store'))),purse=V=>now(V)[1],wish=V=>now(V)[0];
 /* he takes n of it in his arms */
 function pickUp(V,N,q,n){const r=state.items[q.s.key];if(!r||!r.fid)return 0;const key=r.fid+'|'+q.k;n=Math.min(n,q.n);V.res[key]=(V.res[key]||0)+n;N.cart.push({k:q.k,n,p:BZV.price(q.k),fid:r.fid,key});V.fT=null;gt=0;return n;}
@@ -40819,23 +40819,23 @@ let tt=0,on=0;const tick=dt=>{
 }
 /* ---------- the supplier (13n5fd2) ----------
    Any telephone on a planet where he has a business: with the receiver on his ear a choice of up to four crates comes up (PW.pick), one crate an in-game day. OFFERS: for the restaurant the ingredients of a dish he can cook (first what he has no food for), feed for the zoo, wares for the store.
-   Price = 1.2 × what the goods are worth (what Bolon's market asks) + FEE (a tenth, 60 at least): dearer than flying there, never cheaper. Wares are only what a customer pays well for (no shop sells it cheap).
+   Price = 1.2 × what the goods are worth (1.0 × for the wares of a store: with the fee still more than any shop gives for them) (what Bolon's market asks) + FEE (a tenth, 60 at least): dearer than flying there, never cheaper. Wares are only what a customer pays well for (no shop sells it cheap).
    WAY seconds later it comes down on a parachute beside the business; it stands there until he has unpacked it (right click). profile.bzg.sup = {day, st 'way'|'here'|'', t, w world, k business, res {good: n}, n its name}. Nothing is lost when he flies away meanwhile.
    RSL.noFood(id) = which ingredient a dish has none of, and where to get it. Tests: tools/biz/ladder.js */
 BZV.supplier={};
 {
 const V3=THREE.Vector3,WAY=25,FALL=11,head=(p,h)=>p.clone().addScaledVector(p.clone().normalize(),h),day=()=>Math.floor(orbNow()/dayLen()),S_=()=>bzG().sup;
 const worth=res=>{let w=0;for(const k in res)w+=res[k]*itemWorth(k);return w;},fee=w=>Math.max(60,Math.round(w*.012)*10);
-BZV.supplier.price=res=>{const w=worth(res)*1.2;return Math.round(w/10)*10+fee(w);};const price=BZV.supplier.price;
+BZV.supplier.price=(res,m=1.2)=>{const w=worth(res)*m;return Math.round(w/10)*10+fee(w);};const price=BZV.supplier.price;
 /* ================= what they can send ================= */
 const bagN_=k=>profile.res[k]||0,inLot=()=>RSL.on&&RSL.ready?RSL.larder(rslSave(),true):{};
 const dish=(id,n)=>{const N=PLATES[id].need,r={};for(const k in N)r[k]=N[k]*n;return r;};
-function offers(){const O=[],c=state.credits||0,fit=f=>{for(const n of[24,16,12,8,5]){const r=f(n);if(price(r)<=c)return[r,n];}const r=f(5);return[r,5];};
+function offers(){const O=[],c=state.credits||0,fit=(f,m)=>{for(const n of[24,16,12,8,5]){const r=f(n);if(price(r,m)<=c)return[r,n];}const r=f(5);return[r,5];};
  if(bzHere_('rst')){const M=inLot(),L=rslMenuAll().filter(id=>PLATES[id].need&&Object.keys(PLATES[id].need).length).map(id=>{let own=1e9;for(const k in PLATES[id].need)own=Math.min(own,Math.floor(((M[k]||0)+bagN_(k))/PLATES[id].need[k]));return{id,own,v:rslPrice(id)/Math.max(1,worth(PLATES[id].need))};});L.sort((a,b)=>(a.own>7)-(b.own>7)||b.v-a.v);
   for(const q of L.slice(0,O.length?2:3)){const[r,n]=fit(n=>dish(q.id,n));O.push({k:'rst',n:PLATES[q.id].n,ic:ICON[q.id]?q.id:'crate',res:r,rows:[`${n} portions`,`${Object.keys(r).length} ingredients`]});}}
- if(bzHere_('store')){const L=Object.keys(ITEM_WORTH).filter(k=>shpBuys(k)&&!PLATES[k]&&!HOT_TOOLS.has(k)&&!isSeed(k)&&itemWorth(k)>=2&&itemWorth(k)<=60&&k!=='food'&&BZV.price(k)>itemWorth(k)*1.55),r0=PW.rnd(day()*7+3),W=L.map(k=>[r0(),k]).sort((a,b)=>a[0]-b[0]).slice(0,6).map(q=>q[1]);if(W.length){const T=BZV.top()*4.5;const[r]=fit(n=>{const r={};for(const k of W)r[k]=Math.max(1,Math.round(T*n/24/W.length/itemWorth(k)));return r;});O.push({k:'store',n:'Wares',ic:'crate',res:r,rows:[...W.slice(0,4).map(k=>`${r[k]} × ${nameOf(k)}`),W.length>4?`${W.length-4} more kinds`:''].filter(Boolean)});}}
+ if(bzHere_('store')){const L=Object.keys(ITEM_WORTH).filter(k=>shpBuys(k)&&!PLATES[k]&&!HOT_TOOLS.has(k)&&!isSeed(k)&&itemWorth(k)>=2&&itemWorth(k)<=60&&k!=='food'&&BZV.price(k)>itemWorth(k)*1.9),r0=PW.rnd(day()*7+3),W=L.map(k=>[r0(),k]).sort((a,b)=>a[0]-b[0]).slice(0,6).map(q=>q[1]);if(W.length){const T=BZV.top()*5;const[r]=fit(n=>{const r={};for(const k of W)r[k]=Math.max(1,Math.round(T*n/24/W.length/itemWorth(k)));return r;},1);O.push({k:'store',n:'Wares',ic:'crate',res:r,rows:[...W.slice(0,4).map(k=>`${r[k]} × ${nameOf(k)}`),W.length>4?`${W.length-4} more kinds`:''].filter(Boolean)});}}
  if(bzHere_('zoo'))O.push({k:'zoo',n:'Feed',ic:'crate',res:{flettuce:16,fbanana:12,ffish:12},rows:['16 × Lettuce','12 × Bananas','12 × Fish']});
- for(const o of O){o.c=price(o.res);o.rows.push(`₵${fmt(o.c)}`);}return O.slice(0,4);}
+ for(const o of O){o.c=price(o.res,o.k==="store"?1:1.2);o.rows.push(`₵${fmt(o.c)}`);}return O.slice(0,4);}
 const bzHere_=k=>k==='rst'?!!(RSL.on&&RSL.V):BZV.B.some(V=>V.kind===k&&V.ready);
 BZV.supplier.offers=offers;
 const order=o=>{const s=S_(),c=o.c;if(s&&s.st||s&&s.day===day())return false;if(!crFree()){if((state.credits||0)<c){toast(`That costs ₵${fmt(c)} · you have ₵${fmt(state.credits||0)}`);return false;}state.credits-=c;RSL.net=(RSL.net||0)-c;bindWallet(state);const e=$('credits');if(e)e.textContent='₵ '+fmt(state.credits);}
