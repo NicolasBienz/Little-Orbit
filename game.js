@@ -48366,7 +48366,7 @@ PW.spot('mecharis',{id:'tube',r:2.2,at:()=>MCTB.at,on:()=>MEC.on&&!!MCTB.at&&mcr
 MEC_IN.push(()=>{MCTB.talk=0;if(PW.W.mecharis)PW.W.mecharis.upAt='Go to Mr. Rivett or the speaking tube at the works to upgrade';});
 /* ---------- the Automator's career, orders, and what the Great Clockwork is given (13r9) ----------
    PW.def('mecharis'): ten ranks from Oil Boy to Master of Machines, the board of orders, the Clockwork's own page.
-   Orders (MCORD): made from the goods you can make at your rank (MCF_GOODS[k].r), so that they pay 1.15 to 1.5 times what the goods are worth (mcop, by rank): one good · a mix · rush (clock) · bulk · rate (so many a minute, held for some minutes; mcfRate). Goods come by hand (board, hatch) or by belt; only what was made after the order was taken counts (mcrRoom), also what lay in the store before doesn't.
+   Orders (MCORD): made from the goods you can make at your rank (MCF_GOODS[k].r), so that they pay 1.05 to 1.5 times what the goods are worth (mcop, by rank): one good · a mix · rush (clock) · bulk · rate (so many a minute, held for some minutes; mcfRate). Goods come by hand (board, hatch) or by belt; only what was made after the order was taken counts (mcrRoom), also what lay in the store before doesn't.
    Hatches: brass mouths where a belt may end. mcrHatches() → [{where:'clock'|'ship', p, f, r}] · mcrWant(where) → {good: still wanted} ('orders' = your orders only, what goes in by hand at the hatch; 'ship' = orders, then the ships of 13r9a) · mcrTake(where, good, n) → how many were taken (counted and paid here).
    The Clockwork: S.phase 0..10, S.cin {good: n given for the next phase}. When a phase is full nothing happens by itself: the lever beside the hatch glows, you pull it (mcrLever), the film is 13r9c. The tenth is wound with the key at the back. */
 const MCACC='#e8a03c';
@@ -48401,8 +48401,8 @@ function mcrGood(r,k,no=[]){const all=[];for(const g in MCF_GOODS){const q=MCF_G
 {let t0=20;MCRTK.push(dt=>{if((t0-=dt)>0)return;t0=20;const B=PW.S('mecharis').k?.b;if(!B||!B.off)return;const raw=PW.rank('mecharis')>1?B.off.findIndex(c=>c.g&&MCF_GOODS[c.g]&&!MCF_GOODS[c.g].tier):-1;if(raw>=0){B.off.splice(raw,1);B.next=Date.now();PW.save();return;}if(B.off.length<5||B.off.filter(mcrDo).length>1||!Object.keys(mcfS().made).length)return;const i=B.off.findIndex(c=>!mcrDo(c));if(i>=0){B.off.splice(i,1);B.next=Date.now();PW.save();}});}
 const mcrPlu=(k,n)=>`${n} ${n===1&&RES1[k]||RESN[k]||k}`,MCWHO=['Captain Bilge','Captain Foghorn','Captain Lulu Funnel','Captain Pontoon','Captain Barnacle Bea'];
 /* mcop: what an order pays, times what the goods are worth (2.2 before: with goods out of the store an order meant as 4 to 18 minutes of work was done in one, and orders were four fifths of a first half hour of ₵560 a minute at ranks 1 to 4, goal 100 to 215) */
-/* 27 Dec, a full hour played: 1.5 at every rank left him half as much again ahead of the miner; so 1.15 up to rank 4, and 1.5 at rank 10 as before */
-const mcop=()=>1.15+.06*Math.max(0,Math.min(6,mcfRank()-4));
+/* 27 Dec, a full hour played: 1.5 at every rank left him half as much again ahead of the miner; so 1.05 up to rank 5, and 1.5 at rank 10 as before */
+const mcop=()=>1.05+.09*Math.max(0,Math.min(5,mcfRank()-5));
 function mcrOffer(r,k,mins,x=1,o={}){const P=PW.fair('mecharis',mins),g=mcrGood(r,k),w=MCF_GOODS[g].w,n=Math.max(1,mcrNice(P.cr/(2.2*w))),cr=Math.round(n*w*mcop()*x/10)*10;return{ic:g,need:{[g]:n},pay:{cr,pts:Math.round(P.pts*x/5)*5},cap:Math.floor(r()*5),g,n,...o};}
 /* rare parts a captain leaves behind: a handful of what you can't make yet */
 const mcrRare=(r,k)=>{const L=Object.keys(MCF_GOODS).filter(g=>MCF_GOODS[g].tier&&MCF_GOODS[g].tier<5&&MCF_GOODS[g].r>k&&MCF_GOODS[g].r<=k+2);if(!L.length)return{chips:4};const g=L[Math.floor(r()*L.length)];return{[g]:Math.max(2,Math.min(20,Math.round(PW.fair('mecharis',2).cr/MCF_GOODS[g].w)))};};
@@ -78023,8 +78023,8 @@ var ECO=()=>profile.eco||(profile.eco={b:{},m:{},r:{}}),ecoGoal=(r,n=10)=>100*Ma
    if(k in ECO_W&&!/^(iron|copper|coal)$/.test(k)/* a lump in the bag is worth more than a piece on a belt: below */||k==='sand'||k==='oil'){const b0=ITEM_WORTH[k];Object.defineProperty(ITEM_WORTH,k,{configurable:true,enumerable:true,get:()=>mc!=null&&ecoMec()?b0:h,set(){}});}if(PRTS[k])PRTS[k].w=h;}
  /* plain goods are for the beginning: a Sell box soon has enough of them */
  for(const k in PMK)if(!(PRTS[k]?.tier))PMK[k]=Math.min(PMK[k],k==='robots'?100:60);}
-/* Mecharis: its market takes a third less at the top, and half at ranks 1 to 4 (27 Dec: over the first hour an automator made half as much again as a miner, tools/playstyles) */
-{const c0=mcfCap,e=[.5,.5,.5,.5,.65,.8,.9];mcfCap=t=>{const r=mcfRank();return c0(t)*(1-.35*(r-1)/9)*(e[r-1]||1);};}
+/* Mecharis: its market takes a third less at the top, and less than half at ranks 1 to 4 (27 Dec: over the first hour an automator made half as much again as a miner, tools/playstyles) */
+{const c0=mcfCap,e=[.36,.36,.36,.36,.45,.7,.9];mcfCap=t=>{const r=mcfRank();return c0(t)*(1-.35*(r-1)/9)*(e[r-1]||1);};}
 /* what a full market still pays: most of a works' money came from there, double the goal from rank 4 on (measured: tools/worlds/mecharis/econ.js) */
 {const l0=mcfLow;mcfLow=t=>mcfRank()<3?l0(t):Math.max(1,Math.round(l0(t)*.4));}
 /* ================= ore on belts ================= a lump of ore out of the bag is broken up: as many pieces on the belt as it is worth (iron 8, copper 9, coal 5), and that many pieces make a lump again */
