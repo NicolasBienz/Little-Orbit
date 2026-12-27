@@ -129,18 +129,24 @@ function*survey(G,V){const F=G.F,id=G.id,RM=rmDiner(id),GL=G.lv,LS=!!state.lots[
   /* the room isn't closed: that comes first */if(!RM)miss.splice(0,miss.length,'a room with closed walls');/* nothing can be reached: it's shut in */else if(miss.filter(m=>m.startsWith('room ')).length>2)miss.splice(0,miss.length,'a door');
   V.ck={seats:seats.length,tables:TB.length,kit:!!(till&&hatch&&cook.length),sink:!!sink};Object.assign(V,{gr:G,F,seats,till,queue:Q,hatch,cook,sink,rest,door,owner,land,miss,fr:BX,room:RM});return V;}
 /* the whole place */
+/* does the straight line from a to b go through a wall (doors and gates are open)? */
+function wallHit(id,a,b){const F=LF.get(id),l=a[2]||0;if(!F)return false;if(l!==(b[2]||0))return true;const hw=F.w*T/2,hh=F.h*T/2,dx=b[0]-a[0],dz=b[1]-a[1];for(const[k,w]of Object.entries(state.walls)){if(w.lot!==id||(w.l||0)!==l||w.bp)continue;const p=wallP(w,0),q=wallP(w,1),x=p[0]*T-hw,z=p[1]*T-hh,ux=q[0]*T-hw-x,uz=q[1]*T-hh-z,D=dx*uz-dz*ux;if(Math.abs(D)<1e-6)continue;const s=((x-a[0])*uz-(z-a[1])*ux)/D,t=((x-a[0])*dz-(z-a[1])*dx)/D;if(s<0||s>1||t<0||t>1)continue;if(!(doorsOn(k)||[]).some(e=>!e.d.bp&&t>e.p0&&t<e.p1))return true;}return false;}
+/* two who push each other in a doorway and get nowhere for 2 s: for 1.5 s nobody pushes them */
+RSL.slow=(N,dt)=>{N.sl=Math.max(0,(N.sl||0)-dt);if(!N.cmd||!N.cmd.go||N.nw){N.sk=null;return;}const k=N.sk||(N.sk={p:N.p.clone(),t:0});if((k.t+=dt)<2)return;if(k.p.distanceTo(N.p)<.25)N.sl=1.5;k.p.copy(N.p);k.t=0;};RSL.slip=N=>N.sl>0;
+/* somebody whose way is walled up: stands and looks about, tries again every second; true = still shut in (N.nt: for how long) */
+RSL.shutIn=(N,dt)=>{if(!N.nw||!N.cmd||!N.cmd.go){N.nt=0;return false;}N.v=0;N.pose=(N.nt||0)%8<5?'wait':'cross';const s0=Math.floor(N.nt||0);N.nt=(N.nt||0)+dt;if(Math.floor(N.nt)!==s0&&N.V&&N.V.way){const w=N.V.way(N,N.cmd.go);if(!N.nw){N.way=w;N.wi=0;N.nt=0;return false;}}return true;};
 rslMake=function*(id,sv=survey){/* sv: another survey for the same lot (the shops of 13n5fb) */const G=yield*grid(id);if(!G||!state.lots[id])return null;const V={id:'lot:'+here()+':'+id,lot:id,R,root:null,seats:[]};yield*sv(G,V);
   V.R=R;const lift=(G,l,d)=>{if(!l||!G.lv[l]){const[x,z]=xz(V.F,d);return floorAt(G,x,z);}const q=lotPlaneAt(V.F,d,yl(V.F,l));return q?q.h:0;};
   /* the storey somebody stands on who isn't on his way */const at=(G,N)=>N.y==null?0:loc(G,_a.copy(N.p).normalize().multiplyScalar(R+N.y))[2];
   V.floor=(d,N)=>{const G=V.gr,w=N&&N.way,e=w&&w.length?w[Math.min(N.wi,w.length-1)][2]:null;if(N)N.stair=e&&e.length?1:0;if(e&&e.length)return slope(d,e[0],e[1]);return lift(G,e!=null?e:N?at(G,N):0,d);};
   V.free=(d,N)=>{if(N&&N.stair)return false;const G=V.gr,l=N?at(G,N):0;let x,z;if(l){const q=lotPlaneAt(V.F,d,yl(V.F,l));if(!q)return false;x=(q.gi-V.F.w/2)*T;z=(q.gj-V.F.h/2)*T;}else[x,z]=xz(V.F,d);const k=cell(G.lv[l],x,z);return k>=0&&G.lv[l].ok[k]>0;};
-  V.way=(N,s)=>{const G=V.gr,a=loc(G,N.p),b=s.xz&&s.l!=null?s.xz:loc(G,s.p),w=trip(G,a,b)||[b];return w.map(q=>q[4]?[q[4].clone().normalize(),id,[q[3],q[4]]]:[flat(G,q[0],q[1],q[2]).normalize(),id,q[2]]);};
+  V.way=(N,s)=>{const G=V.gr,a=loc(G,N.p),b=s.xz&&s.l!=null?s.xz:loc(G,s.p),W0=trip(G,a,b);let w0=W0;/* he stands right at a new wall and the way would begin on its other side: begin on his */if(w0&&w0[0]&&!w0[0][4]&&wallHit(id,a,w0[0])){const l=a[2]||0,U=G.lv[l],e=U&&near(U,a[0],a[1],1.3,(x,z)=>wallHit(id,a,[x,z,l]));w0=e&&trip(G,[e[0],e[1],l],b);if(w0)w0=[[e[0],e[1],l],...w0];}const w=w0||[b];/* walled in: no way there, and he doesn't go through walls (RSL.shutIn) */if(N)N.nw=!w0&&wallHit(id,a,b)?1:0;return w.map(q=>q[4]?[q[4].clone().normalize(),id,[q[3],q[4]]]:[flat(G,q[0],q[1],q[2]).normalize(),id,q[2]]);};
   /* the storey of a point */V.lev=p=>loc(V.gr,p)[2];return V;};
 rstLot=id=>{const g=rslMake(id);let r=g.next();while(!r.done)r=g.next();return r.value;};
 RSL.near=(V,p,r,bad)=>{const[x,z]=xz(V.F,p),e=near(V.gr,x,z,r,bad);return e?pt(V.F,e[0],e[1]).normalize():null;};
 /* the nearest place to stand on the storey p is on, as a point */
 RSL.stand=(V,p,r)=>{const[x,z,l]=loc(V.gr,p),e=near(V.gr.lv[l],x,z,r);return e?flat(V.gr,e[0],e[1],l):null;};
-/* for the shops, hotels and zoos (13n5fb): the same ground, the same ways */RSL.geo={near,trip,flat,loc,xz,xzl,cell,way,pt};
+/* for the shops, hotels and zoos (13n5fb): the same ground, the same ways */RSL.geo={near,trip,flat,loc,xz,xzl,cell,way,pt,wallHit};
 /* a picture of the grid, for tests (l = which storey) */
 rslMap=(V,l=0)=>{const G=V.gr.lv[l],h=G.h,O=[];const M=new Map(),put=(s,c)=>{if(s&&s.p&&(s.l||0)===l){const[x,z]=xzl(V.F,s.p,l);M.set(cell(G,x,z),c);}};V.queue.forEach((q,i)=>put(q,i));V.seats.forEach(s=>put(s,'S'));V.cook.forEach(s=>put(s,'C'));put(V.till,'T');put(V.hatch,'H');put(V.sink,'W');put(V.door,'D');put(V.owner,'O');put(V.land,'L');for(let j=0;j<G.n;j++){let l='';for(let i=0;i<G.n;i++){const k=j*G.n+i;l+=M.has(k)?M.get(k):G.ok[k]===0?'#':!G.rc[k]?'x':G.ok[k]===1?',':'.';}O.push(l);}return O.join('\n');};
 /* ================= doors open for whoever comes ================= */

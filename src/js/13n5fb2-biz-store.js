@@ -49,9 +49,9 @@ function*survey(W,Q){const miss=Q.miss,sh=[];let no=0;
 const stock=V=>{const L=[];for(const s of V.sh||[]){if(s.off)continue;const F=boxOf(state.items[s.key]);if(F)F.s.forEach((q,i)=>{if(!q)return;const n=frAll(q)-(V.res[s.r.fid+'|'+q.k]||0);if(n>0)L.push({s,F,i,k:q.k,n});});}return L;};BZV.stock=stock;
 const facts=V=>{if(V.fT&&V.t-V.fT[0]<1)return V.fT[1];const L=stock(V),sh=new Set(L.map(q=>q.s)).size,f={L,sh,kinds:new Set(L.map(q=>q.k)).size};V.fT=[V.t,f];return f;};
 /* how big and good it is, 0..1: shelves with goods, kinds of them */const size=f=>cl((f.sh-2)/9)*.6+cl((f.kinds-6)/24)*.4;
-/* what somebody has on him */const purse=V=>{const f=facts(V),S=bzSave('store'),q=(bzStars(S)-1)/4,z=size(f),B=(9+28*z)*(.6+.62*q),r=wish(V);return B*Math.min(1,BZV.top()*.85/Math.max(1,B*r));};
-const wish=V=>{const f=facts(V),q=(bzStars(bzSave('store'))-1)/4;return(1+2.5*size(f))*(.65+.5*q);};
-BZV.storeRate=(f,st)=>{const q=(st-1)/4,z=size(f),B=(9+28*z)*(.6+.62*q),r=(1+2.5*z)*(.65+.5*q);return[r,B*Math.min(1,BZV.top()*.85/Math.max(1,B*r))];};
+/* [customers a minute, what one has on him]; f = {sh, kinds}. The goods are worth most of what comes in, so the limit is higher than the others' */
+BZV.storeRate=(f,st)=>{const q=(st-1)/4,z=size(f),B=(14+26*z)*(.6+.62*q),r=(1.7+2.1*z)*(.65+.5*q);return[r,B*Math.min(1,BZV.most1('store')/Math.max(1,B*r))];};
+const now=V=>BZV.storeRate(facts(V),bzStars(bzSave('store'))),purse=V=>now(V)[1],wish=V=>now(V)[0];
 /* he takes n of it in his arms */
 function pickUp(V,N,q,n){const r=state.items[q.s.key];if(!r||!r.fid)return 0;const key=r.fid+'|'+q.k;n=Math.min(n,q.n);V.res[key]=(V.res[key]||0)+n;N.cart.push({k:q.k,n,p:BZV.price(q.k),fid:r.fid,key});V.fT=null;gt=0;return n;}
 const putBack=(V,N)=>{for(const c of N.cart)V.res[c.key]=Math.max(0,(V.res[c.key]||0)-c.n);N.cart=[];V.fT=null;gt=0;};

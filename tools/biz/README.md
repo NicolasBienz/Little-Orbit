@@ -4,3 +4,5 @@ balance.js BAL(kind,{n},{role:n}|null,seconds) = coins a minute; BALFAR() = the 
 upstairs.js BUPS(7.5,7.5,0) = a hotel room on the upper storey. reload.sh = the page loaded again while a customer carries goods.
 build.py PORT kind = one from an empty lot with the real mouse (page 1280 x 720; before: sun.js, tools/lead/fast.js, tools/build/bm.js, BMU()).
 byhand.js BHAND(kind,{n},seconds) = every job by a real right button event from beside it; per job tried, done, what the hint says; "no" = something else took the click.
+town.js TOWN([[kind,{n},{role:n}|null],...]) = several businesses on one planet, TOWNRUN(minutes) = coins a minute of each by the quarter of an hour. beside.js BESIDE(gap,seconds) = two lots side by side (after town.js, hard.js). grow.js GROW(hours) = somebody who does nothing but business.
+hard.js HARD(kind,[part of a case's name]) = a full house while walls, doors, things, the lot or the label change, then undo; every line must end in ok, with nobody SENT AWAY and "goes on". The restaurant: tools/restaurant/lot/hard.js HARDR() (needs house.js as window.HOUSE), full.js FULL() = pictures of guests on four styles of chairs and tables.
