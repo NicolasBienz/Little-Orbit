@@ -55,6 +55,8 @@ DCO.sec=s=>{const L=diaryList(s).filter(e=>s!=='p'||live(e.id)),d=diaryData()[s]
 DCO.sum=()=>{const t=performance.now();if(DCO.c&&t-DCO.ct<1000&&DCO.ct)return DCO.c;const o={n:0,m:0,W:[],S:{}};
   for(const w of DCO.order()){const G=DCO.groups(w),q={w,G,n:0,m:0};for(const g of G){q.n+=g.n;q.m+=g.m;}o.W.push(q);o.n+=q.n;o.m+=q.m;}
   for(const s of DIARY_SEC)if(s.id!=='k'){const q=DCO.sec(s.id);o.S[s.id]=q;o.n+=q[0];o.m+=q[1];}const a=[ACH.filter(x=>achGot(x.id)).length,ACH.length];o.S.ach=a;o.n+=a[0];o.m+=a[1];DCO.c=o;DCO.ct=t;return o;};
+/* how much of a planet you've seen: what it has to collect, and who lives there ('' where there's nothing to count) */
+DCO.seen=w=>{let n=0,m=0;for(const g of DCO.groups(w)){n+=g.n;m+=g.m;}const d=diaryData().c;for(const e of diaryCreatures().concat(DCF.people()))if(e.w===w){m++;if(d[e.id])n++;}return m?(n>=m?100:Math.min(99,Math.ceil(n/m*100)))+' % seen':'';};
 /* what to do next: the groups you've begun with the least missing, one a planet */
 DCO.next=(k=4)=>{const L=[];for(const q of DCO.sum().W){const B=q.G.filter(g=>g.n&&g.n<g.m).sort((a,b)=>(a.m-a.n)/a.m-(b.m-b.n)/b.m)[0];if(B)L.push(B);}return L.sort((a,b)=>(a.m-a.n)-(b.m-b.n)).slice(0,k);};
 /* ---- the pages ---- */

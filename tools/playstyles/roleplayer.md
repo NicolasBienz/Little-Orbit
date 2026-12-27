@@ -48,3 +48,15 @@ The three ways are within about 10 % of each other. The goal (`ecoGoal`) is 100 
 **Numbers, only proposed**: word on the street + half a minute's money and XP (now 15 points, 0 XP). Cab from 95 to 120 a minute. First extra hat ₵300 instead of 600 at rank 2, so that changing is worth it before minute 30. Good eater and Easygoing into one skill.
 
 **Not tested**: ranks 5 to 10, chapters 2 to 8, stake-outs, ransom and other kinds of cases, tailing, presents and suppers, the office's workshop, a wrong accusation, life at home over an hour, two players.
+
+## Second round (27 Dec 2026): after the cures
+| ₵ earned · level · rank | 15 | 30 | 45 | 60 | a minute on Inkwell | the same thing over |
+|---|---|---|---|---|---|---|
+| detective before | 840 · 3 · 2 | 2,540 · 4 · 2 | 4,560 · 6 · 3 | 8,530 · 7 · 4 | 189 | 10.4 min a case, 72 boxes |
+| detective now | 0 (first case done at 17.4) | 2,830 · 5 · 3 | 7,400 · 7 · 4 | 11,610 · 8 · 4 | 239 | 7.8 min a case from the third on, 36 boxes |
+| reporter before (pages to 26, then every hat) | 650 · 3 · 1 | 3,910 · 5 · 3 | 4,800 · 6 · 3 | 8,330 at 49 min | 209 | 2.3 min a page, always the same four stations |
+| reporter now, pages only | 610 · 2 · 1 | 3,970 · 6 · 3 | 8,240 · 7 · 3 | 13,020 at 57.6 min · 8 · 4 | 270 | 2.4 min a page, three shapes, the first 13 stories all different |
+
+The new detective stand-in asks nobody again who is cleared (a person would do the same); with the old way of asking everybody it's 9.1 to 11.3 minutes and 39 to 51 boxes. Naming early: right 630, wrong -310 at rank 3 (real keys).
+Cab 118 a minute at rank 3 (goal 170), 178 at rank 4 (goal 220), before 95. Word on the street ₵50 and 17 to 32 XP a walk, before 0 and 0. Chapter 1 stays long: 8.1 min, 59 boxes, ₵2,470. Songs: 3 at rank 1, 5 at rank 2; the list starts on the one not played for longest.
+Not tested again: naming early as a habit over an hour, ranks 6 to 10, two players.

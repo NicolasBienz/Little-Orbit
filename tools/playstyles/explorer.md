@@ -35,3 +35,16 @@ What pays: portrait or 4 pictures ₵535 to 1,465 in 10 to 90 s (the picture's o
 **Numbers, only proposed**: contracts with pictures: the picture's own pay counts half while a contract asks for it (now 535 + 765 for one eel). Seaweed errand 2 × (it is a fifth of everything else a minute). A machine from 150 + 90n to 250 + 120n, so that solving is as good as errands.
 
 **Not tested**: ranks 7 to 10, the submarine, the star whale, a storm, giants on purpose, the iceberg, the pearl trench; two players; Atlantis in winter light.
+
+## Second round (27 Dec 2026): after the cures
+Shell telephone (rank 3, ₵1,050 or 12 shells, 4 copper, 6 coral, 1 crystal), picture's own pay half while a contract asks for it, machines 250 + 120n, seaweed errand double, XP for Diary pages (15) and first landings (60), "% seen" on the rocket's screen. Same stand-in, same start (`auto.js` uses the telephone by itself).
+
+| ₵ earned + goods · level · rank | 15 | 30 | 45 | 60 | a minute | ways to the hut |
+|---|---|---|---|---|---|---|
+| before, goals | under 870 · 2 · 2 | 4,760 · 5 · 4 | 10,450 · 7 · 5 | 16,280 · 8 · 5 | 315 | 55 % |
+| telephone at full pay (not kept) | - | 9,370 · 7 · 4 | 18,060 · 9 · 5 | about 29,000 · 10 · 6 | 505 | - |
+| telephone at 60 % pay, run 1 | 200 · 2 · 1 | about 6,300 · 6 · 4 | about 14,000 · 8 · 5 | the bot stuck from 52.7 on, 17,400 by then | 395 | 23 % |
+| telephone at 60 % pay, run 2 (rank 2 only at 22 min, unlucky contracts) | 200 · 2 · 1 | about 4,000 · 5 · 3 | 8,500 · 7 · 4 | 16,300 · 9 · 5 | 315 | 27 % |
+
+At the hut a contract pays in full, by telephone 40 % less ₵ and all the points: near the jetty the way is worth it, far out it isn't. Found on the way: Pico, once free, came between the player and the next plant with his talk; for 5 s after picking he only looks on. Contracts gave 1 to 3 at a call, so he calls about every 2 minutes.
+Machine 520 to 770 at ranks 1 to 3 with its contract, 1,040 to 1,550 with a rank or treasure in it at rank 5.
