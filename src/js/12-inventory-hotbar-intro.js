@@ -34,7 +34,9 @@ const have=n=>CREATIVE||Object.entries(n).every(([k,v])=>bagN(k)>=v)/* caught fi
 /* the bag: 8 rows of 6 slots under the hotbar. Everything you own that isn't on the hotbar sits in a slot; click (or drag) to move things between slots */
 function bagSync(){const r=profile.res,h=profile.hot;let o=profile.bag;if(!Array.isArray(o)||o.length!==48)o=profile.bag=Array(48).fill(null);
   for(let i=0;i<48;i++){const k=o[i];if(k&&(!((r[k]||0)>0)||h.includes(k)))o[i]=null;}
-  for(const[k]of INV){if((r[k]||0)>0&&!h.includes(k)&&!o.includes(k)){const i=o.indexOf(null);if(i>=0)o[i]=k;}}}
+  BAGX=[];for(const[k]of INV){if((r[k]||0)>0&&!h.includes(k)&&!o.includes(k)){const i=o.indexOf(null);if(i>=0)o[i]=k;else BAGX.push(k);}}
+  BAGX.sort((a,b)=>HOT_TOOLS.has(b)-HOT_TOOLS.has(a));while(BAGX.length%6)BAGX.push(null);}
+/* more kinds than the 48 slots hold: they stand in more rows below (scroll), tools first; never saved. Without them a new tool couldn't be reached */var BAGX=[];
 let invHold=null;
 const nameOf=k=>INV.find(x=>x[0]===k)?.[1]||k;
 /* sorting the bag: your own order (as you arranged it), most items first, or most valuable item first (an item's own
@@ -43,13 +45,13 @@ const nameOf=k=>INV.find(x=>x[0]===k)?.[1]||k;
 const BAG_SORTS=[['mine','Your order'],['count','Most items'],['worth','Most worth']];
 const ITEM_WORTH={};   // credit value of one of each inventory item, as they get one
 const itemWorth=k=>ITEM_WORTH[k]??ITEM_BY[k]?.value??1;
-function bagView(){const o=profile.bag,m=profile.bagSort||'mine';if(m==='mine')return o;const r=profile.res,ks=o.map((k,i)=>[k,i]).filter(x=>x[0]);
-  ks.sort((a,b)=>(m==='count'?(r[b[0]]||0)-(r[a[0]]||0):itemWorth(b[0])-itemWorth(a[0]))||a[1]-b[1]);const v=ks.map(x=>x[0]);while(v.length<o.length)v.push(null);return v;}
+function bagView(){const o=profile.bag,m=profile.bagSort||'mine';if(m==='mine')return o.concat(BAGX);const r=profile.res,O=o.concat(BAGX),ks=O.map((k,i)=>[k,i]).filter(x=>x[0]);
+  ks.sort((a,b)=>(m==='count'?(r[b[0]]||0)-(r[a[0]]||0):itemWorth(b[0])-itemWorth(a[0]))||a[1]-b[1]);const v=ks.map(x=>x[0]);while(v.length<O.length)v.push(null);return v;}
 function renderBag(){bagSync();const r=profile.res,V=bagView(),m=profile.bagSort||'mine';
   setHTML($('invBag'),`<div class="bagSort" role="group" aria-label="Sort the bag">${BAG_SORTS.map(([id,nm])=>`<button data-sort="${id}" class="${id===m?'on':''}" aria-pressed="${id===m}">${nm}</button>`).join('')}</div>`+V.map((k,i)=>`<div class="bs${k?stackCls(r[k]):''}${invHold&&invHold.w==='G'&&invHold.i===i?' lift':''}" data-w="G" data-i="${i}" ${k?`draggable="true" title="${esc(nameOf(k))}${r[k]>=1e3?' · '+fmt(r[k]):''}"`:''}>${k?`${ICON[k]||'•'}${r[k]>1?`<b>${stackTxt(r[k])}</b>`:''}`:''}</div>`).join(''));}
 /* a bag slot as you see it (sorted or not) maps back onto your own arrangement */
 const slotGet=(w,i)=>w==='H'?profile.hot[i]:bagView()[i],slotSet=(w,i,k)=>{if(w==='H'){profile.hot[i]=k;return;}
-  if(!profile.bagSort||profile.bagSort==='mine'){profile.bag[i]=k;return;}
+  if(!profile.bagSort||profile.bagSort==='mine'){if(i<48)profile.bag[i]=k;return;}
   const was=bagView()[i],j=was?profile.bag.indexOf(was):profile.bag.indexOf(null);if(j>=0)profile.bag[j]=k;};
 function slotMove(a,b){if(a.w===b.w&&a.i===b.i)return;if(a.w==='G'&&b.w==='G'&&profile.bagSort&&profile.bagSort!=='mine'){toast('Switch to “Your order” to rearrange the bag');return;}const ka=slotGet(a.w,a.i),kb=slotGet(b.w,b.i);slotSet(b.w,b.i,ka);slotSet(a.w,a.i,kb);profile.hotSeen=HOT_ORDER.filter(k=>(profile.res[k]||0)>0);saveProfile();sfx('pick');}
 function slotClick(w,i){if(!invHold){const k=slotGet(w,i);if(!k)return;invHold={w,i,k};const el=$('heldStack');el.innerHTML=`${ICON[k]||'•'}`;el.hidden=false;}

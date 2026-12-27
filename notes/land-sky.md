@@ -75,3 +75,4 @@ The user: "Space looks beautiful in the main menu. Make it look like that in gam
 - Rain indoors: `skyTop(d)` answers kind 3 (nothing lands) where the line to the planet's middle comes in under a roof's edge; the splash there used to be drawn on the floor along the walls. Test: count splashes under cover with tools as in the header of 13e4 (`cvOver` of every `aP` > .3 = wrong).
 
 - **Dark rooms (13e2 `RM`, `ROOM.lit`)**: a closed room without a lamp keeps .035 of the daylight's floor value (+.055 at noon) in first person; `ROOM.lit` is the light where he stands, and 13e multiplies the auto exposure's boost with it, so the picture isn't brightened back. Raised view keeps .6. Look at it with DARKT (tools/build/dark.js): no lamp / lamp / window, day / night.
+- **A tree being chopped (12p3)**: the cut is closed with a cap of wood and the bite grows from the side he stands on; a new sort of trunk needs its cap too, or one looks into it.

@@ -36,7 +36,7 @@ function beltRooms(cat){const used=new Set(),rooms=[];
 const growTxt=x=>x.grow&&!TRADE.has(x.id)?`${x.res?x.value+' '+x.res:'₵'+Math.round(x.value*carK(x.id))} every ${x.grow<60?x.grow+'s':(x.grow<300?Math.round(x.grow/60*10)/10:Math.round(x.grow/60))+' min'}`:'';
 function entryOf(e){const x=e.x,act=(e.kind==='item'?'item:':e.kind==='door'?'door:':'win:')+x.id,n=stored(x.id);
   const on=e.kind==='item'?tool==='item'&&itemType===x.id:e.kind==='door'?tool==='door'&&doorType===x.id:tool==='window'&&windowType===x.id;
-  return{key:act,act,name:x.name,price:CREATIVE?'Free':'₵'+fmt(x.price||0),sub:[n?`${n} in storage`:'',growTxt(x),x.sty&&x.sty.styles.length>1?`${x.sty.styles.length} styles`:''].filter(Boolean).join(' · '),model:()=>x.make(x.sty?styNew(x):undefined),look:x.sty?JSON.stringify(styNew(x).lk||0):'',on};}
+  return{key:act,act,name:x.name,price:CREATIVE?'Free':'₵'+fmt(x.price||0),sub:[n?`${n} in storage`:'',growTxt(x),x.sty&&x.sty.styles.length>1?`${x.sty.styles.length} styles`:''].filter(Boolean).join(' · '),model:()=>x.make(x.sty?styNew(x):undefined),look:x.sty?JSON.stringify(styNew(x).lk||0):'',hang:!!x.wall,on};}
 const iconUrl=s=>{const m=/url\(([^)]+)\)/.exec(s||'');return m?m[1].replace(/^["']|["']$/g,''):null;};
 /* the fences' own submenu: open while a fence or a gate is in hand */
 function beltFence(){return(tool==='wall'&&isFence({style:wallStyle}))||(tool==='door'&&!!DOOR_BY[doorType]?.gate);}
@@ -61,7 +61,7 @@ function beltList(){const B=BELT;
     return[...BCORE,...(clip?[['paste','Paste']]:[])].map(([id,n])=>{if(id[0]==='~'){const r=beltRooms('house').find(r=>r.id===id.slice(1)),f=r&&r.list[0].x;return r?{key:'jump:'+r.id,act:'jump:'+r.id,name:n,price:'Styles ›',model:()=>f.make(f.sty?styNew(f):undefined),jump:r.id,on:id==='~doors'?tool==='door'&&!beltFence():id==='~windows'&&tool==='window'}:null;}return({key:'tool:'+id,act:'tool:'+id,toolId:id,name:n,price:id==='lot'?(CREATIVE?'Free':lotStone(lotSize,lotSize)+' stone'):STYLE_TOOLS.has(id)||id==='fence'?'Styles ›':'',icon:icon[id],css:css[id],glyph:BGLYPH[id],on:tool===id,...(id==='fence'?{model:()=>fenceModel(BELT.lastF||'fpicket'),on:beltFence()}:id==='wall'?{on:tool==='wall'&&!isFence({style:wallStyle})}:id==='level'?{model:()=>lvModel(LV_OPTS[1])}:id==='roof'?{model:()=>roofModel({shape:ROOF.shape,rw:2,rd:3,mat:ROOF.mat,color:ROOF.color??undefined})}:{})});}).filter(Boolean);}
   const rooms=beltRooms(B.cat),name=BCATS.find(c=>c[0]===B.cat)[1];
   const R0=B.room&&rooms.find(r=>r.id===B.room);if(B.room&&!R0)B.room=null;
-  if(!B.room){B.path=name;return rooms.map(r=>{const f=r.list[0].x;return{key:'room:'+r.id,act:'room:'+r.id,name:r.name,price:`${r.list.length} ${r.list.length===1?'thing':'things'}`,model:()=>f.make(f.sty?styNew(f):undefined),room:true,on:false};});}
+  if(!B.room){B.path=name;return rooms.map(r=>{const f=r.list[0].x;return{key:'room:'+r.id,act:'room:'+r.id,name:r.name,price:`${r.list.length} ${r.list.length===1?'thing':'things'}`,model:()=>f.make(f.sty?styNew(f):undefined),hang:!!f.wall,room:true,on:false};});}
   /* doors come in kinds: pick one, then the door */
   if(R0.id==='doors'){const S=DOOR_SETS.map(([id,n])=>[id,n,R0.list.filter(e=>e.x.set===id)]).filter(q=>q[2].length),c=S.find(q=>q[0]===B.sub);if(!c){B.sub=null;B.path=name+' › Doors';return S.map(([id,n,l])=>({key:'dset:'+id,act:'dset:'+id,name:n,price:`${l.length} ${l.length===1?'style':'styles'}`,model:()=>l[0].x.make(),sub:'',dset:id,on:false}));}
     B.path=name+' › Doors › '+c[1];return c[2].map(entryOf);}
@@ -107,6 +107,8 @@ function beltModel(e){let m;
   const b=shownBox(m),sz=b.getSize(new V3());const s=Math.min(.98/Math.max(sz.y,.01),1.02/Math.max(sz.x,sz.z,.01),m.userData.panel?1:3);
   const wrap=new THREE.Group(),inner=new THREE.Group();inner.add(m);m.position.sub(new V3((b.min.x+b.max.x)/2,b.min.y,(b.min.z+b.max.z)/2));inner.scale.setScalar(s);wrap.add(inner);wrap.userData.inner=inner;
   m.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});return wrap;}
+/* sways instead of turning round: flat panels, and what hangs on a wall (a painting's back looks like an empty canvas) */
+const slotSway=(e,m)=>!!(e.hang||m.userData.inner.children[0].userData.panel);
 function makeSlot(e,i){const G=BELT.G,g=new THREE.Group();g.position.set(slotX(i)-BELT.off,0,0);
   const ped=new THREE.Mesh(G.ped.geo,G.ped.mat);ped.position.y=.235;g.add(ped);
   const ring=new THREE.Mesh(G.ped.ring,new THREE.MeshBasicMaterial({color:RING.off}));ring.rotation.x=Math.PI/2;ring.position.y=.27;g.add(ring);
@@ -115,7 +117,7 @@ function makeSlot(e,i){const G=BELT.G,g=new THREE.Group();g.position.set(slotX(i
   const lab=document.createElement('div');lab.className='blab';
   lab.innerHTML=`<b>${esc(e.name)}</b>${e.price?`<i>${e.ph&&e.sell==null?e.ph:esc(e.price)}</i>`:''}${e.sub?`<em>${esc(e.sub)}</em>`:''}${e.sell!=null?`<button data-act="sell:${e.sell}">${e.apart&&!CREATIVE?'Take apart':'Sell ₵'+fmt(e.sellP)}</button>`:''}`;
   $('beltLabels').appendChild(lab);G.sc.add(g);
-  const sl={e,i,g,ring,model,pick,lab,spin:Math.random()*6,lift:0,panel:!!model.userData.inner.children[0].userData.panel};pick.userData.slot=sl;return sl;}
+  const sl={e,i,g,ring,model,pick,lab,spin:Math.random()*6,lift:0,panel:slotSway(e,model)};pick.userData.slot=sl;return sl;}
 function beltRender(){if(!BELT)return;const B=BELT;
   /* category tabs */
   const sc=Object.values(state.storage||{}).reduce((a,b)=>a+b,0);
@@ -145,7 +147,7 @@ let beltLast=performance.now();
 function beltLoop(){requestAnimationFrame(beltLoop);const B=BELT;if(!B||!B.G)return;const now=performance.now(),dt=Math.min(.05,(now-beltLast)/1000);beltLast=now;
   if(!$('dock').getClientRects().length||!beltResize())return;const G=B.G,t=now/1000;
   /* a card whose thing couldn't be drawn yet (its parts still loading): again, one a try, a little later each time */
-  B.badT=(B.badT||0)-dt;if(B.badT<=0){B.badT=.4;const s=B.slots.find(s=>s.e.bad&&(s.try||0)<12&&!(s.at>now));if(s){s.try=(s.try||0)+1;s.at=now+s.try*400;s.e.bad=0;const m=beltModel(s.e);if(!s.e.bad){m.position.copy(s.model.position);s.g.remove(s.model);s.g.add(m);s.model=m;s.panel=!!m.userData.inner.children[0].userData.panel;}}}
+  B.badT=(B.badT||0)-dt;if(B.badT<=0){B.badT=.4;const s=B.slots.find(s=>s.e.bad&&(s.try||0)<12&&!(s.at>now));if(s){s.try=(s.try||0)+1;s.at=now+s.try*400;s.e.bad=0;const m=beltModel(s.e);if(!s.e.bad){m.position.copy(s.model.position);s.g.remove(s.model);s.g.add(m);s.model=m;s.panel=slotSway(s.e,m);}}}
   /* sliding: rolling in, inertia after a fling, springing back at the ends */
   const[lo,hi]=offRange();
   if(B.enter){B.enter.t+=dt;const k=Math.min(1,B.enter.t/.65),e=1-Math.pow(1-k,3);B.off=B.enter.from+(lo-B.enter.from)*e;if(k>=1)B.enter=null;}

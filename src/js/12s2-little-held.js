@@ -34,7 +34,7 @@ function lhMake(k){if(k!=='drill')return null;/* a jackhammer: how he holds it a
 /* what your own avatar holds and swings */
 function lhLocal(){if(typeof fp==='undefined'||!fp||fp.dive||fp.inRocket||(typeof flight!=='undefined'&&flight)||(typeof WGUN!=='undefined'&&(wgShown())))return null;return heldItemTP();}
 function lhLocalSwing(){for(const[k,C]of[['axe',typeof AXE!=='undefined'?AXE.chop:null],['pickaxe',typeof PICK!=='undefined'?PICK.mine:null]])if(C&&C.tp)return{kind:k,t:C.t,face:C.face||0,stuck:C.stuck};return null;}
-function littleHeld(T,dt,st){const own=T===TOON.av,U=T.U;
+function littleHeld(T,dt,st){const own=T===TOON.av,U=T.U;if(T.lhF){/* last frame's closed hand */T.lhF=0;if(U.uGun.value===1)U.uGun.value=0;if(T.fists)T.fists[0].visible=false;if(T.swC)T.swC.k=0;}
   let k=st.held!==undefined?st.held:own?lhLocal():null;/* swimming he puts his tool away, but a strike takes it out */const s_=st.swim||T.swim>.4?(st.swing!==undefined?st.swing:own?lhLocalSwing():null):null,swimSw=!!(s_&&LH_TOOL[k]&&s_.kind===k&&s_.t!=null&&s_.t<CH.dur);const off=(st.swim&&!swimSw||st.sit||st.lie||st.trip!=null||(st.zen||0)>.25||st.roll!=null||T.swim>.4&&!swimSw);if(off)k=null;
   if(petLittle(T,dt))k=null;
   if(typeof invaLittle==='function'&&invaLittle(T,dt,st))k=null;   /* digging in the inventory sack: nothing in his hand */
@@ -54,9 +54,14 @@ function littleHeld(T,dt,st){const own=T===TOON.av,U=T.U;
   {const a=T.arm[0],w=LH_TOOL[k]&&!T.lhq?Math.min(1,U.uAmp.value*1.6+T.air):0;a.hk=w;if(w>0){const n=.22*Math.sin(T.ph)*U.uAmp.value;a.hq=axeQ(new V3(-.62,.62+n,.62-n).normalize(),new V3(-.30,-.62,.72).normalize()).clone().multiply(LH_REST.clone().invert());}}
   if(swinging){lhSwing(T,H.o,k==='pickaxe'?LH_PICK:LH_AXE,sw);return;}{const u=H.o.userData;if(u.sw){u.sw=0;H.o.scale.set(H.o.scale.x,H.o.scale.x,H.o.scale.x);}}
   littleHandR(T,H.o.position,_lh.q);
-  if(LH_TOOL[k]){H.o.quaternion.copy(_lh.q.multiply(LH_REST));}
+  if(LH_TOOL[k]){H.o.quaternion.copy(_lh.q.multiply(LH_REST));if(H.o.visible)lhShut(T,H.o);}
   else{/* small things sit in the palm, a little below the glove's middle, turned with the arm */H.o.quaternion.copy(_lh.q);H.o.position.add(_lh.p.set(0,-.12,.1).applyQuaternion(_lh.q));}}
 
+/* a tool he carries: his right hand is shut round its handle (the fist, his own open glove hidden: uGun 1), knuckles away from his wrist */
+function lhShut(T,o){const F=lhFists(T),S=LITTLE.S;if(!F||T.wl)return;const C=T.swC||(T.swC={k:0,arm:[laNew(),laNew()]}),r=laNow(T,0),l=laNow(T,1),a=C.arm[0],b=C.arm[1],m=o.position,g=m.clone().multiplyScalar(1/S);g.y+=.5;
+  const H=new V3(0,1,0).applyQuaternion(o.quaternion),f=g.clone().sub(r.W);f.addScaledVector(H,-f.dot(H)).normalize();const B=(x,y)=>new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,new V3().crossVectors(x,y))),G=F[0];
+  G.position.copy(m);G.quaternion.copy(B(H,f));G.visible=true;F[1].visible=false;for(const n of['S','E','W'])b[n].copy(l[n]);b.Q.copy(l.Q);
+  const W=LH_CUFF.clone().applyQuaternion(G.quaternion).multiplyScalar(1/S).add(g),q=B(new V3().crossVectors(H,f),f).multiply(B(new V3(1,0,0),new V3(0,-1,0)).invert());a.S.copy(r.S);laReach(a,0,W,new V3(-.8,-.7,-.35),null,q);C.k=1;T.U.uGun.value=1;T.lhF=1;}
 /* his two fists: right hand, then its mirror image. The handle runs along x through the hole (FIST_AT, 12s5), thumb at +x, knuckles +y */
 const LH_FS=1.12,LH_CUFF=new V3();
 function lhFists(T){if(T.fists)return T.fists;if(!DRILL.fist||typeof FIST_AT==='undefined')return null;const g0=T.mov.userData.fistG||(T.mov.userData.fistG=DRILL.fist.clone().translate(-FIST_AT.hole.x,-FIST_AT.hole.y,-FIST_AT.hole.z).scale(LH_FS,LH_FS,LH_FS));LH_CUFF.copy(LH_CUFF0).sub(FIST_AT.hole).multiplyScalar(LH_FS);
@@ -88,14 +93,14 @@ function lhSwing(T,o,K,sw){const U=T.U,S=LITTLE.S,M=T.mov,t=sw.t,C=T.swC||(T.swC
   if(w<1){littleHandR(T,_ls.h);pos.lerp(_ls.h,1-w);}
   o.position.copy(pos);o.quaternion.copy(q);o.scale.set(o.userData.s0*P.sx,o.userData.s0*P.sy,o.userData.s0);o.userData.sw=1;if(o.userData.bend)o.userData.bend.value=P.bend;
   /* the arms: each worked out from where its fist is on the handle. Closed, his gloves are the user's fist (as on the drill), his own open ones hidden (uGun 2) */
-  const H=new V3(0,1,0).applyQuaternion(q),B=(a,b)=>new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a,b,new V3().crossVectors(a,b))),F=lhFists(T),shut=!!F&&w>.5&&wl>.6;
+  const H=new V3(0,1,0).applyQuaternion(q),B=(a,b)=>new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(a,b,new V3().crossVectors(a,b))),F=lhFists(T),shut=[!!F,!!F&&wl>.6];/* the right one is shut already as he carries it (lhShut) */
   for(let i=0;i<2;i++){const s=i?1:-1,a=C.arm[i],r=laNow(T,i),G=LWA.G.clone(),k=i?wl:w,m=at(i?K.L||LH_L:(K.R||0)*w,new V3());if(i)G.x*=-1;
     /* knuckles away from the shoulder, thumb towards the head of the tool */const g=m.clone().multiplyScalar(1/S);g.y+=.5;const f=g.clone().sub(r.S);f.y+=.10;f.addScaledVector(H,-f.dot(H)).normalize();const pl=i?new V3().crossVectors(f,H):new V3().crossVectors(H,f),qq=B(pl,f).multiply(B(new V3(-s,0,0),new V3(0,-1,0)).invert());
     a.Q.slerpQuaternions(r.Q,qq,k);let W;
-    if(shut){const Fi=F[i];Fi.position.copy(m);Fi.quaternion.copy(B(H,f));W=LH_CUFF.clone();if(i)W.z*=-1;W.applyQuaternion(Fi.quaternion).multiplyScalar(1/S).add(g);}
+    if(shut[i]){const Fi=F[i];Fi.position.copy(m);Fi.quaternion.copy(B(H,f));W=LH_CUFF.clone();if(i)W.z*=-1;W.applyQuaternion(Fi.quaternion).multiplyScalar(1/S).add(g);}
     else{W=g.addScaledVector(pl,-.012).sub(G.applyQuaternion(a.Q));if(i)W.lerpVectors(r.W,W,k);}
     a.S.copy(r.S);const e=r.E;laReach(a,i,W,new V3(s*.8,-.7,-.35),null,a.Q);if(k<1)a.E.lerpVectors(e,a.E,k);}
-  if(F)for(const x of F)x.visible=shut;U.uGun.value=shut?2:0;C.k=1;
+  if(F){F[0].visible=shut[0];F[1].visible=shut[1];}U.uGun.value=shut[1]?2:shut[0]?1:0;if(U.uGun.value===1)T.lhF=1;C.k=1;
   /* the smear behind the head */
   const sp=smearSpan(t,sw.stuck,K);if(sp){if(!T.smear){T.smear=smearMake(true);M.add(T.smear);}if(T.smear.parent!==M)M.add(T.smear);const pts=[],bb=bq.clone();
     for(let i=0;i<=12;i++){const Q=axePose(K,sp[0]+(sp[1]-sp[0])*i/12,_ls.P2,false),pp=cyl(Q.p,new V3()),v=bentPt(K.hd||.36,Q.bend,new V3()).multiplyScalar(sc);v.x*=Q.sx;v.y*=Q.sy;pts.push(v.applyQuaternion(bb.clone().multiply(Q.q)).add(pp));}

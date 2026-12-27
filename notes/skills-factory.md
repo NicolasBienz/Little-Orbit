@@ -74,3 +74,4 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 
 ## Things that cost parts: 13zy-partspay.js
 - `parts:{mplate:2}` on an item, door or window: placing, copying, undo, storage and taking apart count them (`prtPay`, `prtBack`, `prtMiss`).
+- Smallest line that makes a metal plate, built by mouse from an empty lot: Loader (iron), Smelter, splitter, two Fabricators (sheets, screws), Combiner (plates), Storage box, 7 belts; the first plate after about 25 game minutes, some 107 iron.
