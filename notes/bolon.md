@@ -31,3 +31,5 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - During a shift `OFFK` (13n5g) swallows E I J K F T B L R Tab unless the shift uses the key or a panel is open; M (map) stays.
 - Store: a crate in hand must always find a floor spot (`WAIT`, third row only for that), or the player is stuck with it for the rest of the shift; in the exam nothing comes that no stand has room for. The first shift with the shelves (level 0) has longer lives.
 - Exams with mouse and keys (exam.py), seconds of thinking: hotel 2.5 = 5 stars, 4 = 3.5; store 2.5 to 3 = 4 to 5 stars; nothing done = 0. Before calling a place "unreachable" look at the walking map (`MAPF`): so far it was the test player's fault or a person in the way.
+
+- 27 December: the level 4 line "Special shifts pay 40% more" and its factor in BRC.payK are gone: the cap (1.4, `max` of an event) had always eaten it. Money that rises over a reload in an old save is the farm growing (measured: 35 in 1.1 min, the farm makes 63 a minute).
