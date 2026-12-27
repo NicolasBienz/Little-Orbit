@@ -40,7 +40,7 @@ const LMB_ICON='<svg viewBox="0 0 16 22" aria-label="Left mouse button"><rect x=
    (guard 13zx-weapons-d-guard, aiming 13zx-guns-1) asks this first. What only answers to being near counts when he faces it. Trees and rocks don't count */
 function useHere(){bpTipT=0;updateBpTip(0);if($('bpTip').classList.contains('on'))return true;if(!fp||fp.inRocket||fp.sit||dlg)return false;
   const faces=p=>{const v=p.clone().addScaledVector(fp.p,-p.dot(fp.p)),l=v.length();return l<.6||v.dot(fp.f)/l>.5;};
-  if(MZ.on&&!CIN.on){const o=MZRN.near();if(o&&faces(o.p)||mzChestNear())return true;}
+  if(MZ.on&&!CIN.on){const o=MZRN.near();if(o&&(faces(o.p)||/* its name is on the screen: only a fight close by asks for the guard instead */!ENEMIES.some(E=>{const X=E.E||E.grp||E;return!E.nof&&!X.dead&&!(X.hp<=0)&&E.pos().distanceTo(o.p)<9;}))||mzChestNear())return true;}
   if(teleNear()||boardNear()||mshopNear()||PET.near==='marmot')return true;
   if(storeHere())for(const k in state.items){const it=state.items[k];if(it.type!=='csale')continue;const d=new V3(...it.p);if(d.angleTo(fp.p)*R<3.2&&faces(d.multiplyScalar(R)))return true;}
   const f0=ray.far;ray.far=LOTCAM.on?9:6;try{aimCenter();return!!(npcAt(5)||alienAt(5)||fpDoorAt(3.2)||winAt(3.2));}finally{ray.far=f0;}}
