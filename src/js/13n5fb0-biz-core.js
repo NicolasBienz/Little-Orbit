@@ -24,10 +24,10 @@ bzStars=S=>{const h=S.hist;return h.length?h.reduce((a,b)=>a+b,0)/h.length:3;};
 bzRate=(S,s)=>{const h=S.hist;h.push(Math.round(cl(s,1,5)*100)/100);while(h.length>20)h.shift();store();};
 /* how much a minute may bring at most: never more than playing does (ecoGoal, 13zz9), by the best rank he has on any planet or by what all his businesses (the restaurant too) have taken in so far, whichever is more: ₵270 a minute at the first guest, 540 after 21,000, 1,000 at most (27 Dec, the common pace: 5,000 to 7,000 after half an hour, 15,000 to 20,000 after an hour) */
 BZV.taken=()=>{let n=0;for(const w in profile.bzn||{})for(const k in profile.bzn[w])n+=profile.bzn[w][k].tot?.takings||0;for(const w in profile.rst||{})n+=profile.rst[w].tot?.takings||0;return n;};
-BZV.top=()=>{let r=1;for(const w in PW.W)try{r=Math.max(r,PW.rank(w)||1);}catch(e){}return Math.max(ecoGoal(Math.min(10,r)),Math.min(1000,270*(1+BZV.taken()/21000)));};
+BZV.top=()=>{let r=1;for(const w in PW.W)try{r=Math.max(r,PW.rank(w)||1);}catch(e){}return Math.max(ecoGoal(Math.min(10,r)),Math.min(1000,255*(1+BZV.taken()/21000)));};
 /* several on one planet share the people who come: together 1.4 times one with two of them, 1.6 with three, 1.75 with four; how many ways it is shared: BZV.nOpen() */
 BZV.nOpen=()=>Math.max(1,['rst','store','hotel','zoo','park'].filter(k=>BZV.isOpen(k)).length);
-BZV.most1=k=>{const n=BZV.nOpen();return BZV.top()*{store:1.7,hotel:1,zoo:1,park:1}[k]/(1+.43*(n-1));};
+BZV.most1=k=>{const n=BZV.nOpen();return BZV.top()*{store:1.7,hotel:1,zoo:1,park:1}[k]/(1+.43*(n-1))*(BZV.idleK?BZV.idleK():1);};
 /* what the next worker of that kind costs: in a store he only pays or fills shelves, half the price */BZV.cost=k=>Math.round(rslCost()*(k==='store'?.5:1)/50)*50;
 /* ================= the label ================= */
 bzLot=k=>{if(!own())return null;for(const id in state.lots)if(state.lots[id].bz===k&&bizMine(id))return id;return null;};

@@ -1,0 +1,7 @@
+/* the bus at the start (13n5fd3), after vclock.js, go.js, lot.js, tools/bolon/play/pl.js: BUSUP() lets it land and the line stand, BUSGO(i) walks him to passenger i and looks at the mark, BUSDO(n) gives everybody what they want (the things are put into the bag), BUSST() what's up */
+(()=>{const V3=THREE.Vector3;
+window.BUSST=()=>{const B=BZV.stop.B();return JSON.stringify({st:B&&B.st,bus:B&&B.bus.st,t:B&&+B.t.toFixed(1),left:BZV.stop.left(),S:BZV.stop.S(),cr:state.credits,L:BZV.stop.people().map(N=>[N.w.k,N.w.n,N.in?1:0,N.srv?1:0,N.pose])});};
+window.BUSUP=()=>{for(const k in state.lots)delete state.lots[k];profile.styles=['manager'];let n=0;while(!(BZV.stop.B()&&BZV.stop.B().st==='line'&&BZV.stop.people().every(N=>N.in))&&n++<900)STEP(1,.05);return n+' '+BUSST();};
+window.BUSGO=(i,d=1.9)=>{const N=BZV.stop.people()[i],u=N.p.clone().addScaledVector(N.f,d).normalize();fp.p.copy(u);fp.y=0;const e=N.p.clone().addScaledVector(N.p.clone().normalize(),1.75).sub(u.clone().multiplyScalar(R+1.62)),h=e.dot(u);e.addScaledVector(u,-h);fp.f.copy(e.clone().normalize());fp.pitch=Math.atan2(h,e.length());STEP(3,.05);const o=BZV.reach();return o?o.name+o.sub+' | '+o.tx:'nothing';};
+window.BUSDO=()=>{const out=[];BZV.stop.people().slice().forEach((N,i)=>{if(N.srv)return;profile.res[N.w.k]=(profile.res[N.w.k]||0)+N.w.n;out.push(BUSGO(BZV.stop.people().indexOf(N)));fpInteract('right');STEP(10,.05);});return out.join('\n')+'\n'+BUSST();};
+return'bus';})()

@@ -6521,7 +6521,7 @@ function seamOff(N){const S=N&&N.seam;if(!S)return;N.seam=null;PICK.seams.delete
 function seamTick(dt){for(const S of PICK.seams){if(!S.o.parent){PICK.seams.delete(S);continue;}S.t+=dt;const on=!!seamAt(S.o,{seam:S}),k=Math.min(1,S.t/.1);S.on=(S.on||0)+((on?1:0)-(S.on||0))*Math.min(1,dt*14);S.m.material.opacity=k;S.g.material.opacity=k*(.34+.16*Math.sin(S.t*5)+.5*S.on);}}
 /* the good blow: a deep crack, a wedge of stone as big as his head flies off, a fan of chips and dust */
 function seamHit(o,N,H,last){try{sample('gc-crack',{g:.8,rate:last?.62:.78+Math.random()*.1});sample('car-stone',{g:.7,rate:last?.75:1.0,dur:.9});sample('impact-deep-hard',{g:.55,rate:last?.8:1.15});}catch(e){}AXE.shake=.06;swKickGo(1.5);
-  pickSparks(H.p,H.n,H.tu,22);axeChips(H.p,H.n,H.tu,22,[0xbab4aa,0x8f8a82,0xd8d2c6,0x6d6861]);pickDust(H.p,H.n,6,.7);
+  pickSparks(H.p,H.n,H.tu,22);axeChips(H.p,H.n,H.tu,22,[0xbab4aa,0x8f8a82,0xd8d2c6,0x6d6861]);pickDust(H.p,H.n,4,.5);
   const side=new V3().crossVectors(H.tu,H.n).normalize();for(let i=0;i<(last?3:2);i++){const m=new THREE.Mesh(rockGeo(.1,Math.random()*50),rockMat);if(NAT.shardGeo){m.geometry.dispose();m.geometry=NAT.shardGeo(NAT.fx||'granite',i);m.material=NAT.rockMat(NAT.fx||'granite');m.scale.setScalar(i?.8:1.35);}m.castShadow=true;m.position.copy(H.p).addScaledVector(H.n,.10);m.quaternion.random();scene.add(m);
     AXE.fx.push({m,v:H.n.clone().multiplyScalar(1.5+Math.random()*.6).addScaledVector(H.tu,2.3+Math.random()*.7).addScaledVector(side,(i?-1:1)*(.7+Math.random()*.8)),w:new V3().randomDirection().multiplyScalar(5+Math.random()*4),t:0,life:1.5+Math.random()*.4});}}
 let SEAM_TEX=null;function seamTex(){if(SEAM_TEX)return SEAM_TEX;let seed=41;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,N=18,pts=[];let dy=0;for(let i=0;i<=N;i++){dy=dy*.72+(rnd()-.5)*20;pts.push([12+i/N*232+(i%N?(rnd()-.5)*8:0),128+dy*Math.sin(Math.PI*(i+.5)/(N+1))]);}
@@ -9932,6 +9932,7 @@ const _qBL=()=>state?Object.values(state.lots).filter(L=>L.rs||L.bz):[],_qBz=()=
 /* the quests that are done in build mode are shown there too, without "B to build" */
 const Q_BUILD=new Set(['lot','biz','bzgo','house','farm','cook','dn1','dn2']);
 /* the planet of his profession, until he has been there */const _qOwn=()=>{for(const id of psStyles())for(const w in WORLD_SKILL)if(w!=='maze'&&WORLD_SKILL[w]===id&&!been(w))return w;return'';};
+/* a Manager's first quarter of an hour is at home: the bus (13n5fd3), a lot, a lunch counter. His planet comes after his first own guest */const _qMgr=()=>typeof BZV!=='undefined'&&!!BZV.stop&&BZV.stop.mine()&&BZV.stop.first();
 var QUESTS=[
   {id:'axe',on:()=>profile.level<1,done:()=>_qr('axe')>0||profile.level>0,t:'Make an axe',s:'1 stick, 1 small rock, 1 rope (3 leaves) · E to craft',n:()=>[Math.min(1,_qr('sticks'))+Math.min(1,_qr('pebbles'))+Math.min(1,_qr('rope')),3]},
   {id:'wood',on:()=>profile.level<1,done:()=>_qr('wood')>=10||profile.level>0,t:'Chop 10 wood',s:'Swing the axe at a tree',n:()=>[_qr('wood'),10]},
@@ -9939,14 +9940,15 @@ var QUESTS=[
   {id:'home',on:()=>profile.level>=1&&!profile.newHome,done:()=>!!profile.newHome,t:'Find a new home',s:'In the rocket: the big button on its screen'},
   {id:'fly',at:'home',on:()=>!!profile.newHome&&!homeLeft(),done:()=>homeLeft(),t:'Fly to your new home',s:'In the rocket: the big button, then right click the chair to sit down'},
   /* the planet his profession is about comes first (27 Dec: it stood behind the house, the farm and rocket level 3, half an hour away, and the only unlock could go to another world) */
-  {id:'own',at:'nhome',on:()=>!CREATIVE&&!!profile.newHome&&!!_qOwn(),done:()=>!_qOwn(),get t(){const w=_qOwn();return w?(storyOpen(w)?'Fly to ':'Unlock ')+worldName(w):'Fly to your profession\'s planet';},get s(){const w=_qOwn();return w&&!storyOpen(w)?storyLeft()>0?'In the rocket: right click the screen, then Details':'Your next rocket level opens it':'In the rocket: click it on the screen';}},
+  {id:'own',at:'nhome',on:()=>!CREATIVE&&!!profile.newHome&&!!_qOwn()&&!_qMgr(),done:()=>!_qOwn(),get t(){const w=_qOwn();return w?(storyOpen(w)?'Fly to ':'Unlock ')+worldName(w):'Fly to your profession\'s planet';},get s(){const w=_qOwn();return w&&!storyOpen(w)?storyLeft()>0?'In the rocket: right click the screen, then Details':'Your next rocket level opens it':'In the rocket: click it on the screen';}},
   /* the first house, on New Home */
+  {id:'bus',at:'nhome',on:()=>_qMgr()&&BZV.stop.S().n<BZV.stop.VISITS,done:()=>BZV.stop.S().s>=5||BZV.stop.S().n>=BZV.stop.VISITS,t:'Serve the bus',get s(){return BZV.stop.B()?'Right click a passenger · the mark shows what they want':'It lands near you · keep sticks, small rocks, leaves, wood and stone';},n:()=>[Math.min(5,BZV.stop.S().s),5]},
   {id:'pick',at:'nhome',on:()=>!!profile.newHome&&profile.level<3,done:()=>_qr('pickaxe')>0||_qr('stone')>0||_qLot()>0,t:'Make a pickaxe',s:'1 stick, 2 small rocks, 1 rope · E to craft',n:()=>[Math.min(1,_qr('sticks'))+Math.min(2,_qr('pebbles'))+Math.min(1,_qr('rope')),4]},
   {id:'eat',at:'nhome',on:()=>!!profile.newHome&&!profile.qAte&&_qr('food')>0&&(profile.needs?.food??100)<60,done:()=>!!profile.qAte||(profile.needs?.food??100)>=60,t:'Eat something',s:'I for your bag · right click the food',end:()=>{profile.qAte=1;}},
   {id:'sk',at:'nhome',on:()=>!CREATIVE&&!!profile.newHome&&!profile.qSk&&skillPoints()>0,done:()=>!!profile.qSk||Object.keys(profile.skills||{}).length>0,t:'Spend a skill point',s:'K for the skill tree · click one with a blinking ring',end:()=>{profile.qSk=1;}},
-  {id:'lot',at:'nhome',on:()=>!!profile.newHome&&(_qr('pickaxe')>0||_qLot()>0),done:()=>_qLot()>0||!!profile.qHouse,t:'Lay out a lot for your house',s:'Break boulders: 10 stone a square · B to build, Structure → Lot',n:()=>[_qr('stone'),90]},
+  {id:'lot',at:'nhome',on:()=>!!profile.newHome&&(_qr('pickaxe')>0||_qLot()>0),done:()=>_qLot()>0||!!profile.qHouse,get t(){return _qMgr()?'Lay out a lot for a lunch counter':'Lay out a lot for your house';},get s(){return`Hit the cracks in a boulder · B to build, Structure → Lot${_qMgr()?' · 4 × 4 is enough':' · 10 stone a square'}`;},n:()=>[_qr('stone'),_qMgr()?160:90]},
   /* the Manager's: a lot can carry a business right away, no house needed. Then what that business still needs (the restaurant has its own quests, 13n5f5) */
-  {id:'biz',at:'nhome',on:()=>!CREATIVE&&!!profile.newHome&&!profile.qHouse&&_qLot()>0&&(profile.styles||[]).includes('manager'),done:()=>_qBL().length>0,t:'Open a business of your own',s:'B to build · click your lot: Restaurant, Store, Hotel, Zoo or Theme park'},
+  {id:'biz',at:'nhome',on:()=>!CREATIVE&&!!profile.newHome&&!profile.qHouse&&_qLot()>0&&(profile.styles||[]).includes('manager'),done:()=>_qBL().length>0,t:'Open a business of your own',s:'B to build · click your lot: Restaurant · 2 seats are enough'},
   {id:'bzgo',at:'nhome',on:()=>!CREATIVE&&!!_qBz(),done:()=>!_qBz(),get t(){const k=_qBz();return k?`Get your ${BZV.K[k].n.toLowerCase()} going`:'Get your business going';},get s(){const k=_qBz(),V=k&&BZV.B.find(V=>V.kind===k);return V&&V.miss.length?'B to build · needs '+V.miss.slice(0,3).join(', '):V&&V.K.bare(V)?V.K.bareTxt.replace(/^./,c=>c.toUpperCase()):'Serve your first customer · the marks show what to do';},n:()=>[_qBz()?0:1,1]},
   {id:'house',at:'nhome',on:()=>!!profile.newHome&&_qLot()>_qBL().length/* a lot with a business on it is no house */,done:()=>!!profile.qHouse||_qHouse()>=4,t:'Build your first house',get s(){return'B to build · still needs '+_qHM().join(', ');},n:()=>[_qHouse(),4],end:()=>{profile.qHouse=1;}},
   {id:'farm',at:'nhome',on:()=>!!profile.newHome&&(!!profile.qHouse||_qr('stone')>0)&&profile.level<3,done:()=>_qFarm()||_qr('food')>5,t:'Start a farm',s:'B to build, House → Farm · it brings food and ₵ by itself'},
@@ -39954,7 +39956,7 @@ const Q=(id,t,s,done,n)=>({id,get at(){return lab()||CREATIVE||profile.bolM&&pro
 const srcOf=k=>{const T=Object.keys(FOOD_FROM).filter(t=>SEED_T[t]&&FOOD_FROM[t][0]===k),t=T[0],D=t&&ITEM_BY[t];if(!D){const c=RECIPES.find(r=>r.id===k&&!PLATES[k]);if(!c)return FOOD_SRC[k]||'';const x=Object.keys(c.need).find(n=>(profile.res[n]||0)<c.need[n]);return x?srcOf(x):'make it yourself: E';}const nm=D.name.toLowerCase(),L=Object.values(state.items).filter(r=>T.includes(r.type)&&!r.bp&&!r.tmp),I=L.filter(r=>r.inv);
   if(!L.length)return`plant ${nm}: B, House \u2192 Farm`;if(!I.length)return`look at your ${nm} and press U: Inventory`;const w=Math.min(...I.map(r=>(1-growP(r,D.grow))*D.grow));return w>0?`${nm}: ${dnaSecs(w)} left`:`harvest your ${nm}`;};
 /* the dish that lacks least: food, and the thing it's cooked on (a microwave counts once it has electricity) */
-const ST_N={oven:'an oven',micro:'a microwave',counter:'a kitchen worktop'},stMiss=id=>{const s=KC_OF[id];if(!s||!V()||(V().cook||[]).some(c=>c.st===s))return'';return s==='micro'&&Object.values(state.items).some(r=>r.type==='microwave'&&r.lot===V().lot)?'electricity for the microwave':ST_N[s]||'';};
+const ST_N={oven:'an oven',micro:'a microwave',counter:'a kitchen worktop'},stMiss=id=>{const s=KC_OF[id];if(!s||!V()||(V().cook||[]).some(c=>c.st===s))return'';return s==='micro'&&Object.values(state.items).some(r=>r.type==='microwave'&&r.lot===V().lot)?'electricity for the microwave':ST_N[s]||'';};RSL.stMiss=stMiss;
 const nearest=()=>{let b=null;const F=S()?RSL.larder(S(),true):profile.res;for(const id of rslMenuAll()){const N=PLATES[id].need,m=Object.keys(N).filter(k=>(F[k]||0)<N[k]),t=stMiss(id),c=m.length+(t?1.5:0);if(!b||c<b.c)b={id,m,t,c};}
   if(!b||!b.c)return'Food in the restaurant\u2019s fridge, or a dish you cooked';const k=b.m[0],L=b.m.slice(0,3).map(k=>FOOD_ING[k][0].toLowerCase());if(b.t)L.push(b.t);
   return`${PLATES[b.id].n}: ${L.join(', ')} \u00b7 ${k?srcOf(k):/^elec/.test(b.t)?'a little windmill makes it: B, House \u2192 Kitchen':'B, House \u2192 Kitchen'}`;};
@@ -39962,7 +39964,7 @@ const nearest=()=>{let b=null;const F=S()?RSL.larder(S(),true):profile.res;for(c
 QUESTS.push({id:'dn0',at:'nhome',on:()=>!!profile.newHome&&!!profile.qHouse&&!CREATIVE&&!sv_()&&(skillHas('fd1')||skillPoints()>0),done:()=>skillHas('fd1'),t:'Learn to cook',s:'K · Food level 1, and you can open a restaurant'});
 ALL.push(Q('dn1','Start a restaurant','B to build · click your lot, then Restaurant',()=>lab()||sv_()>0),
  Q('dn2','Furnish the restaurant',()=>V()&&V().miss.length?'B to build · needs '+V().miss.slice(0,3).join(', '):'Worktops, an oven, a washstand, tables and chairs',()=>sv_()>0||!!(V()&&!V().miss.length)),
- Q('dn3','Get something on the menu',()=>lvN(1)?nearest():'Skill Food level 1 (K)',()=>sv_()>0||!!(V()&&!V().miss.length&&!V().bare)),
+ Q('dn3','Get something on the menu',()=>{const c=BZV.supplier.st&&BZV.supplier.st();return!lvN(1)?'Skill Food level 1 (K)':c==='can'?'Right click at the till · order from the supplier':c==='way'?'The supplier\u2019s crate lands beside it':c==='here'?'Right click the crate to unpack it':nearest();},()=>sv_()>0||!!(V()&&!V().miss.length&&!V().bare)),
  Q('dn4','Open the restaurant','Right click at the till',()=>sv_()>0||!!(S()&&S().open&&V()&&!V().miss.length)));/* from the first guest on: the ladder of all his businesses (13n5fd0) */QUESTS.push(...ALL);}
 }
 /* ---------- the player's diner: dishes that get better, the dish of the day (13n5f6) ----------
@@ -40184,10 +40186,10 @@ bzStars=S=>{const h=S.hist;return h.length?h.reduce((a,b)=>a+b,0)/h.length:3;};
 bzRate=(S,s)=>{const h=S.hist;h.push(Math.round(cl(s,1,5)*100)/100);while(h.length>20)h.shift();store();};
 /* how much a minute may bring at most: never more than playing does (ecoGoal, 13zz9), by the best rank he has on any planet or by what all his businesses (the restaurant too) have taken in so far, whichever is more: ₵270 a minute at the first guest, 540 after 21,000, 1,000 at most (27 Dec, the common pace: 5,000 to 7,000 after half an hour, 15,000 to 20,000 after an hour) */
 BZV.taken=()=>{let n=0;for(const w in profile.bzn||{})for(const k in profile.bzn[w])n+=profile.bzn[w][k].tot?.takings||0;for(const w in profile.rst||{})n+=profile.rst[w].tot?.takings||0;return n;};
-BZV.top=()=>{let r=1;for(const w in PW.W)try{r=Math.max(r,PW.rank(w)||1);}catch(e){}return Math.max(ecoGoal(Math.min(10,r)),Math.min(1000,270*(1+BZV.taken()/21000)));};
+BZV.top=()=>{let r=1;for(const w in PW.W)try{r=Math.max(r,PW.rank(w)||1);}catch(e){}return Math.max(ecoGoal(Math.min(10,r)),Math.min(1000,255*(1+BZV.taken()/21000)));};
 /* several on one planet share the people who come: together 1.4 times one with two of them, 1.6 with three, 1.75 with four; how many ways it is shared: BZV.nOpen() */
 BZV.nOpen=()=>Math.max(1,['rst','store','hotel','zoo','park'].filter(k=>BZV.isOpen(k)).length);
-BZV.most1=k=>{const n=BZV.nOpen();return BZV.top()*{store:1.7,hotel:1,zoo:1,park:1}[k]/(1+.43*(n-1));};
+BZV.most1=k=>{const n=BZV.nOpen();return BZV.top()*{store:1.7,hotel:1,zoo:1,park:1}[k]/(1+.43*(n-1))*(BZV.idleK?BZV.idleK():1);};
 /* what the next worker of that kind costs: in a store he only pays or fills shelves, half the price */BZV.cost=k=>Math.round(rslCost()*(k==='store'?.5:1)/50)*50;
 /* ================= the label ================= */
 bzLot=k=>{if(!own())return null;for(const id in state.lots)if(state.lots[id].bz===k&&bizMine(id))return id;return null;};
@@ -40345,7 +40347,7 @@ BZV.pop=(p,n)=>{if(!fp)return;const q=scr(head(p,1.9));if(!q)return;const e=docu
 BZV.shut=()=>{bizClose();for(const e of MK)e.style.display='none';};
 /* ================= the right click ================= */
 const ME=BZV.ME={me:1};BZV.aims=[];
-const list=()=>{const L=[];for(const V of BZV.B){if(!V.ready||V.miss.length||!V.near1)continue;for(const j of V.jobs.values())if(!j.off&&!j.who&&j.s&&j.owner!==0)L.push({V,j,k:j.k,p:j.s.p,m:j.m,name:j.name,tx:j.tx,calm:j.calm});if(V.K.uses)for(const u of V.K.uses(V))L.push({V,...u});}return L;};
+const list=()=>{const L=[];for(const V of BZV.B){if(!V.ready||V.miss.length||!V.near1)continue;for(const j of V.jobs.values())if(!j.off&&!j.who&&j.s&&j.owner!==0)L.push({V,j,k:j.k,p:j.s.p,m:j.m,name:j.name,tx:j.tx,calm:j.calm});if(V.K.uses)for(const u of V.K.uses(V))L.push({V,...u});}if(BZV.more)L.push(...BZV.more());/* the bus at the start: 13n5fd3 */return L;};
 BZV.reach=()=>{if(!fp||fp.inRocket||!frFree()||BZV.act)return null;aimCenter();const me=BZV.me(),x=BZV.st||BZV.aims.length?labCropAt():null;let b=null,bs=1e9;if(me)for(const o of BZV.todo){const d=me.distanceTo(o.p);if(d>2.6||o.key&&x&&x.key!==o.key&&o.aim)continue;const r=Math.min(o.m?ray.ray.distanceToPoint(o.m):9,ray.ray.distanceToPoint(o.p),o.c?ray.ray.distanceToPoint(o.c):9);if(r>1.1&&d>1.1)continue;const s=d*.5+r-(o.k==="ask"?1.2:0);/* a group that waits for an answer goes first: a new guest stands on the same spot every few seconds */if(s<bs){bs=s;b=o;}}
   if(b&&bs<1.5)return b;if(x)for(const f of BZV.aims){const q=f(x);if(q)return q;}if(b)return b;
   if(me)for(const V of BZV.B)if(V.ready&&V.till&&V.tillC&&me.distanceTo(V.till.p)<2.2&&ray.ray.distanceToPoint(V.tillC)<.8)return{k:'books',name:bzTitle(V.lot),tx:'Open the books',do:()=>bizOpen(V.kind)};return null;};
@@ -40688,7 +40690,10 @@ const cl=BZV.cl,KIN=['rst',...BZV.ORD];
 bzG=()=>{const G=profile.bzg||(profile.bzg={});G.d=G.d||{};return G;};
 BZV.careOf=k=>BZV.care[k]??.6;
 BZV.careAdd=(k,v=.10)=>{BZV.care[k]=cl(BZV.careOf(k)+v);};
-BZV.careK=k=>.55+.45*BZV.careOf(k);
+/* several open at once: the care of one counts for three quarters in the others, and with nobody working anywhere each loses more (three idle ones brought 450 a minute together) */
+BZV.careAny=()=>{let b=0;for(const k of BZV.opened())b=Math.max(b,BZV.careOf(k));return b;};
+BZV.careK=k=>{const n=Math.min(3,BZV.opened().length);if(n<2)return.55+.45*BZV.careOf(k);const c=Math.max(BZV.careOf(k),.75*BZV.careAny());const a=n<3?.43:.38;return a+(1-a)*c;};
+/* what each may bring at most, of BZV.most1 */BZV.idleK=()=>{const n=Math.min(3,BZV.opened().length);return n<2?1:1-(n<3?.38:.4)*(1-Math.min(1,BZV.careAny()*1.6));};
 /* ================= who is open here ================= */
 const saved=k=>k==='rst'?profile.rst&&profile.rst[here()]:profile.bzn&&profile.bzn[here()]&&profile.bzn[here()][k];
 const rec=k=>k==='rst'?rslSave():bzSave(k),nm=k=>k==='rst'?'Restaurant':BZV.K[k].n;
@@ -40828,6 +40833,7 @@ const setup=(r,V)=>{drop();const root=new THREE.Group();root.name='party';scene.
 const land=V=>{const c=LF.get(V.lot),o=V.outs.map(s=>{const u=s.p.clone().normalize(),d=s.p.clone().sub(c.c.clone().multiplyScalar(s.p.length()));d.addScaledVector(u,-d.dot(u)).normalize();let bad=0;const p=s.p.clone().addScaledVector(d,3.4);for(const k in state.items){const t=objs.items.get(k);if(t&&state.items[k].lot!==V.lot&&t.position.distanceTo(p)<3.8)bad++;}for(const L of Object.values(state.lots)){if(L===state.lots[V.lot])continue;const F=[...LF.values()].find(F=>F.c&&L.c&&F.c.distanceTo(new V3(...L.c))<1e-3);if(F&&F.c.clone().multiplyScalar(R).distanceTo(p)<Math.max(F.w,F.h)*T*.5+4)bad+=3;}return{s,p,d,bad};}).sort((a,b)=>a.bad-b.bad)[0];if(!o)return null;const u=o.p.clone().normalize(),x=new V3().crossVectors(u,o.d);let h=o.s.p.length();for(const e of[-3,0,3])h=Math.max(h,R+groundH(o.p.clone().addScaledVector(x,e).normalize()));return{o:u,x:x.negate(),z:o.d.clone().negate(),base:u.clone().multiplyScalar(h+.12),s:o.s};};
 const T_IN=6,_q=new THREE.Quaternion(),_X=new V3(1,0,0),_Z=new V3(0,0,1);
 const bus=(B,dt,t)=>{B.t+=dt;const k=B.st==='in'?Math.min(1,B.t/T_IN):B.st==='open'?1:Math.max(0,1-B.t/5),g=B.g,z=Math.pow(1-k,1.8),L=B.F;g.visible=true;g.position.copy(L.base).addScaledVector(L.x,(B.st==='in'?-1:1)*z*90).addScaledVector(L.o,z*60+(B.st==='open'?.04*Math.sin(t*1.7):0));g.quaternion.copy(B.q).multiply(_q.setFromAxisAngle(_Z,B.st==='in'?-.28*Math.min(1,z*4):B.st==='out'?.34*Math.min(1,z*5):.008*Math.sin(t*2.1)));if(B.st==='in'&&B.t>=T_IN){B.st='open';B.t=0;}else if(B.st==='out'&&B.t>=5){B.st='off';g.visible=false;}};
+BZV.busFly=bus;BZV.busBanner=banner;/* 13n5fd3 */
 const begin=()=>{const r=P.r,V=P.V;r.sh=share(r,V);r.st='in';r.t=300;r.ok=0;set();if(r.k==='rst'){if(!rslEvent('party')){done();return;}return;}
  const F_=land(V);if(!F_){done();return;}const g=chivaMake(),b=banner(T_(r));b.position.set(-.7,1.62,0);g.add(b);P.root.add(g);g.visible=false;P.bus={g,F:F_,q:new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(F_.x,F_.o,F_.z)),st:'in',t:0};P.out=0;P.ot=0;P.G=[];};
 const dress=(N,i)=>{const r=P?P.r:BZV.party();if(r)LOOK[PTY[r.k][r.i].id](N,i);N.grp=N.grp||1;};BZV.partyLook=(N,i)=>{const r=BZV.party();if(r)LOOK[PTY[r.k][r.i].id](N,i);if(r&&r.k==='rst')N.wk=r.g;};
@@ -40855,7 +40861,7 @@ let tt=0,on=0;const tick=dt=>{
 {const b0=bolTick;bolTick=function(dt){b0(dt);safe(tick,dt);};}
 }
 /* ---------- the supplier (13n5fd2) ----------
-   Any telephone on a planet where he has a business: with the receiver on his ear a choice of up to four crates comes up (PW.pick), one crate an in-game day. OFFERS: for the restaurant the ingredients of a dish he can cook (first what he has no food for), feed for the zoo, wares for the store.
+   Any telephone (or, with nothing at all to cook, the restaurant's own till) on a planet where he has a business: with the receiver on his ear a choice of up to four crates comes up (PW.pick), one crate an in-game day. OFFERS: for the restaurant the ingredients of a dish he can cook (first what he has no food for), feed for the zoo, wares for the store.
    Price = 1.2 × what the goods are worth (1.0 × for the wares of a store: with the fee still more than any shop gives for them) (what Bolon's market asks) + FEE (a tenth, 60 at least): dearer than flying there, never cheaper. Wares are only what a customer pays well for (no shop sells it cheap).
    WAY seconds later it comes down on a parachute beside the business; it stands there until he has unpacked it (right click). profile.bzg.sup = {day, st 'way'|'here'|'', t, w world, k business, res {good: n}, n its name}. Nothing is lost when he flies away meanwhile.
    RSL.noFood(id) = which ingredient a dish has none of, and where to get it. Tests: tools/biz/ladder.js */
@@ -40868,7 +40874,7 @@ BZV.supplier.price=(res,m=1.2)=>{const w=worth(res)*m;return Math.round(w/10)*10
 const bagN_=k=>profile.res[k]||0,inLot=()=>RSL.on&&RSL.ready?RSL.larder(rslSave(),true):{};
 const dish=(id,n)=>{const N=PLATES[id].need,r={};for(const k in N)r[k]=N[k]*n;return r;};
 function offers(){const O=[],c=state.credits||0,fit=(f,m)=>{for(const n of[24,16,12,8,5]){const r=f(n);if(price(r,m)<=c)return[r,n];}const r=f(5);return[r,5];};
- if(bzHere_('rst')){const M=inLot(),L=rslMenuAll().filter(id=>PLATES[id].need&&Object.keys(PLATES[id].need).length).map(id=>{let own=1e9;for(const k in PLATES[id].need)own=Math.min(own,Math.floor(((M[k]||0)+bagN_(k))/PLATES[id].need[k]));return{id,own,v:rslPrice(id)/Math.max(1,worth(PLATES[id].need))};});L.sort((a,b)=>(a.own>7)-(b.own>7)||b.v-a.v);
+ if(bzHere_('rst')){const M=inLot(),A=rslMenuAll().filter(id=>PLATES[id].need&&Object.keys(PLATES[id].need).length),A1=A.filter(id=>!RSL.stMiss(id))/* what his kitchen can make */,L=(A1.length?A1:A).map(id=>{let own=1e9;for(const k in PLATES[id].need)own=Math.min(own,Math.floor(((M[k]||0)+bagN_(k))/PLATES[id].need[k]));return{id,own,v:rslPrice(id)/Math.max(1,worth(PLATES[id].need))};});L.sort((a,b)=>(a.own>7)-(b.own>7)||b.v-a.v);
   for(const q of L.slice(0,O.length?2:3)){const[r,n]=fit(n=>dish(q.id,n));O.push({k:'rst',n:PLATES[q.id].n,ic:ICON[q.id]?q.id:'crate',res:r,rows:[`${n} portions`,`${Object.keys(r).length} ingredients`]});}}
  if(bzHere_('store')){const L=Object.keys(ITEM_WORTH).filter(k=>shpBuys(k)&&!PLATES[k]&&!HOT_TOOLS.has(k)&&!isSeed(k)&&itemWorth(k)>=2&&itemWorth(k)<=60&&k!=='food'&&BZV.price(k)>itemWorth(k)*1.9),r0=PW.rnd(day()*7+3),W=L.map(k=>[r0(),k]).sort((a,b)=>a[0]-b[0]).slice(0,6).map(q=>q[1]);if(W.length){const T=BZV.top()*5;const[r]=fit(n=>{const r={};for(const k of W)r[k]=Math.max(1,Math.round(T*n/24/W.length/itemWorth(k)));return r;},1);O.push({k:'store',n:'Wares',ic:'crate',res:r,rows:[...W.slice(0,4).map(k=>`${r[k]} × ${nameOf(k)}`),W.length>4?`${W.length-4} more kinds`:''].filter(Boolean)});}}
  if(bzHere_('zoo'))O.push({k:'zoo',n:'Feed',ic:'crate',res:{flettuce:16,fbanana:12,ffish:12},rows:['16 × Lettuce','12 × Bananas','12 × Fish']});
@@ -40892,7 +40898,11 @@ const unpack=()=>{const s=S_();if(!s||s.st!=='here')return;s.st='';const L=Objec
 const SVG='<svg viewBox="0 0 28 28" aria-hidden="true"><g fill="#e0a860" stroke="#14112b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 14h18v11H5Z"/><path d="M5 19.500h18M11 14v11M17 14v11" fill="none"/><path d="M4 9a10 6 0 0 1 20 0Z" fill="#e8402c"/><path d="M4 9l5 5M24 9l-5 5" fill="none"/></g></svg>';
 const mark=k=>{const s=S_();if(!s||s.st!=='here'||s.k!==k||!O_||O_.off!=null)return null;return{k:'sup',p:O_.p,m:head(O_.p,1.35),c:head(O_.p,.4),ic:SVG,name:'Crate',sub:` · ${s.n}`,tx:'Unpack',do:unpack};};
 for(const k of BZV.ORD){const K=BZV.K[k],u0=K.uses;K.uses=V=>{const L=u0?u0(V):[],m=mark(k);if(m)L.push(m);return L;};}
-{const t0=RSL.talks;RSL.talks=L=>{t0(L);const m=mark('rst');if(m)L.push({...m,ph:1,svg:m.ic,nm:m.name+m.sub,say:m.tx});};}
+/* no telephone needed for a restaurant with nothing to cook: the order is made at its till */
+const ask=()=>{const L=offers();if(L.length)PW.pick({t:'Supplier · one crate a day',esc:1,cards:L.map(o=>({n:o.n,ic:o.ic,rows:o.rows}))},i=>{order(L[i]);});};
+const bareTill=()=>{const V=RSL.V,s=S_();return RSL.on&&V&&V.till&&V.bare&&!V.miss.length&&!(s&&(s.st||s.day===day()))&&!CREATIVE?V:null;};
+/* for the goals: 'can' order at the till, 'way', 'here' */BZV.supplier.st=()=>{const s=S_();return bareTill()?'can':s&&s.k==='rst'&&s.st||'';};
+{const t0=RSL.talks;RSL.talks=L=>{t0(L);const m=mark('rst');if(m)L.push({...m,ph:1,svg:m.ic,nm:m.name+m.sub,say:m.tx});const V=bareTill();if(V){const p=V.till.p;L.push({k:'sup',p,m:V.tillM||head(p,1.75),ph:1,svg:SVG,nm:'Supplier',say:'Order',do:ask});}};}
 /* ================= the call, the flight ================= */
 let was=null;const tick=dt=>{const X=PHU.X;
  if(X&&X!==was&&X.k==='hold'&&!X.inc&&X.t>1.5&&!flight&&state&&(bzHere_('rst')||BZV.B.length)&&!CREATIVE){was=X;const s=S_();if(s&&s.st)RSL.say({t:'Supplier',n:'A crate is on its way',ic:PW.ic('crate')});else if(s&&s.day===day())RSL.say({t:'Supplier',n:'The next crate',rows:[['In',PW.time((Math.floor(orbNow()/dayLen())+1)*dayLen()-orbNow())]],ic:PW.ic('time')});else{const L=offers();if(L.length)PW.pick({t:'Supplier · one crate a day',esc:1,cards:L.map(o=>({n:o.n,ic:o.ic,rows:o.rows}))},i=>{order(L[i]);if(PHU.X===X)phuBack();});}}
@@ -40908,6 +40918,55 @@ let was=null;const tick=dt=>{const X=PHU.X;
 /* ================= which ingredient is missing, and where it is sold ================= */
 const soldAt=k=>{const L=[];if(MSHOPS.bolon&&MSHOPS.bolon.res.includes(k))L.push(worldName('bolon'));if(MSHOPS.some&&MSHOPS.some(S=>S.res.includes(k)))L.push(worldName('store'));return L;};
 RSL.noFood=id=>{const M=inLot(),N=PLATES[id]&&PLATES[id].need||{},k=Object.keys(N).filter(k=>(M[k]||0)<N[k]).sort((a,b)=>(soldAt(a).length?0:1)-(soldAt(b).length?0:1))[0];if(!k)return'No ingredients';const L=soldAt(k),n=nameOf(k);return`No ${n[0].toLowerCase()+n.slice(1)} · ${L.length?L.join(', '):(FOOD_SRC[k]||'').replace(/, or buy.*/,'')||'telephone'}`;};
+}
+/* ---------- the bus stops (13n5fd3): a Manager's first money, before he owns anything ----------
+   New Home, a Manager who hasn't had a guest in a business of his own yet: the chiva lands on open ground near him, FIVE passengers get off, line up beside it, and each wants some of one thing a new planet has (GOODS), shown over his head.
+   Right click hands it over out of the bag. They pay PAY for the errand on top of what it's worth, +60 % within 25 seconds of the bus being in line (the tip shows as a full mark, late ones red). What he has in his bag already is wished for first (three of five), the rest he fetches: STAY seconds.
+   It comes VISITS times, GAP seconds between, and never again after the first guest of his own. It teaches what every business asks: look at the mark, right click, be quick.
+   Saved: profile.busS = {n buses that were here, s passengers served}. The quests 'bus' and the lunch counter: 12q8. The people are a crowd of their own (C), drawn like the businesses' (BZV.mine); the marks and the right click are the businesses' (BZV.more, 13n5fb1). Tests: tools/biz/bus.js */
+BZV.stop={};
+{
+const V3=THREE.Vector3,FIVE=5,VISITS=3,GAP=70,STAY=110,PAY=32,cl=BZV.cl,rnd=BZV.rnd,head=(p,h)=>p.clone().addScaledVector(p.clone().normalize(),h);
+/* what they ask for: [thing, how many, at least, at most] */const GOODS=[['sticks',2,4],['pebbles',2,4],['leaves',3,6],['wood',3,6],['stone',4,10],['food',1,3]];
+const S=()=>profile.busS||(profile.busS={n:0,s:0});
+const first=()=>{if((profile.rst&&typeof rslSave==='function'?rslSave().tot?.served||0:0)>0)return false;for(const k of BZV.ORD)if(profile.bzn&&profile.bzn[here()]&&profile.bzn[here()][k]&&bzSave(k).tot.served>0)return false;return true;};
+BZV.stop.mine=()=>!CREATIVE&&!!profile.newHome&&(profile.styles||[]).includes('manager');
+BZV.stop.first=first;/* he hasn't had a guest of his own yet */
+BZV.stop.on=()=>BZV.stop.mine()&&S().n<VISITS&&first();
+/* ================= the crowd ================= */
+let B=null,C={L:[],n:0},wait=12;const my=f=>{const c=BZV.C;BZV.C=C;try{return BZV.mine(f);}finally{BZV.C=c;}};
+const at=(o,x,z,F)=>{const d=o.clone().multiplyScalar(R).addScaledVector(F.x,x).addScaledVector(F.z,z).normalize();return d;},on=d=>d.clone().multiplyScalar(R+groundH(d));
+/* open ground for the bus (7.4 x 2.7) and the line in front of it, 11 to 22 m from him, rather where he looks */
+const place=()=>{const p=fp.p.clone().normalize(),v=camera.getWorldDirection(new V3());v.addScaledVector(p,-v.dot(p)).normalize();const w=new V3().crossVectors(p,v);let b=null,bs=1e9;
+ for(const r of[12,15,18,22])for(let i=0;i<12;i++){const a=(i%2?1:-1)*Math.ceil(i/2)*.52,e=v.clone().multiplyScalar(Math.cos(a)).addScaledVector(w,Math.sin(a)),o=p.clone().multiplyScalar(Math.cos(r/R)).addScaledVector(e,Math.sin(r/R)).normalize();const z=p.clone().addScaledVector(o,-p.dot(o)).normalize(),F={o,z,x:new V3().crossVectors(o,z)};
+  const s=Math.abs(a)*2+r*.12;if(s>=bs)continue;const h=groundH(o);let ok=1;for(const[x,q,k]of[[-2.8,0,1.5],[0,0,1.5],[2.8,0,1.5],[-2.2,2.9,.6],[-1.1,2.9,.6],[0,2.9,.6],[1.1,2.9,.6],[2.2,2.9,.6]]){const d=at(o,x,q,F);if(!freeOk(d,k,null,true)||Math.abs(groundH(d)-h)>.9){ok=0;break;}}
+  if(ok){bs=s;b=F;}}return b;};
+/* what the five want: first what he has got, then the rest, no thing twice */
+const wishes=()=>{const L=GOODS.slice().sort(()=>Math.random()-.5),has=L.filter(g=>(profile.res[g[0]]||0)>=g[1]).slice(0,3),T=[...has,...L.filter(g=>!has.includes(g))].slice(0,FIVE);return T.map(([k,a,b])=>({k,n:has.some(g=>g[0]===k)?a+Math.floor(Math.random()*(Math.min(b,profile.res[k])-a+1)):a+Math.floor(Math.random()*((b-a)/2+1))}));};
+const V_={id:'stop',lot:null,K:{},get R(){return R;},way:(N,s)=>[[s.p.clone().normalize(),null]],floor:d=>groundH(d)};
+function*trip(N,i){N.p.copy(on(at(B.F.o,-.7+i*.34,1.5,B.F)));N.y=N.p.length()-R;N.f.copy(B.F.z);N.fd=0;N.on=true;yield{wait:.25+i*.55};N.out=1;yield{go:N.pl,run:1.15};N.in=1;yield{until:()=>N.srv||B.st==='bye',pose:'wait',f:N.pl.f};N.in=0;if(N.srv)yield{wait:1.15,pose:'cheer',f:N.pl.f};else yield{wait:.8,pose:'look'};yield{go:{p:on(at(B.F.o,-.7+i*.34,1.5,B.F)),f:B.F.z.clone().negate()},run:1.2};N.out=0;const e=B.t+.6;yield{until:()=>N.fd<=.03||B.t>e+2};}
+const begin=()=>{const F=place();if(!F){wait=5;return;}const T={c:0xd8302a,t:0xffe08a,bn:'PLANET TOURS'},g=chivaMake(),n=BZV.busBanner(T);n.position.set(-.7,1.62,0);g.add(n);const root=new THREE.Group();root.name='stop';scene.add(root);root.add(g);g.visible=false;let h=0;for(const x of[-3,0,3])h=Math.max(h,groundH(at(F.o,x,0,F)));
+ B={root,st:'fly',t:0,F,state,W:wishes(),bus:{g,F:{base:F.o.clone().multiplyScalar(R+h+.12),x:F.x,o:F.o},q:new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(F.x,F.o,F.z)),st:'in',t:0}};my(()=>pplInit(root));B.p=F.o.clone().multiplyScalar(R);try{sample('props-shop-bell',{g:.2,rate:.8});}catch(e){}RSL.say({t:'Planet Tours',n:'A bus lands near you',rows:[['Passengers',FIVE]],ic:PW.ic('ok')});};
+const off=()=>{B.st='line';B.t0=B.t;B.W.forEach((w,i)=>my(()=>{const N=pplLook(pplNew({}));N.V=V_;N.sp=1.5;N.lat=0;N.w=w;N.y=null;if(N.kid)N.sc=Math.max(.74,N.sc);N.sc0=N.sc;N.sc=.01;const d=at(B.F.o,-2.2+i*1.1,2.9,B.F);N.pl={p:on(d),f:B.F.z.clone(),at:null};N.g=trip(N,i);}));};
+const quit=()=>{if(!B)return;const b=B;B=null;b.root.removeFromParent();b.root.traverse(o=>{if(o.isMesh&&o.geometry)o.geometry.dispose();});if(C.tex)C.tex.dispose();C={L:[],n:0};if(!BZV.st){BZV.todo=[];BZV.shut();}};BZV.stop.quit=quit;
+/* ================= handing over ================= */
+const give=N=>{const w=N.w,h=profile.res[w.k]||0;if(N.srv||h<w.n){if(!N.srv)toast(`${nameOf(w.k)} · you need ${w.n-Math.floor(h)} more`);return;}profile.res[w.k]=h-w.n;N.srv=1;const q=B.t-B.t0<34/* the line stands after nine */,m=Math.round((PAY+w.n*itemWorth(w.k))*(q?1.6:1));state.credits=Math.max(0,(state.credits||0)+m);RSL.net=(RSL.net||0)+m;B.m=(B.m||0)+m;B.ok=(B.ok||0)+1;S().s++;bindWallet(state);const e=$('credits');if(e)e.textContent='₵ '+fmt(state.credits);try{sample('ck-clink',{g:.24,rate:1.5});}catch(e){}BZV.pop&&BZV.pop(N.p,m);xpGain(6);saveProfile();save();try{renderInv();hotSig='';renderHot();}catch(e){}};
+const icon=w=>`${PW.ic(w.k)}<u>${w.n}</u>`;
+BZV.more=()=>{if(!B)return[];const L=[];for(const N of C.L)if(N.in&&!N.srv){const w=N.w,h=Math.floor(profile.res[w.k]||0);L.push({k:h>=w.n?'have':'wish',p:N.p,m:head(N.p,1.97*N.sc0),c:head(N.p,1.1),ic:icon(w),name:'Passenger',sub:` · ${w.n} × ${nameOf(w.k)}`,tx:h>=w.n?'Hand over':`Needs ${w.n-h} more`,do:()=>give(N)});}return L;};
+BZV.stop.B=()=>B;BZV.stop.people=()=>C.L;BZV.stop.S=S;BZV.stop.VISITS=VISITS;BZV.stop.left=()=>B?Math.max(0,Math.ceil(STAY-(B.t-(B.t0??B.t)))):0;
+/* ================= every frame ================= */
+const tick=dt=>{const free=state&&!flight&&!intro&&!LND.on&&here()==='nhome'&&fp&&!fp.inRocket;
+ if(B&&(B.state!==state||flight||here()!=='nhome')){if(B.st!=='fly'&&B.st!=='gone'){S().n++;saveProfile();}quit();return;}
+ if(!B){if(!free||!BZV.stop.on()||BZV.party())return;if((wait-=dt)<=0){wait=GAP;begin();}return;}
+ B.t+=dt;const b=B.bus,t=performance.now()/1000;if(b.st!=='off')BZV.busFly(b,dt,t);
+ if(B.st==='fly'&&b.st==='open')off();
+ else if(B.st==='line'){if(C.L.length&&C.L.every(N=>N.srv)||B.t-B.t0>STAY){B.st='bye';B.t1=B.t;S().n++;saveProfile();if(B.ok)RSL.say({t:'Planet Tours',n:`${B.ok} of ${FIVE} served`,rows:[['Paid',`₵${fmt(B.m)}`]],ic:PW.ic(B.ok>=FIVE?'star':'ok'),big:B.ok>=FIVE});}}
+ else if(B.st==='bye'&&(!C.L.length||B.t-B.t1>16)){B.st='gone';b.st='out';b.t=0;}
+ else if(B.st==='gone'&&b.st==='off'){quit();return;}
+ if(C.L.length)my(()=>{for(const N of PPL.L){N.fd=cl(N.fd+(N.out?1:-1)*dt*2.6);N.sc=N.sc0*Math.max(.02,N.fd*N.fd*(3-2*N.fd));if(N.g)pplStep(N,dt,t);}PPL.L=PPL.L.filter(N=>!N.gone);pplDraw(dt,t);});
+ else if(C.lv&&C.lv[0].a.visible)my(()=>pplDraw(dt,t));
+ if(!BZV.st)BZV.own(dt,t);};
+{const b0=bolTick;bolTick=function(dt){b0(dt);safe(tick,dt);};}
 }
 /* ---------- the Manager's career on Bolon (13n5g) ----------
    One engine for every shift in the five places (BRC), so that they all work alike. The owners stay who they are; you work for them. The restaurant's shifts: 13n5h, i. (Files in order: the board and the pan are 13n5j.)

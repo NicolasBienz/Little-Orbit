@@ -9,7 +9,10 @@ const cl=BZV.cl,KIN=['rst',...BZV.ORD];
 bzG=()=>{const G=profile.bzg||(profile.bzg={});G.d=G.d||{};return G;};
 BZV.careOf=k=>BZV.care[k]??.6;
 BZV.careAdd=(k,v=.10)=>{BZV.care[k]=cl(BZV.careOf(k)+v);};
-BZV.careK=k=>.55+.45*BZV.careOf(k);
+/* several open at once: the care of one counts for three quarters in the others, and with nobody working anywhere each loses more (three idle ones brought 450 a minute together) */
+BZV.careAny=()=>{let b=0;for(const k of BZV.opened())b=Math.max(b,BZV.careOf(k));return b;};
+BZV.careK=k=>{const n=Math.min(3,BZV.opened().length);if(n<2)return.55+.45*BZV.careOf(k);const c=Math.max(BZV.careOf(k),.75*BZV.careAny());const a=n<3?.43:.38;return a+(1-a)*c;};
+/* what each may bring at most, of BZV.most1 */BZV.idleK=()=>{const n=Math.min(3,BZV.opened().length);return n<2?1:1-(n<3?.38:.4)*(1-Math.min(1,BZV.careAny()*1.6));};
 /* ================= who is open here ================= */
 const saved=k=>k==='rst'?profile.rst&&profile.rst[here()]:profile.bzn&&profile.bzn[here()]&&profile.bzn[here()][k];
 const rec=k=>k==='rst'?rslSave():bzSave(k),nm=k=>k==='rst'?'Restaurant':BZV.K[k].n;
