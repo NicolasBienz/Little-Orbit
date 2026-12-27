@@ -9,7 +9,10 @@ function makeFriendWorld(){const s=starter(24,'earth',true);s.name=FRIEND.planet
   const W=(i,j,d,t)=>{const k=wk('home',i,j,d,0);if(s.walls[k]&&!s.doors[k])s.windows[k]={type:t};};
   W(0,0,0,'cottagewin');W(2,0,0,'cottagewin');W(0,1,1,'porthole');W(3,0,1,'smallwin');W(0,2,0,'widewin');W(2,2,0,'widewin');
   for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(s.floors[fk('home',i,j,0)])s.floors[fk('home',i,j,0)].style=j<2?'terra':'cobble';return s;}
-function noirState(){let st=null;try{st=fixUp(STORE.get(NKEY));}catch(e){}if(!st||!st.noirV)st=makeNoirWorld();if(!(st.noirV>=2&&st.inkA)){st=inkUp(st);/* the town (13s) */try{STORE.set(NKEY,st);}catch(e){}}return st;}
+function noirState(){let st=null;try{st=fixUp(STORE.get(NKEY));}catch(e){}if(!st||!st.noirV)st=makeNoirWorld();if(!(st.noirV>=2&&st.inkA)){st=inkUp(st);/* the town (13s) */try{STORE.set(NKEY,st);}catch(e){}}inkBench(st);return st;}
+/* the bench by Slim's alley stood across the way in, and people and you walked into it: beside the way now, in saves too, unless somebody has moved it */
+function inkBench(st){try{const o=inkP(22.03,95.24);for(const it of Object.values(st.items||{})){if(it.type!=='nbench'||!it.p)continue;const p=new V3(...it.p),l=p.length();p.normalize();if(p.angleTo(o)*64>.5)continue;const q=inkP(17.4,96.4).normalize(),f=inkP(20,89).normalize().sub(q);f.addScaledVector(q,-f.dot(q)).normalize();it.p=q.multiplyScalar(l).toArray();it.f=f.toArray();}
+  if(st.inkB!==2){st.inkB=2;/* and no tree in the middle of a street */for(const it of Object.values(st.items||{})){if(it.type!=='ntree'||!it.p)continue;const p=new V3(...it.p),l=p.length();p.normalize();const q=inkRoad(p.x,p.y,p.z);if(!q.S||q.e>.3)continue;const w=(1.2-q.e)/64,A=inkAlong(q.S,q.s),rt=new V3().crossVectors(A.f,A.p).normalize(),b=[w,-w].map(k=>p.clone().addScaledVector(rt,k).normalize()).map(v=>[inkRoad(v.x,v.y,v.z).pe,v]).sort((x,y)=>y[0]-x[0])[0][1];it.p=b.multiplyScalar(l).toArray();}}}catch(e){console.error(e);}}
 /* Inkwell: a corner of a black-and-white cartoon town. A detective's office, lamp posts, a hydrant, bare ink trees,
    and an alley wall by the lake where Slim waits for whoever splashes down */
 function makeNoirWorld(){const size=26,s={v:2,noirV:1,size,theme:'noir',name:'Inkwell',credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{}},keep=R;R=size/2;
