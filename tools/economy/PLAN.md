@@ -62,4 +62,15 @@
   | zoo, penguins / + llamas / 5 habitats | 4 | 2: 14, 5: 72 | 5: 34 |
   | park, 1 / 2 / 4 rides | 8 / 44 | 4: 65 | 4: 33 |
 
-  The caps follow ecoGoal of his best rank (`BZV.top`). A store's takings are not all profit: the goods are worth about 70 % of them.
+  27 Dec, after small ones paid too little to begin with (15 minutes each, rank 1, coins a minute, before → after):
+
+  | | he serves himself | with workers |
+  |---|---|---|
+  | store, 2 / 3 shelves · 5 / 10 | 7 → 20 / 16 → 37 | 46 → 84 / 73 → 123 |
+  | hotel, 1 / 2 bare rooms · 2 bare / 4 good / 8 good | 9 → 9 / 21 → 19 | 19 → 19 / 88 → 87 / 80 → 92 |
+  | zoo, penguins / farm pen · 1 / 2 / 5 habitats | 4 → 20 / 13 → 34 | 4 → 20 / 14 → 35 / 73 → 93 |
+  | park, 1 ride · 2 / 4 rides | 8 → 52 | 44 → 106 / 63 → 90 |
+
+  From another planet (BALFAR): store 55, hotel 33, zoo 45, park 41. All four big ones with 9 workers, standing by: 663 a minute in the first hour, paid back in about 5 hours. The restaurant is unchanged (595).
+  Nothing but business from ₵4,000 (tools/biz/grow.js, a model: best payback first, goods count as 45 % of the store's takings): 59 a minute after 1 hour, 99 after 3, 196 after 6, 273 after 8; each next buy is back in 1 to 4 hours, workers alone in 10 to 11 (they free his hands).
+  The caps follow ecoGoal of his best rank or, if larger, what his businesses have taken so far (`BZV.top`). A store's takings are not all profit: the goods are worth about 70 % of them.
