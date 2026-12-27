@@ -3,7 +3,7 @@
    A ride wears: after about 25 rounds it stops for visitors until somebody has seen to it (right click, or a mechanic; S.wear[key] 0..1). Each kind counts once, another of the same a third. Seats: BZV.rideSeats (13zy-use-rides). Measured: tools/biz/balance.js. */
 {
 const V3=THREE.Vector3,cl=BZV.cl,rnd=BZV.rnd,head=(p,h)=>BZV.head(p,h),_p=new V3();
-const RIDE={bgwheel:{n:'Ferris wheel',v:1.5,p:22,T:39},bgcarou:{n:'Carousel',v:1.2,p:18,T:22},bgballoon:{n:'Balloon cart',v:.4,p:8}};
+const RIDE={bgwheel:{n:'Ferris wheel',v:1.5,p:48,T:39},bgcarou:{n:'Carousel',v:1.2,p:40,T:22},bgballoon:{n:'Balloon cart',v:.4,p:18}};
 function*survey(W,Q){const miss=Q.miss,L=[];let shut=0,no=0;W.till=null;const tl=Q.items.filter(q=>q.r.type==='bgticket');for(const q of tl){const p=BZV.booth(q,Q);if(p){W.till=p[0];W.qspots=Q.line(p[1]);W.tillC=head(q.p,1);W.tillM=head(q.p,2.5);break;}if(Q.shut(q))shut=1;}W.nT=tl.length;yield;if(!tl.length)miss('a ticket booth');else if(!W.till)miss(shut?'a way in':'room at the booth');
   for(const q of Q.items){const E=RIDE[q.r.type];if(!E)continue;const b=footBox(q.r),w=(b.x1-b.x0)*.2,S=[];for(const s of[0,1,2,3])for(const d of[0,-w,w]){const e=Q.stand(q,s,d,.6);if(e&&!S.some(x=>x.p.distanceTo(e.p)<.6)){S.push(e);Q.use(e);}if(S.length>5)break;}if(!S.length){no++;continue;}L.push({key:q.k,kind:q.r.type,E,n:E.n,v:E.v,p:q.p,o:q.o,r:q.r,spots:S});yield;}
   W.sh=L;W.nS=L.length;if(!L.some(m=>m.E.T))miss(no?'room at the rides':'a ride');}
@@ -11,7 +11,7 @@ const rides=V=>(V.sh||[]).filter(m=>!m.off),wear=m=>{const S=bzSave('park'),P=S.
 const A_=L=>{const K={};let a=0;for(const m of L){const n=K[m.kind]=(K[m.kind]||0)+1;a+=m.v*(n>1?.33/(n-1):1);}return Math.min(5,a);};
 BZV.parkA=V=>A_(rides(V).filter(ok_));
 /* [visitors a minute, how much of the price] */
-BZV.parkRate=(a,s,nice=0)=>{const q=(s-1)/4,r=(1.2+.5*a)*(.6+.5*q),b=(.8+.3*q+.2*nice),v=r*Math.min(3,.7+.7*a)*18*b;return[r,b*Math.min(1,BZV.most1('park')/Math.max(1,v))];};
+BZV.parkRate=(a,s,nice=0)=>{const q=(s-1)/4,r=(1.7+.6*a)*(.6+.5*q),b=(.7+.27*q+.18*nice),v=r*Math.min(3,.7+.7*a)*40*b;return[r,b*Math.min(1,BZV.most1('park')/Math.max(1,v))];};
 const now=V=>BZV.parkRate(BZV.parkA(V),bzStars(bzSave('park')),V.nice);
 const seatsOf=m=>{if(m.seats&&m.seats.o===m.o&&m.seats.every(h=>h.parent&&h.parent.parent))return m.seats;const L=BZV.rideSeats?BZV.rideSeats(m.r,m.o):[];m.o.updateWorldMatrix(true,true);L.o=m.o;return m.seats=L;};
 /* a free seat he can reach from s, or null */const seat=(m,s)=>{let b=null,bd=m.kind==='bgwheel'?3.4:4.5;for(const h of seatsOf(m)){if(h.who)continue;h.updateWorldMatrix(true,false);const d=h.getWorldPosition(_p).distanceTo(s.p);if(d<bd){bd=d;b=h;}}return b;};

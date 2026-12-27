@@ -1,13 +1,13 @@
 /* ---------- the hotel (13n5fb3) ----------
    A lot labelled Hotel (13n5fb0): the front desk (mghotel) and rooms = closed rooms (rmCells, 13n5f0) with a bed that can be walked to, on any storey stairs lead to; Private rooms are never let.
-   A guest comes with a suitcase, gets a key at the desk (he by right click, or a receptionist), walks to his room, sleeps, washes, sits down, comes back to the desk and pays; then the bed has to be made (right click, or a maid) before the room can be let again. A stay = 2.5 to 4 minutes.
+   A guest comes with a suitcase, gets a key at the desk (he by right click, or a receptionist), walks to his room, sleeps, washes, sits down, comes back to the desk and pays; then the bed has to be made (right click, or a maid) before the room can be let again. A stay = 2 to 3 minutes.
    Price of a night: BZV.night(m) from what is in the room (ROOM_PT: bath, shower, basin, lamp, window, plants, pictures, seats, table, size, wide bed); a bathroom shared by all counts half. Stars of the hotel come from what guests thought of room, price of waiting and the place.
    V.sh = the rooms {key 'l|first cell', beds, m quality 0..1, has {...}, st 0 free, 1 taken, 2 to be made, N}; the ones to be made are saved (S.dirty). Measured: tools/biz/balance.js. */
 {
 const V3=THREE.Vector3,cl=BZV.cl,rnd=BZV.rnd,head=(p,h)=>BZV.head(p,h),PI=Math.PI;
 const isBed=t=>HS_KIND[t]==='bed',WC=new Set(['toilet']),WASH=new Set(['shower','bathtub']),SINK=new Set(['sink','basin','washbasin']);
 const ROOM_PT={wc:.15,wash:.15,sink:.06,lamp:.11,window:.11,plant:.07,art:.09,seat:.08,table:.05,size:.08,wide:.05};
-BZV.night=m=>26+66*m;
+BZV.night=m=>140+230*m;/* rooms let a minute, each */BZV.stays=2.8;
 function*survey(W,Q){const miss=Q.miss,L=[],F=Q.F,id=Q.id;W.till=null;let shut=0;const tl=Q.items.filter(q=>q.r.type==='mghotel');for(const q of tl){const p=Q.pair(q);if(p){W.till=p[0];W.qspots=Q.line(p[1]);W.tillC=head(q.p,.9);W.tillM=head(q.p,1.75);W.desk=q;W.idle=[2,3].map(s=>Q.use(Q.stand(q,s,0,.6))).filter(Boolean);break;}if(Q.shut(q))shut=1;}W.nT=tl.length;
   yield;if(!tl.length)miss('a front desk');else if(!W.till)miss(shut?'a way in':'room at the desk');
   /* the rooms */const inR=q=>rmTri(q.xz[0]/T+F.w/2,q.xz[1]/T+F.h/2),beds=Q.items.filter(q=>isBed(q.r.type)),R_=[];let open=0,noway=0;
@@ -21,7 +21,7 @@ function*survey(W,Q){const miss=Q.miss,L=[],F=Q.F,id=Q.id;W.till=null;let shut=0
   W.sh=L;W.nS=L.length;W.nBad=[open,noway];if(!L.length)miss(!beds.length?'a room with a bed':noway&&!open?'a way to the bed':'walls and a door round a bed');}
 const rooms=V=>(V.sh||[]).filter(m=>!m.off),free=V=>rooms(V).filter(m=>!m.st).sort((a,b)=>b.m-a.m);
 /* never above what playing brings in: all rooms full at their price */
-const night=(V,m)=>{const S=bzSave('hotel'),q=(bzStars(S)-1)/4,A=rooms(V),all=A.reduce((a,m)=>a+BZV.night(m.m),0)*(.7+.42*q)/4.3;return BZV.night(m.m)*(.7+.42*q)*Math.min(1,BZV.most1('hotel')/Math.max(1,all));};
+const night=(V,m)=>{const S=bzSave('hotel'),q=(bzStars(S)-1)/4,A=rooms(V),all=A.reduce((a,m)=>a+BZV.night(m.m),0)*(.7+.42*q)/BZV.stays;return BZV.night(m.m)*(.7+.42*q)*Math.min(1,BZV.most1('hotel')/Math.max(1,all));};
 BZV.nightNow=night;
 const setSt=(V,m,st)=>{m.st=st;const S=bzSave('hotel'),D=S.dirty=S.dirty||{};if(st===2)D[m.key]=1;else if(!st)delete D[m.key];V.ck=1;const B=m.bed.o.userData.bed;if(B&&!m.N?.lying){B.r=6;B.t.f=st===2?.52:0;B.t.lift=st===2?.22:0;B.t.b=st===2?.14:0;}BZV.store();};
 /* how high one lies on this bed, and where */
@@ -31,7 +31,7 @@ function*guest(V,N){N.item=13;N.pat=rnd(60,95);N.wantKey=1;const ok=yield*BZV.li
   yield{go:b.s};if(gone()){BZV.bye(V,N,0,.1);return;}setSt(V,m,1);yield{wait:rnd(1.5,2.5),pose:'look'};N.item=0;const U=m.use,t=[];for(const k of['wash','seat','sink'])if(U[k]&&Math.random()<.75)t.push(k);
   const visit=function*(k){const s=U[k];if(!s||gone())return;yield{go:s};yield{wait:k==='wash'?rnd(9,14):k==='wc'?rnd(6,9):k==='seat'?rnd(8,14):rnd(3,5),pose:k==='sink'||k==='wash'?'wash':k==='seat'?'look':'wait',f:k==='wc'?s.f.clone().negate():s.f};if(k==='wash'||k==='wc')try{if(N.p.distanceTo(camera.position)<14)sample('ck-water',{g:.2});}catch(e){}};
   if(t.length)yield*visit(t.shift());if(gone()){BZV.bye(V,N,0,.2);return;}
-  /* to bed */if(N.p.distanceTo(b.s.p)>.4)yield{go:b.s};const[p,f]=lie(b),B=b.o.userData.bed,y0=N.p.clone();if(B){B.r=8;B.t.f=.6;}yield{hop:p,h:.35,T:.8};N.f.copy(f);N.pit=-1.43;N.lying=1;if(B){B.r=8;B.t.f=.16;B.t.b=1;B.t.lift=0;}const e=V.t+rnd(75,120);N.ft=f;yield{until:()=>V.t>e||gone()||V.bye,pose:'stand',f};N.pit=0;N.lying=0;N.ft=null;if(B&&!gone()){B.t.f=.52;B.t.b=.14;}yield{hop:gone()?y0:b.s.p.clone(),h:.35,T:.7};
+  /* to bed */if(N.p.distanceTo(b.s.p)>.4)yield{go:b.s};const[p,f]=lie(b),B=b.o.userData.bed,y0=N.p.clone();if(B){B.r=8;B.t.f=.6;}yield{hop:p,h:.35,T:.8};N.f.copy(f);N.pit=-1.43;N.lying=1;if(B){B.r=8;B.t.f=.16;B.t.b=1;B.t.lift=0;}const e=V.t+rnd(45,75);N.ft=f;yield{until:()=>V.t>e||gone()||V.bye,pose:'stand',f};N.pit=0;N.lying=0;N.ft=null;if(B&&!gone()){B.t.f=.52;B.t.b=.14;}yield{hop:gone()?y0:b.s.p.clone(),h:.35,T:.7};
   if(gone()){BZV.bye(V,N,0,.2);return;}yield{wait:1,pose:'cheer0'};if(U.wc)yield*visit('wc');if(t.length)yield*visit(t.shift());N.item=13;setSt(V,m,2);m.N=null;N.rm=null;
   /* pays */N.due=night(V,m);N.pat=130;N.at0=0;const ok2=yield*BZV.line(V,N);if(!ok2){BZV.bye(V,N,0,.2);return;}yield{wait:.8,pose:'pay',f:N.qs&&N.qs.f};BZV.bye(V,N,1,.34+.42*m.m+.16*V.nice+.10*(1-wq)+rnd(-.05,.05));if(N.hap>.7)yield{wait:.9,pose:'wave'};}
 function jobs(V){const L=[],N=V.q.L[0];if(N){const j=N.due?BZV.payJob(V,{role:'reception',name:'Guest',tx:'Check out',fin:(w,N)=>bzPay(V,N,N.due)}):free(V).length||N.rm?BZV.payJob(V,{k:'key',role:'reception',name:'Guest',tx:'Hand over a key',fin(w,N){const m=free(V)[0];if(!m){N.srv=0;return;}N.rm=m;m.N=N;m.st=1;}}):null;if(j)L.push(j);}

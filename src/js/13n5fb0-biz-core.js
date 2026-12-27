@@ -22,10 +22,11 @@ bzSave=(k,w=here())=>{const A=profile.bzn=profile.bzn||{},W=A[w]=A[w]||{},S=W[k]
 const store=()=>{BZV.sv=BZV.sv||2;};BZV.store=store;
 bzStars=S=>{const h=S.hist;return h.length?h.reduce((a,b)=>a+b,0)/h.length:3;};
 bzRate=(S,s)=>{const h=S.hist;h.push(Math.round(cl(s,1,5)*100)/100);while(h.length>20)h.shift();store();};
-/* how much a minute may bring at most: never more than playing does (ecoGoal, 13zz9), by the best rank he has on any planet or by all his four kinds have taken in so far, whichever is more: somebody who only runs businesses grows as fast as somebody who climbs ranks (19,283 = what the goal brings until it has doubled) */
-BZV.taken=()=>{let n=0;for(const w in profile.bzn||{})for(const k in profile.bzn[w])n+=profile.bzn[w][k].tot?.takings||0;return n;};
-BZV.top=()=>{let r=1;for(const w in PW.W)try{r=Math.max(r,PW.rank(w)||1);}catch(e){}return Math.max(ecoGoal(Math.min(10,r)),Math.min(1000,100*(1+BZV.taken()/19283)));};
-BZV.most1=k=>BZV.top()*{store:1.2,hotel:.75,zoo:.9,park:.9}[k];
+/* how much a minute may bring at most: never more than playing does (ecoGoal, 13zz9), by the best rank he has on any planet or by what all his businesses (the restaurant too) have taken in so far, whichever is more: ₵270 a minute at the first guest, 540 after 21,000, 1,000 at most (27 Dec, the common pace: 5,000 to 7,000 after half an hour, 15,000 to 20,000 after an hour) */
+BZV.taken=()=>{let n=0;for(const w in profile.bzn||{})for(const k in profile.bzn[w])n+=profile.bzn[w][k].tot?.takings||0;for(const w in profile.rst||{})n+=profile.rst[w].tot?.takings||0;return n;};
+BZV.top=()=>{let r=1;for(const w in PW.W)try{r=Math.max(r,PW.rank(w)||1);}catch(e){}return Math.max(ecoGoal(Math.min(10,r)),Math.min(1000,270*(1+BZV.taken()/21000)));};
+BZV.most1=k=>BZV.top()*{store:1.2,hotel:1,zoo:1,park:1}[k];
+/* what the next worker of that kind costs: in a store he only pays or fills shelves, half the price */BZV.cost=k=>Math.round(rslCost()*(k==='store'?.5:1)/50)*50;
 /* ================= the label ================= */
 bzLot=k=>{if(!own())return null;for(const id in state.lots)if(state.lots[id].bz===k&&bizMine(id))return id;return null;};
 bzTitle=id=>{const L=state.lots[id]||{};return L.bn||BZV.K[L.bz]?.n||'';};
@@ -85,7 +86,7 @@ function person(V,o){return mine(()=>{const N=pplLook(pplNew({}));Object.assign(
 function guest(V){const o=V.outs.filter(s=>!V.near1||s.p.distanceTo(V.near1)>4);if(!o.length)return null;/* one he doesn't see, if there is one */const f=camera.getWorldDirection(_v).clone(),h=o.filter(s=>s.p.clone().sub(camera.position).normalize().dot(f)<.55),s=(h.length?h:o)[Math.random()*(h.length||o.length)|0];
   const N=person(V,{guest:1,hap:.62,pat:rnd(50,80)});if(N.kid)N.sp=1.65;const W=RSL.fromWorlds();if(!N.kid&&Math.random()<PLG_K(W.length))try{RSL.planetGuest(N,W[Math.random()*W.length|0]);}catch(e){}N.wk=null;V.K.look&&V.K.look(V,N);
   N.p.copy(s.p);N.y=N.p.length()-R;N.f.copy(s.f);N.sc0=N.sc;N.fd=0;N.sc=.01;N.on=true;N.g=visit(V,N);return N;}
-function*visit(V,N){const D=bzSave(V.kind).day;D.guests++;store();yield{wait:.3};yield*V.K.guest(V,N);N.over=1;N.item=N.item===8?0:N.item;const L=V.outs,s=L.length&&L[Math.random()*L.length|0];if(s&&!V.gone)yield{go:s};yield*fade(N);}
+function*visit(V,N){const D=bzSave(V.kind).day;D.guests++;store();yield{wait:.3};yield*V.K.guest(V,N);N.over=1;const nx=!V.gone&&N.ok&&BZV.pass(V.kind,N);N.item=N.item===8?0:N.item;const L=V.outs,s=L.length&&L[Math.random()*L.length|0];if(s&&!V.gone)yield{go:s};yield*fade(N);if(nx)BZV.hopTo(nx,N);}
 function*fade(N){N.fout=1;const e=BZV.t+1.5;yield{until:()=>N.fd<=.03||BZV.t>e};}
 BZV.guest=guest;BZV.person=person;
 /* stand in a line until somebody has served him (N.srv); false: he waited too long, or it's closing */
@@ -93,11 +94,11 @@ BZV.line=function*(V,N,Q=V.q){Q.L.push(N);N.srv=0;N.at0=0;N.qt=0;N.qs=null;const
   for(;;){if(N.srv)return out(true);if(V.bye||N.qf||!Q.L.includes(N))return out(false);const s=pl();if(!s)return out(false);if(N.qs!==s){N.qs=s;N.at0=0;yield{go:s};continue;}
     N.at0=Q.L[0]===N?1:0;yield{until:dt=>{if(N.srv||V.bye||!Q.L.includes(N)||pl()!==N.qs)return true;/* nobody can blame him who isn't there: then they wait longer */if(!N.busy)N.qt+=dt*(BZV.srv(V)?1:.35);if(N.qt>N.pat){N.qf=1;return true;}return false;},pose:N.at0?'stand':'wait',f:s.f};}};
 /* he leaves with an opinion, 0..1 → 1 to 5 stars; ok = he got what he came for */
-BZV.bye=(V,N,ok,h=N.hap)=>{const S=bzSave(V.kind);if(ok){S.day.served++;S.tot.served++;}else S.day.lost++;N.hap=cl(h);bzRate(S,1+4*N.hap);};
+BZV.bye=(V,N,ok,h=N.hap)=>{N.ok=ok&&h>.45?1:0;if(N.hi)h+=.05;const S=bzSave(V.kind);if(ok){S.day.served++;S.tot.served++;}else S.day.lost++;N.hap=cl(h);bzRate(S,1+4*N.hap);};
 bzPay=(V,N,n,S=bzSave(V.kind))=>{n=Math.round(n);if(!(n>0))return 0;state.credits=Math.max(0,(state.credits||0)+n);RSL.net=(RSL.net||0)+n;S.day.takings+=n;S.tot.takings+=n;bindWallet(state);const e=$('credits');if(e)e.textContent=crFree()?'₵ ∞':'₵ '+fmt(state.credits);if(N&&N.p){if(N.p.distanceTo(camera.position)<18)try{sample('ck-clink',{g:.24,rate:1.5});}catch(e){}BZV.pop&&BZV.pop(N.p,n);}store();return n;};
 /* ================= workers ================= bought once, each dearer than the last (one ladder for all his businesses), no wages */
 const busy=S=>Object.values(S.staff).reduce((a,b)=>a+b,0);BZV.busy=busy;BZV.most=K=>K.roles.reduce((a,r)=>a+r.max,0);
-bzHire=k=>{const S=bzSave(k),K=BZV.K[k],c=rslCost();if((S.unl||0)>=BZV.most(K))return false;if(!crFree()){if((state.credits||0)<c){toast(`That costs ₵${fmt(c)} · you have ₵${fmt(state.credits||0)}`);return false;}state.credits-=c;RSL.net=(RSL.net||0)-c;bindWallet(state);const e=$('credits');if(e)e.textContent='₵ '+fmt(state.credits);save();}
+bzHire=k=>{const S=bzSave(k),K=BZV.K[k],c=BZV.cost(k);if((S.unl||0)>=BZV.most(K))return false;if(!crFree()){if((state.credits||0)<c){toast(`That costs ₵${fmt(c)} · you have ₵${fmt(state.credits||0)}`);return false;}state.credits-=c;RSL.net=(RSL.net||0)-c;bindWallet(state);const e=$('credits');if(e)e.textContent='₵ '+fmt(state.credits);save();}
   S.unl=(S.unl||0)+1;const r=K.roles.find(r=>!(S.staff[r.id]>0))||K.roles.find(r=>S.staff[r.id]<r.max);if(r)bzStaff(k,r.id,(S.staff[r.id]||0)+1);try{sample('ck-tada',{g:.35});}catch(e){}saveProfile();return true;};
 bzStaff=(k,role,n)=>{const S=bzSave(k),K=BZV.K[k],V=BZV.B.find(q=>q.kind===k);if(role&&n!=null){const r=K.roles.find(r=>r.id===role);S.staff[role]=Math.max(0,Math.min(r.max,(S.unl||0)-busy(S)+(S.staff[role]||0),n));store();}if(!V||!V.ready)return S.staff[role]||0;
   for(const r of K.roles){const want=V.miss.length?0:S.staff[r.id]||0,L=BZV.C.L.filter(N=>N.V===V&&N.role===r.id&&!N.fout&&!N.gone);while(L.length>want){const N=L.pop();if(N.job&&N.job.who===N)N.job.who=null;N.g=fade(N);N.cmd=null;}while(L.length<want){const N=person(V,{role:r.id,staff:1,on:true,kid:0,sp:1.75});N.fl=(N.fl&~1)|2;mine(()=>pplDress(N,r.dress||'clerk'));if(N.sc<.92)N.sc=1;N.sc0=N.sc;N.fd=0;const s=V.rest&&V.rest(r.id,L.length)||V.till||V.outs[0];if(!s){N.gone=1;break;}N.p.copy(s.p);N.y=N.p.length()-R;N.f.copy(s.f);N.nr=L.length;N.g=work(V,N);L.push(N);}}return S.staff[role]||0;};
@@ -121,7 +122,7 @@ bzTick=dt=>{BZV.t+=dt;if(BZV.st&&(state!==BZV.st||flight||!own())){bzStop();retu
   {const V=BZV.B.find(V=>V.job);if(V){const t0=performance.now();let r;do r=V.job.next();while(!r.done&&performance.now()-t0<3);if(r.done){V.job=null;built(V,r.value);}}}
   const t=performance.now()/1000,p=me(),p1=p?p.clone():null;
   for(const V of BZV.B){if(!V.ready)continue;V.t+=dt;V.near1=p1;const S=bzSave(V.kind);
-    if(S.open&&!V.miss.length&&!V.K.bare(V)&&BZV.srv(V)){V.rate=V.K.wish(V);V.acc+=dt*V.rate/60*rnd(.6,1.4);if(V.acc>=1){if(V.K.room(V)){V.acc-=1;guest(V);if(Math.random()<.18&&V.K.room(V)){const N=guest(V);if(N)V.acc-=.8;}}else V.acc=1;}}
+    if(S.open&&!V.miss.length&&!V.K.bare(V)&&BZV.srv(V)){V.rate=V.K.wish(V)*BZV.careK(V.kind);V.acc+=dt*V.rate/60*rnd(.6,1.4);if(V.acc>=1){if(V.K.room(V)){V.acc-=1;guest(V);if(Math.random()<.18&&V.K.room(V)){const N=guest(V);if(N)V.acc-=.8;}}else V.acc=1;}}
     if((V.sc=(V.sc||0)-dt)<=0){V.sc=.35;scan(V);if(!V.miss.length&&V.K.roles.some(r=>(S.staff[r.id]||0)>BZV.C.L.filter(N=>N.V===V&&N.role===r.id&&!N.gone).length))bzStaff(V.kind);/* one who was walled in and left: the next one */}V.K.late&&V.K.late(V,dt);}
   const L0=BZV.C.L;if(!L0.length&&!BZV.B.length){bzStop();return;}
   if(L0.length)mine(()=>{for(const N of PPL.L){N.fd=cl(N.fd+(N.fout?-1:1)*dt*2.4);N.sc=N.sc0*Math.max(.02,N.fd*N.fd*(3-2*N.fd));if(RSL.shutIn(N,dt)){if(N.staff){/* somebody else, or later */if(N.nt>4){const j=N.job;if(j&&j.id){if(j.who===N)j.who=null;j.bad=N.V.t+20;N.job=null;}const o=N.V.outs[0];if(o&&N.V.way)N.V.way(N,o);/* walled in altogether: gone, and the next one starts at the right place (hire below) */N.g=N.nw?fade(N):work(N.V,N);N.cmd=null;N.nw=0;N.item=0;}}else if(N.nt>30&&!N.fout){/* nobody lets him out */N.item=0;drop(N);N.g=fade(N);N.cmd=null;N.nw=0;}}else if(N.g)try{pplStep(N,dt,t);}catch(e){if(!BZV.err){BZV.err=1;console.error('biz',e);}N.g=null;N.gone=1;N.on=false;}RSL.slow(N,dt);/* lost for ever: he goes */if(N.guest&&!N.fout&&N.cmd&&N.cmd.go){N.gt=(N.gt||0)+dt;if(N.gt>70){drop(N);N.item=0;N.g=fade(N);N.cmd=null;}}else N.gt=0;}
