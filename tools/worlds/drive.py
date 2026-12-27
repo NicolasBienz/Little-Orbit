@@ -24,6 +24,8 @@ while True:
         elif k in('left','right'):do([['down',k],['up',k]])
         elif k=='bd':do([['down']])
         elif k=='bu':do([['up']])
+        elif k=='rd':do([['down','right']])
+        elif k=='ru':do([['up','right']])
         elif k=='css':
             q=post('/hand',json.dumps([['press',a[1]]]));do([['move',640,360]])
             if q!='ok':say('PRESS '+q)
