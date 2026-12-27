@@ -65,7 +65,7 @@ function dressToon(body,head,C){const col=C.cloth||'#3a6ea5',dark=new THREE.Colo
    panels (six, like a baseball cap), propeller (red/blue/yellow panels, green brim, a spinning propeller on beads on top).
    Panels and stripes are separate pieces, so their ink lines read as seams */
 var HAT_CREAM='#f4ead2',PROP_PANELS=['#2a49a8','#f2b233','#d42a2a','#2a49a8','#f2b233','#d42a2a'];
-function dressHat(head,hat,C,add,SPH){const des=C.hatDes||'plain',col=C.hatCol||C.cloth||'#3a6ea5',dark=new THREE.Color(col).multiplyScalar(.6).getStyle(),prop=des==='propeller';
+function dressHat(head,hat,C,add,SPH){/* the other players of the city (13cp2): higher and further back, off the eyes */if(C.hatUp){const g=new THREE.Group();g.position.set(0,.13,-.05);g.rotation.x=-.17;g.scale.set(.96,.94,.96);head.add(g);head=g;}const des=C.hatDes||'plain',col=C.hatCol||C.cloth||'#3a6ea5',dark=new THREE.Color(col).multiplyScalar(.6).getStyle(),prop=des==='propeller';
   const trim=prop?'#1f9a4a':des==='twotone'?HAT_CREAM:dark;/* brim and band */
   const panelCol=i=>prop?PROP_PANELS[i%6]:des==='panels'?(i%2?HAT_CREAM:col):col;
   /* a dome (top of a sphere, down to thetaLen) or the side of a cylinder, in panels or stripes as the design asks */
