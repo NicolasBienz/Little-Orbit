@@ -7,7 +7,7 @@ const ic=k=>()=>wzIc(k),fair=(m,k=1)=>{const p=PW.fair('sparta',m);return{cr:Mat
 const up=(id)=>PW.up('sparta',id);
 const TRN=m=>[0,600,1800,5000,14000][wzMenLv(m)]||0;/* what the next level of a recruit costs */
 PW.def('sparta',{job:'Soldier',acc:'#e8583c',star:9000,
- ranks:[{n:'Private',gets:['Finger gun','Map of the front']},{n:'Corporal',gets:['Garden hose','A bigger tank']},{n:'Sergeant',gets:['Balloons'],pay:{cr:1200}},{n:'Staff Sergeant',gets:['Soap rifle','Bounties']},{n:'Lieutenant',gets:['Bucket mortar','Two recruits']},{n:'Captain',gets:['Weapons level 2'],pay:{cr:6000}},{n:'Major',gets:['Fire hydrant']},{n:'Colonel',gets:['Weapons level 3'],pay:{cr:15000}},{n:'Brigadier',pay:{cr:25000}},{n:'General',gets:['Everything there is'],pay:{cr:60000}}],
+ ranks:[{n:'Private',gets:['Finger gun','Map of the front']},{n:'Corporal',gets:['Garden hose','A bigger tank']},{n:'Sergeant',gets:['Balloons'],pay:{cr:1200}},{n:'Staff Sergeant',gets:['Soap rifle','Bounties']},{n:'Lieutenant',gets:['Bucket mortar','Two recruits']},{n:'Captain',gets:['Weapons level 2'],pay:{cr:3000}},{n:'Major',gets:['Fire hydrant']},{n:'Colonel',gets:['Weapons level 3'],pay:{cr:9000}},{n:'Brigadier',pay:{cr:15000}},{n:'General',gets:['Everything there is'],pay:{cr:60000}}],
  board:{who:'Headquarters',slots:4,take:3,tpl:[
   {id:'ko',w:3,make:(r,k)=>{const n=cnt(r,12,20)+k*2;return{t:`Soak ${n} soldiers`,ic:wzIc('foe'),key:'ko',n,pay:fair(3+n/12,.55)};}},
   {id:'plume',w:2,make:(r,k)=>{const n=cnt(r,3,6)+k;return{t:`${n} hits on the plume`,ic:wzIc('foe'),key:'plume',n,pay:fair(4,.6)};}},
