@@ -27,8 +27,11 @@ while True:
         elif k=='rd':do([['down','right']])
         elif k=='ru':do([['up','right']])
         elif k=='css':
-            q=post('/hand',json.dumps([['press',a[1]]]));do([['move',640,360]])
-            if q!='ok':say('PRESS '+q)
+            q=post('/hand',json.dumps([['press',a[1]]]))
+            if 'not stable' in q:   # a button that dances never stands still for playwright: click where it is now
+                c=ev("(()=>{const b=document.querySelector(%s).getBoundingClientRect();return JSON.stringify([b.x+b.width/2,b.y+b.height/2])})()"%json.dumps(a[1]));x,y=json.loads(c);do([['move',x,y],['down'],['up']]);q='ok'
+            do([['move',640,360]])
+            if q!='ok':say('PRESS '+q[:300])
         elif k=='pic':pic('-stuck%d'%r['t'])
         elif k=='stop':say('STOP '+a[1]);r['t']=1e9
     if r['t']-t0>=np*PIC:np+=1;pic('-%d'%min(r['t'],99999))
