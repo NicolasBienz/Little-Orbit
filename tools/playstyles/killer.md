@@ -59,3 +59,24 @@ After the fixes (one run of 31 minutes each way, same clock): rank 4 at 10.3 (be
 
 ## Not tested
 Own guns and armour at the workbench (only the prices), the Coop and the Red Monster, the arena's ten waves, multiplayer, Normal and Hard in the Maze, the Maze after the chest change (only computed), the new goal texts on screen.
+
+## Second round (27 Dec 2026): the pace of the styles, 5,000 to 7,000 at minute 30, 15,000 to 20,000 at 60
+One bot run each, War Zone, goals; money = cash + goods. Between round 1 and this run also: the first pistol, contracts with a condition, the raids.
+
+| minute | before round 1 | after round 1 | now |
+|---|---|---|---|
+| 5 | 1,393 · rank 2 | 2,828 · 3 | 1,308 · 3 |
+| 10 | 5,989 · 3 | 5,069 · 3 | 2,442 · 4 |
+| 15 | 7,876 · 4 | 7,796 · 4 | 3,383 · 4 |
+| 20 | 10,900 · 4 | 9,421 · 5 | 4,047 · 5 |
+| 30 | 11,113 · 4 | 18,639 · 5 | 8,120 · 5 |
+| 45 | 27,604 · 5 | | 12,085 · 6 |
+| 60 | 36,579 · 6 | | 20,725 · 7 |
+After that run the Champion's chest went from 1,500 to 1,000, the page "The front" of the album from 5,000 to 3,500, rank 3 from 400 to 300: computed 7,500 at 30 and 18,600 at 60, not played again.
+
+- Less money a win, not fewer things to do: `WZ_ECO` by rank (.3 at rank 1, .56 at 6, 1 from 8 on); the points are as before.
+- First pistol made at minute 7 (iron comes from soldiers and captains); a person at 10 to 15. Sooner than the 25 to 40 that were asked for: the pistol costs 34 iron, and that belongs to the gun list.
+- Between the ring and the Coop: 5 raids in 23 minutes, 3 won (1, 1 and 2 stars), 2 lost; made a little kinder after that (sacks are carried off slower, heaps burn longer, fewer soldiers come to the horn). In daylight they are called "Raid": all seven places lie on one side of the planet.
+- Rank 7 at 56, then the Coop: the bot was still fighting the Rooster at minute 64.
+- Bot fixed: it stood before the Coop while a taken place was being attacked.
+

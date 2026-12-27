@@ -54,3 +54,27 @@ The wand works on New Home (light, spark and shove cast there). The first brew u
 
 ## Not tested
 The finale after the change, ranks 5 and up, duels, rifts, dream doors, the tower of your own, the cauldron and fields at home (only the wand), selling in the real shop (computed with the shop's own prices), potions made at the home bench, multiplayer.
+
+## Second round (27 Dec 2026): the pace of the styles, 5,000 to 7,000 at minute 30, 15,000 to 20,000 at 60
+Story, then orders; money = cash + goods.
+
+| minute | before round 1 | round 2, first try | now |
+|---|---|---|---|
+| 5 | 0 · rank 1 | 0 · 1 | 0 · 1 |
+| 10 | 4,662 · 3 | 1,472 · 2 | 1,517 · 3 |
+| 15 | 7,761 · 3 | 3,186 · 3 | 1,886 · 3 |
+| 20 | 8,121 · 3 | 7,350 · 3 | 2,121 · 3 |
+| 25 | 29,154 · 3 | 9,680 · 4 | 5,205 · 3 |
+| 30 | 29,654, then the bot stood still | 12,415 · 4 | 7,080 · 4 |
+| 40 | | 17,770 (39, stopped) · 5 | 12,687 · 5 |
+| 55 | | | 19,122 · 6 |
+**The right column is one game in three pieces** (0 to 30, 10 minutes, 15 minutes): three times the bot stood still for 10 to 35 minutes and that time is cut out. It can't mix spells on purpose, it can't draw perfectly, and it fought the soot round a little star for ever. 60 minutes in one go were not played. After it the orders of ranks 5 and 6 were cut by about 12 percent: computed about 20,000 at 60.
+
+- Money: towers 300 each, finale 1,500 + 1 starmetal; orders at ranks 1 to 4 half of `PW.fair` (`eco` in 13oq). A brew gives 20 points.
+- The board was empty 4 percent of the time in the last piece (26 percent before): under two orders it refills after 6 s.
+- New orders cat, song and trail: solved with real keys, 5, 13 and 20 s in all by bot. They came up again and again among the others.
+- Stirring: three signs drawn with the real mouse, 3 stars, the bottle lasts 144 s in place of 90. "Let it boil" skips it.
+- Magic at home: Glow three times, Rain over 5 plants, a brew, each done once at home with the real wand and mouse. Field and cauldron were put there by the test, not bought and built.
+- The Snuffer: Lila's tip after a defeat was seen on screen. Measured on his hand: thunderbolt 11.7 and he is dizzy, flame 3.8, spark 2.4, frost 1.9, shove 0.
+- He won against the Snuffer at the first try in both runs of this round that got to him.
+
