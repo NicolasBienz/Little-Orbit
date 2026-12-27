@@ -22,8 +22,5 @@
 - Speed with the new looks (up to about 23,000 triangles near, one weapon).
 
 ## FAULTS YOU KNOW OF
-- To check first, maybe a real fault: with a sword in the hand, right clicks on Mungo (the Maze's stall) never started the talk in the player's run; the same run without a sword talked at once.
-  The cause isn't found: the guard (held right click, `mousedown` in 13zx-weapons-d-guard.js line 24 and `useClick`) may take the click, or the player presses and lets go in the same moment, which nobody does by hand.
-  Check: players' copy, GOTO('maze'), sword in hand, stand at Mungo, a real right click held for about .1 s, and a quick one. Then the same at any other counter.
+- Right clicks on Mungo with a sword: found and fixed (27 Dec): turned more than 60 degrees away the guard took the click (`useHere`, 08).
 - The first weapon takes a direct player 2.5 minutes; the goal was 30.
-- Not looked at: strips of the poleaxe looks, the taser in the hand, the neon and ink whip in motion.

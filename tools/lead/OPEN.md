@@ -30,7 +30,7 @@ Done 26 Dec: restaurant upstairs, guests of the planets, phone orders; Inkwell's
 | what | branch | what is missing |
 |---|---|---|
 | Inkwell's cab: a "gently" fare to five stars | world-inkwell-cases | 4 and 2 stars at best; the rest gets 5 (tools/worlds/noir-you/cabman.js) |
-| How long the rare weapons take in the Maze | wip-guns | War Zone measured (tools/weapons/README.md). The Maze's stand-in player gets stuck with a sword (nothing drawn: tools/guns/nodraw.js was on): lever at depth 5, then 36 minutes before a hall that "doesn't start" (depth 2, 1.9 m from the spot); player's fault or the game's not known |
+| How long the rare weapons take in the Maze | wip-melee | In the Depths no star metal in 104 minutes of play by a middling stand-in with a sword (depth 4 to 6); a good player and the chests above ground not measured. Levers with a sword: the game's fault, fixed (`useHere`). Halls that didn't start: the stand-in's own fault (stood too near a door; tools/worlds/maze/person.js, last correction not proven by a long run) |
 | A second visit to the online game | weapons-blades | whether the browser may keep the files there; title in 15 s |
 
 ## 2. Faults somebody has seen
