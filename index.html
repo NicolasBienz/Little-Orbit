@@ -1998,6 +1998,8 @@ body.pavis #skHud,body.pavis #hotbar,body.pavis #hotbarName,body.pavis #fpbar{di
 @media (max-width:900px){#paVis{flex-direction:column;gap:7px;bottom:8px}#paVis button{padding:0 9px 0 5px;font-size:15px}}
 #rmPan .rmD .paB{flex:none;width:30px;height:30px}#rmPan .paB svg{width:100%;height:100%}
 @media (max-width:760px){#paPan .paBox{overflow:auto}#paPan .paC{grid-template-columns:1fr;flex:none}#paPan .paS{max-height:260px}}
+#mailBox .mlL[hidden]{display:none}
+#mailBox .mlL[hidden]+.mlR{grid-column:1/-1}
 /* the Paths tool's panel (12w8) */
 #pathPan{position:absolute;left:8px;top:62px;width:210px;box-sizing:border-box;padding:11px;border-radius:16px;background:rgba(20,16,34,.80);border:2px solid #0c0914;box-shadow:0 0 0 1px rgba(190,160,255,.45) inset,3px 5px 0 rgba(8,5,16,.55);color:#fff;z-index:6;display:none;font-size:13px;max-height:calc(100vh - 110px);overflow-y:auto;scrollbar-width:thin}
 #pathPan.on{display:block}
