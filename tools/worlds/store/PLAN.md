@@ -22,3 +22,11 @@ triangle between three avenues that is nearly empty: that is where the district 
 **Money**: rent of a good home ₵12 a minute at the start; whole district about ₵900 a minute at the end; it waits in the letter boxes at most 20 minutes' worth (visit to collect), so nothing pays while you're away for days.
 **Frame time**: nothing in the streets has its own light (they use the lamp pool), everything instanced or merged per street, people only near; six old for-sale lots with their signs go away.
 **Shared files**: `storeCheck`, `storeState`, `storeMine`, `storeSignNear` (13c), one line each for ticks and right click.
+
+## A stranger's first half hour (played by hand from an empty save)
+- Lands in the car park; mark "Foreman" 34 m, Mo Mortar talks and the District panel opens. Plot 1 for ₵150 brings a house; B, Storage (bed, lamp, table) and the first tenant is in after about 4 minutes, with confetti. Rent, ribbon, contract, plot 2: always one thing to do next. About ₵100 a minute in the first quarter of an hour.
+- Fixed: after plot 1 nothing pointed anywhere. Marks now, one at a time: "Rent" (the fullest letter box, `NCB.rentBox`), "Contracts" (the foreman), "Plot 2" once it can be paid. "Buy a lot for your store" (12q8) stood beside "Buy plot 1" and meant another place: it comes from rank 3 on. The window says "Buy this plot?" here.
+- Fixed: a finished contract kept its mark on the lot and the client stood outside unseen: the mark goes to him now ("Gus Gasket", coin). The list says "cupboards or racks 1 / 2" when one stands there (it said 2 were missing).
+- Fixed for every planet: in build mode the lamps were the 11th room of House, four pages on, though every room needs one: 5th now (12d). Marks and pins at the edge no longer lie on each other or under the goals (`hudApart`, 08).
+- Checked: reload and flying back in the middle of a contract; "The lights are out"; contract "A corner shop" from talk to pay (materials back plus ₵460); all signs round plots 1 to 3.
+- Open: nothing to eat is sold in the city (own stove, or a vending machine from the build menu). Plot 2 seen only up to the purchase; inspections only started ("Missing: beauty").

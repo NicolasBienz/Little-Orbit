@@ -649,7 +649,7 @@ function storeSignNear(){if(!storeHere()||!fp)return false;let best=null,bd=3.2;
   if(!best)return false;const[k,it]=best,L=state.lots[it.sale];if(!L){return false;}
   const mine=Object.keys(state.lots).find(k=>state.lots[k].owner==='you'&&!state.lots[k].ncb&&!state.lots[k].com);/* the district's plots and commissions don't count (13c3) */if(mine&&!ncbKey()/* the city key, 13c9 */){toast(`You already own a lot here · one each (yours is the ${state.lots[mine].w} × ${state.lots[mine].h})`);return true;}
   try{document.exitPointerLock();}catch(e){}
-  $('buyTxt').innerHTML=`A <b>${L.w} × ${L.h}</b> lot (${L.w*L.h} tiles) for <b>₵${fmt(L.price)}</b>.<br>You can own one lot on this planet, and build your store on it.`;
+  $('buyH').textContent='Buy this lot?';$('buyTxt').innerHTML=`A <b>${L.w} × ${L.h}</b> lot (${L.w*L.h} tiles) for <b>₵${fmt(L.price)}</b>.<br>You can own one lot on this planet, and build your store on it.`;
   $('buyLot').hidden=false;$('buyYes').onclick=()=>{$('buyLot').hidden=true;storeBuy(it.sale,k);try{lockPointer();}catch(e){}};$('buyNo').onclick=()=>{$('buyLot').hidden=true;try{lockPointer();}catch(e){}};$('buyYes').focus();return true;}
 function storeBuy(lid,signKey){const L=state.lots[lid];if(!L||L.owner||!ncbKey()&&Object.values(state.lots).some(q=>q.owner==='you'&&!q.ncb&&!q.com))return;
   if(!crFree()&&state.credits<L.price)return toast(`Not enough credits · this lot costs ₵${fmt(L.price)}`);
