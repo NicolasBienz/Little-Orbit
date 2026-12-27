@@ -2,8 +2,8 @@
    ACU.L = the currents {id, n name, p [[u, v, depth under the surface] ...], loop, v metres a second}: a river of fast water about 3 m thick, high over the roofs, seen as streaks and bubbles rushing by (one instanced draw, laid along the lines
    of ACU.tex: a row a current, a point every ACU.st metres). Swim into one and it takes you along (atxCurTick moves fp after he has swum); swim out sideways, up or down and it lets go. Saved: S.cur {id: 1} = ridden, then it's on the chart.
    A storm comes over every few minutes of the clock everyone shares (atxStormAt): it uses the weather of 13e4 (rain, clouds, lightning, thunder) with its own numbers, makes the light and the water darker, tosses the surface and pushes you to
-   and fro near it; a dozen metres down it's a murmur and flashes, on the city's floor it's calm. When it's over there are new shells. In the console: stormDev(1), stormDev(0), stormDev() = the real one again. */
-var ACU={L:[{id:'stair',n:'Stair Stream',v:10,p:[[11,-121,2.6],[6,-108,5],[1,-92,8],[0,-72,10],[0,-48,12],[-1,-22,11],[1,4,10],[0,30,11],[-4,48,13]]},
+   and fro near it; a dozen metres down it's a murmur and flashes, on the city's floor it's calm. When it's over there are new shells. The Stair Stream starts 17 m from Pico's net (13m9f): from 4 m it carried off everybody who came to free him. In the console: stormDev(1), stormDev(0), stormDev() = the real one again. */
+var ACU={L:[{id:'stair',n:'Stair Stream',v:10,p:[[7,-110,4.4],[1,-92,8],[0,-72,10],[0,-48,12],[-1,-22,11],[1,4,10],[0,30,11],[-4,48,13]]},
   {id:'home',n:'Homeward',v:10,p:[[-20,52,13],[-44,40,12],[-60,14,11],[-62,-18,11],[-52,-52,12],[-42,-86,10],[-32,-108,6],[-25,-122,2.6]]},
   {id:'round',n:'The Big Round',v:12,loop:1,p:Array.from({length:18},(_,i)=>{const a=i/18*Math.PI*2-Math.PI/2,k=Math.max(0,-Math.sin(a));return[Math.cos(a)*(122-6*k),Math.sin(a)*(122-15*k*k),11-5*k*k*k];})}],st:2,on:null,k:0,made:0};
 const _acA=new THREE.Vector3(),_acB=new THREE.Vector3(),_acC=new THREE.Vector3(),_acD=new THREE.Vector3(),_acM=new THREE.Vector3();
