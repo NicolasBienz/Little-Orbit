@@ -11,7 +11,7 @@ Played by bots with a person's pace: the start with real mouse and keys (tools/w
 | D no contracts, only the Great Drill | 1,540 | 4,450 | 7,920 | 10,520 | 2 (min 53) | 4 |
 | E raw ore only | 1,570 | 3,510 | 5,930 | 7,950 | 1 | 4 |
 | B five excavators at home, then C, cash at the mine only | 2,300 | 5,190 | 10,000 | 14,140 | 4 | 6 |
-| B with what the excavators brought (150 + 45 stone a minute, paid when he's home) | 4,450 | 10,300 | 18,000 | 25,000 | | |
+| B with what the excavators brought (150 + 45 stone a minute, paid when he's home; reckoned from one measured minute, not counted in the run) | 4,450 | 10,300 | 18,000 | 25,000 | | |
 | A home first: pickaxe and 90 stone in 3 min | 45 a minute | | | | | 2 (min 2) |
 
 (cash taken + goods; C went on to 90 min: 37,500, rank 6, level 8.)
@@ -19,14 +19,14 @@ Played by bots with a person's pace: the start with real mouse and keys (tools/w
 **When does he do what the profession promises?** Now in minute 2 after landing at home (unlock, fly), first ore in minute 4, first contract in 6, first repair of the Great Drill 7 to 10, furnace 8 to 15, claim 27, gold bar rank after 82.
 Before: his goals were pickaxe, skill point, lot, house, farm, meal, rocket level 3 and only then "Unlock a story world": the mine wasn't named once (read from the list of goals, not played to the end).
 **Against the goal** (100 a minute at rank 1): 130 a minute in the first 15 min, 290 in the hour with contracts (goal by his ranks about 165); raw ore 125 to 130.
-**Same thing over and over**: a round (choose contract, lift, 4 to 6 veins, lift, furnace, shop) takes 4 min at the start and 7 to 9 from rank 3 on; walking 36 %, digging 33 %, menus 13 %. Level 1's four ores (coal, iron, copper, crystals) are all he sees until Level 2: minute 52 before, 37 to 38 after. The longest gap without anything new was 13 min (rank 2 to rank 3).
+**Same thing over and over**: a round (choose contract, lift, 4 to 6 veins, lift, furnace, shop) takes 4 min at the start and 7 to 9 from rank 3 on; walking 36 %, digging 33 %, menus 13 %. Level 1's four ores (coal, iron, copper, crystals) are all he sees until Level 2: minute 52, 38 and 36.5 in three runs. The longest gap without anything new was 13 min (rank 2 to rank 3).
 **Fun**: rushes against the clock, the Great Drill's films, gem wheel. **Not**: 12 % of the hour in menus after each round; ignoring contracts leaves him at rank 1 for 52 minutes although he has 12,000 (points come only from contracts and first times; iron bars, and so the drill, wait for rank 2).
 
 ## Fixed
 - Goals: the planet of your profession comes first ("Unlock Mining facilities", then "Fly to ..."): 12q8, for all professions.
 - "Get a drill" stood above "Meet the foreman": now after the first contract.
 - XP: 26 a minute in the first hour (goal 45 to 70), 12 for somebody who only digs. A vein 14 → 28, a motherlode 40 → 80, contracts ×.5 → ×.7 (`XPW.k.mining`): 46 a minute, level 7 instead of 6 after an hour.
-- Repairs 2 and 3 of the Great Drill: 9 iron bars and 4 gears → 7 and 2: Level 2 after about 37 min instead of 52.
+- Repairs 2 and 3 of the Great Drill: 9 iron bars and 4 gears → 7 and 2. No effect shown: Level 2 came at minute 52 in run C, at 38 in C2 without this change and at 36.5 in C3 with it. The difference between 52 and 38 is the luck of the contracts.
 
 ## Proposed, shared numbers
 - Excavator: brings 30 + 9 stone a minute for the price of one step (₵500 on a miner's planet): paid back in 13 minutes, twice what every other machine brings. A miner who does nothing but buy excavators makes about 590 a minute after an hour, somebody who mines as well 840 (reckoned: 500 × 1.15^n). Count it as 2 steps (`BIZ.mexcav:2`) → 270 a minute after an hour.
