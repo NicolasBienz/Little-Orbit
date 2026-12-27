@@ -11,8 +11,13 @@ BZV.careOf=k=>BZV.care[k]??.6;
 BZV.careAdd=(k,v=.10)=>{BZV.care[k]=cl(BZV.careOf(k)+v);};
 /* several open at once: the care of one counts for three quarters in the others, and with nobody working anywhere each loses more (three idle ones brought 450 a minute together) */
 BZV.careAny=()=>{let b=0;for(const k of BZV.opened())b=Math.max(b,BZV.careOf(k));return b;};
-BZV.careK=k=>{const n=Math.min(3,BZV.opened().length);if(n<2)return.55+.45*BZV.careOf(k);const c=Math.max(BZV.careOf(k),.75*BZV.careAny());const a=n<3?.43:.38;return a+(1-a)*c;};
+BZV.careK=k=>(k==='rst'?rstK():1)*care1(k);const care1=k=>{const n=Math.min(3,BZV.opened().length);if(n<2)return.55+.45*BZV.careOf(k);const c=Math.max(BZV.careOf(k),.75*BZV.careAny());const a=n<3?.43:.38;return a+(1-a)*c;};
 /* what each may bring at most, of BZV.most1 */BZV.idleK=()=>{const n=Math.min(3,BZV.opened().length);return n<2?1:1-(n<3?.38:.4)*(1-Math.min(1,BZV.careAny()*1.6));};
+/* the restaurant goes by its guests, not by a price that is held down: what it took a minute lately (three minutes' mean, without tips) against the most it may, and fewer guests come while it is over that */
+let rR=0,rL=null;const rTot=()=>{const S=saved('rst');return S&&S.tot?(S.tot.takings||0):0;};
+BZV.rstMost=()=>BZV.top()*.95/(1+.25*(Math.max(1,BZV.opened().length)-1))*BZV.idleK();
+const rstK=()=>{const m=BZV.rstMost();return rR>m?Math.max(.1,(m/rR)**4):1;};
+const rstGo=dt=>{const n=rTot(),d=rL===null||n<rL?0:n-rL;rL=n;rR+=d/3-rR*Math.min(1,dt/180);};
 /* ================= who is open here ================= */
 const saved=k=>k==='rst'?profile.rst&&profile.rst[here()]:profile.bzn&&profile.bzn[here()]&&profile.bzn[here()][k];
 const rec=k=>k==='rst'?rslSave():bzSave(k),nm=k=>k==='rst'?'Restaurant':BZV.K[k].n;
@@ -37,7 +42,7 @@ if(!BZV.IC.greet)BZV.IC.greet='<svg viewBox="0 0 28 28" aria-hidden="true"><g fi
 /* ================= the numbers in the books ================= */
 const via=k=>{let n=0;const S=saved(k);if(S)n=S.via||0;return n;};
 function rows(k){const L=[['Your own work',Math.round(BZV.careOf(k)*100)+'%']];if(BZV.opened().length>1||via(k))L.push(['From your other businesses',fmt(via(k))]);return L;}
-BZV.tiles=k=>rows(k).map(q=>BZV.tile(...q)).join('');
+BZV.tiles=k=>[...rows(k),...(k==='rst'?[['Most a minute','₵'+fmt(Math.round(BZV.rstMost()))]]:[])].map(q=>BZV.tile(...q)).join('');
 /* ================= the ladder ================= */
 const cnt=k=>k==='rst'?RSL.L.filter(N=>N.guest&&N.on&&!N.over).length:BZV.C?BZV.C.L.filter(N=>N.V&&N.V.kind===k&&N.guest&&!N.over).length:0;
 /* how full: [taken, places] */const full=k=>{if(k==='rst'){const L=RSL.V.seats.filter(s=>!s.off);return[L.filter(s=>s.who).length,Math.min(12,L.length)];}const V=BZV.B.find(V=>V.kind===k);if(!V)return[0,8];if(k==='hotel'){const L=V.sh.filter(m=>!m.off);return[L.filter(m=>m.st===1).length,Math.min(8,Math.max(2,L.length))];}return[cnt(k),{store:5,zoo:6,park:6}[k]];};
@@ -51,7 +56,7 @@ const STEP=[['mg1','Serve your first guest',()=>[served(),1],50],['mg2','3 guest
 BZV.STEP=STEP;
 const now=()=>{const D=bzG().d;return STEP.find(s=>!D[s[0]]);};BZV.stepNow=now;
 QUESTS.push(...STEP.map(([id,t,n,cr])=>({id,at:'nhome',on:()=>!CREATIVE&&!!profile.newHome&&(!!profile.bzg?.d?.mg1||BZV.opened().length>0)&&now()?.[0]===id,done:()=>!!profile.bzg?.d?.[id],t,s:`₵${fmt(cr)}`,n:()=>{const q=n();return[Math.min(q[0],q[1]),q[1]];}})));
-let tt=0;const tick=dt=>{for(const k in BZV.care)BZV.care[k]=Math.max(0,BZV.care[k]-dt/240);for(const k of BZV.opened())if(BZV.care[k]==null)BZV.care[k]=.6;
+let tt=0;const tick=dt=>{rstGo(dt);for(const k in BZV.care)BZV.care[k]=Math.max(0,BZV.care[k]-dt/240);for(const k of BZV.opened())if(BZV.care[k]==null)BZV.care[k]=.6;
  if(GO.length&&state)for(const o of GO.splice(0)){if((o.t-=dt)>0)GO.push(o);else if(!flight)arrive(o);}
  if((tt-=dt)>0)return;tt=.5;if(CREATIVE||!BZV.opened().length)return;/* who had a business before the ladder was there: what he has long done isn't paid once more */const G=bzG();if(!G.s){G.s=1;if(served()>40)for(const s of STEP.slice(0,9)){const q=s[2]();if(q[0]>=q[1])G.d[s[0]]=1;}saveProfile();}
  const s=now();if(!s)return;const q=s[2]();if(q[0]<q[1])return;G.d[s[0]]=1;saveProfile();RSL.say({t:'Goal',n:s[1],gets:[`₵${fmt(s[3])}`],ic:PW.ic('ok'),big:s[3]>=300});RSL.net=(RSL.net||0)+s[3];PW.give({cr:s[3]},here());};
