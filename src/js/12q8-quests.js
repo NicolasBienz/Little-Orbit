@@ -12,12 +12,15 @@ const _qKit=()=>!!state&&Object.values(state.items).some(r=>!r.bp&&r.type==='sto
 const _qHouse=()=>4-_qHM().length;
 /* the quests that are done in build mode are shown there too, without "B to build" */
 const Q_BUILD=new Set(['lot','house','farm','cook','dn1','dn2']);
+/* the planet of his profession, until he has been there */const _qOwn=()=>{for(const id of psStyles())for(const w in WORLD_SKILL)if(w!=='maze'&&WORLD_SKILL[w]===id&&!been(w))return w;return'';};
 var QUESTS=[
   {id:'axe',on:()=>profile.level<1,done:()=>_qr('axe')>0||profile.level>0,t:'Make an axe',s:'1 stick, 1 small rock, 1 rope (3 leaves) · E to craft',n:()=>[Math.min(1,_qr('sticks'))+Math.min(1,_qr('pebbles'))+Math.min(1,_qr('rope')),3]},
   {id:'wood',on:()=>profile.level<1,done:()=>_qr('wood')>=10||profile.level>0,t:'Chop 10 wood',s:'Swing the axe at a tree',n:()=>[_qr('wood'),10]},
   {id:'boat',on:()=>profile.level<1,done:()=>profile.level>0,t:'Bring your rocket ashore',s:'Get inside · Repairs on its screen · 10 wood'},
   {id:'home',on:()=>profile.level>=1&&!profile.newHome,done:()=>!!profile.newHome,t:'Find a new home',s:'In the rocket: the big button on its screen'},
   {id:'fly',at:'home',on:()=>!!profile.newHome&&!homeLeft(),done:()=>homeLeft(),t:'Fly to your new home',s:'In the rocket: the big button, then right click the chair to sit down'},
+  /* the planet his profession is about comes first (27 Dec: it stood behind the house, the farm and rocket level 3, half an hour away, and the only unlock could go to another world) */
+  {id:'own',at:'nhome',on:()=>!CREATIVE&&!!profile.newHome&&!!_qOwn(),done:()=>!_qOwn(),get t(){const w=_qOwn();return w?(storyOpen(w)?'Fly to ':'Unlock ')+worldName(w):'Fly to your profession\'s planet';},get s(){const w=_qOwn();return w&&!storyOpen(w)?storyLeft()>0?'In the rocket: right click the screen, then Details':'Your next rocket level opens it':'In the rocket: click it on the screen';}},
   /* the first house, on New Home */
   {id:'pick',at:'nhome',on:()=>!!profile.newHome&&profile.level<3,done:()=>_qr('pickaxe')>0||_qr('stone')>0||_qLot()>0,t:'Make a pickaxe',s:'1 stick, 2 small rocks, 1 rope · E to craft',n:()=>[Math.min(1,_qr('sticks'))+Math.min(2,_qr('pebbles'))+Math.min(1,_qr('rope')),4]},
   {id:'eat',at:'nhome',on:()=>!!profile.newHome&&!profile.qAte&&_qr('food')>0&&(profile.needs?.food??100)<60,done:()=>!!profile.qAte||(profile.needs?.food??100)>=60,t:'Eat something',s:'I for your bag · right click the food',end:()=>{profile.qAte=1;}},
