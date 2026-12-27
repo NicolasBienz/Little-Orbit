@@ -51,7 +51,7 @@ function glmGround(){if(GLM_GM)return GLM_GM;const src=planetMat.fragmentShader,
   /* clearings: short grass, trampled in the middle */
   {float k=T.b*(1.-T.a);vec3 g=mix(vec3(.120,.190,.090),vec3(.200,.270,.110),f1)*(.72+.56*fi*nm+.28*(1.-nm));g=mix(g,vec3(.215,.165,.120)*(.75+.5*fi),smoothstep(.40,.66,md*.5+f1*.5));c=mix(c,g,k*.8);}
   /* the pond: black, with a ring of mud */
-  if(T.a>.002){float w=smoothstep(.45,.62,T.a+.08*(f1-.5));c=mix(c,vec3(.045,.034,.034)*(.7+.6*fi),smoothstep(.05,.4,T.a));c=mix(c,vec3(.010,.022,.028),w);gl=mix(gl,1.4,w);bp*=1.-w;tn=normalize(mix(tn,n,w));}
+  if(T.a>.002){float w=smoothstep(.45,.62,T.a+.08*(f1-.5));c=mix(c,vec3(.045,.034,.034)*(.7+.6*fi),smoothstep(.05,.4,T.a));c=mix(c,vec3(.010,.022,.028),w);gl=mix(gl,.42,w);bp*=1.-w;tn=normalize(mix(tn,n,w));}
   {float k=nm*bp;tn=normalize(tn-(t1*(P3(q+t1*.05,1.9,3.).r-P3(q-t1*.05,1.9,3.).r)+t2*(P3(q+t2*.05,1.9,3.).r-P3(q-t2*.05,1.9,3.).r))*k*6.);tn=normalize(tn-(t1*(P3(q+t1*.02,6.,3.).r-P3(q-t1*.02,6.,3.).r)+t2*(P3(q+t2*.02,6.,3.).r-P3(q-t2*.02,6.,3.).r))*nr*bp*3.);}
   float sh=planetShadow(vW,n),d=max(dot(tn,L),0.)*sh;vec3 l=uFoA*(.62+.38*dot(tn,n))+uFoS*d;
   if(uLmN>0)c+=c/max(l,vec3(.05))*lampL(vW,tn)*.62;c*=l;
@@ -71,7 +71,7 @@ function glmTick(dt){const on=!!(state&&state.glmV);if(on!==GLM.on||on&&GLM.st!=
   if(!GLM.done)return;glmCull();for(const f of GLM_TK)glmSafe(f,dt,t);}
 function glmWork(ms){if(GLM.done)return;const J=GLM.job||(GLM.job=(function*(){yield*glmField().fill();glmField().texture();yield;mineN3();yield;bkAtlas();yield;for(const f of GLM_LD)yield*f();})());const t=performance.now();while(ms==null||performance.now()-t<ms)if(J.next().done){GLM.done=true;if(ms!=null)gpuAsk(glmG());break;}}
 /* the fog ends the view: nothing further than C.far metres is drawn */
-function glmCull(){const c=camera.position,k=SET.gfx==='low'?.7:1,hi=c.length()>GLM_R+70;for(const C of GLM.CH){const d=c.distanceTo(C.c)-C.r,vis=d<(C.far||72)&&!hi,near=vis&&d<(C.nr||30)*k;if(C.ma)C.ma.visible=near||vis&&!C.ml;if(C.ml)C.ml.visible=vis&&!near;if(C.mi)C.mi.visible=vis&&d<(C.ni||14)*k;if(C.mg)C.mg.visible=near;if(C.ms)C.ms.visible=vis&&d<50;}
+function glmCull(){const c=camera.position,k=SET.gfx==='low'?.7:1,hi=c.length()>GLM_R+70;for(const C of GLM.CH){const d=c.distanceTo(C.c)-C.r,vis=d<(C.far||80)&&!hi,near=vis&&d<(C.nr||30)*k;if(C.ma)C.ma.visible=near||vis&&!C.ml;if(C.ml)C.ml.visible=vis&&!near;if(C.mi)C.mi.visible=vis&&d<(C.ni||14)*k;if(C.mg)C.mg.visible=near;if(C.ms)C.ms.visible=vis&&d<50;}
   for(const m of GLM.prop)m.visible=!m.userData.hid&&m.position.distanceTo(c)<(m.userData.far||46);}
 function glmHere(p){const N=GLM.near;if(N.p.distanceToSquared(p)>9||N.n!==GLM.ST.length){N.p.copy(p);N.n=GLM.ST.length;N.L=atlNear(p,14,GLM.ST);}return N.L;}
 {const g0=groundH;groundH=function(d){if(!GLM.on||!state.glmV)return g0(d);return g0(d)+glmH(d);};}
@@ -82,13 +82,13 @@ function glmLamps(cp,list){for(const f of GLM_LP)f(cp,list);for(const C of GLM.C
 /* ================= the light ================= the leaves let little through: a green dusk by day, blue dark at night. After lightTick; Little keeps his own least light (HERO) */
 const _glD=new THREE.Color(),_glE=new THREE.Color(),glmMix=(o,a,b,k)=>o.setRGB(a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k);
 function glmLook(dt){if(!GLM.on||flight&&!LND.on||!state||!state.glmV)return;const alt=Math.max(0,camera.position.length()-GLM_R),in_=1-mSS(26,70,alt),k=GLM.dusk=LIT.dayK,F=farBlur.uniforms,U=planetMat.uniforms;
-  if(U.uFoA){glmMix(U.uFoA.value,[.20,.27,.42],[.50,.60,.58],k);glmMix(U.uFoS.value,[0,0,0],[.62,.60,.44],k);}
-  sun.intensity*=.42;glmMix(LIT.hemi.color,[.30,.42,.72],[.62,.80,.72],k);LIT.hemi.groundColor.setRGB(.09,.10,.12);LIT.hemi.intensity=.62+.55*k;amb.intensity*=.55;rim.intensity*=.4;
+  if(U.uFoA){glmMix(U.uFoA.value,[.13,.18,.30],[.30,.38,.38],k);glmMix(U.uFoS.value,[0,0,0],[.52,.48,.32],k);}
+  sun.intensity*=.42;glmMix(LIT.hemi.color,[.30,.42,.72],[.62,.80,.72],k);LIT.hemi.groundColor.setRGB(.09,.10,.12);LIT.hemi.intensity=.42+.36*k;amb.intensity*=.55;rim.intensity*=.4;
   LIT.exp+=(1.12-LIT.exp)*Math.min(1,dt*2);renderer.toneMappingExposure=LIT.exp*Math.max(.5,Math.min(1.6,(SET.bri||100)/100));HERO.value=.62/Math.max(.35,LIT.exp);
-  /* fog: the same pass as Atlantis' water */const th=.026*in_*GLM.fog;_glA.copy(camera.position).normalize();if(in_>.01){const up=_glB.copy(_glA).transformDirection(camera.matrixWorldInverse),L=_glC.copy(sunDir).transformDirection(camera.matrixWorldInverse);
-    glmMix(F.uUwC.value,[.020,.034,.062],[.100,.150,.150],k);glmMix(F.uUwT.value,[.012,.020,.050],[.170,.225,.200],k);glmMix(F.uUwB.value,[.012,.022,.034],[.055,.085,.080],k);
-    F.uUw.value.set(up.x,up.y,up.z,th);F.uSbV.value.w=0;F.uUwL.value.set(L.x,L.y,L.z,k*.55*Math.max(0,Math.min(1,_glA.dot(sunDir)*2+.2)));F.uUwS.value=GLM.t*.4%600;scene.background.copy(F.uUwC.value);starMat.opacity=0;}else F.uUw.value.w=0;
-  F.uShaftK.value=0;}
+  /* fog: the same pass as Atlantis' water */const th=.0195*in_*GLM.fog;_glA.copy(camera.position).normalize();if(in_>.01){const up=_glB.copy(_glA).transformDirection(camera.matrixWorldInverse),L=_glC.copy(sunDir).transformDirection(camera.matrixWorldInverse);
+    glmMix(F.uUwC.value,[.012,.020,.040],[.042,.072,.074],k);glmMix(F.uUwT.value,[.008,.013,.034],[.082,.118,.106],k);glmMix(F.uUwB.value,[.008,.014,.024],[.026,.044,.042],k);
+    F.uUw.value.set(up.x,up.y,up.z,th);F.uSbV.value.w=0;F.uUwL.value.set(L.x,L.y,L.z,k*.62*Math.max(0,Math.min(1,_glA.dot(sunDir)*2+.2)));F.uUwS.value=GLM.t*.4%600;scene.background.copy(F.uUwC.value);starMat.opacity=0;}else F.uUw.value.w=0;
+  F.uShaftK.value=0;clouds.visible=alt>70;}
 {const l0=lightTick;lightTick=function(dt){l0(dt);safe(glmLook,dt);};const a0=atlLook;atlLook=function(){if(GLM.on&&!ATL.on&&!(flight&&!LND.on))return;return a0();};}
 /* ================= what a right click does ================= near(point, reach, {t title, s what it does, go()}, weight) */
 function glmReach(){if(!fp||!GLM.on||!GLM.done||flight||fp.inRocket||fp.hs||dlg||CIN.on||GLM.busy)return null;if(GLM.sit&&fp.sit)return GLM.sit.o||{t:'Seat',s:'Get up',go:glmStand};if(fp.sit)return null;const me=_glB.copy(fp.p).multiplyScalar(R+(fp.y||0)).clone();let b=null,bd=1e9;const near=(p,r,o,w=1)=>{const d=p.distanceTo(me);if(d<r&&d*w<bd){bd=d*w;b=o;}};for(const f of GLM_USE)glmSafe(f,near,me);return b;}
