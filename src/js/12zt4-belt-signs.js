@@ -15,7 +15,7 @@ function facSignMat(k,t){const id=k+(t||'');let M=FSG.m.get(id);if(M)return M;co
   const s=FSG_P[k]?`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${FSG_P[k]}</svg>`:ICON[t]||'',im=new Image();im.onload=()=>{x.drawImage(im,28,k==='full'?16:26,104,104);
     if(k==='full'){x.lineWidth=20;x.lineCap='round';x.beginPath();x.moveTo(36,126);x.lineTo(124,126);x.stroke();x.lineWidth=8;x.strokeStyle='#ffe9c0';x.stroke();}
     if(k==='wrong'){x.lineCap='round';for(const[w,c]of[[22,'#14112b'],[11,'#fff3d6']]){x.lineWidth=w;x.strokeStyle=c;x.beginPath();x.moveTo(34,122);x.lineTo(126,34);x.stroke();}}tx.needsUpdate=true;};
-  const pic=/^<img[^>]*src="([^"]+)/.exec(s);if(pic)im.src=pic[1];else if(s)im.src='data:image/svg+xml,'+encodeURIComponent((/xmlns=/.test(s)?s:s.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"')).replace('<svg','<svg width="104" height="104"'));
+  const pic=/^<img[^>]*src="([^"]+)/.exec(s);if(pic)icDraw(im,pic[1]);else if(s)im.src='data:image/svg+xml,'+encodeURIComponent((/xmlns=/.test(s)?s:s.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"')).replace('<svg','<svg width="104" height="104"'));
   M=new THREE.SpriteMaterial({map:tx,transparent:true,depthWrite:false,toneMapped:false,fog:false});FSG.m.set(id,M);return M;}
 var _fsA=new V3(),_fsC=new V3();
 function facSigns(dt){const on=FAC.nodes.size&&!intro&&!flight;if(!on){if(FSG.g)FSG.g.visible=false;return;}

@@ -99,7 +99,7 @@ function beltModel(e){let m;
     const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
     const hx=(e.css||'').match(/#[0-9a-f]{6}/gi)||[];x.fillStyle=hx[hx.length-1]||'#555';x.fillRect(0,0,128,128);if(hx[0]){x.fillStyle=hx[0];x.fillRect(0,23,128,8);x.fillRect(0,100,128,8);}
     if(e.glyph&&!e.icon){x.fillStyle='#1b1830';x.fillRect(0,0,128,128);x.fillStyle='#7ff6ff';x.font='bold 84px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(e.glyph,64,70);}
-    if(e.icon){const im=new Image();im.onload=()=>{x.drawImage(im,0,0,128,128);tex.needsUpdate=true;};im.src=e.icon;}
+    if(e.icon){const im=new Image();im.onload=()=>{x.drawImage(im,0,0,128,128);tex.needsUpdate=true;};icDraw(im,e.icon);}
     const fr=new THREE.MeshStandardMaterial({color:0x2a2734,roughness:.4,metalness:.7}),face=new THREE.MeshStandardMaterial({map:tex,roughness:.7});
     const p=new THREE.Mesh(new THREE.BoxGeometry(.9,.9,.06),[fr,fr,fr,fr,face,fr]);p.position.y=.62;p.rotation.x=-.12;m.add(p);
     const leg=new THREE.Mesh(new THREE.BoxGeometry(.08,.2,.08),fr);leg.position.y=.1;m.add(leg);m.userData.panel=1;}
