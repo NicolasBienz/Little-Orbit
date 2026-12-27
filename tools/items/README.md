@@ -27,3 +27,4 @@ SwiftShader (no graphics card) runs out of memory after a lot of pictures: `r.sh
 `r.sh hand '[["key","b"],["press","[data-cat=house]"],["belt",16],["drag",400,300,600,380],["step",5]]'` sends real mouse and key events with frames between them
 (`hand()` in serve.py lists them all). `press` clicks a page element and says if something covers it; `step` runs the game, `belt` only the build menu (quick).
 Panel at 1024x600, 1280x720 and 1920x1080: `panel-sizes.jpg`.
+- `stone_hand.py aim|plain [secs] [tp]`: stone a minute with real mouse and keys, aiming at the cracks or not (UP_PORT; before it vclock.js, go.js, lot.js, tools/bolon/play/pl.js; page 1280 x 720).

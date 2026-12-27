@@ -2,7 +2,7 @@
    What it looks like is 13zx-tools. Model axes: haft +Y, point +X.
    Mining: swing it down at a boulder; sparks and grit fly, cracks spread from the bite, and the third blow splits it apart (5 stone).
    The seam: after two blows a long crack opens somewhere else on the side you see (PICK_SEAM). The crosshair on it (both views, within .2 m) = a big piece comes off and the boulder holds: the next seam opens in another place; the third one splits it. 4 + 4 + 7 = 15 stone for five blows.
-   Any blow beside it splits the boulder as ever, for the 5 stone it always gave. Only boulders on the ground outside (the mining planet and the drill have their own). Test: tools/items/stone.py */
+   Any blow beside it splits the boulder as ever, for the 5 stone it always gave. Only boulders on the ground outside (the mining planet and the drill have their own). Test: tools/items/stone_hand.py */
 var PICK={tpl:null,vm:null,tp:null,mine:null,cracks:new Map(),seams:new Set(),fx:[]};
 /* ---------- poses (see 12c): over the right shoulder, then diagonally down to the left, point first ---------- */
 const PICK_VM={idle:vk([.14,-.2,-.4],[.55,.75,-.38],[-.75,.5,-.3]),   // held across the body: handle from the bottom middle up to the top right
