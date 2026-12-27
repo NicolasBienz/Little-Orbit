@@ -81,4 +81,4 @@ Story, then orders; money = cash + goods.
 
 ## Variety (27 Dec, later)
 - Orders (13oq3): the first of a kind is plain, after that a twist or plain, never the same twice: on legs, floating, one at a time, big ones, they blink. The same pay; job.js `JOBTW(rank,types)` reckons 7 to 23 s each against 7 to 35 plain.
-- The Snuffer (13od), bot with real keys (magic/snuffer.js), one fight each: a shot every .9 s: 153 s, before 190 s. A shot every 2.2 s and always hit: he falls at 125 to 166 s without having won, before at 205 and 219 s; see notes/planets.md.
+- The Snuffer (13od), bot with real keys (magic/snuffer.js), one fight each: a shot every .9 s: 153 s, before 190 s. A shot every 2.2 s and always hit: he falls at 125 to 166 s without having won, before at 205 and 219 s; see notes/planets.md. The same slow bot kept alive so that the fight is played to the end: before 318 s, now 144 s.

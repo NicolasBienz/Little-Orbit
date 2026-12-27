@@ -38,5 +38,5 @@ window.arWave=(A,n,lv)=>{if(A.w<2)return null;let L=AWV.filter(q=>q.id!==A.la&&(
    const Q=wzSquad({at:wzIn(P,x,z),roles:R0,lv,mode:'patrol',r:12,h:P.d.clone().sub(wzIn(P,x,z)),reg:P.i,see:1.6});Q.wave=1;if(q.one&&!i){const E=Q.m[0],k=Math.max(1.5,(hp*n-4)/15);E.hp=E.maxHp=E.maxHp*k;E.m.scale.multiplyScalar(1.3);E.api.r=(E.api.r||.6)*1.3;}wzAlert2(Q);}
   A.nm=q.n;return q;};
 const wzAlert2=Q=>wzAlert(Q,Q.m[0],true);
-PW.def('sparta',{board:{again:3,tpl:[{id:'aw',w:1,r:4,on:()=>!PW.active('sparta').some(c=>c.key==='arw'),make:(r,k)=>{const n=4+Math.floor(r()*3),f=PW.fair('sparta',5);return{t:`Win ${n} waves in the arena`,ic:wzIc('champ'),key:'arw',n,pay:{cr:Math.round(f.cr*.45/10)*10,pts:Math.round(f.pts*.45)}};}}]}});
+PW.def('sparta',{board:{again:3}});/* no contract for waves of the arena: it would come on top of what the arena pays */
 }
