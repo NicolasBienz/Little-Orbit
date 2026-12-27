@@ -47,7 +47,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - Looks for melee weapons: 13zx-weapons-l0 to l* (`WPL.add(id,look,name,{map,more})`), earned, never bought. Whoever is hit by a gun gives with the blow: 13zx-guns-flinch; rounds from the beaten: 13zx-guns-rounds.
 - 13h9g: the first two trips into the Maze are kinder (`mzKind()`), a bat stands by the hatch.
 
-- Night raid (13f9h-war-raid, header = manual): ranks 5 and 6, between the ring and the Coop: three dark places call, the first one he reaches is his (`WF.raid`, kinds `RK` fire, thief, horn, prizes `PRZ`). Runs as `WF.m` but ends in its own `finish()`, never in 13f4's win(). `wzRaidDev('fire')` starts one.
+- Night raid (13f9h-war-raid, header = manual): ranks 5 and 6, between the ring and the Coop: three dark places call (by day when the front lies in daylight for long, `wzRaidN()` = its name), the first one he reaches is his (`WF.raid`, kinds `RK` fire, thief, horn, prizes `PRZ`). Runs as `WF.m` but ends in its own `finish()`, never in 13f4's win(). `wzRaidDev('fire')` starts one.
 - War Zone money: `WZ_ECO` (13f8) by rank goes through `PW.fair` (`eco` in PW.def) and `wzEco()` for what doesn't come from there (soldiers, places, arena, ranges). Points are never touched by it. "Soak n soldiers" always has a condition (`KOW`, counted in `koWays`).
 - First pistol as a goal (13zy-class-4first): `FIRSTW()`; a quest with `keep:1` stays beside a planet's own goal (questOpen, 12zw).
 
