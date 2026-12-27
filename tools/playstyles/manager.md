@@ -1,5 +1,24 @@
 # Manager, from an empty save (27 Dec 2026)
 
+## Round two: the first quarter of an hour
+A bus with five passengers lands beside him (13n5fd3), stone comes faster from the cracks (12f), the first business is a lunch counter of 4 x 4 squares with two seats (₵1,360) whose crate is ordered at the till. Money taken in, what was spent not taken off; minute 0 = landed with ₵4,000. `MGO('rest')`, `MGO('hotel')`; `{old:1}` = the way of before.
+
+| min | Restaurant before | now | Hotel before | now |
+|---|---|---|---|---|
+| 5 | 0 | 560 | 0 | 560 |
+| 10 | 0 | 1,327 | 0 | 840 |
+| 15 | 0 | 1,482 | 0 | 840 |
+| 20 | 336 | 2,031 | 732 | 2,054 |
+| 30 | 4,229 | 5,299 | 3,958 | 5,643 |
+| 45 | 9,426 | 12,821 | 11,010 | 12,264 |
+| 60 | 16,007 | 21,047 | 16,404 | 17,983 |
+
+First money: minute 2. First own guest served: 7.3 (before 17 restaurant, 12 to 17 the others). The restaurant now has a limit too (`BZV.rstMost`, a tile in its books): without it the earlier start gave 23,400 to 26,800 after an hour. About ₵2,000 to 3,000 of its 21,047 went back into ingredients.
+The minutes for gathering, building and the bus are set (95 + 85 + 20 s gathering at 95 stone a minute, 35 s a bus, 75 s building), the restaurant itself is played tick by tick. The bus: about 280 a visit, measured; nobody played the whole quarter of an hour by hand.
+Three staffed businesses, idle owner: 210 a minute in the first five minutes, 264 in the next eight (was 450); two: 172 and 218; the same three with him at work in the hotel: 678.
+Ladder from the second business to the end by script (tools/biz/goals.js): 15 of 15. The tenth guest who goes on (mg8) took 24 minutes with a store and a hotel; a hotel now sends twice as many into the store (not timed again).
+Still repetitive: the three buses are alike but for people and goods · from minute 11 to 17 he breaks stone and builds the bigger place · a lunch counter has one table to look after.
+
 ## After the ladder, the group of the day and the new balance
 Bot `manager.js` (MGO('rest'|'hotel'|'store'|'zoo'|'park'), MTO(minute), MTAB()), a person's time with gathering, building, flights and films in it, all businesses from the same start (minute 0 = landed with ₵4,000). Money taken in from customers and goals, what was spent not taken off. One run each; two runs of the same differ by up to 25 % (restaurant 16,000 to 18,000, park 20,100 to 21,400).
 

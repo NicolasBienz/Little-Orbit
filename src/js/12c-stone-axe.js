@@ -199,11 +199,13 @@ function toolSwing(kind,want){const ax=kind==='axe',on=ax?AXE.chop:PICK.mine;if(
     const reach=tp?(ax?.82:.85):(ax?1.0:1.05);
     if(H.dist>reach){const up=fp.p.clone().normalize(),dir=H.p.clone().sub(playerFeet());dir.addScaledVector(up,-dir.dot(up)).normalize();
       C.from=up;C.to=up.clone().applyAxisAngle(new V3().crossVectors(up,dir).normalize(),(H.dist-reach)/R).normalize();}}
+  if(!ax&&x&&!x.mn){const N=PICK.cracks.get(x.T.k);if(seamAt(x.T.o,N))C.sm=N.seam;/* aimed at it when the swing began: the step he takes meanwhile doesn't spoil it */}
   if(ax)AXE.chop=C;else PICK.mine=C;tone(ax?300:260,ax?520:480,.2,'sine',.02,.04);return true;}
 /* the tree (axe) or boulder (pickaxe) you're looking at, if it's close enough to hit. One right in front of you counts too: in
    third person the crosshair looks past his shoulder, and in first person it can pass just over a low boulder */
 function toolTarget(kind){const type=kind==='axe'?'pine':'boulder',reach=kind==='axe'?AXE_REACH:PICK_REACH;
   const on=(rec,def)=>{const T=treeObjOf(rec);if(!T?.o)return null;const H=kind==='axe'?trunkHit(T.o):rockHit(T.o);return H.dist<=reach?{rec,def,T,H}:null;};
+  /* the crosshair on an open seam means that boulder, however far to its side it is */if(kind!=='axe'&&PICK.seams.size)for(const[k,N]of PICK.cracks){const rec=N.seam&&state.items[k],o=rec&&objs.items.get(k);if(o&&seamAt(o,N)){const q=on(rec,ITEM_BY.boulder);if(q)return q;}}
   aimCenter();const r=ripeAt(4.5);if(r&&r.rec.type===type){const q=on(r.rec,r.def);if(q)return q;}
   let best=null;const cone=fp.tp?.76:.93,feet=playerFeet(),up=feet.clone().normalize(),fw=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize();
   for(const rec of Object.values(state.items)){if(rec.type!==type||rec.bp||!rec.p)continue;const def=ITEM_BY[type],d=new V3(...rec.p).normalize();if(d.dot(up)<Math.cos(4/R)||growP(rec,def.grow)<1)continue;
