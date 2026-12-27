@@ -1,6 +1,6 @@
 /* ---------- in and out of the rocket's window ----------
-   fp.dive (07: enterRocket, startClimbOut) is played here a frame at a time. He walks up and pulls the window open, hops back, takes a run and
-   dives: his middle flies a real arc, his body turning to follow it; he gets stuck at the hips (kicks, gives up, two big shoves with both legs)
+   fp.dive (07: enterRocket, startClimbOut) is played here a frame at a time. He walks up, pulls the window open, ducks and dives at once (no
+   steps back, 27 Dec: the whole way in takes under 3 s): his middle flies a real arc, his body turning to follow it; he gets stuck at the hips for less than a second (kicks, one big shove with both legs)
    and plops in. Coming out: his head pops through and looks about, the shoulders squeeze out, he braces both hands on the hull and
    heaves, then shoots out, tumbles over once and lands. The squash that keeps him inside the hull is in 12k (SQZ).
    st.dv poses Little on top of everything else (littleHeld is the last thing before his arms are drawn): kick/flut/spread legs, pi/ab/el arms swung,
@@ -48,34 +48,33 @@ function diveUpdate(dt){const D=fp.dive;dvWin(D);if(D.out)return climbOutUpdate(
   if(!D.init){dvInit(D,T);
     /* where he stands to open it (a little to the knob's side, clear of the swinging pane), and how far back he goes for his run */
     const at=(n,s,free)=>{const p=D.W.clone().addScaledVector(D.N,n).addScaledVector(D.side,s),d=p.clone().normalize();if(waterDist(d)<.2)return null;const g=dvGround(p);try{if(free&&fpBlocked(d,g.length()-R)>.05)return null;}catch(e){}return g;};
-    D.Sw=at(.78,-.16)||dvGround(D.S);D.Sr=at(2.25,0,1)||at(1.9,0,1)||at(1.6,0,1)||at(1.35,0)||D.Sw.clone();D.St=at(1.25,0)||D.Sw.clone();D.upW=D.Sw.clone().normalize();D.walk=Math.min(1.4,Math.max(.25,D.S.distanceTo(D.Sw)/2.4));}
-  const flat=v=>v.clone().addScaledVector(D.upW,-v.dot(D.upW)).normalize(),fw=flat(D.W.clone().sub(D.Sr.distanceTo(D.W)>.1?D.Sr:D.S)),qS=dvQ(D.upW,fw),qD=dvQ(D.N.clone().negate(),D.U.clone().negate()),
-    A=D.walk,B=A+.85,C=B+.42,E=C+.42,F=E+.40,G=F+.15,H=G+2.62,I=H+.26,J=I+.34;
+    D.Sw=at(.78,-.16)||dvGround(D.S);D.St=at(1.05,-.04)||D.Sw.clone();D.upW=D.Sw.clone().normalize();D.walk=Math.min(.55,Math.max(.12,D.S.distanceTo(D.Sw)/5));}
+  const flat=v=>v.clone().addScaledVector(D.upW,-v.dot(D.upW)).normalize(),fw=flat(D.W.clone().sub(D.St)),qS=dvQ(D.upW,fw),qD=dvQ(D.N.clone().negate(),D.U.clone().negate()),
+    A=D.walk,B=A+.34,E=B+.17,F=E+.32,G=F+.12,H=G+.86,I=H+.22,J=I+.18;
   let st={speed:0,air:false,vy:0,swim:false},dv={},sq=0,wave=[0,0,0],bulge=0,rock=0,fill=0,over=0,puffy=0;
-  if(t<A){/* walks up to the window */const k=t/A,e=dvE(k),toS=D.Sw.clone().sub(D.S),f0=toS.lengthSq()>1e-4?flat(toS):fw,f1=flat(D.W.clone().sub(D.Sw));dvPut(dvQ(D.upW,f0.lerp(f1,e*e)),0,D.S.clone().lerp(D.Sw,e));st.speed=A>.3?1.6*Math.sin(Math.PI*k):0;dv=null;}
-  else if(t<B){/* takes the knob and swings the window open, leaning back with it */const k=(t-A)/.85,w=dvS(0,.25,k)*(1-dvS(.62,.85,k)),ln=dvS(.28,.5,k)*(1-dvS(.65,.95,k));if(k>.3)once('open',()=>hingeTo(D.mdl,WIN_OPEN));
+  if(t<A){/* walks up to the window */const k=t/A,e=dvE(k),toS=D.Sw.clone().sub(D.S),f0=toS.lengthSq()>1e-4?flat(toS):fw,f1=flat(D.W.clone().sub(D.Sw));dvPut(dvQ(D.upW,f0.lerp(f1,e*e)),0,D.S.clone().lerp(D.Sw,e));st.run=A>.3?1:0;st.speed=A>.16?4*Math.sin(Math.PI*k):0;dv=null;}
+  else if(t<B){/* takes the knob and swings the window open, leaning back with it */const k=(t-A)/.34,w=dvS(0,.25,k)*(1-dvS(.62,.85,k)),ln=dvS(.28,.5,k)*(1-dvS(.65,.95,k));if(k>.3)once('open',()=>hingeTo(D.mdl,WIN_OPEN));
     dvPut(dvQ(D.upW,flat(D.W.clone().sub(D.Sw))),0,D.Sw);dv={hands:[{w,p:knobWorld(D.mdl),pole:new V3(1,-.5,-.2),palm:new V3(0,-.2,1)},null],ub:[-.28*ln+.18*dvS(.7,.95,k)*(1-dvS(.95,1,k)),.35*w,.10*ln],pit:.35*w,yaw:-.3*w,sy:1-.05*ln};}
-  else if(t<C){/* two quick hops back, eyes on the hole */const k=(t-B)/.42,h=Math.abs(Math.sin(k*Math.PI*2));dvPut(dvX(qS,.10),0,D.Sw.clone().lerp(D.Sr,dvE(k)).addScaledVector(D.upW,.13*h));dv={kick:.35*h,flut:.3*Math.sin(k*12.6),pi:.5+.3*h,pid:.25*Math.sin(k*12.6),el:1.2,ab:.2,ub:[.15,0,0],pit:.15,sy:.94+.10*h};once('back',()=>PSND.squelch(0,1.5));}
-  else if(t<E){/* the run-up: two bounding steps, arms winding back, then down for the spring */const k=(t-C)/.42,cr=dvS(.66,1,k);dvPut(dvX(qS,.16+.30*cr),0,D.Sr.clone().lerp(D.St,Math.pow(k,1.25)));st.speed=5*(1-cr);st.run=1;
-    dv=k>.55?{pi:-1.25*dvS(.55,.95,k),el:.35,ab:.25*cr,kick:.55*cr,ub:[.42*cr,0,0],pit:-.4*cr+.0,sy:1-.26*cr}:null;if(cr>.4)once('coil',()=>PSND.stretch(0));}
-  else if(t<F){/* the dive: his middle flies an arc over to the window, arms thrown forward, body turning head first behind them, and he stretches */const k=(t-E)/.40,c0=D.St.clone().addScaledVector(D.upW,.40*S),mc=dvMid(.8),c1=D.W.clone().addScaledVector(D.N,.36*S).addScaledVector(D.U,mc[1]*S).addScaledVector(D.side,-mc[0]*S),e=dvE(Math.min(1,k*1.12));/* the arc ends with his head dead centre in front of the hole */
+  else if(t<E){/* down for the spring, arms winding back, sliding clear of the pane as he ducks */const k=(t-B)/.17,e=dvE(k);dvPut(dvX(dvQ(D.upW,flat(D.W.clone().sub(D.Sw))).slerp(qS,e),.46*e),0,D.Sw.clone().lerp(D.St,e));
+    dv={pi:-1.25*e,el:.35,ab:.25*e,kick:.55*e,ub:[.42*e,0,0],pit:-.4*e,sy:1-.26*e};once('coil',()=>PSND.stretch(0));}
+  else if(t<F){/* the dive: his middle flies an arc over to the window, arms thrown forward, body turning head first behind them, and he stretches */const k=(t-E)/.32,c0=D.St.clone().addScaledVector(D.upW,.40*S),mc=dvMid(.8),c1=D.W.clone().addScaledVector(D.N,.36*S).addScaledVector(D.U,mc[1]*S).addScaledVector(D.side,-mc[0]*S),e=dvE(Math.min(1,k*1.12));/* the arc ends with his head dead centre in front of the hole */
     const P=c0.lerp(c1,k).addScaledVector(D.upW,4*.20*k*(1-k)*(1+.4*(1-k)));dvPut(dvX(qS,.46).slerp(qD,e),.5,P);const thr=dvS(0,.35,k);
     dv={hands:[0,1].map(i=>({w:thr,m:new V3(i?.15:-.20,.98,.07),pole:new V3(1,0,.1),palm:new V3(-.5,0,.8)})),pi:-1.25*(1-thr),el:.3,kick:.55*(1-dvS(0,.2,k))-.45*Math.sin(Math.PI*Math.min(1,k*1.1)),flut:.18*Math.sin(k*9),ub:[.35*(1-thr)-.22*Math.sin(Math.PI*k),0,0],pit:1.2*thr,sy:.78+.42*dvS(0,.3,k)-.12*dvS(.7,1,k),an:.5};
     st.air=false;sq=dvS(.55,.9,k);once('whee',()=>{PSND.whoosh(0,true);dvPuff(D.St);});}
   else if(t<I){/* inside from here on: in goes the head, and his bottom jams in the ring like a cork. d: how deep his head is, in body heights.
-      The beats of being stuck: jolt (im) - legs kicking away (fl) - they give up and droop (dr) - a big shove (w1 wind up, p1) - a bigger one (w2, p2) - a long strain, swelling and trembling (tr) - pop */
+      The beats of being stuck: jolt (im) - legs kicking away (fl) - a big shove (w1 wind up, p1) - a strain, swelling and trembling (tr) - pop */
     const u=t-G,JM=-.425;let d;fill=dvS(F+.03,G+.02,t);D.rl=0;
-    if(t<G){d=JM*dvBack((t-F)/.15);dv={kick:-.5,flut:0,sy:1.1-.22*((t-F)/.15),an:.3};over=.6*dvS(F+.06,G,t);once('slap',()=>{PSND.squelch(0,.9);});}
+    if(t<G){d=JM*dvBack((t-F)/.12);dv={kick:-.5,flut:0,sy:1.1-.22*((t-F)/.12),an:.3};over=.6*dvS(F+.06,G,t);once('slap',()=>{PSND.squelch(0,.9);});}
     else{once('thunk',()=>{PSND.thunk(0);PSND.squelch(.03,.7);dvPuff(D.W.clone().addScaledVector(D.N,.2),4);});
-      if(t<H){const im=Math.exp(-u*5.5)*Math.cos(u*24),fl=dvS(.12,.24,u)*(1-dvS(.86,.98,u)),dr=dvS(.92,1.08,u)*(1-dvS(1.30,1.38,u)),w1=dvS(1.34,1.50,u)*(1-dvS(1.52,1.59,u)),p1=dvS(1.52,1.59,u)*(1-dvS(1.68,1.80,u)),w2=dvS(1.72,1.90,u)*(1-dvS(1.92,1.99,u)),p2=dvS(1.92,1.99,u)*(1-dvS(2.10,2.22,u)),tr=dvS(2.16,2.40,u),wr=dvS(1.62,1.74,u)*(1-dvS(1.8,1.9,u));
-        const f=u*25,sq1=Math.max(0,Math.sin(u*15));d=JM+.040*im+.012*fl*Math.sin(f*.7)+.018*dr+.040*w1-.030*p1+.045*w2-.040*p2-.030*tr+.008*tr*Math.sin(u*90);
-        dv={kick:-.75*im*(1-fl)+.12*fl*Math.sin(f*.5)+.80*dr+1.35*(w1+w2)-.40*(p1+p2)-.30*tr,flut:.92*fl*Math.sin(f)+.14*dr*Math.sin(u*6)+.12*tr*Math.sin(u*80)+.5*wr*Math.sin(u*30),spread:.05*fl+.09*(w1+w2)-.015*(p1+p2)+.02*tr,sy:1+.10*im+.05*fl*Math.sin(f*2)-.10*(w1+w2)+.15*(p1+p2)+.12*tr+.02*tr*Math.sin(u*85),an:.3};
-        wave=[.075*fl+.02*dr+.015*tr,.05*fl+.02*tr,u*15+tr*u*30];bulge=.06+.06*fl*sq1;rock=.022*fl*Math.sin(f*.7)-.035*(p1+p2)+.02*(w1+w2)+.035*im-.02*tr+.012*tr*Math.sin(u*70);
+      if(t<H){const im=Math.exp(-u*9)*Math.cos(u*24),fl=dvS(.05,.14,u)*(1-dvS(.40,.48,u)),w1=dvS(.38,.50,u)*(1-dvS(.51,.57,u)),p1=dvS(.51,.57,u)*(1-dvS(.62,.72,u)),tr=dvS(.62,.76,u);
+        const f=u*25,sq1=Math.max(0,Math.sin(u*15));d=JM+.040*im+.012*fl*Math.sin(f*.7)+.040*w1-.030*p1-.030*tr+.008*tr*Math.sin(u*90);
+        dv={kick:-.75*im*(1-fl)+.12*fl*Math.sin(f*.5)+1.35*w1-.40*p1-.30*tr,flut:.92*fl*Math.sin(f)+.12*tr*Math.sin(u*80),spread:.05*fl+.09*w1-.015*p1+.02*tr,sy:1+.10*im+.05*fl*Math.sin(f*2)-.10*w1+.15*p1+.12*tr+.02*tr*Math.sin(u*85),an:.3};
+        wave=[.075*fl+.015*tr,.05*fl+.02*tr,u*15+tr*u*30];bulge=.06+.06*fl*sq1;rock=.022*fl*Math.sin(f*.7)-.035*p1+.02*w1+.035*im-.02*tr+.012*tr*Math.sin(u*70);
         /* how far his cheeks roll out over the rim: out with every wind-up, sucked nearly flat with a shove, and swelling as he strains */
-        over=.052+.030*im+.012*fl*Math.sin(f*2)+.014*dr+.022*(w1+w2)-.020*(p1+p2)+.030*tr+.005*tr*Math.sin(u*85);puffy=.050+.030*im+.010*dr+.030*(w1+w2)-.030*(p1+p2)+.035*tr;
-        D.rl=.20*fl*Math.sin(u*10)+.16*wr*Math.sin(u*22)+.06*tr*Math.sin(u*60);
-        if(fl>.5)once('g'+Math.floor(u*7),()=>{PSND.squelch(0,.8+Math.random()*.6);PSND.rub(.04);});if(dr>.4)once('sigh',()=>PSND.grunt(0,95));if(w1>.5)once('w1',()=>PSND.stretch(0));if(p1>.5)once('p1',()=>PSND.thunk(0));if(wr>.4)once('wr',()=>PSND.rub(0));if(w2>.5)once('w2',()=>PSND.stretch(0));if(p2>.5)once('p2',()=>{PSND.thunk(0);PSND.squelch(.05,1.2);});if(tr>.3)once('tr',()=>{PSND.stretch(0);PSND.grunt(.05,140);});}
-      else{/* pop: the cheeks go in with a jerk, the legs whip after them */const k=(t-H)/.26,e=k*k*(1.6-.6*k);d=JM-.030-.88*e;fill=1-dvS(.12,.34,k);over=.05*(1-dvS(0,.12,k));puffy=.05*(1-dvS(0,.15,k));dv={kick:-.42*(1-k)+.35*k,flut:.6*Math.sin(k*20)*(1-k),spread:-.03*k,sy:1.12+.24*Math.sin(Math.PI*k),an:.3};rock=-.07*Math.sin(Math.PI*Math.min(1,k*1.2));once('pop',()=>{PSND.suck(0);OUTSND.pop(.02);});}}
+        over=.052+.030*im+.012*fl*Math.sin(f*2)+.022*w1-.020*p1+.030*tr+.005*tr*Math.sin(u*85);puffy=.050+.030*im+.030*w1-.030*p1+.035*tr;
+        D.rl=.20*fl*Math.sin(u*10)+.06*tr*Math.sin(u*60);
+        if(fl>.5)once('g'+Math.floor(u*7),()=>{PSND.squelch(0,.8+Math.random()*.6);PSND.rub(.04);});if(w1>.5)once('w1',()=>PSND.stretch(0));if(p1>.5)once('p1',()=>{PSND.thunk(0);PSND.squelch(.05,1.2);});if(tr>.3)once('tr',()=>{PSND.stretch(0);PSND.grunt(.05,140);});}
+      else{/* pop: the cheeks go in with a jerk, the legs whip after them */const k=(t-H)/.22,e=k*k*(1.6-.6*k);d=JM-.030-.88*e;fill=1-dvS(.12,.34,k);over=.05*(1-dvS(0,.12,k));puffy=.05*(1-dvS(0,.15,k));dv={kick:-.42*(1-k)+.35*k,flut:.6*Math.sin(k*20)*(1-k),spread:-.03*k,sy:1.12+.24*Math.sin(Math.PI*k),an:.3};rock=-.07*Math.sin(Math.PI*Math.min(1,k*1.2));once('pop',()=>{PSND.suck(0);OUTSND.pop(.02);});}}
     dv.ab=0;dv.pi=2.4;dv.el=.4;dv.pit=0;dv.ub=[0,0,0];sq=1;dvThru(D,dvX(qD,D.rl||0,new V3(0,1,0)),d,dvS(F-.02,F+.05,t));}
   else{/* he's gone: a puff, and the rocket wobbles after him */const u=t-I;sq=1;avatar.visible=false;rock=.055*Math.exp(-u*7)*Math.cos(u*24+.6);once('gone',()=>{PSND.thunk(.03);dvPuff(D.W.clone().addScaledVector(D.N,.16),6);});
     if(t>J){fp.dive=null;dvEnd(D);if(D.then)D.then();else enterRocketNow();return;}}

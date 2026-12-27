@@ -195,16 +195,17 @@ function engPetTick(){engLive();const P=ENG.pet;if(!P)return;if(!ENG.g||!RI.fixe
   B.rotation.y=1.15-.75*sst(.5,.9,t)*(1-sst(2.7,3.1,t));B.position.y=.06+.16*Math.abs(Math.sin(Math.max(0,t-1.4)*9))*(t<2.4?1:0);U.head.rotation.x=.25*(1-sst(.7,1,t))-.2*Math.sin(Math.max(0,t-1.4)*18)*(t<2.4?1:0);U.wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*(t>1.4&&t<2.4?.5+Math.sin(t*34)*.5:.05));
   if(t>3.2){ENG.pet=null;ENG.hatch.rotation.x=0;B.rotation.y=1.15;B.position.y=.06;U.head.rotation.x=0;}}
 function engineChirp(d=0){try{tone(2300,3100,.05,'sine',.05,d);tone(2600,3400,.05,'sine',.05,d+.08);}catch(e){}}
-/* the show: camera to the box, the hatch drops; the roadrunner is standing in his wheel, looks round at you, cocks his head, flicks his tail, ducks... and runs */
-function playEngine(done){if(!ENG.g||!rkInside){done();return;}ENG.pet=null;rkInside.yaw=0;RI.tr=null;ENG.lr=0;ENG.cine={t:0,last:performance.now(),done,snd:{}};ENG.bird.visible=true;ENG.bird.userData.idleAt(6.6);}
+/* the launch: the hatch drops and the roadrunner runs at once. No film (the user, 27 Dec): you sit in the chair and look about as you like till the rocket goes; all that touches
+   the camera is the shaking (ENG.shk, rocketCam in 07b) */
+function playEngine(done){if(!ENG.g||!rkInside){done();return;}ENG.pet=null;ENG.lr=0;ENG.cine={t:0,last:performance.now(),done,snd:{}};ENG.bird.visible=true;}
 const sst=(a,b,t)=>{const k=Math.min(1,Math.max(0,(t-a)/(b-a)));return k*k*(3-2*k);};
-const ENG_RUN=3.75,ENG_END=6.1;/* seconds: when he sets off, when it's over */
-function engineUpdate(){const C=ENG.cine;if(!C)return null;const now=performance.now(),dt=Math.min(.05,(now-C.last)/1000);C.last=now;C.t+=dt;const t=C.t,U=ENG.bird.userData,once=(k,f)=>{if(!C.snd[k]){C.snd[k]=1;f();}};
-  /* hatch */ENG.hatch.rotation.x=1.72*sst(.7,1.3,t);if(t>.7)once('open',()=>{try{PSND.creak(0);sample('impact-medium-soft',{at:.52,rate:.8,g:.6});}catch(e){}});
-  const B=ENG.bird,run=sst(ENG_RUN,ENG_RUN+1.7,t),duck=sst(ENG_RUN-.42,ENG_RUN-.12,t)*(1-sst(ENG_RUN-.04,ENG_RUN+.16,t)),go=sst(ENG_RUN,ENG_RUN+.16,t)*(1-sst(ENG_RUN+.2,ENG_RUN+.7,t));
-  if(t>1.35)once('look',()=>U.idleAt(.55));if(t>1.62)once('chirp',()=>engineChirp());if(t>2.35)once('chirp2',()=>{engineChirp();engineChirp(.16);});
-  /* standing three quarters on, he turns square to the wheel as he gets ready; ducks low, leans in, off */
-  B.rotation.y=1.15+(Math.PI/2-1.15)*sst(ENG_RUN-.6,ENG_RUN-.1,t);U.head.rotation.x=0;U.body.rotation.x=-.10*duck+.16*go;U.body.scale.set(1+.05*duck,1-.16*duck+.05*go,1+.05*duck);U.gog.rotation.x=0;
+const ENG_RUN=.12,ENG_END=2.5;/* seconds: when he sets off, when it's over */
+function engineUpdate(){const C=ENG.cine;if(!C)return;const now=performance.now(),dt=Math.min(.05,(now-C.last)/1000);C.last=now;C.t+=dt;const t=C.t,U=ENG.bird.userData,once=(k,f)=>{if(!C.snd[k]){C.snd[k]=1;f();}};
+  /* hatch */ENG.hatch.rotation.x=1.72*sst(0,.4,t);once('open',()=>{try{sample('impact-medium-soft',{at:.3,rate:.8,g:.6});}catch(e){}});
+  const B=ENG.bird,run=sst(ENG_RUN,ENG_RUN+.9,t),go=sst(ENG_RUN,ENG_RUN+.16,t)*(1-sst(ENG_RUN+.2,ENG_RUN+.7,t));
+  once('chirp',()=>engineChirp());
+  /* square to the wheel, leans in, off */
+  B.rotation.y=1.15+(Math.PI/2-1.15)*sst(0,ENG_RUN+.1,t);U.head.rotation.x=0;U.body.rotation.x=.16*go;U.body.scale.set(1,1+.05*go,1);U.gog.rotation.x=0;
   const sp=run*60;C.ph=(C.ph||0)+sp*dt;U.setLegs(C.ph,run);
   U.wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*(run>0?.5+Math.sin(C.ph*1.3)*.5:.1*Math.sin(t*2)));B.position.y=.06;
   if(run>.4&&Math.random()<run*.5)engDust();ENG.dust.forEach(d=>{d.userData.a+=dt;const k=d.userData.a/.5;d.position.x-=dt*2.2;d.position.y+=dt*.6;d.scale.setScalar(.05+.12*k);d.material.opacity=.7*(1-k);});ENG.dust=ENG.dust.filter(d=>{if(d.userData.a>=.5){ENG.g.remove(d);d.material.dispose();return false;}return true;});
@@ -213,13 +214,8 @@ function engineUpdate(){const C=ENG.cine;if(!C)return null;const now=performance
      the engine catches a moment later, under it */
   if(t>ENG_RUN)once('run',()=>{try{osrStart();osrHonk(0);osrScramble(.08);setTimeout(()=>{try{if(ENG.cine){rengIgnite();rengSet(.62,.9);setTimeout(()=>rengStop(1),1500);}}catch(e){}},650);}catch(e){}});
   if(run>0){try{osrSet(run);const n=Math.floor(U.steps||0);if(n!==C.stepN){C.stepN=n;if(run>.12)osrStep(.45+.55*run,n%2?1:-1);}}catch(e){}}
-  /* camera: from the seat to a close look at the open box, shaking as the engine spins up */
-  const eye=RI.root.localToWorld(riEyeNow()),g=ENG.g;g.updateMatrixWorld(true);
-  const tgt=g.localToWorld(new V3(.02,.72,0)),near=g.localToWorld(new V3(-.30,.92,2.12)),k=sst(0,.8,t);
-  const pos=eye.clone().lerp(near,k),shake=SET.shake===false?0:run*run*.004;pos.x+=(Math.random()-.5)*shake;pos.y+=(Math.random()-.5)*shake;pos.z+=(Math.random()-.5)*shake;
-  const look=RI.root.localToWorld(riEyeNow().add(new V3(0,-.35,1))).lerp(tgt,k);
-  if(t>ENG_END){try{osrStop(.5);}catch(e){}const d=C.done;ENG.cine=null;ENG.hatch.rotation.x=0;ENG.bird.rotation.y=1.15;U.body.scale.set(1,1,1);ENG.lines.children.forEach(l=>l.material.opacity=0);ENG.dust.forEach(x=>ENG.g.remove(x));ENG.dust=[];d();return null;}
-  return{pos,look};}
+  ENG.shk=SET.shake===false?0:run*run*.004;
+  if(t>ENG_END&&(!PREP.it||t>4)/* the planet he flies to is still being built: a moment more */){try{osrStop(.5);}catch(e){}const d=C.done;ENG.cine=null;ENG.hatch.rotation.x=0;ENG.bird.rotation.y=1.15;U.body.scale.set(1,1,1);ENG.lines.children.forEach(l=>l.material.opacity=0);ENG.dust.forEach(x=>ENG.g.remove(x));ENG.dust=[];ENG.shk=0;d();}}
 $('rcOut').onclick=exitRocket;
 
 /* ---------- the hoe: dig open ground (or a dirt floor); now and then an apple tree's seeds turn up ---------- */

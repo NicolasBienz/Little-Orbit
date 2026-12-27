@@ -1,4 +1,5 @@
-"""The profession logos, second set (27 Dec 2026): each like the Wizard's (icons.py), which the user likes: one big headgear with rich detail, and a glove holding the profession's own tool.
+"""Killer, explorer and manager were done again the same day (the user: crossed weapons, just a rocket, only the chef hat); the Roleplayer's masks are in masks.py.
+The profession logos, second set (27 Dec 2026): each like the Wizard's (icons.py), which the user likes: one big headgear with rich detail, and a glove holding the profession's own tool.
 /tmp/bl/bin/python logos.py -- killer out.png [px]   then badge.py puts it into its badge. Killer, automator, miner, explorer, manager, roleplayer, completionist"""
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import inspect,inkkit
@@ -87,38 +88,39 @@ def burst(x,z,y,s,cols,n=9,rot=.1):
 W=0xffffff
 # ================= the seven =================
 def killer():
-    # a bronze Spartan helmet with its red crest; a big old revolver going off
-    BZ,BZ2=0xf0a63c,0xb9702a;gloss(1)
-    pr=profile([(.50,-.62),(.485,-.45),(.47,-.25),(.485,0),(.475,.18),(.40,.36),(.27,.48),(.12,.545),(0,.56)])
-    S=lambda a,z:ell(a,pr(z)*(1+(.10*max(0,-(z+.25))/.37)*(1 if abs(a)>70 else .35)),z-(.10*max(0,1-abs(a)/60) if z<-.5 else 0)*0,1,1.16)
-    skin(S,-.62,.56,BZ,'h',nz=44)
-    # the face: eyes and the gap between the cheek guards, dark inside
-    H=[(0,-.64),(6,-.64),(8,-.40),(11,-.18),(22,-.20),(40,-.12),(50,.00),(44,.09),(26,.10),(13,.06),(8,.03),(7,-.12),(0,-.17)]
-    O=H+[(-a,z) for a,z in H[::-1] if a]
-    wrap(O,S,0x1d1330,'h',.010);line(O,S,.026,BZ2,'h',.016)
-    # the nose guard and the brow
-    wrap([(-6,.16),(6,.16),(7,.02),(6,-.13),(0,-.20),(-6,-.13),(-7,.02)],S,BZ,'h',.045,th=.05);line([(0,.30),(0,.05),(0,-.16)],S,.016,CREAM,'h',.05,False)
-    B=[(58,.16),(44,.20),(26,.205),(10,.175),(0,.15),(-10,.175),(-26,.205),(-44,.20),(-58,.16)];line(B,S,.034,BZ2,'h',.014,False)
-    for s in(-1,1):# a scroll on the cheek
-        line([(s*(52+16*(1-t/22)*cos(t*.62)),-.34+.12*(1-t/22)*sin(t*.62)) for t in range(20)],S,.016,CREAM,'h',.012,False)
-    line([(a,-.585) for a in range(12,349,6)],S,.030,BZ2,'h',.012,False)
-    rivets([(a,-.50) for a in range(20,341,20)],S,.024,CREAM,'h',.006);rivets([(a,.265) for a in(-54,-40,-26,-12,12,26,40,54)],S,.021,CREAM,'h',.004)
-    # the crest: a gold comb with tufts of red standing on it, from the brow down the neck
-    gloss(0);n=30;C=lambda t:Vector((0,-cos(rad(t))*.565,.02+sin(rad(t))*.60))
-    P=[C(6+t*200/40) for t in range(41)]
-    for k in range(-1,2):hose([p+Vector((k*.045,0,0)) for p in P],.040,GOLD,'h')
-    for k in range(n):
-        t=20+172*k/(n-1);c=C(t);d=Vector((0,-cos(rad(t)),sin(rad(t))));l=.40+.10*sin(math.pi*k/(n-1))+(.03 if k%2 else 0);sw=rad(t+17);d2=Vector((0,-cos(sw),sin(sw)))
-        w=.105;V=[];F=[];m=9
-        for i in range(m+1):
-            u=i/m;q=c+d*(l*u*.85)+d2*(l*u*u*.28);hw=w*(1.0+.35*u)*(1 if u<.85 else max(.1,1-(u-.85)/.15*.75));tt=Vector((0,d.z,-d.y))
-            for j in range(12):g=TAU*j/12;V.append(q+Vector((cos(g)*hw*.85,0,0))+tt*(sin(g)*.050*(1+.5*u)*(1 if u<.85 else .6)))
-        for i in range(m):
-            for j in range(12):F.append((i*12+j,i*12+(j+1)%12,(i+1)*12+(j+1)%12,(i+1)*12+j))
-        F.append(tuple(m*12+j for j in range(12)));shell(V,F,(0xe93326,0xc4202a)[k%2],'h')
-    place('h',(-.36,.25,-.34),(4,-5,30),1.10)
-    revolver();fist_tool((.20,-.95,-.58),-116,2.4,end=(1.35,None,-1.25),sag=.12)
-    burst(.99,.36,-1.0,.66,(0xff7a1c,GOLD,W,W));sparkle([(-.93,.62,.12,GOLD),(-1.0,-.18,.09,W),(.50,.80,.12,W)])
+    """a longsword and a battle axe, crossed (the user: "two weapons crossed forming an X")"""
+    ST,SD,LE=0xdbe3ee,0x8e9ab2,0x7a3f22;gloss(0)
+    # the sword: a blade with a ridge down its middle, along z
+    def blade(P,th,col,g):
+        """P (half width, z): four sides that meet in a ridge"""
+        V=[];F=[]
+        for w,z in P:V+=[Vector((-w,0,z)),Vector((0,-th*min(1,w/.10),z)),Vector((w,0,z)),Vector((0,th*min(1,w/.10),z))]
+        for i in range(len(P)-1):
+            for j in range(4):F.append((i*4+j,i*4+(j+1)%4,i*4+4+(j+1)%4,i*4+4+j))
+        F.append((0,1,2,3));return shell(V,F,col,g,smooth=False)
+    blade([(.135,-.40),(.130,.30),(.122,.90),(.112,1.12),(.002,1.40)],.075,ST,'s')
+    flat([(.004,-.38),(.036,-.38),(.030,.82),(.004,.98)],SD,'s',-.079,.012);flat([(-.036,-.38),(-.004,-.38),(-.004,.98),(-.030,.82)],0xf4f8fd,'s',-.079,.012)
+    gloss(1);hose([(-.40,0,-.33),(-.30,0,-.41),(-.12,0,-.45),(.12,0,-.45),(.30,0,-.41),(.40,0,-.33)],.060,GOLD,'s')
+    for x in(-.41,.41):sph(.085,(x,0,-.315),GOLD,'s',seg=24,ring=16)
+    box(.24,.17,.17,(0,0,-.43),0xf0a51c,'s',bev=.04);gem(.085,0xff3f62,'s',(0,-.10,-.43),(90,0,0),n=8,tall=.6)
+    tube([(0,0,-.50),(0,0,-.98)],.062,LE,'s');
+    for k in range(6):torus(.063,.017,(0,0,-.565-.070*k),0x4a2415,'s',n=22)
+    sph(.115,(0,0,-1.05),GOLD,'s',seg=28,ring=18);cyl(.060,.26,(0,0,-1.05),0xff3f62,'s',rot=X90,n=24,bev=.02)
+    # the axe: two broad blades on an ash handle with iron bands
+    gloss(0);tube([(0,0,-1.10),(.012,0,-.4),(-.008,0,.3),(0,0,1.16)],.066,WOOD,'a')
+    for z in(-.98,-.91,-.84,-.77,-.70,-.63):torus(.068,.020,(0,0,z),0x5a2f18,'a',n=22)
+    gloss(1);sph(.10,(0,0,-1.12),SD,'a',seg=24,ring=16);cyl(.105,.52,(0,0,.86),0x5b6680,'a',n=32,bev=.02)
+    for z in(.63,.86,1.09):torus(.108,.026,(0,0,z),GOLD,'a',n=32)
+    lathe([(.075,1.10),(.085,1.16),(.045,1.24),(.0,1.40)],ST,'a',n=24)
+    for s in(-1,1):
+        n=22;arc=[(s*(.62+.055*math.cos(math.pi*(i/n-.5))**1.0*0+.10*math.sin(math.pi*i/n)-.10),.86+.50*math.cos(math.pi*i/n)) for i in range(n+1)]
+        up=[(s*(.09+.43*t),.86+.115+.385*t**2.1) for t in(0,.25,.5,.75)];dn=[(x,1.72-z) for x,z in up[::-1]]
+        body=up+arc+dn;flat(body if s>0 else body[::-1],0x9aa6bd,'a',-.045,.09,bev=.02)
+        edge=arc+[(x-s*(.115+.03*math.sin(math.pi*i/n)),.86+(z-.86)*.80) for i,(x,z) in list(enumerate(arc))[::-1]]
+        flat(edge if s>0 else edge[::-1],0xf1f5fb,'a',-.056,.112,bev=.008)
+        nut((s*.235,-.05,.86),.050,GOLD,'a',rot=X90,h=.05)
+    gloss(0)
+    place('a',(.03,.30,-.06),(0,-45,0),.88);place('s',(-.03,-.10,-.06),(0,45,0),.95)
 def revolver():
     """grip along z through the origin, the barrel towards +x"""
     gloss(1);ST,SD=0xd2dae6,0x7d879c
@@ -209,54 +211,49 @@ def miner():
     fist_tool((.56,-.85,-.66),-102,2.95)
     sparkle([(.98,.46,.12,W),(.02,.84,.12,GOLD),(-.98,-.34,.08,W)])
 def explorer():
-    # the brass diving helmet; a spyglass that has found something
-    BR,BD,GL=0xeda43a,0xb0662a,0x1f7fb0;gloss(1)
-    pr=lambda z:.56*math.sqrt(max(0,1-(z/.58)**2));S=lambda a,z:ell(a,pr(z),z,1,1.02)
-    sph(.56,(0,0,0),BR,'d',seg=56,ring=36,sc=(1,1.02,1.04));lathe([(.40,-.38),(.46,-.42),(.50,-.44),(.50,-.50),(.62,-.56),(.74,-.66),(.77,-.76),(.72,-.80),(.3,-.80)],BR,'d',n=64,split=50);torus(.47,.055,(0,0,-.43),BD,'d',n=56);torus(.50,.030,(0,0,-.52),CREAM,'d',n=56);torus(.755,.034,(0,0,-.745),BD,'d',n=64)
-    for k in range(16):a=TAU*k/16;sph(.036,(cos(a)*.665,sin(a)*.665,-.60),CREAM,'d',seg=12,ring=8)
-    line([(0,z) for z in(.33,.42,.50,.555)],S,.03,BD,'d',.0,False)
-    def port(ax,ay,r,grill=1):
-        q=Matrix.Rotation(rad(ax),4,'Z')@Matrix.Rotation(rad(ay),4,'X');cyl(r*1.30,.13,(0,-.52,0),BD,'q',rot=X90,n=52,bev=.02);torus(r*1.13,.055,(0,-.595,0),BR,'q',rot=X90,n=52);cyl(r*1.03,.05,(0,-.585,0),GL,'q',rot=X90,n=48,bev=.01)
-        flat([(cos(rad(t))*r*.92,sin(rad(t))*r*.92) for t in range(200,341,10)]+[(cos(rad(t))*r*.92,sin(rad(t))*r*.45-r*.10) for t in range(340,199,-10)],0x14507e,'q',-.622,.012)
-        flat([(-r*.72,r*.18),(-r*.40,r*.70),(-r*.16,r*.80),(-r*.60,-r*.08)],0xc9f1ff,'q',-.630,.012);flat([(-r*.02,r*.80),(r*.10,r*.80),(-r*.44,-r*.24),(-r*.52,-r*.14)],0xc9f1ff,'q',-.630,.012)
-        if grill:
-            for x in(-r*.38,r*.38):hose([(x,-.60,-r*1.05),(x,-.67,-r*.5),(x,-.69,0),(x,-.67,r*.5),(x,-.60,r*1.05)],.022,BR,'q')
-            hose([(-r*1.05,-.60,0),(-r*.5,-.68,0),(0,-.70,0),(r*.5,-.68,0),(r*1.05,-.60,0)],.022,BR,'q')
-        for k in range(8):a=TAU*(k+.5)/8;nut((cos(a)*r*1.20,-.60,sin(a)*r*1.20),.036,CREAM,'q',rot=X90,h=.05)
-        for o in GROUPS.pop('q'):o.data.transform(q@o.matrix_world);o.matrix_world=Matrix.Identity(4);GROUPS.setdefault('d',[]).append(o)
-    port(4,2,.27);port(76,0,.17);port(-70,0,.17)
-    cyl(.10,.14,(0,0,.60),BD,'d',n=32);cyl(.16,.06,(0,0,.68),BR,'d',n=32,bev=.02);sph(.07,(0,0,.74),CREAM,'d')
-    hose([(.30,.40,.30),(.62,.75,.52),(.92,.95,.30),(1.02,.95,-.15),(.90,.95,-.70)],.075,0xd8402f,'d')
-    gloss(0);place('d',(-.28,.25,-.26),(6,-7,14),1.06)
-    # the spyglass
-    gloss(1);cyl(.115,.62,(0,0,-.05),0x7a2f22,'TOOL',n=32);cyl(.095,.36,(0,0,.42),BR,'TOOL',n=32);cyl(.075,.30,(0,0,.72),0xf6c25a,'TOOL',n=32)
-    for z,r in((-.36,.135),(.26,.130),(.58,.110),(.87,.100)):cyl(r,.075,(0,0,z),GOLD,'TOOL',n=36,bev=.018)
-    for z in(-.20,.12):torus(.117,.016,(0,0,z),GOLD,'TOOL',n=28)
-    gloss(0);fist_tool((.44,-.95,-.76),-66,2.75)
-    burst(.21,.33,-.8,.56,(GOLD,W,W,W),8) if False else None
-    sparkle([(.90,.44,.17,GOLD),(.50,.84,.11,W),(1.10,.06,.08,CREAM),(-1.0,.44,.10,W)])
-    for x,z,r in((-.94,-.42,.075),(-1.04,-.22,.05),(-.92,.02,.04)):
-        sph(r,(x,-.6,z),0xd8f4ff,'done',seg=20,ring=14)
+    """just a rocket (the user)"""
+    CR,CD,RD,GL=0xfff4dc,0xe2cba8,0xe8402f,0x2a9fd6;gloss(1)
+    pr=profile([(.24,-.62),(.33,-.45),(.405,-.15),(.42,.12),(.385,.42),(.30,.68),(.185,.88),(.085,1.0),(0,1.07)]);S=lambda a,z:ell(a,pr(z),z)
+    skin(S,-.62,.60,CR,'r',nz=44);skin(S,.60,1.066,RD,'r',nz=24)
+    for z,r,c in((.60,.030,GOLD),(-.60,.034,GOLD),(-.40,.018,CD)):line([(a,z) for a in range(-180,181,6)],S,r,c,'r',.004,False)
+    skin(lambda a,z:S(a,z)+nrm(S,a,z)*.010,-.34,-.20,RD,'r',nz=5)
+    lathe([(0,1.04),(.030,1.05),(.024,1.16),(.0,1.16)],GOLD,'r',n=20);sph(.055,(0,0,1.20),GOLD,'r',seg=24,ring=16)
+    rivets([(a,.52) for a in range(-160,181,20)],S,.017,CD,'r',.004);rivets([(a,-.50) for a in range(-160,181,20)],S,.017,CD,'r',.004)
+    for a in(-62,62):line([(a,-.16+.66*t/10) for t in range(11)],S,.009,CD,'r',.004,False)
+    # the porthole
+    q=Matrix.Rotation(rad(3),4,'X');y=-pr(.20);cyl(.235,.10,(0,y,.20),0xd98a14,'q',rot=X90,n=52,bev=.02);torus(.205,.046,(0,y-.055,.20),GOLD,'q',rot=X90,n=52);cyl(.180,.05,(0,y-.045,.20),GL,'q',rot=X90,n=48,bev=.01)
+    k=y-.078;flat([(cos(rad(t))*.165,.20+sin(rad(t))*.165) for t in range(205,336,10)]+[(cos(rad(t))*.165,.17+sin(rad(t))*.07) for t in range(335,204,-10)],0x1a6ea6,'q',k,.012)
+    flat([(-.125,.235),(-.07,.325),(-.025,.345),(-.10,.19)],0xd9f7ff,'q',k-.006,.012);flat([(.005,.345),(.03,.345),(-.07,.165),(-.09,.18)],0xd9f7ff,'q',k-.006,.012)
+    for i in range(8):a=TAU*(i+.5)/8;sph(.020,(cos(a)*.215,y-.085,.20+sin(a)*.215),CREAM,'q',seg=10,ring=8)
+    place('q',to='r')
+    # fins: swept back, thick at the hull
+    for a in(-90,90):
+        O=[(.24,-.02),(.42,-.12),(.60,-.36),(.70,-.68),(.69,-.98),(.60,-.84),(.46,-.68),(.24,-.58)];C=[]
+        for i in range(len(O)):
+            p0,p1,p2,p3=[Vector(O[(i+d)%len(O)]) for d in(-1,0,1,2)]
+            for t in(0,.25,.5,.75):C.append(tuple(.5*((2*p1)+(p2-p0)*t+(2*p0-5*p1+4*p2-p3)*t*t+(3*p1-p0-3*p2+p3)*t**3)) if i not in(4,7,0) else tuple(p1.lerp(p2,t)))
+        flat(C,RD,'f',-.050,.10,bev=.03)
+        for o in GROUPS.pop('f'):o.data.transform(Matrix.Rotation(rad(-a if a else -90),4,'Z')@Matrix.Rotation(rad(0),4,'X')@o.matrix_world) if a==0 else o.data.transform(Matrix.Rotation(rad(0 if a>0 else 180),4,'Z')@o.matrix_world);o.matrix_world=Matrix.Identity(4);GROUPS['r'].append(o)
+    # the nozzle and its fire
+    lathe([(.17,-.60),(.15,-.68),(.20,-.80),(.235,-.86),(.20,-.86),(.12,-.70),(0,-.70)],0x5b6680,'r',n=40,split=50);torus(.222,.022,(0,0,-.85),0x9aa6bd,'r',n=40);gloss(0)
+    for r,l,c,yy in((.215,.80,0xff7a1c,0),(.150,.56,0xffc531,-.20),(.085,.34,0xffffff,-.30)):
+        o=[(-r*.80,-.86),(-r*1.02,-.86-l*.24),(-r*.62,-.86-l*.55),(-r*.70,-.86-l*.80),(-r*.22,-.86-l*.68),(0,-.86-l),(r*.26,-.86-l*.70),(r*.74,-.86-l*.84),(r*.62,-.86-l*.52),(r*1.02,-.86-l*.24),(r*.80,-.86)]
+        C=[]
+        for i in range(len(o)-1):
+            p0,p1,p2,p3=[Vector(o[max(0,min(len(o)-1,i+d))]) for d in(-1,0,1,2)]
+            for t in(0,.25,.5,.75):C.append(tuple(.5*((2*p1)+(p2-p0)*t+(2*p0-5*p1+4*p2-p3)*t*t+(3*p1-p0-3*p2+p3)*t**3)))
+        C.append(o[-1]);flat(C,c,'r',yy,.04)
+    place('r',(.10,0,.12),(8,36,0),1.0)
 def manager():
-    # a chef's hat with a gold star, and dinner under its dome
+    """only a chef's hat (the user: "only the plate or only the chef hat but not both")"""
     WH,SH=0xfffaf0,0xe9dcd2;gloss(0)
-    # the puffed top: lobes round a middle, leaning over
-    L=[(0,0,.86,.36)]+[(cos(TAU*k/9+.2)*.40,sin(TAU*k/9+.2)*.38,.70+.05*(k%2),.255) for k in range(9)]+[(cos(TAU*k/6)*.24,sin(TAU*k/6)*.22,1.02,.24) for k in range(6)]
-    for x,y,z,r in L:sph(r,(x-.12*max(0,z-.6),y,z),WH,'h',seg=40,ring=28,sc=(1,1,.96))
-    pr=profile([(.44,0),(.44,.16),(.46,.34),(.52,.52),(.56,.66)]);S=lambda a,z:ell(a,pr(z)*(1+.030*cos(rad(a*20))*min(1,max(0,(z-.27)*5))),z,1,1)
-    skin(S,.20,.62,WH,'h',na=240,nz=16)
-    gloss(1);B=lambda a,z:ell(a,.462+.010*sin(math.pi*z/.27),z);skin(B,0,.27,0xd8342c,'h',nz=8);
-    for z in(.0,.27):line([(a,z) for a in range(-180,181,6)],B,.026,GOLD,'h',.0,False)
-    lathe([(.44,.0),(.40,-.02),(.0,-.02)],SH,'h');flat(star(5,.155,.068,0,.135),GOLD,'st',-.05,.05,bev=.014)
-    for o in GROUPS.pop('st'):o.data.transform(Matrix.Translation((0,-.475,0)));GROUPS['h'].append(o)
-    rivets([(a,.135) for a in range(-160,181,20) if abs(a)>25],B,.024,CREAM,'h',.004);gloss(0)
-    place('h',(-.36,.2,-.76),(9,-10,10),1.13)
-    # the tray and the dome
-    gloss(1);lathe([(0,0),(.50,0),(.61,.055),(.64,.06),(.64,.035),(.53,-.035),(0,-.035)],0xc6d0de,'t',n=64,split=50);lathe([(.455,.02),(.475,.03),(.475,.07),(.455,.085),(.45,.16),(.40,.30),(.29,.41),(.13,.47),(0,.48)],0xe4ebf5,'t',n=64,split=60);torus(.475,.022,(0,0,.05),GOLD,'t',n=60);cyl(.055,.03,(0,0,.485),GOLD,'t',n=28);cyl(.025,.07,(0,0,.52),GOLD,'t');sph(.060,(0,0,.585),GOLD,'t',seg=24,ring=16)
-    T=lambda a,z:ell(a,profile([(.45,.085),(.45,.16),(.40,.30),(.29,.41)])(z),z);wrap([(-52,.14),(-40,.13),(-34,.30),(-44,.32)],T,W,'t',.008,th=.01);wrap([(-28,.13),(-23,.13),(-19,.30),(-23,.31)],T,W,'t',.008,th=.01)
-    gloss(0);place('t',(.42,-.80,-.42),(9,8,0),.86);put_glove('spread',(.46,-.70,-.80),(0,10,0),2.75,sag=.05,end=(1.0,None,-1.6))
-    for x,z,k in((.22,.20,1),(.46,.28,1.15),(.72,.16,.9)):hose([(x,-.8,z),(x+.07*k,-.8,z+.11*k),(x-.05*k,-.8,z+.23*k),(x+.03*k,-.8,z+.36*k)],.026,W,'done')
-    sparkle([(-.98,-.36,.10,GOLD),(.98,.36,.12,GOLD),(-1.02,.02,.08,W),(.34,.88,.10,W)])
+    L=[(0,0,.92,.42)]+[(cos(TAU*k/8+.39)*.44,sin(TAU*k/8+.39)*.42,.74+.05*(k%2),.285) for k in range(8)]+[(cos(TAU*k/5-1.2)*.25,sin(TAU*k/5-1.2)*.22,1.12,.27) for k in range(5)]
+    for x,y,z,r in L:sph(r,(x-.12*max(0,z-.6),y,z),WH,'h',seg=48,ring=32,sc=(1,1,.96))
+    pr=profile([(.46,0),(.46,.16),(.48,.34),(.54,.52),(.60,.70)]);S=lambda a,z:ell(a,pr(z)*(1+.024*cos(rad(a*18))*min(1,max(0,(z-.27)*5))),z,1,1)
+    skin(S,.20,.66,WH,'h',na=288,nz=18);gloss(1);B=lambda a,z:ell(a,.482+.010*sin(math.pi*z/.27),z);skin(B,0,.27,0xd8342c,'h',nz=8)
+    for z in(.0,.27):line([(a,z) for a in range(-180,181,6)],B,.028,GOLD,'h',.0,False)
+    lathe([(.46,.0),(.42,-.02),(.0,-.02)],SH,'h');gloss(0)
+    place('h',(.05,.1,-.72),(9,8,0),1.22)
 def roleplayer():
     # a felt hat with a band and a ticket in it; a laughing mask on a stick
     FE,FD=0x4b3f8f,0x352b6b;gloss(0)

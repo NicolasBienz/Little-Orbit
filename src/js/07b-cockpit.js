@@ -161,11 +161,11 @@ function rocketCam(dt){const m=rkInside.mdl,R0=rkInside,up=m.localToWorld(new V3
   if(out!==R0.out){R0.out=out;R0.o.traverse(o=>{if(o.userData.hidIn!=null)o.visible=out?o.userData.hidIn:false;});camera.fov=out?50:64;camera.updateProjectionMatrix();}
   cabinUpdate(m);
   if(out){/* outside: orbit the rocket */const c=m.localToWorld(new V3(0,.75,0)),yw=R0.oyaw||0,pt=R0.opit||0;camera.position.copy(m.localToWorld(new V3(Math.sin(yw)*5.5,2+pt*6,Math.cos(yw)*5.5)));camera.up.copy(up);camera.lookAt(c);riHint();return;}
-  engPetTick();if(ENG.cine){const c=engineUpdate();if(c){camera.position.copy(c.pos);camera.up.copy(up);camera.lookAt(c.look);riHint();return;}if(!rkInside)return;}
+  engPetTick();if(ENG.cine){engineUpdate();if(!rkInside||flight)return;}
   let E,yw,pt;if(RI.tr){const T=RI.tr,k0=T.t/T.dur;T.t+=dt;const k=Math.min(1,T.t/T.dur),o=T.fn(k);if(T.snd)for(const[a,f]of T.snd)if(k0<a&&k>=a)f();E=o.p;yw=o.yaw;pt=o.pitch;if(k>=1){RI.tr=null;R0.yaw=yw;R0.pitch=pt;T.end&&T.end();if(!rkInside)return;}}
   else{E=riEyeNow();yw=R0.yaw||0;pt=R0.pitch||0;}
   RI.eye.copy(E);const d=new V3(Math.sin(yw)*Math.cos(pt),Math.sin(pt),Math.cos(yw)*Math.cos(pt));RI.dir=d;
-  camera.position.copy(RI.root.localToWorld(E.clone()));camera.up.copy(up);camera.lookAt(RI.root.localToWorld(E.clone().add(d)));camera.updateMatrixWorld();
+  camera.position.copy(RI.root.localToWorld(E.clone()));camera.up.copy(up);camera.lookAt(RI.root.localToWorld(E.clone().add(d)));if(ENG.cine&&ENG.shk)for(const a of'xyz')camera.position[a]+=(Math.random()-.5)*ENG.shk;camera.updateMatrixWorld();
   if(document.pointerLockElement===canvas&&!riBusy()&&!RI.deck)screenHover(innerWidth/2,innerHeight/2);else if(CK.over&&(riBusy()||RI.deck)){CK.over=false;CK.hover=null;}
   RI.tgt=CK.over?null:riTarget(E,d);riHint();}
 function rocketLook(dx,dy){const R0=rkInside;if(!R0||RI.tr)return;const out=!!fp.tp;if(out){R0.oyaw=(R0.oyaw||0)-dx*.004;R0.opit=Math.max(-.3,Math.min(.6,(R0.opit||0)-dy*.004));return;}
