@@ -34,7 +34,7 @@ Two traps: `GOTO("maze",{fresh:1})` keeps the monsters you beat, so reload the p
 - `WFPS('scythe',{asp:1.6})` (strip.js) = every stroke in first person on one sheet; `WOFF` afterwards = how long the weapon was out of the picture (a whirl round him up to .11 s is fine).
 - What a hit looks and sounds like: one table, `WPN.FEEL` in 13zx-weapons-d-feel.js, by kind of weapon; `WPN.MAT` = what armour, stone, bone and wood add. See it against real soldiers: `WFILM('claymore','c0',{roles:['swd'],hp:60})` (world.js).
 - The way there: from the start boxing gloves and the cartoon bat (leaves, wood) · with iron, from the mines or from beaten soldiers, the ten plain ones · after landing on the War Zone or the Maze theirs (gold, crystals) · the four strongest (poleaxe, battle hammer, scythe, brass knuckles) want three star metals each: the Champion (3), the Red Monster (8), Lumbra's story (9 in all), the Maze's chests (above ground 5 / 22 / 75 % by kind of chest).
-  Measured in the War Zone alone (stand-in player × 1.4 for a person): 3 star metals after 0:38, 6 after 2:28, 9 after 3:16, 12 after about 4 hours (estimated), so one of the four every hour or so. The Maze alone isn't measured: its player got stuck at depth 5 and at the door of a hall (see tools/lead/OPEN.md).
+  Measured in the War Zone alone (stand-in player × 1.4 for a person): 3 star metals after 0:38, 6 after 2:28, 9 after 3:16, 12 after about 4 hours (estimated), so one of the four every hour or so. @@MAZE@@
 
 ## Fights
 - `PBOT('gloves',{ko:10,guard:.6})` (player.js, in the DEV=0 copy) = a middling player with real health: seconds, damage taken, parries, loot. War Zone near the landing: gloves 24-44 s for ten soldiers, 56-110 damage taken; knight's sword 25-31 s.
@@ -42,3 +42,45 @@ Two traps: `GOTO("maze",{fresh:1})` keeps the monsters you beat, so reload the p
 - Loudness: `sh tools/items/r.sh file tools/weapons/loud.js > calls.json`, then `python3 tools/weapons/loud.py calls.json`. Whooshes -44 to -26, hits -35 to -23 dB(A).
 - The guard against any enemy: guard.js `GTEST(name,()=>E,{secs,d})` = without, block, parry. The training dummy at home (13zy-training): train.js `TRAIN(); TRAINT(1,'parry')`.
 - A new game played by hand, timed: `python3 tools/worlds/new/play.py 8766 240 out.txt` (real presses; no opening, flights or rocket repairs: add those), `grep MADE out.txt`.
+
+## The comparison (dummies that stand still, `TABLE(ids)` in table.js after go.js and dummy.js; its header explains the columns)
+What changed on 27 Dec has its old number in brackets. Damage a second while clicking at one, at five round him; reach in metres; the held blow at one.
+
+| weapon | one | crowd | reach | held blow | held, a second | stamina a second |
+|---|---|---|---|---|---|---|
+| ksword | 6.2 | 14.7 | 2.2 | 8.1 / 2.07 s | 3.9 | 2.7 |
+| daggers | 5.9 | 15.7 | 1.6 | 6.5 / 2.09 s | 3.1 | 2.7 |
+| claymore | 7.0 | 18.2 | 2.9 | 12.9 / 2.75 s | 4.7 | 4.5 |
+| flamberge | 8.8 | 27.9 | 2.4 | 10.9 / 2.14 s | 5.1 | 3.1 |
+| estoc | 6.9 | 7.1 | 2.8 | 11.4 / 2.24 s | 5.1 | 3.2 |
+| katana | 6.8 | 17.0 | 2.3 | 7.7 / 2.12 s | 3.6 | 2.7 |
+| nodachi | 9.4 | 25.9 | 3.2 | 12.8 / 2.49 s | 5.1 | 4.4 |
+| oniblade | 10.0 | 26.4 | 2.3 | 8.3 / 1.95 s | 4.3 | 4.7 |
+| daisho | 9.0 | 24.5 | 2.0 | 10.1 / 2.02 s | 5.0 | 3.0 |
+| scythe | 10.9 (10.1) | 27.8 (25.7) | 2.7 | 23.5 / 2.59 s (21.5) | 9.1 | 3.5 |
+| poleaxe | 10.7 (9.2) | 18.0 (15.5) | 3.3 | 19.9 / 2.79 s (17.2) | 7.1 | 4.3 |
+| mace | 6.0 | 13.1 | 2.0 | 8.9 / 2.29 s | 3.9 | 2.8 |
+| bhammer | 9.7 (8.4) | 35.1 (30.4) | 2.6 | 29.3 / 3.70 s (25.4) | 7.9 | 3.1 |
+| gloves | 5.4 | 8.3 | 1.5 | 7.4 / 1.97 s | 3.8 | 2.3 |
+| knuckles | 10.7 (9.5) | 14.7 (13.1) | 1.3 | 16.4 / 2.57 s (14.6) | 6.4 | 2.5 |
+| cbat | 5.3 | 14.0 | 2.1 | 10.3 / 2.65 s | 3.9 | 2.8 |
+| pencil | 6.9 | 10.9 | 2.2 | 5.9 / 2.10 s | 2.8 | 2.5 |
+| shround | 4.6 | 6.7 | 2.0 | 4.8 / 1.89 s | 2.5 | 2.3 |
+| shriot | 4.4 (3.4) | 4.4 (3.4) | 2.2 | 5.2 / 2.14 s | 2.4 | 2.7 |
+| shtower | 4.5 | 4.5 | 2.2 | 7.5 / 2.72 s | 2.8 | 3.5 |
+| shenergy | 6.3 | 6.3 | 2.2 | 5.9 / 2.10 s | 2.8 | 3.2 |
+| nunchucks | 5.9 | 16.3 | 1.7 | 8.2 / 2.75 s | 3.0 | 2.1 |
+| mangual | 9.0 | 16.5 | 2.6 | 15.3 / 2.44 s | 6.3 | 3.5 |
+| whip | 7.1, 9.3 at 4 m (7.1, 11.5 at 4 m) | 15.0 | 5.6 | 6.0 / 1.99 s | 3.0 | 1.4 |
+| taser | 7.9 | 18.9 | 1.9 | 15.6 / 2.60 s | 6.0 | 1.7 |
+| kunai | 6.5, 5.2 at 4 m | 8.4 | 7.5 | 11.9 / 1.55 s | 7.7 | 0.9 |
+| shuriken | 8.9, 6.5 at 4 m (9.8, 7.1 at 4 m) | 10.6 (11.7) | 6.7 | 8.1 / 2.45 s (8.8) | 3.3 | 1.0 |
+| chainsaw | 6.1 | 6.9 | - | - | - | 1.7 |
+
+Reading it: the four that cost three star metals each (scythe, poleaxe, battle hammer, knuckles) are now worth it: scythe, poleaxe and knuckles are the best against one, the hammer against many and with its held blow; before, nodachi and thrown stars did more than poleaxe and hammer for a few iron. Far off: whip, kunai and stars, half as much as the best close by. Against many: battle hammer, flamberge, scythe, oni blade, nodachi. Daggers, gloves, plain swords: cheap, quick, little stamina. Shields: least damage, they are for blocking.
+Against five real soldiers (`MSQ(id,{n:3,g:0,roles:["swd","swd","spr","swd","swd"]})`, boss.js, no guard): 4 to 8 s nodachi, poleaxe, scythe, claymore, flamberge, mangual, mace · 6 to 12 s battle hammer, knuckles, estoc, katana, knight's sword, bat, pencil, nunchucks, daisho, gloves · 10 to 18 s daggers, oni blade, shields. Nobody lost.
+A mini boss (`BOSSVS(id,"king",{secs:12})`): 88 to 106 of his 203 health for nearly all, 71 to 82 gloves, bat, nunchucks, kunai, 46 to 59 shields: his hide lets only so much through, so none is needed and none useless.
+
+## Does it land when and where it shows
+- `THRU(id,{n:3})` (through.js, in the Maze): strokes that hit through a wall; `{open:1}` is the control without a wall and must hit. All weapons: none.
+- `EARLY(id)` (early.js): how far the drawn weapon is from the dummy when the blow lands, and how much later it is there. A frame (.02) is normal; the held spins hit on every turn and may say EARLY.
