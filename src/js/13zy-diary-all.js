@@ -44,7 +44,7 @@ DCO.more.magic=[()=>{const P=profile.mag||{};return{g:'The four towers',L:['Gard
   ()=>{const b=(profile.mag||{}).bw||{};return{g:"Zarza's recipes",L:Object.keys(MPOT).map(k=>({n:MPOT[k].n||nameOf(k),ic:k,got:!!b[k]}))};}];
 DCO.more.bolon=[()=>({g:'Licences',L:Object.keys(MGR_DEF).map(k=>({n:MGR_DEF[k].job,ic:I.seal,got:!!(profile.bolM&&profile.bolM[k]&&profile.bolM[k].st>=2)}))})];
 /* ---- counting ---- */
-DCO.order=()=>['nhome','pip','noir','mining','sparta','store','maze','atlantis','bolon','magic','mecharis'];
+DCO.order=()=>['nhome','pip','noir','mining','sparta','store','maze','atlantis','bolon','magic','mecharis','forest'];
 DCO.name=w=>w==='nhome'?(profile.newHome&&profile.newHome.name||'New Home'):worldName(w);
 DCO.groups=w=>{const G=[],A=(stat()[w]&&stat()[w].k||{}).a||{},d=PW.W[w],by={};if(d)for(const a of d.album){const g=a.g||'Collection';if(!by[g])G.push(by[g]={g,w,L:[]});by[g].L.push({n:a.n,ic:a.ic,got:!!A[a.id],r:a.r});}
   for(const f of DCO.more[w]||[])try{const g=f();g.w=w;G.push(g);}catch(e){if(!f.err){f.err=1;console.error('collections',w,e);}}

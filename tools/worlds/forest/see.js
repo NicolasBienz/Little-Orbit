@@ -1,0 +1,6 @@
+/* pictures of the forest (after go.js):  SEE([a,r,y],[a,r,y],fov,w,h) from one place to another (13v1's places, y over the ground) → jpeg       SEED(d,[x,z,y],[x,z,y],fov) measured from a direction, z along its frame */
+window.SEEP=q=>q.isVector3?q.clone():glmOn(glmP(q[0],q[1]),q[2]||0);
+window.SEE=(e,t,f=60,w=960,h=560)=>{const E=SEEP(e),A=SEEP(t);const go=()=>{camera.aspect=w/h;camera.fov=f;camera.position.copy(E);camera.up.copy(E).normalize();camera.lookAt(A);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);};renderer.setPixelRatio(1);renderer.setSize(w,h,false);composer.setPixelRatio(1);composer.setSize(w,h);go();avatar.visible=!!window.VWME;for(const g of vmCam.children)g.visible=false;
+ glmFill(1);glmCull();for(const k of(window.SEET||[]))k(.03,GLM.t);LIT.lampT=0;LIT.sw++;litSweep();for(let i=0;i<14;i++)lightTick(.1);scene.updateMatrixWorld(true);composer.render();renderer.shadowMap.needsUpdate=true;composer.render();const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(renderer.domElement,0,0,w,h);return cv.toDataURL('image/jpeg',.9);};
+window.SEED=(d,e,t,f,w,h)=>{const F=glmFr(d.isVector3?d:glmP(d[0],d[1])),g=glmH(F.o);return SEE(glmW(F,e[0],e[2]+g,e[1]),glmW(F,t[0],t[2]+g,t[1]),f,w,h);};
+'SEE SEED'

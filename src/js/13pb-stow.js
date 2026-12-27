@@ -5,7 +5,7 @@
    Nothing of a planet's own code has to know: the things stay where they are, only their numbers are out for a while. What must not be put away: a shape something outside the planet uses as well
    (kept shapes of MGC and whatever else the scene shows are left alone by themselves), or one whose numbers are read while you're away: geometry.userData.keep=1. */
 var STW={W:{},t:0,P:new Set()/* pictures that went to the card (weak: nobody is kept alive by it) */,q:[]/* those on their way off it */,st:null/* where that was last done */,n:0/* frames so far */,MIN:20000/* smaller lists stay: not worth it */};
-const STW_ON={mecharis:()=>MEC,bolon:()=>BOL,magic:()=>MAG,atlantis:()=>ATL,noir:()=>IKW};
+const STW_ON={mecharis:()=>MEC,forest:()=>GLM,bolon:()=>BOL,magic:()=>MAG,atlantis:()=>ATL,noir:()=>IKW};
 /* Pictures: once a landing, when the planets are put away, every picture that nothing here shows (this planet, the sky, the cockpit, your hands) comes off the card, whatever planet or panel it was for. It stays in the
    page, so three.js sends it up again by itself the next time something with it is drawn. Left alone: small ones, what the card itself drew (targets), films, and pictures sent up by hand (12w8's arrays: no data in the page) */
 {const E=THREE.EventDispatcher.prototype,a0=E.addEventListener;E.addEventListener=function(t,f){if(t==='dispose'&&this.isTexture&&!this.isRenderTargetTexture&&f!==gqGone)STW.P.add(new WeakRef(this));return a0.call(this,t,f);};}
