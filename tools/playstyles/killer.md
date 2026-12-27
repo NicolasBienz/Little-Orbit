@@ -3,12 +3,12 @@ Money = cash + goods. A person needs 1.4 to 2 times a bot's time. The start all 
 
 | minute | War Zone, goals (before the fixes) | Champion first (after) | Maze on Easy (before) | War Zone, goals (after the fixes) |
 |---|---|---|---|---|
-| 5 | 1,393 · level 2 · rank 2 | 1,311 · 2 · 2 | 850 · 2 · 2 | ~800 net of the shop · level 2 · rank 3 |
-| 10 | 5,989 · 4 · 3 | 3,790 · 3 · 3 | 4,900 · 4 · 3 | ~4,900 · 4 · 3 |
-| 15 | 7,876 · 4 · 4 | 4,660 (min 13) · 4 · 3 | 7,100 · 5 · 3 | ~7,800 · 5 · 4 |
-| 21 | 10,900 · 5 · 4 | | 9,374 · 6 · 3 | ~9,400 · 5 · 5 |
-| 30 | 11,113 · 5 · 4 | | | ~18,600 · 7 · 5 |
-| 45 | 27,604 · 7 · 5 | | | not played |
+| 5 | 1,393 · level 2 · rank 2 | 1,311 · 2 · 2 | 850 · 2 · 2 | 2,828 · level 2 · rank 3 |
+| 10 | 5,989 · 4 · 3 | 3,790 · 3 · 3 | 4,900 · 4 · 3 | 5,069 · 4 · 3 |
+| 15 | 7,876 · 4 · 4 | 4,660 (min 13) · 4 · 3 | 7,100 · 5 · 3 | 7,796 · 5 · 4 |
+| 21 | 10,900 · 5 · 4 | | 9,374 · 6 · 3 | 9,421 · 5 · 5 |
+| 30 | 11,113 · 5 · 4 | | | 18,639 · 7 · 5 |
+| 45 | 27,604 · 7 · 5 | | | not played (stopped at 31) |
 | 60 | 36,579 · 8 · 6 | | | not played |
 Others after 60 minutes: 15,000 to 23,000.
 
@@ -26,11 +26,11 @@ Others after 60 minutes: 15,000 to 23,000.
 ## Champion as a beginner
 He stands there from the first landing on, 565 m from the plaza. A beginner gets there in 3 to 5 minutes and loses in 10 s when he stands within 3 m (2 of 2; three blows of 24); from 5 m on he only storms. Each time one landed he was back, with the chest of 6,000 and goods for 3,300: about 1,800 a minute at any rank.
 
-## Fixed (measured before and after)
+## Fixed (single prizes read from the code and checked in the game; what they do together is under the table)
 | what | before | after |
 |---|---|---|
 | Champion beaten before it is his turn, or again in the same campaign (13f) | 6,000 + goods for 3,300, 900 XP, each landing | 3 minutes' pay of his rank (300 at rank 1, 850 at rank 5), 2 gold, 60 XP; the big chest once a campaign |
-| his chest | 6,000 + goods | 3,500 + goods |
+| his chest | 6,000 + goods | 3,500 + goods, 1 starmetal instead of 3 |
 | a place taken (13f4) | 320 to 1,170 | 240 to 740 |
 | bounty at rank 4 (13f9b) | 1,650 for half a minute of fight | 1,060 |
 | rank prizes 6, 8, 9 (13f8) | 6,000 · 15,000 · 25,000 | 3,000 · 9,000 · 15,000 |
@@ -51,7 +51,7 @@ He stands there from the first landing on, 565 m from the plaza. A beginner gets
 5. The Maze's explorers he has led out come to the War Zone as recruits: ties his two planets together.
 6. Bath and bed: when he smells for the first time, a small mark over the tub on the plaza.
 
-After the fixes the 30 minutes hold: seven places by 11.2 (before 16 to 17), rank 4 at 7.8, rank 5 at 14.2, Champion at 17.6 (before 35: the goal now sends him to rank 5 instead of the shut ring). "Money" there = what came in + goods − the 4,000 of the start is ~14,700 at minute 30; the table counts the start in, like the others.
+After the fixes (one run of 31 minutes each way, same clock): rank 4 at 10.3 (before 11.2), rank 5 at 18.8 (before 30), Champion at 22.8 (before 34.6), since the goal now sends him to rank 5 instead of the shut ring. **He is richer at minute 30 than before (18,639 against 11,113)**: each prize is smaller, but the Champion comes twelve minutes sooner. The fixes cured the idle stretch, not the lead: the other styles have 2,300 to 6,700 at minute 30 (one Automator run 21,454). Of the 18,639 about 6,900 is the Champion's chest, 2,700 of that its 3 starmetal; it now holds 1 (would be ~16,800, computed, not played). He is still two to three times ahead. Minutes 31 to 60 were not played after the fixes.
 
 ## Proposed, shared files (not changed)
 - 12q8: while the profession's own planet is locked, "Unlock the War Zone / Lumbra ..." is the first quest on New Home; today he is told "Make a pickaxe".
