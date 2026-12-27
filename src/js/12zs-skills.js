@@ -402,7 +402,7 @@ const SKILL_ITEMS=[
     sp(g,skm(0x7f7a72,{roughness:1}),0,.7,-.55,1.5,1.1,.7);bx(g,1.5,1.8,.05,skm(0x0b0a09),0,.9,-.06);
     for(const x of[-.8,.8])bx(g,.2,2,.2,W,x,1,0);bx(g,2,.24,.24,W,0,2.05,0);for(const s of[-1,1]){const b=bx(g,.12,.6,.12,W,s*.6,1.8,0);b.rotation.z=s*.8;}
     const sg=bx(g,.8,.3,.04,skm(SK_WL),0,2.35,.08);sg.rotation.z=.05;for(const x of[-.25,.25])bx(g,.05,.05,1.6,skm(SK_MD),x,.03,.7);return g;}},
-  {id:'mdrill',name:'Drill rig',cat:'home',th:'earth',price:800,skill:'m4',machine:1,grow:20,value:4,yield:{stone:1},make(){const g=new THREE.Group();const P=machineModel('m_drill',g);
+  {id:'mdrill',name:'Drill rig',cat:'home',th:'earth',price:800,skill:'m4',machine:1,grow:20,value:6,yield:{stone:1},make(){const g=new THREE.Group();const P=machineModel('m_drill',g);
     g.userData.anim=t=>{machSpin(P.Bit,t*9);machSlide(P.Bit,-.04+.04*Math.sin(t*5));machSpin(P.Wheel,-t*12);machGlow(P.Glow,(t*1.4)%1<.5?1.4:.6);};return g;}},
   {id:'mexcav',name:'Excavator',cat:'home',th:'earth',price:1800,skill:'m5',machine:1,grow:20,value:10,yield:{stone:3},make(){const g=new THREE.Group();const Y=skm(0xf2b413,{roughness:.55}),D=skm(0x2a2a2e,{roughness:.8});
     for(const z of[-.45,.45]){bx(g,1.6,.3,.3,D,0,.2,z);for(const x of[-.7,.7]){const w=cy(g,.17,.32,D,x,.2,z);w.rotation.x=Math.PI/2;}}

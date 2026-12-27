@@ -15,12 +15,15 @@ const _qBL=()=>state?Object.values(state.lots).filter(L=>L.rs||L.bz):[],_qBz=()=
 /* the planets that go with his professions and are still locked */const _qMine=()=>{const S=profile.styles||[],n=STORY_WORLDS.filter(w=>w.live&&!storyOpen(w.id)&&S.includes(WORLD_SKILL[w.id])).map(w=>w.name),p=PLAYSTYLES.filter(q=>S.includes(q.id)).map(q=>q.name);return n.length?`${p.join(', ')}: ${n.join(', ')}`:'';};
 /* the quests that are done in build mode are shown there too, without "B to build" */
 const Q_BUILD=new Set(['lot','biz','bzgo','house','farm','cook','dn1','dn2']);
+/* the planet of his profession, until he has been there */const _qOwn=()=>{for(const id of psStyles())for(const w in WORLD_SKILL)if(w!=='maze'&&WORLD_SKILL[w]===id&&!been(w))return w;return'';};
 var QUESTS=[
   {id:'axe',on:()=>profile.level<1,done:()=>_qr('axe')>0||profile.level>0,t:'Make an axe',s:'1 stick, 1 small rock, 1 rope (3 leaves) · E to craft',n:()=>[Math.min(1,_qr('sticks'))+Math.min(1,_qr('pebbles'))+Math.min(1,_qr('rope')),3]},
   {id:'wood',on:()=>profile.level<1,done:()=>_qr('wood')>=10||profile.level>0,t:'Chop 10 wood',s:'Swing the axe at a tree',n:()=>[_qr('wood'),10]},
   {id:'boat',on:()=>profile.level<1,done:()=>profile.level>0,t:'Bring your rocket ashore',s:'Get inside · Repairs on its screen · 10 wood'},
   {id:'home',on:()=>profile.level>=1&&!profile.newHome,done:()=>!!profile.newHome,t:'Find a new home',s:'In the rocket: the big button on its screen'},
   {id:'fly',at:'home',on:()=>!!profile.newHome&&!homeLeft(),done:()=>homeLeft(),t:'Fly to your new home',s:'In the rocket: the big button, then right click the chair to sit down'},
+  /* the planet his profession is about comes first (27 Dec: it stood behind the house, the farm and rocket level 3, half an hour away, and the only unlock could go to another world) */
+  {id:'own',at:'nhome',on:()=>!CREATIVE&&!!profile.newHome&&!!_qOwn(),done:()=>!_qOwn(),get t(){const w=_qOwn();return w?(storyOpen(w)?'Fly to ':'Unlock ')+worldName(w):'Fly to your profession\'s planet';},get s(){const w=_qOwn();return w&&!storyOpen(w)?storyLeft()>0?'In the rocket: right click the screen, then Details':'Your next rocket level opens it':'In the rocket: click it on the screen';}},
   /* the first house, on New Home */
   {id:'pick',at:'nhome',on:()=>!!profile.newHome&&profile.level<3,done:()=>_qr('pickaxe')>0||_qr('stone')>0||_qLot()>0,t:'Make a pickaxe',s:'1 stick, 2 small rocks, 1 rope · E to craft',n:()=>[Math.min(1,_qr('sticks'))+Math.min(2,_qr('pebbles'))+Math.min(1,_qr('rope')),4]},
   {id:'eat',at:'nhome',on:()=>!!profile.newHome&&!profile.qAte&&_qr('food')>0&&(profile.needs?.food??100)<60,done:()=>!!profile.qAte||(profile.needs?.food??100)>=60,t:'Eat something',s:'I for your bag · right click the food',end:()=>{profile.qAte=1;}},
@@ -35,8 +38,8 @@ var QUESTS=[
   {id:'cook',at:'nhome',on:()=>!CREATIVE&&!!profile.newHome&&!!profile.qHouse&&_qFarm()&&profile.level<6,done:()=>!!profile.qCook,t:'Cook a meal',get s(){return!skillHas('fd1')?'K for the skill tree · Food · '+SKILL_BY.fd1.name:!_qKit()?'B to build, House → Kitchen · an oven':_qDish()?'Right click the oven · '+_qDish():'Omelette: a chicken, a dairy cow, onions, peppers · U on a field keeps what grows';},n:()=>[(skillHas('fd1')?1:0)+(_qKit()?1:0),3]},
   {id:'lv3',on:()=>!!profile.newHome&&profile.level<3,done:()=>profile.level>=3,t:'Repair the rocket to level 3',s:'Wood, stone and food · Repairs on its screen',n:()=>[profile.level,3]},
   {id:'alien',on:()=>profile.level>=3&&!!profile.homeBoom,done:()=>!!profile.alienSaved,t:'Rescue the alien',s:'Fly to the remains of Provisional Home'},
-  {id:'world',on:()=>!!profile.newHome&&storyLeft()>0&&STORY_WORLDS.some(w=>w.live&&!storyOpen(w.id)),done:()=>storyLeft()<=0,t:'Unlock a story world',get s(){const m=_qMine();return'On the rocket\'s big screen'+(m?' · '+m:'');}},
-  {id:'drill',at:'mining',on:()=>storyOpen('mining'),done:()=>_qr('drill')>0,t:'Get a drill',s:'Craft one (E), or find the crate on the mining planet'},
+  {id:'world',on:()=>!!profile.newHome&&!_qOwn()&&storyLeft()>0&&STORY_WORLDS.some(w=>w.live&&!storyOpen(w.id)),done:()=>storyLeft()<=0,t:'Unlock a story world',get s(){const m=_qMine();return'On the rocket\'s big screen'+(m?' · '+m:'');}},
+  {id:'drill',at:'mining',/* after the foreman and his first contract: two first goals at once confused people */on:()=>storyOpen('mining')&&PW.n('mining','contracts')>0,done:()=>_qr('drill')>0,t:'Get a drill',s:'Craft one (E), or find the crate on the mining planet'},
   {id:'crys',at:'mining',on:()=>_qr('drill')>0,done:()=>_qr('crystal')>=5||!!profile.qCrys,t:'Drill 5 crystals',s:'The best veins are down in the old mine',n:()=>[_qr('crystal'),5],end:()=>{profile.qCrys=1;}},
   {id:'champ',at:'sparta',/* there the front's own goals lead to him: he's two hours away */on:()=>storyOpen('sparta')&&state.visit!=='sparta',done:()=>_qb('sparta'),t:'Beat the Spartan Champion',s:'On the far side of the War Zone'},
   {id:'red',at:'maze',on:()=>storyOpen('maze')&&(MZRN.S().best||0)>=3,done:()=>_qb('maze'),t:'Beat the Red Monster',s:'Behind the tallest walls of the Maze'},

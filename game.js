@@ -9893,12 +9893,15 @@ const _qBL=()=>state?Object.values(state.lots).filter(L=>L.rs||L.bz):[],_qBz=()=
 /* the planets that go with his professions and are still locked */const _qMine=()=>{const S=profile.styles||[],n=STORY_WORLDS.filter(w=>w.live&&!storyOpen(w.id)&&S.includes(WORLD_SKILL[w.id])).map(w=>w.name),p=PLAYSTYLES.filter(q=>S.includes(q.id)).map(q=>q.name);return n.length?`${p.join(', ')}: ${n.join(', ')}`:'';};
 /* the quests that are done in build mode are shown there too, without "B to build" */
 const Q_BUILD=new Set(['lot','biz','bzgo','house','farm','cook','dn1','dn2']);
+/* the planet of his profession, until he has been there */const _qOwn=()=>{for(const id of psStyles())for(const w in WORLD_SKILL)if(w!=='maze'&&WORLD_SKILL[w]===id&&!been(w))return w;return'';};
 var QUESTS=[
   {id:'axe',on:()=>profile.level<1,done:()=>_qr('axe')>0||profile.level>0,t:'Make an axe',s:'1 stick, 1 small rock, 1 rope (3 leaves) · E to craft',n:()=>[Math.min(1,_qr('sticks'))+Math.min(1,_qr('pebbles'))+Math.min(1,_qr('rope')),3]},
   {id:'wood',on:()=>profile.level<1,done:()=>_qr('wood')>=10||profile.level>0,t:'Chop 10 wood',s:'Swing the axe at a tree',n:()=>[_qr('wood'),10]},
   {id:'boat',on:()=>profile.level<1,done:()=>profile.level>0,t:'Bring your rocket ashore',s:'Get inside · Repairs on its screen · 10 wood'},
   {id:'home',on:()=>profile.level>=1&&!profile.newHome,done:()=>!!profile.newHome,t:'Find a new home',s:'In the rocket: the big button on its screen'},
   {id:'fly',at:'home',on:()=>!!profile.newHome&&!homeLeft(),done:()=>homeLeft(),t:'Fly to your new home',s:'In the rocket: the big button, then right click the chair to sit down'},
+  /* the planet his profession is about comes first (27 Dec: it stood behind the house, the farm and rocket level 3, half an hour away, and the only unlock could go to another world) */
+  {id:'own',at:'nhome',on:()=>!CREATIVE&&!!profile.newHome&&!!_qOwn(),done:()=>!_qOwn(),get t(){const w=_qOwn();return w?(storyOpen(w)?'Fly to ':'Unlock ')+worldName(w):'Fly to your profession\'s planet';},get s(){const w=_qOwn();return w&&!storyOpen(w)?storyLeft()>0?'In the rocket: right click the screen, then Details':'Your next rocket level opens it':'In the rocket: click it on the screen';}},
   /* the first house, on New Home */
   {id:'pick',at:'nhome',on:()=>!!profile.newHome&&profile.level<3,done:()=>_qr('pickaxe')>0||_qr('stone')>0||_qLot()>0,t:'Make a pickaxe',s:'1 stick, 2 small rocks, 1 rope · E to craft',n:()=>[Math.min(1,_qr('sticks'))+Math.min(2,_qr('pebbles'))+Math.min(1,_qr('rope')),4]},
   {id:'eat',at:'nhome',on:()=>!!profile.newHome&&!profile.qAte&&_qr('food')>0&&(profile.needs?.food??100)<60,done:()=>!!profile.qAte||(profile.needs?.food??100)>=60,t:'Eat something',s:'I for your bag · right click the food',end:()=>{profile.qAte=1;}},
@@ -9913,8 +9916,8 @@ var QUESTS=[
   {id:'cook',at:'nhome',on:()=>!CREATIVE&&!!profile.newHome&&!!profile.qHouse&&_qFarm()&&profile.level<6,done:()=>!!profile.qCook,t:'Cook a meal',get s(){return!skillHas('fd1')?'K for the skill tree · Food · '+SKILL_BY.fd1.name:!_qKit()?'B to build, House → Kitchen · an oven':_qDish()?'Right click the oven · '+_qDish():'Omelette: a chicken, a dairy cow, onions, peppers · U on a field keeps what grows';},n:()=>[(skillHas('fd1')?1:0)+(_qKit()?1:0),3]},
   {id:'lv3',on:()=>!!profile.newHome&&profile.level<3,done:()=>profile.level>=3,t:'Repair the rocket to level 3',s:'Wood, stone and food · Repairs on its screen',n:()=>[profile.level,3]},
   {id:'alien',on:()=>profile.level>=3&&!!profile.homeBoom,done:()=>!!profile.alienSaved,t:'Rescue the alien',s:'Fly to the remains of Provisional Home'},
-  {id:'world',on:()=>!!profile.newHome&&storyLeft()>0&&STORY_WORLDS.some(w=>w.live&&!storyOpen(w.id)),done:()=>storyLeft()<=0,t:'Unlock a story world',get s(){const m=_qMine();return'On the rocket\'s big screen'+(m?' · '+m:'');}},
-  {id:'drill',at:'mining',on:()=>storyOpen('mining'),done:()=>_qr('drill')>0,t:'Get a drill',s:'Craft one (E), or find the crate on the mining planet'},
+  {id:'world',on:()=>!!profile.newHome&&!_qOwn()&&storyLeft()>0&&STORY_WORLDS.some(w=>w.live&&!storyOpen(w.id)),done:()=>storyLeft()<=0,t:'Unlock a story world',get s(){const m=_qMine();return'On the rocket\'s big screen'+(m?' · '+m:'');}},
+  {id:'drill',at:'mining',/* after the foreman and his first contract: two first goals at once confused people */on:()=>storyOpen('mining')&&PW.n('mining','contracts')>0,done:()=>_qr('drill')>0,t:'Get a drill',s:'Craft one (E), or find the crate on the mining planet'},
   {id:'crys',at:'mining',on:()=>_qr('drill')>0,done:()=>_qr('crystal')>=5||!!profile.qCrys,t:'Drill 5 crystals',s:'The best veins are down in the old mine',n:()=>[_qr('crystal'),5],end:()=>{profile.qCrys=1;}},
   {id:'champ',at:'sparta',/* there the front's own goals lead to him: he's two hours away */on:()=>storyOpen('sparta')&&state.visit!=='sparta',done:()=>_qb('sparta'),t:'Beat the Spartan Champion',s:'On the far side of the War Zone'},
   {id:'red',at:'maze',on:()=>storyOpen('maze')&&(MZRN.S().best||0)>=3,done:()=>_qb('maze'),t:'Beat the Red Monster',s:'Behind the tallest walls of the Maze'},
@@ -20233,7 +20236,7 @@ const SKILL_ITEMS=[
     sp(g,skm(0x7f7a72,{roughness:1}),0,.7,-.55,1.5,1.1,.7);bx(g,1.5,1.8,.05,skm(0x0b0a09),0,.9,-.06);
     for(const x of[-.8,.8])bx(g,.2,2,.2,W,x,1,0);bx(g,2,.24,.24,W,0,2.05,0);for(const s of[-1,1]){const b=bx(g,.12,.6,.12,W,s*.6,1.8,0);b.rotation.z=s*.8;}
     const sg=bx(g,.8,.3,.04,skm(SK_WL),0,2.35,.08);sg.rotation.z=.05;for(const x of[-.25,.25])bx(g,.05,.05,1.6,skm(SK_MD),x,.03,.7);return g;}},
-  {id:'mdrill',name:'Drill rig',cat:'home',th:'earth',price:800,skill:'m4',machine:1,grow:20,value:4,yield:{stone:1},make(){const g=new THREE.Group();const P=machineModel('m_drill',g);
+  {id:'mdrill',name:'Drill rig',cat:'home',th:'earth',price:800,skill:'m4',machine:1,grow:20,value:6,yield:{stone:1},make(){const g=new THREE.Group();const P=machineModel('m_drill',g);
     g.userData.anim=t=>{machSpin(P.Bit,t*9);machSlide(P.Bit,-.04+.04*Math.sin(t*5));machSpin(P.Wheel,-t*12);machGlow(P.Glow,(t*1.4)%1<.5?1.4:.6);};return g;}},
   {id:'mexcav',name:'Excavator',cat:'home',th:'earth',price:1800,skill:'m5',machine:1,grow:20,value:10,yield:{stone:3},make(){const g=new THREE.Group();const Y=skm(0xf2b413,{roughness:.55}),D=skm(0x2a2a2e,{roughness:.8});
     for(const z of[-.45,.45]){bx(g,1.6,.3,.3,D,0,.2,z);for(const x of[-.7,.7]){const w=cy(g,.17,.32,D,x,.2,z);w.rotation.x=Math.PI/2;}}
@@ -21589,7 +21592,7 @@ PW.count=(w,key,n=1)=>{const c=K(w).c;c[key]=(c[key]||0)+n;PW.save();return c[ke
 PW.name=w=>(W[w]&&W[w].name)||worldName(w);
 PW.fair=(w,min=5)=>{const r=PW.rank(w)-1,D=W[w],n=Math.max(1,(D?D.ranks.length:10)-1),c=100*Math.pow(10,r/n)*min,q=c>2e3?100:c>500?50:10;return{cr:Math.round(c/q)*q,pts:Math.max(5,Math.round(c/7.5/5)*5)};};
 /* XP for work worth this many points: XPW.min for every minute it's meant to take at your rank (PW.fair), so all planets and ranks teach at the same pace. XPW.k: less where what you do in between (beating, digging, shifts) gives XP itself */
-const XPW={min:45,k:{sparta:.2,maze:.3,mining:.5,bolon:.3}};
+const XPW={min:45,k:{sparta:.2,maze:.3,mining:.7,bolon:.3}};
 PW.xp=(w,pts)=>{const r=PW.rank(w)-1,D=W[w],n=Math.max(1,(D?D.ranks.length:10)-1);return Math.max(1,Math.round(XPW.min*(XPW.k[w]??1)*pts*7.5/(100*Math.pow(10,r/n))));};
 /* what you're given: money, materials (bag), things (storage), points */
 PW.post=(t,n=1,w)=>{const D=W[w||here()],h=here();if(h==='nhome'||h==='home'||D&&D.builds&&D.w===h){stash(t,n);try{save();renderTray();}catch(e){}return;}const B=profile.pwBox||(profile.pwBox={});B[t]=(B[t]||0)+n;PW.save();};
@@ -26820,7 +26823,7 @@ function mnBurst(l,clean,o={}){const v=l.v,O=v.o,up=l.p.clone().normalize(),st=M
   mnSnd('impact-heavy-soft',{rate:v.lode?.6:1.15+.2*Math.random(),g:.8});mnSnd('ck-crack',{rate:.8+.2*Math.random(),g:.4});if(O.gem)mnSnd('lum-gliss',{rate:1.3,g:.16,dur:.7});axeChips(l.p,l.n,up,v.lode?30:12,[MN_ROCKC[v.lv],MN_ROCKC[v.lv],O.col]);pickDust(l.p,l.n,v.lode?9:3,l.r*1.6);if(v.lode)AXE.shake=.12;
   for(let i=0;i<n;i++)mnToss(v.ore,l.p.clone().addScaledVector(l.n,l.r*.7),l.n.clone().multiplyScalar(1.6+1.6*Math.random()).addScaledVector(up,1.5+1.8*Math.random()).add(_dgb.randomDirection().multiplyScalar(1.1)));
   const left=v.L.some(q=>q.hp>0&&!q.row);if(!left&&v.L.some(q=>q.row&&q.hp>0)&&!v.row){/* it runs on in the wall */v.row=1;for(const q of v.L)if(q.row){q.fl=1;q.sh=1;mnLumpPut(q);pickSparks(q.p,q.n,up,8);pickDust(q.p,q.n,2,.5);}mnSnd('lum-creak',{rate:.8,g:.4});mnSnd('impact-deep-hard',{rate:.8,g:.5,at:.1});mnHudSay('The vein runs on!');}
-  else if(!v.L.some(q=>q.hp>0)){v.gone=1;const S=mnS();(S.mv=S.mv||{})[v.id]=Date.now();mnK().count('mining','veins');MND.gl=null;try{xpGain(v.lode?40:14);}catch(e){}mnDug(v);}
+  else if(!v.L.some(q=>q.hp>0)){v.gone=1;const S=mnS();(S.mv=S.mv||{})[v.id]=Date.now();mnK().count('mining','veins');MND.gl=null;try{xpGain(v.lode?80:28);}catch(e){}mnDug(v);}
   if(MN_BURST.length)for(const f of MN_BURST)f(l,v,o);}
 var MN_BURST=[];function mnDug(v){MN.saveT=2;}
 /* the weak point: on a lump in front of you, somewhere on the side you can see; another place after every blow */
@@ -27969,7 +27972,7 @@ setInterval(()=>{if(!profile||!state||CREATIVE)return;const S=profile.pw&&profil
    Its own metres: middle of the pit, x along the bridge, z towards the camp; the bridge's floor is at 12.6 m, the tower goes up to 28 m, the string down to the pit's floor. */
 var MCD={n:-1,yaw:Math.PI,h:[0,0],spin:0,v:0,dy:0,run:0,C:null,P:{},puff:[]};
 var MC_DSTG=[null,
- {n:'Straight tower',cr:500,need:{bcopper:3}},{n:'Boiler',cr:1200,need:{biron:4,mgear:2}},{n:'First string',cr:1800,need:{biron:5,mgear:2},lv:'Level 2'},
+ {n:'Straight tower',cr:500,need:{bcopper:3}},{n:'Boiler',cr:1200,need:{biron:3,mgear:1}},{n:'First string',cr:1800,need:{biron:4,mgear:1},lv:'Level 2'},
  {n:'Lamps',cr:4500,need:{bcopper:6,bsteel:4}},{n:'Twin engines',cr:8000,need:{bsteel:6,bsilver:4,mgear:6}},{n:'Heavy string',cr:13000,need:{bsteel:8,bsilver:6,cut_amethyst:3},lv:'Level 3'},
  {n:'Fresh paint',cr:20000,need:{bsteel:10,bgold:6,cut_sapphire:3}},{n:'Claw arm',cr:24000,need:{bgold:7,mgear:8,cut_ruby:3}},{n:'Golden crown',cr:28000,need:{bsteel:12,bgold:8,cut_emerald:3}},{n:'Diamond tip',cr:32000,need:{bgold:9,cut_ruby:4,cut_emerald:4,cut_sapphire:4},lv:'The Heart'}];
 const MCD_W=[4.4,17.6,7.7];/* flywheel x, etc. */
@@ -48244,7 +48247,7 @@ PW.spot('mecharis',{id:'tube',r:2.2,at:()=>MCTB.at,on:()=>MEC.on&&!!MCTB.at&&mcr
 MEC_IN.push(()=>{MCTB.talk=0;if(PW.W.mecharis)PW.W.mecharis.upAt='Go to Mr. Rivett or the speaking tube at the works to upgrade';});
 /* ---------- the Automator's career, orders, and what the Great Clockwork is given (13r9) ----------
    PW.def('mecharis'): ten ranks from Oil Boy to Master of Machines, the board of orders, the Clockwork's own page.
-   Orders (MCORD): made from the goods you can make at your rank (MCF_GOODS[k].r), so that they pay about 2.2 times what the goods are worth: one good · a mix · rush (clock) · bulk · rate (so many a minute, held for some minutes; mcfRate). Goods come by hand (board, hatch) or by belt.
+   Orders (MCORD): made from the goods you can make at your rank (MCF_GOODS[k].r), so that they pay about 1.5 times what the goods are worth (MCOP): one good · a mix · rush (clock) · bulk · rate (so many a minute, held for some minutes; mcfRate). Goods come by hand (board, hatch) or by belt.
    Hatches: brass mouths where a belt may end. mcrHatches() → [{where:'clock'|'ship', p, f, r}] · mcrWant(where) → {good: still wanted} ('orders' = your orders only, what goes in by hand at the hatch; 'ship' = orders, then the ships of 13r9a) · mcrTake(where, good, n) → how many were taken (counted and paid here).
    The Clockwork: S.phase 0..10, S.cin {good: n given for the next phase}. When a phase is full nothing happens by itself: the lever beside the hatch glows, you pull it (mcrLever), the film is 13r9c. The tenth is wound with the key at the back. */
 const MCACC='#e8a03c';
@@ -48271,15 +48274,17 @@ function mcrGood(r,k,no=[]){const all=[];for(const g in MCF_GOODS){const q=MCF_G
 /* a full board with fewer than two orders you could do: the oldest of the others goes, a new one comes. Orders for ore are for rank 1 only */
 {let t0=20;MCRTK.push(dt=>{if((t0-=dt)>0)return;t0=20;const B=PW.S('mecharis').k?.b;if(!B||!B.off)return;const raw=PW.rank('mecharis')>1?B.off.findIndex(c=>c.g&&MCF_GOODS[c.g]&&!MCF_GOODS[c.g].tier):-1;if(raw>=0){B.off.splice(raw,1);B.next=Date.now();PW.save();return;}if(B.off.length<5||B.off.filter(mcrDo).length>1||!Object.keys(mcfS().made).length)return;const i=B.off.findIndex(c=>!mcrDo(c));if(i>=0){B.off.splice(i,1);B.next=Date.now();PW.save();}});}
 const mcrPlu=(k,n)=>`${n} ${n===1&&RES1[k]||RESN[k]||k}`,MCWHO=['Captain Bilge','Captain Foghorn','Captain Lulu Funnel','Captain Pontoon','Captain Barnacle Bea'];
-function mcrOffer(r,k,mins,x=1,o={}){const P=PW.fair('mecharis',mins),g=mcrGood(r,k),w=MCF_GOODS[g].w,n=Math.max(1,mcrNice(P.cr/(2.2*w))),cr=Math.round(n*w*2.2*x/10)*10;return{ic:g,need:{[g]:n},pay:{cr,pts:Math.round(P.pts*x/5)*5},cap:Math.floor(r()*5),g,n,...o};}
+/* MCOP: what an order pays, times what the goods are worth (2.2 before: with goods out of the store an order meant as 4 to 18 minutes of work was done in one, and orders were four fifths of a first half hour of ₵560 a minute at ranks 1 to 4, goal 100 to 215) */
+const MCOP=1.5;
+function mcrOffer(r,k,mins,x=1,o={}){const P=PW.fair('mecharis',mins),g=mcrGood(r,k),w=MCF_GOODS[g].w,n=Math.max(1,mcrNice(P.cr/(2.2*w))),cr=Math.round(n*w*MCOP*x/10)*10;return{ic:g,need:{[g]:n},pay:{cr,pts:Math.round(P.pts*x/5)*5},cap:Math.floor(r()*5),g,n,...o};}
 /* rare parts a captain leaves behind: a handful of what you can't make yet */
 const mcrRare=(r,k)=>{const L=Object.keys(MCF_GOODS).filter(g=>MCF_GOODS[g].tier&&MCF_GOODS[g].tier<5&&MCF_GOODS[g].r>k&&MCF_GOODS[g].r<=k+2);if(!L.length)return{chips:4};const g=L[Math.floor(r()*L.length)];return{[g]:Math.max(2,Math.min(20,Math.round(PW.fair('mecharis',2).cr/MCF_GOODS[g].w)))};};
 const MCORD=[
  {id:'one',w:4,make(r,k){const q=mcrOffer(r,k,4+r()*3);return{...q,t:`${mcrPlu(q.g,q.n)} for ${MCWHO[q.cap]}`};}},
- {id:'mix',r:2,w:3,make(r,k){const a=mcrOffer(r,k,3.5),g=mcrGood(r,k,[a.g]),n=mcrNice(PW.fair('mecharis',3.5).cr/(2.2*MCF_GOODS[g].w));return{...a,need:{...a.need,[g]:n},pay:{cr:a.pay.cr+Math.round(n*MCF_GOODS[g].w*2.4/10)*10,pts:a.pay.pts*2+5},t:`Mixed crate for ${MCWHO[a.cap]}`};}},
+ {id:'mix',r:2,w:3,make(r,k){const a=mcrOffer(r,k,3.5),g=mcrGood(r,k,[a.g]),n=mcrNice(PW.fair('mecharis',3.5).cr/(2.2*MCF_GOODS[g].w));return{...a,need:{...a.need,[g]:n},pay:{cr:a.pay.cr+Math.round(n*MCF_GOODS[g].w*(MCOP+.1)/10)*10,pts:a.pay.pts*2+5},t:`Mixed crate for ${MCWHO[a.cap]}`};}},
  {id:'rush',r:2,w:2,make(r,k){const q=mcrOffer(r,k,4,1.7);return{...q,t:`Rush: ${mcrPlu(q.g,q.n)}`,secs:600};}},
  {id:'bulk',r:3,w:1.5,make(r,k){const q=mcrOffer(r,k,18,1.1);return{...q,t:`Full hold: ${mcrPlu(q.g,q.n)}`,pay:{...q.pay,res:mcrRare(r,k)}};}},
- {id:'rate',w:2,on:()=>mcfS().own.length>0,make(r,k){const g=mcrGood(r,k),T=MCF_GOODS[g].tier,one=T<3?30:T<5?15:T<6?7.5:3.75,n=one*(k>=6?3:k>=3?2:1),P=PW.fair('mecharis',6);return{t:`Make ${n} ${RESN[g]} a minute, for five minutes`,ic:g,g,rate:n,n:300,pay:{cr:Math.round(P.cr*1.2/10)*10,pts:Math.round(P.pts*1.2/5)*5}};},prog:c=>[Math.min(c.n,Math.floor(c.x||0)),c.n]}];
+ {id:'rate',w:2,on:()=>mcfS().own.length>0,make(r,k){const g=mcrGood(r,k),T=MCF_GOODS[g].tier,one=T<3?30:T<5?15:T<6?7.5:3.75,n=one*(k>=6?3:k>=3?2:1),P=PW.fair('mecharis',6);return{t:`Make ${n} ${RESN[g]} a minute, for five minutes`,ic:g,g,rate:n,n:300,pay:{cr:Math.round(P.cr*.8/10)*10,pts:Math.round(P.pts*1.2/5)*5}};},prog:c=>[Math.min(c.n,Math.floor(c.x||0)),c.n]}];
 /* the rate orders' clock: runs while the goods come fast enough, and slowly runs back when they don't */
 MCRTK.push((dt)=>{for(const c of PW.active('mecharis'))if(c.rate){const q=mcfRate(c.g)>=c.rate*.97;c.x=Math.max(0,(c.x||0)+(q?dt:-dt*.25));}});
 const MCGETS=[['Smelter','Iron','Belts'],['Press','Copper and coal','Steam engine','Rush orders'],['Assembler','Sand','Lanterns','Fast belts','Full holds'],['Steel','Springs','Pipes','Clocks'],['Refinery','Oil','Rubber and plastic','Cable'],['Circuit boards','Frames','Dynamos','Overclocking'],['Pistons','Quartz','Express belts'],['Clockmaker’s bench','Engines','Hearts'],['Thinking boxes','Star eyes','Heartbeat coil'],['Mainsprings','Dream drums','Little suns']];
@@ -77858,7 +77863,7 @@ var ECO=()=>profile.eco||(profile.eco={b:{},m:{},r:{}}),ecoGoal=(r,n=10)=>100*Ma
 const ORE_PC={iron:8,copper:9,coal:5};for(const k in ORE_PC)ITEM_WORTH[k]=ORE_PC[k];
 var oreHas=k=>(profile.orePc||{})[k]||0,oreOut=k=>{const n=ORE_PC[k];if(!n){profile.res[k]--;return;}const P=profile.orePc||(profile.orePc={});if(!(P[k]>0)){profile.res[k]--;P[k]=n;}P[k]--;},oreIn=(k,q)=>{const n=ORE_PC[k];if(!n)return q;const P=profile.orePc||(profile.orePc={}),s=(P[k]||0)+q;P[k]=s%n;return Math.floor(s/n);};
 /* ================= one rising price for every business ================= a step costs 1,500 and each one after it 15% more; it brings about ECO_MIN a minute by itself */
-var BIZ={bdrill:1,bpump:1,bsmelt:1,bfab:1,brefi:1,bcomb:1,bmanu:4,ffab:1,fcomb:1,fcoalgen:1,fwind:1,mdrill:1,mexcav:1},BIZ_CREW=2,BIZ_AT={home:1,nhome:1};
+var BIZ={bdrill:1,bpump:1,bsmelt:1,bfab:1,brefi:1,bcomb:1,bmanu:4,ffab:1,fcomb:1,fcoalgen:1,fwind:1,mdrill:1,mexcav:2},BIZ_CREW=2,BIZ_AT={home:1,nhome:1};
 var bizSum=(n,u)=>{let s=0;for(let i=0;i<u;i++)s+=1500*Math.pow(1.15,n+i);return Math.round(s/50)*50;};
 var bizOwn=()=>{const E=ECO(),w=here();if(BIZ_AT[w]&&state&&state.items&&!flight){const c=bizOwn;let st=0;for(const t in BIZ)st+=(state.storage?.[t]||0)*BIZ[t];if(c.v!==ITMV||c.I!==state.items||c.s!==st||!(performance.now()-c.t<900)){c.v=ITMV;c.I=state.items;c.s=st;c.t=performance.now();let n=st;for(const k in state.items)n+=BIZ[state.items[k].type]||0;E.b[w]=n;}}
   let n=0;for(const w in E.b)if(w!=='home'||!profile.homeBoom)n+=E.b[w];for(const w in BIZ_AT){n+=BIZ_CREW*((profile.rst&&profile.rst[w]&&profile.rst[w].unl)||0);/* and those of his store, hotel, zoo, park (13n5fb0) */const Q=profile.bzn&&profile.bzn[w];for(const k in Q||{})n+=BIZ_CREW*(Q[k].unl||0);}return n;};

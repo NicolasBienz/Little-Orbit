@@ -11,10 +11,11 @@ const P=window.PACE={R:null,go(style,how=''){P.R={style,how,t:0,extra:0,S:[],F:{
  spend(d,s){const R=P.R;R.D[d]=(R.D[d]||0)+s;if(R.cur[0]===d)R.cur[1]+=s;else R.cur=[d,s];if(R.cur[1]>R.best.n)R.best={d,n:R.cur[1],at:Math.round((R.t-R.cur[1])/60)};},
  first(k){const R=P.R;if(!(k in R.F))R.F[k]=+(R.t/60).toFixed(1);},
  snap(){const R=P.R;R.S.push({m:Math.round(R.t/60),cash:Math.round(K()),in:Math.round(R.in),out:Math.round(R.out),goods:goods(),L:xpLevel(profile.xp||0).L,xp:(profile.xp||0)-R.lv0,sk:Object.keys(profile.skills||{}).length,pts:skillPoints(),house:profile.level||0,ranks:ranks(),at:here()});},
- tick(){const R=P.R;if(!R)return;const n=performance.now(),dt=(n-P.last)/1000;if(dt<1)return;P.last=n;if(dt>120)return;/* a jump of the clock is not play */
+ /* for bots that reckon their own time (life.js): hold=1 stops the clock's own samples, adv(what,seconds) passes time and samples */adv(d,s){const R=P.R;if(!R)return;if(P.ad!==d&&P.am>=1)P.adv(P.ad,0);P.ad=d;P.am=(P.am||0)+s;while(P.am>=1){const q=Math.min(60,P.am);P.am-=q;R.d=d;P.last=performance.now()-q*1000-.5;P.hold=0;try{P.tick(d);}finally{P.hold=1;}}},
+ tick(as){const R=P.R;if(!R||P.hold)return;const n=performance.now(),dt=(n-P.last)/1000;if(dt<1)return;P.last=n;if(dt>120)return;/* a jump of the clock is not play */
   const c=K();if(P.st===state){if(c>R.cl)R.in+=c-R.cl;else R.out+=R.cl-c;}P.st=state;R.cl=c;
   for(const k in profile.res){const a=profile.res[k],b=P.res[k]||0;if(typeof a==='number'&&a>b){R.gain[k]=(R.gain[k]||0)+a-b;P.first('first '+k);}P.res[k]=a;}
-  const m=Math.floor(R.t/60);R.t+=dt;const film=!!CIN.on,d=flight?'flight':film?'film':fp&&typeof mousePanel==='function'&&mousePanel()?'menu':R.d;P.spend(d,dt);
+  R.t+=dt;const film=!!CIN.on,d=as||(flight?'flight':film?'film':fp&&typeof mousePanel==='function'&&mousePanel()?'menu':R.d);P.spend(d,dt);
   for(const q of[100,1000,1e4,1e5])if(R.in+Math.max(0,goods()-R.g0)>=q)P.first('earned '+q);const L=xpLevel(profile.xp||0).L;for(const q of[2,3,5,8,10,15,20])if(L>=q)P.first('level '+q);const r=ranks();for(const w in r)P.first(w+' rank '+r[w]);P.first('on '+here());
   if(Math.floor(R.t/300)>Math.floor((R.t-dt)/300))P.snap();},
  sum(){const R=P.R;P.snap();let s=`${R.style} · ${R.how} · ${(R.t/60).toFixed(1)} min (${Math.round(R.extra/60)} added)\n min  cash     in    out   goods  ₵/min  Lv sk pts house ranks at\n`,a=null;for(const q of R.S){const v=q.in+q.goods-R.g0;s+=`${q.m} ${q.cash} ${q.in} ${q.out} ${q.goods} ${a&&q.m>a.m?Math.round((v-a.v)/(q.m-a.m)):'-'} ${q.L} ${q.sk} ${q.pts} ${q.house} ${JSON.stringify(q.ranks)} ${q.at}\n`;a={m:q.m,v};}
