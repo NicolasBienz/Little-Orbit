@@ -162,3 +162,9 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - A blow can be `mild` (`hurt(d,{mild:.12})`): what it costs in hygiene and comfort.
 - A new game has ₵4,000.
 - After `stepR` (27 December): Lumbra reached by a real flight has the same parts, walls and places as opened directly; Atlantis the same ground and walls. To fly in a test: GOTO("nhome") first (it ends the title), then STFLY.
+- Inkwell's other hats (27 December, wip-ink), measured with `footroles.js` at ranks 1, 3 and 8 against the planet's fair pay (100 a minute at rank 1, 166 at 3, 600 at 8): a page about 2.5 minutes, `INR.fee2` = 2.1 minutes' pay; a song and a show about 1.1 to 1.5 times fair for faultless play. Contracts of every hat add about a third (each pays .4 to 1.3 minutes' pay for what it asks): the board refills at once, so a dear contract doubles a job.
+- Reporter: `S.sf.L` always holds three stories (no waiting for tomorrow), `S.sk` the last 14 kinds, `S.sp` the last 3 people; `S.st.lf` = milliseconds left, counted only while you are on the planet (old saves had `dl`, a time of day). 20 kinds of story in `INRN.ST`.
+- Ranks' `gets` are read for the hat worn (`GETS` in 13s9b). Bills and set lists promise `pay * INR.nameK()`, what is really paid.
+- The story's end: `film(k, done)` in 13s9d (cinPlay); money and `S.end` are saved before it starts. Repeat it in a test: `delete INR.S().end; INR.S().sty={n:7,st:0,day:0}`, rank 9. A film needs drawn frames (`pl.py dr:1`) before a picture is taken.
+- `inkBench(st)` (14, every load): Slim's bench off the way into his alley, once per save trees off the streets (`st.inkB`).
+- Corner Store: ready dishes (popcorn, omelette, cheeseburger, fish & chips, ten times their worth) on top of Pip's Farm Market's list (13p), 70 m from the landing; the plain apple (₵10) was there already.
