@@ -62,7 +62,7 @@ function bossHallWay(E,me){const B=BOSS,x=E.p.dot(B.X)*R,z=E.p.dot(B.F)*R,mx=me.
   const a=Math.atan2(x,z),t=Math.atan2(mx,mz);let d=(t-a)%6.2832;if(d>Math.PI)d-=6.2832;if(d<-Math.PI)d+=6.2832;const r=Math.max(RC+.8,Math.hypot(x,z)*.92),q=a+Math.sign(d||1)*.5;return bossWorld(Math.sin(q)*r,0,Math.cos(q)*r,_hlB).normalize().clone();}
 /* a hand comes down on them */
 function bossSquash(a,hf){for(const E of MZ.mons)if(E.hall&&!E.dead&&!E.ent&&Math.hypot(E.p.dot(BOSS.X)*R-a.x,E.p.dot(BOSS.F)*R-a.z)<hf*.95+.4){mzGoo(mzWorld(E),14);mzDie(E);}}
-function bossHallClear(){for(let i=MZ.mons.length-1;i>=0;i--){const E=MZ.mons[i];if(!E.hall)continue;mzAim(E,false);if(E.mdl){if(E.mdl.root.parent)mzGoo(mzWorld(E).multiplyScalar(1+.6/R),12);MZ.g.remove(E.mdl.root);}MZ.mons.splice(i,1);}for(const g of HALL.gaps)g.on=0;}
+function bossHallClear(){for(let i=MZ.mons.length-1;i>=0;i--){const E=MZ.mons[i];if(!E.hall)continue;mzAim(E,false);if(E.mdl){if(E.mdl.root.parent)mzGoo(mzWorld(E).multiplyScalar(1+.6/R),12);mzMdlOff(E);}MZ.mons.splice(i,1);}for(const g of HALL.gaps)g.on=0;}
 {const bt0=bossTick;bossTick=function(dt){bt0(dt);try{bossHallTick(dt);}catch(e){if(!window._bhtErr){window._bhtErr=1;console.error(e);}}};}
 /* the first look: the picture closes in on his face while he roars, and opens again (an offset, taken off before every camera step, as the super jump does) */
 {const u0=updateCamera;updateCamera=function(dt){const H=HALL;if(H.fv){camera.fov+=H.fv;H.fv=0;camera.updateProjectionMatrix();}u0(dt);const t=H.look>0?HALL_LOOK-H.look:9,k=bossSm(.25,.75,t)*(1-bossSm(HALL_LOOK-.5,HALL_LOOK-.02,t));if(k>.002){H.fv=camera.fov*.56*k;camera.fov-=H.fv;camera.updateProjectionMatrix();}};}

@@ -109,7 +109,7 @@ let WM=null;function waterMat(){if(WM)return WM;const c=document.createElement('
 function boxes(F){const G=mzGrid(),M=[],pil=new Map(),xa=new V3(),za=new V3(),pk=P=>P.x.toFixed(4)+','+P.y.toFixed(4)+','+P.z.toFixed(4),door=new Set(F.doors.map(d=>d.e)),cl=[];
   for(const c of F.cells)for(let s=0;s<4;s++){const n=G.nb[c*4+s],e=mzEdge(c,n);if(F.cells.has(n)&&n<c)continue;if(F.open.has(e)||door.has(e)){if(door.has(e))for(const P of G.cor[c*4+s])pil.set(pk(P),P);continue;}const[A,B]=G.cor[c*4+s],up=A.clone().add(B).normalize();xa.copy(B).sub(A);const len=xa.length()*R;xa.addScaledVector(up,-xa.dot(up)).normalize();za.crossVectors(xa,up);M.push(new THREE.Matrix4().makeBasis(xa,up,za).scale(new V3(len+.05,MZ_H,MZ_T)).setPosition(up.clone().multiplyScalar(R+MZ_H/2-.15)));cl.push([c,s]);pil.set(pk(A),A);pil.set(pk(B),B);}
   for(const P of pil.values()){const up=P.clone(),x=new V3(0,1,0).cross(up);if(x.lengthSq()<1e-6)x.set(1,0,0);x.normalize();const z=new V3().crossVectors(x,up);M.push(new THREE.Matrix4().makeBasis(x,up,z).scale(new V3(1.2,MZ_H+.4,1.2)).setPosition(up.clone().multiplyScalar(R+(MZ_H+.4)/2-.15)));}
-  const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),mzMat(),M.length);M.forEach((m,i)=>im.setMatrixAt(i,m));im.computeBoundingSphere();im.userData.noShadow=1;
+  const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),mzMat(),M.length);M.forEach((m,i)=>im.setMatrixAt(i,m));im.computeBoundingSphere();im.userData.noShadow=im.userData.deep=1;
   F.pilH=new Float32Array(G.C*8);for(const c of F.cells)for(let s=0;s<4;s++)G.cor[c*4+s].forEach((P,k)=>{F.pilH[c*8+s*2+k]=pil.has(pk(P))?MZ_H+.4:0;});F.pil=pil;F.closed=cl;return im;}
 /* the walls in detail, for mzxTick (13zx-maze): the same list it makes for the surface */
 function lay(F){const G=mzGrid(),T=MZR_TH[F.look],rnd=mzRand((F.seed^0x9e3779b9)>>>0),L=[],pick=a=>a[Math.floor(rnd()*a.length)],hue=()=>{const j=.94+.12*rnd();return T.tint.map(v=>v*j);};F.lamps=[];
@@ -124,15 +124,17 @@ function lay(F){const G=mzGrid(),T=MZR_TH[F.look],rnd=mzRand((F.seed^0x9e3779b9)
   for(const c of F.cells){const r=rnd(),W=MZRN.fr(c),q=Math.floor(rnd()*4)*Math.PI/2;if(r>.9&&T.water==null)continue;const x=W.x.clone().applyAxisAngle(W.o,q);put(pick(F.used.has(c)||F.room.has(c)?T.f.filter(k=>k[0]!=='r'):T.f),x,W.o,new V3().crossVectors(x,W.o));}
   const p=new V3();for(const o of L)p.add(o.p);p.multiplyScalar(1/L.length);let r=0;for(const o of L)r=Math.max(r,p.distanceTo(o.p));return[{p,r,L}];}
 /* ================= down and up again ================= */
+/* the far walls off; a floor's own are thrown away (the surface's come back) */
+function wgOff(){for(const c of MZ.wg.children.slice()){MZ.wg.remove(c);if(c.userData.deep){c.geometry.dispose();c.dispose();}}}
 /* what the surface has in hand is put away, and comes back untouched */
-function swapOut(){const s=MZRD.S;if(!s)return;MZRN.clear();for(const c of MZ.wg.children.slice())MZ.wg.remove(c);for(const c of s.chunks)MZ.wg.add(c);for(const E of MZ.mons){mzAim(E,false);if(E.mdl)MZ.g.remove(E.mdl.root);}
+function swapOut(){const s=MZRD.S;if(!s)return;MZRN.clear();wgOff();for(const c of s.chunks)MZ.wg.add(c);for(const E of MZ.mons){mzAim(E,false);if(E.mdl)MZ.g.remove(E.mdl.root);}
   Object.assign(MZ,{chunks:s.chunks,open:s.open,safe:s.safe,boss:s.boss,doors:s.doors,pilH:s.pilH,mons:s.mons,respawn:s.respawn,inSafe:null});Object.assign(MZXM,{L:s.xmL,dens:s.dens});Object.assign(MZX,{L:s.xL,lamps:s.xlamps,doors:s.xdoors,open:s.xopen,at:null});for(const m of MZV.L)m.userData.mzr=0;MZ_MAT&&MZ_MAT.color.set(0xffffff);
   planet.visible=true;MZRD.on=false;MZRD.F=null;MZRD.S=null;MW.deep=0;LIT.envT=-99;document.body.classList.remove('mzrun');}
 MZRN.up=swapOut;
 MZRN.clear=()=>{if(MZRD.g){scene.remove(MZRD.g);MZRD.g.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.userData.own&&o.geometry)o.geometry.dispose();});}MZRD.g=null;MZRD.lamps=[];MZRD.anim=[];if(MZRN.roomsOff)MZRN.roomsOff();if(MZRN.monsOff)MZRN.monsOff();};
 function swapIn(F){MZRN.kinds();if(!MZRD.S){for(const E of MZ.mons){mzAim(E,false);if(E.mdl)MZ.g.remove(E.mdl.root);}MZRD.S={chunks:MZ.chunks,open:MZ.open,safe:MZ.safe,boss:MZ.boss,doors:MZ.doors,pilH:MZ.pilH,mons:MZ.mons,respawn:MZ.respawn,xmL:MZXM.L,dens:MZXM.dens,xL:MZX.L,xlamps:MZX.lamps,xdoors:MZX.doors,xopen:MZX.open};for(const D of MZXM.dens)if(D.o&&D.o.parent)D.o.parent.remove(D.o);}
   else{MZRN.clear();for(const E of MZ.mons){mzAim(E,false);if(E.mdl)MZ.g.remove(E.mdl.root);}}
-  for(const c of MZ.wg.children.slice())MZ.wg.remove(c);
+  wgOff();
   planet.visible=false;MZRD.on=true;MZRD.st=state;MZRD.F=F;MZRD.look=MZR_TH[F.look];const T=MZRD.look,g=MZRD.g=new THREE.Group();scene.add(g);const im=boxes(F);MZ.wg.add(im);
   Object.assign(MZ,{chunks:[im],open:F.open,safe:new Set([...F.st.cells,...F.ht.cells]),boss:null,doors:[],pilH:F.pilH,mons:[],respawn:[],inSafe:null});MZXM.L=MZ.mons;MZXM.dens=[];mzMat().color.set(T.wall);
   if(!MZX.g){MZX.g=new THREE.Group();scene.add(MZX.g);}Object.assign(MZX,{st:state,L:lay(F),lamps:[],doors:[],open:F.open,at:null});for(const m of MZV.L)m.visible=false;

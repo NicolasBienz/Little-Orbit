@@ -85,27 +85,31 @@ DRUMMERS.maze={reach:75,dist:drmDist,
   const n=p-a*.35*(1-p);B.piv.position.y-=.5*n;B.piv.rotation.x+=.055*n;B.jaw.value+=.11*Math.max(0,p-.35);B.piv.updateMatrixWorld(true);};}
 {const be0=bossEyes;bossEyes=function(dt){if(BEAT.on&&BEAT.id==='maze'&&!BOSS.dead){const p=beatPulse();if(p>.75)for(const e of BOSS.eyes)if(!e.shut)e.cl=Math.max(e.cl,.42*p);}be0(dt);};}
 /* ================= the Spartan Champion ================= */
-/* The model has no elbows or knees, so for the slaps alone he drops into a deep lunge and pounds the ground, shield rim (L) and fist (R) in turn; when the
-   guitar comes in he gets up and comes for you, walking in step with the song, and the spear's butt and his foot carry on. While he pounds he stays put, but
+/* For the slaps alone he crouches and pounds the ground with the shield's rim and the spear in turn; when the
+   guitar comes in he gets up and comes for you, walking in step with the song. While he pounds he stays put, but
    his accents reach further than his arm does later (SPB.reach), so standing next to him is no safer than it was */
-var SPB={w:0,puff:null,jolt:0,reach:3.4};
+var SPB={puff:null,jolt:0,reach:3.4};
 function spHold(E){return!!(E.boss&&BEAT.on&&BEAT.id==='sparta'&&!BEAT.end&&BEAT.t<BSCORE.guitar);}
 /* 0 on the ground .. 1 up, for one side: from the slap before and the one to come */
 function spArm(sd,lift){let N=99,A=99,k=2,i=BEAT.i;const t=BEAT.t;for(let c=0;c<14;c++,i++){const q=beatH(i);if(q===0||q===sd){N=beatT(i)-t;k=beatK(i);break;}}
   i=BEAT.i-1;for(let c=0;c<14&&i>=0;c++,i--){const q=beatH(i);if(q===0||q===sd){A=t-beatT(i);break;}}
   const G=Math.min(A,2)+N,dr=Math.min(.13,.36*G),h=Math.min(lift[k],.25+1.5*G);if(N<=dr){const f=1-N/dr;return h*(1-f*f);}if(A>50)return h*bossSm(-1.3,-.35,t);const u=Math.min(1,Math.max(0,(A-.05)/Math.max(.01,G-dr-.05)));return h*(1-Math.pow(1-u,2.2));}
-const SPB_L={1:.25,2:.55,3:1},SPB_S={1:.15,2:.45,3:.8};
-{const sp0=spPose;spPose=function(E,dt,speed){const on=E.boss&&!E.dead&&BEAT.on&&BEAT.id==='sparta'&&!BEAT.end;
-  if(on&&speed>0&&BEAT.t>0)E.ph=Math.PI*((BEAT.t-BSCORE.b0)/BSCORE.beat+.5);   /* a footfall on every beat */
-  sp0(E,dt,speed);if(!E.boss)return;const U=E.m.userData,b=U.body;if(!on){SPB.w=0;U.spear.rotation.set(-.25,0,0);U.legs.forEach(l=>{l.rotation.z=0;});if(!E.dead){b.position.z=0;}return;}
-  const up=spHold(E)?1:0;SPB.w+=Math.max(-dt*4.5,Math.min(dt*3.2,up-SPB.w));const w=bossSm(0,1,SPB.w),nod=beatPulse(),lx=U.legs[0].rotation.x,rx=U.legs[1].rotation.x,ax=U.arms[0].rotation.x,sx=b.rotation.x,py=b.position.y;
-  /* standing and walking: the spear's butt on the ground on his right hand's slaps; standing still, his left foot stamps too */
-  const s=spArm(1,SPB_S),th=1.02+s*.75,f=speed>0?0:spArm(-1,SPB_S);let L0=lx-f*1.05,A1=-th,S1=th-sx,F=sx+nod*.07,H=.72+py-nod*.02;
-  /* the lunge */
-  if(w>0){const l=spArm(-1,SPB_L),r=spArm(1,SPB_L),lo=l<r?1.05:1.32,m=Math.min(l,r),ph=lo-.62*Math.min(1,m*1.6),mix=(a,c)=>a+(c-a)*w;
-    H=mix(H,.42+.05*m);F=mix(F,ph);L0=mix(L0,-1);b.rotation.x=F;U.legs[1].rotation.x=mix(rx,1)-F;U.arms[0].rotation.x=mix(ax,-2.7*l-F);U.arms[1].rotation.x=mix(A1,-2.7*r-F);U.spear.rotation.set(S1*(1-w),0,w*1.57);}
-  else{b.rotation.x=F;U.legs[1].rotation.x=rx-(F-sx);U.arms[1].rotation.x=A1-F;U.spear.rotation.set(th,0,0);}
-  U.legs[0].rotation.x=L0-(w>0?F:F-sx);b.position.y=H-.72*Math.cos(F);b.position.z=-.72*Math.sin(F)+.72*Math.sin(sx)*(1-w);};}
+const SPB_L={1:.25,2:.55,3:1};
+/* what the song does to his body (spbAct, 13zx-sparta, asks before it poses him; T = the pose, P his puppet): while he drums he crouches and the shield's rim (side 1) and the spear (side -1) come down in turn, each on its
+   own slap (.14 s ahead: his arms trail behind what they're told). Afterwards he walks in step with it and nods */
+function spbDrum(E,P,T,dt,speed){const on=!E.dead&&BEAT.on&&BEAT.id==='sparta'&&!BEAT.end&&E.mode==='chase';P.dw=Math.max(0,Math.min(1,(P.dw||0)+(on&&spHold(E)?4:-4)*dt));P.fast=0;if(!on)return;
+  const w=bossSm(0,1,P.dw),m=P.r.m,mx=(a,b)=>a+(b-a)*w,hit=beatPulse();if(speed>0&&speed<4&&BEAT.t>0)P.ph=.5*((BEAT.t-BSCORE.b0)/BSCORE.beat)-.1;if(w<=0){if(!E.wind){T.hx+=.10*hit;T.by-=.03*hit;}return;}
+  const t=BEAT.t;BEAT.t+=.14;const r=Math.max(0,spArm(1,SPB_L)),l=Math.max(0,spArm(-1,SPB_L));BEAT.t=t;const lo=Math.min(r,l),hi=Math.max(r,l);
+  for(const[k,v]of[['by',-.32+.05*lo],['lx',.72-.40*hi],['tw',.35*(l-r)],['lz',.10*(r-l)],['hx',-.55+.18*hit],['fz',.34],['gz',-.30],['fx',m.hw*1.7],['gx',-m.hw*1.7],['mo',.35+.6*hi],['sq',-.05*hit]])T[k]=mx(T[k],v);
+  for(const[s,k,q]of[[1,r,'r'],[-1,l,'q']]){const a=[T[q+'x'],T[q+'y'],T[q+'z']];P.H(T,s,.30+.25*k,-1.05+2*k,.72-.45*k);['x','y','z'].forEach((c,i)=>{T[q+c]=mx(a[i],T[q+c]);});}
+  [[P.sT,[-1.5,1.5,Math.PI]],[P.wT,[-.1,1.3,1.5]]].forEach(([A,B])=>B.forEach((v,i)=>{A[i]=mx(A[i],v);}));P.fast=1;}
+/* against somebody who only walks backwards and shoots: every few seconds he stops, roars (SPB_W seconds) and storms straight at where you stood; step aside and he has to get his breath back, harmless for a moment.
+   → his speed, or null: as always. E.wind > 0 = he announces or runs, E.puffed = seconds out of breath */
+const SPB_W=.85,SPB_R=1.15,SPB_V=10.5;
+function spbRush(E,dt,dme){if(!E.boss||spHold(E)||!BEAT.on||BEAT.end){E.wind=0;E.puffed=0;E.cT=2.2;return null;}
+  if(E.puffed>0){E.puffed-=dt;return 0;}
+  if(E.wind>0){E.wind+=dt;if(E.wind<SPB_W)return 0;if(E.wind<SPB_W+SPB_R&&E.hitAt===SP.hitT)return SPB_V;E.puffed=E.hitAt!==SP.hitT?.5:1.3;E.wind=0;E.cT=4+Math.random()*2;if(E.P)E.P.stag=.55;return 0;}
+  E.cT=(E.cT??2.2)-dt;if(E.cT<=0&&dme>5&&dme<24){E.wind=.001;E.hitAt=SP.hitT;if(E.P)E.P.alarm=1.3;spbRoar(E);return 0;}return null;}
 function spbDist(){const E=SP.boss;return E?_dA.copy(E.p).multiplyScalar(R+1).distanceTo(camera.position):99;}
 DRUMMERS.sparta={reach:60,dist:spbDist,hit(i,late){const E=SP.boss;if(!E||E.dead)return;const k=beatK(i),h=beatH(i),hold=spHold(E);
   SPB.jolt=Math.max(SPB.jolt,(k===3?.05:k===2?.025:.012)*(hold?1:.5)*Math.max(0,1-spbDist()/30));

@@ -141,7 +141,9 @@ function mzSpawnOne(wall){const c=mzRandomCell(40);const E={p:mzCellDir(c),cell:
   MZ.mons.push(E);return E;}
 /* where it is: on the ground, or on the wall (E.wl, 13h1b) */
 function mzWorld(E){if(E.wl)return E.wl.P.clone();return E.p.clone().multiplyScalar(R);}
-function mzMonClear(){for(const E of MZ.mons){mzAim(E,false);if(E.mdl)MZ.g.remove(E.mdl.root);}MZ.mons=[];MZ.respawn=[];}
+/* a body for good away: its bones' picture on the graphics card too (three.js never lets go of it by itself) */
+function mzMdlOff(E){if(!E.mdl)return;MZ.g.remove(E.mdl.root);E.mdl.root.traverse(o=>{if(o.skeleton)o.skeleton.dispose();});}
+function mzMonClear(){for(const E of MZ.mons){mzAim(E,false);mzMdlOff(E);}MZ.mons=[];MZ.respawn=[];}
 /* it lets go of the wall (or can't hold on any more): falls, turns over, lands on its feet a step out from the wall */
 function mzDrop(E){const W=E.wl;if(!W)return;E.wl=null;E.wt=1.5;E.tail=null;E.j=null;const y=W.y,P=W.P.clone(),p=W.x.clone().addScaledVector(W.n,1.55).normalize();E.p.copy(p);E.to=-1;E.h.copy(W.t).addScaledVector(W.n,.6);E.h.addScaledVector(p,-E.h.dot(p)).normalize();E.sp=0;
   E.drop={t:0,T:.16+Math.sqrt(2*y/15),y,P};E.mode='drop';try{noise(.25,600,.5,.05,'bandpass');}catch(e){}}
@@ -165,7 +167,7 @@ function mazeTick(dt){const on=!!(state&&state.maze);
   const crowd=mzLevel().en;let mk=1;/* bodies made in one frame */for(let i=MZ.mons.length-1;i>=0;i--){const E=MZ.mons[i],w=mzWorld(E),dc=w.distanceTo(cam),near=E.hall||dc<(MZRD.on?38:MZ_VIEW)&&(dc<32||crowd<=1||mzShown(E,cam));MZ.hallE=E.hall?1:0;E.near=fp?w.distanceTo(fp.p.clone().multiplyScalar(R)):99;
     if(near&&!E.mdl&&MZ_TPL&&mk-->0){MZ.made=1;E.mdl=mzModel();mzPlay(E,'Idle');/* half of them are on a wall when you come */if(!E.wl&&E.near>14&&Math.random()<(E.lurk?1:.4))mzWallPut(E);}mzAim(E,near&&!!E.mdl&&!E.dead);
     if(E.mdl&&near!==(E.mdl.root.parent===MZ.g)){if(near)MZ.g.add(E.mdl.root);else MZ.g.remove(E.mdl.root);}
-    if(E.dead){E.fall+=dt;if(E.mdl)mzPose(E,dt);if(E.fall>2.1){if(E.mdl)MZ.g.remove(E.mdl.root);MZ.mons.splice(i,1);}continue;}if(E.role&&MZRN.role(E,dt,near))continue;/* the Depths' own (13h7) */if(E.hall&&bossHallMon(E,dt))continue;
+    if(E.dead){E.fall+=dt;if(E.mdl)mzPose(E,dt);if(E.fall>2.1){mzMdlOff(E);MZ.mons.splice(i,1);}continue;}if(E.role&&MZRN.role(E,dt,near))continue;/* the Depths' own (13h7) */if(E.hall&&bossHallMon(E,dt))continue;
     const dme=me?w.distanceTo(me.clone().multiplyScalar(R+(E.hall?fp.y||0:0))):1e9,hunt=me&&!ign&&!meSafe;
     if(E.mode==='drop'){E.drop.t+=dt;if(E.drop.t>=E.drop.T){E.mode='chase';E.b.vy=-3.4;if(E.near<16)try{sample('impact-medium-soft',{rate:.8,g:.4*(1-E.near/16)});}catch(e){}}if(E.mdl&&near){mzPlay(E,'Idle');mzPose(E,dt);}continue;}
     if(!near&&E.mode!=='chase'){continue;}
