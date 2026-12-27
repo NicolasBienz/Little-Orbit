@@ -5,6 +5,7 @@ for f in sorted(glob.glob('/tmp/ps/*.json')):
     try:R=json.load(open(f))
     except Exception as e:print(f,e);continue
     if isinstance(R,str):R=json.loads(R)
+    if 'S' not in R:continue
     o=[]
     for m in M:
         S=[s for s in R['S'] if s['m']<=m]

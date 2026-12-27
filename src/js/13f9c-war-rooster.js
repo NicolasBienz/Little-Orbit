@@ -98,6 +98,6 @@ let cr=150;{const f0=wzFrontTick;wzFrontTick=function(dt,me,C){f0(dt,me,C);const
  if(F.t>=8&&!F.pe){if(!B0)spawn();if(!WF.m&&!WF.arena&&wzDist(P.d,me)<P.r-3){if(wzOpen(8))wzBegin(P,COOP);else if(!(WF.nt>WF.t)){WF.nt=WF.t+45;toast('He sleeps like a bell. Rank '+WZ_RQ[8]+' first');}}}
  else if(!F.pe&&F.t<8&&(cr-=dt)<0){/* far away, him */cr=230+Math.random()*80;const d=wzDist(P.d,me);busIn('foe',()=>sample('lum-rooster',{g:.10+.25*Math.max(0,1-d/250),rate:.6}));let n=0;for(const E of SP.list)if(!E.dead&&!E.boss&&!E.gone&&wzDist(E.p,me)<24&&E.st==='idle'&&n++<1){WZ.say=0;wzSay(E,pick(['Not AGAIN!','What time is it?!','I had just dropped off…','Every. Single. Night.']));}}};}
 {const o0=wzFrontOff;wzFrontOff=window.wzFrontOff=()=>{B0=null;FE=null;RINGS.length=0;o0();};}
-PW.goal('sparta',[{id:'g7',t:'Silence the Bronze Rooster',s:'The Coop, behind the Champion\'s ring',on:()=>wzF().t>=8,done:()=>!!wzF().pe||PW.n('sparta','peace')>0,pts:600}]);
+PW.goal('sparta',[{id:'g7',t:()=>wzOpen(8)?'Silence the Bronze Rooster':'Reach rank '+WZ_RQ[8],s:()=>wzOpen(8)?'The Coop, behind the Champion\'s ring':'Contracts, bounties, the arena',on:()=>wzF().t>=8,done:()=>!!wzF().pe||PW.n('sparta','peace')>0,pts:600}]);
 PW.def('sparta',{album:[{n:'The Bronze Rooster',id:'rooster',ic:()=>wzIc('champ'),g:'Wanted'}]});
 }

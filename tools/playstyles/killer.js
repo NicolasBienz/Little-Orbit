@@ -1,0 +1,5 @@
+/* killer.js: the War Zone person (tools/worlds/sparta/person.js, load it first) told to PACE: what he does just now, and the signs of spots that stand already. r.sh file … after pace.js.
+   Then UP_PORT=… python3 tools/worlds/drive.py minutes out.txt [more setup files]. A line each minute in PACE.K: [minute, ₵, points, rank, places, knocked out] */
+(()=>{const S=window.SPS||(window.SPS={});for(const o of(PW.W.sparta?.spots||[]))S[o.id]=o;if(!window.SPSon){window.SPSon=1;const s0=PW.spot;PW.spot=(w,o)=>{if(o.id)S[o.id]=o;return s0(w,o);};}
+let f0=0,w0=0;setInterval(()=>{const M=window.MAN;if(!M||!PACE.R)return;const f=M.fightT,w=M.walkT;PACE.did(VIT.down?'down':WF.arena?'arena':WF.fly?'flying':WF.m?'place '+WF.m.P.id:f>f0?'squads':'walk');f0=f;w0=w;},1000);
+let m=-1;setInterval(()=>{const R=PACE.R;if(!R)return;const q=Math.floor(R.t/60);if(q!==m){m=q;(PACE.K||(PACE.K=[])).push([q,Math.round(state.credits),Math.round(PW.S('sparta').k.p),PW.rank('sparta'),wzF().t,MAN.downs]);}},2000);return'killer bridge';})()

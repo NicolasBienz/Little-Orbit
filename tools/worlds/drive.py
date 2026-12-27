@@ -30,6 +30,6 @@ while True:
         elif k=='pic':pic('-stuck%d'%r['t'])
         elif k=='stop':say('STOP '+a[1]);r['t']=1e9
     if r['t']-t0>=np*PIC:np+=1;pic('-%d'%min(r['t'],99999))
-    if r['t']-t0>=MIN*60 or time.time()-w0>REAL or ev('MAN.stop?1:0')=='1':break
+    if r['t']-t0>=MIN*60 or time.time()-w0>REAL or ev("MAN.stop&&typeof MAN.stop!=='function'?1:0")=='1':break
 for k in 'wsad':do([['let',k]])
 do([['let','Shift'],['up']]);say('--- driven to %.1f min, %.0f s real, errors: %s'%(r['t']/60,time.time()-w0,post('/errs')));ev('FAST(0);1');print(open(OUT).read()[-1500:])
