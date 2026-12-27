@@ -11,7 +11,7 @@ const mcrOpenK=k=>CREATIVE||(MCF_GOODS[k]?.r||1)<=PW.rank('mecharis');
 /* orders you have that want goods */
 const mcrOrd=()=>PW.active('mecharis').filter(c=>c.need);
 /* an order counts only what was made after you took it: c.m0 {good: how many had ever been made then}, c.u {good: of the ones since, how many went to your other orders}. mcrRoom = how many more of k it takes now. One taken before this rule (no m0) takes anything */
-const mcrEver=k=>PW.n('mecharis','made_'+k)+(MCFX.ev[k]||0),mcrFresh=(c,k)=>Math.max(0,mcrEver(k)-c.m0[k]-(c.u&&c.u[k]||0));
+const mcrEver=k=>PW.n('mecharis','made_'+k)+(MCFX.ev[k]||0),mcrFresh=(c,k)=>!c.m0?1e9/* still on the board */:Math.max(0,mcrEver(k)-c.m0[k]-(c.u&&c.u[k]||0));
 function mcrRoom(c,k,belt){const l=(c.need[k]||0)-(c.in&&c.in[k]||0),q=CREATIVE||!c.m0||c.m0[k]==null?Math.max(0,l):Math.max(0,Math.min(l,mcrFresh(c,k)-(c.in&&c.in[k]||0)));/* proportions, turns, only by belt: 13r9e */return q&&!CREATIVE&&(c.set||c.seq||c.belt)?mcrLim(c,k,q,belt):q;}
 /* q of k just went into c: they're gone for the others that were counting them */
 function mcrGone(c,k,q){if(!c.m0||c.m0[k]==null)return;mcrNext(c,k);const x=c.in[k]||0;for(const b of mcrOrd()){if(b===c||!b.m0||b.m0[k]==null)continue;const g=v=>Math.max(0,v-Math.max(0,b.m0[k]-c.m0[k])),d=g(x)-g(x-q);if(d>0)(b.u||(b.u={}))[k]=(b.u[k]||0)+d;}}

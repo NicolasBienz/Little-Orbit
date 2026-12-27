@@ -14,6 +14,17 @@ Every way of playing was played from an empty save by a stand-in, several approa
 ## After the comparison (27 Dec)
 Less repetition, same or a little less pay: groups and buses (13n5fd1b), Pip (13t2b), mine (13g9n), bounties and arena (13f9i), wizard's orders (13oq3), Mecharis' orders, Inkwell's suspects, the way home in Atlantis. The hour from an empty save wasn't played again after that.
 
+## The first hour once more, after the changes (27 Dec, one run each by the same stand-ins)
+Everything that came in by then, in ₵: money in, and for Killer and Automator also what the goods in the bag are worth. Aim: 5,000 to 7,000 at 30 minutes, 15,000 to 20,000 at 60.
+
+| way of playing | 15 min | 30 min | 45 min | 60 min | spent in the hour | ranks |
+|---|---|---|---|---|---|---|
+| Killer (War Zone) | 2,854 + 870 | 5,366 + 2,330 | 9,873 + 4,200 | 11,940 + 4,840 = 16,780 | 12,100 | War Zone 4 at 8.6 min, 5 at 18, 6 at 37, 7 at 58 |
+| Manager (restaurant) | 1,738 | 7,119 | 9,926 | 16,535 | 15,446 | first guest 7.3 min, workers at 21, 31 and 56, 85 guests, 3.7 stars |
+| Automator (Mecharis) | 2,224 + 800 | 4,837 + 3,020 | 7,885 + 5,380 | not measured (the browser gave up at 45; at the 350 to 580 a minute of the last ten minutes about 19,000) | 10,940 by 45 | Mecharis 2 at 7 min, 3 at 12.5, 4 at 42 |
+
+Nothing is over 25 % off, so nothing was changed. Thin places: the Killer's minutes 10 to 20 (₵80 to 240 a minute, on the way to rank 5) and the Rooster, whom the stand-in hits for the last ten minutes, badly hurt and without a potion, for nothing. The Automator stays at rank 3 from minute 12 to 42: of five orders on the board his works could fill none for a quarter of an hour (sets, one after the other, off the belt).
+
 ## Ideas, per way of playing (nothing of this is built; the user chooses)
 - **Killer**: a champion's rematch every day with a special rule; second levels for the War Zone skills; explorers he saves become recruits.
 - **Wizard**: longer story orders from rank 3; wishes of villagers when the board is empty; a magic shop label for a lot; second skill levels (7 points stay unused, as with the Killer).
