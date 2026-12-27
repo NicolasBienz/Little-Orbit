@@ -16,8 +16,8 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 - `tools/worlds/boards.js`: BOARDS(1) tries every contract of every planet at every rank (52,720 orders, no fault).
 
 ## Running now
-Helpers: wip-bolon2 (careers hour by hour), wip-trade (new planet Trading Facilities), wip-new (first visits: mine, Mecharis, Inkwell, city, War Zone, Maze).
-Forbidden Forest: NOT to be built (the user, 27 December). Don't start it unless they ask.
+Helpers: wip-bolon2 (careers hour by hour), wip-new (first visits: mine, Mecharis, Inkwell, city, War Zone, Maze).
+Forbidden Forest and Intergalactic Trading Facilities: NOT to be built (the user, 27 December). Don't start them, or any new planet, unless they ask.
 Done 26 Dec: restaurant upstairs, guests of the planets, phone orders; Inkwell's cab; gun prices and rounds; bridges by parts, slide, drift boost, dark rooms, car camera.
 
 - **Done and online (25 Dec, 15:13 UTC): belts, fabricators, advanced parts** (lead). Word for word:
