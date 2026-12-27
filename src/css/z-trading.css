@@ -1,0 +1,24 @@
+/* Intergalactic Trading Facilities (13p2 to 13p9) */
+.tpBub{position:fixed;left:0;top:0;z-index:30;max-width:270px;padding:8px 15px 9px;border-radius:20px;border:3px solid #14112b;background:#fffaf0;color:#14112b;font:600 17px/1.25 Fredoka,system-ui,sans-serif;text-align:center;pointer-events:none;box-shadow:0 4px 0 rgba(20,17,43,.35)}
+.tpBub:after{content:'';position:absolute;left:50%;bottom:-11px;width:15px;height:15px;margin-left:-8px;background:#fffaf0;border:solid #14112b;border-width:0 3px 3px 0;transform:rotate(45deg) skew(12deg,12deg)}
+#pwPan .tpM{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px}#pwPan .tpM h3 small{font-size:15px}
+#pwPan .tpM nav,#pwPan .pw1 nav{display:flex;gap:7px;flex-wrap:nowrap}#pwPan .tpM nav button{padding:0 11px;font-size:16px;white-space:nowrap}
+#pwPan .tpN.up{background:#ffe9a8}#pwPan .tpN.dn{background:#ffd3c8}
+#pwPan .pwC.tpu{background:#bdf0a8}#pwPan .pwC.tpd{background:#ffc4b8}#pwPan .pwC.off{opacity:.45;text-decoration:line-through}
+#pwPan .tpB{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:4px solid var(--c);background:#fff;color:#14112b;font:700 21px/1 Fredoka,system-ui,sans-serif;box-sizing:border-box}
+#pwPan .tpS{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:17px;flex-wrap:wrap}#pwPan .tpS button{width:46px;height:44px;padding:4px;background:rgba(255,255,255,.25)}#pwPan .tpS button[aria-pressed=true]{background:#ffd35a}#pwPan .tpS svg{width:30px;height:30px;display:block;margin:auto}
+#pwPan button.tpx{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}#pwPan button.tpx svg{width:24px;height:24px}
+@media(max-width:900px){#pwPan .tpM{grid-template-columns:minmax(0,1fr)}}
+/* the deal, the hold, the X-ray, the hammer: one strip at the bottom each */
+.tpG{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:40;width:min(760px,92vw);box-sizing:border-box;padding:12px 20px 14px;border-radius:24px;border:3.5px solid #14112b;background:#3a2560;color:#fff7e4;box-shadow:0 6px 0 #14112b;font-family:Fredoka,system-ui,sans-serif}.tpG[hidden]{display:none}
+.tpG .r{display:flex;align-items:center;gap:14px}.tpG svg{width:34px;height:34px;flex:none}.tpG b{font-size:22px;font-weight:600}.tpG .big{margin-left:auto;font-size:38px;font-weight:700;color:#ffd84a;line-height:1}
+.tpG .tr{position:relative;height:30px;margin:12px 0 8px;border-radius:15px;border:3px solid #14112b;background:linear-gradient(90deg,#4f9a8a,#ffd35a 55%,#e2583e)}.tpG .tr.fl{background:linear-gradient(90deg,#e2583e,#ffd35a 45%,#4f9a8a)}
+.tpG .tr i{position:absolute;top:-9px;width:20px;height:42px;margin-left:-13px;border-radius:12px;border:3.5px solid #14112b;background:#fffaf0;box-shadow:0 3px 0 #14112b}.tpG .tr u{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#14112b;opacity:.55}
+.tpG .pa{height:12px;border-radius:7px;border:2.5px solid #14112b;background:rgba(0,0,0,.35);overflow:hidden}.tpG .pa u{display:block;height:100%;background:#8af0dc}.tpG .pa u.lo{background:#ff7a5a}
+.tpG p{margin:8px 0 0;font-size:16px;text-align:center}.tpG kbd{margin:0 3px}
+body.mcgame .tpG{display:block}body.mcgame .tpG[hidden]{display:none}
+#tpHold{position:fixed;right:22px;top:50%;transform:translateY(-50%);z-index:41;padding:14px;border-radius:24px;border:3.5px solid #14112b;background:#3a2560;box-shadow:0 6px 0 #14112b;color:#fff7e4;font-family:Fredoka,system-ui,sans-serif}#tpHold[hidden]{display:none}
+.tpBid{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.tpBid span{padding:5px 12px;border-radius:14px;border:3px solid #14112b;background:rgba(255,255,255,.16);font-size:17px}.tpBid span.on{background:#ffd35a;color:#14112b}.tpBid span.out{opacity:.4;text-decoration:line-through}
+.tpG b small{font-size:15px;font-weight:500;opacity:.85}
+kbd.mv,kbd.wl{display:inline-block!important;width:2.3em!important;min-width:0!important;height:1.7em!important;padding:0!important;border:0!important;box-shadow:none!important;vertical-align:-.45em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 34'%3E%3Cg stroke='%2314112b' stroke-width='2.4' stroke-linejoin='round'%3E%3Crect x='14' y='2' width='18' height='30' rx='9' fill='%23fff7e4'/%3E%3Cpath d='M10 11L3 17l7 6zM36 11l7 6-7 6z' fill='%23ffd35a'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat!important}
+kbd.wl{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 34'%3E%3Cg stroke='%2314112b' stroke-width='2.4' stroke-linejoin='round'%3E%3Crect x='14' y='2' width='18' height='30' rx='9' fill='%23fff7e4'/%3E%3Crect x='20' y='6' width='6' height='11' rx='3' fill='%23ffd35a'/%3E%3C/g%3E%3C/svg%3E")!important}
