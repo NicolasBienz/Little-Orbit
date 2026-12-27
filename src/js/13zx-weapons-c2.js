@@ -28,7 +28,7 @@ const crack=(A,m=5.5,h=0,g=1)=>{const p=tipP(A,m,h);WPN.snd(Math.random()<.5?'wp
 const G=h=>({v:{x:.20,y:-.21,z:-.50,f:-10,e:h,s:.66}});
 WPN.add('whip',{n:'Whip',hands:'one',from:'maze',need:{leaves:20,iron:20,gold:8},worth:560,dmg:2.9,rate:2.0,reach:5.6,weight:.28,flex:.06,steel:0,cut:0,sc:1.75,tip:.4,root:.1,trail:0,ropeTrail:{c:'#fff0cf',in:N-5,w:1,sm:.05,len:.07},fy:.03,hv:2,pow:.8,wordP:.5,words:['Crack!','Snap!','Wa-pshh!','Yee-haw!'],
  rig:RIG,draws(c){const X=WPN.ropeStep(c,WPN.W.whip);if(X&&c.at)X.rl=0;},
- /* the last metre of it hits twice as hard */mul(E,o,A){const d=E.pos().distanceTo(WPN.chest())-(E.r||.5);return A.at.near?1:d>3.4?2:1;},
+ /* the last metre of it hits half as hard again */mul(E,o,A){const d=E.pos().distanceTo(WPN.chest())-(E.r||.5);return A.at.near?1:d>3.4?1.5:1;},
  tick(dt,A){if(!A||!A.yank||!fp)return;const E=A.yank;if(!ENEMIES.includes(E)||A.t>.62){A.yank=null;return;}const v=E.pos().clone().sub(WPN.chest()),u=fp.p.clone().normalize();v.addScaledVector(u,-v.dot(u));const d=v.length();if(d<(E.r||.5)+.9){A.yank=null;return;}WPN.step(Math.min(13*dt,d-1),v.normalize());},
  draw(K,near){K.haft([[-.135,.0165,.0165],[-.05,.0145,.0145],[.06,.0150,.0150],[.150,.0135,.0135]],DK(),{seg:near?12:5,n:near?10:2,cap:1});if(near){K.wind(-.118,.140,.0036,PL(),{turns:26,seg:5,st:9,out:-.0004});K.wind(-.118,.140,.0030,DK(),{turns:6,seg:4,st:10,out:.0014});}
   /* knots worked in leather and a brass head */K.at(0,.152,0,()=>{K.lathe([[.0140,-.012],[.0205,-.006],[.0205,.006],[.0140,.014]],near?14:6,PL(),{dome:.2});if(near)K.round(8,()=>K.tube([[.0140,-.012,0],[.0218,-.003,.005],[.0218,.004,.011],[.0140,.013,.015]],.0032,4,DK(),{n:6,ink:0}));});

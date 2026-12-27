@@ -100,7 +100,7 @@ const STAR=(K,near,big)=>{const st=P('steel','#59636f',.35,.25),ed=P('steel','#e
   else K.at(0,0,0,()=>K.box(.030*q,.030*q,.019*q,P('steel','#2e333d',.3,.2)));void r;};
 const sd=c=>{c.W0=WPN.W.shuriken;const m=draws(c);if(!m)return;const at=c.at,A=c.A,d=m.userData,q=at&&A?at===c.W0.charge?cl(A.t/.18,0,1):at===c.W0.heavy&&A.t<.11?1:0:0;if(q&&!d.bg){d.bg=WPN.mesh(WPN.geo('shurikenb',K=>STAR(K,1,1)),{own:!c.T});m.add(d.bg);d.kids=m.children.filter(x=>x!==d.bg);}if(d.bg){d.bg.visible=q>0;d.bg.position.set(0,.055,0);d.bg.scale.setScalar(.4+1.35*q);d.bg.rotation.z=A?A.t*(at===c.W0.charge?14+16*(A.ch??1):30):0;for(const x of d.kids)if(x!==d.zb)x.visible=!q&&x.visible||!q&&!(at&&at.gone&&A&&A.t>=at.gone[0]&&A.t<at.gone[1]);}};
 const GS=(o={})=>({v:{x:.18,y:-.17,z:-.44,f:10,e:66,s:.90},...o});
-WPN.add('shuriken',{n:'Ninja star',hands:'one',from:'sparta',many:10,need:{iron:24,gold:2},worth:32,dmg:1.7,rate:3.4,reach:1.3,weight:.16,flex:0,sc:1.55,fsc:1.7,tip:.07,root:.0,trail:0,hv:1,pow:.7,words:['Shing!','Fwip!','Swish!','Ninja!'],draws:sd,
+WPN.add('shuriken',{n:'Ninja star',hands:'one',from:'sparta',many:10,need:{iron:24,gold:2},worth:32,dmg:1.55,rate:3.4,reach:1.3,weight:.16,flex:0,sc:1.55,fsc:1.7,tip:.07,root:.0,trail:0,hv:1,pow:.7,words:['Shing!','Fwip!','Swish!','Ninja!'],draws:sd,
  draw(K,near){K.at(0,.088,0,()=>STAR(K,near));},stats(){return['1.7 damage','3.4 a second','thrown, curves','springs off walls','makes 10'];},
  carry:{st:k([30,.30,.56],20,66,{d:0,tw:.10,cr:.24,ft:'rdy',L:[-30,.30,.60,0,60,0],...GS()}),walk:k([50,.26,.44],60,40,{d:0,...GS({v:{x:.18,y:-.18,z:-.44,f:10,e:62,s:.90}})}),run:k([150,.22,.42],188,10,{d:0,ln:.14,L:[-150,.24,.44,0,60,0],...GS({v:{x:.19,y:-.18,z:-.42,f:12,e:54,s:.90}})}),bob:1},
  combo:[

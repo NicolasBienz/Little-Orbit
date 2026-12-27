@@ -97,7 +97,7 @@ add('shround',{n:'Round shield',need:{mplate:1,wood:20,rope:2},worth:750,dmg:1.6
  dash:charge(3.0,.36,{dmg:1.5,kb:8,up:1.6}),
  air:{air:1,d:.6,tp:[[0,'carry'],[.08,k([10,.30,.98],0,120,{d:180,tw:-.1,ln:-.1,ft:'tuck',L:LB,v:{x:.02,y:.0,z:-.46,f:0,e:110}}),'out'],[.17,k([2,.56,.40],0,24,{d:180,ln:.6,ft:'kick',L:LB,v:{x:0,y:-.22,z:-.56,f:0,e:40}}),'in'],[.36,k([2,.52,.38],0,18,{d:180,ln:.5,ft:'tuck',L:LB,v:{x:0,y:-.24,z:-.54,f:0,e:36}}),'out'],[.6,'carry','io']],hit:[{t0:.10,t1:.24,arc:28,dmg:1.9,kb:5,stun:.6,high:.8}],at:[[.08,()=>{fp.vy=Math.min(fp.vy,-4);}]],land:()=>WPN.ground(.6,.5),cancel:.30}});
 /* the riot shield: long shoves that push a crowd */
-add('shriot',{n:'Riot shield',need:{mplate:1,pscreen:1},worth:1100,dmg:1.5,rate:1.5,reach:1.55,weight:.6,draw:riot,hv:4,star:0,steel:0,powC:'#cfe6ff',pow:1,words:['Shove!','Thud!','Back!'],
+add('shriot',{n:'Riot shield',need:{mplate:1,pscreen:1},worth:1100,dmg:1.9,rate:1.5,reach:1.55,weight:.6,draw:riot,hv:4,star:0,steel:0,powC:'#cfe6ff',pow:1,words:['Shove!','Thud!','Back!'],
  rig(g,near){const m=own1(new THREE.Mesh(bent(),winM()));g.add(m);return null;},
  shd:{st:.7},gp:()=>gp(1.42,{x:.0,y:-.132,z:-.48}),clang:p=>{snd('impact-medium-soft',.5,p?1.6:1.15);snd('foley-plastic-slide',.35,p?1.5:1.1);if(p)snd('mechanical-latch-heavy',.4,1.6);},
  sound:(kd,A,big)=>{if(kd==='hit'||kd==='ko'){snd('impact-medium-soft',.55,.95);snd('impact-deep-hard',.24,1.5);if(kd==='ko'||big)snd('impact-heavy-soft',.45,.95);return true;}},
