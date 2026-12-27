@@ -29,7 +29,7 @@ The three ways are within about 10 % of each other. The goal (`ecoGoal`) is 100 
 
 **What the profession itself gives in the first hour**: hardly anything. Its three skills are spent at level 3 to 4 and all of them are about the house: comfort lasts longer (it takes about 50 minutes before you notice comfort at all), food fills more (he has eaten once), Spring pad costs ₵500. Nothing in talks, disguises, hats, trust or music. Skill points from level 4 on go into other trades' branches.
 
-**Life at home**: needs, one emote (Y), jukebox, furniture. No XP, no money and no goal but the ones for house and lot everybody has; XP at home comes only from cooking, building and crops. Whoever chose Roleplayer to live in a house has nothing of his own there.
+**Life at home**: needs, one emote (Y), jukebox, furniture. No XP, no money and no goal but the ones for house and lot everybody has; XP at home comes only from cooking, building and crops. Whoever chose Roleplayer to live in a house has nothing of his own there. Affordable with the first ₵4,000: telephone 420, jukebox 650, statue 600, mobile 700; the goals on screen at that moment are a pickaxe and rocket level 3.
 
 **Fixed**
 - After changing the hat the board went on offering the old hat's jobs (a musician read "3 front pages") for up to 40 minutes. They leave at once now, new ones come within seconds.
