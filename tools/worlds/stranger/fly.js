@@ -1,0 +1,4 @@
+/* fly.js: STFLY(dest), STFLYON(ms) = a real flight by hand clock, stops where a click is asked for */
+/* FLY(dest): a new player with a rocket good enough, gets in and launches; then steps until he stands there */
+window.STFLY=(d)=>{const r=renderer.render;renderer.render=()=>{};try{enterRocketNow();STEP(40,.05);RI.seat='pilot';STEP(3,.05);if(typeof CLAS==='object')CLAS.go=d;const a=launchTo(d);for(let i=0;i<300&&!flight;i++)STEP(1,.05);return'launch '+a+' '+!!flight+' '+(flight&&flight.dest);}catch(e){return e.stack}finally{renderer.render=r;}};
+window.STFLYON=(ms=60000)=>{const r=renderer.render;renderer.render=()=>{};const t0=new Event('x').timeStamp;let n=0;try{while((flight||CIN.on||!fp)&&new Event('x').timeStamp-t0<ms){STEP(1,.05);n++;}}finally{renderer.render=r;}return n+' '+here()+' flight '+!!flight+' cin '+!!CIN.on+' fp '+!!fp+' rk '+!!rkInside+' fp keys '+(fp?Object.keys(fp).filter(k=>fp[k]===true||fp[k]===1).join():'');};1
