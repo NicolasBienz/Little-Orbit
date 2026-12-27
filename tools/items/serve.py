@@ -35,6 +35,7 @@ def load(again=False):
     PG.evaluate("__t.evalT("+json.dumps("window.requestAnimationFrame=()=>0;window.__mc=miniContent;miniContent=function*(){};SET.vol=0;window.TL=[];{const t0=toast;toast=function(s,g){TL.push(s);t0(s,g);};}window.STEP=(n,dt=.05)=>{for(let i=0;i<n;i++){clock.getDelta=()=>dt;clock.elapsedTime+=dt;frame();}};0")+")")
     return 'ready %.0fs'%(time.time()-t)
 # /do and /hand are not the same: /do takes ["click",x,y,"right"], ["down","right"]; /hand takes ["right",x,y]. A name that /do does not know is passed over without a word.
+# /shot takes what was last drawn: after NODRAW do STEP(2,.05) first, or the picture is an old one (black, or the planet before).
 # /hand: a list of what a player's hands do, as real events, with frames in between:
 # ["move",x,y] ["click",x,y] ["right",x,y] ["down",x,y,"middle"] ["up",x,y,"middle"] (the button: left when left out) ["drag",x,y,x2,y2] ["wheel",dy] ["key","Control+z"] ["keydown","w"] ["keyup","w"] ["press","css selector"] ["step",n] ["belt",n] ["type","text"]
 def hand(L):
