@@ -427,21 +427,20 @@ function homeSpin(now){if($('bigScr').hidden||!HP.cv||!HP.cv.isConnected){HP.raf
 function closeBigScreen(){$('bigScr').hidden=true;try{lockPointer();}catch(e){}}
 function scanMin(){const H=slotState(homeSlot);return Math.round((H&&H.size)||(state.visit?20:state.size)||20);}
 /* ---- story worlds: one unlock per rocket level, chosen on the rocket screen. Inkwell (already built) is one of the choices;
-   the others aren't built yet, so once unlocked they show as arriving in a future update ---- */
+   one without `live` isn't built yet and shows as arriving in a future update ---- */
 const STORY_WORLDS=[
   {id:'noir',name:'Inkwell',c:['#f2f2f2','#222222'],blurb:'A world drawn in black ink on white paper. Visiting it unlocks the Ink & Paper building style.',live:true},
-  {id:'trading',name:'Intergalactic Trading Facilities',c:['#ffd35a','#5a3a8a'],blurb:'A busy space port where ships from all over the galaxy dock to buy, sell and swap.'},
   {id:'atlantis',name:'Atlantis',c:['#5ff0d6','#145a78'],blurb:'One small island, and under the waves around it a whole drowned city. Big things swim there.',live:true},
   {id:'bolon',name:'Bolon',c:['#f0b04a','#7a3a12'],blurb:'A bolón mixto the size of a planet, with cheese and chicharrón. Five managers run a restaurant, a hotel, a store, a zoo and a theme park there, and teach you the trade.',live:true},
   {id:'magic',name:'Lumbra',c:['#8a6bff','#1a0f3a'],blurb:'A world where night never ends. Its four towers have gone dark, and the candle people who live there have been waiting a hundred years for a lamplighter.',live:true},
   {id:'mecharis',name:'Mecharis',c:['#c8d0d8','#3a4450'],blurb:'A planet of machines: gears, pipes and robots that never stop working.',live:true},
   {id:'mining',name:'Mining facilities',c:['#ff8a3c','#3a2a1e'],blurb:'A rocky world of hills, with caves running underneath them and crystals glowing in the dark.',live:true},
-  {id:'forest',name:'Forbidden Forest',c:['#4ad06a','#102a18'],blurb:'Giant dark trees and glowing eyes in the shadows. Nobody who goes in says much about it.'},
   {id:'sparta',name:'War Zone',c:['#9aa0b0','#2a2433'],blurb:'Distress call detected',live:true},
   {id:'maze',name:'The Maze',c:['#7d8a72','#3a1f4a'],blurb:'A whole planet of stone corridors. Purple things crawl along the walls, and something huge is asleep in the tallest hall.',live:true}];
 /* unlocks made under the old placeholder names carry over to the new worlds */
-{const OLD={mosslight:'forest',cinderpeak:'mining',frostbell:'trading',saltwind:'sparta',coralune:'atlantis',gearwood:'mecharis'};
-  if(Array.isArray(profile.story)&&profile.story.some(id=>OLD[id])){profile.story=profile.story.map(id=>OLD[id]||id);try{saveProfile();}catch(e){}}}
+{const OLD={cinderpeak:'mining',saltwind:'sparta',coralune:'atlantis',gearwood:'mecharis'};
+  /* two planets that were planned and never built: an unlock used on one is free again */const GONE=['forest','trading','mosslight','frostbell'];
+  if(Array.isArray(profile.story)&&profile.story.some(id=>OLD[id]||GONE.includes(id))){profile.story=profile.story.filter(id=>!GONE.includes(id)).map(id=>OLD[id]||id);try{saveProfile();}catch(e){}}}
 let renaming=false;
 /* an Inkwell you had already been to before it became a choice stays open, without using an unlock */
 /* The Maze used to be half of War Zone (a coin flip on landing): whoever had War Zone open before the split keeps both */

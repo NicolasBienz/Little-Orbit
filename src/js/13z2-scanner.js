@@ -7,7 +7,7 @@ function homeLeft(){return!!(CREATIVE||profile.homeBoom||(profile.visited&&profi
 function leaveState(){const lv=profile.level||0;if(lv<1)return{ok:false,t:'LEAVE PROVISIONAL PLANET',s:'Repair the rocket first'};if(profile.newHome&&rkInside&&RI.dest==='nhome'&&!RI.seat)return{ok:true,t:'SIT DOWN TO LAUNCH',s:'Right click the chair'};if(profile.newHome)return{ok:true,t:'FLY TO '+profile.newHome.name.toUpperCase(),s:'Your new home is waiting'};return{ok:true,t:'LEAVE PROVISIONAL PLANET',s:'Find your new home'};}
 function leaveGo(){const L=leaveState();if(!L.ok){toast('Repair the rocket first: it can\'t fly anywhere yet');return;}if(profile.newHome){$('bigScr').hidden=true;try{lockPointer();}catch(e){}launchTo('nhome');return;}openScanner();}
 /* the skill each world goes with (its playstyle badge): the market planet is for everybody; your own planets have none */
-const WORLD_SKILL={sparta:'killer',maze:'killer',atlantis:'explorer',forest:'explorer',mining:'miner',magic:'wizard',bolon:'manager',trading:'manager',noir:'roleplayer',mecharis:'automator',store:'community'};
+const WORLD_SKILL={sparta:'killer',maze:'killer',atlantis:'explorer',mining:'miner',magic:'wizard',bolon:'manager',noir:'roleplayer',mecharis:'automator',store:'community'};
 const WORLD_SKILL_N={killer:'War Zone',explorer:'Exploration',miner:'Resource gathering',wizard:'Magic',manager:'Management',roleplayer:'Roleplaying',automator:'Factory',community:'Community'};
 function skillBadge(id){const k=WORLD_SKILL[id];if(!k)return'';const n=k==='community'?'Community planet':'Skill: '+WORLD_SKILL_N[k];return`<img class="wSkill" src="${imgUri('ps_'+k)}" alt="${n}" title="${n}">`;}
 

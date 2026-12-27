@@ -17,7 +17,7 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 
 ## Running now
 Helpers: wip-bolon2 (careers hour by hour), wip-new (first visits: mine, Mecharis, Inkwell, city, War Zone, Maze).
-Forbidden Forest and Intergalactic Trading Facilities: NOT to be built (the user, 27 December). Don't start them, or any new planet, unless they ask.
+Forbidden Forest and Intergalactic Trading Facilities are deleted (the user, 27 December): Lumbra is the wizard planet, the Corner Store city the trading one. No new planet unless the user asks.
 Done 26 Dec: restaurant upstairs, guests of the planets, phone orders; Inkwell's cab; gun prices and rounds; bridges by parts, slide, drift boost, dark rooms, car camera.
 
 - **Done and online (25 Dec, 15:13 UTC): belts, fabricators, advanced parts** (lead). Word for word:
