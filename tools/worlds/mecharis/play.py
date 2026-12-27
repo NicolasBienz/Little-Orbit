@@ -26,7 +26,7 @@ class Over(Exception):pass
 def shot(n):
     if PSN:
         ev('BL(0);QUIET(0);0')
-    ev('STEP(1,.02)');G.screenshot(path=OUT.replace('.txt','')+f'-{n}.jpg',type='jpeg',quality=70)
+    ev('STEP(1,.02)');G.screenshot(timeout=120000,path=OUT.replace('.txt','')+f'-{n}.jpg',type='jpeg',quality=70)
     if PSN:
         ev('BL(1);QUIET(1);0');open(f'/tmp/ps/{PSN}.json','w').write(ev('PACE.raw()'));open(OUT.replace('.txt','')+'.sum','w').write(ev('PACE.sum()'))
 RK=[0]

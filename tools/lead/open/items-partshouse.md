@@ -21,9 +21,9 @@ All paid by `parts` (your 13zy-partspay), price 0 in credits. `game.js` and `ind
 
 - 26 Dec, normal game, real mouse: elevator placed, undone, redone, ridden between two storeys; television, arcade, vacuum, solar panel, battery, fridge and automatic doors on the upper storey; parts taken and given back.
 
+- 27 Dec: elevator panel with 4 storeys (mouse, digit keys, Esc), the reactor's right click in all styles, wall television and gun rack in a room of brick and of logs, in Creative no parts asked for or taken (all 11).
+
 ## Not checked
-- The elevator's panel with 3 storeys or more. The reactor's own right click.
-- A real Creative game: only that all of them are offered there (`avail`).
 - The vacuum and the dirty plates in a running diner, and the alien on the vacuum. Other people (NCP) and a car at an automatic door.
 
 ## Faults, open

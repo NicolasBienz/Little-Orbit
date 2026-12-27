@@ -72,7 +72,7 @@ function make(r){const D=X.K[r.t];if(!D)return null;const F=frame(r),Q={r,D,...F
  Q.unhit=e=>{for(const L of[Q.en,ENEMIES]){const i=L.indexOf(e);if(i>=0)L.splice(i,1);}};
  Q.plat=(x,z,hx,hz,y,o={})=>{const p={Q,x,z,hx,hz,y,...o};Q.pl.push(p);X.plats.push(p);return p;};
  Q.lamp=(x,z,y=2.6)=>{const l={w:MZRN.at(Q.W,x,z,y),k:'mzs'+r.c[0]+'_'+Q.lamps.length};Q.lamps.push(l);};
- Q.at=(x,z,y=0)=>MZRN.at(Q.W,x,z,y);Q.save=()=>{X.sv=2;};
+ Q.at=(x,z,y=0)=>MZRN.at(Q.W,x,z,y);Q.save=now=>{X.sv=now?.01:2;};
  Q.gate=o=>{for(const g of Q.gates){if(g.open===o)continue;g.open=o;g.v=0;const p=g.g.position;if(o){MZ.open.add(g.e);if(g.box.parent)g.box.parent.remove(g.box);at('mechanical-ratchet-heavy',p,{g:.8,rate:.9,far:70});}else{MZ.open.delete(g.e);MZ.wg.add(g.box);at('mechanical-latch-heavy',p,{g:.9,rate:.7,far:70});}}};
  Q.rise=(tier,o={})=>rise(Q,tier,o);
  if(D.lair)for(const[a,b]of r.q)Q.step(()=>gate(Q,a,b));D.build(Q);return Q;}

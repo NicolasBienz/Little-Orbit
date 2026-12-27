@@ -12,7 +12,7 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 
 ## Small things nobody has looked at yet (parts, tools, robots)
 - Economy: the Maze at high ranks, Lumbra after its story, the city, a whole business over hours (tools/economy/PLAN.md); saves older than d6bd462.
-- Parts as payment in Creative. A robot's real flight home. Friends don't see a car's add-ons. Tools: friends' avatars; hook on a gable roof. Looked at on 26 Dec: shields (guard, four of them), three suits, hoverboard with all upgrades (speed, three jumps, glide, first person), desk's hold switch, chainsaw on garden trees, class screen, its Controls section, skill tree.
+- No friend's car is drawn anywhere yet; what one would need (pose, look, add-ons: `carUnpack`, `carDress`) is there. Looked at on 27 Dec: parts in Creative (free), a robot's real flight home, friends' avatars with drill, hook, saw and scanner, the hook at gable roofs. Looked at on 26 Dec: shields (guard, four of them), three suits, hoverboard with all upgrades (speed, three jumps, glide, first person), desk's hold switch, chainsaw on garden trees, class screen, its Controls section, skill tree.
 - `tools/worlds/boards.js`: BOARDS(1) tries every contract of every planet at every rank (52,720 orders, no fault).
 
 ## Running now
@@ -38,8 +38,6 @@ Done 26 Dec: restaurant upstairs, guests of the planets, phone orders; Inkwell's
 
 ## 3. Wishes of mine, not started (only when 1 and 2 are done)
 
-- Wardrobe that opens Customize; record player, radio and music box (items-kitchen2).
-
 - Bolon's hotel and store careers hour by hour; the rest of the mine by hand; a long play as a completionist.
 
 ## 4. Lumbra: for later
@@ -61,3 +59,4 @@ The user on 25 December: "details on lumbra can be left for later, finish any im
 - 25 December 15:13: the diner's first hour by hand (bed to first paid guests), as many guests as chairs and food, chairs turn to the table: merged. Not checked: the 58 minutes to five stars after it.
 - 25 December, Lumbra's night of lanterns finished: starts at a real sunset, the old night comes back for it, clouds make room, six pictures glow, your own lantern by real mouse, 0.2 ms a frame. Fountains on the build belt show real water.
 - 25 December, what animals and businesses earn: a hen lays every 5 minutes (was 45 s), everything has paid for itself after 30 to 70 minutes; with the game closed animals and crops go on for 8 hours, machines and shops for 1; card "While you were away". Tried by closing and opening the page: paid once.
+- 27 December: wardrobe, record player, radio, music box; the clothes rack as a store's shelf; machines keep their colours in snow; elevator panel with 4 storeys, reactor's right click, wall television and gun rack in a real room looked at; the Champion's loot and the Depths' hatch room survive a reload; Inkwell's chapters 1 to 7 and the three endings played in a row (no fault), a case goes on after a reload; first hour of Killer, Manager and Automator measured (tools/playstyles/REPORT.md).

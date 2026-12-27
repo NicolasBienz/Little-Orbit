@@ -25,3 +25,4 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - **Engine view (13zy-car-lids)**: its keys are registered with `keysFirst`, before 12q61's listener that eats every key but Esc in a scene. tools/cars/lid.py presses them all.
 - **Hands on the wheel (13zy-car-cabin)**: `HOME=[right,left]` = where each hand holds the rim (radians from the top). Too low on the left and the glove goes into the rim's edge; in a bend the clamp at the side lifts the hand towards him.
 - `CAR.v` is metres a second; what the dashboard and the HUD show is twice the real km/h on purpose (`CAR_K`).
+- carPack's text has three parts: pose ~ look and dirt (13zy-car-world) ~ add-ons (13zy-car-upgrades, letters b e t n v j c, '-' for none). `carUnpack` puts the last in `P.up`, `carDress(car, P.up)` mounts them. No friend's car is drawn yet.

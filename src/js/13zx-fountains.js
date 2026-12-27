@@ -188,7 +188,7 @@ FNT.belt={...FNT.day,su:new C.Color(.60,.56,.50),sk:new C.Color(.27,.33,.41)};
 /* light, wind and clock of this moment, once a frame */
 FNT.tick=t=>{U.uT.value=(t+(FNT.skip||0))%3600;const E=FNT.env;E.sun.copy(sunDir).normalize();E.su.copy(sun.color).multiplyScalar(sun.intensity*PI1);const h=LIT.hemi;if(h){E.sk.copy(h.color).multiplyScalar(h.intensity*PI1).add(tc.copy(amb.color).multiplyScalar(amb.intensity*PI1));E.gr.copy(h.groundColor).multiplyScalar(h.intensity*PI1*.8);}if(scene.background&&scene.background.isColor)E.bk.copy(scene.background);E.night=1-LIT.dayK;
  if(typeof WX!=='undefined'&&WX.wd){E.wind.copy(WX.wd);E.wk=.35+.5*(WX.wind||1);}
- const P=JB.play;if(P){const s=JB_SONGS[P.rec.song|0],b=30/s.bpm;U.uMu.value.set(U.uT.value-(P.A.currentTime-(P.end-.3-2*s.n.split(' ').length*b)),b,1,0);s.n.split(' ').forEach((n,i)=>U.uNo.value[i]=n==='.'?-99:+n);}else U.uMu.value.z=0;};
+ const P=JB.play;if(P&&!P.cas&&JB_SONGS[P.rec.song|0]){/* the jukebox's own tunes; not to a cassette, a record or a music box: they have no such list of notes */const s=JB_SONGS[P.rec.song|0],b=30/s.bpm;U.uMu.value.set(U.uT.value-(P.A.currentTime-(P.end-.3-2*s.n.split(' ').length*b)),b,1,0);s.n.split(' ').forEach((n,i)=>U.uNo.value[i]=n==='.'?-99:+n);}else U.uMu.value.z=0;};
 const tc=new C.Color();
 /* the water of a model: called from a style's after() */
 FNT.mount=(g,O,o)=>{const S={O,on:o.on!==0,t0:-99,show:o.show||0,ice:o.ice||0,bend:o.bend||0,tint:new C.Color(o.tint??0x4fa8b4),floor:new C.Color(o.floor??0xb5a68c),lamp:o.lamp||'off',cov:0,few:0,coin:new C.Vector4(0,0,-99,0),stp:Array.from({length:4},()=>new C.Vector4(0,0,-99,0)),aim:new V3(0,0,0),M:[]};

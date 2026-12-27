@@ -47,6 +47,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - 12p2/12p3 the wild trees ('pine' = five cartoon trees, `ctMake`): `blender/tree/make_tree.py`, then `node tools/pack_bare.mjs in.glb models/ctree.glb 13` (no normals in the file, `ctNormals` works them out at load). `CT_YEAR` what a tree wears through the year, `CT_LOOK` its colours, `CTW` wind, leaves that
   fall, chopping. The old tree is 'gtree' "Garden tree" (build menu, never changes with the seasons).
 - 13e3 seasons (header = manual; only home and nhome, read off the planet's place on its ring, nothing saved): `season(id)`, `seasonDev('winter')`. Snow and wet lie on every lit material (00b): alive or held things need `snwOff(root)` or `NOSNOW` in their defines; `cvOver(p)`, `skyTop(d)` = what is under a roof.
+  Machines stay free of snow (`cvWarm`, 13e3): while snow lies, the picture of what's under cover (`SNW.tex`) has a cover a metre over each machine; a new kind of machine: `CVW.set()` (all with `fac` are in by themselves).
   13e4 weather: `WX`, `WX_P` (chances), pieces of 70 s, `weatherDev('storm')`, `wxOff`; drawn on layer `WX_L` 11. Sounds tools/weather/sounds.py.
 - Shores (03): `shoreJob(W,R)` makes the shape, `shoreWork(st,ms)` a little a frame in flight and while landing, `shoreMesh()` at once anywhere else; `SHORE_G.key==='?'` = still the plain ball.
 - Far copies: `buildMiniJob`/`miniField` build one in parts, `snapJob` takes its sky picture in parts; its radius must cover the tallest thing on the world, and water on it writes alpha for that picture.
