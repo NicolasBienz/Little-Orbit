@@ -1,7 +1,7 @@
 # Every playstyle from scratch (the user, 27 Dec 2026)
 "The most important part is that the game is fun and balanced from the start, so work only on starting from scratch with each playstyle, and try to advance as quick as possible, to see if any playstyle is too far ahead of another. For this you will have to try out every playstyle from scratch, and try different approaches for each. When I come back I want some problems fixed, and ideas of how the game could improve for each playstyle and for the economy in general. Each playstyle has to be fun. If something is too repetitive mention that too."
 
-The Completionist is left out (the user: "just an idea i had, you can skip that one"); it stays in the game as it is.
+The Completionist is left out (the user: "just an idea i had, you can skip that one"); the Builder is gone, the Manager has all of his. Seven to play: Killer, Automator, Wizard, Miner, Explorer, Manager, Roleplayer.
 
 ## How
 - An empty save in the players' build (`DEV=0 python3 tools/test_build.py . /tmp/<yours>`), nothing given, no console money, no teleport of goods. The profession is chosen on the real screen. Every playstyle at least three approaches: (a) what the goals on the screen lead to, (b) the fastest money, (c) the fastest levels/ranks, or what a player who likes this style would do.
