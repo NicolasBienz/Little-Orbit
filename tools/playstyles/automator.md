@@ -1,5 +1,5 @@
 # Automator, from an empty save (27 December 2026)
-Played on Mecharis by the bot with real mouse and keys (tools/worlds/mecharis/play.py; `PS=name SETUP=file.js` puts it on the ruler of pace.js). The bot builds from a ready plan, without mistakes: a person is slower. The shared start (2.9 min, see miner.md) isn't in the minutes. One run each. The ends differ: C stopped at 33 min, A's browser died at 31 (out of memory, two browsers at once: my mistake), A2 stopped at 46. **No run reached 60 minutes.**
+Played on Mecharis by the bot with real mouse and keys (tools/worlds/mecharis/play.py; `PS=name SETUP=file.js` puts it on the ruler of pace.js). The bot builds from a ready plan, without mistakes: a person is slower. The shared start (2.9 min, see miner.md) isn't in the minutes. One run each. The ends differ: C stopped at 33 min, A's browser died at 31 (out of memory, two browsers at once: my mistake), A2 stopped at 46. Round 2 below was played to the end.
 
 | approach (cash taken + goods in the bag at Mecharis' prices) | min 5 | 10 | 15 | 30 | 45 | rank | level |
 |---|---|---|---|---|---|---|---|
@@ -13,19 +13,34 @@ Played on Mecharis by the bot with real mouse and keys (tools/worlds/mecharis/pl
 **Same thing over and over**: walk and set 37 %, building 28 %, orders 16 %, menus 10 %. From rank 3 on every good is the same cell (loader, machine, box, belts). Rank 4 lasts from minute 23 to past 46 (rank 5 wants 8 kinds of goods).
 **Against the goal**: he is far ahead. Goal 100 at rank 1, 215 at rank 4. Before: 560 a minute in cash over the first half hour, after: 370, and 440 over 46 minutes. The miner has 10,000 at minute 45, he has 20,000 in cash. Outside the 30 % still.
 
+## Round 2 (27 December): full 60 minutes, cash taken (goods in the bag at full Mecharis prices in brackets; from round 2 on they are worth far less than that: orders want new goods, a full market pays ₵1)
+| run | 15 | 30 | 45 | 60 | rank 4 / 5 at min |
+|---|---|---|---|---|---|
+| A2 before | 4,280 (600) | 10,720 (4,630) | 19,950 (8,850) | not reached | 23 / not by 46 |
+| F orders want new goods | 3,760 (140) | 9,700 (5,360) | 17,930 (12,470) | 33,140 (13,550) | 23 / 52 |
+| G market 42 %, orders 1.05 | 2,320 (1,770) | 9,030 (4,100) | 18,250 (10,710) | 24,680 (21,020) | 24 / 42 |
+| H market 36 %, orders 1.05 | 2,340 (1,070) | 6,320 (3,880) | 14,830 (10,980) | 24,560 (19,680) | 29 / 59 |
+| **I as it is now**: market 25 to 30 %, orders 1.0, Clockwork phases 1 to 3 pay .8 | 2,310 (850) | 7,420 (4,710) | 13,680 (10,160) | **20,980** (16,620) | 27 / 46 |
+
+Of the 21,000: orders 8,500, ranks 4,000, Clockwork 1,150, market and the rest 7,300. The miner has 14,100 and 18,200 in cash (two runs): the automator is 15 % ahead of his better and 49 % ahead of his worse hour, 30 % on average. The bot builds without a mistake or a pause, a person is slower.
+
+- Orders count only goods made after they were taken: "New goods" on an offer, "44 / 70 new" on a taken one (13r9 `mcrRoom`). By hand, hatch and belt.
+- Copy area takes a part of a lot: machines, belts, boxes with their settings, real price, R turns it, one step back (13zy-cell-copy). The bot doesn't use it, so "walk and set 40 %, build 21 to 32 %" is still what the bot needs; a cell of 7 things is 3 clicks instead of 7 with setting.
+- Market and orders: `mcop`, `mcfCap` (13zz9), only up to rank 5 to 7; from rank 8 on the market, at rank 10 the orders as before. Ranks 6 to 10 weren't played again.
+
 ## Fixed (Mecharis' own file, 13r9)
 - Orders were most of the money of the first half hour: they paid 2.2 times what the goods are worth, and an order meant as 4 to 18 minutes of work is often handed in at once out of the storage box. Now 1.5 times (`MCOP`), "so many a minute" pays 0.8 instead of 1.2 of the fair pay. Points unchanged. Cash after 31 minutes 17,400 → 11,500, with goods 23,200 → 16,700. One run each and other orders came up, so part of that is chance.
 
 ## Proposed, shared numbers (13zz9)
-- Mecharis' market (`mcfCap`, `mcfLow`): it should take about half of what it takes at ranks 1 to 4. Measure with a run of 60 minutes first.
+- Mecharis' market: done in round 2.
 - Business machines at home: an automator pays back a turbine in 25 minutes, everybody else in 75. Fine for him, but it is money without play.
 
 ## Ideas (the best two marked)
-1. ** Blueprint of a cell: copy loader, machine, box and belts in one go, at the real price (cures the same cell ten times, 65 % of the time).
+1. (built) Blueprint of a cell: copy loader, machine, box and belts in one go, at the real price (cures the same cell ten times, 65 % of the time).
 2. ** A machine for his own planet with every rank (rank 2 a small press at home, rank 3 an assembler), fed by what Mecharis sends: home has no job for him now.
-3. Orders only take goods made after the order was taken (cures orders done in one second; then they could pay more again).
+3. (built) Orders only take goods made after the order was taken (cures orders done in one second; then they could pay more again).
 4. A breakdown now and then that you see and hear, mended by hand in ten seconds (cures only building, never minding the machines).
 5. A ride on the belt from the extractor to the works (cures walking).
 6. The order board on the telephone, so the way to Mr. Rivett isn't walked for every order.
 
-Not tested: 60 minutes, ranks 5 to 10, factory lines at home (drill, smelter, Sell box), the mixed way after the fix, a person's building mistakes.
+Not tested: ranks 6 to 10, factory lines at home (drill, smelter, Sell box), the mixed way after the fix, a person's building mistakes.

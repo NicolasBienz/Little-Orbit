@@ -9,6 +9,7 @@ Played by bots with a person's pace: the start with real mouse and keys (tools/w
 | C again (after: XP) | 1,890 | 4,310 | 8,540 | 13,940 | 4 | 7 |
 | C third (after: XP, lighter repairs) | 1,300 | 4,790 | 9,820 | 15,290 | 5 | 7 |
 | **F round 2, with contracts** (ore points, glowing vein) | 2,260 | 6,580 | 11,620 | **19,180** | 5 (min 46) | 8 |
+| **H round 2, with contracts**, veins every 4 to 6 min below | 2,230 | 4,960 | 10,060 | **14,710** | 5 (min 49) | 7 |
 | **G round 2, no contracts** | 1,690 | 3,000 | 5,870 | **9,070** | 3 (min 30) | 5 |
 | D no contracts, only the Great Drill | 1,540 | 4,450 | 7,920 | 10,520 | 2 (min 53) | 4 |
 | E raw ore only | 1,570 | 3,510 | 5,930 | 7,950 | 1 | 4 |
