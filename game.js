@@ -41329,7 +41329,7 @@ const _q=new THREE.Quaternion(),_x=new V3(1,0,0);
 /* ================= the teacher asks ================= */
 const kinds=V=>{const m=new Map();for(const s of V.sh)if(!s.off&&!m.has(s.n))m.set(s.n,s);return[...m.keys()];};
 T_.quiz={w:.35,spot:1,nm:r=>{const q=r.s&&r.s.quiz;return q&&q.a?`Find: ${q.a}`:'Questions';},can:(k,V)=>k==='zoo'&&kinds(V).length>1,prog:r=>[r.s&&r.s.quiz?r.s.quiz.ok:0,3],over:r=>!!(r.s&&r.s.quiz&&r.s.quiz.i>=3),
- tick(dt,r,V){r.s=r.s||{};const q=r.s.quiz||(r.s.quiz={i:0,ok:0,a:null});if(!q.a&&q.i<3){const L=kinds(V).filter(n=>n!==q.l);q.a=L[Math.random()*L.length|0];q.l=q.a;}},
+ tick(dt,r,V){r.s=r.s||{};const q=r.s.quiz||(r.s.quiz={i:0,ok:0,a:null});if(!q.a&&q.i<3){const K=kinds(V).filter(n=>n!==q.l),F=K.filter(n=>!(q.was||[]).includes(n)),L=F.length?F:K;q.a=L[Math.random()*L.length|0];q.l=q.a;(q.was=q.was||[]).push(q.a);/* nobody is asked for twice while there are others */}},
  marks(r,V){const q=r.s&&r.s.quiz;if(!q||!q.a)return[];return V.sh.filter(m=>!m.off).map(m=>({k:'quiz',p:near1(m),m:X().head(m.p,2.2),c:X().head(m.p,.9),ic:IC.quiz,name:q.a,sub:` · ${q.i+1} of 3`,tx:'Here',do:()=>{if(!q.a)return;const ok=m.n===q.a;q.i++;if(ok)q.ok++;q.a=null;snd(ok?'ck-ding':'ck-crack',{g:.35});done(ok?.25:.05);}}));}};
 /* the place of a habitat nearest to him */const near1=m=>{const me=BZV.me&&BZV.me();let b=m.spots[0];if(me)for(const s of m.spots)if(s.p.distanceTo(me)<b.p.distanceTo(me))b=s;return b.p;};
 /* ================= a picture ================= */
@@ -41353,7 +41353,7 @@ const _r=new THREE.Raycaster(),seen=(V,p)=>{/* from the booth: is there anything
 T_.hide={w:.35,spot:0,nm:()=>'Hidden flags',can:k=>k==='park',prog:r=>[(r.s&&r.s.hide||[]).length,4],
  tick(dt,r,V,P){(r.s&&r.s.hide||[]).forEach((q,i)=>model(P,'flag',i,()=>{const p=new V3(...q);return X().stand(M.flag(X().T_(r)),p,V.till.p.clone().sub(p),P.root);}));},
  marks(r,V,P){const H=(r.s=r.s||{}).hide||(r.s.hide=[]);if(H.length>=4)return[];const me=BZV.me&&BZV.me();if(!me)return[];const u=me.clone().normalize(),p=X().onF(V,me.clone().addScaledVector(fp.f,1.15)),F=LF.get(V.lot);if(!F||F.c&&F.c.clone().multiplyScalar(R).distanceTo(p)>Math.hypot(F.w,F.h)*T*.5+3)return[];if(H.some(q=>new V3(...q).distanceTo(p)<4)||V.till.p.distanceTo(p)<4)return[];
-  return[{k:'flag',low:1,p:me,m:X().head(p,.95),ic:IC.flag,name:'Flag',sub:` · ${H.length+1} of 4`,tx:'Hide it here',do:()=>{if(seen(V,p)&&(P.hn=(P.hn||0)+1)<4){toast('Seen from the booth');snd('ck-crack',{g:.2});return;}P.hn=0;H.push(p.toArray().map(v=>+v.toFixed(3)));snd('foley-wood-slide',{g:.35});done();}}];}};
+  /* he is told before he puts it down whether the booth sees it: looked up 3 times a second at most */const now=performance.now(),Q=P.hs||(P.hs={t:0,s:true});if(now-Q.t>330){Q.t=now;Q.s=seen(V,p);}return[{k:'flag',low:1,p:me,m:X().head(p,.95),ic:IC.flag,name:'Flag',sub:` · ${H.length+1} of 4${Q.s?' · in sight':''}`,tx:'Hide it here',do:()=>{if(seen(V,p)&&(P.hn=(P.hn||0)+1)<4){toast('Seen from the booth');snd('ck-crack',{g:.2});return;}P.hn=0;H.push(p.toArray().map(v=>+v.toFixed(3)));snd('foley-wood-slide',{g:.35});done();}}];}};
 /* ================= the ones that were there ================= */
 T_.put={w:.35,spot:1};T_.box={w:.4};T_.plates={w:.4};T_.up={w:.25};
 /* the third task: which of the rest */
