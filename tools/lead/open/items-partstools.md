@@ -14,7 +14,7 @@
 - The scanner shows the Maze's biting chests as chests, on purpose. On Atlantis no red cross, no black pearls, no plants.
 
 ## NOT CHECKED
-- Nobody listened to the sounds. No real mouse and keyboard: clicks and Space were given by the test scripts.
+- Nobody listened to the sounds. Real mouse and keys, 26 Dec: chainsaw, jetpack, scanner, hook, bit, motor and magnet crafted, used, still there after a reload; hoverboard ridden, not crafted.
 - Friends' avatars with these tools (a friend's drill shows YOUR upgrades).
 - Scanner: the War Zone's balloon crate and own supply points. Chainsaw in the War Zone, on mini bosses, on the eye, on garden trees. Hook at a gable roof and in the deep mine.
 - check_slim, gate.sh, the artifact build. The mine's money over a long time.
