@@ -40148,7 +40148,9 @@ bzRate=(S,s)=>{const h=S.hist;h.push(Math.round(cl(s,1,5)*100)/100);while(h.leng
 /* how much a minute may bring at most: never more than playing does (ecoGoal, 13zz9), by the best rank he has on any planet or by what all his businesses (the restaurant too) have taken in so far, whichever is more: ₵270 a minute at the first guest, 540 after 21,000, 1,000 at most (27 Dec, the common pace: 5,000 to 7,000 after half an hour, 15,000 to 20,000 after an hour) */
 BZV.taken=()=>{let n=0;for(const w in profile.bzn||{})for(const k in profile.bzn[w])n+=profile.bzn[w][k].tot?.takings||0;for(const w in profile.rst||{})n+=profile.rst[w].tot?.takings||0;return n;};
 BZV.top=()=>{let r=1;for(const w in PW.W)try{r=Math.max(r,PW.rank(w)||1);}catch(e){}return Math.max(ecoGoal(Math.min(10,r)),Math.min(1000,270*(1+BZV.taken()/21000)));};
-BZV.most1=k=>BZV.top()*{store:1.2,hotel:1,zoo:1,park:1}[k];
+/* several on one planet share the people who come: together 1.4 times one with two of them, 1.6 with three, 1.75 with four; how many ways it is shared: BZV.nOpen() */
+BZV.nOpen=()=>Math.max(1,['rst','store','hotel','zoo','park'].filter(k=>BZV.isOpen(k)).length);
+BZV.most1=k=>{const n=BZV.nOpen();return BZV.top()*{store:1.5,hotel:1,zoo:1,park:1}[k]/(1+.43*(n-1));};
 /* what the next worker of that kind costs: in a store he only pays or fills shelves, half the price */BZV.cost=k=>Math.round(rslCost()*(k==='store'?.5:1)/50)*50;
 /* ================= the label ================= */
 bzLot=k=>{if(!own())return null;for(const id in state.lots)if(state.lots[id].bz===k&&bizMine(id))return id;return null;};
@@ -40384,7 +40386,7 @@ const stock=V=>{const L=[];for(const s of V.sh||[]){if(s.off)continue;const F=bo
 const facts=V=>{if(V.fT&&V.t-V.fT[0]<1)return V.fT[1];const L=stock(V),sh=new Set(L.map(q=>q.s)).size,f={L,sh,kinds:new Set(L.map(q=>q.k)).size};V.fT=[V.t,f];return f;};
 /* how big and good it is, 0..1: shelves with goods, kinds of them */const size=f=>cl((f.sh-2)/9)*.6+cl((f.kinds-6)/24)*.4;
 /* [customers a minute, what one has on him]; f = {sh, kinds}. The goods are worth most of what comes in, so the limit is higher than the others' */
-BZV.storeRate=(f,st)=>{const q=(st-1)/4,z=size(f),B=(62+70*z)*(.6+.62*q),r=(2+2.2*z)*(.65+.5*q);return[r,B*Math.min(1,BZV.most1('store')/Math.max(1,B*r))];};
+BZV.storeRate=(f,st)=>{const q=(st-1)/4,z=size(f),B=(78+88*z)*(.6+.62*q),r=(2+2.2*z)*(.65+.5*q);return[r,B*Math.min(1,BZV.most1('store')/Math.max(1,B*r))];};
 const now=V=>BZV.storeRate(facts(V),bzStars(bzSave('store'))),purse=V=>now(V)[1],wish=V=>now(V)[0];
 /* he takes n of it in his arms */
 function pickUp(V,N,q,n){const r=state.items[q.s.key];if(!r||!r.fid)return 0;const key=r.fid+'|'+q.k;n=Math.min(n,q.n);V.res[key]=(V.res[key]||0)+n;N.cart.push({k:q.k,n,p:BZV.price(q.k),fid:r.fid,key});V.fT=null;gt=0;return n;}
