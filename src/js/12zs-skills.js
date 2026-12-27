@@ -7,7 +7,7 @@
    profile). Items with a .skill only show in the build menu once it's unlocked (avail in 04).
    Skills only unlock abilities and things that do something; walls, stairs, buildings and decorations come with a visit to their planet (the user's rule: 13zz) */
 /* what the skills change, in one place: the game counts with these numbers and the texts show them. jump is speed off the ground (height goes with its square, jumpH in 12v4) */
-var SKX={fire:1.5,aim:2,splash:2,hard:1.5,ball:2,swim:1.5,run:1.25,jump:1.14,warp:2,gather:2,swing:.5,comfy:.5,food:1.25,xp:2,earn:1.2,board:1.3,shop:.75};
+var SKX={fire:1.5,aim:2,splash:2,hard:1.5,ball:2,swim:1.5,run:1.25,jump:1.14,warp:2,gather:2,swing:.5,comfy:.5,food:1.25};
 const skP=v=>Math.round(Math.abs(v-1)*100)+'%',skMin=s=>s%60?s+' s':s/60+(s===60?' minute':' minutes'),skEarn=id=>{const d=ITEM_BY[id];return`₵${d.value} every ${d.grow} s`;},skDig=id=>{const d=ITEM_BY[id];return`${d.yield.stone} stone and ₵${d.value} every ${d.grow} s`;};
 var SKILL_TREES=[ /* every skill costs 1 point (the user's rule) */
   /* between Magic and Exploration: open from the first skill of either path */
@@ -66,7 +66,6 @@ function skillPoints(){const{L}=xpLevel(profile.xp||0),spent=Object.keys(profile
 var PS_FREE=5,PS_ALL=8,PS_ALLMAX=2;
 var PLAYSTYLES=[
   {id:'killer',name:'Killer',desc:'Shoot everything on sight',tree:'warzone'},
-  {id:'builder',name:'Builder',desc:'Build a city like nothing ever seen before',tree:'city'},
   {id:'automator',name:'Automator',desc:'Build Machines and perfect efficiency',tree:'factory'},
   {id:'wizard',name:'Wizard',desc:'You enjoy complex Skill trees, classes and abilities',tree:'magic'},
   {id:'miner',name:'Miner',desc:'Get your pickaxe and get rich by finding the rarest materials',tree:'mining'},
@@ -75,8 +74,11 @@ var PLAYSTYLES=[
   {id:'roleplayer',name:'Roleplayer',desc:'Immerse yourself in your character',tree:'cartoon'},
   {id:'completionist',name:'Completionist',desc:'Collect all items, creatures and achievements.',all:1}];
 var PS_BY={};for(const P of PLAYSTYLES)PS_BY[P.id]=P;
-function psStyles(){return (typeof profile!=='undefined'&&profile&&Array.isArray(profile.styles))?profile.styles.filter(id=>PS_BY[id]).slice(0,2):[];}
-function psWhole(tid){const s=typeof profile!=='undefined'&&profile&&profile.styles;return !!(Array.isArray(s)&&s.length===1&&typeof PS_BY!=='undefined'&&PS_BY[s[0]]&&(PS_BY[s[0]].tree===tid||(psMix(tid)||[]).includes(PS_BY[s[0]].tree)));}
+/* once a save: the profession Builder is gone, the Manager has all of it (the user, 27 Dec); points spent on Neon City's skills come back by themselves (SKILL_BY knows them no more) */
+function psFix(){const P=profile;P.psV=2;const u=(L,m)=>[...new Set(L.map(s=>s==='builder'?m:s))],S=P.skills||{},b=Array.isArray(P.styles)&&P.styles.includes('builder');if(S.x2||b&&P.styles.length===1)(P.kept=P.kept||{}).xvend=1;if(b&&P.styles.length===1&&!P.keptV)for(const k of['xled','xledarch','xscreen','xwscreen','xhwy','xhwyramp','xshop'])P.kept[k]=1;for(const k of['x1','x2','x3','x4','x5'])if(P.psUsed)delete P.psUsed[k];
+  if(Array.isArray(P.spH))P.spH=u(P.spH,'manager');if(P.spec==='builder')P.spec='manager';if(b)psSet(u(P.styles,'manager'));else saveProfile();}
+function psStyles(){if(typeof profile!=='undefined'&&profile&&profile.psV!==2&&typeof saveProfile==='function'&&SKILL_BY.k2)psFix();return (typeof profile!=='undefined'&&profile&&Array.isArray(profile.styles))?profile.styles.filter(id=>PS_BY[id]).slice(0,2):[];}
+function psWhole(tid){psStyles();const s=typeof profile!=='undefined'&&profile&&profile.styles;return !!(Array.isArray(s)&&s.length===1&&typeof PS_BY!=='undefined'&&PS_BY[s[0]]&&(PS_BY[s[0]].tree===tid||(psMix(tid)||[]).includes(PS_BY[s[0]].tree)));}
 /* a branch mixed from others: their ids */
 function psMix(tid){const T=SKILL_TREES.find(t=>t.id===tid);return T&&T.mix;}
 /* a profession's branch, with the mixed ones that come with it */
@@ -113,12 +115,12 @@ function xpGain(n){if(CREATIVE||!profile||!(n>0))return;/* creative mode has eve
 /* XP from building: things added since the last save of this planet (not when moving or selling) */
 var XPB={st:null,n:0};
 function xpBuildCheck(){if(!state||state.visit&&state.visit!=='nhome'&&state.visit!=='store')return;const n=Object.keys(state.items||{}).length+Object.keys(state.walls||{}).length+Object.keys(state.floors||{}).length+Object.keys(state.lots||{}).length;
-  if(XPB.st!==state){XPB.st=state;XPB.n=n;return;}if(n>XPB.n)xpGain(Math.min(45,3*(n-XPB.n))*(skillHas('x1')?SKX.xp:1));XPB.n=Math.max(XPB.n,n);}
+  if(XPB.st!==state){XPB.st=state;XPB.n=n;return;}if(n>XPB.n)xpGain(Math.min(45,3*(n-XPB.n)));XPB.n=Math.max(XPB.n,n);}
 /* the old saves: Inkwell's cartoon builds were unlocked by visiting it; keep them unlocked, free */
 function skillMigrate(){if(!profile)return;profile.skills=profile.skills||{};if(profile.skV!==2)skillFix();}
 /* once a save, when the tree changed: every skill became 1 point; Home cooking (k1) and what the businesses (k2..k5) taught became Food level 1..3 (fd1..fd3), Rune ward (g3) Potions level 2, Lasting magic (g1) went.
    Whatever could be cooked or built before still can; the points that are left over come back by themselves (skillPoints asks today's cost) */
-function skillFix(){if(!SKILL_BY.fd1||!SKILL_BY.x1||!SKILL_BY.f7)return;/* the whole tree is there */profile.skV=2;const S=profile.skills=profile.skills||{},U=profile.psUsed=profile.psUsed||{},F=profile.skillFree=profile.skillFree||{};
+function skillFix(){if(!SKILL_BY.fd1||!SKILL_BY.k2||!SKILL_BY.f7)return;/* the whole tree is there */profile.skV=2;const S=profile.skills=profile.skills||{},U=profile.psUsed=profile.psUsed||{},F=profile.skillFree=profile.skillFree||{};
   const to=[];for(const[old,nw]of[['k1','fd1'],['k3','fd2'],['k4','fd3'],['g3','gp2']])if(S[old]&&!S[nw]){S[nw]=1;if(F[old])F[nw]=1;else if(U[old])U[nw]=1;else to.push(nw);}
   for(const k in U)if(!SKILL_BY[k]||!S[k])delete U[k];else U[k]=Math.min(U[k],SKILL_BY[k].cost);
   for(const k of to)if(S[k]&&skillPoints()<0){if(psFreeLeft(SKILL_BY[k].tree.id)>0)U[k]=1;else F[k]=1;}}
@@ -227,9 +229,9 @@ function portLoop(){const el=$('skills');if(!el||el.hidden){PORT.raf=0;return;}P
    gold paths, the cheap decorations close in, the machines that earn far out, the biggest at the end. Faint paths and dots
    between the branches are only decoration. Drag to pan, wheel to zoom, hover for details, click to unlock ---- */
 var SKV={x:0,y:0,s:1,fit:true,drag:null,hov:null};
-/* round the circle clockwise from the top: Resource gathering, Factory, Food, Neon City, Roleplaying, Magic, Exploration, War Zone
-   (the user's order), with the hoverboard between Magic and Exploration, Supply between Factory and Food, Management between Food and Neon City */
-const SK_ANG={},SK_RC=150;['mining','factory','food','city','cartoon','magic','atlantis','warzone'].forEach((k,i)=>SK_ANG[k]=-90+i*360/8);
+/* round the circle clockwise from the top: Resource gathering, Factory, Food, Management, Roleplaying, Magic, Exploration, War Zone
+   (the user's order), with the hoverboard between Magic and Exploration, Supply between Factory and Food */
+const SK_ANG={},SK_RC=150;['mining','factory','food','manage','cartoon','magic','atlantis','warzone'].forEach((k,i)=>SK_ANG[k]=-90+i*360/8);
 function skLayout(){const L={nodes:[],links:[],sockets:[]};
   for(const T of SKILL_TREES){if(T.between)continue;const a0=(SK_ANG[T.id]??0)*Math.PI/180,dir=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r];
     const sock=dir(a0,SK_RC+4);L.sockets.push({T,x:sock[0],y:sock[1],a:a0});let prev={x:sock[0],y:sock[1],sock:true};const n=T.nodes.length;

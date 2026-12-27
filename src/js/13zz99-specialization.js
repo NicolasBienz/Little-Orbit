@@ -11,7 +11,7 @@ var SPZ={raw0:0,back:0};
 const L=PLAYSTYLES.filter(p=>!p.all),cut=n=>Math.max(1,Math.ceil(n/3)),cr=n=>n>0?cut(n):n;
 const NOW=k=>typeof profile!=='undefined'&&!!profile&&!SPZ.raw0&&!!k&&(profile.spec===k||SPZ.back>0&&Array.isArray(profile.spH)&&profile.spH.includes(k));
 SPZ.list=L;SPZ.on=NOW;SPZ.cut=cr;SPZ.raw=f=>{SPZ.raw0++;try{return f();}finally{SPZ.raw0--;}};SPZ.sold=f=>{SPZ.back++;try{return f();}finally{SPZ.back--;}};
-const RID={axe:'builder',hammer:'builder',rope:'builder',chainsaw:'builder',pickaxe:'miner',drill:'miner',drbit:'miner',drmotor:'miner',drmagnet:'miner',hoe:'manager',spear:'killer',grenade:'killer',bandage:'killer',adrenaline:'killer',hoverboard:'explorer',hbturbo:'explorer',hbjets:'explorer',hbwing:'explorer',hbnose:'explorer',jetpack:'explorer',scanner:'explorer',grapple:'explorer',dvspray:'explorer'};
+const RID={axe:'manager',hammer:'manager',rope:'manager',chainsaw:'manager',pickaxe:'miner',drill:'miner',drbit:'miner',drmotor:'miner',drmagnet:'miner',hoe:'manager',spear:'killer',grenade:'killer',bandage:'killer',adrenaline:'killer',hoverboard:'explorer',hbturbo:'explorer',hbjets:'explorer',hbwing:'explorer',hbnose:'explorer',jetpack:'explorer',scanner:'explorer',grapple:'explorer',dvspray:'explorer'};
 SPZ.recipe=c=>RID[c.id]||(c.at==='sea'?'explorer':c.sec==='guns'||c.sec==='weapons'||ARMORS[c.id]?'killer':c.sec==='food'?'manager':/^gp/.test(c.skill||'')||VPOT[c.id]?'wizard':null);
 const S=s=>new Set(s.split(' ')),TH={
  killer:S('gunrack gtarget wpnrack wpnstand tdummy hlrifle'),
@@ -22,17 +22,17 @@ const S=s=>new Set(s.split(' ')),TH={
  roleplayer:S('jukebox arcade tvset tvwall phone statue painting cbomb cspring dmobile well'),
  automator:S('fcrate fpallet fpipes elevator robovac fsolar fbatt freactor dcomp dctrl dsrv msmelt mpress massem mrefine mbench mgate mship mspring msteam mfly mcoil mboard')};
 SPZ.thing=x=>{for(const k in TH)if(TH[k].has(x.id))return k;if(x.th==='noir'||x.from==='noir'||/^pn_/.test(x.id))return'roleplayer';if(/^lu/.test(x.id)||x.from==='magic')return'wizard';if(x.from==='mining')return'miner';if(x.from==='bolon'||/^bg/.test(x.id)||x.cat==='farm')return'manager';
- if(x.from==='mecharis'||/^f\d|^fs$/.test(x.skill||'')||/^b(fab|smelt|comb|manu|drill|pump|refi)$/.test(x.id))return'automator';return x.wild||x.cat==='wild'?null:'builder';};
+ if(x.from==='mecharis'||/^f\d|^fs$/.test(x.skill||'')||/^b(fab|smelt|comb|manu|drill|pump|refi)$/.test(x.id))return'automator';return x.wild||x.cat==='wild'?null:'manager';};
 const third=o=>{const r={};for(const k in o)r[k]=cr(o[k]);return r;};
 /* a number or a list of materials that asks what your planet is good at; whoever set it before (the rising prices of machines, 13zz9) stays underneath */
 const lower=(o,f,kind,fn)=>{if(!o||!kind)return;const d=Object.getOwnPropertyDescriptor(o,f);if(!d||!d.configurable)return;let v=d.value,c=null,cv=null;const base=()=>d.get?d.get.call(o):v;
  Object.defineProperty(o,f,{configurable:true,enumerable:true,get:()=>{const b=base();if(b==null||!NOW(kind)||CREATIVE)return b;if(typeof b!=='object')return fn(b);if(cv!==b){cv=b;c=fn(b);}return c;},set(n){if(d.set)d.set.call(o,n);else v=n;}});};
 for(const c of RECIPES)lower(c,'need',SPZ.recipe(c),third);
 if(typeof MPOT!=='undefined')for(const k in MPOT)if(!RECIPES.some(c=>c===MPOT[k]))lower(MPOT[k],'need','wizard',third);
-for(const x of[...ITEMS,...DOORS,...WINDOWS]){const k=ITEM_BY[x.id]===x?SPZ.thing(x):x.from==='noir'?'roleplayer':'builder';if(x.price>0)lower(x,'price',k,cr);if(x.parts)lower(x,'parts',k,third);}
-for(const k in FLOOR_BY)if(FLOOR_BY[k].price>0)lower(FLOOR_BY[k],'price','builder',cr);
-/* the workshops on the planets: better tools for that planet's playstyle (the city's is the builder's) */
-for(const w in PW.W)for(const u of PW.W[w].ups||[])for(const v of u.lv||[])if(v&&typeof v==='object'){const k=WORLD_SKILL[w]==='community'?'builder':WORLD_SKILL[w];if(v.cr>0)lower(v,'cr',k,cr);if(v.need)lower(v,'need',k,third);}
+for(const x of[...ITEMS,...DOORS,...WINDOWS]){const k=ITEM_BY[x.id]===x?SPZ.thing(x):x.from==='noir'?'roleplayer':'manager';if(x.price>0)lower(x,'price',k,cr);if(x.parts)lower(x,'parts',k,third);}
+for(const k in FLOOR_BY)if(FLOOR_BY[k].price>0)lower(FLOOR_BY[k],'price','manager',cr);
+/* the workshops on the planets: better tools for that planet's playstyle (the city's is the manager's) */
+for(const w in PW.W)for(const u of PW.W[w].ups||[])for(const v of u.lv||[])if(v&&typeof v==='object'){const k=WORLD_SKILL[w]==='community'?'manager':WORLD_SKILL[w];if(v.cr>0)lower(v,'cr',k,cr);if(v.need)lower(v,'need',k,third);}
 /* selling and taking apart */
 {const b0=prtBack;prtBack=(d,n=1)=>SPZ.sold(()=>b0(d,n));const v0=ncbLotValue;ncbLotValue=l=>SPZ.raw(()=>v0(l));}
 SPZ.biz=(t,n)=>NOW(ITEM_BY[t]&&SPZ.thing(ITEM_BY[t]))?cr(n):n;
@@ -43,12 +43,11 @@ SPZ.set=id=>{if(!L.some(p=>p.id===id)||id===profile.spec)return;profile.spec=id;
 /* ================= the texts ================= the user asked for them here: what there is to do, and more about the playstyle */
 const STYLE={
 killer:'Everything turns round fighting: better weapons, armour and grenades, a class of your own for every fight, and enemies that get smarter as your rank goes up. Move, dodge and pick your moment.',
-builder:'You plan, build and decorate: houses, streets and whole districts, floor by floor and tile by tile. What you make is there to be lived in, and people judge how well it works.',
 automator:'You set up machines that do the work. Belts bring the ore, machines turn it into parts, and parts into better things. The fun is in finding what holds everything up and making it run without you.',
 wizard:'You learn spells, choose a class and grow a tree of abilities. Fights and puzzles are solved with the right spell at the right moment, and potions give you an edge.',
 miner:'You dig, sort and sell. The deeper you go, the rarer what you find and the bigger the risk. Better tools, bars and cut gems make every lump worth more.',
 explorer:'You go where nobody has been. You need the right gear, a full tank and a good eye, and every discovery opens the way to a harder one.',
-manager:'You serve others and run the place: the menu, the rooms, the shelves, the staff. Quick hands bring tips, good planning brings regulars, and one day the business is yours.',
+manager:'You build the place, floor by floor, then serve others and run it: homes to rent, the menu, the rooms, the shelves, the staff. Quick hands bring tips, good planning brings regulars, and one day the business is yours.',
 roleplayer:'You become somebody in a living town. Talk to people, follow what they tell you, pick a job for the evening and make a name for yourself.',
 community:'For every playstyle. This is where everybody comes together to trade, build next to each other and spend what they earned.'};
 var PLANETS={
@@ -78,7 +77,7 @@ SPZ.info=id=>{const P=PLANETS[id];if(!P)return;const W=STORY_WORLDS.find(w=>w.id
  el.querySelector('.go,.plX').focus({preventScroll:true});};
 
 /* ================= choosing the specialization ================= */
-const THINGS={killer:'Weapons, armour, ammo, grenades, bandages',builder:'Floors, doors, windows, stairs, furniture, plants, axe, hammer',automator:'Belts, machines, power, computers',wizard:'Potions and everything magical',miner:'Pickaxe, drill and its upgrades, mining machines',explorer:'Diving gear, hoverboard, jetpack, scanner, grappling hook, car',manager:'Food, kitchen, farm, shops, businesses',roleplayer:'Ink and paper things, paintings, statues, music, television'};
+const THINGS={killer:'Weapons, armour, ammo, grenades, bandages',automator:'Belts, machines, power, computers',wizard:'Potions and everything magical',miner:'Pickaxe, drill and its upgrades, mining machines',explorer:'Diving gear, hoverboard, jetpack, scanner, grappling hook, car',manager:'Food, kitchen, farm, shops, businesses, floors, doors, windows, stairs, furniture, plants, axe, hammer',roleplayer:'Ink and paper things, paintings, statues, music, television'};
 SPZ.open=then=>{const el=box('spPick','Specialization');SPZ.then=then||null;el.innerHTML=`<div class="plC sp">${X}<header><h2>${profile.newHome?esc0(profile.newHome.name):'Your planet'} · Specialization</h2><p>Things of this playstyle cost 3× less</p></header><div class="psCards">${L.map(p=>`<button class="psCard" data-sp="${p.id}" aria-pressed="${profile.spec===p.id}" style="--ac:${psCol(p.id)}"><i class="psIco">${psBadge(p.id)}</i><div><b>${p.name}</b><span>${THINGS[p.id]}</span></div></button>`).join('')}</div></div>`;el.hidden=false;
  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x){close('spPick');return;}const id=b.dataset.sp;if(!id)return;SPZ.set(id);try{sfx('pick');}catch(err){}el.querySelectorAll('.psCard').forEach(q=>q.setAttribute('aria-pressed',q.dataset.sp===id));setTimeout(()=>{close('spPick');if(!$('bigScr').hidden)renderBigScreen();},260);};};
 /* on your planet's card */

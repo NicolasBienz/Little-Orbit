@@ -5242,7 +5242,7 @@ function fpLook(mx,my){if(fp.hs)return;const k=.0025*SET.sens/100;fp.f.applyAxis
 function sitLookYaw(){const f=fp.sit.f,l=fp.f.clone().addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();return Math.atan2(new V3().crossVectors(f,l).dot(fp.p),f.dot(l));}
 /* how much faster than a gentle breaststroke you swim: Shift kicks harder (it takes stamina); in Atlantis everyone is quicker, it's a big place */
 function swimV(){return(ATL.on?1.75:1)*((keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK()?(NEED.run=true,1.75):1);}
-function fpStep(dt,fw,st){if(fp.wr||NEED.trip)return;if(fp.sit){if((fw||st)&&!((NEED.use?.t??9)<.6&&(fp.sit.bed||fp.sit.bath)))sofaUp();return;}if((!fw&&!st)||fp.inRocket||fp.dive||scope||flight||dlg||!$('inv').hidden||!$('diary').hidden)return;const sp=(fp.board?BOARD.SPEED*(skillHas('x4')?SKX.board:1):fp.swim?1.7*swimV()*(skillHas('e1')?SKX.swim:1)*Math.max(.3,Math.cos(fp.pitch)):(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK()?(NEED.run=true,6*(skillHas('e2')?SKX.run:1)):3)*(fp.board?1:buffMul('speed'))*dt;
+function fpStep(dt,fw,st){if(fp.wr||NEED.trip)return;if(fp.sit){if((fw||st)&&!((NEED.use?.t??9)<.6&&(fp.sit.bed||fp.sit.bath)))sofaUp();return;}if((!fw&&!st)||fp.inRocket||fp.dive||scope||flight||dlg||!$('inv').hidden||!$('diary').hidden)return;const sp=(fp.board?BOARD.SPEED:fp.swim?1.7*swimV()*(skillHas('e1')?SKX.swim:1)*Math.max(.3,Math.cos(fp.pitch)):(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK()?(NEED.run=true,6*(skillHas('e2')?SKX.run:1)):3)*(fp.board?1:buffMul('speed'))*dt;
   /* fast up a steep sky bridge: in short steps, his feet follow each one */if(sp>.16&&skyPaths.size&&!fp.jy&&onSkyDeck(fp.p,fp.y)){const n=Math.ceil(sp/.15),q=dt/n;for(let i=0;i<n&&fp;i++){fpStep1(sp/n,fw,st,q);const g=skySurface(fp.p,fp.y,fp.board?.6:.42);if(g+(fp.board?.15:0)>fp.y)fp.y=g+(fp.board?.15:0);}return;}
   fpStep1(sp,fw,st,dt);}
 /* one step of sp metres */
@@ -11536,7 +11536,7 @@ function autoHarvest(){if(!state||!state.items||!profile)return;const home=!stat
     const per=d.grow*1000;let n;
     if(!rec.t0)n=1;else{n=Math.floor((now-rec.t0)/per);if(n<1)continue;}
     n=Math.min(n,1e7);
-    const crop=!!SEED_T[rec.type],bag=crop&&rec.inv,money=bag?0:Math.round(cropPays(rec,d)*(d.machine&&skillHas('x3')?SKX.earn:1)*carK(d.id)*n);state.credits+=money;got+=money;A[d.machine?'work':'live']+=money;let txt='';
+    const crop=!!SEED_T[rec.type],bag=crop&&rec.inv,money=bag?0:Math.round(cropPays(rec,d)*carK(d.id)*n);state.credits+=money;got+=money;A[d.machine?'work':'live']+=money;let txt='';
     if(bag)txt=cropBag(rec,n);else if(!crop){foodYield(rec.type,n);if(!d.machine)R_.food=Math.min(STACK_MAX,(R_.food||0)+(FOOD[rec.type]||1)*n);}if(d.yield&&!(typeof facFed==='function'&&facFed(k)))for(const[r,v]of Object.entries(d.yield))R_[r]=Math.min(STACK_MAX,(R_[r]||0)+v*n);xpN+=xpGrown(d,n);
     if(typeof cropHarvest==='function')try{cropHarvest(k,false);}catch(e){console.warn('crop',e);}
     rec.t0=rec.t0?rec.t0+n*per:now;any=true;
@@ -19832,7 +19832,7 @@ function splashTick(dt){const D=SPL.D;if(D)D.U.uT.value+=dt;for(const S of SPL.s
    profile). Items with a .skill only show in the build menu once it's unlocked (avail in 04).
    Skills only unlock abilities and things that do something; walls, stairs, buildings and decorations come with a visit to their planet (the user's rule: 13zz) */
 /* what the skills change, in one place: the game counts with these numbers and the texts show them. jump is speed off the ground (height goes with its square, jumpH in 12v4) */
-var SKX={fire:1.5,aim:2,splash:2,hard:1.5,ball:2,swim:1.5,run:1.25,jump:1.14,warp:2,gather:2,swing:.5,comfy:.5,food:1.25,xp:2,earn:1.2,board:1.3,shop:.75};
+var SKX={fire:1.5,aim:2,splash:2,hard:1.5,ball:2,swim:1.5,run:1.25,jump:1.14,warp:2,gather:2,swing:.5,comfy:.5,food:1.25};
 const skP=v=>Math.round(Math.abs(v-1)*100)+'%',skMin=s=>s%60?s+' s':s/60+(s===60?' minute':' minutes'),skEarn=id=>{const d=ITEM_BY[id];return`₵${d.value} every ${d.grow} s`;},skDig=id=>{const d=ITEM_BY[id];return`${d.yield.stone} stone and ₵${d.value} every ${d.grow} s`;};
 var SKILL_TREES=[ /* every skill costs 1 point (the user's rule) */
   /* between Magic and Exploration: open from the first skill of either path */
@@ -19891,7 +19891,6 @@ function skillPoints(){const{L}=xpLevel(profile.xp||0),spent=Object.keys(profile
 var PS_FREE=5,PS_ALL=8,PS_ALLMAX=2;
 var PLAYSTYLES=[
   {id:'killer',name:'Killer',desc:'Shoot everything on sight',tree:'warzone'},
-  {id:'builder',name:'Builder',desc:'Build a city like nothing ever seen before',tree:'city'},
   {id:'automator',name:'Automator',desc:'Build Machines and perfect efficiency',tree:'factory'},
   {id:'wizard',name:'Wizard',desc:'You enjoy complex Skill trees, classes and abilities',tree:'magic'},
   {id:'miner',name:'Miner',desc:'Get your pickaxe and get rich by finding the rarest materials',tree:'mining'},
@@ -19900,8 +19899,11 @@ var PLAYSTYLES=[
   {id:'roleplayer',name:'Roleplayer',desc:'Immerse yourself in your character',tree:'cartoon'},
   {id:'completionist',name:'Completionist',desc:'Collect all items, creatures and achievements.',all:1}];
 var PS_BY={};for(const P of PLAYSTYLES)PS_BY[P.id]=P;
-function psStyles(){return (typeof profile!=='undefined'&&profile&&Array.isArray(profile.styles))?profile.styles.filter(id=>PS_BY[id]).slice(0,2):[];}
-function psWhole(tid){const s=typeof profile!=='undefined'&&profile&&profile.styles;return !!(Array.isArray(s)&&s.length===1&&typeof PS_BY!=='undefined'&&PS_BY[s[0]]&&(PS_BY[s[0]].tree===tid||(psMix(tid)||[]).includes(PS_BY[s[0]].tree)));}
+/* once a save: the profession Builder is gone, the Manager has all of it (the user, 27 Dec); points spent on Neon City's skills come back by themselves (SKILL_BY knows them no more) */
+function psFix(){const P=profile;P.psV=2;const u=(L,m)=>[...new Set(L.map(s=>s==='builder'?m:s))],S=P.skills||{},b=Array.isArray(P.styles)&&P.styles.includes('builder');if(S.x2||b&&P.styles.length===1)(P.kept=P.kept||{}).xvend=1;if(b&&P.styles.length===1&&!P.keptV)for(const k of['xled','xledarch','xscreen','xwscreen','xhwy','xhwyramp','xshop'])P.kept[k]=1;for(const k of['x1','x2','x3','x4','x5'])if(P.psUsed)delete P.psUsed[k];
+  if(Array.isArray(P.spH))P.spH=u(P.spH,'manager');if(P.spec==='builder')P.spec='manager';if(b)psSet(u(P.styles,'manager'));else saveProfile();}
+function psStyles(){if(typeof profile!=='undefined'&&profile&&profile.psV!==2&&typeof saveProfile==='function'&&SKILL_BY.k2)psFix();return (typeof profile!=='undefined'&&profile&&Array.isArray(profile.styles))?profile.styles.filter(id=>PS_BY[id]).slice(0,2):[];}
+function psWhole(tid){psStyles();const s=typeof profile!=='undefined'&&profile&&profile.styles;return !!(Array.isArray(s)&&s.length===1&&typeof PS_BY!=='undefined'&&PS_BY[s[0]]&&(PS_BY[s[0]].tree===tid||(psMix(tid)||[]).includes(PS_BY[s[0]].tree)));}
 /* a branch mixed from others: their ids */
 function psMix(tid){const T=SKILL_TREES.find(t=>t.id===tid);return T&&T.mix;}
 /* a profession's branch, with the mixed ones that come with it */
@@ -19938,12 +19940,12 @@ function xpGain(n){if(CREATIVE||!profile||!(n>0))return;/* creative mode has eve
 /* XP from building: things added since the last save of this planet (not when moving or selling) */
 var XPB={st:null,n:0};
 function xpBuildCheck(){if(!state||state.visit&&state.visit!=='nhome'&&state.visit!=='store')return;const n=Object.keys(state.items||{}).length+Object.keys(state.walls||{}).length+Object.keys(state.floors||{}).length+Object.keys(state.lots||{}).length;
-  if(XPB.st!==state){XPB.st=state;XPB.n=n;return;}if(n>XPB.n)xpGain(Math.min(45,3*(n-XPB.n))*(skillHas('x1')?SKX.xp:1));XPB.n=Math.max(XPB.n,n);}
+  if(XPB.st!==state){XPB.st=state;XPB.n=n;return;}if(n>XPB.n)xpGain(Math.min(45,3*(n-XPB.n)));XPB.n=Math.max(XPB.n,n);}
 /* the old saves: Inkwell's cartoon builds were unlocked by visiting it; keep them unlocked, free */
 function skillMigrate(){if(!profile)return;profile.skills=profile.skills||{};if(profile.skV!==2)skillFix();}
 /* once a save, when the tree changed: every skill became 1 point; Home cooking (k1) and what the businesses (k2..k5) taught became Food level 1..3 (fd1..fd3), Rune ward (g3) Potions level 2, Lasting magic (g1) went.
    Whatever could be cooked or built before still can; the points that are left over come back by themselves (skillPoints asks today's cost) */
-function skillFix(){if(!SKILL_BY.fd1||!SKILL_BY.x1||!SKILL_BY.f7)return;/* the whole tree is there */profile.skV=2;const S=profile.skills=profile.skills||{},U=profile.psUsed=profile.psUsed||{},F=profile.skillFree=profile.skillFree||{};
+function skillFix(){if(!SKILL_BY.fd1||!SKILL_BY.k2||!SKILL_BY.f7)return;/* the whole tree is there */profile.skV=2;const S=profile.skills=profile.skills||{},U=profile.psUsed=profile.psUsed||{},F=profile.skillFree=profile.skillFree||{};
   const to=[];for(const[old,nw]of[['k1','fd1'],['k3','fd2'],['k4','fd3'],['g3','gp2']])if(S[old]&&!S[nw]){S[nw]=1;if(F[old])F[nw]=1;else if(U[old])U[nw]=1;else to.push(nw);}
   for(const k in U)if(!SKILL_BY[k]||!S[k])delete U[k];else U[k]=Math.min(U[k],SKILL_BY[k].cost);
   for(const k of to)if(S[k]&&skillPoints()<0){if(psFreeLeft(SKILL_BY[k].tree.id)>0)U[k]=1;else F[k]=1;}}
@@ -20052,9 +20054,9 @@ function portLoop(){const el=$('skills');if(!el||el.hidden){PORT.raf=0;return;}P
    gold paths, the cheap decorations close in, the machines that earn far out, the biggest at the end. Faint paths and dots
    between the branches are only decoration. Drag to pan, wheel to zoom, hover for details, click to unlock ---- */
 var SKV={x:0,y:0,s:1,fit:true,drag:null,hov:null};
-/* round the circle clockwise from the top: Resource gathering, Factory, Food, Neon City, Roleplaying, Magic, Exploration, War Zone
-   (the user's order), with the hoverboard between Magic and Exploration, Supply between Factory and Food, Management between Food and Neon City */
-const SK_ANG={},SK_RC=150;['mining','factory','food','city','cartoon','magic','atlantis','warzone'].forEach((k,i)=>SK_ANG[k]=-90+i*360/8);
+/* round the circle clockwise from the top: Resource gathering, Factory, Food, Management, Roleplaying, Magic, Exploration, War Zone
+   (the user's order), with the hoverboard between Magic and Exploration, Supply between Factory and Food */
+const SK_ANG={},SK_RC=150;['mining','factory','food','manage','cartoon','magic','atlantis','warzone'].forEach((k,i)=>SK_ANG[k]=-90+i*360/8);
 function skLayout(){const L={nodes:[],links:[],sockets:[]};
   for(const T of SKILL_TREES){if(T.between)continue;const a0=(SK_ANG[T.id]??0)*Math.PI/180,dir=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r];
     const sock=dir(a0,SK_RC+4);L.sockets.push({T,x:sock[0],y:sock[1],a:a0});let prev={x:sock[0],y:sock[1],sock:true};const n=T.nodes.length;
@@ -20315,13 +20317,13 @@ const MG_ITEMS=[
     g.userData.anim=t=>{['PenA','PenB','PenC'].forEach((n,i)=>{const X=P[n];if(!X)return;const u=t+i*1.7,go=Math.sin(u*.55)>-.25?1:.15,h=Math.max(0,1-Math.abs(((u*.31)%1)-.5)*14);X.w.quaternion.setFromAxisAngle(_mgY,.35*Math.sin(u*.7+i));X.w.rotateZ(.13*go*Math.sin(u*5));X.w.position.copy(X.p);X.w.position.y+=.14*h+.012*go*Math.abs(Math.sin(u*5));});};return g;}}];
 var _mgY=new V3(0,1,0);
 for(const x of MG_ITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}Object.assign(RAD,{mgfount:1,mgpicnic:.95,mgstall:.95,mgdiner:1.1,mghotel:1.2,mgzoo:1.45});
-/* Food (the Manager's branch): each level teaches dishes (PLATES in 12v4). Management runs between it and Neon City, open from the first skill of either; whoever has Food whole has it too, and it shares Food's free points */
+/* Food (the Manager's branch): each level teaches dishes (PLATES in 12v4). Management is a branch of its own beside it; whoever has Food whole has it too, and it shares Food's free points */
 SKILL_TREES.push({id:'food',name:'Food',col:'#ff9a5a',nodes:[
   {id:'fd1',name:'Food level 1',cost:1,items:[],icon:'cook1',desc:'You learn to cook burritos, popcorn, omelettes, garden salad, bolón mixto, pancakes, cheeseburgers and fish & chips',got:'You can now cook 8 dishes: burritos, popcorn, omelettes, garden salad, bolón mixto, pancakes, cheeseburgers and fish & chips'},
   {id:'fd2',name:'Food level 2',cost:1,items:[],icon:'cook2',desc:'You learn to cook ramen, pizza, spaghetti, fondue, pumpkin soup, kebabs and apple pie',got:'You can now cook ramen, pizza, spaghetti, fondue, pumpkin soup, kebabs and apple pie'},
   {id:'fd3',name:'Food level 3',cost:1,items:[],icon:'cook3',desc:'You learn to cook lasagna, sushi, carrot cake, ceviche, churros, banana splits and whole roasted turkey',got:'You can now cook lasagna, sushi, carrot cake, ceviche, churros, banana splits and whole roasted turkey'}]},
- {id:'manage',name:'Management',col:'#5fd08a',between:['fd1','x1'],mix:['food'],pool:'food',nodes:[
-  {id:'k2',name:'Store',cost:1,items:['mgstall'],prevAny:['fd1','x1'],desc:'A market stall'},
+ {id:'manage',name:'Management',col:'#5fd08a',mix:['food'],pool:'food',nodes:[
+  {id:'k2',name:'Store',cost:1,items:['mgstall'],desc:'A market stall'},
   {id:'k3',name:'Restaurant',cost:1,items:['mgdiner'],desc:'A bar counter with stools'},
   {id:'k4',name:'Hotel',cost:1,items:['mghotel'],desc:'A front desk with a room key for every guest'},
   {id:'k5',name:'Zoo',cost:1,items:['mgzoo'],desc:'A penguin enclosure'}]});
@@ -22408,27 +22410,21 @@ function storeBuy(lid,signKey){const L=state.lots[lid];if(!L||L.owner||!ncbKey()
 /* do you own a lot there (for the rocket screen's card), without loading the planet */
 function storeLotOwned(){if(storeHere())return!!storeMine();return!!profile.storeLot;}
 
-/* ---------- the Neon City branch of the skill tree (K): things from the market planet to build at home. LED light bars
+/* ---------- things from the market planet to build at home. LED light bars
    and arches, a vending machine (earns a little), LED screens playing the city's adverts, elevated highway sections and a
    ramp, and a store front (earns the most), the furthest out. The rows only: they are drawn in 13zx-city and
    13zx-shops, the shop counters, billboards and sale signs too ---------- */
 const XITEMS=[
   {id:'xled',name:'LED light bar',cat:'home',th:'earth',price:120,skill:'x1',colors:NEONC,make:LATER},
   {id:'xledarch',name:'LED arch',cat:'home',th:'earth',price:260,skill:'x1',colors:NEONC,make:LATER},
-  {id:'xvend',name:'Vending machine',cat:'home',th:'earth',price:420,skill:'x2',machine:1,grow:30,value:3,make:LATER},
+  {id:'xvend',name:'Vending machine',cat:'home',th:'earth',price:420,machine:1,grow:30,value:3,make:LATER},
   {id:'xscreen',name:'LED screen',cat:'home',th:'earth',price:900,skill:'x3',make:LATER},
   {id:'xwscreen',name:'Portrait screen',cat:'home',th:'earth',price:600,skill:'x3',make:LATER},
   {id:'xhwy',name:'Highway section',cat:'home',th:'earth',price:1200,skill:'x4',quarter:1,make:LATER},
   {id:'xhwyramp',name:'Highway ramp',cat:'home',th:'earth',price:1400,skill:'x4',quarter:1,make:LATER},
   {id:'xshop',name:'Store front',cat:'home',th:'earth',price:2500,skill:'x5',machine:1,grow:30,value:20,make:LATER}];
 for(const x of XITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}Object.assign(RAD,{xled:.25,xledarch:.6,xvend:.55,xscreen:.9,xwscreen:.4,xhwy:1.4,xhwyramp:1.6,xshop:1.6});
-SKILL_TREES.push({id:'city',name:'Neon City',col:'#ff3fb8',nodes:[
-  {id:'x1',name:'Master builder',cost:1,items:[],icon:'brick',desc:'Building gives you twice the XP',got:'Building gives twice the XP'},
-  {id:'x2',name:'Vending machine',cost:1,items:['xvend'],desc:'A humming drinks machine'},
-  {id:'x3',name:'Advertising',cost:1,items:[],icon:'advert',get desc(){return`Everything that earns by itself, except crops and animals, earns ${skP(SKX.earn)} more`;},got:'Your machines and businesses earn more'},
-  {id:'x4',name:'Fast lane',cost:1,items:[],icon:'fast',get desc(){return`Your hoverboard goes ${skP(SKX.board)} faster`;},got:'Your hoverboard goes faster'},
-  {id:'x5',name:'VIP card',cost:1,items:[],icon:'vip',get desc(){return`The shops in the city charge you ${skP(SKX.shop)} less`;},got:'The city\'s shops are cheaper for you'}]});
-{const T=SKILL_TREES[SKILL_TREES.length-1];T.nodes.forEach((n,i)=>{n.tree=T;n.prev=i?T.nodes[i-1].id:null;SKILL_BY[n.id]=n;});}
+/* the branch Neon City (x1..x5) and the Builder are gone (the user, 27 Dec): these come with the first landing in the city (13zz-visit-builds) */
 BCATS.push(['city','Neon City']);BROOMS.city=[['xlights','Lights & screens',['xled','xledarch','xscreen','xwscreen']],['xstreet','Street',['xvend','xhwy','xhwyramp','xshop']]];BEMPTY.city='Unlock Neon City builds in the skill tree: press K';
 setTimeout(()=>{for(const x of XITEMS)try{iconFor(x);}catch(e){}},0);
 
@@ -22447,7 +22443,7 @@ var MSHOPS=[
   {n:'Space Tools & Co.',i:'🚀',c:'#19f0ff',tint:0x6ae8ff,greet:'Tools for the travelling builder. Rope, axes, the lot.',res:['axe','pickaxe','hammer','spear','hoe','rope'],items:[]}];
 /* galactic prices: a lot more than anything's worth at home */
 var MSHOP_RES={sticks:40,pebbles:40,leaves:25,rope:160,wood:90,stone:90,food:120,appleseed:220,axe:1500,pickaxe:1500,hammer:1400,spear:1800,hoe:1200,planks:260,bricks:320,bolts:420,glass:480,chips:1300};
-const mshopCut=p=>skillHas('x5')?Math.round(p*SKX.shop):p;
+const mshopCut=p=>p;
 function mshopResPrice(k){return mshopCut(Math.max(MSHOP_RES[k]||0,Math.round((ITEM_WORTH[k]||0)*15))||100);}
 function mshopItemPrice(t){const d=ITEM_BY[t];return mshopCut(((d&&d.price)||100)*10);}
 var MSHOP_SKIN={};
@@ -32670,7 +32666,7 @@ function bhOpenMiss(h,a,by){const B=BOSS,O=BOPN;if(B.dead||B.grab||B.mode!=='fig
    The first time you press Play (any save that has no profession yet), before the rocket lands, the camera flies in
    through the porthole and you're in the pilot's seat (first person). You look out at space, turn to the screen, your
    gloved right hand reaches out and presses it, you lean in, and the screen becomes the picker (#psPick): choose one of
-   the nine professions (PLAYSTYLES, 12zs) for its whole branch, or a mix of two for PS_FREE free points in each (Completionist PS_ALL, anywhere).
+   the professions (PLAYSTYLES, 12zs) for its whole branch, or a mix of two for PS_FREE free points in each (Completionist PS_ALL, anywhere).
    Then you lean back, look out of the porthole, and the landing (or the first crash) plays on.
    PSC is the scene's state; it runs inside introUpdate (wrapped below) while intro.cock is set. intro.menu stays true
    all along, so the menu's galaxy and music go on and Escape does nothing. In Customize it can be changed at any time (psSet). The skill tree side (free points, gold outlines) is in 12zs */
@@ -33101,7 +33097,7 @@ function profClean(d,id){if(!d||typeof d!=='object')return null;const hex=v=>typ
   return{id:String(id||''),lv:Math.round(num(d.lv,1,999,1)),rkl:Math.round(num(d.rkl,0,99,0)),styles:(Array.isArray(d.styles)?d.styles:[]).filter(s=>PS_BY[s]).slice(0,2),look,rk,kind:kinds.includes(d.kind)?d.kind:'intact',
     bg:profBgId(d.bg),tool:PROF_TOOLS.includes(d.tool)?d.tool:null,pin:ACH_BY[d.pin]&&ach[d.pin]?d.pin:null,ach,t:num(d.t,0,1e13,0)};}
 /* Pip, the farmer next door (14), has a page too */
-function profPip(){return{id:'pip',npc:1,name:FRIEND.name,lv:9,rkl:2,styles:['builder','miner'],look:{model:'classic',shirt:'#3f7fd8',shorts:'#2f5a2a',skin:'#c8946a',hair:'#d9822b',eyeSize:.9,pupil:'dot'},
+function profPip(){return{id:'pip',npc:1,name:FRIEND.name,lv:9,rkl:2,styles:['manager','miner'],look:{model:'classic',shirt:'#3f7fd8',shorts:'#2f5a2a',skin:'#c8946a',hair:'#d9822b',eyeSize:.9,pupil:'dot'},
   rk:{model:'intact',body:null,paint:'#3f9a4a',fin:'matte',wings:'classic',win:'classic',ant:'classic',st:[{k:'🍀',a:.5,y:1.2,s:.18}]},kind:'intact',bg:'home',tool:null,pin:'outerwild',
   ach:{moon:Date.UTC(2026,8,14),outerwild:Date.UTC(2026,10,2)}};}
 async function profLoadList(){if(!cloud){PROF.list=[];return PROF.list;}
@@ -77769,7 +77765,7 @@ var VISIT_ITEMS={
   noir:['nstairs','ndesk','nchair','nfiling','ncoat','nlamp','nhydrant','nbench','nplant','ntree','cbomb'],
   mining:['mrocks','mlantern','mcart','mentrance','fbench'],
   magic:['gcrystal','gcandles','gcauldron','grunes','gorb','lufaro','lubells','luhongo','lupaper','lubooks','lufly','lubrass','luclock','lucrys','luflota','luarm','luhat','lutriple','lutea','lulamp'],
-  store:['xled','xledarch','xscreen','xwscreen','xhwy','xhwyramp','xshop'],
+  store:['xvend','xled','xledarch','xscreen','xwscreen','xhwy','xhwyramp','xshop'],
   bolon:['bgtable','bgmenu','bgtrolley','bglounge','bgpalm','bgrack','bgdummy','bgticket','mgfount','mgpicnic'],
   mecharis:['mcnest','mdlamp','mdclock','mdgear','mdbench','mdplug','mdboil']};
 var VISIT_THEME={noir:'noir',cyber:'store'};
@@ -77780,7 +77776,7 @@ for(const x of visitAll())if(!x.from&&VISIT_THEME[x.th])x.from=VISIT_THEME[x.th]
 /* once a save: what its skills had already given it stays (nodes f3, m3, g2, g4 and c3 are gone; their points come back by themselves) */
 function visitKeep(){if(!profile||profile.keptV)return;const O={c1:['nlamp','nhydrant','nbench','nplant','ntree'],c2:['ndesk','nchair','nfiling','ncoat'],c3:['nstairs','cbomb'],m1:['mrocks','mlantern'],m2:['mcart'],m3:['mentrance'],f3:['fbench'],
     g1:['gcrystal','gcandles'],g2:['gcauldron'],g3:['grunes'],g4:['gorb'],x1:['xled','xledarch'],x3:['xscreen','xwscreen'],x4:['xhwy','xhwyramp'],x5:['xshop'],k1:['mgfount','mgpicnic']},T={c:'cartoon',m:'mining',f:'factory',g:'magic',x:'city',k:'manage'};
-  const K={};for(const n in O)if(profile.skills&&profile.skills[n]||psWhole(T[n[0]]))for(const id of O[n])K[id]=1;profile.kept=K;profile.keptV=1;saveProfile();}
+  const K={};for(const n in O)if(profile.skills&&profile.skills[n]||psWhole(T[n[0]]))for(const id of O[n])K[id]=1;profile.kept={...profile.kept,...K};profile.keptV=1;saveProfile();}
 visitKeep();
 {const p0=psSet;psSet=function(ids){visitKeep();/* before a new game's first profession, or it would count as already unlocked */return p0(ids);};}
 /* what a first landing brings, in a few words */
@@ -77788,7 +77784,7 @@ function visitNews(w){const n={};for(const[k,L]of[['walls',WALLS.filter(x=>!x.fe
   const p=Object.keys(n);return p.length?`New in your build menu from ${worldName(w)}: ${p.length>1?p.slice(0,-1).join(', ')+(/ and /.test(p[p.length-1])?', ':' and ')+p[p.length-1]:p[0]}`:'';}
 {const a0=achVisit;achVisit=function(id){const first=!(profile.visited&&profile.visited[id]);a0(id);if(!first)return;const t=visitNews(id);if(t)setTimeout(()=>{toast(t,true,6500);try{beltRender();}catch(e){}},3500);};}
 for(const[k,t]of Object.entries({magic:'Land on Lumbra for its houses and decorations, or press K for the Magic skills',cartoon:'Land in Inkwell for its furniture and stairs, or press K for the Roleplaying skills',mining:'Land on the Mining facilities for their props, or press K for the machines',
-  factory:'Unlock factory machines in the skill tree: press K',city:'Land on the Intergalactic Corner Store for its lights, screens and highways, or press K for the vending machine',manage:'Land on Bolon for its buildings and decorations, or press K for the Management skills'}))BEMPTY[k]=t;
+  factory:'Unlock factory machines in the skill tree: press K',city:'Land on the Intergalactic Corner Store for its lights, screens and highways',manage:'Land on Bolon for its buildings and decorations, or press K for the Management skills'}))BEMPTY[k]=t;
 
 /* Farm comes early on the belt: it's the second thing a new player is asked to build, and it stood behind twenty others */
 {const H=BROOMS.house,i=H.findIndex(r=>r[0]==='farm');if(i>3)H.splice(3,0,...H.splice(i,1));}
@@ -77912,7 +77908,7 @@ var SPZ={raw0:0,back:0};
 const L=PLAYSTYLES.filter(p=>!p.all),cut=n=>Math.max(1,Math.ceil(n/3)),cr=n=>n>0?cut(n):n;
 const NOW=k=>typeof profile!=='undefined'&&!!profile&&!SPZ.raw0&&!!k&&(profile.spec===k||SPZ.back>0&&Array.isArray(profile.spH)&&profile.spH.includes(k));
 SPZ.list=L;SPZ.on=NOW;SPZ.cut=cr;SPZ.raw=f=>{SPZ.raw0++;try{return f();}finally{SPZ.raw0--;}};SPZ.sold=f=>{SPZ.back++;try{return f();}finally{SPZ.back--;}};
-const RID={axe:'builder',hammer:'builder',rope:'builder',chainsaw:'builder',pickaxe:'miner',drill:'miner',drbit:'miner',drmotor:'miner',drmagnet:'miner',hoe:'manager',spear:'killer',grenade:'killer',bandage:'killer',adrenaline:'killer',hoverboard:'explorer',hbturbo:'explorer',hbjets:'explorer',hbwing:'explorer',hbnose:'explorer',jetpack:'explorer',scanner:'explorer',grapple:'explorer',dvspray:'explorer'};
+const RID={axe:'manager',hammer:'manager',rope:'manager',chainsaw:'manager',pickaxe:'miner',drill:'miner',drbit:'miner',drmotor:'miner',drmagnet:'miner',hoe:'manager',spear:'killer',grenade:'killer',bandage:'killer',adrenaline:'killer',hoverboard:'explorer',hbturbo:'explorer',hbjets:'explorer',hbwing:'explorer',hbnose:'explorer',jetpack:'explorer',scanner:'explorer',grapple:'explorer',dvspray:'explorer'};
 SPZ.recipe=c=>RID[c.id]||(c.at==='sea'?'explorer':c.sec==='guns'||c.sec==='weapons'||ARMORS[c.id]?'killer':c.sec==='food'?'manager':/^gp/.test(c.skill||'')||VPOT[c.id]?'wizard':null);
 const S=s=>new Set(s.split(' ')),TH={
  killer:S('gunrack gtarget wpnrack wpnstand tdummy hlrifle'),
@@ -77923,17 +77919,17 @@ const S=s=>new Set(s.split(' ')),TH={
  roleplayer:S('jukebox arcade tvset tvwall phone statue painting cbomb cspring dmobile well'),
  automator:S('fcrate fpallet fpipes elevator robovac fsolar fbatt freactor dcomp dctrl dsrv msmelt mpress massem mrefine mbench mgate mship mspring msteam mfly mcoil mboard')};
 SPZ.thing=x=>{for(const k in TH)if(TH[k].has(x.id))return k;if(x.th==='noir'||x.from==='noir'||/^pn_/.test(x.id))return'roleplayer';if(/^lu/.test(x.id)||x.from==='magic')return'wizard';if(x.from==='mining')return'miner';if(x.from==='bolon'||/^bg/.test(x.id)||x.cat==='farm')return'manager';
- if(x.from==='mecharis'||/^f\d|^fs$/.test(x.skill||'')||/^b(fab|smelt|comb|manu|drill|pump|refi)$/.test(x.id))return'automator';return x.wild||x.cat==='wild'?null:'builder';};
+ if(x.from==='mecharis'||/^f\d|^fs$/.test(x.skill||'')||/^b(fab|smelt|comb|manu|drill|pump|refi)$/.test(x.id))return'automator';return x.wild||x.cat==='wild'?null:'manager';};
 const third=o=>{const r={};for(const k in o)r[k]=cr(o[k]);return r;};
 /* a number or a list of materials that asks what your planet is good at; whoever set it before (the rising prices of machines, 13zz9) stays underneath */
 const lower=(o,f,kind,fn)=>{if(!o||!kind)return;const d=Object.getOwnPropertyDescriptor(o,f);if(!d||!d.configurable)return;let v=d.value,c=null,cv=null;const base=()=>d.get?d.get.call(o):v;
  Object.defineProperty(o,f,{configurable:true,enumerable:true,get:()=>{const b=base();if(b==null||!NOW(kind)||CREATIVE)return b;if(typeof b!=='object')return fn(b);if(cv!==b){cv=b;c=fn(b);}return c;},set(n){if(d.set)d.set.call(o,n);else v=n;}});};
 for(const c of RECIPES)lower(c,'need',SPZ.recipe(c),third);
 if(typeof MPOT!=='undefined')for(const k in MPOT)if(!RECIPES.some(c=>c===MPOT[k]))lower(MPOT[k],'need','wizard',third);
-for(const x of[...ITEMS,...DOORS,...WINDOWS]){const k=ITEM_BY[x.id]===x?SPZ.thing(x):x.from==='noir'?'roleplayer':'builder';if(x.price>0)lower(x,'price',k,cr);if(x.parts)lower(x,'parts',k,third);}
-for(const k in FLOOR_BY)if(FLOOR_BY[k].price>0)lower(FLOOR_BY[k],'price','builder',cr);
-/* the workshops on the planets: better tools for that planet's playstyle (the city's is the builder's) */
-for(const w in PW.W)for(const u of PW.W[w].ups||[])for(const v of u.lv||[])if(v&&typeof v==='object'){const k=WORLD_SKILL[w]==='community'?'builder':WORLD_SKILL[w];if(v.cr>0)lower(v,'cr',k,cr);if(v.need)lower(v,'need',k,third);}
+for(const x of[...ITEMS,...DOORS,...WINDOWS]){const k=ITEM_BY[x.id]===x?SPZ.thing(x):x.from==='noir'?'roleplayer':'manager';if(x.price>0)lower(x,'price',k,cr);if(x.parts)lower(x,'parts',k,third);}
+for(const k in FLOOR_BY)if(FLOOR_BY[k].price>0)lower(FLOOR_BY[k],'price','manager',cr);
+/* the workshops on the planets: better tools for that planet's playstyle (the city's is the manager's) */
+for(const w in PW.W)for(const u of PW.W[w].ups||[])for(const v of u.lv||[])if(v&&typeof v==='object'){const k=WORLD_SKILL[w]==='community'?'manager':WORLD_SKILL[w];if(v.cr>0)lower(v,'cr',k,cr);if(v.need)lower(v,'need',k,third);}
 /* selling and taking apart */
 {const b0=prtBack;prtBack=(d,n=1)=>SPZ.sold(()=>b0(d,n));const v0=ncbLotValue;ncbLotValue=l=>SPZ.raw(()=>v0(l));}
 SPZ.biz=(t,n)=>NOW(ITEM_BY[t]&&SPZ.thing(ITEM_BY[t]))?cr(n):n;
@@ -77944,12 +77940,11 @@ SPZ.set=id=>{if(!L.some(p=>p.id===id)||id===profile.spec)return;profile.spec=id;
 /* ================= the texts ================= the user asked for them here: what there is to do, and more about the playstyle */
 const STYLE={
 killer:'Everything turns round fighting: better weapons, armour and grenades, a class of your own for every fight, and enemies that get smarter as your rank goes up. Move, dodge and pick your moment.',
-builder:'You plan, build and decorate: houses, streets and whole districts, floor by floor and tile by tile. What you make is there to be lived in, and people judge how well it works.',
 automator:'You set up machines that do the work. Belts bring the ore, machines turn it into parts, and parts into better things. The fun is in finding what holds everything up and making it run without you.',
 wizard:'You learn spells, choose a class and grow a tree of abilities. Fights and puzzles are solved with the right spell at the right moment, and potions give you an edge.',
 miner:'You dig, sort and sell. The deeper you go, the rarer what you find and the bigger the risk. Better tools, bars and cut gems make every lump worth more.',
 explorer:'You go where nobody has been. You need the right gear, a full tank and a good eye, and every discovery opens the way to a harder one.',
-manager:'You serve others and run the place: the menu, the rooms, the shelves, the staff. Quick hands bring tips, good planning brings regulars, and one day the business is yours.',
+manager:'You build the place, floor by floor, then serve others and run it: homes to rent, the menu, the rooms, the shelves, the staff. Quick hands bring tips, good planning brings regulars, and one day the business is yours.',
 roleplayer:'You become somebody in a living town. Talk to people, follow what they tell you, pick a job for the evening and make a name for yourself.',
 community:'For every playstyle. This is where everybody comes together to trade, build next to each other and spend what they earned.'};
 var PLANETS={
@@ -77979,7 +77974,7 @@ SPZ.info=id=>{const P=PLANETS[id];if(!P)return;const W=STORY_WORLDS.find(w=>w.id
  el.querySelector('.go,.plX').focus({preventScroll:true});};
 
 /* ================= choosing the specialization ================= */
-const THINGS={killer:'Weapons, armour, ammo, grenades, bandages',builder:'Floors, doors, windows, stairs, furniture, plants, axe, hammer',automator:'Belts, machines, power, computers',wizard:'Potions and everything magical',miner:'Pickaxe, drill and its upgrades, mining machines',explorer:'Diving gear, hoverboard, jetpack, scanner, grappling hook, car',manager:'Food, kitchen, farm, shops, businesses',roleplayer:'Ink and paper things, paintings, statues, music, television'};
+const THINGS={killer:'Weapons, armour, ammo, grenades, bandages',automator:'Belts, machines, power, computers',wizard:'Potions and everything magical',miner:'Pickaxe, drill and its upgrades, mining machines',explorer:'Diving gear, hoverboard, jetpack, scanner, grappling hook, car',manager:'Food, kitchen, farm, shops, businesses, floors, doors, windows, stairs, furniture, plants, axe, hammer',roleplayer:'Ink and paper things, paintings, statues, music, television'};
 SPZ.open=then=>{const el=box('spPick','Specialization');SPZ.then=then||null;el.innerHTML=`<div class="plC sp">${X}<header><h2>${profile.newHome?esc0(profile.newHome.name):'Your planet'} · Specialization</h2><p>Things of this playstyle cost 3× less</p></header><div class="psCards">${L.map(p=>`<button class="psCard" data-sp="${p.id}" aria-pressed="${profile.spec===p.id}" style="--ac:${psCol(p.id)}"><i class="psIco">${psBadge(p.id)}</i><div><b>${p.name}</b><span>${THINGS[p.id]}</span></div></button>`).join('')}</div></div>`;el.hidden=false;
  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x){close('spPick');return;}const id=b.dataset.sp;if(!id)return;SPZ.set(id);try{sfx('pick');}catch(err){}el.querySelectorAll('.psCard').forEach(q=>q.setAttribute('aria-pressed',q.dataset.sp===id));setTimeout(()=>{close('spPick');if(!$('bigScr').hidden)renderBigScreen();},260);};};
 /* on your planet's card */

@@ -7,7 +7,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   medallion's sockets, `skRender`, pan/zoom `SKV`, tooltip `skTip`). The medallion is a live portrait (`portDraw`, ~12 fps): the
   avatar drawn alone on layer `PORT_L` into a float target, read back and tone mapped in JS, over a painted planet for the branch
   with most points (`skMainBranch`, `portBg`). Opening the tree makes you meditate (`zenWanted`) and skips the world's render.
-  Neon City branch (x1..x5) and its items (`XITEMS`: LED bars/arch, vending machine, LED screens, highway section/ramp, store
+  (branch and skills x1..x5 deleted on 27 Dec, see the end of this file) Neon City branch (x1..x5) and its items (`XITEMS`: LED bars/arch, vending machine, LED screens, highway section/ramp, store
   front) are defined at the end of 13c with the city's materials; home-built screens play via `adObj(..).home` in `cityTick`.
 - 12zs skills (K): XP (`xpGain`; from `sfx` chop/mine/built/craft, `xpBuildCheck` in commit, `autoHarvest`, buying a store
   lot), levels (`xpLevel`, 80+40·L XP each, a point per level), `SKILL_TREES` Factory/Mining/Magic/Cartoon, all open, each
@@ -21,7 +21,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   in from twice as far off the crosshair), Big splash (bigger drops, half damage to other enemies within 2 m), Pressure nozzle
   (faster, ×1.5 damage), Cannonball (one ball, always; the user's rule). Skills with no build items: `items:[]`, `icon` (a key of `SK_ICON_SVG`, drawn by
   `skIconUri`), `got` (what the unlock toast and tooltip say).
-  Professions (the user's rules; `PLAYSTYLES`, `PS_BY` in the code; Killer → War Zone, Builder → Neon City, Automator → Factory, Wizard → Magic, Miner → Resource gathering (`mining`), Explorer → Exploration (`atlantis`),
+  Professions (the user's rules; `PLAYSTYLES`, `PS_BY` in the code; Killer → War Zone, Automator → Factory, Wizard → Magic, Miner → Resource gathering (`mining`), Explorer → Exploration (`atlantis`),
   Manager → Food (`food`; Management comes with it: `mix`, and shares its free points: `pool`), Roleplayer → Roleplaying (`cartoon`)): `profile.styles` with one id gives that whole branch while you have it (`psWhole`, inside `skillHas`: never read `profile.skills` directly), a mix of two gives `PS_FREE` (5) free
   points each, only for that branch; Completionist gives `PS_ALL` (8) for any, at most `PS_ALLMAX` (2) in each. Changed at any time in Customize (`psSet`: what free points bought goes, your own points come back). `profile.psUsed[skill]` = free points it took.
   The user calls a branch a "skill". Skills that came with the profession wear a gold outline (`skGoldB`)
@@ -36,7 +36,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   and may share squares with floor belts (`facApart` in lotFits; key ends '|e'). Nodes have `lin`/`lout` levels, `occ` keys carry the level,
   machines only trade on level 0. Splitter arrows are parts `Arr0..2` (left, ahead, right) lit green from `R.lit`.
   All factory pieces use the metal finish (`machineModel(..,{metal:true})`, `machMetal`). The Storage box is 3x3.
-- Skill tree branches round the circle (`SK_ANG`, the user's order): Resource gathering (id mining), Factory, Food (id food), Neon City (id city), Roleplaying (id
+- Skill tree branches round the circle (`SK_ANG`, the user's order): Resource gathering (id mining), Factory, Food (id food), Management (id manage), Roleplaying (id
   cartoon), Magic, Exploration (id atlantis), War Zone (id warzone); the hoverboard branch sits between Magic and Exploration (`T.between`). Their build menu tabs keep the short names (`skTab`). Exploration's skills e1..e5 (swim, run, jump, flight
   time, one more world to unlock) are read with `skillHas` in 11, 06 and 14. Management (12zs2-management.js, `blender/machines/make_manage.py`): park things and
   businesses that earn (`machine:1`). The note at the bottom explains the points-spent counts under each branch
@@ -47,7 +47,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - Belts: shapes and drawing 12zt1, running and who meets whom 12zt1b, laying and changing 12zt1c (`BT`), cargo looks 12zt1d (a new good = a row in `FCG`). `fwalk` (walkway) = a run without cargo (`N.walk`). A belt's record changes only through `facRemake`, which keeps cargo and money right. Tests: tools/belts/README.md.
 - Belts: `sh tools/belts/all.sh` after any change to 12zt*, `sh tools/belts/reload.sh` after changes to saving. The hint line under the build tabs is hidden (the user's wish): what a click does goes in the thing's own panel (`btSay`, 12zt1c). A Fabricator or Combiner with no `rec.recipe` starts on what it's brought (`facJam`).
 - Skills (the user's rules): every skill costs 1 point. Magic = Potions level 1, 2, Teleporter pads, Potions level 3 (`gp gp2 g5 gp3`; the potions of 2 and 3 are `VPOT`, 12q7: a new one = a row there, a bottle in 13zx-tools5, a picture with tools/nature/icons.py).
-  Food level 1..3 (`fd1..fd3`) teach the dishes. Management (k2..k5: Store, Restaurant, Hotel, Zoo) is a path between Food and Neon City. `skillFix` (12zs, once a save, `profile.skV`) carries old saves over; the old keys k1, g1, g3 stay in `profile.skills` and cost nothing.
+  Food level 1..3 (`fd1..fd3`) teach the dishes. Management (k2..k5: Store, Restaurant, Hotel, Zoo) is a branch of its own beside Food. `skillFix` (12zs, once a save, `profile.skV`) carries old saves over; the old keys k1, g1, g3 stay in `profile.skills` and cost nothing.
 - Teleporting takes 1,000 energy (the user's rule): the planet's spare electricity fills `profile.tele[world]` (`teleStore/teleSpend`, 12zs), one trip stored a pad.
 - What a skill does in numbers: `SKX` (12zs), read by the effect and by the text. XP: about 45-70 a minute for every way of playing (tools/worlds/CHECK.md = what the game says against what it does); contracts give it through `PW.xp(w,pts)`, what earns by itself through `xpSelf` (12v).
 - `rec.kp` / `FAC_ORD` = what a Loader keeps back for the open orders.
@@ -75,3 +75,5 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 ## Things that cost parts: 13zy-partspay.js
 - `parts:{mplate:2}` on an item, door or window: placing, copying, undo, storage and taking apart count them (`prtPay`, `prtBack`, `prtMiss`).
 - Smallest line that makes a metal plate, built by mouse from an empty lot: Loader (iron), Smelter, splitter, two Fabricators (sheets, screws), Combiner (plates), Storage box, 7 belts; the first plate after about 25 game minutes, some 107 iron.
+
+- 27 Dec, the user: the profession Builder is gone, the Manager has everything that was his (planet specialization: floors, doors, furniture, axe, the city's workshop), and Neon City's five skills are deleted (Master builder, Vending machine, Advertising, Fast lane, VIP card). `psFix` (12zs, once a save, `profile.psV`) turns 'builder' into 'manager' in `styles`, `spec`, `spH`; points spent on x1..x5 are free again because `SKILL_BY` doesn't know them. The vending machine comes with the first landing in the city (13zz-visit-builds). Management is a branch of its own now, where Neon City stood, open without Food level 1. Seven professions and the Completionist.

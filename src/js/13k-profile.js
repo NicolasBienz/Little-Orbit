@@ -38,7 +38,7 @@ function profClean(d,id){if(!d||typeof d!=='object')return null;const hex=v=>typ
   return{id:String(id||''),lv:Math.round(num(d.lv,1,999,1)),rkl:Math.round(num(d.rkl,0,99,0)),styles:(Array.isArray(d.styles)?d.styles:[]).filter(s=>PS_BY[s]).slice(0,2),look,rk,kind:kinds.includes(d.kind)?d.kind:'intact',
     bg:profBgId(d.bg),tool:PROF_TOOLS.includes(d.tool)?d.tool:null,pin:ACH_BY[d.pin]&&ach[d.pin]?d.pin:null,ach,t:num(d.t,0,1e13,0)};}
 /* Pip, the farmer next door (14), has a page too */
-function profPip(){return{id:'pip',npc:1,name:FRIEND.name,lv:9,rkl:2,styles:['builder','miner'],look:{model:'classic',shirt:'#3f7fd8',shorts:'#2f5a2a',skin:'#c8946a',hair:'#d9822b',eyeSize:.9,pupil:'dot'},
+function profPip(){return{id:'pip',npc:1,name:FRIEND.name,lv:9,rkl:2,styles:['manager','miner'],look:{model:'classic',shirt:'#3f7fd8',shorts:'#2f5a2a',skin:'#c8946a',hair:'#d9822b',eyeSize:.9,pupil:'dot'},
   rk:{model:'intact',body:null,paint:'#3f9a4a',fin:'matte',wings:'classic',win:'classic',ant:'classic',st:[{k:'🍀',a:.5,y:1.2,s:.18}]},kind:'intact',bg:'home',tool:null,pin:'outerwild',
   ach:{moon:Date.UTC(2026,8,14),outerwild:Date.UTC(2026,10,2)}};}
 async function profLoadList(){if(!cloud){PROF.list=[];return PROF.list;}

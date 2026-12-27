@@ -658,27 +658,21 @@ function storeBuy(lid,signKey){const L=state.lots[lid];if(!L||L.owner||!ncbKey()
 /* do you own a lot there (for the rocket screen's card), without loading the planet */
 function storeLotOwned(){if(storeHere())return!!storeMine();return!!profile.storeLot;}
 
-/* ---------- the Neon City branch of the skill tree (K): things from the market planet to build at home. LED light bars
+/* ---------- things from the market planet to build at home. LED light bars
    and arches, a vending machine (earns a little), LED screens playing the city's adverts, elevated highway sections and a
    ramp, and a store front (earns the most), the furthest out. The rows only: they are drawn in 13zx-city and
    13zx-shops, the shop counters, billboards and sale signs too ---------- */
 const XITEMS=[
   {id:'xled',name:'LED light bar',cat:'home',th:'earth',price:120,skill:'x1',colors:NEONC,make:LATER},
   {id:'xledarch',name:'LED arch',cat:'home',th:'earth',price:260,skill:'x1',colors:NEONC,make:LATER},
-  {id:'xvend',name:'Vending machine',cat:'home',th:'earth',price:420,skill:'x2',machine:1,grow:30,value:3,make:LATER},
+  {id:'xvend',name:'Vending machine',cat:'home',th:'earth',price:420,machine:1,grow:30,value:3,make:LATER},
   {id:'xscreen',name:'LED screen',cat:'home',th:'earth',price:900,skill:'x3',make:LATER},
   {id:'xwscreen',name:'Portrait screen',cat:'home',th:'earth',price:600,skill:'x3',make:LATER},
   {id:'xhwy',name:'Highway section',cat:'home',th:'earth',price:1200,skill:'x4',quarter:1,make:LATER},
   {id:'xhwyramp',name:'Highway ramp',cat:'home',th:'earth',price:1400,skill:'x4',quarter:1,make:LATER},
   {id:'xshop',name:'Store front',cat:'home',th:'earth',price:2500,skill:'x5',machine:1,grow:30,value:20,make:LATER}];
 for(const x of XITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}Object.assign(RAD,{xled:.25,xledarch:.6,xvend:.55,xscreen:.9,xwscreen:.4,xhwy:1.4,xhwyramp:1.6,xshop:1.6});
-SKILL_TREES.push({id:'city',name:'Neon City',col:'#ff3fb8',nodes:[
-  {id:'x1',name:'Master builder',cost:1,items:[],icon:'brick',desc:'Building gives you twice the XP',got:'Building gives twice the XP'},
-  {id:'x2',name:'Vending machine',cost:1,items:['xvend'],desc:'A humming drinks machine'},
-  {id:'x3',name:'Advertising',cost:1,items:[],icon:'advert',get desc(){return`Everything that earns by itself, except crops and animals, earns ${skP(SKX.earn)} more`;},got:'Your machines and businesses earn more'},
-  {id:'x4',name:'Fast lane',cost:1,items:[],icon:'fast',get desc(){return`Your hoverboard goes ${skP(SKX.board)} faster`;},got:'Your hoverboard goes faster'},
-  {id:'x5',name:'VIP card',cost:1,items:[],icon:'vip',get desc(){return`The shops in the city charge you ${skP(SKX.shop)} less`;},got:'The city\'s shops are cheaper for you'}]});
-{const T=SKILL_TREES[SKILL_TREES.length-1];T.nodes.forEach((n,i)=>{n.tree=T;n.prev=i?T.nodes[i-1].id:null;SKILL_BY[n.id]=n;});}
+/* the branch Neon City (x1..x5) and the Builder are gone (the user, 27 Dec): these come with the first landing in the city (13zz-visit-builds) */
 BCATS.push(['city','Neon City']);BROOMS.city=[['xlights','Lights & screens',['xled','xledarch','xscreen','xwscreen']],['xstreet','Street',['xvend','xhwy','xhwyramp','xshop']]];BEMPTY.city='Unlock Neon City builds in the skill tree: press K';
 setTimeout(()=>{for(const x of XITEMS)try{iconFor(x);}catch(e){}},0);
 
@@ -697,7 +691,7 @@ var MSHOPS=[
   {n:'Space Tools & Co.',i:'🚀',c:'#19f0ff',tint:0x6ae8ff,greet:'Tools for the travelling builder. Rope, axes, the lot.',res:['axe','pickaxe','hammer','spear','hoe','rope'],items:[]}];
 /* galactic prices: a lot more than anything's worth at home */
 var MSHOP_RES={sticks:40,pebbles:40,leaves:25,rope:160,wood:90,stone:90,food:120,appleseed:220,axe:1500,pickaxe:1500,hammer:1400,spear:1800,hoe:1200,planks:260,bricks:320,bolts:420,glass:480,chips:1300};
-const mshopCut=p=>skillHas('x5')?Math.round(p*SKX.shop):p;
+const mshopCut=p=>p;
 function mshopResPrice(k){return mshopCut(Math.max(MSHOP_RES[k]||0,Math.round((ITEM_WORTH[k]||0)*15))||100);}
 function mshopItemPrice(t){const d=ITEM_BY[t];return mshopCut(((d&&d.price)||100)*10);}
 var MSHOP_SKIN={};

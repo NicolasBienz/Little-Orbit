@@ -2,7 +2,7 @@
    The first time you press Play (any save that has no profession yet), before the rocket lands, the camera flies in
    through the porthole and you're in the pilot's seat (first person). You look out at space, turn to the screen, your
    gloved right hand reaches out and presses it, you lean in, and the screen becomes the picker (#psPick): choose one of
-   the nine professions (PLAYSTYLES, 12zs) for its whole branch, or a mix of two for PS_FREE free points in each (Completionist PS_ALL, anywhere).
+   the professions (PLAYSTYLES, 12zs) for its whole branch, or a mix of two for PS_FREE free points in each (Completionist PS_ALL, anywhere).
    Then you lean back, look out of the porthole, and the landing (or the first crash) plays on.
    PSC is the scene's state; it runs inside introUpdate (wrapped below) while intro.cock is set. intro.menu stays true
    all along, so the menu's galaxy and music go on and Escape does nothing. In Customize it can be changed at any time (psSet). The skill tree side (free points, gold outlines) is in 12zs */
