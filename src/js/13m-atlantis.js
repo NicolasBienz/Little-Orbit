@@ -79,10 +79,10 @@ function atlTop(){if(ATL_TOP)return ATL_TOP;const m=new THREE.ShaderMaterial({si
    /* the ready-made noise (uN3, 13g): its mip levels calm it down far off, where counted noise broke into blocks */
    float W0;/* how many texels of the noise one pixel covers, at size 1 */
    vec4 n4(vec3 x,float s){vec3 p=(x*s)*8.,i=floor(p-.5),f=p-.5-i;float w=W0*s;p=i+.5+mix(f*f*(3.-2.*f),f,smoothstep(.5,1.4,w));return clamp((textureLod(uN3,p*.015625,max(0.,log2(max(w,1e-4))))-.5)*1.5+.5,0.,1.);}
-   /* three layers of ripples, each three numbers from one look at the picture: with one look per number the surface cost twice as much as the rest of the view */
-   vec3 rip(vec3 p){float t=uT;return n4(p+vec3(t*.62,-t*.4,-t*.37),.8).rba*.42+n4(p+vec3(-t*.5,3.+t*.3,t*.55),1.05).bra*.23+n4(p+vec3(t*.39,3.,-t*.35),2.3).rba*.35-.5;}
-   void main(){if(uWlA.w>.5&&!wlUn(vP))discard;if(uSubK>.5&&subIns((uSubM*vec4(vP,1.)).xyz))discard;vec3 n=normalize(vP),I=normalize(vP-cameraPosition);float dl=length(vP-cameraPosition);W0=length(fwidth(vP))*8.;vec3 dn=normalize(-n+rip(vP)*((.34+.42*uSt)/(1.+dl*.012)));float c=dot(-I,dn);vec3 T=refract(I,dn,1.33);float in_=smoothstep(.62,.70,c);
-    float sg=max(dot(T,uL),0.);vec3 sky=uSky*(1.15+.35*pow(max(dot(T,n),0.),2.))+vec3(1.,.93,.78)*(pow(sg,700.)*26.+pow(sg,40.)*.9)*uDay;vec4 mn=n4(vP+uT*.5,.6);vec3 mir=uDeep*(.75+1.1*mn.r)+uSky*.10*smoothstep(.55,.9,mn.b)*uDay;
+   /* two sizes of ripples, each leaning two ways; only the soft pattern (r): the others jump from cell to cell and drew square patches. Four looks at the picture in all: with more the surface cost twice as much as the rest of the view */
+   vec4 rp4(vec3 p){float t=uT;return vec4(n4(p+vec3(t*.62,-t*.4,-t*.37),.8).r,n4(p.yzx+vec3(-t*.5,3.+t*.3,t*.55),.8).r,n4(p.zxy+vec3(t*.39,3.,-t*.35),2.3).r,n4(p+vec3(-t*.31,5.5+t*.42,t*.27),2.3).r)-.5;}
+   void main(){if(uWlA.w>.5&&!wlUn(vP))discard;if(uSubK>.5&&subIns((uSubM*vec4(vP,1.)).xyz))discard;vec3 n=normalize(vP),I=normalize(vP-cameraPosition);float dl=length(vP-cameraPosition);W0=length(fwidth(vP))*8.;vec4 rr=rp4(vP);vec3 e1=normalize(cross(normalize(cameraPosition),vec3(.31,.83,.47))),e2=cross(normalize(cameraPosition),e1),dn=normalize(-n+(e1*(rr.x*.95+rr.z*.62)+e2*(rr.y*.95+rr.w*.62))*((.40+.48*uSt)/(1.+dl*.012)));float c=dot(-I,dn);vec3 T=refract(I,dn,1.33);float in_=smoothstep(.62,.70,c);
+    float sg=max(dot(T,uL),0.);vec3 sky=uSky*(1.15+.35*pow(max(dot(T,n),0.),2.))+vec3(1.,.93,.78)*(pow(sg,700.)*26.+pow(sg,40.)*.9)*uDay;vec3 mir=uDeep*(1.30+1.1*rr.y+.5*rr.z)+uSky*.10*smoothstep(.02,.30,rr.x+rr.w*.5)*uDay;
     vec3 col=mix(mir,sky,in_);col+=uSky*.55*exp(-pow((c-.655)/.035,2.));gl_FragColor=vec4(col,1.);}`});
   const o=ATL_TOP=new THREE.Mesh(new THREE.SphereGeometry(ATL_R-.35,200,100),m);o.frustumCulled=false;o.raycast=()=>{};o.userData.noShadow=1;ATL.g.add(o);return o;}
 /* specks drifting in the water: always the same cloud of them, wrapped round you */
