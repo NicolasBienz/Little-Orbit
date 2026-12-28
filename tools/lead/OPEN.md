@@ -1,7 +1,7 @@
 # What is still open (one list for the whole game)
 
 The user's rule since 25 December: few helpers at a time (about three), each one finishes its task and reports what is missing before the next one starts. Half-done things come first, new things last.
-Details of every line: `tools/lead/open/<branch>.md` on that branch (what is written, what is missing, how to check it). Sessions that are not named under "Running now" are asleep and stay asleep. (28 Dec 20:30: lake2 and wait merged, two left: plate, boss)
+Details of every line: `tools/lead/open/<branch>.md` on that branch (what is written, what is missing, how to check it). Sessions that are not named under "Running now" are asleep and stay asleep. (28 Dec 20:30: lake2, wait and plate merged, one left: boss)
 When a line is done: take it out here, and out of the branch's own file.
 
 
@@ -15,7 +15,7 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 - No friend's car is drawn anywhere yet; what one would need (pose, look, add-ons: `carUnpack`, `carDress`) is there. Looked at on 27 Dec: parts in Creative (free), a robot's real flight home, friends' avatars with drill, hook, saw and scanner, the hook at gable roofs. Looked at on 26 Dec: shields (guard, four of them), three suits, hoverboard with all upgrades (speed, three jumps, glide, first person), desk's hold switch, chainsaw on garden trees, class screen, its Controls section, skill tree.
 - `tools/worlds/boards.js`: BOARDS(1) tries every contract of every planet at every rank (52,720 orders, no fault).
 
-## Running now (28 Dec 20:30: lake2 and wait merged, two left: plate, boss)
+## Running now (28 Dec 20:30: lake2, wait and plate merged, one left: boss)
 Helpers (28 December, evening): wait (new restaurant), plate (first metal plate, goals after it), boss (Red Monster Normal and Hard, Champion, Maze loot), lake2 (water left over, monster voices measured).
 Forbidden Forest and Intergalactic Trading Facilities are deleted (the user, 27 December): Lumbra is the wizard planet, the Corner Store city the trading one. No new planet unless the user asks.
 Done 26 Dec: restaurant upstairs, guests of the planets, phone orders; Inkwell's cab; gun prices and rounds; bridges by parts, slide, drift boost, dark rooms, car camera.
