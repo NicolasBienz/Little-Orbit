@@ -38,3 +38,4 @@
 /* the four switches in the lot's panel (13n5f0) */
 #rmPan .bzG{display:grid;grid-template-columns:1fr 1fr;gap:7px}#rmPan .bzG button{display:flex;align-items:center;gap:6px;height:42px;padding:0 8px 0 6px;background:#d9d3df;font-size:15px}#rmPan .bzG svg{width:26px;height:26px;flex:none}#rmPan .bzG span{text-align:left;line-height:1}
 #bizPan .rsH>div>span:not(.rsP){flex:1;min-width:0}
+#bizPan .rsT.hsT{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:10px}

@@ -1,9 +1,9 @@
 /* room service and all of a stay (after tools/items/lot.js, biz.js): HSVT({up:1 rooms upstairs too, staff:1}) builds a hotel with a kitchen, a phone, a TV, a tub; HSVFOOD(n) plates in its fridge; HSVS() what is going on; HSVLOG(s, dt) runs and tells every change of an order, a bag and of each guest */
 (()=>{const W=window;
-W.HSVT=(o={})=>{const r=BHOUSE('hotel',{n:o.n||4,nice:1,x:7,y:7});PUT('fridge',2.5,11.3,2);PUT('kcounter1',4,11.3,2);PUT('stove',5.2,11.3,2);
- PUT('table',5.1,4.2,0);PUT('chair',5.1,3.55,0);PUT('phone',4.4,3.9,0);PUT('tvset',8.2,4.3,3);PUT('chair',7.4,4.3,1);
+W.HSVT=(o={})=>{gfxSet("low");const r=BHOUSE('hotel',{n:o.n||4,nice:1,x:7,y:7});PUT('fridge',2.5,11.3,2);PUT('kcounter1',4,11.3,2);PUT('stove',5.2,11.3,2);
+ PUT('table',5.1,4.2,0);PUT('chair',5.1,3.86,0);PUT('phone',4.4,3.9,0);PUT('tvset',8.2,4.3,3);PUT('chair',7.4,4.3,1);
  for(const k in state.items)if(state.items[k].type==='shower'&&state.items[k].gx>9)delete state.items[k],PUT('bathtub',12.2,3.6,1);
- if(o.up){BBOX(1,2,13,12,1);for(let j=2;j<5;j++)BWALL(4,j,1,1);for(let i=1;i<4;i++)BWALL(i,5,0,1);BDOOR(2,5,0,1);PUT('stairs',9,8.5,0,{gx:undefined,gy:undefined});PUT('bed',1.8,3.2,0,{l:1});PUT('table',3.2,3,0,{l:1});PUT('chair',3.2,2.45,0,{l:1});}
+ if(o.up){BBOX(1,2,13,12,1);for(let j=2;j<5;j++)BWALL(4,j,1,1);for(let i=1;i<4;i++)BWALL(i,5,0,1);BDOOR(2,5,0,1);PUT('stairs',9,8.5,0,{gx:undefined,gy:undefined});PUT('bed',1.8,3.2,0,{l:1});PUT('table',3.2,3,0,{l:1});PUT('chair',3.2,2.66,0,{l:1});}
  rebuild();commit();BRUN(4);HSVFOOD(8);if(o.staff)BSTAFF('hotel',{reception:1,maid:1,bell:1});BRUN(1);const V=BZV.B[0];return r+'\n'+JSON.stringify({rooms:V.sh.map(m=>[m.no,m.l,!!m.door,m.eat&&m.eat.kind,!!m.sgn,m.di&&+m.di.p.distanceTo(m.do.p).toFixed(2),Object.keys(m.has).join('+')]),bad:V.nBad,kit:V.kit.map(q=>q.r.type),card:HSV.card(V)});};
 W.HSVFOOD=(n=8)=>{for(const k in state.items){const r=state.items[k];if(r.type!=='fridge'||r.lot!=='tst')continue;const F=frMake(r);F.s[0]={k:'f_salad',b:[[n,FOOD_LASTS]]};F.s[1]={k:'f_burger',b:[[n,FOOD_LASTS]]};F.s[2]={k:'f_omelette',b:[[n,FOOD_LASTS]]};}for(const V of BZV.B)V.kT=null;};
 W.HSVS=()=>{const V=BZV.B.find(V=>V.kind==='hotel');return JSON.stringify({t:+V.t.toFixed(1),me:HSV.me&&(HSV.me.st||1),rs:V.rs.map(o=>[o.n,o.id,o.m.no,o.st,o.where,o.who?o.who===BZV.ME?'me':o.who.role:0]),lug:V.lug.map(b=>[b.m.no,b.st]),jobs:[...V.jobs.values()].map(j=>j.id+(j.who?'*':'')),g:BZV.C.L.filter(N=>N.guest).map(N=>[N.rm&&N.rm.no,N.pose,N.lying|0,N.wake|0])});};
