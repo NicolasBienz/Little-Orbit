@@ -78,6 +78,7 @@ vec3 ssnWater(vec3 e,vec3 p,float d,float wd,float dp,float fw,float fr,out floa
   rep(waterMat,F,' void main(){vec3 n=normalize(vP);float wd=waterD(n);',SSN_U+SSN_WATER+' void main(){vec3 n=normalize(vP);float wd=waterD(n);');
   rep(waterMat,F,'d=max(dot(n,normalize(uLight)),0.),sh=','d=max(dot(n,normalize(uLight)),0.)*uWx.x,sh=');
   rep(waterMat,F,'  vec3 c=mix(vec3(.02,.06,.09),','  float ia=0.;if(uSg.z+uSg.w>.004&&uCof<.5)e=ssnWater(e,vP,d,wd,dp,fw,fr,ia);\n  vec3 c=mix(vec3(.02,.06,.09),');
+  rep(waterMat,F,'gl=glit(','gl*=smoothstep(.25,.85,uWx.x);gl=glit(');/* no glitter under a grey sky */
   rep(waterMat,F,',1.-uEarth));}',',1.-uEarth));gl_FragColor.a=max(gl_FragColor.a,ia);}');
   /* the standing grass: height, snow on it (most tufts are under it), fewer flowers, the wind */
   const g0=grMat;grMat=function(){const m=g0(),V='vertexShader';rep(m,V,'attribute vec4 aB,iP,iQ;',SSN_U+SNT_GLSL+'uniform float uWd;varying float vSn;attribute vec4 aB,iP,iQ;');

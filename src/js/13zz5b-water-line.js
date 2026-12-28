@@ -3,7 +3,7 @@
    line). Coming up, the water runs off the picture and drops slide down it for 3 s (`uWet`).
    WATL.tick (after splashTick): rings on the water round him: one a stroke while he swims, a slow one each time he treads, and drops from the hand that comes down; a cloud of bubbles when he falls in; when he climbs out he drips for a while.
    One instanced mesh of 16 rings, asleep when none is running; the drops are the splash's own pool (12z6). MOT = 260 specks drifting in lakes and pools (Atlantis has its own). Test: WATL.wet(), WATL.ring(dir,height). */
-var WATL={m:null,i:0,t:0,till:0,st:0,side:1,was:null,drip:0,w:9,un:false,mot:null};
+var WATL={m:null,i:0,t:0,till:0,st:0,side:1,was:null,drip:0,air:0,w:9,un:false,mot:null};
 {
 const V=new V3(),U3=new V3(),F3=new V3(),N=16;
 /* ---- rings ---- */
@@ -12,8 +12,8 @@ const mesh=()=>{if(WATL.m)return WATL.m;const g=new THREE.InstancedBufferGeometr
  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{uT:{value:0},uL:{value:1},uW:{value:new THREE.Color()},uD:{value:new THREE.Color()}},transparent:true,depthWrite:false,side:THREE.DoubleSide,
   /* iN: the middle's direction, when it began · iK: the water's radius, how far it runs, how long, how strong */
   vertexShader:`attribute vec4 iN,iK;uniform float uT;varying float vV,vA,vX,vK;void main(){float k=(uT-iN.w)/max(iK.z,.01);vK=k;vV=position.y;vX=position.x*6.28318;vA=iK.w;if(k<0.||k>1.){gl_Position=vec4(2.,2.,2.,1.);return;}
-   vec3 n=iN.xyz,a=normalize(cross(abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),n)),b=cross(n,a);float r=.22+iK.y*(1.-pow(1.-k,1.7)),w=.10+.16*k+.05*iK.y;r=max(.02,r+(vV-.5)*w+.02*sin(vX*5.+iN.w*9.)*r+.012*sin(vX*11.-iN.w*5.)*r);
-   gl_Position=projectionMatrix*viewMatrix*vec4(normalize(n*iK.x+(a*cos(vX)+b*sin(vX))*r)*(iK.x+.022),1.);}`,
+   vec3 n=iN.xyz,a=normalize(cross(abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),n)),b=cross(n,a);float r=.22+iK.y*(1.-pow(1.-k,1.7)),w=.10+.16*k+.05*iK.y,ds=length(cameraPosition-n*iK.x);w*=mix(.38,1.,smoothstep(1.,3.5,ds));r=max(.02,r+(vV-.5)*w+.02*sin(vX*5.+iN.w*9.)*r+.012*sin(vX*11.-iN.w*5.)*r);
+   vec4 q=viewMatrix*vec4(normalize(n*iK.x+(a*cos(vX)+b*sin(vX))*r)*(iK.x+.022),1.);vA*=smoothstep(.12,1.5,length(q.xyz));/* a ring right before the eye was a white band across the picture */gl_Position=projectionMatrix*q;}`,
   fragmentShader:`uniform float uL;uniform vec3 uW,uD;varying float vV,vA,vX,vK;void main(){float f=(1.-vK)*(1.-vK)*vA,q=vV,w=max(fwidth(vV),.02),br=.6+.4*sin(vX*3.+vK*4.)*sin(vX*7.);float li=smoothstep(.40-w,.46+w,q)*smoothstep(.72+w,.62-w,q),dk=smoothstep(.05,.30,q)*smoothstep(.46+w,.40-w,q);
    float a=max(li*.85*br,dk*.35)*f;if(a<.004)discard;gl_FragColor=vec4(mix(uD*.55,uW,li/max(li+dk,.001))*uL,a);
    #include <colorspace_fragment>
@@ -30,12 +30,13 @@ WATL.tick=dt=>{noise();const m=WATL.m;if(m&&m.visible){WATL.t+=dt;m.material.uni
  if(!fp||fp.y==null||flight||fp.inRocket||fp.dive||fp.hs){WATL.was=null;return;}const sw=!!fp.swim,was=WATL.was;WATL.was=sw;
  if(was&&!sw&&!fp.lead&&!fp.board){/* out he comes */WATL.drip=1.6;const sf=oxSurf(fp.p);if(sf>-1e3&&fp.vy>0){WATL.ring(fp.p,sf,{r:1.7,a:.9});WATL.drops(F3.copy(fp.p).multiplyScalar(R+sf+.05),12,1.1,2.2,.03);}}
  if(WATL.drip>0){WATL.drip-=dt;WATL.st-=dt;if(!sw&&WATL.st<0){WATL.st=.05+.16*(1.6-WATL.drip);F3.copy(fp.p).multiplyScalar(R+fp.y+.35+.9*Math.random()).addScaledVector(fp.f,fp.tp?0:.35);if(SPL.D)SPL.D.U.uSf.value=R+groundH(fp.p)+.02;WATL.drops(F3,1,.25,.1,.016);}if(sw)WATL.drip=0;return;}
+ /* the air he took down with him comes up past his eyes as he sinks */if(WATL.air>0){WATL.air-=dt;WATL.at=(WATL.at||0)-dt;if(sw&&WATL.at<0&&fp.y<-1.9){WATL.at=.06;F3.copy(fp.p).multiplyScalar(R+fp.y+.9+.5*Math.random()).addScaledVector(fp.f,.75+.6*Math.random());V.crossVectors(fp.f,fp.p).normalize();F3.addScaledVector(V,(Math.random()-.5)*1.1);oxBub(F3,{n:2+(WATL.air*2.5|0),sp:.10,s:.017,j:.35});}}
  if(!sw||fp.under||SET.gfx==='low'&&!fp.tp)return;const sf=oxSurf(fp.p);if(sf<-1e3)return;const mv=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown'].some(k=>keys.has(k));WATL.st-=dt;if(WATL.st>0)return;
  if(mv){WATL.st=keys.has('ShiftLeft')?.36:.55;const s=WATL.side=-WATL.side;/* where the hand comes down */F3.crossVectors(fp.f,fp.p).normalize().multiplyScalar(.34*s).addScaledVector(fp.f,.62).addScaledVector(fp.p,R+sf);if(SPL.D)SPL.D.U.uSf.value=R+sf;WATL.drops(F3,4,.55,1.1,.018);WATL.ring(F3,sf,{r:.75,life:1.1,a:.75});WATL.ring(fp.p,sf,{r:1.7,life:1.7,a:.5});}
  else{WATL.st=1.15;WATL.ring(fp.p,sf,{r:1.5,life:2.1,a:.62});WATL.ring(fp.p,sf,{r:1.0,life:2.0,a:.34,at:.25});}};
 {const s0=splashTick;splashTick=function(dt){s0(dt);safe(WATL.tick,dt);};}
 /* falling in: the air he takes down with him */
-{const w0=waterSplash;waterSplash=function(d,h,sf){const s=w0(d,h,sf);if(s>.8)try{const p=d.clone().normalize().multiplyScalar(R+(sf??SPL_SURF)-.35);oxBub(p,{n:Math.min(40,Math.round(9*s)),sp:.22*s,s:.03,j:1.6,at:.35,v:p.clone().normalize().multiplyScalar(-1.2)});}catch(e){}return s;};}
+{const w0=waterSplash;waterSplash=function(d,h,sf){const s=w0(d,h,sf);if(s>.8&&fp&&fp.p.dot(d)/d.length()>.9995)WATL.air=Math.min(1.6,.5+s*.5);if(s>.8)try{const p=d.clone().normalize().multiplyScalar(R+(sf??SPL_SURF)-.35);oxBub(p,{n:Math.min(40,Math.round(9*s)),sp:.22*s,s:.03,j:1.6,at:.35,v:p.clone().normalize().multiplyScalar(-1.2)});}catch(e){}return s;};}
 /* ---- the winged fish shy away ---- from him when he moves near them, further from a splash or when one of them is hit; stand still and they come close again. WATL.scare(place, metres) */
 WATL.scare=(p,r)=>{for(const F of fishes){if(F.gone||F.st!=='swim'||(F.calm||0)>performance.now()||F.m.position.distanceToSquared(p)>r*r)continue;V.copy(F.m.position).sub(p);V.addScaledVector(F.p,-V.dot(F.p));if(V.lengthSq()<1e-6)V.copy(F.f);V.normalize();const a=Math.atan2(U3.crossVectors(F.f,V).dot(F.p),F.f.dot(V))+(Math.random()-.5)*.7;
  F.turnT=Math.max(-2.8,Math.min(2.8,a*2.4));F.turn=F.turnT*.8;F.vT=2.3+Math.random()*.9;F.dart=.9+.5*Math.random();F.tT=F.dart+.5;F.seekT=F.dart;F.yT=Math.max(groundH(F.p)+.25,F.y-.3);F.calm=performance.now()+2600;if(Math.random()<.5)try{oxBub(F.m.position,{n:3,sp:.07,s:.016});}catch(e){}}};

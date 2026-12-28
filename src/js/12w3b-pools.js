@@ -17,7 +17,7 @@ function poolLine(){const k=theme==='noir'?'noir':'std';if(POOL_L[k])return POOL
   m.onBeforeCompile=s=>{s.uniforms.uPoT=WU.uTime;s.vertexShader='attribute float aW;varying float vPoW;varying vec3 vPoP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPoW=aW;vPoP=position;');
     s.fragmentShader='uniform float uPoT;varying float vPoW;varying vec3 vPoP;\nfloat poC(vec3 p){vec3 q=p;float c=0.;for(int i=0;i<3;i++){float f=float(i);q+=.55*sin(q.yzx*1.7+uPoT*(.55+.13*f)+f*2.1);c+=abs(sin(q.x+q.y*.7+q.z*.9));}return pow(1.-c/3.,3.2);}\n'
       +s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>\nfloat poU=smoothstep(.0,.05,vPoW);diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.80,.97,1.),vec3(.34,.66,.80),clamp(vPoW*.42,0.,1.)),poU);diffuseColor.rgb*=1.+poU*1.3*poC(vPoP*2.3)*${k==='noir'?'.5':'1.'};`);};
-  m.customProgramCacheKey=()=>'pool'+k;return POOL_L[k]=m;}
+  m.customProgramCacheKey=()=>'pool'+k;m.defines={...m.defines,NOSNOW:''};/* under water: no snow lies there */return POOL_L[k]=m;}
 /* the surface: clear, with ripples, the sky in it at a slant and the sun's glint */
 const POOL_M=new THREE.ShaderMaterial({uniforms:{uTime:WU.uTime,uSunDir:WU.uSunDir,uHzC:WU.uHzC,uLight:WU.uLight,uNoir:WU.uNoir,...WL_CUT},transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,
   vertexShader:'varying vec3 vP,vW,vN;void main(){vP=position;vW=(modelMatrix*vec4(position,1.)).xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',

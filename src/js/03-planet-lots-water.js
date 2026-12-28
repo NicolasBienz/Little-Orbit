@@ -254,6 +254,10 @@ const WRIP_GLSL=`uniform float uWn;uniform float uBedD;uniform highp sampler3D u
   float l=max(0.,log2(max(w*.62,1e-4)));vec3 x=(p+t*vec3(.33,-.21,-.19))*.0775;o=vec3(textureLod(uN3,x,l).r,textureLod(uN3,x.yzx+vec3(.37,.11,.71),l).r,textureLod(uN3,x.zxy+vec3(.13,.59,.29),l).r)*.62;
   o+=.19+(textureLod(uN3,(p.zxy+t*vec3(-.24,.17,.29))*.2625,max(0.,log2(max(w*2.1,1e-4)))).r-.5)*vec3(.46,-.36,.30);/* the fine ones lean one way only: a fourth look, not a sixth */
   return(o-.5)*1.5;}
+ /* the sun's glitter: s = how close to the sun this spot mirrors (0..1); where two ripple fields that slide through each other both rise, a flake lights up, and it goes out as they part. The flakes keep their size on the screen (two octaves, faded over by fw) */
+ float glit(vec3 p,float s,float fw){if(s<.02||uWn<.5)return 0.;float t=uTime,l=log2(max(fw,.005)/.005),f=floor(l),k=smoothstep(.3,1.,l-f),o=0.;
+  for(int i=0;i<2;i++){float q=2.3*exp2(-f-float(i));vec3 a=(p+t*vec3(.075,-.055,.06))*q,b=(p.yzx+t*vec3(-.07,.08,.05))*q*1.13+.37;float m=textureLod(uN3,a,0.).r+textureLod(uN3,b,0.).r,th=mix(1.60,1.20,min(1.,s*1.25));o+=smoothstep(th,th+.07,m)*(i==0?1.-k:k);}
+  return min(1.,o);}
 `;
 const waterMat=new THREE.ShaderMaterial({uniforms:Object.assign(WU,SUB_CUT,WL_CUT),transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,/* keeps the ground's alpha mark */
  vertexShader:`varying vec3 vP,vWp,vCen;void main(){vP=position;vWp=(modelMatrix*vec4(position,1.)).xyz;vCen=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;vec4 q=modelViewMatrix*vec4(position,1.);
@@ -278,9 +282,9 @@ ${WRIP_GLSL} void main(){vec3 n=normalize(vP);float wd=waterD(n);if(uWlA.w>.5&&w
   if(uCof>.5){/* Bolon's pond: black coffee, a swirl of milk turning in it */vec3 q=vP*.33;float a=wNoise(q+vec3(uTime*.02)),b=wNoise(q*2.1+a*3.5+vec3(uTime*.035));e=mix(vec3(.060,.022,.008),vec3(.62,.40,.22),smoothstep(.56,.80,b))*(.45+.8*d);k=1.;}
   /* reflections (13e): the sky's colour, stronger at grazing angles (Fresnel), and the sun's glint off the ripples */
   /* in world space, so far copies of planets in the sky reflect the right way too */vec3 nW=normalize(vWp-vCen),V=normalize(cameraPosition-vWp),Nw=normalize(nW+(rp-nW*dot(rp,nW))*.34);
-  float fr=.03+.97*pow(1.-max(dot(V,Nw),0.),5.);vec3 Rf=reflect(-V,Nw);float gl=pow(max(dot(Rf,normalize(uSunDir)),0.),180.)*smoothstep(-.05,.15,dot(nW,normalize(uSunDir)))*rf;
+  float fr=.03+.97*pow(1.-max(dot(V,Nw),0.),5.);vec3 Rf=reflect(-V,Nw);vec3 N2=normalize(nW+(rp-nW*dot(rp,nW))*.10);float gl=pow(max(dot(reflect(-V,N2),normalize(uSunDir)),0.),15.)*smoothstep(-.05,.15,dot(nW,normalize(uSunDir)))*rf;gl=glit(vP,gl,fw)*.62+gl*gl*.07;
   /* the sky in it: pale at the horizon, deeper blue overhead, so every ripple shows; a brighter thread along the crests, and a thin lace where it laps at the shore */
-  float cx=rp.x+rp.y*.7,cw=.012+fw*.8,crs=smoothstep(.150-cw,.150+cw,cx)*(1.-smoothstep(.150+.022,.150+.022+cw*2.5,cx))*(.35+.65*smoothstep(-.10,.12,rp.z))*rf*(1.-.6*uCof);gl=smoothstep(.22,.62,gl)*.62;/* sparkles with an edge, no haze */e=mix(e,uHzC*mix(vec3(1.06),vec3(.42,.66,.98),smoothstep(.0,.75,dot(Rf,nW))),fr*.75)+vec3(1.,.95,.85)*gl*2.2+uHzC*crs*.20;e*=1.-.10*smoothstep(-.08,-.30,cx)*rf;
+  float cx=rp.x+rp.y*.7,cw=.012+fw*.8,crs=smoothstep(.150-cw,.150+cw,cx)*(1.-smoothstep(.150+.022,.150+.022+cw*2.5,cx))*(.35+.65*smoothstep(-.10,.12,rp.z))*rf*(1.-.6*uCof);e=mix(e,uHzC*mix(vec3(1.06),vec3(.42,.66,.98),smoothstep(.0,.75,dot(Rf,nW))),fr*.75)+vec3(1.,.95,.85)*gl*2.2+uHzC*crs*.20;e*=1.-.10*smoothstep(-.08,-.30,cx)*rf;
   float lap=dp-.035-.022*sin(uTime*.9+rp.y*14.),foam=smoothstep(.030,.004,abs(lap))*(.35+.65*smoothstep(-.12,.10,rp.z))*rf;if(uDesert<.5&&uCof<.5)e=mix(e,vec3(.93,.98,1.)*(.12+.88*d),foam*.8);
   if(uDesert>.5)e=mix(vec3(.10,.40,.46),vec3(.012,.050,.13),k)*(.35+.65*d)+vec3(.35,.55,.75)*sh*sh*.10*(.3+.7*d)+uHzC*fr*.35+vec3(1.,.95,.85)*gl*2.2;
   if(uDesert>.5){/* the city's neon in its lake: long upright smears of light, broken up by the ripples, coming down from the towers across the water; the party's own colours round the iceberg */
