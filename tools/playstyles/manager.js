@@ -9,7 +9,7 @@ const me=()=>fp.p.clone().multiplyScalar(R+(fp.y||0));
 let B=null;
 const stand=(p)=>{fp.p.copy(p).normalize();fp.y=p.length()-R;};
 /* where the next job is, and does it: walk there, look, right click */
-const PR=['sup','ask','put','box','give','serve','calm','pay','key','ticket','order','deco','fetch','cook','clear','wash','bed','fix','clean','feed','greet','pack','till'];
+const PR=['sup','ask','put','box','give','serve','calm','pay','key','ticket','order','deco','fetch','cook','clear','wash','bed','fix','clean','feed','greet','pack','till','wsj'];
 const jobs=()=>{const L=[];if(RSL.on&&RSL.ready)for(const o of RSL.todo||[])if(!o.no&&o.k!=='stock'&&o.k!=='till'&&o.k!=='talk')L.push(o.do?{o,k:o.k,p:o.p,m:o.m}:{r:1,o,k:o.k,p:o.q||o.p,m:o.m});for(const o of BZV.todo||[])if(o.j&&!o.j.who&&!o.j.off&&!(o.k==='feed'&&/^Needs/.test(o.tx))||o.do&&['greet','ask','put','box','sup'].includes(o.k)&&!(/^Needs/.test(o.tx)))L.push({o,k:o.k,p:o.p,m:o.m});if(W.MGRB)L.push(...MGRB());return L;};
 const doIt=q=>{const o=q.o;if(q.r){const V=RSL.V;const a=me(),f=o.p.clone().sub(a);f.addScaledVector(fp.p,-f.dot(fp.p));if(f.lengthSq()>1e-4)fp.f.copy(f.normalize());camera.position.copy(a).addScaledVector(fp.p,1.5);camera.up.copy(fp.p);camera.lookAt(o.m);camera.updateMatrixWorld();const a0=LOTCAM.on;LOTCAM.on=false;try{const r=rslReach();if(!r){B.bad++;return.4;}
    if(r.k==='cook'){const c=RECIPES.find(q=>q.id===r.id),N={rec:state.items[r.key],o:objs.items.get(r.key)},m=KCB.many(c),n={};if(!have(c.need))return 1;for(const i in c.need)n[i]=c.need[i]*KCB.sets(m);needPay(n);stkPut(N.rec,c.id,m,[0,.81,0]);B.did.cook=(B.did.cook||0)+1;return 14;}
