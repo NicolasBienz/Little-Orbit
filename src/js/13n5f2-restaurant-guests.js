@@ -65,7 +65,7 @@ RSL.take=take;RSL.putAway=putAway;RSL.takePlate=takePlate;RSL.poss=poss;RSL.lard
 const spare=(id,M)=>{const Q={...M},U=[],P=platesOf(rslSave(),RSL.V);for(const d of RSL.due||[]){if(d===id)continue;if((P[d]||0)+(profile.res[d]||0)>0){P[d]=(P[d]||0)-1;continue;}U.push(d);}using(U,Q);return Math.max(KCB.SET,poss(id,Q));};
 /* ordered, and there's nothing left to make it from: after a moment the guest takes another dish; with nothing at all to offer they get their money back and go */
 function swap(V,dt){if(CREATIVE||fp&&fp.hs)return;let A=null;const Bg=()=>A||(A=larder(rslSave(),true));for(const j of V.jobs.slice()){if(j.k!=='cook'||j.who||j.step||j.off||j.rd)continue;const id=j.d.id,G=j.for;if(!PLATES[id]||!G||(profile.res[id]||0)>0||poss(id,Bg())>0){j.no=0;continue;}if((j.no=(j.no||0)+dt)<3)continue;
-  const L=menu(V).filter(q=>q!==id).sort((a,b)=>Math.abs(rslWorth(a)-rslWorth(id))-Math.abs(rslWorth(b)-rslWorth(id))),n=L[0];if(!n){if(j.no>20){toast(`No more ${PLATES[id].n} · money back`);mine(()=>rsLeave(V,G,1));}continue;}
+  const L=menu(V).filter(q=>q!==id).sort((a,b)=>Math.abs(rslWorth(a)-rslWorth(id))-Math.abs(rslWorth(b)-rslWorth(id))),n=L[0];if(!n){if(j.no>20){toast(`No more ${PLATES[id].n}${G.tb?'':' · money back'}`);mine(()=>rsLeave(V,G,1));}continue;}
   const i=G.want.indexOf(id);if(i>=0)G.want[i]=n;j.d.id=n;j.d.row=j.row=V.row[n]||(V.row[n]=row(n));j.secs=j.row.secs;j.no=0;j.t0=V.t;G.hap-=.12;RSL.due.push(n);toast(`No more ${PLATES[id].n} · ${PLATES[n].n} instead`);}}
 /* what the card offers */
 function menu(V){const S=rslSave(),st=new Set((V.cook||[]).map(c=>c.st)),Q=stock(S,V);return rslMenuAll().filter(id=>!S.off[id]&&((Q.P[id]||0)>0||st.has(KC_OF[id])&&poss(id,Q.M)>0));}
@@ -114,7 +114,7 @@ rslStaff=(role,n)=>{const S=rslSave(),V=RSL.V;if(n!=null){const free=Math.max(0,
 /* ================= open, close, start, stop ================= */
 rslOpenSet=o=>{const S=rslSave();if(o&&(!RSL.V||RSL.V.miss.length))return false;S.open=o?1:0;store();if(o&&RSL.ch&&RSL.ch.st==='away')RSL.ch.w=Math.min(RSL.ch.w,RSL.ch.t+2);try{sample('props-shop-bell',{g:.3,rate:o?1:.8});}catch(e){}return true;};
 rslStart=lot=>{if(RSL.V||!LF.get(lot))return;RSL.on=true;RSL.gone=0;const S=rslSave();S.lot=lot;RSL.w=here();RSL.st=state;RSL.due=[];RSL.redo=[];RSL.bt=[];RSL.raw=null;RSL.broke=0;RSL.root=new THREE.Group();RSL.root.name='rst';scene.add(RSL.root);RSL.C={L:[],n:0};RSL.L=RSL.C.L;RSL.ready=0;RSL.job=rslMake(lot);RSL.jobN=1;};
-function ready(V){RSL.V=V;V.root=RSL.root;RSL.fl=RSL.fl&&RSL.fl.root===RSL.root?RSL.fl:{root:RSL.root};RSL.fl.gr=V.gr;RSL.fl.F=V.F;RSL.flights(RSL.fl,RSL.root);V.row={};V.menu=[];V.plates=24;V.me=RSL.me;V.late=1;V.open=()=>!!rslSave().open&&!V.miss.length&&!V.bare;V.has=N=>!N.gone;V.hand=N=>N.me?RSL.hand():rsHand(N);V.quiet=()=>!!RSL.open;V.on=on;
+function ready(V){RSL.V=V;V.root=RSL.root;RSL.fl=RSL.fl&&RSL.fl.root===RSL.root?RSL.fl:{root:RSL.root};RSL.fl.gr=V.gr;RSL.fl.F=V.F;RSL.flights(RSL.fl,RSL.root);V.row={};V.menu=[];V.plates=24;V.me=RSL.me;V.late=1;V.open=()=>!!rslSave().open&&!V.miss.length&&!V.bare;V.has=N=>!N.gone;V.hand=N=>N.me?RSL.hand():rsHand(N);V.quiet=()=>!!RSL.open;V.on=on;if(RSL.fit)RSL.fit(V);
   if(V.miss.length)return;keep(V);card(V);go();}
 /* what's remembered of the place for when he's away */
 function keep(V){const S=rslSave(),fids=[];for(const k of V.fr||[]){const r=state.items[k];if(!r)continue;if(!r.fid)frMake(r);if(r.fid)fids.push(r.fid);}S.k={seats:V.seats.length,st:[...new Set(V.cook.filter(c=>!c.cold).map(c=>c.st))],fids,fr:Object.values(state.items).some(r=>r.type==='bgsarten')?1:0};}
@@ -122,7 +122,7 @@ RSL.keep=keep;
 /* what the engine tells: money, larder, numbers, sounds */
 function on(k,d){const V=RSL.V,S=rslSave(),D=S.day,snd=(n,p,g,r=1)=>{const h=hearK(p,10);if(h>.05)try{sample(n,{g:g*h,rate:r*(.94+Math.random()*.12)});}catch(e){}};
   if(k==='pay'){pay(d.N,d.cost,'order');const G=d.G||d;let q=0;for(const id of G.want)q+=PLATES[id]?rslPrice(id)/rslWorth(id):1;q/=G.want.length;/* dear or cheap */G.hap-=G.hp=Math.max(-.1,Math.min(.45,(q-1.05)*.4));}
-  else if(k==='lost'){D.lost++;if(d.ordered&&d.cost)pay(null,-d.cost,'refund');RSL.lost(V,d,S);}
+  else if(k==='lost'){D.lost++;if(d.ordered&&d.cost&&!d.tb)pay(null,-d.cost,'refund');RSL.lost(V,d,S);}
   else if(k==='tip')pay({p:d.s.tp},d.c,'tip');
   else if(k==='bye'){D.served++;S.tot.served++;RSL.bye(V,d,S);d.N.ok=d.hap>.45?1:0;}
   else if(k==='cook'){const id=d.d.id;if(d.took);else if(d.rd){if(takePlate(S,id,V,d.rd)){d.took=1;d.back=1;d.pose='take';RSL.bt.push(d);}else RSL.redo.push(d);}else{const M=larder(S),n=CREATIVE?1:Math.min(RSL_BATCH,poss(id,M),spare(id,M));if(n>0&&take(S,id,n)){RSL.raw=null;d.took=1;d.back=n;RSL.bt.push(d);}else RSL.redo.push(d);}}
@@ -130,7 +130,7 @@ function on(k,d){const V=RSL.V,S=rslSave(),D=S.day,snd=(n,p,g,r=1)=>{const h=hea
   else if(k==='ready'){if(d.back>1)putAway(S,d.d.id,d.back-1);d.back=0;if(d.d.h)d.d.h.vis(true);snd('ck-ding',V.hatch.p,.25);}else if(k==='clear')snd('ck-clink',d.p,.3,.9);else if(k==='sink')snd('ck-clink',d.p,.35,.75);}
 /* things were moved: the same places → only the ways are new; else everybody starts again there (what was paid and not served is paid back) */
 const sig=V=>[...V.seats,V.till,...V.queue,V.hatch,...V.cook,V.sink,...V.rest].map(s=>s?[s.p.x,s.p.y,s.p.z,s.st||''].map(v=>v.toFixed?v.toFixed(2):v).join():'-').join('|');
-function away(V,again){for(const G of V.G.slice()){const wait=!G.served;if(wait&&G.ordered&&G.cost)pay(null,-G.cost,'refund');G.N.redo=again&&wait?1:0;rsLeave(V,G,0);}}
+function away(V,again){for(const G of V.G.slice()){const wait=!G.served;if(G.tb){if(G.served&&G.bill){pay(null,G.bill,'order');G.bill=0;}}else if(wait&&G.ordered&&G.cost)pay(null,-G.cost,'refund');G.N.redo=again&&wait?1:0;rsLeave(V,G,0);}}
 /* begun and never served: what was taken for it is put away again */
 function leftOver(all){RSL.bt=RSL.bt.filter(j=>{if(!j.back)return false;if(!j.off&&!all&&(j.who||j.step))return true;/* (or put down before it was done) */putAway(rslSave(RSL.w),j.d.id,j.back-(j.step?1:0));j.back=0;if(!j.step)j.took=0;return false;});}
 function rslSwap(W){const V=RSL.V;if(!RSL.ready){ready(W);return;}if(RSL.fl){RSL.fl.gr=W.gr;RSL.fl.F=W.F;RSL.flights(RSL.fl,RSL.root);}
@@ -138,7 +138,7 @@ function rslSwap(W){const V=RSL.V;if(!RSL.ready){ready(W);return;}if(RSL.fl){RSL
   if(!RSL.broke&&sig(W)===sig(V)){for(const k of['gr','F','way','floor','free','see','see0','land','fr','door','room','ck'])V[k]=W[k];V.miss=[];V.placed=0;for(const c of V.cook){const q=W.cook.find(q=>q.key===c.key&&q.st===c.st);if(q)c.o=q.o;}keep(V);chiva();/* who's on his way goes round what stands there now */for(const N of RSL.C.L)if(N.cmd&&N.cmd.go&&N.way&&!N.stair){N.way=V.way(N,N.cmd.go);N.wi=0;}return;}
   RSL.broke=0;RSL.reset&&RSL.reset();const S=V.staff.slice();mine(()=>{away(V,1);for(const N of S)rstFire(V,N);rstEnd(V);});RSL.ready=0;ready(W);mine(()=>{for(const N of PPL.L)N.V=W;S.forEach(N=>{const r=N.r0;N.p.copy(RSL.stand(W,N.p,3)||W.till.p);N.y=N.p.length()-R;rstHire(W,N,r);});});rslStaff();}
 function go(){const V=RSL.V;if(RSL.ready)return;const first=!RSL.C.lv;RSL.ready=1;mine(()=>{if(first)pplInit(RSL.root);rstNew(V);});card(V);chiva();if(first)rslStaff();if(typeof RSP!=='undefined'&&RSP.warm)RSL.wm=RSP.warm([...rslMenuAll(),'tip','tray','tub']);}
-rslStop=()=>{RSL.boardOff();rslChairHome();const V=RSL.V;if(RSL.ready)try{mine(()=>rstEnd(V));leftOver(1);}catch(e){console.error(e);}RSL.act=null;RSL.carry=null;for(const k of RSL.doors.keys())if(state===RSL.st&&openDoors.has(k)){const o=doorObj(k);RSL.mute=1;try{if(o)toggleDoor(o);}finally{RSL.mute=0;}}RSL.doors.clear();
+rslStop=()=>{RSL.boardOff();rslChairHome();const V=RSL.V;if(RSL.ready)try{for(const G of V.G)if(G.tb&&G.served&&G.bill){pay(null,G.bill,'order');G.bill=0;}mine(()=>rstEnd(V));leftOver(1);}catch(e){console.error(e);}RSL.act=null;RSL.carry=null;for(const k of RSL.doors.keys())if(state===RSL.st&&openDoors.has(k)){const o=doorObj(k);RSL.mute=1;try{if(o)toggleDoor(o);}finally{RSL.mute=0;}}RSL.doors.clear();
   if(RSL.root){RSL.root.removeFromParent();if(typeof RSP!=='undefined'&&RSP.leave)RSP.leave(RSL.root);RSL.root.traverse(o=>{if(!o.isMesh)return;if(RSL.C.lv&&RSL.C.lv.some(l=>l.a===o||l.k===o)){o.geometry.dispose();o.dispose&&o.dispose();}});if(RSL.ch){RSL.ch.g.geometry&&RSL.ch.g.geometry.dispose();}}if(RSL.C&&RSL.C.tex)RSL.C.tex.dispose();RSL.root=RSL.ch=RSL.V=RSL.C=RSL.job=RSL.st=RSL.wm=null;RSL.L=[];RSL.ready=0;RSL.on=false;if(RSL.sv)saveProfile();RSL.sv=0;if(RSL.shut)RSL.shut();};
 /* ================= every frame ================= */
 let tw=0;
