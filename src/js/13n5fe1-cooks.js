@@ -3,7 +3,7 @@
      counter  a carrot or tomato cut slice by slice on the board, then stirred in a bowl of the dish's colour · oven  stirs the steaming pot, shakes the pan over the flame, a look into the lit oven; what is baked is rolled out first and goes in · micro  door, light, waits with an eye on it, takes it out
      fetch    a plate that stands ready (r:...) stays as it was
    Things come from the player's own kitchen (KT, kcVeg, 12v8b), one set a station: CKP.get(c) → {g, show(name, k)}; they stand on the worktop straight before him. Only within 22 m, and only while somebody cooks there; the station's own flame, door and light by its kit (12v7). Poses ck*: 13n5a2's, lifted to the height of the player's worktops (.80 m).
-   Test: tools/restaurant/lot/cooks.py */
+   Test: tools/restaurant/lot/tables.py '!cond' */
 var CKP={};
 {
 const cl=x=>Math.min(1,Math.max(0,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x);},NEAR=22,SC=1.18;
