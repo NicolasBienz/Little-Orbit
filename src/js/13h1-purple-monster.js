@@ -43,10 +43,11 @@ const mzLegsLeft=E=>E.part?MZP.reduce((n,p,i)=>n+(p.g!=null&&E.part[i]>0?1:0),0)
 const mzPace=E=>{const n=mzLegsLeft(E);return n<=1?(n?.15:.08)*(E.spd||1):Math.pow(n/6,.75)*(E.spd||1)*(E.cold>0?.45:1);};
 function mzLegs(E,dt){const M=E.mdl,root=M.root,up=_mzU.set(0,1,0).applyQuaternion(root.quaternion).clone(),v=E.vel||(E.vel=new THREE.Vector3()),air=E.mode==='jump'&&E.j&&E.j.ph==='fly'||E.mode==='drop',dead=E.dead,Tst=.20,busy=[0,0];let off=0,roll=0;
   for(const F of M.feet)if(F.t<1)busy[F.p.g]++;
-  M.feet.forEach((F,i)=>{const alive=!E.part||E.part[i]>0,home=root.localToWorld(F.rest.clone());if(E.wl&&!dead)mzFoot(E.wl,home);if(!F.w)F.w=home.clone();
+  M.feet.forEach((F,i)=>{const alive=!E.part||E.part[i]>0,home=root.localToWorld(F.o?F.rest.clone().add(F.o):F.rest.clone());if(E.wl&&!dead)mzFoot(E.wl,home);if(!F.w)F.w=home.clone();
     if(dead){/* kicks in the air, then the legs curl up */const k=Math.min(1,E.fall/.9),tw=(1-k)*.35+.05,r=F.rest.clone().multiplyScalar(1-.62*k);r.y+=.30+.32*k+tw*Math.sin(E.fall*17+i*2.1);r.z+=tw*Math.cos(E.fall*15+i*1.7);F.w.lerp(root.localToWorld(r),1-Math.exp(-dt*(14+20*k)));F.t=1;}
     else if(air){const q=E.j?E.j.k:.5,r=F.rest.clone();r.x*=1.12;r.z=r.z*.9+(q<.55?-.35:.42)*(q<.55?1:(q-.55)/.45);r.y=.30*Math.sin(Math.PI*Math.min(1,q));F.w.lerp(root.localToWorld(r),Math.min(1,dt*16));F.t=1;}
-    else{const ideal=home.clone().addScaledVector(v,Tst*.75);if(E.wl)mzFoot(E.wl,ideal);const far=F.w.distanceTo(home),thr=.30+.05*v.length();if(F.t>=1&&(far>1.25||(far>thr&&(!busy[1-F.p.g]||far>thr*1.9)))){F.t=0;F.from.copy(F.w);busy[F.p.g]++;F.h=.20+.10*Math.random();F.d=Tst*(.85+.3*Math.random());}
+    else if(F.g){/* held somewhere by what it's doing (13zx-maze2-alive) */F.w.lerp(F.tg,1-Math.exp(-dt*F.gk));F.t=1;}
+    else{const ideal=home.clone().addScaledVector(v,Tst*.75);if(E.cv)ideal.addScaledVector(E.cv,Tst*.75);if(E.wl)mzFoot(E.wl,ideal);const far=F.w.distanceTo(home),thr=.30+.05*v.length();if(F.t>=1&&(far>1.25||(far>thr&&(!busy[1-F.p.g]||far>thr*1.9)))){F.t=0;F.from.copy(F.w);busy[F.p.g]++;F.h=.20+.10*Math.random();F.d=Tst*(.85+.3*Math.random());}
       if(F.t<1){F.t=Math.min(1,F.t+dt/F.d);F.to.copy(ideal);const e=F.t*F.t*(3-2*F.t);F.w.copy(F.from).lerp(F.to,e).addScaledVector(up,F.h*Math.sin(Math.PI*Math.pow(F.t,.8)));if(alive){off++;roll+=Math.sign(F.rest.x);}
         if(F.t>=1&&alive&&E.near<14)mzTap(E);}}
     const B=M.ch[F.p.id],tip=MZR.tip[F.p.id];if(!alive){B[0].matrix.compose(B[0].position,B[0].quaternion,_v1.setScalar(.001));for(let k=1;k<B.length;k++)B[k].matrix.compose(B[k].position,B[k].quaternion,B[k].scale);return;}
@@ -60,7 +61,7 @@ function mzTail(E,dt){const M=E.mdl,B=M.ch.tail,tipL=_v2.set(0,0,0).clone(),J=mz
   if(E.dead){/* on its back the tail falls out behind it, flat on the ground */const k=Math.min(1,Math.max(0,E.fall-.12)/.45),e=k*k*(3-2*k),g=E.p.clone(),q=M.root.quaternion,bk=new THREE.Vector3(0,0,-1).applyQuaternion(q);bk.addScaledVector(g,-bk.dot(g)).normalize();const sd=new THREE.Vector3().crossVectors(g,bk),T=J[0].clone(),fl=R+Math.max(0,groundH(g))+.16*(E.sc||1),bend=E.ds>.5?1:-1;
     for(let i=1;i<J.length;i++){const l=(MZ_TL[i-1]||.3)*(E.sc||1)*root_s(M),a=bend*(.12+.16*i)+(1-k)*.4*Math.sin(E.fall*14-i),q0=T.length();T.addScaledVector(bk,l*Math.cos(a)).addScaledVector(sd,l*Math.sin(a));T.setLength(Math.max(fl,Math.min(q0,q0-l*.7)));J[i].lerp(T,e);const jl=J[i].length();if(jl<fl)J[i].setLength(fl);}mzLay(B,new THREE.Vector3(0,.08,0),J,1);return;}
   const X=E.tail,root=M.root,up=_mzU.set(0,1,0).applyQuaternion(root.quaternion).clone();E.sway=(E.sway||Math.random()*9)+dt;
-  const n=J.length;if(!X){/* it never hangs still: a slow sway running up it, lagging behind the body */const side=new THREE.Vector3(1,0,0).applyQuaternion(root.quaternion),lag=(E.vel?E.vel.dot(side):0);for(let i=1;i<n;i++){const k=i/n;J[i].addScaledVector(side,(.16*Math.sin(E.sway*2.1-k*2.6)-lag*.05)*k*k).addScaledVector(up,.05*Math.sin(E.sway*3.3-k*2)*k);}mzLay(B,new THREE.Vector3(0,.08,0),J,1);return;}
+  const n=J.length;if(!X){/* it never hangs still: a slow sway running up it, lagging behind the body */const side=new THREE.Vector3(1,0,0).applyQuaternion(root.quaternion),lag=(E.vel?E.vel.dot(side):0);for(let i=1;i<n;i++){const k=i/n;J[i].addScaledVector(side,(.16*(E.tw??1)*Math.sin(E.sway*2.1-k*2.6)-lag*.05+(E.ts||0)*k)*k*k).addScaledVector(up,(.05*Math.sin(E.sway*3.3-k*2)+(E.tu||0)*k)*k);}mzLay(B,new THREE.Vector3(0,.08,0),J,1);return;}
   /* the strike's own line: from the root up over its back, then straight down the line at the target */
   const S=J[0].clone(),T=X.to,fwd=T.clone().sub(S);fwd.addScaledVector(up,-fwd.dot(up));const d=fwd.length();fwd.normalize();const s=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);},rear=s(0,.42,X.t)*(1-s(.5,.6,X.t)),go=s(.5,.64,X.t)*(1-s(.86,1.35,X.t));
   const c=new THREE.CubicBezierCurve3(S,S.clone().addScaledVector(up,1.5).addScaledVector(fwd,-.55),S.clone().lerp(T,.45).addScaledVector(up,1.35+.10*d),T);
@@ -137,7 +138,7 @@ function mzDead(E,dt){const M=E.mdl,root=M.root,sc=E.sc||1;let D=E.dd;if(!D){con
   root.quaternion.copy(D.q0).slerp(D.q1,e);
   /* the end: it swells for a moment and pops into drops */const z=Math.max(0,E.fall-1.75),s=z<=0?1:z<.14?1+1.3*z:Math.max(.001,1.18*(1-(z-.14)/.12));if(z>.2&&!D.pop){D.pop=1;if(E.near<60)mzGoo(D.c.clone(),20);if(E.near<24)try{sample('pop-large-out',{rate:.75,g:.6*(1-E.near/24)});}catch(e){}}
   root.userData.sc=sc;root.scale.setScalar(sc*s);root.position.copy(D.c).addScaledVector(new THREE.Vector3(0,1,0).applyQuaternion(root.quaternion),-MZ_DC*sc*s);}
-function mzPose(E,dt){const M=E.mdl,root=M.root,b=E.b;M.mixer.update(dt);let up,f,wall=false;
+function mzPose(E,dt){const M=E.mdl,root=M.root,b=E.b;/* 13zx-maze2-alive bends its back: taken off before the clip, put on after it */mzBend(E,0);M.mixer.update(dt);let up,f,wall=false;
   if(E.dead){mzDead(E,dt);M.inner.position.set(0,0,0);M.inner.rotation.set(0,Math.PI/2,0);M.inner.scale.setScalar(MZ_MS);if(!mzHas(E,'head'))M.ch.head[0].scale.setScalar(.001);root.updateMatrixWorld(true);mzLegs(E,dt);mzTail(E,dt);return;}
   if(E.wl){const W=E.wl;wall=true;up=W.up.clone();f=W.f.clone();root.position.copy(W.P);(E.vel||(E.vel=new THREE.Vector3())).copy(f).multiplyScalar(E.sp||0);}
   else{up=E.p.clone();f=E.h.clone().addScaledVector(up,-E.h.dot(up)).normalize();root.position.copy(up).multiplyScalar(R+Math.max(0,groundH(up))+(E.hop||0));}
@@ -148,6 +149,6 @@ function mzPose(E,dt){const M=E.mdl,root=M.root,b=E.b;M.mixer.update(dt);let up,
   const n=mzLegsLeft(E),J=E.j,cr=J&&J.ph==='crouch'?Math.min(1,J.t/.3):0,low=n<=1?.62:(6-n)*.05,sp=E.vel?E.vel.length():0,side=E.part?MZP.reduce((s,p,i)=>s+(p.g!=null&&E.part[i]<=0?Math.sign(M.feet[i].rest.x):0),0):0;E.t=(E.t||Math.random()*9)+dt;
   const Y=-(low+.22*cr+.030*(b.off||0)*Math.min(1,sp))+.022*Math.sin(E.t*2.2)-(E.mode==='sting'?.10:0),P=(J&&J.ph==='fly'?(J.k<.5?-.42:.34):0)+.16*cr+Math.min(.12,sp*.022),RL=.10*side/2-.035*(b.roll||0);
   for(const[k,vk,to,w]of[['y','vy',Y,17],['pt','vp',P,13],['rl','vr',RL,13]]){b[vk]+=((to-b[k])*w*w-b[vk]*2*.55*w)*Math.min(dt,.03);b[k]+=b[vk]*Math.min(dt,.03);}
-  M.inner.position.set(0,b.y,0);M.inner.rotation.set(0,Math.PI/2,0);M.inner.quaternion.premultiply(_q1.setFromEuler(new THREE.Euler(b.pt,0,b.rl)));
+  const lf=E.lf;M.inner.position.set(lf?lf.x:0,b.y+(lf?lf.y:0),lf?lf.z:0);M.inner.rotation.set(0,Math.PI/2,0);M.inner.quaternion.premultiply(_q1.setFromEuler(new THREE.Euler(b.pt,lf?lf.yw:0,b.rl)));
   E.sq=Math.max(0,E.sq-dt*4);const s=1+.10*Math.sin(E.sq*10)*E.sq;M.inner.scale.set(MZ_MS*s,MZ_MS*(2-s),MZ_MS*s);if(!mzHas(E,'head')){const h=M.ch.head[0];h.scale.setScalar(.001);}
-  root.updateMatrixWorld(true);const g=mzLegs(E,dt);b.off=g.off;b.roll=g.roll;mzTail(E,dt);}
+  mzBend(E,1);root.updateMatrixWorld(true);const g=mzLegs(E,dt);b.off=g.off;b.roll=g.roll;mzTail(E,dt);}
