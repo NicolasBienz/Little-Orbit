@@ -134,6 +134,7 @@ function beltRender(){if(!BELT)return;const B=BELT;
   if(key!==B.key){B.key=key;
     /* the old run tumbles off the back of the belt, the new one rolls in from the right */
     for(const s of B.slots){s.leave=0;s.lab.style.opacity=0;B.leaving.push(s);}
+    /* nobody sees the bar (you walk about, a landing): away at once, or they'd pile up behind it, names and models */if(!$('dock').getClientRects().length)for(const s of B.leaving.splice(0)){B.G.sc.remove(s.g);s.lab.remove();s.ring.material.dispose();}
     B.slots=list.map((e,i)=>makeSlot(e,i));const G=B.G;B.enter={t:0,from:-(2*G.halfW+BELT_S)};B.off=B.enter.from;B.vel=0;try{sfx('pick');}catch(e){}}
   else B.slots.forEach((s,i)=>{const n=list[i];s.e.on=n.on;/* another look chosen (12w8b): its model changes where it stands */if(n.look!==s.e.look){s.e.look=n.look;s.e.model=n.model;const m=beltModel(n);m.position.copy(s.model.position);s.model.userData.inner.rotation.y&&(m.userData.inner.rotation.y=s.model.userData.inner.rotation.y);s.g.remove(s.model);s.g.add(m);s.model=m;}});
   B.slots.forEach(s=>{s.lab.classList.toggle('on',!!s.e.on);});}

@@ -53,7 +53,8 @@ const $=id=>document.getElementById(id);
 const fmt=n=>n.toLocaleString('en-US');
 
 /* ---------- renderer ---------- */
-const canvas=$('c');
+const canvas=$('c');/* where it stands on the page, for whoever puts words over the world: asked four times a second or after a change of size. Asking for each word makes the browser lay out the whole page each time */
+const CVXR={r:null,t:0,w:0,h:0};function cvRect(){const t=performance.now(),C=CVXR;if(!C.r||t-C.t>250||t<C.t||C.w!==innerWidth||C.h!==innerHeight){C.r=canvas.getBoundingClientRect();C.t=t;C.w=innerWidth;C.h=innerHeight;}return C.r;}
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight,false);
 renderer.toneMapping=THREE.ACESFilmicToneMapping;

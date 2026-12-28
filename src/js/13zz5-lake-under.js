@@ -16,7 +16,7 @@ const top=()=>{if(LKU.top)return LKU.top;const m=new THREE.ShaderMaterial({side:
 /* how high the water stands over the ball where the camera is; null = no water there */
 const surf=d=>{if(!state||!state.water||state.water.sea||MW.on&&MW.inT)return null;const p=poolTop(d);if(p!=null)return[p,1];return lvDry(d)||waterDist(d)>-.02?null:[-.35,0];};
 const off=()=>{if(!LKU.on)return;LKU.on=false;document.body.classList.remove('lk');SEA.v=0;farBlur.uniforms.uUw.value.w=0;if(LKU.top)LKU.top.visible=false;};
-LKU.look=()=>{if(ATL.on||flight||!fp||fp.inRocket||!fp.swim&&!document.body.classList.contains('under')&&!LKU.on)return off();const cl=camera.position.length(),d=V.copy(camera.position).divideScalar(cl),y=cl-R,s=y<.4&&y>-9?surf(d):null;if(!s||y>s[0]-.02)return off();
+LKU.look=()=>{/* its shader is made while you walk about, not at the first dive */if(!LKU.wm&&TRD.ready&&fp&&!fp.inRocket&&!flight&&!ATL.on){LKU.wm=1;gpuAsk(top());}if(ATL.on||flight||!fp||fp.inRocket||!fp.swim&&!document.body.classList.contains('under')&&!LKU.on)return off();const cl=camera.position.length(),d=V.copy(camera.position).divideScalar(cl),y=cl-R,s=y<.4&&y>-9?surf(d):null;if(!s||y>s[0]-.02)return off();
  const F=farBlur.uniforms,D=s[0]-y,day=LIT.dayK,k=.06+.94*day,noir=WU.uNoir.value>.5,cof=WU.uCof.value>.5,des=WU.uDesert.value>.5,see=document.body.classList.contains('dvsee')?.55:1,a=Math.exp(-D*.10);
  if(!LKU.on){LKU.on=true;document.body.classList.add('lk');}
  const c=(u,r,g,b,q=1)=>noir?u.value.setScalar((r+g+b)/3*k*q+.01):cof?u.value.setRGB((r+g)*.30*k*q,(r+g)*.15*k*q,(r+g)*.07*k*q):u.value.setRGB(r*k*q*(des?.6:1)+.002,g*k*q*(des?.7:1)+.005,b*k*q+.012);

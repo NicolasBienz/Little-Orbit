@@ -8,7 +8,12 @@ var STW={W:{},t:0,P:new Set()/* pictures that went to the card (weak: nobody is 
 const STW_ON={mecharis:()=>MEC,bolon:()=>BOL,magic:()=>MAG,atlantis:()=>ATL,noir:()=>IKW};
 /* Pictures: once a landing, when the planets are put away, every picture that nothing here shows (this planet, the sky, the cockpit, your hands) comes off the card, whatever planet or panel it was for. It stays in the
    page, so three.js sends it up again by itself the next time something with it is drawn. Left alone: small ones, what the card itself drew (targets), films, and pictures sent up by hand (12w8's arrays: no data in the page) */
-{const E=THREE.EventDispatcher.prototype,a0=E.addEventListener;E.addEventListener=function(t,f){if(t==='dispose'&&this.isTexture&&!this.isRenderTargetTexture&&f!==gqGone)STW.P.add(new WeakRef(this));return a0.call(this,t,f);};}
+/* Shapes: the same for those that nothing here has shown for two landings (what was made for a planet you've left: lots, things on them, people). three.js holds every shape that was ever drawn, numbers and all, until it's told to let go */
+STW.G=new Map()/* id → [weak shape, landings unseen] */;
+function stowShapes(){const see=new Set(),put=r=>{if(r)r.traverse(o=>{if(o.geometry)see.add(o.geometry.id);});};
+  for(const r of[scene,vmScene,riScene,GLB.sc,BELT&&BELT.G&&BELT.G.sc])put(r);for(const m of minis.values())put(m.g);
+  for(const[id,e]of STW.G){const g=e[0].deref();if(!g){STW.G.delete(id);continue;}if(see.has(id))e[1]=0;else if(++e[1]>=2){STW.G.delete(id);STW.q.push(g);}}}
+{const E=THREE.EventDispatcher.prototype,a0=E.addEventListener;E.addEventListener=function(t,f){if(t==='dispose'&&this.isTexture&&!this.isRenderTargetTexture&&f!==gqGone)STW.P.add(new WeakRef(this));else if(t==='dispose'&&this.isBufferGeometry)STW.G.set(this.id,[new WeakRef(this),0]);return a0.call(this,t,f);};}
 function stowPics(){const M=new Set(),T=new Set(),put=v=>{if(v&&v.isTexture)T.add(v);else if(Array.isArray(v))for(const x of v)if(x&&x.isTexture)T.add(x);},see=r=>{if(r)r.traverse(o=>{if(o.isScene){put(o.background);put(o.environment);}if(o.material)for(const m of[].concat(o.material))M.add(m);if(o.customDepthMaterial)M.add(o.customDepthMaterial);});};
   for(const r of[scene,vmScene,riScene,GLB.sc])see(r);for(const m of minis.values())see(m.g);
   for(const m of M){if(!m)continue;for(const k in m)put(m[k]);for(const U of[m.uniforms,renderer.properties.get(m).uniforms/* what a shader was given on the way (onBeforeCompile) */])for(const k in U||{})put(U[k]&&U[k].value);}
@@ -36,4 +41,4 @@ function stowTick(dt){STW.n++;for(let n=0;n<4&&STW.q.length;n++)STW.q.pop().disp
     const X=STW_ON[id]();if(X.on){if(!stowBack(id))S.g.visible=false;}else if(S.ok/* unpacked, but you didn't stay */||flight&&flight.dest===id||PREP.id===id&&rkInside&&ENG.cine)stowBack(id);}
   if(STW.off/* tests that jump from planet to planet: tools/worlds/go.js */||flight||LND.on||intro||rkInside&&ENG.cine){STW.t=0;return;}STW.t+=dt||0;if(STW.t<5)return;STW.t=0;/* one planet at a time, once you've stood somewhere for a while */
   for(const id in STW_ON){const X=STW_ON[id]();if(X.done&&!X.on&&!STW.W[id]){stowWorld(id);return;}}
-  if(STW.st!==state){STW.st=state;stowPics();}}
+  if(STW.st!==state){STW.st=state;stowPics();stowShapes();}}

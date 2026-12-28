@@ -94,6 +94,14 @@ normalises the peak and writes the mp3s. Add a sound to the catalogue when you a
   below the curved ground in the middle (big ones by .3 m), so an unlisted lot had the ground bulging through it. With more than 24 lots,
   `lotsNearest` (03) sends the 24 nearest the camera and `lotNearTick` (13e) re-uploads as you move.
 - `updateBpTip` limits `ray.far` to 6.5 m. Profile JS per frame with /tmp/tests/prof.py (wraps named functions, ms/frame).
+- Who asks every frame uses an index, never `Object.values(state.items)`: `kindOf(type)` (or with a test: `kindOf(name,r=>…)`), `wallsOf(lot)` (11), `itemsNear/itemsOf`; all follow `ITMV` (things) and `DMV` (walls, doors). `bpAny()` (08): is there any unpaid thing at all.
+- Aim rays: `AIMM` (13pa) keeps one answer a frame for the things, walls and floors in front of you, at least 9 m far; all who ask with the same ray and a shorter reach share it.
+- Words over the world: `cvRect()` (00), never `canvas.getBoundingClientRect()` (it lays the page out again, .5 ms each frame with an open shop).
+- `it.icon` draws a thing the first time it's asked for (20 to 100 ms, more with a new shader). Many at once: only those with `it.iconIs`, the others one by one afterwards (`skPics`, 12zs-skills).
+- Sounds (12z): `smpAll` fetches four at a time behind models and pictures. Sounds of one planet stand in `SMP.W`: fetched while you fly there, let go elsewhere; the packs of the Maze's are the group 'hunt' in build.py. A late sound is played up to .4 s late.
+- A round of planets: the shapes on the card (`renderer.info.memory.geometries`) must level off; `stowShapes` (13pb) takes those off that nothing has shown for two landings (jumps with GOTO switch it off, `STW.off`: call it yourself).
+- Far things rest: `styLod` looks at far ones every 4th frame, a sleeper's blanket moves 20 times a second at most (`bedAway`), fish beyond 90 m and the monkey beyond 70 m stand still.
+- tools/perf/busy.py PORT home rest biz store bolon hunt wave atlantis mecharis mining: work of the script thread per frame, standing and walking, at busy places (thread time: right on a loaded computer too; `top 20` in front: the dearest functions). tools/perf/first.py PORT ui gun maze biz water: the first time of everything (long frames, new shaders).
 
 ## Ideas offered to the user but not taken up yet
 

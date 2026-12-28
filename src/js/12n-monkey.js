@@ -54,6 +54,7 @@ function monkeyUpdate(dt){const M=MONKEY,g=M.g;
   if(TOON.av&&M.av!==TOON.av.root){M.av=TOON.av.root;const b=new THREE.Box3().setFromObject(TOON.av.root),h=b.max.y-b.min.y;if(h>.3&&h<4)M.h=h/3;}
   if(M.st!==state||!M.p){M.st=state;M.p=drySpot(state,new V3(.3,1,.25));const[e1]=basisAt(M.p);M.f=e1.clone();M.face=e1.clone();M.t=3;M.walk=true;}
   if(!M.face)M.face=M.f.clone();
+  /* half a metre tall, and nobody within 70 m: he rests */if(M.ran===state&&fp&&fp.p.distanceTo(M.p)*R>70&&camera.position.distanceTo(M.p.clone().multiplyScalar(R))>70)return;M.ran=state;
   /* wander: walk for a while, stop and look about, set off a new way; turn back at water and walls */
   M.t-=dt;if(M.t<=0){M.walk=!M.walk||Math.random()<.35;M.t=M.walk?3+Math.random()*5:1.5+Math.random()*2.5;
     if(M.walk)M.f.applyAxisAngle(M.p,(Math.random()-.5)*2.4);}

@@ -25,7 +25,7 @@ function copyPut(mv,rec){const def=ITEM_BY[rec.type];state.credits-=mv.copy;if(d
 /* ---- turning ---- */
 const TURNT={el:null};
 /* is the pointer on the thing, or close beside it on the screen? */
-function turnOver(key,e){const o=objs.items.get(key);if(!o)return false;const b=new THREE.Box3().setFromObject(o);if(b.isEmpty())return false;const r=canvas.getBoundingClientRect(),q=new V3();let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+function turnOver(key,e){const o=objs.items.get(key);if(!o)return false;const b=new THREE.Box3().setFromObject(o);if(b.isEmpty())return false;const r=cvRect(),q=new V3();let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   for(let i=0;i<8;i++){q.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).project(camera);if(q.z>1)return false;const x=r.left+(q.x+1)/2*r.width,y=r.top+(1-q.y)/2*r.height;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
   return e.clientX>x0-28&&e.clientX<x1+28&&e.clientY>y0-28&&e.clientY<y1+28;}
 /* the smallest turn it can make, degrees */

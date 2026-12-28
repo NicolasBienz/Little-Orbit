@@ -37,6 +37,14 @@ var stairBox=it=>[];
 /* the few things of one sort (stairs, say) out of all that stand on this world, without going through them all several times a frame: looked for again when something was put down or taken away (ITMV), and every quarter of a second */
 var ITX={};
 function itemsNear(n,f,ms){const t=performance.now();let e=ITX[n];if(!e||e.i!==state.items||e.v!==ITMV||!(t-e.t<ms&&t>=e.t)){e=ITX[n]={i:state.items,v:ITMV,t,k:[],r:[]};for(const k in state.items){const it=state.items[k];if(it&&f(it)){e.k.push(k);e.r.push(it);}}}return e;}/* {k keys, r records}: whoever uses one looks whether it's still there */
+/* the things of one type, or those f picks (n = its name): [[key, record], ...], found once and kept until a thing is added or removed (400 ms at most). For whoever asks every frame: going through all things of a big planet takes a third of a millisecond each time */
+const KND={};
+function kindOf(n,f){const t=performance.now(),e=KND[n];if(e&&e.i===state.items&&e.v===ITMV&&t-e.t<400&&t>=e.t){let ok=true;for(const p of e.L)if(state.items[p[0]]!==p[1]){ok=false;break;}if(ok)return e.L;}
+  const L=[];for(const k in state.items){const r=state.items[k];if(r&&(f?f(r):r.type===n))L.push([k,r]);}KND[n]={i:state.items,v:ITMV,t,L};return L;}
+/* the walls of one lot: [[key, wall], ...], the same way */
+const WLN={};
+function wallsOf(id){const t=performance.now(),e=WLN[id];if(e&&e.i===state.walls&&e.v===DMV&&t-e.t<400&&t>=e.t){let ok=true;for(const p of e.L)if(state.walls[p[0]]!==p[1]){ok=false;break;}if(ok)return e.L;}
+  const L=[];for(const k in state.walls){const w=state.walls[k];if(w&&w.lot===id)L.push([k,w]);}WLN[id]={i:state.walls,v:DMV,t,L};return L;}
 const isOut=it=>!(it.lot||BR[it.type]||it.type==='stick'||it.type==='pebble'||it.type==='wplant'||it.type==='hoverboard');/* what can stand in your way in the open */
 function itemsOf(n,f){const e=itemsNear(n,f,250);
   for(let i=0;i<e.r.length;i++)if(state.items[e.k[i]]!==e.r[i]){ITX[n]=null;return itemsOf(n,f);}return e.r;}
@@ -59,7 +67,7 @@ function lotSurfaces(d){const out=[];
       /* a step counts if, at that step's own height, you're over it */
       for(const top of new Set(stairBox(it).map(b=>b[4]))){const Y=base+top,g=lotPlaneAt(F,d,Y);if(!g)continue;const dx=(g.gi-it.i-.5)*T,dz=(g.gj-it.j-.5)*T,th=(it.rot||0)*Math.PI/2,c=Math.cos(th),sn=Math.sin(th),tmp=[];
         stairHeights(it.type,dx*c-dz*sn,dx*sn+dz*c,tmp,base,it);if(tmp.some(v=>Math.abs(v-Y)<1e-6))out.push({h:g.h,stair:true});}}
-    /* low walls */for(const w of Object.values(state.walls)){if(!w.h||w.lot!==id||w.bp||isFence(w))continue;const g=lotPlaneAt(F,d,wallTop(w)+.004);if(!g)continue;const[u,o]=wallLocal(w,g.gi,g.gj),m=.06/wallLen(w);if(Math.abs(o)<.09&&u>-m&&u<1+m)out.push({h:g.h,stair:false});}
+    /* low walls */for(const[,w]of wallsOf(id)){if(!w.h||w.lot!==id||w.bp||isFence(w))continue;const g=lotPlaneAt(F,d,wallTop(w)+.004);if(!g)continue;const[u,o]=wallLocal(w,g.gi,g.gj),m=.06/wallLen(w);if(Math.abs(o)<.09&&u>-m&&u<1+m)out.push({h:g.h,stair:false});}
     roofTops(F,id,d,out);if(F.hs)lvStepTops(F,id,d,out);
     for(let l=0;l<=maxLv();l++){
       {const g=lotPlaneAt(F,d,LY(F,l)+.04);if(l>0&&g){const f=state.floors[fk(id,Math.floor(g.gi),Math.floor(g.gj),l)];if(f&&!f.bp&&!overStairs(f)&&!arcOff(f,g)&&!offHole(f,g))out.push({h:g.h,stair:false});}}
@@ -115,7 +123,7 @@ function fpBlocked(d,y=-1e9){
     /* storey measured from this lot's own floor (lots are sunk, so the planet's ground level means nothing here) */
     /* walls block whatever they physically overlap: your body (feet to head) against the wall's full height */
     const ry=y<-1e8?0:L.H,lv=storeyOf(ry,F),hit=(b,t)=>ry<t-.16&&ry+1.65>b+.02;/* feet within .16 of a wall's top = standing on it (e.g. on a connector roof at a level-1 doorway) */
-    for(const[k,w]of Object.entries(state.walls)){if(w.lot!==id||w.bp||!hit(LY(w.lot,w.l),wallTop(w)))continue;const[ax,off]=wallLocal(w,gi,gj),t=Math.max(0,Math.min(1,ax));
+    for(const[k,w]of wallsOf(id)){if(w.lot!==id||w.bp||!hit(LY(w.lot,w.l),wallTop(w)))continue;const[ax,off]=wallLocal(w,gi,gj),t=Math.max(0,Math.min(1,ax));
       const dist=Math.hypot((ax-t)*wallLen(w),off)*T;if(dist>.32)continue;if(doorGap(k,ax,T*wallLen(w),.02))continue;return .33-dist;}
     {const sp=stairPen(F,id,gi,gj,ry);if(sp>0)return sp;}if(F.hs){const q=lvPen(F,gi,gj,ry);if(q>0)return q;}
     const I=itemsNear('lot '+id,q=>q.lot===id,250);for(let n=0;n<I.k.length;n++){const ik=I.k[n],it=I.r[n];if(it.lot!==id||ik===fp?.sit?.key||it.bp||ITEM_BY[it.type]?.stairs)continue;const ib=LY(it.lot,it.l);/* above the floor its real shape counts (13zy-stand-on) */const up=ry-ib>.19;if(up?ry<ib-1.7||ry>ib+13:!hit(ib,ib+1.5))continue;const oo=up?objs.items.get(ik):null;{const c=itemC(it);if(Math.hypot(gi-c[0],gj-c[1])*T>itemReach(it,oo||objs.items.get(ik))||state.items[ik]!==it)continue;if(up?ITEM_BY[it.type]?.wall||ITEM_BY[it.type]?.ceil:it.hy>0&&hangBox(it).y0+it.hy>1.62)continue;/* hung over your head */}let ip=null;if(up){if(oo)ip=frnPen(oo,it,lp(F,gi,gj,ry));if(ip==null&&!hit(ib,ib+1.5))continue;}if(ip==null)ip=itemPen(ik,lp(F,gi,gj,ib+.3));if(ip>0)return ip;}}
@@ -178,7 +186,8 @@ const _dv=new V3();
 /* how far you are from the way through a door (0: standing in it) */
 function doorFar(D){_dv.copy(fp.p).sub(D.dir).multiplyScalar(R);return Math.hypot(Math.max(0,Math.abs(_dv.dot(D.a))-Math.max(0,D.hw-.45)),_dv.dot(D.n));}
 function autoDoors(){if(!fp||fp.wr)return;const me=fp.p.clone().multiplyScalar(R+fp.y);
-  for(const k of Object.keys(state.doors)){const D=doorInfo(k);if(!D||!D.def||D.def.open||D.def.auto/* 13zy-phouse-door */||state.doors[k].bp)continue;if(D.dir.dot(fp.p)<.5&&!doorAuto.has(k))continue;const far=doorFar(D),level=Math.abs(fp.y-D.h)<1.4,sl=(D.def.slow?1.5:0)+(CAR.on&&D.def.w>1.6?5+Math.abs(CAR.v)*1.3:0)/* a car needs it open sooner (13zy-car-drive) */;
+  /* a door on a lot far from you is passed over before anything is worked out */const reach=CAR.on?75:15;
+  for(const k in state.doors){if(!doorAuto.has(k)&&!doorHold.has(k)){const w=state.walls[k],F=w&&LF.get(w.lot);if(!F||F.c.distanceTo(fp.p)*R>Math.hypot(F.w,F.h)*T/2+reach)continue;}const D=doorInfo(k);if(!D||!D.def||D.def.open||D.def.auto/* 13zy-phouse-door */||state.doors[k].bp)continue;if(D.dir.dot(fp.p)<.5&&!doorAuto.has(k))continue;const far=doorFar(D),level=Math.abs(fp.y-D.h)<1.4,sl=(D.def.slow?1.5:0)+(CAR.on&&D.def.w>1.6?5+Math.abs(CAR.v)*1.3:0)/* a car needs it open sooner (13zy-car-drive) */;
     if(doorHold.has(k)){if(far>2.2+sl)doorHold.delete(k);continue;}
     if(doorAuto.has(k)){if(far>1.35+sl||!level){doorAuto.delete(k);const o=doorObj(k);if(o&&openDoors.has(k))toggleDoor(o);}continue;}
     if(openDoors.has(k))continue;
@@ -200,7 +209,7 @@ function swingStep(dt){for(const h of swingDoors){const u=h.userData,q=u.slow?.2
     if(Math.abs(e)<.002&&(u.slow||Math.abs(u.v)<.01)){h.rotation.y=u.tgt;u.v=0;swingDoors.delete(h);}if(u.pose)u.pose(h.rotation.y/1.35);if(u.slow&&u.key)DOOR_E.set(u.key,Math.abs(h.rotation.y)/1.35);}}
 /* third person (P): your body in the world, camera behind it */
 const avatar=makeFigure();avatar.visible=false;scene.add(avatar);let tpEye=new V3(),walkPh=0,lastP=new V3();
-function aimCenter(){if(fp&&LOTCAM.on){/* on a lot: what's under the pointer, measured from near you */const r=canvas.getBoundingClientRect();ndc.set((LOTCAM.mx-r.left)/r.width*2-1,-(LOTCAM.my-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);
+function aimCenter(){if(fp&&LOTCAM.on){/* on a lot: what's under the pointer, measured from near you */const r=cvRect();ndc.set((LOTCAM.mx-r.left)/r.width*2-1,-(LOTCAM.my-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);
     const o=ray.ray.origin,d=ray.ray.direction,t0=Math.max(0,tpEye.clone().sub(o).dot(d)-2.5);o.addScaledVector(d,t0);return;}
   ndc.set(0,0);ray.setFromCamera(ndc,camera);if(fp&&fp.tp)ray.ray.origin.copy(tpEye);}
 /* in first person your own figure is only out for others to see (meditating): your camera skips it, hat, clothes and held

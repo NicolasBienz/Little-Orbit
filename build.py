@@ -34,11 +34,12 @@ OWN = 150   # online the biggest pictures and sounds are files of their own (cla
 # so a new family of files never does. 'late' and 'floor' aren't fetched in the background at all, only when something asks for them
 NEED = [('start', r'^code/|^model/(little|toon|userhands|fist|glove_|rocket_|ctree|logs)|^img/(ctree_|wd_|fl_icons$)'),
         ('play', r'^model/(ck_|roadrunner|asteroid)'),   # what Play shows first: fetched as soon as the title is up (PLAY_M in 13j)
-        ('soon', r'^img/(ic|ps|ast|pk|wi|dc|ds)_|^far/(?!sea_)'),   # the opening, the title's panels, the other planets in the sky
+        ('soon', r'^img/(ic_(?!at_)|ps_|ast_|pk_|wi_|dc_|ds_)|^far/(?!sea_)'),   # the opening, the title's panels, the other planets in the sky
         ('band', r'^snd/ins-'),   # the instruments (13zx-music-0): when one is near or a jukebox has a cassette
+        ('hunt', r'^snd/(pm|rm|sub)-'),   # voices of one place only: on the flight there (SMP.W, 12z)
         ('late', r'^snd/music-(boss|berg)|^model/guy'), ('floor', r'^img/fl_'),
         ('maze', r'^model/(monster|redboss)'), ('store', r'^model/(iceberg|bergdeck)'), ('things', r'^model/'), ('atlantis', r'^far/sea_|^snd/atl-'), ('bolon', r'^snd/bol-'), ('home', '')]
-ORDER = ['start', 'play', 'things', 'soon', 'home', 'store', 'maze', 'bolon', 'atlantis', 'floor', 'band', 'late']
+ORDER = ['start', 'play', 'things', 'soon', 'home', 'store', 'maze', 'bolon', 'atlantis', 'floor', 'band', 'hunt', 'late']
 need = lambda k: next(g for g, r in NEED if re.search(r, k))
 
 
