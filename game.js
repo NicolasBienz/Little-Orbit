@@ -2076,9 +2076,10 @@ const row=document.createElement('div');row.className='smv';row.innerHTML='<b>Yo
 const note=t=>{$('smvN').textContent=t;},box=$('smvT');for(const n of['keydown','keyup','keypress'])box.addEventListener(n,e=>{if(e.key!=='Escape')e.stopPropagation();});
 $('smvC').onclick=async()=>{try{flush();saveProfile();const t=await SMV.pack();let ok=false;try{await navigator.clipboard.writeText(t);ok=true;}catch(e){box.hidden=false;box.value=t;box.focus();box.select();try{ok=document.execCommand('copy');}catch(e2){}if(ok){box.hidden=true;box.value='';}}
   note(ok?'Copied. In the Windows game: Settings, Load save':'Press Ctrl+C to copy the text below');}catch(e){console.warn(e);note('That didn’t work. Your game is unchanged');}};
-if(SMV.app)$('smvL').onclick=async e=>{let t=box.hidden?'':box.value;if(!t)try{t=await navigator.clipboard.readText();}catch(e2){}const o=await SMV.open(t||'');
+if(SMV.app){let got=null;const go=async(b,o)=>{if(!armed2(b,'Replace this game? Click again')){got=o;return;}got=null;note('Loading…');try{await SMV.take(o);}catch(x){console.warn(x);note('That didn’t work. Your game is unchanged');}};
+$('smvL').onclick=async e=>{const b=e.target;/* the second click: at once, a big save takes a while to unpack */if(got&&armed===b)return go(b,got);let t=box.hidden?'':box.value;if(!t)try{t=await navigator.clipboard.readText();}catch(e2){}const o=await SMV.open(t||'');
   if(!o){box.hidden=false;box.value='';box.focus();note('No save found. Press Copy save in the online game first, or paste it here and press Load save again');return;}
-  if(!armed2(e.target,'Replace this game? Click again'))return;try{await SMV.take(o);}catch(x){console.warn(x);note('That didn’t work. Your game is unchanged');}};}
+  note('');go(b,o);};}}
 /* ---------- camera ---------- */
 const cam={f:new V3(0,1,.25).normalize(),t:new V3(0,0,-1),dist:24,pitch:.58};
 cam.t.addScaledVector(cam.f,-cam.t.dot(cam.f)).normalize();
