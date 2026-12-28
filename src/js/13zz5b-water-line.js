@@ -51,7 +51,7 @@ const motes=()=>{if(WATL.mot)return WATL.mot;const n=260,B=11,P=new Float32Array
 /* ---- the line and the drops on the picture ---- */
 WATL.wet=()=>{WATL.w=0;};
 WATL.look=()=>{const F=farBlur.uniforms,on=F.uUw.value.w>0,W=F.uWl.value,A=WL_CUT.uWlA.value,cl=camera.position.length(),sf=SEA.v,t=performance.now()/1000;
- const y=on?cl-sf:9,near=on&&y>-.30&&y<.20;W.x=near?1:0;A.w=near?1:0;if(near){W.y=y;W.z=t%600;W.w=LIT.dayK;WL_CUT.uWlT.value=W.z;camera.getWorldDirection(F3);A.set(F3.x,F3.y,F3.z,1);const B=WL_CUT.uWlB.value;U3.copy(camera.position).divideScalar(cl);B.set(U3.x,U3.y,U3.z,y);}
+ const y=on?cl-sf:9,near=on&&y>-.30&&y<.20;W.x=near?1:0;A.w=near?1:0;if(near){W.y=y;W.z=t%600;W.w=MW.on&&MW.inT?.45:LIT.dayK;WL_CUT.uWlT.value=W.z;camera.getWorldDirection(F3);A.set(F3.x,F3.y,F3.z,1);const B=WL_CUT.uWlB.value;U3.copy(camera.position).divideScalar(cl);B.set(U3.x,U3.y,U3.z,y);}
  /* up out of the water with a wet picture */if(on&&y<-.06){WATL.un=true;WATL.w=9;}else if(WATL.un&&(!on||y>.03)){WATL.un=false;if(!flight&&fp&&!fp.inRocket&&fp.board!=='sub')WATL.w=0;}
  const w=F.uWet.value;if(WATL.w<3.2){w.x=1-WATL.w/3.2;w.y=WATL.w;WATL.w+=Math.min(.1,Math.max(0,t-(WATL.lt||t)));}else w.x=0;WATL.lt=t;
  const lk=LKU.on&&y<.02&&SET.gfx!=='low',o=lk?motes():WATL.mot;if(o){o.visible=lk;if(lk){const Q=o.material.uniforms;Q.uT.value=t%5000;Q.uSf.value=sf;Q.uPx.value=renderer.getPixelRatio()*Math.max(.7,innerHeight/900);Q.uC.value.copy(F.uUwT.value).multiplyScalar(1.1).addScalar(.02);}}};
