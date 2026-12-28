@@ -1,4 +1,4 @@
-"""Atlantis: the sea's own sound, the whales' songs and clicks, the hunters' voices. Everything is made here from noise, resonances and a few bubbles out of the CC0 SFX Kit.
+"""Atlantis: the sea's own sound, the whales' songs and clicks, the hunters' voices (roar, growl and snarl are now made by tools/monsters/voices.py: do not write them from here). Everything is made here from noise, resonances and a few bubbles out of the CC0 SFX Kit.
 python3 voices.py <sfx-kit/sounds folder> <out folder>   (writes 64 kbps mono mp3s)"""
 import sys,glob,os,subprocess,numpy as np,soundfile as sf
 from scipy.signal import butter,sosfilt,fftconvolve,resample

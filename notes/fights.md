@@ -12,13 +12,15 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   Eyes: own spheres (`bossEyeTex`, +y pole = pupil) turned to look within 55° of their socket, upper/lower lid half shells
   (`e.lids`), blinks, `e.shut`. His hands are 13i2's.
   Clouds: instanced `cloudGeo` puffs in rings + core (`bossClouds`), solid within `BOSS_CLOUD_R`. Fight: `bossTick` (from mazeTick),
-  hearts `BOSS.hp` of `BOSS_HP`, `bossFling`, roars `bossRoar`, melee `bossMelee` (hooked at the top of `fpInteract('click')`: the open eye in reach
+  hearts `BOSS.hp` of `BOSS_HP`, `bossFling`, roars `redVoice` (13h1c), melee `bossMelee` (hooked at the top of `fpInteract('click')`: the open eye in reach
   you look at) → `bossHitEye` (lunge + fling), `bossKO` (+ `bossKOMove` on game time), `bossDie`/`bossPay`. HUD `#bossHud`.
   Sky clouds skip his hall (03 `updateSky`). Shown within 100 m of the camera; shaders built 4 s after landing (`renderer.compile`).
   Tests: /tmp/tests/boss.py (shots) and bossA.py (slam | climb | eyes | ko), the loop stopped and frames stepped; launch the
   test browser with `--single-process` (the maze plus the boss runs it out of memory otherwise)
 - 13l boss fights: `bossFight()` says who you're fighting; `bossBar` (health bar `#bossBar`: name, segments, trail, your hearts) and the song (`BMUS`, `sounds/music-boss.mp3` + `-end`, `BMUS_LOOP`,
   rendered by `tools/music/boss_rock.py`). War Zone fight state `SP.fight` (`spFightTick`). The song is only decoded on the Maze and the War Zone
+- 13h1c the monsters' voices (header = manual): `purpleVoice(kind,m,{g,r,size,at,force})` for purple monsters, mini bosses (`MBS.cry(B,kind,g,r,now)`), mimics or a place → seconds it lasts; it picks the take, place, pitch by size, walls, and keeps count, so call it freely.
+  `pvBusy(m)` 0..1 while it speaks (jaws), `PV.life` what they say unasked, `redVoice(k)` the Red Monster. Sounds and sources: tools/monsters (voices.py, check.py, listen.js), sounds/README.md. Never beeps (`tone`) for a monster.
 - 13h1b the purple monsters on walls (header = manual): `E.wl` is set while one is on a wall, `mzWorld(E)` is always where it is; about half their running is on walls (the user's rule). `MZHIT(E,{part,leg,dmg,lost,kill,weapon,own,at})` (13h1) is told of every hit; `mzSees/mzClear2` = no blow through a wall: every new attack in the Maze checks it when it lands.
   13zx-maze-marks: CRITICAL, hitmarker, `MZBEAM` the red beam over the boss's hall. 13h10a1 thins a mini boss to 20,000/6,200 triangles, `Boss.take` = their hide against guns, 13h10e their music. 13zx-fish: the winged fish (`WFSH_K` kinds, `fishMake/fishPose/fishShow`); where they swim stays in 08.
 - 13zx-spray (header = manual): shark spray and the crafting section Gadgets (`CRAFT_SEC[id]='gadgets'`): `SPR` numbers and state, `sprUse()` what the hand does, `SPRC` the cloud, `sprWhiff(G)` a hunter's first whiff, `profile.sprLeft` seconds left in the open can.
