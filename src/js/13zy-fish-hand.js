@@ -9,7 +9,7 @@
    and fpHold (first person) put it there. Right click: into the water, into the fridge or crate he looks at, else he lifts it up (FHD.show). */
 function isFish(k){return typeof k==='string'&&k.startsWith('wf_');}
 function fishAs(k){return isFish(k)?'ffish':k;}
-function fishOf(k){const m=/^wf_([rgbp])_(\d+)_([0-9a-z]+)$/.exec(k||'');return m?{k,i:'rgbp'.indexOf(m[1]),g:+m[2],at:parseInt(m[3],36)||0}:null;}
+function fishOf(k){const m=/^wf_([rgbp])_(\d+)_([0-9a-z]+)(_d)?$/.exec(k||'');return m?{k,i:'rgbp'.indexOf(m[1]),g:+m[2],at:parseInt(m[3],36)||0,d:!!m[4]}:null;}
 function fishMine(){return Object.keys(profile.res).filter(k=>isFish(k)&&profile.res[k]>0).sort((a,b)=>fishOf(a).g-fishOf(b).g);}
 function bagN(k){return(profile.res[k]||0)+(k==='ffish'?fishMine().length:0);}
 function fishSmall(s){return s.slice().sort((a,b)=>(a&&isFish(a.k)?fishOf(a.k).g:0)-(b&&isFish(b.k)?fishOf(b.k).g:0));}
@@ -19,9 +19,9 @@ function fishReg(k){const S=fishReg.s||(fishReg.s=new Set());if(S.has(k))return;
 function fishRegAll(){for(const I of[profile.res,profile.rinv])if(I)for(const k in I)if(isFish(k)){if(!(I[k]>0)&&I===profile.res)delete I[k];else fishReg(k);}for(const id in profile.fridges||{})for(const q of profile.fridges[id].s||[])if(q&&isFish(q.k))fishReg(q.k);}
 /* a slot for one more: the bag, else the hotbar */
 function fishRoom(){bagSync();return profile.bag.includes(null)||profile.hot.includes(null);}
-function fishCatch(F){if(!fishRoom()){toast('Your bag is full · the fish stays in the water');return null;}
+function fishCatch(F,dead){if(!fishRoom()){toast('Your bag is full · the fish stays in the water');return null;}
   /* the bigger it looks the heavier; a rare one is much heavier */const i=F.m.userData.fk||0,q=Math.max(0,Math.min(1,(F.m.scale.x-.92)/.28)),g=F.g||Math.round([1100,1500,900,1300][i]*(.4+.8*q+1.5*Math.pow(Math.random(),5))/10)*10;
-  let t=Date.now(),k;do k=`wf_${'rgbp'[i]}_${g}_${(t++).toString(36)}`;while(profile.res[k]);fishReg(k);profile.res[k]=1;const j=profile.bag.indexOf(null);if(j>=0)profile.bag[j]=k;else profile.hot[profile.hot.indexOf(null)]=k;return k;}
+  let t=Date.now(),k;do k=`wf_${'rgbp'[i]}_${g}_${(t++).toString(36)}${dead?'_d':''}`;while(profile.res[k]);fishReg(k);profile.res[k]=1;const j=profile.bag.indexOf(null);if(j>=0)profile.bag[j]=k;else profile.hot[profile.hot.indexOf(null)]=k;return k;}
 /* food like any other: it goes off, and the fridge and the crate take it */
 {const f0=foodIs;foodIs=k=>isFish(k)||f0(k);const c0=FR_BOX.fcrate.ok;FR_BOX.fcrate.ok=k=>isFish(k)||c0(k);fishRegAll();
  const full=()=>{toast('Your bag is full');};
@@ -93,7 +93,7 @@ const fpHold=(dt,held)=>{const k=isFish(held)&&fishOf(held)?held:null,ok=!!fp&&!
 const water=()=>{if(!state||!state.water||!fp)return null;const f0=ray.far;let o,d;ray.far=40;try{aimCenter();o=ray.ray.origin.clone();d=ray.ray.direction.clone();}finally{ray.far=f0;}const r=R-.33,b=o.dot(d),q=b*b-o.lengthSq()+r*r;if(q<0)return null;const t=-b-Math.sqrt(q);if(t<0)return null;const p=o.addScaledVector(d,t).normalize();return p.angleTo(fp.p)*R<6.5&&waterDist(p)<-.12?p:null;},
  deep=p=>{if(fishDepthOk(p))return p;const[a,b]=basisAt(p);for(let m=.4;m<4;m+=.4)for(let i=0;i<12;i++){const w=i/12*2*PI,q=p.clone().multiplyScalar(R).addScaledVector(a,Math.cos(w)*m).addScaledVector(b,Math.sin(w)*m).normalize();if(fishDepthOk(q))return q;}return null;};
 /* what he'd do with it here: {box: the item, X: its kind} or {water: where} or null */
-const act=()=>{const k=heldItem();if(!isFish(k)||!frFree()||VIT.use||mousePanel()||fp.wr)return null;aimCenter();const x=labCropAt(),X=x&&FR_BOX[x.rec.type];if(X&&!X.own&&X.ok(k))return{k,box:x,X};const w=water();return w?{k,water:w}:null;};
+const act=()=>{const k=heldItem();if(!isFish(k)||!frFree()||VIT.use||mousePanel()||fp.wr)return null;aimCenter();const x=labCropAt(),X=x&&FR_BOX[x.rec.type];if(X&&!X.own&&X.ok(k))return{k,box:x,X};if(fishOf(k).d)return null;/* a dead one isn't let go */const w=water();return w?{k,water:w}:null;};
 const gone=k=>{if(!((profile.res[k]||0)>0))return false;profile.res[k]=0;return true;},redo=()=>{saveProfile();hotSig='';renderHot();try{renderInv();}catch(e){}};
 const FLY=[];
 /* back into the lake: it takes the place of one that was caught there, or is one more */

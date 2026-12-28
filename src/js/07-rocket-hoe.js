@@ -3,8 +3,8 @@
 const PKEY='neon-orbit-profile',MAXLEVEL=10;
 let profile=(()=>{try{const p=STORE.get(PKEY);if(p&&p.res){p.level=Math.min(p.level||0,MAXLEVEL);return profReal(p);}}catch(e){}return{level:0,res:{wood:0,stone:0,food:0},introDone:0,savedAt:0};})();
 if(!profile.gid){SAVEG.old=!!profile.introDone;profile.gid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
-/* the biggest planet the scanner can find (and a new world can be): 60 m at rocket level 1, 100 m at 2, 150 m at 3, 200 m at 4, then 50 m more a level */
-const maxPlanet=(L=profile.level)=>L<1?20:L===1?60:L===2?100:L===3?150:200+50*(L-4);
+/* the biggest planet the scanner can find (and a new world can be): 200 m at every rocket level (the user, Dec 28), from level 5 on 50 m more a level */
+const maxPlanet=(L=profile.level)=>200+50*Math.max(0,L-4);
 /* the high levels need advanced parts too (13zw, the user's wish) */const RK_PART={6:{mplate:1},7:{mplate:2,mchip:1},8:{sframe:2,mchip:2,pcell:1},9:{jetth:1,mplate:3,mchip:2},10:{fusion:1,jetth:1,cpu:1}},upCost=n=>n<=1?{wood:10,stone:0,food:0}:{wood:4+3*(n-1),stone:2+2*(n-1),food:3+3*(n-1),...RK_PART[n]};
 let profT=null;
 function saveProfile(){profile.savedAt=saveDate(profile.savedAt);/* a stack holds at most 1 trillion */for(const k in profile.res)if(profile.res[k]>1e12)profile.res[k]=1e12;try{STORE.set(PKEY,profile);}catch(e){}renderLevel();
@@ -257,7 +257,7 @@ function upgradeRocket(){if(CIN.on||UP.on||flight)return;const L=profile.level,c
   if(L===0){const w=Object.entries(state.items).find(([,x])=>x.type==='wreck');if(w){const p=new V3(...w[1].p),s=nearestShore(p,1.6);if(s){if(rkInside&&typeof upWatch==='function'){const q=rkInside;exitRocketQuiet();fp.p.copy(q.p);fp.y=q.y;fp.tp=q.tp0;UP.was=q;}
       w[1].p=s.toArray();const f=p.clone().sub(s);f.addScaledVector(s,-f.dot(s));if(f.lengthSq()>1e-8)w[1].f=f.normalize().toArray();/* already ashore: it keeps facing the way it did */delete w[1].float;w[1].land=1;removeObj('items',w[0]);addObj('items',w[0],w[1]);save();}}
     msg=['Rocket pushed ashore · level 1',true];}
-  else msg=[`Rocket level ${L+1} · new planets up to ${maxPlanet()} m · choose a story world to unlock on the rocket screen`+(L+1===3?' · two decks now, room for a passenger · fly to the wreck of your old home to rescue the alien':'')+(L+1===4?' · neon city unlocked':''),true];
+  else msg=[`Rocket level ${L+1}${maxPlanet()>200?` · new planets up to ${maxPlanet()} m`:''} · choose a story world to unlock on the rocket screen`+(L+1===3?' · two decks now, room for a passenger · fly to the wreck of your old home to rescue the alien':'')+(L+1===4?' · neon city unlocked':''),true];
   renderRocket();/* paid for and saved: now the alien helper shows how it's done (13q) */upWatch(L,msg);}
 $('rkX').onclick=()=>{$('rocket').hidden=true;canvas.focus();riLock();};
 /* a panel opened inside the rocket is closed: the mouse looks round the cabin again */

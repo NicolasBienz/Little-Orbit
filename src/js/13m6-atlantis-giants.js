@@ -20,7 +20,7 @@ const GNT_VX=`uniform float uPh,uAmp,uWv,uVert,uE0;uniform vec4 uBd,uFl,uHg;unif
 `;
 /* the skins. q: the place on the body in metres */
 const GNT_FS=`uniform int uSp;uniform highp sampler3D uN3;uniform float uGT,uLen,uGlow,uHurt,uInk;varying vec4 vC;varying vec3 vFp,vGw;vec3 aEm;float aRo,aMe,aBp,LD;
- vec4 G3(vec3 q,float s,float o){return textureLod(uN3,(q*s+o)*.125,max(0.,LD+log2(s)));}
+ vec4 G3(vec3 q,float s,float o){float l=LD+log2(s);vec3 p=(q*s+o)*8.;if(l<.5){/* close by: rounded between the texels, not in straight facets */vec3 i=floor(p-.5),f=p-.5-i;p=i+.5+mix(f*f*(3.-2.*f),f,max(0.,l*2.));}return textureLod(uN3,p*.015625,max(0.,l));}
  vec3 gq(){return vFp*uLen;}
  float gHt(vec3 q){float pt=floor(vC.x*255.+.5);if(pt==9.||pt==10.||pt==13.||pt==4.||pt==14.)return 0.;
   if(uSp==1){vec3 w=q*vec3(1.,1.,.22);return G3(w,2.6,1.).r*.42*smoothstep(.36,.10,vFp.z)+smoothstep(.22,.0,G3(w,2.4,4.).g)*-.13*smoothstep(.34,.16,vFp.z)+G3(q,7.,2.).r*.07;}

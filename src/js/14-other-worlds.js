@@ -52,7 +52,7 @@ const WORLDS={pip:{name:FRIEND.planet,pos:MINI_POS,req:1,key:FKEY,load:friendSta
   magic:{name:'Lumbra',pos:MAG_POS,req:1,key:MAG_KEY,load:magState,dur:14},   /* where night never ends (13o) */
   bolon:{name:'Bolon',pos:BOL_POS,req:1,key:BOL_KEY,load:bolState,dur:14},mecharis:{name:'Mecharis',pos:MEC_POS,req:1,key:MEC_KEY,load:mecState,dur:15},   /* the bolón mixto (13n) */
   mining:{name:'Mining facilities',pos:MINING_POS,req:1,key:MKEY,load:miningState,dur:14}};/* hills and caves (13g) *//* Sparta (13f): made anew on every visit *//* the desert city (13c), open to everyone */
-/* ---- your new home: a planet made to order with the rocket's planet scanner (from rocket level 1, while you have no home yet; how big depends on the level, see maxPlanet) ---- */
+/* ---- your new home: a planet made to order with the rocket's planet scanner (from rocket level 1, while you have no home yet; how big: maxPlanet) ---- */
 const HKEY='neon-orbit-newhome-v1';
 /* the newest copy: this browser's or your Claude account's. If neither exists any more (browser storage can be wiped),
    the planet is made again from what the scanner asked for, so the trip never dead-ends (savedAt 0: any real copy wins) */

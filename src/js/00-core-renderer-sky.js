@@ -114,8 +114,9 @@ const aoMat=new THREE.ShaderMaterial({uniforms:{tDepth:{value:null},tCol:{value:
   vec3 dx=abs(pr.z)<abs(pl.z)?pr:pl,dy=abs(pu.z)<abs(pd.z)?pu:pd;vec3 N=normalize(cross(dx,dy));if(!(dot(N,N)>.5))N=vec3(0.,0.,1.);if(dot(N,P)>0.)N=-N;
   if(uMode>.5){gl_FragColor=uMode<1.5?vec4(N*.5+.5,1.):vec4(fract(P*.5),1.);return;}
   float rad=uR*clamp(z*.04,.35,2.5);vec2 sc=vec2(rad/(z*uInvP.x),rad/(z*uInvP.y))*.5;float k=min(1.,.08/max(sc.y,1e-5));sc*=k;rad*=k;
-  float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));float ao=0.;
-  for(int i=0;i<16;i++){if(float(i)>=uN)break;float a=(float(i)+ign)*2.39996+ign*6.2832,r=(float(i)+.5)/uN;vec2 q=uv0+vec2(cos(a),sin(a))*r*sc;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)continue;/* off screen: no data, not occlusion */q=(floor(q/uTx)+.5)*uTx;float zq=vz(q);if(zq>1e8||grs(q))continue;
+  /* nine turns and nine distances, laid out 3 x 3: the 3 x 3 blur in farBlur then averages exactly all of them (a free-running pattern left combs along every edge) */
+  vec2 t3=mod(floor(gl_FragCoord.xy),3.);float t9=t3.x+3.*t3.y,ign=(mod(t9*4.,9.)+.5)/9.,jr=(mod(t9*2.+4.,9.)+.5)/9.,ao=0.;
+  for(int i=0;i<16;i++){if(float(i)>=uN)break;float a=(float(i)+ign)*2.39996+ign*6.2832,r=(float(i)+jr*.9+.05)/uN;vec2 q=uv0+vec2(cos(a),sin(a))*r*sc;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)continue;/* off screen: no data, not occlusion */q=(floor(q/uTx)+.5)*uTx;float zq=vz(q);if(zq>1e8||grs(q))continue;
    vec3 v=vp(q,zq)-P;float vv=dot(v,v),vn=dot(v,N);float f=max(0.,1.-vv/(rad*rad));ao+=f*max(0.,vn-.003*z-.01)/(vv+.03*rad*rad);}
   ao=clamp(1.-uStr*ao*rad*3.6/uN,0.,1.);ao=ao*ao;gl_FragColor=vec4(ao,ao,ao,1.);}`});
 const aoQuad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),aoMat),aoCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);let aoRT=null,postFrame=0;
