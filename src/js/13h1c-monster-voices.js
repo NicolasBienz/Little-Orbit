@@ -4,10 +4,11 @@
    kind: roar screech growl snarl sniff hiss click step scrape (claws down a wall) yawn hurt legoff death breath. m: a purple monster, a mini boss (MBS), a mimic, or a place (Vector3, world).
    What it does by itself: never the same take twice in a row; small ones higher, big ones deeper and slower (mini bosses by their D.pitch), each a little different (m.vk); from its side, quieter and duller with distance,
    dull behind a wall and behind your back; one throat each: something more important cuts off what it was saying, something less waits (PV.K: rank, pause before the same one says it again, pause for everybody); at most PV.MAX voices at once. Volume: Settings, enemies.
+   Loudness, measured (28 Dec, tools/monsters/loud.py): the loudest .4 s of each kind on its way out, roar -13.9, screech -15.6, snarl -17.7 LUFS; the game's other sounds have their middle at -33, the loudest tenth over -21.6. Keep a new kind under -13.
    PV.life: what they say without being asked (a cry when they see you, growls while they hunt, sniffs and clicks while they wander). A creature with m.mute says nothing of its own. Test: PV.rec=[] keeps a list of what was played */
 var PV={MAX:7,on:[],last:{},gate:{},n:{roar:4,screech:4,growl:4,snarl:4,sniff:3,hiss:3,click:3,step:5,scrape:3,yawn:2,hurt:4,legoff:2,death:2,breath:3},rec:null,
  /* loudness, heard how far (m), rank, seconds before the same one may again, seconds before anybody may */
- K:{roar:[.88,62,5,5,.9],screech:[.66,46,4,2.6,.5],growl:[.55,26,2,2.6,.45],snarl:[.62,28,4,.7,.16],sniff:[.42,13,1,1.2,.3],hiss:[.46,18,2,1.4,.3],click:[.50,19,1,1.1,.35],step:[.20,15,0,0,.036],scrape:[.45,17,1,.28,.1],yawn:[.55,17,2,6,1],hurt:[.62,32,5,.24,.07],legoff:[.72,36,6,.3,.1],death:[.74,42,7,9,.12],breath:[.42,10,0,2.2,.5]}};
+ K:{roar:[.68,62,5,5,.9],screech:[.52,46,4,2.6,.5],growl:[.52,26,2,2.6,.45],snarl:[.48,28,4,.7,.16],sniff:[.42,13,1,4,1.9],hiss:[.46,18,2,1.4,.3],click:[.50,19,1,1.1,.35],step:[.20,15,0,0,.036],scrape:[.45,17,1,.28,.1],yawn:[.55,17,2,6,1],hurt:[.52,32,5,.24,.07],legoff:[.58,36,6,.3,.1],death:[.60,42,7,9,.12],breath:[.42,10,0,2.2,.5]}};
 /* how big its throat is: 1 = the monster as it is */
 function pvSize(m){return m.D&&m.D.pitch?Math.pow(1/m.D.pitch,1.15)*1.25:m.wp&&m.L?(m.big?1.7:.95):m.sc||1;}
 var _pvcA=new THREE.Vector3(),_pvcB=new THREE.Vector3();
@@ -46,4 +47,4 @@ PV.life=dt=>{if((PV.lt=(PV.lt||0)-dt)>0)return;PV.lt=.125;const now=performance.
 function pvCry(B,k,g=.7,r=1,now){return purpleVoice(k,B,{g:g/.7,r:Math.pow(r,.6),force:now,far:Math.max(42,PV.K[k][1]*1.3)});}
 /* ---- the Red Monster (13i) ---- his own voice, rm-*: a mountain; k roar hurt yawn laugh. Heard all over his hall */
 function redVoice(k,g=1){const n=k==='hurt'?3:k==='roar'?2:1,V=redVoice,i=V[k]=n<2?1:1+((V[k]||0)+Math.floor(Math.random()*(n-1)))%n,t=performance.now();if(V.s&&V.till>t&&k!=='laugh')try{pvStop({S:V.s},actx.currentTime);}catch(e){}
-  try{const s=busIn('foe',()=>sample('rm-'+k+i,{g:.95*g,rate:.94+.10*Math.random()}));if(k==='roar')busIn('foe',()=>sample('bass-rumble-short',{g:.7*g}));if(s&&k!=='laugh'){V.s=s;V.till=t+s.s.buffer.duration*1000;}}catch(e){}}
+  try{const s=busIn('foe',()=>sample('rm-'+k+i,{g:.76*g,rate:.94+.10*Math.random()}));if(k==='roar')busIn('foe',()=>sample('bass-rumble-short',{g:.7*g}));if(s&&k!=='laugh'){V.s=s;V.till=t+s.s.buffer.duration*1000;}}catch(e){}}

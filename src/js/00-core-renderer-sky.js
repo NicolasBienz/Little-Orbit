@@ -147,7 +147,7 @@ const farBlur=new ShaderPass({uniforms:{tDiffuse:{value:null},tDepth:{value:null
    vec2 q=f-(vec2(r2,wh(r2*91.))-.5)*.46;float r=(.09+.17*r2)*smoothstep(0.,.45,uWet.x*1.45-r1);q.y*=q.y>0.?.72:1.08;q.x*=1.+.05*sin(q.y*21.+r1*20.);float d=length(q)/max(r,1e-3);if(r<.012||d>1.)continue;
    o-=q/as/n*(1.2+1.5*d*d);float w=.9*fwidth(g.y)/r;dk+=smoothstep(.74-w,1.,d)*.55;li+=smoothstep(.20+w,.20-w,length(q/r-vec2(-.34,.38)))*.9+smoothstep(.95,.70,d)*smoothstep(.45,.75,d)*smoothstep(.1,-.8,q.y/r)*.35;}
   return vec4(o,li,dk);}
- void main(){vec2 uv=vUv;vec4 wt=vec4(0.);if(uWet.x>.001){wt=wetAt(vUv);uv=clamp(vUv+wt.xy,.001,.999);}vec4 c=texture2D(tDiffuse,uv);float z=dist(uv);c.rgb=pxOk(c.rgb);
+ void main(){vec2 uv=vUv;vec4 wt=vec4(0.);if(uWet.x>.001){wt=wetAt(vUv);uv=abs(vUv+wt.xy);uv=clamp(1.-abs(1.-uv),.001,.999);/* mirrored at the rim: held there it drew streaks */}vec4 c=texture2D(tDiffuse,uv);float z=dist(uv);c.rgb=pxOk(c.rgb);
   if(!(uOn<.5||z<uStart||z>2500.)){float r=clamp((z-uStart)/uSpan,0.,1.)*uMax;vec4 acc=c;float w=1.;
    for(int i=0;i<12;i++){float a=float(i)*2.39996,rr=sqrt(float(i)+.5)/3.5*r;vec2 o=vec2(cos(a),sin(a))*rr/uRes;float zz=dist(vUv+o);if(zz<uStart)continue;acc.rgb+=pxOk(texture2D(tDiffuse,vUv+o).rgb);w+=1.;}c=acc/w;}
   /* occlusion darkens corners and contacts; bright glowing things (neon, lamps) are left as they are */

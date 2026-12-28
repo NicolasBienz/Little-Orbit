@@ -383,7 +383,7 @@ const ss01=(a,b,x)=>{const k=Math.min(1,Math.max(0,(x-a)/(b-a)));return k*k*(3-2
 var FSW={w:null,r:0,n:0};
 function fishUpdate(dt,t){if(!state)return;/* has the water changed? The whole of it is looked through twice a second, or at once in another world */if(FSW.w!==state.water||FSW.r!==R||fishSig===''||--FSW.n<0){FSW.w=state.water;FSW.r=R;FSW.n=30;const sig=R+'|'+JSON.stringify(state.water||0);if(sig!==fishSig){fishSig=sig;spawnFish();}}
   const now=Date.now(),surf=-.35;dt=Math.min(dt,.05);if(fishes.length&&!WFSH.ok)fishJob();
-  for(const F of fishes){const m=F.m;if(F.gone){if(now<F.gone){m.visible=false;continue;}F.gone=0;m.visible=true;const d=fishSpot(F.home[0],F.home[1],fishes.filter(o=>o!==F&&!o.gone).map(o=>o.p));if(d)F.p.copy(d);F.st='swim';F.y=F.yT=-.9;F.v=.4;}{/* over 90 m off nobody sees them: they rest where they are */const c=camera.position,k=R-1,x=F.p.x*k-c.x,y=F.p.y*k-c.y,z=F.p.z*k-c.z;m.visible=x*x+y*y+z*z<8100;if(!m.visible&&F.ran)continue;F.ran=1;}
+  for(const F of fishes){const m=F.m;if(F.gone){if(now<F.gone){m.visible=false;continue;}F.gone=0;m.visible=true;const d=fishSpot(F.home[0],F.home[1],fishes.filter(o=>o!==F&&!o.gone).map(o=>o.p));if(d)F.p.copy(d);F.st='swim';F.y=F.yT=-.9;F.v=.4;}{/* over 90 m off nobody sees them: they rest where they are */const c=camera.position,k=R-1,x=F.p.x*k-c.x,y=F.p.y*k-c.y,z=F.p.z*k-c.z;m.visible=x*x+y*y+z*z<8100*Math.max(1,(72/camera.fov)**2)/* binoculars see further */;if(!m.visible&&F.ran)continue;F.ran=1;}
     F.f.addScaledVector(F.p,-F.f.dot(F.p));if(F.f.lengthSq()<1e-6){const[e1]=basisAt(F.p);F.f.copy(e1);}F.f.normalize();
     const bed=groundH(F.p),depth=surf-bed;F.stT+=dt;F.tT-=dt;
     /* wandering: a new gentle course every few seconds; sometimes drift, sometimes dart */

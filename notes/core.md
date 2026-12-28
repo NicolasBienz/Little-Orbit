@@ -100,7 +100,7 @@ normalises the peak and writes the mp3s. Add a sound to the catalogue when you a
 - `it.icon` draws a thing the first time it's asked for (20 to 100 ms, more with a new shader). Many at once: only those with `it.iconIs`, the others one by one afterwards (`skPics`, 12zs-skills).
 - Sounds (12z): `smpAll` fetches four at a time behind models and pictures. Sounds of one planet stand in `SMP.W`: fetched while you fly there, let go elsewhere; the packs of the Maze's are the group 'hunt' in build.py. A late sound is played up to .4 s late.
 - A round of planets: the shapes on the card (`renderer.info.memory.geometries`) must level off; `stowShapes` (13pb) takes those off that nothing has shown for two landings (jumps with GOTO switch it off, `STW.off`: call it yourself).
-- Far things rest: `styLod` looks at far ones every 4th frame, a sleeper's blanket moves 20 times a second at most (`bedAway`), fish beyond 90 m and the monkey beyond 70 m stand still.
+- Far things rest: `styLod` looks at far ones every 4th frame, a sleeper's blanket moves 20 times a second at most (`bedAway`), fish beyond 90 m (further through binoculars) and the monkey beyond 70 m stand still.
 - tools/perf/busy.py PORT home rest biz store bolon hunt wave atlantis mecharis mining: work of the script thread per frame, standing and walking, at busy places (thread time: right on a loaded computer too; `top 20` in front: the dearest functions). tools/perf/first.py PORT ui gun maze biz water: the first time of everything (long frames, new shaders).
 
 ## Ideas offered to the user but not taken up yet
@@ -119,3 +119,4 @@ normalises the peak and writes the mp3s. Add a sound to the catalogue when you a
 - New gesture = one `def(name, seconds, weight, 'skc' stands/walks/sits, hands 'r' 'l' 'b' or '', drawing)`. Weight 0 = only when asked for with `idlGo`. A hand that holds something is never taken; a work pose counts as busy ('x') and gets glances only.
 - Something loud: `IDL.bang(p, 'shot'|'boom'|'thunder'|'horn', metres)`. Shots, the car horn and the boom and thunder sounds call it already. `IDL.off=true` turns everything off (to compare speed or pictures).
 - A new puppet (Pup, 13o8) joins with `P.idl={m:P=>'s'|'c'|'j'|'x'}` (stands, sits, works with a tool, busy). Nobody on Lumbra has it.
+- The way out of all sound (`audio()`, 10): `masterGain` → a limiter → the speakers. It does nothing under -4 dB; over that nothing crackles any more (five monsters and a shot went to 1.2 of full scale). `python3 tools/monsters/loud.py` = how loud every sound is as it is played.
