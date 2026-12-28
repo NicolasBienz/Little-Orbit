@@ -23,7 +23,7 @@ if (!app.requestSingleInstanceLock()) app.quit(); else {
     /* the game asks for nothing but the mouse, fullscreen and the clipboard */
     const may = p => ['pointerLock', 'fullscreen', 'clipboard-sanitized-write', 'clipboard-read'].includes(p);
     session.defaultSession.setPermissionRequestHandler((w, p, cb) => cb(may(p))); session.defaultSession.setPermissionCheckHandler((w, p) => may(p));
-    win = new BrowserWindow({ width: TEST ? 640 : 1280, height: TEST ? 360 : 720, show: false, backgroundColor: '#000000', autoHideMenuBar: true, title: 'Little Orbit', icon: path.join(__dirname, 'icon.png'),
+    win = new BrowserWindow({ width: TEST ? 640 : 1280, height: TEST ? 360 : 720, show: false, backgroundColor: '#000000', autoHideMenuBar: true, title: 'Little Orbit', icon: path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
       webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: false, contextIsolation: true, nodeIntegration: false, backgroundThrottling: true, additionalArguments: ['--saves=' + path.join(data, 'saves')] } });
     win.removeMenu(); win.on('page-title-updated', e => e.preventDefault());
     win.webContents.on('before-input-event', (e, i) => { if (i.type !== 'keyDown') return; if (i.key === 'F11') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); } if (i.key === 'F12' && i.control && i.shift) win.webContents.toggleDevTools(); });

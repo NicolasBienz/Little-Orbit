@@ -22,6 +22,7 @@
       "preload.js",
       "update.js",
       "splash.html",
+      "icon.ico",
       "package.json"
     ],
     "extraResources": [
@@ -38,9 +39,8 @@
     },
     "win": {
       "target": "nsis",
-      "icon": "icon.png",
-      "artifactName": "Little-Orbit-Setup.${ext}",
-      "signAndEditExecutable": false
+      "icon": "icon.ico",
+      "artifactName": "Little-Orbit-Setup.${ext}"
     },
     "nsis": {
       "oneClick": true,

@@ -8,3 +8,4 @@ Electron round the same game files as online. `main.js` the window and `orbit://
 - Saves on the player's computer: `%APPDATA%\Little Orbit\saves`. Online account, other players and parties are claude.ai's: the app has none of them. A save moves over with Settings, Gameplay: Copy save online, Load save in the app (src/js/04d).
 - Not signed: Windows warns at the first start (More info, Run anyway).
 - The bundled game only has to be good enough for the first start: a newer one on `main` replaces it, an older one does not.
+- The icon is made in Blender: `blender/appicon/icon.py` (the scene) and `tile.py` (the tile, `icon.png`, and `icon.ico` with simpler pictures for the small sizes). It sits in the installer, so a new icon needs a new installer.
