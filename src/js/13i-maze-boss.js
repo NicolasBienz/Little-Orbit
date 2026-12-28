@@ -194,9 +194,9 @@ function bossHitEye(e,w){const B=BOSS;/* Normal and Hard: more than one blow an 
   if(!left){bossDie();return;}
   /* one of his hands grabs you and throws you down (13i5); without it his head butts you away, across the hall */
   if(typeof bossGrab==='function'&&fp&&bossGrab(e)){toast(`👁️ Got one! ${left} eye${left===1?'':'s'} to go`,true);return;}
-  B.lunge=1;B.roar={t:0,d:1.1,k:.8};bossSnd('roar',.6);const me=bossMe();if(me){const away=new THREE.Vector3(me.x,0,me.z);if(away.lengthSq()<1e-4)away.set(0,0,1);away.normalize();bossFling(away,14,7.5);}
+  B.lunge=1;B.roar={t:0,d:1.1,k:.8};const me=bossMe();if(me){const away=new THREE.Vector3(me.x,0,me.z);if(away.lengthSq()<1e-4)away.set(0,0,1);away.normalize();bossFling(away,14,7.5);}
   toast(`👁️ Got one! ${left} eye${left===1?'':'s'} to go · he throws you off`,true);}
-function bossDie(){const B=BOSS;needKill(true);B.dead=.001;B.roar={t:0,d:3,k:1};bossSnd('roar',1);bossSnd('die');B.shake=1.2;
+function bossDie(){const B=BOSS;needKill(true);B.dead=.001;B.roar={t:0,d:3,k:1};bossSnd('die');B.shake=1.2;
   for(const h of B.hands){h.a=h.ret=null;h.drop={wait:.9+Math.random()*1.1,vy:Math.random()*2,fl:(h.top-h.L.y)*1.6,r:0,spin:(Math.random()-.5)*3};}
   for(const f of B.fx)f.life=Math.min(f.life,.2);
   toast('👁️ The last eye shuts! The Red Monster is beaten',true);
@@ -227,18 +227,9 @@ function bossSnd(k,g=1){try{const A=audio();if(!A||!SET.vol)return;
     if(k==='slam'){sample('impact-deep-hard',{g:1});noise(.5,180,.7,.35,'lowpass');}
     else if(k==='rush')sample('whoosh-medium-hard',{g:.8});
     else if(k==='wind'){ctone([[0,90],[.7,240]],{type:'sawtooth',g:.035,vib:[7,12]});}
-    else if(k==='eye'){tone(620,180,.25,'square',.07);noise(.18,1400,1,.16,'bandpass');sample('impact-heavy-soft',{g:.9});}
-    else if(k==='die'){sample('cinematic-slam-massive',{g:.8,at:.4});}
-    else if(k==='roar'){bossRoar(g);}}catch(e){}}
-/* the roar: a deep, rasping growl swelling and falling, with a rumble under it */
-function bossRoar(g=1){const A=audio();if(!A||!SET.vol)return;const t=A.currentTime,dur=1.2+1.3*g,out=A.createGain();out.connect(foeGain);
-  out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(.42*g,t+.15);out.gain.setValueAtTime(.42*g,t+dur*.55);out.gain.exponentialRampToValueAtTime(.001,t+dur);
-  const ws=A.createWaveShaper(),cv=new Float32Array(512);for(let i=0;i<512;i++){const x=i/255.5-1;cv[i]=Math.tanh(x*3.2);}ws.curve=cv;
-  const bp=A.createBiquadFilter();bp.type='bandpass';bp.Q.value=.9;bp.frequency.setValueAtTime(240,t);bp.frequency.linearRampToValueAtTime(700,t+dur*.35);bp.frequency.linearRampToValueAtTime(260,t+dur);
-  const lp=A.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;ws.connect(bp).connect(lp).connect(out);
-  for(const m of[1,1.012,.5,1.49]){const o=A.createOscillator(),lfo=A.createOscillator(),lg=A.createGain(),f0=58*m;o.type='sawtooth';o.frequency.setValueAtTime(f0,t);o.frequency.linearRampToValueAtTime(f0*1.28,t+dur*.3);o.frequency.linearRampToValueAtTime(f0*.78,t+dur);
-    lfo.frequency.value=8+m*2;lg.gain.value=f0*.08;lfo.connect(lg).connect(o.frequency);const og=A.createGain();og.gain.value=m===.5?.9:m>1.4?.25:.5;o.connect(og).connect(ws);o.start(t);o.stop(t+dur+.05);lfo.start(t);lfo.stop(t+dur+.05);}
-  noise(dur,600,.6,.12*g,'bandpass');sample('bass-rumble-short',{g:.7*g});}
+    else if(k==='eye'){redVoice('hurt');sample('impact-heavy-soft',{g:.9});sample('lum-gulp',{g:.5,rate:.7});}
+    else if(k==='die'){redVoice('hurt');sample('cinematic-slam-massive',{g:.8,at:.4});}
+    else if(k==='roar')redVoice('roar',g);}catch(e){}}
 /* ---- the main tick (from mazeTick) ---- */
 function bossTick(dt){const B=BOSS;bossFeel(dt);if(!B.live){/* not in a frame that makes one of the purple ones */const m=MZ.made;MZ.made=0;if(m&&(B.pendM=(B.pendM||0)+1)%40)return;if(B.pend&&B.tpl&&(B.pendN=(B.pendN||0)+1)>1){const st=B.pend;B.pend=null;bossSetup(st);}return;}if(!B.g||B.gone)return;
   const cd=camera.position.distanceTo(_bA.copy(B.C).multiplyScalar(R+10)),vis=cd<100;   /* he's hidden by his walls and the planet's curve from further off */

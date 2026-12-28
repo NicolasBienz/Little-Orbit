@@ -150,7 +150,7 @@ function mzDrop(E){const W=E.wl;if(!W)return;E.wl=null;E.wt=1.5;E.tail=null;E.j=
 /* a monster reaches you */
 function mzBonk(E,kind){if(!fp||E.dead||!mzSees(E))return;/* never through a wall (the user's rule) */if(E.hall){/* in his hall: one blow at a time, whoever it's from */if(BOSS.inv>0||BOSS.held)return;BOSS.inv=1.1;}const me=fp.p,away=me.clone().sub(E.p);away.addScaledVector(me,-away.dot(me));if(away.lengthSq()<1e-8)away.copy(E.h);away.normalize();
   const ax=new THREE.Vector3().crossVectors(me,away).normalize();for(let k=0;k<6;k++){const np=me.clone().applyAxisAngle(ax,.5/R).normalize();if(mazePen(np)>0)break;me.copy(np);}fp.vy=Math.max(fp.vy||0,4.4);hurt((E.role==='boss'?mzBig:mzFoe)((kind==="Sting"?16:kind==="Leap"?18:12)*(E.hall?E.dmg:MZRD.on?1:mzWild())));
-  try{tone(kind==='Sting'?900:160,kind==='Sting'?300:70,.22,'sawtooth',.08);noise(.2,kind==='Sting'?2400:500,.5,.06,'bandpass');}catch(e){}if(!MZRD.on)toast(kind==='Sting'?'☠️ Stung!':kind==='Leap'?'💥 It landed on you!':'💢 Bitten!');}
+  mzCry(E,kind==='Sting'?'wp-whip2':kind==='Leap'?'impact-heavy-soft':'gd-chomp',{g:kind==='Leap'?.9:.55,rate:kind==='Bite'?.8:.9});purpleVoice('snarl',E,{r:.95});if(!MZRD.on)toast(kind==='Sting'?'☠️ Stung!':kind==='Leap'?'💥 It landed on you!':'💢 Bitten!');}
 /* Normal and Hard: one further off than 32 m has a body only if no wall is between (looked at again three times a second), or if you're up over the walls */
 function mzShown(E,cam){if((E.shT=(E.shT??Math.random()*20)-1)<0){E.shT=20;E.shn=E.wl||E.mode==='chase'||cam.length()-R>MZ_H-.5||mzLine(E.p,cam.clone().normalize());}return!!E.shn;}
 function mazeTick(dt){const on=!!(state&&state.maze);

@@ -8,7 +8,7 @@ Made by `tools/bolon/sounds.py` from CC0 recordings:
   cheering and clapping crowd 2, Diesel Truck Idling Front, car-horn, Between two wagons on a train in Argentina, general birdsong, crow (two), sheep pasture, Pouring Into Glass, Sip of coffee, Crickets and Other Insects,
   fireworks exploding 1, Fireworks - explode and fizz.
 - `pno-*` upright piano and `org-*` organ (sampled by Simon Dalzell, Ivy Audio) from the VSCO 2 Community Edition (https://github.com/sgossner/VSCO-2-CE).
-`atl-*` (Atlantis) are made by `tools/atlantis/voices.py`. `spr-*` (shark spray): `tools/atlantis/spray_sounds.py`, sources in `spray_sounds.md`.
+`atl-*` (Atlantis) are made by `tools/atlantis/voices.py`, but the hunters' voices (`atl-roar`, `atl-growl`, `atl-snarl` and their second takes `...2`) by `tools/monsters/voices.py`, below. `spr-*` (shark spray): `tools/atlantis/spray_sounds.py`, sources in `spray_sounds.md`.
 
 ## Lumbra (lum-*)
 
@@ -39,3 +39,8 @@ Made by `tools/instruments/pack.py` (its header = how to fetch them), all CC0 1.
 - `ins-arch`: Shinyguitar by D. Smolken, Karoryfer (https://github.com/sfzinstruments/karoryfer.shinyguitar). `ins-elec`: Black And Green Guitars, Karoryfer (https://github.com/sfzinstruments/karoryfer.black-and-green-guitars).
 - `ins-drums`: Big Rusty Drums, Karoryfer (https://github.com/sfzinstruments/karoryfer.big-rusty-drums).
 - The saloon piano plays Bolon's `pno-*`.
+
+## The monsters' voices (pm-* purple monsters, mini bosses, mimics; rm-* the Red Monster; atl-roar, -growl, -snarl the sea's hunters)
+Made by `tools/monsters/voices.py` out of real recordings, all CC0; nothing comes from a film or a game. Check: `tools/monsters/check.py`.
+- Clips of ESC-50 (https://github.com/karolpiczak/ESC-50) whose originals on freesound.org are CC0 (its LICENSE file, read on 28 December 2026): 1-202111-A (bulls), 5-194899-B (a cow), 2-158746-A and -B, 3-233151-A, 1-260640-A, -B and -C, 3-257858-A (pigs), 5-234145-A (a dog snoring), 3-146972-A, 4-133047-B and -C (angry cats), 1-51805-A, 4-107120-A (dry hinges), 5-244327-A (a drinks can), 2-123712-A (wood screws creaking), 3-96606-A (a wood saw), 5-233312-A, 5-236288-A (people snoring), 3-112557-A (frightened breathing).
+- Claws: Impact Sounds by Kenney (kenney.nl), CC0: impactMining and footstep_concrete.

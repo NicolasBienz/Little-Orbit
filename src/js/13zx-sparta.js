@@ -239,7 +239,7 @@ function spbAct(E,P,dt,speed){const T=P.T,o=P.o2,t=P.t,m=P.r.m,sT=P.sT,wT=P.wT,h
   P.spd=speed;const e=1-Math.exp(-dt*(P.thr>0||P.fast?24:8));for(let i=0;i<3;i++){P.sA[i]+=(sT[i]-P.sA[i])*e;P.wA[i]+=(wT[i]-P.wA[i])*e;P.absR[i]=P.sA[i];P.absL[i]=P.wA[i];}P.lp=null;P.vl[2]+=(speed*1.1-P.vl[2])*(1-Math.exp(-dt*6));P.vl[1]+=((P.act&&P.act[0]==='laugh'?S(t*18)*.8:0)-P.vl[1])*.3;P.step(dt);}
 /* his voice and his fall, recorded: louder the nearer you are (spbAct asks for them) */
 function spbSnd(E,L,reach){const k=hearK(E.p.clone().normalize().multiplyScalar(R+2.2),reach);if(k>.02)busIn('foe',()=>{for(const[n,g,o]of L)sample(n,{...o,g:g*k});});}
-function spbRoar(E,g=1){spbSnd(E,[['atl-roar',.62*g,{rate:1.22,dur:2.1}],['atl-growl',.4*g,{rate:.8,dur:1.7,at:.06}]],52);}
+function spbRoar(E,g=1){spbSnd(E,[['pm-roar'+(1+Math.floor(Math.random()*4)),.8*g,{rate:.92+.12*Math.random()}],['pm-growl1',.35*g,{rate:.8,at:.06}]],52);}
 function spbThud(E){spbSnd(E,[['impact-deep-hard',.95,{rate:.8}],['bass-rumble-short',.8,{at:.04}]],70);}
 /* ================= dust ================= small solid clouds that swell, drift and close up; one draw for all */
 var SPD={L:[],im:null,ink:null,i:0,N:72};
