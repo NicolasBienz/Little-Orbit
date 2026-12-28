@@ -221,7 +221,7 @@ ${PATH_GLSL} void main(){vec3 n=normalize(vP);float dk=0.;
   float caus=mix(.18,smoothstep(.5,.82,wNoise(vW*2.3+vec3(uTime*.25,uTime*.18,-uTime*.22)))*.85,1.-smoothstep(.08,.4,fw));
   /* lake bed: sand at the shore turning to dark silt in the deep middle, with light ripples in the shallows */
   vec3 sand=mix(vec3(.62,.55,.36)*(.55+.8*d),gr*vec3(.9,.86,.82),uDesert),bed=mix(vec3(.2,.17,.12),vec3(.55,.5,.34),fade)*(.55+.8*d)+vec3(.28)*caus*fade;bed*=mix(vec3(.2,.5,.62),vec3(.95,1.,1.),fade*fade);
-  gr=mix(gr,sand,smoothstep(.32,.08,wd));gr=mix(gr,sand*mix(1.,.7,smoothstep(.1,WL,gd)),smoothstep(.02,-.02,wd));gr=mix(gr,bed,smoothstep(0.,.06,gd-WL));
+  gr=mix(gr,sand,smoothstep(.32,.08,wd));gr=mix(gr,sand*mix(1.,.7,smoothstep(.1,WL,gd)),smoothstep(.02,-.02,wd));if(uSeaL.x>.5&&gd>WL){/* seen from in the water (13zz5): grains, ripples, moving light */float g1=1.-smoothstep(.004,.03,fw);bed*=1.+.13*fine*sin(dot(vP,vec3(9.,6.,17.))+vn3(vP*1.7)*7.)+.34*fine*(vn3(vP*7.)-.5)+.5*g1*(vn3(vP*46.)-.5);bed*=seaSun(vW,normalize(uLight))*1.15;}gr=mix(gr,bed,smoothstep(0.,.06,gd-WL));
   vec3 kerb=vec3(.12,.13,.16)*(.6+d);cy=mix(cy,kerb*mix(.4,1.,fade),smoothstep(.4,.25,wd));
   /* painted paths (02z): over the ground, under everything that stands on it */
   vec4 pth=vec4(0.);vec3 pno=tn;float pgd=0.,plk=lk;if(uPOn>.5){pth=pathAt(vP,vW,n,tn,dFdx(vP),dFdy(vP),fw,pno,pgd);plk=.45+.9*max(dot(pno,normalize(uLight)),0.)*psh;gr*=1.-pgd;cy*=1.-pgd;}
