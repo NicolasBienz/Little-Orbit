@@ -76622,7 +76622,7 @@ const real=E=>{if(E.E&&E.E.ally)return false;if(E.tgt||E.tin||E.gr||E.wall)retur
 let kills=0;
 /* a weapon's blow lands: E.hit with the weapon known, so whoever is beaten by it counts for it */
 const life=E=>{const h=E.grp&&E.grp.hp!=null?E.grp.hp:E.E?E.E.hp:null;return typeof h==='number'?h:null;};/* what it really took off: a boss's hide lets little through */
-ARMS.hit=(w,E,o,f)=>{const c0=ARMS.cur,k0=kills,l0=life(E);ARMS.cur=w;let r;try{r=f?f(E,o):E.hit(o);}finally{ARMS.cur=c0;}if(!w||!profile||CREATIVE)return r;
+ARMS.hit=(w,E,o,f)=>{const c0=ARMS.cur,k0=kills,l0=life(E);ARMS.cur=w;let r;try{r=f?f(E,o):E.hit(o);}finally{ARMS.cur=c0;}if(!w||!profile||CREATIVE||E.fishy/* a fish (13zy-fish-kill) is no fight */)return r;
  if(r===false||r===null||r&&r.block&&!r.ko)return r;let d=Math.min(40,(o.dmg||1));if(l0!=null){const l=life(E);if(l!=null)d=Math.min(d,Math.max(d*.1,l0-Math.max(0,l)));}if(kills>k0||real(E))ARMS.xp(w,d*(kills>k0?.6:1));else{const q=st().q,p=Math.min(d*.25,ARMS.PRAC-(q[w]||0));if(p>0){q[w]=(q[w]||0)+p;ARMS.xp(w,p);}}return r;};
 /* a blast has no name on it: it's the gun in his hand, if that throws any */
 ARMS.blast=()=>{const k=heldItem(),D=k&&GUN.L[k];return D&&(D.shot||D.cls==='bazooka'||D.cls==='rocket'||D.ammo==='rocket')?k:null;};
