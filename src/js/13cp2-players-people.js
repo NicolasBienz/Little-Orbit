@@ -145,7 +145,7 @@ const place=(N,E,dt)=>{const g=N.g||(N.g=toonOf(N.p));if(!g)return;const U=g.use
  /* the first time he sees you, and again after a while */
  if(me&&d<5.2&&N.act!=='walk'&&performance.now()/1e3-N.seen>75&&Math.abs(hy)<1.15&&(N.act!=='sit'||!st.use)){N.seen=performance.now()/1e3;if(!N.greet&&!mousePanel()){N.greet={k:'wave',t:0,T:2.1};N.look=5;if(!NPL.eating())say(N,N.own?Math.random()<.55?any(LINES[N.p.id]):any(SAY.hi):Math.random()<.5?any(SAY.visit):any(SAY.hi));}}
  if(N.greet&&(N.greet.t+=dt)>N.greet.T)N.greet=null;
- st.npl=N.greet?N.greet:N.act==='reach'?{k:'reach',t:N.t,T:N.T}:N.act==='busy'?{k:'busy',t:N.t,T:N.T}:N.act==='talk'?{k:'talk',t:N.t,T:N.T}:N.act==='look'?{k:'think',t:N.t,T:N.T}:N.act==='ride'?{k:'arms',t:(N.t*.7)%6,T:3}:null;if(N.act==='stand'&&N.T>9&&N.t>3&&N.t<3+EMO_T&&!N.greet)st.emote=N.t-3;{const q=NPL.idle(N,g,dt,st,!!st.npl);if(q)st.npl=q;}
+ st.npl=N.greet?N.greet:N.act==='reach'?{k:'reach',t:N.t,T:N.T}:N.act==='busy'?{k:'busy',t:N.t,T:N.T}:N.act==='talk'?{k:'talk',t:N.t,T:N.T}:N.act==='look'?{k:'think',t:N.t,T:N.T}:N.act==='ride'?{k:'arms',t:(N.t*.7)%6,T:3}:null;{const q=NPL.idle(N,g,dt,st,!!st.npl||N.act==='stand'&&N.T>9&&N.t>2.5&&N.t<3+EMO_T);if(q)st.npl=q;}
  if((N.act==='hit'||N.act==='shoot')&&!N.greet){const A=NPL.arms(N.P.O.p,1);st.held=N.act==='hit'?A[0][0]:A[1][0];if(N.act==='hit'){const q=N.t%1.5;if(q<.62)st.swing={kind:'axe',t:q,face:0};}}
  if(N.act==='stand'&&N.T>9&&!N.greet){const e=N.t-3;if(e>0&&e<EMO_T)st.emote=e;}
  toonAnim(TT,dt,st);
