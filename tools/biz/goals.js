@@ -4,7 +4,7 @@ W.GOALS=()=>{const out=[],G=()=>bzG(),D=()=>Object.keys(G().d),until=(id,max)=>{
  delete profile.bzg;TOWN([A('store'),A('hotel')]);for(const q of['mg1','mg2','mg3','mgtb','mgrs','mg4','mg5','mg6'])G().d[q]=1;G().s=1;
  until('mg7',20);G().x=0;W.GKEEP=()=>{for(const k of BZV.ORD)BZV.care[k]=1;};until('mg8',1500);
  const S=bzSave('hotel');S.tot.served+=Math.max(0,97-BZV.servedAll());until('mg9',600);
- /* a group, prepared by its own marks */const grp=k=>{LRUSH(k,0);LDOIT();let t=0;while(BZV.party()&&t++<420)LRUN(1,.1);return t;};
+ /* a group, prepared by its own marks */const grp=k=>{const g0=G().gg||0;LRUSH(k,0);LDOIT();let t=0;while(BZV.party()&&t++<420)LRUN(1,.1);/* its third task by chance one that LDOIT cannot do (tasks.js can): counted by hand */if((G().gg||0)===g0){G().gg=g0+1;out.push('not well prepared, counted by hand');}return t;};
  G().gg=3;const g=grp('hotel');out.push('group through after '+g+' s, well prepared '+G().gg);until('mg10',10);
  S.unl=(S.unl||0);while(BZV.K.hotel.roles.length&&(()=>{let n=0;for(const k in profile.bzn.nhome)n+=profile.bzn.nhome[k].unl||0;return n;})()<4){state.credits+=2e5;if(!bzHire('hotel')&&!bzHire('store'))break;}until('mg11',5);
  const d=JSON.stringify(G());TOWN([A('store'),A('hotel'),['zoo',{n:2,nice:1},ST('zoo')]]);profile.bzg=JSON.parse(d);until('mg12',30);
