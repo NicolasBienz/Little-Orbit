@@ -44,3 +44,5 @@ The format and the drawing kit: header of `src/js/13zx-guns-0kit.js`. Engine and
   A box now: light 110, shells 20, rifle 80, heavy 16, belt 150, rockets 6 (before 24, 12, 20, 6, 50, 2), same materials and price. What soldiers drop still goes by the old box (6th field of an AMMO row).
 - Fired and found, three minutes of fighting (War Zone): warden 357 / 136, plumber 697 / 176, harvester 739 / 124, gc_pump 89 / 88, gc_dmr 280 / 120, gc_wood 76 / 112, lmgbelt 928 / 495, rktube 38 / 15.
 - After a change of any price: `LOOPS()` (tools/economy/loops.js) must say [], `BOARDS()` (tools/worlds/boards.js) no fault.
+
+Attachments (13zy-arms-3guns): after look.js and strip.js load attach.js: `ATSHEET("raven,mule".split(",").map(i=>[i,ATSETS(i)[0]]))` sheets, `ATVIEW("fp"|"tp",[[gun,[ids],kind]])` in his hands, `ATCHK([[gun,[ids]]])` what the hands do worse than on the bare gun, `ATALL()` every pair. `ATWEAR(gun,[ids])` puts them on without levels. Pictures: `python3 tools/guns/icons_at.py PORT --sheet /tmp/a.jpg --put`.
