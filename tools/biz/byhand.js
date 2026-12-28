@@ -1,5 +1,5 @@
 /* after biz.js: every job of a business as a player does it: he stands 1.9 m off (not on the job's own spot), looks at it, one real right mouse button event on the page, then waits. BHAND(kind, {n,...}, seconds) → per job: how often tried, done, what it said, and the coins */
-(()=>{window.BHAND=(kind,o={},s=240)=>{const out={},note=(k,x)=>{const q=out[k]=out[k]||{tried:0,done:0,none:0};q[x]++;return q;};try{BHOUSE(kind,o);if(kind==='store')BSTOCK(4,60);fp.tp=false;keys.clear();const c0=state.credits;let cur=null,wait=0;
+(()=>{window.BHAND=(kind,o={},s=240)=>{const out={},note=(k,x)=>{const q=out[k]=out[k]||{tried:0,done:0,none:0};q[x]++;return q;};try{if(!o.keep)BHOUSE(kind,o);if(kind==='store')BSTOCK(4,60);fp.tp=false;keys.clear();const c0=state.credits;let cur=null,wait=0;
  BRUN(s,.05,()=>{if(cur){if(cur.j.off){note(cur.j.k,'done');cur=null;}else if((wait+=.05)>14){out[cur.j.k].stuck=(out[cur.j.k].stuck||0)+1;cur=null;}return;}
   const e=BZV.todo.find(e=>e.j&&!e.j.who&&!e.j.off);if(!e)return;
   /* where the job is done from, 0.9 m to the side of it, and the eyes on its mark */
