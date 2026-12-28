@@ -17,7 +17,7 @@ function mzBend(E,on){const L=E.lf;if(!L)return;const M=E.mdl;if(!M.sp){M.sp=[];
   if(!MZBN)mzBendAxes();if(Math.abs(L.bs)+Math.abs(L.bp)+Math.abs(L.bt)<.004)return;M.sb=1;for(let k=0;k<4;k++){const w=[.14,.24,.28,.34][k];M.sq[k].copy(M.sp[k].quaternion);mzTurnB(M.sp[k],MZBN[k],L.bp*w,L.bs*w,L.bt*w);}}
 {const V3=THREE.Vector3,PI=Math.PI,S=Math.sin,C=Math.cos,D=MZLF.D={},DO=MZXM.DO,rnd=(a,b)=>a+(b-a)*Math.random(),cl=(x,a,b)=>x<a?a:x>b?b:x,sm=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x);},env=(t,d,a=.35,b=.4)=>sm(0,a,t)*(1-sm(d-b,d,t)),
   _a=new V3(),_b=new V3(),_c=new V3(),_q=new THREE.Quaternion(),_v=new V3(),now=()=>performance.now()/1000,calm=E=>!E.dead&&(E.mode==='idle'||E.mode==='wander'),leg=(E,i)=>!E.part||E.part[i]>0,mine=E=>E.role!=='boss'&&E.role!=='mimic'&&!E.ent;
- const life=E=>E.lf||(E.lf={s:Math.random()*60,t:Math.random()*20,x:0,y:0,z:0,yw:0,bs:0,bp:0,bt:0,X:0,Y:0,Z:0,YW:0,BS:0,BP:0,BT:0,TU:0,TS:0,TW:1,hx:0,hz:0,vx:0,vz:0,fd:Math.random()*2,gy:0,gp:0,Gy:0,Gp:0,gt:0,gw:1,hu:0,st:0,lp:0,yr:0,ws:0,look:null,hd:null,fw:null,wt:0,g:[0,1,2,3,4,5].map(()=>({on:0,k:14,v:new V3()})),gq:null,h0:new V3().copy(E.h),sp0:0});
+ const life=E=>E.lf||(E.lf={s:Math.random()*60,t:Math.random()*20,x:0,y:0,z:0,yw:0,bs:0,bp:0,bt:0,X:0,Y:0,Z:0,YW:0,BS:0,BP:0,BT:0,TU:0,TS:0,TW:1,hx:0,hz:0,vx:0,vz:0,fd:Math.random()*2,gy:0,gp:0,bk:0,bx:0,bk0:0,bx0:0,Gy:0,Gp:0,gt:0,gw:1,hu:0,st:0,lp:0,yr:0,ws:0,look:null,hd:null,fw:null,wt:0,g:[0,1,2,3,4,5].map(()=>({on:0,k:14,v:new V3()})),gq:null,h0:new V3().copy(E.h),sp0:0});
  const grip=MZLF.grip=(E,i,x,y,z,k=14)=>{if(!leg(E,i))return;const g=E.lf.g[i];g.on=1;g.k=k;g.v.set(x,y,z);};
  const once=(E,k,f)=>{const A=E.za;if(!A||(A.did||0)&(1<<k))return;A.did=(A.did||0)|(1<<k);f();},hiss=(E,f)=>{if(E.near<16)try{busIn('foe',()=>f(Math.pow(1-E.near/16,2)));}catch(e){}};
  /* ================= the moves ================= */
@@ -74,13 +74,15 @@ function mzBend(E,on){const L=E.lf;if(!L)return;const M=E.mdl;if(!M.sp){M.sp=[];
   if(L.st>0){L.st-=dt;ly-=.16*Math.max(0,S(Math.min(1,L.st/.6)*PI));}
   const e=1-Math.exp(-dt*(hunt?11:7)),to=(k,v)=>{L[k]+=(v-L[k])*e;};
   /* thrown back by a blow */const st=Math.min(dt,.03);for(const[k,v]of[['hx','vx'],['hz','vz']]){L[v]+=(-L[k]*190-L[v]*17)*st;L[k]=cl(L[k]+L[v]*st,-.45,.45);}
-  to('x',(L.X*w+ws*q));to('z',L.Z*w);to('y',L.Y*w+.012*br*q*(hunt?1.6:1));L.y+=ly*Math.min(1,dt*16);to('yw',L.YW*w);
+  /* a wall in front of its nose: it draws its neck in and keeps its claws this side of it */if((L.wq=(L.wq||0)-dt)<=0){L.wq=E.near<18?.10:.3;L.bk=0;L.bx=0;if(!E.wl&&!air&&MZ.on){_a.crossVectors(E.p,E.h);const a=(L.bs+L.gy)*.55,y=.9*sc;_b.copy(E.h).multiplyScalar(C(a)*1.42*sc/R).addScaledVector(_a,S(a)*1.42*sc/R).add(E.p).normalize();L.bk=cl(mazePen(_b,.10,y),0,.62);for(const s of[1,-1]){_b.copy(E.p).addScaledVector(_a,s*.80*sc/R).addScaledVector(E.h,.9*sc/R).normalize();L.bx-=s*cl(mazePen(_b,.04,.1),0,.4);}}}
+  const claw=A&&(A.id==='scratch'||A.id==='tap');to('bk0',claw?0:L.bk);to('bx0',claw?0:L.bx);
+  to('x',(L.X*w+ws*q)+L.bx0*.5);to('z',L.Z*w*(L.bk0>.05&&L.Z>0?.3:1)-L.bk0*.75);to('y',L.Y*w+.012*br*q*(hunt?1.6:1));L.y+=ly*Math.min(1,dt*16);to('yw',L.YW*w);
   if(air){L.x*=1-e;L.z*=1-e;L.y*=1-e;}
   to('bs',L.BS*w+cl(L.yr*.16,-.4,.4)-ws*1.4);to('bp',L.BP*w+(hunt&&sp>1?-.05:0)+.02*br);to('bt',L.BT*w);const x0=L.x,z0=L.z;L.x+=L.hx;L.z+=L.hz;L.rx=x0;L.rz=z0;
   if(!E.tail){const k=1-Math.exp(-dt*5);E.tu=(E.tu||0)+(L.TU*w-(E.tu||0))*k;E.ts=(E.ts||0)+(L.TS*w+.10*S(L.t*.37+L.s)-(E.ts||0))*k;E.tw=(E.tw??1)+((w>.3?L.TW:hunt?1.5:1)-(E.tw??1))*k;}
   /* the feet: held, let go, or one of them moved a little */
-  M.feet.forEach((F,i)=>{const g=L.g[i],on=g.on&&w>.35&&!air&&F.w;if(on){if(!F.tg)F.tg=new V3();M.root.localToWorld(F.tg.copy(g.v));F.g=1;F.gk=g.k*Math.min(1,w*1.2);}else if(F.g){F.g=0;F.t=0;F.from.copy(F.w);F.h=.05;F.d=.20;}g.on=0;if(F.o&&(sp>.8||air))F.o.multiplyScalar(Math.exp(-dt*5));});
-  if(still&&!lie&&M.feet[0].w&&(L.fd-=dt)<=0){L.fd=hunt?rnd(.35,1.1):rnd(.8,2.6);const i=Math.floor(Math.random()*6),F=M.feet[i];if(leg(E,i)&&F.t>=1&&!F.g){(F.o||(F.o=new V3())).set(rnd(-.10,.10),0,rnd(-.15,.13));if(i===5)F.o.x*=2;F.t=0;F.from.copy(F.w);F.h=rnd(.06,.15);F.d=rnd(.20,.32);b.vy-=.18;L.X+=0;}}
+  M.feet.forEach((F,i)=>{const g=L.g[i],on=g.on&&w>.35&&!air&&F.w;if(on){if(!F.tg)F.tg=new V3();M.root.localToWorld(F.tg.copy(g.v));F.g=1;F.gk=g.k*Math.min(1,w*1.2);}else if(F.g){F.g=0;F.t=0;F.from.copy(F.w);F.h=.05;F.d=.20;}g.on=0;if(F.o&&(sp>.8||air))F.o.multiplyScalar(Math.exp(-dt*5));if(i<4&&!lie&&(L.bk0>.04||Math.abs(L.bx0)>.03)){const o=F.o||(F.o=new V3()),z=i<2?-L.bk0*1.1:0,x=L.bx0*(Math.sign(F.rest.x)===-Math.sign(L.bx0)?1:.3);if(o.z>z&&z)o.z=z;if(Math.abs(o.x)<Math.abs(x))o.x=x;if(F.w&&F.t>=1&&!F.g&&still){_v.copy(F.rest).add(o);M.root.localToWorld(_v);if(_v.distanceTo(F.w)>.14&&L.fd>.12)L.fi=i,L.fd=.12;}}});
+  if(still&&!lie&&M.feet[0].w&&(L.fd-=dt)<=0){L.fd=hunt?rnd(.35,1.1):rnd(.8,2.6);const f0=L.fi,i=f0!=null?f0:Math.floor(Math.random()*6),F=M.feet[i];L.fi=null;if(leg(E,i)&&F.t>=1&&!F.g){if(f0==null)(F.o||(F.o=new V3())).set(rnd(-.10,.10),0,rnd(-.15,.13));if(i===5)F.o.x*=2;F.t=0;F.from.copy(F.w);F.h=rnd(.06,.15);F.d=rnd(.20,.32);b.vy-=.18;L.X+=0;}}
   L.X=L.Y=L.Z=L.YW=L.BS=L.BP=L.BT=L.TU=L.TS=0;L.TW=1;L.gwn=L.gw;L.gw=1;L.hu=Math.max(0,L.hu-dt*2.6);};
  /* where it looks, after everything else */
  const after=(E,dt,L)=>{if(!mzHas(E,'head')||E.dead)return;const M=E.mdl,H=M.ch.head[0],J=M.ch.head[1],A=E.za,w=A?A.w:0,hunt=E.mode==='chase'||E.mode==='attack'||E.mode==='jump'||E.mode==='sting';let gw=1-w+w*L.gwn,y=0,p=0;L.gwn=1;if(E.mode==='attack'||E.mode==='jump')gw*=.35;
@@ -126,6 +128,7 @@ function mzBend(E,on){const L=E.lf;if(!L)return;const M=E.mdl;if(!M.sp){M.sp=[];
     if(me&&E.near<14&&!E.wl&&!E.pat&&!playerIgnored()&&T>(L.bt2||0)&&mzLine(E.p,fp.p)){L.bt2=T+(E.near<8?rnd(3.5,5.5):rnd(5,9));const a=start(E,down?'gloat':Math.random()<.2?'rear':'barred');E.mode='idle';E.idleT=a.d;(L.look||(L.look=new V3())).copy(fp.p).multiplyScalar(R+1.3);L.lt=a.d;_a.copy(fp.p).sub(E.p);_a.addScaledVector(E.p,-_a.dot(E.p)).normalize();a.f=_a.clone();continue;}
     if(E.mode==='idle')idle(E);
     else if(E.wl){if(okW(E)&&E.wl.T>.8&&!E.pat&&Math.random()<dt*.22)start(E,'hang',{ok:okW});}
+    else if((E.sp||0)<.4&&E.dash<0&&!E.pat&&!E.role&&Math.random()<dt*.30){E.mode='idle';E.idleT=.5;idle(E);}
     else if((E.sp||0)<.4&&E.dash<0&&!E.pat&&Math.abs(ahead(E))>.7&&Math.random()<dt*2.2){const a=start(E,'peek',{y:ahead(E)});E.mode='idle';E.idleT=a.d;}
    }else if(E.mode==='chase'){
     if(calm({mode:was})&&!(E.zr&&E.zr.t<.5)&&T>(L.br||0)){L.br=T+6;start(E,'bristle',{w:.3,ok:O=>O.mode==='chase'});continue;}
