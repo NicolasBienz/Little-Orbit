@@ -13,6 +13,7 @@ The scripts expect to lie in one folder outside the repo: `mkdir -p /tmp/mplay &
 - `career.sh` keeps a save at every rank (`saves/rN.json`).
 - `load.sh N` lands you with the save the career bot left at rank N. `box.js` the old strongboxes: `BXK(level)` a key, `BXF()` in front of the box.
 - `hour.js` `HOUR(minutes, level)`: what comes up by itself while somebody digs (rushes, stuck miners, keys), with the minutes.
+- `hold.js` the drill with a button held · `hook.js` `HOOKS(level,n)` the grappling hook (have it in the hand).
 - `use.js` every spot answers · `cre.js` Creative (load `games.js` first) · `old.js` old saves · `perf.js` speed.
 
 - The career bot used to stand still at a vein and lose 9 s at every lump round the corner; since 25 December it steps to the lump, so older times (rank 10 after 387 minutes) were too long. In the page it's called `MLIFE` (the city has a `LIFE`).
