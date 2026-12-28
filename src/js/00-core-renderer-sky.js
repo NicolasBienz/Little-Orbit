@@ -150,7 +150,7 @@ const farBlur=new ShaderPass({uniforms:{tDiffuse:{value:null},tDepth:{value:null
   if(!(uOn<.5||z<uStart||z>2500.)){float r=clamp((z-uStart)/uSpan,0.,1.)*uMax;vec4 acc=c;float w=1.;
    for(int i=0;i<12;i++){float a=float(i)*2.39996,rr=sqrt(float(i)+.5)/3.5*r;vec2 o=vec2(cos(a),sin(a))*rr/uRes;float zz=dist(vUv+o);if(zz<uStart)continue;acc.rgb+=pxOk(texture2D(tDiffuse,vUv+o).rgb);w+=1.;}c=acc/w;}
   /* occlusion darkens corners and contacts; bright glowing things (neon, lamps) are left as they are */
-  if(uAOOn>.5&&z<260.){float a=aoAt(uv,z);c.rgb*=mix(1.,a,(1.-smoothstep(1.,3.,lum(c.rgb)))*uAOStr);}
+  /* under water only as far as the haze lets you see it */if(uAOOn>.5&&z<260.&&z*uUw.w<1.5){float a=aoAt(uv,z);c.rgb*=mix(1.,a,(1.-smoothstep(1.,3.,lum(c.rgb)))*uAOStr*smoothstep(1.5,.8,z*uUw.w));}
   /* air: far ground fades a little towards the sky's colour (not the sky itself, not other planets) */
   if(uUw.w>0.){/* under water everything fades into the blue with distance, lighter overhead and darker below; rays of light fan out from where the sun is */vec3 e=vec3((uv*2.-1.)*uInvP,-1.),v=normalize(e);float h=dot(v,uUw.xyz),zz=min(z,900.)*length(e);vec3 fc=h>0.?mix(uUwC,uUwT,h*h*(1.6-.6*h)):mix(uUwC,uUwB,min(1.,-h*1.5));
    float s=dot(v,uUwL.xyz);if(uUwL.w>.002){vec3 a=normalize(cross(uUwL.xyz,vec3(.3,.9,.2))),b=cross(uUwL.xyz,a),q=v-uUwL.xyz*s;float an=atan(dot(q,a),dot(q,b)),r=length(q);float ry=wn(an*7.+uUwS*.11)*wn(an*15.-uUwS*.17+3.)*1.6+.5*wn(an*31.+uUwS*.2);ry*=smoothstep(.0,.35,r);float g=smoothstep(-.35,1.,s);fc+=uUwT*uUwL.w*g*g*(.30*ry*ry*1.7+.9*pow(max(s,0.),18.));}
