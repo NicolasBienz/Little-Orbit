@@ -87,7 +87,7 @@ float lotPress(vec3 n,float r){for(int i=0;i<24;i++){if(i>=uLotN)break;vec3 c=uL
 const planetMat=new THREE.ShaderMaterial({uniforms:WU,
  vertexShader:`${WG}varying vec3 vP,vW;void main(){vec3 n=normalize(position);vP=position;float rr=lotPress(n,uR*(1.-wDepth(waterD(n),n)/uR))+hillH(n);vW=n*rr;gl_Position=projectionMatrix*modelViewMatrix*vec4(n*rr,1.);}`,
  fragmentShader:`#include <packing>
-${WG}uniform sampler2D uGrass,uSand;uniform vec3 uGMean,uSMean;varying vec3 vP,vW;
+${WG}uniform float uWn;uniform sampler2D uGrass,uSand;uniform vec3 uGMean,uSMean;varying vec3 vP,vW;
 #ifdef MINE_CAVE
 varying vec3 vNo;varying float vDk;
 #endif
@@ -112,6 +112,7 @@ varying vec3 vNo;varying float vDk;
  float hh3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
  float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh3(i),hh3(i+vec3(1,0,0)),f.x),mix(hh3(i+vec3(0,1,0)),hh3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh3(i+vec3(0,0,1)),hh3(i+vec3(1,0,1)),f.x),mix(hh3(i+vec3(0,1,1)),hh3(i+vec3(1,1,1)),f.x),f.y),f.z);}
  float fbm3(vec3 p){return vn3(p)*.55+vn3(p*2.03)*.28+vn3(p*4.1)*.17;}
+ float bN(vec3 p,float s,float w){return uWn<.5?0.:(textureLod(uN3,p*s*.125,max(0.,log2(max(w*s*8.,1e-4)))).r-.5)*1.7;}/* soft noise round 0, one look */
  float LOD0;vec4 P3(vec3 q,float s,float o){float l=LOD0+log2(s);vec3 p=(q*s+o)*8.;if(l<.5){/* close by: rounded between the texels, not in straight facets */vec3 i=floor(p-.5),f=p-.5-i;p=i+.5+mix(f*f*(3.-2.*f),f,max(0.,l*2.));}return textureLod(uN3,p*.015625,max(0.,l));}/* s cells a metre; the right mip level is worked out here (branches have no derivatives) */
  /* the green worlds' ground colour (unlit), shared with the standing grass (12q9): two greens in slow waves, brighter meadows, dry yellowish and dark
     mossy patches; close up, painted blades from the texture, clover and bare specks. fw: metres a pixel covers */
@@ -124,13 +125,13 @@ varying vec3 vNo;varying float vDk;
   return g;}
  /* Atlantis: the sea floor (unlit). q: the place, tn: which way it faces, D: how deep it lies, pv: how paved. Rippled sand going to silt in the deep, pebbles, weedy crags, and the city's paving, cracked and drifted over */
  vec3 seaFloor(vec3 q,vec3 n,vec3 tn,float D,float pv){float fm=length(fwidth(q)),nr=1.-smoothstep(.02,.13,fm),nm=1.-smoothstep(.10,.60,fm),sl=1.-dot(tn,n);LOD0=log2(max(fm,1e-5)*8.);
-  float big=P3(q,.07,0.).r,md=P3(q,.33,9.).r,pt=P3(q,.17,4.).r,f1=P3(q,.95,2.).r,dk=smoothstep(12.,64.,D);vec3 wq=q+(vec3(f1,P3(q,.95,7.).r,P3(q,.95,13.).r)-.5)*.62;
+  float big=P3(q,.07,0.).r,md=P3(q,.33,9.).r,pt=P3(q,.17,4.).r,f1=P3(q,.95,2.).r,dk=smoothstep(12.,64.,D);float f2=P3(q,.95,7.).r;vec3 wq=q+(vec3(f1,f2,.5+(f1-f2)*.7)-.5)*.62;
   vec3 sd=mix(mix(vec3(.80,.70,.50),vec3(.66,.55,.39),smoothstep(.36,.64,big)),vec3(.42,.44,.40),dk*.8);sd=mix(sd,sd*vec3(.62,.70,.58),smoothstep(.55,.74,pt)*.8);sd*=.84+.30*md;float rk=smoothstep(.10,.24,sl+.12*(md-.5)+.05*(f1-.5));
   if(nm>0.&&rk<1.){/* ripples, laid by the current */float ph=dot(q,vec3(.42,.30,.86))*9.+P3(q,.45,0.).r*11.,rm=smoothstep(.34,.56,P3(q,.11,2.).r)*(1.-rk)*nm,sw=fract(ph/6.2832),lee=smoothstep(0.,.62,sw)*(1.-smoothstep(.74,.98,sw));sd*=1.+rm*(lee-.55)*.38;sd*=1.+(P3(q,23.,0.).r-.5)*.30*nr;{float gk=1.-smoothstep(.003,.014,fm);if(gk>0.)sd*=1.+((P3(q,61.,5.).r-.5)*.34+(P3(q,140.,2.).a-.5)*.20)*gk;/* grains, right before your eyes */}
    for(int k=0;k<2;k++){float s=k==0?1.35:3.6,fd=k==0?nm:nr;vec3 w=wq*.3+q*.7;vec4 c=P3(w,s,float(k)*3.7);float e=c.a-.5+.34*smoothstep(.62,.40,P3(q,.23,17.+float(k)*5.).r);if(e<.16){sd*=1.-.40*smoothstep(.15,0.,e)*fd;vec3 L2=normalize(normalize(uLight)*.8+n*.7);float up=clamp(.5+(P3(w+L2*.11/s,s,float(k)*3.7).a-c.a)*4.6,0.,1.2);
      float h=fract(c.b*7.);vec3 st=h<.55?mix(vec3(.40,.39,.38),vec3(.70,.64,.55),h*1.8):h<.8?vec3(.50,.36,.33):vec3(.86,.80,.74);sd=mix(sd,st*(.50+.68*up),smoothstep(0.,-.03,e)*fd);}}}
   /* right before your eyes stone, weed and slabs have a grain in three sizes and small bumps lit from the sun's side (they were smooth smears there, like a picture of too few pixels) */
-  float gd=1.-smoothstep(.008,.045,fm),gz=0.;vec3 gn=vec3(0.);if(gd>0.&&(rk>0.||pv>.02)){gn=(vec3(P3(q,5.,1.).r,P3(q,15.,7.).r,P3(q,44.,3.).r)-.5)*gd;gz=((P3(q,5.,1.).r-P3(q+normalize(uLight)*.028,5.,1.).r)*1.5+(P3(q,15.,7.).r-P3(q+normalize(uLight)*.010,15.,7.).r)*1.2)*gd;}
+  float gd=1.-smoothstep(.006,.026,fm),gz=0.;vec3 gn=vec3(0.);if(gd>0.&&(rk>0.||pv>.02)){float a=P3(q,11.,7.).r,b=P3(q+normalize(uLight)*.014,11.,7.).r;gn=vec3(a-.5,a-.5,P3(q,37.,3.).r-.5)*gd;gz=(a-b)*2.4*gd;}
   /* crags: dark blocky rock with a crust of weed on whatever faces up */
   if(rk>0.){float lay=length(q)*.62+P3(q,.13,1.).r*3.2,lf=fract(lay);vec3 rc=mix(vec3(.20,.22,.25),vec3(.36,.33,.30),smoothstep(.35,.65,big));rc*=.72+.5*f1;vec4 c1=P3(wq,.62,0.),c2=P3(wq,1.9,3.);rc*=.84+.32*c1.b;rc=mix(rc,vec3(.05,.07,.09),smoothstep(.06+fm*.5,.015,c1.g+gn.y*.05)*.75*nm);rc*=1.-.45*smoothstep(.07,.02,c2.g+gn.y*.11+gn.z*.05)*nr;rc*=.86+.22*smoothstep(.0,.3,lf);
    rc*=1.+gn.x*.55+gn.y*.60+gn.z*.55+gz;float we=smoothstep(.50,.66,P3(q,.42,6.).r+.25*(1.-sl)-.08+gn.x*.16+gn.y*.18)*(1.-.8*dk);rc=mix(rc,mix(vec3(.16,.27,.12),vec3(.33,.24,.10),P3(q,.30,12.).r)*(.6+.8*f1)*(1.+gn.x*.8+gn.y*1.3+gn.z*1.1+gz*1.3),we);float cr=smoothstep(.70,.76,P3(q,1.3,8.).r+gn.y*.10+gn.z*.05)*(1.-dk);rc=mix(rc,(c2.b<.4?vec3(.78,.36,.42):c2.b<.7?vec3(.80,.55,.22):vec3(.52,.38,.68))*(1.+gn.y*.9+gn.z*.7+gz),cr*.8*nm);sd=mix(sd,rc,rk);}
@@ -224,7 +225,7 @@ ${PATH_GLSL} void main(){vec3 n=normalize(vP);float dk=0.;
    caus=min(1.6,2.6*min(texture2D(uCau[0],cq+uTime*vec2(.017,.023)).r,texture2D(uCau[0],cq*.81+vec2(.37,.61)-uTime*vec2(.021,.013)).r))*(.25+.75*d);}
   /* lake bed: sand at the shore turning to dark silt in the deep middle, with light ripples in the shallows */
   vec3 sand=mix(vec3(.62,.55,.36)*(.55+.8*d),gr*vec3(.9,.86,.82),uDesert),bed=mix(vec3(.2,.17,.12),vec3(.55,.5,.34),fade)*(.50+.76*d)+vec3(.42,.42,.34)*caus*fade;bed*=mix(vec3(.2,.5,.62),vec3(.95,1.,1.),fade*fade);
-  gr=mix(gr,sand,smoothstep(.32,.08,wd));gr=mix(gr,sand*mix(1.,.7,smoothstep(.1,WL,gd)),smoothstep(.02,-.02,wd));if(uSeaL.x>.5&&gd>WL){/* seen from in the water (13zz5): grains, ripples, moving light */float g1=1.-smoothstep(.004,.03,fw);bed*=1.+.13*fine*sin(dot(vP,vec3(9.,6.,17.))+vn3(vP*1.7)*7.)+.34*fine*(vn3(vW*7.)-.5)+g1*(.36*(vn3(vW*46.)-.5)+.30*(vn3(vW*131.)-.5));/* pebbles and shells */if(g1>0.){vec3 pq=vW*5.5,pi=floor(pq),pf=fract(pq)-.5;float ph=wH(pi+7.);if(ph>.66){vec3 po=vec3(wH(pi+1.),wH(pi+2.),wH(pi+3.))-.5;vec3 pd=(pf-po*.45)*vec3(1.+.9*po.y,1.+.6*po.x,1.-.6*po.z);float pr=.07+.20*fract(ph*17.),pl=length(pd)*(1.+.10*sin(pd.x*31.+ph*40.)*sin(pd.z*27.)),pw=clamp(fw*8.,.006,.06);float pm=smoothstep(pr+pw,pr-pw,pl)*g1;vec3 pc=mix(vec3(.20,.19,.17),vec3(.66,.60,.48),fract(ph*31.));/* rounded, lit from above, its foot in the sand */float ps=clamp(.55+.55*dot(pd/pr,normalize(uLight)),0.,1.);bed=mix(bed*(1.-.45*g1*smoothstep(pr*1.7,pr,pl)),pc*(.30+.75*d)*(.45+.75*ps)*(.88+.24*vn3(vW*60.)),pm);}}bed*=seaSun(vW,normalize(uLight))*1.15;}gr=mix(gr,bed,smoothstep(0.,.06,gd-WL));
+  gr=mix(gr,sand,smoothstep(.32,.08,wd));gr=mix(gr,sand*mix(1.,.7,smoothstep(.1,WL,gd)),smoothstep(.02,-.02,wd));if(uSeaL.x>.5&&gd>WL){/* seen from in the water (13zz5): grains, ripples, moving light */float g1=1.-smoothstep(.004,.03,fw);bed*=1.+.13*fine*sin(dot(vP,vec3(9.,6.,17.))+bN(vP,1.7,fw)*7.)+.34*fine*bN(vW,7.,fw)+(g1>0.?g1*(.40*bN(vW,34.,fw)+.30*bN(vW,97.,fw)):0.);/* pebbles and shells */if(g1>0.){vec3 pq=vW*5.5,pi=floor(pq),pf=fract(pq)-.5;float ph=wH(pi+7.);if(ph>.66){vec3 po=vec3(wH(pi+1.),wH(pi+2.),wH(pi+3.))-.5;vec3 pd=(pf-po*.45)*vec3(1.+.9*po.y,1.+.6*po.x,1.-.6*po.z);float pr=.07+.20*fract(ph*17.),pl=length(pd)*(1.+.10*sin(pd.x*31.+ph*40.)*sin(pd.z*27.)),pw=clamp(fw*8.,.006,.06);float pm=smoothstep(pr+pw,pr-pw,pl)*g1;vec3 pc=mix(vec3(.20,.19,.17),vec3(.66,.60,.48),fract(ph*31.));/* rounded, lit from above, its foot in the sand */float ps=clamp(.55+.55*dot(pd/pr,normalize(uLight)),0.,1.);bed=mix(bed*(1.-.45*g1*smoothstep(pr*1.7,pr,pl)),pc*(.30+.75*d)*(.45+.75*ps)*(1.+.24*bN(vW,60.,fw)),pm);}}bed*=seaSun(vW,normalize(uLight))*1.15;}gr=mix(gr,bed,smoothstep(0.,.06,gd-WL));
   vec3 kerb=vec3(.12,.13,.16)*(.6+d);cy=mix(cy,kerb*mix(.4,1.,fade),smoothstep(.4,.25,wd));
   /* painted paths (02z): over the ground, under everything that stands on it */
   vec4 pth=vec4(0.);vec3 pno=tn;float pgd=0.,plk=lk;if(uPOn>.5){pth=pathAt(vP,vW,n,tn,dFdx(vP),dFdy(vP),fw,pno,pgd);plk=.45+.9*max(dot(pno,normalize(uLight)),0.)*psh;gr*=1.-pgd;cy*=1.-pgd;}
@@ -250,7 +251,8 @@ const WRIP_GLSL=`uniform float uWn;uniform highp sampler3D uN3;
  /* ripples from the ready-made noise (uN3, 13g; made a bit at a time by 13zz5b, uWn = 1 once it's there): its mips calm them far off, where noise counted in the shader broke into blocks */
  vec3 wRip(vec3 p,float fw){if(uWn<.5)return vec3(0.);float t=uTime,w=fw*8.;vec3 o=vec3(0.);
   /* only r: b and a jump from cell to cell and drew square patches on the water */
-  for(int i=0;i<2;i++){float s=i==0?.62:2.1,l=max(0.,log2(max(w*s,1e-4)));vec3 x=(i==0?p+t*vec3(.33,-.21,-.19):p.zxy+t*vec3(-.24,.17,.29))*s*.125;o+=vec3(textureLod(uN3,x,l).r,textureLod(uN3,x.yzx+vec3(.37,.11,.71),l).r,textureLod(uN3,x.zxy+vec3(.13,.59,.29),l).r)*(i==0?.62:.38);}
+  float l=max(0.,log2(max(w*.62,1e-4)));vec3 x=(p+t*vec3(.33,-.21,-.19))*.0775;o=vec3(textureLod(uN3,x,l).r,textureLod(uN3,x.yzx+vec3(.37,.11,.71),l).r,textureLod(uN3,x.zxy+vec3(.13,.59,.29),l).r)*.62;
+  o+=.19+(textureLod(uN3,(p.zxy+t*vec3(-.24,.17,.29))*.2625,max(0.,log2(max(w*2.1,1e-4)))).r-.5)*vec3(.46,-.36,.30);/* the fine ones lean one way only: a fourth look, not a sixth */
   return(o-.5)*1.5;}
 `;
 const waterMat=new THREE.ShaderMaterial({uniforms:Object.assign(WU,SUB_CUT,WL_CUT),transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,/* keeps the ground's alpha mark */
