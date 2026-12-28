@@ -157,7 +157,7 @@ bossEyes=function(dt){const B=BOSS;if(!B.eyes.length||!B.eyes[0].F)return;if(B.m
     U.uSw.value=V.sw*(1+.05*Math.sin(t*3+e.i)+tw*.4);U.uShut.value=e.shut?Math.min(1,V.sw*1.5):0;e.ball.visible=!(e.shut&&e.cl>.99);}
   beDropsTick(dt);};
 /* ---- the blow: a wet splat; the others go wide ---- */
-{const h0=bossHitEye;bossHitEye=function(e,w){const was=e.shut;h0(e,w);if(was||!e.V)return;beSplat(e);for(const o of BOSS.eyes)if(o!==e&&!o.shut){const d=o.c.distanceTo(e.c)*BOSS_S;o.V.wide=1.5-Math.min(.8,d*.12);o.V.fear=1.3;o.blink=0;o.bT=1+Math.random()*3;}};}
+{const h0=bossHitEye;bossHitEye=function(e,w){const was=e.shut;h0(e,w);if(was||!e.V)return;if(!e.shut){/* hit, not shut yet: it flinches and squints */e.V.fear=1.3;e.bT=.5;return;}beSplat(e);for(const o of BOSS.eyes)if(o!==e&&!o.shut){const d=o.c.distanceTo(e.c)*BOSS_S;o.V.wide=1.5-Math.min(.8,d*.12);o.V.fear=1.3;o.blink=0;o.bT=1+Math.random()*3;}};}
 var BED={im:null,L:[]};const BE_DN=48;
 function beDropsMake(){const m=new THREE.MeshStandardMaterial({color:0xe9f3c6,roughness:.08,transparent:true,opacity:.86});m.defines={...m.defines,NOSNOW:1};const im=new THREE.InstancedMesh(new THREE.SphereGeometry(1,12,9),m,BE_DN);im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.setColorAt(0,new THREE.Color(1,1,1));im.count=0;im.frustumCulled=false;im.userData.noShadow=1;im.raycast=()=>{};BED.im=im;}
 /* p, v in his frame (BOSS.g); y down at 14 m/s² */
