@@ -7,7 +7,7 @@ def post(k,b):
 rd=lambda f:open(os.path.join(H,f)).read()
 K=lambda n,k:[(n,f'()=>FIRST.key("{k}")'),(n+' shut',f'()=>FIRST.key("{k}")')]
 E={'ui':['H',*K('inventory','KeyI'),*K('crafting','KeyE'),*K('diary','KeyJ'),*K('skill tree','KeyK'),*K('big map','KeyM'),*K('friends','KeyF'),*K('build mode','KeyB'),('class screen','()=>{CLAS.go=null;return CLAS.ask("sparta")}'),*K('menu','Escape')],
- 'gun':['W',('all weapons','()=>WGUNS()'),('a rifle in his hands','()=>WPIC?.name&&(WZG.sel="grifle",0)'),('a squad','()=>{WSQ(["rifle","sniper","heavy","medic"],12);}'),('shoot','()=>WFIRE("grifle",.6)'),('grenade','()=>{try{WZ.boom?.(WP(fp.p,0,8,.5));}catch(e){return e.message}}'),('beasts','()=>{for(const k of Object.keys(SPX||{}).slice(0,1));}')],
+ 'gun':['W',('all weapons','()=>WGUNS()'),('a rifle in his hands','()=>WPIC?.name&&(WZG.sel="grifle",0)'),('a squad','()=>{WSQ(["hop","bow","vet","cap"],12);}'),('shoot','()=>WFIRE("grifle",.6)'),('grenade','()=>{try{WZ.boom?.(WP(fp.p,0,8,.5));}catch(e){return e.message}}'),('beasts','()=>{for(const k of Object.keys(SPX||{}).slice(0,1));}')],
  'maze':['M',('monsters hunt','()=>BUSY.foes()'),('one is hit','()=>{const E=MZ.mons.find(e=>e.mode==="chase");return E?purpleVoice("hurt",E):0;}'),('attack','()=>{for(const E of MZ.mons)if(E.mode==="chase"){E.p.copy(WP(fp.p,1,2).normalize());E.mode="attack";break;}}')],
  'biz':['H',('hotel','()=>{BHOUSE("hotel",{n:4,nice:1});BSTAFF("hotel",{reception:1,maid:1});}'),('first guests','()=>{BRUN(40);}'),('later','()=>{BRUN(100);}')],
  'water':['L',('into the lake','()=>{fp.swim=true;}')]}
