@@ -1,0 +1,19 @@
+/* ---------- a splitter (merger, counter ...) into a belt that isn't straight there ----------
+   facSnap (12zt1c) cuts a belt where it runs along the squares for a whole one. In a bend or at an angle, which is how belts are laid from the start, there was no such place. Here the belt is laid anew in two pieces: up to the way in of the splitter and from its way out, with the points
+   it had, turned to the squares only near the splitter. Only level belts. → {c, r, eh, cut: {k, s, re: [the new pieces], pay}}, which facPlaced hands to beltSpliced: the goods on it stay on it, a piece longer than before costs the difference. Test: tools/belts/t32-splice.js ---------- */
+const SPLC={key:'',v:null};
+function beltSplice(F,lot,k){let N=null,s=0,b=.62,P0=null;for(const M of FAC.nodes.values()){if(M.lot!==lot||M.l>lvl||!M.belt||M.kind!=='line'||!M.lanes[0]||!M.rec.path||M.k===moving?.key)continue;const l=M.lanes[0];if(!M.Q)M.Q=l.p.map(p=>facLot(M.rec,p[0],p[1],p[2],M.c,M.b));for(let i=0;i<M.Q.length;i++){const p=M.Q[i],q=rayLot(F,p[2]);if(!q)continue;const e=Math.hypot(q[0]-p[0]/BSQ,q[1]-p[1]/BSQ);if(e<b){b=e;N=M;s=l.c[i];P0=p;}}}
+ if(!N||state.items[N.k]!==N.rec)return null;const l=N.lanes[0],x=P0[0]/BSQ,y=P0[1]/BSQ,cx=Math.floor(x)+.5,cy=Math.floor(y)+.5,key=N.k+'|'+cx+'|'+cy+'|'+k+'|'+ITMV;if(SPLC.key===key)return SPLC.v&&{...SPLC.v};SPLC.key=key;SPLC.v=null;
+ /* level all along */let y0=1e9,y1=-1e9;for(const p of l.p){y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);}if(y1-y0>.02)return null;
+ const rec=N.rec,D=beltDef(rec),at=q=>{const a=laneAt(l,q,{}),p=facLot(rec,a.x,a.y,a.z,N.c,N.b),v=facDir(rec,a.tx,a.tz);return{x:p[0]/BSQ,y:p[1]/BSQ,v};},H=P0[2]-FAC_Y-lotY(rec)-beltBase(rec),A=at(0),B=at(l.L),t=at(s).v,g=v=>Math.round(v*1e6)/1e6;
+ /* the points in between, with how far along the belt they are */const mid=[];for(let i=1;i+1<D.P.length;i++){const p=D.P[i],q=facLot(rec,p[0]*BSQ,0,p[1]*BSQ,N.c,N.b);let bs=1e9,bi=0;for(let j=0;j<N.Q.length;j++){const e=Math.hypot(N.Q[j][0]-q[0],N.Q[j][1]-q[1]);if(e<bs){bs=e;bi=j;}}const h=l.c[bi];if(h>.2&&h<l.L-.2)mid.push({s:h,p:[q[0]/BSQ,q[1]/BSQ,H]});}
+ const lay=(P,a,b)=>{if(P.length===2&&Math.hypot(P[0][0]-P[1][0],P[0][1]-P[1][1])<.3)P.pop();const n=bhnRec({...rec,bid:btNew()},{m:'a',w:D.w||BELT_W[1],P,a,b});for(const q of['fl','lk'])if(rec[q]!=null)n[q]=rec[q];return n;};
+ const Q=[0,1,2,3].map(r=>({r,d:FAC_D[r][0]*t[0]+FAC_D[r][1]*t[1]})).filter(q=>q.d>.35).sort((a,b)=>b.d-a.d),U=beltUnits(rec);
+ for(const{r}of Q){const v=FAC_D[r],I=[cx-v[0]*.5,cy-v[1]*.5],O=[cx+v[0]*.5,cy+v[1]*.5],re=[],keep=(a,b)=>mid.filter(q=>q.s>a&&q.s<b).map(q=>q.p);let ok=true;
+   for(const w of[[A,I,keep(0,s-1.6*BSQ),0],[B,O,keep(s+1.6*BSQ,l.L),1]]){const[E,M,K,e]=w,d=Math.hypot(E.x-M[0],E.y-M[1]);if(d<.06)continue;/* it stands right at the end: no belt left there */
+     const p0=[E.x+(e?-1:1)*E.v[0]*.5,E.y+(e?-1:1)*E.v[1]*.5,H],p1=[M[0]+(e?1:-1)*v[0]*.5,M[1]+(e?1:-1)*v[1]*.5,H];let n=null;for(const L of K.length?[K,[]]:[K]){n=e?lay([p1,...L,p0],[...v],[...E.v]):lay([p0,...L,p1],[...E.v],[...v]);if(beltFits(F,n,N.k).ok)break;n=null;}if(!n){ok=false;break;}re.push(n);}
+   if(!ok||!re.length)continue;let u=0;for(const n of re)u+=beltUnits(n);/* a long way round is no good */if(u>U+4)continue;const pay=Math.max(0,u-U)*ITEM_BY[rec.type].price;if(pay>state.credits)continue;
+   SPLC.v={c:[g(cx/3),g(cy/3)],r,eh:P0[2]-FAC_Y-N.b,cut:{k:N.k,s,re,pay},...(k==='s2'&&{wy:'a'})};return{...SPLC.v};}
+ return null;}
+function beltSpliced(r,cut){const L=beltShape(r).L,C=facLift(cut.k);delete state.items[cut.k];removeObj('items',cut.k);if(cut.pay)state.credits-=cut.pay;const hw=BSQ/2,two=cut.re.length>1;
+ cut.re.forEach((n,i)=>{const first=two?!i:cut.s>L/2,k=itemKeyFor(n),l=beltShape(n).L,a=first?0:cut.s+hw,b=first?cut.s-hw:L,f=l/Math.max(.05,b-a);state.items[k]=n;addObj('items',k,n);if(C)facCarry(k,C,d=>(d-a)*f,0,l);});if(C)facBackAll(C);FAC.dirty=true;SPLC.key='';}
