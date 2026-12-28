@@ -4,7 +4,7 @@
    FAG.lack(good) → a text, or '' when everything for it stands and is joined (then the reward is shown). It walks from the machine that makes it back to the ground: no machine · the wrong recipe · a way in without a belt.
    FAG.reach() → Map machine key → Set of the goods that come to it on belts (once a second at most), also what the panel of a big machine reads (prtFrom, 13zw).
    profile.fag = {d {step: 1}, m {good: made at home}, s {good: sold at home}}. For who has the skill Machines and either the profession or a machine of this kind at home. Test: tools/belts/goals.js
-   The first metal plate: the smelter is what holds the line up (40 bars a minute, 500 to 600 needed: 16 minutes), so until the first one is made the machines whose goods end in that Combiner work twice as fast (`rush`, facRate; at most 15 minutes in all, profile.fag.r), then never again. An advanced part costs what it did.
+   The first metal plate: the smelter is what holds the line up (40 bars a minute, 500 to 600 needed: 16 minutes), so until the first one is made the machines whose goods end in that Combiner work three times as fast (`rush`, facRate; at most 15 minutes in all, profile.fag.r), then never again. An advanced part costs what it did.
    A step with a heap (fa7, fa9: 5th entry = 1) pays 15% at each quarter of the heap and the rest at the end, the same in all (profile.fag.q {step: quarters paid}). pace() says the good that is furthest behind and which machine is the slowest (at work more than nine tenths of the last minute). ---------- */
 var FAG={},prtFrom;
 {const G=()=>{const g=profile.fag||(profile.fag={});g.d=g.d||{};g.m=g.m||{};g.s=g.s||{};return g;},made=t=>G().m[t]||0,nm=t=>FAC_GOODS[t]?.n||t;
@@ -36,9 +36,10 @@ const heap=g=>{const[k,r]=MK[g],T=Object.entries(r.need);let b=0,all=0;for(const
 const ran=()=>{const U={};for(const N of ns())if(PREC[N.kind])U[N.k]=N.R.n||0;return U;},slow=(U,dt)=>{const Z=new Map(),L=ns().filter(N=>PREC[N.kind]&&N.k in U),R=FAG.reach(),full=N=>((N.R.n||0)-U[N.k])*facRec(N.kind,N.rec).time/(dt*(facRate(N)||1))>.9;
  const walk=(g,d)=>{const P=L.filter(N=>makes(N)===g);if(!P.length&&ns().some(N=>N.kind==='loader'&&makes(N)===g))return'Loader';if(!P.length||d>6)return'';if(P.every(full))return mName(P[0].kind);for(const N of P)for(const t in facRec(N.kind,N.rec).need)if(!((N.R.inv[t]||0)>=facRec(N.kind,N.rec).need[t]*2)){const w=walk(t,d+1);if(w)return w;}return'';};
  for(const r of PREC.bcomb)if(PRTS[r.id]?.tier)for(const t in r.need)if(!Z.has(t)){const w=walk(t,0);if(w)Z.set(t,w);}return Z;};
+/* something the heap needs runs into a Sell box as well */const sold=g=>{const C=chain(g),R=FAG.reach();for(const N of ns())if(N.kind==='sell'){const S=R.get(N.k);if(S)for(const t of S)if(t!==g&&C.has(t))return` · ${low(nm(t))} go to the Sell box too`;}return'';};
 /* how fast the good that is furthest behind comes in, and when the heap is there: measured over a minute */
 const PC={};const pace=g=>{const[k,r]=MK[g];let M=null,b=-1;for(const N of ns())if(N.kind===k&&makes(N)===g){let q=0;for(const t in r.need)q+=(N.R.inv[t]||0)/r.need[t];if(q>b){b=q;M=N;}}if(!M||M.R.busy>0)return'';let P=PC[g];const T=FAC.clock;if(!P||P.k!==M.k||P.T>T||P.n!==M.R.n)P=PC[g]={k:M.k,T,n:M.R.n,i:{...M.R.inv},u:ran(),v:P&&P.k===M.k?P.v:null,z:P&&P.k===M.k?P.z:null};if(T-P.T>30){const v={};for(const t in r.need)v[t]=Math.max(0,((M.R.inv[t]||0)-(P.i[t]||0))*60/(T-P.T));P.v=v;P.z=slow(P.u,T-P.T);if(T-P.T>60){P.T=T;P.i={...M.R.inv};P.u=ran();}}if(!P.v)return'';
- let w=null,m=0;for(const t in r.need){const h=r.need[t]-(M.R.inv[t]||0);if(h<=0)continue;const q=P.v[t]>.2?h/P.v[t]:1e4;if(q>m){m=q;w=t;}}return!w?'':m>=1e4?`${nm(w)}: none coming in`:`${nm(w)}: ${Math.round(P.v[w])} a minute · ${Math.max(1,Math.ceil(m))} min${P.z&&P.z.has(w)?` · slowest: ${P.z.get(w)}`:''}`;};
+ let w=null,m=0;for(const t in r.need){const h=r.need[t]-(M.R.inv[t]||0);if(h<=0)continue;const q=P.v[t]>.2?h/P.v[t]:1e4;if(q>m){m=q;w=t;}}return!w?'':m>=1e4?`${nm(w)}: none coming in`:`${nm(w)}: ${Math.round(P.v[w])} a minute · ${Math.max(1,Math.ceil(m))} min${sold(g)||(P.z&&P.z.has(w)?` · slowest: ${P.z.get(w)}`:'')}`;};
 /* into the bag: a Storage box at its way out */
 const lackBag=g=>{const w=FAG.lack(g);if(w)return w;const L=ns().filter(N=>N.kind==='store'),R=FAG.reach();return L.some(N=>R.get(N.k)&&R.get(N.k).has(g))?'':L.length?belt(who(mName(MK[g][0]),g),'Storage box'):put('fstore');};
 const adv=()=>tier(1).find(k=>!made(k)&&ns().some(N=>makes(N)===k))||tier(1).find(k=>!made(k))||'mplate',top=()=>tier(2).find(k=>ns().some(N=>makes(N)===k))||'vengine';
@@ -48,7 +49,7 @@ const STEP=FAG.STEP=[['fa1','Put down an Ore drill',()=>[digs(),1],()=>_qLot()?p
  ['fa3','Sell 20 iron bars',()=>[G().s.ibar||0,20],()=>FAG.lackSell('ibar'),300],
  ['fa4','Make 20 metal sheets',()=>[made('plate'),20],()=>FAG.lack('plate'),500],
  ['fa5','Make 20 screws',()=>[made('screws'),20],()=>FAG.lack('screws'),600],
- ['fa6','2 Ore drills',()=>[digs(),2],()=>put('bdrill'),500],
+ ['fa6','2 Ore drills',()=>[ns().filter(N=>N.kind==='dig'&&N.outB&&N.outB.length).length,2],()=>digs()<2?put('bdrill'):belt(who(mName('dig'),makes(ns().find(N=>N.kind==='dig'&&!(N.outB&&N.outB.length))||{kind:'dig',rec:{}})),mName('forge')),500],
  ['fa7','Make a metal plate',()=>heap('mplate'),()=>FAG.lack('mplate')||pace('mplate'),1000,1],
  ['fa12','A metal plate in your bag',()=>[profile.res.mplate||0,1],()=>lackBag('mplate')||pace('mplate'),300],
  ['fa8','Make 20 circuit boards',()=>[made('circuit'),20],()=>FAG.lack('circuit'),800],
@@ -63,8 +64,8 @@ for(const s of STEP){QUESTS.push({id:s[0],at:'nhome',keep:1,on:()=>on()&&now()?.
 {const e0=facEv;facEv=(w,N,t,n)=>{if(e0)e0(w,N,t,n);if(w!=='made'&&w!=='sold'||CREATIVE||mcfOn()||!PREC[N.kind]&&w==='made')return;const g=G();if(w==='made')g.m[t]=(g.m[t]||0)+n;else g.s[t]=(g.s[t]||0)+1;};}
 /* the first plate */
 let RU=null;const rush=(g,s,dt)=>{if(s[0]!=='fa7'||(g.r||0)>900){RU=null;return;}FAG.reach();const E=FAG.ends,S=new Set();for(const N of ns())if(N.kind==='bcomb'&&makes(N)==='mplate')S.add(N.k);if(!S.size){RU=null;return;}const n0=S.size;for(let n=-1;n!==S.size;){n=S.size;for(const[k,L]of E)if(!S.has(k)&&L.some(q=>S.has(q.k)))S.add(k);}if(S.size===n0){RU=null;return;}
- let w=0;for(const N of ns())if(S.has(N.k)&&N.R.busy>0){w=1;break;}if(w)g.r=(g.r||0)+dt;if(!RU&&!g.ru){g.ru=1;RSL.say({t:'First metal plate',n:'Machines twice as fast',gets:[],ic:ICON.mplate});}RU=S;};
-{const r0=facRate;facRate=N=>RU&&RU.has(N.k)&&PREC[N.kind]?r0(N)*2:r0(N);}
+ let w=0;for(const N of ns())if(S.has(N.k)&&N.R.busy>0){w=1;break;}if(w)g.r=(g.r||0)+dt;if(!RU&&!g.ru){g.ru=1;RSL.say({t:'First metal plate',n:'Machines 3× as fast',gets:[],ic:ICON.mplate});}RU=S;};
+{const r0=facRate;facRate=N=>RU&&RU.has(N.k)&&PREC[N.kind]?r0(N)*3:r0(N);}
 /* a quarter of a heap */
 const quarter=(g,s,q)=>{const Q=g.q||(g.q={}),n=Math.min(3,Math.floor(q[0]/q[1]*4+1e-6)),h=Q[s[0]]||0;if(n<=h)return;Q[s[0]]=n;const c=Math.round(s[4]*.15)*(n-h);RSL.say({t:s[1],n:n*25+' %',gets:[`₵${fmt(c)}`],ic:PW.ic('ok')});PW.give({cr:c},here());saveProfile();QST.t=0;},left=(g,s)=>s[4]-(s[5]?Math.round(s[4]*.15)*((g.q||{})[s[0]]||0):0);
 let tt=0;const tick=dt=>{if((tt-=dt)>0)return;tt=.5;if(!profile||!state||flight||!on()){RU=null;return;}const g=G();
