@@ -19,7 +19,7 @@ const surf=d=>{if(!state||!state.water||state.water.sea)return null;if(MW.on&&MW
 const off=()=>{if(!LKU.on)return;LKU.on=false;POOL_M.depthWrite=false;document.body.classList.remove('lk');SEA.v=0;SEA.l[3]=0;farBlur.uniforms.uUw.value.w=0;if(LKU.top)LKU.top.visible=false;};
 LKU.look=()=>{/* its shader is made while you walk about, not at the first dive */if(!LKU.wm&&TRD.ready&&fp&&!fp.inRocket&&!flight&&!ATL.on){LKU.wm=1;gpuAsk(top());}if(ATL.on||flight||!fp||fp.inRocket)return off();const cl=camera.position.length(),d=V.copy(camera.position).divideScalar(cl),y=cl-R,s=y<.2&&y>-9||MW.on&&MW.inT||LF.size&&y<2&&fp.swim?surf(d):null;if(!s||y>s[0]+.19)return off();
  const F=farBlur.uniforms,D=Math.max(0,s[0]-y),day=LIT.dayK,k=.06+.94*day,noir=WU.uNoir.value>.5,cof=WU.uCof.value>.5,des=WU.uDesert.value>.5,see=document.body.classList.contains('dvsee')?.55:1,a=Math.exp(-D*.10);
- if(!LKU.on){LKU.on=true;document.body.classList.add('lk');}
+ WU.uBedD.value=.36+.64*day;if(!LKU.on){LKU.on=true;document.body.classList.add('lk');}
  const c=(u,r,g,b,q=1)=>noir?u.value.setScalar((r+g+b)/3*k*q+.01):cof?u.value.setRGB((r+g)*.30*k*q,(r+g)*.15*k*q,(r+g)*.07*k*q):u.value.setRGB(r*k*q*(des?.6:1)+.002,g*k*q*(des?.7:1)+.005,b*k*q+.012);
  c(F.uUwC,.075,.36,.38,a);c(F.uUwT,.30,.72,.72,a);c(F.uUwB,.030,.16,.17,a);
  const up=D2.copy(d).transformDirection(camera.matrixWorldInverse);F.uUw.value.set(up.x,up.y,up.z,(cof?.6:s[1]?.045:.085)*see);const day2=day*a*Math.max(0,Math.min(1,d.dot(sunDir)*2.2+.25));up.copy(sunDir).transformDirection(camera.matrixWorldInverse);F.uUwL.value.set(up.x,up.y,up.z,day2*.8);
