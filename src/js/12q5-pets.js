@@ -1,12 +1,14 @@
 /* ---------- picking up your companions: the marmot (12q4) and the alien helper (08) ----------
    Walk up to one and look at him: a little sign over his head shows the keys. X picks him up (you carry him in your arms; X again puts him down in
    front of you, and he makes himself at home there), N tells him to stay exactly there (or that he can wander again), E says hello.
+   On Provisional Home the alien only has N, Talk (alienShy, 08).
    The marmot flies with you in the rocket if you're carrying him; the alien doesn't leave his planet and hops out.
    Saved: profile.marmot {w, p, h, home, stay}, state.alien {at, h, stay} ---------- */
 var PET={carry:null,near:null,tip:null,sw:0,html:''};
 const petKeys=()=>`${kbName(kbBind('carry'))} picks him up · ${kbName(kbBind('stay'))} tells him to stay`;
 const petName=k=>k==='marmot'?'the marmot':'the alien';
 function petObj(k){return k==='marmot'?(profile.marmot&&profile.marmot.w===here()&&MARMOT.g&&MARMOT.g.parent?MARMOT.g:null):alien&&alien.visible&&alienP&&!ALS?alien:null;}
+const petShy=k=>k==='alien'&&alienShy();
 const petStay=k=>k==='marmot'?!!(profile.marmot&&profile.marmot.stay):!!(state.alien&&state.alien.stay);
 /* the one you're standing by and looking at */
 function petNear(){if(!fp||fp.inRocket||flight||PET.carry||LOTCAM.on&&!fp.tp)return null;const me=fp.p.clone().multiplyScalar(R+fp.y+.6),look=new V3();camera.getWorldDirection(look);let best=null,bd=1e9;
@@ -27,9 +29,9 @@ function petHello(){const k=PET.near;if(k!=='marmot')return false;if(!MARMOT.sin
 function petAlienY(){if(COMP.A.on)return COMP.A.y;const g=Math.max(groundH(alienP),-.3),A=state.alien;if(!A||!A.at||A.h==null)return g;if(alienP.angleTo(new V3(...A.at))*R>8)return g;return Math.max(g,fpGround(alienP,A.h+.35));}
 addEventListener('keydown',e=>{if(!fp||fp.inRocket||flight||intro||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;if(e.code!=='KeyX'&&e.code!=='KeyN')return;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
   if(!$('inv').hidden||!$('menuWrap').hidden||!$('diary').hidden||!$('pins').hidden||SWK.open)return;
-  if(e.code==='KeyX'){if(PET.carry)petDrop();else if(PET.near)petPick(PET.near);}else if(PET.near)petToggleStay(PET.near);});
+  if(e.code==='KeyX'){if(PET.carry)petDrop();else if(PET.near&&!petShy(PET.near))petPick(PET.near);}else if(PET.near)petShy(PET.near)?alienTalk():petToggleStay(PET.near);});
 /* every frame, after both have moved */
-function petTick(dt){const k=PET.carry;
+function petTick(dt){const k=PET.carry;if(state.alien&&state.alien.stay&&alienShy())delete state.alien.stay;/* told to stay before the rule: nothing there could free him */
   if(k&&(!fp||(k==='marmot'&&!profile.marmot)||(k==='alien'&&!alienHere()&&!compIs('alien')))){if(fp||k==='marmot')petDrop(true);else PET.carry=null;}
   if(PET.carry==='alien'&&fp&&(fp.inRocket||flight)){const c=compIs('alien');petDrop(true);if(!c)toast('👽 The alien hops out of your arms · he stays with his planet');}
   if(PET.carry){const o=PET.carry==='marmot'?MARMOT.g:alien;if(o){const hide=!!(fp.inRocket||flight);o.visible=!hide;if(!hide){PET.sw+=dt;const up=fp.p.clone(),f=new V3();
@@ -41,7 +43,7 @@ function petTick(dt){const k=PET.carry;
   else{alien.scale.setScalar(1);if(alien.userData.shadow)alien.userData.shadow.visible=true;}
   /* the sign over his head */const n=PET.near=petNear();if(!PET.tip){PET.tip=document.createElement('div');PET.tip.id='petTip';document.body.appendChild(PET.tip);}
   const show=!!n&&$('menuWrap').hidden&&$('inv').hidden&&!SWK.open,el=PET.tip;if(!show){if(el.className)el.className='';return;}
-  const key=id=>`<kbd>${kbName(kbBind(id))}</kbd>`,h=`${key('use')} ${n==='marmot'?'Say hello':'Talk'} ${key('carry')} Pick up ${key('stay')} ${petStay(n)?compIs(n)?'Follow me':'Wander':'Stay here'}`;if(h!==PET.html){PET.html=h;el.innerHTML=h;}
+  const key=id=>`<kbd>${kbName(kbBind(id))}</kbd>`,h=petShy(n)?`${key('stay')} Talk`:`${key('use')} ${n==='marmot'?'Say hello':'Talk'} ${key('carry')} Pick up ${key('stay')} ${petStay(n)?compIs(n)?'Follow me':'Wander':'Stay here'}`;if(h!==PET.html){PET.html=h;el.innerHTML=h;}
   const v=petObj(n).position.clone().addScaledVector(fp.p,n==='marmot'?1.02:1.05).project(camera);if(v.z>1){el.className='';return;}el.className='on';el.style.left=((v.x+1)/2*innerWidth)+'px';el.style.top=((1-v.y)/2*innerHeight)+'px';}
 /* carrying him: Little's arms reach forward round him (from littleHeld) */
 function petLittle(T,dt){const c=T===TOON.av&&PET.carry?1:0;T.petK=(T.petK||0)+(c-(T.petK||0))*Math.min(1,dt*10);const e=T.petK;if(e<.01)return false;const U=T.U;laCalm(T,e,.45,.35);for(const[u,v]of[[U.uPiR,1.32],[U.uPiL,1.32],[U.uAbR,-.10],[U.uAbL,-.10]])u.value+=(v-u.value)*e;return c>0;}

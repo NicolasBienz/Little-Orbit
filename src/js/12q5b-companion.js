@@ -6,7 +6,7 @@
    COMP.M / COMP.A = each one's walk: p, y, f (which way), v (speed now), on. compStep walks either: at your side, round what's in the way (feelers), and if
    he's left far behind or stuck he pops up beside you. The marmot waits at the shore while you swim; the alien floats, so he comes along over the water. */
 var COMP_CD=300000,COMP={M:{y:0,v:0,on:0,st:0},A:{y:0,v:0,on:0,st:0,air:1},pic:{}};
-const compIs=k=>profile.comp===k&&compHave(k),compHave=k=>{try{return k==='marmot'?!!profile.marmot:k==='alien'?!!profile.alienSaved||!profile.homeBoom&&(here()==='home'||!!profile.compA):false;}catch(e){return false;}};
+const compIs=k=>profile.comp===k&&compHave(k),compHave=k=>{try{return k==='marmot'?!!profile.marmot:k==='alien'?!alienShy()&&(!!profile.alienSaved||!profile.homeBoom&&(here()==='home'||!!profile.compA)):false;}catch(e){return false;}};
 const compWaits=k=>k==='marmot'?!!(profile.marmot&&profile.marmot.stay):!!(state.alien&&state.alien.stay);
 /* told to wait on a planet that isn't his: he stands there until you call him, or leave (then he comes along) */
 const compAbroad=()=>!alienHere()&&compIs('alien')&&compWaits('alien')&&compShown();
