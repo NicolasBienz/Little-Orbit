@@ -61,6 +61,14 @@ function lotFits(F,rec,selfKey,o={}){const l=rec.l||0,f=footRect(rec),e=1e-4,st=
     if(typeof facApart==='function'&&facApart(rec,it))continue;/* a floating belt passes over belts on the floor */
     const g=footRect(it);if(g.x0<f.x1-e&&g.x1>f.x0+e&&g.y0<f.y1-e&&g.y1>f.y0+e&&!tuckOk(rec,it,selfKey))return{ok:false,why:'the '+(ITEM_BY[it.type]?.name||it.type).toLowerCase(),f};}
   return{ok:true,why:'',f};}
+/* Upstairs a thing needs something under it: every tile it really covers (more than a tenth of a tile) has a floor (or one still being built), a ceiling of the storey below, or a roof, stairs, a belt or the like within a step of that height.
+   Asked only when he puts something down by hand (05) or a copied piece (13zy-cell-copy), never of what stands already: old saves keep things in mid-air, and those can still be turned, sold and picked up. Free: what hangs, roofs, pillars on the grid's lines, chimneys, pipes, stairs, factory things (they have legs). */
+const NO_FLOOR_UP='It needs a floor under it';
+function waiNoFloor(F,rec,f){const l=rec.l||0,d=ITEM_BY[rec.type];if(!l||rec.y||!d||d.wall||d.ceil||d.over||d.pipe||d.roof||d.edge||d.chim||d.stairs||d.fac||d.sbelt||d.line)return false;
+  f=f||footRect(rec);const m=.1,Y=LY(rec.lot,l),W=Math.min(m,(f.x1-f.x0)/3),H=Math.min(m,(f.y1-f.y0)/3);
+  for(let i=Math.floor(f.x0+W);i<f.x1-W;i++)for(let j=Math.floor(f.y0+H);j<f.y1-H;j++){if(state.floors[fk(rec.lot,i,j,l)]||state.floors[fk(rec.lot,i,j,l-1)+'|c'])continue;
+    const x=(Math.max(i,f.x0)+Math.min(i+1,f.x1))/2,y=(Math.max(j,f.y0)+Math.min(j+1,f.y1))/2,p=lp(F,x,y,Y).normalize();if(!lotSurfaces(p).concat(fillSurfaces(p)).some(s=>{const h=typeof s==='number'?s:s.h,g=lp(F,x,y,Y).length()-R;return h>g-.5&&(h<g+.5||/* through a sloping roof, and up out of it: a flag, a lamp post */h<g+6&&shapeMap(rec).top*(rec.sz||1)>h-g+.25);}))return true;}
+  return false;}
 /* the key a lot thing is kept under */
 function itemKeyFor(rec){const def=ITEM_BY[rec.type]||{},k=fk(rec.lot,rec.i,rec.j,rec.l);
   if(rec.gx!=null&&!def.stairs){
