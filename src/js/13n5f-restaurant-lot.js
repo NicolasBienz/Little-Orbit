@@ -159,12 +159,12 @@ rstLot=id=>{const g=rslMake(id);let r=g.next();while(!r.done)r=g.next();return r
 RSL.near=(V,p,r,bad)=>{const[x,z]=xz(V.F,p),e=near(V.gr,x,z,r,bad);return e?pt(V.F,e[0],e[1]).normalize():null;};
 /* the nearest place to stand on the storey p is on, as a point */
 RSL.stand=(V,p,r)=>{const[x,z,l]=loc(V.gr,p),e=near(V.gr.lv[l],x,z,r);return e?flat(V.gr,e[0],e[1],l):null;};
-/* for the shops, hotels and zoos (13n5fb): the same ground, the same ways */RSL.geo={near,trip,flat,loc,xz,xzl,cell,way,pt,wallHit};
+/* for the shops, hotels and zoos (13n5fb): the same ground, the same ways */RSL.geo={near,trip,flat,loc,xz,xzl,cell,way,pt,wallHit,plateSpot};
 /* a picture of the grid, for tests (l = which storey) */
 rslMap=(V,l=0)=>{const G=V.gr.lv[l],h=G.h,O=[];const M=new Map(),put=(s,c)=>{if(s&&s.p&&(s.l||0)===l){const[x,z]=xzl(V.F,s.p,l);M.set(cell(G,x,z),c);}};V.queue.forEach((q,i)=>put(q,i));V.seats.forEach(s=>put(s,'S'));V.cook.forEach(s=>put(s,'C'));put(V.till,'T');put(V.hatch,'H');put(V.sink,'W');put(V.door,'D');put(V.owner,'O');put(V.land,'L');for(let j=0;j<G.n;j++){let l='';for(let i=0;i<G.n;i++){const k=j*G.n+i;l+=M.has(k)?M.get(k):G.ok[k]===0?'#':!G.rc[k]?'x':G.ok[k]===1?',':'.';}O.push(l);}return O.join('\n');};
 /* ================= doors open for whoever comes ================= */
 rslDoors=(V,L,dt)=>{RSL.dT=(RSL.dT||0)-dt;if(RSL.dT>0)return;RSL.dT=.12;const me=fp&&!fp.inRocket?fp.p.clone().multiplyScalar(R+fp.y):null;
-  for(const k of Object.keys(state.doors)){const w=state.walls[k];if(!w||w.lot!==V.lot||w.l&&!V.gr.lv[w.l]||state.doors[k].bp)continue;const D=doorInfo(k);if(!D||!D.def||D.def.open)continue;let n=null,nd=9;for(const N of L){if(!N.on||!N.cmd||!N.cmd.go)continue;const d=N.p.distanceTo(D.p);if(d<nd){nd=d;n=N;}}const o=doorObj(k);if(!o)continue;const far=!me||me.distanceTo(D.p)>9;
+  for(const k of Object.keys(state.doors)){const w=state.walls[k];if(!w||w.lot!==V.lot||w.l&&!V.gr.lv[w.l]||state.doors[k].bp)continue;const D=doorInfo(k);if(!D||!D.def||D.def.open)continue;let n=null,nd=9;for(const N of L){if(N.dkeep===k&&N.on){n=N;nd=0;break;}/* he holds it open · he has to knock first (13n5fb3b) */if(!N.on||!N.cmd||!N.cmd.go||N.dshut===k)continue;const d=N.p.distanceTo(D.p);if(d<nd){nd=d;n=N;}}const o=doorObj(k);if(!o)continue;const far=!me||me.distanceTo(D.p)>9;
     if(!openDoors.has(k)&&nd<1.15+(D.def.slow?1:0)){RSL.mute=far;try{toggleDoor(o,D.p.clone().sub(n.p));}finally{RSL.mute=0;}RSL.doors.set(k,1);}
     else if(RSL.doors.has(k)&&nd>1.7&&!(me&&me.distanceTo(D.p)<1.5)){RSL.doors.delete(k);if(openDoors.has(k)&&!doorAuto.has(k)){RSL.mute=far;try{toggleDoor(o);}finally{RSL.mute=0;}}}}};
 {const s0=doorSound;doorSound=function(...a){if(RSL.mute)return;return s0(...a);};}
