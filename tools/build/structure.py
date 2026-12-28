@@ -187,7 +187,7 @@ def blue():
     print('   lot menu:',ev("$('pop').hidden?'none':$('popB').innerText.replace(/\\n/g,' | ')"));press('#popB [data-p="bprint"]') if ev("''+!!document.querySelector('#popB [data-p=\"bprint\"]')")=='true' else print('   buttons',ev("[...document.querySelectorAll('#popB button')].map(b=>b.outerHTML.slice(0,80)).join(' ')"))
     ev('STEP(3)');n1=J("bprList().length");print('   blueprints',n0,'→',n1,ev('BMT()'))
     ev("doAct('tool:prints');STEP(2);1");press('#bprints .pri');cost=ev("JSON.stringify(clipNeed())");c=J("JSON.stringify(clipNeed())")
-    step('blueprint placed '+cost,lambda:(spot(10),do(['down'],['up'])),{'lots':1,'walls':14,'credits':-c['cr'],'stone':-c['stone'],'wood':-c['wood'],'items':'?'},True)
+    step('blueprint placed '+cost,lambda:(spot(10),do(['down'],['up'])),{'lots':1,'walls':14,'credits':-c['cr'],'stone':-c.get('stone',0),'wood':-c.get('wood',0),'items':'?'},True)
     ev("doAct('tool:prints');STEP(2);1");press('#bprints [data-del]');press('#bprints [data-del]');print('   after delete',ev("''+bprList().length"));ev("bprClose();1")
 PT['blueprint']=blue
 def blueparts():
@@ -203,7 +203,7 @@ def blueparts():
 PT['blueparts']=blueparts
 def copy():
     clean();house(i=1,j=1,a=2,b=2);ev("state.lots.tst.w=state.lots.tst.h=4;rebuild();commit();BMV(2,3.5,{d:26});setTool('look');doAct('tool:select');STEP(2);1");drag((-.5,.5),(4.5,4.5));ev('STEP(2)');print('   ',ev("$('pop').hidden?'no menu':$('popB').innerText.slice(0,90)"));press('#popB [data-p="copy"]')
-    c=J("JSON.stringify(clip?clipNeed():{cr:-1,stone:0,wood:0})");ev("doAct('tool:paste');STEP(1);1");step('paste %s'%c,lambda:(spot(4),do(['down'],['up'])),{'lots':1,'walls':8,'credits':-c['cr'],'stone':-c['stone'],'wood':-c['wood'],'items':'?'},True)
+    c=J("JSON.stringify(clip?clipNeed():{cr:-1,stone:0,wood:0})");ev("doAct('tool:paste');STEP(1);1");step('paste %s'%c,lambda:(spot(4),do(['down'],['up'])),{'lots':1,'walls':8,'credits':-c['cr'],'stone':-c.get('stone',0),'wood':-c.get('wood',0),'items':'?'},True)
 PT['copy']=copy
 def hang():
     """what hangs on a wall"""
