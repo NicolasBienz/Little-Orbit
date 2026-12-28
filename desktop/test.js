@@ -1,6 +1,7 @@
 /* opens the real app with a folder of its own and looks at it: ORBIT_TEST=/tmp/x xvfb-run -a node test.js [picture.png]. Prints what works; the second start must find the first one's save */
-const { _electron } = require('playwright'), path = require('path');
+const { _electron } = require('playwright'), path = require('path'), fs = require('fs');
 (async () => {
+  if (process.env.MOVE) fs.rmSync(path.join(process.env.ORBIT_TEST, 'saves', 'neon-orbit-extra.json'), { force: true });   /* left by a run that was cut off */
   const pic = process.argv[2], app = await _electron.launch({ executablePath: process.env.APP || require('electron'), args: [...(process.env.APP ? [] : [__dirname]), '--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], env: { ...process.env }, timeout: 60000 });
   app.process().stderr.on('data', d => { const s = String(d); if (/no update|Error/.test(s) && !/dbus|gpu|vaapi/i.test(s)) console.log('  ' + s.trim().slice(0, 200)); });
   let w; for (let i = 0; i < 100 && !w; i++) { w = app.windows().find(x => x.url().startsWith('orbit:')); await new Promise(r => setTimeout(r, 500)); }
