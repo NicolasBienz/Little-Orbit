@@ -349,12 +349,12 @@ var MZXM={L:null,dens:[],zz:null};
  const turn=(b,ax,a)=>{b.parent.getWorldQuaternion(q1);q2.setFromAxisAngle(ax,a);q3.copy(q1).invert().multiply(q2).multiply(q1);b.quaternion.premultiply(q3);b.updateMatrixWorld(true);};
  /* what each does: o = {y,p,r: body up, nose down, lean; hp,hy,hr: head; j: jaw; yaw: heading; paw(i,k) } from its time t */
  const DO=MZXM.DO={
-  sniff:(t,E,o)=>{const u=t*1.1,b=.5+.5*S(t*21);o.y=-.10;o.p=.20+.03*S(t*2);o.hp=.42+.07*b*(S(t*3)>-.2?1:0);o.hy=.45*S(u*1.3);o.yaw=.35*S(u*.65);const up=sm(2.6,2.9,t%4.2)*(1-sm(3.7,4.1,t%4.2));o.p*=1-1.6*up;o.hp=o.hp*(1-up)-.35*up;o.hy=o.hy*(1-up)+.3*up*S(t*4);if((E.zs||0)<t){E.zs=t+.24+(up>.5?.7:0);snd(E,k=>noise(.07,2600,1.2,.06*k,'bandpass'));}},
+  sniff:(t,E,o)=>{const u=t*1.1,b=.5+.5*S(t*21);o.y=-.10;o.p=.20+.03*S(t*2);o.hp=.42+.07*b*(S(t*3)>-.2?1:0);o.hy=.45*S(u*1.3);o.yaw=.35*S(u*.65);const up=sm(2.6,2.9,t%4.2)*(1-sm(3.7,4.1,t%4.2));o.p*=1-1.6*up;o.hp=o.hp*(1-up)-.35*up;o.hy=o.hy*(1-up)+.3*up*S(t*4);if((E.zs||0)<t){E.zs=t+.24+(up>.5?.7:0);purpleVoice('sniff',E);}},
   listen:(t,E,o)=>{const q=Math.floor(t/.9),e=sm(0,.16,t/.9%1*.9),h=i=>[0,.6,-.5,.25,-.65][(i+5)%5];o.y=.07;o.p=-.14;o.hp=-.22;o.hy=h(q-1)+(h(q)-h(q-1))*e;o.hr=.22*S(q*2.1)*e;},
-  shake:(t,E,o)=>{const a=S(Math.min(1,t/1.5)*Math.PI);o.r=.20*a*S(t*34);o.hr=.45*a*S(t*34-1);o.hy=.22*a*S(t*34);o.y=.04*a;if(!E.zs){E.zs=1;snd(E,k=>{for(let i=0;i<5;i++)noise(.06,900+i*90,1,.05*k,'bandpass',i*.12);});}},
-  scratch:(t,E,o)=>{const k=sm(.0,.5,t);o.y=.16*k;o.p=-.52*k+.06*S(t*7);o.hp=.10+.12*S(t*7);o.hy=.12*S(t*3.5);o.j=.10;o.claw=1;const c=Math.floor(t*7/6.283);if(c!==E.zs&&t>.5){E.zs=c;snd(E,g=>{noise(.20,3200,5,.07*g,'bandpass');tone(1500,900,.16,'sawtooth',.008*g);});}},
-  tug:(t,E,o)=>{const s=E.za.s,u=t*3.2+s*Math.PI,pull=Math.pow(Math.max(0,S(u)),.6),give=Math.max(0,-S(u));o.y=-.06-.10*pull;o.p=.16-.34*pull+.10*give;o.hp=.05-.22*pull;o.hr=.28*S(t*11+s)*pull;o.hy=.16*S(t*2.1);o.j=.16;o.dz=-.16*pull+.13*give;if(E.zs!==Math.floor(u/6.283)){E.zs=Math.floor(u/6.283);snd(E,g=>{tone(130+30*s,85,.34,'sawtooth',.045*g);noise(.25,320,1,.04*g,'bandpass');});}},
-  sleep:(t,E,o)=>{const b=.5+.5*S(t*1.25+E.za.s*1.7);o.y=-.62+.05*b;o.p=.05;o.r=[.10,-.12,.04][E.za.s]||0;o.hp=.38-.07*b;o.hr=[.30,-.35,.10][E.za.s]||0;o.hy=[.35,-.3,.1][E.za.s];o.j=.05*b;o.lie=1;if(S(t*.6+E.za.s*2)>.995)o.hy+=.1;const c=Math.floor((t*1.25+E.za.s*1.7)/6.283);if(c!==E.zs){E.zs=c;snd(E,g=>{noise(1.3,240,1.2,.05*g,'lowpass');});}},
+  shake:(t,E,o)=>{const a=S(Math.min(1,t/1.5)*Math.PI);o.r=.20*a*S(t*34);o.hr=.45*a*S(t*34-1);o.hy=.22*a*S(t*34);o.y=.04*a;if(!E.zs){E.zs=1;{purpleVoice('sniff',E,{r:.75,g:1.2});for(let i=0;i<5;i++)purpleVoice('step',E,{at:.05+i*.13,force:1,g:.7});};}},
+  scratch:(t,E,o)=>{const k=sm(.0,.5,t);o.y=.16*k;o.p=-.52*k+.06*S(t*7);o.hp=.10+.12*S(t*7);o.hy=.12*S(t*3.5);o.j=.10;o.claw=1;const c=Math.floor(t*7/6.283);if(c!==E.zs&&t>.5){E.zs=c;purpleVoice('scrape',E);}},
+  tug:(t,E,o)=>{const s=E.za.s,u=t*3.2+s*Math.PI,pull=Math.pow(Math.max(0,S(u)),.6),give=Math.max(0,-S(u));o.y=-.06-.10*pull;o.p=.16-.34*pull+.10*give;o.hp=.05-.22*pull;o.hr=.28*S(t*11+s)*pull;o.hy=.16*S(t*2.1);o.j=.16;o.dz=-.16*pull+.13*give;if(E.zs!==Math.floor(u/6.283)){E.zs=Math.floor(u/6.283);purpleVoice('growl',E,{g:.75,r:s?1.08:.94});}},
+  sleep:(t,E,o)=>{const b=.5+.5*S(t*1.25+E.za.s*1.7);o.y=-.62+.05*b;o.p=.05;o.r=[.10,-.12,.04][E.za.s]||0;o.hp=.38-.07*b;o.hr=[.30,-.35,.10][E.za.s]||0;o.hy=[.35,-.3,.1][E.za.s];o.j=.05*b;o.lie=1;if(S(t*.6+E.za.s*2)>.995)o.hy+=.1;const c=Math.floor((t*1.25+E.za.s*1.7)/6.283);if(c!==E.zs){E.zs=c;purpleVoice('breath',E,{r:.9});}},
   roar:(t,E,o)=>{const a=sm(0,.18,t)*(1-sm(.60,.95,t)),c=sm(0,.14,t)*(1-sm(.12,.26,t));o.y=-.14*c+.16*a;o.p=.16*c-.40*a;o.hp=-.30*a+.05*S(t*50)*a;o.hr=.10*S(t*43)*a;o.j=.62*a;}};
  MZRM.moves&&MZRM.moves(DO);const NO={y:0,p:0,r:0,hp:0,hy:0,hr:0,j:0,yaw:0,claw:0,lie:0,dz:0},o={...NO},pose0=mzPose;
  mzPose=function(E,dt){const M=E.mdl,A=E.za,H=M.ch.head[0],J=M.ch.head[1];if(E.zq){H.quaternion.copy(E.zq);J.quaternion.copy(E.zj);}
@@ -377,7 +377,7 @@ var MZXM={L:null,dens:[],zz:null};
   tick0(dt);if(!MZ.on)return;
   for(const E of was){if(E.dead){E.za=E.den=null;continue;}const c=calm(E);if(E.den&&!c){const D=E.den.D;E.den=null;for(const O of D.m)if(O!==E&&O.den&&O.zwk==null)O.zwk=.25+Math.random()*.5;}
    if(E.zwk!=null&&(E.zwk-=dt)<=0){E.zwk=null;if(E.den){E.den=null;E.za=null;if(c){E.mode='idle';E.idleT=2;}}}
-   /* it has seen you */if(E.mode==='chase'&&(E.zm==='idle'||E.zm==='wander')&&E.near>6&&E.mdl&&performance.now()/1000>(E.zrt||0)){E.zrt=performance.now()/1000+14;E.zr={t:0};E.za={id:'roar',t:0,d:.95,w:0};const n=performance.now();if(n-(MZXM.rt||0)>350){MZXM.rt=n;snd(E,k=>{k=.35+.65*k;tone(210,95,.65,'sawtooth',.10*k);tone(305,120,.55,'square',.035*k);noise(.6,700,.8,.10*k,'bandpass');});}}
+   /* it has seen you */if(E.mode==='chase'&&(E.zm==='idle'||E.zm==='wander')&&E.near>6&&E.mdl&&performance.now()/1000>(E.zrt||0)){E.zrt=performance.now()/1000+14;E.zr={t:0};E.za={id:'roar',t:0,d:.95,w:0};const n=performance.now();if(n-(MZXM.rt||0)>350){MZXM.rt=n;purpleVoice('roar',E,{force:1});}}
    if(E.zr&&((E.zr.t+=dt)>1||E.mode!=='chase'))E.zr=null;
    if(!E.mdl||E.mdl.root.parent!==MZ.g)continue;let A=E.za;
    if(E.den){const id=E.den.D.kd;if(!A||A.id!==id)A=E.za={id,s:E.den.s,t:Math.random()*5,d:1e9,w:E.zn?0:1};E.zn=1;}
@@ -395,11 +395,11 @@ var MZXB={m:null,next:5,last:''};
   if(X.m&&(busy||X.m.f!==f||(X.m.id==='tantrum'&&at&&X.m.t<X.m.d-.3)))X.m.t=Math.max(X.m.t,X.m.d-.3);
   if(!X.m&&!busy){X.next-=dt;if(X.next<=0&&(f?!at:1)){const O=f?['grin','grin','tantrum']:['yawn','scratch','look'];let id=O[Math.floor(Math.random()*O.length)];if(id===X.last)id=O[(O.indexOf(id)+(f?2:1))%O.length];X.last=id;X.m={id,t:0,f,d:{yawn:4.2,scratch:4.5,look:5,grin:2.6,tantrum:2.0}[id],s:Math.random()<.5?1:-1,h:null,n:0};X.next=f?4+Math.random()*5:3+Math.random()*4;if(id==='scratch'){let q=-1e9;for(const h of B.hands){const v=h.home.y+(h.home.z>0?6:0)-Math.abs(h.z-2)*8;if(!h.a&&!h.ret&&!h.eyes&&v>q){q=v;X.m.h=h;}}}}}
   const m=X.m;if(!m)return;m.t+=dt;const w=sm(0,.45,m.t)*(1-sm(m.d-.45,m.d,m.t)),r=B.piv.rotation,p=B.piv.position,t=m.t;
-  if(m.id==='yawn'){const o=sm(.5,1.7,t)*(1-sm(2.8,3.5,t));r.x-=.13*o;r.z+=.05*m.s*o;p.y+=.5*o;B.jaw.value+=.42*o;if(!m.n&&t>.6){m.n=1;try{busIn('foe',()=>{tone(70,120,1.0,'sawtooth',.05);tone(120,48,1.5,'sawtooth',.05,1.0);noise(2.2,300,.8,.05,'lowpass',.2);});}catch(e){}}}
+  if(m.id==='yawn'){const o=sm(.5,1.7,t)*(1-sm(2.8,3.5,t));r.x-=.13*o;r.z+=.05*m.s*o;p.y+=.5*o;B.jaw.value+=.42*o;if(!m.n&&t>.6){m.n=1;redVoice('yawn',.8);}}
   else if(m.id==='scratch'){r.z+=m.s*.09*w;r.y+=.03*S(t*15)*w;B.jaw.value+=.05*w*(.5+.5*S(t*15));}
   else if(m.id==='look'){r.y+=.22*S(t*1.6)*w;r.z+=.05*S(t*1.6+1)*w;}
-  else if(m.id==='grin'){const c=Math.max(0,S(t*19))*w;const me=fp?bossToLocal(W.copy(fp.p).multiplyScalar(R),L):null;if(me)r.y+=Math.max(-.07,Math.min(.07,Math.atan2(me.x,me.z)*.10))*w;r.z+=.05*m.s*w;p.y+=.13*c;B.jaw.value+=.10*c+.03*w;const k=Math.floor(t*19/6.283);if(k!==m.n&&t<2.2){m.n=k;try{busIn('foe',()=>tone(118-k*3,72,.16,'sawtooth',.045));}catch(e){}}}
-  else{r.y+=.075*S(t*17)*w;r.z+=.05*S(t*13)*w;p.y+=.22*Math.abs(S(t*9))*w;B.jaw.value+=.24*w*(.6+.4*S(t*17));if(!m.n){m.n=1;try{busIn('foe',()=>{for(let i=0;i<6;i++)tone(150+30*(i%2),95,.2,'sawtooth',.05,i*.28);});}catch(e){}}}
+  else if(m.id==='grin'){const c=Math.max(0,S(t*19))*w;const me=fp?bossToLocal(W.copy(fp.p).multiplyScalar(R),L):null;if(me)r.y+=Math.max(-.07,Math.min(.07,Math.atan2(me.x,me.z)*.10))*w;r.z+=.05*m.s*w;p.y+=.13*c;B.jaw.value+=.10*c+.03*w;if(!m.n){m.n=1;redVoice('laugh',.7);}}
+  else{r.y+=.075*S(t*17)*w;r.z+=.05*S(t*13)*w;p.y+=.22*Math.abs(S(t*9))*w;B.jaw.value+=.24*w*(.6+.4*S(t*17));if(!m.n){m.n=1;redVoice('hurt',.45);}}
   B.piv.updateMatrixWorld(true);if(m.t>=m.d)X.m=null;};
  bossEyes=function(dt){const m=X.m;if(m&&m.t<m.d-.4&&BOSS.eyes){const c=m.id==='yawn'&&m.t>.6&&m.t<3.2?.36:m.id==='tantrum'&&m.t>.2?.10:m.id==='scratch'&&m.t>.8?.14:0;if(c)for(const e of BOSS.eyes)if(!e.shut)e.blink=Math.max(.001,c-dt/.22);}eyes(dt);};
  bossHands=function(dt){hands(dt);const m=X.m,B=BOSS;if(!m)return;const w=sm(0,.7,m.t)*(1-sm(m.d-.7,m.d,m.t)),me=bossMe();

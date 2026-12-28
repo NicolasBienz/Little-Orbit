@@ -49,7 +49,7 @@ function rooster(E,dt,C,near){E.awake=1;E.mode='chase';E.cool-=dt;const me=C.me,
  case'idle':if(E.sleep){to(E,'sleep');break;}if(!C.can)break;turn(E,dir,1.7,dt);
   /* at two thirds and one third he takes off */if(w3<(E.fl===1?.34:.67)&&(E.fl||0)<2){E.fl=(E.fl||0)+1;to(E,'up');snd(pos(),'an-gobble',1,.5,90);break;}
   {/* the Coop is his: he doesn't go far from it */const far=wzDist(E.p,P.d)>17&&me&&wzDist(me,P.d)>17;if(far){sp=2.9;wzToward(E.p,P.d,_b);spMove(E,_b,sp*dt);}else if(d>5.5){sp=rage?4:2.9;spMove(E,_b.copy(E.h),sp*dt);}}
-  if(E.cool<0){const L=d<5.2?['sweep','sweep','neck']:d<13?['neck','neck','puff','eggs',...(rage?['scrape']:[])]:['puff','eggs','eggs',...(rage?['scrape','scrape']:[])];let k=pick(L);if(k===E.last)k=pick(L);E.last=k;to(E,k);if(k==='puff')snd(pos(),'atl-breath-1',1,.6,80);else if(k==='sweep')snd(pos(),'whoosh-medium-soft',.8,.6,50);else snd(pos(),'an-gobble',.8,.6,70);}break;
+  if(E.cool<0){const L=d<5.2?['sweep','sweep','neck']:d<13?['neck','neck','puff','eggs',...(rage?['scrape']:[])]:['puff','eggs','eggs',...(rage?['scrape','scrape']:[])];let k=pick(L);if(k===E.last)k=pick(L);E.last=k;to(E,k);if(k==='puff')snd(pos(),'pm-yawn1',1.1,1.1,80);else if(k==='sweep')snd(pos(),'whoosh-medium-soft',.8,.6,50);else snd(pos(),'an-gobble',.8,.6,70);}break;
  case'neck':turn(E,dir,E.t<.7?3.4:0,dt);if(!E.at||E.t<.7){E.at=me?me.clone():E.p.clone();if(d>7.4)E.at=wzAt(E.p,E.h,0,7.4);}wzRing(E.at,2.4,.05);wzRing(E.at,2.4*_zcl(E.t/1.05),.05);if(E.t>1.05){to(E,'peck');}break;
  case'peck':if(!E.bit&&E.t>.10){E.bit=1;wzSlam(E,E.at,2.4,17,{kick:6,up:5});}if(E.t>.18){to(E,'stuck');wzWord(pos(),'His comb!','say');}break;
  case'stuck':if(E.t>(rage?1.7:2.3)){to(E,'idle');E.cool=rnd(1.4,.7);E.at=null;}break;
