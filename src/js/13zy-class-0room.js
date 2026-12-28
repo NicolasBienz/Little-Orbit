@@ -5,14 +5,14 @@
 var CLAS={};/* the class: 13zy-class-1edit */
 var WRM={v:0,open:false,miss:0,t:0,KIND:[['gun','Guns'],['melee','Melee weapons'],['throw','Grenades'],['heal','Potions and healing'],['ammo','Ammunition']]};
 var WR_AMMO=null,WR_NO=new Set(['scanner','dvbottle','bolbit']);
-function wrmKind(k){if(!k||WR_NO.has(k))return null;if(!WR_AMMO)WR_AMMO=new Set(Object.values(GUN.AMMO).map(a=>a[0]));if(GUN.L[k])return'gun';if(WPN.W[k])return'melee';if(k==='grenade'||k==='dvspray')return'throw';if(WR_AMMO.has(k))return'ammo';return USE[k]&&!foodIs(k)?'heal':null;}
+function wrmKind(k){if(!k||WR_NO.has(k))return null;if(!WR_AMMO)WR_AMMO=new Set(Object.values(GUN.AMMO).map(a=>a[0]));if(GUN.L[k])return'gun';if(WPN.W[k])return'melee';if(k==='grenade'||k==='smokebomb'||k==='dvspray')return'throw';if(WR_AMMO.has(k))return'ammo';return USE[k]&&!foodIs(k)?'heal':null;}
 function wrmS(){const q=profile.wr||(profile.wr={w:null,s:{}});if(!q.s)q.s={};return q.s;}
 function wrmHas(){return!!(profile.wr&&profile.wr.w);}
 function wrmOwn(k){return(profile.res[k]||0)>0||!!(profile.wr&&profile.wr.s&&profile.wr.s[k]>0)||!!(profile.clOn&&(profile.clOn.hid[k]>0||profile.clOn.got[k]>0));}
 function wrmPut(k,n=Infinity){if(!wrmKind(k))return 0;n=Math.min(n,profile.res[k]||0);if(!(n>0))return 0;const s=wrmS();profile.res[k]-=n;s[k]=(s[k]||0)+n;WRM.v++;return n;}
 function wrmGet(k,n=Infinity){const s=wrmS();n=Math.min(n,s[k]||0);if(!(n>0))return 0;s[k]-=n;if(!(s[k]>0))delete s[k];profile.res[k]=(profile.res[k]||0)+n;WRM.v++;return n;}
 /* every kind of thing there is that could go in, in the order of the panel */
-function wrmAll(){return[...Object.values(GUN.L).sort((a,b)=>b.price-a.price).map(q=>q.id),...WPN.ids,'grenade','dvspray',...Object.keys(USE),...Object.values(GUN.AMMO).map(a=>a[0])].filter((k,i,L)=>wrmKind(k)&&L.indexOf(k)===i);}
+function wrmAll(){return[...Object.values(GUN.L).sort((a,b)=>b.price-a.price).map(q=>q.id),...WPN.ids,'grenade','smokebomb','dvspray',...Object.keys(USE),...Object.values(GUN.AMMO).map(a=>a[0])].filter((k,i,L)=>wrmKind(k)&&L.indexOf(k)===i);}
 {const PI=Math.PI,W=2.16,H=2.34,ZB=-.27,WX=1.42;
 const it={id:'wproom',name:'Weapon room',cat:'home',th:'earth',price:0,skill:'w0',make:LATER};ITEMS.push(it);ITEM_BY.wproom=it;RAD.wproom=1.25;BPCOST.wproom={};
 {const r=BROOMS.house.find(r=>r[2].includes('hlrifle'))||BROOMS.house.find(r=>/decor/i.test(r[1]));if(r)r[2].push('wproom');}
