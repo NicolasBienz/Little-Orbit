@@ -443,6 +443,6 @@ try{const tr=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingB
   /* its shaders beforehand, in the background: gives a question to ask until it says true, then iconPic is quick */
   iconWarm=make=>{if(!s.environment){s.environment=studioEnv(tr);return null;}const g=make();s.add(g);g.updateMatrixWorld(true);const M=tr.compile(s,cm);s.remove(g);return()=>{for(const m of M){const p=tr.properties.get(m).currentProgram;if(p&&!p.isReady())return false;}return true;};};
   /* its picture is made when something first asks for it.icon; iconFor(it) again: its model has changed */
-  iconFor=it=>{let u=null;Object.defineProperty(it,'icon',{configurable:true,get(){if(u==null){u='';const n=modelMiss.n,k='it_'+it.id;try{u=iconPic(()=>it.make());}catch(e){console.warn('icon',it.id,e);}/* its model isn't here yet */if(modelMiss.n!==n){u=ASSET.owe(k);modelThen(()=>{u=null;const v=it.icon;if(!v.includes('#pic='))ASSET.give(k,v);});}}return u;},set(v){u=v;}});};
+  iconFor=it=>{let u=null;Object.defineProperty(it,'icon',{configurable:true,get(){if(u==null){u='';const n=modelMiss.n,k='it_'+it.id;try{u=iconPic(()=>it.make());}catch(e){console.warn('icon',it.id,e);}/* its model isn't here yet */if(modelMiss.n!==n){u=ASSET.owe(k);modelThen(()=>{u=null;const v=it.icon;if(!v.includes('#pic='))ASSET.give(k,v);});}}return u;},set(v){u=v;}});/* is it made already? */Object.defineProperty(it,'iconIs',{configurable:true,get:()=>!!u});};
   for(const it of[...ITEMS,...DOORS,...WINDOWS])iconFor(it);}catch(e){}
 
