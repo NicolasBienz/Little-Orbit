@@ -226,5 +226,5 @@ const step=(I,dt)=>{I.t+=dt;let r;if(I.takeoff)return riseStep(I,dt);if(I.land){
 /* the old balls of colour are gone wherever this fire burns: only the opening film draws its own */
 {const p0=puff;puff=function(pos,col,sz,vel,life,grav){if(intro&&!intro.first&&!grav)return;return p0(pos,col,sz,vel,life,grav);};}
 /* the film ends with the intro, however it ends */
-FILM.watch=dt=>{if(intro){sitPlace(intro);PLM.tick(intro,dt);if(PSC.on&&!PSC.inside&&Math.abs(camera.fov-50)>.05){camera.fov+=(50-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix();}if(FILM.cut>0){FILM.cut-=dt/.6;dip(Math.max(0,FILM.cut));}else if(FILM.dv&&(PSC.on||!FILM.on))dip(0);}else{if(FILM.on||FILM.sky)FILM.off();if(SMK.L&&SMK.L.length)SMK.tick(dt);}};
+FILM.watch=dt=>{if(intro){sitPlace(intro);PLM.tick(intro,dt);if(PSC.on&&!PSC.inside&&Math.abs(camera.fov-50)>.05){camera.fov+=(50-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix();}if(FILM.cut>0){FILM.cut-=dt/.6;dip(Math.max(0,FILM.cut));}else if(FILM.dv&&(PSC.on||!FILM.on))dip(0);}else{if(FILM.on||FILM.sky)FILM.off();if(FILM.dv){FILM.cut=0;dip(0);}/* the opening left in the middle of a dip: the picture stayed dark for the whole game */if(SMK.L&&SMK.L.length)SMK.tick(dt);}};
 }

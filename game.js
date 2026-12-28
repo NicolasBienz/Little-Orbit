@@ -7552,7 +7552,7 @@ const step=(I,dt)=>{I.t+=dt;let r;if(I.takeoff)return riseStep(I,dt);if(I.land){
 /* the old balls of colour are gone wherever this fire burns: only the opening film draws its own */
 {const p0=puff;puff=function(pos,col,sz,vel,life,grav){if(intro&&!intro.first&&!grav)return;return p0(pos,col,sz,vel,life,grav);};}
 /* the film ends with the intro, however it ends */
-FILM.watch=dt=>{if(intro){sitPlace(intro);PLM.tick(intro,dt);if(PSC.on&&!PSC.inside&&Math.abs(camera.fov-50)>.05){camera.fov+=(50-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix();}if(FILM.cut>0){FILM.cut-=dt/.6;dip(Math.max(0,FILM.cut));}else if(FILM.dv&&(PSC.on||!FILM.on))dip(0);}else{if(FILM.on||FILM.sky)FILM.off();if(SMK.L&&SMK.L.length)SMK.tick(dt);}};
+FILM.watch=dt=>{if(intro){sitPlace(intro);PLM.tick(intro,dt);if(PSC.on&&!PSC.inside&&Math.abs(camera.fov-50)>.05){camera.fov+=(50-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix();}if(FILM.cut>0){FILM.cut-=dt/.6;dip(Math.max(0,FILM.cut));}else if(FILM.dv&&(PSC.on||!FILM.on))dip(0);}else{if(FILM.on||FILM.sky)FILM.off();if(FILM.dv){FILM.cut=0;dip(0);}/* the opening left in the middle of a dip: the picture stayed dark for the whole game */if(SMK.L&&SMK.L.length)SMK.tick(dt);}};
 }
 /* ---------- the porthole opens: the glass swings out on a hinge at its side, with a little knob to pull it by ----------
    The frame (MetalRim) stays on the hull; only the pane moves. Built once per rocket model, the first time it's needed */
@@ -26823,6 +26823,7 @@ WZ.on('taken',(P,M)=>{/* you never go on without the watering can */if(!CREATIVE
 wzKind('can',K=>{K.push();K.sc(1.5);K.rx(-.2);WZW.can.d(K);K.pop();},2);WZGET.can=()=>{if(!CREATIVE&&!wzS().own.can)wzGive('can',1);};
 /* on the way in: who comes along; what's marked */
 window.wzPlacesNew=P=>{PW.mark('sparta',wzMarks);WF.from=null;WF.bring=1;if(typeof wzCampNew==='function')wzCampNew(P);};window.wzPlacesOff=()=>{if(typeof wzCampOff==='function')wzCampOff();};
+/* any blow counts, the Champion's too (his never said 'hurt': below half your health you got better by 5 a second right through his fight) */{const h0=hurt;hurt=function(d,o){const a=profile.hp,r=h0(d,o);if(state&&state.sparta&&profile.hp<a)T.h=0;return r;};}
 {const f0=wzFrontTick;wzFrontTick=function(dt,me,C){f0(dt,me,C);/* catch your breath: six seconds without a hit and you get better by yourself, up to half */if(me&&!VIT.down&&(T.h=(T.h||0)+dt)>6&&profile.hp<hpMax()*.5)profile.hp=Math.min(hpMax()*.5,profile.hp+5*dt);if(WF.bring&&me&&C.out){WF.bring=0;wzBring();}if(typeof wzCampTick==='function')wzCampTick(dt,me,C);};}
 /* boots and coat */
 WZ.soft=()=>[(1-.1*up('coat'))*(WZ.bs||1),1-.2*up('boots')];
@@ -27120,8 +27121,8 @@ const drop=(p,n)=>{if(CREATIVE)return;if(ARMS.perk('scav'))n*=PKN.scav;const L=k
 ARM.drop=drop;/* also for the Maze and Lumbra: 13zx-guns-rounds */WZ.on('down',E=>{if(!E.ally&&Math.random()<(E.role==='cap'?1:.45))drop(E.p.clone().multiplyScalar(R+1.6),E.role==='cap'?.8:.3);});WZ.on('thing',E=>{if(!E.ally&&Math.random()<.6)drop(E.p.clone().multiplyScalar(R+2),.7);});
 /* ================= how the war takes bullets ================= soldiers: wzHit (13f2). A shield stops light rounds and pellets; what goes through: rifle and belt rounds at half, heavy ones nearly whole */
 const THRU={rifle:.5,belt:.5,heavy:.85};window.wzThru=o=>{const D=GUN.L[o.gun];return D?THRU[D.ammo]||0:0;};
-/* the Champion's armour: bullets and rockets count little and never more than CH a second, or he'd be gone before the first verse */
-{const CH=.7,h0=spHit;spHit=function(E,o){if(E.boss&&!E.dead&&(o.k==='gun'||o.k==='boom')){const t=WZ.t;E.gb=Math.min(1.6,(E.gb??1.6)+Math.max(0,t-(E.gbt??t))*CH);E.gbt=t;const n=Math.min((o.dmg||1)*(o.k==='boom'?.06:.12),E.gb);E.gb-=n;return h0(E,{...o,dmg:n});}return h0(E,o);};}
+/* (measured, tools/worlds/sparta/champ.js: a blade needs 35 to 70 s, at .12 and .7 a second a gun needed 6 to 10 minutes and 2,000 rounds) the Champion's armour: bullets and rockets count little and never more than CH a second, or he'd be gone before the first verse */
+{const CH=2.6,h0=spHit;spHit=function(E,o){if(E.boss&&!E.dead&&(o.k==='gun'||o.k==='boom')){const t=WZ.t;E.gb=Math.min(6,(E.gb??6)+Math.max(0,t-(E.gbt??t))*CH);E.gbt=t;const n=Math.min((o.dmg||1)*(o.k==='boom'?.2:.55),E.gb);E.gb-=n;return h0(E,{...o,dmg:n});}return h0(E,o);};}
 /* ruins stop bullets, so they're cover for both sides: metres to the nearest one along a ray */
 {const _o=V(),_d=V();window.sppRay=(o,dir,len)=>{let best=1e9;if(!state.sparta)return best;for(const q of SPPL.near){const C=SPP[q.k].c;if(!C.length)continue;_o.copy(o).applyMatrix4(q.I);_d.copy(dir).transformDirection(q.I);const A=_d.x*_d.x+_d.z*_d.z;if(A<1e-9)continue;for(const[x,z,r,t]of C){const ex=_o.x-x,ez=_o.z-z,b=ex*_d.x+ez*_d.z,c=ex*ex+ez*ez-r*r,D=b*b-A*c;if(D<0||c<0)continue;const k=(-b-Math.sqrt(D))/A;if(k>0&&k<len&&k<best){const y=_o.y+_d.y*k;if(y<t&&y>-.5)best=k;}}}return best;};
 /* is a ruin or the Armory between two points (metres in the world)? Whatever hits you asks when it lands */const _w=V();window.wzCover=(a,b)=>{_w.copy(b).sub(a);const l=_w.length();if(l<.05)return false;_w.divideScalar(l);return sppRay(a,_w,l)<l||ARM.on&&armRay(a,_w,l)<l||things(a,_w,l);};
@@ -30122,7 +30123,8 @@ function mzCarve(st){const G=mzGrid(),rnd=mzRand(st.mazeSeed),open=new Set(),see
   const C={open,safe,boss,doors,ring,ends:[]};if(typeof MZRM==='object')MZRcarve(st,C);/* its rooms (13h9b) */return C;}
 /* cells the purple monsters never go into: the landing clearing and the Red Monster's hall */
 /* (MZ.hallE: while one of those that came in through the gaps of his hall, 13i6, is moved: it stays in there) */
-const mzNoGo=c=>MZ.hallE?!(MZ.boss&&MZ.boss.has(c)):MZ.safe.has(c)||(MZ.boss&&MZ.boss.has(c))||(MZ.noGo&&!MZRD.on&&MZ.noGo.has(c));
+/* hallE: one of the Red Monster's; the Depths' own halls also mark theirs E.hall, but there is no MZ.boss there: they couldn't leave the cell they fell into, and a hall never ended when the last one was out of sight */
+const mzNoGo=c=>MZ.hallE&&!MZRD.on?!(MZ.boss&&MZ.boss.has(c)):MZ.safe.has(c)||(MZ.boss&&MZ.boss.has(c))||(MZ.noGo&&!MZRD.on&&MZ.noGo.has(c));
 var _mzV=new THREE.Vector3();
 var MAZE_POS=new THREE.Vector3(310,60,180),MZKEY='neon-orbit-maze-v1',MAZE_CUR=null;
 function mazeState(){if(!MAZE_CUR||MAZE_CUR.used)MAZE_CUR=mazeNew();return MAZE_CUR;}
@@ -30175,8 +30177,10 @@ function mazePen(d,rad,y){if(!MZ.on||!MZ.open)return 0;const G=mzGrid(),c=mzCell
   return pen;}
 {const fb0=fpBlocked;fpBlocked=function(d,y){if(MZ.on){const p=mazePen(d,undefined,y);if(p>0)return p;}return fb0(d,y);};}
 /* can you get from a to b in a straight line without going through a wall? */
+/* from cell a into cell b: over an open side, or straight over the corner in the middle of a big hall, where all four sides that meet are open (no pillar). Without the second, monsters stop on such a corner and don't see you across it */
+function mzPass(a,b){if(MZ.open.has(mzEdge(a,b)))return true;const nb=mzGrid().nb;let n=0;for(let s=0;s<4;s++){const m=nb[a*4+s];for(let t=0;t<4;t++)if(nb[m*4+t]===b&&m!==b&&MZ.open.has(mzEdge(a,m))&&MZ.open.has(mzEdge(m,b)))n++;}return n>1;}
 function mzLine(a,b){const ang=a.angleTo(b),n=Math.max(2,Math.ceil(ang*R/.6));let prev=mzCellOf(a);const ax=new THREE.Vector3().crossVectors(a,b).normalize(),q=new THREE.Vector3();
-  for(let k=1;k<=n;k++){q.copy(a).applyAxisAngle(ax,ang*k/n);const c=mzCellOf(q);if(c!==prev){if(!MZ.open.has(mzEdge(prev,c)))return false;prev=c;}}return true;}
+  for(let k=1;k<=n;k++){q.copy(a).applyAxisAngle(ax,ang*k/n);const c=mzCellOf(q);if(c!==prev){if(!mzPass(prev,c))return false;prev=c;}}return true;}
 /* breadth-first path from cell a towards cell b (up to maxD cells): the next cell to go to, or -1 */
 function mzNext(a,b,maxD){if(a===b)return b;const G=mzGrid(),prev=new Map([[a,-1]]);let fr=[a];
   for(let d=0;d<maxD&&fr.length;d++){const nx=[];for(const c of fr)for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(prev.has(n)||!MZ.open.has(mzEdge(c,n))||mzNoGo(n))continue;prev.set(n,c);if(n===b){let x=n;while(prev.get(x)!==a)x=prev.get(x);return x;}nx.push(n);}fr=nx;}
@@ -30258,7 +30262,7 @@ function mazeTick(dt){const on=!!(state&&state.maze);
     if(E.mdl&&near){if(E.mode!=='attack'&&E.mode!=='jump'&&E.mode!=='sting')mzPlay(E,'Idle',{ts:1+E.sp*.3});mzPose(E,dt);}}MZ.hallE=0;}
 /* move along the ground, sliding along walls, never into the clearing */
 function mzStep(E,dist,dir){dir=dir||E.h;const ax=new THREE.Vector3().crossVectors(E.p,dir).normalize(),np=E.p.clone().applyAxisAngle(ax,dist/R).normalize(),c=mzCellOf(np);
-  if(c!==E.cell){if(!MZ.open.has(mzEdge(E.cell,c))||mzNoGo(c))return false;E.prevCell=E.cell;E.cell=c;if(E.to===c)E.to=-1;}
+  if(c!==E.cell){if(!mzPass(E.cell,c)||mzNoGo(c))return false;E.prevCell=E.cell;E.cell=c;if(E.to===c)E.to=-1;}
   if(mazePen(np,.9)>0&&mazePen(np,.9)>mazePen(E.p,.9))return false;E.p.copy(np);E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();return true;}
 
 /* ---------- The Maze: how hard it is (13h0) ----------
@@ -31495,7 +31499,7 @@ for(const[id,name,rad]of[['mzalien','Alien chest',.95],['mzmono','Monolith',.95]
   const d={id,name,cat:'city',th:'earth',city:1,price:0};ITEMS.push(d);ITEM_BY[id]=d;RAD[id]=rad;}
 /* ---- E ---- */
 function mzlNear(){if(!MZ.on||!fp||fp.inRocket)return null;let b=null,bd=2.7;for(const k in state.items){const it=state.items[k];if(it.type!=='mzalien'&&it.type!=='mzmono')continue;const p=it._v||(Object.defineProperty(it,'_v',{value:new THREE.Vector3(...it.p),enumerable:false}),it._v),d=p.angleTo(fp.p)*R;if(d<bd){bd=d;b=it;}}return b;}
-function mzlUse(){const it=mzlNear();if(!it)return false;if(it.type==='mzalien'){if(it.open){toast('Empty · you already took what was in it');return true;}it.open=1;const x=typeof buffMul==='function'?buffMul('loot'):1,r=Math.random,o={credits:Math.round((250+650*r())/10)*10*x},add=(k,n)=>{if(n>0)o[k]=n*x;};add('gold',2+Math.floor(r()*5));add('crystal',1+Math.floor(r()*4));if(r()<.6)add('iron',3+Math.floor(r()*6));if(r()<.45)add('adrenaline',1);if(r()<.6)add('bandage',1+Math.floor(r()*2));if(r()<.35)add('potion',1);if(r()<.3)add('starmetal',1);
+function mzlUse(){const it=mzlNear();if(!it)return false;if(it.type==='mzalien'){if(it.open){toast('Empty · you already took what was in it');return true;}it.open=1;const x=typeof buffMul==='function'?buffMul('loot'):1,r=Math.random,o={credits:Math.round((250+650*r())/10)*10*x},add=(k,n)=>{if(n>0)o[k]=n*x;};add('gold',2+Math.floor(r()*5));add('crystal',1+Math.floor(r()*4));if(r()<.6)add('iron',3+Math.floor(r()*6));if(r()<.45)add('adrenaline',1);if(r()<.6)add('bandage',1+Math.floor(r()*2));if(r()<.35)add('potion',1);MZRN.luck(o,1.4,.05,.02);
     try{tone(240,980,.5,'sine',.08);noise(.4,3200,1,.05,'bandpass');}catch(e){}setTimeout(()=>{lootGive(o);lootCard('Alien chest',o,60);xpGain(60);},650);return true;}
   if(it.zz>Date.now()){toast(`The monolith is resting · ${Math.ceil((it.zz-Date.now())/1000)} s`);return true;}it.zz=Date.now()+60000;const good=Math.random()<.55,L=good?MZL_GOOD:MZL_BAD,id=L[Math.floor(Math.random()*L.length)],B=BUFFS[id];buffAdd(id);usePuff(good?'#c9a2ff':'#6b2a7a');
   try{if(good)[392,494,587,784].forEach((f,i)=>tone(f,f,.35,'triangle',.07,i*.09));else[330,277,233,175].forEach((f,i)=>tone(f,f*.97,.4,'sawtooth',.04,i*.11));noise(.5,300,1,.12,'lowpass');}catch(e){}toast(`${good?'✨':'💀'} ${typeof B.n==='function'?B.n():B.n} · ${typeof B.d==='function'?B.d():B.d}`,good,2600);return true;}
@@ -31664,7 +31668,7 @@ MZRN.park=()=>{if(!MZRD.on)return;MZRD.run=null;MZRD.tr=null;swapOut();MZRN.stan
 {const g0=goMainMenu;goMainMenu=function(){try{MZRN.park();}catch(e){console.error(e);}return g0();};}
 MZRN.quit=()=>{const r=MZRD.run;if(r&&!MZRD.tr)MZRN.fade(()=>finish(r,false),'Out','the bag stays here',.5);};
 /* put something in the bag */
-MZRN.give=(o,p)=>{const r=MZRD.run;if(CREATIVE&&o.credits){/* money says nothing there */o={...o};const n=Math.max(1,Math.round(o.credits/90));delete o.credits;o.mzamber=(o.mzamber||0)+n;}if(!r){lootGive(o);return;}{const w=TWI();if(w&&(w.cr||w.am)){o={...o};if(w.cr&&o.credits>0)o.credits*=w.cr;if(w.am&&o.mzamber>0)o.mzamber*=w.am;}}for(const k in o)if(o[k])r.bag[k]=(r.bag[k]||0)+Math.round(o[k]);MZRN.hud(1);if(p)MZRN.pop(p,Object.entries(o).filter(([,n])=>n).map(([k,n])=>k==='credits'?'+₵'+fmt(Math.round(n)):`+${Math.round(n)} ${nameOf(k)}`).join('  '));};
+MZRN.give=(o,p)=>{const r=MZRD.run;if(CREATIVE&&o.credits){/* money says nothing there */o={...o};const n=Math.max(1,Math.round(o.credits/90));delete o.credits;o.mzamber=(o.mzamber||0)+n;}if(!r){lootGive(o);return;}/* star metal and whole weapons go straight home: fainting doesn't take them */{let g=null;for(const k in o)if(o[k]>0&&(k==='starmetal'||WPN.W[k])){(g=g||{})[k]=o[k];}if(g){lootGive(g);lootCard('Chest',g,0);if(p)MZRN.pop(p,Object.keys(g).map(k=>'+'+g[k]+' '+nameOf(k)).join('  '),'#8fe3ff');o={...o};for(const k in g)delete o[k];}}{const w=TWI();if(w&&(w.cr||w.am)){o={...o};if(w.cr&&o.credits>0)o.credits*=w.cr;if(w.am&&o.mzamber>0)o.mzamber*=w.am;}}for(const k in o)if(o[k])r.bag[k]=(r.bag[k]||0)+Math.round(o[k]);MZRN.hud(1);if(p)MZRN.pop(p,Object.entries(o).filter(([,n])=>n).map(([k,n])=>k==='credits'?'+₵'+fmt(Math.round(n)):`+${Math.round(n)} ${nameOf(k)}`).join('  '));};
 /* a few words going up at a place */
 const POPS=[];MZRN.pop=(p,t,c='#ffe08a')=>{const el=document.createElement('b');el.className='mzrPop';el.textContent=t;el.style.color=c;document.body.appendChild(el);POPS.push({el,p:p.clone(),t:0});if(POPS.length>14)POPS.shift().el.remove();};
 function popTick(dt){for(let i=POPS.length-1;i>=0;i--){const o=POPS[i];o.t+=dt;if(o.t>1.5){o.el.remove();POPS.splice(i,1);continue;}_a.copy(o.p).setLength(o.p.length()+.4+o.t*.7).project(camera);const v=_a.z<1;o.el.style.opacity=v?Math.min(1,(1.5-o.t)*2.5):0;if(v){o.el.style.left=(_a.x+1)/2*innerWidth+'px';o.el.style.top=(1-_a.y)/2*innerHeight+'px';}}}
@@ -31834,8 +31838,12 @@ const _q=new THREE.Quaternion(),_m=new THREE.Matrix4(),_s=new V3();let hadBits=f
 MZRN.bitsTick=dt=>{if(!BL.length&&!hadBits)return;for(const k in BIT)BIT[k].count=0;hadBits=BL.length>0;for(let i=BL.length-1;i>=0;i--){const o=BL[i];o.t+=dt;if(o.t>o.l){BL.splice(i,1);continue;}const l=o.p.length();o.v.addScaledVector(o.p,-(o.k==='spark'||o.k==='blue'?3:11)*dt/l);o.p.addScaledVector(o.v,dt);if(o.p.length()<R+.06){o.p.setLength(R+.06);const u=_a.copy(o.p).normalize(),vn=o.v.dot(u);o.v.addScaledVector(u,-1.4*vn).multiplyScalar(.55);o.w*=.5;}const m=bitM(o.k);if(m.count>=60)continue;const s=o.s*Math.min(1,(o.l-o.t)*4);m.setMatrixAt(m.count++,_m.compose(o.p,_q.setFromAxisAngle(o.a,o.t*o.w),_s.setScalar(s)));}for(const k in BIT)if(BIT[k].count)BIT[k].instanceMatrix.needsUpdate=true;};
 /* ================= loot ================= */
 const rr=(a,b)=>a+Math.random()*(b-a),mul=()=>(run().loot||1)*buffMul('loot')*(MZRN.lootK?MZRN.lootK():1);
+/* something special out of a chest (a star metal or a whole weapon he doesn't own): every chest of the Maze, above and below, counts pts towards the next one (S().luk; from S().lukT on it lies in the chest, 24 to 36, the first one 18), and a chest may still have one by luck (c star metal, w a weapon). Either way the count begins again, so they come about every 45 to 60 minutes of play and never in heaps.
+   Which: star metal, a weapon, star metal, star metal, a weapon ... (S().lukN). The plainer weapons first; none left = star metal. Test: tools/worlds/maze/loot.js */
+MZRN.luck=(o,pts,c=0,w=0)=>{const s=MZRN.S(),q=Math.random();s.luk=(s.luk||0)+pts;let k=q<c?1:q<c+w?2:0;if(!k){if(s.luk<(s.lukT||18))return o;k=(s.lukN||0)%3===1?2:1;}s.luk=0;s.lukT=24+Math.round(Math.random()*12);s.lukN=(s.lukN||0)+1;
+ let g='starmetal';if(k===2&&typeof WPN!=='undefined'&&WPN.ids){const cost=i=>{const n=WPN.W[i].need||{};let v=0;for(const m in n)v+=n[m]*({starmetal:40,crystal:6,gold:4,iron:2}[m]||1);return v;},L=WPN.ids.filter(i=>!wrmOwn(i)&&!o[i]).sort((x,y)=>cost(x)-cost(y));if(L.length)g=L[Math.floor(Math.pow(Math.random(),1.7)*L.length)];}o[g]=(o[g]||0)+1;return o;};
 /* what a chest gives at depth d; tier 0 plain 1 good 2 great */
-MZRN.loot=(d,tier=0)=>{const k=[1,2,3.4][tier]*mul(),o={credits:Math.round((22+17.5*d)/* 40+16d before: the first three floors brought a beginner ₵600 a minute; from depth 8 on it is the same */*rr(.8,1.25)*k/5)*5};const add=(id,n)=>{n=Math.floor(n+Math.random());if(n>0)o[id]=(o[id]||0)+n;};add('mzamber',(tier?1.4:.55)*(1+d*.10)*(1+.4*(k-1)));if(Math.random()<.5)add('iron',rr(1,3)+d*.15);if(Math.random()<.35+.1*tier)add('gold',rr(.6,2)+d*.12);if(d>=4&&Math.random()<.35)add('crystal',rr(.6,1.8)+d*.08);if(d>=10&&tier&&Math.random()<.3)add('starmetal',1);if(Math.random()<.16)add('bandage',1);if(Math.random()<.10)add('potion',1);return o;};
+MZRN.loot=(d,tier=0)=>{const k=[1,2,3.4][tier]*mul(),o={credits:Math.round((22+17.5*d)/* 40+16d before: the first three floors brought a beginner ₵600 a minute; from depth 8 on it is the same */*rr(.8,1.25)*k/5)*5};const add=(id,n)=>{n=Math.floor(n+Math.random());if(n>0)o[id]=(o[id]||0)+n;};add('mzamber',(tier?1.4:.55)*(1+d*.10)*(1+.4*(k-1)));if(Math.random()<.5)add('iron',rr(1,3)+d*.15);if(Math.random()<.35+.1*tier)add('gold',rr(.6,2)+d*.12);if(d>=4&&Math.random()<.35)add('crystal',rr(.6,1.8)+d*.08);if(Math.random()<.16)add('bandage',1);if(Math.random()<.10)add('potion',1);return MZRN.luck(o,[.5,1,1.7][tier],d>=10&&tier?.3:0);};
 const giveAt=(p,o)=>{MZRN.give(o,p);const u=p.clone().normalize();for(let i=0;i<12;i++)MZRN.bit('gold',p,.10+.05*Math.random(),u,2.6);snd('ck-clink',{g:.5,rate:.9+Math.random()*.2});snd('shimmer-short-soft',{g:.35,at:.1});};
 function chest(c,F,o={}){const C=MZRN.chest(o.tier>0),W=o.W||MZRN.fr(c),g=C.g;let a=o.a||0;if(o.a==null){const G2=mzGrid(),s=[0,1,2,3].find(s=>F.open.has(mzEdge(c,G2.nb[c*4+s])));if(s!=null)a=MZRN.yaw(W,MZRN.side(c,s).z);}MZRN.set(g,W,o.x||0,o.z||0,0,a);G().add(g);const p=g.position;C.p=p;MZRN.solid(g,o.tier>0?.62:.50,.8);LIVE.push({g,tick:dt=>C.tick(dt)});
   C.th=MZRN.add({p,r:2.4,ch:1,t:o.t||'Open',use(){if(C.open)return;if(o.first&&o.first()===false)return;C.open=true;C.th.off();snd('mechanical-latch-heavy',{g:.6});MZRN.after(()=>{if(MZRD.F===F){if(o.key)MZRN.gotKey(p);giveAt(p.clone().setLength(R+.8),o.loot||MZRN.loot(F.d,o.tier||0));}},260);MZRN.count('chests');if(o.then)o.then();}});return C;}
@@ -32480,8 +32488,8 @@ function rise(Q,tier,o){const C=MZRN.chest(tier>0),x=o.x||0,z=o.z||0;MZRN.set(C.
 /* what a chest up here gives: tier 0 plain, 1 good, 2 great. Better the more lairs you have beaten */
 X.lv=()=>{const l=MZRN.S().lair||{};let n=0;for(const k in l)n+=l[k];return n;};
 X.loot=(tier=0,k=1)=>{const r=Math.random,x=(typeof buffMul==='function'?buffMul('loot'):1)*(1+.04*Math.min(15,X.lv()))*k,o={credits:Math.round((120+170*r())*[1,2.1,4][tier]*x/10)*10},add=(id,n)=>{n=Math.floor(n*x+r());if(n>0)o[id]=(o[id]||0)+n;};
- add('iron',[2,4,8][tier]*(.7+.6*r()));add('gold',[1,2.4,5][tier]*(.6+.8*r()));if(tier||r()<.4)add('crystal',[1,1.8,4][tier]*(.6+.8*r()));if(r()<[.05,.22,.75][tier])add('starmetal',1);if(MZRN.S().runs||PW.n('maze','runs')>0)add('mzamber',[.6,1.5,3.5][tier]);if(r()<.35)add('bandage',1);if(r()<.18+.1*tier)add('potion',1);
- /* now and then a whole weapon (13zx-weapons) */if(typeof WPN!=='undefined'&&WPN.ids&&r()<[.03,.09,.28][tier]){/* the plainer ones first */const cost=i=>{const n=WPN.W[i].need||{};let c=0;for(const k in n)c+=n[k]*({starmetal:40,crystal:6,gold:4,iron:2}[k]||1);return c;},L=WPN.ids.filter(i=>!wrmOwn(i)).sort((p,q)=>cost(p)-cost(q));if(L.length)o[L[Math.floor(Math.pow(r(),[2.4,1.5,1][tier])*L.length)]]=1;}return o;};
+ add('iron',[2,4,8][tier]*(.7+.6*r()));add('gold',[1,2.4,5][tier]*(.6+.8*r()));if(tier||r()<.4)add('crystal',[1,1.8,4][tier]*(.6+.8*r()));if(MZRN.S().runs||PW.n('maze','runs')>0)add('mzamber',[.6,1.5,3.5][tier]);if(r()<.35)add('bandage',1);if(r()<.18+.1*tier)add('potion',1);
+ /* now and then star metal or a whole weapon (13h5 luck; it was 5, 22, 75 % and 3, 9, 28 % a chest: a lair or a vault every few minutes gave more star metal than the Champion) */return MZRN.luck(o,[.7,1.4,2.4][tier],[0,.02,.08][tier],[0,.01,.03][tier]);};
 X.give=(o,p,name='Chest')=>{const u=p.clone().normalize();for(let i=0;i<14;i++)MZRN.bit('gold',p,.10+.05*Math.random(),u,2.6);snd('ck-clink',.5);if(CREATIVE&&o.credits){o={...o};delete o.credits;}lootGive(o);lootCard(name,o,40);xpGain(40);PW.count('maze','schests');};
 /* ================= every frame ================= */
 const drop=Q=>{if(X.dropped)X.dropped(Q);try{Q.D.off&&Q.D.off(Q);}catch(e){console.error(e);}for(const t of Q.th)t.off();for(const s of Q.sol.slice())Q.unso(s);for(const e of Q.en.slice())Q.unhit(e);for(const p of Q.pl){const i=X.plats.indexOf(p);if(i>=0)X.plats.splice(i,1);}for(const l of Q.lamps){const i=MZX.lamps.indexOf(l);if(i>=0)MZX.lamps.splice(i,1);}for(const g of Q.gates){if(!g.open&&MZ.open&&Q.ws===state&&!MZRD.on)MZ.open.add(g.e);if(g.box.parent)g.box.parent.remove(g.box);}scene.remove(Q.g);Q.g.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.userData.own&&o.geometry)o.geometry.dispose();});};
@@ -33642,7 +33650,7 @@ bossEyes=function(dt){const B=BOSS;if(!B.eyes.length||!B.eyes[0].F)return;if(B.m
     U.uSw.value=V.sw*(1+.05*Math.sin(t*3+e.i)+tw*.4);U.uShut.value=e.shut?Math.min(1,V.sw*1.5):0;e.ball.visible=!(e.shut&&e.cl>.99);}
   beDropsTick(dt);};
 /* ---- the blow: a wet splat; the others go wide ---- */
-{const h0=bossHitEye;bossHitEye=function(e,w){const was=e.shut;h0(e,w);if(was||!e.V)return;beSplat(e);for(const o of BOSS.eyes)if(o!==e&&!o.shut){const d=o.c.distanceTo(e.c)*BOSS_S;o.V.wide=1.5-Math.min(.8,d*.12);o.V.fear=1.3;o.blink=0;o.bT=1+Math.random()*3;}};}
+{const h0=bossHitEye;bossHitEye=function(e,w){const was=e.shut;h0(e,w);if(was||!e.V)return;if(!e.shut){/* hit, not shut yet: it flinches and squints */e.V.fear=1.3;e.bT=.5;return;}beSplat(e);for(const o of BOSS.eyes)if(o!==e&&!o.shut){const d=o.c.distanceTo(e.c)*BOSS_S;o.V.wide=1.5-Math.min(.8,d*.12);o.V.fear=1.3;o.blink=0;o.bT=1+Math.random()*3;}};}
 var BED={im:null,L:[]};const BE_DN=48;
 function beDropsMake(){const m=new THREE.MeshStandardMaterial({color:0xe9f3c6,roughness:.08,transparent:true,opacity:.86});m.defines={...m.defines,NOSNOW:1};const im=new THREE.InstancedMesh(new THREE.SphereGeometry(1,12,9),m,BE_DN);im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.setColorAt(0,new THREE.Color(1,1,1));im.count=0;im.frustumCulled=false;im.userData.noShadow=1;im.raycast=()=>{};BED.im=im;}
 /* p, v in his frame (BOSS.g); y down at 14 m/s² */
@@ -33794,7 +33802,7 @@ function grPose(G){const t=G.t,s=dvS,S=LITTLE.S,f=t*27,held=t>GR.shut&&t<GR.let,
 {const m0=bossMelee;bossMelee=function(sw){return BOSS.grab?false:m0(sw);};}
 {const u0=bossHandUnder;bossHandUnder=function(){return BOSS.grab?null:u0();};}
 {const h0=hurt;hurt=function(...a){const B=BOSS;if(B.live&&(B.grab||B.safeT>B.t))return false;return h0(...a);};}
-{const b0=bossHitEye;bossHitEye=function(e,w){const was=e.shut;b0(e,w);const B=BOSS;if(!was&&!B.dead&&!B.grab&&B.eyes.some(x=>!x.shut)&&bossGrab(e)){B.fling=null;B.lunge=0;}};}
+{const b0=bossHitEye;bossHitEye=function(e,w){const was=e.shut;b0(e,w);const B=BOSS;if(!was&&e.shut/* on Normal and Hard an eye takes more than one blow: only the one that shuts it brings the hand */&&!B.dead&&!B.grab&&B.eyes.some(x=>!x.shut)&&bossGrab(e)){B.fling=null;B.lunge=0;}};}
 {const s0=bossSetup;bossSetup=function(st){s0(st);BOSS.grab=null;BOSS.safeT=0;BOSS.grOut=null;if(BOSS.live)try{grMake();}catch(e){console.error('grab',e);}};}
 {const t0=bossTick;bossTick=function(dt){t0(dt);grStars(dt);};}
 /* ---------- the Red Monster's hall in the fight (13i6) ----------

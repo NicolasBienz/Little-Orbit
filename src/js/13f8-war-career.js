@@ -57,6 +57,7 @@ WZ.on('taken',(P,M)=>{/* you never go on without the watering can */if(!CREATIVE
 wzKind('can',K=>{K.push();K.sc(1.5);K.rx(-.2);WZW.can.d(K);K.pop();},2);WZGET.can=()=>{if(!CREATIVE&&!wzS().own.can)wzGive('can',1);};
 /* on the way in: who comes along; what's marked */
 window.wzPlacesNew=P=>{PW.mark('sparta',wzMarks);WF.from=null;WF.bring=1;if(typeof wzCampNew==='function')wzCampNew(P);};window.wzPlacesOff=()=>{if(typeof wzCampOff==='function')wzCampOff();};
+/* any blow counts, the Champion's too (his never said 'hurt': below half your health you got better by 5 a second right through his fight) */{const h0=hurt;hurt=function(d,o){const a=profile.hp,r=h0(d,o);if(state&&state.sparta&&profile.hp<a)T.h=0;return r;};}
 {const f0=wzFrontTick;wzFrontTick=function(dt,me,C){f0(dt,me,C);/* catch your breath: six seconds without a hit and you get better by yourself, up to half */if(me&&!VIT.down&&(T.h=(T.h||0)+dt)>6&&profile.hp<hpMax()*.5)profile.hp=Math.min(hpMax()*.5,profile.hp+5*dt);if(WF.bring&&me&&C.out){WF.bring=0;wzBring();}if(typeof wzCampTick==='function')wzCampTick(dt,me,C);};}
 /* boots and coat */
 WZ.soft=()=>[(1-.1*up('coat'))*(WZ.bs||1),1-.2*up('boots')];

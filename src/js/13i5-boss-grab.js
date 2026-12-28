@@ -138,6 +138,6 @@ function grPose(G){const t=G.t,s=dvS,S=LITTLE.S,f=t*27,held=t>GR.shut&&t<GR.let,
 {const m0=bossMelee;bossMelee=function(sw){return BOSS.grab?false:m0(sw);};}
 {const u0=bossHandUnder;bossHandUnder=function(){return BOSS.grab?null:u0();};}
 {const h0=hurt;hurt=function(...a){const B=BOSS;if(B.live&&(B.grab||B.safeT>B.t))return false;return h0(...a);};}
-{const b0=bossHitEye;bossHitEye=function(e,w){const was=e.shut;b0(e,w);const B=BOSS;if(!was&&!B.dead&&!B.grab&&B.eyes.some(x=>!x.shut)&&bossGrab(e)){B.fling=null;B.lunge=0;}};}
+{const b0=bossHitEye;bossHitEye=function(e,w){const was=e.shut;b0(e,w);const B=BOSS;if(!was&&e.shut/* on Normal and Hard an eye takes more than one blow: only the one that shuts it brings the hand */&&!B.dead&&!B.grab&&B.eyes.some(x=>!x.shut)&&bossGrab(e)){B.fling=null;B.lunge=0;}};}
 {const s0=bossSetup;bossSetup=function(st){s0(st);BOSS.grab=null;BOSS.safeT=0;BOSS.grOut=null;if(BOSS.live)try{grMake();}catch(e){console.error('grab',e);}};}
 {const t0=bossTick;bossTick=function(dt){t0(dt);grStars(dt);};}
