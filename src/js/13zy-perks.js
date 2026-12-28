@@ -36,5 +36,7 @@ ARMS.draw=()=>ARMS.perk('swap')?PKN.swap:1;
 ARMS.onKill=n=>{if(n>=8&&ARMS.perk('ko')&&fp&&!VIT.down&&hpNow()<hpMax())heal(n>=150?PKN.kobig:PKN.ko);};
 /* a boss is beaten: what he took along is back. Never more than he took */
 ARMS.onBoss=()=>{if(!ARMS.perk('boss'))return;const c=profile.clOn,r=profile.res,L=[];for(const k in c.got){if(!clasItem(k))continue;const w=(c.b0[k]||0)+c.got[k];if((r[k]||0)<w){r[k]=w;L.push(k);}}if(!L.length)return;hotSig='';hotSync();renderHot();ARMS.say(ARMS.svg(ARMS.P.boss.ic),'Items back',`<span class="bk">${L.map(k=>ICON[k]||'').join('')}</span>`);try{sample('foley-wood-slide',{g:.3,rate:1.4});sample('ck-clink',{g:.35,rate:1.1,at:.1});}catch(e){}};
+/* he lands with his guns loaded: out of the rounds he took along (what is in a magazine is his when he is home again: profile.guns) */
+{const b0=clasBegin;clasBegin=function(to,C){b0(to,C);const c=profile.clOn;if(c)safe(()=>{for(const k of c.w){if(!k||!GUN.L[k])continue;const D=GUN.def(k),a=GUN.AMMO[D.ammo][0],G=profile.guns||(profile.guns={}),n=G[k]&&G[k].n||0,m=c.cr?Math.max(0,D.mag-n):Math.max(0,Math.min(D.mag-n,profile.res[a]||0));if(!m)continue;if(!c.cr)profile.res[a]-=m;G[k]={...G[k],n:n+m};if(GUN.S.id===k)GUN.S.n=n+m;}});};}
 document.head.insertAdjacentHTML('beforeend','<style>#armUp u{text-decoration:none;margin-right:10px}#armUp .bk{display:flex;gap:6px}#armUp .bk img,#armUp .bk svg{width:30px;height:30px;object-fit:contain}</style>');
 }

@@ -26708,7 +26708,7 @@ window.wzPlacesNew=P=>{PW.mark('sparta',wzMarks);WF.from=null;WF.bring=1;if(type
 /* boots and coat */
 WZ.soft=()=>[(1-.1*up('coat'))*(WZ.bs||1),1-.2*up('boots')];
 {const g0=WZGET.canteen;WZGET.canteen=w=>{g0(w);const l=up('flask');if(l)WZG.tank=Math.min(wzMax(),WZG.tank+wzMax()*[0,.13,.28][l]);};}
-PW.goal('sparta',[{id:'g1',t:'Beat the three outside the plaza',s:'Left click: finger gun. Aim for the plume',n:()=>[Math.min(3,PW.n('sparta','ko')),3],done:()=>PW.n('sparta','ko')>=3,pts:20},
+PW.goal('sparta',[{id:'g1',t:'Beat the three outside the plaza',s:()=>heldItem()&&(GUN.L[heldItem()]||WPN.W[heldItem()])?'Aim for the plume':'Left click: finger gun. Aim for the plume',n:()=>[Math.min(3,PW.n('sparta','ko')),3],done:()=>PW.n('sparta','ko')>=3,pts:20},
  {id:'g2',t:'Take Snore Camp',s:'Follow the tent',done:()=>wzF().t>0,pts:30},{id:'g3',t:'Take a contract',s:'The General, on the plaza',done:()=>PW.active('sparta').length>0||PW.n('sparta','contracts')>0},{id:'g4',t:'Buy a second weapon',s:'The Quartermaster, on the plaza',on:()=>PW.rank('sparta')>1,done:()=>Object.entries(wzS().own).some(([k,l])=>l>0&&k!=='can'),pts:30},
  {id:'g5',t:()=>wzOpen(wzF().t)?'Take '+((WZR[wzF().t]||{}).n||'the next place'):'Reach rank '+WZ_RQ[wzF().t],s:()=>wzOpen(wzF().t)?'Follow the sign at the edge':'Contracts'+(PW.rank('sparta')>3?', bounties':'')+', the arena',on:()=>wzF().t<7,n:()=>[wzF().t,7],done:()=>wzF().t>=7,pts:200},/* the ring and the Coop wait for a rank too: said here, or he walks half round the planet for nothing */{id:'g6',t:()=>wzOpen(7)?'Beat the Champion':'Reach rank '+WZ_RQ[7],s:()=>wzOpen(7)?'':'Contracts, bounties, the arena',done:()=>wzF().t>=8}]);
 }
@@ -60713,7 +60713,7 @@ const partsTick=(g,m)=>{const P=m.userData.P,k=g.tr&&g.tr.k,GG=m.userData.G,mk=g
 const plc={p:V(),u:V(),f:V(),r:.02,nat:0};
 const place=(g,m,s,left,view)=>{const D=g.D,HS=m.userData.G.hs;if(s==='hold')s=left?hold(D).L:'grip';if(s==='free'||s==='pouch'){plc.nat=s==='free'?1:2;view(left,s);return plc;}plc.nat=0;
   if(s==='nx')s='n'+cl((g.nr||g.n+1)-1,0,(g.nx||2)-1);
-  if(typeof s==='string'){const h=HS[s]||(s==='grip'?GRIP0:null);if(!h){plc.nat=1;view(left,'free');return plc;}const M=partM(m,h.p,_m2),a=m.userData.P[h.p].at;plc.p.set(h.v[0]-a.x,h.v[1]-a.y,h.v[2]-a.z).applyMatrix4(M);M.scale(_p[15].set(1,1,1));plc.u.set(...h.u).transformDirection(M);plc.f.set(...h.f).transformDirection(M);plc.r=h.r;return plc;}
+  if(typeof s==='string'){const h=HS[s]||(s==='grip'?GRIP0:null);if(!h){plc.nat=1;view(left,'free');return plc;}const P=m.userData.P;let z=P[h.p];while(z&&z.b.scale.x>.01)z=z.q.on&&P[z.q.on];if(z)z.b.scale.setScalar(1);/* hidden (or what it hangs on): the hand still knows how big it is */const M=partM(m,h.p,_m2),a=P[h.p].at;if(z)z.b.scale.setScalar(1e-6);plc.p.set(h.v[0]-a.x,h.v[1]-a.y,h.v[2]-a.z).applyMatrix4(M);M.scale(_p[15].set(1,1,1));plc.u.set(...h.u).transformDirection(M);plc.f.set(...h.f).transformDirection(M);plc.r=h.r;return plc;}
   plc.p.set(s[0],s[1],s[2]);plc.u.set(s[3]??0,s[4]??1,s[5]??0);plc.f.set(s[6]??0,s[7]??0,s[8]??1);plc.r=s[9]||.02;return plc;};
 const GRIP0={p:'body',v:[0,0,0],u:[0,1,-.22],f:[0,.18,1],r:.0205};
 const shapeOf=(n,r)=>n==null?handGrip(r):typeof n!=='string'?n:n==='grip'||n==='trigger'?handGrip(r,n):HANDS[n]||HANDS.open;
@@ -60930,7 +60930,7 @@ const scopeSvg=(k='cross',o={})=>{const H={cross:'<path d="M-46 0H-9M9 0H46M0-46
 GUN.hudTick=()=>{const D=G.D,on=!!D&&fp&&can()&&!mousePanel(),b=document.body.classList,sc=on&&D.aim&&D.aim.scope&&G.aim>.82&&!fp.tp;b.toggle('gunout',on);b.toggle('gunaim',on&&G.aim>.5&&!fp.tp);b.toggle('gunscope',!!sc);HUD.classList.toggle('on',on);if(!!sc!==!!GUN.scoped){GUN.scoped=!!sc;if(sc)SC.innerHTML=scopeSvg(D.aim.scope.hair,D.aim.scope);SC.classList.toggle('on',!!sc);}if(!on)return;const a=GUN.ammo(D.ammo),t=G.n+'/'+a;if(t!==hudS){hudS=t;hb.textContent=G.n;hs2.textContent=a===1/0?'∞':a;HUD.classList.toggle('low',G.n<=Math.max(1,D.mag*.2));HUD.classList.remove('hop');void HUD.offsetWidth;HUD.classList.add('hop');}
   const s=spreadNow()+(D.pellets>1?(D.cone||4)*.8:0),r=Math.max(5,Math.tan(s*D2)/Math.tan(camera.fov*D2/2)*innerHeight/2+4);if(Math.abs(r-hop)>.4){hop=r;xi[0].style.top=-r-4+'px';xi[1].style.top=r+4+'px';xi[2].style.left=-r-4+'px';xi[3].style.left=r+4+'px';}};
 /* a lamp under the barrel (D.lamp): one more in the list of lamps, a few steps ahead of him */
-{const p0=potLamps,o={w:V(),d:.6,L:[0xfff0c8,6,11,0],k:'gunlamp'};GUN.lampAt=()=>{if(!fp)return;camera.getWorldDirection(_c);o.w.copy(fp.p).multiplyScalar(R+fp.y+1.35).addScaledVector(_c,1.7);};potLamps=function(cp,list){p0(cp,list);if(!G.D||!G.D.lamp||!fp||!can())return;GUN.lampAt();list.push(o);};}
+{const p0=potLamps,o={w:V(),d:.6,L:[0xfff0c8,12,16,0],k:'gunlamp'},e=V();let far=3.4,tk=0;/* it shines where he looks: the light hangs a few steps ahead, short of the first wall */GUN.lampAt=()=>{if(!fp)return;camera.getWorldDirection(_c);e.copy(fp.p).multiplyScalar(R+fp.y+1.35);if(tk++%6===0)far=Math.max(.5,Math.min(3.4,GUN.world(e,_c,4.2).d-.8));o.w.copy(e).addScaledVector(_c,far);};potLamps=function(cp,list){p0(cp,list);if(!G.D||!G.D.lamp||!fp||!can())return;GUN.lampAt();list.push(o);};}
 {const s0=spearUpdate;spearUpdate=function(dt){try{GUN.tick(dt);}catch(e){if(!GUN.err){GUN.err=e;console.error(e);}}return s0(dt);};}
 {const t0=toolClick;toolClick=function(){return myId()&&GUN.press()||t0();};}
 addEventListener('mouseup',e=>{if(e.button===0)GUN.release();if(e.button===2)B.rdown=false;});document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement){GUN.release();B.rdown=false;}});
@@ -63769,8 +63769,9 @@ GUN.want=(id,near)=>{if(!GUN.L[id])return true;if(GUN.ready(id,near))return true
 const look=()=>{for(const id in GUN.L)if(profile.res[id]>0&&!GW.done.has(id)){GW.done.add(id);GW.q.push([id,true],[id,false],[id,'vm']);}};
 const step=()=>{if((GW.n=(GW.n+1)%60)===1)look();const q=GW.q[0];if(!q)return;const[id,k]=q;if(!GUN.L[id]&&!GK.extra[id]){GW.q.shift();return;}
   if(k==='vm'){if(!GUN.vmMake())return;GW.q.shift();const V=VM(),D=GUN.L[id];if(!V.it[id]){const m=V.it[id]=gunModel(id,true,true,.0019/((D.hold&&D.hold.fp&&D.hold.fp.s)||.92));m.visible=false;V.root.add(m);gpuAsk(m,false,true);gpuAsk(V.H.map(h=>h.g),false,true);gpuAsk(V.arm,false,true);}return;}
-  if(!handWarm(GW.ms))return;
-  if(gunGeoSlice(id,k,GW.ms))GW.q.shift();};
+  const S=GUN.S,ms=S.D&&S.D.gid===id&&id!==S.id?7:GW.ms;/* what he has just screwed on and holds: he sees the bare gun till it's done */
+  if(!handWarm(ms))return;
+  if(gunGeoSlice(id,k,ms))GW.q.shift();};
 {const s0=spearUpdate;spearUpdate=function(dt){try{if(!document.hidden)step();}catch(e){GW.q.shift();console.warn('gun warm-up',e);}return s0(dt);};}
 GW.step=step;}
 /* ---------- Inkwell's furniture ----------
@@ -66765,8 +66766,8 @@ if(typeof MBS!=='undefined'&&MBS.Boss){const S=Math.sin,sm=MBS.ss,p0=MBS.Boss.pr
  MBS.Boss.prototype.pose=function(dt){const X=this.fg||(this.fg={w:0,id:'',t:0,d:0,n:1+Math.random()*2,s:Math.random()*30}),ok=(this.st==='fight'||this.st==='wait')&&!this.A&&!(this.y>.05)&&!this.sit&&!this.ball&&!this.nofeet&&this.hp>0;X.w=Math.max(0,Math.min(1,X.w+(ok?dt/.5:-dt/.15)));X.s+=dt;if(!(X.w>.01))return p0.call(this,dt);
   if(!X.id){if((X.n-=dt)<=0&&ok){let id=IDS[Math.floor(Math.random()*5)];if(id===X.last)id=IDS[(IDS.indexOf(id)+1)%5];X.id=X.last=id;X.t=0;X.d={shoulders:1.5,neck:1.3,claws:1.6,shake:1.0,look:1.8}[id];X.q=Math.random()<.5?1:-1;}}else if((X.t+=dt)>=X.d){X.id='';X.n=.5+Math.random()*2.2;}
   const P=this.P,w=X.w,kn=P[32]>.4,mv=Math.min(1,this.v.length()),z=this.D.hip||1,a=S(X.s*1.15),st=(1-.8*mv)*w;sv.set(P);P[0]+=.075*z*a*st;P[1]-=.03*Math.abs(a)*st;P[5]-=.045*a*st;P[8]+=.075*a*st;P[11]-=.05*a*st;P[7]+=.05*S(X.s*.7)*st;
-  if(X.id){const t=X.t,e=sm(0,.25,t)*(1-sm(X.d-.3,X.d,t))*w,q=X.q;if(X.id==='shoulders'){const c=S(t*8.4);P[8]+=.13*c*e;P[6]-=.08*e;if(!kn){P[14]+=.16*Math.max(0,c)*e;P[17]+=.16*Math.max(0,-c)*e;}}
-   else if(X.id==='neck'){const c=sm(.15,.40,t)-sm(.60,.78,t)*1.9;P[11]+=.42*q*c*e;P[9]-=.06*e;}
+  if(X.id){const t=X.t,e=sm(0,.25,t)*(1-sm(X.d-.3,X.d,t))*w,q=X.q;if(X.id==='shoulders'){const c=S(t*8.4);P[8]+=.20*c*e;P[6]-=.08*e;if(!kn){P[14]+=.30*Math.max(0,c)*e;P[17]+=.30*Math.max(0,-c)*e;}}
+   else if(X.id==='neck'){const c=sm(.15,.40,t)-sm(.60,.78,t)*1.9;P[11]+=.52*q*c*e;P[9]-=.06*e;}
    else if(X.id==='claws'){if(!kn){const c=.5+.5*S(t*9);P[19]+=(c-P[19])*e;P[20]+=(1-c-P[20])*e;P[13]-=.05*S(t*9)*e;P[16]-=.05*S(t*9)*e;}P[6]+=.07*e;P[12]+=.16*e;}
    else if(X.id==='shake'){const c=S(t*30)*e;P[11]+=.20*c;P[10]+=.12*S(t*30-1)*e;P[7]+=.07*S(t*30-2)*e;P[12]+=.12*e;}
    else{P[10]+=.30*q*S(t*3.4)*e;P[9]-=.10*e;P[12]+=.10*e;}if(!X.v&&X.id!=='look'&&t>.2&&typeof purpleVoice==='function'){X.v=1;mzV('breath',this);}}else X.v=0;
@@ -77292,7 +77293,7 @@ ARMS.perk=id=>{const c=profile&&profile.clOn;return!!(c&&c.p&&c.p.length)&&c.p.i
 const real=E=>{if(E.E&&E.E.ally)return false;if(E.tgt||E.tin||E.gr||E.wall)return false;const X=E.grp;if(X&&(X.part||X.hp!=null)||E.boss)return true;if(SP.list&&SP.list.some(q=>q.api===E))return true;if(MAG.foes&&MAG.foes.some(q=>q.api===E))return true;if(typeof BOR!=='undefined'&&BOR.E===E)return true;return false;};
 let kills=0;
 /* a weapon's blow lands: E.hit with the weapon known, so whoever is beaten by it counts for it */
-const life=E=>{const h=E.grp&&E.grp.hp!=null?E.grp.hp:E.E?E.E.hp:null;return typeof h==='number'?h:null;};/* what it really took off: a boss's hide lets little through */
+const life=E=>{const X=E.grp;if(X&&X.hp==null&&X.part&&X.part.length){let n=0;for(const v of X.part)if(v>0)n+=v;return n;}/* a purple one: its legs, tail and head */const h=X&&X.hp!=null?X.hp:E.E?E.E.hp:null;return typeof h==='number'?h:null;};/* what it really took off: a boss's hide lets little through */
 ARMS.hit=(w,E,o,f)=>{const c0=ARMS.cur,k0=kills,l0=life(E);ARMS.cur=w;let r;try{r=f?f(E,o):E.hit(o);}finally{ARMS.cur=c0;}if(!w||!profile||CREATIVE||E.fishy/* a fish (13zy-fish-kill) is no fight */)return r;
  if(r===false||r===null||r&&r.block&&!r.ko)return r;let d=Math.min(40,(o.dmg||1));if(l0!=null){const l=life(E);if(l!=null)d=Math.min(d,Math.max(d*.1,l0-Math.max(0,l)));}if(kills>k0||real(E))ARMS.xp(w,d*(kills>k0?.6:1));else{const q=st().q,p=Math.min(d*.25,ARMS.PRAC-(q[w]||0));if(p>0){q[w]=(q[w]||0)+p;ARMS.xp(w,p);}}return r;};
 /* a blast has no name on it: it's the gun in his hand, if that throws any */
@@ -77327,7 +77328,7 @@ const IC={sight:'<circle cx="16" cy="16" r="9.500" fill="#bfe9ff"/><path d="M16 
  charm:'<path d="M16 3c-5 4 5 6 0 10"/><circle cx="16" cy="20" r="7" fill="#ffd23f"/><path d="M16 16.500v7M13.500 20h5"/>'};
 /* a picture of its own (ARMS.icon, 13zy-arms-3guns) or the drawn one */ARMS.ic=d=>ARMS.icon&&ARMS.icon(d.id)?`<img src="${ARMS.icon(d.id)}" alt="" draggable="false">`:ARMS.svg(d.ic||IC[d.slot]);ARMS.slotIc=s=>ARMS.svg(IC[s]);
 /* the weapon as it would look with this on it: drawn by the Diary's little camera, bigger. → canvas or null */
-ARMS.shot=(w,fit,W=600,H=300)=>{const l0=ARMS.look;ARMS.look={weapon:w,fit};let o=null;try{o=lhMake(w);if(!o)return null;const{r,sc,cam}=diaryRen(),g=new THREE.Group(),melee=!!WPN.W[w];g.add(o);if(melee&&WPN.W[w].hands!=='fists')o.rotation.set(0,0,-1.19);const h=new THREE.Group();h.add(g);h.rotation.set(.16,melee?.30:-.34,0);sc.add(h);h.updateMatrixWorld(true);
+ARMS.shot=(w,fit,W=600,H=300)=>{const l0=ARMS.look;ARMS.look={weapon:w,fit};let o=null;try{o=lhMake(w);if(!o)return null;const{r,sc,cam}=diaryRen(),g=new THREE.Group(),melee=!!WPN.W[w];g.add(o);if(melee&&WPN.W[w].hands!=='fists')o.rotation.set(0,0,-1.19);const h=new THREE.Group();h.add(g);h.rotation.set(.16,melee?.30:fit&&fit.charm?Math.PI+.34:-.34,0)/* a charm hangs on the gun's left side */;sc.add(h);h.updateMatrixWorld(true);
   const bb=new THREE.Box3(),t=new THREE.Box3();o.traverse(m=>{if(!m.isMesh||m.userData.ink||m.userData.trail||m.userData.fx)return;for(let q=m;q&&q!==h;q=q.parent)if(!q.visible)return;if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();bb.union(t.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld));});
   const c=bb.getCenter(new V3()),z=bb.getSize(new V3()),A=W/H,f0=cam.fov,tn=Math.tan(f0*Math.PI/360),d=Math.max(z.y/2/tn,z.x/2/tn/A)*1.12+z.z/2;cam.aspect=A;cam.near=d/60;cam.far=d*4;cam.position.set(c.x,c.y,c.z+d);cam.lookAt(c);cam.updateProjectionMatrix();r.setSize(W,H,false);
   try{r.render(sc,cam);const v=document.createElement('canvas');v.width=W;v.height=H;v.getContext('2d').drawImage(r.domElement,0,0);return v;}finally{sc.remove(h);cam.aspect=1;r.setSize(256,256,false);}}catch(e){console.warn('shot',e);return null;}finally{ARMS.look=l0;}};
@@ -77556,9 +77557,17 @@ add('grip','at_laser','Laser',4,id=>has(RING,id),{hip:.62,note:1.15},laser);
 add('stock','at_light','Light stock',4,id=>has(LIGHT,id),{slow:-.05,aims:1.15,up:1.18},light);
 add('stock','at_heavy','Heavy stock',5,id=>has(STOCK,id),{up:.75,side:.80,slow:.05},heavy);
 add('under','at_bayo','Bayonet',6,id=>has(BAR,id)&&['plumber','folder','burp','harvester','raven','stub','first','slugger','mule','gc_pump','gc_lev','gc_semi','gc_west','gc_ping','gc_side','gc_wood','gc_east','gc_dmr'].includes(id),{aims:.92,bayo:5},bayonet,[['Click up close','stab'],['Stab','5 damage']]);
+/* charms: any gun, also those that nothing can be screwed to. On its left side by the grip, on a ring; it swings (tick) */
+const CHP=new Map(),chAt=c=>{let q=CHP.get(c.id);if(q)return q;const A=c.g.g.attributes,p=A.position.array,si=A.skinIndex.array,b=c.g.by.body.i,n=p.length/3;let mx=0;for(const w of[...(c.id==='lmgwater'?[[-.17,-.07]]:[]),[.015,.085],[-.05,.16],[-9,9]]){mx=0;for(let i=0;i<n;i++)if(si[i*4]===b&&p[i*3+2]>w[0]&&p[i*3+2]<w[1]&&p[i*3+1]>.02&&p[i*3]>mx)mx=p[i*3];if(mx<.004)continue;let bz=9;for(let i=0;i<n;i++)if(si[i*4]===b&&p[i*3+2]>w[0]&&p[i*3+2]<w[1]&&p[i*3+1]>.02&&p[i*3]>mx-.004){const d=Math.abs(p[i*3+2]-(c.id==='lmgwater'?-.12:.05))+Math.abs(p[i*3+1]-.055)*1.5;if(d<bz){bz=d;q=[p[i*3],p[i*3+1],p[i*3+2]];}}break;}CHP.set(c.id,q=q||[.02,.05,.05]);return q;};
+const charm=(f,s=.82)=>c=>{const[x,y,z]=chAt(c);c.K.part('at_charm',{at:[x+.008,y,z]},()=>{const K=c.K;K.at(x-.001,y,z,()=>K.lathe([[.0052,0],[.0052,.0020],[.0030,.0034],[.0022,.0080]],12,BRASS,{}),0,0,-PI/2);if(K.near===false)return void K.at(x+.008,y-.040,z,()=>K.lathe([[.001,-.004],[.016,-.004],[.016,.004],[.001,.004]],10,BRASS,{}),0,0,PI/2);K.at(x+.012,y-.004,z,()=>f(K),0,PI/2+.7,0,s);/* its face turned to him */});};
+const FUR=P('enamel','#fff3df',0,.15),foot=K=>{K.tube([[0,.004,0],[.002,-.013,0],[0,-.026,0]],.0026,6,P('rope','#e9d3a0',0,.2),{n:4});K.at(0,-.026,0,()=>{K.lathe([[.0100,-.012],[.0118,-.010],[.0118,.000],[.0066,.004]],14,BRASS,{});K.tube([[0,-.010,0],[.001,-.026,0],[.004,-.044,0],[.013,-.058,0],[.022,-.063,0]],u=>.0105+.0040*Math.sin(u*2.6),14,FUR,{n:14});K.at(.025,-.0635,0,()=>K.ball(.0118,FUR,{seg:12,lat:9}));for(const e of[-1,0,1])K.at(.0345,-.062,e*.0062,()=>K.ball(.0036,INK,{seg:7,lat:5,ink:0}));});};
+const chIc=(id,ic)=>{GAT.A[id].ic=ic;};
+add('charm','at_coin','Lucky coin',2,()=>true,{pts:1.25},charm(K=>MEL.coin.d(K)),[['Weapon points','+25%']]);chIc('at_coin',ARMS.A.coin.ic);
+add('charm','at_foot','Rabbit\'s foot',5,()=>true,{slow:-.05},charm(foot));chIc('at_foot','<path d="M16 2c-3 3 3 4 0 6"/><path d="M11 8h9v5h-9z" fill="#ffd23f"/><path d="M12 13h7c0 5 1 7 5 9 4 3 1 8-4 7-7-1-9-7-8-16z" fill="#fff6e0"/><path d="M22 25h.1M24.500 26.500h.1" stroke-width="2.600"/>');
+add('charm','at_tooth','Monster tooth',8,()=>true,{heal:4},charm(K=>MEL.tooth.d(K)),[['Knockout','+4 health']]);chIc('at_tooth',ARMS.A.tooth.ic);
 add('under','at_torch','Torch',2,id=>has(RING,id),{lamp:1,note:1.15},torch,[['Light','on']]);
-for(const id in GAT.A){const d=GAT.A[id];ARMS.def(d.slot,id,{n:d.n,lv:d.lv,for:w=>!!L[w]&&d.on(w),stats:d.stats});/* asked for when it's drawn: the picture may still be on its way */const q=ARMS.A&&ARMS.A[id];if(q)Object.defineProperty(q,'ic',{get:()=>`<image href="${ASSET.uri('ic_'+id)}" width="32" height="32"/>`,enumerable:true,configurable:true});}
-ARMS.icon=id=>GAT.A[id]?ASSET.uri('ic_'+id):null;
+for(const id in GAT.A){const d=GAT.A[id];ARMS.def(d.slot,id,{n:d.n,lv:d.lv,for:w=>!!L[w]&&d.on(w),stats:d.stats,ic:d.ic});/* asked for when it's drawn: the picture may still be on its way */const q=ARMS.A&&ARMS.A[id];if(q&&!d.ic)Object.defineProperty(q,'ic',{get:()=>`<image href="${ASSET.uri('ic_'+id)}" width="32" height="32"/>`,enumerable:true,configurable:true});}
+ARMS.icon=id=>GAT.A[id]&&!GAT.A[id].ic?ASSET.uri('ic_'+id):null;
 /* ================= shapes ================= */
 /* loose pieces that lie wholly in one of the boxes are left out, and so are the corners nobody uses any more */
 const thinOut=(g,keep)=>{const ix=g.index.array,n=g.attributes.position.count,to=new Int32Array(n).fill(-1),r=[];let m=0;for(let i=0;i<ix.length;i+=3)if(keep(ix[i]))for(let j=0;j<3;j++){const v=ix[i+j];if(to[v]<0)to[v]=m++;r.push(to[v]);}const o=new THREE.BufferGeometry();for(const k in g.attributes){const a=g.attributes[k],s=a.itemSize,A=new a.array.constructor(m*s);for(let v=0;v<n;v++)if(to[v]>=0)for(let d=0;d<s;d++)A[to[v]*s+d]=a.array[v*s+d];o.setAttribute(k,new THREE.BufferAttribute(A,s,a.normalized));}o.setIndex(new THREE.BufferAttribute(m>65535?new Uint32Array(r):new Uint16Array(r),1));g.dispose();return o;};
@@ -77567,7 +77576,7 @@ const cutOut=(g,B)=>{if(!g.index.count)return g;const p=g.attributes.position.ar
 const make=(K,id,ids,D)=>{L[id].make(K);const g=gunGeo(id,true),B=[],drop=new Set();for(const i of ids){const s=GAT.A[i].slot;if(s==='sight'&&i!=='at_night'&&CUT.sight[id])B.push(...CUT.sight[id]);if(i==='at_light')B.push(...CUT.light[id]);if((i==='at_vert'||i==='at_angle')&&CUT.fore[id])drop.add(CUT.fore[id]);}
   if(!K.att){const f=K.finish;K.att=1;K.finish=()=>{const r=f();for(const p of r.parts){if(p.n.startsWith('at_'))continue;const b=B.filter(c=>!c[6]||c[6]===p.n);for(const k of['g','k']){if(D.only||drop.has(p.n))p.G[k]=thinOut(p.G[k],()=>false);else if(b.length)p.G[k]=cutOut(p.G[k],b);}}return r;};}
   const c={K,id,g,D,at:null,part(n,on='body',f){const q=g.by[on];K.part('at_'+n,{at:q.at,...(on==='body'?{}:{on})},()=>f(GB.kit(K),K));},fx(n,o){if(K.near!==false)D.fxq[n]={part:'at_sight',...o};}};for(const i of ids)GAT.A[i].draw(c);};
-const REC=new Map(),SLO=['sight','barrel','mag','grip','stock','under'];
+const REC=new Map(),SLO=['sight','barrel','mag','grip','stock','under','charm'];
 /* only things that exist and go on this gun, one a slot, always in the same order */
 GAT.clean=(id,L0)=>{const by={};for(const i of L0){const d=GAT.A[i];if(d&&!by[d.slot]&&d.on(id))by[d.slot]=i;}const r=[];for(const s of SLO)if(by[s])r.push(by[s]);return r;};
 const KEEP=14;GAT.shape=(id,ids,only)=>{const L1=GAT.clean(id,ids);if(!L[id]||!L1.length)return L[id]||null;const gid=id+'@'+L1.map(i=>i.slice(3)).join('.')+(only?'!':''),b=L[id];let D=REC.get(gid);if(D&&D.base===b&&D.src===b.make){REC.delete(gid);REC.set(gid,D);return D;}
@@ -77583,8 +77592,14 @@ const numbers=(D,b,ids)=>{const m={};for(const k of EFF)m[k]=1;let slow=0;for(co
 let ver=-1;const cur=new Map();
 GAT.def=(id,late)=>{if(!L[id]||!has(GAT.any||(GAT.any=Object.fromEntries(Object.keys(L).map(k=>[k,Object.values(GAT.A).some(d=>d.on(k))]).filter(x=>x[1]))),id))return L[id];if(ver!==ARMS.ver){ver=ARMS.ver;cur.clear();/* what else he has on him: its shape is worked out before he takes it out */if(profile&&profile.hot)for(const k of profile.hot)if(k&&k!==id&&L[k])GAT.def(k,1);}let D=cur.get(id);if(D&&(D.base||D)===L[id])return D;const f=ARMS.fit(id),q=[];for(const s in f)if(f[s])q.push(f[s]);D=q.length?GAT.shape(id,q):L[id];cur.set(id,D);if(D.gid)ask(D.gid,late);return D;};
 /* shapes are worked out a slice a frame (13zx-guns-warm); till then he holds the bare gun */
-const ask=(gid,late)=>{const W=GUN.warm;for(const near of[false,true])if(!GUN.ready(gid,near)&&!W.q.some(q=>q[0]===gid&&q[1]===near)){if(late)W.q.push([gid,near]);else W.q.unshift([gid,near]);}};GAT.ask=ask;
+const ask=(gid,late)=>{const W=GUN.warm;for(const near of[false,true])if(!GUN.ready(gid,near)){const i=W.q.findIndex(q=>q[0]===gid&&q[1]===near);if(i<0){if(late)W.q.push([gid,near]);else W.q.unshift([gid,near]);}else if(!late&&i>1)/* now it's in his hand: first in line */W.q.unshift(W.q.splice(i,1)[0]);}};GAT.ask=ask;
 /* the numbers in lists and in the class editor (the class he is editing) */GUN.statOf=id=>{let f=null;try{const e=document.getElementById('clsPan');f=e&&!e.hidden&&ARMS.cfit?ARMS.cfit(clasL().L[clasL().s],id):ARMS.fit(id);}catch(e){}const q=f?Object.values(f).filter(Boolean):[];return q.length?GAT.shape(id,q):L[id];};
+/* what a charm does: weapon points, health for whoever this gun knocks out */
+{const m0=ARMS.m,M=new Map(),b0=ARMS.beat;ARMS.m=w=>{if(!w||!L[w])return m0(w);let q=M.get(w);if(q&&q.v===ARMS.ver)return q;q={...m0(null),v:ARMS.ver};const D=GAT.A[ARMS.fit(w).charm];if(D){q.pts=D.e.pts||1;q.heal=D.e.heal||0;}M.set(w,q);return q;};
+ ARMS.beat=n=>{b0(n);const w=ARMS.cur,h=w&&L[w]&&n>=8?ARMS.m(w).heal:0;if(h&&fp&&!VIT.down&&hpNow()<hpMax())heal(h);};}
+/* it swings: a spring that hangs down, pulled by turning and stepping */
+const CW={x:0,z:0,vx:0,vz:0,f:new THREE.Vector3(0,0,1),p:new THREE.Vector3(),q:new THREE.Quaternion(),e:new THREE.Euler(),t:0},_cw=new THREE.Vector3(),_cq=new THREE.Quaternion();
+const swing=(g,dt)=>{const p=g.m&&g.m.userData.P&&g.m.userData.P.at_charm;if(!p||!p.b.parent)return;dt=Math.min(dt,.05);p.b.parent.getWorldQuaternion(_cq);/* down, seen from the gun */_cw.copy(camera.position).normalize().negate().applyQuaternion(_cq.invert());const tx=cl(-_cw.z,-.9,.9),tz=cl(_cw.x,-.05,.9);const w=130,d=5;for(let i=0;i<2;i++){const h=dt/2;CW.vx+=((tx-CW.x)*w-CW.vx*d)*h;CW.vz+=((tz-CW.z)*w-CW.vz*d)*h;CW.x=cl(CW.x+CW.vx*h,-1.3,1.3);CW.z=cl(CW.z+CW.vz*h,-.06,1.2);}p.b.rotation.set(CW.x,0,CW.z);};
 GAT.gid=(id,ids)=>GAT.shape(id,ids).gid||id;
 GUN.def=GAT.def;GUN.geoId=D=>!D.gid?D.id:GUN.ready(D.gid,true)?D.gid:(ask(D.gid),D.id);
 /* pictures and things in his hand: the shape at once if it's for a picture (ARMS.look), else when it's ready */
@@ -77639,6 +77654,7 @@ const stab=g=>{const D=g.D,E=near2(D,2.7);if(!E||!D.bayo)return;const c=E.pos().
 GAT.stab=()=>{const g=GUN.S,B=GUN.B;if(!g.D||!g.D.bayo)return false;GUN.play(g,'stab',STAB);B.q=0;B.down=false;B.burst=0;B.cool=Math.max(B.cool,.30);return true;};
 let bdot=false,was=null;const tick=dt=>{const g=GUN.S,B=GUN.B,D=g.D;if(D){/* something else screwed on while he holds it */const N=GAT.def(D.id);if(N!==D&&N&&g.kind!=='away'){g.D=N;if(g.n>N.mag){const a=GUN.AMMO[N.ammo][0];if(!CREATIVE&&!GUN.free)profile.res[a]=(profile.res[a]||0)+g.n-N.mag;g.n=N.mag;(profile.guns||(profile.guns={}))[g.id]={n:g.n};}}
    if(D.gid){if(D.aims!==1&&g.aim>0&&g.aim<1)g.aim=cl(g.aim+(B.aim?1:-1)*Math.min(dt,.05)*7*(D.aims-1),0,1);}}
+  if(D&&D.gid&&GAT.A[D.ids[D.ids.length-1]].slot==='charm')swing(g,dt);
   const las=!!(D&&D.gid&&D.fxq.beam&&fp&&GUN.can()&&!g.slung&&!RE[g.kind]);laserTick(las);
   /* through an open sight its own point of light is the mark */const q=!!(D&&D.gid&&D.fxq.lens&&g.aim>.6&&fp&&!fp.tp&&g.m&&g.m.userData.fx);if(q!==bdot)document.body.classList.toggle('gundot',bdot=q);};
 GAT.tick=tick;/* before the gun's own turn, or the click would be a shot */
@@ -81393,6 +81409,8 @@ ARMS.draw=()=>ARMS.perk('swap')?PKN.swap:1;
 ARMS.onKill=n=>{if(n>=8&&ARMS.perk('ko')&&fp&&!VIT.down&&hpNow()<hpMax())heal(n>=150?PKN.kobig:PKN.ko);};
 /* a boss is beaten: what he took along is back. Never more than he took */
 ARMS.onBoss=()=>{if(!ARMS.perk('boss'))return;const c=profile.clOn,r=profile.res,L=[];for(const k in c.got){if(!clasItem(k))continue;const w=(c.b0[k]||0)+c.got[k];if((r[k]||0)<w){r[k]=w;L.push(k);}}if(!L.length)return;hotSig='';hotSync();renderHot();ARMS.say(ARMS.svg(ARMS.P.boss.ic),'Items back',`<span class="bk">${L.map(k=>ICON[k]||'').join('')}</span>`);try{sample('foley-wood-slide',{g:.3,rate:1.4});sample('ck-clink',{g:.35,rate:1.1,at:.1});}catch(e){}};
+/* he lands with his guns loaded: out of the rounds he took along (what is in a magazine is his when he is home again: profile.guns) */
+{const b0=clasBegin;clasBegin=function(to,C){b0(to,C);const c=profile.clOn;if(c)safe(()=>{for(const k of c.w){if(!k||!GUN.L[k])continue;const D=GUN.def(k),a=GUN.AMMO[D.ammo][0],G=profile.guns||(profile.guns={}),n=G[k]&&G[k].n||0,m=c.cr?Math.max(0,D.mag-n):Math.max(0,Math.min(D.mag-n,profile.res[a]||0));if(!m)continue;if(!c.cr)profile.res[a]-=m;G[k]={...G[k],n:n+m};if(GUN.S.id===k)GUN.S.n=n+m;}});};}
 document.head.insertAdjacentHTML('beforeend','<style>#armUp u{text-decoration:none;margin-right:10px}#armUp .bk{display:flex;gap:6px}#armUp .bk img,#armUp .bk svg{width:30px;height:30px;object-fit:contain}</style>');
 }
 /* ---------- on the telephone: what happens while he talks (the call itself, its movements and both views: 13zy-phone-use) ----------
