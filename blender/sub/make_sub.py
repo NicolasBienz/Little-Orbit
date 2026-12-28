@@ -171,13 +171,16 @@ def port(a,z,r):
     with at(m=m):
         with at((0,-.06,0)):torus(r+.02,.030,WD,'s_I',30,8)
 def bow():
-    # the big round window
+    # the big round window: he looks through it the whole way, so its rings are cut fine whatever DET says
+    def fine(*a,**k):
+        if LEVEL!='near':return lathe(*a,**k)
+        OPEN.append(_l(*a[:3],84,**k))
     with at((0,0,1.16),(PI/2,0,0)):
-        lathe([(.80,-.10),(.80,.075),(.825,.115),(.90,.115),(.965,.080),(.985,.020),(.975,-.060),(.92,-.10)],BRS,'s_B',56,close=False)
-        lathe([(.955,-.115),(1.005,-.085),(1.005,-.035),(.965,-.01)],T,'s_B',56,close=False)
+        fine([(.80,-.10),(.80,.075),(.825,.115),(.90,.115),(.965,.080),(.985,.020),(.975,-.060),(.92,-.10)],BRS,'s_B',56,close=False)
+        fine([(.955,-.115),(1.005,-.085),(1.005,-.035),(.965,-.01)],T,'s_B',56,close=False)
         for i in range(16):
             with at((0,0,0),(0,TAU*(i+.5)/16,0)):bolt((.892,.108,0),(0,1,0),.029,BRD,'s_B')
-        with at((0,.06,0)):ball(.815,0xd4f2f4,'x_Dome',(1,.62,1),44,20,half=0)
+        with at((0,.06,0)):(_b if LEVEL=='near' else ball)(.815,0xd4f2f4,'x_Dome',(1,.62,1),44,12,half=0)
     P=[]
     for i in range(7):
         a=-.95+.60*i/6;e=.70;P.append(Vector((math.sin(a)*math.sin(e)*.822,math.cos(a)*math.sin(e)*.822,1.22+math.cos(e)*.822*.62)))
