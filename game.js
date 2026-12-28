@@ -82778,6 +82778,7 @@ zxStyled('bgstrike',{near:34,lamp:[0xffd49a,1.6,5,2.4],styles:[
    /* leaves on its head, torches beside it */for(let i=0;i<11;i++){const a=i/11*TAU;Z.at(0,2.66,-.34,a,()=>{Z.rd([[0,0,0],[0,.16,.12],[0,.17,.30],[0,.04,.44]],.022,Z.c(i%2?0x4f8f34:0x6fae3e),{n:8,s:5});});}for(const s of[-1,1]){Z.tb([s*.46,.16,-.40],[s*.48,1.42,-.40],.020,Z.c(0xb8894a));Z.la([[0,0],[.045,.02],[.055,.11],[.040,.13],[0,.12]],Z.c(0x7a4a28),s*.48,1.42,-.40,{n:14});Z.la([[0,0],[.034,.05],[.020,.11],[0,.17]],Z.e(0xffa030),s*.48,1.53,-.40,{n:12});}
    bell(Z,2.46,Z.m(0xe0b040));needle(Z,2.44,-.055);Z.part('Puck',0,.42,-.015,()=>{Z.sp(.062,Z.c(0xfff0d0),0,0,0,[1,1.1,.6],{n:14});for(const s of[-1,1])Z.sp(.017,Z.dk,s*.023,.010,.032,null,{n:8});Z.b(.05,.012,.01,Z.dk,0,-.032,.034,{b:.003});});}}]});
 /* he strikes it himself */
+LAMP_AUTO.delete('bgstrike');/* right click strikes, it is no switch: its bulbs are always on */
 POKE.bgstrike=[()=>'Strike','',[],q=>{const h=Math.max(.15,1.04-1.5*Math.abs(STRK.pow()-1));const H=h>=.97?1:Math.min(.92,h);useHand(q.o,q.o.localToWorld(new THREE.Vector3(0,.30,.30)),.5);setTimeout(()=>{STRK.hit(q.k,H);try{sample('car-wood',{g:.5,rate:.8});sample('whoosh-fast-soft',{g:.2});}catch(e){}if(H>=1)setTimeout(()=>{try{sample('gb-bell',{g:.5});}catch(e){}toast('100',true);},560);else toast(String(Math.round(H*100)));},180);return false;}];
 }
 /* ---------- right click on a wardrobe ---------- (13zx-wardrobe, after 13zy-use-open: this one is asked first)
