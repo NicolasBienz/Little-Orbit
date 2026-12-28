@@ -198,7 +198,7 @@ const lotPrice=(w,h)=>w*h*LOT_TILE;
 
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
 let pointer=null,drag=null,hoverKey='',hover=null;
-function aim(p){const r=canvas.getBoundingClientRect();ndc.set((p.x-r.left)/r.width*2-1,-(p.y-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);}
+function aim(p){const r=cvRect();ndc.set((p.x-r.left)/r.width*2-1,-(p.y-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);}
 function pickSphere(){const o=ray.ray.origin,d=ray.ray.direction,b=o.dot(d),c=o.dot(o)-R*R,disc=b*b-c;if(disc<0)return null;const t=-b-Math.sqrt(disc);return t<0?null:o.clone().addScaledVector(d,t).normalize();}
 /* distance along the mouse ray to the ground, so lots on the far side of the planet are never picked through it */
 /* how far the ray goes before the ground: measured to a sphere a bit inside the planet, as deep as the most sunken lot, so sunk lot floors can still be clicked */
@@ -670,7 +670,7 @@ function freeRoof(it,v){headOk(it,v+.03);return freeWhy||'the ceiling';}
 /* the menu gets longer or shorter while it's open (another style has other rows): it moves up so that all of it stays on the screen */
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{const p=$('pop');if(p.hidden)return;const t=parseFloat(p.style.top)||0,m=Math.max(8,innerHeight-p.offsetHeight-8);if(t>m)p.style.top=m+'px';}).observe($('pop'));
 /* where a thing is on the screen: {x0,x1,y0,y1} px, null = behind the camera */
-function scrBox(o){const b=new THREE.Box3().setFromObject(o);if(b.isEmpty())return null;const r=canvas.getBoundingClientRect(),q=new V3(),B={x0:1e9,x1:-1e9,y0:1e9,y1:-1e9};
+function scrBox(o){const b=new THREE.Box3().setFromObject(o);if(b.isEmpty())return null;const r=cvRect(),q=new V3(),B={x0:1e9,x1:-1e9,y0:1e9,y1:-1e9};
   for(let i=0;i<8;i++){q.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).project(camera);if(q.z>1)return null;const x=r.left+(q.x+1)/2*r.width,y=r.top+(1-q.y)/2*r.height;B.x0=Math.min(B.x0,x);B.x1=Math.max(B.x1,x);B.y0=Math.min(B.y0,y);B.y1=Math.max(B.y1,y);}return B;}
 /* a thing's menu opens beside where you clicked and beside its floating storage and sell buttons, never under them */
 function popPlace(x,y){const p=$('pop'),w=p.offsetWidth,q=OI.el&&!OI.el.hidden&&OI.el.style.display!=='none'?OI.el.getBoundingClientRect():null;let l=x+14;const cor=x<0&&q&&q.width&&(q.left>w+20||q.top>y+p.offsetHeight||q.bottom<y-30);/* in the corner, where the buttons don't reach */if(!cor&&q&&q.width){l=Math.max(l,q.right+10);if(l+w>innerWidth-8&&Math.min(x-14,q.left-10)-w>=8)l=Math.min(x-14,q.left-10)-w;}

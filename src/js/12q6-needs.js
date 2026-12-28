@@ -36,7 +36,7 @@ function needEat(){const r=profile.res;if(!((r.food||0)>0)||NEED.eat)return fals
 const NEED_USE={bed:'Sleep',bathtub:'Have a bath',sink:'Wash'};
 function needThing(maxD=3){if(!fp||fp.inRocket||fp.sit||fp.swim||fp.board)return null;aimCenter();const o=pickObj([groups.items],maxD),it=o&&state.items[o.userData.key];if(it)return !it.bp&&NEED_USE[it.type]?{o,it,key:o.userData.key}:null;
   /* looking between the bars of the headboard, or just past the washstand: whatever is close by and nearly in the middle of the view counts too */
-  const e=fp.p.clone().multiplyScalar(R+fp.y+1.45),d=ray.ray.direction,v=new V3();let b=null;for(const[key,rec]of Object.entries(state.items)){const w=NEED_REACH[rec.type];if(!w||rec.bp)continue;const q=objs.items.get(key);if(!q||q.position.distanceTo(e)>4)continue;
+  const e=fp.p.clone().multiplyScalar(R+fp.y+1.45),d=ray.ray.direction,v=new V3();let b=null;for(const[key,rec]of kindOf('needs',r=>NEED_REACH[r.type])){const w=NEED_REACH[rec.type];if(!w||rec.bp)continue;const q=objs.items.get(key);if(!q||q.position.distanceTo(e)>4)continue;
     for(let k=0;k<5;k++){v.set(k===1?w[0]:k===2?-w[0]:0,.55,k===3?w[1]:k===4?-w[1]:0);q.localToWorld(v).sub(e);const l=v.length(),a=v.angleTo(d);if(l<maxD+.2&&a<.42&&(!b||a<b.a))b={a,o:q,it:rec,key};}}
   return b&&{o:b.o,it:b.it,key:b.key};}
 /* half its length across and along, for finding it (above) */

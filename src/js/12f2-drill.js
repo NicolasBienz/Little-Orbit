@@ -61,7 +61,7 @@ var DRILL_ITEMS=[
 for(const x of DRILL_ITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}Object.assign(RAD,{mvein:.75,mdrillbox:.55});
 /* ---- E at the crate: the drill is yours ---- */
 function drillBoxNear(){if(!fp||!state)return null;const me=fp.p.clone().multiplyScalar(R+fp.h);let best=null,bd=2;
-  for(const[k,rec]of Object.entries(state.items))if(rec.type==='mdrillbox'){const o=objs.items.get(k);if(!o)continue;const d=o.getWorldPosition(new V3()).distanceTo(me);if(d<bd){bd=d;best=k;}}return best;}
+  for(const[k,rec]of kindOf('mdrillbox'))if(rec.type==='mdrillbox'){const o=objs.items.get(k);if(!o)continue;const d=o.getWorldPosition(new V3()).distanceTo(me);if(d<bd){bd=d;best=k;}}return best;}
 /* taken already? (saves from before the drill could be crafted: having one means it came from here) */
 function drillBoxTaken(){return !!profile.drillBox||(profile.res.drill||0)>0&&!profile.drillMade;}
 function drillBoxOpen(k){if(drillBoxTaken()){toast('The crate is empty · you already took what was in it');return;}

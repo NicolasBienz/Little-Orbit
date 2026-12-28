@@ -7,7 +7,8 @@ function mmusTick(){const want=mmusWant();const A=actx;if(!A||A.state!=='running
   if(want&&!MMUS.on){const b=mmusGet();if(!b)return;/* still decoding */
     const s=A.createBufferSource(),g=A.createGain();s.buffer=b;s.loop=true;s.loopStart=0;s.loopEnd=Math.min(MMUS_LOOP,b.duration);g.gain.value=0;s.connect(g).connect(musGain);
     const t=A.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(MMUS_VOL,t+2.5);s.start(t);MMUS.src=s;MMUS.g=g;MMUS.on=true;}
-  else if(!want&&MMUS.on){const t=A.currentTime,s=MMUS.src,g=MMUS.g;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+2.2);try{s.stop(t+2.3);}catch(e){}MMUS.on=false;MMUS.src=MMUS.g=null;}}
+  else if(!want&&MMUS.on){const t=A.currentTime,s=MMUS.src,g=MMUS.g;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+2.2);try{s.stop(t+2.3);}catch(e){}MMUS.on=false;MMUS.src=MMUS.g=null;MMUS.end=t+20;}
+  /* 30 MB unpacked: let go once he plays */else if(!want&&MMUS.end&&A.currentTime>MMUS.end){MMUS.end=0;delete SMP.buf['music-menu-flute'];delete SMP.wait['music-menu-flute'];}}
 setInterval(()=>{try{mmusTick();}catch(e){}},200);
 /* the first click or key press on the title creates the audio context, so the music can begin right away */
 /* its file (1.2 MB) lets the models go first that Play waits for (02): on a slow line it starts a few seconds later instead of holding you up */

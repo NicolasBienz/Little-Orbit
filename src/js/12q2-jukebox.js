@@ -41,7 +41,7 @@ function jbMake(rec){const G=new THREE.Group(),g=new THREE.Group();g.scale.setSc
     g.add(c);inkOut(c);c.traverse(o=>{if(o.isMesh&&/Screen/.test(o.name))o.children.forEach(k=>k.visible=false);});});   /* the screen gets no outline */
   return G;}
 function jbNear(){if(!fp||!state)return null;const me=fp.p.clone().multiplyScalar(R+fp.y);let best=null,bd=1.8;
-  for(const[k,rec]of Object.entries(state.items))if(rec.type==='jukebox'&&!rec.bp){const o=objs.items.get(k);if(!o)continue;const d=o.getWorldPosition(new V3()).distanceTo(me);if(d<bd){bd=d;best=k;}}return best;}
+  for(const[k,rec]of kindOf('jukebox'))if(rec.type==='jukebox'&&!rec.bp){const o=objs.items.get(k);if(!o)continue;const d=o.getWorldPosition(new V3()).distanceTo(me);if(d<bd){bd=d;best=k;}}return best;}
 /* E: the next song, and play it. The music: square-wave lead with a little vibrato, a triangle bass on the beat, a soft noise
    snare on the off-beats, all through a low-pass (an old speaker cabinet) and a short room echo; two times round the tune */
 function jbPick(k){const rec=state.items[k];if(!rec)return;rec.song=((rec.song|0)+1)%JB_SONGS.length;try{changed();}catch(e){}jbPlay(rec);

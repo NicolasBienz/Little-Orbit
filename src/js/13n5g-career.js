@@ -59,7 +59,7 @@ function bar(S){let B=$('brcBar');if(!B){B=document.createElement('div');B.id='b
 const star=(k,i)=>`<svg viewBox="0 0 26 26" aria-hidden="true"><defs><linearGradient id="bs${i}_${Math.round(k*20)}"><stop offset="${k}" stop-color="#ffc83a"/><stop offset="${k}" stop-color="#5a2436"/></linearGradient></defs><path d="M13 2.500l3.200 6.600 7.300 1-5.300 5 1.300 7.200L13 18.800l-6.500 3.500 1.300-7.200-5.300-5 7.300-1Z" fill="url(#bs${i}_${Math.round(k*20)})" stroke="#14112b" stroke-width="2" stroke-linejoin="round"/></svg>`;
 const stars=s=>`<span class="brcS" aria-label="${s.toFixed(1)} of 5 stars">${[0,1,2,3,4].map(i=>star(cl(s-i),i)).join('')}</span>`;BRC.starsH=stars;
 const FL=[];function fl(p,t,c='',x=''){if(FL.length>9)FL.shift().e.remove();const e=document.createElement('em');e.className=c;e.innerHTML=t+(x?`<small>${x}</small>`:'');layer().appendChild(e);FL.push({e,p:p.clone(),t:0});}BRC.float=(p,t,c)=>fl(p||over(),t,c);
-const _s=new THREE.Vector3();function scr(p){_s.copy(p).project(camera);if(_s.z>1||_s.z<-1)return null;const r=canvas.getBoundingClientRect();return[(_s.x+1)/2*r.width+r.left,(1-_s.y)/2*r.height+r.top];}
+const _s=new THREE.Vector3();function scr(p){_s.copy(p).project(camera);if(_s.z>1||_s.z<-1)return null;const r=cvRect();return[(_s.x+1)/2*r.width+r.left,(1-_s.y)/2*r.height+r.top];}
 function layer(){let L=$('brcMk');if(!L){L=document.createElement('div');L.id='brcMk';document.body.appendChild(L);}return L;}
 /* ================= marks over what can be used now ================= */
 let MK=[],PIN=[];const marksOff=()=>{MK=[];for(const e of PIN)e.style.display='none';};BRC.marks=()=>MK;

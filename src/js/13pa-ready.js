@@ -166,12 +166,14 @@ var AIMQ={on:true,s:new THREE.Sphere(),r:new THREE.Ray(),m:new THREE.Matrix4(),v
 var AIMCUT=true;
 function aimR(rec){if(!rec)return 60;let r=0;try{r=radRec(rec);}catch(e){}const B=BR[rec.type];return Math.max(18,(r||0)*3+8,B?B[0]*2.5+8:0,(rec.len||0)*2+8);}
 /* and the things are asked once: the six or seven questions of one look all use the same ray (AIMM) */
-var AIMM={o:new V3(),d:new V3(),far:-1,t:-1,v:-1,h:null};
-{const i0=ray.intersectObjects;ray.intersectObjects=function(L,rec,out){if(!AIMCUT||!rec||!(this.far<60)||!Array.isArray(L)||!L.includes(groups.items))return i0.call(this,L,rec,out);
+var AIMM={o:new V3(),d:new V3(),far:-1,near:0,t:-1,v:-1,w:-1,m:new Map()};
+{const i0=ray.intersectObjects,one=[null];
+ /* one group's hits, asked at least 9 m far (the askers' reach goes from 6.5 to 9 m), kept for the rest of this frame */
+ const ask=(rc,G)=>{let h=AIMM.m.get(G);if(h)return h;const f=rc.far;rc.far=AIMM.far;try{if(G===groups.items){const Q=[],o=rc.ray.origin;for(const c of G.children){const u=c.userData,p=c.position;if(p.lengthSq()<R*R*.25||u.key==null){Q.push(c);continue;}const d2=p.distanceToSquared(o),q=rc.far+18;if(d2<q*q||d2<(rc.far+aimR(state.items[u.key]))**2)Q.push(c);}h=i0.call(rc,Q,true);}else{one[0]=G;h=i0.call(rc,one,true);}}finally{rc.far=f;}AIMM.m.set(G,h);return h;};
+ ray.intersectObjects=function(L,rec,out){if(!AIMCUT||!rec||!(this.far<60)||!Array.isArray(L)||!L.includes(groups.items))return i0.call(this,L,rec,out);
     const M=AIMM,o=this.ray.origin,d=this.ray.direction,t=clock.elapsedTime;
-    if(!M.h||M.t!==t||M.v!==ITMV||M.far!==this.far||!M.o.equals(o)||!M.d.equals(d)){const Q=[];for(const c of groups.items.children){const u=c.userData;if(c.position.lengthSq()<R*R*.25||u.key==null||c.position.distanceTo(o)<this.far+aimR(state.items[u.key]))Q.push(c);}
-      M.h=i0.call(this,Q,true);M.o.copy(o);M.d.copy(d);M.far=this.far;M.t=t;M.v=ITMV;}
-    const K=L.filter(g=>g!==groups.items),H=out||[];H.push(...M.h);if(K.length)H.push(...i0.call(this,K,true));if(K.length||out)H.sort((a,b)=>a.distance-b.distance);return H;};
+    if(M.t!==t||M.v!==ITMV||M.w!==DMV||M.near!==this.near||M.far<this.far||!M.o.equals(o)||!M.d.equals(d)){M.m.clear();M.o.copy(o);M.d.copy(d);M.far=Math.max(9,this.far);M.near=this.near;M.t=t;M.v=ITMV;M.w=DMV;}
+    const H=out||[];for(const G of L){if(G===groups.items||G===groups.walls||G===groups.floors){for(const h of ask(this,G)){if(h.distance>this.far)break;H.push(h);}}else{one[0]=G;for(const h of i0.call(this,one,true))H.push(h);}}if(L.length>1||out)H.sort((a,b)=>a.distance-b.distance);return H;};
  const j0=ray.intersectObject;ray.intersectObject=function(o,rec,out){return o===groups.items?this.intersectObjects([o],rec!==false,out):j0.call(this,o,rec,out);};}
 
 /* ================= things that stand still =================

@@ -18,7 +18,9 @@ const bpRec=(kind,key)=>kind==='doors'?state.doors[key]:state[kind]?.[key];
 function bpName(kind,rec){return kind==='walls'?(WALL_BY[rec.style]?.name||'Wall'):kind==='floors'?(FLOOR_BY[rec.style]?.name||'Floor')+' floor':kind==='doors'?DOOR_BY[rec.type]?.name:ITEM_BY[rec.type]?.name;}
 /* what blueprint is under the crosshair (walking) */
 /* is anything on this world still being built? If not, there's nothing to aim at (aiming goes through everything within reach) */
-function bpAny(){for(const m of[state.items,state.walls,state.floors,state.doors])for(const k in m)if(m[k]&&m[k].bp)return true;return false;}
+const BPA={v:-1,w:-1,s:null,t:0,r:false};/* going through everything there is, at most three times a second as long as nothing is added */
+function bpAny(){const t=performance.now(),B=BPA;if(B.s===state&&B.v===ITMV&&B.w===DMV&&t-B.t<300&&t>=B.t)return B.r;B.s=state;B.v=ITMV;B.w=DMV;B.t=t;return B.r=bpAll();}
+function bpAll(){for(const m of[state.items,state.walls,state.floors,state.doors])for(const k in m)if(m[k]&&m[k].bp)return true;return false;}
 function bpAt(maxD){if(!bpAny())return null;const gT=Math.min(groundT()+.3,maxD);for(const h of ray.intersectObjects([groups.walls,groups.items,groups.floors],true)){if(h.distance>gT)break;let a=h.object;
     while(a&&!a.userData.kind)a=a.parent;if(!a||a.userData.l)continue;const rec=bpRec(a.userData.kind,a.userData.key);if(rec?.bp)return{kind:a.userData.kind,key:a.userData.key,rec};
     if(a.userData.kind==='walls'){const d=state.doors[a.userData.key];if(d?.bp&&h.object.parent&&isDoorMesh(h.object))return{kind:'doors',key:a.userData.key,rec:d};}
@@ -332,7 +334,10 @@ function mapUp(){const me=$('mmArrow'),U=fp.p;let up=fp.f,a=0;if(LOTCAM.on){cons
 function mapNameSet(t){let n='';try{n=worldName(here());}catch(e){n=state.name||'';}if(t.textContent!==n){t.textContent=t.title=n;t.style.fontSize=n.length>19?'13px':'';}}
 /* how far the corner map sees to each side: 18 m on foot, 48 m while he drives (the user's wish), gliding from one to the other */
 function mapDrive(){const now=performance.now(),dt=Math.min(.1,(now-(mapDrive.t||now))/1000),to=typeof CAR!=='undefined'&&CAR.on?48:18;mapDrive.t=now;let z=mapDrive.z||to;z+=(to-z)*Math.min(1,dt*3);if(Math.abs(to-z)<.05)z=to;return mapDrive.z=z;}
-function renderMap(){if(!fp||CIN.on||LND.on)return;const el=$('minimap'),r=el.getBoundingClientRect(),bw=4,w=r.width-2*bw,h=r.height-2*bw;if(w<10)return;
+/* where the minimap stands on the page: asked four times a second, or when the page's size or state changes. Asking in every frame makes the browser lay the whole page out twice */
+const MPR={r:null,n:0,c:'',w:0,h:0};
+function mapRect(el){const c=document.body.className,M=MPR;if(!M.r||--M.n<0||M.c!==c||M.w!==innerWidth||M.h!==innerHeight){M.r=el.getBoundingClientRect();M.n=15;M.c=c;M.w=innerWidth;M.h=innerHeight;}return M.r;}
+function renderMap(){if(!fp||CIN.on||LND.on)return;const el=$('minimap'),r=mapRect(el),bw=4,w=r.width-2*bw,h=r.height-2*bw;if(w<10)return;
   mapNameSet($('mapName'));
   const sz=mapBig?invMapSize.own&&invMapSize.own()||Math.min(R*1.08,80):Math.min(R*1.08,mapDrive());mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();
   mapCam.position.copy(fp.p).multiplyScalar(R+(ATL.on&&ATL.under?Math.min(-2,(fp.y||0)+26):40));mapCam.up.copy(mapUp());mapCam.lookAt(0,0,0);mapCam.updateMatrixWorld();
@@ -375,9 +380,10 @@ function migrationTarget(F){const here=lakeOf(F.p);if(here<0)return null;const W
   const[L]=opts[Math.floor(Math.random()*opts.length)],c=new V3(L[0],L[1],L[2]).normalize();
   for(let k=0;k<30;k++){const[e1,e2]=basisAt(c),a=Math.random()*6.283,q=c.clone().applyAxisAngle(e1.clone().multiplyScalar(Math.cos(a)).addScaledVector(e2,Math.sin(a)),Math.random()*L[3]*.4/R).normalize();if(fishDepthOk(q))return q;}return null;}
 const ss01=(a,b,x)=>{const k=Math.min(1,Math.max(0,(x-a)/(b-a)));return k*k*(3-2*k);};
-function fishUpdate(dt,t){if(!state)return;const sig=R+'|'+JSON.stringify(state.water||0);if(sig!==fishSig){fishSig=sig;spawnFish();}
+var FSW={w:null,r:0,n:0};
+function fishUpdate(dt,t){if(!state)return;/* has the water changed? The whole of it is looked through twice a second, or at once in another world */if(FSW.w!==state.water||FSW.r!==R||fishSig===''||--FSW.n<0){FSW.w=state.water;FSW.r=R;FSW.n=30;const sig=R+'|'+JSON.stringify(state.water||0);if(sig!==fishSig){fishSig=sig;spawnFish();}}
   const now=Date.now(),surf=-.35;dt=Math.min(dt,.05);if(fishes.length&&!FSH.ok)fishJob();
-  for(const F of fishes){const m=F.m;if(F.gone){if(now<F.gone){m.visible=false;continue;}F.gone=0;m.visible=true;const d=fishSpot(F.home[0],F.home[1],fishes.filter(o=>o!==F&&!o.gone).map(o=>o.p));if(d)F.p.copy(d);F.st='swim';F.y=F.yT=-.9;F.v=.4;}m.visible=m.position.distanceToSquared(camera.position)<8100;/* over 90 m off nobody sees them */
+  for(const F of fishes){const m=F.m;if(F.gone){if(now<F.gone){m.visible=false;continue;}F.gone=0;m.visible=true;const d=fishSpot(F.home[0],F.home[1],fishes.filter(o=>o!==F&&!o.gone).map(o=>o.p));if(d)F.p.copy(d);F.st='swim';F.y=F.yT=-.9;F.v=.4;}{/* over 90 m off nobody sees them: they rest where they are */const c=camera.position,k=R-1,x=F.p.x*k-c.x,y=F.p.y*k-c.y,z=F.p.z*k-c.z;m.visible=x*x+y*y+z*z<8100;if(!m.visible&&F.ran)continue;F.ran=1;}
     F.f.addScaledVector(F.p,-F.f.dot(F.p));if(F.f.lengthSq()<1e-6){const[e1]=basisAt(F.p);F.f.copy(e1);}F.f.normalize();
     const bed=groundH(F.p),depth=surf-bed;F.stT+=dt;F.tT-=dt;
     /* wandering: a new gentle course every few seconds; sometimes drift, sometimes dart */

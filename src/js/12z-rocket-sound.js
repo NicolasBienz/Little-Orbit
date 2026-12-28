@@ -41,12 +41,19 @@ function rengIgnite(){try{ctone([[0,70],[.5,32]],{type:'sine',g:.12,atk:.02});no
    sample(name,{at,rate,g,off,dur}) plays one: rate changes speed and pitch together (lower = deeper and slower), off/dur
    play only part of it, with a short fade at the end. They're decoded once, the first time sound is allowed */
 var SMP={buf:{},wait:{}};
-function smpLoad(name){const A=audio();if(!A)return null;if(SMP.buf[name])return SMP.buf[name];if(SMP.wait[name])return null;if(!ASSET.has('snd/'+name))return null;
+function smpLoad(name,back=0){const A=audio();if(!A)return null;if(SMP.buf[name])return SMP.buf[name];if(SMP.wait[name])return null;if(!ASSET.has('snd/'+name))return null;
   /* decoding uses the bytes up, so it gets a copy: the boss song is decoded again each time. If the file didn't come, it may be asked for again after a while */
-  SMP.wait[name]=ASSET.load('snd/'+name).then(b=>A.decodeAudioData(b.slice(0))).then(b=>{SMP.buf[name]=b;}).catch(e=>{console.warn('sound',name,e);setTimeout(()=>{delete SMP.wait[name];},15000);});return null;}
-function smpAll(){for(const n of ASSET.names('snd'))if(!/^(music-(boss|berg)|ins-)/.test(n))smpLoad(n);/* the boss song only where there's a boss (13l), the instruments' notes only near one (13zx-music-0) */}
+  SMP.wait[name]=ASSET.load('snd/'+name,back).then(b=>A.decodeAudioData(b.slice(0))).then(b=>{SMP.buf[name]=b;}).catch(e=>{console.warn('sound',name,e);setTimeout(()=>{delete SMP.wait[name];},15000);});return null;}
+/* Which sounds are got ready when: smpAll = everything any place may need, once sound is allowed: a few at a time, behind what the player waits for (models, pictures). The big ones and those of one planet wait:
+   the boss song (13l), the iceberg's (13c2c), the instruments (13zx-music-0) and the menu's tune (12z3) ask for themselves; SMP.W = by planet, got while you fly there or are there, let go once you have landed elsewhere (a minute of sound is 11 MB when unpacked) */
+SMP.W=[[/^pm-/,['maze','sparta','mining']],[/^rm-/,['maze','sparta','mining']],[/^sub-/,['atlantis']],[/^lum-notes$/,['maze','magic','atlantis','mecharis','noir','inkwell']]];
+function smpAll(){const L=ASSET.names('snd').filter(n=>!/^(music-|ins-|yodel-|fp-fire)/.test(n)&&!SMP.W.some(w=>w[0].test(n)));let i=0;
+  const next=()=>{while(i<L.length){const n=L[i++];if(SMP.buf[n]||SMP.wait[n])continue;smpLoad(n,2);if(SMP.wait[n]){SMP.wait[n].then(next);return;}}};for(let k=0;k<4;k++)next();}
+SMP.at=()=>{if(!actx||!fp&&!flight)return;const h=here()||'home',to=flight&&flight.dest||h;if(SMP.now===h+to)return;SMP.now=h+to;
+  for(const[r,W]of SMP.W){const on=W.includes(h)||W.includes(to);for(const n of ASSET.names('snd'))if(r.test(n)){if(on)smpLoad(n,1);else if(SMP.buf[n]){delete SMP.buf[n];delete SMP.wait[n];}}}};
+setInterval(()=>{try{SMP.at();}catch(e){}},700);
 addEventListener('pointerdown',()=>setTimeout(smpAll,50),{once:true,capture:true});addEventListener('keydown',()=>setTimeout(smpAll,50),{once:true,capture:true});
-function sample(name,{at=0,rate=1,g=1,off=0,dur=0}={}){const A=audio();if(!A||!SET.vol)return;const b=smpLoad(name);if(!b){if(SMP.wait[name])SMP.wait[name].then(()=>{});return;}
+function sample(name,{at=0,rate=1,g=1,off=0,dur=0}={}){const A=audio();if(!A||!SET.vol)return;const b=smpLoad(name);if(!b){/* not here yet: a moment late is better than not at all */const w=SMP.wait[name],T=performance.now(),to=AUB;if(w&&!dur)w.then(()=>{if(!SMP.buf[name]||performance.now()-T>400)return;const o=AUB;AUB=to;try{sample(name,{at,rate,g,off});}finally{AUB=o;}});return;}
   const t=A.currentTime+at,s=A.createBufferSource(),v=A.createGain();s.buffer=b;s.playbackRate.value=rate;g*=1.5;v.gain.value=g;s.connect(v).connect(AUB||sfxGain);
   if(dur>0){const end=t+dur/rate;v.gain.setValueAtTime(g,Math.max(t,end-.05));v.gain.linearRampToValueAtTime(0,end);s.start(t,off,dur+.02);}else s.start(t,off);return{s,v,g};}
 /* how well you hear something at p (a point in the world): 1 beside it, faint further off, nothing past `reach` metres. For every creature's noises */

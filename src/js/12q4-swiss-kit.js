@@ -7,7 +7,7 @@ const SWK={w:.5,h:.5,d:.15,y:1.5,back:-1+.08+.005,open:null,regrow:3600000};
 ITEMS.push({id:'swisskit',name:'First aid kit',cat:'home',th:'earth',price:120,wall:1});ITEM_BY.swisskit=ITEMS[ITEMS.length-1];
 {const b=BROOMS.house.find(r=>r[0]==='bathroom');if(b)b[2].push('swisskit');}
 function swissNear(){if(!fp||!state)return null;const me=fp.p.clone().multiplyScalar(R+fp.h);let best=null,bd=2.3;
-  for(const[k,rec]of Object.entries(state.items))if(rec.type==='swisskit'){const o=objs.items.get(k);if(!o)continue;const d=o.localToWorld(new V3(0,SWK.y,SWK.back+.1)).distanceTo(me);if(d<bd){bd=d;best=k;}}return best;}
+  for(const[k,rec]of kindOf('swisskit'))if(rec.type==='swisskit'){const o=objs.items.get(k);if(!o)continue;const d=o.localToWorld(new V3(0,SWK.y,SWK.back+.1)).distanceTo(me);if(d<bd){bd=d;best=k;}}return best;}
 /* models made in Blender (blender/marmot): the marmot in parts (Body, Head, Mouth, arms, legs, Tail) and the open kit (Case, Cheese, Choc,
    Crumbs, Wrapper). Like the machines (12zs), each moving part's pivot becomes its origin */
 for(const n of['marmot','swisskit'])loadModel(n,n+'.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(!o.isMesh)return;o.geometry.applyMatrix4(o.matrixWorld);o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();
