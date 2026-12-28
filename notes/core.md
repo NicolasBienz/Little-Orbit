@@ -104,3 +104,10 @@ normalises the peak and writes the mp3s. Add a sound to the catalogue when you a
 
 - `rocketBack(state)` (04b): whoever closes the game on another planet leaves his home rocket marked `away`; it stands at home again at the next start, in Creative too (the user missed it there, 25 Dec).
 - A broken pixel (NaN, infinity, below zero) becomes a big flashing black square through the glow: `pxOk` (PX_OK, 00) cleans every read before something spreads it (farBlur, bloom). To look for one: tools/items/nan.js (`NANS()`, `NANMESH()` names the mesh).
+
+## Idle life of everybody who isn't a monster (13zy-idle-*)
+
+- `13zy-idle-0brain` decides (own pace, own three habits, own dice: never in step; asleep beyond `IDL.FAR` 22 m), the bodies only draw. `-1people`: everything `pplPose` poses (Bolon, city guests, staff, guests of the player's restaurant, hotel, shops, Inkwell). `-2others`: robots (`MCRP.i_*`), moles (`MCPOS.i_*`), puppets with `P.idl={m()}` (Pip, the Maze's folk), the city's players (`NPL.idle`, st.npl k 'i'), the marmot.
+- New gesture = one `def(name, seconds, weight, 'skc' stands/walks/sits, hands 'r' 'l' 'b' or '', drawing)`. Weight 0 = only when asked for with `idlGo`. A hand that holds something is never taken; a work pose counts as busy ('x') and gets glances only.
+- Something loud: `IDL.bang(p, 'shot'|'boom'|'thunder'|'horn', metres)`. Shots, the car horn and the boom and thunder sounds call it already. `IDL.off=true` turns everything off (to compare speed or pictures).
+- A new puppet (Pup, 13o8) joins with `P.idl={m:P=>'s'|'c'|'j'|'x'}` (stands, sits, works with a tool, busy). Nobody on Lumbra has it.
