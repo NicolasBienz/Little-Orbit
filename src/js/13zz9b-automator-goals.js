@@ -51,7 +51,7 @@ for(const s of STEP){QUESTS.push({id:s[0],at:'nhome',keep:1,on:()=>on()&&now()?.
 /* what is made and sold at home */
 {const e0=facEv;facEv=(w,N,t,n)=>{if(e0)e0(w,N,t,n);if(w!=='made'&&w!=='sold'||CREATIVE||mcfOn()||!PREC[N.kind]&&w==='made')return;const g=G();if(w==='made')g.m[t]=(g.m[t]||0)+n;else g.s[t]=(g.s[t]||0)+1;};}
 let tt=0;const tick=dt=>{if((tt-=dt)>0)return;tt=.5;if(!profile||!state||flight||!on())return;const g=G();
- /* a factory that was there before the goals: what it has long done isn't paid */if(!g.v){g.v=1;for(const t in PRTS)if((profile.res[t]||0)>0)g.m[t]=profile.res[t];if(Object.keys(PRTS).some(t=>PRTS[t].tier&&g.m[t])||ns().filter(N=>PREC[N.kind]).length>6)for(const s of STEP.slice(0,6))g.d[s[0]]=1;}
+ /* a factory that was there before the goals: what it has long done isn't paid */if(!g.v){g.v=1;for(const t in PRTS)if((profile.res[t]||0)>0)g.m[t]=profile.res[t];if(Object.keys(PRTS).some(t=>PRTS[t].tier&&g.m[t])||ns().filter(N=>PREC[N.kind]).length>6)STEP.forEach((s,i)=>{const q=s[2]();if(i<6||q[0]>=q[1])g.d[s[0]]=1;});}
  const s=now();if(!s)return;const q=s[2]();if(q[0]<q[1])return;g.d[s[0]]=1;saveProfile();RSL.say({t:'Goal',n:s[1],gets:[`₵${fmt(s[4])}`],ic:PW.ic('ok'),big:s[4]>=1000});PW.give({cr:s[4]},here());QST.t=0;};
 {const f0=facFrame;facFrame=function(dt){f0(dt);safe(tick,dt);};}
 /* in the panel of a big machine: which of its goods no belt brings yet, and who makes them; and that nothing takes away what it makes */
