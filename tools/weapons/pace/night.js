@@ -1,0 +1,1 @@
+(()=>{const s=SUNUP(-.6);gfxSet('high');window.FNG=(at,f)=>{ARMS.look=null;profile.res.raven=1;profile.hot[0]='raven';profile.clOn.w[0]='raven';profile.arms.o.raven=['at_torch','at_coin'];profile.clOn.a.raven=at;ARMS.ver++;const u=fp.p.clone();for(let i=0;i<200;i++)NODRAW(1,.03);return JSON.stringify([heldItem(),GUN.S.D&&GUN.S.D.gid,!!(GUN.S.D&&GUN.S.D.lamp)]);};return s;})()
