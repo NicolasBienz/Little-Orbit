@@ -10,7 +10,7 @@
    Wake-up call  some ask for one at check-in: job at the desk while he sleeps; nobody calls = he sleeps on and is cross.
    Special guests (SPC): a film star (pays half as much again, wants a good room), the hotel inspector (his stars count three times).
    A job with `only` is for the one who carries the thing (BZV.ME = the player; HSV.me = what he carries, in his hands as PLATES.f_rstray / f_rsbags). m.do, m.di = before and inside the door, m.eat = where he eats, m.trayP, m.caseP, m.sgn = places for things, all made by H.more in the survey. Tests: tools/biz/service.js */
-var HSV={me:null,n:0,test:null/* {no: every guest gets this room, rs: 0 1 2 orders never, before, after the night} */};
+var HSV={me:null,n:0,test:null/* {no: every guest gets this room, spc: 'star'|'insp' comes at once, rs: 0 1 2 orders never, before, after the night} */};
 {
 const V3=THREE.Vector3,cl=BZV.cl,rnd=BZV.rnd,head=(p,h)=>BZV.head(p,h),H=BZV.H,K=BZV.K.hotel,ME=BZV.ME,G_=RSL.geo,_a=new V3(),_b=new V3(),_x=new V3(),_z=new V3(),_M=new THREE.Matrix4(),pick=L=>L[Math.floor(Math.random()*L.length)];
 const {rooms,free,night,setSt,lie}=H,up=(p,h)=>p.clone().addScaledVector(p.clone().normalize(),h);
@@ -114,10 +114,10 @@ const lugEnd=(V,b)=>{lugDrop(V,b);b.o.removeFromParent();b.st='end';V.lug=V.lug.
 const fx_=(N,s)=>{for(const k of s.split(' '))N.fx|=PPF[k]||0;};
 const SPC=[{id:'star',n:'Film star',pay:1.5,want:.55,look(N){if(N.kid)return 0;N.fl|=8;if(N.fem){N.fl=(N.fl&~4)|1|8;N.cols[1]=N.cols[2]=0xd8304a;N.cols[7]=0xf6e2b0;N.cols[4]=0xf6e2b0;N.fx=0;fx_(N,'lashes rings beads heel scarf');N.hat=5;N.hair=9;N.gait='sway';}else{N.fl=(N.fl&4)|8|16;N.cols[1]=0xfdfaf2;N.cols[2]=0x1c1c24;N.cols[7]=0xd8304a;N.cols[4]=0x1c1c24;N.fx=0;fx_(N,'collar buttons vest bow');N.hat=3;N.hair=7;N.gait='strut';}N.rich=1.6;return 1;}},
  {id:'insp',n:'Hotel inspector',pay:1,want:.4,look(N){if(N.kid)return 0;N.fl=(N.fl&4)|8|(N.fem?1:0);N.cols[1]=0x5a5248;N.cols[2]=0x3a3430;N.cols[7]=0x2f6f5a;N.cols[4]=0x3a3430;N.fx&=PPF.lashes|PPF.old;fx_(N,'collar buttons tie pockets belt');N.hat=2;if([1,2,4,6,8].includes(N.hair))N.hair=N.fem?9:7;N.gait='brisk';N.notes=1;return 1;}}];
-K.look=(V,N)=>{const S=bzSave('hotel');if(S.tot.served<4)return;S.spc=(S.spc||0)+1;if(S.spc<9||Math.random()>.3)return;const s=pick(SPC);if(BZV.C.L.some(q=>q.spc)||!s.look(N))return;S.spc=0;N.spc=s;N.sp=1.4;};
+K.look=(V,N)=>{const S=bzSave('hotel');const T_=HSV.test&&HSV.test.spc;if(T_){const s=SPC.find(q=>q.id===T_);if(!BZV.C.L.some(q=>q.spc)&&s.look(N)){N.spc=s;N.sp=1.4;}return;}if(S.tot.served<4)return;S.spc=(S.spc||0)+1;if(S.spc<9||Math.random()>.3)return;const s=pick(SPC);if(BZV.C.L.some(q=>q.spc)||!s.look(N))return;S.spc=0;N.spc=s;N.sp=1.4;};
 const gName=N=>N&&N.spc?N.spc.n:'Guest';
 /* ================= the stay ================= */
-const wet=(N,on)=>{if(on&&!N.dry){N.dry=[N.cols,N.hat,N.slv,N.fl,N.fx,N.str];N.cols=N.cols.slice();N.cols[1]=N.cols[0];N.cols[7]=N.cols[0];N.hat=0;N.slv=.2;N.str=0;N.fl&=4;N.fx&=PPF.beard|PPF.lashes|PPF.freckle|PPF.old;}else if(!on&&N.dry){[N.cols,N.hat,N.slv,N.fl,N.fx,N.str]=N.dry;N.dry=null;}};
+const wet=(N,on)=>{if(on&&!N.dry){/* a striped bathing suit */N.dry=[N.cols,N.hat,N.slv,N.fl,N.fx,N.str,N.trs];N.cols=N.cols.slice();N.cols[1]=N.cols[2]=[0x2f5f9a,0xc8443c,0x2f7f6a][N.i%3];N.cols[5]=N.cols[0];N.cols[7]=0xfdf4e0;N.hat=0;N.slv=.12;N.trs=.28;N.str=1;N.fl&=4;N.fx&=PPF.beard|PPF.lashes|PPF.freckle|PPF.old;}else if(!on&&N.dry){[N.cols,N.hat,N.slv,N.fl,N.fx,N.str,N.trs]=N.dry;N.dry=null;}};
 /* something in his room, really used */
 function*visit(V,N,m,k,gone){const U=m.use,s=U[k==='seat'?'seat':k],near=()=>N.p.distanceTo(camera.position)<14;if(!s||gone())return;
   if(k==='wash'){yield{go:s};if(gone())return;const q=m.bath,o=q&&q.o,B=o&&o.userData.bath,tub=q&&q.r.type==='bathtub';if(!B||!B.t){yield{wait:rnd(8,12),pose:'wash',f:s.f};return;}const y0=N.p.clone();if(tub){B.t.run=1;B.t.lvl=.92;B.t.steam=.7;B.t.foam=.9;yield{wait:2.6,pose:'look',f:s.f};}else{if('door'in B.t)B.t.door=1;B.t.run=1;B.t.steam=.8;yield{wait:.9,pose:'reach',f:s.f};}
