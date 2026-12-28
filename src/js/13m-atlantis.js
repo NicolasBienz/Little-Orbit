@@ -110,10 +110,22 @@ function atlTick(dt){const on=!!(state&&state.water&&state.water.sea);
   if(!on){SEA.v=0;if(ATL_SEA.g&&ATL_SEA.un)atlSeaTick(0);if(typeof flight!=='undefined'&&flight&&flight.dest==='atlantis')atlWork(7);return;}
   const t=performance.now()/1000;ATL.t=t;SEA.v=ATL_R-.35;SEA.l[1]=t%2000;SEA.l[2]=1;if(ATL_MAT)ATL_MAT.userData.U.uAT.value=t%5000;atlCull();if(ATL.done){atlAliveTick(dt,t);atlFloraTick(t);gntTick(dt,t);fshTick(dt,t);atlFindTick(dt,t);}else atlSeaTick(t);}
 /* draw only what you could see: near enough through the water, and not round the curve of the ball */
-function atlCull(){const c=camera.position,un=ATL.under,q=SET.gfx,far=un?(q==='low'?62:98):42,near=q==='low'?16:q==='medium'?30:q==='high'?40:52;water.visible=!un;for(const o of ATL.chunks){const d=c.distanceTo(o.c)-o.r,v=d<far,h=v&&(!o.lo||d<near);o.hi.visible=h;if(o.lo)o.lo.visible=v&&!h;o.sh.visible=d<60;}}
+function atlCull(){if(ATL_FINE&&planet.geometry!==ATL_FINE)planet.geometry=ATL_FINE;const c=camera.position,un=ATL.under,q=SET.gfx,far=un?(q==='low'?62:98):42,near=q==='low'?16:q==='medium'?30:q==='high'?40:52;water.visible=!un;for(const o of ATL.chunks){const d=c.distanceTo(o.c)-o.r,v=d<far,h=v&&(!o.lo||d<near);o.hi.visible=h;if(o.lo)o.lo.visible=v&&!h;o.sh.visible=d<60;}}
 function atlEnter(on){ATL.g.visible=on;atlUpload(on?state:null,planetMat.uniforms,true);if(on){if(!LND.on)atlWork();/* else the landing finishes it (13p) */}else{const F=farBlur.uniforms;F.uUw.value.w=0;water.visible=true;}}
 /* the heavy part (the floor, then the city, quarter by quarter), a few milliseconds a frame while you fly there; ms left out: all of it, now */
-function atlWork(ms){const J=ATL.job||(ATL.job=(function*(){yield*atlField(288).fill();atlField(288).texture();mineN3();yield;if(typeof atlCityBuild==='function')yield*atlCityBuild();if(typeof atlFloraBuild==='function')yield*atlFloraBuild();yield*fshBuild();if(typeof gntBuild==='function')yield*gntBuild();})());if(ATL.done)return;const t=performance.now();while(ms==null||performance.now()-t<ms)if(stepR(ATL_R,J).done){ATL.done=true;/* and off to the graphics card with it, while you're still in the air (13pa) */if(ms!=null)gpuAsk(ATL.g);break;}}
+function atlWork(ms){const J=ATL.job||(ATL.job=(function*(){yield*atlField(288).fill();atlField(288).texture();mineN3();yield;if(typeof atlCityBuild==='function')yield*atlCityBuild();if(typeof atlFloraBuild==='function')yield*atlFloraBuild();yield*fshBuild();if(typeof gntBuild==='function')yield*gntBuild();yield*atlFine();})());if(ATL.done)return;const t=performance.now();while(ms==null||performance.now()-t<ms)if(stepR(ATL_R,J).done){ATL.done=true;/* and off to the graphics card with it, while you're still in the air (13pa) */if(ms!=null)gpuAsk(ATL.g);break;}}
+/* the ground's triangles are 1.8 m wide, a cliff of the city 2.3: its edge came out as a saw. Every edge along which the floor bends by more than ATL_BEND m is cut in two, twice over (once, while loading); all the rest stays as coarse as it was */
+var ATL_FINE=null,ATL_BEND=.18;
+function*atlFine(){if(ATL_FINE)return;const g=planetGeo(ATL_R),P=Array.from(g.attributes.position.array),v=new THREE.Vector3(),H=[];let I=g.index.array;
+  const h=k=>{let q=H[k];if(q===undefined)q=H[k]=atlDepth(v.set(P[k*3],P[k*3+1],P[k*3+2]).normalize());return q;};
+  for(let t=0;t<2;t++){const M=new Map(),O=[];const cut=(a,b)=>{const k=a<b?a*4194304+b:b*4194304+a;let m=M.get(k);if(m!==undefined)return m;m=-1;const ha=h(a),hb=h(b);v.set(P[a*3]+P[b*3],P[a*3+1]+P[b*3+1],P[a*3+2]+P[b*3+2]).normalize();const q=atlDepth(v),x=(ha+hb)/2;
+      if(Math.abs(q-x)>ATL_BEND&&Math.min(q,x)<62){m=P.length/3;P.push(v.x*ATL_R,v.y*ATL_R,v.z*ATL_R);H[m]=q;}M.set(k,m);return m;};
+    for(let i=0;i<I.length;i+=3){if(i%9000===0)yield;const a=I[i],b=I[i+1],c=I[i+2],x=cut(a,b),y=cut(b,c),z=cut(c,a),n=(x>=0)+(y>=0)+(z>=0);
+      if(!n)O.push(a,b,c);else if(n===3)O.push(a,x,z,x,b,y,z,y,c,x,y,z);
+      else if(n===1){if(x>=0)O.push(a,x,c,x,b,c);else if(y>=0)O.push(b,y,a,y,c,a);else O.push(c,z,b,z,a,b);}
+      else if(x<0)O.push(c,z,y,z,a,b,z,b,y);else if(y<0)O.push(a,x,z,x,b,c,x,c,z);else O.push(b,y,x,y,c,a,y,a,x);}
+    I=O;}
+  const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));o.setIndex(new THREE.BufferAttribute(new Uint32Array(I),1));o.boundingSphere=new THREE.Sphere(new THREE.Vector3(),ATL_R);ATL_FINE=o;}
 /* ================= moving about in it ================= */
 /* the solid things near you (13m2 atlNear), looked up again when you've moved a few metres */
 const _atQ=new THREE.Vector3();var ATL_NR={p:new THREE.Vector3(1e9,0,0),L:[]};
