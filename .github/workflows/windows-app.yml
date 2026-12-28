@@ -12,8 +12,6 @@ jobs:
   build:
     runs-on: windows-latest
     timeout-minutes: 30
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
@@ -41,6 +39,7 @@ jobs:
             desktop/out/Little-Orbit-Setup.exe
             desktop/out/start.*
       - name: Draft release
+        env: { GH_TOKEN: '${{ github.token }}' }
         shell: bash
         run: |
           v="app-$(node -p "require('./desktop/package.json').version")"
