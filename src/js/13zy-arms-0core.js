@@ -45,15 +45,16 @@ ARMS.perk=id=>{const c=profile&&profile.clOn;return!!(c&&c.p&&c.p.length)&&c.p.i
 const real=E=>{if(E.E&&E.E.ally)return false;if(E.tgt||E.tin||E.gr||E.wall)return false;const X=E.grp;if(X&&(X.part||X.hp!=null)||E.boss)return true;if(SP.list&&SP.list.some(q=>q.api===E))return true;if(MAG.foes&&MAG.foes.some(q=>q.api===E))return true;if(typeof BOR!=='undefined'&&BOR.E===E)return true;return false;};
 let kills=0;
 /* a weapon's blow lands: E.hit with the weapon known, so whoever is beaten by it counts for it */
-ARMS.hit=(w,E,o,f)=>{const c0=ARMS.cur,k0=kills;ARMS.cur=w;let r;try{r=f?f(E,o):E.hit(o);}finally{ARMS.cur=c0;}if(!w||!profile||CREATIVE)return r;
- if(r===false||r===null||r&&r.block&&!r.ko)return r;const d=Math.min(40,(o.dmg||1));if(kills>k0||real(E))ARMS.xp(w,d*(kills>k0?.6:1));else{const q=st().q,p=Math.min(d*.25,ARMS.PRAC-(q[w]||0));if(p>0){q[w]=(q[w]||0)+p;ARMS.xp(w,p);}}return r;};
+const life=E=>{const h=E.grp&&E.grp.hp!=null?E.grp.hp:E.E?E.E.hp:null;return typeof h==='number'?h:null;};/* what it really took off: a boss's hide lets little through */
+ARMS.hit=(w,E,o,f)=>{const c0=ARMS.cur,k0=kills,l0=life(E);ARMS.cur=w;let r;try{r=f?f(E,o):E.hit(o);}finally{ARMS.cur=c0;}if(!w||!profile||CREATIVE)return r;
+ if(r===false||r===null||r&&r.block&&!r.ko)return r;let d=Math.min(40,(o.dmg||1));if(l0!=null){const l=life(E);if(l!=null)d=Math.min(d,Math.max(d*.1,l0-Math.max(0,l)));}if(kills>k0||real(E))ARMS.xp(w,d*(kills>k0?.6:1));else{const q=st().q,p=Math.min(d*.25,ARMS.PRAC-(q[w]||0));if(p>0){q[w]=(q[w]||0)+p;ARMS.xp(w,p);}}return r;};
 /* a blast has no name on it: it's the gun in his hand, if that throws any */
 ARMS.blast=()=>{const k=heldItem(),D=k&&GUN.L[k];return D&&(D.shot||D.cls==='bazooka'||D.cls==='rocket'||D.ammo==='rocket')?k:null;};
 {const x0=xpKill;xpKill=function(n){x0(n);ARMS.beat(n);};
  ARMS.beat=n=>{kills++;if(ARMS.cur)ARMS.xp(ARMS.cur,Math.min(160,n)*.6);if(ARMS.onKill)safe(()=>ARMS.onKill(n));};
  /* the War Zone's soldiers don't go through xpKill: only those he beats himself, by hand or gun */WZ.on('down',E=>{if(!E.ally&&ARMS.cur)ARMS.beat(E.role==='cap'?50:E.bty?110:12);});}
 /* a boss is beaten. mini: one of the Maze's halls */
-ARMS.boss=mini=>{if(!profile)return;st().b=(st().b||0)+1;const w=heldItem();if(ARMS.is(w))ARMS.xp(w,mini?60:260);if(ARMS.onBoss)ARMS.onBoss(mini);saveProfile();};
+ARMS.boss=mini=>{if(!profile)return;st().b=(st().b||0)+1;const w=heldItem();if(ARMS.is(w))ARMS.xp(w,mini?90:260);if(ARMS.onBoss)ARMS.onBoss(mini);saveProfile();};
 {const b0=bossBeaten;bossBeaten=function(id){b0(id);safe(()=>ARMS.boss(0));};
  /* the Red Monster's eyes */const h0=bossHitEye;bossHitEye=function(e,w){const k=heldItem();if(WPN.W[k])ARMS.xp(k,30);return h0(e,w);};}
 /* ================= on the screen: a line in the weapon's place of the hotbar, a small message for a level ================= */
