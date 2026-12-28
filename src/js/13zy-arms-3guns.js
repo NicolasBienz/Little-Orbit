@@ -153,7 +153,7 @@ add('stock','at_light','Light stock',4,id=>has(LIGHT,id),{slow:-.05,aims:1.15,up
 add('stock','at_heavy','Heavy stock',5,id=>has(STOCK,id),{up:.75,side:.80,slow:.05},heavy);
 add('under','at_bayo','Bayonet',6,id=>has(BAR,id)&&['plumber','folder','burp','harvester','raven','stub','first','slugger','mule','gc_pump','gc_lev','gc_semi','gc_west','gc_ping','gc_side','gc_wood','gc_east','gc_dmr'].includes(id),{aims:.92,bayo:9},bayonet,[['Click up close','stab'],['Stab','9 damage']]);
 add('under','at_torch','Torch',2,id=>has(RING,id),{lamp:1,note:1.15},torch,[['Light','on']]);
-for(const id in GAT.A){const d=GAT.A[id];ARMS.def(d.slot,id,{n:d.n,lv:d.lv,for:w=>!!L[w]&&d.on(w),stats:d.stats,ic:`<image href="${ASSET.uri('ic_'+id)}" width="32" height="32"/>`});}
+for(const id in GAT.A){const d=GAT.A[id];ARMS.def(d.slot,id,{n:d.n,lv:d.lv,for:w=>!!L[w]&&d.on(w),stats:d.stats});/* asked for when it's drawn: the picture may still be on its way */const q=ARMS.A&&ARMS.A[id];if(q)Object.defineProperty(q,'ic',{get:()=>`<image href="${ASSET.uri('ic_'+id)}" width="32" height="32"/>`,enumerable:true,configurable:true});}
 ARMS.icon=id=>GAT.A[id]?ASSET.uri('ic_'+id):null;
 /* ================= shapes ================= */
 /* loose pieces that lie wholly in one of the boxes are left out, and so are the corners nobody uses any more */
@@ -177,9 +177,10 @@ const numbers=(D,b,ids)=>{const m={};for(const k of EFF)m[k]=1;let slow=0;for(co
   if(D.quiet&&!b.quiet){const v={pistol:1.38,smg:1.26,auto:1.10,sniper:.92}[b.cls]||1;D.fl=(b.fl||1)*.28;D.snd={...b.snd,shot:[['gc-hush',.30,v]]};}else if(ids.includes('at_brake')&&b.snd&&b.snd.shot)D.snd={...b.snd,shot:b.snd.shot.map(q=>[q[0],q[1]*1.12,(q[2]||1)*1.03,...q.slice(3)])};};
 /* ================= what he wears now ================= */
 let ver=-1;const cur=new Map();
-GAT.def=id=>{if(!L[id]||!has(GAT.any||(GAT.any=Object.fromEntries(Object.keys(L).map(k=>[k,Object.values(GAT.A).some(d=>d.on(k))]).filter(x=>x[1]))),id))return L[id];if(ver!==ARMS.ver){ver=ARMS.ver;cur.clear();}let D=cur.get(id);if(D&&(D.base||D)===L[id])return D;const f=ARMS.fit(id),q=[];for(const s in f)if(f[s])q.push(f[s]);D=q.length?GAT.shape(id,q):L[id];cur.set(id,D);if(D.gid)ask(D.gid);return D;};
+GAT.def=id=>{if(!L[id]||!has(GAT.any||(GAT.any=Object.fromEntries(Object.keys(L).map(k=>[k,Object.values(GAT.A).some(d=>d.on(k))]).filter(x=>x[1]))),id))return L[id];if(ver!==ARMS.ver){ver=ARMS.ver;cur.clear();/* what else he has on him: its shape is worked out before he takes it out */if(profile&&profile.hot)for(const k of profile.hot)if(k&&k!==id&&L[k])GAT.def(k);}let D=cur.get(id);if(D&&(D.base||D)===L[id])return D;const f=ARMS.fit(id),q=[];for(const s in f)if(f[s])q.push(f[s]);D=q.length?GAT.shape(id,q):L[id];cur.set(id,D);if(D.gid)ask(D.gid);return D;};
 /* shapes are worked out a slice a frame (13zx-guns-warm); till then he holds the bare gun */
 const ask=gid=>{const W=GUN.warm;for(const near of[true,false])if(!GUN.ready(gid,near)&&!W.q.some(q=>q[0]===gid&&q[1]===near))W.q.unshift([gid,near]);};GAT.ask=ask;
+/* the numbers in lists and in the class editor (the class he is editing) */GUN.statOf=id=>{let f=null;try{const e=document.getElementById('clsPan');f=e&&!e.hidden&&ARMS.cfit?ARMS.cfit(clasL().L[clasL().s],id):ARMS.fit(id);}catch(e){}const q=f?Object.values(f).filter(Boolean):[];return q.length?GAT.shape(id,q):L[id];};
 GAT.gid=(id,ids)=>GAT.shape(id,ids).gid||id;
 GUN.def=GAT.def;GUN.geoId=D=>!D.gid?D.id:GUN.ready(D.gid,true)?D.gid:(ask(D.gid),D.id);
 /* pictures and things in his hand: the shape at once if it's for a picture (ARMS.look), else when it's ready */
@@ -194,15 +195,21 @@ const PIC=new Map();ARMS.gunPic=(w,fit={},W=600,H=300)=>{const k=GAT.gid(w,Objec
 let FM=null;const fxMat=()=>FM||(FM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:`attribute vec2 aU;attribute float aK;varying vec2 vU;varying float vK;varying vec3 vP,vN;
 #include <common>
 #include <skinning_pars_vertex>
+#include <logdepthbuf_pars_vertex>
 void main(){
 #include <beginnormal_vertex>
 #include <skinbase_vertex>
 #include <skinnormal_vertex>
 #include <begin_vertex>
 #include <skinning_vertex>
-vec4 m=modelViewMatrix*vec4(transformed,1.);vP=m.xyz;vN=normalize((modelViewMatrix*vec4(objectNormal,0.)).xyz);vU=aU;vK=aK;gl_Position=projectionMatrix*m;}`,
+vec4 m=modelViewMatrix*vec4(transformed,1.);vP=m.xyz;vN=normalize((modelViewMatrix*vec4(objectNormal,0.)).xyz);vU=aU;vK=aK;gl_Position=projectionMatrix*m;
+#include <logdepthbuf_vertex>
+}`,
  /* the point of light hangs far ahead in the glass: it stays on what the gun points at, however he holds his head */
- fragmentShader:`varying vec2 vU;varying float vK;varying vec3 vP,vN;void main(){vec3 r=normalize(vP),n=normalize(vN);if(vK<1.5){float e=vK<.5?length(vU):max(abs(vU.x),abs(vU.y));if(vK<.5&&e>1.)discard;float d=dot(r,n),s=length(cross(r,n)),w=fwidth(s)*.9+.0004;vec4 c=vec4(.42,.72,.95,.10+.16*smoothstep(.72,1.,e));float g=smoothstep(.055,.0,abs(vU.x*.7+vU.y-.95))*.22;c=mix(c,vec4(1.),g);
+ fragmentShader:`#include <logdepthbuf_pars_fragment>
+varying vec2 vU;varying float vK;varying vec3 vP,vN;void main(){
+#include <logdepthbuf_fragment>
+vec3 r=normalize(vP),n=normalize(vN);if(vK<1.5){float e=vK<.5?length(vU):max(abs(vU.x),abs(vU.y));if(vK<.5&&e>1.)discard;float d=dot(r,n),s=length(cross(r,n)),w=fwidth(s)*.9+.0004;vec4 c=vec4(.42,.72,.95,.10+.16*smoothstep(.72,1.,e));float g=smoothstep(.055,.0,abs(vU.x*.7+vU.y-.95))*.22;c=mix(c,vec4(1.),g);
  if(d>0.){float q=smoothstep(.0068+w,.0068-w,s);if(vK>.5){q=max(q,smoothstep(.0030+w,.0030-w,abs(s-.052)));vec3 x=cross(n,vec3(0.,1.,0.)),y=cross(x,n);float a=abs(dot(r,normalize(x))),b=abs(dot(r,normalize(y)));q=max(q,smoothstep(.0024+w,.0024-w,min(a,b))*step(.044,s)*step(s,.066));}float h=exp(-s*s*9000.)*.45;c=vec4(mix(c.rgb,vec3(1.,.16,.10),max(q,h)),max(c.a,max(q,h)));c.rgb=mix(c.rgb,vec3(1.,.72,.62),smoothstep(.0034,.0,s)*.8);}gl_FragColor=c;return;}
  if(vK<2.5){float a=1.-abs(vU.x);gl_FragColor=vec4(1.,.20,.14,a*a*.75*(1.-vU.y)*(1.-vU.y));return;}
  if(vK<3.5){float e=length(vU);if(e>1.)discard;gl_FragColor=vec4(1.,.97,.82,1.-e*e*.35);return;}
@@ -218,7 +225,7 @@ const RE={reload:1,empty:1,rs:1,ro:1,re:1};{const g0=GAT.g0!==undefined?GAT.g0:G
 {const n0=GAT.n0||(GAT.n0=needNotice);needNotice=function(){const D=GUN.S.D;return n0()*(D&&D.note?D.note:1);};}
 /* the point of the laser on what is in front of him: a ray every third frame */
 const _o=new THREE.Vector3(),_d=new THREE.Vector3(),_e=new THREE.Vector3(),_n=new THREE.Vector3();let spot=null,ln=0,ld=0,lw=0;
-const laserTick=on=>{if(!on){if(spot&&spot.visible)spot.visible=false;return;}if(!spot){spot=new THREE.Mesh(new THREE.CircleGeometry(1,20),new THREE.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'varying vec2 v;void main(){v=position.xy;vec4 m=modelViewMatrix*vec4(0.,0.,0.,1.);float s=length(modelMatrix[0].xyz);m.xy+=position.xy*s;m.z+=.02;gl_Position=projectionMatrix*m;}',fragmentShader:'varying vec2 v;void main(){float e=length(v),c=smoothstep(.44,.36,e);gl_FragColor=vec4(mix(vec3(1.,.10,.07),vec3(1.,.85,.78),smoothstep(.22,.06,e)),max(c,.55*exp(-e*e*4.5)*(1.-e)));}'}));spot.frustumCulled=false;spot.raycast=()=>{};spot.renderOrder=6;scene.add(spot);}
+const laserTick=on=>{if(!on){if(spot&&spot.visible)spot.visible=false;return;}if(!spot){spot=new THREE.Mesh(new THREE.CircleGeometry(1,20),new THREE.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec2 v;void main(){v=position.xy;vec4 m=modelViewMatrix*vec4(0.,0.,0.,1.);float s=length(modelMatrix[0].xyz);m.xy+=position.xy*s;m.z+=.02;gl_Position=projectionMatrix*m;\n#include <logdepthbuf_vertex>\n}',fragmentShader:'#include <logdepthbuf_pars_fragment>\nvarying vec2 v;void main(){\n#include <logdepthbuf_fragment>\nfloat e=length(v),c=smoothstep(.44,.36,e);gl_FragColor=vec4(mix(vec3(1.,.10,.07),vec3(1.,.85,.78),smoothstep(.22,.06,e)),max(c,.55*exp(-e*e*4.5)*(1.-e)));}'}));spot.frustumCulled=false;spot.raycast=()=>{};spot.renderOrder=6;scene.add(spot);}
   camera.getWorldDirection(_d);camera.getWorldPosition(_o);if(fp.tp&&typeof tpEye!=='undefined')_o.copy(tpEye);if(ln++%3===0){const w=GUN.world(_o,_d,58);ld=w.d;lw=w.hit?1:0;_e.copy(_o).addScaledVector(_d,ld);const m=GUN.meet(_o,_e,.03);if(m){ld=m.p.distanceTo(_o);lw=1;}}
   spot.visible=!!lw&&!GUN.scoped;if(!lw)return;spot.position.copy(_o).addScaledVector(_d,Math.max(.1,ld-.03));spot.scale.setScalar(Math.max(.026,camera.position.distanceTo(spot.position)*.0115));};
 /* the blade: a click with somebody right in front of him is a stab, no round used, also when it's empty */
