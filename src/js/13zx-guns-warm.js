@@ -7,7 +7,8 @@ GUN.want=(id,near)=>{if(!GUN.L[id])return true;if(GUN.ready(id,near))return true
 const look=()=>{for(const id in GUN.L)if(profile.res[id]>0&&!GW.done.has(id)){GW.done.add(id);GW.q.push([id,true],[id,false],[id,'vm']);}};
 const step=()=>{if((GW.n=(GW.n+1)%60)===1)look();const q=GW.q[0];if(!q)return;const[id,k]=q;if(!GUN.L[id]&&!GK.extra[id]){GW.q.shift();return;}
   if(k==='vm'){if(!GUN.vmMake())return;GW.q.shift();const V=VM(),D=GUN.L[id];if(!V.it[id]){const m=V.it[id]=gunModel(id,true,true,.0019/((D.hold&&D.hold.fp&&D.hold.fp.s)||.92));m.visible=false;V.root.add(m);gpuAsk(m,false,true);gpuAsk(V.H.map(h=>h.g),false,true);gpuAsk(V.arm,false,true);}return;}
-  if(!handWarm(GW.ms))return;
-  if(gunGeoSlice(id,k,GW.ms))GW.q.shift();};
+  const S=GUN.S,ms=S.D&&S.D.gid===id&&id!==S.id?7:GW.ms;/* what he has just screwed on and holds: he sees the bare gun till it's done */
+  if(!handWarm(ms))return;
+  if(gunGeoSlice(id,k,ms))GW.q.shift();};
 {const s0=spearUpdate;spearUpdate=function(dt){try{if(!document.hidden)step();}catch(e){GW.q.shift();console.warn('gun warm-up',e);}return s0(dt);};}
 GW.step=step;}

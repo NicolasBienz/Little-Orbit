@@ -75,7 +75,7 @@ const partsTick=(g,m)=>{const P=m.userData.P,k=g.tr&&g.tr.k,GG=m.userData.G,mk=g
 const plc={p:V(),u:V(),f:V(),r:.02,nat:0};
 const place=(g,m,s,left,view)=>{const D=g.D,HS=m.userData.G.hs;if(s==='hold')s=left?hold(D).L:'grip';if(s==='free'||s==='pouch'){plc.nat=s==='free'?1:2;view(left,s);return plc;}plc.nat=0;
   if(s==='nx')s='n'+cl((g.nr||g.n+1)-1,0,(g.nx||2)-1);
-  if(typeof s==='string'){const h=HS[s]||(s==='grip'?GRIP0:null);if(!h){plc.nat=1;view(left,'free');return plc;}const M=partM(m,h.p,_m2),a=m.userData.P[h.p].at;plc.p.set(h.v[0]-a.x,h.v[1]-a.y,h.v[2]-a.z).applyMatrix4(M);M.scale(_p[15].set(1,1,1));plc.u.set(...h.u).transformDirection(M);plc.f.set(...h.f).transformDirection(M);plc.r=h.r;return plc;}
+  if(typeof s==='string'){const h=HS[s]||(s==='grip'?GRIP0:null);if(!h){plc.nat=1;view(left,'free');return plc;}const P=m.userData.P;let z=P[h.p];while(z&&z.b.scale.x>.01)z=z.q.on&&P[z.q.on];if(z)z.b.scale.setScalar(1);/* hidden (or what it hangs on): the hand still knows how big it is */const M=partM(m,h.p,_m2),a=P[h.p].at;if(z)z.b.scale.setScalar(1e-6);plc.p.set(h.v[0]-a.x,h.v[1]-a.y,h.v[2]-a.z).applyMatrix4(M);M.scale(_p[15].set(1,1,1));plc.u.set(...h.u).transformDirection(M);plc.f.set(...h.f).transformDirection(M);plc.r=h.r;return plc;}
   plc.p.set(s[0],s[1],s[2]);plc.u.set(s[3]??0,s[4]??1,s[5]??0);plc.f.set(s[6]??0,s[7]??0,s[8]??1);plc.r=s[9]||.02;return plc;};
 const GRIP0={p:'body',v:[0,0,0],u:[0,1,-.22],f:[0,.18,1],r:.0205};
 const shapeOf=(n,r)=>n==null?handGrip(r):typeof n!=='string'?n:n==='grip'||n==='trigger'?handGrip(r,n):HANDS[n]||HANDS.open;
