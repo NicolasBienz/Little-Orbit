@@ -22,11 +22,13 @@ function read(G,c,dt,t,mates,go){const V=RSL.V,N=G.N,L=leadOf(G),A=all(G);if(!G.
   if(u<G.rT){if((G.pq-=dt)<=0){/* reads, asks the others what they'll have, reads on */c.pose=c.pose==='menu'&&mates&&Math.random()<.35?'chat':'menu';G.pq=c.pose==='chat'?pR(1.5,2.6):pR(3,6);}if(c.pose==='chat')talk();return;}
   if(!G.dec){G.dec=1;G.pq=0;}
   const j=G.oj;if(L!==G){/* his turn to say it, or a chat until then */const q=L.oj;if(q&&q.who&&q.now===G){c.pose='chat';talk();N.look3=q.who.p||null;return;}N.look3=null;if((G.pq-=dt)<=0){c.pose=pick(mates?['chat','sit','menu']:['sit','menu']);G.pq=pR(2,4);}if(c.pose==='chat')talk();return;}
-  if(!G.ask){if(!A.every(g=>g.dec)&&u<26)return;G.ask=V.t;for(const g of A){g.want=order1(V,g.N);g.cost=g.want.reduce((a,id)=>a+rsRow(V,id).price,0);}G.oj=rsJob(V,'order',{for:G,tb:1,p:G.seat.sv.p,f:G.seat.sv.f,pose:'note',secs:RST_T.order+.9*(A.length-1)});rsBub(V,G,'~hand');G.pq=0;return;}
+  if(!G.ask){if(!A.every(g=>g.dec)&&u<26)return;G.ask=V.t;for(const g of A){g.want=order1(V,g.N);g.cost=g.want.reduce((a,id)=>a+rsRow(V,id).price,0);}G.oj=rsJob(V,'order',{for:G,tb:1,...ordAt(V,G.seat),pose:'note',secs:RST_T.order+.9*(A.length-1)});rsBub(V,G,'~hand');G.pq=0;return;}
   const w=V.t-G.ask,near=j&&j.who&&!j.who.me&&j.who.p&&j.who.p.distanceTo(j.p)<.7&&!(j.who.cmd&&j.who.cmd.go)||j&&j.who&&j.who.me;
   if(near){/* one after the other */j.t2=(j.t2||0)+dt;const g=A[Math.min(A.length-1,Math.floor(j.t2/(j.secs/A.length)))];j.now=g;if(g===G){c.pose='chat';talk();N.look3=j.who.p||null;}else c.pose='sit';rsBub(V,G,g.want[0]);return;}
   N.look3=null;rsBub(V,G,w>24?'!':'~hand');N.mood=w>40?-.6:w>20?-.1:.2;if((G.pq-=dt)<=0){c.pose=c.pose==='call'?(w>22?'drum':'sit'):'call';G.pq=c.pose==='call'?pR(2.5,4):pR(1.5,3);}
   if(w>G.pat*.75){N.mood=-1;N.look3=null;rsBub(V,G,null);G.up=1;go();}}
+/* writing the order: a little further off than for serving, the two big heads touched; only where the floor is free */
+const ordAt=(V,s)=>{const d=s.sv.p.clone().sub(s.p),u=s.p.clone().normalize();d.addScaledVector(u,-d.dot(u)).normalize();const p=s.sv.p.clone().addScaledVector(d,.2).setLength(s.sv.p.length());return!V.free||V.free(p.clone().addScaledVector(d,.12).normalize(),{p:s.sv.p,y:s.sv.p.length()-R})?{p,f:s.sv.f}:{p:s.sv.p,f:s.sv.f};};
 /* a sweet thing is for afterwards */
 const order1=(V,N)=>{const w=rsWant(V,N),k=rsRow(V,w[0]);if(k.kind==='dessert'&&w[0]!==N.wk&&!N.ev&&!N.reg){const L=V.menu.filter(id=>rsRow(V,id).kind!=='dessert');if(L.length)w[0]=pick(L);}return w;};
 /* dear or cheap, as at the till (13n5f2) */
@@ -63,7 +65,7 @@ const _h=new THREE.Vector3(),_q1=(f,u,a)=>_h.copy(f).multiplyScalar(Math.cos(a))
 {const h0=rsHands;rsHands=function(V,w){if(w.jug){stream(w.jug,0);rsFree(V,w.jug);w.jug=null;}return h0(V,w);};
  const l0=rstLate;rstLate=function(V){l0(V);if(V===RSL.V&&V.staff)jugs(V);};}
 /* ================= something sweet ================= */
-function after(G,c,mates){const V=RSL.V,N=G.N;if(G.sw==null){const h=G.hap,L=V.menu.filter(id=>rsRow(V,id).kind==='dessert'&&!G.want.includes(id)&&rslCan(id)>0);G.sw=L.length&&!V.bare&&!N.ev&&h>.55&&rsRow(V,G.want[0]).kind!=='dessert'&&Math.random()<(N.kid?.5:.3)*Math.min(1,.4+L.length*.3)?1:3;if(G.sw===1){G.swI=pick(L);G.swT=V.t;G.oj=rsJob(V,'order',{for:G,tb:1,more:G.swI,p:G.seat.sv.p,f:G.seat.sv.f,pose:'note',secs:1.6});G.pq=0;if(G.seat.pl)G.seat.pl.k=1;}}
+function after(G,c,mates){const V=RSL.V,N=G.N;if(G.sw==null){const h=G.hap,L=V.menu.filter(id=>rsRow(V,id).kind==='dessert'&&!G.want.includes(id)&&rslCan(id)>0);G.sw=L.length&&!V.bare&&!N.ev&&h>.55&&rsRow(V,G.want[0]).kind!=='dessert'&&Math.random()<(N.kid?.5:.3)*Math.min(1,.4+L.length*.3)?1:3;if(G.sw===1){G.swI=pick(L);G.swT=V.t;G.oj=rsJob(V,'order',{for:G,tb:1,more:G.swI,...ordAt(V,G.seat),pose:'note',secs:1.6});G.pq=0;if(G.seat.pl)G.seat.pl.k=1;}}
   if(G.sw===3)return 0;if(G.sw===2){if(!G.swd){G.swd=1;return 2;}G.sw=3;return 0;}
   const j=G.oj,w=V.t-G.swT;if(w>26&&!(j&&j.who)){if(j)rsOver(V,j);G.oj=null;G.sw=3;rsBub(V,G,null);return 0;}rsBub(V,G,G.swI);if(j&&j.who&&j.who.p&&j.who.p.distanceTo(j.p)<.8){c.pose='chat';N.open=Math.sin(V.t*11)>.2?performance.now()/1000+.09:0;}else if(V.t>G.pq||c.pose!=='call'&&c.pose!=='sit'){c.pose=c.pose==='call'?'sit':'call';G.pq=V.t+pR(2,3);}return 1;}
 /* it doesn't come: he pays for what he had */
