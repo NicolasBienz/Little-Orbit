@@ -361,8 +361,8 @@ var MZXM={L:null,dens:[],zz:null};
   if(!A||E.dead||!(A.w>.002)){pose0(E,dt);if(E.zq){E.zq=null;}return;}
   Object.assign(o,NO);DO[A.id](A.t,E,o);const w=A.w,d=Math.min(dt,.03),b=E.b;b.vy+=o.y*w*289*d;b.vp+=o.p*w*169*d;b.vr+=o.r*w*169*d;const h0=o.yaw?v3.copy(E.h):null;if(h0){q1.setFromAxisAngle(E.p,o.yaw*w);E.h.applyQuaternion(q1);}
   /* the front feet on the wall, or all six drawn in under a sleeper */
-  if(o.claw&&A.t>.25&&M.feet[0].w){const R0=M.root;for(const i of[0,1]){if(E.part&&!(E.part[i]>0))continue;const F=M.feet[i],s=Math.sign(F.rest.x)||1,ph=A.t*7+(i?Math.PI:0),dn=.5-.5*S(ph),y=1.75-1.05*dn,lift=Math.max(0,Math.cos(ph))*.22;v1.set(s*(.34+.10*dn),y,Math.max(.7,E.zd||1)-.04-lift);R0.localToWorld(v1);F.w.lerp(v1,Math.min(1,dt*18*w));F.t=1;}}
-  if(o.lie&&M.feet[0].w)for(const F of M.feet){v1.copy(F.rest);v1.x*=1.22;v1.z*=1.16;M.root.localToWorld(v1);F.w.lerp(v1,Math.min(1,dt*3*w));F.t=1;}
+  if(o.claw&&A.t>.25&&M.feet[0].w){const R0=M.root;for(const i of[0,1]){if(E.part&&!(E.part[i]>0))continue;const F=M.feet[i],s=Math.sign(F.rest.x)||1,ph=A.t*7+(i?Math.PI:0),dn=.5-.5*S(ph),y=1.75-1.05*dn,lift=Math.max(0,Math.cos(ph))*.22;v1.set(s*(.34+.10*dn),y,Math.max(.7,E.zd||1)-.04-lift);R0.localToWorld(v1);F.w.lerp(v1,Math.min(1,dt*18*w));F.t=F.sk=1;}}
+  if(o.lie&&M.feet[0].w)for(const F of M.feet){v1.copy(F.rest);v1.x*=1.22;v1.z*=1.16;M.root.localToWorld(v1);F.w.lerp(v1,Math.min(1,dt*3*w));F.t=F.sk=1;}
   pose0(E,dt);if(h0)E.h.copy(h0);if(E.part&&!(E.part[7]>0))return;(E.zq||(E.zq=new THREE.Quaternion())).copy(H.quaternion);(E.zj||(E.zj=new THREE.Quaternion())).copy(J.quaternion);
   const Q=M.root.quaternion;v1.set(1,0,0).applyQuaternion(Q);v2.set(0,1,0).applyQuaternion(Q);if(o.hy)turn(H,v2,o.hy*w);v1.set(1,0,0).applyQuaternion(Q);if(o.hp)turn(H,v1,o.hp*w);if(o.hr){v2.set(0,0,1).applyQuaternion(Q);turn(H,v2,o.hr*w);}if(o.j){v1.set(1,0,0).applyQuaternion(Q);turn(J,v1,o.j*w);}
   if(o.dz){if(E.lf)E.lf.Z+=o.dz*w;/* the body, over feet that stay */else M.root.position.addScaledVector(v2.set(0,0,1).applyQuaternion(Q),o.dz*w);}};

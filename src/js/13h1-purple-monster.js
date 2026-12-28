@@ -46,7 +46,7 @@ function mzLegs(E,dt){const M=E.mdl,root=M.root,up=_mzU.set(0,1,0).applyQuaterni
   M.feet.forEach((F,i)=>{const alive=!E.part||E.part[i]>0,home=root.localToWorld(F.o?F.rest.clone().add(F.o):F.rest.clone());if(E.wl&&!dead)mzFoot(E.wl,home);if(!F.w)F.w=home.clone();
     if(dead){/* kicks in the air, then the legs curl up */const k=Math.min(1,E.fall/.9),tw=(1-k)*.35+.05,r=F.rest.clone().multiplyScalar(1-.62*k);r.y+=.30+.32*k+tw*Math.sin(E.fall*17+i*2.1);r.z+=tw*Math.cos(E.fall*15+i*1.7);F.w.lerp(root.localToWorld(r),1-Math.exp(-dt*(14+20*k)));F.t=1;}
     else if(air){const q=E.j?E.j.k:.5,r=F.rest.clone();r.x*=1.12;r.z=r.z*.9+(q<.55?-.35:.42)*(q<.55?1:(q-.55)/.45);r.y=.30*Math.sin(Math.PI*Math.min(1,q));F.w.lerp(root.localToWorld(r),Math.min(1,dt*16));F.t=1;}
-    else if(F.g){/* held somewhere by what it's doing (13zx-maze2-alive) */F.w.lerp(F.tg,1-Math.exp(-dt*F.gk));F.t=1;}
+    else if(F.g){/* held somewhere by what it's doing (13zx-maze2-alive) */F.w.lerp(F.tg,1-Math.exp(-dt*F.gk));F.t=1;}else if(F.sk)/* laid by a move, this frame */F.sk=0;
     else{const ideal=home.clone().addScaledVector(v,Tst*.75);if(E.cv)ideal.addScaledVector(E.cv,Tst*.75);if(E.wl)mzFoot(E.wl,ideal);const far=F.w.distanceTo(home),thr=.30+.05*v.length();if(F.t>=1&&(far>1.25||(far>thr&&(!busy[1-F.p.g]||far>thr*1.9)))){F.t=0;F.from.copy(F.w);busy[F.p.g]++;F.h=.20+.10*Math.random();F.d=Tst*(.85+.3*Math.random());}
       if(F.t<1){F.t=Math.min(1,F.t+dt/F.d);F.to.copy(ideal);const e=F.t*F.t*(3-2*F.t);F.w.copy(F.from).lerp(F.to,e).addScaledVector(up,F.h*Math.sin(Math.PI*Math.pow(F.t,.8)));if(alive){off++;roll+=Math.sign(F.rest.x);}
         if(F.t>=1&&alive&&E.near<14)mzTap(E);}}
