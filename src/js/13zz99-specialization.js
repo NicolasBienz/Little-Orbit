@@ -11,7 +11,7 @@ var SPZ={raw0:0,back:0};
 const L=PLAYSTYLES.filter(p=>!p.all),cut=n=>Math.max(1,Math.ceil(n/3)),cr=n=>n>0?cut(n):n;
 const NOW=k=>typeof profile!=='undefined'&&!!profile&&!SPZ.raw0&&!!k&&(profile.spec===k||SPZ.back>0&&Array.isArray(profile.spH)&&profile.spH.includes(k));
 SPZ.list=L;SPZ.on=NOW;SPZ.cut=cr;SPZ.raw=f=>{SPZ.raw0++;try{return f();}finally{SPZ.raw0--;}};SPZ.sold=f=>{SPZ.back++;try{return f();}finally{SPZ.back--;}};
-const RID={axe:'manager',hammer:'manager',rope:'manager',chainsaw:'manager',pickaxe:'miner',drill:'miner',drbit:'miner',drmotor:'miner',drmagnet:'miner',hoe:'manager',spear:'killer',grenade:'killer',bandage:'killer',adrenaline:'killer',hoverboard:'explorer',hbturbo:'explorer',hbjets:'explorer',hbwing:'explorer',hbnose:'explorer',jetpack:'explorer',scanner:'explorer',grapple:'explorer',dvspray:'explorer'};
+const RID={axe:'manager',hammer:'manager',rope:'manager',chainsaw:'manager',pickaxe:'miner',drill:'miner',drbit:'miner',drmotor:'miner',drmagnet:'miner',hoe:'manager',spear:'killer',grenade:'killer',smokebomb:'killer',bandage:'killer',adrenaline:'killer',hoverboard:'explorer',hbturbo:'explorer',hbjets:'explorer',hbwing:'explorer',hbnose:'explorer',jetpack:'explorer',scanner:'explorer',grapple:'explorer',dvspray:'explorer'};
 SPZ.recipe=c=>RID[c.id]||(c.at==='sea'?'explorer':c.sec==='guns'||c.sec==='weapons'||ARMORS[c.id]?'killer':c.sec==='food'?'manager':/^gp/.test(c.skill||'')||VPOT[c.id]?'wizard':null);
 const S=s=>new Set(s.split(' ')),TH={
  killer:S('gunrack gtarget wpnrack wpnstand tdummy hlrifle'),
