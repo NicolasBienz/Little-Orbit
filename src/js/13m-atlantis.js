@@ -73,16 +73,16 @@ function atlUpload(st,U,main){const on=!!(st&&st.water&&st.water.sea);U.uSea.val
 /* ================= how it looks ================= */
 /* the surface from underneath: a round window straight up with the sky in it, bent by the ripples; further off it mirrors the deep */
 var ATL_TOP=null,ATL_SNOW=null;
-function atlTop(){if(ATL_TOP)return ATL_TOP;const m=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uT:{value:0},uSky:{value:new THREE.Color()},uDeep:{value:new THREE.Color()},uL:{value:new THREE.Vector3()},uDay:{value:1},uSt:{value:0},uN3:{value:mineN3()},...SUB_CUT},
+function atlTop(){if(ATL_TOP)return ATL_TOP;const m=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uT:{value:0},uSky:{value:new THREE.Color()},uDeep:{value:new THREE.Color()},uL:{value:new THREE.Vector3()},uDay:{value:1},uSt:{value:0},uN3:{value:mineN3()},...SUB_CUT,...WL_CUT},
   vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`uniform highp sampler3D uN3;uniform float uT,uDay,uSt;uniform vec3 uSky,uDeep,uL;varying vec3 vP;uniform mat4 uSubM;uniform float uSubK;${SUB_INS}
+  fragmentShader:`uniform highp sampler3D uN3;uniform float uT,uDay,uSt;uniform vec3 uSky,uDeep,uL;varying vec3 vP;uniform mat4 uSubM;uniform float uSubK;${SUB_INS}${WL_GLSL}
    /* the ready-made noise (uN3, 13g): its mip levels calm it down far off, where counted noise broke into blocks */
    float W0;/* how many texels of the noise one pixel covers, at size 1 */
    vec4 n4(vec3 x,float s){vec3 p=(x*s)*8.,i=floor(p-.5),f=p-.5-i;float w=W0*s;p=i+.5+mix(f*f*(3.-2.*f),f,smoothstep(.5,1.4,w));return clamp((textureLod(uN3,p*.015625,max(0.,log2(max(w,1e-4))))-.5)*1.5+.5,0.,1.);}
-   /* three layers of ripples, each three numbers from one look at the picture: with one look per number the surface cost twice as much as the rest of the view */
-   vec3 rip(vec3 p){float t=uT;return n4(p+vec3(t*.62,-t*.4,-t*.37),.8).rba*.42+n4(p+vec3(-t*.5,3.+t*.3,t*.55),1.05).bra*.23+n4(p+vec3(t*.39,3.,-t*.35),2.3).rba*.35-.5;}
-   void main(){if(uSubK>.5&&subIns((uSubM*vec4(vP,1.)).xyz))discard;vec3 n=normalize(vP),I=normalize(vP-cameraPosition);float dl=length(vP-cameraPosition);W0=length(fwidth(vP))*8.;vec3 dn=normalize(-n+rip(vP)*((.34+.42*uSt)/(1.+dl*.012)));float c=dot(-I,dn);vec3 T=refract(I,dn,1.33);float in_=smoothstep(.62,.70,c);
-    float sg=max(dot(T,uL),0.);vec3 sky=uSky*(1.15+.35*pow(max(dot(T,n),0.),2.))+vec3(1.,.93,.78)*(pow(sg,700.)*26.+pow(sg,40.)*.9)*uDay;vec4 mn=n4(vP+uT*.5,.6);vec3 mir=uDeep*(.75+1.1*mn.r)+uSky*.10*smoothstep(.55,.9,mn.b)*uDay;
+   /* two sizes of ripples, each leaning two ways; only the soft pattern (r): the others jump from cell to cell and drew square patches. Four looks at the picture in all: with more the surface cost twice as much as the rest of the view */
+   vec4 rp4(vec3 p){float t=uT;return vec4(n4(p+vec3(t*.62,-t*.4,-t*.37),.8).r,n4(p.yzx+vec3(-t*.5,3.+t*.3,t*.55),.8).r,n4(p.zxy+vec3(t*.39,3.,-t*.35),2.3).r,n4(p+vec3(-t*.31,5.5+t*.42,t*.27),2.3).r)-.5;}
+   void main(){if(uWlA.w>.5&&!wlUn(vP))discard;if(uSubK>.5&&subIns((uSubM*vec4(vP,1.)).xyz))discard;vec3 n=normalize(vP),I=normalize(vP-cameraPosition);float dl=length(vP-cameraPosition);W0=length(fwidth(vP))*8.;vec4 rr=rp4(vP);vec3 e1=normalize(cross(normalize(cameraPosition),vec3(.31,.83,.47))),e2=cross(normalize(cameraPosition),e1),dn=normalize(-n+(e1*(rr.x*.95+rr.z*.62)+e2*(rr.y*.95+rr.w*.62))*((.40+.48*uSt)/(1.+dl*.012)));float c=dot(-I,dn);vec3 T=refract(I,dn,1.33);float in_=smoothstep(.62,.70,c);
+    float sg=max(dot(T,uL),0.);vec3 sky=uSky*(1.15+.35*pow(max(dot(T,n),0.),2.))+vec3(1.,.93,.78)*(pow(sg,700.)*26.+pow(sg,40.)*.9)*uDay;vec3 mir=uDeep*(1.30+1.1*rr.y+.5*rr.z)+uSky*.10*smoothstep(.02,.30,rr.x+rr.w*.5)*uDay;
     vec3 col=mix(mir,sky,in_);col+=uSky*.55*exp(-pow((c-.655)/.035,2.));gl_FragColor=vec4(col,1.);}`});
   const o=ATL_TOP=new THREE.Mesh(new THREE.SphereGeometry(ATL_R-.35,200,100),m);o.frustumCulled=false;o.raycast=()=>{};o.userData.noShadow=1;ATL.g.add(o);return o;}
 /* specks drifting in the water: always the same cloud of them, wrapped round you */
@@ -92,12 +92,12 @@ function atlSnow(){if(ATL_SNOW)return ATL_SNOW;const n=900,P=new Float32Array(n*
 const _atU=new THREE.Vector3(),_atC=new THREE.Color();
 /* after the camera is where it will be: how deep it is decides the fog, the light and what you see of the surface */
 function atlLook(){const F=farBlur.uniforms;F.uSbV.value.w=0;if(!ATL.on||flight){F.uUw.value.w=0;if(ATL.under){ATL.under=false;document.body.classList.remove('atl');}if(ATL_TOP)ATL_TOP.visible=false;if(ATL_SNOW)ATL_SNOW.visible=false;return;}
-  const t=performance.now()/1000,cl=camera.position.length(),dep=ATL_R-.35-cl,un=dep>0,day=LIT.dayK;ATL.dep=dep;if(un!==ATL.under){ATL.under=un;document.body.classList.toggle('atl',un);}
-  const S=ATL.snow=atlSnow(),O=atlTop();O.visible=un;S.visible=un&&dep>.6;if(!un){F.uUw.value.w=0;if(!(ASB.inside&&fp&&!fp.tp))return;}
+  const t=performance.now()/1000,cl=camera.position.length(),dep=ATL_R-.35-cl,un=dep>0,nr=dep>(ASB.inside&&fp&&!fp.tp?0:-.19)/* the eye just over the water: the line runs through the picture (13zz5b) */,day=LIT.dayK;ATL.dep=dep;if(un!==ATL.under){ATL.under=un;document.body.classList.toggle('atl',un);}
+  const S=ATL.snow=atlSnow(),O=atlTop();O.visible=un;S.visible=un&&dep>.6;if(!nr){F.uUw.value.w=0;if(!(ASB.inside&&fp&&!fp.tp))return;}
   _atU.copy(camera.position).divideScalar(cl);const D=Math.max(0,dep),ex=(r,g,b)=>[Math.exp(-D*r),Math.exp(-D*g),Math.exp(-D*b)],k=.05+.95*day,a=ex(.052,.023,.0145),b=ex(.046,.019,.0115);
   F.uUwC.value.setRGB(.085*a[0]*k+.0015,.40*a[1]*k+.004,.47*a[2]*k+.010);F.uUwT.value.setRGB(.30*b[0]*k+.002,.74*b[1]*k+.006,.80*b[2]*k+.014);F.uUwB.value.setRGB(.022*a[0]*k+.0008,.15*a[1]*k+.002,.20*a[2]*k+.005);
-  const up=_atU.clone().transformDirection(camera.matrixWorldInverse),L=sunDir.clone().transformDirection(camera.matrixWorldInverse);F.uUw.value.set(up.x,up.y,up.z,un?.026+.00040*Math.min(D,50):0);F.uSbV.value.set(up.x,up.y,up.z,0);F.uUwL.value.set(L.x,L.y,L.z,day*Math.exp(-D*.021)*Math.max(0,Math.min(1,_atU.dot(sunDir)*2.2+.25)));F.uUwS.value=t%600;
-  if(!un){/* in the submarine, eye over the water */F.uInvP.value.set(1/camera.projectionMatrix.elements[0],1/camera.projectionMatrix.elements[5]);F.uSbV.value.w=-dep;return;}
+  const up=_atU.clone().transformDirection(camera.matrixWorldInverse),L=sunDir.clone().transformDirection(camera.matrixWorldInverse);F.uUw.value.set(up.x,up.y,up.z,nr?.026+.00040*Math.min(D,50):0);F.uSbV.value.set(up.x,up.y,up.z,0);F.uUwL.value.set(L.x,L.y,L.z,day*Math.exp(-D*.021)*Math.max(0,Math.min(1,_atU.dot(sunDir)*2.2+.25)));F.uUwS.value=t%600;
+  if(!nr){/* in the submarine, eye over the water */F.uInvP.value.set(1/camera.projectionMatrix.elements[0],1/camera.projectionMatrix.elements[5]);F.uSbV.value.w=-dep;return;}
   F.uHazeK.value=0;F.uShaftK.value=0;F.uInvP.value.set(1/camera.projectionMatrix.elements[0],1/camera.projectionMatrix.elements[5]);
   const U=O.material.uniforms;U.uT.value=t%1000;U.uSky.value.copy(scene.background).multiplyScalar(.95);U.uDeep.value.copy(F.uUwC.value).multiplyScalar(.9);U.uL.value.copy(sunDir);U.uDay.value=day;
   const W=S.material.uniforms;W.uT.value=t%10000;W.uUp.value.copy(_atU);W.uPx.value=renderer.getPixelRatio()*Math.max(.7,innerHeight/900);W.uC.value.setRGB(.30*a[0]*k+.02,.62*a[1]*k+.05,.62*a[2]*k+.07);}
@@ -110,10 +110,22 @@ function atlTick(dt){const on=!!(state&&state.water&&state.water.sea);
   if(!on){SEA.v=0;if(ATL_SEA.g&&ATL_SEA.un)atlSeaTick(0);if(typeof flight!=='undefined'&&flight&&flight.dest==='atlantis')atlWork(7);return;}
   const t=performance.now()/1000;ATL.t=t;SEA.v=ATL_R-.35;SEA.l[1]=t%2000;SEA.l[2]=1;if(ATL_MAT)ATL_MAT.userData.U.uAT.value=t%5000;atlCull();if(ATL.done){atlAliveTick(dt,t);atlFloraTick(t);gntTick(dt,t);fshTick(dt,t);atlFindTick(dt,t);}else atlSeaTick(t);}
 /* draw only what you could see: near enough through the water, and not round the curve of the ball */
-function atlCull(){const c=camera.position,un=ATL.under,q=SET.gfx,far=un?(q==='low'?62:98):42,near=q==='low'?16:q==='medium'?30:q==='high'?40:52;water.visible=!un;for(const o of ATL.chunks){const d=c.distanceTo(o.c)-o.r,v=d<far,h=v&&(!o.lo||d<near);o.hi.visible=h;if(o.lo)o.lo.visible=v&&!h;o.sh.visible=d<60;}}
+function atlCull(){if(ATL_FINE&&planet.geometry!==ATL_FINE)planet.geometry=ATL_FINE;const c=camera.position,un=ATL.under,q=SET.gfx,far=un?(q==='low'?62:98):42,near=q==='low'?16:q==='medium'?30:q==='high'?40:52;water.visible=!un;for(const o of ATL.chunks){const d=c.distanceTo(o.c)-o.r,v=d<far,h=v&&(!o.lo||d<near);o.hi.visible=h;if(o.lo)o.lo.visible=v&&!h;o.sh.visible=d<60;}}
 function atlEnter(on){ATL.g.visible=on;atlUpload(on?state:null,planetMat.uniforms,true);if(on){if(!LND.on)atlWork();/* else the landing finishes it (13p) */}else{const F=farBlur.uniforms;F.uUw.value.w=0;water.visible=true;}}
 /* the heavy part (the floor, then the city, quarter by quarter), a few milliseconds a frame while you fly there; ms left out: all of it, now */
-function atlWork(ms){const J=ATL.job||(ATL.job=(function*(){yield*atlField(288).fill();atlField(288).texture();mineN3();yield;if(typeof atlCityBuild==='function')yield*atlCityBuild();if(typeof atlFloraBuild==='function')yield*atlFloraBuild();yield*fshBuild();if(typeof gntBuild==='function')yield*gntBuild();})());if(ATL.done)return;const t=performance.now();while(ms==null||performance.now()-t<ms)if(stepR(ATL_R,J).done){ATL.done=true;/* and off to the graphics card with it, while you're still in the air (13pa) */if(ms!=null)gpuAsk(ATL.g);break;}}
+function atlWork(ms){const J=ATL.job||(ATL.job=(function*(){yield*atlField(288).fill();atlField(288).texture();mineN3();yield;if(typeof atlCityBuild==='function')yield*atlCityBuild();if(typeof atlFloraBuild==='function')yield*atlFloraBuild();yield*fshBuild();if(typeof gntBuild==='function')yield*gntBuild();yield*atlFine();})());if(ATL.done)return;const t=performance.now();while(ms==null||performance.now()-t<ms)if(stepR(ATL_R,J).done){ATL.done=true;/* and off to the graphics card with it, while you're still in the air (13pa) */if(ms!=null)gpuAsk(ATL.g);break;}}
+/* the ground's triangles are 1.8 m wide, a cliff of the city 2.3: its edge came out as a saw. Every edge along which the floor bends by more than ATL_BEND m is cut in two, twice over (once, while loading); all the rest stays as coarse as it was */
+var ATL_FINE=null,ATL_BEND=.18;
+function*atlFine(){if(ATL_FINE)return;const g=planetGeo(ATL_R),P=Array.from(g.attributes.position.array),v=new THREE.Vector3(),H=[];let I=g.index.array;
+  const h=k=>{let q=H[k];if(q===undefined)q=H[k]=atlDepth(v.set(P[k*3],P[k*3+1],P[k*3+2]).normalize());return q;};
+  for(let t=0;t<2;t++){const M=new Map(),O=[];const cut=(a,b)=>{const k=a<b?a*4194304+b:b*4194304+a;let m=M.get(k);if(m!==undefined)return m;m=-1;const ha=h(a),hb=h(b);v.set(P[a*3]+P[b*3],P[a*3+1]+P[b*3+1],P[a*3+2]+P[b*3+2]).normalize();const q=atlDepth(v),x=(ha+hb)/2;
+      if(Math.abs(q-x)>ATL_BEND&&Math.min(q,x)<62){m=P.length/3;P.push(v.x*ATL_R,v.y*ATL_R,v.z*ATL_R);H[m]=q;}M.set(k,m);return m;};
+    for(let i=0;i<I.length;i+=3){if(i%9000===0)yield;const a=I[i],b=I[i+1],c=I[i+2],x=cut(a,b),y=cut(b,c),z=cut(c,a),n=(x>=0)+(y>=0)+(z>=0);
+      if(!n)O.push(a,b,c);else if(n===3)O.push(a,x,z,x,b,y,z,y,c,x,y,z);
+      else if(n===1){if(x>=0)O.push(a,x,c,x,b,c);else if(y>=0)O.push(b,y,a,y,c,a);else O.push(c,z,b,z,a,b);}
+      else if(x<0)O.push(c,z,y,z,a,b,z,b,y);else if(y<0)O.push(a,x,z,x,b,c,x,c,z);else O.push(b,y,x,y,c,a,y,a,x);}
+    I=O;}
+  const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));o.setIndex(new THREE.BufferAttribute(new Uint32Array(I),1));o.boundingSphere=new THREE.Sphere(new THREE.Vector3(),ATL_R);ATL_FINE=o;}
 /* ================= moving about in it ================= */
 /* the solid things near you (13m2 atlNear), looked up again when you've moved a few metres */
 const _atQ=new THREE.Vector3();var ATL_NR={p:new THREE.Vector3(1e9,0,0),L:[]};

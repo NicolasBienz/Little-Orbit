@@ -100,6 +100,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   · 13m2 the kit: `atlBuild(u,v,yaw,y,seed,o)` → K with walls, columns (d/i/c/p/s), arches, steps, beams, gables, tiles, crystals, rubble… (solids are collected on the way); `AM`
   material ids, `atlStone` GLSL (weathering, algae, sand). 13m2s statues (`atlSculpt(K)`). 13m3 the city: 17 quarters (`ATL_BLD`), wrecks (`ATL_WR`), `K.chest`.
   · 13m3a alive: Heart (`ATLA.heart`, beats through the crystals), orrery, lighthouse beam, smokers, `atlBubble(p,n,spread)`, glass helmet `atlHelmet`, dive lamp.
+  · 13m near the camera: `seaFloor` (03, `gn`,`gz`) and `atlStone` (13m2, `gw`) have a fine grain right before the camera, two looks at the noise each (more cost 7 % and up); `florHi`/`florSplit` (13m4) = finer corals within 4.5 m, 10 of a kind (28 cost 15 % of a frame) (not on Low, home lakes too). `atlFine` (13m): the ground mesh is split only where the floor bends (`ATL_BEND`), +10 % triangles; `planet.geometry` is `ATL_FINE` there, the water keeps the ball.
   · 13m4 plants: 16 kinds, ~13,800 sown, the near ones streamed into instanced draws; clams shut when you rush (`k.g`). 13m5/13m5b 25 kinds of fish (`FSH.sc` schools: S.P/S.F/S.L arrays,
   fear, hunting, day and night). 13m6/13m6b giants (`GNT.list`: whale squid croc mega asquid sword; states in `G.mode`, `GNT_DO[kind]`, stats `GNT_IN`, `gntHit/gntDie`,
   skin in `GNT_FS`, body motion in the vertex shader). They leave you alone within 46 m of the island (`gntMe`). Whales dive and eat squids by themselves.

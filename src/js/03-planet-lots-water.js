@@ -28,7 +28,7 @@ const sandTex=(()=>{const W=512,c=document.createElement('canvas');c.width=c.hei
   {const m=[0,0,0];const lin=v=>Math.pow(v/255,2.2);for(let i=0;i<D.length;i+=16){m[0]+=lin(D[i]);m[1]+=lin(D[i+1]);m[2]+=lin(D[i+2]);}const n=D.length/16;t.userData.mean=new V3(m[0]/n,m[1]/n,m[2]/n);}return t;})();
 const WU={uGrass:{value:grassTex},uGMean:{value:grassTex.userData.mean},uLight:{value:new V3(0,1,0)},uEarth:{value:1},uNoir:{value:0},uDesert:{value:0},uSand:{value:sandTex},uSMean:{value:sandTex.userData.mean},uTime:{value:0},uR:{value:10},
   uL:{value:Array.from({length:MAXL},()=>new THREE.Vector4())},uLN:{value:0},uRv:{value:Array.from({length:MAXRV},()=>new THREE.Vector4())},uRN:{value:0},uWk:{value:1},uBg:{value:new THREE.Vector4(0,1,0,0)}/* the party on the iceberg: where, how bright (13c2) */,
-  uLotC:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotX:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotH:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotN:{value:0},uShMap:{value:null},uShM:{value:new THREE.Matrix4()},uLmP:{value:Array.from({length:8},()=>new THREE.Vector4())},uLmC:{value:Array.from({length:8},()=>new V3())},uLmN:{value:0},uShOn:{value:0},uShTx:{value:1/2048},uHzC:{value:new THREE.Color()},uSunDir:{value:new V3(1,0,0)},uCamP:{value:new V3()},uDry:{value:0},uMine:{value:0},uHt:{value:null},uN3:{value:null},uMo:{value:Array.from({length:4},()=>new THREE.Vector4())},uHN:{value:0},uTN:{value:0}};WU.uSea={value:0};Object.assign(WU,PATH_U);/* painted paths (02z, 12w8) */WU.uCof={value:0};WU.uSeaL={value:SEA.l};WU.uCau={value:[SEA.tex]};WU.uRh=WU.uR;/* the hills' own copy of the radius (a far copy sets its own, 13g mineUpload) */
+  uLotC:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotX:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotH:{value:Array.from({length:24},()=>new THREE.Vector4())},uLotN:{value:0},uShMap:{value:null},uShM:{value:new THREE.Matrix4()},uLmP:{value:Array.from({length:8},()=>new THREE.Vector4())},uLmC:{value:Array.from({length:8},()=>new V3())},uLmN:{value:0},uShOn:{value:0},uShTx:{value:1/2048},uHzC:{value:new THREE.Color()},uSunDir:{value:new V3(1,0,0)},uCamP:{value:new V3()},uDry:{value:0},uMine:{value:0},uHt:{value:null},uN3:{value:null},uMo:{value:Array.from({length:4},()=>new THREE.Vector4())},uHN:{value:0},uTN:{value:0}};WU.uSea={value:0};Object.assign(WU,PATH_U);/* painted paths (02z, 12w8) */WU.uCof={value:0};WU.uSeaL={value:SEA.l};WU.uCau={value:[SEA.tex]};WU.uWn={value:0};WU.uRh=WU.uR;/* the hills' own copy of the radius (a far copy sets its own, 13g mineUpload) */
 /* shared by the ground and the water surface: distance to water (metres, negative inside) and how deep the bed is there */
 /* the mining planet's hills and tunnel holes (13g); its tunnel tubes use the same text */
 const HILL_GLSL=`
@@ -87,7 +87,7 @@ float lotPress(vec3 n,float r){for(int i=0;i<24;i++){if(i>=uLotN)break;vec3 c=uL
 const planetMat=new THREE.ShaderMaterial({uniforms:WU,
  vertexShader:`${WG}varying vec3 vP,vW;void main(){vec3 n=normalize(position);vP=position;float rr=lotPress(n,uR*(1.-wDepth(waterD(n),n)/uR))+hillH(n);vW=n*rr;gl_Position=projectionMatrix*modelViewMatrix*vec4(n*rr,1.);}`,
  fragmentShader:`#include <packing>
-${WG}uniform sampler2D uGrass,uSand;uniform vec3 uGMean,uSMean;varying vec3 vP,vW;
+${WG}uniform float uWn;uniform sampler2D uGrass,uSand;uniform vec3 uGMean,uSMean;varying vec3 vP,vW;
 #ifdef MINE_CAVE
 varying vec3 vNo;varying float vDk;
 #endif
@@ -112,6 +112,7 @@ varying vec3 vNo;varying float vDk;
  float hh3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
  float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh3(i),hh3(i+vec3(1,0,0)),f.x),mix(hh3(i+vec3(0,1,0)),hh3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh3(i+vec3(0,0,1)),hh3(i+vec3(1,0,1)),f.x),mix(hh3(i+vec3(0,1,1)),hh3(i+vec3(1,1,1)),f.x),f.y),f.z);}
  float fbm3(vec3 p){return vn3(p)*.55+vn3(p*2.03)*.28+vn3(p*4.1)*.17;}
+ float bN(vec3 p,float s,float w){return uWn<.5?0.:(textureLod(uN3,p*s*.125,max(0.,log2(max(w*s*8.,1e-4)))).r-.5)*1.7;}/* soft noise round 0, one look */
  float LOD0;vec4 P3(vec3 q,float s,float o){float l=LOD0+log2(s);vec3 p=(q*s+o)*8.;if(l<.5){/* close by: rounded between the texels, not in straight facets */vec3 i=floor(p-.5),f=p-.5-i;p=i+.5+mix(f*f*(3.-2.*f),f,max(0.,l*2.));}return textureLod(uN3,p*.015625,max(0.,l));}/* s cells a metre; the right mip level is worked out here (branches have no derivatives) */
  /* the green worlds' ground colour (unlit), shared with the standing grass (12q9): two greens in slow waves, brighter meadows, dry yellowish and dark
     mossy patches; close up, painted blades from the texture, clover and bare specks. fw: metres a pixel covers */
@@ -124,16 +125,18 @@ varying vec3 vNo;varying float vDk;
   return g;}
  /* Atlantis: the sea floor (unlit). q: the place, tn: which way it faces, D: how deep it lies, pv: how paved. Rippled sand going to silt in the deep, pebbles, weedy crags, and the city's paving, cracked and drifted over */
  vec3 seaFloor(vec3 q,vec3 n,vec3 tn,float D,float pv){float fm=length(fwidth(q)),nr=1.-smoothstep(.02,.13,fm),nm=1.-smoothstep(.10,.60,fm),sl=1.-dot(tn,n);LOD0=log2(max(fm,1e-5)*8.);
-  float big=P3(q,.07,0.).r,md=P3(q,.33,9.).r,pt=P3(q,.17,4.).r,f1=P3(q,.95,2.).r,dk=smoothstep(12.,64.,D);vec3 wq=q+(vec3(f1,P3(q,.95,7.).r,P3(q,.95,13.).r)-.5)*.62;
+  float big=P3(q,.07,0.).r,md=P3(q,.33,9.).r,pt=P3(q,.17,4.).r,f1=P3(q,.95,2.).r,dk=smoothstep(12.,64.,D);float f2=P3(q,.95,7.).r;vec3 wq=q+(vec3(f1,f2,.5+(f1-f2)*.7)-.5)*.62;
   vec3 sd=mix(mix(vec3(.80,.70,.50),vec3(.66,.55,.39),smoothstep(.36,.64,big)),vec3(.42,.44,.40),dk*.8);sd=mix(sd,sd*vec3(.62,.70,.58),smoothstep(.55,.74,pt)*.8);sd*=.84+.30*md;float rk=smoothstep(.10,.24,sl+.12*(md-.5)+.05*(f1-.5));
   if(nm>0.&&rk<1.){/* ripples, laid by the current */float ph=dot(q,vec3(.42,.30,.86))*9.+P3(q,.45,0.).r*11.,rm=smoothstep(.34,.56,P3(q,.11,2.).r)*(1.-rk)*nm,sw=fract(ph/6.2832),lee=smoothstep(0.,.62,sw)*(1.-smoothstep(.74,.98,sw));sd*=1.+rm*(lee-.55)*.38;sd*=1.+(P3(q,23.,0.).r-.5)*.30*nr;{float gk=1.-smoothstep(.003,.014,fm);if(gk>0.)sd*=1.+((P3(q,61.,5.).r-.5)*.34+(P3(q,140.,2.).a-.5)*.20)*gk;/* grains, right before your eyes */}
    for(int k=0;k<2;k++){float s=k==0?1.35:3.6,fd=k==0?nm:nr;vec3 w=wq*.3+q*.7;vec4 c=P3(w,s,float(k)*3.7);float e=c.a-.5+.34*smoothstep(.62,.40,P3(q,.23,17.+float(k)*5.).r);if(e<.16){sd*=1.-.40*smoothstep(.15,0.,e)*fd;vec3 L2=normalize(normalize(uLight)*.8+n*.7);float up=clamp(.5+(P3(w+L2*.11/s,s,float(k)*3.7).a-c.a)*4.6,0.,1.2);
      float h=fract(c.b*7.);vec3 st=h<.55?mix(vec3(.40,.39,.38),vec3(.70,.64,.55),h*1.8):h<.8?vec3(.50,.36,.33):vec3(.86,.80,.74);sd=mix(sd,st*(.50+.68*up),smoothstep(0.,-.03,e)*fd);}}}
+  /* right before your eyes stone, weed and slabs have a grain in two sizes (two looks at the noise: a third cost too much) (they were smooth smears there, like a picture of too few pixels) */
+  float gd=1.-smoothstep(.005,.018,fm),gz=0.;vec3 gn=vec3(0.);if(gd>0.&&(rk>0.||pv>.02)){float a=P3(q,11.,7.).r;gn=vec3(a-.5,a-.5,P3(q,37.,3.).r-.5)*gd;gz=gn.x*.5;}
   /* crags: dark blocky rock with a crust of weed on whatever faces up */
-  if(rk>0.){float lay=length(q)*.62+P3(q,.13,1.).r*3.2,lf=fract(lay);vec3 rc=mix(vec3(.20,.22,.25),vec3(.36,.33,.30),smoothstep(.35,.65,big));rc*=.72+.5*f1;vec4 c1=P3(wq,.62,0.),c2=P3(wq,1.9,3.);rc*=.84+.32*c1.b;rc=mix(rc,vec3(.05,.07,.09),smoothstep(.06+fm*.5,.015,c1.g)*.75*nm);rc*=1.-.45*smoothstep(.07,.02,c2.g)*nr;rc*=.86+.22*smoothstep(.0,.3,lf);
-   float we=smoothstep(.50,.66,P3(q,.42,6.).r+.25*(1.-sl)-.08)*(1.-.8*dk);rc=mix(rc,mix(vec3(.16,.27,.12),vec3(.33,.24,.10),P3(q,.30,12.).r)*(.6+.8*f1),we);float cr=smoothstep(.70,.76,P3(q,1.3,8.).r)*(1.-dk);rc=mix(rc,c2.b<.4?vec3(.78,.36,.42):c2.b<.7?vec3(.80,.55,.22):vec3(.52,.38,.68),cr*.8*nm);sd=mix(sd,rc,rk);}
+  if(rk>0.){float lay=length(q)*.62+P3(q,.13,1.).r*3.2,lf=fract(lay);vec3 rc=mix(vec3(.20,.22,.25),vec3(.36,.33,.30),smoothstep(.35,.65,big));rc*=.72+.5*f1;vec4 c1=P3(wq,.62,0.),c2=P3(wq,1.9,3.);rc*=.84+.32*c1.b;rc=mix(rc,vec3(.05,.07,.09),smoothstep(.06+fm*.5,.015,c1.g+gn.y*.05)*.75*nm);rc*=1.-.45*smoothstep(.07,.02,c2.g+gn.y*.11+gn.z*.05)*nr;rc*=.86+.22*smoothstep(.0,.3,lf);
+   rc*=1.+gn.x*.55+gn.y*.60+gn.z*.55+gz;float we=smoothstep(.50,.66,P3(q,.42,6.).r+.25*(1.-sl)-.08+gn.x*.16+gn.y*.18)*(1.-.8*dk);rc=mix(rc,mix(vec3(.16,.27,.12),vec3(.33,.24,.10),P3(q,.30,12.).r)*(.6+.8*f1)*(1.+gn.x*.8+gn.y*1.3+gn.z*1.1+gz*1.3),we);float cr=smoothstep(.70,.76,P3(q,1.3,8.).r+gn.y*.10+gn.z*.05)*(1.-dk);rc=mix(rc,(c2.b<.4?vec3(.78,.36,.42):c2.b<.7?vec3(.80,.55,.22):vec3(.52,.38,.68))*(1.+gn.y*.9+gn.z*.7+gz),cr*.8*nm);sd=mix(sd,rc,rk);}
   if(pv>.02){/* paving: courses of slabs along the city's own lines */vec3 C0=vec3(0.,.31532,.94898),EV=vec3(0.,-.94898,.31532);float a=2.*asin(min(1.,length(n-C0)*.5)),x=n.x,y=dot(n,EV),s=length(vec2(x,y)),k=s>1e-6?a*120./s:0.;vec2 uv=vec2(x,y)*k;float rw=floor(uv.y/.92),ro=fract(sin(rw*12.99)*4375.5);vec2 g=vec2(uv.x/(1.05+.5*ro)+ro*7.,uv.y/.92),id=floor(g),f=fract(g);float h=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5453);
-   vec2 e2=min(f,1.-f)*vec2(1.05+.5*ro,.92);float jo=smoothstep(.055+fm,.012,min(e2.x,e2.y)),bz=smoothstep(.0,.06,min(e2.x,e2.y));vec3 sb=mix(vec3(.62,.57,.47),vec3(.47,.48,.45),h);sb*=.80+.34*fract(h*17.);sb*=.80+.42*f1;vec4 ck=P3(wq,.75,h*9.);sb*=1.-.55*smoothstep(.05+fm*.4,.012,ck.g)*step(.45,fract(h*31.));sb=mix(sb,sb*vec3(.62,.78,.60),smoothstep(.48,.66,P3(q,.5,3.).r)*.7);sb=mix(sb,vec3(.10,.12,.11),jo*nm*.8);sb*=.86+.16*bz;
+   vec2 e2=min(f,1.-f)*vec2(1.05+.5*ro,.92);float jo=smoothstep(.055+fm,.012,min(e2.x,e2.y)),bz=smoothstep(.0,.06,min(e2.x,e2.y));vec3 sb=mix(vec3(.62,.57,.47),vec3(.47,.48,.45),h);sb*=.80+.34*fract(h*17.);sb*=.80+.42*f1;vec4 ck=P3(wq,.75,h*9.);sb*=1.-.55*smoothstep(.05+fm*.4,.012,ck.g)*step(.45,fract(h*31.));sb=mix(sb,sb*vec3(.62,.78,.60),smoothstep(.48,.66,P3(q,.5,3.).r)*.7);sb*=1.+gn.x*.35+gn.y*.50+gn.z*.45+gz*.8;sb=mix(sb,vec3(.10,.12,.11)*(1.+gn.y),jo*nm*.8);sb*=.86+.16*bz;
    float cov=smoothstep(.40,.58,P3(q,.13,21.).r*.6+md*.45+(1.-pv)*.75-.02)+step(.93,h)*.9;sd=mix(sd,sb,pv*(1.-clamp(cov,0.,1.)));}
   return sd;}
  float duneH(vec3 p){return sin(p.x*.45+sin(p.z*.37)*1.8)*sin(p.z*.41+sin(p.y*.33)*1.6)+.35*sin(p.x*1.1+p.y*.8)*sin(p.z*.95-p.x*.6);}
@@ -218,10 +221,11 @@ ${PATH_GLSL} void main(){vec3 n=normalize(vP);float dk=0.;
    gr=col*(pud>.5?1.:1.);}
   float wd=waterD(n),gd=wDepth(wd,n),dp=max(gd-WL,0.),fade=exp(-dp*.28);
   /* light on the lake bed: soft drifting patches, fading to their average far away */
-  float caus=mix(.18,smoothstep(.5,.82,wNoise(vW*2.3+vec3(uTime*.25,uTime*.18,-uTime*.22)))*.85,1.-smoothstep(.08,.4,fw));
+  float caus=0.;if(gd>WL){/* the same threads of light as under water (seaSun, 00), crisp near by, their average far off */vec3 cL=normalize(uLight),cA=normalize(cross(cL,vec3(.31,.74,.6))),cB=cross(cL,cA);vec2 cq=(vec2(dot(vW,cA),dot(vW,cB))+dot(vW,cL)*vec2(.34,.21))*.21;cq+=.03*sin(cq.yx*9.+uTime*.7);
+   caus=min(1.6,2.6*min(texture2D(uCau[0],cq+uTime*vec2(.017,.023)).r,texture2D(uCau[0],cq*.81+vec2(.37,.61)-uTime*vec2(.021,.013)).r))*(.25+.75*d);}
   /* lake bed: sand at the shore turning to dark silt in the deep middle, with light ripples in the shallows */
-  vec3 sand=mix(vec3(.62,.55,.36)*(.55+.8*d),gr*vec3(.9,.86,.82),uDesert),bed=mix(vec3(.2,.17,.12),vec3(.55,.5,.34),fade)*(.55+.8*d)+vec3(.28)*caus*fade;bed*=mix(vec3(.2,.5,.62),vec3(.95,1.,1.),fade*fade);
-  gr=mix(gr,sand,smoothstep(.32,.08,wd));gr=mix(gr,sand*mix(1.,.7,smoothstep(.1,WL,gd)),smoothstep(.02,-.02,wd));if(uSeaL.x>.5&&gd>WL){/* seen from in the water (13zz5): grains, ripples, moving light */float g1=1.-smoothstep(.004,.03,fw);bed*=1.+.13*fine*sin(dot(vP,vec3(9.,6.,17.))+vn3(vP*1.7)*7.)+.34*fine*(vn3(vP*7.)-.5)+.5*g1*(vn3(vP*46.)-.5);bed*=seaSun(vW,normalize(uLight))*1.15;}gr=mix(gr,bed,smoothstep(0.,.06,gd-WL));
+  vec3 sand=mix(vec3(.62,.55,.36)*(.55+.8*d),gr*vec3(.9,.86,.82),uDesert),bed=mix(vec3(.2,.17,.12),vec3(.55,.5,.34),fade)*(.50+.76*d)+vec3(.42,.42,.34)*caus*fade;bed*=mix(vec3(.2,.5,.62),vec3(.95,1.,1.),fade*fade);
+  gr=mix(gr,sand,smoothstep(.32,.08,wd));gr=mix(gr,sand*mix(1.,.7,smoothstep(.1,WL,gd)),smoothstep(.02,-.02,wd));if(uSeaL.x>.5&&gd>WL){/* seen from in the water (13zz5): grains, ripples, moving light */float g1=1.-smoothstep(.004,.03,fw);bed*=1.+.13*fine*sin(dot(vP,vec3(9.,6.,17.))+bN(vP,1.7,fw)*7.)+.34*fine*bN(vW,7.,fw)+(g1>0.?g1*(.40*bN(vW,34.,fw)+.30*bN(vW,97.,fw)):0.);/* pebbles and shells */if(g1>0.){vec3 pq=vW*5.5,pi=floor(pq),pf=fract(pq)-.5;float ph=wH(pi+7.);if(ph>.66){vec3 po=vec3(wH(pi+1.),wH(pi+2.),wH(pi+3.))-.5;vec3 pd=(pf-po*.45)*vec3(1.+.9*po.y,1.+.6*po.x,1.-.6*po.z);float pr=.07+.20*fract(ph*17.),pl=length(pd)*(1.+.10*sin(pd.x*31.+ph*40.)*sin(pd.z*27.)),pw=clamp(fw*8.,.006,.06);float pm=smoothstep(pr+pw,pr-pw,pl)*g1;vec3 pc=mix(vec3(.20,.19,.17),vec3(.66,.60,.48),fract(ph*31.));/* rounded, lit from above, its foot in the sand */float ps=clamp(.55+.55*dot(pd/pr,normalize(uLight)),0.,1.);bed=mix(bed*(1.-.45*g1*smoothstep(pr*1.7,pr,pl)),pc*(.30+.75*d)*(.45+.75*ps)*(1.+.24*bN(vW,60.,fw)),pm);}}bed*=seaSun(vW,normalize(uLight))*1.15;}gr=mix(gr,bed,smoothstep(0.,.06,gd-WL));
   vec3 kerb=vec3(.12,.13,.16)*(.6+d);cy=mix(cy,kerb*mix(.4,1.,fade),smoothstep(.4,.25,wd));
   /* painted paths (02z): over the ground, under everything that stands on it */
   vec4 pth=vec4(0.);vec3 pno=tn;float pgd=0.,plk=lk;if(uPOn>.5){pth=pathAt(vP,vW,n,tn,dFdx(vP),dFdy(vP),fw,pno,pgd);plk=.45+.9*max(dot(pno,normalize(uLight)),0.)*psh;gr*=1.-pgd;cy*=1.-pgd;}
@@ -240,12 +244,23 @@ ${PATH_GLSL} void main(){vec3 n=normalize(vP);float dk=0.;
   gl_FragColor=vec4(gc,wd<.45&&uSea<.5?.98:1.);}`});
 /* the water surface: a see-through shell that only draws over water, clearer in the shallows, darker where the bed is deep */
 const SUB_CUT={uSubM:{value:new THREE.Matrix4()},uSubK:{value:0}};
-const waterMat=new THREE.ShaderMaterial({uniforms:Object.assign(WU,SUB_CUT),transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,/* keeps the ground's alpha mark */
+/* the waterline (13zz5b): while the eye is within a hand of the surface, each point of the picture is over or under it by a spot .24 m in front of the eye. A: where he looks + on, B: up + the eye's height over the water, T: time. The same sum as uWl in farBlur (00) */
+const WL_CUT={uWlA:{value:new THREE.Vector4()},uWlB:{value:new THREE.Vector4(0,1,0,9)},uWlT:{value:0}},WL_GLSL=`uniform vec4 uWlA,uWlB;uniform float uWlT;bool wlUn(vec3 w){vec3 e=w-cameraPosition;e/=max(dot(e,uWlA.xyz),1e-3);float x=dot(e,normalize(cross(uWlA.xyz,uWlB.xyz)));return uWlB.w+dot(e,uWlB.xyz)*.24+.007*sin(x*6.+uWlT*2.1)+.003*sin(x*17.-uWlT*3.3)<0.;}
+`;
+const WRIP_GLSL=`uniform float uWn;uniform highp sampler3D uN3;
+ /* ripples from the ready-made noise (uN3, 13g; made a bit at a time by 13zz5b, uWn = 1 once it's there): its mips calm them far off, where noise counted in the shader broke into blocks */
+ vec3 wRip(vec3 p,float fw){if(uWn<.5)return vec3(0.);float t=uTime,w=fw*8.;vec3 o=vec3(0.);
+  /* only r: b and a jump from cell to cell and drew square patches on the water */
+  float l=max(0.,log2(max(w*.62,1e-4)));vec3 x=(p+t*vec3(.33,-.21,-.19))*.0775;o=vec3(textureLod(uN3,x,l).r,textureLod(uN3,x.yzx+vec3(.37,.11,.71),l).r,textureLod(uN3,x.zxy+vec3(.13,.59,.29),l).r)*.62;
+  o+=.19+(textureLod(uN3,(p.zxy+t*vec3(-.24,.17,.29))*.2625,max(0.,log2(max(w*2.1,1e-4)))).r-.5)*vec3(.46,-.36,.30);/* the fine ones lean one way only: a fourth look, not a sixth */
+  return(o-.5)*1.5;}
+`;
+const waterMat=new THREE.ShaderMaterial({uniforms:Object.assign(WU,SUB_CUT,WL_CUT),transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,/* keeps the ground's alpha mark */
  vertexShader:`varying vec3 vP,vWp,vCen;void main(){vP=position;vWp=(modelMatrix*vec4(position,1.)).xyz;vCen=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;vec4 q=modelViewMatrix*vec4(position,1.);
   /* judged a hand's breadth nearer than it is (same place in the picture): the ground is made of triangles, and their corners would nibble at the water's edge */
   float l=length(q.xyz),o=min(.12,l*.02);if(projectionMatrix[2][3]==0.)q.z+=o;else q.xyz*=1.-o/l;gl_Position=projectionMatrix*q;}`,
- fragmentShader:`${WG}varying vec3 vP,vWp,vCen;uniform mat4 uSubM;uniform float uSubK;${SUB_INS}
- void main(){vec3 n=normalize(vP);float wd=waterD(n);float dp=wDepth(wd,n)-WL;if(dp<=0.)discard;float fw=length(fwidth(vP)),rf=1.-smoothstep(.1,.6,fw);float k=1.-exp(-dp*.32),d=max(dot(n,normalize(uLight)),0.),sh=mix(.45,ripple(vP),rf);
+ fragmentShader:`${WG}varying vec3 vP,vWp,vCen;uniform mat4 uSubM;uniform float uSubK;${SUB_INS}${WL_GLSL}
+${WRIP_GLSL} void main(){vec3 n=normalize(vP);float wd=waterD(n);if(uWlA.w>.5&&wlUn(vWp))discard;float dp=wDepth(wd,n)-WL;if(dp<=0.)discard;float fw=length(fwidth(vP)),rf=1.-smoothstep(.1,.6,fw);float k=1.-exp(-dp*.32),d=max(dot(n,normalize(uLight)),0.),sh=.45;vec3 rp=vec3(0.);if(uSea<.5){rp=wRip(vP,fw);sh=clamp(.47+1.05*(rp.x+rp.y),0.,1.);}
   if(uSubK>.5){/* no water inside the submarine (13m9n) */vec3 b=(uSubM*vec4(vWp,1.)).xyz;if(subIns(b))discard;}
   if(uSea>.5){/* the open sea of Atlantis: turquoise over the sand, dark blue over the deep, the sky in it at a slant, foam where it runs up the beach */
    vec3 nW=normalize(vWp-vCen),V=normalize(cameraPosition-vWp);float t=uTime,r2=1.-smoothstep(.25,2.2,fw);vec3 q=vP;
@@ -258,13 +273,15 @@ const waterMat=new THREE.ShaderMaterial({uniforms:Object.assign(WU,SUB_CUT),tran
    vec3 Rf=reflect(-V,Nw);float gl=pow(max(dot(Rf,normalize(uSunDir)),0.),260.)*dy;vec3 c=mix(body,uHzC*(.35+.75*dy),fr*.85)+vec3(1.,.95,.85)*gl*4.;float a=max(mix(.93,1.,smoothstep(8.,40.,length(cameraPosition-vWp)))*(1.-exp(-dp*.42)),fr*.9);
    /* foam: the lace at the very edge, and long lines rolling in */float br=wNoise(q*1.9+t*.12),wv=wNoise(q*.28);float ed=dp+.10*sin(t*.8+wv*7.)+.16*(br-.5),f=smoothstep(.17,.05,ed);float ph=dp*1.35+t*.16+wv*1.3,s=fract(ph);f=max(f,smoothstep(.10,.02,abs(s-.5))*smoothstep(.40,.62,br)*smoothstep(1.7,.35,dp)*.8);f*=mix(.5,1.,rf);
    c=mix(c,vec3(.95,.99,1.)*(.14+.95*d*dy+.1*dy),f);a=max(a,f*.95);gl_FragColor=vec4(c,min(1.,a+gl));return;}
-  if(uNoir>.5){/* an ink lake: near-black, with white cartoon ripple lines */float l=smoothstep(.6,.78,sh);gl_FragColor=vec4(vec3(.05)+vec3(.85)*l,.9);return;}
-  vec3 e=mix(vec3(.35,.7,.72),vec3(.03,.18,.36),k)*(.6+.6*d)+vec3(.6,.8,.9)*sh*sh*.16;
+  if(uNoir>.5){/* an ink lake: near-black, with white cartoon ripple lines */float q=rp.x+rp.y*.7,a=abs(q-.13),w=.006+fw*.9,l=(1.-smoothstep(.016,.016+w,a*(1.+.8*rp.z)))*smoothstep(-.16,-.02,rp.z)*rf;l=max(l,smoothstep(.27,.27+w*2.,q)*rf);gl_FragColor=vec4(vec3(.05)+vec3(.85)*l,.9);return;}
+  if(uCof<.5)k=1.-exp(-dp*.46);vec3 e=mix(vec3(.17,.60,.63),vec3(.02,.17,.35),k)*(.25+.95*d);
   if(uCof>.5){/* Bolon's pond: black coffee, a swirl of milk turning in it */vec3 q=vP*.33;float a=wNoise(q+vec3(uTime*.02)),b=wNoise(q*2.1+a*3.5+vec3(uTime*.035));e=mix(vec3(.060,.022,.008),vec3(.62,.40,.22),smoothstep(.56,.80,b))*(.45+.8*d);k=1.;}
   /* reflections (13e): the sky's colour, stronger at grazing angles (Fresnel), and the sun's glint off the ripples */
-  /* in world space, so far copies of planets in the sky reflect the right way too */vec3 nW=normalize(vWp-vCen),V=normalize(cameraPosition-vWp),Nw=normalize(nW+(vec3(wNoise(vP*2.1+uTime*.4),wNoise(vP*2.1+vec3(5.2)-uTime*.35),wNoise(vP*2.1+vec3(9.7)+uTime*.3))-.5)*.07*rf);
+  /* in world space, so far copies of planets in the sky reflect the right way too */vec3 nW=normalize(vWp-vCen),V=normalize(cameraPosition-vWp),Nw=normalize(nW+(rp-nW*dot(rp,nW))*.34);
   float fr=.03+.97*pow(1.-max(dot(V,Nw),0.),5.);vec3 Rf=reflect(-V,Nw);float gl=pow(max(dot(Rf,normalize(uSunDir)),0.),180.)*smoothstep(-.05,.15,dot(nW,normalize(uSunDir)))*rf;
-  e=mix(e,uHzC*1.05,fr*.6)+vec3(1.,.95,.85)*gl*2.2;
+  /* the sky in it: pale at the horizon, deeper blue overhead, so every ripple shows; a brighter thread along the crests, and a thin lace where it laps at the shore */
+  float cx=rp.x+rp.y*.7,cw=.012+fw*.8,crs=smoothstep(.150-cw,.150+cw,cx)*(1.-smoothstep(.150+.022,.150+.022+cw*2.5,cx))*(.35+.65*smoothstep(-.10,.12,rp.z))*rf*(1.-.6*uCof);gl=smoothstep(.22,.62,gl)*.62;/* sparkles with an edge, no haze */e=mix(e,uHzC*mix(vec3(1.06),vec3(.42,.66,.98),smoothstep(.0,.75,dot(Rf,nW))),fr*.75)+vec3(1.,.95,.85)*gl*2.2+uHzC*crs*.20;e*=1.-.10*smoothstep(-.08,-.30,cx)*rf;
+  float lap=dp-.035-.022*sin(uTime*.9+rp.y*14.),foam=smoothstep(.030,.004,abs(lap))*(.35+.65*smoothstep(-.12,.10,rp.z))*rf;if(uDesert<.5&&uCof<.5)e=mix(e,vec3(.93,.98,1.)*(.12+.88*d),foam*.8);
   if(uDesert>.5)e=mix(vec3(.10,.40,.46),vec3(.012,.050,.13),k)*(.35+.65*d)+vec3(.35,.55,.75)*sh*sh*.10*(.3+.7*d)+uHzC*fr*.35+vec3(1.,.95,.85)*gl*2.2;
   if(uDesert>.5){/* the city's neon in its lake: long upright smears of light, broken up by the ripples, coming down from the towers across the water; the party's own colours round the iceberg */
    vec3 H=normalize(-V+nW*dot(V,nW)+1e-5),wq=vec3(wNoise(vP*vec3(1.3)+uTime*.35),wNoise(vP*2.9-uTime*.5),0.)-.5;float g1=1.-max(dot(V,nW),0.),s1=wNoise(H*13.+wq.x*.35),s2=wNoise(H*29.+7.+wq.y*.5),br=.45+.75*smoothstep(.35,.7,wNoise(vP*vec3(1.6)+nW*uTime*.6)+wq.y*.5);
@@ -272,7 +289,7 @@ const waterMat=new THREE.ShaderMaterial({uniforms:Object.assign(WU,SUB_CUT),tran
    e+=nc*(smoothstep(.50,.80,s1)*.75+smoothstep(.62,.85,s2)*.5)*br*(.10+.55*g1*g1)*(1.-.62*smoothstep(-.05,.35,d))*k;
    if(uBg.w>.001){float q=acos(clamp(dot(n,uBg.xyz),-1.,1.))*uR,a=atan(dot(n,vec3(uBg.y,uBg.z,uBg.x)),dot(n,vec3(uBg.z,uBg.x,uBg.y)));vec3 pc=.5+.5*cos(6.2832*(vec3(0.,.33,.67)+q*.05-uTime*.23+.16*sin(a*3.+uTime)));e+=pc*pc*uBg.w*exp(-max(0.,q-9.)*.16)*br*.8;}}
   vec3 c=mix(vec3(.02,.06,.09),vec3(0.,.008,.025),k)+vec3(.05,.25,.35)*sh*sh*.25;float rim=smoothstep(.25,.02,dp);c+=vec3(.1,.9,1.)*1.6*rim;
-  gl_FragColor=vec4(mix(c,e,uEarth),mix(min(1.,.06+sh*sh*.06+(uCof>.5?.90:uDesert>.5?.80:.55)*k+fr*.55+gl),max(mix(.45,.97,k),rim),1.-uEarth));}`});
+  gl_FragColor=vec4(mix(c,e,uEarth),mix(min(1.,max(uDesert<.5&&uCof<.5?foam*.7:0.,.08+crs*.17)+(uCof>.5?.90:uDesert>.5?.80:.55)*k+fr*.55+gl),max(mix(.45,.97,k),rim),1.-uEarth));}`});
 const water=new THREE.Mesh(new THREE.BufferGeometry(),waterMat);water.renderOrder=1;
 const planet=new THREE.Mesh(new THREE.BufferGeometry(),planetMat);scene.add(planet);scene.add(water);
 /* rays against the planet: its mesh is a plain sphere on the CPU side (water, lots and hills are shaped in the shader), so solve the
