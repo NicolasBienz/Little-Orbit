@@ -24,7 +24,7 @@ function splSet(){const U={uN:{value:new V3()},uA:{value:new V3()},uB:{value:new
   /* on the water: a froth with a wobbly edge, and rings running out, thinner as they go */
   const rg=mk(grid(72,16),`void main(){v=uv;float a=uv.x*6.28318,r=uv.y*uS*3.4;vF=r;vY=0.;gl_Position=projectionMatrix*viewMatrix*vec4(at(vec3(cos(a)*r,.035,sin(a)*r)),1.);}`,
     `void main(){float r=vF/uS,a6=v.x*6.28318,wb=.05*sin(a6*7.+uE)+.04*sin(a6*11.-uE*2.);float fr=.95*sqrt(min(1.,uK*2.2))*(1.-.4*uK*.6);float on=step(r+wb,fr)*step(uK,1.5);float hol=sin(a6*9.+r*8.+uE)*sin(r*17.-uK*5.);on*=step(hol,1.25-uK*1.15);vec3 c=uW;float a=on*.92;
-      for(int i=0;i<3;i++){float q=uK-.10-.22*float(i);if(q>0.){float R0=3.2*(1.-exp(-q*1.15)),w=.085*(1.-q/1.7);a=max(a,step(abs(r+wb*.35-R0),w)*.9*smoothstep(1.75,1.1,uK));}}if(a<.02)discard;`+OUT,{transparent:true,depthWrite:false});rg.renderOrder=3;
+      for(int i=0;i<3;i++){float q=uK-.10-.22*float(i);if(q>0.){float R0=3.2*(1.-exp(-q*1.15)),w=.052*(1.-q/1.7)*(.75+.5*sin(a6*5.+uE+float(i)*2.));a=max(a,smoothstep(w+fwidth(r),w,abs(r+wb*.35-R0))*(.9-.22*float(i))*smoothstep(1.75,.9,uK)*step(sin(a6*9.-uE*3.+float(i)*4.)*sin(a6*4.+uE),1.5-uK*.95));}}if(a<.02)discard;`+OUT,{transparent:true,depthWrite:false});rg.renderOrder=3;
   scene.add(g);g.visible=false;return{g,U};}
 /* the drops: teardrops pointing the way they fly, inked */
 function splDrops(){const g=new THREE.InstancedBufferGeometry(),n=SPL_N;g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);g.setAttribute('iP',new THREE.InstancedBufferAttribute(new Float32Array(n*4),4));g.setAttribute('iV',new THREE.InstancedBufferAttribute(new Float32Array(n*4).fill(-99),4));g.instanceCount=n;

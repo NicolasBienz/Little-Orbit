@@ -341,7 +341,7 @@ function littleSwim(T,dt,st){const sw=T.sw||(T.sw={br:0,tr:0,cr:0,ph:0,pitch:0,y
   U.uKick.value=on2*(b*bKick+t*tKick);U.uSpread.value=on2*(b*bSp+t*tSp);U.uFlut.value=on2*c*.35*Math.sin(u*PI*8);
   /* the body: flat for both strokes that travel, upright treading; the crawl rolls side to side; he bobs */
   sw.pitch=on2*(b*1.45+t*.22+c*1.3);sw.roll=on2*c*.3*Math.sin(u*PI*2);sw.yaw=0;
-  sw.bob=on2*(t*.03*Math.sin(u*PI*2+2)+b*.02*Math.sin(u*PI*2));
+  /* at the surface his head is out of the water (his eyes are lower than the camera's 1.6 m: without the lift he swam right under it) */sw.bob=on2*(t*(.40+.03*Math.sin(u*PI*2+2))+c*(.34+.03*Math.sin(u*PI*4))+b*.02*Math.sin(u*PI*2));
   /* in the crawl his head stays up out of the water, looking ahead; flat under water he looks a little ahead too */
   sw.head=on2*(c*2.3+b*1.2);}
 function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T.t+=dt;

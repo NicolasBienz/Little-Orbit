@@ -19,11 +19,11 @@ function poolLine(){const k=theme==='noir'?'noir':'std';if(POOL_L[k])return POOL
       +s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>\nfloat poU=smoothstep(.0,.05,vPoW);diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.80,.97,1.),vec3(.34,.66,.80),clamp(vPoW*.42,0.,1.)),poU);diffuseColor.rgb*=1.+poU*1.3*poC(vPoP*2.3)*${k==='noir'?'.5':'1.'};`);};
   m.customProgramCacheKey=()=>'pool'+k;return POOL_L[k]=m;}
 /* the surface: clear, with ripples, the sky in it at a slant and the sun's glint */
-const POOL_M=new THREE.ShaderMaterial({uniforms:{uTime:WU.uTime,uSunDir:WU.uSunDir,uHzC:WU.uHzC,uLight:WU.uLight,uNoir:WU.uNoir},transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,
+const POOL_M=new THREE.ShaderMaterial({uniforms:{uTime:WU.uTime,uSunDir:WU.uSunDir,uHzC:WU.uHzC,uLight:WU.uLight,uNoir:WU.uNoir,...WL_CUT},transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,
   vertexShader:'varying vec3 vP,vW,vN;void main(){vP=position;vW=(modelMatrix*vec4(position,1.)).xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`uniform float uTime,uNoir;uniform vec3 uSunDir,uHzC,uLight;varying vec3 vP,vW,vN;
+  fragmentShader:`uniform float uTime,uNoir;uniform vec3 uSunDir,uHzC,uLight;varying vec3 vP,vW,vN;${WL_GLSL}
    vec3 slope(vec3 p,float t){vec3 q=p*3.1;q+=.6*sin(q.zxy*1.3+t*.9);vec3 a=cos(q+t*vec3(1.1,-1.3,.9));q=p*7.3+a*.7;return a*.6+.4*cos(q.yzx*1.2-t*vec3(1.7,1.2,-1.5));}
-   void main(){float fw=length(fwidth(vP)),rf=1.-smoothstep(.06,.45,fw);vec3 n=normalize(vN),V=normalize(cameraPosition-vW);if(!gl_FrontFacing){/* from below: the bright moving ceiling */vec3 s=slope(vP,uTime);float b=.5+.5*s.x*s.z;gl_FragColor=vec4(mix(vec3(.30,.66,.78),vec3(.78,.96,1.),b*b)*(.25+.75*max(0.,dot(normalize(vP),normalize(uLight)))),.62);return;}
+   void main(){float fw=length(fwidth(vP)),rf=1.-smoothstep(.06,.45,fw);if(uWlA.w>.5&&wlUn(vW)==gl_FrontFacing)discard;vec3 n=normalize(vN),V=normalize(cameraPosition-vW);if(!gl_FrontFacing){/* from below: the bright moving ceiling */vec3 s=slope(vP,uTime);float b=.5+.5*s.x*s.z;gl_FragColor=vec4(mix(vec3(.30,.66,.78),vec3(.78,.96,1.),b*b)*(.25+.75*max(0.,dot(normalize(vP),normalize(uLight)))),.62);return;}
     vec3 s=slope(vP,uTime);s-=n*dot(s,n);vec3 N=normalize(n+s*.075*rf);float d=max(dot(normalize(vP),normalize(uLight)),0.),fr=.03+.97*pow(1.-max(dot(V,N),0.),5.);
     vec3 Rf=reflect(-V,N),sd=normalize(uSunDir);float gl=pow(max(dot(Rf,sd),0.),420.)*smoothstep(-.05,.15,dot(n,sd))*rf,w=smoothstep(.55,.95,abs(s.x+s.y*.5))*rf;
     if(uNoir>.5){float l=smoothstep(.45,.7,w);gl_FragColor=vec4(vec3(.06)+vec3(.85)*l,.72);return;}
