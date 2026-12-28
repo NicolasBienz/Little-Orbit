@@ -61,7 +61,7 @@ window.wzPlacesNew=P=>{PW.mark('sparta',wzMarks);WF.from=null;WF.bring=1;if(type
 /* boots and coat */
 WZ.soft=()=>[(1-.1*up('coat'))*(WZ.bs||1),1-.2*up('boots')];
 {const g0=WZGET.canteen;WZGET.canteen=w=>{g0(w);const l=up('flask');if(l)WZG.tank=Math.min(wzMax(),WZG.tank+wzMax()*[0,.13,.28][l]);};}
-PW.goal('sparta',[{id:'g1',t:'Beat the three outside the plaza',s:'Left click: finger gun. Aim for the plume',n:()=>[Math.min(3,PW.n('sparta','ko')),3],done:()=>PW.n('sparta','ko')>=3,pts:20},
+PW.goal('sparta',[{id:'g1',t:'Beat the three outside the plaza',s:()=>heldItem()&&(GUN.L[heldItem()]||WPN.W[heldItem()])?'Aim for the plume':'Left click: finger gun. Aim for the plume',n:()=>[Math.min(3,PW.n('sparta','ko')),3],done:()=>PW.n('sparta','ko')>=3,pts:20},
  {id:'g2',t:'Take Snore Camp',s:'Follow the tent',done:()=>wzF().t>0,pts:30},{id:'g3',t:'Take a contract',s:'The General, on the plaza',done:()=>PW.active('sparta').length>0||PW.n('sparta','contracts')>0},{id:'g4',t:'Buy a second weapon',s:'The Quartermaster, on the plaza',on:()=>PW.rank('sparta')>1,done:()=>Object.entries(wzS().own).some(([k,l])=>l>0&&k!=='can'),pts:30},
  {id:'g5',t:()=>wzOpen(wzF().t)?'Take '+((WZR[wzF().t]||{}).n||'the next place'):'Reach rank '+WZ_RQ[wzF().t],s:()=>wzOpen(wzF().t)?'Follow the sign at the edge':'Contracts'+(PW.rank('sparta')>3?', bounties':'')+', the arena',on:()=>wzF().t<7,n:()=>[wzF().t,7],done:()=>wzF().t>=7,pts:200},/* the ring and the Coop wait for a rank too: said here, or he walks half round the planet for nothing */{id:'g6',t:()=>wzOpen(7)?'Beat the Champion':'Reach rank '+WZ_RQ[7],s:()=>wzOpen(7)?'':'Contracts, bounties, the arena',done:()=>wzF().t>=8}]);
 }

@@ -144,8 +144,8 @@ if(typeof MBS!=='undefined'&&MBS.Boss){const S=Math.sin,sm=MBS.ss,p0=MBS.Boss.pr
  MBS.Boss.prototype.pose=function(dt){const X=this.fg||(this.fg={w:0,id:'',t:0,d:0,n:1+Math.random()*2,s:Math.random()*30}),ok=(this.st==='fight'||this.st==='wait')&&!this.A&&!(this.y>.05)&&!this.sit&&!this.ball&&!this.nofeet&&this.hp>0;X.w=Math.max(0,Math.min(1,X.w+(ok?dt/.5:-dt/.15)));X.s+=dt;if(!(X.w>.01))return p0.call(this,dt);
   if(!X.id){if((X.n-=dt)<=0&&ok){let id=IDS[Math.floor(Math.random()*5)];if(id===X.last)id=IDS[(IDS.indexOf(id)+1)%5];X.id=X.last=id;X.t=0;X.d={shoulders:1.5,neck:1.3,claws:1.6,shake:1.0,look:1.8}[id];X.q=Math.random()<.5?1:-1;}}else if((X.t+=dt)>=X.d){X.id='';X.n=.5+Math.random()*2.2;}
   const P=this.P,w=X.w,kn=P[32]>.4,mv=Math.min(1,this.v.length()),z=this.D.hip||1,a=S(X.s*1.15),st=(1-.8*mv)*w;sv.set(P);P[0]+=.075*z*a*st;P[1]-=.03*Math.abs(a)*st;P[5]-=.045*a*st;P[8]+=.075*a*st;P[11]-=.05*a*st;P[7]+=.05*S(X.s*.7)*st;
-  if(X.id){const t=X.t,e=sm(0,.25,t)*(1-sm(X.d-.3,X.d,t))*w,q=X.q;if(X.id==='shoulders'){const c=S(t*8.4);P[8]+=.13*c*e;P[6]-=.08*e;if(!kn){P[14]+=.16*Math.max(0,c)*e;P[17]+=.16*Math.max(0,-c)*e;}}
-   else if(X.id==='neck'){const c=sm(.15,.40,t)-sm(.60,.78,t)*1.9;P[11]+=.42*q*c*e;P[9]-=.06*e;}
+  if(X.id){const t=X.t,e=sm(0,.25,t)*(1-sm(X.d-.3,X.d,t))*w,q=X.q;if(X.id==='shoulders'){const c=S(t*8.4);P[8]+=.20*c*e;P[6]-=.08*e;if(!kn){P[14]+=.30*Math.max(0,c)*e;P[17]+=.30*Math.max(0,-c)*e;}}
+   else if(X.id==='neck'){const c=sm(.15,.40,t)-sm(.60,.78,t)*1.9;P[11]+=.52*q*c*e;P[9]-=.06*e;}
    else if(X.id==='claws'){if(!kn){const c=.5+.5*S(t*9);P[19]+=(c-P[19])*e;P[20]+=(1-c-P[20])*e;P[13]-=.05*S(t*9)*e;P[16]-=.05*S(t*9)*e;}P[6]+=.07*e;P[12]+=.16*e;}
    else if(X.id==='shake'){const c=S(t*30)*e;P[11]+=.20*c;P[10]+=.12*S(t*30-1)*e;P[7]+=.07*S(t*30-2)*e;P[12]+=.12*e;}
    else{P[10]+=.30*q*S(t*3.4)*e;P[9]-=.10*e;P[12]+=.10*e;}if(!X.v&&X.id!=='look'&&t>.2&&typeof purpleVoice==='function'){X.v=1;mzV('breath',this);}}else X.v=0;
