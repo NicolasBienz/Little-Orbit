@@ -27,7 +27,7 @@ CKP.get=c=>{const L=RSL.ckp||(RSL.ckp=new Map());let S=L.get(c.key);if(S&&S.o===
   RSL.root.add(g);L.set(c.key,S);return S;};
 const _l=new THREE.Vector3(),_m=new THREE.Vector3(),_qq=new THREE.Quaternion(),_Y=new THREE.Vector3(0,1,0);
 /* straight before him, on the top; his side is the front */
-function place(S,c){const o=c.o;o.updateWorldMatrix(true,false);_l.copy(c.p);o.worldToLocal(_l);const w=S.st==='oven'?.12:.22,back=_l.z<0,r=state.items[c.key],top=S.st==='micro'?.80:(r&&styTopOf(r))||KC_H;/* on the oven the pot stands on its hob */S.hob=S.st==='oven'&&!back;_m.set(S.hob?-.105:Math.max(-w,Math.min(w,_l.x)),top,.02);S.dx=(back?-1:1)*(_m.x-_l.x);S.g.position.copy(o.localToWorld(_m));o.getWorldQuaternion(S.g.quaternion);if(back)S.g.quaternion.multiply(_qq.setFromAxisAngle(_Y,Math.PI));S.g.scale.setScalar(SC);S.placed=c.p;}
+function place(S,c){const o=c.o;o.updateWorldMatrix(true,false);_l.copy(c.p);o.worldToLocal(_l);const w=S.st==='oven'?.12:.22,back=_l.z<0,r=state.items[c.key],top=S.st==='micro'?.80:(r&&styTopOf(r))||KC_H;/* on the oven the pot stands on its hob */S.hob=S.st==='oven'&&!back;_m.set(S.hob?-.105:Math.max(-w,Math.min(w,_l.x)),top,.02);S.lx=_m.x;S.g.position.copy(o.localToWorld(_m));o.getWorldQuaternion(S.g.quaternion);if(back)S.g.quaternion.multiply(_qq.setFromAxisAngle(_Y,Math.PI));S.g.scale.setScalar(SC);S.placed=c.p;}
 const show=(S,...n)=>{for(const k in S.P)S.P[k].visible=n.includes(k);};
 const puffs=(S,on,t,x,y,z)=>{if(S.puff)S.puff.forEach((m,i)=>{const q=(t*.55+i*.2)%1;m.visible=on;if(!on)return;m.position.set(x+.03*Math.sin(i*2.4+t),y+.24*q,z+.025*Math.cos(i*1.9+t*.8));m.scale.setScalar(.008+.026*Math.sin(q*Math.PI));});};
 /* ================= every frame, after the people have moved ================= */
@@ -36,7 +36,7 @@ function off(S){if(!S.on)return;S.on=0;show(S);if(S.puff)for(const m of S.puff)m
 const say=(S,n,p,g,r,every,t)=>{if(t<(S.nx||0))return;S.nx=t+every;RSL.snd(n,p,g,r);};
 CKP.tick=(V,dt,t)=>{const busy=CKP.b||(CKP.b=new Set());busy.clear();const cam=camera.position;
   for(const N of V.staff){const j=N.J,c=j&&j.k==='cook'&&!j.step&&j.stn,cm=N.cmd;if(!c||c.cold||!cm||cm.wait==null||cm.go||j.rd||!ACT[c.st])continue;if(N.J!==N.ckJ){N.ckJ=N.J;N.ckT=0;N.ckS=j.secs;}N.ckT+=dt;const u=cl(N.ckT/Math.max(.5,N.ckS));if(N.p.distanceToSquared(cam)>NEAR*NEAR){cm.pose='cook';continue;}
-    const S=CKP.get(c);busy.add(S);if(!S.on){S.on=1;S.g.visible=true;S.id=null;}if(S.placed!==c.p)place(S,c);if(S.id!==j.d.id){S.id=j.d.id;S.v0=null;if(S.fill){const[a,b]=tone(S.id);dye(S.fill,a,b);}}ACT[c.st](S,N,cm,u,t,j,c);}
+    const S=CKP.get(c);busy.add(S);if(!S.on){S.on=1;S.g.visible=true;S.id=null;}if(S.placed!==c.p)place(S,c);if(S.id!==j.d.id){S.id=j.d.id;S.v0=null;if(S.fill){const[a,b]=tone(S.id);dye(S.fill,a,b);}}/* plates of the owner's batch stand right there: he seasons those, nothing is put into them */if(t>(S.nf||0)){S.nf=t+.4;const F=stkOf(state.items[c.key]);S.full=!!(F&&F.p&&stkN(F)&&Math.abs(F.p[0]-S.lx)<.36);}if(S.full&&c.st!=='micro'){show(S);puffs(S,false,t);cm.pose=u%.4<.28?'cksalt':'ckput';S.kt=kitOf(c)||null;say(S,'ck-clink',S.g.position,.06,1.1,2.3,t);continue;}ACT[c.st](S,N,cm,u,t,j,c);}
   if(RSL.ckp)for(const S of RSL.ckp.values())if(S.on&&!busy.has(S))off(S);};
 /* the bowl's two colours */
 const _a=new THREE.Color(),_b=new THREE.Color(),_c=new THREE.Color();

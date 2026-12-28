@@ -1,5 +1,5 @@
 /* ---------- the restaurant's table service (13n5fe0) ----------
-   The player's own restaurant only (13n5f*). Two ways of ordering: at the till, as before, or at the table. S.svc 'till' | 'table' | undefined = at the table as soon as a waiter works (RSL.tabs()); two buttons in the books choose.
+   The player's own restaurant only (13n5f*). Two ways of ordering: at the till, as before, or at the table. S.svc 'till' | 'table' | undefined = at the table as soon as a waiter works (RSL.atTable()); two buttons in the books choose.
    At the table (G.tb, the hooks are in rstVisit, 13n5c): nobody orders at the till: in line only while every table is taken. They sit down, read the card (G.rd since when, G.rT how long), put it away, one of them waves (G.ask) and the order is taken there:
      job order {tb:1, at:G.seat}  a waiter with his pad, a cashier when he's free, or the owner; a party tells him one after the other.
      job pour   the water jug: one glass after the other fills at that table (staff: the jug from the hatch, N.jug; the owner: right click at the table). Costs nothing, G.hap +.03. The glass is s.dr, so they drink from it while they eat.
@@ -10,11 +10,11 @@
 {
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x);},_p=new THREE.Vector3(),_q=new THREE.Quaternion(),_u=new THREE.Vector3(),_f=new THREE.Vector3(),_r=new THREE.Vector3(),_w=new THREE.Vector3();
 const W_BILL=28,T_POUR=1.35;
-RSL.tabs=(S=rslSave())=>S.svc?S.svc==='table':(S.staff.waiter||0)>0;
+RSL.atTable=(S=rslSave())=>S.svc?S.svc==='table':(S.staff.waiter||0)>0;
 const snd=(n,p,g,r=1)=>{const h=hearK(p,10);if(h>.05)try{sample(n,{g:g*h,rate:r*(.94+Math.random()*.12)});}catch(e){}};RSL.snd=snd;
 /* who does what, most urgent first */
 const ROLES={waiter:['cake','serve','order','bill','fix','pour','drink','clear'],cashier:['bill','order'],dish:['wash','drink','fix','clear']},OLD={waiter:['cake','serve','fix','drink','clear'],dish:['wash','drink','fix','clear']};
-RSL.fit=V=>{V.tabs=()=>RSL.tabs();V.roles=r=>(RSL.tabs()?ROLES:OLD)[r];V.read=read;V.after=after;V.bill=bill;V.noSweet=noSweet;V.eatx=(G,c,k,dt,mates)=>{for(const f of RSL.eatx)if(f(V,G,c,k,dt,mates))return 1;return 0;};V.xdone=(who,j)=>{const f=RSL.jobs[j.k+(j.tb?'T':'')];return f?f(V,who,j):undefined;};};
+RSL.fit=V=>{V.tabs=()=>RSL.atTable();V.roles=r=>(RSL.atTable()?ROLES:OLD)[r];V.read=read;V.after=after;V.bill=bill;V.noSweet=noSweet;V.eatx=(G,c,k,dt,mates)=>{for(const f of RSL.eatx)if(f(V,G,c,k,dt,mates))return 1;return 0;};V.xdone=(who,j)=>{const f=RSL.jobs[j.k+(j.tb?'T':'')];return f?f(V,who,j):undefined;};};
 /* ================= before the order ================= */
 const all=G=>G.P?G.P.L.filter(g=>!g.gone):[G],leadOf=G=>{const P=G.P;if(!P)return G;if(!P.lead.gone&&P.lead.seat)return P.lead;return P.L.find(g=>!g.gone&&g.seat)||G;};
 function read(G,c,dt,t,mates,go){const V=RSL.V,N=G.N,L=leadOf(G),A=all(G);if(!G.rd){G.rd=V.t;G.rT=N.kid?pR(3,5):pR(5.5,10);G.pp=0;c.pose='sit';G.pq=.7;}const u=V.t-G.rd;G.st='read';if(L===G&&!G.wat&&u>1.5){G.wat=1;water(V,G);}
@@ -85,6 +85,6 @@ RSL.bubs={'~hand':x=>{line(x);x.fillStyle='#ffffff';x.beginPath();x.moveTo(46,84
  '~water':x=>{line(x);x.fillStyle='#5cc3f0';x.beginPath();x.moveTo(64,16);x.bezierCurveTo(78,38,88,48,88,62);x.arc(64,62,24,0,Math.PI);x.bezierCurveTo(40,48,50,38,64,16);x.fill();x.stroke();}};
 {const b0=rsBubTx;rsBubTx=function(id){const f=RSL.bubs[id];if(!f||RSB.tx[id])return b0(id);const T=b0('!!'+id);delete RSB.tx['!!'+id];RSB.tx[id]=T;const v=T.image,x=v.getContext('2d');x.save();x.fillStyle='#fffaf0';x.beginPath();x.ellipse(64,54,50,42,0,0,6.2832);x.fill();x.translate(64,54);x.scale(.9,.9);x.translate(-64,-52);f(x);x.restore();T.needsUpdate=true;return T;};}
 /* ================= in the books ================= */
-RSL.orders=S=>{const t=RSL.tabs(S);return`<h3>Orders</h3><div class="rsW rsSv"><button data-f="svc:till" class="${t?'':'on'}" aria-pressed="${!t}">At the till</button><button data-f="svc:table" class="${t?'on':''}" aria-pressed="${t}">At the table</button></div>`;};
+RSL.orders=S=>{const t=RSL.atTable(S);return`<div class="rsW rsSv"><h3>Orders</h3><button data-f="svc:till" class="${t?'':'on'}" aria-pressed="${!t}">At the till</button><button data-f="svc:table" class="${t?'on':''}" aria-pressed="${t}">At the table</button></div>`;};
 {const c0=RSL.tabClick;RSL.tabClick=(f,a)=>{if(f==='svc'){rslSave().svc=a;return false;}return c0(f,a);};}
 }
