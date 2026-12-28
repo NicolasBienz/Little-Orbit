@@ -31,3 +31,5 @@ You can't ride the lift: its shaft is .54 m wide and the way out at the top .4 m
 Since 25 December: t28 any angle, arrows, pulling, handles, turning the end, faster belts over slower ones, the big machines' openings. Tests from before use `BT.m='r'` (TEST_ sets it), new ones `BT.m='a'`.
 `sh tools/belts/reload-big.sh` (half a minute): the seven big machines at work, the page loaded again, `RAWS_()` = raw pieces in everything there is must be the same.
 Machines' openings at rot 0: in at the side towards -y, out towards +y; a thing centred on small square n: `PUT('bfab',n/3+.1667,...)`; Loader and Sell box are one small square.
+
+t32: splitters into bends and slanted belts. `sh tools/belts/session.sh` (after init.sh, a minute): t33, a long session by mouse, reloaded, ridden on. `goals3.js` / `goals4.js`: the Automator's goals followed on paper to the last / by mouse to a chip.
