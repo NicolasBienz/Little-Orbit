@@ -21,7 +21,7 @@ const MG_ITEMS=[
     g.userData.anim=t=>{/* someone rings the bell now and then */const k=Math.max(0,1-((t%7)/.7));machSpin(P.Bell,.22*k*Math.sin(t*38));machGlow(P.Glow,1.15);};return g;}},
   {id:'mgzoo',name:'Penguin enclosure',cat:'home',th:'earth',price:1800,skill:'k5',machine:1,grow:30,value:28,make(){const g=new THREE.Group(),P=machineModel('m_zoo',g);
     /* the penguins waddle on the spot, hop now and then, and look about */
-    g.userData.anim=t=>{['PenA','PenB','PenC'].forEach((n,i)=>{const X=P[n];if(!X)return;const u=t+i*1.7,go=Math.sin(u*.55)>-.25?1:.15,h=Math.max(0,1-Math.abs(((u*.31)%1)-.5)*14);X.w.quaternion.setFromAxisAngle(_mgY,.35*Math.sin(u*.7+i));X.w.rotateZ(.13*go*Math.sin(u*5));X.w.position.copy(X.p);X.w.position.y+=.14*h+.012*go*Math.abs(Math.sin(u*5));});};return g;}}];
+    g.userData.anim=t=>{['PenA','PenB','PenC'].forEach((n,i)=>{const X=P[n];if(!X)return;const ea=zMeal(g)/* being fed: they jump for it (13zy-zoo-herds) */,u=t+i*1.7,go=ea||Math.sin(u*.55)>-.25?1:.15,h=Math.max(ea*Math.max(0,Math.sin(u*5.2)),1-Math.abs(((u*.31)%1)-.5)*14,0);X.w.quaternion.setFromAxisAngle(_mgY,.35*Math.sin(u*.7+i));X.w.rotateZ(.13*go*Math.sin(u*5));X.w.position.copy(X.p);X.w.position.y+=.14*h+.012*go*Math.abs(Math.sin(u*5));});};return g;}}];
 var _mgY=new V3(0,1,0);
 for(const x of MG_ITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}Object.assign(RAD,{mgfount:1,mgpicnic:.95,mgstall:.95,mgdiner:1.1,mghotel:1.2,mgzoo:1.45});
 /* Food (the Manager's branch): each level teaches dishes (PLATES in 12v4). Management is a branch of its own beside it; whoever has Food whole has it too, and it shares Food's free points */
