@@ -3,8 +3,10 @@
    ZHERD.meal(key, o, world place, secs): llamas and the two capybaras on land walk to the food, heads down; the swimmers, parrots and penguins look at it and flap (zMeal(g) 0..1 for the old penguins, 12zs2). ZHERD.baby(key, o, on): a small one that keeps close to the first of them.
    At night (LIT.dayK) those on land lie down, until day or a meal. */
 var ZHERD={by:{},baby:null,meal:null,eats:null};
-function zMeal(g){let p=g;while(p&&!p.userData.key)p=p.parent;const H=p&&ZHERD.by[p.userData.key];if(!H||H.o!==p||!H.m)return 0;const t=performance.now()/1000-H.m.t0;return t>H.m.T?0:Math.min(1,t,H.m.T-t);}
-{const NOW=()=>performance.now()/1000,rootOf=g=>{let p=g;while(p&&!p.userData.key)p=p.parent;return p;},of=(key,o)=>{const H=ZHERD.by[key];return H&&H.o===o?H:ZHERD.by[key]={o,L:[],m:null};},v=new THREE.Vector3(),turn=(a,b,m)=>{const e=Math.atan2(Math.sin(b-a),Math.cos(b-a));return a+Math.max(-m,Math.min(m,e));};
+/* the thing an animal stands in: the outermost with a key (its fine copy, inside an LOD, has the same one) */
+function zRoot(g){let r=null;for(let p=g;p;p=p.parent)if(p.userData.key)r=p;return r;}
+function zMeal(g){const p=zRoot(g);const H=p&&ZHERD.by[p.userData.key];if(!H||H.o!==p||!H.m)return 0;const t=performance.now()/1000-H.m.t0;return t>H.m.T?0:Math.min(1,t,H.m.T-t);}
+{const NOW=()=>performance.now()/1000,rootOf=zRoot,of=(key,o)=>{const H=ZHERD.by[key];return H&&H.o===o?H:ZHERD.by[key]={o,L:[],m:null};},v=new THREE.Vector3(),turn=(a,b,m)=>{const e=Math.atan2(Math.sin(b-a),Math.cos(b-a));return a+Math.max(-m,Math.min(m,e));};
 ZHERD.meal=(key,o,p,T=16)=>{const H=of(key,o);H.m={p:o.worldToLocal(v.copy(p)).clone(),t0:NOW(),T};};
 ZHERD.eats=key=>{const H=ZHERD.by[key];return!!(H&&H.m&&NOW()-H.m.t0<H.m.T);};
 /* to a place in the pen and back; → is he there? */
@@ -20,6 +22,6 @@ ZHERD.baby=(key,o,on)=>{const H=ZHERD.by[key];if(!H||H.o!==o)return;const R=H.L.
 function babe(b){const{B,M,k}=b,n=NOW(),dt=Math.min(.1,Math.max(.001,n-b.t));b.t=n;if(k==='parrot'){const r=Math.hypot(M.x,M.z)||1,q=1-.26/r;B.x+=(M.x*q-B.x)*Math.min(1,dt*3);B.z+=(M.z*q-B.z)*Math.min(1,dt*3);B.y+=(M.y-B.y)*Math.min(1,dt*3);const d=Math.hypot(M.x*q-B.x,M.z*q-B.z);B.a=M.a;B.w=d>.06?1.3+.7*Math.sin(n*24):Math.sin(n*.9+2)>.9?1:0;B.hy=.5*Math.sin(n*1.1);B.hp=.2*Math.sin(n*1.9);b.up();return;}
  /* half a step behind her, to one side; every now and then a gambol */const s=Math.sin(M.a),c=Math.cos(M.a),o=k==='llama'?.52:.46,x=M.x-s*.28+c*o,z=M.z-c*.28-s*o,d=Math.hypot(x-B.x,z-B.z);if(d>.16||b.go){b.go=d>.05;walk(B,x,z,dt,Math.min(1.1,.25+d));B.hp=0;}else{B.v=0;B.a=turn(B.a,M.a-.5+.4*Math.sin(n*.3),1.5*dt);B.hp+=((Math.sin(n*.37)>.2?k==='llama'?1.0:.45:0)-B.hp)*Math.min(1,dt*2);B.hy=.4*Math.sin(n*.8);}
  const j=n%11;B.y=(M.y||0)+(B.v<.05&&j<1.5&&LIT.dayK>.22?.16*Math.abs(Math.sin(j/1.5*Math.PI*3)):0);if(B.S&&LIT.dayK<.22&&B.v<.05){if(B.S.ac!=='lie'){B.S.ac='lie';B.S.at=0;}B.S.al=B.S.at+2;}b.up();}
-{const h0=mgHerd;mgHerd=function(g,k,L){const up=h0(g,k,L),R={k,g,L,H:null,n:0,bb:!!g.userData.bb},join=()=>{const o=rootOf(g);if(o&&(!R.H||R.H.o!==o)){R.H=of(o.userData.key,o);if(!R.H.L.includes(R))R.H.L.push(R);}};join();
+{const h0=mgHerd;mgHerd=function(g,k,L){const up=h0(g,k,L),R={k,g,L,H:null,n:0,bb:!!g.userData.bb},join=()=>{const o=rootOf(g);if(!o)return;const H=of(o.userData.key,o);if(R.H!==H){R.H=H;if(!H.L.includes(R))H.L.push(R);}};join();
  return function(){if(++R.n%8===2)join();const H=R.H;if(H&&!R.bb){over(R);if(H.bb&&H.L.find(r=>!r.bb)===R)babe(H.bb);}return up();};};}
 }
