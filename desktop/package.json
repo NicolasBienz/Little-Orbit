@@ -1,0 +1,24 @@
+{
+  "name": "little-orbit",
+  "productName": "Little Orbit",
+  "version": "1.0.0",
+  "description": "Little Orbit for Windows",
+  "author": "Little Orbit",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "pack-game": "node pack-game.js",
+    "start": "node pack-game.js && electron .",
+    "dist": "node pack-game.js && electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": { "electron": "39.2.7", "electron-builder": "26.0.12" },
+  "build": {
+    "appId": "com.littleorbit.game",
+    "files": ["main.js", "preload.js", "update.js", "splash.html", "package.json"],
+    "extraResources": [{ "from": "game", "to": "game" }],
+    "electronLanguages": ["en-US"],
+    "directories": { "output": "out" },
+    "win": { "target": "nsis", "icon": "icon.png", "artifactName": "Little-Orbit-Setup.${ext}", "signAndEditExecutable": false },
+    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": "always", "runAfterFinish": true, "deleteAppDataOnUninstall": false }
+  }
+}

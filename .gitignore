@@ -2,3 +2,6 @@ __pycache__/
 .DS_Store
 dist/
 dist-artifact/
+desktop/node_modules/
+desktop/game/
+desktop/out/

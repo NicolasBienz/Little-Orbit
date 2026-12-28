@@ -29,6 +29,7 @@ let R=10;const WALL_H=3;
    STORE.set(key,v)    saves v; false if it couldn't be saved (the player is told, once; not with quiet=true, for things that can be made again)
    In the player's account too, on claude.ai: see 04b
    STORE.text / STORE.put   the same with plain text · STORE.del(key) · STORE.keys() */
+var SAVED_HERE=window.orbitSaves?'Saved on this computer':'Saved in this browser only';
 var CREATIVE=false;/* playing creative mode: 04c */
 const STORE=(()=>{let L=null;try{L=window.localStorage;}catch(e){}
   const B=window.orbitSaves||{get:k=>L?L.getItem(k):null,set:(k,t)=>{if(!L)throw new Error('no storage');L.setItem(k,t);},del:k=>{if(L)L.removeItem(k);},keys:()=>L?Object.keys(L):[]};
@@ -36,9 +37,9 @@ const STORE=(()=>{let L=null;try{L=window.localStorage;}catch(e){}
   const SAME=/-settings$|-esc$|-look$|-lotsnap$|-seldef$|-clip$|-bprints?(-|$)|-berg-|-lost$/,K=k=>CREATIVE&&!SAME.test(k)?'neon-orbit-c~'+k.replace('neon-orbit-',''):k;const S={
     text(k){try{const t=B.get(K(k));return t==null?null:t;}catch(e){return null;}},
     get(k,def=null){const t=S.text(k);if(!t)return def;try{const v=JSON.parse(t);return v==null?def:v;}catch(e){console.warn('unreadable save',k,e);try{B.set(K(k)+'-broken',t);}catch(e2){}return def;}},
-    put(k,t,quiet){if(S.lock&&!(SAVEG&&SAVEG.behind&&SAME.test(k)))return true;/* 04b: the page is about to start again on another save */try{B.set(K(k),t);return true;}catch(e){console.warn('not saved',k,e);if(!told&&!quiet){told=true;setTimeout(()=>{try{toast('⚠️ Saving failed: there’s no room left for saves in this browser. Free some space so you don’t lose progress',false,9000);}catch(e2){}},0);}return false;}},
+    put(k,t,quiet){if(S.lock&&!(SAVEG&&SAVEG.behind&&SAME.test(k)))return true;/* 04b: the page is about to start again on another save */try{B.set(K(k),t);return true;}catch(e){console.warn('not saved',k,e);if(!told&&!quiet){told=true;setTimeout(()=>{try{toast('⚠️ Saving failed: there’s no room left for saves'+(window.orbitSaves?'':' in this browser')+'. Free some space so you don’t lose progress',false,9000);}catch(e2){}},0);}return false;}},
     set(k,v,quiet){return S.put(k,JSON.stringify(v),quiet);},
-    del(k){try{B.del(K(k));}catch(e){}},keys(){try{return B.keys().filter(k=>k.startsWith('neon-orbit'));}catch(e){return[];}}};return S;})();
+    del(k){try{B.del(K(k));}catch(e){}},keys(){try{return B.keys().filter(k=>k.startsWith('neon-orbit'));}catch(e){return[];}},raw:B/* past the names of creative and the lock: 04d only */};return S;})();
 /* ---------- testing ----------
    Nothing is given away in the game itself: endless credits, every skill and every world belong to creative mode (04c). DEV_BUILD gives them to the normal
    game too; only tools/test_build.py turns it on, in its own copy. Accounts from when the game did that get back the credits they really had (profile.devReal, profReal) */
@@ -1862,9 +1863,9 @@ function slotState(k){let l=fixUp(localAll().worlds[k]);if(l&&l.visit)l=null;con
 function slotMeta(k){const l=localAll().worlds[k],c=cloudMeta['w'+k];const m=c&&(!l||c.savedAt>(l.savedAt||0))?c:l;return m?{name:m.name||`World ${k+1}`,size:m.size||(OLD_LEVELS[m.level||0]||OLD_LEVELS[0]).d,theme:m.theme||(OLD_LEVELS[m.level||0]||OLD_LEVELS[0]).th,credits:m.credits||0,savedAt:m.savedAt||0}:null;}
 function enterWorld(st,k){if(st&&st.visit==='nhome'&&!st.plants)genPlants(st);/* New Home grows wild plants (once) */active=k;state=bindWallet(st);alienP=null;alienBack=null;undoStack.length=0;pending=null;drag=null;clearGhost();if(lvl)setLvl(0,true);applyLevel();rebuild();commit();renderTray();renderWorlds();setTimeout(()=>heroCheck(),900);}
 (async()=>{try{if(!window.claude?.use)return;const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
-  if(!db||!user){SAVEG.off=true;$('wnote').textContent='Saved in this browser only';return;}uid=await user.id();cloud=db;
-  cloud.collection(`data/users/${uid}`).onSnapshot(snap=>{CLOUD_DOCS=snap.docs;const cached=!!(snap.metadata&&snap.metadata.fromCache);bprCloud(snap.docs,cached);cloudSeen(snap.docs,cached);},()=>{SAVEG.off=true;$('wnote').textContent='Saved in this browser only';});
-}catch(e){$('wnote').textContent='Saved in this browser only';}})();
+  if(!db||!user){SAVEG.off=true;$('wnote').textContent=SAVED_HERE;return;}uid=await user.id();cloud=db;
+  cloud.collection(`data/users/${uid}`).onSnapshot(snap=>{CLOUD_DOCS=snap.docs;const cached=!!(snap.metadata&&snap.metadata.fromCache);bprCloud(snap.docs,cached);cloudSeen(snap.docs,cached);},()=>{SAVEG.off=true;$('wnote').textContent=SAVED_HERE;});
+}catch(e){$('wnote').textContent=SAVED_HERE;}})();
 /* what's in the account now, for the game being played: normal or creative */
 const cloudMine=docs=>docs.filter(d=>d.id.startsWith('c-')===CREATIVE).map(d=>CREATIVE?{id:d.id.slice(2),data:()=>d.data()}:d);
 function cloudRead(docs){let cp=null;cloudMeta={};for(const d of docs){if(/^w\d$/.test(d.id)){const v=d.data();/* a slot holding a planet you were only visiting (an old bug copied it there) is not a save of that slot: ignore it, the browser's copy replaces it */let bad=false;try{bad=!!JSON.parse(v.data).visit;}catch(e){}if(!bad)cloudMeta[d.id]=v;}else if(d.id==='nhome')cloudMeta[d.id]=d.data();else if(d.id==='profile')cp=d.data();}saveSeen(docs);return cp;}
@@ -1883,7 +1884,7 @@ function cloudSeen(all,cached){
         else if(cn&&!state.visit&&!flight)MINI_ST=null;/* its copy in the sky is made again, a little a frame (readyTick, 13pa) */}
       $('wnote').textContent='Saved automatically to your Claude account · only you can see your worlds';}
     renderWorlds();}
-setTimeout(()=>{if(!cloudReady&&$('wnote').textContent.startsWith('Connecting'))$('wnote').textContent='Saved in this browser only (your account is not reachable right now)';renderWorlds();},10000);
+setTimeout(()=>{if(!cloudReady&&$('wnote').textContent.startsWith('Connecting'))$('wnote').textContent=window.orbitSaves?SAVED_HERE:'Saved in this browser only (your account is not reachable right now)';renderWorlds();},10000);
 const ago=t=>{if(!t)return'';const s=(Date.now()-t)/1000;return s<60?'just now':s<3600?`${Math.round(s/60)} min ago`:s<86400?`${Math.round(s/3600)} h ago`:`${Math.round(s/86400)} d ago`;};
 let creating=null,cSize=20,cTheme='earth';
 function renderWorlds(){
@@ -2060,6 +2061,24 @@ function modeSwitch(on){if(on===CREATIVE)return true;
 function modeGo(on){if(STORE.lock&&!SAVEG.behind||SAVEG.busy||flight||!intro||!intro.menu)return;if(on!==CREATIVE)try{modeSwitch(on);}catch(e){console.error('changing mode',e);toast('That didn’t work just now. Your saves are safe');return;}
   if(playHold(()=>modeGo(on)))return;/* the account may still hold an older one: wait for its answer first */
   playFromTitle();if(profile.crNew){delete profile.crNew;saveProfile();}}
+/* ---------- taking your game along (04d) ---------- from the online game to the Windows app (desktop/): Settings, Gameplay.
+   Copy save puts everything STORE holds on the clipboard, as packed text (gzip, base64, SMV.TAG in front). Load save is only in the app: online the account's own
+   copy would win anyway (04b). What was there before a Load is kept whole under SMV.OLD. The copies go past STORE's own names (STORE.raw), so creative's game comes along. */
+const SMV={TAG:'LITTLE-ORBIT-SAVE:',OLD:'neon-orbit-moved-away',app:!!window.orbitSaves};
+{const pipe=async(b,S)=>new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(S)).arrayBuffer());
+SMV.pack=async()=>{const B=STORE.raw,o={};for(const k of STORE.keys())if(k!==SMV.OLD&&!/-broken$/.test(k)){const t=B.get(k);if(t!=null)o[k]=t;}const z=await pipe(new TextEncoder().encode(JSON.stringify(o)),new CompressionStream('gzip'));let s='';for(let i=0;i<z.length;i+=8190)s+=btoa(String.fromCharCode(...z.subarray(i,i+8190)));return SMV.TAG+s;};
+SMV.open=async t=>{t=String(t).replace(/\s+/g,'');if(!t.startsWith(SMV.TAG))return null;try{const s=atob(t.slice(SMV.TAG.length)),b=Uint8Array.from(s,c=>c.charCodeAt(0)),o=JSON.parse(new TextDecoder().decode(await pipe(b,new DecompressionStream('gzip'))));
+  if(!o||!o['neon-orbit-profile'])return null;JSON.parse(o['neon-orbit-profile']);for(const k in o)if(!k.startsWith('neon-orbit')||typeof o[k]!=='string')return null;return o;}catch(e){return null;}};
+/* the game that's open is put away, o takes its place, the page starts again on it */
+SMV.take=async o=>{const B=STORE.raw,old={};for(const k of STORE.keys())if(k!==SMV.OLD){const t=B.get(k);if(t!=null)old[k]=t;}B.set(SMV.OLD,JSON.stringify(old));STORE.lock=true;
+  try{for(const k in o)B.set(k,o[k]);for(const k in old)if(!(k in o))B.del(k);}catch(e){for(const k in o)if(!(k in old))B.del(k);for(const k in old)B.set(k,old[k]);STORE.lock=false;throw e;}location.reload();};
+const row=document.createElement('div');row.className='smv';row.innerHTML='<b>Your save</b><button id="smvC">Copy save</button>'+(SMV.app?'<button id="smvL">Load save</button>':'')+'<span class="mnote" id="smvN" role="status"></span><textarea id="smvT" hidden spellcheck="false" aria-label="Your save as text"></textarea>';$('menuGame').appendChild(row);
+const note=t=>{$('smvN').textContent=t;},box=$('smvT');for(const n of['keydown','keyup','keypress'])box.addEventListener(n,e=>{if(e.key!=='Escape')e.stopPropagation();});
+$('smvC').onclick=async()=>{try{flush();saveProfile();const t=await SMV.pack();let ok=false;try{await navigator.clipboard.writeText(t);ok=true;}catch(e){box.hidden=false;box.value=t;box.focus();box.select();try{ok=document.execCommand('copy');}catch(e2){}if(ok){box.hidden=true;box.value='';}}
+  note(ok?'Copied. In the Windows game: Settings, Load save':'Press Ctrl+C to copy the text below');}catch(e){console.warn(e);note('That didn’t work. Your game is unchanged');}};
+if(SMV.app)$('smvL').onclick=async e=>{let t=box.hidden?'':box.value;if(!t)try{t=await navigator.clipboard.readText();}catch(e2){}const o=await SMV.open(t||'');
+  if(!o){box.hidden=false;box.value='';box.focus();note('No save found. Press Copy save in the online game first, or paste it here and press Load save again');return;}
+  if(!armed2(e.target,'Replace this game? Click again'))return;try{await SMV.take(o);}catch(x){console.warn(x);note('That didn’t work. Your game is unchanged');}};}
 /* ---------- camera ---------- */
 const cam={f:new V3(0,1,.25).normalize(),t:new V3(0,0,-1),dist:24,pitch:.58};
 cam.t.addScaledVector(cam.f,-cam.t.dot(cam.f)).normalize();
@@ -5247,7 +5266,7 @@ function sitLookYaw(){const f=fp.sit.f,l=fp.f.clone().addScaledVector(fp.p,-fp.f
 function swimV(){return(ATL.on?1.75:1)*((keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK()?(NEED.run=true,1.75):1);}
 function fpStep(dt,fw,st){if(fp.wr||NEED.trip)return;if(fp.sit){if((fw||st)&&!((NEED.use?.t??9)<.6&&(fp.sit.bed||fp.sit.bath)))sofaUp();return;}if((!fw&&!st)||fp.inRocket||fp.dive||scope||flight||dlg||!$('inv').hidden||!$('diary').hidden)return;const sp=(fp.board?BOARD.SPEED:fp.swim?1.7*swimV()*(skillHas('e1')?SKX.swim:1)*Math.max(.3,Math.cos(fp.pitch)):(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK()?(NEED.run=true,6*(skillHas('e2')?SKX.run:1)):3)*(fp.board?1:buffMul('speed'))*dt;
   /* fast up a steep sky bridge: in short steps, his feet follow each one */if(sp>.16&&skyPaths.size&&!fp.jy&&onSkyDeck(fp.p,fp.y)){const n=Math.ceil(sp/.15),q=dt/n;for(let i=0;i<n&&fp;i++){fpStep1(sp/n,fw,st,q);const g=skySurface(fp.p,fp.y,fp.board?.6:.42);if(g+(fp.board?.15:0)>fp.y)fp.y=g+(fp.board?.15:0);}return;}
-  fpStep1(sp,fw,st,dt);}
+  /* fast, or few frames a second: in short steps too, or a long one lands beyond a thin rail (a walkway's holds within .3 m) */const n=Math.max(1,Math.ceil(sp/.2));for(let i=0;i<n&&fp;i++)fpStep1(sp/n,fw,st,dt/n);}
 /* one step of sp metres */
 function fpStep1(sp,fw,st,dt){const up=fp.p,right=new V3().crossVectors(fp.f,up).normalize();
   const mv=new V3().addScaledVector(fp.f,fw).addScaledVector(right,st).normalize().multiplyScalar(sp);

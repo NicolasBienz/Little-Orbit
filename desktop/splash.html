@@ -1,0 +1,4 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Little Orbit</title>
+<style>html,body{margin:0;height:100%;background:#12122b;color:#fff3d6;font:600 20px "Segoe UI",sans-serif;user-select:none;overflow:hidden}body{display:grid;place-content:center;gap:16px;text-align:center}h1{margin:0;font-size:34px}#b{width:300px;height:14px;border:3px solid #fff3d6;border-radius:10px;overflow:hidden}#b i{display:block;height:100%;width:0;background:#ffb13b}#t{font-size:15px;font-weight:500}</style>
+<h1>Little Orbit</h1><div id="b"><i></i></div><div id="t">Looking for a new version</div>
+<script>window.show=(a,b)=>{document.querySelector('#b i').style.width=(b?a/b*100:100)+'%';document.querySelector('#t').textContent=b?`Updating: ${(a/1048576).toFixed(0)} of ${(b/1048576).toFixed(0)} MB`:'Starting';}</script>

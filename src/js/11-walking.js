@@ -133,7 +133,7 @@ function sitLookYaw(){const f=fp.sit.f,l=fp.f.clone().addScaledVector(fp.p,-fp.f
 function swimV(){return(ATL.on?1.75:1)*((keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK()?(NEED.run=true,1.75):1);}
 function fpStep(dt,fw,st){if(fp.wr||NEED.trip)return;if(fp.sit){if((fw||st)&&!((NEED.use?.t??9)<.6&&(fp.sit.bed||fp.sit.bath)))sofaUp();return;}if((!fw&&!st)||fp.inRocket||fp.dive||scope||flight||dlg||!$('inv').hidden||!$('diary').hidden)return;const sp=(fp.board?BOARD.SPEED:fp.swim?1.7*swimV()*(skillHas('e1')?SKX.swim:1)*Math.max(.3,Math.cos(fp.pitch)):(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&needRunOK()?(NEED.run=true,6*(skillHas('e2')?SKX.run:1)):3)*(fp.board?1:buffMul('speed'))*dt;
   /* fast up a steep sky bridge: in short steps, his feet follow each one */if(sp>.16&&skyPaths.size&&!fp.jy&&onSkyDeck(fp.p,fp.y)){const n=Math.ceil(sp/.15),q=dt/n;for(let i=0;i<n&&fp;i++){fpStep1(sp/n,fw,st,q);const g=skySurface(fp.p,fp.y,fp.board?.6:.42);if(g+(fp.board?.15:0)>fp.y)fp.y=g+(fp.board?.15:0);}return;}
-  fpStep1(sp,fw,st,dt);}
+  /* fast, or few frames a second: in short steps too, or a long one lands beyond a thin rail (a walkway's holds within .3 m) */const n=Math.max(1,Math.ceil(sp/.2));for(let i=0;i<n&&fp;i++)fpStep1(sp/n,fw,st,dt/n);}
 /* one step of sp metres */
 function fpStep1(sp,fw,st,dt){const up=fp.p,right=new V3().crossVectors(fp.f,up).normalize();
   const mv=new V3().addScaledVector(fp.f,fw).addScaledVector(right,st).normalize().multiplyScalar(sp);
