@@ -99,6 +99,7 @@ function mzBend(E,on){const L=E.lf;if(!L)return;const M=E.mdl;if(!M.sp){M.sp=[];
  let JX=null;const jawAx=()=>{if(JX)return JX;let b=null;MZ_TPL.traverse(o=>{if(o.isBone&&mzName(o.name)==='Jaw')b=o;});const q=new THREE.Quaternion();b.parent.getWorldQuaternion(q);return JX=new V3(1,0,0).applyQuaternion(new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),-PI/2)).applyQuaternion(q.invert()).normalize();};
  {const p0=mzPose;mzPose=function(E,dt){const L=MZLF.on&&!E.dead&&E.near<MZLF.far+(E.lf?4:0)?life(E):null,o=E.lf;if(o&&o.gq){const c=E.mdl.ch.head;c[0].quaternion.copy(o.gq);c[1].quaternion.copy(o.gj);o.gq=null;}
    if(!L){if(o){for(const F of E.mdl.feet){F.g=0;F.o=null;}E.lf=null;E.tu=E.ts=0;E.tw=1;}return p0(E,dt);}
+   /* further off: all of it, 13h1's part too, every second frame */if(E.near>19&&E.mode!=='jump'){L.dd=(L.dd||0)+dt;if((L.nn=!L.nn))return;dt=Math.min(.1,L.dd);L.dd=0;E.pn=1;}
    before(E,dt,L);p0(E,dt);L.x=L.rx;L.z=L.rz;after(E,dt,L);};}
  /* every one at its own pace, none starts at the clip's beginning */
  {const f0=mzPlay;mzPlay=function(E,n,o){const c=E.cur;f0(E,n,o);if(n!=='Idle'||!E.mdl)return;const A=E.mdl.acts.Idle;if(!A)return;if(c!=='Idle')A.time=Math.random()*A.getClip().duration;A.timeScale*=E.tv||(E.tv=rnd(.82,1.2));};}
