@@ -1,1 +1,2 @@
-.smv{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.smv b{flex:1 0 auto}.smv .mnote{flex:1 0 100%}.smv textarea{flex:1 0 100%;height:70px;resize:vertical;font-size:11px}.smv [hidden],.smv .mnote:empty{display:none}
+.smv{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:2px 0 6px}.smv b{flex:1 0 auto;font-weight:600}.smv .mnote{flex:1 0 100%}.smv textarea{flex:1 0 100%;height:70px;resize:vertical;font-size:11px}.smv [hidden],.smv .mnote:empty{display:none}
+#menuGame .smv button{padding:8px 16px;border-radius:12px;border:2px solid #3a3f8f;background:linear-gradient(#2c2f78,#1c1d4f);color:#fff;font-weight:700;cursor:pointer}#menuGame .smv button:hover{border-color:var(--cy,#19f0ff)}
