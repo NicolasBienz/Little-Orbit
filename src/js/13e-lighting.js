@@ -53,6 +53,8 @@ try{const an=renderer.capabilities.getMaxAnisotropy();for(const t of[grassTex,sa
    every mesh that is lit and solid casts and catches; ink outlines (back faces), see-through and glowing (additive) things
    don't cast; custom-shader things (planet, water, sky) are left alone. New things are picked up by a sweep twice a second */
 function litMatOk(m){return m&&(m.isMeshStandardMaterial||m.isMeshToonMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshPhysicalMaterial);}
+/* how much of the sky's light a material gets, once */
+function litEnv(m){if(m.isMeshStandardMaterial&&m.userData.envSet!==1){m.userData.envSet=1;const glass=m.transparent||m.roughness<.18;m.envMapIntensity=glass?1.1:m.metalness>.4?.85:.45;}}
 function litSweep(){if(!renderer.shadowMap.enabled)return;
   scene.traverse(o=>{if(o.userData.lsw===LIT.sw)return;
     /* faint guide lines (grids, outlines) must not write depth, or the occlusion sees them */
@@ -64,7 +66,7 @@ function litSweep(){if(!renderer.shadowMap.enabled)return;
       if(m.side===THREE.BackSide&&m.isMeshBasicMaterial)cast=false;/* ink */
       if(m.blending===THREE.AdditiveBlending||(m.transparent&&m.opacity<.9)||m.alphaTest>0&&m.transparent)cast=false;
       if(m.colorWrite===false||m.visible===false)cast=false;if(litMatOk(m))recv=true;
-      if(m.isMeshStandardMaterial&&m.userData.envSet!==1){m.userData.envSet=1;const glass=m.transparent||m.roughness<.18;m.envMapIntensity=glass?1.1:m.metalness>.4?.85:.45;}}
+      litEnv(m);}
     o.castShadow=cast;o.receiveShadow=recv&&!o.userData.noRecv;});}
 LIT.sw=1;
 /* ---- the environment: the local sky (scene background colour, already blended to space at night or from orbit), a

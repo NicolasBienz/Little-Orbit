@@ -100,7 +100,7 @@ normalises the peak and writes the mp3s. Add a sound to the catalogue when you a
 - `it.icon` draws a thing the first time it's asked for (20 to 100 ms, more with a new shader). Many at once: only those with `it.iconIs`, the others one by one afterwards (`skPics`, 12zs-skills).
 - Sounds (12z): `smpAll` fetches four at a time behind models and pictures. Sounds of one planet stand in `SMP.W`: fetched while you fly there, let go elsewhere; the packs of the Maze's are the group 'hunt' in build.py. A late sound is played up to .4 s late.
 - A round of planets: the shapes on the card (`renderer.info.memory.geometries`) must level off; `stowShapes` (13pb) takes those off that nothing has shown for two landings (jumps with GOTO switch it off, `STW.off`: call it yourself).
-- Far things rest: `styLod` looks at far ones every 4th frame, a sleeper's blanket moves 20 times a second at most (`bedAway`), fish beyond 90 m and the monkey beyond 70 m stand still.
+- Far things rest: `styLod` looks at far ones every 4th frame, a sleeper's blanket moves 20 times a second at most (`bedAway`), fish beyond 90 m (further through binoculars) and the monkey beyond 70 m stand still.
 - tools/perf/busy.py PORT home rest biz store bolon hunt wave atlantis mecharis mining: work of the script thread per frame, standing and walking, at busy places (thread time: right on a loaded computer too; `top 20` in front: the dearest functions). tools/perf/first.py PORT ui gun maze biz water: the first time of everything (long frames, new shaders).
 
 ## Ideas offered to the user but not taken up yet
