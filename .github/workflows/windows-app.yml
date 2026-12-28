@@ -25,13 +25,7 @@ jobs:
         env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
       - name: Has the program its own icon?
         working-directory: desktop
-        shell: powershell
-        run: |
-          Add-Type -AssemblyName System.Drawing
-          $a = [System.Drawing.Icon]::ExtractAssociatedIcon("$PWD\out\win-unpacked\Little Orbit.exe").ToBitmap()
-          $b = (New-Object System.Drawing.Icon("$PWD\icon.ico", 32, 32)).ToBitmap()
-          $d = 0; foreach ($i in 4..27) { foreach ($c in 'R','G','B') { $d += [math]::Abs($a.GetPixel($i,$i).$c - $b.GetPixel($i,$i).$c) } }
-          "icon difference $d"; if ($d -gt 700) { exit 1 }
+        run: node test-icon.js "out/win-unpacked/Little Orbit.exe" out/Little-Orbit-Setup.exe
       - name: Does it start?
         working-directory: desktop
         shell: bash

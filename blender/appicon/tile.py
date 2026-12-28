@@ -22,7 +22,7 @@ def small(k):
     z=Image.new('RGBA',(N,N));z.paste(Image.new('RGBA',(N,N),(18,12,38,255)),(0,0),A);z.paste(Image.fromarray(sky.astype('uint8')).convert('RGBA'),(0,0),B)
     q=S.resize((1300,1300),Image.LANCZOS).crop((190,130,190+N,130+N)) if k>20 else S.crop((432,190,1024,782)).resize((N,N),Image.LANCZOS);a=np.asarray(q.getchannel('A'))*(np.asarray(A)/255.);q.putalpha(Image.fromarray(a.astype('uint8')));z.alpha_composite(q);return z.crop((40,40,N-40,N-40)).resize((k,k),Image.LANCZOS).filter(ImageFilter.UnsharpMask(.6,60,0))
 at=lambda k:small(k) if k<=40 else O.resize((k,k),Image.LANCZOS)
-if len(sys.argv)>4:Z=(256,128,96,64,48,40,32,24,20,16);I=[at(k) for k in Z];I[0].save(sys.argv[4],sizes=[(k,k) for k in Z],append_images=I[1:])
+if len(sys.argv)>4:Z=(256,128,96,64,48,40,32,24,20,16);I=[at(k) for k in Z];I[0].save(sys.argv[4],sizes=[(k,k) for k in Z],append_images=I[1:],bitmap_format='bmp')
 if len(sys.argv)>3:  # a sheet to look at: large and as small as Windows shows it
     P=Image.new('RGB',(1000,640),'#20242c');P.paste('#e8ecf2',(640,320,1000,640));q=O.resize((620,620),Image.LANCZOS);P.paste(q,(10,10),q)
     for j in(0,320):
