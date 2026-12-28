@@ -27,7 +27,8 @@ window.HT=()=>{const W=HW,S=()=>({shut:BOSS.eyes.filter(e=>e.shut).length,hp:Mat
   /* o.parry (0..1): how often he raises his guard in time with the right button when a blow he didn't get away from is about to land; the button goes down once and up again .3 s later */
   if(W.gd>0&&(W.gd-=1/30)<=0){W.gd=0;tail.push(['up','right']);W.gw=.45;}else if(W.gw>0)W.gw-=1/30;
   else if(W.o.parry&&!W.gd&&!(W.dr&&W.dr.s)&&WPN.W[heldItem()]&&BOSS.inv<=0&&!BOSS.grab){const m=bhMe();for(const h of BOSS.hands){const a=h.a;if(!a||!a.set||a.done||a.k==='grab'||!m)continue;const N=a.Tb-BEAT.t;if(N<.05||N>.15||a.pq!=null)continue;const hf=bhHalf(h.z),d=Math.hypot(m.x-a.x,m.z-a.z);
-      if(d<(a.k==='clap'?hf:a.k==='beat'?hf*.92:(a.k<2&&!a.up?a.len:a.rad))+.3&&Math.abs(m.y-(a.ty||0))<2.2){a.pq=Math.random();if(a.pq<W.o.parry){W.gd=.3;W.pn=(W.pn||0)+1;W.key('KeyW',false);W.key('ShiftLeft',false);tail.push(['down','right']);break;}}}}
+      if(d<(a.k==='clap'?hf:a.k==='beat'?hf*.92:(a.k<2&&!a.up?a.len:a.rad))+.3&&Math.abs(m.y-(a.ty||0))<2.2){a.pq=Math.random();if(a.pq<W.o.parry){W.gd=.3;W.pn=(W.pn||0)+1;W.key('KeyW',false);W.key('ShiftLeft',false);tail.push(['down','right']);break;}}}
+    /* his purple ones too: a leap or a sting that's nearly there, from the front */if(!W.gd)for(const E of MZ.mons){if(!E.hall||E.dead||E.near>3.4||E.mode!=='jump'&&E.mode!=='sting')continue;const k=E.j||E.tail||E;if(k.pq!=null)continue;k.pq=Math.random();if(k.pq<W.o.parry){W.gd=.35;W.pn=(W.pn||0)+1;W.key('KeyW',false);tail.push(['down','right']);break;}}}
   if(window.HPQ!==BOPN.p){if(BOPN.p)W.log.push(W.t.toFixed(1)+' PARRIED');window.HPQ=BOPN.p;}
   let r;try{r=W.g.next();}catch(e){return JSON.stringify({end:'ERR '+e.message,log:W.log});}
   if(r.done||BOSS.dead||VIT.down||n.mode==='sleep'&&W.t>8)return JSON.stringify({end:r.done?'time':BOSS.dead?'WON':VIT.down?'fainted':'asleep',t:+W.t.toFixed(1),n,log:W.log,bot:r.value});

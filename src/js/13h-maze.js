@@ -63,7 +63,8 @@ function mzCarve(st){const G=mzGrid(),rnd=mzRand(st.mazeSeed),open=new Set(),see
   const C={open,safe,boss,doors,ring,ends:[]};if(typeof MZRM==='object')MZRcarve(st,C);/* its rooms (13h9b) */return C;}
 /* cells the purple monsters never go into: the landing clearing and the Red Monster's hall */
 /* (MZ.hallE: while one of those that came in through the gaps of his hall, 13i6, is moved: it stays in there) */
-const mzNoGo=c=>MZ.hallE?!(MZ.boss&&MZ.boss.has(c)):MZ.safe.has(c)||(MZ.boss&&MZ.boss.has(c))||(MZ.noGo&&!MZRD.on&&MZ.noGo.has(c));
+/* hallE: one of the Red Monster's; the Depths' own halls also mark theirs E.hall, but there is no MZ.boss there: they couldn't leave the cell they fell into, and a hall never ended when the last one was out of sight */
+const mzNoGo=c=>MZ.hallE&&!MZRD.on?!(MZ.boss&&MZ.boss.has(c)):MZ.safe.has(c)||(MZ.boss&&MZ.boss.has(c))||(MZ.noGo&&!MZRD.on&&MZ.noGo.has(c));
 var _mzV=new THREE.Vector3();
 var MAZE_POS=new THREE.Vector3(310,60,180),MZKEY='neon-orbit-maze-v1',MAZE_CUR=null;
 function mazeState(){if(!MAZE_CUR||MAZE_CUR.used)MAZE_CUR=mazeNew();return MAZE_CUR;}
@@ -116,8 +117,10 @@ function mazePen(d,rad,y){if(!MZ.on||!MZ.open)return 0;const G=mzGrid(),c=mzCell
   return pen;}
 {const fb0=fpBlocked;fpBlocked=function(d,y){if(MZ.on){const p=mazePen(d,undefined,y);if(p>0)return p;}return fb0(d,y);};}
 /* can you get from a to b in a straight line without going through a wall? */
+/* from cell a into cell b: over an open side, or straight over the corner in the middle of a big hall, where all four sides that meet are open (no pillar). Without the second, monsters stop on such a corner and don't see you across it */
+function mzPass(a,b){if(MZ.open.has(mzEdge(a,b)))return true;const nb=mzGrid().nb;let n=0;for(let s=0;s<4;s++){const m=nb[a*4+s];for(let t=0;t<4;t++)if(nb[m*4+t]===b&&m!==b&&MZ.open.has(mzEdge(a,m))&&MZ.open.has(mzEdge(m,b)))n++;}return n>1;}
 function mzLine(a,b){const ang=a.angleTo(b),n=Math.max(2,Math.ceil(ang*R/.6));let prev=mzCellOf(a);const ax=new THREE.Vector3().crossVectors(a,b).normalize(),q=new THREE.Vector3();
-  for(let k=1;k<=n;k++){q.copy(a).applyAxisAngle(ax,ang*k/n);const c=mzCellOf(q);if(c!==prev){if(!MZ.open.has(mzEdge(prev,c)))return false;prev=c;}}return true;}
+  for(let k=1;k<=n;k++){q.copy(a).applyAxisAngle(ax,ang*k/n);const c=mzCellOf(q);if(c!==prev){if(!mzPass(prev,c))return false;prev=c;}}return true;}
 /* breadth-first path from cell a towards cell b (up to maxD cells): the next cell to go to, or -1 */
 function mzNext(a,b,maxD){if(a===b)return b;const G=mzGrid(),prev=new Map([[a,-1]]);let fr=[a];
   for(let d=0;d<maxD&&fr.length;d++){const nx=[];for(const c of fr)for(let s=0;s<4;s++){const n=G.nb[c*4+s];if(prev.has(n)||!MZ.open.has(mzEdge(c,n))||mzNoGo(n))continue;prev.set(n,c);if(n===b){let x=n;while(prev.get(x)!==a)x=prev.get(x);return x;}nx.push(n);}fr=nx;}
@@ -199,6 +202,6 @@ function mazeTick(dt){const on=!!(state&&state.maze);
     if(E.mdl&&near){if(E.mode!=='attack'&&E.mode!=='jump'&&E.mode!=='sting')mzPlay(E,'Idle',{ts:1+E.sp*.3});mzPose(E,dt);}}MZ.hallE=0;}
 /* move along the ground, sliding along walls, never into the clearing */
 function mzStep(E,dist,dir){dir=dir||E.h;const ax=new THREE.Vector3().crossVectors(E.p,dir).normalize(),np=E.p.clone().applyAxisAngle(ax,dist/R).normalize(),c=mzCellOf(np);
-  if(c!==E.cell){if(!MZ.open.has(mzEdge(E.cell,c))||mzNoGo(c))return false;E.prevCell=E.cell;E.cell=c;if(E.to===c)E.to=-1;}
+  if(c!==E.cell){if(!mzPass(E.cell,c)||mzNoGo(c))return false;E.prevCell=E.cell;E.cell=c;if(E.to===c)E.to=-1;}
   if(mazePen(np,.9)>0&&mazePen(np,.9)>mazePen(E.p,.9))return false;E.p.copy(np);E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();return true;}
 
