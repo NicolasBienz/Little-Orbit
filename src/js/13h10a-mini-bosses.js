@@ -204,7 +204,7 @@ class Boss{
  kick(k,v){const s=this.sp[k]||(this.sp[k]=[0,0]);s[1]+=v;}
  spring(k,w,z,dt){const s=this.sp[k]||(this.sp[k]=[0,0]);for(let n=Math.ceil(dt/.02),h=dt/n;n--;){s[1]+=(-s[0]*w*w-s[1]*2*z*w)*h;s[0]+=s[1]*h;}return s[0];}
  stun(T,soft){this.imm=soft?7:3;this.D.stun(this,T);}
- fall(dir){this.hp=0;this.aimOn(false);this.st='die';this.A=null;try{needKill(1);xpKill(160);}catch(e){}this.D.die(this,dir);}
+ fall(dir){this.hp=0;this.aimOn(false);this.st='die';this.A=null;try{needKill(1);xpKill(160);ARMS.boss(1);}catch(e){}this.D.die(this,dir);}
  /* ---- every frame ---- */
  start(){this.on=1;this.bar=1;if(this.B){this.D.enter(this);this.aimOn(true);}else this.late=1;}
  tick(dt){if(this.off)return;dt=Math.min(dt,.05);this.clk+=dt;if(!this.B){if(!MBS.work(this.id,4))return;this.build();if(this.late){this.late=0;this.start();}}

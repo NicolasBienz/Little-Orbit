@@ -53,7 +53,7 @@ RKT.boom=(p,n,o={})=>{const k=o.k||'rktube',Rm=o.R||3.5,s=Rm/3.5,up=_n.copy(p).n
  if(o.mine&&fp&&!fp.inRocket&&!fp.sit){const me=_p.copy(fp.p).multiplyScalar(R+(fp.y||0)+.8),d=me.distanceTo(p);VIT.shake=Math.max(VIT.shake||0,.55*cl(1-d/16));
   if(d<Rm*.95){/* rocket jump */const f=1-.45*d/Rm,u=fp.p.clone();fp.vy=Math.max(fp.vy||0,0)*.4+10.5*f*Math.sqrt(FPG.g||1);fp.dj=0;fp.rkj=1;const aw=me.clone().sub(p);aw.addScaledVector(u,-aw.dot(u));if(aw.lengthSq()>.02)fp.kick=aw.normalize().multiplyScalar(4.6*f);if(!CREATIVE)hurt(Math.round(RKT_SELF*f),{big:0,inv:.3});}}
  if(window.GUN&&GUN.heard)GUN.heard(p,30);if(GBG.onBoom)GBG.onBoom(p,Rm,o);};
-const strike=(E,o)=>{if(typeof buffMul==='function')o.dmg*=buffMul('dmg');try{return typeof wzStrike==='function'?wzStrike(E,o):E.hit(o);}catch(e){console.warn(e);}};
+const strike=(E,o)=>{if(typeof buffMul==='function')o.dmg*=buffMul('dmg');try{return ARMS.hit(ARMS.blast(),E,o,typeof wzStrike==='function'?wzStrike:null);}catch(e){console.warn(e);}};
 RKT.snd=(k,h,s)=>{sample('bol-boom'+(Math.random()<.5?1:2),{g:.55*h,rate:rnd(1.08,.94)/Math.sqrt(s)});sample('impact-deep-hard',{g:.5*h,rate:.7});if(k==='rkdrum')sample('pop-large-out',{g:.4*h,rate:.7});};
 /* ---- flying ---- */
 RKT.fire=o=>{const D=GBG.rockets[o.k],r={k:o.k,p:o.p.clone(),v:o.v.clone(),q:o.p.clone(),t:0,T:o.T||6,dmg:16,R:3.5,g:0,spin:o.k==='rkpoint'?9:2.5,s:0,roll:rnd(6),wob:o.k==='rkonce'?1:.35,...o};r.p=o.p.clone();r.v=o.v.clone();r.sp=r.v.length();r.on=true;r.m=RKT.model(o.k);r.len=D.len;live();G.add(r.m);if(r.turn)RKT.view=r;RKT.L.push(r);aim(r);return r;};
