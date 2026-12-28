@@ -78,10 +78,10 @@ const IC={sight:'<circle cx="16" cy="16" r="9.500" fill="#bfe9ff"/><path d="M16 
  edge:'<path d="M5 27 24 4l4 1-1 5L9 28z" fill="#cfd9e2"/><path d="M9 28 27 10" stroke="#fff"/>',
  handle:'<path d="M13 3h6v26h-6z" fill="#7a4524"/><path d="M13 9l6-3M13 14l6-3M13 19l6-3M13 24l6-3"/>',
  charm:'<path d="M16 3c-5 4 5 6 0 10"/><circle cx="16" cy="20" r="7" fill="#ffd23f"/><path d="M16 16.500v7M13.500 20h5"/>'};
-ARMS.ic=d=>ARMS.svg(d.ic||IC[d.slot]);ARMS.slotIc=s=>ARMS.svg(IC[s]);
+/* a picture of its own (ARMS.icon, 13zy-arms-3guns) or the drawn one */ARMS.ic=d=>ARMS.icon&&ARMS.icon(d.id)?`<img src="${ARMS.icon(d.id)}" alt="" draggable="false">`:ARMS.svg(d.ic||IC[d.slot]);ARMS.slotIc=s=>ARMS.svg(IC[s]);
 /* the weapon as it would look with this on it: drawn by the Diary's little camera, bigger. → canvas or null */
 ARMS.shot=(w,fit,W=600,H=300)=>{const l0=ARMS.look;ARMS.look={weapon:w,fit};let o=null;try{o=lhMake(w);if(!o)return null;const{r,sc,cam}=diaryRen(),g=new THREE.Group(),melee=!!WPN.W[w];g.add(o);if(melee&&WPN.W[w].hands!=='fists')o.rotation.set(0,0,-1.19);const h=new THREE.Group();h.add(g);h.rotation.set(.16,melee?.30:-.34,0);sc.add(h);h.updateMatrixWorld(true);
-  const bb=new THREE.Box3(),t=new THREE.Box3();o.traverse(m=>{if(!m.isMesh||m.userData.ink||m.userData.trail)return;for(let q=m;q&&q!==h;q=q.parent)if(!q.visible)return;if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();bb.union(t.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld));});
+  const bb=new THREE.Box3(),t=new THREE.Box3();o.traverse(m=>{if(!m.isMesh||m.userData.ink||m.userData.trail||m.userData.fx)return;for(let q=m;q&&q!==h;q=q.parent)if(!q.visible)return;if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();bb.union(t.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld));});
   const c=bb.getCenter(new V3()),z=bb.getSize(new V3()),A=W/H,f0=cam.fov,tn=Math.tan(f0*Math.PI/360),d=Math.max(z.y/2/tn,z.x/2/tn/A)*1.12+z.z/2;cam.aspect=A;cam.near=d/60;cam.far=d*4;cam.position.set(c.x,c.y,c.z+d);cam.lookAt(c);cam.updateProjectionMatrix();r.setSize(W,H,false);
   try{r.render(sc,cam);const v=document.createElement('canvas');v.width=W;v.height=H;v.getContext('2d').drawImage(r.domElement,0,0);return v;}finally{sc.remove(h);cam.aspect=1;r.setSize(256,256,false);}}catch(e){console.warn('shot',e);return null;}finally{ARMS.look=l0;}};
 }
