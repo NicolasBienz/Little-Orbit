@@ -4246,24 +4246,11 @@ function renderMap(){if(!fp||CIN.on||LND.on)return;const el=$('minimap'),r=mapRe
   mapNameSet($('mapName'));
   const sz=mapBig?invMapSize.own&&invMapSize.own()||Math.min(R*1.08,80):Math.min(R*1.08,mapDrive());mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();
   mapCam.position.copy(fp.p).multiplyScalar(R+(ATL.on&&ATL.under?Math.min(-2,(fp.y||0)+26):40));mapCam.up.copy(mapUp());mapCam.lookAt(0,0,0);mapCam.updateMatrixWorld();
-  /* the map is drawn into its own small picture every 4th frame (it was a second full render of the world every frame) and pasted
-     onto the screen in between; it looks 40 m down and a little past the ground, not through the planet to the far side */
-  mapCam.far=80;mapCam.updateProjectionMatrix();const pr=renderer.getPixelRatio(),W=Math.round(w*pr),H=Math.round(h*pr);
-  if(!MAPRT.rt||MAPRT.rt.width!==W||MAPRT.rt.height!==H){if(MAPRT.rt)MAPRT.rt.dispose();MAPRT.rt=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType});MAPRT.n=0;
-    if(!MAPRT.q){MAPRT.q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({depthTest:false,depthWrite:false}));MAPRT.s=new THREE.Scene();MAPRT.s.add(MAPRT.q);MAPRT.c=new THREE.OrthographicCamera(-1,1,1,-1,0,1);}MAPRT.q.material.map=MAPRT.rt.texture;MAPRT.q.material.needsUpdate=true;}
-  if((MAPRT.n++)%4===0){const cv=clouds.visible,av=atmo.visible,pv=pinG.visible;clouds.visible=atmo.visible=pinG.visible=false;const prev=renderer.getRenderTarget();
-    const back=mapHzShow(sz);mzFogShow(true);renderer.setRenderTarget(MAPRT.rt);/* everything stands where the picture you just saw had it: not worked out again */const au=scene.matrixWorldAutoUpdate;scene.matrixWorldAutoUpdate=false;try{renderer.render(scene,mapCam);}finally{scene.matrixWorldAutoUpdate=au;}mzFogShow(false);renderer.setRenderTarget(prev);for(const o of back)o.visible=false;clouds.visible=cv;atmo.visible=av;pinG.visible=pv;}
-  const x=r.left+bw,y=innerHeight-(r.top+bw)-h,ac=renderer.autoClear;renderer.autoClear=false;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);renderer.render(MAPRT.s,MAPRT.c);
-  renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);renderer.autoClear=ac;
+  mapCam.far=80;mapCam.updateProjectionMatrix();MMAP.draw(mapBig?'big':'corner',{x:r.left+bw,y:r.top+bw,w,h,sz,P:fp.p,up:mapCam.up});/* the drawing itself: 13zy-map-0-draw */
   const box=$('mmPins'),L=pinList();if(box.childElementCount!==L.length)box.innerHTML=L.map(q=>`<div class="mmPin${q.icon?' e':''}" style="background:${pinCol(q)}">${q.icon||''}</div>`).join('');
   L.forEach((q,i)=>{const d=new V3(...q.p).normalize(),v=d.clone().multiplyScalar(R).project(mapCam);let px=v.x,py=v.y;const far=d.dot(fp.p)<0,m=Math.max(Math.abs(px),Math.abs(py))/.9;
     if(far||m>1){const t=Math.hypot(px,py)||1;const dir2=far?[px/t||0,py/t||1]:[px,py];const k=.9/Math.max(Math.abs(dir2[0]),Math.abs(dir2[1]));px=dir2[0]*k;py=dir2[1]*k;}
-    const e=box.children[i];e.classList.toggle('edge',far||m>1);e.style.left=((px+1)/2*w)+'px';e.style.top=((1-py)/2*h)+'px';});}
-/* the map shows what's built as it is: things the main view leaves out because they're past your horizon or far off (hzItems)
-   are drawn in the map's small picture only, just for that render, if they're inside the map's square */
-function mapHzShow(sz){const out=[];if(typeof HZ_ITEMS_ON==='undefined'||!HZ_ITEMS_ON)return out;const lim=Math.cos(Math.min(Math.PI,sz*1.5/R));
-  for(const m of[objs.items,objs.walls,objs.floors,objs.lots])for(const o of m.values()){const U=o.userData;if(!U.hzOff||o.visible||!U.hzD)continue;if(U.hzD.dot(fp.p)<lim)continue;o.visible=true;out.push(o);}
-  return out;}
+    const e=box.children[i];e.classList.toggle('edge',far||m>1);if(far||m>1)e.style.setProperty('--a',Math.atan2(px,py).toFixed(2)+'rad');if(e._n!==q.name)e.dataset.n=e._n=q.name;e.style.left=((px+1)/2*w)+'px';e.style.top=((1-py)/2*h)+'px';});}
 /* ---------- winged alien fish: they swim in lakes and rivers, sometimes leap and glide on little dragon wings ---------- */
 const fishG=new THREE.Group();scene.add(fishG);let fishes=[],fishSig='';
 /* how it looks and moves its body: 13zx-fish */
@@ -5706,30 +5693,15 @@ $('bInv2').onclick=openInv;$('invX').onclick=closeInv;
 let INVZ=1;/* metres the map shows; a place with its own measure (the Depths) puts it in invMapSize.own */function invMapSize(){const w=invMapSize.own&&invMapSize.own();if(w)return Math.max(w/6,Math.min(w,w/INVZ));const a=Math.min(R*1.05,30),b=Math.max(a,R*1.08);return Math.max(a/6,Math.min(b,a/INVZ));}
 $('invMap').addEventListener('wheel',e=>{if(IVP.k)return;e.preventDefault();e.stopPropagation();const a=Math.min(R*1.05,30);INVZ=Math.max(a/Math.max(a,R*1.08),Math.min(6,INVZ*Math.pow(1.0016,-e.deltaY*(e.deltaMode===1?32:1))));},{passive:false});
 function renderInvMap(){}
-var INVRT={rt:null,q:null,s:null,c:null,n:0,at:0,key:'',cc:new THREE.Color()};
-/* its picture brought up to date, w x h on the page */
+/* its camera set (the pins ask it); the drawing itself: MMAP (13zy-map-0-draw) */
 function invMapPic(w,h){
   const P=fp?fp.p.clone():cam.f.clone().normalize(),fw=fp?mapUp().clone():basisAt(P)[0],sz=invMapSize();mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R+60;/* the side you see, not through to the far one */mapCam.updateProjectionMatrix();
   mapCam.position.copy(P).multiplyScalar(R+40);mapCam.up.copy(fw);mapCam.lookAt(0,0,0);mapCam.updateMatrixWorld();
-  /* into its own small picture, every 4th frame or when you zoom, then pasted into its box (as renderMap does). Never the world straight onto the
-     screen: three.js then needs a second version of every material's shader (tone mapping and sRGB in it), so the first opening built the
-     whole world's shaders again, and every frame after that switched each material to and fro */
-  const M=INVRT,pr=renderer.getPixelRatio(),W0=Math.max(1,Math.round(w*pr)),H0=Math.max(1,Math.round(h*pr)),key=W0+'x'+H0+'|'+sz.toFixed(2)+'|'+R;
-  if(!M.q){M.q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({depthTest:false,depthWrite:false,transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor}));M.q.frustumCulled=false;M.s=new THREE.Scene();M.s.add(M.q);M.c=new THREE.OrthographicCamera(-1,1,1,-1,0,1);}
-  if(!M.rt||M.rt.width!==W0||M.rt.height!==H0){if(M.rt)M.rt.dispose();M.rt=new THREE.WebGLRenderTarget(W0,H0,{type:THREE.HalfFloatType,samples:4});M.q.material.map=M.rt.texture;M.q.material.needsUpdate=true;M.key='';}
-  const ac=renderer.autoClear;
-  if(M.key!==key||!M.at||performance.now()-M.at>1000||++M.n>=4){M.key=key;M.n=0;M.at=performance.now();
-    const cv=clouds.visible,av=atmo.visible,pv=pinG.visible,bg=scene.background,sg=sunGlow.visible,sb=sunBall.visible,ca=renderer.getClearAlpha(),prev=renderer.getRenderTarget(),hid=[];renderer.getClearColor(M.cc);
-    clouds.visible=atmo.visible=pinG.visible=sunGlow.visible=sunBall.visible=false;scene.background=null;/* only the planet itself: no square of sky round it */
-    for(const m of(typeof minis!=='undefined'?minis.values():[])){if(m.g.visible){m.g.visible=false;hid.push(m.g);}}
-    renderer.setRenderTarget(M.rt);renderer.setClearColor(0x000000,0);renderer.autoClear=true;
-    try{renderer.render(scene,mapCam);}finally{renderer.setRenderTarget(prev);renderer.setClearColor(M.cc,ca);renderer.autoClear=ac;scene.background=bg;sunGlow.visible=sg;sunBall.visible=sb;clouds.visible=cv;atmo.visible=av;pinG.visible=pv;hid.forEach(g=>g.visible=true);}}}
-/* the first look at a whole side of a world sends all that stands there to the graphics card: done beforehand (12z4, invWarmTick) */
-function invMapWarm(){const el=$('inv');if(!el.hidden)return;el.hidden=false;const r=$('invMap').getBoundingClientRect();el.hidden=true;if(r.width<20)return;invMapPic(r.width-4,r.height-4);}
+  return{sz,P,up:mapCam.up};}
+/* its picture is begun before you open it (12z4, invWarmTick) */
+function invMapWarm(){MMAP.warm();}
 function invMapFrame(){if($('inv').hidden||!document.body.classList.contains('invopen'))return;if(IVP.k){ivpFrame();return;}{/* the planet's name above its map (the user's wish) */mapNameSet($('invWorld'));}const el=$('invMap'),r=el.getBoundingClientRect(),bw=2,w=r.width-2*bw,h=r.height-2*bw;if(w<20||r.bottom>innerHeight+5)return;
-  const ac=renderer.autoClear;invMapPic(w,h);const M=INVRT,P=fp?fp.p:cam.f.clone().normalize();
-  const x=r.left+bw,y=innerHeight-(r.top+bw)-h;renderer.autoClear=false;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);renderer.render(M.s,M.c);
-  renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);renderer.autoClear=ac;
+  const V=invMapPic(w,h),P=V.P;MMAP.draw('inv',{x:r.left+bw,y:r.top+bw,w,h,...V});
   const c=$('invMapPins'),W=c.width,H=c.height,ctx=c.getContext('2d');ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(W/2,H/2);if(fp)ctx.rotate(mapUp.a||0);ctx.fillStyle='#fff';ctx.strokeStyle='#0b1220';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(10,10);ctx.lineTo(0,5);ctx.lineTo(-10,10);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
   for(const q of pinList()){const d=new V3(...q.p).normalize();if(d.dot(P)<.2)continue;const v=d.clone().multiplyScalar(R).project(mapCam);if(Math.abs(v.x)>1||Math.abs(v.y)>1)continue;ctx.font='22px "Orbit Icons",system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(q.icon||'📍',(v.x+1)/2*W,(1-v.y)/2*H);}}
 /* customizing: the character stands right there and every change shows on it at once; Confirm keeps it, Cancel puts it back */
@@ -36471,10 +36443,7 @@ function atlSeaTick(t){const A=actx,un=ATL.on&&ATL.under&&!!fp;if(!A||!SET.vol)r
 /* ---- every frame ---- */
 function atlFindTick(dt,t){if(!ATLA.ch)atlChests();const c0=camera.position;for(const c of ATL.chest){if(!c.o)continue;const d=c.p.distanceTo(c0),v=d<46;c.o.visible=v;if(!v)continue;const w=atlChestOpen(c.id)?1:0;c.a+=(w-c.a)*Math.min(1,dt*3.2);c.lid.rotation.x=-1.95*c.a+(c.a>.02&&c.a<.98?.05*Math.sin(t*20)*(1-c.a):0);if(!w&&d<16&&Math.random()<dt*.5)atlBubble(c.p,2,.5);}
   atlRideTick(dt,t);atlSeaTick(t);if(ATL.under&&fp&&fp.y<-28)achieve('atlfound');}
-/* ---- the map ---- under water it's drawn from just over your head, with the plain copy of the city, no fish and no sea in the way */
-{const m0=renderMap;renderMap=function(){if(!(ATL.on&&ATL.under&&fp))return m0();/* its own picture, every tenth frame */ATL.mapN=(ATL.mapN||0)+1;const due=(MAPRT.n%4)===0;if(due&&ATL.mapN%3!==0&&MAPRT.rt){MAPRT.n--;}
-  const hid=[];const hide=o=>{if(o&&o.visible){o.visible=false;hid.push(o);}};if((MAPRT.n%4)===0){hide(ATL_TOP);hide(ATL_SNOW);hide(ATLA.puff);hide(ATLA.bub);hide(ATLA.beam);hide(FSH.g);hide(GNT.g);hide(water);hide(ATLF.g);for(const c of ATL.chunks)if(c.hi.visible&&c.lo){hide(c.hi);c.lo.visible=true;c._m=1;}ATL.map=1;}
-  try{m0();}finally{for(const o of hid)o.visible=true;for(const c of ATL.chunks)if(c._m){c._m=0;c.lo.visible=false;}ATL.map=0;}};}
+/* the map under water: MMAP (13zy-map-0-draw) leaves the sea, the fish and the bubbles out */
 /* ---------- water gear ----------
    Everything you make at the sea remote on Atlantis' island (13m8c) and wear or use in the water, on every world with water. This file: what there is (OGD),
    what it does (OGV, the numbers the panel shows are these), wearing it, and its place in the bag. How it looks on him: 13m8b.
@@ -81470,6 +81439,244 @@ INRK.SY=-.04;INRK.GL=GL;INRK.guide=guide;INRK.step=step;INRK.take=take;INRK.near
 }
 /* against the clock: a slip onto a menu key does nothing (06b) */ /* N puts the cab back on the road */
 keysHold(()=>!!(CAR.on&&INRK.R&&INRK.R.st==='go'),'N');
+/* ---------- the map, drawn (13zy-map-0-draw; what lies on it: 13zy-map-1-marks) ----------
+   The user's wish (29 Dec): "the map looks ugly in the minimap". It was a second picture of the world, 132 pixels wide. Now it's a drawing, kept and only moved and turned:
+   MMAP.draw(kind, {x, y, w, h (its place on the page), sz (metres to each side), P (over which spot), up})   kind 'corner' | 'big' | 'inv'. Asked every frame by renderMap (08) and invMapFrame (12), which set mapCam.
+   Each kind has a SHEET: a square picture of the ground round an anchor A, conformal (stereographic: seen from the far side of the ball), so circles stay circles and it reaches past the horizon.
+   The sheet is made a piece a frame (job): 1 what stands there is looked for (walk: every mesh of the scene that's big enough, still and solid) · 2 the ground, with the planet's own material, evenly lit
+   · 3 the things, flat colours and their height (flat(): one small shader for all of them, colours from material, texture (blurred), vertex colours or the kits' aC) · 4 a brush (Kuwahara: flat patches, small stuff
+   gone, edges kept) · 5 ink: a line where the height jumps, a thinner one where colours meet, the shore from the lakes' own formula (waterD, 03), painted paths' edges, a flat shadow · 6 walls as strong lines (plan()).
+   A new sheet is begun when you've gone a third of its margin, when something was built (sig) and every few seconds; the old one stays until it's ready. In between a frame costs two small draws.
+   Lines are LW pixels on the page whatever the zoom: a sheet belongs to one zoom and is made anew for another (while the car's zoom glides the old one is stretched).
+   To leave something off the map: userData.nomap=1. MMAP.pal[world] = the colours of its water, ink and sky. */
+var MMAP={on:true,sh:{},job:null,pal:{},stat:{n:0}};
+{
+const V=()=>new THREE.Vector3(),X=V(),Y=V(),v1=V(),v2=V(),m4=new THREE.Matrix4(),LW=1.55,NOW=()=>performance.now();
+const COL=h=>new THREE.Color(h),v3=c=>new THREE.Vector3(c.r,c.g,c.b);
+/* water, its light band, ink, sky, stars or not, how much the ground's colours are lifted (sat, light), k: how strongly colour edges are inked */
+const PAL=(o={})=>({wa:COL(o.wa||'#4fb0d8'),wd:COL(o.wd||'#2f86bd'),wl:COL(o.wl||'#a9e2ee'),ink:COL(o.ink||'#22160f'),sky:COL(o.sky||'#1b2550'),sat:o.sat??1.18,li:o.li??1.12,k:o.k??1,sd:COL(o.sd||'#f3dfa6')});
+Object.assign(MMAP.pal,{def:PAL(),noir:PAL({wa:'#3a3a3e',wd:'#232326',wl:'#e9e4d6',ink:'#0c0c0e',sky:'#111114',sat:0,li:1.05,sd:'#d8d2c2'}),store:PAL({wa:'#2b7fb0',wd:'#1d5a8c',wl:'#7fe0ec',ink:'#120c1c',sky:'#1c1036',li:1.9,sat:1.1}),sparta:PAL({sky:'#2a1a33'}),mining:PAL({sky:'#2b1c3c',sat:1.12}),
+ maze:PAL({sky:'#160e2a'}),bolon:PAL({wa:'#7a4a26',wd:'#4c2a14',wl:'#c99a68',sky:'#2a1c4a',sat:1.1,li:1.05}),mecharis:PAL({wa:'#3c3a4a',wd:'#26242f',wl:'#8a86a0',sky:'#1c1830',li:1.35}),magic:PAL({wa:'#5a4ab8',wd:'#3a2e86',wl:'#b9a8f4',sky:'#120c2c',li:2.2,sat:1.15}),atlantis:PAL({sd:'#f1e2b4'})});
+const pal=()=>MMAP.pal[state&&state.visit||'home']||MMAP.pal.def;
+/* ================= what stands there ================= */
+const SKIP=()=>new Set([planet,water,clouds,atmo,sunGlow,sunBall,giant,pinG,picks,overlay,fineG,camera,avatar,...cars.map(c=>c.im),...(typeof minis!=='undefined'?[...minis.values()].map(m=>m.g):[]),...(MZF.m?[MZF.m]:[]),...(ATL.on&&ATL.under?[ATL_TOP,ATL_SNOW,ATLA.puff,ATLA.bub,ATLA.beam,FSH.g,GNT.g,ATLF.g]:[])].filter(Boolean));
+const WAS=new WeakMap(),FM=new WeakMap();let WHITE=null;
+const FV=`uniform vec3 uA,uX,uY;uniform float uRr,uE,uVc;attribute vec3 color,aC;varying vec3 vC;varying vec2 vU;varying float vH,vS,vD;uniform mat3 uvT;
+void main(){vec4 p=vec4(position,1.);vec3 n=normal;
+#ifdef USE_INSTANCING
+ p=instanceMatrix*p;n=mat3(instanceMatrix)*n;
+#endif
+ p=modelMatrix*p;n=normalize(mat3(modelMatrix)*n+1e-6);float r=length(p.xyz);vec3 d=p.xyz/r;float k=dot(d,uA);vD=k;vH=r-uRr;vU=(uvT*vec3(uv,1.)).xy;vC=mix(vec3(1.),color,uVc)*aC*aC;
+#ifdef USE_INSTANCING_COLOR
+ vC*=instanceColor;
+#endif
+ /* two tones, so that a roof shows its ridge */vec3 l=normalize(uA+uX*.55+uY*.35);vS=dot(n,d)<0.?dot(-n,l):dot(n,l);
+ gl_Position=vec4(2.*uRr*vec2(dot(d,uX),dot(d,uY))/max(1.+k,.05)/uE,-clamp((r-uRr)/160.,-.98,.98),1.);}`;
+const FF=`uniform vec3 uC,uEm;uniform sampler2D map;uniform float uMp,uAt;varying vec3 vC;varying vec2 vU;varying float vH,vS,vD;
+void main(){if(vD<-.55)discard;vec4 t=texture2D(map,vU,3.5);if(uAt>0.&&t.a<uAt*.6)discard;vec3 c=uC*vC*mix(vec3(1.),t.rgb,uMp)+uEm;c*=mix(.70,1.06,smoothstep(.52,.60,vS));gl_FragColor=vec4(c,vH);}`;
+const U0={uA:{value:V()},uX:{value:V()},uY:{value:V()},uRr:{value:1},uE:{value:1}};
+function flat(m,g){const vc=!!(m.vertexColors||g.attributes.color&&m.type==='ShaderMaterial'),key=vc?1:0;let q=FM.get(m);if(!q)FM.set(m,q=[]);if(!q[key]){
+  if(!WHITE){WHITE=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);WHITE.needsUpdate=true;}
+  const f=q[key]=new THREE.ShaderMaterial({uniforms:{...U0,uC:{value:new THREE.Color(1,1,1)},uEm:{value:new THREE.Color(0)},map:{value:WHITE},uMp:{value:0},uAt:{value:0},uVc:{value:vc?1:0},uvT:{value:new THREE.Matrix3()}},vertexShader:FV,fragmentShader:FF,side:THREE.DoubleSide,blending:THREE.NoBlending});
+  f.defaultAttributeValues={color:[1,1,1],aC:[1,1,1],uv:[0,0],uv1:[0,0],normal:[0,1,0]};}
+ const f=q[key],U=f.uniforms;if(m.color)U.uC.value.copy(m.color);else if(m.uniforms){const c=m.uniforms.uC||m.uniforms.uCol||m.uniforms.color;if(c&&c.value&&c.value.isColor)U.uC.value.copy(c.value);else if(m.defines&&'MINE_CAVE'in m.defines)U.uC.value.setRGB(.50,.35,.20);else if(!g.attributes.aC)U.uC.value.set(0x8a8078);}
+ if(m.emissive&&!m.emissiveMap)U.uEm.value.copy(m.emissive).multiplyScalar(Math.min(1,(m.emissiveIntensity||0)*.6));const t=m.map;if(t&&t.image&&!t.isVideoTexture){U.map.value=t;U.uMp.value=1;t.updateMatrix&&t.matrixAutoUpdate&&t.updateMatrix();U.uvT.value.copy(t.matrix);U.uAt.value=m.alphaTest||0;}else U.uMp.value=U.uAt.value=0;return f;}
+const okMat=m=>m&&m.visible!==false&&m.side!==THREE.BackSide&&m.blending!==THREE.AdditiveBlending&&!(m.transparent&&(m.opacity<.72||m.depthWrite===false))&&!m.isMeshDepthMaterial&&!(m.type==='ShaderMaterial'&&m.transparent)&&!(m.userData&&(m.userData.line||m.userData.nomap));
+/* every mesh that's worth drawing within reach of the anchor, a few hundred objects at a time */
+function*walk(J,out){const S=SKIP(),st=[...scene.children].reverse(),cr=Math.cos(Math.min(3.1,J.th)),min=J.min;let n=0,t=NOW();
+ while(st.length){const o=st.pop();if((++n&63)===0&&NOW()-t>1.2){yield;t=NOW();}
+  {const u=o.userData;if(u.kind==='items'&&MMAP.symOf&&state.items[u.key]&&MMAP.symOf(state.items[u.key],1))continue;}
+  if(S.has(o)||o.isSprite||o.isPoints||o.isLight||o.isCamera||o.userData.nomap||o.userData.tree)continue;if(!o.visible&&!o.userData.hzOff)continue;
+  for(let i=o.children.length;i--;)st.push(o.children[i]);if(o.isSkinnedMesh){J.mov.push(o);continue;}if(!o.isMesh||o.isLine||!o.geometry||!o.geometry.attributes.position)continue;
+  const g=o.geometry,E=o.matrixWorld.elements,mats=Array.isArray(o.material)?o.material:null;if(mats?!mats.some(okMat):!okMat(o.material))continue;if(o.isInstancedMesh&&!o.count)continue;
+  if(!g.boundingSphere)g.computeBoundingSphere();const b=g.boundingSphere,sc=Math.sqrt(Math.max(E[0]*E[0]+E[1]*E[1]+E[2]*E[2],E[4]*E[4]+E[5]*E[5]+E[6]*E[6],E[8]*E[8]+E[9]*E[9]+E[10]*E[10]));let r=b.radius*sc;
+  if(o.isInstancedMesh){const I=o.instanceMatrix.array,k=Math.hypot(I[0],I[1],I[2]),k2=Math.hypot(I[4],I[5],I[6]);if(r*Math.max(k,k2)<min)continue;}
+  else{if(r<min||r>R*2.2)continue;v1.copy(b.center).applyMatrix4(o.matrixWorld);const l=v1.length();if(l<R*.4||l-r>R+90)continue;const c=v1.dot(J.A)/l;if(c<cr&&Math.acos(Math.max(-1,Math.min(1,c)))-r/R>J.th)continue;
+   /* what moves isn't part of the land */const w=WAS.get(o);if(w){if(Math.abs(w[0]-E[12])+Math.abs(w[1]-E[13])+Math.abs(w[2]-E[14])+Math.abs(w[3]-E[0])+Math.abs(w[4]-E[6])>.02){if(Math.hypot(w[0]-E[12],w[1]-E[13],w[2]-E[14])>.12&&r<2)w[6]=1;w[0]=E[12];w[1]=E[13];w[2]=E[14];w[3]=E[0];w[4]=E[6];w[5]=NOW();if(w[6])J.mov.push(o);continue;}if(w[5]&&NOW()-w[5]<20000){if(w[6])J.mov.push(o);continue;}}else WAS.set(o,[E[12],E[13],E[14],E[0],E[6],0]);}
+  out.push(o);}}
+const NOMAT=new THREE.MeshBasicMaterial({visible:false});
+function proxy(o){const M=Array.isArray(o.material)?o.material.map(m=>okMat(m)?flat(m,o.geometry):NOMAT):flat(o.material,o.geometry);let p;
+ if(o.isInstancedMesh){p=new THREE.InstancedMesh(o.geometry,M,1);p.instanceMatrix=o.instanceMatrix;p.instanceColor=o.instanceColor;p.count=o.count;}else p=new THREE.Mesh(o.geometry,M);
+ p.frustumCulled=false;p.matrixAutoUpdate=p.matrixWorldAutoUpdate=false;p.matrixWorld.copy(o.matrixWorld);return p;}
+/* ================= the walls of your lots: strong lines, gaps where the doors are ================= */
+function plan(J){const P=[],q=V();for(const w of Object.values(state.walls||{})){const F=LF.get(w.lot);if(!F||F.c.dot(J.A)<Math.cos(Math.min(3.1,J.th+.2)))continue;const l=w.l||0;
+  /* a storey stands on it: it isn't seen from above */const up=l+1,D=w.d||0;if(D<2){const a=state.floors[fk(w.lot,w.i,w.j,up)],b=D?state.floors[fk(w.lot,w.i-1,w.j,up)]:state.floors[fk(w.lot,w.i,w.j-1,up)];if(a&&b)continue;}
+  let k='';for(const e in{}){}k=segKey(w);const d=state.doors&&state.doors[k],top=LY(w.lot,l)+wallH(w),th=isFence(w)?.55:1,gap=d?Math.min(.36,.95/2/(wallLen(w)*T)):0,m=.5+(d&&d.x?d.x/(wallLen(w)*T):0),n=D===4?4:1;
+  const seg=(t0,t1)=>{for(let i=0;i<n;i++){const a=wallP(w,t0+(t1-t0)*i/n),b=wallP(w,t0+(t1-t0)*(i+1)/n);P.push([lp(F,a[0],a[1],top,V()),lp(F,b[0],b[1],top,V()),th]);}};if(d){seg(0,m-gap);seg(m+gap,1);}else seg(0,1);}
+ return P;}
+const WV=`attribute vec4 aB;attribute float aT;uniform vec3 uA,uX,uY;uniform float uRr,uE,uL;varying float vH;varying vec2 vQ;varying float vLn;varying vec2 vT;
+vec2 pr(vec3 p){vec3 d=normalize(p);return 2.*uRr*vec2(dot(d,uX),dot(d,uY))/max(1.+dot(d,uA),.05)/uE;}
+void main(){vec2 a=pr(position),b=pr(aB.xyz),t=normalize(b-a+1e-7),n=vec2(-t.y,t.x);float w=uL*aT,e=mod(aB.w,2.)*2.-1.,s=aB.w>1.5?1.:-1.;vLn=length(b-a)/w;vec2 p=mix(a,b,e*.5+.5)+t*e*w+n*s*w;vQ=vec2(e>0.?vLn+1.:-1.,s);vH=length(position)-uRr;vT=p*.5+.5;gl_Position=vec4(p,0.,1.);}`;
+const WF=`uniform sampler2D tK;uniform vec3 uI;varying float vH;varying vec2 vQ,vT;varying float vLn;void main(){float x=clamp(vQ.x,0.,vLn),d=length(vec2(vQ.x-x,vQ.y));if(d>1.)discard;if(texture2D(tK,vT).a-.6>max(vH,0.)+.5)discard;gl_FragColor=vec4(uI,1.);}`;
+/* ================= the passes over the whole sheet ================= */
+const QV='varying vec2 vT;void main(){vT=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
+let Q=null;const quad=()=>{if(Q)return Q;const mk=(fs,U,o={})=>new THREE.ShaderMaterial({uniforms:U,vertexShader:QV,fragmentShader:fs,depthTest:false,depthWrite:false,blending:THREE.NoBlending,...o}),g=new THREE.PlaneGeometry(2,2),m=new THREE.Mesh(g);m.frustumCulled=false;const s=new THREE.Scene();s.add(m);s.matrixWorldAutoUpdate=false;
+ const src=planetMat.fragmentShader,wg=WG.replace(/uniform vec3 uLight,uHzC,uSunDir,uCamP;/,m=>m);
+ return Q={m,s,c:new THREE.OrthographicCamera(-1,1,1,-1,0,1),
+  /* ground and things in one: rgb, height (0 the ground, a thing .6 higher than it is) */
+  mix:mk(`${WG}uniform sampler2D tG,tM;uniform vec3 mA,mX,mY;uniform float mE,mUn;varying vec2 vT;void main(){vec4 g=texture2D(tG,vT),m=texture2D(tM,vT);m.rgb=min(m.rgb,vec3(2.));vec4 o=vec4(max(g.rgb,vec3(0.)),0.);
+   if(m.a>-900.){vec2 p=(vT*2.-1.)*mE;float q=dot(p,p)/(4.*uR*uR);vec3 n=(mA*(1.-q)+(mX*p.x+mY*p.y)/uR)/(1.+q);/* how high it is over the ground there; what lies under the ground or the sea isn't seen */float gh=uSea>.5?-texture(uHt,n).r:uHN>0?hillH(n):0.,r=m.a-gh;bool in_=uHN>0&&inMouth(n);
+    if((r>(uHN>0?-1.2:-6.)||in_)&&!(uSea>.5&&mUn<.5&&m.a<-.3))o=vec4(m.rgb,in_?max(m.a,0.)*.0+.6+max(r,0.):max(r,0.)+.6);}gl_FragColor=o;}`,Object.assign({tG:{value:null},tM:{value:null},mUn:{value:0},mE:U0.uE,mA:U0.uA,mX:U0.uX,mY:U0.uY},WU)),
+  /* the brush */
+  kuw:mk(`uniform sampler2D tB;uniform float uN,uK;varying vec2 vT;void main(){vec2 e=vec2(1./uN)*uK;vec4 bm=vec4(0.);float bv=1e9;for(int q=0;q<4;q++){vec2 s=vec2(q==0||q==3?-1.:1.,q<2?-1.:1.);vec4 m=vec4(0.);vec3 m2=vec3(0.);float h2=0.;
+   for(int j=0;j<4;j++)for(int i=0;i<4;i++){vec4 c=texture2D(tB,vT+s*vec2(float(i),float(j))*e);c.rgb=sqrt(c.rgb);m+=c;m2+=c.rgb*c.rgb;float h=min(c.a,6.);h2+=h*h;}
+   m/=16.;m2=m2/16.-m.rgb*m.rgb;float mh=min(m.a,6.),v=m2.r+m2.g+m2.b+max(0.,h2/16.-mh*mh)*.10;if(v<bv){bv=v;bm=m;}}gl_FragColor=vec4(bm.rgb*bm.rgb,bm.a);}`,{tB:{value:null},uN:{value:1},uK:{value:1}}),
+  /* the ink */
+  ink:mk(`${WG}uniform sampler2D tK;uniform float mN,mL,mE,mPx1,mPo,mSat,mLi,mCk,mNo,mUn;uniform highp samplerCube uPm;uniform vec3 mA,mX,mY,mWa,mWd,mWl,mIk,mSd;varying vec2 vT;
+   vec3 sq(vec3 c){return sqrt(max(c,vec3(0.)));}
+   void main(){vec2 p=(vT*2.-1.)*mE;float q=dot(p,p)/(4.*uR*uR);vec3 n=(mA*(1.-q)+(mX*p.x+mY*p.y)/uR)/(1.+q);vec2 e=vec2(mL/mN);float mp=2.*mE/mN;/* metres a texel */
+    vec4 c=texture2D(tK,vT);vec3 s=sq(c.rgb);float dh=0.,dc=0.,lo=0.;for(int i=0;i<8;i++){float a=float(i)*.7854;vec4 t=texture2D(tK,vT+vec2(cos(a),sin(a))*e*.55);float h=t.a-c.a;dh=max(dh,abs(h));lo=max(lo,h);vec3 g=sq(t.rgb)-s;dc=max(dc,length(g));}
+    vec3 o=c.rgb;float L=dot(o,vec3(.3,.59,.11));/* flat, lively colours: two or three steps of light */o=mix(vec3(L),o,mSat)*mLi;o=max(o,vec3(0.));
+    float l=sqrt(max(dot(o,vec3(.3,.59,.11)),1e-4)),st=.085,f=l/st,k=floor(f)+smoothstep(.42,.58,fract(f));o*=pow((k*st+.012)/l,1.4);
+    float sf=2.*0.+mp;
+    if(c.a<.3){float wd=waterD(n)*1.;bool any=uLN>0||uRN>0||uSea>.5&&mUn<.5;if(any){float w=mL*mp*.5;
+      if(uSea>.5){float D=-wd/4.+.0;vec3 wc=mix(mWa,mWd,step(2.2,D)*.55+step(7.,D)*.45);wc=mix(wc,mWl,step(D,.55));if(wd<0.)o=wc;o=mix(o,mWl*1.1,step(abs(D-1.25),.10)*step(0.,D));}
+      else{if(wd<0.){o=mix(mWa,mWd,step(1.7,-wd));o=mix(o,mWl,smoothstep(.62+mp,.62-mp,-wd));/* a wave line that comes and goes */float a=sin(dot(n,vec3(37.,51.,43.))*uR*.055+sin(dot(n,vec3(19.,-27.,31.))*uR*.05)*2.);o=mix(o,mWl,smoothstep(w*.75+mp*.5,w*.75-mp*.5,abs(-wd-1.25-.12*a))*step(-.15,a));}
+       else o=mix(o,mSd,smoothstep(.55+mp,.55-mp,wd)*(1.-mNo));}
+      o=mix(o,mIk,smoothstep(w+mp*.6,w-mp*.6,abs(wd)*(uSea>.5?.25:1.)));}
+     if(mPo>.5){float D=(texture(uPm,n).b*255.-128.)*.01,w=mL*mp*.42;o=mix(o,mIk,.85*smoothstep(w+mp*.6,w-mp*.6,abs(D+w*.5)));}
+     /* a flat shadow to one side of whatever is high */float sh=0.;for(int i=1;i<4;i++){float r=float(i)*.75;vec2 a=vec2(-.72,.69)*r/(2.*mE);sh=max(sh,step(r*.8+.7,texture2D(tK,vT+a).a));}o*=mix(vec3(1.),vec3(.62,.60,.72),sh);}
+    float ce=smoothstep(.13,.22,dc)*mCk*(c.a<.3&&lo<.3?.62:.8),he=smoothstep(.36,.52,dh);o=mix(o,mIk,max(he,ce));gl_FragColor=vec4(o,1.);}`,
+   Object.assign({tK:{value:null},mN:{value:1},mL:{value:1},mE:U0.uE,mPx1:{value:1},mPo:{value:0},mSat:{value:1},mLi:{value:1},mCk:{value:1},mNo:{value:0},mUn:{value:0},mA:U0.uA,mX:U0.uX,mY:U0.uY,mWa:{value:V()},mWd:{value:V()},mWl:{value:V()},mIk:{value:V()},mSd:{value:V()}},WU)),
+  /* the sheet laid on the ball, seen from above you: every frame. Outside the ball the night with a few drawn stars */
+  ball:mk(`uniform sampler2D tS;uniform vec3 uA,uX,uY,uP,uPx,uPy,uIk,uSky,uSun,uNg;uniform float uRr,uE,uZ,uPix,uDay,uClr;varying vec2 vT;
+   float h1(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+   void main(){vec2 q=(vT*2.-1.)*uZ;float r=length(q)/uRr,px=uPix/uRr;vec3 c;
+    if(r<1.){vec3 d=uPx*q.x/uRr+uPy*q.y/uRr+uP*sqrt(max(0.,1.-r*r));vec2 s=2.*uRr*vec2(dot(d,uX),dot(d,uY))/max(1.+dot(d,uA),.02)/uE*.5+.5;c=texture2D(tS,s,-.35).rgb;
+     float rim=sqrt(max(0.,1.-r*r));c*=mix(1.,.80,step(rim,.42)*step(uRr*.98,uZ));/* a darker edge, like a drawn ball */
+     float dy=smoothstep(-.10,.02,dot(d,uSun));c*=mix(uNg,vec3(1.),mix(1.,dy,uDay));if(r>1.-px*1.9)c=uIk;gl_FragColor=vec4(c,1.);return;}
+    if(uClr>.5){gl_FragColor=vec4(uIk,smoothstep(1.+px*1.4,1.+px*.4,r));return;}
+    c=uSky;vec2 g=(vT-.5)*2.*uZ/uPix/22.,id=floor(g);float h=h1(id);if(h>.74){vec2 f=fract(g)-.5-(vec2(h1(id+3.),h1(id+7.))-.5)*.55;float sz=h>.93?.115:.055;f=abs(f);float st=h>.93?max(f.x*3.2+f.y,f.y*3.2+f.x)*.55+0.*sz:length(f);if(h>.93?min(f.x*3.4+f.y,f.y*3.4+f.x)<.17:st<sz)c=vec3(1.,.93,.70);}
+    if(r<1.+px*1.4)c=uIk;gl_FragColor=vec4(c,1.);}`,{tS:{value:null},uA:{value:V()},uX:{value:V()},uY:{value:V()},uP:{value:V()},uPx:{value:V()},uPy:{value:V()},uIk:{value:V()},uSky:{value:V()},uSun:{value:V()},uNg:{value:V()},uRr:{value:1},uE:{value:1},uZ:{value:1},uPix:{value:1},uDay:{value:1},uClr:{value:0}}),
+  /* onto the page */
+  put:mk(`uniform sampler2D tS;varying vec2 vT;void main(){vec4 c=texture2D(tS,vT);vec3 s=mix(c.rgb*12.92,1.055*pow(max(c.rgb,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c.rgb));gl_FragColor=vec4(s*c.a,c.a);}`,{tS:{value:null}},{transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,toneMapped:false})};};
+const pass=(mat,rt)=>{const q=quad();q.m.material=mat;renderer.setRenderTarget(rt);renderer.render(q.s,q.c);};
+const RTs=MMAP._RT=new Map();const work=(n,N,t=THREE.HalfFloatType,o={})=>{let r=RTs.get(n);if(!r||r.width!==N){if(r)r.dispose();r=new THREE.WebGLRenderTarget(N,N,{type:t,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:n==='M'||n==='G',...o});RTs.set(n,r);}return r;};
+/* the renderer as it was, whatever happens in between */
+const guard=f=>{const rt=renderer.getRenderTarget(),ac=renderer.autoClear,ca=renderer.getClearAlpha(),cc=renderer.getClearColor(new THREE.Color()),sn=renderer.shadowMap.needsUpdate,sa=renderer.shadowMap.autoUpdate,se=renderer.shadowMap.enabled;renderer.autoClear=false;renderer.shadowMap.needsUpdate=renderer.shadowMap.autoUpdate=false;try{return f();}finally{renderer.setRenderTarget(rt);renderer.autoClear=ac;renderer.setClearColor(cc,ca);renderer.shadowMap.needsUpdate=sn;renderer.shadowMap.autoUpdate=sa;}};
+const setU=J=>{U0.uA.value.copy(J.A);U0.uX.value.copy(J.X);U0.uY.value.copy(J.Y);U0.uRr.value=R;U0.uE.value=J.E;};
+/* the ground with the planet's own material: the eye on the far side of the ball, looking through it (mirrored, so its inside counts as the outside) */
+const gS=new THREE.Scene(),gM=new THREE.Mesh(),gC=new THREE.PerspectiveCamera();gS.add(gM);gM.frustumCulled=false;gM.matrixAutoUpdate=false;gS.matrixWorldAutoUpdate=false;
+function ground(J){const U=planet.material.uniforms||{},L=[],set=(k,f)=>{const u=U[k];if(!u)return;const v=u.value;if(typeof v==='number'){L.push(()=>u.value=v);u.value=f;}else{const c=v.clone();L.push(()=>v.copy(c));f(v);}};
+ set('uLight',v=>v.copy(J.A));set('uShOn',0);set('uLmN',0);set('uLotN',0);set('uPx',0);set('uPOk',0);set('uCof',U.uCof?U.uCof.value:0);set('uWx',v=>v.set(1,0,0,v.w));set('uBg',v=>v.w=0);set('uPbD',v=>v.w=0);if(U.uMe&&U.uMe.value.isVector4)set('uMe',v=>v.w=0);
+ const t=J.E/(2*R),n=R*.3,f=R*2.6,C=gC;C.position.copy(J.A).multiplyScalar(-R);C.up.copy(J.Y);C.lookAt(0,0,0);C.updateMatrixWorld();/* seen from inside, x runs the other way: mirrored back */C.projectionMatrix.makePerspective(t*n,-t*n,t*n,-t*n,n,f);C.projectionMatrixInverse.copy(C.projectionMatrix).invert();
+ gM.geometry=planet.geometry;gM.material=planet.material;gM.matrixWorld.copy(planet.matrixWorld);try{renderer.setRenderTarget(J.G);renderer.setClearColor(0x000000,0);renderer.clear();renderer.render(gS,C);}finally{for(const g of L)g();}}
+/* ================= one sheet, a piece a frame ================= */
+const mS=new THREE.Scene();mS.matrixWorldAutoUpdate=false;
+let wM=null;function wallMesh(J,P){if(!P.length)return null;if(!wM){wM=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.ShaderMaterial({uniforms:{...U0,uL:{value:1},tK:{value:null},uI:{value:V()}},vertexShader:WV,fragmentShader:WF,depthTest:false,depthWrite:false,side:THREE.DoubleSide}));wM.frustumCulled=false;wM.matrixAutoUpdate=false;}
+ const n=P.length,p=new Float32Array(n*12),b=new Float32Array(n*16),t=new Float32Array(n*4),I=[];P.forEach(([a,c,h],i)=>{for(let k=0;k<4;k++){a.toArray(p,(i*4+k)*3);c.toArray(b,(i*4+k)*4);b[(i*4+k)*4+3]=k;t[i*4+k]=h;}I.push(i*4,i*4+1,i*4+2,i*4+1,i*4+3,i*4+2);});
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('aB',new THREE.BufferAttribute(b,4));g.setAttribute('aT',new THREE.BufferAttribute(t,1));g.setIndex(I);wM.geometry.dispose();wM.geometry=g;return wM;}
+function*make(J){const L=[],D=MMAP.stat;yield*walk(J,L);D.meshes=L.length;yield;
+ const N=J.N;J.G=work('G',N);J.M=work('M',N);J.B=work('B',N);const K=work('K',N);
+ guard(()=>{setU(J);ground(J);renderer.setRenderTarget(J.M);renderer.setClearColor(0x000000,-1e3);renderer.setClearAlpha(-1e3);renderer.clear();});yield;
+ for(let i=0;i<L.length;i+=140){if(J.dead)return;const P=[];for(const o of L.slice(i,i+140))if(o.parent)P.push(proxy(o));mS.children=P;guard(()=>{setU(J);renderer.setRenderTarget(J.M);renderer.render(mS,quad().c);});mS.children=[];for(const p of P)if(p.isInstancedMesh){p.instanceMatrix=p.instanceColor=null;}yield;}
+ guard(()=>{const q=quad();q.mix.uniforms.tG.value=J.G.texture;q.mix.uniforms.tM.value=J.M.texture;setU(J);q.mix.uniforms.mUn.value=ATL.on&&ATL.under?1:0;pass(q.mix,J.B);});yield;
+ const S=6;for(let i=0;i<S;i++){guard(()=>{const q=quad(),U=q.kuw.uniforms;U.tB.value=J.B.texture;U.uN.value=N;U.uK.value=J.br;K.scissorTest=true;K.scissor.set(0,Math.floor(N*i/S),N,Math.ceil(N/S)+1);pass(q.kuw,K);K.scissorTest=false;});yield;}
+ const W=plan(J);yield;if(MMAP.syms)MMAP.syms(J);yield;
+ const O=J.S.rt[1-J.S.i]&&J.S.rt[1-J.S.i].width===N?J.S.rt[1-J.S.i]:(J.S.rt[1-J.S.i]&&J.S.rt[1-J.S.i].dispose(),J.S.rt[1-J.S.i]=new THREE.WebGLRenderTarget(N,N,{type:THREE.UnsignedByteType,colorSpace:THREE.SRGBColorSpace,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:true,depthBuffer:false,anisotropy:4}));
+ guard(()=>{setU(J);const q=quad(),U=q.ink.uniforms,p=pal(),s=(k,c)=>U[k].value.set(c.r,c.g,c.b);U.tK.value=K.texture;U.mN.value=N;U.mL.value=J.L;U.mPo.value=PATH_U.uPOn.value>.5&&PATH_U.uPm.value?1:0;U.mSat.value=p.sat;U.mLi.value=p.li;U.mCk.value=p.k;U.mNo.value=WU.uNoir.value;U.mUn.value=ATL.on&&ATL.under?1:0;s('mWa',p.wa);s('mWd',p.wd);s('mWl',p.wl);s('mIk',p.ink);s('mSd',p.sd);
+  const w=wallMesh(J,W);if(w){w.material.uniforms.uL.value=J.L*1.0/N*1.15;w.material.uniforms.tK.value=K.texture;w.material.uniforms.uI.value.copy(v3(p.ink));O.texture.generateMipmaps=false;}pass(q.ink,O);if(w){O.texture.generateMipmaps=true;mS.children=[w];renderer.render(mS,q.c);mS.children=[];}});
+ Object.assign(J.S,{i:1-J.S.i,A:J.A,X:J.X,Y:J.Y,E:J.E,sz:J.sz,at:NOW(),R,w:J.wd,sig:J.sig,st:state,sym:J.sym,mov:J.mv||[],ok:true});D.n++;}
+/* what makes a kept picture wrong: anything built, the land, the season, under water or over it */
+const sig=()=>{let s='';try{s=(state.visit||'home'+active)+'|'+R+'|'+ITMV+'|'+(GLB&&GLB.rev?GLB.rev[here()]||0:0)+'|'+(SSN.S?SSN.S.key||'':'')+'|'+(ATL.on&&ATL.under?1:0)+'|'+PATH_U.uPOn.value;}catch(e){}return s;};
+function plan1(k,o){const S=MMAP.sh[k]||(MMAP.sh[k]={rt:[null,null],i:0}),r=Math.min(1,o.sz*1.415/R),th0=Math.asin(r),mv=Math.min(.27,Math.max(2.5,o.sz*(k==='corner'?.36:.10))/R),far=S.ok?S.A.angleTo(o.P):9;
+ S.th=th0;const J=MMAP.job,g=S.ok?sig():'',z=S.ok?Math.abs(Math.log(S.sz/o.sz)):9;S.mv=mv;const bad=!S.ok||S.R!==R||S.st!==state||S.w!==Math.round(o.w);if(bad)S.ok=S.ok&&S.R===R&&S.st===state;
+ const due=bad||far>S.mv*.45||z>.09||g!==S.sig&&NOW()-S.at>700||NOW()-S.at>(k==='corner'?6000:15000);if(!due||J&&J.k===k&&J.sz===o.sz||J&&J.k===k&&!J.old&&z<1)return S;
+ if(J){if(J.k===k||J.pr>=(k==='corner'?1:2))return S;J.dead=1;}
+ const th=Math.min(2.2,th0+mv),E=2*R*Math.tan(th/2),ppm=o.w/2/o.sz,cs=ppm*2;let N=Math.ceil(2*E*cs/32)*32;N=Math.max(256,Math.min(k==='corner'?1024:GFX.q==='low'?1024:1536,N));const A=o.P.clone().normalize(),b=basisAt(A),kk=N/(2*E)/ppm;
+ const j={k,S,A,X:b[0].clone(),Y:V().crossVectors(A,b[0]).normalize(),th,E,N,sz:o.sz,wd:Math.round(o.w),L:LW*kk*1.0,br:Math.max(.75,.55*kk),min:Math.max(.42,2.6/ppm),pr:k==='corner'?1:2,sig:sig(),mov:[]};/* X, Y, A right-handed */if(j.X.clone().cross(j.Y).dot(A)<0)j.Y.negate();j.it=make(j);MMAP.job=j;return S;}
+function step(ms){const J=MMAP.job;if(!J)return;const t=NOW();try{do{if(J.dead||J.it.next().done){if(MMAP.job===J)MMAP.job=null;return;}}while(NOW()-t<ms);}catch(e){MMAP.job=null;if(!MMAP.err){MMAP.err=1;console.error('map',e);}}}
+MMAP.busy=()=>!!MMAP.job;
+/* ================= every frame ================= */
+MMAP.draw=function(k,o){const S=plan1(k,o);step(MMAP.ms||.6);const q=quad(),pr=renderer.getPixelRatio(),W=Math.round(o.w*pr*2),B=k==='corner'?MAPRT:MMAP['b'+k]||(MMAP['b'+k]={});
+ if(!B.rt||B.rt.width!==W){if(B.rt)B.rt.dispose();B.rt=new THREE.WebGLRenderTarget(W,W,{type:THREE.UnsignedByteType,colorSpace:THREE.SRGBColorSpace,depthBuffer:false});}
+ X.crossVectors(o.up,o.P).normalize();Y.crossVectors(o.P,X).normalize();const p=pal();
+ guard(()=>{const U=q.ball.uniforms,c=(k,c)=>U[k].value.set(c.r,c.g,c.b);renderer.setRenderTarget(B.rt);renderer.setClearColor(p.sky,1);renderer.clear();
+  if(S.ok){U.tS.value=S.rt[S.i].texture;U.uA.value.copy(S.A);U.uX.value.copy(S.X);U.uY.value.copy(S.Y);U.uE.value=S.E;}else U.tS.value=null;U.uP.value.copy(o.P).normalize();U.uPx.value.copy(X);U.uPy.value.copy(Y);c('uIk',p.ink);c('uSky',p.sky);U.uSun.value.copy(sunDir);U.uNg.value.set(...(WU.uNoir.value>.5?[.68,.68,.68]:[.60,.66,.94]));U.uRr.value=R;U.uZ.value=o.sz;U.uPix.value=2*o.sz/o.w;U.uDay.value=.75;U.uClr.value=k==='inv'?1:0;if(k==='inv'){renderer.setClearColor(0x000000,0);renderer.clear();}
+  if(S.ok)pass(q.ball,B.rt);if(MMAP.marks)MMAP.marks(k,o,B.rt,X,Y,S,q);
+  if(MZ.on&&k!=='inv'||MZ.on){mzFogShow(true);const a=MZF.m&&MZF.m.visible;if(a){renderer.setRenderTarget(B.rt);renderer.render(MZF.m,mapCam);}MMAP.fogG&&MMAP.fogG();mzFogShow(false);}
+  renderer.setRenderTarget(null);const x=o.x,y=innerHeight-o.y-o.h;renderer.setScissorTest(true);renderer.setScissor(x,y,o.w,o.h);renderer.setViewport(x,y,o.w,o.h);q.put.uniforms.tS.value=B.rt.texture;pass(q.put,null);renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);});};
+/* begun before the inventory or the big map is opened for the first time */
+MMAP.warm=()=>{};
+}
+/* ---------- what lies on the drawn map (13zy-map-1-marks; the drawing: 13zy-map-0-draw) ----------
+   Symbols: a fixed set drawn once with ink on one sheet (ART, cells of 96), always upright on the screen: trees (one cell a season), firs, palms, bushes, flowers, rocks, crops, reeds, a campfire, a well, a bed.
+   MMAP.symOf(item, hide) = which one a thing of state.items gets, '' = none (hide: its own shape then isn't drawn). They are thinned out once per sheet (syms), the same ones wherever you stand, so none blinks as you walk.
+   Moving things: S.mov, what the walk over the scene found moving or with bones (people, animals): a small dot each; enemies (ENEMIES) a red one with eyes. They follow every frame.
+   Coins: page elements like the pins (#mmCoins): your car, shops, restaurants, hotels, zoos, parks and the places of a planet; on the big map with their names. At the edge only pins stay (a drop pointing there). */
+{
+const V=()=>new THREE.Vector3(),v=V(),S0=96,CO=8,INK='#22160f';
+/* ================= the drawings ================= */
+const blob=(x,P,f,w=8)=>{x.beginPath();P(x);x.lineWidth=w*2;x.strokeStyle=x._ink;x.stroke();x.fillStyle=f;x.fill();};
+const crown=(x,a,b)=>{const C=[[48,30,20],[29,42,18],[67,42,18],[36,58,17],[60,58,17],[48,47,20]],P=x=>{for(const[u,w,r]of C){x.moveTo(u+r,w);x.arc(u,w,r,0,7);}};x.fillStyle=x._ink;x.beginPath();x.roundRect(38,62,20,28,5);x.fill();x.fillStyle='#8a5a34';x.beginPath();x.roundRect(44,64,8,21,2);x.fill();blob(x,P,a,7);x.fillStyle=b;x.beginPath();for(const[u,w,r]of[[43,27,11],[27,40,8],[56,43,7]]){x.moveTo(u+r,w);x.arc(u,w,r,0,7);}x.fill();};
+const ART={
+ tree:x=>crown(x,'#4f9f35','#86cc4e'),spring:x=>{crown(x,'#86c84c','#c4ea78');x.fillStyle='#ffd0e0';for(const[a,b]of[[35,50],[60,36],[52,60],[66,54],[46,40]]){x.beginPath();x.arc(a,b,4.5,0,7);x.fill();}},autumn:x=>crown(x,'#e0792a','#ffc04a'),
+ winter:x=>{x.strokeStyle=x._ink;x.lineCap='round';const L=()=>{x.beginPath();x.moveTo(48,88);x.lineTo(48,46);x.moveTo(48,62);x.lineTo(27,38);x.moveTo(48,56);x.lineTo(69,32);x.moveTo(48,46);x.lineTo(43,16);x.moveTo(35,47);x.lineTo(19,48);x.moveTo(61,41);x.lineTo(79,44);x.stroke();};x.lineWidth=20;L();x.strokeStyle='#9a6a44';x.lineWidth=7;L();x.fillStyle='#fff';for(const[a,b,r]of[[27,36,6],[69,30,6],[43,15,6],[80,43,5],[18,47,5]]){x.beginPath();x.arc(a,b,r,0,7);x.fill();}},
+ fir:x=>{x.fillStyle=x._ink;x.fillRect(38,72,20,20);x.fillStyle='#8a5a34';x.fillRect(44,72,8,15);blob(x,x=>{x.moveTo(48,8);x.lineTo(68,38);x.lineTo(60,38);x.lineTo(80,72);x.lineTo(16,72);x.lineTo(36,38);x.lineTo(28,38);x.closePath();},'#2f7d4a',6);x.fillStyle='#5cae66';x.beginPath();x.moveTo(48,14);x.lineTo(35,36);x.lineTo(45,36);x.lineTo(27,68);x.lineTo(42,68);x.lineTo(52,34);x.closePath();x.fill();},
+ palm:x=>{x.lineCap='round';const T=()=>{x.beginPath();x.moveTo(40,88);x.quadraticCurveTo(54,64,48,38);x.stroke();};x.strokeStyle=x._ink;x.lineWidth=22;T();x.strokeStyle='#b07a44';x.lineWidth=9;T();const F=()=>{x.beginPath();for(const[a,b,c,d]of[[24,14,8,34],[70,10,88,30],[20,36,14,58],[76,34,82,58],[48,14,50,8]]){x.moveTo(48,36);x.quadraticCurveTo(a,b,c,d);}x.stroke();};x.strokeStyle=x._ink;x.lineWidth=25;F();x.strokeStyle='#4faa48';x.lineWidth=12;F();},
+ bush:x=>{blob(x,x=>{for(const[a,b,r]of[[32,58,16],[50,48,19],[66,60,15],[48,64,15]]){x.moveTo(a+r,b);x.arc(a,b,r,0,7);}},'#5aa83c',8);x.fillStyle='#93d25a';x.beginPath();x.arc(45,43,9,0,7);x.fill();},
+ flower:x=>{blob(x,x=>{for(let i=0;i<5;i++){const a=i*1.257-1.57,u=48+Math.cos(a)*17,w=48+Math.sin(a)*17;x.moveTo(u+13,w);x.arc(u,w,13,0,7);}},'#ff8fa8',8);x.fillStyle='#ffe15a';x.beginPath();x.arc(48,48,11,0,7);x.fill();},
+ rock:x=>{blob(x,x=>{x.moveTo(16,68);x.lineTo(24,40);x.lineTo(46,26);x.lineTo(70,36);x.lineTo(82,62);x.lineTo(74,74);x.lineTo(24,76);x.closePath();},'#8f929c',7);x.fillStyle='#c4c7cf';x.beginPath();x.moveTo(26,42);x.lineTo(46,29);x.lineTo(62,36);x.lineTo(44,48);x.closePath();x.fill();},
+ crop:x=>{const L=()=>{x.beginPath();for(const u of[24,48,72]){x.moveTo(u,82);x.lineTo(u,26);}x.stroke();};x.lineCap='round';x.strokeStyle=x._ink;x.lineWidth=27;L();x.strokeStyle='#f2bf3a';x.lineWidth=12;L();x.strokeStyle='#c98a24';x.lineWidth=4;x.beginPath();for(const u of[24,48,72])for(const w of[34,46,58]){x.moveTo(u-5,w-5);x.lineTo(u,w);x.lineTo(u+5,w-5);}x.stroke();},
+ reed:x=>{const L=()=>{x.beginPath();for(const[a,b,c]of[[34,20,42],[48,10,48],[64,24,54]]){x.moveTo(c,86);x.quadraticCurveTo(c,50,a,b);}x.stroke();};x.lineCap='round';x.strokeStyle=x._ink;x.lineWidth=19;L();x.strokeStyle='#7fb648';x.lineWidth=7;L();},
+ fire:x=>{x.lineCap='round';for(const[c,w]of[[x._ink,24],['#9a6236',10]]){x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.moveTo(24,80);x.lineTo(72,68);x.moveTo(72,80);x.lineTo(24,68);x.stroke();}blob(x,x=>{x.moveTo(48,8);x.bezierCurveTo(58,28,76,34,72,54);x.bezierCurveTo(70,74,26,74,24,54);x.bezierCurveTo(23,42,34,40,34,28);x.bezierCurveTo(42,32,48,22,48,8);},'#ff7a2a',7);x.fillStyle='#ffe05a';x.beginPath();x.moveTo(50,34);x.bezierCurveTo(58,46,62,64,48,64);x.bezierCurveTo(34,64,38,50,50,34);x.fill();},
+ well:x=>{blob(x,x=>{x.rect(22,54,52,30);},'#a9adb8',7);blob(x,x=>{x.moveTo(12,40);x.lineTo(48,12);x.lineTo(84,40);x.closePath();},'#c4483c',7);x.fillStyle=x._ink;x.fillRect(27,42,7,14);x.fillRect(62,42,7,14);x.fillStyle='#6cc4e4';x.fillRect(32,56,32,8);},
+ bed:x=>{blob(x,x=>x.arc(48,48,34,0,7),'#fff3d0',7);x.fillStyle=x._ink;x.beginPath();x.roundRect(20,32,8,34,2);x.roundRect(20,48,56,12,3);x.roundRect(68,48,8,18,2);x.fill();x.beginPath();x.roundRect(31,38,14,9,4);x.fill();x.fillStyle='#e0563c';x.beginPath();x.roundRect(47,38,27,12,4);x.fill();},
+ foe:x=>{blob(x,x=>x.arc(48,48,30,0,7),'#e5342c',8);x.fillStyle='#fff';x.beginPath();x.moveTo(24,36);x.lineTo(44,46);x.arc(35,49,9,-.3,3.4);x.closePath();x.moveTo(72,36);x.lineTo(52,46);x.arc(61,49,9,3.4,-.3,true);x.closePath();x.fill();x.fillStyle=x._ink;x.beginPath();x.arc(38,49,4.5,0,7);x.arc(58,49,4.5,0,7);x.fill();},
+ one:x=>{blob(x,x=>x.arc(48,48,25,0,7),'#fff0cc',11);x.fillStyle='rgba(120,70,30,.35)';x.beginPath();x.arc(52,54,14,0,7);x.fill();},
+ boss:x=>{blob(x,x=>x.arc(48,52,32,0,7),'#a8182a',7);blob(x,x=>{x.moveTo(20,30);x.lineTo(20,8);x.lineTo(35,20);x.lineTo(48,5);x.lineTo(61,20);x.lineTo(76,8);x.lineTo(76,30);x.closePath();},'#ffcf3a',5);x.fillStyle='#fff';x.beginPath();x.arc(36,52,9,0,7);x.arc(60,52,9,0,7);x.fill();x.fillStyle=x._ink;x.beginPath();x.arc(39,54,4.5,0,7);x.arc(57,54,4.5,0,7);x.fill();}};
+const AK=Object.keys(ART);let TX=[null,null];
+function sheet(noir){const i=noir?1:0;if(TX[i])return TX[i];const W=S0*CO,H=S0*Math.ceil(AK.length/CO),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');if(noir)x.filter='grayscale(1) contrast(1.15)';AK.forEach((k,n)=>{x.save();x.translate(n%CO*S0,Math.floor(n/CO)*S0);x._ink=noir?'#0c0c0e':INK;x.lineJoin='round';ART[k](x);x.restore();});
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.premultiplyAlpha=true;t.flipY=false;return TX[i]=t;}
+MMAP.art=(k)=>{const c=document.createElement('canvas');c.width=c.height=S0;const x=c.getContext('2d');x._ink=INK;x.lineJoin='round';ART[k](x);return c;};
+/* ================= which thing gets which ================= */
+const RX=[[/^(pine|gtree|ntree|apple|cocoa|orange|lemon|cherry|peach|olive|tree.*|.*tree)$/,'tree'],[/palm|banana|coconut/,'palm'],[/^(boulder|prock)$/,'rock'],[/^wplant$/,'bush'],[/^(wheat|sunflower|carrot|corn|pumpkin|potato|strawberry|tomato|pepper|lettuce|onion)$/,'crop'],[/^campfire/,'fire'],[/^well$/,'well'],[/^(stick|pebble|reed)$/,'no']],TY=new Map();
+MMAP.symOf=(it,hide)=>{let k=TY.get(it.type);if(k==null){k='';for(const[r,n]of RX)if(r.test(it.type)){k=n;break;}if(!k&&/bed$|^bed/.test(it.type)&&!/flower|garden/.test(it.type)&&ITEM_BY[it.type])k='bed';TY.set(it.type,k);}if(hide)return k==='bed'?'':k;return k==='no'?'':k;};
+/* [metres wide, smallest and biggest on the page, how far apart (its own width = 1), who goes first] */
+const SZ={tree:[4.4,11,27,.80,2],fir:[4.4,11,27,.8,2],palm:[4.2,11,25,.8,2],rock:[1.8,7,14,2.0,5],bush:[1.5,7,12,2.6,6],crop:[1.9,8,16,1,3],fire:[1.6,12,20,1,1],well:[2,13,22,1,1],bed:[1.4,13,18,1.2,0]};
+const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);h^=h>>>13;h=Math.imul(h,1540483477);return((h^h>>>15)>>>0)/4294967296;};
+MMAP.syms=J=>{const ppm=J.wd/2/J.sz,L=[],ss=SSN.S&&SSN.on?SSN.S.key:'',tr=ss==='spring'?'spring':ss==='autumn'?'autumn':ss==='winter'?'winter':'tree';
+ for(const[k,it]of Object.entries(state.items)){const s=MMAP.symOf(it);if(!s)continue;let d;if(it.p&&!it.lot)d=v.set(it.p[0],it.p[1],it.p[2]).normalize();else{const o=objs.items.get(k);if(!o)continue;d=v.setFromMatrixPosition(o.matrixWorld).normalize();}if(d.dot(J.A)<Math.cos(Math.min(3.1,J.th+.1)))continue;
+  const z=SZ[s];if(s==='bed'&&ppm<2.4||s==='bush'&&ppm<2||s==='rock'&&ppm<1.8)continue;const h=hash(k),w=Math.max(z[1],Math.min(z[2],z[0]*ppm*(s==='tree'?.85+.35*h:1)));L.push([z[4]+h,s==='bush'&&h>.62?'flower':s==='tree'?(it.k==='fir'?'fir':tr):s,d.x,d.y,d.z,w,w*z[3]/ppm]);}
+ L.sort((a,b)=>a[0]-b[0]);const G=new Map(),O=[],c=3;/* cells of 3 m */const key=(x,y,z)=>x+','+y+','+z;
+ for(const q of L){const x=q[2]*R,y=q[3]*R,z=q[4]*R,r=q[6],n=Math.min(3,Math.ceil(r/c)),a=Math.floor(x/c),b=Math.floor(y/c),e=Math.floor(z/c);let ok=true;for(let i=-n;i<=n&&ok;i++)for(let j=-n;j<=n&&ok;j++)for(let k=-n;k<=n&&ok;k++){const g=G.get(key(a+i,b+j,e+k));if(g)for(const p of g)if(Math.hypot(p[0]-x,p[1]-y,p[2]-z)<(r+p[3])/2){ok=false;break;}}if(!ok)continue;const k=key(a,b,e);(G.get(k)||G.set(k,[]).get(k)).push([x,y,z,r]);O.push(q);}
+ const n=O.length,D=new Float32Array(n*3),A=new Float32Array(n*2);O.forEach((q,i)=>{D[i*3]=q[2];D[i*3+1]=q[3];D[i*3+2]=q[4];A[i*2]=q[5];A[i*2+1]=AK.indexOf(q[1]);});J.sym={n,D,A};
+ /* people: one dot for all the parts of one */const M=[];for(const o of J.mov){let p=o,vis=true;while(p){if(!p.visible){vis=false;break;}p=p.parent;}if(!vis)continue;const w=V().setFromMatrixPosition(o.matrixWorld),l=w.length();if(l<R-60||l>R+9)continue;if(!M.some(m=>m.w.distanceTo(w)<1.3))M.push({o,w});if(M.length>=90)break;}J.mv=M;};
+/* ================= drawn over the land, every frame ================= */
+const MAXN=2200,mesh={};let gm=null,mat=null;
+function qmesh(k){if(mesh[k])return mesh[k];if(!mat)mat=new THREE.ShaderMaterial({uniforms:{tA:{value:null},uP:{value:V()},uPx:{value:V()},uPy:{value:V()},uZ:{value:1},uRr:{value:1},uW:{value:1},uK:{value:1},uRow:{value:Math.ceil(AK.length/CO)}},depthTest:false,depthWrite:false,transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,side:THREE.DoubleSide,
+  vertexShader:`attribute vec3 iD;attribute vec2 iA;uniform vec3 uP,uPx,uPy;uniform float uZ,uRr,uW,uRow;varying vec2 vU;varying float vK;void main(){float k=dot(iD,uP);vec2 c=vec2(dot(iD,uPx),dot(iD,uPy))*uRr/uZ;float s=iA.x*(.62+.38*smoothstep(.05,.6,k));vK=smoothstep(.16,.26,k);gl_Position=vK<=0.||abs(c.x)>1.15||abs(c.y)>1.15?vec4(3.,3.,3.,1.):vec4(c+position.xy*s*2./uW,0.,1.);vec2 u=position.xy+.5;u.y=1.-u.y;float a=iA.y+.5;vU=(vec2(floor(mod(a,${CO}.)),floor(a/${CO}.))+u)/vec2(${CO}.,uRow);}`,
+  fragmentShader:`uniform sampler2D tA;varying vec2 vU;varying float vK;void main(){vec4 c=texture2D(tA,vU,-.6);gl_FragColor=c*vK;}`});
+ const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0]),3));g.setIndex([0,1,2,0,2,3]);const m=new THREE.Mesh(g,mat);m.frustumCulled=false;const s=new THREE.Scene();s.matrixWorldAutoUpdate=false;s.add(m);return mesh[k]={g,m,s};}
+const DY={D:new Float32Array(160*3),A:new Float32Array(160*2),n:0};const FO=AK.indexOf('foe'),ON=AK.indexOf('one'),BO=AK.indexOf('boss');
+const dyn=(S,ppm,k)=>{let n=0;const put=(p,w,c)=>{if(n>=160)return;const l=p.length()||1;DY.D[n*3]=p.x/l;DY.D[n*3+1]=p.y/l;DY.D[n*3+2]=p.z/l;DY.A[n*2]=w;DY.A[n*2+1]=c;n++;};
+ const near=Math.cos(Math.min(3,S.th+.1)),L=[];for(const e of ENEMIES){if(e.map===0)continue;let p;try{p=e.pos();}catch(x){continue;}if(!p||p.dot(fp?fp.p:S.A)<near*p.length())continue;if(L.some(q=>q.distanceTo(p)<1.6))continue;L.push(p.clone());if(L.length>48)break;}
+ if(S.mov&&(!MZ.on||MZRD.on))for(const m of S.mov){if(!m.o.parent||!m.o.visible)continue;v.setFromMatrixPosition(m.o.matrixWorld);if(L.some(q=>q.distanceTo(v)<2))continue;put(v,Math.max(6,Math.min(11,1.7*ppm)),ON);}
+ for(const p of L)put(p,k==='corner'?13:15,FO);DY.n=n;};
+MMAP.marks=(k,o,rt,Xx,Yy,S)=>{if(!S.ok)return;const ppm=o.w/2/o.sz,U=(qmesh(k),mat.uniforms);U.tA.value=sheet(WU.uNoir.value>.5);U.uP.value.copy(o.P).normalize();U.uPx.value.copy(Xx);U.uPy.value.copy(Yy);U.uZ.value=o.sz;U.uRr.value=R;U.uW.value=o.w;
+ const Q=qmesh(k);if(S.sym&&Q.of!==S.sym){Q.of=S.sym;Q.g.dispose();Q.g.setAttribute('iD',new THREE.InstancedBufferAttribute(S.sym.D,3));Q.g.setAttribute('iA',new THREE.InstancedBufferAttribute(S.sym.A,2));Q.g.instanceCount=S.sym.n;}
+ renderer.setRenderTarget(rt);if(S.sym&&S.sym.n)renderer.render(Q.s,camera);
+ const E=qmesh('dyn');dyn(S,ppm,k);if(!E.a){E.a=1;for(const[n,a,c]of[['iD',DY.D,3],['iA',DY.A,2]]){const b=new THREE.InstancedBufferAttribute(a,c);b.setUsage(THREE.DynamicDrawUsage);E.g.setAttribute(n,b);}}if(DY.n){E.g.attributes.iD.needsUpdate=E.g.attributes.iA.needsUpdate=true;E.g.instanceCount=DY.n;renderer.render(E.s,camera);}
+ if(k!=='inv')coins(o);};
+/* ================= coins on the page ================= */
+const IC={car:'<path d="M2 11c0-2 1-3 3-3l2-3h5l2 3c1.500 0 2 1 2 3z"/><circle cx="5.500" cy="11.500" r="2.200" fill="#fff3d0" stroke="currentColor" stroke-width="1.400"/><circle cx="12.500" cy="11.500" r="2.200" fill="#fff3d0" stroke="currentColor" stroke-width="1.400"/>',
+ shop:'<path d="M2 3h14l1 4H1zM3 8.500h12V15H3z"/><path d="M5 10h3v5H5zM10 10h3.500v2.500H10z" fill="#fff3d0"/>',food:'<path d="M4 2v5c0 1 .5 1.500 1 1.700V16h2V8.700C7.500 8.500 8 8 8 7V2H7v4H6.500V2h-1v4H5V2zM11 2c2 0 3 2 3 4.500 0 2-.5 3-1.500 3.300V16h-2V2z"/>',bed:'<path d="M2 4h2v6h12v5h-2v-2H4v2H2zM5 6h3v3H5zM9 6h5c1 0 2 1 2 3H9z"/>',
+ paw:'<ellipse cx="9" cy="12" rx="4" ry="3.300"/><circle cx="4" cy="8" r="1.900"/><circle cx="7.300" cy="4.800" r="1.900"/><circle cx="11" cy="4.800" r="1.900"/><circle cx="14" cy="8" r="1.900"/>',ride:'<path d="M9 2l1 5 5 2-5 2-1 5-1-5-5-2 5-2z"/><circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" stroke-width="1.600"/>',star:'<path d="M9 1.500l2.200 5 5.300.4-4 3.600 1.200 5.300L9 13l-4.700 2.800 1.200-5.300-4-3.600 5.300-.4z"/>',
+ gear:'<path d="M7.500 1h3l.4 2.200 1.600.7 1.900-1.200 2 2.100-1.200 1.900.7 1.600L18 8.700v2.600"/><circle cx="9" cy="9" r="5.200"/><circle cx="9" cy="9" r="2" fill="#fff3d0"/>',home:'<path d="M9 2l8 7h-2v6H3V9H1z"/><path d="M7.500 10h3v5h-3z" fill="#fff3d0"/>'};
+const KC={store:['shop','#ffd84a'],rest:['food','#ff8a5a'],hotel:['bed','#8ab4ff'],zoo:['paw','#8ee06a'],park:['ride','#ff9ad0'],shop:['shop','#ffd84a'],restaurant:['food','#ff8a5a'],car:['car','#ff9a3c'],place:['star','#fff0cc'],lot:['home','#8ee06a']};
+const PL={bolon:()=>typeof BOL_AT==='undefined'?[]:[['plaza','Plaza','place'],['hotel','Hotel','hotel'],['food','Restaurant','rest'],['store','Store','store'],['zoo','Zoo','zoo'],['park','Theme park','park']].map(([k,n,c])=>[c,n,bolFrame(k).o.clone().normalize()]),
+ mecharis:()=>[['works','Works'],['clock','Clock'],['dock','Dock'],['town','Cogtown']].filter(q=>MEC_AT[q[0]]).map(([k,n])=>['place',n,mecP(k,0,0).clone().normalize()])};
+let CL=[],ct=0,cs=null;
+const list=()=>{const t=performance.now();if(cs===state&&t<ct)return CL;cs=state;ct=t+1000;const L=[],w=state.visit||'home';for(const[k,l]of Object.entries(state.lots||{})){const F=LF.get(k);if(!F)continue;const p=l.npc&&typeof NPL!=='undefined'&&NPL.L.find(q=>q.id===l.npc);if(p)L.push([p.k||'shop',p.sh,F.c]);else if(l.bz)L.push([l.bz,l.bn||(BZV.K[l.bz]&&BZV.K[l.bz].n)||'',F.c]);else if(l.rs)L.push(['rest',l.rn||l.bn||'Restaurant',F.c]);else if(l.owner==='you'&&w!=='store'&&(w==='home'||w==='nhome')&&Object.values(state.walls).some(q=>q.lot===k))L.push(['lot','',F.c]);}
+ for(const[k,it]of Object.entries(state.items))if(it.type==='beetle'&&!it.bp){const o=objs.items.get(k),p=it.p&&!it.lot?new THREE.Vector3(...it.p):o?V().setFromMatrixPosition(o.matrixWorld):null;if(p)L.push(['car','Car',p.normalize()]);}
+ if(PL[w])try{L.push(...PL[w]());}catch(e){}return CL=L;};
+const coins=o=>{const el=$('minimap');let b=$('mmCoins');if(!b){b=document.createElement('div');b.id='mmCoins';b.setAttribute('aria-hidden','true');el.insertBefore(b,$('mmPins'));}
+ const L=list();while(b.childElementCount<L.length)b.appendChild(document.createElement('div'));const R0=[];if(mapBig)for(const e of $('mmPins').children){const x=parseFloat(e.style.left)||0,y=parseFloat(e.style.top)||0,w=(e.dataset.n||'').length*3.7+4;R0.push([x,y,11,11],[x,y+17,w,8]);}
+ for(let i=0;i<b.childElementCount;i++){const e=b.children[i],q=L[i];if(!q||q[0]==='car'&&CAR.on){if(e._v!==0){e._v=0;e.style.display='none';}continue;}v.copy(q[2]).multiplyScalar(R).project(mapCam);const f=q[2].dot(o.P)>.15&&Math.abs(v.x)<.93&&Math.abs(v.y)<.93,x=(v.x+1)/2*o.w,y=(1-v.y)/2*o.h;let ok=f&&!(q[0]==='lot'&&!mapBig)&&!(q[0]==='lot'&&o.w/o.sz>9);
+  if(ok){ok=!R0.some(r=>Math.abs(r[0]-x)<r[2]+8&&Math.abs(r[1]-y)<r[3]+8);if(ok)R0.push([x,y,9,9]);}if(!ok){if(e._v!==0){e._v=0;e.style.display='none';}continue;}if(e._v!==1){e._v=1;e.style.display='';}
+  if(e._k!==q[0]){e._k=q[0];const K=KC[q[0]]||KC.place;e.className='mmCoin';e.style.background=K[1];e.innerHTML=`<svg viewBox="0 0 18 18" fill="currentColor">${IC[K[0]]}</svg>`;}
+  let nm='';if(mapBig&&q[1]){const w=q[1].length*3.7+4;if(!R0.slice(0,-1).some(r=>Math.abs(r[0]-x)<r[2]+w&&Math.abs(r[1]-y-17)<r[3]+8)){nm=q[1];R0.push([x,y+17,w,8]);}}if(e._n!==nm)e.dataset.n=e._n=nm;e.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;}};
+}
 /* ---------- Mecharis: the golden piece (13zy) ----------
    Now and then a machine that works makes one that's all gold. It rides along with the others: right click on it catches it. Where the belt would hand it in (box, machine) it jumps off instead, on two legs of its own, and hops about the works, away from you, for GLD_FREE seconds (GLD.f: d where, h heading, k how far through a hop). Not caught: it goes home into your bag as an ordinary one.
    Each good has its own in the Collection (group 'Golden pieces'), so there are as many to find as there are goods to make.

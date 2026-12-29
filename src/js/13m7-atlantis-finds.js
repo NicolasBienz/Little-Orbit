@@ -49,7 +49,4 @@ function atlSeaTick(t){const A=actx,un=ATL.on&&ATL.under&&!!fp;if(!A||!SET.vol)r
 /* ---- every frame ---- */
 function atlFindTick(dt,t){if(!ATLA.ch)atlChests();const c0=camera.position;for(const c of ATL.chest){if(!c.o)continue;const d=c.p.distanceTo(c0),v=d<46;c.o.visible=v;if(!v)continue;const w=atlChestOpen(c.id)?1:0;c.a+=(w-c.a)*Math.min(1,dt*3.2);c.lid.rotation.x=-1.95*c.a+(c.a>.02&&c.a<.98?.05*Math.sin(t*20)*(1-c.a):0);if(!w&&d<16&&Math.random()<dt*.5)atlBubble(c.p,2,.5);}
   atlRideTick(dt,t);atlSeaTick(t);if(ATL.under&&fp&&fp.y<-28)achieve('atlfound');}
-/* ---- the map ---- under water it's drawn from just over your head, with the plain copy of the city, no fish and no sea in the way */
-{const m0=renderMap;renderMap=function(){if(!(ATL.on&&ATL.under&&fp))return m0();/* its own picture, every tenth frame */ATL.mapN=(ATL.mapN||0)+1;const due=(MAPRT.n%4)===0;if(due&&ATL.mapN%3!==0&&MAPRT.rt){MAPRT.n--;}
-  const hid=[];const hide=o=>{if(o&&o.visible){o.visible=false;hid.push(o);}};if((MAPRT.n%4)===0){hide(ATL_TOP);hide(ATL_SNOW);hide(ATLA.puff);hide(ATLA.bub);hide(ATLA.beam);hide(FSH.g);hide(GNT.g);hide(water);hide(ATLF.g);for(const c of ATL.chunks)if(c.hi.visible&&c.lo){hide(c.hi);c.lo.visible=true;c._m=1;}ATL.map=1;}
-  try{m0();}finally{for(const o of hid)o.visible=true;for(const c of ATL.chunks)if(c._m){c._m=0;c.lo.visible=false;}ATL.map=0;}};}
+/* the map under water: MMAP (13zy-map-0-draw) leaves the sea, the fish and the bubbles out */
