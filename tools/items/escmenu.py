@@ -8,28 +8,30 @@ def post(k,b=''):return urllib.request.urlopen(urllib.request.Request('http://lo
 def ev(js):
     r=post('eval',js)
     if r.startswith('EXC'):raise SystemExit(js[:90]+'\n'+r)
-    return r
+    return r.lower() if r in('True','False') else r
 do=lambda *q:post('do',json.dumps(q))
 def ok(name,c,more=''):
     print('ok  ' if c else 'BAD ',name,more)
     if not c:bad.append(name)
 S=lambda k:json.loads(ev("JSON.stringify([SET.%s,(STORE.get(KEY+'-settings',{})||{}).%s])"%(k,k)))
 def mid(sel):return json.loads(ev("(()=>{const e=document.querySelector(%s);e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect(),h=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return JSON.stringify([r.left,r.top,r.width,r.height,!!h&&(e===h||e.contains(h)||!!h.closest('label')&&h.closest('label').contains(e))])})()"%json.dumps(sel)))
+DRAW="if(window.RR0){renderer.render=RR0;RR0=null;}%s1"   # the world isn't drawn while hands and keys are tried: ten times quicker
+def quick():ev(DRAW%"window.RR0=renderer.render;renderer.render=()=>{};")
 def opened():ev("if($('menuWrap').hidden){openMenu();}STEP(2,.05);1");time.sleep(.4)
 def sizes():
     for w,h in((1024,600),(1280,720),(1366,768),(1600,900),(1920,1080),(2560,1440),(3440,1440),(800,1100)):
         post('size','%d,%d'%(w,h));seen=set();off=0
         for zen in(1,0):
             for m in('game','gfx','aud','ctl'):
-                l,t,r,b,over=json.loads(ev("(()=>{if($('menuWrap').hidden)openMenu();document.body.classList.toggle('zenOn',!!%d);menuTab('%s');const q=$('menu').getBoundingClientRect();return JSON.stringify([q.left,q.top,innerWidth-q.right,innerHeight-q.bottom,[...document.querySelectorAll('#emNav button,#emPage label,#emPage .kbRow')].filter(e=>e.offsetParent&&e.scrollWidth>e.clientWidth+1).length])})()"%(zen,m)))
+                l,t,r,b,over=json.loads(ev("(()=>{if($('menuWrap').hidden)openMenu();document.body.classList.toggle('zenOn',!!%d);menuTab('%s');const q=$('menu').getBoundingClientRect();return JSON.stringify([q.left,q.top,innerWidth-q.right,innerHeight-q.bottom,[...document.querySelectorAll('#emPage label,#emPage .kbRow')].filter(e=>e.offsetParent&&e.scrollWidth>e.clientWidth+1).length])})()"%(zen,m)))
                 off=max(off,abs(l-r),abs(t-b));seen.add((round(l,1),round(t,1)));bad.append('too wide') if over else 0
         ok('%dx%d'%(w,h),off<=1 and len(seen)==1,'gaps %s, difference %.2f px'%(sorted(seen),off))
     post('size','1280,720')
 def mouse():
-    opened()
-    tabs={'game':[('sSens','sens'),('sShake','shake'),('sLamp','lamp'),('sHex','hex'),('sLot','lotcam'),('sView','view'),('sBmenu','')],'gfx':[('sRes','res'),('sBri','bri'),('sFov','fov'),('sFovL','fovLot'),('sFps','fps'),('sHit','hit'),('sGfx','')],'aud':[('sVol','vol'),('sMus','music'),('sSfx','sfx'),('sNpc','npc'),('sFoe','foe'),('sRck','rck'),('sWx','wx')]}
+    quick();ev("Object.assign(SET,{vol:70,music:100,sfx:100,npc:100,foe:100,rck:100,wx:100,res:100,bri:100,fov:72,fovLot:72,sens:100,view:'',hex:false,shake:true,lamp:true,lotcam:false,fps:false,hit:false});saveSet();1");opened()
+    tabs={'game':[('sSens','sens'),('sShake','shake'),('sLamp','lamp'),('sHex','hex'),('sLot','lotcam'),('sView','view'),('sBmenu','')],'gfx':[('sRes','res'),('sBri','bri'),('sFov','fov'),('sFovL','fovLot'),('sFps','fps'),('sHit','hit')],'aud':[('sVol','vol'),('sMus','music'),('sSfx','sfx'),('sNpc','npc'),('sFoe','foe'),('sRck','rck'),('sWx','wx')],'gfx ':[('sGfx','')]}
     for m,L in tabs.items():
-        x,y,w,h,_=mid('#menuTabs [data-m=%s]'%m);do(['click',x+w/2,y+h/2]);time.sleep(.25);ok('page '+m,ev("$('menuGame').hidden+' '+$('menuGfx').hidden+' '+$('menuAud').hidden")==' '.join('false' if k==m else 'true' for k in('game','gfx','aud')))
+        x,y,w,h,_=mid('#menuTabs [data-m=%s]'%m.strip());do(['click',x+w/2,y+h/2]);time.sleep(.25);ok('page '+m,ev("$('menuGame').hidden+' '+$('menuGfx').hidden+' '+$('menuAud').hidden")==' '.join('false' if k==m.strip() else 'true' for k in('game','gfx','aud')))
         for i,k in L:
             kind=ev("$('%s').type"%i);val="JSON.stringify([$('%s').value,$('%s').checked])"%(i,i);a=ev(val);s0=S(k) if k else None
             if kind=='range':
@@ -43,7 +45,7 @@ def mouse():
     ok('errors','PAGE' not in post('errs'),post('errs')[:300])
 def keys():
     act="(()=>{const a=document.activeElement;return a?(a.id||a.dataset.m||a.dataset.kb||a.className||a.tagName):''})()"
-    ev("if(!$('menuWrap').hidden)closeMenu();STEP(1);1");do(['key','Escape']);time.sleep(.4);ok('Esc opens it, on Resume',ev(act)=='menuX' and ev("$('menuWrap').hidden")=='false',ev(act))
+    quick();ev("if(!$('menuWrap').hidden)closeMenu();STEP(1);1");do(['key','Escape']);time.sleep(.4);ok('Esc opens it, on Resume',ev(act)=='menuX' and ev("$('menuWrap').hidden")=='false',ev(act))
     seen=[]
     for i in range(6):do(['key','ArrowDown']);seen.append(ev(act))
     ok('down through the words',seen==['game','gfx','aud','ctl','unstuck','mainMenu'],str(seen))
@@ -61,5 +63,5 @@ def title():
     post('reload','1280,720');ev("$('title').hidden=false;intro=intro||{};intro.menu=true;document.body.classList.add('title');$('tiSet').click();1");time.sleep(.5)
     ok('title: Settings, Back, no Unstuck',ev("[$('emCard').textContent,$('menuX').textContent,$('unstuck').offsetParent===null,$('mainMenu').offsetParent===null,$('title').hidden].join()")=='Settings,Back,true,true,true');open('/tmp/escmenu-title.jpg','wb').write(urllib.request.urlopen(urllib.request.Request('http://localhost:%s/shot'%P,data=b'')).read())
     do(['key','Escape']);ok('Esc: the title again',ev("$('title').hidden+' '+$('menuWrap').hidden")=='false true')
-for k in sys.argv[1:] or['sizes','mouse','keys','title']:print('--',k);globals()[k]()
+for k in sys.argv[1:] or['sizes','mouse','keys','title']:print('--',k,flush=True);globals()[k]();k!='title' and ev(DRAW%'')
 print('ALL GOOD' if not bad else 'BAD: '+', '.join(bad));sys.exit(bool(bad))

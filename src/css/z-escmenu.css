@@ -5,13 +5,13 @@
 #menuWrap[hidden],#menu [hidden]{display:none!important}
 #menu{position:relative;width:90vw;height:90vh;color:var(--cr);font:500 calc(21*var(--u))/1.25 var(--hand);letter-spacing:.012em}
 /* what lies over the game while you walk or build steps aside */
-body.escOn :is(#hotbar,#hotbarName,#cross,#minimap,#pinHud,#needs,#stam,#quests,#hpB,#xpBar,#skHud,#aBub,#fpbar,#credits,#oxB,#jetB,#rhint){opacity:0!important}
+body.escOn :is(#top,#dock,#styPan,#walPan,#pathPan,#beltPan,#hotbar,#hotbarName,#cross,#minimap,#pinHud,#needs,#stam,#quests,#hpB,#xpBar,#skHud,#aBub,#fpbar,#credits,#oxB,#jetB,#rhint){opacity:0!important}
 #emWash{position:absolute;left:-4.4445%;top:-4.4445%;width:108.889%;height:108.889%;pointer-events:none}
 #emIn{position:absolute;inset:0;margin:0 auto;max-width:calc(1800*var(--u));padding:calc(44*var(--u)) calc(76*var(--u)) calc(40*var(--u)) calc(46*var(--u));display:grid;grid-template-columns:minmax(0,38fr) minmax(0,62fr);grid-template-rows:minmax(0,1fr);gap:calc(30*var(--u))}
 /* ---- the big words ---- */
 #emNav{position:relative;display:flex;flex-direction:column;align-items:flex-start;padding-left:calc(92*var(--u))}
 #emCard{flex:none;width:calc(364*var(--u));height:calc(130*var(--u));margin:0 0 calc(26*var(--u)) calc(-66*var(--u));display:grid;place-items:center;background:var(--em-card) center/100% 100% no-repeat;color:var(--ink);font-size:calc(70*var(--u));line-height:1;transform:rotate(-3.2deg)}
-#emCard span{padding-bottom:.06em}
+#emCard.ti span{font-size:.76em}#emCard span{padding-bottom:.06em}
 #menuTabs{display:contents}
 #emNav button{position:relative;flex:none;padding:0;margin:0;border:0;background:none;outline:none;color:var(--cr);font:500 calc(57*var(--u))/1 var(--hand);letter-spacing:0;text-align:left;min-height:calc(86*var(--u));transition:transform .13s cubic-bezier(.3,1.7,.5,1),color .1s;transform-origin:0 60%}
 #emNav button::after{content:"";position:absolute;left:-2%;right:-5%;bottom:calc(-1*var(--u));height:calc(17*var(--u));background:var(--em-under) center/100% 100% no-repeat;transform:scaleX(0);transform-origin:0 50%;transition:transform .16s cubic-bezier(.2,.8,.3,1)}
