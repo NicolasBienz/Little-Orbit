@@ -1,5 +1,9 @@
 Sound effects from SFX Kit by Wyzowl (https://github.com/wyzowl/sfx-kit), CC0 1.0: no rights reserved.
-Converted to 64 kbps mono MP3. Embedded by build.py as <script id="snd-NAME">; played with sample(name) in src/js/12z-rocket-sound.js.
+Everything not named below is from it. Converted to 64 kbps mono MP3 (`tools/sfx/add.py`); played with sample(name) in src/js/12z-rocket-sound.js, the small ones through the table CUE in src/js/10c-cues.js (`cue(name)`).
+
+## Kenney (kn-*)
+
+Interface Sounds, Music Jingles, RPG Audio and Impact Sounds by Kenney (https://kenney.nl), CC0 1.0, taken from the copies at github.com/Calinou/kenney-interface-sounds and github.com/Boyquotes/kenney-*-for-godot (their LICENSE files read on 29 December 2026). `kn-` + Kenney's own file name.
 
 ## Bolon (bol-*, pno-*, org-*)
 

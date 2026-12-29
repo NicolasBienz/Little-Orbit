@@ -293,7 +293,7 @@ function unstuck(){if(!fp){toast('Unstuck works while you are walking around');r
   const q=new THREE.Quaternion().setFromUnitVectors(fp.p,pick[0]);fp.p.copy(pick[0]);fp.f.applyQuaternion(q);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();
   fp.y=pick[1];fp.vy=0;fp.gnd=pick[1];fp.wr=null;fp.kick=null;fp.grab=0;fp.dj=0;closeMenu();lockPointer();toast(moved>.2?'Unstuck!':'Unstuck! (you were already free here)');}
 $('menuX').onclick=()=>{closeMenu();riLock();};$('unstuck').onclick=unstuck;$('menuWrap').addEventListener('pointerdown',e=>{if(e.target===$('menuWrap'))closeMenu();});
-/* sound effects, made on the fly (no files) */
+/* sound effects: the small ones are recordings, all in the table of 10c-cues; tone, noise and ctone (made on the fly) only for what can't be recorded: engines, wind, rumbling */
 /* everything goes through masterGain (SET.vol): sound effects by sfxGain (SET.sfx), music (menu waltz, jukebox, boss fight) by musGain (SET.music), people and
    creatures by npcGain (SET.npc), enemies by foeGain (SET.foe), the rocket's engine by rckGain (SET.rck), rain, thunder and wind by wxGain (SET.wx). tone, noise, ctone and sample play on whichever is
    AUB (busIn('npc',fn) sets it while fn runs), else as sound effects */
@@ -318,12 +318,8 @@ function ctone(F,{type='sine',g=.2,at=0,vib=null,am=null,flt=null,atk=.01}={}){c
 /* the sounds of a cartoon squeezing out through a too-small porthole */
 const OUTSND={creak:at=>PSND.creak(at),stretch:at=>PSND.stretch(at),squeak:(at,f=900)=>PSND.squelch(at,f/900),grunt:(at,f=150)=>PSND.grunt(at,f*.8),
   strain:at=>PSND.strain(at),pop:at=>PSND.plop(at),whistle:at=>PSND.whoosh(at,false),boing:at=>PSND.boing(at)};   /* low and rubbery, no beeps: the sounds are PSND in 12z */
-function sfx(k){try{const xp={chop:3,mine:3,built:8,craft:6}[k];if(xp&&typeof xpGain==='function')xpGain(xp);}catch(e){}try{({pick:()=>{tone(660,880,.08,'triangle',.18);tone(990,1320,.1,'triangle',.15,.07);},
-  chop:()=>{noise(.18,900,1,.45);tone(140,70,.16,'sine',.35);},mine:()=>{noise(.12,3200,2,.35,'bandpass');tone(420,260,.1,'square',.08);},
-  splash:()=>{noise(.9,1100,.7,.4,'bandpass');noise(.4,400,1,.3);},jump:()=>tone(260,420,.14,'sine',.12),
-  craft:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,f,.18,'triangle',.14,i*.08));},built:()=>{[392,494,587].forEach(f=>tone(f,f,.5,'sine',.1));tone(784,784,.35,'triangle',.08,.12);},
-  alien:()=>busIn('npc',()=>{tone(1200,1900,.07,'square',.06);tone(1500,2300,.07,'square',.06,.1);}),leaf:()=>noise(.5,2500,.8,.12,'highpass'),
-  splashOut:()=>noise(.35,1400,.8,.25,'bandpass')})[k]?.();}catch(e){}}
+/* sfx('built') = its sound (cue, 10c) and the XP for having done it */
+function sfx(k){try{const xp={chop:3,mine:3,built:8,craft:6}[k];if(xp&&typeof xpGain==='function')xpGain(xp);}catch(e){}if(k==='alien')busIn('npc',()=>cue(k));else cue(k);}
 try{if(!STORE.text(KEY+'-esc')){STORE.put(KEY+'-esc','1');const escHint=()=>{if(!$('title').hidden||intro||fp&&fp.dive)return setTimeout(escHint,1500);toast('Press Esc for the menu: controls and settings');};setTimeout(escHint,4000);}}catch(e){}
 /* ---------- rocket storage: what survived the crash ---------- */
 const RITEMS={appleseed:['🌱','Apple tree seeds','From Earth. Plant one to grow an apple tree (needs 1 seed and 1 stick).'],

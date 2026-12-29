@@ -48,7 +48,7 @@ let ck=0;const u0=spearUpdate;spearUpdate=function(dt){if(CLKY.wh&&(!clasPlay()|
 /* ================= Esc, Controls: a section of its own ================= */
 const LOCK=new Set(['Escape','MetaLeft','MetaRight','AltLeft','AltRight','ContextMenu','F5','F11','F12','Mouse0','Mouse2']);
 const set=(id,c)=>{SET.ckeys=SET.ckeys||{};if(c===CLKY.A.find(a=>a[0]===id)[2])delete SET.ckeys[id];else SET.ckeys[id]=c;};
-const take=c=>{const id=CLKY.cap;CLKY.cap=null;if(!id)return;if(c&&c!=='Escape'){if(LOCK.has(c))toast((c==='Mouse0'?'Left click':c==='Mouse2'?'Right click':kbName(c))+" can't be bound");else{const o=of(c),old=clasCode(id);if(o&&o!==id)set(o,old);set(id,c);saveSet();hotSig='';try{renderHot();sfx('click');}catch(x){}}}kbRender();};
+const take=c=>{const id=CLKY.cap;CLKY.cap=null;if(!id)return;if(c&&c!=='Escape'){if(LOCK.has(c))toast((c==='Mouse0'?'Left click':c==='Mouse2'?'Right click':kbName(c))+" can't be bound");else{const o=of(c),old=clasCode(id);if(o&&o!==id)set(o,old);set(id,c);saveSet();hotSig='';try{renderHot();cue('tap');}catch(x){}}}kbRender();};
 const live=()=>{if(CLKY.cap&&($('menuWrap').hidden||$('ctl').hidden))CLKY.cap=null;return!!CLKY.cap;};
 const k0=kbRender;kbRender=function(){k0();const el=$('ctl');if(!el)return;const n=el.querySelector('.kbNote');if(!n)return;if(KB.cap)CLKY.cap=null;
  n.insertAdjacentHTML('beforebegin',`<h3>Weapon classes</h3><div class="kbList" id="kbCls">${CLKY.A.map(([id,name,d])=>{const w=CLKY.cap===id;return`<div class="kbRow"><span>${name}</span><button class="kbKey${w?' wait':''}${clasCode(id)!==d?' changed':''}" data-ck="${id}" title="Click, then press the new key, mouse button or turn the wheel (Esc cancels)">${w?'Press…':clasKey(id,1)}</button></div>`;}).join('')}</div>`);

@@ -3322,7 +3322,7 @@ function kbCapture(e){e.preventDefault();e.stopImmediatePropagation();if(e.type!
   if(KB_LOCK.has(c)){toast(kbName(c)+" can't be bound");kbRender();return;}
   const old=kbBind(id);SET.keys=SET.keys||{};
   for(const a of KB_ACTIONS){if(a[0]===id||KB_SAME[a[0]])continue;if(kbBind(a[0])===c)kbSet(a[0],old);}
-  kbSet(id,c);saveSet();kbRebuild();kbRender();try{sfx('click');}catch(er){}}
+  kbSet(id,c);saveSet();kbRebuild();kbRender();try{cue('tap');}catch(er){}}
 function kbSet(id,c){const a=KB_ACTIONS.find(x=>x[0]===id);SET.keys=SET.keys||{};if(c===a[3][0])delete SET.keys[id];else SET.keys[id]=c;}
 function kbRender(){const el=$('ctl');if(!el)return;const back=$('bHelpX');let h='';
   for(const[sec,title]of[['walk','Walking around'],['edit','Planet editor']]){h+=`<h3>${title}</h3><div class="kbList">`;
@@ -4661,7 +4661,9 @@ function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);if(T.little){littleA
     g.rotation.set(air&&st.vy>0?Math.PI:sp>.05?ls*.6:0,0,air?sx*-.5:sx*-.15+(sp>.05?0:.06*Math.sin(T.t*2+i)));if(z>0){g.rotation.x*=1-z;g.rotation.z=g.rotation.z*(1-z)-sx*1.2*z;}}}
 
 /* ---------- settings (kept in this browser) and the Esc menu ---------- */
-const SET=Object.assign({vol:70,music:100,sfx:100,npc:100,foe:100,rck:100,wx:100,res:100,bri:100,shake:true,lamp:true,lotcam:true,fps:false,hit:false,fov:72,sens:100,hex:false},(()=>{try{return STORE.get(KEY+'-settings',{});}catch(e){return{};}})());
+const SET=Object.assign({vol:70,music:100,sfx:100,npc:100,foe:100,rck:100,wx:100,res:100,bri:100,shake:true,lamp:true,lotcam:false,fps:false,hit:false,fov:72,sens:100,hex:false},(()=>{try{return STORE.get(KEY+'-settings',{});}catch(e){return{};}})());
+/* the raised view on lots is off unless he switches it on himself (the user's rule). It used to be on, and every saved setting holds that without anybody having chosen it: switched off once */
+if(!SET.lotOff){SET.lotOff=1;SET.lotcam=false;}
 if(SET.fovLot==null)SET.fovLot=SET.fov;
 /* walking field of view: one for the open, curved ground and one for standing on a lot; the view blends between them */
 let fpFovNow=()=>fp&&fp.onLot?SET.fovLot:SET.fov;
@@ -4979,7 +4981,7 @@ function unstuck(){if(!fp){toast('Unstuck works while you are walking around');r
   const q=new THREE.Quaternion().setFromUnitVectors(fp.p,pick[0]);fp.p.copy(pick[0]);fp.f.applyQuaternion(q);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();
   fp.y=pick[1];fp.vy=0;fp.gnd=pick[1];fp.wr=null;fp.kick=null;fp.grab=0;fp.dj=0;closeMenu();lockPointer();toast(moved>.2?'Unstuck!':'Unstuck! (you were already free here)');}
 $('menuX').onclick=()=>{closeMenu();riLock();};$('unstuck').onclick=unstuck;$('menuWrap').addEventListener('pointerdown',e=>{if(e.target===$('menuWrap'))closeMenu();});
-/* sound effects, made on the fly (no files) */
+/* sound effects: the small ones are recordings, all in the table of 10c-cues; tone, noise and ctone (made on the fly) only for what can't be recorded: engines, wind, rumbling */
 /* everything goes through masterGain (SET.vol): sound effects by sfxGain (SET.sfx), music (menu waltz, jukebox, boss fight) by musGain (SET.music), people and
    creatures by npcGain (SET.npc), enemies by foeGain (SET.foe), the rocket's engine by rckGain (SET.rck), rain, thunder and wind by wxGain (SET.wx). tone, noise, ctone and sample play on whichever is
    AUB (busIn('npc',fn) sets it while fn runs), else as sound effects */
@@ -5004,12 +5006,8 @@ function ctone(F,{type='sine',g=.2,at=0,vib=null,am=null,flt=null,atk=.01}={}){c
 /* the sounds of a cartoon squeezing out through a too-small porthole */
 const OUTSND={creak:at=>PSND.creak(at),stretch:at=>PSND.stretch(at),squeak:(at,f=900)=>PSND.squelch(at,f/900),grunt:(at,f=150)=>PSND.grunt(at,f*.8),
   strain:at=>PSND.strain(at),pop:at=>PSND.plop(at),whistle:at=>PSND.whoosh(at,false),boing:at=>PSND.boing(at)};   /* low and rubbery, no beeps: the sounds are PSND in 12z */
-function sfx(k){try{const xp={chop:3,mine:3,built:8,craft:6}[k];if(xp&&typeof xpGain==='function')xpGain(xp);}catch(e){}try{({pick:()=>{tone(660,880,.08,'triangle',.18);tone(990,1320,.1,'triangle',.15,.07);},
-  chop:()=>{noise(.18,900,1,.45);tone(140,70,.16,'sine',.35);},mine:()=>{noise(.12,3200,2,.35,'bandpass');tone(420,260,.1,'square',.08);},
-  splash:()=>{noise(.9,1100,.7,.4,'bandpass');noise(.4,400,1,.3);},jump:()=>tone(260,420,.14,'sine',.12),
-  craft:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,f,.18,'triangle',.14,i*.08));},built:()=>{[392,494,587].forEach(f=>tone(f,f,.5,'sine',.1));tone(784,784,.35,'triangle',.08,.12);},
-  alien:()=>busIn('npc',()=>{tone(1200,1900,.07,'square',.06);tone(1500,2300,.07,'square',.06,.1);}),leaf:()=>noise(.5,2500,.8,.12,'highpass'),
-  splashOut:()=>noise(.35,1400,.8,.25,'bandpass')})[k]?.();}catch(e){}}
+/* sfx('built') = its sound (cue, 10c) and the XP for having done it */
+function sfx(k){try{const xp={chop:3,mine:3,built:8,craft:6}[k];if(xp&&typeof xpGain==='function')xpGain(xp);}catch(e){}if(k==='alien')busIn('npc',()=>cue(k));else cue(k);}
 try{if(!STORE.text(KEY+'-esc')){STORE.put(KEY+'-esc','1');const escHint=()=>{if(!$('title').hidden||intro||fp&&fp.dive)return setTimeout(escHint,1500);toast('Press Esc for the menu: controls and settings');};setTimeout(escHint,4000);}}catch(e){}
 /* ---------- rocket storage: what survived the crash ---------- */
 const RITEMS={appleseed:['🌱','Apple tree seeds','From Earth. Plant one to grow an apple tree (needs 1 seed and 1 stick).'],
@@ -5182,6 +5180,70 @@ function bprRender(){const el=$('bprints');if(!el||el.hidden)return;const L=bprL
 function bprOpen(){closePop();const el=bprEl();el.hidden=false;bprRender();const f=el.querySelector('.pri,button');if(f)f.focus();}
 function bprClose(){const el=$('bprints');if(el)el.hidden=true;canvas.focus();}
 addEventListener('keydown',e=>{const el=$('bprints');if(el&&!el.hidden&&e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();bprClose();}},true);
+/* ---------- the game's small sounds, all in one table ----------
+   cue('coin') plays one; cue(name,{at,g,rate}): later by `at` seconds, louder, higher. sfx(name) (10) is the same and gives the XP of what was done as well (chop, mine, built, craft).
+   All are finished, professionally made recordings (SFX Kit by Wyzowl, Kenney; sounds/README.md), never a beep made here. A new one: python3 tools/sfx/add.py (its header), then a line below; python3 tools/sfx/add.py --check.
+   A line = the layers of one sound, joined by ` + `. A layer = file[|file|file] (another one each time) and, in any order:  .5 loudness (else .6) · r1.2 speed and pitch · ~.06 differs that much each time (else .03) · @.08 starts later · o.1 from there in the file (o0|.26|.52: another place each time) · d.2 only that long
+   How loud: python3 tools/sfx/cue.py (a table: when it starts, how long, peak, loudness): a click about -35, a thing in the hand -30, a tune -28, a blow -25; nothing over a peak of .8.
+   Rules: 1. what happens often is short and dry (a click, wood, paper, a pop), without a tune. 2. A tune only for something won, and each kind has its own. 3. Different things sound different; the same thing always the same.
+   Between the marks stands only  name:'line'  (add.py and build.py read it: the files named there come in a small pack of their own, before anything big). Each part of the game has its own block: here for everything in general, others in the file they belong to */
+var CUE={},CUEL={},CUET={};
+function cues(o){Object.assign(CUE,o);}
+function cueParse(s){return s.split(' + ').map(l=>{const w=l.trim().split(/\s+/),L={f:w[0].split('|'),g:.6,r:1,v:.03,at:0,o:[0],d:0,n:-1,m:-1};for(const x of w.slice(1)){const c=x[0],n=parseFloat(x.slice(1));if(c==='r')L.r=n;else if(c==='~')L.v=n;else if(c==='@')L.at=n;else if(c==='o')L.o=x.slice(1).split('|').map(Number);else if(c==='d')L.d=n;else L.g=parseFloat(x);}return L;});}
+/* another one than last time */
+const cueNext=(n,last)=>{if(n<2)return 0;const i=Math.random()*n|0;return i===last?(i+1)%n:i;};
+/* mp3 puts a little silence in front (up to .05 s): a click has to come at once */
+function cueHead(name){const b=SMP.buf[name];if(!b)return 0;if(b.head==null){const d=b.getChannelData(0),n=Math.min(d.length,b.sampleRate*.12|0);let pk=0,i=0;for(let k=0;k<d.length;k+=2)pk=Math.max(pk,Math.abs(d[k]));while(i<n&&Math.abs(d[i])<pk*.02)i++;b.head=i>=n?0:Math.max(0,i/b.sampleRate-.002);}return b.head;}
+function cue(name,{at=0,g=1,rate=1}={}){try{const s=CUE[name];if(!s){console.warn('no such sound:',name);return;}const A=audio();if(!A||!SET.vol)return;
+  /* the same one twice in the same moment (two things sold, ten picked up): once is enough */const T=A.currentTime+at;if(Math.abs(T-(CUET[name]??-9))<.045)return;CUET[name]=T;
+  for(const L of CUEL[name]||(CUEL[name]=cueParse(s))){const f=L.f[L.n=cueNext(L.f.length,L.n)],o=L.o[L.m=cueNext(L.o.length,L.m)];
+    sample(f,{at:at+L.at,rate:L.r*rate*(1+L.v*(Math.random()*2-1)),g:L.g*g,off:cueHead(f)+o,dur:L.d});}}catch(e){console.warn('sound',name,e);}}
+/* ready before the first click: fetched soon after the title is up and unpacked without the sound card (that one waits for a click) */
+function cuesReady(){const F=new Set();for(const s of Object.values(CUE))for(const L of cueParse(s))for(const f of L.f)F.add(f);let A=null;try{A=new OfflineAudioContext(1,1,44100);}catch(e){return;}
+  for(const f of F)if(!SMP.buf[f]&&!SMP.wait[f]&&ASSET.has('snd/'+f)){SMP.wait[f]=ASSET.load('snd/'+f,1).then(b=>A.decodeAudioData(b.slice(0))).then(b=>{SMP.buf[f]=b;}).catch(e=>{console.warn('sound',f,e);setTimeout(()=>{delete SMP.wait[f];},15000);});}}
+cues({/*cues*/
+/* ---- menus ---- */
+tap:'click-button-firm .7',                                   /* a button */
+tab:'foley-card-touch .4',                                    /* another page, another part of a menu */
+on:'click-toggle-on-medium .8',
+off:'click-toggle-off-medium .8',
+open:'foley-card-slide .85 r1.15',                            /* a panel comes */
+close:'swipe-fast-firm .55 r.9',                              /* and goes */
+page:'props-page-turn .5',                                    /* a book: diary, album */
+book:'props-book-close .8',
+take:'pop-small-in .6 + foley-fabric-touch .35',              /* a thing taken in the hand or out of a chest */
+put:'foley-fabric-touch .6 r.9 + impact-light-firm .4 @.05',  /* and put away */
+swap:'swipe-fast-firm .6 r1.1',
+step:'data-tick 1 ~.08',                                      /* a slider, a number one up or down */
+pin:'click-clip-medium .9',                                   /* a mark on the map, a note pinned up */
+sign:'writing-pen-tick .9 r.8',                               /* signed, chosen for good, a name written */
+copy:'mechanical-shutter-light .7',                           /* a blueprint copied */
+nope:'notification-failure-knock .6',                         /* that can't be done */
+key:'keyboard-letter-medium .7 ~.1',                          /* typing at a computer */
+/* ---- money ---- */
+coin:'money-coin-stack .6 o0|.26|.52|.78 d.2 ~.06',       
+coins:'money-coins-pour .5',                                  /* a handful: sold, paid out */
+buy:'money-register .5',                                      /* something bought */
+notes:'money-notes .5',                                       /* a lot of money changes hands */
+/* ---- gathering, building, making ---- */
+pick:'pop-small-bubble .8 ~.08 + foley-fabric-touch .3 r1.2', /* picked up from the ground */
+place:'impact-light-firm .8 + impact-light-soft .3',          /* a thing set down */
+built:'impact-medium-firm .6 + impact-heavy-firm .35 r.9 @.09 + foley-wood-touch .5 r1.15 @.2',
+craft:'foley-wood-touch .5 r1.2 + notification-success-fanfare .45 @.12',
+chop:'kn-impact-wood-heavy-000|kn-impact-wood-heavy-001|kn-impact-wood-heavy-003|kn-impact-wood-heavy-004 .45 ~.05 + impact-medium-hard .3 r1.15',   /* the axe in the trunk */
+mine:'kn-impact-mining-000|kn-impact-mining-001|kn-impact-mining-002|kn-impact-mining-003 .5 ~.05',                                                 /* the pickaxe on the stone */
+leaf:'kn-footstep-grass-000|kn-footstep-grass-001|kn-footstep-grass-002|kn-footstep-grass-003 .42 r1.2 ~.1 + kn-footstep-grass-004 .3 r1.4 @.13',   /* leaves */
+/* ---- the body ---- */
+jump:'whoosh-fast-soft .55 r1.15 ~.06',
+splash:'props-splash .85 r.85 ~.05',
+splashOut:'props-splash .4 r1.4 d.4',
+/* ---- the alien helper: a soft liquid mouth sound, quick and high ---- */
+alien:'transform-morph .45 r1.9 ~.12 o.1 d.32 + transform-morph .45 r2.4 ~.1 o.25 d.36 @.19',
+/* ---- won ---- */
+goal:'notification-success-soft .7',                          /* a goal of the diary, a step of a quest */
+won:'sting-playful-long .75',                                  /* an achievement */
+yes:'notification-success-pluck .55',
+/*end*/});
 /* ---------- walking: first person on the planet ---------- */
 let fp=null,fpPrev=null,fpDrag=null;const openDoors=new Set(),doorSide=new Map(),doorAuto=new Set();
 const BR={shorebridge:[5,0],bridge:[4,.42],longbridge:[6.5,.42],logbridge:[4,.42],longlogbridge:[6.5,.42],stonebridge:[4.5,.55],neonbridge:[6,.42],/* wide enough for the car: length, rise, how far to the side you can go, how long the way down at the ends is, width */roadbridge:[9,.72,1.8,1.1,3.7],longroadbridge:[14,1.05,1.8,1.1,3.7]};/* and a short way down to the ground at both ends (a shore bridge: only at the shore) */const BR_END=.35;
@@ -19543,6 +19605,7 @@ function smpAll(){const L=ASSET.names('snd').filter(n=>!/^(music-|ins-|yodel-|fp
 SMP.at=()=>{if(!actx||!fp&&!flight)return;const h=here()||'home',to=flight&&flight.dest||h;if(SMP.now===h+to)return;SMP.now=h+to;
   for(const[r,W]of SMP.W){const on=W.includes(h)||W.includes(to);for(const n of ASSET.names('snd'))if(r.test(n)){if(on)smpLoad(n,1);else if(SMP.buf[n]){delete SMP.buf[n];delete SMP.wait[n];}}}};
 setInterval(()=>{try{SMP.at();}catch(e){}},700);
+setTimeout(()=>{try{cuesReady();}catch(e){}},2500);/* the small sounds (10c) first, before the first click */
 addEventListener('pointerdown',()=>setTimeout(smpAll,50),{once:true,capture:true});addEventListener('keydown',()=>setTimeout(smpAll,50),{once:true,capture:true});
 function sample(name,{at=0,rate=1,g=1,off=0,dur=0}={}){const A=audio();if(!A||!SET.vol)return;const b=smpLoad(name);if(!b){/* not here yet: a moment late is better than not at all */const w=SMP.wait[name],T=performance.now(),to=AUB;if(w&&!dur)w.then(()=>{if(!SMP.buf[name]||performance.now()-T>400)return;const o=AUB;AUB=to;try{sample(name,{at,rate,g,off});}finally{AUB=o;}});return;}
   const t=A.currentTime+at,s=A.createBufferSource(),v=A.createGain();s.buffer=b;s.playbackRate.value=rate;g*=1.5;v.gain.value=g;s.connect(v).connect(AUB||sfxGain);
@@ -78510,7 +78573,7 @@ const drive=dt=>{const Q=CAR.on;if(!Q)return;if(!state.items[Q.key]||!objs.items
  const l0=fpLook;fpLook=function(mx,my){if(!CAR.on)return l0(mx,my);const k=.0025*SET.sens/100;CAR.ly-=mx*k;if(fp.tp)CAR.ly=Math.atan2(Math.sin(CAR.ly),Math.cos(CAR.ly));else CAR.ly=cl(CAR.ly,-2.75,2.75);CAR.lp=cl(CAR.lp-my*k,-.95,.8);if(Math.abs(mx)+Math.abs(my)>.5)CAR.lt=0;};}
 /* the wheel, the lights, the horn: H L are keys of the car while he's in it; Space the handbrake */
 const mine={Space:1,KeyH:1,KeyL:1,KeyR:1,KeyC:1,KeyX:1,KeyY:1,ControlLeft:1,ControlRight:1,ShiftLeft:1,ShiftRight:1,AltLeft:1/* the drift's boost, 13zy-car-upgrades */};
-addEventListener('keydown',e=>{if(!CAR.on||!fp||!mine[e.code]||mousePanel()||/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||''))return;e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;if(e.code==='KeyX'&&CAR.go)CAR.go();CAR.keys.add(e.code);if(CAR.on.ph!=='drive')return;if(e.code==='KeyL'){CAR.light=(CAR.light+1)%3;try{sfx('click');}catch(x){}}else if(e.code==='KeyH'&&typeof carHorn==='function')carHorn(true);else if(e.code==='KeyR'&&typeof carRadio==='function')carRadio();},true);
+addEventListener('keydown',e=>{if(!CAR.on||!fp||!mine[e.code]||mousePanel()||/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||''))return;e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;if(e.code==='KeyX'&&CAR.go)CAR.go();CAR.keys.add(e.code);if(CAR.on.ph!=='drive')return;if(e.code==='KeyL'){CAR.light=(CAR.light+1)%3;try{cue('tap');}catch(x){}}else if(e.code==='KeyH'&&typeof carHorn==='function')carHorn(true);else if(e.code==='KeyR'&&typeof carRadio==='function')carRadio();},true);
 addEventListener('keyup',e=>{if(!CAR.keys.has(e.code))return;CAR.keys.delete(e.code);if(e.code==='KeyH'&&typeof carHorn==='function')carHorn(false);},true);addEventListener('blur',()=>CAR.keys.clear());
 {const f0=fpInteract;fpInteract=function(how){if(fp&&!dlg&&CAR.on){if(how!=='click'&&CAR.on.ph==='drive')carExit();return;}if(fp&&how!=='click'&&!dlg&&!fp.hs&&!NEED.trip&&!VIT.down){const k=carNear();if(k){carEnter(k);return;}}return f0(how);};
  const u0=updateBpTip0;updateBpTip0=function(el){if(CAR.on){el.classList.remove('on');return;}const k=carNear();if(k){el.innerHTML=`<b>${state.items[k].taxi?'Taxi':ITEM_BY.beetle.name}</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Drive</span></div>`;el.classList.add('on');return;}return u0(el);};}
@@ -79996,7 +80059,7 @@ let ck=0;const u0=spearUpdate;spearUpdate=function(dt){if(CLKY.wh&&(!clasPlay()|
 /* ================= Esc, Controls: a section of its own ================= */
 const LOCK=new Set(['Escape','MetaLeft','MetaRight','AltLeft','AltRight','ContextMenu','F5','F11','F12','Mouse0','Mouse2']);
 const set=(id,c)=>{SET.ckeys=SET.ckeys||{};if(c===CLKY.A.find(a=>a[0]===id)[2])delete SET.ckeys[id];else SET.ckeys[id]=c;};
-const take=c=>{const id=CLKY.cap;CLKY.cap=null;if(!id)return;if(c&&c!=='Escape'){if(LOCK.has(c))toast((c==='Mouse0'?'Left click':c==='Mouse2'?'Right click':kbName(c))+" can't be bound");else{const o=of(c),old=clasCode(id);if(o&&o!==id)set(o,old);set(id,c);saveSet();hotSig='';try{renderHot();sfx('click');}catch(x){}}}kbRender();};
+const take=c=>{const id=CLKY.cap;CLKY.cap=null;if(!id)return;if(c&&c!=='Escape'){if(LOCK.has(c))toast((c==='Mouse0'?'Left click':c==='Mouse2'?'Right click':kbName(c))+" can't be bound");else{const o=of(c),old=clasCode(id);if(o&&o!==id)set(o,old);set(id,c);saveSet();hotSig='';try{renderHot();cue('tap');}catch(x){}}}kbRender();};
 const live=()=>{if(CLKY.cap&&($('menuWrap').hidden||$('ctl').hidden))CLKY.cap=null;return!!CLKY.cap;};
 const k0=kbRender;kbRender=function(){k0();const el=$('ctl');if(!el)return;const n=el.querySelector('.kbNote');if(!n)return;if(KB.cap)CLKY.cap=null;
  n.insertAdjacentHTML('beforebegin',`<h3>Weapon classes</h3><div class="kbList" id="kbCls">${CLKY.A.map(([id,name,d])=>{const w=CLKY.cap===id;return`<div class="kbRow"><span>${name}</span><button class="kbKey${w?' wait':''}${clasCode(id)!==d?' changed':''}" data-ck="${id}" title="Click, then press the new key, mouse button or turn the wheel (Esc cancels)">${w?'Press…':clasKey(id,1)}</button></div>`;}).join('')}</div>`);

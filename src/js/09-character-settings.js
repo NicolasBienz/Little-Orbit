@@ -263,7 +263,9 @@ function toonAnim(T,dt,st){if(!T)return;dt=Math.min(dt,.05);if(T.little){littleA
     g.rotation.set(air&&st.vy>0?Math.PI:sp>.05?ls*.6:0,0,air?sx*-.5:sx*-.15+(sp>.05?0:.06*Math.sin(T.t*2+i)));if(z>0){g.rotation.x*=1-z;g.rotation.z=g.rotation.z*(1-z)-sx*1.2*z;}}}
 
 /* ---------- settings (kept in this browser) and the Esc menu ---------- */
-const SET=Object.assign({vol:70,music:100,sfx:100,npc:100,foe:100,rck:100,wx:100,res:100,bri:100,shake:true,lamp:true,lotcam:true,fps:false,hit:false,fov:72,sens:100,hex:false},(()=>{try{return STORE.get(KEY+'-settings',{});}catch(e){return{};}})());
+const SET=Object.assign({vol:70,music:100,sfx:100,npc:100,foe:100,rck:100,wx:100,res:100,bri:100,shake:true,lamp:true,lotcam:false,fps:false,hit:false,fov:72,sens:100,hex:false},(()=>{try{return STORE.get(KEY+'-settings',{});}catch(e){return{};}})());
+/* the raised view on lots is off unless he switches it on himself (the user's rule). It used to be on, and every saved setting holds that without anybody having chosen it: switched off once */
+if(!SET.lotOff){SET.lotOff=1;SET.lotcam=false;}
 if(SET.fovLot==null)SET.fovLot=SET.fov;
 /* walking field of view: one for the open, curved ground and one for standing on a lot; the view blends between them */
 let fpFovNow=()=>fp&&fp.onLot?SET.fovLot:SET.fov;

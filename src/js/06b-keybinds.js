@@ -51,7 +51,7 @@ function kbCapture(e){e.preventDefault();e.stopImmediatePropagation();if(e.type!
   if(KB_LOCK.has(c)){toast(kbName(c)+" can't be bound");kbRender();return;}
   const old=kbBind(id);SET.keys=SET.keys||{};
   for(const a of KB_ACTIONS){if(a[0]===id||KB_SAME[a[0]])continue;if(kbBind(a[0])===c)kbSet(a[0],old);}
-  kbSet(id,c);saveSet();kbRebuild();kbRender();try{sfx('click');}catch(er){}}
+  kbSet(id,c);saveSet();kbRebuild();kbRender();try{cue('tap');}catch(er){}}
 function kbSet(id,c){const a=KB_ACTIONS.find(x=>x[0]===id);SET.keys=SET.keys||{};if(c===a[3][0])delete SET.keys[id];else SET.keys[id]=c;}
 function kbRender(){const el=$('ctl');if(!el)return;const back=$('bHelpX');let h='';
   for(const[sec,title]of[['walk','Walking around'],['edit','Planet editor']]){h+=`<h3>${title}</h3><div class="kbList">`;

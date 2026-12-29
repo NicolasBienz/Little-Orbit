@@ -52,6 +52,7 @@ function smpAll(){const L=ASSET.names('snd').filter(n=>!/^(music-|ins-|yodel-|fp
 SMP.at=()=>{if(!actx||!fp&&!flight)return;const h=here()||'home',to=flight&&flight.dest||h;if(SMP.now===h+to)return;SMP.now=h+to;
   for(const[r,W]of SMP.W){const on=W.includes(h)||W.includes(to);for(const n of ASSET.names('snd'))if(r.test(n)){if(on)smpLoad(n,1);else if(SMP.buf[n]){delete SMP.buf[n];delete SMP.wait[n];}}}};
 setInterval(()=>{try{SMP.at();}catch(e){}},700);
+setTimeout(()=>{try{cuesReady();}catch(e){}},2500);/* the small sounds (10c) first, before the first click */
 addEventListener('pointerdown',()=>setTimeout(smpAll,50),{once:true,capture:true});addEventListener('keydown',()=>setTimeout(smpAll,50),{once:true,capture:true});
 function sample(name,{at=0,rate=1,g=1,off=0,dur=0}={}){const A=audio();if(!A||!SET.vol)return;const b=smpLoad(name);if(!b){/* not here yet: a moment late is better than not at all */const w=SMP.wait[name],T=performance.now(),to=AUB;if(w&&!dur)w.then(()=>{if(!SMP.buf[name]||performance.now()-T>400)return;const o=AUB;AUB=to;try{sample(name,{at,rate,g,off});}finally{AUB=o;}});return;}
   const t=A.currentTime+at,s=A.createBufferSource(),v=A.createGain();s.buffer=b;s.playbackRate.value=rate;g*=1.5;v.gain.value=g;s.connect(v).connect(AUB||sfxGain);

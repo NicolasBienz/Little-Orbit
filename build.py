@@ -39,7 +39,10 @@ NEED = [('start', r'^code/|^model/(little|toon|userhands|fist|glove_|rocket_|ctr
         ('hunt', r'^snd/(pm|rm|sub)-'),   # voices of one place only: on the flight there (SMP.W, 12z)
         ('late', r'^snd/music-(boss|berg)|^model/guy'), ('floor', r'^img/fl_'),
         ('maze', r'^model/(monster|redboss)'), ('store', r'^model/(iceberg|bergdeck)'), ('things', r'^model/'), ('atlantis', r'^far/sea_|^snd/atl-'), ('bolon', r'^snd/bol-'), ('home', '')]
-ORDER = ['start', 'play', 'things', 'soon', 'home', 'store', 'maze', 'bolon', 'atlantis', 'floor', 'band', 'hunt', 'late']
+ORDER = ['start', 'play', 'cue', 'things', 'soon', 'home', 'store', 'maze', 'bolon', 'atlantis', 'floor', 'band', 'hunt', 'late']
+# the small sounds of menus and hands (CUE, src/js/10c-cues.js): a pack of their own, there before the first click
+CUES = sorted({n for f in glob.glob(os.path.join(here, 'src', 'js', '*.js')) for b in re.findall(r'/\*cues\*/(.*?)/\*end\*/', open(f, encoding='utf8').read(), re.S) for v in re.findall(r"^\s*'?[\w-]+'?:'([^']*)'", b, re.M) for l in v.split(' + ') for n in l.split()[0].split('|')})
+NEED.insert(2, ('cue', r'^snd/(%s)$' % '|'.join(CUES)))
 need = lambda k: next(g for g, r in NEED if re.search(r, k))
 
 
