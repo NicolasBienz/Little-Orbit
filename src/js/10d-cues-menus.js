@@ -12,7 +12,7 @@ invDrop:'foley-fabric-touch .5 + kn-drop-leather .35 @.36',                     
 invGrip:'kn-handle-small-leather .3',                                           /* … both take the bar … */
 invPull:'foley-fabric-slide .7 r1.15 + kn-cloth-belt .3 r1.2',                  /* … and pull the inventory up */
 invTool:'foley-fabric-slide .5 r1.3 + foley-wood-touch .4 @.14',                /* the tool is back in the hand */
-pnMap:'foley-paper-touch .55 r.9 + foley-paper-slide .55 @.08',                 /* the Tab menu: a map unfolded */
+pnMap:'foley-paper-touch .55 r.9 + foley-paper-slide .55 @.08',                 /* the Tab menu, the big map: a map unfolded */
 pnMapX:'foley-paper-slide .55 r1.25 + foley-paper-touch .4 r1.1 @.1',
 pnBook:'kn-book-open .4 + props-page-turn .45 @.12',                            /* the diary; closed: book */
 pnChest:'mechanical-latch-light .4 + foley-wood-slide .6 @.04',                 /* the rocket's storage */
@@ -27,6 +27,7 @@ pnComp:'mechanical-switch-heavy .45 + digital-power-up .28 @.04 d.6',           
 pnCompX:'mechanical-switch-heavy .45 r.85 + digital-power-down .22 @.03 d.35',
 pnLab:'foley-glass-touch .7 + foley-glass-slide .5 @.07',                       /* the lab */
 pnLabX:'foley-glass-touch .7 r.88',
+hotPick:'foley-fabric-touch .5 r1.25 ~.06',                                     /* another tool in the hand (1 to 6, the wheel) */
 /* ---- building ---- */
 bmOn:'whoosh-medium-soft .7 + foley-wood-touch .5 @.3',                         /* up into building mode … */
 bmOff:'whoosh-medium-soft .6 r1.2 + impact-light-soft .5 @.24',                 /* … and back down on your feet */
@@ -90,9 +91,11 @@ var PNL={},PNL_WAS=new Map();
 var panCue=(id,on,off)=>{PNL[id]=[on,off];const e=$(id);if(e&&!PNL_WAS.has(e))own(e,e.hidden);};
 ob.observe(document.body,{childList:true});
 /* the inventory: in first person your hands pull it up and have their own sounds (12z4) */
-let how='';panCue('inv',()=>{how=document.body.classList.contains('craftonly')?'craft':invaFirst()?'hands':'bag';return how==='craft'?'invCraft':how==='bag'?'invOpen':'';},()=>how==='hands'?'':'invClose');
+panCue('inv',()=>document.body.classList.contains('craftonly')?'invCraft':invaFirst()?'':'invOpen','invClose');
 for(const[ids,on,off]of[['menuWrap worlds friends custom buyLot tiCredits rocket pwPan paPan clsPan rkCust profView skyPan liftPan','open','close'],['pins bprints','pnMap','pnMapX'],['diary','pnBook','book'],['rinv','pnChest','pnChestX'],
- ['bigScr','pnScreen','pnScreenX'],['scanScr','rkScanOn','pnScreenX'],['skills','pnTree','pnTreeX'],['facPanel','pnGear','pnGearX'],['cmpPan','pnComp','pnCompX'],['labPan','pnLab','pnLabX']])for(const id of ids.split(' '))panCue(id,on,off);}
+ ['bigScr','pnScreen','pnScreenX'],['scanScr','rkScanOn','pnScreenX'],['skills','pnTree','pnTreeX'],['facPanel','pnGear','pnGearX'],['cmpPan','pnComp','pnCompX'],['labPan','pnLab','pnLabX']])for(const id of ids.split(' '))panCue(id,on,off);
+/* the big map (M) */
+const m=$('minimap');let big=false;new MutationObserver(()=>{const b=m.classList.contains('big');if(b===big)return;big=b;if(cueStill())cue(b?'pnMap':'pnMapX');}).observe(m,{attributes:true,attributeFilter:['class']});}
 
 /* ================= buttons ================= */
 /* pick(e) → the usual sound of what was used, '' for none. It's played after everybody who listens has had his turn, if none of them made a sound */
@@ -101,7 +104,7 @@ for(const[ids,on,off]of[['menuWrap worlds friends custom buyLot tiCredits rocket
 own('click',t=>{const b=t.closest('button,[role="tab"],[role="button"],summary');if(!b||b.disabled)return'';/* the title: at once, what comes then (a planet is loaded) takes a while */if(b.closest('#title')){cue('tap');return'';}const r=b.getAttribute('role');return r==='tab'?'tab':r==='switch'?b.getAttribute('aria-checked')==='true'?'off':'on':'tap';});
 own('change',t=>t.type==='checkbox'?t.checked?'on':'off':t.type==='radio'||t.tagName==='SELECT'?'tap':'');
 own('input',t=>{if(t.type!=='range'||UIS.at-UIS.step<80)return'';UIS.step=UIS.at;return'step';});
-for(const k of['pointerdown','pointerup','keydown'])addEventListener(k,e=>{if(!e.isTrusted||e.repeat)return;UIS.at=performance.now();if(k==='pointerdown')UIS.on=e.target;},true);}
+for(const k of['pointerdown','pointerup','keydown','wheel'])addEventListener(k,e=>{if(!e.isTrusted||e.repeat)return;UIS.at=performance.now();if(k==='pointerdown')UIS.on=e.target;},true);}
 
 /* ================= building ================= */
 {const did=()=>performance.now()-UIS.at<600;
@@ -114,6 +117,8 @@ let due='';const soon=(n,sure=1)=>{if(!due)queueMicrotask(()=>{const c=due;due='
 let st=null,n=0;const num=()=>{let k=0;for(const q of['items','walls','floors','doors','windows','lots','bridges','fills'])if(state[q])k+=Object.keys(state[q]).length;return k;},count=()=>{const s=st,o=n;st=state;n=state?num():0;return s===st?n-o:0;};
 let back=0;{const c0=commit;commit=function(){const r=c0.apply(this,arguments);if(fp||!state){st=null;return r;}const d=count();if(!back&&did()&&(d||UIS.on===canvas))soon(d>0?'place':d<0?'bmGone':'put',0);return r;};}
 {const go=f=>function(){const u=undoStack.length+redoStack.length*1e4;back++;try{return f.apply(this,arguments);}finally{back--;if(undoStack.length+redoStack.length*1e4!==u)cue('swap');}};undo=go(undo);redo=go(redo);}
+/* another tool in the hand */
+{const h0=hotSelect;hotSelect=function(){const k=profile.hot[profile.hotSel||0],r=h0.apply(this,arguments);if(profile.hot[profile.hotSel]!==k&&did())soon('hotPick',0);return r;};}
 /* messages: a refusal knocks (once for the same one), sold = coins, bought = paid. Not a message that had to wait its turn */
 const NO=/^(Not (enough|unlocked|while|just|tired|here)|You need |You can(’|')t |You can only |You already |You have (none|no|\d+) |You're (visiting|full|fine)|Your bag is full|Nothing (to|in) |That costs|That goes over|That spot|That's the top|That end isn't|That save|Too (many(?!.*market)|few|close|late|wet|shallow|little|short)|There('s| is| are) (already|no |a (wall|door|window|short))|This (planet|one is) already|This (is another|crop isn)|Those |Something (is in the way|is missing|already|stands)|Somebody else|Lots (on|here|need)|Buy |Repair |Only |Sold out|Rank \d|Needs |Locked|Unlock |Switch to|Take (your plot|a gun)|Wrong|Another wall|Walls (can|up here)|It can't|It doesn't|It has to|It holds|It's full|Its end|Already |Empty |Still growing|Frozen|Step closer|Could not|Go down to level|Lower the ground|Steps go|Build a second|Out of breath|One party|Stew is|No (lot|inventory|gems|geodes|grenades|building|case|storey|room|dry)|The (alien helper is|alien needs|alien wants|workbench is busy|table is full|water is too|parking lot can|ground here can|chest is empty|crate is empty|tent is for|sofa doesn|fridge has no|well gurgles)|Teleporting takes|Costs |Opens at|Clear that)|in the way|needs? \d+ more|you need |you have none|too (tall|shallow)|at most|is the most|can't be |opens (at|plot|this)|open at rank| first$|go(es)? (on|in|across) |hangs? (on|flat)|not unlocked|stickers at|can't go|doesn't follow| is resting/,
  YES=[[/^Sold .*\+₵/,'coin'],[/^(Bought |Paid ₵)/,'buy'],[/ moved$/,'put'],[/ copied( ·|$)/,'copy']];
