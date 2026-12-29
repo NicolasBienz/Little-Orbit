@@ -755,7 +755,7 @@ function objIconsTick(){hangTick();if(!OI.sel||!OI.el||OI.el.hidden)return;const
     OI.top=b.isEmpty()?1:b.max.y;OI.bot=b.isEmpty()?0:b.min.y;OI.cx=b.isEmpty()?0:(b.min.x+b.max.x)/2;OI.cz=b.isEmpty()?0:(b.min.z+b.max.z)/2;}
   if(OI.sel.kind==='windows'&&WSEL.key===OI.sel.key&&WSEL.top!=null){/* over a window's own arrows, not over its wall */_oiV.set(WSEL.top[0],WSEL.top[1]+.35,WSEL.top[2]);WSEL.g.localToWorld(_oiV);}else{_oiV.set(OI.cx,OI.top+.15,OI.cz);o.localToWorld(_oiV);}_oiV.project(camera);
   if(_oiV.z>1){OI.el.style.display='none';return;}OI.el.style.display='';{/* a tall thing's buttons stay on the screen: under the top bar, above the build menu */
-    const w=OI.el.offsetWidth/2+8,h=OI.el.offsetHeight,tb=(OI.bar||(OI.bar=$('top')))?.getBoundingClientRect(),y0=(tb&&tb.height&&tb.top<20?tb.bottom:0)+h+8,y1=$('dock').offsetHeight?$('bcats').getBoundingClientRect().top-6:innerHeight-8;
+    const w=OI.el.offsetWidth/2+8,h=OI.el.offsetHeight,tb=(OI.bar||(OI.bar=$('top')))?.getBoundingClientRect(),y0=(tb&&tb.height&&tb.top<20?tb.bottom:0)+h+8,y1=$('dock').offsetHeight?$('dock').getBoundingClientRect().top-6:innerHeight-8;
     let ox=(_oiV.x+1)/2*innerWidth,y=(1-_oiV.y)/2*innerHeight;/* over a belt's handles, not on them (12zt1e) */const bt=BHN.key&&BHN.key===OI.sel.key?bhnBox():null;if(bt){ox=bt[0];y=bt[1]-6;if(y<y0)y=bt[2]+h+10;}const x=Math.max(w,Math.min(ox,innerWidth-w));/* no room over it: under it, so they don't cover it; a thing as tall as the screen has them over its top */
     if(!bt&&y<y0){_oiV.set(OI.cx,OI.bot,OI.cz);o.localToWorld(_oiV);_oiV.project(camera);const u=(1-_oiV.y)/2*innerHeight+h+16;if(_oiV.z<1&&u>y0&&u<y1)y=u;}
     OI.el.style.left=x+'px';OI.el.style.top=Math.max(y0,Math.min(y,y1))+'px';}}
