@@ -18,10 +18,13 @@ const gqGone=e=>{const t=e.target;t.removeEventListener('dispose',gqGone);GQ.sg.
 const gpuMats=o=>Array.isArray(o.material)?o.material:o.material?[o.material]:[];
 /* a stand-in for a thing: the same in all but what's given */
 const gpuAs=(o,p)=>Object.create(o,p);
+/* the shadows' own material for a thing's: its side, and its picture if that cuts holes (13pc) */
+function gpuDepth(m){const s=m.shadowSide!=null?m.shadowSide:m.side===THREE.DoubleSide?THREE.DoubleSide:m.side===THREE.BackSide?THREE.FrontSide:THREE.BackSide,h=m.alphaTest>0?(m.map?1:0)+(m.alphaMap?2:0):0,k=s+h*4;let D=GQ.dm[k];
+  if(!D){D=GQ.dm[k]=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:s});if(h){D.alphaTest=m.alphaTest;if(h&1)D.map=m.map;if(h&2)D.alphaMap=m.alphaMap;}}return D;}
 function gpuAsk(o,shown,vm=false){if(!o)return;const put=(q,m,k)=>{let S=GQ.sm.get(m);if(!S){GQ.sm.set(m,S=new Set());m.addEventListener('dispose',gqGone);}if(vm)k+=64;if(S.has(k))return;S.add(k);GQ.m.push([q,m,vm]);},sh=renderer.shadowMap.enabled&&!vm,
     add=q=>{const g=q.geometry;if(!g||!(q.isMesh||q.isLine||q.isPoints||q.isSprite))return;if(q.isSprite){put(q,q.material,128);return;}if(q.isInstancedMesh||!GQ.sg.has(g)){if(!GQ.sg.has(g)){GQ.sg.add(g);g.addEventListener('dispose',gqGone);}GQ.g.push(q);}
       const k=(q.isInstancedMesh?q.instanceColor?3:1:0)+(q.isSkinnedMesh?4:0)+(g.morphAttributes&&g.morphAttributes.position?8:0)+(q.isLine?16:q.isPoints?32:0);for(const m of gpuMats(q)){put(q,m,k);
-        if(sh&&q.castShadow&&m.visible&&!q.customDepthMaterial){const s=m.shadowSide!=null?m.shadowSide:m.side===THREE.DoubleSide?THREE.DoubleSide:m.side===THREE.BackSide?THREE.FrontSide:THREE.BackSide,D=GQ.dm[s]||(GQ.dm[s]=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:s}));put(q,D,k);}}
+        if(sh&&q.castShadow&&m.visible&&!q.customDepthMaterial)put(q,gpuDepth(m),k);}
       if(sh&&q.customDepthMaterial)put(q,q.customDepthMaterial,k);};
   for(const r of Array.isArray(o)?o:[o])if(shown)r.traverseVisible(add);else r.traverse(add);}
 function gpuLeft(){return GQ.m.length+GQ.w.length+GQ.t.length+GQ.g.length;}
@@ -51,7 +54,7 @@ function*miniRest(st,face,out){const back=o=>{if(miniFacing(o,face))return false
   for(const rec of Object.values(st.items||{})){if(!ITEM_BY[rec.type]||rec.away||rec.type==='wreck')continue;if(rec.p&&!rec.lot){const d=new V3(...rec.p);if(!(d.lengthSq()>0)||d.normalize().dot(face)>MINI_CULL+.05)continue;}
     try{const o=miniItem(rec);if(back(o)&&o.userData.anim)out.anims.push(o);}catch(e){}if(++n%2===0)yield;}
   if(st.npcs)for(const[id,nn]of Object.entries(st.npcs)){const d=new V3(...nn.p).normalize();if(d.dot(face)>=MINI_CULL)continue;const f=flatNpc(id);f.position.copy(d).multiplyScalar(R+.02);const fw=new V3(...nn.f);fw.addScaledVector(d,-fw.dot(d)).normalize();f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(d,fw),d,fw));out.g.add(f);yield;}}
-function*prepJob(id){if(id==='home'&&profile.homeBoom)return;if(!minis.has(id)||!MINI_ST)for(const _ of refreshMiniJob())yield;const m=minis.get(id);if(!m)return;const g=m.g,U=g.userData,st=m.st;
+function*prepJob(id){yield*smoPrep(id);/* 13pc */if(id==='home'&&profile.homeBoom)return;if(!minis.has(id)||!MINI_ST)for(const _ of refreshMiniJob())yield;const m=minis.get(id);if(!m)return;const g=m.g,U=g.userData,st=m.st;
   /* its far side, or all of it if nobody has got round to it yet (orbTick, 13d, leaves it alone meanwhile) */
   if(U.culled){const lazy=!!U.lazy||ORB.rb&&ORB.rb.m===m;if(ORB.rb&&ORB.rb.m===m)ORB.rb=null;U.culled=false;const out={g:new THREE.Group(),anims:[]},it=lazy?miniContent(st,U.face,false,out):miniRest(st,U.face,out),lf=U.lf||[];
     for(let d=false;!d;){d=miniCtx(st,lf,()=>it.next()).done;yield;}

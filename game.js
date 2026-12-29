@@ -48574,17 +48574,18 @@ function landWorldWork(ms){const t=performance.now();if(!worldWork(here(),state,
 /* the first sight of it: everything standing there is hidden, then shown some at a time (each thing's first drawing costs a little) */
 function landHide(){const L=LND.hid=[];for(const k in objs)for(const o of objs[k].values())if(o.visible){o.visible=false;L.push(o);}}
 function landShowAll(n=1e9){const L=LND.hid;if(!L)return true;while(L.length&&n-->0)L.pop().visible=true;if(!L.length)LND.hid=null;return!LND.hid;}
-function landTick(dt){if(!LND.on){if(LND.dust&&LND.dust.visible){LND.U.uK.value-=dt/2.2;if(LND.U.uK.value<=0||!rkInside)LND.dust.visible=false;LND.U.uT.value+=dt;}return;}
+function landTick(dt){if(!LND.on){if(LND.warm>0){/* 13pc: its shader is asked for at the launch */LND.dust.visible=--LND.warm>0&&!!rkInside;return;}if(LND.dust&&LND.dust.visible){LND.U.uK.value-=dt/2.2;if(LND.U.uK.value<=0||!rkInside)LND.dust.visible=false;LND.U.uT.value+=dt;}return;}
   if(state!==LND.st||!rkInside){LND.q=state===LND.st?LND.q:[];landFinish();return;}
   LND.t+=dt;LND.U.uT.value+=dt;const t0=performance.now(),left=ms=>performance.now()-t0<ms;
   /* the first moments are yours: the drop from the window plays smoothly */
   if(LND.t<.12)return;let p=0;
-  if(LND.ph==='world'){p=1-Math.exp(-LND.t/2.5);if(landWorldWork(7))LND.ph='build';gpuTick(2.5);}
+  if(LND.ph==='world'){p=1-Math.exp(-LND.t/2.5);if(landWorldWork(7)){LND.ph='build';/* your rocket stood there at once, and nobody asked for its parts that only show as you climb out */const W=wreckInfo();if(W)gpuAsk(W.o);}gpuTick(2.5);}
   else if(LND.ph==='build'){do{if(!LND.q.length)break;landOne();}while(left(6.5));gpuTick(2.5);p=1-LND.q.length/Math.max(1,LND.n);if(!LND.q.length&&!window.modelsPending/* models still on their way (02) */){landBuilt();LND.ph='sky';LND.it=refreshMiniJob();LND.i=0;}}
   else if(LND.ph==='sky'){let d=false;try{do{d=LND.it.next().done;LND.i++;}while(!d&&left(5));}catch(e){console.warn('landing sky',e);d=true;}p=Math.min(1,LND.i/45);gpuTick(2.5);if(d){LND.it=null;LND.ph='gpu';LND.wait=0;LND.n=0;}}
   /* all that's in view goes to the graphics card; once more when it's done, for what the world has made in the meantime */
-  else if(LND.ph==='gpu'){if(LND.n<2&&!gpuLeft()){LND.n++;gpuAsk(scene,true);LND.m=Math.max(1,gpuLeft());}gpuTick(9);LND.wait+=dt;p=(LND.n>1?1:1-gpuLeft()/LND.m);if(LND.n>1&&!gpuLeft()||LND.wait>20){landHide();LND.ph='show';}}
-  else if(LND.ph==='show'){if(landShowAll(90)&&++LND.settle>4){LND.on=false;LND.ph='';LND.U.uK.value=1;renderCock();try{sample('mechanical-latch-heavy',{g:.5});sample('props-shop-bell',{g:.35,at:.15});}catch(e){}toast(LND.said?'O2 levels are safe · you can climb out now':'O2 levels are safe',true);return;}}
+  else if(LND.ph==='gpu'){if(LND.n<2&&!gpuLeft()){LND.n++;gpuAsk(scene,true);LND.m=Math.max(1,gpuLeft());}gpuTick(9);LND.wait+=dt;p=(LND.n>1?1:1-gpuLeft()/LND.m);if(LND.n>1&&!gpuLeft()||LND.wait>20){landHide();LND.ph='show';LND.wait=0;}}
+  /* the dust stays until nothing is missing in the picture any more (13pc) */
+  else if(LND.ph==='show'){LND.wait+=dt;gpuTick(4);LND.settle=landShowAll(90)&&(smoCalm()||LND.wait>15)?LND.settle+1:0;if(LND.settle>4){LND.on=false;LND.ph='';LND.U.uK.value=1;renderCock();try{sample('mechanical-latch-heavy',{g:.5});sample('props-shop-bell',{g:.35,at:.15});}catch(e){}toast(LND.said?'O2 levels are safe · you can climb out now':'O2 levels are safe',true);return;}}
   const a=LND_PART[LND.ph]||[1,1],k=a[0]+(a[1]-a[0])*Math.max(0,Math.min(1,p));LND.k=Math.max(LND.k,k);}
 /* asked by the door, the pilot and the outside view: may he? */
 function landHeld(){if(!LND.on)return false;const n=performance.now();if(n-(LND.said||0)>900){LND.said=n;toast('Checking if O2 levels are safe');RI.sw=.5;try{sample('mechanical-lock-heavy',{g:.4,rate:1.1});}catch(e){}}return true;}
@@ -48635,10 +48636,13 @@ const gqGone=e=>{const t=e.target;t.removeEventListener('dispose',gqGone);GQ.sg.
 const gpuMats=o=>Array.isArray(o.material)?o.material:o.material?[o.material]:[];
 /* a stand-in for a thing: the same in all but what's given */
 const gpuAs=(o,p)=>Object.create(o,p);
+/* the shadows' own material for a thing's: its side, and its picture if that cuts holes (13pc) */
+function gpuDepth(m){const s=m.shadowSide!=null?m.shadowSide:m.side===THREE.DoubleSide?THREE.DoubleSide:m.side===THREE.BackSide?THREE.FrontSide:THREE.BackSide,h=m.alphaTest>0?(m.map?1:0)+(m.alphaMap?2:0):0,k=s+h*4;let D=GQ.dm[k];
+  if(!D){D=GQ.dm[k]=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:s});if(h){D.alphaTest=m.alphaTest;if(h&1)D.map=m.map;if(h&2)D.alphaMap=m.alphaMap;}}return D;}
 function gpuAsk(o,shown,vm=false){if(!o)return;const put=(q,m,k)=>{let S=GQ.sm.get(m);if(!S){GQ.sm.set(m,S=new Set());m.addEventListener('dispose',gqGone);}if(vm)k+=64;if(S.has(k))return;S.add(k);GQ.m.push([q,m,vm]);},sh=renderer.shadowMap.enabled&&!vm,
     add=q=>{const g=q.geometry;if(!g||!(q.isMesh||q.isLine||q.isPoints||q.isSprite))return;if(q.isSprite){put(q,q.material,128);return;}if(q.isInstancedMesh||!GQ.sg.has(g)){if(!GQ.sg.has(g)){GQ.sg.add(g);g.addEventListener('dispose',gqGone);}GQ.g.push(q);}
       const k=(q.isInstancedMesh?q.instanceColor?3:1:0)+(q.isSkinnedMesh?4:0)+(g.morphAttributes&&g.morphAttributes.position?8:0)+(q.isLine?16:q.isPoints?32:0);for(const m of gpuMats(q)){put(q,m,k);
-        if(sh&&q.castShadow&&m.visible&&!q.customDepthMaterial){const s=m.shadowSide!=null?m.shadowSide:m.side===THREE.DoubleSide?THREE.DoubleSide:m.side===THREE.BackSide?THREE.FrontSide:THREE.BackSide,D=GQ.dm[s]||(GQ.dm[s]=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:s}));put(q,D,k);}}
+        if(sh&&q.castShadow&&m.visible&&!q.customDepthMaterial)put(q,gpuDepth(m),k);}
       if(sh&&q.customDepthMaterial)put(q,q.customDepthMaterial,k);};
   for(const r of Array.isArray(o)?o:[o])if(shown)r.traverseVisible(add);else r.traverse(add);}
 function gpuLeft(){return GQ.m.length+GQ.w.length+GQ.t.length+GQ.g.length;}
@@ -48668,7 +48672,7 @@ function*miniRest(st,face,out){const back=o=>{if(miniFacing(o,face))return false
   for(const rec of Object.values(st.items||{})){if(!ITEM_BY[rec.type]||rec.away||rec.type==='wreck')continue;if(rec.p&&!rec.lot){const d=new V3(...rec.p);if(!(d.lengthSq()>0)||d.normalize().dot(face)>MINI_CULL+.05)continue;}
     try{const o=miniItem(rec);if(back(o)&&o.userData.anim)out.anims.push(o);}catch(e){}if(++n%2===0)yield;}
   if(st.npcs)for(const[id,nn]of Object.entries(st.npcs)){const d=new V3(...nn.p).normalize();if(d.dot(face)>=MINI_CULL)continue;const f=flatNpc(id);f.position.copy(d).multiplyScalar(R+.02);const fw=new V3(...nn.f);fw.addScaledVector(d,-fw.dot(d)).normalize();f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(d,fw),d,fw));out.g.add(f);yield;}}
-function*prepJob(id){if(id==='home'&&profile.homeBoom)return;if(!minis.has(id)||!MINI_ST)for(const _ of refreshMiniJob())yield;const m=minis.get(id);if(!m)return;const g=m.g,U=g.userData,st=m.st;
+function*prepJob(id){yield*smoPrep(id);/* 13pc */if(id==='home'&&profile.homeBoom)return;if(!minis.has(id)||!MINI_ST)for(const _ of refreshMiniJob())yield;const m=minis.get(id);if(!m)return;const g=m.g,U=g.userData,st=m.st;
   /* its far side, or all of it if nobody has got round to it yet (orbTick, 13d, leaves it alone meanwhile) */
   if(U.culled){const lazy=!!U.lazy||ORB.rb&&ORB.rb.m===m;if(ORB.rb&&ORB.rb.m===m)ORB.rb=null;U.culled=false;const out={g:new THREE.Group(),anims:[]},it=lazy?miniContent(st,U.face,false,out):miniRest(st,U.face,out),lf=U.lf||[];
     for(let d=false;!d;){d=miniCtx(st,lf,()=>it.next()).done;yield;}
@@ -48855,6 +48859,73 @@ function stowTick(dt){STW.n++;for(let n=0;n<4&&STW.q.length;n++)STW.q.pop().disp
   if(STW.off/* tests that jump from planet to planet: tools/worlds/go.js */||flight||LND.on||intro||rkInside&&ENG.cine){STW.t=0;return;}STW.t+=dt||0;if(STW.t<5)return;STW.t=0;/* one planet at a time, once you've stood somewhere for a while */
   for(const id in STW_ON){const X=STW_ON[id]();if(X.done&&!X.on&&!STW.W[id]){stowWorld(id);return;}}
   if(STW.st!==state){STW.st=state;stowPics();stowShapes();}}
+/* ---------- the picture never stops for something new (13pc) ----------
+   A new shader keeps the graphics driver busy for 50 to 500 ms (Windows: every one goes through Direct3D's own compiler) and whoever draws with it before it's finished waits for it, the whole game with him. A planet you haven't
+   seen yet has dozens of them, the monsters, shops and lamps on it more; one you've seen finds them in the driver's store on the disk. That was the stop at a first landing. 13pa asks for what's coming; for all the rest:
+   · SMO: while the world, the cockpit, your hands and the maps are drawn, a thing whose shader isn't finished is left out until it is (the driver works beside the game), and only SMO.max new shaders are put together and SMO.look
+     finished ones looked at in one frame (a few ms each). What was in the picture a moment ago never disappears: for that one the game does wait, as before. SMO.late = how many were left out of the last frame: the landing (13p)
+     opens its door only when it's 0. Pictures made once and kept (icons, far copies, reflections, the monster's iris) wait as they always did: rehearse those with smoDry, or ask for their materials (gpuAsk) in good time.
+     So: whatever a new thing is, it can't stop the game any more, but it comes into view late unless somebody asked for it in time.
+   · smoDry(f): a rehearsal: f draws, but only the shaders it needs are asked for, nothing waits, and they're kept for good. smoPrep: the rehearsals for a planet, when you launch (prepJob).
+   · Shadows: three.js uses one material for all of them and takes its shader from whichever thing comes first (its side, its picture), so another one could turn up at any moment. The picture only matters where it cuts holes
+     (alphaTest): otherwise it's left out, and the few that remain are made behind the title (smoDepth).
+   · Whole numbers in a shape's corners (bones, kinds of material) make Direct3D build half of a shader again, in the middle of the first drawing with it: they're kept as ordinary numbers (smoFloat).
+   · Saves: in the Windows app each one waits until it's really on the disk, and a landing makes twenty. The profile and the worlds are written one a frame, a later one of the same takes the place of the one that waits (SVQ);
+     everything at once when the page is left, hidden or somebody reads the files themselves (STORE.raw). */
+var SMO={ok:true,on:false,max:2,look:3,in:0,can:0,force:0,dry:0,f:50,fc:0,made:0,looked:0,late:0,n:0,OFF:{late:1},seen:new Uint32Array(1<<20),d:{}};
+/* ---- shaders: asked whether they're finished before anything else is asked of them ---- */
+function smoProg(p){const u=p.getUniforms,a=p.getAttributes;let no=0;
+  p.getUniforms=function(){if(SMO.dry){if(!p.isReady())throw SMO.OFF;}else if(SMO.can&&!SMO.force){if(no===SMO.f)throw SMO.OFF;if(SMO.looked>=SMO.look||!p.isReady()){no=SMO.f;throw SMO.OFF;}SMO.looked++;}p.getUniforms=u;p.getAttributes=a;return u.call(p);};
+  p.getAttributes=function(){p.getUniforms();return a.call(p);};
+  /* made in a rehearsal, or thrown away and made again by three.js at every reflection: kept */if(SMO.dry||/^PMREM/.test(p.name))p.usedTimes++;}
+function smoHook(){const L=renderer.info.programs;if(!L||L._smo)return;L._smo=1;const p0=L.push;L.push=function(...A){for(const p of A)smoProg(p);SMO.made+=A.length;return p0.apply(this,A);};}
+smoHook();
+/* a new one is put together: not more than a few a frame (this is where three.js begins one) */
+THREE.Material.prototype.onBuild=function(o,q,r){if(r===renderer&&SMO.can&&!SMO.force&&SMO.made>=SMO.max){r.properties.get(this).__version=-1;throw SMO.OFF;}};
+/* ---- drawing a thing ---- */
+{const r0=renderer.renderBufferDirect,FULL=(1<<20)-1;
+renderer.renderBufferDirect=function(cam,sc,g,m,o,gr){
+  if(sc===null&&m.isMeshDepthMaterial&&!(m.alphaTest>0)){if(m.map)m.map=null;if(m.alphaMap)m.alphaMap=null;}
+  if(SMO.dry){try{r0.call(this,cam,sc,g,m,o,gr);}catch(e){if(e!==SMO.OFF)throw e;}return;}
+  if(!SMO.in||SMO.can||sc!==null&&sc!==scene&&sc!==vmScene&&sc!==riScene)return r0.call(this,cam,sc,g,m,o,gr);
+  SMO.can=1;
+  try{r0.call(this,cam,sc,g,m,o,gr);if(sc)SMO.seen[o.id&FULL]=SMO.f;}
+  catch(e){if(e!==SMO.OFF)throw e;
+    if(sc&&SMO.f-SMO.seen[o.id&FULL]<30){SMO.force=1;try{r0.call(this,cam,sc,g,m,o,gr);SMO.seen[o.id&FULL]=SMO.f;}finally{SMO.force=0;}}else SMO.n++;}
+  finally{SMO.can=0;}};}
+/* once a frame (from landTick) */
+function smoTick(){SMO.f++;SMO.made=SMO.looked=0;SMO.late=SMO.n;SMO.n=0;SMO.on=SMO.ok&&(!intro||TRD.ready)/* at the start everything is made ready behind the title */;if(!SMO.dbg){SMO.dbg=1;smoHook();/* asking the driver for its complaints about each shader holds the game up four times; there are none */renderer.debug.checkShaderErrors=!!window.__t;}}
+{const l0=landTick;landTick=function(dt){smoTick();svqTick();return l0(dt);};}
+/* the pictures that are drawn anew every frame (or every few) */
+{const inn=f=>function(){const a=SMO.in;SMO.in=SMO.on?1:0;try{return f.apply(this,arguments);}finally{SMO.in=a;}},c0=composer.render;composer.render=inn(function(){if(SMO.fc===SMO.f)smoTick();SMO.fc=SMO.f;return c0.apply(composer,arguments);});
+  riPass=inn(riPass);vmRenderPass=inn(vmRenderPass);renderMap=inn(renderMap);invMapPic=inn(invMapPic);mirrorTick=inn(mirrorTick);}
+/* nothing is missing in the picture, nothing on its way to the card */
+const smoCalm=()=>!SMO.late&&!gpuLeft();
+/* ---- rehearsals ---- */
+function smoDry(f){const d=SMO.dry,t=renderer.getRenderTarget();SMO.dry=1;try{return f();}catch(e){console.warn('rehearsal',e);}finally{SMO.dry=d;renderer.setRenderTarget(t);}}
+function*smoPrep(id){const once=(k,f)=>{if(SMO.d[k])return;SMO.d[k]=1;smoDry(f);};
+  once('depth',smoDepth);yield;
+  /* the reflections in machines and pipes (12zs), made when the first one is */if(!MACH.metal){once('metal',()=>{machMetal();MACH.metal=null;});yield;}
+  if(id==='maze'||id==='sparta'){if(!BE_TX)once('iris',()=>beIris().dispose());yield;}
+  if(id==='atlantis'&&!SEA_BK){once('sea',()=>{const c=()=>{const q=document.createElement('canvas');q.width=q.height=4;q.close=()=>{};return q;},K={J:{w:4,h:4,k:1},w:4,h:4,cb:c(),db:c()};seaPics(K)();K.map.dispose();K.R.dispose();});yield;}
+  /* the dust of the landing (13p), drawn for a moment while there's nothing of it to see */if(rkInside&&!LND.on&&!SMO.d.dust){SMO.d.dust=1;landDust();LND.U.uK.value=-1;LND.warm=30;}}
+/* ---- numbers of a shape's corners as Direct3D likes them ---- */
+function smoFloat(a){const il=a&&a.isInterleavedBufferAttribute,A=a&&(il?a.data&&a.data.array:a.array);if(!A||a.normalized||A instanceof Float32Array||A instanceof Float64Array||a.isInstancedBufferAttribute||il&&a.data.isInstancedInterleavedBuffer||a.gpuType===THREE.IntType||a.isFloat16BufferAttribute)return a;
+  const n=a.itemSize,c=a.count;let F;if(!il&&A.length===n*c)F=new Float32Array(A);else{F=new Float32Array(n*c);const G=['getX','getY','getZ','getW'];for(let k=0;k<n;k++){const f=G[k];for(let i=0;i<c;i++)F[i*n+k]=a[f](i);}}const b=new THREE.BufferAttribute(F,n);b.name=a.name;b.usage=a.usage;return b;}
+{const s0=THREE.BufferGeometry.prototype.setAttribute;THREE.BufferGeometry.prototype.setAttribute=function(k,a){return s0.call(this,k,smoFloat(a));};}
+/* ---- the shadows' few shaders, for every kind of thing (13pa: gpuDepth) ---- */
+function smoDepth(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(9),3));const m=new THREE.MeshBasicMaterial(),L=[new THREE.Mesh(g,m)],a=new THREE.InstancedMesh(g,m,1),b=new THREE.InstancedMesh(g,m,1),s=new THREE.SkinnedMesh(g,m);
+  b.setColorAt(0,new THREE.Color(1,1,1));L.push(a,b,s);for(const o of L)for(const side of[THREE.FrontSide,THREE.BackSide,THREE.DoubleSide])GQ.m.push([o,gpuDepth({shadowSide:side,alphaTest:0}),false]);}
+/* ---- saves, one a frame ---- */
+var SVQ={on:true,m:new Map(),re:/^neon-orbit-(profile|(?!berg)[a-z]+-v\d+)$/,t:0};
+function svqFlush(n=1e9){const M=SVQ.m;for(const[k,e]of M){if(n--<=0)return;M.delete(k);const c=CREATIVE,l=STORE.lock;CREATIVE=e.c;STORE.lock=false;try{SVQ.put(k,e.t,e.q);}finally{CREATIVE=c;STORE.lock=l;}}}
+function svqTick(){if(SVQ.m.size)svqFlush(1);}
+{const S=STORE,p0=S.put,t0=S.text,d0=S.del,k0=S.keys,B=S.raw,all=()=>svqFlush();SVQ.put=p0;
+  S.put=function(k,t,quiet){if(S.lock||!SVQ.on||document.hidden||!SVQ.re.test(k)){if(SVQ.m.has(k))all();return p0(k,t,quiet);}
+    const e=SVQ.m.get(k);if(e&&e.c!==CREATIVE)all();if(SVQ.m.has(k)){e.t=t;e.q=quiet;return true;}SVQ.m.set(k,{t,q:quiet,c:CREATIVE});clearTimeout(SVQ.t);SVQ.t=setTimeout(all,600);return true;};
+  S.text=k=>{const e=SVQ.m.get(k);if(e){if(e.c===CREATIVE)return e.t;all();}return t0(k);};S.del=k=>{SVQ.m.delete(k);d0(k);};S.keys=()=>{all();return k0();};
+  Object.defineProperty(S,'raw',{get(){all();return B;},configurable:true});
+  addEventListener('pagehide',all);addEventListener('beforeunload',all);document.addEventListener('visibilitychange',()=>{if(document.hidden)all();});}
 /* ---------- the alien helper builds your rocket's next level: the stage ----------
    upgradeRocket (07) pays, raises the level and saves first; the film (upFilm) only shows it, so watching, skipping (hold Space or Esc) or closing the
    page all leave the same rocket. The scenes are in 13q2: UPS[n] = the film for reaching level n (UPS[0] when the rocket wears a shell the upgrade doesn't change).

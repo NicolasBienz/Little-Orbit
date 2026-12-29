@@ -23,7 +23,7 @@ def cpu(trace,d):
     import bisect
     T=[a for a,_ in A];F=d['F'];cl=[]
     for f in F:
-        i=bisect.bisect_right(T,f['t']+.05)-1;cl.append(A[i][1] if i>=0 and f['t']-T[i]<25 else None)
+        i=bisect.bisect_right(T,f['t']+.5)-1;cl.append(A[i][1] if i>=0 and f['t']-T[i]<25 else None)
     for i,f in enumerate(F):
         if i+1>=len(F) or cl[i] is None or cl[i+1] is None:f['cpu']=f['gap']-f['stall']-f['sms'];
         else:f['cpu']=cl[i+1]-cl[i]-sum(c for t,c in W if f['t']<=t<f['t']+f['gap'])
