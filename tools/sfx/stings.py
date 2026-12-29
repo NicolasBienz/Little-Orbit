@@ -1,4 +1,4 @@
-"""Short fanfares for the Maze (mz-*) and Sparta (war-*), arranged out of single notes a real orchestra played: tuba, trombones, horns, trumpets, kettledrums, snare, bass drum, gong, cymbal.
+"""Short fanfares for the Maze (mz-*) and Sparta (war-*) and two old tunes for Pip's farm (pip-*), arranged out of single notes a real orchestra played: tuba, trombones, horns, trumpets, kettledrums, snare, bass drum, gong, cymbal; marimba, xylophone, log drums, claves.
 All of them from the VSCO 2 Community Edition, CC0 1.0 (https://github.com/sgossner/VSCO-2-CE, its LICENSE read on 29 December 2026). Nothing is synthesised but the room around them.
   git clone --filter=blob:none --no-checkout https://github.com/sgossner/VSCO-2-CE <folder> && cd <folder>
   git sparse-checkout set --no-cone '/Brass/**' '/Percussion/**' && git read-tree -mu HEAD          (the files' names are an octave lower than they sound: C3 = middle C)
@@ -69,6 +69,12 @@ class Mix:
     def beat(s,t,g=1):
         """one beat of a heart: lub-dub"""
         for d,q,r in((0,1,1.5),(.20,.8,1.75)):x=on(rd(f'{VS}/Percussion/BDrumNewhit_v5_rr1_Sum.wav'));x=pitch(x[:int(.5*FS)],r);x=flt(x,650,'low');s.put(t+d,fade(x,.003,.16)/rms(x),g*q)
+    def wood(s,t,m,g=1,i='m',L=.85):
+        """one bar of the marimba (m) or the xylophone (x), the nearest one, tuned"""
+        T=[(41,'F1'),(48,'C2'),(55,'G2'),(59,'B2'),(65,'F3'),(72,'C4'),(79,'G4'),(83,'B4'),(89,'F5'),(96,'C6')] if i=='m' else [(67.1,'G3'),(72.1,'C4'),(79.1,'G4'),(84.15,'C5'),(91.15,'G5'),(96.15,'C6')]
+        b,n=min(T,key=lambda q:abs(q[0]-m));x=on(rd(VS+'/Percussion/'+('Marimba/Marimba_hit_Outrigger_%s_loud_01.wav'%n if i=='m' else 'Xylo/Xylo_Medium_%s_ff_01_far.wav'%n)));x=fade(pitch(x[:int(1.2*FS)],2**((m-b)/12))[:int(L*FS)],.0004,L*.6);s.put(t+rng.normal(0,.003),x/rms(x),g*10**(rng.normal(0,.5)/20))
+    def tok(s,t,g=1,hi=1,m=0):x=on(rd(f'{VS}/Percussion/LogDrum{"Hi" if hi else "Lo"}_MedM_v3_rr{int(rng.integers(1,3))}_Sum.wav'));x=pitch(x,2**(m/12));s.put(t,fade(x[:int(.4*FS)],.0003,.2)/rms(x),g)
+    def clave(s,t,g=1):s.hit(t,f'Claves1_Hit_v3_rr{int(rng.integers(1,3))}_Sum',g,.2,.1)
 def room(x,rt,wet,dark):
     """a hall: a handful of early echoes, then a tail that loses its brightness first"""
     n=int(rt*FS);t=np.arange(n)/FS;h=flt(rng.standard_normal(n)*np.exp(-6.9*t/rt),dark,'low')*.6+flt(rng.standard_normal(n)*np.exp(-6.9*t/(rt*.45)),[dark,min(9000,dark*3)],'band')*.5
@@ -134,21 +140,43 @@ def war_place():
 @score
 def war_rank():
     """a new rank in the army: B flat, E flat, B flat with a roll of the snare drum in front"""
-    M=Mix(2.4);M.roll(0,.30,None,.25,1,.42,'Snare2-rollSN_v5_rr1_Sum',rel=.03);M.big(.33,'tu46 tb53 tb58 hn65 tp70 tp74',.24,1,rel=.07);M.ch(.71,'tu39 tb55 tb58 hn63 tp70 tp75',g=1.1);M.big(.87,'tu46 tb53 tb58 hn62 tp74 tp77',.8,1.15,rel=.22)
+    M=Mix(2.4);M.roll(0,.30,None,.35,1,.95,'Snare2-rollSN_v5_rr1_Sum',rel=.03);M.big(.33,'tu46 tb53 tb58 hn65 tp70 tp74',.24,1,rel=.07);M.ch(.71,'tu39 tb55 tb58 hn63 tp70 tp75',g=1.1);M.big(.87,'tu46 tb53 tb58 hn62 tp74 tp77',.8,1.15,rel=.22)
     M.bd(.33,.5);M.bd(.87,.6);M.snare(.33,.15);M.snare(.71,.10,5);M.snare(.87,.16);M.timp(.71,51,.4);M.timp(.87,46,.7);M.hit(.87,'cymbal-crash1_mf_rr2',.22,1.2,.9);save('war-rank',M,2.2,**OPEN)
 @score
 def war_wave():
     """a wave beaten back: a flourish on the drum, one stab"""
-    M=Mix(1.4);M.roll(0,.17,None,.45,1,.5,'Snare2-rollSN_v5_rr1_Sum',rel=.02,start=2.);M.ch(.21,'tu46 tb53 tb58 hn65 tp70 tp77',g=1.05);M.bd(.21,.7);M.snare(.21,.2);M.hit(.21,'cymbal-crashshort_v1',.18,.5,.3);save('war-wave',M,.95,**OPEN)
+    M=Mix(1.4);M.roll(0,.17,None,.5,1,1.0,'Snare2-rollSN_v5_rr1_Sum',rel=.02,start=2.);M.ch(.21,'tu46 tb53 tb58 hn65 tp70 tp77',g=1.05);M.bd(.21,.7);M.snare(.21,.2);M.hit(.21,'cymbal-crashshort_v1',.18,.5,.3);save('war-wave',M,.95,**OPEN)
 @score
 def war_champion():
     """the champion lies there: triads that march down and up again, B flat, A flat, G flat, A flat, B flat"""
-    M=Mix(4.4);M.roll(0,.34,None,.22,1,.42,'Snare2-rollSN_v5_rr1_Sum',rel=.03);q=.25;t=.38
+    M=Mix(4.4);M.roll(0,.34,None,.3,1,.95,'Snare2-rollSN_v5_rr1_Sum',rel=.03);q=.25;t=.38
     for k,(c,m) in enumerate((('tu46 tb53 tb58 hn62 tp70 tp74',46),('tu44 tb51 tb56 hn60 tp68 tp72',44),('tu42 tb49 tb54 hn58 tp66 tp70',42),('tu44 tb51 tb56 hn60 tp68 tp72',44))):M.big(t+q*k,c,.13,1.05,rel=.05);M.snare(t+q*k,.12,5);M.timp(t+q*k,m,.5)
     u=t+q*4;M.big(u,'tu34 tu46 tb53 tb58 hn62 hn65 tp74 tp77',1.35,1.25,rel=.35);M.bd(u,.8);M.timp(u,46,.9);M.snare(u,.18);M.hit(u,'cymbal-crash1_ff_rr1',.28,1.8,1.3);M.roll(u+.4,.70,46,.15,.6,.32,'Timpani/Rolls/Timpani2_Roll_v5_rr1_Sum',47.6);M.ch(u+1.2,'tu46 tb53 tb58 hn62 tp74 tp77',g=.9);M.bd(u+1.2,.6);M.timp(u+1.2,46,.7);save('war-champion',M,3.5,**OPEN)
 @score
 def war_gong():
     """the gong of the arena: it begins"""
     M=Mix(3);M.hit(0,'gongHit_f',1,2.6,1.9);M.bd(0,.35);save('war-gong',M,2.2,.8,.15,3600,0)
+# ---------- Pip's farm: wood, small and dry ----------
+BARN=dict(rt=.35,wet=.16,dark=3000,squeeze=.04)
+@score
+def pip_best():
+    """work done as well as it can be: Shave and a haircut, two bits (1899, nobody's)"""
+    M=Mix(2.8);q=.225
+    for b,m,lo in((0,72,64),(1,67,0),(1.5,67,0),(2,69,65),(3,67,64),(5,71,65),(6,72,64)):
+        M.wood(q*b,m,1 if b in(0,2,5,6) else .8)
+        if lo:M.wood(q*b,lo,.55)
+        M.wood(q*b,m+12,.20,'x',.3)
+    M.tok(0,.5,0);M.tok(q*2,.45,1);M.tok(q*3,.4,0);M.tok(q*5,.6,1);M.tok(q*6,.7,0);M.wood(q*6,48,.6);M.clave(q*5,.10);M.clave(q*6,.12);save('pip-best',M,2.1,**BARN)
+@score
+def pip_birthday():
+    """his birthday: the first and the last line of the song everybody knows (the tune is of 1893)"""
+    M=Mix(4.6);q=.31;t=0
+    for L in(((0,72),(.75,72),(1,74),(2,72),(3,77),(4,76)),((6,82),(6.75,82),(7,81),(8,77),(9,79),(10,77))):
+        for b,m in L:M.wood(q*b,m,1);M.wood(q*b,m+12,.16,'x',.3)
+    for b,c in((1,(53,60,65)),(2,(57,)),(3,(57,65)),(4,(48,58,64)),(5,(60,)),(7,(53,60,65)),(8,(57,)),(9,(48,58,64)),(10,(53,57,60))):
+        for m in c:M.wood(q*b,m,.5)
+    for b in(1,4,7,10):M.tok(q*b,.5,0)
+    for b in(2,3,5,8,9):M.tok(q*b,.3,1)
+    save('pip-birthday',M,3.9,**BARN)
 for n,f in S.items():
     if not ONLY or n in ONLY:f()
