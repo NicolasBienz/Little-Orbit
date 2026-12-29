@@ -29,7 +29,7 @@ const dye=(t,H)=>{if(!H.vm)return;const h=H.vm.children[0].children.find(c=>c.us
 
 /* ---- the crafting film: the stone tool in three pieces (handle, stone, rope), cut out of the same model by what each face is made of ---- */
 const parts={};
-const split=t=>{if(parts[t])return parts[t];const G=tkGeo(t,TGL.T[t][0].id).g,ix=G.index.array,tm=G.attributes.aTm,L=[[],[],[]];for(let i=0;i<ix.length;i+=3){const k=tm.getX(ix[i]);L[k===TM.stone?1:k===TM.rope?2:0].push(ix[i],ix[i+1],ix[i+2]);}
+const split=t=>{if(parts[t])return parts[t];const G=tkGeo(t,TGL.T[t][0].id).g,ix=G.index.array,tm=G.attributes.aTm.array,L=[[],[],[]];for(let i=0;i<ix.length;i+=3){const k=tm[ix[i]*4];L[k===TM.stone?1:k===TM.rope?2:0].push(ix[i],ix[i+1],ix[i+2]);}
   return parts[t]=L.map(l=>{const g=new THREE.BufferGeometry();for(const n in G.attributes)g.setAttribute(n,G.attributes[n]);g.setIndex(l);g.boundingSphere=G.boundingSphere;return g;});};
 let feedM=null;window.tkRopeM=()=>feedM||(feedM=new THREE.MeshStandardMaterial({color:'#c2a05c',roughness:.9}));
 const tpl=t=>{const P=split(t),o=new THREE.Group(),g=new THREE.Group(),piv=new THREE.Group(),me=(q,n,p)=>{const m=new THREE.Mesh(q,tkMat());m.name=n;m.frustumCulled=false;m.castShadow=true;p.add(m);return m;};
@@ -66,11 +66,17 @@ boardMake=function(rec){return tkBoard(rec,force&&force.hoverboard||tkLook('hove
 
 /* ---- pictures: drawn from the model by the Diary's little camera (12t), kept as long as the page is open ---- */
 const PIC={},CLOSE={spear:.60,hoe:.80},VIEW={axe:[.45,-.72],pickaxe:[.35,-.52],hammer:[.50,-.72],hoe:[.75,-.72],spear:[.30,-.80],hoverboard:[.72,0,.62],gear:[.55,0,.42]};
-const snap=(t,id)=>{const[yaw,roll,pitch]=VIEW[t]||[.35,-.72,.10],D=tkOf(t,id),src=WPN.W[t]?WPL.pic(t,id):t==='hoverboard'?tkModel(t,id,(D.inkW||2.3)*1.2):tkModel(t,id,t==='spear'?2.4:1.7);const cv=diaryShot(src,{yaw,roll,pitch:pitch??.14});if(!cv)return null;const c=document.createElement('canvas');c.width=c.height=160;const x=c.getContext('2d'),k=240*(CLOSE[t]||1);x.imageSmoothingQuality='high';/* long thin ones come closer: the end of the handle runs out of the picture */x.drawImage(cv,248-k,8,k,k,0,0,160,160);return c;};
+const posed=(t,id)=>WPN.W[t]?WPL.pic(t,id):t==='hoverboard'?tkModel(t,id,(tkOf(t,id).inkW||2.3)*1.2):tkModel(t,id,t==='spear'?2.4:1.7);
+const snap=(t,id,src=posed(t,id))=>{const[yaw,roll,pitch]=VIEW[t]||[.35,-.72,.10];const cv=diaryShot(src,{yaw,roll,pitch:pitch??.14});if(!cv)return null;const c=document.createElement('canvas');c.width=c.height=160;const x=c.getContext('2d'),k=240*(CLOSE[t]||1);x.imageSmoothingQuality='high';/* long thin ones come closer: the end of the handle runs out of the picture */x.drawImage(cv,248-k,8,k,k,0,0,160,160);return c;};
 window.tkSnap=snap;
 window.tkPic=(t,id)=>{const k=t+':'+id;if(PIC[k]==null){let c=null;try{c=snap(t,id);}catch(e){console.warn('tool picture',k,e);}PIC[k]=c?c.toDataURL('image/webp',.9):'';}return PIC[k];};
-/* one a frame, each filling in its <img data-tk> */
-window.tkPump=()=>{const k=TGL.q.shift(),[t,id]=k.split(':'),u=tkPic(t,id);for(const im of document.querySelectorAll('img[data-tk]'))if(im.dataset.tk===k)im.src=u;};
+/* the ones asked for by `want`, a step a frame, each filling in its <img data-tk>: its shape, its shaders (nothing waits for the driver), the picture, packing it. A crafting film has that canvas to itself */
+let W=null;/* {k, o the model, p its picture} */
+window.tkPump=()=>{if(!$('craft').hidden)return;const k=TGL.q[0],[t,id]=k.split(':');
+  if(PIC[k]==null)try{if(!W||W.k!==k){W={k,o:posed(t,id)};return;}
+    if(W.o){const D=diaryRen();if(!W.a){W.a=performance.now();cfrShader(D.r,W.o,D.cam,D.sc);return;}if(!cfrBuilt(D.r)&&performance.now()-W.a<8000)return;W.p=snap(t,id,W.o);W.o=null;return;}
+    PIC[k]=W.p?W.p.toDataURL('image/webp',.9):'';}catch(e){console.warn('tool picture',k,e);PIC[k]='';}
+  W=null;TGL.q.shift();for(const im of document.querySelectorAll('img[data-tk]'))if(im.dataset.tk===k)im.src=PIC[k];};
 const NOPIC='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const want=(t,id)=>{const k=t+':'+id;if(PIC[k]!=null)return PIC[k];TGL.q=TGL.q||[];if(!TGL.q.includes(k))TGL.q.push(k);return NOPIC;};
 /* the icon everywhere a tool is listed: the stone one is a file (images/ic_*), another look is drawn when it's first wanted */
