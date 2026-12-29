@@ -33,3 +33,4 @@ Since 25 December: t28 any angle, arrows, pulling, handles, turning the end, fas
 Machines' openings at rot 0: in at the side towards -y, out towards +y; a thing centred on small square n: `PUT('bfab',n/3+.1667,...)`; Loader and Sell box are one small square.
 
 t32: splitters into bends and slanted belts. `sh tools/belts/session.sh` (after init.sh, a minute): t33, a long session by mouse, reloaded, ridden on. `goals3.js` / `goals4.js`: the Automator's goals followed on paper to the last / by mouse to a chip.
+`first-plate.js`: `PLATE_({drills:1})` minutes to the first metal plate, `LIFE_({order:'plan'})` the first hour of an Automator who stays at home (players' copy).
