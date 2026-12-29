@@ -94,7 +94,7 @@ function useTick(dt){const X=VIT.use;if(!X)return;if(!fp||fp.inRocket||flight||V
     else if(VPOT[X.k]){const V=VPOT[X.k],B=BUFFS[V.buff];buffAdd(V.buff);usePuff(V.c);toast(`${B.n} · ${buffStat(V.buff)[0]}`,true);}
     else if(X.k==='bandage'){heal(BANDAGE_HP);profile.bandT=120;toast('All wrapped up',true);}
     else if(X.k==='adrenaline'){buffAdd('adrenaline');NEED.st=staMax();NEED.tired=false;usePuff('#ffe14a');toast('⚡ Adrenaline! For one minute nothing slows you down',true);for(let i=0;i<5;i++)cue('heart',{at:.1+i*.42});const v=$('adrV');if(v){v.classList.remove('on');void v.offsetWidth;v.classList.add('on');}}
-    if(X.k!=='bandage'&&X.k!=='adrenaline')cue('cured');saveProfile();hotSig='';renderHot();try{renderInv();}catch(e){}}
+    if(X.k!=='bandage'&&X.k!=='adrenaline')cue('cured',{at:.28});saveProfile();hotSig='';renderHot();try{renderInv();}catch(e){}}
   if(X.t>=X.dur)VIT.use=null;}
 /* a burst of little sparkles round him */
 var UPF={g:null,p:[]};

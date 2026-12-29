@@ -3146,7 +3146,7 @@ addEventListener('keydown',e=>{
   if(fp&&e.ctrlKey&&['KeyS','KeyD','KeyF','KeyP','KeyA','KeyE','KeyG','KeyH','KeyJ','KeyK','KeyL','KeyO','KeyU','KeyB'].includes(k))e.preventDefault();
   if(fp){if(k==='Escape'){openMenu();return;}{const hk=/^Digit([1-6])$/.exec(k);if(hk)hotSelect(+hk[1]-1);}if(k==='KeyT'){enterScope();return;}if(k==='KeyY')emoteGo();if(k==='Use')fpInteract('key');if(k==='KeyE'){if(!e.repeat&&!e.ctrlKey&&!fp.hs&&!fp.dive&&!VIT.down&&!dlg)openCraft();return;}if(k==='KeyP')togglePerson();if(k==='KeyM'){mapBig=!mapBig;$('minimap').classList.toggle('big',mapBig);}if(k==='Space'){e.preventDefault();if(NEED.trip||(fp.sit&&fp.sit.bed))return;const gh=groundH(fp.p),floatY=(poolTop(fp.p)??-.35)+.22-1.6;if(fp.swim){if(fp.y>floatY-.25){fp.vy=7.2;cue('swimKick');}}else if(fp.wr){/* off the wall (each further jump before landing is a little weaker) */wrEnd('jump');sfx('jump');}
     else if(fp.y<=Math.max(gh,fp.gnd??gh)+.02){fp.vy=(bossSJ()||FPG.j*(fp.y<-.65?5.6:5))*(skillHas('e3')?SKX.jump:1)*buffMul('jump');fp.dj=0;sfx('jump');}
-    else if(!fp.dj){/* double jump, with a somersault */fp.dj=1;fp.vy=FPG.j*(Math.max(fp.vy,0)*.3+4.8)*(skillHas('e3')?SKX.jump:1)*buffMul('jump');fp.flipT=0;sfx('jump');}}return;}
+    else if(!fp.dj){/* double jump, with a somersault */fp.dj=1;fp.vy=FPG.j*(Math.max(fp.vy,0)*.3+4.8)*(skillHas('e3')?SKX.jump:1)*buffMul('jump');fp.flipT=0;cue('jump',{rate:1.25});}}return;}
   if((e.ctrlKey||e.metaKey)&&(k==='KeyY'||(k==='KeyZ'&&e.shiftKey))){e.preventDefault();redo();return;}
   if((e.ctrlKey||e.metaKey)&&k==='KeyZ'){e.preventDefault();if(tool==='item'&&!fp&&BT.on)btBack();/* a belt being laid: its last piece */else undo();return;}
   if(btKey(k,e)||hangKey(k,e)){e.preventDefault();return;}
@@ -6337,7 +6337,7 @@ var swKick={t:9,k:0};function swKickGo(k){swKick.t=0;swKick.k=k;}
   if(k>0){const e=Math.exp(-t*11)*a;cam.rotateZ(.034*e*Math.sin(t*38+.5));cam.rotateY(.022*e*Math.cos(t*34));cam.rotateX(-.012*e*Math.cos(t*46));}
   else{const e=Math.sin(Math.PI*Math.min(1,t/.42))*a;cam.rotateZ(.03*e);cam.rotateY(.016*e);}};}
 /* one frame of a swing; returns true once it's over */
-function toolSwingTick(C,dt){const t0=C.t;C.t+=dt;if(t0<CH.up&&C.t>=CH.up)toolWhoosh();if(C.to&&fp&&C.t<=CH.up+CH.swing+.02){const k=ease(Math.min(1,C.t/(CH.up+CH.swing)));fp.p.copy(C.from).lerp(C.to,k).normalize();}
+function toolSwingTick(C,dt){const t0=C.t;C.t+=dt;if(t0<CH.up&&C.t>=CH.up)toolWhoosh(C.kind);if(C.to&&fp&&C.t<=CH.up+CH.swing+.02){const k=ease(Math.min(1,C.t/(CH.up+CH.swing)));fp.p.copy(C.from).lerp(C.to,k).normalize();}
   if(!C.hit&&C.t>=CH.up+CH.swing)toolImpact(C);return C.t>=CH.dur;}
 /* a left click with the axe or pickaxe in hand always swings it */
 function toolClick(){if(!fp||fp.inRocket||fp.dive||fp.sit||flight)return false;const h=heldItem();if(h==='hoverboard')return boardRide();if(h==='axe'&&AXE.tpl||h==='pickaxe'&&PICK.tpl)return toolSwing(h);return false;}
@@ -6951,11 +6951,11 @@ function drillHitSound(k,rock){const r=.94+Math.random()*.12;sample('mechanical-
 function drillPutt(g,n,gap=.12){for(let i=0;i<n;i++)sample('bol-engine',{at:i*gap*(1+.12*Math.random()),rate:1.75+.1*Math.random(),g:g*(1-.12*i),off:.3+Math.random()*2.4,dur:.15});}
 
 /* ---- swinging a tool at nothing (a click with no tree, rock or vein to work on): the same swing, a whoosh, no hit ---- */
-function toolWhoosh(){cue('swing');}
+function toolWhoosh(k){cue('swing',{rate:({spear:1.3,axe:1,hoe:1.05,pickaxe:.88,hammer:.82})[k]||1});}/* each tool cuts the air in its own way */
 function toolAirSwing(){if(!fp||fp.inRocket||fp.dive||fp.sit)return;const h=heldItem();
   if(h==='axe'&&AXE.tpl||h==='pickaxe'&&typeof PICK!=='undefined'&&PICK.tpl){toolSwing(h);return;}
   if(h==='drill'){if(!DRILL.on&&!drillCant())DRILL.on={t:0,air:true,dur:1.25,face:0};return;}
-  if(h==='hammer'||h==='hoe'||h==='spear'){if(spearThrust<=0){spearThrust=.35;toolWhoosh();}}}
+  if(h==='hammer'||h==='hoe'||h==='spear'){if(spearThrust<=0){spearThrust=.35;toolWhoosh(h);}}}
 /* ---------- sea caves: on planets big enough for them (radius 35 m and up), a few winding rock tunnels lie on the deep
    sea floor, swelling into a chamber part way along, with glowing pods inside. More, and longer, the bigger the planet.
    They come from the planet's own water layout (a seeded pattern), so nothing is saved and every visit finds them in the
@@ -9143,7 +9143,7 @@ function ctBite(e,N,H){const v=e.s.v,s=e.sz,A=CT_T[v].axis;
   const T=ctLone(e.s,{q:CTG[e.s.v][0]?0:1,cut:1}),cap=ctCap(e.s);/* the cut end: the stump's rings */T.scale.setScalar(s);T.position.copy(h).negate();T.add(cap);piv.add(T);scene.add(piv);
   const F={fall:true,ct:e.s,T,cap,piv,q0:piv.quaternion.clone(),axisL:new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),al).normalize(),t:0,tu:up.clone(),away,tb:base,h:3.1*s,s};AXE.fx.push(F);T.userData.S.array.set([al.x,al.z,CTU.uCT.value,1.1]);T.userData.S.needsUpdate=true;
   e.N=[0,0,0,0];e.rec.cut=1;e.g=ctSize({t0:Date.now(),cut:1});CTW.grow.add(e.key);ctFit(e);CTW.wet=1;
-  try{sample('lum-creak',{g:.5,rate:1.25});sample('mechanical-ratchet-heavy',{g:.22,rate:.7,at:.02,dur:.35});}catch(err){}ctRustle(e,1);};
+  cue('treeFall',{rate:.92});ctRustle(e,1);};
  const s0=fellStep;fellStep=function(F,dt){if(!F.ct)return s0(F,dt);const T1=1.45,E=1.44,t=F.t,k=Math.min(1,t/T1),b=t>T1?Math.exp(-(t-T1)*5)*Math.abs(Math.sin((t-T1)*11))*.10:0,a=E*(.06*Math.sin(Math.min(1,k*3.2)*Math.PI/2)+.94*Math.pow(k,3.4))-b;
   F.piv.quaternion.copy(F.q0).multiply(_ctq.setFromAxisAngle(F.axisL,a));
   if(t>=T1&&!F.thud){F.thud=1;AXE.shake=.06;const land=F.tb.clone().addScaledVector(F.away,F.h*.62).normalize(),p=land.clone().multiplyScalar(R+groundH(land)+.15),S=F.T.userData.S;S.array.set([0,1,CTU.uCT.value,1.6]);S.needsUpdate=true;
@@ -10065,7 +10065,7 @@ function useTick(dt){const X=VIT.use;if(!X)return;if(!fp||fp.inRocket||flight||V
     else if(VPOT[X.k]){const V=VPOT[X.k],B=BUFFS[V.buff];buffAdd(V.buff);usePuff(V.c);toast(`${B.n} · ${buffStat(V.buff)[0]}`,true);}
     else if(X.k==='bandage'){heal(BANDAGE_HP);profile.bandT=120;toast('All wrapped up',true);}
     else if(X.k==='adrenaline'){buffAdd('adrenaline');NEED.st=staMax();NEED.tired=false;usePuff('#ffe14a');toast('⚡ Adrenaline! For one minute nothing slows you down',true);for(let i=0;i<5;i++)cue('heart',{at:.1+i*.42});const v=$('adrV');if(v){v.classList.remove('on');void v.offsetWidth;v.classList.add('on');}}
-    if(X.k!=='bandage'&&X.k!=='adrenaline')cue('cured');saveProfile();hotSig='';renderHot();try{renderInv();}catch(e){}}
+    if(X.k!=='bandage'&&X.k!=='adrenaline')cue('cured',{at:.28});saveProfile();hotSig='';renderHot();try{renderInv();}catch(e){}}
   if(X.t>=X.dur)VIT.use=null;}
 /* a burst of little sparkles round him */
 var UPF={g:null,p:[]};
@@ -75297,7 +75297,7 @@ const land=()=>{for(const w of SWT.wait.splice(0))w.go();};
 const thump=C=>{const up=fp.p.clone().normalize();if(fp.swim||fp.y!=null&&fp.y-groundH(up)>.25)return;const f=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),p=up.clone().multiplyScalar(R).addScaledVector(f,.85).normalize();if(waterDist(p)<0)return;p.multiplyScalar(R+groundH(p));
   cue('thump');pickDust(p,p.clone().normalize(),4,.4);};
 const tick=dt=>{const C=SWT.C;SWT.kick.t+=dt;if(!C){if(SWT.wait.length)land();return;}const K=SWT.K[C.kind].vm;if(!fp||heldItemTP()!==C.kind||fp.inRocket||fp.dive||fp.sit){land();SWT.C=null;return;}
-  C.t+=dt;if(C.boss&&(BOSS.fling!==C.boss.fl&&BOSS.fling||VIT.down||BOSS.koT>0))C.boss=null;if(!C.whoosh&&C.t>=K.s0){C.whoosh=true;toolWhoosh();}if(!C.hit&&C.t>=K.s1){C.hit=true;const w=SWT.wait.length;land();SWT.kick.t=0;SWT.kick.k=C.kind==='spear'?.5:w?1:.6;SWT.kick.y=C.kind==='spear'?1:0;if(C.boss&&bossMelee(true)){SWT.kick.k=1.2;AXE.shake=.04;}else if(C.kind==='hammer')thump(C);}if(C.t>=CH.dur)SWT.C=null;};
+  C.t+=dt;if(C.boss&&(BOSS.fling!==C.boss.fl&&BOSS.fling||VIT.down||BOSS.koT>0))C.boss=null;if(!C.whoosh&&C.t>=K.s0){C.whoosh=true;toolWhoosh(C.kind);}if(!C.hit&&C.t>=K.s1){C.hit=true;const w=SWT.wait.length;land();SWT.kick.t=0;SWT.kick.k=C.kind==='spear'?.5:w?1:.6;SWT.kick.y=C.kind==='spear'?1:0;if(C.boss&&bossMelee(true)){SWT.kick.k=1.2;AXE.shake=.04;}else if(C.kind==='hammer')thump(C);}if(C.t>=CH.dur)SWT.C=null;};
 /* the view goes with it: a nod down for the hammer and the hoe, a push for the spear */
 {const v0=vitKick;vitKick=function(cam){v0(cam);const q=SWT.kick;if(q.t>.5||!fp||SET.shake===false)return;const e=Math.exp(-q.t*10)*q.k*(fp.tp?.4:1);if(q.y)cam.rotateX(.010*e*Math.sin(q.t*44));else{cam.rotateX(-.026*e*Math.cos(q.t*30));cam.rotateZ(.008*e*Math.sin(q.t*40));}};}
 
