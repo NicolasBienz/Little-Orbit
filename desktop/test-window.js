@@ -1,11 +1,12 @@
 /* The window of the real app (window.js), with a page of a few lines instead of the game: windowed, borderless, fullscreen, the keys, what it remembers, screens that are gone. Prints ok or WRONG. 1 min.
      Windows:  ORBIT_TEST=C:\some\folder node test-window.js                 (APP = the built program)
      here:     ORBIT_TEST=/tmp/w xvfb-run -a -s "-screen 0 1600x900x24" sh -c "openbox & sleep 1; node test-window.js"        without a window manager (apt: openbox, xdotool) nothing can be big. SCALE=1.5 = Windows' 150 %
-   The keys are real ones where xdotool is, else they come from Electron. */
-const { _electron } = require('playwright'), path = require('path'), fs = require('fs'), { spawnSync } = require('child_process'), { read, standing } = require('./window');
+     node test-window.js alone      only window.js with a pretend window, a second
+   The keys are real ones where xdotool is, else (and with KEYS=electron) they come from Electron. */
+const path = require('path'), fs = require('fs'), { spawnSync } = require('child_process'), { read, standing } = require('./window');
 const data = process.env.ORBIT_TEST, file = path.join(data || '.', 'window.json'), APP = process.env.APP, S = +process.env.SCALE || 1, nap = ms => new Promise(r => setTimeout(r, ms)), same = (a, b) => JSON.stringify(a) === JSON.stringify(b), near = (a, b, n = 2) => ['x', 'y', 'width', 'height'].every(k => Math.abs(a[k] - b[k]) <= n);
 let bad = 0; const ok = (what, yes, more) => { if (!yes) bad++; console.log((yes ? 'ok    ' : 'WRONG ') + what + (yes ? '' : ' ' + JSON.stringify(more))); };
-const X = process.platform === 'linux' && spawnSync('xdotool', ['version']).status === 0;
+const LIN = process.platform === 'linux', X = LIN && process.env.KEYS !== 'electron' && spawnSync('xdotool', ['version']).status === 0;
 
 /* screens that aren't here: the file is made to fit them */
 function screens() {
@@ -31,6 +32,7 @@ function pretend() {
   fs.writeFileSync(f, '{"max":true,"x":100,"y":80,"width":1000,"height":600}'); const W = standing(f, { getAllDisplays: () => all, getPrimaryDisplay: () => all[0], getDisplayMatching: at }, false); win.b = W.bounds; W.take(win, m => said.push(m)); W.show();
   ok('as Windows does it: starts maximized', win.max && !win.full && W.mode() === 'windowed'); win.log.length = 0; ok('F11: nothing but one call, borderless the first time', press('F11') && win.full && W.mode() === 'borderless' && same(win.log.filter(x => x !== 'least'), ['big']), win.log);
   win.log.length = 0; W.set('fullscreen'); ok('borderless to fullscreen: the window isn’t touched', same(win.log, []) && W.mode() === 'fullscreen'); press('F11', { isAutoRepeat: true }); ok('F11 held down: once', win.full);
+  for (const m of ['huge', null, undefined, 5, ['windowed'], '__proto__']) W.set(m); ok('nothing else is a mode', win.full && W.mode() === 'fullscreen' && kept().mode === 'fullscreen', kept());
   press('F11'); ok('back: maximized, nothing moved', win.max && !win.full && !win.log.includes('bounds') && same(win.b, { x: 100, y: 80, width: 1000, height: 600 }), [win.log, win.b]); ok('AltGr + Enter, Enter: not for the window', !press('Enter', { alt: true, control: true }) && !press('Enter') && !win.full && press('Enter', { alt: true }) && win.full);
   win.big = all[1].bounds; go('move'); go('close'); ok('moved to the other screen while big: there next time', kept().mode === 'fullscreen' && kept().max && kept().x === 1920 + 460, kept()); W.set('windowed'); ok('… and there when it gets small, maximized', win.max && !win.full && at(win.b) === all[1], win.b);
   win.unmaximize(); win.setBounds({ x: 2000, y: 50, width: 1100, height: 700 }); W.set('borderless'); W.set('windowed'); ok('not maximized: exactly where it was', !win.max && same(win.b, { x: 2000, y: 50, width: 1100, height: 700 }), win.b); ok('never a frame on a big window', win.frame === true, win.frame); ok('the page hears of each change, once', same(said, ['borderless', 'fullscreen', 'windowed', 'fullscreen', 'windowed', 'borderless', 'windowed']), said);
@@ -38,7 +40,7 @@ function pretend() {
 }
 
 async function real() {
-  if (!data) throw new Error('ORBIT_TEST = a folder for the test'); fs.rmSync(data, { recursive: true, force: true });
+  const { _electron } = require('playwright'); if (!data) throw new Error('ORBIT_TEST = a folder for the test'); fs.rmSync(data, { recursive: true, force: true });
   const dir = path.join(data, 'game', 'aaaaaaaaaaaa'); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(data, 'game', 'current'), 'aaaaaaaaaaaa'); fs.writeFileSync(path.join(dir, 'files.json'), JSON.stringify({ commit: 'x', date: Date.now() + 1e11, files: { 'index.html': 'x' } }));
   fs.writeFileSync(path.join(dir, 'index.html'), `<!doctype html><title>x</title><body style="margin:0;height:100vh;background:#245"><canvas id="c" width="400" height="300"></canvas><select id="s"><option>a<option>b</select><script>
     window.N=0;window.K=[];window.M=[];orbitApp.onWin(m=>M.push(m));orbitApp.win();addEventListener('keydown',e=>K.push(e.code));setInterval(()=>N++,50);document.querySelector('#c').onclick=e=>e.target.requestPointerLock();</script>`);
@@ -51,7 +53,7 @@ async function real() {
     await ev(({ app, BrowserWindow }) => { if (globalThis.SEEN) return; const all = globalThis.SEEN = [], see = x => { if (x.isVisible()) all.push('late'); x.on('show', () => all.push([x.isFullScreen(), x.isMaximized(), x.getBounds()])); }; BrowserWindow.getAllWindows().forEach(see); app.on('browser-window-created', (e, x) => see(x)); });
     for (let i = 0; i < 100 && !(w = app.windows().find(x => x.url().startsWith('orbit:'))); i++) await nap(100); if (!w) throw new Error('no window'); await w.waitForFunction(() => window.M && M.length); await till(s => s.shown);
   };
-  const state = async () => { const s = await look(); if (X && s.full) s.min = /_HIDDEN/.test(spawnSync('xprop', ['-id', String(s.id), '_NET_WM_STATE'], { encoding: 'utf8' }).stdout);   /* X11: Electron itself doesn't know it of a big one */ return s; };
+  const state = async () => { const s = await look(); if (LIN && s.full) s.min = /_HIDDEN/.test(spawnSync('xprop', ['-id', String(s.id), '_NET_WM_STATE'], { encoding: 'utf8' }).stdout);   /* X11: Electron itself doesn't know it of a big one */ return s; };
   const look = () => ev(({ BrowserWindow, screen }) => { const x = BrowserWindow.getAllWindows().find(q => q.webContents.getURL().startsWith('orbit:')), b = x.getBounds(), d = screen.getDisplayMatching(b); return { id: x.getNativeWindowHandle().readUInt32LE(0), shown: x.isVisible(), full: x.isFullScreen(), max: x.isMaximized(), min: x.isMinimized(), focus: x.isFocused(), b, nb: x.getNormalBounds(), least: x.getMinimumSize(), scr: d.bounds, area: d.workArea, seen: globalThis.SEEN }; });
   const till = async f => { let s; for (let i = 0; i < 60; i++) { s = await state(); if (f(s)) return s; await nap(100); } return { ...s, not: true }; };
   const act = (f, a) => ev(({ BrowserWindow }, [t, a]) => new Function('win', 'BrowserWindow', 'a', t)(BrowserWindow.getAllWindows().find(q => q.webContents.getURL().startsWith('orbit:')), BrowserWindow, a), [f, a]);
@@ -81,7 +83,7 @@ async function real() {
     /* the list of a <select> must not count as another program */await w.evaluate(() => orbitApp.win('fullscreen')); await w.click('#s'); await nap(900); s = await state(); ok('fullscreen: an opened list in the settings is no other program', !s.min && covers(s), s); await key('Escape'); await nap(200);
   }
   ok('the page was never loaded again', await w.evaluate(n => N > n + 20, n0));
-  await w.evaluate(() => orbitApp.win('windowed')); await till(s => s.max); await act('win.unmaximize()'); await till(s => !s.max && !s.full); await nap(300); await act('win.setBounds(a)', { x: 90, y: 70, width: 1000, height: 600 }); await nap(500); const put = (await state()).b; await app.close();
+  await w.evaluate(() => orbitApp.win('windowed')); await till(s => s.max); await act('win.unmaximize()'); await till(s => !s.max && !s.full); await nap(300); await act('win.setBounds(a)', { x: 20, y: 30, width: 980, height: 560 });   /* fits on a screen of 1024 x 768 too, as GitHub's Windows has it */ await nap(500); const put = (await state()).b; await app.close();
   ok('closed: size and place are written down', near(kept(), put) && kept().max === false && kept().mode === 'windowed' && kept().big === 'fullscreen', [kept(), put]);
 
   let b = kept(); for (let i = 0; i < 3; i++) { await open(b); await nap(500); s = await state(); await app.close(); b = kept(); } ok('three more starts: there again, not a pixel off', near(s.b, put, 0) && !s.max && !s.full && near(b, put, 0), [s.b, put, b]);
@@ -95,4 +97,4 @@ async function real() {
   ok('… and is there the next time', kept().mode === 'borderless' && kept().x >= B.x, kept()); await open(kept()); s = await till(covers); ok('… at once', near(s.b, B), s); await w.evaluate(() => orbitApp.win('windowed')); await nap(800); s = await state(); ok('… and small again where it was', near(s.b, on2), s.b); await app.close();
 }
 process.on('unhandledRejection', e => { console.log('WRONG thrown', e && e.stack || e); process.exit(1); });
-(async () => { screens(); pretend(); await real(); console.log(bad ? `WRONG: ${bad}` : 'all ok'); process.exit(bad ? 1 : 0); })();
+(async () => { screens(); pretend(); if (process.argv[2] !== 'alone') await real(); console.log(bad ? `WRONG: ${bad}` : 'all ok'); process.exit(bad ? 1 : 0); })();

@@ -1,4 +1,4 @@
-/* How the game's window stands, and that it stands like that again the next time (window.json in the app's folder: mode, big, max, x, y, width, height).
+/* How the game's window stands, and that it stands like that again the next time (window.json beside the folder of the saves: mode, big, max, x, y, width, height).
    windowed    a frame, any size from 960 x 540 on, where he put it, maximized or not. The very first time: maximized
    borderless  the whole screen it is on, the taskbar too. It stays there when he clicks on the other screen or Alt+Tabs
    fullscreen  the same, but it makes way (minimizes) when he goes to another program, as games in fullscreen do. Not for the Windows key: then he wants a picture of the screen (Win+Shift+S) or the start menu

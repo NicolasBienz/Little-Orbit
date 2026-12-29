@@ -41,6 +41,15 @@ jobs:
           path: |
             desktop/out/Little-Orbit-Setup.exe
             desktop/out/start.*
+      # after the upload: if something here fails, the installer is still there to look at, but no release is made
+      - name: The window and Discord on a real Windows
+        working-directory: desktop
+        shell: bash
+        run: |
+          export APP="$PWD/out/win-unpacked/Little Orbit.exe"
+          timeout 120 node test-discord.js
+          ORBIT_TEST="$RUNNER_TEMP/window" timeout 400 node test-window.js
+          ORBIT_TEST="$RUNNER_TEMP/discord" timeout 500 node test-discord.js app
       - name: Draft release
         env: { GH_TOKEN: '${{ github.token }}' }
         shell: bash
