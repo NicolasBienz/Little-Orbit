@@ -1,6 +1,6 @@
 /* follows the goals' own line from circuit boards to the last one: puts down, sets and joins (on paper) what it says, prints every line. After the three it ends with "(done)"; a line that can't be done, or the same one twice, is an error.   after vclock.js, go.js, lot.js: r.sh file tools/belts/goals3.js */
 (()=>{const o=[];try{window.S3=n=>n/3+.1667;state.lots.tst.w=state.lots.tst.h=30;for(const k in state.items)if(state.items[k].lot==='tst')delete state.items[k];DONE();profile.styles=[window.STYLE_||'explorer'];profile.skills.f6=profile.skills.f7=1;delete profile.skills.f8;state.credits=5e6;
-profile.fag={d:Object.fromEntries(FAG.STEP.slice(0,8).map(s=>[s[0],1])),m:{ibar:99,plate:500,screws:500,mplate:1},s:{ibar:20},v:1};
+profile.fag={d:Object.fromEntries(FAG.STEP.slice(0,9).map(s=>[s[0],1])),m:{ibar:99,plate:500,screws:500,mplate:1},s:{ibar:20},v:2};
 const JN=[],mk=N=>facMakes(N.kind)?facGood(facRec(N.kind,N.rec)):N.rec.res||'stone',lc=t=>FAC_GOODS[t].n.toLowerCase();const SP=new Set();const JOIN=()=>{for(const[a,b]of JN){const A=FAC.nodes.get(a),B=FAC.nodes.get(b);if(!A.outB.some(l=>l.to.node===B))A.outB.push({to:{node:B},N:{kind:SP.has(lc(mk(A)))?'s2':'line',outs:[{l:{}}]},items:[]});for(const l of A.outB)if(l.N.outs&&SP.has(lc(mk(A))))l.N.kind='s2';A.R.n=A.R.n||1;}FAC.clock+=2;};
 let n=0,l0='',rep=0;const place=id=>{const i=n++;PUT(id,S3(6+(i%9)*9),S3(6+Math.floor(i/9)*10),0,{});DONE();},byName=t=>ITEMS.find(x=>x.name===t&&x.fac&&!x.hide&&!MCM[x.id]);
 for(let i=0;i<8;i++)facFrame(.1);

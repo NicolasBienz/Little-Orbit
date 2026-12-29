@@ -84370,7 +84370,8 @@ SPZ.card=()=>{const p=PS_BY[profile.spec];return`<button class="spB" data-spec="
    FAG.lack(good) → a text, or '' when everything for it stands and is joined (then the reward is shown). It walks from the machine that makes it back to the ground: no machine · the wrong recipe · a way in without a belt.
    FAG.reach() → Map machine key → Set of the goods that come to it on belts (once a second at most), also what the panel of a big machine reads (prtFrom, 13zw).
    profile.fag = {d {step: 1}, m {good: made at home}, s {good: sold at home}}. For who has the skill Machines and either the profession or a machine of this kind at home. Test: tools/belts/goals.js
-   The first metal plate: the smelter is what holds the line up (40 bars a minute, 500 to 600 needed: 16 minutes), so until the first one is made the machines whose goods end in that Combiner work three times as fast (`rush`, facRate; at most 15 minutes in all, profile.fag.r), then never again. An advanced part costs what it did.
+   The first metal plate: 500 to 600 bars are needed, one drill digs 20 ore a minute, one Smelter makes 40 bars: 31 minutes with one drill, 16 with two. So until the first one is made, whatever goal he is at, the machines whose goods end in that Combiner work seven times as fast (`rush`, RUSH, facRate; and only while nothing is missing; at most RUSH_S seconds in all, profile.fag.rs; it was 3x before, profile.fag.r), then never again: one drill is enough, the belt (212 a minute) is the limit with two.
+   All the ore is dug and all the work is done, nothing is given. What he gets sooner is taken off the goals round it: the plate, the one in the bag and the second drill pay 500 instead of 1,800, the 1,300 come with the second plate (fa13; 9,800 in all as before); the second drill is asked for after the first plate, when it doubles what the line brings.
    A step with a heap (fa7, fa9: 5th entry = 1) pays 15% at each quarter of the heap and the rest at the end, the same in all (profile.fag.q {step: quarters paid}). pace() says the good that is furthest behind and which machine is the slowest (at work more than nine tenths of the last minute). ---------- */
 var FAG={},prtFrom;
 {const G=()=>{const g=profile.fag||(profile.fag={});g.d=g.d||{};g.m=g.m||{};g.s=g.s||{};return g;},made=t=>G().m[t]||0,nm=t=>FAC_GOODS[t]?.n||t;
@@ -84415,9 +84416,10 @@ const STEP=FAG.STEP=[['fa1','Put down an Ore drill',()=>[digs(),1],()=>_qLot()?p
  ['fa3','Sell 20 iron bars',()=>[G().s.ibar||0,20],()=>FAG.lackSell('ibar'),300],
  ['fa4','Make 20 metal sheets',()=>[made('plate'),20],()=>FAG.lack('plate'),500],
  ['fa5','Make 20 screws',()=>[made('screws'),20],()=>FAG.lack('screws'),600],
- ['fa6','2 Ore drills',()=>[ns().filter(N=>N.kind==='dig'&&N.outB&&N.outB.length).length,2],()=>digs()<2?put('bdrill'):belt(who(mName('dig'),makes(ns().find(N=>N.kind==='dig'&&!(N.outB&&N.outB.length))||{kind:'dig',rec:{}})),mName('forge')),500],
- ['fa7','Make a metal plate',()=>heap('mplate'),()=>FAG.lack('mplate')||pace('mplate'),1000,1],
- ['fa12','A metal plate in your bag',()=>[profile.res.mplate||0,1],()=>lackBag('mplate')||pace('mplate'),300],
+ ['fa7','Make a metal plate',()=>heap('mplate'),()=>FAG.lack('mplate')||pace('mplate'),200,1],
+ ['fa12','A metal plate in your bag',()=>[profile.res.mplate||0,1],()=>lackBag('mplate')||pace('mplate'),100],
+ ['fa6','2 Ore drills',()=>[ns().filter(N=>N.kind==='dig'&&N.outB&&N.outB.length).length,2],()=>digs()<2?put('bdrill'):belt(who(mName('dig'),makes(ns().find(N=>N.kind==='dig'&&!(N.outB&&N.outB.length))||{kind:'dig',rec:{}})),mName('forge')),200],
+ ['fa13','Make 2 metal plates',()=>[made('mplate'),2],()=>FAG.lack('mplate')||pace('mplate'),1300],
  ['fa8','Make 20 circuit boards',()=>[made('circuit'),20],()=>FAG.lack('circuit'),800],
  ['fa9','Make a chip',()=>heap('mchip'),()=>FAG.lack('mchip')||pace('mchip'),1000,1],
  ['fa10','Make 4 kinds of advanced parts',()=>[kinds(1),4],()=>FAG.lack(adv())||pace(adv()),1500],
@@ -84429,14 +84431,17 @@ for(const s of STEP){QUESTS.push({id:s[0],at:'nhome',keep:1,on:()=>on()&&now()?.
 /* what is made and sold at home */
 {const e0=facEv;facEv=(w,N,t,n)=>{if(e0)e0(w,N,t,n);if(w!=='made'&&w!=='sold'||CREATIVE||mcfOn()||!PREC[N.kind]&&w==='made')return;const g=G();if(w==='made')g.m[t]=(g.m[t]||0)+n;else g.s[t]=(g.s[t]||0)+1;};}
 /* the first plate */
-let RU=null;const rush=(g,s,dt)=>{if(s[0]!=='fa7'||(g.r||0)>900){RU=null;return;}FAG.reach();const E=FAG.ends,S=new Set();for(const N of ns())if(N.kind==='bcomb'&&makes(N)==='mplate')S.add(N.k);if(!S.size){RU=null;return;}const n0=S.size;for(let n=-1;n!==S.size;){n=S.size;for(const[k,L]of E)if(!S.has(k)&&L.some(q=>S.has(q.k)))S.add(k);}if(S.size===n0){RU=null;return;}
- let w=0;for(const N of ns())if(S.has(N.k)&&N.R.busy>0){w=1;break;}if(w)g.r=(g.r||0)+dt;if(!RU&&!g.ru){g.ru=1;RSL.say({t:'First metal plate',n:'Machines 3× as fast',gets:[],ic:ICON.mplate});}RU=S;};
-{const r0=facRate;facRate=N=>RU&&RU.has(N.k)&&PREC[N.kind]?r0(N)*3:r0(N);}
+let RU=null,RSB=null;const RUSH=7,RUSH_S=900,rush=(g,dt)=>{if(made('mplate')||g.d.fa7||(g.rs||0)>RUSH_S||!ns().some(N=>N.kind==='bcomb'&&makes(N)==='mplate')||FAG.lack('mplate')){RU=null;return;}FAG.reach();const E=FAG.ends,S=new Set();for(const N of ns())if(N.kind==='bcomb'&&makes(N)==='mplate')S.add(N.k);if(!S.size){RU=null;return;}const n0=S.size;for(let n=-1;n!==S.size;){n=S.size;for(const[k,L]of E)if(!S.has(k)&&L.some(q=>S.has(q.k)))S.add(k);}if(S.size===n0){RU=null;return;}
+ let w=0;for(const N of ns())if(S.has(N.k)&&N.R.busy>0){w=1;break;}if(w)g.rs=(g.rs||0)+dt;if(!RU&&!g.ru){g.ru=1;RSL.say({t:'First metal plate',n:`Machines ${RUSH}× as fast`,gets:[],ic:ICON.mplate});}RU=S;RSB=new Set();for(const k of S)for(const q of E.get(k)||[])if(q.kind==='sell'||q.kind==='store')RSB.add(q.k);};
+{const r0=facRate;facRate=N=>RU&&RU.has(N.k)&&PREC[N.kind]?r0(N)*RUSH:r0(N);}
+/* what goes past the plate isn't faster: a Sell box or Storage box at that line takes one thing in 6 s meanwhile, about what a drill's line sent there before. The rest stays on the way to the Combiner */
+{const t0=facTake;facTake=function(M,t,does,f=1){const b=RU&&t!=='mplate'&&RSB.has(M.k);if(b&&!(does&&!f)/* that one had its place already */&&(FAC.clock-(M.R.rsT??-9)<6||M.R.pend[t]>0))return false;const v=t0(M,t,does,f);if(b&&does&&v)M.R.rsT=FAC.clock;return v;};}
 /* a quarter of a heap */
 const quarter=(g,s,q)=>{const Q=g.q||(g.q={}),n=Math.min(3,Math.floor(q[0]/q[1]*4+1e-6)),h=Q[s[0]]||0;if(n<=h)return;Q[s[0]]=n;const c=Math.round(s[4]*.15)*(n-h);RSL.say({t:s[1],n:n*25+' %',gets:[`₵${fmt(c)}`],ic:PW.ic('ok')});PW.give({cr:c},here());saveProfile();QST.t=0;},left=(g,s)=>s[4]-(s[5]?Math.round(s[4]*.15)*((g.q||{})[s[0]]||0):0);
 let tt=0;const tick=dt=>{if((tt-=dt)>0)return;tt=.5;if(!profile||!state||flight||!on()){RU=null;return;}const g=G();
- /* a factory that was there before the goals: what it has long done isn't paid */if(!g.v){g.v=1;for(const t in PRTS)if((profile.res[t]||0)>0)g.m[t]=profile.res[t];if(Object.keys(PRTS).some(t=>PRTS[t].tier&&g.m[t])||ns().filter(N=>PREC[N.kind]).length>6)STEP.forEach((s,i)=>{const q=s[2]();if(i<6||q[0]>=q[1])g.d[s[0]]=1;});}
- const s=now();if(!s){RU=null;return;}rush(g,s,.5);const q=s[2]();if(q[0]<q[1]){if(s[5])quarter(g,s,q);return;}RU=null;const c=left(g,s);g.d[s[0]]=1;saveProfile();RSL.say({t:'Goal',n:s[1],gets:[`₵${fmt(c)}`],ic:PW.ic('ok'),big:s[4]>=1000});PW.give({cr:c},here());QST.t=0;};
+ /* a factory that was there before the goals: what it has long done isn't paid */if(!g.v){g.v=1;for(const t in PRTS)if((profile.res[t]||0)>0)g.m[t]=profile.res[t];if(Object.keys(PRTS).some(t=>PRTS[t].tier&&g.m[t])||ns().filter(N=>PREC[N.kind]).length>6)STEP.forEach((s,i)=>{const q=s[2]();if(i<5||s[0]==='fa6'||q[0]>=q[1])g.d[s[0]]=1;});}
+ /* paid the old way for the first plate: the second one was in it */if(g.v===1){g.v=2;if(g.d.fa7)g.d.fa13=1;}
+ const s=now();if(!s){RU=null;return;}rush(g,.5);const q=s[2]();if(q[0]<q[1]){if(s[5])quarter(g,s,q);return;}RU=null;const c=left(g,s);g.d[s[0]]=1;saveProfile();RSL.say({t:'Goal',n:s[1],gets:[`₵${fmt(c)}`],ic:PW.ic('ok'),big:s[4]>=1000||!!s[5]});PW.give({cr:c},here());QST.t=0;};
 {const f0=facFrame;facFrame=function(dt){f0(dt);safe(tick,dt);};}
 /* in the panel of a big machine: which of its goods no belt brings yet, and who makes them; and that nothing takes away what it makes */
 prtFrom=(N,rc)=>{if(!N.outB)return'';const S=FAG.reach().get(N.k),L=Object.keys(rc.need).filter(t=>!(S&&S.has(t))),O=!N.outB.length;if(!L.length&&!O)return'';
