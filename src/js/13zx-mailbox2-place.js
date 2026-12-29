@@ -1,5 +1,5 @@
 /* ---------- where the mailbox stands ----------
-   One on each planet of the player's own (home, New Home), free, from the first lot on: a thing of the type 'mailbox' in state.items, just outside a lot (OUT m from its edge), its back to it. How it looks: 13zx-mailbox, its life: 13zx-party-6-mailbox.
+   One on each planet of the player's own (home, New Home), free, from the first lot on: a thing of the type 'mailbox' in state.items, just outside a lot (OUT m from its edge), its back to it. How it looks: 13zx-mailbox, its life: 13zy-use-mailbox.
    rec.mb = {l: the lot, s: which side (px nx pz nz), u: metres along that side from its middle, w, h: how big the lot was then, a: 1 = nobody has put it anywhere yet, d: 1 = it has found the front door}. rec.p and rec.f follow from it.
    MBX.settle()   asked before every commit (so building, resizing, turning, selling a lot, undo and old saves all come by here): puts one there if there's none, keeps it at its lot, sends it to the next one when its lot is gone. state.mbLk: its style while there's no lot.
    MBX.key()      its key in state.items ('' = none), MBX.spot() → {p: unit vector, f, rec, key}

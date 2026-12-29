@@ -1,5 +1,5 @@
 /* ---------- the mailbox: what it looks like ----------
-   One stands beside a lot on each planet of the player's own; where it stands and how it is moved: 13zx-mailbox2-place, its life and its page: 13zx-party-6-mailbox.
+   One stands beside a lot on each planet of the player's own; where it stands and how it is moved: 13zx-mailbox2-place, its life and its page: 13zy-use-mailbox.
    Ten styles, each with the same moving parts, so whatever uses it needn't know which one it is:
      bod   the box itself on its post (it hops, stretches, swallows) · door and flag hang on it · l0 … l4 the letters that stick out
    MBX.S[style] = {door: [axis, how far it opens], flag: [axis, how far down], m: [x,y,z in bod] the middle of its mouth, by: the height of bod, lt: how a letter lies there: 'fan' (a wide mouth) or 'slot', w: how wide the mouth is, top: its highest point}.
@@ -120,7 +120,7 @@ for(const s of L){MBX.S[s.id]=s.q;s.h=s.q.top;s.build=s.build.bind(s);}
 MBX.of=rec=>MBX.S[rec&&rec.lk&&rec.lk.s]||MBX.S.tin;
 const AX={x:0,y:1,z:2},rt=[0,0,0];
 MBX.pose=(P,q,{flag=0,door=0,n=0,out=1}={})=>{if(!P||!P.bod)return;const F=P.flag,G=P.door;rt[0]=rt[1]=rt[2]=0;rt[AX[q.flag[0]]]=q.flag[1]*(1-flag);F.rotation.set(rt[0],rt[1],rt[2]);rt[0]=rt[1]=rt[2]=0;rt[AX[q.door[0]]]=q.door[1]*door;G.rotation.set(rt[0],rt[1],rt[2]);
-  for(let i=0;i<MBX.LET;i++){const o=P['l'+i];if(!o)continue;o.visible=i<n&&out>.02;if(!o.visible)continue;const k=(i-(n-1)/2),s=out;/* slot: one over the other, a little askew; fan: side by side */if(q.lt==='slot'){o.position.set(q.m[0]+k*q.w*.055,q.m[1]+(i-1)*.0065,q.m[2]-.085+(.092+.014*(i*2%5))*s);o.rotation.set(.03*i,(i%2?-.09:.07)*(1+i*.2),0);}
+  for(let i=0;i<MBX.LET;i++){const o=P['l'+i];if(!o)continue;o.visible=i<n&&out>.02;/* its far copy follows its place and size only */o.scale.setScalar(o.visible?1:1e-4);if(!o.visible)continue;const k=(i-(n-1)/2),s=out;/* slot: one over the other, a little askew; fan: side by side */if(q.lt==='slot'){o.position.set(q.m[0]+k*q.w*.055,q.m[1]+(i-1)*.0065,q.m[2]-.085+(.092+.014*(i*2%5))*s);o.rotation.set(.03*i,(i%2?-.09:.07)*(1+i*.2),0);}
    else{o.position.set(q.m[0]+k*q.w*.17,q.m[1]+(i%2?.022:-.014)*q.w/.2,q.m[2]-.115+(.095+.020*(i*2%5))*s);o.rotation.set(-.05*(i%3),k*.13,0);}}};
-zxStyled('mailbox',{ink:.0075,near:12,h:1.25,styles:L,anim:(P,rec,L,G)=>{const q=MBX.S[L.s]||MBX.S.tin;MBX.pose(P,q,{});return t=>{if(MBX.live)MBX.live(G,P,q,t);};}});
+zxStyled('mailbox',{ink:.0075,near:12,h:1.25,move:['bod','door','flag','l0','l1','l2','l3','l4'],styles:L,anim:(P,rec,L,G)=>{const q=MBX.S[L.s]||MBX.S.tin;MBX.pose(P,q,{});return t=>{if(MBX.live)MBX.live(G,P,q,t);};}});
 }
