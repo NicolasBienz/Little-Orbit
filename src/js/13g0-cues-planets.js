@@ -58,6 +58,7 @@ boSink:'props-splash .6 r1.1 + kn-impact-plate-medium-003 .2 @.12',
 boWipe:'foley-fabric-slide .55 r1.7 + props-drip .5 d.3 @.24',                                     /* wiped till it shines */
 boBag:'impact-light-soft .7 r.7 + foley-fabric-slide .4 @.05',                                     /* a suitcase put down */
 boBagged:'foley-paper-touch .9 + foley-paper-slide .5 @.07',                                       /* the shopping in its paper bag */
+boKey:'kn-impact-metal-light-001 .3 r1.2 + kn-impact-metal-light-003 .25 r1.45 @.08',               /* a room key over the desk, a ring in the sink */
 boDoor:'kn-door-open-1 .4',                                                                        /* somebody comes in */
 boOpen:'mechanical-lock-light .8 + kn-door-open-1 .5 @.22',                                        /* the shop opens */
 boClose:'kn-door-close-2 .6 + mechanical-lock-light .8 @.4',                                       /* and shuts */
