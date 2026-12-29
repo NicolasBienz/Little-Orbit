@@ -36,12 +36,8 @@ function osrScramble(at=0){if(!osrBus())return;let t=at;for(let i=0;i<9;i++){con
     osrVoice(osrNoise(),{at:t,flt:'bandpass',f:2600+Math.random()*1800,q:2.2,g:.14+.02*i,atk:.004,dec:.05+Math.random()*.04,pan:side*.3,send:.7});
     if(i>3)osrStep(.35+.07*i,side,t+.01);t+=.085-.005*i+Math.random()*.02;}
   osrVoice(osrNoise(),{at,flt:'bandpass',f:1600,q:.8,g:.09,atk:.03,dec:.45,send:.6});}
-/* a startled ostrich: a short nasal honk dropping into a hiss (two saw voices through mouth resonances, breath noise) */
-function osrHonk(at=0){if(!osrBus())return;const A=OSR.ctx;
-  for(const[f,g]of[[310,.16],[316,.12]]){const o=A.createOscillator(),t=A.currentTime+at;o.type='sawtooth';o.frequency.setValueAtTime(f,t);o.frequency.linearRampToValueAtTime(f*1.45,t+.05);o.frequency.exponentialRampToValueAtTime(f*.82,t+.26);
-    const f1=A.createBiquadFilter();f1.type='bandpass';f1.frequency.value=900;f1.Q.value=3;o.connect(f1);const f2=A.createBiquadFilter();f2.type='peaking';f2.frequency.value=1500;f2.gain.value=8;f2.Q.value=2;f1.connect(f2);
-    osrVoice(f2,{at,g,atk:.012,dec:.28,pan:-.1,send:.5});o.start(t);o.stop(t+.36);}
-  osrVoice(osrNoise(),{at:at+.2,flt:'bandpass',f:5200,q:.9,g:.06,atk:.03,dec:.3,send:.4});}
+/* a startled bird: a real squawk */
+function osrHonk(at=0){busIn('rck',()=>cue('runnerSquawk',{at}));}
 /* the wheel: rumble pulsing at its turning rate, bearing whine, creaks */
 function osrStart(){const B=osrBus();if(!B||OSR.on)return;const A=OSR.ctx;OSR.on=true;
   const brown=A.createBufferSource(),len=A.sampleRate*2,bb=A.createBuffer(1,len,A.sampleRate),d=bb.getChannelData(0);let l=0;for(let i=0;i<len;i++){l=(l+.02*(Math.random()*2-1))/1.02;d[i]=l*3.2;}
@@ -54,6 +50,6 @@ function osrStart(){const B=osrBus();if(!B||OSR.on)return;const A=OSR.ctx;OSR.on
 function osrSet(run){if(!OSR.on||!OSR.w)return;const A=OSR.ctx,t=A.currentTime,W=OSR.w,k=Math.max(0,Math.min(1,run));
   W.rum.gain.setTargetAtTime(.34*k,t,.12);W.lfo.frequency.setTargetAtTime(1.2+7*k,t,.2);W.lp.frequency.setTargetAtTime(140+260*k,t,.2);
   W.wh.frequency.setTargetAtTime(160+520*k,t,.25);W.wf.frequency.setTargetAtTime(700+1600*k,t,.25);W.wg.gain.setTargetAtTime(.022*k*k,t,.2);
-  if(k>.2&&t>OSR.creakT){OSR.creakT=t+.5+Math.random()*1.2;const f=480+Math.random()*260;osrVoice(osrSine(f,f*.82,0,.18,'sawtooth'),{at:0,flt:'bandpass',f:f*2.2,q:5,g:.025,atk:.02,dec:.16,pan:(Math.random()-.5)*.6,send:.7});}}
+  if(k>.2&&t>OSR.creakT){OSR.creakT=t+.5+Math.random()*1.2;busIn('rck',()=>cue('wheelCreak'));}}
 function osrStop(fade=.6){if(!OSR.on||!OSR.w)return;const A=OSR.ctx,t=A.currentTime,W=OSR.w;OSR.on=false;OSR.w=null;
   W.rum.gain.setTargetAtTime(0,t,fade/3);W.wg.gain.setTargetAtTime(0,t,fade/4);for(const n of[W.brown,W.lfo,W.wh])try{n.stop(t+fade*2);}catch(e){}}

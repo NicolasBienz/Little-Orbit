@@ -48,15 +48,15 @@ pick:'pop-small-bubble .8 ~.08 + foley-fabric-touch .3 r1.2', /* picked up from 
 place:'impact-light-firm .8 + impact-light-soft .3',          /* a thing set down */
 built:'impact-medium-firm .6 + impact-heavy-firm .35 r.9 @.09 + foley-wood-touch .5 r1.15 @.2',
 craft:'foley-wood-touch .5 r1.2 + notification-success-fanfare .45 @.12',
-chop:'kn-impact-wood-heavy-000|kn-impact-wood-heavy-001|kn-impact-wood-heavy-003|kn-impact-wood-heavy-004 .45 ~.05 + impact-medium-hard .3 r1.15',   /* the axe in the trunk */
-mine:'kn-impact-mining-000|kn-impact-mining-001|kn-impact-mining-002|kn-impact-mining-003 .5 ~.05',                                                 /* the pickaxe on the stone */
+chop:'kn-impact-wood-heavy-000|kn-impact-wood-heavy-001|kn-impact-wood-heavy-003|kn-impact-wood-heavy-004 .4 ~.05 + kn-chop .3 ~.08 + impact-medium-hard .3 r1.15',   /* the axe in the trunk */
+mine:'kn-impact-mining-000|kn-impact-mining-001|kn-impact-mining-002|kn-impact-mining-003 .45 ~.05 + impact-light-hard .45 r1.35 ~.08 + impact-medium-hard .25 r1.6',                                                 /* the pickaxe on the stone */
 leaf:'kn-footstep-grass-000|kn-footstep-grass-001|kn-footstep-grass-002|kn-footstep-grass-003 .42 r1.2 ~.1 + kn-footstep-grass-004 .3 r1.4 @.13',   /* leaves */
 /* ---- the body ---- */
 jump:'whoosh-fast-soft .55 r1.15 ~.06',
 splash:'props-splash .85 r.85 ~.05',
 splashOut:'props-splash .4 r1.4 d.4',
-/* ---- the alien helper: a soft liquid mouth sound, quick and high ---- */
-alien:'transform-morph .45 r1.9 ~.12 o.1 d.32 + transform-morph .45 r2.4 ~.1 o.25 d.36 @.19',
+/* ---- the alien helper, glad (his other moods: 10d) ---- */
+alien:'ali-glad1|ali-glad2|ali-glad3 .15 ~.05',
 /* ---- won ---- */
 goal:'notification-success-soft .7',                          /* a goal of the diary, a step of a quest */
 won:'sting-playful-long .75',                                  /* an achievement */

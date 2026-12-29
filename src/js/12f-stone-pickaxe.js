@@ -33,7 +33,7 @@ function rockHit(o){const feet=playerFeet(),up=feet.clone().normalize(),rm=rockM
 function pickTick(dt){const C=PICK.mine;if(toolSwingTick(C,dt)){PICK.mine=null;toolNext(C);}}
 function pickImpact(C){const{H,x,key,o}=C;{const N=PICK.cracks.get(key),p=seamAt(o,N)||(C.sm&&N&&N.seam===C.sm?o.localToWorld(C.sm.lp.clone()):null);C.seam=!!p;if(p){H.p.copy(p);H.n.copy(PICK.cracks.get(key).seam.ln).transformDirection(o.matrixWorld);}}
   /* a sharp crack of stone on stone */
-  sfx('mine');noise(.05,4200,1,.3,'highpass');tone(1900,1300,.07,'square',.05);tone(140,80,.18,'sine',.25);AXE.shake=.035;
+  sfx('mine');AXE.shake=.035;
   pickSparks(H.p,H.n,H.tu,16);
   axeChips(H.p,H.n,H.tu,14,[0xbab4aa,0x8f8a82,0xd8d2c6,0x6d6861]);pickDust(H.p,H.n,3,.5);
   const N=PICK.cracks.get(key)||{n:0};N.n++;PICK.cracks.set(key,N);
@@ -121,7 +121,7 @@ function pickFxTick(dt){for(let i=PICK.fx.length-1;i>=0;i--){const F=PICK.fx[i];
 function pickShatter(o,H){o.updateMatrixWorld(true);const box=H.box,ctr=H.ctr,size=box.getSize(new V3()),r=Math.max(.25,Math.max(size.x,size.y,size.z)*.5);
   const up=ctr.clone().normalize(),away=H.flat.clone().normalize();
   PICK.fx.push({split:true,o,t:0,ctr,up,away,r,spawned:false});
-  tone(160,60,.45,'sawtooth',.05);noise(.6,700,.8,.4,'lowpass');noise(.15,3200,1,.25,'highpass');AXE.shake=.06;}
+  cue('rockSplit');AXE.shake=.06;}
 function splitStep(F,dt){const o=F.o;
   /* a short shudder first, as the crack runs through */
   if(F.t<.12){o.position.copy(o.userData.pkp||(o.userData.pkp=o.position.clone())).add(_pk1.randomDirection().multiplyScalar(.015));return;}

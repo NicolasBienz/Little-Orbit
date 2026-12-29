@@ -236,13 +236,13 @@ function alienBubble(){const el=$('aBub');if(!fp||!alienHere()||alienShy()||alie
   const A=state.alien,f=ALIEN_FOOD-(A.food||0),html=(f>0?`🍗<small>×${f}</small>`:'')+(A.hammer?'':'🔨');
   if(el.innerHTML!==html)el.innerHTML=html;el.style.left=((v.x+1)/2*innerWidth)+'px';el.style.top=((1-v.y)/2*innerHeight)+'px';el.classList.add('on');}
 function alienAt(maxD){const h=ray.intersectObject(alien,true)[0];return h&&h.distance<maxD;}
-function alienSay(){sfx('alien');if(!alienHere())return;const q=alienQ(),A=state.alien,r=profile.res;
+function alienSay(){if(!alienHere())return aliSay('Glad');const q=alienQ(),A=state.alien,r=profile.res;
   if(!alienReady()){const gave=[];const f=Math.min(ALIEN_FOOD-(A.food||0),r.food||0);if(f>0){r.food-=f;A.food=(A.food||0)+f;gave.push(`${f} food`);}
     if(!A.hammer&&(r.hammer||0)>0){r.hammer--;A.hammer=1;gave.push('your hammer');}
     if(gave.length){saveProfile();renderInv();commit();}
-    if(alienReady())return toast(`You gave him ${gave.join(' and ')} · Zib zib! He is ready to build for coins`,true);
+    if(alienReady()){aliSay('Glad');return toast(`You gave him ${gave.join(' and ')} · Zib zib! He is ready to build for coins`,true);}aliSay(gave.length?'Ask':'Sad');
     return toast(gave.length?`You gave him ${gave.join(' and ')} · he still needs ${alienWants()}`:`The alien looks hungry and has no tools · he needs ${alienWants()} (craft a hammer in your inventory)`,!!gave.length);}
-  if(!q.length)return toast('Zib zib! Nice planet you have here',true);
+  aliSay(q.length?'Busy':'Glad');if(!q.length)return toast('Zib zib! Nice planet you have here',true);
   const left=Math.max(0,Math.ceil((state.alien.t0+60000-Date.now())/1000));toast(`Zib! Building ${bpName(q[0].kind,jobRec(q[0]))} · ${left}s left`+(q.length>1?` · ${q.length-1} more in my queue`:''),true);}
 /* ---------- map pins: mark places in the editor, find them while walking ---------- */
 const pinG=new THREE.Group();scene.add(pinG);
