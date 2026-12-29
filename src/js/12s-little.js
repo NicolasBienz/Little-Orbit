@@ -222,11 +222,12 @@ const LITTLE_SKIN=`if(uNoHd>.5&&vLo.y>.578)discard;/* seen through his own eyes 
   /* a painted highlight on his left shoe read as a white spot: red, like the rest of it */
   if(vLo.x>0.&&vLo.y>.085&&vLo.y<.15&&length(vLo.xz-vec2(.067,-.028))>.068){diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.364,0.,.002),smoothstep(.006,.03,min(diffuseColor.g,diffuseColor.b)));}
   /* his shoes in the colour chosen in Customize (uShoe; #a3000f = the red they're painted in, left as it is): the paint's light and dark stay */
-  if(vLo.y<.17){vec3 sc=diffuseColor.rgb;float rd=smoothstep(.03,.10,sc.r-max(sc.g,sc.b))*step(.02,distance(uShoe,vec3(.367,0.,.0048)));diffuseColor.rgb=mix(sc,uShoe*min(1.35,sc.r/.364)+min(sc.g,sc.b)*.6,rd);}
+  float shK=0.;/* where his shoes were painted over: never skin, or black shoes would take the skin's colour below */
+  if(vLo.y<.17){vec3 sc=diffuseColor.rgb;float rd=smoothstep(.03,.10,sc.r-max(sc.g,sc.b))*step(.02,distance(uShoe,vec3(.367,0.,.0048)));diffuseColor.rgb=mix(sc,uShoe*min(1.35,sc.r/.364)+min(sc.g,sc.b)*.6,rd);shK=rd;}
   vec3 cc=diffuseColor.rgb;float lm=dot(cc,vec3(.2126,.7152,.0722)),sat=max(cc.r,max(cc.g,cc.b))-min(cc.r,min(cc.g,cc.b));
   /* his skin colour (uSkin, chosen in Customize). On the front of his head only the grey skin texels change: his eyes
      and mouth are drawn in pure black there, and stay black */
-  float dk=smoothstep(.16,.11,lm)*smoothstep(.07,.035,sat);/* Nobody's tonic: only his gloves and shoes are left */if(uGone>.5&&(dk>.35||face>.02))discard;float k=dk*((1.-face)+face*smoothstep(.003,.008,lm));
+  float dk=smoothstep(.16,.11,lm)*smoothstep(.07,.035,sat)*(1.-shK);/* Nobody's tonic: only his gloves and shoes are left */if(uGone>.5&&(dk>.35||face>.02))discard;float k=dk*((1.-face)+face*smoothstep(.003,.008,lm));
   /* specks where the texture's pieces meet: his body, the back and the top of his head are skin through and through */
   k=max(k,step(vPt,.5)*smoothstep(.215,.235,vLo.y)*max(1.-smoothstep(.0,.02,face),smoothstep(.915,.925,vLo.y)));
   /* his eyes are black but streaked with thin grey lines in the texture, which took the skin colour. On his face, a texel

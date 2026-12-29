@@ -10743,11 +10743,12 @@ const LITTLE_SKIN=`if(uNoHd>.5&&vLo.y>.578)discard;/* seen through his own eyes 
   /* a painted highlight on his left shoe read as a white spot: red, like the rest of it */
   if(vLo.x>0.&&vLo.y>.085&&vLo.y<.15&&length(vLo.xz-vec2(.067,-.028))>.068){diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.364,0.,.002),smoothstep(.006,.03,min(diffuseColor.g,diffuseColor.b)));}
   /* his shoes in the colour chosen in Customize (uShoe; #a3000f = the red they're painted in, left as it is): the paint's light and dark stay */
-  if(vLo.y<.17){vec3 sc=diffuseColor.rgb;float rd=smoothstep(.03,.10,sc.r-max(sc.g,sc.b))*step(.02,distance(uShoe,vec3(.367,0.,.0048)));diffuseColor.rgb=mix(sc,uShoe*min(1.35,sc.r/.364)+min(sc.g,sc.b)*.6,rd);}
+  float shK=0.;/* where his shoes were painted over: never skin, or black shoes would take the skin's colour below */
+  if(vLo.y<.17){vec3 sc=diffuseColor.rgb;float rd=smoothstep(.03,.10,sc.r-max(sc.g,sc.b))*step(.02,distance(uShoe,vec3(.367,0.,.0048)));diffuseColor.rgb=mix(sc,uShoe*min(1.35,sc.r/.364)+min(sc.g,sc.b)*.6,rd);shK=rd;}
   vec3 cc=diffuseColor.rgb;float lm=dot(cc,vec3(.2126,.7152,.0722)),sat=max(cc.r,max(cc.g,cc.b))-min(cc.r,min(cc.g,cc.b));
   /* his skin colour (uSkin, chosen in Customize). On the front of his head only the grey skin texels change: his eyes
      and mouth are drawn in pure black there, and stay black */
-  float dk=smoothstep(.16,.11,lm)*smoothstep(.07,.035,sat);/* Nobody's tonic: only his gloves and shoes are left */if(uGone>.5&&(dk>.35||face>.02))discard;float k=dk*((1.-face)+face*smoothstep(.003,.008,lm));
+  float dk=smoothstep(.16,.11,lm)*smoothstep(.07,.035,sat)*(1.-shK);/* Nobody's tonic: only his gloves and shoes are left */if(uGone>.5&&(dk>.35||face>.02))discard;float k=dk*((1.-face)+face*smoothstep(.003,.008,lm));
   /* specks where the texture's pieces meet: his body, the back and the top of his head are skin through and through */
   k=max(k,step(vPt,.5)*smoothstep(.215,.235,vLo.y)*max(1.-smoothstep(.0,.02,face),smoothstep(.915,.925,vLo.y)));
   /* his eyes are black but streaked with thin grey lines in the texture, which took the skin colour. On his face, a texel
@@ -25866,12 +25867,12 @@ function wxHit(U){const W=WX,u=fp.p.clone().normalize(),me=u.clone().multiplySca
   setTimeout(()=>achieve('kachow'),1500);}
 /* ---- the rainbow stands opposite the sun and keeps its distance ---- */
 function wxBow(day){const W=WX,o=W.M.bow,U=o.material.uniforms,al=W.bow*wxSm((day-.45)/.4)*(1-.55*W.ov);o.visible=al>.01;if(!o.visible)return;const u=WXF.u,f=_wxB.copy(sunDir).addScaledVector(u,-sunDir.dot(u)).negate();if(f.lengthSq()<.0025)f.copy(W.bd||WXF.e1);f.normalize();W.bd=(W.bd||new V3()).copy(f);const D=Math.min(46,R*1.15),s=D*.60;U.uBs.value=s;U.uBp.value.copy(u).multiplyScalar(R-s*.24).addScaledVector(f,D);U.uBx.value.crossVectors(u,f).normalize();U.uAl.value=al;}
-/* ---- steps in the snow ---- */
+/* ---- steps in the snow ---- (quiet: 5 dB lower than at first, the user's wish) */
 function wxFeet(dt,S,lit,p){const W=WX,o=W.M.print,b=o.geometry,A=b.attributes.aP,K=b.attributes.aK,on=S.snow>.05;o.visible=on;if(!on)return;const U=o.material.uniforms;U.uAl.value=wxSm(S.snow*2);U.uC1.value.setRGB(.95,.96,.98).multiplyScalar(lit);U.uC2.value.setRGB(.18,.27,.50).multiplyScalar(lit);
   if(!fp||fp.sit||fp.swim||fp.jy||fp.board||fp.wr||fp.vy){W.walk=0;W.pw=null;return;}const pw=W.pw||(W.pw=fp.p.clone()),d=pw.distanceTo(fp.p)*R;pw.copy(fp.p);if(d>1.5)return;W.walk+=d;const v=d/Math.max(dt,1e-3);let foot=false;
   if(avatar.visible&&TOON.av&&d>1e-4){const c=Math.cos(TOON.av.ph);foot=c*(W.pc||1)<0;W.pc=c;W.side=Math.sin(TOON.av.ph)>0?1:-1;}else if(W.walk>(v>3.6?1.0:.68)){W.walk=0;W.side=-W.side;foot=true;}if(!foot||v<.25)return;
   const f=_wxC.copy(fp.f).addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize(),x=_wxA.crossVectors(fp.p,f).normalize(),q=_wxB.copy(fp.p).multiplyScalar(R).addScaledVector(x,W.side*-.10).addScaledVector(f,.17).normalize(),h=groundH(q),k=snowAt(q);if(k<.35||Math.abs(fp.y-h)>.22||cvOver(_wxA.copy(q).multiplyScalar(R+h+.1))>0||waterDist(q,state.water)<.1)return;
-  const i=W.pp=((W.pp||0)+1)%64;A.setXYZW(i,q.x*(R+h),q.y*(R+h),q.z*(R+h),WXU.uT.value);K.setXYZW(i,f.x,f.y,f.z,-W.side);A.needsUpdate=K.needsUpdate=true;W.sn=((W.sn||0)+1+Math.floor(Math.random()*2))%4;sample('wx-snow'+(W.sn+1),{g:(v>3.6?.42:.30)*(.6+.4*k),rate:.92+.18*Math.random()});}
+  const i=W.pp=((W.pp||0)+1)%64;A.setXYZW(i,q.x*(R+h),q.y*(R+h),q.z*(R+h),WXU.uT.value);K.setXYZW(i,f.x,f.y,f.z,-W.side);A.needsUpdate=K.needsUpdate=true;W.sn=((W.sn||0)+1+Math.floor(Math.random()*2))%4;sample('wx-snow'+(W.sn+1),{g:(v>3.6?.23:.165)*(.6+.4*k),rate:.92+.18*Math.random()});}
 /* ---- his breath in the cold ---- */
 function wxBreath(dt,S,lit,day){const W=WX,o=W.M.puff,cold=Math.max(S.snow,S.dull*(1-day)*.8);o.visible=cold>.2;if(!o.visible||!fp||fp.sit&&fp.sit.bed)return;const U=o.material.uniforms;U.uAl.value=.85*wxSm(cold*1.6)*(1-W.inn*.9);U.uC1.value.setRGB(1.,1.,1.).multiplyScalar(lit+.05);U.uC2.value.setRGB(.55,.66,.86).multiplyScalar(lit+.05);
   W.br-=dt;if(W.br>0)return;const run=fp.run||keys.has('ShiftLeft');W.br=run?1.3+Math.random()*.3:2.9+Math.random()*1.2;const A=o.geometry.attributes.aP,K=o.geometry.attributes.aK,m=_wxB,f=_wxC;let sz=.115;
