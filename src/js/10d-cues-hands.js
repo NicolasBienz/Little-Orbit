@@ -26,7 +26,7 @@ wash:'bol-water .35 r1.1 d1',                                                   
 trip:'em-down .14',
 fallDown:'impact-heavy-soft .65 + foley-fabric-touch .5 r.8 @.03',
 hurt:'kn-impact-punch-medium-000|kn-impact-punch-medium-001|kn-impact-punch-medium-002 .48 ~.08 + impact-medium-soft .3 r1.1',
-knockedOut:'em-wah .21 @.1',
+knockedOut:'em-wah .21 @.35',
 drink:'pop-medium-in .6 r.75 @.05 + bd-gulps .18 @.37',                          /* the cork, three gulps */
 bandage:'foley-fabric-slide .45 r1.15 ~.12',                                     /* once round */
 cured:'notification-success-warm .7',
@@ -68,8 +68,9 @@ raceGate:'whoosh-fast-soft .4 r1.3 + kn-impact-plank-medium-000 .3 r1.5 @.06',
 raceLap:'mechanical-latch-light .8 r1.3',                                       /* the stopwatch: no best time */
 carClean:'foley-glass-slide .8 r1.5 d.22 + foley-glass-slide .95 r1.75 d.2 @.2',                   /* a cloth squeaks on clean paint */
 /* ---- the emote ---- */
-emoUp:'em-up .19',
+emoUp:'em-up .19 + whoosh-fast-soft .5 r1.5',
 emoHorn:'em-ahooga .23',
+emoBack:'reverse-whoosh-short-soft .4 r1.8 + pop-large-out .6 r1.3 @.26',           /* it all goes back in */
 emoFlap:'foley-fabric-touch .5 r1.4 ~.15',
 /*end*/});
 function aliSay(m='Glad'){try{busIn('npc',()=>cue(`ali${m}`));}catch(e){}}

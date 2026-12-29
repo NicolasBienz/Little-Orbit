@@ -127,14 +127,14 @@ function wgFire(){WGUN.cool=wgCool();WGUN.s=0;WGUN.q=false;
   const g=waterBlob(sz,true);g.position.copy(from);WGUN.orbs.push({g,vel,t:0,foe,prev:from.clone(),sz,wet});
   if(wet){atlBubble(from,5,.12);try{sample('atl-dash',{g:.16,rate:2.6,dur:.3});}catch(e){}return;}
   if(magSpark()){magSnd('shot');return;}
-  tone(1100,420,.13,'sine',.14);tone(520,1250,.07,'sine',.08,.05);}
+  cue('squirt');}
 /* is this point under the sea of Atlantis? */
 function wgWet(p){return typeof ATL!=='undefined'&&ATL.on&&p.length()<ATL_R-.2;}
 function wgSplash(p,n,big){if(magSpark())return magSparkHit(p,n,big);const k=big?1.4:1;if(wgWet(p)){atlBubble(p,big?16:9,.35*k);try{sample('atl-bite',{g:.10,rate:2.2,dur:.25});}catch(e){}return;}for(let i=0;i<9;i++){const g=waterBlob(.025+Math.random()*.03*k,false),v=new V3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(1.5+Math.random()*2.5*k).addScaledVector(n,2+Math.random()*2);
     g.position.copy(p).addScaledVector(n,.03);WGUN.drops.push({g,vel:v,t:0,life:.45+Math.random()*.35});}
   const s=new THREE.Mesh(new THREE.PlaneGeometry(.6*k,.6*k),new THREE.MeshBasicMaterial({map:splatTex(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4}));
   s.position.copy(p).addScaledVector(n,.012);s.quaternion.setFromUnitVectors(new V3(0,0,1),n);s.rotation.z+=Math.random()*6;scene.add(s);WGUN.splats.push({g:s,t:0});
-  tone(380,140,.16,'triangle',.11);tone(900,300,.08,'sine',.06,.04);}
+  cue('splat');}
 function wgTick(dt){
   /* firing while the button is held */
   WGUN.cool-=dt;WGUN.s+=dt;WGUN.idle+=dt;if((WGUN.hold||WGUN.q)&&!wgCanShoot())WGUN.hold=WGUN.q=false;
