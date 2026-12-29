@@ -134,7 +134,7 @@ function wgSplash(p,n,big){if(magSpark())return magSparkHit(p,n,big);const k=big
     g.position.copy(p).addScaledVector(n,.03);WGUN.drops.push({g,vel:v,t:0,life:.45+Math.random()*.35});}
   const s=new THREE.Mesh(new THREE.PlaneGeometry(.6*k,.6*k),new THREE.MeshBasicMaterial({map:splatTex(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4}));
   s.position.copy(p).addScaledVector(n,.012);s.quaternion.setFromUnitVectors(new V3(0,0,1),n);s.rotation.z+=Math.random()*6;scene.add(s);WGUN.splats.push({g:s,t:0});
-  cue('splat');}
+  cue('splat',{g:Math.max(.35,Math.min(1,7/p.distanceTo(camera.position)))});}/* also a fish leaving the water: far off it is softer */
 function wgTick(dt){
   /* firing while the button is held */
   WGUN.cool-=dt;WGUN.s+=dt;WGUN.idle+=dt;if((WGUN.hold||WGUN.q)&&!wgCanShoot())WGUN.hold=WGUN.q=false;
