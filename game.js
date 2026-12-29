@@ -41123,7 +41123,7 @@ var rslMake,rstLot,rslMap,rslDoors;
    rmTri(x,y) → 'i,j,t', the quarter tile (as roomTris, 05) · rmCells(lot,x,y) → Set of them, or null when it's open · rmDiner(lot) → all of the diner's, or null · rmLot() → the lot of this planet's diner · rmMid(set) → its middle, in tiles. Look: z-restaurant.css */
 /* How high a room is (the row Height in its panel): the floors over it go (rmHigh) and don't come by themselves again, and its walls are built up to that height.
    rmVoid(lot,l) → quarter tiles of storey l with nothing over them, or null · rmUnder(lot,l,x,y) → in a room with a ceiling · rmCeil(lot,l) → the tiles that get one */
-var rmPriv,rmVoid,rmUnder,rmCeil,rmHigh;
+var rmPriv,rmVoid,rmUnder,rmCeil,rmHigh,LBO={};
 var rmLabel,rmName,rmTri,rmCells,rmDiner,rmLot,rmMid,rmOpen,rmClose,rmSet,rmPaint,RM_PAN=null,RLB={arm:0,svg:''};
 {
 rmTri=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),a=x-i-.5,b=y-j-.5;return i+','+j+','+(Math.abs(a)>Math.abs(b)?a>0?1:3:b<0?0:2);};
@@ -41136,7 +41136,7 @@ rmDiner=lot=>{const L=state.lots[lot];if(!L)return null;if(L.rs){const A=new Set
 const own=bizHere;
 rmLot=()=>{if(!own())return null;for(const id in state.lots){const L=state.lots[id];if(!bizMine(id))continue;if(L.rs||L.rm&&L.rm.some(m=>m.d))return id;}return null;};
 /* the label itself: on or off */
-rmLabel=(lot,on)=>{const L0=state.lots[lot];if(!L0||!bizMine(lot))return false;const o=rmLot();if(on&&o&&o!==lot){toast('This planet already has a restaurant on another lot');return false;}begin();changed();const L=state.lots[lot];if(on)L.rs=1;else{delete L.rs;if(L.rm){L.rm=L.rm.map(({d,pv,...m})=>m).filter(m=>m.n||m.h);if(!L.rm.length)delete L.rm;}}commit();return true;};
+rmLabel=(lot,on)=>{const L0=state.lots[lot];if(!L0||!bizMine(lot))return false;const o=rmLot();if(on&&o&&o!==lot){toast('This planet already has a restaurant on another lot');return false;}begin();changed();const L=state.lots[lot];if(on)L.rs=1;else{delete L.rs;if(L.rm){L.rm=L.rm.map(({d,...m})=>m).filter(m=>m.n||m.h||m.pv);if(!L.rm.length)delete L.rm;}}commit();return true;};
 rmName=lot=>{const L=state.lots[lot]||{};return L.rn||(L.rm||[]).find(m=>m.d&&m.n)?.n||'Restaurant';};
 /* the private rooms upstairs: storey → Set of quarter tiles */
 rmPriv=lot=>{const O={};for(const m of state.lots[lot]?.rm||[])if(m.pv&&m.l)for(const c of rmCells(lot,m.x,m.y,m.l)||[])(O[m.l]||(O[m.l]=new Set())).add(c);return O;};
@@ -41169,7 +41169,7 @@ rmOpen=(lot,x,y,cx,cy,l=0)=>{RM_PAN={lot,x,y,cx,cy,l};let e=$('rmPan');if(!e){e=
     e.addEventListener('change',q=>{const P=RM_PAN;if(!P)return;const v=q.target.value.trim().slice(0,24);if(q.target.id==='rmName')rmSet(P.lot,P.x,P.y,m=>{if(v)m.n=v;else delete m.n;},P.l);else if(q.target.id==='rlName'&&state.lots[P.lot]){begin();changed();const L=state.lots[P.lot];if(v)L.rn=v;else delete L.rn;commit();}else if(!(RSL.pan&&RSL.pan.name(q.target.id,v,P)))return;rmPaint();});
     e.addEventListener('keydown',q=>{q.stopPropagation();if(q.code==='Enter')q.target.blur();else if(q.code==='Escape'){rmClose();canvas.focus();}});
     e.addEventListener('click',q=>{const b=q.target.closest('[data-r]'),P=RM_PAN;if(!b||!P)return;const k=b.dataset.r;if(k==='x')return rmClose();if(k==='book')return rslOpen();if(b.dataset.get){const g=b.dataset.get;closePop();doAct(g);return;}if(RSL.pan&&RSL.pan.click(k,b,P))return;
-      if(b.dataset.h)rmHigh(P.lot,P.x,P.y,+b.dataset.h);else if(k==='open'){const S=rslSave();rslOpenSet(!S.open);S.shut=S.open?0:1;}else if(k==='label'){if(!rmLabel(P.lot,rmLot()!==P.lot))return;}else if(k==='pv'){if(!rmSet(P.lot,P.x,P.y,m=>{if(m.pv)delete m.pv;else m.pv=1;},P.l))return;}else return;sfx('pick');rmPaint();});}
+      if(b.dataset.h)rmHigh(P.lot,P.x,P.y,+b.dataset.h);else if(k==='open'){const S=rslSave();rslOpenSet(!S.open);S.shut=S.open?0:1;}else if(k==='label'){if(!rmLabel(P.lot,true))return;}else if(k==='pv'){if(!rmSet(P.lot,P.x,P.y,m=>{if(m.pv)delete m.pv;else m.pv=1;},P.l))return;}else return;sfx('pick');rmPaint();});}
   e.hidden=false;e._h=null;rmPaint();const w=e.offsetWidth;e.style.left=Math.max(8,Math.min(innerWidth-w-8,cx+34))+'px';e.style.top=cy+34+'px';rmFit(e);};
 /* above the build belt if there is room for it, else as high as it goes under the bar at the top; it grows with what's missing */
 function rmFit(e){const h=e.offsetHeight,t=parseFloat(e.style.top)||0,d=$('dock').getBoundingClientRect(),b=d.height?d.top-8:innerHeight-8;if(t+h>b)e.style.top=Math.max(8,Math.min(innerHeight-h-8,Math.max(56,b-h)))+'px';}
@@ -41181,11 +41181,11 @@ function parts(lot,V){const c=V.ck||{},M=V.miss||[],of=re=>M.find(m=>re.test(m))
   const f=!M.length&&RSL.ready&&!V.bare;row(f,'Food to serve',!skillHas('fd1')&&!CREATIVE?'Skill Food level 1 (K)':has(lot,'fridge')?'ingredients or dishes in the fridge':'a fridge with food',has(lot,'fridge')||!skillHas('fd1')&&!CREATIVE?'':'item:fridge');return L;}
 rmPaint=()=>{const e=$('rmPan'),P=RM_PAN;if(!e||e.hidden||!P)return;const L=state.lots[P.lot];if(!L)return rmClose();const S=rmCells(P.lot,P.x,P.y,P.l),m=S&&find(P.lot,S,P.l)||{},on=rmLot()===P.lot,V=on&&RSL.V&&RSL.V.lot===P.lot?RSL.V:null,A=on&&own()?rslSave():null;let h='<header><b>'+(S?'Room':'Lot')+'</b><button data-r="x" aria-label="Close">✕</button></header>';
   if(S)h+=`<input id="rmName" maxlength="24" value="${esc(m.n||'')}" placeholder="Name of the room" aria-label="Name of the room" autocomplete="off">`+(P.l?'':`<div class="rmH"><b>Height</b><span>${[[1,'3 m'],[2,'6 m'],[3,'9 m'],[9,'Open']].map(([v,t])=>`<button data-r="h${v}" data-h="${v}" class="${(m.h||1)===v?'on':''}" aria-pressed="${(m.h||1)===v}">${t}</button>`).join('')}</span></div>`);
-  if(bizMine(P.lot)&&RST_LOT&&!L.bz){h+=`<button data-r="label" class="rmD${on?' on':''}" aria-pressed="${on}">${SV}<span>Restaurant</span><i></i></button>`;
+  if(bizMine(P.lot)&&RST_LOT&&!L.bz){h+=on?`<div class="rmK">${SV}<h3>Restaurant</h3></div>`:`<button data-r="label" class="rmD" aria-pressed="false">${SV}<span>Restaurant</span></button>`;
     if(on){h+=`<input id="rlName" maxlength="24" value="${esc(L.rn||'')}" placeholder="Name of the restaurant" aria-label="Name of the restaurant" autocomplete="off">`;if(V)h+=`<ul class="rmL">${parts(P.lot,V).map(([ok,t,g])=>`<li class="${ok?'ok':''}">${g?`<button data-r="get" data-get="${g}">${esc(t)}</button>`:`<span>${esc(t)}</span>`}</li>`).join('')}</ul>`;
       if(V&&!V.miss.length)h+=`<div class="rmO"><button data-r="open" class="${A.open?'on':''}" aria-pressed="${!!A.open}">${A.open?'Open':'Closed'}</button><button data-r="book" class="rmB">Books</button></div>`;
       if(S&&L.rs)h+=`<button data-r="pv" class="rmD${m.pv?' on':''}" aria-pressed="${!!m.pv}"><span class="pv">Private room</span><i></i></button>`;}}
-  /* Store, Hotel, Zoo, Theme park (13n5fb1) */if(RSL.pan)h+=RSL.pan.html(P,S,m,L);
+  /* Store, Hotel, Zoo, Theme park (13n5fb1) */if(RSL.pan)h+=RSL.pan.html(P,S,m,L);/* Remove label (13n5fb1b-label-off) */if(LBO.html)h+=LBO.html(P.lot);
   if(e._h===h||document.activeElement&&/^(rm|rl|bz)Name$/.test(document.activeElement.id)&&e._h)return;const f=document.activeElement&&e.contains(document.activeElement)&&document.activeElement.dataset.r;e._h=h;e.innerHTML=h;rmFit(e);if(f)e.querySelector(`[data-r="${f}"]`)?.focus();};
 /* a click on his lot, or on a floor of it, next to the menu of the floor or the lot itself; elsewhere only a closed room */
 const hit=()=>{const h=ray.intersectObjects([groups.lots,groups.floors],true)[0];if(!h)return null;const d=h.point.clone().normalize();for(const[id,F]of LF){if(!insideLot(F,d,0))continue;const L=lotLocal(F,d);if(!L)continue;if(lvl){/* upstairs: a closed room, or any floor of a restaurant */const q=lotPlaneAt(F,d,h.point.dot(F.c)-(R-(F.s||0))),l=h.object&&(()=>{let o=h.object;while(o&&!o.userData.key)o=o.parent;return o?state.floors[o.userData.key]?.l||0:0;})();if(!q||l!==lvl)return null;return bizMine(id)&&RST_LOT||rmCells(id,q.gi,q.gj,l)?[id,q.gi,q.gj,l]:null;}const x=L.X/T+F.w/2,y=L.Z/T+F.h/2;return bizMine(id)&&RST_LOT||rmCells(id,x,y)?[id,x,y]:null;}return null;};
@@ -41195,8 +41195,8 @@ const hit=()=>{const h=ray.intersectObjects([groups.lots,groups.floors],true)[0]
 function rmOver(){const e=$('rmPan'),i=OI.el;if(!e||e.hidden||!i||i.hidden||!i.offsetWidth)return;const a=e.getBoundingClientRect(),b=i.getBoundingClientRect();if(a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)e.style.top=Math.min(innerHeight-a.height-8,b.bottom+10)+'px';}
 /* ================= the names over the rooms ================= */
 const TG=new Map(),_t=new THREE.Vector3();let box=null,tt=0,L_=[];
-function tags(dt){if((tt-=dt)<0){tt=.4;L_=[];if(!fp&&!flight&&!intro)for(const id in state.lots){const L=state.lots[id],F=L.rm&&LF.get(id);if(!F)continue;L.rm.forEach((m,i)=>{if((m.l||0)>lvl||!m.n&&!m.d||m.d&&state.lots[id].rs&&!m.n)return;const S=rmCells(id,m.x,m.y,m.l);if(!S)return;const c=rmMid(S);L_.push({k:id+'|'+i,p:lp(F,c[0],c[1],LY(F,m.l||0)+1.3),t:m.n||'Restaurant',d:!!m.d});});for(const id in state.lots)if(state.lots[id].rs&&LF.get(id)){const F=LF.get(id);L_.push({k:id+'|rs',p:lp(F,F.w/2,F.h/2,2.2),t:rmName(id),d:true});}RSL.pan&&!fp&&!flight&&!intro&&RSL.pan.tags(L_);}rmPaint();}
-  if(!L_.length&&!TG.size)return;if(!box){box=document.createElement('div');box.id='rmTags';document.body.appendChild(box);}const on=new Set(),r=L_.length?cvRect():null,hid=!!fp||!!flight||!$('title').hidden;if(!hid)for(const q of L_){_t.copy(q.p).project(camera);/* not through the planet */if(_t.z>1||camera.position.clone().sub(q.p).dot(q.p)<0)continue;on.add(q.k);let e=TG.get(q.k);if(!e){e=document.createElement('div');box.appendChild(e);TG.set(q.k,e);}const h=(q.ic||(q.d?SV:''))+`<span>${esc(q.t)}</span>`;if(e._h!==h){e._h=h;e.innerHTML=h;}e.style.transform=`translate(${((_t.x+1)/2*r.width+r.left).toFixed(1)}px,${((1-_t.y)/2*r.height+r.top).toFixed(1)}px) translate(-50%,-50%)`;}
+function tags(dt){if((tt-=dt)<0){tt=.4;L_=[];if(!fp&&!flight&&!intro)for(const id in state.lots){const L=state.lots[id],F=L.rm&&LF.get(id);if(!F)continue;L.rm.forEach((m,i)=>{if((m.l||0)>lvl||!m.n&&!m.d||m.d&&state.lots[id].rs&&!m.n)return;const S=rmCells(id,m.x,m.y,m.l);if(!S)return;const c=rmMid(S);L_.push({k:id+'|'+i,p:lp(F,c[0],c[1],LY(F,m.l||0)+1.3),t:m.n||'Restaurant',d:!!m.d});});}if(!fp&&!flight&&!intro)for(const id in state.lots)if(state.lots[id].rs&&LF.get(id)){const F=LF.get(id);L_.push({k:id+'|rs',p:lp(F,F.w/2,F.h/2,2.2),t:rmName(id),d:true});}RSL.pan&&!fp&&!flight&&!intro&&RSL.pan.tags(L_);rmPaint();}
+  if(!L_.length&&!TG.size)return;if(!box){box=document.createElement('div');box.id='rmTags';document.body.appendChild(box);}const on=new Set(),r=L_.length?cvRect():null,hid=!!fp||!!flight||!$('title').hidden;if(!hid)for(const q of L_){_t.copy(q.p).project(camera);/* not through the planet */if(_t.z>1||camera.position.clone().sub(q.p).dot(q.p)<0)continue;on.add(q.k);let e=TG.get(q.k);if(!e){e=document.createElement('div');e.dataset.k=q.k;if(q.d||q.ic)e.className='lb';box.appendChild(e);TG.set(q.k,e);}const h=(q.ic||(q.d?SV:''))+`<span>${esc(q.t)}</span>`;if(e._h!==h){e._h=h;e.innerHTML=h;}e.style.transform=`translate(${((_t.x+1)/2*r.width+r.left).toFixed(1)}px,${((1-_t.y)/2*r.height+r.top).toFixed(1)}px) translate(-50%,-50%)`;}
   for(const[k,e]of TG)if(!on.has(k)){e.remove();TG.delete(k);}}
 {const b0=bolTick;bolTick=function(dt){const r=b0(dt);tags(dt);return r;};}
 }
@@ -41333,7 +41333,7 @@ function on(k,d){const V=RSL.V,S=rslSave(),D=S.day,snd=(n,p,g,r=1)=>{const h=hea
   else if(k==='ready'){if(d.back>1)putAway(S,d.d.id,d.back-1);d.back=0;if(d.d.h)d.d.h.vis(true);snd('ck-ding',V.hatch.p,.25);}else if(k==='clear')snd('ck-clink',d.p,.3,.9);else if(k==='sink')snd('ck-clink',d.p,.35,.75);}
 /* things were moved: the same places → only the ways are new; else everybody starts again there (what was paid and not served is paid back) */
 const sig=V=>[...V.seats,V.till,...V.queue,V.hatch,...V.cook,V.sink,...V.rest].map(s=>s?[s.p.x,s.p.y,s.p.z,s.st||''].map(v=>v.toFixed?v.toFixed(2):v).join():'-').join('|');
-function away(V,again){for(const G of V.G.slice()){const wait=!G.served;if(G.tb){if(G.served&&G.bill){pay(null,G.bill,'order');G.bill=0;}}else if(wait&&G.ordered&&G.cost)pay(null,-G.cost,'refund');G.N.redo=again&&wait?1:0;rsLeave(V,G,0);}}
+function away(V,again,f){for(const G of V.G.slice()){if(f&&!f(G))continue;const wait=!G.served;if(G.tb){if(G.served&&G.bill){pay(null,G.bill,'order');G.bill=0;}}else if(wait&&G.ordered&&G.cost)pay(null,-G.cost,'refund');G.N.redo=again&&wait?1:0;rsLeave(V,G,0);}}
 /* begun and never served: what was taken for it is put away again */
 function leftOver(all){RSL.bt=RSL.bt.filter(j=>{if(!j.back)return false;if(!j.off&&!all&&(j.who||j.step))return true;/* (or put down before it was done) */putAway(rslSave(RSL.w),j.d.id,j.back-(j.step?1:0));j.back=0;if(!j.step)j.took=0;return false;});}
 function rslSwap(W){const V=RSL.V;if(!RSL.ready){ready(W);return;}if(RSL.fl){RSL.fl.gr=W.gr;RSL.fl.F=W.F;RSL.flights(RSL.fl,RSL.root);}
@@ -41348,8 +41348,8 @@ let tw=0;
 rslTick=dt=>{if(RSL.on&&(state!==RSL.st||flight)){rslStop();return;}if(!RSL.on){/* a diner of his here? */if(!RST_LOT||(tw-=dt)>0)return;tw=1;if(flight||intro||LND.on)return;const id=rmLot();if(id)rslStart(id);return;}
   if(RSPUL.size)rslChairs(dt);const t=performance.now()/1000;RSL.t=t;
   if(RSL.job){const t0=performance.now();let r;do r=RSL.job.next();while(!r.done&&performance.now()-t0<3);if(r.done){const V=r.value;RSL.job=null;if(!V){rslStop();return;}if(RSL.jobN){RSL.jobN=0;ready(V);}else rslSwap(V);/* everything there: it opens by itself, unless he closed it by hand (S.shut) */const S=rslSave();if(!RSL.V.miss.length&&!S.open&&!S.shut&&RSL.ready&&rslOpenSet(true))toast(!RSL.V.bare?'Restaurant open':CREATIVE||Object.values(PLATES).some(p=>!p.skill||have(p.skill))?'Restaurant open · it needs food':'Restaurant open · it needs the skill Food level 1 (K)',true);RSL.paint&&RSL.paint();}}
-  else if(RSL.dirty>0&&RSL.V){RSL.dirty-=dt;if(RSL.dirty<=0){const id=rmLot();if(!RSL.V||id!==RSL.V.lot){/* the label is gone, or on another lot */const S=rslSave();if(!id&&S.open){S.open=0;store();}delete S.lot;delete S.k;/* taken off by hand: the guests get up and walk off first */if(!id&&RSL.ready&&LF.get(RSL.V.lot)&&RSL.L.some(N=>N.guest&&N.on)){if(!RSL.gone){RSL.gone=22;mine(()=>away(RSL.V,0));}}else rslStop();RSL.paint&&RSL.paint();if(!RSL.on)return;}else{if(RSL.gone){RSL.gone=0;rslSave().lot=id;}RSL.job=rslMake(id);}}}
-  if(RSL.gone&&((RSL.gone-=dt)<=0||!RSL.L.some(N=>N.guest&&N.on))){rslStop();RSL.paint&&RSL.paint();return;}
+  else if(RSL.dirty>0&&RSL.V){RSL.dirty-=dt;if(RSL.dirty<=0){const id=rmLot();if(!RSL.V||id!==RSL.V.lot){/* the label is gone, or on another lot */const S=rslSave();if(!id&&S.open){S.open=0;store();}delete S.lot;delete S.k;/* taken off by hand: the guests get up and walk off first */if(!id&&RSL.ready&&LF.get(RSL.V.lot)&&RSL.L.some(N=>N.on)){if(!RSL.gone){RSL.gone=LBO.T;mine(()=>LBO.close(RSL.V,away));}}else rslStop();RSL.paint&&RSL.paint();if(!RSL.on)return;}else{if(RSL.gone){RSL.gone=0;rslSave().lot=id;mine(()=>LBO.back(RSL.V));}RSL.job=rslMake(id);}}}
+  if(RSL.gone&&((RSL.gone-=dt)<=0||!RSL.L.some(N=>N.on))){rslStop();RSL.paint&&RSL.paint();return;}
   if(RSL.sv){RSL.sv-=dt;if(RSL.sv<=0){RSL.sv=0;saveProfile();}}
   const V=RSL.V;if(!V||!RSL.ready)return;/* the plates' shapes, a bit a frame */if(RSL.wm){const t0=performance.now();let r;do r=RSL.wm.next();while(!r.done&&performance.now()-t0<2);if(r.done)RSL.wm=null;}chivaGo(dt,t);
   mine(()=>{for(const j of V.jobs)if(j.k==='serve'&&!j.step)if(!j.for.seat&&!j.who)j.who={idle:1};else if(j.for.seat&&j.who&&j.who.idle)j.who=null;rstTick(V,dt,t);for(const N of PPL.L)if(RSL.slow(N,dt),RSL.shutIn(N,dt)){/* walled in: after half a minute he's gone, his table free */if(N.nt>30&&!N.staff&&!N.over){const G_=V.G.find(g=>g.N===N);if(G_)rsLeave(V,G_,1);N.over=1;}if(N.nt>30){if(N.staff){N.nw=0;N.p.copy(V.till.p);N.y=N.p.length()-R;N.cmd=null;}else{N.gone=1;N.on=false;}}}else if(N.g)try{pplStep(N,dt,t);}catch(e){if(!RSL.err){RSL.err=1;console.error('restaurant',e);}N.g=null;N.gone=1;N.on=false;}
@@ -41965,10 +41965,10 @@ BZV.get=(id,txt)=>{const x=ITEM_BY[id];if(!x)return[txt,''];if(avail(x))return[t
 /* ================= in the lot's panel ================= */
 RSL.pan={
  html(P,S,m,L){if(!bizMine(P.lot)||L.rs||rmLot()===P.lot)return'';const k=L.bz;if(!k)return`<div class="bzG">${kinds().map(q=>`<button data-r="bz" data-k="${q}" aria-pressed="false">${K[q].svg}<span>${K[q].n}</span></button>`).join('')}</div>`;if(!K[k])return'';
-  const D=K[k],V=ofLot(P.lot),A=bzSave(k);let h=`<button data-r="bz" data-k="${k}" class="rmD on" aria-pressed="true">${D.svg}<span>${D.n}</span><i></i></button><input id="bzName" maxlength="24" value="${esc(L.bn||'')}" placeholder="Name of the ${D.n.toLowerCase()}" aria-label="Name of the ${D.n.toLowerCase()}" autocomplete="off">`;
+  const D=K[k],V=ofLot(P.lot),A=bzSave(k);let h=`<div class="rmK">${D.svg}<h3>${D.n}</h3></div><input id="bzName" maxlength="24" value="${esc(L.bn||'')}" placeholder="Name of the ${D.n.toLowerCase()}" aria-label="Name of the ${D.n.toLowerCase()}" autocomplete="off">`;
   if(V&&V.ready){h+=`<ul class="rmL">${D.parts(V).map(([ok,t,g])=>`<li class="${ok?'ok':''}">${g&&!ok?`<button data-r="get" data-get="${g}">${esc(t)}</button>`:`<span>${esc(t)}</span>`}</li>`).join('')}</ul>`;h+=`<div class="rmO">${V.miss.length?'<span></span>':`<button data-r="bzo" class="${A.open?'on':''}" aria-pressed="${!!A.open}">${A.open?'Open':'Closed'}</button>`}<button data-r="bzb" class="rmB">Books</button></div>`;}
   if(S)h+=`<button data-r="pv" class="rmD${m.pv?' on':''}" aria-pressed="${!!m.pv}"><span class="pv">Private room</span><i></i></button>`;return h;},
- click(r,b,P){const L=state.lots[P.lot];if(!L)return false;if(r==='bz'){const k=b.dataset.k;if(bzLabel(P.lot,L.bz===k?null:k)){sfx('pick');rmPaint();}return true;}if(r==='bzo'&&L.bz){const S=bzSave(L.bz);bzOpenSet(L.bz,!S.open);S.shut=S.open?0:1;sfx('pick');rmPaint();return true;}if(r==='bzb'&&L.bz){bizOpen(L.bz);return true;}return false;},
+ click(r,b,P){const L=state.lots[P.lot];if(!L)return false;if(r==='bz'){const k=b.dataset.k;if(L.bz!==k&&bzLabel(P.lot,k)){sfx('pick');rmPaint();}return true;}if(r==='bzo'&&L.bz){const S=bzSave(L.bz);bzOpenSet(L.bz,!S.open);S.shut=S.open?0:1;sfx('pick');rmPaint();return true;}if(r==='bzb'&&L.bz){bizOpen(L.bz);return true;}return false;},
  name(id,v,P){if(id!=='bzName'||!state.lots[P.lot])return false;begin();changed();const L=state.lots[P.lot];if(v)L.bn=v;else delete L.bn;commit();return true;},
  tags(L_){for(const id in state.lots){const L=state.lots[id],F=L.bz&&K[L.bz]&&LF.get(id);if(F)L_.push({k:id+'|bz',p:lp(F,F.w/2,F.h/2,2.2),t:bzTitle(id),ic:K[L.bz].svg});}}};
 /* ================= in the build belt ================= */
@@ -42106,6 +42106,77 @@ function tick(dt){const R0=BZV.root;if(!R0){if(BZH.H.length||BZH.P.length||BZH.F
   for(const q of BZH.B){q.t+=dt;if(q.t<0)continue;const s=q.s,k=q.t/q.T;if(k>=1||q.N&&q.N.gone){s.removeFromParent();q.x=1;continue;}s.visible=true;if(q.fix){s.scale.setScalar(q.z*(1-k*.5));continue;}const p=q.N.p||q.N;_u.copy(p).normalize();s.position.copy(p).addScaledVector(_u,q.h*(q.N.sc||1)+q.up*k);const e=Math.min(1,q.t/.18),z=q.z*(e<1?1.25*Math.sin(e*Math.PI/2):1+.25*Math.max(0,1-(q.t-.18)/.15))*Math.min(1,(1-k)*6);s.scale.setScalar(Math.max(.001,z));}
   if(BZH.B.some(q=>q.x))BZH.B=BZH.B.filter(q=>!q.x);}
 {const b0=bolTick;bolTick=function(dt){b0(dt);safe(tick,dt);};}
+}
+/* ---------- taking a label off a lot (13n5fb1b, LBO; the var stands in 13n5f0) ----------
+   Restaurant, Store, Hotel, Zoo, Theme park: only the label goes, what is built stays as it is. A party's label goes by itself (13zx-party-2-host) and is left alone here. Three ways:
+     the lot's panel (#rmPan): "Remove label" at the bottom (LBO.html, data-r="unlabel"); the row at the top is a plain heading · a card "Remove label" next to the label cards, in all three build menus (LBO.arm: the next lot clicked, on whatever stands on it; the names of the lots with a label light up) · Ctrl+Z after putting one on.
+   A click on the name over a lot opens its panel (pointerdown on the canvas, before 06 sees it; dragging from there still moves the view).
+   LBO.of(lot) → 'rst' | 'store' | ... | null · LBO.off(lot) takes it off: one step of undo.
+   What is kept: hired people, stars, prices, takings in profile.rst / profile.bzn (by kind, not by lot) · the name: a restaurant's in L.rn, the others' and one that made way for another label in L.lb {kind: name} · private rooms in L.rm[].pv. An old restaurant (a room labelled Diner, rm[].d) comes back as a label on the lot, with that room's name.
+   What ends at once: open, what it earns from afar (S.k), the group of the day of that kind (what he handed over for it, r.got, goes back in his bag).
+   The people: store, hotel, zoo, park: end() in 13n5fb0. Restaurant: LBO.close, for LBO.T seconds at most (RSL.gone, 13n5f2): who eats finishes the bite, the others get up, staff puts down what it holds, everybody walks out by the door. LBO.back = the label is there again meanwhile. Test: tools/restaurant/lot/unlabel.js, unlabel.py */
+cues({/*cues*/
+labelOff:'click-clip-medium .75 r.92 + foley-paper-slide .7 r1.1 @.07',   /* a tag is unclipped and pulled off */
+/*end*/});
+{
+const S_=k=>k==='rst'?rslSave():bzSave(k),nm=k=>k==='rst'?'Restaurant':BZV.K[k].n;
+const LAB=LBO.LAB='<svg viewBox="0 0 28 28" aria-hidden="true"><g stroke="#14112b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M13.500 4H23a1.500 1.500 0 0 1 1.500 1.500V15L14.500 25 3.500 14Z" fill="#fff7e4"/><circle cx="19.500" cy="9" r="2" fill="#14112b" stroke="none"/><path d="M4 4 24.500 24.500" fill="none" stroke-width="6.500"/><path d="M4 4 24.500 24.500" fill="none" stroke="#ffd84a" stroke-width="2.600"/></g></svg>';
+LBO.T=45;LBO.arm=0;
+LBO.of=id=>{const L=state&&state.lots&&state.lots[id];if(!L||!bizMine(id))return null;if(L.bz)return L.bz!=='party'&&BZV.K[L.bz]?L.bz:null;return RST_LOT&&(L.rs||L.rm&&L.rm.some(m=>m.d))?'rst':null;};
+const all=()=>bizHere()&&state&&state.lots?Object.keys(state.lots).filter(LBO.of):[];
+/* ================= off ================= */
+/* nothing more comes in: closed, not from afar either, the group of the day called off */
+const quiet=k=>{const S=S_(k);S.open=0;delete S.k;const r=profile.bzg&&profile.bzg.r;if(r&&r.st&&r.k===k){r.st='';if(r.got&&Object.keys(r.got).length)PW.give({res:r.got},here());delete r.got;}saveProfile();};
+{const b0=bzLabel;bzLabel=function(lot,k){const A=state.lots[lot],was=LBO.of(lot),bz=A&&A.bz,n=A&&A.bn,rn=A&&(A.rs||was==='rst')&&(A.rn||(A.rm||[]).find(m=>m.d&&m.n)?.n);if(!b0.apply(this,arguments))return false;
+  const L=state.lots[lot],M={...L.lb};if(bz&&bz!==k&&bz!=='party'){if(n)M[bz]=n;else delete M[bz];}
+  if(k){/* it was a restaurant: a lot is one thing */if(rn)M.rst=rn;if(L.rm&&L.rm.some(m=>m.d)){L.rm=L.rm.map(({d,...m})=>m).filter(m=>m.n||m.h||m.pv);if(!L.rm.length)delete L.rm;}if(bz!==k&&M[k])L.bn=M[k];delete M[k];}
+  if(Object.keys(M).length)L.lb=M;else delete L.lb;save();if(was&&was!==k&&(was==='rst'?!rmLot():!bzLot(was)))quiet(was);renderTray();return true;};
+ const r0=rmLabel;rmLabel=function(lot,on){const A=state.lots[lot],was=LBO.of(lot),rn=A&&!A.rn&&(A.rm||[]).find(m=>m.d&&m.n)?.n;if(!r0.apply(this,arguments))return false;
+  const L=state.lots[lot],M=L.lb;if(!on&&rn)L.rn=rn;if(on&&M&&M.rst){if(!L.rn)L.rn=M.rst;L.lb={...M};delete L.lb.rst;if(!Object.keys(L.lb).length)delete L.lb;}save();if(!on&&was==='rst'&&!rmLot())quiet('rst');renderTray();return true;};
+ const z0=resized;resized=function(id,side,k){const r=z0(id,side,k),L=state.lots[id];if(L.lb)r.rec.lb={...L.lb};return r;};
+ const g0=growLot;growLot=function(id,col){const lb=state.lots[id]&&state.lots[id].lb,r=g0(id,col),L=state.lots[id];if(L&&lb&&!L.lb){L.lb=lb;save();}return r;};}
+LBO.off=id=>{const k=LBO.of(id);if(!k||!(k==='rst'?rmLabel(id,false):bzLabel(id,null)))return false;cue('labelOff');toast(`Label removed · ${nm(k)}`,true);return true;};
+/* ================= in the lot's panel ================= */
+LBO.html=id=>LBO.of(id)?`<button data-r="unlabel" class="rmU">${LAB}<span>Remove label</span></button>`:'';
+{const c0=RSL.pan.click;RSL.pan.click=(r,b,P)=>{if(r!=='unlabel')return c0(r,b,P);if(LBO.off(P.lot)){rmPaint();canvas.focus();}return true;};}
+/* ================= a card in the build menus ================= */
+const disarm=()=>{if(!LBO.arm)return;LBO.arm=0;canvas.classList.remove('lbo');};
+{const b0=beltList,pic='data:image/svg+xml;utf8,'+encodeURIComponent(LAB.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" ').replace('<g ','<rect width="28" height="28" fill="#d8302a"/><g '));
+ beltList=function(){const L=b0(),B=BELT,A=all();if(!A.length)return L;if(B.view==='tool'?tool!=='lot':B.cat!=='structure'&&(B.cat!=='manage'||B.room&&!A.some(id=>{const k=LBO.of(id);return B.room===(k==='rst'?'mgfood':BZV.K[k].room);})))return L;
+  let i=-1;L.forEach((e,j)=>{if(e&&/^(rlabel$|bzl:)/.test(e.key))i=j;});if(i<0)return L;return[...L.slice(0,i+1),{key:'unlabel',act:'unlabel',name:'Remove label',price:'Free',sub:'',icon:pic,on:!!LBO.arm},...L.slice(i+1)];};
+ const d0=doAct;doAct=function(a){if(a!=='unlabel'){disarm();return d0.apply(this,arguments);}const on=!LBO.arm;setTool('pick');RLB.arm=0;BZV.arm=null;if(on){LBO.arm=1;deselectLot();canvas.classList.add('lbo');toast('Click a lot',true);}renderTray();canvas.focus();};
+ const s0=setTool;setTool=function(){disarm();return s0.apply(this,arguments);};
+ addEventListener('keydown',e=>{if(e.code!=='Escape'||!LBO.arm||fp||!$('menuWrap').hidden)return;e.preventDefault();e.stopImmediatePropagation();disarm();renderTray();},true);}
+/* ================= the names over the lots ================= */
+const tags=()=>{const b=$('rmTags');return b?b.getElementsByClassName('lb'):[];};
+const tagAt=(x,y)=>{for(const e of tags()){const r=e.getBoundingClientRect();if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)return e.dataset.k.split('|')[0];}return null;};
+const plain=()=>!fp&&!intro&&!flight&&!moving&&(tool==='look'||tool==='pick');
+/* the lot under the pointer: by its name, by what stands on it, by its ground */
+const lotAt=(x,y)=>{const t=tagAt(x,y);if(t)return t;aim({x,y});const o=clickable()||pickWall(),K=o&&o.userData.kind,k=o&&o.userData.key;if(o){if(K==='lots')return k;const r=(K==='doors'||K==='windows'?state.walls:state[K]||{})[k];if(r&&r.lot)return r.lot;}const d=pickSphere();if(d)for(const[id,F]of LF)if(insideLot(F,d,0))return id;return null;};
+const open=(id,x,y)=>{if(!state.lots[id])return;if(tool!=='pick')setTool('pick');deselectWall();selectLot(id);const o=objs.lots.get(id);if(o)openPop(o,x,y);rmOpen(id,-1,-1,x,y);cue('tap');};
+canvas.addEventListener('pointerdown',e=>{if(e.button!==0||e.altKey||!plain())return;const t=tagAt(e.clientX,e.clientY);if(!t&&!LBO.arm)return;
+ e.stopImmediatePropagation();closePop();canvas.focus();try{canvas.setPointerCapture(e.pointerId);}catch(x){}pointer={x:e.clientX,y:e.clientY};drag={type:'pan',x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,obj:null,lbo:t||1};},true);
+canvas.addEventListener('pointerup',e=>{const d=drag;if(!d||!d.lbo||d.type!=='pan')return;e.stopImmediatePropagation();drag=null;canvas.style.cursor='';hoverKey='~';const x=e.clientX,y=e.clientY;if(Math.hypot(x-d.sx,y-d.sy)>=5)return;
+ if(!LBO.arm)return open(d.lbo,x,y);const id=lotAt(x,y);if(!id||!LBO.of(id)){cue('nope');toast(id?'No label on this lot':'Click a lot',true);return;}
+ disarm();if(LBO.off(id)){selectLot(id);rmOpen(id,-1,-1,x,y);}renderTray();},true);
+let ht=0,was='';
+const glow=dt=>{const T=tags();if(!T.length&&!LBO.arm&&!was)return;if(fp&&LBO.arm){disarm();renderTray();}const on=!!LBO.arm;if((ht-=dt)>0)return;ht=.08;const b=$('rmTags');if(!b)return;if(b.classList.contains('un')!==on)b.classList.toggle('un',on);
+ const p=plain()&&!drag&&pointer,h=p?(on?lotAt(p.x,p.y):tagAt(p.x,p.y))||'':'';for(const e of T){const q=e.dataset.k.split('|')[0]===h;if(e.classList.contains('hot')!==q)e.classList.toggle('hot',q);}
+ if(!on&&p&&(h||was))canvas.classList.toggle('lboT',!!h);else if(!h)canvas.classList.remove('lboT');was=h;};
+{const b0=bolTick;bolTick=function(dt){const r=b0(dt);safe(glow,dt);return r;};}
+/* ================= everybody goes home from the restaurant ================= */
+/* on foot to the way in, a step aside, and he gets small as those of the shops do */
+function*home(V,N){N.over=1;yield{wait:.3+Math.random()*.7,pose:'look'};const e=V.see&&V.see[0];if(e){const c=lp(V.F,e[0]/T+V.F.w/2+(Math.random()-.5)*2.4,e[1]/T+V.F.h/2+(Math.random()-.5)*2.4,0),d=RSL.near(V,c,1.6);if(d)yield{go:{p:d.multiplyScalar(R+V.floor(d)),f:N.f.clone(),at:V.lot}};}yield*small(N);}
+function*small(N){N.s1=N.s1||N.sc;let k=1;yield{until:dt=>{k-=dt*2.4;N.sc=Math.max(.01,N.s1*k*k*(3-2*k));return k<=.03;}};}
+const clear=V=>{for(const j of V.jobs.slice())if(!j.who&&!(j.for&&j.for.st==='eat'))rsOver(V,j);};
+LBO.close=(V,away)=>{LBO.away=away;LBO.cut=0;RSL.reset();RSL.boardOff();away(V,0,G=>G.st!=='eat');for(const N of V.staff.slice()){const r=N.r0;rstFire(V,N);N.r1=r;N.r0=null;N.over=1;N.way=null;N.g=home(V,N);}clear(V);};
+LBO.back=V=>{for(const N of RSL.C.L)if(N.r1&&!N.gone){N.r0=N.r1;N.r1=null;N.over=0;if(N.s1){N.sc=N.s1;N.s1=0;}N.way=null;rstHire(V,N,N.r0);}rslStaff();};
+{const t0=rstTick;rstTick=function(V,dt,t){const r=t0(V,dt,t);if(V!==RSL.V||!RSL.gone)return r;if(!LBO.cut&&RSL.gone<LBO.T-7){LBO.cut=1;LBO.away(V,0);}clear(V);
+  for(const N of RSL.C.L){if(N.gone||N.r1||N.hm||!N.guest)continue;if(!N.on){/* still in the bus */N.gone=1;continue;}if(N.over&&!N.rg&&!(N.cmd&&(N.cmd.sit||N.cmd.hop))){N.hm=1;N.cmd=null;N.way=null;N.g=home(V,N);}}
+  /* whoever still can't get out */if(RSL.gone<1.2)for(const N of RSL.C.L)if(N.on&&!N.sm){N.sm=1;N.cmd=null;N.way=null;N.seat=null;N.g=small(N);}return r;};
+ const s0=RSL.stars;RSL.stars=dt=>{if(!RSL.gone)s0(dt);};
+ const o0=RSL.own;RSL.own=(dt,t)=>{const b=$('rstMk'),h=RSL.gone?'none':'';if(b&&b.style.display!==h)b.style.display=h;if(RSL.gone){RSL.todo=[];return;}return o0(dt,t);};
+ const q0=rslReach;rslReach=function(){return RSL.gone?null:q0.apply(this,arguments);};}
 }
 /* ---------- the store (13n5fb2) ----------
    A lot labelled Store (13n5fb0): a counter with a till, two shelves, goods on them that he put there out of his own bag. Customers come, look at the shelves, take what they can afford, stand in line and pay him (right click at the till) or a cashier; the goods are gone then. Nothing on the shelves = nobody comes.
@@ -42841,7 +42912,7 @@ const IC_={ask:'<svg viewBox="0 0 28 28" aria-hidden="true"><g fill="#fff7e4" st
  box:'<svg viewBox="0 0 28 28" aria-hidden="true"><g fill="#e0a860" stroke="#14112b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 10h20v14H4Z"/><path d="M4 10 7 5h14l3 5" fill="#f0c88a"/><path d="M4 17h20M11 10v14M17 10v14" fill="none"/></g></svg>'};
 const care=v=>BZV.careAdd(P&&P.r.k||'rst',v);
 const putUp=i=>()=>{const r=P&&P.r;if(!r||r.d[i])return;r.d[i]=1;model(i);if(P.M[i])P.M[i].userData.pt=.35;care(.2);xpGain(2);set();try{sample('pop-large-bubble',{g:.35,rate:1.1+.08*i});sample('foley-fabric-slide',{g:.2});}catch(e){}};
-const hand=()=>{const r=P&&P.r;if(!r||r.put>=r.need)return;let left=r.need-r.put;/* the cheapest first */const L=Object.keys(profile.res).filter(k=>typeof profile.res[k]==='number'&&profile.res[k]>0&&okGood(r.g,k)).sort((a,b)=>itemWorth(a)-itemWorth(b));if(!L.length){toast(`${gName(r)} · you need ${left}`);return;}for(const k of L){const n=Math.min(left,Math.floor(profile.res[k]));profile.res[k]-=n;left-=n;if(!left)break;}r.put=r.need-left;care(.2);xpGain(2);set();save();try{renderInv();hotSig='';renderHot();sample('foley-fabric-slide',{g:.4});}catch(e){}crate();};
+const hand=()=>{const r=P&&P.r;if(!r||r.put>=r.need)return;let left=r.need-r.put;/* the cheapest first */const L=Object.keys(profile.res).filter(k=>typeof profile.res[k]==='number'&&profile.res[k]>0&&okGood(r.g,k)).sort((a,b)=>itemWorth(a)-itemWorth(b));if(!L.length){toast(`${gName(r)} · you need ${left}`);return;}for(const k of L){const n=Math.min(left,Math.floor(profile.res[k]));profile.res[k]-=n;left-=n;(r.got=r.got||{})[k]=(r.got[k]||0)+n;if(!left)break;}r.put=r.need-left;care(.2);xpGain(2);set();save();try{renderInv();hotSig='';renderHot();sample('foley-fabric-slide',{g:.4});}catch(e){}crate();};
 const marks=(k,V)=>{const r=P&&P.r;if(!r||r.k!==k||!near(V))return[];const L=[],T=T_(r);if(r.st==='ask'){const o=V.tillM||head(V.till.p,1.75);L.push({k:'ask',p:V.till.p,m:o,ic:IC_.ask,name:T.n,tx:'Booking',do:ask});}
  if(r.st==='prep'){const J=J_(r),wait=J.some(t=>TK[t].spot&&t!=='put'&&TK[t].marks&&(t==='quiz'?!TK.quiz.over(r):(q=>q[0]<q[1])(TK[t].prog(r,V))));if(J.includes('put')&&!wait)P.L.forEach((q,i)=>{if(!r.d[i])L.push({k:'put',p:q.s,m:q.m,c:q.p,ic:IC_.put,name:T.dn,tx:'Put up',do:putUp(i)});});if(J.includes('box')&&r.put<r.need)L.push({k:'box',p:V.till.p,m:head(V.till.p,2.35),ic:IC_.box,name:gName(r),sub:` · ${r.put} of ${r.need}`,tx:inBag(r.g)?'Hand over':`Needs ${r.need-r.put}`,do:hand});for(const t of J)if(!TK[t].late&&TK[t].marks)L.push(...TK[t].marks(r,V,P));}
  if(r.st==='in')for(const t of J_(r))if(TK[t].late)L.push(...TK[t].marks(r,V,P));return L;};
