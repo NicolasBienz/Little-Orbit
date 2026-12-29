@@ -1,7 +1,7 @@
 {
   "name": "little-orbit",
   "productName": "Little Orbit",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Little Orbit for Windows",
   "author": "Little Orbit",
   "private": true,
@@ -21,6 +21,7 @@
       "main.js",
       "preload.js",
       "update.js",
+      "discord.js",
       "splash.html",
       "icon.ico",
       "package.json"
