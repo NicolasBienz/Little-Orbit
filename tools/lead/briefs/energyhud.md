@@ -1,0 +1,16 @@
+THE USER'S WORDS (29 Dec): "there should be an Planet's energy production per hour under your health, only in your planet. It should also show the usage per hour"
+What the lead promised them: under the health you see how much energy the planet makes per hour and how much it uses per hour, only while you're on your own planet.
+
+Your branch: claude/items-energyhud. New files src/js/13zy-energy-hud.js, src/css/z-energy.css.
+
+HOW IT IS NOW
+- Electricity: 12v5-fridge `powerList()` → {have, need, L} in units for the whole planet (`PWR_GIVE`, `PWR_USE`); 13zy-phouse-power adds solar panels (by the sun), batteries (P.bat = what they give right now), the reactor. 12zs `teleStore`: 1 unit = `TELE_K` = 5 energy a second = 18,000 energy an hour; a teleport takes 1,000 energy (the user's rule), paid from what's left over.
+- Health: `hpBuild`/`hpHud` (12q7), css z-health.css: #hpB at left 86, top 58, the buffs (#buffs) right under it; body.fp shows them; many places hide them together (grep "#hpB" in src/css and src/js: films, diving gear, submarine, photo, boss ...).
+
+WHAT TO BUILD
+1. Right under the health bar, over the buffs, one slim line in the same drawn style: the game's lightning sign (`BOLT_SVG`), then made and used per hour, each with a small sign of its own that needs no reading (a drawn arrow up in green, an arrow down in orange), numbers short (72K, 1.3M; full number as title and for screen readers: "Energy made per hour", "Energy used per hour"). When more is used than made, the used number and the bolt turn red and pulse gently. The buffs move down only while the line is there.
+2. Made = everything that makes electricity right now (mills, turbines, generators, sun, reactor) x 18,000; batteries that are giving count as neither made nor used (show them only if that's simple: a tiny battery with its level). Used = everything that needs it right now x 18,000, plus the teleports of the last hour (1,000 each). One function `energyHour()` → {made, used, short} that other things can ask.
+3. Only on the player's own planets (not on the start planet while there's nothing electric on it yet, not on other people's or worlds like Bolon; the city lot no), as soon as there's anything on the planet that makes or needs electricity; at no power at all with a fridge there: 0 and the red number. In first and third person, in the build mode where the health isn't shown not either. A little count-up when something new is built.
+4. Where the player builds: the tip over a machine (frTip) and the build menu's card of anything electric say the same unit ("makes 72K an hour", "uses 18K an hour") instead of "Gives 4 electricity"; look for every text with electricity in it (12v5, 12v7, 12zs, 13zx-power, 13zy-phouse-power, 13zy-bmenu-*) and make them speak one language: energy per hour.
+
+TESTS: numbers by hand for 6 cases (day, night, battery, reactor off, blueprint, after a teleport); own planet, Bolon, start planet, a friend's planet; at 800x500, 1280x720, 4K, with 0, 3 and 12 buffs and adrenaline's wide bar; nothing overlaps the buffs, quests or the first-steps texts; no layout work per frame (4 times a second at most, only when a number changes). Pictures as small jpg in tools/lead/open/energyhud/ on your branch. Notes: notes/home-food-farm.md, the line about electricity.
