@@ -54,6 +54,8 @@ NPL.plan=p=>{const lot=NPL.lotOf(p.id),L=lot&&state.lots[lot];if(!L||!NPL.PL[p.i
  /* what stands under a roof or a ceiling: only drawn from near by */const roofed=(r)=>{const x=r.gx-K.ox,y=r.gy-K.oy;if(K.R.floors[fk(lot,Math.floor(r.gx),Math.floor(r.gy),(r.l||0)+1)])return true;return K.roofs.some(q=>q[4]===(r.l||0)+1&&x>q[0]&&x<q[2]&&y>q[1]&&y<q[3]);};
  for(const k in K.R.items){const r=K.R.items[k];delete r.npk;if(r.type!=='roof'&&roofed(r))K.inn.add(k);}
  const P={p,lot,L:{w:L.w,h:L.h},fh:L.fh,R:K.R,inn:K.inn,X:K.X,spots:K.spots,ox:K.ox,oy:K.oy,at:K.at_||{}};plans.set(p.id,P);return P;};
+/* the same, a few ms a frame: true once it's there (13pc) */NPL.soon=(p,ms)=>footSlice(()=>NPL.plan(p),ms,p);
+/* the ones that stand there when you land (nearest first), for the city st */NPL.first=st=>{const la=new V3(...(st.landing.p||st.landing)).normalize();return NPL.L.map(p=>{const l=NPL.lotOf(p.id,st);return[p,l?new V3(...st.lots[l].c).normalize().angleTo(la)*(st.size||20)/2:1e9];}).filter(q=>q[1]<56).sort((x,y)=>x[1]-y[1]).slice(0,3).map(q=>q[0]);};
 /* what of a plan stands where it can't (tests): in a wall, in another thing, off the lot, in front of a door. By the real sizes, not by the squares of the grid */
 const rect=r=>{const b=footBox(r),t=(r.rot||0)*Math.PI/2,c=Math.round(Math.cos(t)*1e6)/1e6,s=Math.round(Math.sin(t)*1e6)/1e6,X=[],Y=[];for(const[x,z]of[[b.x0,b.z0],[b.x1,b.z1],[b.x0,b.z1],[b.x1,b.z0]]){X.push(r.gx*T+x*c+z*s);Y.push(r.gy*T-x*s+z*c);}return[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)];};
 NPL.rect=rect;NPL.fit=id=>{const O=NPL.live.get(id);if(!O)return'not here';const F=LF.get(O.lot),R0=O.P.R,out=[],L=[],hit=(a,b,e)=>a[0]<b[2]-e&&b[0]<a[2]-e&&a[1]<b[3]-e&&b[1]<a[3]-e,W=[];
@@ -85,7 +87,7 @@ let st0=null,cur=null,wait=0;
 const reset=()=>{for(const[id,O]of[...NPL.live])drop(id,O);plans.clear();cur=null;st0=state;for(const m of masses.values()){m.removeFromParent();m.geometry.dispose();}masses.clear();mq=null;};
 const here1=()=>storeHere()&&!!state.npl&&!NPL.off;
 {const r0=rebuild;rebuild=function(...a){let L=[];if(state&&NPL.live.size&&(!here1()||[...NPL.live.values()].some(O=>O.st!==state))){if(!here1())reset();else for(const O of NPL.live.values())O.st=state;}
-  if(here1()){if(st0!==state&&!NPL.live.size){st0=state;strip(state);hush(state);/* what stands round the landing is built with the rest of the planet */const la=new V3(...(state.landing.p||state.landing)).normalize(),D=NPL.L.map(p=>{const l=NPL.lotOf(p.id);return[p,l?new V3(...state.lots[l].c).normalize().angleTo(la)*R:1e9];}).filter(q=>q[1]<56).sort((x,y)=>x[1]-y[1]).slice(0,3);for(const[p]of D){const O=start(p);if(O){queue(O);L.push(O);}}}else attach();}
+  if(here1()){if(st0!==state&&!NPL.live.size){st0=state;strip(state);hush(state);/* what stands round the landing is built with the rest of the planet */for(const p of NPL.first(state)){const O=start(p);if(O){queue(O);L.push(O);}}}else attach();}
   const r=r0.apply(this,a);return r;};}
 {const h0=houseSwap;houseSwap=function(o){if(here1()&&NPL.live.size){for(const O of NPL.live.values())O.st=state;attach();}return h0.apply(this,arguments);};}
 {const s0=storeCheck;storeCheck=function(){if(!here1()||!NPL.live.size)return s0();
@@ -97,7 +99,7 @@ NPL.tick=dt=>{if(G.parent!==scene)scene.add(G);if(!here1()){if(NPL.live.size||ma
  if(st0!==state&&!NPL.live.size){st0=state;strip(state);hush(state);}for(const k of KIND)if(!Object.prototype.hasOwnProperty.call(state[k],'toJSON')){for(const O of NPL.live.values())O.st=state;attach();break;}
  massTick();if(LND.on||LND.q.length||flight)return;
  if((wait-=dt)<0){wait=.3;let best=null,bd=IN;for(const p of NPL.L){const O=NPL.live.get(p.id),d=far(p);if(O){O.d=d;if(d>OUT){drop(p.id,O);if(cur===O)cur=null;}}else if(d<bd&&NPL.PL[p.id]){bd=d;best=p;}}
-  if(!cur){for(const O of NPL.live.values())if(O.ph==='load'){cur=O;if(!O.q.length)queue(O);break;}if(!cur&&best){cur=start(best);if(cur)queue(cur);}}}
+  if(!cur){for(const O of NPL.live.values())if(O.ph==='load'){cur=O;if(!O.q.length)queue(O);break;}if(!cur&&best){if(!NPL.soon(best))wait=0;else{cur=start(best);if(cur)queue(cur);}}}}
  if(cur){const t=performance.now(),ms=cur.d<25?MS*2:MS;let skip=0;while(performance.now()-t<ms){const e=cur.q.shift();if(!e){try{extras(cur);}catch(x){console.error('player place',cur.p.id,x);}cur.ph='on';const m=masses.get(cur.p.id);if(m)m.visible=false;cur.mass=m;for(const f of NPL.came)try{f(cur.p.id,cur);}catch(x){console.error(x);}cur=null;break;}
    const[k,q]=e,r=cur.P.R[k][q];if(objs[k].has(q)||state[k][q]!==r)continue;if(k==='items'&&!styReady(r,1)&&skip<4){cur.q.push(e);skip++;styWork(2);continue;}
    try{addObj(k,q,r);}catch(x){console.warn('player place',cur.p.id,q,x);}const o=objs[k].get(q);if(o)gpuAsk(o,true);}}};
@@ -112,6 +114,6 @@ const massOf=p=>{const P=NPL.plan(p);if(!P)return null;const F=LF.get(P.lot);if(
 const HUE={};for(const[c,L]of[[0xb0563e,'wbrik nbrick'],[0xe8e4da,'wbrkw wlabo wgapp nplaster wclou wship wmarb wterz'],[0x6b7680,'wrivt wslat wstat chrome wcurt wtile'],[0x8a8478,'stone wfield wcast wconc wmaze wrune'],[0xa06a3c,'log plank wplnk wbarn wtimb wrecl wshin wpanl wslts wstab wbamb tudor npanel'],[0xd8a26a,'wadob wspar wpatc'],[0x3a6a78,'wcorr wcont wpipe'],[0x9a5a34,'wcort wgear wmine'],[0x4e8a48,'wmoss wroot wfield2'],[0xf08ab0,'wcand wtoyb magenta'],[0x5a4a8a,'wneon wbook wcrys wstgl wwaxx'],[0xe8b090,'wcora wbolo'],[0xe8c040,'hazard wcomi']])for(const k of L.split(' '))HUE[k]=c;
 NPL.hue=s=>s?HUE[s]??0xb8a890:0xcabfae;
 const _n=new V3();const massTick=()=>{if(!mq&&masses.size<NPL.L.length)mq=NPL.L.filter(p=>!masses.has(p.id)&&NPL.lotOf(p.id)&&NPL.PL[p.id]);/* on foot nothing under the horizon is made or drawn: all of it only when you're up high */
- const E=NPL.eye(),h=Math.max(0,E.length()-R),see=Math.sqrt(2*R*h+h*h)+Math.sqrt(2*R*11);if(mq&&mq.length&&(h>5||mq.t>3)){const p=mq.shift();let m=null;try{m=massOf(p);}catch(e){console.warn('player mass',p.id,e);}if(m){masses.set(p.id,m);G.add(m);const O=NPL.live.get(p.id);if(O){O.mass=m;}}}
+ const E=NPL.eye(),h=Math.max(0,E.length()-R),see=Math.sqrt(2*R*h+h*h)+Math.sqrt(2*R*11);if(mq&&mq.length&&(h>5||mq.t>3))if(NPL.soon(mq[0])){const p=mq.shift();let m=null;try{m=massOf(p);}catch(e){console.warn('player mass',p.id,e);}if(m){masses.set(p.id,m);G.add(m);const O=NPL.live.get(p.id);if(O){O.mass=m;}}}
  for(const[id,m]of masses){const O=NPL.live.get(id);m.visible=(!O||O.ph!=='on')&&m.geometry.boundingSphere.center.distanceTo(E)<see+10;}};
 }

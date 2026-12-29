@@ -24142,7 +24142,7 @@ const pt=(L,s,o)=>{const q=Math.max(0,Math.min(L.length-1.001,s/STEP)),i=Math.fl
 const bend=(L,s)=>{const i=Math.floor(s/STEP),a=L[i-3],b=L[i],c=L[i+3];if(!a||!c)return 0;let d=Math.atan2(c[0]-b[0],c[1]-b[1])-Math.atan2(b[0]-a[0],b[1]-a[1]);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;return d/(3*STEP);};
 /* ================= the light and the signs ================= */
 const LT=[-4.42,25.1],RS=[['roadlight','post',...LT,0],['roadsign','n30',-4.42,22.6,0],['roadsign','walk',-8.62,21.4,Math.PI],['roadsign','bend',11.2,9.05,-Math.PI/2]];let side=null;
-const ncbRoadside=()=>{if(side||!ncbG())return;side=new THREE.Group();side.name='ncbRoad';side.userData.an=[];for(const[t,s,x,z,a]of RS){if(ncbOff(x,z,.4))continue;const o=ITEM_BY[t].make({type:t,lk:{s}}),F=ncbFr(x,z,a);_m.makeBasis(F.x,F.o,F.z);o.quaternion.setFromRotationMatrix(_m);o.position.copy(F.o).multiplyScalar(R+.03);side.add(o);side.userData.an.push(o);}ncbG().add(side);};
+let sideN=0;const ncbRoadside=()=>{if(side||!ncbG())return;side=new THREE.Group();side.name='ncbRoad';side.userData.an=[];for(const[t,s,x,z,a]of RS){if(ncbOff(x,z,.4))continue;const o=ITEM_BY[t].make({type:t,lk:{s}}),F=ncbFr(x,z,a);_m.makeBasis(F.x,F.o,F.z);o.quaternion.setFromRotationMatrix(_m);o.position.copy(F.o).multiplyScalar(R+.03);side.add(o);side.userData.an.push(o);}ncbG().add(side);};
 NCB.boxers.push(B=>{for(const[,,x,z]of RS)if(!ncbOff(x,z,.4))B.push([x,z,.14,.14,0]);});
 const red=()=>!ncbOff(...LT,.4)&&roadDev.sig(Date.now()/1000,0)!=='g';
 /* ================= coming and going ================= */
@@ -24172,7 +24172,7 @@ const drive=(c,dt)=>{if(!c.C.real&&c.s>.1)return;/* sets off once its model is t
 /* you can't walk through it */
 {const b0=fpBlocked;fpBlocked=function(d,y=-1e9){const p=b0(d,y),c=NCR.c;if(p>0||y<-1e8||!c||!c.f||!c.C.real||y>1.3)return p;_w.copy(d).normalize().multiplyScalar(R).sub(_u.copy(c.u).multiplyScalar(R));const x=.95-Math.abs(_w.dot(c.x)),z=2.1-Math.abs(_w.dot(c.f)+.09);return x>0&&z>0?Math.min(x,z):p;};}
 NCB.enters.push(on=>{drop();if(side){side.removeFromParent();side=null;}NCR.w=30;});
-NCB.ticks.push((dt,near)=>{if(!NCB.scanned)return;if(!side)ncbRoadside();if(side){if(side.parent!==ncbG()){side=null;return;}const t=NCB.t;if(near)for(const o of side.userData.an)if(o.userData.anim)o.userData.anim(t);}
+NCB.ticks.push((dt,near)=>{if(!NCB.scanned)return;if(!side){/* their shapes are made in pieces first (12w8b2) */if(sideN<900&&RS.reduce((n,[t,s])=>n+(styReady({type:t,lk:{s}},1)?0:1),0)){sideN++;return;}ncbRoadside();}if(side){if(side.parent!==ncbG()){side=null;return;}const t=NCB.t;if(near)for(const o of side.userData.an)if(o.userData.anim)o.userData.anim(t);}
  if(!near||!fp||flight||fp.inRocket||!showAll){if(NCR.c)drop();return;}if(NCR.c){drive(NCR.c,Math.min(dt,.1));return;}
  if((NCR.w-=dt)>0||LIFE.now&&LIFE.now.k==='fest'||typeof ITEM_BY.beetle?.make!=='function')return;NCR.w=60+Math.random()*120;NCR.go();});
 }
@@ -24322,6 +24322,8 @@ NPL.plan=p=>{const lot=NPL.lotOf(p.id),L=lot&&state.lots[lot];if(!L||!NPL.PL[p.i
  /* what stands under a roof or a ceiling: only drawn from near by */const roofed=(r)=>{const x=r.gx-K.ox,y=r.gy-K.oy;if(K.R.floors[fk(lot,Math.floor(r.gx),Math.floor(r.gy),(r.l||0)+1)])return true;return K.roofs.some(q=>q[4]===(r.l||0)+1&&x>q[0]&&x<q[2]&&y>q[1]&&y<q[3]);};
  for(const k in K.R.items){const r=K.R.items[k];delete r.npk;if(r.type!=='roof'&&roofed(r))K.inn.add(k);}
  const P={p,lot,L:{w:L.w,h:L.h},fh:L.fh,R:K.R,inn:K.inn,X:K.X,spots:K.spots,ox:K.ox,oy:K.oy,at:K.at_||{}};plans.set(p.id,P);return P;};
+/* the same, a few ms a frame: true once it's there (13pc) */NPL.soon=(p,ms)=>footSlice(()=>NPL.plan(p),ms,p);
+/* the ones that stand there when you land (nearest first), for the city st */NPL.first=st=>{const la=new V3(...(st.landing.p||st.landing)).normalize();return NPL.L.map(p=>{const l=NPL.lotOf(p.id,st);return[p,l?new V3(...st.lots[l].c).normalize().angleTo(la)*(st.size||20)/2:1e9];}).filter(q=>q[1]<56).sort((x,y)=>x[1]-y[1]).slice(0,3).map(q=>q[0]);};
 /* what of a plan stands where it can't (tests): in a wall, in another thing, off the lot, in front of a door. By the real sizes, not by the squares of the grid */
 const rect=r=>{const b=footBox(r),t=(r.rot||0)*Math.PI/2,c=Math.round(Math.cos(t)*1e6)/1e6,s=Math.round(Math.sin(t)*1e6)/1e6,X=[],Y=[];for(const[x,z]of[[b.x0,b.z0],[b.x1,b.z1],[b.x0,b.z1],[b.x1,b.z0]]){X.push(r.gx*T+x*c+z*s);Y.push(r.gy*T-x*s+z*c);}return[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)];};
 NPL.rect=rect;NPL.fit=id=>{const O=NPL.live.get(id);if(!O)return'not here';const F=LF.get(O.lot),R0=O.P.R,out=[],L=[],hit=(a,b,e)=>a[0]<b[2]-e&&b[0]<a[2]-e&&a[1]<b[3]-e&&b[1]<a[3]-e,W=[];
@@ -24353,7 +24355,7 @@ let st0=null,cur=null,wait=0;
 const reset=()=>{for(const[id,O]of[...NPL.live])drop(id,O);plans.clear();cur=null;st0=state;for(const m of masses.values()){m.removeFromParent();m.geometry.dispose();}masses.clear();mq=null;};
 const here1=()=>storeHere()&&!!state.npl&&!NPL.off;
 {const r0=rebuild;rebuild=function(...a){let L=[];if(state&&NPL.live.size&&(!here1()||[...NPL.live.values()].some(O=>O.st!==state))){if(!here1())reset();else for(const O of NPL.live.values())O.st=state;}
-  if(here1()){if(st0!==state&&!NPL.live.size){st0=state;strip(state);hush(state);/* what stands round the landing is built with the rest of the planet */const la=new V3(...(state.landing.p||state.landing)).normalize(),D=NPL.L.map(p=>{const l=NPL.lotOf(p.id);return[p,l?new V3(...state.lots[l].c).normalize().angleTo(la)*R:1e9];}).filter(q=>q[1]<56).sort((x,y)=>x[1]-y[1]).slice(0,3);for(const[p]of D){const O=start(p);if(O){queue(O);L.push(O);}}}else attach();}
+  if(here1()){if(st0!==state&&!NPL.live.size){st0=state;strip(state);hush(state);/* what stands round the landing is built with the rest of the planet */for(const p of NPL.first(state)){const O=start(p);if(O){queue(O);L.push(O);}}}else attach();}
   const r=r0.apply(this,a);return r;};}
 {const h0=houseSwap;houseSwap=function(o){if(here1()&&NPL.live.size){for(const O of NPL.live.values())O.st=state;attach();}return h0.apply(this,arguments);};}
 {const s0=storeCheck;storeCheck=function(){if(!here1()||!NPL.live.size)return s0();
@@ -24365,7 +24367,7 @@ NPL.tick=dt=>{if(G.parent!==scene)scene.add(G);if(!here1()){if(NPL.live.size||ma
  if(st0!==state&&!NPL.live.size){st0=state;strip(state);hush(state);}for(const k of KIND)if(!Object.prototype.hasOwnProperty.call(state[k],'toJSON')){for(const O of NPL.live.values())O.st=state;attach();break;}
  massTick();if(LND.on||LND.q.length||flight)return;
  if((wait-=dt)<0){wait=.3;let best=null,bd=IN;for(const p of NPL.L){const O=NPL.live.get(p.id),d=far(p);if(O){O.d=d;if(d>OUT){drop(p.id,O);if(cur===O)cur=null;}}else if(d<bd&&NPL.PL[p.id]){bd=d;best=p;}}
-  if(!cur){for(const O of NPL.live.values())if(O.ph==='load'){cur=O;if(!O.q.length)queue(O);break;}if(!cur&&best){cur=start(best);if(cur)queue(cur);}}}
+  if(!cur){for(const O of NPL.live.values())if(O.ph==='load'){cur=O;if(!O.q.length)queue(O);break;}if(!cur&&best){if(!NPL.soon(best))wait=0;else{cur=start(best);if(cur)queue(cur);}}}}
  if(cur){const t=performance.now(),ms=cur.d<25?MS*2:MS;let skip=0;while(performance.now()-t<ms){const e=cur.q.shift();if(!e){try{extras(cur);}catch(x){console.error('player place',cur.p.id,x);}cur.ph='on';const m=masses.get(cur.p.id);if(m)m.visible=false;cur.mass=m;for(const f of NPL.came)try{f(cur.p.id,cur);}catch(x){console.error(x);}cur=null;break;}
    const[k,q]=e,r=cur.P.R[k][q];if(objs[k].has(q)||state[k][q]!==r)continue;if(k==='items'&&!styReady(r,1)&&skip<4){cur.q.push(e);skip++;styWork(2);continue;}
    try{addObj(k,q,r);}catch(x){console.warn('player place',cur.p.id,q,x);}const o=objs[k].get(q);if(o)gpuAsk(o,true);}}};
@@ -24380,7 +24382,7 @@ const massOf=p=>{const P=NPL.plan(p);if(!P)return null;const F=LF.get(P.lot);if(
 const HUE={};for(const[c,L]of[[0xb0563e,'wbrik nbrick'],[0xe8e4da,'wbrkw wlabo wgapp nplaster wclou wship wmarb wterz'],[0x6b7680,'wrivt wslat wstat chrome wcurt wtile'],[0x8a8478,'stone wfield wcast wconc wmaze wrune'],[0xa06a3c,'log plank wplnk wbarn wtimb wrecl wshin wpanl wslts wstab wbamb tudor npanel'],[0xd8a26a,'wadob wspar wpatc'],[0x3a6a78,'wcorr wcont wpipe'],[0x9a5a34,'wcort wgear wmine'],[0x4e8a48,'wmoss wroot wfield2'],[0xf08ab0,'wcand wtoyb magenta'],[0x5a4a8a,'wneon wbook wcrys wstgl wwaxx'],[0xe8b090,'wcora wbolo'],[0xe8c040,'hazard wcomi']])for(const k of L.split(' '))HUE[k]=c;
 NPL.hue=s=>s?HUE[s]??0xb8a890:0xcabfae;
 const _n=new V3();const massTick=()=>{if(!mq&&masses.size<NPL.L.length)mq=NPL.L.filter(p=>!masses.has(p.id)&&NPL.lotOf(p.id)&&NPL.PL[p.id]);/* on foot nothing under the horizon is made or drawn: all of it only when you're up high */
- const E=NPL.eye(),h=Math.max(0,E.length()-R),see=Math.sqrt(2*R*h+h*h)+Math.sqrt(2*R*11);if(mq&&mq.length&&(h>5||mq.t>3)){const p=mq.shift();let m=null;try{m=massOf(p);}catch(e){console.warn('player mass',p.id,e);}if(m){masses.set(p.id,m);G.add(m);const O=NPL.live.get(p.id);if(O){O.mass=m;}}}
+ const E=NPL.eye(),h=Math.max(0,E.length()-R),see=Math.sqrt(2*R*h+h*h)+Math.sqrt(2*R*11);if(mq&&mq.length&&(h>5||mq.t>3))if(NPL.soon(mq[0])){const p=mq.shift();let m=null;try{m=massOf(p);}catch(e){console.warn('player mass',p.id,e);}if(m){masses.set(p.id,m);G.add(m);const O=NPL.live.get(p.id);if(O){O.mass=m;}}}
  for(const[id,m]of masses){const O=NPL.live.get(id);m.visible=(!O||O.ph!=='on')&&m.geometry.boundingSphere.center.distanceTo(E)<see+10;}};
 }
 /* ---------- the small kit for a player's own touches on his place (13cp1a) ----------
@@ -25089,12 +25091,12 @@ var _om=new THREE.Matrix4();
 function orbUp2(){return new V3(1,0,0).applyQuaternion(orbView());}
 function impPose(m){const g=m.g,c=g.position,dir=c.clone().negate().normalize();const u=orbUp();_om.lookAt(c.clone().add(dir),c,Math.abs(dir.dot(u))>.97?orbUp2():u);m.imp.position.copy(c);m.imp.quaternion.setFromRotationMatrix(_om);}
 /* rebuild a far-off copy whose lived-in side has turned away, a few things at a time (about 3 ms a frame) */
-function orbTick(){if(ORB.rb&&TRD.it&&!intro&&!flight&&!LND.on&&!TRD.odd)return;if(ORB.rb){const B=ORB.rb;if(!minis.get(B.m.id)||B.m.g!==B.g){ORB.rb=null;return;}const t0=performance.now();
-    while(performance.now()-t0<3){const r=miniCtx(B.m.st,B.g.userData.lf||[],()=>B.it.next());if(r.done){const g=B.g,old=g.userData.cont;
+function orbTick(){if(LND.on/* the landing first: nobody sees the sky yet */||ORB.rb&&TRD.it&&!intro&&!flight&&!TRD.odd)return;if(ORB.rb){const B=ORB.rb;if(!minis.get(B.m.id)||B.m.g!==B.g){ORB.rb=null;return;}const t0=performance.now();
+    while(performance.now()-t0<3){const r=miniCtx(B.m.st,B.g.userData.lf||[],()=>B.it.next());if(r.value==='sty')return;if(r.done){const g=B.g,old=g.userData.cont;
       if(old){g.remove(old);old.traverse(o=>{if(o.isMesh&&o.geometry)try{o.geometry.dispose();}catch(e){}});}g.add(B.out.g);g.userData.cont=B.out.g;g.userData.anims=B.out.anims;g.userData.face=B.face;
       B.m.ok=B.m.ask=0;if(B.m.layered)B.out.g.traverse(x=>x.layers.enable(SCOPE_L));if(g.userData.lazy){g.userData.lazy=0;B.m.snapT=1e9;}ORB.rb=null;break;}}return;}
   for(const m of minis.values()){const g=m.g;if(!g.userData.culled||!g.userData.face)continue;const f=orbFace(g);
-    if(g.userData.lazy||!PREP.it&&f.angleTo(g.userData.face)>ORB_REB){const out={g:new THREE.Group(),anims:[]};ORB.rb={m,g,face:f,out,it:miniContent(m.st,f,true,out)};return;}}}
+    if(g.userData.lazy||!PREP.it&&f.angleTo(g.userData.face)>ORB_REB){const out={g:new THREE.Group(),anims:[],wait:1};ORB.rb={m,g,face:f,out,it:miniContent(m.st,f,true,out)};return;}}}
 /* ---------- lighting (13e): sun shadows, sky and bounce light, reflections, lamps, exposure, graphics quality ----------
    What the pipeline does each frame (lightTick, called from the loop just before the composer renders):
    - the sun: a DirectionalLight whose shadow map covers a box round where you are (sized from the camera distance), snapped
@@ -48670,19 +48672,21 @@ function*miniRest(st,face,out){const back=o=>{if(miniFacing(o,face))return false
   for(const rec of Object.values(st.walls||{})){back(makeWall(rec));if(++n%3===0)yield;}
   for(const rec of Object.values(st.floors||{})){back(makeFloor(rec));if(++n%3===0)yield;}
   for(const rec of Object.values(st.items||{})){if(!ITEM_BY[rec.type]||rec.away||rec.type==='wreck')continue;if(rec.p&&!rec.lot){const d=new V3(...rec.p);if(!(d.lengthSq()>0)||d.normalize().dot(face)>MINI_CULL+.05)continue;}
-    try{const o=miniItem(rec);if(back(o)&&o.userData.anim)out.anims.push(o);}catch(e){}if(++n%2===0)yield;}
+    if(out.wait)for(let w=0;w<600&&!styReady(rec,2);w++)yield'sty';try{const o=miniItem(rec);if(back(o)&&o.userData.anim)out.anims.push(o);}catch(e){}if(++n%2===0)yield;}
   if(st.npcs)for(const[id,nn]of Object.entries(st.npcs)){const d=new V3(...nn.p).normalize();if(d.dot(face)>=MINI_CULL)continue;const f=flatNpc(id);f.position.copy(d).multiplyScalar(R+.02);const fw=new V3(...nn.f);fw.addScaledVector(d,-fw.dot(d)).normalize();f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(d,fw),d,fw));out.g.add(f);yield;}}
-function*prepJob(id){yield*smoPrep(id);/* 13pc */if(id==='home'&&profile.homeBoom)return;if(!minis.has(id)||!MINI_ST)for(const _ of refreshMiniJob())yield;const m=minis.get(id);if(!m)return;const g=m.g,U=g.userData,st=m.st;
+function*prepJob(id){yield*smoPrep(id);/* 13pc */if(id==='home'&&profile.homeBoom)return;let sky=null;/* the sky is still being made (you've only just come): on with it; else all of it, this world first */if(!minis.has(id)&&TRD.it&&!intro)while(TRD.it&&!minis.has(id)){let r;try{r=TRD.it.next();}catch(e){r={done:true};}if(r.done)TRD.it=null;yield;}
+  if(!minis.has(id)||!MINI_ST){sky=refreshMiniJob();while(!sky.next().done&&!minis.has(id))yield;}const m=minis.get(id);if(!m){if(sky)yield*sky;return;}const g=m.g,U=g.userData,st=m.st;
   /* its far side, or all of it if nobody has got round to it yet (orbTick, 13d, leaves it alone meanwhile) */
-  if(U.culled){const lazy=!!U.lazy||ORB.rb&&ORB.rb.m===m;if(ORB.rb&&ORB.rb.m===m)ORB.rb=null;U.culled=false;const out={g:new THREE.Group(),anims:[]},it=lazy?miniContent(st,U.face,false,out):miniRest(st,U.face,out),lf=U.lf||[];
-    for(let d=false;!d;){d=miniCtx(st,lf,()=>it.next()).done;yield;}
+  if(U.culled){const lazy=!!U.lazy||ORB.rb&&ORB.rb.m===m;if(ORB.rb&&ORB.rb.m===m)ORB.rb=null;U.culled=false;const out={g:new THREE.Group(),anims:[],wait:1},it=lazy?miniContent(st,U.face,false,out):miniRest(st,U.face,out),lf=U.lf||[];
+    for(let d=false;!d;){const r=miniCtx(st,lf,()=>it.next());d=r.done;yield r.value;}
     if(lazy){U.lazy=0;if(U.cont)g.remove(U.cont);U.cont=out.g;U.anims=out.anims;g.add(out.g);}else{for(const o of out.g.children.slice()){out.g.remove(o);U.cont.add(o);}U.anims.push(...out.anims);}
     m.sph=null;m.layered=0;U.fl=null;}
   gpuAsk(g);yield;
   /* the rocket you fly in, and you in it */
   try{PREP.rk=flightRocketMake();gpuAsk(PREP.rk.rm);}catch(e){console.warn('flight rocket',e);}yield;
   for(const q of minis.values()){if(!q.g.userData.lazy)yield*flyList(q.g,q.g.userData.cont.children,q.g.userData.R);yield*flyBalls(q.g,q.g.userData.R);}yield*flyBalls(null,R);
-  PREP.here=null;const all=[];for(const k of['lots','walls','floors','items'])all.push(...objs[k].values());const H={};yield*flyList({userData:H,matrixWorld:new THREE.Matrix4()},all,R);PREP.here=H.fl;PREP.st=state;}
+  PREP.here=null;const all=[];for(const k of['lots','walls','floors','items'])all.push(...objs[k].values());const H={};yield*flyList({userData:H,matrixWorld:new THREE.Matrix4()},all,R);PREP.here=H.fl;PREP.st=state;
+  /* and the other worlds, if they weren't there yet */if(sky)yield*sky;while(TRD.it&&!intro){let r;try{r=TRD.it.next();}catch(e){r={done:true};}if(r.done)TRD.it=null;yield;}}
 /* a world's own heavy part, a few milliseconds of it: while you're on your way there, and at the landing (13p). True: all done */
 function worldWork(id,st,ms){/* its models (02) */if(st&&!st._ma){Object.defineProperty(st,'_ma',{value:1,enumerable:false,configurable:true});modelsFor(st);}if(MODEL_AT[id]&&!modelAsk(...MODEL_AT[id])&&ms!==undefined){/* the towers need none of them */if(id==='store')skyWork(st,ms);return false;}/* its shores first (03): any world with lakes */if(st&&ms!==undefined&&!shoreWork(st,ms))return false;/* put away since you were last there (13pb) */if(!stowBack(id)&&ms!==undefined)return false;if(id==='atlantis'){atlWork(ms);return ATL.done;}if(id==='bolon'){bolWork(ms);return BOL.done;}if(id==='magic'){magWork(ms);return MAG.done;}if(id==='mecharis'){mecWork(ms);return MEC.done;}if(id==='noir'){inkWork(ms);return IKW.done;}
   if(id==='mining'&&st&&st.mine){const M=st.mine;if(!M.st)Object.defineProperty(M,'st',{value:st,enumerable:false,configurable:true});return!!mineWork(st,ms);}if(ms!==undefined){if(id==='store')return skyWork(st,ms);if(id==='maze'||id==='sparta')return bossWork(id==='maze',st);}return true;}
@@ -48762,9 +48766,10 @@ const landingNow=()=>!!(intro&&intro.land&&TRD.ready||fp&&fp.dive&&fp.dive.out);
 function miniReady(m){if(m.ok)return true;if(m.g.userData.lazy||ORB.rb&&ORB.rb.m===m)return false;if(!m.ask){m.ask=1;gpuAsk(m.g);}return m.ok=!gpuLeft();}
 /* ================= every frame ================= */
 function readyTick(){const t0=performance.now(),used=()=>performance.now()-t0;if(FLY.on&&!flight)flyEnd();
-  if(PREP.it){do{let d=true;try{d=PREP.it.next().done;}catch(e){console.warn('launch',e);}if(d){PREP.it=null;break;}}while(used()<4);}
+  /* a slow computer draws fewer pictures: more of the work in each, or it isn't there in time */if(PREP.it){const ms=Math.max(4,Math.min(12,SMO.dt*.22));do{let r;try{r=PREP.it.next();}catch(e){console.warn('launch',e);r={done:true};}if(r.done){PREP.it=null;break;}/* a shape in styles isn't there yet (12w8b2) */if(r.value==='sty'){styWork(ms-used());if(used()>=ms)break;}}while(used()<ms);}
   /* the world you're on your way to: a little of it each frame from the launch on (in flight its own tick does it) */
   if(flight&&flight.dst&&!flight.debris&&used()<4)shoreWork(flight.dst,3);
+  if((flight?flight.dest:rkInside&&ENG.cine&&PREP.id)==='store'&&used()<5){const st=flight?flight.dst:minis.has('store')&&minis.get('store').st;if(st)nplWork(st,3);}
   if(PREP.id&&!flight&&rkInside&&ENG.cine){const m=minis.get(PREP.id);if(m&&used()<5)worldWork(PREP.id,m.st,3);}
   if(!intro&&SHORE_G.wait)SHORE_G.wait=false;if(!intro&&SHORE_G.key==='?'&&!LND.on&&!flight&&used()<4)shoreWork(state,4);
   if(!intro&&TRD.q.length)homeFill();if(intro)titleTick();else if(!flight&&!LND.on&&!(fp&&fp.dive)&&clock.elapsedTime>1){/* you were quicker, or there was no title: the rest of the sky, now that you stand there */if(!TRD.it&&!MINI_ST)TRD.it=refreshMiniJob();
@@ -48872,7 +48877,7 @@ function stowTick(dt){STW.n++;for(let n=0;n<4&&STW.q.length;n++)STW.q.pop().disp
    · Whole numbers in a shape's corners (bones, kinds of material) make Direct3D build half of a shader again, in the middle of the first drawing with it: they're kept as ordinary numbers (smoFloat).
    · Saves: in the Windows app each one waits until it's really on the disk, and a landing makes twenty. The profile and the worlds are written one a frame, a later one of the same takes the place of the one that waits (SVQ);
      everything at once when the page is left, hidden or somebody reads the files themselves (STORE.raw). */
-var SMO={ok:true,on:false,max:2,look:3,in:0,can:0,force:0,dry:0,f:50,fc:0,made:0,looked:0,late:0,n:0,OFF:{late:1},seen:new Uint32Array(1<<20),d:{}};
+var SMO={ok:true,on:false,t:0,dt:16,max:2,look:3,in:0,can:0,force:0,dry:0,f:50,fc:0,made:0,looked:0,late:0,n:0,OFF:{late:1},seen:new Uint32Array(1<<20),d:{}};
 /* ---- shaders: asked whether they're finished before anything else is asked of them ---- */
 function smoProg(p){const u=p.getUniforms,a=p.getAttributes;let no=0;
   p.getUniforms=function(){if(SMO.dry){if(!p.isReady())throw SMO.OFF;}else if(SMO.can&&!SMO.force){if(no===SMO.f)throw SMO.OFF;if(SMO.looked>=SMO.look||!p.isReady()){no=SMO.f;throw SMO.OFF;}SMO.looked++;}p.getUniforms=u;p.getAttributes=a;return u.call(p);};
@@ -48894,7 +48899,7 @@ renderer.renderBufferDirect=function(cam,sc,g,m,o,gr){
     if(sc&&SMO.f-SMO.seen[o.id&FULL]<30){SMO.force=1;try{r0.call(this,cam,sc,g,m,o,gr);SMO.seen[o.id&FULL]=SMO.f;}finally{SMO.force=0;}}else SMO.n++;}
   finally{SMO.can=0;}};}
 /* once a frame (from landTick) */
-function smoTick(){SMO.f++;SMO.made=SMO.looked=0;SMO.late=SMO.n;SMO.n=0;SMO.on=SMO.ok&&(!intro||TRD.ready)/* at the start everything is made ready behind the title */;if(!SMO.dbg){SMO.dbg=1;smoHook();/* asking the driver for its complaints about each shader holds the game up four times; there are none */renderer.debug.checkShaderErrors=!!window.__t;}}
+function smoTick(){const t=performance.now();SMO.dt=Math.min(100,t-SMO.t);SMO.t=t;SMO.f++;SMO.made=SMO.looked=0;SMO.late=SMO.n;SMO.n=0;SMO.on=SMO.ok&&(!intro||TRD.ready)/* at the start everything is made ready behind the title */;if(!SMO.dbg){SMO.dbg=1;smoHook();/* asking the driver for its complaints about each shader holds the game up four times; there are none */renderer.debug.checkShaderErrors=!!window.__t;}}
 {const l0=landTick;landTick=function(dt){smoTick();svqTick();return l0(dt);};}
 /* the pictures that are drawn anew every frame (or every few) */
 {const inn=f=>function(){const a=SMO.in;SMO.in=SMO.on?1:0;try{return f.apply(this,arguments);}finally{SMO.in=a;}},c0=composer.render;composer.render=inn(function(){if(SMO.fc===SMO.f)smoTick();SMO.fc=SMO.f;return c0.apply(composer,arguments);});
@@ -48909,6 +48914,14 @@ function*smoPrep(id){const once=(k,f)=>{if(SMO.d[k])return;SMO.d[k]=1;smoDry(f);
   if(id==='maze'||id==='sparta'){if(!BE_TX)once('iris',()=>beIris().dispose());yield;}
   if(id==='atlantis'&&!SEA_BK){once('sea',()=>{const c=()=>{const q=document.createElement('canvas');q.width=q.height=4;q.close=()=>{};return q;},K={J:{w:4,h:4,k:1},w:4,h:4,cb:c(),db:c()};seaPics(K)();K.map.dispose();K.R.dispose();});yield;}
   /* the dust of the landing (13p), drawn for a moment while there's nothing of it to see */if(rkInside&&!LND.on&&!SMO.d.dust){SMO.d.dust=1;landDust();LND.U.uK.value=-1;LND.warm=30;}}
+/* ---- the other players' places in the city (13cp1) ----
+   A plan needs to know how much room each thing takes, and that's measured on the thing itself (footBox, 12w): made for it once, some of them a tenth of a second long. footSlice(f, ms): f goes on until the time is up and a thing
+   comes that nobody has measured yet, then stops; the next time it starts again from the beginning, with all that's been measured already. True: f got to its end. nplWork: the places round the landing, while you fly there */
+var FSL={on:0,n:0,end:0,STOP:{},by:new WeakMap(),st:null,L:null};
+{const f0=footBox;footBox=function(rec){if(FSL.on){const d=ITEM_BY[rec.type];if(d&&!d.stretch&&!FOOT_C[d.sty?rec.type+'|'+styKey(rec):rec.type]){if(FSL.n&&performance.now()>FSL.end||!styReady({...rec,sz:1},1))throw FSL.STOP;FSL.n++;}}return f0(rec);};}
+function footSlice(f,ms=3,key=FSL){const n=(FSL.by.get(key)||0)+1;/* something can't be measured yet (its model isn't there): all at once then */if(n>500){FSL.by.delete(key);f();return true;}FSL.by.set(key,n);FSL.on=1;FSL.n=0;FSL.end=performance.now()+ms;try{f();FSL.by.delete(key);return true;}catch(e){if(e===FSL.STOP)return false;FSL.by.delete(key);throw e;}finally{FSL.on=0;}}
+function nplWork(st,ms){if(!st||!st.npl||!st.lots||NPL.off)return true;if(FSL.st!==st){FSL.st=st;FSL.t=0;try{FSL.L=NPL.first(st);}catch(e){FSL.L=[];}}
+  if(!FSL.L.length||++FSL.t>1500)return true;try{if(miniCtx(st,[],()=>NPL.soon(FSL.L[0],ms)))FSL.L.shift();}catch(e){console.warn('player place',e);FSL.L.shift();}return!FSL.L.length;}
 /* ---- numbers of a shape's corners as Direct3D likes them ---- */
 function smoFloat(a){const il=a&&a.isInterleavedBufferAttribute,A=a&&(il?a.data&&a.data.array:a.array);if(!A||a.normalized||A instanceof Float32Array||A instanceof Float64Array||a.isInstancedBufferAttribute||il&&a.data.isInstancedInterleavedBuffer||a.gpuType===THREE.IntType||a.isFloat16BufferAttribute)return a;
   const n=a.itemSize,c=a.count;let F;if(!il&&A.length===n*c)F=new Float32Array(A);else{F=new Float32Array(n*c);const G=['getX','getY','getZ','getW'];for(let k=0;k<n;k++){const f=G[k];for(let i=0;i<c;i++)F[i*n+k]=a[f](i);}}const b=new THREE.BufferAttribute(F,n);b.name=a.name;b.usage=a.usage;return b;}
@@ -50381,7 +50394,7 @@ function mcfExPanel(id){try{document.exitPointerLock();}catch(e){}const el=facPa
   el.innerHTML=`<h3>${FAC_GOODS[D.g].n}<i class="mcL" style="background:${MCF_STC[r.st]||'#888'}"></i></h3><p class="mcS">${r.st===1?'Working':r.st===3?'Full · nothing takes it away':'No Intake on your plot'}</p><div class="mcR">${mcfGoodB(D.g,mcfN(mcfExRate(id,MCFX.pw.sat)),'out')}<small>a minute · ${MCF_QN[D.k].toLowerCase()} deposit</small></div>${mcfOc()?`<div class="mcO"><span>Speed</span>${[.5,1,1.5,2].map(v=>`<button data-xo="${v}" class="${oc===v?'on':''}">${v*100} %<small>${v>1?BOLT_SVG+mcfN(v*v):'steam'}</small></button>`).join('')}</div>`:''}${G.length>1?`<div class="mcO"><span>Comes up at</span>${G.map((N,i)=>`<button data-xo="g${i}" class="${mcfGateOf(l)===N?'on':''}">Intake ${i+1}</button>`).join('')}</div>`:''}${oc>1?mcfPwLine():''}<button data-x="1" class="x">Close</button>`;el.hidden=false;
   el.querySelectorAll('[data-xo]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();sfx('pick');const v=b.dataset.xo;if(v[0]==='g'){const N=G[+v.slice(1)];if(N&&mcfGates().includes(N))mcfTo_(id,N);}else if(+v===1)delete e.oc;else e.oc=+v;PW.save();mcfExPanel(id);});}
 /* ================= arriving, leaving, every frame ================= */
-MEC_LD.push(function*(){for(const id of['mextr','mextoil','mvent'])try{ITEM_BY[id].make({type:id});}catch(e){}yield;});
+MEC_LD.push(function*(){for(const id of['mextr','mextoil','mvent']){/* their shapes in pieces (12w8b2) */for(let n=0;n<600&&!styReady({type:id},1);n++)yield;try{ITEM_BY[id].make({type:id});}catch(e){}yield;}});
 MEC_IN.push(()=>{if(!MCFW.g){MCFW.g=new THREE.Group();mecG().add(MCFW.g);}MCFW.st=null;mcfSpots();mcfLumps();MCFX.come&&MCFX.come();});
 MEC_OUT.push(()=>{MCFX.go&&MCFX.go();if(MCFW.g){for(const m of[MCFW.ex,MCFW.vt]){for(const o of m.values())MCFW.g.remove(o);m.clear();}if(MCFW.tb){MCFW.g.remove(MCFW.tb.g);MCFW.tb=null;}}for(const s of MCFW.sp)s.off&&s.off();MCFW.sp=[];});
 MEC_TK.push((dt,t)=>{if(!MCFW.g||!profile)return;const S=mcfS();if(MCFW.st!==state){MCFW.st=state;MCFW.look=0;MCFW.sg.st='';for(const id in S.ex)if(MCFD[id])mcfExShow(id);for(const i in S.vt||{})mcfVtShow(i);}
@@ -85046,6 +85059,7 @@ function* miniContent(st,face,cull,out,every=3){if(st.pipV)yield*pipFar(out);/* 
   /* your rocket is never in a far-off copy: you're in it, and seeing it parked there before you land gives the game away */
   for(const rec of Object.values(st.items||{})){if(!ITEM_BY[rec.type]||rec.away||rec.type==='wreck')continue;
     if(cull&&rec.p&&!rec.lot){const d=new V3(...rec.p);if(d.lengthSq()>0&&d.normalize().dot(face)<MINI_CULL)continue;}   // never made at all
+    /* one in a style nobody has made yet: made in pieces first (12w8b2), whoever goes through this a little a frame leaves it alone until the next one */if(out.wait)for(let w=0;w<600&&!styReady(rec,2);w++)yield'sty';
     try{const o=miniItem(rec);if(keep(o)&&o.userData.anim)out.anims.push(o);}catch(e){}n++;yield;}
   if(st.npcs)for(const[id,nn]of Object.entries(st.npcs)){const d=new V3(...nn.p);if(cull&&d.clone().normalize().dot(face)<MINI_CULL)continue;const f=flatNpc(id);f.position.copy(d).multiplyScalar(Rf+.02);const fw=new V3(...nn.f);fw.addScaledVector(d,-fw.dot(d)).normalize();f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(d,fw),d,fw));out.g.add(f);}}
 /* run fn as if the far-off world st were the one you're on (its size, its state, its lots) */
@@ -85090,7 +85104,7 @@ function refreshMini(){for(const _ of refreshMiniJob(false));}
 /* copies that were replaced: three.js keeps every shape it has drawn, numbers and all, until it's told to let go. Those that nothing in the world, on the rocket's screen or in the sky uses go (one that comes back is simply sent to the graphics card again) */
 var MINI_OLD=[];function copyFree(L){const keep=new Set(),see=o=>{if(o.geometry)keep.add(o.geometry);};for(const s of[scene,HP.sc,GLB.sc,GLB.ls])if(s)s.traverse(see);for(const G of GLB.m.values())G.g.traverse(see);for(const g of L)g.traverse(o=>{if(o.isInstancedMesh)o.dispose();const q=o.geometry;if(q&&!keep.has(q)){keep.add(q);q.dispose();}});}
 function* refreshMiniJob(lazy=true){const job=++MINI_JOB;MINI_ST=state;miniWait=1e9;for(const m of minis.values()){scene.remove(m.g);MINI_OLD.push(m.g);if(m.imp){scene.remove(m.imp);m.imp.geometry.dispose();m.imp.material.dispose();}/* its picture is used again: 5 MB each, eleven of them, after every landing */if(m.rt){SNAPOOL.push(m.rt);m.rt=null;}}minis.clear();const cur=here();
-  for(const id of['home',...Object.keys(WORLDS)]){if(id===cur||(id==='home'&&profile.homeBoom))continue;try{const st=loadWorld(id);if(!st)continue;if(lazy){yield;if(job!==MINI_JOB)return;}const pos=posOf(id),q=orbSpin(id),face=pos.clone().negate().normalize().applyQuaternion(q.clone().invert());
+  for(const id of['home',...Object.keys(WORLDS)].sort((a,b)=>(b===PREP.id)-(a===PREP.id))/* the one you're about to fly to first */){if(id===cur||(id==='home'&&profile.homeBoom))continue;try{const st=loadWorld(id);if(!st)continue;if(lazy){yield;if(job!==MINI_JOB)return;}const pos=posOf(id),q=orbSpin(id),face=pos.clone().negate().normalize().applyQuaternion(q.clone().invert());
     let g;for(const it=buildMiniJob(st,true,face,lazy);;){const r=it.next();if(r.done){g=r.value;break;}if(lazy){yield;if(job!==MINI_JOB)return;}}g.position.copy(pos);g.quaternion.copy(q);scene.add(g);const m={id,g,st,npc:null,snapT:1e9};
     if(id==='pip'){m.npc=makeNpc();g.add(m.npc.g);}minis.set(id,m);}catch(e){console.warn('mini',id,e);}if(lazy){yield;if(job!==MINI_JOB)return;}}
   try{uploadWater();uploadLots();}catch(e){}if(lazy){yield;if(job!==MINI_JOB)return;}copyFree(MINI_OLD.splice(0));}

@@ -11,7 +11,7 @@
    · Whole numbers in a shape's corners (bones, kinds of material) make Direct3D build half of a shader again, in the middle of the first drawing with it: they're kept as ordinary numbers (smoFloat).
    · Saves: in the Windows app each one waits until it's really on the disk, and a landing makes twenty. The profile and the worlds are written one a frame, a later one of the same takes the place of the one that waits (SVQ);
      everything at once when the page is left, hidden or somebody reads the files themselves (STORE.raw). */
-var SMO={ok:true,on:false,max:2,look:3,in:0,can:0,force:0,dry:0,f:50,fc:0,made:0,looked:0,late:0,n:0,OFF:{late:1},seen:new Uint32Array(1<<20),d:{}};
+var SMO={ok:true,on:false,t:0,dt:16,max:2,look:3,in:0,can:0,force:0,dry:0,f:50,fc:0,made:0,looked:0,late:0,n:0,OFF:{late:1},seen:new Uint32Array(1<<20),d:{}};
 /* ---- shaders: asked whether they're finished before anything else is asked of them ---- */
 function smoProg(p){const u=p.getUniforms,a=p.getAttributes;let no=0;
   p.getUniforms=function(){if(SMO.dry){if(!p.isReady())throw SMO.OFF;}else if(SMO.can&&!SMO.force){if(no===SMO.f)throw SMO.OFF;if(SMO.looked>=SMO.look||!p.isReady()){no=SMO.f;throw SMO.OFF;}SMO.looked++;}p.getUniforms=u;p.getAttributes=a;return u.call(p);};
@@ -33,7 +33,7 @@ renderer.renderBufferDirect=function(cam,sc,g,m,o,gr){
     if(sc&&SMO.f-SMO.seen[o.id&FULL]<30){SMO.force=1;try{r0.call(this,cam,sc,g,m,o,gr);SMO.seen[o.id&FULL]=SMO.f;}finally{SMO.force=0;}}else SMO.n++;}
   finally{SMO.can=0;}};}
 /* once a frame (from landTick) */
-function smoTick(){SMO.f++;SMO.made=SMO.looked=0;SMO.late=SMO.n;SMO.n=0;SMO.on=SMO.ok&&(!intro||TRD.ready)/* at the start everything is made ready behind the title */;if(!SMO.dbg){SMO.dbg=1;smoHook();/* asking the driver for its complaints about each shader holds the game up four times; there are none */renderer.debug.checkShaderErrors=!!window.__t;}}
+function smoTick(){const t=performance.now();SMO.dt=Math.min(100,t-SMO.t);SMO.t=t;SMO.f++;SMO.made=SMO.looked=0;SMO.late=SMO.n;SMO.n=0;SMO.on=SMO.ok&&(!intro||TRD.ready)/* at the start everything is made ready behind the title */;if(!SMO.dbg){SMO.dbg=1;smoHook();/* asking the driver for its complaints about each shader holds the game up four times; there are none */renderer.debug.checkShaderErrors=!!window.__t;}}
 {const l0=landTick;landTick=function(dt){smoTick();svqTick();return l0(dt);};}
 /* the pictures that are drawn anew every frame (or every few) */
 {const inn=f=>function(){const a=SMO.in;SMO.in=SMO.on?1:0;try{return f.apply(this,arguments);}finally{SMO.in=a;}},c0=composer.render;composer.render=inn(function(){if(SMO.fc===SMO.f)smoTick();SMO.fc=SMO.f;return c0.apply(composer,arguments);});
@@ -48,6 +48,14 @@ function*smoPrep(id){const once=(k,f)=>{if(SMO.d[k])return;SMO.d[k]=1;smoDry(f);
   if(id==='maze'||id==='sparta'){if(!BE_TX)once('iris',()=>beIris().dispose());yield;}
   if(id==='atlantis'&&!SEA_BK){once('sea',()=>{const c=()=>{const q=document.createElement('canvas');q.width=q.height=4;q.close=()=>{};return q;},K={J:{w:4,h:4,k:1},w:4,h:4,cb:c(),db:c()};seaPics(K)();K.map.dispose();K.R.dispose();});yield;}
   /* the dust of the landing (13p), drawn for a moment while there's nothing of it to see */if(rkInside&&!LND.on&&!SMO.d.dust){SMO.d.dust=1;landDust();LND.U.uK.value=-1;LND.warm=30;}}
+/* ---- the other players' places in the city (13cp1) ----
+   A plan needs to know how much room each thing takes, and that's measured on the thing itself (footBox, 12w): made for it once, some of them a tenth of a second long. footSlice(f, ms): f goes on until the time is up and a thing
+   comes that nobody has measured yet, then stops; the next time it starts again from the beginning, with all that's been measured already. True: f got to its end. nplWork: the places round the landing, while you fly there */
+var FSL={on:0,n:0,end:0,STOP:{},by:new WeakMap(),st:null,L:null};
+{const f0=footBox;footBox=function(rec){if(FSL.on){const d=ITEM_BY[rec.type];if(d&&!d.stretch&&!FOOT_C[d.sty?rec.type+'|'+styKey(rec):rec.type]){if(FSL.n&&performance.now()>FSL.end||!styReady({...rec,sz:1},1))throw FSL.STOP;FSL.n++;}}return f0(rec);};}
+function footSlice(f,ms=3,key=FSL){const n=(FSL.by.get(key)||0)+1;/* something can't be measured yet (its model isn't there): all at once then */if(n>500){FSL.by.delete(key);f();return true;}FSL.by.set(key,n);FSL.on=1;FSL.n=0;FSL.end=performance.now()+ms;try{f();FSL.by.delete(key);return true;}catch(e){if(e===FSL.STOP)return false;FSL.by.delete(key);throw e;}finally{FSL.on=0;}}
+function nplWork(st,ms){if(!st||!st.npl||!st.lots||NPL.off)return true;if(FSL.st!==st){FSL.st=st;FSL.t=0;try{FSL.L=NPL.first(st);}catch(e){FSL.L=[];}}
+  if(!FSL.L.length||++FSL.t>1500)return true;try{if(miniCtx(st,[],()=>NPL.soon(FSL.L[0],ms)))FSL.L.shift();}catch(e){console.warn('player place',e);FSL.L.shift();}return!FSL.L.length;}
 /* ---- numbers of a shape's corners as Direct3D likes them ---- */
 function smoFloat(a){const il=a&&a.isInterleavedBufferAttribute,A=a&&(il?a.data&&a.data.array:a.array);if(!A||a.normalized||A instanceof Float32Array||A instanceof Float64Array||a.isInstancedBufferAttribute||il&&a.data.isInstancedInterleavedBuffer||a.gpuType===THREE.IntType||a.isFloat16BufferAttribute)return a;
   const n=a.itemSize,c=a.count;let F;if(!il&&A.length===n*c)F=new Float32Array(A);else{F=new Float32Array(n*c);const G=['getX','getY','getZ','getW'];for(let k=0;k<n;k++){const f=G[k];for(let i=0;i<c;i++)F[i*n+k]=a[f](i);}}const b=new THREE.BufferAttribute(F,n);b.name=a.name;b.usage=a.usage;return b;}
