@@ -1,4 +1,4 @@
-"""Sounds of what the player does and meets that no pack has (src/js/10d-cues-hands.js says which cue plays them) -> sounds/ali-*.mp3, em-*.mp3, tr-*.mp3
+"""Sounds of what the player does and meets that no pack has (src/js/10d-cues-hands.js says which cue plays them) -> sounds/ali-*, em-*, bd-*, wa-*, tr-*.mp3
 python3 -I tools/hands/sounds.py <folder with the ESC-50 clips> <folder with the library files> <out folder> [names,by,comma]     (needs numpy, scipy, soundfile, ffmpeg)
 All made out of real recordings, all CC0 1.0 (licence files read at the source on 29 December 2026); nothing comes from a film or a game.
  ESC-50, github.com/karolpiczak/ESC-50, audio/<name>.wav; its LICENSE file names title, author and [CC0] for each one used here: C below.
@@ -8,16 +8,15 @@ import sys,os,subprocess,tempfile,numpy as np,soundfile as sf
 from scipy.signal import butter,sosfiltfilt,resample_poly
 ESC,LIB,OUT=sys.argv[1:4];ONLY=set(sys.argv[4].split(',')) if len(sys.argv)>4 else None;FS=44100
 C=dict(cat='2-110011-A-5',       # cat meow, tuberatanka
- mew='5-214759-A-5',mew2='5-214759-B-5',     # Cat meowing x5, peridactyloptrix
- ask='5-177614-A-5',             # 02 Cat Miauing, aminut
+ mew='5-214759-A-5',             # Cat meowing x5, peridactyloptrix
  crack='3-103401-A-33',          # kast_extreem_kraken, stijnjobse (an old cupboard)
  pier='5-191497-A-33',           # Creaking pier, morosopher
  leaves='3-94342-A-25',          # Fotsteg i på våta löv, Ryding (steps in wet leaves)
  gulp='3-145387-A-29',           # SwallowingLiquid, timgormly
  wet1='3-164592-A-15',wet2='3-164593-A-15',wet3='3-164594-A-15')     # Water splash 3, 2, 1, Adam_N
-L=dict(bone='Trombone_Sustain_F2_v5_1',fall='Trombone_Fall_G2_1',w1='Trombone_Fall_As2_1',      # VSCO 2 CE, OldTrombone
- up='Main_SirenWhistle-005',down='Main_SirenWhistle-002',                                       # VCSL, Siren (a siren whistle, blown)
- oca='ocarina_C5_sustain0')                                                                     # VCSL, Ocarina, Small
+L=dict(bone='Trombone_Sustain_F2_v5_1',                       # VSCO 2 CE, OldTrombone
+ up='Main_SirenWhistle-005',down='Main_SirenWhistle-002',       # VCSL, Siren (a siren whistle, blown)
+ oca='ocarina_C5_sustain0')                                     # VCSL, Ocarina, Small
 _c={}
 def raw(p):
     x,s=sf.read(p);x=x if x.ndim==1 else x.mean(1);g=np.gcd(int(s),FS);return resample_poly(x,FS//g,int(s)//g) if s!=FS else x
