@@ -135,7 +135,7 @@ function beltRender(){if(!BELT)return;const B=BELT;
     /* the old run tumbles off the back of the belt, the new one rolls in from the right */
     for(const s of B.slots){s.leave=0;s.lab.style.opacity=0;B.leaving.push(s);}
     /* nobody sees the bar (you walk about, a landing): away at once, or they'd pile up behind it, names and models */if(!$('dock').getClientRects().length)for(const s of B.leaving.splice(0)){B.G.sc.remove(s.g);s.lab.remove();s.ring.material.dispose();}
-    B.slots=list.map((e,i)=>makeSlot(e,i));const G=B.G;B.enter={t:0,from:-(2*G.halfW+BELT_S)};B.off=B.enter.from;B.vel=0;try{sfx('pick');}catch(e){}}
+    B.slots=list.map((e,i)=>makeSlot(e,i));const G=B.G;B.enter={t:0,from:-(2*G.halfW+BELT_S)};B.off=B.enter.from;B.vel=0;if($('dock').getClientRects().length)cue('bmRoll');}
   else B.slots.forEach((s,i)=>{const n=list[i];s.e.on=n.on;/* another look chosen (12w8b): its model changes where it stands */if(n.look!==s.e.look){s.e.look=n.look;s.e.model=n.model;const m=beltModel(n);m.position.copy(s.model.position);s.model.userData.inner.rotation.y&&(m.userData.inner.rotation.y=s.model.userData.inner.rotation.y);s.g.remove(s.model);s.g.add(m);s.model=m;}});
   B.slots.forEach(s=>{s.lab.classList.toggle('on',!!s.e.on);});}
 function beltResize(){const G=BELT.G,cv=G.cv,w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return false;
@@ -166,6 +166,7 @@ function beltLoop(){requestAnimationFrame(beltLoop);const B=BELT;if(!B||!B.G)ret
   G.r.render(G.sc,G.cam);}
 function beltHit(ev){const G=BELT.G,rc=G.cv.getBoundingClientRect();G.ptr.set((ev.clientX-rc.left)/rc.width*2-1,-(ev.clientY-rc.top)/rc.height*2+1);G.ray.setFromCamera(G.ptr,G.cam);
   const h=G.ray.intersectObjects(BELT.slots.map(s=>s.pick),false)[0];if(h)return h.object.userData.slot;/* its name under the belt is as good as the thing itself */for(const s of BELT.slots){const r=s.lab.getBoundingClientRect();if(r.width&&ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom)return s;}return null;}
+/* a card chosen: if other things roll in for it, that's heard already */{const p0=beltPick;beltPick=function(){const k=BELT.key,r=p0.apply(this,arguments);if(BELT.key===k)cue('tap');return r;};}
 function beltPick(s){const e=s.e;
   if(e.jump){setTool('look');BELT.cat='house';BELT.room=e.jump;BELT.sub=null;BELT.home='structure';BELT.view='cat';renderTray();return;}
   if(e.room){BELT.room=e.act.split(':')[1];BELT.sub=null;beltRender();return;}if(e.dset){BELT.sub=e.dset;beltRender();return;}if(e.fset){BELT.fs=e.fset;beltRender();return;}
@@ -208,7 +209,7 @@ function alienWarnStep(){if(!AW)return;const now=performance.now(),dt=Math.min(.
   /* bob and wave while he talks, a little hop with each new bubble */
   const k=Math.floor((t-.6)/AW_STEP),ph=(t-.6)-k*AW_STEP,hop=k>=0&&ph<.3?Math.sin(ph/.3*Math.PI)*.12:0;
   AW.g.position.y=.04*Math.sin(t*3)+hop;AW.g.rotation.y=-.5+.25*Math.sin(t*1.7);AW.g.rotation.z=.08*Math.sin(t*5);
-  if(k>=0&&k<AW_LINES.length&&k!==AW.shown){AW.shown=k;B.classList.remove('on');B.textContent=AW_LINES[k];void B.offsetWidth;B.classList.add('on');try{tone(700+k*180,1100+k*180,.09,'square',.05);tone(900+k*180,1300+k*180,.08,'square',.04,.1);}catch(e){}}
+  if(k>=0&&k<AW_LINES.length&&k!==AW.shown){AW.shown=k;B.classList.remove('on');B.textContent=AW_LINES[k];void B.offsetWidth;B.classList.add('on');try{busIn('npc',()=>cue('alien',{rate:1+k*.08}));}catch(e){}}
   if(k>=0&&ph>AW_STEP-.35&&k<AW_LINES.length-1)B.classList.remove('on');
   if(t>.6+AW_STEP*AW_LINES.length+.8){B.classList.remove('on');el.classList.remove('on');AW.run=false;}
   AW.r.render(AW.sc,AW.cm);if(AW.run)requestAnimationFrame(alienWarnStep);}

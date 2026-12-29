@@ -70,7 +70,7 @@ function psCockStart(then){const I=intro,mdl=I&&I.rk&&I.rk.getObjectByName('Hull
   P.q1=new THREE.Quaternion().setFromAxisAngle(ax,ang).multiply(P.q0);
   I.cock=true;for(const p of I.parts){I.fx.remove(p.m);p.m.material.dispose();}I.parts=[];
   document.body.classList.add('pscock');$('introCap').textContent='';const f=psFadeEl();f.style.transition='';f.style.opacity=0;
-  try{tone(300,520,.5,'sine',.04);}catch(e){}}
+  sample('whoosh-medium-soft',{g:.4,rate:.7});}
 function psGoInside(){const P=PSC,I=intro,m=P.mdl;P.inside=true;P.ti=P.t;
   /* the hull goes, the cockpit comes (as when you climb in, 07b) */
   P.hid=[];I.rk.traverse(o=>{if((o.isMesh||o.isLine||o.isPoints||o.isSprite)&&o.visible){o.visible=false;P.hid.push(o);}});
@@ -109,15 +109,15 @@ function psCockUpdate(I,dt){const P=PSC;dt=Math.min(dt,.05);P.t+=dt;const t=P.t,
     const yaw=P.yawF+(P.yawS-P.yawF)*kT+Math.sin(t*.7)*.012,pit=P.pitF+(P.pitS-P.pitF)*kT+Math.sin(t*.9+1)*.008;
     const E=CK_EYE.clone().lerp(P.sc,kL*P.leanMax),d=new V3(Math.sin(yaw)*Math.cos(pit),Math.sin(pit),Math.cos(yaw)*Math.cos(pit));pos=M(E);look=M(E.clone().add(d));
     /* the screen wakes, the hand reaches out and presses it */
-    if(u>.75&&P.page==='off'){P.page='boot';P.dirty=true;try{tone(523,523,.09,'sine',.05);tone(784,784,.14,'sine',.05,.1);}catch(e){}}
+    if(u>.75&&P.page==='off'){P.page='boot';P.dirty=true;cue('pnScreen');}
     const H=P.hand;if(H){const vis=u>2.45&&u<4.75;H.root.visible=vis;
       if(vis){const mid=P.rest.clone().lerp(P.Th,.5).addScaledVector(P.rt,.03).add(new V3(0,.035,0));let tip;
         if(u<3.4)tip=bez(P.rest,mid,P.Th,sst(2.45,3.4,u));else if(u<3.55)tip=P.Th.clone().lerp(P.Tt,sst(3.4,3.55,u));else if(u<3.68)tip=P.Tt.clone();
         else if(u<3.85)tip=P.Tt.clone().lerp(P.Th,sst(3.68,3.85,u));else tip=bez(P.Th,mid,P.rest,sst(3.85,4.7,u));
         const F=P.n.clone().negate().multiplyScalar(.8).add(P.Tt.clone().sub(P.shoulder).normalize().multiplyScalar(.6));psHandPose(tip,F,new V3(0,1,0));}}
-    if(u>=3.55&&!P.touched){P.touched=true;P.rip=0;try{tone(1250,1250,.03,'square',.03);tone(700,1050,.12,'sine',.06,.02);}catch(e){}}
+    if(u>=3.55&&!P.touched){P.touched=true;P.rip=0;cue('rkRocker');}
     if(P.rip>=0){P.rip+=dt;if(P.rip>.6)P.rip=-1;}
-    if(u>=3.85&&P.page==='boot'){P.page='pick';P.dirty=true;try{tone(880,880,.06,'triangle',.04);tone(1175,1175,.08,'triangle',.04,.07);}catch(e){}}
+    if(u>=3.85&&P.page==='boot'){P.page='pick';P.dirty=true;cue('cardDeal');}
     psScreen(u);try{cabinUpdate(m);}catch(e){}
     if(u>=5.05&&!P.shown){P.shown=true;psPickShow();}
     if(c&&t>=c+1.95){$('psFade').style.opacity=1;psGoOutside();return I.g.position.clone();}}
@@ -135,8 +135,8 @@ function psPickEl(){let el=$('psPick');if(el)return el;el=document.createElement
     <footer><small>You can change it later in Customization.</small><button id="psGo" disabled>Confirm</button></footer></div>`;
   document.body.appendChild(el);el.addEventListener('click',e=>{const b=e.target.closest('.psCard');if(b)psToggle(b.dataset.ps);});$('psGo').onclick=psConfirm;return el;}
 function psToggle(id){const s=PSC.sel,i=s.indexOf(id);
-  if(i>=0)s.splice(i,1);else if(s.length<2)s.push(id);else{const c=$('psCount');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');try{tone(220,180,.1,'square',.03);}catch(e){}return;}
-  try{sfx('pick');}catch(e){}psPickSync();}
+  if(i>=0)s.splice(i,1);else if(s.length<2)s.push(id);else{const c=$('psCount');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');cue('nope');return;}
+  cue('tab');psPickSync();}
 /* the cards say what you'd get: a whole skill, or points once it's a mix */
 function psCardsSay(s){const mix=s.length>1;psPickEl().querySelectorAll('.psCard em').forEach((e,i)=>{const S=PLAYSTYLES[i];e.textContent='★ '+(mix&&!S.all&&s.includes(S.id)?`${PS_FREE} free points · ${psTreeName(S.tree)}`:psGives(S));});}
 function psPickSync(){const s=PSC.sel;psPickEl().querySelectorAll('.psCard').forEach(b=>{const on=s.includes(b.dataset.ps);b.setAttribute('aria-pressed',on);b.classList.toggle('dim',s.length>=2&&!on);});
@@ -145,7 +145,7 @@ function psPickShow(){const el=psPickEl();PSC.sel=PSC.sel.filter(id=>PS_BY[id]).
   setTimeout(()=>{if(!el.hidden){el.tabIndex=-1;el.style.outline='none';el.focus({preventScroll:true});}/* not the first card: its ring looked like a choice already made */},380);}
 function psPickHide(now){const el=$('psPick');if(!el||el.hidden)return;if(now){el.hidden=true;el.classList.remove('out');return;}el.classList.add('out');setTimeout(()=>{el.hidden=true;el.classList.remove('out');},260);}
 function psConfirm(){const P=PSC;if(!P.sel.length||!P.on||P.c)return;psSet(P.sel);
-  P.page='done';P.dirty=true;P.c=P.t;P.tip=1;psPickHide();try{sample('shimmer-short-soft',{g:.9});}catch(e){}try{canvas.focus();}catch(e){}}
+  P.page='done';P.dirty=true;P.c=P.t;P.tip=1;psPickHide();cue('sign');cue('yes',{at:.12});try{canvas.focus();}catch(e){}}
 /* after the landing (or the first crash): a reminder of what you got */
 function psAfterToast(){if(!PSC.tip)return;PSC.tip=0;setTimeout(()=>{try{toast(`${psWhat()}${psStyles().length===1&&!psAll()?' is yours':''} · press K for the skill tree`,true);}catch(e){}},7000);}
 /* the cockpit, its bird and the film's asteroid come right after the title (02): Play waits for them, on the title, and says so */
@@ -167,7 +167,7 @@ function psCuCommit(){const s=PSCU.pend;PSCU.pend=null;if(!s||!profile)return;co
   if(s.length){psSet(s);setTimeout(()=>toast(`${s.map(id=>PS_BY[id].name).join(' + ')} · ${psWhat()} (K)`,true),60);}
   else setTimeout(()=>toast('Profession not changed: pick one'),60);}
 $('cuCtl').addEventListener('click',e=>{const b=e.target.closest('.psChip');if(!b||b.disabled)return;const s=PSCU.pend||(PSCU.pend=psStyles().slice()),id=b.dataset.ps,i=s.indexOf(id);
-  if(i>=0)s.splice(i,1);else if(s.length<2)s.push(id);else{const n=$('cuCtl').querySelector('.psNote');if(n){n.classList.remove('shake');void n.offsetWidth;n.classList.add('shake');}return;}
-  try{sfx('pick');}catch(e){}psCuRender();});
+  if(i>=0)s.splice(i,1);else if(s.length<2)s.push(id);else{const n=$('cuCtl').querySelector('.psNote');if(n){n.classList.remove('shake');void n.offsetWidth;n.classList.add('shake');}cue('nope');return;}
+  cue('tab');psCuRender();});
 {const f0=custOpen;custOpen=function(){const r=f0.apply(this,arguments);PSCU.pend=null;psCuRender();return r;};$('custBtn').onclick=custOpen;}
 {const f0=custClose;custClose=function(ok){if(ok)psCuCommit();else PSCU.pend=null;return f0.apply(this,arguments);};$('cuOk').onclick=()=>custClose(true);$('cuCancel').onclick=()=>custClose(false);}

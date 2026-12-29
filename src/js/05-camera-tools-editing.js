@@ -775,9 +775,9 @@ function rotateItem(key,to,deg){const rec=state.items[key],def=rec&&ITEM_BY[rec.
       const tk=key+'|t',t=state.items[tk];if(t){delete state.items[tk];removeObj('items',tk);const m={...t,i:n.i,j:n.j};if(n.gx!=null){m.gx=n.gx;m.gy=n.gy;}state.items[nk+'|t']=m;addObj('items',nk+'|t',m);}}
     else removeObj('items',key);
     /* what stands on it turns too */{const q=nk+'|t',t=state.items[q];if(t){removeObj('items',q);state.items[q]={...t,rot:(((t.rot||0)+step)%4+4)%4};addObj('items',q,state.items[q]);}}
-    state.items[nk]=n;addObj('items',nk,n);seatsCarry(seats,rec,n);commit();sfx('pick');if(SOFA.sel===key)sofaSelect(nk);return nk;}
+    state.items[nk]=n;addObj('items',nk,n);seatsCarry(seats,rec,n);commit();cue('bmTurn');if(SOFA.sel===key)sofaSelect(nk);return nk;}
   const tops=topsOn(key,rec),was={...rec};begin();{const up=new V3(...rec.p).normalize(),f=rec.f?new V3(...rec.f):basisAt(up)[0];if(to)f.set(...to.f);else f.applyAxisAngle(up,-Math.PI/4);f.addScaledVector(up,-f.dot(up)).normalize();rec.f=f.toArray();}
-  changed();removeObj('items',key);addObj('items',key,rec);topsCarry(tops,was,key,rec);commit();sfx('pick');return key;}
+  changed();removeObj('items',key);addObj('items',key,rec);topsCarry(tops,was,key,rec);commit();cue('bmTurn');return key;}
 /* after undo or redo the open menu of a thing shows it as it is now; gone things take their menu along */
 function popAgain(){if(!popSel||popSel.kind!=='items'||$('pop').hidden)return;const s=popSel,q=$('pop'),x=q.style.left,y=q.style.top;if(!popInfo(s))return closePop();const o=objs.items.get(s.key);if(!o)return closePop();openPop({userData:s},0,0);q.style.left=x;q.style.top=y;}
 {const u0=undo;undo=function(...a){const r=u0(...a);popAgain();return r;};const r0=redo;redo=function(...a){const r=r0(...a);popAgain();return r;};}

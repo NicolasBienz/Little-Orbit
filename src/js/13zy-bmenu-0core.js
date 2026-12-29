@@ -57,7 +57,7 @@ BMN.roomView=(cat,room,sub)=>{const A={k:'room',cat,room,sub};let title='',chips
     else cards=withBelt({cat:A.cat,view:'cat',room:r.id,sub:null},beltList);}}
   return{title,chips,cards};};
 BMN.go=(at,quiet)=>{BMN.at=at;if(at.k==='room'||at.k==='cat'){BELT.cat=at.cat;BELT.room=at.room||null;BELT.sub=at.sub||null;BELT.view='cat';BELT.home=null;}else if(at.k==='store'){BELT.cat='storage';BELT.room=null;BELT.view='cat';}
-  if(!quiet)try{sfx('pick');}catch(e){}BMN.top=1;renderTray();};
+  if(!quiet)cue('tab');BMN.top=1;renderTray();};
 /* a click on something that stands for a thing, a room, a category or a tool: 'i:bed' 'r:house:kitchen' 'c:factory' 't:wall' */
 BMN.to=to=>{const[k,a,b]=to.split(':');if(!BMN.open(to)){toast(BMN.why(to));return;}
   if(k==='i'){const r=BMN.roomOf(a);if(r)BMN.go({k:'room',...r},1);const e=(r?rooms(r.cat).find(q=>q.id===r.room).list:[]).find(q=>q.x.id===a);if(e)BMN.pick(entryOf(e));}

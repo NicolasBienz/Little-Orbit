@@ -107,7 +107,7 @@ function profClick(e){const el=e.currentTarget,P=el._prof;if(!P)return;const t=e
   if(t.dataset.pft){PROF.tab=t.dataset.pft;profRender(el,P.me?profMine():P);return;}
   if(!P.me)return;const c=profCard();
   if(t.dataset.pbg!=null){c.bg=profBgId(t.dataset.pbg);}else if(t.dataset.ptool!=null){c.tool=t.dataset.ptool||null;}else if(t.dataset.ppin){c.pin=c.pin===t.dataset.ppin?null:t.dataset.ppin;}else return;
-  try{sfx('pick');}catch(e){}saveProfile();profPushSoon();profRender(el,profMine());}
+  cue(t.dataset.ppin!=null?'pin':t.dataset.ptool!=null?'take':'swap');saveProfile();profPushSoon();profRender(el,profMine());}
 function profBox(){let el=$('profBox');if(el)return el;el=document.createElement('div');el.id='profBox';el.addEventListener('click',profClick);return el;}
 /* your own page, in the Tab menu */
 async function profOpenMine(){const el=profBox();$('pinExtra').appendChild(el);el.hidden=false;profRender(el,profMine());if(uid){await profNames([uid]);if(el.isConnected&&!el.hidden)el.querySelector('.pfName').textContent=profName(profMine());}}

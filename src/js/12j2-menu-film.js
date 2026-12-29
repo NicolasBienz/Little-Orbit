@@ -192,7 +192,7 @@ const landStep=(I,dt)=>{const L=I.land,W=L.W;if(!L.base){landInit(I,L);L.t=0;}si
   if(u>.10)once_(L,'rcs1',()=>rcs(I,mid.clone().addScaledVector(nose,.75),_r.crossVectors(nose,UP).normalize().clone()));if(u>.31)once_(L,'rcs2',()=>rcs(I,mid.clone().addScaledVector(nose,.75),_r.crossVectors(UP,nose).normalize().clone()));
   if(u>.42)once_(L,'lit',()=>{try{rengIgnite();}catch(e){}});
   if(pw>.2&&u>.4)sparks(I,noz,nose,pw,dt);const h=noz.length()-R;blast(I,noz,Math.max(0,h),I.pw||0,dt);
-  if(u>=1){once_(L,'thud',()=>{try{noise(.30,320,1,.22,'lowpass');sample('car-slam',{g:.16,rate:.6});}catch(e){}const[e0,e1]=basisAt(P);for(let i=0;i<34;i++){const a=i/34*TAU,o=e0.clone().multiplyScalar(Math.cos(a)).addScaledVector(e1,Math.sin(a));smk(L.base.clone().addScaledVector(P,.12).addScaledVector(o,.5),o.multiplyScalar(3.2+Math.random()*2.2).addScaledVector(P,.3),{s:.3,g:1.1,l:1.3+Math.random()*.9,c:dustC(),a:.34,d:2.2,lift:.4});}});
+  if(u>=1){once_(L,'thud',()=>{cue('rkDown');const[e0,e1]=basisAt(P);for(let i=0;i<34;i++){const a=i/34*TAU,o=e0.clone().multiplyScalar(Math.cos(a)).addScaledVector(e1,Math.sin(a));smk(L.base.clone().addScaledVector(P,.12).addScaledVector(o,.5),o.multiplyScalar(3.2+Math.random()*2.2).addScaledVector(P,.3),{s:.3,g:1.1,l:1.3+Math.random()*.9,c:dustC(),a:.34,d:2.2,lift:.4});}});
     /* it gives a little on its fins, and stands */const q=lt-T;rp.addScaledVector(P,-.055*Math.exp(-q*5.5)*Math.sin(q*15));}
   I.g.position.copy(rp);
   /* the camera: from the shot it was in, a little back beside the rocket with the planet coming up behind it, then to its place on the ground, and there it waits */
