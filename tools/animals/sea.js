@@ -1,0 +1,24 @@
+/* Film strips of what swims (after tools/worlds/atlantis/in.sh):   sh tools/items/r.sh file tools/animals/sea.js
+   ONE(kind,{a,b,c,sp,tint,fear,mo,px},ang,dist,h)   one animal alone in open water, posed by its shader numbers → picture (ang 90: from its left side)
+   SHEET([[...args of ONE], ...],cols,w,h)           several in one picture
+   FILM({eye(),look(),fov,n,skip,dt,cols,w,h,on(k)})  n pictures of what the shoals do by themselves, skip steps of dt seconds between two of them; eye and look are world points, asked again every time
+   SOF(kind,j)  the j-th shoal of a kind       SNEAR(S)  makes it run although you are far away       YOU(p)  puts the player there (a world point), null: far away */
+(()=>{const V=(x,y,z)=>new V3(x,y,z);window.FT=window.FT||1000;
+window.SOF=(k,j=0)=>FSH.sc.filter(S=>S.kind===k)[j];
+window.YOU=p=>{if(!p){fp.p.copy(I(0,0,0)).normalize();fp.y=0;fp.swim=false;fp.under=false;return;}fp.p.copy(p).normalize();fp.y=p.length()-R-.9;fp.swim=true;fp.under=true;FSH.pp=null;FSH.pv=0;};
+window.CAMAT=(e,t,f,w,h)=>{camera.aspect=w/h;camera.fov=f;camera.position.copy(e);camera.up.copy(e).normalize();camera.lookAt(t);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);ATL.dep=ATL_R-.35-e.length();ATL.under=ATL.dep>0;};
+window.SIM=(n,dt=.04)=>{for(let i=0;i<n;i++){FT+=dt;if(window.LIV&&LIV.tick&&window.LIVON)LIV.tick(dt);fshTick(dt,FT);gntTick(dt,FT);if(window.ATXTICK&&window.WITHATX)ATXTICK(dt);}};
+const size=(w,h)=>{renderer.setPixelRatio(1);renderer.setSize(w,h,false);composer.setPixelRatio(1);composer.setSize(w,h);};
+window.SEASNAP=(x,X,Y,w,h,label)=>{avatar.visible=!!window.ME;for(const g of vmCam.children)g.visible=false;const E=camera.position,q=camera.getWorldDirection(V());camSky(E.clone().addScaledVector(q,2),q);LIT.sw++;litSweep();lightTick(.03);try{atlLook();}catch(e){}scene.updateMatrixWorld(true);renderer.toneMappingExposure=1;composer.render();x.drawImage(renderer.domElement,0,0,w,h,X,Y,w,h);if(label!=null){x.fillStyle='#fff';x.font='bold 15px sans-serif';x.strokeStyle='#000';x.lineWidth=3;x.strokeText(label,X+6,Y+17);x.fillText(label,X+6,Y+17);}};
+const board=(n,cols,w,h)=>{const c=document.createElement('canvas');c.width=w*cols;c.height=h*Math.ceil(n/cols);return c;};
+window.SHEET=(L,cols=4,w=400,h=260)=>{size(w,h);const c=board(L.length,cols,w,h),x=c.getContext('2d'),at=(window.SPOT||P(10,-20,14)),d=at.clone().normalize();YOU(null);
+  const b=V(d.z,0,-d.x).normalize(),a=V().crossVectors(d,b);L.forEach(([k,o={},ang=90,dist=2,hh=.25,lab],i)=>{const K=fshKind(k),s=o.s||(K.s0+K.s1)/2,r=ang*Math.PI/180,D=dist*s,e=at.clone().addScaledVector(a,Math.cos(r)*D).addScaledVector(b,Math.sin(r)*D).addScaledVector(d,hh*s);const lk=at.clone().addScaledVector(a,(o.lz||0)*s).addScaledVector(d,(o.ly||0)*s);CAMAT(e.add(lk).sub(at),lk,o.fov||40,w,h);FSH.fr++;atlCull();
+    const S0=FSH.sc;FSH.sc=[];FSH.g.visible=true;FT+=.03;FSH_T.value=o.ft??FT%4000;fshPut(K,at.x,at.y,at.z,a,d,s,o.a||0,o.b??.6,o.c||0,o.sp||0,o.tint??.4,o.fear||0,o.d||.5,o.mo||0,o.px||0);fshFlush();FSH.sc=S0;SEASNAP(x,(i%cols)*w,Math.floor(i/cols)*h,w,h,lab??k);});return c.toDataURL('image/jpeg',.9);};
+window.ONE=(...a)=>SHEET([a],1,960,600);
+window.FILM=o=>{const w=o.w||400,h=o.h||260,n=o.n||12,cols=o.cols||4;size(w,h);const c=board(n,cols,w,h),x=c.getContext('2d');for(let i=0;i<n;i++){if(o.on)o.on(i);const cam=()=>CAMAT(o.eye(),o.look(),o.fov||40,w,h);cam();SIM(i||o.first?o.skip||5:1,o.dt||.04);cam();FSH.fr++;atlCull();ATLF.at&&ATLF.at.set(1e9,0,0);atlFloraTick(FT);fshTick(.001,FT+=.001);gntTick(.001,FT);SEASNAP(x,(i%cols)*w,Math.floor(i/cols)*h,w,h,o.lab?o.lab(i):i);}return c.toDataURL('image/jpeg',.9);};
+window.SNEAR=S=>{const p=(S.at||S.c).clone();CAMAT(p.clone().addScaledVector(p.clone().normalize(),6),p,50,400,260);};
+})();
+/* BENCH(): milliseconds of the shoals' and giants' tick (without drawing), the middle of 7 rounds of 200 frames, at the busiest places */
+(()=>{window.BENCH=()=>{const D=[];const run=(name,p)=>{YOU(p);const e=p.clone(),t=p.clone().addScaledVector(new V3(p.z,0,-p.x).normalize(),8);CAMAT(e,t,60,960,560);SIM(60);const n=FSH.sc.filter(S=>S.on),R_=[];for(let r=0;r<7;r++){CAMAT(e,t.clone().sub(e).applyAxisAngle(e.clone().normalize(),r*.9).add(e),60,960,560);const a=performance.now();SIM(200);R_.push((performance.now()-a)/200);}R_.sort((a,b)=>a-b);D.push(name+': '+R_[3].toFixed(3)+' ms, '+n.length+' shoals, '+n.reduce((a,S)=>a+S.n,0)+' animals');};
+ /* the spot with most of them near */let b=null,bn=-1;for(const S of FSH.sc){if(!['parrot','anthias','btang','butter'].includes(S.kind))continue;let k=0;for(const Q of FSH.sc)if((Q.at||Q.c).distanceTo(S.c)<30)k+=Q.n;if(k>bn){bn=k;b=S;}}run('reef',b.c.clone());run('city',P(0,-20,6));run('trench',SOF('lantern',0).c.clone());return D.join('\n');};})();
+'ONE SHEET FILM SOF SNEAR YOU SIM BENCH'
