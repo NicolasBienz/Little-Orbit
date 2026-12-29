@@ -20,7 +20,7 @@ const cptMin=k=>{const M=CPT.made.get(k),q=cptSlice()-12;return M?M.L.reduce((a,
 const cptName=k=>{const it=CPT.KI||(CPT.KI=Object.fromEntries(ITEMS.filter(x=>PREC[x.fac]).map(x=>[x.fac,x])));return it[k];};
 /* one line for every machine: {N,good,st:'on'|'wait'|'full',say,per,max} */
 function cptList(){const L=[];for(const N of FAC.nodes.values()){if(!facMakes(N.kind))continue;const rc=facRec(N.kind,N.rec);if(!rc)continue;const R=N.R,g=facGood(rc),s=facStuck(N),st=R.busy>0||!s?'on':s[0]==='full'?'full':'wait';
-  L.push({N,good:g,st,say:!s||R.busy>0?(R.busy>0?'Working':'Filling'):s[0]==='full'?'Full, nobody takes it':s[0]==='need'?`Waiting for ${RESN[s[1]]||s[1]}`:s[0]==='wrong'?`Can't use ${RESN[s[1]]||s[1]}`:s[0]==='power'?'No electricity':'Wind it up',per:cptMin(N.k),max:rc.n*60/rc.time*facRate(N)});}
+  L.push({N,good:g,st,say:!s||R.busy>0?(R.busy>0?'Working':'Filling'):s[0]==='full'?'Full, nobody takes it':s[0]==='need'?`Waiting for ${RESN[s[1]]||s[1]}`:s[0]==='wrong'?`Can't use ${RESN[s[1]]||s[1]}`:s[0]==='power'?'No energy':'Wind it up',per:cptMin(N.k),max:rc.n*60/rc.time*facRate(N)});}
  const o={wait:0,full:1,on:2};return L.sort((a,b)=>o[a.st]-o[b.st]||(FAC_GOODS[a.good].n<FAC_GOODS[b.good].n?-1:1));}
 /* what it takes to make `per` of good g a minute: [{good,per,kind,n machines,have}…] ore first */
 function cptPlan(g,per){const by={},depth={},S=[],boost=1+CPT_ON*CPT.rk,rec=k=>{for(const q of['dig','pump','forge','bfab','brefi','bcomb','manu']){const r=PREC[q].find(r=>r.id===k);if(r)return[q,r];}return null;};
