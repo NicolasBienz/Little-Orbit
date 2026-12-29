@@ -105,7 +105,7 @@ function facTip(N){const k=(t)=>`<div class="keys"><span><kbd class="rc" aria-la
   if(N.kind==='loader')return`<b>${n}</b> · ${N.fed?'loading what comes in':'loading '+(FAC_GOODS[N.rec.res]||FAC_GOODS.stone).n.toLowerCase()+(!CREATIVE&&facLeave(N.rec)>0&&facLeave(N.rec)>=(profile.res[N.rec.res||'stone']||0)?' · keeps '+fmt(facLeave(N.rec))+(facLeave(N.rec)>(N.rec.kp||0)?' for orders':' in your bag'):'')}`+k('Choose what it loads');
   if(N.kind==='buf')return`<b>${n}</b> · ${(N.R.q||[]).length} of ${FAC_BUF}`+k('Look inside');
   if(N.kind==='smart')return`<b>${n}</b>`+k('Choose what goes where');return`<b>${n}</b>`+k('Choose which side goes first');}
-function facPanel(){let el=$('facPanel');if(!el){el=document.createElement('div');el.id='facPanel';el.className='facPanel';el.hidden=true;document.body.appendChild(el);panWatch(el,'pnGear','pnGearX');
+function facPanel(){let el=$('facPanel');if(!el){el=document.createElement('div');el.id='facPanel';el.className='facPanel';document.body.appendChild(el);
     el.addEventListener('click',e=>{const M=FAC.open,b=e.target.closest('[data-f]'),p=e.target.closest('[data-p]');if(b){if(!M)return;if(facMakes(M.kind)){if(M.rec.recipe!==b.dataset.f){for(const[k,v]of Object.entries(M.R.inv||{}))facBack(k,v);M.R.inv={};}M.rec.recipe=b.dataset.f;}else M.rec.res=b.dataset.f;try{commit();}catch(e){}cue('tap');facClose();}
       else if(p&&M){if(p.dataset.p==='-')delete M.rec.pr;else M.rec.pr=+p.dataset.p;try{commit();}catch(e){}cue('tap');facOpen(M);}
       else if(e.target.closest('[data-take]')&&M){const n=(M.R.q||[]).length;for(const t of M.R.q||[])facBack(t,1);M.R.q=[];facKeep();saveProfile();try{renderInv();}catch(e){}if(n){toast(`${n} thing${n>1?'s':''} into your inventory`,true);cue('take');}facOpen(M);}

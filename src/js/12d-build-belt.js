@@ -209,7 +209,7 @@ function alienWarnStep(){if(!AW)return;const now=performance.now(),dt=Math.min(.
   /* bob and wave while he talks, a little hop with each new bubble */
   const k=Math.floor((t-.6)/AW_STEP),ph=(t-.6)-k*AW_STEP,hop=k>=0&&ph<.3?Math.sin(ph/.3*Math.PI)*.12:0;
   AW.g.position.y=.04*Math.sin(t*3)+hop;AW.g.rotation.y=-.5+.25*Math.sin(t*1.7);AW.g.rotation.z=.08*Math.sin(t*5);
-  if(k>=0&&k<AW_LINES.length&&k!==AW.shown){AW.shown=k;B.classList.remove('on');B.textContent=AW_LINES[k];void B.offsetWidth;B.classList.add('on');try{busIn('npc',()=>cue('alien',{rate:1+k*.08}));}catch(e){}}
+  if(k>=0&&k<AW_LINES.length&&k!==AW.shown){AW.shown=k;B.classList.remove('on');B.textContent=AW_LINES[k];void B.offsetWidth;B.classList.add('on');try{if(typeof aliSay==='function')aliSay('Ask');else busIn('npc',()=>cue('alien'));}catch(e){}}
   if(k>=0&&ph>AW_STEP-.35&&k<AW_LINES.length-1)B.classList.remove('on');
   if(t>.6+AW_STEP*AW_LINES.length+.8){B.classList.remove('on');el.classList.remove('on');AW.run=false;}
   AW.r.render(AW.sc,AW.cm);if(AW.run)requestAnimationFrame(alienWarnStep);}

@@ -76,9 +76,9 @@ function labRender(){const el=$('labPan');if(!el||el.hidden)return;for(const w o
     ${r?`<div class="lbNew"><span class="lbI">${ICON[r.k]}</span><div><b>New ${SEED_T[seedOf(r.k).type][0].toLowerCase()} seed</b><small>worth ₵${seedOf(r.k).worth}</small></div>${dnaHTML(seedOf(r.k).dna)}</div><button class="pri" data-again="1">Combine more</button>`
      :`<p class="lbN">${LAB.a&&LAB.b?`4 random values from each make a new ${SEED_T[seedOf(LAB.a).type][0].toLowerCase()} seed. Both seeds are used up.`:'Pick two seeds. The new one gets 4 random values from each.'}</p><button class="pri" data-mix="1" ${ok?'':'disabled'}>Combine</button>`}</section></div></div>`;
   const l=el.querySelector('.lbL');if(l)l.scrollTop=sc;}
-function labOpen(){let el=$('labPan');if(!el){el=document.createElement('div');el.id='labPan';el.hidden=true;document.body.appendChild(el);el.addEventListener('click',e=>{const q=s=>e.target.closest('['+s+']');let b;
+function labOpen(){let el=$('labPan');if(!el){el=document.createElement('div');el.id='labPan';document.body.appendChild(el);el.addEventListener('click',e=>{const q=s=>e.target.closest('['+s+']');let b;
       if(e.target===el||q('data-x'))labClose();else if(b=q('data-copy'))labCopy(b.dataset.copy);else if(b=q('data-pick'))labPick(b.dataset.pick);else if(q('data-mix'))labMix();else if(q('data-again')){LAB.res=null;labRender();}
-      else if((b=q('data-slot'))&&!LAB.res&&LAB[b.dataset.slot]){LAB[b.dataset.slot]=null;cue('take');labRender();}});panWatch(el,'pnLab','pnLabX');}
+      else if((b=q('data-slot'))&&!LAB.res&&LAB[b.dataset.slot]){LAB[b.dataset.slot]=null;cue('take');labRender();}});}
   LAB.res=null;el.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}labRender();}
 function labClose(){const el=$('labPan');if(el)el.hidden=true;LAB.a=LAB.b=LAB.res=null;canvas.focus();try{if(fp)lockPointer();}catch(e){}}
 function labPick(k){if(LAB.res){LAB.res=null;}const n=profile.res[k]||0,used=(LAB.a===k?1:0)+(LAB.b===k?1:0);if(used>=n){if(LAB.b===k)LAB.b=null;else LAB.a=null;}else if(!LAB.a)LAB.a=k;else LAB.b=k;cue('put');labRender();}

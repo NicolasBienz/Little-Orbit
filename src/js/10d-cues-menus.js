@@ -1,6 +1,6 @@
 /* ---------- the sounds of menus, panels, the building menu and of what you win (cue, 10c) ----------
    1  the table: what each plays
-   2  panels: panWatch(element, cue when it opens, cue when it closes) watches its `hidden`, so it doesn't matter who opens it, or how. A panel made later (skill tree, machine, lab …) says so where it's made
+   2  panels: one list, id → the sound when it opens and when it closes. Its `hidden` is watched, so it doesn't matter who opens it, or how
    3  buttons: every button, tab, tick box, list and slider in the page makes the usual sound by itself (tap tab on off step), unless what it does was heard already. So a new menu needs nothing but its own special sounds
    4  building: going into building mode and out, a thing set down or taken away, undo; and "that can't be done" for every refusal that comes as a message (toast) */
 cues({/*cues*/
@@ -72,38 +72,49 @@ paKnock:'notification-attention-soft .7',                                       
 /*end*/});
 
 /* ================= what was heard just now ================= */
-/* n counts every sound anybody starts (they all ask audio() for the sound card), at = the last thing the player pressed */
-var UIS={n:0,at:-1e9,step:0,said:{}};
-{const a0=audio;audio=function(){UIS.n++;return a0();};}
-/* nothing from the table began in this moment, and there's something to hear it with (never the first to start the sound card) */
-function cueStill(s=.05){if(!actx||actx.state!=='running')return false;const t=actx.currentTime;for(const k in CUET)if(Math.abs(CUET[k]-t)<s)return false;return true;}
+/* n counts every sound anybody starts (they all ask audio() for the sound card), now = a recording has started in this very moment, at = when the player pressed something last, on = what the mouse went down on */
+var UIS={n:0,now:0,at:-1e9,on:null,step:0,said:{}};
+{const a0=audio;audio=function(){UIS.n++;return a0();};
+ const s0=sample;sample=function(f,o){if(!UIS.now&&!(o&&o.at>.15)){UIS.now=1;setTimeout(()=>{UIS.now=0;},0);}return s0(f,o);};}
+/* nothing was heard in this moment, and there's something to hear it with (never the first to start the sound card) */
+function cueStill(s=.05){if(UIS.now||!actx||actx.state!=='running')return false;const t=actx.currentTime;for(const k in CUET)if(Math.abs(CUET[k]-t)<s)return false;return true;}
 
 /* ================= panels ================= */
-var PNL=new Map(),PNL_OB=new MutationObserver(L=>{let on='',off='';for(const el of new Set(L.map(r=>r.target))){const P=PNL.get(el),h=el.hidden;if(!P||P[2]===h)continue;P[2]=h;const q=P[h?1:0],c=typeof q==='function'?q():q;if(h)off=off||c;else on=on||c;}
-  /* one goes, another comes: only the one that comes. Something was done with it (bought, signed): that was heard already */if((on||off)&&cueStill())cue(on||off);});
-function panWatch(el,on,off){if(!el||PNL.has(el))return el;PNL.set(el,[on,off,el.hidden]);PNL_OB.observe(el,{attributes:true,attributeFilter:['hidden']});return el;}
+/* id: [what is heard when it opens, when it closes] (a cue, or a function that says which one). A panel that is made later is found when it comes into the page. panCue(id,on,off): one more */
+var PNL={},PNL_WAS=new Map();
+{const A={attributes:true,attributeFilter:['hidden']},ob=new MutationObserver(L=>{const S=new Set();let on='',off='';
+  for(const r of L)if(r.type==='childList'){for(const e of r.addedNodes)if(PNL[e.id]&&!PNL_WAS.has(e))own(e,true),S.add(e);}else S.add(r.target);
+  for(const e of S){const h=e.hidden;if(PNL_WAS.get(e)===h)continue;PNL_WAS.set(e,h);const q=PNL[e.id][h?1:0],c=typeof q==='function'?q():q;if(h)off=off||c;else on=on||c;}
+  /* one goes, another comes: only the one that comes. Something was done with it (bought, signed): that was heard already */if((on||off)&&cueStill())cue(on||off);}),
+ own=(e,was)=>{PNL_WAS.set(e,was);ob.observe(e,A);};
+var panCue=(id,on,off)=>{PNL[id]=[on,off];const e=$(id);if(e&&!PNL_WAS.has(e))own(e,e.hidden);};
+ob.observe(document.body,{childList:true});
 /* the inventory: in first person your hands pull it up and have their own sounds (12z4) */
-{let how='';panWatch($('inv'),()=>{how=document.body.classList.contains('craftonly')?'craft':invaFirst()?'hands':'bag';return how==='craft'?'invCraft':how==='bag'?'invOpen':'';},()=>how==='hands'?'':'invClose');}
-for(const[id,on,off]of[['menuWrap','open','close'],['pins','pnMap','pnMapX'],['diary','pnBook','book'],['rinv','pnChest','pnChestX'],['bigScr','pnScreen','pnScreenX'],['worlds','open','close'],['friends','open','close'],['custom','open','close'],['buyLot','open','close'],['tiCredits','open','close'],['rocket','open','close']])panWatch($(id),on,off);
+let how='';panCue('inv',()=>{how=document.body.classList.contains('craftonly')?'craft':invaFirst()?'hands':'bag';return how==='craft'?'invCraft':how==='bag'?'invOpen':'';},()=>how==='hands'?'':'invClose');
+for(const[ids,on,off]of[['menuWrap worlds friends custom buyLot tiCredits rocket pwPan paPan clsPan rkCust profView skyPan liftPan','open','close'],['pins bprints','pnMap','pnMapX'],['diary','pnBook','book'],['rinv','pnChest','pnChestX'],
+ ['bigScr','pnScreen','pnScreenX'],['scanScr','rkScanOn','pnScreenX'],['skills','pnTree','pnTreeX'],['facPanel','pnGear','pnGearX'],['cmpPan','pnComp','pnCompX'],['labPan','pnLab','pnLabX']])for(const id of ids.split(' '))panCue(id,on,off);}
 
 /* ================= buttons ================= */
 /* pick(e) → the usual sound of what was used, '' for none. It's played after everybody who listens has had his turn, if none of them made a sound */
 {const own=(type,pick)=>{let p=null;const end=()=>{const q=p;p=null;if(q&&UIS.n===q.n)cue(q.c);};
   addEventListener(type,e=>{if(!e.isTrusted||!e.target||!e.target.closest)return;UIS.at=performance.now();const c=pick(e.target);if(!c)return;const q=p={n:UIS.n,c};removeEventListener(type,end);addEventListener(type,end);/* the last in the row */setTimeout(()=>{if(p===q)end();},0);/* somebody kept it to himself */},true);};
-own('click',t=>{const b=t.closest('button,[role="tab"],[role="button"],summary');if(!b||b.disabled)return'';/* the title: at once, what comes then (a planet is loaded) takes a while */if(b.closest('#title')){cue('tap');return'';}return b.getAttribute('role')==='tab'?'tab':'tap';});
+own('click',t=>{const b=t.closest('button,[role="tab"],[role="button"],summary');if(!b||b.disabled)return'';/* the title: at once, what comes then (a planet is loaded) takes a while */if(b.closest('#title')){cue('tap');return'';}const r=b.getAttribute('role');return r==='tab'?'tab':r==='switch'?b.getAttribute('aria-checked')==='true'?'off':'on':'tap';});
 own('change',t=>t.type==='checkbox'?t.checked?'on':'off':t.type==='radio'||t.tagName==='SELECT'?'tap':'');
 own('input',t=>{if(t.type!=='range'||UIS.at-UIS.step<80)return'';UIS.step=UIS.at;return'step';});
-for(const k of['pointerdown','pointerup','keydown'])addEventListener(k,e=>{if(e.isTrusted&&!e.repeat)UIS.at=performance.now();},true);}
+for(const k of['pointerdown','pointerup','keydown'])addEventListener(k,e=>{if(!e.isTrusted||e.repeat)return;UIS.at=performance.now();if(k==='pointerdown')UIS.on=e.target;},true);}
 
 /* ================= building ================= */
-{const did=()=>performance.now()-UIS.at<600,/* later, when it's clear that nothing else is heard */soon=n=>queueMicrotask(()=>{if(cueStill())cue(n);});
+{const did=()=>performance.now()-UIS.at<600;
+/* heard at the end of this moment, if nobody else made a sound till then; what a message says (sold, moved) goes before the guess from the number of things (sure=0) */
+let due='';const soon=(n,sure=1)=>{if(!due)queueMicrotask(()=>{const c=due;due='';if(cueStill())cue(c);});if(sure||!due)due=n;};
 /* in and out of building mode (B, the buttons) */
 {const b0=buildHere;buildHere=function(){const was=!!fp,r=b0.apply(this,arguments);if(was&&!fp){count();soon('bmOn');}return r;};
  const w0=backHere;backHere=function(){const was=!fp,r=w0.apply(this,arguments);if(was&&fp)soon('bmOff');return r;};}
-/* more things than before the last change: set down; fewer: gone. Only what the player does himself, not what grows or is built meanwhile */
+/* more things than before the last change: set down; fewer: gone; the same, but changed by a click in the world: put. Only what the player does himself, not what grows or is built meanwhile */
 let st=null,n=0;const num=()=>{let k=0;for(const q of['items','walls','floors','doors','windows','lots','bridges','fills'])if(state[q])k+=Object.keys(state[q]).length;return k;},count=()=>{const s=st,o=n;st=state;n=state?num():0;return s===st?n-o:0;};
-let back=0;{const c0=commit;commit=function(){const r=c0.apply(this,arguments);if(fp||!state){st=null;return r;}const d=count();if(d&&!back&&did())soon(d>0?'place':'bmGone');return r;};}
+let back=0;{const c0=commit;commit=function(){const r=c0.apply(this,arguments);if(fp||!state){st=null;return r;}const d=count();if(!back&&did()&&(d||UIS.on===canvas))soon(d>0?'place':d<0?'bmGone':'put',0);return r;};}
 {const go=f=>function(){const u=undoStack.length+redoStack.length*1e4;back++;try{return f.apply(this,arguments);}finally{back--;if(undoStack.length+redoStack.length*1e4!==u)cue('swap');}};undo=go(undo);redo=go(redo);}
-/* messages: a refusal knocks, once for the same one; a thing that was moved is put down */
-const NO=/^(Not enough|Not unlocked|You need |You can only |You can't |You're visiting|No room|Nothing to (undo|redo|copy|customize)|Nothing in that|That costs|That goes over|That spot|That's the top|Your bag is full|Too (many|few|close|late)|There is already|There's no|There is a wall|This planet already|Something (is in|already)|Somebody else|Those doors|Walls up here|Lots need|Buy |Repair the rocket|One floor only|Only |Sold out|Rank |Needs |Locked|Unlock |Switch to|Click a lot)|needs? \d+ more|is too tall|at most|is the most|can't be /;
-{const t0=toast;toast=function(s,good){const r=t0.apply(this,arguments);if(typeof s==='string'&&did()&&!TQ.on){if(good){if(/ moved$/.test(s))soon('put');}else if(NO.test(s)){const t=performance.now();if(t-(UIS.said[s]||-1e9)>1200){UIS.said={[s]:t};soon('nope');}}}return r;};}}
+/* messages: a refusal knocks (once for the same one), sold = coins, bought = paid. Not a message that had to wait its turn */
+const NO=/^(Not (enough|unlocked|while|just|tired|here)|You need |You can(’|')t |You can only |You already |You have (none|no|\d+) |You're (visiting|full|fine)|Your bag is full|Nothing (to|in) |That costs|That goes over|That spot|That's the top|That end isn't|That save|Too (many(?!.*market)|few|close|late|wet|shallow|little|short)|There('s| is| are) (already|no |a (wall|door|window|short))|This (planet|one is) already|This (is another|crop isn)|Those |Something (is in the way|is missing|already|stands)|Somebody else|Lots (on|here|need)|Buy |Repair |Only |Sold out|Rank \d|Needs |Locked|Unlock |Switch to|Take (your plot|a gun)|Wrong|Another wall|Walls (can|up here)|It can't|It doesn't|It has to|It holds|It's full|Its end|Already |Empty |Still growing|Frozen|Step closer|Could not|Go down to level|Lower the ground|Steps go|Build a second|Out of breath|One party|Stew is|No (lot|inventory|gems|geodes|grenades|building|case|storey|room|dry)|The (alien helper is|alien needs|alien wants|workbench is busy|table is full|water is too|parking lot can|ground here can|chest is empty|crate is empty|tent is for|sofa doesn|fridge has no|well gurgles)|Teleporting takes|Costs |Opens at|Clear that)|in the way|needs? \d+ more|you need |you have none|too (tall|shallow)|at most|is the most|can't be |opens (at|plot|this)|open at rank| first$|go(es)? (on|in|across) |hangs? (on|flat)|not unlocked|stickers at|can't go|doesn't follow| is resting/,
+ YES=[[/^Sold .*\+₵/,'coin'],[/^(Bought |Paid ₵)/,'buy'],[/ moved$/,'put'],[/ copied( ·|$)/,'copy']];
+{const t0=toast;toast=function(s,good){const r=t0.apply(this,arguments);if(typeof s!=='string'||!did()||TQ.on)return r;if(good){const y=YES.find(q=>q[0].test(s));if(y)soon(y[1]);}else if(NO.test(s)){const t=performance.now();if(t-(UIS.said[s]||-1e9)>1200){UIS.said={[s]:t};soon('nope');}}return r;};}}

@@ -2690,11 +2690,11 @@ function popInfo(sel){if(sel.kind==='lots'){const L=state.lots[sel.key];return L
   const rec=sel.kind==='items'?state.items[sel.key]:sel.kind==='windows'?state.windows?.[sel.key]:state.doors[sel.key];return rec&&{rec,def:sel.kind==='items'?ITEM_BY[rec.type]:sel.kind==='windows'?WIN_BY[rec.type]:DOOR_BY[rec.type]};}
 function startMove(key){const rec=state.items[key];if(!rec)return;if(rec.bp?.alien)return toast('The alien helper is building this one · move it when he is done');if(rec.lot&&(rec.l||0)!==lvl)setLvl(rec.l||0);/* one that reaches up from a storey below: it's moved on its own */const snap=JSON.stringify(state);setTool('look');
   const tops=topsOn(key,rec),seats=tableSeats(key,rec);for(const[k]of[[key],...seats]){delete state.items[k];removeObj('items',k);}for(const k of tops)if(objs.items.get(k))objs.items.get(k).visible=false;itemType=rec.type;tool='item';const def=ITEM_BY[rec.type];tab=def.cat==='farm'||def.cat==='home'||def.cat==='neon'?def.cat:def.stairs||def.bridge?'stairs':tab;
-  setTool('item');moving={key,rec,snap,tops,seats};ROTH=0;
+  setTool('item');moving={key,rec,snap,tops,seats};ROTH=0;cue('take');
   /* keep the way it's turned: on a lot rot is in quarter turns (rot here is in eighths), out in the open it's the way it faces */
   rot=turnRot(rec);/* 12w8d */
   setHint();toast(`Moving ${def.name} · let go or click where it should go · right click turns it · Esc cancels`,true);}
-function cancelMove(){const m=moving;moving=null;if(!m||m.copy!=null)return;/* a copy was never in the world */state.items[m.key]=m.rec;addObj('items',m.key,m.rec);for(const[k,it]of m.seats||[]){state.items[k]=it;addObj('items',k,it);}for(const k of m.tops||[])if(objs.items.get(k))objs.items.get(k).visible=true;}
+function cancelMove(){const m=moving;moving=null;if(!m||m.copy!=null)return;/* a copy was never in the world */cue('put');state.items[m.key]=m.rec;addObj('items',m.key,m.rec);for(const[k,it]of m.seats||[]){state.items[k]=it;addObj('items',k,it);}for(const k of m.tops||[])if(objs.items.get(k))objs.items.get(k).visible=true;}
 /* its size slider, for types in SIZE_OPT */
 function sizeRow(rec){const SO=SIZE_OPT[rec.type];return(SO?`<label class="szl" style="display:block;margin:0 0 6px;font-size:13px;color:var(--mut)">Size <span id="stSzT"></span><input id="stSz" type="range" min="${SO.min}" max="${rec.y&&STATUES.has(rec.type)&&!PLN.top.has(rec.type)?ON_TOP_MAX:SO.max}" step=".01" value="${rec.sz||1}" style="width:100%"></label>`:'')+hangRow(rec);}
 /* the size slider (statue, lamps, ceiling lights): it resizes as you drag. The statue goes from an ornament for a table up to
@@ -5246,7 +5246,7 @@ yes:'notification-success-pluck .55',
 /*end*/});
 /* ---------- the sounds of menus, panels, the building menu and of what you win (cue, 10c) ----------
    1  the table: what each plays
-   2  panels: panWatch(element, cue when it opens, cue when it closes) watches its `hidden`, so it doesn't matter who opens it, or how. A panel made later (skill tree, machine, lab …) says so where it's made
+   2  panels: one list, id → the sound when it opens and when it closes. Its `hidden` is watched, so it doesn't matter who opens it, or how
    3  buttons: every button, tab, tick box, list and slider in the page makes the usual sound by itself (tap tab on off step), unless what it does was heard already. So a new menu needs nothing but its own special sounds
    4  building: going into building mode and out, a thing set down or taken away, undo; and "that can't be done" for every refusal that comes as a message (toast) */
 cues({/*cues*/
@@ -5318,41 +5318,52 @@ paKnock:'notification-attention-soft .7',                                       
 /*end*/});
 
 /* ================= what was heard just now ================= */
-/* n counts every sound anybody starts (they all ask audio() for the sound card), at = the last thing the player pressed */
-var UIS={n:0,at:-1e9,step:0,said:{}};
-{const a0=audio;audio=function(){UIS.n++;return a0();};}
-/* nothing from the table began in this moment, and there's something to hear it with (never the first to start the sound card) */
-function cueStill(s=.05){if(!actx||actx.state!=='running')return false;const t=actx.currentTime;for(const k in CUET)if(Math.abs(CUET[k]-t)<s)return false;return true;}
+/* n counts every sound anybody starts (they all ask audio() for the sound card), now = a recording has started in this very moment, at = when the player pressed something last, on = what the mouse went down on */
+var UIS={n:0,now:0,at:-1e9,on:null,step:0,said:{}};
+{const a0=audio;audio=function(){UIS.n++;return a0();};
+ const s0=sample;sample=function(f,o){if(!UIS.now&&!(o&&o.at>.15)){UIS.now=1;setTimeout(()=>{UIS.now=0;},0);}return s0(f,o);};}
+/* nothing was heard in this moment, and there's something to hear it with (never the first to start the sound card) */
+function cueStill(s=.05){if(UIS.now||!actx||actx.state!=='running')return false;const t=actx.currentTime;for(const k in CUET)if(Math.abs(CUET[k]-t)<s)return false;return true;}
 
 /* ================= panels ================= */
-var PNL=new Map(),PNL_OB=new MutationObserver(L=>{let on='',off='';for(const el of new Set(L.map(r=>r.target))){const P=PNL.get(el),h=el.hidden;if(!P||P[2]===h)continue;P[2]=h;const q=P[h?1:0],c=typeof q==='function'?q():q;if(h)off=off||c;else on=on||c;}
-  /* one goes, another comes: only the one that comes. Something was done with it (bought, signed): that was heard already */if((on||off)&&cueStill())cue(on||off);});
-function panWatch(el,on,off){if(!el||PNL.has(el))return el;PNL.set(el,[on,off,el.hidden]);PNL_OB.observe(el,{attributes:true,attributeFilter:['hidden']});return el;}
+/* id: [what is heard when it opens, when it closes] (a cue, or a function that says which one). A panel that is made later is found when it comes into the page. panCue(id,on,off): one more */
+var PNL={},PNL_WAS=new Map();
+{const A={attributes:true,attributeFilter:['hidden']},ob=new MutationObserver(L=>{const S=new Set();let on='',off='';
+  for(const r of L)if(r.type==='childList'){for(const e of r.addedNodes)if(PNL[e.id]&&!PNL_WAS.has(e))own(e,true),S.add(e);}else S.add(r.target);
+  for(const e of S){const h=e.hidden;if(PNL_WAS.get(e)===h)continue;PNL_WAS.set(e,h);const q=PNL[e.id][h?1:0],c=typeof q==='function'?q():q;if(h)off=off||c;else on=on||c;}
+  /* one goes, another comes: only the one that comes. Something was done with it (bought, signed): that was heard already */if((on||off)&&cueStill())cue(on||off);}),
+ own=(e,was)=>{PNL_WAS.set(e,was);ob.observe(e,A);};
+var panCue=(id,on,off)=>{PNL[id]=[on,off];const e=$(id);if(e&&!PNL_WAS.has(e))own(e,e.hidden);};
+ob.observe(document.body,{childList:true});
 /* the inventory: in first person your hands pull it up and have their own sounds (12z4) */
-{let how='';panWatch($('inv'),()=>{how=document.body.classList.contains('craftonly')?'craft':invaFirst()?'hands':'bag';return how==='craft'?'invCraft':how==='bag'?'invOpen':'';},()=>how==='hands'?'':'invClose');}
-for(const[id,on,off]of[['menuWrap','open','close'],['pins','pnMap','pnMapX'],['diary','pnBook','book'],['rinv','pnChest','pnChestX'],['bigScr','pnScreen','pnScreenX'],['worlds','open','close'],['friends','open','close'],['custom','open','close'],['buyLot','open','close'],['tiCredits','open','close'],['rocket','open','close']])panWatch($(id),on,off);
+let how='';panCue('inv',()=>{how=document.body.classList.contains('craftonly')?'craft':invaFirst()?'hands':'bag';return how==='craft'?'invCraft':how==='bag'?'invOpen':'';},()=>how==='hands'?'':'invClose');
+for(const[ids,on,off]of[['menuWrap worlds friends custom buyLot tiCredits rocket pwPan paPan clsPan rkCust profView skyPan liftPan','open','close'],['pins bprints','pnMap','pnMapX'],['diary','pnBook','book'],['rinv','pnChest','pnChestX'],
+ ['bigScr','pnScreen','pnScreenX'],['scanScr','rkScanOn','pnScreenX'],['skills','pnTree','pnTreeX'],['facPanel','pnGear','pnGearX'],['cmpPan','pnComp','pnCompX'],['labPan','pnLab','pnLabX']])for(const id of ids.split(' '))panCue(id,on,off);}
 
 /* ================= buttons ================= */
 /* pick(e) → the usual sound of what was used, '' for none. It's played after everybody who listens has had his turn, if none of them made a sound */
 {const own=(type,pick)=>{let p=null;const end=()=>{const q=p;p=null;if(q&&UIS.n===q.n)cue(q.c);};
   addEventListener(type,e=>{if(!e.isTrusted||!e.target||!e.target.closest)return;UIS.at=performance.now();const c=pick(e.target);if(!c)return;const q=p={n:UIS.n,c};removeEventListener(type,end);addEventListener(type,end);/* the last in the row */setTimeout(()=>{if(p===q)end();},0);/* somebody kept it to himself */},true);};
-own('click',t=>{const b=t.closest('button,[role="tab"],[role="button"],summary');if(!b||b.disabled)return'';/* the title: at once, what comes then (a planet is loaded) takes a while */if(b.closest('#title')){cue('tap');return'';}return b.getAttribute('role')==='tab'?'tab':'tap';});
+own('click',t=>{const b=t.closest('button,[role="tab"],[role="button"],summary');if(!b||b.disabled)return'';/* the title: at once, what comes then (a planet is loaded) takes a while */if(b.closest('#title')){cue('tap');return'';}const r=b.getAttribute('role');return r==='tab'?'tab':r==='switch'?b.getAttribute('aria-checked')==='true'?'off':'on':'tap';});
 own('change',t=>t.type==='checkbox'?t.checked?'on':'off':t.type==='radio'||t.tagName==='SELECT'?'tap':'');
 own('input',t=>{if(t.type!=='range'||UIS.at-UIS.step<80)return'';UIS.step=UIS.at;return'step';});
-for(const k of['pointerdown','pointerup','keydown'])addEventListener(k,e=>{if(e.isTrusted&&!e.repeat)UIS.at=performance.now();},true);}
+for(const k of['pointerdown','pointerup','keydown'])addEventListener(k,e=>{if(!e.isTrusted||e.repeat)return;UIS.at=performance.now();if(k==='pointerdown')UIS.on=e.target;},true);}
 
 /* ================= building ================= */
-{const did=()=>performance.now()-UIS.at<600,/* later, when it's clear that nothing else is heard */soon=n=>queueMicrotask(()=>{if(cueStill())cue(n);});
+{const did=()=>performance.now()-UIS.at<600;
+/* heard at the end of this moment, if nobody else made a sound till then; what a message says (sold, moved) goes before the guess from the number of things (sure=0) */
+let due='';const soon=(n,sure=1)=>{if(!due)queueMicrotask(()=>{const c=due;due='';if(cueStill())cue(c);});if(sure||!due)due=n;};
 /* in and out of building mode (B, the buttons) */
 {const b0=buildHere;buildHere=function(){const was=!!fp,r=b0.apply(this,arguments);if(was&&!fp){count();soon('bmOn');}return r;};
  const w0=backHere;backHere=function(){const was=!fp,r=w0.apply(this,arguments);if(was&&fp)soon('bmOff');return r;};}
-/* more things than before the last change: set down; fewer: gone. Only what the player does himself, not what grows or is built meanwhile */
+/* more things than before the last change: set down; fewer: gone; the same, but changed by a click in the world: put. Only what the player does himself, not what grows or is built meanwhile */
 let st=null,n=0;const num=()=>{let k=0;for(const q of['items','walls','floors','doors','windows','lots','bridges','fills'])if(state[q])k+=Object.keys(state[q]).length;return k;},count=()=>{const s=st,o=n;st=state;n=state?num():0;return s===st?n-o:0;};
-let back=0;{const c0=commit;commit=function(){const r=c0.apply(this,arguments);if(fp||!state){st=null;return r;}const d=count();if(d&&!back&&did())soon(d>0?'place':'bmGone');return r;};}
+let back=0;{const c0=commit;commit=function(){const r=c0.apply(this,arguments);if(fp||!state){st=null;return r;}const d=count();if(!back&&did()&&(d||UIS.on===canvas))soon(d>0?'place':d<0?'bmGone':'put',0);return r;};}
 {const go=f=>function(){const u=undoStack.length+redoStack.length*1e4;back++;try{return f.apply(this,arguments);}finally{back--;if(undoStack.length+redoStack.length*1e4!==u)cue('swap');}};undo=go(undo);redo=go(redo);}
-/* messages: a refusal knocks, once for the same one; a thing that was moved is put down */
-const NO=/^(Not enough|Not unlocked|You need |You can only |You can't |You're visiting|No room|Nothing to (undo|redo|copy|customize)|Nothing in that|That costs|That goes over|That spot|That's the top|Your bag is full|Too (many|few|close|late)|There is already|There's no|There is a wall|This planet already|Something (is in|already)|Somebody else|Those doors|Walls up here|Lots need|Buy |Repair the rocket|One floor only|Only |Sold out|Rank |Needs |Locked|Unlock |Switch to|Click a lot)|needs? \d+ more|is too tall|at most|is the most|can't be /;
-{const t0=toast;toast=function(s,good){const r=t0.apply(this,arguments);if(typeof s==='string'&&did()&&!TQ.on){if(good){if(/ moved$/.test(s))soon('put');}else if(NO.test(s)){const t=performance.now();if(t-(UIS.said[s]||-1e9)>1200){UIS.said={[s]:t};soon('nope');}}}return r;};}}
+/* messages: a refusal knocks (once for the same one), sold = coins, bought = paid. Not a message that had to wait its turn */
+const NO=/^(Not (enough|unlocked|while|just|tired|here)|You need |You can(’|')t |You can only |You already |You have (none|no|\d+) |You're (visiting|full|fine)|Your bag is full|Nothing (to|in) |That costs|That goes over|That spot|That's the top|That end isn't|That save|Too (many(?!.*market)|few|close|late|wet|shallow|little|short)|There('s| is| are) (already|no |a (wall|door|window|short))|This (planet|one is) already|This (is another|crop isn)|Those |Something (is in the way|is missing|already|stands)|Somebody else|Lots (on|here|need)|Buy |Repair |Only |Sold out|Rank \d|Needs |Locked|Unlock |Switch to|Take (your plot|a gun)|Wrong|Another wall|Walls (can|up here)|It can't|It doesn't|It has to|It holds|It's full|Its end|Already |Empty |Still growing|Frozen|Step closer|Could not|Go down to level|Lower the ground|Steps go|Build a second|Out of breath|One party|Stew is|No (lot|inventory|gems|geodes|grenades|building|case|storey|room|dry)|The (alien helper is|alien needs|alien wants|workbench is busy|table is full|water is too|parking lot can|ground here can|chest is empty|crate is empty|tent is for|sofa doesn|fridge has no|well gurgles)|Teleporting takes|Costs |Opens at|Clear that)|in the way|needs? \d+ more|you need |you have none|too (tall|shallow)|at most|is the most|can't be |opens (at|plot|this)|open at rank| first$|go(es)? (on|in|across) |hangs? (on|flat)|not unlocked|stickers at|can't go|doesn't follow| is resting/,
+ YES=[[/^Sold .*\+₵/,'coin'],[/^(Bought |Paid ₵)/,'buy'],[/ moved$/,'put'],[/ copied( ·|$)/,'copy']];
+{const t0=toast;toast=function(s,good){const r=t0.apply(this,arguments);if(typeof s!=='string'||!did()||TQ.on)return r;if(good){const y=YES.find(q=>q[0].test(s));if(y)soon(y[1]);}else if(NO.test(s)){const t=performance.now();if(t-(UIS.said[s]||-1e9)>1200){UIS.said={[s]:t};soon('nope');}}return r;};}}
 /* ---------- walking: first person on the planet ---------- */
 let fp=null,fpPrev=null,fpDrag=null;const openDoors=new Set(),doorSide=new Map(),doorAuto=new Set();
 const BR={shorebridge:[5,0],bridge:[4,.42],longbridge:[6.5,.42],logbridge:[4,.42],longlogbridge:[6.5,.42],stonebridge:[4.5,.55],neonbridge:[6,.42],/* wide enough for the car: length, rise, how far to the side you can go, how long the way down at the ends is, width */roadbridge:[9,.72,1.8,1.1,3.7],longroadbridge:[14,1.05,1.8,1.1,3.7]};/* and a short way down to the ground at both ends (a shore bridge: only at the shore) */const BR_END=.35;
@@ -6706,7 +6717,7 @@ function alienWarnStep(){if(!AW)return;const now=performance.now(),dt=Math.min(.
   /* bob and wave while he talks, a little hop with each new bubble */
   const k=Math.floor((t-.6)/AW_STEP),ph=(t-.6)-k*AW_STEP,hop=k>=0&&ph<.3?Math.sin(ph/.3*Math.PI)*.12:0;
   AW.g.position.y=.04*Math.sin(t*3)+hop;AW.g.rotation.y=-.5+.25*Math.sin(t*1.7);AW.g.rotation.z=.08*Math.sin(t*5);
-  if(k>=0&&k<AW_LINES.length&&k!==AW.shown){AW.shown=k;B.classList.remove('on');B.textContent=AW_LINES[k];void B.offsetWidth;B.classList.add('on');try{busIn('npc',()=>cue('alien',{rate:1+k*.08}));}catch(e){}}
+  if(k>=0&&k<AW_LINES.length&&k!==AW.shown){AW.shown=k;B.classList.remove('on');B.textContent=AW_LINES[k];void B.offsetWidth;B.classList.add('on');try{if(typeof aliSay==='function')aliSay('Ask');else busIn('npc',()=>cue('alien'));}catch(e){}}
   if(k>=0&&ph>AW_STEP-.35&&k<AW_LINES.length-1)B.classList.remove('on');
   if(t>.6+AW_STEP*AW_LINES.length+.8){B.classList.remove('on');el.classList.remove('on');AW.run=false;}
   AW.r.render(AW.sc,AW.cm);if(AW.run)requestAnimationFrame(alienWarnStep);}
@@ -12129,9 +12140,9 @@ function labRender(){const el=$('labPan');if(!el||el.hidden)return;for(const w o
     ${r?`<div class="lbNew"><span class="lbI">${ICON[r.k]}</span><div><b>New ${SEED_T[seedOf(r.k).type][0].toLowerCase()} seed</b><small>worth ₵${seedOf(r.k).worth}</small></div>${dnaHTML(seedOf(r.k).dna)}</div><button class="pri" data-again="1">Combine more</button>`
      :`<p class="lbN">${LAB.a&&LAB.b?`4 random values from each make a new ${SEED_T[seedOf(LAB.a).type][0].toLowerCase()} seed. Both seeds are used up.`:'Pick two seeds. The new one gets 4 random values from each.'}</p><button class="pri" data-mix="1" ${ok?'':'disabled'}>Combine</button>`}</section></div></div>`;
   const l=el.querySelector('.lbL');if(l)l.scrollTop=sc;}
-function labOpen(){let el=$('labPan');if(!el){el=document.createElement('div');el.id='labPan';el.hidden=true;document.body.appendChild(el);el.addEventListener('click',e=>{const q=s=>e.target.closest('['+s+']');let b;
+function labOpen(){let el=$('labPan');if(!el){el=document.createElement('div');el.id='labPan';document.body.appendChild(el);el.addEventListener('click',e=>{const q=s=>e.target.closest('['+s+']');let b;
       if(e.target===el||q('data-x'))labClose();else if(b=q('data-copy'))labCopy(b.dataset.copy);else if(b=q('data-pick'))labPick(b.dataset.pick);else if(q('data-mix'))labMix();else if(q('data-again')){LAB.res=null;labRender();}
-      else if((b=q('data-slot'))&&!LAB.res&&LAB[b.dataset.slot]){LAB[b.dataset.slot]=null;cue('take');labRender();}});panWatch(el,'pnLab','pnLabX');}
+      else if((b=q('data-slot'))&&!LAB.res&&LAB[b.dataset.slot]){LAB[b.dataset.slot]=null;cue('take');labRender();}});}
   LAB.res=null;el.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}labRender();}
 function labClose(){const el=$('labPan');if(el)el.hidden=true;LAB.a=LAB.b=LAB.res=null;canvas.focus();try{if(fp)lockPointer();}catch(e){}}
 function labPick(k){if(LAB.res){LAB.res=null;}const n=profile.res[k]||0,used=(LAB.a===k?1:0)+(LAB.b===k?1:0);if(used>=n){if(LAB.b===k)LAB.b=null;else LAB.a=null;}else if(!LAB.a)LAB.a=k;else LAB.b=k;cue('put');labRender();}
@@ -20369,7 +20380,7 @@ function skLayout(){const L={nodes:[],links:[],sockets:[]};
   for(const T of SKILL_TREES){if(!T.between)continue;const ends=T.between.map(id=>L.nodes.find(P=>P.N.id===id)).filter(Boolean);if(ends.length<2)continue;
     const mx=(ends[0].x+ends[1].x)/2,my=(ends[0].y+ends[1].y)/2,r=Math.hypot(mx,my);let prev=null;const n=T.nodes.length;T.nodes.forEach((N,i)=>{/* several of them run on outward */const q=r+120+i*124,w=Math.atan2(my,mx)+(n>1?(T.id==='manage'?.02-.035*i:.05+.02*i):0),P={N,T,x:Math.cos(w)*q,y:Math.sin(w)*q,big:n>1?(i===n-1?2:1):1,i:1+i,last:i===n-1};L.nodes.push(P);if(prev)L.links.push({a:prev,b:P,T});else for(const E of ends)L.links.push({a:E,b:P,T});prev=P;});if(n>1)L.sockets.push({T,a:Math.atan2(my,mx)+.09,mid:1});}
   return L;}
-function skEl(){let el=$('skills');if(el)return el;el=document.createElement('section');el.id='skills';el.hidden=true;panWatch(el,'pnTree','pnTreeX');el.setAttribute('aria-label','Skill tree');
+function skEl(){let el=$('skills');if(el)return el;el=document.createElement('section');el.id='skills';el.hidden=true;el.setAttribute('aria-label','Skill tree');
   el.innerHTML='<svg id="skSvg" xmlns="http://www.w3.org/2000/svg"></svg><header class="skTop"><h2>Skill tree</h2><div id="skLvl"></div><button id="skFit" title="Show the whole tree">Fit</button><button id="skX">Close</button></header>'
     +'<div id="skTip" hidden></div><p class="skNote">The number under the Professions indicate how many points have been spent by players in each profession. Lower numbers mean lower supply, which could indicate high demand in the market</p>';
   document.body.appendChild(el);$('skX').onclick=skClose;$('skFit').onclick=()=>{SKV.fit=true;skView();};
@@ -20746,7 +20757,7 @@ function facTip(N){const k=(t)=>`<div class="keys"><span><kbd class="rc" aria-la
   if(N.kind==='loader')return`<b>${n}</b> · ${N.fed?'loading what comes in':'loading '+(FAC_GOODS[N.rec.res]||FAC_GOODS.stone).n.toLowerCase()+(!CREATIVE&&facLeave(N.rec)>0&&facLeave(N.rec)>=(profile.res[N.rec.res||'stone']||0)?' · keeps '+fmt(facLeave(N.rec))+(facLeave(N.rec)>(N.rec.kp||0)?' for orders':' in your bag'):'')}`+k('Choose what it loads');
   if(N.kind==='buf')return`<b>${n}</b> · ${(N.R.q||[]).length} of ${FAC_BUF}`+k('Look inside');
   if(N.kind==='smart')return`<b>${n}</b>`+k('Choose what goes where');return`<b>${n}</b>`+k('Choose which side goes first');}
-function facPanel(){let el=$('facPanel');if(!el){el=document.createElement('div');el.id='facPanel';el.className='facPanel';el.hidden=true;document.body.appendChild(el);panWatch(el,'pnGear','pnGearX');
+function facPanel(){let el=$('facPanel');if(!el){el=document.createElement('div');el.id='facPanel';el.className='facPanel';document.body.appendChild(el);
     el.addEventListener('click',e=>{const M=FAC.open,b=e.target.closest('[data-f]'),p=e.target.closest('[data-p]');if(b){if(!M)return;if(facMakes(M.kind)){if(M.rec.recipe!==b.dataset.f){for(const[k,v]of Object.entries(M.R.inv||{}))facBack(k,v);M.R.inv={};}M.rec.recipe=b.dataset.f;}else M.rec.res=b.dataset.f;try{commit();}catch(e){}cue('tap');facClose();}
       else if(p&&M){if(p.dataset.p==='-')delete M.rec.pr;else M.rec.pr=+p.dataset.p;try{commit();}catch(e){}cue('tap');facOpen(M);}
       else if(e.target.closest('[data-take]')&&M){const n=(M.R.q||[]).length;for(const t of M.R.q||[])facBack(t,1);M.R.q=[];facKeep();saveProfile();try{renderInv();}catch(e){}if(n){toast(`${n} thing${n>1?'s':''} into your inventory`,true);cue('take');}facOpen(M);}
@@ -22023,7 +22034,7 @@ PW.found=(w,id)=>{const D=W[w],A=K(w).a,it=D&&D.album.find(a=>a.id===id);if(!it|
 var PWP={w:null,tab:'',far:0,arg:null,sig:'',t:0};PW.P=PWP;MOUSE_PANELS.push('pwPan','pwPick');
 const shut=el=>{el.hidden=true;keys.clear();if(fp&&!LOTCAM.on&&!fp.inRocket)try{lockPointer();}catch(e){}canvas.focus();},free=()=>{keys.clear();try{document.exitPointerLock();}catch(e){}};
 PW.opened=()=>PWP.w;PW.close=()=>{if(!PWP.w)return;PWP.w=null;shut($('pwPan'));};
-PW.open=(w,tab,o={})=>{const D=W[w];if(!D)return;let el=$('pwPan');if(!el){el=document.createElement('div');el.id='pwPan';el.hidden=true;panWatch(el,'open','close');el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.tabIndex=-1;document.body.appendChild(el);el.addEventListener('click',press);/* no redraw between press and release, or the click falls on a button that's gone (money coming in redraws the page twice a second) */el.addEventListener('pointerdown',()=>{PWP.dn=1;},true);for(const t of['pointerup','pointercancel','blur'])addEventListener(t,()=>{PWP.dn=0;},true);el.addEventListener('pointerdown',e=>{if(e.target===el)PW.close();});}
+PW.open=(w,tab,o={})=>{const D=W[w];if(!D)return;let el=$('pwPan');if(!el){el=document.createElement('div');el.id='pwPan';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.tabIndex=-1;document.body.appendChild(el);el.addEventListener('click',press);/* no redraw between press and release, or the click falls on a button that's gone (money coming in redraws the page twice a second) */el.addEventListener('pointerdown',()=>{PWP.dn=1;},true);for(const t of['pointerup','pointercancel','blur'])addEventListener(t,()=>{PWP.dn=0;},true);el.addEventListener('pointerdown',e=>{if(e.target===el)PW.close();});}
   const T=tabsOf(D);PWP.w=w;PWP.far=o.far|0;PWP.tab=T.some(t=>t[0]===tab)?tab:T.some(t=>t[0]===PWP.tab)?PWP.tab:T[0][0];PWP.sig=PWP.last='';if(D.board)for(let i=0;i<3;i++)boardTick(w);el.hidden=false;free();paint();el.focus();};
 const tabsOf=D=>{const L=[];if(D.board)L.push(['contracts','Contracts']);L.push(['career','Career']);if(D.shop)L.push(['shop','Shop']);if(D.ups.length)L.push(['ups','Workshop']);if(D.album.length)L.push(['album','Collection']);for(const t of D.tabs)if(!t.hid||!t.hid())L.push([t.id,t.n,t]);return L;};
 const bar=(a,b,x='')=>`<em class="pwB" ${x}><u style="width:${Math.max(0,Math.min(100,100*a/Math.max(1e-9,b))).toFixed(1)}%"></u><small>${num(Math.min(a,b))} / ${num(b)}</small></em>`;
@@ -55392,7 +55403,7 @@ function scnStat(){const H=SCN.ph==='rev'||SCN.ph==='on'?SCN.now:null,s=H?'Plane
 /* ---- open, close, launch ---- */
 function openScanner(){if(!SCN.el)scnBuild();try{document.exitPointerLock();}catch(e){}$('bigScr').hidden=true;if(!HP.cv)hpSetup();if(!HP.r){toast('The scanner can\'t draw on this device');return;}
   const mn=scanMin(),mx=Math.max(mn,maxPlanet()),W=SCN.want;if(!W.size||W.size<mn||W.size>mx)W.size=Math.max(mn,60);const s=$('scS');s.min=mn;s.max=mx;s.value=W.size;$('scW').value=W.water;$('scN').value=SCN.name;$('scSm').textContent=`${mn} to ${mx} m`;SCN.mn=mn;SCN.mx=mx;SCN.busy=0;
-  SCN.el.hidden=false;SCN.el.classList.remove('go');scnScene();SCN.gl.appendChild(HP.cv);SCN.R=W.size/2;SCN.t=0;scnTxt();if(!SCN.now)scnLook(1.1);scnStat();SCN.bgW=0;SCN.last=performance.now();if(!SCN.raf)SCN.raf=requestAnimationFrame(scnFrame);cue('rkScanOn');setTimeout(()=>{try{SCN.el.querySelector('#scGo').focus({preventScroll:true});}catch(e){}},50);}
+  SCN.el.hidden=false;SCN.el.classList.remove('go');scnScene();SCN.gl.appendChild(HP.cv);SCN.R=W.size/2;SCN.t=0;scnTxt();if(!SCN.now)scnLook(1.1);scnStat();SCN.bgW=0;SCN.last=performance.now();if(!SCN.raf)SCN.raf=requestAnimationFrame(scnFrame);setTimeout(()=>{try{SCN.el.querySelector('#scGo').focus({preventScroll:true});}catch(e){}},50);}
 function closeScanner(){if(!SCN.el||SCN.el.hidden)return;SCN.el.hidden=true;cancelAnimationFrame(SCN.raf);SCN.raf=0;try{lockPointer();}catch(e){}}
 function scnLaunch(){const H=SCN.now;if(!H||SCN.busy||SCN.ph==='holo')return;SCN.busy=1;scnStat();const name=(SCN.name||'').trim()||'New Home';SCN.el.classList.add('go');try{sample('mechanical-lock-heavy',{g:.5});sample('whoosh-medium-soft',{g:.4,at:.25});}catch(e){}
   setTimeout(()=>{H.st.name=name;createNewHome({name,size:H.size,water:H.water,state:H.st});refreshMini();closeScanner();for(const x of SCN.hist)if(x!==H)scnFree(x);SCN.hist=[];if(H.g)H.g.removeFromParent();SCN.now=null;SCN.ph='holo';renderCock();if(!launchTo('nhome'))toast('Could not launch');},900);}
@@ -70093,7 +70104,7 @@ PTY.paint=()=>{const el=$('paPan');if(!open||!el)return;const C=cur(),V=PTY.V();
   if(el._h===h)return;el._h=h;PTY.draw(el,h);[...el.querySelectorAll('.paS')].forEach((e,i)=>e.scrollTop=sc[i]||0);if(foc)[...el.querySelectorAll('button')].find(b=>b.dataset.f===foc)?.focus();};
 const click=(f,a)=>{const C=cur(),V=PTY.V();if(!C)return PTY.close();const pl=C.ph==='plan';if(f==='x')return PTY.close();if(f==='get'){const lot=C.lot;PTY.close();doAct(a);return;}if(f==='end'){if(!armEnd){armEnd=1;setTimeout(()=>{armEnd=0;PTY.paint();},3000);}else{armEnd=0;PTY.end();}return PTY.paint();}if(!pl)return;
   if(f==='fee'){const E=V?PTY.plan(V,C):null,o=C.auto&&E?E.F:C.fee,st=o<20?1:o<100?5:o<300?10:25;C.fee=Math.max(0,Math.min(PTY.FEE,+a>0?Math.floor(o/st+1)*st:Math.ceil(o/st-1)*st));C.auto=0;}else if(f==='auto')C.auto=C.auto?0:1;else if(f==='in')C.in_=+a;else if(f==='len')C.len=+a;else if(f==='inv')C.inv=+a;else if(f==='song'){const i=C.songs.indexOf(a);if(i>=0)C.songs.splice(i,1);else if(C.songs.length<PTY.SONGS)C.songs.push(a);}else if(f==='go'){if(PTY.start()){PTY.close();rmClose&&rmClose();return;}}PTY.paint();};
-PTY.open=lot=>{const C=cur();if(!C||C.ph==='plan'&&C.lot!==lot){if(!lot||!PTY.can(lot)||!PTY.newPlan(lot))return;}else if(lot&&C.lot!==lot){toast('One party at a time');return;}open=true;let el=$('paPan');if(!el){el=document.createElement('div');el.id='paPan';el.hidden=true;document.body.appendChild(el);panWatch(el,'open','close');el.addEventListener('click',e=>{if(e.target===el)return PTY.close();const b=e.target.closest('[data-f]');if(!b||b.disabled)return;const s=b.dataset.f,i=s.indexOf(':');click(i<0?s:s.slice(0,i),i<0?'':s.slice(i+1));});el.addEventListener('input',e=>{if(e.target.id==='paName'&&cur())cur().n=e.target.value.replace(/[<>]/g,'').slice(0,24);});el.addEventListener('keydown',e=>{if(e.target.id==='paName'){e.stopPropagation();if(e.key==='Enter')e.target.blur();if(e.key==='Escape')PTY.close();}});el.addEventListener('focusout',e=>{if(e.target.id==='paName')setTimeout(PTY.paint,0);});}el._h=null;el.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}PTY.paint();};
+PTY.open=lot=>{const C=cur();if(!C||C.ph==='plan'&&C.lot!==lot){if(!lot||!PTY.can(lot)||!PTY.newPlan(lot))return;}else if(lot&&C.lot!==lot){toast('One party at a time');return;}open=true;let el=$('paPan');if(!el){el=document.createElement('div');el.id='paPan';document.body.appendChild(el);el.addEventListener('click',e=>{if(e.target===el)return PTY.close();const b=e.target.closest('[data-f]');if(!b||b.disabled)return;const s=b.dataset.f,i=s.indexOf(':');click(i<0?s:s.slice(0,i),i<0?'':s.slice(i+1));});el.addEventListener('input',e=>{if(e.target.id==='paName'&&cur())cur().n=e.target.value.replace(/[<>]/g,'').slice(0,24);});el.addEventListener('keydown',e=>{if(e.target.id==='paName'){e.stopPropagation();if(e.key==='Enter')e.target.blur();if(e.key==='Escape')PTY.close();}});el.addEventListener('focusout',e=>{if(e.target.id==='paName')setTimeout(PTY.paint,0);});}el._h=null;el.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}PTY.paint();};
 PTY.close=()=>{const el=$('paPan');if(!open)return;open=false;const C=cur();if(C&&C.ph==='plan')PTY.drop();if(el)el.hidden=true;canvas.focus();try{if(fp)lockPointer();}catch(e){}};
 let pt=0;{const t0=PTY.tick;PTY.tick=dt=>{t0(dt);if((pt-=dt)<=0){pt=.4;if(open)PTY.paint();}};}
 addEventListener('keydown',e=>{if(open&&['Escape','KeyE','KeyI'].includes(e.code)&&e.target.id!=='paName'){e.preventDefault();e.stopImmediatePropagation();PTY.close();}},true);
@@ -80398,7 +80409,7 @@ const P=()=>{let e=$('cmpPan');if(e)return e;e=document.createElement('div');e.i
    if(d.cp){CPT.pg=d.cp;e.querySelector('.cpG0').scrollTop=0;}else if(d.cf)CPT.f=d.cf;else if(d.cg){CPT.good=d.cg;CPT.per=cptPer(d.cg);}else if(d.cs){const L=cptSteps(CPT.good);let i=0;L.forEach((v,j)=>{if(Math.abs(v-CPT.per)<Math.abs(L[i]-CPT.per))i=j;});CPT.per=L[Math.max(0,Math.min(L.length-1,i+ +d.cs))];}else if(d.cb)CPT.bag=!CPT.bag;
    else if(d.ch){const r=state.items[CPT.key];if(r){begin();changed();const q={...r};if(q.hold)delete q.hold;else q.hold=1;state.items[CPT.key]=q;commit();cptLook();}}
    else if(d.cv)cptSell(d.cv);else if(d.cn){const N=FAC.nodes.get(d.cn);if(N){const k=CPT.key;e.hidden=true;facOpen(N);CPT.back=k;return;}}
-   if(!d.cv)cue('key');paint(1);});panWatch(e,'pnComp','pnCompX');return e;};
+   if(!d.cv)cue('key');paint(1);});return e;};
 const paint=f=>{const e=$('cmpPan');if(!e||e.hidden||!f&&CPT.down)return;const h=pages[CPT.pg]();for(const b of e.querySelectorAll('[data-cp]')){b.classList.toggle('on',b.dataset.cp===CPT.pg);b.setAttribute('aria-pressed',b.dataset.cp===CPT.pg);}if(h===CPT.html&&!f)return;CPT.html=h;const g=e.querySelector('.cpG0'),L=()=>g.querySelector('.cpL,.cpW'),y=L()?.scrollTop||0,p=g.dataset.p,fo=document.activeElement?.closest?.('#cmpPan .cpG0 button'),q=fo&&Object.entries(fo.dataset)[0];g.innerHTML=h;g.dataset.p=CPT.pg;if(p===CPT.pg&&L())L().scrollTop=y;if(q)g.querySelector(`[data-${q[0]}="${CSS.escape(q[1])}"]`)?.focus();};
 function cptSell(t){if(CREATIVE)return;const w=bagW(t),room=PMK[t]?Math.floor(prtDemand(t)[0]/w):1e9,n=Math.min(profile.res[t]||0,room);if(!(n>0))return;let v=n*w;if(PMK[t])prtDemand(t)[0]-=v;profile.res[t]-=n;/* undo doesn't take it away again (12zt1b) */state.credits+=v;FAC.sold+=v;saveProfile();FAC.dirtySave=1;commit();try{renderInv();}catch(e){}toast(`Sold ${needTxt({[t]:n})} · +₵${fmt(v)}`,true);}
 window.cptOpen=(k,pg)=>{const r=state.items[k];if(!r||!CPT_T.has(r.type))return;try{document.exitPointerLock();}catch(e){}CPT.key=k;if(pg)CPT.pg=pg;cptLook();const e=P();e.innerHTML=`<div class="cpX"><div class="cpHd"><b>${esc(ITEM_BY[r.type].name)}</b><nav><button data-cp="m">Machines</button><button data-cp="p">Planner</button><button data-cp="k">Market</button></nav><button data-x="1" class="x">Close</button></div><div class="cpG0"></div></div>`;e.hidden=false;CPT.html='';paint(1);e.querySelector('[data-cp].on')?.focus();};
