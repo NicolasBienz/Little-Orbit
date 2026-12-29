@@ -153,6 +153,16 @@ def war_champion():
     for k,(c,m) in enumerate((('tu46 tb53 tb58 hn62 tp70 tp74',46),('tu44 tb51 tb56 hn60 tp68 tp72',44),('tu42 tb49 tb54 hn58 tp66 tp70',42),('tu44 tb51 tb56 hn60 tp68 tp72',44))):M.big(t+q*k,c,.13,1.05,rel=.05);M.snare(t+q*k,.12,5);M.timp(t+q*k,m,.5)
     u=t+q*4;M.big(u,'tu34 tu46 tb53 tb58 hn62 hn65 tp74 tp77',1.35,1.25,rel=.35);M.bd(u,.8);M.timp(u,46,.9);M.snare(u,.18);M.hit(u,'cymbal-crash1_ff_rr1',.28,1.8,1.3);M.roll(u+.4,.70,46,.15,.6,.32,'Timpani/Rolls/Timpani2_Roll_v5_rr1_Sum',47.6);M.ch(u+1.2,'tu46 tb53 tb58 hn62 tp74 tp77',g=.9);M.bd(u+1.2,.6);M.timp(u+1.2,46,.7);save('war-champion',M,3.5,**OPEN)
 @score
+def war_best():
+    """a prize of the army, a new best: F, B flat, short and long"""
+    M=Mix(2);M.ch(0,'tu41 tb53 tb57 hn60 tp69',g=1.05);M.snare(0,.14,5);M.big(.19,'tu46 tb53 tb58 hn62 tp70 tp77',.62,1.1,rel=.2);M.bd(.19,.6);M.timp(.19,46,.7);M.snare(.19,.18);M.hit(.19,'cymbal-crash1_mp_rr2',.2,1.0,.8);save('war-best',M,1.35,**OPEN)
+@score
+def war_peace():
+    """peace: a slow hymn of the horns and trombones, B flat, E flat, F, B flat"""
+    M=Mix(5.4);q=.60
+    for k,c in enumerate(('tu46 tb53 tb58 hn62 hn65','tu39 tb55 tb58 hn63 tp67','tu41 tb53 tb57 hn60 tp69')):M.ch(q*k,c,q-.02,g=.8,shape=[(0,.8),(.4,1),(1,.8)],rel=.14)
+    M.roll(q*2.2,q*.8,46,.05,.6,.35,'Timpani/Rolls/Timpani2_Roll_v5_rr1_Sum',47.6);M.swell(q*2.1,q*.9,.10);M.ch(q*3,'tu34 tu46 tb53 tb58 hn62 hn65 tp70 tp74',1.7,g=.95,shape=[(0,.95),(.3,.9),(.6,.7),(1,.35)],rel=.6);M.timp(q*3,46,.7);M.bd(q*3,.4);M.hit(q*3,'cymbal-crash1_mp_rr1',.22,1.6,1.2);save('war-peace',M,4.3,1.4,.34,3000)
+@score
 def war_gong():
     """the gong of the arena: it begins"""
     M=Mix(3);M.hit(0,'gongHit_f',1,2.6,1.9);M.bd(0,.35);save('war-gong',M,2.2,.8,.15,3600,0)

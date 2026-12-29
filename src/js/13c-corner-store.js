@@ -654,7 +654,7 @@ function storeSignNear(){if(!storeHere()||!fp)return false;let best=null,bd=3.2;
 function storeBuy(lid,signKey){const L=state.lots[lid];if(!L||L.owner||!ncbKey()&&Object.values(state.lots).some(q=>q.owner==='you'&&!q.ncb&&!q.com&&!q.one===!L.one))return;
   if(!crFree()&&state.credits<L.price)return toast(`Not enough credits · this lot costs ₵${fmt(L.price)}`);
   storeBypass=true;try{begin();changed();if(!crFree())state.credits-=L.price;L.owner='you';delete L.sale;delete state.items[signKey];removeObj('items',signKey);profile.storeLot=lid;saveProfile();try{xpGain(20);}catch(e){}rebuild();commit();}finally{storeBypass=false;storeLen=undoStack.length;}
-  try{[523,659,784,1046].forEach((f,i)=>tone(f,f,.14,'square',.05,i*.09));}catch(e){}toast(`The ${L.w} × ${L.h} lot is yours! Press B to build ${L.one?'':'your store '}on it`,true);}
+  cue('cityLot');toast(`The ${L.w} × ${L.h} lot is yours! Press B to build ${L.one?'':'your store '}on it`,true);}
 /* do you own a lot there (for the rocket screen's card), without loading the planet */
 function storeLotOwned(){if(storeHere())return!!storeMine();return!!profile.storeLot;}
 
@@ -724,7 +724,7 @@ function mshopEl(){let el=$('mshop');if(el)return el;el=document.createElement('
   document.body.appendChild(el);$('mshX').onclick=mshopClose;el.addEventListener('pointerdown',e=>{if(e.target===el)mshopClose();});
   el.addEventListener('keydown',e=>{if(e.code==='Escape'||e.code==='KeyE'||e.code==='Use'){e.stopPropagation();e.preventDefault();mshopClose();}});
   $('mshL').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b)return;const[kind,k,n]=b.dataset.buy.split(':');mshopBuy(kind,k,+n);});return el;}
-function mshopOpen(si){MSH.si=si;const el=mshopEl();el.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}mshopRender();try{sfx('alien');}catch(e){}el.tabIndex=-1;el.focus();}
+function mshopOpen(si){MSH.si=si;const el=mshopEl();el.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}mshopRender();if(si==='mecharis')cue('mecTill');else sfx('alien');el.tabIndex=-1;el.focus();}
 function mshopClose(){const el=$('mshop');if(!el||el.hidden)return;el.hidden=true;if(fp&&!LOTCAM.on)try{lockPointer();}catch(e){}canvas.focus();}
 function mshopRender(){const S=MSHOPS[MSH.si],w=state.credits;$('mshT').innerHTML=`<b style="color:${S.c}">${S.i} ${S.n}</b>`;$('mshW').textContent=`You have ₵${fmt(w)}`;$('mshG').textContent=`👽 “${S.greet}”`;
   const rows=[];for(const k of S.res){const p=mshopResPrice(k),nm=INV.find(x=>x[0]===k)?.[1]||k;rows.push(`<div class="mshR"><span class="mshI">${ICON[k]||'•'}</span><b>${nm}</b><small>in your bag: ${fmt((profile.res&&profile.res[k])||0)}</small><em>₵${fmt(p)}</em>
@@ -735,7 +735,7 @@ function mshopRender(){const S=MSHOPS[MSH.si],w=state.credits;$('mshT').innerHTM
 function mshopBuy(kind,k,n){const p=(kind==='r'?mshopResPrice(k):mshopItemPrice(k))*n;if(state.credits<p)return toast(`Not enough credits · that costs ₵${fmt(p)}`);
   state.credits-=p;if(kind==='r'){profile.res[k]=(profile.res[k]||0)+n;saveProfile();try{renderInv();renderHot&&(hotSig='',renderHot());}catch(e){}}
   else{state.storage[k]=(state.storage[k]||0)+n;try{save();}catch(e){}}
-  try{sample('celebration-popper',{g:.25,rate:1.4});}catch(e){}toast(`Bought ${n>1?n+' × ':''}${kind==='r'?(INV.find(x=>x[0]===k)?.[1]||k):ITEM_BY[k].name} for ₵${fmt(p)}`,true);mshopRender();}
+  cue('buy');toast(`Bought ${n>1?n+' × ':''}${kind==='r'?(INV.find(x=>x[0]===k)?.[1]||k):ITEM_BY[k].name} for ₵${fmt(p)}`,true);mshopRender();}
 
 /* street things (signs, billboards, shops, your lot's walls and floors) below your horizon aren't drawn either; sticks, pebbles
    and plants only within 60 m. Only on planets big enough for it to matter. Whatever this hides it shows again itself */
