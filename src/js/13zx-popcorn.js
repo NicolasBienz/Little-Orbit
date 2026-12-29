@@ -77,7 +77,7 @@ POP.model=()=>{if(SC)return SC;const b=POP.bag(0),L=POP.heap(),f=kerns(L,h=>h.l>
 /* how much is left 0..1: the topmost go first; deep down ones are drawn only once the heap has gone down to them */
 function popLeft(f,left){const F=POP.model().Food,u=f.userData;if(u.left===left)return;u.left=left;const y=(.36+.94*Math.pow(cl(left),.55))*H;let n=left>=.999?F.n:0;if(left>.02&&n<F.n)while(n<F.n&&F.y[n]<y)n++;const a=left>.97?F.n0:0;f.visible=n>0;f.scale.set(1,1,1);const[m,k]=f.children;m.geometry.setDrawRange(F.at[a],F.at[n]-F.at[a]);k.geometry.setDrawRange(F.ati[a],F.ati[n]-F.ati[a]);}
 const own=m=>{const g=new THREE.BufferGeometry(),q=m.geometry;g.index=q.index;for(const k in q.attributes)g.setAttribute(k,q.attributes[k]);g.boundingBox=q.boundingBox;m.geometry=g;};
-{const p0=plateMake;plateMake=function(k,then){const G=p0(k,then);if(k!=='f_popcorn'||!G)return G;G.children[0].scale.setScalar(1);/* its own numbers, the corners are shared */const f=G.userData.food;f.children.forEach(own);f.userData.pop=1;popLeft(f,1);return G;};
+{const p0=plateMake;plateMake=function(k,then){const G=p0(k,then);if(k!=='f_popcorn'||!G)return G;G.children[0].scale.setScalar(1);/* its own numbers, the corners are shared */const f=G.userData.food;f.children.forEach(own);/* many small things: a thinner line */f.children[1].material=foodMesh(POP.model().Food,.007).children[1].material;f.userData.pop=1;popLeft(f,1);return G;};
  const l0=plateLeft;plateLeft=function(G,left){const f=G.userData.food;return f&&f.userData.pop?popLeft(f,left):l0(G,left);};}
 /* ================= eating, by the time of VIT.use alone ================= */
 /* his glove: d over the heap, dip into it, m at his mouth; n how much of a handful is in it; left in the bag */
@@ -89,30 +89,30 @@ const handful=(G,t,at,r,g=2.6)=>{let U=G.userData;if(!U.h){U.h=[];U.f=[];for(let
   const c=t==null?null:cyc(t),P=c&&at(t);U.h.forEach((o,i)=>{o.visible=!!c&&c.n>.05;if(!o.visible)return;const a=i*2.4;o.position.set(P.x+(i?1:0)*r*1.15*Math.cos(a),P.y+r*(i?.1:.9),P.z+(i?1:0)*r*1.15*Math.sin(a));o.rotation.set(i*1.3,i*2.1,i);o.scale.setScalar(c.n);});
   U.f.forEach((o,i)=>{const b=PLATE_BITE[Math.floor(i/3)],t0=b-.25+.06*(i%3),u=c?t-t0:-1;o.visible=u>0&&u<.46;if(!o.visible)return;const p=at(t0),a=i*2.2+.4,k=r*16;o.position.set(p.x+Math.cos(a)*k*u,p.y+k*1.3*u-k*g*3.2*u*u,p.z+(.5+.5*Math.sin(a))*k*u);o.rotation.set(u*9+i,i,u*7);o.scale.setScalar(1-sm(.36,.46,u));});};
 /* ---- third person (his own space: he is 1 high, z ahead) ---- */
-const TP={y:.262,z:.262,s:.125,w:.057},X0=()=>LITTLE_X0;
-const side3=s=>new V3(X0()+s*(TP.w+.052),TP.y+.045,TP.z-.105),glove3=t=>{const c=cyc(t),p=side3(-1).lerp(new V3(X0()-.055,TP.y+.300-.050*c.dip,TP.z-.085),c.d);p.lerp(new V3(X0()-.055,.585,.185),c.m);p.y+=.03*Math.sin(PI*c.m)*c.d;return p;};
-const dir3=c=>[new V3(1,.10-1.05*c.d*(1-c.m),.15*c.m-.05).lerp(new V3(.35,.35,-1),c.m),new V3(.12+.22*c.d,.22-.55*c.d*(1-c.m)+.55*c.m,1-.35*c.m)];
-/* where the handful lies: in the fingers */const inGlove=(p,c)=>{const[n,f]=dir3(c);return p.addScaledVector(f.normalize(),.105).addScaledVector(n.normalize(),.030);};
-popHand=function(T,eat){const A=T.arm,c=eat?cyc(eat.t):{d:0,m:0,dip:0};laHand(A[1],1,side3(1),new V3(1,-.6,-.35),new V3(-1,.10,-.05),new V3(-.12,.22,1));const[n,f]=dir3(c);laHand(A[0],1,eat?glove3(eat.t):side3(-1),new V3(-1,-.6+.3*c.d,-.35),n,f);};
+const TP={y:.300,z:.250,s:.145,w:.066},X0=()=>LITTLE_X0;
+const /* left: under it, the bag stands on his palm; right: at its side */side3=s=>s>0?new V3(X0()+.105,TP.y-.050,TP.z-.075):new V3(X0()-TP.w-.052,TP.y-.005,TP.z-.075),glove3=t=>{const c=cyc(t),p=side3(-1).lerp(new V3(X0()-.055,TP.y+.350-.050*c.dip,TP.z-.095),c.d);p.lerp(new V3(X0()-.140,.575,.215),c.m);p.y+=.03*Math.sin(PI*c.m)*c.d;return p;};
+const dir3=c=>[new V3(1,0,.10).lerp(new V3(.35,-1,.1),c.d).lerp(new V3(.15,.25,-1),c.m),new V3(-.02,.85,.62).lerp(new V3(.30,-.30,1),c.d).lerp(new V3(.95,.34,.12),c.m)];
+/* where the handful lies: in the fingers */const inGlove=(p,c)=>{const[n,f]=dir3(c);return p.addScaledVector(f.normalize(),.150).addScaledVector(n.normalize(),.045);};
+popHand=function(T,eat){const A=T.arm,c=eat?cyc(eat.t):{d:0,m:0,dip:0};laHand(A[1],1,side3(1),new V3(1,-.6,-.35),new V3(0,1,0),new V3(-.80,.02,.62));const[n,f]=dir3(c);laHand(A[0],1,eat?glove3(eat.t):side3(-1),new V3(-1,-.6+.3*c.d,-.35),n,f);};
 const _pm=new THREE.Matrix4();const extra=(T,o,eat,at,mov)=>{let G=o.userData.pk;if(!eat){if(G)G.visible=false;return;}if(!G){G=o.userData.pk=new THREE.Group();G.matrixAutoUpdate=false;o.add(G);}G.visible=true;const S=LITTLE.S;o.updateMatrix();G.matrix.copy(o.matrix).invert();if(mov){T.mov.updateMatrix();G.matrix.multiply(T.mov.matrix);}G.matrix.multiply(_pm.makeScale(S,S,S).setPosition(0,-.5*S,0));handful(G,eat.t,at,.0150);};
 popShow=function(T,o,eat){const S=LITTLE.S,c=eat?cyc(eat.t):null;plateLeft(o,c?c.left:1);o.scale.setScalar(TP.s*S);o.position.set(X0(),TP.y-.5,TP.z).multiplyScalar(S);o.rotation.set(-.05-.10*(c?c.d:0),.12,.02,'XYZ');extra(T,o,eat,t=>inGlove(glove3(t),cyc(t)));};
 /* ---- at a table: the bag stands there, his right glove goes to and fro ---- */
-popTable=function(T,o,eat,toM,y,z){const S=LITTLE.S,x=X0()*S,R=toM(new V3((X0()-.17)*S,y+.10,z-.05)),H=toM(new V3((X0()-.05)*S,y+(1.60+.50)*TP.s*S,z-.10*S)),B=new V3(X0()-.055,.585,.185),at=t=>{const c=cyc(t),p=R.clone().lerp(H,c.d);p.y+=.10*Math.sin(PI*c.d)*(1-c.m)-.045*c.dip;return p.lerp(B,c.m);},c=eat?cyc(eat.t):{d:0,m:0,left:1};
+popTable=function(T,o,eat,toM,y,z){const S=LITTLE.S,x=X0()*S,R=toM(new V3((X0()-.17)*S,y+.10,z-.05)),H=toM(new V3((X0()-.05)*S,y+(1.60+.50)*TP.s*S,z-.10*S)),B=new V3(X0()-.140,.575,.215),at=t=>{const c=cyc(t),p=R.clone().lerp(H,c.d);p.y+=.10*Math.sin(PI*c.d)*(1-c.m)-.045*c.dip;return p.lerp(B,c.m);},c=eat?cyc(eat.t):{d:0,m:0,left:1};
   if(o===null){const[n,f]=dir3(c);laHand(T.arm[0],1,eat?at(eat.t):R,new V3(-.9,-.75+.4*c.d,-.6),n.lerp(new V3(0,-1,0),1-c.d),f.lerp(new V3(.45,0,1),1-c.d));return;}
   plateLeft(o,c.left);o.rotation.set(0,.25,0);extra(T,o,eat,t=>inGlove(at(t),cyc(t)),true);};
 /* ---- first person ---- */
 const FPV={g:null};
 {const v0=plateVM;plateVM=function(dt,held){v0(dt,held);const g=PVM.g;if(!g||!g.visible||PVM.k!=='f_popcorn'){if(FPV.g)FPV.g.visible=false;return;}
   const X=VIT.use,eat=X&&X.k==='f_popcorn'?X:null,c=eat?cyc(eat.t):{d:0,m:0,dip:0,left:1},t=performance.now()/1000,go=keys.has('KeyW')||keys.has('KeyS')||keys.has('KeyA')||keys.has('KeyD')?1:0,P=PVM.P,o=PVM.set.f_popcorn;if(o)plateLeft(o,c.left);
-  const by=.004*Math.sin(t*2.2)+.009*go*Math.sin(t*9)-.30*(1-PVM.e);P.position.set(.012,-.372+by+.018*c.d-.006*c.dip,-.50+.02*c.d);P.rotation.set(.20+.05*c.d,-.16,.012*go*Math.sin(t*4.5)+.02*c.dip);P.scale.setScalar(.135);P.updateMatrix();
-  const rest=new V3(.565,.93,.10).applyMatrix4(P.matrix),glove=t=>{const c=cyc(t),p=rest.clone().lerp(new V3(.30,2.13-.30*c.dip,.12).applyMatrix4(P.matrix),c.d);p.y+=.05*Math.sin(PI*c.d);return p.lerp(new V3(.035,-.150,-.200),c.m);};
-  for(const i of[0,1]){const s=i?-1:1,H=i?PVM.L:PVM.R;if(i)H.position.set(-.565,.93,.10).applyMatrix4(P.matrix);else H.position.copy(eat?glove(eat.t):rest);const k=i?0:c.d;
-    H.quaternion.copy(_pvB(new V3(-s*.75,.10,-.62).lerp(new V3(-.25,-.62,-.72),k).lerp(new V3(-.35,.30,.9),i?0:c.m),new V3(-s*.05,1,-.10).lerp(new V3(-1,.35,.05),k)));H.updateMatrix();const v=UVM.arm;UVM.arm=PVM.arm;try{uvArm(i,H,new V3(s*.40,-.52-.2*(1-PVM.e),-.14));}finally{UVM.arm=v;}}
-  if(!FPV.g){FPV.g=new THREE.Group();g.add(FPV.g);}FPV.g.visible=!!eat;if(eat){handful(FPV.g,eat.t,t=>{const c=cyc(t);return glove(t).add(new V3(-.030*(1-c.m),.004+.034*c.m-.020*(1-c.m),-.026));},.0155,2.2);FPV.g.traverse(o=>{o.frustumCulled=false;});}};}
+  const by=.004*Math.sin(t*2.2)+.009*go*Math.sin(t*9)-.30*(1-PVM.e);P.position.set(-.020,-.318+by+.012*c.d-.006*c.dip,-.50+.02*c.d);P.rotation.set(.20+.05*c.d,-.16,.012*go*Math.sin(t*4.5)+.02*c.dip);P.scale.setScalar(.122);P.updateMatrix();
+  const rest=new V3(.70,.34,.10).applyMatrix4(P.matrix),glove=t=>{const c=cyc(t),p=rest.clone().lerp(new V3(.34,2.20-.30*c.dip,.14).applyMatrix4(P.matrix),c.d);p.y+=.05*Math.sin(PI*c.d);return p.lerp(new V3(.040,-.155,-.230),c.m);};
+  for(const i of[0,1]){const s=i?-1:1,H=i?PVM.L:PVM.R;if(i)H.position.set(-.70,.34,.10).applyMatrix4(P.matrix);else H.position.copy(eat?glove(eat.t):rest);const k=i?0:c.d;
+    H.quaternion.copy(_pvB(new V3(-s*.75,.10,-.62).lerp(new V3(-.50,-.28,-.85),k).lerp(new V3(-.35,.30,.9),i?0:c.m),new V3(-s*.05,1,-.10).lerp(new V3(-1,.35,.05),k)));H.updateMatrix();const v=UVM.arm;UVM.arm=PVM.arm;try{uvArm(i,H,new V3(s*.40,-.52-.2*(1-PVM.e),-.14));}finally{UVM.arm=v;}}
+  if(!FPV.g){FPV.g=new THREE.Group();g.add(FPV.g);}FPV.g.visible=!!eat;if(eat){handful(FPV.g,eat.t,t=>{const c=cyc(t);return glove(t).add(new V3(-.034,.046+.012*c.m,-.022));},.0155,2.2);FPV.g.traverse(o=>{o.frustumCulled=false;});}};}
 /* ================= the cooking film's bag ================= */
-POP.film=(K,s=.125)=>{const S=POP.model(),G=new THREE.Group(),d=foodMesh(S.Dish,.030);d.scale.setScalar(s);G.add(d);G.visible=false;K.G.add(G);return G;};
+/* its front turned to where the film looks from; the finished one stands the same way */const TURN=1.02;POP.film=(K,s=.125)=>{const S=POP.model(),G=new THREE.Group(),d=foodMesh(S.Dish,.030),w0=K.whole;d.scale.setScalar(s);d.rotation.y=TURN;G.add(d);G.visible=false;K.G.add(G);K.whole=function(q){const W=w0.call(this,q);if(W.children[0])W.children[0].rotation.y=TURN;return W;};return G;};
 /* where the i-th of n caught ones comes to lie in it, filling up from below to a heap */
-POP.lie=(i,n,s=.125)=>{const L=POP.heap(),h=L[Math.min(L.length-1,Math.floor((.15+.85*(i+.5)/n)*L.length))];return kv(h.p.x*s,h.p.y*s-.004,h.p.z*s);};
+POP.lie=(i,n,s=.125)=>{const L=POP.heap(),h=L[Math.min(L.length-1,Math.floor((.15+.85*(i+.5)/n)*L.length))];return kv(h.p.x*s,h.p.y*s-.004,h.p.z*s).applyAxisAngle(kv(0,1,0),TURN);};
 /* ================= in a restaurant: the same for its shader ================= */
 RSP.own3={f_popcorn(K,lo,laid){const T=K.raw,s=.115,b=POP.bag(lo),L=POP.heap().filter(h=>lo<2||h.l>3),f=kerns(L,h=>lo?(lo>1?0:1):h.l>3?3:1,lo>1?1.25:1),ik=lo>1?null:kerns(L,h=>lo?0:h.l>3?1:0),c=new THREE.Color(),FL=[0,64/255,128/255,192/255,0];
   const put=(o,food,ink)=>{const g=geo(o,ink),N=g.attributes.normal,n0=T.P.length/3,n=o.P.length/3;let q=0;const own=new Int32Array(n);if(food)for(let i=0;i<o.at.length-1;i++)for(let j=o.at[i];j<o.at[i+1];j++)own[o.X[j]]=i;
