@@ -34,6 +34,7 @@ Playing
 - Normal play gives nothing for free: no gifts, no endless money. Creative is a game of its own with its own saves. A farm the player didn't build gives nothing. New games start wild. Play goes to the player's own planet, unless he chose another one or space on the rocket screen (13zy-play-lands).
 - Right click = Interact, E = crafting alone, I = the inventory. A right click on a tree never swaps what you hold: axe = chop, else 2 leaves. Ctrl does nothing on land (no roll). Whoever gives the right button another meaning asks `useHere()` (08) first.
 - Clicking a thing selects it; its looks open only with Customize on. What a click does stands in the thing's own panel, not in a hint line. The copy icon and pasting cost the real price; 50 blueprints.
+- Three build menus (conveyor belt, house picture, workbench), chosen in Settings; none is ever removed.
 - Closing the building menu: he stands where he was when it was opened. Raised view on lots: WASD only, never click to walk; stepping on or off counts after 3 s; the map stays still. Pausing never moves the view, in first person his body isn't drawn then. Sleep is until a full hour, never a number of hours.
 - Skills cost 1 point each and unlock abilities and things that do something; walls, stairs, buildings, decorations of a planet come with the first landing there; house things need no skill. Teleporting takes 1,000 energy.
 - Everything in the build menu costs only coins, except cars. On Mecharis belts and machines are free and earn nothing: only its quests pay. Belts there are the ordinary ones, taught step by step; a belt stays at the height it starts at; belts come in sections (delete or edit one, several, all).
@@ -56,7 +57,7 @@ Fights
 |---|---|
 | 00, 01, 04b, 04c, loader.js, build.py, 13pa, 13pb, sounds, tests, speed | `core.md` |
 | 03, 12p2, 12p3, 12q9, 12w8 paths, 13d, 13e, far copies | `land-sky.md` |
-| 01c, 04, 05, 05b, 10, 10b, 12w to 12w9, 12wa, 12wb, 13zx-stairs, -bridges, -roofs | `building.md` |
+| 13zy-bmenu-*, 01c, 04, 05, 05b, 10, 10b, 12w to 12w9, 12wa, 12wb, 13zx-stairs, -bridges, -roofs | `building.md` |
 | 02, 12o, 12w8b, 13zx-* furniture, decoration, plants, telephone; the user's own models | `items.md` |
 | 12q4 to 12q8, 12q61, 12v to 12v9, 12zt2, 13n5f, 13zx-kitchen, -farm | `home-food-farm.md` |
 | 12zs, 12zt, 13zz | `skills-factory.md` |

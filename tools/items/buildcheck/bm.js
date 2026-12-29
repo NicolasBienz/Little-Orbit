@@ -12,7 +12,7 @@ BMS.mid=k=>{const o=objs.items.get(k);if(!o)return null;o.updateMatrixWorld(true
  b.setFromObject(o);const c=b.getCenter(new V3());let best=null,bd=1e9;const cs=BMS.scr(c),xs=[c,...P];for(const p of xs){const s=BMS.scr(p),d=Math.hypot(s[0]-cs[0],s[1]-cs[1]);if(d<bd&&s[0]>20&&s[0]<1260&&s[1]>90&&s[1]<520){aim({x:s[0],y:s[1]});const q=clickable();if(q&&q.userData.key===k){bd=d;best=s;}}}return best||cs;};
 BMS.keys=t=>Object.keys(state.items).filter(k=>state.items[k].type===t);
 /* puts the card of a thing in the middle of the belt; where to click */
-BMS.card=(room,key)=>{BELT.cat='house';BELT.view='cat';BELT.room=room;BELT.sub=null;if(room==='doors'){BELT.sub=DOOR_BY[key.split(':')[1]].set;}renderTray();const f=()=>{beltLast=performance.now()-50;beltLoop();};for(let i=0;i<30;i++)f();const s=BELT.slots.find(q=>q.e.act===key);if(!s)return null;
+BMS.card=(room,key)=>{BMN.set('belt');BELT.cat='house';BELT.view='cat';BELT.room=room;BELT.sub=null;if(room==='doors'){BELT.sub=DOOR_BY[key.split(':')[1]].set;}renderTray();const f=()=>{beltLast=performance.now()-50;beltLoop();};for(let i=0;i<30;i++)f();const s=BELT.slots.find(q=>q.e.act===key);if(!s)return null;
  BELT.enter=null;BELT.vel=0;let ok=0,last=9;for(let i=0;i<200&&ok<6;i++){const p=new V3(s.g.position.x,.02,.7).project(BELT.G.cam);if(Math.abs(p.x)>.12){BELT.off+=p.x*BELT.G.halfW;BELT.enter=null;BELT.vel=0;}ok=Math.abs(p.x)<=.12&&Math.abs(p.x-last)<.001&&!BELT.leaving.length?ok+1:0;last=p.x;f();}for(let i=0;i<12;i++)f();
  const p=s.pick.getWorldPosition(new V3()).project(BELT.G.cam),r=BELT.G.cv.getBoundingClientRect();return[Math.round(r.left+(p.x+1)/2*r.width),Math.round(r.top+(1-p.y)/2*r.height),s.lab.textContent];};
 /* what of the panels lies over what; buttons cut off */

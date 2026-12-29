@@ -30,7 +30,13 @@ const every=()=>{const L=[],seen=new Set();for(const[cat]of BCATS)for(const r of
 const styles=()=>[...WALLS.filter(x=>avail(x)&&wlNow(x.id)===x.id).map(x=>({key:'wall:'+x.id,act:'wall:'+x.id,name:x.name,price:x.id==='log'&&!CREATIVE?`₵${LOG_CR} each`:'Free',icon:isFence({style:x.id})?undefined:iconUrl(x.icon),css:x.icon,...(isFence({style:x.id})?{model:()=>fenceModel(x.id)}:{}),on:tool==='wall'&&wallStyle===x.id,w:isFence({style:x.id})?'fence':'wall'})),
   ...FLOORS.filter(avail).map(x=>({key:'floor:'+x.id,act:'floor:'+x.id,name:x.name,price:floorTxt(x),icon:x.icon,on:tool==='floor'&&floorStyle===x.id,w:'floor'})),
   ...ROOFS.map(s=>({key:'rf:'+s.id+ROOF.mat,act:'rf:'+s.id,name:s.name,price:'Free',model:()=>roofModel({shape:s.id,rw:s.ring===2?3:2,rd:3,mat:ROOF.mat,color:ROOF.color??undefined}),on:tool==='roof'&&ROOF.shape===s.id,w:'roof'}))];
-const toolEntry=id=>({key:'tool:'+id,act:'tool:'+id,toolId:id,name:TOOLN[id],price:'',glyph:BGLYPH[id]||'▦',icon:id==='lot'?lotIcon[lotSize]:id==='path'?pathIcon():undefined,on:BMN.holds(id)});
+/* a tool's picture: what it lays now (wall, floor, roof, fence), else its drawing */
+const toolLook=id=>{const S={wall:'wall',floor:'floor',roof:'rf',fence:'wall'}[id];if(!S)return BMN.IC&&BMN.IC[id]?{svg:BMN.IC[id]}:{};const L=styles().filter(e=>e.w===(S==='rf'?'roof':id)),want=S+':'+(id==='floor'?floorStyle:id==='roof'?ROOF.shape:wallStyle),e=L.find(q=>q.act===want)||L[0];return e?{icon:e.icon,css:e.css,model:e.model,look:e.key}:{};};
+const toolEntry=id=>({key:'tool:'+id,act:'tool:'+id,toolId:id,name:TOOLN[id],price:'',glyph:BGLYPH[id]||'▦',icon:id==='lot'?lotIcon[lotSize]:id==='path'?pathIcon():undefined,...toolLook(id),on:BMN.holds(id)});
+/* a quest's way to a thing ('House → Farm', the belt's words) in the words of the menu that is chosen */
+const ROAD={house:{'Structure → Lot':'House → Lot','House → Farm':'Garden → Farm','Factory → Belts':'Town → Factory → Belts','Factory → ':'Town → Factory → '},desk:{'House → Farm':'Garden → Farm','House → Kitchen':'Kitchen','Factory → Belts':'Works → Factory','Factory → ':'Works → '}};
+BMN.road=t=>{const M=ROAD[BMN.kind()];if(!M||!t)return t;for(const k in M)if(t.includes(k))return t.replace(k,M[k]);return t;};
+BMN.toolEntry=toolEntry;BMN.style=a=>styles().find(e=>e.act===a)||null;
 function find(q){const w=q.toLowerCase().split(/\s+/).filter(Boolean);if(!w.length)return[];const out=[],hit=(n,m)=>{n=n.toLowerCase();m=m.toLowerCase();let s=0;for(const a of w){if(n.startsWith(a))s+=3;else if(n.includes(' '+a))s+=2;else if(n.includes(a))s+=1.5;else if(m.includes(a))s+=.4;else return 0;}return s;};
   for(const[id]of BCORE)if(id[0]!=='~'){const s=hit(TOOLN[id],'structure');if(s)out.push([s+1,toolEntry(id)]);}
   for(const o of every()){const sty=o.e.x.sty?o.e.x.sty.styles.map(y=>y.name||'').join(' '):'',s=hit(o.e.x.name||'',o.r+' '+o.c+' '+sty);if(s)out.push([s,entryOf(o.e)]);}
@@ -43,11 +49,13 @@ BMN.view=()=>{const A=BMN.at,B=BELT;let title='',chips=[],cards=[],opts='';
   else if(A.k==='store'){title='Storage';cards=withBelt({cat:'storage',view:'cat',room:null},beltList);}
   else if(A.k==='tool'){const t=toolCards(A.tool);({chips,cards}=t);title=TOOLN[A.tool];if(live(A.tool))opts=$('beltOpts').innerHTML;}
   else if(A.k==='cat'){const R=rooms(A.cat);title=(BCATS.find(c=>c[0]===A.cat)||[])[1]||'';const r=R.find(q=>q.id===A.room);chips=R.length>1?[{go:{k:'cat',cat:A.cat},name:'All',on:!r},...R.map(q=>({go:{k:'cat',cat:A.cat,room:q.id},name:q.name,on:q===r}))]:[];cards=(r?[r]:R).flatMap(q=>withBelt({cat:A.cat,view:'cat',room:q.id,sub:null},beltList));}
-  else{const R=rooms(A.cat),r=R.find(q=>q.id===A.room)||R[0];if(r){title=r.name;
-    if(r.id==='doors'){const S=withBelt({cat:A.cat,view:'cat',room:'doors',sub:null},beltList),held=tool==='door'&&DOOR_BY[doorType]?.set,cur=S.find(s=>s.dset===(A.sub||held))||S[0];chips=S.map(s=>({go:{...A,sub:s.dset},name:s.name,on:s===cur}));cards=withBelt({cat:A.cat,view:'cat',room:'doors',sub:cur.dset},beltList);}
-    else cards=withBelt({cat:A.cat,view:'cat',room:r.id,sub:null},beltList);}}
+  else{const V=BMN.roomView(A.cat,A.room,A.sub);({title,chips,cards}=V);}
   const em=cards.length?'':A.k==='store'?'Storage is empty':A.k==='find'?(A.q?'Nothing found':'Type a name'):A.k==='last'?'Nothing used yet':BEMPTY[A.cat]||'';
   return{title,chips,cards,opts,em};};
+BMN.roomView=(cat,room,sub)=>{const A={k:'room',cat,room,sub};let title='',chips=[],cards=[];{const R=rooms(A.cat),r=R.find(q=>q.id===A.room)||R[0];if(r){title=r.name;
+    if(r.id==='doors'){const S=withBelt({cat:A.cat,view:'cat',room:'doors',sub:null},beltList),held=tool==='door'&&DOOR_BY[doorType]?.set,cur=S.find(s=>s.dset===(A.sub||held))||S[0];chips=S.map(s=>({go:{...A,sub:s.dset},name:s.name,on:s===cur}));cards=withBelt({cat:A.cat,view:'cat',room:'doors',sub:cur.dset},beltList);}
+    else cards=withBelt({cat:A.cat,view:'cat',room:r.id,sub:null},beltList);}}
+  return{title,chips,cards};};
 BMN.go=(at,quiet)=>{BMN.at=at;if(at.k==='room'||at.k==='cat'){BELT.cat=at.cat;BELT.room=at.room||null;BELT.sub=at.sub||null;BELT.view='cat';BELT.home=null;}else if(at.k==='store'){BELT.cat='storage';BELT.room=null;BELT.view='cat';}
   if(!quiet)try{sfx('pick');}catch(e){}BMN.top=1;renderTray();};
 /* a click on something that stands for a thing, a room, a category or a tool: 'i:bed' 'r:house:kitchen' 'c:factory' 't:wall' */
@@ -56,7 +64,7 @@ BMN.to=to=>{const[k,a,b]=to.split(':');if(!BMN.open(to)){toast(BMN.why(to));retu
   else if(k==='r'){if(tool!=='look'&&tool!=='pick')setTool('look');BMN.go({k:'room',cat:a,room:b});}else if(k==='c'){if(tool!=='look'&&tool!=='pick')setTool('look');BMN.go({k:'cat',cat:a});}else if(k==='t')BMN.tool(a);};
 BMN.tool=t=>{const L=STYLE_TOOLS.has(t)||t==='fence';if(BMN.holds(t)){setTool('look');return;}BELT.cat='structure';BELT.room=null;doAct('tool:'+t);BELT.view=L?'tool':'cat';if(L)BMN.at={k:'tool',tool:t};BMN.top=1;note('tool:'+t);renderTray();};
 const note=a=>{if(!a||/^(sell|st|snap|rfm|lot|lv|skyst|wset|fset|dset)/.test(a))return;BMN.last=[a,...BMN.last.filter(q=>q!==a)].slice(0,24);};
-BMN.pick=e=>{if(e.toolId){BMN.tool(e.toolId);return;}
+BMN.pick=e=>{if(e.to){BMN.to(e.to);return;}if(e.toolId){BMN.tool(e.toolId);return;}
   /* another wall or floor out of a search or the last used: its tool first */const w=/^(wall|floor|rf|lv|lot|skyst):(.+)/.exec(e.act||''),t=w&&(w[1]==='wall'?(isFence({style:w[2]})?'fence':'wall'):{floor:'floor',rf:'roof',lv:'level',lot:'lot',skyst:'skybridge'}[w[1]]);
   if(t){if(e.on&&BMN.holds(t)){setTool('look');return;}if(!BMN.holds(t)){if(t==='wall')BELT.lastW=w[2];if(t==='fence')BELT.lastF=w[2];doAct('tool:'+t);BELT.view='tool';}if(t==='floor')BELT.fs=FLOORS.find(x=>x.id===w[2])?.set||null;if(t==='wall')BELT.fs='w:'+wallSetOf(WALL_BY[w[2]]);BELT.cat='structure';}
   const f=BELT.fs;note(e.act);beltPick({e});if(t){BELT.fs=f;BELT.view='tool';renderTray();}};
@@ -68,16 +76,19 @@ function shoot(P,ry){const G=BELT.G;if(G.w!==-1){G.r.setPixelRatio(1);G.r.setSiz
   const x=P.cv.getContext('2d');x.clearRect(0,0,PIC_W,PIC_H);x.drawImage(G.r.domElement,0,0,PIC_W,PIC_H);}
 const flat=(P,e)=>{const x=P.cv.getContext('2d'),W=PIC_W,H=PIC_H,s=H-30,px=(W-s)/2,py=13,rr=()=>{x.beginPath();x.roundRect(px,py,s,s,14);};
   const edge=()=>{x.lineWidth=5;x.strokeStyle='#14112b';rr();x.stroke();},hx=(e.css||'').match(/#[0-9a-f]{6}/gi)||[];x.clearRect(0,0,W,H);x.fillStyle='rgba(10,7,22,.45)';x.beginPath();x.roundRect(px+4,py+7,s,s,14);x.fill();x.save();rr();x.clip();x.fillStyle=hx[hx.length-1]||'#3a3560';x.fillRect(0,0,W,H);
-  if(e.glyph&&!e.icon){x.fillStyle='#ffd24a';x.font='bold 74px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(e.glyph,W/2,H/2+3);}x.restore();edge();
-  if(e.icon){const im=new Image();im.onload=()=>{x.save();rr();x.clip();x.drawImage(im,px,py,s,s);const g=x.createLinearGradient(px,py,px,py+s);g.addColorStop(0,'rgba(255,255,255,.16)');g.addColorStop(.4,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(20,10,40,.22)');x.fillStyle=g;x.fillRect(px,py,s,s);x.restore();edge();P.draw&&P.draw();};icDraw(im,e.icon);}};
+  if(e.svg){const im=new Image();im.onload=()=>{x.drawImage(im,px+16,py+16,s-32,s-32);shown(P);};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(e.svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" '));}
+  if(e.glyph&&!e.icon&&!e.svg&&!e.css){x.fillStyle='#ffd24a';x.font='bold 74px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(e.glyph,W/2,H/2+3);}x.restore();edge();
+  if(e.icon){const im=new Image();im.onload=()=>{x.save();rr();x.clip();x.drawImage(im,px,py,s,s);const g=x.createLinearGradient(px,py,px,py+s);g.addColorStop(0,'rgba(255,255,255,.16)');g.addColorStop(.4,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(20,10,40,.22)');x.fillStyle=g;x.fillRect(px,py,s,s);x.restore();edge();shown(P);};icDraw(im,e.icon);}};
+const shown=P=>{P.draw&&P.draw();if(P.also)for(const f of P.also)f();};
 const picKey=e=>e.key+'|'+(e.look||'');
-BMN.pic=e=>{const k=picKey(e);let P=PIC.get(k);if(P){PIC.delete(k);PIC.set(k,P);return P;}const cv=document.createElement('canvas');cv.width=PIC_W;cv.height=PIC_H;P={cv,e,n:0,at:0,m:null,k};PIC.set(k,P);if(!e.model){P.n=9;P.flat=1;}
-  if(PIC.size>PIC_MAX)for(const[q,o]of PIC){if(PIC.size<=PIC_MAX)break;if(!o.used)PIC.delete(q);}return P;};
+BMN.pic=e=>{const k=picKey(e);let P=PIC.get(k);if(P){PIC.delete(k);PIC.set(k,P);return P;}const cv=document.createElement('canvas');cv.width=PIC_W;cv.height=PIC_H;P={cv,e,n:0,at:0,m:null,k};PIC.set(k,P);if(!e.model){P.n=9;P.flat=2;flat(P,e);}
+  if(PIC.size>PIC_MAX)for(const[q,o]of PIC){if(PIC.size<=PIC_MAX)break;if(!o.used&&!o.also)PIC.delete(q);}return P;};
 const FRONT=-.42;
-function work(P,now){if(P.flat===1){P.flat=2;flat(P,P.e);P.draw&&P.draw();return;}if(!BELT.G){P.n=9;return;}
+function work(P,now){if(P.flat===1){P.flat=2;flat(P,P.e);shown(P);return;}if(!BELT.G){P.n=9;return;}
   if(!P.m){P.e.bad=0;P.m=beltModel(P.e);if(P.e.bad){P.m=null;P.try=(P.try||0)+1;P.at=now+350*P.try;if(P.try>14)P.n=9;return;}P.sway=slotSway(P.e,P.m);}
-  shoot(P,P.sway?.24:FRONT);P.n++;P.at=now+[0,500,1500,4000][P.n];if(P.n>=4){P.n=9;P.old=P.m;}P.draw&&P.draw();}
+  shoot(P,P.sway?.24:FRONT);P.n++;P.at=now+[0,500,1500,4000][P.n];if(P.n>=4){P.n=9;P.old=P.m;}shown(P);}
 /* its parts came after the first picture: it is measured anew */const again=P=>{if(P.n&&P.n<9&&!P.sway){P.e.bad=0;const m=beltModel(P.e);if(!P.e.bad)P.m=m;}};
+BMN.work=(P,now)=>{again(P);work(P,now);};BMN.over=()=>hovC&&hovC.b.isConnected&&hovC.b.matches(':hover')?hovC:null;/* one that turns, into a canvas of its own size */BMN.turn=(P,x,ry)=>{const G=BELT.G;if(!G)return;shoot(P,ry);const c=x.canvas;x.clearRect(0,0,c.width,c.height);x.drawImage(G.r.domElement,0,0,c.width,c.height);P.dirty=1;};
 /* ---- cards ---- */
 BMN.price=e=>{const x=e.kind==='item'&&e.x||ITEM_BY[(/^item:(.+)/.exec(e.act||'')||[])[1]];return e.price;};
 /* L = entries into el; keeps the cards that are there already */
@@ -94,17 +105,18 @@ BMN.els=[];
 /* the pictures, a few milliseconds a frame, those in sight first */
 let turn=null;
 const loop=()=>{requestAnimationFrame(loop);BMN.tick();};
-BMN.tick=()=>{if(!BELT||BMN.kind()==='belt'||fp||!$('dock').getClientRects().length)return;const now=performance.now();
+BMN.tick=()=>{if(!BELT)return;if(BMN.kind()==='belt'||fp||!$('dock').getClientRects().length){const V=BMN.V[BMN.kind()];if(V&&V.off)V.off();return;}const now=performance.now();
   if(turn&&turn!==hovC){const c=turn;turn=null;if(c.P.m&&c.P.n>=9&&c.b.isConnected)shoot(c.P,FRONT),c.draw();}
   if(hovC&&hovC.b.isConnected&&!hovC.P.flat&&hovC.P.m&&!hovC.P.sway&&now-(hovC.t0||0)>30){hovC.r=FRONT+(now-hovC.t)/1000*1.3;hovC.t0=now;shoot(hovC.P,hovC.r);hovC.draw();turn=hovC;}
+  const V=BMN.V[BMN.kind()];if(V&&V.tick)V.tick(now);
   for(const el of BMN.els){if(!el._c||!el.getClientRects().length)continue;const y0=el.scrollTop-60,y1=el.scrollTop+el.clientHeight+60,x0=el.scrollLeft-60,x1=el.scrollLeft+el.clientWidth+60;
     for(const c of el._c){const P=c.P;if(P.flat===2||P.n>=9||P.at>now)continue;const b=c.b;if(b.offsetTop+b.offsetHeight<y0||b.offsetTop>y1||b.offsetLeft+b.offsetWidth<x0||b.offsetLeft>x1)continue;again(P);work(P,now);if(performance.now()-now>9)return;}}};
 requestAnimationFrame(loop);
 /* ---- one bar at a time ---- */
-{const b0=beltRender;beltRender=function(){if(!BELT)return;const k=BMN.kind(),d=$('dock');if(d.dataset.bm!==k){d.dataset.bm=k;if(k==='belt'&&BELT.G){BELT.G.w=0;BELT.G.r.setPixelRatio(Math.min(devicePixelRatio,1.5));}}if(k==='belt'){b0();return;}
+{const b0=beltRender;beltRender=function(){if(!BELT)return;const k=BMN.kind(),d=$('dock');if(d.dataset.bm!==k){d.dataset.bm=k;for(const q in BMN.V)if(q!==k&&BMN.V[q].off)BMN.V[q].off();document.body.dataset.bm=k;if(k==='belt'&&BELT.G){BELT.G.w=0;BELT.G.r.setPixelRatio(Math.min(devicePixelRatio,1.5));}}if(k==='belt'){b0();return;}
    /* the belt itself is not built, its options and its state are */const G=BELT.G;BELT.G=null;try{b0();}finally{BELT.G=G;}BELT.key='';if(BELT.slots.length&&G){for(const s of[...BELT.slots,...BELT.leaving]){G.sc.remove(s.g);s.lab.remove();}BELT.slots=[];BELT.leaving=[];}
    /* something else opened a room or a tool of the menu (a quest, the skill tree, Mecharis): the cards go there too */follow();if(BMN.V[k])BMN.V[k].paint();};}
-let was='';function follow(){const B=BELT,A=BMN.at,s=[B.view,B.cat,B.room,B.sub].join();if(s===was)return;was=s;if(A.k==='find'||A.k==='last')return;if(B.view==='tool'){const t=beltFence()?'fence':tool;if(TOOLN[t])BMN.at={k:'tool',tool:t};}
+let was='';function follow(){const B=BELT,A=BMN.at,s=[B.view,B.cat,B.room,B.sub].join();if(s===was)return;was=s;if(A.k==='find'||A.k==='last'||A.k==='kit'||A.k==='build'&&B.view!=='tool')return;if(A.k==='mix'&&B.view!=='tool'&&(B.cat==='structure'||B.room&&BMN.V.desk.in(A,B.cat,B.room)))return;if(B.view==='tool'){const t=beltFence()?'fence':tool;if(TOOLN[t])BMN.at={k:'tool',tool:t};}
   else if(B.cat==='storage'){if(A.k!=='store')BMN.at={k:'store'};}else if(B.cat!=='structure'&&!(A.cat===B.cat&&(A.room||null)===(B.room||null)))BMN.at=B.room?{k:B.cat==='house'?'room':'cat',cat:B.cat,room:B.room,sub:B.sub}:{k:'cat',cat:B.cat};}
 /* ---- the choice, in Settings and beside each menu ---- */
 {const l=document.createElement('label');l.innerHTML=`Build menu <select id="sBmenu">${BMN.kinds.map(([i,n])=>`<option value="${i}">${n}</option>`).join('')}</select>`;const at=$('sView').closest('label');at.after(l);$('sBmenu').onchange=e=>BMN.set(e.target.value);const s0=showSet;showSet=function(){s0();$('sBmenu').value=BMN.kind();};}

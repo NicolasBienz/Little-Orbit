@@ -201,7 +201,7 @@ addEventListener('keydown',e=>{
   if(k==='PageUp'||k==='BracketRight'){e.preventDefault();setLvl(lvl+1);}
   if(k==='PageDown'||k==='BracketLeft'){e.preventDefault();setLvl(lvl-1);}
   if(k==='Escape'&&PULL.on){PULL.stop();drag=null;canvas.style.cursor='';if(selLot)showArrows();if(selWall)showWallSel();return;}if(k==='Escape'&&(popSel||selLot||selWall||PULL.lv)){closePop();deselectLot();deselectWall();return;}
-  if(k==='Escape'){if(drag){if(drag.type==='path')pathCancel();drag=null;pending=null;clearGhost();setHint();}else if(tool!=='look'||moving)setTool('look');else openMenu();}
+  if(k==='Escape'){if(drag){if(drag.type==='path')pathCancel();drag=null;pending=null;clearGhost();setHint();}else if(tool!=='look'&&tool!=='pick'||moving)setTool('look');else openMenu();}
   const dg={Digit1:'look',Digit2:'lot',Digit3:'wall',Digit4:'floor',Digit5:'delete',Digit6:'select'}[k];if(dg){tab='build';setTool(dg);}
 });
 addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='ControlLeft'||e.code==='ControlRight')armCtrlGuard(false);});

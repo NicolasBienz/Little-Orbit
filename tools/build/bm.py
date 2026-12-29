@@ -93,7 +93,7 @@ def test(id):
                     if exp('no storage icon',b):
                         c1=info()['cr'];ev("window.BMW=JSON.stringify(Object.entries(state.items).find(q=>!JSON.parse(BMSN.a)[0][q[0]])[1]);BMK('d');1");click(b['x'],b['y']);i=info();exp('storage: money',i['cr']==c1,i['cr']-c1);exp('not in storage',i['sto']==1,i['sto'])
                         do(['key','Control+z']);same('d','undo of storing');b=icon('store');b and click(b['x'],b['y']);info()
-                        ev("BELT.cat='storage';BELT.view='cat';BELT.room=null;renderTray();{const e=beltList()[0];e&&beltPick({e});}STEP(2);1");do(['move',x-30,y],['move',x,y]);wait(note);click(x,y);i=info()
+                        ev("BMN.set('belt');BELT.cat='storage';BELT.view='cat';BELT.room=null;renderTray();{const e=beltList()[0];e&&beltPick({e});}STEP(2);1");do(['move',x-30,y],['move',x,y]);wait(note);click(x,y);i=info()
                         if exp('not back from storage',i['n']==n0+1,i['t']):
                             exp('back from storage: money',i['cr']==c1 or D['grow'] and 0<i['cr']-c1<400,i['cr']-c1);exp('still in storage',i['sto']==0,i['sto'])
                             q=ev("(()=>{const a=JSON.parse(BMW),b=Object.entries(state.items).find(q=>!JSON.parse(BMSN.a)[0][q[0]])[1],o=[];for(const k of new Set([...Object.keys(a),...Object.keys(b)]))if(!['i','j','gx','gy','rot','t0','p','f','l','lot','yt','off','hy','ps'].includes(k)&&JSON.stringify(a[k])!==JSON.stringify(b[k]))!(k==='sz'&&(a[k]||1)===(b[k]||1))&&o.push(k+' '+JSON.stringify(a[k])+'→'+JSON.stringify(b[k]));return o.join(', ')})()")

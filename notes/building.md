@@ -92,3 +92,13 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - The belt in the build menu runs on its own real clock (`beltLoop`): in a test let it settle with `/hand` steps before clicking a card, or the neighbour is opened.
 
 **Upstairs needs a floor (12w-lot-grid `waiNoFloor`).** Above level 1, whatever stands on the floor needs one under every tile it covers (a floor, one still being built, the ceiling of the storey below, a flat roof, stairs, a connector; a flag or lamp tall enough to come out of a sloping roof is fine): "It needs a floor under it". Asked only in the hover of placing and moving (05) and of a copied piece (13zy-cell-copy), never in `lotFits`: what already stands in mid-air in an old save stays, and can be turned, sold and moved. Free of it: things on a table (`rec.y`), wall, ceiling, `over`, pipes, roofs, `edge` pillars, `chim`, stairs, factory things.
+
+## The three build menus (13zy-bmenu-*, src/css/z-bmenu.css)
+
+The user wants all three and chooses in Settings → Gameplay → Build menu (`SET.bmenu`: house, desk, belt; house when nothing is chosen). None of the three may ever be removed. Each has a button that goes to the next one.
+- **belt** = the conveyor belt (12d), as it always was. While another one is chosen its 3D belt isn't drawn, but `BELT` (cat, room, view, sub, fs) stays the truth for the lists; `follow()` in 0core turns a change made there by other code (mcfBuild, quests) into `BMN.at`.
+- **house** (13zy-bmenu-1scenes, -1house) = like The Sims: a drawn house, garden and town; every thing in the picture is a hotspot `H(to,label,svg,x,y,scale)`. Something new in the game needs no hotspot when its room has one.
+- **desk** (13zy-bmenu-2desk) = the workbench at the right side: RAIL (subjects), KITS (checklist of a lot), ten places with keys 1-9 and 0 (`SET.bslots`), sort, "Can afford", the thing in hand turning with Customize.
+- 0core has what both share: `BMN.to('i:bed'|'r:house:kitchen'|'c:factory'|'t:wall')`, `BMN.view()` (title, chips, cards), `BMN.pic` (a card's picture, drawn with the belt's own renderer, at most 9 ms a frame), search, last used, storage, `BMN.road(text)` (a quest's "House → Farm" in the words of the chosen menu: write quests in the belt's words).
+- Panels keep left of `bmRight()` (05): the workbench stands at the right. A new panel at the right side needs a rule at the end of z-bmenu.css.
+- A test that reads `BELT.slots` must say `BMN.set('belt')` first. Pictures come from requestAnimationFrame; headless call `BMN.tick()`.

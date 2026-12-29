@@ -2711,7 +2711,7 @@ var CUZ={on:false};
 function openPop(o,x,y){/* the desert city's own buildings and signs aren't yours to move or sell */{const r=o.userData.kind==='items'&&state.items[o.userData.key];if(r&&ITEM_BY[r.type]?.city)return;}
   if(o.userData.kind==='pins'){const pn=pinList().find(q=>q.id===o.userData.key);if(!pn)return;styPopHide();popSel={kind:'pins',key:pn.id};$('popT').textContent='Map pin';$('popC').hidden=true;
     $('popB').innerHTML=`<input id="pinName" maxlength="24" value="${esc(pn.name)}" aria-label="Pin name" style="width:100%;margin:0 0 6px;padding:7px 9px;border-radius:6px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font:inherit">${pn.fixed?'<button data-p="hidepin">Hide pin</button>':'<button data-p="rmpin" class="warnb">Remove pin</button>'}`;
-    const pp=$('pop');pp.hidden=false;pp.style.left=Math.min(x+14,innerWidth-pp.offsetWidth-8)+'px';pp.style.top=Math.min(y+14,innerHeight-pp.offsetHeight-8)+'px';
+    const pp=$('pop');pp.hidden=false;pp.style.left=Math.min(x+14,bmRight()-pp.offsetWidth-8)+'px';pp.style.top=Math.min(y+14,innerHeight-pp.offsetHeight-8)+'px';
     $('pinName').oninput=e=>{pn.name=e.target.value.trim()||'Pin';commit();};return;}
   const sel={kind:o.userData.kind,key:o.userData.key},I=popInfo(sel);if(!I)return;popSel=sel;const{rec,def}=I;$('popT').textContent=def.name+(CAR_OF[def.id]?' · '+growTxt(def):'');
   if(sel.kind==='items'&&(def.stretch||def.bedsz)&&!rec.bp)sofaSelect(sel.key);else sofaDeselect();if(sel.kind==='windows')winSelect(sel.key);else winDeselect();
@@ -2785,11 +2785,13 @@ if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{const p=$('pop');
 /* where a thing is on the screen: {x0,x1,y0,y1} px, null = behind the camera */
 function scrBox(o){const b=new THREE.Box3().setFromObject(o);if(b.isEmpty())return null;const r=cvRect(),q=new V3(),B={x0:1e9,x1:-1e9,y0:1e9,y1:-1e9};
   for(let i=0;i<8;i++){q.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).project(camera);if(q.z>1)return null;const x=r.left+(q.x+1)/2*r.width,y=r.top+(1-q.y)/2*r.height;B.x0=Math.min(B.x0,x);B.x1=Math.max(B.x1,x);B.y0=Math.min(B.y0,y);B.y1=Math.max(B.y1,y);}return B;}
+/* the right end of the room for panels: the workbench (13zy-bmenu-2desk) stands at the right side */
+function bmRight(){const p=$('bmPanel');return p&&!p.hidden&&p.offsetWidth?p.getBoundingClientRect().left:innerWidth;}
 /* a thing's menu opens beside where you clicked and beside its floating storage and sell buttons, never under them */
-function popPlace(x,y){const p=$('pop'),w=p.offsetWidth,q=OI.el&&!OI.el.hidden&&OI.el.style.display!=='none'?OI.el.getBoundingClientRect():null;let l=x+14;const cor=x<0&&q&&q.width&&(q.left>w+20||q.top>y+p.offsetHeight||q.bottom<y-30);/* in the corner, where the buttons don't reach */if(!cor&&q&&q.width){l=Math.max(l,q.right+10);if(l+w>innerWidth-8&&Math.min(x-14,q.left-10)-w>=8)l=Math.min(x-14,q.left-10)-w;}
+function popPlace(x,y){const p=$('pop'),w=p.offsetWidth,q=OI.el&&!OI.el.hidden&&OI.el.style.display!=='none'?OI.el.getBoundingClientRect():null;let l=x+14;const cor=x<0&&q&&q.width&&(q.left>w+20||q.top>y+p.offsetHeight||q.bottom<y-30);/* in the corner, where the buttons don't reach */if(!cor&&q&&q.width){l=Math.max(l,q.right+10);if(l+w>bmRight()-8&&Math.min(x-14,q.left-10)-w>=8)l=Math.min(x-14,q.left-10)-w;}
   /* Customize: beside the thing itself, so you see what you change (on the side with more room, if there's room for it at all) */
-  if(CUZ.on&&popSel){const o=popSel.kind==='items'?objs.items.get(popSel.key):null,b=o&&scrBox(o);if(b&&b.x1>0&&b.x0<innerWidth){const r=innerWidth-b.x1,k=r>=w+24||r>=b.x0;l=k?Math.min(b.x1+14,innerWidth-w-8):Math.max(8,b.x0-14-w);}}
-  p.style.left=Math.max(8,Math.min(l,innerWidth-w-8))+'px';p.style.top=Math.max(8,Math.min(y-24,innerHeight-p.offsetHeight-8))+'px';}
+  if(CUZ.on&&popSel){const o=popSel.kind==='items'?objs.items.get(popSel.key):null,b=o&&scrBox(o);if(b&&b.x1>0&&b.x0<bmRight()){const r=bmRight()-b.x1,k=r>=w+24||r>=b.x0;l=k?Math.min(b.x1+14,bmRight()-w-8):Math.max(8,b.x0-14-w);}}
+  p.style.left=Math.max(8,Math.min(l,bmRight()-w-8))+'px';p.style.top=Math.max(8,Math.min(y-24,innerHeight-p.offsetHeight-8))+'px';}
 /* another style can have more rows: when the menu grows past the bottom of the screen it moves up */
 function popFit(){const p=$('pop');if(p.hidden)return;const r=p.getBoundingClientRect(),o=r.bottom-innerHeight+8;if(o>0)p.style.top=Math.max(8,r.top-o)+'px';}
 if(window.ResizeObserver)new ResizeObserver(popFit).observe($('pop'));addEventListener('resize',popFit);
@@ -2869,7 +2871,7 @@ function objIconsTick(){hangTick();if(!OI.sel||!OI.el||OI.el.hidden)return;const
   if(OI.sel.kind==='windows'&&WSEL.key===OI.sel.key&&WSEL.top!=null){/* over a window's own arrows, not over its wall */_oiV.set(WSEL.top[0],WSEL.top[1]+.35,WSEL.top[2]);WSEL.g.localToWorld(_oiV);}else{_oiV.set(OI.cx,OI.top+.15,OI.cz);o.localToWorld(_oiV);}_oiV.project(camera);
   if(_oiV.z>1){OI.el.style.display='none';return;}OI.el.style.display='';{/* a tall thing's buttons stay on the screen: under the top bar, above the build menu */
     const w=OI.el.offsetWidth/2+8,h=OI.el.offsetHeight,tb=(OI.bar||(OI.bar=$('top')))?.getBoundingClientRect(),y0=(tb&&tb.height&&tb.top<20?tb.bottom:0)+h+8,y1=$('dock').offsetHeight?$('dock').getBoundingClientRect().top-6:innerHeight-8;
-    let ox=(_oiV.x+1)/2*innerWidth,y=(1-_oiV.y)/2*innerHeight;/* over a belt's handles, not on them (12zt1e) */const bt=BHN.key&&BHN.key===OI.sel.key?bhnBox():null;if(bt){ox=bt[0];y=bt[1]-6;if(y<y0)y=bt[2]+h+10;}const x=Math.max(w,Math.min(ox,innerWidth-w));/* no room over it: under it, so they don't cover it; a thing as tall as the screen has them over its top */
+    let ox=(_oiV.x+1)/2*innerWidth,y=(1-_oiV.y)/2*innerHeight;/* over a belt's handles, not on them (12zt1e) */const bt=BHN.key&&BHN.key===OI.sel.key?bhnBox():null;if(bt){ox=bt[0];y=bt[1]-6;if(y<y0)y=bt[2]+h+10;}const x=Math.max(w,Math.min(ox,bmRight()-w));/* no room over it: under it, so they don't cover it; a thing as tall as the screen has them over its top */
     if(!bt&&y<y0){_oiV.set(OI.cx,OI.bot,OI.cz);o.localToWorld(_oiV);_oiV.project(camera);const u=(1-_oiV.y)/2*innerHeight+h+16;if(_oiV.z<1&&u>y0&&u<y1)y=u;}
     OI.el.style.left=x+'px';OI.el.style.top=Math.max(y0,Math.min(y,y1))+'px';}}
 /* turning a selected thing (right click on it): 45° at a time; on a lot its rot is in quarter turns, out in the open
@@ -3156,7 +3158,7 @@ addEventListener('keydown',e=>{
   if(k==='PageUp'||k==='BracketRight'){e.preventDefault();setLvl(lvl+1);}
   if(k==='PageDown'||k==='BracketLeft'){e.preventDefault();setLvl(lvl-1);}
   if(k==='Escape'&&PULL.on){PULL.stop();drag=null;canvas.style.cursor='';if(selLot)showArrows();if(selWall)showWallSel();return;}if(k==='Escape'&&(popSel||selLot||selWall||PULL.lv)){closePop();deselectLot();deselectWall();return;}
-  if(k==='Escape'){if(drag){if(drag.type==='path')pathCancel();drag=null;pending=null;clearGhost();setHint();}else if(tool!=='look'||moving)setTool('look');else openMenu();}
+  if(k==='Escape'){if(drag){if(drag.type==='path')pathCancel();drag=null;pending=null;clearGhost();setHint();}else if(tool!=='look'&&tool!=='pick'||moving)setTool('look');else openMenu();}
   const dg={Digit1:'look',Digit2:'lot',Digit3:'wall',Digit4:'floor',Digit5:'delete',Digit6:'select'}[k];if(dg){tab='build';setTool(dg);}
 });
 addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='ControlLeft'||e.code==='ControlRight')armCtrlGuard(false);});
@@ -10055,14 +10057,14 @@ function questTick(dt){QST.t-=dt;if(QST.t>0||!profile||!state)return;QST.t=.5;le
   /* one that was open and is finished now: ticked for three seconds */
   if(QST.last)for(const id of QST.last)if(!ids.includes(id)&&!QST.tick[id]&&!profile.qOff?.[id]){const q=QUESTS.find(x=>x.id===id);let d=false;try{d=q.done();}catch(e){}if(d){QST.tick[id]=now+3000;if(q.end){q.end();saveProfile();}try{tone(784,784,.1,'triangle',.08);tone(1175,1175,.16,'triangle',.08,.09);}catch(e){}}}
   QST.last=ids;const T=Object.keys(QST.tick).filter(id=>QST.tick[id]>now).map(id=>QUESTS.find(q=>q.id===id));for(const id in QST.tick)if(QST.tick[id]<=now)delete QST.tick[id];
-  const row=(q,ok)=>{const n=!ok&&q.n?q.n():null;return`<li class="${ok?'ok':''}"${Q_BUILD.has(q.id)?' data-b="1"':''}><i></i><div><b>${esc(q.t)}</b>${ok?'':`<span>${esc(fp?q.s:q.s.replace(/(^| · )B to build( · |, )/,(m,a)=>a).replace(/^./,c=>c.toUpperCase()))}</span>`}${n?`<em><u style="width:${Math.min(100,100*n[0]/n[1])}%"></u><small>${fmt(Math.min(n[0],n[1]))} / ${n[1]}</small></em>`:''}</div></li>`;};
+  const row=(q,ok)=>{const n=!ok&&q.n?q.n():null;return`<li class="${ok?'ok':''}"${Q_BUILD.has(q.id)?' data-b="1"':''}><i></i><div><b>${esc(q.t)}</b>${ok?'':`<span>${esc(fp?BMN.road(q.s):BMN.road(q.s).replace(/(^| · )B to build( · |, )/,(m,a)=>a).replace(/^./,c=>c.toUpperCase()))}</span>`}${n?`<em><u style="width:${Math.min(100,100*n[0]/n[1])}%"></u><small>${fmt(Math.min(n[0],n[1]))} / ${n[1]}</small></em>`:''}</div></li>`;};
   const h=PW.chipHTML()/* your job and rank here (12zw) */+(T.length||L.length?`<ul>${T.map(q=>row(q,true)).join('')}${L.slice(0,Math.max(1,(L.m||2)-T.length)).map(q=>row(q)).join('')}</ul>`:'')+(pts>0&&!profile.qOff?._sk&&!ids.includes('sk')/* the quest says it already */?`<p class="qsk"><b>${pts}</b> skill point${pts>1?'s':''} to spend <kbd>K</kbd></p>`:'');
   if(h!==QST.sig){QST.sig=h;el.innerHTML=h;}el.hidden=!h||mapBig;/* the letter chip (13zx-party-0-mail) stands under a long list, not on it */{const m=$('mailChip');if(m&&!m.hidden){const b=el.hidden?0:el.getBoundingClientRect().bottom+12,y=b>innerHeight/2?Math.round(b)+'px':'';if(m.style.top!==y)m.style.top=y;}}}
 /* ---- the Quests page of the Tab menu: every quest you've come to, each with a switch (off: it isn't shown under the map) ---- */
 {const b=document.createElement('button');b.setAttribute('role','tab');b.dataset.p='quest';b.setAttribute('aria-selected','false');b.textContent='📜 Quests';$('pinTabs').querySelector('[data-p=char]').before(b);const f0=pinTab;
  pinTab=function(p){const r=f0.apply(this,arguments);let el=$('qBox');if(p==='quest'){if(!el){el=document.createElement('div');el.id='qBox';$('pinMain').before(el);el.addEventListener('click',qBoxClick);}qBoxRender();}if(el)el.hidden=p!=='quest';return r;};}
 function qBoxRender(){const off=profile.qOff||{},sw=(id,t)=>`<button role="switch" aria-checked="${!off[id]}" aria-label="${esc(t)}" data-q="${id}"><i></i></button>`,O=[],D=[];for(const q of QUESTS){let on=false,done=false;try{on=qOn(q);done=(on||!CREATIVE)&&q.done();}catch(e){}if(done)D.push(q);else if(on)O.push(q);}
-  const row=q=>{const n=q.n?q.n():null;return`<li class="${off[q.id]?'off':''}"><div><b>${esc(q.t)}</b><span>${esc(q.s)}</span>${n?`<em><u style="width:${Math.min(100,100*n[0]/n[1])}%"></u><small>${fmt(Math.min(n[0],n[1]))} / ${n[1]}</small></em>`:''}</div>${sw(q.id,'Show '+q.t)}</li>`;};
+  const row=q=>{const n=q.n?q.n():null;return`<li class="${off[q.id]?'off':''}"><div><b>${esc(q.t)}</b><span>${esc(BMN.road(q.s))}</span>${n?`<em><u style="width:${Math.min(100,100*n[0]/n[1])}%"></u><small>${fmt(Math.min(n[0],n[1]))} / ${n[1]}</small></em>`:''}</div>${sw(q.id,'Show '+q.t)}</li>`;};
   $('qBox').innerHTML=`<p class="qHead"><span>Quests you switch off don't show under the map.</span><button data-q="all">${O.every(q=>off[q.id])&&O.length?'Switch all on':'Switch all off'}</button></p><ul>${O.map(row).join('')||'<li><div><b>No open quests right now</b></div></li>'}<li class="${off._sk?'off':''}"><div><b>Skill points to spend</b><span>The yellow reminder under the quests</span></div>${sw('_sk','Show the skill point reminder')}</li></ul>${D.length?`<h3>Finished</h3><ul class="qDone">${D.map(q=>`<li>✓ ${esc(q.t)}</li>`).join('')}</ul>`:''}`;}
 function qBoxClick(e){const b=e.target.closest('[data-q]');if(!b)return;const off=profile.qOff||(profile.qOff={}),id=b.dataset.q;if(id==='all'){const O=QUESTS.filter(q=>{try{return qOn(q)&&!q.done();}catch(x){return false;}}),all=O.every(q=>off[q.id]);for(const q of O)if(all)delete off[q.id];else off[q.id]=1;}else if(off[id])delete off[id];else off[id]=1;saveProfile();QST.t=0;const f=`#qBox [data-q="${id}"]`;qBoxRender();document.querySelector(f)?.focus();}
 /* a boss beaten: remembered for the quests */
@@ -77889,7 +77891,13 @@ const every=()=>{const L=[],seen=new Set();for(const[cat]of BCATS)for(const r of
 const styles=()=>[...WALLS.filter(x=>avail(x)&&wlNow(x.id)===x.id).map(x=>({key:'wall:'+x.id,act:'wall:'+x.id,name:x.name,price:x.id==='log'&&!CREATIVE?`₵${LOG_CR} each`:'Free',icon:isFence({style:x.id})?undefined:iconUrl(x.icon),css:x.icon,...(isFence({style:x.id})?{model:()=>fenceModel(x.id)}:{}),on:tool==='wall'&&wallStyle===x.id,w:isFence({style:x.id})?'fence':'wall'})),
   ...FLOORS.filter(avail).map(x=>({key:'floor:'+x.id,act:'floor:'+x.id,name:x.name,price:floorTxt(x),icon:x.icon,on:tool==='floor'&&floorStyle===x.id,w:'floor'})),
   ...ROOFS.map(s=>({key:'rf:'+s.id+ROOF.mat,act:'rf:'+s.id,name:s.name,price:'Free',model:()=>roofModel({shape:s.id,rw:s.ring===2?3:2,rd:3,mat:ROOF.mat,color:ROOF.color??undefined}),on:tool==='roof'&&ROOF.shape===s.id,w:'roof'}))];
-const toolEntry=id=>({key:'tool:'+id,act:'tool:'+id,toolId:id,name:TOOLN[id],price:'',glyph:BGLYPH[id]||'▦',icon:id==='lot'?lotIcon[lotSize]:id==='path'?pathIcon():undefined,on:BMN.holds(id)});
+/* a tool's picture: what it lays now (wall, floor, roof, fence), else its drawing */
+const toolLook=id=>{const S={wall:'wall',floor:'floor',roof:'rf',fence:'wall'}[id];if(!S)return BMN.IC&&BMN.IC[id]?{svg:BMN.IC[id]}:{};const L=styles().filter(e=>e.w===(S==='rf'?'roof':id)),want=S+':'+(id==='floor'?floorStyle:id==='roof'?ROOF.shape:wallStyle),e=L.find(q=>q.act===want)||L[0];return e?{icon:e.icon,css:e.css,model:e.model,look:e.key}:{};};
+const toolEntry=id=>({key:'tool:'+id,act:'tool:'+id,toolId:id,name:TOOLN[id],price:'',glyph:BGLYPH[id]||'▦',icon:id==='lot'?lotIcon[lotSize]:id==='path'?pathIcon():undefined,...toolLook(id),on:BMN.holds(id)});
+/* a quest's way to a thing ('House → Farm', the belt's words) in the words of the menu that is chosen */
+const ROAD={house:{'Structure → Lot':'House → Lot','House → Farm':'Garden → Farm','Factory → Belts':'Town → Factory → Belts','Factory → ':'Town → Factory → '},desk:{'House → Farm':'Garden → Farm','House → Kitchen':'Kitchen','Factory → Belts':'Works → Factory','Factory → ':'Works → '}};
+BMN.road=t=>{const M=ROAD[BMN.kind()];if(!M||!t)return t;for(const k in M)if(t.includes(k))return t.replace(k,M[k]);return t;};
+BMN.toolEntry=toolEntry;BMN.style=a=>styles().find(e=>e.act===a)||null;
 function find(q){const w=q.toLowerCase().split(/\s+/).filter(Boolean);if(!w.length)return[];const out=[],hit=(n,m)=>{n=n.toLowerCase();m=m.toLowerCase();let s=0;for(const a of w){if(n.startsWith(a))s+=3;else if(n.includes(' '+a))s+=2;else if(n.includes(a))s+=1.5;else if(m.includes(a))s+=.4;else return 0;}return s;};
   for(const[id]of BCORE)if(id[0]!=='~'){const s=hit(TOOLN[id],'structure');if(s)out.push([s+1,toolEntry(id)]);}
   for(const o of every()){const sty=o.e.x.sty?o.e.x.sty.styles.map(y=>y.name||'').join(' '):'',s=hit(o.e.x.name||'',o.r+' '+o.c+' '+sty);if(s)out.push([s,entryOf(o.e)]);}
@@ -77902,11 +77910,13 @@ BMN.view=()=>{const A=BMN.at,B=BELT;let title='',chips=[],cards=[],opts='';
   else if(A.k==='store'){title='Storage';cards=withBelt({cat:'storage',view:'cat',room:null},beltList);}
   else if(A.k==='tool'){const t=toolCards(A.tool);({chips,cards}=t);title=TOOLN[A.tool];if(live(A.tool))opts=$('beltOpts').innerHTML;}
   else if(A.k==='cat'){const R=rooms(A.cat);title=(BCATS.find(c=>c[0]===A.cat)||[])[1]||'';const r=R.find(q=>q.id===A.room);chips=R.length>1?[{go:{k:'cat',cat:A.cat},name:'All',on:!r},...R.map(q=>({go:{k:'cat',cat:A.cat,room:q.id},name:q.name,on:q===r}))]:[];cards=(r?[r]:R).flatMap(q=>withBelt({cat:A.cat,view:'cat',room:q.id,sub:null},beltList));}
-  else{const R=rooms(A.cat),r=R.find(q=>q.id===A.room)||R[0];if(r){title=r.name;
-    if(r.id==='doors'){const S=withBelt({cat:A.cat,view:'cat',room:'doors',sub:null},beltList),held=tool==='door'&&DOOR_BY[doorType]?.set,cur=S.find(s=>s.dset===(A.sub||held))||S[0];chips=S.map(s=>({go:{...A,sub:s.dset},name:s.name,on:s===cur}));cards=withBelt({cat:A.cat,view:'cat',room:'doors',sub:cur.dset},beltList);}
-    else cards=withBelt({cat:A.cat,view:'cat',room:r.id,sub:null},beltList);}}
+  else{const V=BMN.roomView(A.cat,A.room,A.sub);({title,chips,cards}=V);}
   const em=cards.length?'':A.k==='store'?'Storage is empty':A.k==='find'?(A.q?'Nothing found':'Type a name'):A.k==='last'?'Nothing used yet':BEMPTY[A.cat]||'';
   return{title,chips,cards,opts,em};};
+BMN.roomView=(cat,room,sub)=>{const A={k:'room',cat,room,sub};let title='',chips=[],cards=[];{const R=rooms(A.cat),r=R.find(q=>q.id===A.room)||R[0];if(r){title=r.name;
+    if(r.id==='doors'){const S=withBelt({cat:A.cat,view:'cat',room:'doors',sub:null},beltList),held=tool==='door'&&DOOR_BY[doorType]?.set,cur=S.find(s=>s.dset===(A.sub||held))||S[0];chips=S.map(s=>({go:{...A,sub:s.dset},name:s.name,on:s===cur}));cards=withBelt({cat:A.cat,view:'cat',room:'doors',sub:cur.dset},beltList);}
+    else cards=withBelt({cat:A.cat,view:'cat',room:r.id,sub:null},beltList);}}
+  return{title,chips,cards};};
 BMN.go=(at,quiet)=>{BMN.at=at;if(at.k==='room'||at.k==='cat'){BELT.cat=at.cat;BELT.room=at.room||null;BELT.sub=at.sub||null;BELT.view='cat';BELT.home=null;}else if(at.k==='store'){BELT.cat='storage';BELT.room=null;BELT.view='cat';}
   if(!quiet)try{sfx('pick');}catch(e){}BMN.top=1;renderTray();};
 /* a click on something that stands for a thing, a room, a category or a tool: 'i:bed' 'r:house:kitchen' 'c:factory' 't:wall' */
@@ -77915,7 +77925,7 @@ BMN.to=to=>{const[k,a,b]=to.split(':');if(!BMN.open(to)){toast(BMN.why(to));retu
   else if(k==='r'){if(tool!=='look'&&tool!=='pick')setTool('look');BMN.go({k:'room',cat:a,room:b});}else if(k==='c'){if(tool!=='look'&&tool!=='pick')setTool('look');BMN.go({k:'cat',cat:a});}else if(k==='t')BMN.tool(a);};
 BMN.tool=t=>{const L=STYLE_TOOLS.has(t)||t==='fence';if(BMN.holds(t)){setTool('look');return;}BELT.cat='structure';BELT.room=null;doAct('tool:'+t);BELT.view=L?'tool':'cat';if(L)BMN.at={k:'tool',tool:t};BMN.top=1;note('tool:'+t);renderTray();};
 const note=a=>{if(!a||/^(sell|st|snap|rfm|lot|lv|skyst|wset|fset|dset)/.test(a))return;BMN.last=[a,...BMN.last.filter(q=>q!==a)].slice(0,24);};
-BMN.pick=e=>{if(e.toolId){BMN.tool(e.toolId);return;}
+BMN.pick=e=>{if(e.to){BMN.to(e.to);return;}if(e.toolId){BMN.tool(e.toolId);return;}
   /* another wall or floor out of a search or the last used: its tool first */const w=/^(wall|floor|rf|lv|lot|skyst):(.+)/.exec(e.act||''),t=w&&(w[1]==='wall'?(isFence({style:w[2]})?'fence':'wall'):{floor:'floor',rf:'roof',lv:'level',lot:'lot',skyst:'skybridge'}[w[1]]);
   if(t){if(e.on&&BMN.holds(t)){setTool('look');return;}if(!BMN.holds(t)){if(t==='wall')BELT.lastW=w[2];if(t==='fence')BELT.lastF=w[2];doAct('tool:'+t);BELT.view='tool';}if(t==='floor')BELT.fs=FLOORS.find(x=>x.id===w[2])?.set||null;if(t==='wall')BELT.fs='w:'+wallSetOf(WALL_BY[w[2]]);BELT.cat='structure';}
   const f=BELT.fs;note(e.act);beltPick({e});if(t){BELT.fs=f;BELT.view='tool';renderTray();}};
@@ -77927,16 +77937,19 @@ function shoot(P,ry){const G=BELT.G;if(G.w!==-1){G.r.setPixelRatio(1);G.r.setSiz
   const x=P.cv.getContext('2d');x.clearRect(0,0,PIC_W,PIC_H);x.drawImage(G.r.domElement,0,0,PIC_W,PIC_H);}
 const flat=(P,e)=>{const x=P.cv.getContext('2d'),W=PIC_W,H=PIC_H,s=H-30,px=(W-s)/2,py=13,rr=()=>{x.beginPath();x.roundRect(px,py,s,s,14);};
   const edge=()=>{x.lineWidth=5;x.strokeStyle='#14112b';rr();x.stroke();},hx=(e.css||'').match(/#[0-9a-f]{6}/gi)||[];x.clearRect(0,0,W,H);x.fillStyle='rgba(10,7,22,.45)';x.beginPath();x.roundRect(px+4,py+7,s,s,14);x.fill();x.save();rr();x.clip();x.fillStyle=hx[hx.length-1]||'#3a3560';x.fillRect(0,0,W,H);
-  if(e.glyph&&!e.icon){x.fillStyle='#ffd24a';x.font='bold 74px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(e.glyph,W/2,H/2+3);}x.restore();edge();
-  if(e.icon){const im=new Image();im.onload=()=>{x.save();rr();x.clip();x.drawImage(im,px,py,s,s);const g=x.createLinearGradient(px,py,px,py+s);g.addColorStop(0,'rgba(255,255,255,.16)');g.addColorStop(.4,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(20,10,40,.22)');x.fillStyle=g;x.fillRect(px,py,s,s);x.restore();edge();P.draw&&P.draw();};icDraw(im,e.icon);}};
+  if(e.svg){const im=new Image();im.onload=()=>{x.drawImage(im,px+16,py+16,s-32,s-32);shown(P);};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(e.svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" '));}
+  if(e.glyph&&!e.icon&&!e.svg&&!e.css){x.fillStyle='#ffd24a';x.font='bold 74px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(e.glyph,W/2,H/2+3);}x.restore();edge();
+  if(e.icon){const im=new Image();im.onload=()=>{x.save();rr();x.clip();x.drawImage(im,px,py,s,s);const g=x.createLinearGradient(px,py,px,py+s);g.addColorStop(0,'rgba(255,255,255,.16)');g.addColorStop(.4,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(20,10,40,.22)');x.fillStyle=g;x.fillRect(px,py,s,s);x.restore();edge();shown(P);};icDraw(im,e.icon);}};
+const shown=P=>{P.draw&&P.draw();if(P.also)for(const f of P.also)f();};
 const picKey=e=>e.key+'|'+(e.look||'');
-BMN.pic=e=>{const k=picKey(e);let P=PIC.get(k);if(P){PIC.delete(k);PIC.set(k,P);return P;}const cv=document.createElement('canvas');cv.width=PIC_W;cv.height=PIC_H;P={cv,e,n:0,at:0,m:null,k};PIC.set(k,P);if(!e.model){P.n=9;P.flat=1;}
-  if(PIC.size>PIC_MAX)for(const[q,o]of PIC){if(PIC.size<=PIC_MAX)break;if(!o.used)PIC.delete(q);}return P;};
+BMN.pic=e=>{const k=picKey(e);let P=PIC.get(k);if(P){PIC.delete(k);PIC.set(k,P);return P;}const cv=document.createElement('canvas');cv.width=PIC_W;cv.height=PIC_H;P={cv,e,n:0,at:0,m:null,k};PIC.set(k,P);if(!e.model){P.n=9;P.flat=2;flat(P,e);}
+  if(PIC.size>PIC_MAX)for(const[q,o]of PIC){if(PIC.size<=PIC_MAX)break;if(!o.used&&!o.also)PIC.delete(q);}return P;};
 const FRONT=-.42;
-function work(P,now){if(P.flat===1){P.flat=2;flat(P,P.e);P.draw&&P.draw();return;}if(!BELT.G){P.n=9;return;}
+function work(P,now){if(P.flat===1){P.flat=2;flat(P,P.e);shown(P);return;}if(!BELT.G){P.n=9;return;}
   if(!P.m){P.e.bad=0;P.m=beltModel(P.e);if(P.e.bad){P.m=null;P.try=(P.try||0)+1;P.at=now+350*P.try;if(P.try>14)P.n=9;return;}P.sway=slotSway(P.e,P.m);}
-  shoot(P,P.sway?.24:FRONT);P.n++;P.at=now+[0,500,1500,4000][P.n];if(P.n>=4){P.n=9;P.old=P.m;}P.draw&&P.draw();}
+  shoot(P,P.sway?.24:FRONT);P.n++;P.at=now+[0,500,1500,4000][P.n];if(P.n>=4){P.n=9;P.old=P.m;}shown(P);}
 /* its parts came after the first picture: it is measured anew */const again=P=>{if(P.n&&P.n<9&&!P.sway){P.e.bad=0;const m=beltModel(P.e);if(!P.e.bad)P.m=m;}};
+BMN.work=(P,now)=>{again(P);work(P,now);};BMN.over=()=>hovC&&hovC.b.isConnected&&hovC.b.matches(':hover')?hovC:null;/* one that turns, into a canvas of its own size */BMN.turn=(P,x,ry)=>{const G=BELT.G;if(!G)return;shoot(P,ry);const c=x.canvas;x.clearRect(0,0,c.width,c.height);x.drawImage(G.r.domElement,0,0,c.width,c.height);P.dirty=1;};
 /* ---- cards ---- */
 BMN.price=e=>{const x=e.kind==='item'&&e.x||ITEM_BY[(/^item:(.+)/.exec(e.act||'')||[])[1]];return e.price;};
 /* L = entries into el; keeps the cards that are there already */
@@ -77953,17 +77966,18 @@ BMN.els=[];
 /* the pictures, a few milliseconds a frame, those in sight first */
 let turn=null;
 const loop=()=>{requestAnimationFrame(loop);BMN.tick();};
-BMN.tick=()=>{if(!BELT||BMN.kind()==='belt'||fp||!$('dock').getClientRects().length)return;const now=performance.now();
+BMN.tick=()=>{if(!BELT)return;if(BMN.kind()==='belt'||fp||!$('dock').getClientRects().length){const V=BMN.V[BMN.kind()];if(V&&V.off)V.off();return;}const now=performance.now();
   if(turn&&turn!==hovC){const c=turn;turn=null;if(c.P.m&&c.P.n>=9&&c.b.isConnected)shoot(c.P,FRONT),c.draw();}
   if(hovC&&hovC.b.isConnected&&!hovC.P.flat&&hovC.P.m&&!hovC.P.sway&&now-(hovC.t0||0)>30){hovC.r=FRONT+(now-hovC.t)/1000*1.3;hovC.t0=now;shoot(hovC.P,hovC.r);hovC.draw();turn=hovC;}
+  const V=BMN.V[BMN.kind()];if(V&&V.tick)V.tick(now);
   for(const el of BMN.els){if(!el._c||!el.getClientRects().length)continue;const y0=el.scrollTop-60,y1=el.scrollTop+el.clientHeight+60,x0=el.scrollLeft-60,x1=el.scrollLeft+el.clientWidth+60;
     for(const c of el._c){const P=c.P;if(P.flat===2||P.n>=9||P.at>now)continue;const b=c.b;if(b.offsetTop+b.offsetHeight<y0||b.offsetTop>y1||b.offsetLeft+b.offsetWidth<x0||b.offsetLeft>x1)continue;again(P);work(P,now);if(performance.now()-now>9)return;}}};
 requestAnimationFrame(loop);
 /* ---- one bar at a time ---- */
-{const b0=beltRender;beltRender=function(){if(!BELT)return;const k=BMN.kind(),d=$('dock');if(d.dataset.bm!==k){d.dataset.bm=k;if(k==='belt'&&BELT.G){BELT.G.w=0;BELT.G.r.setPixelRatio(Math.min(devicePixelRatio,1.5));}}if(k==='belt'){b0();return;}
+{const b0=beltRender;beltRender=function(){if(!BELT)return;const k=BMN.kind(),d=$('dock');if(d.dataset.bm!==k){d.dataset.bm=k;for(const q in BMN.V)if(q!==k&&BMN.V[q].off)BMN.V[q].off();document.body.dataset.bm=k;if(k==='belt'&&BELT.G){BELT.G.w=0;BELT.G.r.setPixelRatio(Math.min(devicePixelRatio,1.5));}}if(k==='belt'){b0();return;}
    /* the belt itself is not built, its options and its state are */const G=BELT.G;BELT.G=null;try{b0();}finally{BELT.G=G;}BELT.key='';if(BELT.slots.length&&G){for(const s of[...BELT.slots,...BELT.leaving]){G.sc.remove(s.g);s.lab.remove();}BELT.slots=[];BELT.leaving=[];}
    /* something else opened a room or a tool of the menu (a quest, the skill tree, Mecharis): the cards go there too */follow();if(BMN.V[k])BMN.V[k].paint();};}
-let was='';function follow(){const B=BELT,A=BMN.at,s=[B.view,B.cat,B.room,B.sub].join();if(s===was)return;was=s;if(A.k==='find'||A.k==='last')return;if(B.view==='tool'){const t=beltFence()?'fence':tool;if(TOOLN[t])BMN.at={k:'tool',tool:t};}
+let was='';function follow(){const B=BELT,A=BMN.at,s=[B.view,B.cat,B.room,B.sub].join();if(s===was)return;was=s;if(A.k==='find'||A.k==='last'||A.k==='kit'||A.k==='build'&&B.view!=='tool')return;if(A.k==='mix'&&B.view!=='tool'&&(B.cat==='structure'||B.room&&BMN.V.desk.in(A,B.cat,B.room)))return;if(B.view==='tool'){const t=beltFence()?'fence':tool;if(TOOLN[t])BMN.at={k:'tool',tool:t};}
   else if(B.cat==='storage'){if(A.k!=='store')BMN.at={k:'store'};}else if(B.cat!=='structure'&&!(A.cat===B.cat&&(A.room||null)===(B.room||null)))BMN.at=B.room?{k:B.cat==='house'?'room':'cat',cat:B.cat,room:B.room,sub:B.sub}:{k:'cat',cat:B.cat};}
 /* ---- the choice, in Settings and beside each menu ---- */
 {const l=document.createElement('label');l.innerHTML=`Build menu <select id="sBmenu">${BMN.kinds.map(([i,n])=>`<option value="${i}">${n}</option>`).join('')}</select>`;const at=$('sView').closest('label');at.after(l);$('sBmenu').onchange=e=>BMN.set(e.target.value);const s0=showSet;showSet=function(){s0();$('sBmenu').value=BMN.kind();};}
@@ -78001,7 +78015,7 @@ const isOn=to=>{const[k,a,b]=to.split(':'),A=BMN.at;if(k==='i')return tool==='it
 function name(){const o=el.querySelector('.bmN');if(!hot){o.textContent='';o.classList.remove('on');return;}const to=hot.dataset.to,n=hot.dataset.n||hot.title||hot.getAttribute('aria-label'),[k,a]=to.split(':'),x=k==='i'&&ITEM_BY[a],open=BMN.open(to);
   o.innerHTML=`<b>${esc(x?x.name:n)}</b>${open&&x?`<i>${CREATIVE?'Free':'₵'+fmt(x.price||0)}</i>`:''}${open?'':'<em>Locked</em>'}`;o.classList.add('on');}
 function paint(){if(!el)make();const p=el.querySelector('.bmP');
-  if(p._sc!==scene){p._sc=scene;p.textContent='';if(!drawn[scene]){const d=document.createElement('div');d.innerHTML=`<svg viewBox="0 0 640 340" preserveAspectRatio="xMidYMax slice" stroke="#14112b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${BMN.SCN.find(s=>s[0]===scene)[2]()}</svg>`;drawn[scene]=d.firstChild;}p.appendChild(drawn[scene]);hot=null;name();}
+  if(p._sc!==scene){p._sc=scene;p.textContent='';if(!drawn[scene]){const d=document.createElement('div');d.innerHTML=`<svg viewBox="0 0 640 340" preserveAspectRatio="xMidYMax slice" stroke="#14112b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${BMN.SCN.find(s=>s[0]===scene)[2]()}</svg>`;drawn[scene]=d.firstChild;}p.appendChild(drawn[scene]);if(!drawn[scene]._p){drawn[scene]._p=1;/* small things: the gaps in them count too, and a little round them */for(const o of drawn[scene].querySelectorAll('g.hp')){const b=o.getBBox();if(!b.width||b.width>64||b.height>90)continue;const r=document.createElementNS('http://www.w3.org/2000/svg','rect');for(const[k,v]of[['x',b.x-3],['y',b.y-3],['width',b.width+6],['height',b.height+6],['fill','transparent'],['stroke','none']])r.setAttribute(k,v);o.insertBefore(r,o.firstChild);}}hot=null;name();}
   for(const b of el.querySelectorAll('[data-sc]'))b.setAttribute('aria-selected',b.dataset.sc===scene);
   for(const o of el.querySelectorAll('.bmL [data-to]')){const to=o.dataset.to,on=isOn(to);o.classList.toggle('on',on);if(o.tagName!=='BUTTON')o.classList.toggle('lock',!BMN.open(to));if(o.tagName==='g'&&to[0]==='i'&&!ITEM_BY[to.slice(2)])o.style.display='none';}
   const V=BMN.view(),R=el.querySelector('.bmR');BMN.headPaint(R,V);BMN.cards(R.querySelector('.bmG'),V.cards);}
@@ -78143,6 +78157,77 @@ function town(){
  H('r:house:road','Road',P('M170 316Q320 298 470 312L480 330Q320 314 160 334Z','#3a3648')+L('M176 324Q320 306 470 321',2,'#fff3c4').replace('/>',' stroke-dasharray="10 8"/>'))+
  /* what stands behind the works */H('r:factory:fpower','Power',L('M0 0v-52',3.400)+rep(3,i=>`<g transform="rotate(${i*120+14} 0 -53)">${P('M-2.500 -53q-4-15 1-29q6 13 4 29Z','#f7efe0','stroke-width="1.300"')}</g>`)+C(0,-53,3.200,'#f0664f','stroke-width="1.300"'),446,238);}
 BMN.SCN=[['house','House',house],['garden','Garden',garden],['town','Town',town]];
+}
+/* ---------- the workbench (13zy-bmenu-2desk): the third build menu ----------
+   A panel at the right side, so the middle of the screen stays free: a rail of subjects (RAIL: each is a few rooms of BROOMS), the cards, sorted or only what he can pay, and under them the thing in his hand, big and turning, with Customize.
+   · The shelf at the bottom: ten places for what he uses most, keys 1 to 9 and 0. A card is dragged there, or the mouse is over the card and he presses the number. Right click empties a place. Kept in SET.bslots (a place holds what BMN.to reads, 't:wall', or an act, 'item:bed').
+   · The checklist (KITS): what a room usually has, ticked when it stands on the lot that is selected (else the lot he worked on last, else the fullest one); a click takes what is missing in hand. */
+{
+const D=document,ic=(d,f)=>`<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="${f}" stroke="#14112b" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${d}</g></svg>`;
+const RAIL=[['build','Structure',null,ic('<path d="M3 20V9l9-6 9 6v11Z"/><path d="M3 14.500h18M9 9v5.500M15 9v5.500M7 14.500V20M12 14.500V20M17 14.500V20" fill="none"/>','#d9705a')],
+ ['kit','Checklist',null,ic('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="m7 8 1.500 1.500L11 7M7 14l1.500 1.500L11 13M13.500 8.500h4M13.500 14.500h4" fill="none"/>','#fffaf0')],
+ ['open','Doors & windows',[['house','doors'],['house','windows'],['house','stairs'],['house','pillars'],['house','chimneys']],ic('<path d="M6 21V5q0-2 2-2h8q2 0 2 2v16Z"/><path d="M9 6h6v5H9Z" fill="#cfeefa"/><circle cx="15" cy="14.500" r="1" fill="#ffd24a"/>','#4c9f8d')],
+ ['kitchen','Kitchen',[['house','kitchen']],ic('<path d="M4 10h13v7q0 3-3 3H7q-3 0-3-3Z"/><path d="M17 12h5M3 10h15M8 6q1.500-1.500 0-3M13 6q1.500-1.500 0-3" fill="none"/>','#f0664f')],
+ ['bath','Bathroom',[['house','bathroom'],['house','mirrors']],ic('<path d="M3 12h18q0 6-4 7H7q-4-1-4-7Z"/><path d="M6 12V6q0-3 3-3t3 3M7 19l-1 2M17 19l1 2" fill="none"/>','#fff')],
+ ['bed','Bedroom',[['house','bedroom']],ic('<path d="M3 6v14M21 13v7" fill="none" stroke-width="2.600"/><path d="M3 13h18v4H3Z"/><path d="M4.500 9.500H10V13H4.500Z" fill="#fff"/>','#5a86d6')],
+ ['living','Living room',[['house','living'],['house','party'],['house','paintings'],['house','houseplants'],['house','lights'],['house','more']],ic('<path d="M5 11V7q0-2 2-2h10q2 0 2 2v4"/><path d="M3 11q2-2 4 0v3h10v-3q2-2 4 0v7H3Z"/><path d="M5 18v2M19 18v2" fill="none"/>','#e0567f')],
+ ['garden','Garden',[['house','garden'],['house','gardenplants'],['house','fountains'],['house','farm']],ic('<path d="M10.500 14h3v7h-3Z" fill="#a5623a"/><circle cx="12" cy="9" r="6.500"/><circle cx="9.500" cy="8" r="1" fill="#f0664f"/><circle cx="14.500" cy="10.500" r="1" fill="#f0664f"/>','#5fbf6a')],
+ ['road','Vehicles & road',[['house','cars'],['house','road'],['house','rockets']],ic('<path d="M2 16v-3q1-2 4-2.500L8.500 6.500h7L18 10.500q3 .5 4 2.500v3Z"/><circle cx="7" cy="16.500" r="2.500" fill="#2c2747"/><circle cx="17" cy="16.500" r="2.500" fill="#2c2747"/>','#f08a2c')],
+ ['works','Works',['factory','mining','supply'],ic('<path d="M3 21V11l5-4v4l5-4v4l5-4V3h3v18Z"/><path d="M7 15h3M13 15h3" fill="none"/>','#aeb9cc')],
+ ['shops','Businesses',['manage'],ic('<path d="M4 10h16v11H4Z" fill="#8fd3a8"/><path d="M3 4h18l1 5q-2 3-4 0-2 3-4 0-2 3-4 0-2 3-4 0-2 3-4 0Z"/><path d="M13 14h4v7h-4Z" fill="#8a4f2c"/>','#e0453f')],
+ ['worlds','Worlds',['city','magic','cartoon'],ic('<circle cx="12" cy="12" r="6.500"/><ellipse cx="12" cy="12" rx="10.500" ry="3.200" fill="none" transform="rotate(-20 12 12)"/>','#b79bff')]];
+const KITS=[['House',['t:wall','r:house:doors','r:house:windows','t:roof','r:house:lights']],['Kitchen',['i:kcounter','i:sink','i:stove','i:fridge','i:table','i:chair','i:cupboard']],['Bathroom',['i:toilet','i:bathtub i:shower','i:sink','r:house:mirrors']],['Bedroom',['i:bed','i:nightstand','i:wardrobe','i:mlampt']],['Living room',['i:sofa2','i:tvset','i:fireplace','i:mlampf','r:house:houseplants','r:house:paintings']]];
+const SLOT0=['t:lot','t:wall','r:house:doors','r:house:windows','t:floor','r:house:stairs','t:roof','item:clight','',''],KEYS=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Digit0'];
+const slots=()=>Array.isArray(SET.bslots)&&SET.bslots.length===10?SET.bslots:SLOT0.slice(),putSlot=(i,a)=>{const L=slots().slice();if(a){const j=L.indexOf(a);if(j>=0)L[j]=L[i];}L[i]=a;SET.bslots=L;saveSet();try{sfx('pick');}catch(e){}renderTray();};
+let pan=null,sh=null,rail='build',sort='',pay=false,lastLot=null,held=null;
+/* ---- the subjects ---- */
+const roomsOf=r=>(r[2]||[]).flatMap(q=>typeof q==='string'?BMN.rooms(q).map(o=>[q,o.id]):[q]).map(([c,id])=>{const R=BMN.rooms(c).find(o=>o.id===id);return R?{cat:c,id,name:R.name}:null;}).filter(Boolean);
+const v0=BMN.view;BMN.view=()=>{const A=BMN.at;if(A.k==='build'){const L=BCORE.filter(c=>c[0]!=='~x').map(([id,n])=>{if(id[0]!=='~')return BMN.toolEntry(id);const r=BMN.rooms('house').find(q=>q.id===id.slice(1)),f=r&&r.list[0].x;return r?{key:'go:'+id,act:'go:'+id,to:'r:house:'+r.id,name:n,price:r.list.length+' things',model:()=>f.make(f.sty?styNew(f):undefined),on:false}:null;}).filter(Boolean);return{title:'Structure',chips:[],cards:L,opts:'',em:''};}
+  if(A.k!=='mix')return v0();const r=RAIL.find(q=>q[0]===A.id),R=roomsOf(r),c=R.find(q=>q.cat+q.id===A.room)||(R.length===1?R[0]:null),one=q=>BMN.roomView(q.cat,q.id,A.sub);
+  const chips=R.length>1?[{go:{k:'mix',id:A.id},name:'All',on:!c},...R.map(q=>({go:{k:'mix',id:A.id,room:q.cat+q.id},name:q.name,on:q===c}))]:[];if(c&&c.id==='doors'){const V=one(c);return{title:r[1],chips:[...chips,...V.chips.map(s=>({go:{k:'mix',id:A.id,room:c.cat+c.id,sub:s.go.sub},name:s.name,on:s.on,s:1}))],cards:V.cards,opts:'',em:''};}
+  const cards=(c?[c]:R).flatMap(q=>one(q).cards);return{title:r[1],chips,cards,opts:'',em:cards.length?'':(BEMPTY[r[2].find(q=>typeof q==='string')]||'Nothing here yet')};};
+/* where a thing stands in the rail, so that a pick from the checklist or the shelf opens its list */
+const railOf=()=>{const A=BMN.at;if(A.k==='mix')return A.id;if(A.k==='build'||A.k==='tool')return'build';if(A.k==='kit')return'kit';if(A.k==='room'||A.k==='cat'){const r=RAIL.find(q=>q[2]&&q[2].some(o=>typeof o==='string'?o===A.cat:o[0]===A.cat&&o[1]===A.room));return r?r[0]:'';}return'';};
+/* ---- the checklist ---- */
+const theLot=()=>{if(selLot&&state.lots[selLot])lastLot=selLot;if(lastLot&&state.lots[lastLot])return lastLot;const n={};for(const k in state.items){const l=state.items[k].lot;if(l)n[l]=(n[l]||0)+1;}for(const k in state.walls)n[state.walls[k].lot]=(n[state.walls[k].lot]||0)+.2;let b=null;for(const l in state.lots)if(!b||(n[l]||0)>(n[b]||0))b=l;return b;};
+const has=(lot,to)=>to.split(' ').some(t=>{const[k,a,b]=t.split(':');if(k==='i')return Object.values(state.items).some(i=>i.lot===lot&&i.type===a);if(a==='wall')return Object.values(state.walls).some(w=>w.lot===lot&&!isFence(w));if(a==='roof')return Object.values(state.roofs||{}).some(r=>r.lot===lot)||Object.values(state.items).some(i=>i.lot===lot&&ITEM_BY[i.type]?.roof);
+  const inLot=q=>{for(const k in q||{}){const w=state.walls[k];if((q[k].lot||w&&w.lot)===lot)return true;}return false;};if(b==='doors')return inLot(state.doors);if(b==='windows')return inLot(state.windows);const S=new Set((BMN.rooms('house').find(r=>r.id===b)?.list||[]).map(e=>e.x.id));return Object.values(state.items).some(i=>i.lot===lot&&S.has(i.type));});
+const label=to=>{const t=to.split(' ')[0],[k,a,b]=t.split(':');return k==='i'?ITEM_BY[a]?.name||a:k==='t'?(BCORE.find(c=>c[0]===a)||[])[1]:BMN.rooms('house').find(r=>r.id===b)?.name.replace(/ & signs/,'')||b;};
+function kitPaint(G){const lot=theLot(),L=lot&&state.lots[lot];let h=L?`<p class="bkL">Lot ${L.w} × ${L.h}</p>`:'<p class="bkL">No lot yet</p>';if(!L)h+=`<button class="bkI" data-to="t:lot"><u></u>Lot</button>`;else for(const[n,T]of KITS){const Q=T.filter(t=>BMN.open(t.split(' ')[0])),d=Q.map(t=>has(lot,t)),c=d.filter(Boolean).length;h+=`<section class="${c===Q.length?'all':''}"><h4>${n}<i>${c} / ${Q.length}</i></h4>${Q.map((t,i)=>`<button class="bkI${d[i]?' ok':''}" data-to="${t.split(' ')[0]}"><u></u>${esc(label(t))}</button>`).join('')}</section>`;}
+  if(G._h!==h){G._h=h;G.innerHTML=h;}}
+/* ---- the panel ---- */
+function make(){pan=D.createElement('div');pan.id='bmPanel';pan.className='bmPan';pan.innerHTML=`<nav class="bdR" aria-label="Subjects">${RAIL.map(([i,n,,s])=>`<button data-r="${i}" title="${n}" aria-label="${n}">${s}</button>`).join('')}</nav><section class="bmR"><header><h3></h3><button data-k="last" title="Last used" aria-label="Last used">${BMN.IC.last}</button><button data-k="store" title="Storage" aria-label="Storage">${BMN.IC.store}<i></i></button><button data-k="swap" title="Another build menu" aria-label="Another build menu">${BMN.IC.swap}</button></header>
+  <div class="bdF"><label class="bmQ">${BMN.IC.find}<input type="search" placeholder="Search" aria-label="Search the build menu" autocomplete="off" spellcheck="false"></label><button data-f="sort"></button><button data-f="pay" aria-pressed="false">Can afford</button></div><div class="bmH"></div><div class="bmG"></div><div class="bdK" hidden></div><p class="bmE" hidden></p>
+  <footer class="bdS" hidden><canvas width="264" height="216"></canvas><div><b></b><i></i><em></em><button data-f="cuz">Customize</button></div></footer></section>`;
+  $('dock').parentNode.appendChild(pan);sh=D.createElement('div');sh.id='bmDesk';sh.setAttribute('aria-label','Shelf');$('dock').appendChild(sh);
+  for(const t of['pointerdown','wheel','contextmenu'])pan.addEventListener(t,e=>e.stopPropagation(),{passive:true});pan.addEventListener('contextmenu',e=>e.preventDefault());
+  const R=pan.querySelector('.bmR'),G=pan.querySelector('.bmG');BMN.wire(G);BMN.head(R);
+  pan.addEventListener('click',e=>{const r=e.target.closest('[data-r]');if(r){const i=r.dataset.r;if(tool!=='look'&&tool!=='pick')setTool('look');BMN.go(i==='build'||i==='kit'?{k:i}:{k:'mix',id:i});canvas.focus();return;}const t=e.target.closest('[data-to]');if(t){BMN.to(t.dataset.to);canvas.focus();return;}
+    const f=e.target.closest('[data-f]');if(f){const k=f.dataset.f;if(k==='sort')sort=sort===''?'price':sort==='price'?'name':'';else if(k==='pay')pay=!pay;else if(k==='cuz')cuzSet(!CUZ.on);BMN.top=1;renderTray();canvas.focus();}});
+  /* a card dragged onto the shelf */let dr=null;G.addEventListener('pointerdown',e=>{const b=e.target.closest('.bmC');if(b&&e.button===0)dr={c:b._c,x:e.clientX,y:e.clientY,el:null};});
+  addEventListener('pointermove',e=>{if(!dr)return;if(!dr.el){if(Math.hypot(e.clientX-dr.x,e.clientY-dr.y)<9||!actOf(dr.c.e))return;dr.el=D.createElement('canvas');dr.el.width=176;dr.el.height=144;dr.el.className='bdG';dr.el.getContext('2d').drawImage(dr.c.P.cv,0,0);D.body.appendChild(dr.el);sh.classList.add('drop');}dr.el.style.left=e.clientX+'px';dr.el.style.top=e.clientY+'px';const s=D.elementFromPoint(e.clientX,e.clientY)?.closest?.('#bmDesk [data-i]');for(const b of sh.children)b.classList.toggle('to',b===s);});
+  addEventListener('pointerup',e=>{const d=dr;dr=null;if(!d||!d.el)return;d.el.remove();sh.classList.remove('drop');const s=D.elementFromPoint(e.clientX,e.clientY)?.closest?.('#bmDesk [data-i]');if(s)putSlot(+s.dataset.i,actOf(d.c.e));D.addEventListener('click',q=>{q.stopPropagation();q.preventDefault();},{capture:true,once:true});setTimeout(()=>D.dispatchEvent(new Event('bdend')),0);},true);
+  sh.addEventListener('click',e=>{const s=e.target.closest('[data-i]');if(s)useSlot(+s.dataset.i);canvas.focus();});sh.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();const s=e.target.closest('[data-i]');if(s&&slots()[+s.dataset.i])putSlot(+s.dataset.i,'');});sh.addEventListener('pointerdown',e=>e.stopPropagation());}
+const actOf=e=>e.to||(e.toolId?'t:'+e.toolId:/^(item|door|win|wall|floor|rf):/.test(e.act||'')?e.act:'');
+const entry=a=>{if(!a)return null;const[k,v,w]=a.split(':');if(k==='t')return BMN.toolEntry(v);if(k==='r'){const r=BMN.rooms(v).find(q=>q.id===w),f=r&&r.list[0].x;return r?{key:'go:'+w,name:r.name,model:()=>f.make(f.sty?styNew(f):undefined)}:null;}
+  if(k==='item'){const x=ITEM_BY[v];return x&&avail(x)?entryOf({kind:'item',x}):null;}if(k==='door'){const x=DOOR_BY[v];return x&&avail(x)?entryOf({kind:'door',x}):null;}if(k==='win'){const x=WIN_BY[v];return x&&avail(x)?entryOf({kind:'win',x}):null;}return BMN.style(a);};
+function useSlot(i){const a=slots()[i];if(!a)return;if(/^[rt]:/.test(a)){BMN.to(a);return;}const e=entry(a);if(e)BMN.pick(e);else toast('Not here yet');}
+/* the same cards are shown whatever he picks from the shelf */
+const slotOn=a=>{const[k,v,w]=(a||'').split(':');return k==='t'?BMN.holds(v):k==='r'?w==='doors'?tool==='door'&&!beltFence():w==='windows'&&tool==='window':k==='item'?tool==='item'&&itemType===v:k==='door'?tool==='door'&&doorType===v:k==='win'?tool==='window'&&windowType===v:k==='wall'?tool==='wall'&&wallStyle===v:k==='floor'&&tool==='floor'&&floorStyle===v;};
+function shelf(){const L=slots(),E=L.map(entry),key=L.join()+E.map(e=>e?1:0).join('')+E.map(e=>e&&e.look||'').join();if(sh._k!==key){sh._k=key;for(const c of sh._c||[])c.P.used=0;sh.textContent='';sh._c=[];E.forEach((e,i)=>{const b=D.createElement('button');b.dataset.i=i;b.innerHTML=`<kbd>${(i+1)%10}</kbd>${e?'<canvas width="176" height="144"></canvas>':''}`;b.title=e?e.name:'';b.setAttribute('aria-label',e?e.name:'Empty place '+(i+1)%10);if(e){const cv=b.querySelector('canvas'),x=cv.getContext('2d'),P=BMN.pic(e),c={b,P,e,x,cv};P.used=1;c.draw=()=>{x.clearRect(0,0,176,144);x.drawImage(P.cv,0,0);};(P.also||(P.also=new Set())).add(c.draw);if(P.n||P.flat===2)c.draw();sh._c.push(c);}sh.appendChild(b);});}
+  [...sh.children].forEach((b,i)=>b.classList.toggle('on',!!slotOn(L[i])));}
+/* what he holds, big */
+function hand(){const F=pan.querySelector('.bdS');let e=null;if(tool==='item'&&ITEM_BY[itemType])e=entryOf({kind:'item',x:ITEM_BY[itemType]});else if(tool==='door'&&DOOR_BY[doorType])e=entryOf({kind:'door',x:DOOR_BY[doorType]});else if(tool==='window'&&WIN_BY[windowType])e=entryOf({kind:'win',x:WIN_BY[windowType]});
+  F.hidden=!e;if(!e){held=null;return;}const k=e.key+e.look;if(!held||held.k!==k){held={k,P:BMN.pic(e),t:performance.now()};}F.querySelector('b').textContent=e.name;F.querySelector('i').textContent=e.price;F.querySelector('em').textContent=e.sub;const c=F.querySelector('[data-f=cuz]');c.hidden=!(tool==='item'?styMore(ITEM_BY[itemType]):tool==='window');c.classList.toggle('on',CUZ.on);}
+const cost=e=>{const m=/₵([\d,. ]+)/.exec(e.price||'');return m?+m[1].replace(/[^\d]/g,''):0;};
+function paint(){if(!pan)make();pan.hidden=!$('dock').getClientRects().length;if(BMN.at.k==='room'&&BMN.at.room==='living'&&!paint.did)BMN.at={k:'build'};paint.did=1;
+  const V=BMN.view(),R=pan.querySelector('.bmR'),kit=BMN.at.k==='kit',G=R.querySelector('.bmG'),Kt=R.querySelector('.bdK');if(kit){V.title='Checklist';V.em='';}let L=V.cards;if(pay&&!CREATIVE)L=L.filter(e=>cost(e)<=(state.credits||0));if(sort==='price')L=L.slice().sort((a,b)=>cost(a)-cost(b));else if(sort==='name')L=L.slice().sort((a,b)=>a.name.localeCompare(b.name));if(!L.length&&V.cards.length)V.em='Nothing he can pay'.replace('he','you');
+  BMN.headPaint(R,V);G.hidden=kit;Kt.hidden=!kit;if(kit)kitPaint(Kt);else BMN.cards(G,L);const r=railOf();for(const b of pan.querySelectorAll('[data-r]'))b.classList.toggle('on',b.dataset.r===r);
+  const s=R.querySelector('[data-f=sort]');s.textContent={'':'Sort',price:'Cheapest',name:'A to Z'}[sort];s.classList.toggle('on',!!sort);const p=R.querySelector('[data-f=pay]');p.classList.toggle('on',pay);p.setAttribute('aria-pressed',pay);p.hidden=CREATIVE;R.querySelector('.bdF').hidden=kit;hand();shelf();}
+BMN.V.desk={paint,in:(A,c,id)=>roomsOf(RAIL.find(q=>q[0]===A.id)).some(q=>q.cat===c&&q.id===id),tick(now){const up=!!$('dock').getClientRects().length;if(pan&&pan.hidden===up)pan.hidden=!up;if(!up||!pan)return;for(const c of sh._c||[]){const P=c.P;if(P.flat!==2&&P.n<9&&P.at<=now){BMN.work(P,now);return;}}
+  if(held&&!pan.querySelector('.bdS').hidden&&now-(held.d||0)>33){held.d=now;const P=held.P;if(!P.m&&P.n<9){if(P.at<=now)BMN.work(P,now);return;}const x=(held.x||(held.x=pan.querySelector('.bdS canvas').getContext('2d')));if(P.m)BMN.turn(P,x,P.sway?.35*Math.sin((now-held.t)/900):-.42+(now-held.t)/1500);}},off(){if(pan)pan.hidden=true;}};
+/* the numbers: his shelf; with the mouse on a card, they put the card there */
+keysFirst(e=>{if(e.type!=='keydown'||fp||BMN.kind()!=='desk'||!pan||pan.hidden||e.ctrlKey||e.altKey||e.metaKey||!$('menuWrap').hidden||e.target.closest?.('input,textarea,select'))return;const i=KEYS.indexOf(e.code);if(i<0)return;e.preventDefault();e.stopImmediatePropagation();const c=BMN.over();if(c&&actOf(c.e)&&pan.contains(c.b)){putSlot(i,actOf(c.e));toast(`${c.e.name} · key ${(i+1)%10}`,true);}else useSlot(i);});
 }
 /* ---------- putting down cars and road things without a fight ----------
    def.weeds = flowers, sticks and pebbles don't stop it: freeOk(…,weeds) (04) lets it stand there and weedsOut(rec) (called where a thing is put down, 06) takes them away in the same undo step.
@@ -84487,7 +84572,7 @@ var bizOwn=()=>{const E=ECO(),w=here();if(BIZ_AT[w]&&state&&state.items&&!flight
 {for(const t in BIZ){const x=ITEM_BY[t];if(!x)continue;const p0=x.price;Object.defineProperty(x,'price',{configurable:true,enumerable:true,get:()=>mcfFree()?0/* machines are free on Mecharis (13r5b), these came after its list or were set anew here */:ecoUp&&p0&&BIZ_AT[here()]&&!CREATIVE?bizSum(bizOwn(),BIZ[t]):p0});if(x.grow&&x.value&&!x.yield)x.value=ECO_MIN*BIZ[t]*x.grow/60;}
  rslCost=()=>bizSum(bizOwn(),BIZ_CREW);}
 /* the prices under the build belt go up with each one placed */
-var bizLab=()=>{for(const s of BELT.slots){const x=s.e.kind==='item'&&s.e.x||ITEM_BY[(/^item:(.+)/.exec(s.e.act||'')||[])[1]];if(!x||!BIZ[x.id]||s.e.sell!=null)continue;const i=s.lab.querySelector('i');if(i)i.textContent='₵'+fmt(x.price);}};
+var bizLab=()=>{if(BMN.kind()!=='belt'&&!fp){renderTray();return;}/* the other two menus read the price anew */for(const s of BELT.slots){const x=s.e.kind==='item'&&s.e.x||ITEM_BY[(/^item:(.+)/.exec(s.e.act||'')||[])[1]];if(!x||!BIZ[x.id]||s.e.sell!=null)continue;const i=s.lab.querySelector('i');if(i)i.textContent='₵'+fmt(x.price);}};
 /* many at once (a pasted lot): each next one dearer */
 var bizMany=L=>{if(CREATIVE||!BIZ_AT[here()])return 0;let n=bizOwn(),d=0;for(const t of L)if(BIZ[t]&&ITEM_BY[t].price){d+=SPZ.biz(t,bizSum(n,BIZ[t]))-ITEM_BY[t].price;n+=BIZ[t];}return d;};
 /* while he's away on another planet the Sell boxes at home go on at half of what they brought by themselves (not what a Loader fed them out of his bag) */

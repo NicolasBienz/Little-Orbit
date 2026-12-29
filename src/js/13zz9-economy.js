@@ -28,7 +28,7 @@ var bizOwn=()=>{const E=ECO(),w=here();if(BIZ_AT[w]&&state&&state.items&&!flight
 {for(const t in BIZ){const x=ITEM_BY[t];if(!x)continue;const p0=x.price;Object.defineProperty(x,'price',{configurable:true,enumerable:true,get:()=>mcfFree()?0/* machines are free on Mecharis (13r5b), these came after its list or were set anew here */:ecoUp&&p0&&BIZ_AT[here()]&&!CREATIVE?bizSum(bizOwn(),BIZ[t]):p0});if(x.grow&&x.value&&!x.yield)x.value=ECO_MIN*BIZ[t]*x.grow/60;}
  rslCost=()=>bizSum(bizOwn(),BIZ_CREW);}
 /* the prices under the build belt go up with each one placed */
-var bizLab=()=>{for(const s of BELT.slots){const x=s.e.kind==='item'&&s.e.x||ITEM_BY[(/^item:(.+)/.exec(s.e.act||'')||[])[1]];if(!x||!BIZ[x.id]||s.e.sell!=null)continue;const i=s.lab.querySelector('i');if(i)i.textContent='₵'+fmt(x.price);}};
+var bizLab=()=>{if(BMN.kind()!=='belt'&&!fp){renderTray();return;}/* the other two menus read the price anew */for(const s of BELT.slots){const x=s.e.kind==='item'&&s.e.x||ITEM_BY[(/^item:(.+)/.exec(s.e.act||'')||[])[1]];if(!x||!BIZ[x.id]||s.e.sell!=null)continue;const i=s.lab.querySelector('i');if(i)i.textContent='₵'+fmt(x.price);}};
 /* many at once (a pasted lot): each next one dearer */
 var bizMany=L=>{if(CREATIVE||!BIZ_AT[here()])return 0;let n=bizOwn(),d=0;for(const t of L)if(BIZ[t]&&ITEM_BY[t].price){d+=SPZ.biz(t,bizSum(n,BIZ[t]))-ITEM_BY[t].price;n+=BIZ[t];}return d;};
 /* while he's away on another planet the Sell boxes at home go on at half of what they brought by themselves (not what a Loader fed them out of his bag) */

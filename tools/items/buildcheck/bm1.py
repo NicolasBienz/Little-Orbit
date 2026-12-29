@@ -54,7 +54,7 @@ def item(room,key,spot=(5,4),spot2=(8,4),osp=(5,13),wall=False,out=True,upstairs
         r=hand(['press','#objIcons [data-p=store]'],['step',2]);s=S()
         if r!='ok':say('store icon: '+r)
         if s['sto'].get(id)!=1 or s['cr']!=cr:say('store: %s money %s'%(s['sto'],s['cr']-cr))
-        n1=s['n'];c=js("(()=>{BELT.cat='storage';BELT.view='cat';BELT.room=null;renderTray();for(let i=0;i<30;i++){beltLast=performance.now()-50;beltLoop();}const s=BELT.slots.find(q=>q.e.act==='%s');if(!s)return null;const p=s.pick.getWorldPosition(new V3()).project(BELT.G.cam),r=BELT.G.cv.getBoundingClientRect();return[Math.round(r.left+(p.x+1)/2*r.width),Math.round(r.top+(1-p.y)/2*r.height)]})()"%key)
+        n1=s['n'];c=js("(()=>{BMN.set('belt');BELT.cat='storage';BELT.view='cat';BELT.room=null;renderTray();for(let i=0;i<30;i++){beltLast=performance.now()-50;beltLoop();}const s=BELT.slots.find(q=>q.e.act==='%s');if(!s)return null;const p=s.pick.getWorldPosition(new V3()).project(BELT.G.cam),r=BELT.G.cv.getBoundingClientRect();return[Math.round(r.left+(p.x+1)/2*r.width),Math.round(r.top+(1-p.y)/2*r.height)]})()"%key)
         if not c:say('no card in storage')
         else:
             hand(['click',c[0],c[1]],['step',2],['move',a[0]+6,a[1]+6],['step',3],['click',a[0],a[1]],['step',2]);s=S()

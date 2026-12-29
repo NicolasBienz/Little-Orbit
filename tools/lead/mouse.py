@@ -7,7 +7,7 @@ def post(path,b):
     except Exception as e:return 'ERR '+str(e)
 ev=lambda c:post('/eval',c)
 hand=lambda L:post('/hand',json.dumps(L))
-ev("window.SLOTX=n=>{for(let x=110;x<1175;x+=12){const s=beltHit({clientX:x,clientY:560});if(s&&s.e.name===n){let b=x;while(b<1175){const q=beltHit({clientX:b,clientY:560});if(!q||q!==s)break;b+=6;}return Math.round((x+b)/2);}}return 0;};1")
+ev("BMN.set('belt');window.SLOTX=n=>{for(let x=110;x<1175;x+=12){const s=beltHit({clientX:x,clientY:560});if(s&&s.e.name===n){let b=x;while(b<1175){const q=beltHit({clientX:b,clientY:560});if(!q||q!==s)break;b+=6;}return Math.round((x+b)/2);}}return 0;};1")
 for a in sys.argv[2:]:
     k,_,v=a.partition(':');r=''
     if k=='slot':

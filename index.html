@@ -1044,6 +1044,40 @@ kbd.wh{display:inline-block!important;width:1.5em!important;min-width:0!importan
 .bmS{display:block;margin:4px auto 0;min-width:0;min-height:0;padding:3px 9px;font:600 11.5px Fredoka,system-ui,sans-serif;border-radius:8px;border:1.5px solid #0c0914;background:#ffd24a;color:#14112b}
 .bmE{position:absolute;left:12%;right:12%;top:48%;margin:0;text-align:center;font-size:14.5px;color:#e6defc}
 @media (max-width:1050px){#bmHouse .bmL{width:44%}.bmT button{width:25px}.bmL nav>button{padding:5px 8px 6px;font-size:12.5px}}
+/* ---- the workbench ---- */
+#dock[data-bm=desk]{width:auto;bottom:10px;left:calc(50% - var(--bp)/2)}body{--bp:clamp(330px,25vw,430px)}
+#bmPanel{position:absolute;right:8px;top:58px;bottom:8px;width:var(--bp);box-sizing:border-box;display:flex;color:#fff;font-size:13px;z-index:3}#bmPanel[hidden],body.fp #bmPanel,body.intro #bmPanel{display:none}
+.bdR{flex:none;width:50px;padding:7px 0;display:flex;flex-direction:column;align-items:center;gap:4px;background:rgba(10,7,24,.5);border-right:2px solid #0c0914;overflow-y:auto;scrollbar-width:none}
+.bdR button{flex:0 1 40px;width:40px;min-height:28px;min-width:0;margin:0;padding:3px;border-radius:12px;border:2px solid transparent;background:none;display:grid;place-items:center}.bdR svg{width:29px;height:29px;max-height:100%;display:block}
+.bdR button:hover{background:rgba(255,214,107,.22)}.bdR button.on{background:#ffd24a;border-color:#0c0914}.bdR button:focus-visible{outline:2px solid #ffd66b}
+#bmPanel .bmR{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+.bdF{display:flex;gap:6px;padding:0 10px 8px;align-items:center}.bdF[hidden]{display:none}.bdF .bmQ{flex:1;width:auto;min-width:0}
+.bdF button{font:600 12px Fredoka,system-ui,sans-serif;color:#efe9ff;margin:0;min-width:0;min-height:0;height:29px;padding:0 10px;border-radius:10px;border:1.5px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);white-space:nowrap}.bdF button:hover{border-color:#ffd66b}.bdF button.on{background:#7ff6ff;color:#14112b;border-color:#0c0914}.bdF button[hidden]{display:none}
+#bmPanel .bmH{flex-wrap:wrap;max-height:88px;overflow-y:auto}#bmPanel .bmG{grid-template-columns:repeat(auto-fill,minmax(98px,1fr))}#bmPanel .bmG[hidden]{display:none}
+.bdS{flex:none;display:flex;gap:10px;align-items:center;padding:7px 11px;border-top:2.5px solid #0c0914;background:radial-gradient(70% 120% at 18% 40%,#4fa3b8,#263a66 75%)}.bdS[hidden]{display:none}
+.bdS canvas{width:132px;height:108px;flex:none}.bdS b{display:block;font:600 16px Fredoka,system-ui,sans-serif;line-height:1.1}.bdS i{display:block;font:600 14px Fredoka,system-ui,sans-serif;color:#ffe08a;margin-top:3px}.bdS em{display:block;font-style:normal;font-size:11.5px;color:#d3e8f5}
+.bdS button{font:600 12.5px Fredoka,system-ui,sans-serif;margin:7px 0 0;min-width:0;min-height:0;padding:5px 12px;border-radius:10px;border:2px solid #0c0914;background:#ffd24a;color:#14112b}.bdS button.on{background:#7ff6ff}.bdS button[hidden]{display:none}
+#bmDesk{display:flex;gap:6px;justify-content:center;padding:6px;border-radius:18px;border:2.5px solid #0c0914;background:linear-gradient(180deg,#2b2552ee,#1a1636f2);box-shadow:0 0 0 1px rgba(190,160,255,.42) inset,0 5px 0 rgba(8,5,16,.6)}
+#bmDesk button{position:relative;width:clamp(44px,4.6vw,68px);aspect-ratio:1;min-width:0;min-height:0;margin:0;padding:0;border-radius:12px;border:2px solid #0c0914;background:radial-gradient(90% 80% at 50% 40%,#6d5fae,#362e62 80%);display:grid;place-items:center;overflow:hidden}
+#bmDesk button:hover{outline:2px solid #ffd66b;outline-offset:-2px}#bmDesk button.on{outline:2.5px solid #7ff6ff;outline-offset:-2.500px;background:radial-gradient(90% 80% at 50% 40%,#4fa3b8,#2d4a78 80%)}#bmDesk.drop button{border-style:dashed;border-color:#ffd66b}#bmDesk button.to{background:#ffd24a}
+#bmDesk canvas{width:118%;height:auto;margin:6px -9% 0}#bmDesk kbd{position:absolute;left:3px;top:2px;z-index:1;font:700 11px Fredoka,system-ui,sans-serif;color:#14112b;background:#fffaf0;border:0;border-radius:5px;padding:0 5px;min-width:0;height:auto;line-height:15px;box-shadow:none}
+.bdG{position:fixed;z-index:60;width:110px;height:90px;margin:-45px 0 0 -55px;pointer-events:none;filter:drop-shadow(0 6px 6px rgba(0,0,0,.5))}
+.bdK{flex:1;min-height:0;overflow-y:auto;padding:0 11px 12px;scrollbar-width:thin}.bdK[hidden]{display:none}.bkL{margin:0 0 6px;color:#cfc4f2;font-size:13px}
+.bdK section{padding:8px 10px 10px;margin:0 0 8px;border-radius:13px;border:2px solid #0c0914;background:rgba(255,255,255,.06);display:flex;flex-wrap:wrap;gap:5px}.bdK section.all{background:rgba(126,224,106,.15)}
+.bdK h4{flex-basis:100%;margin:0 0 2px;font:600 15px Fredoka,system-ui,sans-serif;display:flex;justify-content:space-between}.bdK h4 i{font-style:normal;color:#ffe08a}
+.bkI{font:500 12.5px Fredoka,system-ui,sans-serif;color:#fff;margin:0;min-width:0;min-height:0;padding:4px 10px 4px 5px;border-radius:9px;border:1.5px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);display:flex;align-items:center;gap:6px}.bkI:hover{border-color:#ffd66b;background:rgba(255,214,107,.2)}
+.bkI u{width:17px;height:17px;border-radius:5px;border:2px solid #14112b;background:#fffaf0;position:relative;text-decoration:none;flex:none;box-sizing:border-box}.bkI.ok{color:#bfe8b5}.bkI.ok u{background:#7ee06a}.bkI.ok u::after{content:'';position:absolute;left:4px;top:0;width:4px;height:8px;border:solid #14112b;border-width:0 2.5px 2.5px 0;transform:rotate(42deg)}
+@media (max-height:640px){.bdS canvas{width:88px;height:72px}#bmPanel{top:52px}}
+.bmQ svg,#bmPanel header svg{width:19px;height:19px}
+.bdR button{background:#4a4080;border-color:#0c0914}.bdR button:hover{background:#7a6cc0}
+#bmDesk canvas{width:104%;margin:9px -2% 0}
+/* what else stands on the screen in build mode */
+body{--bh:clamp(232px,34vh,344px)}
+body[data-bm=house]:not(.fp) :is(#styPan,#walPan,#pathPan,#beltPan){max-height:calc(100vh - 84px - var(--bh));overflow-y:auto;scrollbar-width:thin}
+body[data-bm=desk]:not(.fp) #quests{right:calc(var(--bp) + 24px)}
+body[data-bm=desk]:not(.fp) #ncbReq{right:calc(var(--bp) + 24px)!important}
+@media (max-width:1100px){#dock[data-bm=desk]{left:auto;right:calc(var(--bp) + 14px)}#bmDesk{gap:4px}#bmDesk button{width:38px}}
+@media (max-width:1450px){.bmL nav>button{padding-left:8px;padding-right:8px;font-size:13px}.bmT{gap:2px}.bmT button{width:26px}}
 /* working at Bolon's zoo and park (13n6f) */
 #bzHud{position:fixed;left:0;right:0;top:112px;bottom:0;z-index:4;pointer-events:none;font:600 17px/1.2 Fredoka,system-ui,sans-serif;color:#14112b;text-align:center}
 #bzHud[hidden]{display:none}
