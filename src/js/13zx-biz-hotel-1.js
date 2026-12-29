@@ -3,7 +3,7 @@
    htsauna Sauna, httub Hot tub, htmass Massage table, htbarb Barber's chair (-4), httread Treadmill, htbag Punch bag, htlift Weights, htwash Laundry machine (-5). What guests and workers do with each: 13zx-biz-hotel-6.
    Skill k4 or Bolon's hotel licence opens them. The luggage trolley, the sun lounger and the palm (13n8, open after a visit to Bolon) open with the skill as well: item.sk2 = a second way in, asked in avail (04) and clipLocked (10).
    One more thing: a row in HTX.L, its styles with zxStyled(id,{…}), a row in HTX.U (13zx-biz-hotel-6). Front = +z = the guest's side; who serves stands at -z (or beside it).
-   What moves: anim:htAnim((t,dt,H,P,G)=>{…}); H = G.userData.ht {on 1 while it's used, k 0..1 follows it softly, u 0..1 where a movement is, hit seconds since the last blow, n a number (free keys, clean linen, portions; null = all)}: set by 13zx-biz-hotel-6, read here.
+   What moves: anim:htAnim((t,dt,H,P,G)=>{…}); H = G.userData.ht {on 1 while it's used, k 0..1 follows it softly, u 0..1 where a movement is, hit seconds since the last blow, n a number (free keys, clean linen, portions; null = all), d 1 while a door stands open, dk follows it}: set by 13zx-biz-hotel-6, read here.
    HTK(Z,K) = small shapes for all of them: bottles, glasses, cups, domes, bread, towels, keys, lamps. */
 var HTX={L:[
  {id:'htkey',name:'Key rack',price:180,r:.6},{id:'htcon',name:'Concierge desk',price:1100,r:.85},{id:'htphone',name:'Phone booth',price:480,r:.62},{id:'htshoe',name:'Shoe shine stand',price:340,r:.75},
@@ -20,7 +20,7 @@ SKILL_BY.k4.desc='Front desk, 16 things for guests (key rack, breakfast buffet, 
 /* ---- a second way in ---- */
 for(const id of old)if(ITEM_BY[id])ITEM_BY[id].sk2='k4';
 /* ---- moving parts ---- */
-globalThis.htAnim=f=>function(P,rec,L,G){const H=G.userData.ht||(G.userData.ht={on:0,k:0,u:0,hit:9,n:null});let was=null;return t=>{const dt=was==null?0:Math.min(.1,Math.max(0,t-was));was=t;H.hit+=dt;H.k+=((H.on?1:0)-H.k)*Math.min(1,dt*3.2);if(Math.abs(H.k-(H.on?1:0))<.002)H.k=H.on?1:0;f(t,dt,H,P,G);};};
+globalThis.htAnim=f=>function(P,rec,L,G){const H=G.userData.ht||(G.userData.ht={on:0,k:0,u:0,hit:9,n:null,d:0,dk:0});let was=null;return t=>{const dt=was==null?0:Math.min(.1,Math.max(0,t-was));was=t;H.hit+=dt;H.k+=((H.on?1:0)-H.k)*Math.min(1,dt*3.2);if(Math.abs(H.k-(H.on?1:0))<.002)H.k=H.on?1:0;H.dk+=((H.d||0)-H.dk)*Math.min(1,dt*7);f(t,dt,H,P,G);};};
 /* ---- small shapes ---- */
 /* a skin over rings of points, closed at both ends */globalThis.htLoft=(R,o={})=>FRM.loft(R.map(O=>O.map(p=>new THREE.Vector3(...p))),o);
 globalThis.HTK=(Z,K)=>{const S=SHP,W=0xfdf6e2,B={};
