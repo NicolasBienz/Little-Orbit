@@ -15,7 +15,7 @@ function alsCheck(){if(ALS||CIN.on||!profile.alienAsk||profile.alienAnswer)retur
   try{if(!fp||fp.inRocket||fp.dive||fp.hs||flight||dlg||intro||here()!=='home'||!$('rocket').hidden||!$('bigScr').hidden||!$('inv').hidden)return;}catch(e){return;}
   if(!alienP)return;ALS={t:0,phase:'walk',shown:-1};}
 function alsUpdate(dt){alsCheck();document.body.classList.toggle('alscene',!!ALS);if(!ALS)return false;ALS.t+=dt;const S=ALS;
-  if(!fp||flight){return true;}
+  if(!fp||flight){alsBubble(null);return true;}
   /* the player turns to look at the alien */
   const to=alienP.clone().sub(fp.p);to.addScaledVector(fp.p,-to.dot(fp.p));if(to.lengthSq()>1e-8){to.normalize();fp.f.lerp(to,Math.min(1,dt*2.5)).addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();fp.pitch+=(-.12-fp.pitch)*Math.min(1,dt*2);}
   if(S.phase==='walk'){const there=alienStep(fp.p.clone(),dt,1.35/R,true);alienF=fp.p.clone().sub(alienP);if(there||S.t>14){S.phase='say';S.t=0;}}
@@ -24,9 +24,10 @@ function alsUpdate(dt){alsCheck();document.body.classList.toggle('alscene',!!ALS
     if(k>=ALS_LINES.length){alsBubble(null);S.phase='ask';S.t=0;alsAsk();}}
   else if(S.phase==='react'){alienF=fp.p.clone().sub(alienP);if(S.t>3.2){alsBubble(null);ALS=null;return false;}}
   alsPlace();return true;}
-/* a speech bubble over the alien's head, pinned to it on screen */
-function alsBubble(txt){let el=$('alsB');if(!el){el=document.createElement('div');el.id='alsB';document.body.appendChild(el);}
-  if(!txt){el.classList.remove('on');return;}el.textContent=txt;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');}
+/* a speech bubble over the alien's head, pinned to it on screen. alsPlace sets its opacity by hand: that has to go again too, or the last emoji stays on the screen for good.
+   ms: gone after that time, whatever happens to the scene meanwhile */
+function alsBubble(txt,ms){let el=$('alsB');if(!el){el=document.createElement('div');el.id='alsB';document.body.appendChild(el);}
+  clearTimeout(el._t);if(!txt){el.classList.remove('on');el.style.opacity='';return;}if(ms)el._t=setTimeout(()=>alsBubble(null),ms);el.textContent=txt;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');}
 function alsPlace(){const el=$('alsB');if(!el||!el.classList.contains('on'))return;const p=alienP.clone().multiplyScalar(R+Math.max(groundH(alienP),-.3)+1.35).project(camera);
   if(p.z>1){el.style.opacity=0;return;}el.style.opacity=1;el.style.left=Math.min(innerWidth-90,Math.max(90,(p.x+1)/2*innerWidth))+'px';el.style.top=Math.min(innerHeight*.6,Math.max(110,(1-p.y)/2*innerHeight))+'px';}   /* kept on screen when the alien is close */
 /* what you say back: your line, then two answers to pick from (click, or press 1 or 2) */
@@ -41,7 +42,7 @@ function alsAsk(){try{document.exitPointerLock();}catch(e){}
 function alsAnswer(a){if(!ALS||ALS.phase!=='ask')return;profile.alienAnswer=a;delete profile.alienAsk;saveProfile();
   const C=$('dlgCh');if(C||1){if(C)C.hidden=true;}typeLine($('dlgText'),a==='luck'?'Good luck with that 👍':'I will come back for you, I promise.',null,420);$('dlgHint').textContent='';$('dlg').onclick=null;
   setTimeout(()=>{if(!dlg){twStop();$('dlg').hidden=true;}},3200);try{tone(330,300,.1,'triangle',.06);}catch(e){}
-  ALS.phase='react';ALS.t=0;setTimeout(()=>{alsBubble(a==='luck'?'😢':'🥹❤️');try{a==='luck'?tone(520,300,.4,'triangle',.06):[660,880,990].forEach((f,i)=>tone(f,f,.12,'sine',.05,i*.1));}catch(e){}},900);
+  ALS.phase='react';ALS.t=0;setTimeout(()=>{alsBubble(a==='luck'?'😢':'🥹❤️',2600);try{a==='luck'?tone(520,300,.4,'triangle',.06):[660,880,990].forEach((f,i)=>tone(f,f,.12,'sine',.05,i*.1));}catch(e){}},900);
   try{lockPointer();}catch(e){}}
 addEventListener('keydown',e=>{if(ALS&&ALS.phase==='ask'&&twBusy()&&(e.code==='Use'||e.code==='Space'||e.code==='Enter')){e.preventDefault();e.stopImmediatePropagation();twFinish();return;}
   if(ALS&&ALS.phase==='ask'&&!twBusy()&&(e.code==='Digit1'||e.code==='Digit2')){e.preventDefault();e.stopImmediatePropagation();alsAnswer(e.code==='Digit1'?'luck':'promise');}},true);
