@@ -22,6 +22,7 @@
       "preload.js",
       "update.js",
       "discord.js",
+      "window.js",
       "splash.html",
       "icon.ico",
       "package.json"
