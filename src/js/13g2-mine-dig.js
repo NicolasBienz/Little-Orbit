@@ -88,7 +88,7 @@ function mnStrike(l,o){const v=l.v,O=v.o,up=l.p.clone().normalize(),p=l.p.clone(
   const G=MND.gl,clean=o.pick&&G&&G.l===l&&mnMiss(G.p)<(fp.tp?.36:.23)*(1+.2*cmpK('spark'));let pow=o.pow||1;if(clean){pow=2;MND.streak=MND.streakT>0?MND.streak+1:1;MND.streakT=4.2+1.5*cmpK('row');mnK().count('mining','clean');if(MND.streak===5||MND.streak===10)mnFloat(p,MND.streak+' in a row!');}else if(o.pick){MND.streak=0;}
   if(MNF.rush&&MNF.rush.k==='soft'&&v.ore===MNF.rush.o)pow*=2;
   l.hp-=pow;l.fl=clean?1:.55;l.sh=1;MND.hot=v;
-  /* stone, then metal: the note climbs with every clean strike in a row */const r=.92+.16*Math.random(),st=MND.streak;if(!o.quiet){MNQ.cue('mine',{rate:1.05*r,g:.9});MNQ.cue(O.gem?'mnGem':'mnOre',{rate:clean?mnNote(st-1):.8*r,g:clean?1:.4});}
+  /* stone, then metal: the note climbs with every clean strike in a row */const r=.92+.16*Math.random(),st=MND.streak;if(!o.quiet){MNQ.cue('mine',{rate:1.05*r,g:.8});MNQ.cue(O.gem?'mnGem':'mnOre',{rate:clean?mnNote(st-1):.8*r,g:clean?1:.4});}
   AXE.shake=clean?.05:.03;pickSparks(p,l.n,up,clean?26:9);axeChips(p,l.n,up,clean?9:6,[MN_ROCKC[v.lv],O.col,O.col]);if(o.pick)pickDust(p,l.n,2,.35);
   if(l.hp<=0)mnBurst(l,clean,o);else mnLumpPut(l);if(o.pick)mnGlint(v,l);}
 const MN_ROCKC=[0x8a6a50,0x7d5a44,0x4c4f78,0x3a3238,0x7a4fa0];

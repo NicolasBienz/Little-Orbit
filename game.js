@@ -27800,52 +27800,52 @@ var EAR={cue(n,p,far=26,{g=1,bus,...o}={}){if(typeof BOL!=='undefined'&&BOL.warm
 var MNQ={cue(n,{dry,...o}={}){cue(n,o);if(dry||!MW.inT)return;const T=CUET[n],e={...o,at:(o.at||0)+.17+.05*Math.random(),g:(o.g??1)*.22,rate:(o.rate||1)*.97};cue(n,e);if(MN.lv>1)cue(n,{...e,at:e.at+.24,g:e.g*.45});CUET[n]=T;/* the echo doesn't count as the last time it was played */}};
 cues({/*cues*/
 /* ---- Mining facilities: stone, iron, crystal ---- */
-mnClang:'kn-impact-metal-heavy-001 .6 + kn-impact-metal-light-003 .3 r.8',                         /* the pickaxe on what is too hard for it */
-mnOre:'kn-impact-metal-medium-003 .45 r.8 ~.01 + kn-impact-metal-light-000 .3 r.8 ~.01',           /* the pick meets ore: higher with every clean strike in a row */
-mnGem:'kn-impact-glass-light-000 .55 r.8 ~.01 + kn-impact-glass-medium-000 .25 r.8 ~.01',          /* and crystal; a clean cut on the grinding wheel */
-mnGemOut:'kn-impact-glass-medium-003 .5 + kn-impact-glass-light-001 .4 r1.2 @.09 + kn-impact-glass-light-003 .4 r1.5 @.17', /* crystal breaks loose */
+mnClang:'kn-impact-metal-heavy-001 .5 + kn-impact-metal-light-003 .25 r.8',                         /* the pickaxe on what is too hard for it */
+mnOre:'kn-impact-metal-medium-003 .34 r.8 ~.01 + kn-impact-metal-light-000 .22 r.8 ~.01',           /* the pick meets ore: higher with every clean strike in a row */
+mnGem:'kn-impact-glass-light-000 .4 r.8 ~.01 + kn-impact-glass-medium-000 .19 r.8 ~.01',          /* and crystal; a clean cut on the grinding wheel */
+mnGemOut:'kn-impact-glass-medium-003 .35 + kn-impact-glass-light-001 .28 r1.2 @.09 + kn-impact-glass-light-003 .28 r1.5 @.17', /* crystal breaks loose */
 mnBit:'impact-light-hard .5 r1.2 ~.2',                                                             /* a piece falls and bounces */
 mnBitGem:'kn-impact-glass-light-001|kn-impact-glass-light-003 .3 r1.3 ~.15',
 mnDrill:'kn-impact-metal-light-001|kn-impact-metal-light-003 .3 ~.08',                             /* the drill eats its way */
 mnGrab:'swish-soft .5 + impact-light-hard .5 @.05',                                                /* a lump snatched beside the rails */
-mnDug:'kn-impact-mining-001 .5 r.9 + foley-fabric-slide .5 r1.2 @.1',                              /* an old thing dug out and wiped clean */
+mnDug:'kn-impact-mining-001 .33 r.9 + foley-fabric-slide .35 r1.2 @.1',                              /* an old thing dug out and wiped clean */
 mnGeode:'impact-light-firm .6 r.9 + kn-impact-glass-light-001 .4 r1.2 @.1 + kn-impact-glass-light-003 .35 r1.6 @.17',
 mnSack:'impact-light-soft .6 r.75 + foley-fabric-slide .5 @.05',
 mnKey:'kn-impact-metal-light-000 .4 r1.4 + kn-impact-metal-light-003 .35 r1.7 @.16 + kn-impact-metal-light-001 .3 r1.9 @.27', /* a key falls out of the rock */
 mnLid:'mechanical-latch-heavy .5 + impact-heavy-firm .5 r.9 @.09',                                 /* the lid of a strongbox */
 mnLift:'kn-impact-bell-heavy-000 .45 r1.7 ~0',                                                     /* the signal bell of the shaft: one stroke, it's called */
-mnLiftHere:'kn-impact-bell-heavy-000 .45 r1.7 ~0 @.15 + kn-impact-bell-heavy-000 .45 r1.7 ~0 @.42', /* two: it's here */
+mnLiftHere:'kn-impact-bell-heavy-000 .38 r1.7 ~0 @.15 + kn-impact-bell-heavy-000 .38 r1.7 ~0 @.42', /* two: it's here */
 mnTram:'kn-impact-bell-heavy-000 .3 r2.3 ~0 + kn-impact-bell-heavy-000 .3 r2.3 ~0 @.15',           /* the tram: out of the way */
-mnPour:'kn-impact-metal-medium-000 .4 ~.01 + kn-impact-metal-light-000 .3 ~.01',                   /* a bar poured full to the edge */
-mnCrack:'kn-impact-glass-heavy-001 .6 r1.3 + ck-crack .3',                                         /* the stone breaks on the wheel */
+mnPour:'kn-impact-metal-medium-000 .34 ~.01 + kn-impact-metal-light-000 .25 ~.01',                   /* a bar poured full to the edge */
+mnCrack:'kn-impact-glass-heavy-001 .5 r1.3 + ck-crack .26',                                         /* the stone breaks on the wheel */
 mnAnvil:'kn-impact-metal-medium-003 .3 ~.04 + kn-impact-metal-heavy-001 .16 r1.4',                 /* the smith's hammer */
-mnScrub:'foley-fabric-slide .45 r1.8 ~.1 o.05 d.3',                                                /* the brush in the bath */
-mnClaim:'mechanical-ratchet-heavy .6 r.85 + impact-heavy-firm .5 @.42',                            /* the rig goes up on his claim */
+mnScrub:'foley-fabric-slide .7 r1.8 ~.1 o.05 d.3',                                                /* the brush in the bath */
+mnClaim:'mechanical-ratchet-heavy .5 r.85 + impact-heavy-firm .4 @.42',                            /* the rig goes up on his claim */
 mnVein:'foley-glass-slide .8 r.6 + foley-glass-touch .5 r.7 @.35',                                 /* somewhere the rock begins to glow */
-mnVeinCall:'foley-glass-slide .9 r.8 ~0 + foley-glass-touch .4 r1.1 ~0 @.3',                       /* and sings, louder the nearer he comes */
-mnVeinHit:'kn-impact-glass-medium-003|kn-impact-glass-medium-004|kn-impact-glass-medium-000 .55 ~.12',
+mnVeinCall:'foley-glass-slide .7 r.8 ~0 + foley-glass-touch .3 r1.1 ~0 @.3',                       /* and sings, louder the nearer he comes */
+mnVeinHit:'kn-impact-glass-medium-003|kn-impact-glass-medium-004|kn-impact-glass-medium-000 .43 ~.12',
 mnVeinDone:'notification-success-sparkle .8',
-mnSmall:'kn-jingles-pizzi-0 .7',                                                                   /* a small find */
-mnWay:'kn-jingles-pizzi-16 .7',                                                                    /* the way is open */
-mnFreed:'kn-jingles-pizzi-4 .7',                                                                   /* a miner dug free */
-mnOut:'kn-jingles-pizzi-13 .7',                                                                    /* out of the cave-in */
-mnRush:'kn-jingles-pizzi-2 .8',                                                                    /* ore rush */
-mnBells:'kn-jingles-pizzi-10 .75',                                                                 /* every cowbell of the ride */
-mnFixed:'sting-bold-short .7',                                                                     /* the big drill, one repair further */
-mnBoris:'impact-deep-firm .6 + kn-jingles-steel-10 .7 @.25',                                       /* the big mole has had enough */
+mnSmall:'kn-jingles-pizzi-0 .42',                                                                   /* a small find */
+mnWay:'kn-jingles-pizzi-16 .42',                                                                    /* the way is open */
+mnFreed:'kn-jingles-pizzi-4 .43',                                                                   /* a miner dug free */
+mnOut:'kn-jingles-pizzi-13 .46',                                                                    /* out of the cave-in */
+mnRush:'kn-jingles-pizzi-2 .45',                                                                    /* ore rush */
+mnBells:'kn-jingles-pizzi-10 .44',                                                                 /* every cowbell of the ride */
+mnFixed:'sting-bold-short .6',                                                                     /* the big drill, one repair further */
+mnBoris:'impact-deep-firm .45 + kn-jingles-steel-15 .48 @.25',                                       /* the big mole has had enough */
 /* ---- Atlantis ---- */
-atSting:'swish-hard .35 r1.6 + wp-zap .2 r1.7 d.2',                                                /* a jellyfish */
+atSting:'swish-hard .5 r1.6 + wp-zap .32 r1.7 d.2',                                                /* a jellyfish */
 atChest:'mechanical-latch-heavy .7 r.8 + foley-wood-slide .8 r.7 @.12 + money-coins-pour .5 r.9 @.4', /* a chest full of money, in the mine too */
-atHeart:'boom-hit-soft .6 r1.1 ~0 + boom-hit-soft .45 ~0 @.3 + boom-hit-soft .6 r1.1 ~0 @1.05 + boom-hit-soft .45 ~0 @1.35', /* two beats of the Heart */
-atPhoto:'mechanical-shutter-heavy .9 + mechanical-ratchet-light .4 r1.2 @.22',                     /* the camera, and the film wound on */
-atCall:'atl-whale-click .55 r1.25 ~.02 d.75',                                                      /* the big remote calls down into the sea */
+atHeart:'boom-hit-soft .9 r1.1 ~0 + boom-hit-soft .7 ~0 @.3 + boom-hit-soft .9 r1.1 ~0 @1.05 + boom-hit-soft .7 ~0 @1.35', /* two beats of the Heart */
+atPhoto:'mechanical-shutter-heavy .72 + mechanical-ratchet-light .34 r1.2 @.22',                     /* the camera, and the film wound on */
+atCall:'atl-whale-click .43 r1.25 ~.02 d.75',                                                      /* the big remote calls down into the sea */
 atStep:'mechanical-latch-light .6 r.8 + kn-impact-metal-light-000 .2 r.7',                         /* a stone of a riddle in its place */
-atBell:'kn-impact-bell-heavy-001 .7 ~0',                                                           /* the arena's bell */
-atShipBell:'kn-impact-bell-heavy-000 .65 r1.2 ~0 + kn-impact-bell-heavy-000 .5 r1.2 ~0 @.4',
+atBell:'kn-impact-bell-heavy-001 .5 ~0',                                                           /* the arena's bell */
+atShipBell:'kn-impact-bell-heavy-000 .5 r1.2 ~0 + kn-impact-bell-heavy-000 .4 r1.2 ~0 @.4',
 /* ---- Bolon ---- */
-boTalk:'lum-voice .3 ~.03 o.25|.45|.65|.85|1.05|1.25|1.45|1.65|1.85|2.05 d.16',                    /* one syllable of a real voice: bolBabble (13n9) */
+boTalk:'lum-voice .07 ~.03 o.25|.45|.65|.85|1.05|1.25|1.45|1.65|1.85|2.05 d.16',                    /* one syllable of a real voice: bolBabble (13n9) */
 boPsst:'spr-psst .35 ~.02 + spr-psst .35 r1.06 ~.02 @.4',
-boKnock:'notification-attention-soft .9 r.85 ~0 + notification-attention-soft .8 r.85 ~0 @.42',    /* the inspector knocks */
+boKnock:'notification-attention-soft .65 r.85 ~0 + notification-attention-soft .6 r.85 ~0 @.42',    /* the inspector knocks */
 boPlate:'kn-impact-plate-light-000|kn-impact-plate-light-002|kn-impact-plate-light-003 .3 ~.05',   /* a plate set down */
 boPlates:'kn-impact-plate-light-000 .25 r.95 + kn-impact-plate-light-002 .25 r1.1 @.09 + kn-impact-plate-medium-003 .16 @.19', /* the dirty ones cleared away */
 boSink:'props-splash .6 r1.1 + kn-impact-plate-medium-003 .2 @.12',
@@ -27854,26 +27854,26 @@ boBag:'impact-light-soft .7 r.7 + foley-fabric-slide .4 @.05',                  
 boBagged:'foley-paper-touch .9 + foley-paper-slide .5 @.07',                                       /* the shopping in its paper bag */
 boKey:'kn-impact-metal-light-001 .3 r1.2 + kn-impact-metal-light-003 .25 r1.45 @.08',               /* a room key over the desk, a ring in the sink */
 boDoor:'kn-door-open-1 .4',                                                                        /* somebody comes in */
-boOpen:'mechanical-lock-light .8 + kn-door-open-1 .5 @.22',                                        /* the shop opens */
-boClose:'kn-door-close-2 .6 + mechanical-lock-light .8 @.4',                                       /* and shuts */
-boBus:'bol-horn .3 d.84 + kn-door-open-1 .35 @.9',                                                 /* the chiva has landed */
+boOpen:'mechanical-lock-light .65 + kn-door-open-1 .4 @.22',                                        /* the shop opens */
+boClose:'kn-door-close-2 .5 + mechanical-lock-light .68 @.4',                                       /* and shuts */
+boBus:'bol-horn .15 d.84 + kn-door-open-1 .3 @.9',                                                 /* the chiva has landed */
 boPhone:'phone-ring-classic .6 ~0 d1.35',                                                          /* one ring of a telephone */
 boShift:'mechanical-ratchet-light .6 + mechanical-switch-heavy .6 r.9 @.34',                       /* the time card stamped: a shift begins */
-boFood:'kn-impact-wood-light-000|kn-impact-wood-light-002 .5 ~.02',                                /* done right, by place */
-boHotel:'click-snap-medium .5 ~.02',
+boFood:'kn-impact-wood-light-000|kn-impact-wood-light-002 .32 ~.02',                                /* done right, by place */
+boHotel:'click-snap-medium .75 ~.02',
 boStore:'click-latch-medium .9 ~.02 + impact-light-hard .3 r1.3',
-boZoo:'click-clap-medium .6 ~.02',
-boPark:'pop-medium-in .7 ~.02',
+boZoo:'click-clap-medium .85 ~.02',
+boPark:'pop-medium-in .54 ~.02',
 boStar:'tone-step-1 .9 ~0',                                                                        /* the stars at the end, one by one */
-boFive:'kn-jingles-sax-2 .7 + celebration-applause-small .5 @.15',                                 /* five of them */
-boWell:'kn-jingles-sax-10 .7',
-boMeh:'kn-jingles-sax-9 .6',
-boNone:'kn-jingles-sax-7 .55',                                                                     /* not a single one */
-boPart:'kn-jingles-sax-8 .5',                                                                      /* a room ready, a pen clean */
-boRecipe:'kn-jingles-sax-4 .6',                                                                    /* a recipe learned by heart */
-boTrain:'kn-jingles-sax-6 .6',                                                                     /* a worker trained */
-boHire:'money-register .5 + kn-jingles-sax-16 .6 @.5',                                             /* somebody hired */
-boRide:'kn-impact-bell-heavy-000 .4 r1.45 ~0 + kn-impact-bell-heavy-000 .4 r1.45 ~0 @.24',         /* the bell of a fairground ride: it's over */
+boFive:'kn-jingles-sax-2 .5 + celebration-applause-small .4 @.15',                                 /* five of them */
+boWell:'kn-jingles-sax-15 .45',
+boMeh:'kn-jingles-sax-9 .4',
+boNone:'kn-jingles-sax-7 .4',                                                                     /* not a single one */
+boPart:'kn-jingles-sax-8 .38',                                                                      /* a room ready, a pen clean */
+boRecipe:'kn-jingles-sax-4 .43',                                                                    /* a recipe learned by heart */
+boTrain:'kn-jingles-sax-6 .42',                                                                     /* a worker trained */
+boHire:'money-register .45 + kn-jingles-sax-16 .42 @.5',                                             /* somebody hired */
+boRide:'kn-impact-bell-heavy-000 .33 r1.45 ~0 + kn-impact-bell-heavy-000 .33 r1.45 ~0 @.24',         /* the bell of a fairground ride: it's over */
 /*end*/});
 /* ---------- the deep mine (13g1): a shaft, three levels and the Heart, under the caves of 13g ----------
    Files: 13g1 the place (shapes, rock, water, lava, crystals) · 13g2 digging and the pack · 13g3 lift, rails, carts · 13g4 dangers, dynamite, lamp · 13g5 life and finds.
@@ -28195,7 +28195,7 @@ function mnStrike(l,o){const v=l.v,O=v.o,up=l.p.clone().normalize(),p=l.p.clone(
   const G=MND.gl,clean=o.pick&&G&&G.l===l&&mnMiss(G.p)<(fp.tp?.36:.23)*(1+.2*cmpK('spark'));let pow=o.pow||1;if(clean){pow=2;MND.streak=MND.streakT>0?MND.streak+1:1;MND.streakT=4.2+1.5*cmpK('row');mnK().count('mining','clean');if(MND.streak===5||MND.streak===10)mnFloat(p,MND.streak+' in a row!');}else if(o.pick){MND.streak=0;}
   if(MNF.rush&&MNF.rush.k==='soft'&&v.ore===MNF.rush.o)pow*=2;
   l.hp-=pow;l.fl=clean?1:.55;l.sh=1;MND.hot=v;
-  /* stone, then metal: the note climbs with every clean strike in a row */const r=.92+.16*Math.random(),st=MND.streak;if(!o.quiet){MNQ.cue('mine',{rate:1.05*r,g:.9});MNQ.cue(O.gem?'mnGem':'mnOre',{rate:clean?mnNote(st-1):.8*r,g:clean?1:.4});}
+  /* stone, then metal: the note climbs with every clean strike in a row */const r=.92+.16*Math.random(),st=MND.streak;if(!o.quiet){MNQ.cue('mine',{rate:1.05*r,g:.8});MNQ.cue(O.gem?'mnGem':'mnOre',{rate:clean?mnNote(st-1):.8*r,g:clean?1:.4});}
   AXE.shake=clean?.05:.03;pickSparks(p,l.n,up,clean?26:9);axeChips(p,l.n,up,clean?9:6,[MN_ROCKC[v.lv],O.col,O.col]);if(o.pick)pickDust(p,l.n,2,.35);
   if(l.hp<=0)mnBurst(l,clean,o);else mnLumpPut(l);if(o.pick)mnGlint(v,l);}
 const MN_ROCKC=[0x8a6a50,0x7d5a44,0x4c4f78,0x3a3238,0x7a4fa0];
@@ -37407,7 +37407,7 @@ function atxPlant(){const F=ATLF;if(!F.ready||!ATL.under)return null;const o=cam
 const atxDark=()=>LIT.dayK<.3||ATL.dep>36;/* the marks lead to plants below 38 m; he hangs a little above them */
 const atxBitN=b=>(b&1)+(b>>1&1)+(b>>2&1),atxNoteN=()=>{const N=atxS().note;let n=0;for(const k in N)n+=atxBitN(N[k]||0);return n;},ATX_KINDS=Object.keys(ATX_NB).length+Object.keys(ATX_PL).length,ATX_NOTES=ATX_KINDS*3;
 function atxNoteGet(k,bit){const S=atxS(),b=S.note[k]||0;if(b&bit)return false;S.note[k]=b|bit;atxSave();const n=atxBitN(S.note[k]),D=atxNB(k),pl=k[1]==='_',nm=D[0],pay=Math.round(D[1]*.12*(bit===1?1:1.6)/5)*5;atxP('give',{cr:pay,pts:bit===1?6:9},'atlantis');atxP('count','atlantis','note');atxSnd('props-page-turn',{g:.5});atxSnd('writing-eraser',{g:.2,rate:1.3,dur:.4});xpGain(8);
-  toast(`${nm} · note ${n} of 3 · ${bit===4&&!pl?'A fine picture':D[bit===1?4:bit===2?5:6]}`,true,4200);if(n===3){atxNote('glk',84,{v:.6});atxNote('glk',91,{at:.12,v:.6});atxP('count','atlantis','page');if(atxNoteN()>=ATX_NOTES)achieve('atxbook');}return true;}
+  toast(`${nm} · note ${n} of 3 · ${bit===4&&!pl?'A fine picture':D[bit===1?4:bit===2?5:6]}`,true,4200);if(n===3){atxNote('hrp',72,{v:.8});atxNote('hrp',79,{at:.12,v:.8});atxP('count','atlantis','page');if(atxNoteN()>=ATX_NOTES)achieve('atxbook');}return true;}
 /* ---- watching ---- */
 function atxHudEl(){let e=$('atxEye');if(!e){e=document.createElement('div');e.id='atxEye';e.setAttribute('aria-hidden','true');e.innerHTML='<svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="17"/><circle cx="22" cy="22" r="17" pathLength="100"/></svg><b></b><span><i></i><i></i><i></i></span>';document.body.appendChild(e);e=document.createElement('div');e.id='atxVf';e.setAttribute('aria-hidden','true');e.innerHTML='<i></i><i></i><i></i><i></i><b></b><span><u></u><u></u><u></u></span>';document.body.appendChild(e);}return e;}
 const atxNear2=(s)=>s.l<2.6+(s.L||.5)*1.6;
@@ -37558,7 +37558,7 @@ atxM('obs',{n:'The Observatory',q:[64,4,26],at:[42,-8,0,0,0,null],far:60,fish:['
     m.S=P.map(([x,y],i)=>{const d=4+q()*6.5,t=[e.x+x*.52*d,e.y+(y*.52+.16)*d,e.z+d],o=m.o(atxGeo('obS'+(i%3),K=>{K.tone(.1+.3*(i%3));for(let k=0;k<6;k++){K.push();K.rx(k<4?0:axPi/2*(k===4?1:-1));K.rz(k*axPi/2);K.crystal(0,0,0,.07,.26);K.pop();}}),t[0],Math.max(.35,t[1]),t[2],0,0);o.scale.setScalar(.45+d*.075);return o.position.clone();});
     m.ln=[];for(let i=0;i<11;i++)m.ln.push(axBeam(m.g,0x7fe8ff));m.k=0;m.dirV=m.wp(e.x,e.y+.16*7,e.z+7).sub(m.E).normalize();m.V=m.S.map(()=>new THREE.Vector3());m.goal=P.map(([x,y],i)=>m.S[i].clone().sub(m.E).normalize());},
   tk(m,dt,t){const c=camera.position,l=c.distanceTo(m.E),see=camera.getWorldDirection(_axB).dot(m.dirV);const near=m.isLit?1:axSS(5.5,.6,l)*(see>.6?1:0);axEase(m,'k',m.isLit?1:near,dt,4);const k=m.k;/* the lines: drawn between the stars as you see them; near the right spot they close up */for(let i=0;i<11;i++){const B=m.ln[i],a=m.S[i],b=m.S[(i+1)%11];if(k<.04){B.visible=false;continue;}const f=.5*k*k;_axC.copy(a).lerp(b,f);B.set(a,_axC,.012+.02*k);if(k>.05){_axC.copy(a).lerp(b,1);}}
-    if(m.can()){if(l<.62&&see>.86&&!oxPause()){m.h=(m.h||0)+dt;if(m.h>.5&&!m.sn){m.sn=1;atxNote('glk',81,{v:.6});}if(m.h>1.5)atxSolve(m);}else{m.h=0;m.sn=0;}if(l<5&&(ATX.fr%50)===0)atxNote('glk',Math.round(84-l*4),{v:.25});}}});
+    if(m.can()){if(l<.62&&see>.86&&!oxPause()){m.h=(m.h||0)+dt;if(m.h>.5&&!m.sn){m.sn=1;atxNote('hrp',76,{v:.8});}if(m.h>1.5)atxSolve(m);}else{m.h=0;m.sn=0;}if(l<5&&(ATX.fr%50)===0)atxNote('pzv',Math.round(79-l*4),{v:.3});}}});
 
 /* ================= 8. the hill of houses: three shy lantern crabs ================= */
 atxM('hill',{n:'The Hill of Houses',q:[-66,6,36],at:[-43,18,.8,0,0,null],far:60,fish:['butter',14],hint:['Three crabs carry the lamps home. Shy ones! Float still and they come out.','Chase them and they are gone. I know the feeling.'],
@@ -37831,7 +37831,7 @@ function atxHm(){const me=atxMe(_ahA);let b=null,d=1e9;for(const m of ATX.near){
 ATX.tick.push((()=>{const f=dt=>{const H=ATXY;if(!H.g)return;if(!fp||fp.inRocket||flight||VIT.down||!fp.swim||(typeof ATXW!=='undefined'&&ATXW.mode==='ride')){atxHoff();return;}
   if((H.w-=dt)<0){H.w=.4;const m=H.m=atxHm();if(m){/* his riddle once more, now that you're there */if(H.told!==m.id&&atxS().tip===m.id&&m.id!=='wall'){H.told=m.id;if(m.id!=='stair'||atxN())toast(atxTipS('').replace(/<[^>]+>/g,''),true,5000);}const n=ATX_NEXT[m.id](m);if(m.nx!==undefined&&n!==m.nx&&n){m.stk=Math.max(0,(m.stk||0)-14);if(H.st!=='off'&&H.st!=='knock'){H.st='joy';H.t=0;}}m.nx=n;}}
   const m=H.m;if(H.st==='off'){if(!m||!m.nx||GNT.held||ATL.ride||oxPause())return;if(!m.go&&!m.run)m.stk=(m.stk||0)+dt;if(m.stk<ATXY_W[Math.min(3,m.nh||0)])return;m.stk=0;m.nh=(m.nh||0)+1;
-    /* she comes from the side of what you see */const c=camera.position;_ahB.crossVectors(camera.getWorldDirection(_ahA),camera.up).normalize();H.p.copy(c).addScaledVector(_ahA,2.4).addScaledVector(_ahB,-1.7);H.Ln=atlNear(H.p,14);seaFree(H.p,.3,H.Ln);H.v.set(0,0,0);H.f.copy(_ahB);H.st='hi';H.t=0;H.bk=0;H.of=m;H.g.visible=true;atlBubble(H.p,8,.4);atxNote('glk',81,{v:.5},H.p);atxNote('glk',86,{v:.5,at:.13},H.p);
+    /* she comes from the side of what you see */const c=camera.position;_ahB.crossVectors(camera.getWorldDirection(_ahA),camera.up).normalize();H.p.copy(c).addScaledVector(_ahA,2.4).addScaledVector(_ahB,-1.7);H.Ln=atlNear(H.p,14);seaFree(H.p,.3,H.Ln);H.v.set(0,0,0);H.f.copy(_ahB);H.st='hi';H.t=0;H.bk=0;H.of=m;H.g.visible=true;atlBubble(H.p,8,.4);atxNote('pzv',74,{v:.6},H.p);atxNote('pzv',79,{v:.6,at:.13},H.p);
     const S=atxS();if(!S.pf){S.pf=1;atxSave();toast('A pilot fish! She knows the way');}return;}
   if(!m||m!==H.of){if(H.st!=='bye'){H.st=H.of&&H.of.isLit?'joy':'bye';H.t=0;H.of=m||H.of;if(!m)H.end=1;}}
   H.t+=dt;const u=_ahA.copy(H.p).normalize(),t=ATX.t,tg=m&&m.nx;let sp=2.2,look=null;
@@ -38695,7 +38695,7 @@ const DO={
    if(!o.ok){const c=a_.copy(o.p).sub(camera.position).normalize().dot(camera.getWorldDirection(b_));if(l<7.5&&c>.86){o.w+=dt;PW.hud({t:'Big '+atxNB(s.kind)[0].toLowerCase(),s:'Watch it',pr:Math.min(1,o.w/3)});if(o.w>=3){o.ok=1;PW.hud(null);atxSnd('props-page-turn',{g:.5});cue('sign',{at:.35});pay(.5);toast(`${atxNB(s.kind)[0]}, ${s.L[0].toFixed(1)} m · in your journal`,true,3500);o.end=o.t+25;}}else if(o.w){o.w=Math.max(0,o.w-dt*.5);if(l>12)PW.hud(null);}}return o.t>o.end||l>60;},
   off(o){const i=FSH.sc.indexOf(o.s);if(i>=0)FSH.sc.splice(i,1);if(!o.ok)PW.hud(null);},mark:o=>o.ok?null:o.p.setLength(o.p.length()),ic:()=>'dvcamera'},
  bubs:{go(o){const m=atxMe(V()),d=Math.max(1.6,Math.min(dep(),9));o.L=[];for(let i=0;i<8;i++)o.L.push({p:clear(on(m,12+i*6.5,Math.sin(i*1.1+1)*3.4,Math.max(1.4,d*(1-i*.09)+Math.sin(i*1.7)*.8)),1.4),s:0,on:1});o.n=0;o.end=75;A.bub.count=8;return true;},
-  tick(o,dt){const m=atxMe(me_),M=new THREE.Matrix4(),q=new THREE.Quaternion(),t=o.t;A.bub.material.uniforms.uT.value=ATX.t%600;let any=0;o.L.forEach((b,i)=>{b.s+=((b.on?.82:0)-b.s)*Math.min(1,dt*(b.on?3:14));const p=a_.copy(b.p).addScaledVector(b_.copy(b.p).normalize(),.18*Math.sin(t*1.3+i));if(b.on){any++;if(p.distanceTo(m)<1.75){b.on=0;o.n++;OX.l=Math.min(OX_LUNG,OX.l+6);OX.dry=0;atlBubble(p,9,.7);atxSnd('pop-large-bubble',{g:.5,rate:1+.09*o.n});atxNote('glk',[72,74,76,79,81,84,86,88][o.n-1],{v:.5});if(o.n===8){pay(.35);atxNote('glk',96,{at:.12,v:.5});toast('All eight',true);}else atxP('pts','atlantis',1);}}A.bub.setMatrixAt(i,M.compose(p,q,c_.setScalar(Math.max(1e-3,b.s))));});A.bub.instanceMatrix.needsUpdate=true;return o.t>o.end||!any&&o.L.every(b=>b.s<.02);},
+  tick(o,dt){const m=atxMe(me_),M=new THREE.Matrix4(),q=new THREE.Quaternion(),t=o.t;A.bub.material.uniforms.uT.value=ATX.t%600;let any=0;o.L.forEach((b,i)=>{b.s+=((b.on?.82:0)-b.s)*Math.min(1,dt*(b.on?3:14));const p=a_.copy(b.p).addScaledVector(b_.copy(b.p).normalize(),.18*Math.sin(t*1.3+i));if(b.on){any++;if(p.distanceTo(m)<1.75){b.on=0;o.n++;OX.l=Math.min(OX_LUNG,OX.l+6);OX.dry=0;atlBubble(p,9,.7);atxSnd('pop-large-bubble',{g:.5,rate:1+.09*o.n});atxNote('pzv',[60,62,64,67,69,72,74,76][o.n-1],{v:.6});if(o.n===8){pay(.35);atxNote('pzv',84,{at:.12,v:.6});toast('All eight',true);}else atxP('pts','atlantis',1);}}A.bub.setMatrixAt(i,M.compose(p,q,c_.setScalar(Math.max(1e-3,b.s))));});A.bub.instanceMatrix.needsUpdate=true;return o.t>o.end||!any&&o.L.every(b=>b.s<.02);},
   off(){A.bub.count=0;},mark:o=>o.L.find(b=>b.on)?.p,ic:()=>axSvg('wave','#bdf3ff')},
  duck:{go(o){on(atxMe(V()),24,6,.35,A.duck.position);A.duck.visible=true;o.f=V().copy(fp.f);o.end=90;return true;},
   tick(o,dt){const d=A.duck,m=atxMe(me_),P=d.position;if(o.got){/* it bobs along behind him, on the water or in a hurry under it */const w=a_.copy(m).addScaledVector(o.f,-1.7);w.setLength(Math.min(ATL_R-.40,w.length()+.5));const l=w.distanceTo(P);P.lerp(w,Math.min(1,dt*(l>6?6:2.6)));if(l>.4)o.f.lerp(b_.copy(m).sub(P).normalize(),Math.min(1,dt*3)).normalize();if((o.q=(o.q||4)-dt)<0){o.q=5+Math.random()*6;A.sq(1);}
@@ -38703,7 +38703,7 @@ const DO={
    else P.setLength(ATL_R-.53+.05*Math.sin(o.t*1.9));const u=a_.copy(P).normalize(),f=b_.copy(o.f).addScaledVector(u,-o.f.dot(u)).normalize();c_.crossVectors(u,f);d.quaternion.setFromRotationMatrix(_axM.makeBasis(c_,u,f));d.rotateZ(.10*Math.sin(o.t*1.4));d.rotateX(.07*Math.sin(o.t*2.1));return o.t>(o.got?600:o.end);},
   off(){A.duck.visible=false;},mark:o=>o.got?null:a_.copy(A.duck.position).setLength(ATL_R+.7),ic:()=>axSvg('duck','#ffc928')},
  tiny:{go(o){if(!FSH.ready)return false;const p=clear(on(atxMe(V()),20,-5,Math.max(2,Math.min(dep(),7))),1.4),s=o.s=A.tin||(A.tin=fshSchool('turtle',1,p.clone().normalize(),{tiny:1,r:4,rad:.1,h0:1,h1:3,loop:null}));s.loop=null;s.k=fshKind('turtle');s.L[0]=.42;s.c.copy(p);s.t.copy(p);s.dir.copy(p).normalize();s.P.set([p.x,p.y,p.z]);s.V.fill(0);s.F.set([fp.f.x,fp.f.y,fp.f.z]);if(!FSH.sc.includes(s))FSH.sc.push(s);o.end=80;return true;},
-  tick(o,dt){const s=o.s,m=atxMe(me_),l=o.p.set(s.P[0],s.P[1],s.P[2]).distanceTo(m);if(!o.got&&l<3.2){o.got=1;atxSnd('lum-gulp',{g:.4,rate:1.7});atxNote('glk',84,{v:.5});toast('The hatchling swims after you');}if(o.got&&left()<17||o.got&&!fp.swim&&left()<40){o.ok=1;pay(.5);atxNote('glk',88,{v:.5});atxNote('glk',93,{at:.14,v:.5});toast('Home safe',true);return true;}return o.t>(o.got?600:o.end)||!o.got&&l>60;},
+  tick(o,dt){const s=o.s,m=atxMe(me_),l=o.p.set(s.P[0],s.P[1],s.P[2]).distanceTo(m);if(!o.got&&l<3.2){o.got=1;atxSnd('lum-gulp',{g:.4,rate:1.7});atxNote('pzv',72,{v:.6});toast('The hatchling swims after you');}if(o.got&&left()<17||o.got&&!fp.swim&&left()<40){o.ok=1;pay(.5);atxNote('hrp',72,{v:.8});atxNote('hrp',77,{at:.14,v:.8});toast('Home safe',true);return true;}return o.t>(o.got?600:o.end)||!o.got&&l>60;},
   off(o){const i=FSH.sc.indexOf(o.s);if(i>=0)FSH.sc.splice(i,1);},mark:o=>o.got?null:o.p,ic:()=>axSvg(ATX_NB.turtle[0],'#8fd46a',.2)}};
 /* the hatchling paddles by itself: straight on, faster when he's far, never through a wall (seaKeep, 13m5a) */
 const paddle=(s,dt,t,cam)=>{const K=s.k,P=c_.set(s.P[0],s.P[1],s.P[2]),n=P.clone().normalize(),F=V().set(s.F[0],s.F[1],s.F[2]),v=V().set(s.V[0],s.V[1],s.V[2]),m=atxMe(V()),w=V();seaShoal(s);let sp=.5;if(A.o.got){w.copy(m).addScaledVector(fp.f,-1.1).addScaledVector(new THREE.Vector3().crossVectors(fp.f,n),.9);if(w.length()>ATL_R-.8)w.setLength(ATL_R-.8);w.sub(P);const l=w.length();if(l>24){P.copy(m).addScaledVector(fp.f,-6);v.set(0,0,0);}sp=Math.min(12,l*1.5);w.normalize();}else w.copy(F).applyAxisAngle(n,.5*Math.sin(t*.9)).addScaledVector(n,-F.dot(n)*.6);w.multiplyScalar(sp);
@@ -47729,7 +47729,7 @@ function luxHud(held,dt){const show=held&&!fp.inRocket&&!flight&&!intro&&!CIN.on
 KB_ACTIONS.splice(KB_ACTIONS.findIndex(a=>a[0]==='inv'),0,['lux','walk','Spell book',['KeyR']]);KB_SAME.rot='lux';
 MOUSE_PANELS.push('luxBk');
 function luxBook(on){let e=$('luxBk');if(on===undefined)on=!e||e.hidden;if(!on){if(e&&!e.hidden){e.hidden=true;LXC.bookOn=false;try{sample('props-page-turn',{g:.4,rate:.9});}catch(x){}if(fp&&!mousePanel())try{canvas.requestPointerLock();}catch(x){}}return;}
- if(!fp||!luxHas()||dlg||flight||fp.inRocket||CIN.on||mousePanel())return;if(!e){e=document.createElement('div');e.id='luxBk';e.setAttribute('role','dialog');e.setAttribute('aria-label','Spell book');document.body.appendChild(e);e.addEventListener('click',ev=>{const b=ev.target.closest('button');if(ev.target===e||b&&b.classList.contains('x')){luxBook(false);return;}if(b&&b.dataset.cls){luxBook(false);luxClassPan();return;}if(!b||!b.dataset.id)return;const id=b.dataset.id;if(b.classList.contains('of')){luxTake(id);return;}if(luxKnows(id)){lxP().cur=id;saveProfile();cue('page');luxBook(false);if(!luxHeld())luxEquip();}});e.addEventListener('pointerover',ev=>{const b=ev.target.closest('button[data-id]');if(b)luxBookSide(b.dataset.id);});e.addEventListener('focusin',ev=>{const b=ev.target.closest('button[data-id]');if(b)luxBookSide(b.dataset.id);});}
+ if(!fp||!luxHas()||dlg||flight||fp.inRocket||CIN.on||mousePanel())return;if(!e){e=document.createElement('div');e.id='luxBk';e.setAttribute('role','dialog');e.setAttribute('aria-label','Spell book');document.body.appendChild(e);e.addEventListener('click',ev=>{const b=ev.target.closest('button');if(ev.target===e||b&&b.classList.contains('x')){luxBook(false);return;}if(b&&b.dataset.cls){luxBook(false);luxClassPan();return;}if(!b||!b.dataset.id)return;const id=b.dataset.id;if(b.classList.contains('of')){luxTake(id);return;}if(luxKnows(id)){lxP().cur=id;saveProfile();luxBook(false);if(!luxHeld())luxEquip();}});e.addEventListener('pointerover',ev=>{const b=ev.target.closest('button[data-id]');if(b)luxBookSide(b.dataset.id);});e.addEventListener('focusin',ev=>{const b=ev.target.closest('button[data-id]');if(b)luxBookSide(b.dataset.id);});}
  e.hidden=false;LXC.bookOn=true;fpDrag=null;keys.clear();try{document.exitPointerLock();}catch(x){}const K=Object.keys(LUX),kn=K.filter(luxKnows),of=typeof luxOffer==='function'?luxOffer():[];e.innerHTML=`<div class="bk"><button class="x" aria-label="Close">×</button><div class="pg l"><h2>${of.length?'Choose a new spell':`Spells <small>${kn.length}/${K.length}</small>`}</h2>${typeof luxBookTop==='function'?luxBookTop():''}<div class="gr">${K.map(k=>luxKnows(k)?`<button data-id="${k}" class="${lxP().cur===k?'on':''}" aria-label="${LUX[k].n}">${luxSvg(k,LUX[k].c)}</button>`:of.includes(k)?`<button data-id="${k}" class="of" aria-label="Learn ${LUX[k].n}">${luxSvg(k,LUX[k].c)}</button>`:'<span class="un" aria-label="Not learned yet"></span>').join('')}</div></div><div class="pg r"></div></div>`;luxBookSide(of[0]||lxP().cur);try{sample('props-page-turn',{g:.6});}catch(x){}const f=e.querySelector('.of')||e.querySelector('.on');if(f)f.focus();}
 function luxBookSide(id){const e=$('luxBk'),S=LUX[id];if(!e||!S||e.dataset.s===id&&e.querySelector('.r').firstChild)return;e.dataset.s=id;const w=Math.round(lxMod('cost:'+id,lxMod('cost',S.w))),cd=lxMod('cd:'+id,lxMod('cd',S.cd)),co=typeof LXCO!=='undefined'?Object.values(LXCO).filter(c=>c.a.includes(id)&&lxP().co[c.id]):[];
  e.querySelector('.r').innerHTML=`<h3>${S.n}</h3><div class="big">${luxSvg(id,S.c)}</div><ul><li><b>${w}</b> wax</li><li><b>${cd<10?+cd.toFixed(1):Math.round(cd)}s</b> between casts</li>${S.at==='aim'?`<li><b>${Math.round(lxMod('len',S.len))}m</b> reach</li>`:''}${S.s().map(t=>`<li>${t}</li>`).join('')}</ul>${co.length?`<div class="co">${co.map(c=>`<div>${c.a.map(k=>luxSvg(k,LUX[k].c,{plain:1})).join('<i>+</i>')}<b>${c.n}</b></div>`).join('')}</div>`:''}<p class="k"><span>Tap</span> cast<span>Hold</span> draw</p>`;}
