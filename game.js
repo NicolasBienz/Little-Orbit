@@ -56453,6 +56453,201 @@ styled('bench',{old:FRM.oldWood,near:12,seat:{h:.46,z:-.01,xs:XS,fr:.21},fins:[W
     for(let i=0;i<4;i++){const x=-.51+.34*i;K.put(F,DK.LAT([[0,0],[.017,0],[.017,.003],[.010,.007],[0,.008]],16),K.h,x,.842,-.175,{rx:PI/2});K.rod(F,[[x,.842,-.170],[x,.835,-.135],[x,.850,-.112],[x,.872,-.108]],.0052,K.h,{n:14,s:8});K.put(F,ball(.0085,10,8),K.h,x,.876,-.108);}cushion(K,L,1.38,.37,.437,.030);}},
   ]});
 }
+/* ---------- the zoo at home, more of it (13zx-biz-zoo-*) ----------
+   What the skill Zoo (k5) or the zoo's licence opens besides 13n8's enclosures: eight new enclosures (-2pens, their animals in -1animals), things for visitors and keepers (-3things), what people do with them, the feeding show, names and young (-4life).
+   0kit: `ZOX`, what they share.
+     ZOX.late   these files sort before the animal kit (13zx-creatures*) and the herds (13zy): what needs those is put here and run by ZOX.ready() when the first animal is wanted.
+     ZOX.item   puts a thing in the shop: skill or licence, only coins, the room Zoo of the Management tab, the skill's list.
+     ZOX.A      the animals: {f(C) draws it (13zx-creatures.js), pose(S,B,dt), o its numbers, tints, ...}; ZOX.herd = CRK.herd with an ink line round the near ones.
+     ZOX.Pen    one enclosure at work: who is in it, where each walks (a small map of the free ground, `ob` = what stands in the way), eats, sleeps, what it does for a visitor (`play`), its young.
+   An enclosure's group has userData.zoo = its Pen: ZHERD.meal and ZHERD.baby (13zy-zoo-herds) ask that one first. */
+var ZOX={late:[],A:{},P:{},T:{},on:0};
+{
+const V3=THREE.Vector3,PI=Math.PI,TAU=PI*2,sin=Math.sin,cos=Math.cos,cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,rnd=(a,b)=>a+Math.random()*(b-a),ang=a=>Math.atan2(Math.sin(a),Math.cos(a));
+ZOX.ready=()=>{if(ZOX.on)return;ZOX.on=1;for(const f of ZOX.late)f();};
+/* ---- in the shop ---- */
+const NEW=[];
+ZOX.item=(id,name,price,o={})=>{const it={id,name,cat:'home',th:'earth',price,skill:'k5',lic2:'zoo',make(){return new THREE.Group();},...o.it};ITEMS.push(it);ITEM_BY[id]=it;RAD[id]=o.rad||1.2;BPCOST[id]=o.bp||{wood:14,iron:6};if(o.lamp)LIT_LAMP[id]=o.lamp;TRADE.add(id);const r=BROOMS.manage.find(q=>q[0]==='mgzo');if(r&&!r[2].includes(id))r[2].push(id);const k=SKILL_BY.k5;if(k&&!k.items.includes(id))k.items.push(id);NEW.push(it);return it;};
+setTimeout(()=>{for(const x of NEW)try{iconFor(x);}catch(e){}},0);
+/* ---- the animals' ink ---- */
+const IV=`attribute vec4 skinIndex,skinWeight;attribute float aRow;uniform highp sampler2D uBt;uniform float uW;
+mat4 crB(float i){int x=int(i+.5)*3,y=int(aRow+.5);return transpose(mat4(texelFetch(uBt,ivec2(x,y),0),texelFetch(uBt,ivec2(x+1,y),0),texelFetch(uBt,ivec2(x+2,y),0),vec4(0.,0.,0.,1.)));}
+void main(){mat4 M=crB(skinIndex.x)*skinWeight.x;if(skinWeight.y>0.)M+=crB(skinIndex.y)*skinWeight.y;if(skinWeight.z>0.)M+=crB(skinIndex.z)*skinWeight.z;if(skinWeight.w>0.)M+=crB(skinIndex.w)*skinWeight.w;
+gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4((M*vec4(position,1.)).xyz+mat3(M)*normal*uW,1.);}`;
+ZOX.herd=(K,n,up,w=.007,R=5)=>{const H=CRK.herd(K,n,up),A=H.im[0];K.ink=K.ink||CRK.ink(K.full);const g=new THREE.BufferGeometry();g.setIndex(K.ink.index);for(const a in K.ink.attributes)g.setAttribute(a,K.ink.attributes[a]);g.setAttribute('aRow',A.row);
+ const m=new THREE.InstancedMesh(g,new THREE.ShaderMaterial({side:THREE.BackSide,polygonOffset:true,polygonOffsetFactor:1.2,polygonOffsetUnits:2,uniforms:{uW:{value:w},uBt:{value:H.tex}},vertexShader:IV,fragmentShader:'void main(){gl_FragColor=vec4(.055,.04,.05,1.);}'}),n);
+ m.instanceMatrix=A.m.instanceMatrix;m.raycast=()=>{};m.castShadow=m.receiveShadow=false;m.userData.ink=1;m.userData.noShadow=1;m.count=0;m.visible=false;up.add(m);H.ink=m;
+ /* out of sight = not drawn: they never leave their pen */const s=new THREE.Sphere(new V3(0,1.2,0),R);for(const q of[...H.im.map(q=>q.m),m]){q.boundingSphere=s;q.frustumCulled=true;}
+ const f=H.flush;H.flush=(e,a,b)=>{f(e,a,b);m.count=A.m.count;m.visible=A.m.visible;};H.off=()=>{for(const q of[...H.im.map(q=>q.m),m]){q.removeFromParent();q.dispose();}for(const q of H.im)q.m.material.dispose();m.material.dispose();H.tex.dispose();};return H;};
+ZOX.kind=k=>{ZOX.ready();return CRK.kind('zx_'+k,ZOX.A[k].f,{coarse:ZOX.A[k].coarse||1.8,seed:ZOX.A[k].seed||7});};
+/* the same a little at a time (a style's warm(), 12w8b2): the skins' nets are most of the work, so they are made first, in slices, and the drawing then finds them ready */
+function*net(f,h){let lo=[9,9,9],hi=[-9,-9,-9];const over=()=>typeof SL!=='undefined'&&performance.now()>SL.end;for(const p of f.P){if(p.cut)continue;const R=p.a?Math.max(p.r,p.q??p.r):Math.max(...p.r);for(const c of p.a?[p.a,p.b]:[p.c])for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],c[i]-R);hi[i]=Math.max(hi[i],c[i]+R);}}
+  const B=4,N=[0,0,0];for(let i=0;i<3;i++){lo[i]-=h*2.5;N[i]=Math.ceil((hi[i]+h*2.5-lo[i])/h/B)*B+1;}const[nx,ny,nz]=N,F=new Float32Array(nx*ny*nz).fill(NaN),at=(i,j,k)=>i+nx*(j+ny*k),val=(i,j,k)=>{const q=at(i,j,k);let v=F[q];if(v!==v)v=F[q]=f(lo[0]+i*h,lo[1]+j*h,lo[2]+k*h);return v;};
+  const id=new Int32Array(nx*ny*nz).fill(-1),P=[],X=[],cells=[],lim=(B*.866+1)*h*1.35;
+  for(let c=0;c<nz-1;c+=B)for(let b=0;b<ny-1;b+=B){if(over())yield;for(let a=0;a<nx-1;a+=B){if(Math.abs(val(a+B/2,b+B/2,c+B/2))>lim)continue;
+    for(let k=c;k<c+B;k++)for(let j=b;j<b+B;j++)for(let i=a;i<a+B;i++){let sx=0,sy=0,sz=0,n=0,m=0;const v=[val(i,j,k),val(i+1,j,k),val(i,j+1,k),val(i+1,j+1,k),val(i,j,k+1),val(i+1,j,k+1),val(i,j+1,k+1),val(i+1,j+1,k+1)];for(let q=0;q<8;q++)if(v[q]<0)m|=1<<q;if(m===0||m===255)continue;
+      for(let q=0;q<8;q++)for(const s of[1,2,4])if(!(q&s)){const r=q|s;if((v[q]<0)!==(v[r]<0)){const t=v[q]/(v[q]-v[r]);sx+=(q&1)+(s===1?t:0);sy+=(q>>1&1)+(s===2?t:0);sz+=(q>>2&1)+(s===4?t:0);n++;}}
+      id[at(i,j,k)]=P.length;P.push([lo[0]+(i+sx/n)*h,lo[1]+(j+sy/n)*h,lo[2]+(k+sz/n)*h]);cells.push([i,j,k,m]);}}}
+  const quad=(a,b,c,d,fl)=>{if(a<0||b<0||c<0||d<0)return;fl?X.push(a,b,c,a,c,d):X.push(a,c,b,a,d,c);};
+  for(const[i,j,k,m]of cells){const s=m&1;if(j&&k&&s!==(m>>1&1))quad(id[at(i,j-1,k-1)],id[at(i,j,k-1)],id[at(i,j,k)],id[at(i,j-1,k)],s);if(i&&k&&s!==(m>>2&1))quad(id[at(i-1,j,k-1)],id[at(i-1,j,k)],id[at(i,j,k)],id[at(i,j,k-1)],s);if(i&&j&&s!==(m>>4&1))quad(id[at(i-1,j-1,k)],id[at(i,j-1,k)],id[at(i,j,k)],id[at(i-1,j,k)],s);}
+  const NN=[],ad=CRK.add;for(let i=0;i<P.length;i++){if(!(i&15)&&over())yield;let p=P[i];for(let q=0;q<2;q++){const g=CRK.grad(f,p,h*.25);p=ad(p,g,-f(p[0],p[1],p[2])*.8);}P[i]=p;NN.push(CRK.grad(f,p,h*.35));}
+  return{P,N:NN,X};}
+ZOX.grow=function*(k){ZOX.ready();const id='zx_'+k,A=ZOX.A[k],o={coarse:A.coarse||1.8,seed:A.seed||7};if(CRK.k[id])return;const made=[],n0=CRK.net,run=(C,f)=>{CRK.net=f;try{A.f(C);}finally{CRK.net=n0;}return C;};
+ for(const lo of[0,1]){const want=[],got=[];run(CRK.make({...o,lo}),(f,h)=>{want.push([f,h]);return{P:[],N:[],X:[]};});yield;for(const[f,h]of want)got.push(yield*net(f,h));yield;let i=0;made.push(run(CRK.make({...o,lo}),(f,h)=>got[i++]||n0(f,h)));yield;}
+ if(CRK.k[id])return;const K=CRK.kind(id,C=>{const S=made[C.lo?1:0];for(const q of['B','ix','P','N','C','D','S','I','W','X','K','SH','legs','f'])C[q]=S[q];},o);yield;K.ink=K.ink||CRK.ink(K.full);};
+/* a bone turned a little further than its pose has it; a point of the animal's shape as it is now (p: at rest, hanging on bone n), in its own space */
+ZOX.more=(B,n,x,y=0,z=0)=>{const i=B.ix[n];if(i==null)return;B.R[i*3]+=x;B.R[i*3+1]+=y;B.R[i*3+2]+=z;};
+ZOX.at=(B,n,p,v)=>{const M=B.M,m=B.ix[n]*12;return v.set(M[m]*p[0]+M[m+1]*p[1]+M[m+2]*p[2]+M[m+3],M[m+4]*p[0]+M[m+5]*p[1]+M[m+6]*p[2]+M[m+7],M[m+8]*p[0]+M[m+9]*p[1]+M[m+10]*p[2]+M[m+11]);};
+/* ---- drops (water, crumbs, petals) thrown about in a pen: one draw for all of them ---- */
+const DG=new THREE.IcosahedronGeometry(1,1),DM={},_m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_s=new V3(),_v=new V3(),_e=new THREE.Euler();
+ZOX.drops=(g,c,n=40)=>{const mt=DM[c]||(DM[c]=Object.assign(new THREE.MeshStandardMaterial({color:c,roughness:.2,emissive:c,emissiveIntensity:.16}),{name:'zox'+c}));const m=new THREE.InstancedMesh(DG,mt,n),P=[];m.frustumCulled=false;m.raycast=()=>{};m.count=0;m.visible=false;m.userData.noInk=1;m.userData.soft=1;g.add(m);
+ return{m,add(x,y,z,vx,vy,vz,r=.03,T=.9,gr=6.5){if(P.length<n)P.push({x,y,z,vx,vy,vz,r,T,t:0,g:gr});},step(dt){let i=0;for(let k=P.length;k--;){const p=P[k];p.t+=dt;if(p.t>p.T||p.y<.02&&p.vy<0){P.splice(k,1);continue;}p.vy-=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;}for(const p of P){const s=p.r*Math.min(1,(p.T-p.t)*5);m.setMatrixAt(i++,_m.compose(_v.set(p.x,p.y,p.z),_q.identity(),_s.set(s,s*1.25,s)));}m.count=i;m.visible=i>0;if(i)m.instanceMatrix.needsUpdate=true;}};};
+/* ---- the free ground of a pen ---- ob: [x,z,r] round, [x0,z0,x1,z1] square; r: how much room the animal needs */
+const CELL=.36;
+ZOX.free=(ob,h,r)=>(x,z)=>{if(Math.abs(x)>h-r||Math.abs(z)>h-r)return false;for(const o of ob)if(o.length===3?(x-o[0])**2+(z-o[1])**2<(o[2]+r)**2:x>o[0]-r&&x<o[2]+r&&z>o[1]-r&&z<o[3]+r)return false;return true;};
+class Map2{constructor(ob,h,r){this.f=ZOX.free(ob,h,r);this.h=h;const n=this.n=Math.max(3,Math.ceil(2*h/CELL));this.ok=new Uint8Array(n*n);this.L=[];for(let j=0;j<n;j++)for(let i=0;i<n;i++){const[x,z]=this.c(i,j);if(this.f(x,z)){this.ok[j*n+i]=1;this.L.push(j*n+i);}}
+  /* only the biggest piece counts: nobody is sent where he can't walk */const seen=new Uint8Array(n*n);let best=[];for(const s of this.L){if(seen[s])continue;const q=[s],P=[];seen[s]=1;while(q.length){const c=q.pop();P.push(c);const i=c%n,j=(c-i)/n;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+b,k=v*n+u;if(u<0||v<0||u>=n||v>=n||seen[k]||!this.ok[k])continue;seen[k]=1;q.push(k);}}if(P.length>best.length)best=P;}this.ok.fill(0);for(const c of best)this.ok[c]=1;this.L=best;}
+ c(i,j){const n=this.n,s=2*this.h/n;return[-this.h+(i+.5)*s,-this.h+(j+.5)*s];}
+ at(x,z){const n=this.n,s=2*this.h/n,i=Math.floor((x+this.h)/s),j=Math.floor((z+this.h)/s);return[cl(i,0,n-1),cl(j,0,n-1)];}
+ any(){const k=this.L[Math.random()*this.L.length|0];return k==null?[0,0]:this.c(k%this.n,Math.floor(k/this.n));}
+ /* the free spot nearest to (x,z) */near(x,z){let b=null,bd=1e9;for(const k of this.L){const[u,v]=this.c(k%this.n,Math.floor(k/this.n)),d=(u-x)**2+(v-z)**2;if(d<bd){bd=d;b=[u,v];}}return b||[0,0];}
+ clear(a,b){const d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(d/.14);for(let i=1;i<n;i++)if(!this.f(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n))return false;return true;}
+ /* a way from a to b: corners only */way(a,b){if(this.clear(a,b))return[b];const n=this.n,A=this.near(...a),S=this.at(...A),G=this.at(...b),s=S[1]*n+S[0],t=G[1]*n+G[0];if(!this.ok[t])return null;const D=new Int16Array(n*n).fill(-1),q=[t];D[t]=0;for(let h=0;h<q.length&&D[s]<0;h++){const c=q[h],i=c%n,j=(c-i)/n;for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const x=i+u,y=j+v,k=y*n+x;if(x<0||y<0||x>=n||y>=n||D[k]>=0||!this.ok[k]||u&&v&&(!this.ok[j*n+x]||!this.ok[y*n+i]))continue;D[k]=D[c]+1;q.push(k);}}if(D[s]<0)return null;
+  const P=[];let c=s;for(let g=0;g<400&&c!==t;g++){const i=c%n,j=(c-i)/n;let e=c;for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const x=i+u,y=j+v,k=y*n+x;if(x<0||y<0||x>=n||y>=n||D[k]<0||u&&v&&(!this.ok[j*n+x]||!this.ok[y*n+i]))continue;if(D[k]<D[e])e=k;}if(e===c)break;c=e;P.push(this.c(c%n,Math.floor(c/n)));}P.push(b);
+  /* pulled tight */const R=[];let p=a,i=0;while(i<P.length){let j=P.length-1;while(j>i&&!this.clear(p,P[j]))j--;R.push(p=P[j]);i=j+1;}return R;}}
+const MAPS=new Map();ZOX.map=(key,ob,h,r)=>{const k=key+'|'+r.toFixed(2);let m=MAPS.get(k);if(!m)MAPS.set(k,m=new Map2(ob,h,r));return m;};
+/* ---- one enclosure at work ----
+   D: the enclosure (13zx-biz-zoo-2pens): {S its side, who(L) → [{k, n, sc, tn, b breed}], ...}. q: the style drawn: {ob, bed [x,z,a], ...}. L: the look chosen.
+   An animal: {k, i, x, z, y, a which way it looks, v its speed now, hp head down 0..1, hy head to the side, sc, S (the pose's own state), go its way, do {n what it does, t, T}} */
+ZOX.Pen=class{constructor(g,D,q,L){this.g=g;this.D=D;this.q=q;this.L=L;this.A=[];this.H=[];this.m=null;this.show=null;this.bb=0;this.t0=null;this.fr=0;this.eye=new V3();this.see=null;this.seeT=0;this.made=0;this.dr=null;g.userData.zoo=this;}
+ /* made the first time somebody is near enough to see them: shaping a kind takes about a tenth of a second */
+ make(){ZOX.ready();this.made=1;for(const h of this.H)h.off();this.H=[];const old=this.A;this.A=[];let i=0;const W=this.D.who(this.L,this.q);if(this.bb)W.push({...this.D.young(this.L,this.q),bb:1});
+  for(const w of W)for(let j=0;j<(w.n||1);j++){const o=ZOX.A[w.k],A=old[i]&&old[i].k===w.k&&!old[i].bb===!w.bb?old[i]:{k:w.k,bb:w.bb,v:0,hp:0,hy:0,y:0,t:rnd(0,3),S:{i,in:{v:0,hp:0,hy:0,wing:0}}};A.i=i;A.o=o;A.sc=(w.sc||1)*(1+((i*7)%3-1)*(w.dv??.03));A.b=w.b||null;A.tn=w.tn?w.tn[j%w.tn.length]:o.tints?o.tints[i%o.tints.length]:[1,1,1];A.r=(o.r||.4)*A.sc;A.map=ZOX.map(this.D.id+this.q.id,this.q.ob||[],this.D.S/2-.22,A.r);if(A.x==null){const s=this.q.at&&this.q.at[i]||A.map.any();const p=A.map.near(s[0],s[1]);A.x=p[0];A.z=p[1];A.a=s[2]??rnd(0,TAU);}this.A.push(A);i++;}
+  const G={};for(const A of this.A)(G[A.k]=G[A.k]||[]).push(A);for(const k in G){const K=ZOX.kind(k),H=ZOX.herd(K,G[k].length,this.g,(ZOX.A[k].ink||.007),this.D.S*.8);G[k].forEach((A,j)=>{A.H=H;A.j=j;A.B=H.B[j];H.tint(j,1.7+j*2.3+k.length,A.tn);if(A.o.born)A.o.born(A,A.B,A.b);});this.H.push(H);}}
+ /* a meal: at p (this pen's own space) for T seconds */
+ meal(p,T=16){this.m={x:p.x,z:p.z,y:p.y,t:0,T};for(const A of this.A){A.eat=0;if(A.do)A.do=null;}}
+ baby(on){if(!!on===!!this.bb)return;this.bb=on?1:0;if(this.made)this.make();}
+ get eats(){return!!this.m;}
+ /* something for a visitor at p (own space): the nearest one that is free comes and does what its kind is known for. → {on: has it started, t, T, end, A} or null */
+ play(p,n){const D=this.D;if(!this.made||this.show||this.m||!D.act||this.dark)return null;const L=this.A.filter(A=>!A.bb&&!(A.o.act===0));if(!L.length)return null;let A=L[0],b=1e9;for(const q of L){const d=(q.x-p.x)**2+(q.z-p.z)**2;if(d<b){b=d;A=q;}}
+  const s=this.show={A,p:{x:p.x,y:p.y,z:p.z},on:0,t:0,T:D.act.T||5,n:n||D.act.n,end:0,w:0};if(A.o.brain){return s;}const m=D.act.in??.5,h=this.D.S/2-m-A.r*.2,e=A.map.near(cl(p.x,-h,h),cl(p.z,-h,h));this.go(A,e[0],e[1],1.5);return s;}
+ go(A,x,z,k=1){const w=A.map.way([A.x,A.z],[x,z]);if(!w)return false;A.go=w;A.gk=k;return true;}
+ /* towards a point; → arrived */
+ walk(A,x,z,dt,sp,near=.12){const dx=x-A.x,dz=z-A.z,d=Math.hypot(dx,dz);if(d<near){A.v*=Math.exp(-dt*8);return true;}const e=ang(Math.atan2(dx,dz)-A.a),tr=(A.o.turn||2.6)*dt,q=cl(e,-tr,tr);A.a=ang(A.a+q);const f=Math.max(0,cos(e));const v=sp*(Math.abs(e)>.9?.16:f)*Math.min(1,.35+d*1.4);A.v+=(v-A.v)*Math.min(1,dt*5);const s=Math.min(d,A.v*dt);/* mostly where it faces, a little straight to the spot: it never circles round it */const k=Math.abs(e)>.9?.15:.55;A.x+=(sin(A.a)*k+dx/d*(1-k))*s;A.z+=(cos(A.a)*k+dz/d*(1-k))*s;return false;}
+ turn(A,to,dt,k=1){const e=ang(to-A.a),tr=(A.o.turn||2.6)*.8*k*dt,q=cl(e,-tr,tr);A.a=ang(A.a+q);A.tv=Math.abs(q)/Math.max(dt,1e-3)*A.r*.7;return Math.abs(e)<.08;}
+ /* who is to be looked at: whoever is nearest of the visitors and the player */
+ watch(dt){if((this.seeT-=dt)>0)return;this.seeT=.35;let b=this.eye.lengthSq()<150?this.eye:null,bd=b?this.eye.x**2+this.eye.z**2:1e9;const h=this.D.S/2;if(typeof BZV!=='undefined'&&BZV.C&&BZV.C.L)for(const N of BZV.C.L){if(!N.p||N.over)continue;if(N.p.distanceToSquared(this.wp)>60)continue;const v=this.g.worldToLocal(_v.copy(N.p)),d=v.x*v.x+v.z*v.z;if(d<bd){bd=d;b=v.clone();}}this.see=b?{x:b.x,y:b.y,z:b.z}:null;}
+ land(A,dt){const o=A.o,m=this.m,s=this.show;A.tv=0;let hp=0,hy=0;
+  if(s&&s.A===A){if(!s.on){s.w+=dt;const got=!A.go||this.step(A,dt,(o.sp||.6)*1.9);const f=got&&this.turn(A,Math.atan2(s.p.x-A.x,s.p.z-A.z),dt,1.6);if(got)A.v*=.7;if(f||s.w>9){s.on=1;s.t=0;A.go=null;A.v=0;A.do={n:s.n,t:0,T:s.T,p:s.p};}}}
+  else if(m){/* round the food: each has its own side of it, its mouth over it */const k=A.eat;if(!k){const n=this.A.length,a0=Math.atan2(A.x-m.x,A.z-m.z)+.0,R=(o.mouth||.5)*A.sc;let best=null;for(let j=0;j<12&&!best;j++){const a=a0+(j%2?1:-1)*Math.ceil(j/2)*.52,x=m.x+sin(a)*R,z=m.z+cos(a)*R;if(!A.map.f(x,z)&&!A.map.f(x+.1,z))continue;if(this.A.some(q=>q!==A&&q.eat&&(q.eat[0]-x)**2+(q.eat[1]-z)**2<(q.r+A.r)**2*1.1))continue;best=[x,z];}best=best||A.map.near(m.x+sin(a0)*R*1.3,m.z+cos(a0)*R*1.3);A.eat=best;if(!this.go(A,best[0],best[1]))A.go=[best];}
+   if(A.go&&A.go.length)this.step(A,dt,(o.sp||.6)*1.7);else{A.v*=.8;if(this.turn(A,Math.atan2(m.x-A.x,m.z-A.z),dt,1.4))hp=1;}}
+  else if(this.dark&&!A.bb){const b=this.q.bed||[0,0];if(!A.zz){A.zz=1;const n=A.i,a=n*2.4,p=A.map.near(b[0]+sin(a)*A.r*1.5*Math.sqrt(n),b[1]+cos(a)*A.r*1.5*Math.sqrt(n));this.go(A,p[0],p[1]);}if(A.go&&A.go.length)this.step(A,dt,o.sp||.6);else{A.v*=.8;A.down=1;}}
+  else{A.zz=0;A.eat=0;if(A.go&&A.go.length){if(this.step(A,dt,(o.sp||.6)*(A.gk||1))){A.go=null;A.t=rnd(...(o.rest||[4,11]));A.gz=Math.random()<(o.graze??.4)?1:0;}}
+   else{A.v*=Math.exp(-dt*6);if((A.t-=dt)<0&&!A.do&&!(A.S.ac&&A.S.e>.05&&A.S.ac!=='look')){if(A.bb){/* the young one stays by the first of them */const M=this.A[0],a=M.a+2.4+rnd(-.5,.5),p=A.map.near(M.x+sin(a)*(M.r+A.r)*1.1,M.z+cos(a)*(M.r+A.r)*1.1);this.go(A,p[0],p[1],1.5);A.t=rnd(1.5,4);}else{const p=A.map.any();if(Math.hypot(p[0]-A.x,p[1]-A.z)>1)this.go(A,p[0],p[1]);else A.t=.3;}}
+    if(A.gz&&!A.do&&!A.go)hp=.5+.5*cl(sin(A.t*.9)*3);const s=this.see;if(s&&!hp){const e=ang(Math.atan2(s.x-A.x,s.z-A.z)-A.a);if(Math.abs(e)<1.35&&(s.x-A.x)**2+(s.z-A.z)**2<49)hy=cl(e,-1.1,1.1);}}}
+  if(!this.dark||m)A.down=0;A.hp+=(hp-A.hp)*Math.min(1,dt*3);A.hy+=(hy-A.hy)*Math.min(1,dt*2.5);
+  /* nobody stands in anybody */for(const q of this.A)if(q!==A&&!q.o.brain){const dx=A.x-q.x,dz=A.z-q.z,r=(A.r+q.r)*.92,d=Math.hypot(dx,dz);if(d<r&&d>1e-4){const k=(r-d)*Math.min(1,dt*3)*(q.sc>A.sc*1.3?1:.5),x=A.x+dx/d*k,z=A.z+dz/d*k;if(A.map.f(x,z)){A.x=x;A.z=z;}}}}
+ step(A,dt,sp){const w=A.go;if(!w||!w.length)return true;sp*=A.sc>.8?1:.6+.5*A.sc;if(this.walk(A,w[0][0],w[0][1],dt,sp,w.length>1?.24:.13)){w.shift();if(!w.length){A.go=null;return true;}}return false;}
+ /* once a frame, near enough */
+ run(){const now=performance.now()/1000,g=this.g;let dt=this.t0==null?.016:Math.min(.12,now-this.t0);this.t0=now;this.fr++;g.updateWorldMatrix(true,false);this.wp=(this.wp||new V3()).setFromMatrixPosition(g.matrixWorld);this.eye.copy(camera.position);g.worldToLocal(this.eye);const d=this.eye.length();if(d>75&&this.fr>3)return;if(!this.made){if(d>60&&this.fr>3)return;this.make();}
+  this.dark=LIT.dayK<.2;this.watch(dt);if(this.m){this.m.t+=dt;if(this.m.t>this.m.T){this.m=null;for(const A of this.A){A.eat=0;A.go=null;A.t=rnd(1,5);}}}
+  const s=this.show;if(s){if(s.on){s.t+=dt;if(s.t>=s.T){s.end=1;s.A.do=null;s.A.t=rnd(1,4);this.show=null;}}else if(s.w>12){s.end=1;this.show=null;}}
+  for(const A of this.A){if(A.do&&A.do!==1){A.do.t+=dt;if(A.do.t>A.do.T)A.do=null;}if(A.o.brain)A.o.brain(this,A,dt);else this.land(A,dt);
+   const S=A.S,I=S.in;S.d=(S.d||0)+dt;I.v=Math.max(A.v,A.tv||0)/A.sc;if((this.fr+A.i)%(d>40?4:d>20?2:1)===0){I.hp=A.hp;I.hy=A.hy;I.down=A.down;I.do=A.do;I.A=A;S.v=I.v;S.T=(S.T??S.i*7.3+Math.random()*9)+Math.min(.25,S.d);S.blk=0;S.k=S.k||1;S.ph=S.ph||0;A.B.rest();if(A.o.born)A.o.born(A,A.B,A.b);A.o.pose(S,A.B,Math.min(.25,S.d));CRK.lids(A.B,Math.max(S.blk||0,CRK.blink(S,Math.min(.25,S.d))));A.B.solve();S.d=0;}
+   _q.setFromEuler(_e.set(A.px||0,A.a,A.pz||0,'YXZ'));A.H.set(A.j,_m.compose(_v.set(A.x,A.y+(this.D.y||.125),A.z),_q,_s.setScalar(A.sc)));}
+  if(this.D.live)this.D.live(this,dt);if(this.dr)for(const k in this.dr)this.dr[k].step(dt);for(const H of this.H)H.flush(this.eye,10,75);}
+ /* a spot of an animal's body in this pen's own space */
+ spot(A,n,p,v=new V3()){ZOX.at(A.B,n,p,v).multiplyScalar(A.sc);const c=cos(A.a),s=sin(A.a),x=v.x*c+v.z*s,z=-v.x*s+v.z*c;return v.set(x+A.x,v.y+A.y+(this.D.y||.125),z+A.z);}
+ drops(c){this.dr=this.dr||{};return this.dr[c]||(this.dr[c]=ZOX.drops(this.g,c));}
+ snd(n,o){BZH.snd(n,this.wp||this.g.getWorldPosition(new V3()),o);}
+};
+/* the herds' own signals (13zy-zoo-herds) reach these enclosures too */
+ZOX.late.push(()=>{const m0=ZHERD.meal,b0=ZHERD.baby,e0=ZHERD.eats,of=o=>o&&o.userData.zoo,v=new V3();ZHERD.meal=(key,o,p,T=16)=>{const Z=of(o);if(Z)Z.meal(Z.g.worldToLocal(v.copy(p)),T);else m0(key,o,p,T);};ZHERD.baby=(key,o,on)=>{const Z=of(o);if(Z)Z.baby(on);else b0(key,o,on);};ZHERD.eats=key=>{const o=objs.items.get(key),Z=of(o);return Z?Z.eats:e0(key);};});
+setTimeout(()=>ZOX.ready(),0);
+}
+/* ---------- the animals of the new enclosures (13zx-biz-zoo-1) ----------
+   Drawn with the kit of 13zx-creatures.js, moved like the ones in 13zx-creatures3.js (whose helpers come through CRK.zooKit).
+   ZOX.A[kind] = {f(C), pose(S,B,dt), o… its numbers: sp how fast it walks (m/s), r its room, mouth how far ahead its mouth reaches when it eats, rest [s,s], turn, born(A,B,breed) scales of the bones a breed has, tints}.
+   What S.in holds: v hp hy as in the zoo, down 1 = lies down to sleep, do = {n,t,T,p}: what it shows a visitor (each pose knows its own). */
+{
+const sin=Math.sin,cos=Math.cos,PI=Math.PI,TAU=PI*2,S2=[[1,'L'],[-1,'R']],cl=(x,a=0,b=1)=>x<a?a:x>b?b:x;
+let add,sub,nrm,cross,dot,mix,mix3,ss,col,to,quad,legSkin,hoofs,paws,acts,walk,four,ears,LAT,PACE;
+ZOX.late.unshift(()=>{({add,sub,nrm,cross,dot,mix,mix3,ss,col,to}=CRK);({quad,legSkin,hoofs,paws,acts,walk,four,ears,LAT,PACE}=CRK.zooKit);});
+/* a thin fan (an elephant's ear, a flipper, a tail): pts = its outline [u,v] round c in the plane of U and V, cup how hollow, wave how wavy its edge, t thick, f its front colour (place, 0 middle .. 1 edge), b its back */
+const fan=(C,w,c,U,V,pts,o)=>{U=nrm(U);V=nrm(V);const N=nrm(cross(U,V)),n=C.lo?14:o.n||30,m=C.lo?2:o.m||4,cv=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p[0],p[1],0)),true),E=cv.getPoints(n).slice(0,n).map(p=>[p.x,p.y]),wt=C.wt,
+  P=(i,q,s)=>{const x=E[i][0]*q,y=E[i][1]*q,d=(o.cup||0)*q*q+(o.wave||0)*q*q*sin(i/n*TAU*(o.wn||3)+1)+s*(o.t||.02)*Math.sqrt(Math.max(0,1-q*q));return add(add(add(c,U,x),V,y),N,d);};
+ for(const s of[1,-1]){const F=s>0?o.f:o.b,cc=(p,q)=>col(typeof F==='function'?F(p,q):F),p0=add(c,N,s*(o.t||.02)),c0=C.v(p0,[N[0]*s,N[1]*s,N[2]*s],cc(p0,0),wt(w,p0));let last=null;for(let j=1;j<=m;j++){const q=j/m,R=[];for(let i=0;i<n;i++){const p=P(i,q,s),l=Math.hypot(...E[i])||1,e=j===m?.8:.12*q,out=nrm(add([U[0]*E[i][0]/l,U[1]*E[i][0]/l,U[2]*E[i][0]/l],V,E[i][1]/l)),nn=nrm(add([N[0]*s,N[1]*s,N[2]*s],out,e-(o.cup||0)*2/l*q*s));R.push(C.v(p,nn,cc(p,q),wt(w,p)));}for(let i=0;i<n;i++){const k=(i+1)%n;if(!last)C.X.push(c0,R[i],R[k]);else C.X.push(last[i],R[i],R[k],last[i],R[k],last[k]);}last=R;}}};
+/* locks of hair standing on the skin: n of them, at(u,i) → [place, way they hang] */
+const locks=(C,b,n,at,L,w,c,o={})=>{const m=C.lo?Math.ceil(n*.45):n;for(let i=0;i<m;i++){const u=m>1?i/(m-1):.5,[p,d,nn]=at(u,i),q=nn?{p,n:nn}:C.on(p,o.on);C.feather(typeof b==='function'?b(u,i):b,add(q.p,q.n,o.up??.004),nrm(d),q.n,(typeof L==='function'?L(u):L)*(.86+.28*C.r()),w*(C.lo?1.5:1),c,{m:o.m||4,bend:o.bend??.15,cup:o.cup??.25,t:o.t??.25,tip:o.tip??.75,two:o.two??0});}};
+/* ================= the elephant ================= */
+{const F=[[.285,1.16,.40],[.300,.62,.44],[.300,.10,.40]],B=[[.275,1.16,-.50],[.295,.62,-.43],[.295,.10,-.52]];F.r=[.225,.178,.160];B.r=[.255,.182,.160];B[3]=1;
+const TR=[[0,1.560,1.060],[0,1.380,1.225],[0,1.160,1.315],[0,.935,1.345],[0,.715,1.340],[0,.515,1.335],[0,.355,1.375],[0,.275,1.475]],TT=[.158,.138,.117,.100,.086,.074,.064,.058];
+ZOX.A.elephant={sp:.62,r:.80,mouth:1.36,turn:1.5,rest:[5,13],graze:.35,ink:.011,coarse:1.7,o:{st:.74,lift:.10},tints:[[1,1,1],[.86,.84,.88],[1.10,1.04,1.0]],
+f:C=>{C.bone('Body',null,[0,1.30,-.05]).bone('NeckA','Body',[0,1.52,.44]).bone('Head','NeckA',[0,1.66,.66]).bone('Jaw','Head',[0,1.30,.92]).bone('Tail','Body',[0,1.46,-.72]).bone('Tail2','Tail',[0,1.10,-.82]).bone('Tusk','Head',[0,1.42,1.02]).bone('Rug','Body',[0,1.80,-.05]).bone('Cap','Head',[0,1.98,.86]);
+ for(const[s,k]of S2)C.bone('Ear'+k,'Head',[s*.265,1.80,.745]);let up='Head';for(let i=0;i<7;i++){C.bone('T'+i,up,TR[i]);up='T'+i;}quad(C,F,B);
+ const G=0x9c9aa6,D=0x6c6976,pk=0xd8a49c,foot=(L,q)=>S2.map(([s,k])=>({c:[s*L[2][0],.075,L[2][2]+.015],r:[.182,.080,.196],n:'Leg'+q+k+'3',k:.05}));
+ const skin=(x,y,z)=>{let c=col(G);const be=ss(.98,.80,y)*ss(.24,.10,Math.abs(x))*ss(.62,.40,Math.abs(z));c=mix3(c,col(0xb9b2b8),be*.6);/* freckled pink on the brow, round the trunk's root */const fr=z>.9?ss(.95,1.2,z)*ss(1.50,1.72,y)*.0+ss(1.02,1.16,z)*.55:0;return mix3(c,col(0xc09a98),fr*.5);};
+ C.skin([{a:[0,1.34,.28],b:[0,1.30,-.40],r:.500,q:.535,n:'Body',k:.16},{c:[0,1.12,-.06],r:[.470,.400,.640],n:'Body',k:.16},{c:[0,1.56,-.18],r:[.330,.270,.460],n:'Body',k:.16},{a:[0,1.52,.36],b:[0,1.62,.66],r:.375,q:.330,n:'NeckA',k:.16},
+   {c:[0,1.690,.800],r:[.310,.320,.300],n:'Head',k:.10},...S2.flatMap(([s])=>[{c:[s*.105,1.900,.790],r:[.160,.140,.185],n:'Head',k:.07},{c:[s*.165,1.500,.930],r:[.135,.165,.150],n:'Head',k:.08},{c:[s*.125,1.420,1.035],r:[.075,.080,.085],n:'Head',k:.05}]),{a:[0,1.660,.960],b:[0,1.480,1.150],r:.190,q:.150,n:'Head',k:.08},
+   ...legSkin(F,B,.12),...foot(F,'F'),...foot(B,'B'),{a:[0,1.47,-.70],b:[0,1.30,-.80],r:.075,q:.045,n:'Tail',k:.06}],{h:.058,soft:.09,ao:.42,color:skin,dark:D,pt:()=>[11,.75,.04,1]});
+ /* the trunk: rings all the way down, two lips at its tip */const P=[],R=[],m=C.lo?10:34,cr=new THREE.CatmullRomCurve3(TR.map(p=>new THREE.Vector3(...p)));for(let i=0;i<=m;i++){const u=i/m,q=cr.getPoint(u),j=Math.min(6,Math.floor(u*7)),r=mix(TT[j],TT[j+1],u*7-j);P.push([q.x,q.y,q.z]);R.push(r*(i%2&&!C.lo?1.045:.975));}
+ const tw=(x,y,z)=>{/* where along it: by its joints */let b=0,bd=9;for(let i=0;i<7;i++){const a=TR[i],e=sub(TR[i+1],a),t=cl(dot(sub([x,y,z],a),e)/dot(e,e)),d=Math.hypot(...sub([x,y,z],add(a,e,t)));if(d<bd-1e-4){bd=d;b=i+t;}}const i=Math.min(6,Math.floor(b)),f=b-i,k=ss(.5,1,f)*.5,h=ss(.5,0,f)*.5;return i>0&&h>0?[['T'+i,1-h],['T'+(i-1),h]]:i===0&&h>0?[['T0',1-h],['Head',h]]:i<6&&k>0?[['T'+i,1-k],['T'+(i+1),k]]:[['T'+i,1]];};
+ C.set(11,.75,.04,1,D);C.tube(tw,P,R,(u,t)=>{const under=Math.max(0,sin(t));return mix3(mix3(col(G),col(D),(Math.round(u*m)%2&&!C.lo)?0:.38),col(0xc8a09c),.35*ss(.75,1,u));},{seg:14,up:[1,0,0]});
+ C.set(0,.3,.1);C.ball('T6',[0,.262,1.490],[.050,.046,.030],0xb07f7c,{seg:10,e:[-.35,0,0]});for(const s of[1,-1])C.ball('T6',[s*.019,.268,1.510],[.012,.018,.010],0x4a2e32,{seg:6});C.ball('T6',[0,.318,1.505],[.022,.018,.030],0xc08e8a,{seg:7});
+ /* ears: big fans, pink inside */for(const[s,k]of S2){C.set(11,.6,.02,1,D);const c=[s*.520,1.655,.655],Q=[[-.270,.150],[-.150,.290],[.060,.335],[.260,.270],[.355,.090],[.330,-.120],[.210,-.290],[.050,-.390],[-.070,-.380],[-.150,-.240],[-.250,-.080]];fan(C,'Ear'+k,c,[s*.94,0,-.34],[0,1,0],Q,{cup:.055*s,wave:.030*s,t:.026,n:32,f:(p,q)=>s>0?mix3(col(0xd0a09c),col(G),ss(.66,.98,q)):mix3(col(G),col(D),.15*q),b:(p,q)=>s>0?mix3(col(G),col(D),.15*q):mix3(col(0xd0a09c),col(G),ss(.66,.98,q))});}
+ /* mouth and tusks */C.set(0,0,.1);C.ball('Jaw',[0,1.285,1.010],[.095,.050,.120],0xa08f96,{seg:11,e:[.25,0,0]});C.ball('Jaw',[0,1.308,1.045],[.060,.026,.085],0xd07a80,{seg:9,e:[.25,0,0]});C.set(0,0,.55);for(const s of[1,-1])C.tube('Tusk',[[s*.128,1.440,1.020],[s*.160,1.300,1.180],[s*.168,1.225,1.350],[s*.150,1.240,1.500]],[.044,.040,.030,.010],0xfbf1d8,{seg:9,sm:3});
+ C.eyes([.236,1.720,1.000],[.80,-.02,.60],.0480,{lid:0x8a8794,lash:5});C.set(11,.75,.04,1,D);for(const s of[1,-1]){C.tube('Head',[[s*.205,1.808,1.030],[s*.252,1.822,.985],[s*.290,1.800,.920]],[.012,.017,.008],0x7d7a87,{seg:5,sm:2});C.tube('Head',[[s*.215,1.655,1.030],[s*.262,1.650,.985],[s*.285,1.672,.930]],[.007,.011,.005],0x827f8c,{seg:5,sm:2});}
+ /* a tuft on the crown, the tail's brush */C.set(0,0,0);if(!C.lo)for(let i=0;i<11;i++){const a=i*2.4,r=.075*Math.sqrt(i/11);C.feather('Head',[sin(a)*r,2.035-r*.35,.800+cos(a)*r],nrm([sin(a)*.5,1,cos(a)*.5-.35]),[sin(a),.3,cos(a)],.105+.05*C.r(),.018,[0x3a3440,0x4a4450,0x5a5260],{m:3,bend:.35,t:.3,tip:.9});}
+ C.set(11,.75,.04,1,D);C.tube((x,y)=>{const a=ss(1.20,1.02,y);return[['Tail',1-a],['Tail2',a]];},[[0,1.36,-.785],[0,1.16,-.835],[0,.94,-.830],[0,.74,-.810]],[.044,.034,.026,.022],G,{seg:7,sm:3});C.set(0,0,0);for(let i=0;i<(C.lo?4:9);i++){const a=i*2.4;C.feather('Tail2',[sin(a)*.010,.755,-.810+cos(a)*.010],nrm([sin(a)*.25,-1,cos(a)*.25]),[sin(a),.2,cos(a)],.21+.05*C.r(),.040,[0x2a2630,0x35303c,0x4a4450],{m:3,t:.3,tip:.9,bend:-.08});}
+ /* toenails */C.set(0,0,.35);for(const[s,k]of S2)for(const[q,L]of[['F',F],['B',B]])for(let i=0;i<4;i++){const a=(i-1.5)*.46;C.ball('Leg'+q+k+'3',[s*L[2][0]+sin(a)*.172,.050,L[2][2]+.015+cos(a)*.186],[.036,.042,.020],0xefe4d2,{seg:8,e:[-.10,a,0]});}
+ /* dressed up for a parade: a rug over the back with a fringe and tassels, a cap with a jewel */const RG=CRK.sdf([{a:[0,1.34,.28],b:[0,1.30,-.40],r:.500,q:.535,k:.16},{c:[0,1.12,-.06],r:[.470,.400,.640],k:.16},{c:[0,1.56,-.18],r:[.330,.270,.460],k:.16}]);C.set(0,0,0);
+ C.drape('Rug',20,14,(u,v)=>{const a=(u*2-1)*1.62;return[sin(a)*1.0,1.30+cos(a)*1.0,.24-.72*v];},.030,(u,v)=>{const x=Math.abs(u*2-1),z=Math.abs(v*2-1),e=Math.max(x,z);if(e>.90)return 0xf0b43a;if(e>.80)return 0x7a1f3a;if(x<.30&&z<.58){const d=x/.30+z/.58;return d<.42?0xf0b43a:d<.72?0x2f8f8a:d<1.0?0xf6e6c8:0xc8324a;}return((Math.floor((u+v)*18)+Math.floor((u-v)*18))&1)?0xc8324a:0xb82a44;},{on:RG});
+ if(!C.lo)for(const s of[1,-1])for(let i=0;i<11;i++){const v=(i+.5)/11,q=C.on([s*1.0,1.30+cos(1.62)*1.0,.24-.72*v],RG),p=add(q.p,q.n,.030);C.tube('Rug',[p,add(p,[s*.012,-1,0],.07),add(p,[s*.010,-1,0],.13)],[.010,.017,.008],[0xf0b43a,0x2f8f8a,0xf6e6c8][i%3],{seg:5});}
+ const H=CRK.sdf([{c:[0,1.690,.800],r:[.310,.320,.300],k:.10},...S2.map(([s])=>({c:[s*.105,1.900,.790],r:[.160,.140,.185],k:.07})),{a:[0,1.660,.960],b:[0,1.480,1.150],r:.190,q:.150,k:.08}]);C.drape('Cap',12,16,(u,v)=>{const w=.17*(1-v*.86);return[(u*2-1)*w,1.90+.45*cos(v*1.9),.72+.62*sin(v*1.75)];},.022,(u,v)=>{const x=Math.abs(u*2-1);return x>.72||v>.90?0xf0b43a:x>.5?0x7a1f3a:Math.floor(v*7)&1?0xc8324a:0xd8485a;},{on:H});C.set(0,0,.8);{const q=C.on([0,1.72,1.4],H),p=add(q.p,q.n,.034);C.ball('Cap',p,[.034,.042,.020],0x36b0a8,{seg:9,e:[-.5,0,0]});C.set(0,0,.5);C.ball('Cap',add(p,q.n,-.008),[.050,.060,.016],0xf0b43a,{seg:10,e:[-.5,0,0]});}
+ C.set(0,0,0);},
+/* breeds: how big the ears are, tusks, the rug */born(A,B,b){b=b||{};const e=b.ear||1;for(const k of['EarL','EarR'])B.s(k,e);if(b.tusk===0||A.bb)B.s('Tusk',.001);else B.s('Tusk',b.tusk||1);const r=b.rug?1:.001;B.s('Rug',r);B.s('Cap',r);if(A.bb){/* a calf: a big head, a short trunk, long legs */B.s('Head',1.18);for(const k of['EarL','EarR'])B.s(k,e*.92);}},
+/* bends its trunk: t[i] each joint, + = the tip comes forward and up */
+pose(S,B,dt){const o=ZOX.A.elephant.o,T=S.T,I=S.in,w=walk(S,dt,o.st,.68,.75),D=I.do,eat=to(S,'ea',I.hp>.45?1:0,dt,1.8),dn=to(S,'dn',I.down?1:0,dt,.9),lie=ss(0,1,dn),a=acts(S,dt,w<.06&&eat<.1&&!D&&dn<.05,[['dust',5.5,1.6],['trump',3.4,.8],['sit',10,.8],['look',5,1.2],['flap',4,1.4],['scratch',4.5,1]]),g=S.ph*TAU,du=a('dust'),tr=a('trump'),st=ss(0,1,a('sit')),fl=a('flap'),sc=a('scratch'),lk=a('look');
+ /* what it does for a visitor: fills its trunk, lifts it, sprays, enjoys it */let dip=0,up=0,joy=0;if(D){const t=D.t,q=n=>n;if(D.n==='spray'){dip=ss(0,.5,t)*ss(1.6,1.2,t);up=ss(1.3,1.9,t)*ss(4.2,3.6,t);joy=ss(3.4,4,t)*ss(D.T,D.T-.6,t);}else{up=ss(0,.6,t)*ss(D.T,D.T-.6,t);}}
+ const bob=.012*w*cos(g*2);B.t('Body',.030*w*sin(g),-.015*w+bob-lie*.66-st*.10+.006*sin(T*1.1),-st*.10+joy*.02);B.r('Body',.010*w*sin(g*2)-st*.36+dip*.04-up*.05+sc*.02*sin(T*6),.025*w*sin(g),.030*w*sin(g)+sc*.05*sin(T*6)+joy*.05*sin(T*7));
+ const hy=I.hy*(1-eat)*(1-dip)+lk*.7*sin(T*.8);B.r('NeckA',.08*w*sin(g*2-.6)+eat*.16+st*.16-tr*.16-up*.20+dip*.16+lie*.10,hy*.45+.05*w*sin(g),joy*.10*sin(T*7));B.r('Head',.05*w*sin(g*2-1.1)+eat*.10+st*.14-tr*.20-up*.24+dip*.12+.02*sin(T*.9)+I.hp*.02,hy*.45,.04*sin(T*.55)*(1-w)+joy*.10*sin(T*7-.7));
+ B.r('Jaw',.05+.10*Math.max(tr,up)+(eat?.09*(1+sin(T*6))*eat:0)+joy*.18,0,0);
+ /* ears: slow fans, quick when it is warm or merry */const ef=.16+.14*sin(T*1.5+S.i)+fl*.42*(1+sin(T*7))+joy*.5*(1+sin(T*11))*.5+tr*.75+up*.45-lie*.05,e2=eat*.10*sin(T*2.3);for(const[s,k]of S2)B.r('Ear'+k,.05*sin(T*1.5+s),s*-(ef+e2*s),s*.04*sin(T*1.1));
+ /* the trunk */const X=[],c1=sin(T*1.3+S.i),c2=cos(T*.9+S.i*2);for(let i=0;i<7;i++){let x=(.035*sin(T*1.15-i*.55+S.i)+(i>4?.16*Math.max(0,sin(T*.7+S.i)):0))*(1-w*.3)+.05*w*sin(g*2-i*.5),z=(.045*sin(T*.85-i*.5+S.i*2))*(1+w)+.055*w*sin(g-i*.45),y=0;
+  /* eating: down to the heap, round it, up into the mouth */if(eat>.01){const c=(T*.30+S.i*.37)%1,gr=ss(0,.20,c)*ss(.46,.34,c),lf=ss(.38,.58,c)*ss(.97,.84,c);x=mix(x,-gr*(i<3?.16:i<5?-.05:-.42)+lf*[-.42,-.10,.62,.86,.80,.62,.40][i]+.02,eat);z=mix(z,.05*sin(T*2.1-i)*gr,eat);}
+  if(du){const c=((S.at||0)*.55)%1,lo=ss(0,.2,c)*ss(.42,.30,c),hi=ss(.36,.60,c)*ss(.98,.82,c);x=mix(x,-lo*(i<4?.10:-.22)-hi*(i<2?.62:.50),du);}
+  if(tr)x=mix(x,-(i<2?.55:i<4?.48:.30)-.05*sin(T*22-i),tr);if(sc)x=mix(x,-(i<2?.25:.42),sc*.7),z+=sc*.10*sin(T*6);
+  if(dip)x=mix(x,(i<4?.13:-.24),dip);if(up)x=mix(x,-(i<2?.62:i<4?.40:.10)-.03*sin(T*24-i),up);if(joy)z+=joy*.22*sin(T*8-i*.6);
+  if(lie)x=mix(x,(i<2?-.30:i<5?-.12:-.38),lie),z=mix(z,.02,lie);
+  B.r('T'+i,x,y,z);}
+ B.r('Tail',.06+.04*sin(T*1.7)-lie*.3+st*.4,.20*sin(T*1.9+S.i)*(sin(T*.4)>-.2?1:.3),.0);B.r('Tail2',.05,0,.35*sin(T*1.9-.8+S.i));
+ S.blk=Math.max(lie*.98,joy*.8,du*.4*(sin(T*2)>0?1:0));four(S,B,o,LAT,[lie*.30+st*.10,0,lie*-.02],[lie*.26+st*.34,0,lie*.04+st*.03]);}};}
+/* ================= the lion, the lioness, the cub ================= the jaguar's build and walk (13zx-creatures3), broader; the mane hangs on a bone of its own */
+{const F=[[.130,.560,.300],[.140,.310,.270],[.135,.050,.300]],B=[[.128,.555,-.340],[.140,.300,-.425],[.135,.050,-.375]];F.r=[.108,.070,.058];F[3]=-1;B.r=[.128,.070,.056];
+ZOX.A.lion={sp:.62,r:.62,mouth:.74,turn:2.4,rest:[6,16],graze:.12,ink:.0065,tints:[[1,1,1],[1.06,.98,.90],[.94,.92,.90]],
+f:C=>{C.bone('Body',null,[0,.62,-.08]).bone('Chest','Body',[0,.64,.12]).bone('NeckA','Chest',[0,.72,.36]).bone('Head','NeckA',[0,.83,.50]).bone('Jaw','Head',[0,.782,.625]).bone('Mane','NeckA',[0,.80,.42]).bone('ManeB','Chest',[0,.72,.30]).bone('Tail','Body',[0,.66,-.49]).bone('Tail2','Tail',[0,.50,-.74]).bone('Tail3','Tail2',[0,.40,-.98]);for(const[s,k]of S2)C.bone('Ear'+k,'Head',[s*.108,.995,.545]);quad(C,F,B);
+ const go=0xdda352,wh=0xf8e8cc,dk=0x8a5a26;
+ C.skin([{a:[0,.645,.20],b:[0,.615,-.32],r:.182,q:.165,n:'Body',k:.08},{c:[0,.63,.24],r:[.175,.215,.200],n:'Chest',k:.08},{c:[0,.62,-.36],r:[.160,.178,.165],n:'Body',k:.08},{a:[0,.70,.32],b:[0,.83,.49],r:.158,q:.132,n:'NeckA',k:.08},{c:[0,.885,.585],r:[.158,.146,.150],n:'Head',k:.06},{a:[0,.905,.660],b:[0,.862,.790],r:.062,q:.052,n:'Head',k:.04},{c:[0,.835,.735],r:[.088,.066,.085],n:'Head',k:.045},...S2.flatMap(([s])=>[{c:[s*.042,.822,.785],r:[.050,.044,.048],n:'Head',k:.02},{c:[s*.092,.850,.620],r:[.064,.070,.078],n:'Head',k:.05}]),...legSkin(F,B,.07),
+   {a:[0,.66,-.47],b:[0,.50,-.74],r:.050,q:.034,n:'Tail',k:.06},{a:[0,.50,-.74],b:[0,.40,-.98],r:.034,q:.028,n:'Tail2',k:.03},{a:[0,.40,-.98],b:[0,.45,-1.20],r:.028,q:.026,n:'Tail3',k:.03}],
+   {h:.0275,soft:.038,ao:.42,color:(x,y,z)=>{const be=Math.max(ss(.53,.46,y)*(1-ss(.10,.18,Math.abs(x)))*ss(.42,.48,y),ss(.72,.78,z)*ss(.868,.845,y),z>.44&&y<.80?ss(.80,.75,y)*ss(.44,.52,z):0),bk=ss(.76,.82,y)*ss(.16,.02,z)*.28;return mix3(mix3(col(go),col(dk),bk),col(wh),be);},dark:dk,pt:(x,y,z)=>[1,1,0,1]});
+ /* the face: a broad nose, whisker spots, a chin beard */C.set(0,0,.5);C.ball('Head',[0,.878,.832],[.043,.027,.024],0x7a3c3a,{seg:11,e:[-.35,0,0]});for(const s of[1,-1])C.ball('Head',[s*.018,.870,.852],[.009,.008,.006],0x1e0c0c,{seg:6});C.tube('Head',[[0,.858,.842],[0,.822,.838]],.004,0x2a1410,{seg:4});for(const s of[1,-1])C.tube('Head',[[0,.822,.838],[s*.034,.800,.826],[s*.072,.806,.790]],[.004,.004,.002],0x2a1410,{seg:4,sm:2});if(!C.lo)for(const s of[1,-1])for(let i=0;i<6;i++)C.ball('Head',[s*(.040+.016*(i%3)),.838-.014*(i/3|0),.826-.010*(i%3)],[.0035,.0035,.003],0x5a3420,{seg:4});
+ C.set(1,1,0);C.ball('Jaw',[0,.766,.725],[.062,.032,.074],wh,{seg:10});C.set(0,0,.4);C.ball('Jaw',[0,.779,.745],[.040,.014,.050],0xe07a78,{seg:8});for(const s of[1,-1]){C.tube('Head',[[s*.042,.808,.795],[s*.042,.768,.795]],[.012,.002],0xfffaf0,{seg:5});C.tube('Jaw',[[s*.034,.775,.782],[s*.034,.806,.784]],[.009,.002],0xfffaf0,{seg:5});}
+ C.set(1,1,0);for(let i=0;i<(C.lo?3:7);i++){const a=(i/(C.lo?2:6)-.5)*1.5;C.feather('Jaw',[sin(a)*.045,.752,.715+cos(a)*.040],nrm([sin(a)*.4,-1,.25]),[sin(a),.2,cos(a)],.085,.034,[0xd8b888,0xf0dcb8,0xf8ecd0],{m:3,bend:-.15,t:.3,tip:.8});}
+ if(!C.lo){C.set(0,0,0);for(const s of[1,-1])for(let i=0;i<4;i++)C.tube('Head',[[s*.060,.828+i*.008,.800],[s*.135,.832+i*.018,.805],[s*.205,.816+i*.026,.785]],[.0024,.0016,.0004],0xffffff,{seg:3,cap:0});}
+ for(const[s,k]of S2){C.set(1,1,0);C.ball('Ear'+k,[s*.114,1.020,.540],[.056,.058,.024],dk,{seg:11,e:[-.15,s*.35,-s*.35]});C.ball('Ear'+k,[s*.112,1.016,.553],[.040,.043,.020],0xf6dcb8,{seg:9,e:[-.15,s*.35,-s*.35]});C.ball('Ear'+k,[s*.106,.988,.538],[.058,.038,.038],go,{seg:9});}
+ C.set(0,0,0);C.eyes([.070,.925,.708],[.40,.06,.90],.0300,{white:0xe2a62c,ir:.50,lid:0xcf944a,rim:0x2a160c,lash:3});C.set(1,1,0);for(const s of[1,-1])C.tube('Head',[[s*.032,.968,.722],[s*.070,.985,.700],[s*.108,.968,.655]],[.010,.014,.005],0xb67a34,{seg:5,sm:2});
+ paws(C,F,B,.070,go,0xf0e4d0);
+ /* the tail's brush */C.set(1,1,0);for(let i=0;i<(C.lo?5:13);i++){const a=i*2.4;C.feather('Tail3',[sin(a)*.012,.445+cos(a)*.012,-1.175],nrm([sin(a)*.35,cos(a)*.35+.25,-1]),[sin(a),cos(a),.2],.150+.04*C.r(),.050,[0x3a1c0c,0x5a2c12,0x7a3c18],{m:3,t:.35,tip:.8,bend:-.10});}
+ /* the mane: locks in rings from the brow back over the shoulders, darker towards the back; it stands on its own two bones */const HF=CRK.sdf([{c:[0,.885,.560],r:[.165,.155,.150],k:.06},{a:[0,.70,.30],b:[0,.83,.49],r:.172,q:.150,k:.10},{c:[0,.68,.26],r:[.185,.215,.185],k:.10}]),MC=[[0xb8722c,0xd08a3a,0xe6a450],[0x8a4a1c,0xa85e24,0xc4782e],[0x6a3212,0x8a461a,0xa85a22],[0x4e240e,0x6c3414,0x8a461a]];
+ for(let r=0;r<(C.lo?3:5);r++){const q=C.lo?r*1.6:r,n=C.lo?11:[21,23,24,22,18][r],z=.655-.095*q,R=.40,y0=.905-.036*q,c=MC[Math.min(3,Math.floor(q*.9))];for(let i=0;i<n;i++){const a=(i+(r%2)*.5)/n*TAU,d=[sin(a),cos(a),0],un=d[1]<-.35?1:0;if(q>2.9&&un&&Math.abs(d[0])<.45)continue;const S=C.on([sin(a)*R,y0+cos(a)*R,z],HF),b=q>2.2?'ManeB':'Mane',L=(q<.5?.150:q<1.6?.215:.250)*(d[1]<0?1.22:1)*(.88+.24*C.r());C.feather(b,add(S.p,S.n,-.006),nrm(add(S.n,[d[0]*.35,d[1]*.35-.42,(q<.5?-.15:-.75)],1)),nrm(add(S.n,[0,.25,.55])),L,(C.lo?.125:.084),c,{m:C.lo?3:5,bend:.28,cup:.25,t:.42,tip:.68});}}
+ C.set(0,0,0);},
+born(A,B,b){const m=b&&b.mane&&!A.bb?b.mane:.001;B.s('Mane',m);B.s('ManeB',m);if(A.bb){B.s('Head',1.34);for(const k of['EarL','EarR'])B.s(k,1.12);B.s('Tail3',.8);}},
+pose(S,B,dt){const T=S.T,I=S.in,D=I.do,eat=to(S,'ea',I.hp>.45&&!D?1:0,dt,2),dn=ss(0,1,to(S,'dn',I.down?1:0,dt,1));if(I.down&&S.ac)S.al=Math.min(S.al,S.at+.6);if(D||eat>.1||I.down){S.nx=2;}const hp=I.hp;I.hp=0;
+ if(dn>.02){/* asleep: the jaguar's lying down, held */const ac=S.ac,at=S.at,al=S.al,e=S.e;S.ac='lie';S.at=S.at0=(S.at0||0)+dt;S.al=1e6;if(S.at0<.01)S.at0=.01;CRZ.jaguar.pose(S,B,dt);if(I.down){S.ac='lie';S.e=1;}else{S.ac=ac==='lie'?null:ac;S.at0=0;}S.blk=1;}else{S.at0=0;CRZ.jaguar.pose(S,B,dt);}I.hp=hp;
+ /* it eats lying before the meat's height: chest down, head to the ground */if(eat>.01){const c=sin(T*7);ZOX.more(B,'Body',eat*.10);ZOX.more(B,'Chest',eat*.12);ZOX.more(B,'NeckA',eat*(.72+.04*c));ZOX.more(B,'Head',eat*(.16+.10*c),0,eat*.12*sin(T*2.2));ZOX.more(B,'Jaw',eat*.16*(1+c));const w=eat*(1-S.w);for(const i of[0,2])B.leg(i,.05*w,0,(i?-1:1)*.02*w);}
+ /* the roar: takes a breath, throws its head up, the mane shakes */let ro=0;if(D){const t=D.t;const br=ss(0,.7,t)*ss(1.3,1.0,t);ro=ss(1.0,1.3,t)*ss(3.6,2.9,t)+.75*ss(3.7,3.9,t)*ss(5.2,4.6,t);const k=ro*(.9+.1*sin(T*31));ZOX.more(B,'Chest',-.06*br-.05*k);ZOX.more(B,'NeckA',.20*br-.42*k);ZOX.more(B,'Head',.18*br-.30*k,.10*sin(T*2.4)*k);B.r('Jaw',.10*br+.82*k,0,.03*sin(T*37)*k);S.blk=Math.max(S.blk,.75*k);ZOX.more(B,'Tail',-.35*k,.4*sin(T*5)*k);}
+ for(const n of['Mane','ManeB']){const i=B.ix[n];if(B.S[i*3]>.1){const w=S.w,g=S.ph*TAU,q=1+.012*sin(T*1.4)+ro*(.07+.025*sin(T*29));B.s(n,B.S[i*3]*q);B.r(n,.03*w*sin(g*2)+ro*.05*sin(T*23),.03*sin(T*.9)+.05*ro*sin(T*27),.04*w*sin(g));}}}};}
+}
 /* ---------- Bolon's things for your own planets, and the Management branch's, in styles (13zx) ----------
    What the licences (13n8) and the Management skills (12zs2) let you build. Drawn with 13zx-0machkit's Z. The buildings and rides keep their shapes and get other colours (zxRepaint on Bolon's kit).
    Helpers here: skin (cloth or leaf between lines of points, both sides), frond (a palm's), blade (banana, bird of paradise), thatch (a straw roof), shirt and dress (clothes with folds), fruit (what lies in the crates), food. */
@@ -58110,7 +58305,7 @@ CRK.one=function(K,mat,ink){const g=new THREE.Group(),m=new THREE.SkinnedMesh(K.
   return{g,m,k:L[1],B,put,detail(lo,inkOn){const G=lo?K.lo:K.full;if(m.geometry!==G){m.geometry=G;if(L[1])L[1].geometry=lo?K.inkLo:K.ink;}if(L[1])L[1].visible=inkOn;}};};
 
 /* ---- many of a kind at once ---- the lit skin with its patterns: aS = [pattern, tint, shine, strength], aD the second colour. Patterns: 1 short fur 2 a giraffe's patches 3 a jaguar's rosettes 4 soft feathers 5 wool 6 rings of growth (strength = how far from the middle)
-   7 wrinkled scaly skin 8 long coarse hair 9 two colours with a clean edge between them (strength .5) 10 a parrot's bands */
+   7 wrinkled scaly skin 8 long coarse hair 9 two colours with a clean edge between them (strength .5) 10 a parrot's bands 11 soft hide with creases */
 const VX=`attribute vec4 skinIndex,skinWeight,aS;attribute vec3 aD;attribute float aRow;uniform highp sampler2D uBt;varying vec3 vRp,vRn,vRd;varying vec4 vRs,vRt;flat varying float vPt;
 mat4 crB(float i){int x=int(i+.5)*3,y=int(aRow+.5);return transpose(mat4(texelFetch(uBt,ivec2(x,y),0),texelFetch(uBt,ivec2(x+1,y),0),texelFetch(uBt,ivec2(x+2,y),0),vec4(0.,0.,0.,1.)));}
 mat4 crS(){return crB(skinIndex.x)*skinWeight.x+(skinWeight.y>0.?crB(skinIndex.y)*skinWeight.y:mat4(0.))+(skinWeight.z>0.?crB(skinIndex.z)*skinWeight.z:mat4(0.))+(skinWeight.w>0.?crB(skinIndex.w)*skinWeight.w:mat4(0.));}
@@ -58137,7 +58332,8 @@ else if(pt==6.){float r=.5+.5*sin(w*34.);r=mix(r,.5,smoothstep(.15,.5,fwidth(w)*
 else if(pt==7.){vec3 v=crV(q*vec3(1.,1.25,1.)*34.);float c=smoothstep(.02,.22,v.y);c=mix(c,.8,smoothstep(.25,.9,fw*34.));ht=c;cB*=.62+.36*c+.16*v.z*c;}
 else if(pt==8.){vec3 p=q+sd;float n=crN(vec3(p.x,p.y*.75,p.z*.13),85.,fw),n2=crN(vec3(p.x,p.y*.7+p.z*.2,p.z*.16)+.37,38.,fw);ht=n+n2;cB=mix(cB,cD,smoothstep(.45,.80,n2)*.55)*(.70+.60*n);}
 else if(pt==9.){float n=crN(q*vec3(1.,.4,.7)+sd,100.,fw),e=w+(n-.5)*.05,a=max(.012,fwidth(w)*.7);cB=mix(cD,cB,smoothstep(.5-a,.5+a,e))*(.84+.30*n);ht=n*.7;}
-else if(pt==10.){float n=crN(q*vec3(1.,.35,.5)+sd,120.,fw);cB=mix(cD,cB,.5+.5*n)*(.86+.28*n);ht=n;}}
+else if(pt==10.){float n=crN(q*vec3(1.,.35,.5)+sd,120.,fw);cB=mix(cD,cB,.5+.5*n)*(.86+.28*n);ht=n;}
+/* 11 soft hide with long creases across (an elephant; 13zx-biz-zoo-1) */else if(pt==11.){vec3 p=q+.020*crN(q+sd,9.,fw);vec3 v=crV(p*vec3(11.,27.,11.)+sd*3.);float c=mix(smoothstep(0.,.16,v.y),1.,smoothstep(.15,.6,fw*27.)),n=crN(q+sd,70.,fw),b=crN(q+sd,6.,fw);ht=c*.7+n*.35;cB*=(.80+.18*c)*(.86+.12*n+.14*b);}}
 cB*=mix(vec3(1.),vRt.yzw,vRs.y);diffuseColor.rgb*=cB;`).replace('#include <roughnessmap_fragment>','float roughnessFactor=roughness;roughnessFactor=mix(roughnessFactor,.16,clamp(vRs.z,0.,1.));')
      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 {float k=(pt==5.?.010:pt==6.||pt==7.?.006:.0032)*smoothstep(.02,.004,fw);if(k>1e-6&&pt>.5){vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition),r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);vec2 dh=vec2(dFdx(ht),dFdy(ht))*k;normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*r1+dh.y*r2));}}`)
@@ -58551,6 +58747,7 @@ CRZ.monkey.pose=(S,B,dt)=>{const T=S.T,I=S.in,hop=to(S,'ho',I.fly?1:0,dt,12),a=a
 /* one step of one animal: S.in must be set */
 CRK.zoo=(k,S,B,dt)=>{S.T=(S.T??S.i*7.3+Math.random()*9)+dt;const I=S.in;S.v=I.v;S.blk=0;S.k=S.k||1;S.ph=S.ph||0;CRZ[k].pose(S,B,dt);CRK.lids(B,Math.max(S.blk||0,CRK.blink(S,dt)));B.solve();};
 CRK.zooKind=k=>CRK.kind('z_'+k,CRZ[k].f,{coarse:CRZ[k].coarse});
+/* the same tools for the animals of a zoo at home (13zx-biz-zoo-1) */CRK.zooKit={quad,legSkin,hoofs,paws,wings,legBones,birdLegs,spread,tail,rowOn,acts,walk,four,ears,wingsOpen,two,preen,LAT,PACE,S2};
 }
 /* ---- in the zoo ---- */
 {const h0=zooHerds,k0=bolZoo;let P=null;
