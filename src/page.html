@@ -27,7 +27,10 @@
   </div>
 </header>
 
-<div id="menuWrap" hidden><section id="menu" class="panel" aria-label="Menu"><header><div id="menuTabs" role="tablist"><button role="tab" data-m="game" aria-selected="true">Gameplay</button><button role="tab" data-m="gfx" aria-selected="false">Graphics</button><button role="tab" data-m="aud" aria-selected="false">Audio</button><button role="tab" data-m="ctl" aria-selected="false">Controls</button></div><span class="mh"><button id="mainMenu" title="Back to the title screen">Return to Main Menu</button></span></header>
+<div id="menuWrap" hidden><section id="menu" role="dialog" aria-label="Menu"><canvas id="emWash" aria-hidden="true"></canvas><div id="emIn">
+<nav id="emNav"><div id="emCard"><span>Paused</span></div><button id="menuX">Resume</button><div id="menuTabs" role="tablist"><button role="tab" data-m="game" aria-selected="true">Gameplay</button><button role="tab" data-m="gfx" aria-selected="false">Graphics</button><button role="tab" data-m="aud" aria-selected="false">Audio</button><button role="tab" data-m="ctl" aria-selected="false">Controls</button></div><button id="unstuck">Unstuck</button><button id="mainMenu">Return to Main Menu</button>
+<div id="emStage" aria-hidden="true"><canvas id="emLittle"></canvas></div><div id="emGlove" aria-hidden="true"><i></i></div></nav>
+<div id="emPage">
 <div id="achList" hidden></div>
 <div id="menuGame" class="mset"><label>Mouse sensitivity <output id="oSens"></output><input id="sSens" type="range" min="20" max="250" step="5"></label>
 <label>Start walking in <select id="sView"><option value="">First person</option><option value="third">Third person</option><option value="front">Third person, from the front</option></select></label>
@@ -111,8 +114,7 @@
     <dt><kbd>Esc</kbd></dt><dd>Cancel what you're doing, or open this menu</dd>
   </dl>
 </section>
-<footer class="mfoot"><button id="unstuck" title="Move you to the nearest free spot">Unstuck</button><button id="menuX">Resume</button></footer>
-</section></div>
+</div></div></section></div>
 <div id="toast" role="status"></div>
 <div id="hotbar" aria-label="Hotbar"></div><div id="hotbarName"></div>
 <div id="fpbar" class="panel"><span>WASD walk · Space jump · C dive · Shift run · right click to pick up, open doors and get in · left click to use what you hold · E crafting · 1–6 or wheel hotbar · T telescope · Y emote · F friends · I inventory · M map · Tab pins · P view · Esc menu</span><button id="bFriends">👥 Friends</button><button id="bInv2">Inventory</button><button id="bEdit" style="color:var(--gr)">Planet editor (B)</button></div>
