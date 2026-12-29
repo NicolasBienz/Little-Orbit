@@ -194,7 +194,7 @@ function engPetTick(){engLive();const P=ENG.pet;if(!P)return;if(!ENG.g||!RI.fixe
   ENG.hatch.rotation.x=1.72*sst(.35,.8,t)*(1-sst(2.7,3.1,t));if(t>.8)once('a',()=>engineChirp());if(t>1.5)once('b',()=>{engineChirp();engineChirp(.18);});
   B.rotation.y=1.15-.75*sst(.5,.9,t)*(1-sst(2.7,3.1,t));B.position.y=.06+.16*Math.abs(Math.sin(Math.max(0,t-1.4)*9))*(t<2.4?1:0);U.head.rotation.x=.25*(1-sst(.7,1,t))-.2*Math.sin(Math.max(0,t-1.4)*18)*(t<2.4?1:0);U.wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*(t>1.4&&t<2.4?.5+Math.sin(t*34)*.5:.05));
   if(t>3.2){ENG.pet=null;ENG.hatch.rotation.x=0;B.rotation.y=1.15;B.position.y=.06;U.head.rotation.x=0;}}
-function engineChirp(d=0){try{tone(2300,3100,.05,'sine',.05,d);tone(2600,3400,.05,'sine',.05,d+.08);}catch(e){}}
+function engineChirp(d=0){try{busIn('rck',()=>cue('runnerChirp',{at:d}));}catch(e){}}
 /* the launch: the hatch drops and the roadrunner runs at once. No film (the user, 27 Dec): you sit in the chair and look about as you like till the rocket goes; all that touches
    the camera is the shaking (ENG.shk, rocketCam in 07b) */
 function playEngine(done){if(!ENG.g||!rkInside){done();return;}ENG.pet=null;ENG.lr=0;ENG.cine={t:0,last:performance.now(),done,snd:{}};ENG.bird.visible=true;}
@@ -240,7 +240,7 @@ function hoeDig(){aimCenter();const h=ray.intersectObject(planet,false)[0];if(!h
   if(waterDist(d)<.25)return toast('Too wet to dig here');
   for(const[id,F]of LF){if(!insideLot(F,d,0))continue;const L=lotLocal(F,d),fl=state.floors[fk(id,Math.floor(L.X/T+F.w/2),Math.floor(L.Z/T+F.h/2),0)];if(fl&&fl.style!=='dirt')return toast('Dig on open ground or a dirt floor');}
   const ci=pentAt(d);if(ci<0)return;if(tilled.some(t=>t.ci===ci&&!t.fade))return toast('Already tilled · plant a seed in it');
-  hotUse('hoe');spearThrust=.35;sfx('leaf');const m=tillMesh(ci);scene.add(m);tilled.push({ci,d:pentGrid().cells[ci].c.clone(),t:Date.now(),m});
+  hotUse('hoe');spearThrust=.35;sfx('dig');const m=tillMesh(ci);scene.add(m);tilled.push({ci,d:pentGrid().cells[ci].c.clone(),t:Date.now(),m});
   const r=Math.random();if(r<.16){profile.res.appleseed=(profile.res.appleseed||0)+1;saveProfile();renderInv();toast('Found apple tree seeds! 🌱',true);sfx('pick');}
   while(tilled.length>40){const t=tilled.shift();scene.remove(t.m);t.m.geometry.dispose();t.m.material.dispose();}}
 /* a tilled cell with nothing planted in it for a minute goes back to grass (fading out); a planted one stays tilled */

@@ -137,7 +137,7 @@ function drillHitSound(k,rock){const r=.94+Math.random()*.12;sample('mechanical-
 function drillPutt(g,n,gap=.12){for(let i=0;i<n;i++)sample('bol-engine',{at:i*gap*(1+.12*Math.random()),rate:1.75+.1*Math.random(),g:g*(1-.12*i),off:.3+Math.random()*2.4,dur:.15});}
 
 /* ---- swinging a tool at nothing (a click with no tree, rock or vein to work on): the same swing, a whoosh, no hit ---- */
-function toolWhoosh(){try{noise(.24,1300,1.4,.12,'bandpass');tone(380,170,.22,'sine',.025);}catch(e){}}
+function toolWhoosh(){cue('swing');}
 function toolAirSwing(){if(!fp||fp.inRocket||fp.dive||fp.sit)return;const h=heldItem();
   if(h==='axe'&&AXE.tpl||h==='pickaxe'&&typeof PICK!=='undefined'&&PICK.tpl){toolSwing(h);return;}
   if(h==='drill'){if(!DRILL.on&&!drillCant())DRILL.on={t:0,air:true,dur:1.25,face:0};return;}
