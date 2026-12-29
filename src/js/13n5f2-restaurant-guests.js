@@ -26,8 +26,8 @@ rslHist=s=>{const h=rslSave().hist;h.push(Math.max(0,Math.min(5,s)));while(h.len
 /* ================= the card ================= */
 const REC=id=>RECIPES.find(r=>r.id===id);
 /* how good its buffs are, as a number (see the rule in 12v4) */
-dishBuff=id=>{const P=PLATES[id],B=BUFFS[P.buff]||{t:240},f=(v,k)=>v==null?0:(v-1)*k;return((B.hp||0)*1.1+f(B.speed,220)+f(B.dmg,110)-f(B.take,180)+f(B.jump,90)+f(B.loot,60)-f(B.notice,70))*Math.pow(B.t/240,.6)+(P.heal||0)*.35;};
-{const M={};rslWorth=id=>{if(M[id])return M[id];const P=PLATES[id],mine=new Set(Object.values(FOOD_FROM).map(q=>q[0]).concat(RECIPES.map(q=>q.id),'ffish'));let w=30+({fd2:25,fd3:45}[P.skill]||0)+.7*dishBuff(id);for(const k in P.need)w+=FOOD_ING[k][1]*P.need[k]*.9+(mine.has(k)?0:3);return M[id]=Math.round(w/5)*5;};}
+dishBuff=id=>{const P=PLATES[id],B=BUFFS[P.buff]||{t:240}/* level 1 and 2 have none */,f=(v,k)=>v==null?0:(v-1)*k;return((B.hp||0)*1.1+f(B.speed,220)+f(B.dmg,110)-f(B.take,180)+f(B.jump,90)+f(B.loot,60)-f(B.notice,70))*Math.pow(B.t/240,.6)+(P.heal||0)*.35;};
+{const M={};rslWorth=id=>{if(M[id])return M[id];const P=PLATES[id],mine=new Set(Object.values(FOOD_FROM).map(q=>q[0]).concat(RECIPES.map(q=>q.id),'ffish'));/* the level counts for more where there's no buff, so levels 1 and 2 cost what they did */let w=30+({fd2:70,fd3:20}[P.skill]||25)+.7*dishBuff(id);for(const k in P.need)w+=FOOD_ING[k][1]*P.need[k]*.9+(mine.has(k)?0:3);return M[id]=Math.round(w/5)*5;};}
 rslPrice=(id,S=rslSave())=>S.price[id]||rslWorth(id);
 rslPriceSet=(id,p)=>{const w=rslWorth(id);rslSave().price[id]=Math.max(5,Math.min(w*3,Math.round(p/5)*5));store();};
 /* V.menu and V.row, twice a second; never empty for the engine: V.bare says so */

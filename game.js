@@ -11970,7 +11970,7 @@ addEventListener('keydown',e=>{const el=$('labPan');if(el&&!el.hidden&&(e.code==
   add(new THREE.BoxGeometry(.12,.15,.022),'#fff3d6',0,.05,0);add(new THREE.BoxGeometry(.124,.045,.026),SEED_T[s.type][1],0,.108,0);const d=add(new THREE.SphereGeometry(.026,12,8),SEED_T[s.type][1],0,.035,.012);d.scale.set(.8,1.25,.4);lhInk(g);g.scale.setScalar(1.5);return g;};}
 /* ---------- cooking: 22 plates and what goes in them ----------
    Everything here is an ordinary bag item (profile.res, INV, ICON). PLATES: each dish's need (its real ingredients), the Food level that teaches it (fd1..fd3), what
-   eating it does (eat: needs filled, heal, and buff: a BUFFS id of its own). FOOD_ING: the ingredients; FOOD_SRC: where each one comes from, shown when you're short of it.
+   eating it does (eat: needs filled, heal, and at level 3 buff: a BUFFS id of its own). FOOD_ING: the ingredients; FOOD_SRC: where each one comes from, shown when you're short of it.
    What a harvest gives the kitchen is FOOD_FROM (type → [ingredient, how many]; foodYield, called by hand and automatic harvests): the last 15 plates can be made from the
    farm alone (and a fish from the spear, 08), the user's wish. Butter, cheese, chocolate and flour are made in the crafting panel; the rest is sold in shops (13p).
    Models: models/food/<plate>.glb (meshes Dish and Food) and bits.glb, bits2.glb (FOOD_B2; one mesh per ingredient, named by its key), made by blender/food, fetched when first wanted
@@ -11979,29 +11979,29 @@ addEventListener('keydown',e=>{const el=$('labPan');if(el&&!el.hidden&&(e.code==
    Also here, for the crafting panel (12z5): its sections (CRAFT_SECS, craftSec) and the numbers under a thing (craftStat). A new craftable thing: put its section in
    CRAFT_SEC and, if it has a number worth showing, a line in CRAFT_STAT (the user's rule: stats only, no descriptions) */
 var PLATES={
-  f_burrito:{n:'Burrito',skill:'fd1',need:{fflour:1,fbeef:1,frice:1,fbeans:1,favocado:1,fcorn:1,ftomato:1},eat:{food:55},buff:'fdash',worth:90},
-  f_bolon:{n:'Bolón mixto',skill:'fd1',need:{fplantain:2,fcheese:1,fpork:1,fegg:1,fonion:1,ftomato:1,fcoffee:1},eat:{food:60},heal:25,buff:'fmight',worth:100},
-  f_ramen:{n:'Ramen',skill:'fd2',need:{fflour:2,fegg:1,fpork:1,fnaruto:1,fnori:1,fspring:1,fsoy:1},eat:{food:65,cozy:20},buff:'fwarm',worth:120},
-  f_pizza:{n:'Pizza',skill:'fd2',need:{fflour:2,ftomato:2,fcheese:2,fpepp:1,fbasil:1},eat:{food:55,cozy:10},buff:'flucky',worth:120},
-  f_lasagna:{n:'Lasagna',skill:'fd3',need:{fflour:2,ftomato:2,fcheese:2,fbeef:1,fonion:1,fbasil:1},eat:{food:80},buff:'fhearty',worth:140},
-  f_sushi:{n:'Sushi',skill:'fd3',need:{frice:2,fnori:1,ffish:1,fprawn:1,favocado:1,fegg:1,fsoy:1},eat:{food:45},buff:'flight',worth:150},
-  f_ceviche:{n:'Ceviche',skill:'fd3',need:{fprawn:2,flime:2,fonion:1,ftomato:1,fcilan:1,fplantain:1,fcorn:1},eat:{food:45,rest:15},buff:'fcool',worth:150},
+  f_burrito:{n:'Burrito',skill:'fd1',need:{fflour:1,fbeef:1,frice:1,fbeans:1,favocado:1,fcorn:1,ftomato:1},eat:{food:55},worth:90},
+  f_bolon:{n:'Bolón mixto',skill:'fd1',need:{fplantain:2,fcheese:1,fpork:1,fegg:1,fonion:1,ftomato:1,fcoffee:1},eat:{food:60},heal:25,worth:100},
+  f_ramen:{n:'Ramen',skill:'fd2',need:{fflour:2,fegg:1,fpork:1,fnaruto:1,fnori:1,fspring:1,fsoy:1},eat:{food:65,cozy:20},worth:120},
+  f_pizza:{n:'Pizza',skill:'fd2',need:{fflour:2,ftomato:2,fcheese:2,fpepp:1,fbasil:1},eat:{food:55,cozy:10},worth:120},
+  f_lasagna:{n:'Lasagna',skill:'fd3',need:{fflour:2,ftomato:4,fcheese:5,fbeef:4,fonion:2,fbasil:2},eat:{food:80},buff:'fhearty',worth:140},
+  f_sushi:{n:'Sushi',skill:'fd3',need:{frice:3,fnori:2,ffish:3,fprawn:4,favocado:2,fegg:1,fsoy:1},eat:{food:45},buff:'flight',worth:150},
+  f_ceviche:{n:'Ceviche',skill:'fd3',need:{fprawn:6,flime:4,fonion:2,ftomato:2,fcilan:2,fplantain:1,fcorn:1},eat:{food:45,rest:15},buff:'fcool',worth:150},
   /* these can all be grown */
-  f_popcorn:{n:'Popcorn',skill:'fd1',need:{fcorn:2,fbutter:1},eat:{food:25,cozy:15},buff:'fpop',worth:40},
-  f_omelette:{n:'Omelette',skill:'fd1',need:{fegg:3,fmilk:1,fcheese:1,fpepper:1,fonion:1},eat:{food:45},buff:'fsunny',worth:70},
-  f_salad:{n:'Garden salad',skill:'fd1',need:{flettuce:2,ftomato:1,fcarrot:1,fonion:1,fpepper:1,foil:1,fcheese:1},eat:{food:35,rest:10},heal:20,buff:'ffresh',worth:75},
-  f_pancakes:{n:'Pancakes',skill:'fd1',need:{fflour:1,fegg:1,fmilk:1,fbutter:1,fhoney:1,fstraw:1},eat:{food:45,rest:15},buff:'fstack',worth:80},
-  f_burger:{n:'Cheeseburger',skill:'fd1',need:{fflour:1,fbeef:1,fcheese:1,ftomato:1,flettuce:1,fonion:1},eat:{food:60},buff:'fbig',worth:95},
-  f_fishchips:{n:'Fish & chips',skill:'fd1',need:{ffish:1,fpotato:2,fflour:1,fegg:1,foil:1},eat:{food:60},buff:'fsalty',worth:95},
-  f_spaghetti:{n:'Spaghetti & meatballs',skill:'fd2',need:{fflour:2,fegg:1,fbeef:1,ftomato:2,fcheese:1},eat:{food:70},buff:'flong',worth:120},
-  f_fondue:{n:'Cheese fondue',skill:'fd2',need:{fcheese:3,fflour:1,fpotato:1,fapple:1},eat:{food:55,cozy:25},buff:'fgooey',worth:125},
-  f_psoup:{n:'Pumpkin soup',skill:'fd2',need:{fpumpkin:1,fonion:1,fmilk:1,fbutter:1},eat:{food:50,cozy:15},buff:'fspook',worth:95},
-  f_kebab:{n:'Kebabs',skill:'fd2',need:{fbeef:2,fpepper:1,fonion:1,ftomato:1,foil:1},eat:{food:60},buff:'ffire',worth:130},
-  f_applepie:{n:'Apple pie',skill:'fd2',need:{fapple:3,fflour:2,fbutter:1,fhoney:1},eat:{food:45,cozy:25},buff:'fhomey',worth:120},
-  f_carrotcake:{n:'Carrot cake',skill:'fd3',need:{fcarrot:2,fflour:1,fegg:1,fcheese:1,fhoney:1},eat:{food:45,rest:20},buff:'fkeen',worth:120},
-  f_churros:{n:'Churros with chocolate',skill:'fd3',need:{fflour:2,fegg:1,foil:1,fchoc:1,fhoney:1},eat:{food:40,cozy:20},buff:'fcrunch',worth:130},
-  f_bsplit:{n:'Banana split',skill:'fd3',need:{fbanana:1,fmilk:2,fchoc:1,fstraw:1},eat:{food:40,cozy:20},buff:'fsugar',worth:130},
-  f_roast:{n:'Whole roasted turkey',skill:'fd3',need:{fturkey:1,fpotato:2,fcarrot:2,fonion:1,fbutter:1},eat:{food:100,cozy:20},heal:50,buff:'ffeast',worth:220}};
+  f_popcorn:{n:'Popcorn',skill:'fd1',need:{fcorn:2,fbutter:1},eat:{food:25,cozy:15},worth:40},
+  f_omelette:{n:'Omelette',skill:'fd1',need:{fegg:3,fmilk:1,fcheese:1,fpepper:1,fonion:1},eat:{food:45},worth:70},
+  f_salad:{n:'Garden salad',skill:'fd1',need:{flettuce:2,ftomato:1,fcarrot:1,fonion:1,fpepper:1,foil:1,fcheese:1},eat:{food:35,rest:10},heal:20,worth:75},
+  f_pancakes:{n:'Pancakes',skill:'fd1',need:{fflour:1,fegg:1,fmilk:1,fbutter:1,fhoney:1,fstraw:1},eat:{food:45,rest:15},worth:80},
+  f_burger:{n:'Cheeseburger',skill:'fd1',need:{fflour:1,fbeef:1,fcheese:1,ftomato:1,flettuce:1,fonion:1},eat:{food:60},worth:95},
+  f_fishchips:{n:'Fish & chips',skill:'fd1',need:{ffish:1,fpotato:2,fflour:1,fegg:1,foil:1},eat:{food:60},worth:95},
+  f_spaghetti:{n:'Spaghetti & meatballs',skill:'fd2',need:{fflour:2,fegg:1,fbeef:1,ftomato:2,fcheese:1},eat:{food:70},worth:120},
+  f_fondue:{n:'Cheese fondue',skill:'fd2',need:{fcheese:3,fflour:1,fpotato:1,fapple:1},eat:{food:55,cozy:25},worth:125},
+  f_psoup:{n:'Pumpkin soup',skill:'fd2',need:{fpumpkin:1,fonion:1,fmilk:1,fbutter:1},eat:{food:50,cozy:15},worth:95},
+  f_kebab:{n:'Kebabs',skill:'fd2',need:{fbeef:2,fpepper:1,fonion:1,ftomato:1,foil:1},eat:{food:60},worth:130},
+  f_applepie:{n:'Apple pie',skill:'fd2',need:{fapple:3,fflour:2,fbutter:1,fhoney:1},eat:{food:45,cozy:25},worth:120},
+  f_carrotcake:{n:'Carrot cake',skill:'fd3',need:{fcarrot:4,fflour:2,fegg:2,fcheese:3,fhoney:4},eat:{food:45,rest:20},buff:'fkeen',worth:120},
+  f_churros:{n:'Churros with chocolate',skill:'fd3',need:{fflour:3,fegg:2,foil:2,fchoc:4,fhoney:2},eat:{food:40,cozy:20},buff:'fcrunch',worth:130},
+  f_bsplit:{n:'Banana split',skill:'fd3',need:{fbanana:3,fmilk:3,fchoc:4,fstraw:3},eat:{food:40,cozy:20},buff:'fsugar',worth:130},
+  f_roast:{n:'Whole roasted turkey',skill:'fd3',need:{fturkey:1,fpotato:4,fcarrot:4,fonion:2,fbutter:3},eat:{food:100,cozy:20},heal:50,buff:'ffeast',worth:220}};
 /* name, worth */
 var FOOD_ING={fwheat:['Wheat',3],fcorn:['Corn',4],fegg:['Eggs',5],ffish:['Fish',8],fflour:['Flour',6],ftomato:['Tomatoes',4],fonion:['Red onions',4],fspring:['Spring onions',4],fbasil:['Basil',4],fcilan:['Cilantro',4],flime:['Limes',4],favocado:['Avocados',6],
   fplantain:['Green plantains',4],fcheese:['Cheese',7],fpork:['Pork',9],fbeef:['Beef',9],fpepp:['Pepperoni',8],fprawn:['Prawns',9],fnori:['Nori',5],fnaruto:['Naruto',7],fsoy:['Soy sauce',5],frice:['Rice',4],fbeans:['Beans',4],fcoffee:['Coffee',6],
@@ -12014,50 +12014,21 @@ var FOOD_FROM={wheat:['fwheat',1],corn:['fcorn',1],chicken:['fegg',1],sunflower:
 var FOOD_SRC={fwheat:'harvest wheat',fcorn:'harvest corn',fegg:'from chickens',ffish:'hit a fish',fflour:'made from wheat',fmilk:'from a dairy cow',fbutter:'made from milk',fcheese:'made from milk',fhoney:'from a beehive',fbeef:'from a bull',fturkey:'raise a turkey',foil:'harvest sunflowers',fcarrot:'harvest carrots',
   fpumpkin:'harvest pumpkins',fapple:'pick apples',fpotato:'harvest potatoes',fstraw:'harvest strawberries',ftomato:'harvest tomatoes',fpepper:'harvest peppers',flettuce:'harvest lettuce',fonion:'harvest onions',fbanana:'pick bananas',fcocoa:'pick cocoa',fchoc:'made from cocoa'};
 Object.assign(RES1,{fegg:'egg',ftomato:'tomato',fonion:'red onion',fspring:'spring onion',flime:'lime',favocado:'avocado',fplantain:'green plantain',fprawn:'prawn',fpotato:'potato',fcarrot:'carrot',fpepper:'red pepper',fstraw:'strawberry',fapple:'apple',fbanana:'banana',fcocoa:'cocoa pod'});
+/* nothing it could still do for him */var foodFull=P=>needs().food>=99&&(P.buff?buffOn(P.buff):!(P.heal&&hpNow()<hpMax()));
 var foodPlate=k=>PLATES[k]||null,foodIs=k=>!!(PLATES[k]||FOOD_ING[k]);
-/* (the user's rule: a higher Food level has the better buffs. dishBuff, 13n5f2, puts a number on them: level 1 under 50, level 2 from 53, level 3 from 70; keep it so) */
+/* (the user's rule, 29 December 2026: only the dishes of Food level 3 give a buff, and they take the hardest and dearest ingredients: a set costs about 85 to 115, one of level 1 or 2 at most 50) */
 Object.assign(BUFFS,{
-  fdash:{n:'Burrito power',good:1,t:240,speed:1.15,d:'You move 15% faster'},
-  fmight:{n:'Bolón strength',good:1,t:240,dmg:1.3,d:'You hit 30% harder'},
-  fwarm:{n:'Warm inside',good:1,t:240,take:.7,d:'You take 30% less damage'},
-  flucky:{n:'Lucky slice',good:1,t:240,loot:2,d:'Chests and bosses give twice as much'},
   fhearty:{n:'Hearty meal',good:1,t:300,hp:50,take:.9,d:'50 more health while it lasts, and you take less damage'},
   flight:{n:'Light as rice',good:1,t:240,jump:1.3,speed:1.2,d:'You jump a lot higher and move faster'},
   fcool:{n:'Cool as lime',good:1,t:240,notice:.3,speed:1.1,d:'Enemies hardly notice you, and you move faster'},
-  fpop:{n:'Popping',good:1,t:180,jump:1.3,d:'You jump a lot higher'},
-  fsunny:{n:'Sunny start',good:1,t:240,hp:15,speed:1.08,d:'15 more health, and you move a little faster'},
-  ffresh:{n:'Fresh from the garden',good:1,t:300,hp:20,speed:1.06,d:'20 more health, and you move a little faster'},
-  fstack:{n:'Full stack',good:1,t:240,speed:1.12,jump:1.08,d:'You move faster and jump a little higher'},
-  fbig:{n:'Big bite',good:1,t:240,dmg:1.3,hp:15,d:'You hit harder, and have 15 more health'},
-  fsalty:{n:'Salty sailor',good:1,t:240,dmg:1.15,jump:1.15,d:'You hit a little harder and jump higher'},
-  flong:{n:'Never-ending noodle',good:1,t:600,speed:1.15,d:'You move faster, for a long time'},
-  fgooey:{n:'Gooey armour',good:1,t:300,take:.74,d:'You take a quarter less damage'},
-  fspook:{n:'Pumpkin shadow',good:1,t:240,notice:.45,hp:15,d:'Enemies notice you from half as far, and you have 15 more health'},
-  ffire:{n:'Off the grill',good:1,t:180,dmg:1.6,d:'You hit a lot harder'},
-  fhomey:{n:'Taste of home',good:1,t:300,take:.85,hp:20,d:'You take less damage and have 20 more health'},
   fkeen:{n:'Keen eyes',good:1,t:240,notice:.6,dmg:1.4,d:'You hit a lot harder, and enemies notice you later'},
   fcrunch:{n:'Crunch time',good:1,t:240,speed:1.2,dmg:1.3,d:'You move faster and hit harder'},
   fsugar:{n:'Sugar rush',good:1,t:240,speed:1.3,jump:1.1,d:'You move a lot faster'},
   ffeast:{n:'Feast',good:1,t:480,hp:50,dmg:1.25,d:'50 more health, and you hit harder'}});
 Object.assign(BUFF_ART,{
-  fdash:'<path d="M8 20 5.500 15.500 15 5.500c3-2.500 7.500 1.500 5.500 5Z"/><path d="m5.500 15.500 4.800 4.800M12 23h9M15 19.500h8" fill="none"/>',
-  fmight:'<circle cx="14" cy="14" r="8.500"/><path d="M10 12.500h.1M15.500 10.500h.1M17 16h.1M11.500 17.500h.1" stroke-width="3" fill="none"/>',
-  fwarm:'<path d="M5 14h18c0 5-4 8.500-9 8.500S5 19 5 14Z"/><path d="M10 11c-1.500-2 1.500-3 0-5.500M14.500 11c-1.500-2 1.500-3 0-5.500M19 11c-1.500-2 1.500-3 0-5.500" fill="none"/>',
-  flucky:'<path d="M14 24 5 7.500c5.500-3 12.500-3 18 0Z"/><path d="M12 11.500h.1M17 11h.1M14 17h.1" stroke-width="3.400" fill="none"/>',
   fhearty:'<path d="M5 19.500V11l5-4h13v8.500l-5 4Z"/><path d="M5 11h13v8.500M18 11l5-4M5 15.300h13" fill="none"/>',
   flight:'<rect x="5" y="13" width="18" height="8" rx="4"/><path d="M5.500 13c1-5 6-6 9.500-5.500S22 10 22.500 13Z"/><path d="M12 8v13M16 8v13" fill="none"/>',
   fcool:'<circle cx="14" cy="14" r="9"/><path d="M14 14V6.500M14 14l6.500-3.700M14 14l6.500 3.700M14 14v7.500M14 14l-6.500 3.700M14 14l-6.500-3.700" fill="none"/>',
-  fpop:'<path d="M8 13h12l-2 11h-8Z"/><path d="M8 13c-3-2-.5-6 2-5 .5-4 6-4.500 7-1.500 3-1 5.500 3 3 6.500Z"/><path d="m12 13.500.7 10M16 13.500l-.7 10" fill="none"/>',
-  fsunny:'<path d="M5 16c-1.500-5 3-6 5-8 3-3 8-1 9 2 4 1 5 6 2 9-2 3-6 1-8 3-4 2-7-2-8-6Z"/><circle cx="14" cy="14.500" r="3.600"/>',
-  ffresh:'<path d="M5 23C4 11 11 5 23 5c0 12-6 19-18 18Z"/><path d="M5 23 17 11M10.500 17.500V12M12 16h5.500" fill="none"/>',
-  fstack:'<path d="M6 18.500h16v3.500c0 1-1 2-2 2H8c-1 0-2-1-2-2ZM5 13h18v4c0 1-1 1.500-2 1.500H7c-1 0-2-.5-2-1.500ZM6 9.500C6 7 22 7 22 9.500V13H6Z"/><path d="M12 5h4v3.500h-4Z"/>',
-  fbig:'<path d="M5 13C5 3.500 23 3.500 23 13ZM5 19h18v2c0 2-1 3-3 3H8c-2 0-3-1-3-3Z"/><path d="M4 16c2-2 3.500 2 5.500 0s3.500 2 5.500 0 3.500 2 5.500 0 2-1 3.500 0M11 8.500h.1M16 9.500h.1" fill="none"/>',
-  fsalty:'<path d="M5 14c4-7 11-7 14 0-3 7-10 7-14 0Z"/><path d="m19 14 5-5v10ZM9.500 12.500h.1M13 10.500c1.500 2 1.500 5 0 7" />',
-  flong:'<path d="M5 17h18c0 4-4 7-9 7s-9-3-9-7Z"/><path d="M7 17c0-5 4-3 4-7s4-3 4 0-3 3-1 7M17 17c0-4 4-3 4-8 0-4-3-5-5-3" fill="none"/>',
-  fgooey:'<path d="M5 9h18v5c0 1.500-2 1.500-2 0v6c0 2-3 2-3 0v-3c0-1.500-2-1.500-2 0v5c0 2-3 2-3 0v-6c0-1.500-2-1.500-2 0v2c0 2-3 2-3 0v-5c-1 1-3 1-3-1Z"/><path d="M5 9c2-4 16-4 18 0" fill="none"/>',
-  fspook:'<path d="M14 9c10-4 12 14 3 15h-6C2 23 4 5 14 9Z"/><path d="M14 9c0-3 1-4 3-4.500M9.500 14l2 2h-3ZM18.500 14l-2 2h3ZM9.500 19.500c3 2 6 2 9 0" />',
-  ffire:'<path d="M14 4c1 5 7 7 7 13 0 4-3 7-7 7s-7-3-7-7c0-3 2-4 3-7 1 1 2 2 2 3 2-2 2.500-5 2-9Z"/><path d="M14 23c-2-2-2-4 0-6 2 2 2 4 0 6Z"/>',
-  fhomey:'<path d="M4 14 14 5l10 9h-3v10H7V14Z"/><path d="M14 20.500c-5-3-3-6 0-4 3-2 5 1 0 4Z"/>',
   fkeen:'<path d="M3.500 14c5-8 16-8 21 0-5 8-16 8-21 0Z"/><circle cx="14" cy="14" r="3.800"/><path d="M14 14h.1" stroke-width="3" fill="none"/>',
   fcrunch:'<path d="M8 23 17 5l4 2-9 18Z"/><path d="m11 17 4 2M13 13l4 2M15 9l4 2M4 8l3 2M4 14h3M23 15l-3-1M23 21l-4-2" fill="none"/>',
   fsugar:'<path d="M9 12c-3-7 13-7 10 0ZM8 12h12l-6 13Z"/><path d="M4 16h2.500M3 20h5M20 20h5" fill="none"/>',
@@ -12119,12 +12090,12 @@ const plateSm=(a,b,x)=>{const q=Math.max(0,Math.min(1,(x-a)/(b-a)));return q*q*(
 /* how far up to his mouth (0..1) and how much is left (0..1), t seconds in */
 function plateAt(t){let left=1;for(const b of PLATE_BITE)left-=plateSm(b-.03,b+.09,t)/3;return{e:plateSm(0,.36,t)*(1-plateSm(PLATE_DUR-.42,PLATE_DUR,t)),nod:Math.max(...PLATE_BITE.map(b=>Math.max(0,1-Math.abs(t-b)/.16))),left:Math.max(0,left)};}
 {const u0=useItem;useItem=function(k){const P=PLATES[k];if(!P)return u0(k);if(!fp||fp.inRocket||flight||VIT.down||NEED.trip||!((profile.res[k]||0)>0))return false;if(VIT.use)return true;
-   if(fp.swim){toast('Not in the water: it would get soggy');return true;}if(needs().food>=99&&buffOn(P.buff)){toast('You\'re full',true);return true;}
+   if(fp.swim){toast('Not in the water: it would get soggy');return true;}if(foodFull(P)){toast('You\'re full',true);return true;}
    if(!$('inv').hidden)closeInv();VIT.use={k,t:0,dur:PLATE_DUR,done:0,s:{b:0}};try{sample('foley-glass-slide',{g:.25,rate:1.3});}catch(e){}return true;};
  const t0=useTick;useTick=function(dt){const X=VIT.use,P=X&&PLATES[X.k];if(!P)return t0(dt);if(!fp||fp.inRocket||flight||VIT.down){VIT.use=null;return;}
    X.t+=dt;while(X.s.b<3&&X.t>=PLATE_BITE[X.s.b]){const i=X.s.b++;try{const sip=X.k==='f_ramen'&&i<2||X.k==='f_psoup';sample(sip?'bol-sip':'atl-bite',sip?{g:.5,rate:1.05+i*.08}:{g:.22,rate:2.3+i*.15,dur:.5});}catch(e){}foodCrumbs(X.k);}
-   if(!X.done&&X.t>=PLATE_BITE[2]){X.done=1;profile.res[X.k]=Math.max(0,(profile.res[X.k]||0)-1);for(const n in P.eat)n==='food'?foodFill(X.k,P.eat[n]):needAdd(n,P.eat[n]);needPop(Object.keys(P.eat));if(P.heal)heal(P.heal);buffAdd(P.buff);
-     try{sample('lum-gulp',{g:.4,at:.2});}catch(e){}toast(`${P.n} · ${buffStat(P.buff)[0]}`,true);saveProfile();hotSig='';renderHot();try{renderInv();}catch(e){}}
+   if(!X.done&&X.t>=PLATE_BITE[2]){X.done=1;profile.res[X.k]=Math.max(0,(profile.res[X.k]||0)-1);for(const n in P.eat)n==='food'?foodFill(X.k,P.eat[n]):needAdd(n,P.eat[n]);needPop(Object.keys(P.eat));if(P.heal)heal(P.heal);if(P.buff)buffAdd(P.buff);
+     try{sample('lum-gulp',{g:.4,at:.2});}catch(e){}toast(`${P.n} · ${P.buff?buffStat(P.buff)[0]:'+'+P.eat.food+' food'+(P.heal?', +'+P.heal+' health':'')}`,true);saveProfile();hotSig='';renderHot();try{renderInv();}catch(e){}}
    if(X.t>=X.dur)VIT.use=null;};}
 function foodCrumbs(k){usePuff({f_ramen:'#ffe2a0',f_bolon:'#f0b24a',f_pizza:'#ffb03a',f_sushi:'#ffffff',f_lasagna:'#ff8a4a',f_burrito:'#ffe0a0',f_ceviche:'#c8ff9a',f_popcorn:'#fff3c0',f_omelette:'#ffd84a',f_salad:'#a8f07a',f_pancakes:'#f2b45a',f_burger:'#e8a050',f_fishchips:'#f0b040',f_spaghetti:'#ff7a4a',f_fondue:'#ffd040',f_psoup:'#ff9a3a',f_kebab:'#c87a4a',f_applepie:'#f0b060',f_carrotcake:'#ffffff',f_churros:'#d89048',f_bsplit:'#ffd0e0',f_roast:'#e09040'}[k]||'#ffd98a');}
 
@@ -25043,7 +25014,7 @@ let ORD=null;
 /* the nearest free chair of his place, as sofaSeatAt gives it */
 const seatOf=(key,rec)=>{const o=objs.items.get(key),E=stySeat(rec);if(!o)return null;if(!E)return{key,k:0,x:0,y:CHAIR_SIT_Y,zo:-.11,o};const s=rec.sz||1,[x,z,t=0]=E.at[0];return{key,k:0,x:x*s+Math.sin(t)*.02,y:Math.max(0,E.h*s-(E.soft?.47:.40)),zo:z*s+Math.cos(t)*.02-.13,a:t,o,st:{...E,sh:E.sh??E.h*s}};};
 const chair=p=>{const O=NPL.live.get(p.id);if(!O||!fp)return null;const me=fp.p.clone().multiplyScalar(R+(fp.y||0)+.5);let b=null,bd=7;for(const k in O.P.R.items){const r=O.P.R.items[k],o=r.type==='chair'&&objs.items.get(k);if(!o||NPL.sits&&NPL.sits(k))continue;const d=o.getWorldPosition(new V3()).distanceTo(me);if(d<bd){bd=d;b=[k,r];}}return b&&seatOf(...b);};
-NPL.eat=(p,g)=>{if(!fp||ORD||VIT.use||fp.hs)return;if(NPL.left(p,g)<1)return toast('Sold out');const P=PLATES[g.k],c=NPL.cost(p,g);if(needs().food>=99&&buffOn(P.buff))return toast('You\'re full',true);if(!crFree()&&(state.credits||0)<c)return toast(`Not enough credits · that costs ₵${fmt(c)}`);
+NPL.eat=(p,g)=>{if(!fp||ORD||VIT.use||fp.hs)return;if(NPL.left(p,g)<1)return toast('Sold out');const P=PLATES[g.k],c=NPL.cost(p,g);if(foodFull(P))return toast('You\'re full',true);if(!crFree()&&(state.credits||0)<c)return toast(`Not enough credits · that costs ₵${fmt(c)}`);
  mshopClose();if(!fp.sit){const s=chair(p);if(s)sofaSit(s);}profile.res[g.k]=(profile.res[g.k]||0)+1;useItem(g.k);const X=VIT.use;if(!X||X.k!==g.k){profile.res[g.k]--;return;}if(!NPL.pay(p,c,P.n)){VIT.use=null;profile.res[g.k]--;return;}NPL.took(p,g,1);ORD={X,p,g,c};if(NPL.said)NPL.said(p,'meal');};
 NPL.eating=()=>!!ORD;
 NPL.ticks.push(()=>{if(!ORD)return;const{X,p,g,c}=ORD;if(X.done){ORD=null;return;}if(VIT.use===X)return;ORD=null;profile.res[g.k]=Math.max(0,(profile.res[g.k]||0)-1);NPL.took(p,g,-1);if(!crFree())state.credits+=c;save();saveProfile();try{hotSig='';renderHot();renderInv();}catch(e){}toast(`${PLATES[g.k].n} went back · +₵${fmt(c)}`);});
@@ -41108,8 +41079,8 @@ rslHist=s=>{const h=rslSave().hist;h.push(Math.max(0,Math.min(5,s)));while(h.len
 /* ================= the card ================= */
 const REC=id=>RECIPES.find(r=>r.id===id);
 /* how good its buffs are, as a number (see the rule in 12v4) */
-dishBuff=id=>{const P=PLATES[id],B=BUFFS[P.buff]||{t:240},f=(v,k)=>v==null?0:(v-1)*k;return((B.hp||0)*1.1+f(B.speed,220)+f(B.dmg,110)-f(B.take,180)+f(B.jump,90)+f(B.loot,60)-f(B.notice,70))*Math.pow(B.t/240,.6)+(P.heal||0)*.35;};
-{const M={};rslWorth=id=>{if(M[id])return M[id];const P=PLATES[id],mine=new Set(Object.values(FOOD_FROM).map(q=>q[0]).concat(RECIPES.map(q=>q.id),'ffish'));let w=30+({fd2:25,fd3:45}[P.skill]||0)+.7*dishBuff(id);for(const k in P.need)w+=FOOD_ING[k][1]*P.need[k]*.9+(mine.has(k)?0:3);return M[id]=Math.round(w/5)*5;};}
+dishBuff=id=>{const P=PLATES[id],B=BUFFS[P.buff]||{t:240}/* level 1 and 2 have none */,f=(v,k)=>v==null?0:(v-1)*k;return((B.hp||0)*1.1+f(B.speed,220)+f(B.dmg,110)-f(B.take,180)+f(B.jump,90)+f(B.loot,60)-f(B.notice,70))*Math.pow(B.t/240,.6)+(P.heal||0)*.35;};
+{const M={};rslWorth=id=>{if(M[id])return M[id];const P=PLATES[id],mine=new Set(Object.values(FOOD_FROM).map(q=>q[0]).concat(RECIPES.map(q=>q.id),'ffish'));/* the level counts for more where there's no buff, so levels 1 and 2 cost what they did */let w=30+({fd2:70,fd3:20}[P.skill]||25)+.7*dishBuff(id);for(const k in P.need)w+=FOOD_ING[k][1]*P.need[k]*.9+(mine.has(k)?0:3);return M[id]=Math.round(w/5)*5;};}
 rslPrice=(id,S=rslSave())=>S.price[id]||rslWorth(id);
 rslPriceSet=(id,p)=>{const w=rslWorth(id);rslSave().price[id]=Math.max(5,Math.min(w*3,Math.round(p/5)*5));store();};
 /* V.menu and V.row, twice a second; never empty for the engine: V.bare says so */
@@ -43835,26 +43806,22 @@ BRC.perk({at:'food',lv:5,t:'Two surprises in an evening'});
 /* ---------- what Bolon teaches you for your own diner (13n5k) ----------
    Recipes: a dish plated well four times in a cook's shift (13n5i: PW.S('bolon').rcp[dish]) can be cooked and sold at home. HOM[dish] = the plate of his own it becomes. Six of them are plates only Bolon teaches (their rows in PLATES are here, their recipe has `learn` in place of a Food skill);
    bolón mixto and ceviche are plates the Food skills teach too: learned on Bolon they need no skill. BRC.known(dish) · BRC.home(plate) = known here.
-   Those six have no model file: homFood makes what foodGet (12v4) would have fetched out of the restaurant's own shapes (13n5e: RSP.as, RSP.shape), so they lie in his hands, on the stove and on the tables as on Bolon. How they're cooked: 13n5k2. Their level (skill) is only what the price goes by, and the buffs keep to the rule in 12v4.
+   Those six have no model file: homFood makes what foodGet (12v4) would have fetched out of the restaurant's own shapes (13n5e: RSP.as, RSP.shape), so they lie in his hands, on the stove and on the tables as on Bolon. How they're cooked: 13n5k2. Their level (skill) is only what the price goes by, and only the one of level 3 gives a buff (12v4).
    Catering: contracts on the planet kit's board (12zw): so many plates of what he can cook, handed in on Bolon.
    Workers: a shift as leader with four stars or more gives a training; BRC.S().wk[role] 0..5, each one makes that worker at home 6% quicker (BRC.wk(role) = ×, used by 13n5f2, 13n5f4).
    The franchise sign 'bgsarten' (rank 7): anywhere on the diner's planet tips count double and a fifth more guests want in (S.k.fr, 13n5f2). */
 var HOM={bolon_mixto:'f_bolon',ceviche:'f_ceviche',patacones:'f_patacones',humita:'f_humita',empanadas:'f_empanadas',tigrillo:'f_tigrillo',encebollado:'f_encebollado',seco:'f_seco'};
 {
 const NEW={
- f_patacones:{n:'Patacones with cheese',skill:'fd1',need:{fplantain:2,fcheese:1,foil:1},eat:{food:45},buff:'fcrisp',worth:60},
- f_humita:{n:'Humita',skill:'fd1',need:{fcorn:3,fcheese:1,fbutter:1,fmilk:1},eat:{food:45,cozy:15},buff:'fhusk',worth:65},
- f_empanadas:{n:'Empanadas',skill:'fd1',need:{fflour:2,fcheese:2,foil:1,fhoney:1},eat:{food:45,cozy:10},buff:'fairy',worth:75},
- f_tigrillo:{n:'Tigrillo',skill:'fd2',need:{fplantain:2,fegg:2,fcheese:1,fbutter:1,fspring:1},eat:{food:60,rest:15},buff:'ftiger',worth:110},
- f_encebollado:{n:'Encebollado',skill:'fd2',need:{ffish:2,fpotato:1,fonion:2,ftomato:1,flime:1,fcilan:1},eat:{food:60},heal:40,buff:'fsea',worth:120},
- f_seco:{n:'Seco de pavo',skill:'fd3',need:{fturkey:1,frice:2,fonion:1,ftomato:1,fpepper:1,fcilan:1},eat:{food:90,cozy:15},buff:'fseco',worth:190}};
+ f_patacones:{n:'Patacones with cheese',skill:'fd1',need:{fplantain:2,fcheese:1,foil:1},eat:{food:45},worth:60},
+ f_humita:{n:'Humita',skill:'fd1',need:{fcorn:3,fcheese:1,fbutter:1,fmilk:1},eat:{food:45,cozy:15},worth:65},
+ f_empanadas:{n:'Empanadas',skill:'fd1',need:{fflour:2,fcheese:2,foil:1,fhoney:1},eat:{food:45,cozy:10},worth:75},
+ f_tigrillo:{n:'Tigrillo',skill:'fd2',need:{fplantain:2,fegg:2,fcheese:1,fbutter:1,fspring:1},eat:{food:60,rest:15},worth:110},
+ f_encebollado:{n:'Encebollado',skill:'fd2',need:{ffish:2,fpotato:1,fonion:2,ftomato:1,flime:1,fcilan:1},eat:{food:60},heal:40,worth:120},
+ f_seco:{n:'Seco de pavo',skill:'fd3',need:{fturkey:1,frice:3,fonion:2,ftomato:3,fpepper:3,fcilan:2},eat:{food:90,cozy:15},buff:'fseco',worth:190}};
 Object.assign(PLATES,NEW);
-Object.assign(BUFFS,{fcrisp:{n:'Fried twice',good:1,t:240,dmg:1.15,jump:1.15,d:'You hit a little harder and jump higher'},fhusk:{n:'Well wrapped',good:1,t:240,take:.8,d:'You take a fifth less damage'},fairy:{n:'Full of air',good:1,t:240,jump:1.35,speed:1.05,d:'You jump a lot higher'},
- ftiger:{n:'Little tiger',good:1,t:240,speed:1.15,dmg:1.25,d:'You move faster and hit harder'},fsea:{n:'Good as new',good:1,t:240,hp:25,take:.9,d:'25 more health, and you take less damage'},fseco:{n:'Second helping',good:1,t:300,hp:40,dmg:1.3,d:'40 more health, and you hit harder'}});
-Object.assign(BUFF_ART,{fcrisp:'<circle cx="11" cy="11" r="6.500"/><circle cx="17.500" cy="17.500" r="6.500"/><path d="M15 16h.1M19.500 19.500h.1M9 9.500h.1" stroke-width="3" fill="none"/>',
- fhusk:'<path d="M14 4c6 3 7 13 0 20-7-7-6-17 0-20Z"/><path d="M8.500 14h11M14 4v20" fill="none"/>',fairy:'<path d="M4 19C4 9 24 9 24 19Z"/><path d="M7 19v2.500M11 19v3M17 19v3M21 19v2.500M14 8V4M9 9 7.500 6M19 9l1.500-3" fill="none"/>',
- ftiger:'<path d="M6 11 5 5l5 2.500h8L23 5l-1 6c2 8-3 12-8 12S4 19 6 11Z"/><path d="M10.500 13.500h.1M17.500 13.500h.1M12.500 18l1.500 1 1.500-1M14 7.500v3" stroke-width="2.400" fill="none"/>',
- fsea:'<path d="M4 13h20c0 6-4 10-10 10S4 19 4 13Z"/><path d="M8 13c2-6 8-7 12-3l3-2-1 5" /><path d="M9 18h6" fill="none"/>',fseco:'<path d="M4 18h20l-3 5H7Z"/><path d="M6 18c0-7 8-7 8 0M14 18c0-10 9-8 8 0" /><path d="M11 6.500c-1.200-1.500 1.200-2.500 0-4M17 6.500c-1.200-1.500 1.200-2.500 0-4" fill="none"/>'});
+Object.assign(BUFFS,{fseco:{n:'Second helping',good:1,t:300,hp:40,dmg:1.3,d:'40 more health, and you hit harder'}});
+Object.assign(BUFF_ART,{fseco:'<path d="M4 18h20l-3 5H7Z"/><path d="M6 18c0-7 8-7 8 0M14 18c0-10 9-8 8 0" /><path d="M11 6.500c-1.200-1.500 1.200-2.500 0-4M17 6.500c-1.200-1.500 1.200-2.500 0-4" fill="none"/>'});
 const LEARN={},pic=d=>`<img class="icf" src="${ASSET.uri('ds_'+d)}" alt="" draggable="false">`;
 for(const d in HOM){const k=HOM[d];LEARN[k]=d;if(!NEW[k])continue;const P=NEW[k];RSP.as[k]=d;ICON[k]=pic(d);if(!ASSET.here('ds_'+d))ASSET.when('ds_'+d,()=>{ICON[k]=pic(d);});INV.push([k,P.n]);HOT_ORDER.push(k);profile.res[k]=profile.res[k]||0;RESN[k]=P.n.toLowerCase();ITEM_WORTH[k]=P.worth;KC_OF[k]='oven';USE[k]={dur:PLATE_DUR,at:PLATE_BITE[2],n:P.n};
  RECIPES.push({id:k,name:P.n,quick:1,sec:'food',learn:d,need:P.need,note:'A plate of '+P.n});}

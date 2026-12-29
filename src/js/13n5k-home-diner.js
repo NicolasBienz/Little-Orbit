@@ -1,26 +1,22 @@
 /* ---------- what Bolon teaches you for your own diner (13n5k) ----------
    Recipes: a dish plated well four times in a cook's shift (13n5i: PW.S('bolon').rcp[dish]) can be cooked and sold at home. HOM[dish] = the plate of his own it becomes. Six of them are plates only Bolon teaches (their rows in PLATES are here, their recipe has `learn` in place of a Food skill);
    bolón mixto and ceviche are plates the Food skills teach too: learned on Bolon they need no skill. BRC.known(dish) · BRC.home(plate) = known here.
-   Those six have no model file: homFood makes what foodGet (12v4) would have fetched out of the restaurant's own shapes (13n5e: RSP.as, RSP.shape), so they lie in his hands, on the stove and on the tables as on Bolon. How they're cooked: 13n5k2. Their level (skill) is only what the price goes by, and the buffs keep to the rule in 12v4.
+   Those six have no model file: homFood makes what foodGet (12v4) would have fetched out of the restaurant's own shapes (13n5e: RSP.as, RSP.shape), so they lie in his hands, on the stove and on the tables as on Bolon. How they're cooked: 13n5k2. Their level (skill) is only what the price goes by, and only the one of level 3 gives a buff (12v4).
    Catering: contracts on the planet kit's board (12zw): so many plates of what he can cook, handed in on Bolon.
    Workers: a shift as leader with four stars or more gives a training; BRC.S().wk[role] 0..5, each one makes that worker at home 6% quicker (BRC.wk(role) = ×, used by 13n5f2, 13n5f4).
    The franchise sign 'bgsarten' (rank 7): anywhere on the diner's planet tips count double and a fifth more guests want in (S.k.fr, 13n5f2). */
 var HOM={bolon_mixto:'f_bolon',ceviche:'f_ceviche',patacones:'f_patacones',humita:'f_humita',empanadas:'f_empanadas',tigrillo:'f_tigrillo',encebollado:'f_encebollado',seco:'f_seco'};
 {
 const NEW={
- f_patacones:{n:'Patacones with cheese',skill:'fd1',need:{fplantain:2,fcheese:1,foil:1},eat:{food:45},buff:'fcrisp',worth:60},
- f_humita:{n:'Humita',skill:'fd1',need:{fcorn:3,fcheese:1,fbutter:1,fmilk:1},eat:{food:45,cozy:15},buff:'fhusk',worth:65},
- f_empanadas:{n:'Empanadas',skill:'fd1',need:{fflour:2,fcheese:2,foil:1,fhoney:1},eat:{food:45,cozy:10},buff:'fairy',worth:75},
- f_tigrillo:{n:'Tigrillo',skill:'fd2',need:{fplantain:2,fegg:2,fcheese:1,fbutter:1,fspring:1},eat:{food:60,rest:15},buff:'ftiger',worth:110},
- f_encebollado:{n:'Encebollado',skill:'fd2',need:{ffish:2,fpotato:1,fonion:2,ftomato:1,flime:1,fcilan:1},eat:{food:60},heal:40,buff:'fsea',worth:120},
- f_seco:{n:'Seco de pavo',skill:'fd3',need:{fturkey:1,frice:2,fonion:1,ftomato:1,fpepper:1,fcilan:1},eat:{food:90,cozy:15},buff:'fseco',worth:190}};
+ f_patacones:{n:'Patacones with cheese',skill:'fd1',need:{fplantain:2,fcheese:1,foil:1},eat:{food:45},worth:60},
+ f_humita:{n:'Humita',skill:'fd1',need:{fcorn:3,fcheese:1,fbutter:1,fmilk:1},eat:{food:45,cozy:15},worth:65},
+ f_empanadas:{n:'Empanadas',skill:'fd1',need:{fflour:2,fcheese:2,foil:1,fhoney:1},eat:{food:45,cozy:10},worth:75},
+ f_tigrillo:{n:'Tigrillo',skill:'fd2',need:{fplantain:2,fegg:2,fcheese:1,fbutter:1,fspring:1},eat:{food:60,rest:15},worth:110},
+ f_encebollado:{n:'Encebollado',skill:'fd2',need:{ffish:2,fpotato:1,fonion:2,ftomato:1,flime:1,fcilan:1},eat:{food:60},heal:40,worth:120},
+ f_seco:{n:'Seco de pavo',skill:'fd3',need:{fturkey:1,frice:3,fonion:2,ftomato:3,fpepper:3,fcilan:2},eat:{food:90,cozy:15},buff:'fseco',worth:190}};
 Object.assign(PLATES,NEW);
-Object.assign(BUFFS,{fcrisp:{n:'Fried twice',good:1,t:240,dmg:1.15,jump:1.15,d:'You hit a little harder and jump higher'},fhusk:{n:'Well wrapped',good:1,t:240,take:.8,d:'You take a fifth less damage'},fairy:{n:'Full of air',good:1,t:240,jump:1.35,speed:1.05,d:'You jump a lot higher'},
- ftiger:{n:'Little tiger',good:1,t:240,speed:1.15,dmg:1.25,d:'You move faster and hit harder'},fsea:{n:'Good as new',good:1,t:240,hp:25,take:.9,d:'25 more health, and you take less damage'},fseco:{n:'Second helping',good:1,t:300,hp:40,dmg:1.3,d:'40 more health, and you hit harder'}});
-Object.assign(BUFF_ART,{fcrisp:'<circle cx="11" cy="11" r="6.500"/><circle cx="17.500" cy="17.500" r="6.500"/><path d="M15 16h.1M19.500 19.500h.1M9 9.500h.1" stroke-width="3" fill="none"/>',
- fhusk:'<path d="M14 4c6 3 7 13 0 20-7-7-6-17 0-20Z"/><path d="M8.500 14h11M14 4v20" fill="none"/>',fairy:'<path d="M4 19C4 9 24 9 24 19Z"/><path d="M7 19v2.500M11 19v3M17 19v3M21 19v2.500M14 8V4M9 9 7.500 6M19 9l1.500-3" fill="none"/>',
- ftiger:'<path d="M6 11 5 5l5 2.500h8L23 5l-1 6c2 8-3 12-8 12S4 19 6 11Z"/><path d="M10.500 13.500h.1M17.500 13.500h.1M12.500 18l1.500 1 1.500-1M14 7.500v3" stroke-width="2.400" fill="none"/>',
- fsea:'<path d="M4 13h20c0 6-4 10-10 10S4 19 4 13Z"/><path d="M8 13c2-6 8-7 12-3l3-2-1 5" /><path d="M9 18h6" fill="none"/>',fseco:'<path d="M4 18h20l-3 5H7Z"/><path d="M6 18c0-7 8-7 8 0M14 18c0-10 9-8 8 0" /><path d="M11 6.500c-1.200-1.500 1.200-2.500 0-4M17 6.500c-1.200-1.500 1.200-2.500 0-4" fill="none"/>'});
+Object.assign(BUFFS,{fseco:{n:'Second helping',good:1,t:300,hp:40,dmg:1.3,d:'40 more health, and you hit harder'}});
+Object.assign(BUFF_ART,{fseco:'<path d="M4 18h20l-3 5H7Z"/><path d="M6 18c0-7 8-7 8 0M14 18c0-10 9-8 8 0" /><path d="M11 6.500c-1.200-1.500 1.200-2.500 0-4M17 6.500c-1.200-1.500 1.200-2.500 0-4" fill="none"/>'});
 const LEARN={},pic=d=>`<img class="icf" src="${ASSET.uri('ds_'+d)}" alt="" draggable="false">`;
 for(const d in HOM){const k=HOM[d];LEARN[k]=d;if(!NEW[k])continue;const P=NEW[k];RSP.as[k]=d;ICON[k]=pic(d);if(!ASSET.here('ds_'+d))ASSET.when('ds_'+d,()=>{ICON[k]=pic(d);});INV.push([k,P.n]);HOT_ORDER.push(k);profile.res[k]=profile.res[k]||0;RESN[k]=P.n.toLowerCase();ITEM_WORTH[k]=P.worth;KC_OF[k]='oven';USE[k]={dur:PLATE_DUR,at:PLATE_BITE[2],n:P.n};
  RECIPES.push({id:k,name:P.n,quick:1,sec:'food',learn:d,need:P.need,note:'A plate of '+P.n});}
