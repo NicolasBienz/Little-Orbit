@@ -81490,8 +81490,8 @@ function*walk(J,out){const S=SKIP(),st=[...scene.children].reverse(),cr=Math.cos
   for(let i=o.children.length;i--;)st.push(o.children[i]);if(o.isSkinnedMesh){J.mov.push(o);continue;}if(!o.isMesh||o.isLine||!o.geometry||!o.geometry.attributes.position)continue;
   const g=o.geometry,E=o.matrixWorld.elements,mats=Array.isArray(o.material)?o.material:null;if(mats?!mats.some(okMat):!okMat(o.material))continue;if(o.isInstancedMesh&&!o.count)continue;
   if(!g.boundingSphere)g.computeBoundingSphere();const b=g.boundingSphere,sc=Math.sqrt(Math.max(E[0]*E[0]+E[1]*E[1]+E[2]*E[2],E[4]*E[4]+E[5]*E[5]+E[6]*E[6],E[8]*E[8]+E[9]*E[9]+E[10]*E[10]));let r=b.radius*sc;
-  if(o.isInstancedMesh){const I=o.instanceMatrix.array,k=Math.hypot(I[0],I[1],I[2]),k2=Math.hypot(I[4],I[5],I[6]);if(r*Math.max(k,k2)<min)continue;}
-  else{if(r<min||r>R*2.2)continue;v1.copy(b.center).applyMatrix4(o.matrixWorld);const l=v1.length();if(l<R*.4||l-r>R+90)continue;const c=v1.dot(J.A)/l;if(c<cr&&Math.acos(Math.max(-1,Math.min(1,c)))-r/R>J.th)continue;
+  if(o.isInstancedMesh){const I=o.instanceMatrix.array,k=Math.hypot(I[0],I[1],I[2]),k2=Math.hypot(I[4],I[5],I[6]);if(r*Math.max(k,k2)<min)continue;v1.copy(b.center).applyMatrix4(m4.fromArray(I)).applyMatrix4(o.matrixWorld);if(o.count<40&&v1.length()-r*Math.max(k,k2)>R+7)continue;}
+  else{if(r<min||r>R*2.2)continue;v1.copy(b.center).applyMatrix4(o.matrixWorld);const l=v1.length();if(l<R*.4||l-r>R+90)continue;if(l-r>R+7)continue;/* clouds, birds, flying cars */const c=v1.dot(J.A)/l;if(c<cr&&Math.acos(Math.max(-1,Math.min(1,c)))-r/R>J.th)continue;
    /* what moves isn't part of the land */const w=WAS.get(o);if(w){if(Math.abs(w[0]-E[12])+Math.abs(w[1]-E[13])+Math.abs(w[2]-E[14])+Math.abs(w[3]-E[0])+Math.abs(w[4]-E[6])>.02){if(Math.hypot(w[0]-E[12],w[1]-E[13],w[2]-E[14])>.12&&r<2)w[6]=1;w[0]=E[12];w[1]=E[13];w[2]=E[14];w[3]=E[0];w[4]=E[6];w[5]=NOW();if(w[6])J.mov.push(o);continue;}if(w[5]&&NOW()-w[5]<20000){if(w[6])J.mov.push(o);continue;}}else WAS.set(o,[E[12],E[13],E[14],E[0],E[6],0]);}
   out.push(o);}}
 const NOMAT=new THREE.MeshBasicMaterial({visible:false});
@@ -81501,7 +81501,7 @@ function proxy(o){const M=Array.isArray(o.material)?o.material.map(m=>okMat(m)?f
 /* ================= the walls of your lots: strong lines, gaps where the doors are ================= */
 function plan(J){const P=[],q=V();for(const w of Object.values(state.walls||{})){const F=LF.get(w.lot);if(!F||F.c.dot(J.A)<Math.cos(Math.min(3.1,J.th+.2)))continue;const l=w.l||0;
   /* a storey stands on it: it isn't seen from above */const up=l+1,D=w.d||0;if(D<2){const a=state.floors[fk(w.lot,w.i,w.j,up)],b=D?state.floors[fk(w.lot,w.i-1,w.j,up)]:state.floors[fk(w.lot,w.i,w.j-1,up)];if(a&&b)continue;}
-  let k='';for(const e in{}){}k=segKey(w);const d=state.doors&&state.doors[k],top=LY(w.lot,l)+wallH(w),th=isFence(w)?.55:1,gap=d?Math.min(.36,.95/2/(wallLen(w)*T)):0,m=.5+(d&&d.x?d.x/(wallLen(w)*T):0),n=D===4?4:1;
+  const k=segKey(w),d=state.doors&&state.doors[k],top=LY(w.lot,l)+wallH(w),th=isFence(w)?.55:1,gap=d?Math.min(.36,.95/2/(wallLen(w)*T)):0,m=.5+(d&&d.x?d.x/(wallLen(w)*T):0),n=D===4?4:1;
   const seg=(t0,t1)=>{for(let i=0;i<n;i++){const a=wallP(w,t0+(t1-t0)*i/n),b=wallP(w,t0+(t1-t0)*(i+1)/n);P.push([lp(F,a[0],a[1],top,V()),lp(F,b[0],b[1],top,V()),th]);}};if(d){seg(0,m-gap);seg(m+gap,1);}else seg(0,1);}
  return P;}
 const WV=`attribute vec4 aB;attribute float aT;uniform vec3 uA,uX,uY;uniform float uRr,uE,uL;varying float vH;varying vec2 vQ;varying float vLn;varying vec2 vT;
@@ -81511,12 +81511,11 @@ const WF=`uniform sampler2D tK;uniform vec3 uI;varying float vH;varying vec2 vQ,
 /* ================= the passes over the whole sheet ================= */
 const QV='varying vec2 vT;void main(){vT=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
 let Q=null;const quad=()=>{if(Q)return Q;const mk=(fs,U,o={})=>new THREE.ShaderMaterial({uniforms:U,vertexShader:QV,fragmentShader:fs,depthTest:false,depthWrite:false,blending:THREE.NoBlending,...o}),g=new THREE.PlaneGeometry(2,2),m=new THREE.Mesh(g);m.frustumCulled=false;const s=new THREE.Scene();s.add(m);s.matrixWorldAutoUpdate=false;
- const src=planetMat.fragmentShader,wg=WG.replace(/uniform vec3 uLight,uHzC,uSunDir,uCamP;/,m=>m);
  return Q={m,s,c:new THREE.OrthographicCamera(-1,1,1,-1,0,1),
   /* ground and things in one: rgb, height (0 the ground, a thing .6 higher than it is) */
   mix:mk(`${WG}uniform sampler2D tG,tM;uniform vec3 mA,mX,mY;uniform float mE,mUn;varying vec2 vT;void main(){vec4 g=texture2D(tG,vT),m=texture2D(tM,vT);m.rgb=min(m.rgb,vec3(2.));vec4 o=vec4(max(g.rgb,vec3(0.)),0.);
    if(m.a>-900.){vec2 p=(vT*2.-1.)*mE;float q=dot(p,p)/(4.*uR*uR);vec3 n=(mA*(1.-q)+(mX*p.x+mY*p.y)/uR)/(1.+q);/* how high it is over the ground there; what lies under the ground or the sea isn't seen */float gh=uSea>.5?-texture(uHt,n).r:uHN>0?hillH(n):0.,r=m.a-gh;bool in_=uHN>0&&inMouth(n);
-    if((r>(uHN>0?-1.2:-6.)||in_)&&!(uSea>.5&&mUn<.5&&m.a<-.3))o=vec4(m.rgb,in_?max(m.a,0.)*.0+.6+max(r,0.):max(r,0.)+.6);}gl_FragColor=o;}`,Object.assign({tG:{value:null},tM:{value:null},mUn:{value:0},mE:U0.uE,mA:U0.uA,mX:U0.uX,mY:U0.uY},WU)),
+    if((r>(uHN>0?-1.2:-6.)||in_)&&!(uSea>.5&&mUn<.5&&m.a<-.3)&&!(uSea<.5&&(uLN>0||uRN>0)&&r<.3&&r>-3.&&waterD(n)<-.05))o=vec4(m.rgb,in_?max(m.a,0.)*.0+.6+max(r,0.):max(r,0.)+.6);}gl_FragColor=o;}`,Object.assign({tG:{value:null},tM:{value:null},mUn:{value:0},mE:U0.uE,mA:U0.uA,mX:U0.uX,mY:U0.uY},WU)),
   /* the brush */
   kuw:mk(`uniform sampler2D tB;uniform float uN,uK;varying vec2 vT;void main(){vec2 e=vec2(1./uN)*uK;vec4 bm=vec4(0.);float bv=1e9;for(int q=0;q<4;q++){vec2 s=vec2(q==0||q==3?-1.:1.,q<2?-1.:1.);vec4 m=vec4(0.);vec3 m2=vec3(0.);float h2=0.;
    for(int j=0;j<4;j++)for(int i=0;i<4;i++){vec4 c=texture2D(tB,vT+s*vec2(float(i),float(j))*e);c.rgb=sqrt(c.rgb);m+=c;m2+=c.rgb*c.rgb;float h=min(c.a,6.);h2+=h*h;}
@@ -81525,18 +81524,17 @@ let Q=null;const quad=()=>{if(Q)return Q;const mk=(fs,U,o={})=>new THREE.ShaderM
   ink:mk(`${WG}uniform sampler2D tK;uniform float mN,mL,mE,mPx1,mPo,mSat,mLi,mCk,mNo,mUn;uniform highp samplerCube uPm;uniform vec3 mA,mX,mY,mWa,mWd,mWl,mIk,mSd;varying vec2 vT;
    vec3 sq(vec3 c){return sqrt(max(c,vec3(0.)));}
    void main(){vec2 p=(vT*2.-1.)*mE;float q=dot(p,p)/(4.*uR*uR);vec3 n=(mA*(1.-q)+(mX*p.x+mY*p.y)/uR)/(1.+q);vec2 e=vec2(mL/mN);float mp=2.*mE/mN;/* metres a texel */
-    vec4 c=texture2D(tK,vT);vec3 s=sq(c.rgb);float dh=0.,dc=0.,lo=0.;for(int i=0;i<8;i++){float a=float(i)*.7854;vec4 t=texture2D(tK,vT+vec2(cos(a),sin(a))*e*.55);float h=t.a-c.a;dh=max(dh,abs(h));lo=max(lo,h);vec3 g=sq(t.rgb)-s;dc=max(dc,length(g));}
+    vec4 c=texture2D(tK,vT);vec3 s=sq(c.rgb);float dc=0.,lo=0.;for(int i=0;i<8;i++){float a=float(i)*.7854;vec4 t=texture2D(tK,vT+vec2(cos(a),sin(a))*e*.55);float h=t.a-c.a;if(abs(h)<.3)dc=max(dc,length(sq(t.rgb)-s));lo=max(lo,texture2D(tK,vT+vec2(cos(a),sin(a))*e).a-c.a);}
     vec3 o=c.rgb;float L=dot(o,vec3(.3,.59,.11));/* flat, lively colours: two or three steps of light */o=mix(vec3(L),o,mSat)*mLi;o=max(o,vec3(0.));
-    float l=sqrt(max(dot(o,vec3(.3,.59,.11)),1e-4)),st=.085,f=l/st,k=floor(f)+smoothstep(.42,.58,fract(f));o*=pow((k*st+.012)/l,1.4);
-    float sf=2.*0.+mp;
-    if(c.a<.3){float wd=waterD(n)*1.;bool any=uLN>0||uRN>0||uSea>.5&&mUn<.5;if(any){float w=mL*mp*.5;
+    float l=sqrt(max(dot(o,vec3(.3,.59,.11)),1e-4)),st=.085,f=l/st,k=floor(f)+smoothstep(.42,.58,fract(f));o*=pow((k*st+.012)/l,1.4);/* nothing burns out: bright things keep their hue */{float m=max(o.r,max(o.g,o.b)),t=m<.55?m:.55+.36*(1.-exp((.55-m)/.36));o*=t/max(m,1e-4);}
+    if(c.a<.3){float wd=waterD(n)*1.;bool any=uLN>0||uRN>0||uSea>.5&&mUn<.5;if(any){float w=mL*mp*.5,sB=min(.55,mL*mp*2.4),lB=min(.62,mL*mp*2.6),wo=min(1.25,lB*2.1),gp=abs(wd)/max(fwidth(wd),1e-4);
       if(uSea>.5){float D=-wd/4.+.0;vec3 wc=mix(mWa,mWd,step(2.2,D)*.55+step(7.,D)*.45);wc=mix(wc,mWl,step(D,.55));if(wd<0.)o=wc;o=mix(o,mWl*1.1,step(abs(D-1.25),.10)*step(0.,D));}
-      else{if(wd<0.){o=mix(mWa,mWd,step(1.7,-wd));o=mix(o,mWl,smoothstep(.62+mp,.62-mp,-wd));/* a wave line that comes and goes */float a=sin(dot(n,vec3(37.,51.,43.))*uR*.055+sin(dot(n,vec3(19.,-27.,31.))*uR*.05)*2.);o=mix(o,mWl,smoothstep(w*.75+mp*.5,w*.75-mp*.5,abs(-wd-1.25-.12*a))*step(-.15,a));}
-       else o=mix(o,mSd,smoothstep(.55+mp,.55-mp,wd)*(1.-mNo));}
-      o=mix(o,mIk,smoothstep(w+mp*.6,w-mp*.6,abs(wd)*(uSea>.5?.25:1.)));}
+      else{if(wd<0.){o=mix(mWa,mWd,step(1.7,-wd));o=mix(o,mWl,smoothstep(lB+mp,lB-mp,-wd));/* a wave line that comes and goes */float a=sin(dot(n,vec3(37.,51.,43.))*uR*.055+sin(dot(n,vec3(19.,-27.,31.))*uR*.05)*2.);o=mix(o,mWl,smoothstep(w*.75+mp*.5,w*.75-mp*.5,abs(-wd-wo-.12*a))*step(-.15,a));}
+       else o=mix(o,mSd,smoothstep(sB+mp,sB-mp,wd)*(1.-mNo));}
+      o=mix(o,mIk,smoothstep(mL*.5+.7,mL*.5-.5,gp));}
      if(mPo>.5){float D=(texture(uPm,n).b*255.-128.)*.01,w=mL*mp*.42;o=mix(o,mIk,.85*smoothstep(w+mp*.6,w-mp*.6,abs(D+w*.5)));}
      /* a flat shadow to one side of whatever is high */float sh=0.;for(int i=1;i<4;i++){float r=float(i)*.75;vec2 a=vec2(-.72,.69)*r/(2.*mE);sh=max(sh,step(r*.8+.7,texture2D(tK,vT+a).a));}o*=mix(vec3(1.),vec3(.62,.60,.72),sh);}
-    float ce=smoothstep(.13,.22,dc)*mCk*(c.a<.3&&lo<.3?.62:.8),he=smoothstep(.36,.52,dh);o=mix(o,mIk,max(he,ce));gl_FragColor=vec4(o,1.);}`,
+    float ce=smoothstep(.13,.22,dc)*mCk*(c.a<.3&&lo<.3?.62:.8),he=smoothstep(.36,.52,lo);o=mix(o,mIk,max(he,ce));gl_FragColor=vec4(o,1.);}`,
    Object.assign({tK:{value:null},mN:{value:1},mL:{value:1},mE:U0.uE,mPx1:{value:1},mPo:{value:0},mSat:{value:1},mLi:{value:1},mCk:{value:1},mNo:{value:0},mUn:{value:0},mA:U0.uA,mX:U0.uX,mY:U0.uY,mWa:{value:V()},mWd:{value:V()},mWl:{value:V()},mIk:{value:V()},mSd:{value:V()}},WU)),
   /* the sheet laid on the ball, seen from above you: every frame. Outside the ball the night with a few drawn stars */
   ball:mk(`uniform sampler2D tS;uniform vec3 uA,uX,uY,uP,uPx,uPy,uIk,uSky,uSun,uNg;uniform float uRr,uE,uZ,uPix,uDay,uClr;varying vec2 vT;
@@ -81576,15 +81574,15 @@ function*make(J){const L=[],D=MMAP.stat;yield*walk(J,L);D.meshes=L.length;yield;
  const O=J.S.rt[1-J.S.i]&&J.S.rt[1-J.S.i].width===N?J.S.rt[1-J.S.i]:(J.S.rt[1-J.S.i]&&J.S.rt[1-J.S.i].dispose(),J.S.rt[1-J.S.i]=new THREE.WebGLRenderTarget(N,N,{type:THREE.UnsignedByteType,colorSpace:THREE.SRGBColorSpace,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:true,depthBuffer:false,anisotropy:4}));
  guard(()=>{setU(J);const q=quad(),U=q.ink.uniforms,p=pal(),s=(k,c)=>U[k].value.set(c.r,c.g,c.b);U.tK.value=K.texture;U.mN.value=N;U.mL.value=J.L;U.mPo.value=PATH_U.uPOn.value>.5&&PATH_U.uPm.value?1:0;U.mSat.value=p.sat;U.mLi.value=p.li;U.mCk.value=p.k;U.mNo.value=WU.uNoir.value;U.mUn.value=ATL.on&&ATL.under?1:0;s('mWa',p.wa);s('mWd',p.wd);s('mWl',p.wl);s('mIk',p.ink);s('mSd',p.sd);
   const w=wallMesh(J,W);if(w){w.material.uniforms.uL.value=J.L*1.0/N*1.15;w.material.uniforms.tK.value=K.texture;w.material.uniforms.uI.value.copy(v3(p.ink));O.texture.generateMipmaps=false;}pass(q.ink,O);if(w){O.texture.generateMipmaps=true;mS.children=[w];renderer.render(mS,q.c);mS.children=[];}});
- Object.assign(J.S,{i:1-J.S.i,A:J.A,X:J.X,Y:J.Y,E:J.E,sz:J.sz,at:NOW(),R,w:J.wd,sig:J.sig,st:state,sym:J.sym,mov:J.mv||[],ok:true});D.n++;}
+ J.S.n=J.S.st===state&&J.S.R===R?(J.S.n||1)+1:1;/* the first ones on a planet are made anew soon: its textures are still being baked */Object.assign(J.S,{i:1-J.S.i,A:J.A,X:J.X,Y:J.Y,E:J.E,sz:J.sz,at:NOW(),R,w:J.wd,sig:J.sig,st:state,sym:J.sym,mov:J.mv||[],ok:true});D.n++;}
 /* what makes a kept picture wrong: anything built, the land, the season, under water or over it */
 const sig=()=>{let s='';try{s=(state.visit||'home'+active)+'|'+R+'|'+ITMV+'|'+(GLB&&GLB.rev?GLB.rev[here()]||0:0)+'|'+(SSN.S?SSN.S.key||'':'')+'|'+(ATL.on&&ATL.under?1:0)+'|'+PATH_U.uPOn.value;}catch(e){}return s;};
-function plan1(k,o){const S=MMAP.sh[k]||(MMAP.sh[k]={rt:[null,null],i:0}),r=Math.min(1,o.sz*1.415/R),th0=Math.asin(r),mv=Math.min(.27,Math.max(2.5,o.sz*(k==='corner'?.36:.10))/R),far=S.ok?S.A.angleTo(o.P):9;
+function plan1(k,o){if(MMAP.job&&(MMAP.job.st!==state||MMAP.job.R!==R))MMAP.job=null;const S=MMAP.sh[k]||(MMAP.sh[k]={rt:[null,null],i:0}),r=Math.min(1,o.sz*1.415/R),th0=Math.asin(r),mv=Math.min(.27,Math.max(2.5,o.sz*(k==='corner'?.36:.10))/R),far=S.ok?S.A.angleTo(o.P):9;
  S.th=th0;const J=MMAP.job,g=S.ok?sig():'',z=S.ok?Math.abs(Math.log(S.sz/o.sz)):9;S.mv=mv;const bad=!S.ok||S.R!==R||S.st!==state||S.w!==Math.round(o.w);if(bad)S.ok=S.ok&&S.R===R&&S.st===state;
- const due=bad||far>S.mv*.45||z>.09||g!==S.sig&&NOW()-S.at>700||NOW()-S.at>(k==='corner'?6000:15000);if(!due||J&&J.k===k&&J.sz===o.sz||J&&J.k===k&&!J.old&&z<1)return S;
+ const due=bad||far>S.mv*.45||z>.09||g!==S.sig&&NOW()-S.at>700||NOW()-S.at>(S.n<3?900*S.n:k==='corner'?6000:15000);if(!due||J&&J.k===k&&J.sz===o.sz||J&&J.k===k&&!J.old&&z<1)return S;
  if(J){if(J.k===k||J.pr>=(k==='corner'?1:2))return S;J.dead=1;}
  const th=Math.min(2.2,th0+mv),E=2*R*Math.tan(th/2),ppm=o.w/2/o.sz,cs=ppm*2;let N=Math.ceil(2*E*cs/32)*32;N=Math.max(256,Math.min(k==='corner'?1024:GFX.q==='low'?1024:1536,N));const A=o.P.clone().normalize(),b=basisAt(A),kk=N/(2*E)/ppm;
- const j={k,S,A,X:b[0].clone(),Y:V().crossVectors(A,b[0]).normalize(),th,E,N,sz:o.sz,wd:Math.round(o.w),L:LW*kk*1.0,br:Math.max(.75,.55*kk),min:Math.max(.42,2.6/ppm),pr:k==='corner'?1:2,sig:sig(),mov:[]};/* X, Y, A right-handed */if(j.X.clone().cross(j.Y).dot(A)<0)j.Y.negate();j.it=make(j);MMAP.job=j;return S;}
+ const j={k,S,A,X:b[0].clone(),Y:V().crossVectors(A,b[0]).normalize(),th,E,N,sz:o.sz,wd:Math.round(o.w),L:LW*kk*1.0,br:Math.max(.75,.55*kk),min:Math.max(.42,2.6/ppm),pr:k==='corner'?1:2,sig:sig(),st:state,R,mov:[]};/* X, Y, A right-handed */if(j.X.clone().cross(j.Y).dot(A)<0)j.Y.negate();j.it=make(j);MMAP.job=j;return S;}
 function step(ms){const J=MMAP.job;if(!J)return;const t=NOW();try{do{if(J.dead||J.it.next().done){if(MMAP.job===J)MMAP.job=null;return;}}while(NOW()-t<ms);}catch(e){MMAP.job=null;if(!MMAP.err){MMAP.err=1;console.error('map',e);}}}
 MMAP.busy=()=>!!MMAP.job;
 /* ================= every frame ================= */
@@ -81649,8 +81647,10 @@ function qmesh(k){if(mesh[k])return mesh[k];if(!mat)mat=new THREE.ShaderMaterial
   fragmentShader:`uniform sampler2D tA;varying vec2 vU;varying float vK;void main(){vec4 c=texture2D(tA,vU,-.6);gl_FragColor=c*vK;}`});
  const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0]),3));g.setIndex([0,1,2,0,2,3]);const m=new THREE.Mesh(g,mat);m.frustumCulled=false;const s=new THREE.Scene();s.matrixWorldAutoUpdate=false;s.add(m);return mesh[k]={g,m,s};}
 const DY={D:new Float32Array(160*3),A:new Float32Array(160*2),n:0};const FO=AK.indexOf('foe'),ON=AK.indexOf('one'),BO=AK.indexOf('boss');
+/* only what really fights: no fish, targets, urns, cracked walls, and no chest that's still asleep (that would give it away) */
+const foes=()=>{const A=new Set(SP.list.map(E=>E.api));if(typeof MAG!=='undefined'&&MAG.foes)for(const f of MAG.foes)A.add(f.api);return e=>{if(e.nof||e.wall||e.mat==='wood')return false;const G=e.grp||e.E;return A.has(e)||!!G&&G.hp>0&&!G.dead;};};
 const dyn=(S,ppm,k)=>{let n=0;const put=(p,w,c)=>{if(n>=160)return;const l=p.length()||1;DY.D[n*3]=p.x/l;DY.D[n*3+1]=p.y/l;DY.D[n*3+2]=p.z/l;DY.A[n*2]=w;DY.A[n*2+1]=c;n++;};
- const near=Math.cos(Math.min(3,S.th+.1)),L=[];for(const e of ENEMIES){if(e.map===0)continue;let p;try{p=e.pos();}catch(x){continue;}if(!p||p.dot(fp?fp.p:S.A)<near*p.length())continue;if(L.some(q=>q.distanceTo(p)<1.6))continue;L.push(p.clone());if(L.length>48)break;}
+ const near=Math.cos(Math.min(3,S.th+.1)),L=[],ok=ENEMIES.length?foes():null;for(const e of ENEMIES){if(!ok(e))continue;let p;try{p=e.pos();}catch(x){continue;}if(!p||p.dot(fp?fp.p:S.A)<near*p.length())continue;if(L.some(q=>q.distanceTo(p)<1.6))continue;L.push(p.clone());if(L.length>48)break;}
  if(S.mov&&(!MZ.on||MZRD.on))for(const m of S.mov){if(!m.o.parent||!m.o.visible)continue;v.setFromMatrixPosition(m.o.matrixWorld);if(L.some(q=>q.distanceTo(v)<2))continue;put(v,Math.max(6,Math.min(11,1.7*ppm)),ON);}
  for(const p of L)put(p,k==='corner'?13:15,FO);DY.n=n;};
 MMAP.marks=(k,o,rt,Xx,Yy,S)=>{if(!S.ok)return;const ppm=o.w/2/o.sz,U=(qmesh(k),mat.uniforms);U.tA.value=sheet(WU.uNoir.value>.5);U.uP.value.copy(o.P).normalize();U.uPx.value.copy(Xx);U.uPy.value.copy(Yy);U.uZ.value=o.sz;U.uRr.value=R;U.uW.value=o.w;

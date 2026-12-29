@@ -48,8 +48,10 @@ function qmesh(k){if(mesh[k])return mesh[k];if(!mat)mat=new THREE.ShaderMaterial
   fragmentShader:`uniform sampler2D tA;varying vec2 vU;varying float vK;void main(){vec4 c=texture2D(tA,vU,-.6);gl_FragColor=c*vK;}`});
  const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0]),3));g.setIndex([0,1,2,0,2,3]);const m=new THREE.Mesh(g,mat);m.frustumCulled=false;const s=new THREE.Scene();s.matrixWorldAutoUpdate=false;s.add(m);return mesh[k]={g,m,s};}
 const DY={D:new Float32Array(160*3),A:new Float32Array(160*2),n:0};const FO=AK.indexOf('foe'),ON=AK.indexOf('one'),BO=AK.indexOf('boss');
+/* only what really fights: no fish, targets, urns, cracked walls, and no chest that's still asleep (that would give it away) */
+const foes=()=>{const A=new Set(SP.list.map(E=>E.api));if(typeof MAG!=='undefined'&&MAG.foes)for(const f of MAG.foes)A.add(f.api);return e=>{if(e.nof||e.wall||e.mat==='wood')return false;const G=e.grp||e.E;return A.has(e)||!!G&&G.hp>0&&!G.dead;};};
 const dyn=(S,ppm,k)=>{let n=0;const put=(p,w,c)=>{if(n>=160)return;const l=p.length()||1;DY.D[n*3]=p.x/l;DY.D[n*3+1]=p.y/l;DY.D[n*3+2]=p.z/l;DY.A[n*2]=w;DY.A[n*2+1]=c;n++;};
- const near=Math.cos(Math.min(3,S.th+.1)),L=[];for(const e of ENEMIES){if(e.map===0)continue;let p;try{p=e.pos();}catch(x){continue;}if(!p||p.dot(fp?fp.p:S.A)<near*p.length())continue;if(L.some(q=>q.distanceTo(p)<1.6))continue;L.push(p.clone());if(L.length>48)break;}
+ const near=Math.cos(Math.min(3,S.th+.1)),L=[],ok=ENEMIES.length?foes():null;for(const e of ENEMIES){if(!ok(e))continue;let p;try{p=e.pos();}catch(x){continue;}if(!p||p.dot(fp?fp.p:S.A)<near*p.length())continue;if(L.some(q=>q.distanceTo(p)<1.6))continue;L.push(p.clone());if(L.length>48)break;}
  if(S.mov&&(!MZ.on||MZRD.on))for(const m of S.mov){if(!m.o.parent||!m.o.visible)continue;v.setFromMatrixPosition(m.o.matrixWorld);if(L.some(q=>q.distanceTo(v)<2))continue;put(v,Math.max(6,Math.min(11,1.7*ppm)),ON);}
  for(const p of L)put(p,k==='corner'?13:15,FO);DY.n=n;};
 MMAP.marks=(k,o,rt,Xx,Yy,S)=>{if(!S.ok)return;const ppm=o.w/2/o.sz,U=(qmesh(k),mat.uniforms);U.tA.value=sheet(WU.uNoir.value>.5);U.uP.value.copy(o.P).normalize();U.uPx.value.copy(Xx);U.uPy.value.copy(Yy);U.uZ.value=o.sz;U.uRr.value=R;U.uW.value=o.w;
