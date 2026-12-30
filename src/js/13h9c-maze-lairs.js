@@ -80,7 +80,7 @@ for(const k in KN){const D=KN[k];X.K[k]={w:5,h:5,n:D.n,d:[0,1,2],min:46,lair:1,f
   if(Q.st===0){/* far enough in, and no gate over his head */if(Q.in&&!VIT.down&&Math.hypot(Q.px,Q.pz)<11.2&&!fp.sit&&!(typeof playerIgnored==='function'&&playerIgnored())){Q.st=1;Q.tm=0;Q.gate(false);busIn('foe',()=>MZRN.at_('reverse-whoosh-short-soft',Q.at(0,0,2),{g:.6,far:40}));}}
   else if(Q.st===1){if((Q.tm+=dt)>.75){Q.st=2;Q.out=0;Q.B.start();MZRN.pop(Q.at(0,-6,5),Q.B.name||D.name,'#ff9a8a');}}
   else if(Q.st===2){Q.out=Q.in?0:Q.out+dt;if(VIT.down||Q.out>2.5){if(VIT.down&&!Q.ko){Q.ko=3;}if(!VIT.down||(Q.ko-=dt)<0){Q.ko=0;Q.gate(true);wake(Q,k);}return;}
-   if(Q.B.dead){Q.st=3;x.t=Date.now();x.o=0;const S=MZRN.S();S.lair=S.lair||{};S.lair[k]=(S.lair[k]||0)+1;PW.count('maze','lairs');PW.pts('maze',40+20*Math.min(8,S.lair[k]));PW.save();Q.save(1)/* a reload right after the last blow keeps the chest */;Q.gate(true);X.snd('ck-tada',.35);chest(Q,k,0);}}
+   if(Q.B.dead){Q.st=3;x.t=Date.now();x.o=0;const S=MZRN.S();S.lair=S.lair||{};S.lair[k]=(S.lair[k]||0)+1;PW.count('maze','lairs');PW.pts('maze',40+20*Math.min(8,S.lair[k]));PW.save();Q.save(1)/* a reload right after the last blow keeps the chest */;Q.gate(true);chest(Q,k,0);}}
   else if(Q.st===3){if(Q.B&&Q.B.dead&&(Q.tm+=dt)>9){Q.B.remove();Q.B=null;}}
   else if(Q.st===4&&Date.now()-x.t>BACK&&!Q.in&&Q.near>40){x.t=0;x.o=0;if(Q.ch){const i=Q.tk.indexOf(Q.ch);if(i>=0)Q.tk.splice(i,1);Q.g.remove(Q.ch.C.g);Q.unso(Q.ch.S);Q.ch=null;}wake(Q,k);}
   Q.r.x.done=Q.st===4?1:0;},

@@ -19,7 +19,7 @@ const pt=(L,s,o)=>{const q=Math.max(0,Math.min(L.length-1.001,s/STEP)),i=Math.fl
 const bend=(L,s)=>{const i=Math.floor(s/STEP),a=L[i-3],b=L[i],c=L[i+3];if(!a||!c)return 0;let d=Math.atan2(c[0]-b[0],c[1]-b[1])-Math.atan2(b[0]-a[0],b[1]-a[1]);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;return d/(3*STEP);};
 /* ================= the light and the signs ================= */
 const LT=[-4.42,25.1],RS=[['roadlight','post',...LT,0],['roadsign','n30',-4.42,22.6,0],['roadsign','walk',-8.62,21.4,Math.PI],['roadsign','bend',11.2,9.05,-Math.PI/2]];let side=null;
-const ncbRoadside=()=>{if(side||!ncbG())return;side=new THREE.Group();side.name='ncbRoad';side.userData.an=[];for(const[t,s,x,z,a]of RS){if(ncbOff(x,z,.4))continue;const o=ITEM_BY[t].make({type:t,lk:{s}}),F=ncbFr(x,z,a);_m.makeBasis(F.x,F.o,F.z);o.quaternion.setFromRotationMatrix(_m);o.position.copy(F.o).multiplyScalar(R+.03);side.add(o);side.userData.an.push(o);}ncbG().add(side);};
+let sideN=0;const ncbRoadside=()=>{if(side||!ncbG())return;side=new THREE.Group();side.name='ncbRoad';side.userData.an=[];for(const[t,s,x,z,a]of RS){if(ncbOff(x,z,.4))continue;const o=ITEM_BY[t].make({type:t,lk:{s}}),F=ncbFr(x,z,a);_m.makeBasis(F.x,F.o,F.z);o.quaternion.setFromRotationMatrix(_m);o.position.copy(F.o).multiplyScalar(R+.03);side.add(o);side.userData.an.push(o);}ncbG().add(side);};
 NCB.boxers.push(B=>{for(const[,,x,z]of RS)if(!ncbOff(x,z,.4))B.push([x,z,.14,.14,0]);});
 const red=()=>!ncbOff(...LT,.4)&&roadDev.sig(Date.now()/1000,0)!=='g';
 /* ================= coming and going ================= */
@@ -49,7 +49,7 @@ const drive=(c,dt)=>{if(!c.C.real&&c.s>.1)return;/* sets off once its model is t
 /* you can't walk through it */
 {const b0=fpBlocked;fpBlocked=function(d,y=-1e9){const p=b0(d,y),c=NCR.c;if(p>0||y<-1e8||!c||!c.f||!c.C.real||y>1.3)return p;_w.copy(d).normalize().multiplyScalar(R).sub(_u.copy(c.u).multiplyScalar(R));const x=.95-Math.abs(_w.dot(c.x)),z=2.1-Math.abs(_w.dot(c.f)+.09);return x>0&&z>0?Math.min(x,z):p;};}
 NCB.enters.push(on=>{drop();if(side){side.removeFromParent();side=null;}NCR.w=30;});
-NCB.ticks.push((dt,near)=>{if(!NCB.scanned)return;if(!side)ncbRoadside();if(side){if(side.parent!==ncbG()){side=null;return;}const t=NCB.t;if(near)for(const o of side.userData.an)if(o.userData.anim)o.userData.anim(t);}
+NCB.ticks.push((dt,near)=>{if(!NCB.scanned)return;if(!side){/* their shapes are made in pieces first (12w8b2) */if(sideN<900&&RS.reduce((n,[t,s])=>n+(styReady({type:t,lk:{s}},1)?0:1),0)){sideN++;return;}ncbRoadside();}if(side){if(side.parent!==ncbG()){side=null;return;}const t=NCB.t;if(near)for(const o of side.userData.an)if(o.userData.anim)o.userData.anim(t);}
  if(!near||!fp||flight||fp.inRocket||!showAll){if(NCR.c)drop();return;}if(NCR.c){drive(NCR.c,Math.min(dt,.1));return;}
  if((NCR.w-=dt)>0||LIFE.now&&LIFE.now.k==='fest'||typeof ITEM_BY.beetle?.make!=='function')return;NCR.w=60+Math.random()*120;NCR.go();});
 }

@@ -21,7 +21,7 @@ RECIPES.push({id:'grenade',name:'Grenade',n:2,need:{iron:2,coal:2},quick:1,sec:'
 /* ---- the throw ---- */
 const can=()=>!!fp&&!fp.inRocket&&!flight&&!VIT.down&&!VIT.use&&!fp.sit&&!fp.dive&&!fp.hs&&!dlg&&!!GRN.K[heldItem()];
 let btn=false;addEventListener('pointerdown',e=>{if(e.button===0)btn=true;},true);const up=()=>{btn=false;};addEventListener('pointerup',e=>{if(e.button===0)up();},true);addEventListener('blur',up);
-{const f0=fpInteract;fpInteract=function(how){if(how==='click'&&can()&&!GRN.w&&GRN.cd<=0){GRN.w={t:0,go:0,k:heldItem()};if(GRN.w.k==='grenade'){snd('mechanical-latch-light',.45,1.5);snd('ck-clink',.25,2.1,.05);}else snd('foley-fabric-slide',.4,1.6);return;}if(how==='click'&&GRN.w)return;return f0(how);};}
+{const f0=fpInteract;fpInteract=function(how){if(how==='click'&&can()&&!GRN.w&&GRN.cd<=0){GRN.w={t:0,go:0,k:heldItem()};if(GRN.w.k==='grenade'){snd('mechanical-latch-light',.45,1.5);snd('kn-impact-metal-light-003',.38,1.7,.05);}else snd('foley-fabric-slide',.4,1.6);return;}if(how==='click'&&GRN.w)return;return f0(how);};}
 const solid=p=>{const l=p.length(),d=_u.copy(p).divideScalar(l),h=l-R;return h<groundH(d)+.07?1:fpBlocked(d,Math.max(0,h-.05))>0?2:0;};
 const toss=k=>{const n=_a.copy(fp.p).normalize().clone(),d=V();camera.getWorldDirection(d);if(fp.tp&&fp.front)d.copy(fp.f).addScaledVector(n,-fp.f.dot(n)).normalize().multiplyScalar(Math.cos(fp.pitch||0)).addScaledVector(n,Math.sin(fp.pitch||0));
  const f=fp.f.clone().addScaledVector(n,-fp.f.dot(n)).normalize(),r=V().crossVectors(f,n),c=n.clone().multiplyScalar(R+(fp.y||0)+(fp.tp?1.15:1.35)),p=c.clone().addScaledVector(r,.22).addScaledVector(f,.45);if(solid(p))p.copy(c);const m=GRN.K[k].mesh(true,false);m.scale.setScalar(1.7);scene.add(m);
@@ -36,7 +36,7 @@ GRN.tick=dt=>{GRN.cd-=dt;const w=GRN.w;if(w){if((!can()||heldItem()!==w.k)&&!w.g
    const s=solid(b);if(!s){o.p.copy(b);continue;}o.hit=1;if(D.land)break;const hit=o.v.length();
    if(s===1||solid(o.p.clone().addScaledVector(n,-.12))===1&&o.v.dot(n)<0){/* the ground */const g=R+groundH(n)+.075;if(o.p.length()<g+.12||s===1)o.p.setLength(Math.max(g,Math.min(o.p.length(),g+.02)));const vn=o.v.dot(n);if(vn<0)o.v.addScaledVector(n,-1.42*vn);o.v.multiplyScalar(.68);o.sp*=.6;if(o.v.length()<.9){o.rest=1;o.v.set(0,0,0);}}
    else{const[e,k]=basisAt(n);let any=0;for(const ax of[e,k,n]){const c=o.v.dot(ax);if(Math.abs(c)>.2&&solid(o.p.clone().addScaledVector(ax,Math.sign(c)*.2))){o.v.addScaledVector(ax,-1.5*c);any=1;}}if(!any)o.v.multiplyScalar(-.5);o.v.multiplyScalar(.8);}
-   if(hit>1.2){const g=cl(hit/14,.08,.5)*cl(1-camera.position.distanceTo(o.p)/40,0,1);snd('ck-clink',g*.6,.8+Math.random()*.2);snd('impact-light-soft',g,1.5);}break;}
+   if(hit>1.2){const g=cl(hit/14,.08,.5)*cl(1-camera.position.distanceTo(o.p)/40,0,1);snd('kn-impact-metal-light-001',g*.9,.8+Math.random()*.2);snd('impact-light-soft',g,1.5);}break;}
   if(!o.rest)o.m.rotateOnWorldAxis(o.ax,o.sp*dt);o.m.position.copy(o.p);/* it swells a little before it goes */if(D.fly){D.fly(o,n,dt);continue;}const u=cl((o.t-GRN.FUSE+.45)/.45,0,1);o.m.scale.setScalar(1.7*(1+.16*u*(.5+.5*Math.sin(o.t*60))));
   if((o.pf=(o.pf??.15)-dt)<0){o.pf=.045;try{WPN.bits('puff',o.p.clone().addScaledVector(n,.12),1,{spd:.3,size:.06,up:.6,life:.5});}catch(e){}}}};
 {const f0=spearUpdate;spearUpdate=function(dt){safe(GRN.tick,dt);return f0(dt);};}

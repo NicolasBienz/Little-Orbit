@@ -4,7 +4,7 @@
    A click on the name over a lot opens its panel (pointerdown on the canvas, before 06 sees it; dragging from there still moves the view).
    LBO.of(lot) → 'rst' | 'store' | ... | null · LBO.off(lot) takes it off: one step of undo.
    What is kept: hired people, stars, prices, takings in profile.rst / profile.bzn (by kind, not by lot) · the name: a restaurant's in L.rn, the others' and one that made way for another label in L.lb {kind: name} · private rooms in L.rm[].pv. An old restaurant (a room labelled Diner, rm[].d) comes back as a label on the lot, with that room's name.
-   What ends at once: open, what it earns from afar (S.k), the group of the day of that kind (what he handed over for it, r.got, goes back in his bag).
+   What ends at once: open, what it earns from afar (S.k), the group of the day of that kind (what he handed over for it, r.got, goes back in his bag), a supplier's crate (its goods too).
    The people: store, hotel, zoo, park: end() in 13n5fb0. Restaurant: LBO.close, for LBO.T seconds at most (RSL.gone, 13n5f2): who eats finishes the bite, the others get up, staff puts down what it holds, everybody walks out by the door. LBO.back = the label is there again meanwhile. Test: tools/restaurant/lot/unlabel.js, unlabel.py */
 cues({/*cues*/
 labelOff:'click-clip-medium .75 r.92 + foley-paper-slide .7 r1.1 @.07',   /* a tag is unclipped and pulled off */
@@ -17,7 +17,7 @@ LBO.of=id=>{const L=state&&state.lots&&state.lots[id];if(!L||!bizMine(id))return
 const all=()=>bizHere()&&state&&state.lots?Object.keys(state.lots).filter(LBO.of):[];
 /* ================= off ================= */
 /* nothing more comes in: closed, not from afar either, the group of the day called off */
-const quiet=k=>{const S=S_(k);S.open=0;delete S.k;const r=profile.bzg&&profile.bzg.r;if(r&&r.st&&r.k===k){r.st='';if(r.got&&Object.keys(r.got).length)PW.give({res:r.got},here());delete r.got;}saveProfile();};
+const quiet=k=>{const S=S_(k);S.open=0;delete S.k;const r=profile.bzg&&profile.bzg.r;if(r&&r.st&&r.k===k){r.st='';if(r.got&&Object.keys(r.got).length)PW.give({res:r.got},here());delete r.got;}saveProfile();if(BZV.supplier)BZV.supplier.clear(k);};
 {const b0=bzLabel;bzLabel=function(lot,k){const A=state.lots[lot],was=LBO.of(lot),bz=A&&A.bz,n=A&&A.bn,rn=A&&(A.rs||was==='rst')&&(A.rn||(A.rm||[]).find(m=>m.d&&m.n)?.n);if(!b0.apply(this,arguments))return false;
   const L=state.lots[lot],M={...L.lb};if(bz&&bz!==k&&bz!=='party'){if(n)M[bz]=n;else delete M[bz];}
   if(k){/* it was a restaurant: a lot is one thing */if(rn)M.rst=rn;if(L.rm&&L.rm.some(m=>m.d)){L.rm=L.rm.map(({d,...m})=>m).filter(m=>m.n||m.h||m.pv);if(!L.rm.length)delete L.rm;}if(bz!==k){if(M[k])L.bn=M[k];else delete L.bn;/* not the name of what stood there before */}delete M[k];}

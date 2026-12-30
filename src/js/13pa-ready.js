@@ -18,11 +18,14 @@ const gqGone=e=>{const t=e.target;t.removeEventListener('dispose',gqGone);GQ.sg.
 const gpuMats=o=>Array.isArray(o.material)?o.material:o.material?[o.material]:[];
 /* a stand-in for a thing: the same in all but what's given */
 const gpuAs=(o,p)=>Object.create(o,p);
+/* the shadows' own material for a thing's: its side, and its picture if that cuts holes (13pc) */
+function gpuDepth(m){const s=m.shadowSide!=null?m.shadowSide:m.side===THREE.DoubleSide?THREE.DoubleSide:m.side===THREE.BackSide?THREE.FrontSide:THREE.BackSide,h=m.alphaTest>0?(m.map?1:0)+(m.alphaMap?2:0):0,k=s+h*4;let D=GQ.dm[k];
+  if(!D){D=GQ.dm[k]=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:s});if(h){D.alphaTest=m.alphaTest;if(h&1)D.map=m.map;if(h&2)D.alphaMap=m.alphaMap;}}return D;}
 function gpuAsk(o,shown,vm=false){if(!o)return;const put=(q,m,k)=>{let S=GQ.sm.get(m);if(!S){GQ.sm.set(m,S=new Set());m.addEventListener('dispose',gqGone);}if(vm)k+=64;if(S.has(k))return;S.add(k);GQ.m.push([q,m,vm]);},sh=renderer.shadowMap.enabled&&!vm,
     add=q=>{const g=q.geometry;if(!g||!(q.isMesh||q.isLine||q.isPoints||q.isSprite))return;if(q.isSprite){put(q,q.material,128);return;}if(q.isInstancedMesh||!GQ.sg.has(g)){if(!GQ.sg.has(g)){GQ.sg.add(g);g.addEventListener('dispose',gqGone);}GQ.g.push(q);}
       const k=(q.isInstancedMesh?q.instanceColor?3:1:0)+(q.isSkinnedMesh?4:0)+(g.morphAttributes&&g.morphAttributes.position?8:0)+(q.isLine?16:q.isPoints?32:0);for(const m of gpuMats(q)){put(q,m,k);
-        if(sh&&q.castShadow&&m.visible&&!q.customDepthMaterial){const s=m.shadowSide!=null?m.shadowSide:m.side===THREE.DoubleSide?THREE.DoubleSide:m.side===THREE.BackSide?THREE.FrontSide:THREE.BackSide,D=GQ.dm[s]||(GQ.dm[s]=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:s}));put(q,D,k);}}
-      if(sh&&q.customDepthMaterial)put(q,q.customDepthMaterial,k);};
+        if(sh&&q.castShadow&&m.visible&&!q.customDepthMaterial)put(q,gpuDepth(m),k);}
+      if(sh&&q.customDepthMaterial){/* three.js gives a thing's own shadow material the side and the picture of the thing just before it draws with it: asked for as it will be then, or it's another shader */const d=q.customDepthMaterial,m=gpuMats(q)[0];if(m){const h=m.alphaTest>0||!d.isMeshDepthMaterial;d.side=m.shadowSide??[1,0,2][m.side];d.alphaTest=m.alphaTest;d.map=h?m.map:null;d.alphaMap=h?m.alphaMap:null;}put(q,d,k);}};
   for(const r of Array.isArray(o)?o:[o])if(shown)r.traverseVisible(add);else r.traverse(add);}
 function gpuLeft(){return GQ.m.length+GQ.w.length+GQ.t.length+GQ.g.length;}
 /* the pictures a material uses: its own and those among its shader's numbers */
@@ -49,19 +52,21 @@ function*miniRest(st,face,out){const back=o=>{if(miniFacing(o,face))return false
   for(const rec of Object.values(st.walls||{})){back(makeWall(rec));if(++n%3===0)yield;}
   for(const rec of Object.values(st.floors||{})){back(makeFloor(rec));if(++n%3===0)yield;}
   for(const rec of Object.values(st.items||{})){if(!ITEM_BY[rec.type]||rec.away||rec.type==='wreck')continue;if(rec.p&&!rec.lot){const d=new V3(...rec.p);if(!(d.lengthSq()>0)||d.normalize().dot(face)>MINI_CULL+.05)continue;}
-    try{const o=miniItem(rec);if(back(o)&&o.userData.anim)out.anims.push(o);}catch(e){}if(++n%2===0)yield;}
+    if(out.wait)for(let w=0;w<600&&!styReady(rec,2);w++)yield'sty';try{const o=miniItem(rec);if(back(o)&&o.userData.anim)out.anims.push(o);}catch(e){}if(++n%2===0)yield;}
   if(st.npcs)for(const[id,nn]of Object.entries(st.npcs)){const d=new V3(...nn.p).normalize();if(d.dot(face)>=MINI_CULL)continue;const f=flatNpc(id);f.position.copy(d).multiplyScalar(R+.02);const fw=new V3(...nn.f);fw.addScaledVector(d,-fw.dot(d)).normalize();f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(d,fw),d,fw));out.g.add(f);yield;}}
-function*prepJob(id){if(id==='home'&&profile.homeBoom)return;if(!minis.has(id)||!MINI_ST)for(const _ of refreshMiniJob())yield;const m=minis.get(id);if(!m)return;const g=m.g,U=g.userData,st=m.st;
+function*prepJob(id){yield*smoPrep(id);/* 13pc */if(id==='home'&&profile.homeBoom)return;let sky=null;/* the sky is still being made (you've only just come): on with it; else all of it, this world first */if(!minis.has(id)&&TRD.it&&!intro)while(TRD.it&&!minis.has(id)){let r;try{r=TRD.it.next();}catch(e){r={done:true};}if(r.done)TRD.it=null;yield;}
+  if(!minis.has(id)||!MINI_ST){sky=refreshMiniJob();while(!sky.next().done&&!minis.has(id))yield;}const m=minis.get(id);if(!m){if(sky)yield*sky;return;}const g=m.g,U=g.userData,st=m.st;
   /* its far side, or all of it if nobody has got round to it yet (orbTick, 13d, leaves it alone meanwhile) */
-  if(U.culled){const lazy=!!U.lazy||ORB.rb&&ORB.rb.m===m;if(ORB.rb&&ORB.rb.m===m)ORB.rb=null;U.culled=false;const out={g:new THREE.Group(),anims:[]},it=lazy?miniContent(st,U.face,false,out):miniRest(st,U.face,out),lf=U.lf||[];
-    for(let d=false;!d;){d=miniCtx(st,lf,()=>it.next()).done;yield;}
+  if(U.culled){const lazy=!!U.lazy||ORB.rb&&ORB.rb.m===m;if(ORB.rb&&ORB.rb.m===m)ORB.rb=null;U.culled=false;const out={g:new THREE.Group(),anims:[],wait:1},it=lazy?miniContent(st,U.face,false,out):miniRest(st,U.face,out),lf=U.lf||[];
+    for(let d=false;!d;){const r=miniCtx(st,lf,()=>it.next());d=r.done;yield r.value;}
     if(lazy){U.lazy=0;if(U.cont)g.remove(U.cont);U.cont=out.g;U.anims=out.anims;g.add(out.g);}else{for(const o of out.g.children.slice()){out.g.remove(o);U.cont.add(o);}U.anims.push(...out.anims);}
     m.sph=null;m.layered=0;U.fl=null;}
   gpuAsk(g);yield;
   /* the rocket you fly in, and you in it */
   try{PREP.rk=flightRocketMake();gpuAsk(PREP.rk.rm);}catch(e){console.warn('flight rocket',e);}yield;
   for(const q of minis.values()){if(!q.g.userData.lazy)yield*flyList(q.g,q.g.userData.cont.children,q.g.userData.R);yield*flyBalls(q.g,q.g.userData.R);}yield*flyBalls(null,R);
-  PREP.here=null;const all=[];for(const k of['lots','walls','floors','items'])all.push(...objs[k].values());const H={};yield*flyList({userData:H,matrixWorld:new THREE.Matrix4()},all,R);PREP.here=H.fl;PREP.st=state;}
+  PREP.here=null;const all=[];for(const k of['lots','walls','floors','items'])all.push(...objs[k].values());const H={};yield*flyList({userData:H,matrixWorld:new THREE.Matrix4()},all,R);PREP.here=H.fl;PREP.st=state;
+  /* and the other worlds, if they weren't there yet */if(sky)yield*sky;while(TRD.it&&!intro){let r;try{r=TRD.it.next();}catch(e){r={done:true};}if(r.done)TRD.it=null;yield;}}
 /* a world's own heavy part, a few milliseconds of it: while you're on your way there, and at the landing (13p). True: all done */
 function worldWork(id,st,ms){/* its models (02) */if(st&&!st._ma){Object.defineProperty(st,'_ma',{value:1,enumerable:false,configurable:true});modelsFor(st);}if(MODEL_AT[id]&&!modelAsk(...MODEL_AT[id])&&ms!==undefined){/* the towers need none of them */if(id==='store')skyWork(st,ms);return false;}/* its shores first (03): any world with lakes */if(st&&ms!==undefined&&!shoreWork(st,ms))return false;/* put away since you were last there (13pb) */if(!stowBack(id)&&ms!==undefined)return false;if(id==='atlantis'){atlWork(ms);return ATL.done;}if(id==='bolon'){bolWork(ms);return BOL.done;}if(id==='magic'){magWork(ms);return MAG.done;}if(id==='mecharis'){mecWork(ms);return MEC.done;}if(id==='noir'){inkWork(ms);return IKW.done;}
   if(id==='mining'&&st&&st.mine){const M=st.mine;if(!M.st)Object.defineProperty(M,'st',{value:st,enumerable:false,configurable:true});return!!mineWork(st,ms);}if(ms!==undefined){if(id==='store')return skyWork(st,ms);if(id==='maze'||id==='sparta')return bossWork(id==='maze',st);}return true;}
@@ -141,9 +146,10 @@ const landingNow=()=>!!(intro&&intro.land&&TRD.ready||fp&&fp.dive&&fp.dive.out);
 function miniReady(m){if(m.ok)return true;if(m.g.userData.lazy||ORB.rb&&ORB.rb.m===m)return false;if(!m.ask){m.ask=1;gpuAsk(m.g);}return m.ok=!gpuLeft();}
 /* ================= every frame ================= */
 function readyTick(){const t0=performance.now(),used=()=>performance.now()-t0;if(FLY.on&&!flight)flyEnd();
-  if(PREP.it){do{let d=true;try{d=PREP.it.next().done;}catch(e){console.warn('launch',e);}if(d){PREP.it=null;break;}}while(used()<4);}
+  /* a slow computer draws fewer pictures: more of the work in each, or it isn't there in time */if(PREP.it){const ms=Math.max(4,Math.min(12,SMO.dt*.22));do{let r;try{r=PREP.it.next();}catch(e){console.warn('launch',e);r={done:true};}if(r.done){PREP.it=null;break;}/* a shape in styles isn't there yet (12w8b2) */if(r.value==='sty'){styWork(ms-used());if(used()>=ms)break;}}while(used()<ms);}
   /* the world you're on your way to: a little of it each frame from the launch on (in flight its own tick does it) */
   if(flight&&flight.dst&&!flight.debris&&used()<4)shoreWork(flight.dst,3);
+  if((flight?flight.dest:rkInside&&ENG.cine&&PREP.id)==='store'&&used()<5){const st=flight?flight.dst:minis.has('store')&&minis.get('store').st;if(st)nplWork(st,3);}
   if(PREP.id&&!flight&&rkInside&&ENG.cine){const m=minis.get(PREP.id);if(m&&used()<5)worldWork(PREP.id,m.st,3);}
   if(!intro&&SHORE_G.wait)SHORE_G.wait=false;if(!intro&&SHORE_G.key==='?'&&!LND.on&&!flight&&used()<4)shoreWork(state,4);
   if(!intro&&TRD.q.length)homeFill();if(intro)titleTick();else if(!flight&&!LND.on&&!(fp&&fp.dive)&&clock.elapsedTime>1){/* you were quicker, or there was no title: the rest of the sky, now that you stand there */if(!TRD.it&&!MINI_ST)TRD.it=refreshMiniJob();
