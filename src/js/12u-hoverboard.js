@@ -14,19 +14,19 @@ function boardNear(){if(!fp||BOARD.ride)return null;let best=null,bd=1.8;
 function boardOn(key){const o=objs.items.get(key),rec=state.items[key];if(!o||!rec)return;
   BOARD.ride={key,o,rec};fp.board=1;fp.vy=0;fp.roll=null;fp.wr=null;
   const f=new V3(...(rec.f||fp.f.toArray()));f.addScaledVector(fp.p,-f.dot(fp.p));if(f.lengthSq()>1e-6)fp.f.copy(f.normalize());
-  try{ctone([[0,180],[.35,620]],{type:'triangle',g:.08,vib:[14,30]});}catch(e){}
+  cue('boardOn');
   boardHum(true);BOARD.jy=BOARD.jv=0;toast('On the hoverboard · glide with WASD (twice your running speed) · Space jumps, twice · right click hops off and packs it up');}
 const boardGive=()=>{profile.res.hoverboard=(profile.res.hoverboard||0)+1;const i=BOARD.slot;if(i>=0&&profile.hot[i]==null&&!profile.hot.includes('hoverboard'))profile.hot[i]='hoverboard';BOARD.slot=-1;hotSig='';renderHot();renderInv();saveProfile();};
 function boardOff(){const B=BOARD.ride;BOARD.ride=null;boardHum(false);BOARD.jy=BOARD.jv=0;if(fp){fp.board=0;fp.vy=0;}if(!B)return;
   if(state.items[B.key]){removeObj('items',B.key);delete state.items[B.key];commit();}boardGive();
-  try{ctone([[0,560],[.3,170]],{type:'triangle',g:.07,vib:[14,30]});}catch(e){}}
+  cue('boardOff');}
 /* the board in your hand: down it goes, and you're on it */
 function boardRide(){if(!fp||BOARD.ride||fp.swim&&fp.under||!(profile.res.hoverboard>0))return false;const up=fp.p.clone().normalize(),f=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),key='board'+Date.now().toString(36);
   const rec=state.items[key]={type:'hoverboard',p:up.toArray(),f:f.toArray()};addObj('items',key,rec);if(!objs.items.get(key)){delete state.items[key];return false;}
   profile.res.hoverboard--;hotSig='';hotKeepBoard();boardOn(key);saveProfile();commit();return true;}
 /* its hotbar slot stays its own while you ride (an empty stack would leave it) */
 function hotKeepBoard(){BOARD.slot=profile.hot.indexOf('hoverboard');}
-function boardPick(key){removeObj('items',key);delete state.items[key];commit();boardGive();try{sfx('pick');}catch(e){}toast('Picked up the hoverboard · hold it and click to ride',true);}
+function boardPick(key){removeObj('items',key);delete state.items[key];commit();boardGive();cue('take');toast('Picked up the hoverboard · hold it and click to ride',true);}
 /* boards bought or crafted before it was a tool: from this planet's storage into your bag */
 setInterval(()=>{try{const n=state&&state.storage&&state.storage.hoverboard;if(n>0&&(!state.visit||state.visit==='nhome'||state.visit==='store')){delete state.storage.hoverboard;profile.res.hoverboard=(profile.res.hoverboard||0)+n;saveProfile();save();hotSig='';renderHot();}}catch(e){}},2000);
 /* every frame while riding: the board under your feet, turned the way you face, banking into turns and tipping its nose
@@ -45,14 +45,14 @@ function boardHover(dt,gh,surf){if(typeof frnTick==='function')frnTick();/* upda
   /* a jump up and back down onto the cushion of air, with one more jump on the way */
   /* over an edge: he falls, he isn't pulled down */if(!BOARD.jv&&!(BOARD.jy>0)&&fp.y-base-BOARD.H>1.2){BOARD.jy=fp.y-base-BOARD.H;BOARD.jv=-.01;BOARD.dj=0;}
   /* in the air over an edge, or in over a floor or a bridge: he stays as high as he is */if((BOARD.jv||BOARD.jy>0)&&BOARD.bs!=null&&Math.abs(base-BOARD.bs)>.4)BOARD.jy=Math.max(.001,fp.y-base-BOARD.H);BOARD.bs=base;
-  if(BOARD.jv||BOARD.jy>0){BOARD.jv-=15*dt;if(BOARD.gl&&BOARD.jv<-BOARD.gl)BOARD.jv=-BOARD.gl;BOARD.jy+=BOARD.jv*dt;if(BOARD.jy<=0){BOARD.jy=0;BOARD.jv=0;BOARD.dj=0;try{noise(.12,500,.8,.05,'lowpass');}catch(e){}}}
+  if(BOARD.jv||BOARD.jy>0){BOARD.jv-=15*dt;if(BOARD.gl&&BOARD.jv<-BOARD.gl)BOARD.jv=-BOARD.gl;BOARD.jy+=BOARD.jv*dt;if(BOARD.jy<=0){BOARD.jy=0;BOARD.jv=0;BOARD.dj=0;cue('boardLand');}}
   /* your head stops at a floor, a ceiling or a roof's boards, as when you jump on foot (05) */
   if(BOARD.jy>0){const y=base+BOARD.H,u=headLid(fp.p,fp.y,Math.max(fp.y,y+BOARD.jy)+1.73);if(u<1e8){BOARD.jy=Math.max(0,Math.min(BOARD.jy,Math.max(u-1.73,fp.y-.25)-y));BOARD.jv=Math.min(-.01,BOARD.jv);}}
   const want=base+BOARD.H+BOARD.jy;if(BOARD.jy>0){fp.y=want;fp.vy=0;fp.gnd=base+BOARD.H;fp.wr=null;fp.roll=null;return;}
   fp.y+=(want-fp.y)*Math.min(1,dt*12);fp.vy=0;fp.gnd=fp.y;fp.wr=null;fp.roll=null;}
 
 /* Space while riding: a jump, and a second one in the air, with a burst of air from under the board */
-function boardJump(){if(!BOARD.ride)return;const air=BOARD.jy>0||BOARD.jv;if(air&&(BOARD.dj||0)>=BOARD.AIR)return;BOARD.dj=air?(BOARD.dj||0)+1:0;BOARD.jv=(air?Math.max(0,BOARD.jv)*.25+5:5.2)*buffMul('jump')*BOARD.JUMP;BOARD.jy=Math.max(BOARD.jy,.001);if(air){const b=fp.p.clone().multiplyScalar(R+fp.y-BOARD.H),[e1,e2]=basisAt(fp.p);for(let i=0;i<5;i++){const a=i*1.257;lwPuff(b,fp.p.clone().negate(),e1.clone().multiplyScalar(Math.cos(a)*1.6).addScaledVector(e2,Math.sin(a)*1.6),.085);}}try{ctone([[0,260],[.22,520]],{type:'sine',g:.05,vib:[10,20]});noise(.2,1800,1,.03,'bandpass');}catch(e){}}
+function boardJump(){if(!BOARD.ride)return;const air=BOARD.jy>0||BOARD.jv;if(air&&(BOARD.dj||0)>=BOARD.AIR)return;BOARD.dj=air?(BOARD.dj||0)+1:0;BOARD.jv=(air?Math.max(0,BOARD.jv)*.25+5:5.2)*buffMul('jump')*BOARD.JUMP;BOARD.jy=Math.max(BOARD.jy,.001);if(air){const b=fp.p.clone().multiplyScalar(R+fp.y-BOARD.H),[e1,e2]=basisAt(fp.p);for(let i=0;i<5;i++){const a=i*1.257;lwPuff(b,fp.p.clone().negate(),e1.clone().multiplyScalar(Math.cos(a)*1.6).addScaledVector(e2,Math.sin(a)*1.6),.085);}}cue('boardJump');}
 addEventListener('keydown',e=>{if(e.code!=='Space'||!BOARD.ride||!fp)return;BOARD.sp=1/* held: the glide wings */;if(e.repeat)return;e.preventDefault();e.stopImmediatePropagation();boardJump();},true);
 /* the hover hum: a soft, steady, futuristic drone the whole ride, quiet. Two detuned low tones and a sine an octave up through a
    gentle low-pass that opens with speed, a slow wobble, and a breath of airy noise; jumps lift its pitch a little */

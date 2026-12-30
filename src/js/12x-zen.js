@@ -1,8 +1,7 @@
 /* ---------- meditating: while the Esc menu is open, the player floats up and sits cross-legged in the air like a monk ----------
    He rises over about a second and a half, bobs gently, breathes, and a soft glow ring pulses on the ground under him. The
    view stays where it was, and in first person he isn't drawn (ZEN_CAM off; it used to swing out to look at him from the front, or the clearest side),
-   swaying slowly round him, and on a wide screen it frames him on the left with
-   the menu moved to the right. Closing the menu brings him down and the view back.
+   swaying slowly round him. The menu itself never moves (css/z-escmenu.css). Closing the menu brings him down and the view back.
    For enemies (none yet): playerIgnored() is true once he has meditated for ZEN_IGNORE_DELAY seconds without a break,
    and false again the moment the menu closes. Enemy code should leave him alone (stop chasing, forget him) while it's true */
 var ZEN_IGNORE_DELAY=5;
@@ -42,5 +41,5 @@ function zenCam(U,fh){if(!ZEN_CAM||!(ZEN.k>0)||!fp){if(ZEN.off){camera.clearView
     if(h)cp.copy(tgt).addScaledVector(d,Math.max(.6,h.distance-.3));}
   const p0=camera.position.clone(),q0=camera.quaternion.clone();camera.position.copy(cp);camera.up.copy(U);camera.lookAt(tgt);const q1=camera.quaternion.clone();
   camera.position.lerpVectors(p0,cp,e);camera.quaternion.copy(q0).slerp(q1,e);
-  /* wide screens: him on the left, the menu on the right (see .zenOn in the stylesheet) */
+  /* wide screens: him on the left */
   const W=innerWidth,H=innerHeight;if(W>=900){camera.setViewOffset(W,H,W*.2*e,0,W,H);ZEN.off=true;}else if(ZEN.off){camera.clearViewOffset();ZEN.off=false;}}

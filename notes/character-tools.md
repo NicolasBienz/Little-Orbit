@@ -54,7 +54,13 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   pieces and legs, `littleLeg` blends both legs' motion, single-jump pose, `littleSwim`: breaststroke under water, treading
   at the surface, head-up front crawl, `uRun` run cycle: heel kick, knee drive, flight phase, pumping arms; `st.run` 0..1 from
   speed over 3.6 m/s, also used by Classic/Guy in `toonAnim`); his wave is an occasional idle gesture (`T.gt`, `uArmDn`)
-- Little is never too dark (the user's rule): `HERO` (12s, set in 13e for the exposure) is the least light he gets, `HERO_GLSL` in his shader and `heroWear` on his clothes. His eyes are black on every skin; white ones with pie-cut pupils are a choice in Customize (`TOON.cfg.leye`, `uEye`)
+- Little is never too dark (the user's rule): `HERO` (12s, set in 13e for the exposure) is the least light he gets, `HERO_GLSL` in his shader and `heroWear` on his clothes. His eyes are black on every skin; white ones are a choice in Customize (`TOON.cfg.leye`, `uEye`)
+- His face (12s `LITTLE_EYE`, `LITTLE_SKIN`, 12s01): eyes and the grin's outline are drawn anew over the ragged paint, only the teeth are the texture's own; body and head are plain skin whatever specks the paint has.
+  `litEye(n)` = a direction from the middle of his head in the nearer eye's own flat coordinates and how far the hollow reaches there; `litGrin(n)`, `litMouth(n)` = the same for the grin and how far from its edge. White eyes fill the hollow (vertices pushed out to a ball level with the skin) and show a picture (`pupTex(kind,colour)`, `LITTLE_PUPILS`; a new pupil = a row there and a branch in
+  `pupDraw`, the button in Customize draws itself). Saved: `TOON.cfg.pupil`, `.pupCol` ('' = its own colour), in saveLook, profLook, profClean, lookKey. `littleEyes` (every frame): glances, eyes ahead of
+  the head's turn, blinking (`uBlk`, a lid of his skin). The big grin is his only mouth (the user's rule); `U.uMouth` (index in `LITTLE_MOUTHS`) is set by films and moments and only opens or shuts
+  the jaw (`littleMouth`, `LITTLE_JAW`, `uJaw`: the lower edge of the grin rises to the upper one). Shoes: `uShoe` paints only what is really red in the texture and is never taken for skin.
+  Close-ups of him in 3 s: tools/items/little.js + ltl.py; a changed shader without a build: tools/items/glslfx.py
 - On the hoverboard his head stops at floors and roofs: `boardHover` (12u).
 - 12s2 held items in third person (`littleHeld`, end of `littleAnim`): `st.held` (inventory key; your own avatar uses `heldItem`) and
   `st.swing` {kind,t,face} (yours: AXE.chop/PICK.mine started in third person); other players' avatars will pass theirs. `littleHandR` puts
@@ -66,7 +72,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   `toonAnim`; Little uses the shader uniform `uZen`), a glow ring under him; the player's view does NOT change (the user's rule: `zenCam` is a no-op unless `ZEN_CAM`, which keeps the old
   orbit out front with `setViewOffset`).
   Little's lotus (12s `littleLeg`): legs on cubic curves to raised knees, shins crossing, shoes under the opposite knees rolled onto their outer edges (soles to
-  the sides); hands raised clear of the shoes; his grin closes: `littleMouthPatch` (a skin cap over the mouth, aPart -1, collapsed unless uZen) + a calm line drawn in LITTLE_SKIN.
+  the sides); hands raised clear of the shoes; his jaw shuts (`uJaw`).
   Lot camera (12x2, Sims 4 style): in third person on a lot (`lotCamWanted`) the pointer unlocks, the camera rises behind you (`lotCam` blends it in after the walking camera, `LOTCAM.dir/pitch/dist`), right drag turns, wheel zooms,
   WASD walk camera-relative (`lotCamWalk`; never click to walk, the user's rule), left click uses what's under the pointer (`aimCenter`); walls cut on the near side (`viewMode` 'up' + `wallCutStep`), upper storeys/ceilings hide. Stepping on or off a lot counts
   after `LOT_WAIT` 3 s (the user's rule) and the heading is kept across the switch, or S walked you back and forth over the edge. On/off: button `#lotB`, L, Settings (`SET.lotcam`). `lotCamLeave` restores everything and relocks.
@@ -102,6 +108,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   (`armorSuit(id)`, moved by Little's own shader; rules stay in 12s4).
 - Suits of factory parts (arplate, arcarbon, arpower): 13zx-tools9b-suits; `ARMORS[id]` may also say run, jump, mel (×) and heavy (thudding steps), done in 13zx-weapons-l6-suits. mel goes through `WPN.hurt`, not for thrown blades or guns.
 - 13zx-toolswing: strikes of hammer, hoe, spear (`SWT.K[tool]` .vm/.tp = a track of [time, key, easing] and its keys); anything that sets `spearThrust` starts one; `SWT.wait` = what shows only at the blow.
+- 10d-cues-hands: the sounds of tools, body, health, talk, hoverboard, water gun, emote (lines of 10c's table). The alien helper speaks with `aliSay('Glad'|'Sad'|'Ask'|'Warn'|'Hurt'|'Busy')`, never with a beep; his files are cats, made by tools/hands/sounds.py. Inside hoeDig and spearFish it has to stay `sfx(…)` (13zx-toolswing holds those back until the blow).
 - Pausing never moves the view, and in first person his body isn't drawn then (the user's rule; the skill tree's portrait still needs it: `skTreeUp`).
 - 12c swing: right to left, cartoony (the user's rule), the blow lands at .43 s (`CH`). `toolBend/bentPt` = the rubber handle: a new axe or pickaxe model goes through `toolBend` in both `fill` and `lhMake` (13zx-tools6). `smearMake/Set/Span` the smear, `SWH/toolNext` holding chains strokes. 12s2 `lhSwing/lhFists`.
 - 12z4 timings are `INVH_Q` (replaces tR0.. above); the left hand comes from the left edge, the right one stays. Nothing may be created while the inventory opens: `invWarmTick` (`INVW_STEPS`) prepares it in quiet moments.
