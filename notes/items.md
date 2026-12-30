@@ -7,8 +7,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   room (`lotFits`, `freeOk`), walkable via `STAND`), 'shorebridge' (`shoreBridge`, flat walkable jetty: `BR.shorebridge` [5,0], deck at .18), modern lamps
   `mlampf`/`mlampt`/`mlampa` (`lampMake`, scaled from the floor) and ceiling lights `clight`/`cspot` (`ceilMake`: hang from `WALL_H`, only the fitting scales;
   `ceil:1`, `over:1`). Size sliders for any type in `SIZE_OPT` (05: min/max, h = height at size 1 or w = width; lamps capped at real-lamp sizes, the user's rule);
-  `LIT_LAMP` heights follow the size. Little's mouths: `TOON.cfg.mouth` → `uMouth` (index in `LITTLE_MOUTHS`; 0 = the model's grin), drawn in LITTLE_SKIN over
-  the skin patch that also closes his mouth when meditating
+  `LIT_LAMP` heights follow the size.
 - Cartoon wood furniture: `blender/table` (wood_tex.py paints the grain), `blender/chair`, `blender/bed` (both use
   `blender/woodkit.py`), only the sources are left: the models in the game are drawn by 13zx-tables, -seats, -beds.
   The Log cabin wall ('log' style) is built from cartoon logs (`blender/logs_cartoon`, `LOGC` in 12b, with an ink shell);

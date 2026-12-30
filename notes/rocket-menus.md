@@ -47,7 +47,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   Tests: /tmp/tests/cock.py (first Play, PICK=1 picks and confirms), cock2.py (returning player, tree, Customize)
 - 13jb the opening film (`intro.op`, acts fly → rock → fall → sea; `openingOut`): narrators Bers (blue) and Yuni (green), the lines are the user's; thought bubble with Little's parents, asteroid (`models/asteroid.glb`,
   blender/asteroid; close-up pits in `opRockMat`), inked smoke `opPuff`, `lightTick` wrapped for a rim light. Its end: `startClimbOut(mdl,{wet,then})` (07; 12s6 `D.wet`: the wreck lies on its side, so the camera's up is the
-  planet's; `body.wetout` hides the panels) puts Little in the sea, never in the rocket's menu. Little's frown = mouth 6
+  planet's; `body.wetout` hides the panels) puts Little in the sea, never in the rocket's menu. Little's shut mouth = 6
 - 13k your profile (what friends see): Tab menu → 👤 Profile (`pinTab` wrapped, `profOpenMine`, editable) and Friends (F) → View
   profile for yourself, Pip (`profPip`) and other players (`profFriendsList`, opened in `#profView`). `profRender(el,P)` draws one page:
   a card over a painted background (`PROF_BGS`, `portPaint(id,W,H)` from 12zs, plus 'space' and 'sunset'), the name (from the

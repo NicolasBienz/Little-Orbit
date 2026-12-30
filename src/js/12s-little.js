@@ -139,17 +139,31 @@ vec3 littleLeg(vec3 p,float sd,float t,float leg,float fm,float walk,vec3 rN){ve
     gLN=normalize(mix(rN,mix(N,rN+2.*cross(q.xyz,cross(q.xyz,rN)+q.w*rN),fz),lw));}
   return p;}
 `;
-var LITTLE_MOUTHS=['grin','smile','open','tongue','smirk','oh'];   /* uMouth: index here (0 = the model's own grin) */
-const LITTLE_GLSL=`if(aPart<-.5)transformed=mix(vec3(-.046,.8,-.077),transformed,max(smoothstep(.3,.6,uZen),step(.5,uMouth)));
-  /* meditating: the open grin (a hollow with teeth in it) is pressed out onto the head's round surface and closes */
-  if(uZen>0.){vec3 dh=transformed-vec3(-.046,.8,-.077);float lh=max(length(dh),1e-4);vec2 mq=(transformed.xy-${MOUTH_C})/(${MOUTH_R}*1.12);
-    vec2 m4=mq*mq*mq*mq;float mz=max(smoothstep(.35,.75,uZen),step(.5,uMouth))*smoothstep(1.,.9,pow(m4.x+m4.y,.25))*step(transformed.y,.79)*step(.15,dh.z/lh)*step(lh,.203)*step(aPart,.5);
-    if(mz>0.){transformed=mix(transformed,vec3(-.046,.8,-.077)+dh/lh*.205,mz);
+/* his two eyes, measured on the model (they are hollows in his head with black paint in them, a slice left out on their left side): litEye gives the place of a
+   direction n from the middle of his head in the nearer eye's own flat coordinates (1 = .05, about half the eye's width; x right, y up) and how far the hollow reaches that way (R) */
+const LITTLE_EYE=`vec2 litEye(vec3 n,out float R){bool L=n.x<-.105;vec3 c=L?vec3(-.4755,.2225,.8511):vec3(.2805,.2245,.9332),u=L?vec3(.873,0.,.4877):vec3(.9577,0.,-.2878),v=L?vec3(.1085,.9749,-.1942):vec3(-.0646,.9745,-.215);
+ vec2 e=vec2(dot(n,u),dot(n,v))/max(dot(n,c),.2)*4.,a=e/max(length(e),1e-4),b=vec2(a.x*a.x-a.y*a.y,2.*a.x*a.y),d=vec2(b.x*a.x-b.y*a.y,b.y*a.x+b.x*a.y),f=vec2(b.x*b.x-b.y*b.y,2.*b.x*b.y);
+ R=L?1.1434+dot(vec4(-.1068,.0208,-.13,-.092),vec4(a,b))+dot(vec4(.0298,-.0054,-.0008,.016),vec4(d,f)):1.1304+dot(vec4(.0618,.0388,-.1558,.0912),vec4(a,b))+dot(vec4(-.0234,.0032,.0056,-.0148),vec4(d,f));return e;}
+/* the same for his grin: x from its middle, y from its curve (my above its lowest point there), mh = half its height there. In .2 = the head's radius */
+vec2 litGrin(vec3 n,out float mh,out float my){vec2 q=n.xy*.2-vec2(-.0225,-.0889);my=3.57*q.x*q.x;float t=q.x/.1178;t*=t;mh=.0375*sqrt(max(0.,1.-t*t*t));return vec2(q.x,q.y-my);}
+/* how far from the grin's edge (less than 0 inside it) */
+float litMouth(vec3 n){float mh,my;vec2 q=litGrin(n,mh,my);float t=q.x*q.x/.013877,g=t*t*t+q.y*q.y/.00140625-1.,gy=q.y/.000703125;return g/max(length(vec2(6.*t*t*q.x/.013877-gy*7.14*q.x,gy)),.5);}
+`;
+/* his one mouth is the big grin. U.uMouth is no shader value: a number that films and moments set, how far his jaw opens then (littleMouth, 12s01) */
+var LITTLE_MOUTHS=['grin','smile','open','tongue','smirk','oh','sad','held'];
+const LITTLE_GLSL=`  /* white eyes: the hollows are filled, each a smooth ball level with the skin at its rim */
+  if(uEye>.5&&abs(aPart)<.5){vec3 dh=transformed-vec3(-.046,.8,-.077);float lh=max(length(dh),1e-4);if(lh<.216&&dh.z>.02&&transformed.y>.765){float eR;vec2 e=litEye(dh/lh,eR);
+    float le=length(e),k=(lh<.2036?smoothstep(eR+.55,eR+.42,le):smoothstep(eR+.42,eR+.12,le))*smoothstep(.001,.006,litMouth(dh/lh))*step(-.03,dh.y);/* the wall reaches out behind the rim in places; the grin just below stays */
+    if(k>0.){transformed=mix(transformed,vec3(-.046,.8,-.077)+dh/lh*((dh.x/lh<-.105?.2072-dot(e,vec2(.0007,.0008)):.2065+dot(e,vec2(.0004,-.0008)))+.0040*(1.-min(1.,dot(e,e)/(eR*eR)))),k);
 #ifndef FLAT_SHADED
-    vNormal=normalize(mix(vNormal,normalMatrix*(dh/lh),mz));
+    vNormal=normalize(mix(vNormal,normalMatrix*(dh/lh),k));
 #endif
-    }}
-{vec3 o=transformed,p=o;vPt=aPart;vLo=o;
+    }}}
+  /* his jaw (uJaw: 1 the grin as it's painted, 0 shut, above 1 open wider; littleMouth): the lower edge of the grin rises to the upper one, teeth and all, the chin comes along.
+     Its upper edge never moves, his eyes are right above it. vLo keeps where a point was painted */
+  vec3 rst=transformed;if(abs(aPart)<.5&&abs(uJaw-1.)>.001){vec3 dh=transformed-vec3(-.046,.8,-.077);float lh=max(length(dh),1e-4);if(dh.z>.02&&lh<.23){float mh,my;vec2 q=litGrin(dh/lh,mh,my);float d=mh+.003-q.y,t=q.x*q.x/.0156;
+    if(d>0.&&t<1.){mh=.0375*sqrt(1.-t*t*t);vec2 n=dh.xy/lh;n.y+=(1.-uJaw)*min(d,2.*mh)*(1.-smoothstep(0.,.055,d-2.*mh-.006))*5.;transformed=vec3(-.046,.8,-.077)+vec3(n,sqrt(max(.02,1.-dot(n,n))))*lh;}}}
+{vec3 o=transformed,p=o;vPt=aPart;vLo=rst;
   float s=sin(uPh),s2=sin(uPh*2.),walk=uAmp*(1.-uSit);
   vec3 hc=vec3(-.046,.8,-.077);float hm=smoothstep(.219,.21,length(o-hc));/* armour (12s4): 5/6 on an arm, 7 on the head, 8 on the chest */bool aRm=aPart>4.5&&aPart<6.5,aHd=aPart>6.5&&aPart<7.5,aCh=aPart>7.5;if(aHd)hm=1.;else if(aPart>4.5)hm=0.;
   /* holding his breath (12q9b): both cheeks swell up beside his mouth */
@@ -217,81 +231,34 @@ const LITTLE_GLSL=`if(aPart<-.5)transformed=mix(vec3(-.046,.8,-.077),transformed
    in slightly different greys, so seams showed as blocky, pixelly patches all over his body. Every dark, uncoloured texel
    is drawn as one even skin black instead, except on the front of his head (eyes, mouth), so his face, white gloves,
    teeth and red shoes keep their texture exactly; the game's lighting does the shading */
-const LITTLE_SKIN=`if(uNoHd>.5&&vLo.y>.578)discard;/* seen through his own eyes (sitting in the bath, on the toilet): no head in the way */
+const LITTLE_SKIN=`if(uNoHd>.5&&vLo.y>.578||!gl_FrontFacing&&(vLo.y<.62||vLo.z>-.077||uNoHd>.5||uGone>.5))discard;/* seen through his own eyes (sitting in the bath, on the toilet): no head in the way */
 {/* out of breath (12q9b): his face goes blue, from the top of his head down to his neck */vec3 skC=mix(uSkin,vec3(.10,.27,.66),uBlue*.86*smoothstep(.555,.66,vLo.y)*step(vPt,.5));vec3 dn=normalize(vLo-vec3(-.046,.8,-.077));float face=smoothstep(.235,.215,length(vLo-vec3(-.046,.8,-.077)))*smoothstep(.0,.25,dn.z);
   /* a painted highlight on his left shoe read as a white spot: red, like the rest of it */
   if(vLo.x>0.&&vLo.y>.085&&vLo.y<.15&&length(vLo.xz-vec2(.067,-.028))>.068){diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.364,0.,.002),smoothstep(.006,.03,min(diffuseColor.g,diffuseColor.b)));}
   /* his shoes in the colour chosen in Customize (uShoe; #a3000f = the red they're painted in, left as it is): the paint's light and dark stay */
   float shK=0.;/* where his shoes were painted over: never skin, or black shoes would take the skin's colour below */
-  if(vLo.y<.17){vec3 sc=diffuseColor.rgb;float rd=smoothstep(.03,.10,sc.r-max(sc.g,sc.b))*step(.02,distance(uShoe,vec3(.367,0.,.0048)));diffuseColor.rgb=mix(sc,uShoe*min(1.35,sc.r/.364)+min(sc.g,sc.b)*.6,rd);shK=rd;}
+  if(vLo.y<.17){vec3 sc=diffuseColor.rgb;float rd=smoothstep(.55,.8,(sc.r-max(sc.g,sc.b))/max(sc.r,1e-4))*smoothstep(.008,.02,sc.r)*step(vPt,2.5)*step(.02,distance(uShoe,vec3(.367,0.,.0048)));diffuseColor.rgb=mix(sc,uShoe*mix(1.,min(1.35,sc.r/.364),.3)+min(sc.g,sc.b)*.3,rd);shK=rd;}
   vec3 cc=diffuseColor.rgb;float lm=dot(cc,vec3(.2126,.7152,.0722)),sat=max(cc.r,max(cc.g,cc.b))-min(cc.r,min(cc.g,cc.b));
-  /* his skin colour (uSkin, chosen in Customize). On the front of his head only the grey skin texels change: his eyes
-     and mouth are drawn in pure black there, and stay black */
-  float dk=smoothstep(.16,.11,lm)*smoothstep(.07,.035,sat)*(1.-shK);/* Nobody's tonic: only his gloves and shoes are left */if(uGone>.5&&(dk>.35||face>.02))discard;float k=dk*((1.-face)+face*smoothstep(.003,.008,lm));
-  /* specks where the texture's pieces meet: his body, the back and the top of his head are skin through and through */
-  k=max(k,step(vPt,.5)*smoothstep(.215,.235,vLo.y)*max(1.-smoothstep(.0,.02,face),smoothstep(.915,.925,vLo.y)));
-  /* his eyes are black but streaked with thin grey lines in the texture, which took the skin colour. On his face, a texel
-     mostly surrounded by pure black (11 or more of 16 texels round it, 2 and 4 texels away) is part of an eye or the
-     mouth: it's drawn black. Skin beside an eye, or at the edge of a piece of the texture, has at most about half */
-  float nb=0.;if(face>.01){for(int i=0;i<8;i++){float a=float(i)*.785398;vec2 d=vec2(cos(a),sin(a))*uTx;
-    vec3 c1=texture2D(map,vMapUv+d*2.).rgb,c2=texture2D(map,vMapUv+d*4.).rgb;nb+=step(dot(c1,vec3(.2126,.7152,.0722)),.004)+step(dot(c2,vec3(.2126,.7152,.0722)),.004);}}
-  /* the eyes and the mouth are hollows (less than .2 from his head's middle; the skin is at .202-.209): in there, any dark
-     texel with black around it is black, so the hollows' walls and the slivers between teeth don't show skin. A big grey
-     patch with little black round it (the pie-cut in each eye) keeps the skin colour */
-  float ins=face*smoothstep(.2035,.2005,length(vLo-vec3(-.046,.8,-.077)));
-  float feat=max(face*smoothstep(10.,11.,nb),ins*smoothstep(1.5,3.5,nb));diffuseColor.rgb=mix(mix(cc,skC,k*(1.-feat)),vec3(.004),feat*smoothstep(.3,.2,lm));
-  /* white eyes with a black pie-cut pupil in each, if you pick them in Customize (uEye; black ones are the default on every skin, the user's rule) */
-  float eD=uEye;if(eD>.001&&dn.z>.1&&vLo.y>.785){vec2 e=vLo.xy-vec2(-.046,.8);float sd=e.x<-.02?-1.:1.;e-=sd<0.?vec2(-.095,.052):vec2(.057,.054);
-    vec2 er=sd<0.?vec2(.0445,.0545):vec2(.0465,.0525);float o=length(e/er),aw=max(fwidth(o),.02),w1=1.-smoothstep(1.-aw,1.+aw,o);vec2 pe=(e-vec2(-.006,-.008))/(er*vec2(.60,.66));float po=length(pe),pw=max(fwidth(po),.03);
-    float an=atan(pe.y,pe.x),cut=smoothstep(.36,.30,abs(abs(an)<1.6?9.:an>0.?an-2.85:an+3.43))*smoothstep(.12,.2,po);float pup=(1.-smoothstep(1.-pw,1.+pw,po))*(1.-cut);
-    vec3 ec=mix(vec3(.93,.91,.86),vec3(.006),max(pup,smoothstep(.86,.92,o)*smoothstep(.10,.25,dot(skC,vec3(.2126,.7152,.0722)))));diffuseColor.rgb=mix(diffuseColor.rgb,ec,eD*w1);}
-  /* half-closed eyes (uLid 0..1, only in a film): a lid of his own skin comes down over each eye, with a line along its edge */
-  if(uLid>.001&&dn.z>.1&&vLo.y>.785){vec2 e=vLo.xy-vec2(-.046,.8);float sd=e.x<-.02?-1.:1.;e-=sd<0.?vec2(-.095,.052):vec2(.057,.054);e/=sd<0.?vec2(.0445,.0545):vec2(.0465,.0525);
-    float o=length(e),y=1.12-2.2*uLid-.10*e.x*e.x,on=1.-smoothstep(1.06,1.12,o);float sl=dot(skC,vec3(.2126,.7152,.0722));vec3 lc=sl<.25?mix(skC,vec3(.55,.53,.56),.5):skC*.25;
-    diffuseColor.rgb=mix(diffuseColor.rgb,skC,on*smoothstep(y-.03,y+.03,e.y));diffuseColor.rgb=mix(diffuseColor.rgb,lc,on*smoothstep(.10,.05,abs(e.y-y))*step(.02,uLid));}
-  /* meditating: his grin closes. The open mouth (teeth and all) is painted over with skin, and a calm closed mouth is
-     drawn instead, a thin line with the corners turned up a touch, a shade lighter than dark skin (darker than light skin) */
-  /* a mouth of his own (Customize, uMouth 1..5), or the calm closed mouth while meditating: the grin (teeth and all) is painted
-     over with skin and the new mouth drawn on it. Lines and rims are a shade lighter than dark skin (darker than light skin) so
-     they show on any skin; inside the mouth is dark red, the tongue pink, teeth white */
-  float zz=smoothstep(.35,.75,uZen),zc=max(zz,step(.5,uMouth))*face;if(zc>0.){vec2 q=vLo.xy-${MOUTH_C};vec2 q4=q/${MOUTH_R};q4*=q4;q4*=q4;float inM=smoothstep(1.06,.96,pow(q4.x+q4.y,.25));
-    float sl=dot(skC,vec3(.2126,.7152,.0722));vec3 lc=sl<.25?mix(skC,vec3(.55,.53,.56),.55):skC*.25;
-    vec3 col=skC;float ax=abs(q.x);
-    /* a line: y(x) curve, half-length w, thickness t */
-    #define LIT_LINE(yy,w,t) (smoothstep(t,t*.45,abs(q.y-(yy)))*smoothstep(w,w-.012,ax))
-    float m=uMouth*(1.-zz);
-    if(zz>.5||m<.5){float ly=-.008+.012*pow(clamp(ax/.075,0.,1.),2.);col=mix(col,lc,LIT_LINE(ly,.08,.005));}
-    else if(m<1.5){/* smile: a wide closed smile, corners up, little dimples */float ly=-.012+.034*pow(clamp(ax/.09,0.,1.),2.);
-      float dm=smoothstep(.006,.003,length(vec2(ax-.093,q.y-.024)));col=mix(col,lc,max(LIT_LINE(ly,.095,.0065),dm));}
-    else if(m<2.5||m<3.5){/* open smile (D shape); with a tongue (3) */float top=-.004+.012*pow(clamp(ax/.085,0.,1.),2.),bot=-.062+.07*pow(clamp(ax/.085,0.,1.),2.);
-      float ins=smoothstep(.0,.003,top-q.y)*smoothstep(.0,.003,q.y-bot)*step(ax,.085);float rim=max(LIT_LINE(top,.088,.006),LIT_LINE(bot,.088,.006));
-      vec3 c2=vec3(.22,.03,.05);if(m>2.5){float tg=smoothstep(.034,.03,length((q-vec2(.012,-.05))*vec2(1.,1.25)));c2=mix(c2,vec3(.93,.36,.42),tg);}
-      else{float th=step(top-.016,q.y)*step(ax,.06);c2=mix(c2,vec3(.96,.94,.9),th);}
-      col=mix(mix(col,c2,ins),lc,rim);}
-    else if(m<4.5){/* smirk: one side up */float t=clamp((q.x+.07)/.14,0.,1.),ly=-.016+.04*t*t;col=mix(col,lc,LIT_LINE(ly,.075,.006));
-      col=mix(col,lc,smoothstep(.006,.003,length(vec2(q.x-.078,q.y-.028))));}
-    else if(m>6.5){/* holding his breath: pressed shut, a tight wavy line with a crease at each end */float ly=-.004+.0055*sin(q.x*150.);col=mix(col,lc,max(LIT_LINE(ly,.040,.0075),smoothstep(.0065,.0025,abs(ax-.050+.010*pow(q.y/.02,2.)))*smoothstep(.024,.014,abs(q.y+.002))));}
-    else if(m>5.5){/* fed up (his parents in the opening film, 13jb): corners down */float ly=.008-.040*pow(clamp(ax/.08,0.,1.),2.);col=mix(col,lc,LIT_LINE(ly,.084,.008));}
-    else{/* oh! a small round open mouth */vec2 e=q-vec2(0.,-.02);float r=length(e*vec2(1.,.82));float ins=smoothstep(.032,.029,r),rim=smoothstep(.004,.0015,abs(r-.032));
-      col=mix(mix(col,vec3(.22,.03,.05),ins),lc,rim);}
-    #undef LIT_LINE
-    /* the skin around it stops at his eyes */vec2 ey=vLo.xy-vec2(-.046,.8);float ed=ey.x<-.02?-1.:1.;ey-=ed<0.?vec2(-.095,.052):vec2(.057,.054);ey/=ed<0.?vec2(.0445,.0545):vec2(.0465,.0525);
-    diffuseColor.rgb=mix(diffuseColor.rgb,col,zc*max(inM,step(.5,uMouth)*smoothstep(.15,.12,length(q)))*smoothstep(1.06,1.14,length(ey)));}}`;
-/* meditating, his mouth closes: a thin patch of skin shaped like his grin, lying just on the head's round surface over
-   the mouth (the grin is a hollow with teeth, and the model has a crack in it that paint can't hide). It goes through
-   the same shader (aPart -1), so it moves with his head; it shrinks to nothing inside his head unless he meditates.
-   Its texture coordinates point at a plain skin texel from the back of his head; the closed mouth line is drawn on it */
-function littleMouthPatch(g){if(LITTLE.patch!==undefined)return LITTLE.patch;LITTLE.patch=null;
-  const P=g.attributes.position,UV=g.attributes.uv;if(!UV)return null;const hc=[-.046,.8,-.077],R=.2085,C=[-.068,.722],RR=[.138,.078*1.12];
-  let su=null;for(let i=0;i<P.count&&!su;i++){if(P.getZ(i)-hc[2]<-.19&&Math.abs(P.getY(i)-hc[1])<.03)su=[UV.getX(i),UV.getY(i)];}if(!su)return null;
-  const N=72,M=36,pos=[],nrm=[],uv=[],ap=[],as=[],idx=[],id=(i,j)=>i*(M+1)+j;
-  for(let i=0;i<=N;i++)for(let j=0;j<=M;j++){const qx=(i/N)*2-1,qy=(j/M)*2-1,x=C[0]+qx*RR[0],y=C[1]+qy*RR[1],dx=x-hc[0],dy=y-hc[1],dz=Math.sqrt(Math.max(0,R*R-dx*dx-dy*dy));
-    pos.push(x,y,hc[2]+dz);nrm.push(dx/R,dy/R,dz/R);uv.push(su[0],su[1]);ap.push(-1);as.push(0);}
-  const ins=(qx,qy)=>Math.pow(qx**4+qy**4,.25)<=1;
-  for(let i=0;i<N;i++)for(let j=0;j<M;j++){const qx=((i+.5)/N)*2-1,qy=((j+.5)/M)*2-1;if(!ins(qx,qy))continue;idx.push(id(i,j),id(i+1,j),id(i+1,j+1),id(i,j),id(i+1,j+1),id(i,j+1));}
-  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(nrm,3));
-  G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));G.setAttribute('aPart',new THREE.Float32BufferAttribute(ap,1));G.setAttribute('aSide',new THREE.Float32BufferAttribute(as,1));G.setIndex(idx);
-  return LITTLE.patch=G;}
+  /* his skin colour (uSkin, chosen in Customize): his body and head are skin through and through, whatever specks and seams the paint has; gloves, socks and shoes keep theirs but for its dark, uncoloured texels */
+  float dk=smoothstep(.16,.11,lm)*smoothstep(.07,.035,sat)*(1.-shK);/* Nobody's tonic: only his gloves and shoes are left */if(uGone>.5&&(dk>.35||face>.02))discard;
+  diffuseColor.rgb=mix(cc,skC,max(dk,step(vPt,.5)*smoothstep(.215,.235,vLo.y)));
+  /* his face: the shapes as they were painted, drawn anew with even edges (the paint is ragged there), only the teeth are the texture's own. Eyes and grin are hollows (the skin is at .202-.209 from
+     his head's middle), their walls black. His eyes are black pies with a slice left out in his skin's colour (the user's rule: black on every skin), or white ones, if you pick them in
+     Customize (uEye): then the hollow is filled, nothing of the black stays, and what looks out is a picture (uPupT, 12s01), moved by where he looks (uLook) and turned by uPupR; on light skin
+     an even ink line runs round it. Half-closed (uLid 0..1, only in a film) or blinking (uBlk): a lid of his own skin comes down over each eye, with a line along its edge */
+  if(face>0.&&abs(vPt)<.5&&dn.z>.05){const vec3 INK=vec3(.004);float ra=length(vLo-vec3(-.046,.8,-.077)),sd=litMouth(dn),am=max(fwidth(sd),.0004),eR;vec2 e=litEye(dn,eR);float l=length(e),aw=max(fwidth(l),.004),hol=sd<.010?smoothstep(.2044,.2030,ra):uEye<.5&&l<eR+.8?smoothstep(.2026,.2010,ra):0.;
+    /* a stray dark spot on his third tooth */{float mh,my;vec2 q=litGrin(dn,mh,my);cc=mix(cc,vec3(.56,.47,.42),smoothstep(1.2,.85,length((q-vec2(-.0181,-.0240))/vec2(.0036,.0068)))*smoothstep(.4,.3,lm));lm=dot(cc,vec3(.2126,.7152,.0722));}
+    vec3 fc=mix(skC,INK,max(hol,smoothstep(am,-am,sd-.0022)));fc=mix(fc,mix(cc,INK,smoothstep(.3,.2,lm)),smoothstep(am,-am,sd-mix(.0012,.012,hol)));
+    if(uEye<.5&&sd>.0022){bool L=dn.x<-.105;vec2 A=L?vec2(.092,.022):vec2(.38,-.052),u=L?normalize(vec2(-1.236,.384)):normalize(vec2(-1.212,.592)),d=L?normalize(vec2(-1.054,-.564)):normalize(vec2(-1.316,-.278)),q=e-A;
+      fc=mix(fc,mix(INK,skC,smoothstep(-aw,aw,min(u.x*q.y-u.y*q.x,q.x*d.y-q.y*d.x))),max(smoothstep(aw,-aw,l-eR-.05),hol));}
+    diffuseColor.rgb=fc;}
+  float lid=max(uLid,uBlk);if((uEye>.5||lid>.001)&&dn.z>.1&&vLo.y>.77&&abs(vPt)<.5){float eR;vec2 e=litEye(dn,eR);float l=length(e),aw=max(fwidth(l),.004),R1=eR+.07,sl=dot(skC,vec3(.2126,.7152,.0722)),on=smoothstep(R1+aw,R1-aw,l);
+    if(uEye>.5){vec2 q=e-uLook-vec2(dn.x<-.105?.11:-.11,-.02);float cr=cos(uPupR),sr=sin(uPupR);q=mat2(cr,-sr,sr,cr)*q;
+      vec3 ec=texture2D(uPupT,q/2.7+.5).rgb;ec=mix(ec,vec3(.006),smoothstep(.10,.25,sl)*smoothstep(-aw,aw,l-R1+.09));
+      diffuseColor.rgb=mix(diffuseColor.rgb,ec,on);}
+    if(lid>.001){float y=1.48-2.72*lid-.13*e.x*e.x,o2=smoothstep(R1+.10,R1+.04,l);vec3 lc=sl<.25?mix(skC,vec3(.55,.53,.56),.5):skC*.25;
+      diffuseColor.rgb=mix(diffuseColor.rgb,skC,o2*smoothstep(y-.04,y+.04,e.y));diffuseColor.rgb=mix(diffuseColor.rgb,lc,on*smoothstep(.11,.05,abs(e.y-y))*step(.02,lid));}}
+  if(!gl_FrontFacing)diffuseColor.rgb=vec3(.002);}`;
 /* he's the star of the show: however dark it is he keeps at least this much light (HERO, worked out for the exposure in 13e), a soft cool one from
    above, so night and unlit rooms never swallow him, and an edge light that draws his outline against the dark */
 var HERO={value:0};const HERO_GLSL=`{float got=dot(totalDiffuse,vec3(.3333))/max(dot(diffuseColor.rgb,vec3(.3333)),.002),need=max(0.,uHero-got)*step(.0001,uHero);
@@ -300,16 +267,16 @@ var HERO={value:0};const HERO_GLSL=`{float got=dot(totalDiffuse,vec3(.3333))/max
 /* the same for what he wears (its own copies: the materials are shared with the world) */
 function heroWear(g){const M=heroWear.m=heroWear.m||new Map();g.traverse(o=>{if(!o.isMesh||Array.isArray(o.material)||!o.material.lights&&!o.material.isMeshToonMaterial&&!o.material.isMeshStandardMaterial||o.material.isShaderMaterial||o.material.userData.hero)return;const a=o.material;let b=M.get(a);if(!b){b=a.clone();b.userData.hero=1;const f=a.onBeforeCompile,k=a.customProgramCacheKey();
   b.onBeforeCompile=(sh,r)=>{f&&f.call(a,sh,r);sh.uniforms.uHero=HERO;const T=sh.fragmentShader.includes('totalDiffuse')?'':'vec3 totalDiffuse=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;';sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',HERO_GLSL.replace('{float got','{'+T+'float got')+'#include <opaque_fragment>').replace('void main() {','uniform float uHero;\nvoid main() {');};b.customProgramCacheKey=()=>'hero|'+k;M.set(a,b);}o.material=b;});}
-const LITTLE_UNI='uniform float uPuff,uFt,uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uAbX,uPiR,uPiL,uKick,uSpread,uFlut,uZen,uRun,uArmDn,uMouth,uGun,uWl,uHr,uTw;uniform vec3 uLg[6],uUb;uniform vec4 uLq[2];uniform vec2 uElb,uWrs,uCurl;uniform vec3 uAg[8];uniform vec4 uAq[2];\nattribute float aPart,aSide;\nvarying vec3 vLo;varying float vPt;\n';
+const LITTLE_UNI='uniform float uPuff,uFt,uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uAbX,uPiR,uPiL,uKick,uSpread,uFlut,uZen,uRun,uArmDn,uEye,uJaw,uGun,uWl,uHr,uTw;uniform vec3 uLg[6],uUb;uniform vec4 uLq[2];uniform vec2 uElb,uWrs,uCurl;uniform vec3 uAg[8];uniform vec4 uAq[2];\nattribute float aPart,aSide;\nvarying vec3 vLo;varying float vPt;\n';
 /* his shadow is cast by the same moving body */
-function littleDepth(U){const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});m.defines={FLAT_SHADED:''};m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);};m.customProgramCacheKey=()=>'littleD17';return m;}
+function littleDepth(U){const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});m.defines={FLAT_SHADED:''};m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+LITTLE_EYE+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);};m.customProgramCacheKey=()=>'littleD20';return m;}
 function newLittle(C){const L=TOON.tplLittle;if(!L)return null;const S=LITTLE.S,T={little:1};
   const root=new THREE.Group(),mov=new THREE.Group(),hips=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(mov);mov.add(hips);hips.add(body);body.add(head);
-  const U={uPuff:{value:0},uFt:{value:0},uBlue:{value:0},uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uAbX:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0},uZen:{value:0},uRun:{value:0},uArmDn:{value:1},uMouth:{value:LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin')>0?LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin'):0},uEye:{value:(C?.leye||TOON.cfg.leye)==='white'?1:0},uGun:{value:0},uNoHd:{value:0},uGone:{value:0},uLid:{value:0},uWl:{value:0},uHr:{value:0},uTw:{value:0},uLg:{value:[...Array(6)].map(()=>new V3())},uUb:{value:new V3()},uLq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uElb:{value:new THREE.Vector2()},uWrs:{value:new THREE.Vector2()},uCurl:{value:new THREE.Vector2()},uAg:{value:[...Array(8)].map(()=>new V3())},uAq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uSkin:{value:new THREE.Color(C?.lskin||TOON.cfg.lskin||'#28272b')},uShoe:{value:new THREE.Color(C?.lshoe||TOON.cfg.lshoe||'#a3000f')},uTx:{value:1/1024}};
-  L.traverse(o=>{if(!o.isMesh)return;const iw=o.material.map?.image?.width;if(iw)U.uTx.value=1/iw;const m=new THREE.MeshStandardMaterial({map:o.material.map,roughness:.6,metalness:0,envMapIntensity:.3});
-    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);
-      sh.uniforms.uHero=HERO;sh.fragmentShader='uniform vec3 uSkin,uShoe;uniform float uTx,uZen,uMouth,uNoHd,uGone,uEye,uBlue,uLid;\nvarying vec3 vLo;varying float vPt;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+LITTLE_SKIN).replace('#include <opaque_fragment>',HERO_GLSL+'#include <opaque_fragment>').replace('void main() {','uniform float uHero;\nvoid main() {');};
-    m.customProgramCacheKey=()=>'little22';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;k.customDepthMaterial=littleDepth(U);mov.add(k);const pg=littleMouthPatch(o.geometry);if(pg){const k2=new THREE.Mesh(pg,m);k2.scale.setScalar(S);mov.add(k2);}});
+  const U={uPuff:{value:0},uFt:{value:0},uBlue:{value:0},uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uAbX:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0},uZen:{value:0},uRun:{value:0},uArmDn:{value:1},uMouth:{value:0},uJaw:{value:1},uEye:{value:(C?.leye||TOON.cfg.leye)==='white'?1:0},uBlk:{value:0},uPupR:{value:0,spin:(C?.pupil||TOON.cfg.pupil)==='spiral'},uLook:{value:new THREE.Vector2()},uPupT:{value:(C?.leye||TOON.cfg.leye)==='white'?pupTex(C?.pupil||TOON.cfg.pupil,C?.pupCol||TOON.cfg.pupCol):null},uGun:{value:0},uNoHd:{value:0},uGone:{value:0},uLid:{value:0},uWl:{value:0},uHr:{value:0},uTw:{value:0},uLg:{value:[...Array(6)].map(()=>new V3())},uUb:{value:new V3()},uLq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uElb:{value:new THREE.Vector2()},uWrs:{value:new THREE.Vector2()},uCurl:{value:new THREE.Vector2()},uAg:{value:[...Array(8)].map(()=>new V3())},uAq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uSkin:{value:new THREE.Color(C?.lskin||TOON.cfg.lskin||'#28272b')},uShoe:{value:new THREE.Color(C?.lshoe||TOON.cfg.lshoe||'#a3000f')},uTx:{value:1/1024}};
+  L.traverse(o=>{if(!o.isMesh)return;const iw=o.material.map?.image?.width;if(iw)U.uTx.value=1/iw;const m=new THREE.MeshStandardMaterial({map:o.material.map,roughness:.6,metalness:0,envMapIntensity:.3,side:THREE.DoubleSide,shadowSide:THREE.BackSide});/* both sides: there's a gap between two of his teeth, the inside of his head behind it is dark */
+    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+LITTLE_EYE+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);
+      sh.uniforms.uHero=HERO;sh.fragmentShader='uniform vec3 uSkin,uShoe;uniform float uTx,uNoHd,uGone,uEye,uBlue,uLid,uBlk,uPupR;uniform vec2 uLook;uniform sampler2D uPupT;\nvarying vec3 vLo;varying float vPt;\n'+LITTLE_EYE+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+LITTLE_SKIN).replace('#include <opaque_fragment>',HERO_GLSL+'#include <opaque_fragment>').replace('void main() {','uniform float uHero;\nvoid main() {');};
+    m.customProgramCacheKey=()=>'little25';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;k.customDepthMaterial=littleDepth(U);mov.add(k);});
   /* a head the size of the classic one, where his is, for hats: his head is .2 across, its middle .81 up */
   const hk=.2*S/.29;head.scale.setScalar(hk);head.position.y=.81*S-.27*hk;
   dressToon(body,head,{...C,top:'none'});heroWear(head);
@@ -411,4 +378,4 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
     let q=[-.046,.8,-.077];q=[q[0]*Math.cos(rl)-(q[1]-.62)*Math.sin(rl),.62+q[0]*Math.sin(rl)+(q[1]-.62)*Math.cos(rl),q[2]];q=rx(q,pt,.62,0);q=rx(q,lb,.42,0);
     T.head.rotation.set(pt+lb,h,rl,'YXZ');if(WL){const v=new V3(...q);littleUb(U,v);q=v.toArray();T.head.quaternion.premultiply(littleUbQ(U));}
     const off=new V3(0,-.27*T.head.scale.y,0).applyQuaternion(T.head.quaternion);
-    T.head.position.set(q[0]*S+off.x,q[1]*S+off.y,q[2]*S+off.z);T.head.userData.pos0=1;}littleHeld(T,dt,st);laPut(T);armorTick(T,st);}
+    T.head.position.set(q[0]*S+off.x,q[1]*S+off.y,q[2]*S+off.z);T.head.userData.pos0=1;}littleHeld(T,dt,st);laPut(T);armorTick(T,st);littleMouth(T,dt,st);littleEyes(T,dt,st);}

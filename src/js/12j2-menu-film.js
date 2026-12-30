@@ -136,7 +136,7 @@ const measure=I=>{const b=new THREE.Box3(),m=new THREE.Matrix4(),iv=new THREE.Ma
 const basis=I=>{const x=I.C.clone().sub(I.S0).normalize(),r=I.S0.clone().normalize(),z=new V3().crossVectors(x,r).normalize(),y=new V3().crossVectors(z,x).normalize();return{x,y,z,o:I.S0.clone()};};
 /* you, as you've dressed yourself, at the window: only once Little himself has loaded (newToon gives the classic stand-in before that), made anew when the look changes. SIT = how big he is and where, all of him inside the hull */
 const SIT={s:.385,x:0,y:.155,z:.34};FILM.SIT=SIT;
-const lookKey=()=>{const{top,hat,cloth,lskin,lshoe,hatCol,hatDes,mouth,leye,dj}=TOON.cfg;return[top,hat,cloth,lskin,lshoe,hatCol,hatDes,mouth,leye,dj].join();};
+const lookKey=()=>{const{top,hat,cloth,lskin,lshoe,hatCol,hatDes,leye,pupil,pupCol,dj}=TOON.cfg;return[top,hat,cloth,lskin,lshoe,hatCol,hatDes,leye,pupil,pupCol,dj].join();};
 const sitPlace=I=>{if(I.sit||I.cut){I.rk.updateWorldMatrix(true,false);for(let i=0;i<CUT.length;i++)CUT[i].copy(CUT0[i]).applyMatrix4(I.rk.matrixWorld);}};
 /* nothing of him outside the round cabin behind the glass (the model's Cabin: radius .21 round x 0, y .56): twelve planes round it cut everything he has on, whatever he does and wears */
 const CUT=Array.from({length:12},()=>new THREE.Plane()),CUT0=CUT.map((p,i)=>{const a=i/12*Math.PI*2,n=new V3(-Math.cos(a),-Math.sin(a),0);return new THREE.Plane(n,.198-n.y*.56);});/* and eight that lean in, so nothing comes through the bulging glass */for(let i=0;i<8;i++){const a=i/8*Math.PI*2,q=1/Math.hypot(1,.75);CUT.push(new THREE.Plane());CUT0.push(new THREE.Plane(new V3(-Math.cos(a)*.75*q,-Math.sin(a)*.75*q,-q),q*(.565+.75*Math.sin(a)*.56)));}

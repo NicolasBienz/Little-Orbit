@@ -4399,14 +4399,14 @@ function showChar(){
 /* ================= cartoon character (1930s rubber-hose style, original design) =================
    Smooth parts modelled in Blender (head, body, gloves, shoes); arms and legs are bendy hoses rebuilt every frame.
    Toon shading with black ink outlines. Eyes are big pie-eyes, kept as settings for later customisation. */
-const TOON={tpl:null,cfg:{eyeSize:1,eyeGap:1,pupil:'pie',skin:'#f2c8a0',shorts:'#d8342c',shirt:'#f4ead2',shoe:'#5a3218',glove:'#fbfbf6',hose:'#1a1412',hair:'#1a1412',dj:'flip',top:'none',hat:'none',cloth:'#3a6ea5',model:'little',lskin:'#28272b',lshoe:'#a3000f',mouth:'grin',leye:'black',hatCol:'#3a7bd5',hatDes:'plain'}};
+const TOON={tpl:null,cfg:{eyeSize:1,eyeGap:1,pupil:'pie',pupCol:'',skin:'#f2c8a0',shorts:'#d8342c',shirt:'#f4ead2',shoe:'#5a3218',glove:'#fbfbf6',hose:'#1a1412',hair:'#1a1412',dj:'flip',top:'none',hat:'none',cloth:'#3a6ea5',model:'little',lskin:'#28272b',lshoe:'#a3000f',leye:'black',hatCol:'#3a7bd5',hatDes:'plain'}};
 /* your look (character menu), kept in this browser */
 try{Object.assign(TOON.cfg,STORE.get('neon-orbit-look',{}));}catch(e){}
 /* Little is the only player character; Classic and Guy stay in the code for NPCs later (newToon reads cfg.model) */
 TOON.cfg.model='little';if(!TOON.cfg.hatCol)TOON.cfg.hatCol='#3a7bd5';
 /* Sunny was removed: anyone still set to him is back to the classic character */
 try{const l=STORE.get('neon-orbit-look');if(l?.model==='sunny'){l.model='classic';STORE.set('neon-orbit-look',l);}}catch(e){}
-function saveLook(){try{const{pupil,hair,dj,top,hat,cloth,model,lskin,lshoe,hatCol,hatDes,mouth,leye}=TOON.cfg;STORE.set('neon-orbit-look',{pupil,hair,dj,top,hat,cloth,model,lskin,lshoe,hatCol,hatDes,mouth,leye});}catch(e){}if(TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}}
+function saveLook(){try{const{pupil,pupCol,hair,dj,top,hat,cloth,model,lskin,lshoe,hatCol,hatDes,leye}=TOON.cfg;STORE.set('neon-orbit-look',{pupil,pupCol,hair,dj,top,hat,cloth,model,lskin,lshoe,hatCol,hatDes,leye});}catch(e){}if(TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}}
 loadModel('toon','toon.json',sc=>{TOON.tpl=sc;});
 loadModel('guy','guy.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(o.isMesh){o.geometry=floatGeo(o.geometry.clone());o.geometry.applyMatrix4(o.matrixWorld);o.geometry.computeVertexNormals();}});TOON.tplGuy=sc;
   if(TOON.cfg.model==='guy'&&TOON.av){TOON.av.root.removeFromParent();TOON.av=null;}});
@@ -4950,7 +4950,7 @@ function hexRefresh(){try{SET;}catch(e){return;}if(!SET.hex){hexG.visible=false;
 function menuTab(m){if(m==='set')m='game';KB.cap=null;if(m==='ctl')kbRender();document.querySelectorAll('#menuTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));$('achList').hidden=m!=='ach';if(m==='ach')renderAch();for(const[k,id]of[['game','menuGame'],['gfx','menuGfx'],['aud','menuAud']])$(id).hidden=m!==k;$('ctl').hidden=m!=='ctl';$('charSet').hidden=m!=='char';if(m==='char'){renderLook();$('charPrevSlot').appendChild($('charCv'));custRefresh();showChar();}else if($('charPrevSlot').contains($('charCv')))$('charHome').appendChild($('charCv'));}
 /* only the options a character can wear are shown: eyes, tops and colours are the classic character's; hats and double
    jumps work for everyone */
-function lookGroups(el){el.querySelectorAll('.lookgrp').forEach(g=>{g.hidden=!g.dataset.for.split(' ').includes(TOON.cfg.model||'classic');});el.querySelectorAll('.hatgrp').forEach(g=>{g.hidden=(TOON.cfg.hat||'none')==='none';});}
+function lookGroups(el){el.querySelectorAll('.lookgrp').forEach(g=>{g.hidden=!g.dataset.for.split(' ').includes(TOON.cfg.model||'classic');});el.querySelectorAll('.hatgrp').forEach(g=>{g.hidden=(TOON.cfg.hat||'none')==='none';});pupRow(el);}
 function renderLook(){document.querySelectorAll('#charSet .lookrow').forEach(r=>{const k=r.dataset.look;r.querySelectorAll('button').forEach(b=>b.classList.toggle('on',TOON.cfg[k]===b.dataset.v));});lookGroups($('charSet'));}
 $('charSet').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;saveLook();renderLook();custRefresh();sfx('pick');if(k==='dj')charDjPreview();});
 $('menuTabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b)menuTab(b.dataset.m);};
@@ -7689,7 +7689,7 @@ const measure=I=>{const b=new THREE.Box3(),m=new THREE.Matrix4(),iv=new THREE.Ma
 const basis=I=>{const x=I.C.clone().sub(I.S0).normalize(),r=I.S0.clone().normalize(),z=new V3().crossVectors(x,r).normalize(),y=new V3().crossVectors(z,x).normalize();return{x,y,z,o:I.S0.clone()};};
 /* you, as you've dressed yourself, at the window: only once Little himself has loaded (newToon gives the classic stand-in before that), made anew when the look changes. SIT = how big he is and where, all of him inside the hull */
 const SIT={s:.385,x:0,y:.155,z:.34};FILM.SIT=SIT;
-const lookKey=()=>{const{top,hat,cloth,lskin,lshoe,hatCol,hatDes,mouth,leye,dj}=TOON.cfg;return[top,hat,cloth,lskin,lshoe,hatCol,hatDes,mouth,leye,dj].join();};
+const lookKey=()=>{const{top,hat,cloth,lskin,lshoe,hatCol,hatDes,leye,pupil,pupCol,dj}=TOON.cfg;return[top,hat,cloth,lskin,lshoe,hatCol,hatDes,leye,pupil,pupCol,dj].join();};
 const sitPlace=I=>{if(I.sit||I.cut){I.rk.updateWorldMatrix(true,false);for(let i=0;i<CUT.length;i++)CUT[i].copy(CUT0[i]).applyMatrix4(I.rk.matrixWorld);}};
 /* nothing of him outside the round cabin behind the glass (the model's Cabin: radius .21 round x 0, y .56): twelve planes round it cut everything he has on, whatever he does and wears */
 const CUT=Array.from({length:12},()=>new THREE.Plane()),CUT0=CUT.map((p,i)=>{const a=i/12*Math.PI*2,n=new V3(-Math.cos(a),-Math.sin(a),0);return new THREE.Plane(n,.198-n.y*.56);});/* and eight that lean in, so nothing comes through the bulging glass */for(let i=0;i<8;i++){const a=i/8*Math.PI*2,q=1/Math.hypot(1,.75);CUT.push(new THREE.Plane());CUT0.push(new THREE.Plane(new V3(-Math.cos(a)*.75*q,-Math.sin(a)*.75*q,-q),q*(.565+.75*Math.sin(a)*.56)));}
@@ -10748,17 +10748,31 @@ vec3 littleLeg(vec3 p,float sd,float t,float leg,float fm,float walk,vec3 rN){ve
     gLN=normalize(mix(rN,mix(N,rN+2.*cross(q.xyz,cross(q.xyz,rN)+q.w*rN),fz),lw));}
   return p;}
 `;
-var LITTLE_MOUTHS=['grin','smile','open','tongue','smirk','oh'];   /* uMouth: index here (0 = the model's own grin) */
-const LITTLE_GLSL=`if(aPart<-.5)transformed=mix(vec3(-.046,.8,-.077),transformed,max(smoothstep(.3,.6,uZen),step(.5,uMouth)));
-  /* meditating: the open grin (a hollow with teeth in it) is pressed out onto the head's round surface and closes */
-  if(uZen>0.){vec3 dh=transformed-vec3(-.046,.8,-.077);float lh=max(length(dh),1e-4);vec2 mq=(transformed.xy-${MOUTH_C})/(${MOUTH_R}*1.12);
-    vec2 m4=mq*mq*mq*mq;float mz=max(smoothstep(.35,.75,uZen),step(.5,uMouth))*smoothstep(1.,.9,pow(m4.x+m4.y,.25))*step(transformed.y,.79)*step(.15,dh.z/lh)*step(lh,.203)*step(aPart,.5);
-    if(mz>0.){transformed=mix(transformed,vec3(-.046,.8,-.077)+dh/lh*.205,mz);
+/* his two eyes, measured on the model (they are hollows in his head with black paint in them, a slice left out on their left side): litEye gives the place of a
+   direction n from the middle of his head in the nearer eye's own flat coordinates (1 = .05, about half the eye's width; x right, y up) and how far the hollow reaches that way (R) */
+const LITTLE_EYE=`vec2 litEye(vec3 n,out float R){bool L=n.x<-.105;vec3 c=L?vec3(-.4755,.2225,.8511):vec3(.2805,.2245,.9332),u=L?vec3(.873,0.,.4877):vec3(.9577,0.,-.2878),v=L?vec3(.1085,.9749,-.1942):vec3(-.0646,.9745,-.215);
+ vec2 e=vec2(dot(n,u),dot(n,v))/max(dot(n,c),.2)*4.,a=e/max(length(e),1e-4),b=vec2(a.x*a.x-a.y*a.y,2.*a.x*a.y),d=vec2(b.x*a.x-b.y*a.y,b.y*a.x+b.x*a.y),f=vec2(b.x*b.x-b.y*b.y,2.*b.x*b.y);
+ R=L?1.1434+dot(vec4(-.1068,.0208,-.13,-.092),vec4(a,b))+dot(vec4(.0298,-.0054,-.0008,.016),vec4(d,f)):1.1304+dot(vec4(.0618,.0388,-.1558,.0912),vec4(a,b))+dot(vec4(-.0234,.0032,.0056,-.0148),vec4(d,f));return e;}
+/* the same for his grin: x from its middle, y from its curve (my above its lowest point there), mh = half its height there. In .2 = the head's radius */
+vec2 litGrin(vec3 n,out float mh,out float my){vec2 q=n.xy*.2-vec2(-.0225,-.0889);my=3.57*q.x*q.x;float t=q.x/.1178;t*=t;mh=.0375*sqrt(max(0.,1.-t*t*t));return vec2(q.x,q.y-my);}
+/* how far from the grin's edge (less than 0 inside it) */
+float litMouth(vec3 n){float mh,my;vec2 q=litGrin(n,mh,my);float t=q.x*q.x/.013877,g=t*t*t+q.y*q.y/.00140625-1.,gy=q.y/.000703125;return g/max(length(vec2(6.*t*t*q.x/.013877-gy*7.14*q.x,gy)),.5);}
+`;
+/* his one mouth is the big grin. U.uMouth is no shader value: a number that films and moments set, how far his jaw opens then (littleMouth, 12s01) */
+var LITTLE_MOUTHS=['grin','smile','open','tongue','smirk','oh','sad','held'];
+const LITTLE_GLSL=`  /* white eyes: the hollows are filled, each a smooth ball level with the skin at its rim */
+  if(uEye>.5&&abs(aPart)<.5){vec3 dh=transformed-vec3(-.046,.8,-.077);float lh=max(length(dh),1e-4);if(lh<.216&&dh.z>.02&&transformed.y>.765){float eR;vec2 e=litEye(dh/lh,eR);
+    float le=length(e),k=(lh<.2036?smoothstep(eR+.55,eR+.42,le):smoothstep(eR+.42,eR+.12,le))*smoothstep(.001,.006,litMouth(dh/lh))*step(-.03,dh.y);/* the wall reaches out behind the rim in places; the grin just below stays */
+    if(k>0.){transformed=mix(transformed,vec3(-.046,.8,-.077)+dh/lh*((dh.x/lh<-.105?.2072-dot(e,vec2(.0007,.0008)):.2065+dot(e,vec2(.0004,-.0008)))+.0040*(1.-min(1.,dot(e,e)/(eR*eR)))),k);
 #ifndef FLAT_SHADED
-    vNormal=normalize(mix(vNormal,normalMatrix*(dh/lh),mz));
+    vNormal=normalize(mix(vNormal,normalMatrix*(dh/lh),k));
 #endif
-    }}
-{vec3 o=transformed,p=o;vPt=aPart;vLo=o;
+    }}}
+  /* his jaw (uJaw: 1 the grin as it's painted, 0 shut, above 1 open wider; littleMouth): the lower edge of the grin rises to the upper one, teeth and all, the chin comes along.
+     Its upper edge never moves, his eyes are right above it. vLo keeps where a point was painted */
+  vec3 rst=transformed;if(abs(aPart)<.5&&abs(uJaw-1.)>.001){vec3 dh=transformed-vec3(-.046,.8,-.077);float lh=max(length(dh),1e-4);if(dh.z>.02&&lh<.23){float mh,my;vec2 q=litGrin(dh/lh,mh,my);float d=mh+.003-q.y,t=q.x*q.x/.0156;
+    if(d>0.&&t<1.){mh=.0375*sqrt(1.-t*t*t);vec2 n=dh.xy/lh;n.y+=(1.-uJaw)*min(d,2.*mh)*(1.-smoothstep(0.,.055,d-2.*mh-.006))*5.;transformed=vec3(-.046,.8,-.077)+vec3(n,sqrt(max(.02,1.-dot(n,n))))*lh;}}}
+{vec3 o=transformed,p=o;vPt=aPart;vLo=rst;
   float s=sin(uPh),s2=sin(uPh*2.),walk=uAmp*(1.-uSit);
   vec3 hc=vec3(-.046,.8,-.077);float hm=smoothstep(.219,.21,length(o-hc));/* armour (12s4): 5/6 on an arm, 7 on the head, 8 on the chest */bool aRm=aPart>4.5&&aPart<6.5,aHd=aPart>6.5&&aPart<7.5,aCh=aPart>7.5;if(aHd)hm=1.;else if(aPart>4.5)hm=0.;
   /* holding his breath (12q9b): both cheeks swell up beside his mouth */
@@ -10826,81 +10840,34 @@ const LITTLE_GLSL=`if(aPart<-.5)transformed=mix(vec3(-.046,.8,-.077),transformed
    in slightly different greys, so seams showed as blocky, pixelly patches all over his body. Every dark, uncoloured texel
    is drawn as one even skin black instead, except on the front of his head (eyes, mouth), so his face, white gloves,
    teeth and red shoes keep their texture exactly; the game's lighting does the shading */
-const LITTLE_SKIN=`if(uNoHd>.5&&vLo.y>.578)discard;/* seen through his own eyes (sitting in the bath, on the toilet): no head in the way */
+const LITTLE_SKIN=`if(uNoHd>.5&&vLo.y>.578||!gl_FrontFacing&&(vLo.y<.62||vLo.z>-.077||uNoHd>.5||uGone>.5))discard;/* seen through his own eyes (sitting in the bath, on the toilet): no head in the way */
 {/* out of breath (12q9b): his face goes blue, from the top of his head down to his neck */vec3 skC=mix(uSkin,vec3(.10,.27,.66),uBlue*.86*smoothstep(.555,.66,vLo.y)*step(vPt,.5));vec3 dn=normalize(vLo-vec3(-.046,.8,-.077));float face=smoothstep(.235,.215,length(vLo-vec3(-.046,.8,-.077)))*smoothstep(.0,.25,dn.z);
   /* a painted highlight on his left shoe read as a white spot: red, like the rest of it */
   if(vLo.x>0.&&vLo.y>.085&&vLo.y<.15&&length(vLo.xz-vec2(.067,-.028))>.068){diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.364,0.,.002),smoothstep(.006,.03,min(diffuseColor.g,diffuseColor.b)));}
   /* his shoes in the colour chosen in Customize (uShoe; #a3000f = the red they're painted in, left as it is): the paint's light and dark stay */
   float shK=0.;/* where his shoes were painted over: never skin, or black shoes would take the skin's colour below */
-  if(vLo.y<.17){vec3 sc=diffuseColor.rgb;float rd=smoothstep(.03,.10,sc.r-max(sc.g,sc.b))*step(.02,distance(uShoe,vec3(.367,0.,.0048)));diffuseColor.rgb=mix(sc,uShoe*min(1.35,sc.r/.364)+min(sc.g,sc.b)*.6,rd);shK=rd;}
+  if(vLo.y<.17){vec3 sc=diffuseColor.rgb;float rd=smoothstep(.55,.8,(sc.r-max(sc.g,sc.b))/max(sc.r,1e-4))*smoothstep(.008,.02,sc.r)*step(vPt,2.5)*step(.02,distance(uShoe,vec3(.367,0.,.0048)));diffuseColor.rgb=mix(sc,uShoe*mix(1.,min(1.35,sc.r/.364),.3)+min(sc.g,sc.b)*.3,rd);shK=rd;}
   vec3 cc=diffuseColor.rgb;float lm=dot(cc,vec3(.2126,.7152,.0722)),sat=max(cc.r,max(cc.g,cc.b))-min(cc.r,min(cc.g,cc.b));
-  /* his skin colour (uSkin, chosen in Customize). On the front of his head only the grey skin texels change: his eyes
-     and mouth are drawn in pure black there, and stay black */
-  float dk=smoothstep(.16,.11,lm)*smoothstep(.07,.035,sat)*(1.-shK);/* Nobody's tonic: only his gloves and shoes are left */if(uGone>.5&&(dk>.35||face>.02))discard;float k=dk*((1.-face)+face*smoothstep(.003,.008,lm));
-  /* specks where the texture's pieces meet: his body, the back and the top of his head are skin through and through */
-  k=max(k,step(vPt,.5)*smoothstep(.215,.235,vLo.y)*max(1.-smoothstep(.0,.02,face),smoothstep(.915,.925,vLo.y)));
-  /* his eyes are black but streaked with thin grey lines in the texture, which took the skin colour. On his face, a texel
-     mostly surrounded by pure black (11 or more of 16 texels round it, 2 and 4 texels away) is part of an eye or the
-     mouth: it's drawn black. Skin beside an eye, or at the edge of a piece of the texture, has at most about half */
-  float nb=0.;if(face>.01){for(int i=0;i<8;i++){float a=float(i)*.785398;vec2 d=vec2(cos(a),sin(a))*uTx;
-    vec3 c1=texture2D(map,vMapUv+d*2.).rgb,c2=texture2D(map,vMapUv+d*4.).rgb;nb+=step(dot(c1,vec3(.2126,.7152,.0722)),.004)+step(dot(c2,vec3(.2126,.7152,.0722)),.004);}}
-  /* the eyes and the mouth are hollows (less than .2 from his head's middle; the skin is at .202-.209): in there, any dark
-     texel with black around it is black, so the hollows' walls and the slivers between teeth don't show skin. A big grey
-     patch with little black round it (the pie-cut in each eye) keeps the skin colour */
-  float ins=face*smoothstep(.2035,.2005,length(vLo-vec3(-.046,.8,-.077)));
-  float feat=max(face*smoothstep(10.,11.,nb),ins*smoothstep(1.5,3.5,nb));diffuseColor.rgb=mix(mix(cc,skC,k*(1.-feat)),vec3(.004),feat*smoothstep(.3,.2,lm));
-  /* white eyes with a black pie-cut pupil in each, if you pick them in Customize (uEye; black ones are the default on every skin, the user's rule) */
-  float eD=uEye;if(eD>.001&&dn.z>.1&&vLo.y>.785){vec2 e=vLo.xy-vec2(-.046,.8);float sd=e.x<-.02?-1.:1.;e-=sd<0.?vec2(-.095,.052):vec2(.057,.054);
-    vec2 er=sd<0.?vec2(.0445,.0545):vec2(.0465,.0525);float o=length(e/er),aw=max(fwidth(o),.02),w1=1.-smoothstep(1.-aw,1.+aw,o);vec2 pe=(e-vec2(-.006,-.008))/(er*vec2(.60,.66));float po=length(pe),pw=max(fwidth(po),.03);
-    float an=atan(pe.y,pe.x),cut=smoothstep(.36,.30,abs(abs(an)<1.6?9.:an>0.?an-2.85:an+3.43))*smoothstep(.12,.2,po);float pup=(1.-smoothstep(1.-pw,1.+pw,po))*(1.-cut);
-    vec3 ec=mix(vec3(.93,.91,.86),vec3(.006),max(pup,smoothstep(.86,.92,o)*smoothstep(.10,.25,dot(skC,vec3(.2126,.7152,.0722)))));diffuseColor.rgb=mix(diffuseColor.rgb,ec,eD*w1);}
-  /* half-closed eyes (uLid 0..1, only in a film): a lid of his own skin comes down over each eye, with a line along its edge */
-  if(uLid>.001&&dn.z>.1&&vLo.y>.785){vec2 e=vLo.xy-vec2(-.046,.8);float sd=e.x<-.02?-1.:1.;e-=sd<0.?vec2(-.095,.052):vec2(.057,.054);e/=sd<0.?vec2(.0445,.0545):vec2(.0465,.0525);
-    float o=length(e),y=1.12-2.2*uLid-.10*e.x*e.x,on=1.-smoothstep(1.06,1.12,o);float sl=dot(skC,vec3(.2126,.7152,.0722));vec3 lc=sl<.25?mix(skC,vec3(.55,.53,.56),.5):skC*.25;
-    diffuseColor.rgb=mix(diffuseColor.rgb,skC,on*smoothstep(y-.03,y+.03,e.y));diffuseColor.rgb=mix(diffuseColor.rgb,lc,on*smoothstep(.10,.05,abs(e.y-y))*step(.02,uLid));}
-  /* meditating: his grin closes. The open mouth (teeth and all) is painted over with skin, and a calm closed mouth is
-     drawn instead, a thin line with the corners turned up a touch, a shade lighter than dark skin (darker than light skin) */
-  /* a mouth of his own (Customize, uMouth 1..5), or the calm closed mouth while meditating: the grin (teeth and all) is painted
-     over with skin and the new mouth drawn on it. Lines and rims are a shade lighter than dark skin (darker than light skin) so
-     they show on any skin; inside the mouth is dark red, the tongue pink, teeth white */
-  float zz=smoothstep(.35,.75,uZen),zc=max(zz,step(.5,uMouth))*face;if(zc>0.){vec2 q=vLo.xy-${MOUTH_C};vec2 q4=q/${MOUTH_R};q4*=q4;q4*=q4;float inM=smoothstep(1.06,.96,pow(q4.x+q4.y,.25));
-    float sl=dot(skC,vec3(.2126,.7152,.0722));vec3 lc=sl<.25?mix(skC,vec3(.55,.53,.56),.55):skC*.25;
-    vec3 col=skC;float ax=abs(q.x);
-    /* a line: y(x) curve, half-length w, thickness t */
-    #define LIT_LINE(yy,w,t) (smoothstep(t,t*.45,abs(q.y-(yy)))*smoothstep(w,w-.012,ax))
-    float m=uMouth*(1.-zz);
-    if(zz>.5||m<.5){float ly=-.008+.012*pow(clamp(ax/.075,0.,1.),2.);col=mix(col,lc,LIT_LINE(ly,.08,.005));}
-    else if(m<1.5){/* smile: a wide closed smile, corners up, little dimples */float ly=-.012+.034*pow(clamp(ax/.09,0.,1.),2.);
-      float dm=smoothstep(.006,.003,length(vec2(ax-.093,q.y-.024)));col=mix(col,lc,max(LIT_LINE(ly,.095,.0065),dm));}
-    else if(m<2.5||m<3.5){/* open smile (D shape); with a tongue (3) */float top=-.004+.012*pow(clamp(ax/.085,0.,1.),2.),bot=-.062+.07*pow(clamp(ax/.085,0.,1.),2.);
-      float ins=smoothstep(.0,.003,top-q.y)*smoothstep(.0,.003,q.y-bot)*step(ax,.085);float rim=max(LIT_LINE(top,.088,.006),LIT_LINE(bot,.088,.006));
-      vec3 c2=vec3(.22,.03,.05);if(m>2.5){float tg=smoothstep(.034,.03,length((q-vec2(.012,-.05))*vec2(1.,1.25)));c2=mix(c2,vec3(.93,.36,.42),tg);}
-      else{float th=step(top-.016,q.y)*step(ax,.06);c2=mix(c2,vec3(.96,.94,.9),th);}
-      col=mix(mix(col,c2,ins),lc,rim);}
-    else if(m<4.5){/* smirk: one side up */float t=clamp((q.x+.07)/.14,0.,1.),ly=-.016+.04*t*t;col=mix(col,lc,LIT_LINE(ly,.075,.006));
-      col=mix(col,lc,smoothstep(.006,.003,length(vec2(q.x-.078,q.y-.028))));}
-    else if(m>6.5){/* holding his breath: pressed shut, a tight wavy line with a crease at each end */float ly=-.004+.0055*sin(q.x*150.);col=mix(col,lc,max(LIT_LINE(ly,.040,.0075),smoothstep(.0065,.0025,abs(ax-.050+.010*pow(q.y/.02,2.)))*smoothstep(.024,.014,abs(q.y+.002))));}
-    else if(m>5.5){/* fed up (his parents in the opening film, 13jb): corners down */float ly=.008-.040*pow(clamp(ax/.08,0.,1.),2.);col=mix(col,lc,LIT_LINE(ly,.084,.008));}
-    else{/* oh! a small round open mouth */vec2 e=q-vec2(0.,-.02);float r=length(e*vec2(1.,.82));float ins=smoothstep(.032,.029,r),rim=smoothstep(.004,.0015,abs(r-.032));
-      col=mix(mix(col,vec3(.22,.03,.05),ins),lc,rim);}
-    #undef LIT_LINE
-    /* the skin around it stops at his eyes */vec2 ey=vLo.xy-vec2(-.046,.8);float ed=ey.x<-.02?-1.:1.;ey-=ed<0.?vec2(-.095,.052):vec2(.057,.054);ey/=ed<0.?vec2(.0445,.0545):vec2(.0465,.0525);
-    diffuseColor.rgb=mix(diffuseColor.rgb,col,zc*max(inM,step(.5,uMouth)*smoothstep(.15,.12,length(q)))*smoothstep(1.06,1.14,length(ey)));}}`;
-/* meditating, his mouth closes: a thin patch of skin shaped like his grin, lying just on the head's round surface over
-   the mouth (the grin is a hollow with teeth, and the model has a crack in it that paint can't hide). It goes through
-   the same shader (aPart -1), so it moves with his head; it shrinks to nothing inside his head unless he meditates.
-   Its texture coordinates point at a plain skin texel from the back of his head; the closed mouth line is drawn on it */
-function littleMouthPatch(g){if(LITTLE.patch!==undefined)return LITTLE.patch;LITTLE.patch=null;
-  const P=g.attributes.position,UV=g.attributes.uv;if(!UV)return null;const hc=[-.046,.8,-.077],R=.2085,C=[-.068,.722],RR=[.138,.078*1.12];
-  let su=null;for(let i=0;i<P.count&&!su;i++){if(P.getZ(i)-hc[2]<-.19&&Math.abs(P.getY(i)-hc[1])<.03)su=[UV.getX(i),UV.getY(i)];}if(!su)return null;
-  const N=72,M=36,pos=[],nrm=[],uv=[],ap=[],as=[],idx=[],id=(i,j)=>i*(M+1)+j;
-  for(let i=0;i<=N;i++)for(let j=0;j<=M;j++){const qx=(i/N)*2-1,qy=(j/M)*2-1,x=C[0]+qx*RR[0],y=C[1]+qy*RR[1],dx=x-hc[0],dy=y-hc[1],dz=Math.sqrt(Math.max(0,R*R-dx*dx-dy*dy));
-    pos.push(x,y,hc[2]+dz);nrm.push(dx/R,dy/R,dz/R);uv.push(su[0],su[1]);ap.push(-1);as.push(0);}
-  const ins=(qx,qy)=>Math.pow(qx**4+qy**4,.25)<=1;
-  for(let i=0;i<N;i++)for(let j=0;j<M;j++){const qx=((i+.5)/N)*2-1,qy=((j+.5)/M)*2-1;if(!ins(qx,qy))continue;idx.push(id(i,j),id(i+1,j),id(i+1,j+1),id(i,j),id(i+1,j+1),id(i,j+1));}
-  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(nrm,3));
-  G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));G.setAttribute('aPart',new THREE.Float32BufferAttribute(ap,1));G.setAttribute('aSide',new THREE.Float32BufferAttribute(as,1));G.setIndex(idx);
-  return LITTLE.patch=G;}
+  /* his skin colour (uSkin, chosen in Customize): his body and head are skin through and through, whatever specks and seams the paint has; gloves, socks and shoes keep theirs but for its dark, uncoloured texels */
+  float dk=smoothstep(.16,.11,lm)*smoothstep(.07,.035,sat)*(1.-shK);/* Nobody's tonic: only his gloves and shoes are left */if(uGone>.5&&(dk>.35||face>.02))discard;
+  diffuseColor.rgb=mix(cc,skC,max(dk,step(vPt,.5)*smoothstep(.215,.235,vLo.y)));
+  /* his face: the shapes as they were painted, drawn anew with even edges (the paint is ragged there), only the teeth are the texture's own. Eyes and grin are hollows (the skin is at .202-.209 from
+     his head's middle), their walls black. His eyes are black pies with a slice left out in his skin's colour (the user's rule: black on every skin), or white ones, if you pick them in
+     Customize (uEye): then the hollow is filled, nothing of the black stays, and what looks out is a picture (uPupT, 12s01), moved by where he looks (uLook) and turned by uPupR; on light skin
+     an even ink line runs round it. Half-closed (uLid 0..1, only in a film) or blinking (uBlk): a lid of his own skin comes down over each eye, with a line along its edge */
+  if(face>0.&&abs(vPt)<.5&&dn.z>.05){const vec3 INK=vec3(.004);float ra=length(vLo-vec3(-.046,.8,-.077)),sd=litMouth(dn),am=max(fwidth(sd),.0004),eR;vec2 e=litEye(dn,eR);float l=length(e),aw=max(fwidth(l),.004),hol=sd<.010?smoothstep(.2044,.2030,ra):uEye<.5&&l<eR+.8?smoothstep(.2026,.2010,ra):0.;
+    /* a stray dark spot on his third tooth */{float mh,my;vec2 q=litGrin(dn,mh,my);cc=mix(cc,vec3(.56,.47,.42),smoothstep(1.2,.85,length((q-vec2(-.0181,-.0240))/vec2(.0036,.0068)))*smoothstep(.4,.3,lm));lm=dot(cc,vec3(.2126,.7152,.0722));}
+    vec3 fc=mix(skC,INK,max(hol,smoothstep(am,-am,sd-.0022)));fc=mix(fc,mix(cc,INK,smoothstep(.3,.2,lm)),smoothstep(am,-am,sd-mix(.0012,.012,hol)));
+    if(uEye<.5&&sd>.0022){bool L=dn.x<-.105;vec2 A=L?vec2(.092,.022):vec2(.38,-.052),u=L?normalize(vec2(-1.236,.384)):normalize(vec2(-1.212,.592)),d=L?normalize(vec2(-1.054,-.564)):normalize(vec2(-1.316,-.278)),q=e-A;
+      fc=mix(fc,mix(INK,skC,smoothstep(-aw,aw,min(u.x*q.y-u.y*q.x,q.x*d.y-q.y*d.x))),max(smoothstep(aw,-aw,l-eR-.05),hol));}
+    diffuseColor.rgb=fc;}
+  float lid=max(uLid,uBlk);if((uEye>.5||lid>.001)&&dn.z>.1&&vLo.y>.77&&abs(vPt)<.5){float eR;vec2 e=litEye(dn,eR);float l=length(e),aw=max(fwidth(l),.004),R1=eR+.07,sl=dot(skC,vec3(.2126,.7152,.0722)),on=smoothstep(R1+aw,R1-aw,l);
+    if(uEye>.5){vec2 q=e-uLook-vec2(dn.x<-.105?.11:-.11,-.02);float cr=cos(uPupR),sr=sin(uPupR);q=mat2(cr,-sr,sr,cr)*q;
+      vec3 ec=texture2D(uPupT,q/2.7+.5).rgb;ec=mix(ec,vec3(.006),smoothstep(.10,.25,sl)*smoothstep(-aw,aw,l-R1+.09));
+      diffuseColor.rgb=mix(diffuseColor.rgb,ec,on);}
+    if(lid>.001){float y=1.48-2.72*lid-.13*e.x*e.x,o2=smoothstep(R1+.10,R1+.04,l);vec3 lc=sl<.25?mix(skC,vec3(.55,.53,.56),.5):skC*.25;
+      diffuseColor.rgb=mix(diffuseColor.rgb,skC,o2*smoothstep(y-.04,y+.04,e.y));diffuseColor.rgb=mix(diffuseColor.rgb,lc,on*smoothstep(.11,.05,abs(e.y-y))*step(.02,lid));}}
+  if(!gl_FrontFacing)diffuseColor.rgb=vec3(.002);}`;
 /* he's the star of the show: however dark it is he keeps at least this much light (HERO, worked out for the exposure in 13e), a soft cool one from
    above, so night and unlit rooms never swallow him, and an edge light that draws his outline against the dark */
 var HERO={value:0};const HERO_GLSL=`{float got=dot(totalDiffuse,vec3(.3333))/max(dot(diffuseColor.rgb,vec3(.3333)),.002),need=max(0.,uHero-got)*step(.0001,uHero);
@@ -10909,16 +10876,16 @@ var HERO={value:0};const HERO_GLSL=`{float got=dot(totalDiffuse,vec3(.3333))/max
 /* the same for what he wears (its own copies: the materials are shared with the world) */
 function heroWear(g){const M=heroWear.m=heroWear.m||new Map();g.traverse(o=>{if(!o.isMesh||Array.isArray(o.material)||!o.material.lights&&!o.material.isMeshToonMaterial&&!o.material.isMeshStandardMaterial||o.material.isShaderMaterial||o.material.userData.hero)return;const a=o.material;let b=M.get(a);if(!b){b=a.clone();b.userData.hero=1;const f=a.onBeforeCompile,k=a.customProgramCacheKey();
   b.onBeforeCompile=(sh,r)=>{f&&f.call(a,sh,r);sh.uniforms.uHero=HERO;const T=sh.fragmentShader.includes('totalDiffuse')?'':'vec3 totalDiffuse=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;';sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',HERO_GLSL.replace('{float got','{'+T+'float got')+'#include <opaque_fragment>').replace('void main() {','uniform float uHero;\nvoid main() {');};b.customProgramCacheKey=()=>'hero|'+k;M.set(a,b);}o.material=b;});}
-const LITTLE_UNI='uniform float uPuff,uFt,uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uAbX,uPiR,uPiL,uKick,uSpread,uFlut,uZen,uRun,uArmDn,uMouth,uGun,uWl,uHr,uTw;uniform vec3 uLg[6],uUb;uniform vec4 uLq[2];uniform vec2 uElb,uWrs,uCurl;uniform vec3 uAg[8];uniform vec4 uAq[2];\nattribute float aPart,aSide;\nvarying vec3 vLo;varying float vPt;\n';
+const LITTLE_UNI='uniform float uPuff,uFt,uPh,uAmp,uT,uWave,uSit,uYaw,uPit,uJump,uJv,uSwim,uAbR,uAbL,uAbX,uPiR,uPiL,uKick,uSpread,uFlut,uZen,uRun,uArmDn,uEye,uJaw,uGun,uWl,uHr,uTw;uniform vec3 uLg[6],uUb;uniform vec4 uLq[2];uniform vec2 uElb,uWrs,uCurl;uniform vec3 uAg[8];uniform vec4 uAq[2];\nattribute float aPart,aSide;\nvarying vec3 vLo;varying float vPt;\n';
 /* his shadow is cast by the same moving body */
-function littleDepth(U){const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});m.defines={FLAT_SHADED:''};m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);};m.customProgramCacheKey=()=>'littleD17';return m;}
+function littleDepth(U){const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});m.defines={FLAT_SHADED:''};m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+LITTLE_EYE+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);};m.customProgramCacheKey=()=>'littleD20';return m;}
 function newLittle(C){const L=TOON.tplLittle;if(!L)return null;const S=LITTLE.S,T={little:1};
   const root=new THREE.Group(),mov=new THREE.Group(),hips=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group();root.add(mov);mov.add(hips);hips.add(body);body.add(head);
-  const U={uPuff:{value:0},uFt:{value:0},uBlue:{value:0},uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uAbX:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0},uZen:{value:0},uRun:{value:0},uArmDn:{value:1},uMouth:{value:LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin')>0?LITTLE_MOUTHS.indexOf(C?.mouth||TOON.cfg.mouth||'grin'):0},uEye:{value:(C?.leye||TOON.cfg.leye)==='white'?1:0},uGun:{value:0},uNoHd:{value:0},uGone:{value:0},uLid:{value:0},uWl:{value:0},uHr:{value:0},uTw:{value:0},uLg:{value:[...Array(6)].map(()=>new V3())},uUb:{value:new V3()},uLq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uElb:{value:new THREE.Vector2()},uWrs:{value:new THREE.Vector2()},uCurl:{value:new THREE.Vector2()},uAg:{value:[...Array(8)].map(()=>new V3())},uAq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uSkin:{value:new THREE.Color(C?.lskin||TOON.cfg.lskin||'#28272b')},uShoe:{value:new THREE.Color(C?.lshoe||TOON.cfg.lshoe||'#a3000f')},uTx:{value:1/1024}};
-  L.traverse(o=>{if(!o.isMesh)return;const iw=o.material.map?.image?.width;if(iw)U.uTx.value=1/iw;const m=new THREE.MeshStandardMaterial({map:o.material.map,roughness:.6,metalness:0,envMapIntensity:.3});
-    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);
-      sh.uniforms.uHero=HERO;sh.fragmentShader='uniform vec3 uSkin,uShoe;uniform float uTx,uZen,uMouth,uNoHd,uGone,uEye,uBlue,uLid;\nvarying vec3 vLo;varying float vPt;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+LITTLE_SKIN).replace('#include <opaque_fragment>',HERO_GLSL+'#include <opaque_fragment>').replace('void main() {','uniform float uHero;\nvoid main() {');};
-    m.customProgramCacheKey=()=>'little22';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;k.customDepthMaterial=littleDepth(U);mov.add(k);const pg=littleMouthPatch(o.geometry);if(pg){const k2=new THREE.Mesh(pg,m);k2.scale.setScalar(S);mov.add(k2);}});
+  const U={uPuff:{value:0},uFt:{value:0},uBlue:{value:0},uPh:{value:0},uAmp:{value:0},uT:{value:0},uWave:{value:1},uSit:{value:0},uYaw:{value:0},uPit:{value:0},uJump:{value:0},uJv:{value:0},uSwim:{value:0},uAbR:{value:0},uAbL:{value:0},uAbX:{value:0},uPiR:{value:0},uPiL:{value:0},uKick:{value:0},uSpread:{value:0},uFlut:{value:0},uZen:{value:0},uRun:{value:0},uArmDn:{value:1},uMouth:{value:0},uJaw:{value:1},uEye:{value:(C?.leye||TOON.cfg.leye)==='white'?1:0},uBlk:{value:0},uPupR:{value:0,spin:(C?.pupil||TOON.cfg.pupil)==='spiral'},uLook:{value:new THREE.Vector2()},uPupT:{value:(C?.leye||TOON.cfg.leye)==='white'?pupTex(C?.pupil||TOON.cfg.pupil,C?.pupCol||TOON.cfg.pupCol):null},uGun:{value:0},uNoHd:{value:0},uGone:{value:0},uLid:{value:0},uWl:{value:0},uHr:{value:0},uTw:{value:0},uLg:{value:[...Array(6)].map(()=>new V3())},uUb:{value:new V3()},uLq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uElb:{value:new THREE.Vector2()},uWrs:{value:new THREE.Vector2()},uCurl:{value:new THREE.Vector2()},uAg:{value:[...Array(8)].map(()=>new V3())},uAq:{value:[new THREE.Vector4(0,0,0,1),new THREE.Vector4(0,0,0,1)]},uSkin:{value:new THREE.Color(C?.lskin||TOON.cfg.lskin||'#28272b')},uShoe:{value:new THREE.Color(C?.lshoe||TOON.cfg.lshoe||'#a3000f')},uTx:{value:1/1024}};
+  L.traverse(o=>{if(!o.isMesh)return;const iw=o.material.map?.image?.width;if(iw)U.uTx.value=1/iw;const m=new THREE.MeshStandardMaterial({map:o.material.map,roughness:.6,metalness:0,envMapIntensity:.3,side:THREE.DoubleSide,shadowSide:THREE.BackSide});/* both sides: there's a gap between two of his teeth, the inside of his head behind it is dark */
+    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+LITTLE_EYE+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('#include <begin_vertex>','#include <begin_vertex>\n'+LITTLE_GLSL);
+      sh.uniforms.uHero=HERO;sh.fragmentShader='uniform vec3 uSkin,uShoe;uniform float uTx,uNoHd,uGone,uEye,uBlue,uLid,uBlk,uPupR;uniform vec2 uLook;uniform sampler2D uPupT;\nvarying vec3 vLo;varying float vPt;\n'+LITTLE_EYE+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+LITTLE_SKIN).replace('#include <opaque_fragment>',HERO_GLSL+'#include <opaque_fragment>').replace('void main() {','uniform float uHero;\nvoid main() {');};
+    m.customProgramCacheKey=()=>'little25';const k=new THREE.Mesh(o.geometry,m);k.scale.setScalar(S);k.castShadow=true;k.customDepthMaterial=littleDepth(U);mov.add(k);});
   /* a head the size of the classic one, where his is, for hats: his head is .2 across, its middle .81 up */
   const hk=.2*S/.29;head.scale.setScalar(hk);head.position.y=.81*S-.27*hk;
   dressToon(body,head,{...C,top:'none'});heroWear(head);
@@ -11020,7 +10987,57 @@ function littleAnim(T,dt,st){const S=LITTLE.S,U=T.U,sp=st.swim?0:(st.speed||0);T
     let q=[-.046,.8,-.077];q=[q[0]*Math.cos(rl)-(q[1]-.62)*Math.sin(rl),.62+q[0]*Math.sin(rl)+(q[1]-.62)*Math.cos(rl),q[2]];q=rx(q,pt,.62,0);q=rx(q,lb,.42,0);
     T.head.rotation.set(pt+lb,h,rl,'YXZ');if(WL){const v=new V3(...q);littleUb(U,v);q=v.toArray();T.head.quaternion.premultiply(littleUbQ(U));}
     const off=new V3(0,-.27*T.head.scale.y,0).applyQuaternion(T.head.quaternion);
-    T.head.position.set(q[0]*S+off.x,q[1]*S+off.y,q[2]*S+off.z);T.head.userData.pos0=1;}littleHeld(T,dt,st);laPut(T);armorTick(T,st);}
+    T.head.position.set(q[0]*S+off.x,q[1]*S+off.y,q[2]*S+off.z);T.head.userData.pos0=1;}littleHeld(T,dt,st);laPut(T);armorTick(T,st);littleMouth(T,dt,st);littleEyes(T,dt,st);}
+/* ---------- what looks out of Little's white eyes (Customize: Eyes White, Pupils, Pupil colour) ----------
+   LITTLE_PUPILS: [id, name, its own colour (null = ink)]. pupDraw draws one round 0,0 in the eye's own size (half its width = 1, half its height 1.26, y down): the same drawing for the menu's
+   buttons (pupIcon) and for his eyes (pupTex: one picture per kind and colour, shared by everybody who wears it). The white round it is in the picture too, so there's nothing to blend.
+   Saved with his look: TOON.cfg.pupil and TOON.cfg.pupCol ('' = the pupil's own colour).
+   littleEyes (each frame, from littleAnim): his look wanders a little and runs ahead of his head's turns, he blinks, the spiral turns. The shader's side: 12s (uPupT, uLook, uPupR, uBlk) */
+const LITTLE_PUPILS=[['pie','Pie-cut'],['round','Round'],['dot','Small dot'],['shiny','Shiny'],['iris','Iris','#2f8fd8'],['cat','Cat','#8fc23a'],['goat','Goat','#d8a13a'],['ring','Ring'],['heart','Heart','#e0263c'],['dollar','Dollar','#1f9a4a'],['star','Star','#f5b417'],['spark','Sparkle','#2aa7c9'],['moon','Moon','#f0b72c'],['bolt','Lightning','#f5b417'],['flame','Flame','#f06a1c'],['drop','Tear','#3f9be0'],['note','Music note'],['spiral','Spiral'],['target','Target','#d8342c'],['cross','Cross']];
+const PUP_INK='#0d0b0f',PUP_WHITE='#f7f4ec',pupHas=k=>LITTLE_PUPILS.some(p=>p[0]===k),pupHex=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'';
+function pupDraw(x,k,col){const own=(LITTLE_PUPILS.find(p=>p[0]===k)||[])[2]||PUP_INK,c=pupHex(col)||own,PI=Math.PI,mix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-t)+parseInt(b.substr(i,2),16)*t).toString(16).padStart(2,'0')).join(''),dk=mix(c,'#000000',.45),lt=mix(c,'#ffffff',.45);
+  const el=(X,Y,a,b,f,r=0)=>{x.fillStyle=f;x.beginPath();x.ellipse(X,Y,a,b,r,0,7);x.fill();},pa=(d,f,s,w)=>{const p=new Path2D(d);if(s){x.strokeStyle=s;x.lineWidth=w;x.stroke(p);}if(f){x.fillStyle=f;x.fill(p);}};
+  x.lineJoin='round';x.lineCap='round';if(!['pie','round','dot','shiny','iris','cat','goat','ring','target'].includes(k))x.scale(.9,.9);
+  if(k==='round')el(0,0,.60,.78,c);
+  else if(k==='dot')el(0,0,.31,.39,c);
+  else if(k==='shiny'){el(0,0,.76,.98,c);el(-.26,-.42,.25,.31,'#ffffff',.3);el(.27,.40,.13,.17,'#ffffff',.3);el(.10,.66,.06,.07,'#ffffff');}
+  else if(k==='iris'){el(0,0,.72,.92,PUP_INK);el(0,0,.64,.84,c);x.save();x.beginPath();x.ellipse(0,0,.64,.84,0,0,7);x.clip();x.lineWidth=.05;for(let i=0;i<30;i++){const a=i/30*PI*2,l=i%3?.95:.7;x.strokeStyle=i%2?dk:lt;x.globalAlpha=.55;x.beginPath();x.moveTo(Math.cos(a)*.34,Math.sin(a)*.44);x.lineTo(Math.cos(a)*.64*l,Math.sin(a)*.84*l);x.stroke();}x.globalAlpha=1;x.restore();el(0,0,.34,.44,PUP_INK);el(-.2,-.34,.15,.19,'#ffffff',.3);}
+  else if(k==='cat'){el(0,0,.80,1.02,PUP_INK);el(0,0,.72,.94,c);el(.02,.30,.52,.50,lt);el(0,0,.72,.94,c+'99');pa('M0 -.86C.25 -.45 .25 .45 0 .86C-.25 .45 -.25 -.45 0 -.86Z',PUP_INK);el(-.30,-.42,.12,.15,'#ffffff',.3);}
+  else if(k==='goat'){el(0,0,.80,1.02,PUP_INK);el(0,0,.72,.94,c);el(0,-.5,.55,.28,lt+'88');x.fillStyle=PUP_INK;x.beginPath();x.roundRect(-.55,-.19,1.10,.38,.16);x.fill();el(-.32,-.52,.11,.13,'#ffffff',.3);}
+  else if(k==='ring'){el(0,0,.66,.84,c);el(0,0,.42,.56,PUP_WHITE);el(0,0,.20,.27,c);}
+  else if(k==='heart'){pa('M0 .74C-.52 .34 -.80 .04 -.80 -.28C-.80 -.58 -.58 -.74 -.37 -.74C-.18 -.74 -.06 -.62 0 -.46C.06 -.62 .18 -.74 .37 -.74C.58 -.74 .80 -.58 .80 -.28C.80 .04 .52 .34 0 .74Z',c,PUP_INK,.15);el(-.42,-.40,.16,.12,'#ffffffd9',-.7);}
+  else if(k==='dollar'){const S='M.46 -.44C.34 -.70 -.44 -.80 -.48 -.34C-.50 .06 .50 -.10 .50 .34C.48 .82 -.40 .74 -.52 .42';for(const[s,w]of[[PUP_INK,.50],[c,.27]]){pa(S,null,s,w);pa('M0 -1.02V-.70M0 .70V1.02',null,s,w*.82);}pa('M0 -.98V-.70M0 .70V.98',null,c,.21);}
+  else if(k==='star'){let d='';for(let i=0;i<10;i++){const a=-PI/2+i*PI/5,r=i%2?.38:.86;d+=(i?'L':'M')+(Math.cos(a)*r).toFixed(3)+' '+(Math.sin(a)*r+.04).toFixed(3);}pa(d+'Z',c,PUP_INK,.17);pa(d+'Z',c);el(-.12,-.22,.10,.14,'#ffffffb0',.4);}
+  else if(k==='spark'){pa('M0 -1.02C.07 -.32 .20 -.12 .76 0C.20 .12 .07 .32 0 1.02C-.07 .32 -.20 .12 -.76 0C-.20 -.12 -.07 -.32 0 -1.02Z',c,PUP_INK,.14);pa('M.50 -.80C.52 -.66 .56 -.62 .70 -.60C.56 -.58 .52 -.54 .50 -.40C.48 -.54 .44 -.58 .30 -.60C.44 -.62 .48 -.66 .50 -.80Z',c,PUP_INK,.10);}
+  else if(k==='moon')pa('M.22 -.80C-.42 -.72 -.72 -.30 -.66 .14C-.60 .62 -.06 .90 .50 .60C.06 .60 -.22 .30 -.22 -.06C-.22 -.40 -.04 -.66 .22 -.80Z',c,PUP_INK,.15);
+  else if(k==='bolt')pa('M.20 -1.0L-.54 .12L-.08 .12L-.26 1.0L.56 -.24L.08 -.24L.40 -1.0Z',c,PUP_INK,.16);
+  else if(k==='flame'){pa('M.02 -1.0C.16 -.62 .66 -.36 .66 .22C.66 .66 .36 .88 0 .88C-.38 .88 -.66 .64 -.66 .24C-.66 -.04 -.50 -.20 -.42 -.44C-.28 -.36 -.22 -.26 -.20 -.12C-.04 -.34 .06 -.62 .02 -1.0Z',c,PUP_INK,.15);pa('M.04 -.16C.10 .06 .36 .20 .34 .48C.32 .70 .16 .78 0 .78C-.20 .78 -.34 .66 -.34 .46C-.34 .30 -.24 .22 -.20 .10C-.08 .14 -.02 .02 .04 -.16Z',mix(c,'#ffe37a',.75));}
+  else if(k==='drop'){pa('M0 -.92C.16 -.44 .56 -.06 .56 .32C.56 .68 .30 .86 0 .86C-.30 .86 -.56 .68 -.56 .32C-.56 -.06 -.16 -.44 0 -.92Z',c,PUP_INK,.15);el(-.22,.34,.10,.19,'#ffffffc8',.35);}
+  else if(k==='note'){pa('M-.20 .52V-.72C.10 -.62 .52 -.52 .50 -.04C.40 -.22 .14 -.30 -.02 -.30V.56',c,c,.10);el(-.27,.54,.30,.23,c,-.35);}
+  else if(k==='spiral'){x.strokeStyle=c;x.lineWidth=.17;x.beginPath();for(let i=0;i<=120;i++){const a=i/120*PI*5.4,r=.05+.72*i/120;x[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r);}x.stroke();}
+  else if(k==='target'){el(0,0,.76,.96,PUP_INK);el(0,0,.68,.88,c);el(0,0,.47,.62,PUP_WHITE);el(0,0,.27,.36,c);}
+  else if(k==='cross')pa('M-.50 -.62L.50 .62M.50 -.62L-.50 .62',null,c,.32);
+  else/* pie-cut, the oldest one: a slice left out, on the same side as in his black eyes */{x.fillStyle=c;x.beginPath();x.moveTo(-.02,-.02);const a0=PI-.42,a1=PI+.52;for(let i=0;i<=60;i++){const a=a1+(PI*2-(a1-a0))*i/60;x.lineTo(Math.cos(a)*.62,Math.sin(a)*.84);}x.closePath();x.fill();}}
+const PUP_TX=new Map();
+function pupTex(k,col){k=pupHas(k)?k:'pie';col=pupHex(col);const id=k+col;let t=PUP_TX.get(id);if(t)return t;const S=256,c=cv(S,S,x=>{x.fillStyle=PUP_WHITE;x.fillRect(0,0,S,S);x.translate(S/2,S/2);x.scale(S/2.7,S/2.7);pupDraw(x,k,col);});
+  t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;PUP_TX.set(id,t);return t;}
+/* a button of Customize: the eye itself, white with an ink line, and what's in it */
+function pupIcon(k,col){const c=document.createElement('canvas'),S=88;c.width=S;c.height=S*1.18;const x=c.getContext('2d');x.translate(S/2,c.height/2);x.scale(S/2.4,S/2.4);x.beginPath();x.ellipse(0,0,1.04,1.25,0,0,7);x.fillStyle=PUP_WHITE;x.fill();x.strokeStyle='#14112b';x.lineWidth=.14;x.stroke();x.beginPath();x.ellipse(0,0,.97,1.18,0,0,7);x.clip();pupDraw(x,k,col);return c.toDataURL();}
+/* the two rows of Customize: only with white eyes, the pictures in the chosen colour */
+function pupRow(el){el.querySelectorAll('.pupgrp').forEach(g=>{const on=TOON.cfg.leye==='white';g.hidden=!on;const r=g.querySelector('[data-look="pupil"]'),c=pupHex(TOON.cfg.pupCol);if(!on||!r)return;
+  if(r.dataset.c!==c||!r.children.length){r.dataset.c=c;r.innerHTML=LITTLE_PUPILS.map(([k,n])=>`<button data-v="${k}" title="${n}" aria-label="${n}"><img src="${pupIcon(k,c)}" alt="" draggable="false"></button>`).join('');}
+  const k=pupHas(TOON.cfg.pupil)?TOON.cfg.pupil:'pie';r.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===k));});}
+/* ---- alive: each T has its own small clock ---- */
+function littleEyes(T,dt,st){const U=T.U,E=T.ey||(T.ey={x:0,y:0,tx:0,ty:0,n:.5+Math.random(),b:1+Math.random()*3,bt:9,hy:0,r:0}),L=U.uLook.value;
+  /* a blink: down in .06 s, up in .11; now and then two in a row. Not while he sleeps, and no films' lids are touched (uLid) */E.b-=dt;E.bt+=dt;if(E.b<0){E.b=Math.random()<.16?.26:1.8+Math.random()*4.2;E.bt=0;}
+  U.uBlk.value=st.lie?0:E.bt<.06?E.bt/.06:E.bt<.09?1:E.bt<.20?1-(E.bt-.09)/.11:0;
+  if(U.uEye.value<.5)return;
+  E.n-=dt;if(E.n<0){const far=Math.random()<.55;E.n=far?.5+Math.random()*1.3:1.2+Math.random()*2.6;E.tx=far?(Math.random()*2-1)*.20:0;E.ty=far?(Math.random()*2-1)*.13:0;}
+  /* the eyes go first, the head follows */const hy=U.uYaw.value,w=dt>0?(hy-E.hy)/dt:0;E.hy=hy;const sx=Math.max(-.2,Math.min(.2,w*.08)),k=1-Math.exp(-dt*26);E.x+=(E.tx+sx-E.x)*k;E.y+=(E.ty-E.y)*k;L.set(Math.max(-.23,Math.min(.23,E.x)),E.y);
+  if(U.uPupR.spin)U.uPupR.value=(U.uPupR.value+dt*2.2)%6.2832;}
+/* ---- his grin ---- how far the jaw opens for each number of U.uMouth (LITTLE_MOUTHS): 1 as painted, .1 shut. Meditating closes it too */
+const LITTLE_JAW=[1,.15,1.16,1.1,.32,1.34,.13,.07];
+function littleMouth(T,dt,st){const J=T.U.uJaw,z=(st.zen||0)>.35,q=z?.14:LITTLE_JAW[Math.round(T.U.uMouth.value)||0]??1;J.value+=(q-J.value)*(1-Math.exp(-dt*(z?5:24)));if(q===1&&Math.abs(J.value-1)<.003)J.value=1;}
 /* ---------- Little's arms ----------
    One set of maths for every pose, from the outside in like a real arm: the shoulder turns the upper arm, the elbow (half way down, not at the glove)
    only ever folds the forearm forward, the wrist trails a little behind. Bones never change length; the shader draws a rubber hose through
@@ -24998,14 +25015,14 @@ NPL.ticks.push(dt=>{if(NPL.mgOff||!fp||!showAll||LOTCAM.on||FLY.on||flight||fp.i
    N = {p, own 1 at home, G its place, T the toon, g its group, x, z metres from the lot's middle, a which way he looks, act, ...}. Tests: tools/worlds/store/players/README.md. */
 {
 const S_=6,cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,SM=x=>{x=cl(x);return x*x*(3-2*x);},L_=s=>s.split('|');NPL.SLOT=S_;const MAX=9,NC_=.42;
-/* ================= looks ================= hat, hat colour, hat design, skin, shoes, mouth, eyes, size; ar armour he wears */
-const LK=(hat,hatCol,hatDes,lskin,lshoe,mouth,sc=1,o={})=>({hat,hatCol,hatDes,lskin,lshoe,mouth,leye:'black',sc,/* caps and woolly hats sit higher and further back on them, or the brim hides half the eyes (09) */...(hat==='cap'||hat==='beanie'?{hatUp:1}:0),...o}),LOOK={
- orla:LK('cap','#e8b84a','plain','#9a5bc4','#5a3218','grin',.98),grit:LK('beanie','#7fd0e8','stripes','#9aa0a8','#1f2f7a','smirk',1.02),vex:LK('none','#d8403a','plain','#8e1622','#14112b','smirk',1.04,{leye:'white'}),boom:LK('cap','#f08030','panels','#f27fb2','#2b2f3a','tongue',.95),
- tank:LK('none','#9aa8b8','plain','#4a7fd0','#5a5f68','smile',1.08,{ar:'arknight'}),moss:LK('tophat','#43206b','plain','#6fae4f','#43206b','smile',.97),fizz:LK('beanie','#55d8b0','twotone','#4a7fd0','#f08a24','oh',.90),turn:LK('straw','#f0c040','plain','#f08a24','#5a3218','grin',1.03),
- clover:LK('straw','#6fc85a','twotone','#f7c92b','#2f7a3a','smile',.94),cog:LK('cap','#e0873a','twotone','#9aa0a8','#3a2418','grin',1.06),volt:LK('beanie','#ffe04a','twotone','#1f2f7a','#ffe04a','grin',.96,{leye:'white'}),gizmo:LK('cap','#19d0ff','propeller','#f7c92b','#e2382e','open',.93),
- plum:LK('cap','#c87850','plain','#e2382e','#1f2f7a','smile',1.05),fern:LK('straw','#4fae62','stripes','#6fae4f','#8a5a2a','smile',.95),dabs:LK('beanie','#ff6ab0','plain','#f4f1ea','#ff6ab0','oh',.99),coral:LK('cap','#3aa0e0','stripes','#f08a24','#1f2f7a','tongue',1.0),
- nood:LK('none','#e84a3a','plain','#f7c92b','#a3000f','grin',1.0,{ar:'arcartoon'}),mamma:LK('beanie','#48a860','stripes','#e2382e','#f4f1ea','open',1.08),syrup:LK('tophat','#8a4a20','twotone','#f2b45a','#5a3218','grin',.96),snooze:LK('beanie','#6a78d8','stripes','#9a5bc4','#f4f1ea','smile',.97),
- baron:LK('tophat','#14112b','plain','#f4f1ea','#14112b','smirk',1.03),zed:LK('straw','#88c048','panels','#9a5a34','#3a5a2a','grin',1.05),wool:LK('beanie','#e8a0c0','panels','#f27fb2','#f4f1ea','smile',.92),loop:LK('tophat','#ff4a8a','stripes','#4a7fd0','#ffd84a','open',.96)};
+/* ================= looks ================= hat, hat colour, hat design, skin, shoes, size; leye eyes, pupil (12s01), ar armour he wears */
+const LK=(hat,hatCol,hatDes,lskin,lshoe,sc=1,o={})=>({hat,hatCol,hatDes,lskin,lshoe,leye:'black',pupil:'pie',pupCol:'',sc,/* caps and woolly hats sit higher and further back on them, or the brim hides half the eyes (09) */...(hat==='cap'||hat==='beanie'?{hatUp:1}:0),...o}),LOOK={
+ orla:LK('cap','#e8b84a','plain','#9a5bc4','#5a3218',.98),grit:LK('beanie','#7fd0e8','stripes','#9aa0a8','#1f2f7a',1.02),vex:LK('none','#d8403a','plain','#8e1622','#14112b',1.04,{leye:'white',pupil:'cat'}),boom:LK('cap','#f08030','panels','#f27fb2','#2b2f3a',.95,{leye:'white',pupil:'flame'}),
+ tank:LK('none','#9aa8b8','plain','#4a7fd0','#5a5f68',1.08,{ar:'arknight'}),moss:LK('tophat','#43206b','plain','#6fae4f','#43206b',.97),fizz:LK('beanie','#55d8b0','twotone','#4a7fd0','#f08a24',.90,{leye:'white',pupil:'star'}),turn:LK('straw','#f0c040','plain','#f08a24','#5a3218',1.03),
+ clover:LK('straw','#6fc85a','twotone','#f7c92b','#2f7a3a',.94,{leye:'white',pupil:'round'}),cog:LK('cap','#e0873a','twotone','#9aa0a8','#3a2418',1.06),volt:LK('beanie','#ffe04a','twotone','#1f2f7a','#ffe04a',.96,{leye:'white',pupil:'bolt'}),gizmo:LK('cap','#19d0ff','propeller','#f7c92b','#e2382e',.93,{leye:'white',pupil:'iris'}),
+ plum:LK('cap','#c87850','plain','#e2382e','#1f2f7a',1.05),fern:LK('straw','#4fae62','stripes','#6fae4f','#8a5a2a',.95),dabs:LK('beanie','#ff6ab0','plain','#f4f1ea','#ff6ab0',.99,{leye:'white',pupil:'heart'}),coral:LK('cap','#3aa0e0','stripes','#f08a24','#1f2f7a',1.0,{leye:'white',pupil:'drop'}),
+ nood:LK('none','#e84a3a','plain','#f7c92b','#a3000f',1.0,{ar:'arcartoon'}),mamma:LK('beanie','#48a860','stripes','#e2382e','#f4f1ea',1.08),syrup:LK('tophat','#8a4a20','twotone','#f2b45a','#5a3218',.96),snooze:LK('beanie','#6a78d8','stripes','#9a5bc4','#f4f1ea',.97,{leye:'white',pupil:'moon'}),
+ baron:LK('tophat','#14112b','plain','#f4f1ea','#14112b',1.03,{leye:'white',pupil:'dollar'}),zed:LK('straw','#88c048','panels','#9a5a34','#3a5a2a',1.05),wool:LK('beanie','#e8a0c0','panels','#f27fb2','#f4f1ea',.92),loop:LK('tophat','#ff4a8a','stripes','#4a7fd0','#ffd84a',.96,{leye:'white',pupil:'spiral'})};
 NPL.LOOK=LOOK;
 /* ================= rockets ================= shell, body, paint, finish, wings, window, antenna */
 const RK=(kind,body,paint,fin,wings,win,ant)=>({kind,L:{model:null,body,paint,fin,wings,win,ant,st:[]}}),ROCK={
@@ -34787,7 +34804,7 @@ function profCard(){return profile.card||(profile.card={bg:'home',tool:null,pin:
 function profOwns(k){return (profile.res[k]||0)>0;}
 /* the tool you've chosen to hold, while you still own it */
 function profTool(){const k=profCard().tool;return k&&PROF_TOOLS.includes(k)&&profOwns(k)?k:null;}
-function profLook(){const C=TOON.cfg,o={};for(const k of['pupil','hair','dj','top','hat','cloth','model','lskin','lshoe','hatCol','hatDes','mouth','leye'])if(C[k]!=null)o[k]=C[k];return o;}
+function profLook(){const C=TOON.cfg,o={};for(const k of['pupil','pupCol','hair','dj','top','hat','cloth','model','lskin','lshoe','hatCol','hatDes','leye'])if(C[k]!=null)o[k]=C[k];return o;}
 /* what your friends see (no name: theirs come from their accounts) */
 function profPublic(){const c=profCard(),ach={};for(const a of achList())if(achGot(a.id))ach[a.id]=+profile.ach[a.id]||1;
   return{v:1,lv:xpLevel(profile.xp||0).L,rkl:profile.level||0,styles:psStyles(),look:profLook(),rk:rkLook(),kind:rkFixedKind(),bg:profBgId(c.bg),tool:profTool(),pin:c.pin&&achGot(c.pin)?c.pin:null,ach};}
@@ -34799,7 +34816,7 @@ setInterval(()=>{try{profPush();}catch(e){}},20000);
 /* someone else's page, as stored: only what the game knows how to draw gets through */
 function profClean(d,id){if(!d||typeof d!=='object')return null;const hex=v=>typeof v==='string'&&/^#[0-9a-fA-F]{6}$/.test(v)?v:null,word=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,24}$/.test(v)?v:null,
     num=(v,a,b,df)=>typeof v==='number'&&isFinite(v)?Math.max(a,Math.min(b,v)):df;
-  const L=d.look&&typeof d.look==='object'?d.look:{},look={model:'little'};for(const k of['pupil','dj','top','hat','hatDes','mouth','leye'])if(word(L[k]))look[k]=L[k];for(const k of['hair','cloth','lskin','lshoe','hatCol'])if(hex(L[k]))look[k]=L[k];
+  const L=d.look&&typeof d.look==='object'?d.look:{},look={model:'little'};for(const k of['pupil','dj','top','hat','hatDes','leye'])if(word(L[k]))look[k]=L[k];for(const k of['hair','cloth','lskin','lshoe','hatCol','pupCol'])if(hex(L[k]))look[k]=L[k];
   const K=d.rk&&typeof d.rk==='object'?d.rk:{},kinds=['patched','intact','big'],rk={model:kinds.includes(K.model)?K.model:null,body:hex(K.body),paint:hex(K.paint),fin:['matte','metal','gloss'].includes(K.fin)?K.fin:'matte',
     wings:word(K.wings)||'classic',win:word(K.win)||'classic',ant:word(K.ant)||'classic',st:(Array.isArray(K.st)?K.st:[]).slice(0,RK_STK_MAX).filter(q=>q&&RK_STK.includes(q.k)).map(q=>({k:q.k,a:num(q.a,-7,7,0),y:num(q.y,0,4,1),s:num(q.s,.08,.6,.16)}))};
   const ach={};if(d.ach&&typeof d.ach==='object')for(const a of achList())if(d.ach[a.id])ach[a.id]=num(d.ach[a.id],0,1e13,1);
@@ -53915,7 +53932,7 @@ function dress(T){const add=(p,q,x,y,z,o={})=>{const m=INR.kit.mesh(INR.kit.geo(
   sack:add(T.body,K=>{K.ball(0,0,0,.30,.33,.26,.62,{fn:(a,b)=>1+.05*Math.sin(a*9+b*5)});K.lathe([[.07,.27],[.05,.33],[.12,.44],[.10,.45]],14,.62);K.tube([[.055,.33,0],[0,.33,.055],[-.055,.33,0],[0,.33,-.055]],.016,6,.15,true);K.push();K.mv(0,0,-.255);for(const y of[-.05,.05])K.box(.20,.028,.012,.12,{y});K.push();K.rz(.35);K.box(.026,.24,.012,.12,{y:-.12});K.pop();K.pop();},.10,.56,-.33,{r:[.18,.2,-.28]}),
   tail:add(T.body,K=>{for(const[a,l,c]of[[-.22,.30,.12],[.22,.30,.12],[0,.40,.95]]){K.push();K.rx(2.35);K.rz(a);K.ball(0,l*.6,0,.055,l*.6,.014,c);K.pop();}},0,.40,-.13)};
  /* a striped jersey: rings round his middle */T.x.shirt=add(T.body,K=>{const w=h=>.150-Math.max(0,h-.62)*.34;for(let i=0;i<9;i++){const h=.36+i*.045;K.lathe([[.001,h],[w(h),h],[w(h+.045),h+.045],[.001,h+.045]],24,i&1?.95:.14);}},-.03,0,-.01);}
-function her(){const C0=TOON.cfg;TOON.cfg={...C0,lskin:'#e9e4d6',lshoe:'#1a1a1c',mouth:'smile',leye:'white',hat:'none',top:'none'};let T=null;try{T=newToon();dress(T);}finally{TOON.cfg=C0;}T.root.visible=false;scene.add(T.root);return T;}
+function her(){const C0=TOON.cfg;TOON.cfg={...C0,lskin:'#e9e4d6',lshoe:'#1a1a1c',leye:'white',pupil:'round',pupCol:'',hat:'none',top:'none'};let T=null;try{T=newToon();dress(T);}finally{TOON.cfg=C0;}T.root.visible=false;scene.add(T.root);return T;}
 const stand=(o,d,y,f,dy=0)=>{const u=_a.copy(d).normalize(),z=_b.copy(f).addScaledVector(u,-f.dot(u)).normalize(),x=_c.crossVectors(u,z);o.position.copy(u).multiplyScalar(R+y+dy);o.quaternion.setFromRotationMatrix(_m.makeBasis(x,u,z));};
 /* ================= the run ================= */
 const run=()=>6*(skillHas('e2')?SKX.run:1)*buffMul('speed'),LV=[null,{v:.83,g:2,n:14},{v:.86,g:3,n:16},{v:.89,g:3,n:18},{v:.915,g:3,n:21,back:1},{v:.94,g:3,n:30,back:1}],GR=['Her cap','The sack','Her collar'];
@@ -80864,7 +80881,7 @@ const glove=(()=>{const L=[['M56 45C74 36 98 33 122 35',17],['M60 60C70 60 78 61
   <path d="M64 52C73 52 80 53 90 53M62 68.500C69 69 75 70 82 70M52 34C50 38 49 41 49 44" stroke="${K}" stroke-width="3.600"/><path d="M33 51L44 49M31.500 59L43 58.500M33 67L43 68" stroke="${K}" stroke-width="3.800"/></g>`;})();
 const planet=ring=>`<g stroke-linecap="round">${ring?`<ellipse cx="32" cy="32" rx="29" ry="9.500" transform="rotate(-18 32 32)" fill="none" stroke="${K}" stroke-width="7"/><ellipse cx="32" cy="32" rx="29" ry="9.500" transform="rotate(-18 32 32)" fill="none" stroke="${W}" stroke-width="3.200"/>`:''}
   <path d="M32 14.500C42.500 14 49.800 22 49.400 32.300C49 42.500 41.500 49.800 31.600 49.400C21.500 49 14.300 41.600 14.600 31.600C15 21.500 22 15 32 14.500Z" fill="${Y}" stroke="${K}" stroke-width="4"/>
-  <path d="M43 22.500C46.500 29 45.500 38 39 43.500M39.500 26C41 30 40.500 35 38 38.500" fill="none" stroke="${K}" stroke-width="2.200"/><ellipse cx="25.500" cy="27" rx="4.600" ry="3.500" fill="none" stroke="${K}" stroke-width="2.200"/><path d="M27 39.500C28.500 41 31 41 32 39.500" fill="none" stroke="${K}" stroke-width="2.200"/>
+  <path d="M43 22.500C46.500 29 45.500 38 39 43.500M39.500 26C41 30 40.500 35 38 38.500" fill="none" stroke="${K}" stroke-width="2.200"/><ellipse cx="25.500" cy="27" rx="4.600" ry="3.500" fill="none" stroke="${K}" stroke-width="2.200"/><ellipse cx="33" cy="41.500" rx="2.700" ry="2" fill="none" stroke="${K}" stroke-width="2.200"/>
   ${ring?`<path d="M59.600 23C61 28 50 34.500 38 38.500C24 43 6 46 4.400 41" fill="none" stroke="${K}" stroke-width="7"/><path d="M59.600 23C61 28 50 34.500 38 38.500C24 43 6 46 4.400 41" fill="none" stroke="${W}" stroke-width="3.200"/>`:''}</g>`;
 const arrow=f=>`<g transform="${f?'translate(40 0) scale(-1 1)':''}"><path d="M30.500 5.500C22 11 13.500 16 6 20.500C13 26 21.500 31 29.500 36C27.500 31 26.600 26 26.700 20.500C26.800 15 28 10 30.500 5.500Z" fill="currentColor"/></g>`;
 const col=(s,c)=>s.replaceAll('currentColor',c);
@@ -80887,7 +80904,7 @@ EMN.art={glove:uri('0 0 136 92',glove),knob:uri('0 0 64 64',planet(0)),knobr:uri
   /* where Little stands: a paper moon with a planet's orbit round it, and his own small planet */
   moon:uri('0 0 300 440',`<path d="M150 14C224 11 282 68 284 142C286 218 226 278 152 280C76 281 17 222 16 150C15 76 74 17 150 14Z" fill="#ead9a8"/><g fill="none" stroke="#c9b173" stroke-width="4" stroke-linecap="round"><path d="M232 78C240 74 253 80 253 90C253 100 239 104 231 97"/><path d="M42 112C50 106 62 112 60 122C58 130 46 131 40 125"/><path d="M226 206C236 200 250 206 249 218M50 200C56 208 66 208 72 202M196 42C202 40 208 42 211 46M84 52C90 47 98 48 101 53"/></g>
    <path d="M34 338C6 350 -4 366 14 372C30 377 60 372 84 366" fill="none" stroke="${C}" stroke-width="3.400" stroke-linecap="round" stroke-opacity=".75"/>
-   <path d="M150 276C193 274 229 308 230 351C231 395 196 430 151 431C106 432 71 396 70 353C69 309 106 277 150 276Z" fill="#2c2347" stroke="${C}" stroke-width="4.500"/><g fill="none" stroke="${C}" stroke-width="3.400" stroke-linecap="round" stroke-opacity=".8"><path d="M204 318C216 334 219 358 211 378M190 322C201 336 204 354 198 371M177 328C185 338 188 350 185 361"/><path d="M96 330C101 323 115 323 119 331C115 339 100 340 96 330Z M108 392C113 387 123 388 126 394"/></g>
+   <path d="M150 276C193 274 229 308 230 351C231 395 196 430 151 431C106 432 71 396 70 353C69 309 106 277 150 276Z" fill="#2c2347" stroke="${C}" stroke-width="4.500"/><g fill="none" stroke="${C}" stroke-width="3.400" stroke-linecap="round" stroke-opacity=".8"><path d="M204 318C216 334 219 358 211 378M190 322C201 336 204 354 198 371M177 328C185 338 188 350 185 361"/><path d="M96 330C101 323 115 323 119 331C115 339 100 340 96 330Z M118 396C122 389 137 390 141 398C137 405 122 405 118 396Z M146 303C149 299 157 299 160 304C157 309 149 309 146 303Z"/></g>
    <path d="M216 338C262 322 304 304 294 292C290 287 276 288 262 291" fill="none" stroke="${C}" stroke-width="3.400" stroke-linecap="round" stroke-opacity=".75"/><path d="M84 366C130 362 178 352 216 338" fill="none" stroke="${C}" stroke-width="3.400" stroke-linecap="round" stroke-opacity=".9"/><circle cx="262" cy="291" r="8" fill="${Y}" stroke="${K}" stroke-width="3"/>`)};
 function dress(){const s=$('menu').style;for(const k in EMN.art)s.setProperty('--em-'+k,EMN.art[k]);}
 /* ---- the ink wash: broad strokes of a dry brush one under the other, the game showing through. Thicker under the words, thin at the ends ---- */
