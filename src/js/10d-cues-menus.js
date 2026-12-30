@@ -59,6 +59,7 @@ rkHatch:'lum-creak .13 r.9 ~.06',                                               
 rkShut:'car-slam .18 r1.1 + mechanical-latch-heavy .36 @.04',                   /* … and shut */
 rkStick:'props-tape .5 r1.4 d.35 + impact-light-soft .4 @.26',                  /* a sticker on the hull, and off again */
 rkPeel:'props-tape .5 r1.8 o.25 d.3',
+rkTest:'bol-engine .32 r.9 d.3',                                                /* the slider for the rocket's loudness: a bit of an engine */
 rkScanOn:'mechanical-switch-heavy .4 + digital-power-up .25 @.04',              /* the scanner … */
 rkScan:'transform-grow .45 r.6 + mechanical-latch-light .4 r1.3 @1.15',         /* … draws a planet, from the bottom up */
 /* ---- things with a switch, small machines ---- */
