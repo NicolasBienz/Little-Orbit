@@ -28,7 +28,7 @@ CLO.outfits=()=>{if(!CLO.OUT){let a=null;try{a=STORE.get('neon-orbit-outfits');}
 CLO.outSave=()=>{try{STORE.set('neon-orbit-outfits',CLO.outfits());}catch(e){}};
 CLO.night=()=>CLO.outfits().find(q=>q.t==='night'&&Object.keys(q.w).length)||null;
 /* ---- this moment ---- */
-const DIV={feet:['shoes','socks'],body:['top','coat','full','bottom','neck','socks','wrist','gloves'],back:['back'],head:['hat','face'],face:['face'],eyes:['face','hat'],belt:[]};
+const DIV={feet:['shoes','socks'],body:['top','coat','full','bottom','neck','socks','wrist','gloves'],back:['back'],head:['hat','face'],face:['face'],mouth:['face'],eyes:['face','hat'],belt:[]};
 CLO.gone=(T,st)=>{let g='';const D=typeof OGD!=='undefined'&&T.og&&(st.dive!==undefined?st.dive:T.own?{slots:ogSet()}:null),S=D&&D.slots;if(S)for(const k in S)if(S[k]){const q=OGD[S[k]];if(q&&DIV[q.sl])g+=DIV[q.sl].join()+',';}if(T.clM&&!T.clM.visible)g+='hat,';return g;};
 /* what the scenes at home do to his clothes: 1 off, 2 night */
 CLO.home=()=>{if(typeof fp==='undefined'||!fp)return 0;const H=fp.hs,S=fp.sit;if(H){const t=H.t-H.walk;if(H.k==='bath')return H.ph==='in'?t>1.2:H.ph==='out'?H.t<2.05:1;if(H.k==='shower')return t>.2&&t<6.45?1:0;if(H.k==='bed')return CLO.night()&&(H.ph==='in'?t>.1:H.ph==='out'?H.t<2.7:1)?2:0;return 0;}return S?S.bath?1:S.bed&&CLO.night()?2:0:0;};
