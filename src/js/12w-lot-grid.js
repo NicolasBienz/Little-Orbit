@@ -119,11 +119,11 @@ function hangWhy(rec,self){const L=hangLie(rec),a=L.m-L.h,b=L.m+L.h;HANG.by=null
   for(let i=Math.floor(a+.02);i<Math.ceil(b-.02);i++){const y=hangFree(L.key(i),a-i,b-i,L.y0,L.y1);if(y)return y;if(L.cross&&i>a+.03&&i<b-.03){const w=state.walls[L.cross(i)];if(w&&!isFence(w))return'cross';}}
   HANG.by=hangNear(rec,self,L,o=>Math.abs(o.m-L.m)<o.h+L.h-.015&&o.y0<L.y1-.01&&o.y1>L.y0+.01);return HANG.by?'taken':'';}
 /* the wall the mouse is on: which tile's side it is (the side you look at), where along it and how high. low: it's cut away, so the mouse says nothing about the height */
-function hangAim(){const gT=groundT()+.3;for(const h of ray.intersectObjects(groups.walls.children,true)){if(h.distance>gT)break;if(h.object.material?.side===THREE.BackSide)continue;let a=h.object;while(a&&!a.userData.kind)a=a.parent;
+function hangAim(){HANG.out=null;const gT=groundT()+.3;for(const h of ray.intersectObjects(groups.walls.children,true)){if(h.distance>gT)break;if(h.object.material?.side===THREE.BackSide)continue;let a=h.object;while(a&&!a.userData.kind)a=a.parent;
     if(!a||(a.userData.l||0)!==lvl)continue;const k=a.userData.key,w=state.walls[k];if(!w||isFence(w)||w.bp)continue;const F=LF.get(w.lot);if(!F)continue;
     const at=v=>{const q=v.clone().addScaledVector(F.c,-(R-(F.s||0)));return[q.dot(F.ex)/T+F.w/2,q.dot(F.ez)/T+F.h/2,q.dot(F.c)-LY(w.lot,w.l)];},[gi,gj,y]=at(h.point),[ci,cj]=at(camera.position),d=w.d||0;let i=w.i,j=w.j,side;
     if(d===0){side=cj>w.j?0:2;if(side===2)j--;}else if(d===1){side=ci>w.i?1:3;if(side===3)i--;}else if(d===2)side=cj-w.j>ci-w.i?3.5:1.5;else{j--;side=ci-w.i+cj-j>1?.5:2.5;}
-    if(i<0||j<0||i>=F.w||j>=F.h)return null;return{lot:w.lot,F,l:lvl,d,side,i,j,gi:d===1?i+(side===1?.1:.9):cl(gi,i,i+.9999),gj:d===0?j+(side===0?.1:.9):cl(gj,j,j+.9999),y,low:!!objs.walls.get(k)?.userData.cutLow};}
+    if(i<0||j<0||i>=F.w||j>=F.h){HANG.out={lot:w.lot,F,gi:cl(i,0,F.w-1)+.5,gj:cl(j,0,F.h-1)+.5};return null;}return{lot:w.lot,F,l:lvl,d,side,i,j,gi:d===1?i+(side===1?.1:.9):cl(gi,i,i+.9999),gj:d===0?j+(side===0?.1:.9):cl(gj,j,j+.9999),y,low:!!objs.walls.get(k)?.userData.cutLow};}
   return null;}
 /* how high the one in your hand goes there */
 function hangSnap(rec,aim){let v=HANG.hy;if(aim&&!aim.low&&!HANG.k){const b=hangBox(rec),u=hangUp(rec),L=hangLie({...rec,hy:0}),want=aim.y-HANG.oy-(L.y0+L.y1)/2;let d=.08;v=Math.round(want*20)/20;const t=q=>{const e=Math.abs(q-want);if(e<d-1e-6){d=e;v=q;}};t(0);
@@ -147,14 +147,16 @@ function paintSpot(lot,F,gi,gj,l,what,aim){const i=cl(Math.floor(gi),0,F.w-1),j=
   const s=(horiz?gi:gj)-(aim?HANG.ox:0),len=horiz?F.w:F.h,e0=cl(Math.round((s-n/6)*3),0,len*3-n)/3;let mA=e0+n/6;for(let a=Math.floor(mA-hw-.12);a<=Math.ceil(mA+hw+.12);a++){const w=state.walls[horiz?wk(lot,a,j,1,l):wk(lot,i,a,0,l)];if(!w||isFence(w))continue;const g=(w.style==='log'?.11:.05)+hw-Math.abs(a-mA);if(g>0&&g<.14)mA+=a>mA?-g:g;}
   const q=x=>Math.round(x*1e6)/1e6,oA=q(mA-sg*cx),rec={lot,l,gx:horiz?oA:i+.5,gy:horiz?j+.5:oA};[rec.i,rec.j]=tileOf(F,[rec.gx,rec.gy]);const full={...wh,...rec,rot:side};hangSet(full,0);const hy=hangSnap(full,aim);hangSet(rec,hy);hangSet(full,hy);const why=hangWhy(full,moving?.key);
   const hl=horiz?{x0:e0,x1:e0+n/3,y0:side===0?j:j+2/3,y1:side===0?j+1/3:j+1,w:n,h:1}:{x0:side===1?i:i+2/3,x1:side===1?i+1/3:i+1,y0:e0,y1:e0+n/3,w:1,h:n};return{rec,side,bad:!!why,why,hl};}
+/* held against the outside of a wall that is the lot's edge: a business sign never goes round to the inside (there it doesn't count), and nothing goes onto the grass behind */
+function hangEnd(P){const i=cl(Math.floor(P.gi),0,P.F.w-1),j=cl(Math.floor(P.gj),0,P.F.h-1);return{rec:{lot:P.lot,i,j,l:lvl,gx:i+.5,gy:j+.5},side:-1,bad:true,why:'edge',hl:{x0:i,y0:j,x1:i+1,y1:j+1,w:3,h:3}};}
 /* the one in your hand (from updateHover). Taken hold of on the wall, it stays under the mouse where you took it. true = done here */
-function hangHover(def,P,lk,lkK,poor){const aim=hangAim();if(aim)P=aim;if(!P)return false;const id=moving?'m'+moving.key:'n'+itemType,sz=moving?moving.rec.sz||1:lookSz(itemType);
+function hangHover(def,P,lk,lkK,poor){const aim=hangAim(),end=!aim&&HANG.out&&(def.sign||!P);if(aim||end)P=aim||HANG.out;if(!P)return false;const id=moving?'m'+moving.key:'n'+itemType,sz=moving?moving.rec.sz||1:lookSz(itemType);
   if(HANG.id!==id){Object.assign(HANG,{id,hy:moving?.rec.hy||0,k:false,ox:0,oy:0});if(moving&&aim){const L=hangLie(moving.rec),t=aim.d===1?aim.gj:aim.d===0?aim.gi:aim.i+(aim.d===2?(aim.gi-aim.i+aim.gj-aim.j)/2:(aim.gi-aim.i+1-(aim.gj-aim.j))/2);
       if(L.r===aim.side&&moving.rec.lot===aim.lot&&Math.abs(t-L.m)<L.h+.05&&aim.y>L.y0-.1&&aim.y<L.y1+.1){HANG.ox=t-L.m;HANG.oy=aim.y-(L.y0+L.y1)/2;}}}
-  const sp=paintSpot(P.lot,P.F,P.gi,P.gj,lvl,{type:itemType,sz,...lk},aim),k=`w${itemType}${P.lot},${sp.rec.gx},${sp.rec.gy},${sp.side},${sp.rec.hy||0},${sp.bad},${lkK}`;if(k===hoverKey)return true;hoverKey=k;
+  const sp=end?hangEnd(P):paintSpot(P.lot,P.F,P.gi,P.gj,lvl,{type:itemType,sz,...lk},aim),k=`w${itemType}${P.lot},${sp.rec.gx},${sp.rec.gy},${sp.side},${sp.rec.hy||0},${sp.bad},${lkK}`;if(k===hoverKey)return true;hoverKey=k;
   const nb=storeBlocks(P.lot),bad=sp.bad||poor||nb;hover={rec:sp.rec,bad,wall:sp.side,why:nb?'notyours':sp.why||(poor?'poor':'')};
   clearGhost();const o=placeModel(def,{},sz,bad),po=sp.side<0?[0,0]:paintWallOff(sp.rec,sp.side);frameOnLot(o,P.F,sp.rec.gx+po[0],sp.rec.gy+po[1],lotY(sp.rec)+.01+(sp.rec.hy||0),sp.side<0?Math.round(rot/2)%4:sp.side);ghost.add(o);setHLRect(P.F,sp.hl,bad);
-  HANG.o=sp.side<0?null:o;HANG.rec={type:itemType,sz,...lk,...sp.rec,rot:sp.side};return true;}
+  HANG.inn=!!def.sign&&sp.side>=0&&!sp.bad&&new Set(roomTris(P.lot,lvl)).has(rmTri(sp.rec.gx,sp.rec.gy));/* a business sign counts outside only */HANG.o=sp.side<0?null:o;HANG.rec={type:itemType,sz,...lk,...sp.rec,rot:sp.side};return true;}
 /* Page Up / Page Down, Shift + wheel: the one in your hand, or the one whose menu is open (n steps of 5 cm; fine = 1 cm) */
 function hangStep(n,fine){const s=n*(fine?.01:.05),nx=v=>fine?v+s:Math.round((v+s)*20)/20;if(tool==='item'&&ITEM_BY[itemType]?.wall){if(!hover?.rec||!(hover.wall>=0))return true;HANG.hy=hangFit(HANG.rec,nx(hover.rec.hy||0));HANG.k=true;hoverKey='~';updateHover();return true;}
   const r=popSel?.kind==='items'&&state.items[popSel.key];if(!r||!ITEM_BY[r.type]?.wall||!r.lot)return false;begin();if(hangPut(popSel,nx(r.hy||0))){changed();hangKeyNow(popSel);commit();}const sl=$('hgS');if(sl&&sl._sync)sl._sync(true);return true;}
@@ -163,7 +165,7 @@ const hangKey=(k,e)=>!fp&&(k==='PageUp'||k==='PageDown')&&hangStep(k==='PageUp'?
 const _hgV=new V3();
 function hangTick(){let el=HANG.el;const on=!fp&&tool==='item'&&HANG.o&&HANG.o.parent===ghost&&ITEM_BY[itemType]?.wall&&hover?.rec&&hover.wall>=0;if(!on){if(el&&!el.hidden)el.hidden=true;return;}
   if(!el){el=HANG.el=document.createElement('div');el.id='hangTag';el.hidden=true;document.body.appendChild(el);}
-  const rec=HANG.rec,b=hangBox(rec),f=footBox(rec);_hgV.set(f.x1+.10,(b.y0+b.y1)/2,(f.z0+f.z1)/2);HANG.o.localToWorld(_hgV).project(camera);const t=((b.y0+b.y1)/2+(rec.hy||0)).toFixed(2)+' m';if(el.textContent!==t)el.textContent=t;el.classList.toggle('usual',!rec.hy);el.hidden=_hgV.z>1;
+  const rec=HANG.rec,b=hangBox(rec),f=footBox(rec);_hgV.set(f.x1+.10,(b.y0+b.y1)/2,(f.z0+f.z1)/2);HANG.o.localToWorld(_hgV).project(camera);const t=((b.y0+b.y1)/2+(rec.hy||0)).toFixed(2)+' m'+(HANG.inn?' · inside: doesn\'t count':'');if(el.textContent!==t)el.textContent=t;el.classList.toggle('usual',!rec.hy);el.hidden=_hgV.z>1;
   el.style.left=((_hgV.x+1)/2*innerWidth).toFixed(1)+'px';el.style.top=((1-_hgV.y)/2*innerHeight).toFixed(1)+'px';}
 /* the Height slider in its menu. hangPut: that height if it can hang there; hangKeyNow: the name it's kept under has the height in it */
 function hangPut(sel,v,snap){const r=state.items[sel.key];if(!r)return false;let y=hangFit(r,v);if(snap){const L=hangLie(hangSet({...r},0));let d=.03;const t=q=>{const e=Math.abs(q-v);if(e<d){d=e;y=hangFit(r,q);}};t(0);hangNear(r,sel.key,L,o=>{if(Math.abs(o.m-L.m)<3){t((o.y0+o.y1-L.y0-L.y1)/2);t(o.y1-L.y1);t(o.y0-L.y0);}return false;});}
@@ -173,7 +175,7 @@ function hangRow(rec){if(!ITEM_BY[rec.type]?.wall||!rec.lot)return'';return`<lab
 function hangWire(sel){const sl=$('hgS');if(!sl)return;let on=0;const rec=()=>state.items[sel.key];sl._sync=th=>{const r=rec();if(!r)return;const m=hangMid(r),[lo,hi]=hangLim(r);sl.min=(m+lo).toFixed(2);sl.max=(m+hi).toFixed(2);if(th)sl.value=(m+(r.hy||0)).toFixed(2);$('hgT').textContent=`· ${(m+(r.hy||0)).toFixed(2)} m`;};sl._sync(true);
   sl.oninput=()=>{const r=rec();if(!r)return;if(!on){on=1;begin();}const v=+sl.value-hangMid(r);if(!hangPut(sel,v,true)&&(!sl._t||Date.now()-sl._t>1500)){sl._t=Date.now();const y=hangWhy(hangSet({...r},hangFit(r,v)),sel.key);toast(HANG_SAY[y]||'It can\'t go there');}sl._sync();};
   sl.onchange=()=>{on=0;changed();hangKeyNow(sel);commit();sl._sync(true);};}
-const HANG_SAY={nowall:'No wall there · point at a wall',open:'A door or a window is in the way',cross:'Another wall is in the way',taken:'Something already hangs there'};
+const HANG_SAY={edge:'The lot ends at this wall · a blue arrow of the lot makes it bigger',nowall:'No wall there · point at a wall',open:'A door or a window is in the way',cross:'Another wall is in the way',taken:'Something already hangs there'};
 /* a painting on a log wall hangs out in front of the round logs (they bulge past the wall's line), not inside them:
    how far to move it into the room, in tile units */
 function paintWallOff(rec,side){const c=itemC(rec),r=wallTurn({rot:side??rec.rot}),w=state.walls[r%1?diagWall(rec,r):sideWall(rec.lot,Math.floor(c[0]+1e-6),Math.floor(c[1]+1e-6),rec.l,r)];
