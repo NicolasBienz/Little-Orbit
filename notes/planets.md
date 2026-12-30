@@ -106,6 +106,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   skin in `GNT_FS`, body motion in the vertex shader). They leave you alone within 46 m of the island (`gntMe`). Whales dive and eat squids by themselves.
   · 13m7 what you can do (E: `atlReach`/`atlUse`): 12 chests, pearls, the Heart (heal + buff), holding on to turtles, mantas, dolphins, sunfish and whales (`ATL.ride`), sounds
   (`sounds/atl-*`, tools/atlantis/voices.py), the map under water. The water shot is a straight jet of bubbles under water (`wgWet`, 12y). `swimV()` (11): Shift swims faster.
+- Small sounds of the Mining facilities, Atlantis and Bolon: 13g0-cues-planets (lines of 10c's table). `MNQ.cue(name)` = in the mine, with the tunnel's echo; `EAR.cue(name,p,far,{bus})` = at a place, fainter with the way. A bell only where a bell hangs; where a card comes (`PW.card`, `RSL.say`) no second tune.
   Test helpers: tools/headless (atlin.sh, atl0.js, gfilm.js, fight.js…).
 - 13m5a-atlantis-skins (header: the file format) + 13m6c: the sea creatures come from `models/far/sea_<name>.bin`, made by `python3 blender/atlantis/make_sea.py [names] --view <folder>`; rebuild after changing one. The old shapes in JS stand in until a file has arrived. `seaSleep` frees their pictures when you leave, `seaWake` brings them back in flight.
 - 12q9b oxygen (header): 45 s a breath (`OX_LUNG`, the user's rule) plus `oxTankCap()`; `oxUnder`, `oxPause`, `OX.free` = air where he is; bubbles `oxBub`; other avatars `st.ox`.

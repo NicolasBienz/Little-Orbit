@@ -56,7 +56,7 @@ function bzpLeap(A,f,i,no){const P0=A.p.clone(),m0=A.m==='sit'?'sit':'perch',I=f
 const bzpReturn=()=>null;
 function bzpLookTo(A,p){const F=bolFrame('zoo'),v=_bqP.copy(p).sub(A.p);A.a=Math.atan2(v.dot(F.x),v.dot(F.z));}
 function bzpGot(A,f,air){f.fl=0;f.m.visible=false;f.got=1;A.fed=1;A.eat=1.7;const p=bzpHead(A,bzpV());bzpBurst('crumb',p,7,{v:1.1,up:1.2,r:.022,T:.6});bolShot('impact-light-soft',p,30,.5,1.4,0,'sfx');const M=BZP.meal;if(air){bzpBurst('heart',p,4,{v:.5,up:1.1,r:.07,T:1.1,q:{g:0,dr:1.2,in:.2}});bolShot({penguin:'bol-squawk2',monkey:'bol-monkey',llama:'bol-llama',parrot:'bol-squawk'}[A.k]||'pop-large-in',p,34,.45,1.15);A.fl=BZP.t+1.4;}
-const C=M&&M.P[A.H.ks||'monkey'],S=BRC.on;if(C&&S){C.n++;if(air)C.air++;BRC.good(S,{p,t:air?'Caught!':'Yum',q:air?1:.25});if(air&&(S.run===5||S.run===12))bzpCheer(p,S.run>5?1:.6);if(C.n>=C.need)M.fed(C);}const P=bzpPen(A.H.ks||'monkey');P[0]=Math.min(100,P[0]+(air?11:8));bzpCount('fed');}
+const C=M&&M.P[A.H.ks||'monkey'],S=BRC.on;if(C&&S){C.n++;if(air)C.air++;BRC.good(S,{p,own:2,t:air?'Caught!':'Yum',q:air?1:.25});if(air&&(S.run===5||S.run===12))bzpCheer(p,S.run>5?1:.6);if(C.n>=C.need)M.fed(C);}const P=bzpPen(A.H.ks||'monkey');P[0]=Math.min(100,P[0]+(air?11:8));bzpCount('fed');}
 /* people nearby clap */
 function bzpCheer(p,g=.7){bolShot('bol-cheer',p,60,g,1,1.5);for(const N of PPL.L)if(N.on&&!N.staff&&N.at&&N.p.distanceTo(p)<14&&!N.seat&&N.cmd&&N.cmd.wait>0){N.clap=BZP.t+2.6;}}
 {const s0=pplStep;pplStep=function(N,dt,t){s0(N,dt,t);if(N.clap>t&&N.v<.1){N.pose=N.i%3?'clap':'cheer0';N.mood=1;}};}
