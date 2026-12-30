@@ -29,6 +29,8 @@ window.CF={ph:p=>{ph=p;return p;},
  now:()=>q(()=>({t:performance.now(),film:vis('craft')||!!(fp&&fp.hs&&fp.hs.k==='cook'),txt:$('craftT').textContent,inv:vis('inv'),k:IVP.k,held:heldItem(),hs:!!(fp&&fp.hs),have:Object.fromEntries(['axe','pickaxe','hammer','spear','hoe','drill','arstone'].concat(CF.w?[CF.w]:[]).map(k=>[k,profile.res[k]||0])),left:gpuLeft(),tkq:TGL.q?TGL.q.length:0,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures,prog:renderer.info.programs.length,ready:typeof CFR==='object'?CFR.info():null,mem:performance.memory?Math.round(performance.memory.usedJSHeapSize/1e6):0,gl:__CX.GL.length})),
  /* a kitchen beside him, as in tools/worlds/check/dishes.js: worktop, oven, microwave and what makes their electricity */
  kitchen:()=>q(()=>{if(state.items.kt0)return 'there';const d=fp.p.clone(),[a,b]=basisAt(d),put=(k,t,x,z)=>{const p=d.clone().addScaledVector(a,x/R).addScaledVector(b,z/R).normalize(),r={type:t,p:p.toArray(),f:b.clone().negate().addScaledVector(p,b.dot(p)).normalize().toArray()};state.items[k]=r;addObj('items',k,r);};Object.keys(KC_ST).forEach((t,i)=>put('kt'+i,KC_ST[t].ty[0],(i-1)*1.4,1.7));put('kt8','fcoalgen',-4,-5);put('kt9','fcoalgen',4,-5);return Object.keys(KC_ST).map(t=>t+':'+(kcNear(t)?'near':'far')).join();}),
+ /* once round, a picture each 10°: what the test has put down has been seen, as it has for whoever put it there himself */
+ turn:()=>q(()=>{let n=0;const s=()=>{if(++n>36||!fp)return;fp.f.applyAxisAngle(fp.p,Math.PI/18).normalize();requestAnimationFrame(s);};s();return 1;}),
  view:v=>q(()=>{for(let i=0;i<3&&SET.view!==v;i++)togglePerson();return SET.view;}),
  look:dx=>q(()=>{if(fp)fpLook(dx,0);return 1;}),hold:i=>q(()=>{hotSelect(i);return heldItem();})};
 return'CF';})()

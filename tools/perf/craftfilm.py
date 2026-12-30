@@ -133,7 +133,9 @@ with sync_playwright() as P:
         n[w]=n.get(w,0)+1;name=f'{w}{n[w]}';need=E(f'CF.need({js(w)})')
         if not need:say('no recipe',w);continue
         COOK=E(f'typeof KC_OF==="object"&&!!KC_OF[{js(w)}]');E(f'CF.w={js(w)}')
-        if COOK:say('kitchen',E('CF.kitchen()'));time.sleep(3)
+        if COOK:
+            say('kitchen',E('CF.kitchen()'));time.sleep(1);E('CF.turn()');t2=time.time();time.sleep(3)
+            while E('CF.now()')['left'] and time.time()-t2<20:time.sleep(.3)
         E(f'CF.skill({js(w)})');E('CF.give('+js({k:v for k,v in need.items() if k not in('credits','coins')})+')');time.sleep(.3)
         c=None;mark=0
         if PROF:c=p.context.new_cdp_session(p);c.send('Profiler.enable');c.send('Profiler.setSamplingInterval',{'interval':500});c.send('Profiler.start')
