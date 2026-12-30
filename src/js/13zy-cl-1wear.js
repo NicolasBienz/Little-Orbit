@@ -4,7 +4,7 @@
    · CLO.wearNow(T,st) = what is on him this moment: nothing in the bath and shower (a folded heap lies beside it), the outfit "Night" in bed, no top and trousers under a diving suit, no hat under a helmet (T.head.userData.own holds a mark that everybody who puts something on his head hides, as they did with the old hats).
    · Outfits: STORE 'neon-orbit-outfits' [{n, w, t}], at most CLO.OUTN; the one with t 'night' is worn in bed.
    · Today's hats (09, dressHat) go on as garments with `old`: they hang in his head as before, propeller and all. A look saved before (hat, hatCol, hatDes) is turned into wear.hat; both are saved, so an older game still shows the hat.
-   · Others' clothes are cut one a frame at most (CLO.wait), so a crowd coming in never stalls. */
+   · Others' clothes are cut in slices, one a frame at most (CLO.ready, CLO.cut), so a crowd coming in never stalls. */
 {
 const HEX=/^#[0-9a-f]{6}$/i,ID=/^[a-z0-9_-]{1,24}$/i;
 CLO.me=TOON.cfg;CLO.OUTN=10;
@@ -36,8 +36,8 @@ CLO.roof=(T,w)=>{const q=(T.own?CLO.me.wear:T.wear)?.hat,f=q&&CLO.find(q[0],q[1]
 CLO.home=()=>{if(typeof fp==='undefined'||!fp)return 0;const H=fp.hs,S=fp.sit;if(H){const t=H.t-H.walk;if(H.k==='bath')return H.ph==='in'?t>1.2:H.ph==='out'?H.t<2.05:1;if(H.k==='shower')return t>.2&&t<6.45?1:0;if(H.k==='bed')return CLO.night()&&(H.ph==='in'?t>.1:H.ph==='out'?H.t<2.7:1)?2:0;return 0;}return S?S.bath?1:S.bed&&CLO.night()?2:0:0;};
 CLO.wearNow=(T,st)=>{let w=st.wear!==undefined?st.wear:T.own?CLO.me.wear:T.wear;const h=T.own&&T===TOON.av?+CLO.home():0;if(T===TOON.av)CLO.heapTick(h===1?w:null);if(h===1)w=null;else if(h===2)w=CLO.night().w;if(!w)return null;const g=CLO.gone(T,st);if(!g)return w;const m=T.clMm;if(m&&m.w===w&&m.g===g)return m.r;const r={},L=new Set(g.split(','));for(const sl in w)if(!L.has(sl))r[sl]=w[sl];T.clMm={w,g,r};return r;};
 CLO.wearOf=CLO.wearNow;
-/* are all its pieces cut? one that isn't is cut now, when nobody else had his turn this frame */
-let fr=-1;CLO.ready=w=>{for(const sl in w||{}){const q=w[sl],f=q&&CLO.find(q[0],q[1]);if(!f||f[0].slot!==sl||f[0].old||CLO.G.has(f[0].id+':'+f[1].id))continue;const n=renderer.info.render.frame;if(fr===n)return false;fr=n;CLO.geo(f[0].id,f[1].id);return CLO.ready(w);}return true;};
+/* are all its pieces cut? one that isn't is cut now, a slice of some ms (CLO.cut), when nobody else had his turn this frame */
+let fr=-1;CLO.ready=w=>{for(const sl in w||{}){const q=w[sl],f=q&&CLO.find(q[0],q[1]);if(!f||f[0].slot!==sl||f[0].old||CLO.G.has(f[0].id+':'+f[1].id))continue;const n=renderer.info.render.frame;if(fr===n)return false;fr=n;if(!CLO.cut(f[0].id,f[1].id))return false;return CLO.ready(w);}return true;};
 /* far away (10 m) the ink line round the cloth is thinner than a pixel and its shadow is that of his body; and a garment has a far shape, made once: corners of one fabric nearer than 2 cm to each other become one, stitches and laces vanish */
 CLO.farOf=g=>{if(g.far)return g.far;const A=g.g.attributes,P=A.position.array,N=A.normal.array,F=A.aCf,I=g.g.index.array,M=new Map(),W=new Int32Array(P.length/3),src=[],q=1/.0145;for(let i=0;i<W.length;i++){const a=i*3,k=Math.round(P[a]*q)+','+Math.round(P[a+1]*q)+','+Math.round(P[a+2]*q)+','+F.getX(i)+','+(N[a]>0?1:0)+(N[a+1]>0?1:0)+(N[a+2]>0?1:0);let v=M.get(k);if(v===undefined){M.set(k,v=src.length);src.push(i);}W[i]=v;}
  const O=[],seen=new Set();for(let i=0;i<I.length;i+=3){const a=W[I[i]],b=W[I[i+1]],c=W[I[i+2]];if(a===b||b===c||a===c)continue;const m=Math.min(a,b,c),k=(m*4e9)+(m===a?b*65536+c:m===b?c*65536+a:a*65536+b);if(seen.has(k))continue;seen.add(k);O.push(a,b,c);}
