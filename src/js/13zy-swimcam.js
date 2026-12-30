@@ -14,7 +14,7 @@ const ground=(d,h)=>{if(MW.on&&MW.inT)return-1e4;let y;if(BERG.f){/* the iceberg
 const surf=(d,s)=>MW.on&&MW.inT?s:poolTop(d)??s;
 /* the underside of the iceberg over a place, if he's below it: metres over the ball; 9: no ice */const iceUnder=(p,E)=>{const q=bergXZ(p),t=q&&q.r<12&&BERG.P?bergTopH(q,BERG.P.up):null;return t&&E-R<(t[0]+t[1])/2?t[1]:9;};
 const air=()=>{/* out of the water near a bank: back to its place on land no quicker than in the water */if(SWC.act)SWC.out=SWC.L!=null&&fp.camL!=null?fp.camL:9;SWC.act=false;SWC.k=SWC.to=0;SWC.H=false;SWC.L=null;SWC.c=null;SWC.px=0;SWC.over=false;return false;};
-SWC.un=head=>fp&&fp.tp&&fp.emote==null&&!fp.inRocket?ATL.on?ATL.under:LKU.on&&camera.position.length()<SEA.v:head;
+SWC.un=head=>fp&&fp.tp&&fp.emote==null&&!fp.inRocket?ATL.on?ATL.under:LKU.on&&camera.position.length()<R+(SWC.act?SWC.S:oxSurf(fp.p))/* not SEA.v: it is 0 for half of every frame (13m atlTick) */:head;
 SWC.put=(cp,eye,U,dt)=>{SWC.dt=dt;
  const S=oxSurf(fp.p),E=eye.length(),hE=E-R-S,now=clock.elapsedTime,fresh=now-SWC.t>.25||now<SWC.t;SWC.t=now;
  if(S<-1e3||fp.inRocket||CAR.on||S-(fp.y||0)<.02&&SWC.k<=0&&!SWC.sl)return air();
