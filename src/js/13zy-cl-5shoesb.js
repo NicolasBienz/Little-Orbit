@@ -12,9 +12,9 @@ const foot=(K,f,o={})=>{const Y=o.y||0,k=o.toes!==0,W=curve([[-.040,.040],[-.01,
    let d=(Math.pow(Math.pow(u,2.3)+Math.pow(v,2.2),1/2.25)-1)*mix(.026,mn(r,h),ss(yc-.004,yc+.034,y))*.95;
    if(k)for(const[ta,tl,r1]of TOE){const a0=ta-.075-(tl<-.03?.02:0),l0=tl*.80,t=cl(((a-a0)*(ta-a0)+(l-l0)*(tl-l0))/((ta-a0)**2+(tl-l0)**2),0,1),yt=Y+r1*.95+.012*(1-t)-.002*S(PI*t)*0,R=r1*mix(.86,1,ss(.55,1,t)),e=hyp(a-mix(a0,ta,t),l-mix(l0,tl,t),(y-yt)*1.06)-R;d=smin(d,e,.012*(1-t)+.0035);}
    return d;};
- const E=st(K,{leg:1,up:Y+.126,ra:(o.ra||.0322),fl:0,k:.040,ys:-1,fy:Y-.016,ylo:Y+.050,r:[[-.036,.050],[.02,.052],[.09,.070],[.146,.0735]],h:[[-.036,.105],[.146,.06]],yb:0,fld,cell:o.cell||(k?.0092:.0118),sole:o.sole});
+ const E=st(K,{leg:1,up:Y+.126,ra:(o.ra||.0322),fl:0,k:.040,ys:-1,fy:Y-.016,ylo:Y+.050,r:o.r||[[-.036,.050],[.02,.052],[.09,.070],[.146,.0735]],h:[[-.036,.105],[.146,.06]],yb:0,fld,cell:o.cell||(k?.0092:.0118),sole:o.sole});
  E.Y=Y;/* the top of a sole the foot stands on */E.insole=(y,out,f2)=>insole(K,E,y,out,f2);
- E.bare=K.panel(f,[K.S.L&&((x,y,z)=>(o.y1??.132)-y)],{th:.003,sh:(x,y,z)=>{const q=K.S.L(x,z);return .90+.10*ss(Y,Y+.03,y);},lining:o.lining||f,lind:.02});
+ E.bare=K.panel(f,[(x,y,z)=>(o.y1??.132)-y,...(o.cut?[K.S&&E.SL(o.cut)]:[])],{th:.003,sh:(x,y,z)=>{const q=K.S.L(x,z);return .90+.10*ss(Y,Y+.03,y);},lining:o.lining||f,lind:.02});
  if(k&&o.nails!==0){const n=K.fab('smooth',o.nail||'#f2c9b0',{cr:0,...(o.nail?{}:{c2:'#0a0b0c'})});TOE.forEach(([a,l,r],i)=>{const q=E.top(a-r*.02,l+K.S.mx),w=r*.62,h=r*.66,P=[];for(let j=0;j<12;j++){const g=j/12*TAU;P.push([S(g)*w*(1-.12*C(g)),C(g)*h*(C(g)>0?.8:1)]);}CLO.flat.fan(K,q,P,n,.0014);});}
  return E;};
 CLO.shk.foot=foot;
@@ -178,4 +178,5 @@ CLO.add({id:'snowboots',n:'Snow boots',slot:'shoes',cat:'shoes',cover:{shoe:1,bo
   }}});
 function E9(q){return q.e1?q:{...q};}
 /* an embroidered flower with five petals and two leaves */function flower(K,q,r,c){const pe=K.fab('satin',c[1],{cr:0}),ye=K.fab('satin',c[2],{cr:0}),gr=K.fab('satin',K.shade(c[3],.12),{cr:0});for(const e of[-1,1]){const P=[];for(let i=0;i<12;i++){const b=i/12*TAU,u=.92*r+C(b)*r*.62,w=S(b)*r*.26;P.push([e*(u*.86),u*-.5*0+w+(-.32*u)]);}CLO.flat.fan(K,q,e>0?P:P.reverse(),gr,.0013);}const P=[];for(let i=0;i<25;i++){const b=i/25*TAU,k=r*(.70+.30*C(b*5));P.push([S(b)*k,C(b)*k]);}CLO.flat.fan(K,q,P,pe,.0022);CLO.flat.fan(K,q,[...Array(10)].map((_,i)=>[S(i*TAU/10)*r*.30,C(i*TAU/10)*r*.30]),ye,.0034);}
+Object.assign(CLO.shk,{insole,ankle,tufts,flower});
 }
