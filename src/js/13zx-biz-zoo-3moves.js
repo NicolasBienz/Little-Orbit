@@ -17,7 +17,7 @@ const r=(n,x,y=0,z=0)=>{const i=B.ix[n];if(i==null)return;const R=B.R;R[i*3]+=x*
  fk=(i,k,h,q,z=0)=>{const o=i*4;if(k*E>FK[o]){FK[o]=k*E;FK[o+1]=h;FK[o+2]=q;FK[o+3]=z;}},
  /* what is done when the legs are where they belong (a front leg that reaches for something) */late=f=>{AR.push([E,M,f]);},
  ears=(x,y=0,z=0)=>{r('EarL',x,y,z);r('EarR',x,-y,-z);},
- pc=(b,p,s=1)=>{M.pc=b?[b,p,s]:null;},
+ pc=(b,p,s=1)=>{M.pc=b==null?null:[b,p,s];}/* '' = it is gone, null = still in his hand */,
  /* up on its hind legs: the whole body turned back by a about its hips, those lifted by y and moved by z */rear=(a,y=0,z=0)=>{const l=B.K.legs[1],i=B.ix.Body*3,py=B.p[i+1]-l.h[1],pz=B.p[i+2]-l.h[2],e=-a*E;B.R[i]+=e;B.T[i+1]+=py*cos(e)-pz*sin(e)-py+y*E;B.T[i+2]+=py*sin(e)+pz*cos(e)-pz+z*E;};
 /* a place of the pen in the animal's own space */
 const own=(X,v=_h)=>{const x=X.x-A.x,z=X.z-A.z,c=cos(A.a),s=sin(A.a);return v.set((x*c-z*s)/A.sc,(X.y-A.y-(Z.D.y||.125))/A.sc,(x*s+z*c)/A.sc);};
