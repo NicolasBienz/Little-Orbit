@@ -69,13 +69,14 @@ const TOP={white:.70,red:.66,speckled:.66,crested:.74,rooster:.96};
 function neck(B,dx,dy,dz,rx,ry=0,rz=0){B.t('NeckA',dx*.30,dy*.25,dz*.28);B.r('NeckA',rx*.22,ry*.25,rz*.2);B.t('NeckB',dx*.35,dy*.38,dz*.36);B.r('NeckB',rx*.33,ry*.32,rz*.35);B.t('Head',dx*.35,dy*.37,dz*.36);B.r('Head',rx*.45,ry*.43,rz*.45);}
 /* one chicken for this frame: A what it's doing, B its bones, p 0..1 the egg on its way */
 const D=.60;
+const NK0=[0,0,0,0,0];
 function henPose(A,B,p,dt){const T=A.T+=dt,to=(k,v,s)=>CRK.to(A,k,v,dt,s),ro=A.kind==='rooster',m=A.mode,j=A.joy>0?A.joy:0;
   const due=!ro&&p>.90&&p<1;/* the last seconds: she settles down over the nest and gets on with it */
   if(due&&m!=='lay'){A.mode='lay';A.tm=60;A.mt=0;A.to=[A.nx,A.nz];}if(!due&&A.mode==='lay'){A.tm=0;}
   anIdle(A,dt,ro?[['step',4,2.6,2],['peck',2,2,1.6],['look',2.5,1.4,1.6],['crow',A.near?1.1:.6,3,.1],['flap',.9,1.7,.2],['scratch',1.4,3.2,.6],['preen',1,3,2]]:[['step',4,2.4,2],['peck',3.4,2.2,2.2],['look',1.8,1.2,1.5],['scratch',2.2,3.2,.8],['preen',1.3,3,2.2],['flap',.6,1.5,.2],['dust',.8,6,4],['sit',.8,6,6]]);
   if(j&&(A.mode==='dust'||A.mode==='sit'||A.mode==='preen'))A.tm=0;if(A.mode!==A.was){A.was=A.mode;if(A.mode==='crow'||A.mode==='scratch'||A.mode==='dust')A.did=0;}
   const x0=A.x,z0=A.z;anWalk(A,dt,A.mode==='lay'?.24:.17,.150,true);const M=A.mode,k=A.mt/Math.max(.1,A.tm+A.mt),w=A.w;
-  const sit=to('sit',M==='sit'||M==='lay'&&w<.3?1:M==='dust'?.92:0,3.4),pk=to('pk',M==='peck'&&A.mt>.25&&w<.4?(Math.sin(A.mt*2.2)>-.35?.72+.28*Math.sin(T*15):.25):0,13),sc=M==='scratch'?A.mt%1.6:9,scr=sc<.85?1:0,sx=to('sx',scr,10),fl=to('fl',M==='flap'||j?1:0,8),cr=to('cr',M==='crow'&&A.mt>.35&&A.mt<2.6?1:0,7),pr=to('pr',M==='preen'?1:0,3.4),du=to('du',M==='dust'&&sit>.6?1:0,3),ly=to('ly',M==='lay'&&sit>.7?1:0,4);
+  const sit=to('sit',M==='sit'||M==='lay'&&w<.3?1:M==='dust'?.92:0,3.4),pk=Math.max(A.dipk||0,to('pk',M==='peck'&&A.mt>.25&&w<.4?(Math.sin(A.mt*2.2)>-.35?.72+.28*Math.sin(T*15):.25):0,13)),sc=M==='scratch'?A.mt%1.6:9,scr=sc<.85?1:0,sx=to('sx',scr,10),fl=to('fl',M==='flap'||j?1:0,8),cr=to('cr',M==='crow'&&A.mt>.35&&A.mt<2.6?1:0,7),pr=to('pr',M==='preen'?1:0,3.4),du=to('du',M==='dust'&&sit>.6?1:0,3),ly=to('ly',M==='lay'&&sit>.7?1:0,4);
   const lookY=to('lkY',M==='look'||M==='sit'?A.ly*1.1:M==='step'?0:0,9),br=Math.sin(T*2.6),st=Math.sin(A.ph*Math.PI*4)*w,hop=j?Math.abs(Math.sin(j*Math.PI*2.3))*Math.min(1,j*1.4):0,up=fl*(1-sit);
   /* the ground scratched away: a kick back with the left, one with the right, then a look at what came up */
   const kick=q=>{const u=q/.42;return u<0||u>1?[0,0]:u<.35?[ss(0,.35,u)*.045,Math.sin(u/.35*1.57)*.055]:[mix(.045,-.085,ss(.35,.7,u)),.055*(1-ss(.35,.62,u))+.012*Math.sin(ss(.6,1,u)*3.14)];},a=scr?kick(sc):[0,0],b=scr?kick(sc-.42):[0,0];if(scr&&sc>.12&&A.dust&&!A.lo){const n=sc<.42?1:2;if(A.did!==n&&(sc%.42)>.17){A.did=n;A.dust(n===1?.07:-.07,-.10,2);}}
@@ -84,16 +85,16 @@ function henPose(A,B,p,dt){const T=A.T+=dt,to=(k,v,s)=>CRK.to(A,k,v,dt,s),ro=A.k
   B.r('Body',pk*.62+sx*.16-cr*.34-up*.30+sit*.02+ly*.06*Math.sin(T*4.5),wig+pr*.12,roll);B.s('Body',1+.012*br+sit*.05,1+.012*br-sit*.05,1+.010*br);
   /* the head stays where it is while the body walks on, then jumps ahead; down to the ground to peck; round to the wing to preen; up to crow */
   const hb=((A.ph*2)%1+1)%1,th=((hb<.40?ss(0,.40,hb):1-(hb-.40)/.60)-.5)*w,ps=A.ly>0?1:-1,jt=pr*Math.sin(T*19)*.5;
-  neck(B,pr*ps*.075-roll*.05,-pk*.265-sx*.03+cr*.035-pr*.105-sit*.030+sit*(M==='sit'?-.02:0)+.003*br,pk*.115+th*.050-pr*.120-cr*.012+sx*.02,pk*.42+cr*-.62+up*.22-sx*.02+pr*.75+.06*Math.sin(T*1.1),lookY+pr*ps*(1.95+.10*jt)+sx*(sc>.84?0:.25*Math.sin(T*3)),-roll*.7+pr*ps*.18+(M==='look'?.18*Math.sin(A.mt*2.1):0));
+  /* A.nk, A.wg, A.shut: what 13zx-farmlife adds to neck, wings, lids */const X=A.nk||NK0;neck(B,X[0]+pr*ps*.075-roll*.05,X[1]-pk*.265-sx*.03+cr*.035-pr*.105-sit*.030+sit*(M==='sit'?-.02:0)+.003*br,X[2]+pk*.115+th*.050-pr*.120-cr*.012+sx*.02,X[3]+pk*.42+cr*-.62+up*.22-sx*.02+pr*.75+.06*Math.sin(T*1.1),X[4]+lookY+pr*ps*(1.95+.10*jt)+sx*(sc>.84?0:.25*Math.sin(T*3)),-roll*.7+pr*ps*.18+(M==='look'?.18*Math.sin(A.mt*2.1):0));
   /* a hen's quick turns of the head */A.fq=(A.fq??1)-dt;if(A.fq<0){A.fq=.5+Math.random()*1.6;A.ly=(Math.random()-.5)*(M==='look'?2.2:1.4);}
   const tk=A.talk>0?Math.max(0,Math.sin(T*22)):0;B.r('Jaw',cr*(.62+.12*Math.sin(T*30))+tk*.35+(pk>.6?.2*Math.max(0,Math.sin(T*15+1)):0));
   const wb=.5*(pk>.05?pk*Math.sin(T*15+1):0)+st*.35+hop*.8+cr*.22*Math.sin(T*26);B.r('Wattle',-(pk*.95)+cr*.75+wb*.25,0,.14*Math.sin(T*3.1)+wb*.35+tk*.2);B.r('Comb',.05*wb,0,.06*Math.sin(T*2.7)+wb*.10);if(!A.lids)A.lids=1;
   /* wings: folded, half open to dust and to cool, beating */
-  const bt=Math.sin(T*(j?40:27));for(const[n,s]of[['L',1],['R',-1]]){const q=up*(1.25+.85*bt)+du*(.32+.26*Math.max(0,Math.sin(T*11+(s>0?0:1.9))))+cr*(.10+.05*bt)+pr*(s===ps?.34:0)+wig*2*s+sit*.10*(1-du);B.r('Wing'+n,up*-.25+du*.2,-up*s*.25,s*q);B.r('Tip'+n,0,-s*up*(.35-.35*bt),s*(up*(.55-.60*bt)+du*.12));}
+  const bt=Math.sin(T*(j?40:27));for(const[n,s]of[['L',1],['R',-1]]){const q=up*(1.25+.85*bt)+du*(.32+.26*Math.max(0,Math.sin(T*11+(s>0?0:1.9))))+cr*(.10+.05*bt)+pr*(s===ps?.34:0)+(A.wg?A.wg[s>0?0:1]:0)+wig*2*s+sit*.10*(1-du);B.r('Wing'+n,up*-.25+du*.2,-up*s*.25,s*q);B.r('Tip'+n,0,-s*up*(.35-.35*bt),s*(up*(.55-.60*bt)+du*.12));}
   B.r('Tail',(M==='lay'?-.25*ly:0)-cr*.30-up*.35+pk*-.20+.05*Math.sin(T*1.7)-sit*.12+(j?.3*Math.sin(T*24):0),.10*Math.sin(A.ph*Math.PI*2)*w+du*.3*Math.sin(T*9)+(M==='look'&&A.mt<.5?.25*Math.sin(T*30):0));
   /* feet: they stay where they stand; tucked under when she sits; toes curl up in the air */
-  [0,.5].forEach((h,i)=>{const[f,u]=CRK.foot(A.ph+h,D),q=i?b:a,s=i?-1:1;const air=hop*.09;B.leg(i,f*.150*D*w+q[0]-sit*.006,u*.055*w+q[1]+air,s*-.004*w,u*w*.9+(q[1]>.012?.7:0)+air*4,1);});
-  CRK.lids(B,Math.max(CRK.blink(A,dt),du*.75*(Math.sin(T*.9)>-.2?1:.3),M==='sit'?ss(2.5,4,A.mt)*(Math.sin(T*.5)>-.6?1:.1):0,ly*.55,cr*.8));
+  [0,.5].forEach((h,i)=>{const[f,u]=CRK.foot(A.ph+h,D),q=i?b:a,s=i?-1:1;const air=hop*.09;B.leg(i,f*(A.L||.150)*D*w+q[0]-sit*.006,u*.055*w+q[1]+air,s*-.004*w,u*w*.9+(q[1]>.012?.7:0)+air*4,1);});
+  CRK.lids(B,Math.max(A.shut||0,CRK.blink(A,dt),du*.75*(Math.sin(T*.9)>-.2?1:.3),M==='sit'?ss(2.5,4,A.mt)*(Math.sin(T*.5)>-.6?1:.1):0,ly*.55,cr*.8));
   B.solve();}
 CRK.henPose=henPose;CRK.henTop=TOP;
 henKind=k=>CRK.kind('hen_'+k,henDraw(k),{seed:11+k.length*7,coarse:1});
@@ -114,18 +115,18 @@ const henOf=rec=>HENS[rec&&rec.lk&&rec.lk.s]?rec.lk.s:'white';
 function make(rec){const g=new THREE.Group(),kind=henOf(rec),M=mats(),K=henKind(kind),H=CRK.one(K,M.toon,M.ink),r=new THREE.Group(),h=n=>rec?cropHash((rec.t0||0)%1e5+n*7.7,n):.5;g.add(r);r.add(H.g);
   H.m.raycast=(rc,out)=>{_r.copy(rc.ray).applyMatrix4(_i.copy(H.m.matrixWorld).invert());if(!_r.intersectBox(box,_p))return;const point=_p.clone().applyMatrix4(H.m.matrixWorld),distance=rc.ray.origin.distanceTo(point);if(distance>=rc.near&&distance<=rc.far)out.push({distance,point,object:H.m,face:{a:0,b:1,c:2,normal:new V3(0,1,0),materialIndex:0}});};
   const N=nest(),n=stat(N.n,N.nk),e=stat(N.e,N.ek);n.position.set(AT[0],0,AT[1]);e.position.set(AT[0],.014,AT[1]);g.add(n,e);
-  const A={g,r,H,kind,T:h(1)*50,x:-.05,z:-.05,h:rec?h(2)*6.28:0,ph:0,w:0,mode:'look',tm:h(3)*3,mt:0,ly:0,joy:0,talk:0,vo:3+h(6)*25,far:0,roam:.42,nx:AT[0]-.02,nz:AT[1]-.02,to:null,puffs:null,egg:null};
+  const A={g,r,H,kind,rec,T:h(1)*50,x:-.05,z:-.05,h:rec?h(2)*6.28:0,ph:0,w:0,mode:'look',tm:h(3)*3,mt:0,ly:0,joy:0,talk:0,vo:3+h(6)*25,far:0,roam:.42,nx:AT[0]-.02,nz:AT[1]-.02,to:null,puffs:null,egg:null};
   /* a little dust: four puffs shared by what she kicks up */
   A.dust=(x,z,c)=>{if(A.far>14)return;if(!A.puffs)A.puffs=[...Array(4)].map(()=>{const m=new THREE.Mesh(AN.pg||(AN.pg=new THREE.IcosahedronGeometry(1,2)),M.dust);m.raycast=()=>{};m.userData.noShadow=1;m.visible=false;g.add(m);return{m,t:9,x:0,z:0,vx:0,vz:0};});const S=Math.sin(A.h),Q=Math.cos(A.h);for(let i=0;i<c;i++){const p=A.puffs.reduce((a,b)=>a.t>b.t?a:b);p.t=-.04*i;p.x=A.x+x*Q+z*S+(Math.random()-.5)*.05;p.z=A.z-x*S+z*Q+(Math.random()-.5)*.05;p.vx=-S*.35+(Math.random()-.5)*.25;p.vz=-Q*.35+(Math.random()-.5)*.25;}};
   let last=0,n0=0,star=null;const cluck=()=>{A.vo-=dt0;if(A.vo<0){A.vo=9+Math.random()*26;if(anVoice(A,'an-peep',.52+.1*Math.random(),.30,11))A.talk=.55;}if(A.talk>0)A.talk-=dt0;};let dt0=0;
   const pose=dt=>{dt0=dt;const p=growP(rec,45),was=A.p;if(was!=null&&was>.9&&p<.2){A.joy=1.6;A.vo=.1;AN.next=Math.min(AN.next,performance.now()/1000+.1);}if(was!=null&&was<1&&p>=1){A.egg=0;if(kind!=='rooster'){A.mode='step';A.tm=2.2;A.mt=0;A.to=[-.16,-.10];}A.vo=.2;}A.p=p;if(A.joy>0)A.joy-=dt;
     A.near=A.far<9;CRK.henPose(A,H.B,p,dt);H.put();cluck();if(A.sit>.6&&A.mode==='dust'){A.dq=(A.dq||0)-dt;if(A.dq<0){A.dq=.35;A.dust((Math.random()-.5)*.24,-.06,1);}}
     if(kind==='rooster'&&A.mode==='crow'&&A.mt>.35&&!A.did){A.did=1;anVoice(A,'lum-rooster',1.05,.4,22);}
-    r.position.set(A.x,A.joy>0?0:0,A.z);r.rotation.y=A.h;const rd=!!(rec&&rec.t0?p>=1:!rec);e.visible=rd||!!rec&&p>=1;if(e.visible){A.egg=A.egg==null?1:Math.min(1,A.egg+dt*2);const s=anSp(A.egg);e.scale.set(2-s||1,Math.max(.001,s),2-s||1);e.rotation.z=.10*Math.sin(A.T*7)*(Math.sin(A.T*.9)>.55?1:0);}
+    if(A.lf&&A.lf.on)FLF.seat(A);else{r.position.set(A.x,0,A.z);r.rotation.set(0,A.h,0);}const rd=!!(rec&&rec.t0?p>=1:!rec);e.visible=rd||!!rec&&p>=1;if(e.visible){A.egg=A.egg==null?1:Math.min(1,A.egg+dt*2);const s=anSp(A.egg);e.scale.set(2-s||1,Math.max(.001,s),2-s||1);e.rotation.z=.10*Math.sin(A.T*7)*(Math.sin(A.T*.9)>.55?1:0);}
     if(rec&&rec.t0&&p>=1&&!star){const C=cropInit();star=new THREE.Mesh(C.star,C.starM);star.raycast=()=>{};star.userData.noShadow=1;star.userData.ink=1;g.add(star);}if(star){star.visible=!!rec.t0&&p>=1;if(star.visible){const y=A.T*3,s=.62+.03*Math.sin(A.T*6);star.position.set(AT[0],.36+.04*Math.sin(y),AT[1]);star.rotation.y=A.T*1.7;star.scale.set(s,1.24-s,s);}}
     if(A.puffs)for(const q of A.puffs){q.t+=dt;const u=q.t/.55,v=u>=0&&u<1;q.m.visible=v;if(v){q.m.position.set(q.x+q.vx*q.t,.02+.09*u,q.z+q.vz*q.t);q.m.scale.setScalar(.034*Math.sin(Math.min(1,u*1.2+.15)*3.14)+.001);}}};
   pose(0);g.userData.an=A;
-  g.userData.anim=()=>{const now=performance.now()/1000,dt=Math.min(.1,Math.max(0,now-last));last=now;n0++;const d=A.far=camera.position.distanceTo(g.getWorldPosition(_p)),lo=A.lo=d>8,ink=d<30;H.detail(lo,ink);n.children[1].visible=e.children[1].visible=ink;if(d>45&&n0%45!==1)return;if(d>22&&n0&1){last=now-dt;return;}pose(dt);};
+  g.userData.anim=()=>{const now=performance.now()/1000,dt=Math.min(.1,Math.max(0,now-last));last=now;n0++;const d=A.far=camera.position.distanceTo(A.lf&&A.lf.on&&A.wp||g.getWorldPosition(_p)),lo=A.lo=d>8,ink=d<30;H.detail(lo,ink);n.children[1].visible=e.children[1].visible=ink;if(d>45&&n0%45!==1)return;if(d>22&&n0&1){last=now-dt;return;}pose(dt);};
   return g;}
 Object.assign(ITEM_BY.chicken,{make});
 CRK.henMake=make;

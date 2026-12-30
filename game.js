@@ -12741,7 +12741,7 @@ LIV.add({k:'farm',types:[...T],roam:['cow','bull','turkey','chicken'],n:()=>L().
  at(i,B){const E=L(),k=E.k[i],o=objs.items.get(k);if(!o||!o.parent||state.items[k]!==E.r[i])return false;const A=o.userData.an;if(!A)return false;B.t=E.r[i].type;B.A=A;const M=A.r.matrixWorld,e=M.elements;B.p.set(e[12],e[13],e[14]);B.f.set(e[8],e[9],e[10]);B.s=B.f.length();
   if(A.H){B.rig=A.H.B;B.mx=A.H.m.matrixWorld;B.q=A.kind==='rooster'?S.rooster:S.hen;}else if(A.ck&&A.C){B.rig=A.C.b;B.s*=A.C.g.scale.z;B.q=S.chick;}else{B.rig=A.b;if(B.t==='turkey')B.s*=A.B.g.scale.z;B.q=B.t==='beehive'?S.hive:S[B.t];}return true;},
  limbs:(i,B)=>B.q,
- /* what they do about you: 13zx-farmlife */hit(i,h){const A=an(i);if(A)FLF.hit(A,h);},name(i){const r=L().r[i];return r&&ITEM_BY[r.type]?(HENS[r.lk&&r.lk.s]||ITEM_BY[r.type]).name:'';},
+ /* what they do about you: 13zx-farmlife */hit(i,h){const A=an(i);if(A)A.be?FLF.sting(A):FLF.hit(A,h);},name(i){const r=L().r[i];return r&&ITEM_BY[r.type]?(HENS[r.lk&&r.lk.s]||ITEM_BY[r.type]).name:'';},
  likes(i){const A=an(i),r=L().r[i];return A&&A.lf&&A.lf.on&&!(r.t0&&A.p>=1)?FLF.LIKE[r.type]:null;},feed(i,h){const A=an(i);return!!A&&FLF.POSE[A.lf.K.herd].feed(A,h);},mouth(i,v){const A=an(i);if(A)FLF.POSE[A.lf.K.herd].mouth?FLF.POSE[A.lf.K.herd].mouth(A,v):FLF.mouthOf(A,v);}});
 }
 /* ---------- the kitchen: worktop, oven and microwave ----------
@@ -58512,13 +58512,14 @@ const TOP={white:.70,red:.66,speckled:.66,crested:.74,rooster:.96};
 function neck(B,dx,dy,dz,rx,ry=0,rz=0){B.t('NeckA',dx*.30,dy*.25,dz*.28);B.r('NeckA',rx*.22,ry*.25,rz*.2);B.t('NeckB',dx*.35,dy*.38,dz*.36);B.r('NeckB',rx*.33,ry*.32,rz*.35);B.t('Head',dx*.35,dy*.37,dz*.36);B.r('Head',rx*.45,ry*.43,rz*.45);}
 /* one chicken for this frame: A what it's doing, B its bones, p 0..1 the egg on its way */
 const D=.60;
+const NK0=[0,0,0,0,0];
 function henPose(A,B,p,dt){const T=A.T+=dt,to=(k,v,s)=>CRK.to(A,k,v,dt,s),ro=A.kind==='rooster',m=A.mode,j=A.joy>0?A.joy:0;
   const due=!ro&&p>.90&&p<1;/* the last seconds: she settles down over the nest and gets on with it */
   if(due&&m!=='lay'){A.mode='lay';A.tm=60;A.mt=0;A.to=[A.nx,A.nz];}if(!due&&A.mode==='lay'){A.tm=0;}
   anIdle(A,dt,ro?[['step',4,2.6,2],['peck',2,2,1.6],['look',2.5,1.4,1.6],['crow',A.near?1.1:.6,3,.1],['flap',.9,1.7,.2],['scratch',1.4,3.2,.6],['preen',1,3,2]]:[['step',4,2.4,2],['peck',3.4,2.2,2.2],['look',1.8,1.2,1.5],['scratch',2.2,3.2,.8],['preen',1.3,3,2.2],['flap',.6,1.5,.2],['dust',.8,6,4],['sit',.8,6,6]]);
   if(j&&(A.mode==='dust'||A.mode==='sit'||A.mode==='preen'))A.tm=0;if(A.mode!==A.was){A.was=A.mode;if(A.mode==='crow'||A.mode==='scratch'||A.mode==='dust')A.did=0;}
   const x0=A.x,z0=A.z;anWalk(A,dt,A.mode==='lay'?.24:.17,.150,true);const M=A.mode,k=A.mt/Math.max(.1,A.tm+A.mt),w=A.w;
-  const sit=to('sit',M==='sit'||M==='lay'&&w<.3?1:M==='dust'?.92:0,3.4),pk=to('pk',M==='peck'&&A.mt>.25&&w<.4?(Math.sin(A.mt*2.2)>-.35?.72+.28*Math.sin(T*15):.25):0,13),sc=M==='scratch'?A.mt%1.6:9,scr=sc<.85?1:0,sx=to('sx',scr,10),fl=to('fl',M==='flap'||j?1:0,8),cr=to('cr',M==='crow'&&A.mt>.35&&A.mt<2.6?1:0,7),pr=to('pr',M==='preen'?1:0,3.4),du=to('du',M==='dust'&&sit>.6?1:0,3),ly=to('ly',M==='lay'&&sit>.7?1:0,4);
+  const sit=to('sit',M==='sit'||M==='lay'&&w<.3?1:M==='dust'?.92:0,3.4),pk=Math.max(A.dipk||0,to('pk',M==='peck'&&A.mt>.25&&w<.4?(Math.sin(A.mt*2.2)>-.35?.72+.28*Math.sin(T*15):.25):0,13)),sc=M==='scratch'?A.mt%1.6:9,scr=sc<.85?1:0,sx=to('sx',scr,10),fl=to('fl',M==='flap'||j?1:0,8),cr=to('cr',M==='crow'&&A.mt>.35&&A.mt<2.6?1:0,7),pr=to('pr',M==='preen'?1:0,3.4),du=to('du',M==='dust'&&sit>.6?1:0,3),ly=to('ly',M==='lay'&&sit>.7?1:0,4);
   const lookY=to('lkY',M==='look'||M==='sit'?A.ly*1.1:M==='step'?0:0,9),br=Math.sin(T*2.6),st=Math.sin(A.ph*Math.PI*4)*w,hop=j?Math.abs(Math.sin(j*Math.PI*2.3))*Math.min(1,j*1.4):0,up=fl*(1-sit);
   /* the ground scratched away: a kick back with the left, one with the right, then a look at what came up */
   const kick=q=>{const u=q/.42;return u<0||u>1?[0,0]:u<.35?[ss(0,.35,u)*.045,Math.sin(u/.35*1.57)*.055]:[mix(.045,-.085,ss(.35,.7,u)),.055*(1-ss(.35,.62,u))+.012*Math.sin(ss(.6,1,u)*3.14)];},a=scr?kick(sc):[0,0],b=scr?kick(sc-.42):[0,0];if(scr&&sc>.12&&A.dust&&!A.lo){const n=sc<.42?1:2;if(A.did!==n&&(sc%.42)>.17){A.did=n;A.dust(n===1?.07:-.07,-.10,2);}}
@@ -58527,16 +58528,16 @@ function henPose(A,B,p,dt){const T=A.T+=dt,to=(k,v,s)=>CRK.to(A,k,v,dt,s),ro=A.k
   B.r('Body',pk*.62+sx*.16-cr*.34-up*.30+sit*.02+ly*.06*Math.sin(T*4.5),wig+pr*.12,roll);B.s('Body',1+.012*br+sit*.05,1+.012*br-sit*.05,1+.010*br);
   /* the head stays where it is while the body walks on, then jumps ahead; down to the ground to peck; round to the wing to preen; up to crow */
   const hb=((A.ph*2)%1+1)%1,th=((hb<.40?ss(0,.40,hb):1-(hb-.40)/.60)-.5)*w,ps=A.ly>0?1:-1,jt=pr*Math.sin(T*19)*.5;
-  neck(B,pr*ps*.075-roll*.05,-pk*.265-sx*.03+cr*.035-pr*.105-sit*.030+sit*(M==='sit'?-.02:0)+.003*br,pk*.115+th*.050-pr*.120-cr*.012+sx*.02,pk*.42+cr*-.62+up*.22-sx*.02+pr*.75+.06*Math.sin(T*1.1),lookY+pr*ps*(1.95+.10*jt)+sx*(sc>.84?0:.25*Math.sin(T*3)),-roll*.7+pr*ps*.18+(M==='look'?.18*Math.sin(A.mt*2.1):0));
+  /* A.nk, A.wg, A.shut: what 13zx-farmlife adds to neck, wings, lids */const X=A.nk||NK0;neck(B,X[0]+pr*ps*.075-roll*.05,X[1]-pk*.265-sx*.03+cr*.035-pr*.105-sit*.030+sit*(M==='sit'?-.02:0)+.003*br,X[2]+pk*.115+th*.050-pr*.120-cr*.012+sx*.02,X[3]+pk*.42+cr*-.62+up*.22-sx*.02+pr*.75+.06*Math.sin(T*1.1),X[4]+lookY+pr*ps*(1.95+.10*jt)+sx*(sc>.84?0:.25*Math.sin(T*3)),-roll*.7+pr*ps*.18+(M==='look'?.18*Math.sin(A.mt*2.1):0));
   /* a hen's quick turns of the head */A.fq=(A.fq??1)-dt;if(A.fq<0){A.fq=.5+Math.random()*1.6;A.ly=(Math.random()-.5)*(M==='look'?2.2:1.4);}
   const tk=A.talk>0?Math.max(0,Math.sin(T*22)):0;B.r('Jaw',cr*(.62+.12*Math.sin(T*30))+tk*.35+(pk>.6?.2*Math.max(0,Math.sin(T*15+1)):0));
   const wb=.5*(pk>.05?pk*Math.sin(T*15+1):0)+st*.35+hop*.8+cr*.22*Math.sin(T*26);B.r('Wattle',-(pk*.95)+cr*.75+wb*.25,0,.14*Math.sin(T*3.1)+wb*.35+tk*.2);B.r('Comb',.05*wb,0,.06*Math.sin(T*2.7)+wb*.10);if(!A.lids)A.lids=1;
   /* wings: folded, half open to dust and to cool, beating */
-  const bt=Math.sin(T*(j?40:27));for(const[n,s]of[['L',1],['R',-1]]){const q=up*(1.25+.85*bt)+du*(.32+.26*Math.max(0,Math.sin(T*11+(s>0?0:1.9))))+cr*(.10+.05*bt)+pr*(s===ps?.34:0)+wig*2*s+sit*.10*(1-du);B.r('Wing'+n,up*-.25+du*.2,-up*s*.25,s*q);B.r('Tip'+n,0,-s*up*(.35-.35*bt),s*(up*(.55-.60*bt)+du*.12));}
+  const bt=Math.sin(T*(j?40:27));for(const[n,s]of[['L',1],['R',-1]]){const q=up*(1.25+.85*bt)+du*(.32+.26*Math.max(0,Math.sin(T*11+(s>0?0:1.9))))+cr*(.10+.05*bt)+pr*(s===ps?.34:0)+(A.wg?A.wg[s>0?0:1]:0)+wig*2*s+sit*.10*(1-du);B.r('Wing'+n,up*-.25+du*.2,-up*s*.25,s*q);B.r('Tip'+n,0,-s*up*(.35-.35*bt),s*(up*(.55-.60*bt)+du*.12));}
   B.r('Tail',(M==='lay'?-.25*ly:0)-cr*.30-up*.35+pk*-.20+.05*Math.sin(T*1.7)-sit*.12+(j?.3*Math.sin(T*24):0),.10*Math.sin(A.ph*Math.PI*2)*w+du*.3*Math.sin(T*9)+(M==='look'&&A.mt<.5?.25*Math.sin(T*30):0));
   /* feet: they stay where they stand; tucked under when she sits; toes curl up in the air */
-  [0,.5].forEach((h,i)=>{const[f,u]=CRK.foot(A.ph+h,D),q=i?b:a,s=i?-1:1;const air=hop*.09;B.leg(i,f*.150*D*w+q[0]-sit*.006,u*.055*w+q[1]+air,s*-.004*w,u*w*.9+(q[1]>.012?.7:0)+air*4,1);});
-  CRK.lids(B,Math.max(CRK.blink(A,dt),du*.75*(Math.sin(T*.9)>-.2?1:.3),M==='sit'?ss(2.5,4,A.mt)*(Math.sin(T*.5)>-.6?1:.1):0,ly*.55,cr*.8));
+  [0,.5].forEach((h,i)=>{const[f,u]=CRK.foot(A.ph+h,D),q=i?b:a,s=i?-1:1;const air=hop*.09;B.leg(i,f*(A.L||.150)*D*w+q[0]-sit*.006,u*.055*w+q[1]+air,s*-.004*w,u*w*.9+(q[1]>.012?.7:0)+air*4,1);});
+  CRK.lids(B,Math.max(A.shut||0,CRK.blink(A,dt),du*.75*(Math.sin(T*.9)>-.2?1:.3),M==='sit'?ss(2.5,4,A.mt)*(Math.sin(T*.5)>-.6?1:.1):0,ly*.55,cr*.8));
   B.solve();}
 CRK.henPose=henPose;CRK.henTop=TOP;
 henKind=k=>CRK.kind('hen_'+k,henDraw(k),{seed:11+k.length*7,coarse:1});
@@ -58557,18 +58558,18 @@ const henOf=rec=>HENS[rec&&rec.lk&&rec.lk.s]?rec.lk.s:'white';
 function make(rec){const g=new THREE.Group(),kind=henOf(rec),M=mats(),K=henKind(kind),H=CRK.one(K,M.toon,M.ink),r=new THREE.Group(),h=n=>rec?cropHash((rec.t0||0)%1e5+n*7.7,n):.5;g.add(r);r.add(H.g);
   H.m.raycast=(rc,out)=>{_r.copy(rc.ray).applyMatrix4(_i.copy(H.m.matrixWorld).invert());if(!_r.intersectBox(box,_p))return;const point=_p.clone().applyMatrix4(H.m.matrixWorld),distance=rc.ray.origin.distanceTo(point);if(distance>=rc.near&&distance<=rc.far)out.push({distance,point,object:H.m,face:{a:0,b:1,c:2,normal:new V3(0,1,0),materialIndex:0}});};
   const N=nest(),n=stat(N.n,N.nk),e=stat(N.e,N.ek);n.position.set(AT[0],0,AT[1]);e.position.set(AT[0],.014,AT[1]);g.add(n,e);
-  const A={g,r,H,kind,T:h(1)*50,x:-.05,z:-.05,h:rec?h(2)*6.28:0,ph:0,w:0,mode:'look',tm:h(3)*3,mt:0,ly:0,joy:0,talk:0,vo:3+h(6)*25,far:0,roam:.42,nx:AT[0]-.02,nz:AT[1]-.02,to:null,puffs:null,egg:null};
+  const A={g,r,H,kind,rec,T:h(1)*50,x:-.05,z:-.05,h:rec?h(2)*6.28:0,ph:0,w:0,mode:'look',tm:h(3)*3,mt:0,ly:0,joy:0,talk:0,vo:3+h(6)*25,far:0,roam:.42,nx:AT[0]-.02,nz:AT[1]-.02,to:null,puffs:null,egg:null};
   /* a little dust: four puffs shared by what she kicks up */
   A.dust=(x,z,c)=>{if(A.far>14)return;if(!A.puffs)A.puffs=[...Array(4)].map(()=>{const m=new THREE.Mesh(AN.pg||(AN.pg=new THREE.IcosahedronGeometry(1,2)),M.dust);m.raycast=()=>{};m.userData.noShadow=1;m.visible=false;g.add(m);return{m,t:9,x:0,z:0,vx:0,vz:0};});const S=Math.sin(A.h),Q=Math.cos(A.h);for(let i=0;i<c;i++){const p=A.puffs.reduce((a,b)=>a.t>b.t?a:b);p.t=-.04*i;p.x=A.x+x*Q+z*S+(Math.random()-.5)*.05;p.z=A.z-x*S+z*Q+(Math.random()-.5)*.05;p.vx=-S*.35+(Math.random()-.5)*.25;p.vz=-Q*.35+(Math.random()-.5)*.25;}};
   let last=0,n0=0,star=null;const cluck=()=>{A.vo-=dt0;if(A.vo<0){A.vo=9+Math.random()*26;if(anVoice(A,'an-peep',.52+.1*Math.random(),.30,11))A.talk=.55;}if(A.talk>0)A.talk-=dt0;};let dt0=0;
   const pose=dt=>{dt0=dt;const p=growP(rec,45),was=A.p;if(was!=null&&was>.9&&p<.2){A.joy=1.6;A.vo=.1;AN.next=Math.min(AN.next,performance.now()/1000+.1);}if(was!=null&&was<1&&p>=1){A.egg=0;if(kind!=='rooster'){A.mode='step';A.tm=2.2;A.mt=0;A.to=[-.16,-.10];}A.vo=.2;}A.p=p;if(A.joy>0)A.joy-=dt;
     A.near=A.far<9;CRK.henPose(A,H.B,p,dt);H.put();cluck();if(A.sit>.6&&A.mode==='dust'){A.dq=(A.dq||0)-dt;if(A.dq<0){A.dq=.35;A.dust((Math.random()-.5)*.24,-.06,1);}}
     if(kind==='rooster'&&A.mode==='crow'&&A.mt>.35&&!A.did){A.did=1;anVoice(A,'lum-rooster',1.05,.4,22);}
-    r.position.set(A.x,A.joy>0?0:0,A.z);r.rotation.y=A.h;const rd=!!(rec&&rec.t0?p>=1:!rec);e.visible=rd||!!rec&&p>=1;if(e.visible){A.egg=A.egg==null?1:Math.min(1,A.egg+dt*2);const s=anSp(A.egg);e.scale.set(2-s||1,Math.max(.001,s),2-s||1);e.rotation.z=.10*Math.sin(A.T*7)*(Math.sin(A.T*.9)>.55?1:0);}
+    if(A.lf&&A.lf.on)FLF.seat(A);else{r.position.set(A.x,0,A.z);r.rotation.set(0,A.h,0);}const rd=!!(rec&&rec.t0?p>=1:!rec);e.visible=rd||!!rec&&p>=1;if(e.visible){A.egg=A.egg==null?1:Math.min(1,A.egg+dt*2);const s=anSp(A.egg);e.scale.set(2-s||1,Math.max(.001,s),2-s||1);e.rotation.z=.10*Math.sin(A.T*7)*(Math.sin(A.T*.9)>.55?1:0);}
     if(rec&&rec.t0&&p>=1&&!star){const C=cropInit();star=new THREE.Mesh(C.star,C.starM);star.raycast=()=>{};star.userData.noShadow=1;star.userData.ink=1;g.add(star);}if(star){star.visible=!!rec.t0&&p>=1;if(star.visible){const y=A.T*3,s=.62+.03*Math.sin(A.T*6);star.position.set(AT[0],.36+.04*Math.sin(y),AT[1]);star.rotation.y=A.T*1.7;star.scale.set(s,1.24-s,s);}}
     if(A.puffs)for(const q of A.puffs){q.t+=dt;const u=q.t/.55,v=u>=0&&u<1;q.m.visible=v;if(v){q.m.position.set(q.x+q.vx*q.t,.02+.09*u,q.z+q.vz*q.t);q.m.scale.setScalar(.034*Math.sin(Math.min(1,u*1.2+.15)*3.14)+.001);}}};
   pose(0);g.userData.an=A;
-  g.userData.anim=()=>{const now=performance.now()/1000,dt=Math.min(.1,Math.max(0,now-last));last=now;n0++;const d=A.far=camera.position.distanceTo(g.getWorldPosition(_p)),lo=A.lo=d>8,ink=d<30;H.detail(lo,ink);n.children[1].visible=e.children[1].visible=ink;if(d>45&&n0%45!==1)return;if(d>22&&n0&1){last=now-dt;return;}pose(dt);};
+  g.userData.anim=()=>{const now=performance.now()/1000,dt=Math.min(.1,Math.max(0,now-last));last=now;n0++;const d=A.far=camera.position.distanceTo(A.lf&&A.lf.on&&A.wp||g.getWorldPosition(_p)),lo=A.lo=d>8,ink=d<30;H.detail(lo,ink);n.children[1].visible=e.children[1].visible=ink;if(d>45&&n0%45!==1)return;if(d>22&&n0&1){last=now-dt;return;}pose(dt);};
   return g;}
 Object.assign(ITEM_BY.chicken,{make});
 CRK.henMake=make;
@@ -59861,10 +59862,12 @@ FLF.wild=A=>{let S=A.lf;if(S&&S.fr===FLF.n)return S.on;const rec=A.rec,k=A.g.use
  if(on!==S.on){S.on=on;if(!on&&fp){/* back to its spot, as it was before it lived */halt(A);A.x=A.z=0;S.hop=S.gy=0;A.r.position.set(0,0,0);A.r.rotation.set(0,A.h,0);for(const n in A.b||{})if(A.b[n].ft)A.b[n].ft=null;if(S.off)S.off();}}
  if(!on&&!fp&&rec&&!rec.bp&&k&&state.items[k]===rec&&(A.x||A.z)){/* the building view: they stand where they are and go on with something quiet */S.on=on=true;}
  return on;};
+/* a wall or a thing there? One that was put down right at a tree may walk out of it, only not deeper in */
+const shut=(A,d,y)=>{const b=fpBlocked(d,y+.01);if(!(b>0))return false;const p=FLF.at(A,A.x,A.z,0,_a),h=p.length()-R;p.normalize();return b>fpBlocked(p,(A.lf.flat?h:groundH(p))+.01)-1e-4;};
 /* ---- is there room? ---- → true when it can stand at x,z of its patch (h: looking that way) */
 const free=(A,x,z,x0,z0)=>{const S=A.lf,K=S.K;if(Math.hypot(x,z)>S.rm)return false;/* its own churn */if(A.b&&A.b.Prop_churn&&Math.hypot(x-.62,z-.42)<.52)return false;const p=FLF.at(A,x,z,0,_b),d=_c.copy(p).normalize();
- if(S.flat){const y=p.length()-R;if(!insideLot(S.F,d,-.35))return false;if(fpBlocked(d,y+.01)>0)return false;if(x0!=null){_e.copy(FLF.at(A,x0,z0,0,_b)).normalize();if(fpCross(_e,d,y))return false;}return true;}
- if(waterDist(d)<.35)return false;if(!S.hard)for(const F of LF.values())if(insideLot(F,d,.45))return false;const y=groundH(d);if(Math.abs(y-S.g0)>1.4)return false;if(x0!=null&&S.py!=null&&Math.abs(y-S.py)>.22)return false;S.py=y;return!(fpBlocked(d,y+.01)>0);};
+ if(S.flat){const y=p.length()-R;if(!insideLot(S.F,d,-.35))return false;if(shut(A,d,y))return false;if(x0!=null){_e.copy(FLF.at(A,x0,z0,0,_b)).normalize();if(fpCross(_e,d,y))return false;}return true;}
+ if(waterDist(d)<.35)return false;if(!S.hard)for(const F of LF.values())if(insideLot(F,d,.45))return false;const y=groundH(d);if(Math.abs(y-S.g0)>1.4)return false;if(x0!=null&&S.py!=null&&Math.abs(y-S.py)>.22)return false;S.py=y;return!shut(A,d,y);};
 FLF.free=free;
 const clear=(A,x,z,nose)=>{const S=A.lf,K=S.K,dx=x-A.x,dz=z-A.z,l=Math.hypot(dx,dz),n=Math.max(1,Math.ceil(l/.4));S.py=null;for(let i=1;i<=n;i++)if(!free(A,A.x+dx*i/n,A.z+dz*i/n,A.x+dx*(i-1)/n,A.z+dz*(i-1)/n))return false;/* and its head and its behind */S.py=null;if(l>.01&&K.len>.5&&!nose){if(!free(A,x+dx/l*K.len*.8,z+dz/l*K.len*.8))return false;}return true;};
 /* nobody of the farm stands or is going there */
@@ -59886,14 +59889,14 @@ FLF.walk=(A,dt)=>{const S=A.lf,K=S.K,s=A.s||1,x0=A.x,z0=A.z,h0=A.h;let want=0,e=
  if((S.blk-=dt)<0){S.blk=.2;if(S.wait>0)S.wait-=.2;if(A.far<LIV.FAR+2){const me=S.me=meOf(A);if(me){
    if(S.v>.02||want){const c=K.len*s*.9+.12+S.v*.18;for(const o of[-.6,.6]){const q=LIV.room(FLF.spot(A,o*K.rad*s,.42*s,c,_b),K.rad*s*.55,me);if(q>.01&&S.to){S.bump=(S.bump||0)+1;S.v*=.3;if(S.to.near||S.bump>(run?1:6)){S.to=null;S.bump=0;}else S.wait=Math.max(S.wait,.25);break;}}}else S.bump=0;
    /* leaned on, or grown into another: a step aside */if(!S.to&&!(S.lieK>.05)){const q=LIV.room(FLF.spot(A,0,.45*s,0,_b),K.rad*s*.9,me);if(q>.05&&FLF.bud>0){FLF.bud--;S.lean=(S.lean||0)+1;if(S.lean>2){_e.copy(LIV.out);const[x,z]=FLF.back(A,_d.copy(_b).addScaledVector(_e,.55*s+.2));if(free(A,x,z,A.x,A.z))S.to={x,z,r:.05,sp:1,near:1};S.lean=0;}}else S.lean=0;}}}}
- const m=S.v*dt;if(m>0){A.x+=sin(A.h)*m;A.z+=cos(A.h)*m;}
- if(!S.flat&&(m>0||S.gn==null)&&Math.abs(A.x-S.ax)+Math.abs(A.z-S.az)>.08||S.gn==null){S.ax=A.x;S.az=A.z;S.gn=S.flat?0:groundH(_c.copy(FLF.at(A,A.x,A.z,0,_b)).normalize())-S.g0;}S.gy+=(S.gn-S.gy)*Math.min(1,dt*8);
- const rk=cl((S.v-K.v*1.3)/(K.run-K.v*1.3),0,1);S.rk=rk;A.L=(K.L+(K.Lr-K.L)*rk)*s;A.dp=(Math.hypot(A.x-x0,A.z-z0)+Math.abs(A.h-h0)*K.wd*s)/A.L;A.ph+=A.dp;const tw=S.v>.03||Math.abs(S.tv)>.12?1:0;A.w+=(tw-A.w)*(1-Math.exp(-dt*9));A.wp=A.r.getWorldPosition?_wp(A):null;};
+ /* S.bk: a step back, metres a second */const m=S.v*dt-(S.bk||0)*dt;if(m){A.x+=sin(A.h)*m;A.z+=cos(A.h)*m;}
+ if(!S.flat&&(m!==0||S.gn==null)&&Math.abs(A.x-S.ax)+Math.abs(A.z-S.az)>.08||S.gn==null){S.ax=A.x;S.az=A.z;S.gn=S.flat?0:groundH(_c.copy(FLF.at(A,A.x,A.z,0,_b)).normalize())-S.g0;}S.gy+=(S.gn-S.gy)*Math.min(1,dt*8);
+ const rk=cl((S.v-K.v*1.3)/(K.run-K.v*1.3),0,1);S.rk=rk;A.L=(K.L+(K.Lr-K.L)*rk)*s;A.dp=(Math.hypot(A.x-x0,A.z-z0)+Math.abs(A.h-h0)*K.wd*s)/A.L;A.ph+=m<0?-A.dp:A.dp;const tw=Math.abs(m)>.03*dt||Math.abs(S.tv)>.12?1:0;A.w+=(tw-A.w)*(1-Math.exp(-dt*9));A.wp=A.r.getWorldPosition?_wp(A):null;};
 const _wp=A=>FLF.at(A,A.x,A.z,A.lf.gy+.4,A.wp||V());
 /* ---- thinking ---- */
 const now=()=>performance.now()/1000;
 FLF.start=(A,n,o)=>{const S=A.lf,D=FLF.ACT[S.K.herd][n];halt(A);const a={n,D,t:0,T:rnd(...(D.T||[4,8])),k:0,...o};S.act=a;if(D.go&&D.go(A,S,a)===false){S.act=null;return false;}S.last[n]=now();return true;};
-FLF.think=(A,dt)=>{const S=A.lf,K=S.K;if(FLF.fr!==FLF.n){FLF.fr=FLF.n;}S.rm=Math.min(K.roam,S.r0*.30);const N=S.need;N.eat=Math.min(1,N.eat+dt/90);N.drink=Math.min(1,N.drink+dt/160);N.tired=cl(N.tired+(S.lieK>.5?-dt/45:dt/150),0,1);
+FLF.think=(A,dt)=>{const S=A.lf,K=S.K;if(FLF.fr!==FLF.n){FLF.fr=FLF.n;}S.rm=Math.min(K.roam,S.r0*.30);const N=S.need;N.eat=Math.min(1,N.eat+dt/170);N.drink=Math.min(1,N.drink+dt/240);N.tired=cl(N.tired+(S.lieK>.5?-dt/45:dt/150),0,1);
  S.th-=dt;if(S.th<0){S.th=A.far<16?.2+Math.random()*.06:.6;sense(A,S);}
  const a=S.act;if(a){a.t+=dt;if(a.D.tick(A,S,a,dt)){halt(A);S.th=Math.min(S.th,rnd(0,.5));S.idle=rnd(.2,1.6);}return;}
  if((S.idle=(S.idle||0)-dt)>0)return;
@@ -59911,7 +59914,7 @@ FLF.kin=(A,m,f)=>{if(!A.wp)return null;let b=null,bd=m;for(const B of FLF.L){if(
 /* things standing near: types → [{k,rec,x,z,r}], looked up once in a while */
 FLF.things=(A,re,m=6)=>{const S=A.lf,q=re.source;S.th_=S.th_||{};const c=S.th_[q],t=now();if(c&&t-c.t<9)return c.L;const L=[];for(const[k,o]of objs.items){const r=state.items[k];if(!r||r.bp||o===A.g||!re.test(r.type)||o.position.distanceTo(A.g.position)>m)continue;if((r.l||0)!==(A.rec.l||0)||(r.lot||0)!==(A.rec.lot||0)&&S.flat)continue;const[x,z]=FLF.back(A,o.position);L.push({k,rec:r,x,z,r:HULL_R[r.type]||RAD[r.type]*.7||.4});}S.th_[q]={t,L};return L;};
 /* the hit of a tool or a shot; what LIV calls */
-FLF.hit=(A,h)=>{if(!A||!A.lf||!A.lf.on)return;const S=A.lf;S.fear=1;S.tame=Math.max(0,S.tame-.35);S.jump=1;FLF.start(A,'flee',{from:LIV.you.p.clone(),hurt:1});if(FLF.POSE[S.K.herd].cry)FLF.POSE[S.K.herd].cry(A,1);FLF.kin(A,5,(B,d)=>{if(B.lf.act?.n!=='flee')setTimeout(()=>{if(B.lf&&B.lf.on&&B.g.parent)FLF.start(B,'flee',{from:LIV.you.p.clone()});},120+d*90);return false;});};
+FLF.hit=(A,h)=>{if(!A||!A.lf||!A.lf.on)return;const S=A.lf;S.fear=1;S.mad=now()+25;S.tame=Math.max(0,S.tame-.35);S.jump=1;FLF.start(A,'flee',{from:LIV.you.p.clone(),hurt:1});if(FLF.POSE[S.K.herd].cry)FLF.POSE[S.K.herd].cry(A,1);FLF.kin(A,5,(B,d)=>{if(B.lf.act?.n!=='flee')setTimeout(()=>{if(B.lf&&B.lf.on&&B.g.parent)FLF.start(B,'flee',{from:LIV.you.p.clone()});},120+d*90);return false;});};
 /* away from p: the best of a few ways, one tried each frame */
 FLF.fleeTo=(A,a,far)=>FLF.seek(A,a,k=>{const[px,pz]=FLF.back(A,a.from),h=Math.atan2(A.x-px,A.z-pz)+(k>1?((k%2)*2-1)*(k*.30):rnd(-.3,.3)),m=far*(k>8?.5:1);return[A.x+sin(h)*m,A.z+cos(h)*m,{run:1,r:.25}];},16);
 /* ---- each frame, once for all ---- before the things are posed (LIV.tick calls it) */
@@ -59952,10 +59955,10 @@ const lead=A=>{let b=A;F.kin(A,9,B=>{if(B.lf.lead>b.lf.lead)b=B;return false;});
 /* food at its mouth: bit by bit less */
 const mz=A=>MZ[A.rec.type]*A.s,gzm=A=>(A.rec.type==='bull'?.96:.87)*A.s;/* head up, head down */
 const serve=(A,a,k)=>{a.b=F.bit(k,F.spot(A,(Math.random()-.5)*.1*A.s,-.01,gzm(A)+.03,_v),_w.copy(_v),k==='tuft'?.9+.4*Math.random():1.1);if(a.b)a.b.m.scale.setScalar(.001);};
-const bite=(A,a,S)=>{const k=a.hay?'straw':'green';S.mo=1;S.mk=k;S.chew=Math.max(S.chew||0,2.5);if(a.b)a.b.left=Math.max(.16,a.b.left-.3);S.need.eat=Math.max(0,S.need.eat-.09);if(A.far<16)F.crumb(F.mouthOf(A,_v),_w.copy(_v),a.hay?0xe8c468:0x86c24c,a.hay?4:3);if(A.far<5&&Math.random()<.5)busIn('npc',()=>sample('kn-footstep-grass-00'+(Math.random()*4|0),{rate:1.5+Math.random()*.4,g:.05}));};
+const bite=(A,a,S)=>{const k=a.hay?'straw':'green';S.mo=1;S.mk=k;S.chew=Math.max(S.chew||0,2.5);if(a.b)a.b.left=Math.max(.16,a.b.left-.3);S.need.eat=Math.max(0,S.need.eat-.16);if(A.far<16)F.crumb(F.mouthOf(A,_v),_w.copy(_v),a.hay?0xe8c468:0x86c24c,a.hay?4:3);if(A.far<5&&Math.random()<.5)busIn('npc',()=>sample('kn-footstep-grass-00'+(Math.random()*4|0),{rate:1.5+Math.random()*.4,g:.05}));};
 F.mouthOf=(A,v)=>v.copy(LIV.joint(A.b,null,'Head',A.rec.type==='bull'?[0,.93,1.12]:[0,.98,1.03]));
 const L=F.ACT.cattle={
- graze:{T:[14,32],gap:22,w:(A,S)=>(F.night?.3:1)*(.6+5*S.need.eat)*(F.wet>.5?.6:1),
+ graze:{T:[14,32],gap:22,w:(A,S)=>(F.night?.3:1)*(.6+5*S.need.eat)*(F.wet>.3?.4:1),
   go(A,S,a){a.hay=!green(S);a.st=0;a.m=2+(Math.random()*3|0);if(a.hay||Math.random()<.35){const H=F.things(A,/^hay$/);if(H.length){a.bale=H[Math.random()*H.length|0];a.hay=1;}}},
   tick(A,S,a,dt){const P=S.P;
    if(a.st===0){const r=F.seek(A,a,k=>{if(a.bale){const g=rnd(0,6.28),l=a.bale.r+MZ[A.rec.type]*A.s*.86;return[a.bale.x+sin(g)*l,a.bale.z+cos(g)*l,{h:g+PI,nose:1}];}return near(A,.7,2.6,k<8?1.2:3.1)();});if(r==='try')return;if(!r&&a.bale)return true;a.st=1;return;}
@@ -59988,9 +59991,9 @@ const L=F.ACT.cattle={
   tick(A,S,a){const B=a.B;if(!a.B.lf.on||B.lf.v>.1)return true;if(!a.st){const r=F.seek(A,a,k=>{const d=k%2?a.d:-a.d,s=B.s,l=.30*s+mz(A)*.98,[x,z]=F.back(A,F.spot(B,d*l,.5,.42*s,_v)),[bx,bz]=F.back(A,F.spot(B,0,.5,.45*s,_v));a.d=d;return[x,z,{h:Math.atan2(bx-x,bz-z),near:1}];},8);if(r==='try')return;if(!r)return true;a.st=1;return;}
    if(S.to||S.face!=null){a.t=0;return a.k++>400;}S.P.nuz=1;S.P.gz=B.lf.lieK>.5?.62:B.s<A.s*.8?.3:0;B.lf.joyT=.4;return a.t>a.T;}},
  follow:{T:[1,2],gap:6,w:(A,S)=>{const B=lead(A);return B!==A&&B.wp&&B.wp.distanceTo(A.wp)>2.8?2:0;},go(A,S,a){a.B=lead(A);return a.B!==A;},tick(A,S,a){if(!a.st){const r=F.seek(A,a,()=>{const[x,z]=F.back(A,a.B.wp),g=rnd(0,6.28),l=rnd(1.3,2.1);let X=x+sin(g)*l,Z=z+cos(g)*l;const q=Math.hypot(X,Z);if(q>S.rm){X*=S.rm*.96/q;Z*=S.rm*.96/q;}return[X,Z];},16);if(r==='try')return;if(!r)return true;a.st=1;}return!S.to;}},
- shelter:{T:[14,28],gap:20,w:(A,S)=>(F.wet>.25?4:F.hot?1.2:0)*(F.things(A,/^(pine|apple|banana|cocoa)$/).length?1:0),go(A,S,a){const T=F.things(A,/^(pine|apple|banana|cocoa)$/);a.o=T[Math.random()*T.length|0];},
+ shelter:{T:[14,28],gap:20,w:(A,S)=>(F.wet>.25?9:F.hot?1.2:0)*(F.things(A,/^(pine|apple|banana|cocoa)$/).length?1:0),go(A,S,a){const T=F.things(A,/^(pine|apple|banana|cocoa)$/);a.o=T[Math.random()*T.length|0];},
   tick(A,S,a){if(!a.st){const r=F.seek(A,a,()=>{const g=rnd(0,6.28),l=a.o.r+rnd(.65,1);return[a.o.x+sin(g)*l,a.o.z+cos(g)*l];});if(r==='try')return;if(!r)return true;a.st=1;}if(S.to){a.t=0;return;}S.soak=Math.max(0,S.soak-.0005);S.chew=a.t%9<6?.5:0;S.P.droop=F.wet>.25?1:0;return a.t>a.T;}},
- curious:{T:[6,11],gap:30,w:(A,S)=>S.dist<6&&S.dist>1.7&&LIV.you.still>1.5&&!F.night?(S.tame>.2||S.sd>.55?2.2:.4)*(A.s<.8?2:1):0,
+ curious:{T:[6,11],gap:30,w:(A,S)=>S.dist<6&&S.dist>1.7&&LIV.you.still>1.5&&!F.night&&F.wet<.3?(S.tame>.2||S.sd>.55?2.2:.4)*(A.s<.8?2:1):0,
   tick(A,S,a){const Y=LIV.you;if(!Y.on||Y.loud>.5)return true;if(!a.st){const r=F.seek(A,a,()=>{const[x,z]=F.back(A,Y.p),g=Math.atan2(A.x-x,A.z-z)+rnd(-.5,.5),l=mz(A)+.42;return[x+sin(g)*l,z+cos(g)*l,{h:g+PI,sp:.8,near:1}];},8);if(r==='try')return;if(!r)return true;a.st=1;return;}
    if(S.to||S.face!=null){a.t=0;return;}S.P.sniff=1;S.tame=Math.min(1,S.tame+.0004);return a.t>a.T||S.dist>3;}},
  play:{T:[5,9],gap:25,w:(A,S)=>A.s<.78&&!F.night&&F.wet<.3?3.2:A.s<1?.6:.06,tick(A,S,a){if(!S.to){const r=F.seek(A,a,()=>[...near(A,1,3,2.2)(),{run:1,r:.3}],6);if(r==='try')return;if(!r)return true;a.k=0;}if((a.j=(a.j??.5)-.033)<0){a.j=rnd(.5,1.2);S.buck=1;}return a.t>a.T;}},
@@ -60006,12 +60009,14 @@ function calm(B){const a=B.lf.act;return B.lf.v<.05&&(!a||/^(cud|look|lie|lick)$
 let TG=null;const tongue=()=>TG||(TG=(()=>{const C=CRK.make({seed:4});C.bone('a',null,[0,0,0]);C.tube('a',[[0,0,-.06],[0,-.004,.02],[0,-.014,.08],[0,-.036,.125],[0,-.06,.145]],[[.034,.011],[.040,.012],[.038,.011],[.028,.009],[.010,.005]],(u,t)=>CRK.mix3(CRK.col(0xc8566a),CRK.col(0xf08a98),u),{seg:9});return C.done();})());
 const gear=(A)=>{const S=A.lf,H=A.b.Head,q=H.rest,bull=A.rec.type==='bull';F._tg=tongue;if(!F.geoTg){F.geoTg=1;}const m=new THREE.Mesh(tongue(),anMats().toon);m.raycast=()=>{};m.userData.noShadow=1;m.position.set(0,(bull?.925:.985)-q[1],(bull?1.06:.98)-q[2]);m.visible=false;H.add(m);S.tm=m;S.wisp={};S.mth=[0,(bull?.915:.975)-q[1],(bull?1.12:1.045)-q[2]];};
 const wisp=(A,k)=>{const S=A.lf;if(!S.wisp[k]){const m=S.wisp[k]=F.mesh(k);m.position.set(...S.mth);A.b.Head.add(m);}for(const n in S.wisp)S.wisp[n].visible=n===k&&S.mo>.04;const m=S.wisp[k],j=.5+.5*S.mo;m.scale.set(.55+.6*S.mo,j,j);m.rotation.z=.12*sin(A.T*8);};
+/* the old poses of the birds go on; their steps come from here */
+{const w0=anWalk;anWalk=function(A){if(A.lf&&A.lf.on)return;return w0.apply(this,arguments);};}
 /* ---- the pose ---- */
 const EZ={gz:2.6,look:2.6,call:6,lick:3.2,scr:3.6,rub:3,alert:5,stretch:9,shake:9,tug:12,tg:12,sniff:3,nuz:3,droop:2,sleep:1.1,flank:1.4,hand:4,toss:14,paw:6,sip:5,pant:2};
 const LEG=[['LegFL',0,.07,1,1],['LegBR',.05,.50,-1,-1],['LegFR',.5,0,1,-1],['LegBL',.55,.57,-1,1]];
 function pose(A,p,dt,o){const S=A.lf,b=A.b,T=A.T+=dt,P=S.P,gr=o.calf?anS(0,1,p):1,s=o.calf?.46+.54*gr:1;A.s=s;if(!S.e){S.e={};S.lieK=0;S.soak=0;S.mo=0;S.chew=0;S.off=()=>{if(S.tm)S.tm.visible=false;for(const n in S.wisp)S.wisp[n].visible=false;S.e={};S.lieK=0;};}if(!S.tm)gear(A);if(S.fullT&&T%9<dt){if(performance.now()/1000-S.fullT>40){S.full=0;S.fullT=0;}}
  S.soak=cl(S.soak+(F.wet>.2?dt*F.wet*.08:-dt*.01),0,1);
- /* food in your hand is worth a walk */if(LIV.you.on&&S.dist<6&&LIV.you.hand&&!S.fullT&&S.act?.n!=='hand'&&S.act?.n!=='flee'&&!(P.sleep)&&LIV.you.loud<.5&&F.LIKE[A.rec.type].includes(LIV.you.hand)&&(S.hd=(S.hd??rnd(.2,1.2))-dt)<0){S.hd=rnd(.6,2);if(S.dist<3||S.tame>.1||S.sd>.3)F.start(A,'hand');}
+ /* food in your hand is worth a walk */if(LIV.you.on&&S.dist<6&&LIV.you.hand&&!S.fullT&&!(S.mad>performance.now()/1000)&&S.act?.n!=='hand'&&S.act?.n!=='flee'&&!(P.sleep)&&LIV.you.loud<.5&&F.LIKE[A.rec.type].includes(LIV.you.hand)&&(S.hd=(S.hd??rnd(.2,1.2))-dt)<0){S.hd=rnd(.6,2);if(S.dist<3||S.tame>.1||S.sd>.3)F.start(A,'hand');}
  F.think(A,dt);S.quick=S.act?.n==='flee'?1.6:1;F.walk(A,dt);const e=S.e,w=A.w,rk=S.rk;for(const k in EZ){const v=P[k]||0,c=e[k]||0;e[k]=Math.abs(v-c)<1e-4?v:c+(v-c)*(1-Math.exp(-dt*EZ[k]));}
  /* lying down and getting up takes its time */const up=P.lie?dt/3.1:-dt/(S.act?.n==='flee'?1.1:2.7);S.lieK=cl(S.lieK+up,0,1);const u=S.lieK,ff=ss(.10,.48,u),fb=ss(.48,.96,u),lw=sin(PI*cl(u*2,0,1))*.5+sin(PI*cl(u*2-1,0,1))*.5;
  if(S.jump>0)S.jump-=dt*2.2;if(S.buck>0)S.buck-=dt*1.9;const j=A.joy>0?A.joy:0,hop0=j?Math.abs(sin(j*PI*1.9))*Math.min(1,j*1.5):0,jp=S.jump>0?sin((1-S.jump)*PI):0,bk=S.buck>0?1-S.buck:0,bu=bk?sin(bk*PI):0;
@@ -60055,6 +60060,139 @@ const c0=AN_DO.cow,b0=AN_DO.bull;
 AN_DO.cow=function(A,p,dt){if(!F.wild(A))return c0(A,p,dt);pose(A,p,dt,{dn:.56});const b=A.b,T=A.T,f=anS(.72,1,p),sh=A.joy>0?A.joy:0,C=b.Prop_churn;A.mk=A.mk==null?f:A.mk+(f-A.mk)*(1-Math.exp(-dt*6));
  b.Prop_milk.scale.setScalar(Math.max(.001,A.mk*(p>=1?1+.05*sin(T*5):1)));C.position.y=C.p0.y+(sh?Math.abs(sin(sh*9))*.10*Math.min(1,sh):0);anRot(C,0,0,p>=1?.03*sin(T*9):0);C.scale.set(1,1+(p>=1?.03*sin(T*9):0),1);if(A.talk>0)A.talk-=dt;};
 AN_DO.bull=function(A,p,dt){if(!F.wild(A))return b0(A,p,dt);pose(A,p,dt,{dn:.52,calf:1});if(A.talk>0)A.talk-=dt;};
+}
+/* ---------- hens, the rooster, turkeys and their chicks ---------- (the head: 13zx-farmlife-0brain)
+   Their poses are the old ones (CRK.henPose, AN_DO.turkey): an act sets A.mode (step, peck, look, scratch, preen, flap, dust, sit, crow, lay; strut), and says in S.P what comes on top (drink, tuck, crouch, up ...); `extra` adds it.
+   hen: forage (two scratches, a step back, then the pecking), a worm (the others come running), drink (a dip, the head up, it runs down), dust, preen, sit, stretch, look, lay (off to the nest in time), roost (at night by the coop, the head in the feathers), bully (the pecking order: S.lead), follow (the rooster), shelter;
+   the rooster: crow (at sunrise, and now and then), court (round a hen, one wing down), treat (calls the hens to what he has found);
+   turkey: the same table, and strut (the others join in), gobble (all answer); a chick follows a grown one, hides under it at night. */
+{
+const F=FLF,{rnd,cl,wrap}=F,sin=Math.sin,cos=Math.cos,PI=Math.PI,ss=anS,mix=(a,b,k)=>a+(b-a)*k,_v=new V3(),_w=new V3(),now=()=>performance.now()/1000;
+const COOP=/^coop$/,SHADE=/^(pine|apple|banana|cocoa|coop)$/,WATER=/^(mgfount|bgcapy|plwater|ftspring|ftplaza|fttier|ftfall|ftdance|ftwall|bathtub)$/,near=F.nearby;
+const tk=A=>A.rec.type==='turkey',chick=A=>tk(A)&&A.p<AN_HATCH,cock=A=>A.kind==='rooster',grown=A=>!chick(A);
+/* where its beak meets the ground in front of it, metres */
+const beak=A=>tk(A)?(chick(A)?.26*(1+.65*A.p/AN_HATCH):.51*(A.bs_||.8)):.285;
+const mouth=(A,v)=>tk(A)?(chick(A)&&A.C?v.copy(LIV.joint(A.C.b,null,'Chick_Head',[0,.30,.20])):v.copy(LIV.joint(A.b,null,'Head',[0,.92,.47]))):v.copy(LIV.joint(A.H.B,A.H.m.matrixWorld,'Head',[0,cock(A)?.605:.545,.25]));
+const say=(A,n,r,g,reach)=>{AN.next=Math.min(AN.next,now());if(anVoice(A,n,r,g,reach))A.talk=.55;};
+const cluck=(A,k=1)=>tk(A)?(chick(A)?say(A,'an-peep',k,.28,9):say(A,'an-gobble',1.35*k,.34,14)):say(A,'an-peep',.52*k,.26,11);
+const md=(A,m)=>{if(A.mode!==m){A.mode=m;A.mt=0;if(m==='scratch'||m==='dust'||m==='crow')A.did=0;}A.tm=99;};
+const lead=A=>{let b=null;F.kin(A,8,B=>{if(chick(A)?grown(B):(cock(B)||B.lf.lead>(b?b.lf.lead:A.lf.lead))&&!(b&&cock(b)))b=B;return false;});return b;};
+/* walk there first: f(k) → place; returns true when it stands there, null while it's on its way, false = no way */
+const get=(A,S,a,f,n=12)=>{if(!a.st){const r=F.seek(A,a,f,n);if(r==='try')return null;if(!r)return false;a.st=1;}if(S.to||S.face!=null){md(A,'step');return null;}if(a.st===1){a.st=2;a.t=0;}return true;};
+const rest=(n,T,gap,w,mode)=>({T,gap,w,tick(A,S,a){md(A,mode);return a.t>a.T;}});
+const L={
+ forage:{T:[16,34],gap:8,w:(A,S)=>F.night?0:(1.6+4*S.need.eat)*(F.wet>.2?.4:1),go(A,S,a){a.m=2+(Math.random()*3|0);a.hay=S.hard;},
+  tick(A,S,a,dt){if(a.st==null){const r=F.seek(A,a,k=>near(A,.25,1.7,k<6?1.3:3.1)(),8);if(r==='try'){md(A,'look');return;}a.st=1;}
+   if(a.st===1){md(A,'step');S.P.crane=.5;if(S.to)return;a.st=chick(A)||S.hard&&Math.random()<.6?3:2;a.u=0;return;}
+   if(a.st===2){/* left, right, and a step back to look what's there */md(A,tk(A)?'scr':'scratch');a.u+=dt;if(tk(A))S.P.scr=1;if(a.u>1.55){a.st=2.5;a.u=0;}return;}
+   if(a.st===2.5){md(A,'step');a.u+=dt;S.bk=a.u<.45?(tk(A)?.34:.20):0;if(a.u>.55){S.bk=0;a.st=3;a.u=0;}return;}
+   if(a.st===3){a.st=4;a.u=0;a.q=0;a.T1=rnd(2,3.4);const wm=!S.hard&&!chick(A)&&Math.random()<.14;a.b=F.bit(wm?'worm':'grain',F.spot(A,rnd(-.02,.02),0,beak(A),_v),_w.copy(_v),tk(A)&&!chick(A)?1.5:1);a.wm=wm;if(wm)F.kin(A,2.6,B=>{if(!B.lf.act||/look|forage|follow|wander/.test(B.lf.act.n))if(Math.random()<.7)F.start(B,'steal',{B:A});return false;});}
+   if(a.st===4){md(A,'peck');a.u+=dt;S.need.eat=Math.max(0,S.need.eat-dt*.05);if((a.pk=(a.pk||0)-dt)<0&&a.u>.3){a.pk=.42;if(a.b)a.b.left=Math.max(.1,1-a.u/a.T1);if(A.far<9)F.crumb(F.spot(A,0,.01,beak(A),_v),_w.copy(_v),S.hard?0xf0c850:0x8a6a3a,1,{s:.45,up:.5,out:.35});}
+    if(a.wm){/* it pulls the worm out, up with the head, gulp */if(a.u>.9&&a.b){F.gone(a.b);a.b=null;S.wm=1;}if(a.u>1.6)S.P.gulp=1;if(a.u>2.5){S.wm=0;return true;}if(a.u>.9)md(A,'look');return;}
+    if(a.u>a.T1){F.gone(a.b);a.b=null;if(--a.m<=0||a.t>a.T)return true;a.k=0;a.st=null;}}},
+  end(A,S,a){F.gone(a.b);a.b=null;S.bk=0;S.wm=0;}},
+ steal:{T:[2,3],tick(A,S,a){if(!a.st){const r=F.seek(A,a,()=>{const[x,z]=F.back(A,F.spot(a.B,rnd(-.3,.3),0,beak(a.B)+.32,_v));return[x,z,{run:1,near:1,r:.12}];},4);if(r==='try')return;if(!r)return true;a.st=1;}md(A,S.to?'step':'look');S.P.wings=S.to?.5:0;return!S.to&&a.t>1.2;}},
+ look:{T:[1.4,3],gap:5,w:()=>1.1,tick(A,S,a){md(A,'look');S.P.crane=1;return a.t>a.T;}},
+ preen:rest('preen',[3,6],22,(A)=>chick(A)?0:.9,'preen'),
+ flap:{T:[1.4,1.8],gap:26,w:(A,S)=>S.soak>.5&&F.wet<.05?14:chick(A)?1.3:.45,go(A,S){if(S.soak>.4&&A.far<10)for(let i=0;i<4;i++)F.crumb(F.spot(A,rnd(-.1,.1),.35,rnd(-.1,.1),_v),_w.copy(_v),0xc8ecf8,2,{out:1.3});S.soak=0;},tick(A,S,a){md(A,'flap');if(chick(A)&&a.t<1)S.hopv=1;return a.t>a.T;}},
+ stretch:{T:[2,2.8],gap:45,w:A=>chick(A)?0:.45,go(A,S,a){a.d=a.d||(Math.random()<.5?1:-1);},tick(A,S,a){md(A,'look');S.P.str=a.d*sin(cl(a.t/a.T,0,1)*PI);return a.t>a.T;}},
+ dust:{T:[7,13],gap:70,w:(A,S)=>chick(A)||F.wet>.05||F.cold||F.night||S.hard?0:F.hot?1.6:.7,tick(A,S,a,dt){md(A,'dust');S.P.dust=1;if((a.q=(a.q||0)-dt)<0&&A.far<14&&a.t>.8){a.q=.3;F.crumb(F.spot(A,rnd(-.14,.14),.06,rnd(-.12,.1),_v),_w.copy(_v),0xc8a878,2,{s:1.3,up:.9,out:.8});}return a.t>a.T;},end(A,S){S.last.flap=-99;}},
+ sit:{T:[9,20],gap:45,w:(A,S)=>.5+S.need.tired*1.3+(F.hot?.6:0)+(F.wet>.2?2:0),tick(A,S,a){md(A,'sit');S.P.sit=1;S.need.tired=Math.max(0,S.need.tired-.0006);return a.t>a.T;}},
+ roost:{T:[40,80],gap:1,w:()=>F.night?14:0,go(A,S,a){const C=F.things(A,COOP);a.o=C[0]||null;a.M=chick(A)?F.kin(A,5,grown):null;if(A.far>30){a.st=2;}},
+  tick(A,S,a){if(a.st!==2){const r=get(A,S,a,()=>{if(a.M&&a.M.wp){const[x,z]=F.back(A,a.M.wp),g=rnd(0,6.28);return[x+sin(g)*.34,z+cos(g)*.34,{near:1}];}if(a.o){const g=rnd(0,6.28),l=a.o.r+rnd(.15,.5);return[a.o.x+sin(g)*l,a.o.z+cos(g)*l];}const B=F.kin(A,4);if(B&&B.wp){const[x,z]=F.back(A,B.wp),g=rnd(0,6.28),l=tk(A)?.7:.38;return[x+sin(g)*l,z+cos(g)*l];}return near(A,.1,.6,3)();},8);if(r===null)return;a.st=2;}
+   md(A,'sit');S.P.sit=1;S.P.tuck=a.t>5+S.sd*5?1:0;return!F.night;},end(A,S){S.need.tired=0;S.last.flap=-99;}},
+ drink:{T:[6,10],gap:40,w:(A,S)=>S.need.drink>.4?S.need.drink*3:0,go(A,S,a){a.w=F.things(A,WATER)[0]||null;if(!a.w&&S.sh&&!S.sh.p&&now()-S.sh.t<60)return false;},
+  tick(A,S,a,dt){const r=get(A,S,a,()=>{if(a.w){const g=rnd(0,6.28),l=a.w.r+beak(A)*.6;return[a.w.x+sin(g)*l,a.w.z+cos(g)*l,{h:g+PI,nose:1}];}const p=F.shore(A,beak(A)*.85);return p&&[p.x,p.z,{h:p.h}];},a.w?10:3);if(r===null)return;if(!r){S.need.drink*=.6;return true;}
+   /* a dip, then the head goes up and it runs down */md(A,'sip');const u=a.t%2.1;S.P.dip=u<.8?1:0;S.P.gulp=u>.95&&u<1.9?1:0;S.need.drink=Math.max(0,S.need.drink-dt*.18);if(u<dt*1.5&&A.far<9)F.crumb(F.spot(A,0,.03,beak(A),_v),_w.copy(_v),0xbfe8f8,2,{s:.6,up:.3});return a.t>a.T;}},
+ follow:{T:[1,2],gap:7,w:(A,S)=>{const B=lead(A);return B&&B.wp&&B.wp.distanceTo(A.wp)>(chick(A)?.9:1.9)?(chick(A)?3.5:1.8):0;},go(A,S,a){a.B=lead(A);return!!a.B;},tick(A,S,a){if(!a.B.wp)return true;const far=a.B.wp.distanceTo(A.wp);const r=get(A,S,a,()=>{const[x,z]=F.back(A,a.B.wp),g=rnd(0,6.28),l=chick(A)?rnd(.35,.6):rnd(.5,1.1);let X=x+sin(g)*l,Z=z+cos(g)*l;const q=Math.hypot(X,Z);if(q>S.rm){X*=S.rm*.96/q;Z*=S.rm*.96/q;}return[X,Z,{run:chick(A)&&far>1.4}];},14);return r!==null;}},
+ bully:{T:[2,3],gap:35,w:(A,S)=>grown(A)&&!F.night&&F.kin(A,1.1,weaker(A))?.8:0,go(A,S,a){a.B=F.kin(A,1.1,weaker(A));return!!a.B;},tick(A,S,a){const B=a.B;if(!a.st){const r=F.seek(A,a,()=>{const[x,z]=F.back(A,B.wp);return[x,z,{run:1,near:1,r:.34}];},2);if(r==='try')return;if(!r)return true;a.st=1;}if(S.to){md(A,'step');S.P.wings=.3;return a.t>3;}if(!a.v){a.v=1;a.t=0;S.face=Math.atan2(F.back(A,B.wp)[0]-A.x,F.back(A,B.wp)[1]-A.z);cluck(A,.9);if(B.lf.on)F.start(B,'flee',{from:A.wp.clone(),soft:1});}md(A,'peck');return a.t>.9;}},
+ shelter:{T:[12,26],gap:14,w:(A,S)=>(F.wet>.2?12:F.hot?.7:0)*(F.things(A,SHADE).length?1:.0),go(A,S,a){const T=F.things(A,SHADE);a.o=T[Math.random()*T.length|0];},tick(A,S,a){const r=get(A,S,a,()=>{const g=rnd(0,6.28),l=a.o.r+rnd(.2,.6);return[a.o.x+sin(g)*l,a.o.z+cos(g)*l,{run:F.wet>.2}];});if(r===null)return;if(!r)return true;S.soak=0;md(A,a.t<3?'look':'sit');S.P.sit=a.t<3?0:1;return a.t>a.T;}},
+ wander:{T:[1,2],gap:10,w:()=>F.night?0:1,tick(A,S,a){const r=get(A,S,a,near(A,.6,2.4,2.2));if(r===null&&a.st)S.P.crane=.4;return r!==null;}},
+ curious:{T:[4,8],gap:26,w:(A,S)=>S.dist<4&&S.dist>1.1&&LIV.you.still>2&&!F.night&&F.wet<.2?(S.tame>.25||S.sd>.6?1.8:.2):0,tick(A,S,a){const Y=LIV.you;if(!Y.on||Y.loud>.5)return true;const r=get(A,S,a,()=>{const[x,z]=F.back(A,Y.p),g=Math.atan2(A.x-x,A.z-z)+rnd(-.7,.7),l=rnd(.6,.85);return[x+sin(g)*l,z+cos(g)*l,{h:g+PI,near:1}];},8);if(r===null)return;if(!r)return true;md(A,'look');S.P.crane=1;S.P.tilt=sin(a.t*1.3)>0?1:-1;S.tame=Math.min(1,S.tame+.0005);return a.t>a.T;}},
+ /* ---- the rooster ---- */
+ crow:{T:[3,3.1],gap:40,w:A=>cock(A)&&!F.night?(now()-F.dawn<25&&F.dawn?30:.5):0,go(A,S){if(F.dawn&&now()-F.dawn<25)S.last.crow=-99;},tick(A,S,a){md(A,'crow');return a.t>a.T;}},
+ court:{T:[4,6],gap:40,w:A=>cock(A)&&!F.night&&F.kin(A,2.4,B=>!cock(B))?1.1:0,go(A,S,a){a.B=F.kin(A,2.4,B=>!cock(B));a.d=Math.random()<.5?1:-1;return!!a.B;},tick(A,S,a){if(!a.B.wp)return true;const[x,z]=F.back(A,a.B.wp),g0=Math.atan2(A.x-x,A.z-z);if(!S.to&&F.bud>0){F.bud--;a.k++;const g=g0+a.d*.8,l=.46;if(!F.go(A,x+sin(g)*l,z+cos(g)*l,{near:1,sp:1.5}))a.d*=-1;if(a.k>9)return true;}md(A,'step');S.P.wing1=a.d;return a.t>a.T;}},
+ treat:{T:[5,7],gap:60,w:A=>cock(A)&&!F.night&&F.kin(A,3.4,B=>!cock(B))?.6:0,go(A,S,a){a.b=F.bit('grain',F.spot(A,0,0,beak(A),_v),_w.copy(_v),1.3);},tick(A,S,a,dt){md(A,a.t%1.4<1?'peck':'look');if((a.q=(a.q||0)-dt)<0){a.q=1.7;cluck(A,1.3);if(!a.c){a.c=1;F.kin(A,3.4,B=>{if(!cock(B)&&B.lf.act?.n!=='lay')F.start(B,'steal',{B:A});return false;});}}if(a.b)a.b.left=Math.max(.15,1-a.t/a.T);return a.t>a.T;},end(A,S,a){F.gone(a.b);a.b=null;}},
+ /* in time for the egg: 4.5 s before it comes she sits on it */
+ lay:{lock:1,T:[60,60],tick(A,S,a){const r=get(A,S,a,()=>[A.nx,A.nz,{near:1,sure:1,sp:2.4,r:.04}]);if(r===null)return A.p<.5;if(a.st===2){a.st=3;S.face=.6;}md(A,A.p>.90?'lay':'sit');return A.p>=1||A.p<.5;}},
+ /* ---- turkeys ---- */
+ strut:{T:[6,11],gap:24,w:(A,S)=>tk(A)&&grown(A)&&!F.night&&F.wet<.3?(F.kin(A,3.2,grown)?1.9:.6):0,go(A,S,a){a.B=F.kin(A,3.2,grown);if(a.B&&!a.ans&&(!a.B.lf.act||/look|sit|wander|preen/.test(a.B.lf.act.n))&&Math.random()<.7)F.start(a.B,'strut',{ans:1});},tick(A,S,a){md(A,'strut');if(!S.to&&a.B&&a.B.wp&&F.bud>0&&(a.w=(a.w||0)-1)<0){a.w=50;F.bud--;const[x,z]=F.back(A,a.B.wp),g=Math.atan2(A.x-x,A.z-z)+(S.sd>.5?.55:-.55),l=.95;if(!F.go(A,x+sin(g)*l,z+cos(g)*l,{sp:.42,near:1}))S.face=Math.atan2(x-A.x,z-A.z);}return a.t>a.T;}},
+ gobble:{T:[1.7,2.1],gap:38,w:A=>tk(A)&&grown(A)&&!F.night?.6:0,tick(A,S,a){md(A,'look');if(!a.v&&a.t>.15){a.v=1;A.talk=1.5;if(!a.ans)anVoice(A,'an-gobble',1.35-.35*anS(AN_HATCH,1,A.p),.42,16);if(!a.ans)F.kin(A,7,B=>{if(grown(B)&&!B.lf.P.sit)setTimeout(()=>{if(B.lf&&B.lf.on&&B.g.parent&&B.lf.act?.n!=='flee')F.start(B,'gobble',{ans:1});},rnd(150,700));return false;});}return a.t>a.T;}},
+ /* ---- because of you ---- */
+ hand:{T:[30,60],tick(A,S,a,dt){const Y=LIV.you,ok=Y.on&&Y.hand&&F.LIKE[A.rec.type].includes(Y.hand)&&S.dist<7&&Y.loud<.6;if(!ok){a.no=(a.no||0)+dt;md(A,'look');return a.no>1;}a.no=0;LIV.palm(_v);const[px,pz]=F.back(A,_v),d=Math.hypot(px-A.x,pz-A.z),m=beak(A)*.95;
+   /* what fell down in front of it: it pecks that first */if(a.eat>0){a.eat-=dt;md(A,'peck');if(a.b)a.b.left=Math.max(.1,a.eat/1.8);if(a.eat<=0){F.gone(a.b);a.b=null;}return;}
+   if((a.w=(a.w||0)-dt)<0){a.w=.4;if(d-m>.16&&F.bud>0){F.bud--;const g=Math.atan2(A.x-px,A.z-pz)+rnd(-.2,.2)*(a.f||0);if(!F.go(A,px+sin(g)*m,pz+cos(g)*m,{near:1,run:d>1.6,r:.05}))a.f=(a.f||0)+1;}}
+   if(S.to){md(A,'step');return a.f>12;}const h=Math.atan2(px-A.x,pz-A.z);if(Math.abs(wrap(h-A.h))>.15)S.face=h;md(A,'look');S.P.up=1;/* it can't wait: a flutter */if((a.j=(a.j??1.5)-dt)<0){a.j=rnd(1.6,3.5);S.hopv=1;cluck(A,1.2);}S.tame=Math.min(1,S.tame+dt*.01);if(S.full>4){S.fullT=now();return true;}return a.t>a.T||a.f>12;},end(A,S,a){F.gone(a.b);a.b=null;}},
+ flee:{T:[3,5],tick(A,S,a){if(!a.st){if(!a.v){a.v=1;S.hopv=a.soft?.5:1;if(!a.soft)cluck(A,1.5);}md(A,'step');S.P.wings=a.soft?.3:1;const r=F.fleeTo(A,a,a.soft?.9:2.2);if(r==='try')return;a.st=1;a.u=0;return;}if(S.to){md(A,'step');S.P.wings=a.soft?.35:1;return;}a.u+=.033;md(A,'look');S.P.crane=1;if(!a.o){a.o=1;const[x,z]=F.back(A,a.from);S.face=Math.atan2(x-A.x,z-A.z);}return a.u>(a.soft?.6:1.8);}}};
+function weaker(A){return B=>grown(B)&&!cock(B)&&B.lf.lead<A.lf.lead&&B.lf.v<.05&&(!B.lf.act||/forage|look|wander|follow/.test(B.lf.act.n));}
+F.ACT.hen=L;F.ACT.turkey=L;
+/* ---- what comes on top of the old pose ---- */
+const EX=['dip','gulp','tuck','up','crane','tilt','wings','wing1','str','sit','scr','dust'],SP={dip:9,gulp:6,tuck:1.6,up:4,crane:5,tilt:7,wings:8,wing1:5,str:6,sit:2.6,scr:9,dust:3};
+const prep=(A,dt)=>{const S=A.lf;if(!S.e){S.e={};S.soak=0;S.off=()=>{A.nk=A.wg=null;A.shut=A.dipk=0;S.e={};S.bk=0;if(S.worm)S.worm.visible=false;A.tm=0;A.to=null;A.mode='look';};}
+ S.soak=cl(S.soak+(F.wet>.2?dt*F.wet*.1:-dt*.02),0,1);if(S.fullT&&now()-S.fullT>40){S.full=0;S.fullT=0;}
+ if(LIV.you.on&&S.dist<(tk(A)?6:5)&&LIV.you.hand&&!S.fullT&&!(S.mad>performance.now()/1000)&&!(S.act&&/hand|flee|lay/.test(S.act.n))&&!S.P.tuck&&LIV.you.loud<.5&&F.LIKE[A.rec.type].includes(LIV.you.hand)&&(S.hd=(S.hd??rnd(.1,1))-dt)<0){S.hd=rnd(.5,1.6);if(S.dist<2.5||S.tame>.1||S.sd>.25)F.start(A,'hand');}
+ if(!tk(A)&&!cock(A)&&A.rec.t0&&A.p>.76&&A.p<1&&S.act?.n!=='lay'&&S.act?.n!=='flee')F.start(A,'lay');
+ F.think(A,dt);if(!S.act)md(A,S.v>.03?'step':'look');A.tm=99;A.mt+=0;S.quick=S.act&&/flee|steal/.test(S.act.n)?1.7:1;F.walk(A,dt);const e=S.e;for(const k of EX){const v=S.P[k]||0,c=e[k]||0;e[k]=Math.abs(v-c)<1e-4?v:c+(v-c)*(1-Math.exp(-dt*SP[k]));}
+ if(S.hopv>0){S.hopv-=dt*2.4;}const hp=S.hopv>0?sin((1-S.hopv)*PI):0;S.hop=hp*(tk(A)?.16:.13);S.hw=(S.hw||0)+((hp>0?1:0)-(S.hw||0))*Math.min(1,dt*12);
+ /* it looks at you now and then: one eye, then the other */
+ const Y=LIV.you;let w=0;if(Y.on&&S.see>.05&&A.far<8&&!S.P.tuck){S.att=(S.att??0)-dt;if(S.att<-rnd(4,11))S.att=rnd(1.5,4);const on=S.act&&/hand|curious|flee/.test(S.act.n)&&!S.to;if((S.att>0||on)&&/look|sit|step/.test(A.mode)){const[x,z]=F.back(A,Y.p);S.ya=cl(wrap(Math.atan2(x-A.x,z-A.z)-A.h),-1.5,1.5);w=1;}}S.wa=(S.wa||0)+(w-(S.wa||0))*(1-Math.exp(-dt*10));S.yy=(S.yy||0)+((S.ya||0)-(S.yy||0))*(1-Math.exp(-dt*14));return S;};
+/* ---- hens ---- */
+const h0=CRK.henPose;CRK.henPose=function(A,B,p,dt){if(!A.rec||!F.wild(A))return h0(A,B,p,dt);A.p=p;const S=prep(A,dt),e=S.e,T=A.T,fl=Math.max(e.wings,S.hw),bt=sin(T*46);A.ly=S.wa>.5?S.yy*.9:A.ly;
+ const nk=A.nk||(A.nk=[0,0,0,0,0]),wg=A.wg||(A.wg=[0,0]),ts=S.sd>.5?1:-1,q=e.tuck,rn=S.rk*.8;
+ nk[0]=ts*.060*q;nk[1]=-.03*e.dip+.045*e.gulp+.030*e.crane-.115*q+.055*e.up-.035*rn+.02*e.str*ts;nk[2]=-.02*e.gulp-.135*q+.035*e.up+.055*rn+.03*Math.abs(e.str);nk[3]=-.72*e.gulp+.80*q-.25*e.up+.10*rn-(e.gulp>.3?.08*sin(T*16):0);nk[4]=ts*1.95*q+(S.wa*(A.mode==='look'?.0:S.yy*.8));
+ for(const i of[0,1]){const s=i?-1:1;wg[i]=fl*(.95+.55*bt)+(e.wing1*s>0?Math.abs(e.wing1)*(.62+.06*sin(T*30)):0)+(e.str*s>0?Math.abs(e.str)*1.25:0)+(F.hot&&A.mode==='look'?.12:0);}
+ A.shut=Math.max(0,ss(.6,1,q));A.dipk=e.dip;h0(A,B,p,dt);
+ /* the worm in her beak */if(S.wm&&!S.worm){S.worm=F.mesh('worm');A.H.g.add(S.worm);}if(S.worm){S.worm.visible=!!S.wm;if(S.wm){mouth(A,_v);A.H.g.worldToLocal(_v);S.worm.position.copy(_v).y-=.05;S.worm.rotation.z=.6*sin(T*14);}}};
+F.POSE.hen={cry(A){cluck(A,1.6);},mouth,feed};
+/* ---- turkeys ---- the old pose, then what's new on its bones */
+const t0=AN_DO.turkey;AN_DO.turkey=function(A,p,dt){if(!F.wild(A)){if(A.bs_)A.bs_=0;return t0(A,p,dt);}A.p=p;const S=prep(A,dt),e=S.e;A.vo=99;const m=A.mode;if(m==='sip'||m==='scr'||m==='dust'||m==='sit'||m==='preen')A.mode='idle';if(A.mode==='flap'&&!A.ck)A.mode='idle';if(S.wa>.5)A.ly=S.yy;t0(A,p,dt);A.mode=m;F.seat(A);const T=A.T,fl=Math.max(e.wings,S.hw,m==='flap'?1:0),bt=sin(T*34);
+ if(A.ck){const b=A.C.b;A.bs_=0;const si=e.sit;b.Chick_Body.position.y-=.055*si+.035*e.dip;b.Chick_Body.rotation.x+=.62*e.dip+S.rk*.2;b.Chick_Head.rotation.x+=.5*e.dip-.7*e.gulp-.45*e.up+.35*e.tuck;b.Chick_Head.rotation.y+=S.wa*S.yy*.7+.9*e.tuck;b.Chick_Head.position.y-=.03*e.tuck;if(fl>.02)for(const[n,d]of[['Chick_WingL',1],['Chick_WingR',-1]])b[n].rotation.z=d*(.05+fl*(.7+.6*bt));if(si>.02)for(const n of['Chick_LegL','Chick_LegR'])b[n].position.y=Math.max(b[n].p0.y-.02,b[n].position.y);return;}
+ const b=A.b,s=A.B.g.scale.y;A.bs_=s;const si=Math.max(e.sit,e.dust*.95),pr=S.pr=(S.pr||0)+((m==='preen'?1:0)-(S.pr||0))*(1-Math.exp(-dt*4)),ps=S.sd>.5?1:-1,q=e.tuck,jt=pr*sin(T*17),kk=e.scr*sin(T*7),rn=S.rk,dn=e.dip,gu=e.gulp,du=e.dust;
+ b.Body.position.y-=.245*si+.02*dn;b.Body.rotation.x+=.36*dn+e.scr*.22+rn*.14-e.up*.06;b.Body.rotation.z+=du*.28*sin(T*2.4)+e.scr*.08*sin(T*3.5)+rn*.09*sin(A.ph*PI*2);b.Body.rotation.y+=pr*ps*.10+e.str*.08;
+ const H=b.Head;H.position.x+=pr*ps*.20+q*ps*.17;H.position.y+=-.58*dn+.05*gu+.05*e.crane+.04*e.up-.30*pr-.02*jt-.30*q-.06*rn-e.scr*.02;H.position.z+=.12*dn-.02*gu-.22*pr-.30*q+.09*rn+.04*e.up;H.rotation.x+=.72*dn-.75*gu-.20*e.up+.55*pr+.60*q+(gu>.3?.08*sin(T*15):0);H.rotation.y+=ps*(1.95*pr+.10*jt+2.1*q)+(S.wa*S.yy*(m==='look'?.0:.8));H.rotation.z+=e.tilt*.22;anNeck(A,.02);
+ for(const[n,d]of[['WingL',1],['WingR',-1]]){const w=b[n];w.rotation.z+=d*(fl*(.95+.65*bt)+du*(.34+.28*Math.max(0,sin(T*10+(d>0?0:1.9))))+(e.str*d>0?Math.abs(e.str)*1.1:0)+(pr&&d===ps?.30*pr:0)+si*.06);w.rotation.x+=-fl*.2;}
+ /* legs: folded under it, kicking the ground away, one stretched back */
+ for(const[n,d]of[['LegL',1],['LegR',-1]]){const L=b[n],K=b[n+'k'];if(si>.01){L.position.y=mix(L.position.y,L.p0.y+.012,si);L.position.z=mix(L.position.z,L.p0.z+.05,si);K.position.y=mix(K.position.y,K.p0.y-.11,si);K.position.z=mix(K.position.z,K.p0.z-.09,si);}
+  if(e.scr>.02){const k=kk*d>0?Math.abs(kk):0;L.position.y+=.06*k;L.position.z-=.10*k;L.rotation.x+=.7*k;if(k>.9&&A.far<12&&Math.random()<.3)F.crumb(F.spot(A,d*.09*s,.03,-.08,_v),_w.copy(_v),0x8a6a3a,1,{up:.5});}
+  const st=e.str*d>0?Math.abs(e.str):0;if(st){L.position.y+=.05*st;L.position.z-=.20*st;L.rotation.x+=.9*st;K.position.z-=.10*st;}}
+ const c=Math.max(ss(.6,1,q),du*.6*(sin(T*.9)>-.2?1:.3),e.sit*(sin(T*.4+S.sd*6)>.2?.85:0)*(S.wa>.4?0:1));if(c>.05)for(const n of['LidL','LidR'])b[n].scale.set(1,Math.max(b[n].scale.y,c),1);};
+F.POSE.turkey={cry(A){cluck(A,1.25);if(!A.ck)A.talk=1.5;},mouth,feed};
+function feed(A,h){const S=A.lf,a=S.act;if(S.e.tuck>.3||a&&(a.n==='flee'||a.n==='lay')||a&&a.eat>0||S.full>4)return false;if(!a||a.n!=='hand')F.start(A,'hand');const x=S.act;S.tame=Math.min(1,S.tame+.16);S.full=(S.full||0)+1;S.need.eat=Math.max(0,S.need.eat-.2);mouth(A,_v);const low=LIV.palm(_w).distanceTo(_v)<.42;
+ if(low){/* out of the hand itself */S.P.dip=.25;S.hopv=.4;F.crumb(LIV.palm(_v),_w.copy(_v),0xf0c850,3,{s:.6});x.eat=.9;}else{/* the hand's too high up: it lets it fall */F.crumb(LIV.palm(_v),_w.copy(_v),0xf0c850,5,{s:.6,T:.6,up:.1,out:.25});x.eat=2.2;x.b=F.bit('grain',F.spot(A,0,0,beak(A),_v),_w.copy(_v),1.4);}S.to=null;return true;}
+}
+/* ---------- the bees ---------- (the hive and its seven bees: 12v6; here their flights)
+   They fly to what really blooms near the hive (flower beds, sunflowers, crops, fruit trees, planters: up to 7 m), and to the hive's own little flowers when there's nothing: a round on the blossom, crawling and dipping in, a second one, home with yellow legs, a waggle dance on the board.
+   Rain, snow, night: all home, two stay at the door and fan. Hold something sweet and two come to see; hit the hive and they come for you (nobody gets hurt). Still worked out from the clock (`fly`), nothing is saved; A.bz = {F real blossoms in the hive's own metres, home 0..1, ang seconds, ...}.
+   They have no body to walk against: they're finger-sized and fly out of your way; the hive is the solid thing (12v6b). */
+{
+const F=FLF,sin=Math.sin,cos=Math.cos,PI=Math.PI,{cl}=F,V=()=>new V3(),_p=V(),_n=V(),_y=V(),_i=new THREE.Matrix4(),_o=new THREE.Object3D(),_m=new THREE.Matrix4(),_w=new THREE.Matrix4(),_bx=new THREE.Box3(),mix=(a,b,k)=>a+(b-a)*k;
+const BLOOM=/^(sunflower|flowers|tomato|strawberry|pumpkin|pepper|apple|banana|cocoa|pl[a-z]+)$/,SWEET=['fhoney','fapple','fstraw','fbanana'];
+/* the blossoms: three places on top of every plant near it */
+const scan=A=>{const Z=A.bz,L=[],g=A.g;_i.copy(g.matrixWorld).invert();for(const[k,o]of objs.items){const r=state.items[k];if(!r||r.bp||o===g||!BLOOM.test(r.type)||o.position.distanceToSquared(g.position)>49)continue;const G=r.grow??ITEM_BY[r.type].grow;if(G&&r.t0&&growP(r,G)<.25)continue;/* its size in its own room */const q=o.userData.bzT||(o.userData.bzT=(()=>{const w=o.matrixWorld.clone();_bx.setFromObject(o);const c=_bx.getCenter(V()),up=o.position.clone().normalize();const h=Math.min(2.2,Math.max(.2,_bx.getSize(V()).dot(V().set(Math.abs(up.x),Math.abs(up.y),Math.abs(up.z)))*.62));return{h};})());
+  const tree=/apple|banana|cocoa/.test(r.type);for(let j=0;j<3;j++){const a=j*2.1+cropHash(j,o.id%97)*2,l=tree?.55:.22;_p.set(sin(a)*l,q.h*(tree?.95:.86),cos(a)*l).applyMatrix4(o.matrixWorld).applyMatrix4(_i);L.push([_p.x,_p.y,_p.z]);}if(L.length>45)break;}Z.F=L;};
+/* where bee i is at time t: like anBeeAt, but out to the real ones; → how big (0: inside), _y.x: how full its legs are, _y.y: 1 while it sits on a blossom */
+const fly=(A,i,t,out)=>{const Z=A.bz,R_=Z.F,far=R_&&R_.length,T0=(far?15:11)+i*1.3,c=t/T0+i*.37,n=Math.floor(c),u=c-n,h=k=>cropHash(i*13+n,k),pick=k=>far&&h(k+4)<.8?R_[Math.floor(h(k)*R_.length)]:AN_FLOW[Math.floor(h(k)*8)],P=pick(1),j=far?R_.indexOf(P):-1,Q=j>=0&&h(7)<.7?R_[j-j%3+(j+1)%3]:pick(2),D=AN_DOOR;let s=1;_y.set(u>.36?1:u>.22?(u-.22)/.14:0,0,0);if(u>.93)_y.x=0;
+ const go=(a,b,k,up,sw)=>{const e=anS(0,1,k),m=sin(k*PI);out.set(mix(a[0],b[0],e),mix(a[1],b[1],e)+up*m,mix(a[2],b[2],e));const r=Math.hypot(out.x,out.z),need=.62*Math.min(1,m*1.6);if(r<need&&out.y<1.3){const q=need/Math.max(.05,r);out.x*=q;out.z*=q;}out.x+=sin(k*19+i)*.06*m*sw;out.y+=sin(k*27+i*2)*.06*m*sw;},
+  /* on a blossom: lands, turns, crawls round the middle, dips its nose in */on=(X,k)=>{const a=i+k*5,l=.035*sin(k*PI);_y.y=1;out.set(X[0]+sin(a)*l,X[1]+.03+.02*Math.max(0,1-k*9)+.010*Math.max(0,sin(t*7+i)),X[2]+cos(a)*l);};
+ if(u<.20)go(D,P,u/.20,.40,1);else if(u<.36)on(P,(u-.20)/.16);else if(u<.46)go(P,Q,(u-.36)/.10,.22,1);else if(u<.62)on(Q,(u-.46)/.16);else if(u<.80)go(Q,[D[0]+.10*sin(i),D[1]+.10,D[2]+.16],(u-.62)/.18,.55,1.4);
+ else if(u<.93){/* the waggle dance on the board: a run with a shaking tail, round to the left, a run, round to the right */const k=(u-.80)/.13*4,q=k%1,sd=Math.floor(k)%2?1:-1;_y.z=1;if(q<.45)out.set(.012*sin(t*60),D[1]-.05+.0,D[2]+.02+q*.16);else{const a=(q-.45)/.55*PI;out.set(sd*.05*sin(a),D[1]-.05,D[2]+.092*mix(1,.2,(q-.45)/.55));}out.x+=(i%3-1)*.055;if(k<.3)out.lerp(_n.set(D[0]+.10*sin(i),D[1]+.10,D[2]+.16),1-k/.3);}
+ else{out.set(...D);s=0;}
+ if(u<.02)s=u/.02;if(u>.92&&s)s=Math.max(0,(.93-u)/.01);return s;};
+let PG=null;
+F.sting=A=>{if(!A.bz)return;A.bz.ang=9;A.joy=Math.max(A.joy,.6);AN.hum=0;};
+const b0=anBees;anBees=function(A,j){if(!A.rec||!A.g.userData.key||A.far>26||!fp)return b0(A,j);if(!A.be)anBeeMesh(A);const Z=A.bz||(A.bz={F:null,home:0,ang:0,t:0,like:0,q:[...Array(AN_NB)].map(V)}),T=A.T,dt=cl(T-(Z.T0??T),0,.1);Z.T0=T;const t=T+A.bs,E=A.be,W=AN.bee.p;if((Z.t-=dt)<0){Z.t=4+Math.random();scan(A);}
+ if(!E.p){if(!PG)PG=new THREE.IcosahedronGeometry(.013,1);const m=new THREE.InstancedMesh(PG,new THREE.MeshToonMaterial({color:0xffc928,gradientMap:anMats().toon.gradientMap}),AN_NB*2);m.frustumCulled=false;m.raycast=()=>{};m.userData.noShadow=1;A.B.g.add(m);E.p=m;}
+ const Y=LIV.you;Z.home=cl(Z.home+((F.night||F.wet>.15||F.cold)&&!Z.ang?dt/7:-dt/5),0,1);if(Z.ang>0)Z.ang=Math.max(0,Z.ang-dt);let yo=false;if(Y.on){_n.copy(Y.p).addScaledVector(Y.d,1.05).addScaledVector(fp.f,.3);A.g.worldToLocal(_n);yo=_n.length()<(Z.ang?9:4);}const sw=yo&&!Z.ang&&Y.hand&&SWEET.includes(Y.hand)&&Z.home<.05;Z.like+=((sw?1:0)-Z.like)*(1-Math.exp(-dt*1.2));const an=Z.ang>0&&yo?1:0;Z.an=(Z.an||0)+(an-(Z.an||0))*(1-Math.exp(-dt*2.2));
+ for(let i=0;i<AN_NB;i++){let s=fly(A,i,t,_anA),full=_y.x,sit=_y.y,dance=_y.z;const G=i<5;
+  if(j>0&&G){/* honey taken: five of them dance a ring over the hive */const a=t*5+i*1.257,k=Math.min(1,j*2,(1.7-j)*4);_anA.lerp(_p.set(sin(a)*.34,1.28+.06*sin(t*9+i),cos(a)*.34),k);s=Math.max(s,k);sit=0;}
+  const kY=Math.max(Z.an*(i<6?1:0),Z.like*(i<2?1:0));if(kY>.01){const a=t*(Z.an>.3?6.5:2.6)+i*1.05,l=Z.an>.3?.42+.10*sin(t*5+i):.24;_p.copy(_n);_p.x+=sin(a)*l;_p.z+=cos(a)*l;_p.y+=(Z.an>.3?.38:-.05)+.12*sin(t*4+i*2);_anA.lerp(_p,kY);s=Math.max(s,kY);if(kY>.3)sit=0;}
+  /* home: one after the other; two stay at the door and fan */const hk=anS(i/AN_NB*.6,i/AN_NB*.6+.35,Z.home);if(hk>0){const gd=i>=AN_NB-2;_p.set(gd?(i-AN_NB+1.5)*.13:0,AN_DOOR[1]-(gd?.05:0),AN_DOOR[2]+(gd?.05:0));_anA.lerp(_p,hk);if(gd){s=Math.max(s,hk);if(hk>.9)sit=2;}else if(hk>.97)s=0;full=0;}
+  const L=Z.q[i],dx=_anA.x-L.x,dy=_anA.y-L.y,dz=_anA.z-L.z,v=Math.hypot(dx,dz);if(v>.002&&!sit&&!dance)A.bh[i]=Math.atan2(dx,dz);if(sit===1)A.bh[i]=(A.bh[i]||0)+dt*(1.1*sin(t*1.7+i));if(sit===2)A.bh[i]=(i&1?.35:-.35);if(dance)A.bh[i]=.25*sin(t*50);L.copy(_anA);
+  _o.position.copy(_anA);_o.rotation.set(sit===1?.30+.22*Math.max(0,sin(t*7+i)):cl(-dy/Math.max(dt,.004)*.35,-.5,.5),A.bh[i]||0,sit?0:.12*sin(t*6+i),'YXZ');_o.scale.setScalar(Math.max(.0001,s*1.25));_o.updateMatrix();E.b.setMatrixAt(i,_o.matrix);E.k.setMatrixAt(i,_o.matrix);
+  /* wings: a blur in the air, folded and now and then a flick on the blossom, fanning at the door */const f=sit===1?-.32+.25*Math.max(0,sin(t*2.3+i*2)-.8)*5*sin(t*70):.5*sin(t*70+i*2);
+  for(const d of[1,-1]){_m.makeRotationZ(f+.25).setPosition(W[0],W[1],W[2]);if(d<0)_m.premultiply(_w.makeScale(-1,1,1));E.w.setMatrixAt(i*2+(d<0?1:0),_m.premultiply(_o.matrix));const g=Math.max(.0001,full);_m.makeScale(g,g,g).setPosition(d*.032,-.018,.002);E.p.setMatrixAt(i*2+(d<0?1:0),_m.premultiply(_o.matrix));}}
+ E.b.instanceMatrix.needsUpdate=E.k.instanceMatrix.needsUpdate=E.w.instanceMatrix.needsUpdate=E.p.instanceMatrix.needsUpdate=true;
+ const n=performance.now()/1000;if(A.far<9&&n>AN.hum){const k=hearK(A.g.getWorldPosition(_p),8);if(k>.02){AN.hum=n+3.0;const q=1-.8*Z.home;busIn('npc',()=>sample('an-bees',{g:(.16+.16*Z.an)*k*q,rate:1+.18*Z.an}));}}};
 }
 /* ---------- the winged fish of the lakes and rivers (13zx-fish) ---------- drawn with the creature kit (13zx-creatures). Where they swim, when they leap and how one is caught stays in 08 (fishUpdate, spearFish).
    `WFSH_K` four kinds: a row each (colours, how long l, wide w, tall h; its own things: moustache, tuft, spots, stripes). One skinned mesh and its ink per fish: a plump body that bends all along (bones T1, T2, Tail), no mouth (the user's rule), pie-cut eyes (bones PuL/PuR look about, lids blink),

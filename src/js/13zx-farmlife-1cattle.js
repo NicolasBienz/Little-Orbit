@@ -10,10 +10,10 @@ const lead=A=>{let b=A;F.kin(A,9,B=>{if(B.lf.lead>b.lf.lead)b=B;return false;});
 /* food at its mouth: bit by bit less */
 const mz=A=>MZ[A.rec.type]*A.s,gzm=A=>(A.rec.type==='bull'?.96:.87)*A.s;/* head up, head down */
 const serve=(A,a,k)=>{a.b=F.bit(k,F.spot(A,(Math.random()-.5)*.1*A.s,-.01,gzm(A)+.03,_v),_w.copy(_v),k==='tuft'?.9+.4*Math.random():1.1);if(a.b)a.b.m.scale.setScalar(.001);};
-const bite=(A,a,S)=>{const k=a.hay?'straw':'green';S.mo=1;S.mk=k;S.chew=Math.max(S.chew||0,2.5);if(a.b)a.b.left=Math.max(.16,a.b.left-.3);S.need.eat=Math.max(0,S.need.eat-.09);if(A.far<16)F.crumb(F.mouthOf(A,_v),_w.copy(_v),a.hay?0xe8c468:0x86c24c,a.hay?4:3);if(A.far<5&&Math.random()<.5)busIn('npc',()=>sample('kn-footstep-grass-00'+(Math.random()*4|0),{rate:1.5+Math.random()*.4,g:.05}));};
+const bite=(A,a,S)=>{const k=a.hay?'straw':'green';S.mo=1;S.mk=k;S.chew=Math.max(S.chew||0,2.5);if(a.b)a.b.left=Math.max(.16,a.b.left-.3);S.need.eat=Math.max(0,S.need.eat-.16);if(A.far<16)F.crumb(F.mouthOf(A,_v),_w.copy(_v),a.hay?0xe8c468:0x86c24c,a.hay?4:3);if(A.far<5&&Math.random()<.5)busIn('npc',()=>sample('kn-footstep-grass-00'+(Math.random()*4|0),{rate:1.5+Math.random()*.4,g:.05}));};
 F.mouthOf=(A,v)=>v.copy(LIV.joint(A.b,null,'Head',A.rec.type==='bull'?[0,.93,1.12]:[0,.98,1.03]));
 const L=F.ACT.cattle={
- graze:{T:[14,32],gap:22,w:(A,S)=>(F.night?.3:1)*(.6+5*S.need.eat)*(F.wet>.5?.6:1),
+ graze:{T:[14,32],gap:22,w:(A,S)=>(F.night?.3:1)*(.6+5*S.need.eat)*(F.wet>.3?.4:1),
   go(A,S,a){a.hay=!green(S);a.st=0;a.m=2+(Math.random()*3|0);if(a.hay||Math.random()<.35){const H=F.things(A,/^hay$/);if(H.length){a.bale=H[Math.random()*H.length|0];a.hay=1;}}},
   tick(A,S,a,dt){const P=S.P;
    if(a.st===0){const r=F.seek(A,a,k=>{if(a.bale){const g=rnd(0,6.28),l=a.bale.r+MZ[A.rec.type]*A.s*.86;return[a.bale.x+sin(g)*l,a.bale.z+cos(g)*l,{h:g+PI,nose:1}];}return near(A,.7,2.6,k<8?1.2:3.1)();});if(r==='try')return;if(!r&&a.bale)return true;a.st=1;return;}
@@ -46,9 +46,9 @@ const L=F.ACT.cattle={
   tick(A,S,a){const B=a.B;if(!a.B.lf.on||B.lf.v>.1)return true;if(!a.st){const r=F.seek(A,a,k=>{const d=k%2?a.d:-a.d,s=B.s,l=.30*s+mz(A)*.98,[x,z]=F.back(A,F.spot(B,d*l,.5,.42*s,_v)),[bx,bz]=F.back(A,F.spot(B,0,.5,.45*s,_v));a.d=d;return[x,z,{h:Math.atan2(bx-x,bz-z),near:1}];},8);if(r==='try')return;if(!r)return true;a.st=1;return;}
    if(S.to||S.face!=null){a.t=0;return a.k++>400;}S.P.nuz=1;S.P.gz=B.lf.lieK>.5?.62:B.s<A.s*.8?.3:0;B.lf.joyT=.4;return a.t>a.T;}},
  follow:{T:[1,2],gap:6,w:(A,S)=>{const B=lead(A);return B!==A&&B.wp&&B.wp.distanceTo(A.wp)>2.8?2:0;},go(A,S,a){a.B=lead(A);return a.B!==A;},tick(A,S,a){if(!a.st){const r=F.seek(A,a,()=>{const[x,z]=F.back(A,a.B.wp),g=rnd(0,6.28),l=rnd(1.3,2.1);let X=x+sin(g)*l,Z=z+cos(g)*l;const q=Math.hypot(X,Z);if(q>S.rm){X*=S.rm*.96/q;Z*=S.rm*.96/q;}return[X,Z];},16);if(r==='try')return;if(!r)return true;a.st=1;}return!S.to;}},
- shelter:{T:[14,28],gap:20,w:(A,S)=>(F.wet>.25?4:F.hot?1.2:0)*(F.things(A,/^(pine|apple|banana|cocoa)$/).length?1:0),go(A,S,a){const T=F.things(A,/^(pine|apple|banana|cocoa)$/);a.o=T[Math.random()*T.length|0];},
+ shelter:{T:[14,28],gap:20,w:(A,S)=>(F.wet>.25?9:F.hot?1.2:0)*(F.things(A,/^(pine|apple|banana|cocoa)$/).length?1:0),go(A,S,a){const T=F.things(A,/^(pine|apple|banana|cocoa)$/);a.o=T[Math.random()*T.length|0];},
   tick(A,S,a){if(!a.st){const r=F.seek(A,a,()=>{const g=rnd(0,6.28),l=a.o.r+rnd(.65,1);return[a.o.x+sin(g)*l,a.o.z+cos(g)*l];});if(r==='try')return;if(!r)return true;a.st=1;}if(S.to){a.t=0;return;}S.soak=Math.max(0,S.soak-.0005);S.chew=a.t%9<6?.5:0;S.P.droop=F.wet>.25?1:0;return a.t>a.T;}},
- curious:{T:[6,11],gap:30,w:(A,S)=>S.dist<6&&S.dist>1.7&&LIV.you.still>1.5&&!F.night?(S.tame>.2||S.sd>.55?2.2:.4)*(A.s<.8?2:1):0,
+ curious:{T:[6,11],gap:30,w:(A,S)=>S.dist<6&&S.dist>1.7&&LIV.you.still>1.5&&!F.night&&F.wet<.3?(S.tame>.2||S.sd>.55?2.2:.4)*(A.s<.8?2:1):0,
   tick(A,S,a){const Y=LIV.you;if(!Y.on||Y.loud>.5)return true;if(!a.st){const r=F.seek(A,a,()=>{const[x,z]=F.back(A,Y.p),g=Math.atan2(A.x-x,A.z-z)+rnd(-.5,.5),l=mz(A)+.42;return[x+sin(g)*l,z+cos(g)*l,{h:g+PI,sp:.8,near:1}];},8);if(r==='try')return;if(!r)return true;a.st=1;return;}
    if(S.to||S.face!=null){a.t=0;return;}S.P.sniff=1;S.tame=Math.min(1,S.tame+.0004);return a.t>a.T||S.dist>3;}},
  play:{T:[5,9],gap:25,w:(A,S)=>A.s<.78&&!F.night&&F.wet<.3?3.2:A.s<1?.6:.06,tick(A,S,a){if(!S.to){const r=F.seek(A,a,()=>[...near(A,1,3,2.2)(),{run:1,r:.3}],6);if(r==='try')return;if(!r)return true;a.k=0;}if((a.j=(a.j??.5)-.033)<0){a.j=rnd(.5,1.2);S.buck=1;}return a.t>a.T;}},
@@ -64,12 +64,14 @@ function calm(B){const a=B.lf.act;return B.lf.v<.05&&(!a||/^(cud|look|lie|lick)$
 let TG=null;const tongue=()=>TG||(TG=(()=>{const C=CRK.make({seed:4});C.bone('a',null,[0,0,0]);C.tube('a',[[0,0,-.06],[0,-.004,.02],[0,-.014,.08],[0,-.036,.125],[0,-.06,.145]],[[.034,.011],[.040,.012],[.038,.011],[.028,.009],[.010,.005]],(u,t)=>CRK.mix3(CRK.col(0xc8566a),CRK.col(0xf08a98),u),{seg:9});return C.done();})());
 const gear=(A)=>{const S=A.lf,H=A.b.Head,q=H.rest,bull=A.rec.type==='bull';F._tg=tongue;if(!F.geoTg){F.geoTg=1;}const m=new THREE.Mesh(tongue(),anMats().toon);m.raycast=()=>{};m.userData.noShadow=1;m.position.set(0,(bull?.925:.985)-q[1],(bull?1.06:.98)-q[2]);m.visible=false;H.add(m);S.tm=m;S.wisp={};S.mth=[0,(bull?.915:.975)-q[1],(bull?1.12:1.045)-q[2]];};
 const wisp=(A,k)=>{const S=A.lf;if(!S.wisp[k]){const m=S.wisp[k]=F.mesh(k);m.position.set(...S.mth);A.b.Head.add(m);}for(const n in S.wisp)S.wisp[n].visible=n===k&&S.mo>.04;const m=S.wisp[k],j=.5+.5*S.mo;m.scale.set(.55+.6*S.mo,j,j);m.rotation.z=.12*sin(A.T*8);};
+/* the old poses of the birds go on; their steps come from here */
+{const w0=anWalk;anWalk=function(A){if(A.lf&&A.lf.on)return;return w0.apply(this,arguments);};}
 /* ---- the pose ---- */
 const EZ={gz:2.6,look:2.6,call:6,lick:3.2,scr:3.6,rub:3,alert:5,stretch:9,shake:9,tug:12,tg:12,sniff:3,nuz:3,droop:2,sleep:1.1,flank:1.4,hand:4,toss:14,paw:6,sip:5,pant:2};
 const LEG=[['LegFL',0,.07,1,1],['LegBR',.05,.50,-1,-1],['LegFR',.5,0,1,-1],['LegBL',.55,.57,-1,1]];
 function pose(A,p,dt,o){const S=A.lf,b=A.b,T=A.T+=dt,P=S.P,gr=o.calf?anS(0,1,p):1,s=o.calf?.46+.54*gr:1;A.s=s;if(!S.e){S.e={};S.lieK=0;S.soak=0;S.mo=0;S.chew=0;S.off=()=>{if(S.tm)S.tm.visible=false;for(const n in S.wisp)S.wisp[n].visible=false;S.e={};S.lieK=0;};}if(!S.tm)gear(A);if(S.fullT&&T%9<dt){if(performance.now()/1000-S.fullT>40){S.full=0;S.fullT=0;}}
  S.soak=cl(S.soak+(F.wet>.2?dt*F.wet*.08:-dt*.01),0,1);
- /* food in your hand is worth a walk */if(LIV.you.on&&S.dist<6&&LIV.you.hand&&!S.fullT&&S.act?.n!=='hand'&&S.act?.n!=='flee'&&!(P.sleep)&&LIV.you.loud<.5&&F.LIKE[A.rec.type].includes(LIV.you.hand)&&(S.hd=(S.hd??rnd(.2,1.2))-dt)<0){S.hd=rnd(.6,2);if(S.dist<3||S.tame>.1||S.sd>.3)F.start(A,'hand');}
+ /* food in your hand is worth a walk */if(LIV.you.on&&S.dist<6&&LIV.you.hand&&!S.fullT&&!(S.mad>performance.now()/1000)&&S.act?.n!=='hand'&&S.act?.n!=='flee'&&!(P.sleep)&&LIV.you.loud<.5&&F.LIKE[A.rec.type].includes(LIV.you.hand)&&(S.hd=(S.hd??rnd(.2,1.2))-dt)<0){S.hd=rnd(.6,2);if(S.dist<3||S.tame>.1||S.sd>.3)F.start(A,'hand');}
  F.think(A,dt);S.quick=S.act?.n==='flee'?1.6:1;F.walk(A,dt);const e=S.e,w=A.w,rk=S.rk;for(const k in EZ){const v=P[k]||0,c=e[k]||0;e[k]=Math.abs(v-c)<1e-4?v:c+(v-c)*(1-Math.exp(-dt*EZ[k]));}
  /* lying down and getting up takes its time */const up=P.lie?dt/3.1:-dt/(S.act?.n==='flee'?1.1:2.7);S.lieK=cl(S.lieK+up,0,1);const u=S.lieK,ff=ss(.10,.48,u),fb=ss(.48,.96,u),lw=sin(PI*cl(u*2,0,1))*.5+sin(PI*cl(u*2-1,0,1))*.5;
  if(S.jump>0)S.jump-=dt*2.2;if(S.buck>0)S.buck-=dt*1.9;const j=A.joy>0?A.joy:0,hop0=j?Math.abs(sin(j*PI*1.9))*Math.min(1,j*1.5):0,jp=S.jump>0?sin((1-S.jump)*PI):0,bk=S.buck>0?1-S.buck:0,bu=bk?sin(bk*PI):0;

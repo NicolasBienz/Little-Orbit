@@ -31,10 +31,12 @@ FLF.wild=A=>{let S=A.lf;if(S&&S.fr===FLF.n)return S.on;const rec=A.rec,k=A.g.use
  if(on!==S.on){S.on=on;if(!on&&fp){/* back to its spot, as it was before it lived */halt(A);A.x=A.z=0;S.hop=S.gy=0;A.r.position.set(0,0,0);A.r.rotation.set(0,A.h,0);for(const n in A.b||{})if(A.b[n].ft)A.b[n].ft=null;if(S.off)S.off();}}
  if(!on&&!fp&&rec&&!rec.bp&&k&&state.items[k]===rec&&(A.x||A.z)){/* the building view: they stand where they are and go on with something quiet */S.on=on=true;}
  return on;};
+/* a wall or a thing there? One that was put down right at a tree may walk out of it, only not deeper in */
+const shut=(A,d,y)=>{const b=fpBlocked(d,y+.01);if(!(b>0))return false;const p=FLF.at(A,A.x,A.z,0,_a),h=p.length()-R;p.normalize();return b>fpBlocked(p,(A.lf.flat?h:groundH(p))+.01)-1e-4;};
 /* ---- is there room? ---- → true when it can stand at x,z of its patch (h: looking that way) */
 const free=(A,x,z,x0,z0)=>{const S=A.lf,K=S.K;if(Math.hypot(x,z)>S.rm)return false;/* its own churn */if(A.b&&A.b.Prop_churn&&Math.hypot(x-.62,z-.42)<.52)return false;const p=FLF.at(A,x,z,0,_b),d=_c.copy(p).normalize();
- if(S.flat){const y=p.length()-R;if(!insideLot(S.F,d,-.35))return false;if(fpBlocked(d,y+.01)>0)return false;if(x0!=null){_e.copy(FLF.at(A,x0,z0,0,_b)).normalize();if(fpCross(_e,d,y))return false;}return true;}
- if(waterDist(d)<.35)return false;if(!S.hard)for(const F of LF.values())if(insideLot(F,d,.45))return false;const y=groundH(d);if(Math.abs(y-S.g0)>1.4)return false;if(x0!=null&&S.py!=null&&Math.abs(y-S.py)>.22)return false;S.py=y;return!(fpBlocked(d,y+.01)>0);};
+ if(S.flat){const y=p.length()-R;if(!insideLot(S.F,d,-.35))return false;if(shut(A,d,y))return false;if(x0!=null){_e.copy(FLF.at(A,x0,z0,0,_b)).normalize();if(fpCross(_e,d,y))return false;}return true;}
+ if(waterDist(d)<.35)return false;if(!S.hard)for(const F of LF.values())if(insideLot(F,d,.45))return false;const y=groundH(d);if(Math.abs(y-S.g0)>1.4)return false;if(x0!=null&&S.py!=null&&Math.abs(y-S.py)>.22)return false;S.py=y;return!shut(A,d,y);};
 FLF.free=free;
 const clear=(A,x,z,nose)=>{const S=A.lf,K=S.K,dx=x-A.x,dz=z-A.z,l=Math.hypot(dx,dz),n=Math.max(1,Math.ceil(l/.4));S.py=null;for(let i=1;i<=n;i++)if(!free(A,A.x+dx*i/n,A.z+dz*i/n,A.x+dx*(i-1)/n,A.z+dz*(i-1)/n))return false;/* and its head and its behind */S.py=null;if(l>.01&&K.len>.5&&!nose){if(!free(A,x+dx/l*K.len*.8,z+dz/l*K.len*.8))return false;}return true;};
 /* nobody of the farm stands or is going there */
@@ -56,14 +58,14 @@ FLF.walk=(A,dt)=>{const S=A.lf,K=S.K,s=A.s||1,x0=A.x,z0=A.z,h0=A.h;let want=0,e=
  if((S.blk-=dt)<0){S.blk=.2;if(S.wait>0)S.wait-=.2;if(A.far<LIV.FAR+2){const me=S.me=meOf(A);if(me){
    if(S.v>.02||want){const c=K.len*s*.9+.12+S.v*.18;for(const o of[-.6,.6]){const q=LIV.room(FLF.spot(A,o*K.rad*s,.42*s,c,_b),K.rad*s*.55,me);if(q>.01&&S.to){S.bump=(S.bump||0)+1;S.v*=.3;if(S.to.near||S.bump>(run?1:6)){S.to=null;S.bump=0;}else S.wait=Math.max(S.wait,.25);break;}}}else S.bump=0;
    /* leaned on, or grown into another: a step aside */if(!S.to&&!(S.lieK>.05)){const q=LIV.room(FLF.spot(A,0,.45*s,0,_b),K.rad*s*.9,me);if(q>.05&&FLF.bud>0){FLF.bud--;S.lean=(S.lean||0)+1;if(S.lean>2){_e.copy(LIV.out);const[x,z]=FLF.back(A,_d.copy(_b).addScaledVector(_e,.55*s+.2));if(free(A,x,z,A.x,A.z))S.to={x,z,r:.05,sp:1,near:1};S.lean=0;}}else S.lean=0;}}}}
- const m=S.v*dt;if(m>0){A.x+=sin(A.h)*m;A.z+=cos(A.h)*m;}
- if(!S.flat&&(m>0||S.gn==null)&&Math.abs(A.x-S.ax)+Math.abs(A.z-S.az)>.08||S.gn==null){S.ax=A.x;S.az=A.z;S.gn=S.flat?0:groundH(_c.copy(FLF.at(A,A.x,A.z,0,_b)).normalize())-S.g0;}S.gy+=(S.gn-S.gy)*Math.min(1,dt*8);
- const rk=cl((S.v-K.v*1.3)/(K.run-K.v*1.3),0,1);S.rk=rk;A.L=(K.L+(K.Lr-K.L)*rk)*s;A.dp=(Math.hypot(A.x-x0,A.z-z0)+Math.abs(A.h-h0)*K.wd*s)/A.L;A.ph+=A.dp;const tw=S.v>.03||Math.abs(S.tv)>.12?1:0;A.w+=(tw-A.w)*(1-Math.exp(-dt*9));A.wp=A.r.getWorldPosition?_wp(A):null;};
+ /* S.bk: a step back, metres a second */const m=S.v*dt-(S.bk||0)*dt;if(m){A.x+=sin(A.h)*m;A.z+=cos(A.h)*m;}
+ if(!S.flat&&(m!==0||S.gn==null)&&Math.abs(A.x-S.ax)+Math.abs(A.z-S.az)>.08||S.gn==null){S.ax=A.x;S.az=A.z;S.gn=S.flat?0:groundH(_c.copy(FLF.at(A,A.x,A.z,0,_b)).normalize())-S.g0;}S.gy+=(S.gn-S.gy)*Math.min(1,dt*8);
+ const rk=cl((S.v-K.v*1.3)/(K.run-K.v*1.3),0,1);S.rk=rk;A.L=(K.L+(K.Lr-K.L)*rk)*s;A.dp=(Math.hypot(A.x-x0,A.z-z0)+Math.abs(A.h-h0)*K.wd*s)/A.L;A.ph+=m<0?-A.dp:A.dp;const tw=Math.abs(m)>.03*dt||Math.abs(S.tv)>.12?1:0;A.w+=(tw-A.w)*(1-Math.exp(-dt*9));A.wp=A.r.getWorldPosition?_wp(A):null;};
 const _wp=A=>FLF.at(A,A.x,A.z,A.lf.gy+.4,A.wp||V());
 /* ---- thinking ---- */
 const now=()=>performance.now()/1000;
 FLF.start=(A,n,o)=>{const S=A.lf,D=FLF.ACT[S.K.herd][n];halt(A);const a={n,D,t:0,T:rnd(...(D.T||[4,8])),k:0,...o};S.act=a;if(D.go&&D.go(A,S,a)===false){S.act=null;return false;}S.last[n]=now();return true;};
-FLF.think=(A,dt)=>{const S=A.lf,K=S.K;if(FLF.fr!==FLF.n){FLF.fr=FLF.n;}S.rm=Math.min(K.roam,S.r0*.30);const N=S.need;N.eat=Math.min(1,N.eat+dt/90);N.drink=Math.min(1,N.drink+dt/160);N.tired=cl(N.tired+(S.lieK>.5?-dt/45:dt/150),0,1);
+FLF.think=(A,dt)=>{const S=A.lf,K=S.K;if(FLF.fr!==FLF.n){FLF.fr=FLF.n;}S.rm=Math.min(K.roam,S.r0*.30);const N=S.need;N.eat=Math.min(1,N.eat+dt/170);N.drink=Math.min(1,N.drink+dt/240);N.tired=cl(N.tired+(S.lieK>.5?-dt/45:dt/150),0,1);
  S.th-=dt;if(S.th<0){S.th=A.far<16?.2+Math.random()*.06:.6;sense(A,S);}
  const a=S.act;if(a){a.t+=dt;if(a.D.tick(A,S,a,dt)){halt(A);S.th=Math.min(S.th,rnd(0,.5));S.idle=rnd(.2,1.6);}return;}
  if((S.idle=(S.idle||0)-dt)>0)return;
@@ -81,7 +83,7 @@ FLF.kin=(A,m,f)=>{if(!A.wp)return null;let b=null,bd=m;for(const B of FLF.L){if(
 /* things standing near: types → [{k,rec,x,z,r}], looked up once in a while */
 FLF.things=(A,re,m=6)=>{const S=A.lf,q=re.source;S.th_=S.th_||{};const c=S.th_[q],t=now();if(c&&t-c.t<9)return c.L;const L=[];for(const[k,o]of objs.items){const r=state.items[k];if(!r||r.bp||o===A.g||!re.test(r.type)||o.position.distanceTo(A.g.position)>m)continue;if((r.l||0)!==(A.rec.l||0)||(r.lot||0)!==(A.rec.lot||0)&&S.flat)continue;const[x,z]=FLF.back(A,o.position);L.push({k,rec:r,x,z,r:HULL_R[r.type]||RAD[r.type]*.7||.4});}S.th_[q]={t,L};return L;};
 /* the hit of a tool or a shot; what LIV calls */
-FLF.hit=(A,h)=>{if(!A||!A.lf||!A.lf.on)return;const S=A.lf;S.fear=1;S.tame=Math.max(0,S.tame-.35);S.jump=1;FLF.start(A,'flee',{from:LIV.you.p.clone(),hurt:1});if(FLF.POSE[S.K.herd].cry)FLF.POSE[S.K.herd].cry(A,1);FLF.kin(A,5,(B,d)=>{if(B.lf.act?.n!=='flee')setTimeout(()=>{if(B.lf&&B.lf.on&&B.g.parent)FLF.start(B,'flee',{from:LIV.you.p.clone()});},120+d*90);return false;});};
+FLF.hit=(A,h)=>{if(!A||!A.lf||!A.lf.on)return;const S=A.lf;S.fear=1;S.mad=now()+25;S.tame=Math.max(0,S.tame-.35);S.jump=1;FLF.start(A,'flee',{from:LIV.you.p.clone(),hurt:1});if(FLF.POSE[S.K.herd].cry)FLF.POSE[S.K.herd].cry(A,1);FLF.kin(A,5,(B,d)=>{if(B.lf.act?.n!=='flee')setTimeout(()=>{if(B.lf&&B.lf.on&&B.g.parent)FLF.start(B,'flee',{from:LIV.you.p.clone()});},120+d*90);return false;});};
 /* away from p: the best of a few ways, one tried each frame */
 FLF.fleeTo=(A,a,far)=>FLF.seek(A,a,k=>{const[px,pz]=FLF.back(A,a.from),h=Math.atan2(A.x-px,A.z-pz)+(k>1?((k%2)*2-1)*(k*.30):rnd(-.3,.3)),m=far*(k>8?.5:1);return[A.x+sin(h)*m,A.z+cos(h)*m,{run:1,r:.25}];},16);
 /* ---- each frame, once for all ---- before the things are posed (LIV.tick calls it) */

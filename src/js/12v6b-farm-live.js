@@ -14,6 +14,6 @@ LIV.add({k:'farm',types:[...T],roam:['cow','bull','turkey','chicken'],n:()=>L().
  at(i,B){const E=L(),k=E.k[i],o=objs.items.get(k);if(!o||!o.parent||state.items[k]!==E.r[i])return false;const A=o.userData.an;if(!A)return false;B.t=E.r[i].type;B.A=A;const M=A.r.matrixWorld,e=M.elements;B.p.set(e[12],e[13],e[14]);B.f.set(e[8],e[9],e[10]);B.s=B.f.length();
   if(A.H){B.rig=A.H.B;B.mx=A.H.m.matrixWorld;B.q=A.kind==='rooster'?S.rooster:S.hen;}else if(A.ck&&A.C){B.rig=A.C.b;B.s*=A.C.g.scale.z;B.q=S.chick;}else{B.rig=A.b;if(B.t==='turkey')B.s*=A.B.g.scale.z;B.q=B.t==='beehive'?S.hive:S[B.t];}return true;},
  limbs:(i,B)=>B.q,
- /* what they do about you: 13zx-farmlife */hit(i,h){const A=an(i);if(A)FLF.hit(A,h);},name(i){const r=L().r[i];return r&&ITEM_BY[r.type]?(HENS[r.lk&&r.lk.s]||ITEM_BY[r.type]).name:'';},
+ /* what they do about you: 13zx-farmlife */hit(i,h){const A=an(i);if(A)A.be?FLF.sting(A):FLF.hit(A,h);},name(i){const r=L().r[i];return r&&ITEM_BY[r.type]?(HENS[r.lk&&r.lk.s]||ITEM_BY[r.type]).name:'';},
  likes(i){const A=an(i),r=L().r[i];return A&&A.lf&&A.lf.on&&!(r.t0&&A.p>=1)?FLF.LIKE[r.type]:null;},feed(i,h){const A=an(i);return!!A&&FLF.POSE[A.lf.K.herd].feed(A,h);},mouth(i,v){const A=an(i);if(A)FLF.POSE[A.lf.K.herd].mouth?FLF.POSE[A.lf.K.herd].mouth(A,v):FLF.mouthOf(A,v);}});
 }
