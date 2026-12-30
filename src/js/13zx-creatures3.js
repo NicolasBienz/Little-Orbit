@@ -139,6 +139,7 @@ CRZ.booby={o:{bird:1,jig:1},tints:[[1,1,1],[1,.95,.88]],f:C=>{const wh=0xf7f3ea,
  C.eyes([.0530,.678,.158],[.70,.10,.72],.0185,{white:0xf6e27a,ir:.55,lid:0x9ab0c0});
  C.set(7,0,.35);birdLegs(C,{c:0x2fb4e4,hip:[.060,.225,-.005],knee:[.062,.115,-.030],foot:[.064,.018,.000],r:.0145,seg:6,toes:[[.10,.110],[.55,.095],[-.42,.100],[2.9,.036]],tr:.0100,web:0x52c8f0,claw:0xe0e6ea});
 }};
+Object.assign(CRK,{quad,legSkin,hoofs,paws,wings,cf,legBones,birdLegs,rowOn,spread,tail,wingsOpen:(...a)=>wingsOpen(...a)});/* for the small animals (13zy-ani-1shapes) */
 /* ================= the flamingo ================= */
 CRZ.flamingo={o:{bird:1,wade:1},tints:[[1,1,1],[1,.90,.88],[1.0,1.08,1.05]],f:C=>{const p1=0xf79aa4,p2=0xf0788c,p3=0xd8405c,bk=0x241a20;
  C.bone('Body',null,[0,.98,0]).bone('NeckA','Body',[0,1.03,.185]).bone('NeckB','NeckA',[0,1.215,.315]).bone('NeckC','NeckB',[0,1.420,.240]).bone('Head','NeckC',[0,1.625,.290]).bone('Jaw','Head',[0,1.630,.345]).bone('Tail','Body',[0,.95,-.215]);
