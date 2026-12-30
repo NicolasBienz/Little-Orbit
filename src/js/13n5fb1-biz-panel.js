@@ -69,5 +69,5 @@ bizOpen=k=>{if(!ofKind(k))return;open=k;let el=$('bizPan');if(!el){el=document.c
   el._h=null;el.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}bizPaint();};
 bizClose=()=>{const el=$('bizPan');open=null;if(!el||el.hidden)return;el.hidden=true;canvas.focus();try{if(fp)lockPointer();}catch(e){}};
 BZV.paint=()=>{bizPaint();rmPaint();};
-addEventListener('keydown',e=>{if(open&&['Escape','KeyE','KeyI','Use'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();bizClose();}},true);
+addEventListener('keydown',e=>{if(open&&!(e.target&&e.target.tagName==='INPUT'&&e.code!=='Escape')&&['Escape','KeyE','KeyI','Use'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();bizClose();}},true);
 }
