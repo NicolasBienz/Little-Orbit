@@ -5345,7 +5345,7 @@ const m=$('minimap');let big=false;new MutationObserver(()=>{const b=m.classList
 
 /* ================= buttons ================= */
 /* pick(e) → the usual sound of what was used, '' for none. It's played after everybody who listens has had his turn, if none of them made a sound */
-{const own=(type,pick)=>{let p=null;const end=()=>{const q=p;p=null;if(q&&UIS.n===q.n)cue(q.c);};
+{const own=(type,pick)=>{let p=null;const end=e=>{if(e&&!e.isTrusted)return;/* a click that was passed on to another button */const q=p;p=null;if(q&&UIS.n===q.n)cue(q.c);};
   addEventListener(type,e=>{if(!e.isTrusted||!e.target||!e.target.closest)return;UIS.at=performance.now();const c=pick(e.target);if(!c)return;const q=p={n:UIS.n,c};removeEventListener(type,end);addEventListener(type,end);/* the last in the row */setTimeout(()=>{if(p===q)end();},0);/* somebody kept it to himself */},true);};
 own('click',t=>{const b=t.closest('button,[role="tab"],[role="button"],summary');if(!b||b.disabled)return'';/* the title: at once, what comes then (a planet is loaded) takes a while */if(b.closest('#title')){cue('tap');return'';}const r=b.getAttribute('role');return r==='tab'?'tab':r==='switch'?b.getAttribute('aria-checked')==='true'?'off':'on':'tap';});
 own('change',t=>t.type==='checkbox'?t.checked?'on':'off':t.type==='radio'||t.tagName==='SELECT'?'tap':'');
