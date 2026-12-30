@@ -19,7 +19,7 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 - Things for visitors and keepers, none is begun (hooks are ready: `BZV.zooStop`, `V.quick`, `V.slow`, `V.grow`; notes/home-food-farm.md): feed dispenser, keeper's hut with buckets, viewing platform, info board, souvenir stand, photo wall, vet's corner, ice-cream cart (into `W.bar`), shaded bench. Each 4 styles; the extra sales come out of the ticket's price.
 - Abilities in the zoo's panel, not begun: a feeding show at a fixed hour, naming an animal. (Young animals work.)
 - A second row of colours for the enclosures (fence and house); now only the coats, and who lives there (lions, petting pen).
-- Looked at too little: the animals at night, the young ones, the sea lions' leap through the hoop, red pandas on the rope bridge, the lions' mane while eating, a red panda's twig (not seen). Not measured: ms a frame with all eight on screen, a freeze while the first one is made on a slow machine.
+- Looked at too little: the young ones close up, the sea lions' leap through the hoop, red pandas on the rope bridge, the lions' mane while eating, a red panda's twig (not seen). Measured: all eight in view are 41 draws and 178,000 triangles more, their animals 0.4 ms a frame; placing one works in slices, on the loaded test machine single slices of 25 to 120 ms (to be measured again on a quiet one).
 - The animals' rule (hitbox, eating, 8 habits, reactions) for these nine kinds: hitboxes, eating, habits are there; missing: they don't come to his hand (right click with food), shy or curious towards him, rain and thunder, playing with each other.
 
 ## Running now
@@ -41,6 +41,10 @@ Done 26 Dec: restaurant upstairs, guests of the planets, phone orders; Inkwell's
 - **The skill Restaurant (k3), 30 December** (13zx-biz-rest-0 to -5): 15 things work. Not made: the three abilities it was meant to have (table reservations with the host's stand, a chef's table, live music) and with them the Stage, whose four styles are drawn (13zx-biz-rest-3, `rqstage`; not in `RXB.L`, so nobody can buy it: it would do nothing). The owner himself can't cook at the pizza oven and the griddle, only his cooks do (the cooking films are drawn for the old oven). The cook puts things into the pizza oven with his hands, no peel. Not looked at: the things in the house picture and the workbench menu (they come from `BROOMS.manage` by themselves), a restaurant on several storeys or in the open with them, what the closed game earns with a pizza oven only, the six dishes and children's places in each of the other styles in use, sounds by ear.
 
 ## 2. Faults somebody has seen
+
+- The skill Hotel (30 Dec, wk-biz-hotel, 13zx-biz-hotel-*; tools/biz/hotel-things.js): not looked at in pictures while in use: concierge, coffee, minibar, lounger, laundry, the trolley being pushed, exercise and dance; of every thing only the first style was tried by guests; the 56 px pictures in the build menu, the search there and the other two build menus with the new things.
+  Not tested: upstairs, on other planets, on a lot in the city, with friends. By hand only bar, shoe shine and concierge (massage and barber not), and not the player's own right click on the free things.
+  Heavy: treadmill 148 meshes, laundry about 30, minibar 41, sauna 38, bar 'tiki' 45,400 triangles: all sixteen in one picture add about 185 draws. The back of the bar's style 'club' is plain. A masseur was not to be seen in the one film of the massage (one bellhop, busy): look again.
 
 - Eating twenty different dishes gives twenty buffs at once; nobody decided whether that's wanted.
 

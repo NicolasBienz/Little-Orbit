@@ -114,15 +114,15 @@ const free=HTX.free=N=>{const h=N.hf;if(h){if(h.s.who===N){h.s.who=null;h.s.in=0
 /* what he pays goes to the hotel at once; a part of it comes off the price of the night (HTX.due) */
 HTX.pay=(V,N,m,f,k=1)=>{const u=U[f.t],n=Math.max(1,Math.round(H_.night(V,m)*u.pay*2.2*k*(N.rich||1)*(N.kid?.7:1)));bzPay(V,N,n);N.hp=(N.hp||0)+n;N.hx=(N.hx||0)+u.hx;HTX.tally(f.t,n);BZH.bub(N,'heart',1.4);};
 HTX.tally=(t,n)=>{const D=bzSave('hotel').day,A=D.ht=D.ht||{},e=A[t]=A[t]||[0,0];e[0]++;e[1]+=n;};
-HTX.visit=function*(V,N,m,f,s,gone){const bad=()=>gone()||!!V.bye||!!f.off||!f.virt&&!state.items[f.k];s.who=N;N.hf={f,s};(N.hd=N.hd||{})[f.t]=1;f.nd=(f.nd||0)+1;yield{go:s.s};let ok=0;if(!bad())ok=yield*U[f.t].use(V,N,m,f,s,bad);free(N);return ok;};
+HTX.visit=function*(V,N,m,f,s,gone){const bad=()=>gone()||!!V.bye||!!f.off||!f.virt&&!state.items[f.k];if(s.who&&s.who!==N){s=f.slots.find(q=>!q.who);if(!s)return 0;}s.who=N;N.hf={f,s};(N.hd=N.hd||{})[f.t]=1;f.nd=(f.nd||0)+1;yield{go:s.s};let ok=0;if(!bad())ok=yield*U[f.t].use(V,N,m,f,s,bad);free(N);return ok;};
 /* evening: instead of what he would have done in his room, and he sleeps a little less for it, or the rooms would stand full without earning */
 HTX.eve=function*(V,N,m,gone,t){if(!V.fs||!V.fs.length)return;const t0=V.t;let k=Math.random()<.74?Math.random()<.18?2:1:0;if(HTX.force)k=1;for(;k>0&&!gone()&&!V.bye;k--){const c=HTX.choose(V,N,m,'ev');if(!c)break;if(t&&!c[0].m)t.length=0;yield*HTX.visit(V,N,m,c[0],c[1],gone);}N.hm=V.t-t0;};
 HTX.short=N=>{const k=Math.min(30,(N.hm||0)*.8);N.hm=0;return k;};
 /* morning, his room is free again: the suitcase waits by the desk, breakfast, then perhaps something else. m0 = his room without its seats; d the price of the night */
-HTX.morn=function*(V,N,m,d){N.due=HTX.due(V,N,m,d);if(!V.fs||!V.fs.length||V.gone||V.bye)return;const gone=()=>!!V.gone,M={...m,eat:null,chair:null},L=[],out=(u,f)=>!f.m,br=(u,f)=>!f.m&&!!u.food;let c=HTX.force||Math.random()<.78?HTX.choose(V,N,M,'mo',HTX.force?out:br):null,n=0;if(!c&&Math.random()<.4)c=HTX.choose(V,N,M,'mo',out);if(!c)return;
+HTX.morn=function*(V,N,m,d){N.due=HTX.due(V,N,m,d);if(!V.fs||!V.fs.length||V.gone||V.bye)return;const gone=()=>!!V.gone,M={...m,eat:null,chair:null},L=[],out=(u,f)=>!f.m,br=(u,f)=>!f.m&&!!u.food;let c=HTX.force||Math.random()<.78?HTX.choose(V,N,M,'mo',HTX.force?out:br):null,n=0;if(!c&&Math.random()<.4)c=HTX.choose(V,N,M,'mo',out);if(!c)return;/* his from now on, or somebody else stands there when the suitcase is down */c[1].who=N;N.hf={f:c[0],s:c[1]};
   const s=V.bagS,o=BZH.mesh('htcase');if(s){yield{go:s};yield{wait:.6,pose:'put',f:s.f};}N.item=0;if(s){const x=new V3().crossVectors(s.p,s.f).normalize();BZH.set(o,s.p.clone().addScaledVector(s.f,.30).addScaledVector(x,.32*((N.i%3)-1)).setLength(s.p.length()),s.f,N);}
   while(c&&!gone()&&!V.bye){yield*HTX.visit(V,N,M,c[0],c[1],gone);c=!n++&&!HTX.force&&!gone()&&!V.bye&&Math.random()<.34?HTX.choose(V,N,M,'mo',(u,f)=>!f.m&&!u.food):null;}
-  if(s&&!gone()){yield{go:s};yield{wait:.6,pose:'take',f:s.f};}BZH.away(o);N.item=6;N.due=HTX.due(V,N,m,d);};
+  if(s&&!gone()){yield{go:s};yield{wait:.6,pose:'take',f:s.f};}BZH.away(o);free(N);N.item=6;N.due=HTX.due(V,N,m,d);};
 /* moves a step where no way leads: into a cabin, onto a belt */
 HTX.step=(N,to,f,v=.95)=>{const q=to.clone(),d=new V3();return{f,pose:'stand',until:dt=>{d.copy(q).sub(N.p);const l=d.length(),m=v*dt;if(l<=m+.008){N.p.copy(q);N.y=N.p.length()-R;N.v=0;return true;}N.p.addScaledVector(d,m/l);N.y=N.p.length()-R;N.v=v;N.ph+=pplGait(N)[2]*6.283185*dt;if(dt>.2){N.p.copy(q);N.y=N.p.length()-R;N.v=0;return true;}return false;}};};
 /* lays a small thing down flat: up = the table's own */

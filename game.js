@@ -57072,7 +57072,7 @@ var PRP={N:null,t:0,html:''};
    thing may have as many colours as it likes in two draws. K.fin('brass') and the like become part of it by themselves.
    Z.art(name,w,h,x,y,z,o): a picture from the shared sheet (dials, labels, warning stripes); a new one: zxArt(name,[w,h in pixels],(x,w,h)=>{…}) at the top level of a file.
    zxPuffs(G,{…}) smoke, steam, drops: one instanced mesh, no materials of its own · zxRepaint(geometry,[[from,to]…]) the same shape with other vertex colours (Blender's machines, Bolon's kit). */
-var ZXP={n:0,by:new Map(),inv:[],mt:[],cv:null,t:null,m:{},tok:new Map()},ZXA={L:[],by:{},sh:[],y:0,cv:null,t:null,S:2048},ZXR=new Map();
+var ZXP={n:0,by:new Map(),inv:[],mt:[],cv:null,t:null,m:{},tok:new Map()},ZXA={L:[],by:{},y:0,x:0,h:0,cv:null,t:null,S:2048,H:0},ZXR=new Map();
 {const PI=Math.PI,TAU=PI*2,PS=64;
 /* ---- the palette: a pixel a colour ---- */
 const SH={c:[.82,0],g:[.24,0],m:[.33,.82],e:[.6,0]};/* rough, metal of each kind of colour: in a second picture, so matt, glossy and metal parts are one draw */
@@ -57084,13 +57084,13 @@ const tok=(k,c)=>{const q=k+c;let m=ZXP.tok.get(q);if(!m){m=new THREE.MeshStanda
 const toPal=m=>{if(m.userData.zx)return m.userData.zx;if(m.map||m.transparent||m.userData.slot||m.emissive&&m.emissive.getHex()||!m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.side!==THREE.FrontSide)return null;const c=m.color.getHex();return m.metalness>.5?['m',c]:m.roughness<.4?['g',c]:['c',c];};
 const fix=g=>g.traverse(o=>{if(!o.isMesh||Array.isArray(o.material))return;const q=toPal(o.material);if(!q)return;const[u,v]=palCell(q[1],q[0]),ge=o.geometry.clone(),n=ge.attributes.position.count,U=new Float32Array(n*2);for(let i=0;i<n;i++){U[i*2]=u;U[i*2+1]=v;}ge.setAttribute('uv',new THREE.BufferAttribute(U,2));ge.userData={uvok:1};o.geometry=ge;o.material=palMat(q[0]);o.userData.gr='u';});
 /* ---- the sheet of pictures ---- */
-/* where each one lies is decided when the sheet is first drawn (artTex), the highest first, so 84 of them fill a bit more than half of it; one that comes later goes on the lowest shelf with room */
-const artPut=e=>{const w=e.w+4,h=e.h+4;let q=null;for(const s of ZXA.sh)if(h<=s.h&&s.x+w<=ZXA.S&&(!q||s.h<q.h))q=s;if(!q){q={y:ZXA.y,h,x:0};ZXA.y+=h;ZXA.sh.push(q);if(ZXA.y>ZXA.S)console.error('zxArt: the sheet is full at '+e.name);}e.x=q.x+2;e.y=q.y+2;q.x+=w;};
-globalThis.zxArt=function(name,[w,h],draw){let e=ZXA.by[name];if(e&&e.w===w&&e.h===h){e.draw=draw;if(ZXA.cv)artDraw(e);return;}e={name,w,h,draw,x:0,y:0};ZXA.by[name]=e;ZXA.L.push(e);if(ZXA.cv){artPut(e);artDraw(e);}};
+/* a picture's place is found when the sheet is first drawn: the highest ones first, row by row, and the sheet as high as it takes (ZXA.H), with some room for those that come later */
+const artPut=e=>{if(ZXA.x+e.w+4>ZXA.S){ZXA.x=0;ZXA.y+=ZXA.h+4;ZXA.h=0;}e.x=ZXA.x+2;e.y=ZXA.y+2;ZXA.x+=e.w+4;ZXA.h=Math.max(ZXA.h,e.h);if(ZXA.cv&&e.y+e.h+2>ZXA.H)console.error('zxArt: the sheet is full at '+e.name);};
+globalThis.zxArt=function(name,[w,h],draw){let e=ZXA.by[name];if(e&&e.w===w&&e.h===h){e.draw=draw;if(ZXA.cv)artDraw(e);return;}if(e&&!ZXA.cv)ZXA.L.splice(ZXA.L.indexOf(e),1);e={name,w,h,draw,x:0,y:0};ZXA.by[name]=e;ZXA.L.push(e);if(ZXA.cv){artPut(e);artDraw(e);}};
 const artDraw=e=>{const x=ZXA.cv.getContext('2d');x.save();x.beginPath();x.rect(e.x-2,e.y-2,e.w+4,e.h+4);x.clip();x.clearRect(e.x-2,e.y-2,e.w+4,e.h+4);x.translate(e.x,e.y);try{e.draw(x,e.w,e.h);}catch(q){console.error('zxArt '+e.name,q);}x.restore();ZXA.t.needsUpdate=true;};
-const artTex=()=>{if(ZXA.t)return ZXA.t;ZXA.cv=cv(ZXA.S,ZXA.S,()=>{});ZXA.L.slice().sort((a,b)=>b.h-a.h||b.w-a.w).forEach(artPut);ZXA.t=tex(ZXA.cv);ZXA.t.anisotropy=8;ZXA.L.forEach(artDraw);return ZXA.t;};
+const artTex=()=>{if(ZXA.t)return ZXA.t;[...ZXA.L].sort((a,b)=>b.h-a.h||b.w-a.w).forEach(artPut);ZXA.H=Math.max(2048,Math.ceil((ZXA.y+ZXA.h+260)/64)*64);ZXA.cv=cv(ZXA.S,ZXA.H,()=>{});ZXA.t=tex(ZXA.cv);ZXA.t.anisotropy=8;ZXA.L.forEach(artDraw);return ZXA.t;};
 const artMat=k=>ZXP.m['a'+k]||(ZXP.m['a'+k]=(()=>{const m=new THREE.MeshStandardMaterial({map:artTex(),roughness:.7,alphaTest:.5,...(k==='e'?{emissive:0xffffff,emissiveMap:artTex(),emissiveIntensity:.9}:{})});m.name='zx_art'+k;m.userData.noInk=1;return m;})());
-const artUV=(ge,name)=>{artTex();const e=ZXA.by[name];if(!e){console.error('zxArt: no '+name);return ge;}const U=ge.attributes.uv,S=ZXA.S;for(let i=0;i<U.count;i++)U.setXY(i,(e.x+U.getX(i)*e.w)/S,1-(e.y+(1-U.getY(i))*e.h)/S);ge.userData.uvok=1;return ge;};
+const artUV=(ge,name)=>{artTex();const e=ZXA.by[name];if(!e){console.error('zxArt: no '+name);return ge;}const U=ge.attributes.uv,S=ZXA.S,H=ZXA.H;for(let i=0;i<U.count;i++)U.setXY(i,(e.x+U.getX(i)*e.w)/S,1-(e.y+(1-U.getY(i))*e.h)/H);ge.userData.uvok=1;return ge;};
 /* ---- shapes ---- */
 const SN=r=>r<.018?7:r<.03?8:r<.045?10:r<.07?12:16,V=(x,y,z=0)=>new THREE.Vector3(x,y,z),AX={y:[0,0],x:[0,-PI/2],z:[PI/2,0]},GC=new Map(),memo=(k,f)=>{let g=GC.get(k);if(!g)GC.set(k,g=f());return g;};
 /* a toothed wheel's outline: n teeth on radius r, h deep */
@@ -57154,7 +57154,7 @@ globalThis.zxMachKit=function(K,L,rec){const S=SHP,Z={K,L,G:K.F,f:K.fine},one=(m
    kept per style and finishes. Each piece is thinned out by itself: its points melt together in squares about as big as the piece is thick (.025 to .07 m), pieces under 4 cm go. While the plain one shows, the thing's own animation
    rests, except smoke (every third frame) and the parts named in move:[…] (a windmill's wheel), which get a plain copy of their own. Copies of a planet in the sky (STY.thin) are the plain version only. far:0 = none */
 const FG=new Map(),FM={},farMat=k=>FM[k]||(FM[k]=(()=>{const m=k==='e'?new THREE.MeshBasicMaterial({vertexColors:true}):new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0});m.name='zx_far'+k;m.userData.noInk=1;return m;})());
-const artAvg=(u,v)=>{const S=ZXA.S,X=u*S,Y=(1-v)*S,e=ZXA.L.find(q=>X>=q.x-1&&X<=q.x+q.w+1&&Y>=q.y-1&&Y<=q.y+q.h+1);if(!e)return 0x888888;if(e.avg==null){const x=cv(4,4,()=>{}).getContext('2d');x.drawImage(ZXA.cv,e.x,e.y,e.w,e.h,0,0,4,4);const d=x.getImageData(0,0,4,4).data;let r=0,g=0,b=0,n=0;for(let i=0;i<64;i+=4){r+=d[i]*d[i+3];g+=d[i+1]*d[i+3];b+=d[i+2]*d[i+3];n+=d[i+3];}n=n||1;e.avg=Math.round(r/n)<<16|Math.round(g/n)<<8|Math.round(b/n);}return e.avg;};
+const artAvg=(u,v)=>{const S=ZXA.S,X=u*S,Y=(1-v)*ZXA.H,e=ZXA.L.find(q=>X>=q.x-1&&X<=q.x+q.w+1&&Y>=q.y-1&&Y<=q.y+q.h+1);if(!e)return 0x888888;if(e.avg==null){const x=cv(4,4,()=>{}).getContext('2d');x.drawImage(ZXA.cv,e.x,e.y,e.w,e.h,0,0,4,4);const d=x.getImageData(0,0,4,4).data;let r=0,g=0,b=0,n=0;for(let i=0;i<64;i+=4){r+=d[i]*d[i+3];g+=d[i+1]*d[i+3];b+=d[i+2]*d[i+3];n+=d[i+3];}n=n||1;e.avg=Math.round(r/n)<<16|Math.round(g/n)<<8|Math.round(b/n);}return e.avg;};
 /* a material's own picture: its middle colour, times the colour it's tinted with */const MAV=new WeakMap(),mapAvg=m=>{const c=m.color?m.color.getHex():0x999999,im=m.map&&m.map.image;if(!im||!im.width)return c;let a=MAV.get(m.map);if(!a){try{const x=cv(4,4,()=>{}).getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,4,4);const d=x.getImageData(0,0,4,4).data;a=[0,0,0];for(let i=0;i<64;i++)if(i%4<3)a[i%4]+=d[i]/16;a=new THREE.Color().setRGB(a[0]/255,a[1]/255,a[2]/255,THREE.SRGBColorSpace);}catch(e){a=new THREE.Color(1,1,1);}MAV.set(m.map,a);}return _fv2.set(c).multiply(a).getHex();},_fv2=new THREE.Color();
 /* one shape into the pile, thinned. T its place, m its material */
 const _fc=new THREE.Color(),_fv=new THREE.Vector3();
@@ -58690,15 +58690,15 @@ const free=HTX.free=N=>{const h=N.hf;if(h){if(h.s.who===N){h.s.who=null;h.s.in=0
 /* what he pays goes to the hotel at once; a part of it comes off the price of the night (HTX.due) */
 HTX.pay=(V,N,m,f,k=1)=>{const u=U[f.t],n=Math.max(1,Math.round(H_.night(V,m)*u.pay*2.2*k*(N.rich||1)*(N.kid?.7:1)));bzPay(V,N,n);N.hp=(N.hp||0)+n;N.hx=(N.hx||0)+u.hx;HTX.tally(f.t,n);BZH.bub(N,'heart',1.4);};
 HTX.tally=(t,n)=>{const D=bzSave('hotel').day,A=D.ht=D.ht||{},e=A[t]=A[t]||[0,0];e[0]++;e[1]+=n;};
-HTX.visit=function*(V,N,m,f,s,gone){const bad=()=>gone()||!!V.bye||!!f.off||!f.virt&&!state.items[f.k];s.who=N;N.hf={f,s};(N.hd=N.hd||{})[f.t]=1;f.nd=(f.nd||0)+1;yield{go:s.s};let ok=0;if(!bad())ok=yield*U[f.t].use(V,N,m,f,s,bad);free(N);return ok;};
+HTX.visit=function*(V,N,m,f,s,gone){const bad=()=>gone()||!!V.bye||!!f.off||!f.virt&&!state.items[f.k];if(s.who&&s.who!==N){s=f.slots.find(q=>!q.who);if(!s)return 0;}s.who=N;N.hf={f,s};(N.hd=N.hd||{})[f.t]=1;f.nd=(f.nd||0)+1;yield{go:s.s};let ok=0;if(!bad())ok=yield*U[f.t].use(V,N,m,f,s,bad);free(N);return ok;};
 /* evening: instead of what he would have done in his room, and he sleeps a little less for it, or the rooms would stand full without earning */
 HTX.eve=function*(V,N,m,gone,t){if(!V.fs||!V.fs.length)return;const t0=V.t;let k=Math.random()<.74?Math.random()<.18?2:1:0;if(HTX.force)k=1;for(;k>0&&!gone()&&!V.bye;k--){const c=HTX.choose(V,N,m,'ev');if(!c)break;if(t&&!c[0].m)t.length=0;yield*HTX.visit(V,N,m,c[0],c[1],gone);}N.hm=V.t-t0;};
 HTX.short=N=>{const k=Math.min(30,(N.hm||0)*.8);N.hm=0;return k;};
 /* morning, his room is free again: the suitcase waits by the desk, breakfast, then perhaps something else. m0 = his room without its seats; d the price of the night */
-HTX.morn=function*(V,N,m,d){N.due=HTX.due(V,N,m,d);if(!V.fs||!V.fs.length||V.gone||V.bye)return;const gone=()=>!!V.gone,M={...m,eat:null,chair:null},L=[],out=(u,f)=>!f.m,br=(u,f)=>!f.m&&!!u.food;let c=HTX.force||Math.random()<.78?HTX.choose(V,N,M,'mo',HTX.force?out:br):null,n=0;if(!c&&Math.random()<.4)c=HTX.choose(V,N,M,'mo',out);if(!c)return;
+HTX.morn=function*(V,N,m,d){N.due=HTX.due(V,N,m,d);if(!V.fs||!V.fs.length||V.gone||V.bye)return;const gone=()=>!!V.gone,M={...m,eat:null,chair:null},L=[],out=(u,f)=>!f.m,br=(u,f)=>!f.m&&!!u.food;let c=HTX.force||Math.random()<.78?HTX.choose(V,N,M,'mo',HTX.force?out:br):null,n=0;if(!c&&Math.random()<.4)c=HTX.choose(V,N,M,'mo',out);if(!c)return;/* his from now on, or somebody else stands there when the suitcase is down */c[1].who=N;N.hf={f:c[0],s:c[1]};
   const s=V.bagS,o=BZH.mesh('htcase');if(s){yield{go:s};yield{wait:.6,pose:'put',f:s.f};}N.item=0;if(s){const x=new V3().crossVectors(s.p,s.f).normalize();BZH.set(o,s.p.clone().addScaledVector(s.f,.30).addScaledVector(x,.32*((N.i%3)-1)).setLength(s.p.length()),s.f,N);}
   while(c&&!gone()&&!V.bye){yield*HTX.visit(V,N,M,c[0],c[1],gone);c=!n++&&!HTX.force&&!gone()&&!V.bye&&Math.random()<.34?HTX.choose(V,N,M,'mo',(u,f)=>!f.m&&!u.food):null;}
-  if(s&&!gone()){yield{go:s};yield{wait:.6,pose:'take',f:s.f};}BZH.away(o);N.item=6;N.due=HTX.due(V,N,m,d);};
+  if(s&&!gone()){yield{go:s};yield{wait:.6,pose:'take',f:s.f};}BZH.away(o);free(N);N.item=6;N.due=HTX.due(V,N,m,d);};
 /* moves a step where no way leads: into a cabin, onto a belt */
 HTX.step=(N,to,f,v=.95)=>{const q=to.clone(),d=new V3();return{f,pose:'stand',until:dt=>{d.copy(q).sub(N.p);const l=d.length(),m=v*dt;if(l<=m+.008){N.p.copy(q);N.y=N.p.length()-R;N.v=0;return true;}N.p.addScaledVector(d,m/l);N.y=N.p.length()-R;N.v=v;N.ph+=pplGait(N)[2]*6.283185*dt;if(dt>.2){N.p.copy(q);N.y=N.p.length()-R;N.v=0;return true;}return false;}};};
 /* lays a small thing down flat: up = the table's own */
@@ -60060,7 +60060,7 @@ const lg=(x,yt,f,b,r)=>S2.flatMap(([s,k])=>[['LegF'+k+'3',[s*x,r+.02,f],'LegF'+k
 for(const k in LB)if(ZOX.A[k])ZOX.A[k].limbs=LB[k];
 /* one place that says where every one of them is: all pens near him, animal by animal */
 const L=[];let lt=-1;const list=()=>{const t=performance.now()/1000;if(t-lt>.3||t<lt){lt=t;L.length=0;for(const Z of ZOX.pens){/* not drawn for a while (built anew, sold, another world): its herds go off the graphics card, run() makes them again */if(t-(Z.at??(Z.at=t))>20){ZOX.pens.delete(Z);Z.off();continue;}if(Z.at!=null&&t-Z.at<1.2)for(const A of Z.A)if(A.B&&A.H)L.push([Z,A]);}}return L;};ZOX.list=list;
-if(typeof LIV!=='undefined'){const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),sc=new V3(),p=new V3();LIV.add({k:'zoo',types:[],n:()=>list().length,big:3,
+if(typeof LIV!=='undefined'){const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),sc=new V3(),p=new V3();LIV.add({k:'zoox',types:[],n:()=>list().length,big:3,
  pos(i,v){const E=L[i];if(!E||!E[0].wp)return false;E[0].g.localToWorld(v.set(E[1].x,E[1].y+(E[0].D.y||.125),E[1].z));},
  at(i,B){const E=L[i];if(!E)return false;const[Z,A]=E;if(!A.B||!A.H||performance.now()/1000-Z.at>1.2)return false;B.A=A;q.setFromEuler(e.set(A.px||0,A.a,A.pz||0,'YXZ'));m.compose(p.set(A.x,A.y+(Z.D.y||.125),A.z),q,sc.setScalar(A.sc));(B.mx||(B.mx=new THREE.Matrix4())).multiplyMatrices(Z.g.matrixWorld,m);const M=B.mx.elements;B.p.set(M[12],M[13],M[14]);B.f.set(M[8],M[9],M[10]);B.s=B.f.length();B.rig=A.B;return true;},
  limbs:(i,B)=>B.A.o.limbs,
