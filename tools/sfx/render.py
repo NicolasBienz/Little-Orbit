@@ -1,31 +1,45 @@
-import asyncio,base64,json,os,subprocess,sys
-sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from catalogue import CAT
-from playwright.async_api import async_playwright
-OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','sound-effects')
-SETUP=r"""(async()=>{document.body.classList.add('quit');SET.vol=SET.vol||80;audio();smpAll();await Promise.all(Object.values(SMP.wait));
- window.__rend=async(steps,dur)=>{const off=new OfflineAudioContext(2,Math.ceil(44100*dur),44100);const sv={a:actx,g:sfxGain,n:npcGain,f:foeGain,r:rckGain,w:wxGain,m:musGain,v:typeof MMU!=='undefined'?MMU.rv:null};actx=off;sfxGain=off.createGain();sfxGain.connect(off.destination);npcGain=foeGain=rckGain=wxGain=musGain=sfxGain;if(typeof MMU!=='undefined')MMU.rv=null;RENG.n=null;RENG.stopT=null;
-   try{for(const[t,c]of steps){if(t<=0)eval(c);else off.suspend(t).then(()=>{try{eval(c);}catch(e){console.error('sfx',c,e);}off.resume();});}
-     const b=await off.startRendering();const L=b.getChannelData(0),Rr=b.getChannelData(1),n=b.length;let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(L[i]),Math.abs(Rr[i]));const k=pk>1e-5?.89/pk:1;
-     const buf=new ArrayBuffer(44+n*4),v=new DataView(buf),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};w(0,'RIFF');v.setUint32(4,36+n*4,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,44100,true);v.setUint32(28,44100*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*4,true);
-     for(let i=0;i<n;i++){v.setInt16(44+i*4,Math.max(-1,Math.min(1,L[i]*k))*32767,true);v.setInt16(46+i*4,Math.max(-1,Math.min(1,Rr[i]*k))*32767,true);}
-     let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return [btoa(s),pk];}
-   finally{actx=sv.a;sfxGain=sv.g;npcGain=sv.n;foeGain=sv.f;rckGain=sv.r;wxGain=sv.w;musGain=sv.m;if(typeof MMU!=='undefined')MMU.rv=sv.v;RENG.n=null;}};
- window.__tune=()=>{const st=[];let t=.1;for(const[n,b]of AT_TUNE){const d=b*AT_BEAT;if(n!=null)st.push([t,`whistle(${(783.99*Math.pow(2,n/12)).toFixed(2)},${(d*.92).toFixed(3)},.1)`]);t+=d;}return st;};
- return Object.keys(SMP.buf).length;})()"""
-async def main():
-  async with async_playwright() as p:
-    b=await p.chromium.launch(executable_path=next((x for x in('/opt/pw-browsers/chromium',)if os.path.exists(x)),None),args=['--autoplay-policy=no-user-gesture-required']);pg=await b.new_page()
-    errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type=='error' and 'icon ' not in m.text and errs.append(m.text[:200]))
-    await pg.goto(os.environ.get('SFX_URL','http://localhost:8765')+'/index.html');await pg.wait_for_timeout(3000)
-    print('samples decoded',await pg.evaluate("__t.evalT("+json.dumps(SETUP)+")"))
-    os.makedirs('/tmp/sfx/wav',exist_ok=True);done=[]
-    for folder,name,when,dur,steps in CAT:
-      if os.environ.get('SFX_ONLY') and name not in os.environ['SFX_ONLY'].split(','):continue
-      if steps is None:steps=await pg.evaluate("__t.evalT('__tune()')")
-      r=await pg.evaluate("([s,d])=>__t.evalT('__rend')(s,d)",[steps,dur])
-      wav=f'/tmp/sfx/wav/{folder}__{name}.wav';open(wav,'wb').write(base64.b64decode(r[0]))
-      os.makedirs(f'{OUT}/{folder}',exist_ok=True);mp3=f'{OUT}/{folder}/{name}.mp3'
-      subprocess.run(['ffmpeg','-y','-loglevel','error','-i',wav,'-codec:a','libmp3lame','-b:a','128k',mp3],check=True)
-      done.append((folder,name,when,r[1]));print(folder,name,'peak %.3f'%r[1],flush=True)
-    json.dump(done,open('/tmp/sfx/done.json','w'));print(errs[:5]);await b.close()
-asyncio.run(main())
+"""sound-effects/: every sound of the game as an mp3 to listen to, all turned up to the same loudness, and its README.
+UP_PORT=8775 python3 tools/sfx/render.py [folder number or name …]     with a test browser open (tools/items/README.md); without a name only the README is written anew
+UP_PORT=8775 python3 tools/sfx/render.py 1 2 3 4 5                    the small sounds (catalogue.py reads them from the tables in src/js)"""
+import sys,json,subprocess,base64,os,re,glob
+H=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.join(H,'..','..');OUT=os.path.join(ROOT,'sound-effects')
+sys.path.insert(0,H);from catalogue import CAT,TITLES
+JS=r"""(async()=>{SET.vol=80;audio();smpAll();if(typeof cuesReady==='function')cuesReady();await Promise.all(Object.values(SMP.wait));const out=[];
+for(const[c,dur,steps]of LIST){const off=new OfflineAudioContext(2,44100*(dur+.4),44100),sv=[actx,sfxGain,npcGain,foeGain,rckGain,wxGain,musGain],mr=typeof MMU!=='undefined'?MMU.rv:null;actx=off;sfxGain=off.createGain();sfxGain.connect(off.destination);npcGain=foeGain=rckGain=wxGain=musGain=sfxGain;if(typeof MMU!=='undefined')MMU.rv=null;RENG.n=null;RENG.stopT=null;let b;
+ try{for(const[t,s]of steps){if(t<=0)eval(s);else off.suspend(t).then(()=>{try{eval(s);}catch(e){console.error('sfx',s,e);}off.resume();});}await new Promise(r=>setTimeout(r,10));/* a tune starts a moment later (10d-cues-fights) */b=await off.startRendering();}
+ finally{[actx,sfxGain,npcGain,foeGain,rckGain,wxGain,musGain]=sv;if(typeof MMU!=='undefined')MMU.rv=mr;RENG.n=null;}
+ const L=b.getChannelData(0),R=b.getChannelData(1);let pk=0,e=L.length-1;for(let i=0;i<L.length;i++)pk=Math.max(pk,Math.abs(L[i]),Math.abs(R[i]));while(e>0&&Math.abs(L[e])<pk*.004&&Math.abs(R[e])<pk*.004)e--;
+ const n=Math.min(L.length,e+6600),k=pk>1e-5?.89/pk:1,I=new Int16Array(n*2);for(let i=0;i<n;i++){I[i*2]=Math.max(-1,Math.min(1,L[i]*k))*32767;I[i*2+1]=Math.max(-1,Math.min(1,R[i]*k))*32767;}
+ let s='';const u=new Uint8Array(I.buffer);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));out.push(c+' '+pk.toFixed(3)+' '+btoa(s));}
+return out.join('\n');})()"""
+def render(L):
+  i=0
+  while i<len(L):
+    P=[];t=0
+    while i<len(L) and (not P or t+L[i][3]<45):P.append(L[i]);t+=L[i][3];i+=1
+    f='/tmp/sfx_%d.js'%os.getpid();open(f,'w').write(JS.replace('LIST',json.dumps([[c[0]+'/'+c[1],c[3],c[4]] for c in P if c[4]])))
+    o=subprocess.run(['sh','tools/items/r.sh','file',f],capture_output=True,text=True,cwd=ROOT).stdout;n=0;os.remove(f)
+    for l in o.split('\n'):
+      m=re.match(r'"?([\w-]+)/([\w-]+) ([\d.]+) ([A-Za-z0-9+/=]+)',l)
+      if not m:continue
+      os.makedirs(f'{OUT}/{m[1]}',exist_ok=True);n+=1
+      subprocess.run(['ffmpeg','-y','-loglevel','error','-f','s16le','-ar','44100','-ac','2','-i','-','-codec:a','libmp3lame','-b:a','96k',f'{OUT}/{m[1]}/{m[2]}.mp3'],input=base64.b64decode(m[4]),check=True)
+      if float(m[3])<.01:print('SILENT',m[1],m[2],flush=True)
+    if n<len(P):print('MISSING',len(P)-n,o[:300],flush=True)
+def readme():
+  w={(c[0],c[1]):c for c in CAT};old=open(OUT+'/README.md',encoding='utf8').read() if os.path.exists(OUT+'/README.md') else ''
+  was=dict(re.findall(r'\]\((\d+-[\w-]+/[\w-]+\.mp3)\)[^|]*\| (.*?) \|',old))
+  T=["# Little Orbit's sound effects\n","Every sound effect in the game, one file each, sorted by where you hear it. On GitHub, open a file and press *View raw* (or the download button) to listen.\n",
+     "Each one was recorded straight out of the game, so it's exactly what plays there, except that every file is turned up to the same loudness so you can hear the quiet ones too (in the game some are much softer than others).\n",
+     "The recordings themselves are in [`../sounds`](../sounds), with where they come from. To make these files again after the sounds change: `tools/sfx/render.py`.\n"]
+  for d in sorted(os.listdir(OUT),key=lambda d:int(d.split('-')[0]) if d[0].isdigit() else 99):
+    if not os.path.isdir(OUT+'/'+d):continue
+    n=d.split('-')[0];T.append(f"\n## {n} · {TITLES.get(d,d.split('-',1)[1].replace('-',' ').capitalize())}\n");part=None;have={os.path.basename(f)[:-4] for f in glob.glob(f'{OUT}/{d}/*.mp3')}
+    L=[c for c in CAT if c[0]==d and c[1] in have]+[(d,k,was.get(f'{d}/{k}.mp3',''),0,None) for k in sorted(have) if (d,k) not in w]
+    if not L:continue
+    for c in L:
+      p=c[5] if len(c)>5 else ''
+      if p!=part:T.append((f"\n**{p[:1].upper()+p[1:]}**\n" if p else '')+"\n| File | When it plays |\n|---|---|");part=p
+      T.append(f"| [`{c[1]}.mp3`]({d}/{c[1]}.mp3) | {c[2].replace('|','/')} |")
+  open(OUT+'/README.md','w',encoding='utf8').write('\n'.join(T)+'\n')
+A=sys.argv[1:];render([c for c in CAT if c[4] and (c[0] in A or c[0].split('-')[0] in A)]);readme();print('SFXDONE',flush=True)

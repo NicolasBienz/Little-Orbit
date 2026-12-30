@@ -202,8 +202,10 @@ function addObj(kind,key,rec){if(kind==='items')ITMV++;if(kind==='walls')DMV=(DM
 function removeObj(kind,key){if(kind==='items')ITMV++;if(kind==='walls')DMV=(DMV||0)+1;const o=objs[kind].get(key);if(!o)return;o.removeFromParent();anims.delete(o);o.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});objs[kind].delete(key);if(kind==='items'&&o.userData.stairHole)setTimeout(()=>refreshHole(key),0);}
 const pickMat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),gridMat=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.45});
 /* invisible pick surfaces (one per lot per level) tell which lot and which grid spot the mouse is over */
-function rebuildPicks(){
-  for(const m of[...picks.children])m.geometry.dispose();picks.clear();for(const m of[...overlay.children])m.geometry.dispose();overlay.clear();for(const m of[...fineG.children])m.geometry.dispose();fineG.clear();
+function rebuildPicks(){for(const _ of picksJob());}
+/* a lot at a time (a landing makes them on the side: 13p) */
+function*picksJob(){
+  for(const m of[...picks.children])m.geometry.dispose();picks.clear();for(const m of[...overlay.children])m.geometry.dispose();overlay.clear();for(const m of[...fineG.children])m.geometry.dispose();fineG.clear();yield;
   for(const[id,F]of LF){for(let l=0;l<=maxLv();l++){const m=new THREE.Mesh(lotGeo(F,allTiles(F),LY(F,l)+.04,true,1),pickMat);m.userData={lot:id,l};picks.add(m);}
     const pts=[],Y=LY(F,lvl)+.06,seg=(a0,b0,a1,b1)=>{for(let k=0;k<4;k++){pts.push(lp(F,a0+(a1-a0)*k/4,b0+(b1-b0)*k/4,Y),lp(F,a0+(a1-a0)*(k+1)/4,b0+(b1-b0)*(k+1)/4,Y));}};
     for(let i=0;i<=F.w;i++)for(let j=0;j<F.h;j++)seg(i,j,i,j+1);for(let j=0;j<=F.h;j++)for(let i=0;i<F.w;i++)seg(i,j,i+1,j);
@@ -212,7 +214,7 @@ function rebuildPicks(){
     const fp2=[],tp2=[],Y2=LY(F,lvl)+.065,ln=(arr,a0,b0,a1,b1)=>{for(let k=0;k<3;k++){arr.push(lp(F,a0+(a1-a0)*k/3,b0+(b1-b0)*k/3,Y2),lp(F,a0+(a1-a0)*(k+1)/3,b0+(b1-b0)*(k+1)/3,Y2));}};
     for(let q=0;q<=F.w*3;q++){const i=q/3;for(let j=0;j<F.h;j++)ln(q%3?fp2:tp2,i,j,i,j+1);}
     for(let q=0;q<=F.h*3;q++){const j=q/3;for(let i=0;i<F.w;i++)ln(q%3?fp2:tp2,i,j,i+1,j);}
-    for(const[a,m]of[[fp2,fineMat],[tp2,fineTileMat]])if(a.length)fineG.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(a),m));}
+    for(const[a,m]of[[fp2,fineMat],[tp2,fineTileMat]])if(a.length)fineG.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(a),m));yield;}
   overlay.visible=!(tool==='look'||tool==='pick')||lvl>0;gridMat.color.set(theme==='cyber'?0x19e6ff:0xfff4c0);for(const m of[fineMat,fineTileMat])m.color.set(theme==='cyber'?0x19e6ff:0xfff4c0);}
 function finishBlueprints(){if(!state)return;for(const k of['lots','walls','floors','items','doors'])for(const r of Object.values(state[k]||{}))if(r&&r.bp)delete r.bp;if(state.alien?.q)state.alien.q=[];}
 function rebuild(kinds=['lots','walls','floors','items']){DMV=(DMV||0)+1;wlRenew(state);finishBlueprints();roomCache=new Map();WTL=null;rebuildPins();
@@ -388,7 +390,7 @@ function commit(){if(!storeCheck())return;if(GLB){const id=here();GLB.rev[id]=(G
 /* ---------- theme ---------- */
 const SKY=new THREE.Color(0x9fd3ff),SPACE=new THREE.Color(0x05040c),DSKY=new THREE.Color(0x3a2a5e);/* DSKY: the city planet's smoggy violet sky */
 const WALL_DEF={earth:'log',cyber:'chrome',noir:'nbrick',desert:'chrome'},FLOOR_DEF={earth:'oak',cyber:'grate',noir:'ncobble',desert:'grate'};
-const avail=x=>x&&!x.city&&!x.craftOnly&&!(x.noMec&&here()==='mecharis')&&(!x.mcOn||!!MCF_BR&&!x.no&&here()==='mecharis')&&(CREATIVE||mcfAvail(x)||(x.mcr?!!mcfOpen&&mcfOpen(x.mcr):x.from?been(x.from)||!!(profile.kept&&profile.kept[x.id])||!!x.fsk&&skillHas(x.fsk)/* or with this skill (the ticket booth: Zoo) */||x.th==='cyber'&&(theme==='cyber'||theme==='desert'):x.lic?bolLic(x.lic):x.skill?skillHas(x.skill)||!!x.lic2&&bolLic(x.lic2):(x.th==='earth'||theme==='cyber'||theme==='desert')));/* the desert city sells both farm and neon things */
+const avail=x=>x&&!x.city&&!x.craftOnly&&!(x.noMec&&here()==='mecharis')&&(!x.mcOn||!!MCF_BR&&!x.no&&here()==='mecharis')&&(CREATIVE||mcfAvail(x)||(x.mcr?!!mcfOpen&&mcfOpen(x.mcr):x.from?been(x.from)||!!x.sk2&&skillHas(x.sk2)/* a skill opens it as well (13zx-biz-hotel-1) */||!!(profile.kept&&profile.kept[x.id])||x.th==='cyber'&&(theme==='cyber'||theme==='desert'):x.lic?bolLic(x.lic):x.skill?skillHas(x.skill)||!!x.lic2&&bolLic(x.lic2):(x.th==='earth'||theme==='cyber'||theme==='desert')));/* the desert city sells both farm and neon things */
 function setTheme(th){
   if(th===theme)return;theme=th;const DS=th==='desert',E=th!=='cyber'&&!DS,NO=th==='noir';
   /* the desert city: sunny sand and blue water like the farm planets, but a hot orange-pink sky glow, neon that blooms,

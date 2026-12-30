@@ -260,14 +260,14 @@ CRZ.monkey.pose=(S,B,dt)=>{const T=S.T,I=S.in,hop=to(S,'ho',I.fly?1:0,dt,12),a=a
  if(hop>.4){for(const[s,k]of S2){B.r('Leg'+k+'1',.75*hop+.2*s*sin(T*9),0,0);B.r('Leg'+k+'2',.35,0,0);B.r('Leg'+k+'3',.6,0,0);}}else two(S,B,0,0,0,.6,i=>[.01,0,(i?-1:1)*.012,0]);};
 /* one step of one animal: S.in must be set */
 CRK.zoo=(k,S,B,dt)=>{S.T=(S.T??S.i*7.3+Math.random()*9)+dt;const I=S.in;S.v=I.v;S.blk=0;S.k=S.k||1;S.ph=S.ph||0;CRZ[k].pose(S,B,dt);CRK.lids(B,Math.max(S.blk||0,CRK.blink(S,dt)));B.solve();};
-CRK.zooKind=k=>CRK.kind('z_'+k,CRZ[k].f,{coarse:CRZ[k].coarse});
+CRK.zooKind=k=>CRK.kind('z_'+k,CRZ[k].f,{coarse:CRZ[k].coarse});CRK.zooFirst=k=>CRK.first('z_'+k,CRZ[k].f,{coarse:CRZ[k].coarse});
 /* the same tools for the animals of a zoo at home (13zx-biz-zoo-1) */CRK.zooKit={quad,legSkin,hoofs,paws,wings,legBones,birdLegs,spread,tail,rowOn,acts,walk,four,ears,wingsOpen,two,preen,LAT,PACE,S2};
 }
 /* ---- in the zoo ---- */
 {const h0=zooHerds,k0=bolZoo;let P=null;
 zooKind=k=>ZOO.kinds[k]=ZOO.kinds[k]||{L:[]};
 /* made a kind at a time during the flight there */
-bolZoo=function*(){for(const k in CRZ){CRK.zooKind(k);yield;}yield*k0();};
+bolZoo=function*(){for(const k in CRZ){yield*CRK.zooFirst(k);yield;}yield*k0();};
 zooHerds=function(){h0();P=ZOO.P={};for(const k in ZOO.kinds){const Z=ZOO.kinds[k];Z.L.forEach((A,i)=>{const q=k==='parrot'?['parrot','toucan','macaw'][i%3]:k;(P[q]=P[q]||[]).push(A);});}
  for(const q in P){const L=P[q],H=CRK.herd(CRK.zooKind(q),L.length,bolG()),t=CRZ[q].tints;P[q]={L,H,k:q};L.forEach((A,i)=>{A.S={i,in:{v:0,hp:0,hy:0,wing:0},fr:q==='capybara'&&i===1};if(i&&i===L.length-1&&['llama','capybara','giraffe','monkey','tortoise'].includes(q))A.sc*=.62;H.tint(i,A.ph,t[(i*7+(q==='llama'?i>>1:0))%t.length]);});}};
 const PLAYS=(a,b,x)=>THREE.MathUtils.smoothstep(x,a,b);
@@ -278,7 +278,7 @@ bolZooTick=function(dt,t){if(!P)return;const cp=camera.position;ZOO.n=(ZOO.n||0)
    else if(A.H.ctr&&A.k==='flamingo'){const mv=Math.sin(t*.13+A.i*1.7)>.25&&A.hp<.3;A.q=(A.q||0)+(A.qv=(A.qv||0)+((mv?.16:0)-(A.qv||0))*Math.min(1,dt*2))*dt;const g=A.q+A.i*1.57;A.p.copy(A.H.ctr).addScaledVector(F.x,Math.cos(g)*A.H.rad).addScaledVector(F.z,Math.sin(g)*A.H.rad);_zF.copy(F.x).multiplyScalar(-Math.sin(g)).addScaledVector(F.z,Math.cos(g));_zU.copy(A.p).normalize();}
    else{bolP('zoo',A.x,A.z,A.p);A.p.multiplyScalar(BOL_R+A.y);bolP('zoo',A.x+Math.sin(A.a)*.4,A.z+Math.cos(A.a)*.4,_zF);_zF.multiplyScalar(BOL_R+A.y).sub(A.p);_zU.copy(A.p).normalize();}
    _zF.addScaledVector(_zU,-_zF.dot(_zU)).normalize();_zR.crossVectors(_zU,_zF);_zM.makeBasis(_zR,_zU,_zF);_zQ.setFromRotationMatrix(_zM);_zM.compose(A.p,_zQ,_zS.setScalar(A.sc));
-   const S=A.S,I=S.in;S.d=(S.d||0)+dt;I.v=A.m==='go'?Math.hypot(A.x-x0,A.z-z0)/Math.max(dt,1e-4)/A.sc:A.k==='flamingo'?(A.qv||0)*A.H.rad/A.sc:0;if((ZOO.n+i)%(far>42?4:far>22?2:1)===0){I.hp=A.hp;I.hy=A.hy;I.wing=A.wT;I.jig=A.jig>t;I.fly=A.m==='hop';I.swim=A.m==='swim';I.bath=A.m==='bath'||!!A.wet;CRK.zoo(q,S,H.B[i],Math.min(.2,S.d));S.d=0;}H.set(i,_zM);}
+   const S=A.S,I=S.in;S.d=(S.d||0)+dt;I.v=A.m==='go'?Math.hypot(A.x-x0,A.z-z0)/Math.max(dt,1e-4)/A.sc:A.k==='flamingo'?(A.qv||0)*A.H.rad/A.sc:0;if((ZOO.n+i)%(S.off?6:far>42?4:far>22?2:1)===0){I.hp=A.hp;I.hy=A.hy;I.wing=A.wT;I.jig=A.jig>t;I.fly=A.m==='hop';I.swim=A.m==='swim';I.bath=A.m==='bath'||!!A.wet;CRK.zoo(q,S,H.B[i],Math.min(.2,S.d));S.d=0;}H.set(i,_zM);}
   if(any)H.flush(cp,11,70);else for(const m of H.im)m.m.visible=false;}};
 }
 /* ---- at home (13n8): the same herds inside a thing ---- the caller moves L as it always did; up() works out the poses */

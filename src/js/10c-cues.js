@@ -58,7 +58,7 @@ splashOut:'props-splash .4 r1.4 d.4',
 /* ---- the alien helper, glad (his other moods: 10d) ---- */
 alien:'ali-glad1|ali-glad2|ali-glad3 .15 ~.05',
 /* ---- won ---- */
-goal:'notification-success-soft .7',                          /* a goal of the diary, a step of a quest */
-won:'sting-playful-long .75',                                  /* an achievement */
+goal:'writing-pencil-tick .45 + kn-jingles-pizzi-16 .34 @.1',  /* a step of a quest: ticked off the list, two plucked strings */
+won:'sting-playful-long .75',                                  /* anything else that is won (a level, a skill, an achievement, the diary, a planet's card have their own: 10d) */
 yes:'notification-success-pluck .55',
 /*end*/});

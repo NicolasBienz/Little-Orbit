@@ -5,7 +5,7 @@
    Dizzy (BOSS.dizzy, seconds left): his eyes roll, stars go round his head, no new blow starts and those not yet close turn back. The slaps of the song go on. ---------- */
 var BOPN={PARRY:3,MISS:2.4,NEAR:1.5,FROM:5,WAIT:9,next:0,pT:0,star:0,n:0,p:0};
 function bhDizzy(secs,h){const B=BOSS;if(B.dead||B.koT||B.grab)return;B.dizzy=Math.max(B.dizzy||0,secs);BOPN.star=0;for(const o of B.hands){const a=o.a;if(!a||o===h||a.k==='beat'||a.k==='grab')continue;if(!a.set)o.a=null;else if(a.Tb-BEAT.t>.55)bhHome(o);}
-  try{busIn('foe',()=>{ctone([[0,520],[.18,300],[.36,460],[.54,250],[.75,380],[1.0,170]],{type:'triangle',g:.09,vib:[9,18]});sample('impact-medium-soft',{g:.5,rate:.7});});}catch(e){}}
+  try{busIn('foe',()=>{sample('notification-failure-wobble',{g:.7,rate:.75});sample('impact-medium-soft',{g:.5,rate:.7});});}catch(e){}}
 /* by = how far outside the blow you stood */
 function bhOpenMiss(h,a,by){const B=BOSS,O=BOPN;if(B.dead||B.grab||B.mode!=='fight'||a.up||by>O.NEAR||B.t<O.next&&O.next-B.t<30||B.inv>0||a.k===4||B.eyes.reduce((n,e)=>n+(e.shut?1:0),0)<O.FROM)return;const me=bhMe();if(!me||me.y>3)return;
   O.next=B.t+O.WAIT;O.n++;for(const o of a.pr?B.hands.filter(q=>q.a&&q.a.pr===a.pr):[h]){o.a.stk=1;o.a.hold=O.MISS;}bhDizzy(O.MISS,h);WPN.word(bossLocalToWorld(bhP(a.x,2.6,a.z,_bhA)),'STUCK!','crit');}

@@ -42,10 +42,10 @@ function spSpawn(){SP.g=new THREE.Group();scene.add(SP.g);SP.list=[];SP.boss=nul
   const b=new THREE.Vector3(...(state.spBoss||spDir().negate().toArray())).normalize();spSpawnOne(true,b);SP.live=true;SP.inSafe=null;}
 function spClear(){wzArmyOff();if(SP.g){scene.remove(SP.g);}SP.g=null;for(const E of SP.list){const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);}SP.list=[];SP.boss=null;SP.live=false;SP.fight=0;SP.wonT=0;}
 function spHit(E,o){if(E.dead)return;E.hp-=o.dmg||1;E.flash=1;if(o.dir){const t=o.dir.clone().addScaledVector(E.p,-o.dir.dot(E.p));if(t.lengthSq()>1e-6)spMove(E,t.normalize(),E.boss?.25*Math.min(1,(o.dmg||1)/4):.7);}
-  try{tone(E.boss?140:220,E.boss?90:150,.12,'square',.05);}catch(e){}
+  cue('warPlate',{rate:E.boss?.85:1.2});
   if(E.hp<=0){needKill(E.boss);E.dead=true;E.fall=0;const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);
     if(!E.boss)xpKill(12);if(E.boss){{/* his chest once a campaign, when the front has come to him; anybody who walks round the planet to him before that, or again, gets what the few minutes are worth: a beginner took ₵9,000 a round trip.
-      What he gets is written down at the blow (f.due) and handed over a second later, or after a reload in between (chDue, from spartaTick) */const f=wzF(),k=buffMul('loot'),big=f.bk!==(f.k||0)&&(f.t>=7||CREATIVE);if(big)f.bk=f.k||0;const o=big?{credits:1000,gold:6,crystal:4,starmetal:1}:{credits:PW.fair('sparta',3).cr,gold:2},xp=big?((profile.beat||{}).sparta>0?300:900):60;for(const q in o)o[q]=Math.round(o[q]*k);f.due={o,xp};PW.save();SP.dueT=performance.now()+1100;}bossBeaten('sparta');try{[392,523,659,784].forEach((f,i)=>tone(f,f,.18,'square',.06,i*.12));}catch(e){}}
+      What he gets is written down at the blow (f.due) and handed over a second later, or after a reload in between (chDue, from spartaTick) */const f=wzF(),k=buffMul('loot'),big=f.bk!==(f.k||0)&&(f.t>=7||CREATIVE);if(big)f.bk=f.k||0;const o=big?{credits:1000,gold:6,crystal:4,starmetal:1}:{credits:PW.fair('sparta',3).cr,gold:2},xp=big?((profile.beat||{}).sparta>0?300:900):60;for(const q in o)o[q]=Math.round(o[q]*k);f.due={o,xp};PW.save();SP.dueT=performance.now()+1100;}bossBeaten('sparta');cue('warChampion');}
     else SP.respawn.push(performance.now()/1000+40);}}
 /* move along the ground by a distance in metres, keeping off the plaza and out of deep water */
 function spMove(E,dir,dist){const ax=new THREE.Vector3().crossVectors(E.p,dir).normalize(),np=E.p.clone().applyAxisAngle(ax,dist/R).normalize();
@@ -75,4 +75,4 @@ var spPose;
 /* an enemy reaches you: you're knocked back and up */
 function spBonk(E,me){const away=me.clone().sub(E.p);away.addScaledVector(me,-away.dot(me));if(away.lengthSq()<1e-8)return;away.normalize();
   const ax=new THREE.Vector3().crossVectors(me,away).normalize();fp.p.applyAxisAngle(ax,(E.boss?3.2:1.6)/R).normalize();fp.vy=Math.max(fp.vy||0,E.boss?6:4);hurt(E.boss?24:9,{big:E.boss});
-  try{tone(180,90,.18,'sawtooth',.08);}catch(e){}if(!E.boss)toast('💢 Ouch!');else if(performance.now()-SP.flyT>9000||!SP.flyT){SP.flyT=performance.now();toast('💥 The champion sends you flying!');}}
+  if(E.boss)cue('warFling');if(!E.boss)toast('💢 Ouch!');else if(performance.now()-SP.flyT>9000||!SP.flyT){SP.flyT=performance.now();toast('💥 The champion sends you flying!');}}

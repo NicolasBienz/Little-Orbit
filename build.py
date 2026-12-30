@@ -29,7 +29,8 @@ rel = lambda f: os.path.relpath(f, here).replace(os.sep, '/')
 stem = lambda f: os.path.splitext(os.path.basename(f))[0]
 release, artifact = '--release' in sys.argv[1:], '--artifact' in sys.argv[1:]
 PACK = 2.5 * 1048576   # bytes of files in a pack, before they are written as text (`text`)
-OWN = 150   # online the biggest pictures and sounds are files of their own (claude.ai serves .webp and .mp3 as they are, and as text they'd be a fifth bigger); the rest go in packs: at most 256 files in all
+OWN = 166   # online the biggest pictures are files of their own (claude.ai serves .webp and .mp3 as they are, and as text they'd be a quarter bigger); the rest go in packs: at most 256 files in all
+LONG = 200000   # a sound of this size is a file of its own too; the others of a group stand end to end in one .mp3 (packs/s0.mp3 ...), the loader cuts them out again
 # when a file is needed: the first line that fits (kind/name) is its group. The groups are loaded in this order, each in packs of its own (loader.js: ASSET). Only 'start' holds up the title; what isn't named anywhere is 'home',
 # so a new family of files never does. 'late' and 'floor' aren't fetched in the background at all, only when something asks for them
 NEED = [('start', r'^code/|^model/(little|toon|userhands|fist|glove_|rocket_|ctree|logs)|^img/(ctree_|wd_|fl_icons$)'),
@@ -296,12 +297,21 @@ packs = {}
 if artifact:
     n = size = 0
     last = None
-    own = set(sorted((k for k in files if files[k][0].endswith(('.webp', '.mp3'))), key=lambda k: (-files[k][1], k))[:OWN])
+    own = set(sorted((k for k in files if files[k][0].endswith('.webp')), key=lambda k: (-files[k][1], k))[:OWN]) | {k for k in files if files[k][0].endswith('.mp3') and files[k][1] >= LONG}
+    reels = {}
     for k, (f, b) in sorted(files.items(), key=lambda e: ORDER.index(need(e[0]))):
         if k in own:
             continue
         kind = need(k)
         raw = open(p(f), 'rb').read()
+        if f.endswith('.mp3'):
+            m = next((m for m, r in reels.items() if r[0] == kind and len(r[1]) + b <= PACK), None)
+            if not m:
+                m = f'packs/s{len(reels)}.mp3'
+                reels[m] = [kind, bytearray()]
+            files[k] = [m, b, 3, len(reels[m][1])]
+            reels[m][1] += raw
+            continue
         z = f.endswith('.glb')   # models get a quarter smaller; loader.js unzips them
         if z:
             if k.startswith(('model/', 'food/')) or k in ('deco/hlrifle_lite', 'deco/chicken'):
@@ -343,7 +353,7 @@ P = [ord(c) for c in PAIRS]   # in the page as [from, how many, ...]
 runs = [i for i in range(len(P)) if not i or P[i] != P[i - 1] + 1] + [len(P)]
 loader = put(loader, '/*@pairs*/[]/*pairs@*/', json.dumps([x for i, j in zip(runs, runs[1:]) for x in (P[i], j - i)] if artifact and DENSE else [], separators=(',', ':')))
 packs = {k: json.dumps(v, separators=(',', ':'), ensure_ascii=False) for k, v in packs.items()}
-loader = put(loader, '/*@sizes*/{}/*sizes@*/', json.dumps({k: len(v.encode()) for k, v in packs.items()}, separators=(',', ':')))
+loader = put(loader, '/*@sizes*/{}/*sizes@*/', json.dumps({**{k: len(v.encode()) for k, v in packs.items()}, **({k: len(r[1]) for k, r in reels.items()} if artifact else {})}, separators=(',', ':')))
 page = put(put(read(p('src/page.html')), '<!--@css-->', '<style>\n' + css + '</style>'), '<!--@loader-->', loader)
 out = p('dist-artifact') if artifact else p('dist') if release else here
 if out != here:
@@ -359,6 +369,9 @@ for name, s in (('index.html', page.replace('<link rel="modulepreload" href="./g
     os.makedirs(os.path.dirname(os.path.join(out, name)), exist_ok=True)
     with open(os.path.join(out, name), 'w', encoding='utf-8') as f:
         f.write(s)
+for name, r in (reels.items() if artifact else ()):
+    with open(os.path.join(out, name), 'wb') as f:
+        f.write(r[1])
 made = [os.path.join(d, f) for d, _, fs in os.walk(out) for f in fs] if out != here else \
     [p('index.html'), p('game.js')] + [p(v[0]) for v in files.values()] + fonts + glob.glob(p('vendor', '**', '*.js'), recursive=True)
 print(f'{"release" if release else "test"} build in {os.path.relpath(out)}/ ({len(js.splitlines())} lines of game code); '

@@ -1,7 +1,10 @@
 /* window.orbitSaves (see STORE in src/js/00): every save is a file of its own. Only for the game's page. A file is written beside the old one and then takes its
    place, and the version before stays as .bak: pulling the plug never costs a save. */
-const { contextBridge } = require('electron'), fs = require('fs'), path = require('path');
-const dir = (process.argv.find(a => a.startsWith('--saves=')) || '').slice(8);
+const { contextBridge, ipcRenderer } = require('electron'), fs = require('fs'), path = require('path');
+const arg = k => (process.argv.find(a => a.startsWith(k)) || '').slice(k.length), dir = arg('--saves=');
+/* window.orbitApp: what only the program can do. discord(o) = what Discord shows, null = nothing (discord.js; the game's side is src/js/13zy-app-discord.js) · since = when the program was started, also after the page was loaded anew
+   win(mode) = 'windowed', 'borderless' or 'fullscreen' (window.js; src/js/13zy-app-window.js), win() only asks · onWin(f) = f(mode) is the answer, and comes too when F11 or Alt+Enter changed it */
+if (location.protocol === 'orbit:') contextBridge.exposeInMainWorld('orbitApp', { discord: o => ipcRenderer.send('discord', o), since: +arg('--since='), win: m => ipcRenderer.send('win', m), onWin: f => { ipcRenderer.on('win', (e, m) => f(m)); } });
 if (location.protocol === 'orbit:' && dir) {
   fs.mkdirSync(dir, { recursive: true });
   const name = k => k.replace(/[^a-z0-9._-]/g, c => '%' + c.codePointAt(0).toString(16).padStart(4, '0')) + '.json', key = n => n.slice(0, -5).replace(/%([0-9a-f]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
