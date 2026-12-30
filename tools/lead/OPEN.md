@@ -15,17 +15,16 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 - No friend's car is drawn anywhere yet; what one would need (pose, look, add-ons: `carUnpack`, `carDress`) is there. Looked at on 27 Dec: parts in Creative (free), a robot's real flight home, friends' avatars with drill, hook, saw and scanner, the hook at gable roofs. Looked at on 26 Dec: shields (guard, four of them), three suits, hoverboard with all upgrades (speed, three jumps, glide, first person), desk's hold switch, chainsaw on garden trees, class screen, its Controls section, skill tree.
 - `tools/worlds/boards.js`: BOARDS(1) tries every contract of every planet at every rank (52,720 orders, no fault).
 
-## Zoo, skill k5 (30 Dec, branch wk-zoo2): the eight enclosures and six things for visitors and keepers are in, this is still missing
+## Zoo, skill k5 (30 Dec): the eight enclosures and six things for visitors and keepers are in, this is still missing
 - A feeding show at a fixed hour in the zoo's books (idea: at that hour the keeper feeds one enclosure, everybody in the zoo goes there, `BZV.zooStop` and `m.meal` are the hooks). Photo wall, vet's corner, shaded bench. Each 4 styles; what they sell comes out of the ticket's price (`V.xs`).
 - A second row of colours for the enclosures (fence and house); now only the coats, and who lives there (lions, petting pen).
-- Small things seen: the ball toys have gaps between their stripes, the crown of the baobab is thin, the edge of the striped arch, one corner of the elephants' palace, the gate roofs of the red pandas' grove and pagoda are plain, the ship's monkey may sit beside the crow's nest. Not looked at: the sea lion's clap, being hit (`ZOX.hurt`).
+- Small things seen: the ball toys have gaps between their stripes, the crown of the baobab is thin, the edge of the striped arch, one corner of the elephants' palace, the gate roofs of the red pandas' grove and pagoda are plain, the ship's monkey may sit beside the crow's nest. Not looked at: the sea lion's clap, being hit (`ZOX.hurt`). By hand (30 Dec): all six placed, turned, copied, stored, sold (bm.py), every animal fed (ZH.all).
 - Children buy nothing at the ice-cream cart (they don't reach the crank).
 
 ## Running now
-30 December, 22:20 UTC. Online (1798665838-7b40) and in main: everything up to cc560ac. On the branch since then, going online tonight: gloves in first person show the real glove, high boots on a seat, heron's neck and hedgehog's ball, animals look for a place beside you, the daytime sky (13zy-sky-day), P shows him from behind first, the repairs of the two test players, six things for the zoo's visitors and keepers.
-Cloud helpers: newcomer1 (first two hours), newcomer2 (second evening), brief tools/lead/briefs/newcomer.md, logs tools/lead/open/newcomer*.md. Local: wk-zoo2 (feeding show, then its report).
+Nobody works on anything (30 December, late evening UTC). Online and in main: everything on this branch; `git log` tells the rest.
 Waiting for the user: the Discord application ID (`DISCORD_ID` in 13zy-app-discord is empty, then it is an ordinary update of the game); which end goal the game gets (nothing is built until he picks).
-Left over from the finished helpers: hotel, restaurant (sections below).
+Left over from the finished helpers: hotel, restaurant, zoo (sections here), clothes (notes/clothes.md: small flaws), newcomers (tools/lead/open/newcomer1.md, newcomer2.md: what they saw and left).
 Left over from the evening of 28 December: the Red Monster on Hard was never beaten by a test player (5 of 8 eyes at best; the user's x3 enemies and x4 damage kill him: the user decides); 1 drop of 800 fell through a hand; the Automator's first plate with one drill takes 10 minutes, and nobody checked that a real newcomer can pay for each step in time.
 Forbidden Forest and Intergalactic Trading Facilities are deleted (the user, 27 December): Lumbra is the wizard planet, the Corner Store city the trading one. No new planet unless the user asks.
 Done 26 Dec: restaurant upstairs, guests of the planets, phone orders; Inkwell's cab; gun prices and rounds; bridges by parts, slide, drift boost, dark rooms, car camera.
