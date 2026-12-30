@@ -1,0 +1,12 @@
+# Clothes, close up
+
+Needs the test browser (tools/items/README.md): `sh tools/items/up.sh reload` builds and starts it.
+
+- `sh tools/clothes/hot.sh [file.js ..]`: the clothes files into the running browser, no build (2 s). All `13zy-cl-*` when none is named. Prints `ok` or the error with its line.
+- `sh tools/clothes/pic.sh out.jpg 'JS'`: a picture from one of
+  - `SHEET('tee')` every style from 4 sides; `{only:['plain'], angs:[..], w,h,y,dist,wear:{other slots}}`
+  - `POSES({top:['tee','plain'],bottom:['jeans','classic']})` 16 poses, `{poses:['run1','sit'], angs:[30,200], skin:'#f0c23a'}`
+  - `WEAR([{wear:{..}, ang, pose, skin, y, x, dist, up}, ..], {cols,w,h,y,dist})` anything. y is the height looked at (feet 0, belt .45, neck .82, head 1.12), dist 1.0 close … 4.4 whole
+- `sh tools/items/r.sh eval 'JSON.stringify(COUNT())'` corners, triangles, fabrics, ms · `'JSON.stringify(FIT({top:[..]}))'` hidden skin that sticks out of the cloth, pixels per pose (it's cut away, so it only matters where a lot of it comes together; look with `FIT(wear,{pic:'sit0'})`, pose + 0/90/180/270) · `sh tools/items/r.sh errs` page errors
+
+Poses: stand walk1 walk2 run1 run2 sit crouch up star jump carry swim tread zen tuck fall. The ms are of this slow machine; a PC takes about a third.

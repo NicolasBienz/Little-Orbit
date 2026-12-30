@@ -1,0 +1,60 @@
+# Clothes (13zy-cl-*): the manual
+
+Files: `13zy-cl-0kit.js` (fabrics, cloth, shader, wearing) · `13zy-cl-1tailor.js` (collars, plackets, skirts, hats, gloves ...) · `13zy-cl-2basics.js` (T-shirt, jeans, sneakers: the yardstick) · `13zy-cl-3first.js` (one piece for every other slot) · designers' files `13zy-cl-4…7*.js` · `13zy-cl-8screen.js` (the wardrobe). Look at things with `tools/clothes/` (README there).
+
+## A piece
+
+    CLO.add({id:'tee', n:'T-shirt', slot:'top', cat:'tops', cover:{arm:.30,y0:.292,y1:.556},
+      styles:[{id:'plain',n:'Plain',c:['#f3f0e6','#f3f0e6']}, ...],   // the first = the plainest classic. c = the colours a player can change (c[0] the main one)
+      draw(K,s,c){ ... }})                                           // s = the style (put your own fields in it), c[0..] = colour tokens
+
+- slots: hat face neck top coat full bottom socks shoes gloves wrist back. cat = the tab in the wardrobe: hats tops coats bottoms outfits shoes extras.
+- `c[i]` is a token, not a colour: give it to `K.fab`, `K.mix(a,b,t)`, `K.shade(c,-1..1)`; `'#rrggbb'` works everywhere too. A new colour needs no new mesh. Every style lists all the colours it uses.
+- ids are saved with the player: never rename one.
+- `hide:['top','bottom']` = slots it takes away (that's the default of a `full`; dungarees say `['bottom']`, so a shirt shows under them).
+- `cover` = the skin (and lower layers) that is cut away under it; a style's `cover` is laid over the garment's:
+  `arm` sleeves cover the arm down to t (0 shoulder, 1 wrist; a little less than the sleeve: .30 for .36) · `y0`,`y1` trunk from, to (inside the hem and neck line by ~.01) · `open` half the width of an open front · `leg` legs down to this height · `top` his own shoes cut above this height behind the instep (trousers over shoes: .106) · `shoe:1` / `glove:1` his own aren't drawn · `v` how much lower a V-neck is in front · `over:{..}` other numbers for the clothes beneath it.
+  Too little cover = skin pokes through, too much = holes at the edges. Socks and thin things on the skin need none.
+- Layers from the skin out: socks, bottom, top (under the trousers with `tuck:1`), full, shoes, gloves/wrist, coat, neck/face, hat/back. Room: a top ~.012 to .020 of ease, a coat .030 and sleeves `sw` .030 or it cuts the shirt.
+- Limits: 24 fabrics (stitches, buttons count) · ~9,000 corners, a coat or full 12,000 · an outfit ~35,000. `COUNT()` in the viewer: [corners, triangles, fabrics, ms].
+
+## His measures (he stands 1 tall, faces +z, his left is +x)
+
+Trunk: middle x −.03, z −.045; radius ~.10 at y .36, narrower up to .60; legs from y .26 down; shoes top out at ~.147; neck line ~.57 (front) to .595 (back); the head is a ball of .2 round (−.046,.8,−.077), no neck. Angles `a` go round him: 0 front, PI/2 his left, PI behind. The arm: t 0 shoulder … 1 wrist; `q` round it: 0 outside, + forward. `sd` −1 his right, 1 his left.
+
+## Fabrics
+
+`K.fab(kind, colour, {pat,c2,c3,s,a,k,q,cr,w,sc})`: s = size of the pattern (.01 fine … .08 big), a its angle, k its share, cr crumpled 0..1, w worn/washed 0..1, sc size of the weave.
+kinds: smooth cotton jersey denim twill corduroy knit cable tweed flannel satin velvet leather suede canvas fleece fur straw felt rubber sequin lace rib metal stitch patent quilt cord wood glow terry glass (clear: only its shine) seam mesh (holes) teeth (zip) feather.
+patterns: none stripes pin gingham tartan dots argyle herring flowers palms stars camo fairisle tiedye blocks checker hounds zigzag hearts leopard fade pane confetti bands waves paisley bricks zebra.
+`K.stc` = the thread colour for everything that follows.
+
+## Cloth: a field that is cut
+
+`K.cloth({top:{ease(y,a)}, arm:{w(t,q)}, leg:{w(y,q,sd)}, folds:K.folds({pit,waist,elbow,knee,ankle,all,wy}), y0,y1,t1,h})` says where the cloth is (h = how fine, .010 to .0125). `K.panel(fabric, [clips], {lining, lind, th, off, sh, sleeve})` cuts a piece out: a clip is `(x,y,z)→` kept where > 0 (`K.C.y0 y1 neck open half leg arm isarm noarm`), and gives back the edges, one list of lines per clip. `off` lays it on top (yokes, toe caps). `K.seamCut(fn)` = an edge sewn on, no lining there. With sleeves the body and the sleeves are two cloths (`sleeve:1`).
+`K.field(f, [x0,x1,y0,y1,z0,z1], {h,uv})` = the same with a distance function of your own.
+Mostly you need only:
+- `R = K.top({fab, sfab, ease, y0, y1, neck:{f,b,s,w,shape:'round|v|square|scoop|boat'}, t1 (sleeve length, 0 none), sw, arm (where the sleeve seam is), open (half width of an open front, y→), lining, folds, h})` → `{hem, neck, cuffs:[r,l], front, arm}`
+- `R = K.pants({fab, ease, y1, w(y,q,sd), y0(sd,q), folds, lining})` → `{waist, legs:[r,l]}`; shorts: y0 .18 to .22
+- `K.socks(f,{y1,w})`, `K.skirt(f,{y1, y0(a), r1, fl, pl:{n,d,kind:'knife|box|soft'}, a0,a1 (open: coat tails, wraps), sw, lining, hem})` → `.on(a,v,draw)` puts things on it (skirts and tails follow both legs)
+- `K.shoes(sd=>{K.last({w,toe,step,heel,up,ra,sq,pt}); K.panel(f,[K.sl((a,l,y)=>..)]); ... K.sole([[y,out],..],f); K.laces({..}); })`: a = ahead from the ankle (heel −.09, toe .23), l outwards. `K.shoeSpot(a,th)`, `K.shoeEnd(y,g)`, `K.shoeLine`, `K.anklet`
+- `K.gloves(f,{off,clip:[(d,x,z)=>..]})` cut from his own hands, `K.hands(draw)` things in the hand's frame, `K.onArm(sd,t,draw)` on his forearm, `K.onBack(y,draw)`, `K.neckRing(f,{th,y,r})`
+- `K.hat(draw,{rx,rz})`: 0 = the middle of his head (radius .2), +y crown, +z face; `K.dome(f,{e0(az),r(az,el)})`, `K.headSpot(az,el,r)`
+
+Edges (they take the lines above): `K.hem(L,f,{w,h,n})`, `K.rib(L,f,{e,in})`, `K.band(L,[[s into the cloth,h above it],..],f)` = any section you like, `K.stitch(L,{s,h,c,n,gap})`, `K.collar(R.neck,'shirt|polo|camp|peter|mandarin|turtle|shawl',f,{w,stc})`, `K.flap(L,w(u),f,{up,h,puff,sk})` lapels, yokes, storm flaps, `K.openAt(L,a,gap)` a closed line opened at an angle, `K.strap([[y,a],..],w,f)`, `K.belt(y,w,f,{buckle})`, `K.ringAt(y)`.
+Places: `K.spot(y,a)`, `K.armSpot(sd,t,q)`, `K.legSpot(sd,y,a)`; there: `K.on(spot,draw,h)` (+z out, +y up, +x to his left), `K.patch(spot, v=>[xl,xr,y], f, {th,puff,stc})`, `K.pocket(spot,w,h,f,{flap,stc})`, `K.button`, `K.rivet`, `K.line(spot,[[x,y],..])`, `K.zip(line)`, `K.placket(y0,y1,f,{n,stc})`, `K.seam(line,f)`, `CLO.flat.star/poly/fan/ring(K,spot,..,f,h)`; lines on it `K.vline hline legline armline armring legring`.
+Free shapes: everything of tkKit (`K.tube ring lathe ball box cut loft`, placed with `K.at K.round K.along`), `K.sheet(p(u,v),nu,nv,f,{from:[inside point],th,lin,rim,closed})`, `CLO.ball`. What they ride on: `K.ride(1|2 shoe, 3|4 glove, 7 head, 9 skirt, 0 the skin under it)`. `K.sway(0..1 | p→, draw)` = hangs and swings. `K.still(draw)` = stays on the trunk when the arms go up (`K.still()` for the whole piece). `K.noink(draw)`.
+
+## Traps
+
+- A thing lying on the cloth needs h ≥ .001 per layer or it flickers. Stitches are pulled towards the eye a little by the shader.
+- Many small round things cost most: n and seg down, `ink:0` on whatever is smaller than a button.
+- Pleats and frills: `nu` must hold whole pleats (n·4).
+- Shiny kinds get white spots with a high `cr`.
+- One of his feet points far outwards: use `K.sl`, never x and z.
+- The fork: above y .262 cloth belongs to the trunk, below to a leg.
+- `13zy-use-rides.js` had a global `CLO` of its own; it is called `RCLO` now.
+
+## Wearing
+
+`CLO.put(T,wear)` dresses an avatar, `wear = {slot:[id,style,[colours]]}`; `CLO.wearTick` (end of littleAnim) takes `st.wear ?? T.wear ?? TOON.cfg.wear`; nothing is worn while `T.armK` (armour) is on. `CLO.geo` keeps every mesh once for all avatars.
