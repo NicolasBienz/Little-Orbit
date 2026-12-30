@@ -25,21 +25,8 @@ ZOX.herd=(K,n,up,w=.007,R=5)=>{const H=CRK.herd(K,n,up),A=H.im[0];K.ink=K.ink||C
  /* out of sight = not drawn: they never leave their pen */const s=new THREE.Sphere(new V3(0,1.2,0),R);for(const q of[...H.im.map(q=>q.m),m]){q.boundingSphere=s;q.frustumCulled=true;}
  const f=H.flush;H.flush=(e,a,b)=>{f(e,a,b);m.count=A.m.count;m.visible=A.m.visible;};H.off=()=>{for(const q of[...H.im.map(q=>q.m),m]){q.removeFromParent();q.dispose();}for(const q of H.im)q.m.material.dispose();m.material.dispose();H.tex.dispose();};return H;};
 ZOX.kind=k=>{ZOX.ready();return CRK.kind('zx_'+k,ZOX.A[k].f,{coarse:ZOX.A[k].coarse||1.8,seed:ZOX.A[k].seed||7});};
-/* the same a little at a time (a style's warm(), 12w8b2): the skins' nets are most of the work, so they are made first, in slices, and the drawing then finds them ready */
-function*net(f,h){let lo=[9,9,9],hi=[-9,-9,-9];const over=()=>typeof SL!=='undefined'&&performance.now()>SL.end;for(const p of f.P){if(p.cut)continue;const R=p.a?Math.max(p.r,p.q??p.r):Math.max(...p.r);for(const c of p.a?[p.a,p.b]:[p.c])for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],c[i]-R);hi[i]=Math.max(hi[i],c[i]+R);}}
-  const B=4,N=[0,0,0];for(let i=0;i<3;i++){lo[i]-=h*2.5;N[i]=Math.ceil((hi[i]+h*2.5-lo[i])/h/B)*B+1;}const[nx,ny,nz]=N,F=new Float32Array(nx*ny*nz).fill(NaN),at=(i,j,k)=>i+nx*(j+ny*k),val=(i,j,k)=>{const q=at(i,j,k);let v=F[q];if(v!==v)v=F[q]=f(lo[0]+i*h,lo[1]+j*h,lo[2]+k*h);return v;};
-  const id=new Int32Array(nx*ny*nz).fill(-1),P=[],X=[],cells=[],lim=(B*.866+1)*h*1.35;
-  for(let c=0;c<nz-1;c+=B)for(let b=0;b<ny-1;b+=B){if(over())yield;for(let a=0;a<nx-1;a+=B){if(Math.abs(val(a+B/2,b+B/2,c+B/2))>lim)continue;
-    for(let k=c;k<c+B;k++)for(let j=b;j<b+B;j++)for(let i=a;i<a+B;i++){let sx=0,sy=0,sz=0,n=0,m=0;const v=[val(i,j,k),val(i+1,j,k),val(i,j+1,k),val(i+1,j+1,k),val(i,j,k+1),val(i+1,j,k+1),val(i,j+1,k+1),val(i+1,j+1,k+1)];for(let q=0;q<8;q++)if(v[q]<0)m|=1<<q;if(m===0||m===255)continue;
-      for(let q=0;q<8;q++)for(const s of[1,2,4])if(!(q&s)){const r=q|s;if((v[q]<0)!==(v[r]<0)){const t=v[q]/(v[q]-v[r]);sx+=(q&1)+(s===1?t:0);sy+=(q>>1&1)+(s===2?t:0);sz+=(q>>2&1)+(s===4?t:0);n++;}}
-      id[at(i,j,k)]=P.length;P.push([lo[0]+(i+sx/n)*h,lo[1]+(j+sy/n)*h,lo[2]+(k+sz/n)*h]);cells.push([i,j,k,m]);}}}
-  const quad=(a,b,c,d,fl)=>{if(a<0||b<0||c<0||d<0)return;fl?X.push(a,b,c,a,c,d):X.push(a,c,b,a,d,c);};
-  for(const[i,j,k,m]of cells){const s=m&1;if(j&&k&&s!==(m>>1&1))quad(id[at(i,j-1,k-1)],id[at(i,j,k-1)],id[at(i,j,k)],id[at(i,j-1,k)],s);if(i&&k&&s!==(m>>2&1))quad(id[at(i-1,j,k-1)],id[at(i-1,j,k)],id[at(i,j,k)],id[at(i,j,k-1)],s);if(i&&j&&s!==(m>>4&1))quad(id[at(i-1,j-1,k)],id[at(i,j-1,k)],id[at(i,j,k)],id[at(i-1,j,k)],s);}
-  const NN=[],ad=CRK.add;for(let i=0;i<P.length;i++){if(!(i&15)&&over())yield;let p=P[i];for(let q=0;q<2;q++){const g=CRK.grad(f,p,h*.25);p=ad(p,g,-f(p[0],p[1],p[2])*.8);}P[i]=p;NN.push(CRK.grad(f,p,h*.35));}
-  return{P,N:NN,X};}
-ZOX.grow=function*(k){ZOX.ready();const id='zx_'+k,A=ZOX.A[k],o={coarse:A.coarse||1.8,seed:A.seed||7};if(CRK.k[id])return;const made=[],n0=CRK.net,run=(C,f)=>{CRK.net=f;try{A.f(C);}finally{CRK.net=n0;}return C;};
- for(const lo of[0,1]){const want=[],got=[];run(CRK.make({...o,lo}),(f,h)=>{want.push([f,h]);return{P:[],N:[],X:[]};});yield;for(const[f,h]of want)got.push(yield*net(f,h));yield;let i=0;made.push(run(CRK.make({...o,lo}),(f,h)=>got[i++]||n0(f,h)));yield;}
- if(CRK.k[id])return;const K=CRK.kind(id,C=>{const S=made[C.lo?1:0];for(const q of['B','ix','P','N','C','D','S','I','W','X','K','SH','legs','f'])C[q]=S[q];},o);yield;K.ink=K.ink||CRK.ink(K.full);};
+/* the same a few ms at a time (a style's warm(), 12w8b2): the kit's own way (CRK.kindGo), then the ink */
+ZOX.grow=function*(k){ZOX.ready();const id='zx_'+k,A=ZOX.A[k];if(!CRK.k[id])yield*CRK.kindGo(id,A.f,{coarse:A.coarse||1.8,seed:A.seed||7});const K=CRK.k[id];if(K&&!K.ink){yield;K.ink=CRK.ink(K.full);}};
 /* a bone turned a little further than its pose has it; a point of the animal's shape as it is now (p: at rest, hanging on bone n), in its own space */
 ZOX.more=(B,n,x,y=0,z=0)=>{const i=B.ix[n];if(i==null)return;B.R[i*3]+=x;B.R[i*3+1]+=y;B.R[i*3+2]+=z;};
 ZOX.at=(B,n,p,v)=>{const M=B.M,m=B.ix[n]*12;return v.set(M[m]*p[0]+M[m+1]*p[1]+M[m+2]*p[2]+M[m+3],M[m+4]*p[0]+M[m+5]*p[1]+M[m+6]*p[2]+M[m+7],M[m+8]*p[0]+M[m+9]*p[1]+M[m+10]*p[2]+M[m+11]);};

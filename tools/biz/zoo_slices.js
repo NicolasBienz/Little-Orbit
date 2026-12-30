@@ -1,0 +1,6 @@
+/* ZSLICE([ids], limit): how long the single steps are in which the zoo's new enclosures and their animals are drawn ahead of use (warm(), 2 ms a step as styWork gives them): every step over `limit` ms, with the how manyth it was.
+   Quiet machine only. In the test browser: tools/items/r.sh file tools/biz/zoo_slices.js, then eval 'ZSLICE()'. */
+(()=>{window.ZSLICE=(ids,lim=10,kinds=1)=>{const out=[],K0=CRK.k;ids=ids||Object.keys(ZOX.P);const run=(name,it)=>{let i=0,worst=0,sum=0,n=0;const L=[];for(;;){SL.end=performance.now()+2;const t=performance.now(),r=it.next(),d=performance.now()-t;sum+=d;n++;if(d>worst)worst=d;if(d>lim)L.push(i+':'+d.toFixed(0));i++;if(r.done)break;}out.push(name+' '+n+' steps '+sum.toFixed(0)+' ms, longest '+worst.toFixed(0)+(L.length?' | '+L.slice(0,24).join(' '):''));};
+ try{for(const id of ids){const D=ZOX.P[id];for(const s in D.st){const q=D.st[s],key=id+'_'+q.id;for(const n of['',...Object.keys(q.parts||{})]){const g=MGC[key+n];delete MGC[key+n];try{run(key+n,BZ.geo(key+n,n?q.parts[n]:K=>q.draw(K)));}catch(e){out.push(key+n+' '+e.message);}if(g)MGC[key+n]=g;}}}
+  if(kinds)for(const k in ZOX.A){const o=CRK.k['zx_'+k];delete CRK.k['zx_'+k];try{run('animal '+k,ZOX.grow(k));}catch(e){out.push(k+' '+e.message);}if(o)CRK.k['zx_'+k]=o;}
+ }catch(e){out.push(e.stack);}return out.join('\n');};return'ok';})()
