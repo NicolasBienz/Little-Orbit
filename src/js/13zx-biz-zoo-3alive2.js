@@ -12,7 +12,7 @@ const DUO=Z=>{const q=Z.q;if(q.d2)return q.d2;const P=q.perch,L=[];for(let i=0;i
 /* on its feet over a floor to x, z */
 const flo=(A,x,z,dt,sp=.9)=>{const dx=x-A.x,dz=z-A.z,d=hyp(dx,dz);if(d<.03)return true;const e=d>.12?ang(Math.atan2(dx,dz)-A.a):0,m=min(d,dt*sp*max(.05,1-abs(e)/1.3));A.x+=dx/d*m;A.z+=dz/d*m;A.a=ang(A.a+cl(e*9,-7,7)*dt);A.S.in.walk=1;A.v=.95;return false;};
 /* a jump from where it is: M.J = {a, b, T, h, u, w} */
-const jump=(Z,A,M,b,dt)=>{let J=M.J;if(!J){const d=hyp(b[0]-A.x,b[1]-A.y,b[2]-A.z);J=M.J={a:[A.x,A.y,A.z],b,T:.28+.15*d,h:.18+.12*d+max(0,b[1]-A.y)*.32,u:0,w:.2,f:Math.atan2(b[0]-A.x,b[2]-A.z)};}
+const jump=(Z,A,M,b,dt)=>{let J=M.J;if(!J){const d=hyp(b[0]-A.x,b[1]-A.y,b[2]-A.z);J=M.J={a:[A.x,A.y,A.z],b,T:.31+.17*d,h:.18+.12*d+max(0,b[1]-A.y)*.32,u:0,w:.2,f:Math.atan2(b[0]-A.x,b[2]-A.z)};}
  A.v=0;if(J.w>0){J.w-=dt;Z.turn(A,J.f,dt,2.6);return false;}const u=J.u=min(1,J.u+dt/J.T);A.x=mix(J.a[0],J.b[0],u);A.z=mix(J.a[2],J.b[2],u);A.y=mix(J.a[1],J.b[1],u)+4*J.h*u*(1-u);A.a=ang(A.a+cl(ang(J.f-A.a)*12,-10,10)*dt);A.S.in.fly=u<.9?1:0;A.v=1;if(u>=1){M.J=null;return true;}return false;};
 const over=(Z,A,t)=>{A.md=null;A.gl=null;A.gd=0;ZOX.mvEnd(A,null);if(A.w){A.w.R=null;A.w.t=t??rnd(1,4);}};
 const goal=(A,i)=>{if(A.gl!==i){A.gl=i;A.gd=0;A.w.R=null;A.w.t=0;}};
