@@ -947,6 +947,11 @@ kbd.wh{display:inline-block!important;width:1.5em!important;min-width:0!importan
 #hoverName .isub{-webkit-text-stroke:4px #14112b;paint-order:stroke fill}
 #hotbarName .isub{text-align:center;font-size:12px}
 .cc .isub{display:inline;margin-left:.4em}
+/* on light cards: dark enough to read, and room for the second line */
+#frPan .isub{font-size:10px;line-height:1;color:#4b7a0c;margin-top:1px}
+#frPan .frS:has(.isub){gap:0}#frPan .frS:has(.isub) small{margin-bottom:5px;line-height:1.1}
+#frPan .frS:has(.isub) .frI{height:27px;line-height:27px}#frPan .frS:has(.isub) .frI .icf{width:29px;height:29px}
+@media (max-height:700px){#frPan .frS:has(.isub) .frI{height:21px;line-height:21px}#frPan .frS:has(.isub) .frI .icf{width:23px;height:23px}}
 /* ---------- his store, hotel, zoo, park (13n5fb1): marks and books, in the restaurant's clothes ---------- */
 #bizMk{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
 #bizMk .mk{position:absolute;left:0;top:0;width:54px;height:60px;transform-origin:50% 100%}
