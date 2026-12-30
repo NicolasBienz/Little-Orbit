@@ -104,9 +104,9 @@ popTable=function(T,o,eat,toM,y,z){const S=LITTLE.S,x=X0()*S,R=toM(new V3((X0()-
 const FPV={g:null};
 {const v0=plateVM;plateVM=function(dt,held){v0(dt,held);const g=PVM.g;if(!g||!g.visible||PVM.k!=='f_popcorn'){if(FPV.g)FPV.g.visible=false;return;}
   const X=VIT.use,eat=X&&X.k==='f_popcorn'?X:null,c=eat?cyc(eat.t):{d:0,m:0,dip:0,left:1},t=performance.now()/1000,go=keys.has('KeyW')||keys.has('KeyS')||keys.has('KeyA')||keys.has('KeyD')?1:0,P=PVM.P,o=PVM.set.f_popcorn;if(o)plateLeft(o,c.left);
-  const by=.004*Math.sin(t*2.2)+.009*go*Math.sin(t*9)-.30*(1-PVM.e);P.position.set(-.020,-.318+by+.012*c.d-.006*c.dip,-.50+.02*c.d);P.rotation.set(.20+.05*c.d,-.16,.012*go*Math.sin(t*4.5)+.02*c.dip);P.scale.setScalar(.122);P.updateMatrix();
-  const rest=new V3(.70,.34,.10).applyMatrix4(P.matrix),glove=t=>{const c=cyc(t),p=rest.clone().lerp(new V3(.34,2.20-.30*c.dip,.14).applyMatrix4(P.matrix),c.d);p.y+=.05*Math.sin(PI*c.d);return p.lerp(new V3(.040,-.155,-.230),c.m);};
-  for(const i of[0,1]){const s=i?-1:1,H=i?PVM.L:PVM.R;if(i)H.position.set(-.70,.34,.10).applyMatrix4(P.matrix);else H.position.copy(eat?glove(eat.t):rest);const k=i?0:c.d;
+  const by=.004*Math.sin(t*2.2)+.009*go*Math.sin(t*9)-.30*(1-PVM.e);P.position.set(-.020,-.262+by+.012*c.d-.006*c.dip,-.50+.02*c.d);P.rotation.set(.20+.05*c.d,-.16,.012*go*Math.sin(t*4.5)+.02*c.dip);P.scale.setScalar(.112);P.updateMatrix();
+  const rest=new V3(.78,.34,.10).applyMatrix4(P.matrix),glove=t=>{const c=cyc(t),p=rest.clone().lerp(new V3(.34,2.20-.30*c.dip,.14).applyMatrix4(P.matrix),c.d);p.y+=.05*Math.sin(PI*c.d);return p.lerp(new V3(.040,-.155,-.230),c.m);};
+  for(const i of[0,1]){const s=i?-1:1,H=i?PVM.L:PVM.R;if(i)H.position.set(-.84,.34,.10).applyMatrix4(P.matrix);else H.position.copy(eat?glove(eat.t):rest);const k=i?0:c.d;
     H.quaternion.copy(_pvB(new V3(-s*.75,.10,-.62).lerp(new V3(-.50,-.28,-.85),k).lerp(new V3(-.35,.30,.9),i?0:c.m),new V3(-s*.05,1,-.10).lerp(new V3(-1,.35,.05),k)));H.updateMatrix();const v=UVM.arm;UVM.arm=PVM.arm;try{uvArm(i,H,new V3(s*.40,-.52-.2*(1-PVM.e),-.14));}finally{UVM.arm=v;}}
   if(!FPV.g){FPV.g=new THREE.Group();g.add(FPV.g);}FPV.g.visible=!!eat;if(eat){handful(FPV.g,eat.t,t=>{const c=cyc(t);return glove(t).add(new V3(-.034,.046+.012*c.m,-.022));},.0155,2.2);FPV.g.traverse(o=>{o.frustumCulled=false;});}};}
 /* ================= the cooking film's bag ================= */
