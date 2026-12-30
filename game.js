@@ -42595,7 +42595,7 @@ function tick(dt){const R0=BZV.root;if(!R0){if(BZH.H.length||BZH.P.length||BZH.F
    A click on the name over a lot opens its panel (pointerdown on the canvas, before 06 sees it; dragging from there still moves the view).
    LBO.of(lot) → 'rst' | 'store' | ... | null · LBO.off(lot) takes it off: one step of undo.
    What is kept: hired people, stars, prices, takings in profile.rst / profile.bzn (by kind, not by lot) · the name: a restaurant's in L.rn, the others' and one that made way for another label in L.lb {kind: name} · private rooms in L.rm[].pv. An old restaurant (a room labelled Diner, rm[].d) comes back as a label on the lot, with that room's name.
-   What ends at once: open, what it earns from afar (S.k), the group of the day of that kind (what he handed over for it, r.got, goes back in his bag).
+   What ends at once: open, what it earns from afar (S.k), the group of the day of that kind (what he handed over for it, r.got, goes back in his bag), a supplier's crate (its goods too).
    The people: store, hotel, zoo, park: end() in 13n5fb0. Restaurant: LBO.close, for LBO.T seconds at most (RSL.gone, 13n5f2): who eats finishes the bite, the others get up, staff puts down what it holds, everybody walks out by the door. LBO.back = the label is there again meanwhile. Test: tools/restaurant/lot/unlabel.js, unlabel.py */
 cues({/*cues*/
 labelOff:'click-clip-medium .75 r.92 + foley-paper-slide .7 r1.1 @.07',   /* a tag is unclipped and pulled off */
@@ -42608,7 +42608,7 @@ LBO.of=id=>{const L=state&&state.lots&&state.lots[id];if(!L||!bizMine(id))return
 const all=()=>bizHere()&&state&&state.lots?Object.keys(state.lots).filter(LBO.of):[];
 /* ================= off ================= */
 /* nothing more comes in: closed, not from afar either, the group of the day called off */
-const quiet=k=>{const S=S_(k);S.open=0;delete S.k;const r=profile.bzg&&profile.bzg.r;if(r&&r.st&&r.k===k){r.st='';if(r.got&&Object.keys(r.got).length)PW.give({res:r.got},here());delete r.got;}saveProfile();};
+const quiet=k=>{const S=S_(k);S.open=0;delete S.k;const r=profile.bzg&&profile.bzg.r;if(r&&r.st&&r.k===k){r.st='';if(r.got&&Object.keys(r.got).length)PW.give({res:r.got},here());delete r.got;}saveProfile();if(BZV.supplier)BZV.supplier.clear(k);};
 {const b0=bzLabel;bzLabel=function(lot,k){const A=state.lots[lot],was=LBO.of(lot),bz=A&&A.bz,n=A&&A.bn,rn=A&&(A.rs||was==='rst')&&(A.rn||(A.rm||[]).find(m=>m.d&&m.n)?.n);if(!b0.apply(this,arguments))return false;
   const L=state.lots[lot],M={...L.lb};if(bz&&bz!==k&&bz!=='party'){if(n)M[bz]=n;else delete M[bz];}
   if(k){/* it was a restaurant: a lot is one thing */if(rn)M.rst=rn;if(L.rm&&L.rm.some(m=>m.d)){L.rm=L.rm.map(({d,...m})=>m).filter(m=>m.n||m.h||m.pv);if(!L.rm.length)delete L.rm;}if(bz!==k){if(M[k])L.bn=M[k];else delete L.bn;/* not the name of what stood there before */}delete M[k];}
@@ -43525,7 +43525,7 @@ BZV.taskTick=(dt,P)=>{for(let i=FXs.length-1;i>=0;i--){const f=FXs[i];f.t+=dt;co
 /* ---------- the supplier (13n5fd2) ----------
    Any telephone (or, with nothing at all to cook, the restaurant's own till) on a planet where he has a business: with the receiver on his ear a choice of up to four crates comes up (PW.pick), one crate an in-game day. OFFERS: for the restaurant the ingredients of a dish he can cook (first what he has no food for), feed for the zoo, wares for the store.
    Price = 1.2 × what the goods are worth (1.0 × for the wares of a store: with the fee still more than any shop gives for them) (what Bolon's market asks) + FEE (a tenth, 60 at least): dearer than flying there, never cheaper. Wares are only what a customer pays well for (no shop sells it cheap).
-   WAY seconds later it comes down on a parachute beside the business; it stands there until he has unpacked it (right click). profile.bzg.sup = {day, st 'way'|'here'|'', t, w world, k business, res {good: n}, n its name}. Nothing is lost when he flies away meanwhile.
+   WAY seconds later it comes down on a parachute beside the business; it stands there until he has unpacked it (right click). The label comes off meanwhile: it's all in his bag (BZV.supplier.clear). profile.bzg.sup = {day, st 'way'|'here'|'', t, w world, k business, res {good: n}, n its name}. Nothing is lost when he flies away meanwhile.
    RSL.noFood(id) = which ingredient a dish has none of, and where to get it. Tests: tools/biz/ladder.js */
 BZV.supplier={};
 {
@@ -43557,6 +43557,7 @@ const placeOf=k=>{if(k==='rst'){const V=RSL.V;if(!V||!RSL.ready)return null;cons
 const gone=()=>{if(O_){O_.g.removeFromParent();O_.g.geometry.dispose();if(O_.ch)O_.ch.geometry.dispose();O_=null;}};
 const put=q=>{const s=S_();gone();const M=make(),p=q.p.clone();O_={...M,p,k:s.k,w:s.w,t:s.st==='here'?null:0,st:state,a:Math.random()*6.28};const u=p.clone().normalize(),x=new V3(u.z,0,-u.x).normalize(),z=new V3().crossVectors(x,u);O_.q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,u,z));O_.g.position.copy(p);O_.g.quaternion.copy(O_.q);O_.ch.visible=O_.t!=null;scene.add(O_.g);};
 const unpack=()=>{const s=S_();if(!s||s.st!=='here')return;s.st='';const L=Object.keys(s.res).filter(k=>s.res[k]>0);PW.give({res:s.res},here());BZV.careAdd(s.k,.15);saveProfile();try{sample('foley-wood-slide',{g:.4});}catch(e){}try{sample('foley-fabric-slide',{g:.35});}catch(e){}RSL.say({t:'Supplier',n:s.n,gets:L.map(k=>`${s.res[k]} × ${nameOf(k)}`).slice(0,8),ic:PW.ic('crate')});if(O_)O_.off=.45;RSL.raw=null;};
+/* the last label of that kind is taken off (13n5fb1b): nobody could unpack it any more, and no other crate would come */BZV.supplier.clear=k=>{const s=S_();if(!s||!s.st||s.k!==k||s.w!==here())return;s.st='here';unpack();};
 const SVG='<svg viewBox="0 0 28 28" aria-hidden="true"><g fill="#e0a860" stroke="#14112b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 14h18v11H5Z"/><path d="M5 19.500h18M11 14v11M17 14v11" fill="none"/><path d="M4 9a10 6 0 0 1 20 0Z" fill="#e8402c"/><path d="M4 9l5 5M24 9l-5 5" fill="none"/></g></svg>';
 const mark=k=>{const s=S_();if(!s||s.st!=='here'||s.k!==k||!O_||O_.off!=null)return null;return{k:'sup',p:O_.p,m:head(O_.p,1.35),c:head(O_.p,.4),ic:SVG,name:'Crate',sub:` · ${s.n}`,tx:'Unpack',do:unpack};};
 for(const k of BZV.ORD){const K=BZV.K[k],u0=K.uses;K.uses=V=>{const L=u0?u0(V):[],m=mark(k);if(m)L.push(m);return L;};}
