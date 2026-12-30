@@ -201,7 +201,7 @@ function alienWarn(){/* not in Creative (the user's rule) */try{if(here()!=='hom
     const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xeaf2ff,0x3a3050,1.6));const dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(2,3,4);sc.add(dl);
     const m=alienModel(),g=new THREE.Group();g.add(m);const b=new THREE.Box3().setFromObject(m),sz=b.getSize(new V3()),c=b.getCenter(new V3());m.position.sub(c);sc.add(g);
     const cm=new THREE.PerspectiveCamera(30,200/230,.1,50);cm.position.set(0,sz.y*.15,sz.y*2.6);cm.lookAt(0,0,0);AW={r,sc,g,cm,t:0,run:false};}
-  AW.t=0;AW.shown=-1;$('alienWarnB').classList.remove('on');$('alienWarn').classList.add('on');try{sfx('alien');}catch(e){}
+  AW.t=0;AW.shown=-1;$('alienWarnB').classList.remove('on');$('alienWarn').classList.add('on');aliSay('Warn');
   if(!AW.run){AW.run=true;AW.last=performance.now();requestAnimationFrame(alienWarnStep);}}
 function alienWarnStep(){if(!AW)return;const now=performance.now(),dt=Math.min(.5,(now-AW.last)/1000);AW.last=now;AW.t+=dt;const t=AW.t,el=$('alienWarn'),B=$('alienWarnB');
   if(fp||!el.classList.contains('on')){el.classList.remove('on');AW.run=false;return;}
