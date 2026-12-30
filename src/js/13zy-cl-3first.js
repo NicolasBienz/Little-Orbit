@@ -127,8 +127,8 @@ CLO.add({id:'gloves',n:'Gloves',slot:'gloves',cat:'extras',cover:{glove:1},
   {id:'rubber',n:'Rubber',c:['#f0c23a','#d8a420'],k:'rubber',long:1},
   {id:'ski',n:'Winter',c:['#2f4f86','#22242c','#f0b03a'],k:'quilt',long:1}],
  draw(K,s,c){const f=K.fab(s.k||'leather',c[0],{cr:s.k==='rubber'?.1:.4,c2:c[2]||c[1],c3:c[1],...(s.pat||{})}),ed=K.fab(s.rib?'rib':s.k==='rubber'?'rubber':'leather',c[1],{cr:.2,sc:.8});K.stc=c[2]||K.shade(c[0],-.3);
-  K.gloves(f,{off:(d,x,z)=>.0045,clip:[d=>d+.006],cell:.0115,sh:d=>.86+.14*K.ss(0,.04,d)});
-  if(s.dip)K.gloves(K.fab('rubber',c[1],{cr:.1}),{off:.0068,cell:.0115,clip:[(d,x,z)=>d-.075-.006*S(z*60)]});
+  K.gloves(f,{off:(d,x,z)=>.0045,clip:[d=>d+.006],cell:.0105,sh:d=>.86+.14*K.ss(0,.04,d)});
+  if(s.dip)K.gloves(K.fab('rubber',c[1],{cr:.1}),{off:.0068,cell:.0105,clip:[(d,x,z)=>d-.075-.006*S(z*60)]});
   /* cuffs */K.hands(()=>{const L=s.long?.070:s.rib?.050:.030,r0=.0515,r1=s.long?.062:s.rib?.049:.053;K.lathe([[r0-.006,-.020],[r0,-.014],[r0+.001,.004],[r1,L-.004],[r1+.002,L],[r1-.002,L+.003],[r1-.007,L]],30,s.rib||s.k==='rubber'||s.id==='ski'?ed:f,{cap:0,cr:50,uv:(p,i)=>[Math.atan2(p[0],p[2])*.05,p[1]]});if(!s.rib)K.lathe([[r1-.001,L-.010],[r1+.0045,L-.008],[r1+.005,L],[r1-.001,L+.004]],30,ed,{cap:0,cr:50,uv:p=>[Math.atan2(p[0],p[2])*.05,p[1]]});
    if(s.id==='leather'||s.holes)K.at(0,.008,0,()=>{/* a strap with a press stud on the back of the hand */const m=K.fab('metal',s.holes?c[2]:'#d9b45a',{cr:0});K.at(.0555,.002,0,()=>{K.box(.004,.014,.044,ed,{ch:.001});K.at(.003,0,.012,()=>K.along([0,0,0],[1,0,0],()=>K.lathe([[.0058,0],[.0056,.002],[.003,.003]],12,m,{dome:.1})));});});
    if(s.id==='ski')K.at(0,.020,0,()=>{K.lathe([[.058,-.007],[.0635,-.006],[.0635,.006],[.058,.007]],30,K.fab('twill',c[2],{cr:0}),{cap:0});K.at(.064,0,.006,()=>K.box(.006,.018,.022,ed,{ch:.002}));});});}});
