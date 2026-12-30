@@ -30,20 +30,20 @@ styled('gtins',{awake:1,top:null,seat:null,ink:.006,sz:[.8,1.4,{h:1.05}],
    {id:'pyramid',name:'Can pyramid',d:{a:'pine',t:'can'},build(K,L){crate(K,0,0,0,.86,.44,.46,.05);crate(K,.03,.44,0,.62,.36,.38,-.09);put(K,L,T=>{const n=[4,3,2,1],ix=[];let k=0;n.forEach((m,r)=>{ix[r]=[];for(let i=0;i<m;i++){ix[r].push(k++);T(.03+(i-(m-1)/2)*.090,.80+r*.1205,0,'c',r?[ix[r-1][i],ix[r-1][i+1]]:undefined);}});});}}]});
 const SUP={barrels:{7:[5,6]},pyramid:{4:[0,1],5:[1,2],6:[2,3],7:[4,5],8:[5,6],9:[7,8]}};
 /* ================= how they fly ================= */
-const _a=new V3(),_q=new THREE.Quaternion(),TIN=['ck-clink'];
+const _a=new V3(),_q=new THREE.Quaternion(),TIN=['kn-impact-tin-medium-000'];
 function near(p,r){const d=p.distanceTo(camera.position);return d<r?1-d/r:0;}
 function play(n,p,g,rate){const k=near(p,45);if(k>0)try{sample(n,{g:g*k,rate:rate*rn(.93,1.07)});}catch(e){}}
 function tins(P,rec,L){const lk=L||{},st=lk.s||'rail',sup=SUP[st]||{},B=[];for(let i=0;P['t'+i];i++){const m=P['t'+i];B.push({i,m,h:m.position.clone(),v:new V3(),w:new V3(),on:1,fly:0,rest:0,t:0,p:new V3(),sup:sup[i],glass:lk.t==='bot'?!sup[i]&&!Object.values(sup).some(s=>s.includes(i)):lk.t==='can'?false:st==='rail'?i%2===1:st==='barrels'?i<5&&i%2===1:false});}
   if(!B.length)return null;const G={B,seen:0,live:0,last:0,since:0,run:0};
   for(const b of B)b.E={r:.10,tin:1,pos:()=>b.p,hit(o){if(!b.on)return null;G.since=0;G.idle=0;const d=o.dir||_a.set(0,0,0),loc=_a.copy(d).applyQuaternion(b.m.parent.getWorldQuaternion(_q).invert());
-     if(b.glass){b.on=0;b.m.visible=false;live(b,0);const c='#'+new THREE.Color(GLS[b.i%4]).getHexString(),n=b.p.clone().normalize();GUN.fx.chips(b.p,n,c,9);GUN.fx.chips(b.p,n,'#e8f4ee',5);play('lum-glass',b.p,.45,1.5);}
-     else{const k=Math.min(1.6,.7+(o.dmg||1)*.08);b.fly=1;b.v.set(loc.x*2.2*k+rn(-.5,.5),rn(3.9,4.7)*Math.sqrt(k),loc.z*2.2*k+rn(-.4,.4));b.w.set(rn(-16,16),rn(-5,5),rn(-16,16));play(TIN[0],b.p,.5,rn(1.25,1.5));G.run++;if(G.run>1&&window.wzWord)wzWord(b.p.clone(),G.run+'×','');}
+     if(b.glass){b.on=0;b.m.visible=false;live(b,0);const c='#'+new THREE.Color(GLS[b.i%4]).getHexString(),n=b.p.clone().normalize();GUN.fx.chips(b.p,n,c,9);GUN.fx.chips(b.p,n,'#e8f4ee',5);play('glass-smash-'+(1+Math.random()*3|0),b.p,.5,1.1);}
+     else{const k=Math.min(1.6,.7+(o.dmg||1)*.08);b.fly=1;b.v.set(loc.x*2.2*k+rn(-.5,.5),rn(3.9,4.7)*Math.sqrt(k),loc.z*2.2*k+rn(-.4,.4));b.w.set(rn(-16,16),rn(-5,5),rn(-16,16));play(TIN[0],b.p,.42,rn(1,1.2));G.run++;if(G.run>1&&window.wzWord)wzWord(b.p.clone(),G.run+'×','');}
      return{};}};
   let l=null;return t=>{const dt=l==null?0:Math.max(0,Math.min(.05,t-l));l=t;TINS.L.set(G,G);G.seen=performance.now();
    const me=!!fp&&!fp.inRocket&&B[0].m.getWorldPosition(B[0].p).distanceTo(camera.position)<70;let up=0,mov=0;G.since+=dt;
    for(const b of B){const m=b.m;b.m.getWorldPosition(b.p);b.p.addScaledVector(_a.copy(b.p).normalize(),b.fly?0:.06);
     if(b.on&&!b.fly&&b.sup&&b.sup.some(i=>!B[i].on||B[i].fly||B[i].rest)){b.fly=1;b.v.set(rn(-.6,.6),.3,rn(-.6,.6));b.w.set(rn(-6,6),0,rn(-6,6));}
-    if(b.fly){mov=1;b.v.y-=9.5*dt;m.position.addScaledVector(b.v,dt);m.rotation.x+=b.w.x*dt;m.rotation.y+=b.w.y*dt;m.rotation.z+=b.w.z*dt;if(m.position.y<.04&&b.v.y<0){m.position.y=.04;G.run=0;if(b.v.y<-1.1){b.v.y*=-.36;b.v.x*=.6;b.v.z*=.6;b.w.multiplyScalar(.5);play(TIN[0],b.p,.22,rn(.95,1.15));}else{/* it lies there */b.fly=0;b.rest=1;b.on=0;m.rotation.set(PI/2,m.rotation.y,m.rotation.z);live(b,0);}}}
+    if(b.fly){mov=1;b.v.y-=9.5*dt;m.position.addScaledVector(b.v,dt);m.rotation.x+=b.w.x*dt;m.rotation.y+=b.w.y*dt;m.rotation.z+=b.w.z*dt;if(m.position.y<.04&&b.v.y<0){m.position.y=.04;G.run=0;if(b.v.y<-1.1){b.v.y*=-.36;b.v.x*=.6;b.v.z*=.6;b.w.multiplyScalar(.5);play(TIN[0],b.p,.2,rn(.8,.95));}else{/* it lies there */b.fly=0;b.rest=1;b.on=0;m.rotation.set(PI/2,m.rotation.y,m.rotation.z);live(b,0);}}}
     if(b.on&&!b.rest&&!b.fly)up++;live(b,me&&b.on&&b.back==null);
     /* back where it stood: it grows out of nothing with a little bounce */if(b.back!=null){b.back+=dt;const u=Math.min(1,Math.max(0,b.back)/.28);m.visible=u>0;m.position.copy(b.h);m.rotation.set(0,0,0);m.scale.setScalar(Math.max(.01,u<1?u*(1+.9*(1-u)*Math.sin(u*PI)):1));if(u>=1){b.back=null;m.scale.setScalar(1);}}}
    if(!mov&&up<B.length&&(up===0&&G.since>1.4||G.since>6)){G.since=0;G.run=0;B.filter(b=>!b.on).forEach((b,k)=>{b.on=1;b.rest=0;b.fly=0;b.back=-.07*k;});}};}

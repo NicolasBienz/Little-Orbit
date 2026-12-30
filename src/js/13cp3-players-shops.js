@@ -54,13 +54,13 @@ NPL.buy=(p,g,n)=>{const h=NPL.left(p,g);n=Math.min(n,h);if(n<1)return toast('Sol
  NPL.took(p,g,n);if(!crFree())state.credits-=c;
  if(g.t){state.storage[g.k]=(state.storage[g.k]||0)+n;const P=NPL.live.get(p.id)?.P,rec=P&&Object.values(P.R.items).find(r=>r.type===g.k&&r.lk);/* it looks as the one that stands there */if(rec)try{lookStash({type:rec.type,lk:JSON.parse(JSON.stringify(rec.lk))});}catch(e){}}
  else{profile.res[g.k]=(profile.res[g.k]||0)+n;const G=profile.npl._g||(profile.npl._g={});G[g.k]=(G[g.k]||0)+n;if(isSeed(g.k))seedReg(g.k);}
- save();saveProfile();try{renderInv();hotSig='';renderHot();}catch(e){}try{sample('props-shop-bell',{g:.3});sample('ck-clink',{g:.2,rate:1.5,at:.1});}catch(e){}
+ save();saveProfile();try{renderInv();hotSig='';renderHot();}catch(e){}cue('buy');
  toast(`Bought ${n>1?n+' × ':''}${g.t?ITEM_BY[g.k].name:nameOf(g.k)} · ₵${fmt(c)}`,true);if(NPL.said)NPL.said(p,'sold');return true;};
 /* ================= selling to them ================= */
 const wantL=new Map();
 NPL.wants=p=>{if(!NPL.on(p))return[];const d=day(),c=wantL.get(p.id);let A=c&&c.d===d?c.A:null;if(!A){const r=NPL.rnd(p,'want'+d),S=L(WANT[p.st]||'').filter(k=>nm(k)&&shpBuys(k)&&!PLATES[k]&&!TW[k]&&W(k)>=3).map(k=>[r(),k]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(q=>q[1]);A=S.map(k=>({k,f:1+r()*.04,N:Math.max(1,Math.min(200,Math.round((25*p.lv+150)*(.7+r()*.6)/W(k))))}));wantL.set(p.id,{d,A});}
  const s=M(p).s;return A.map(q=>({k:q.k,n:Math.max(0,q.N-(s[q.k]||0)),p:W(q.k)*SPZ.w(q.k)*q.f}));};
-NPL.sell=(p,k,n)=>{const q=NPL.wants(p).find(q=>q.k===k);if(!q||CREATIVE)return;n=Math.min(n,q.n,Math.floor(profile.res[k]||0));if(n<1)return;const c=Math.floor(q.p*n+1e-6);if(c<1)return toast('Too few to be worth anything');const s=M(p).s;s[k]=(s[k]||0)+n;profile.res[k]-=n;state.credits=(state.credits||0)+c;save();saveProfile();try{renderInv();hotSig='';renderHot();}catch(e){}try{sample('props-shop-bell',{g:.3});}catch(e){}toast(`Sold ${fmt(n)} × ${nameOf(k)} · +₵${fmt(c)}`,true);if(NPL.said)NPL.said(p,'bought');return true;};
+NPL.sell=(p,k,n)=>{const q=NPL.wants(p).find(q=>q.k===k);if(!q||CREATIVE)return;n=Math.min(n,q.n,Math.floor(profile.res[k]||0));if(n<1)return;const c=Math.floor(q.p*n+1e-6);if(c<1)return toast('Too few to be worth anything');const s=M(p).s;s[k]=(s[k]||0)+n;profile.res[k]-=n;state.credits=(state.credits||0)+c;save();saveProfile();try{renderInv();hotSig='';renderHot();}catch(e){}cue('coins');toast(`Sold ${fmt(n)} × ${nameOf(k)} · +₵${fmt(c)}`,true);if(NPL.said)NPL.said(p,'bought');return true;};
 /* ================= not for reselling =================
    as many of k as you had from them and still have */
 const ownN=k=>{let n=profile.res[k]||0;for(const f in profile.fridges||{})for(const q of profile.fridges[f].s||[])if(q&&q.k===k)n+=btSum(q.b);return n;};
