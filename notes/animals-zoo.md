@@ -82,5 +82,6 @@ Tests: `tools/biz/zoo_alive.js` (film strips and numbers with weather, night, a 
 - **People stand upright towards the planet's middle, things on the flat lot**: at the edge of a big lot up to 20 degrees apart, .4 m at the height of a head. Hands on a crank, eyes at a telescope: `ZTX.reach(N,f,x,y,z,a,…)` gives the place to stand and how high the point is for him.
 - His left hand is at +x of his own view of the machine when he looks at its front from +z: crank at -x, spout at +x.
 - `Z.part` inside `Z.part` lands at the thing's middle: make both parts side by side with the same pivot.
+- A thing is drawn anew in every slice, with what is done already remembered: hundreds of single small pieces (25 toys of 25 balls) make hundreds of slices. Make such a piece once and `Z.put` it many times (`toyG` in -4a: 340 slices became 23). `ZTSLICE(id,style)` counts.
 - Films only move when something is drawn near the camera (`styLod`); ZSIM alone moves the people, not the doors.
-- Tests: `tools/biz/zoo_things.js` (`ZTUP` a zoo with these things, `ZTUSE` one visit step by step, `ZTFILM` a strip of it, `ZTFEED`, `ZTALL` coins and uses).
+- Tests: `tools/biz/zoo_things.js` (`ZTUP` a zoo with these things, `ZTUSE` one visit step by step, `ZTFILM` a strip of it, `ZTFEED`, `ZTALL` coins and uses, `ZTINCOME`, `ZTSLICE`); by hand in the players' build: `tools/build/bm.py` (place, undo, turn, copy, Customize, storage, sell, destroy: ok for board, cart and stand).
