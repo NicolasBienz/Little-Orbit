@@ -23,3 +23,6 @@ window.GROVE=()=>{A(12.2,8.4,3);A(12.4,3.2,46);A(14.6,6,91);A(-2,5,12);rebuild()
 window.WIDE=()=>SEE([17.5,12.5,5.5],[7.5,4,1.2],58);window.TREE=()=>SEE([14.5,12.5,2.2],[12.2,8.4,1.6],62);return 1;})();
 /* FIRST('snow',7): a winter whose first snow begins at about that hour; FIRST('thaw',7): the same for the thaw */
 window.FIRST=(w,h)=>{const T=orbAll().nhome.T,c=LF.get('tst').c;for(let y=0;y<60;y++){VT+=T*.2;VTPH(w==='snow'?.745:.935);if(w==='snow')while(wxReal('nhome',wxN(VT))!=='snow')VT+=20;if(w==='snow')VT=wxB(wxN(VT));if(Math.abs(localHour(c,VT)-h)<1.5){SSN.t=9;return LBL()+' '+localHour(c,VT).toFixed(1);}}return'none';};
+/* VTPN(.6,11): a year in which that moment falls at about 11 o'clock (and not in fog). DAY2(i): one and the same year, two pictures a day, 9 and 15 o'clock (New Home: every 2.2 % of the year) */
+(()=>{const c=()=>LF.get('tst').c;window.VTPN=(p,h=11,o=1.6)=>{for(let y=0;y<80;y++){VTPH(p);if(Math.abs(localHour(c(),VT)-h)<o&&(typeof wxB!=='function'||wxReal(here(),wxN(VT))!=='fog'))break;}SSN.t=9;return ssnPh(here(),VT).toFixed(3)+' '+localHour(c(),VT).toFixed(1);};
+window.DAY2=i=>{if(!i)VTPN(.003,9);else{const D=dayLen(),h=localHour(c(),VT);VT+=((((i%2?15:9)-h)%24+24)%24)/24*D;}SSN.t=9;VS(20,.05);return LBL();};return 1;})();
