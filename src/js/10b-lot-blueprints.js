@@ -27,7 +27,7 @@ function bprCopy(id){const L=state.lots[id];if(!L)return;const B=bprList();if(B.
   let n=1;while(B.some(b=>b.name==='Lot '+n))n++;const now=Date.now(),b={id:now.toString(36)+Math.random().toString(36).slice(2,6),name:'Lot '+n,w:L.w,h:L.h,n:S.walls.length+S.floors.length+S.items.length,at:now,ed:now};
   B.unshift(b);const txt=JSON.stringify({clip:c,pic:bprPhoto(id)}),acc=!!(cloud&&uid&&BPR.seen);let ok=STORE.put('neon-orbit-bprint-'+b.id,txt,acc);if(!ok&&acc){/* no room in this browser: your account keeps it */BPR.cl[b.id]={m:b,d:txt};ok=true;}
   if(!(ok&&bprKeep())){STORE.del('neon-orbit-bprint-'+b.id);BPR.list=B.filter(x=>x!==b);bprKeep();return;}
-  bprSend(b);sfx('pick');toast(`${b.name} saved · ${B.length} of ${BPR_MAX} in Structure › Blueprints`,true);}
+  bprSend(b);cue('copy');toast(`${b.name} saved · ${B.length} of ${BPR_MAX} in Structure › Blueprints`,true);}
 function bprDel(id){const b=bprList().find(x=>x.id===id);if(!b)return;BPR.list=bprList().filter(x=>x!==b);STORE.del('neon-orbit-bprint-'+id);bprKeep();if(cloud&&uid){const at=bprPath(id);writeChain=writeChain.then(()=>cloud.doc(at).delete()).catch(()=>{});}bprRender();}
 function bprPlace(id){const D=bprData(id);if(!D)return toast('This blueprint can’t be read just now');if(fp)return;const no=clipLocked(D.clip);if(no.length)return toast(`Not unlocked yet: ${no.slice(0,3).join(', ')}${no.length>3?` and ${no.length-3} more`:''}`);
   clip=D.clip;pasteRot=0;hoverKey='~';bprClose();if(lvl)setLvl(0,true);setTool('paste');renderTray();toast(`Click open ground to place it · R turns it · ${clipTxt()}`,true);}

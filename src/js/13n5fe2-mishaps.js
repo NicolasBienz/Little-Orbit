@@ -26,9 +26,9 @@ POSE.swat=(T,a,u,N,Y)=>{const h=1.02/(N.sc||1),k=pS(.95,1.02,u),w=Math.sin(a*5)*
 const over=(V,who,j)=>{const G=j.for,M=G.ms,me=who.me;G.hap+=me?.14:.05;G.N.mood=me?.9:.5;G.N.look3=null;if(me)G.byMe=1;if(M){M.done=1;if(M.hid){M.hid.vis(true);M.hid=null;}if(M.o)M.o.removeFromParent();M.o=null;if(now===M)now=null;}rsBub(V,G,null);if(me)xpGain(2);rsOver(V,j);rsNext(who);return null;};
 RSL.jobs.fix=(V,who,j)=>{const G=j.for,s=G.seat,M=G.ms;if(!s||!M){rsOver(V,j);return null;}
   if(j.w==='fly'){RSL.snd('ins-clap',s.tp,.5,1.1);return over(V,who,j);}if(j.w==='spill'){if(s.dr&&s.dr.wat)s.dr.k=.94;return over(V,who,j);}
-  if(!j.step){if(!s.pl)return over(V,who,j);j.step=1;M.hid=s.pl;s.pl.vis(false);j.c=heat(V,who.me?RSL.me.p:who.p);j.p=j.c.p;j.f=j.c.f;j.secs=2.6;j.pose=j.c.st==='micro'?'ckwait':'cksalt';if(who.me)RSL.carry={k:'warm',id:s.pl.id0,job:j};else{who.hold='plates';who.TH=rsH(V,s.pl.id0,who.p,j.f);who.TH.k=s.pl.k;}RSL.snd('foley-glass-slide',s.tp,.35);return j;}
+  if(!j.step){if(!s.pl)return over(V,who,j);j.step=1;M.hid=s.pl;s.pl.vis(false);j.c=heat(V,who.me?RSL.me.p:who.p);j.p=j.c.p;j.f=j.c.f;j.secs=2.6;j.pose=j.c.st==='micro'?'ckwait':'cksalt';if(who.me)RSL.carry={k:'warm',id:s.pl.id0,job:j};else{who.hold='plates';who.TH=rsH(V,s.pl.id0,who.p,j.f);who.TH.k=s.pl.k;}EAR.cue('boPlate',s.tp,10);return j;}
   if(j.step===1){j.step=2;j.p=s.sv.p;j.f=s.sv.f;j.secs=.8;j.pose='put';RSL.snd('ck-ding',j.c.p,.25);if(who.me)RSL.carry={k:'warm',id:s.pl?s.pl.id0:'f_salad',job:j,hot:1};return j;}
-  if(who.me)RSL.carry=null;else rsHands(V,who);RSL.snd('foley-glass-slide',s.tp,.35);return over(V,who,j);};
+  if(who.me)RSL.carry=null;else rsHands(V,who);EAR.cue('boPlate',s.tp,10);return over(V,who,j);};
 const heat=(V,p)=>{let b=null,bv=1e9;for(const c of V.cook){if(c.cold)continue;const v=c.p.distanceTo(p||V.till.p)+({oven:0,micro:0}[c.st]??6);if(v<bv){bv=v;b=c;}}return b||V.cook[0];};
 /* the owner first, when he's about */
 RSL.ownerNear=()=>!!fp&&!fp.inRocket&&!RSL.open&&_p.copy(fp.p).multiplyScalar(R+(fp.y||0)).distanceTo(RSL.V.till.p)<28;

@@ -31,7 +31,7 @@ function rkpFits(dir,f,rec,skip){if(rkpDeckPts(dir,f,rec).some(p=>waterDist(p)<.
 function rkpClearNature(dir,f,rec){let n=0;for(const[k,it]of Object.entries(state.items))if(!it.lot&&isWild(it)&&rkpOnDeck(dir,f,rec,new V3(...it.p),radOf(it.type)||.6)){delete state.items[k];removeObj('items',k);n++;}return n;}
 /* the mouse wheel while placing one (or moving it) steps through the sizes */
 function rkpWheel(dy){const m=typeof moving!=='undefined'&&moving&&moving.rec.type==='rkpark'?moving.rec:null,cur=m?rkpPk(m):RKP.pk,nx=Math.max(0,Math.min(RKP_SIZES.length-1,cur+(dy>0?-1:1)));
-  if(nx===cur)return;if(m){m.pk=nx;delete m.bays;}else RKP.pk=nx;hoverKey='';const sz={pk:nx};setHint(`Rocket parking lot ${rkpName(sz)} · ${rkpBays(sz)} space${rkpBays(sz)>1?'s':''} · scroll to resize`);try{sfx('pick');}catch(e){}}
+  if(nx===cur)return;if(m){m.pk=nx;delete m.bays;}else RKP.pk=nx;hoverKey='';const sz={pk:nx};setHint(`Rocket parking lot ${rkpName(sz)} · ${rkpBays(sz)} space${rkpBays(sz)>1?'s':''} · scroll to resize`);cue('step');}
 ITEMS.push({id:'rkpark',name:'Rocket parking lot',cat:'home',th:'earth',price:300,onePerPlanet:1,freeOnly:1});ITEM_BY.rkpark=ITEMS[ITEMS.length-1];RAD.rkpark=rkparkRad({pk:RKP.DEF});
 BROOMS.house.splice(5,0,['rockets','Rockets',['rkpark']]);STAND.rkpark=.06;   /* you walk across it */
 function rkparkIn(st){for(const[k,it]of Object.entries(st?.items||{}))if(it.type==='rkpark'&&!it.bp)return[k,it];return null;}

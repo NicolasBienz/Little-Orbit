@@ -219,7 +219,7 @@ function facMoved(){let n=0;for(const k in state.items){const r=state.items[k],d
 function facTick(dt){if(!state||!profile)return;FAC.clock+=dt;FAC.idx-=dt;if(!FAC.dirty&&FAC.idx<=0&&FAC.st===state&&FAC.world===here()&&FAC.calm>2&&!facMoved())FAC.idx=2;
   if(FAC.dirty||FAC.idx<=0||FAC.st!==state||FAC.world!==here()){FAC.calm=FAC.dirty?0:(FAC.calm||0)+1;FAC.dirty=false;FAC.idx=2;FAC.st=state;try{facIndex();}catch(e){console.warn('facIndex',e);}}
   if(!FAC.nodes.size){if(BHUM.g)beltHum(dt);return facDraw(0);}/* small steps, so fast belts never jump over each other */for(let t=dt;t>1e-5;t-=.05)facStep(Math.min(t,.05));
-  FAC.saveT-=dt;if(FAC.saveT<=0){FAC.saveT=2;for(const[k,v]of FAC.gain){const o=objs.items.get(k);if(o&&v)moneyPop(o,v);}if(FAC.gain.size){FAC.gain.clear();try{sfx('pick');}catch(e){}}
+  FAC.saveT-=dt;if(FAC.saveT<=0){FAC.saveT=2;for(const[k,v]of FAC.gain){const o=objs.items.get(k);if(o&&v)moneyPop(o,v);}if(FAC.gain.size){FAC.gain.clear();cue('beltCoin');}
     if(FAC.dirtySave){FAC.dirtySave=0;try{commit();}catch(e){}}if(FAC.dirtyProf){FAC.dirtyProf=0;facKeep();saveProfile();try{renderInv();}catch(e){}}}
   facDraw(dt);beltRide(dt);beltHum(dt);}
 {const t0=facTick;facTick=function(dt){t0(dt);beltArrows(FAC.clock);};}

@@ -29,6 +29,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - No hoverboard during a shift (13n5g, end): on it Space belongs to the jump, and the bar to stop stayed deaf; that was the store exam that "stood still".
 - Closing the page in the middle of a shift: that shift brings nothing, all else is kept, nothing hangs. Check: tools/bolon/play/save.js.
 - During a shift `OFFK` (13n5g) swallows E I J K F T B L R Tab unless the shift uses the key or a panel is open; M (map) stays.
+- One deed in a shift = one sound: `BRC.good` plays the tip's coin or else the place's knock; `own:1` = the deed sounds itself, the coin follows, `own:2` = that says it all. Whoever wraps `BRC.tip` (13n5j2 does) passes the fourth argument on, or the coin comes twice.
 - Store: a crate in hand must always find a floor spot (`WAIT`, third row only for that), or the player is stuck with it for the rest of the shift; in the exam nothing comes that no stand has room for. The first shift with the shelves (level 0) has longer lives.
 - Exams with mouse and keys (exam.py), seconds of thinking: hotel 2.5 = 5 stars, 4 = 3.5; store 2.5 to 3 = 4 to 5 stars; nothing done = 0. Before calling a place "unreachable" look at the walking map (`MAPF`): so far it was the test player's fault or a person in the way.
 
