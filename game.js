@@ -48893,13 +48893,13 @@ renderer.renderBufferDirect=function(cam,sc,g,m,o,gr){
   if(sc===null&&m.isMeshDepthMaterial&&!(m.alphaTest>0)){if(m.map)m.map=null;if(m.alphaMap)m.alphaMap=null;}
   if(SMO.dry){try{r0.call(this,cam,sc,g,m,o,gr);}catch(e){if(e!==SMO.OFF)throw e;}return;}
   if(!SMO.in||SMO.can||sc!==null&&sc!==scene&&sc!==vmScene&&sc!==riScene)return r0.call(this,cam,sc,g,m,o,gr);
-  SMO.can=1;
-  try{r0.call(this,cam,sc,g,m,o,gr);if(sc)SMO.seen[o.id&FULL]=SMO.f;}
+  SMO.can=1;const S=SMO.seen,P=o.parent,D=P?P.isLOD?P:P.parent&&P.parent.isLOD?P.parent:null:null;/* the same thing seen from nearer or farther is still the same thing */
+  try{r0.call(this,cam,sc,g,m,o,gr);if(sc){S[o.id&FULL]=SMO.f;if(D)S[D.id&FULL]=SMO.f;}}
   catch(e){if(e!==SMO.OFF)throw e;
-    if(sc&&SMO.f-SMO.seen[o.id&FULL]<30){SMO.force=1;try{r0.call(this,cam,sc,g,m,o,gr);SMO.seen[o.id&FULL]=SMO.f;}finally{SMO.force=0;}}else SMO.n++;}
+    if(sc&&(SMO.f-S[o.id&FULL]<30||D&&SMO.f-S[D.id&FULL]<30)){SMO.force=1;try{r0.call(this,cam,sc,g,m,o,gr);SMO.seen[o.id&FULL]=SMO.f;}finally{SMO.force=0;}}else SMO.n++;}
   finally{SMO.can=0;}};}
 /* once a frame (from landTick) */
-function smoTick(){const t=performance.now();SMO.dt=Math.min(100,t-SMO.t);SMO.t=t;SMO.f++;SMO.made=SMO.looked=0;SMO.late=SMO.n;SMO.n=0;SMO.on=SMO.ok&&(!intro||TRD.ready)/* at the start everything is made ready behind the title */;if(!SMO.dbg){SMO.dbg=1;smoHook();/* asking the driver for its complaints about each shader holds the game up four times; there are none */renderer.debug.checkShaderErrors=!!window.__t;}}
+function smoTick(){const t=performance.now();SMO.dt=Math.min(100,t-SMO.t);SMO.t=t;SMO.f++;SMO.made=SMO.looked=0;SMO.late=SMO.n;SMO.n=0;SMO.on=SMO.ok&&(!intro||TRD.ready)/* at the start everything is made ready behind the title */;smoHook();if(!SMO.dbg){SMO.dbg=1;/* asking the driver for its complaints about each shader holds the game up four times; there are none */renderer.debug.checkShaderErrors=!!window.__t;}}
 {const l0=landTick;landTick=function(dt){smoTick();svqTick();return l0(dt);};}
 /* the pictures that are drawn anew every frame (or every few) */
 {const inn=f=>function(){const a=SMO.in;SMO.in=SMO.on?1:0;try{return f.apply(this,arguments);}finally{SMO.in=a;}},c0=composer.render;composer.render=inn(function(){if(SMO.fc===SMO.f)smoTick();SMO.fc=SMO.f;return c0.apply(composer,arguments);});
