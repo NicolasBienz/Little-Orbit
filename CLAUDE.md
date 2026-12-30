@@ -63,7 +63,7 @@ Fights
 | 03, 12p2, 12p3, 12q9, 12w8 paths, 13d, 13e, far copies | `land-sky.md` |
 | 13zy-bmenu-*, 01c, 04, 05, 05b, 10, 10b, 12w to 12w9, 12wa, 12wb, 13zx-stairs, -bridges, -roofs | `building.md` |
 | 02, 12o, 12w8b, 13zx-* furniture, decoration, plants, telephone; the user's own models | `items.md` |
-| 12q4 to 12q8, 12q61, 12v to 12v9, 12zt2, 13n5f, 13zx-kitchen, -farm | `home-food-farm.md` |
+| 12q4 to 12q8, 12q61, 12v to 12v9, 12zt2, 13n5f, 13zx-kitchen, -farm, -store, 13zy-sort-* | `home-food-farm.md` |
 | 12zs, 12zt, 13zz | `skills-factory.md` |
 | 08, 09, 11, 11b, 12 to 12f2, 12n, 12r, 12s, 12u, 12x, 12y, 12z4, 12z5, 13zx-tools | `character-tools.md` |
 | 06, 06b, 07, 07b, 12h, 12k, 12t, 12z, 13j, 13jb, 13k, 13q, 13z, 13z2, 13zy-use-*, 13zy-diary-* | `rocket-menus.md` |
