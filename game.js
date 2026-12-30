@@ -59896,7 +59896,7 @@ const _wp=A=>FLF.at(A,A.x,A.z,A.lf.gy+.4,A.wp||V());
 /* ---- thinking ---- */
 const now=()=>performance.now()/1000;
 FLF.start=(A,n,o)=>{const S=A.lf,D=FLF.ACT[S.K.herd][n];halt(A);const a={n,D,t:0,T:rnd(...(D.T||[4,8])),k:0,...o};S.act=a;if(D.go&&D.go(A,S,a)===false){S.act=null;return false;}S.last[n]=now();return true;};
-FLF.think=(A,dt)=>{const S=A.lf,K=S.K;if(FLF.fr!==FLF.n){FLF.fr=FLF.n;}S.rm=Math.min(K.roam,S.r0*.30);const N=S.need;N.eat=Math.min(1,N.eat+dt/170);N.drink=Math.min(1,N.drink+dt/240);N.tired=cl(N.tired+(S.lieK>.5?-dt/45:dt/150),0,1);
+FLF.think=(A,dt)=>{const S=A.lf,K=S.K;S.rm=Math.min(K.roam,S.r0*.30);const N=S.need;N.eat=Math.min(1,N.eat+dt/170);N.drink=Math.min(1,N.drink+dt/240);N.tired=cl(N.tired+(S.lieK>.5?-dt/45:dt/150),0,1);
  S.th-=dt;if(S.th<0){S.th=A.far<16?.2+Math.random()*.06:.6;sense(A,S);}
  const a=S.act;if(a){a.t+=dt;if(a.D.tick(A,S,a,dt)){halt(A);S.th=Math.min(S.th,rnd(0,.5));S.idle=rnd(.2,1.6);}return;}
  if((S.idle=(S.idle||0)-dt)>0)return;
