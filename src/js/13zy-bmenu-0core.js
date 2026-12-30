@@ -37,10 +37,20 @@ const toolEntry=id=>({key:'tool:'+id,act:'tool:'+id,toolId:id,name:TOOLN[id],pri
 const ROAD={house:{'Structure → Lot':'House → Lot','House → Farm':'Garden → Farm','Factory → Belts':'Town → Factory → Belts','Factory → ':'Town → Factory → '},desk:{'House → Farm':'Garden → Farm','House → Kitchen':'Kitchen','Factory → Belts':'Works → Factory','Factory → ':'Works → '}};
 BMN.road=t=>{const M=ROAD[BMN.kind()];if(!M||!t)return t;for(const k in M)if(t.includes(k))return t.replace(k,M[k]);return t;};
 BMN.toolEntry=toolEntry;BMN.style=a=>styles().find(e=>e.act===a)||null;
-function find(q){const w=q.toLowerCase().split(/\s+/).filter(Boolean);if(!w.length)return[];const out=[],hit=(n,m)=>{n=n.toLowerCase();m=m.toLowerCase();let s=0;for(const a of w){if(n.startsWith(a))s+=3;else if(n.includes(' '+a))s+=2;else if(n.includes(a))s+=1.5;else if(m.includes(a))s+=.4;else return 0;}return s;};
-  for(const[id]of BCORE)if(id[0]!=='~'){const s=hit(TOOLN[id],'structure');if(s)out.push([s+1,toolEntry(id)]);}
-  for(const o of every()){const sty=o.e.x.sty?o.e.x.sty.styles.map(y=>y.name||'').join(' '):'',s=hit(o.e.x.name||'',o.r+' '+o.c+' '+sty);if(s)out.push([s,entryOf(o.e)]);}
-  for(const e of styles()){const s=hit(e.name,e.w);if(s)out.push([s-.2,e]);}
+/* ---- the search: a whole word in the name first, then its group (Cars, Kitchen), beginnings of words, styles; the end of a word (flower in Sunflowers) last. ALSO = words people type that our names don't have: 'our words<theirs' ---- */
+const ALSO={};for(const l of ('sofa<couch settee loveseat divan;chair<seat stool armchair;bench<seat;table<desk;television<tv telly;computer<pc laptop monitor;washstand<sink basin washbasin tap faucet;toilet<loo wc potty restroom lavatory;bathtub<bath tub;oven<stove cooker range;worktop<counter countertop;fridge<refrigerator freezer icebox;wardrobe<closet armoire;cupboard<closet shelf;'
+ +'drawers<dresser;chest<box trunk;crate<box;rack<shelf bookshelf bookcase;carpet<rug mat;painting<picture art poster frame;photo<picture;lamp<bulb;light<lamp bulb;lantern<lamp;stairs<staircase steps;ladder<steps;elevator<lift;pond<pool;hedge<bush shrub;roses<bush;chicken<hen rooster chick egg;cow<milk cattle;bull<cattle;beehive<bee honey;petting<goat sheep lamb;sea<seal;escarabajo<beetle vehicle auto;'
+ +'rocket<spaceship;power<electricity energy;jukebox<music;piano<music instrument;guitar<music instrument;drums<music instrument;radio<music;record<music;weapon<sword armory armoury;telephone<phone;fireplace<fire;campfire<fire bonfire;grill<bbq barbecue;griddle<bbq barbecue;espresso<coffee;vacuum<hoover roomba cleaner;laundry<washing washer;weights<gym dumbbell;treadmill<gym running;punch<gym boxing;'
+ +'hot<jacuzzi whirlpool spa;sauna<spa;trolley<cart;dummy<mannequin;teleporter<portal;door<gate entrance;statue<sculpture monument figure;workbench<crafting;aid<medicine medkit health bandage;chimney<smoke;fountain<water;fence<railing').split(';')){const[to,from]=l.split('<');for(const f of from.split(' '))(ALSO[f]=ALSO[f]||[]).push(to);}
+const one1=a=>a.length>4&&a.endsWith('ies')?a.slice(0,-3)+'y':a.length>3&&a.endsWith('s')&&!a.endsWith('ss')?a.slice(0,-1):a,wrds=t=>String(t||'').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+/* the thing itself is the last word of a name, or the one before 'of', 'with', 'for'...: a Buffet table is a table, a Table lamp isn't, a Chest of drawers is a chest */const headOf=N=>{const i=N.findIndex((w,k)=>k&&/^(of|with|for|in|on|that|to|and|\d+)$/.test(w));return(i>0?i:N.length)-1;};
+function hit1(a,N,G,S){const b=one1(a),is=w=>one1(w)===b,h=headOf(N);let s=0;N.forEach((w,i)=>{s=Math.max(s,is(w)?(i===h?(i?3.8:4):3):w.startsWith(a)?(i?2:2.4):0);});const g=G.some(is);if(s<2.6&&g)s=2.6;else if(g)s+=.3;if(!s&&S.some(is))s=.6;if(!s&&a.length>3&&(S.some(w=>w.startsWith(a))||G.some(w=>w.startsWith(a))))s=.4;if(!s&&b.length>2&&N.some(w=>w!=='woven'&&one1(w).endsWith(b)))s=.5;return s;}
+function find(q){let w=wrds(q);const few=w.filter(a=>!/^(a|an|the|of|with|for|and|in|to|my)$/.test(a));if(few.length)w=few;if(!w.length)return[];const out=[],
+  also=w.map(a=>[...new Set(Object.keys(ALSO).filter(k=>k===a||k===one1(a)||a.length>3&&k.startsWith(a)).flatMap(k=>ALSO[k]))]),
+  hit=(n,g,st)=>{const N=wrds(n),G=wrds(g),S=wrds(st);let s=0;for(let i=0;i<w.length;i++){let m=hit1(w[i],N,G,S);for(const k of also[i])m=Math.max(m,.85*hit1(k,N,G,S));if(!m)return 0;s+=m;}return s;};
+  for(const[id]of BCORE)if(id[0]!=='~'){const s=hit(TOOLN[id],'structure','');if(s)out.push([s+1,toolEntry(id)]);}
+  for(const o of every()){const sty=o.e.x.sty?o.e.x.sty.styles.map(y=>y.name||'').join(' '):'',s=hit(o.e.x.name||'',o.r+' '+o.c,sty);if(s)out.push([s,entryOf(o.e)]);}
+  for(const e of styles()){const s=hit(e.name,e.w,'');if(s)out.push([s-.2,e]);}
   return out.sort((a,b)=>b[0]-a[0]).slice(0,80).map(q=>q[1]);}
 /* ---- what the cards show now ---- */
 BMN.view=()=>{const A=BMN.at,B=BELT;let title='',chips=[],cards=[],opts='';
