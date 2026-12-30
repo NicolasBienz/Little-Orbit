@@ -14,10 +14,10 @@ def trump():
     x=rd(os.path.join(src,'trumpet.wav'));e=np.abs(x);a=np.flatnonzero(e>e.max()*.25)[0];x=x[a+int(.05*S):];T=1.25;n=int(T*S);t=np.arange(n)/S
     def voice(k,ph):
         # speed: a quick scoop up, held with a shiver, down at the end
-        r=k*np.interp(t,[0,.10,.28,.62,.95,T],[.72,1.0,1.22,1.27,1.10,.70])*(1+.022*np.sin(2*np.pi*23*t+ph)+.012*np.sin(2*np.pi*7.3*t))
+        r=k*np.interp(t,[0,.10,.28,.62,.95,T],[.50,.70,.86,.90,.76,.48])*(1+.022*np.sin(2*np.pi*23*t+ph)+.012*np.sin(2*np.pi*7.3*t))
         p=np.cumsum(r);p=p%(len(x)-2) if p[-1]>len(x)-2 else p;i=p.astype(int);f=p-i;return x[i]*(1-f)+x[i+1]*f
     y=voice(1.0,0)+.55*voice(1.017,2)+.30*voice(1.5,1);y*=1+.38*np.sin(2*np.pi*27*t)+.12*np.sin(2*np.pi*54*t+1);y=np.tanh(y/np.abs(y).max()*2.6)
-    y*=np.interp(t,[0,.03,.12,.75,1.05,T],[0,.55,1,.95,.45,0]);wr(y,'zo-trump',.8,'highpass=f=220,lowpass=f=6500')
+    y*=np.interp(t,[0,.03,.12,.75,1.05,T],[0,.55,1,.95,.45,0]);wr(y,'zo-trump',.8,'highpass=f=160,lowpass=f=2600,lowpass=f=4200')
 def sheep():
-    f=os.path.join(src,'1-121951-A-8.wav');t=tempfile.mktemp('.wav');subprocess.run(['ffmpeg','-v','error','-y','-i',f,'-af','highpass=f=140,afftdn=nr=18:nf=-38:tn=1',t],check=True);x=rd(t);os.remove(t);x=x[int(.99*S):int(1.72*S)];n=len(x);w=np.ones(n);a=int(.02*S);b=int(.10*S);w[:a]=np.linspace(0,1,a);w[-b:]=np.linspace(1,0,b);wr(x*w,'zo-sheep')
+    f=os.path.join(src,'1-121951-A-8.wav');t=tempfile.mktemp('.wav');subprocess.run(['ffmpeg','-v','error','-y','-i',f,'-af','highpass=f=140,afftdn=nr=18:nf=-38:tn=1',t],check=True);x=rd(t);os.remove(t);x=x[int(.99*S):int(1.72*S)];n=len(x);w=np.ones(n);a=int(.02*S);b=int(.10*S);w[:a]=np.linspace(0,1,a);w[-b:]=np.linspace(1,0,b);wr(x*w,'zo-sheep',.8,'lowpass=f=3200')
 trump();sheep()
