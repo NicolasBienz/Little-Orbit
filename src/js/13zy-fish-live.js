@@ -62,7 +62,7 @@ const held=()=>{const k=heldItemTP();return k&&(profile.res[k]||0)>0&&!isFish(k)
 /* ---- each frame ---- */
 {const f0=fishUpdate;fishUpdate=function(dt,t){if(!state||!fishes.length||ATL.on)return f0(dt,t);const d=Math.min(dt,.05);WFL.t+=d;if(!WFL.im)WFL.im=flyMesh();
  const Y=LIV.you;E.Y=fp&&!fp.inRocket?fp.p:null;_a.copy(camera.position).normalize();E.day=sm(-.06,.16,_a.dot(sunDir));E.rain=(WX.rain||0)+(WX.snow||0);E.cold=WX.snow||0;E.sun=E.day*Math.max(0,1-1.4*(WX.ov||0)-2*E.rain);E.still=Y.still;E.shy=Y.loud>.6||WFL.t-WFL.bad<14||typeof playerIgnored==='function'&&playerIgnored();E.food=E.Y?held():null;
- if(E.Y){_b.crossVectors(fp.p,fp.f);WFL.hp.copy(fp.p).multiplyScalar(R+fp.y+1.12).addScaledVector(fp.f,.62).addScaledVector(_b,-.14);}
+ if(E.Y){_b.crossVectors(fp.p,fp.f);WFL.hp.copy(fp.p).multiplyScalar(R+fp.y+(fp.tp?1.12:1.0)).addScaledVector(fp.f,fp.tp?.62:1.15).addScaledVector(_b,fp.tp?-.14:-.05);}
  let nr=1e9,who=null;for(const F of fishes){if(F.gone||!F.m.visible){if(F.hb&&F.hb!=='swim')set(F,'swim');continue;}if(F.m.position.distanceToSquared(camera.position)>1600)continue;E.you=E.Y?far(F,E.Y):1e9;F.hk=(F.hk||0)+d;if(F.st!=='swim'&&F.hb!=='fly'&&F.hb!=='hand'){if(F.hb&&F.hb!=='swim')set(F,'swim');continue;}
   if(E.you<nr&&F.st==='swim'){nr=E.you;who=F;}
   /* loud and near: off; and nobody ever walks or swims through one */if(E.Y&&F.st==='swim'&&!F.lift&&F.hb!=='flee'&&(E.you<(Y.loud>.6?6:Y.loud>.3?2.2-WFL.know:0)||fp.y<.4&&E.you<.75)){set(F,'flee');if(E.you<4)WFL.know=Math.max(0,WFL.know-.02);}
