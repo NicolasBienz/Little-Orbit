@@ -24,7 +24,7 @@ def put(xy,rot=0):
     q=at(*xy);do(['move',q[0]-12,q[1]-6],['move',*q]);i=wait([]);k=i['n']
     if not i['hov'] or i['hov']['bad']:print('  no room',xy,i['hov'])
     do(['down'],['up']);return info()['n']-k
-ev("bzStop();delete profile.bzn;BMR();state.walls={};state.doors={};state.floors={};for(const k of['rm','rs','rn','bz','bn'])delete state.lots.tst[k];rebuild();commit();BMV(5,6.6,{d:30,p:1.1});STEP(60,.05);TL.length=0;state.credits=20000;1")
+ev("bzStop();delete profile.bzn;BMN.set('belt');BMR();state.walls={};state.doors={};state.floors={};for(const k of['rm','rs','rn','bz','bn'])delete state.lots.tst[k];rebuild();commit();BMV(5,6.6,{d:30,p:1.1});STEP(60,.05);TL.length=0;state.credits=20000;1")
 c0=J('state.credits')
 lot("if(!BZV.arm)doAct('bzl:%s');"%K);print('card, lot clicked:',ev("state.lots.tst.bz+' '+BMT()"),pan())
 btn('#rmPan [data-r=unlabel]');print('off:',ev("String(state.lots.tst.bz)"),pan());shot('four');btn('#rmPan [data-r=bz][data-k=%s]'%K);ev('for(let i=0;i<40;i++)bzTick(.05);1');print('on:',ev("state.lots.tst.bz"),pan());shot('needs')
