@@ -87401,7 +87401,7 @@ CLO.add({id:'cheeks',n:'Cheeks',slot:'face',cat:'extras',
   });}});
 /* ================= neck ================= */
 /* CH(a,y,h): a point on his chest at angle a, h above a shirt; onC draws there (+z out, +y up). NL(q,drop,h): a cord round his neck, q -1..1 from behind over his front (0) and back, its lowest point `drop` under the neck line */
-const TX0=CLO.m.TX,TZ0=CLO.m.TZ,CR=(y,a)=>mix(mx(CLO.m.torR(mx(y,.31),a)+.022,.070),mx(.062,CLO.m.torR(.585,a)*(.80+.13*Math.pow((1-C(a))/2,.6)))+.009+.004*(1-C(a)),ss(.548,.588,y)),CH=(a,y,h=0)=>{const R=CR(y,a)+h;return[TX0+S(a)*R,y,TZ0+C(a)*R];};
+const TX0=CLO.m.TX,TZ0=CLO.m.TZ,NK=CLO.m.neck(.016,{r:.091}),/* never inside the closed neck of a shirt */CR=(y,a)=>mx(y>.52?CLO.m.torR(y,a)+NK(mn(y,.606),a)+.0055*ss(.52,.56,y):0,mix(mx(CLO.m.torR(mx(y,.31),a)+.022,.070),mx(.062,CLO.m.torR(.585,a)*(.80+.13*Math.pow((1-C(a))/2,.6)))+.009+.004*(1-C(a)),ss(.548,.588,y))),CH=(a,y,h=0)=>{const R=CR(y,a)+h;return[TX0+S(a)*R,y,TZ0+C(a)*R];};
 const onC=(K,a,y,go,h=0,rz=0)=>{const t=Math.atan2(CR(y-.02,a)-CR(y+.02,a),.04);K.at(...CH(a,y,h),()=>K.at(0,0,0,go,-t,0,rz),0,a,0);};
 const NL=(q,drop,h=0,k=1.6)=>{const a=q*PI,w=Math.pow(mx(0,C(a*.5)),k)*ss(1,.45,ab(q));return CH(a*mix(1,.62,w*mn(1,drop*7)),mix(.594,.586,w)+.018*Math.pow(S(a),4)*(1-w*w)-drop*w,h);};
 const neckCord=(K,f,drop,r,o={})=>K.tube([...Array(37)].map((_,i)=>NL(i/36*2-1,drop,(o.h??.002),o.k)),r,o.seg||6,f,{loop:1,n:o.n||60,ref:[0,1,0],...o.d});
