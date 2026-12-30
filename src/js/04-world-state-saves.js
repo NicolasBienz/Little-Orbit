@@ -254,7 +254,8 @@ function bridgeOk(dir,r,f,type){bridgeWhy='';if(waterDist(dir)>-.15)return false
   for(const it of Object.values(state.items))if(!it.lot&&!it.y&&dir.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return false;return true;}
 /* natural things (trees, rocks, sticks, pebbles that grew there on their own) don't stop a lot: they're cleared away when it's laid */
 const isWild=it=>ITEM_BY[it.type]?.cat==='wild'&&!it.placed&&!it.bp;
-function clearNature(rec){const F=prepLot(rec);let n=0;for(const[k,it]of Object.entries(state.items))if(!it.lot&&isWild(it)&&insideLot(F,new V3(...it.p),radOf(it.type)*.8)){delete state.items[k];removeObj('items',k);n++;}return n;}
+const natR=it=>it.type==='wplant'&&it.v===4?1.02*(it.sc||1):radOf(it.type)*.8;/* a bush is wide: standing next to the lot its leaves came through the wall */
+function clearNature(rec){const F=prepLot(rec);let n=0;for(const[k,it]of Object.entries(state.items))if(!it.lot&&isWild(it)&&insideLot(F,new V3(...it.p),natR(it))){delete state.items[k];removeObj('items',k);n++;}return n;}
 /* what keeps a lot from lying there, in words ('' = nothing) */function lotWhy(rec,skip){
   if(Math.max(rec.w,rec.h)>maxSide())return'Too big for this planet';const F=prepLot(rec),pts=G=>[[0,0],[G.w,0],[0,G.h],[G.w,G.h],[G.w/2,G.h/2]].map(([a,b])=>lp(G,a,b,0).normalize());
   for(const[id,G]of LF){if(id===skip)continue;if(pts(F).some(d=>insideLot(G,d,.05))||pts(G).some(d=>insideLot(F,d,.05)))return'Another lot is in the way';}
