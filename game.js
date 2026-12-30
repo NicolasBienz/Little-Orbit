@@ -86486,7 +86486,7 @@ CLO.add({id:'jumper',n:'Jumper',slot:'top',cat:'tops',cover:SC,
  styles:[{id:'plain',n:'Plain',c:['#7d8f6a']},
   {id:'cable',n:'Cable knit',c:['#efe5cd']},
   {id:'fairisle',n:'Fair Isle',c:['#2f4a5e','#f2e6c8','#c8503a','#d9a441']},
-  {id:'stripes',n:'Striped',c:['#d8a13a','#7a3428']},
+  {id:'stripes',n:'Striped',c:['#cfe3cf','#6a5a96']},
   {id:'planet',n:'Ringed planet',c:['#25304f','#e8a24a','#f4ead2','#c85a4a']},
   {id:'snow',n:'Snowflakes',c:['#a8322f','#fbf4e6','#2f4a3e']},
   {id:'patch',n:'Elbow patches',c:['#8a8f98','#6b4630','#c9ccd2']}],
@@ -86534,7 +86534,7 @@ CLO.add({id:'vjumper',n:'V-neck jumper',slot:'top',cat:'tops',cover:SC,
   {id:'argyle',n:'Argyle',c:['#8c3a34','#2f4560','#e8d29a','#f4f0e4'],tie:1},
   {id:'vest',n:'Sleeveless',c:['#a8783f','#e6eef4','#5a3a22','#3f6b5a'],vest:1,tie:1},
   {id:'fair',n:'Fair Isle vest',c:['#6e5a44','#f0e2c0','#4a7a6a','#f6f1e4','#a8452f'],vest:1},
-  {id:'school',n:'School',c:['#5b616b','#2f6a52','#efe0b4','#f6f3ea'],tie:1}],
+  {id:'school',n:'School',c:['#6a3344','#9cc3dc','#f1e6cc','#f6f3ea'],tie:1}],
  draw(K,s,c){const id=s.id,sh=id==='plain'?c[1]:id==='vest'?c[1]:c[3],V=s.vest,sf=K.fab('cotton',sh,{cr:.35,sc:.72}),bs={c:'#f6f0e0',r:.0070},vy=.455,pt=id==='argyle'?{pat:'argyle',s:.0530,c2:c[1],c3:c[2]}:id==='fair'?{pat:'fairisle',s:.078,c2:c[1],c3:c[2]}:{},f=K.fab(id==='cricket'?'cable':'knit',c[0],{cr:0,sc:id==='cricket'?1.05:.82,...pt}),rc=id==='fair'?c[4]:id==='vest'?c[2]:c[0],rb=K.fab('rib',rc,{sc:.78,cr:0});const st0=K.shade(sh,-.28);K.stc=st0;
   inner(K,sf,{y0:.425,n:s.tie?0:3,stc:st0,btn:bs});if(s.tie)tie(K,K.fab(id==='vest'?'tweed':'satin',id==='argyle'?c[1]:id==='vest'?c[3]:c[1],id==='school'?{pat:'stripes',s:.020,k:.30,a:.7,c2:c[2],cr:0}:id==='argyle'?{pat:'dots',s:.012,k:.45,c2:c[2],cr:0}:{cr:.1}),{y0:.43});
   const nk={f:vy,b:.606,w:.052,s:.607,shape:'v'},R=shirt(K,{f,sf:V?sf:null,t1:V?.95:.86,arm:V?.10:.12,lk:'knit',stc:null,hem:0,neck:nk,nk:{r:.0835},y0:a=>.306-.003*C(a),ease:(y,a)=>.0195+.010*ss(.315,.36,y)*ss(.50,.40,y),sw:V?t=>.0125+.0105*ss(.12,.40,t)-.0135*ss(.60,.80,t):t=>.0165+.013*ss(.08,.40,t)*ss(.90,.66,t),folds:{pit:1,waist:.9,elbow:1.2,all:.8,wy:.31},ao:0});
@@ -86608,9 +86608,9 @@ CLO.add({id:'sweat',n:'Sweatshirt',slot:'top',cat:'tops',cover:SC,
  styles:[{id:'plain',n:'Plain',c:['#b9bcc2']},
   {id:'raglan',n:'Raglan sleeves',c:['#efe6d2','#3a5a78']},
   {id:'rocket',n:'Rocket',c:['#e2b23c','#f6efdc','#c8403a','#2f4a6a']},
-  {id:'panels',n:'Three panels',c:['#d8573c','#f2e6cc','#2f4a62']},
+  {id:'panels',n:'Three panels',c:['#8c5a7a','#e9b75a','#3d5a66']},
   {id:'moon',n:'Moon and stars',c:['#4a4468','#f4e6b0']},
-  {id:'patch',n:'Smile',c:['#7fae9a','#f0c23a','#2a2320']}],
+  {id:'patch',n:'Daisy',c:['#7fae9a','#f0c23a','#f7f1e2']}],
  draw(K,s,c){const id=s.id,f=K.fab('jersey',c[0],{cr:.12}),F=(i,k='felt')=>K.fab(k,c[i],{cr:0}),sf=id==='raglan'?K.fab('jersey',c[1],{cr:.12}):f,rb=K.fab('rib',id==='raglan'||id==='rocket'?c[id==='rocket'?3:1]:id==='panels'?c[2]:c[0],{sc:.62,cr:0});K.stc=K.shade(c[0],id==='moon'?.3:-.28);
   const R=shirt(K,{f,sf,arm:id==='raglan'?.07:.12,t1:.86,lk:'fleece',y0:a=>.304-.003*C(a),ease:(y,a)=>.0205+.012*ss(.315,.36,y)*ss(.50,.40,y)+.003*C(a),sw:t=>.0175+.014*ss(.08,.40,t)*ss(.92,.68,t),folds:{pit:1.3,waist:1,elbow:1.4,all:1,wy:.31},hem:0,nk:{r:.083},ao:.2});
   ribEnd(K,R.hem,rb,{w:.030,h:.0040,bend:-1});ribEnd(K,R.cuffs,rb,{w:.026,h:.0034});neckRib(K,rb,{h:.022,th:.0056});
@@ -86618,9 +86618,9 @@ CLO.add({id:'sweat',n:'Sweatshirt',slot:'top',cat:'tops',cover:SC,
   if(id==='panels'){/* a band round his chest and a dark one below, over the sleeves too */const A=K.fab('jersey',c[1],{cr:.12}),B=K.fab('jersey',c[2],{cr:.12});K.panel(A,[(x,y,z)=>y-.425,(x,y,z)=>.500-y,K.C.noarm(.12)],{off:.0010,edge:0,ink:0,uvr:0});K.panel(B,[(x,y,z)=>.425-y,(x,y,z)=>y-.302,K.C.noarm(.12)],{off:.0010,edge:0,ink:0,uvr:0});slBand(K,A,.34,.58);slBand(K,B,.58,.88);for(const y of[.425,.500]){for(const a of[0,PI])edge(K,K.hline(y,a-.92,a+.92),0,f,.0018);}}
   if(id==='rocket'){/* a rocket sewn on in felt, with its flame */const q0=big(K.spot(.440,.0),1.35),q=big(q0,1,.42),m=(P)=>[...P,...P.slice().reverse().filter(p=>p[0]>1e-6).map(p=>[-p[0],p[1]])];blob(K,q,m([[0,-.074],[.010,-.052],[.014,-.034]].reverse().concat([]).reverse()),F(2),.0014,2);blob(K,q,m([[0,-.062],[.006,-.048],[.008,-.034]]),F(1),.0030,1);
    for(const e of[-1,1])blob(K,q,[[e*.012,-.006],[e*.034,-.030],[e*.035,-.045],[e*.014,-.030]],F(2),.0016,2);blob(K,q,m([[0,.058],[.011,.040],[.019,.016],[.021,-.008],[.017,-.036]]),F(1),.0034,3);blob(K,q,m([[0,.0585],[.0112,.0400],[.0165,.026]]),F(2),.0050,2);blob(K,q,round(0,.004,.0115,14),F(3),.0052,2);blob(K,q,round(0,.004,.0072,12),K.fab('satin','#a9d3e0',{cr:0}),.0068,1);K.stitch(K.line(q,m([[0,.054],[.0095,.038],[.016,.016],[.018,-.008],[.0145,-.033]]),{loop:1,step:.007}),{h:.0060,c:c[3],d:.006});for(const[x,y,r]of[[-.044,.034,.010],[.046,.012,.008],[.040,-.036,.007]])CLO.flat.star(K,{...q0,...K.laid(q0,x,y)},r*1.3,F(1),.0016);}
-  if(id==='moon'){const g=F(1),q=K.spot(.450,0),P=[],r=.044;for(let i=0;i<=16;i++){const a=-2.25+4.5*i/16;P.push([.004-C(a)*r,S(a)*r]);}const A=P[0],hy=ab(A[1]),cx=.030,r2=hyp(cx-A[0],hy),h2=Math.atan2(hy,cx-A[0]);for(let i=0;i<16;i++){const a=-h2+2*h2*i/16,b=-h2+2*h2*(i+1)/16;blob(K,q,[P[i],P[i+1],[cx-C(b)*r2,S(b)*r2],[cx-C(a)*r2,S(a)*r2]].filter((p,k,l)=>hyp(p[0]-l[(k+1)%l.length][0],p[1]-l[(k+1)%l.length][1])>1e-5),g,.0016,2);}
-   for(const[y,a,k]of[[.462,.22,.018],[.500,.44,.010],[.414,.46,.012],[.520,-.55,.011],[.370,-.55,.013],[.365,.35,.009],[.40,-.98,.012],[.48,PI,.026],[.42,PI-.42,.014],[.38,PI+.30,.017],[.53,PI+.5,.012],[.54,PI-.38,.009]])CLO.flat.star(K,K.spot(y,a),k,g,.0016);}
-  if(id==='patch'){/* a round patch with a smile */const q=big(K.spot(.442,0),1.35);blob(K,q,round(0,0,.043,22),F(1),.0016,4);K.stitch(K.line(q,round(0,0,.0400,22),{loop:1,step:.007}),{h:.0026,c:c[2],d:.007});for(const m of[-1,1])blob(K,q,round(0,0,1,12).map(([x,y])=>[m*.0135+x*.0052,.0125+y*.0098]),F(2),.0032,1);const L=[...Array(13)].map((_,i)=>{const a=-1.15+2.3*i/12;return[S(a)*.0265,.004-C(a)*.0265];});K.band(K.line(q,L,{step:.006}),[[.0026,.0034],[-.0026,.0034]],F(2),{ink:0});}
+  if(id==='moon'){/* a full moon with its craters */const g=F(1),q=K.spot(.450,0);blob(K,q,round(0,0,.043,22),F(1),.0016,4);K.stitch(K.line(q,round(0,0,.0405,22),{loop:1,step:.007}),{h:.0024,c:K.shade(c[1],-.35),d:.007});const dk=K.fab('felt',K.shade(c[1],-.20),{cr:0});for(const[x,y,w]of[[-.014,.013,.0100],[.015,.017,.0056],[.010,-.012,.0125],[-.019,-.014,.0062],[-.002,-.029,.0046]])blob(K,q,round(x,y,w,12),dk,.0030,1);
+   for(const[y,a,k]of[[.500,.60,.014],[.405,.64,.012],[.520,-.55,.011],[.370,-.55,.013],[.365,.35,.009],[.40,-.98,.012],[.48,PI,.026],[.42,PI-.42,.014],[.38,PI+.30,.017],[.53,PI+.5,.012],[.54,PI-.38,.009]])CLO.flat.star(K,K.spot(y,a),k,g,.0016);}
+  if(id==='patch'){/* a big daisy sewn on */const q=K.spot(.446,0),w=F(2),n=11;for(let k=0;k<n;k++){const a=k/n*TAU,u=S(a),v=C(a),L=[[.012,-.0050],[.030,-.0098],[.047,-.0090],[.0535,-.0035],[.0535,.0035],[.047,.0090],[.030,.0098],[.012,.0050]];blob(K,q,L.map(([l,m])=>[u*l+v*m,v*l-u*m]).reverse(),w,.0016+(k&1)*.0010,2);K.stitch(K.line(q,[[u*.022,v*.022],[u*.044,v*.044]],{step:.006}),{h:.0036,c:K.shade(c[2],-.22),d:.007});}blob(K,q,round(0,0,.0190,18),F(1),.0046,2);K.stitch(K.line(q,round(0,0,.0160,16),{loop:1,step:.006}),{h:.0056,c:K.shade(c[1],-.3),d:.006});}
  }});
 /* ================= polo shirt ================= */
 CLO.add({id:'polo',n:'Polo shirt',slot:'top',cat:'tops',cover:{arm:.40,y0:.300,y1:.617},
@@ -86719,7 +86719,7 @@ CLO.add({id:'football',n:'Football shirt',slot:'top',cat:'tops',cover:{arm:.40,y
   {id:'stripes',n:'Striped',c:['#f4efe2','#3a8576','#d8a83c','#1d3a38'],d:'10'},
   {id:'sash',n:'Sash',c:['#f5f1e6','#7a4a9a','#2a2340'],d:'7'},
   {id:'hoops',n:'Hoops',c:['#e08636','#f4efe2','#2b3a5c'],d:'5'},
-  {id:'retro',n:'Laced neck',c:['#8a2f2c','#efe2c2','#5a3a24'],d:'4',l:1,cover:{arm:.82}},
+  {id:'retro',n:'Laced neck',c:['#8a2f2c','#efe2c2','#5a3a24'],d:'3',l:1,cover:{arm:.82}},
   {id:'keeper',n:'Goalkeeper',c:['#e8c63a','#2a3a5c','#d8573c'],d:'1',l:1,cover:{arm:.82}},
   {id:'chevron',n:'Chevron',c:['#2a3050','#f2ead6','#e0642f'],d:'11'}],
  draw(K,s,c){const id=s.id,L=s.l,old=id==='retro',J=(i,o={})=>K.fab(old?'twill':'jersey',c[i],{cr:.08,sc:old?.7:.8,...o}),f=J(0,id==='stripes'?{pat:'stripes',s:.062,k:.5,a:PI/2,c2:c[1]}:id==='hoops'?{pat:'stripes',s:.102,k:.5,c2:c[1]}:{}),tr=id==='chevron'?c[2]:id==='sash'?c[2]:id==='hoops'?c[2]:id==='stripes'?c[3]:c[1],rb=K.fab('rib',tr,{sc:.5,cr:0}),FT=(q)=>K.fab('felt',q,{cr:0});K.stc=K.shade(c[0],id==='stripes'||id==='sash'||id==='keeper'?-.28:.30);
@@ -86727,7 +86727,7 @@ CLO.add({id:'football',n:'Football shirt',slot:'top',cat:'tops',cover:{arm:.40,y
   ribEnd(K,R.cuffs,rb,{w:L?.018:.0125,h:.0028,bend:L?-2:0});
   const body=[K.C.y0(.284),(x,y,z)=>.603-y,K.C.noarm(.12)],lay=(g,cl,h=.0010)=>K.panel(g,[cl,...body],{off:h,edge:0,ink:0,uvr:0})[0];
   if(id==='sash'){const l=lay(J(1),(x,y,z)=>.030-ab((x-TX)*.77+(y-.445)*.64));for(const q of l)line(K,q,0,c[2],.0022,.0016);}
-  if(id==='chevron'){lay(J(1),(x,y,z)=>.019-ab(y-.462-ab(x-TX)*.55)*.88,.0012);const o=FT(c[2]);for(const a of[0,PI]){const l=K.hline(v=>.4255+.060*ab(S(v)),a-1.05,a+1.05);K.band(l,[[.0052,.0012],[-.0052,.0012]],o,{ink:0});}}
+  if(id==='chevron'){lay(J(1),(x,y,z)=>.019-ab(y-.462-ab(x-TX)*.55)*.88,.0012);const o=FT(c[2]);for(const a of[0,PI]){const l=K.hline(v=>.4255+.060*ab(S(v)),a-.80,a+.80);K.band(l,[[.0052,.0030],[-.0052,.0030]],o,{ink:0});}}
   if(id==='keeper'){/* a broad zigzag band, padded elbows and shoulders */const z=K.fab('jersey',c[1],{pat:'zigzag',s:.034,k:.5,c2:c[2],cr:.05});for(const l of lay(z,(x,y)=>.047-ab(y-.452)))line(K,l,0,c[1],.0022,.0024);const qf=K.fab('quilt',c[1],{cr:0,sc:.6});for(const sd of[-1,1])K.patch(K.armSpot(sd,.55,-1.5),v=>{const w=.024*Math.sqrt(mx(.02,1-Math.pow(v*2-1,2)*.92));return[-w,w,-.036+.072*v];},qf,{nu:5,nv:7,th:.0046,puff:.003,off:.0004,stc:K.shade(c[1],.3),top:1});}
   if(id==='plain'||id==='hoops')for(const m of[-1,1])for(const e of id==='plain'?[-.0045,.0045]:[0]){const l=K.vline(m*1.62,.296,.470);line(K,l,e,id==='plain'?c[1]:c[2],.0012,id==='plain'?.0016:.0030);}
   /* the neck */if(old){const cf=K.fab('twill',c[1],{cr:.1,sc:.7});const q=K.spot(.548,0);blob(K,q,[[-.0055,.050],[-.0060,.010],[0,-.040],[.0060,.010],[.0055,.050]],K.fab('seam',K.shade(c[0],-.5),{cr:0}),.0010,2);for(const m of[-1,1]){const l=K.line(q,[[m*.0100,.046],[m*.0095,-.042]],{step:.010});K.band(l,[[.0052,.0004],[.0046,.0030],[-.0046,.0030],[-.0052,.0004]],cf,{ink:0});edge(K,l,m>0?-.0058:.0058,cf);}
@@ -86757,7 +86757,7 @@ CLO.add({id:'baseball',n:'Baseball shirt',slot:'top',cat:'tops',cover:{arm:.60,y
   if(id==='road')for(const[a,b,i]of[[.385,.425,1],[.440,.480,2]])ring(a,b,c[i]);
   if(id==='sunny'){/* bands round belly and sleeves */[[.330,.355,1],[.355,.380,2],[.380,.405,3]].forEach(([a,b,i])=>K.panel(J(c[i]),[(x,y)=>y-a,(x,y)=>b-y,K.C.noarm(.12)],{off:.0010,edge:0,ink:0,uvr:0}));[[.34,.385,3],[.385,.43,2],[.43,.475,1]].forEach(([a,b,i])=>ring(a,b,c[i]));}
   /* figures and shapes of felt */const q0=big(K.spot(rg?.450:.478,0),rg?2.0:1.45),fg=id==='sunny'?c[4]:id==='road'?c[1]:id==='stars'?c[1]:c[1],rm=id==='piped'||id==='pin'?(id==='pin'?c[3]:K.shade(c[1],-.5)):id==='road'?c[2]:id==='stars'?c[3]:id==='sunny'?c[2]:K.shade(c[1],-.45),D=s.d,put=(q,w=.0165)=>[...D].forEach((d,i)=>num2(K,q,d,(i-(D.length-1)/2)*w*2,.034,FT(fg),rm));
-  if(rg){put(q0);}else{put(big(K.spot(id==='sunny'?.480:.430,PI),id==='sunny'?1.7:2.2));if(id==='road'||id==='sunny')put(big(K.spot(.455,id==='road'?-.50:.50),1.05));else if(id!=='stars')put(big(K.spot(.400,-.62),.95));}
+  if(rg){put(q0);}else{put(big(K.spot(id==='sunny'?.480:.430,PI),id==='sunny'?1.7:2.2));if(id==='road'){put(big(K.spot(.448,0),2.0));/* two stripes down each side */for(const m of[-1,1])for(const[a,i]of[[1.02,1],[1.16,2]])K.band(K.vline(m*a,.302,.440),[[.0036,.0016],[-.0036,.0016]],K.fab('satin',c[i],{cr:0}),{ink:0});}else if(id==='sunny')put(big(K.spot(.455,.50),1.05));else if(id!=='stars')put(big(K.spot(.400,-.62),.95));}
   if(id==='piped'||id==='pin'){/* two bats crossed over a ball */const q=big(K.spot(.468,.62),1.55);for(const m of[-1,1]){const l=K.line(big(q,1,m*.72),[[0,-.024],[0,.026]],{step:.007});K.band(l,[[.0040,.0026+.0012*(m>0?1:0)],[-.0040,.0026+.0012*(m>0?1:0)]],FT(id==='pin'?c[3]:c[1]),{ink:0,f:u=>.42+.75*ss(.35,.9,u),fs:1});}blob(K,q,round(0,.002,.0140,14),FT(K.shade(c[1],-.45)),.0052,1);blob(K,q,round(0,.002,.0122,14),FT('#fbf7ea'),.0066,1);for(const m of[-1,1])K.stitch(K.line(q,[-.8,-.4,0,.4,.8].map(a=>[m*(.0150-.0095*C(a)),.002+S(a)*.0105])),{h:.0080,c:id==='pin'?'#b8322e':c[1],d:.0042});}
   if(id==='stars'){CLO.flat.star(K,K.spot(.455,.60),.027,FT(c[2]),.0020);CLO.flat.star(K,K.spot(.455,-.60),.027,FT(c[2]),.0020);for(const sd of[-1,1])for(const u of[-.9,0,.9])CLO.flat.star(K,K.armSpot(sd,.34,u),.0135,FT(c[1]),.0016);}
  }});
