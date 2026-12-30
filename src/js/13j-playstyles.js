@@ -51,7 +51,7 @@ function psScreen(u){if(!CK.cv)return;const P=PSC,anim=P.page==='boot'||P.rip>=0
     x.lineWidth=10;x.strokeStyle='#14112b';x.stroke();x.font=F(700,52);x.fillStyle='#0b2a22';x.fillText('TOUCH',bx,by+4);
     x.font=F(600,42);x.fillStyle='#ffffff';x.fillText('Choose your profession',W/2,642);}
   else if(P.page==='pick'){x.font=F(700,58);x.fillStyle='#ffffff';x.fillText('Choose your profession',W/2,72);
-    /* two rows: five, then four */PLAYSTYLES.forEach((S,i)=>{const top=i<5,cx=W/2+(top?i-2:i-6.5)*194,cy=top?232:508;badge(S.id,cx,cy,86);x.font=F(600,29);x.fillStyle='#ffffff';x.fillText(S.name,cx,cy+116);});
+    /* two rows: five, then the rest in the middle */PLAYSTYLES.forEach((S,i)=>{const top=i<5,cx=W/2+(top?i-2:i-(PLAYSTYLES.length+4)/2)*194,cy=top?232:508;badge(S.id,cx,cy,86);x.font=F(600,29);x.fillStyle='#ffffff';x.fillText(S.name,cx,cy+116);});
     x.font=F(500,32);x.fillStyle='#ffd24a';x.fillText('★ its whole skill is yours',W/2,712);}
   else if(P.page==='done'){const s=P.sel;x.font=F(700,58);x.fillStyle='#40e0a0';x.fillText(P.sel.length>1?'✓ Professions saved':'✓ Profession saved',W/2,108);
     s.forEach((id,i)=>{const cx=W/2+(i-(s.length-1)/2)*330,cy=360;badge(id,cx,cy,112);x.font=F(700,46);x.fillStyle='#ffffff';x.fillText(PS_BY[id].name,cx,cy+160);});

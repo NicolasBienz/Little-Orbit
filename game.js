@@ -26635,6 +26635,13 @@ var FSQ={k:null,d:0,e:0,wet:0,land:0,t:0,next:14};
   if(!(FSQ.k||FSQ.d||FSQ.e||FSQ.wet)||FSQ.next-->0)return;FSQ.next=22;if(FSQ.wet){FSQ.wet=0;fp.saidSwim=0;}
   if(FSQ.k){const k=FSQ.k;FSQ.k=null;t0(...k);}else if(FSQ.d){t0(FSQ.d===1?'📔 A new page in your Diary · press J':`📔 ${FSQ.d} new pages in your Diary · press J`);FSQ.d=0;}else if(FSQ.e){FSQ.e=0;t0('Press Esc for the menu: controls and settings');}
  }catch(e){}};setInterval(()=>FSQ.tick(),1000);}
+/* ---- the crafting menu opens on something you can make ---- it stood on the rope you had just made, and the axe that comes next was far up, out of sight. Until you have axe and pickaxe it also goes on to the next of them by itself, right after the rope */
+{const can=c=>c&&c.at!=='sea'&&!craftLocked(c)&&have(c.need),by=id=>RECIPES.find(c=>c.id===id),own=id=>(profile.res[id]||0)>0,
+ tool=()=>CREATIVE?null:['axe','pickaxe'].map(by).find(c=>c&&!own(c.id)&&can(c)),
+ show=c=>{craftShow(c.id);const b=$('invCraft').querySelector('.cIcon.on');if(b)b.scrollIntoView({block:'nearest'});};
+ const o0=openCraft;openCraft=function(){const was=IVP.k,shut=$('inv').hidden;o0.apply(this,arguments);if(!shut||$('inv').hidden||SEAC.on||KCF)return;
+  const t=tool(),c=t||(can(by(IVP.k))?null:(L=>L.find(c=>!own(c.id))||L[0])(craftList().filter(can)));if(c&&c.id!==was)show(c);};
+ const d0=craftDo;craftDo=function(c){const r=d0.apply(this,arguments);if(c&&c.id==='rope'&&!$('inv').hidden&&document.body.classList.contains('craftonly')){const t=tool();if(t)show(t);}return r;};}
 /* ---------- seasons that take their time ----------
    What the weather leaves lying on your own planets. Nothing of it is saved: it's added up from the clock, so it's right at once after a night's sleep, a flight or a week away, and the same in every view (far copies too).
    · sgNow(id,t) → {d how much snow lies 0..1, m how hard it's melting just now, th thawing (the snow has sharp wet edges and goes on the sunny side first, instead of a thin dust), w how wet everything is}. sgAdv is one
@@ -35176,7 +35183,7 @@ function psScreen(u){if(!CK.cv)return;const P=PSC,anim=P.page==='boot'||P.rip>=0
     x.lineWidth=10;x.strokeStyle='#14112b';x.stroke();x.font=F(700,52);x.fillStyle='#0b2a22';x.fillText('TOUCH',bx,by+4);
     x.font=F(600,42);x.fillStyle='#ffffff';x.fillText('Choose your profession',W/2,642);}
   else if(P.page==='pick'){x.font=F(700,58);x.fillStyle='#ffffff';x.fillText('Choose your profession',W/2,72);
-    /* two rows: five, then four */PLAYSTYLES.forEach((S,i)=>{const top=i<5,cx=W/2+(top?i-2:i-6.5)*194,cy=top?232:508;badge(S.id,cx,cy,86);x.font=F(600,29);x.fillStyle='#ffffff';x.fillText(S.name,cx,cy+116);});
+    /* two rows: five, then the rest in the middle */PLAYSTYLES.forEach((S,i)=>{const top=i<5,cx=W/2+(top?i-2:i-(PLAYSTYLES.length+4)/2)*194,cy=top?232:508;badge(S.id,cx,cy,86);x.font=F(600,29);x.fillStyle='#ffffff';x.fillText(S.name,cx,cy+116);});
     x.font=F(500,32);x.fillStyle='#ffd24a';x.fillText('★ its whole skill is yours',W/2,712);}
   else if(P.page==='done'){const s=P.sel;x.font=F(700,58);x.fillStyle='#40e0a0';x.fillText(P.sel.length>1?'✓ Professions saved':'✓ Profession saved',W/2,108);
     s.forEach((id,i)=>{const cx=W/2+(i-(s.length-1)/2)*330,cy=360;badge(id,cx,cy,112);x.font=F(700,46);x.fillStyle='#ffffff';x.fillText(PS_BY[id].name,cx,cy+160);});
@@ -84947,6 +84954,14 @@ let last='';const tell=()=>{const o=SET.discord===false?null:{id:DISCORD_ID,deta
 const row=document.createElement('label');row.className='chk';row.innerHTML='<input id="sDisc" type="checkbox"> Show on Discord';$('sOrb').closest('label').after(row);
 $('sDisc').checked=SET.discord!==false;$('sDisc').onchange=e=>{SET.discord=e.target.checked;saveSet();safe(tell);};
 setInterval(()=>safe(tell),2000);}
+/* ---------- the mouse comes back by itself ----------
+   Inventory, crafting, the Esc menu, Diary, skill tree, pins: they let go of the mouse, and after closing them the view stood still until you clicked, and that click was lost (the first swing of a new axe).
+   MSBK.on = a panel of MOUSE_PANELS (11) had the mouse. The key or the click that closes it takes the mouse back. The browser doesn't give it back on Esc: then the next key does (MAPX.re, 06b). */
+var MSBK={on:false};
+{const free=()=>fp&&!intro&&!LOTCAM.on&&!flight&&!scope&&!fp.hs&&!ALS&&!CIN.on&&!(fp.inRocket&&fp.tp),
+ look=esc=>{if(mousePanel()){MSBK.on=true;return;}if(!MSBK.on)return;MSBK.on=false;if(!free()||document.pointerLockElement)return;if(!esc)lockPointer();
+  setTimeout(()=>{if(free()&&!document.pointerLockElement&&!mousePanel())MAPX.re=true;},esc?0:150);};
+ for(const T of['keydown','click'])addEventListener(T,e=>{if(e.repeat)return;if(mousePanel())MSBK.on=true;setTimeout(()=>look(e.code==='Escape'),0);},true);}
 /* ---------- the window of the Windows app ---------- Settings, Graphics: Window = Windowed · Borderless · Fullscreen. Only where the program can do it: window.orbitApp.win (desktop/preload.js, from app 1.1.0 on); a browser has no such row.
    What he chose is kept by the program (desktop/window.js, window.json), not in SET: it must be known before the game is loaded, and F11 and Alt+Enter change it too: onWin tells the row, through showSet, which draws the settings anew. */
 if(window.orbitApp&&window.orbitApp.win){
