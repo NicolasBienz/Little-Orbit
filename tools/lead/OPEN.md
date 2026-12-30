@@ -15,6 +15,13 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 - No friend's car is drawn anywhere yet; what one would need (pose, look, add-ons: `carUnpack`, `carDress`) is there. Looked at on 27 Dec: parts in Creative (free), a robot's real flight home, friends' avatars with drill, hook, saw and scanner, the hook at gable roofs. Looked at on 26 Dec: shields (guard, four of them), three suits, hoverboard with all upgrades (speed, three jumps, glide, first person), desk's hold switch, chainsaw on garden trees, class screen, its Controls section, skill tree.
 - `tools/worlds/boards.js`: BOARDS(1) tries every contract of every planet at every rank (52,720 orders, no fault).
 
+## Zoo, skill k5 (30 Dec, branch wk-biz-zoo): the eight enclosures are in, this is still missing
+- Things for visitors and keepers, none is begun (hooks are ready: `BZV.zooStop`, `V.quick`, `V.slow`, `V.grow`; notes/home-food-farm.md): feed dispenser, keeper's hut with buckets, viewing platform, info board, souvenir stand, photo wall, vet's corner, ice-cream cart (into `W.bar`), shaded bench. Each 4 styles; the extra sales come out of the ticket's price.
+- Abilities in the zoo's panel, not begun: a feeding show at a fixed hour, naming an animal. (Young animals work.)
+- A second row of colours for the enclosures (fence and house); now only the coats, and who lives there (lions, petting pen).
+- Looked at too little: the animals at night, the young ones, the sea lions' leap through the hoop, red pandas on the rope bridge, the lions' mane while eating, a red panda's twig (not seen). Not measured: ms a frame with all eight on screen, a freeze while the first one is made on a slow machine.
+- The animals' rule (hitbox, eating, 8 habits, reactions) for these nine kinds: hitboxes, eating, habits are there; missing: they don't come to his hand (right click with food), shy or curious towards him, rain and thunder, playing with each other.
+
 ## Running now
 Nobody (28 December, 21:25 UTC). Left over from the four helpers of that evening: the Red Monster on Hard was never beaten by a test player (5 of 8 eyes at best; the user's x3 enemies and x4 damage kill him: the user decides); 1 drop of 800 fell through a hand; the Automator's first plate with one drill takes 10 minutes, and nobody checked that a real newcomer can pay for each step in time; the restaurant with staff wasn't measured again with the same furniture.
 Forbidden Forest and Intergalactic Trading Facilities are deleted (the user, 27 December): Lumbra is the wizard planet, the Corner Store city the trading one. No new planet unless the user asks.
