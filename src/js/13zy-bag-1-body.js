@@ -27,7 +27,7 @@ IBG.ball=(P,i,u,h,w,r)=>{const n='q'+i;P[n+'u']=u;P[n+'h']=h;P[n+'w']=w;P[n+'r']
 IBG.spr=(o,to,f,z,dt)=>{const w=f*2*PI,n=Math.max(1,Math.ceil(dt/.012)),h=dt/n;for(let i=0;i<n;i++){o.v+=(w*w*(to-o.x)-2*z*w*o.v)*h;o.x+=o.v*h;}return o.x;};
 const FT=(P,n,s)=>{const x=P['f'+n+'x']*s,o=P['f'+n+'o'];return{p:[X0+x,P['f'+n+'y'],Z0+P['f'+n+'z']],th:P['f'+n+'t'],tw:o,kx:.45};};
 /* → the layer of 13zy-moves */
-IBG.mv=(S)=>{const P=S.P,s=S.s,far=FT(P,'a',s),near=FT(P,'b',s);return{k:P.k,drop:P.drop,x:P.x*s,z:P.z,ax:X_,an:P.an,sy:P.sy,ub:[P.ux,P.uy*s,P.uz*s*-1],pit:-P.pit*1.6,yaw:P.hy*s,lid:P.lid,...(S.legs===false?{}:{feet:s>0?[far,near]:[near,far],fk:P.k*P.fk})};};
+IBG.mv=(S)=>{const P=S.P,s=S.s,far=FT(P,'a',s),near=FT(P,'b',s);return{k:P.k,drop:P.drop,x:P.x*s,z:P.z,ax:X_,an:P.an,sy:P.sy,ub:[P.ux,P.uy*s,P.uz*s*-1],pit:-P.pit*1.6,yaw:P.hy*s,lid:P.lid,...(S.legs===false?S.T&&S.T.stLeg?{feet:[],fk:Math.max(.001,Math.min(1,S.T.sit))}:{}:{feet:s>0?[far,near]:[near,far],fk:P.k*P.fk})};};
 /* the rest, once his body stands: called at the end of littleHeld */
 const _g=V(),_d=V(),_p=V(),_iq=Q4();
 IBG.place=(T,S,dt)=>{const P=S.P,s=S.s,L=LITTLE.S,U=T.U,M=T.mov;T.root.rotation.y=P.yaw*(S.yaw||0);S.rot=1;

@@ -9,7 +9,7 @@ const kf=(t,...a)=>{if(t<=a[0])return a[1];for(let i=2;i<a.length;i+=2)if(t<a[i]
 const back=(u,k=1.7)=>{u=cl(u)-1;return 1+(k+1)*u*u*u+k*u*u;},hit=(t,t0,d=.35,f=5)=>t<t0?0:Math.exp(-(t-t0)/d*3)*Math.cos((t-t0)*f*2*PI);
 IBG.kf=kf;const M={grin:0,smile:1,open:2,tongue:3,smirk:4,oh:5};
 /* ================= how he stands at it ================= */
-const stand=(P,l=.5)=>{P.k=1;P.yaw=1;P.fk=1;P.drop=.035+.055*l;P.z=.00+.05*l;P.an=.06+.20*l;P.ux=.12+.34*l;P.pit=-.02+.16*l;P.hy=.28;P.fax=-.15;P.faz=.08;P.fbx=.15;P.fbz=-.10;P.fat=0;P.fbt=.25*l;P.fbo=.5;P.fao=.35;P.op=1;P.k0=P.k1=1;P.tp=1;return P;};
+const stand=(P,l=.5)=>{P.k=1;P.yaw=1;P.fk=1;P.drop=.035+.055*l;P.z=.00+.05*l;P.an=.06+.20*l;P.ux=.12+.34*l;P.pit=-.08+.14*l;P.hy=.46;P.fax=-.15;P.faz=.08;P.fbx=.15;P.fbz=-.10;P.fat=0;P.fbt=.25*l;P.fbo=.5;P.fao=.35;P.op=1;P.k0=P.k1=1;P.tp=1;return P;};
 /* the camera's hand on the rim, holding it open; the far one down in it */
 const rim=(P,n='b',u=-.10,o={})=>{const c=n==='b'?1:-1;hand(P,n,pt(P,u,o.h||P.H||.56,c*(o.w||.150)),[c*.15,-1,.15],[-c,-.1,0],o.cu==null?.45:o.cu);};
 const inn=(P,n,u=.05,h=.40,w=0,cu=.3)=>hand(P,n,pt(P,u,h,w),[0,-1,.12],[n==='a'?1:-1,0,0],cu);
@@ -149,11 +149,12 @@ IBG.step=(T,S,want,dt,o)=>{dt=Math.min(dt,.05);const P=S.P;
 const holdStep=(T,S,dt,o)=>{let I=S.it;if(I&&I.belt!=null){I.belt+=dt;I.k=1-ss(.18,.30,I.belt);if(I.belt>.55){IBG.drop(S);IBG.go(S,'rest','',.2);S.wait=.4;}return;}
   if(o.belt&&I&&I.key===o.belt&&I.o){I.belt=0;S.say('ibgTuck');return;}
   if(!I||I.key!==o.key){if(I&&I.u>.02){I.u=Math.max(0,I.u-dt*7);I.k=cl(I.u*4);if(!o.key&&I.u<=.02)S.say('ibgStuff',1.1);return;}if(!o.key){IBG.drop(S);IBG.go(S,'rest','',.2);S.wait=.5;return;}S.own(o.key);I=S.it;if(!I||!I.o){S.none=(S.none||0)+dt;I=S.it=I||{key:o.key,o:null};I.u=0;I.k=0;I.key=o.key;}else{I.key=o.key;I.u=0;I.k=0;S.say('ibgZip',1.1);}}
+  if(!I.o){/* still being fetched: he goes on feeling for it */const o2=IBG.heldOf(I.key);if(!o2){I.u=.06+.05*sin(S.t*9);I.k=0;return;}I.o=o2;I.u=.05;T.root.add(o2);S.say('ibgZip',1.1);}
   I.u=Math.min(1,(I.u||0)+dt*4.2);I.k=cl(I.u*4);};
 /* sitting: on his lap · in the water: it floats before him · crouched: lower */
 IBG.place2=(P,S,o)=>{const m=o.mode;if(m==='low'){P.drop=Math.max(P.drop,.13);return;}
-  const y0=m==='sit'?o.y||.42:o.y||.30,k=m==='sit'?.66:.80,z0=m==='sit'?.36:.50,bz=P.bz,by=P.by,mv=(x,n)=>x;/* what was at the bag goes with it */
+  const y0=m==='sit'?o.y||.42:o.y||.46,k=m==='sit'?.66:.80,z0=m==='sit'?.36:.55,bz=P.bz,by=P.by,mv=(x,n)=>x;/* what was at the bag goes with it */
   const near=(z)=>ss(.22,.5,z);for(const n of[['ax','ay','az'],['bx_','by1','bz_']]){const q=near(P[n[2]]);P[n[2]]=mix(P[n[2]],(P[n[2]]-.61)*k+z0,q);P[n[1]]=mix(P[n[1]],P[n[1]]*k+y0,q);P[n[0]]*=mix(1,k,q);}
-  P.bz=(bz-.61)*k+z0;P.by=by*k+y0+(m==='swim'?.025*sin(S.t*2.6+S.sd):0);P.sc*=k;if(m==='swim'){P.rl_+=.06*sin(S.t*1.9);P.rx+=.05*sin(S.t*2.3);}
+  P.bz=(bz-.61)*k+z0;P.by=by*k+y0+(m==='swim'?.025*sin(S.t*2.6+S.sd):0);P.sc*=k;if(m==='swim'){P.rl_+=.06*sin(S.t*1.9);P.rx+=.05*sin(S.t*2.3);const q=S.sw=(S.sw||0)+(S.dt||.016)*5.2;P.fax=-.12-.04*Math.cos(q);P.fbx=.12-.04*Math.cos(q);P.fay=.11+.08*sin(q);P.fby=.11-.08*sin(q);P.faz=-.04+.15*Math.cos(q);P.fbz=-.04-.15*Math.cos(q);P.fat=.45+.3*sin(q);P.fbt=.45-.3*sin(q);P.fk=1;}
   P.drop=0;P.z=0;P.an*=.35;P.x=0;P.sy=mix(1,P.sy,.4);};
 }

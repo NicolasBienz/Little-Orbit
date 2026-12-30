@@ -78205,7 +78205,7 @@ IBG.ball=(P,i,u,h,w,r)=>{const n='q'+i;P[n+'u']=u;P[n+'h']=h;P[n+'w']=w;P[n+'r']
 IBG.spr=(o,to,f,z,dt)=>{const w=f*2*PI,n=Math.max(1,Math.ceil(dt/.012)),h=dt/n;for(let i=0;i<n;i++){o.v+=(w*w*(to-o.x)-2*z*w*o.v)*h;o.x+=o.v*h;}return o.x;};
 const FT=(P,n,s)=>{const x=P['f'+n+'x']*s,o=P['f'+n+'o'];return{p:[X0+x,P['f'+n+'y'],Z0+P['f'+n+'z']],th:P['f'+n+'t'],tw:o,kx:.45};};
 /* → the layer of 13zy-moves */
-IBG.mv=(S)=>{const P=S.P,s=S.s,far=FT(P,'a',s),near=FT(P,'b',s);return{k:P.k,drop:P.drop,x:P.x*s,z:P.z,ax:X_,an:P.an,sy:P.sy,ub:[P.ux,P.uy*s,P.uz*s*-1],pit:-P.pit*1.6,yaw:P.hy*s,lid:P.lid,...(S.legs===false?{}:{feet:s>0?[far,near]:[near,far],fk:P.k*P.fk})};};
+IBG.mv=(S)=>{const P=S.P,s=S.s,far=FT(P,'a',s),near=FT(P,'b',s);return{k:P.k,drop:P.drop,x:P.x*s,z:P.z,ax:X_,an:P.an,sy:P.sy,ub:[P.ux,P.uy*s,P.uz*s*-1],pit:-P.pit*1.6,yaw:P.hy*s,lid:P.lid,...(S.legs===false?S.T&&S.T.stLeg?{feet:[],fk:Math.max(.001,Math.min(1,S.T.sit))}:{}:{feet:s>0?[far,near]:[near,far],fk:P.k*P.fk})};};
 /* the rest, once his body stands: called at the end of littleHeld */
 const _g=V(),_d=V(),_p=V(),_iq=Q4();
 IBG.place=(T,S,dt)=>{const P=S.P,s=S.s,L=LITTLE.S,U=T.U,M=T.mov;T.root.rotation.y=P.yaw*(S.yaw||0);S.rot=1;
@@ -78252,7 +78252,7 @@ const kf=(t,...a)=>{if(t<=a[0])return a[1];for(let i=2;i<a.length;i+=2)if(t<a[i]
 const back=(u,k=1.7)=>{u=cl(u)-1;return 1+(k+1)*u*u*u+k*u*u;},hit=(t,t0,d=.35,f=5)=>t<t0?0:Math.exp(-(t-t0)/d*3)*Math.cos((t-t0)*f*2*PI);
 IBG.kf=kf;const M={grin:0,smile:1,open:2,tongue:3,smirk:4,oh:5};
 /* ================= how he stands at it ================= */
-const stand=(P,l=.5)=>{P.k=1;P.yaw=1;P.fk=1;P.drop=.035+.055*l;P.z=.00+.05*l;P.an=.06+.20*l;P.ux=.12+.34*l;P.pit=-.02+.16*l;P.hy=.28;P.fax=-.15;P.faz=.08;P.fbx=.15;P.fbz=-.10;P.fat=0;P.fbt=.25*l;P.fbo=.5;P.fao=.35;P.op=1;P.k0=P.k1=1;P.tp=1;return P;};
+const stand=(P,l=.5)=>{P.k=1;P.yaw=1;P.fk=1;P.drop=.035+.055*l;P.z=.00+.05*l;P.an=.06+.20*l;P.ux=.12+.34*l;P.pit=-.08+.14*l;P.hy=.46;P.fax=-.15;P.faz=.08;P.fbx=.15;P.fbz=-.10;P.fat=0;P.fbt=.25*l;P.fbo=.5;P.fao=.35;P.op=1;P.k0=P.k1=1;P.tp=1;return P;};
 /* the camera's hand on the rim, holding it open; the far one down in it */
 const rim=(P,n='b',u=-.10,o={})=>{const c=n==='b'?1:-1;hand(P,n,pt(P,u,o.h||P.H||.56,c*(o.w||.150)),[c*.15,-1,.15],[-c,-.1,0],o.cu==null?.45:o.cu);};
 const inn=(P,n,u=.05,h=.40,w=0,cu=.3)=>hand(P,n,pt(P,u,h,w),[0,-1,.12],[n==='a'?1:-1,0,0],cu);
@@ -78392,12 +78392,13 @@ IBG.step=(T,S,want,dt,o)=>{dt=Math.min(dt,.05);const P=S.P;
 const holdStep=(T,S,dt,o)=>{let I=S.it;if(I&&I.belt!=null){I.belt+=dt;I.k=1-ss(.18,.30,I.belt);if(I.belt>.55){IBG.drop(S);IBG.go(S,'rest','',.2);S.wait=.4;}return;}
   if(o.belt&&I&&I.key===o.belt&&I.o){I.belt=0;S.say('ibgTuck');return;}
   if(!I||I.key!==o.key){if(I&&I.u>.02){I.u=Math.max(0,I.u-dt*7);I.k=cl(I.u*4);if(!o.key&&I.u<=.02)S.say('ibgStuff',1.1);return;}if(!o.key){IBG.drop(S);IBG.go(S,'rest','',.2);S.wait=.5;return;}S.own(o.key);I=S.it;if(!I||!I.o){S.none=(S.none||0)+dt;I=S.it=I||{key:o.key,o:null};I.u=0;I.k=0;I.key=o.key;}else{I.key=o.key;I.u=0;I.k=0;S.say('ibgZip',1.1);}}
+  if(!I.o){/* still being fetched: he goes on feeling for it */const o2=IBG.heldOf(I.key);if(!o2){I.u=.06+.05*sin(S.t*9);I.k=0;return;}I.o=o2;I.u=.05;T.root.add(o2);S.say('ibgZip',1.1);}
   I.u=Math.min(1,(I.u||0)+dt*4.2);I.k=cl(I.u*4);};
 /* sitting: on his lap · in the water: it floats before him · crouched: lower */
 IBG.place2=(P,S,o)=>{const m=o.mode;if(m==='low'){P.drop=Math.max(P.drop,.13);return;}
-  const y0=m==='sit'?o.y||.42:o.y||.30,k=m==='sit'?.66:.80,z0=m==='sit'?.36:.50,bz=P.bz,by=P.by,mv=(x,n)=>x;/* what was at the bag goes with it */
+  const y0=m==='sit'?o.y||.42:o.y||.46,k=m==='sit'?.66:.80,z0=m==='sit'?.36:.55,bz=P.bz,by=P.by,mv=(x,n)=>x;/* what was at the bag goes with it */
   const near=(z)=>ss(.22,.5,z);for(const n of[['ax','ay','az'],['bx_','by1','bz_']]){const q=near(P[n[2]]);P[n[2]]=mix(P[n[2]],(P[n[2]]-.61)*k+z0,q);P[n[1]]=mix(P[n[1]],P[n[1]]*k+y0,q);P[n[0]]*=mix(1,k,q);}
-  P.bz=(bz-.61)*k+z0;P.by=by*k+y0+(m==='swim'?.025*sin(S.t*2.6+S.sd):0);P.sc*=k;if(m==='swim'){P.rl_+=.06*sin(S.t*1.9);P.rx+=.05*sin(S.t*2.3);}
+  P.bz=(bz-.61)*k+z0;P.by=by*k+y0+(m==='swim'?.025*sin(S.t*2.6+S.sd):0);P.sc*=k;if(m==='swim'){P.rl_+=.06*sin(S.t*1.9);P.rx+=.05*sin(S.t*2.3);const q=S.sw=(S.sw||0)+(S.dt||.016)*5.2;P.fax=-.12-.04*Math.cos(q);P.fbx=.12-.04*Math.cos(q);P.fay=.11+.08*sin(q);P.fby=.11-.08*sin(q);P.faz=-.04+.15*Math.cos(q);P.fbz=-.04-.15*Math.cos(q);P.fat=.45+.3*sin(q);P.fbt=.45-.3*sin(q);P.fk=1;}
   P.drop=0;P.z=0;P.an*=.35;P.x=0;P.sy=mix(1,P.sy,.4);};
 }
 /* ---------- the bag and the game (13zy-bag-3-hook) ----------
@@ -78459,7 +78460,7 @@ const wire=(T,S,own)=>{S.T=T;const near=()=>{if(own)return 1;const d=T.root.getW
   S.after=(S,P,g)=>after(T,S,P,g);};
 /* the thing k at the size of his hand: its foot at the glove, up along y */
 const heldOf=k=>{let q=IBG.held.get(k);if(q&&q.o){q.t=IBG.fr;return q.o;}if(!q)IBG.held.set(k,q={o:null,n:0,t:IBG.fr});if(q.n++>90&&k[0]!=='#')return heldOf('#parcel');if(q.n%8!==1)return null;
-  let o=null;try{o=k[0]==='#'?IBG.thing(k.slice(1)):lhMake(k);}catch(e){console.warn('bag',k,e);q.n=99;}if(!o)return null;const W=new THREE.Group(),I=new THREE.Group();I.add(o);W.add(I);W.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(o),s=b.getSize(V()),c=b.getCenter(V()),m=Math.max(s.x,s.y,s.z,.01),tall=s.y>s.x*1.7,f=Math.min((tall?.50:.32)/m,2.2);I.scale.setScalar(f);I.position.set(-c.x*f,-b.min.y*f-(tall?.13:.0),-c.z*f);
+  let o=null;try{o=k[0]==='#'?IBG.thing(k.slice(1)):lhMake(k);}catch(e){console.warn('bag',k,e);q.n=99;}if(!o)return null;const W=new THREE.Group(),I=new THREE.Group();I.add(o);W.add(I);W.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(o),s=b.getSize(V()),c=b.getCenter(V()),m=Math.max(s.x,s.y,s.z,.01),tall=s.y>s.x*1.7,f=Math.min((tall?.50:.32)/m,2.2);I.scale.setScalar(f);I.position.set(-c.x*f,-b.min.y*f-(tall?.19:-.075),-c.z*f+(tall?0:.02));
   try{snwOff(W);heroWear(W);}catch(e){}q.o=W;/* no more than a dozen kept */if(IBG.held.size>16){let l=null;for(const[a,x]of IBG.held)if(x.o&&!x.o.parent&&a!==k&&a[0]!=='#'&&(!l||x.t<l[1]))l=[a,x.t];if(l)IBG.held.delete(l[0]);}return W;};IBG.heldOf=heldOf;
 /* ---- the glove at the pocket, the moth, the handkerchiefs ---- */
 const mothMake=()=>{const g=new THREE.Group(),H=K.heap();H.add(new THREE.CapsuleGeometry(.0095,.030,6,10).rotateX(PI/2),(v,c)=>c.set('#9a8468').lerp(K.C('#5d4c3a'),Math.sin(v.z*400)>0?.5:0));H.add(new THREE.SphereGeometry(.0105,10,8),'#6b5842',K.M4(0,.002,.027));for(const s of[-1,1]){H.add(new THREE.SphereGeometry(.0048,8,6),'#15110d',K.M4(s*.007,.006,.034));H.add(K.tube([V(s*.004,.008,.032),V(s*.011,.022,.040),V(s*.021,.026,.044)],.0016,8,5),'#5d4c3a');}g.add(K.hard(H.done()));
@@ -78478,17 +78479,17 @@ const after=(T,S,P,g)=>{const s=S.s,dt=S.dt||.016;
 /* ---- every frame of his body ---- */
 const dress=(T,id)=>{const own=T===TOON.av;let S=T.bag||(own?IBG.me:null);if(!S){S=IBG.state(T,id);T.bag=S;}if(S.B.id!==id){S.B.g.removeFromParent();const B=IBG.make(id);S.B=B;S.wg&&S.wg.removeFromParent();}T.bag=S;if(own)IBG.me=S;if(S.T!==T){wire(T,S,own);for(const f of S.fly)T.root.add(f.o);if(S.moth)T.root.add(S.moth);if(S.it&&S.it.o)T.root.add(S.it.o);}home(T,S);return S;},home=(T,S)=>{if(S.B.g.parent!==T.root)T.root.add(S.B.g);if(S.moth&&S.moth.parent!==T.root)T.root.add(S.moth);if(S.chain&&S.chain.parent!==T.root)T.root.add(S.chain);};
 IBG.dress=dress;const idOf=T=>T===TOON.av?IBG.by[TOON.cfg.bag]?TOON.cfg.bag:IBG.L[0].id:IBG.by[T.bagId]?T.bagId:IBG.L[0].id;
-{const a0=littleAnim;littleAnim=function(T,dt,st){const own=T===TOON.av;let S=T.bag||(own&&IBG.me&&IBG.me.ph?dress(T,idOf(T)):null);const can=free(T,st),w=IBG.want(T,st)&&can&&!st.air;
+{const a0=littleAnim;littleAnim=function(T,dt,st){const own=T===TOON.av;let S=T.bag||(own&&IBG.me&&IBG.me.ph?dress(T,idOf(T)):null);const can=free(T,st),w=IBG.want(T,st)&&can&&(!st.air||!!st.sit||!!st.swim);
   if(!w&&!(S&&S.ph))return a0.apply(this,arguments);
   if(!S||S.B.id!==idOf(T)||S.T!==T)S=dress(T,idOf(T));
   /* he wasn't there for a while (a film, a rocket), or can't now */if(S.ph&&(!can||IBG.fr-S.fr>4)){IBG.clear(T,S);if(!w)return a0.apply(this,arguments);}S.fr=IBG.fr;
   const mode=st.sit?'sit':st.swim?'swim':own&&typeof CRH!=='undefined'&&CRH.k>.3?'low':'s';if(!S.ph&&w){home(T,S);face(T,S,mode);}
-  const o=S.o||(S.o={});o.mode=mode;const v=st.speed||0;o.go=(o.go||0)+((v>.12?1:0)-(o.go||0))*Math.min(1,dt*9);if(o.go<.01)o.go=0;o.own=own;o.key=own&&w?IBG.key():null;o.belt=own&&IBG.belt?IBG.belt.k:null;S.dt=dt;S.legs=mode==='s'||mode==='low'?o.go<.05:false;S.floor=mode==='swim'||mode==='sit'?-3:0;
+  const o=S.o||(S.o={});o.mode=mode;const v=st.speed||0;o.go=(o.go||0)+((v>.12?1:0)-(o.go||0))*Math.min(1,dt*9);if(o.go<.01)o.go=0;o.own=own;o.key=own&&w?IBG.key():null;o.belt=own&&IBG.belt?IBG.belt.k:null;S.dt=dt;S.legs=mode==='sit'?false:o.go<.05||mode==='swim';S.floor=mode==='swim'||mode==='sit'?-3:0;
   const on=IBG.step(T,S,w,dt,o);if(own&&IBG.belt&&(S.it&&S.it.belt!=null||(IBG.belt.t-=dt)<0))IBG.belt=null;
   if(!on){if(!S.ph)IBG.clear(T,S);return a0.apply(this,arguments);}
   if(S.ph==='draw'){/* the tool he holds comes out from behind him */const e=S.k*S.k;st.mv=own&&heldItem()?{k:Math.min(1,S.k*3),pi:-.85*e,pid:-.85*e,ab:.25*e,ub:[0,-.12*e,0],pit:-.05*e}:null;if(!st.mv)delete st.mv;return a0.apply(this,arguments);}
-  st.mv=IBG.mv(S);st.emote=null;if(mode!=='s'&&mode!=='low'){st.headYaw=0;st.headPitch=0;}return a0.apply(this,arguments);};
- const h0=littleHeld;littleHeld=function(T,dt,st){const r=h0.apply(this,arguments),S=T.bag;if(S&&S.ph&&S.ph!=='draw'&&S.fr===IBG.fr)IBG.place(T,S,dt);else if(S&&S.rot&&(!S.ph||S.ph==='draw')){S.rot=0;const p=S.ph,k=S.k,t=S.t;IBG.clear(T,S);S.ph=p;S.k=k;S.t=t;}return r;};}
+  st.mv=IBG.mv(S);st.emote=null;if(mode==='sit'||mode==='swim'){st.headYaw=0;st.headPitch=0;}if(mode==='swim'){/* upright, treading water: the pose has his legs, not the breast stroke */st.swim=false;st.air=false;st.speed=0;const r=a0.apply(this,arguments);st.swim=true;return r;}return a0.apply(this,arguments);};
+ const h0=littleHeld;littleHeld=function(T,dt,st){const r=h0.apply(this,arguments),S=T.bag;/* upright in the water he'd stand half a metre deeper than he swims */if(S){const w=S.o&&S.o.mode==='swim'&&S.ph;if(w)T.bgL=1;if(T.bgL){const u=1-T.swim;if(!st.swim&&!w||u<.01&&!w){T.bgL=0;T.root.position.y=0;}else T.root.position.y=.50*u;}}if(S&&S.ph&&S.ph!=='draw'&&S.fr===IBG.fr){IBG.place(T,S,dt);if(S.o.mode==='sit'&&T.stLeg){/* his feet stay where the seat puts them (13zx-a-forms), his back bends all the same */T.U.uUb.value.set(S.P.ux,S.P.uy*S.s,-S.P.uz*S.s).multiplyScalar(S.P.k);}}else if(S&&S.rot&&(!S.ph||S.ph==='draw')){S.rot=0;const p=S.ph,k=S.k,t=S.t;IBG.clear(T,S);S.ph=p;S.k=k;S.t=t;}return r;};}
 /* the old sack of 12z4 stays away: only whether his hands are full */
 invaLittle=function(T){const S=T.bag;return!!(S&&S.ph&&S.ph!=='draw'&&S.fr===IBG.fr);};
 /* ---- what the player points at ---- */
@@ -78498,7 +78499,7 @@ IBG.key=()=>invHold?invHold.k:slotDrag?slotGet(slotDrag.w,slotDrag.i):IBG.hov.k&
 {const m0=slotMove;slotMove=function(a,b){const k=b.w==='H'&&a.w==='G'?slotGet(a.w,a.i):null,r=m0.apply(this,arguments);if(k&&profile.hot[b.i]===k){IBG.belt={k,t:.4};IBG.hov.k=null;}return r;};}
 /* ---- the picture beside the panels ---- */
 IBG.vs={k:0,x:0,to:0,on:0,w:0};
-IBG.room=()=>{/* → how far (px) to slide the picture so that he stands in the middle of what is free beside the panels, 0 none */const W=innerWidth,L=[...$('inv').querySelectorAll('*')].filter(e=>e.id==='invBag'||e.id==='craftBox'||e.classList.contains('invP')||e.dataset&&e.dataset.panel!=null);let r=0,l=W;const add=e=>{const b=e.getBoundingClientRect();if(b.width>40&&b.height>40&&b.width<W*.97){r=Math.max(r,b.right);l=Math.min(l,b.left);}};for(const e of $('inv').children)add(e);if(!r)L.forEach(add);const free=W-r;if(!(r>W*.5)||free<118)return 0;return Math.round(W/2-(r+free/2));};
+IBG.room=()=>{/* → how far (px) to slide the picture so that he stands in the middle of what is free beside the panels, 0 none */const W=innerWidth,L=[...$('inv').querySelectorAll('*')].filter(e=>e.id==='invBag'||e.id==='craftBox'||e.classList.contains('invP')||e.dataset&&e.dataset.panel!=null);let r=0,l=W;const add=e=>{const b=e.getBoundingClientRect();if(b.width>40&&b.height>40&&b.width<W*.97){r=Math.max(r,b.right);l=Math.min(l,b.left);}};for(const e of $('inv').children)add(e);if(!r)L.forEach(add);const free=W-r;if(!(r>W*.5)||free<118)return 0;return Math.round(W/2-(r+free/2)-Math.min(free*.12,innerHeight*.05)/* the bag stands to his left */);};
 IBG.tick=dt=>{IBG.fr++;const H=IBG.hov;if(H.k)H.t+=dt;if($('inv').hidden)H.k=null;
   const S=IBG.me,G=IBG.vs,on=!!(IBG.SHIFT&&S&&S.ph&&!$('inv').hidden&&S.fr>=IBG.fr-3&&fp&&fp.tp&&!LOTCAM.on);if(on&&!G.on){G.ask=3;}if(on&&G.ask>0&&--G.ask===0||on&&G.w!==innerWidth&&!G.ask){G.w=innerWidth;G.to=IBG.room();}G.on=on;if(!on)G.ask=0;
   const to=on?1:0;G.v=G.v||0;G.k+=(to-G.k)*(1-Math.exp(-dt*(on?7.5:9)));if(Math.abs(G.k-to)<.002)G.k=to;const x=G.k*G.to;
