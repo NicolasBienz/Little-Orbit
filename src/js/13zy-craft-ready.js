@@ -5,6 +5,7 @@
      menu        what turns in the crafting panel (12z5)
      film        the Diary's small canvas (12t: the films play on it, 12's craftPaste puts the picture in its box) and the shaders of tool, rope and ink there
      hand        the tools and gloves in your hands (if the title was too short for it), what the ink line round them needs (toolOutlinePass, 12c), and the tool in Little's hand
+     water       not for a film, but it fell into the middle of one: the drops, the wet spot and the splash of the first fish that jumps near you, or of your own jump into a lake (12y, 12z6)
      tool:<id>   one tool's three pieces and the look you wear, sent to that canvas by drawing them once, unseen · suit:<id> the same for a suit (12s4)
    The first three behind the title once Play is ready, or when you stand still (cfrTick, after invWarmTick); a tool as soon as you have what it takes, or its recipe is open in the panel.
    cfrStart(kind,go) (playCraft, 12): the film begins at once if its jobs are done. If not, they're done now, a bit a frame, while the game goes on, and it begins after that (after CFR.max seconds whatever happens).
@@ -28,6 +29,8 @@ const J={
   *film(){const P=[],D=diaryRen();yield;const g=new THREE.BufferGeometry();for(const m of[tkMat(0),tkRopeM(),tkInkW(.7)]){P.push(...cfrShader(D.r,new THREE.Mesh(g,m),D.cam,D.sc));yield;}yield*settle(D.r,P);},
   *hand(){const P=[],rt=composer.renderTarget1,S=new Set(),L=[];for(const g of vmCam.children)g.traverse(o=>{if(!o.isMesh||o.userData.ink)return;let h=0;for(let a=o;a;a=a.parent)if(a.userData.fpHand)h=1;const m=h?o.material.side===THREE.BackSide?null:o.userData.maskH||TO.mH:o.userData.maskM||TO.mA,k=m&&m.type+m.customProgramCacheKey()+m.side+(m.vertexShader||'').length;if(m&&!S.has(k)){S.add(k);L.push([o,m]);}});
     for(const[o,m]of L){P.push(...cfrShader(renderer,as(o,m),vmCam,vmScene,rt));yield;}P.push(...cfrShader(renderer,TO.scene,TO.cam,TO.scene));yield;gpuAsk(vmCam,false,true);gpuAsk(lhMake('axe'));yield*settle(renderer,P);},
+  *water(){if(!SPL.sets[0])SPL.sets[0]=splSet();yield;if(!SPL.D)SPL.D=splDrops();yield;gpuAsk([SPL.sets[0].g,SPL.D.m,new THREE.Mesh(WATER_GEO,WATER_MAT)]);yield;
+    /* every wet spot has a material of its own and throws it away; this one stays, and with it the shader */gpuAsk(CFR.wet=new THREE.Mesh(new THREE.PlaneGeometry(.6,.6),new THREE.MeshBasicMaterial({map:splatTex(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4})));},
   *tool(t){const a=axeClone(true,tkCraft(t));yield;show(a);yield;const id=tkLook(t);if(id!==TGL.T[t][0].id){const o=tkModel(t,id,.7);yield;show(o);}},
   *suit(k){const S=suitStage(k);if(!S)return;const{r}=diaryRen(),E=new THREE.Scene(),cut=p=>{r.clippingPlanes=p;r.render(E,S.cm);}/* the shaders asked for are for as many cuts as in the last picture */;S.sc.add(new THREE.Mesh(S.bitG,S.mat));yield;
     diarySize();const P=cfrShader(r,S.sc,S.cm,S.sc);yield;S.dummy.visible=false;try{cut([S.pl]);for(const o of S.suit)P.push(...cfrShader(r,o,S.cm,S.sc));}finally{cut([]);}yield;yield*settle(r,P);
@@ -41,12 +44,12 @@ window.cfrRun=run;
 const mine=k=>(profile.res[k]||0)>0;
 /* the films that may come next: what you can make now and don't have */
 const due=()=>{const L=[];for(const c of RECIPES)if(TOOLS.includes(c.id)&&!mine(c.id)&&!craftLocked(c)&&have(c.need))L.push(...needs(c.id));return L;};
-const quiet=dt=>{if(intro)return!!(intro.menu&&TRD.ready&&!gpuLeft()&&INVW.i>=INVW_STEPS.length);const s=fp&&!LND.on&&!flight&&!fp.dive&&!keys.size&&!AXE.chop&&!PICK.mine&&!fp.air&&Math.abs(fp.vy||0)<.01;CFR.still=s?CFR.still+dt:0;return CFR.still>.6;};
+const quiet=dt=>{if(intro)return!!(intro.menu&&TRD.ready&&!gpuLeft()&&INVW.i>=INVW_STEPS.length);const s=fp&&!LND.on&&!flight&&!fp.dive&&!keys.size&&!AXE.chop&&!PICK.mine&&(fp.swim||Math.abs(fp.vy||0)<.01);CFR.still=s?CFR.still+dt:0;return CFR.still>.6;};
 const playing=()=>!$('craft').hidden;
 window.cfrTick=dt=>{if(playing()){MINI_GAP=2;/* no new picture of another world (14) */return;}if(window.modelsPending||INVH.seq)return;
   if(!$('inv').hidden){const c=IVP.k&&isFilm(IVP.k)&&RECIPES.find(x=>x.id===IVP.k);run([...(c&&!craftLocked(c)?needs(IVP.k):[]),'menu','film','hand'],3);return;}
   if(!quiet(dt))return;CFR.t+=dt;if(CFR.t<.06)return;CFR.t=0;if((CFR.look-=.06)<=0){CFR.look=1;CFR.due=profile?due():[];}
-  run(['menu','hand',...(profile&&TOOLS.every(mine)?[]:['film']),...CFR.due],0);};
+  run(['menu','hand',...(profile&&TOOLS.every(mine)?[]:['film']),...CFR.due,...(state&&state.water?['water']:[])],0);};
 {const w0=invWarmTick;invWarmTick=function(dt){w0(dt);safe(cfrTick,dt);};}
 /* while a film plays nothing is built for the sky either (13d, 13pa): one thing on another world can take a tenth of a second. It goes on where it was */
 {const o0=orbTick;orbTick=function(){if(!playing())o0();};

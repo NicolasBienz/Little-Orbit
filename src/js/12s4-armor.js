@@ -87,7 +87,7 @@ function suitStage(kind){const m=armorModel(kind);if(!m)return null;const sc=new
   /* the ink has a shader of its own, which knows nothing of clipping: it's cut off at the same height by itself */let ink=SUITF.ink;if(!ink){ink=SUITF.ink=suit[1].material.clone();ink.uniforms.uCut={value:0};ink.vertexShader=ink.vertexShader.replace('void main(){','varying float vCut;void main(){vCut=(modelMatrix*vec4(position,1.)).y;');ink.fragmentShader=ink.fragmentShader.replace('void main(){','varying float vCut;uniform float uCut;void main(){if(vCut>uCut)discard;');}suit[1].material=ink;
   /* what flies off at a blow: sparks, stars or chips of stone */const bitG=new THREE.OctahedronGeometry(toon?.022:.014,0),mat=SUITF.bit||(SUITF.bit=new THREE.MeshBasicMaterial());mat.color.set(stone?0xb9b2a4:toon?0xffd84a:0xffb03a);
   return{sc,cm,H,piv,suit,dummy,pl,ink,bitG,mat,stone,toon};}
-function craftSuit(done,kind){const S=suitStage(kind),end=()=>{$('craft').hidden=true;craftR.clippingPlanes=[];craftR.autoClear=true;diarySize();done();};if(!S)return end();
+function craftSuit(done,kind){const S=suitStage(kind),end=()=>{$('craft').hidden=true;diarySize();done();};if(!S)return end();
   const{sc,cm,H,piv,suit,dummy,pl,ink,bitG,mat,stone,toon}=S,bits=[],HIT=[.45,.95,1.45,1.95],LV=[.30,.52,.72,1.02],T1=2.45,END=3.9;
   const msg=s=>{if($('craftT').textContent!==s)$('craftT').textContent=s;};let t=0,last=performance.now(),n=0,lv=0,landed=0;msg(stone?'Lashing it together…':'Hammering it into shape…');
   const step=()=>{const now=performance.now(),dt=Math.min(.05,(now-last)/1000);t+=dt;last=now;
@@ -98,6 +98,6 @@ function craftSuit(done,kind){const S=suitStage(kind),end=()=>{$('craft').hidden
     piv.scale.set(1+(sq+z)*.6,1-sq-z,1+(sq+z)*.6);piv.position.y=k<.8?Math.max(0,hop):0;piv.rotation.y=-.95+.25*Math.sin(t*1.4)*(1-e)+e*1.27;
     if(k>=.8&&!landed){landed=1;sfx('craft');noise(.12,600,1,.2,'lowpass');msg(ARMORS[kind].n+' crafted!');}
     const f=1-.10*e;cm.position.set(.12,H*.62,H*2.35*f);cm.lookAt(0,H*.49,0);
-    /* the dummy whole, the suit only as far as it's finished */suit.forEach(x=>x.visible=false);dummy.visible=true;craftSize();craftR.autoClear=true;craftR.clippingPlanes=[];craftR.render(sc,cm);if(lv>.01){suit.forEach(x=>x.visible=true);dummy.visible=false;bits.forEach(x=>x.visible=false);craftR.autoClear=false;craftR.clippingPlanes=lv<1?[pl]:[];ink.uniforms.uCut.value=lv<1?pl.constant:9;craftR.render(sc,cm);bits.forEach(x=>x.visible=true);}craftPaste();
+    /* the dummy whole, the suit only as far as it's finished */suit.forEach(x=>x.visible=false);dummy.visible=true;craftSize();craftR.autoClear=true;craftR.clippingPlanes=[];craftR.render(sc,cm);if(lv>.01){suit.forEach(x=>x.visible=true);dummy.visible=false;bits.forEach(x=>x.visible=false);craftR.autoClear=false;craftR.clippingPlanes=lv<1?[pl]:[];ink.uniforms.uCut.value=lv<1?pl.constant:9;craftR.render(sc,cm);bits.forEach(x=>x.visible=true);}craftPaste();craftR.clippingPlanes=[];craftR.autoClear=true;/* a picture may be taken on it between two of ours (12t) */
     if(t<END)requestAnimationFrame(step);else{bitG.dispose();end();}};
   requestAnimationFrame(step);}

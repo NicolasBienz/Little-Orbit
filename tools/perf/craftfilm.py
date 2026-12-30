@@ -1,10 +1,10 @@
 """craftfilm.py: a player makes an axe, a pickaxe, ... and watches the film of it, behind a slow graphics driver (slowcard.js): every stop from the click on Craft until the thing is in his hand, and what it was.
    DEV=0 LATE=1 python3 tools/test_build.py . /tmp/x ; (cd /tmp/x && python3 -m http.server 8794 &)
-   python3 tools/perf/craftfilm.py http://localhost:8794 axe pickaxe axe            by real keys and clicks: E, the picture of it, Craft; the film; E again, the thing in hand. One after the other in the same browser
+   python3 tools/perf/craftfilm.py http://localhost:8794 axe pickaxe axe            by real keys and clicks: E, the picture of it, Craft; the film; E again, the thing in hand (a dish, f_pizza: at a kitchen put down beside him). One after the other in the same browser
    --ms 150 --par 3: a shader takes 150 ms, three at a time · --ctx 60: a new WebGL canvas takes 60 ms · --plain: this computer's own speed, really drawn, nothing made slower · --min 50: stops from 50 ms on
    --warm 8: seconds he walks about before the first E · --read 1: seconds between the menu and Craft · --via I: by the inventory · --prof: with the browser's own profile (what the script did in a stop) · --shots DIR: pictures of the film
    --keepdisk FILE: writes down which shaders the driver knows when he has stood there for a while, before the first E · --disk FILE: it knows those from the start (an earlier visit): the title takes a quarter of the time
-   --save FILE: starts with that save (JSON of localStorage) · --look axe:viking: he wears that look · --card FILE: where slowcard.js is
+   --save FILE: starts with that save (JSON of localStorage) · --view third: in third person · --look axe:viking: he wears that look · --card FILE: where slowcard.js is
    craftfilm.py --show OUT/axe1.json [min ms]  prints a run again
    All times are what a frame would take on a computer that does nothing else: what the page's own thread really worked (/proc), and the waits for the driver at their full length. By the clock ('by the clock' in the
    list) a frame is as long as the other programs here let it be"""
@@ -106,7 +106,7 @@ if '--show' in A:
 
 from playwright.sync_api import sync_playwright
 PLAIN=opt('--plain',None,True);MS,PAR,CTX,MIN=float(opt('--ms',150)),int(opt('--par',3)),float(opt('--ctx',60)),float(opt('--min',50));WARM,READ,VIA=float(opt('--warm',8)),float(opt('--read',1)),opt('--via','E');OUT,SAVE,SHOTS,CARD,GFX=opt('--out','/tmp/craftfilm'),opt('--save'),opt('--shots'),opt('--card',H+'/slowcard.js'),opt('--gfx','high')
-PROF,LOOKS,PORT,QUICK=opt('--prof',None,True),opt('--look'),opt('--port'),opt('--quick',None,True);W,HH=[int(x) for x in opt('--size','960x540').split('x')];DRAW=opt('--draw',None,True) or PLAIN or bool(SHOTS);TAIL=float(opt('--tail',2.5));DISK,KEEP=opt('--disk'),opt('--keepdisk')
+PROF,LOOKS,PORT,QUICK=opt('--prof',None,True),opt('--look'),opt('--port'),opt('--quick',None,True);VIEW=opt('--view','first');W,HH=[int(x) for x in opt('--size','960x540').split('x')];DRAW=opt('--draw',None,True) or PLAIN or bool(SHOTS);TAIL=float(opt('--tail',2.5));DISK,KEEP=opt('--disk'),opt('--keepdisk')
 URL=A.pop(0).rstrip('/');os.makedirs(OUT,exist_ok=True)
 CHROME=next(x for x in('/opt/pw-browsers/chromium','/usr/bin/google-chrome') if os.path.exists(x))
 PLOCK="(()=>{let L=null;const ev=()=>setTimeout(()=>document.dispatchEvent(new Event('pointerlockchange')),0);Object.defineProperty(Document.prototype,'pointerLockElement',{get:()=>L,configurable:true});Element.prototype.requestPointerLock=function(){L=this;ev();return Promise.resolve();};Document.prototype.exitPointerLock=function(){if(L){L=null;ev();}};})()"
@@ -120,7 +120,7 @@ with sync_playwright() as P:
     E=lambda js:p.evaluate('s=>__t.evalT(s)',js);say=lambda *a:print('   ',*a,flush=True);js=json.dumps
     t=time.time();p.goto(URL+'/index.html',timeout=180000,wait_until='domcontentloaded');p.wait_for_function("window.__t&&!document.getElementById('title').hidden",timeout=170000,polling=300);E(open(H+'/craftfilm.js').read())
     while not E('CF.title()') and time.time()-t<150:time.sleep(.4)
-    say(f'title after {time.time()-t:.0f} s');say(E('CF.play()'));time.sleep(1);say('films:',E('CF.films()'));p.mouse.move(W//2,HH//2);p.evaluate("()=>{document.querySelector('#c').requestPointerLock()}")
+    say(f'title after {time.time()-t:.0f} s');say(E('CF.play()'));say('view',E(f'CF.view({js(VIEW)})'));time.sleep(1);say('films:',E('CF.films()'));p.mouse.move(W//2,HH//2);p.evaluate("()=>{document.querySelector('#c').requestPointerLock()}")
     if LOOKS:
         for x in LOOKS.split(','):k,v=x.split(':');say('look',E(f'(()=>{{(profile.toolLook=profile.toolLook||{{}})[{js(k)}]={js(v)};profile.visited=Object.assign({{}},profile.visited,{{sparta:1,maze:1,store:1,mining:1,bolon:1,magic:1,atlantis:1,mecharis:1,noir:1}});return tkLook({js(k)});}})()'))
     # he walks a little, stands, looks round
@@ -132,6 +132,8 @@ with sync_playwright() as P:
     for w in [x for a in A for x in a.split(',')]:
         n[w]=n.get(w,0)+1;name=f'{w}{n[w]}';need=E(f'CF.need({js(w)})')
         if not need:say('no recipe',w);continue
+        COOK=E(f'typeof KC_OF==="object"&&!!KC_OF[{js(w)}]');E(f'CF.w={js(w)}')
+        if COOK:say('kitchen',E('CF.kitchen()'));time.sleep(3)
         E(f'CF.skill({js(w)})');E('CF.give('+js({k:v for k,v in need.items() if k not in('credits','coins')})+')');time.sleep(.3)
         c=None;mark=0
         if PROF:c=p.context.new_cdp_session(p);c.send('Profiler.enable');c.send('Profiler.setSamplingInterval',{'interval':500});c.send('Profiler.start')
@@ -140,12 +142,12 @@ with sync_playwright() as P:
         if not QUICK:time.sleep(.6)
         if E('CF.now()')['k']!=w:p.click(f'#invCraft [data-c="{w}"]',timeout=60000)
         if not QUICK:time.sleep(READ)
-        E("CF.ph('film')");p.click('#invItemCraft',timeout=60000);q=E('CF.now()');end=None;st=time.time();sh=0
+        E("CF.ph('film')");p.click('#invItemCraft',timeout=60000);q=E('CF.now()');end=None;st=time.time();sh=0;sn=False
         click=p.evaluate("__CX.EV.filter(e=>e.n==='click').pop().at")
-        while time.time()-st<40:
-            q=E('CF.now()')
+        while time.time()-st<90:
+            q=E('CF.now()');sn=sn or q['film']
             if q['film'] and SHOTS and q['t']-click>sh*650:p.screenshot(path=f'{SHOTS}/{name}-{sh:02d}.jpg',type='jpeg',quality=85);sh+=1
-            if not q['film'] and (q['have'].get(w,0)>q0['have'].get(w,0) or w not in q['have'] or time.time()-st>25) and q['t']-click>400:end=q['t'];break
+            if not q['film'] and (q['have'].get(w,0)>q0['have'].get(w,0) or w not in q['have'] or time.time()-st>(25 if not COOK or sn else 60) or COOK and sn) and q['t']-click>400:end=q['t'];break
             time.sleep(.05)
         E("CF.ph('after')");time.sleep(TAIL);shut=p.evaluate('performance.now()');E("CF.ph('hand')");p.keyboard.press('i' if VIA=='I' else 'e');time.sleep(.4);p.evaluate("()=>{document.querySelector('#c').requestPointerLock()}")
         if w in q['have']:E(f"CF.hold(Math.max(0,profile.hot.indexOf({js(w)})))")
