@@ -2,7 +2,7 @@ The player's store, hotel, zoo and theme park (13n5fb*), in the browser of tools
 checks.js CHECKS() = what must always hold: nothing pays by standing there, empty shelves earn nothing, sold = gone from the shelves, no profit from buying in a shop, paste, undo, resize, private rooms, away.
 balance.js BAL(kind,{n},{role:n}|null,seconds) = coins a minute; BALFAR() = the same from another planet.
 upstairs.js BUPS(7.5,7.5,0) = a hotel room on the upper storey. reload.sh = the page loaded again while a customer carries goods.
-build.py PORT kind = one from an empty lot with the real mouse (page 1280 x 720; before: sun.js, tools/lead/fast.js, tools/build/bm.js, BMU()).
+build.py PORT kind (label off again: "Remove label"; more in tools/restaurant/lot, unlabel.py) = one from an empty lot with the real mouse (page 1280 x 720; before: sun.js, tools/lead/fast.js, tools/build/bm.js, BMU()).
 byhand.js BHAND(kind,{n},seconds) = every job by a real right button event from beside it; per job tried, done, what the hint says; "no" = something else took the click.
 town.js TOWN([[kind,{n},{role:n}|null],...]) = several businesses on one planet, TOWNRUN(minutes) = coins a minute of each by the quarter of an hour. beside.js BESIDE(gap,seconds) = two lots side by side (after town.js, hard.js). grow.js GROW(hours) = somebody who does nothing but business.
 service.js HSVT({staff:1,up:1}) = a hotel with kitchen, phone, TV, tub (and a room upstairs), HSVLOG(seconds) = every step of orders, bags and rooms, HSVS() = now; after lot.js, biz.js. By hand: HSVT(), then BHAND('hotel',{keep:1},220).
