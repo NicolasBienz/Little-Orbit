@@ -133,7 +133,7 @@ function foodCrumbs(k){usePuff({f_ramen:'#ffe2a0',f_bolon:'#f0b24a',f_pizza:'#ff
 var PTP={y:.40,up:.15,z:.275,hx:.125,hy:.065,hz:.155,in:.15,dx:.15,dy:.12,s:.125};   /* where: the plate's height, lift, how far out; the wrists from it (across, below, behind), palm lean, fingers, size */
 {const h0=littleHeld;littleHeld=function(T,dt,st){const own=T===TOON.av,X=st.use!==undefined?st.use:own?VIT.use:null,eat=X&&PLATES[X.k]?X:null;let k=eat?eat.k:st.held!==undefined?st.held:own?lhLocal():null;
    /* on a seat: in his hands; at a table it stands in front of him (his seat: fp.sit.st) */const q=st.seat!==undefined?st.seat:own&&fp&&fp.sit&&fp.sit.key&&!fp.sit.bed&&!fp.sit.bath&&!fp.sit.wc?fp.sit.st:null;
-   if(X&&!eat||!PLATES[k]||st.swim||st.sit&&!q||st.lie||st.trip!=null||(st.zen||0)>.25||st.roll!=null||T.swim>.4||st.inv||own&&!$('inv').hidden||T.wl||!T.arm)k=null;
+   if(X&&!eat||!PLATES[k]||st.swim||st.sit&&!q||st.lie||st.trip!=null||(st.zen||0)>.25||st.roll!=null||T.swim>.4||st.inv||own&&(!$('inv').hidden||KCK/* cooking: both hands are busy */)||T.wl||!T.arm)k=null;
    if(!k){if(T.plate)T.plate.o&&(T.plate.o.visible=false);return h0(T,dt,st);}
    const H=T.plate||(T.plate={set:{},e:0});H.k=k;const o=H.set[k]||(H.set[k]=plateMake(k)),A=T.arm,a=eat?plateAt(eat.t):{e:0,nod:0,left:1},S=LITTLE.S;if(H.o&&H.o!==o)H.o.visible=false;H.o=o;
    if(q&&st.sit&&q.tab&&q.tab.go&&T.sit>.98)return plateAtTable(T,dt,st,q,o,eat,a,h0);
