@@ -87,7 +87,7 @@ BRC.def({id:'exam',at:'food',n:'The exam: alone in the house',ic:BRC.ICP.star,lv
  hud(S){return W.hud(S);},key(S,c){return W.key(S,c);},
  marks(S){const x=S.x,busy=x.tr.length||x.dirty;return W.marks(S).concat(C.marks(S).map(m=>busy&&!(m.d&&m.d.off)?{...m,a:null,edge:0}:m));},
  use(S,m){const x=S.x,d=m.d||{};if(d.go||d.fl||d.off)return C.use(S,m);
-  if(d.up){const k=d.up,q=k.q.reduce((a,b)=>a+b,0)/Math.max(1,k.q.length);x.T=x.T.filter(e=>e!==k);x.dishes.push({d:k.d,gu:k.gu,t:S.t});BRC.snd('ck-ding',{g:.35});BRC.good(S,{q,p:BRR.up(V().hatch.put[3],.35),t:q>.88?'¡Qué rico!':null,tip:4*q});return;}
+  if(d.up){const k=d.up,q=k.q.reduce((a,b)=>a+b,0)/Math.max(1,k.q.length);x.T=x.T.filter(e=>e!==k);x.dishes.push({d:k.d,gu:k.gu,t:S.t});BRC.snd('ck-ding',{g:.35});BRC.good(S,{q,own:1,p:BRR.up(V().hatch.put[3],.35),t:q>.88?'¡Qué rico!':null,tip:4*q});return;}
   W.use(S,m);if(d.o){const g=d.o;x.dishes=x.dishes.filter(e=>!(e.gu&&e.gu.g===g));for(const u of g.L)x.T.push({d:u.d,i:0,t:0,pat:260,q:[],gu:u});}},
  tick(S,dt,t){const x=S.x;/* the next table: when its time has come, or sooner when everybody here has something to eat */if(x.wv<3&&S.t>1&&(S.t>[1,70,150][x.wv]||x.T.length<2&&x.G.every(g=>g.st!=='come'&&g.st!=='order'))&&S.left>60){const L=x.L[x.wv],g=BRR.group(S,{n:2,reg:L[0],pat:230,dress:(N,i)=>{if(i){const l=L[1].l;for(const k of['hair','fl','kid','fem','hat'])if(l[k]!=null)N[k]=l[k];l.cols.forEach((c,j)=>N.cols[j]=c);}}});if(g){g.L[1].reg=L[1];g.L[1].d=L[1].d;g.chat=0;x.wv++;}}
   x.nx=1e9;C.tick(S,dt,t);x.nx=1e9;W.tick(S,dt,t);for(const k of x.T)if(k.gu.g.st==='out'){if(k.on)k.on.o=null;x.T=x.T.filter(e=>e!==k);}
