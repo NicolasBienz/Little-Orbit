@@ -6,8 +6,13 @@
    Items: fberry (harmless, an ingredient like others: 12v4 FOOD_ING, goes off after 24 hours) and tberry (poisonous, keeps). Both are called Berries; ITEM_SUB[k] is the small line under a name (12v2 shows it everywhere).
    Eating (USE, VIT.use): a handful at a time. tberry: buff 'poisoned', a minute: health down to half at most, green skin, a face, the picture sways.
    The potion (powl, a row of VPOT in 12q7): profile.owl = when it ends (real time, so it runs while the game is closed). Whoever takes energy away goes through needAdd('rest', less than 0), and that asks owlLeft() here. */
-var BRY={back:1200,act:null,shk:[],bits:[],hold:null,how:'',sick:0,n:{fberry:5,tberry:3},fill:.8,ps:null};
-var ITEM_SUB={tberry:'Poisonous'};
+var BRY={back:1200,act:null,shk:[],bits:[],hold:null,how:'',sick:0,n:{fberry:5,tberry:3},fill:.4,ps:null};
+/* any item's small line: ITEM_SUB[key]=... */var ITEM_SUB={tberry:'Poisonous'};
+cues({/*cues*/
+bushRustle:'foley-paper-slide .20 r2.3 ~.18 o.02|.08|.14 d.2 + foley-paper-slide .16 r2.0 ~.2 o.05|.12 d.2 @.09 + foley-paper-slide .12 r2.5 ~.2 d.2 @.17 + foley-fabric-slide .18 r1.6 d.3',
+berryPick:'pop-small-bubble .42 r1.25 ~.09 + foley-fabric-touch .18 r1.5',
+berryBite:'ck-chop .16 r1.85 ~.08'
+/**/});
 {const now=()=>Date.now(),V=()=>new THREE.Vector3(),GR='#6fb02e',ss=(a,b,x)=>{const q=Math.max(0,Math.min(1,(x-a)/(b-a)));return q*q*(3-2*q);};
 /* ================= what a plant has to give ================= */
 const PK=new WeakMap(),pk=rec=>{let q=PK.get(rec);if(!q||q.st!==state){const K=NAT.plantPick(rec);PK.set(rec,q={st:state,v:K.v,id:K.id,bb:K.bb||0,s:NAT.seed(rec)});}return q;};
@@ -46,9 +51,9 @@ const LFC=[0x4f8f34,0x74b03e,0x9ac852];
 function act(dt){const A=BRY.act;if(!A)return;A.t+=dt;if(!fp){BRY.act=null;BRY.hold=null;return;}
   /* the first tug, then a berry after the other */
   if(!A.lf&&A.t>.20){A.lf=1;shake(A.o,A.v?1:1.4,A.d);if(A.nl){const p=A.c.clone();axeChips(p,A.d.clone().addScaledVector(A.up,.8).normalize(),A.up,A.nl*2+3,LFC);rustle(A.v?.8:.45);}}
-  while(A.nb&&A.n<A.nb&&A.t>.30+.13*A.n){A.n++;if(BRY.hold)BRY.hold=null;shake(A.o,.45,A.d);bit(A,A.n);try{sample('pop-small-bubble',{g:.42,rate:1.15+.22*Math.random()+.06*A.n});sample('foley-fabric-touch',{g:.18,rate:1.5});}catch(e){}}
+  while(A.nb&&A.n<A.nb&&A.t>.30+.13*A.n){A.n++;if(BRY.hold)BRY.hold=null;shake(A.o,.45,A.d);bit(A,A.n);cue('berryPick',{rate:.94+.06*A.n});}
   if(A.t>=A.T){BRY.hold=null;BRY.act=null;}}
-const rustle=k=>{try{for(let i=0;i<3;i++)sample('foley-paper-slide',{g:.20*k*(1-.2*i),rate:1.9+Math.random()*.8,at:i*.08+Math.random()*.03,off:.02+Math.random()*.12,dur:.2});sample('foley-fabric-slide',{g:.18*k,rate:1.5+Math.random()*.3,dur:.3});}catch(e){}};
+const rustle=k=>cue('bushRustle',{g:k});
 /* it bends towards him, springs back, trembles */
 function shake(o,k,d){if(!o||!o.children[0])return;let S=BRY.shk.find(q=>q.o===o);if(!S)BRY.shk.push(S={o,m:o.children[0],y:o.children[0].rotation.y,a:0});const q=o.getWorldQuaternion(new THREE.Quaternion()).invert(),l=d.clone().applyQuaternion(q);S.x=l.x;S.z=l.z;S.k=Math.max(k,S.k||0);S.a=0;}
 function shakes(dt){for(let i=BRY.shk.length-1;i>=0;i--){const S=BRY.shk[i];S.a+=dt;const e=S.k*.13*Math.exp(-S.a*4.2)*Math.sin(S.a*19+.3);if(S.a>1.5||!S.o.parent){S.m.quaternion.setFromEuler(new THREE.Euler(0,S.y,0));BRY.shk.splice(i,1);continue;}S.m.quaternion.setFromAxisAngle(new THREE.Vector3(S.z,0,-S.x).normalize(),e).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),S.y));}}
@@ -58,11 +63,11 @@ function bit(A,n){if(!BG)BG=new THREE.SphereGeometry(1,10,8);const S=typeof BBS!
   const p=A.c.clone().add(V().randomDirection().multiplyScalar(.10));m.position.copy(p);m.scale.setScalar(.036);scene.add(m);BRY.bits.push({m,p,t:0});}
 function bits(dt){for(let i=BRY.bits.length-1;i>=0;i--){const F=BRY.bits[i];F.t+=dt/.40;if(F.t>=1||!fp){scene.remove(F.m);BRY.bits.splice(i,1);continue;}const u=F.t*F.t,up=F.p.clone().normalize(),to=fp.tp?playerFeet().clone():camera.position.clone();F.m.position.copy(F.p).lerp(to,u*(fp.tp?1:.92)).addScaledVector(up,(fp.tp?.55:0)*u+.20*Math.sin(Math.PI*F.t)-(fp.tp?0:.34*u));F.m.scale.setScalar(.036*(1-.5*u));}}
 /* ================= the two items ================= fberry is registered with the other ingredients (12v4) */
-ICON.tberry=`<img class="icf" src="${ASSET.uri('ic_tberry')}" alt="" draggable="false">`;INV.push(['tberry','Berries']);HOT_ORDER.push('tberry');if(profile&&profile.res&&profile.res.tberry==null)profile.res.tberry=0;ITEM_WORTH.tberry=2;Object.assign(RESN,{tberry:'poisonous berries',fberry:'berries'});Object.assign(RES1,{tberry:'poisonous berry',fberry:'berry'});
+ICON.tberry=`<img class="icf" src="${ASSET.uri('ic_tberry')}" alt="" draggable="false">`;INV.push(['tberry','Berries']);HOT_ORDER.push('tberry');if(profile&&profile.res&&profile.res.tberry==null)profile.res.tberry=0;ITEM_WORTH.tberry=1;Object.assign(RESN,{tberry:'poisonous berries',fberry:'berries'});Object.assign(RES1,{tberry:'poisonous berry',fberry:'berry'});
 USE.fberry={dur:.95,at:.55,n:'Berries'};USE.tberry={dur:.95,at:.55,n:'Berries'};
 /* ================= eating them ================= */
 {const u0=useItem;useItem=function(k){if(k!=='fberry'&&k!=='tberry')return u0(k);if(!fp||fp.inRocket||flight||VIT.down||NEED.trip||!((profile.res[k]||0)>0))return false;if(VIT.use)return true;if(needs().food>=99){toast('You\'re full',true);return true;}
-   VIT.use={k,t:0,dur:USE[k].dur,done:0,s:{}};try{for(const a of[.40,.58,.74])sample('ck-chop',{g:.16,rate:1.7+.3*Math.random(),at:a});}catch(e){}return true;};
+   VIT.use={k,t:0,dur:USE[k].dur,done:0,s:{}};for(const a of[.40,.58,.74])cue('berryBite',{at:a});return true;};
  const t0=useTick;useTick=function(dt){const X=VIT.use;if(!X||!BRY.n[X.k])return t0(dt);if(!fp||fp.inRocket||flight||VIT.down){VIT.use=null;return;}X.t+=dt;if(!X.done&&X.t>=USE[X.k].at){X.done=1;const h=Math.max(0,Math.floor(profile.res[X.k]||0)),n=Math.min(BRY.n[X.k],h);if(n){profile.res[X.k]=h-n;foodFill(X.k,n*BRY.fill);needPop(['food']);if(X.k==='tberry'){buffAdd('poisoned');BRY.sick=2.6;toast('Poisonous berries · your stomach hurts');}saveProfile();hotSig='';renderHot();try{renderInv();}catch(e){}}}
    if(X.t>=X.dur)VIT.use=null;};}
 /* ================= poisoned ================= */

@@ -2,7 +2,6 @@
    The slots keep their names in title attributes (also read by screen readers); the first hover moves it to data-tip so the
    browser's own grey tooltip box never shows */
 /* a small line under a name, for any item: ITEM_SUB[key]='...' (12q7b: the poisonous berries). On hover (bag, storage, hotbar), when it is chosen (over the hotbar), and as subTag(key) in the lists that write names out (fridge, city shops, what a recipe costs) */
-var ITEM_SUB=ITEM_SUB||{};
 var subTag=k=>ITEM_SUB[k]?`<em class="isub">${esc(ITEM_SUB[k])}</em>`:'';
 var HNAME={el:null,on:null};
 /* which item a slot holds */

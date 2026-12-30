@@ -10366,8 +10366,13 @@ function lootCard(title,o,xp){let el=$('lootC');if(!el){el=document.createElemen
    Items: fberry (harmless, an ingredient like others: 12v4 FOOD_ING, goes off after 24 hours) and tberry (poisonous, keeps). Both are called Berries; ITEM_SUB[k] is the small line under a name (12v2 shows it everywhere).
    Eating (USE, VIT.use): a handful at a time. tberry: buff 'poisoned', a minute: health down to half at most, green skin, a face, the picture sways.
    The potion (powl, a row of VPOT in 12q7): profile.owl = when it ends (real time, so it runs while the game is closed). Whoever takes energy away goes through needAdd('rest', less than 0), and that asks owlLeft() here. */
-var BRY={back:1200,act:null,shk:[],bits:[],hold:null,how:'',sick:0,n:{fberry:5,tberry:3},fill:.8,ps:null};
-var ITEM_SUB={tberry:'Poisonous'};
+var BRY={back:1200,act:null,shk:[],bits:[],hold:null,how:'',sick:0,n:{fberry:5,tberry:3},fill:.4,ps:null};
+/* any item's small line: ITEM_SUB[key]=... */var ITEM_SUB={tberry:'Poisonous'};
+cues({/*cues*/
+bushRustle:'foley-paper-slide .20 r2.3 ~.18 o.02|.08|.14 d.2 + foley-paper-slide .16 r2.0 ~.2 o.05|.12 d.2 @.09 + foley-paper-slide .12 r2.5 ~.2 d.2 @.17 + foley-fabric-slide .18 r1.6 d.3',
+berryPick:'pop-small-bubble .42 r1.25 ~.09 + foley-fabric-touch .18 r1.5',
+berryBite:'ck-chop .16 r1.85 ~.08'
+/**/});
 {const now=()=>Date.now(),V=()=>new THREE.Vector3(),GR='#6fb02e',ss=(a,b,x)=>{const q=Math.max(0,Math.min(1,(x-a)/(b-a)));return q*q*(3-2*q);};
 /* ================= what a plant has to give ================= */
 const PK=new WeakMap(),pk=rec=>{let q=PK.get(rec);if(!q||q.st!==state){const K=NAT.plantPick(rec);PK.set(rec,q={st:state,v:K.v,id:K.id,bb:K.bb||0,s:NAT.seed(rec)});}return q;};
@@ -10406,9 +10411,9 @@ const LFC=[0x4f8f34,0x74b03e,0x9ac852];
 function act(dt){const A=BRY.act;if(!A)return;A.t+=dt;if(!fp){BRY.act=null;BRY.hold=null;return;}
   /* the first tug, then a berry after the other */
   if(!A.lf&&A.t>.20){A.lf=1;shake(A.o,A.v?1:1.4,A.d);if(A.nl){const p=A.c.clone();axeChips(p,A.d.clone().addScaledVector(A.up,.8).normalize(),A.up,A.nl*2+3,LFC);rustle(A.v?.8:.45);}}
-  while(A.nb&&A.n<A.nb&&A.t>.30+.13*A.n){A.n++;if(BRY.hold)BRY.hold=null;shake(A.o,.45,A.d);bit(A,A.n);try{sample('pop-small-bubble',{g:.42,rate:1.15+.22*Math.random()+.06*A.n});sample('foley-fabric-touch',{g:.18,rate:1.5});}catch(e){}}
+  while(A.nb&&A.n<A.nb&&A.t>.30+.13*A.n){A.n++;if(BRY.hold)BRY.hold=null;shake(A.o,.45,A.d);bit(A,A.n);cue('berryPick',{rate:.94+.06*A.n});}
   if(A.t>=A.T){BRY.hold=null;BRY.act=null;}}
-const rustle=k=>{try{for(let i=0;i<3;i++)sample('foley-paper-slide',{g:.20*k*(1-.2*i),rate:1.9+Math.random()*.8,at:i*.08+Math.random()*.03,off:.02+Math.random()*.12,dur:.2});sample('foley-fabric-slide',{g:.18*k,rate:1.5+Math.random()*.3,dur:.3});}catch(e){}};
+const rustle=k=>cue('bushRustle',{g:k});
 /* it bends towards him, springs back, trembles */
 function shake(o,k,d){if(!o||!o.children[0])return;let S=BRY.shk.find(q=>q.o===o);if(!S)BRY.shk.push(S={o,m:o.children[0],y:o.children[0].rotation.y,a:0});const q=o.getWorldQuaternion(new THREE.Quaternion()).invert(),l=d.clone().applyQuaternion(q);S.x=l.x;S.z=l.z;S.k=Math.max(k,S.k||0);S.a=0;}
 function shakes(dt){for(let i=BRY.shk.length-1;i>=0;i--){const S=BRY.shk[i];S.a+=dt;const e=S.k*.13*Math.exp(-S.a*4.2)*Math.sin(S.a*19+.3);if(S.a>1.5||!S.o.parent){S.m.quaternion.setFromEuler(new THREE.Euler(0,S.y,0));BRY.shk.splice(i,1);continue;}S.m.quaternion.setFromAxisAngle(new THREE.Vector3(S.z,0,-S.x).normalize(),e).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),S.y));}}
@@ -10418,11 +10423,11 @@ function bit(A,n){if(!BG)BG=new THREE.SphereGeometry(1,10,8);const S=typeof BBS!
   const p=A.c.clone().add(V().randomDirection().multiplyScalar(.10));m.position.copy(p);m.scale.setScalar(.036);scene.add(m);BRY.bits.push({m,p,t:0});}
 function bits(dt){for(let i=BRY.bits.length-1;i>=0;i--){const F=BRY.bits[i];F.t+=dt/.40;if(F.t>=1||!fp){scene.remove(F.m);BRY.bits.splice(i,1);continue;}const u=F.t*F.t,up=F.p.clone().normalize(),to=fp.tp?playerFeet().clone():camera.position.clone();F.m.position.copy(F.p).lerp(to,u*(fp.tp?1:.92)).addScaledVector(up,(fp.tp?.55:0)*u+.20*Math.sin(Math.PI*F.t)-(fp.tp?0:.34*u));F.m.scale.setScalar(.036*(1-.5*u));}}
 /* ================= the two items ================= fberry is registered with the other ingredients (12v4) */
-ICON.tberry=`<img class="icf" src="${ASSET.uri('ic_tberry')}" alt="" draggable="false">`;INV.push(['tberry','Berries']);HOT_ORDER.push('tberry');if(profile&&profile.res&&profile.res.tberry==null)profile.res.tberry=0;ITEM_WORTH.tberry=2;Object.assign(RESN,{tberry:'poisonous berries',fberry:'berries'});Object.assign(RES1,{tberry:'poisonous berry',fberry:'berry'});
+ICON.tberry=`<img class="icf" src="${ASSET.uri('ic_tberry')}" alt="" draggable="false">`;INV.push(['tberry','Berries']);HOT_ORDER.push('tberry');if(profile&&profile.res&&profile.res.tberry==null)profile.res.tberry=0;ITEM_WORTH.tberry=1;Object.assign(RESN,{tberry:'poisonous berries',fberry:'berries'});Object.assign(RES1,{tberry:'poisonous berry',fberry:'berry'});
 USE.fberry={dur:.95,at:.55,n:'Berries'};USE.tberry={dur:.95,at:.55,n:'Berries'};
 /* ================= eating them ================= */
 {const u0=useItem;useItem=function(k){if(k!=='fberry'&&k!=='tberry')return u0(k);if(!fp||fp.inRocket||flight||VIT.down||NEED.trip||!((profile.res[k]||0)>0))return false;if(VIT.use)return true;if(needs().food>=99){toast('You\'re full',true);return true;}
-   VIT.use={k,t:0,dur:USE[k].dur,done:0,s:{}};try{for(const a of[.40,.58,.74])sample('ck-chop',{g:.16,rate:1.7+.3*Math.random(),at:a});}catch(e){}return true;};
+   VIT.use={k,t:0,dur:USE[k].dur,done:0,s:{}};for(const a of[.40,.58,.74])cue('berryBite',{at:a});return true;};
  const t0=useTick;useTick=function(dt){const X=VIT.use;if(!X||!BRY.n[X.k])return t0(dt);if(!fp||fp.inRocket||flight||VIT.down){VIT.use=null;return;}X.t+=dt;if(!X.done&&X.t>=USE[X.k].at){X.done=1;const h=Math.max(0,Math.floor(profile.res[X.k]||0)),n=Math.min(BRY.n[X.k],h);if(n){profile.res[X.k]=h-n;foodFill(X.k,n*BRY.fill);needPop(['food']);if(X.k==='tberry'){buffAdd('poisoned');BRY.sick=2.6;toast('Poisonous berries · your stomach hurts');}saveProfile();hotSig='';renderHot();try{renderInv();}catch(e){}}}
    if(X.t>=X.dur)VIT.use=null;};}
 /* ================= poisoned ================= */
@@ -12343,7 +12348,6 @@ for(const n of['soil',...Object.keys(CROP_DEF)])loadModel('crop_'+n,'crop_'+n+'.
    The slots keep their names in title attributes (also read by screen readers); the first hover moves it to data-tip so the
    browser's own grey tooltip box never shows */
 /* a small line under a name, for any item: ITEM_SUB[key]='...' (12q7b: the poisonous berries). On hover (bag, storage, hotbar), when it is chosen (over the hotbar), and as subTag(key) in the lists that write names out (fridge, city shops, what a recipe costs) */
-var ITEM_SUB=ITEM_SUB||{};
 var subTag=k=>ITEM_SUB[k]?`<em class="isub">${esc(ITEM_SUB[k])}</em>`:'';
 var HNAME={el:null,on:null};
 /* which item a slot holds */
@@ -12693,7 +12697,7 @@ function frDoorSound(open){try{if(open){sample('mechanical-latch-heavy',{rate:1.
 /* ---- the food in a fridge ---- */
 /* what keeps things fresh (own: it opens by itself, not through frOpen's right click · age: food in it gets older like in the bag · sl how many places, FR_N otherwise): n its name, ok(k) what goes in, pw it needs electricity for that, and the words in its panel. The contents are profile.fridges[rec.fid] for all of them (t: which kind) */
 var FR_BOX={fridge:{n:'Fridge',ok:k=>foodAll(k)||k==='tberry',pw:1,full:'The fridge is full · it holds 12 kinds of food',mine:'Your food',none:'No food in your bag.',back:'The food from the fridge is in your bag'},
- fcrate:{n:'Crate',ok:k=>k==='food'||!!FOOD_ING[k],keep:'Ingredients in here never go bad',full:'The crate is full · it holds 12 kinds of ingredients',mine:'Your ingredients',none:'No ingredients in your bag.',back:'The ingredients from the crate are in your bag'},
+ fcrate:{n:'Crate',ok:k=>k==='food'||k==='tberry'||!!FOOD_ING[k],keep:'Ingredients in here never go bad',full:'The crate is full · it holds 12 kinds of ingredients',mine:'Your ingredients',none:'No ingredients in your bag.',back:'The ingredients from the crate are in your bag'},
  fpallet:{n:'Sacks',ok:k=>isSeed(k),keep:'Seeds in here never go bad',full:'The sacks are full · they hold 12 kinds of seeds',mine:'Your seeds',none:'No seeds in your bag.',back:'The seeds from the sacks are in your bag'}};
 const frBox=F=>FR_BOX[F&&F.t]||FR_BOX.fridge,seedShort=k=>{const s=seedOf(k);return s?SEED_T[s.type][0]+' seed':'Seed';};
 const frOf=fid=>fid&&typeof NPL==='object'&&NPL.box&&fid.startsWith('npl|')?NPL.box(fid)/* another player's shelf (13cp3) */:fid&&profile.fridges&&profile.fridges[fid]||null;
@@ -69553,12 +69557,12 @@ const kind=(F,k,f)=>{const a=F.n;f();for(let i=a;i<F.n;i++)F.L[i*4+2]=k;};
 const spray=(F,p,D,N,s,n,o)=>{const S=FV().crossVectors(D,N).normalize(),q=p.clone().addScaledVector(D,s*.75);if(F.q===0)F.stem([p,p.clone().addScaledVector(D,s*.4).addScaledVector(N,.012),q],.006,.004,o.st,o.st);
   for(let i=0;i<n;i++){const a=(i-(n-1)/2)*(n>3?.92:1.25),d=D.clone().multiplyScalar(Math.cos(a)).addScaledVector(S,Math.sin(a)),l=s*(i===(n-1)/2?1.15:.92);F.leaf(q,d,N,l,l*o.w,o.c0,o.c1,{prof:o.prof||PROF.leaf,seg:o.lite?3:6,bend:.5,fold:.28,wave:o.wave||0,wn:26,lite:o.lite});}};
 /* a berry of many beads: A = the way it hangs */
-const beads=(F,p,A,r,c,t)=>{if(F.q){kind(F,9,()=>F.ball(p,A,r*1.02,r*1.2,c,{d:1,bump:.12,top:t}));return;}
-  const[X,Y]=roundOf(A);kind(F,9,()=>{F.ball(p,A,r*.86,r*1.06,dk(c,.62),{d:0});const n=10;for(let i=0;i<n;i++){const u=-.72+1.70*(i+.5)/n,h=Math.sqrt(Math.max(0,1-u*u)),a=i*2.39996,e=X.clone().multiplyScalar(Math.cos(a)*h).addScaledVector(Y,Math.sin(a)*h).addScaledVector(A,u),b=r*.46;F.ball(FV(p.x,p.y,p.z).addScaledVector(X,Math.cos(a)*h*r*.74).addScaledVector(Y,Math.sin(a)*h*r*.74).addScaledVector(A,u*r*.98),e,b,b,i%3?c:t,{d:0});}});};
+const beads=(F,p,A,r,c,t,d)=>{if(F.q){kind(F,9,()=>F.ball(p,A,r*1.02,r*1.2,c,{d:1,bump:.12,top:t}));return;}
+  const[X,Y]=roundOf(A);kind(F,9,()=>{F.ball(p,A,r*.86,r*1.06,dk(c,.62),{d:0});const n=10;for(let i=0;i<n;i++){const u=-.72+1.70*(i+.5)/n,h=Math.sqrt(Math.max(0,1-u*u)),a=i*2.39996,e=X.clone().multiplyScalar(Math.cos(a)*h).addScaledVector(Y,Math.sin(a)*h).addScaledVector(A,u),b=r*.46;/* none where it lies against the leaves */if(d&&e.dot(d)<-.38)continue;F.ball(FV(p.x,p.y,p.z).addScaledVector(X,Math.cos(a)*h*r*.74).addScaledVector(Y,Math.sin(a)*h*r*.74).addScaledVector(A,u*r*.98),e,b,b,i%3?c:t,{d:0});}});};
 /* a smooth one */
 const bead=(F,p,A,r,c,t,k=9)=>kind(F,k,()=>F.ball(p,A,r,r*1.02,c,{d:1,top:t}));
 /* the little green star a berry hangs on */
-const star=(F,p,A,r,n,c0,c1,o)=>{if(F.q<2)petals(F,p,A,n,r,r*(o?.w||.42),c0,c1,{open:o?.open??1.35,bend:o?.bend??-.5,seg:2,lite:1,kind:0,prof:o?.prof||PROF.point,fold:.2,r0:r*.08});};
+const star=(F,p,A,r,n,c0,c1,o)=>{if(F.q<2)petals(F,p,A,n,r,r*(o?.w||.42),c0,c1,{open:o?.open??1.35,bend:o?.bend??-.5,seg:F.q?1:o?.seg||1,lite:1,kind:0,prof:o?.prof||PROF.point,fold:.2,r0:r*.08});};
 const stem=(F,a,b,w,c)=>{const m=a.clone().lerp(b,.5);m.y+=a.distanceTo(b)*.22;if(F.q<2)F.stem([a,m,b],w,w*.8,c,c);};
 /* the colours of a berry while it ripens: g, h (some of them are ahead), r, w */
 const tone=(S,st,i,r)=>st==='g'?[S.g,lt(S.g,.22)]:st==='h'?(i%3===0?[S.c,S.t]:[S.m,lt(S.m,.15)]):st==='w'?[FC(S.c).clone().lerp(FC('#5a4660'),.35),lt(S.t,.72)]:[S.c,S.t];
@@ -69571,7 +69575,7 @@ BBS={
   L:r=>[[0,.44,0,.38],...[0,1,2,3].map(i=>{const a=i*1.571+r()*.6,k=.30+.10*r(),R=.24+.06*r();return[Math.cos(a)*k,R*.9+.10*r(),Math.sin(a)*k,R];}),[.06,.80,-.04,.22]],
   leaf:{n:150,ls:.155,lw:.72,c0:'#3b7a30',c1:'#8fc456',wave:.05},spray:{n:14,s:.125,k:3,w:.74,c0:'#3a7c30',c1:'#a2d066',st:'#a86a4c',wave:.045},canes:['#9a5a44','#c98a62'],
   f(F,p,d,st,i,r){if(st==='b'){for(let k=0;k<(F.q?1:3);k++){const e=d.clone().add(FV(r()-.5,r()*.4,r()-.5).multiplyScalar(.9)).normalize(),q=p.clone().addScaledVector(e,.05+.02*k);stem(F,p,q,.003,'#7fae52');five(F,q,e,.058,'#f2f4e2','#ffffff','#d8c25a');}return;}
-   const[X,Y]=roundOf(d),n=st==='w'?1+i%2:F.q===2?1:3;for(let k=0;k<n;k++){const a=k*2.1+i,R=(F.q===2?.060:.040)*size(st,k+i),q=p.clone().addScaledVector(d,.055+.02*(k%2)).addScaledVector(X,Math.cos(a)*.046).addScaledVector(Y,Math.sin(a)*.046);q.y-=.030+.012*k;const A=d.clone().multiplyScalar(.45).add(DN).normalize(),h=q.clone().addScaledVector(A,-R*1.12),[c,t]=tone(this,st,k+i,r);stem(F,p,h,.0035,'#86a854');star(F,h,A.clone().negate(),R*1.35,5,'#7fae58','#cfe6a2',{open:1.15,bend:.7,w:.40});beads(F,q,A,R,c,t);}}},
+   const[X,Y]=roundOf(d),n=st==='w'?1+i%2:F.q===2?1:3;for(let k=0;k<n;k++){const a=k*2.1+i,R=(F.q===2?.060:.040)*size(st,k+i),q=p.clone().addScaledVector(d,.055+.02*(k%2)).addScaledVector(X,Math.cos(a)*.046).addScaledVector(Y,Math.sin(a)*.046);q.y-=.030+.012*k;const A=d.clone().multiplyScalar(.45).add(DN).normalize(),h=q.clone().addScaledVector(A,-R*1.12),[c,t]=tone(this,st,k+i,r);stem(F,p,h,.0035,'#86a854');star(F,h,A.clone().negate(),R*1.35,5,'#7fae58','#cfe6a2',{open:1.15,bend:.7,w:.40});beads(F,q,A,R,c,t,d);}}},
  blue:{n:'blueberry',c:'#33479e',t:'#a6bbee',m:'#a45a8a',g:'#a9c98a',k:17,gap:.15,
   L:r=>[[0,.36,0,.36],...[0,1,2,3,4].map(i=>{const a=i*1.257+r()*.5,k=.36+.10*r(),R=.24+.07*r();return[Math.cos(a)*k,R*.85+.08*r(),Math.sin(a)*k,R];}),[-.08,.62,.06,.22]],
   leaf:{n:330,ls:.118,lw:.58,c0:'#2c6a4c',c1:'#74b478'},
@@ -69581,7 +69585,7 @@ BBS={
   L:r=>[[0,.34,0,.36],[.36,.30,.10,.28],[-.36,.28,-.06,.29],[.08,.24,-.36,.26],[-.10,.25,.36,.26]],
   leaf:{n:165,ls:.150,lw:.80,c0:'#23542c',c1:'#5f9a44',wave:.05},spray:{n:12,s:.130,k:5,w:.66,c0:'#245a2e',c1:'#6aa84c',st:'#7a4a56',wave:.05},canes:['#6a3448','#9a5a62'],arch:1,
   f(F,p,d,st,i,r){if(st==='b'){for(let k=0;k<(F.q?1:2);k++){const e=d.clone().add(FV(r()-.5,r()*.5,r()-.5).multiplyScalar(.8)).normalize(),q=p.clone().addScaledVector(e,.055+.02*k);stem(F,p,q,.0035,'#7fae52');five(F,q,e,.074,'#f0a8c8','#ffe4f0','#e6d88a');}return;}
-   const[X,Y]=roundOf(d),n=st==='w'?1+i%2:F.q===2?1:4;for(let k=0;k<n;k++){const a=k*1.7+i,late=st==='r'&&k===3,R=(F.q===2?.062:.040)*size(st,k+i)*(late?.8:1),q=p.clone().addScaledVector(d,.060+.018*(k%2)).addScaledVector(X,Math.cos(a)*.052).addScaledVector(Y,Math.sin(a)*.052);const A=d.clone().multiplyScalar(late?1:.8).add(DN.clone().multiplyScalar(.5)).normalize(),h=q.clone().addScaledVector(A,-R*1.1),[c,t]=late?[this.m,lt(this.m,.25)]:tone(this,st,k+i,r);stem(F,p,h,.0042,'#8a5a5a');star(F,h,A.clone().negate(),R*1.1,5,'#7a9a5a','#c2d49a',{open:1.4,bend:.5,w:.5});beads(F,q,A,R,c,t);}}},
+   const[X,Y]=roundOf(d),n=st==='w'?1+i%2:F.q===2?1:4;for(let k=0;k<n;k++){const a=k*1.7+i,late=st==='r'&&k===3,R=(F.q===2?.062:.040)*size(st,k+i)*(late?.8:1),q=p.clone().addScaledVector(d,.060+.018*(k%2)).addScaledVector(X,Math.cos(a)*.052).addScaledVector(Y,Math.sin(a)*.052);const A=d.clone().multiplyScalar(late?1:.8).add(DN.clone().multiplyScalar(.5)).normalize(),h=q.clone().addScaledVector(A,-R*1.1),[c,t]=late?[this.m,lt(this.m,.25)]:tone(this,st,k+i,r);stem(F,p,h,.0042,'#8a5a5a');star(F,h,A.clone().negate(),R*1.1,5,'#7a9a5a','#c2d49a',{open:1.4,bend:.5,w:.5});beads(F,q,A,R,c,t,d);}}},
  gold:{n:'golden berry',c:'#f2a212',t:'#ffe27a',m:'#d9cf6a',g:'#b8d484',out:.085,k:15,gap:.17,
   L:r=>[[0,.48,0,.40],...[0,1,2,3].map(i=>{const a=i*1.571+.4+r()*.5,k=.33+.08*r(),R=.25+.06*r();return[Math.cos(a)*k,R*.95+.14*r(),Math.sin(a)*k,R];})],
   leaf:{n:185,ls:.150,lw:.92,c0:'#336f30',c1:'#79b04a',prof:PROF.heart,wave:.05},
@@ -69599,7 +69603,7 @@ BBS={
    const n=st==='w'?1+i%2:F.q===2?1:4;for(let k=0;k<n;k++){const a=k*1.6+i,R=(F.q===2?.060:.036)*size(st,k+i),q=p.clone().addScaledVector(d,.075+.018*(k%2)).addScaledVector(X,Math.cos(a)*.054).addScaledVector(Y,Math.sin(a)*.054);q.y-=.012*(k%3);const A=q.clone().sub(p).normalize().lerp(DN,.2).normalize(),h=q.clone().addScaledVector(A,-R*.95),[c,t]=tone(this,st,k+i,r);if(F.q<2)F.stem([p,h],.0060,.0066,'#c8364a','#d8506a');star(F,h,A,R*.85,4,'#3a1a2a','#6a3448',{open:1.1,bend:-.7,w:.55});bead(F,q,A,R,c,t);if(F.q===0)F.ball(q.clone().addScaledVector(A,R*.93),A,R*.30,R*.16,'#14070c',{d:1});}}}};
 /* the leaves all over it: like the other bushes' (13zx-nature bushLumps), rounder close up */
 const _b=FV();function foliage(F,r,L,o,at){if(F.q===2)return bushLumps(F,r,L,o);bushLumps(F,r,L,{...o,n:0});const tot=L.reduce((s,l)=>s+l[3]*l[3],0),c0=FC(o.c0),c1=FC(o.c1);L.forEach(([x,y,z,R],i)=>{const n=Math.round(o.n*2.5*R*R/tot*(F.q===1?.45:1)),ls=o.ls*1.30*(F.q===1?1.4:1);for(let k=0;k<n;k++){const u=1-1.72*(k+.5)/n,a=k*2.39996+i,h=Math.sqrt(1-u*u),d=FV(Math.cos(a)*h,u,Math.sin(a)*h),p=FV(x,y,z).addScaledVector(d,R*.91);p.y=y+d.y*R*.85;const e=FV(r()-.5,r()-.35,r()-.5),q=[r(),r(),r()];if(p.y<.03||L.some(([X,Y,Z,Q],j)=>j!==i&&p.distanceTo(_b.set(X,Y,Z))<Q*.86)||at.some(q=>q[0].distanceTo(p)<.105))continue;
-  const out=d.clone().add(e),t=out.addScaledVector(d,.22-.8*out.dot(d)).normalize(),lt=.72+.5*Math.max(0,d.y)+.18*q[0];F.leaf(p,t,d,ls*(.8+.5*q[1]),ls*(o.lw||.66)*(.85+.3*q[2]),c0.clone().multiplyScalar(lt),c1.clone().multiplyScalar(lt),{lite:1,seg:3,bend:.5,fold:.3,prof:o.prof||PROF.leaf,wave:o.wave||0,wn:20});}});}
+  const out=d.clone().add(e),t=out.addScaledVector(d,.22-.8*out.dot(d)).normalize(),lt=.72+.5*Math.max(0,d.y)+.18*q[0];F.leaf(p,t,d,ls*(.8+.5*q[1]),ls*(o.lw||.66)*(.85+.3*q[2]),c0.clone().multiplyScalar(lt),c1.clone().multiplyScalar(lt),{lite:1,seg:o.ls<.12?2:3,bend:.5,fold:.3,prof:o.prof||PROF.leaf,wave:o.wave||0,wn:20});}});}
 /* canes out of the ground: upright, or in wide bows (arch) */
 const canes=(F,r,S)=>{const n=F.q===2?0:S.arch?7:6;for(let i=0;i<n;i++){const y=i/n*6.28+r()*.6,h=S.arch?.86+.16*r():.86+.22*r(),P=[],N=F.q?5:8,p=FV(Math.cos(y)*.06,-.02,-Math.sin(y)*.06);P.push(p.clone());for(let j=1;j<=N;j++){const k=j/N;p.addScaledVector(NAT.dirOf(y,(S.arch?.35:.12+.16*r())+(S.arch?1.9:.45)*k*k),h/N);P.push(p.clone());}F.stem(P,.011,.005,S.canes[0],S.canes[1]);
   if(S.spray&&F.q<2)for(const j of S.arch?[N*.42,N*.56,N*.7,N*.85,N]:[N*.62,N*.8,N]){const i=Math.round(j),q=P[i],e=j===N,a=y+(i%2?1.2:-1.2),D=e?P[N].clone().sub(P[N-1]).normalize():NAT.dirOf(a,1.1),U=FV(0,1,0).addScaledVector(D,-D.y).normalize();spray(F,q,D,U,S.spray.s*(j===N?1.05:.9),S.spray.k,{...S.spray,lite:1});}}};

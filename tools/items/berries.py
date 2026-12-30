@@ -38,7 +38,7 @@ if 'grow' in sys.argv or len(sys.argv)<2:
 def click(n=40):do(['down'],['up']);ev('STEP(%d,.05);1'%n)
 if 'eat' in sys.argv or len(sys.argv)<2:
     ev("BYT.enemies();fp.tp=false;profile.needs&&0;needs().food=50;BYT.hold('fberry');profile.res.fberry=12;profile.res.tberry=7;profile.hp=hpMax();VIT.use=null;1")
-    f0=J('needs().food');click();n=J("[needs().food,profile.res.fberry,buffList().map(b=>b.id)]");ok('5 good ones eaten',n[1]==7 and 3.5<n[0]-f0<5.2 and 'poisoned' not in n[2],[f0,n])
+    f0=J('needs().food');click();n=J("[needs().food,profile.res.fberry,buffList().map(b=>b.id)]");ok('5 good ones eaten',n[1]==7 and 1.7<n[0]-f0<2.7 and 'poisoned' not in n[2],[f0,n])
     ev("BYT.hold('tberry');profile.res.tberry=7;1");f0=J('needs().food');h0=J('hpNow()');click();n=J("[needs().food,profile.res.tberry,buffList().map(b=>b.id+' '+(b.left|0)),hpNow()]");ok('3 poisonous ones eaten',n[1]==4 and 'poisoned' in str(n[2]),[f0,h0,n])
     ev("BYT.enemies();STEP(500,.05);1");m=J("[hpNow(),hpMax(),+BRY.gr.toFixed(2)]");ok('half a minute: health down, he is green',m[1]*.5<=m[0]<h0-15 and m[2]>.9,m)
     ev("for(let i=0;i<14;i++){BYT.enemies();STEP(100,.05);}1");m=J("[hpNow(),hpMax(),+BRY.gr.toFixed(2),buffList().map(b=>b.id),VIT.down]");ok('after a minute: half at least, well again',m[0]>=m[1]*.499 and m[2]==0 and 'poisoned' not in m[3] and not m[4],m)
