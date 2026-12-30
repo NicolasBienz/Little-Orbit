@@ -3,16 +3,16 @@
 {
 const PI=Math.PI,S=Math.sin,C=Math.cos,mn=Math.min,mx=Math.max;
 /* ================= T-shirt ================= */
-CLO.add({id:'tee',n:'T-shirt',slot:'top',cat:'tops',cover:{arm:.30,y0:.292,y1:.556},
+CLO.add({id:'tee',n:'T-shirt',slot:'top',cat:'tops',cover:{arm:.30,y0:.292,y1:.617},
  styles:[{id:'plain',n:'Plain',c:['#f3f0e6','#f3f0e6']},
-  {id:'breton',n:'Breton',c:['#f4eee0','#22345f'],sl:.62,neck:{shape:'boat',f:.584,b:.597,s:.603},cover:{arm:.52}},
+  {id:'breton',n:'Breton',c:['#f4eee0','#22345f'],sl:.62,neck:{shape:'boat',f:.594,b:.603,s:.606},cover:{arm:.52}},
   {id:'ringer',n:'Ringer',c:['#f2c14a','#b8322b','#fff6df']},
-  {id:'vneck',n:'V-neck',c:['#5f7a6b','#3d5549'],neck:{shape:'v',f:.516,w:.050},cover:{v:.055}},
+  {id:'vneck',n:'V-neck',c:['#5f7a6b','#3d5549'],neck:{shape:'v',f:.520,s:.607,b:.606,w:.050},cover:{v:.055}},
   {id:'tiedye',n:'Tie-dye',c:['#f6efe0','#e0457b','#2f9fc4'],y0:.268,w:.024,ease:.020,cover:{y0:.275}},
   {id:'raglan',n:'Baseball',c:['#f5efe2','#2c4a8c','#c8322c'],sl:.66,cover:{arm:.56}}],
  draw(K,s,c){const pt={breton:{pat:'stripes',s:.0265,k:.44,c2:c[1]},tiedye:{pat:'tiedye',s:.075,c2:c[1],c3:c[2]}}[s.id]||{},f=K.fab('jersey',c[0],pt),two=s.id==='ringer'||s.id==='raglan'||s.id==='vneck',rb=K.fab('rib',two?c[1]:c[0],{sc:.62,cr:.1}),sf=s.id==='raglan'?K.fab('jersey',c[1]):f,sl=s.sl||.36;
   K.stc=s.id==='breton'||s.id==='tiedye'?K.shade(c[0],-.16):K.shade(c[0],-.20);
-  /* hangs a little loose, wider at the hem */const w=s.w||0,e0=s.ease||.012,R=K.top({fab:f,sfab:sf,ease:(y,a)=>e0+.006*K.ss(.42,.29,y)+.004*C(a)*K.ss(.50,.36,y),y0:a=>(s.y0||.282)-.006*C(a*2),neck:s.neck||{f:.572,b:.595},t1:sl,sw:t=>.013+w*.6+(.012+w*.4)*K.ss(.05,sl,t),arm:s.id==='raglan'?.02:.12,lining:K.fab('jersey',K.shade(c[0],-.12),{...pt,cr:0}),folds:{pit:1.1,waist:.8,elbow:sl>.5?.8:0,all:.6,wy:s.y0||.282},seam:s.id!=='raglan'});
+  /* hangs a little loose, wider at the hem */const w=s.w||0,e0=s.ease||.012,R=K.top({fab:f,sfab:sf,ease:CLO.m.neck((y,a)=>e0+.006*K.ss(.42,.29,y)+.004*C(a)*K.ss(.50,.36,y),{r:s.id==='breton'?.094:.084}),y0:a=>(s.y0||.282)-.006*C(a*2),neck:s.neck||{f:.598,b:.606},t1:sl,sw:t=>.013+w*.6+(.012+w*.4)*K.ss(.05,sl,t),arm:s.id==='raglan'?.02:.12,lining:K.fab('jersey',K.shade(c[0],-.12),{...pt,cr:0}),folds:{pit:1.1,waist:.8,elbow:sl>.5?.8:0,all:.6,wy:s.y0||.282},seam:s.id!=='raglan'});
   if(s.id==='ringer'){K.rib(R.cuffs,rb,{e:.004,in:.016,h:.0024});K.hem(R.hem,f,{n:2});}else{K.hem(R.cuffs,sf,{w:.013,n:2,stc:s.id==='raglan'?K.shade(c[1],.25):undefined});K.hem(R.hem,f,{n:2,w:.015});}
   if(s.id==='breton')K.hem(R.neck,f,{w:.010});else K.rib(R.neck,rb,{e:.011,in:.004,h:.0028});if(R.neck2&&s.id!=='breton')K.rib(R.neck2,rb,{e:.011,in:.004,h:.0028});
   /* a label inside the neck, a tag at the hem */{const l=K.spot(.300,-1.25);K.patch(l,v=>[-.007,.007,-.006+.012*v],K.fab('twill',c[1]||c[0],{cr:0}),{nu:3,nv:2,th:.0014,off:.0016,stc:'#f6efdc',ink:0});}
