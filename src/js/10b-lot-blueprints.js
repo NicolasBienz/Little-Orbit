@@ -23,7 +23,7 @@ function bprPhoto(id){const F=LF.get(id),L=state.lots[id];if(!F)return'';const r
   try{const cv=diaryShoot({c:c.addScaledVector(up,Math.max(0,hi/2-.8)),dir,up,rb:lp(F,0,0,0).distanceTo(lp(F,F.w,F.h,0))*.47+hi*.2});const k=document.createElement('canvas');k.width=k.height=224;k.getContext('2d').drawImage(cv,0,0,224,224);return k.toDataURL('image/webp',.8);}
   catch(e){console.warn('blueprint photo',e);return'';}finally{for(const[o,v]of vis)o.visible=v;for(const o of G)o.traverse(x=>x.layers.disable(DIARY_L));}}
 function bprCopy(id){const L=state.lots[id];if(!L)return;const B=bprList();if(B.length>=BPR_MAX){toast(`${BPR_MAX} blueprints is the most · delete one first`);bprOpen();return;}
-  const c=makeClip({c:new V3(...L.c)},{lots:[id],items:[]}),S=c.lots[0].src;for(const it of S.items){delete it.fid;delete it.bp;}
+  const c=makeClip({c:new V3(...L.c)},{lots:[id],items:[]}),S=c.lots[0].src;for(const it of S.items){delete it.fid;delete it.srt;delete it.bp;}
   let n=1;while(B.some(b=>b.name==='Lot '+n))n++;const now=Date.now(),b={id:now.toString(36)+Math.random().toString(36).slice(2,6),name:'Lot '+n,w:L.w,h:L.h,n:S.walls.length+S.floors.length+S.items.length,at:now,ed:now};
   B.unshift(b);const txt=JSON.stringify({clip:c,pic:bprPhoto(id)}),acc=!!(cloud&&uid&&BPR.seen);let ok=STORE.put('neon-orbit-bprint-'+b.id,txt,acc);if(!ok&&acc){/* no room in this browser: your account keeps it */BPR.cl[b.id]={m:b,d:txt};ok=true;}
   if(!(ok&&bprKeep())){STORE.del('neon-orbit-bprint-'+b.id);BPR.list=B.filter(x=>x!==b);bprKeep();return;}
