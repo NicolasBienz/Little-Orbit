@@ -86490,7 +86490,7 @@ CLO.add({id:'biker',n:'Biker jacket',slot:'coat',cat:'coats',cover:{arm:.90,y0:.
    for(const sd of[-1,1])for(let i=0;i<3;i++)for(let j=0;j<3;j++)cone(K,K.armSpot(sd,.17+i*.085,-.5+j*.5),me,.0056,.0002);
    /* a comet of studs behind */const b=K.spot(.432,PI);CLO.flat.star(K,b,.034,K.fab('leather',c[2],{cr:.1}),.0026);for(let i=0;i<5;i++){const a=i/5*TAU;cone(K,K.laid(b,S(a)*.0235,C(a)*.0235),me,.0046,.0022);}cone(K,K.laid(b,0,0),me,.0060,.0024);for(let i=0;i<14;i++){const a=i/14*TAU;K.rivet({...b,...K.laid(b,S(a)*.049,C(a)*.049)},.0036,me,.0006);}}
   if(s.fr){/* fringes along the yoke and down the sleeves */const F=K.fab('suede',K.shade(c[0],-.30),{cr:0}),fr=(p,n,len,out)=>{const e=[n[2],0,-n[0]],l=hyp(...e)||1,x=e.map(v=>v/l),g=(m,y,o)=>p.map((v,i)=>v+x[i]*m*.0037+n[i]*o+(i===1?-y:0));K.sway(q=>cl((p[1]-q[1])/len)*.9,()=>K.raw([g(-1,0,.003),g(1,0,.003),g(-1,len*.5,.0045+out),g(1,len*.5,.0045+out),g(-.7,len,.003+out),g(.7,len,.003+out)],[[0,2,3,1],[2,4,5,3]],F,{cr:80,ink:0}));};
-   for(let i=0;i<17;i++){const a=PI-.60+i*1.20/16,q=K.spot(.508,a);fr(q.p,q.n,.064+.008*S(i*2.4),.002);}for(const sd of[-1,1])for(let i=0;i<10;i++){const q=K.armSpot(sd,.20+i*.070,PI*.62);fr(q.p,q.n,.046+.006*S(i*2.1),.003);}}}});
+   for(let i=0;i<17;i++){const a=PI-.60+i*1.20/16,q=K.spot(.508,a);fr(q.p,q.n,.064+.008*S(i*2.4),.002);}for(const sd of[-1,1])for(let i=0;i<10;i++){const q=K.armSpot(sd,.20+i*.070,-PI*.45);fr(q.p,q.n,.046+.006*S(i*2.1),.003);}}}});
 function cone(K,q,f,r,h){const n=q.n,e=ab(n[1])>.9?[1,0,0]:[0,1,0],a=[n[1]*e[2]-n[2]*e[1],n[2]*e[0]-n[0]*e[2],n[0]*e[1]-n[1]*e[0]],l=hyp(...a),x=a.map(v=>v/l),y=[n[1]*x[2]-n[2]*x[1],n[2]*x[0]-n[0]*x[2],n[0]*x[1]-n[1]*x[0]],P=[];for(const[u,v]of[[1,1],[-1,1],[-1,-1],[1,-1]])P.push(q.p.map((c,i)=>c+(x[i]*u+y[i]*v)*r+n[i]*h));P.push(q.p.map((c,i)=>c+n[i]*(h+r*1.1)));K.raw(P,[[0,1,4],[1,2,4],[2,3,4],[3,0,4]],f,{cr:10,ink:0});}
 /* a big horn button: rim and two holes */
 const horn=(K,q,c,r=.0082,h=.002)=>K.on(q,()=>{const f=K.fab('smooth',c,{cr:0}),d=K.fab('seam',K.shade(c,-.6),{cr:0});K.along([0,0,0],[0,0,1],()=>K.lathe([[r,0],[r*.94,r*.44],[r*.72,r*.26]],10,f,{cr:50,dome:.01,ink:0}));for(const m of[-1,1])bx(K,r*.22,r*.22,.0004,d,m*r*.26,0,r*.30);},h);
@@ -86638,7 +86638,61 @@ CLO.add({id:'parka',n:'Parka',slot:'coat',cat:'coats',cover:{arm:.90,y0:.266,y1:
   if(s.up){col(K,R.neck,tr,{w:tips(.022,.25,.10),sk:pull(-.004),open:0,stc:hi,h:.007,gap:()=>.012,ro:.008});hoodUp(K,f,lin,tr,{t0:1.14,stc:hi,pk:.012,on:({P,at})=>{const L=[];for(let i=0;i<40;i++){const g=i/40*TAU,p=P(g,1.13,.006);const l=hyp(...p);p.o=p.map(v=>v/l);L.push(p);}L.loop=1;furT(L,s.big?.036:.027);if(s.band)for(const m of[-1,1])at(m*1.45,1.9,()=>K.along([0,0,0],[0,0,1],()=>K.lathe([[.012,-.002],[.0115,.0024],[.008,.0030]],10,me,{dome:.1,ink:0})),0);}});}
   else{const H=hoodDn(K,R.neck,f,lin,{w:.088,d:{open:s.op?undefined:.002}}),L=[];for(let i=0;i<=44;i++){const u=mix(.02,.98,i/44),p=H.P(u,.985),n=K.nor(p);const q=p.map((v,j)=>v+n[j]*.004);q.o=n;L.push(q);}furT(L,.0165);}
   };s.op?K.sway(p=>p[2]>TZ&&p[1]>.335?.45*ss(.13,.02,ab(p[0]-TX))*ss(.55,.36,p[1]):0,go):go();}});
-/* the seam where the skirts of a coat are sewn on: a narrow raised strip with two rows of thread */function waist(K,y,f,c,w=.0050){const L=K.ringAt(y);K.band(L,[[w,.0004],[w*.85,.0058],[-w*.85,.0062],[-w,.0004]],f,{cr:36,ink:0});for(const m of[-1,1]){K.stitch(L,{s:m*w*.5,h:.0068,c});}}
+/* ================= tailored: blazer, tweed jacket, long wool coat. One shell with a V, lapels, a skirt that is cut away in front =================
+   s: db double-breasted, yv where the V ends, y0 the hem, lp 'notch|peak|shawl', bt 'horn|metal', sq a handkerchief, pip piping, elb elbow patches, nor pleats and belt, hb half a belt behind, cp a cape */
+function suit(K,s,c,o){const k=s.k||o.k,f=K.fab(k,c[0],{cr:s.cr??.10,...(s.pat?{...s.pat,c2:c[1]}:{})}),plain=K.shade(c[0],-.08),d=s.lk?K.fab(s.lk,c[2],{cr:.08}):f,dk=s.lk?d:s.pat?f:K.fab(k,plain,{cr:.08}),lin=K.fab('satin',c[3],{cr:0,...(s.lp2||{})}),hi=s.stc||K.shade(c[0],s.pat?-.5:ab(s.dark||0)?.35:-.38),me=s.bt==='metal'?K.fab('metal',c[4]||'#d9b45a',{cr:0}):null,btn=(q,r,h)=>me?metalBtn(K,q,me,r,h):horn(K,q,c[4]||'#4a3426',r,h);K.stc=hi;
+ const wy=o.wy??.345,y0=s.y0||o.y0,yv=s.yv||(s.db?.462:.440),ae=s.db?-.34:-.05,long=y0<.22,dx=y=>(s.db?-.020:-.003)*ss(.56,yv,y),sl=s.db?.44:.40,vw=y=>y<yv-.01?-.05:-.012+(y-yv)*sl+.006*ss(yv,yv+.02,y);
+ const R=coat(K,{fab:f,y0:wy-.036,e:(y,a)=>hang(o.e??.027,.42,long?.10:.12)(y,a)-.005*ss(.44,.385,y)*(long?.3:1)-.012*ss(wy-.003,wy-.014,y)+.003*C(a),lining:lin,lind:.03,w:long?.027:.024,wc:long?.023:.018,t1:.92,clip:[(x,y,z)=>z<TZ?.05:ab(x-TX-dx(y))-vw(y)],folds:{pit:.7,elbow:.8,waist:.3,wy,all:.35}});
+ K.hem(R.cuffs,f,{w:.010,h:.0018,st:0});if(s.cf)cuff(K,R.cuffs,dk,{e:.002,g:.026,h:.0036,stc:hi});
+ const cut=o.cut??.42,T=tail(K,f,{y1:wy,y0:a=>y0+.003*C(a)+(s.db||long?0:.012*ss(.6,.1,ab(a-Math.round(a/TAU)*TAU))),fl:long?.026:.014,pow:1,lining:lin,vent:s.vent===0?0:.10,nu:long?15:14,nv:long?6:5,wave:long?.006:.003,wn:6,over:.0045,stc:s.pip?undefined:o.st===0?undefined:hi,...(s.db?{a0:v=>ae+.05*v*v,a1:v=>TAU+ae+.34-.42*v*v}:long?{a0:v=>ae+.10*v*v,a1:v=>TAU+.10-.10*v*v}:{a0:v=>ae+cut*Math.pow(v,2.2),a1:v=>TAU+.10-(cut+.10)*Math.pow(v,2.2)})});
+ waist(K,wy,f,0,.0058);
+ /* the front edge down to the waist */const e=K.smooth([...Array(8)].map((_,i)=>{const y=mix(yv+.004,wy,i/7);return K.spot(y,mix(Math.atan2(dx(yv),.09),ae,ss(0,1,i/7))).p;}),false,null,.009);inkl(K,e,.0032,f);if(!s.pip)K.stitch(e,{s:.0050,h:.0012});
+ /* lapels and collar */const hv=halves(R.more[0][0]),lp=s.lp||'notch',lw=s.lw||.044,w=lp==='shawl'?u=>.005+lw*S(PI*mn(1,.10+.62*u))*ss(0,.25,u):lp==='peak'?u=>.006+(lw+.006)*Math.pow(ss(0,.70,u),1)*(1-.45*ss(.80,1,u)):u=>.006+lw*ss(0,.62,u)*(1-.32*ss(.80,1,u));
+ const fur=s.lk==='fleece'||s.lk==='fur';for(const l of hv)lap(K,l,w,d,{stc:fur||s.pip||lp==='shawl'?undefined:hi,up:u=>.003*ss(0,.2,u),sk:lp==='peak'?u=>.026*ss(.50,.80,u)*ss(1,.80,u):lp==='shawl'?0:u=>.010*ss(.55,.85,u),th:fur?.007:.0046});
+ col(K,R.neck,lp==='shawl'||s.vc||fur?(s.vc?K.fab('velvet',c[2],{cr:.06}):d):dk,{w:lp==='shawl'?.040:tips(s.cw||.031,.45,.14),sk:lp==='shawl'?0:pull(-.012,.14),open:0,stc:fur||s.pip||s.vc||lp==='shawl'?undefined:hi,h:.0098,th:fur?.007:.0048,...(s.up?{cr:u=>.008+.022*ss(.04,.30,end(u)),gap:()=>.012,min:.026}:{})});
+ if(s.pip){const p=K.fab('cord',c[2],{cr:0}),r=.0028;for(const l of hv){const q=[];for(let i=0;i<=20;i++){const u=i/20,m=u*(l.length-1),j=mn(l.length-2,m|0),t=m-j,A=l[j],B=l[j+1],sk=.010*ss(.55,.85,u);q.push(K.proj(lerp(A.p,B.p,t).map((x,i)=>x+A.t[i]*w(u)+A.d[i]*sk),0,3));}K.tube(q.map(g=>g.p.map((v,i)=>v+g.n[i]*.0066)),r,5,p,{n:26,ink:0});}
+  for(const a of R.cuffs)K.band(a,[[.004,.0002],[.004,.0034],[-.0015,.0034],[-.0015,.0002]],p,{ink:0,cr:80});const ed=(g,n)=>K.sheet((u,v)=>{const[a,b]=g(u),q=T.pt(a,b,.0008),an=v*TAU,l=hyp(q[0]-TX,q[2]-TZ);return[q[0]+(q[0]-TX)/l*C(an)*r,q[1]+S(an)*r,q[2]+(q[2]-TZ)/l*C(an)*r];},n,5,p,{th:.0004,inn:0,from:q=>{const a=Math.atan2(q[0]-TX,(q[2]-TZ)/.97);return T.pt(a<0?a+TAU:a,1,0);},part:9,sw:()=>.8});ed(u=>[mix(ae+cut,TAU+.10-cut-.10,u),1],40);}
+ /* buttons */const bx0=s.db?[-1,1]:[0],br=s.br||(s.db||long?.0084:.0074);for(const m of bx0){const ys=s.db?[yv-.018,wy+(yv-wy)*.36]:long?[yv-.016,(yv+wy)/2-.006]:[yv-.016,wy+.024];for(const y of ys)btn(K.spot(y,s.db?Math.atan2(m*.029+.006,.105):-.002),br,.0010);if(s.db||long)for(const v of long?[.16,.44]:[.24])T.on(s.db?m*.26+.03:.0,v,()=>btn(HERE,br,0),.0016);}
+ /* pockets: flaps on the skirt, a welt on his heart side with a handkerchief */for(const m of[-1,1])T.on(m*(s.db?1.02:.86),long?.26:.20,()=>K.at(0,0,0,()=>{if(s.pk==='bag')bagPk(K,.0270,long?.0270:.0230,dk,hi,{r:.011});else{chip(K,shield(.0245,.0098,.005),.0036,dk);dash(K,shield(.0222,.0075,.004),hi,.0041);if(s.pkb)K.at(0,-.003,.0036,()=>btn(HERE,.0048,0));}},0,0,m*.05),.0012);
+ {const q=K.spot(.462,s.db?.80:.70);K.patch(q,v=>[-.0190,.0190,u=>-.0055+.011*v+.004*u],dk,{th:.0034,off:.0006,nu:5,nv:2,stc:s.pip?undefined:hi,sti:.0024});if(s.sq)K.on(q,()=>{const h=K.fab(s.sqk||'satin',s.sq,{cr:.1,...(s.sqp||{})});for(const[P,z]of[[[[-.0150,.004],[-.0120,.0210],[-.0030,.0070],[.002,.004]],.0004],[[[-.0060,.004],[.0020,.0260],[.0090,.0080],[.0090,.006]],.0014],[[[.0020,.006],[.0125,.0205],[.0155,.0080]],.0004]])K.at(0,0,z,()=>chip(K,P,.0020,h));},.0010);}
+ /* behind: a seam down the middle */K.seam(ln(K,[[.545,PI],[.45,PI],[wy,PI]]),f,{s:0});
+ /* sleeves: buttons at the cuff, elbow patches */for(const sd of[-1,1]){if(!s.cf)for(let i=0;i<3;i++)btn(K.armSpot(sd,.875-i*.062,-PI*.50),.0044,.0010);
+  if(s.elb){const q=K.armSpot(sd,.52,-PI*.46),g=K.fab('suede',c[2],{cr:.15}),P=[...Array(18)].map((_,i)=>{const a=i/18*TAU;return[S(a)*.0185,C(a)*.0265];});CLO.flat.fan(K,q,P,g,.0030);K.stitch(K.line(q,P.map(p=>[p[0]*.84,p[1]*.88]),{loop:1,step:.006}),{h:.0040,c:K.shade(c[2],.45)});}
+  if(s.ep)epau(K,sd,dk,(q,h)=>btn(q,.0050,h),{stc:hi});}
+ if(s.hb){const q=K.spot(wy+.022,PI);K.patch(q,v=>[-.052,.052,-.0095+.019*v],dk,{th:.0036,off:.0010,nu:10,nv:2,stc:hi});for(const m of[-1,1])btn({...q,...K.laid(q,m*.041,0)},.0070,.0050);}
+ if(s.nor){/* pleats down the front and the back, a belt */const g=dk;for(const a of[-.62,.62,PI-.42,PI+.42]){const L=ln(K,[[.525,a*(ab(a)<1?1:1)],[.45,a],[wy,a]]);K.band(L,[[.0100,.0002],[.0096,.0040],[-.0096,.0040],[-.0100,.0002]],g,{cr:34});for(const m of[-1,1])K.stitch(L,{s:m*.0072,h:.0046});}const q=K.fab('leather',c[2],{cr:.1});belt(K,wy+.012,.0170,g,{m:K.fab('metal','#c9a45a',{cr:0}),stc:hi,off:.0044,h:.0040,a:-.02});}
+ if(s.tab){const q=K.spot(.540,.50);btn(q,.0048,.0104);}
+ return{R,T,hv,f,d,dk,lin,hi,btn};}
+/* ================= blazer ================= */
+CLO.add({id:'blazer',n:'Blazer',slot:'coat',cat:'coats',cover:{arm:.90,y0:.270,y1:.600,open:.052},
+ styles:[{id:'classic',n:'Classic',c:['#2b3a5e','#1f2a47','#2b3a5e','#8a3540','#d9b45a'],bt:'metal',sq:'#f2ece0',stc:'#4a5c88'},
+  {id:'double',n:'Double-breasted',c:['#4a4d58','#c9ccd4','#4a4d58','#6a2a3a','#2a2320'],db:1,lp:'peak',pat:{pat:'pin',s:.018,k:.30},sq:'#b8404a',k:'flannel'},
+  {id:'velvet',n:'Velvet',c:['#6e1f35','#3a1020','#1f1c24','#1f1c24','#1f1c24'],k:'velvet',lk:'satin',lp:'shawl',lw:.036,cf:0,sq:'#f2ece0'},
+  {id:'rowing',n:'Striped',c:['#efe6d0','#2f6a5a','#2f6a5a','#e0b44a','#d9b45a'],pat:{pat:'stripes',s:.034,k:.5,a:PI/2},pip:1,bt:'metal',pk:'bag',vent:0},
+  {id:'linen',n:'Linen',c:['#d8c6a0','#a8926a','#d8c6a0','#5f8a9a','#7a5a3a'],k:'canvas',cr:.4,pk:'bag',sq:'#5f8a9a',sqp:{pat:'dots',s:.012,c2:'#f4efe0'}},
+  {id:'check',n:'Checked',c:['#8fa3ae','#33455a','#8fa3ae','#c0653a','#33455a'],k:'flannel',pat:{pat:'tartan',s:.052,c3:'#e8dcc0'},sq:'#c0653a'},
+  {id:'sequin',n:'Sequins',c:['#c9962e','#7a5414','#1f1c24','#1f1c24','#1f1c24'],k:'sequin',lk:'satin',lp:'peak',cr:.05,sq:'#1f1c24'}],
+ draw(K,s,c){suit(K,s,c,{k:'twill',y0:.262});}});
+/* ================= tweed jacket ================= */
+CLO.add({id:'tweed',n:'Tweed jacket',slot:'coat',cat:'coats',cover:{arm:.90,y0:.270,y1:.600,open:.052},
+ styles:[{id:'classic',n:'Elbow patches',c:['#8a6a46','#5c4228','#6a3f24','#8a3a34','#4a2e1c'],pat:{pat:'herring',s:.017},elb:1,sq:'#c9a24a',pkb:1},
+  {id:'green',n:'Green check',c:['#6d7550','#434a30','#8a5a34','#a8743a','#5a3a22'],pat:{pat:'tartan',s:.046,c3:'#c98a4a'},elb:1,pk:'bag'},
+  {id:'norfolk',n:'Belt and pleats',c:['#a08a66','#7a6444','#6a4a2c','#4f6350','#4a3020'],k:'tweed',nor:1,pk:'bag',vent:0},
+  {id:'hounds',n:'Houndstooth',c:['#e4dcc8','#2e2a2a','#2e2a2a','#8a2f34','#a8323a'],pat:{pat:'hounds',s:.022},db:1,lp:'peak',sq:'#8a2f34'},
+  {id:'blue',n:'Heather blue',c:['#5a6c84','#8a9ab0','#a87848','#c9a24a','#6a4428'],k:'tweed',elb:1,lk:'corduroy',sq:'#e8dcc0'},
+  {id:'velvet',n:'Velvet collar',c:['#6b5d6e','#443a48','#3a2440','#c98aa0','#2e2230'],pat:{pat:'herring',s:.017},vc:1,cf:1,pkb:1}],
+ draw(K,s,c){suit(K,s,c,{k:'tweed',y0:.256,cut:.36});}});
+/* ================= long wool coat ================= */
+CLO.add({id:'woolcoat',n:'Wool coat',slot:'coat',cat:'coats',cover:{arm:.90,y0:.266,y1:.600,open:.052},
+ styles:[{id:'classic',n:'Double-breasted',c:['#b88a56','#8a6236','#b88a56','#6a2e30','#4a2e1e'],db:1,lw:.050,cw:.036,hb:1},
+  {id:'herring',n:'Herringbone',c:['#7d7f86','#3a3c44','#2a2a30','#8a3a40','#26262c'],pat:{pat:'herring',s:.022},vc:1,yv:.452},
+  {id:'pea',n:'Short, brass buttons',c:['#28324e','#1b2238','#28324e','#8a3540','#d9b45a'],db:1,lp:'peak',lw:.052,cw:.038,y0:.232,bt:'metal',stc:'#46557c'},
+  {id:'teddy',n:'Teddy',c:['#d9b98a','#a8865a','#d9b98a','#8a5a34','#6a4428'],k:'fleece',cr:.1,pk:'bag',db:1,lw:.050,cw:.038},
+  {id:'collar',n:'Fur collar',c:['#3f5a4a','#26382e','#7a5236','#c9a24a','#c9a24a'],lk:'fur',lp:'shawl',lw:.040,cf:1,bt:'metal',hb:1},
+  {id:'check',n:'Big check',c:['#c9b79a','#8a3a34','#c9b79a','#3a4a5e','#3a2e2a'],pat:{pat:'tartan',s:.074,c3:'#3a4a5e'},yv:.452,pk:'bag'},
+  {id:'red',n:'Collar up',c:['#b0342e','#7a1f1c','#2a2428','#2a2428','#2a2428'],vc:1,up:1,db:1,cf:1,hb:1,y0:.150}],
+ draw(K,s,c){suit(K,s,c,{k:'felt',y0:.160});}});
+/* the seam where the skirts of a coat are sewn on: a narrow raised strip with two rows of thread */function waist(K,y,f,c,w=.0050){const L=K.ringAt(y);if(!c){K.band(L,[[w,.0002],[w*.5,.0034],[-w*.5,.0036],[-w,.0002]],f,{cr:70,ink:0});return;}K.band(L,[[w,.0004],[w*.85,.0058],[-w*.85,.0062],[-w,.0004]],f,{cr:36,ink:0});for(const m of[-1,1]){K.stitch(L,{s:m*w*.5,h:.0068,c});}}
 /* a round spot in the frame of a surface that curves with radius .2 or so: a shallow dome */
 function spot9(K,r,f,b=1.5){K.along([0,0,0],[0,0,1],()=>K.lathe([[r,-r*r*b],[r*.97,-r*r*b+.0024]],13,f,{cr:80,dome:.02,ink:0}));}
 }
