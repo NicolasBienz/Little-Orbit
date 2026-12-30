@@ -1,7 +1,7 @@
 /* ---------- what else the skill Hotel brings: room classes, longer stays, a programme, the luggage trolley at work, the books ----------
    Classes  HTX.cls(m) 0 Single · 1 Double (a wide bed or two beds) · 2 Suite (a Double with its own bath, toilet and seat, and 9 squares or something of the hotel's in it). HTX.CK = what a class adds to the price (under the same lid as before: 13n5fb3 night).
             A guest asks for one (N.wcl, said at the desk); HTX.order gives him the room that fits best. A better one pleases him, a worse one doesn't.
-   Stays    HTX.again: who likes it here stays another night at 60 % of the price (S.day.ln counts them), once.
+   Stays    HTX.again: who likes it here stays another night at 80 % of the price (S.day.ln counts them), once.
    Programme  S.prog 'piano' | 'dance' | 'gym', chosen in the books. Its place is a row of HTX.U like any thing (pgpiano, pgdance, pggym; f.virt = no item of its own), so guests go there as to the sauna: piano = a pianist comes and plays on the lot's piano, they listen and clap;
             dance = to the lot's jukebox, radio or record player; gym = a trainer on open ground, all to one count. HTX.evening finds the places while the lot is surveyed, HTX.prog brings the pianist or trainer (V.pgN) and sends him home.
    Trolley  (bgtrolley) the bellhop fetches it, takes every suitcase that waits at the desk, leaves it before each door and brings it back: N.trl = the place at work it belongs to, N.trm = what he pushes. */
@@ -17,8 +17,8 @@ HTX.order=(V,N,F)=>{if(!sk()||N.spc||F.length<2)return F;const w=want(N),d=m=>{c
 /* ================= another night ================= */
 HTX.again=(V,N,m,nt,h,t)=>{if(!sk()||N.notes||N.spc||N.kid||N.cross||V.bye||m.off||nt>=1)return false;const c=.34+.42*m.m+.16*V.nice+h+Math.min(.10,N.hx||0);if(HTX.stay!=null?!HTX.stay:c<.62||Math.random()>.12+.3*(c-.62))return false;
  N.nights=(N.nights||0)+1;N.wake=Math.random()<.34?1:0;N.awake=0;N.hd=null;const D=bzSave('hotel').day;D.ln=(D.ln||0)+1;BZH.bub(N,'heart',1.6);t.length=0;for(const k of['tv','seat','wash'])if(t.length<2&&(k==='seat'?m.chair||m.use.seat:m.use[k])&&Math.random()<.5)t.push(k);return true;};
-/* the bill: the further night at 60 %, and a part of what he spent in the house comes off */
-HTX.due=(V,N,m,d)=>d*(1+.6*(N.nights||0))-Math.min(.5*(N.hp||0),.12*d);
+/* the bill: the further night at 80 %, and a part of what he spent in the house comes off */
+HTX.due=(V,N,m,d)=>d*(1+.8*(N.nights||0))-Math.min(.25*(N.hp||0),.06*d);
 /* ================= the programme ================= */
 const PG=HTX.PG={piano:{n:'Piano',t:'pgpiano',need:'Needs a piano on the lot'},dance:{n:'Dance',t:'pgdance',need:'Needs a jukebox, radio or record player on the lot'},gym:{n:'Exercise',t:'pggym',need:'Needs open ground on the lot, 4 × 4 m'}},MUS=['jukebox','recplayer','radio'];
 const lq=(q,x,z)=>q.o.localToWorld(new V3(x,0,z));
