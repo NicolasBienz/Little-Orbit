@@ -5,7 +5,8 @@
    ZTK(Z,K) = small shapes for all of them: S.sil(kind,h,…) an animal cut out of a board (ZOX.SIL), S.cup, S.pel (pellets in a heap), S.ear (an ear of wheat), S.rr (a plate with round corners), S.pail, S.wheel, S.plush (a soft toy of a kind). */
 var ZTX={L:[
  {id:'bzfeed',name:'Feed dispenser',price:420,r:.46,bp:{iron:8,wood:6}},
- {id:'bzhut',name:"Keeper's hut",price:950,r:1.05,bp:{wood:22,iron:6}}],U:{}};
+ {id:'bzhut',name:"Keeper's hut",price:950,r:1.05,bp:{wood:22,iron:6}},
+ {id:'bzview',name:'Viewing platform',price:1300,r:1.45,bp:{wood:30,iron:8}}],U:{}};
 {
 const PI=Math.PI,TAU=PI*2,sin=Math.sin,cos=Math.cos,W=0xfdf6e2;
 for(const o of ZTX.L)if(!ITEM_BY[o.id])ZOX.item(o.id,o.name,o.price,{rad:o.r,bp:o.bp,own:1});
