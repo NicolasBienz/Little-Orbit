@@ -17265,7 +17265,8 @@ function styWork(ms){if(!STY.jobs.length)return;const t=performance.now();SL.end
 /* for a world's list of steps (…Work): the shape of rec is made first, 2 ms a step, before the thing itself is */
 function*styFirst(rec){const d=ITEM_BY[rec.type];for(let n=0;n<900&&!(styReady(rec,0)&&(!d||!d.soon||d.soon(rec)));n++){styWork(2);if(CRK.jobs.size)CRK.work(2);yield;}}
 /* a shape is there: who waited for it gets it */
-function styDone(k){const W=STY.wait.get(k);if(W){STY.wait.delete(k);let n=0;for(const key of W){const rec=state&&state.items[key],d=rec&&ITEM_BY[rec.type];if(!d||!d.sty||!objs.items.has(key))continue;if(styPKey(d,styLook(d,rec),rec)!==k)continue;removeObj('items',key);addObj('items',key,rec);n++;}
+function styDone(k){const W=STY.wait.get(k);if(W){STY.wait.delete(k);let n=0,L=null;for(const key of W){const rec=state&&state.items[key],d=rec&&ITEM_BY[rec.type],o=objs.items.get(key);if(!o)continue;if(!d||!d.sty||styPKey(d,styLook(d,rec),rec)!==k){/* not to be had right now (while a world is being put up): it stays on the list, or the plain block stood there for ever */if(o.userData.wait===k)(L||(L=new Set())).add(key);continue;}removeObj('items',key);addObj('items',key,rec);n++;}
+   if(L){STY.wait.set(k,L);STY.redo=.5;}
    if(n){ROOM.dirty=1;ROOM.ver++;try{lampLook();}catch(e){}}}
   if(STY.hand===k){STY.hand=null;hoverKey='~';try{updateHover();}catch(e){}}}
 /* until then: a plain block about as big, in the colour it will have */
@@ -17381,7 +17382,7 @@ function styLod(){const e=camera.matrixWorld.elements,cx=e[12],cy=e[13],cz=e[14]
 function styFor(c,px){const e=c.matrixWorld.elements,B=[];for(const r of STYL){const lo=r.p.lo;if(!lo||r.hold||!r.far||!r.c||!r.G.visible)continue;const m=Math.max(.3,Math.hypot(r.c.x-e[12],r.c.y-e[13],r.c.z-e[14])-lo.r*r.s)/px/r.s,v=lo.c2/m<STY.px2?2:lo.c/m<STY.px?1:0,v0=r.lv;if(v===v0)continue;styLv(r,v);if(r.lv===v0)continue;B.push(r,v0);for(const f of r.lv===1?r.far.a:r.lv===2?r.far.b:[])if(f.n&&f.m.material!==f.n.o.material)f.m.material=f.n.o.material;}return()=>{for(let i=0;i<B.length;i+=2)styLv(B[i],B[i+1]);};}
 /* the scene and its groups never move: so what stands still in them is really left out */scene.matrixAutoUpdate=false;for(const g of Object.values(groups))g.matrixAutoUpdate=false;
 /* once a frame (13-loop) */
-function styFast(dt){styWork(document.hidden?2:intro&&intro.menu?9:FINQ.length?4:STY.ms);styLod();}
+function styFast(dt){if(STY.redo>0&&(STY.redo-=dt)<=0)for(const k of[...STY.wait.keys()])if(STY.geo.has(k)&&!STY.by.has(k))styDone(k);styWork(document.hidden?2:intro&&intro.menu?9:FINQ.length?4:STY.ms);styLod();}
 /* ---------- nightstands ----------
    The example of a thing in styles (12w8b): one build per style, each its own construction; a row of its own for the top or the door where the style has one; what stands on it is a choice too (row t). */
 {const PI=Math.PI,{V,rr,swp,rod,ball,dome,ell,curl}=SHP,both=f=>{f(1);f(-1);};
@@ -42589,7 +42590,7 @@ function wallHit(id,a,b){const F=LF.get(id),l=a[2]||0;if(!F)return false;if(l!==
 RSL.slow=(N,dt)=>{N.sl=Math.max(0,(N.sl||0)-dt);if(!N.cmd||!N.cmd.go||N.nw){N.sk=null;return;}const k=N.sk||(N.sk={p:N.p.clone(),t:0});if((k.t+=dt)<2)return;if(k.p.distanceTo(N.p)<.25)N.sl=1.5;k.p.copy(N.p);k.t=0;};RSL.slip=N=>N.sl>0;
 /* somebody whose way is walled up: stands and looks about, tries again every second; true = still shut in (N.nt: for how long) */
 RSL.shutIn=(N,dt)=>{if(!N.nw||!N.cmd||!N.cmd.go){N.nt=0;return false;}N.v=0;N.pose=(N.nt||0)%8<5?'wait':'cross';const s0=Math.floor(N.nt||0);N.nt=(N.nt||0)+dt;if(Math.floor(N.nt)!==s0&&N.V&&N.V.way){const w=N.V.way(N,N.cmd.go);if(!N.nw){N.way=w;N.wi=0;N.nt=0;return false;}}return true;};
-rslMake=function*(id,sv=survey){/* sv: another survey for the same lot (the shops of 13n5fb) */const G=yield*grid(id);if(!G||!state.lots[id])return null;const V={id:'lot:'+here()+':'+id,lot:id,R,root:null,seats:[]};yield*sv(G,V);
+rslMake=function*(id,sv=survey){/* sv: another survey for the same lot (the shops of 13n5fb) *//* after loading, tables and chairs are plain blocks for a moment (12w8b2): counted then, the restaurant has no seats and closes */const st0=state,t0=performance.now(),raw=()=>{for(const k in state.items)if(state.items[k].lot===id&&objs.items.get(k)?.userData.wait)return true;return false;};while(state===st0&&performance.now()-t0<15000&&raw())yield;const G=yield*grid(id);if(!G||!state.lots[id])return null;const V={id:'lot:'+here()+':'+id,lot:id,R,root:null,seats:[]};yield*sv(G,V);
   V.R=R;const lift=(G,l,d)=>{if(!l||!G.lv[l]){const[x,z]=xz(V.F,d);return floorAt(G,x,z);}const q=lotPlaneAt(V.F,d,yl(V.F,l));return q?q.h:0;};
   /* the storey somebody stands on who isn't on his way */const at=(G,N)=>N.y==null?0:loc(G,_a.copy(N.p).normalize().multiplyScalar(R+N.y))[2];
   V.floor=(d,N)=>{const G=V.gr,w=N&&N.way,e=w&&w.length?w[Math.min(N.wi,w.length-1)][2]:null;if(N)N.stair=e&&e.length?1:0;if(e&&e.length)return slope(d,e[0],e[1]);return lift(G,e!=null?e:N?at(G,N):0,d);};
@@ -44235,10 +44236,12 @@ const roofs=id=>{const O=[];for(const k in state.items){const r=state.items[k];i
 BSGN.see=function*(G,ent,kind){const id=G.id,L=pieces(id,G.F),FR=front(G,ent,kind),RO=roofs(id);let b=null;BSGN.last={G,FR,L,RO};for(const k in state.items){const r=state.items[k];if(!r||r.lot!==id||r.bp||kindOf(r.type)!==kind)continue;const o=objs.items.get(k);if(!o)continue;const t=why(G,FR,L,RO,o,r);yield;if(!t)return{ok:1,t:'',k,FR};if(!b||RANK.indexOf(t)<RANK.indexOf(b.t))b={ok:0,t,k,FR};}return b||{ok:0,t:'',k:null,FR};};
 /* the record of a business */
 const rec=k=>k==='rest'?rslSave():bzSave(k);
-BSGN.need=(k,s)=>s.k?'a sign one can see from the front or the sides':(k==='hotel'?'a hotel sign':k==='zoo'?'a zoo sign':k==='park'?'a theme park sign':'a restaurant sign');
-BSGN.row=(k,s)=>s&&s.ok?[true,'Sign','']:s&&s.k?[false,'Sign · '+s.t,'']:[false,'Sign at the front or side','item:bsg_'+k];
+/* no place at all for a sign (only small lots are asked: it looks at every spot), kept until something is built */
+let NR={};const noRoom=(kind,id,s,free)=>{const F=LF.get(id);if(!F||F.w*F.h>144)return false;const N=o=>Object.keys(o||{}).length,h=[kind,id,F.w,F.h,N(state.items),N(state.walls),N(state.doors),N(state.floors)].join();if(NR.h!==h)NR={h,v:!BSGN.spot(kind,id,s,free)};return NR.v;};
+BSGN.need=(k,s)=>s.no?'a free square of the lot in front, for the sign':s.k?'a sign one can see from the front or the sides':(k==='hotel'?'a hotel sign':k==='zoo'?'a zoo sign':k==='park'?'a theme park sign':'a restaurant sign');
+BSGN.row=(k,s)=>s&&s.ok?[true,'Sign','']:s&&s.no?[false,'Sign · a free square of the lot in front','']:s&&s.k?[false,'Sign · '+s.t,'']:[false,'Sign at the front or side','item:bsg_'+k];
 /* after a survey: is it there? puts what's missing in miss; also gives the old ones theirs */
-BSGN.judge=(kind,id,s,miss,free)=>{const S=rec(kind);if(s.ok)S.sg=1;else if(S.sg===2)s.ok=1;else{const old=!S.sg&&(S.open||S.tot&&S.tot.served>0);if(old&&!miss.length){const g=BSGN.gift(kind,id,s,free);if(g){s.ok=1;s.gift=g;}}if(!s.ok)miss.push(BSGN.need(kind,s));}return s;};
+BSGN.judge=(kind,id,s,miss,free)=>{const S=rec(kind);if(s.ok)S.sg=1;else if(S.sg===2)s.ok=1;else{const old=!S.sg&&(S.open||S.tot&&S.tot.served>0);if(old&&!miss.length){const g=BSGN.gift(kind,id,s,free);if(g){s.ok=1;s.gift=g;}}if(!s.ok){/* a house over the whole lot: a sign on its outer wall or in front needs a square of the lot there; say so before he pays for one */s.no=noRoom(kind,id,s,free);miss.push(BSGN.need(kind,s));}}return s;};
 /* ================= the gift ================= */
 /* the best free place: on the front wall over or beside the door, else on the ground in front, else at the sides */
 function*spots(kind,id,s,free){const G=BSGN.last.G,F=G.F,FR=s.FR,hw=F.w*T/2,hh=F.h*T/2,st=BSG.by[kind][0].id,p=FR.p||[0,0],u=FR.u||[0,1],C=[],dist=(x,z)=>Math.hypot(x-p[0],z-p[1]);
@@ -100607,7 +100610,7 @@ function exitScope(){scope=null;camera.layers.set(0);clouds.visible=(state.theme
 function scopeLook(dx,dy){if(!scope)return;const k=.0006*scope.fov/9;scope.yaw=Math.max(-.09,Math.min(.09,scope.yaw-dx*k));scope.pitch=Math.max(-.09,Math.min(.09,scope.pitch-dy*k));}
 function scopeCam(){clouds.visible=false;const tgt=miniAim(),e=scope.eye,dir=tgt.clone().sub(e).normalize(),up0=e.clone().normalize(),rt=new V3().crossVectors(dir,up0).normalize(),up=new V3().crossVectors(rt,dir);
   dir.applyAxisAngle(up,scope.yaw).applyAxisAngle(rt,scope.pitch);camera.position.copy(e);camera.up.copy(up);camera.lookAt(e.clone().add(dir));camera.fov=scope.fov;camera.updateProjectionMatrix();}
-function scopeCaption(){if(!scope)return;const id=minis.has('pip')?'pip':'home',P=npcPose(12);$('scopeCap').textContent=`🔭 ${id==='home'?CREATIVE?'Creative Planet':'Provisional Home':FRIEND.planet} · live`+(id==='pip'?` · ${FRIEND.name} is ${P.act||'out and about'}`:'');}
+function scopeCaption(){if(!scope)return;const id=minis.has('pip')?'pip':'home',P=npcPose(12);$('scopeCap').textContent=`${id==='home'?CREATIVE?'Creative Planet':'Provisional Home':FRIEND.planet} · live`+(id==='pip'?` · ${FRIEND.name} is ${P.act||'out and about'}`:'');}
 /* ---- the rocket on the water: haul it ashore with a rope ---- */
 function towRocket(k){const rec=state.items[k];if(!rec)return;if(!profile.towRope&&!(profile.res.rope>0))return toast('Your rocket is bobbing in the water · craft a rope (3 leaves) to haul it ashore');
   /* the first rope you haul it in with stays in your pocket for good (not in the bag): every later haul uses it */
