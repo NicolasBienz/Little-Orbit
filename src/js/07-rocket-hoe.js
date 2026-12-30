@@ -100,7 +100,10 @@ function makeEngineBird(){const B=new THREE.Group(),body=new THREE.Group();body.
     B.userData.wheelW=k>0?k*RR_TREAD/(RR_STANCE*T)/RR_RUNG:0;R2.mix.update(dt);
     /* head down (dozing, pecking): turned on top of the animation, about the axis across the bird */
     const h=head.rotation.x;if(R2.headB&&h){R2.headB.parent.updateWorldMatrix(true,false);R2.ax.set(0,0,1).transformDirection(inner.matrixWorld);const inv=new THREE.Matrix4().copy(R2.headB.parent.matrixWorld).invert();R2.ax.transformDirection(inv);
-      R2.q.setFromAxisAngle(R2.ax,-h*1.1);R2.headB.quaternion.premultiply(R2.q);}}
+      R2.q.setFromAxisAngle(R2.ax,-h*1.1);R2.headB.quaternion.premultiply(R2.q);}
+    /* bent right down to the floor (U.tip 0..1): body, then neck, and the thighs turned back so the feet stay */
+    const tp=B.userData&&B.userData.tip;if(R2.headB&&tp){const N=R2.headB.parent,Y=N.parent,turn=(b,a)=>{b.parent.updateWorldMatrix(true,false);R2.ax.set(0,0,1).transformDirection(inner.matrixWorld).transformDirection(new THREE.Matrix4().copy(b.parent.matrixWorld).invert());b.quaternion.premultiply(R2.q.setFromAxisAngle(R2.ax,a));};
+      turn(Y,-.95*tp);turn(N,-.75*tp);for(const b of Y.children)if(/^Thigh/.test(b.name))turn(b,.95*tp);}}
   setLegs(0,0);B.userData={body,head,wings,legs:[],knees:[],gog,eyes:[],setLegs,idleAt,steps:0,wheelW:0};return B;}
 function makeEngineOstrich(){/* a cartoon ostrich in 1930s rubber-hose style: thick outlines, pie-cut eyes, gloved wing tips,
    bendy noodle legs in big round shoes; small enough for the wheel */
