@@ -13,7 +13,7 @@ mbShut:'mechanical-latch-heavy .34 r1.3 + ck-clink .10 r.55 @.02',       /* ... 
 mbTake:'foley-paper-slide .5 r1.05',                                     /* letters come out, or fall in */
 mbRead:'foley-paper-touch .4 + props-page-turn .5 @.10',                 /* one unfolds */
 mbRattle:'spr-rattle .22 r1.2 d.5',                                      /* it hops: something wants out */
-mbGulp:'foley-paper-slide .4 r1.2 + lum-gulp .4 r1.15 @.22',             /* it swallows a letter */
+mbGulp:'foley-paper-slide .4 r1.2 + lum-gulp .27 r1.15 @.22',             /* it swallows a letter */
 mbToss:'foley-paper-touch .5 r.8 + foley-paper-slide .4 r.75 @.05'       /* thrown away */
 /*cues*/});
 /* ================= is there one, how many are unread ================= */

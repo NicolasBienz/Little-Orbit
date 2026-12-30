@@ -79358,7 +79358,9 @@ const after=(T,S,P,g)=>{const s=S.s,dt=S.dt||.016;
 /* ---- every frame of his body ---- */
 const dress=(T,id)=>{if(IBG.wf)unwarm();const own=T===TOON.av;let S=T.bag||(own?IBG.me:null);if(!S){S=IBG.state(T,id);T.bag=S;}if(S.B.id!==id){S.B.g.removeFromParent();const B=IBG.make(id);S.B=B;S.wg&&S.wg.removeFromParent();}T.bag=S;if(own)IBG.me=S;if(S.T!==T){wire(T,S,own);for(const f of S.fly)T.root.add(f.o);if(S.moth)T.root.add(S.moth);if(S.it&&S.it.o)T.root.add(S.it.o);}home(T,S);return S;},home=(T,S)=>{if(S.B.g.parent!==T.root)T.root.add(S.B.g);if(S.moth&&S.moth.parent!==T.root)T.root.add(S.moth);if(S.chain&&S.chain.parent!==T.root)T.root.add(S.chain);};
 IBG.dress=dress;const idOf=T=>T===TOON.av?IBG.by[TOON.cfg.bag]?TOON.cfg.bag:IBG.L[0].id:IBG.by[T.bagId]?T.bagId:IBG.L[0].id;
-{const a0=littleAnim;littleAnim=function(T,dt,st){const own=T===TOON.av;let S=T.bag||(own&&IBG.me&&IBG.me.ph?dress(T,idOf(T)):null);const can=free(T,st),w=IBG.want(T,st)&&can&&(!st.air||!!st.sit||!!st.swim);
+/* with the bag out you hear the bag, not the usual sound of the panel (10d); craftonly = only the crafting panel */
+panCue('inv',()=>document.body.classList.contains('craftonly')?'invCraft':invaFirst()||IBG.fit&&IBG.want(TOON.av,{})?'':'invOpen',()=>IBG.me&&IBG.me.ph?'':'invClose');
+{const a0=littleAnim;littleAnim=function(T,dt,st){const own=T===TOON.av;let S=T.bag||(own&&IBG.me&&IBG.me.ph?dress(T,idOf(T)):null);const can=free(T,st),fit=can&&(!st.air||!!st.sit||!!st.swim),w=IBG.want(T,st)&&fit;if(own)IBG.fit=fit;
   if(!w&&!(S&&S.ph))return a0.apply(this,arguments);
   if(!S||S.B.id!==idOf(T)||S.T!==T)S=dress(T,idOf(T));
   /* he wasn't there for a while (a film, a rocket), or can't now */if(S.ph&&(!can||IBG.fr-S.fr>4)){IBG.clear(T,S);if(!w)return a0.apply(this,arguments);}S.fr=IBG.fr;
@@ -85566,7 +85568,7 @@ mbShut:'mechanical-latch-heavy .34 r1.3 + ck-clink .10 r.55 @.02',       /* ... 
 mbTake:'foley-paper-slide .5 r1.05',                                     /* letters come out, or fall in */
 mbRead:'foley-paper-touch .4 + props-page-turn .5 @.10',                 /* one unfolds */
 mbRattle:'spr-rattle .22 r1.2 d.5',                                      /* it hops: something wants out */
-mbGulp:'foley-paper-slide .4 r1.2 + lum-gulp .4 r1.15 @.22',             /* it swallows a letter */
+mbGulp:'foley-paper-slide .4 r1.2 + lum-gulp .27 r1.15 @.22',             /* it swallows a letter */
 mbToss:'foley-paper-touch .5 r.8 + foley-paper-slide .4 r.75 @.05'       /* thrown away */
 /*cues*/});
 /* ================= is there one, how many are unread ================= */
