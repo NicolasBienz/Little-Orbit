@@ -16,5 +16,6 @@ Needs the test browser (tools/items/README.md): `sh tools/items/up.sh reload` bu
 - `sh tools/items/r.sh file tools/clothes/wearall.js` then `eval 'CLOWEAR()'`: every garment in every style worn and drawn once, one line `ok` / `BAD [..]` (`more` = call it again). 78 styles 7 s. After a shader change this is the first thing to run
 - `long.js` LONG(id,style) stray triangles and torn seams · `cost.js` COST(id,style) which tool of the kit costs how many corners
 - `UP_PORT=.. python3 tools/clothes/entries.py` all ways into the wardrobe (button, furniture, Esc, Cancel)
+- `citytime.js`: 24 dressed people on the city's street, frame time (after go.js, city.js, `GOTO('store')`: `CITYS(ncbP(-8,14,1.9),ncbP(-5.7,-7,1.2))`, `CITYT()`, picture `CITYP()`; nothing else running) · `node tools/clothes/opening.js PORT dir 14` the opening film of a new game, dressed
 
 Poses: stand walk1 walk2 run1 run2 sit crouch up star jump carry swim tread zen tuck fall. The ms are of this slow machine; a PC takes about a third.
