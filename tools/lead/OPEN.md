@@ -31,6 +31,8 @@ Done 26 Dec: restaurant upstairs, guests of the planets, phone orders; Inkwell's
 |---|---|---|
 | A second visit to the online game | weapons-blades | whether the browser may keep the files there; title in 15 s |
 
+- **The skill Restaurant (k3), 30 December** (13zx-biz-rest-0 to -5): 15 things work. Not made: the three abilities it was meant to have (table reservations with the host's stand, a chef's table, live music) and with them the Stage, whose four styles are drawn (13zx-biz-rest-3, `rqstage`; not in `RXB.L`, so nobody can buy it: it would do nothing). The owner himself can't cook at the pizza oven and the griddle, only his cooks do (the cooking films are drawn for the old oven). The cook puts things into the pizza oven with his hands, no peel.
+
 ## 2. Faults somebody has seen
 
 - Eating twenty different dishes gives twenty buffs at once; nobody decided whether that's wanted.
