@@ -23,6 +23,7 @@
 @font-face{font-family:"Fredoka";font-weight:300 700;font-display:block;src:url(fonts/icons.woff2) format("woff2");unicode-range:U+200D, U+2600, U+2620, U+262E, U+2694, U+26A0, U+26A1, U+26CF, U+270F, U+2728, U+274C, U+2764, U+27A1, U+2B06, U+2B50, U+FE0F, U+1F17F, U+1F300, U+1F305, U+1F306, U+1F308, U+1F30A, U+1F30D, U+1F319, U+1F331, U+1F332, U+1F33E, U+1F340, U+1F355, U+1F357, U+1F36B, U+1F373, U+1F37D, U+1F389, U+1F3A1, U+1F3A8, U+1F3A9, U+1F3AF, U+1F3B5, U+1F3C6, U+1F3E0, U+1F3ED, U+1F409, U+1F40B, U+1F431, U+1F439, U+1F43E, U+1F441, U+1F44B, U+1F44D, U+1F451, U+1F464, U+1F465, U+1F479, U+1F47D, U+1F480, U+1F48E, U+1F4A0, U+1F4A1, U+1F4A2, U+1F4A5, U+1F4A7, U+1F4BB, U+1F4CC, U+1F4CD, U+1F4D4, U+1F4D6, U+1F4DC, U+1F4E1, U+1F4E6, U+1F512, U+1F525, U+1F528, U+1F52D, U+1F531, U+1F56F, U+1F58B, U+1F5A8, U+1F600, U+1F608, U+1F60A, U+1F622, U+1F635, U+1F64F, U+1F680, U+1F6A7, U+1F6E0, U+1F6E1, U+1F6F0, U+1F6F9, U+1F7E0, U+1F7E1, U+1F7E4, U+1F91D, U+1F927, U+1F96B, U+1F979, U+1F984, U+1F988, U+1F9B8, U+1F9C0, U+1F9CA, U+1F9D1, U+1F9EA, U+1F9F0, U+1F9F1, U+1F9FA, U+1F9FE, U+1FA90, U+1FA93}
 @font-face{font-family:"Orbit Icons";font-weight:100 900;font-display:block;src:url(fonts/icons.woff2) format("woff2");unicode-range:U+200D, U+2600, U+2620, U+262E, U+2694, U+26A0, U+26A1, U+26CF, U+270F, U+2728, U+274C, U+2764, U+27A1, U+2B06, U+2B50, U+FE0F, U+1F17F, U+1F300, U+1F305, U+1F306, U+1F308, U+1F30A, U+1F30D, U+1F319, U+1F331, U+1F332, U+1F33E, U+1F340, U+1F355, U+1F357, U+1F36B, U+1F373, U+1F37D, U+1F389, U+1F3A1, U+1F3A8, U+1F3A9, U+1F3AF, U+1F3B5, U+1F3C6, U+1F3E0, U+1F3ED, U+1F409, U+1F40B, U+1F431, U+1F439, U+1F43E, U+1F441, U+1F44B, U+1F44D, U+1F451, U+1F464, U+1F465, U+1F479, U+1F47D, U+1F480, U+1F48E, U+1F4A0, U+1F4A1, U+1F4A2, U+1F4A5, U+1F4A7, U+1F4BB, U+1F4CC, U+1F4CD, U+1F4D4, U+1F4D6, U+1F4DC, U+1F4E1, U+1F4E6, U+1F512, U+1F525, U+1F528, U+1F52D, U+1F531, U+1F56F, U+1F58B, U+1F5A8, U+1F600, U+1F608, U+1F60A, U+1F622, U+1F635, U+1F64F, U+1F680, U+1F6A7, U+1F6E0, U+1F6E1, U+1F6F0, U+1F6F9, U+1F7E0, U+1F7E1, U+1F7E4, U+1F91D, U+1F927, U+1F96B, U+1F979, U+1F984, U+1F988, U+1F9B8, U+1F9C0, U+1F9CA, U+1F9D1, U+1F9EA, U+1F9F0, U+1F9F1, U+1F9FA, U+1F9FE, U+1FA90, U+1FA93}
 @font-face{font-family:"Fredoka";src:url(fonts/Fredoka.woff2) format("woff2");font-weight:300 700;font-display:block}
+@font-face{font-family:"Orbit-Hand";src:url(fonts/Orbit-Hand.woff2) format("woff2");font-weight:300 700;font-display:block}
 :root{color-scheme:dark;--bg:#07060f;--ink:#e8f7ff;--mut:#9fb3c8;--cy:#19f0ff;--pk:#ff2fb4;--yl:#ffd400;--gr:#7ee06a;--panel:rgba(9,9,22,.84);--line:rgba(25,240,255,.3)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.4 'Chakra Petch',system-ui,sans-serif;overflow:hidden}
@@ -209,13 +210,7 @@ body.fp #rocket:not([hidden]){display:block!important}body.fp #inv:not([hidden])
 .seg{display:flex;gap:4px}.seg button{min-height:34px;padding:4px 12px;border-radius:6px;border:1px solid var(--line);font-size:14px}.seg button.on{background:rgba(25,240,255,.18);color:#fff}.seg button:disabled{opacity:.35}
 #wname{color:#fff;font-weight:600}
 
-#menuWrap{position:fixed;inset:0;z-index:9;background:rgba(4,8,18,.55);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center}#menuWrap[hidden]{display:none}
-#menu{width:min(760px,calc(100% - 24px));max-height:calc(100% - 40px);overflow:auto;padding:16px 18px;font-size:14px}
-#menu header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}#menu h2{margin:0;font-size:20px;color:var(--cy)}
-#menu .mh{display:flex;gap:8px}#unstuck:disabled{opacity:.4;cursor:default}
-#menu header button,.help button{border:1px solid var(--line);border-radius:6px;padding:6px 14px;min-height:36px}
-#menuTabs{display:flex;gap:6px;margin-bottom:12px}#menuTabs button{padding:8px 14px;border-radius:8px;border:1px solid var(--line);color:var(--mut)}#menuTabs button[aria-selected=true]{color:#fff;border-color:var(--cy);background:rgba(25,240,255,.12)}
-#fpsBox{position:fixed;right:10px;bottom:8px;z-index:9;padding:2px 8px;border-radius:8px;background:rgba(10,12,24,.6);color:#bff7c8;font:600 12px ui-monospace,monospace;pointer-events:none}#fpsBox[hidden]{display:none}.mset label{display:block;margin:0 0 14px;color:#fff;font-weight:600}.mset output{float:right;color:var(--yl);font-weight:600}.mset input{display:block;width:100%;margin-top:6px;accent-color:#19f0ff}.mset label.chk{display:flex;align-items:center;gap:10px}.mset .mnote{display:block;font-weight:500;margin-top:4px}.mset label.chk .mnote{display:inline;margin:0}.mset label.chk input{width:18px;height:18px;margin:0;display:inline-block}.mnote{color:var(--mut);font-size:13px}
+#fpsBox{position:fixed;right:10px;bottom:8px;z-index:9;padding:2px 8px;border-radius:8px;background:rgba(10,12,24,.6);color:#bff7c8;font:600 12px ui-monospace,monospace;pointer-events:none}#fpsBox[hidden]{display:none}.mnote{color:var(--mut);font-size:13px}
 .help{font-size:14px}
 .help[hidden]{display:none}
 .help h2{margin:0 0 8px;font-size:16px;color:var(--cy)}
@@ -534,8 +529,6 @@ body.quit #c{visibility:hidden}
 .buyCard h3{margin:0 0 8px;color:#3cff9a}.buyCard p{margin:0 0 16px;line-height:1.45}
 .buyRow{display:flex;gap:10px}.buyRow button{flex:1;padding:10px;border-radius:10px;border:0;font:inherit;font-weight:700;cursor:pointer;background:#3cff9a;color:#08130d}
 .buyRow button.no{background:rgba(255,255,255,.1);color:#fff}
-/* meditating (12x): on a wide screen the Esc menu moves right and the player floats on the left, unblurred */
-@media (min-width:900px){body.zenOn #menuWrap{justify-content:flex-end;padding-right:5vw;background:linear-gradient(90deg,rgba(4,8,18,0) 30%,rgba(4,8,18,.55) 62%);backdrop-filter:none}}
 /* skill tree (12zs): a Path of Exile 2 style passive tree, full screen */
 #skills{position:fixed;inset:0;z-index:72;background:#02040a;color:#eef3fa;overflow:hidden}#skills[hidden]{display:none}
 #skSvg{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}#skSvg:active{cursor:grabbing}
@@ -604,7 +597,6 @@ body.lotcam #cross{display:none!important}
 
 .hatgrp[hidden]{display:none}
 
-.mset select{display:block;width:100%;margin-top:6px;padding:7px 9px;border-radius:8px;background:#141826;color:inherit;border:1px solid #39425a;font:inherit;font-size:14px}
 
 /* item names on hover: cartoon lettering by the pointer, no box (12v2) */
 #hoverName{position:fixed;z-index:90;pointer-events:none;font-family:var(--cartoon,"Fredoka",system-ui);font-weight:700;font-size:21px;letter-spacing:.01em;color:#fff;
@@ -1147,67 +1139,16 @@ body.bzstill #cross{display:none}
 #tiCredX{font-family:var(--cartoon);font-weight:600;font-size:16px;color:#fff;background:linear-gradient(180deg,#30337a,#151439);border:3px solid #14112b;border-radius:14px;
   box-shadow:0 4px 0 #14112b;padding:8px 18px}
 
-/* ---- Esc menu ---- */
-#menu{border:3px solid #14112b;border-radius:20px;box-shadow:0 0 0 2px rgba(25,240,255,.35) inset,0 8px 0 rgba(0,0,0,.45),0 20px 40px rgba(0,0,0,.4);
-  background:radial-gradient(1px 1px at 12% 8%,rgba(255,255,255,.7) 60%,transparent 70%),radial-gradient(1px 1px at 84% 14%,rgba(255,255,255,.6) 60%,transparent 70%),
-    radial-gradient(1.2px 1.2px at 64% 4%,rgba(207,233,255,.7) 60%,transparent 70%),linear-gradient(180deg,rgba(28,28,72,.94),rgba(11,10,32,.94) 40%)}
-#menu h2{font-family:var(--cartoon);font-weight:700;font-size:26px;color:#ffd24a;-webkit-text-stroke:5px #14112b;paint-order:stroke fill;letter-spacing:.02em;
-  transform:rotate(-3deg);filter:drop-shadow(0 3px 0 #14112b)}
-#menu header button[hidden]{display:none}
-#menu header{justify-content:space-between;gap:9px;flex-wrap:wrap}#menu .mfoot #unstuck[hidden]{display:none}#menu .mfoot #menuX{margin-left:auto}
-/* Resume (Back from the title screen) sits in the bottom right corner of the box */
-#menu .mfoot{position:sticky;bottom:-16px;display:flex;justify-content:flex-end;margin:10px -18px -16px;padding:10px 18px 14px;
-  background:linear-gradient(180deg,rgba(11,10,32,0),rgba(11,10,32,.96) 40%);border-radius:0 0 18px 18px}
-#menu .mfoot #menuX{--ac:#7ee06a;position:relative;display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:6px 18px 6px 12px;font-family:var(--cartoon);font-size:17px;font-weight:700;
-  border:2.5px solid #14112b;border-radius:14px;box-shadow:0 4px 0 #14112b;transition:transform .14s cubic-bezier(.3,1.8,.5,1),box-shadow .14s}
-#menu .mfoot #menuX::before{content:"";flex:none;width:22px;height:22px;background-position:center;background-size:contain;background-repeat:no-repeat}
-#menu .mfoot #menuX:hover,#menu .mfoot #menuX:focus-visible{outline:none;transform:translateY(-2px) rotate(-1.5deg);box-shadow:0 6px 0 #14112b,0 0 0 2.5px rgba(126,224,106,.7)}
-#menu .mfoot #menuX:active{transform:translateY(3px);box-shadow:0 1px 0 #14112b}
-#menu .mh{gap:9px;flex-wrap:nowrap;justify-content:flex-end}
-#menu header button,#menu .mfoot #unstuck,#menuTabs button,.help button{position:relative;display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:5px 14px 5px 10px;
+/* ---- the buttons of the character page in the Tab menu (the Esc menu: css/z-escmenu.css) ---- */
+.help button{position:relative;display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:5px 14px;
   font-family:var(--cartoon);font-size:15px;font-weight:600;color:#fff;text-shadow:0 1.5px 0 #14112b;
   background:radial-gradient(110% 140% at 0% 0%,color-mix(in srgb,var(--ac,#19f0ff) 22%,transparent),transparent 60%),linear-gradient(180deg,#34377f,#1d1c4e 60%,#14123a);
   border:2.5px solid #14112b;border-radius:14px;box-shadow:0 4px 0 #14112b,inset 0 -3px 0 rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.14);
   transition:transform .14s cubic-bezier(.3,1.8,.5,1),box-shadow .14s}
-#menu header button::before,#menu .mfoot #unstuck::before,#menuTabs button::before{content:"";flex:none;width:21px;height:21px;background-position:center;background-size:contain;background-repeat:no-repeat;transition:transform .2s}
-#menu header button:hover:not(:disabled),#menu .mfoot #unstuck:hover:not(:disabled),#menuTabs button:hover,.help button:hover,#menu header button:focus-visible,#menu .mfoot #unstuck:focus-visible,#menuTabs button:focus-visible{outline:none;transform:translateY(-2px) rotate(-1.5deg);
+.help button:hover{outline:none;transform:translateY(-2px) rotate(-1.5deg);
   box-shadow:0 6px 0 #14112b,0 0 0 2.5px color-mix(in srgb,var(--ac,#19f0ff) 70%,transparent),inset 0 -3px 0 rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.14)}
-#menu header button:hover:not(:disabled)::before,#menu .mfoot #unstuck:hover:not(:disabled)::before,#menuTabs button:hover::before{transform:rotate(-12deg) scale(1.15)}
-#menu header button:active:not(:disabled),#menu .mfoot #unstuck:active:not(:disabled),#menuTabs button:active,.help button:active{transform:translateY(3px);box-shadow:0 1px 0 #14112b,inset 0 -2px 0 rgba(0,0,0,.25);transition-duration:.05s}
-#mainMenu{--ac:#8a7dff}#mainMenu::before{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-12 -12 24 24%22%3E%3Cg stroke=%22%2314112b%22 stroke-width=%222.2%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22%3E%3Cg transform=%22rotate%28-20%29%22%3E%3Cellipse rx=%2210.5%22 ry=%223.2%22 fill=%22none%22/%3E%3C/g%3E%3Ccircle r=%226%22 fill=%22%23a99cff%22/%3E%3Cg transform=%22rotate%28-20%29%22%3E%3Cpath d=%22M-10.5 0 A10.5 3.2 0 0 0 10.5 0%22 fill=%22none%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")}
-#unstuck{--ac:#7ee06a}#unstuck::before{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-12 -12 24 24%22%3E%3Cg stroke=%22%2314112b%22 stroke-width=%222.2%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M0 -10 L8 -1 H3 V9 H-3 V-1 H-8Z%22 fill=%22%237ee06a%22/%3E%3C/g%3E%3C/svg%3E")}
-#menuX{--ac:#7ee06a;color:#14112b!important;text-shadow:0 1.5px 0 rgba(255,255,255,.5)!important;
-  background:radial-gradient(circle,rgba(255,255,255,.25) 1px,transparent 1.6px) 0 0/7px 7px,linear-gradient(180deg,#c6ff9a,#86e65a 50%,#4fc23a)!important}
-#menuX::before{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-12 -12 24 24%22%3E%3Cg stroke=%22%2314112b%22 stroke-width=%222.2%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M-5 -8 L8 0 L-5 8Z%22 fill=%22%23fff%22/%3E%3C/g%3E%3C/svg%3E")}
-body.title #menuX::before{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-12 -12 24 24%22%3E%3Cg stroke=%22%2314112b%22 stroke-width=%222.2%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M9 -3 H0 V-8 L-9 0 L0 8 V3 H9Z%22 fill=%22%23fff%22/%3E%3C/g%3E%3C/svg%3E")}
-#menuTabs{gap:9px;margin:0;flex-wrap:wrap}#menuTabs button,#menu header button{flex:none;white-space:nowrap}
-#menuTabs button{color:#d6e2f2}
-#menuTabs button[data-m=game]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-12 -12 24 24%22%3E%3Cg stroke=%22%2314112b%22 stroke-width=%222.2%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M-6 -5 H6 Q10.5 -5 10.5 2 Q10.5 7.5 7 7.5 Q5 7.5 3.4 4 H-3.4 Q-5 7.5 -7 7.5 Q-10.5 7.5 -10.5 2 Q-10.5 -5 -6 -5Z%22 fill=%22%23ffd24a%22/%3E%3Cpath d=%22M-7.4 -.4 H-3 M-5.2 -2.6 V1.8 M4 -1.6 H4.1 M7 .8 H7.1%22 fill=%22none%22 stroke-width=%222.3%22/%3E%3C/g%3E%3C/svg%3E")}
-#menuTabs button[data-m=gfx]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-12 -12 24 24%22%3E%3Cg stroke=%22%2314112b%22 stroke-width=%222.2%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22%3E%3Crect x=%22-10%22 y=%22-8%22 width=%2220%22 height=%2214%22 rx=%222.5%22 fill=%22%237ee06a%22/%3E%3Cpath d=%22M-7 3 L-2 -3 L1.5 1 L4 -1.5 L7 3%22 fill=%22none%22/%3E%3Cpath d=%22M-4 9.5 H4%22 fill=%22none%22/%3E%3C/g%3E%3C/svg%3E")}
-#menuTabs button[data-m=aud]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-12 -12 24 24%22%3E%3Cg stroke=%22%2314112b%22 stroke-width=%222.2%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M-9.5 -3.5 H-5.5 L0 -8 V8 L-5.5 3.5 H-9.5Z%22 fill=%22%23ff8fd0%22/%3E%3Cpath d=%22M3.6 -4 Q6 0 3.6 4 M6.8 -7 Q11 0 6.8 7%22 fill=%22none%22/%3E%3C/g%3E%3C/svg%3E")}
-#menuTabs button[data-m=ctl]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-12 -12 24 24%22%3E%3Cg stroke=%22%2314112b%22 stroke-width=%222.2%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22%3E%3Crect x=%22-10%22 y=%22-6.5%22 width=%2220%22 height=%2213%22 rx=%223%22 fill=%22%23fff%22/%3E%3Cpath d=%22M-5 -2 H-4.9 M0 -2 H.1 M5 -2 H5.1 M-4 2.5 H4%22 fill=%22none%22 stroke-width=%222.4%22/%3E%3C/g%3E%3C/svg%3E")}
-#menuTabs button[aria-selected=true]{color:#14112b;text-shadow:0 1.5px 0 rgba(255,255,255,.5);transform:translateY(2px);
-  background:radial-gradient(circle,rgba(255,255,255,.3) 1px,transparent 1.6px) 0 0/7px 7px,linear-gradient(180deg,#a8fbff,#19f0ff 55%,#0fb8d6);
-  box-shadow:0 2px 0 #14112b,inset 0 -3px 0 rgba(0,0,0,.18),inset 0 2px 0 rgba(255,255,255,.5)}
-#menuTabs button[aria-selected=true]:hover{transform:translateY(0) rotate(-1deg)}
-.help button{padding:5px 14px}
+.help button:active{transform:translateY(3px);box-shadow:0 1px 0 #14112b,inset 0 -2px 0 rgba(0,0,0,.25);transition-duration:.05s}
 
-/* ---- Controls tab: key bindings ---- */
-#ctl h3{font-family:var(--cartoon);font-weight:700;font-size:17px;color:#ffd24a;margin:6px 0 8px}
-.kbList{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;margin-bottom:12px}
-.kbRow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px;padding:2px 2px 2px 4px;border-bottom:1px dashed rgba(255,255,255,.08)}
-.kbRow>span:first-child{color:#e8eef8;font-weight:600}
-#ctl .kbKey{min-width:64px;min-height:32px;padding:3px 10px;font-family:var(--cartoon);font-size:15px;font-weight:600;color:#14112b;text-shadow:none;
-  background:linear-gradient(180deg,#ffffff,#dfe6f0);border:2.5px solid #14112b;border-radius:9px;box-shadow:0 3px 0 #14112b;transition:transform .12s cubic-bezier(.3,1.8,.5,1),box-shadow .12s}
-#ctl .kbKey:hover,#ctl .kbKey:focus-visible{outline:none;transform:translateY(-2px);box-shadow:0 5px 0 #14112b,0 0 0 2.5px rgba(25,240,255,.6)}
-#ctl .kbKey.changed{background:linear-gradient(180deg,#fff7c8,#ffd24a)}
-#ctl .kbKey.wait{background:linear-gradient(180deg,#a8fbff,#19f0ff);animation:kbPulse .9s ease-in-out infinite}
-@keyframes kbPulse{50%{transform:translateY(-2px) scale(1.04)}}
-.kbFix{color:#9fb3c8;font-size:13px;font-weight:600;text-align:right}
-.kbRow.fixed>span:first-child{color:#b8c6d8;font-weight:500}
-.kbNote{color:#9fb3c8;font-size:13px;margin:4px 0 10px}
-.kbFoot{display:flex;gap:10px;justify-content:flex-end}
-@media (max-width:560px){.kbList{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.tiNav button,.tiNav .rk,.tiNav .fl,.tiNav button:hover .tbIco svg{animation:none!important}}
 /* the strip with the gauge while you smelt, forge, cut (13g9b) */
 #mcHud{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;width:min(560px,86vw);box-sizing:border-box;padding:13px 22px 14px;border-radius:24px;border:3.5px solid #14112b;background:#5a3424;color:#fff7e4;box-shadow:0 6px 0 #14112b;font-family:Fredoka,system-ui,sans-serif;text-align:center}#mcHud[hidden],#mcHud [hidden]{display:none!important}
@@ -1572,6 +1513,103 @@ body.insub:not(.invopen) #hotbar{left:auto;right:16px;bottom:16px;transform:scal
 .mshT button:focus-visible,.mshR button:focus-visible,.mshP button:focus-visible{outline:2px solid #19f0ff;outline-offset:2px}
 @media(max-width:560px){.mshR.s{grid-template-columns:32px 1fr auto auto}.mshR.s em{grid-column:3;grid-row:1}.mshR.s button{grid-row:2}}
 #mshop{place-items:start center;padding-top:max(14px,7vh)}/* the top stays put when the list gets longer: the tabs are under the mouse */
+/* the Esc menu and the title screen's Settings (13zy-escmenu.js: drawings --em-…, ink wash, glove, keys). One size and one place, whatever page is open: #menu is 90% of the window, exactly in the middle.
+   --u = a pixel of the 1920 x 1080 drawing. A setting = a <label> with an input or select (and an <output>, a .mnote): dressed here by itself */
+#menuWrap{--u:clamp(.5px,min(100vw / 1920,100vh / 1080),2.4px);--cr:#f6ecd2;--ink:#14112b;--yel:#ffd24a;--hand:"Orbit-Hand",Fredoka,system-ui;
+  position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:radial-gradient(120% 120% at 50% 50%,rgba(20,14,34,.10) 45%,rgba(20,14,34,.42))}
+#menuWrap[hidden],#menu [hidden]{display:none!important}
+#menu{position:relative;width:90vw;height:90vh;color:var(--cr);font:500 calc(21*var(--u))/1.25 var(--hand);letter-spacing:.012em}
+/* what lies over the game while you walk or build steps aside */
+body.escOn :is(#top,#dock,#styPan,#walPan,#pathPan,#beltPan,#hotbar,#hotbarName,#cross,#minimap,#pinHud,#needs,#stam,#quests,#hpB,#xpBar,#skHud,#aBub,#fpbar,#credits,#oxB,#jetB,#rhint){opacity:0!important}
+#emWash{position:absolute;left:-4.4445%;top:-4.4445%;width:108.889%;height:108.889%;pointer-events:none}
+#emIn{position:absolute;inset:0;margin:0 auto;max-width:calc(1800*var(--u));padding:calc(44*var(--u)) calc(76*var(--u)) calc(40*var(--u)) calc(46*var(--u));display:grid;grid-template-columns:minmax(0,38fr) minmax(0,62fr);grid-template-rows:minmax(0,1fr);gap:calc(30*var(--u))}
+/* ---- the big words ---- */
+#emNav{position:relative;display:flex;flex-direction:column;align-items:flex-start;padding-left:calc(92*var(--u))}
+#emCard{flex:none;width:calc(364*var(--u));height:calc(130*var(--u));margin:0 0 calc(26*var(--u)) calc(-66*var(--u));display:grid;place-items:center;background:var(--em-card) center/100% 100% no-repeat;color:var(--ink);font-size:calc(70*var(--u));line-height:1;transform:rotate(-3.2deg)}
+#emCard.ti span{font-size:.76em}#emCard span{padding-bottom:.06em}
+#menuTabs{display:contents}
+#emNav button{position:relative;flex:none;padding:0;margin:0;border:0;background:none;outline:none;color:var(--cr);font:500 calc(57*var(--u))/1 var(--hand);letter-spacing:0;text-align:left;min-height:calc(86*var(--u));transition:transform .13s cubic-bezier(.3,1.7,.5,1),color .1s;transform-origin:0 60%}
+#emNav button::after{content:"";position:absolute;left:-2%;right:-5%;bottom:calc(-1*var(--u));height:calc(17*var(--u));background:var(--em-under) center/100% 100% no-repeat;transform:scaleX(0);transform-origin:0 50%;transition:transform .16s cubic-bezier(.2,.8,.3,1)}
+#emNav button.at{transform:translateX(calc(10*var(--u)))}
+#emNav [aria-selected=true]{color:var(--yel);transform:translateX(calc(10*var(--u))) scale(1.04)!important}
+#emNav [aria-selected=true]::after{transform:none}
+#emNav button:active{transform:translateX(calc(16*var(--u))) scale(.97)}
+#emNav #unstuck:disabled{opacity:.38;cursor:default}
+#emNav #mainMenu{margin-top:auto;color:#ff6a52;font-size:calc(40*var(--u));min-height:calc(62*var(--u))}
+#emNav #mainMenu::after{background-image:var(--em-underr);height:calc(13*var(--u))}#emNav #mainMenu.at::after{transform:none}
+#emGlove{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;transition:transform .15s cubic-bezier(.25,1.25,.45,1)}
+#emGlove i{position:absolute;width:calc(100*var(--u));height:calc(68*var(--u));left:calc(-108*var(--u));top:calc(-30*var(--u));background:var(--em-glove) center/contain no-repeat;transform-origin:20% 60%}
+/* ---- Little on his planet ---- */
+#emStage{position:absolute;right:calc(-22*var(--u));bottom:calc(92*var(--u));width:calc(282*var(--u));height:calc(414*var(--u));background:var(--em-moon) center/contain no-repeat;pointer-events:none}
+#emLittle{position:absolute;left:0;bottom:33.5%;width:100%;height:66.5%;display:block}
+/* ---- the page: only this scrolls ---- */
+#emPage{overflow:hidden auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:calc(20*var(--u)) calc(26*var(--u)) calc(24*var(--u)) calc(10*var(--u));container:empage/inline-size;--fd:calc(22*var(--u));-webkit-mask:linear-gradient(transparent,#000 var(--fd),#000 calc(100% - var(--fd)),transparent);mask:linear-gradient(transparent,#000 var(--fd),#000 calc(100% - var(--fd)),transparent)}
+#emPage::-webkit-scrollbar{width:calc(13*var(--u))}#emPage::-webkit-scrollbar-track{background:none}#emPage::-webkit-scrollbar-thumb{background:var(--em-thumb) center/100% 100% no-repeat}
+@supports not selector(::-webkit-scrollbar){#emPage{scrollbar-width:thin;scrollbar-color:var(--cr) transparent}}
+.mset label,.smv{position:relative;display:grid;grid-template-columns:minmax(0,1fr) calc(400*var(--u)) calc(92*var(--u));column-gap:calc(20*var(--u));align-items:center;min-height:calc(83*var(--u));padding:calc(9*var(--u)) calc(6*var(--u)) calc(12*var(--u));margin:0;cursor:pointer;transition:color .1s;background:var(--em-hair1) 0 100%/100% calc(5*var(--u)) no-repeat}
+.mset label{font-size:max(calc(25*var(--u)),16.5px)}
+.mset label:nth-child(3n+2),.smv{background-image:var(--em-hair2)}.mset label:nth-child(3n){background-image:var(--em-hair3)}.mset>:last-child{background-image:none}
+.mset label:hover,.mset label:focus-within{color:var(--yel)}
+.mset .mnote{grid-column:1;grid-row:2;color:#c9bda3;font-size:max(calc(18.5*var(--u)),13.5px);line-height:1.2;margin-top:calc(-2*var(--u))}
+.mset output{grid-column:3;grid-row:1/span 2;text-align:right;color:var(--yel);white-space:nowrap}
+.mset label>input,.mset label>select,.mset label>.emSel{grid-column:2;grid-row:1/span 2}
+.mset label.chk{grid-template-columns:minmax(0,1fr) calc(104*var(--u)) calc(92*var(--u))}
+.mset label:not(:has(.mnote)){grid-template-rows:1fr}.mset label:not(:has(.mnote))>*{grid-row:1}
+/* a rope with a small planet on it */
+#emPage input[type=range]{--k:calc(42*var(--u));appearance:none;-webkit-appearance:none;width:100%;height:calc(50*var(--u));margin:0;outline:none;cursor:grab;
+  background:var(--em-fill) calc(var(--k)/2) 50%/calc((100% - var(--k))*var(--f,.5)) calc(20*var(--u)) no-repeat,var(--em-rope) calc(var(--k)/2) 50%/calc(100% - var(--k)) calc(20*var(--u)) no-repeat}
+#emPage input[type=range]:active{cursor:grabbing}
+#emPage input[type=range]::-webkit-slider-runnable-track{height:100%;background:none}
+#emPage input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:var(--k);height:100%;border:0;background:var(--em-knob) center/calc(54*var(--u)) no-repeat}
+#emPage input[type=range]:hover::-webkit-slider-thumb,#emPage input[type=range]:focus-visible::-webkit-slider-thumb{background-size:calc(60*var(--u))}
+#emPage input[type=range]:active::-webkit-slider-thumb,#emPage input[type=range]:focus-visible::-webkit-slider-thumb{background-image:var(--em-knobr)}
+#emPage input[type=range]::-moz-range-track{background:none}
+#emPage input[type=range]::-moz-range-thumb{width:var(--k);height:calc(50*var(--u));border:0;border-radius:0;background:var(--em-knob) center/calc(54*var(--u)) no-repeat}
+#emPage input[type=range]:active::-moz-range-thumb,#emPage input[type=range]:focus-visible::-moz-range-thumb{background-image:var(--em-knobr)}
+/* a lever that snaps over */
+#emPage input[type=checkbox]{appearance:none;-webkit-appearance:none;position:relative;width:calc(104*var(--u));height:calc(62*var(--u));margin:0;justify-self:end;outline:none;cursor:pointer}
+#emPage input[type=checkbox]::before{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(43*var(--u));background:var(--em-plate) center/100% 100% no-repeat}
+#emPage input[type=checkbox]::after{content:"";position:absolute;left:50%;bottom:calc(18*var(--u));width:calc(34*var(--u));height:calc(54*var(--u));margin-left:calc(-17*var(--u));background:var(--em-stick) center/100% 100% no-repeat;transform-origin:50% 92%;transform:rotate(-44deg);transition:transform .2s cubic-bezier(.3,2.1,.5,1)}
+#emPage input[type=checkbox]:checked::after{background-image:var(--em-sticky);transform:rotate(44deg)}
+#emPage label:active>input[type=checkbox]::after{transform:rotate(-12deg) scaleY(.86);transition-duration:.05s}#emPage label:active>input[type=checkbox]:checked::after{transform:rotate(12deg) scaleY(.86)}
+.mset label.chk::after{content:"Off";grid-column:3;grid-row:1/span 2;text-align:right;color:#a99fb8}.mset label.chk:has(:checked)::after{content:"On";color:var(--yel)}
+.mset label.chk:not(:has(.mnote))::after{grid-row:1}
+/* a word between two arrows (the select itself is under it) */
+#emPage select.emHid{opacity:0;width:100%;height:calc(40*var(--u));margin:0;pointer-events:none;appearance:none;-webkit-appearance:none}
+.emSel{display:flex;align-items:center;justify-content:space-between;gap:calc(10*var(--u));min-height:calc(50*var(--u));grid-column:2/4!important;color:var(--yel);user-select:none}
+.emSel b{flex:1;text-align:center;font-weight:500;line-height:1.1}.emSel.off{opacity:.4}
+.emSel i{flex:none;width:calc(46*var(--u));height:calc(46*var(--u));background:var(--em-prev) center/calc(30*var(--u)) no-repeat;transition:transform .12s cubic-bezier(.3,1.8,.5,1)}.emSel .emN{background-image:var(--em-next)}
+.emSel i:hover,select:focus-visible+.emSel i{background-image:var(--em-prevy)}.emSel .emN:hover,select:focus-visible+.emSel .emN{background-image:var(--em-nexty)}
+.emSel .emP:hover,select:focus-visible+.emSel .emP{transform:translateX(calc(-5*var(--u)))}.emSel .emN:hover,select:focus-visible+.emSel .emN{transform:translateX(calc(5*var(--u)))}.emSel i:active{transform:scale(.8)!important}
+/* words that do something */
+#emPage button:not(.kbKey){position:relative;padding:calc(6*var(--u)) calc(4*var(--u)) calc(11*var(--u));margin:0;border:0;border-radius:0;min-height:0;background:var(--em-hair1) 0 100%/100% calc(9*var(--u)) no-repeat;box-shadow:none;text-shadow:none;outline:none;color:var(--cr);font:500 max(calc(25*var(--u)),16.5px)/1.1 var(--hand)}
+#emPage button:not(.kbKey):is(:hover,:focus-visible){color:var(--yel);background-image:var(--em-under);transform:none}
+#menu .smv{display:flex;flex-wrap:wrap;gap:calc(8*var(--u)) calc(34*var(--u));font-size:max(calc(25*var(--u)),16.5px);cursor:default;padding-inline:calc(6*var(--u))}#menu .smv b{font-weight:500}
+#menu .smv textarea{background:rgba(246,236,210,.1);border:0;color:var(--cr);padding:8px;font:12px/1.3 ui-monospace,monospace;outline:none}
+/* ---- keys ---- */
+#emPage .help{font-size:max(calc(22*var(--u)),15px)}
+#emPage h3{margin:0 0 calc(8*var(--u));font:500 calc(42*var(--u))/1.1 var(--hand);color:var(--yel)}#emPage *+h3{margin-top:calc(34*var(--u))}
+#emPage .kbList{display:grid;grid-template-columns:1fr 1fr;gap:0 calc(46*var(--u));margin:0}
+#emPage .kbRow{display:flex;align-items:center;justify-content:space-between;min-height:calc(62*var(--u));padding:calc(5*var(--u)) calc(4*var(--u)) calc(8*var(--u));gap:calc(12*var(--u));border:0;background:var(--em-hair1) 0 100%/100% calc(5*var(--u)) no-repeat}
+#emPage .kbRow:nth-child(3n+2){background-image:var(--em-hair2)}#emPage .kbRow:nth-child(3n){background-image:var(--em-hair3)}
+#emPage .kbRow>span:first-child{color:var(--cr);font-weight:500}#emPage .kbRow:hover>span:first-child,#emPage .kbRow:focus-within>span:first-child{color:var(--yel)}
+#emPage .kbKey{flex:none;min-width:calc(56*var(--u));min-height:calc(50*var(--u));margin:0;padding:0 calc(6*var(--u)) calc(6*var(--u));border:calc(12*var(--u)) solid transparent;border-width:calc(7*var(--u)) calc(12*var(--u)) calc(9*var(--u));border-image:var(--em-key) 11 12 18 12 fill stretch;border-image-width:calc(12*var(--u)) calc(13*var(--u)) calc(19*var(--u));border-radius:0;background:none;box-shadow:none;outline:none;color:var(--ink);font:500 max(calc(22*var(--u)),14.5px)/1 var(--hand);white-space:nowrap;transition:transform .1s;animation:none}
+#emPage .kbKey:is(:hover,:focus-visible){transform:translateY(calc(-3*var(--u))) rotate(-1.5deg);box-shadow:none}#emPage .kbKey:active{transform:translateY(calc(2*var(--u))) scaleY(.94)}
+#emPage .kbKey:is(.wait,.changed,:focus-visible){border-image-source:var(--em-keyy)}#emPage .kbKey.wait{animation:emWait .7s steps(2,jump-none) infinite}@keyframes emWait{50%{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
+#emPage .kbFix{color:#c9bda3;font-size:inherit;font-weight:500;text-align:right}
+#emPage .kbNote{color:#c9bda3;font-size:max(calc(18.5*var(--u)),13.5px);margin:calc(22*var(--u)) 0 calc(14*var(--u))}#emPage .kbFoot{display:flex;gap:calc(34*var(--u));justify-content:flex-start}
+/* ---- achievements ---- */
+#menu #achList{gap:0}#menu .ach{border:0;border-radius:0;padding:calc(12*var(--u)) calc(4*var(--u));background:var(--em-hair2) 0 100%/100% calc(5*var(--u)) no-repeat}#menu .ach i{background:none}#menu .ach b{font-size:max(calc(25*var(--u)),16.5px);font-weight:500}#menu .ach span{color:#c9bda3}#menu .ach small{color:var(--yel)}
+/* ---- opening: the iris of an old film, and the words one after the other ---- */
+#menuWrap.in #menu{animation:emIris .25s cubic-bezier(.3,.7,.4,1) both}@keyframes emIris{from{clip-path:circle(0 at 50% 50%)}to{clip-path:circle(75% at 50% 50%)}}
+#menuWrap.in #emNav :is(#emCard,button){animation:emWord .2s cubic-bezier(.2,1.2,.4,1) backwards}@keyframes emWord{from{translate:calc(-70*var(--u)) 0;opacity:0}}
+#menuWrap.in #emNav #emCard{animation-delay:.05s}#menuWrap.in #menuX{animation-delay:.08s}#menuWrap.in [data-m=game]{animation-delay:.105s}#menuWrap.in [data-m=gfx]{animation-delay:.13s}#menuWrap.in [data-m=aud]{animation-delay:.155s}#menuWrap.in [data-m=ctl]{animation-delay:.18s}#menuWrap.in #unstuck{animation-delay:.205s}#menuWrap.in #mainMenu{animation-delay:.23s}
+/* ---- a narrow page: the control goes under its name ---- */
+@container empage (max-width:480px){.mset label{grid-template-columns:minmax(0,1fr) auto;row-gap:calc(4*var(--u))}.mset label>input[type=range],.mset label>select,.mset label>.emSel{grid-column:1/-1!important;grid-row:3!important}.mset output{grid-column:2;grid-row:1}
+  .mset label.chk{grid-template-columns:minmax(0,1fr) calc(104*var(--u)) calc(56*var(--u))}#emPage .kbList{grid-template-columns:1fr}}
+/* a tall window: Little stands under the words */
+@media (max-aspect-ratio:1/1){#menuWrap{--u:clamp(.64px,min(100vw / 1300,100vh / 1080),2.4px)}#emIn{grid-template-columns:minmax(0,42fr) minmax(0,58fr);padding-inline:calc(20*var(--u)) calc(56*var(--u))}#emNav{padding-left:calc(82*var(--u))}#emNav button{font-size:calc(50*var(--u))}#emNav #mainMenu{font-size:calc(36*var(--u));line-height:1.05}#emCard{width:calc(320*var(--u));height:calc(114*var(--u));font-size:calc(62*var(--u))}#emNav #mainMenu{margin-top:calc(14*var(--u))}#emStage{right:auto;left:calc(50% - 150*var(--u));bottom:0}}
+@media (max-width:620px){#emStage{display:none}#emNav{padding-left:calc(56*var(--u))}#emGlove i{width:calc(62*var(--u));left:calc(-66*var(--u))}#emNav button{font-size:calc(42*var(--u))}#emNav #mainMenu{font-size:calc(32*var(--u))}#emCard{width:calc(260*var(--u));height:calc(93*var(--u));font-size:calc(50*var(--u));margin-left:calc(-50*var(--u))}}
 /* food pictures as item icons, and the crafting panel's sections (12v4) */
 .icf{width:1.62em;height:1.62em;display:inline-block;vertical-align:-.45em;object-fit:contain;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
 #craftTabs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:0 0 8px}
@@ -2290,7 +2328,6 @@ body.flying #pwMk,body.title #pwMk,body.intro #pwMk,body.alscene #pwMk{display:n
 #beltOpts:has(.rfm){max-width:calc(100% - 104px);flex-wrap:wrap;justify-content:flex-end;gap:4px}#beltOpts .rfm{margin:0!important}
 .rfWal .rfWs{flex-basis:100%;font-size:11.5px;color:var(--mut);margin-top:3px}/* many tiles: beside the Back button, not over it */#beltOpts:has(.rfm){left:80px;right:6px;gap:0;justify-content:space-between}#beltOpts .rfm{margin:0;flex:0 1 32px;min-width:22px}
 .smv{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:2px 0 6px}.smv b{flex:1 0 auto;font-weight:600}.smv .mnote{flex:1 0 100%}.smv textarea{flex:1 0 100%;height:70px;resize:vertical;font-size:11px}.smv [hidden],.smv .mnote:empty{display:none}
-#menuGame .smv button{padding:8px 16px;border-radius:12px;border:2px solid #3a3f8f;background:linear-gradient(#2c2f78,#1c1d4f);color:#fff;font-weight:700;cursor:pointer}#menuGame .smv button:hover{border-color:var(--cy,#19f0ff)}
 /* the season's badge by the planet's name (13e3): over the corner map and the one in the inventory */
 .ssnB{position:absolute;left:-25px;top:-3px;width:46px;height:46px;z-index:2;filter:drop-shadow(0 2px 0 #0b1220);pointer-events:none}.ssnB[hidden]{display:none}
 .ssnB svg{display:block;width:100%;height:100%;overflow:visible}.ssnB svg.wx{position:absolute;right:-9px;bottom:-9px;width:25px;height:25px}
@@ -2583,7 +2620,10 @@ body.luxslow canvas#c{filter:saturate(.55) hue-rotate(-14deg) contrast(1.06)}
   </div>
 </header>
 
-<div id="menuWrap" hidden><section id="menu" class="panel" aria-label="Menu"><header><div id="menuTabs" role="tablist"><button role="tab" data-m="game" aria-selected="true">Gameplay</button><button role="tab" data-m="gfx" aria-selected="false">Graphics</button><button role="tab" data-m="aud" aria-selected="false">Audio</button><button role="tab" data-m="ctl" aria-selected="false">Controls</button></div><span class="mh"><button id="mainMenu" title="Back to the title screen">Return to Main Menu</button></span></header>
+<div id="menuWrap" hidden><section id="menu" role="dialog" aria-label="Menu"><canvas id="emWash" aria-hidden="true"></canvas><div id="emIn">
+<nav id="emNav"><div id="emCard"><span>Paused</span></div><button id="menuX">Resume</button><div id="menuTabs" role="tablist"><button role="tab" data-m="game" aria-selected="true">Gameplay</button><button role="tab" data-m="gfx" aria-selected="false">Graphics</button><button role="tab" data-m="aud" aria-selected="false">Audio</button><button role="tab" data-m="ctl" aria-selected="false">Controls</button></div><button id="unstuck">Unstuck</button><button id="mainMenu">Return to Main Menu</button>
+<div id="emStage" aria-hidden="true"><canvas id="emLittle"></canvas></div><div id="emGlove" aria-hidden="true"><i></i></div></nav>
+<div id="emPage">
 <div id="achList" hidden></div>
 <div id="menuGame" class="mset"><label>Mouse sensitivity <output id="oSens"></output><input id="sSens" type="range" min="20" max="250" step="5"></label>
 <label>Start walking in <select id="sView"><option value="">First person</option><option value="third">Third person</option><option value="front">Third person, from the front</option></select></label>
@@ -2667,8 +2707,7 @@ body.luxslow canvas#c{filter:saturate(.55) hue-rotate(-14deg) contrast(1.06)}
     <dt><kbd>Esc</kbd></dt><dd>Cancel what you're doing, or open this menu</dd>
   </dl>
 </section>
-<footer class="mfoot"><button id="unstuck" title="Move you to the nearest free spot">Unstuck</button><button id="menuX">Resume</button></footer>
-</section></div>
+</div></div></section></div>
 <div id="toast" role="status"></div>
 <div id="hotbar" aria-label="Hotbar"></div><div id="hotbarName"></div>
 <div id="fpbar" class="panel"><span>WASD walk · Space jump · C dive · Shift run · right click to pick up, open doors and get in · left click to use what you hold · E crafting · 1–6 or wheel hotbar · T telescope · Y emote · F friends · I inventory · M map · Tab pins · P view · Esc menu</span><button id="bFriends">👥 Friends</button><button id="bInv2">Inventory</button><button id="bEdit" style="color:var(--gr)">Planet editor (B)</button></div>
