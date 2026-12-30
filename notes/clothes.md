@@ -115,3 +115,10 @@ Free shapes: everything of tkKit (`K.tube ring lathe ball box cut loft`, placed 
 - The patchwork: `G(k,u,v)` says how far inside piece k a place is (squares, diamonds, scraps, quarters); each fabric is one panel over all its pieces, `once()` draws every seam a single time.
 - Checks: `tools/clothes/tops.js` (all pieces: skin, corners, not-a-number), `tools/clothes/tops-player.js` (player's build, old look, real clicks). Sheets: `tools/lead/open/cl-tops/`.
 
+
+## Hats and extras (13zy-cl-6extras.js = hats, 13zy-cl-6extrasb.js = face, neck, wrist, back)
+- His face looks 6.3° to his right and the skin round it is at r .2065, not .200: `FACE=-.110`, `face(K,go)` turns a face piece to it, `onF`/`WP` put something on it; a hat with a front has `ry:-.11` (in `SIT`). Glass needs `ink:0`.
+- Neck: `CH(a,y,h)` = a point outside skin AND the closed neck of a shirt (`CR`), `NL(q,drop)` a line round the neck that hangs `drop` in front, `neckCord`, `alongN` things along it, `onC` stands something on the chest.
+- Wrist: `bothW(K,go,one,up)`; `up` lifts it off the glove. First person draws nothing of the wrist slot yet (`S.wr` in 1fp is never set, the watch neither).
+- Back: `straps` (two), `slant` (one across), `onTrunk(K,f)` = one stiff piece that follows no arm or leg: without it a cape tears when he sits or runs. Straps go under in a coat (the kit's backpack too).
+- `ang` on wrists and cheeks is only for their picture in the wardrobe. Contact sheets: `tools/lead/open/cl-extras/`.
