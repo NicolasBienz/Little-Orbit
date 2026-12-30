@@ -21,11 +21,12 @@ const pal=()=>MMAP.pal[state&&state.visit||'home']||MMAP.pal.def;
 const SKIP=()=>new Set([planet,water,clouds,fishG,atmo,sunGlow,sunBall,giant,pinG,picks,overlay,fineG,camera,avatar,...cars.map(c=>c.im),...(typeof minis!=='undefined'?[...minis.values()].map(m=>m.g):[]),...(MZF.m?[MZF.m]:[]),...(MZRD.ceil?[MZRD.ceil]:[]),...(ATL.on&&ATL.under?[ATL_TOP,ATL_SNOW,ATLA.puff,ATLA.bub,ATLA.beam,FSH.g,GNT.g,ATLF.g]:[])].filter(Boolean));
 const WAS=new WeakMap(),FM=new WeakMap();let WHITE=null;
 const FV=`uniform vec3 uA,uX,uY;uniform float uRr,uE,uVc;uniform float uDt;attribute vec3 color,aC,iA;varying vec3 vC;varying vec2 vU;varying float vH,vS,vD;uniform mat3 uvT;
+/* Atlantis' materials (AM, 13m2) */const vec3 AP[17]=vec3[17](vec3(.72,.64,.50),vec3(.20,.21,.24),vec3(.80,.80,.78),vec3(.24,.48,.38),vec3(.58,.26,.15),vec3(.66,.42,.20),vec3(.95,.62,.18),vec3(.12,.85,.80),vec3(.32,.20,.11),vec3(.36,.52,.60),vec3(.85,.36,.30),vec3(.24,.16,.11),vec3(.05,.06,.07),vec3(.85,.30,.08),vec3(.14,.40,.08),vec3(.68,.48,.20),vec3(.66,.24,.16));
 void main(){vec4 p=vec4(position,1.);vec3 n=normal;
 #ifdef USE_INSTANCING
  p=instanceMatrix*p;n=mat3(instanceMatrix)*n;
 #endif
- p=modelMatrix*p;n=normalize(mat3(modelMatrix)*n+1e-6);float r=length(p.xyz);vec3 d=p.xyz/r;float k=dot(d,uA);vD=k;vH=r-uRr;vU=(uvT*vec3(uv,1.)).xy;vC=mix(vec3(1.),color,uVc)*mix(aC*aC,step(.02,dot(iA,vec3(1.)))*(iA-1.)+1.,uDt);if(uDt>.5&&abs(aC.x*255.-4.)<.5)vC=vec3(.19,.75,.19);/* leaves */
+ p=modelMatrix*p;n=normalize(mat3(modelMatrix)*n+1e-6);float r=length(p.xyz);vec3 d=p.xyz/r;float k=dot(d,uA);vD=k;vH=r-uRr;vU=(uvT*vec3(uv,1.)).xy;vC=mix(vec3(1.),color,uVc)*mix(aC*aC,vec3(1.),step(.5,uDt));if(uDt>1.5)vC=AP[int(clamp(aC.x*255.+.5,0.,16.))]*(.7+.45*aC.z);
 #ifdef USE_INSTANCING_COLOR
  vC*=instanceColor;
 #endif
@@ -34,12 +35,12 @@ void main(){vec4 p=vec4(position,1.);vec3 n=normal;
 const FF=`uniform vec3 uC,uEm;uniform sampler2D map;uniform float uMp,uAt;varying vec3 vC;varying vec2 vU;varying float vH,vS,vD;
 void main(){if(vD<-.55)discard;vec4 t=texture2D(map,vU,3.5);if(uAt>0.&&t.a<uAt*.6)discard;vec3 c=uC*vC*mix(vec3(1.),t.rgb,uMp)+uEm;c*=mix(.70,1.06,smoothstep(.52,.60,vS));gl_FragColor=vec4(c,vH);}`;
 const U0={uA:{value:V()},uX:{value:V()},uY:{value:V()},uRr:{value:1},uE:{value:1}};
-function flat(m,g){const vc=!!(m.vertexColors||g.attributes.color&&m.type==='ShaderMaterial'),dt=g.attributes.aC&&!g.attributes.aM?(g.attributes.iA?4:2):0,/* aC without aM: not a colour but what kind of part it is (plants, Atlantis' stones) */key=(vc?1:0)+dt;let q=FM.get(m);if(!q)FM.set(m,q=[]);if(!q[key]){
+function flat(m,g){const vc=!!(m.vertexColors||g.attributes.color&&m.type==='ShaderMaterial'),dt=g.attributes.aC&&!g.attributes.aM?(g.attributes.iA||g.attributes.iS?4:2):0,/* aC without aM: not a colour but what kind of part it is (plants, Atlantis' stones) */key=(vc?1:0)+dt;let q=FM.get(m);if(!q)FM.set(m,q=[]);if(!q[key]){
   if(!WHITE){WHITE=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);WHITE.needsUpdate=true;}
-  const f=q[key]=new THREE.ShaderMaterial({uniforms:{...U0,uC:{value:new THREE.Color(1,1,1)},uEm:{value:new THREE.Color(0)},map:{value:WHITE},uMp:{value:0},uAt:{value:0},uVc:{value:vc?1:0},uDt:{value:dt?1:0},uvT:{value:new THREE.Matrix3()}},vertexShader:FV,fragmentShader:FF,side:THREE.DoubleSide,blending:THREE.NoBlending});
+  const f=q[key]=new THREE.ShaderMaterial({uniforms:{...U0,uC:{value:new THREE.Color(1,1,1)},uEm:{value:new THREE.Color(0)},map:{value:WHITE},uMp:{value:0},uAt:{value:0},uVc:{value:vc?1:0},uDt:{value:dt===2&&!g.attributes.iS?2:dt?1:0},uvT:{value:new THREE.Matrix3()}},vertexShader:FV,fragmentShader:FF,side:THREE.DoubleSide,blending:THREE.NoBlending});
   f.defaultAttributeValues={color:[1,1,1],aC:[1,1,1],iA:[0,0,0],uv:[0,0],uv1:[0,0],normal:[0,1,0]};}
  const f=q[key],U=f.uniforms;if(m.color)U.uC.value.copy(m.color);else if(m.uniforms){const c=m.uniforms.uC||m.uniforms.uCol||m.uniforms.color;if(c&&c.value&&c.value.isColor)U.uC.value.copy(c.value);else if(m.defines&&'MINE_CAVE'in m.defines)U.uC.value.setRGB(.50,.35,.20);else if(!g.attributes.aC)U.uC.value.set(0x8a8078);}
- if(dt)U.uC.value.set(dt===4||!/atl/i.test(m.name+(g.name||''))&&!m.userData.atl&&g.attributes.iS?0x5f9f45:0xcdbf9c);
+ if(dt)U.uC.value.set(dt===2&&!g.attributes.iS?0xffffff:0x5f9f45);
  if(m.emissive&&!m.emissiveMap)U.uEm.value.copy(m.emissive).multiplyScalar(Math.min(1,(m.emissiveIntensity||0)*.6));const t=m.map;if(t&&t.image&&!t.isVideoTexture){U.map.value=t;U.uMp.value=1;t.updateMatrix&&t.matrixAutoUpdate&&t.updateMatrix();U.uvT.value.copy(t.matrix);U.uAt.value=m.alphaTest||0;}else U.uMp.value=U.uAt.value=0;return f;}
 const okMat=m=>m&&m.visible!==false&&m.side!==THREE.BackSide&&m.blending!==THREE.AdditiveBlending&&!(m.transparent&&(m.opacity<.72||m.depthWrite===false))&&!m.isMeshDepthMaterial&&!(m.type==='ShaderMaterial'&&m.transparent)&&!(m.userData&&(m.userData.line||m.userData.nomap));
 /* every mesh that's worth drawing within reach of the anchor, a few hundred objects at a time */
@@ -94,7 +95,7 @@ let Q=null;const quad=()=>{if(Q)return Q;const mk=(fs,U,o={})=>new THREE.ShaderM
       o=mix(o,mIk,smoothstep(mL*.5+.7,mL*.5-.5,gp));}
      if(mPo>.5){float D=(texture(uPm,n).b*255.-128.)*.01,w=mL*mp*.42;/* trodden in the snow */o=mix(o,vec3(.56,.44,.33),smoothstep(0.,mp,D)*.55*smoothstep(.45,.75,min(o.r,min(o.g,o.b))));o=mix(o,mIk,.85*smoothstep(w+mp*.6,w-mp*.6,abs(D+w*.5)));}
      /* a flat shadow to one side of whatever is high */float sh=0.;for(int i=1;i<4;i++){float r=float(i)*.75;vec2 a=vec2(-.72,.69)*r/(2.*mE);sh=max(sh,step(r*.8+.7,texture2D(tK,vT+a).a));}o*=mix(vec3(1.),vec3(.62,.60,.72),sh);}
-    float ce=smoothstep(.13,.22,dc)*mCk*(wet?0.:1.)*(c.a<.3&&lo<.3?.62:.8),he=smoothstep(.36,.52,lo);o=mix(o,mIk,max(he,ce));gl_FragColor=vec4(o,1.);}`,
+    if(mUn>.5)o=o*vec3(.50,.84,1.)+vec3(0.,.02,.05);float ce=smoothstep(.13,.22,dc)*mCk*(wet?0.:1.)*(c.a<.3&&lo<.3?.62:.8),he=smoothstep(.36,.52,lo);o=mix(o,mIk,max(he,ce));gl_FragColor=vec4(o,1.);}`,
    Object.assign({tK:{value:null},mN:{value:1},mL:{value:1},mE:U0.uE,mPx1:{value:1},mPo:{value:0},mSat:{value:1},mLi:{value:1},mCk:{value:1},mNo:{value:0},mUn:{value:0},mA:U0.uA,mX:U0.uX,mY:U0.uY,mWa:{value:V()},mWd:{value:V()},mWl:{value:V()},mIk:{value:V()},mSd:{value:V()}},WU)),
   /* the sheet laid on the ball, seen from above you: every frame. Outside the ball the night with a few drawn stars */
   ball:mk(`uniform sampler2D tS;uniform vec3 uA,uX,uY,uP,uPx,uPy,uIk,uSky,uSun,uNg;uniform float uRr,uE,uZ,uPix,uDay,uClr;varying vec2 vT;
@@ -133,7 +134,7 @@ function*make(J){const L=[],D=MMAP.stat;yield*walk(J,L);D.meshes=L.length;yield;
  const W=plan(J);yield;if(MMAP.syms)MMAP.syms(J);yield;
  const O=J.S.rt[1-J.S.i]&&J.S.rt[1-J.S.i].width===N?J.S.rt[1-J.S.i]:(J.S.rt[1-J.S.i]&&J.S.rt[1-J.S.i].dispose(),J.S.rt[1-J.S.i]=new THREE.WebGLRenderTarget(N,N,{type:THREE.UnsignedByteType,colorSpace:THREE.SRGBColorSpace,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:true,depthBuffer:false,anisotropy:4}));
  guard(()=>{setU(J);const q=quad(),U=q.ink.uniforms,p=pal(),s=(k,c)=>U[k].value.set(c.r,c.g,c.b);U.tK.value=K.texture;U.mN.value=N;U.mL.value=J.L;U.mPo.value=PATH_U.uPOn.value>.5&&PATH_U.uPm.value?1:0;U.mSat.value=p.sat;U.mLi.value=p.li;U.mCk.value=p.k;U.mNo.value=WU.uNoir.value;U.mUn.value=ATL.on&&ATL.under?1:0;s('mWa',p.wa);s('mWd',p.wd);s('mWl',p.wl);s('mIk',p.ink);s('mSd',p.sd);
-  const w=wallMesh(J,W);if(w){w.material.uniforms.uL.value=J.L*1.0/N*1.15;w.material.uniforms.tK.value=K.texture;w.material.uniforms.uI.value.copy(v3(p.ink));O.texture.generateMipmaps=false;}pass(q.ink,O);if(w){O.texture.generateMipmaps=true;mS.children=[w];renderer.render(mS,q.c);mS.children=[];}});
+  const w=wallMesh(J,W);if(w){w.material.uniforms.uL.value=J.L/N*.85;w.material.uniforms.tK.value=K.texture;w.material.uniforms.uI.value.copy(v3(p.ink));O.texture.generateMipmaps=false;}pass(q.ink,O);if(w){O.texture.generateMipmaps=true;mS.children=[w];renderer.render(mS,q.c);mS.children=[];}});
  J.S.n=J.S.st===state&&J.S.R===R?(J.S.n||1)+1:1;/* the first ones on a planet are made anew soon: its textures are still being baked */Object.assign(J.S,{i:1-J.S.i,A:J.A,X:J.X,Y:J.Y,E:J.E,sz:J.sz,at:NOW(),R,w:J.wd,sig:J.sig,st:state,sym:J.sym,mov:J.mv||[],ok:true});D.n++;}
 /* what makes a kept picture wrong: anything built, the land, the season, under water or over it */
 const sig=()=>{let s='';try{s=(state.visit||'home'+active)+'|'+R+'|'+ITMV+'|'+(GLB&&GLB.rev?GLB.rev[here()]||0:0)+'|'+(SSN.S?SSN.S.key||'':'')+'|'+(ATL.on&&ATL.under?1:0)+'|'+PATH_U.uPOn.value+(MZRD.on?'d'+(MZRD.F&&MZRD.F.seed||MZRD.st&&1):'')+planet.visible;}catch(e){}return s;};
@@ -152,7 +153,7 @@ MMAP.draw=function(k,o){if(k==='inv')ASK.inv=o.w;const S=plan1(k,o);if(k==='corn
  guard(()=>{const U=q.ball.uniforms,c=(k,c)=>U[k].value.set(c.r,c.g,c.b);renderer.setRenderTarget(B.rt);renderer.setClearColor(p.sky,1);renderer.clear();
   if(S.ok){U.tS.value=S.rt[S.i].texture;U.uA.value.copy(S.A);U.uX.value.copy(S.X);U.uY.value.copy(S.Y);U.uE.value=S.E;}else U.tS.value=null;U.uP.value.copy(o.P).normalize();U.uPx.value.copy(X);U.uPy.value.copy(Y);c('uIk',p.ink);c('uSky',p.sky);U.uSun.value.copy(sunDir);U.uNg.value.set(...(WU.uNoir.value>.5?[.68,.68,.68]:[.60,.66,.94]));U.uRr.value=R;U.uZ.value=o.sz;U.uPix.value=2*o.sz/o.w;U.uDay.value=.75;U.uClr.value=k==='inv'?1:0;if(k==='inv'){renderer.setClearColor(0x000000,0);renderer.clear();}
   if(S.ok)pass(q.ball,B.rt);if(MMAP.marks)MMAP.marks(k,o,B.rt,X,Y,S,q);
-  if(MZ.on&&k!=='inv'||MZ.on){mzFogShow(true);const a=MZF.m&&MZF.m.visible;if(a){renderer.setRenderTarget(B.rt);renderer.render(MZF.m,mapCam);}MMAP.fogG&&MMAP.fogG();mzFogShow(false);}
+  if(MZ.on){mzFogShow(true);const a=MZF.m&&MZF.m.visible;if(a){renderer.setRenderTarget(B.rt);renderer.render(MZF.m,mapCam);}if(MZRN.signs&&MZRN.signs.visible){renderer.setRenderTarget(B.rt);renderer.render(MZRN.signs,mapCam);}mzFogShow(false);}
   renderer.setRenderTarget(null);const x=o.x,y=innerHeight-o.y-o.h;renderer.setScissorTest(true);renderer.setScissor(x,y,o.w,o.h);renderer.setViewport(x,y,o.w,o.h);q.put.uniforms.tS.value=B.rt.texture;pass(q.put,null);renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);});};
 /* the big map's and the inventory's sheet are made at a quiet moment before they're opened (and again once you've walked far), so opening shows them at once */
 const ASK={big:null,inv:null};let wt=0;
