@@ -22,6 +22,7 @@ var BUFFS={
   weak:{n:'Weak arms',good:0,t:90,dmg:.5,d:'You do half the damage'},
   brittle:{n:'Brittle',good:0,t:90,take:1.5,d:'You take half as much damage again'},
   loud:{n:'Loud steps',good:0,t:90,notice:1.8,d:'Enemies notice you from much further away'},
+  owl:{n:'Night owl',good:1,t:86400,d:'Your energy doesn\'t drop'},/* its clock: 12q7b */
   marmotb:{n:'Marmot at your side',good:1,until:'while he follows you',d:'20% more stamina'},
   alienb:{n:'Alien shield',good:1,until:'until something hits you',d:'The next hit does nothing'},
   alienc:{n:'Alien shield recharging',good:1,t:300,d:'Ready again when this runs out'},
@@ -75,7 +76,7 @@ function hpDownTick(dt){const D=VIT.down;D.t+=dt;const el=$('iris'),t=D.t;el.hid
 /* ---- using things ---- */
 var USE={potion:{dur:1.25,at:.5,n:'Healing potion'},vigor:{dur:1.25,at:.5,n:'Extra health potion'},adrenaline:{dur:1.15,at:.45,n:'Adrenaline'},bandage:{dur:10,at:9.8,n:'Bandage'}},POTION_HP=60,BANDAGE_HP=45;
 /* the potions of level 2 and 3 (skills gp2, gp3): each gives a buff. c the drink's colour, c2 its skin; bottles in 13zx-tools5, pictures images/ic_<id>.webp */
-var VPOT={pswift:{n:'Swift potion',skill:'gp2',buff:'swift',c:'#28c4ee',c2:'#c8f6ff',need:{leaves:6,copper:2,crystal:1},worth:180},pmoon:{n:'Moon potion',skill:'gp2',buff:'moonlegs',c:'#8f86f0',c2:'#e4e0ff',need:{leaves:6,crystal:2},worth:200},
+var VPOT={powl:{n:'Night Owl potion',skill:'gp',buff:'owl'/* 24 hours of real time, 12q7b */,c:'#4a2fa8',c2:'#ffd86a',need:{tberry:8,leaves:6,crystal:1},worth:140},pswift:{n:'Swift potion',skill:'gp2',buff:'swift',c:'#28c4ee',c2:'#c8f6ff',need:{leaves:6,copper:2,crystal:1},worth:180},pmoon:{n:'Moon potion',skill:'gp2',buff:'moonlegs',c:'#8f86f0',c2:'#e4e0ff',need:{leaves:6,crystal:2},worth:200},
   pmight:{n:'Might potion',skill:'gp3',buff:'might',c:'#f0641e',c2:'#ffd0a0',need:{food:4,iron:3,crystal:2},worth:320},pstone:{n:'Stone potion',skill:'gp3',buff:'stoneskin',c:'#8c98a4',c2:'#dfe6ec',need:{stone:12,iron:2,crystal:2},worth:320},pluck:{n:'Lucky potion',skill:'gp3',buff:'lucky',c:'#3fc25a',c2:'#d2ffb8',need:{gold:3,crystal:3},worth:420}};
 for(const k in VPOT)USE[k]={dur:1.25,at:.5,n:VPOT[k].n};
 function useItem(k){if(!fp||fp.inRocket||flight||VIT.down||NEED.trip)return false;if(k==='food')return needEat();if(typeof ARMORS!=='undefined'&&ARMORS[k]){armorWear(k);return true;}

@@ -21,7 +21,7 @@ var walledAim=()=>false;/* a wall (no fence) nearer than anything else you aim a
  /* never through a wall: from inside a house a right click picked the leaves of the tree outside (over a fence you can still reach) */
  const walled=walledAim=maxD=>{const h=pickObj([groups.walls,groups.items],maxD);return!!h&&h.userData.kind==='walls'&&!isFence(state.walls[h.userData.key]);};
  const r0=ripeAt;ripeAt=function(maxD){const r=r0(maxD);if(r&&fp&&!LOTCAM.on&&walled(maxD))return null;if(r||!fp||!(maxD<=5)||pickObj([groups.walls,groups.items],maxD))return r;return nearSmall();};
- const T={stick:['Stick','Pick up'],pebble:['Small rock','Pick up'],pine:['Tree','Pick leaves'],boulder:['Boulder','']},learnt=()=>CREATIVE||(profile.res.axe||0)>0&&(profile.res.pickaxe||0)>0;
+ const T={stick:['Stick','Pick up'],pebble:['Small rock','Pick up'],pine:['Tree','Pick leaves'],boulder:['Boulder',''],get wplant(){return brTip();}},learnt=()=>CREATIVE||(profile.res.axe||0)>0&&(profile.res.pickaxe||0)>0;
  const u0=updateBpTip0;let was='';updateBpTip0=function(el){
   if(!learnt()&&!fp.inRocket&&!fp.sit&&!LOTCAM.on){aimCenter();const r=!bpAt(5)&&ripeAt(4.5),t=r&&T[r.rec.type];
    if(t){const hx=heldItem(),a=r.rec.type==='pine'&&(hx==='axe'||hx==='chainsaw')?'Chop':r.rec.type==='boulder'?(profile.res.pickaxe>0?'Break':''):t[1],h=`<b>${t[0]}</b>`+(a?`<div class="keys"><span>${a==='Chop'||a==='Break'?LMB_ICON:'<kbd class="rc" aria-label="Right click"></kbd>'}${a}</span></div>`:'<div class="keys"><span>Needs a pickaxe</span></div>');
