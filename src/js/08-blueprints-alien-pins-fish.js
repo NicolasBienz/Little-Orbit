@@ -336,7 +336,7 @@ function mapNameSet(t){let n='';try{n=worldName(here());}catch(e){n=state.name||
 function mapDrive(){const now=performance.now(),dt=Math.min(.1,(now-(mapDrive.t||now))/1000),to=typeof CAR!=='undefined'&&CAR.on?48:18;mapDrive.t=now;let z=mapDrive.z||to;z+=(to-z)*Math.min(1,dt*3);if(Math.abs(to-z)<.05)z=to;return mapDrive.z=z;}
 /* where the minimap stands on the page: asked four times a second, or when the page's size or state changes. Asking in every frame makes the browser lay the whole page out twice */
 const MPR={r:null,n:0,c:'',w:0,h:0};
-function mapRect(el){const c=document.body.className,M=MPR;if(!M.r||--M.n<0||M.c!==c||M.w!==innerWidth||M.h!==innerHeight){M.r=el.getBoundingClientRect();M.n=15;M.c=c;M.w=innerWidth;M.h=innerHeight;}return M.r;}
+function mapRect(el){const c=document.body.className+mapBig,M=MPR;if(!M.r||--M.n<0||M.c!==c||M.w!==innerWidth||M.h!==innerHeight){M.r=el.getBoundingClientRect();M.n=15;M.c=c;M.w=innerWidth;M.h=innerHeight;}return M.r;}
 function renderMap(){if(!fp||CIN.on||LND.on)return;const el=$('minimap'),r=mapRect(el),bw=4,w=r.width-2*bw,h=r.height-2*bw;if(w<10)return;
   mapNameSet($('mapName'));
   const sz=mapBig?invMapSize.own&&invMapSize.own()||Math.min(R*1.08,80):Math.min(R*1.08,mapDrive());mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();

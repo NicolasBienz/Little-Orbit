@@ -4241,7 +4241,7 @@ function mapNameSet(t){let n='';try{n=worldName(here());}catch(e){n=state.name||
 function mapDrive(){const now=performance.now(),dt=Math.min(.1,(now-(mapDrive.t||now))/1000),to=typeof CAR!=='undefined'&&CAR.on?48:18;mapDrive.t=now;let z=mapDrive.z||to;z+=(to-z)*Math.min(1,dt*3);if(Math.abs(to-z)<.05)z=to;return mapDrive.z=z;}
 /* where the minimap stands on the page: asked four times a second, or when the page's size or state changes. Asking in every frame makes the browser lay the whole page out twice */
 const MPR={r:null,n:0,c:'',w:0,h:0};
-function mapRect(el){const c=document.body.className,M=MPR;if(!M.r||--M.n<0||M.c!==c||M.w!==innerWidth||M.h!==innerHeight){M.r=el.getBoundingClientRect();M.n=15;M.c=c;M.w=innerWidth;M.h=innerHeight;}return M.r;}
+function mapRect(el){const c=document.body.className+mapBig,M=MPR;if(!M.r||--M.n<0||M.c!==c||M.w!==innerWidth||M.h!==innerHeight){M.r=el.getBoundingClientRect();M.n=15;M.c=c;M.w=innerWidth;M.h=innerHeight;}return M.r;}
 function renderMap(){if(!fp||CIN.on||LND.on)return;const el=$('minimap'),r=mapRect(el),bw=4,w=r.width-2*bw,h=r.height-2*bw;if(w<10)return;
   mapNameSet($('mapName'));
   const sz=mapBig?invMapSize.own&&invMapSize.own()||Math.min(R*1.08,80):Math.min(R*1.08,mapDrive());mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R*3+60;mapCam.updateProjectionMatrix();
@@ -5702,8 +5702,10 @@ function invMapPic(w,h){
 function invMapWarm(){MMAP.warm();}
 function invMapFrame(){if($('inv').hidden||!document.body.classList.contains('invopen'))return;if(IVP.k){ivpFrame();return;}{/* the planet's name above its map (the user's wish) */mapNameSet($('invWorld'));}const el=$('invMap'),r=el.getBoundingClientRect(),bw=2,w=r.width-2*bw,h=r.height-2*bw;if(w<20||r.bottom>innerHeight+5)return;
   const V=invMapPic(w,h),P=V.P;MMAP.draw('inv',{x:r.left+bw,y:r.top+bw,w,h,...V});
-  const c=$('invMapPins'),W=c.width,H=c.height,ctx=c.getContext('2d');ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(W/2,H/2);if(fp)ctx.rotate(mapUp.a||0);ctx.fillStyle='#fff';ctx.strokeStyle='#0b1220';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(10,10);ctx.lineTo(0,5);ctx.lineTo(-10,10);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
-  for(const q of pinList()){const d=new V3(...q.p).normalize();if(d.dot(P)<.2)continue;const v=d.clone().multiplyScalar(R).project(mapCam);if(Math.abs(v.x)>1||Math.abs(v.y)>1)continue;ctx.font='22px "Orbit Icons",system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(q.icon||'📍',(v.x+1)/2*W,(1-v.y)/2*H);}}
+  /* on it, on a canvas: the pins as coins with a ring of ink, then the arrow (nothing covers it) */const c=$('invMapPins'),W=c.width,H=c.height,ctx=c.getContext('2d'),k=W/Math.max(60,w);ctx.clearRect(0,0,W,H);
+  for(const q of pinList()){const d=new V3(...q.p).normalize();if(d.dot(P)<.2)continue;const v=d.clone().multiplyScalar(R).project(mapCam);if(Math.abs(v.x)>.95||Math.abs(v.y)>.95)continue;const x=(v.x+1)/2*W,y=(1-v.y)/2*H,r=(q.icon?9.5:6)*k;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=pinCol(q);ctx.fill();ctx.lineWidth=2*k;ctx.strokeStyle='#1c120c';ctx.stroke();
+    if(q.icon){ctx.fillStyle='#1c120c';ctx.font=12*k+'px "Orbit Icons",system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(q.icon,x,y+.5*k);}}
+  ctx.save();ctx.translate(W/2,H/2);if(fp)ctx.rotate(mapUp.a||0);ctx.scale(k*1.15,k*1.15);ctx.fillStyle='#fff';ctx.strokeStyle='#1c120c';ctx.lineWidth=2.6;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(0,-11);ctx.bezierCurveTo(2.2,-5,5.2,1.5,8.4,7.3);ctx.bezierCurveTo(5.5,6.4,2.5,4.8,0,4.2);ctx.bezierCurveTo(-2.5,4.8,-5.5,6.4,-8.4,7.3);ctx.bezierCurveTo(-5.2,1.5,-2.2,-5,0,-11);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}
 /* customizing: the character stands right there and every change shows on it at once; Confirm keeps it, Cancel puts it back */
 let custSnap=null;
 function custOpen(){custSnap={...TOON.cfg};$('cuCtl').innerHTML=$('charSet').innerHTML.replace(/<p class="mnote">[\s\S]*?<\/p>/,'');$('cuPrev').appendChild($('charCv'));$('custom').hidden=false;custMark();}
@@ -81459,14 +81461,14 @@ Object.assign(MMAP.pal,{def:PAL(),noir:PAL({wa:'#3a3a3e',wd:'#232326',wl:'#e9e4d
  maze:PAL({sky:'#160e2a'}),bolon:PAL({wa:'#7a4a26',wd:'#4c2a14',wl:'#c99a68',sky:'#2a1c4a',sat:1.1,li:1.05}),mecharis:PAL({wa:'#3c3a4a',wd:'#26242f',wl:'#8a86a0',sky:'#1c1830',li:1.35}),magic:PAL({wa:'#5a4ab8',wd:'#3a2e86',wl:'#b9a8f4',sky:'#120c2c',li:2.2,sat:1.15}),atlantis:PAL({sd:'#f1e2b4'})});
 const pal=()=>MMAP.pal[state&&state.visit||'home']||MMAP.pal.def;
 /* ================= what stands there ================= */
-const SKIP=()=>new Set([planet,water,clouds,atmo,sunGlow,sunBall,giant,pinG,picks,overlay,fineG,camera,avatar,...cars.map(c=>c.im),...(typeof minis!=='undefined'?[...minis.values()].map(m=>m.g):[]),...(MZF.m?[MZF.m]:[]),...(ATL.on&&ATL.under?[ATL_TOP,ATL_SNOW,ATLA.puff,ATLA.bub,ATLA.beam,FSH.g,GNT.g,ATLF.g]:[])].filter(Boolean));
+const SKIP=()=>new Set([planet,water,clouds,fishG,atmo,sunGlow,sunBall,giant,pinG,picks,overlay,fineG,camera,avatar,...cars.map(c=>c.im),...(typeof minis!=='undefined'?[...minis.values()].map(m=>m.g):[]),...(MZF.m?[MZF.m]:[]),...(MZRD.ceil?[MZRD.ceil]:[]),...(ATL.on&&ATL.under?[ATL_TOP,ATL_SNOW,ATLA.puff,ATLA.bub,ATLA.beam,FSH.g,GNT.g,ATLF.g]:[])].filter(Boolean));
 const WAS=new WeakMap(),FM=new WeakMap();let WHITE=null;
 const FV=`uniform vec3 uA,uX,uY;uniform float uRr,uE,uVc;uniform float uDt;attribute vec3 color,aC,iA;varying vec3 vC;varying vec2 vU;varying float vH,vS,vD;uniform mat3 uvT;
 void main(){vec4 p=vec4(position,1.);vec3 n=normal;
 #ifdef USE_INSTANCING
  p=instanceMatrix*p;n=mat3(instanceMatrix)*n;
 #endif
- p=modelMatrix*p;n=normalize(mat3(modelMatrix)*n+1e-6);float r=length(p.xyz);vec3 d=p.xyz/r;float k=dot(d,uA);vD=k;vH=r-uRr;vU=(uvT*vec3(uv,1.)).xy;vC=mix(vec3(1.),color,uVc)*mix(aC*aC,step(.02,dot(iA,vec3(1.)))*(iA-1.)+1.,uDt);
+ p=modelMatrix*p;n=normalize(mat3(modelMatrix)*n+1e-6);float r=length(p.xyz);vec3 d=p.xyz/r;float k=dot(d,uA);vD=k;vH=r-uRr;vU=(uvT*vec3(uv,1.)).xy;vC=mix(vec3(1.),color,uVc)*mix(aC*aC,step(.02,dot(iA,vec3(1.)))*(iA-1.)+1.,uDt);if(uDt>.5&&abs(aC.x*255.-4.)<.5)vC=vec3(.19,.75,.19);/* leaves */
 #ifdef USE_INSTANCING_COLOR
  vC*=instanceColor;
 #endif
@@ -81489,7 +81491,7 @@ function*walk(J,out){const S=SKIP(),st=[...scene.children].reverse(),cr=Math.cos
   {const u=o.userData;if(u.kind==='items'&&MMAP.symOf&&state.items[u.key]&&MMAP.symOf(state.items[u.key],1))continue;}
   if(S.has(o)||o.isSprite||o.isPoints||o.isLight||o.isCamera||o.userData.nomap||o.userData.tree)continue;if(!o.visible&&!o.userData.hzOff)continue;
   for(let i=o.children.length;i--;)st.push(o.children[i]);if(o.isSkinnedMesh){J.mov.push(o);continue;}if(!o.isMesh||o.isLine||!(o.layers.mask&1)||!o.geometry||!o.geometry.attributes.position)continue;
-  const g=o.geometry,E=o.matrixWorld.elements,mats=Array.isArray(o.material)?o.material:null;if(mats?!mats.some(okMat):!okMat(o.material))continue;if(o.isInstancedMesh&&!o.count)continue;
+  const g=o.geometry,E=o.matrixWorld.elements;if(g.attributes.iA&&g.attributes.aC&&!ATL.on)continue;/* reeds: only soot at this size */const mats=Array.isArray(o.material)?o.material:null;if(mats?!mats.some(okMat):!okMat(o.material))continue;if(o.isInstancedMesh&&!o.count)continue;
   if(!g.boundingSphere)g.computeBoundingSphere();const b=g.boundingSphere,sc=Math.sqrt(Math.max(E[0]*E[0]+E[1]*E[1]+E[2]*E[2],E[4]*E[4]+E[5]*E[5]+E[6]*E[6],E[8]*E[8]+E[9]*E[9]+E[10]*E[10]));let r=b.radius*sc;
   if(o.isInstancedMesh){const I=o.instanceMatrix.array,k=Math.hypot(I[0],I[1],I[2]),k2=Math.hypot(I[4],I[5],I[6]);if(r*Math.max(k,k2)<min)continue;v1.copy(b.center).applyMatrix4(m4.fromArray(I)).applyMatrix4(o.matrixWorld);if(o.count<40&&v1.length()-r*Math.max(k,k2)>R+7)continue;}
   else{if(r<min||r>R*2.2)continue;v1.copy(b.center).applyMatrix4(o.matrixWorld);const l=v1.length();if(l<R*.4||l-r>R+90)continue;if(l-r>R+7)continue;/* clouds, birds, flying cars */const c=v1.dot(J.A)/l;if(c<cr&&Math.acos(Math.max(-1,Math.min(1,c)))-r/R>J.th)continue;
@@ -81533,7 +81535,7 @@ let Q=null;const quad=()=>{if(Q)return Q;const mk=(fs,U,o={})=>new THREE.ShaderM
       else{if(wd<0.){o=mix(mWa,mWd,step(1.7,-wd));o=mix(o,mWl,smoothstep(lB+mp,lB-mp,-wd));/* a wave line that comes and goes */float a=sin(dot(n,vec3(37.,51.,43.))*uR*.055+sin(dot(n,vec3(19.,-27.,31.))*uR*.05)*2.);o=mix(o,mWl,smoothstep(w*.75+mp*.5,w*.75-mp*.5,abs(-wd-wo-.12*a))*step(-.15,a));}
        else o=mix(o,mSd,smoothstep(sB+mp,sB-mp,wd)*(1.-mNo));}
       o=mix(o,mIk,smoothstep(mL*.5+.7,mL*.5-.5,gp));}
-     if(mPo>.5){float D=(texture(uPm,n).b*255.-128.)*.01,w=mL*mp*.42;o=mix(o,mIk,.85*smoothstep(w+mp*.6,w-mp*.6,abs(D+w*.5)));}
+     if(mPo>.5){float D=(texture(uPm,n).b*255.-128.)*.01,w=mL*mp*.42;/* trodden in the snow */o=mix(o,vec3(.56,.44,.33),smoothstep(0.,mp,D)*.55*smoothstep(.45,.75,min(o.r,min(o.g,o.b))));o=mix(o,mIk,.85*smoothstep(w+mp*.6,w-mp*.6,abs(D+w*.5)));}
      /* a flat shadow to one side of whatever is high */float sh=0.;for(int i=1;i<4;i++){float r=float(i)*.75;vec2 a=vec2(-.72,.69)*r/(2.*mE);sh=max(sh,step(r*.8+.7,texture2D(tK,vT+a).a));}o*=mix(vec3(1.),vec3(.62,.60,.72),sh);}
     float ce=smoothstep(.13,.22,dc)*mCk*(wet?0.:1.)*(c.a<.3&&lo<.3?.62:.8),he=smoothstep(.36,.52,lo);o=mix(o,mIk,max(he,ce));gl_FragColor=vec4(o,1.);}`,
    Object.assign({tK:{value:null},mN:{value:1},mL:{value:1},mE:U0.uE,mPx1:{value:1},mPo:{value:0},mSat:{value:1},mLi:{value:1},mCk:{value:1},mNo:{value:0},mUn:{value:0},mA:U0.uA,mX:U0.uX,mY:U0.uY,mWa:{value:V()},mWd:{value:V()},mWl:{value:V()},mIk:{value:V()},mSd:{value:V()}},WU)),
@@ -81559,7 +81561,7 @@ const gS=new THREE.Scene(),gM=new THREE.Mesh(),gC=new THREE.PerspectiveCamera();
 function ground(J){const U=planet.material.uniforms||{},L=[],set=(k,f)=>{const u=U[k];if(!u)return;const v=u.value;if(typeof v==='number'){L.push(()=>u.value=v);u.value=f;}else{const c=v.clone();L.push(()=>v.copy(c));f(v);}};
  set('uLight',v=>v.copy(J.A));set('uShOn',0);set('uLmN',0);set('uLotN',0);set('uPx',0);set('uPOk',0);set('uCof',U.uCof?U.uCof.value:0);set('uWx',v=>v.set(1,0,0,v.w));set('uBg',v=>v.w=0);set('uPbD',v=>v.w=0);if(U.uMe&&U.uMe.value.isVector4)set('uMe',v=>v.w=0);
  const t=J.E/(2*R),n=R*.3,f=R*2.6,C=gC;C.position.copy(J.A).multiplyScalar(-R);C.up.copy(J.Y);C.lookAt(0,0,0);C.updateMatrixWorld();/* seen from inside, x runs the other way: mirrored back */C.projectionMatrix.makePerspective(t*n,-t*n,t*n,-t*n,n,f);C.projectionMatrixInverse.copy(C.projectionMatrix).invert();
- gM.geometry=planet.geometry;gM.material=planet.material;gM.matrixWorld.copy(planet.matrixWorld);try{renderer.setRenderTarget(J.G);renderer.setClearColor(0x000000,0);renderer.clear();renderer.render(gS,C);}finally{for(const g of L)g();}}
+ if(!planet.visible){for(const g of L)g();renderer.setRenderTarget(J.G);renderer.setClearColor(0x06040a,1);renderer.clear();return;}gM.geometry=planet.geometry;gM.material=planet.material;gM.matrixWorld.copy(planet.matrixWorld);try{renderer.setRenderTarget(J.G);renderer.setClearColor(0x000000,0);renderer.clear();renderer.render(gS,C);}finally{for(const g of L)g();}}
 /* ================= one sheet, a piece a frame ================= */
 const mS=new THREE.Scene();mS.matrixWorldAutoUpdate=false;
 let wM=null;function wallMesh(J,P){if(!P.length)return null;if(!wM){wM=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.ShaderMaterial({uniforms:{...U0,uL:{value:1},tK:{value:null},uI:{value:V()}},vertexShader:WV,fragmentShader:WF,depthTest:false,depthWrite:false,side:THREE.DoubleSide}));wM.frustumCulled=false;wM.matrixAutoUpdate=false;}
@@ -81577,7 +81579,7 @@ function*make(J){const L=[],D=MMAP.stat;yield*walk(J,L);D.meshes=L.length;yield;
   const w=wallMesh(J,W);if(w){w.material.uniforms.uL.value=J.L*1.0/N*1.15;w.material.uniforms.tK.value=K.texture;w.material.uniforms.uI.value.copy(v3(p.ink));O.texture.generateMipmaps=false;}pass(q.ink,O);if(w){O.texture.generateMipmaps=true;mS.children=[w];renderer.render(mS,q.c);mS.children=[];}});
  J.S.n=J.S.st===state&&J.S.R===R?(J.S.n||1)+1:1;/* the first ones on a planet are made anew soon: its textures are still being baked */Object.assign(J.S,{i:1-J.S.i,A:J.A,X:J.X,Y:J.Y,E:J.E,sz:J.sz,at:NOW(),R,w:J.wd,sig:J.sig,st:state,sym:J.sym,mov:J.mv||[],ok:true});D.n++;}
 /* what makes a kept picture wrong: anything built, the land, the season, under water or over it */
-const sig=()=>{let s='';try{s=(state.visit||'home'+active)+'|'+R+'|'+ITMV+'|'+(GLB&&GLB.rev?GLB.rev[here()]||0:0)+'|'+(SSN.S?SSN.S.key||'':'')+'|'+(ATL.on&&ATL.under?1:0)+'|'+PATH_U.uPOn.value;}catch(e){}return s;};
+const sig=()=>{let s='';try{s=(state.visit||'home'+active)+'|'+R+'|'+ITMV+'|'+(GLB&&GLB.rev?GLB.rev[here()]||0:0)+'|'+(SSN.S?SSN.S.key||'':'')+'|'+(ATL.on&&ATL.under?1:0)+'|'+PATH_U.uPOn.value+(MZRD.on?'d'+(MZRD.F&&MZRD.F.seed||MZRD.st&&1):'')+planet.visible;}catch(e){}return s;};
 function plan1(k,o){if(MMAP.job&&(MMAP.job.st!==state||MMAP.job.R!==R))MMAP.job=null;const S=MMAP.sh[k]||(MMAP.sh[k]={rt:[null,null],i:0}),r=Math.min(1,o.sz*1.415/R),th0=Math.asin(r),mv=Math.min(.27,Math.max(2.5,o.sz*(k==='corner'?.36:.10))/R),far=S.ok?S.A.angleTo(o.P):9;
  S.th=th0;const J=MMAP.job,g=S.ok?sig():'',z=S.ok?Math.abs(Math.log(S.sz/o.sz)):9;S.mv=mv;const bad=!S.ok||S.R!==R||S.st!==state||S.w!==Math.round(o.w);if(bad)S.ok=S.ok&&S.R===R&&S.st===state;
  const due=bad||far>S.mv*.45||z>.09||g!==S.sig&&NOW()-S.at>700||NOW()-S.at>(S.n<3?900*S.n:k==='corner'?6000:15000);if(!due||J&&J.k===k&&J.sz===o.sz||J&&J.k===k&&!J.old&&z<1)return S;
@@ -81587,7 +81589,7 @@ function plan1(k,o){if(MMAP.job&&(MMAP.job.st!==state||MMAP.job.R!==R))MMAP.job=
 function step(ms){const J=MMAP.job;if(!J)return;const t=NOW();try{do{if(J.dead||J.it.next().done){if(MMAP.job===J)MMAP.job=null;return;}}while(NOW()-t<ms);}catch(e){MMAP.job=null;if(!MMAP.err){MMAP.err=1;console.error('map',e);}}}
 MMAP.busy=()=>!!MMAP.job;
 /* ================= every frame ================= */
-MMAP.draw=function(k,o){const S=plan1(k,o);step(MMAP.ms||.6);const q=quad(),pr=renderer.getPixelRatio(),W=Math.round(o.w*pr*2),B=k==='corner'?MAPRT:MMAP['b'+k]||(MMAP['b'+k]={});
+MMAP.draw=function(k,o){if(k==='inv')ASK.inv=o.w;const S=plan1(k,o);if(k==='corner')idle();step(MMAP.ms||(k==='corner'?.6:2.5));const q=quad(),pr=renderer.getPixelRatio(),W=Math.round(o.w*pr*2),B=k==='corner'?MAPRT:MMAP['b'+k]||(MMAP['b'+k]={});
  if(!B.rt||B.rt.width!==W){if(B.rt)B.rt.dispose();B.rt=new THREE.WebGLRenderTarget(W,W,{type:THREE.UnsignedByteType,colorSpace:THREE.SRGBColorSpace,depthBuffer:false});}
  X.crossVectors(o.up,o.P).normalize();Y.crossVectors(o.P,X).normalize();const p=pal();
  guard(()=>{const U=q.ball.uniforms,c=(k,c)=>U[k].value.set(c.r,c.g,c.b);renderer.setRenderTarget(B.rt);renderer.setClearColor(p.sky,1);renderer.clear();
@@ -81595,8 +81597,10 @@ MMAP.draw=function(k,o){const S=plan1(k,o);step(MMAP.ms||.6);const q=quad(),pr=r
   if(S.ok)pass(q.ball,B.rt);if(MMAP.marks)MMAP.marks(k,o,B.rt,X,Y,S,q);
   if(MZ.on&&k!=='inv'||MZ.on){mzFogShow(true);const a=MZF.m&&MZF.m.visible;if(a){renderer.setRenderTarget(B.rt);renderer.render(MZF.m,mapCam);}MMAP.fogG&&MMAP.fogG();mzFogShow(false);}
   renderer.setRenderTarget(null);const x=o.x,y=innerHeight-o.y-o.h;renderer.setScissorTest(true);renderer.setScissor(x,y,o.w,o.h);renderer.setViewport(x,y,o.w,o.h);q.put.uniforms.tS.value=B.rt.texture;pass(q.put,null);renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);});};
-/* begun before the inventory or the big map is opened for the first time */
-MMAP.warm=()=>{};
+/* the big map's and the inventory's sheet are made at a quiet moment before they're opened (and again once you've walked far), so opening shows them at once */
+const ASK={big:null,inv:null};let wt=0;
+const idle=()=>{const S=MMAP.sh.corner,t=NOW();if(MMAP.job||mapBig||!S||!S.ok||S.n<3||t-S.at<1500||t<wt)return;wt=t+1000;for(const k of['big','inv']){const Z=MMAP.sh[k],P=fp.p;if(Z&&Z.ok&&Z.st===state&&Z.A.angleTo(P)<.5)continue;let sz,w;if(k==='big'){w=Math.min(innerHeight,innerWidth)*.8-8;sz=invMapSize.own&&invMapSize.own()||Math.min(R*1.08,80);}else{w=ASK.inv||170;sz=invMapSize();}plan1(k,{w,sz,P});if(MMAP.job)return;}};
+MMAP.idle=idle;MMAP.warm=()=>{wt=0;};
 }
 /* ---------- what lies on the drawn map (13zy-map-1-marks; the drawing: 13zy-map-0-draw) ----------
    Symbols: a fixed set drawn once with ink on one sheet (ART, cells of 96), always upright on the screen: trees (one cell a season), firs, palms, bushes, flowers, rocks, crops, reeds, a campfire, a well, a bed.
