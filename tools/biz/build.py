@@ -27,7 +27,7 @@ def put(xy,rot=0):
 ev("bzStop();delete profile.bzn;BMR();state.walls={};state.doors={};state.floors={};for(const k of['rm','rs','rn','bz','bn'])delete state.lots.tst[k];rebuild();commit();BMV(5,6.6,{d:30,p:1.1});STEP(60,.05);TL.length=0;state.credits=20000;1")
 c0=J('state.credits')
 lot("if(!BZV.arm)doAct('bzl:%s');"%K);print('card, lot clicked:',ev("state.lots.tst.bz+' '+BMT()"),pan())
-btn('#rmPan [data-r=bz]');print('off:',ev("String(state.lots.tst.bz)"),pan());shot('four');btn('#rmPan [data-r=bz][data-k=%s]'%K);ev('for(let i=0;i<40;i++)bzTick(.05);1');print('on:',ev("state.lots.tst.bz"),pan());shot('needs')
+btn('#rmPan [data-r=unlabel]');print('off:',ev("String(state.lots.tst.bz)"),pan());shot('four');btn('#rmPan [data-r=bz][data-k=%s]'%K);ev('for(let i=0;i<40;i++)bzTick(.05);1');print('on:',ev("state.lots.tst.bz"),pan());shot('needs')
 q=J("(()=>{const r=$('bzName').getBoundingClientRect();return JSON.stringify([r.x+20,r.y+r.height/2])})()");do(['click',*q],*[['key',c] for c in 'TheCorner'],['key','Enter']);print('name',ev("state.lots.tst.bn"))
 PL={'store':[('shtill',(3,5.5)),('shshelf',(4.5,2.6)),('shshelf',(6,2.6))],'hotel':[('mghotel',(7,5)),('bed',(2.5,3.6))],'zoo':[('bgticket',(5,8)),('mgzoo',(3,3)),],'park':[('bgticket',(5,8)),('bgcarou',(4,3.4))]}[K]
 if K in('store','hotel'):

@@ -67,3 +67,4 @@
 @keyframes lbo{to{box-shadow:0 0 0 2px #fff7e4,0 0 9px 3px rgba(255,216,74,.55)}}
 canvas.lbo,canvas.lboT{cursor:pointer!important}
 @media(prefers-reduced-motion:reduce){#rmTags.un .lb{animation:none}}
+#toast.lbZ{z-index:22}

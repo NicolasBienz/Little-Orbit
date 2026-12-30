@@ -42135,7 +42135,7 @@ const quiet=k=>{const S=S_(k);S.open=0;delete S.k;const r=profile.bzg&&profile.b
   const L=state.lots[lot],M=L.lb;if(!on&&rn)L.rn=rn;if(on&&M&&M.rst){if(!L.rn)L.rn=M.rst;L.lb={...M};delete L.lb.rst;if(!Object.keys(L.lb).length)delete L.lb;}save();if(!on&&was==='rst'&&!rmLot())quiet('rst');renderTray();return true;};
  const z0=resized;resized=function(id,side,k){const r=z0(id,side,k),L=state.lots[id];if(L.lb)r.rec.lb={...L.lb};return r;};
  const g0=growLot;growLot=function(id,col){const lb=state.lots[id]&&state.lots[id].lb,r=g0(id,col),L=state.lots[id];if(L&&lb&&!L.lb){L.lb=lb;save();}return r;};}
-LBO.off=id=>{const k=LBO.of(id);if(!k||!(k==='rst'?rmLabel(id,false):bzLabel(id,null)))return false;cue('labelOff');toast(`Label removed · ${nm(k)}`,true);return true;};
+LBO.off=id=>{const k=LBO.of(id);if(!k||!(k==='rst'?rmLabel(id,false):bzLabel(id,null)))return false;cue('labelOff');toast(`Label removed · ${nm(k)}`,true);{const t=$('toast');t.classList.add('lbZ');setTimeout(()=>t.classList.remove('lbZ'),2400);}/* over the panel, till the next one */return true;};
 /* ================= in the lot's panel ================= */
 LBO.html=id=>LBO.of(id)?`<button data-r="unlabel" class="rmU">${LAB}<span>Remove label</span></button>`:'';
 {const c0=RSL.pan.click;RSL.pan.click=(r,b,P)=>{if(r!=='unlabel')return c0(r,b,P);if(LBO.off(P.lot)){rmPaint();canvas.focus();}return true;};}
