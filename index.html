@@ -1021,6 +1021,7 @@ kbd.wh{display:inline-block!important;width:1.5em!important;min-width:0!importan
 .bmP{flex:1;min-height:0;border-top:2.5px solid #0c0914}.bmP svg{display:block;width:100%;height:100%}
 .hp{cursor:pointer;outline:none;transform-box:fill-box;transform-origin:50% 100%;transition:filter .12s}
 .hp:hover,.hp:focus-visible{filter:brightness(1.13) drop-shadow(0 0 1.500px #fff) drop-shadow(0 0 3px #ffe48a) drop-shadow(0 0 3px #ffe48a)}
+.hp.want{animation:hpWant 1.7s ease-in-out infinite}@keyframes hpWant{0%,100%{filter:none}50%{filter:brightness(1.22) drop-shadow(0 0 2px #fff) drop-shadow(0 0 4px #ffe48a)}}
 .hp.on{filter:drop-shadow(0 0 1.500px #7ff6ff) drop-shadow(0 0 3px #7ff6ff) drop-shadow(0 0 3px #19f0ff)}
 .hp.lock{filter:grayscale(.92) brightness(.72)}.hp.lock:is(:hover,:focus-visible){filter:grayscale(.6) brightness(.95) drop-shadow(0 0 2px #fff)}
 .bmN{position:absolute;left:50%;bottom:8px;transform:translate(-50%,6px);display:flex;gap:8px;align-items:center;padding:4px 13px;border-radius:12px;border:2px solid #0c0914;background:#fffaf0;color:#14112b;font:600 14.5px Fredoka,system-ui,sans-serif;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .1s,transform .1s}
