@@ -110,7 +110,7 @@ const _riM=new THREE.Matrix4();
 function riFxClear(){for(const p of RI.fx)p.m.removeFromParent();RI.fx=[];}
 var RI_BALL=new THREE.SphereGeometry(1,8,6);
 function riFx(dt){if(!RI.fixed&&RI.on){const at=new V3(-.886,1.84,.96),st=new V3(-1.72,.78,-.25);if(RI.t>(RI.nextSp||0)){RI.nextSp=RI.t+.6+Math.random()*2.2;
-      for(let i=0;i<9;i++){const m=new THREE.Mesh(RI_BALL,new THREE.MeshBasicMaterial({color:i%3?0xffe27a:0xffffff}));m.position.copy(at);m.scale.setScalar(.012+Math.random()*.012);RI.root.add(m);RI.fx.push({m,k:0,v:new V3((Math.random()-.5)*2.2,Math.random()*1.4,(Math.random()-.5)*2.2),t:0,L:.55});}try{noise(.08,5000,2,.04,'highpass');}catch(e){}}
+      for(let i=0;i<9;i++){const m=new THREE.Mesh(RI_BALL,new THREE.MeshBasicMaterial({color:i%3?0xffe27a:0xffffff}));m.position.copy(at);m.scale.setScalar(.012+Math.random()*.012);RI.root.add(m);RI.fx.push({m,k:0,v:new V3((Math.random()-.5)*2.2,Math.random()*1.4,(Math.random()-.5)*2.2),t:0,L:.55});}cue('rkSpark');}
     if(Math.random()<dt*9){const m=new THREE.Mesh(RI_BALL,new THREE.MeshBasicMaterial({color:0xf4f8fa,transparent:true,opacity:.4,depthWrite:false}));m.position.copy(st);RI.root.add(m);RI.fx.push({m,k:1,v:new V3(.55,.25+(Math.random()-.5)*.2,(Math.random()-.5)*.25),t:0,L:1.3});}}
   RI.fx=RI.fx.filter(p=>{p.t+=dt;const k=p.t/p.L;if(!p.k)p.v.y-=6*dt;p.m.position.addScaledVector(p.v,dt);if(p.k){p.m.scale.setScalar(.03+.22*k);p.m.material.opacity=.4*(1-k);}else p.m.scale.multiplyScalar(1-dt*1.2);if(k>=1){p.m.removeFromParent();p.m.material.dispose();return false;}return true;});}
 /* ---- walking: your feet on a deck, kept off the furniture (circles) and the walls ---- */
@@ -161,7 +161,7 @@ function riHint(){const el=$('rhint');let h='';if(!riBusy()){if(CK.over)h=(CK.ho
 /* E, or a click on the thing itself */
 function riUse(){if(!RI.on||riBusy())return false;if(RI.seat){riStand();return true;}switch(RI.tgt){
   case'chair':riSit('pilot');return true;case'chair2':riSit('pass');return true;case'ladder':case'down':rkClimb();return true;case'engine':engPet();return true;case'window':exitRocket();return true;
-  case'horn':RI.horn=0;RI.sw=.6;try{for(const[f,a]of[[311,0],[415,0],[311,.32],[415,.32]])tone(f,f*.985,.24,'sawtooth',.07,a);}catch(e){}return true;}return false;}
+  case'horn':RI.horn=0;RI.sw=.6;cue('rkHorn');return true;}return false;}
 /* ---- the camera while you're inside (called from updateCamera) ---- */
 function rocketCam(dt){const m=rkInside.mdl,R0=rkInside,up=m.localToWorld(new V3(0,1,0)).sub(m.localToWorld(new V3())).normalize();dt=Math.min(.05,dt||.016);
   const out=!!fp.tp&&!ENG.cine;if(ENG.cine)fp.tp=false;
@@ -199,7 +199,7 @@ const WORLD_DOT={magic:['#a98bff','#241250'],bolon:['#f0b04a','#7a3a12'],mechari
 function tripAdd(id){profile.trips=[...(profile.trips||[]),id].slice(-20);profile.tripN=(profile.tripN||0)+1;}
 const worldHave=id=>id==='home'?!profile.homeBoom||!WORLDS.nhome:id==='nhome'?!!WORLDS.nhome&&!!profile.newHome:!!WORLDS[id]&&(!STORY_WORLDS.some(w=>w.id===id)||storyOpen(id));
 const pinWorlds=()=>(Array.isArray(profile.pinW)?profile.pinW:[]).filter(worldHave).slice(0,4);
-function pinWorld(id){const L=pinWorlds();if(L.includes(id))L.splice(L.indexOf(id),1);else if(L.length>=4)return toast('4 planets at most · unpin one first');else L.push(id);profile.pinW=L;saveProfile();try{sfx('pick');}catch(e){}if(bigFriends)renderFriendCards();else renderWorldCards();try{renderCock();}catch(e){}}
+function pinWorld(id){const L=pinWorlds();if(L.includes(id))L.splice(L.indexOf(id),1);else if(L.length>=4)return toast('4 planets at most · unpin one first');else L.push(id);profile.pinW=L;saveProfile();cue('pin');if(bigFriends)renderFriendCards();else renderWorldCards();try{renderCock();}catch(e){}}
 function recentWorlds(n=4){const L=pinWorlds().map(id=>({id,pin:1})),/* not the ones your rocket's level can't reach yet */reach=id=>id===here()||id==='home'||(WORLDS[id]?.req||1)<=Math.max(1,profile.level),add=id=>{if(L.length<n&&worldHave(id)&&reach(id)&&!L.some(e=>e.id===id))L.push({id});};
   [...(profile.trips||[])].reverse().forEach(add);[...(WORLDS.nhome&&profile.newHome?['nhome']:['home']),'store','pip',...storyGot()].forEach(add);const C={};for(const id of profile.trips||[])C[id]=(C[id]||0)+1;for(const e of L)e.n=C[e.id]||0;return L;}
 function renderCock(){if(!CK.cv||!rkInside)return;const x=CK.cv.getContext('2d'),W=CK_W,H=CK_H,hv=CK.hover;CK.btns=[];if(CK.scr)CK.scr.material.uniforms.uMap.value=ENG.cine?0:1;
@@ -260,18 +260,18 @@ function leaveDraw(x,F,tx,rr,INK,on){const L=leaveState(),X=504,Y=164,w=CK_W-558
 /* clicks and hover on the screen: a ray from the dot onto it */
 function screenHit(cx,cy){if(!CK.scr||!rkInside)return null;ndc.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(ndc,camera);const h=ray.intersectObject(CK.scr,false)[0];if(!h||!h.uv)return null;
   const X=h.uv.x*CK_W,Y=(1-h.uv.y)*CK_H;return CK.btns.find(b=>X>=b.X&&X<=b.X+b.w&&Y>=b.Y&&Y<=b.Y+b.h)||{id:null};}
-function screenHover(cx,cy){if(riBusy()||RI.deck)return;const b=screenHit(cx,cy),id=b?.id||null;CK.over=!!b;canvas.style.cursor=id?'pointer':'';if(id!==CK.hover){CK.hover=id;renderCock();if(id)try{tone(740,740,.03,'sine',.02);}catch(e){}}}
+function screenHover(cx,cy){if(riBusy()||RI.deck)return;const b=screenHit(cx,cy),id=b?.id||null;CK.over=!!b;canvas.style.cursor=id?'pointer':'';if(id!==CK.hover){CK.hover=id;renderCock();}}
 /* a click inside the rocket: on the screen (left: that world or button; right: the big menu), else on what you're looking at */
 function screenClick(cx,cy,btn=0){if(riBusy())return;const b=RI.deck?null:screenHit(cx,cy);if(!b){if(!btn)riUse();return;}
-  if(btn===2){if(profile.level<1){toast('Repair the rocket first: it can\'t fly anywhere yet');return;}try{tone(520,980,.12,'sine',.06);}catch(e){}openBigScreen();return;}
-  if(!b.id)return;const k=b.id;try{tone(660,880,.06,'square',.04);}catch(e){}
+  if(btn===2){if(profile.level<1){toast('Repair the rocket first: it can\'t fly anywhere yet');return;}openBigScreen();return;}
+  if(!b.id)return;const k=b.id;cue('rkRocker');
   if(PLD.click(k))return;if(k==='leave'){leaveGo();return;}if(k==='dest'){RI.dest=null;renderCock();return;}if(k.startsWith('w:')){launchTo(k.slice(2));return;}
   if(k==='store'){openRinv();return;}
   if(k==='repair'){try{document.exitPointerLock();}catch(e){}$('rocket').hidden=false;renderRocket();}}
 /* ---- the launch: from the pilot's chair. Picked while you're on your feet, the place is set and the chair glows: sit down and
    you're off. The engine bird runs us off; flying costs nothing (the user's rule) ---- */
 function launchTo(dest){if(!worldRow(dest).ok)return false;if(landHeld())return false;
-  if(rkInside&&!rkInside.out&&RI.on&&RI.seat!=='pilot'){RI.dest=dest;renderCock();try{tone(880,880,.07,'triangle',.05);tone(1320,1320,.12,'triangle',.05,.08);}catch(e){}toast(`${worldName(dest)} it is · sit in the pilot's chair to launch`,true);return true;}
+  if(rkInside&&!rkInside.out&&RI.on&&RI.seat!=='pilot'){RI.dest=dest;renderCock();cue('rkLever');toast(`${worldName(dest)} it is · sit in the pilot's chair to launch`,true);return true;}
   RI.dest=null;if(CLAS.ask(dest))return true;/* War Zone and Maze: first his class (13zy-class-1edit) */
   saveProfile();engLabel();renderInv();rkDest=dest;prepareDest(dest);playEngine(()=>startFlight(dest));renderCock();return true;}
 setInterval(()=>{if(rkInside&&!flight&&!rkInside.out&&$('bigScr').hidden)renderCock();},500);

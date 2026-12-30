@@ -30,7 +30,10 @@ window.ASSET=(()=>{
   function un85(s){const n=s.length,u=new Uint8Array(Math.floor(n*4/5)),c=i=>i<n?A85[s.charCodeAt(i)]:84;for(let i=0,o=0;i<n;i+=5,o+=4){const v=(((c(i)*85+c(i+1))*85+c(i+2))*85+c(i+3))*85+c(i+4);u[o]=v/16777216;u[o+1]=v>>>16;u[o+2]=v>>>8;u[o+3]=v;}return u;}
   function bin(s){if(!R.length)return un85(s);const n=s.length,u=new Uint8Array(Math.ceil(n*5/3)),dig=()=>{const c=s.charCodeAt(i++);return c<128?DIG[c]*93+DIG[s.charCodeAt(i++)]:DIG[c];};let i=1,o=0;while(i<n){const h=dig(),v=(h*10322+dig())*10322+dig(),l=v>>>0;u[o]=v/4294967296;u[o+1]=l>>>24;u[o+2]=l>>>16;u[o+3]=l>>>8;u[o+4]=l;o+=5;}return u.slice(0,o-s[0]);}
   async function unpack(url,k,zip){const P=await(packs[url]=packs[url]||get(url).then(r=>r.json()).catch(e=>{delete packs[url];throw e;}));const u=bin(P[k]);delete P[k];return zip?new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():u.buffer;}
-  async function fetchIt(k){const[url,size,packed]=LIST[k];for(let n=0;;n++){try{const b=packed?await unpack(url,k,packed===2):await(await get(url)).arrayBuffer();if(b.byteLength!==size)throw new Error('only part of '+url+' arrived');return b;}
+  /* small sounds: end to end in one .mp3 (LIST: 3, where it begins). It's let go once all of them have been taken; asked for again, it comes again */
+  async function cut(url,at,size){const P=await(packs[url]=packs[url]||get(url).then(r=>r.arrayBuffer()).then(b=>{if(b.byteLength!==SIZE[url])throw new Error('only part of '+url+' arrived');return{b,n:Object.keys(LIST).filter(k=>LIST[k][0]===url).length};}).catch(e=>{delete packs[url];throw e;}));
+    const b=P.b.slice(at,at+size);if(!--P.n)delete packs[url];return b;}
+  async function fetchIt(k){const[url,size,packed,at]=LIST[k];for(let n=0;;n++){try{const b=packed===3?await cut(url,at,size):packed?await unpack(url,k,packed===2):await(await get(url)).arrayBuffer();if(b.byteLength!==size)throw new Error('only part of '+url+' arrived');return b;}
     catch(e){if(n>=3)throw e;await sleep(400*Math.pow(3,n));}}}
   /* who goes first (back): 0 = somebody waits for it · 1 = wanted soon (what Play and your planet need, then pictures on the screen) · 2 = the rest, quietly, two at a time. None is begun while something more urgent is under way, or they'd share the line */
   const under=[0,0,0];

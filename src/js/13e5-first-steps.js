@@ -4,11 +4,11 @@
    · until you've made both an axe and a pickaxe, wild things say what a right click does with them (after that the tips would only be in the way)
    · a stick or a small rock is thin: a right click that hits nothing picks up the one nearest the crosshair, close by
    · one message in the water, one on the beach; what else has to be said (the skill tree, the Diary, Esc, how to dive) waits until the axe is made, then comes one at a time (FSQ) */
-var FST={ph:.15};
+var FST={ph:.165};
 function firstSpring(){const D=dayLen(),t0=orbNow(),far=(x,y)=>{const d=Math.abs(x-y);return Math.min(d,1-d);};let b=0,m=9;
  for(let n=0;n<40;n++){const e=far(ssnPh('home',t0+n*D),FST.ph);if(e<m-.02){m=e;b=n;}}profile.skyT=(profile.skyT||0)+b*D;return b;}
 /* New Home has a year of its own, and only from the scanner's Launch on (14 createNewHome): it was winter there for one newcomer in four, snow over every stick and rock. Whole days again, so that he lands early in its spring */
-function homeSpring(){if(CREATIVE||profile.homeBoom||!orbAll().nhome)return 0;const D=dayLen(),t0=orbNow()+90;let b=0,m=9;for(let n=0;n<14;n++){const p=ssnPh('nhome',t0+n*D),e=p<.02?.3:p<.14?0:p-.1;if(e<m-.01){m=e;b=n;}}profile.skyT=(profile.skyT||0)+b*D;return b;}
+function homeSpring(){if(CREATIVE||profile.homeBoom||!orbAll().nhome)return 0;const D=dayLen(),t0=orbNow()+90;let b=0,m=9;for(let n=0;n<48;n++){const p=ssnPh('nhome',t0+n*D),e=p<.02?.3:p<.14?0:p-.1;if(e<m-.01){m=e;b=n;}}profile.skyT=(profile.skyT||0)+b*D;return b;}
 var walledAim=()=>false;/* a wall (no fence) nearer than anything else you aim at */
 {const small=t=>t==='stick'||t==='pebble',up=new THREE.Vector3(),to=new THREE.Vector3(),eye=new THREE.Vector3();
  /* asked every frame while aiming: which sticks and small rocks lie within 4 m is listed again only when things came or went (ITMV), you moved half a metre, or a second went by */
@@ -21,10 +21,10 @@ var walledAim=()=>false;/* a wall (no fence) nearer than anything else you aim a
  /* never through a wall: from inside a house a right click picked the leaves of the tree outside (over a fence you can still reach) */
  const walled=walledAim=maxD=>{const h=pickObj([groups.walls,groups.items],maxD);return!!h&&h.userData.kind==='walls'&&!isFence(state.walls[h.userData.key]);};
  const r0=ripeAt;ripeAt=function(maxD){const r=r0(maxD);if(r&&fp&&!LOTCAM.on&&walled(maxD))return null;if(r||!fp||!(maxD<=5)||pickObj([groups.walls,groups.items],maxD))return r;return nearSmall();};
- const T={stick:['Stick','Pick up'],pebble:['Small rock','Pick up'],pine:['Tree','Pick leaves'],boulder:['Boulder','']},learnt=()=>CREATIVE||(profile.res.axe||0)>0&&(profile.res.pickaxe||0)>0;
+ const T={stick:['Stick','Pick up'],pebble:['Small rock','Pick up'],pine:['Tree','Pick leaves'],boulder:['Boulder',''],get wplant(){return brTip();}},learnt=()=>CREATIVE||(profile.res.axe||0)>0&&(profile.res.pickaxe||0)>0;
  const u0=updateBpTip0;let was='';updateBpTip0=function(el){
   if(!learnt()&&!fp.inRocket&&!fp.sit&&!LOTCAM.on){aimCenter();const r=!bpAt(5)&&ripeAt(4.5),t=r&&T[r.rec.type];
-   if(t){const hx=heldItem(),a=r.rec.type==='pine'&&(hx==='axe'||hx==='chainsaw')?'Chop':r.rec.type==='boulder'?(profile.res.pickaxe>0?'Break':''):t[1],h=`<b>${t[0]}</b>`+(a?`<div class="keys"><span>${a==='Chop'||a==='Break'?LMB_ICON:'<kbd class="rc" aria-label="Right click"></kbd>'}${a}</span></div>`:'<div class="keys"><span>Needs a pickaxe</span></div>');
+   if(t){const hx=heldItem(),a=r.rec.type==='pine'&&(hx==='axe'||hx==='chainsaw')?'Chop':r.rec.type==='boulder'?(profile.res.pickaxe>0?'Break':''):t[1],h=`<b>${t[0]}</b>`+(a?`<div class="keys"><span>${a==='Chop'||a==='Break'?LMB_ICON:'<kbd class="rc" aria-label="Right click"></kbd>'}${a}</span></div>`:r.rec.type==='boulder'?'<div class="keys"><span>Needs a pickaxe</span></div>':'');
     if(was!==h||!el.querySelector('.keys')||el.innerHTML!==h){el.innerHTML=h;was=h;}el.classList.add('on');return;}}
   return u0(el);};}
 /* ---- a new player hears one thing at a time ---- */

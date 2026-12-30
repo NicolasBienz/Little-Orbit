@@ -60,7 +60,7 @@ const NCB_PR={a:1,b:1,c:2,d:3,e:4,f:5,g:6,h:7};
 function ncbLotRec(p){const F=ncbFr(p.x,p.z);return{c:F.o.toArray(),ex:F.x.toArray(),w:p.w,h:p.h,price:p.price,owner:'you',ncb:p.id};}
 function ncbBuy(id){const p=ncbPlots().find(q=>q.id===id);if(!p||ncbOwned(id))return false;if(ncbRank()<NCB_PR[id]&&!CREATIVE){toast(`Rank ${NCB_PR[id]} opens this plot`);return false;}
   /* the first plot can be paid later, out of the first grant (13c6) */if(ncbLater(p))ncbS().debt=ncbPrice(p);else if(!ncbPay(-ncbPrice(p)))return false;const k=ncbLot(id);storeBypass=true;try{state.lots[k]=ncbLotRec(p);if(p.flat){ncbFlat(k);ncbS().vp=null;/* what stands there now earns no grant (13c6) */}rebuild();commit();}finally{storeBypass=false;dnaNoUndo();storeLen=0;}
-  try{xpGain(15);}catch(e){}ncbSfx('stamp');NCB.dirty=1;ncbBoxes();try{ncbOnBuy(p,k);}catch(e){console.error(e);}return true;}
+  try{xpGain(15);}catch(e){}ncbSfx('lot');NCB.dirty=1;ncbBoxes();try{ncbOnBuy(p,k);}catch(e){console.error(e);}return true;}
 var ncbOnBuy=()=>{},ncbSfx=()=>{};
 /* the first plot's house: your flat on the left (bed, shower, toilet, something to cook on), an empty flat with its bathroom done on the right, a hall between them. What's missing in the second one lies in the storage */
 function ncbFlat(lot){const w=6,h=5,W=(i,j,d,style='plank')=>{state.walls[wk(lot,i,j,d,0)]={lot,i,j,d,l:0,style,fr:1};},I=(type,gx,gy,rot=0,x={})=>{const r={lot,i:Math.floor(gx),j:Math.floor(gy),l:0,gx,gy,type,rot,...x};state.items[itemKeyFor(r)]=r;};

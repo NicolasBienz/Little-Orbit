@@ -181,7 +181,7 @@ const fillMats=new Map();function fillMat(base,key){if(!fillMats.has(key)){const
 const fillShapes=new Map();
 /* the floor tool on a connector: lay the chosen floor on the tile you click (drag to do several) */
 function paintFill(o){const f=state.fills[o.userData.key],tk=o.userData.tile;if(!f||tk==null)return;if((f.tiles?.[tk]||f.floor)===floorStyle||!fillTilePay(f,tk,floorStyle))return;
-  rebuildFills();sfx('pick');}
+  rebuildFills();cue('place');}
 function rebuildFills(){fillG.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});fillG.clear();fillShapes.clear();if(!state)return;state.fills=state.fills||{};
   for(const[id,f]of Object.entries(state.fills)){const S=fillShape(f);if(!S)continue;fillShapes.set(id,S);
     /* an older ground-floor connector may sit on top of crops or rocks: clear them once (placed things go to storage) */
@@ -262,9 +262,9 @@ function hexRefresh(){try{SET;}catch(e){return;}if(!SET.hex){hexG.visible=false;
 function menuTab(m){if(m==='set')m='game';KB.cap=null;if(m==='ctl')kbRender();document.querySelectorAll('#menuTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));$('achList').hidden=m!=='ach';if(m==='ach')renderAch();for(const[k,id]of[['game','menuGame'],['gfx','menuGfx'],['aud','menuAud']])$(id).hidden=m!==k;$('ctl').hidden=m!=='ctl';$('charSet').hidden=m!=='char';if(m==='char'){renderLook();$('charPrevSlot').appendChild($('charCv'));custRefresh();showChar();}else if($('charPrevSlot').contains($('charCv')))$('charHome').appendChild($('charCv'));}
 /* only the options a character can wear are shown: eyes, tops and colours are the classic character's; hats and double
    jumps work for everyone */
-function lookGroups(el){el.querySelectorAll('.lookgrp').forEach(g=>{g.hidden=!g.dataset.for.split(' ').includes(TOON.cfg.model||'classic');});el.querySelectorAll('.hatgrp').forEach(g=>{g.hidden=(TOON.cfg.hat||'none')==='none';});}
+function lookGroups(el){el.querySelectorAll('.lookgrp').forEach(g=>{g.hidden=!g.dataset.for.split(' ').includes(TOON.cfg.model||'classic');});el.querySelectorAll('.hatgrp').forEach(g=>{g.hidden=(TOON.cfg.hat||'none')==='none';});pupRow(el);}
 function renderLook(){document.querySelectorAll('#charSet .lookrow').forEach(r=>{const k=r.dataset.look;r.querySelectorAll('button').forEach(b=>b.classList.toggle('on',TOON.cfg[k]===b.dataset.v));});lookGroups($('charSet'));}
-$('charSet').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;saveLook();renderLook();custRefresh();sfx('pick');if(k==='dj')charDjPreview();});
+$('charSet').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;saveLook();renderLook();custRefresh();cue('swap');if(k==='dj')charDjPreview();});
 $('menuTabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b)menuTab(b.dataset.m);};
 function openMenu(tab){if(intro&&!intro.menu)return;closePop();if(!$('pins').hidden)pinTab('map');$('inv').hidden=$('pins').hidden=true;showSet();menuTab(tab||'game');$('unstuck').disabled=!fp;$('menuWrap').hidden=false;if(fp)try{document.exitPointerLock();}catch(e){}}
 function closeMenu(){$('menuWrap').hidden=true;if($('charPrevSlot').contains($('charCv')))$('charHome').appendChild($('charCv'));$('menuX').textContent='Resume';$('unstuck').hidden=false;$('mainMenu').hidden=false;if(intro&&intro.menu){$('title').hidden=false;$('tiSet').focus();return;}canvas.focus();}
@@ -340,7 +340,7 @@ function stClick(w,k,right){const I=invOf(w);
   if(held){if(right&&k===held.k&&w===held.src){if((I[k]||0)>0){I[k]--;held.n++;}}
     else if(w!==held.src||!right){const n=right?1:held.n;I[held.k]=(I[held.k]||0)+n;held.n-=n;if(held.n<=0)held=null;}}
   else if(k&&(I[k]||0)>0){if(right){I[k]--;held={k,n:1,src:w};}else{held={k,n:I[k],src:w};I[k]=0;}}
-  sfx('pick');saveProfile();save();renderHeld();renderRinv();renderInv();renderTray();}
+  cue(held?'take':'put');saveProfile();save();renderHeld();renderRinv();renderInv();renderTray();}
 function renderRinv(){if($('rinv').hidden)return;const keys=ST_KEYS();
   for(const[w,id]of[['S','rinvList'],['B','rinvBag']]){const I=invOf(w),list=keys.filter(k=>(I[k]||0)>0);
     $(id).innerHTML=list.length?list.map(k=>`<div class="slot${stackCls(I[k])}" data-k="${k}" title="${esc(stName(k))}${I[k]>=1e3?' · '+fmt(I[k]):''}"><span class="ic">${stIcon(k)}</span><b>${stackTxt(I[k])}</b><span>${esc(stName(k))}</span></div>`).join(''):'<p class="rnote" style="grid-column:1/-1">Empty.</p>';}}
@@ -350,14 +350,14 @@ for(const id of['rinvList','rinvBag']){const g=$(id);
   g.addEventListener('contextmenu',e=>{e.preventDefault();const sl=e.target.closest('.slot');stClick(g.dataset.w,sl?.dataset.k||null,true);});}
 const FOOD={wheat:1,carrot:1,corn:2,pumpkin:3,potato:2,strawberry:1,tomato:2,pepper:2,lettuce:1,onion:1,apple:2,banana:3,cocoa:2,cow:2,bull:4,turkey:3,beehive:1,chicken:1};
 function harvest(x){const d=x.def,R_=profile.res,now=Date.now(),t=x.rec.type;
-  if(t==='stick'||t==='pebble'){sfx('pick');const n2=skillHas('m1')?SKX.gather:1;R_[t==='stick'?'sticks':'pebbles']+=n2;x.rec.t0=now;saveProfile();save();renderInv();toast(t==='stick'?`+${n2} stick${n2>1?'s':''}`:`+${n2} small rock${n2>1?'s':''}`,true);return;}
+  if(t==='stick'||t==='pebble'){cue('pick');const n2=skillHas('m1')?SKX.gather:1;R_[t==='stick'?'sticks':'pebbles']+=n2;x.rec.t0=now;saveProfile();save();renderInv();toast(t==='stick'?`+${n2} stick${n2>1?'s':''}`:`+${n2} small rock${n2>1?'s':''}`,true);return;}
   if(t==='pine'){/* the axe only when it's already in his hand; anything else picks leaves (the user's rule: right click on a tree never swaps what you hold) */const ax=R_.axe>0&&heldItem()==='axe';if(ax&&AXE.tpl&&fp&&toolSwing('axe',x))return;if(ax){hotUse('axe');spearThrust=.35;sfx('chop');R_.wood+=d.value;R_.leaves++;x.rec.t0=now;saveProfile();save();renderInv();toast(`+${d.value} wood`,true);return;}
     if(now-(x.rec.lt||0)<15000)return toast('No leaves left within reach · they grow back soon'+(R_.axe>0?'':' · an axe would fell the tree'));
     sfx('leaf');const nl=2*(skillHas('m1')?SKX.gather:1);R_.leaves+=nl;x.rec.lt=now;saveProfile();save();renderInv();toast(`+${nl} leaves`+(R_.axe>0?'':' · you need an axe to chop trees'),true);return;}
   if(t==='mvein'){if(!R_.drill)return toast('Mineral vein · you need a drill to get the ore out (you can craft one: I)');drillStart(x);return;}
   if(t==='boulder'){if(!R_.pickaxe)return toast('You need a pickaxe to break boulders · try picking up small rocks');if(PICK.tpl&&fp&&toolSwing('pickaxe',x))return;hotUse('pickaxe');spearThrust=.35;sfx('mine');R_.stone+=d.value;x.rec.t0=now;saveProfile();save();renderInv();toast(`+${d.value} stone`,true);return;}
   if(d.res){R_[d.res]+=d.value;saveProfile();x.rec.t0=now;save();toast(`+${d.value} ${d.res}`,true);return;}
-  if(!cropHarvest(x.key,true))sfx('pick');let got;if(!SEED_T[t]){state.credits+=cropPays(x.rec,d);R_.food+=FOOD[t]||1;got=`+₵${cropPays(x.rec,d)} · +${FOOD[t]||1} food${foodYield(t,1)}`;}else if(x.rec.inv)got=cropBag(x.rec,1);else{const m=cropPays(x.rec,d);state.credits+=m;got=`+₵${m}`;}
+  if(!cropHarvest(x.key,true))cue('pick');let got;if(!SEED_T[t]){state.credits+=cropPays(x.rec,d);R_.food+=FOOD[t]||1;got=`+₵${cropPays(x.rec,d)} · +${FOOD[t]||1} food${foodYield(t,1)}`;}else if(x.rec.inv)got=cropBag(x.rec,1);else{const m=cropPays(x.rec,d);state.credits+=m;got=`+₵${m}`;}
   try{xpGain(xpGrown(d,1));}catch(e){}saveProfile();x.rec.t0=Date.now();commit();toast(`${got} · ${d.crop}`,true);}
 /* wild pines and boulders scattered over dry land, kept clear of water and builds */
 /* the market planet is a city: nothing wild grows or lies about there */
@@ -370,7 +370,7 @@ function genNature(st){if(noNature(st)){st.nature=1;st.loose=1;return;}const R0=
       const f=new V3().randomDirection();f.addScaledVector(d,-f.dot(d)).normalize();st.items['w'+Date.now().toString(36)+(n++)]={type,p:d.toArray(),f:f.toArray(),t0:Date.now()-1e7};things.push([d,r]);made++;}}
   }finally{R=keepR;}st.nature=1;if(!st.loose)genLoose(st);}
 /* after the water moved: grow back trees, rocks and wild plants on the land it left */
-function topUpNature(st){genNature(st);if(st.plants){const have=Object.values(st.items).filter(x=>x.type==='wplant').length;genPlants(st,have);}}
+function topUpNature(st){if(st.wild)return;genNature(st);if(st.plants){const have=Object.values(st.items).filter(x=>x.type==='wplant').length;genPlants(st,have);}}
 function nearestShore(P,margin=.8){if(waterDist(P)>margin)return P.clone();const[e1,e2]=basisAt(P);
   for(let a=.03;a<Math.PI;a+=.03)for(let b=0;b<24;b++){const t=b/24*Math.PI*2,ax=e1.clone().multiplyScalar(Math.cos(t)).addScaledVector(e2,Math.sin(t)),d=P.clone().applyAxisAngle(new V3().crossVectors(P,ax).normalize(),a);
     if(waterDist(d)>margin&&!fpBlocked(d))return d;}return null;}
@@ -431,7 +431,7 @@ function clipPathGhost(L,bad){const P=[],a=new V3(),t=new V3(),x=new V3();for(co
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:bad?0xff3355:0x19f0ff,transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide}));m.frustumCulled=false;m.userData.disp=1;return m;}
 const globalClip=()=>clip;
 /* the names of what's in a clip that you can't build yet yourself */
-function clipLocked(c){const no=new Set(),t=x=>{if(x&&!CREATIVE&&(x.from?!been(x.from)&&!(profile.kept&&profile.kept[x.id]):x.lic?!bolLic(x.lic):x.skill?!skillHas(x.skill)&&!(x.lic2&&bolLic(x.lic2)):false))no.add(x.name);};
+function clipLocked(c){const no=new Set(),t=x=>{if(x&&!CREATIVE&&(x.from?!been(x.from)&&!(x.sk2&&skillHas(x.sk2))&&!(profile.kept&&profile.kept[x.id]):x.lic?!bolLic(x.lic):x.skill?!skillHas(x.skill)&&!(x.lic2&&bolLic(x.lic2)):false))no.add(x.name);};
   for(const L of c.lots){for(const w of L.src.walls){t(WALL_BY[w.style]);if(w.door)t(DOOR_BY[w.door.type]);if(w.win)t(WIN_BY[w.win.type]);}for(const f of L.src.floors)t(FLOOR_BY[f.style]);for(const it of L.src.items){t(ITEM_BY[it.type]);if(it.wl)t(WALL_BY[it.wl]);}}for(const it of c.items)t(ITEM_BY[it.type]);return[...no];}
 /* what a paste costs, as if you'd placed it all */
 const clipNeed=(clip=globalClip())=>({cr:clip.lots.reduce((a,L)=>a+lotPrice(L.w,L.h)+wallCost(L.src.walls)+L.src.floors.reduce((q,f)=>q+(f.ceil?0:FLOOR_BY[f.style]?.price||0),0)+L.src.walls.reduce((q,w)=>q+(w.door?DOOR_BY[w.door.type]?.price||0:0)+(w.win?WIN_BY[w.win.type]?.price||0:0),0)+L.src.items.reduce((q,it)=>q+priceOf('items',it),0),0)+clip.items.reduce((a,it)=>a+priceOf('items',it),0)+bizMany([...clip.lots.flatMap(L=>L.src.items),...clip.items].map(it=>it.type))}),clipTxt=c=>{const n=CREATIVE?0:clipNeed(c).cr;return n?`₵${fmt(n)}`:'free';};

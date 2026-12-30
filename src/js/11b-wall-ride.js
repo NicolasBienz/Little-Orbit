@@ -81,7 +81,7 @@ function wrTick(dt,c){WRA.cool=Math.max(0,WRA.cool-dt);let W=fp.wr;const J=WRA.h
     const F=s.F,x=new V3().crossVectors(F.up,F.fn),hv=WRA.hv||new V3(),a=fp.f.dot(x)+.15*hv.dot(x),sg=a>=0?1:-1;
     W=fp.wr={G:s.G,F,P:s.P,n:F.fn,up:F.up,sg,dir:x.multiplyScalar(sg),D:WRK.GAP,vr:Math.max(-3.5,Math.min(3.5,hv.dot(F.fn))),t:0,gt:0,cl:0,turn:0,stuck:0,cb:fp.f.clone(),cw:0,look:0,lt:9};
     W.v=Math.max(4.4,Math.min(WRK.V*1.2,hv.dot(W.dir)));W.eh=wrAng(W.dir,fp.f,F.up);W.h=fp.f.clone();fp.kick=null;fp.flipT=null;fp.dj=0;
-    if(!fp.grab){fp.vy=Math.max(fp.vy,1.6);fp.grab=1;}else fp.vy=Math.max(fp.vy,.7);sfx('pick');WRA.off=null;WRA.hop=null;WRA.ride=(WRA.ride||0)+1;}
+    if(!fp.grab){fp.vy=Math.max(fp.vy,1.6);fp.grab=1;}else fp.vy=Math.max(fp.vy,.7);cue('wallGrab');WRA.off=null;WRA.hop=null;WRA.ride=(WRA.ride||0)+1;}
   if(c.back){wrEnd('drop');return false;}
   W.t+=dt;W.gt+=dt;if(W.gt>(W.F&&W.F.near.g.hand?.03:.25)){W.gt=0;W.G=wrGroups(W.P);}
   W.P=fp.p.clone().multiplyScalar(R+fp.y);let F=wrField(W.G,W.P,W.n);if(!F||F.near.d>(F.near.g.hand?2.4:1.3)){wrEnd('end');return false;}

@@ -26,7 +26,7 @@ CLAS.suitSync=()=>{if(!profile||!state)return;const c=profile.clOn,was=profile.a
 {const t0=CLAS.tick;CLAS.tick=()=>{t0();CLAS.suitSync();if(old&&fp&&!intro&&!flight&&!CIN.on&&$('title').hidden){toast(ARMORS[old].n+' is in your bag',true);old=null;}};}}
 /* ---- at home it is a thing like others: no click puts it on, a right click in the bag shows its panel in place of the map ---- */
 {const FOR='For the War Zone and the Maze',u0=useItem;let bag=null;useItem=function(k){return ARMORS[k]?false:u0(k);};
- $('invBag').addEventListener('contextmenu',e=>{const b=e.target.closest('.bs'),k=b&&slotGet('G',+b.dataset.i);if(!ARMORS[k])return;e.preventDefault();bag=k;craftShow(k);sfx('pick');});
+ $('invBag').addEventListener('contextmenu',e=>{const b=e.target.closest('.bs'),k=b&&slotGet('G',+b.dataset.i);if(!ARMORS[k])return;e.preventDefault();bag=k;craftShow(k);cue('tap');});
  const s0=craftShow;craftShow=function(id){if(id!==bag)bag=null;return s0(id);};
  const c0=craftFill;craftFill=function(c){c0(c);if(c&&c.id===bag)$('invItemTxt').insertAdjacentHTML('beforeend',`<em class="arFor">${FOR}</em>`);};
  const b0=renderBag;renderBag=function(){b0();const V=bagView();for(const el of $('invBag').querySelectorAll('.bs')){const k=V[+el.dataset.i];if(ARMORS[k]&&!el.title.includes(FOR))el.title+=' · '+CLAS.suitStat(k).join(' · ')+' · '+FOR;}};}

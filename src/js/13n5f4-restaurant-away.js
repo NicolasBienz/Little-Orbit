@@ -6,7 +6,7 @@ var rslAwayNeeds,awTick,awRate;
 {
 rslAwayNeeds=S=>{const L=[];for(const[r,n]of[['cashier','a cashier'],['waiter','a waiter'],['dish','a dishwasher']])if(!(S.staff&&S.staff[r]>0))L.push(n);return L;};
 /* what he could sell there now */
-function card(S){const M=S.staff.cook>0?RSL.larder(S):{},P=rslPlates(S,null),st=new Set(S.k.st),L=[];for(const id of rslMenuAll())if(!S.off[id]&&((P[id]||0)>0||S.staff.cook>0&&st.has(KC_OF[id])&&RSL.poss(id,M)>0))L.push(id);return{L,P};}
+function card(S){const M=S.staff.cook>0?RSL.larder(S):{},P=rslPlates(S,null),st=new Set(S.k.st),L=[];for(const id of rslMenuAll())if(!S.off[id]&&((P[id]||0)>0||S.staff.cook>0&&(st.has(KC_OF[id])||st.has(id))&&RSL.poss(id,M)>0))L.push(id);return{L,P};}
 /* guests a second */
 awRate=(S,L)=>{const w=rslWish(S,L);if(!w)return 0;const crew=(S.staff.cook>1?1:0)+(S.staff.waiter>1?1:0);const tr=RSL_ROLES.reduce((a,r)=>a+(S.staff[r]>0?BRC.wk(r)-1:0),0)/RSL_ROLES.length;return Math.min(w*Math.sqrt(rslKnown(S))/(43+(5-rslStars(S))*5),S.k.seats/140,[2.6,2.8,3][crew]*(1+tr*.6)/60);};
 function one(S,w){const{L,P}=card(S);if(!L.length)return false;const D=S.day,h0=RSL.hot(S),id=h0&&L.includes(h0)&&Math.random()<.2?h0:L[Math.random()*L.length|0];if((P[id]||0)>0?!RSL.takePlate(S,id,null):!RSL.take(S,id,KCB.SET))return false;if(!((P[id]||0)>0)&&!CREATIVE)RSL.putAway(S,id,KCB.SET-1);D.guests++;D.served++;S.tot.served++;RSL.sold(S,[id]);const p=rslPrice(id,S),h=Math.min(1,rslStars(S)/5.4+(Math.random()-.5)*.2);RSL.pay(null,p,'order',S);if(h>.58)RSL.pay(null,p*(.08+(h-.58)*.55)*RSL.dishTip(S,[id]),'tip',S);return true;}

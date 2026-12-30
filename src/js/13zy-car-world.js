@@ -54,7 +54,7 @@ const dirtTick=dt=>{const Q=CAR.on;if(!own())return;const r=Q.rec,w=wx(),wet=w&&
 /* rain on any car standing about: once a second */
 const rainTick=dt=>{if((rT-=dt)>0)return;rT=1;const w=wx(),k=w&&w.rain>.15?w.rain:0;for(const[key,o]of objs.items){const r=state.items[key];if(!isCar(r))continue;const C=o.userData.car;if(!C||!C.dirt)continue;const over=typeof cvOver==='function'&&cvOver(o.position)>1.2;C.dirt.z=k&&!over?1:w&&!over?cl(w.wet,0,1):Math.max(0,C.dirt.z-.05);if(key!==CAR.me||!CAR.on){if(k&&!over&&r.dt)add(r,-.011*k,-.02*k);C.drops.x=over||!w?0:ez(C.drops.x,cl(w.rain*1.2,0,1),.4);}look(o,r);}};
 /* the water shot washes it */
-const wash=(p,big)=>{for(const[key,o]of objs.items){const r=state.items[key];if(!isCar(r)||!r.dt||o.position.distanceToSquared(p)>6.5)continue;add(r,big?-.16:-.07,big?-.22:-.10);const C=o.userData.car;if(C&&C.dirt)C.dirt.z=1;look(o,r);if(!r.dt){_up.copy(o.position).normalize();for(let i=0;i<5;i++)lwPuff(_a.copy(o.position).addScaledVector(_up,.5+Math.random()).clone(),_up.clone(),_b.randomDirection().multiplyScalar(1.4).clone(),.10);try{sample('shimmer-short-soft',{g:.22});}catch(e){}}return;}};
+const wash=(p,big)=>{for(const[key,o]of objs.items){const r=state.items[key];if(!isCar(r)||!r.dt||o.position.distanceToSquared(p)>6.5)continue;add(r,big?-.16:-.07,big?-.22:-.10);const C=o.userData.car;if(C&&C.dirt)C.dirt.z=1;look(o,r);if(!r.dt){_up.copy(o.position).normalize();for(let i=0;i<5;i++)lwPuff(_a.copy(o.position).addScaledVector(_up,.5+Math.random()).clone(),_up.clone(),_b.randomDirection().multiplyScalar(1.4).clone(),.10);cue('carClean');}return;}};
 {const w0=wgSplash;wgSplash=function(p,n,big){w0(p,n,big);wash(p,big);};}
 /* ================= wipers, exhaust ================= */
 const roofT={t:0};

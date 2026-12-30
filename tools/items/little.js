@@ -1,3 +1,5 @@
+/* tries another shader without a build: fn:T=>LTLFX(T,[[piece of the shader,what stands there instead],...]) (fragment and vertex) */
+window.LTLFX=(T,L)=>T.root.traverse(m=>{const a=m.material;if(!a||!a.customProgramCacheKey||!String(a.customProgramCacheKey()).startsWith('little'))return;const f=a.onBeforeCompile;a.onBeforeCompile=(sh,r)=>{f(sh,r);for(const[p,q]of L){let n=0;for(const k of['fragmentShader','vertexShader'])if(sh[k].includes(p)){sh[k]=sh[k].split(p).join(q);n++;}if(!n)console.warn('LTLFX: not found',p.slice(0,60));}};const k='fx'+Math.random();a.customProgramCacheKey=()=>k;});
 /* Little by himself, close up, without the game's picture: LTL([{lskin,lshoe,leye,pupil,mouth,hat,...},...],{w,h,f,y,dist,ang,up,gap,lit}) -> a jpg as data URL
    (own small renderer: quick even on a busy machine). y the height looked at (his head's middle is about 1.12, his shoes .1), ang from the side in degrees, up from above.
    sh tools/items/r.sh file tools/items/little.js ; python3 tools/items/ltl.py out.jpg 'LTL([...],{...})' */

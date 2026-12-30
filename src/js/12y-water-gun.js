@@ -127,14 +127,14 @@ function wgFire(){WGUN.cool=wgCool();WGUN.s=0;WGUN.q=false;
   const g=waterBlob(sz,true);g.position.copy(from);WGUN.orbs.push({g,vel,t:0,foe,prev:from.clone(),sz,wet});
   if(wet){atlBubble(from,5,.12);try{sample('atl-dash',{g:.16,rate:2.6,dur:.3});}catch(e){}return;}
   if(magSpark()){magSnd('shot');return;}
-  tone(1100,420,.13,'sine',.14);tone(520,1250,.07,'sine',.08,.05);}
+  cue('squirt');}
 /* is this point under the sea of Atlantis? */
 function wgWet(p){return typeof ATL!=='undefined'&&ATL.on&&p.length()<ATL_R-.2;}
 function wgSplash(p,n,big){if(magSpark())return magSparkHit(p,n,big);const k=big?1.4:1;if(wgWet(p)){atlBubble(p,big?16:9,.35*k);try{sample('atl-bite',{g:.10,rate:2.2,dur:.25});}catch(e){}return;}for(let i=0;i<9;i++){const g=waterBlob(.025+Math.random()*.03*k,false),v=new V3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(1.5+Math.random()*2.5*k).addScaledVector(n,2+Math.random()*2);
     g.position.copy(p).addScaledVector(n,.03);WGUN.drops.push({g,vel:v,t:0,life:.45+Math.random()*.35});}
   const s=new THREE.Mesh(new THREE.PlaneGeometry(.6*k,.6*k),new THREE.MeshBasicMaterial({map:splatTex(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4}));
   s.position.copy(p).addScaledVector(n,.012);s.quaternion.setFromUnitVectors(new V3(0,0,1),n);s.rotation.z+=Math.random()*6;scene.add(s);WGUN.splats.push({g:s,t:0});
-  tone(380,140,.16,'triangle',.11);tone(900,300,.08,'sine',.06,.04);}
+  cue('splat',{g:Math.max(.35,Math.min(1,7/p.distanceTo(camera.position)))});}/* also a fish leaving the water: far off it is softer */
 function wgTick(dt){
   /* firing while the button is held */
   WGUN.cool-=dt;WGUN.s+=dt;WGUN.idle+=dt;if((WGUN.hold||WGUN.q)&&!wgCanShoot())WGUN.hold=WGUN.q=false;
@@ -154,7 +154,7 @@ function wgTick(dt){
     for(const E of ENEMIES){if(E.test){/* its own shape (13f1) */const h=E.test(O.prev,p,.09);if(h){hit={p:h.p.clone(),n:h.n.clone(),foe:E,spot:h.spot};break;}continue;}const q=E.pos(),rr=(E.r||.5)+.09,L2=O.prev.distanceToSquared(p);/* the nearest point of this frame's way, not only its end: on a slow machine a drop flies over a metre a frame */
       const c=p.clone();if(L2>1e-8)c.lerpVectors(O.prev,p,Math.max(0,Math.min(1,((q.x-O.prev.x)*(p.x-O.prev.x)+(q.y-O.prev.y)*(p.y-O.prev.y)+(q.z-O.prev.z)*(p.z-O.prev.z))/L2)));if(q.distanceTo(c)<rr){hit={p:c,n:c.distanceToSquared(q)>1e-6?c.clone().sub(q).normalize():O.vel.clone().normalize().negate(),foe:E};break;}}
     if(!hit){const seg=p.clone().sub(O.prev),len=seg.length();if(len>1e-4){WGUN.rc.set(O.prev,seg.divideScalar(len));WGUN.rc.far=len+.09;
-      const h=WGUN.rc.intersectObjects([groups.walls,groups.items,groups.floors],true).find(h=>h.object.visible);if(h){let n=h.face?h.face.normal.clone().transformDirection(h.object.matrixWorld):up;if(n.dot(WGUN.rc.ray.direction)>0)n.negate();hit={p:h.point,n};}}}
+      const h=WGUN.rc.intersectObjects([groups.walls,groups.items,groups.floors],true).find(h=>h.object.visible&&!LIV.skin(h.object));if(h){let n=h.face?h.face.normal.clone().transformDirection(h.object.matrixWorld):up;if(n.dot(WGUN.rc.ray.direction)>0)n.negate();hit={p:h.point,n};}}}
     if(!hit&&O.wet){const sg=p.clone().sub(O.prev),l=sg.length(),q=l>1e-4?atlRay(O.prev,sg.divideScalar(l),l+.05):1e9;if(q<l+.05)hit={p:O.prev.clone().addScaledVector(sg,q),n:sg.clone().negate()};else if(p.length()<ATL_R-atlDepth(up)+.05)hit={p:p.clone(),n:up.clone()};}
     if(!hit&&MAG.on){/* the walls of Lumbra's houses and towers */const sg=p.clone().sub(O.prev),l=sg.length(),q=l>1e-4?magRay(O.prev,sg.divideScalar(l),l+.05):1e9;if(q<l+.05)hit={p:O.prev.clone().addScaledVector(sg,q),n:sg.clone().negate()};}
     if(!hit&&MZRD.on)hit=MZRorb(O,p);

@@ -28,3 +28,11 @@ SwiftShader (no graphics card) runs out of memory after a lot of pictures: `r.sh
 (`hand()` in serve.py lists them all). `press` clicks a page element and says if something covers it; `step` runs the game, `belt` only the build menu (quick).
 Panel at 1024x600, 1280x720 and 1920x1080: `panel-sizes.jpg`.
 - `stone_hand.py aim|plain [secs] [tp]`: stone a minute with real mouse and keys, aiming at the cracks or not (UP_PORT; before it vclock.js, go.js, lot.js, tools/bolon/play/pl.js; page 1280 x 720).
+
+Little by himself, close up, in about 3 seconds (own small renderer, quick on a busy machine too):
+
+    sh tools/items/r.sh file tools/items/little.js
+    python3 tools/items/ltl.py out.jpg "LTL([{lskin:'#f7c92b',leye:'white',pupil:'heart'},{lshoe:'#28272b'}],{w:1540,h:330,f:12.2,gap:.6})"
+
+`y` is the height looked at (1.12 his head, .12 his shoes), `f` the field of view, `ang`/`up` the side. `fn:T=>LTLFX(T,[[from,to],...])` tries another piece of shader without a build.
+- `minimap.js` (after tools/worlds/go.js): the small map alone, at its real size: `MMGO('nhome')`, `pic.sh 'MMPIC("corner")' out.png` ('big', 'inv'), `MMWALK(8,1.2,.12)` a strip while walking and turning, `MMCOST(80)` ms a frame.

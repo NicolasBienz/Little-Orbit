@@ -24,10 +24,11 @@ This file is short on purpose (it is loaded into every session). How each part w
 Look
 - Everything in high detail, everything in styles; the first style of an old thing is how it looked before. Cartoon, exaggerated: the axe swings from right to left. No simple walls.
 - The user's own models (Little, Cool Ass Monkey, the alien helper, jukebox, roadrunner, purple and red monster, Beetle, telephone, rifle statue, glove hands) keep shape and colours; animations may be added. The old stretchy sofa (style 'own') stays exactly as it is.
-- Little is never too dark, his eyes are black on every skin (white ones are a choice). The level badge is a plain number. Menu icons: flat fill, one ink outline, no faces.
+- Little is never too dark, his eyes are black on every skin (white ones are a choice, with pupils to choose; nothing black may show round them), his mouth is always the big grin, shoes keep their own colour on every skin. The level badge is a plain number. Menu icons: flat fill, one ink outline, no faces.
 - Placing shows the real thing, never a hologram. Nothing that stands upstairs shows from below. A roof makes no floor or ceiling; roof and wall are solid. Pipes show only in build mode with pipes in hand. Oak boards are the only free floor and stay as they are, like the metal tread plate.
 - Paintings are always square (`paintings/` on GitHub), every png in `flags/` works on every flag. Look at each picture before it goes in: nothing sexual, no real person made to look bad.
-- Sounds are real recordings, never beeps for real things; rain and thunder realistic and quiet.
+- Sounds are finished recordings, never beeps or home-made chimes (`cue(name)`, 10c); each kind of event has its own; rain, thunder and steps in snow realistic and quiet.
+- The map (corner, M, inventory) is a drawing, never a picture from above. The popcorn is the user's tall yellow bag, LITTLECINES. The Esc menu stays centred, see-through, hand-drawn.
 - Texts: stats only, no descriptions (the user writes those), no emojis as icons (font "Orbit Icons"), "skill" for a branch of the tree, a drawn mouse `<kbd class="rc" aria-label="Right click"></kbd>` for using something.
 
 Playing
@@ -35,6 +36,7 @@ Playing
 - Right click = Interact, E = crafting alone, I = the inventory. A right click on a tree never swaps what you hold: axe = chop, else 2 leaves. Ctrl does nothing on land (no roll). Whoever gives the right button another meaning asks `useHere()` (08) first.
 - Clicking a thing selects it; its looks open only with Customize on. What a click does stands in the thing's own panel, not in a hint line. The copy icon and pasting cost the real price; 50 blueprints.
 - Three build menus (conveyor belt, house picture, workbench), chosen in Settings; none is ever removed.
+- Weather and seasons change slowly (a year at home lasts 3 h). Letters lie in a real mailbox by the first lot, no inbox in the Tab menu. Every label can be taken off its lot. In third person the camera goes under water with him. Looking at a planet for 5 s shows plain text beside it. Energy made and used per hour stands under the health, only on the player's own planet.
 - Closing the building menu: he stands where he was when it was opened. Raised view on lots: off until the player switches it on (L); WASD only, never click to walk; stepping on or off counts after 3 s; the map stays still. Pausing never moves the view, in first person his body isn't drawn then. Sleep is until a full hour, never a number of hours.
 - Skills cost 1 point each and unlock abilities and things that do something; walls, stairs, buildings, decorations of a planet come with the first landing there; house things need no skill. Teleporting takes 1,000 energy.
 - Everything in the build menu costs only coins, except cars. On Mecharis belts and machines are free and earn nothing: only its quests pay. Belts there are the ordinary ones, taught step by step; a belt stays at the height it starts at; belts come in sections (delete or edit one, several, all).
@@ -43,6 +45,7 @@ Playing
 - Wall riding: always at running speed, costs stamina, the hand on the wall doesn't move. The drill is ridden like Club Penguin's.
 - Restaurant: a label on the lot (click the lot, switch Restaurant), never a premade building; guests spawn outside, come in, sit down and all the rest, walls or none; a closed room can be Private; it opens by itself when all is there; workers are bought once, each dearer than the last, no wages; price follows the food's level, buffs and ingredients; it earns on any planet while you're online; one cooking film makes a batch that is stored as one plate.
 - Nothing of a shop, hotel, zoo or fair pays by standing there (`TRADE`, 12v): money comes only from customers who came in and paid. Store, Hotel, Zoo are labels on lots like the restaurant, never premade buildings.
+- Every animal is solid, eats with an animation (the food in the picture) and lives like one of its kind in its habitat; feeding by hand earns nothing. Big planets are as full of trees, rocks, bushes and flowers as small ones (12p5).
 - The iceberg: 60 minutes of drilling shared by everyone. Cool Ass Monkey lives on New Home only and is never a companion.
 
 Fights
@@ -68,6 +71,7 @@ Fights
 | 13n | `bolon.md` |
 | 13o | `lumbra.md` |
 | 13zx-car, 13zy-car, 13zy-inkwell-taxi | `car.md` |
+| animals: 11c, 12v6b, 13zx-farmlife, 13zx-creatures, 13zy-zoo, 13zy-fish, 13m5, 13m9v | `animals-farm.md`, `animals-zoo.md`, `animals-sea.md` |
 
 What is still open, and who works on it: `tools/lead/OPEN.md`. Several sessions at once: `tools/lead/README.md` (few at a time, each finishes its task first).
 

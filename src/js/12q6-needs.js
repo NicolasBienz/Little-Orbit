@@ -31,7 +31,7 @@ function needRunOK(){return(!NEED.tired||buffOn('adrenaline'))&&!NEED.trip;}
 function staShake(){const e=$('stam');if(e){e.classList.remove('no');void e.offsetWidth;e.classList.add('no');}}
 /* ---- eating ---- */
 function needEat(){const r=profile.res;if(!((r.food||0)>0)||NEED.eat)return false;if(needs().food>=99){toast('You\'re full',true);return true;}
-  r.food--;NEED.eat={t:0};foodFill('food',14);saveProfile();hotSig='';renderHot();try{for(const a of[0,.17,.34]){noise(.07,1500+a*900,1.4,.28,'bandpass');}}catch(e){}needPop(['food']);return true;}
+  r.food--;NEED.eat={t:0};foodFill('food',14);saveProfile();hotSig='';renderHot();for(const a of[0,.17,.34])cue('bite',{at:a});needPop(['food']);return true;}
 /* ---- beds, baths and washstands: E ---- */
 const NEED_USE={bed:'Sleep',bathtub:'Have a bath',sink:'Wash'};
 function needThing(maxD=3){if(!fp||fp.inRocket||fp.sit||fp.swim||fp.board)return null;aimCenter();const o=pickObj([groups.items],maxD),it=o&&state.items[o.userData.key];if(it)return !it.bp&&NEED_USE[it.type]?{o,it,key:o.userData.key}:null;
@@ -42,20 +42,20 @@ function needThing(maxD=3){if(!fp||fp.inRocket||fp.sit||fp.swim||fp.board)return
 /* half its length across and along, for finding it (above) */
 var NEED_REACH={bed:[.35,.65],pod:[.35,.65],bathtub:[.6,.25],toilet:[0,.2],sink:[.3,0],shower:[.3,.3]};
 function needUse(){const T=needThing();if(!T)return false;const{o,it,key}=T;
-  if(it.type==='sink'){if(NEED.use)return true;NEED.use={k:'sink',t:0};needAdd('wash',35);needPop(['wash']);try{noise(.9,1800,.6,.22,'bandpass');noise(.5,900,.8,.14,'bandpass');}catch(e){}toast('Fresh again',true);saveProfile();return true;}
+  if(it.type==='sink'){if(NEED.use)return true;NEED.use={k:'sink',t:0};needAdd('wash',35);needPop(['wash']);cue('wash');toast('Fresh again',true);saveProfile();return true;}
   /* lie down in the middle of the bed, feet to its foot end, or sit in the tub with your back to its end */
   const bed=it.type==='bed',P=o.localToWorld(bed?new V3(0,.53,.02):new V3(.26,.10,0)),f=new V3(bed?0:-1,0,bed?1:0).transformDirection(o.matrixWorld),d=P.clone().normalize();
   NEED.back={p:fp.p.clone(),y:fp.y};fp.p.copy(d);fp.y=P.length()-R;fp.vy=0;fp.jy=0;f.addScaledVector(d,-f.dot(d)).normalize();fp.f.copy(f);fp.pitch=bed?.35:0;
   fp.sit={key,f:f.clone(),hy:fp.y,x:0,zo:0,[bed?'bed':'bath']:1};NEED.use={k:bed?'bed':'bath',t:0};
-  toast(bed?'Good night · right click or walk to get up':'Ahh… · right click or walk to get out',true);if(!bed)try{noise(.7,1000,.7,.3,'bandpass');}catch(e){}return true;}
+  toast(bed?'Good night · right click or walk to get up':'Ahh… · right click or walk to get out',true);if(!bed)cue('splash',{rate:.85});return true;}
 /* up again: back to where you stood before */
 var needGetUp;
 /* ---- tripping ---- */
 const TRIP_T=1;
-function needTrip(){if(!fp||NEED.trip)return;NEED.trip={t:0,dir:fp.f.clone(),v:Math.min(6,(WRA.hv?WRA.hv.length():3)),thud:false};try{tone(420,190,.16,'triangle',.1);}catch(e){}}
+function needTrip(){if(!fp||NEED.trip)return;NEED.trip={t:0,dir:fp.f.clone(),v:Math.min(6,(WRA.hv?WRA.hv.length():3)),thud:false};cue('trip');}
 function needTripTick(dt){const X=NEED.trip;X.t+=dt;if(X.hold&&VIT.down&&X.t>X.hold)X.t=X.hold;/* knocked out: he stays down (12q7) */if(!fp||fp.swim||fp.inRocket||fp.board||flight){NEED.trip=null;return;}
   if(X.t<.3){const d=X.dir.addScaledVector(fp.p,-X.dir.dot(fp.p)).normalize();fpNudge(d.clone().multiplyScalar(X.v*(1-X.t/.3)*.6*dt));}
-  if(!X.thud&&X.t>.27){X.thud=true;try{noise(.16,260,.8,.5,'lowpass');tone(120,60,.16,'sine',.25);}catch(e){}const up=fp.p,g=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(X.dir,.55);for(let i=0;i<3;i++)lwPuff(g.clone().add(new V3().randomDirection().multiplyScalar(.25)),up,X.dir,.09);}
+  if(!X.thud&&X.t>.27){X.thud=true;cue('fallDown');const up=fp.p,g=fp.p.clone().multiplyScalar(R+fp.y).addScaledVector(X.dir,.55);for(let i=0;i<3;i++)lwPuff(g.clone().add(new V3().randomDirection().multiplyScalar(.25)),up,X.dir,.09);}
   if(X.t>=TRIP_T)NEED.trip=null;}
 /* the pose, 0..1 through the fall: {a: how far over (rad), y: lift of his middle, arms, legs} (12s littleAnim, and the view in 05) */
 function tripPose(t){const s=wrSS,down=s(.10,.29,t)**1.4,up=s(.64,.98,t),bn=t>.29&&t<.5?Math.sin((t-.29)/.21*Math.PI)*.10:0,stum=Math.sin(Math.min(1,t/.12)*Math.PI*.5)*.32*(1-down);

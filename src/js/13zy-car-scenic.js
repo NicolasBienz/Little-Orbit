@@ -18,7 +18,7 @@ const draw=kid=>C=>{const s1=[1,-1],body=kid?0xffd84a:0xb98a5a,head=kid?0xffe06a
   C.leg(k,K+'1',K+'2',K+'3',-1);}
  C.tube('Head',[[0,hy-.006,hz+hr*.80],[0,hy-.010,hz+hr+.022],[0,hy-.016,hz+hr+.046]],[[.024,.015],[.023,.009],[.017,.005]],bill,{seg:9,up:[0,1,0]});C.tube('Jaw',[[0,hy-.020,hz+hr*.78],[0,hy-.022,hz+hr+.036]],[[.018,.007],[.014,.004]],0xd9781a,{seg:8,up:[0,1,0]});
  C.eyes([hr*.60,hy+hr*.28,hz+hr*.66],[.62,.16,.78],kid?.023:.019,{white:0xfffdf4,ir:.66,lid:CRK.col(head)});if(kid)for(let i=0;i<3;i++)C.feather('Head',[(i-1)*.006,hy+hr*.90,hz-.006],CRK.nrm([(i-1)*.4,1,-.5]),[0,.4,-1],.034,.012,[0xf2c02e,0xffe06a,0xfff0a0],{m:3,bend:.4});};
-let K=null,M=null;const kinds=()=>{if(!K)K=[];if(!K[0]){K[0]=CRK.kind('duck_m',draw(0),{seed:23,coarse:1});return false;}if(!K[1]){K[1]=CRK.kind('duck_k',draw(1),{seed:31,coarse:1});return false;}if(!M)M={toon:anMats().toon,ink:CRK.inkMat(.0034)};return true;};
+let K=null,M=null;const kinds=()=>{if(!K)K=[];for(const i of[0,1])if(!K[i]){const id='duck_'+'mk'[i],o={seed:23+i*8,coarse:1};if(CRK.soon(id,draw(i),o))K[i]=CRK.kind(id,draw(i),o);else CRK.work(3);return false;}if(!M)M={toon:anMats().toon,ink:CRK.inkMat(.0034)};return true;};
 const D=[];/* the family: {H, g, p, f, ph, k kid, sc} */
 const family=()=>{if(D.length)return;for(let i=0;i<6;i++){const H=CRK.one(K[i?1:0],M.toon,M.ink),g=new THREE.Group();g.add(H.g);const d={H,g,o:g,p:V(),f:V(),ph:Math.random(),k:i,sc:i?.86+.06*((i*7)%3):1.65,T:i*1.7,w:0,flap:0,say:1+i,h:0};g.scale.setScalar(d.sc);g.visible=false;H.m.raycast=()=>{};d.set=q=>{d.p.copy(q).normalize();d.flap=.5;};D.push(d);}};
 /* one duck a moment on: v = how fast it goes. It waddles: the body rolls over the foot that stands */
