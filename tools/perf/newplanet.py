@@ -141,7 +141,7 @@ class Game:
         if ALLOC:h=p.context.new_cdp_session(p);h.send('HeapProfiler.enable');h.send('HeapProfiler.startSampling',{'samplingInterval':65536,'includeObjectsCollectedByMajorGC':True,'includeObjectsCollectedByMinorGC':True})
         mark=p.evaluate('slowCardMark()');time.sleep(.3);p.evaluate('()=>{const S=__SC;for(const k in S)if(Array.isArray(S[k]))S[k].length=0;}');t0=p.evaluate('performance.now()')
         s.say(s.E(f'NP.go({json.dumps(w)})'));st=time.time();walked=0;land=door=None;out=0;look=0;shot=0
-        while time.time()-st<240:
+        while time.time()-st<(1200 if DRAW else 240):
             time.sleep(.25);q=s.now()
             if q.get('boom'):p.evaluate("()=>{dispatchEvent(new KeyboardEvent('keydown',{code:'Use',bubbles:true,cancelable:true}))}")   # the explosion is over: he flies on
             if q['cine'] or q['fly'] or q['w']!=w:continue
