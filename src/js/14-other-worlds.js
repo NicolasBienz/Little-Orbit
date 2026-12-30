@@ -62,10 +62,11 @@ function newHomeState(){let st=null;try{st=fixUp(STORE.get(HKEY));}catch(e){}
   /* New Home grows 3× the trees, rocks and bushes (the user's wish): an older New Home is topped up once, round what's built */
   if(st&&!st.lushV){const keepR=R;try{st.lush=3;st.lushV=1;genNature(st);const have=Object.values(st.items).filter(x=>x.type==='wplant').length;genPlants(st,have);
       STORE.set(HKEY,st);}catch(e){console.warn('lush',e);}finally{R=keepR;}}
+  /* a big planet has room for more than was ever grown on it (12p5) */try{if(WCL.setup(st))STORE.set(HKEY,st);}catch(e){console.warn('wild',e);}
   return st;}
 function makeNewHome(o){const size=Math.round(o.size),R0=size/2,keepR=R;
   const s={v:2,size,theme:'earth',name:o.name,credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},water:{v:6,lakes:[],rivers:[],target:o.water/100},lush:3,lushV:1};
-  R=R0;try{genWater(s);genNature(s);genPlants(s);}finally{R=keepR;}return s;}
+  R=R0;try{genWater(s);if(!WCL.fresh(s)){genNature(s);genPlants(s);}}finally{R=keepR;}return s;}
 function registerNewHome(){const H=profile.newHome;if(!H){delete WORLDS.nhome;return;}WORLDS.nhome={name:H.name,pos:new V3(...H.pos),req:1,key:HKEY,load:newHomeState,dur:12};}
 registerNewHome();
 function createNewHome(o){const size=Math.round(o.size),s=o.state||makeNewHome(o);s.savedAt=Date.now();
@@ -104,6 +105,7 @@ function* miniContent(st,face,cull,out,every=3){if(st.pipV)yield*pipFar(out);/* 
   /* your rocket is never in a far-off copy: you're in it, and seeing it parked there before you land gives the game away */
   for(const rec of Object.values(st.items||{})){if(!ITEM_BY[rec.type]||rec.away||rec.type==='wreck')continue;
     if(cull&&rec.p&&!rec.lot){const d=new V3(...rec.p);if(d.lengthSq()>0&&d.normalize().dot(face)<MINI_CULL)continue;}   // never made at all
+    /* one in a style nobody has made yet: made in pieces first (12w8b2), whoever goes through this a little a frame leaves it alone until the next one */if(out.wait)for(let w=0;w<600&&!styReady(rec,2);w++)yield'sty';
     try{const o=miniItem(rec);if(keep(o)&&o.userData.anim)out.anims.push(o);}catch(e){}n++;yield;}
   if(st.npcs)for(const[id,nn]of Object.entries(st.npcs)){const d=new V3(...nn.p);if(cull&&d.clone().normalize().dot(face)<MINI_CULL)continue;const f=flatNpc(id);f.position.copy(d).multiplyScalar(Rf+.02);const fw=new V3(...nn.f);fw.addScaledVector(d,-fw.dot(d)).normalize();f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(d,fw),d,fw));out.g.add(f);}}
 /* run fn as if the far-off world st were the one you're on (its size, its state, its lots) */
@@ -148,7 +150,7 @@ function refreshMini(){for(const _ of refreshMiniJob(false));}
 /* copies that were replaced: three.js keeps every shape it has drawn, numbers and all, until it's told to let go. Those that nothing in the world, on the rocket's screen or in the sky uses go (one that comes back is simply sent to the graphics card again) */
 var MINI_OLD=[];function copyFree(L){const keep=new Set(),see=o=>{if(o.geometry)keep.add(o.geometry);};for(const s of[scene,HP.sc,GLB.sc,GLB.ls])if(s)s.traverse(see);for(const G of GLB.m.values())G.g.traverse(see);for(const g of L)g.traverse(o=>{if(o.isInstancedMesh)o.dispose();const q=o.geometry;if(q&&!keep.has(q)){keep.add(q);q.dispose();}});}
 function* refreshMiniJob(lazy=true){const job=++MINI_JOB;MINI_ST=state;miniWait=1e9;for(const m of minis.values()){scene.remove(m.g);MINI_OLD.push(m.g);if(m.imp){scene.remove(m.imp);m.imp.geometry.dispose();m.imp.material.dispose();}/* its picture is used again: 5 MB each, eleven of them, after every landing */if(m.rt){SNAPOOL.push(m.rt);m.rt=null;}}minis.clear();const cur=here();
-  for(const id of['home',...Object.keys(WORLDS)]){if(id===cur||(id==='home'&&profile.homeBoom))continue;try{const st=loadWorld(id);if(!st)continue;if(lazy){yield;if(job!==MINI_JOB)return;}const pos=posOf(id),q=orbSpin(id),face=pos.clone().negate().normalize().applyQuaternion(q.clone().invert());
+  for(const id of['home',...Object.keys(WORLDS)].sort((a,b)=>(b===PREP.id)-(a===PREP.id))/* the one you're about to fly to first */){if(id===cur||(id==='home'&&profile.homeBoom))continue;try{const st=loadWorld(id);if(!st)continue;if(lazy){yield;if(job!==MINI_JOB)return;}const pos=posOf(id),q=orbSpin(id),face=pos.clone().negate().normalize().applyQuaternion(q.clone().invert());
     let g;for(const it=buildMiniJob(st,true,face,lazy);;){const r=it.next();if(r.done){g=r.value;break;}if(lazy){yield;if(job!==MINI_JOB)return;}}g.position.copy(pos);g.quaternion.copy(q);scene.add(g);const m={id,g,st,npc:null,snapT:1e9};
     if(id==='pip'){m.npc=makeNpc();g.add(m.npc.g);}minis.set(id,m);}catch(e){console.warn('mini',id,e);}if(lazy){yield;if(job!==MINI_JOB)return;}}
   try{uploadWater();uploadLots();}catch(e){}if(lazy){yield;if(job!==MINI_JOB)return;}copyFree(MINI_OLD.splice(0));}

@@ -26,7 +26,7 @@ def('drmagnet',K=>{const arc=(a0,a1,m,r,n=22,o={})=>K.tube(Array.from({length:n+
 const AT={drmotor:[0,.625,.205],drmagnet:[0,.385,.170]};
 {const d0=drillModel;drillModel=function(){const g=d0(),U=g.userData.U={};useModel('drill',()=>{const C=g.userData.P&&g.userData.P.Chisel;for(const k in DRU.L){if(U[k])continue;const m=U[k]=tkModel('drpart',k,2.2);m.visible=drOn(k);if(k==='drbit'){if(!C){delete U[k];continue;}m.position.set(-C.p.x,-C.p.y,-C.p.z);C.w.add(m);}else{m.position.set(...AT[k]);g.add(m);}if(k==='drmagnet')m.rotation.x=-.45;m.traverse(o=>{o.frustumCulled=false;});}});return g;};
  const p0=drillPose;drillPose=function(g,lift,rev,on){p0(g,lift,rev,on);const U=g&&g.userData.U;if(!U)return;const t=performance.now()/1000;for(const k in U){const v=DRU.as==null?drOn(k):DRU.as.includes(k[3]);/* DRU.as: while another player is drawn (13zx-party-4-net), the parts of his drill: i bit, o motor, a magnet */if(U[k].visible!==v)U[k].visible=v;}if(U.drmotor){const q=1+.05*rev*Math.sin(t*63);U.drmotor.scale.set(1,q,q);}if(U.drmagnet){const h=MND.P.some(p=>p.hop!=null)?1:0;DRU.w=(DRU.w||0)+(h-(DRU.w||0))*.2;U.drmagnet.rotation.z=.30*DRU.w*Math.sin(t*46);U.drmagnet.scale.setScalar(1+.18*DRU.w);}if(U.drbit)U.drbit.rotation.y=(DRU.a=(DRU.a||0)+.16*rev*on);};
- const s0=drillHitSound;drillHitSound=function(k,rock){s0(k,rock);if(drOn('drbit'))sample('ck-clink',{g:.10*k,rate:.7,dur:.1});if(drOn('drmotor'))sample('mechanical-ratchet-heavy',{g:.10*k,rate:2.7,off:.1,dur:.10});};}
+ const s0=drillHitSound;drillHitSound=function(k,rock){s0(k,rock);if(drOn('drbit'))sample('kn-impact-metal-light-000',{g:.15*k,rate:.8,dur:.12});if(drOn('drmotor'))sample('mechanical-ratchet-heavy',{g:.10*k,rate:2.7,off:.1,dur:.10});};}
 /* a piece in the crafting panel */
 {const l0=lhMake;lhMake=function(k){if(!DRU.L[k])return l0(k);const g=new THREE.Group(),m=tkModel('drpart',k,1.4),S={drbit:3,drmotor:2.6,drmagnet:3}[k];m.scale.setScalar(S);m.position.y=k==='drbit'?-.27:0;m.rotation.y=.5;const G=new THREE.Group();G.add(m);G.rotation.z=.7;g.add(G);return g;};}
 /* ---- crafting ---- */
@@ -41,7 +41,7 @@ window.drSet=(k,on)=>{if(!drHas(k))return false;const o=profile.drOff||(profile.
 /* the row on the drill's page */
 $('hbRow').insertAdjacentHTML('afterend','<div id="drRow" role="group" aria-label="Upgrades" hidden></div>');const row=$('drRow');
 const draw=()=>{const on=IVP.k==='drill';row.hidden=!on;if(!on){row.innerHTML='';return;}row.innerHTML=Object.keys(DRU.L).map(k=>{const D=DRU.L[k],h=drHas(k);return`<button data-hb="${k}" class="${h?'':'no'}" ${h?`aria-pressed="${drOn(k)}"`:''} title="${esc(D.n)}" aria-label="${esc(D.n)}${h?'':' (not made yet)'}">${ICON[k]}<small>${esc(D.n)}</small></button>`;}).join('');};
-row.addEventListener('click',e=>{const b=e.target.closest('[data-hb]');if(!b)return;const k=b.dataset.hb;sfx('pick');if(!drHas(k)){craftShow(k);return;}drSet(k,!drOn(k));draw();craftFill(RECIPES.find(r=>r.id==='drill'));ivpModel('drill');});
+row.addEventListener('click',e=>{const b=e.target.closest('[data-hb]');if(!b)return;const k=b.dataset.hb;if(!drHas(k)){cue('tap');craftShow(k);return;}cue(drOn(k)?'partOff':'partOn');drSet(k,!drOn(k));draw();craftFill(RECIPES.find(r=>r.id==='drill'));ivpModel('drill');});
 {const f0=craftFill;craftFill=function(c){f0(c);const s=c?c.id+Object.keys(DRU.L).map(k=>+drHas(k)+(+drOn(k))).join(''):'';if(row.dataset.s!==s){row.dataset.s=s;draw();}};}
 }
 CRAFT_STAT.drill=()=>['a vein in '+(DRILL_T/drBite()).toFixed(1)+' s',...Object.keys(DRU.L).filter(drOn).map(k=>DRU.L[k].n)];

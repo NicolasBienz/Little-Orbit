@@ -5,7 +5,8 @@
    very point they all circle. Time is the real clock plus what you've slept (profile.skyT), so visits, telescope and sky agree.
    Far-off copies are still built only on the side facing you: as they turn, that side changes, and orbTick rebuilds the copy a few things per
    frame once it has turned ORB_REB away ---------- */
-var ORB={T0:1200,list:null,key:'',rb:null,hold:0};
+/* T0: the innermost world's year in seconds: a season lasts 17 minutes on Provisional Home, 45 on New Home (the user: slower orbits; it was 1200). Days (ORB_DAY) don't depend on it */
+var ORB={T0:4080,list:null,key:'',rb:null,hold:0};
 /* seconds from noon to noon */
 var ORB_REB=.35,ORB_DAY={home:480,pip:420,nhome:480,noir:540,bolon:540,mining:600,mecharis:600,atlantis:600,magic:720,sparta:600,store:720,maze:600};
 /* inner to outer: each world has its own ring, far enough from its neighbours' that two worlds are never close (gap ORB_GAP between their
@@ -50,9 +51,9 @@ var _om=new THREE.Matrix4();
 function orbUp2(){return new V3(1,0,0).applyQuaternion(orbView());}
 function impPose(m){const g=m.g,c=g.position,dir=c.clone().negate().normalize();const u=orbUp();_om.lookAt(c.clone().add(dir),c,Math.abs(dir.dot(u))>.97?orbUp2():u);m.imp.position.copy(c);m.imp.quaternion.setFromRotationMatrix(_om);}
 /* rebuild a far-off copy whose lived-in side has turned away, a few things at a time (about 3 ms a frame) */
-function orbTick(){if(ORB.rb&&TRD.it&&!intro&&!flight&&!LND.on&&!TRD.odd)return;if(ORB.rb){const B=ORB.rb;if(!minis.get(B.m.id)||B.m.g!==B.g){ORB.rb=null;return;}const t0=performance.now();
-    while(performance.now()-t0<3){const r=miniCtx(B.m.st,B.g.userData.lf||[],()=>B.it.next());if(r.done){const g=B.g,old=g.userData.cont;
+function orbTick(){if(LND.on/* the landing first: nobody sees the sky yet */||ORB.rb&&TRD.it&&!intro&&!flight&&!TRD.odd)return;if(ORB.rb){const B=ORB.rb;if(!minis.get(B.m.id)||B.m.g!==B.g){ORB.rb=null;return;}const t0=performance.now();
+    while(performance.now()-t0<3){const r=miniCtx(B.m.st,B.g.userData.lf||[],()=>B.it.next());if(r.value==='sty')return;if(r.done){const g=B.g,old=g.userData.cont;
       if(old){g.remove(old);old.traverse(o=>{if(o.isMesh&&o.geometry)try{o.geometry.dispose();}catch(e){}});}g.add(B.out.g);g.userData.cont=B.out.g;g.userData.anims=B.out.anims;g.userData.face=B.face;
       B.m.ok=B.m.ask=0;if(B.m.layered)B.out.g.traverse(x=>x.layers.enable(SCOPE_L));if(g.userData.lazy){g.userData.lazy=0;B.m.snapT=1e9;}ORB.rb=null;break;}}return;}
   for(const m of minis.values()){const g=m.g;if(!g.userData.culled||!g.userData.face)continue;const f=orbFace(g);
-    if(g.userData.lazy||!PREP.it&&f.angleTo(g.userData.face)>ORB_REB){const out={g:new THREE.Group(),anims:[]};ORB.rb={m,g,face:f,out,it:miniContent(m.st,f,true,out)};return;}}}
+    if(g.userData.lazy||!PREP.it&&f.angleTo(g.userData.face)>ORB_REB){const out={g:new THREE.Group(),anims:[],wait:1};ORB.rb={m,g,face:f,out,it:miniContent(m.st,f,true,out)};return;}}}

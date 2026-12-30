@@ -2,6 +2,7 @@
 cam and at are in the animal's own metres (to its left, up, forward); fix 1: the camera stays where the animal was at first (feet that slide show). After livecheck.js. UP_PORT: the test browser."""
 import subprocess,base64,sys,json,io,os
 from PIL import Image,ImageDraw
+if os.path.exists(sys.argv[1]):os.remove(sys.argv[1])
 o={**dict(i=0,cam=[2.6,1.0,1.2],at=[0,.7,0],fov=36,n=10,gap=.4,js='',each='',cols=5,w=384,fix=1,cap="''"),**json.loads(sys.argv[2])};P=os.environ.get('UP_PORT','8771');ims=[]
 def ev(js):
     r=subprocess.run(['curl','-s','-m','200','-X','POST','--data-binary','@-','localhost:%s/eval'%P],input='(()=>{%s})()'%js,capture_output=True,text=True).stdout

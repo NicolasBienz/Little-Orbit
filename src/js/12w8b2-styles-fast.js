@@ -35,6 +35,8 @@ const styWant=(def,L,rec,pri)=>{const k=styPKey(def,L,rec);if(!STY.geo.has(k)){c
 /* is the shape there? If not it's begun (rec: what it's for) */
 function styReady(rec,pri=0){const d=rec&&ITEM_BY[rec.type];if(!d||!d.sty)return true;const L=styLook(d,rec),k=styPKey(d,L,rec);if(STY.geo.has(k))return true;styWant(d,L,rec,pri);return false;}
 function styWork(ms){if(!STY.jobs.length)return;const t=performance.now();SL.end=t+ms;do{let j=null;for(const q of STY.jobs)if(!j||q.pri<j.pri)j=q;if(!j)break;const d=styStep(j);if(d){styEnd(j);if(!j.bad&&STY.wait.has(j.k)||STY.hand===j.k)styDone(j.k);if(j.late&&!j.bad&&!STY.wait.has(j.k))styLate(j.late);if(j.then)j.then();}}while(performance.now()<SL.end);}
+/* for a world's list of steps (…Work): the shape of rec is made first, 2 ms a step, before the thing itself is */
+function*styFirst(rec){const d=ITEM_BY[rec.type];for(let n=0;n<900&&!(styReady(rec,0)&&(!d||!d.soon||d.soon(rec)));n++){styWork(2);if(CRK.jobs.size)CRK.work(2);yield;}}
 /* a shape is there: who waited for it gets it */
 function styDone(k){const W=STY.wait.get(k);if(W){STY.wait.delete(k);let n=0;for(const key of W){const rec=state&&state.items[key],d=rec&&ITEM_BY[rec.type];if(!d||!d.sty||!objs.items.has(key))continue;if(styPKey(d,styLook(d,rec),rec)!==k)continue;removeObj('items',key);addObj('items',key,rec);n++;}
    if(n){ROOM.dirty=1;ROOM.ver++;try{lampLook();}catch(e){}}}

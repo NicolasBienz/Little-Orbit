@@ -40,7 +40,7 @@ function littleHeld(T,dt,st){const own=T===TOON.av,U=T.U;if(T.lhF){/* last frame
   if(typeof invaLittle==='function'&&invaLittle(T,dt,st))k=null;   /* digging in the inventory sack: nothing in his hand */
   if(typeof littleGun==='function'&&littleGun(T,st))k=null;   /* the water shot: his hand is a finger gun (12y) */
   const H=T.held||(T.held={k:null,o:null,set:{}});
-  if(H.k!==k||(k&&!H.o)){if(H.o)H.o.visible=false;H.k=k;H.o=null;if(k){if(!H.set[k])H.set[k]=lhMake(k);H.o=H.set[k];if(H.o&&H.o.parent!==T.mov)T.mov.add(H.o);}}   /* a model still loading (null) is tried again next frame */
+  if(H.k!==k||(k&&!H.o)){if(H.o)H.o.visible=false;H.k=k;H.o=null;if(k){if(!H.set[k])H.set[k]=snwOff(lhMake(k));/* free of snow (13e3) from the start: done later its shader is built twice */H.o=H.set[k];if(H.o&&H.o.parent!==T.mov)T.mov.add(H.o);}}   /* a model still loading (null) is tried again next frame */
   /* a swing: the arm (uAbR/uPiR), a twist of his whole body, facing what he hits */
   const sw=k?(st.swing!==undefined?st.swing:own?lhLocalSwing():null):null;
   const swinging=!!(sw&&sw.kind===k&&sw.t!=null&&sw.t<CH.dur&&H.o);if(T.smear)T.smear.visible=false;

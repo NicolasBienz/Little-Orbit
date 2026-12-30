@@ -164,10 +164,12 @@ function kcPay(H){const K=KCK,c=H.rc;if(!c||!have(c.need)){toast('Something is m
 /* over: back to playing, beside the station */
 function kcEnd(H,ok){const K=KCK,c=H.rc;kcOver();if(!fp||fp.hs!==H)return;const U=H.U;fp.f.copy(hsD(H.o,0,0,-1)).addScaledVector(fp.p,-hsD(H.o,0,0,-1).dot(fp.p)).normalize();if(H.cancel&&!(K&&K.paid)){NEED.back=null;const d=avatar.position.clone().normalize();if(fpBlocked(d,avatar.position.length()-R)<=.02){fp.p.copy(d);fp.y=Math.max(H.y0,avatar.position.length()-R);}else{fp.p.copy(H.p0);fp.y=H.y0;}fp.sit=null;NEED.use=null;}hsLeave(H);if(ok&&K.paid)toast(c.name+' is ready',true);}
 function kcOver(){const K=KCK;KCK=null;kcUnhide();const e=$('ckSkip');if(e)e.hidden=true;if(K)K.kill();}
+/* which part of its station a dish is made on (KC_FR) */
+const kcFr=id=>DISH_ACT[id].fr||{oven:'hob',micro:'micro'}[KC_OF[id]]||'counter';
 /* the start: the station he's at, or null why not */
 function kcCook(id){const c=RECIPES.find(r=>r.id===id);if(!c||!fp||fp.hs||KCK)return false;if(LOTCAM.on)lotCamLeave(false);const why=kcWhy(id);if(why){toast(why,false);return false;}if(craftLocked(c)||!have(c.need))return false;
   const s=KC_OF[id],N=kcNear(s),act=DISH_ACT[id];if(!N||!act||!TOON.tpl)return false;if(!foodGet(id.slice(2))|!foodGet('bits')|!foodGet('bits2')){/* its models come first */if(!KCG.wt){KCG.wt=1;let n=0;const go=()=>{if(++n>200||(foodGet(id.slice(2))&&foodGet('bits')&&foodGet('bits2'))){KCG.wt=0;if(n<200)kcCook(id);return;}setTimeout(go,60);};go();}return true;}
-  if(!$('inv').hidden)closeInv();const y0=fp.y,p0=fp.p.clone(),fr=act.fr||(s==='oven'?'hob':s==='micro'?'micro':'counter'),F=KC_FR[fr],o=N.o;fp.sit=null;fp.brd=0;const H=hsStart('cook','use',o,N.key);H.rc=c;CAMB=null;H.p0=p0;H.y0=y0;KCK=new Cook(id,fr,o,N.rec);KCK.body.x=act.x||0;KCK.body0={x:act.x||0};act(KCK);
+  if(!$('inv').hidden)closeInv();const y0=fp.y,p0=fp.p.clone(),fr=kcFr(id),F=KC_FR[fr],o=N.o;fp.sit=null;fp.brd=0;const H=hsStart('cook','use',o,N.key);H.rc=c;CAMB=null;H.p0=p0;H.y0=y0;KCK=new Cook(id,fr,o,N.rec);KCK.body.x=act.x||0;KCK.body0={x:act.x||0};act(KCK);
   const fl=N.rec.y?-N.rec.y:0,Sp=hsL(o,F.x+(act.x||0)*KZ,fl,F.z+F.sz*KZ),d=Sp.clone().normalize(),free=fpBlocked(d,Sp.length()-R)<=.02;H.Sp=Sp;H.walk=Math.min(1.1,Math.max(.25,H.S0.distanceTo(Sp)/2.4));NEED.back=free?{p:d,y:Sp.length()-R}:{p:p0,y:y0};NEED.use=null;fp.sit=null;
   let e=$('ckSkip');if(!e){e=document.createElement('div');e.id='ckSkip';e.innerHTML='Hold <kbd>Space</kbd> to skip<i></i>';document.body.appendChild(e);}e.hidden=false;H.sp=0;return true;}
 /* the film: its own camera, whatever the view (the lot's camera too) */

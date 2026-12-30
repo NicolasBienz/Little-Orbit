@@ -1,0 +1,12 @@
+/* The buttons of the zoo's new enclosures: images/ic_<id>.webp (128 x 128). In the open test page (tools/items/r.sh file tools/biz/zoo_icons.js), then
+     for id in bzele ...; do sh tools/items/r.sh eval "ZICON('$id')" | python3 -c "import sys,base64;open('images/ic_$id.webp','wb').write(base64.b64decode(sys.stdin.read().split(',')[1]))"; done
+   ZICON(id, style?, {a turn, e height, d distance, y, s seconds}) draws one with its animals at work. */
+window.ZICON=(id,k,o={})=>{const D=ZOX.P[id],q=D.st[k||Object.keys(D.st)[0]],key=id+'_'+q.id,N=512,r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(N,N);r.setClearColor(0,0);r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.12;
+  const s=new THREE.Scene(),g=new THREE.Group();try{s.environment=studioEnv(r);}catch(e){}s.add(new THREE.AmbientLight(0xffffff,.95));const l=new THREE.DirectionalLight(0xfff4e0,2.7);l.position.set(4,7,5);s.add(l);s.add(g);
+  if(!MGC[key])for(const _ of BZ.geo(key,K=>q.draw(K)));mgAdd(g,key,null);const Z=new ZOX.Pen(g,D,q,{}),mv=q.more?q.more(g,(n,x,y,z,to=g)=>{if(!MGC[key+n])for(const _ of BZ.geo(key+n,q.parts[n]));return mgAdd(to,key+n,null,x,y,z);}):null;
+  const cm=new THREE.PerspectiveCamera(28,1,.1,200),a=o.a??.46,e=o.e??.42,d=o.d||D.S*2.35,c=new V3(o.x||0,o.y??D.S*.15,0);cm.position.set(c.x+Math.sin(a)*Math.cos(e)*d,c.y+Math.sin(e)*d,c.z+Math.cos(a)*Math.cos(e)*d);cm.lookAt(c);
+  const cp=camera.position.clone(),P=performance.now,dk=LIT.dayK;let T=1000;LIT.dayK=1;g.updateMatrixWorld(true);camera.position.set(0,1.5,9);try{for(let i=0;i<Math.round((o.s||6)*30);i++){T+=1/30;performance.now=()=>T*1000;Z.run();if(mv)mv(T);}}finally{delete performance.now;if(performance.now!==P)performance.now=P;LIT.dayK=dk;}
+  for(const H of Z.H)H.flush(cm.position,60,95);camera.position.copy(cp);r.render(s,cm);const c1=document.createElement('canvas');c1.width=c1.height=128;const x=c1.getContext('2d');x.imageSmoothingQuality='high';
+  /* cropped to what is drawn */const f=document.createElement('canvas');f.width=f.height=N;const y=f.getContext('2d',{willReadFrequently:true});y.drawImage(r.domElement,0,0);const p=y.getImageData(0,0,N,N).data;let x0=N,x1=0,y0=N,y1=0;for(let j=0;j<N;j+=2)for(let i=0;i<N;i+=2)if(p[(j*N+i)*4+3]>40){x0=Math.min(x0,i);x1=Math.max(x1,i);y0=Math.min(y0,j);y1=Math.max(y1,j);}
+  const w=Math.max(x1-x0,y1-y0)+6,u=(x0+x1)/2,v=(y0+y1)/2;x.drawImage(f,u-w/2,v-w/2,w,w,2,2,124,124);ZOX.pens.delete(Z);r.dispose();r.forceContextLoss();return c1.toDataURL('image/webp',.86);};
+'ok';

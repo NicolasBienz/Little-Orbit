@@ -57,7 +57,7 @@ function gunKit(seed,near,P,slim){const L={},O=[],pts={},hs={};let cur=null,cn='
   K.finish=()=>{const out=O.map(p=>({n:p.n,o:p.o,G:p.k.done()}));return{parts:out,pts,hs};};
   return K;}
 /* ---- everything into one shape, each part with its own bone ---- */
-const ATT=[['position',3,Float32Array],['normal',3,Float32Array],['aTc',4,Uint8Array,true],['aTm',4,Uint8Array],['aTu',2,Float32Array],['aTw',1,Float32Array]];
+const ATT=[['position',3,Float32Array],['normal',3,Float32Array],['aTc',4,Uint8Array,true],['aTm',4,Uint8Array,true],['aTu',2,Float32Array],['aTw',1,Float32Array]];
 /* gunGeoSlice(id,near,ms): works on a shape for ms milliseconds → true when it's there. gunGeo(id,near) = at once (finishes what slices began) */
 /* 'raven@dot,sup' = that gun with things screwed on (13zy-arms-3guns): the same pencil strokes as the gun itself */const bid=id=>{const i=id.indexOf('@');return i<0?id:id.slice(0,i);},defOf=id=>GUN.L[id]||GK.extra[id],seedOf=id=>{id=bid(id);return id.length*131+id.charCodeAt(0)+id.charCodeAt(id.length-1)*7;};
 const JOBS=new Map();function gunGeoSlice(id,near,ms){const key=id+(near?'':'~');if(GK.geo.has(key))return true;let J=JOBS.get(key);const D=GUN.L[id]||GK.extra[id];if(!J||J.D!==D||J.mk!==D.make){const P={i:0,done:0,used:[],R:[],until:0};J={D,mk:D.make,P,K:gunKit(seedOf(id),near,P,SLIM[near?bid(id):bid(id)+'~'])};JOBS.set(key,J);}

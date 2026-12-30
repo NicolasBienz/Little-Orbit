@@ -42,7 +42,7 @@ const put=(b,m)=>{const n={...b};if(m.length)n.m=sorted(m);else delete n.m;state
 /* what the longer bridge costs: only the metres it never had */
 const pay=b0=>{const b=rec(),was=Math.max(b0.pd||0,Math.ceil((skyPath(b0.a,b0.b,b0.m)||{len:0}).len)),n=Math.ceil(path().len);if(n>was||b.pd||n<was)b.pd=Math.max(n,was);const c=Math.max(0,n-was)*SKY_PRICE;if(c&&!crFree())state.credits-=c;return c;};
 const done=c=>{commit();show();pan();if(c)toast(`${Math.round(c/SKY_PRICE)} m longer · ₵${fmt(c)}`,true);};
-const edit=f=>{const b=rec();if(!b)return;const m=(b.m||[]).map(k=>[...k]);f(m);const w=tryM(b,m);if(w){toast(w);SKE.sel=Math.min(SKE.sel,(b.m||[]).length-1);return pan();}begin();changed();put(b,m);sfx('pick');done(pay(b));};
+const edit=f=>{const b=rec();if(!b)return;const m=(b.m||[]).map(k=>[...k]);f(m);const w=tryM(b,m);if(w){toast(w);SKE.sel=Math.min(SKE.sel,(b.m||[]).length-1);return pan();}begin();changed();put(b,m);cue('step');done(pay(b));};
 const LIM=[0,[-6,9],[-14,14],[-60,60]],step=(j,s)=>edit(m=>{const k=m[SKE.sel];if(k)k[j]=cl((k[j]||0)+s,...LIM[j]);});
 const sell=()=>{const b=rec(),P=path();if(!P)return;begin();changed();const back=Math.floor(paid(b,P)*SKY_PRICE/2);delete state.bridges[SKE.id];state.credits+=back;close();rebuild();commit();toast(`Sky bridge removed · +₵${fmt(back)}`,true);};
 /* ---- pulling ---- */

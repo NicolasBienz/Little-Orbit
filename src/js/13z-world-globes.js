@@ -44,7 +44,7 @@ function* glbLiteJob(rec,K,ctx=f=>f()){const k=glbKey(rec);let L=GLB.lite.get(k)
 function glbPark(){const pos=[],col=[],bx=(x,y,z,w,h,d,c)=>{const g=new THREE.BoxGeometry(w,h,d).toNonIndexed().attributes.position;for(let i=0;i<g.count;i++){pos.push(g.getX(i)+x,g.getY(i)+y,g.getZ(i)+z);col.push(...c);}};bx(0,0,0,PARK_W,.5,PARK_D,[.05,.05,.09]);
   for(const z of PARK_ROWS)for(let i=0;i<=PARK_COLS;i++)bx((i-PARK_COLS/2)*PARK_SP,.3,z,.35,.12,4.6,[.1,.75,.9]);for(const[x,z]of[[-10,3.4],[6,-3.4],[14,9],[-2,-9]]){bx(x,1.6,z,1.3,3,1.3,[.85,.85,.8]);bx(x,3.4,z,.8,.9,.8,[.8,.2,.12]);}return{pos,col,size:PARK_W,h:4};}
 /* everything standing on the world, into one mesh; yields so a frame never gets long */
-function* glbBuild(G,st){const Rf=(st.size||20)/2,big=Math.max(1,Math.min(6,Rf/20)),pos=[],col=[],lf=G.lf,v=new V3(),
+function* glbBuild(G,st){const Rf=(st.size||20)/2,wd=!!st.wild/* thousands of trees (12p5): more of them, not so big */,big=Math.max(1,Math.min(wd?2.7:6,Rf/20)),pos=[],col=[],lf=G.lf,v=new V3(),
     add=(L,mx,s)=>{for(let i=0;i<L.pos.length;i+=3){v.set(L.pos[i]*s,L.pos[i+1]*s,L.pos[i+2]*s).applyMatrix4(mx);pos.push(v.x,v.y,v.z);col.push(L.col[i],L.col[i+1],L.col[i+2]);}},
     quad=(a,b,c,d,C,k=1)=>{for(const p of[a,b,c,a,c,d]){pos.push(p.x,p.y,p.z);col.push(C.r*k,C.g*k,C.b*k);}};let n=0;
   /* floors and walls: plain slabs in their material's colour */
@@ -56,9 +56,9 @@ function* glbBuild(G,st){const Rf=(st.size||20)/2,big=Math.max(1,Math.min(6,Rf/2
   const ds=new THREE.Object3D(),put=[],L0=Object.values(st.items||{}).filter(r=>ITEM_BY[r.type]&&!r.away&&r.type!=='wreck'&&(r.p||r.lot)&&!(st.sky&&r.type!=='cpark'&&!r.lot)),kinds=[...new Set(L0.map(r=>r.type))],size={};
   for(const k of kinds){const r=L0.find(r=>r.type===k);size[k]=(yield* glbLiteJob(r,k==='ssafe'?12:6,step)).size;yield;}
   L0.sort((a,b)=>size[b.type]-size[a.type]);let free=0,on=0;
-  for(const r of L0){const s0=size[r.type];if(r.lot){if(on>220||s0<.5)continue;on++;}else{if(free>=170)break;if(s0<(Rf<30?.45:1))continue;}
+  for(const r of L0){const s0=size[r.type];if(r.lot){if(on>220||s0<.5)continue;on++;}else{if(free>=(wd?420:170))break;if(s0<(Rf<30?.45:1))continue;}
     const S=r.lot?1:s0>14?Math.max(1,big*.45):big;
-    if(!r.lot){const d=new V3(...r.p).normalize(),w=s0*S*.42/Rf;if(put.some(q=>q.d.angleTo(d)<(q.w+w)*(Rf<30?.6:.95)))continue;put.push({d,w});free++;}
+    if(!r.lot){const d=new V3(...r.p).normalize(),w=s0*S*.42/Rf;if(put.some(q=>q.d.angleTo(d)<(q.w+w)*(Rf<30?.6:wd?.62:.95)))continue;put.push({d,w});free++;}
     const L=yield* glbLiteJob(r,6,step);step(()=>{try{if(r.lot){const F=LF.get(r.lot);if(!F)return;const c=itemC(r);frameOnLot(ds,F,c[0],c[1],lotY(r)+(r.y||0)+(r.hy||0),r.rot||0);}else freeFrame(ds,new V3(...r.p),new V3(...r.f),r.y||0);ds.updateMatrix();add(L,ds.matrix,S);}catch(e){}});if(++n%6===0)yield;}
   /* a few puffs of cloud over the green worlds */
   if((st.theme||'earth')==='earth'&&!st.maze&&!st.sparta&&!st.mine){const puff=new THREE.IcosahedronGeometry(1,1).attributes.position,m=new THREE.Matrix4(),W={r:1,g:1,b:1};let sd=7;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;

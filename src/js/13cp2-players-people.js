@@ -49,7 +49,7 @@ let rkBusy=0;const farOf=(kind,L)=>{const g=rkFar(kind);if(!g)return null;const 
   if(show&&!B.lo&&(B.lo=farOf(R0.kind,{...R0.L,kl:Math.floor(p.lv/3)})))B.h.add(B.lo);const near=show&&d<=(B.rk&&B.rk.visible?nr*1.08:nr);
   if(near&&!B.rk&&performance.now()-rkBusy>400&&(MODEL['rocket_'+R0.kind]||useModel('rocket_'+R0.kind,()=>{}))){rkBusy=performance.now();const L={...R0.L,kl:Math.floor(p.lv/3)};B.rk=myRocket(L,R0.kind);B.rk.userData.mine=0;B.h.add(B.rk);gpuAsk(B.rk,true);B.rkT=performance.now();}
   const ready=B.rk&&performance.now()-B.rkT>250;if(B.rk){B.rk.visible=near&&ready;B.rk.position.y=.33+y;if(B.rk.userData.anim2&&B.rk.visible)B.rk.userData.anim2(t);if(d>60&&!near){B.h.remove(B.rk);B.rk=null;}}if(B.lo){B.lo.visible=show&&!(near&&ready);B.lo.position.y=.33+y;}
-  B.fl.visible=!!(show&&fire);if(B.fl.visible){B.fl.position.y=.33+y;const k=.85+Math.random()*.3;B.fl.scale.set(k,k*(1+Math.min(1,y/6)),k);if(!B.sn&&d<60){B.sn=1;try{sample('rocket-land',{g:.2*cl(1-d/60)});}catch(e){}}}else B.sn=0;}};}
+  B.fl.visible=!!(show&&fire);if(B.fl.visible){B.fl.position.y=.33+y;const k=.85+Math.random()*.3;B.fl.scale.set(k,k*(1+Math.min(1,y/6)),k);if(!B.sn&&d<60){B.sn=1;try{sample('bass-rumble-short',{g:.5*cl(1-d/60),rate:1.2});}catch(e){}}}else B.sn=0;}};}
 const _v=new V3(),_w=new V3(),_u=new V3(),_f=new V3(),_r=new V3(),_m=new THREE.Matrix4();
 /* ================= names over their heads ================= one picture for all of them */
 let nameTex=null,nameM=null;const NW=512,NH=80;
