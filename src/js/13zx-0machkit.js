@@ -10,7 +10,7 @@
    thing may have as many colours as it likes in two draws. K.fin('brass') and the like become part of it by themselves.
    Z.art(name,w,h,x,y,z,o): a picture from the shared sheet (dials, labels, warning stripes); a new one: zxArt(name,[w,h in pixels],(x,w,h)=>{…}) at the top level of a file.
    zxPuffs(G,{…}) smoke, steam, drops: one instanced mesh, no materials of its own · zxRepaint(geometry,[[from,to]…]) the same shape with other vertex colours (Blender's machines, Bolon's kit). */
-var ZXP={n:0,by:new Map(),inv:[],mt:[],cv:null,t:null,m:{},tok:new Map()},ZXA={L:[],by:{},y:0,x:0,h:0,cv:null,t:null,S:2048},ZXR=new Map();
+var ZXP={n:0,by:new Map(),inv:[],mt:[],cv:null,t:null,m:{},tok:new Map()},ZXA={L:[],by:{},sh:[],y:0,cv:null,t:null,S:2048},ZXR=new Map();
 {const PI=Math.PI,TAU=PI*2,PS=64;
 /* ---- the palette: a pixel a colour ---- */
 const SH={c:[.82,0],g:[.24,0],m:[.33,.82],e:[.6,0]};/* rough, metal of each kind of colour: in a second picture, so matt, glossy and metal parts are one draw */
@@ -22,9 +22,11 @@ const tok=(k,c)=>{const q=k+c;let m=ZXP.tok.get(q);if(!m){m=new THREE.MeshStanda
 const toPal=m=>{if(m.userData.zx)return m.userData.zx;if(m.map||m.transparent||m.userData.slot||m.emissive&&m.emissive.getHex()||!m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.side!==THREE.FrontSide)return null;const c=m.color.getHex();return m.metalness>.5?['m',c]:m.roughness<.4?['g',c]:['c',c];};
 const fix=g=>g.traverse(o=>{if(!o.isMesh||Array.isArray(o.material))return;const q=toPal(o.material);if(!q)return;const[u,v]=palCell(q[1],q[0]),ge=o.geometry.clone(),n=ge.attributes.position.count,U=new Float32Array(n*2);for(let i=0;i<n;i++){U[i*2]=u;U[i*2+1]=v;}ge.setAttribute('uv',new THREE.BufferAttribute(U,2));ge.userData={uvok:1};o.geometry=ge;o.material=palMat(q[0]);o.userData.gr='u';});
 /* ---- the sheet of pictures ---- */
-globalThis.zxArt=function(name,[w,h],draw){let e=ZXA.by[name];if(e&&e.w===w&&e.h===h){e.draw=draw;if(ZXA.cv)artDraw(e);return;}if(ZXA.x+w+4>ZXA.S){ZXA.x=0;ZXA.y+=ZXA.h+4;ZXA.h=0;}e={name,w,h,draw,x:ZXA.x+2,y:ZXA.y+2};ZXA.x+=w+4;ZXA.h=Math.max(ZXA.h,h);if(ZXA.y+h>ZXA.S)console.error('zxArt: the sheet is full at '+name);ZXA.by[name]=e;ZXA.L.push(e);if(ZXA.cv)artDraw(e);};
+/* where each one lies is decided when the sheet is first drawn (artTex), the highest first, so 84 of them fill a bit more than half of it; one that comes later goes on the lowest shelf with room */
+const artPut=e=>{const w=e.w+4,h=e.h+4;let q=null;for(const s of ZXA.sh)if(h<=s.h&&s.x+w<=ZXA.S&&(!q||s.h<q.h))q=s;if(!q){q={y:ZXA.y,h,x:0};ZXA.y+=h;ZXA.sh.push(q);if(ZXA.y>ZXA.S)console.error('zxArt: the sheet is full at '+e.name);}e.x=q.x+2;e.y=q.y+2;q.x+=w;};
+globalThis.zxArt=function(name,[w,h],draw){let e=ZXA.by[name];if(e&&e.w===w&&e.h===h){e.draw=draw;if(ZXA.cv)artDraw(e);return;}e={name,w,h,draw,x:0,y:0};ZXA.by[name]=e;ZXA.L.push(e);if(ZXA.cv){artPut(e);artDraw(e);}};
 const artDraw=e=>{const x=ZXA.cv.getContext('2d');x.save();x.beginPath();x.rect(e.x-2,e.y-2,e.w+4,e.h+4);x.clip();x.clearRect(e.x-2,e.y-2,e.w+4,e.h+4);x.translate(e.x,e.y);try{e.draw(x,e.w,e.h);}catch(q){console.error('zxArt '+e.name,q);}x.restore();ZXA.t.needsUpdate=true;};
-const artTex=()=>{if(ZXA.t)return ZXA.t;ZXA.cv=cv(ZXA.S,ZXA.S,()=>{});ZXA.t=tex(ZXA.cv);ZXA.t.anisotropy=8;ZXA.L.forEach(artDraw);return ZXA.t;};
+const artTex=()=>{if(ZXA.t)return ZXA.t;ZXA.cv=cv(ZXA.S,ZXA.S,()=>{});ZXA.L.slice().sort((a,b)=>b.h-a.h||b.w-a.w).forEach(artPut);ZXA.t=tex(ZXA.cv);ZXA.t.anisotropy=8;ZXA.L.forEach(artDraw);return ZXA.t;};
 const artMat=k=>ZXP.m['a'+k]||(ZXP.m['a'+k]=(()=>{const m=new THREE.MeshStandardMaterial({map:artTex(),roughness:.7,alphaTest:.5,...(k==='e'?{emissive:0xffffff,emissiveMap:artTex(),emissiveIntensity:.9}:{})});m.name='zx_art'+k;m.userData.noInk=1;return m;})());
 const artUV=(ge,name)=>{artTex();const e=ZXA.by[name];if(!e){console.error('zxArt: no '+name);return ge;}const U=ge.attributes.uv,S=ZXA.S;for(let i=0;i<U.count;i++)U.setXY(i,(e.x+U.getX(i)*e.w)/S,1-(e.y+(1-U.getY(i))*e.h)/S);ge.userData.uvok=1;return ge;};
 /* ---- shapes ---- */
