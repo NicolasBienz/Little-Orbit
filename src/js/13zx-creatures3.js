@@ -277,7 +277,7 @@ bolZooTick=function(dt,t){if(!P)return;const cp=camera.position;ZOO.n=(ZOO.n||0)
    else if(A.H.ctr&&A.k==='flamingo'){const mv=Math.sin(t*.13+A.i*1.7)>.25&&A.hp<.3;A.q=(A.q||0)+(A.qv=(A.qv||0)+((mv?.16:0)-(A.qv||0))*Math.min(1,dt*2))*dt;const g=A.q+A.i*1.57;A.p.copy(A.H.ctr).addScaledVector(F.x,Math.cos(g)*A.H.rad).addScaledVector(F.z,Math.sin(g)*A.H.rad);_zF.copy(F.x).multiplyScalar(-Math.sin(g)).addScaledVector(F.z,Math.cos(g));_zU.copy(A.p).normalize();}
    else{bolP('zoo',A.x,A.z,A.p);A.p.multiplyScalar(BOL_R+A.y);bolP('zoo',A.x+Math.sin(A.a)*.4,A.z+Math.cos(A.a)*.4,_zF);_zF.multiplyScalar(BOL_R+A.y).sub(A.p);_zU.copy(A.p).normalize();}
    _zF.addScaledVector(_zU,-_zF.dot(_zU)).normalize();_zR.crossVectors(_zU,_zF);_zM.makeBasis(_zR,_zU,_zF);_zQ.setFromRotationMatrix(_zM);_zM.compose(A.p,_zQ,_zS.setScalar(A.sc));
-   const S=A.S,I=S.in;S.d=(S.d||0)+dt;I.v=A.m==='go'?Math.hypot(A.x-x0,A.z-z0)/Math.max(dt,1e-4)/A.sc:A.k==='flamingo'?(A.qv||0)*A.H.rad/A.sc:0;if((ZOO.n+i)%(far>42?4:far>22?2:1)===0){I.hp=A.hp;I.hy=A.hy;I.wing=A.wT;I.jig=A.jig>t;I.fly=A.m==='hop';I.swim=A.m==='swim';I.bath=A.m==='bath'||!!A.wet;CRK.zoo(q,S,H.B[i],Math.min(.2,S.d));S.d=0;}H.set(i,_zM);}
+   const S=A.S,I=S.in;S.d=(S.d||0)+dt;I.v=A.m==='go'?Math.hypot(A.x-x0,A.z-z0)/Math.max(dt,1e-4)/A.sc:A.k==='flamingo'?(A.qv||0)*A.H.rad/A.sc:0;if((ZOO.n+i)%(S.off?6:far>42?4:far>22?2:1)===0){I.hp=A.hp;I.hy=A.hy;I.wing=A.wT;I.jig=A.jig>t;I.fly=A.m==='hop';I.swim=A.m==='swim';I.bath=A.m==='bath'||!!A.wet;CRK.zoo(q,S,H.B[i],Math.min(.2,S.d));S.d=0;}H.set(i,_zM);}
   if(any)H.flush(cp,11,70);else for(const m of H.im)m.m.visible=false;}};
 }
 /* ---- at home (13n8): the same herds inside a thing ---- the caller moves L as it always did; up() works out the poses */
