@@ -14,7 +14,7 @@ const num=(v,a,b,d=0)=>typeof v==='number'&&isFinite(v)?cl(v,a,b):d,int=(v,a,b,d
 const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};PNET.rng=rng;
 {const l0=pplLook;pplLook=function(N,r){if(r)return l0(N,r);N.ls=1+Math.floor(Math.random()*2e9);return l0(N,rng(N.ls));};}
 /* ================= the lot in a letter ================= */
-const NOT=new Set(['lot','owner','bp','bid','fid','tapes','tmp','i','j','l','d','gx','gy','rot']),BAN=/^(wreck|myrocket|npc|alien)/,KEY=/^[a-zA-Z0-9_,|.-]{1,16}$/,SUF=/^[a-zA-Z0-9_,|.-]{1,40}$/,BADK=new Set(['__proto__','constructor','prototype']);
+const NOT=new Set(['lot','owner','bp','bid','fid','srt','stn','tapes','tmp','i','j','l','d','gx','gy','rot']),BAN=/^(wreck|myrocket|npc|alien)/,KEY=/^[a-zA-Z0-9_,|.-]{1,16}$/,SUF=/^[a-zA-Z0-9_,|.-]{1,40}$/,BADK=new Set(['__proto__','constructor','prototype']);
 const r3=v=>typeof v==='number'?Math.round(v*1000)/1000:v,KIND={w:'walls',d:'doors',n:'windows',f:'floors',i:'items'};
 const small=(v,lot,d=0)=>{if(typeof v==='number')return isFinite(v)?r3(v):0;if(typeof v==='boolean')return v;if(typeof v==='string')return v.length>60?undefined:v.startsWith(lot+'|')?'p'+v.slice(lot.length):v;if(!v||d>2)return undefined;if(Array.isArray(v))return v.length>64?undefined:v.map(x=>small(x,lot,d+1)??0);if(typeof v!=='object')return undefined;const o={};let n=0;for(const k in v){if(++n>(d?64:40))break;const x=small(v[k],lot,d+1);if(x!==undefined)o[k]=x;}return o;};
 PNET.pack=C=>{const L=state.lots[C.lot],lot=C.lot;if(!L)return null;const o={v:1,z:state.size||20,W:L.w,H:L.h,x:{},pal:[],s:[]};for(const k of['hs','wt','fh'])if(L[k]&&typeof L[k]==='object')o.x[k]=small(L[k],lot,1);const P=new Map();
