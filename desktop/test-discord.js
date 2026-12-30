@@ -97,14 +97,14 @@ async function inApp() {
   await w.waitForFunction(() => window.ASSET && (ASSET.failed || document.querySelector('#tiPlay') && document.querySelector('#sDisc') && !document.querySelector('#boot')), null, { timeout: 200000, polling: 500 });
   ok('app: "In the main menu", since the app was started', await till(() => F.shown, 40000) && F.shown.details === 'In the main menu' && F.shown.timestamps.start >= t0 - 1000 && F.shown.timestamps.start < t0 + 60000, [F.shown, t0]);
   const pid = await app.evaluate(() => process.pid); ok('app: with its own process', F.sets[0].pid === pid, [F.sets[0].pid, pid]);
-  ok('app: the page sees one small function, and nothing of the program', await w.evaluate(() => typeof require + typeof process + Object.keys(orbitApp).join()) === 'undefinedundefineddiscord,since');
+  const sees = await w.evaluate(() => [typeof require, typeof process, ...Object.entries(orbitApp).map(([k, v]) => k + ' ' + typeof v)].join()); ok('app: the page sees three small functions and a time, and nothing of the program', sees === 'undefined,undefined,discord function,since number,win function,onWin function', sees);
   const row = await w.evaluate(() => { const b = document.querySelector('#sDisc'), l = b.closest('label'); return [l.textContent.trim(), b.checked, l.parentNode.id, l.previousElementSibling.textContent.trim()]; }); ok('app: the switch, on by itself', row[0] === 'Show on Discord' && row[1] === true && row[2] === 'menuGame', row);
   const kept = () => w.evaluate(() => JSON.parse(orbitSaves.get(orbitSaves.keys().find(k => /-settings$/.test(k))) || '{}').discord);
   await w.evaluate(() => document.querySelector('#sDisc').click()); ok('app: switched off: gone, and it is remembered', await till(() => F.shown === null && !F.open.size, 5000) && await kept() === false, [F.shown, F.open.size]);
   await nap(4000); ok('app: … and stays gone', F.calls.length === 1 && F.shown === null, F.calls.length);
   await w.evaluate(() => document.querySelector('#sDisc').click()); ok('app: switched on: there again', await till(() => F.shown && F.shown.details === 'In the main menu', 25000) && await kept() === true, F.shown);
-  await F.down(); await w.evaluate(() => document.querySelector('#tiCre').click()); await nap(5000); await F.up(); F.sets.length = 0;
-  ok('app: Discord closed, Creative started, Discord opened again: the planet', await till(() => F.shown, 60000) && F.shown.details === 'On Creative Planet', F.shown);
+  await F.down(); await w.evaluate(() => document.querySelector('#tiCre').click()); await w.waitForFunction(() => document.querySelector('#title').hidden, null, { timeout: 200000, polling: 500 }); await nap(3000); await F.up(); F.sets.length = 0;
+  ok('app: Discord closed, Creative started, Discord opened again: the planet', await till(() => F.shown && F.shown.details === 'On Creative Planet', 90000), F.shown);
   ok('app: only the page itself may speak', await w.evaluate(async () => { const f = document.createElement('iframe'); f.src = 'orbit://game/index.html'; f.hidden = true; const L = new Promise(r => { f.onload = r; setTimeout(r, 4000); }); document.body.appendChild(f); await L; let r = 'closed'; try { r = typeof f.contentWindow.orbitApp; } catch (e) {} f.remove(); return r; }) !== 'object');
   if (process.env.THEN) await require(path.resolve(process.env.THEN))({ app, w, F, ok, till, nap });
   if (process.env.PIC) await w.screenshot({ path: process.env.PIC, timeout: 60000 }).catch(() => {});
