@@ -1,0 +1,2 @@
+/* 250 s of a freed goat's life, frame by frame. After TGOAT (anitown.js) */
+(()=>{const G=GOATS.L[0];if(!G)return'no goat';const o={},b={},d=flat0=>0,a0=performance.now();LIV.tick(.03);G.full=0;let n=0;for(let t=0;t<250;t+=.04){n++;LIV.tick(.04);ANK.tick(.04);const k=G.act||(G.to?'walks':'-');o[k]=(o[k]||0)+.04;if(!isFinite(G.d.x+G.f.x+G.y))b.nan=1;if(fpBlocked(G.d,G.y+.05)>0)b.wall=(b.wall||0)+1;if(!GOATS.L.includes(G)){b.gone=t;break;}}for(const k in o)o[k]=+o[k].toFixed(0);return JSON.stringify([o,b,((performance.now()-a0)/n).toFixed(3)+' ms']);})()

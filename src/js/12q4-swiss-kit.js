@@ -83,7 +83,7 @@ function marmotTick(dt){const M=profile&&profile.marmot;if(!M||!state){if(MARMOT
   if(M.w!==here()){if(MARMOT.g){scene.remove(MARMOT.g);MARMOT.g=null;}return;}if(!MARMOT.g){marmotSpawn();if(!MARMOT.g)return;}
   const P=MARMOT.p;MARMOT.t-=dt;MARMOT.yt-=dt;marmotLips(dt);if(M.stay)MARMOT.goal=null;
   if(!MARMOT.goal&&MARMOT.t<=0&&!M.stay){const rad=M.home?5:9;for(let k=0;k<6;k++){const ax=new V3().randomDirection(),q=MARMOT.home.clone().applyAxisAngle(ax.cross(MARMOT.home).normalize(),(1+Math.random()*rad)/R).normalize();if(waterDist(q)>.5){MARMOT.goal=q;break;}}MARMOT.t=2+Math.random()*4;}
-  let moving=false;if(MARMOT.goal){const d=P.angleTo(MARMOT.goal)*R;if(d<.15){MARMOT.goal=null;}else{const ax=new V3().crossVectors(P,MARMOT.goal).normalize(),st=Math.min(d,1.15*dt)/R,n=P.clone().applyAxisAngle(ax,st).normalize();
+  let moving=false;if(MARMOT.goal){const d=P.angleTo(MARMOT.goal)*R;if(d<.15){MARMOT.goal=null;}else{const ax=new V3().crossVectors(P,MARMOT.goal).normalize(),st=Math.min(d,(MARMOT.v||1.15)*dt)/R,n=P.clone().applyAxisAngle(ax,st).normalize();
       /* look a little ahead (ten times a second): something in the way and he turns to go somewhere else */
       if((MARMOT.chk-=dt)<=0){MARMOT.chk=.1;const ah=P.clone().applyAxisAngle(ax,Math.min(d,.16)/R).normalize();if(!marmotFree(P,ah,MARMOT.y)){MARMOT.goal=null;MARMOT.t=.2+Math.random()*.8;}}
       if(MARMOT.goal){const want=n.clone().sub(P).normalize();MARMOT.f.addScaledVector(P,-MARMOT.f.dot(P)).normalize();const an=Math.atan2(new V3().crossVectors(MARMOT.f,want).dot(P),MARMOT.f.dot(want));MARMOT.f.applyAxisAngle(P,Math.sign(an)*Math.min(Math.abs(an),dt*5));
