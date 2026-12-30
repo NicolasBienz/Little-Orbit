@@ -64,6 +64,16 @@ Free shapes: everything of tkKit (`K.tube ring lathe ball box cut loft`, placed 
 - Speed: others' garments are cut one a frame (`CLO.ready`). Beyond 13 m a garment changes to its far shape (`CLO.farOf`, about a third of the corners), no ink line, no shadow. 24 people in 11 pieces each: 4.0 million triangles near, 1.4 far, 0.5 bare. Materials are never disposed: that threw the shader away and every new piece compiled it again.
 - A material that is cloned (12j2 menu film) must copy `defines` too, or the ink shell doesn't compile.
 
+## The tops (13zy-cl-4tops)
+- 20 garments, slot `top`: shirt camp jumper turtle vjumper cardigan hoodie sweat polo henley waistcoat tank football baseball flannel western sailor blouse poncho patchwork (ids are saved: never rename). 118 KB: the next top goes into a second file (`13zy-cl-4topsb.js`); the helpers sit in the block of the first one, hand out what it needs (`CLO.tops={shirt,NECK,..}`).
+- `shirt(K,o)` = body, sleeves, lining, armhole seams and hem of nearly all of them; then `collar`, `campCollar`, `stand`, `neckRib` or `hoodDown/hoodUp` at the neck, `cuff` or `ribEnd` at the sleeves, `front` (placket with buttons), `yoke`, `pocket`. `inner(K,f)` before it = the shirt that shows in an open neck, `under(K,f)` = long tight sleeves under short ones, `tie`, `bow`, `frill`, `ruff`, `fringe`, `cordOn`, `vee`, `num2` (numbers).
+- `NECK(ease)` closes the shoulders to a ring under the head (he has no neck). Everything round the neck sits on that ring.
+- `calm(K)` (in `shirt` and `under`) gives sleeves and body their own arm weight: the kit's tears the armpits when the arms go up. Whatever is laid on goes as a whole with sleeve or body; when that is guessed wrong, `K.part(1 or 0,()=>...)` says it. The tank has no sleeves: `K.still()`.
+- Limits found by looking: cells `h` .0138 (coarser leaves ink specks on the sleeves; the patchwork can do .0152); sleeves with a cuff end at t .91, knitted ones at .87 (longer: the glove comes through); a sleeve wider than about .030 near the shoulder comes through the bomber; too wide for a coat = `hide:['coat']` (poncho).
+- The fabric kind `mesh` has real holes: never for a whole shirt. Red with white, blue with claret and the like look like a real club: other colours. White on white needs `edge` or `line`.
+- The patchwork: `G(k,u,v)` says how far inside piece k a place is (squares, diamonds, scraps, quarters); each fabric is one panel over all its pieces, `once()` draws every seam a single time.
+- Checks: `tools/clothes/tops.js` (all pieces: skin, corners, not-a-number), `tools/clothes/tops-player.js` (player's build, old look, real clicks). Sheets: `tools/lead/open/cl-tops/`.
+
 ## First person (13zy-cl-1fp)
 - Nothing to do for a new garment: sleeve length and fabrics are read from its mesh (`CLO.fpOf`). By hand: `fp:{t,f,c}`, gloves `fp:{gf:n}` (n = place in its fabric list), `fp:0` none. Every hose with uv or userData.arm gets the sleeve, every white glove the fabric; hands standing in the world: `CLO.fpAdd(root)`. His shut fists in third person: `CLO.fists`.
 
