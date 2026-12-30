@@ -469,7 +469,7 @@ function parkAnim(bays,t){for(let j=1;j<bays.length;j++){const B=bays[j];if(B.np
   const occ=k=>parkHash(j*97+k*13.7)<.5,kind=k=>PARK_KIND[Math.floor(parkHash(j*7.3+k*29.1)*PARK_KIND.length)];
   let show=null,y=0,fire=0;if(u<P-20){if(occ(c))show=kind(c);}else if(u<P-12){if(occ(c)){const s=u-(P-20);show=kind(c);y=1.1*s*s;fire=1;}}
   else if(u>=P-8){if(occ(c+1)){const s=P-u;show=kind(c+1);y=1.1*s*s;fire=1;}}
-  if(show&&B.kind!==show){if(B.rk)B.h.remove(B.rk);B.rk=rocketModel(show);B.rk.position.y=.33;B.h.add(B.rk);B.kind=show;if(B.lo){B.h.remove(B.lo);B.lo=null;}}
+  if(show&&B.kind!==show){/* one a frame */if(RK_FAR.fr===SMO.f&&!STY.shot)continue;RK_FAR.fr=SMO.f;if(B.rk)B.h.remove(B.rk);B.rk=rocketModel(show);B.rk.position.y=.33;B.h.add(B.rk);B.kind=show;if(B.lo){B.h.remove(B.lo);B.lo=null;}}
   if(B.rk){B.rk.visible=!!show&&y<90;B.rk.position.y=.33+y;if(B.rk.visible){const w=_pkV.setFromMatrixPosition(B.h.matrixWorld),far=w.distanceToSquared(camera.position)>(B.lo&&B.lo.visible?484:576);if(far&&!B.lo&&(B.lo=rkFar(B.kind)))B.h.add(B.lo);if(B.lo){B.lo.visible=far;B.lo.position.y=.33+y;if(far)B.rk.visible=false;}}else if(B.lo)B.lo.visible=false;}B.fl.visible=!!(show&&fire&&y<90);if(B.fl.visible){B.fl.position.y=.33+y;const k=.85+Math.random()*.3;B.fl.scale.set(k,k*(1+Math.min(1,y/6)),k);}}}
 const CITY_ITEMS=[
   /* a tower round a plaza: rec.h height, rec.w/rec.d size, rec.v colours, rec.scr screens, rec.blade a sign */

@@ -22456,7 +22456,7 @@ function parkAnim(bays,t){for(let j=1;j<bays.length;j++){const B=bays[j];if(B.np
   const occ=k=>parkHash(j*97+k*13.7)<.5,kind=k=>PARK_KIND[Math.floor(parkHash(j*7.3+k*29.1)*PARK_KIND.length)];
   let show=null,y=0,fire=0;if(u<P-20){if(occ(c))show=kind(c);}else if(u<P-12){if(occ(c)){const s=u-(P-20);show=kind(c);y=1.1*s*s;fire=1;}}
   else if(u>=P-8){if(occ(c+1)){const s=P-u;show=kind(c+1);y=1.1*s*s;fire=1;}}
-  if(show&&B.kind!==show){if(B.rk)B.h.remove(B.rk);B.rk=rocketModel(show);B.rk.position.y=.33;B.h.add(B.rk);B.kind=show;if(B.lo){B.h.remove(B.lo);B.lo=null;}}
+  if(show&&B.kind!==show){/* one a frame */if(RK_FAR.fr===SMO.f&&!STY.shot)continue;RK_FAR.fr=SMO.f;if(B.rk)B.h.remove(B.rk);B.rk=rocketModel(show);B.rk.position.y=.33;B.h.add(B.rk);B.kind=show;if(B.lo){B.h.remove(B.lo);B.lo=null;}}
   if(B.rk){B.rk.visible=!!show&&y<90;B.rk.position.y=.33+y;if(B.rk.visible){const w=_pkV.setFromMatrixPosition(B.h.matrixWorld),far=w.distanceToSquared(camera.position)>(B.lo&&B.lo.visible?484:576);if(far&&!B.lo&&(B.lo=rkFar(B.kind)))B.h.add(B.lo);if(B.lo){B.lo.visible=far;B.lo.position.y=.33+y;if(far)B.rk.visible=false;}}else if(B.lo)B.lo.visible=false;}B.fl.visible=!!(show&&fire&&y<90);if(B.fl.visible){B.fl.position.y=.33+y;const k=.85+Math.random()*.3;B.fl.scale.set(k,k*(1+Math.min(1,y/6)),k);}}}
 const CITY_ITEMS=[
   /* a tower round a plaza: rec.h height, rec.w/rec.d size, rec.v colours, rec.scr screens, rec.blade a sign */
@@ -48933,6 +48933,8 @@ function nplWork(st,ms){if(!st||!st.npl||!st.lots||NPL.off)return true;if(FSL.st
 function smoFloat(a){const il=a&&a.isInterleavedBufferAttribute,A=a&&(il?a.data&&a.data.array:a.array);if(!A||a.normalized||A instanceof Float32Array||A instanceof Float64Array||a.isInstancedBufferAttribute||il&&a.data.isInstancedInterleavedBuffer||a.gpuType===THREE.IntType||a.isFloat16BufferAttribute)return a;
   const n=a.itemSize,c=a.count;let F;if(!il&&A.length===n*c)F=new Float32Array(A);else{F=new Float32Array(n*c);const G=['getX','getY','getZ','getW'];for(let k=0;k<n;k++){const f=G[k];for(let i=0;i<c;i++)F[i*n+k]=a[f](i);}}const b=new THREE.BufferAttribute(F,n);b.name=a.name;b.usage=a.usage;return b;}
 {const s0=THREE.BufferGeometry.prototype.setAttribute;THREE.BufferGeometry.prototype.setAttribute=function(k,a){return s0.call(this,k,smoFloat(a));};}
+/* a copy of a ready-made shape (a ring, a ball, a bent tube): three.js builds the standard one first, only to throw it away. Merging a street of them took five times as long as it had to */
+{const c0=THREE.BufferGeometry.prototype.clone;THREE.BufferGeometry.prototype.clone=function(){if(!this.parameters||this.isInstancedBufferGeometry)return c0.call(this);const g=new THREE.BufferGeometry().copy(this);g.type=this.type;g.parameters={...this.parameters};return g;};}
 /* ---- the shadows' few shaders, for every kind of thing (13pa: gpuDepth) ---- */
 function smoDepth(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(9),3));const m=new THREE.MeshBasicMaterial(),L=[new THREE.Mesh(g,m)],a=new THREE.InstancedMesh(g,m,1),b=new THREE.InstancedMesh(g,m,1),s=new THREE.SkinnedMesh(g,m);
   b.setColorAt(0,new THREE.Color(1,1,1));L.push(a,b,s);for(const o of L)for(const side of[THREE.FrontSide,THREE.BackSide,THREE.DoubleSide])GQ.m.push([o,gpuDepth({shadowSide:side,alphaTest:0}),false]);}
@@ -48942,7 +48944,7 @@ function svqFlush(n=1e9){const M=SVQ.m;for(const[k,e]of M){if(n--<=0)return;M.de
 function svqTick(){if(SVQ.m.size)svqFlush(1);}
 {const S=STORE,p0=S.put,t0=S.text,d0=S.del,k0=S.keys,B=S.raw,all=()=>svqFlush();SVQ.put=p0;
   S.put=function(k,t,quiet){if(S.lock||!SVQ.on||document.hidden||!SVQ.re.test(k)){if(SVQ.m.has(k))all();return p0(k,t,quiet);}
-    const e=SVQ.m.get(k);if(e&&e.c!==CREATIVE)all();if(SVQ.m.has(k)){e.t=t;e.q=quiet;return true;}SVQ.m.set(k,{t,q:quiet,c:CREATIVE});clearTimeout(SVQ.t);SVQ.t=setTimeout(all,600);return true;};
+    const e=SVQ.m.get(k);if(e&&e.c!==CREATIVE)all();if(SVQ.m.has(k)){e.t=t;e.q=quiet;return true;}SVQ.m.set(k,{t,q:quiet,c:CREATIVE});clearTimeout(SVQ.t);SVQ.t=setTimeout(()=>{/* frames still come: one of them has written it, or will */if(performance.now()-SMO.t>400)all();},600);return true;};
   S.text=k=>{const e=SVQ.m.get(k);if(e){if(e.c===CREATIVE)return e.t;all();}return t0(k);};S.del=k=>{SVQ.m.delete(k);d0(k);};S.keys=()=>{all();return k0();};
   Object.defineProperty(S,'raw',{get(){all();return B;},configurable:true});
   addEventListener('pagehide',all);addEventListener('beforeunload',all);document.addEventListener('visibilitychange',()=>{if(document.hidden)all();});}
@@ -72382,6 +72384,8 @@ NX.streetTris=()=>{const o={};for(const k in BK)if(Array.isArray(BK[k]))o[k]=BK[
 var parkDress=function(at,k,x,z,ry,i,st){const o=at(new THREE.Object3D(),x,z,k==='post'?.06:.05);o.rotateY(ry);o.updateMatrix();const D=st.userData;if(!D.dr){D.dr={post:[],lamp:[]};D.dress=g=>{for(const k in D.dr){const a=D.dr[k];if(!a.length)continue;for(const{g:ge,m}of once('pk'+k,PK[k])){const im=new THREE.InstancedMesh(NX.low(ge,.024),m,a.length),c=new THREE.Color();a.forEach(([M,c0],j)=>{im.setMatrixAt(j,M);if(m!==NX.street())im.setColorAt(j,c.set(c0));});im.castShadow=k==='lamp';if(k!=='lamp')im.userData.noShadow=1;im.receiveShadow=true;im.computeBoundingSphere();g.add(im);}}};}
  D.dr[k].push([o.matrix.clone(),k==='lamp'?0xffe6a0:i===0?0x7dff9a:0x4fe8ff]);};
 
+/* its floor, posts and lamps are made a frame each before the park itself is (styReady, 13zx-creatures2) */
+ITEM_BY.cpark.soon=()=>{if(!PARK_TX){parkTex();return false;}for(const k of['post','lamp'])if(!BK['pk'+k]){once('pk'+k,PK[k]);return false;}return true;};
 /* the billboards: a lattice tower, a gangway with a ladder, floodlights, cables; the screen as before */
 const BB=(N,G,b,w,h,y)=>{both(s=>{const x=s*w*.3;N.vb(1.1,.45,1.2,.10,.03,0x8d95a0,x,-.12,-.4,{n:3});b(1.12,.12,1.22,0xe9b033,x,.20,-.4);for(const a of[-1,1])for(const c of[-1,1])b(.11,y+.4,.11,0x59607a,x+a*.27,y/2+.2,-.4+c*.27);const n=Math.max(3,Math.round(y/1.05));for(let k=0;k<n;k++){const H=(y-.3)/n,Y=.33+H*(k+.5),L=Math.hypot(H,.54),r=Math.atan2(.54,H)*(k%2?1:-1);for(const c of[-1,1]){b(.05,L,.05,0x7a8294,x,Y,-.4+c*.27,{rz:r});b(.05,L,.05,0x7a8294,x+c*.27,Y,-.4,{rx:r});b(.60,.05,.05,0x7a8294,x,Y+H/2,-.4+c*.27);}}});
   /* braces between them, ladder, box of electrics */b(w*.6,.14,.14,0x59607a,0,y-.25,-.4);b(w*.6,.10,.10,0x59607a,0,y*.45,-.4);for(const q of[-.17,.17])b(.04,y-.1,.04,0xe9b033,w*.3+.0+q,y/2+.15,.02);for(let k=0;k<Math.floor(y/.32);k++)b(.34,.035,.035,0xe9b033,w*.3,.45+k*.32,.02);

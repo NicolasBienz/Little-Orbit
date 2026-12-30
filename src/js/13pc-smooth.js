@@ -61,6 +61,8 @@ function nplWork(st,ms){if(!st||!st.npl||!st.lots||NPL.off)return true;if(FSL.st
 function smoFloat(a){const il=a&&a.isInterleavedBufferAttribute,A=a&&(il?a.data&&a.data.array:a.array);if(!A||a.normalized||A instanceof Float32Array||A instanceof Float64Array||a.isInstancedBufferAttribute||il&&a.data.isInstancedInterleavedBuffer||a.gpuType===THREE.IntType||a.isFloat16BufferAttribute)return a;
   const n=a.itemSize,c=a.count;let F;if(!il&&A.length===n*c)F=new Float32Array(A);else{F=new Float32Array(n*c);const G=['getX','getY','getZ','getW'];for(let k=0;k<n;k++){const f=G[k];for(let i=0;i<c;i++)F[i*n+k]=a[f](i);}}const b=new THREE.BufferAttribute(F,n);b.name=a.name;b.usage=a.usage;return b;}
 {const s0=THREE.BufferGeometry.prototype.setAttribute;THREE.BufferGeometry.prototype.setAttribute=function(k,a){return s0.call(this,k,smoFloat(a));};}
+/* a copy of a ready-made shape (a ring, a ball, a bent tube): three.js builds the standard one first, only to throw it away. Merging a street of them took five times as long as it had to */
+{const c0=THREE.BufferGeometry.prototype.clone;THREE.BufferGeometry.prototype.clone=function(){if(!this.parameters||this.isInstancedBufferGeometry)return c0.call(this);const g=new THREE.BufferGeometry().copy(this);g.type=this.type;g.parameters={...this.parameters};return g;};}
 /* ---- the shadows' few shaders, for every kind of thing (13pa: gpuDepth) ---- */
 function smoDepth(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(9),3));const m=new THREE.MeshBasicMaterial(),L=[new THREE.Mesh(g,m)],a=new THREE.InstancedMesh(g,m,1),b=new THREE.InstancedMesh(g,m,1),s=new THREE.SkinnedMesh(g,m);
   b.setColorAt(0,new THREE.Color(1,1,1));L.push(a,b,s);for(const o of L)for(const side of[THREE.FrontSide,THREE.BackSide,THREE.DoubleSide])GQ.m.push([o,gpuDepth({shadowSide:side,alphaTest:0}),false]);}
@@ -70,7 +72,7 @@ function svqFlush(n=1e9){const M=SVQ.m;for(const[k,e]of M){if(n--<=0)return;M.de
 function svqTick(){if(SVQ.m.size)svqFlush(1);}
 {const S=STORE,p0=S.put,t0=S.text,d0=S.del,k0=S.keys,B=S.raw,all=()=>svqFlush();SVQ.put=p0;
   S.put=function(k,t,quiet){if(S.lock||!SVQ.on||document.hidden||!SVQ.re.test(k)){if(SVQ.m.has(k))all();return p0(k,t,quiet);}
-    const e=SVQ.m.get(k);if(e&&e.c!==CREATIVE)all();if(SVQ.m.has(k)){e.t=t;e.q=quiet;return true;}SVQ.m.set(k,{t,q:quiet,c:CREATIVE});clearTimeout(SVQ.t);SVQ.t=setTimeout(all,600);return true;};
+    const e=SVQ.m.get(k);if(e&&e.c!==CREATIVE)all();if(SVQ.m.has(k)){e.t=t;e.q=quiet;return true;}SVQ.m.set(k,{t,q:quiet,c:CREATIVE});clearTimeout(SVQ.t);SVQ.t=setTimeout(()=>{/* frames still come: one of them has written it, or will */if(performance.now()-SMO.t>400)all();},600);return true;};
   S.text=k=>{const e=SVQ.m.get(k);if(e){if(e.c===CREATIVE)return e.t;all();}return t0(k);};S.del=k=>{SVQ.m.delete(k);d0(k);};S.keys=()=>{all();return k0();};
   Object.defineProperty(S,'raw',{get(){all();return B;},configurable:true});
   addEventListener('pagehide',all);addEventListener('beforeunload',all);document.addEventListener('visibilitychange',()=>{if(document.hidden)all();});}

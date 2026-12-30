@@ -3,7 +3,7 @@
    python3 tools/perf/newplanet.py http://localhost:8792 --keep home.json nhome                       from Provisional Home (with its explosion) to New Home; keeps that save: he lives there, no other planet seen
    python3 tools/perf/newplanet.py http://localhost:8792 --save home.json --out OUT store maze ...    from New Home to each of them, a fresh browser each time (OUT/<planet>.json, .prof.json)
    --app 25: saves as in the Windows app (each waits 25 ms for the disk)
-   --tour: one after the other in the same browser · --again: twice there and back (second visit) · --ms 150 --par 3: a shader takes 150 ms, three at a time · --min 50: stops from 50 ms on · --prof: with the browser's own profile (what the script did in a stop)
+   --tour: one after the other in the same browser · --again: twice there and back (second visit) · --ms 150 --par 3: a shader takes 150 ms, three at a time · --min 50: stops from 50 ms on · --prof: with the browser's own profile (what the script did in a stop) · --alloc: who makes the most rubbish (MB, by function)
    newplanet.py --show OUT/store.json [min ms]  prints the table again (with the .prof.json beside it: the calls)"""
 import json,os,sys,time
 H=os.path.dirname(os.path.abspath(__file__));A=sys.argv[1:]
@@ -19,7 +19,7 @@ def cpu(trace,d):
     for t,c,n in sw:
         if n=='sw0':o=(t,c)
         elif o:W.append((o[0],c-o[1]));o=None
-    d['gc']=[(e['ts']/1000-off,e['dur']/1000,e['name']) for e in E if e['name'] in('MinorGC','MajorGC') and (e['pid'],e['tid'])==pt and e.get('dur',0)>8000]
+    d['gc']=[(e['ts']/1000-off,e.get('tdur',e['dur'])/1000,e['name']) for e in E if e['name'] in('MinorGC','MajorGC') and (e['pid'],e['tid'])==pt and e.get('dur',0)>8000]
     import bisect
     T=[a for a,_ in A];F=d['F'];cl=[]
     for f in F:
@@ -60,6 +60,19 @@ def show(d,mn=50,prof=None,deep=1,top=40):
             if x['ms']>4:print(f"        picture {x['w']}x{x['h']}x{x['d']} {x['ms']:.0f} ms {x['ctx']} {x['by'][:160]}")
         if PF and f['gap']-f['stall']>=min(40,mn):PF.tree(a,b,'        ')
 
+def alloc(P,sec,top=45):
+    """the functions that made the most rubbish: MB of their own, and of all they called"""
+    own={};all_={}
+    def go(n,path):
+        c=n['callFrame'];k=(c['functionName'] or '(anon)')+':%d'%(c['lineNumber']+1);z=sum(x['size'] for x in [{'size':n['selfSize']}]);own[k]=own.get(k,0)+z;t=z;st=k in path
+        for q in n.get('children',[]):t+=go(q,path|{k})
+        if not st:all_[k]=all_.get(k,0)+t
+        return t
+    sys.setrecursionlimit(9000);T=go(P['head'],frozenset());print(f'   made: {T/1e6:.0f} MB in {sec:.0f} s')
+    for k,v in sorted(own.items(),key=lambda e:-e[1])[:top]:print(f'     {v/1e6:7.1f} MB  {k}')
+    print('   with what they called');
+    for k,v in sorted(all_.items(),key=lambda e:-e[1])[:top*2]:print(f'     {v/1e6:7.1f} MB  {k}')
+
 class Prof:
     """the browser's profile, cut by time"""
     def __init__(s,P,mark):
@@ -98,7 +111,7 @@ if '--show' in A:
 
 from playwright.sync_api import sync_playwright
 SAVE,KEEP,OUT=opt('--save'),opt('--keep'),opt('--out','/tmp/np');MS,PAR,MIN=float(opt('--ms',150)),int(opt('--par',3)),float(opt('--min',50));W,HH=[int(x) for x in opt('--size','960x540').split('x')]
-GFX,DRAW,TOUR,AGAIN,PROF,WAITS,AFTER=opt('--gfx','high'),opt('--draw',None,True),opt('--tour',None,True),opt('--again',None,True),opt('--prof',None,True),float(opt('--warm',8)),float(opt('--after',30));DISK=opt('--disk');SHOTS=opt('--shots');APP=float(opt('--app',0))
+GFX,DRAW,TOUR,AGAIN,PROF,WAITS,AFTER=opt('--gfx','high'),opt('--draw',None,True),opt('--tour',None,True),opt('--again',None,True),opt('--prof',None,True),float(opt('--warm',8)),float(opt('--after',30));DISK=opt('--disk');ALLOC=opt('--alloc',None,True);SHOTS=opt('--shots');APP=float(opt('--app',0))
 URL=A.pop(0).rstrip('/');os.makedirs(OUT,exist_ok=True)
 CHROME=next(x for x in('/opt/pw-browsers/chromium','/usr/bin/google-chrome') if os.path.exists(x))
 PLOCK="(()=>{let L=null;const ev=()=>setTimeout(()=>document.dispatchEvent(new Event('pointerlockchange')),0);Object.defineProperty(Document.prototype,'pointerLockElement',{get:()=>L,configurable:true});Element.prototype.requestPointerLock=function(){L=this;ev();return Promise.resolve();};Document.prototype.exitPointerLock=function(){if(L){L=null;ev();}};})()"
@@ -124,6 +137,8 @@ class Game:
         s.b.start_tracing(page=p,categories=['blink.user_timing','devtools.timeline'])
         p.evaluate("()=>{performance.mark('npmark')}")
         if PROF:c=p.context.new_cdp_session(p);c.send('Profiler.enable');c.send('Profiler.setSamplingInterval',{'interval':500});c.send('Profiler.start')
+        h=None
+        if ALLOC:h=p.context.new_cdp_session(p);h.send('HeapProfiler.enable');h.send('HeapProfiler.startSampling',{'samplingInterval':65536,'includeObjectsCollectedByMajorGC':True,'includeObjectsCollectedByMinorGC':True})
         mark=p.evaluate('slowCardMark()');time.sleep(.3);p.evaluate('()=>{const S=__SC;for(const k in S)if(Array.isArray(S[k]))S[k].length=0;}');t0=p.evaluate('performance.now()')
         s.say(s.E(f'NP.go({json.dumps(w)})'));st=time.time();walked=0;land=door=None;out=0;look=0;shot=0
         while time.time()-st<240:
@@ -148,6 +163,7 @@ class Game:
         if walked:p.keyboard.up('w')
         t1=p.evaluate('performance.now()');d=p.evaluate('(()=>{const S=__SC;return{F:S.F,L:S.L,W:S.W,TX:S.TX,LT:S.LT,RB:S.RB,SV:S.SV}})()');d.update(name=name,t0=t0,t1=t1,land=land,door=door,mark=mark,err=s.err[:],q=q,info=s.E('NP.info()'))
         if PROF:json.dump(c.send('Profiler.stop')['profile'],open(f'{OUT}/{name}.prof.json','w'));c.detach()
+        if h:alloc(h.send('HeapProfiler.stopSampling')['profile'],(t1-t0)/1000);h.detach()
         try:cpu(s.b.stop_tracing(),d)
         except Exception as e:s.say('no trace',str(e)[:200])
         json.dump(d,open(f'{OUT}/{name}.json','w'));show(d,MIN,f'{OUT}/{name}.prof.json',deep=0);s.say('errors',s.err[:4],d['info'],'end',q);return d
