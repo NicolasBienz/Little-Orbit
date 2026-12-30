@@ -33,7 +33,7 @@ IBG.fr=0;IBG.held=new Map();IBG.hov={k:null,t:0};IBG.belt=null;
 /* ---- his looks ---- */
 {const s0=saveLook;saveLook=function(){const r=s0.apply(this,arguments);try{const l=STORE.get('neon-orbit-look');if(l){l.bag=TOON.cfg.bag;STORE.set('neon-orbit-look',l);}}catch(e){}return r;};
  const p0=profLook;profLook=function(){const o=p0.apply(this,arguments);if(TOON.cfg.bag&&TOON.cfg.bag!==IBG.L[0].id)o.bag=TOON.cfg.bag;return o;};
- const c0=profClean;profClean=function(d,id){const r=c0.apply(this,arguments);if(r&&r.look){const b=d&&d.look&&d.look.bag;r.look.bag=typeof b==='string'&&Object.prototype.hasOwnProperty.call(IBG.by,b)?b:IBG.L[0].id;}return r;};
+ const c0=profClean;profClean=function(d,id){const r=c0.apply(this,arguments);if(r&&r.look){const b=d&&d.look&&d.look.bag;r.look.bag=typeof b==='string'&&IBG.by[b]?b:IBG.L[0].id;}return r;};
  const n0=newToon;newToon=function(){const T=n0.apply(this,arguments);if(T)T.bagId=TOON.cfg.bag;return T;};}
 /* ---- other players ---- */
 {const m0=PNET.me;PNET.me=function(){const a=m0.apply(this,arguments);if(IBG.me&&IBG.me.ph&&IBG.me.ph!=='draw'&&IBG.me.ph!=='close'&&Array.isArray(a))a.push(1);return a;};

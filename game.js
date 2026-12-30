@@ -19723,8 +19723,7 @@ setInterval(()=>{try{mengTick();}catch(e){}},250);
    they can sit in front of the hotbar; the tool's drop and pick-up move the view model itself (invaVMProj, called just before it's drawn).
    No hitch (the user's rule): everything the first opening needs (this canvas, the character picture's, their shaders, the slots) is made beforehand,
    a piece at a time at quiet moments (invWarmTick), and nothing is made while it plays.
-   Third person (and how others will see you, through st.inv): a sack pops up in front of him and he digs in it with both
-   hands until the inventory closes. INVA.k is that sack's 0..1 */
+   Third person (and how others see you): his own bag, 13zy-bag-*. (The sack that used to pop up here is still in this file, invaLittle is replaced there.) */
 var INVA={k:0,want:false,wt:0,k0:0};
 function invaFirst(){return !!(typeof fp!=='undefined'&&fp&&!fp.tp&&!fp.inRocket&&!fp.dive&&!fp.hs&&!intro);}
 /* ---- first person ---- */
@@ -77931,7 +77930,7 @@ if(!GAT.t0){GAT.t0=GUN.tick;GUN.tick=dt=>{window.GAT.pre();GAT.t0(dt);window.GAT
      ribbon lids and straps: a strip along RN points (D.uP), so a flap can roll back and a strap can hang and swing (strapStep: a small chain of points with weight)
      hard   buckles, handles, what sticks out
    Each has its ink line (the same shape a little fatter, seen from inside). */
-var IBG={L:[],by:{},geo:{},SHIFT:1};
+var IBG={L:[],by:Object.create(null),geo:{},SHIFT:1};
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),PI=Math.PI,cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(a,b,k)=>a+(b-a)*k,ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t);},C=h=>new THREE.Color(h);
 const RN=12;IBG.RN=RN;
@@ -78436,7 +78435,7 @@ IBG.fr=0;IBG.held=new Map();IBG.hov={k:null,t:0};IBG.belt=null;
 /* ---- his looks ---- */
 {const s0=saveLook;saveLook=function(){const r=s0.apply(this,arguments);try{const l=STORE.get('neon-orbit-look');if(l){l.bag=TOON.cfg.bag;STORE.set('neon-orbit-look',l);}}catch(e){}return r;};
  const p0=profLook;profLook=function(){const o=p0.apply(this,arguments);if(TOON.cfg.bag&&TOON.cfg.bag!==IBG.L[0].id)o.bag=TOON.cfg.bag;return o;};
- const c0=profClean;profClean=function(d,id){const r=c0.apply(this,arguments);if(r&&r.look){const b=d&&d.look&&d.look.bag;r.look.bag=typeof b==='string'&&Object.prototype.hasOwnProperty.call(IBG.by,b)?b:IBG.L[0].id;}return r;};
+ const c0=profClean;profClean=function(d,id){const r=c0.apply(this,arguments);if(r&&r.look){const b=d&&d.look&&d.look.bag;r.look.bag=typeof b==='string'&&IBG.by[b]?b:IBG.L[0].id;}return r;};
  const n0=newToon;newToon=function(){const T=n0.apply(this,arguments);if(T)T.bagId=TOON.cfg.bag;return T;};}
 /* ---- other players ---- */
 {const m0=PNET.me;PNET.me=function(){const a=m0.apply(this,arguments);if(IBG.me&&IBG.me.ph&&IBG.me.ph!=='draw'&&IBG.me.ph!=='close'&&Array.isArray(a))a.push(1);return a;};

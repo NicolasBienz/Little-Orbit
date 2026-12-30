@@ -6,7 +6,7 @@
      ribbon lids and straps: a strip along RN points (D.uP), so a flap can roll back and a strap can hang and swing (strapStep: a small chain of points with weight)
      hard   buckles, handles, what sticks out
    Each has its ink line (the same shape a little fatter, seen from inside). */
-var IBG={L:[],by:{},geo:{},SHIFT:1};
+var IBG={L:[],by:Object.create(null),geo:{},SHIFT:1};
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),PI=Math.PI,cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(a,b,k)=>a+(b-a)*k,ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t);},C=h=>new THREE.Color(h);
 const RN=12;IBG.RN=RN;

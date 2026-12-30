@@ -8,8 +8,7 @@
    they can sit in front of the hotbar; the tool's drop and pick-up move the view model itself (invaVMProj, called just before it's drawn).
    No hitch (the user's rule): everything the first opening needs (this canvas, the character picture's, their shaders, the slots) is made beforehand,
    a piece at a time at quiet moments (invWarmTick), and nothing is made while it plays.
-   Third person (and how others will see you, through st.inv): a sack pops up in front of him and he digs in it with both
-   hands until the inventory closes. INVA.k is that sack's 0..1 */
+   Third person (and how others see you): his own bag, 13zy-bag-*. (The sack that used to pop up here is still in this file, invaLittle is replaced there.) */
 var INVA={k:0,want:false,wt:0,k0:0};
 function invaFirst(){return !!(typeof fp!=='undefined'&&fp&&!fp.tp&&!fp.inRocket&&!fp.dive&&!fp.hs&&!intro);}
 /* ---- first person ---- */
