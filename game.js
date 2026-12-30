@@ -57265,6 +57265,7 @@ Object.assign(BZH.MK,{
  htcape:K=>{const L=[[.082,.262],[.100,.250],[.160,.190],[.215,.090],[.262,-.030],[.292,-.150],[.280,-.152],[.200,.080],[.140,.180],[.074,.248]];cap(K,L,30,cF(0xfdf6e2));for(const[r,y]of[[.128,.226],[.192,.139],[.241,.030],[.279,-.090]])cap(K,[[r,y+.012],[r+.007,y],[r+.002,y-.013]],30,cF(0x3a7fa8));cap(K,[[.080,.250],[.094,.262],[.090,.280],[.076,.276]],24,cF(0xd8402c));},
  httowl:K=>{const c=cF(0xfdf6e2),d=cF(0x5fa8c8);K.box(.36,.026,.34,c,{y:-.004,b:.012,bot:1});for(const s of[-1,1]){K.push();K.mv(s*.180,.006,0);K.rz(s*-1.18);K.box(.15,.022,.34,c,{x:s*.070,y:-.011,b:.010,bot:1});K.pop();}for(const z of[-.13,.13])K.box(.362,.0275,.024,d,{z,y:-.003,b:.004,bot:1});},
  htsnow:K=>{cap(K,[[.001,0],[.052,.001],[.055,.010],[.044,.026],[.040,.034],[.001,.036]],20,cS(0x8a3a2a));cap(K,[[.054,.008],[.057,.012],[.052,.017]],20,cB());K.ball(0,.070,0,.044,.044,.044,cS(0xbfe4f2),{seg:16});K.ball(-.012,.052,.036,.016,.020,.012,cS(0xffffff),{seg:8});K.ball(.014,.050,.036,.013,.016,.011,cS(0x3f8a4a),{seg:8});for(let i=0;i<7;i++)K.ball(Math.cos(i*2.4)*.034,.072+.026*Math.sin(i*1.7),.022+.014*Math.sin(i*2.4),.0042,.0042,.0042,cS(0xffffff),{seg:5});},
+ htbox:K=>{const w=cW(0xc8924e),d=cW(0x9a6630);for(const z of[-.15,.15])for(const y of[.012,.100])K.box(.50,.075,.022,y>.05?w:d,{y,z,b:.005,bot:1});for(const x of[-.24,.24])for(const y of[.012,.100])K.box(.022,.075,.30,y>.05?d:w,{x,y,b:.005,bot:1});for(let i=0;i<4;i++)K.box(.118,.022,.34,i%2?w:d,{x:-.186+i*.124,y:.178,b:.005,bot:1});for(const x of[-.225,.225])for(const z of[-.135,.135])K.box(.030,.176,.030,d,{x,z,b:.004,bot:1});for(const x of[-.22,.22])for(const y of[.050,.138])K.ball(x,y,.163,.008,.008,.005,cM(0x8a8f9c),{seg:6});},
  htpalm:K=>{cap(K,[[.001,0],[.046,.001],[.048,.008],[.040,.016],[.001,.018]],18,cB());K.tube([[0,.014,0],[.010,.060,0],[-.002,.108,0]],[.010,.006],7,cW(0xa8743a));for(let i=0;i<7;i++){const a=i/7*6.283,c=Math.cos(a),s=Math.sin(a);K.tube([[0,.108,0],[c*.030,.126,s*.030],[c*.062,.106,s*.062]],[.006,.0085,.002],5,cS(i%2?0x3f8a3a:0x56a84a));}for(const s of[-1,1])K.ball(s*.010,.100,.008,.008,.008,.008,cS(0x7a4a26),{seg:7});}
 });
 /* ================= poses ================= */
@@ -57313,6 +57314,7 @@ HTX.survey=function*(W,Q,L,room){const F=[],S=[],tabs=l=>Q.items.filter(q=>q.l==
   W.fsN=F;W.hseatN=S;};
 /* the same thing keeps its object: whoever is there goes on */
 HTX.merge=(old,L)=>{const M=new Map((old||[]).map(f=>[f.key,f])),R_=L.map(n=>{const o=M.get(n.key);if(!o)return n;M.delete(n.key);const sl=n.slots.map((s,i)=>{const z=o.slots&&o.slots[i];return z?Object.assign(z,s):s;});const N_=o.n;Object.assign(o,n);if(o.slots)o.slots=sl;if(N_!=null)o.n=N_;o.fl=null;o.off=0;return o;});for(const o of M.values())o.off=1;return R_;};
+/* the rooms keep their objects too (BZV.merge) */HTX.built=V=>{for(const f of V.fs)if(f.m)f.m=(V.sh||[]).find(m=>m.key===f.m.key)||f.m;};
 /* ================= who may, who wants ================= */
 const serveable=HTX.serveable=V=>(bzSave('hotel').staff.bell||0)>0||BZV.near(V);
 HTX.can=(V,N,m,f)=>{const u=U[f.t];return!!(u&&u.use&&!f.off&&(f.virt||state.items[f.k])&&(!f.m||f.m===m)&&!(N&&u.adult&&N.kid)&&!(u.sv&&(!f.sv||!serveable(V)))&&!(f.n!=null&&f.n<=0)&&f.slots.some(s=>!s.who)&&!(u.sv&&!u.many&&f.slots.some(s=>s.who)));};
@@ -57337,7 +57339,8 @@ HTX.wet=(N,on)=>{if(on&&!N.dry){N.dry=[N.cols,N.hat,N.slv,N.fl,N.fx,N.str,N.trs]
 /* ================= served ================= */
 HTX.ask=(V,N,m,f,s)=>{const q={n:++HTX.n,N,m,f,s,st:'wait',t0:V.t,w:null};(V.hq=V.hq||[]).push(q);V.sc=0;return q;};
 HTX.close=(V,q)=>{if(!q)return;V.hq=(V.hq||[]).filter(z=>z!==q);if(q.w&&q.w!==ME)HTX.srvEnd(q.w);V.sc=0;};
-HTX.srvEnd=w=>{BZH.take(w,'b');BZH.take(w,'r');w.hty=null;};
+HTX.srvEnd=w=>{BZH.take(w,'b');BZH.take(w,'r');w.hty=null;if(w.hcr){BZH.away(w.hcr);w.hcr=null;}};
+/* a box to stand on: who serves at the bar would hardly see over it */HTX.crate=(w,p,f)=>{const c=BZH.mesh('htbox');w.hcr=c;HTX.lay(c,p,f,null,w);};
 /* nobody came: he has waited long enough, or nobody is there any more */
 HTX.over=(V,q,bad,T=48)=>q.st!=='run'&&q.st!=='done'&&(V.t-q.t0>T||bad()||!serveable(V));
 /* waits standing until he's been served; what he does meanwhile */
@@ -57349,7 +57352,7 @@ HTX.jobs=(V,L)=>{const D=bzSave('hotel');if(!V.fs)return L;
   return L;};
 /* ================= every frame ================= */
 HTX.late=(V,dt)=>{if(!V.fs)return;for(const f of V.fs){const o=objs.items.get(f.k),H=o&&o.userData.ht,u=U[f.t];for(const s of f.slots)if(s.who&&(s.who.gone||s.who.fout)){s.who=null;s.in=0;}if(!H||f.off)continue;const on=f.on||f.slots.some(s=>s.in);H.on=on?1:0;if(f.hit){H.hit=0;f.hit=0;}if(u.late)u.late(V,f,H,dt);if(on&&u.loop&&(f.lt=(f.lt||0)-dt)<0){f.lt=u.loop[0]*(.85+.3*Math.random());EAR.cue(u.loop[1],f.p,u.loop[2]||14);}}
-  for(const q of V.hq||[]){const u=U[q.f.t],w=q.w,j=V.jobs.get('ht'+q.n);if(q.st==='run'&&(!j||!j.who)){q.st='wait';if(w&&w!==ME)HTX.srvEnd(w);q.w=null;continue;}if(q.st!=='run'||!w)continue;if(u.run)u.run(V,q,w,dt);/* close to it while he works */if(w!==ME&&u.by){const p=u.by(q.f,q,w);if(p){const l=w.p.length();w.p.lerp(p,1-Math.exp(-5*dt)).setLength(l);}}}
+  for(const q of V.hq||[]){const u=U[q.f.t],w=q.w,j=V.jobs.get('ht'+q.n);if(q.st==='run'&&(!j||!j.who)){q.st='wait';if(w&&w!==ME)HTX.srvEnd(w);q.w=null;continue;}if(q.st!=='run'||!w)continue;if(u.run)u.run(V,q,w,dt);/* close to it while he works */if(w!==ME&&u.by){const p=u.by(q.f,q,w);if(p){w.p.lerp(p,1-Math.exp(-5*dt));w.y=w.p.length()-R;}}}
   if(V.hseat)for(const e of V.hseat)if(e.who&&(e.who.gone||e.who.fout||e.who.he!==e))e.who=null;
   if(V.trash)V.trash=V.trash.filter(o=>{if((o.t-=dt)>0)return true;BZH.away(o.m);return false;});};
 HTX.bin=(V,m,t=4)=>{(V.trash=V.trash||[]).push({m,t});};
@@ -57377,7 +57380,7 @@ const row=(id,o)=>{U[id]=o;};
 row('htkey',{n:'Key rack',staff:1,slots(){},late(V,f,H){const n=BZV.H.free(V).length;H.n=Math.min(12,n);}});
 /* a trip: the guest walks off with a camera and comes back with something */
 row('htcon',{n:'Concierge desk',at:'at the concierge',mo:3,ev:1.1,pay:.05,hx:.045,sv:1,T:2.6,pose:'point',tx:'Arrange a trip',ic:'htmap',mh:1.95,slots(q,Q,f){f.sv=Q.use(Q.stand(q,1,0,.7)||Q.any(q,[2,3],0,.7));const s=Q.use(Q.stand(q,0,0,.7)||Q.any(q,[2,3],0,.7));f.slots=[{s}];},start(V,q){ec('htMap',q.f.p);},
- *use(V,N,m,f,s,bad){ec('htBell',f.p,18);const q=yield*HTX.served(V,N,m,f,s,bad,{pose:'order',run:'look'});if(!q)return 0;pay(V,N,m,f);yield{wait:.9,pose:'greet',f:s.s.f};s.who=null;const L=V.outs;if(!L.length||bad())return 1;const o=L[Math.random()*L.length|0];N.hw='on a trip';N.item=8;yield{go:o};let k=0;for(let i=0;i<2&&!bad();i++){const a=rnd(0,6.28),d=o.f.clone().applyAxisAngle(o.p.clone().normalize(),PI+a*.25-.8);k=0;yield{wait:2.7,pose:'photo',f:d,each:dt=>{if(!k&&N.pt>1.6){k=1;BZH.flash(N);}}};}
+ *use(V,N,m,f,s,bad){ec('htBell',f.p,18);const q=yield*HTX.served(V,N,m,f,s,bad,{pose:'order',run:'look'});if(!q)return 0;pay(V,N,m,f);yield{wait:.9,pose:'greet',f:s.s.f};s.who=null;const L=V.outs;if(!L.length||bad())return 1;const o=L.slice().sort((a,b)=>a.p.distanceTo(s.s.p)-b.p.distanceTo(s.s.p))[Math.min(L.length-1,Math.random()*2|0)];N.hw='on a trip';N.item=8;yield{go:o};let k=0;for(let i=0;i<2&&!bad();i++){const a=rnd(0,6.28),d=o.f.clone().applyAxisAngle(o.p.clone().normalize(),PI+a*.25-.8);k=0;yield{wait:2.3,pose:'photo',f:d,each:dt=>{if(!k&&N.pt>1.6){k=1;BZH.flash(N);}}};}
   N.item=0;if(bad())return 1;const G=BZH.mesh(pick(['htsnow','htpalm']));BZH.give(N,'r',G,{y:.0});N.hold='cup';BZH.bub(N,'star',1.6);yield{go:m.di||s.s};yield{wait:1.1,pose:'inspect',f:N.f.clone()};BZH.take(N,'r');N.hold=null;return 1;}});
 /* he phones a friend: the friend comes, sooner than anybody else would have */
 row('htphone',{n:'Phone booth',at:'on the telephone',mo:1.4,ev:1.6,pay:.02,hx:.012,loop:null,slots(q,Q,f){f.slots=[{s:Q.use(Q.stand(q,0,0,.6))}];},
@@ -57397,7 +57400,7 @@ row('htcof',{n:'Coffee corner',at:'having a coffee',food:1,mo:4,ev:1.2,pay:.024,
  *use(V,N,m,f,s,bad){s.in=1;ec('htPour',f.p,13,{at:.5});yield{wait:2.2,pose:'take',f:s.s.f};s.in=0;if(bad())return 0;BZH.give(N,'r',BZH.mesh('htcup'),{y:-.012});N.hold='cup';pay(V,N,m,f);const E=HTX.seat(V,N,m,s.s.p,0);if(E&&E.key){s.who=null;yield*sitWith(V,N,E,rnd(8,11),'drink',t=>{if(N.hold){BZH.take(N,'r');N.hold=null;}return'drink';});}else{yield{wait:rnd(7.5,9.5),pose:'htsip',f:s.s.f};}BZH.take(N,'r');N.hold=null;return 1;}});
 /* ================= the bar ================= */
 row('htbar',{n:'Hotel bar',at:'at the bar',adult:1,many:1,ev:5,mo:0,pay:.05,hx:.03,sv:1,T:3.2,pose:'htshake',tx:'Shake a cocktail',ic:'htbar',mh:1.95,slots(q,Q,f,E){f.slots=E.map(e=>{const s=Q.use(Q.stand(q,0,e.x*(q.r.sz||1),.55));if(!s)return null;return{s,E:{...e,tp:q.o.localToWorld(new V3(e.x,1.06,.13).multiplyScalar(q.r.sz||1)),kind:'table'}};});f.sv=Q.use(Q.stand(q,1,0,.7)||Q.any(q,[2,3],0,.7));},
- by:(f,q)=>{const l=O_(f).worldToLocal(f.sv.p.clone());return l.z<-.3?at(f,cl(q.s.E.x*.75,-.5,.5),0,-.68):null;},start(V,q,w){if(w!==ME)BZH.give(w,'b',BZH.mesh('htshk'),{y:.0,z:-.01});q.f.on=1;},run(V,q,w,dt){q.f.on=1;if((q.lt=(q.lt||0)-dt)<0){q.lt=.25;if(V.t-q.t1<2.3)ec('htIce',q.f.p,14);else if(!q.pr){q.pr=1;ec('htPour',q.f.p,14);}}},fin(V,q){q.f.on=0;},
+ by:(f,q)=>{const l=O_(f).worldToLocal(f.sv.p.clone());return l.z<-.3?at(f,cl(q.s.E.x*.75,-.5,.5),.20,-.66):null;},start(V,q,w){if(w!==ME){BZH.give(w,'b',BZH.mesh('htshk'),{y:.0,z:-.01});const p=U.htbar.by(q.f,q,w);if(p)HTX.crate(w,at(q.f,cl(q.s.E.x*.75,-.5,.5),0,-.66),dir(q.f,0,1));}q.f.on=1;},run(V,q,w,dt){q.f.on=1;if((q.lt=(q.lt||0)-dt)<0){q.lt=.25;if(V.t-q.t1<2.3)ec('htIce',q.f.p,14);else if(!q.pr){q.pr=1;ec('htPour',q.f.p,14);}}},fin(V,q){q.f.on=0;},
  late(V,f,H){if(f.on&&!(V.hq||[]).some(q=>q.f===f&&q.st==='run'))f.on=0;},
  *use(V,N,m,f,s,bad){const E=s.E,G=BZH.mesh('htglass'),T=rnd(9.5,13),tp=at(f,E.x-.05,1.065,.085);let q=null,ok=0,tt=0,h=0;yield{sit:E,wait:1e3,pose:'sit',each:dt=>{if((N.sq||0)<.92||!(N.cmd.wait>0))return;if(!q){q=ask(V,N,m,f,s);}tt+=dt;if(!ok){if(q.st==='done'){ok=1;tt=0;pay(V,N,m,f);lay(G,tp,E.f,E.up,N);ec('htGlass',tp,13);}else if(over(V,q,bad))N.cmd.wait=0;N.pose=q.st==='run'?'chat':tt<1.6?'call':tt>24?'drum':'sit';return;}
    if(tt<.8){N.pose='sit';return;}if(!h){h=1;BZH.away(G);BZH.give(N,'r',G,{y:-.045});N.hold='glass';}N.pose='drink';if(tt>T||bad()){BZH.take(N,'r');N.hold=null;lay(G,tp,E.f,E.up);HTX.bin(V,G,5);ec('htGlass',tp,12);N.cmd.wait=0;}}};close(V,q);BZH.take(N,'r');N.hold=null;return ok;}});
@@ -57434,8 +57437,8 @@ row('htbag',{n:'Punch bag',at:'boxing',mo:1.2,ev:1.6,pay:.018,hx:.018,slots(q,Q,
 row('htlift',{n:'Weights',at:'lifting weights',adult:1,mo:1.2,ev:1.6,pay:.02,hx:.02,slots(q,Q,f){f.slots=[{s:one(q,Q,[2,3,0],.10)}];},late(V,f,H){H.u=f.u||0;},
  *use(V,N,m,f,s,bad){const F=dir(f,0,1),y=flr(f,0,.20),p=at(f,0,y,.35),l=O_(f).worldToLocal(s.s.p.clone());if(l.z>.7)yield{hop:p,h:.85,T:.85};else{yield step(N,at(f,Math.sign(l.x)*.80,0,.10),F);yield step(N,p,F);}N.f.copy(F);let c0=0;const T=4.6*(2+(Math.random()*2|0));s.in=1;yield{f:F,pose:'htpress',until:()=>{if(N.pp!=='htpress')return false;const u=HTX.lift(N.pt);if(c0>.15&&u<=.15)ec('htBar',p,16);c0=u;f.u=u;return N.pt>T-.15||bad();}};f.u=0;s.in=0;pay(V,N,m,f);yield{wait:1.5,pose:'cheer0'};if(l.z>.7)yield{hop:s.s.p.clone(),h:.85,T:.85};else{yield step(N,at(f,Math.sign(l.x)*.80,0,.10),F);yield step(N,s.s.p,F);}return 1;}});
 /* ================= for the maids ================= clean linen on the shelf: beds and towels take half the time */
-row('htwash',{n:'Laundry machine',staff:1,ic:'htwash',loop:[1.9,'htDrum',12],slots(q,Q,f){f.sv=one(q,Q,[0,2,3]);if(f.n==null)f.n=0;},late(V,f,H){H.n=Math.min(6,Math.ceil(f.n/2));f.on=(f.wt||0)>V.t?1:0;H.on=f.on;},
- jobs(V,f,L){if(f.n<=0&&f.sv&&!((f.wt||0)>V.t))L.push({id:'ln'+f.k,k:'htwash',role:'maid',s:f.sv,m:up(f.p,1.6),T:3,pose:'put',name:'Laundry machine',tx:'Wash the linen',calm:1,snd:'foley-fabric-slide',start(){f.wt=V.t+7;},drop(){f.wt=0;},fin(){f.n=12;HTX.tally('htwash',0);ec('htFold',f.p);}});
+row('htwash',{n:'Laundry machine',staff:1,ic:'htwash',loop:[1.9,'htDrum',12],slots(q,Q,f){f.sv=one(q,Q,[0,2,3]);if(f.n==null)f.n=0;},late(V,f,H){/* seven seconds in the drum, then it lies there folded */if(f.wt&&V.t>f.wt){f.wt=0;f.n=12;ec('htFold',f.p);}H.n=Math.min(6,Math.ceil(f.n/2));f.on=f.wt?1:0;H.on=f.on;},
+ jobs(V,f,L){if(f.n<=0&&f.sv&&!f.wt)L.push({id:'ln'+f.k,k:'htwash',role:'maid',s:f.sv,m:up(f.p,1.6),T:3,pose:'put',name:'Laundry machine',tx:'Wash the linen',calm:1,snd:'foley-fabric-slide',fin(){f.wt=V.t+7;HTX.tally('htwash',0);ec('htDoor',f.p,12);}});
   /* what there is to do with linen goes quicker while there is some */if(f.n>0)for(const j of L)if(/^(bed|tow)/.test(j.id)&&!j.ln){j.ln=1;j.T*=.5;const f0=j.fin;j.fin=(...a)=>{f.n=Math.max(0,f.n-1);return f0(...a);};}}});
 /* ================= things that were there before ================= */
 row('bglounge',{n:'Sun lounger',at:'in the sun',ev:0,mo:()=>LIT.dayK>.3?2.2:0,pay:.012,hx:.025,slots(q,Q,f,E){const s=one(q,Q,[0,2,3]);if(E[0])f.slots=[{s,E:E[0]}];},
@@ -57448,7 +57451,7 @@ const vend={n:'Vending machine',at:'at the vending machine',ev:1,mo:.4,pay:.018,
    Stays    HTX.again: who likes it here stays another night at half price (S.day.ln counts them), twice at most.
    Programme  S.prog 'piano' | 'dance' | 'gym', chosen in the books. Its place is a row of HTX.U like any thing (pgpiano, pgdance, pggym; f.virt = no item of its own), so guests go there as to the sauna: piano = a pianist comes and plays on the lot's piano, they listen and clap;
             dance = to the lot's jukebox, radio or record player; gym = a trainer on open ground, all to one count. HTX.evening finds the places while the lot is surveyed, HTX.prog brings the pianist or trainer (V.pgN) and sends him home.
-   Trolley  (bgtrolley) the bellhop fetches it, takes every suitcase that waits at the desk, leaves it before each door and brings it back: N.trl = the place at work it belongs to, N.tr = what he pushes. */
+   Trolley  (bgtrolley) the bellhop fetches it, takes every suitcase that waits at the desk, leaves it before each door and brings it back: N.trl = the place at work it belongs to, N.trm = what he pushes. */
 {
 const V3=THREE.Vector3,cl=BZV.cl,rnd=BZV.rnd,K=BZV.K.hotel,H=BZV.H,ME=BZV.ME,PI=Math.PI,U=HTX.U,first=!HTX.live8;HTX.live8=1;const{pick,up}=HTX,sk=()=>typeof skillHas!=='function'||skillHas('k4');
 /* ================= classes ================= */
@@ -57499,7 +57502,7 @@ U.bgtrolley={n:'Luggage trolley',staff:1,slots(q,Q,f){f.sv=Q.use(Q.any(q,[3,2,0,
  /* every suitcase that waits goes along */jobs(V,f,L){for(const j of L)if(/^lg/.test(j.id)&&!j.tl){j.tl=1;const f0=j.fin;j.fin=x=>{f0(x);if(x===ME||x.trl!==f)return;x.hold=null;let n=1;for(const b of V.lug)if(b.st==='desk'&&!b.who&&n<4){n++;b.who=x;b.st='up';b.t1=V.t;}for(const b of V.lug)if(b.st==='desk')V.jobs.delete('lg'+b.n);V.sc=0;};}
   /* the next one is his turn as soon as one is put down */for(const j of L)if(/^lp/.test(j.id)&&!j.tl&&j.only&&j.only!==ME&&j.only.trl===f){j.tl=1;const w=j.only,f0=j.fin;j.fin=x=>{f0(x);const b=V.lug.find(b=>b.who===w&&b.st==='up');if(b){w.load={b};V.sc=0;}};}},
  late(){}};
-function trOff(N){const f=N.trl;if(f){f.tw=null;const o=objs.items.get(f.k);if(o)o.visible=true;}if(N.tr){N.tr.removeFromParent();N.tr=null;}N.trl=N.trA=null;}
+function trOff(N){const f=N.trl;if(f){f.tw=null;const o=objs.items.get(f.k);if(o)o.visible=true;}if(N.trm){N.trm.removeFromParent();N.trm=null;}N.trl=N.trA=null;}
 if(first){const p0=K.pre;K.pre=function*(V,N,b){if(N.role!=='bell'){yield*p0(V,N,b);return;}const lg=b&&/^l[gp]/.test(b.id),f=N.trl;
    if(f&&(f.off||!f.sv||!state.items[f.k]))trOff(N);
    else if(f){const m=N.trA;/* back to it first: it stands before the last door */if(m&&m.do&&!m.off){if(N.p.distanceTo(m.do.p)>.45)yield{go:m.do};N.trA=null;}
@@ -57508,8 +57511,8 @@ if(first){const p0=K.pre;K.pre=function*(V,N,b){if(N.role!=='bell'){yield*p0(V,N
    /* before the door it stays, he goes in with the bags in his arms */if(N.trl&&b&&/^lp/.test(b.id)){const q=V.lug.find(q=>'lp'+q.n===b.id),m=q&&q.m;if(m&&m.do&&!m.off){yield{go:m.do};N.trA=m;yield{wait:.7,pose:'take',f:m.do.f};N.hold='tub';}}};
  const l0=K.lost;K.lost=function(V,N){if(N.trl)trOff(N);l0(V,N);};}
 /* it goes before him; the bags ride on it. After the people were posed (HSV.tick) */
-HTX.push=dt=>{for(const N of BZV.C?BZV.C.L:[]){const f=N.trl;if(!f)continue;const V=N.V,o=objs.items.get(f.k);if(!V||V.gone||N.gone||N.fout||!o||f.off){trOff(N);continue;}if(!N.tr){N.tr=o.clone(true);N.tr.traverse(c=>{c.raycast=()=>{};});N.tr.visible=true;BZV.root.add(N.tr);N.tf=N.f.clone();N.tp=N.p.clone();N.tl=0;}
-   o.visible=false;const T=N.tr,L=V.lev?V.lev(N.p):0,s=(state.items[f.k]||{}).sz||1;if(!N.trA){_u.copy(N.p).normalize();N.tf.lerp(N.f,1-Math.exp(-7*dt)).addScaledVector(_u,-N.tf.dot(_u)).normalize();N.tp.copy(N.p).addScaledVector(N.tf,.62*s+.30).setLength(N.p.length());N.tl=L;if(!N.stair)N.hold='cart';}
+HTX.push=dt=>{for(const N of BZV.C?BZV.C.L:[]){const f=N.trl;if(!f)continue;const V=N.V,o=objs.items.get(f.k);if(!V||V.gone||N.gone||N.fout||!o||f.off){trOff(N);continue;}if(!N.trm){N.trm=o.clone(true);N.trm.traverse(c=>{c.raycast=()=>{};});N.trm.visible=true;BZV.root.add(N.trm);N.tf=N.f.clone();N.tp=N.p.clone();N.tl=0;}
+   o.visible=false;const T=N.trm,L=V.lev?V.lev(N.p):0,s=(state.items[f.k]||{}).sz||1;if(!N.trA){_u.copy(N.p).normalize();N.tf.lerp(N.f,1-Math.exp(-7*dt)).addScaledVector(_u,-N.tf.dot(_u)).normalize();N.tp.copy(N.p).addScaledVector(N.tf,.62*s+.30).setLength(N.p.length());N.tl=L;if(!N.stair)N.hold='cart';}
    const vis=!(N.stair&&!N.trA)&&(fp||showAll||!V.gr||V.gr.lv.length<2||(N.tl||0)<=lvl);T.visible=vis;/* its long side runs ahead */_u.copy(V.F.c).normalize();_x.copy(N.tf).addScaledVector(_u,-N.tf.dot(_u)).normalize();_f.crossVectors(_x,_u);T.position.copy(N.tp);T.quaternion.setFromRotationMatrix(_m.makeBasis(_x,_u,_f));
    let i=0;for(const b of V.lug)if(b.who===N){if(N.trA&&N.load&&N.load.b===b)continue;const e=ON[Math.min(i,1)],k=i++;_p.copy(N.tp).addScaledVector(_x,e[0]*s+(k>1?.3:0)).addScaledVector(_u,(TOP[styOf(state.items[f.k]).id]||.30)*s+(k%2)*.44).addScaledVector(_f,k>1?-.12:0);b.o.visible=vis;b.o.matrix.compose(_p,_q.setFromRotationMatrix(_m.makeBasis(_x,_u,_f)),one);b.o.matrixWorldNeedsUpdate=true;}
    if(N.v>.3&&!N.trA&&N.p.distanceTo(camera.position)<9&&(N.cr=(N.cr||0)-dt)<0){N.cr=1.1;EAR.cue('htBelt',N.tp,9,{g:.5});}}};

@@ -4,7 +4,7 @@
    Stays    HTX.again: who likes it here stays another night at half price (S.day.ln counts them), twice at most.
    Programme  S.prog 'piano' | 'dance' | 'gym', chosen in the books. Its place is a row of HTX.U like any thing (pgpiano, pgdance, pggym; f.virt = no item of its own), so guests go there as to the sauna: piano = a pianist comes and plays on the lot's piano, they listen and clap;
             dance = to the lot's jukebox, radio or record player; gym = a trainer on open ground, all to one count. HTX.evening finds the places while the lot is surveyed, HTX.prog brings the pianist or trainer (V.pgN) and sends him home.
-   Trolley  (bgtrolley) the bellhop fetches it, takes every suitcase that waits at the desk, leaves it before each door and brings it back: N.trl = the place at work it belongs to, N.tr = what he pushes. */
+   Trolley  (bgtrolley) the bellhop fetches it, takes every suitcase that waits at the desk, leaves it before each door and brings it back: N.trl = the place at work it belongs to, N.trm = what he pushes. */
 {
 const V3=THREE.Vector3,cl=BZV.cl,rnd=BZV.rnd,K=BZV.K.hotel,H=BZV.H,ME=BZV.ME,PI=Math.PI,U=HTX.U,first=!HTX.live8;HTX.live8=1;const{pick,up}=HTX,sk=()=>typeof skillHas!=='function'||skillHas('k4');
 /* ================= classes ================= */
@@ -55,7 +55,7 @@ U.bgtrolley={n:'Luggage trolley',staff:1,slots(q,Q,f){f.sv=Q.use(Q.any(q,[3,2,0,
  /* every suitcase that waits goes along */jobs(V,f,L){for(const j of L)if(/^lg/.test(j.id)&&!j.tl){j.tl=1;const f0=j.fin;j.fin=x=>{f0(x);if(x===ME||x.trl!==f)return;x.hold=null;let n=1;for(const b of V.lug)if(b.st==='desk'&&!b.who&&n<4){n++;b.who=x;b.st='up';b.t1=V.t;}for(const b of V.lug)if(b.st==='desk')V.jobs.delete('lg'+b.n);V.sc=0;};}
   /* the next one is his turn as soon as one is put down */for(const j of L)if(/^lp/.test(j.id)&&!j.tl&&j.only&&j.only!==ME&&j.only.trl===f){j.tl=1;const w=j.only,f0=j.fin;j.fin=x=>{f0(x);const b=V.lug.find(b=>b.who===w&&b.st==='up');if(b){w.load={b};V.sc=0;}};}},
  late(){}};
-function trOff(N){const f=N.trl;if(f){f.tw=null;const o=objs.items.get(f.k);if(o)o.visible=true;}if(N.tr){N.tr.removeFromParent();N.tr=null;}N.trl=N.trA=null;}
+function trOff(N){const f=N.trl;if(f){f.tw=null;const o=objs.items.get(f.k);if(o)o.visible=true;}if(N.trm){N.trm.removeFromParent();N.trm=null;}N.trl=N.trA=null;}
 if(first){const p0=K.pre;K.pre=function*(V,N,b){if(N.role!=='bell'){yield*p0(V,N,b);return;}const lg=b&&/^l[gp]/.test(b.id),f=N.trl;
    if(f&&(f.off||!f.sv||!state.items[f.k]))trOff(N);
    else if(f){const m=N.trA;/* back to it first: it stands before the last door */if(m&&m.do&&!m.off){if(N.p.distanceTo(m.do.p)>.45)yield{go:m.do};N.trA=null;}
@@ -64,8 +64,8 @@ if(first){const p0=K.pre;K.pre=function*(V,N,b){if(N.role!=='bell'){yield*p0(V,N
    /* before the door it stays, he goes in with the bags in his arms */if(N.trl&&b&&/^lp/.test(b.id)){const q=V.lug.find(q=>'lp'+q.n===b.id),m=q&&q.m;if(m&&m.do&&!m.off){yield{go:m.do};N.trA=m;yield{wait:.7,pose:'take',f:m.do.f};N.hold='tub';}}};
  const l0=K.lost;K.lost=function(V,N){if(N.trl)trOff(N);l0(V,N);};}
 /* it goes before him; the bags ride on it. After the people were posed (HSV.tick) */
-HTX.push=dt=>{for(const N of BZV.C?BZV.C.L:[]){const f=N.trl;if(!f)continue;const V=N.V,o=objs.items.get(f.k);if(!V||V.gone||N.gone||N.fout||!o||f.off){trOff(N);continue;}if(!N.tr){N.tr=o.clone(true);N.tr.traverse(c=>{c.raycast=()=>{};});N.tr.visible=true;BZV.root.add(N.tr);N.tf=N.f.clone();N.tp=N.p.clone();N.tl=0;}
-   o.visible=false;const T=N.tr,L=V.lev?V.lev(N.p):0,s=(state.items[f.k]||{}).sz||1;if(!N.trA){_u.copy(N.p).normalize();N.tf.lerp(N.f,1-Math.exp(-7*dt)).addScaledVector(_u,-N.tf.dot(_u)).normalize();N.tp.copy(N.p).addScaledVector(N.tf,.62*s+.30).setLength(N.p.length());N.tl=L;if(!N.stair)N.hold='cart';}
+HTX.push=dt=>{for(const N of BZV.C?BZV.C.L:[]){const f=N.trl;if(!f)continue;const V=N.V,o=objs.items.get(f.k);if(!V||V.gone||N.gone||N.fout||!o||f.off){trOff(N);continue;}if(!N.trm){N.trm=o.clone(true);N.trm.traverse(c=>{c.raycast=()=>{};});N.trm.visible=true;BZV.root.add(N.trm);N.tf=N.f.clone();N.tp=N.p.clone();N.tl=0;}
+   o.visible=false;const T=N.trm,L=V.lev?V.lev(N.p):0,s=(state.items[f.k]||{}).sz||1;if(!N.trA){_u.copy(N.p).normalize();N.tf.lerp(N.f,1-Math.exp(-7*dt)).addScaledVector(_u,-N.tf.dot(_u)).normalize();N.tp.copy(N.p).addScaledVector(N.tf,.62*s+.30).setLength(N.p.length());N.tl=L;if(!N.stair)N.hold='cart';}
    const vis=!(N.stair&&!N.trA)&&(fp||showAll||!V.gr||V.gr.lv.length<2||(N.tl||0)<=lvl);T.visible=vis;/* its long side runs ahead */_u.copy(V.F.c).normalize();_x.copy(N.tf).addScaledVector(_u,-N.tf.dot(_u)).normalize();_f.crossVectors(_x,_u);T.position.copy(N.tp);T.quaternion.setFromRotationMatrix(_m.makeBasis(_x,_u,_f));
    let i=0;for(const b of V.lug)if(b.who===N){if(N.trA&&N.load&&N.load.b===b)continue;const e=ON[Math.min(i,1)],k=i++;_p.copy(N.tp).addScaledVector(_x,e[0]*s+(k>1?.3:0)).addScaledVector(_u,(TOP[styOf(state.items[f.k]).id]||.30)*s+(k%2)*.44).addScaledVector(_f,k>1?-.12:0);b.o.visible=vis;b.o.matrix.compose(_p,_q.setFromRotationMatrix(_m.makeBasis(_x,_u,_f)),one);b.o.matrixWorldNeedsUpdate=true;}
    if(N.v>.3&&!N.trA&&N.p.distanceTo(camera.position)<9&&(N.cr=(N.cr||0)-dt)<0){N.cr=1.1;EAR.cue('htBelt',N.tp,9,{g:.5});}}};

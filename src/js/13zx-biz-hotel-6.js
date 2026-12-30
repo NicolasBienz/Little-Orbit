@@ -51,6 +51,7 @@ Object.assign(BZH.MK,{
  htcape:K=>{const L=[[.082,.262],[.100,.250],[.160,.190],[.215,.090],[.262,-.030],[.292,-.150],[.280,-.152],[.200,.080],[.140,.180],[.074,.248]];cap(K,L,30,cF(0xfdf6e2));for(const[r,y]of[[.128,.226],[.192,.139],[.241,.030],[.279,-.090]])cap(K,[[r,y+.012],[r+.007,y],[r+.002,y-.013]],30,cF(0x3a7fa8));cap(K,[[.080,.250],[.094,.262],[.090,.280],[.076,.276]],24,cF(0xd8402c));},
  httowl:K=>{const c=cF(0xfdf6e2),d=cF(0x5fa8c8);K.box(.36,.026,.34,c,{y:-.004,b:.012,bot:1});for(const s of[-1,1]){K.push();K.mv(s*.180,.006,0);K.rz(s*-1.18);K.box(.15,.022,.34,c,{x:s*.070,y:-.011,b:.010,bot:1});K.pop();}for(const z of[-.13,.13])K.box(.362,.0275,.024,d,{z,y:-.003,b:.004,bot:1});},
  htsnow:K=>{cap(K,[[.001,0],[.052,.001],[.055,.010],[.044,.026],[.040,.034],[.001,.036]],20,cS(0x8a3a2a));cap(K,[[.054,.008],[.057,.012],[.052,.017]],20,cB());K.ball(0,.070,0,.044,.044,.044,cS(0xbfe4f2),{seg:16});K.ball(-.012,.052,.036,.016,.020,.012,cS(0xffffff),{seg:8});K.ball(.014,.050,.036,.013,.016,.011,cS(0x3f8a4a),{seg:8});for(let i=0;i<7;i++)K.ball(Math.cos(i*2.4)*.034,.072+.026*Math.sin(i*1.7),.022+.014*Math.sin(i*2.4),.0042,.0042,.0042,cS(0xffffff),{seg:5});},
+ htbox:K=>{const w=cW(0xc8924e),d=cW(0x9a6630);for(const z of[-.15,.15])for(const y of[.012,.100])K.box(.50,.075,.022,y>.05?w:d,{y,z,b:.005,bot:1});for(const x of[-.24,.24])for(const y of[.012,.100])K.box(.022,.075,.30,y>.05?d:w,{x,y,b:.005,bot:1});for(let i=0;i<4;i++)K.box(.118,.022,.34,i%2?w:d,{x:-.186+i*.124,y:.178,b:.005,bot:1});for(const x of[-.225,.225])for(const z of[-.135,.135])K.box(.030,.176,.030,d,{x,z,b:.004,bot:1});for(const x of[-.22,.22])for(const y of[.050,.138])K.ball(x,y,.163,.008,.008,.005,cM(0x8a8f9c),{seg:6});},
  htpalm:K=>{cap(K,[[.001,0],[.046,.001],[.048,.008],[.040,.016],[.001,.018]],18,cB());K.tube([[0,.014,0],[.010,.060,0],[-.002,.108,0]],[.010,.006],7,cW(0xa8743a));for(let i=0;i<7;i++){const a=i/7*6.283,c=Math.cos(a),s=Math.sin(a);K.tube([[0,.108,0],[c*.030,.126,s*.030],[c*.062,.106,s*.062]],[.006,.0085,.002],5,cS(i%2?0x3f8a3a:0x56a84a));}for(const s of[-1,1])K.ball(s*.010,.100,.008,.008,.008,.008,cS(0x7a4a26),{seg:7});}
 });
 /* ================= poses ================= */
@@ -99,6 +100,7 @@ HTX.survey=function*(W,Q,L,room){const F=[],S=[],tabs=l=>Q.items.filter(q=>q.l==
   W.fsN=F;W.hseatN=S;};
 /* the same thing keeps its object: whoever is there goes on */
 HTX.merge=(old,L)=>{const M=new Map((old||[]).map(f=>[f.key,f])),R_=L.map(n=>{const o=M.get(n.key);if(!o)return n;M.delete(n.key);const sl=n.slots.map((s,i)=>{const z=o.slots&&o.slots[i];return z?Object.assign(z,s):s;});const N_=o.n;Object.assign(o,n);if(o.slots)o.slots=sl;if(N_!=null)o.n=N_;o.fl=null;o.off=0;return o;});for(const o of M.values())o.off=1;return R_;};
+/* the rooms keep their objects too (BZV.merge) */HTX.built=V=>{for(const f of V.fs)if(f.m)f.m=(V.sh||[]).find(m=>m.key===f.m.key)||f.m;};
 /* ================= who may, who wants ================= */
 const serveable=HTX.serveable=V=>(bzSave('hotel').staff.bell||0)>0||BZV.near(V);
 HTX.can=(V,N,m,f)=>{const u=U[f.t];return!!(u&&u.use&&!f.off&&(f.virt||state.items[f.k])&&(!f.m||f.m===m)&&!(N&&u.adult&&N.kid)&&!(u.sv&&(!f.sv||!serveable(V)))&&!(f.n!=null&&f.n<=0)&&f.slots.some(s=>!s.who)&&!(u.sv&&!u.many&&f.slots.some(s=>s.who)));};
@@ -123,7 +125,8 @@ HTX.wet=(N,on)=>{if(on&&!N.dry){N.dry=[N.cols,N.hat,N.slv,N.fl,N.fx,N.str,N.trs]
 /* ================= served ================= */
 HTX.ask=(V,N,m,f,s)=>{const q={n:++HTX.n,N,m,f,s,st:'wait',t0:V.t,w:null};(V.hq=V.hq||[]).push(q);V.sc=0;return q;};
 HTX.close=(V,q)=>{if(!q)return;V.hq=(V.hq||[]).filter(z=>z!==q);if(q.w&&q.w!==ME)HTX.srvEnd(q.w);V.sc=0;};
-HTX.srvEnd=w=>{BZH.take(w,'b');BZH.take(w,'r');w.hty=null;};
+HTX.srvEnd=w=>{BZH.take(w,'b');BZH.take(w,'r');w.hty=null;if(w.hcr){BZH.away(w.hcr);w.hcr=null;}};
+/* a box to stand on: who serves at the bar would hardly see over it */HTX.crate=(w,p,f)=>{const c=BZH.mesh('htbox');w.hcr=c;HTX.lay(c,p,f,null,w);};
 /* nobody came: he has waited long enough, or nobody is there any more */
 HTX.over=(V,q,bad,T=48)=>q.st!=='run'&&q.st!=='done'&&(V.t-q.t0>T||bad()||!serveable(V));
 /* waits standing until he's been served; what he does meanwhile */
@@ -135,7 +138,7 @@ HTX.jobs=(V,L)=>{const D=bzSave('hotel');if(!V.fs)return L;
   return L;};
 /* ================= every frame ================= */
 HTX.late=(V,dt)=>{if(!V.fs)return;for(const f of V.fs){const o=objs.items.get(f.k),H=o&&o.userData.ht,u=U[f.t];for(const s of f.slots)if(s.who&&(s.who.gone||s.who.fout)){s.who=null;s.in=0;}if(!H||f.off)continue;const on=f.on||f.slots.some(s=>s.in);H.on=on?1:0;if(f.hit){H.hit=0;f.hit=0;}if(u.late)u.late(V,f,H,dt);if(on&&u.loop&&(f.lt=(f.lt||0)-dt)<0){f.lt=u.loop[0]*(.85+.3*Math.random());EAR.cue(u.loop[1],f.p,u.loop[2]||14);}}
-  for(const q of V.hq||[]){const u=U[q.f.t],w=q.w,j=V.jobs.get('ht'+q.n);if(q.st==='run'&&(!j||!j.who)){q.st='wait';if(w&&w!==ME)HTX.srvEnd(w);q.w=null;continue;}if(q.st!=='run'||!w)continue;if(u.run)u.run(V,q,w,dt);/* close to it while he works */if(w!==ME&&u.by){const p=u.by(q.f,q,w);if(p){const l=w.p.length();w.p.lerp(p,1-Math.exp(-5*dt)).setLength(l);}}}
+  for(const q of V.hq||[]){const u=U[q.f.t],w=q.w,j=V.jobs.get('ht'+q.n);if(q.st==='run'&&(!j||!j.who)){q.st='wait';if(w&&w!==ME)HTX.srvEnd(w);q.w=null;continue;}if(q.st!=='run'||!w)continue;if(u.run)u.run(V,q,w,dt);/* close to it while he works */if(w!==ME&&u.by){const p=u.by(q.f,q,w);if(p){w.p.lerp(p,1-Math.exp(-5*dt));w.y=w.p.length()-R;}}}
   if(V.hseat)for(const e of V.hseat)if(e.who&&(e.who.gone||e.who.fout||e.who.he!==e))e.who=null;
   if(V.trash)V.trash=V.trash.filter(o=>{if((o.t-=dt)>0)return true;BZH.away(o.m);return false;});};
 HTX.bin=(V,m,t=4)=>{(V.trash=V.trash||[]).push({m,t});};
