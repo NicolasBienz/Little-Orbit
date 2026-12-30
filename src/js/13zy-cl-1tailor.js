@@ -3,7 +3,7 @@
    gloves cut from his own hands, things on his wrist and on his back. All of it lands in the same one mesh. */
 {
 const PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,mn=Math.min,mx=Math.max,ab=Math.abs,hyp=Math.hypot,{TX,TZ,X0,HC,AD,ss,mix,cl,torR,legAt,toArm,fromArm,AL}=CLO.m,W0=[-.222,.395,-.143],fn=v=>typeof v==='function'?v:()=>v;
-const k0=CLO.kit;CLO.kit=()=>{const K=k0();
+const k0=CLO.kit;CLO.kit=M=>{const K=k0(M);
  /* a drape whose outside looks away from `from` (a point or a function of the point) */
  K.sheet=(p,nu,nv,f,o={})=>{const u=.47,v=.5,e=.02,a=p(u-e,v),b=p(u+e,v),c=p(u,v-e),d=p(u,v+e),q=p(u,v),w=typeof o.from==='function'?o.from(q):o.from||[TX,q[1],TZ],x=b.map((r,i)=>r-a[i]),y=d.map((r,i)=>r-c[i]),n=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];return K.drape(p,nu,nv,f,{...o,flip:n[0]*(q[0]-w[0])+n[1]*(q[1]-w[1])+n[2]*(q[2]-w[2])<0});};
  /* a line opened at the front (or at angle a): it runs from his left round behind to his right. gap = left out there */

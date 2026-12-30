@@ -10,6 +10,9 @@
 - A corner of a mesh never snaps further than its own cell (the shards in the toe of the soles).
 - Skirts, gowns, coat tails (part 9): sitting, the front lies over the lap and falls at the knees, the back hangs; crouching, the hem spreads over knees and heels; the distance from the leg is taken out before the leg bends and put back after (`r9`), so cloth no longer folds through itself; a skirt keeps its own normals. A bottom with cover y0 .262 to .30 hides the hem of the top in it by itself. Edge light off where cloth turns away (pale patches).
 - His right red shoe is cut round (-.127,-.115).
+- Slices: `CLO.cut(id,style,ms)` makes a garment in slices of a few ms for everybody but the player (`CLO.geo` still makes it at once). `draw` is run again from its start for each slice, so it must do the same thing every time (no Math.random, nothing kept outside); heavy parts are remembered in their order. `tools/clothes/ms.js`: SLICES() makes every style both ways and compares, DIFF(id,style) says where they differ, MSALL(), REST().
+- Straps and bags (slot back) stand off by what coat, outfit or top is thicker than the .017 they are cut for (`uLft`, measured from the garment). Cut them for a T-shirt as before.
+- First person shows the wrist slot: the garment's own corners behind the glove, over a shirt's cuff, not under a coat's sleeve.
 - After any change: `tools/clothes/wearall.js` CLOWEAR() = every style worn and drawn once, one line ok / BAD.
 - Known and open: crouching very low, jeans show through a high shoe's shaft; sneakers with laces 9.5 to 12k corners, bomber and dungarees 10 to 12k (wish: 9k).
 - The far shape is only for people in the world, never in the viewer or on a screen.
@@ -124,7 +127,7 @@ Free shapes: everything of tkKit (`K.tube ring lathe ball box cut loft`, placed 
 ## Hats and extras (13zy-cl-6extras.js = hats, 13zy-cl-6extrasb.js = face, neck, wrist, back)
 - His face looks 6.3° to his right and the skin round it is at r .2065, not .200: `FACE=-.110`, `face(K,go)` turns a face piece to it, `onF`/`WP` put something on it; a hat with a front has `ry:-.11` (in `SIT`). Glass needs `ink:0`.
 - Neck: `CH(a,y,h)` = a point outside skin AND the closed neck of a shirt (`CR`), `NL(q,drop)` a line round the neck that hangs `drop` in front, `neckCord`, `alongN` things along it, `onC` stands something on the chest.
-- Wrist: `bothW(K,go,one,up)`; `up` lifts it off the glove. First person draws nothing of the wrist slot yet (`S.wr` in 1fp is never set, the watch neither).
+- Wrist: `bothW(K,go,one,up)`; `up` lifts it off the glove.
 - Back: `straps` (two), `slant` (one across), `onTrunk(K,f)` = one stiff piece that follows no arm or leg: without it a cape tears when he sits or runs. Straps go under in a coat (the kit's backpack too).
 - `ang` on wrists and cheeks is only for their picture in the wardrobe. Contact sheets: `tools/lead/open/cl-extras/`.
 
