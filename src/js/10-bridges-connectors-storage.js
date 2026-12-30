@@ -370,7 +370,7 @@ function genNature(st){if(noNature(st)){st.nature=1;st.loose=1;return;}const R0=
       const f=new V3().randomDirection();f.addScaledVector(d,-f.dot(d)).normalize();st.items['w'+Date.now().toString(36)+(n++)]={type,p:d.toArray(),f:f.toArray(),t0:Date.now()-1e7};things.push([d,r]);made++;}}
   }finally{R=keepR;}st.nature=1;if(!st.loose)genLoose(st);}
 /* after the water moved: grow back trees, rocks and wild plants on the land it left */
-function topUpNature(st){genNature(st);if(st.plants){const have=Object.values(st.items).filter(x=>x.type==='wplant').length;genPlants(st,have);}}
+function topUpNature(st){if(st.wild)return;genNature(st);if(st.plants){const have=Object.values(st.items).filter(x=>x.type==='wplant').length;genPlants(st,have);}}
 function nearestShore(P,margin=.8){if(waterDist(P)>margin)return P.clone();const[e1,e2]=basisAt(P);
   for(let a=.03;a<Math.PI;a+=.03)for(let b=0;b<24;b++){const t=b/24*Math.PI*2,ax=e1.clone().multiplyScalar(Math.cos(t)).addScaledVector(e2,Math.sin(t)),d=P.clone().applyAxisAngle(new V3().crossVectors(P,ax).normalize(),a);
     if(waterDist(d)>margin&&!fpBlocked(d))return d;}return null;}

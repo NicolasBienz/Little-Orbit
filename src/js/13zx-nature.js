@@ -363,9 +363,15 @@ function curls(F,r,n){if(F.q===2)return;for(let i=0;i<n;i++){const y=r()*6.28,h=
 function grassy(F,r,n,h,w,c,sp=1){n=F.q===2?Math.ceil(n*.42):F.q===1?Math.ceil(n*.7):n;for(let i=0;i<n;i++){const y=i*2.4+r()*.5,k=Math.sqrt((i+.5)/n),t=.06+.55*k*sp*(.7+.5*r()),q=FC(c[0]).clone().multiplyScalar(.75+.4*r());F.leaf(FV(Math.cos(y)*.05*k,0,-Math.sin(y)*.05*k),dirOf(y,t*.7),faceOf(y,t*.7),h*(.7+.5*r()),w*(F.q===2?2:F.q===1?1.3:1),q,c[1],{prof:PROF.blade,bend:.5+1.0*k*sp,fold:.35,kind:3,seg:6,lite:1,th:.005});}}
 function heads(F,r,n,h,f){n=F.q===2?Math.ceil(n*.6):n;for(let i=0;i<n;i++){const y=i/n*6.28+r(),s=stalk(F,Math.cos(y)*.03,-Math.sin(y)*.03,y,.06+.16*r(),h*(.85+.25*r()),.0042,'#6f9a44','#c9b45a',.35);s.y=y;f(s,i);}}
 /* ---- the plants' material ---- flat cartoon light like the crops', veins drawn in, and the same gusts as the grass; your feet push them aside */
-const FL_GLSL=`attribute vec4 aL;uniform float uCT;uniform vec3 uCF;vec3 flP(vec3 p,float a){vec3 W=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;vec3 X=modelMatrix[0].xyz,Y=modelMatrix[1].xyz,Z=modelMatrix[2].xyz;float S=length(Y);vec3 N=Y/S,ax=abs(N.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),e1=normalize(cross(ax,N)),e2=cross(N,e1);
+const FL_GLSL=`attribute vec4 aL;uniform float uCT;uniform vec3 uCF;vec3 flP(vec3 p,float a){
+#ifdef USE_INSTANCING
+ mat4 MM=modelMatrix*instanceMatrix;
+#else
+ mat4 MM=modelMatrix;
+#endif
+ vec3 W=(MM*vec4(0.,0.,0.,1.)).xyz;vec3 X=MM[0].xyz,Y=MM[1].xyz,Z=MM[2].xyz;float S=length(Y);vec3 N=Y/S,ax=abs(N.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),e1=normalize(cross(ax,N)),e2=cross(N,e1);
  float sd=fract(dot(W,vec3(1.7,2.3,1.1))),g=sin(dot(W,vec3(.31,.23,.27))+uCT*1.1)*.6+sin(dot(W,vec3(.9,.4,-.7))+uCT*2.3)*.25+sin(uCT*5.+sd*9.+dot(p,vec3(7.,3.,5.)))*.12,b=a*.5,h=max(p.y,0.);
- vec3 w=(e1*g+e2*g*.6)*b;vec3 q=(modelMatrix*vec4(p,1.)).xyz,df=q-uCF;df-=N*dot(df,N);float fd=length(df),pr=smoothstep(.70,.15,fd)*clamp(a*7.,0.,1.);w+=df/max(fd,.05)*pr*min(h*S,.5)*.55;
+ vec3 w=(e1*g+e2*g*.6)*b;vec3 q=(MM*vec4(p,1.)).xyz,df=q-uCF;df-=N*dot(df,N);float fd=length(df),pr=smoothstep(.70,.15,fd)*clamp(a*7.,0.,1.);w+=df/max(fd,.05)*pr*min(h*S,.5)*.55;
  w+=N*sin(uCT*5.3+dot(p,vec3(23.,17.,31.)))*.02*b;vec3 l=vec3(dot(w,X),dot(w,Y),dot(w,Z))/(S*S);p+=l;p.y-=dot(l.xz,l.xz)/(2.*h+.25);return p;}
 `;
 const FL_COL=`diffuseColor.rgb*=vColor.rgb;{float k=vL.z,u=vL.x,t=vL.y,au=abs(u),fw=fwidth(u)+1e-4,ft=fwidth(t)+1e-4,f=1.-smoothstep(.10,.35,max(fw,ft*2.));
@@ -384,6 +390,11 @@ function plantPick(rec){const v=Math.min(4,Math.max(0,rec?.v??0))|0,L=WILDV[v],s
 const INKED={noir:1};
 function plantGeo(id,cl,va,q,gr){return NAT.cached(['pl',id,cl,va,q===1&&Flora.slim?'s':q,gr?1:0].join('|'),()=>{const F=new Flora(q,BUSH[id]?1.2:GREEN[id]?14:13),r=NAT.rng(.317+va*.211+id.length*.0137+id.charCodeAt(1)*.0031);(FLOWER[id]||BUSH[id]||GREEN[id])(F,r,cl);if(gr)for(let i=0;i<F.C.length;i+=4){const l=.3*F.C[i]+.55*F.C[i+1]+.15*F.C[i+2],k=l>.16?.45+l*.7:l*.7;F.C[i]=F.C[i+1]=F.C[i+2]=k;}return F.geo();});}
 function plantMake(rec){const K=plantPick(rec),M=floraMats(),gr=NAT.rockOf(rec)==='noir',sc=rec?.sc||1,bush=K.v===4;const g=NAT.thing(rec&&rec.p?{...rec,t0:0,bp:rec.bp}:rec,{geo:q=>plantGeo(K.id,K.cl,K.va,q,gr),mat:M.toon,ink:M.ink,depth:M.depth,grow:1,turn:K.turn,first:rec&&rec.p?2:0,far:bush?[7,17]:[4.5,11],inkD:bush?11:6,stage:()=>[1,1]});g.scale.setScalar(sc);return g;}
+/* how a wild thing looks from afar, for those drawn many at once (12p5): k its batch, gk its shape's name in NAT.geo, turn and size, lite = casts no shadow */
+NAT.far=rec=>{const t=rec.type;if(t==='wplant'){const K=plantPick(rec),M=floraMats(),gr=NAT.rockOf(rec)==='noir',gk=['pl',K.id,K.cl,K.va,2,gr?1:0].join('|');return{k:gk,gk,geo:()=>plantGeo(K.id,K.cl,K.va,2,gr),mat:M.toon,depth:M.depth,turn:K.turn,sz:rec.sc||1,lite:K.v!==4};}
+  if(t==='boulder'){const K=boulderPick(rec),gk=['bo',K.kind,K.shape,K.v,2,1].join('|');return{k:gk,gk,geo:()=>boulderGeo(K.kind,K.shape,K.v,2,1),mat:NAT.rockMat(K.kind),turn:K.turn,sz:K.sz};}
+  const s=NAT.seed(rec),i=Math.floor(s*(t==='stick'?983:991))%10,rk=NAT.rockOf(rec);if(t==='stick'){const b=barkOf(rec,(s*617)%1),gk=['st',b,i,2].join('|');return{k:gk,gk,geo:()=>stickGeo(b,i,2),mat:NAT.rockMat(rk),turn:s*57%6.283,sz:.95+.2*((s*131)%1),lite:1};}
+  const v=Math.floor(s*7919)%2,gk=['pe',rk,i,v,2].join('|');return{k:gk,gk,geo:()=>pebbleGeo(rk,i,v,2),mat:NAT.rockMat(rk),turn:s*83%6.283,sz:.95+.3*((s*131)%1),lite:1};};
 Object.assign(NAT,{BUSH,BCOL,GREEN,WILDV,plantGeo,plantMake,plantPick,floraMats,bushLumps,spots,LUMPS});
 /* ---------- ore veins (mvein) ---------- a rock with a seam running through it: the seam is a flat sheet of ore that cuts the rock at a slant, so what you see is where it comes out. rec.min says which ore.
    Four rocks each. Drilled out: drill holes, dark hollows and pale dust along the seam; then the ore grows back in three steps */
