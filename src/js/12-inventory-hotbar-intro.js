@@ -120,7 +120,7 @@ $('custBtn').onclick=custOpen;$('cuOk').onclick=()=>custClose(true);$('cuCancel'
 $('cuCtl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;custMark();custRefresh();sfx('pick');if(k==='dj')charDjPreview();});
 /* what something costs in materials goes out of the bag; in creative mode nothing does */
 function needPay(need){if(!CREATIVE)for(const k in need)if(k==='ffish')fishPay(need[k]);else profile.res[k]-=need[k];}
-function craftDo(c){if(!c||craftLocked(c)||!have(c.need))return;if(c.one&&(profile.res[c.id]||0)>0){toast('You already have a '+c.name.toLowerCase());return;}if(c.id==='drill')profile.drillMade=1;
+function craftDo(c){if(!c||craftLocked(c)||!have(c.need)||/* one film at a time: Enter on the button under it would pay again */!$('craft').hidden)return;if(c.one&&(profile.res[c.id]||0)>0){toast('You already have a '+c.name.toLowerCase());return;}if(c.id==='drill')profile.drillMade=1;
   /* the film comes between paying and getting it: what is due is kept, so closing the page in the middle loses nothing (craftDue) */const film=!(c.id==='rope'||c.store||c.quick||c.id==='hoverboard');
   needPay(c.need);if(film)profile.crf=[c.id,c.n||1];saveProfile();
   const done=()=>{if(c.store){state.storage[c.id]=(state.storage[c.id]||0)+1;save();renderInv();try{renderTray();}catch(e){}toast(`${c.name} crafted · it's in Storage in the build menu (B)`,true);return;}if(!film||profile.crf){delete profile.crf;profile.res[c.id]=(profile.res[c.id]||0)+(c.n||1);saveProfile();}renderInv();toast(`${c.name} crafted`,true);};
