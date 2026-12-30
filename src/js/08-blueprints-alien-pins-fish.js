@@ -260,7 +260,7 @@ function pinLots(L){const now=performance.now();if(PINL.s===state&&now<PINL.t)re
     if(!q){L.push({id,name:o.ncb?'My plot':'My lot',icon:'🏠',color:'#5ee06a',fixed:1,p:[...o.c]});ch=1;}else if(q.p[0]!==o.c[0]||q.p[1]!==o.c[1]||q.p[2]!==o.c[2]){q.p=[...o.c];ch=1;}}
   for(let i=L.length;i--;)if(String(L[i].id).startsWith('lot:')&&!own.has(L[i].id)){L.splice(i,1);ch=1;}
   if(ch)rebuildPins();}
-const pinList=()=>MZRD&&MZRD.on?[]:/* down in the Depths (13h4) a pin only points into walls */allPins().filter(q=>!q.hidden);
+let pinList=()=>MZRD&&MZRD.on?[]:/* down in the Depths (13h4) a pin only points into walls */allPins().filter(q=>!q.hidden);
 const PIN_ICONS=[['','Pin'],['🍗','Food'],['🏠','House'],['🚀','Rocket'],['💧','Water'],['🧑‍🤝‍🧑','Friend'],['🔨','Tool'],['😊','Happy'],['😈','Devil']];
 const PIN_COLS=['#ff4b5c','#ff9a3c','#ffd84a','#5ee06a','#19f0ff','#4f8bff','#a66bff','#ff6bd6','#ffffff'];
 const pinCol=q=>q.color||'#ff4b5c';
@@ -313,7 +313,7 @@ function pinH(q,d){const t=performance.now(),k=q.id;let h=PINH.get(k);if(!h||h.s
 /* where signs over the world may stand (the pins here, the marks of 12zw): clear of the hotbar and the bars above it, and of the map and the goals on the right. hudKeep(x, y of a sign's middle, half its width, half its height) → [x, y] */
 var HUDK={t:-1e9,b:0,q:null,w:0,h:0};
 function hudKeep(x,y,a,b){const K=HUDK,t=performance.now(),W=innerWidth,H=innerHeight;if(t-K.t>400||t<K.t||K.w!==W||K.h!==H){K.t=t;K.w=W;K.h=H;let low=H-160;for(const id of['hotbar','oxB']){const e=$(id),r=e&&e.getBoundingClientRect();if(r&&r.height&&r.top>H*.5&&(id!=='oxB'||e.classList.contains('on')))low=Math.min(low,r.top-8);}K.b=Math.max(H*.45,low);
-    const L=['minimap','quests'].map(i=>$(i)).filter(e=>e&&!e.classList.contains('big')).map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height&&r.left>W*.5);const hp=$('hpB'),r=hp&&hp.getBoundingClientRect();K.l=r&&r.width&&r.height&&r.top<H*.3?[r.right+6,r.bottom+6]:null;K.q=L.length?[Math.min(...L.map(r=>r.left))-6,Math.max(...L.map(r=>r.bottom))+6]:null;}
+    const L=['minimap','quests'].map(i=>$(i)).filter(e=>e&&!e.classList.contains('big')).map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height&&r.left>W*.5);const hp=$('hpB'),r=hp&&hp.getBoundingClientRect(),en=$('enB')?.getBoundingClientRect();K.l=r&&r.width&&r.height&&r.top<H*.3?[Math.max(r.right,en?.right||0)+6,Math.max(r.bottom,en?.bottom||0)+6]:null;K.q=L.length?[Math.min(...L.map(r=>r.left))-6,Math.max(...L.map(r=>r.bottom))+6]:null;}
   y=Math.max(b+6,Math.min(K.b-b,y));x=Math.max(a+6,Math.min(W-a-6,x));if(K.q&&x>K.q[0]-a&&y<K.q[1]+b){/* the shorter way out: down, or to the left */if(K.q[1]+b<=K.b-b&&K.q[1]+b-y<x-K.q[0]+a)y=K.q[1]+b;else x=K.q[0]-a;}if(K.l&&x<K.l[0]+a&&y<K.l[1]+b)y=K.l[1]+b;return[x,y];}
 /* a sign at the edge that would lie on one that's there already (L: [x, y, half width, half height]) goes above or below it, and where the goals or the bars are in the way, beside it */
 function hudApart(x,y,a,b,L){const up=y>innerHeight*.6?-1:1;for(let g=0;g<8;g++){const c=L.find(c=>Math.abs(c[0]-x)<c[2]+a-2&&Math.abs(c[1]-y)<c[3]+b-2);if(!c)break;const y2=c[1]+up*(c[3]+b),K=hudKeep(x,y2,a,b);if(Math.abs(K[0]-x)<3&&Math.abs(K[1]-y2)<3)y=y2;else x=c[0]+(x>innerWidth/2?-1:1)*(c[2]+a);}return[x,y];}

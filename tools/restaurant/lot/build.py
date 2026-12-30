@@ -19,7 +19,7 @@ ev("rslStop();delete profile.rst;BMR();state.walls={};state.doors={};state.floor
 ev('state.credits=20000;1');c0=J('state.credits');
 # the card in the build belt, then a click on the bare lot; off again and on in the panel
 ev("setTool('look');doAct('rlabel');STEP(2);1");p=at(5,5);do(['click',*p]);ev('STEP(4)');print('card, lot clicked:',ev("rmLot()+' '+($('rmPan').hidden?'no panel':$('rmPan').innerText.replace(/\\n+/g,' | '))"));shot('lot')
-btn('#rmPan [data-r=label]');print('off:',ev("rmLot()"));btn('#rmPan [data-r=label]');print('on:',ev("rmLot()"),miss(),ev("$('rmPan').innerText.replace(/\\n+/g,' | ')"));shot('lot2');ev("setTool('look');closePop();1")
+btn('#rmPan [data-r=unlabel]');print('off:',ev("rmLot()"));btn('#rmPan [data-r=label]');print('on:',ev("rmLot()"),miss(),ev("$('rmPan').innerText.replace(/\\n+/g,' | ')"));shot('lot2');ev("setTool('look');closePop();1")
 ev("doAct('tool:wall');STEP(3);1")
 drag((1,2),(9,2));drag((9,2),(9,8));drag((9,8),(1,8));drag((1,8),(1,2));print('walls',ev("Object.keys(state.walls).length+' '+BMT()"))
 ev("doAct('door:'+Object.keys(DOOR_BY).find(k=>!DOOR_BY[k].open&&!DOOR_BY[k].gate&&!DOOR_BY[k].slow&&avail(DOOR_BY[k])));STEP(3);1");p=at(4.5,8,.8);do(['move',p[0]-5,p[1]],['move',*p]);ev('STEP(4)');do(['down'],['up']);print('door',ev("Object.keys(state.doors).length+' '+BMT()"))

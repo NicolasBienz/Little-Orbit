@@ -1,7 +1,7 @@
 /* ---------- snow and rain on things ----------
    One more term in three's own light chunk (like the light in rooms, RM in 00), so every lit material can wear it: snow lying on whatever faces up, with a blue edge, and dark and shiny
    in the rain. The ground, the grass and the water are the planet's own shaders: they do the same in 13e3, with the same snT, so the snow's edge runs on over a lot's stones.
-   SNW.a: [snow 0..1, wet 0..1, the planet's radius, -] [the planet's axis, -] [the planet's middle, -] [- - - -]; all 0 on worlds without seasons, and then it costs nothing.
+   SNW.a: [snow 0..1, wet 0..1, the planet's radius, thawing 0..1 (slopes towards the sun go first)] [the planet's axis, -] [the planet's middle, -] [- - - -]; all 0 on worlds without seasons, and then it costs nothing.
    SNW.l, SNW.tex: what's under cover. For each of the (at most 6) lots nearest you: up + distance of its floor from the planet's middle, x axis + width, z axis + depth (in thirds of a
    tile), its place in the picture. The picture holds for every third of a tile how high the topmost roof or floor over it is (filled by 13e3, cvTick); also read by the rain (13e4).
    Never on: skinned figures (vSnS), materials with the define NOSNOW (snwOff, 13e3), anything in a room, and whatever isn't on the planet itself (previews, your own hands, the cockpit). */
@@ -27,8 +27,9 @@ float snN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(
 /* P a place, N which way it faces → x snow, y how far in from the snow's edge, z the dark line just outside it, w wet */
 vec4 snwAt(vec3 P,vec3 N){vec3 Q=P-uSnw[2].xyz;float r=length(Q),R=uSnw[0].z;vec3 u=Q/max(r,1e-4);float up=dot(N,u);if(r<R-4.||r>R+34.||up<-.25)return vec4(0.);
  vec2 cv=cvAt(P);if(cv.x>.75||(cv.y<.5&&r<R-.31))return vec4(0.);float open=1.-smoothstep(.45,.75,cv.x),w=uSnw[0].y*open*smoothstep(-.15,.55,up);if(uSnw[0].x<.004||up<.12)return vec4(0.,0.,0.,w);
- float nz=(snN(Q*4.7)-.5)+.45*(snN(Q*11.3)-.5),k=smoothstep(-.08,.20,uSnw[0].x*1.12-snT(u*R,u,uSnw[1].xyz)-.10*nz),e=mix(1.14,.50,k),q=up+nz*.24,f=max(.035,fwidth(q));
- float s=smoothstep(e,e+f,q)*open;return vec4(s,smoothstep(e,e+.34,q),smoothstep(e-.13,e-.01,q)*(1.-s)*open,w);}
+ float nz=(snN(Q*4.7)-.5)+.45*(snN(Q*11.3)-.5),k=smoothstep(-.08,.20,uSnw[0].x*1.12-snT(u*R,u,uSnw[1].xyz)-.10*nz-(cv.y>.5&&abs(cv.x)<.45?.20*(1.-uSnw[0].x):0.)/* a roof is warm: white later, clear sooner */),e=mix(1.14,.50,k),q=up+nz*.24,f=max(.035,fwidth(q));
+ if(uSnw[0].w>.01){float a=dot(uSnw[1].xyz,u);q-=uSnw[0].w*.26*max(0.,dot(N,normalize(u*a-uSnw[1].xyz))*sign(a));}float so=smoothstep(.004,.08,uSnw[0].x);
+ float s=smoothstep(e,e+f,q)*open*so;return vec4(s,smoothstep(e,e+.34,q),smoothstep(e-.13,e-.01,q)*(1.-s)*open*so,w);}
 `;
   rep('lights_fragment_begin','float rmK=mix(uRmB.z,1.,rmW.x);',`float rmK=mix(uRmB.z,1.,rmW.x);
 #ifndef NOSNOW

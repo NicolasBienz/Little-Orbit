@@ -55,8 +55,16 @@
 #rstPan .rsHt{margin-left:8px;padding:1px 8px 2px;border-radius:9px;border:2px solid #14112b;background:#ffd84a;font-size:14px;font-weight:600;text-decoration:none}
 #rstPan .rsJ{display:block;height:9px;margin-top:4px;max-width:190px;border-radius:6px;border:2px solid #14112b;background:#d9cdbd;overflow:hidden}#rstPan .rsJ u{display:block;height:100%}
 #rmPan .rmH{display:grid;gap:5px}#rmPan .rmH b{font-size:15px;font-weight:600}#rmPan .rmH span{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}#rmPan .rmH button{height:36px;font-size:14px;background:#d9d3df}#rmPan .rmH button.on{background:#a5ec9a}
-#rmPan{width:244px}#rmPan .rmL{list-style:none;margin:0;padding:0;display:grid;gap:5px}#rmPan .rmL li{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600;line-height:1.15}#rmPan .rmL li:before{content:"";flex:none;width:18px;height:18px;box-sizing:border-box;border-radius:6px;border:2.5px solid #14112b;background:#fff}#rmPan .rmL li.ok:before{background:#2fbf4a;box-shadow:inset 0 0 0 3px #a5ec9a}
+#rmPan{width:244px;max-height:calc(100vh - 16px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}#rmPan .rmL{list-style:none;margin:0;padding:0;display:grid;gap:5px}#rmPan .rmL li{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600;line-height:1.15}#rmPan .rmL li:before{content:"";flex:none;width:18px;height:18px;box-sizing:border-box;border-radius:6px;border:2.5px solid #14112b;background:#fff}#rmPan .rmL li.ok:before{background:#2fbf4a;box-shadow:inset 0 0 0 3px #a5ec9a}
 #rmPan .rmL button{flex:1;text-align:left;font-size:16px;padding:5px 9px;background:#ffd84a}#rmPan .rmO{display:grid;grid-template-columns:1fr 1fr;gap:7px}#rmPan .rmO button{height:42px;background:#d9d3df}#rmPan .rmO button.on{background:#a5ec9a}#rmPan .rmO .rmB{background:#ffd84a}#rmPan .rmD .pv{padding-left:6px}
 /* the dish of the day, picked by the owner (13n5fe3); how orders are taken (13n5fe0) */
 #rstPan .rsD .rsHb{margin-left:8px;height:24px;padding:0 9px;border-radius:9px;border-width:2px;background:#e6d9d2;color:#5b4a50;font-size:14px;font-weight:600;box-shadow:none;vertical-align:1px}#rstPan .rsD .rsHb.on{background:#ffd84a;color:#14112b}
 #rstPan .rsSv{align-items:center;margin-top:9px}#rstPan .rsSv h3{margin:0!important;padding-right:4px}#rstPan .rsSv button{flex:1;height:36px;padding:0 6px}
+/* the label of a lot: its heading, "Remove label", the names while the card is in hand (13n5fb1b-label-off) */
+#rmPan .rmK{display:flex;align-items:center;gap:9px;padding:1px 2px 0}#rmPan .rmK svg{width:32px;height:32px;flex:none}#rmPan .rmK h3{margin:0;font:600 21px/1.1 Fredoka,system-ui,sans-serif;color:#fff}
+#rmPan .rmU{display:flex;align-items:center;justify-content:center;gap:9px;height:44px;margin-top:3px;background:#ff5a4a}#rmPan .rmU svg{width:28px;height:28px;flex:none}#rmPan .rmU:hover{background:#ff7466}#rmPan .rmU:active{transform:translateY(2px);box-shadow:0 1px 0 #14112b}
+#rmTags .lb.hot{background:#ffd84a}#rmTags.un .lb{background:#ffd84a;box-shadow:0 0 0 4px #fff7e4,0 0 20px 7px rgba(255,216,74,.85);animation:lbo 1s ease-in-out infinite alternate}#rmTags.un .lb.hot{background:#ff5a4a;animation:none;box-shadow:0 0 0 4px #fff7e4,0 0 22px 8px rgba(255,90,74,.9)}
+@keyframes lbo{to{box-shadow:0 0 0 2px #fff7e4,0 0 9px 3px rgba(255,216,74,.55)}}
+canvas.lbo,canvas.lboT{cursor:pointer!important}
+@media(prefers-reduced-motion:reduce){#rmTags.un .lb{animation:none}}
+#toast.lbZ{z-index:22}
