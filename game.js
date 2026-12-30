@@ -77451,17 +77451,18 @@ const worn=()=>ARMORS[profile.armor]||null;
 const DISCORD_ID='';
 if(DISCORD_ID&&window.orbitApp&&window.orbitApp.discord){
 const ON={home:'On',pip:'On',noir:'In',store:'At the',sparta:'In the',maze:'In',atlantis:'On',magic:'On',bolon:'On',mecharis:'On',mining:'At the'},
-place=()=>{const h=here(),d=flight&&flight.dest,space=PLD.on||intro&&intro.cock;/* the flight to the porthole after Play (13j) */if(!$('title').hidden||intro&&intro.menu&&!space)return'In the main menu';if(d)return ON[d]?'Flying to '+worldName(d):d==='nhome'?'Flying home':'Flying through space';if(space)return'In space';
+place=()=>{const h=here(),d=flight&&flight.dest,space=PLD.on||intro&&intro.cock;/* the flight to the porthole after Play (13j) */if(!$('title').hidden||intro&&intro.menu&&!space)return'In the main menu';if(d)return ON[d]?'Flying to '+(/the$/.test(ON[d])?'the ':'')+worldName(d):d==='nhome'?'Flying home':'Flying through space';if(space)return'In space';
   return ON[h]?ON[h]+' '+worldName(h):h==='nhome'?'On their own planet':'Out and about';};
 let last='';const tell=()=>{const o=SET.discord===false?null:{id:DISCORD_ID,details:place(),start:window.orbitApp.since},k=JSON.stringify(o);if(k===last)return;last=k;window.orbitApp.discord(o);};
 const row=document.createElement('label');row.className='chk';row.innerHTML='<input id="sDisc" type="checkbox"> Show on Discord';$('sOrb').closest('label').after(row);
 $('sDisc').checked=SET.discord!==false;$('sDisc').onchange=e=>{SET.discord=e.target.checked;saveSet();safe(tell);};
 setInterval(()=>safe(tell),2000);}
 /* ---------- the window of the Windows app ---------- Settings, Graphics: Window = Windowed · Borderless · Fullscreen. Only where the program can do it: window.orbitApp.win (desktop/preload.js, from app 1.1.0 on); a browser has no such row.
-   What he chose is kept by the program (desktop/window.js, window.json), not in SET: it must be known before the game is loaded, and F11 and Alt+Enter change it too: onWin tells the row. */
+   What he chose is kept by the program (desktop/window.js, window.json), not in SET: it must be known before the game is loaded, and F11 and Alt+Enter change it too: onWin tells the row, through showSet, which draws the settings anew. */
 if(window.orbitApp&&window.orbitApp.win){
 const row=document.createElement('label');row.innerHTML='Window <select id="sWin"><option value="windowed">Windowed</option><option value="borderless">Borderless</option><option value="fullscreen">Fullscreen</option></select>';$('sGfx').closest('label').before(row);
-$('sWin').onchange=e=>window.orbitApp.win(e.target.value);window.orbitApp.onWin(m=>{$('sWin').value=m;});window.orbitApp.win();}
+let mode='windowed';{const s0=showSet;showSet=function(){s0.apply(this,arguments);$('sWin').value=mode;};}
+$('sWin').onchange=e=>window.orbitApp.win(e.target.value);window.orbitApp.onWin(m=>{mode=m;showSet();});window.orbitApp.win();}
 /* ---------- weapon levels, attachments, perks (13zy-arms-0core) ----------
    Every weapon has a level, 1 to 10, that grows by using it: ARMS.hit (called where a blow, a bullet or a blast lands: 13zx-guns-1, 13zx-guns-d4, 13zx-weapons-0) counts the damage done to a real enemy, what xpKill gives for beating one, bosses more. Practice targets give at most PRAC points a weapon.
    Each level above the first lets him CHOOSE one attachment out of those open at his level (def.lv); what he chose is his for good and goes on and off as he likes, one a slot, in the class editor (13zy-class-1edit).

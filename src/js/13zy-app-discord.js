@@ -5,7 +5,7 @@
 const DISCORD_ID='';
 if(DISCORD_ID&&window.orbitApp&&window.orbitApp.discord){
 const ON={home:'On',pip:'On',noir:'In',store:'At the',sparta:'In the',maze:'In',atlantis:'On',magic:'On',bolon:'On',mecharis:'On',mining:'At the'},
-place=()=>{const h=here(),d=flight&&flight.dest,space=PLD.on||intro&&intro.cock;/* the flight to the porthole after Play (13j) */if(!$('title').hidden||intro&&intro.menu&&!space)return'In the main menu';if(d)return ON[d]?'Flying to '+worldName(d):d==='nhome'?'Flying home':'Flying through space';if(space)return'In space';
+place=()=>{const h=here(),d=flight&&flight.dest,space=PLD.on||intro&&intro.cock;/* the flight to the porthole after Play (13j) */if(!$('title').hidden||intro&&intro.menu&&!space)return'In the main menu';if(d)return ON[d]?'Flying to '+(/the$/.test(ON[d])?'the ':'')+worldName(d):d==='nhome'?'Flying home':'Flying through space';if(space)return'In space';
   return ON[h]?ON[h]+' '+worldName(h):h==='nhome'?'On their own planet':'Out and about';};
 let last='';const tell=()=>{const o=SET.discord===false?null:{id:DISCORD_ID,details:place(),start:window.orbitApp.since},k=JSON.stringify(o);if(k===last)return;last=k;window.orbitApp.discord(o);};
 const row=document.createElement('label');row.className='chk';row.innerHTML='<input id="sDisc" type="checkbox"> Show on Discord';$('sOrb').closest('label').after(row);
