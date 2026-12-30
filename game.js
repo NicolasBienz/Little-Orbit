@@ -9458,8 +9458,8 @@ Object.assign(RAD,{gtree:.6});HULL_R.gtree=.26;BPCOST.gtree=BPCOST.pine;{const g
 var WCL={T:[.0222,.0141,.113],R:34,OUT:12,st:null,live:new Map(),left:new Set(),q:[],plans:[],G:null,B:new Map(),at:new THREE.Vector3(1e9,0,0),t:9,pt:9,wet:1,vis:[],bg:0,ms:1.2};
 {
 const TY=['pine','boulder','wplant','stick','pebble'],DEAD=.08,V=()=>new THREE.Vector3(),_d=V(),_e=V(),_c=V();
-const NEAR={low:[11,12,8,8],medium:[16,17,10,11],high:[19,20,12,13],ultra:[26,28,16,17]};/* rock, bush, plant, stick and small stone: from here on its far shape is what you'd see anyway */
-const FAR={B:[170,235],P:[72,104],S:[40,56]},FARQ={low:.6,medium:.8,high:1,ultra:1.3};
+const NEAR={low:[11,12,8,8],medium:[17.4,17,11,10.6],high:[20.5,20,13,12.5],ultra:[26,28,16,17]};/* rock, bush, plant, stick and small stone: from here on its far shape is what you'd see anyway */
+const FAR={B:[170,235],P:[46,66],S:[26,37]},FARQ={low:.6,medium:.8,high:1,ultra:1.3};
 const ss=(a,b,x)=>{x=x<=a?0:x>=b?1:(x-a)/(b-a);return x*x*(3-2*x);},K4=Math.PI/4;
 /* a number 0..1 from whole numbers */
 const hs=(a,b,c,d)=>{let h=Math.imul(a^0x9e3779b9,0x85ebca6b)^Math.imul(b+0x7f4a7c15|0,0xc2b2ae35);h=Math.imul(h^h>>>15,0x27d4eb2f)^Math.imul(c+0x165667b1|0,0x9e3779b1);h=Math.imul(h^h>>>13,0x85ebca6b)^Math.imul(d+0x2545f491|0,0xc2b2ae35);h=Math.imul(h^h>>>16,0x45d9f3b);h^=h>>>15;return(h>>>0)/4294967296;};
@@ -9483,12 +9483,12 @@ function plan(st){const sig=sigOf(st),L=WCL.plans;let P=L.find(p=>p.sig===sig);i
  /* the land, felt out at the 1500 even points: the numbers are set so that all of it together comes to WCL.T a square metre (woods can't get denser than a tree a slot, so it takes a few rounds) */
  const S=[];withR(st,()=>{for(const d of FIB){const wd=waterDist(d,st.water);if(wd>.3)S.push([wd,...place(s,d,R0,wd,[])]);}});P.land=S.length/FIB.length*4*Math.PI*R0*R0;
  const fit=(want,top,least,per)=>{let k=per;const G=S.map(q=>q[0]<least?0:want([q[1],q[2],q[3],q[4]])),goal=per*S.length;for(let r=0;r<14;r++){let a=0;for(const g of G)a+=Math.min(top,k*g);if(!(a>0))break;k*=Math.min(3,goal/a);}return k;};
- P.kT=fit(wantT,.78,1.2,WCL.T[0]*P.A);P.kB=fit(wantB,.62,1.3,WCL.T[1]*P.A);P.kP=fit(wantP,.86,.6,WCL.T[2]*P.A/4.3);
+ P.kT=fit(wantT,.44,1.2,WCL.T[0]*P.A);P.kB=fit(wantB,.62,1.3,WCL.T[1]*P.A);P.kP=fit(wantP,.86,.6,WCL.T[2]*P.A/4.3);
  L.unshift(P);L.length=Math.min(L.length,4);return P;}
 /* the cell a direction lies in */
 const cellAt=(P,d)=>{const a=[Math.abs(d.x),Math.abs(d.y),Math.abs(d.z)],z=a[0]>=a[1]&&a[0]>=a[2]?0:a[1]>=a[2]?1:2,f3=z===2?0:z===0?1:2,A=SD[f3],w=d.getComponent(A[2]),C=P.C,q=x=>Math.max(0,Math.min(C-1,Math.floor((Math.atan(x/Math.abs(w))/K4+1)/2*C)));return(f3+(w<0?3:0))*C*C+q(d.getComponent(A[1]))*C+q(d.getComponent(A[0]));};
 /* ---- one cell: {T trees, B rocks, P plants, S sticks and small stones}, each thing {n number, t kind, k key, d where, a turn, v, sc} (inside withR) ---- */
-const _o=[0,0,0,0];
+const _o=[0,0,0,0],mir=x=>x<.06?Math.min(.9,.12-x):x>.94?Math.max(.1,1.88-x):x;/* stays in its slot */
 function cellMake(P,c,st){const{s,C,N,R0}=P,f=Math.floor(c/(C*C)),ci=c%C,cj=Math.floor(c/C)%C,k=st.wild.k,W=st.water,O={c,T:[],B:[],P:[],S:[],all:[]},id='wz'+c.toString(36)+'_';
  _c.set(P.mid[c*3],P.mid[c*3+1],P.mid[c*3+2]);const w0=waterDist(_c,W);if(w0<-P.rad-3)return O;const dry=w0>P.rad+9;
  /* a giant tree with room round it, or a heap of rocks: in one of the four slots in the middle */
@@ -9497,26 +9497,27 @@ function cellMake(P,c,st){const{s,C,N,R0}=P,f=Math.floor(c/(C*C)),ci=c%C,cj=Math
  for(let b=0;b<4;b++)for(let a=0;a<4;a++){const i=ci*4+a,j=cj*4+b,q=f*4096+i,S=(b*4+a)*16,h=x=>hs(s,q,j,x),at=(x,y,o)=>dirOf(f,(i+x)/N*2-1,(j+y)/N*2-1,o);
   const u=((i+.5)/N*2-1)*K4,v=((j+.5)/N*2-1)*K4,X=Math.tan(u),Y=Math.tan(v),ar=(1+X*X)*(1+Y*Y)/Math.pow(1+X*X+Y*Y,1.5)*4*K4*K4/(N*N)*R0*R0/P.A,w=Math.sqrt(ar*P.A);/* how wide the slot is */
   at(.5,.5,_d);const wm=dry?99:waterDist(_d,W);if(wm<-2.6)continue;place(s,_d,R0,wm,_o);const big=G&&a===gi&&b===gj,by=G&&Math.abs(a-gi)<2&&Math.abs(b-gj)<2,m=.68/w;
-  let px=m+(1-2*m)*h(11),py=m+(1-2*m)*h(12);if(big){px=.35+.3*h(11);py=.35+.3*h(12);}at(px,py,_d);const wd=dry?99:wm>4?wm:waterDist(_d,W);let bt=0;const pt=Math.min(.78,P.kT*wantT(_o))*ar,pb=Math.min(.62,P.kB*wantB(_o))*ar;
+  let px=m+(1-2*m)*h(11),py=m+(1-2*m)*h(12);if(big){px=.35+.3*h(11);py=.35+.3*h(12);}at(px,py,_d);const wd=dry?99:wm>4?wm:waterDist(_d,W);let bt=0;const pt=Math.min(.44,P.kT*wantT(_o))*ar,pb=Math.min(.62,P.kB*wantB(_o))*ar;
   if(G===1&&by){if(big&&wd>2.6){add(O.T,0,S,_d,{sc:1.75+.45*h(13)});bt=1;}}
   else if(G===2&&by){if(wd>1.3&&(big||h(14)<.42)){add(O.B,1,S,_d);bt=2;}}
   else if(h(14)<pt*k[0]){if(wd>1.2){add(O.T,0,S,_d);bt=1;}}
   else if(h(15)<pb/Math.max(.3,1-pt)*k[1]&&wd>1.3){add(O.B,1,S,_d);bt=2;}
   /* one or two sticks under a tree, small stones by a rock */
-  if(bt)for(let z=0;z<(h(16)<.5?1:2);z++){const t=h(17+z)*6.2832,l=(1.1+.7*h(19+z)+(big&&bt===1?.7:0))/w,x=Math.max(.06,Math.min(.94,px+Math.cos(t)*l)),y=Math.max(.06,Math.min(.94,py+Math.sin(t)*l));if(Math.hypot(x-px,y-py)*w<.8)continue;at(x,y,_e);if((dry?99:waterDist(_e,W))<.3)continue;add(O.S,bt===1?3:4,S+1+z,_e);}
+  if(bt)for(let z=0;z<(h(16)<.36?1:2);z++){const t=h(17+z)*6.2832,l=(1.1+.7*h(19+z)+(big&&bt===1?.7:0))/w,x=mir(px+Math.cos(t)*l),y=mir(py+Math.sin(t)*l);if(Math.hypot(x-px,y-py)*w<.8)continue;at(x,y,_e);if((dry?99:waterDist(_e,W))<.3)continue;add(O.S,bt===1?3:4,S+1+z,_e);}
   /* a tuft of plants, mostly of one kind: ferns and broad leaves in the woods, flowers on meadows, tall grass and bushes by the water */
   if(h(21)<Math.min(.86,P.kP*wantP(_o))*ar*k[2]){const y=h(22),v0=_o[3]>.45&&y<.62?(y<.36?2:4):_o[0]>.45?(y<.42?0:y<.74?1:y<.86?4:3):_o[2]>.35?(y<.76?3:y<.90?2:4):y<.36?2:y<.58?3:y<.74?1:y<.88?4:0,cx=.2+.6*h(23),cy=.2+.6*h(24),n=v0===4?2+Math.floor(h(25)*3):3+Math.floor(h(25)*4),rr=(bt===1?.92:1.05)*(big&&bt===1?1.5:1);
-   for(let z=0;z<n;z++){const t=h(26+z)*6.2832,l=1.45*Math.sqrt(h(34+z))/w,x=Math.max(.06,Math.min(.94,cx+Math.cos(t)*l)),y1=Math.max(.06,Math.min(.94,cy+Math.sin(t)*l));if(bt&&Math.hypot(x-px,y1-py)*w<rr)continue;at(x,y1,_e);if((dry?99:waterDist(_e,W))<.5)continue;
+   for(let z=0;z<n;z++){const t=h(26+z)*6.2832,l=1.45*Math.sqrt(h(34+z))/w,x=mir(cx+Math.cos(t)*l),y1=mir(cy+Math.sin(t)*l);if(bt&&Math.hypot(x-px,y1-py)*w<rr)continue;at(x,y1,_e);if((dry?99:waterDist(_e,W))<.5)continue;
     add(O.P,2,S+3+z,_e,{v:h(42+z)<.78?v0:Math.floor(h(50+z)*5),sc:+(.8+.5*h(58+z)).toFixed(2)});}}}
  return O;}
 const cell=(P,c,st)=>P.cells[c]||(P.made++,P.cells[c]=withR(st,()=>cellMake(P,c,st)));
-/* what's gone for good, by cell */
-const goneIn=(st,c)=>{const t=st.wild.x&&st.wild.x[c.toString(36)];return t?new Set(t.split(',')):null;},num=n=>n.toString(36);
+/* what's gone for good, by cell: numbers in base 36 with commas between; '*' the whole cell, '~a3' all of the slots whose bits are set */
+const num=n=>n.toString(36),goneIn=(st,c)=>{const t=st.wild.x&&st.wild.x[c.toString(36)];if(!t)return null;const S=new Set();let m=0;for(const q of t.split(','))if(q==='*')m=65535;else if(q[0]==='~')m|=parseInt(q.slice(1),16);else S.add(q);return{has:n=>S.has(n)||m>0&&!!(m>>(parseInt(n,36)>>4)&1)};};
 const goneAdd=(st,c,L)=>{const X=st.wild.x||(st.wild.x={}),k=c.toString(36);X[k]=[...(X[k]?X[k].split(','):[]),...L.map(num)].join();};
 /* ---- a thing as a record ---- it leaves itself out of a save as long as it's as it grew (only as part of the world: copied by itself it's written out whole) */
 const faceOf=q=>{const[a,b]=basisAt(q.d);return a.multiplyScalar(Math.cos(q.a)).addScaledVector(b,Math.sin(q.a)).toArray().map(x=>+x.toFixed(5));};
 const plain=r=>{const it=ITEM_BY[r.type];return!(r.t0>1&&growP(r,it&&it.grow||60)<1);};
-const same=r=>{const q=r.wzq;if(TY[q.t]!==r.type||r.p[0]!==q.d.x||r.p[1]!==q.d.y||r.p[2]!==q.d.z)return false;for(const k in r)if(!KEEP.has(k))return false;return true;},KEEP=new Set(['type','p','f','t0','lt','cut','v','sc','tl']);
+const same=r=>{const q=r.wzq;if(TY[q.t]!==r.type||r.p[0]!==q.d.x||r.p[1]!==q.d.y||r.p[2]!==q.d.z)return false;for(const k in r)if(!KEEP.has(k)||PICK[k]&&Date.now()-r[k]<PICK[k])return false;return true;},PICK={lt:6e4,bt:36e5},KEEP=new Set(['type','p','f','t0','lt','bt','cut','v','sc','tl']);
+/* lt, bt: when its leaves or berries were picked. That counts for this long (PICK, ms), then it's as before; any other field makes it a changed thing for good */
 const wear=(r,q,c)=>{Object.defineProperties(r,{wzq:{value:q,configurable:true,writable:true},wzc:{value:c,configurable:true,writable:true},toJSON:{value(k){return k===q.k&&same(r)&&plain(r)?undefined:r.wzp?undefined:{...r};},configurable:true,writable:true}});return r;};
 const recOf=(q,c)=>{const r={type:TY[q.t],p:q.d.toArray(),f:faceOf(q)};if(q.t===2){r.v=q.v;r.sc=q.sc;}else r.t0=1;if(q.t===0&&q.sc)r.tl=+q.sc.toFixed(2);return wear(r,q,c);};
 WCL.own=r=>!!r.wzq;
@@ -9534,11 +9535,11 @@ WCL.setup=st=>{if(!st||st.wild||(st.theme||'earth')!=='earth'||!st.water||!(st.s
  miniCtx(st,Object.entries(st.lots||{}).map(([k,l])=>[k,withR(st,()=>prepLot(l))]),()=>{for(const F of LF.values()){hit(F.c,Math.hypot(F.w,F.h)*T/2+7,F,6);}
   for(const r of I){if(r.lot||!r.p||!ITEM_BY[r.type])continue;const d=V().set(...r.p).normalize();if(isWild(r)){if(r.type!=='wplant')hit(d,(RAD[r.type]||.6)+.35,null,1);else wild.push(d);}else hit(d,radRec(r)+(r.type==='wreck'?5:4)+(BR[r.type]?BR[r.type][0]/2:0),null,1);}
   /* small plants: only what would stand in one */if(wild.length){const M=new Map();for(const d of wild){const c=cellAt(P,d);(M.get(c)||M.set(c,[]).get(c)).push(d);}for(const[c,L]of M)for(const q of cell(P,c,st).all)if(L.some(d=>d.distanceTo(q.d)*P.R0<.3+(RAD[TY[q.t]]||.3)))(X[c]||(X[c]=new Set())).add(q.n);}
-  for(const s of st.paths||[])if(!s.e)try{const c=pathComp(s,P.R0);for(let i=0;i<=c.n;i+=3)hit(c.P[i],c.hw+2.2,null,1);}catch(e){console.warn('wild path',e);}
+  for(const s of st.paths||[])if(!s.e)try{const c=pathComp(s,P.R0);for(let i=0;i<=c.n;i++)hit(c.P[i],c.hw+2.2,null,1);}catch(e){console.warn('wild path',e);}
   /* connectors and the bridges between two houses */for(const f of Object.values(st.fills||{}))try{const S=fillShape(f);if(S)for(const u of[0,.25,.5,.75,1])for(let v=0;v<=1;v+=.125)hit(S.at(u,v,0).normalize(),4.5,null,1);}catch(e){console.warn('wild fill',e);}
   for(const b of Object.values(st.bridges||{}))try{const P=skyPath(b.a,b.b,b.m);if(P)for(let i=0;i<=P.N;i+=3)hit(P.dirs[i],4,null,1);}catch(e){console.warn('wild bridge',e);}
   if(st.landing)hit(V().set(...st.landing).normalize(),6,null,1);});
- st.wild.x={};for(const c in X)goneAdd(st,+c,[...X[c]]);return true;};
+ st.wild.x={};for(const c in X){/* written short: whole slots, whole cells */const N=new Map(),G=X[c];for(const q of cell(P,+c,st).all){const s=q.n>>4;N.set(s,(N.get(s)??true)&&G.has(q.n));}let m=0;for(const[s,a]of N)if(a)m|=1<<s;const all=[...N.values()].every(a=>a),L=[...G].filter(n=>!(m>>(n>>4)&1)).map(num);st.wild.x[(+c).toString(36)]=all?'*':[...(m?['~'+m.toString(16)]:[]),...L].join();}return true;};
 /* ---- the cells near you ---- */
 const itemsNow=()=>typeof CAR!=='undefined'&&CAR&&CAR.all||state.items;/* the car swaps in a short list for a moment (13zy-car-drive) */
 const mine=()=>WCL.st===state&&state&&state.wild;
@@ -9611,6 +9612,9 @@ WCL.tick=dt=>{if(!state)return;if(!state.wild){if(WCL.st||WCL.on){clear();WCL.on
  /* the rest of the planet, bit by bit, so that nothing has to be worked out on the way */
  const P=plan(state);if(P.made<P.n&&!WCL.wet){const t0=performance.now();while(WCL.bg<P.n&&performance.now()-t0<.7){if(!P.cells[WCL.bg])cell(P,WCL.bg,state);WCL.bg++;}if(WCL.bg>=P.n)WCL.bg=0;}};
 {const l0=lightTick;lightTick=function(dt){try{WCL.tick(dt);}catch(e){if(!WCL.err){WCL.err=1;console.error('wild cells',e);}}return l0(dt);};}
+/* where all trees stand, for the leaves and the snow under them (13e5-slow-seasons): the number they're known by and a function that gives [where, size, early or late] */
+WCL.trees=()=>{const st=state;if(!st||!st.wild)return null;let h=0,n=0;const L=[...CTW.L.values()].filter(e=>e.sz&&!(e.rec.wzq&&same(e.rec)&&plain(e.rec)));for(const e of L){n++;h=h*31+Math.round(e.sz*8)*7+Math.round(e.at.x*9)|0;}const X=st.wild.x;if(X)for(const c in X)h=h*31+X[c].length+parseInt(c,36)|0;
+ return{sig:'w'+st.wild.s+'/'+n+'/'+h,list(){const P=plan(st),I=itemsNow(),A=L.map(e=>[e.at.clone().normalize(),e.sz,e.s.off]);for(let c=0;c<P.n;c++){const O=cell(P,c,st),g=goneIn(st,c);for(const q of O.T){const r=I[q.k];if(g&&g.has(num(q.n))||O.bk&&O.bk.has(q.n)||r&&!(r.wzq&&same(r)&&plain(r)))continue;const s=ctSpec(r||recOf(q,c),CTW.look);A.push([q.d,s.sc,s.off]);}}return A;}};};
 /* ---- far copies of a whole planet ---- trees join the others in ctFar (12p3), rocks are drawn as one batch per shape */
 const without=st=>{const I={};for(const k in st.items)if(!st.items[k].wzq)I[k]=st.items[k];return I;};
 {const m0=miniContent;miniContent=function*(st,face,cull,out,e){if(!st.wild||!CT_T){yield*m0(st,face,cull,out,e);return;}const L=yield*WCL.job(st,'TB',cull?face:null,MINI_CULL),I=without(st),rock=[];for(const r of L)if(r.type==='pine')I[r.wzq.k]=r;else rock.push(r);yield;
@@ -26413,8 +26417,8 @@ function*sgTrees(L){const S=SGT.S,P=new Uint8Array(S*S*2);for(let i=1;i<P.length
     for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const o=(j*S+i)*3,c=_sgD[o]*v.x+_sgD[o+1]*v.y+_sgD[o+2]*v.z;if(c<cr)continue;const a=Math.acos(Math.min(1,c))/r,k=Math.round(255*Math.min(1,sz)*Math.pow(1-a*a,1.2)),q=(j*S+i)*2;if(k>P[q]){P[q]=k;P[q+1]=g;}}yield;}
   SGT.px.set(P);SGT.tex.needsUpdate=true;}
 function sgTreeTick(dt){if(SGT.job){const t0=performance.now();let r;do r=SGT.job.next();while(!r.done&&performance.now()-t0<1.5);if(r.done)SGT.job=null;return;}
-  if((SGT.t+=dt)<1)return;SGT.t=0;let h=0,n=0;for(const e of CTW.L.values())if(e.sz){n++;h=h*31+Math.round(e.sz*8)*7+Math.round(e.at.x*9)+Math.round(e.at.z*9)*3|0;}const sig=SSN.on+R+'/'+n+'/'+h;if(sig===SGT.sig)return;const fresh=SGT.sig.split('/')[0]!==SSN.on+R;SGT.sig=sig;
-  SGT.job=sgTrees([...CTW.L.values()].filter(e=>e.sz).map(e=>[e.at.clone().normalize(),e.sz,e.s.off]));/* another planet: at once */if(fresh){while(!SGT.job.next().done);SGT.job=null;}}
+  if((SGT.t+=dt)<1)return;SGT.t=0;let h=0,n=0;const W=WCL.trees();/* a big planet: most of them are only drawn (12p5) */if(!W)for(const e of CTW.L.values())if(e.sz){n++;h=h*31+Math.round(e.sz*8)*7+Math.round(e.at.x*9)+Math.round(e.at.z*9)*3|0;}const sig=SSN.on+R+'/'+(W?W.sig:n+'/'+h);if(sig===SGT.sig)return;const fresh=SGT.sig.split('/')[0]!==SSN.on+R;SGT.sig=sig;
+  SGT.job=sgTrees(W?W.list():[...CTW.L.values()].filter(e=>e.sz).map(e=>[e.at.clone().normalize(),e.sz,e.s.off]));/* another planet: at once */if(fresh){while(!SGT.job.next().done);SGT.job=null;}}
 /* ---- drops from roofs and trees ---- */
 var SGD={m:null,n:0,ac:0,i:0,N:36,L:[],snd:0,sn:3};
 /* the outer edge of what covers a lot: [tile across, tile deep, metres up] */
