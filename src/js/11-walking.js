@@ -228,12 +228,12 @@ function avatarUpdate(dt){autoDoors();boardTick(dt);if(fp&&(fp.dive||fp.hs))retu
   const U=avatar.userData,sw=Math.sin(walkPh)*(fp.swim?.9:.7)*Math.max(sp,fp.swim?.4:0);U.legL.rotation.x=sw;U.legR.rotation.x=-sw;U.armL.rotation.x=fp.swim?-2.2+Math.sin(walkPh)*.8:-sw*.8;U.armR.rotation.x=fp.swim?-2.2-Math.sin(walkPh)*.8:sw*.8;
   const has=profile.outfit==='leaf';U.leaf.visible=U.vine.visible=has;}
 const tpRay=new THREE.Raycaster();
-/* P cycles the view: third person from behind → first person → third person from the front → back again.
+/* P cycles the view: first person → third person from behind → from the front → back again (the front used to come first: W then walked him towards you).
    In the rocket it just swaps between your own eyes and looking at the rocket from outside */
 function togglePerson(){if(!fp)return;
   if(fp.inRocket){if(landHeld())return;fp.tp=!fp.tp;fp.front=false;}
   else if(CAR.on){fp.tp=!fp.tp;fp.front=false;}
-  else if(fp.tp&&!fp.front)fp.tp=false;else if(!fp.tp){fp.tp=true;fp.front=true;}else fp.front=false;
+  else if(!fp.tp){fp.tp=true;fp.front=false;}else if(!fp.front)fp.front=true;else fp.tp=fp.front=false;
   if(!fp.inRocket){SET.view=!fp.tp?'first':fp.front?'front':'third';saveSet();}lastP.copy(fp.p);
   toast(!fp.tp?'First person':fp.front?'Third person · front':CAR.on?'Third person':'Third person · behind',true);}
 function fpInteract(how){if(dlg){advanceDlg();return;}if(fp.hs)return;if(NEED.trip)return;if(VIT.down)return;if(how==='click'&&VIT.use)return;if(how==='click'&&!fp.inRocket&&!fp.sit){const hk=heldItem();if(hk==='food'?needEat():hk&&(USE[hk]||ARMORS[hk])&&useItem(hk))return;}if(how==='key'&&!fp.inRocket&&!fp.board&&needUse())return;if(how==='key'&&!fp.inRocket&&petHello())return;if(how==='key'&&!fp.inRocket&&lampUse())return;if(how==='click'&&toolClick())return;if(how==='click'&&typeof bossMelee==='function'&&bossMelee())return;if(how==='key'&&!fp.inRocket&&typeof mshopNear==='function'){const sh=mshopNear();if(sh){mshopOpen(sh[1].shop||0);return;}}if(how==='key'&&!fp.inRocket){const tk=teleNear();if(tk){teleGo(tk);return;}}if(how==='key'&&!fp.inRocket&&typeof mzChestNear==='function'&&mzChestNear()){mzChestOpen();return;}if(how==='key'&&!fp.inRocket){const db=drillBoxNear();if(db){drillBoxOpen(db);return;}const sk=swissNear();if(sk){swissOpen(sk);return;}}if(how==='key'&&!fp.inRocket){const jk=jbNear();if(jk){jbPick(jk);return;}}if(how==='key'&&!fp.inRocket){const fx=facNear();if(fx){facOpen(fx);return;}}if(how==='key'&&fp.sit){sofaUp();return;}if(how==='key'&&fp.board){boardOff();return;}if(how==='key'&&!fp.inRocket&&!fp.swim){const b=boardNear();if(b){boardPick(b);return;}}if(how==='key'&&!fp.inRocket&&storeSignNear())return;if(how==='key'&&monkeyNear()){toast(`${MONKEY.name} doesn't follow orders`);return;}if(how==='key'&&!fp.inRocket){const s=sofaSeatAt();if(s){sofaSit(s);return;}}aimCenter();if(npcAt(5))return npcTalk();
