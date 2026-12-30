@@ -1,0 +1,16 @@
+/* Every garment in every style, worn and drawn once: is it built, are its numbers sound, does the shader compile, does one see it on him?
+   r.sh file tools/clothes/wearall.js ; r.sh eval 'CLOWEAR()'  -> one line: 'ok  clothes 96/96 ...' or 'BAD [...]'. It works at most 25 s; when it says 'more', call it again (it goes on where it stopped). CLOWEAR(1) starts anew. */
+(()=>{const E=window.__cwE=[];if(!window.__cwH){window.__cwH=console.error;console.error=(...a)=>{const s=a.map(String).join(' ');if(!/404/.test(s))window.__cwE.push('console: '+s.slice(0,300));__cwH(...a);};}
+let S=null;const W=48,H=72;
+const start=()=>{E.length=0;window.__cwE=E;const L=[];for(const id in CLO.L){const G=CLO.L[id];if(!G.old)for(const s of G.styles)L.push([id,s.id,G.slot]);}
+ const r=(S&&S.r)||new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(W,H,false);r.debug.checkShaderErrors=true;
+ const sc=new THREE.Scene();sc.background=new THREE.Color('#00ff00');sc.add(new THREE.HemisphereLight(0xffffff,0x888888,2));const c=new THREE.PerspectiveCamera(20,W/H,.05,50);
+ const C0=TOON.cfg;TOON.cfg={...C0,model:'little',top:'none',hat:'none',wear:null};let T;try{T=newToon();}finally{TOON.cfg=C0;}T.wear={};const g=new THREE.Group();g.add(T.root);sc.add(g);
+ S={L,i:0,r,sc,c,T,g,big:[],slow:[],ms:0,px:{}};};
+const shot=(w,a,dt=.05)=>{const{r,sc,c,T,g}=S,gl=r.getContext(),px=new Uint8Array(W*H*4);T.wear=w;for(let k=0;k<2;k++)toonAnim(T,dt,{speed:0,held:null,use:null,seat:null,swing:null,gun:null,eat:null,inv:0,armor:null,jet:null});T.root.position.set(0,0,0);g.rotation.y=a;c.position.set(0,.95,5);c.lookAt(0,.7,0);sc.updateMatrixWorld(true);r.render(sc,c);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px);return px;};
+const diff=(a,b)=>{let n=0;for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>24)n++;return n;};
+window.CLOWPX=()=>JSON.stringify(Object.entries(S.px).sort((a,b)=>a[1]-b[1]).slice(0,12));window.CLOWEAR=(again,max=25)=>{if(!S||again)start();const t0=performance.now();
+ for(;S.i<S.L.length&&performance.now()-t0<max*1e3;S.i++){const[id,st,slot]=S.L[S.i],nm=id+':'+st;try{const g=CLO.geo(id,st);if(!g||!g.n){E.push(nm+' empty');continue;}const P=g.g.attributes.position.array;let bad=0,far=0;for(let k=0;k<P.length;k++){if(!Number.isFinite(P[k]))bad++;else if(Math.abs(P[k])>3)far++;}if(bad)E.push(nm+' '+bad+' numbers are NaN');if(far)E.push(nm+' '+far+' corners far away');
+   if(g.n>14000)S.big.push(nm+' '+g.n);if(g.ms>250)S.slow.push(nm+' '+Math.round(g.ms)+' ms');S.ms+=g.ms||0;
+   const w={[slot]:[id,st]},see=a=>diff(shot(w,a),shot({},a,1e-6)),n=see(.5)||see(.5+Math.PI);/* the same moment with and without it */S.px[nm]=n;if(n<2)E.push(nm+' is not to be seen ('+n+' points)');}catch(e){E.push(nm+' '+e.message);}}
+ const more=S.i<S.L.length,U=[...new Set(E)];return(U.length?'BAD ':more?'more ':'ok  ')+'clothes '+S.i+'/'+S.L.length+' '+((performance.now()-t0)/1e3).toFixed(1)+' s, built '+(S.ms/1e3).toFixed(1)+' s'+(S.big.length?' · over 14,000 corners: '+S.big.join(', '):'')+(S.slow.length?' · slow: '+S.slow.join(', '):'')+(U.length?' '+JSON.stringify(U.slice(0,8)):'');};return'CLOWEAR ready';})()

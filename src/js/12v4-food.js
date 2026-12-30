@@ -36,13 +36,13 @@ var PLATES={
 var FOOD_ING={fwheat:['Wheat',3],fcorn:['Corn',4],fegg:['Eggs',5],ffish:['Fish',8],fflour:['Flour',6],ftomato:['Tomatoes',4],fonion:['Red onions',4],fspring:['Spring onions',4],fbasil:['Basil',4],fcilan:['Cilantro',4],flime:['Limes',4],favocado:['Avocados',6],
   fplantain:['Green plantains',4],fcheese:['Cheese',7],fpork:['Pork',9],fbeef:['Beef',9],fpepp:['Pepperoni',8],fprawn:['Prawns',9],fnori:['Nori',5],fnaruto:['Naruto',7],fsoy:['Soy sauce',5],frice:['Rice',4],fbeans:['Beans',4],fcoffee:['Coffee',6],
   fmilk:['Milk',6],fbutter:['Butter',8],fhoney:['Honey',8],fpotato:['Potatoes',4],fcarrot:['Carrots',4],fpumpkin:['Pumpkin',9],fpepper:['Red peppers',5],flettuce:['Lettuce',4],fstraw:['Strawberries',5],fapple:['Apples',5],fbanana:['Bananas',5],
-  fcocoa:['Cocoa pods',7],fchoc:['Chocolate',10],foil:['Sunflower oil',7],fturkey:['Turkey',30]};
+  fcocoa:['Cocoa pods',7],fchoc:['Chocolate',10],foil:['Sunflower oil',7],fturkey:['Turkey',30],fberry:['Berries',1]/* from bushes, 12q7b */};
 var FOOD_B2=new Set(['fmilk','fbutter','fhoney','fpotato','fcarrot','fpumpkin','fpepper','flettuce','fstraw','fapple','fbanana','fcocoa','fchoc','foil','fturkey']);
 /* what one harvest of a thing gives the kitchen */
 var FOOD_FROM={wheat:['fwheat',1],corn:['fcorn',1],chicken:['fegg',1],sunflower:['foil',1],carrot:['fcarrot',2],pumpkin:['fpumpkin',1],apple:['fapple',3],potato:['fpotato',2],strawberry:['fstraw',2],tomato:['ftomato',2],pepper:['fpepper',2],lettuce:['flettuce',2],onion:['fonion',2],
   banana:['fbanana',2],cocoa:['fcocoa',2],cow:['fmilk',2],bull:['fbeef',3],turkey:['fturkey',1],beehive:['fhoney',1]};
 var FOOD_SRC={fwheat:'harvest wheat',fcorn:'harvest corn',fegg:'from chickens',ffish:'hit a fish',fflour:'made from wheat',fmilk:'from a dairy cow',fbutter:'made from milk',fcheese:'made from milk',fhoney:'from a beehive',fbeef:'from a bull',fturkey:'raise a turkey',foil:'harvest sunflowers',fcarrot:'harvest carrots',
-  fpumpkin:'harvest pumpkins',fapple:'pick apples',fpotato:'harvest potatoes',fstraw:'harvest strawberries',ftomato:'harvest tomatoes',fpepper:'harvest peppers',flettuce:'harvest lettuce',fonion:'harvest onions',fbanana:'pick bananas',fcocoa:'pick cocoa',fchoc:'made from cocoa'};
+  fpumpkin:'harvest pumpkins',fapple:'pick apples',fpotato:'harvest potatoes',fstraw:'harvest strawberries',ftomato:'harvest tomatoes',fpepper:'harvest peppers',flettuce:'harvest lettuce',fonion:'harvest onions',fbanana:'pick bananas',fcocoa:'pick cocoa',fchoc:'made from cocoa',fberry:'pick berry bushes',tberry:'pick berry bushes'};
 Object.assign(RES1,{fegg:'egg',ftomato:'tomato',fonion:'red onion',fspring:'spring onion',flime:'lime',favocado:'avocado',fplantain:'green plantain',fprawn:'prawn',fpotato:'potato',fcarrot:'carrot',fpepper:'red pepper',fstraw:'strawberry',fapple:'apple',fbanana:'banana',fcocoa:'cocoa pod'});
 /* nothing it could still do for him */var foodFull=P=>needs().food>=99&&(P.buff?buffOn(P.buff):!(P.heal&&hpNow()<hpMax()));
 var foodPlate=k=>PLATES[k]||null,foodIs=k=>!!(PLATES[k]||FOOD_ING[k]);
