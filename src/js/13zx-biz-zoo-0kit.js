@@ -12,7 +12,8 @@ var ZOX={late:[],A:{},P:{},T:{},on:0,pens:new Set()};
 const V3=THREE.Vector3,PI=Math.PI,TAU=PI*2,sin=Math.sin,cos=Math.cos,cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,rnd=(a,b)=>a+Math.random()*(b-a),ang=a=>Math.atan2(Math.sin(a),Math.cos(a));
 ZOX.ready=()=>{if(ZOX.on)return;ZOX.on=1;for(const f of ZOX.late)f();};
 /* ---- in the shop ---- */
-ZOX.item=(id,name,price,o={})=>{const it={id,name,cat:'home',th:'earth',price,skill:'k5',lic2:'zoo',make(){return new THREE.Group();},...o.it};ITEMS.push(it);/* its button is a ready picture (images/ic_<id>.webp, tools/biz/zoo_icons.js) */Object.defineProperty(it,'icon',{configurable:true,enumerable:true,get(){return imgUri('ic_'+id);},set(){}});ITEM_BY[id]=it;RAD[id]=o.rad||1.2;BPCOST[id]=o.bp||{wood:14,iron:6};if(o.lamp)LIT_LAMP[id]=o.lamp;TRADE.add(id);const r=BROOMS.manage.find(q=>q[0]==='mgzo');if(r&&!r[2].includes(id))r[2].push(id);const k=SKILL_BY.k5;if(k&&!k.items.includes(id))k.items.push(id);return it;};
+{const i0=iconFor;iconFor=it=>{if(it&&it.pic)return;return i0(it);};}
+ZOX.item=(id,name,price,o={})=>{const it={id,name,cat:'home',th:'earth',price,skill:'k5',lic2:'zoo',make(){return new THREE.Group();},...o.it};ITEMS.push(it);/* its button is a ready picture (images/ic_<id>.webp, tools/biz/zoo_icons.js) */it.pic=1;Object.defineProperty(it,'icon',{configurable:true,enumerable:true,get(){return imgUri('ic_'+id);},set(){}});ITEM_BY[id]=it;RAD[id]=o.rad||1.2;BPCOST[id]=o.bp||{wood:14,iron:6};if(o.lamp)LIT_LAMP[id]=o.lamp;TRADE.add(id);const r=BROOMS.manage.find(q=>q[0]==='mgzo');if(r&&!r[2].includes(id))r[2].push(id);const k=SKILL_BY.k5;if(k&&!k.items.includes(id))k.items.push(id);return it;};
 /* ---- the animals' ink ---- */
 const IV=`attribute vec4 skinIndex,skinWeight;attribute float aRow;uniform highp sampler2D uBt;uniform float uW;
 mat4 crB(float i){int x=int(i+.5)*3,y=int(aRow+.5);return transpose(mat4(texelFetch(uBt,ivec2(x,y),0),texelFetch(uBt,ivec2(x+1,y),0),texelFetch(uBt,ivec2(x+2,y),0),vec4(0.,0.,0.,1.)));}
@@ -110,7 +111,7 @@ ZOX.Pen=class{constructor(g,D,q,L){this.g=g;this.D=D;this.q=q;this.L=L;this.A=[]
  step(A,dt,sp){const w=A.go;if(!w||!w.length)return true;sp*=A.sc>.8?1:.6+.5*A.sc;if(this.walk(A,w[0][0],w[0][1],dt,sp,w.length>1?.24:.13)){w.shift();if(!w.length){A.go=null;return true;}}return false;}
  /* once a frame, near enough */
  off(){for(const h of this.H)h.off();this.H=[];this.made=0;this.show=null;}
- run(){const now=performance.now()/1000,g=this.g;this.at=now;if(!ZOX.pens.has(this))ZOX.pens.add(this);let dt=this.t0==null?.016:Math.min(.12,now-this.t0);this.t0=now;this.fr++;g.updateWorldMatrix(true,false);this.wp=(this.wp||new V3()).setFromMatrixPosition(g.matrixWorld);this.eye.copy(camera.position);g.worldToLocal(this.eye);const d=this.eye.length();if(d>75&&this.fr>3)return;if(!this.made){if(d>60&&this.fr>3)return;this.make();}
+ run(){const now=performance.now()/1000,g=this.g;this.at=now;if(!ZOX.pens.has(this))ZOX.pens.add(this);let dt=this.t0==null?.016:cl(now-this.t0,0,.12);this.t0=now;this.fr++;g.updateWorldMatrix(true,false);this.wp=(this.wp||new V3()).setFromMatrixPosition(g.matrixWorld);this.eye.copy(camera.position);g.worldToLocal(this.eye);const d=this.eye.length();if(d>75&&this.fr>3)return;if(!this.made){if(d>60&&this.fr>3)return;this.make();}
   this.dark=LIT.dayK<.2;this.watch(dt);if(this.m){this.m.t+=dt;if(this.m.t>this.m.T){this.m=null;for(const A of this.A){A.eat=0;A.go=null;A.t=rnd(1,5);}}}
   const s=this.show;if(s){if(s.on){s.t+=dt;if(s.t>=s.T){s.end=1;s.A.do=null;s.A.t=rnd(1,4);this.show=null;}}else if(s.w>12){s.end=1;this.show=null;}}
   for(const A of this.A){if(A.do&&A.do!==1){A.do.t+=dt;if(A.do.t>A.do.T)A.do=null;}if(A.o.brain)A.o.brain(this,A,dt);else this.land(A,dt);

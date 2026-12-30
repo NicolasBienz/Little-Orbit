@@ -18,6 +18,7 @@ Object.assign(BZH.MK,{
 let n=0;for(const id in ZOX.P){const D=ZOX.P[id];if(D.food==='bale'&&!BZH.MK.bale)D.food='hay';BZV.EATS[3+n]=D.eats;BZV.ENCL[id]={n:D.n,v:D.v,eats:D.eats,e:D.e,fd:D.food,mk:D.muck,ei:3+n};BZV.YOUNG[id]=D.yng;n++;}
 /* the licence's enclosures open with the skill too (whoever has the licence keeps them without it) */
 for(const id of['bgllama','bgcapy','bgbirds']){const x=ITEM_BY[id],k=SKILL_BY.k5;if(!x)continue;delete x.lic;x.skill='k5';x.lic2='zoo';if(!k.items.includes(id))k.items.push(id);}
+/* a booth comes with the first landing on Bolon (13zz-visit-builds), and with the skill as its text says: no zoo without one */ITEM_BY.bgticket.fsk='k5';
 SKILL_BY.k5.desc='Elephants, giraffes, lions, sea lions, red pandas, monkeys, flamingos, goats and sheep, llamas, capybaras, parrots, penguins, a ticket booth';
 /* ---- how much there is to see ---- */
 BZV.zooMix=(a,L,g,st,good)=>{if(!L.some(m=>ZOX.P[m.kind]))return a;const K={};let old=0,all=0;for(const m of L.slice().sort((x,y)=>y.v-x.v)){const i=K[m.kind]=(K[m.kind]||0)+1,w=m.v*(st(m)[3]?1.25:1)*(i>1?.33/(i-1):1)*(g?good(m):1);all+=w;if(!ZOX.P[m.kind])old+=w;}return Math.max(Math.min(8,old),all/Math.pow(1+Math.pow(all/7.45,4),.25));};
