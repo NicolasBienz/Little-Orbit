@@ -58,7 +58,7 @@ splashOut:'props-splash .4 r1.4 d.4',
 /* ---- the alien helper: a soft liquid mouth sound, quick and high ---- */
 alien:'transform-morph .45 r1.9 ~.12 o.1 d.32 + transform-morph .45 r2.4 ~.1 o.25 d.36 @.19',
 /* ---- won ---- */
-goal:'writing-pencil-tick .55 + kn-jingles-pizzi-16 .42 @.1',  /* a step of a quest: ticked off the list, two plucked strings */
+goal:'writing-pencil-tick .45 + kn-jingles-pizzi-16 .34 @.1',  /* a step of a quest: ticked off the list, two plucked strings */
 won:'sting-playful-long .75',                                  /* something won (level, skill, achievement, diary: 10d) */
 yes:'notification-success-pluck .55',
 /*end*/});
