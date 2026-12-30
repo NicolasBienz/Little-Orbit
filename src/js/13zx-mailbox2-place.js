@@ -15,8 +15,8 @@ const SID=['pz','px','nz','nx'];
 /* the ways out on the ground: [side, u, how far the door is from the edge] */
 function doorsOut(lot){const F=LF.get(lot),L=[];if(!F)return L;for(const k in state.doors){const w=state.walls[k];if(!w||w.lot!==lot||(w.l||0)>0)continue;const D=doorInfo(k);if(!D)continue;const c=lotLocal(F,D.dir);if(!c)continue;
     const n=[D.n.dot(F.ex),D.n.dot(F.ez)],inn=g=>{const i=Math.floor((c.X+n[0]*g)/T+F.w/2),j=Math.floor((c.Z+n[1]*g)/T+F.h/2);return i>=0&&j>=0&&i<F.w&&j<F.h&&!!state.floors[fk(lot,i,j,0)];},off=g=>Math.abs(c.X+n[0]*g)>F.w*T/2||Math.abs(c.Z+n[1]*g)>F.h*T/2;
-    const o=[-1,1].filter(g=>!inn(g)||off(g));if(o.length!==1)continue;const g=o[0],dx=n[0]*g,dz=n[1]*g;let b=1e9,s='',u=0;
-    if(Math.abs(dx)>.05){const t=((dx>0?1:-1)*F.w*T/2-c.X)/dx;if(t<b){b=t;s=dx>0?'px':'nx';u=c.Z+dz*t;}}if(Math.abs(dz)>.05){const t=((dz>0?1:-1)*F.h*T/2-c.Z)/dz;if(t<b){b=t;s=dz>0?'pz':'nz';u=c.X+dx*t;}}if(s)L.push([s,u,Math.max(0,b)]);}
+    const o=[-1,1].filter(g=>!inn(g)||off(g));let b=1e9,s='',u=0;/* no floor laid on either side: out is towards the nearer edge */for(const g of o){const dx=n[0]*g,dz=n[1]*g;
+    if(Math.abs(dx)>.05){const t=((dx>0?1:-1)*F.w*T/2-c.X)/dx;if(t<b){b=t;s=dx>0?'px':'nx';u=c.Z+dz*t;}}if(Math.abs(dz)>.05){const t=((dz>0?1:-1)*F.h*T/2-c.Z)/dz;if(t<b){b=t;s=dz>0?'pz':'nz';u=c.X+dx*t;}}}if(s)L.push([s,u,Math.max(0,b)]);}
   return L.sort((a,b)=>a[2]-b[2]);}
 /* ---- may it stand there? '' or what's in the way ---- */
 const _q=new V3();
