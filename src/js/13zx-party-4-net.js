@@ -94,7 +94,7 @@ PNET.go=async I=>{if(PNET.busy||!online())return false;if(I.h===uid)return false
     P.my[I.id]=T_;if(!crFree()){state.credits=Math.max(0,(state.credits||0)-f);bindWallet(state);const e=$('credits');if(e)e.textContent='₵ '+fmt(state.credits);}cue('coin');saveProfile();save();}
   const r=room;room=null;PNET.busy=0;if(stop()||!PAV.go(I,U,r,off)){leave(r);toast(f?'Your ticket is good until the party ends':'Not just now');return false;}return true;}catch(e){console.error('party',e);return out('The party can’t be reached just now');}};
 /* ================= the others, as they are here ================= */
-const looks=new Map(),lookOf=(l,id)=>{let j='';try{j=JSON.stringify(l)||'';}catch(e){}if(j.length>900)j='';const q=looks.get(id);if(q&&q.j===j)return q;const o={j,look:(profClean({look:j?JSON.parse(j):{}},id)||{look:{model:'little'}}).look};if(looks.size>60)looks.clear();looks.set(id,o);return o;};
+const looks=new Map(),lookOf=(l,id)=>{let j='';try{j=JSON.stringify(l)||'';}catch(e){}if(j.length>2400)j='';/* clothes and all */const q=looks.get(id);if(q&&q.j===j)return q;const o={j,look:(profClean({look:j?JSON.parse(j):{}},id)||{look:{model:'little'}}).look};if(looks.size>60)looks.clear();looks.set(id,o);return o;};
 /* one peer, cleaned → {id, by, d, h, f, fl, em, look, w} or null */
 PNET.pres=(p,F)=>{const q=p.presence;if(!obj(q)||!Array.isArray(q.a)||q.a.length<7||q.a.length>12)return null;const r=PNET.dec(F,q.a);if(!r)return null;return{id:String(p.peer).slice(0,80),by:String(p.by).slice(0,80),u:p.updatedAt,key:q.a.join(),...r,fl:int(q.a[5],0,31),em:int(q.a[6],0,1000),lk:lookOf(q.l,String(p.peer)),w:toolSeen(q.w)?q.w:null,u:/^[ioa]{1,3}$/.test(q.u)?q.u:''};};
 /* one neighbour of the host's, cleaned */

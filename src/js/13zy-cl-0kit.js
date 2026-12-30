@@ -263,7 +263,7 @@ vec3 cloth(inout vec3 N,vec3 V){int k=int(vF0.x+.5),m=int(vF0.y+.5);vec2 u=vCu.x
  if(cHl>.01){vec3 r=reflect(-V,N);float y=r.y+.2*r.x,b=.34+1.2*smoothstep(-.1,.6,y)-.5*smoothstep(.6,.8,y)+.7*smoothstep(.8,.96,y)+.25*smoothstep(-.35,-.85,y);c=mix(c,c*b*1.1+vec3(.12)*max(0.,b-1.2),cHl);}
  return c;}
 `;
-const VER=(()=>{let h=0;for(const q of[FS,COV,CLO.LEG,CLO.GL])for(let i=0;i<q.length;i++)h=(h*31+q.charCodeAt(i))|0;return h;})();CLO.VER=VER;const NF=24;CLO.NF=NF;
+const VER=(()=>{let h=0;for(const q of[FS,COV,CLO.LEG,CLO.GL])for(let i=0;i<q.length;i++)h=(h*31+q.charCodeAt(i))|0;return h;})();CLO.VER=VER;CLO.FS=FS;const NF=24;CLO.NF=NF;
 const VS=(ink)=>CLO.VU+LITTLE_UNI+(ink?'varying float vPt9;varying float vNi;\n':`uniform vec4 uF0[${NF}],uF1[${NF}],uF2[${NF}];attribute vec2 aCu;flat varying vec4 vF0,vF1,vF2;varying vec4 vCu;varying vec3 vPo;\n`);
 const FHEAD='if(uNoHd>.5&&(vPt>6.5&&vPt<7.5||vLo.y>.57&&vPt<.5))discard;if(cvHid(vLo,vPt))discard;\n';
 /* his skin under cloth isn't drawn either */CLO.bodyU=U=>{if(U.uCv)return;U.uCv={value:[...Array(6)].map(()=>new THREE.Vector4(-9,9,-9,0))};U.uCw={value:[...Array(6)].map(()=>new THREE.Vector4(9,9,0,0))};};
@@ -281,7 +281,7 @@ if(!window.CLOW){const n0=newLittle;newLittle=function(C){const T=n0.apply(this,
 {
 const find=(id,st)=>{const G=CLO.L[id];if(!G)return null;return[G,G.styles.find(s=>s.id===st)||G.styles[0]];};CLO.find=find;
 CLO.add=G=>{if(CLO.L[G.id])console.error('clothes: '+G.id+' is there twice');if(!CLO.SLOTS.includes(G.slot))console.error('clothes: no slot '+G.slot);G.styles.forEach((s,i)=>{if(!s.c)s.c=G.styles[0].c;s.i=i;});CLO.L[G.id]=G;CLO.O.push(G.id);return G;};
-CLO.geo=(id,st)=>{const f=find(id,st);if(!f)return null;const[G,s]=f,k=id+':'+s.id;let g=CLO.G.get(k);if(!g){const t=performance.now(),K=CLO.kit();K.s=s;try{G.draw(K,s,s.c.map((_,i)=>({i})));g=K.done();}catch(e){if(!CLO.err[k]){CLO.err[k]=1;console.error('clothes '+k,e);}g=CLO.kit().done();}g.ms=performance.now()-t;CLO.G.set(k,g);}return g;};
+CLO.geo=(id,st)=>{const f=find(id,st);if(!f)return null;const[G,s]=f,k=id+':'+s.id;let g=CLO.G.get(k);if(!g){const t=performance.now(),K=CLO.kit();K.s=s;try{G.draw(K,s,s.c.map((_,i)=>({i})));g=K.done();}catch(e){if(!CLO.err[k]){CLO.err[k]=1;console.error('clothes '+k,e);}g=CLO.kit().done();}g.ms=performance.now()-t;for(const q of[g.g,g.k])if(q)q.userData.shared=1;CLO.G.set(k,g);}return g;};
 const fv=(F,cols)=>{const P=[0,1,2].map(()=>[...Array(CLO.NF)].map(()=>new THREE.Vector4()));F.forEach((f,i)=>{if(i>=CLO.NF)return;P[0][i].set(f.k,f.p,f.s,f.a);P[1][i].set(pack(colOf(f.c,cols)),pack(colOf(f.c2,cols)),pack(colOf(f.c3,cols)),f.cr);P[2][i].set(f.sc,f.w,f.kk,f.q);});return P;};
 CLO.fabU=(g,cols)=>{const P=fv(g.F,cols);return{uF0:{value:P[0]},uF1:{value:P[1]},uF2:{value:P[2]}};};
 /* cover: {arm: down to t, y0, y1 (round his middle), open: half an open front, leg: legs down to this height, shoe, glove, top: shoes cut off above this height (they're inside the trousers), v: how much deeper in front the neck is} */
@@ -291,7 +291,7 @@ const TUCK=(G,s)=>(s.tuck??G.tuck)?1:0;
 /* the slots that what he wears takes away (a dress: top and bottom) */CLO.hidden=wear=>{const o=new Set();for(const sl in wear||{}){const w=wear[sl],f=w&&find(w[0],w[1]);if(f)for(const h of f[1].hide||f[0].hide||(sl==='full'?['top','bottom']:[]))o.add(h);}return o;};
 /* put `wear` {slot:[id,style,[colours]]} on an avatar; nothing is done when it's the same as before */
 CLO.put=(T,wear)=>{const k=JSON.stringify(wear||{});if(T.clK===k)return;T.clK=k;if(T.clF===undefined)T.clF={uSwy:{value:new V3()},uSwf:{value:0}};for(const o of T.clO||[]){o.removeFromParent();o.material.dispose();o.customDepthMaterial?.dispose();}T.clO=[];const U=T.U;CLO.bodyU(U);const L=[];
-  const hd=CLO.hidden(wear);for(const sl in wear||{}){const w=wear[sl];if(!w)continue;const f=find(w[0],w[1]);if(!f||f[0].slot!==sl)continue;if(hd.has(sl))continue;L.push([sl,f[0],f[1],w[2]||[]]);}
+  const hd=CLO.hidden(wear);for(const sl in wear||{}){const w=wear[sl];if(!w)continue;const f=find(w[0],w[1]);if(!f||f[0].slot!==sl||f[0].old||hd.has(sl))continue;L.push([sl,f[0],f[1],w[2]||[]]);}
   const LV=(sl,G,s)=>ORD[sl]+(sl==='top'&&TUCK(G,s)?-1.5:0),put=(U2,list)=>{for(let i=0;i<6;i++){const c=list[i];U2.uCv.value[i].set(c?.arm??-9,c?.y0??9,c?.y1??-9,c?.open||0);U2.uCw.value[i].set(c?.leg??9,c?.shoe?-1:c?.top??9,c?.glove?1:0,c?.v||0);}};
   put(U,L.map(([,G,s])=>cvOf(G,s)).filter(c=>c&&(c.arm||c.y0||c.leg||c.shoe||c.glove||c.top)).slice(0,6));const b=T.mov.children.find(c=>c.isMesh);
   for(const[sl,G,s,cc]of L){const g=CLO.geo(G.id,s.id),cols=s.c.map((v,i)=>cc[i]||v),X={...T.clF,...CLO.fabU(g,cols)};CLO.bodyU(X);const me=LV(sl,G,s);put(X,L.filter(q=>LV(q[0],q[1],q[2])>me).map(([,G2,s2])=>{const c=cvOf(G2,s2),u=c&&(c.over||c);return u&&{...u,arm:u.arm?u.arm-(u===c.over?0:.04):0,y0:u.y0!=null?u.y0+.012:undefined,y1:u.y1!=null?u.y1-.004:undefined,leg:u.leg!=null?u.leg+.012:undefined,open:u.open?u.open+.006:0};}).filter(Boolean).slice(0,6));

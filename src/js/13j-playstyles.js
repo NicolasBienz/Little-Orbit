@@ -23,8 +23,8 @@ loadModel('glove_point','glove_point.json',sc=>{const g=invhGeo(sc);if(!g)return
 function psHandMake(){if(PSC.hand)return PSC.hand;if(!PSG.geo||typeof drawnMat!=='function')return null;
   const root=new THREE.Group(),G=new THREE.Group();root.add(G);
   G.add(new THREE.Mesh(PSG.geo,penMat(.0055)),new THREE.Mesh(PSG.geo,drawnMat('#fffdf3',.14)));
-  const armM=drawnMat(fpArmRgb()),arm=new THREE.Mesh(new THREE.BufferGeometry(),armM),ak=new THREE.Mesh(arm.geometry,penMat(.0028));arm.add(ak);root.add(arm);
-  root.traverse(o=>{o.frustumCulled=false;o.raycast=()=>{};});return PSC.hand={root,G,arm,armM};}
+  const armM=drawnMat(fpArmRgb()),arm=new THREE.Mesh(new THREE.BufferGeometry(),armM),ak=new THREE.Mesh(arm.geometry,penMat(.0028));arm.add(ak);arm.userData.arm=1;root.add(arm);
+  root.traverse(o=>{o.frustumCulled=false;o.raycast=()=>{};});CLO.fpAdd(root);return PSC.hand={root,G,arm,armM};}
 const PS_HS=.27;/* the glove's size in the rocket's model units: the screen is .2 wide */
 /* the hand with its fingertip at tip (model units), pointing along F, thumb toward U; the arm runs back to the shoulder */
 function psHandPose(tip,F,U){const H=PSC.hand;if(!H)return;const X=F.clone().normalize().negate(),Y=U.clone().addScaledVector(X,-U.dot(X)).normalize(),Z=new V3().crossVectors(X,Y);

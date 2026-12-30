@@ -34,7 +34,7 @@ const ev=(t,f)=>{if(SC.t>=t&&!SC.done.has(t)){SC.done.add(t);if(!SC.skip)f();}};
 /* the car on its springs while he climbs about in it (DRIVE keeps it still) */
 const kick=(y,r)=>{SC.sp.vy+=y;SC.sp.vr+=r;},springs=dt=>{const q=SC.sp,B=SC.base;for(let i=0;i<3;i++){const h=dt/3;q.vy+=(-q.y*170-q.vy*7)*h;q.vr+=(-q.r*150-q.vr*6.5)*h;q.y+=q.vy*h;q.r+=q.vr*h;}q.y=cl(q.y,-.07,.05);q.r=cl(q.r,-.09,.09);CAR.y=B.y+q.y;CAR.ph=B.ph+q.r;for(let i=0;i<4;i++)CAR.sus[i]=B.sus[i]-q.y-CARM.wheel[i][0]*q.r;};
 const base=()=>({y:CAR.y,ph:CAR.ph,sus:[...CAR.sus]}),unbase=()=>{const B=SC.base;CAR.y=B.y;CAR.ph=B.ph;for(let i=0;i<4;i++)CAR.sus[i]=B.sus[i];};
-/* with a hat on he opens the door wider, or its window's frame would cut through the brim */const DW=()=>['cap','beanie','straw','tophat'].includes(TOON.cfg.hat)?1.2:1;
+/* with a hat on he opens the door wider, or its window's frame would cut through the brim */const DW=()=>CLO.me.wear?.hat?1.2:1;
 const doorSet=(k,sx)=>{SC.door=k;try{CAR.on.C.set(sx>0?{doorL:k}:{doorR:k});}catch(e){}};
 const begin=(k,o)=>{SC={k,t:0,walk:0,sx:1,door:0,done:new Set(),sp:{y:0,vy:0,r:0,vr:0},base:base(),P:newP(),C:CAR.on.C,...o};CARF.D=null;};
 const spare=()=>{if(CARF.sd)return CARF.sd;/* tests: 1 left door, -1 right */const L=free(1.24,-.60)&&free(1.02,-.24),Rr=free(-1.24,-.60)&&free(-1.02,-.24);return L||!Rr?1:-1;};
