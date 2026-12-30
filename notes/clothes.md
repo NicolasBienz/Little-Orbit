@@ -11,6 +11,7 @@
 - Skirts, gowns, coat tails (part 9): sitting, the front lies over the lap and falls at the knees, the back hangs; crouching, the hem spreads over knees and heels; the distance from the leg is taken out before the leg bends and put back after (`r9`), so cloth no longer folds through itself; a skirt keeps its own normals. A bottom with cover y0 .262 to .30 hides the hem of the top in it by itself. Edge light off where cloth turns away (pale patches).
 - His right red shoe is cut round (-.127,-.115).
 - Slices: `CLO.cut(id,style,ms)` makes a garment in slices of a few ms for everybody but the player (`CLO.geo` still makes it at once). `draw` is run again from its start for each slice, so it must do the same thing every time (no Math.random, nothing kept outside); heavy parts are remembered in their order. `tools/clothes/ms.js`: SLICES() makes every style both ways and compares, DIFF(id,style) says where they differ, MSALL(), REST().
+- Far shape (from 10 m): no linings any more (panel linings, and the inside of every K.sheet: `K.linR`), so no spots of it show through long coats.
 - Straps and bags (slot back) stand off by what coat, outfit or top is thicker than the .017 they are cut for (`uLft`, measured from the garment). Cut them for a T-shirt as before.
 - First person shows the wrist slot: the garment's own corners behind the glove, over a shirt's cuff, not under a coat's sleeve.
 - After any change: `tools/clothes/wearall.js` CLOWEAR() = every style worn and drawn once, one line ok / BAD.
