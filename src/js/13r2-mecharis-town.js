@@ -153,8 +153,8 @@ function mecUse(){const q=mecReach();if(!q||!q.go)return false;q.go(q);return tr
 function mecPay(c,f){if((state.credits||0)<c){toast('Not enough ₵');return;}lootGive({credits:-c});f();}
 const MIM=[['Hot soup',14,'mecsoup',45,20],['Toast with butter',8,'mectoast',26,8]];
 MEC_USE.push((near,me)=>{const S=MEC.spots.town;if(!S||fp.p.dot(mecFrame('town').o)<Math.cos(50/MEC_R))return;for(const s of S){if(Math.abs(s.p.x-me.x)>4||Math.abs(s.p.z-me.z)>4)continue;
-  if(s.k==='desk'){const i=(needs().food<60)?0:1,[n,c,id,v,hp]=MIM[i];near(s.p,3.0,{k:'eat',t:'The Cosy Socket',s:`${n} · ₵${c}`,go(){mecPay(c,()=>{foodFill(id,v);heal(hp);busIn('sfx',()=>{sample('foley-glass-slide',{g:.4});sample('props-shop-bell',{g:.25});});toast(n==='Hot soup'?'Soup, at last without bolts':'Toast. Somebody oiled it a little');});}},.9);}
-  else if(s.k==='till')near(s.p,3.2,{k:'shop',t:'Nuts & Bolts',s:'Buy',go(){mshopOpen('mecharis');busIn('sfx',()=>sample('props-shop-bell',{g:.3}));}},.9);
+  if(s.k==='desk'){const i=(needs().food<60)?0:1,[n,c,id,v,hp]=MIM[i];near(s.p,3.0,{k:'eat',t:'The Cosy Socket',s:`${n} · ₵${c}`,go(){mecPay(c,()=>{foodFill(id,v);heal(hp);cue('mecServe');toast(n==='Hot soup'?'Soup, at last without bolts':'Toast. Somebody oiled it a little');});}},.9);}
+  else if(s.k==='till')near(s.p,3.2,{k:'shop',t:'Nuts & Bolts',s:'Buy',go(){mshopOpen('mecharis');}},.9);
   else if(s.k==='barman')near(s.p,2.6,{k:'oil',t:'Oil Bar',s:'A cocoa, no oil · ₵5',go(){mecPay(5,()=>{foodFill('meccocoa',12);needAdd('cozy',14);busIn('sfx',()=>sample('foley-glass-slide',{g:.4}));toast('Cocoa in an oil can. It tastes better than it sounds');});}},.9);
   else if((s.k==='seat'||s.k==='stool'||s.k==='bar')&&!s.who)near(s.p,1.35,{k:'sit',t:s.k==='seat'?'Seat':'Stool',s:'Sit down',go(){mecSit(s);}},1.3);
   else if(s.k==='radio')near(s.p,1.4,{k:'radio',t:'The wireless',s:'Turn the knob',go(){busIn('sfx',()=>{sample('mechanical-switch-heavy',{g:.4});sample('lum-tick',{g:.4,at:.3});});toast(['Static. Then, very far away, snoring','A march, played by one tuba','“...and now the weather: drizzle, then oil”'][Math.floor(Math.random()*3)]);}});}});

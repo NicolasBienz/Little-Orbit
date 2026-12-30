@@ -57,7 +57,7 @@ function mcfPanel(N,el){const k=N.kind,m=MCM[N.rec.type],R=N.R,X='<button data-x
   else{const p=MCFX.pw;el.innerHTML=H+`<div class="mcB"><span><b>${Math.round(p.have)}</b><small>made</small></span><span><b>${Math.round(p.need)}</b><small>used</small></span><span><b>${p.cap?Math.round(p.st/p.cap*100)+' %':'–'}</b><small>in flywheels</small></span></div>${p.trip>0?`<p class="mcS">Blackout · ${Math.ceil(p.trip)} s</p>`:`<p class="mcS">${p.need>p.have*1.34?'Far too little: the breaker is about to trip':p.need>p.have?'Too little: everything runs at '+Math.round(p.sat*100)+' %':'All right'}</p>`}${k==='board'?`<button class="mcBig" data-m="${p.trip>0?'reset':'cut'}">${p.trip>0?'Switch it on again':'Switch everything off'}</button>`:''}${X}`;}
   el.hidden=false;MCFX.pn=N;}
 for(const k in MCF_REC)FAC_KINDS[k].open=mcfPanel;
-addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#facPanel [data-m]'),N=FAC.open;if(!b||!N)return;const[w,v]=b.dataset.m.split(':');sfx('pick');
+addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#facPanel [data-m]'),N=FAC.open;if(!b||!N)return;const[w,v]=b.dataset.m.split(':');cue('tap');
   if(w==='oc'){N.rec.oc=+v===1?undefined:+v;if(N.rec.oc==null)delete N.rec.oc;try{commit();}catch(e){}}if(w==='rc'){facChoose(N.rec,'recipe',v);try{commit();}catch(e){}}if(w==='to'){N.rec.to=v;N.R.want=null;N.R.wt=0;try{commit();}catch(e){}MCFX.lnDirty=1;}
   if(w==='coal'){const n=Math.min(20-(N.R.inv.coal||0),profile.res.coal||0);if(n>0){N.R.inv.coal=(N.R.inv.coal||0)+n;if(!CREATIVE)profile.res.coal-=n;FAC.dirtyProf=1;}}
   if(w==='reset')mcfReset();if(w==='cut'){mcfTrip();MCFX.pw.trip=3600;}
