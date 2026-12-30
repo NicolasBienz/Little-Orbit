@@ -26635,6 +26635,13 @@ var FSQ={k:null,d:0,e:0,wet:0,land:0,t:0,next:14};
   if(!(FSQ.k||FSQ.d||FSQ.e||FSQ.wet)||FSQ.next-->0)return;FSQ.next=22;if(FSQ.wet){FSQ.wet=0;fp.saidSwim=0;}
   if(FSQ.k){const k=FSQ.k;FSQ.k=null;t0(...k);}else if(FSQ.d){t0(FSQ.d===1?'📔 A new page in your Diary · press J':`📔 ${FSQ.d} new pages in your Diary · press J`);FSQ.d=0;}else if(FSQ.e){FSQ.e=0;t0('Press Esc for the menu: controls and settings');}
  }catch(e){}};setInterval(()=>FSQ.tick(),1000);}
+/* ---- the crafting menu opens on something you can make ---- it stood on the rope you had just made, and the axe that comes next was far up, out of sight. Until you have axe and pickaxe it also goes on to the next of them by itself, right after the rope */
+{const can=c=>c&&c.at!=='sea'&&!craftLocked(c)&&have(c.need),by=id=>RECIPES.find(c=>c.id===id),own=id=>(profile.res[id]||0)>0,
+ tool=()=>CREATIVE?null:['axe','pickaxe'].map(by).find(c=>c&&!own(c.id)&&can(c)),
+ show=c=>{craftShow(c.id);const b=$('invCraft').querySelector('.cIcon.on');if(b)b.scrollIntoView({block:'nearest'});};
+ const o0=openCraft;openCraft=function(){const was=IVP.k,shut=$('inv').hidden;o0.apply(this,arguments);if(!shut||$('inv').hidden||SEAC.on||KCF)return;
+  const t=tool(),c=t||(can(by(IVP.k))?null:(L=>L.find(c=>!own(c.id))||L[0])(craftList().filter(can)));if(c&&c.id!==was)show(c);};
+ const d0=craftDo;craftDo=function(c){const r=d0.apply(this,arguments);if(c&&c.id==='rope'&&!$('inv').hidden&&document.body.classList.contains('craftonly')){const t=tool();if(t)show(t);}return r;};}
 /* ---------- seasons that take their time ----------
    What the weather leaves lying on your own planets. Nothing of it is saved: it's added up from the clock, so it's right at once after a night's sleep, a flight or a week away, and the same in every view (far copies too).
    · sgNow(id,t) → {d how much snow lies 0..1, m how hard it's melting just now, th thawing (the snow has sharp wet edges and goes on the sunny side first, instead of a thin dust), w how wet everything is}. sgAdv is one
@@ -35176,7 +35183,7 @@ function psScreen(u){if(!CK.cv)return;const P=PSC,anim=P.page==='boot'||P.rip>=0
     x.lineWidth=10;x.strokeStyle='#14112b';x.stroke();x.font=F(700,52);x.fillStyle='#0b2a22';x.fillText('TOUCH',bx,by+4);
     x.font=F(600,42);x.fillStyle='#ffffff';x.fillText('Choose your profession',W/2,642);}
   else if(P.page==='pick'){x.font=F(700,58);x.fillStyle='#ffffff';x.fillText('Choose your profession',W/2,72);
-    /* two rows: five, then four */PLAYSTYLES.forEach((S,i)=>{const top=i<5,cx=W/2+(top?i-2:i-6.5)*194,cy=top?232:508;badge(S.id,cx,cy,86);x.font=F(600,29);x.fillStyle='#ffffff';x.fillText(S.name,cx,cy+116);});
+    /* two rows: five, then the rest in the middle */PLAYSTYLES.forEach((S,i)=>{const top=i<5,cx=W/2+(top?i-2:i-(PLAYSTYLES.length+4)/2)*194,cy=top?232:508;badge(S.id,cx,cy,86);x.font=F(600,29);x.fillStyle='#ffffff';x.fillText(S.name,cx,cy+116);});
     x.font=F(500,32);x.fillStyle='#ffd24a';x.fillText('★ its whole skill is yours',W/2,712);}
   else if(P.page==='done'){const s=P.sel;x.font=F(700,58);x.fillStyle='#40e0a0';x.fillText(P.sel.length>1?'✓ Professions saved':'✓ Profession saved',W/2,108);
     s.forEach((id,i)=>{const cx=W/2+(i-(s.length-1)/2)*330,cy=360;badge(id,cx,cy,112);x.font=F(700,46);x.fillStyle='#ffffff';x.fillText(PS_BY[id].name,cx,cy+160);});
@@ -84948,6 +84955,14 @@ let last='';const tell=()=>{const o=SET.discord===false?null:{id:DISCORD_ID,deta
 const row=document.createElement('label');row.className='chk';row.innerHTML='<input id="sDisc" type="checkbox"> Show on Discord';$('sOrb').closest('label').after(row);
 $('sDisc').checked=SET.discord!==false;$('sDisc').onchange=e=>{SET.discord=e.target.checked;saveSet();safe(tell);};
 setInterval(()=>safe(tell),2000);}
+/* ---------- the mouse comes back by itself ----------
+   Inventory, crafting, the Esc menu, Diary, skill tree, pins: they let go of the mouse, and after closing them the view stood still until you clicked, and that click was lost (the first swing of a new axe).
+   MSBK.on = a panel of MOUSE_PANELS (11) had the mouse. The key or the click that closes it takes the mouse back. The browser doesn't give it back on Esc: then the next key does (MAPX.re, 06b). */
+var MSBK={on:false};
+{const free=()=>fp&&!intro&&!LOTCAM.on&&!flight&&!scope&&!fp.hs&&!ALS&&!CIN.on&&!(fp.inRocket&&fp.tp),
+ look=esc=>{if(mousePanel()){MSBK.on=true;return;}if(!MSBK.on)return;MSBK.on=false;if(!free()||document.pointerLockElement)return;if(!esc)lockPointer();
+  setTimeout(()=>{if(free()&&!document.pointerLockElement&&!mousePanel())MAPX.re=true;},esc?0:150);};
+ for(const T of['keydown','click'])addEventListener(T,e=>{if(e.repeat)return;if(mousePanel())MSBK.on=true;setTimeout(()=>look(e.code==='Escape'),0);},true);}
 /* ---------- the window of the Windows app ---------- Settings, Graphics: Window = Windowed · Borderless · Fullscreen. Only where the program can do it: window.orbitApp.win (desktop/preload.js, from app 1.1.0 on); a browser has no such row.
    What he chose is kept by the program (desktop/window.js, window.json), not in SET: it must be known before the game is loaded, and F11 and Alt+Enter change it too: onWin tells the row, through showSet, which draws the settings anew. */
 if(window.orbitApp&&window.orbitApp.win){
@@ -99729,7 +99744,7 @@ miner:'You dig, sort and sell. The deeper you go, the rarer what you find and th
 explorer:'You go where nobody has been. You need the right gear, a full tank and a good eye, and every discovery opens the way to a harder one.',
 manager:'You build the place, floor by floor, then serve others and run it: homes to rent, the menu, the rooms, the shelves, the staff. Quick hands bring tips, good planning brings regulars, and one day the business is yours.',
 roleplayer:'You become somebody in a living town. Talk to people, follow what they tell you, pick a job for the evening and make a name for yourself.',
-community:'For every playstyle. This is where everybody comes together to trade, build next to each other and spend what they earned.'};
+community:'For every profession. This is where everybody comes together to trade, build next to each other and spend what they earned.'};
 var PLANETS={
 noir:{t:'A town drawn in black ink, where it is always evening and everybody has something to hide. People walk the streets, keep their own hours and remember you.',d:['Solve detective cases: search the scene, question suspects, name the culprit','Follow suspects and wait in stake-outs','Play tunes and do tricks on the stage','Drive the taxi through town','Rise from a stranger to a name everybody knows','Opens the ink and paper style for your houses']},
 atlantis:{t:'One small island, and around it a whole drowned city. The water gets darker and colder the deeper you dive, and very big things live down there.',d:['Dive for pearls, wrecks and sunken treasure','Take pictures of sea animals with your camera','Craft diving gear: tanks, suits, lamps and scooters','Find and repair a submarine','Watch your oxygen and stay clear of the hunters','Rise from Paddler through the ranks of the divers']},
@@ -99752,13 +99767,13 @@ SPZ.icon=(id,n)=>PLANETS[id]?`<button class="plI" data-info="${id}" aria-label="
 SPZ.info=id=>{const P=PLANETS[id];if(!P)return;const W=STORY_WORLDS.find(w=>w.id===id),c=W?W.c:WORLD_DOT[id],n=W?W.name:worldName(id),k=what(id),pc=k==='community',lk=W&&!storyOpen(id),left=storyLeft(),f=lk?null:flyStatus(id),el=box('plInfo','About '+n);
  const foot=!lk?(f.ok?`<button class="go" data-fly="${id}">Fly there</button>`:f.html):!homeLeft()?'<div class="st">Find your new home first</div>':left?`<button class="go" data-un="${id}">Unlock ${esc0(n)}</button><small>${left} unlock${left>1?'s':''} available</small>`:`<div class="st">${(profile.level||0)<1?'Repair the rocket to unlock a planet':'Upgrade your rocket to unlock another planet'}</div>`;
  el.innerHTML=`<div class="plC" style="--ac:${pc?'#7ff6ff':psCol(k)}">${X}<div class="plL">${glbHTML(id,c)}<h2>${esc0(n)}</h2><small>${[ORB_R[id]?ORB_R[id]*2+' m':'',DCO.seen(id)].filter(Boolean).join(' · ')}</small><div class="plF">${foot}</div></div><div class="plR"><p class="plT">${P.t}</p><h3>What there is to do</h3><ul>${P.d.map(q=>`<li>${q}</li>`).join('')}</ul>
-  <div class="plS"><img src="${imgUri('ps_'+k)}" alt=""><div><h3>${pc?'Community':'Playstyle · '+PS_BY[k].name}</h3><p>${STYLE[k]}</p></div></div></div></div>`;el.hidden=false;
+  <div class="plS"><img src="${imgUri('ps_'+k)}" alt=""><div><h3>${pc?'Community':'Profession · '+PS_BY[k].name}</h3><p>${STYLE[k]}</p></div></div></div></div>`;el.hidden=false;
  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;if(D.x)close('plInfo');else if(D.fly){close('plInfo');$('bigScr').hidden=true;try{lockPointer();}catch(err){}launchTo(D.fly);}else if(D.un&&storyLeft()>0&&!storyOpen(D.un)){close('plInfo');storyUnlock(D.un);}};
  el.querySelector('.go,.plX').focus({preventScroll:true});};
 
 /* ================= choosing the specialization ================= */
 const THINGS={killer:'Weapons, armour, ammo, grenades, bandages',automator:'Belts, machines, power, computers',wizard:'Potions and everything magical',miner:'Pickaxe, drill and its upgrades, mining machines',explorer:'Diving gear, hoverboard, jetpack, scanner, grappling hook, car',manager:'Food, kitchen, farm, shops, businesses, floors, doors, windows, stairs, furniture, plants, axe, hammer',roleplayer:'Ink and paper things, paintings, statues, music, television'};
-SPZ.open=then=>{const el=box('spPick','Specialization');SPZ.then=then||null;el.innerHTML=`<div class="plC sp">${X}<header><h2>${profile.newHome?esc0(profile.newHome.name):'Your planet'} · Specialization</h2><p>Things of this playstyle cost 3× less</p></header><div class="psCards">${L.map(p=>`<button class="psCard" data-sp="${p.id}" aria-pressed="${profile.spec===p.id}" style="--ac:${psCol(p.id)}"><i class="psIco">${psBadge(p.id)}</i><div><b>${p.name}</b><span>${THINGS[p.id]}</span></div></button>`).join('')}</div></div>`;el.hidden=false;
+SPZ.open=then=>{const el=box('spPick','Specialization');SPZ.then=then||null;el.innerHTML=`<div class="plC sp">${X}<header><h2>${profile.newHome?esc0(profile.newHome.name):'Your planet'} · Specialization</h2><p>Things of this profession cost 3× less</p></header><div class="psCards">${L.map(p=>`<button class="psCard" data-sp="${p.id}" aria-pressed="${profile.spec===p.id}" style="--ac:${psCol(p.id)}"><i class="psIco">${psBadge(p.id)}</i><div><b>${p.name}</b><span>${THINGS[p.id]}</span></div></button>`).join('')}</div></div>`;el.hidden=false;
  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x){close('spPick');return;}const id=b.dataset.sp;if(!id)return;SPZ.set(id);cue('sign');el.querySelectorAll('.psCard').forEach(q=>q.setAttribute('aria-pressed',q.dataset.sp===id));setTimeout(()=>{close('spPick');if(!$('bigScr').hidden)renderBigScreen();},260);};};
 /* on your planet's card */
 SPZ.card=()=>{const p=PS_BY[profile.spec];return`<button class="spB" data-spec="1" title="Change the specialization">${p?`<img src="${imgUri('ps_'+p.id)}" alt="">`:'<i>?</i>'}<span><small>Specialization</small><b>${p?p.name:'Choose'}</b>${p?'<em>3× cheaper</em>':''}</span></button>`;};

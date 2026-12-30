@@ -36,3 +36,10 @@ var FSQ={k:null,d:0,e:0,wet:0,land:0,t:0,next:14};
   if(!(FSQ.k||FSQ.d||FSQ.e||FSQ.wet)||FSQ.next-->0)return;FSQ.next=22;if(FSQ.wet){FSQ.wet=0;fp.saidSwim=0;}
   if(FSQ.k){const k=FSQ.k;FSQ.k=null;t0(...k);}else if(FSQ.d){t0(FSQ.d===1?'📔 A new page in your Diary · press J':`📔 ${FSQ.d} new pages in your Diary · press J`);FSQ.d=0;}else if(FSQ.e){FSQ.e=0;t0('Press Esc for the menu: controls and settings');}
  }catch(e){}};setInterval(()=>FSQ.tick(),1000);}
+/* ---- the crafting menu opens on something you can make ---- it stood on the rope you had just made, and the axe that comes next was far up, out of sight. Until you have axe and pickaxe it also goes on to the next of them by itself, right after the rope */
+{const can=c=>c&&c.at!=='sea'&&!craftLocked(c)&&have(c.need),by=id=>RECIPES.find(c=>c.id===id),own=id=>(profile.res[id]||0)>0,
+ tool=()=>CREATIVE?null:['axe','pickaxe'].map(by).find(c=>c&&!own(c.id)&&can(c)),
+ show=c=>{craftShow(c.id);const b=$('invCraft').querySelector('.cIcon.on');if(b)b.scrollIntoView({block:'nearest'});};
+ const o0=openCraft;openCraft=function(){const was=IVP.k,shut=$('inv').hidden;o0.apply(this,arguments);if(!shut||$('inv').hidden||SEAC.on||KCF)return;
+  const t=tool(),c=t||(can(by(IVP.k))?null:(L=>L.find(c=>!own(c.id))||L[0])(craftList().filter(can)));if(c&&c.id!==was)show(c);};
+ const d0=craftDo;craftDo=function(c){const r=d0.apply(this,arguments);if(c&&c.id==='rope'&&!$('inv').hidden&&document.body.classList.contains('craftonly')){const t=tool();if(t)show(t);}return r;};}
