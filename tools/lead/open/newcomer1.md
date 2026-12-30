@@ -8,7 +8,7 @@ A page as players get it (DEV=0), empty save, 1280 x 720, real mouse and keys. T
 | 0:05 | clothes | wardrobe: hat in two clicks, fits | 5 |
 | 0:15 | Play | cockpit, professions, Explorer, Confirm. Nothing tells that a game is still to come after it | 4 |
 | 0:25 | story | opening film about 50 s, can be skipped | 4 |
-| 1:20 | get out of the lake | first view stands inside water lilies: two leaves fill half the screen. W is enough | 3 |
+| 1:20 | get out of the lake | REPAIRED: the first view stood inside water lilies, two leaves filled half the screen | 3 |
 | 2:00 | third person | not where I looked for it (P). The first press shows him from the FRONT, so W walks towards you | 2 |
 | 2:05 | stick, small rock, leaves | 30 s, the tips by the crosshair are good | 5 |
 | 2:15 | rope, axe | REPAIRED: after the rope the axe was out of sight, far up the list | 2 |
@@ -30,3 +30,27 @@ A page as players get it (DEV=0), empty save, 1280 x 720, real mouse and keys. T
 | 9:30 | Cook a meal | needs a skill point; the first one went into Forager. 122 XP missing | 3 |
 | 9:45 | Unlock Atlantis | right click the screen, Details, yellow button. REPAIRED: it unlocked without a word, the message was behind the screen | 4 |
 | 10:30 | level 3 for the skill point | 9 XP a boulder, about 4 s each: 13 boulders, a minute | 4 |
+| 11:40 | level 3, Food level 1, oven | K, one click, House, Kitchen, oven ₡220 | 5 |
+| 12:00 | the meal itself | "Omelette: a chicken, a dairy cow, onions, peppers": ₡725 and 18 minutes until peppers are ripe. Stopped here | 2 |
+
+Played by hand: about 12 minutes of game time (clock above), not two hours. Real time for it was much longer (software drawing).
+Seen at 1920 x 1080 as well: title, professions, wardrobe (hats, body), first view, bag, Controls, bed, skill tree, Atlantis page. The others only at 1280 x 720.
+Not reached: a cooked meal, shower and toilet, rain or snow, the energy line under the health (nothing makes energy yet), a whole night outside, first customers, flying to Atlantis, two hours of balance.
+
+## Not repaired, the most important first (pictures in newcomer1/)
+1. First meal: needs four things for ₡725 and 18 minutes (peppers 1,100 s), and U pressed on each field first, or it is sold. Popcorn (corn, cow) is ₡490 and 15 minutes.
+2. Food: 22 hours in bed take the bar to half; 3 berries give 2 of 100. Until the first meal nothing else fills it at home (I found nothing).
+3. "House → Lot": the word Lot shows only with the mouse over the lawn of the picture (house-picture-lot).
+4. A lot dragged over something gives nothing at all instead of the largest that fits.
+5. The panel "Lot" opens on top of the lot and its arrows, and offers Restaurant, Zoo... before there is a wall (lot-panel-covers).
+6. Skill tree at 1280 x 720: names about 7 px high (skilltree-small-text); one click spends the point at once. The first point goes easily into something the next goal (Cook a meal) doesn't need.
+7. Cockpit after the repair: the screen says SIT DOWN TO LAUNCH, the tip over it says "Leave" and hides the word LAUNCH (rocket-leave-tip).
+8. P shows him from the front first, W walks towards you.
+9. Crafting lists about 90 weapons and all armour from the first minute.
+10. Words: "Specialization" (rocket screen, New Home) and "Profession" (everywhere else) for the same thing; "Start a farm" says food and ₡, but a field gives one or the other (U).
+Small: the tab Garden keeps the list of the living room; a click beside a wall with a door in hand says nothing; Diary news come in pink like a refusal.
+
+## The most fun
+1. The alien pulls the rocket ashore (4:00).
+2. Provisional Home breaks apart behind you, seen through the porthole (5:00).
+3. The house in 25 seconds: one drag, one click for the roof. Right behind it: poisonous berries with green arms, and a boulder that bursts.
