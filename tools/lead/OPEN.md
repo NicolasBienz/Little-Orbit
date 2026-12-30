@@ -23,7 +23,11 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 - The animals' rule (hitbox, eating, 8 habits, reactions) for these nine kinds: hitboxes, eating, habits are there; missing: they don't come to his hand (right click with food), shy or curious towards him, rain and thunder, playing with each other.
 
 ## Running now
-Nobody (28 December, 21:25 UTC). Left over from the four helpers of that evening: the Red Monster on Hard was never beaten by a test player (5 of 8 eyes at best; the user's x3 enemies and x4 damage kill him: the user decides); 1 drop of 800 fell through a hand; the Automator's first plate with one drill takes 10 minutes, and nobody checked that a real newcomer can pay for each step in time; the restaurant with staff wasn't measured again with the same furniture.
+30 December, 02:15 UTC. Online and in main: everything up to 8e17eb9 (animals of the zoo, farm and sea, full big planets, hotel, restaurant and zoo skills, no freezes at landing and crafting, sounds, minimap, mailbox, bag, slow seasons, Discord and window choice in the app).
+Cloud helpers (own machines, branch claude/items-NAME, briefs in tools/lead/briefs): clothes-base; cl-tops, cl-coats, cl-bottoms, cl-shoes, cl-outfits, cl-extras (start from clothes-base); classarmor; an-small; sorter. Merged and not yet online: berries.
+Waiting for the user: the Discord application ID (`DISCORD_ID` in 13zy-app-discord is empty, then it is an ordinary update of the game); which end goal the game gets (nothing is built until he picks).
+Left over from the finished helpers: hotel, restaurant (sections below) and zoo; the nine new kinds in the zoo skill don't come to his hand yet, aren't shy or curious, don't mind rain and don't play with each other (13zx-biz-zoo-*; the way is in 13zy-zoo-live).
+Left over from the evening of 28 December: the Red Monster on Hard was never beaten by a test player (5 of 8 eyes at best; the user's x3 enemies and x4 damage kill him: the user decides); 1 drop of 800 fell through a hand; the Automator's first plate with one drill takes 10 minutes, and nobody checked that a real newcomer can pay for each step in time.
 Forbidden Forest and Intergalactic Trading Facilities are deleted (the user, 27 December): Lumbra is the wizard planet, the Corner Store city the trading one. No new planet unless the user asks.
 Done 26 Dec: restaurant upstairs, guests of the planets, phone orders; Inkwell's cab; gun prices and rounds; bridges by parts, slide, drift boost, dark rooms, car camera.
 
