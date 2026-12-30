@@ -8,12 +8,13 @@
 const LITTLE={S:1.4};/* 20% bigger than he was (1.17), so his strides cover the ground he walks over */
 /* his mesh is split at every texture seam with its own normals on each side, so the light jumped at the (jagged) seams:
    smooth normals over all vertices that share a position, seams or not */
-function smoothSeamNormals(g){const P=g.attributes.position,I=g.index,n=P.count,key=new Map(),id=new Int32Array(n),acc=[];
-  for(let i=0;i<n;i++){const k=Math.round(P.getX(i)*1e4)+','+Math.round(P.getY(i)*1e4)+','+Math.round(P.getZ(i)*1e4);let j=key.get(k);if(j==null){j=acc.length/3;key.set(k,j);acc.push(0,0,0);}id[i]=j;}
-  const a=new V3(),b=new V3(),c=new V3(),ab=new V3(),ac=new V3(),tri=I?I.count/3:n/3;
-  for(let t=0;t<tri;t++){const i0=I?I.getX(t*3):t*3,i1=I?I.getX(t*3+1):t*3+1,i2=I?I.getX(t*3+2):t*3+2;a.fromBufferAttribute(P,i0);b.fromBufferAttribute(P,i1);c.fromBufferAttribute(P,i2);
-    ab.subVectors(b,a);ac.subVectors(c,a);ab.cross(ac);for(const i of[i0,i1,i2]){const j=id[i]*3;acc[j]+=ab.x;acc[j+1]+=ab.y;acc[j+2]+=ab.z;}}
-  const N=new Float32Array(n*3);for(let i=0;i<n;i++){const j=id[i]*3;a.set(acc[j],acc[j+1],acc[j+2]).normalize();N[i*3]=a.x;N[i*3+1]=a.y;N[i*3+2]=a.z;}
+function smoothSeamNormals(g){const P=g.attributes.position,I=g.index,J=I&&I.array,n=P.count,key=new Map(),id=new Int32Array(n),X=new Float64Array(n*3),Q=P.array,w=P.itemSize,raw=!P.normalized&&!P.isInterleavedBufferAttribute;let m=0;
+  /* a place as one number (rounded to 1/10000): words for all of them took most of the time */
+  for(let i=0;i<n;i++){const x=X[i*3]=raw?Q[i*w]:P.getX(i),y=X[i*3+1]=raw?Q[i*w+1]:P.getY(i),z=X[i*3+2]=raw?Q[i*w+2]:P.getZ(i),a=Math.round(x*1e4)+65536,b=Math.round(y*1e4)+65536,c=Math.round(z*1e4)+65536,k=a>=0&&a<131072&&b>=0&&b<131072&&c>=0&&c<131072?(a*131072+b)*131072+c:a+','+b+','+c;let j=key.get(k);if(j===undefined)key.set(k,j=m++);id[i]=j;}
+  const acc=new Float64Array(m*3),tri=J?I.count/3:n/3;
+  for(let t=0;t<tri;t++){const i0=J?J[t*3]:t*3,i1=J?J[t*3+1]:t*3+1,i2=J?J[t*3+2]:t*3+2,x=X[i0*3],y=X[i0*3+1],z=X[i0*3+2],bx=X[i1*3]-x,by=X[i1*3+1]-y,bz=X[i1*3+2]-z,cx=X[i2*3]-x,cy=X[i2*3+1]-y,cz=X[i2*3+2]-z,nx=by*cz-bz*cy,ny=bz*cx-bx*cz,nz=bx*cy-by*cx;
+    let j=id[i0]*3;acc[j]+=nx;acc[j+1]+=ny;acc[j+2]+=nz;j=id[i1]*3;acc[j]+=nx;acc[j+1]+=ny;acc[j+2]+=nz;j=id[i2]*3;acc[j]+=nx;acc[j+1]+=ny;acc[j+2]+=nz;}
+  const N=new Float32Array(n*3);for(let i=0;i<n;i++){const j=id[i]*3,x=acc[j],y=acc[j+1],z=acc[j+2],l=1/(Math.sqrt(x*x+y*y+z*z)||1);N[i*3]=x*l;N[i*3+1]=y*l;N[i*3+2]=z*l;}
   g.setAttribute('normal',new THREE.BufferAttribute(N,3));}
 /* his model is a few separate pieces: body (with legs and arms), head, two shoes, two gloves (and the waving glove's
    fingernail bits). aPart tells the walk which piece a vertex is on: 1 right shoe (-x), 2 left shoe, 3 hanging (right)

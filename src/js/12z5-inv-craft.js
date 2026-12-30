@@ -34,9 +34,9 @@ function ivpModel(id){ivpScene();
   const hr=Math.hypot(z.x,z.z)/2,s=1/Math.max(z.y,2*hr,1e-3);W.position.sub(c);P.scale.setScalar(s);IVP.hh=z.y/2*s;IVP.hr=hr*s;
   P.traverse(o=>{o.frustumCulled=false;});IVP.sc.add(P);IVP.obj=P;IVP.t0=performance.now();
   /* its shaders are built beside the game, the picture waits for them (8 s at most) instead of the game. Those of the tools and the rope are there before you open it (13zy-craft-ready) */
-  IVP.wait=0;const tm=renderer.toneMapping;renderer.toneMapping=THREE.NoToneMapping;try{const p=renderer.compileAsync(IVP.sc,IVP.cam),ok=()=>{if(IVP.obj===P)IVP.wait=0;};IVP.wait=IVP.t0+8000;p.then(ok,ok);}catch(e){}finally{renderer.toneMapping=tm;}}
+  IVP.wait=0;const tm=renderer.toneMapping;renderer.toneMapping=THREE.NoToneMapping;try{renderer.compile(IVP.sc,IVP.cam);const L=new Set();P.traverse(o=>{for(const m of gpuMats(o)){const p=renderer.properties.get(m).currentProgram;if(p)L.add(p);}});IVP.need=[...L];IVP.wait=IVP.t0+8000;}catch(e){}finally{renderer.toneMapping=tm;}}
 function ivpFrame(){const el=$('invItemPic'),r=el.getBoundingClientRect();if(r.width<20||r.height<20||r.bottom>innerHeight+5||!IVP.obj)return;
-  const t=(performance.now()-IVP.t0)/1000;IVP.obj.rotation.y=t*.7;IVP.obj.visible=!(IVP.wait>performance.now());
+  const t=(performance.now()-IVP.t0)/1000;IVP.obj.rotation.y=t*.7;if(IVP.wait&&(IVP.wait<performance.now()||IVP.need.every(p=>p.isReady())))IVP.wait=0;IVP.obj.visible=!IVP.wait;
   const C=IVP.cam;C.aspect=r.width/r.height;const tv=Math.tan(C.fov*Math.PI/360),dist=Math.max(IVP.hh/tv,IVP.hr/(tv*C.aspect))*1.12+IVP.hr;C.position.set(0,.1*dist,dist);C.lookAt(0,0,0);C.updateProjectionMatrix();
   const x=r.left,y=innerHeight-r.bottom,tm=renderer.toneMapping;renderer.toneMapping=THREE.NoToneMapping;   /* true colours, not the world's adapted exposure */
   renderer.setScissorTest(true);renderer.setScissor(x,y,r.width,r.height);renderer.setViewport(x,y,r.width,r.height);renderer.render(IVP.sc,C);

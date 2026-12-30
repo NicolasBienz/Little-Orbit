@@ -58,7 +58,7 @@ const SC={axe:LH_SC,pickaxe:LH_SC,hammer:1.5,hoe:1.25,spear:1.1};
   return l0(k);};}
 /* an avatar already holding one changes with your choice (yours), or shows its owner's (T.toolLook: the profile page) */
 {const h0=littleHeld;littleHeld=function(T,dt,st){h0(T,dt,st);const o=T.held&&T.held.o,t=o&&o.userData.tkT;if(!t)return;const L=st.toolLook||T.toolLook,w=T===TOON.av||!L?tkLook(t):tkValid(t,L[t])?L[t]:TGL.T[t][0].id;if(o.userData.tkL===w)return;
-  force={[t]:w};let n;try{n=lhMake(t);}finally{force=null;}o.clear();for(const c of[...n.children])o.add(c);o.userData.tkL=w;o.userData.bend=n.userData.bend;};}
+  force={[t]:w};let n;try{n=snwOff(lhMake(t));}finally{force=null;}o.clear();for(const c of[...n.children])o.add(c);o.userData.tkL=w;o.userData.bend=n.userData.bend;};}
 /* a suit in the crafting panel stands on its dummy, upright (the panel leans what it's given by -.7) */
 {const i0=ivpModel;let on=0;const l1=lhMake;lhMake=function(k){if(on&&ARMORS[k]){const g=new THREE.Group(),m=armorModel(k);if(!m)return null;m.rotation.z=.7;g.add(m);return g;}return l1(k);};ivpModel=function(id){on=1;try{i0(id);}finally{on=0;}};}
 {const v0=vitModel;vitModel=function(k){return tkVit(k)||v0(k);};}

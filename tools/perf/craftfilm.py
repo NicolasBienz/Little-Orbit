@@ -149,7 +149,9 @@ with sync_playwright() as P:
             if q['film'] and SHOTS and q['t']-click>sh*650:p.screenshot(path=f'{SHOTS}/{name}-{sh:02d}.jpg',type='jpeg',quality=85);sh+=1
             if not q['film'] and (q['have'].get(w,0)>q0['have'].get(w,0) or w not in q['have'] or time.time()-st>(25 if not COOK or sn else 60) or COOK and sn) and q['t']-click>400:end=q['t'];break
             time.sleep(.05)
-        E("CF.ph('after')");time.sleep(TAIL);shut=p.evaluate('performance.now()');E("CF.ph('hand')");p.keyboard.press('i' if VIA=='I' else 'e');time.sleep(.4);p.evaluate("()=>{document.querySelector('#c').requestPointerLock()}")
+        E("CF.ph('after')");time.sleep(TAIL);shut=p.evaluate('performance.now()');E("CF.ph('hand')")
+        if E('CF.now()')['inv']:p.keyboard.press('i' if VIA=='I' else 'e')# a dish has closed it by itself
+        time.sleep(.4);p.evaluate("()=>{document.querySelector('#c').requestPointerLock()}")
         if w in q['have']:E(f"CF.hold(Math.max(0,profile.hot.indexOf({js(w)})))")
         time.sleep(1.6);t1=p.evaluate('performance.now()');E("CF.ph('walk')")
         d=p.evaluate('(()=>{const S=__SC,X=__CX;return{F:S.F,L:S.L,W:S.W,TX:S.TX,LT:S.LT,RB:S.RB,GL:X.GL,CV:X.CV,DR:X.DR}})()');d['ctx']=0 if PLAIN else CTX;honest(d,CP.L[:],NAV);d.update(name=name,open=op,click=click,end=end or q['t'],shut=shut,t1=t1,mark=mark,err=err[:],q=E('CF.now()'),q0=q0)

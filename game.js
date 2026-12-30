@@ -10461,12 +10461,13 @@ function alienTunes(dt){const a=typeof alien!=='undefined'&&alien;if(!a||!a.visi
 const LITTLE={S:1.4};/* 20% bigger than he was (1.17), so his strides cover the ground he walks over */
 /* his mesh is split at every texture seam with its own normals on each side, so the light jumped at the (jagged) seams:
    smooth normals over all vertices that share a position, seams or not */
-function smoothSeamNormals(g){const P=g.attributes.position,I=g.index,n=P.count,key=new Map(),id=new Int32Array(n),acc=[];
-  for(let i=0;i<n;i++){const k=Math.round(P.getX(i)*1e4)+','+Math.round(P.getY(i)*1e4)+','+Math.round(P.getZ(i)*1e4);let j=key.get(k);if(j==null){j=acc.length/3;key.set(k,j);acc.push(0,0,0);}id[i]=j;}
-  const a=new V3(),b=new V3(),c=new V3(),ab=new V3(),ac=new V3(),tri=I?I.count/3:n/3;
-  for(let t=0;t<tri;t++){const i0=I?I.getX(t*3):t*3,i1=I?I.getX(t*3+1):t*3+1,i2=I?I.getX(t*3+2):t*3+2;a.fromBufferAttribute(P,i0);b.fromBufferAttribute(P,i1);c.fromBufferAttribute(P,i2);
-    ab.subVectors(b,a);ac.subVectors(c,a);ab.cross(ac);for(const i of[i0,i1,i2]){const j=id[i]*3;acc[j]+=ab.x;acc[j+1]+=ab.y;acc[j+2]+=ab.z;}}
-  const N=new Float32Array(n*3);for(let i=0;i<n;i++){const j=id[i]*3;a.set(acc[j],acc[j+1],acc[j+2]).normalize();N[i*3]=a.x;N[i*3+1]=a.y;N[i*3+2]=a.z;}
+function smoothSeamNormals(g){const P=g.attributes.position,I=g.index,J=I&&I.array,n=P.count,key=new Map(),id=new Int32Array(n),X=new Float64Array(n*3),Q=P.array,w=P.itemSize,raw=!P.normalized&&!P.isInterleavedBufferAttribute;let m=0;
+  /* a place as one number (rounded to 1/10000): words for all of them took most of the time */
+  for(let i=0;i<n;i++){const x=X[i*3]=raw?Q[i*w]:P.getX(i),y=X[i*3+1]=raw?Q[i*w+1]:P.getY(i),z=X[i*3+2]=raw?Q[i*w+2]:P.getZ(i),a=Math.round(x*1e4)+65536,b=Math.round(y*1e4)+65536,c=Math.round(z*1e4)+65536,k=a>=0&&a<131072&&b>=0&&b<131072&&c>=0&&c<131072?(a*131072+b)*131072+c:a+','+b+','+c;let j=key.get(k);if(j===undefined)key.set(k,j=m++);id[i]=j;}
+  const acc=new Float64Array(m*3),tri=J?I.count/3:n/3;
+  for(let t=0;t<tri;t++){const i0=J?J[t*3]:t*3,i1=J?J[t*3+1]:t*3+1,i2=J?J[t*3+2]:t*3+2,x=X[i0*3],y=X[i0*3+1],z=X[i0*3+2],bx=X[i1*3]-x,by=X[i1*3+1]-y,bz=X[i1*3+2]-z,cx=X[i2*3]-x,cy=X[i2*3+1]-y,cz=X[i2*3+2]-z,nx=by*cz-bz*cy,ny=bz*cx-bx*cz,nz=bx*cy-by*cx;
+    let j=id[i0]*3;acc[j]+=nx;acc[j+1]+=ny;acc[j+2]+=nz;j=id[i1]*3;acc[j]+=nx;acc[j+1]+=ny;acc[j+2]+=nz;j=id[i2]*3;acc[j]+=nx;acc[j+1]+=ny;acc[j+2]+=nz;}
+  const N=new Float32Array(n*3);for(let i=0;i<n;i++){const j=id[i]*3,x=acc[j],y=acc[j+1],z=acc[j+2],l=1/(Math.sqrt(x*x+y*y+z*z)||1);N[i*3]=x*l;N[i*3+1]=y*l;N[i*3+2]=z*l;}
   g.setAttribute('normal',new THREE.BufferAttribute(N,3));}
 /* his model is a few separate pieces: body (with legs and arms), head, two shoes, two gloves (and the waving glove's
    fingernail bits). aPart tells the walk which piece a vertex is on: 1 right shoe (-x), 2 left shoe, 3 hanging (right)
@@ -10959,7 +10960,7 @@ function littleHeld(T,dt,st){const own=T===TOON.av,U=T.U;if(T.lhF){/* last frame
   if(typeof invaLittle==='function'&&invaLittle(T,dt,st))k=null;   /* digging in the inventory sack: nothing in his hand */
   if(typeof littleGun==='function'&&littleGun(T,st))k=null;   /* the water shot: his hand is a finger gun (12y) */
   const H=T.held||(T.held={k:null,o:null,set:{}});
-  if(H.k!==k||(k&&!H.o)){if(H.o)H.o.visible=false;H.k=k;H.o=null;if(k){if(!H.set[k])H.set[k]=lhMake(k);H.o=H.set[k];if(H.o&&H.o.parent!==T.mov)T.mov.add(H.o);}}   /* a model still loading (null) is tried again next frame */
+  if(H.k!==k||(k&&!H.o)){if(H.o)H.o.visible=false;H.k=k;H.o=null;if(k){if(!H.set[k])H.set[k]=snwOff(lhMake(k));/* free of snow (13e3) from the start: done later its shader is built twice */H.o=H.set[k];if(H.o&&H.o.parent!==T.mov)T.mov.add(H.o);}}   /* a model still loading (null) is tried again next frame */
   /* a swing: the arm (uAbR/uPiR), a twist of his whole body, facing what he hits */
   const sw=k?(st.swing!==undefined?st.swing:own?lhLocalSwing():null):null;
   const swinging=!!(sw&&sw.kind===k&&sw.t!=null&&sw.t<CH.dur&&H.o);if(T.smear)T.smear.visible=false;
@@ -12148,8 +12149,9 @@ function craftStat(c){const f=CRAFT_STAT[c.id];if(f)return f();if(ARMORS[c.id])r
 var FOODM={sc:{},job:{},mat:null,uk:1};
 /* the file's scene if it's here, else null and it's on its way (then: called when it has come) */
 function foodGet(f,then){if(FOODM.sc[f])return FOODM.sc[f];const J=FOODM.job[f]||(FOODM.job[f]=[]);if(then)J.push(then);if(J.on)return null;J.on=1;
-  ASSET.load('food/'+f).then(b=>{ASSET.free('food/'+f);const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);ld.parse(b,'',gl=>{const S={};gl.scene.updateMatrixWorld(true);gl.scene.traverse(o=>{if(!o.isMesh)return;const g=floatGeo(o.geometry);g.applyMatrix4(o.matrixWorld);g.computeVertexNormals();g.computeBoundingBox();
-      const i=new THREE.BufferGeometry();i.setAttribute('position',g.attributes.position);if(g.index)i.setIndex(g.index);smoothSeamNormals(i);S[o.name]={g,i};});FOODM.sc[f]=S;J.splice(0).forEach(q=>{try{q(S);}catch(e){console.error(e);}});},e=>console.error(e));}).catch(e=>{J.on=0;J.length=0;console.warn(e.message);});return null;}
+  ASSET.load('food/'+f).then(b=>{ASSET.free('food/'+f);const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);ld.parse(b,'',gl=>{const S={},L=[];gl.scene.updateMatrixWorld(true);gl.scene.traverse(o=>{if(o.isMesh)L.push(o);});
+    /* a file of ingredients has thirty of them: a few milliseconds at a time */const one=o=>{const g=floatGeo(o.geometry);g.applyMatrix4(o.matrixWorld);g.computeVertexNormals();g.computeBoundingBox();
+      const i=new THREE.BufferGeometry();i.setAttribute('position',g.attributes.position);if(g.index)i.setIndex(g.index);smoothSeamNormals(i);S[o.name]={g,i};},go=()=>{const t0=performance.now();while(L.length&&performance.now()-t0<4)one(L.shift());if(L.length)return setTimeout(go,8);FOODM.sc[f]=S;J.splice(0).forEach(q=>{try{q(S);}catch(e){console.error(e);}});};go();},e=>console.error(e));}).catch(e=>{J.on=0;J.length=0;console.warn(e.message);});return null;}
 function foodMesh(X,ink){const M=machMats(),g=new THREE.Group(),m=new THREE.Mesh(X.g,M.toon),im=FOODM[ink]||(FOODM[ink]=(()=>{const t=TOOL_INK.clone();t.uniforms.uW.value=ink;return t;})()),k=new THREE.Mesh(X.i,im);k.userData.ink=1;k.raycast=()=>{};g.add(m,k);g.traverse(o=>{o.frustumCulled=false;});return g;}
 /* a plate as it is at bite n (0 untouched .. 3 empty), about its middle, 1.2 units in radius */
 function plateMake(k,then){const S=foodGet(k.slice(2),then);if(!S)return null;const G=new THREE.Group(),d=foodMesh(S.Dish,.012),f=foodMesh(S.Food,.010);const P=new THREE.Group();P.add(d,f);G.add(P);G.userData.food=f;/* a tall dish a little smaller, or it hides what's ahead */let h=0;for(const X of[S.Dish,S.Food])h=Math.max(h,X.g.boundingBox.max.y);P.scale.setScalar(Math.min(1,Math.max(.8,1.45/h)));return G;}
@@ -12778,10 +12780,12 @@ function kcPay(H){const K=KCK,c=H.rc;if(!c||!have(c.need)){toast('Something is m
 /* over: back to playing, beside the station */
 function kcEnd(H,ok){const K=KCK,c=H.rc;kcOver();if(!fp||fp.hs!==H)return;const U=H.U;fp.f.copy(hsD(H.o,0,0,-1)).addScaledVector(fp.p,-hsD(H.o,0,0,-1).dot(fp.p)).normalize();if(H.cancel&&!(K&&K.paid)){NEED.back=null;const d=avatar.position.clone().normalize();if(fpBlocked(d,avatar.position.length()-R)<=.02){fp.p.copy(d);fp.y=Math.max(H.y0,avatar.position.length()-R);}else{fp.p.copy(H.p0);fp.y=H.y0;}fp.sit=null;NEED.use=null;}hsLeave(H);if(ok&&K.paid)toast(c.name+' is ready',true);}
 function kcOver(){const K=KCK;KCK=null;kcUnhide();const e=$('ckSkip');if(e)e.hidden=true;if(K)K.kill();}
+/* which part of its station a dish is made on (KC_FR) */
+const kcFr=id=>DISH_ACT[id].fr||{oven:'hob',micro:'micro'}[KC_OF[id]]||'counter';
 /* the start: the station he's at, or null why not */
 function kcCook(id){const c=RECIPES.find(r=>r.id===id);if(!c||!fp||fp.hs||KCK)return false;if(LOTCAM.on)lotCamLeave(false);const why=kcWhy(id);if(why){toast(why,false);return false;}if(craftLocked(c)||!have(c.need))return false;
   const s=KC_OF[id],N=kcNear(s),act=DISH_ACT[id];if(!N||!act||!TOON.tpl)return false;if(!foodGet(id.slice(2))|!foodGet('bits')|!foodGet('bits2')){/* its models come first */if(!KCG.wt){KCG.wt=1;let n=0;const go=()=>{if(++n>200||(foodGet(id.slice(2))&&foodGet('bits')&&foodGet('bits2'))){KCG.wt=0;if(n<200)kcCook(id);return;}setTimeout(go,60);};go();}return true;}
-  if(!$('inv').hidden)closeInv();const y0=fp.y,p0=fp.p.clone(),fr=act.fr||(s==='oven'?'hob':s==='micro'?'micro':'counter'),F=KC_FR[fr],o=N.o;fp.sit=null;fp.brd=0;const H=hsStart('cook','use',o,N.key);H.rc=c;CAMB=null;H.p0=p0;H.y0=y0;KCK=new Cook(id,fr,o,N.rec);KCK.body.x=act.x||0;KCK.body0={x:act.x||0};act(KCK);
+  if(!$('inv').hidden)closeInv();const y0=fp.y,p0=fp.p.clone(),fr=kcFr(id),F=KC_FR[fr],o=N.o;fp.sit=null;fp.brd=0;const H=hsStart('cook','use',o,N.key);H.rc=c;CAMB=null;H.p0=p0;H.y0=y0;KCK=new Cook(id,fr,o,N.rec);KCK.body.x=act.x||0;KCK.body0={x:act.x||0};act(KCK);
   const fl=N.rec.y?-N.rec.y:0,Sp=hsL(o,F.x+(act.x||0)*KZ,fl,F.z+F.sz*KZ),d=Sp.clone().normalize(),free=fpBlocked(d,Sp.length()-R)<=.02;H.Sp=Sp;H.walk=Math.min(1.1,Math.max(.25,H.S0.distanceTo(Sp)/2.4));NEED.back=free?{p:d,y:Sp.length()-R}:{p:p0,y:y0};NEED.use=null;fp.sit=null;
   let e=$('ckSkip');if(!e){e=document.createElement('div');e.id='ckSkip';e.innerHTML='Hold <kbd>Space</kbd> to skip<i></i>';document.body.appendChild(e);}e.hidden=false;H.sp=0;return true;}
 /* the film: its own camera, whatever the view (the lot's camera too) */
@@ -19967,9 +19971,9 @@ function ivpModel(id){ivpScene();
   const hr=Math.hypot(z.x,z.z)/2,s=1/Math.max(z.y,2*hr,1e-3);W.position.sub(c);P.scale.setScalar(s);IVP.hh=z.y/2*s;IVP.hr=hr*s;
   P.traverse(o=>{o.frustumCulled=false;});IVP.sc.add(P);IVP.obj=P;IVP.t0=performance.now();
   /* its shaders are built beside the game, the picture waits for them (8 s at most) instead of the game. Those of the tools and the rope are there before you open it (13zy-craft-ready) */
-  IVP.wait=0;const tm=renderer.toneMapping;renderer.toneMapping=THREE.NoToneMapping;try{const p=renderer.compileAsync(IVP.sc,IVP.cam),ok=()=>{if(IVP.obj===P)IVP.wait=0;};IVP.wait=IVP.t0+8000;p.then(ok,ok);}catch(e){}finally{renderer.toneMapping=tm;}}
+  IVP.wait=0;const tm=renderer.toneMapping;renderer.toneMapping=THREE.NoToneMapping;try{renderer.compile(IVP.sc,IVP.cam);const L=new Set();P.traverse(o=>{for(const m of gpuMats(o)){const p=renderer.properties.get(m).currentProgram;if(p)L.add(p);}});IVP.need=[...L];IVP.wait=IVP.t0+8000;}catch(e){}finally{renderer.toneMapping=tm;}}
 function ivpFrame(){const el=$('invItemPic'),r=el.getBoundingClientRect();if(r.width<20||r.height<20||r.bottom>innerHeight+5||!IVP.obj)return;
-  const t=(performance.now()-IVP.t0)/1000;IVP.obj.rotation.y=t*.7;IVP.obj.visible=!(IVP.wait>performance.now());
+  const t=(performance.now()-IVP.t0)/1000;IVP.obj.rotation.y=t*.7;if(IVP.wait&&(IVP.wait<performance.now()||IVP.need.every(p=>p.isReady())))IVP.wait=0;IVP.obj.visible=!IVP.wait;
   const C=IVP.cam;C.aspect=r.width/r.height;const tv=Math.tan(C.fov*Math.PI/360),dist=Math.max(IVP.hh/tv,IVP.hr/(tv*C.aspect))*1.12+IVP.hr;C.position.set(0,.1*dist,dist);C.lookAt(0,0,0);C.updateProjectionMatrix();
   const x=r.left,y=innerHeight-r.bottom,tm=renderer.toneMapping;renderer.toneMapping=THREE.NoToneMapping;   /* true colours, not the world's adapted exposure */
   renderer.setScissorTest(true);renderer.setScissor(x,y,r.width,r.height);renderer.setViewport(x,y,r.width,r.height);renderer.render(IVP.sc,C);
@@ -74870,7 +74874,7 @@ const SC={axe:LH_SC,pickaxe:LH_SC,hammer:1.5,hoe:1.25,spear:1.1};
   return l0(k);};}
 /* an avatar already holding one changes with your choice (yours), or shows its owner's (T.toolLook: the profile page) */
 {const h0=littleHeld;littleHeld=function(T,dt,st){h0(T,dt,st);const o=T.held&&T.held.o,t=o&&o.userData.tkT;if(!t)return;const L=st.toolLook||T.toolLook,w=T===TOON.av||!L?tkLook(t):tkValid(t,L[t])?L[t]:TGL.T[t][0].id;if(o.userData.tkL===w)return;
-  force={[t]:w};let n;try{n=lhMake(t);}finally{force=null;}o.clear();for(const c of[...n.children])o.add(c);o.userData.tkL=w;o.userData.bend=n.userData.bend;};}
+  force={[t]:w};let n;try{n=snwOff(lhMake(t));}finally{force=null;}o.clear();for(const c of[...n.children])o.add(c);o.userData.tkL=w;o.userData.bend=n.userData.bend;};}
 /* a suit in the crafting panel stands on its dummy, upright (the panel leans what it's given by -.7) */
 {const i0=ivpModel;let on=0;const l1=lhMake;lhMake=function(k){if(on&&ARMORS[k]){const g=new THREE.Group(),m=armorModel(k);if(!m)return null;m.rotation.z=.7;g.add(m);return g;}return l1(k);};ivpModel=function(id){on=1;try{i0(id);}finally{on=0;}};}
 {const v0=vitModel;vitModel=function(k){return tkVit(k)||v0(k);};}
@@ -80345,9 +80349,10 @@ let n=0;setInterval(()=>{if(!state||!state.items)return;n++;if(n%2===0)cptLook()
    a moment (on Windows 50 to 300 ms). Now each of these is a small job, done a bit at a time:
      menu        what turns in the crafting panel (12z5)
      film        the Diary's small canvas (12t: the films play on it, 12's craftPaste puts the picture in its box) and the shaders of tool, rope and ink there
-     hand        the tools and gloves in your hands (if the title was too short for it), what the ink line round them needs (toolOutlinePass, 12c), and the tool in Little's hand
+     hand        the tools and gloves in your hands (if the title was too short for it), what the ink line round them needs (toolOutlinePass, 12c); Little himself, his fists and the tool in them
      water       not for a film, but it fell into the middle of one: the drops, the wet spot and the splash of the first fish that jumps near you, or of your own jump into a lake (12y, 12z6)
      tool:<id>   one tool's three pieces and the look you wear, sent to that canvas by drawing them once, unseen · suit:<id> the same for a suit (12s4)
+     cook:<id>   a dish's film, played in the world itself (12v8): its models, every shape of its script one by one, then the table is laid once, unseen, for its shaders. While its recipe is open beside the station it's made on
    The first three behind the title once Play is ready, or when you stand still (cfrTick, after invWarmTick); a tool as soon as you have what it takes, or its recipe is open in the panel.
    cfrStart(kind,go) (playCraft, 12): the film begins at once if its jobs are done. If not, they're done now, a bit a frame, while the game goes on, and it begins after that (after CFR.max seconds whatever happens).
    A new film: add a job here that draws once what it shows, and name it in `needs`. Nothing in the film itself may make a canvas, a shader or a big shape. Measure with tools/perf/craftfilm.py.
@@ -80369,15 +80374,20 @@ const J={
   *menu(){const P=[];ivpScene();yield;for(const k of['axe','rope']){const o=lhMake(k);yield;if(o){P.push(...cfrShader(renderer,o,IVP.cam,IVP.sc,null,true));yield;}}yield*settle(renderer,P);},
   *film(){const P=[],D=diaryRen();yield;const g=new THREE.BufferGeometry();for(const m of[tkMat(0),tkRopeM(),tkInkW(.7)]){P.push(...cfrShader(D.r,new THREE.Mesh(g,m),D.cam,D.sc));yield;}yield*settle(D.r,P);},
   *hand(){const P=[],rt=composer.renderTarget1,S=new Set(),L=[];for(const g of vmCam.children)g.traverse(o=>{if(!o.isMesh||o.userData.ink)return;let h=0;for(let a=o;a;a=a.parent)if(a.userData.fpHand)h=1;const m=h?o.material.side===THREE.BackSide?null:o.userData.maskH||TO.mH:o.userData.maskM||TO.mA,k=m&&m.type+m.customProgramCacheKey()+m.side+(m.vertexShader||'').length;if(m&&!S.has(k)){S.add(k);L.push([o,m]);}});
-    for(const[o,m]of L){P.push(...cfrShader(renderer,as(o,m),vmCam,vmScene,rt));yield;}P.push(...cfrShader(renderer,TO.scene,TO.cam,TO.scene));yield;gpuAsk(vmCam,false,true);gpuAsk(lhMake('axe'));yield*settle(renderer,P);},
+    for(const[o,m]of L){P.push(...cfrShader(renderer,as(o,m),vmCam,vmScene,rt));yield;}P.push(...cfrShader(renderer,TO.scene,TO.cam,TO.scene));yield;gpuAsk(vmCam,false,true);yield;const T=TOON.av;if(T){lhFists(T);gpuAsk(snwOff(T.root));}gpuAsk(snwOff(lhMake('axe')));yield*settle(renderer,P);},
   *water(){if(!SPL.sets[0])SPL.sets[0]=splSet();yield;if(!SPL.D)SPL.D=splDrops();yield;gpuAsk([SPL.sets[0].g,SPL.D.m,new THREE.Mesh(WATER_GEO,WATER_MAT)]);yield;
     /* every wet spot has a material of its own and throws it away; this one stays, and with it the shader */gpuAsk(CFR.wet=new THREE.Mesh(new THREE.PlaneGeometry(.6,.6),new THREE.MeshBasicMaterial({map:splatTex(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4})));},
   *tool(t){const a=axeClone(true,tkCraft(t));yield;show(a);yield;const id=tkLook(t);if(id!==TGL.T[t][0].id){const o=tkModel(t,id,.7);yield;show(o);}},
   *suit(k){const S=suitStage(k);if(!S)return;const{r}=diaryRen(),E=new THREE.Scene(),cut=p=>{r.clippingPlanes=p;r.render(E,S.cm);}/* the shaders asked for are for as many cuts as in the last picture */;S.sc.add(new THREE.Mesh(S.bitG,S.mat));yield;
     diarySize();const P=cfrShader(r,S.sc,S.cm,S.sc);yield;S.dummy.visible=false;try{cut([S.pl]);for(const o of S.suit)P.push(...cfrShader(r,o,S.cm,S.sc));}finally{cut([]);}yield;yield*settle(r,P);
-    S.pl.constant=S.ink.uniforms.uCut.value=S.H/2;S.dummy.visible=true;r.render(S.sc,S.cm);yield;S.dummy.visible=false;try{r.clippingPlanes=[S.pl];r.render(S.sc,S.cm);}finally{cut([]);S.bitG.dispose();}}
+    S.pl.constant=S.ink.uniforms.uCut.value=S.H/2;S.dummy.visible=true;r.render(S.sc,S.cm);yield;S.dummy.visible=false;try{r.clippingPlanes=[S.pl];r.render(S.sc,S.cm);}finally{cut([]);S.bitG.dispose();}},
+  *cook(id){const N=kcNear(KC_OF[id]),F=[id.slice(2),'bits','bits2'],t=performance.now();if(!N)return;while(F.filter(f=>!foodGet(f)).length){if(performance.now()-t>12e3)return;yield 1;}
+    const lay=()=>{const K=new Cook(id,kcFr(id),N.o,N.rec);scene.remove(K.G);DISH_ACT[id](K);KT.hat(K);kcStool(K);return K;},Q=new Map(),s0=supMesh;
+    /* first only which shapes it asks for */supMesh=(g,n,b)=>{if(!SUPG[n])Q.set(n,b);const w=new THREE.Group();g.add(w);return w;};try{lay();}finally{supMesh=s0;}yield;for(const[n,b]of Q){if(!SUPG[n])supMesh(new THREE.Group(),n,b);yield;}
+    const K=lay(),B=K.bits,p=new V3();yield;B.puff(p);B.puff(p,{steam:1});B.splat(p,0xffffff);B.star(p,new V3());/* solid things cast a shadow (13e's sweep would see to it) */K.G.traverse(o=>{const m=o.material;if(o.isMesh&&m&&!o.userData.noShadow&&!m.isShaderMaterial&&!m.transparent&&m.side!==THREE.BackSide)o.castShadow=true;});
+    gpuAsk(K.G);const t1=performance.now();do yield 1;while(gpuLeft()&&performance.now()-t1<5e3);/* its shapes go, but not its materials: each keeps its shader */B.m.geometry.dispose();for(const o of K.own)if(!o.isMaterial)o.dispose();}
 };
-const needs=k=>['film',TOOLS.includes(k)?'tool:'+k+':'+tkLook(k):'suit:'+k];
+const needs=k=>KC_OF[k]?['cook:'+k]:['film',TOOLS.includes(k)?'tool:'+k+':'+tkLook(k):'suit:'+k];
 /* a bit of the first of these jobs that isn't done, ms milliseconds of it at most. True: all are done */
 const run=(L,ms)=>{const t0=performance.now();for(const n of L)for(;!CFR.done.has(n);){const[j,a]=n.split(':'),it=CFR.its[n]||(CFR.its[n]=J[j](a));let r;try{r=it.next();}catch(e){console.warn('crafting film',n,e);r={done:true};}
       if(r.done){CFR.done.add(n);delete CFR.its[n];}else if(r.value||performance.now()-t0>=ms)return false;}return true;};
@@ -80388,7 +80398,7 @@ const due=()=>{const L=[];for(const c of RECIPES)if(TOOLS.includes(c.id)&&!mine(
 const quiet=dt=>{if(intro)return!!(intro.menu&&TRD.ready&&!gpuLeft()&&INVW.i>=INVW_STEPS.length);const s=fp&&!LND.on&&!flight&&!fp.dive&&!keys.size&&!AXE.chop&&!PICK.mine&&(fp.swim||Math.abs(fp.vy||0)<.01);CFR.still=s?CFR.still+dt:0;return CFR.still>.6;};
 const playing=()=>!$('craft').hidden;
 window.cfrTick=dt=>{if(playing()){MINI_GAP=2;/* no new picture of another world (14) */return;}if(window.modelsPending||INVH.seq)return;
-  if(!$('inv').hidden){const c=IVP.k&&isFilm(IVP.k)&&RECIPES.find(x=>x.id===IVP.k);run([...(c&&!craftLocked(c)?needs(IVP.k):[]),'menu','film','hand'],3);return;}
+  if(!$('inv').hidden){const k=IVP.k,c=k&&(isFilm(k)||KC_OF[k]&&DISH_ACT[k]&&kcNear(KC_OF[k]))&&RECIPES.find(x=>x.id===k);run([...(c&&!craftLocked(c)?needs(k):[]),'menu','film','hand'],3);return;}
   if(!quiet(dt))return;CFR.t+=dt;if(CFR.t<.06)return;CFR.t=0;if((CFR.look-=.06)<=0){CFR.look=1;CFR.due=profile?due():[];}
   run(['menu','hand',...(profile&&TOOLS.every(mine)?[]:['film']),...CFR.due,...(state&&state.water?['water']:[])],0);};
 {const w0=invWarmTick;invWarmTick=function(dt){w0(dt);safe(cfrTick,dt);};}
@@ -80397,6 +80407,9 @@ window.cfrTick=dt=>{if(playing()){MINI_GAP=2;/* no new picture of another world 
  const r0=readyTick,idle={next:()=>({done:false,value:1})};readyTick=function(){const it=TRD.it;if(!it||intro||!playing())return r0();TRD.it=idle;try{r0();}finally{if(TRD.it===idle)TRD.it=it;}};}
 window.cfrStart=(kind,go)=>{const t0=performance.now(),L=needs(kind),step=()=>{let ok=true;try{ok=run(L,6);}catch(e){console.warn('crafting film',e);}if(ok||performance.now()-t0>CFR.max*1000)return go();
     /* it waits with its first words on the empty table */const m=ARMORS[kind]?kind==='arstone'?'Lashing it together…':'Hammering it into shape…':'Laying out the haft…';if($('craftT').textContent!==m)$('craftT').textContent=m;requestAnimationFrame(step);};step();};
+/* a dish the same way; until it's ready the panel stays open */
+{let on=0;const c0=kcCook;kcCook=function(id){const c=RECIPES.find(r=>r.id===id),n='cook:'+id;if(on)return true;if(CFR.done.has(n)||!c||!fp||fp.hs||KCK||!DISH_ACT[id]||!TOON.tpl||kcWhy(id)||craftLocked(c)||!have(c.need))return c0(id);
+  const t0=performance.now(),open=!$('inv').hidden,step=()=>{let ok=true;try{ok=run([n],8);}catch(e){console.warn('cooking film',e);}if(ok||performance.now()-t0>CFR.max*1000){on=0;/* closed meanwhile: never mind */if(!open||!$('inv').hidden)c0(id);return;}requestAnimationFrame(step);};on=1;step();return true;};}
 }
 /* ---------- the Diary knows it all (13zy-diary-all) ----------
    The completionist's game: a Collections section in the Diary (12t) with everything there is to find, planet by planet, n of m, and a total for the whole game.
