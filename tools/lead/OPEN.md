@@ -16,16 +16,15 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 - `tools/worlds/boards.js`: BOARDS(1) tries every contract of every planet at every rank (52,720 orders, no fault).
 
 ## Zoo, skill k5 (30 Dec, branch wk-biz-zoo): the eight enclosures are in, this is still missing
-- Things for visitors and keepers, none is begun (hooks are ready: `BZV.zooStop`, `V.quick`, `V.slow`, `V.grow`; notes/home-food-farm.md): feed dispenser, keeper's hut with buckets, viewing platform, info board, souvenir stand, photo wall, vet's corner, ice-cream cart (into `W.bar`), shaded bench. Each 4 styles; the extra sales come out of the ticket's price.
+- Things for visitors and keepers (the feed dispenser is in, 13zx-biz-zoo-4*; hooks: `BZV.zooStop`, `V.quick`, `V.slow`, `V.grow`; notes/home-food-farm.md): keeper's hut with buckets, viewing platform, info board, souvenir stand, photo wall, vet's corner, ice-cream cart (into `W.bar`), shaded bench. Each 4 styles; the extra sales come out of the ticket's price.
 - Abilities in the zoo's panel, not begun: a feeding show at a fixed hour, naming an animal. (Young animals work.)
 - A second row of colours for the enclosures (fence and house); now only the coats, and who lives there (lions, petting pen).
 - Looked at too little: the young ones close up, the sea lions' leap through the hoop, red pandas on the rope bridge, the lions' mane while eating, a red panda's twig (not seen). Measured: all eight in view are 41 draws and 178,000 triangles more, their animals 0.4 ms a frame; placing one works in slices, on the loaded test machine single slices of 25 to 120 ms (to be measured again on a quiet one).
-- The animals' rule (hitbox, eating, 8 habits, reactions) for these nine kinds: hitboxes, eating, habits are there; missing: they don't come to his hand (right click with food), shy or curious towards him, rain and thunder, playing with each other.
 
 ## Running now
-30 December, 20:00 UTC. Online and in main: everything up to 8e17eb9 (animals of the zoo, farm and sea, full big planets, hotel, restaurant and zoo skills, no freezes at landing and crafting, sounds, minimap, mailbox, bag, slow seasons, Discord and window choice in the app).
-Merged since, not yet online: berries, item sorter and storages, armour in the class screen, the whole wardrobe (167 pieces, 1,025 styles), the city's 24 people dressed.
-Cloud helpers (own machines, branch claude/items-NAME, briefs in tools/lead/briefs): clothes-base (last faults of the kit), an-small; local: wk-zoo2.
+30 December, 21:10 UTC. Online and in main: everything up to 8e17eb9 (animals of the zoo, farm and sea, full big planets, hotel, restaurant and zoo skills, no freezes at landing and crafting, sounds, minimap, mailbox, bag, slow seasons, Discord and window choice in the app).
+Merged since, not yet online: berries, item sorter and storages, armour in the class screen, the whole wardrobe (167 pieces, 1,025 styles), the city's 24 people dressed, small and wild animals (13zy-ani-*), the zoo's nine new kinds alive (13zx-biz-zoo-3alive), the feed dispenser.
+Cloud helpers: all finished. Local: wk-zoo2 (things for the zoo's visitors: viewing platform, info boards, ice-cream cart, souvenir stand, keeper's hut, feeding show).
 Waiting for the user: the Discord application ID (`DISCORD_ID` in 13zy-app-discord is empty, then it is an ordinary update of the game); which end goal the game gets (nothing is built until he picks).
 Left over from the finished helpers: hotel, restaurant (sections below).
 Left over from the evening of 28 December: the Red Monster on Hard was never beaten by a test player (5 of 8 eyes at best; the user's x3 enemies and x4 damage kill him: the user decides); 1 drop of 800 fell through a hand; the Automator's first plate with one drill takes 10 minutes, and nobody checked that a real newcomer can pay for each step in time.

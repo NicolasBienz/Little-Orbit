@@ -1,0 +1,16 @@
+/* What choosing and placing one of the zoo's enclosures (or any styled thing) costs, frame by frame, nothing drawn. Quiet machine, a page just loaded (shapes are made once):
+     tools/items/r.sh reload; ... file tools/items/lot.js; ... file tools/biz/zoo_place.js; ... eval 'ZPLACE(["bzele","bzlio"])'
+   → a line each: how long until it is in the hand, the longest frames there, the moment it is put down, the longest frames after it, what was in them. */
+(()=>{const N=()=>performance.now();window.ZPLACE=(ids,o={})=>{ids=ids||Object.keys(ZOX.P);const out=[],rr=renderer.render,lim=o.lim||12;let log=[];renderer.render=()=>{};
+ const wr=(get,set,name)=>{const f=get();set(function(...a){const t=N();try{return f.apply(this,a);}finally{const d=N()-t;if(d>4)log.push(name(a)+' '+d.toFixed(0));}});return()=>set(f);};
+ const un=[wr(()=>styStep,f=>{styStep=f;},a=>'style '+String(a[0]&&a[0].k).slice(0,28)),wr(()=>ZOX.kind,f=>{ZOX.kind=f;},a=>'kind '+a[0]),wr(()=>ZOX.Pen.prototype.make,f=>{ZOX.Pen.prototype.make=f;},()=>'make'),wr(()=>ZOX.Pen.prototype.run,f=>{ZOX.Pen.prototype.run=f;},()=>'run'),wr(()=>addObj,f=>{addObj=f;},a=>'addObj '+a[1])];
+ const frames=(n,stop)=>{const L=[];let i=0;for(;i<n;i++){if(stop&&stop())break;log=[];const t=N();STEP(1,1/30);const d=N()-t;if(d>lim)L.push(i+':'+d.toFixed(0)+(log.length?' ('+log.join(', ')+')':''));}return[i,L];};
+ try{frames(20);let gi=o.gi??8;for(const id of ids){const def=ITEM_BY[id],q={type:id,...styNew(def)};if(o.style)q.lk={...(q.lk||{}),s:o.style};
+   const k=styPKey(def,styLook(def,q),q);const a=frames(900,()=>{const r=styReady(q,0);if(!r)STY.hand=k;return r;});
+   const r={type:id,lot:'tst',l:0,i:Math.floor(gi),j:Math.floor(o.gj??8),gx:gi,gy:o.gj??8,rot:0,...q},key=itemKeyFor(r);state.items[key]=r;log=[];let t=N();addObj('items',key,r);const p=N()-t;
+   const b=frames(o.n||240);out.push(id+' '+(q.lk&&q.lk.s||'')+' in the hand after '+a[0]+' frames, over '+lim+' ms: '+(a[1].join(' · ')||'none')+'\n   put down '+p.toFixed(1)+' ms, then: '+(b[1].join(' · ')||'none'));delete state.items[key];removeObj('items',key);}
+ }catch(e){out.push(e.stack);}finally{renderer.render=rr;for(const f of un)f();}return out.join('\n');};
+/* the same, everything it is made of forgotten before each of `rep` goes, the best go counts (what other programs take from the machine doesn't) */
+window.ZPLACEN=(ids,rep=4,o={})=>{const out=[];for(const id of ids||Object.keys(ZOX.P)){let H=1e9,P=1e9,A=1e9,hl='',al='';for(let i=0;i<rep;i++){for(const k in MGC)if(k.startsWith(id+'_')||k==='foot'+id)delete MGC[k];for(const k of[...STY.geo.keys()])if(k.includes(id+'|'))STY.geo.delete(k);for(const k of ZOX.P[id].kinds||[])delete CRK.k['zx_'+k];
+   const t=ZPLACE([id],{lim:.01,n:o.n||90,...o}),m=(q)=>{let b=0,l='';for(const x of q.split(' · ')){const v=x.match(/(\d+):(\d+)(.*)/);if(v&&+v[2]>b){b=+v[2];l=x;}}return[b,l.trim()];},[a,b]=t.split('\n'),h=m(a.split(' ms: ')[1]||''),p=+(b||'').match(/put down ([\d.]+)/)[1],f=m(b.split('then: ')[1]||'');if(h[0]<H){H=h[0];hl=h[1];}P=Math.min(P,p);if(f[0]<A){A=f[0];al=f[1];}}
+  out.push(id+': longest frame while it is made '+hl+' | put down '+P.toFixed(1)+' | longest after it '+al);}return out.join('\n');};return'ZPLACE ok';})()
