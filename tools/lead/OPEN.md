@@ -47,9 +47,9 @@ Done 26 Dec: restaurant upstairs, guests of the planets, phone orders; Inkwell's
 
 ## 2. Faults somebody has seen
 
-- The skill Hotel (30 Dec, wk-biz-hotel, 13zx-biz-hotel-*; tools/biz/hotel-things.js): not looked at in pictures while in use: minibar, laundry, the trolley being pushed, exercise and dance (looked at and good: concierge, coffee, lounger, treadmill, punch bag; the build menu's cards); of every thing only the first style was tried by guests; the search in the build menu with the new things.
+- The skill Hotel (30 Dec, wk-biz-hotel, 13zx-biz-hotel-*; tools/biz/hotel-things.js): not looked at in pictures while in use: laundry, the trolley being pushed, dance (looked at and good: concierge, coffee, lounger, treadmill, punch bag, minibar, massage, exercise; the build menu's cards); of every thing only the first style was tried by guests; the search in the build menu with the new things.
   Not tested: a real save from before this version (new optional fields only: `prog`, `day.ht`, `day.ln` of the hotel), upstairs, on other planets, on a lot in the city, with friends. By hand only bar, shoe shine and concierge (massage and barber not), and not the player's own right click on the free things.
-  Heavy (meshes, the worst style of each): treadmill 68, minibar 41, sauna 38, laundry 33, bar 'tiki' 45,400 triangles: all sixteen in one picture add about 185 draws. The back of the bar's style 'club' is plain. A masseur was not to be seen in the one film of the massage (one bellhop, busy): look again.
+  Heavy (meshes, the worst style of each): treadmill 68, minibar 41, sauna 38, laundry 33, bar 'tiki' 45,400 triangles: all sixteen in one picture add about 185 draws. The back of the bar's style 'club' is plain.
 
 - Eating twenty different dishes gives twenty buffs at once; nobody decided whether that's wanted.
 

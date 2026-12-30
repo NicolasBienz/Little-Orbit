@@ -87692,7 +87692,7 @@ CLO.add({id:'track',n:'Tracksuit bottoms',slot:'bottom',cat:'bottoms',cover:OV,
   if(id==='ankle')for(const sd of[-1,1]){const l=K.legring(sd,.205);B.stripe(K,l,.0045,K.fab('jersey',c[1],{cr:.1}),.0018);}
   if(id==='velour'){const q=K.spot(.302,PI-.48);K.patch(q,v=>[-.021,.021,u=>-.023-.007*(1-ab(2*u-1))+.042*v],f,{th:.003,nu:6,nv:5,stc:c[1]});CLO.flat.star(K,{...q,...K.laid(q,0,-.003,.0036)},.012,K.fab('satin',c[1],{cr:0}),.0052);}}});
 /* ================= pyjama bottoms ================= */
-CLO.add({id:'pyjamas',night:1,n:'Pyjama bottoms',slot:'bottom',cat:'bottoms',cover:OV,
+CLO.add({id:'pjbottoms',night:1,n:'Pyjama bottoms',slot:'bottom',cat:'bottoms',cover:OV,
  styles:[{id:'classic',n:'Striped',c:['#dfe8f2','#4a78b0','#f6f2e6'],pat:{pat:'stripes',s:.019,k:.34,a:PI/2}},
   {id:'tartan',n:'Tartan',c:['#b03030','#27433a','#f0d890'],pat:{pat:'tartan',s:.046}},
   {id:'night',n:'Night sky',c:['#27305e','#f6dc7a','#e8ecf8'],pat:{pat:'stars',s:.030,k:.42,q:1}},
