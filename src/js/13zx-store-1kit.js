@@ -15,7 +15,7 @@ Object.assign(RAD,{stchest:.62,stdrawer:.6,stcab:.62,stbarrel:.42,strack:1});
 /* what can't be put away: things there is only one of, and what isn't a thing of its own */
 const NO=new Set(['carkey','luxwand','fabricator','computer','dvbottle','bolbit','fspoiled','scanner']);
 STO.no=NO;STO.ok=k=>!NO.has(k)&&!(typeof HOT_FREE==='object'&&HOT_FREE&&HOT_FREE.has&&HOT_FREE.has(k));
-for(const id in STO.T)FR_BOX[id]={n:NM[id],ok:k=>STO.ok(k),own:1,age:1,sl:STO.T[id],full:`${NM[id]} full · it holds ${STO.T[id]} kinds of things`,mine:'Your bag',none:'Nothing in your bag.',back:`What was in the ${NM[id].toLowerCase()} is in your bag`};
+for(const id in STO.T)FR_BOX[id]={n:NM[id],ok:k=>STO.ok(k),age:1,sl:STO.T[id],full:`${NM[id]} full · it holds ${STO.T[id]} kinds of things`,mine:'Your bag',none:'Nothing in your bag.',back:`What was in the ${NM[id].toLowerCase()} is in your bag`};
 
 /* ================= shapes they share ================= */
 const Q=STO.k;

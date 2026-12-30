@@ -63,19 +63,20 @@ const PIPE_D=[[1,0],[0,1],[-1,0],[0,-1]],sqKey=(lot,l,x,y)=>lot+'|'+l+'|'+x+','+
 function sqList(rec){const f=footRect(rec),L=[];for(let x=Math.round(f.x0*3);x<Math.round(f.x1*3);x++)for(let y=Math.round(f.y0*3);y<Math.round(f.y1*3);y++)L.push([x,y]);return L;}
 /* which of the four sides of square (x, y) join something (extra: squares about to get a pipe) */
 function pipeMask(lot,l,x,y,extra){let m=0;PIPE_D.forEach(([a,b],i)=>{const k=sqKey(lot,l,x+a,y+b);if(WTR.pipes.has(k)||WTR.dev.has(k)||extra&&extra.has(k))m|=1<<i;/* 16 up: a thing is there, the pipe reaches in under it; 256 up: a gauge panel, right to its main */const d=!WTR.pipes.has(k)&&!(extra&&extra.has(k))&&WTR.dev.get(k);if(d)m|=(state.items[d]?.type==='fgauge'?256:16)<<i;});return m;}
-WTR.dev=new Map();
-function tapIndex(){const P=new Map(),dev=new Map(),G=[],wet=new Set(),load=new Map();
+WTR.dev=new Map();var pipeJoin=t=>false;/* what else pipes go to, without wanting water: storages and the item sorter (13zy-sort-0core) */
+function tapIndex(){const P=new Map(),dev=new Map(),G=[],wet=new Set(),load=new Map(),J=[];
   for(const k in state.items){const r=state.items[k];if(r.bp||!r.lot)continue;const d=ITEM_BY[r.type];if(!d)continue;if(d.pipe){const[x,y]=sqOf(r);P.set(sqKey(r.lot,r.l||0,x,y),{key:k,r,lot:r.lot,l:r.l||0,x,y,m:0,up:0});}
-    else if(WATER_USE[r.type]||r.type==='fgauge'){const L=sqList(r);for(const[x,y]of L)dev.set(sqKey(r.lot,r.l||0,x,y),k);if(r.type==='fgauge')G.push([k,r,L]);}}
+    else if(WATER_USE[r.type]||r.type==='fgauge'){const L=sqList(r);for(const[x,y]of L)dev.set(sqKey(r.lot,r.l||0,x,y),k);if(r.type==='fgauge')G.push([k,r,L]);}else if(pipeJoin(r.type))J.push([k,r]);}
+  for(const[k,r]of J)for(const[x,y]of sqList(r)){const q=sqKey(r.lot,r.l||0,x,y);if(!dev.has(q))dev.set(q,k);}
   WTR.pipes=P;WTR.dev=dev;const n1=m=>(m&1)+(m>>1&1)+(m>>2&1)+(m>>3&1);
   for(const p of P.values())p.m=pipeMask(p.lot,p.l,p.x,p.y);
   /* a storey up: the pipe right above, if one of the two ends there, or a thing that wants water standing over it with no pipe of its own */
   for(const p of P.values()){const q=P.get(sqKey(p.lot,p.l+1,p.x,p.y));if(q&&(n1(p.m)<2||n1(q.m)<2)){p.up=1;q.dn=1;}else if(!q&&n1(p.m)<2){const d=dev.get(sqKey(p.lot,p.l+1,p.x,p.y));if(d){p.up=2;p.over=d;}}}
   /* from every gauge panel along its pipes; panels on the same pipes share the count */
   wlIndex(P,dev);const seen=new Set(),sLn=new Set(),lakes=new Set();for(const[gk,r,L]of G){if(load.has(gk))continue;let lake=storeHere();/* the city has water in its streets, and nothing can be laid outside your own lot there */
-    const line=n=>{if(sLn.has(n))return;sLn.add(n);if(n.lake)lake=true;for(const k of n.sq){go(k);touch(k);}for(const q of n.to)line(q);},fed=new Set(),mains=[gk],Q=[],go=k=>{const p=P.get(k);if(p&&!seen.has(k)){seen.add(k);Q.push(p);}},touch=k=>{const d=dev.get(k);if(!d)return;const t=state.items[d].type;if(t==='fgauge'){if(!mains.includes(d)){mains.push(d);for(const[x,y]of sqList(state.items[d]))round(state.items[d],x,y);}}else fed.add(d);};
+    const line=n=>{if(sLn.has(n))return;sLn.add(n);if(n.lake)lake=true;for(const k of n.sq){go(k);touch(k);}for(const q of n.to)line(q);},fed=new Set(),via=new Set(),mains=[gk],Q=[],go=k=>{const p=P.get(k);if(p&&!seen.has(k)){seen.add(k);Q.push(p);}},touch=k=>{const d=dev.get(k);if(!d)return;const t=state.items[d].type;if(t==='fgauge'){if(!mains.includes(d)){mains.push(d);for(const[x,y]of sqList(state.items[d]))round(state.items[d],x,y);}}else if(t==='sorter'){/* water runs on through it */if(!via.has(d)){via.add(d);for(const[x,y]of sqList(state.items[d]))round(state.items[d],x,y);}}else if(WATER_USE[t])fed.add(d);};
     const round=(r,x,y)=>{const l=r.l||0,k0=sqKey(r.lot,l,x,y);go(k0);for(const n of WTR.lnAt.get(k0)||[])line(n);for(const[a,b]of PIPE_D){const k=sqKey(r.lot,l,x+a,y+b);go(k);touch(k);}};for(const[x,y]of L)round(r,x,y);
-    while(Q.length){const p=Q.pop(),k0=sqKey(p.lot,p.l,p.x,p.y);touch(k0);for(const n of WTR.lnAt.get(k0)||[])line(n);for(const[a,b]of PIPE_D){const k=sqKey(p.lot,p.l,p.x+a,p.y+b);go(k);touch(k);}if(p.up===1)go(sqKey(p.lot,p.l+1,p.x,p.y));if(p.dn)go(sqKey(p.lot,p.l-1,p.x,p.y));if(p.up===2)fed.add(p.over);}
+    while(Q.length){const p=Q.pop(),k0=sqKey(p.lot,p.l,p.x,p.y);touch(k0);for(const n of WTR.lnAt.get(k0)||[])line(n);for(const[a,b]of PIPE_D){const k=sqKey(p.lot,p.l,p.x+a,p.y+b);go(k);touch(k);}if(p.up===1)go(sqKey(p.lot,p.l+1,p.x,p.y));if(p.dn)go(sqKey(p.lot,p.l-1,p.x,p.y));if(p.up===2){if(WATER_USE[state.items[p.over]?.type])fed.add(p.over);else for(const[x,y]of sqList(state.items[p.over])){const k=sqKey(p.lot,p.l+1,x,y);if(state.items[p.over].type==='sorter')touch(k);}}}
     /* no lake, no water (the user's rule) */if(lake)for(const d of fed)wet.add(d);for(const m of mains){load.set(m,lake?fed.size:0);if(lake)lakes.add(m);}}
   WTR.wet=wet;WTR.load=load;WTR.lakes=lakes;plumbIndex(P,dev);for(const p of P.values()){const o=objs.items.get(p.key);if(o&&o.userData.pipeSet)o.userData.pipeSet(p.m,p.up);}}
 /* on somebody else's planet the water simply runs */
