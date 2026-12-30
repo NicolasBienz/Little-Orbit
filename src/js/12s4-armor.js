@@ -92,7 +92,7 @@ function craftSuit(done,kind){const m=armorModel(kind),end=()=>{$('craft').hidde
     const goal=n?LV[n-1]:0;lv+=(goal-lv)*(1-Math.exp(-dt*26));pl.constant=lv*H;for(let i=bits.length-1;i>=0;i--){const q=bits[i];q.userData.v.y-=4.2*dt;q.position.addScaledVector(q.userData.v,dt);q.rotation.x+=dt*9;q.rotation.y+=dt*7;q.scale.multiplyScalar(Math.exp(-dt*2.6));if(q.scale.x<.12){sc.remove(q);bits.splice(i,1);}}
     /* each blow squashes him a touch; at the end a hop and round to the front */const h=n?t-HIT[n-1]:9,sq=t<T1?.07*Math.exp(-h*11)*Math.cos(h*26):0,k=Math.max(0,Math.min(1,(t-T1)/.75)),e=k*k*(3-2*k),hop=.13*Math.sin(Math.min(1,k*1.25)*Math.PI),z=k>=.8?.05*Math.exp(-(t-T1-.6)*9)*Math.cos((t-T1-.6)*24):0;
     piv.scale.set(1+(sq+z)*.6,1-sq-z,1+(sq+z)*.6);piv.position.y=k<.8?Math.max(0,hop):0;piv.rotation.y=-.95+.25*Math.sin(t*1.4)*(1-e)+e*1.27;
-    if(k>=.8&&!landed){landed=1;sfx('craft');noise(.12,600,1,.2,'lowpass');msg(ARMORS[kind].n+' crafted!');}
+    if(k>=.8&&!landed){landed=1;sfx('craft');sample('impact-medium-soft',{g:.3});msg(ARMORS[kind].n+' crafted!');}
     const f=1-.10*e;cm.position.set(.12,H*.62,H*2.35*f);cm.lookAt(0,H*.49,0);
     /* the dummy whole, the suit only as far as it's finished */suit.forEach(x=>x.visible=false);dummy.visible=true;craftR.autoClear=true;craftR.clippingPlanes=[];craftR.render(sc,cm);if(lv>.01){suit.forEach(x=>x.visible=true);dummy.visible=false;bits.forEach(x=>x.visible=false);craftR.autoClear=false;craftR.clippingPlanes=lv<1?[pl]:[];ink.uniforms.uCut.value=lv<1?pl.constant:9;craftR.render(sc,cm);bits.forEach(x=>x.visible=true);}
     if(t<END)requestAnimationFrame(step);else{bitG.dispose();mat.dispose();ink.dispose();end();}};

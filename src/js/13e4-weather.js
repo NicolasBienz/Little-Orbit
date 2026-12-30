@@ -1,6 +1,6 @@
 /* ---------- the weather on your own planets ----------
-   It belongs to the season (13e3) and, like it, isn't saved: the year is cut into pieces of WX_SLOT seconds, and which weather a piece has comes from its number (wxType), so it's the same for whoever looks, and moves on
-   while you sleep or are away. Mostly fair; rough weather lasts one piece and never follows on itself; winter begins with snow and ends with a clear thaw; after a spring shower or a storm there's a rainbow.
+   It belongs to the season (13e3) and, like it, isn't saved: time is cut into pieces of 4 to 7 minutes (wxB(n) = when piece n begins, wxN(t) its number), and which weather a piece has comes from its number (wxType), so it's the same for whoever looks, and moves on
+   while you sleep or are away. One runs into the next for 45 to 90 seconds (wxMix): the wind first, then the clouds from the side it blows from, then a few drops, then more. What it leaves lying (snow, wet): sgNow, 13e5-slow-seasons. Mostly fair; rough weather lasts one piece and never follows on itself; winter begins with snow and ends with a clear thaw; after a spring shower or a storm there's a rainbow.
    WX: ov how overcast, rain, snow, wind (1 a breeze), fog, wet, sun (how much of it gets through), flash, wd which way the wind blows, all moved gently by wxTick (called by seasonTick), read by the ground, the grass and
    the trees (13e3, 12p3) and by the light (wxLight, after lightTick: the sky's colour, a weaker sun and a brighter sky, haze, morning mist in autumn).
    What you see is one group on a render layer of its own (WX_L: not on the maps): rain, flakes, splashes, fireflies, curls of wind, lightning, clouds, a rainbow, breath, footprints; each is one instanced draw that's worked
@@ -8,7 +8,9 @@
    Quality: WX_Q. Sounds: sounds/wx-* (tools/weather/sounds.py). In the console: weatherDev('rain'), 'clear' 'cloud' 'wind' 'shower' 'storm' 'drizzle' 'fog' 'snow' 'blizzard' 'rainbow'; weatherDev() is the real one again. */
 var WX={on:null,ty:'clear',dev:null,ov:0,rain:0,snow:0,wind:1,fog:0,mist:0,wet:0,sun:1,flash:0,bow:0,inn:0,k:0,wd:new V3(1,0,0),wa:0,t:null,n:null,g:null,job:null,ready:0,T:0,next:9,bolt:9,thun:0,br:2,walk:0,side:1,ph:0,sp:0,ps:0,pp:0,spd:0,qk:'',sky:null,cl:[],life:0,
   icon:()=>WX.k>.02||WX.on?({clear:'',rainbow:''}[WX.ty]??WX.ty):''};
-const WX_L=11,WX_SLOT=70;
+const WX_L=11,WX_SLOT=330;
+/* when piece n begins, and which piece a moment belongs to: 4 to 7 minutes each */
+const wxB=n=>n*WX_SLOT+(wxRnd(n,41)-.5)*88,wxN=t=>{const n=Math.floor(t/WX_SLOT);return t<wxB(n)?n-1:t>=wxB(n+1)?n+1:n;};
 /* how overcast, rain, snow, wind, fog */
 const WX_T={clear:[0,0,0,.75,0],rainbow:[.12,0,0,.8,0],cloud:[.34,0,0,1,0],wind:[.16,0,0,2.1,0],shower:[.62,.60,0,1.25,.04],storm:[.92,1,0,1.8,.08],drizzle:[.66,.26,0,.9,.24],fog:[.42,0,0,.35,.85],snow:[.46,0,.36,.7,.08],blizzard:[.72,0,1,1.5,.30]};
 /* how often */
@@ -18,14 +20,26 @@ const WX_Q={low:{rain:420,snow:700,spl:60,fly:26,cl:70},medium:{rain:1000,snow:1
 const wxSm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 function wxRnd(n,k){let x=Math.imul((n|0)+1,374761393)^Math.imul((k|0)+7,668265263);x=Math.imul(x^x>>>13,1274126177);return((x^x>>>16)>>>0)/4294967296;}
 /* what a piece of the year would have by itself, and what it has after the rule that rough weather doesn't follow on itself */
-function wxRaw(id,n){const o=orbAll()[id],ph=ssnPh(id,(n+.5)*WX_SLOT),i=Math.floor(ph*4)%4,T=o?o.T:1200,from=(ph-i/4)*T/WX_SLOT,left=((i+1)/4-ph)*T/WX_SLOT;if(i===3){if(from<1)return'snow';if(from<2)return'blizzard';if(left<1)return'clear';}if(i===0&&from<1)return'clear';
-  const P=WX_P[SSN_DEF[i][0]];let s=0;for(const k in P)s+=P[k];let r=wxRnd(n,id==='nhome'?2:1)*s;for(const k in P){r-=P[k];if(r<0)return k;}return'clear';}
-function wxType(id,n){if(WX.dev)return WX.dev;const r=wxRaw(id,n);if(!WX_BAD[r])return r;let k=0;while(k<8&&WX_BAD[wxRaw(id,n-k-1)])k++;return k%2?(r==='blizzard'?'snow':'cloud'):r;}
-window.weatherDev=function(w,now){const A={rain:'shower',sun:'clear',sunny:'clear',thunder:'storm',lightning:'storm',windy:'wind',mist:'fog',heavy:'blizzard',cloudy:'cloud',overcast:'cloud'};if(!w){WX.dev=null;WX.n=null;return'the real weather: '+(SSN.on?wxType(SSN.on,Math.floor(orbNow()/WX_SLOT)):'(only on your own planets)');}
+function wxRaw(id,n){const at=k=>ssnPh(id,(wxB(n+k)+wxB(n+k+1))/2),ph=at(0),i=Math.floor(ph*4)%4,q=k=>Math.floor(at(k)*4)%4,past=(x,p)=>ph>=x&&ph<x+.2&&p<x,p=at(-1);
+  if(i===3){if(q(-1)!==3)return'snow';if(q(-2)!==3)return'blizzard';if(q(1)!==3)return'clear';}if(i===0&&q(-1)!==0)return'clear';
+  /* there's a thunderstorm in the summer, a wind that takes the leaves and a day of fog in the autumn: with pieces this long, chance alone would leave them out for hours */
+  if(id==='nhome'||wxRnd(n,77)<.5){if(past(.36,p))return'storm';if(past(.60,p))return'wind';if(past(.68,p))return'fog';}
+  const P=WX_P[SSN_DEF[i][0]];let s=0;for(const k in P)s+=P[k];let r=wxRnd(n,id==='nhome'?2:1)*s;for(const k in P){r-=P[k];if(r<0)return i===3&&ph>.93&&k!=='clear'?'cloud'/* no new snow into the thaw */:k;}return'clear';}
+/* the real weather of a piece, remembered */
+var WXR={k:'',m:new Map()};
+function wxReal(id,n){const k=ORB.key+(SSN.dev.home||0)+'/'+(SSN.dev.nhome||0);if(WXR.k!==k||WXR.m.size>3000){WXR.k=k;WXR.m.clear();}const e=id+n;let r=WXR.m.get(e);if(r)return r;
+  const raw=m=>{const q=id+'r'+m;let v=WXR.m.get(q);if(!v)WXR.m.set(q,v=wxRaw(id,m));return v;};r=raw(n);if(WX_BAD[r]){let k=0;while(k<8&&WX_BAD[raw(n-k-1)])k++;if(k%2)r=r==='blizzard'?'snow':'cloud';}WXR.m.set(e,r);return r;}
+function wxType(id,n){return WX.dev||wxReal(id,n);}
+window.weatherDev=function(w,now){const A={rain:'shower',sun:'clear',sunny:'clear',thunder:'storm',lightning:'storm',windy:'wind',mist:'fog',heavy:'blizzard',cloudy:'cloud',overcast:'cloud'};if(!w){WX.dev=null;WX.n=null;return'the real weather: '+(SSN.on?wxType(SSN.on,wxN(orbNow())):'(only on your own planets)');}
   w=A[w]||w;if(!WX_T[w])return Object.keys(WX_T).join(', ');WX.dev=w;WX.n=null;if(now)WX.t=null;return w;};
-/* what it should be like at time t: clouds come first and go last, rain and snow wait for them */
-function wxWant(id,t){const n=Math.floor(t/WX_SLOT),f=t-n*WX_SLOT;if(WX.n!==n){WX.n=n;WX.a=wxType(id,n-1);WX.b=wxType(id,n);}const A=WX_T[WX.a],B=WX_T[WX.b],go=(i,u0,u1,d0,d1)=>A[i]+(B[i]-A[i])*(B[i]>A[i]?wxSm((f-u0)/(u1-u0)):wxSm((f-d0)/(d1-d0)));
-  return{ov:go(0,0,12,5,18),rain:go(1,8,19,0,8),snow:go(2,6,19,0,12),wind:go(3,0,9,2,14),fog:go(4,2,18,2,20),bow:WX.b==='rainbow'?1:!WX_BAD[WX.b]&&(WX.a==='shower'||WX.a==='storm')&&!WX.dev?wxSm((f-6)/8)*(1-wxSm((f-42)/14)):0,dry:f};}
+/* f seconds into a piece of kind b that came after a. The wind gets up first; clouds come first and go last; it begins with a few drops or flakes; showers are now harder, now softer */
+function wxMix(a,b,f,t){const A=WX_T[a],B=WX_T[b],go=(i,u0,u1,d0,d1)=>A[i]+(B[i]-A[i])*(B[i]>A[i]?wxSm((f-u0)/(u1-u0)):wxSm((f-d0)/(d1-d0))),v=.88+.12*Math.sin(t*.047)*Math.sin(t*.019+1);
+  return{ov:go(0,2,78,15,90),rain:go(1,32,92,0,58)*v,snow:go(2,32,95,0,62)*v,wind:go(3,0,50,12,72),fog:go(4,5,88,0,80)};}
+/* the real weather at any time */
+function wxAt(id,t){const n=wxN(t);return wxMix(wxReal(id,n-1),wxReal(id,n),t-wxB(n),t);}
+/* what it should be like at time t */
+function wxWant(id,t){const n=wxN(t);if(WX.n!==n){WX.n=n;WX.a=wxType(id,n-1);WX.b=wxType(id,n);}const f=t-wxB(n),w=wxMix(WX.a,WX.b,f,t);
+  w.bow=WX.b==='rainbow'?1:!WX_BAD[WX.b]&&(WX.a==='shower'||WX.a==='storm')&&!WX.dev?wxSm((f-38)/40)*(1-wxSm((f-170)/60)):0;w.dry=f;return w;}
 /* ================= where drops and flakes are ================= */
 var WXF={u:new V3(0,1,0),e1:new V3(1,0,0),e2:new V3(0,0,1),x:0,y:0,R:0},_wxA=new V3(),_wxB=new V3(),_wxC=new V3(),_wxQ=new THREE.Quaternion(),_wxK=new THREE.Color();
 function wxWalk(p){const F=WXF,u=_wxA.copy(p).normalize(),c=F.u.dot(u);if(F.R!==R||c<.9){F.R=R;F.u.copy(u);const b=basisAt(u);F.e1.copy(b[0]).addScaledVector(u,-b[0].dot(u)).normalize();F.e2.crossVectors(F.e1,u).normalize();return;}
@@ -108,10 +122,10 @@ function*wxMake(){const U=WXU={uU:{value:WXF.u},uE1:{value:WXF.e1},uE2:{value:WX
   for(let i=0;i<190;i++){const y=1-2*(i+.5)/190,r=Math.sqrt(1-y*y),a=i*2.39996+wxRnd(i,70)*.5;WX.cl.push({d:new V3(Math.cos(a)*r,y+(wxRnd(i,71)-.5)*.04,Math.sin(a)*r).normalize(),s:.8+.55*wxRnd(i,72),h:wxRnd(i,73),y:wxRnd(i,74)*6.28,o:wxRnd(i,75)});}
   scene.add(g);camera.layers.enable(WX_L);yield;try{for(const k in WX.M)WX.M[k].visible=true;renderer.compile(g,camera,scene);}catch(e){}for(const k in WX.M)WX.M[k].visible=false;}
 /* ================= every frame (from seasonTick) ================= */
-function wxTick(dt,id){const t=orbNow(),W=WX;if(W.on!==id||W.t==null||Math.abs(t-W.t)>25)W.on=id,W.snap=1;const w=wxWant(id,t),S=SSN.S||season(id);W.t=t;W.ty=W.b;
-  const mv=(k,v,r)=>{const d=v-W[k],m=dt*r;W[k]=W.snap?v:W[k]+Math.max(-m,Math.min(m,d));};mv('ov',w.ov,.12);mv('rain',w.rain,.16);mv('snow',w.snow,.14);mv('wind',w.wind,.30);mv('fog',w.fog,.10);mv('bow',w.bow,.14);
-  if(W.snap)W.wet=W.rain>.03?1:(W.a==='shower'||W.a==='storm'||W.a==='drizzle')&&w.dry<45?1-w.dry/45:0;else W.wet=Math.max(0,Math.min(1,W.wet+dt*(W.rain>.03?.045+.09*W.rain:-1/45)));W.wet=Math.max(W.wet,S.melt*.8);if(W.snap)W.mt=0;W.snap=0;
-  W.T+=dt;const T=W.T,gu=.86+.20*Math.sin(T*.43)*Math.sin(T*.171+1)+.10*Math.sin(T*1.31);W.gust=W.wind*gu;W.sun=1-.64*W.ov;W.flash=Math.max(0,W.flash-dt*(W.flash>.5?3.2:1.5));
+function wxTick(dt,id){const t=orbNow(),W=WX;if(W.on!==id||W.t==null||Math.abs(t-W.t)>25)W.on=id,W.snap=1;const w=wxWant(id,t),S=SSN.S||season(id),el=Math.max(dt,Math.abs(t-(W.t??t)))/* asleep, the clock runs faster than the frames */;W.t=t;W.ty=W.b;
+  const mv=(k,v,r)=>{const d=v-W[k],m=el*r;W[k]=W.snap?v:W[k]+Math.max(-m,Math.min(m,d));};mv('ov',w.ov,.12);mv('rain',w.rain,.16);mv('snow',w.snow,.14);mv('wind',w.wind,.30);mv('fog',w.fog,.10);mv('bow',w.bow,.14);
+  if(ssnHome(id))W.wet=S.wet||0;/* what has fallen and not yet dried (sgNow) */else if(W.snap)W.wet=W.rain>.03?1:0;else W.wet=Math.max(0,Math.min(1,W.wet+dt*(W.rain>.03?.045+.09*W.rain:-1/45)));if(W.snap)W.mt=0;W.snap=0;
+  W.T+=dt;const T=W.T,gT=CTU.uCT?CTU.uCT.value:T,gu=.86+.20*Math.sin(gT*.43)*Math.sin(gT*.171+1)+.10*Math.sin(gT*1.31);/* by the trees' clock: a gust takes their leaves (12p3) */W.gust=W.wind*gu;W.sun=1-.64*W.ov;W.flash=Math.max(0,W.flash-dt*(W.flash>.5?3.2:1.5));
   /* how much of all this there is for you: none in the menu, less and less as you fly up out of the air */const cr=camera.position.length();W.k=intro?0:1-THREE.MathUtils.smoothstep(cr,R*1.45+8,R*2.4+14);W.sun=1-(1-W.sun)*W.k;W.fk=W.flash*W.k;
   /* the wind goes round the planet, a little to one side or the other */const p=fp?_wxC.copy(fp.p):_wxC.copy(cam.f).normalize(),ax=ssnAx(id);W.wa=.5*Math.sin(t*.011)+.3*Math.sin(t*.037+2);_wxA.crossVectors(ax,p);if(_wxA.lengthSq()<.01)_wxA.copy(basisAt(p)[0]);W.wd.copy(_wxA.normalize()).applyAxisAngle(p,W.wa);if(CTW.fx&&CTW.fx.wd)CTW.fx.wd.value.copy(W.wd).multiplyScalar(1.15);
   wxSky(S);const see=!intro&&!flight&&!(fp&&(fp.inRocket||fp.dive))&&!(typeof LND!=='undefined'&&LND.on)&&W.k>.5;
@@ -128,16 +142,20 @@ function wxTick(dt,id){const t=orbNow(),W=WX;if(W.on!==id||W.t==null||Math.abs(t
   /* flakes */if(show('flake',Math.round(q.snow*Math.min(1,W.snow*(build?.7:1))),W.snow>.01?Math.min(1,.35+W.snow*2)*(build?.75:.95):0)){const u=M.flake.material.uniforms;u.uC1.value.setRGB(1.,1.,1.).multiplyScalar(lit*1.05+.06);u.uC2.value.setRGB(.50,.62,.82).multiplyScalar(lit*.95+.05);}
   /* fireflies: warm, still summer nights */{const s=wxSm(1-Math.abs(S.ph-.385)/.13)*wxSm((.35-day)/.3)*(1-Math.min(1,W.rain*4+W.snow*9))*(1-wxSm((W.wind-1.3)/.6));if(show('fly',q.fly,s)){const L=18;M.fly.material.uniforms.uB.value.set(L,L,H,low);M.fly.material.uniforms.uO.value.set(wxFr(F.x/L),wxFr(F.y/L),0,0);}}
   /* curls of wind */if(show('curl',GFX.q==='low'?3:build?4:6,build?0:.80*wxSm((W.wind-1.32)/.5)*(1-W.inn)))M.curl.material.uniforms.uC1.value.setRGB(.95,.98,1.).multiplyScalar(lit+.05);
-  wxSplash(dt,q,lit,build,zoom);wxClouds(T,q,build,lit);wxBolt(dt,build);wxBow(day);wxFeet(dt,S,lit,p);wxBreath(dt,S,lit,day);}
+  wxSplash(dt,q,lit,build,zoom);wxClouds(T,q,build,lit);wxBolt(dt,build);wxBow(day);sgDrip(dt,S,lit,build);wxFeet(dt,S,lit,p);wxBreath(dt,S,lit,day);}
 /* ---- drops landing: new places every frame, most of them where you look ---- */
 function wxSplash(dt,q,lit,build,zoom){const W=WX,o=W.M.splash,N=q.spl;if(W.rain<.02){if(o.visible&&(W.sp0=(W.sp0||0)+dt)>.7)o.visible=false;W.spd=0;return;}W.sp0=0;o.visible=true;const b=o.geometry,A=b.attributes.aP,K=b.attributes.aK,T=WXU.uT.value;b.instanceCount=N;o.material.uniforms.uAl.value=(build?.55:.85);o.material.uniforms.uC1.value.setRGB(.84,.93,1.).multiplyScalar(lit+.06);
   W.spd=Math.min(14,W.spd+dt*N/.46*Math.min(1,W.rain*1.2));let n=Math.floor(W.spd);W.spd-=n;n=Math.min(n,Math.ceil(N/16));const f=camera.getWorldDirection(_wxC),u=WXF.u;f.addScaledVector(u,-f.dot(u));if(f.lengthSq()>1e-4)f.normalize();
   while(n-->0){const i=W.sp=(W.sp+1)%N,a=Math.random()*6.283,r=7.5*zoom*Math.sqrt(Math.random()),fw=build?0:4.6;const d=_wxB.copy(u).multiplyScalar(R).addScaledVector(WXF.e1,Math.cos(a)*r).addScaledVector(WXF.e2,Math.sin(a)*r).addScaledVector(f,fw).normalize(),h=skyTop(d);if(h[1]===3)continue;/* not in a cabin */{const c=WXU.uHl.value;if(c.w>0&&_wxE0.set(c.x,c.y,c.z).angleTo(d)*R<c.w+.3)continue;}
     A.setXYZW(i,d.x*(R+h[0]+.015),d.y*(R+h[0]+.015),d.z*(R+h[0]+.015),T+Math.random()*.03);K.setXYZW(i,(.062+.055*Math.random())*(h[1]===1?1.35:1),Math.random(),h[1],0);A.needsUpdate=K.needsUpdate=true;}}
-/* ---- low, grey clouds: they swell up one after the other as it gets overcast ---- */
-function wxClouds(T,q,build,lit){const W=WX,cnt=[0,0,0],ov=build?0:W.ov;if(ov<.03){for(const c of W.CI)c[0].visible=c[1].visible=false;return;}const up=WXF.u,ax=ssnAx(W.on),top=Math.min(1,W.rain*.9+W.snow*.35+Math.max(0,W.ov-.5)*.5);W.cm.color.setRGB(.93-.62*top,.95-.55*top,1.-.42*top);
-  _wxQ.setFromAxisAngle(ax,T*.0075*(1+W.wind*.5));const lim=Math.cos(Math.min(1.5,Math.acos(R/(R+17))+.42)),N=Math.min(q.cl,190),st=190/N,sz=Math.sqrt(4*Math.PI*(R+17)**2/N/40);
-  for(let i=0;i<N;i++){const c=W.cl[Math.floor(i*st)],d=_wxB.copy(c.d).applyQuaternion(_wxQ);if(d.dot(up)<lim)continue;const g=wxSm((ov*1.55-c.o)/.42);if(g<.02)continue;const v=i%3;if(cnt[v]>=28)continue;const s=sz*c.s*g;dummy.position.copy(d).multiplyScalar(R+15.5+5*c.h);dummy.quaternion.setFromUnitVectors(_wxC.set(0,1,0),d);dummy.rotateY(c.y);dummy.scale.set(s,s*.70,s);dummy.updateMatrix();for(const m of W.CI[v])m.setMatrixAt(cnt[v],dummy.matrix);cnt[v]++;}
+/* ---- low, grey clouds. They all drift with the wind at one calm pace, WX_DR radians a second, whatever the weather does (the angle is added up: time × wind made the whole sky race when the wind changed).
+   The weather comes with them: upwind of you it's already what it will be here in a while (WX_FR seconds a radian), downwind still what it was, so they swell up over the horizon on the side the wind blows from,
+   come over you and thin out the same way ---- */
+const WX_DR=.0085,WX_FR=40,WX_LEAD=38/* s the clouds are ahead of the grey sky and the rain */,WX_FT=new Float32Array(9);
+function wxClouds(T,q,build,lit){const W=WX,cnt=[0,0,0],D=ssnHome(W.on)&&!W.dev&&!build;let mx=0;for(let i=0;i<9;i++){const at=W.t-(i-4)*.4*WX_FR,v=build?0:D?Math.max(wxAt(W.on,at).ov,wxAt(W.on,at+WX_LEAD).ov)+(W.ov-wxAt(W.on,W.t).ov):W.ov;WX_FT[i]=v;if(v>mx)mx=v;}if(mx<.03){for(const c of W.CI)c[0].visible=c[1].visible=false;return;}
+  const up=WXF.u,ax=ssnAx(W.on),dw=_wxA.crossVectors(ax,up);if(dw.lengthSq()<1e-4)dw.copy(WXF.e1);dw.normalize();const top=Math.min(1,W.rain*.9+W.snow*.35+Math.max(0,W.ov-.5)*.5);W.cm.color.setRGB(.93-.62*top,.95-.55*top,1.-.42*top);
+  _wxQ.setFromAxisAngle(ax,T*WX_DR);const lim=Math.cos(Math.min(1.5,Math.acos(R/(R+17))+.42)),N=Math.min(q.cl,190),st=190/N,sz=Math.sqrt(4*Math.PI*(R+17)**2/N/40);
+  for(let i=0;i<N;i++){const c=W.cl[Math.floor(i*st)],d=_wxB.copy(c.d).applyQuaternion(_wxQ),cu=d.dot(up);if(cu<lim)continue;const x=Math.max(0,Math.min(7.999,Math.atan2(d.dot(dw),cu)/.4+4)),j=Math.floor(x),ov=WX_FT[j]+(WX_FT[j+1]-WX_FT[j])*(x-j),g=wxSm((ov*1.55-c.o)/.42);if(g<.02)continue;const v=i%3;if(cnt[v]>=28)continue;const s=sz*c.s*g;dummy.position.copy(d).multiplyScalar(R+15.5+5*c.h);dummy.quaternion.setFromUnitVectors(_wxC.set(0,1,0),d);dummy.rotateY(c.y);/* it thins out from above */dummy.scale.set(s,s*(.40+.30*g),s);dummy.updateMatrix();for(const m of W.CI[v])m.setMatrixAt(cnt[v],dummy.matrix);cnt[v]++;}
   for(let v=0;v<3;v++)for(const m of W.CI[v]){m.visible=cnt[v]>0;m.count=cnt[v];m.instanceMatrix.needsUpdate=true;}}
 /* ---- lightning: far off, one soft flash, then the thunder ---- */
 function wxBolt(dt,build){const W=WX,o=W.M.bolt,U=o.material.uniforms;W.bolt+=dt;if(W.ty==='storm'&&W.rain>.6){W.next-=dt;if(W.next<=0){W.next=8+9*Math.random();W.bolt=0;W.flash=1;const f=camera.getWorldDirection(_wxC),u=WXF.u;f.addScaledVector(u,-f.dot(u)).normalize().applyAxisAngle(u,(Math.random()-.5)*1.5);const far=34+26*Math.random();U.uBs.value=far*.46;U.uBp.value.copy(u).multiplyScalar(R+far*.34).addScaledVector(f,far);
@@ -155,12 +173,12 @@ function wxHit(U){const W=WX,u=fp.p.clone().normalize(),me=u.clone().multiplySca
   setTimeout(()=>achieve('kachow'),1500);}
 /* ---- the rainbow stands opposite the sun and keeps its distance ---- */
 function wxBow(day){const W=WX,o=W.M.bow,U=o.material.uniforms,al=W.bow*wxSm((day-.45)/.4)*(1-.55*W.ov);o.visible=al>.01;if(!o.visible)return;const u=WXF.u,f=_wxB.copy(sunDir).addScaledVector(u,-sunDir.dot(u)).negate();if(f.lengthSq()<.0025)f.copy(W.bd||WXF.e1);f.normalize();W.bd=(W.bd||new V3()).copy(f);const D=Math.min(46,R*1.15),s=D*.60;U.uBs.value=s;U.uBp.value.copy(u).multiplyScalar(R-s*.24).addScaledVector(f,D);U.uBx.value.crossVectors(u,f).normalize();U.uAl.value=al;}
-/* ---- steps in the snow ---- */
+/* ---- steps in the snow ---- (quiet: 5 dB lower than at first, the user's wish) */
 function wxFeet(dt,S,lit,p){const W=WX,o=W.M.print,b=o.geometry,A=b.attributes.aP,K=b.attributes.aK,on=S.snow>.05;o.visible=on;if(!on)return;const U=o.material.uniforms;U.uAl.value=wxSm(S.snow*2);U.uC1.value.setRGB(.95,.96,.98).multiplyScalar(lit);U.uC2.value.setRGB(.18,.27,.50).multiplyScalar(lit);
   if(!fp||fp.sit||fp.swim||fp.jy||fp.board||fp.wr||fp.vy){W.walk=0;W.pw=null;return;}const pw=W.pw||(W.pw=fp.p.clone()),d=pw.distanceTo(fp.p)*R;pw.copy(fp.p);if(d>1.5)return;W.walk+=d;const v=d/Math.max(dt,1e-3);let foot=false;
   if(avatar.visible&&TOON.av&&d>1e-4){const c=Math.cos(TOON.av.ph);foot=c*(W.pc||1)<0;W.pc=c;W.side=Math.sin(TOON.av.ph)>0?1:-1;}else if(W.walk>(v>3.6?1.0:.68)){W.walk=0;W.side=-W.side;foot=true;}if(!foot||v<.25)return;
   const f=_wxC.copy(fp.f).addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize(),x=_wxA.crossVectors(fp.p,f).normalize(),q=_wxB.copy(fp.p).multiplyScalar(R).addScaledVector(x,W.side*-.10).addScaledVector(f,.17).normalize(),h=groundH(q),k=snowAt(q);if(k<.35||Math.abs(fp.y-h)>.22||cvOver(_wxA.copy(q).multiplyScalar(R+h+.1))>0||waterDist(q,state.water)<.1)return;
-  const i=W.pp=((W.pp||0)+1)%64;A.setXYZW(i,q.x*(R+h),q.y*(R+h),q.z*(R+h),WXU.uT.value);K.setXYZW(i,f.x,f.y,f.z,-W.side);A.needsUpdate=K.needsUpdate=true;W.sn=((W.sn||0)+1+Math.floor(Math.random()*2))%4;sample('wx-snow'+(W.sn+1),{g:(v>3.6?.42:.30)*(.6+.4*k),rate:.92+.18*Math.random()});}
+  const i=W.pp=((W.pp||0)+1)%64;A.setXYZW(i,q.x*(R+h),q.y*(R+h),q.z*(R+h),WXU.uT.value);K.setXYZW(i,f.x,f.y,f.z,-W.side);A.needsUpdate=K.needsUpdate=true;W.sn=((W.sn||0)+1+Math.floor(Math.random()*2))%4;sample('wx-snow'+(W.sn+1),{g:(v>3.6?.23:.165)*(.6+.4*k),rate:.92+.18*Math.random()});}
 /* ---- his breath in the cold ---- */
 function wxBreath(dt,S,lit,day){const W=WX,o=W.M.puff,cold=Math.max(S.snow,S.dull*(1-day)*.8);o.visible=cold>.2;if(!o.visible||!fp||fp.sit&&fp.sit.bed)return;const U=o.material.uniforms;U.uAl.value=.85*wxSm(cold*1.6)*(1-W.inn*.9);U.uC1.value.setRGB(1.,1.,1.).multiplyScalar(lit+.05);U.uC2.value.setRGB(.55,.66,.86).multiplyScalar(lit+.05);
   W.br-=dt;if(W.br>0)return;const run=fp.run||keys.has('ShiftLeft');W.br=run?1.3+Math.random()*.3:2.9+Math.random()*1.2;const A=o.geometry.attributes.aP,K=o.geometry.attributes.aK,m=_wxB,f=_wxC;let sz=.115;
@@ -184,9 +202,9 @@ function wxLoop(n,g,f=18000,rate=1){const A=actx;if(!A)return;let q=WSN[n];const
   if(!q){const b=smpLoad(n);if(!b)return;const s=A.createBufferSource(),l=A.createBiquadFilter(),v=A.createGain();s.buffer=b;s.loop=true;s.loopStart=.03;s.loopEnd=b.duration-.03;l.type='lowpass';l.Q.value=.3;l.frequency.value=f;v.gain.value=0;s.connect(l);l.connect(v);v.connect(wxGain);s.start(0,Math.random()*Math.max(.05,b.duration-.1));q=WSN[n]={s,l,v};}
   q.v.gain.setTargetAtTime(g,t,.25);q.l.frequency.setTargetAtTime(Math.min(f,A.sampleRate*.45),t,.2);q.s.playbackRate.setTargetAtTime(rate,t,.3);}
 function wxQuiet(){for(const n in WSN)wxLoop(n,0);}
-function wxHear(dt,see,under,p){const W=WX;if((W.ht=(W.ht||0)+dt)<.12)return;const el=W.ht;W.ht=0;if(!see||!fp){W.inn=0;const g=see?.35:0;wxLoop('wx-rain',W.rain>.02?g*(.024+.06*W.rain):0);wxLoop('wx-pour',0);wxLoop('wx-wind',g*Math.max(0,W.wind-1.2)*.3);wxLoop('bol-birds',0);wxLoop('bol-cricket',0);return;}
+function wxHear(dt,see,under,p){const W=WX;if((W.ht=(W.ht||0)+dt)<.12)return;const el=W.ht;W.ht=0;if(!see||!fp){W.inn=0;const g=see?.35:0;wxLoop('wx-rain',W.rain>.01?g*(.024*Math.min(1,W.rain/.15)+.06*W.rain):0);wxLoop('wx-pour',0);wxLoop('wx-wind',g*Math.max(0,W.wind-1.2)*.3);wxLoop('bol-birds',0);wxLoop('bol-cricket',0);return;}
   const w=_wxB.copy(fp.p).multiplyScalar(R+(fp.y||0)+1.1),c=cvOver(w),to=under?1:c>.2?(roomAt(w)?1:.45):0;W.inn+=(to-W.inn)*Math.min(1,el*3);const i=W.inn,op=(a,b)=>a*Math.pow(b/a,i),S=SSN.S||season(here())||{flowers:0,gold:0,ph:0},day=LIT.dayK,u=under?.12:1;
-  /* real recordings: soft rain, and a downpour over it when it rains hard. Loud as the wind, no more (the user's rule) */const rk=(1-.42*i)*u,hv=wxSm((W.rain-.5)/.5);wxLoop('wx-rain',W.rain>.02?(.024+.06*W.rain)*(1-.3*hv)*rk:0,op(17000,950));wxLoop('wx-pour',.095*hv*rk,op(17000,900));wxLoop('wx-wind',Math.max(0,W.gust-1.02)*.34*(1-.55*i)*u+(W.snow>.5?.05:0),op(15000,600),.86+.14*Math.min(2,W.gust));
+  /* real recordings: soft rain, and a downpour over it when it rains hard. Loud as the wind, no more (the user's rule) */const rk=(1-.42*i)*u,hv=wxSm((W.rain-.5)/.5);wxLoop('wx-rain',W.rain>.01?(.024*Math.min(1,W.rain/.15)+.06*W.rain)*(1-.3*hv)*rk:0,op(17000,950));wxLoop('wx-pour',.095*hv*rk,op(17000,900));wxLoop('wx-wind',Math.max(0,W.gust-1.02)*.34*(1-.55*i)*u+(W.snow>.5?.05:0),op(15000,600),.86+.14*Math.min(2,W.gust));
   /* spring mornings have birds, summer nights crickets; both come and go */const T=W.T,slow=(s)=>wxSm((Math.sin(T*.061+s)+Math.sin(T*.023+s*2)+.5)/1.3),fair=(1-Math.min(1,W.rain*5))*(1-Math.min(1,Math.max(0,W.wind-1.2)*1.6));
   wxLoop('bol-birds',.055*fair*wxSm((day-.5)/.3)*(S.flowers*(1-S.gold)*(S.ph<.30?1:.45))*slow(0)*(1-.8*i)*u,op(16000,900));wxLoop('bol-cricket',.040*fair*wxSm((.4-day)/.3)*wxSm(1-Math.abs(S.ph-.40)/.16)*slow(2)*(1-.8*i)*u,op(16000,900));}
 /* off to a world without weather */

@@ -19,9 +19,9 @@ function wet(x){const m=x.S.M[0],B=x.S.O.Bs;v.copy(ray.ray.origin);m.worldToLoca
  if(!best&&B.length){/* aimed at the figure: into the big basin, on your side */let i=0;B.forEach((b,k)=>{if((b.rm||b.r||0)>(B[i].rm||B[i].r||0))i=k;});const b=B[i],a=Math.atan2(v.x,v.z),r=(b.w?Math.min(b.w,b.d)/2:b.rm||b.r)*.72;best=[(b.x||0)+Math.sin(a)*r,(b.z||0)+Math.cos(a)*r,i,b.y];}return best;}
 function turn(S,on){S.on=on;S.t0=T();S.t1=performance.now()/1000;}
 function use(x){if(x.S.tap){drink(x);return;}const sh=showsOf(x),rec=x.rec;if(x.S.ice){toast('Frozen until spring');return;}begin();changed();
- if(rec.fof){delete rec.fof;turn(x.S,true);if(sh)rec.lk={...(rec.lk||{}),s:styOf(rec).id,sh:sh[0]},x.S.show=NAMES.indexOf(sh[0]);sfx('pick');}
- else if(sh){const i=sh.indexOf(styLook(x.def,rec).sh)+1;if(i>=sh.length){rec.fof=1;turn(x.S,false);sfx('pick');}else{rec.lk={...(rec.lk||{}),s:styOf(rec).id,sh:sh[i]};x.S.show=NAMES.indexOf(sh[i]);sfx('pick');}}
- else{rec.fof=1;turn(x.S,false);sfx('pick');}commit();}
+ if(rec.fof){delete rec.fof;turn(x.S,true);if(sh)rec.lk={...(rec.lk||{}),s:styOf(rec).id,sh:sh[0]},x.S.show=NAMES.indexOf(sh[0]);}
+ else if(sh){const i=sh.indexOf(styLook(x.def,rec).sh)+1;if(i>=sh.length){rec.fof=1;turn(x.S,false);}else{rec.lk={...(rec.lk||{}),s:styOf(rec).id,sh:sh[i]};x.S.show=NAMES.indexOf(sh[i]);}}
+ else{rec.fof=1;turn(x.S,false);}cue('ftnValve');commit();}
 FNP.use=use;
 /* ---- he drinks: a home scene like the washstand's (12q61). S.sip = {x, z where he stands, side 1 facing -x, m the water at his mouth | cup where his hands catch it, h his hands} in the fountain's metres ---- */
 function drink(x){const S=x.S;if(S.ice){toast('Frozen until spring');return;}if(NEED.use||fp.hs||HS.ask)return;const z=x.rec.sz||1;S.tapT=performance.now()/1000;turn(S,true);

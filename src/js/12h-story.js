@@ -20,7 +20,7 @@ function alsUpdate(dt){alsCheck();document.body.classList.toggle('alscene',!!ALS
   const to=alienP.clone().sub(fp.p);to.addScaledVector(fp.p,-to.dot(fp.p));if(to.lengthSq()>1e-8){to.normalize();fp.f.lerp(to,Math.min(1,dt*2.5)).addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();fp.pitch+=(-.12-fp.pitch)*Math.min(1,dt*2);}
   if(S.phase==='walk'){const there=alienStep(fp.p.clone(),dt,1.35/R,true);alienF=fp.p.clone().sub(alienP);if(there||S.t>14){S.phase='say';S.t=0;}}
   else if(S.phase==='say'){alienF=fp.p.clone().sub(alienP);const k=Math.floor(S.t/2.3);
-    if(k<ALS_LINES.length&&k!==S.shown){S.shown=k;alsBubble(ALS_LINES[k]);try{tone(700+k*180,1100+k*180,.09,'square',.05);tone(900+k*180,1300+k*180,.08,'square',.04,.1);}catch(e){}}
+    if(k<ALS_LINES.length&&k!==S.shown){S.shown=k;alsBubble(ALS_LINES[k]);aliSay(k?'Ask':'Warn');}
     if(k>=ALS_LINES.length){alsBubble(null);S.phase='ask';S.t=0;alsAsk();}}
   else if(S.phase==='react'){alienF=fp.p.clone().sub(alienP);if(S.t>3.2){alsBubble(null);ALS=null;return false;}}
   alsPlace();return true;}
@@ -41,8 +41,8 @@ function alsAsk(){try{document.exitPointerLock();}catch(e){}
   C.onclick=e=>{const b=e.target.closest('button');if(b)alsAnswer(b.dataset.a);};}
 function alsAnswer(a){if(!ALS||ALS.phase!=='ask')return;profile.alienAnswer=a;delete profile.alienAsk;saveProfile();
   const C=$('dlgCh');if(C||1){if(C)C.hidden=true;}typeLine($('dlgText'),a==='luck'?'Good luck with that 👍':'I will come back for you, I promise.',null,420);$('dlgHint').textContent='';$('dlg').onclick=null;
-  setTimeout(()=>{if(!dlg){twStop();$('dlg').hidden=true;}},3200);try{tone(330,300,.1,'triangle',.06);}catch(e){}
-  ALS.phase='react';ALS.t=0;setTimeout(()=>{alsBubble(a==='luck'?'😢':'🥹❤️',2600);try{a==='luck'?tone(520,300,.4,'triangle',.06):[660,880,990].forEach((f,i)=>tone(f,f,.12,'sine',.05,i*.1));}catch(e){}},900);
+  setTimeout(()=>{if(!dlg){twStop();$('dlg').hidden=true;}},3200);cue('tap');
+  ALS.phase='react';ALS.t=0;setTimeout(()=>{alsBubble(a==='luck'?'😢':'🥹❤️',2600);aliSay(a==='luck'?'Sad':'Glad');},900);
   try{lockPointer();}catch(e){}}
 addEventListener('keydown',e=>{if(ALS&&ALS.phase==='ask'&&twBusy()&&(e.code==='Use'||e.code==='Space'||e.code==='Enter')){e.preventDefault();e.stopImmediatePropagation();twFinish();return;}
   if(ALS&&ALS.phase==='ask'&&!twBusy()&&(e.code==='Digit1'||e.code==='Digit2')){e.preventDefault();e.stopImmediatePropagation();alsAnswer(e.code==='Digit1'?'luck':'promise');}},true);
@@ -61,7 +61,7 @@ function boomStep(F,dt){const B=F.boom;B.t+=dt;const t=B.t,Rp=R;
   domeEnd(F);if(F.rk)F.rk.visible=false;$('flyV').hidden=false;
   /* 1.0-2.8: it trembles and glows hot through its cracks */
   if(t>1&&!B.glow){B.glow=new THREE.Mesh(new THREE.SphereGeometry(Rp*1.02,48,32),new THREE.MeshBasicMaterial({color:0xff5a1a,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));BOOM.g.add(B.glow);
-    try{noise(1.8,120,.6,.35,'lowpass');tone(50,35,1.8,'sawtooth',.08);}catch(e){}$('flyCap').textContent='Provisional Home is breaking apart…';}
+    sample('bass-rumble-short',{rate:.7,g:.8});$('flyCap').textContent='Provisional Home is breaking apart…';}
   if(B.glow&&!B.burst){B.glow.material.opacity=Math.min(.75,(t-1)*.42)*(.8+.2*Math.sin(t*40));B.glow.scale.setScalar(1+.01*Math.sin(t*33));}
   /* 2.8: the burst */
   if(t>2.8&&!B.burst){B.burst=1;boomBurst(Rp,B);}
@@ -75,7 +75,7 @@ function boomStep(F,dt){const B=F.boom;B.t+=dt;const t=B.t,Rp=R;
     if(tb>4.5&&!B.canGo){B.canGo=1;$('flyCap').innerHTML='Provisional Home is gone… <b>Right click to continue your journey</b>';}}
   return!B.go;}
 function boomBurst(Rp,B){profile.homeBoom=1;saveProfile();
-  try{noise(2.6,90,.4,.9,'lowpass');noise(.5,2400,1,.4,'highpass');tone(80,30,2.2,'sine',.6);}catch(e){}
+  sample('gd-boom1',{rate:.62});sample('bass-rumble-short',{rate:.6,at:.3});
   /* hide the planet and everything on it (the rocket and the planets in the sky stay) */
   const keep=new Set([F_rk(),BOOM.g,sunBall,sunGlow]);for(const m of minis.values()){keep.add(m.g);if(m.imp)keep.add(m.imp);}
   const box=new THREE.Box3(),c=new V3(),sz=new V3();
@@ -104,7 +104,7 @@ function boomBits(dt,Rp){const G=Rp*Rp*Rp*.55;
 const _bx=new V3();
 /* E: carry on to the new planet */
 addEventListener('keydown',e=>{if(e.code==='Use'&&flight&&flight.boom&&flight.boom.canGo&&!flight.boom.go){e.preventDefault();e.stopImmediatePropagation();flight.boom.go=1;flight.boomEnd={t:0,from:camera.position.clone()};
-  $('flyCap').textContent=`Flying to ${worldName('nhome')}…`;try{tone(70,140,2.4,'sawtooth',.06);noise(2,180,.6,.4,'lowpass');}catch(err){}}},true);
+  $('flyCap').textContent=`Flying to ${worldName('nhome')}…`;cue('flyOn');}},true);
 /* once you've arrived, the debris and the hidden planet are cleaned up (the new world is drawn in their place) */
 function boomCleanup(){for(const o of BOOM.hidden)o.visible=true;BOOM.hidden=[];for(const c of BOOM.g.children.slice()){BOOM.g.remove(c);if(c.geometry&&c.geometry.dispose&&!(c.geometry.parameters&&c.geometry.type==='IcosahedronGeometry'&&false))c.geometry.dispose();}BOOM.bits=[];}
 
@@ -193,7 +193,7 @@ function startDebrisFlight(){if(!rkInside)return;const eye=camera.position.clone
   const C=posOf('home').clone(),side=new V3().crossVectors(C,new V3(0,1,0)).normalize();if(side.lengthSq()<1e-6)side.set(1,0,0);
   const view=C.clone().addScaledVector(C.clone().normalize(),-DEB.Rh*3.6).addScaledVector(side,DEB.Rh*1.2);
   flightHold(true);flight={debris:true,phase:'go',t:0,dur:9,eye,up0,C,view,wreck:w?w[0]:null,from:here(),dest:'home',win};flightRocket(flight);document.body.classList.add('flying');$('flyV').hidden=false;$('flyCap').textContent='Flying to the remains of Provisional Home…';
-  try{noise(2.5,180,.6,.5,'lowpass');tone(70,140,2.4,'sawtooth',.06);}catch(e){}}
+  cue('flyOn');}
 function debrisCam(F,dt){
   if(F.phase==='go'){if(!F.path){const o0=keepOut(new V3(),R),o1={c:F.C.clone(),r:DEB.Rh*3.4};F.path=safePath(F.eye,F.view,[o0,o1,...skyBalls(F.from,'home')],o0,null);F.L=F.path.getLength();}
     F.t=Math.min(1,F.t+dt/F.dur);const k=flightK(F.t,F.L);
