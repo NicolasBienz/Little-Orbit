@@ -22,7 +22,7 @@ WPN.feelOf=id=>WPN.FEEL[OF[id]||'blade'];
 const s2=(n,g,r,at)=>WPN.snd(n,{g,rate:r*rr(.93,1.07),at:at||0});
 WPN.MAT={
  flesh:{},
- armour:{bit:'streak',c:'#ffd98a',n:4,snd:k=>{s2('ck-clink',.20*k,.92);s2('mechanical-latch-heavy',.14*k,1.6);}},
+ armour:{bit:'streak',c:'#ffd98a',n:4,snd:k=>{s2('kn-impact-metal-light-000',.26*k,.92);s2('mechanical-latch-heavy',.14*k,1.6);}},
  stone:{bit:'chip',c:'#b4aea2',n:6,snd:k=>{s2('impact-medium-soft',.34*k,1.75);s2('ck-chop',.24*k,.52);}},
  bone:{bit:'chip',c:'#f3ead2',n:5,snd:k=>{s2('ck-chop',.28*k,1.95);s2('ck-chop',.18*k,1.5,.05);}},
  wood:{bit:'chip',c:'#c08a4a',n:5,snd:k=>{s2('ck-chop',.30*k,.82);s2('impact-medium-soft',.22*k,1.5);}},

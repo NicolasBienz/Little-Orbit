@@ -18,7 +18,7 @@ const on=id=>WZT[id];
 const set=()=>{Object.assign(WZT,{q:1,n:1,w:0,hop:0,dogs:0,umb:0,soap:0,big:0,caff:0});for(const g of now()){if(g.id==='caff')Object.assign(WZT,{caff:1,q:WZT.q*1.15,n:.85,w:.06});else if(g.id==='big'){WZT.big=1;WZT.q*=.9;}else WZT[g.id]=1;}
   WZSAY.gen=now().flatMap(g=>g.say);};
 window.wzGenerals=now;window.wzGenDev=id=>{devG=GENS.find(g=>g.id===id)||null;set();return devG&&devG.n;};
-window.wzGenNew=big=>{set();const L=now(),g=L[0];if(!g)return;PW.card({t:'Campaign '+(F().k+1),n:g.n,sub:'He has wound the Rooster up again',gets:L.map(g=>g.t),ic:g.ic,big:1,secs:6});};
+window.wzGenNew=big=>{set();const L=now(),g=L[0];if(!g)return;PW.card({t:'Campaign '+(F().k+1),n:g.n,sub:'He has wound the Rooster up again',gets:L.map(g=>g.t),ic:g.ic,big:1,secs:6,snd:'warGong'});};
 /* ---- what they carry ---- */
 wzKind('umbr',K=>{const lo=K.lo,n=8,C=[cQ(0xe8583c),cQ(0xfff2dc)];/* eight ribs, scalloped, red and cream */const st=lo?2:5,L=(a,q)=>[S(a)*.46*S(q*1.35)/S(1.35),.02+.31*(Math.cos(q*1.35)-Math.cos(1.35))-(q>.99?.0:0),Math.cos(a)*.46*S(q*1.35)/S(1.35)];for(let i=0;i<n;i++){const a0=i/n*TAU,a1=(i+1)/n*TAU;for(let j=0;j<st;j++){const p=j/st,q=(j+1)/st;K.face(j?[L(a0,p),L(a0,q),L(a1,q),L(a1,p)]:[L(a0,0),L(a0,q),L(a1,q)],C[i%2]);K.face((j?[L(a0,p),L(a0,q),L(a1,q),L(a1,p)]:[L(a0,0),L(a0,q),L(a1,q)]).reverse().map(v=>[v[0]*(q>.99?1:.96),v[1]-(j===st-1?.004:.022),v[2]*(q>.99?1:.96)]),C[i%2]);}K.ball(...L(a0,1),.016,.016,.016,cB(0xe0a83a),{seg:6});}
   K.tube([[0,-.16,0],[0,.25,0]],.013,6,cB(0xe0a83a));K.ball(0,.27,0,.028,.034,.028,cB(0xe0a83a),{seg:8});},40);

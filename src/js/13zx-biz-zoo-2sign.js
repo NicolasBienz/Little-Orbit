@@ -1,0 +1,18 @@
+/* ---------- the zoo's animals as cut-outs, and the boards in front of the enclosures (13zx-biz-zoo-2sign) ----------
+   ZOX.SIL[kind] = [width, height, outline]: traced from the model itself, two characters a point, each 0..50 (0-9a-zA-Z) = half a hundredth of the longer side. ZOX.sil(x, kind, X, Y, size, colour, flip) draws one on a canvas, its feet at Y.
+   BK_ART (13n1): zo_ele ... zo_pet, on the boards (SC.info in 2scen) and on the info boards (3things). */
+{
+ZOX.SIL={elephant:[100,82,'z0B0C0E2G4I7KaMeMgOgMgMmLuLwMyNyNzMALAKAIxIuIlIiGgEgCfCeBeAfAgykwmwpwuwAwBwEvEuFqFqEpEpyosoqlqgqfrfueAeCeEdEcF8F6D7C8x8s6o4m3k2o3s2s2t2q1r0s2p2j2f2a5685a4d4m4p2t2v2y0z0'],
+ giraffe:[61,100,'p0q2r2t4u4u5u6s6s5q6pcoemlmqkskukIiMiNkNkOjOiOiAhvgvdwav8v8w6E6M6N6O4O4G4E4A4u2r3p2q2u2w2A2z2A1A1y0A1w1q2o4o6memgkekgkhkgiijiiihjijgigkgkfiekejckdldlckcmckamak9man8m8n8o8m6o7o6m4o4m3o3n2o2p2p1o0p0'],
+ lion:[100,71,'F0H2I4H5J6K6L8O8OaOcMcMeMfMeMfLfKeIeIcHeGgGhGiElEgChCkBpzszxAyAzxAwzuototmsmqmkmimhmeqeretfxgygzgAeAdAcAcyauasal9j8i7j5k4l2l0m0k3i6i6h7gacccfchckcpcuaw8z8B7u6u5y4u3z2B3x1y1C2F3F0'],
+ sealion:[100,62,'I0K0M2O3O5N6L6K7KaIeGkGmEoCoCqCsCtCuyuvvuuwuysAsypsqmrjsgsbs2s0t0s0r0q2o9lciehqezaB8C6E4E2G0I0'],
+ redpanda:[100,53,'G0H2I2K4L4M7N8O8NaMbKbJcHeFgEiDjDnEoEqDqCqAqykxjtjqkplpmqororqqqoqnqmqlmkkkikgjgigfh6h0e2c3c6biam8o7w8C6F3F2G0'],
+ monkey:[100,83,'F0I0L2M4M5N6O9N9NbMbMcLcIgGmEqJsLuMuNuMuOwMwNxNyMyLxKwFvFxEyAECEDEDFyGwFxBvCsBqAoykyevctaqam8i8f6e4802102088aeagbhckcogslununroqtiweycAbz8z6A3C1F0'],
+ flamingo:[46,100,'i0j0k0m1n2n4m4m3m4k2j2i4h5h8kejihkgmfodqcqepaqauaOcOaO8O9O9K8B8u8q7q6p4p2p0o2n0n2m0m2k2i4ibggghghef8g4g2g0i0'],
+ goat:[98,100,'x0z0C2E4F6I7K9MaNaNbMdMeKeKiJkJgKeIeIdHdFeEeCiDiEjElEmClCkCiBkAqzsyuxwwLwMwOvOtOtMuMsMsCsxmyiyexcxcyaCaJaKbMcMcNaO8O8M9M8M6F5B6y6t4q4k3i3g2g1g0e2e4g6i8i8hbgqgsgveucwdA8D6D5C4A2x0'],
+ sheep:[100,84,'E0G0G1G2I3K4O6O7O9M9MaKaJaJ9IaGaEcEeEfEgEiDhCiCkAmzoyowswAwDwEwGuGtssqnqdqcrbsawcDcEcFbGaGaE9E8A6s6o4m3i2i0g1e2c4a4896b6c4l6p6r6s4u4v4w4z4A2C2D1E0']};
+const AL='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+ZOX.sil=(x,k,X,Y,s,c,flip)=>{const S=ZOX.SIL[k];if(!S)return;const q=s/100;x.save();x.translate(X,Y);x.scale(flip?-q:q,q);x.translate(-S[0]/2,-S[1]);x.beginPath();for(let i=0;i<S[2].length;i+=2)x.lineTo(AL.indexOf(S[2][i])*2,AL.indexOf(S[2][i+1])*2);x.closePath();x.fillStyle=c;x.fill();x.lineJoin='round';x.lineWidth=1.6;x.strokeStyle=c;x.stroke();x.restore();};
+const B=(n,t,L,g0,g1,ink='#3a2414')=>BK_ART.push([n,280,170,(x,w,h)=>{x.fillStyle='#6a4526';x.fillRect(0,0,w,h);const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,g0);g.addColorStop(1,g1);x.fillStyle=g;x.beginPath();x.roundRect(8,8,w-16,h-16,10);x.fill();x.fillStyle='rgba(255,250,232,.80)';x.beginPath();x.ellipse(w/2,h-22,w*.42,14,0,0,7);x.fill();for(const[k,X,Y,s,f]of L)ZOX.sil(x,k,w*X,h-18-Y,s,ink,f);x.fillStyle='rgba(58,30,12,.86)';x.fillRect(8,8,w-16,38);bkT(x,t,w/2,28,w*.86,30,'#fff4d0');}]);
+B('zo_ele','ELEPHANTS',[['elephant',.40,0,122],['elephant',.78,0,66,1]],'#f6d58a','#d89a4a');B('zo_gir','GIRAFFES',[['giraffe',.36,0,108],['giraffe',.68,0,84,1]],'#f8dc8c','#e0a24c');B('zo_lio','LIONS',[['lion',.48,0,138]],'#f8cf7c','#d87c3a');B('zo_sea','SEA LIONS',[['sealion',.48,0,150]],'#bfe8f2','#5aa8cc');B('zo_pan','RED PANDAS',[['redpanda',.50,0,158]],'#d8eaa0','#7fb25a');B('zo_mon','MONKEYS',[['monkey',.34,0,104],['monkey',.70,0,84,1]],'#d2ecb0','#6aa858');B('zo_fla','FLAMINGOS',[['flamingo',.24,0,104],['flamingo',.52,0,92,1],['flamingo',.78,0,100]],'#ffd8dc','#f08a9c','#6a2434');B('zo_pet','GOATS & SHEEP',[['goat',.31,0,104],['sheep',.72,0,96,1]],'#d6ecb4','#86b85c');
+}

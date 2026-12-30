@@ -44,6 +44,12 @@ Made by `tools/instruments/pack.py` (its header = how to fetch them), all CC0 1.
 - `ins-drums`: Big Rusty Drums, Karoryfer (https://github.com/sfzinstruments/karoryfer.big-rusty-drums).
 - The saloon piano plays Bolon's `pno-*`.
 
+## The places' own short tunes (mz-* the Maze, war-* Sparta, mec-* Mecharis, ink-* Inkwell, pip-* Pip's farm) and breaking glass (glass-smash-*)
+Arranged by `tools/sfx/stings.py` (its header = how to fetch the notes) out of single notes that real musicians recorded, all from the VSCO 2 Community Edition, CC0 1.0 (https://github.com/sgossner/VSCO-2-CE, its LICENSE read on 29 December 2026). Only the room around them is computed.
+- `mz-*`, `war-*`: trumpets, horns, trombones, tuba, kettledrums, snare and bass drum, cymbals. `mz-beat` (a heart) is the bass drum; `mz-bell` a tubular bell, `mz-anvil` an anvil, `war-gong` a gong, each one stroke.
+- `mec-*`: an organ with snare and bass drum. `ink-*`: a trumpet with a mute, a plucked double bass, an upright piano. `pip-*`: a marimba and wooden drums; `pip-whistle` is a piccolo bent upwards.
+- `glass-smash-1` to `-3`: glasses being broken.
+
 ## The monsters' voices (pm-* purple monsters, mini bosses, mimics; rm-* the Red Monster; atl-roar, -growl, -snarl the sea's hunters)
 Made by `tools/monsters/voices.py` out of real recordings, all CC0; nothing comes from a film or a game. Check: `tools/monsters/check.py`.
 - Clips of ESC-50 (https://github.com/karolpiczak/ESC-50) whose originals on freesound.org are CC0 (its LICENSE file, read on 28 December 2026): 1-202111-A (bulls), 5-194899-B (a cow), 2-158746-A and -B, 3-233151-A, 1-260640-A, -B and -C, 3-257858-A (pigs), 5-234145-A (a dog snoring), 3-146972-A, 4-133047-B and -C (angry cats), 1-51805-A, 4-107120-A (dry hinges), 5-244327-A (a drinks can), 2-123712-A (wood screws creaking), 3-96606-A (a wood saw), 5-233312-A, 5-236288-A (people snoring), 3-112557-A (frightened breathing).
@@ -53,3 +59,8 @@ Made by `tools/monsters/voices.py` out of real recordings, all CC0; nothing come
 Made by `tools/hands/sounds.py` (its header lists every source, all CC0 1.0, licence files read on 29 December 2026); `src/js/10d-cues-hands.js` says which moment plays them.
 - Clips of ESC-50 whose originals on freesound.org are CC0: 2-110011-A, 5-214759-A (cats: the alien's voice), 3-103401-A (a cupboard cracking), 5-191497-A (a creaking pier), 3-94342-A (wet leaves), 3-145387-A (swallowing), 3-164592-A, 3-164593-A, 3-164594-A (water).
 - The siren whistle and the small ocarina of the Versilian Community Sample Library (https://github.com/sgossner/VCSL), the trombone of the VSCO 2 Community Edition (https://github.com/sgossner/VSCO-2-CE).
+
+## The zoo's animals (zo-*)
+Made by `tools/biz/zoo_voices.py` (its header names both sources, both CC0); `src/js/13zx-biz-zoo-2live.js` says which moment plays them.
+- `zo-trump`, an elephant: a trumpet's long note of the VSCO 2 Community Edition (https://github.com/sgossner/VSCO-2-CE), slowed down, bent and shivering.
+- `zo-sheep`, a sheep (a little faster: a goat): ESC-50 clip 1-121951-A (https://github.com/karolpiczak/ESC-50), its original on freesound.org is CC0.

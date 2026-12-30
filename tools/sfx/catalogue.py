@@ -231,3 +231,28 @@ CAT=[
 ('13-weather','wind','Wind.',11.0,[[0,"sample('wx-wind',{})"]]),
 ('13-weather','steps-in-snow','Walking in snow.',3.2,[[0,"[0,1,2,3,1,0].forEach((k,i)=>sample('wx-snow'+(k+1),{at:i*.5}))"]]),
 ]
+
+# ---- the game's small sounds: read from the tables in src/js (cues({/*cues*/ … /*end*/}), 10c-cues.js), so this list is never out of date ----
+import glob,os,re
+_R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','src','js')
+_F=[('1-in-general','10c-cues'),('2-menus-and-building','10d-cues-menus'),('3-hands-body-talk','10d-cues-hands'),('4-planets','13g0-cues-planets'),('5-fights-and-the-city','10d-cues-fights')]
+def cues():
+  """(folder, file, when it plays, seconds, steps, part)"""
+  out=[];seen=set();fs=[(d,os.path.join(_R,f+'.js')) for d,f in _F]
+  fs+=[('2-menus-and-building',f) for f in sorted(glob.glob(_R+'/*.js')) if os.path.basename(f)[:-3] not in [x[1] for x in _F]]
+  for d,f in fs:
+    for t in re.findall(r'/\*cues\*/(.*?)/\*end\*/',open(f,encoding='utf8').read(),re.S):
+      part=''
+      for l in t.split('\n'):
+        m=re.match(r"\s*/\* ?-+ (.*?) ?-+ ?\*/",l)
+        if m:part=m[1].strip();continue
+        for k,c in re.findall(r"(?:^|,)\s*'?([\w-]+)'?:'[^']*',?(?:\s*/\*\s*(.*?)\s*\*/)?",l):
+          if k in seen:continue
+          seen.add(k);n=re.sub(r'([a-z0-9])([A-Z])',r'\1-\2',k).lower();out.append((d,n,c or n.replace('-',' '),3.6,[[0,f"delete CUET['{k}'];cue('{k}')"]],part))
+  return out
+_old=re.compile(r"(?<![.\w])(tone|ctone|noise|sfx)\(")
+CAT=[c for c in CAT if c[4] is None or not (_old.search(str(c[4])) or int(c[0].split('-')[0])<6 and "sample('" in str(c[4]))]
+_K={'1-moving-around':'3-hands-body-talk','2-gathering':'3-hands-body-talk','3-crafting-and-building':'2-menus-and-building','4-progress-and-menus':'2-menus-and-building','5-talking':'3-hands-body-talk'}
+CAT=cues()+[(_K.get(c[0],c[0]),)+tuple(c[1:]) for c in CAT]
+CAT.sort(key=lambda c:int(c[0].split('-')[0]))
+TITLES={'1-in-general':'In general','2-menus-and-building':'Menus and building','3-hands-body-talk':'Hands, body and talk','4-planets':'The planets','5-fights-and-the-city':'Fights, the city, Mecharis, Inkwell and Pip','7-porthole-squeeze':'Through the porthole','9-maze-boss':'Purple monsters and the Red Monster'}

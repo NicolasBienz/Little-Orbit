@@ -22,29 +22,32 @@ CRK.sdf=function(P,disp){const n=P.length,D=new Float64Array(n),Q=P.map(p=>{cons
 CRK.grad=(f,p,e=.002)=>nrm([f(p[0]+e,p[1],p[2])-f(p[0]-e,p[1],p[2]),f(p[0],p[1]+e,p[2])-f(p[0],p[1]-e,p[2]),f(p[0],p[1],p[2]+e)-f(p[0],p[1],p[2]-e)]);
 CRK.on=(f,p,n=5)=>{p=[...p];let g=[0,1,0];for(let i=0;i<n;i++){g=CRK.grad(f,p);const d=f(p[0],p[1],p[2]);p=add(p,g,-d*.9);}return{p,n:CRK.grad(f,p,.004)};};
 /* its surface as a net of about equal squares, h metres wide: {P, N, X} */
-CRK.net=function(f,h){let lo=[9,9,9],hi=[-9,-9,-9];for(const p of f.P){if(p.cut)continue;const R=p.a?Math.max(p.r,p.q??p.r):Math.max(...p.r);for(const c of p.a?[p.a,p.b]:[p.c])for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],c[i]-R);hi[i]=Math.max(hi[i],c[i]+R);}}
+CRK.netGo=function*(f,h){let lo=[9,9,9],hi=[-9,-9,-9];for(const p of f.P){if(p.cut)continue;const R=p.a?Math.max(p.r,p.q??p.r):Math.max(...p.r);for(const c of p.a?[p.a,p.b]:[p.c])for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],c[i]-R);hi[i]=Math.max(hi[i],c[i]+R);}}
   const B=4,N=[0,0,0];for(let i=0;i<3;i++){lo[i]-=h*2.5;N[i]=Math.ceil((hi[i]+h*2.5-lo[i])/h/B)*B+1;}const[nx,ny,nz]=N,F=new Float32Array(nx*ny*nz).fill(NaN),at=(i,j,k)=>i+nx*(j+ny*k),val=(i,j,k)=>{const q=at(i,j,k);let v=F[q];if(v!==v)v=F[q]=f(lo[0]+i*h,lo[1]+j*h,lo[2]+k*h);return v;};
   const id=new Int32Array(nx*ny*nz).fill(-1),P=[],X=[],cells=[],lim=(B*.866+1)*h*1.35;
-  for(let c=0;c<nz-1;c+=B)for(let b=0;b<ny-1;b+=B)for(let a=0;a<nx-1;a+=B){if(Math.abs(val(a+B/2,b+B/2,c+B/2))>lim)continue;
+  for(let c=0;c<nz-1;c+=B)for(let b=0;b<ny-1;b+=B){yield;for(let a=0;a<nx-1;a+=B){if(Math.abs(val(a+B/2,b+B/2,c+B/2))>lim)continue;
     for(let k=c;k<c+B;k++)for(let j=b;j<b+B;j++)for(let i=a;i<a+B;i++){let sx=0,sy=0,sz=0,n=0,m=0;const v=[val(i,j,k),val(i+1,j,k),val(i,j+1,k),val(i+1,j+1,k),val(i,j,k+1),val(i+1,j,k+1),val(i,j+1,k+1),val(i+1,j+1,k+1)];for(let q=0;q<8;q++)if(v[q]<0)m|=1<<q;if(m===0||m===255)continue;
       for(let q=0;q<8;q++)for(const s of[1,2,4])if(!(q&s)){const r=q|s;if((v[q]<0)!==(v[r]<0)){const t=v[q]/(v[q]-v[r]);sx+=(q&1)+(s===1?t:0);sy+=(q>>1&1)+(s===2?t:0);sz+=(q>>2&1)+(s===4?t:0);n++;}}
-      id[at(i,j,k)]=P.length;P.push([lo[0]+(i+sx/n)*h,lo[1]+(j+sy/n)*h,lo[2]+(k+sz/n)*h]);cells.push([i,j,k,m]);}}
+      id[at(i,j,k)]=P.length;P.push([lo[0]+(i+sx/n)*h,lo[1]+(j+sy/n)*h,lo[2]+(k+sz/n)*h]);cells.push([i,j,k,m]);}}}
   const quad=(a,b,c,d,fl)=>{if(a<0||b<0||c<0||d<0)return;fl?X.push(a,b,c,a,c,d):X.push(a,c,b,a,d,c);};
   for(const[i,j,k,m]of cells){const s=m&1;if(j&&k&&s!==(m>>1&1))quad(id[at(i,j-1,k-1)],id[at(i,j,k-1)],id[at(i,j,k)],id[at(i,j-1,k)],s);if(i&&k&&s!==(m>>2&1))quad(id[at(i-1,j,k-1)],id[at(i-1,j,k)],id[at(i,j,k)],id[at(i,j,k-1)],s);if(i&&j&&s!==(m>>4&1))quad(id[at(i-1,j-1,k)],id[at(i,j-1,k)],id[at(i,j,k)],id[at(i-1,j,k)],s);}
-  const NN=[];for(let i=0;i<P.length;i++){let p=P[i];for(let q=0;q<2;q++){const g=CRK.grad(f,p,h*.25);p=add(p,g,-f(p[0],p[1],p[2])*.8);}P[i]=p;NN.push(CRK.grad(f,p,h*.35));}
+  yield;const NN=[];for(let i=0;i<P.length;i++){if((i&127)===127)yield;let p=P[i];for(let q=0;q<2;q++){const g=CRK.grad(f,p,h*.25);p=add(p,g,-f(p[0],p[1],p[2])*.8);}P[i]=p;NN.push(CRK.grad(f,p,h*.35));}
   return{P,N:NN,X};};
+CRK.net=(f,h)=>{const g=CRK.netGo(f,h);for(;;){const r=g.next();if(r.done)return r.value;}};
 /* ---- a creature being made ---- */
-CRK.make=function(o={}){const C={lo:!!o.lo,B:[],ix:{},P:[],N:[],C:[],D:[],S:[],I:[],W:[],X:[],K:[],SH:[],legs:[],f:null,r:rng(o.seed||7)};let mask=0,pat=0,gloss=0,str=1,dk=null;
+CRK.make=function(o={}){const C={lo:!!o.lo,B:[],ix:{},P:[],N:[],C:[],D:[],S:[],I:[],W:[],X:[],K:[],SH:[],legs:[],f:null};let rs=o.seed||7;C.r=()=>{rs=(rs*16807)%2147483647;return(rs-1)/2147483646;};let mask=0,pat=0,gloss=0,str=1,dk=null;
   C.set=(p=0,m=0,g=0,w=1,d=null)=>{pat=p;mask=m;gloss=g;str=w;dk=d==null?null:col(d);};/* what the following parts are painted with: pattern (CRK.mat), how much the animal's own tint counts, how shiny, how strong the pattern is, its second colour */
   C.bone=(n,up,p)=>{if(C.ix[n]!=null)return C;C.ix[n]=C.B.length;C.B.push({n,up:up==null?-1:C.ix[up],p});return C;};
   C.v=(p,n,c,w,s,d)=>{const i=C.P.length/3;C.P.push(p[0],p[1],p[2]);C.N.push(n[0],n[1],n[2]);C.C.push(c[0],c[1],c[2]);const q=s||[pat,mask,gloss,str],e2=d||dk||c;C.D.push(e2[0],e2[1],e2[2]);C.S.push(q[0],q[1],q[2],q[3]??1);C.K.push(null);for(let k=0;k<4;k++){const e=w[k];C.I.push(e?C.ix[e[0]]:0);C.W.push(e?e[1]:0);}return i;};
   const wt=(w,p)=>typeof w==='string'?[[w,1]]:typeof w==='function'?w(p[0],p[1],p[2]):w;C.wt=wt;
   C.tri=(a,b,c)=>C.X.push(a,b,c);
   /* col: colour or (x,y,z,n) → colour; pat: (x,y,z,n) → [pattern, tint, shine] */
-  C.skin=(prims,{h=.02,color=0xffffff,pt=null,dark=null,soft=.03,disp=null,ao=.35,own=null}={})=>{if(C.lo)h*=o.coarse||1.75;const f=CRK.sdf(prims,disp),M=CRK.net(f,h),b0=C.P.length/3;C.f=C.f||f;
-    for(let i=0;i<M.P.length;i++){const p=M.P[i],n=M.N[i],W={};f(p[0],p[1],p[2]);for(let q=0;q<prims.length;q++){if(prims[q].cut)continue;const w=1/(Math.max(f.D[q],0)/soft+.35)**4,m=prims[q].n;W[m]=Math.max(W[m]||0,w);}let L=own?own(p,Object.entries(W)):Object.entries(W);L=L.sort((a,b)=>b[1]-a[1]).slice(0,4);const s=L.reduce((a,b)=>a+b[1],0);L=L.map(e=>[e[0],e[1]/s]);
-      let c=col(typeof color==='function'?color(p[0],p[1],p[2],n):color);if(ao){const e=h*2.2,a=Math.min(1,Math.max(0,f(p[0]+n[0]*e,p[1]+n[1]*e,p[2]+n[2]*e)/e)),d=(1-ao)+ao*a;c=[c[0]*d,c[1]*d,c[2]*d];}C.v(p,n,c,L,pt&&pt(p[0],p[1],p[2],n),dark!=null?col(typeof dark==='function'?dark(p[0],p[1],p[2],n):dark):null);}
-    for(const x of M.X)C.X.push(b0+x);return f;};
+  /* the heavy part of it on its own: when a kind is made a few ms a frame (CRK.soon) it stops on the way, and isn't done again when the rest is drawn from the beginning (SL.long, 12w8b2) */
+  const skinGo=function*(prims,h,color,pt,dark,soft,disp,ao,own){const f=CRK.sdf(prims,disp),M=yield*CRK.netGo(f,h),V=[];
+    for(let i=0;i<M.P.length;i++){if((i&63)===63)yield;const p=M.P[i],n=M.N[i],W={};f(p[0],p[1],p[2]);for(let q=0;q<prims.length;q++){if(prims[q].cut)continue;const w=1/(Math.max(f.D[q],0)/soft+.35)**4,m=prims[q].n;W[m]=Math.max(W[m]||0,w);}let L=own?own(p,Object.entries(W)):Object.entries(W);L=L.sort((a,b)=>b[1]-a[1]).slice(0,4);const s=L.reduce((a,b)=>a+b[1],0);L=L.map(e=>[e[0],e[1]/s]);
+      let c=col(typeof color==='function'?color(p[0],p[1],p[2],n):color);if(ao){const e=h*2.2,a=Math.min(1,Math.max(0,f(p[0]+n[0]*e,p[1]+n[1]*e,p[2]+n[2]*e)/e)),d=(1-ao)+ao*a;c=[c[0]*d,c[1]*d,c[2]*d];}V.push([p,n,c,L,pt&&pt(p[0],p[1],p[2],n),dark!=null?col(typeof dark==='function'?dark(p[0],p[1],p[2],n):dark):null]);}
+    return{f,V,X:M.X,rs};};
+  C.skin=(prims,{h=.02,color=0xffffff,pt=null,dark=null,soft=.03,disp=null,ao=.35,own=null}={})=>{if(C.lo)h*=o.coarse||1.75;const S=SL.long(()=>skinGo(prims,h,color,pt,dark,soft,disp,ao,own)),b0=C.P.length/3;rs=S.rs;C.f=C.f||S.f;for(const v of S.V)C.v(...v);for(const x of S.X)C.X.push(b0+x);return S.f;};
   C.on=(p,f=C.f)=>CRK.on(f,p);
   /* an ellipsoid; e = turns; part: [from, to] of its height (lids: half a shell) */
   C.ball=(w,c,r,color,{seg=10,e=null,cut=null,grad=null}={})=>{if(typeof r==='number')r=[r,r,r];if(C.lo)seg=Math.max(5,Math.round(seg*.6));const n=Math.max(3,Math.round(seg*.62)),m=e?new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...e)):null,v=new V3(),R=[],k0=col(color),y0=cut?cut[0]:-1,y1=cut?cut[1]:1;
@@ -81,7 +84,12 @@ CRK.make=function(o={}){const C={lo:!!o.lo,B:[],ix:{},P:[],N:[],C:[],D:[],S:[],I
 CRK.ink=g=>{const I=g.userData.ink,p=g.attributes.position,n=g.attributes.normal,M=new Map(),K=[],A=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const q=Math.round(p.getX(i)*4e3)+'_'+Math.round(p.getY(i)*4e3)+'_'+Math.round(p.getZ(i)*4e3);K.push(q);const s=M.get(q)||[0,0,0];s[0]+=n.getX(i);s[1]+=n.getY(i);s[2]+=n.getZ(i);M.set(q,s);}
   for(let i=0;i<p.count;i++){const s=I[1][i]||nrm(M.get(K[i]));A.set(s,i*3);}const k=new THREE.BufferGeometry();for(const a of['position','skinIndex','skinWeight'])k.setAttribute(a,g.attributes[a]);k.setAttribute('normal',new THREE.BufferAttribute(A,3));k.setIndex(I[0]);k.boundingBox=g.boundingBox;k.boundingSphere=g.boundingSphere;return k;};
 /* a kind: its shape in full and coarse, its bones */
-CRK.kind=function(id,f,o={}){const K0=CRK.k[id];if(K0)return K0;const A=CRK.make({...o});f(A);const L=CRK.make({...o,lo:1});f(L);const full=A.done(),lo=L.done();return CRK.k[id]={id,full,lo,B:A.B,ix:A.ix,legs:A.legs.map(l=>{const p=n=>A.B[n].p,a=p(l.a),b=p(l.b),c=p(l.c),d1=sub(b,a),d2=sub(c,b);return{...l,h:a,f:c,l1:Math.hypot(d1[1],d1[2]),l2:Math.hypot(d2[1],d2[2]),t1:Math.atan2(d1[2],-d1[1]),t2:Math.atan2(d2[2],-d2[1]),ax:Math.atan2(c[0]-a[0],a[1]-c[1])};}),n:A.B.length};};
+CRK.kindGo=function*(id,f,o={}){if(CRK.k[id])return;const mk=q=>()=>{const C=CRK.make({...o,...q});f(C);return C;},A=yield*styTry(mk({}));yield;const L=yield*styTry(mk({lo:1}));yield;const full=A.done();yield;const lo=L.done();yield;if(!CRK.k[id])CRK.k[id]={id,full,lo,B:A.B,ix:A.ix,legs:A.legs.map(l=>{const p=n=>A.B[n].p,a=p(l.a),b=p(l.b),c=p(l.c),d1=sub(b,a),d2=sub(c,b);return{...l,h:a,f:c,l1:Math.hypot(d1[1],d1[2]),l2:Math.hypot(d2[1],d2[2]),t1:Math.atan2(d1[2],-d1[1]),t2:Math.atan2(d2[2],-d2[1]),ax:Math.atan2(c[0]-a[0],a[1]-c[1])};}),n:A.B.length};};
+CRK.kind=function(id,f,o){if(!CRK.k[id]){const s=SL.sync,q=SL.on;SL.sync=1;SL.on=0;try{for(const _ of CRK.kindGo(id,f,o));}finally{SL.sync=s;SL.on=q;}}return CRK.k[id];};
+/* is it there? If not it's made, a few ms a frame (13pc): one took a tenth of a second */
+CRK.jobs=new Map();CRK.soon=(id,f,o)=>{if(CRK.k[id]||CRK.bad)return true;if(!CRK.jobs.has(id))CRK.jobs.set(id,CRK.kindGo(id,f,o));return false;};
+/* the same for a world's list of steps (…Work): a few ms a step until it's there */CRK.first=function*(id,f,o){for(let n=0;n<900&&!CRK.soon(id,f,o);n++){CRK.work(4);yield;}};
+CRK.work=ms=>{for(const[id,g]of CRK.jobs){SL.end=performance.now()+ms;let d;try{do d=g.next().done;while(!d&&performance.now()<SL.end);}catch(e){console.error('creature '+id,e);d=true;CRK.bad=1;/* nobody waits for one that can't be made */}if(d)CRK.jobs.delete(id);return;}};
 /* ---- one animal's bones ---- */
 CRK.Body=class{constructor(K){this.K=K;const n=K.n;this.R=new Float32Array(n*3);this.T=new Float32Array(n*3);this.S=new Float32Array(n*3).fill(1);this.M=new Float32Array(n*12);this.u=K.B.map(b=>b.up);this.p=new Float32Array(n*3);K.B.forEach((b,i)=>this.p.set(b.p,i*3));this.ix=K.ix;this.rest();this.solve();}
   rest(){this.R.fill(0);this.T.fill(0);this.S.fill(1);}
@@ -117,7 +125,7 @@ CRK.one=function(K,mat,ink){const g=new THREE.Group(),m=new THREE.SkinnedMesh(K.
   return{g,m,k:L[1],B,put,detail(lo,inkOn){const G=lo?K.lo:K.full;if(m.geometry!==G){m.geometry=G;if(L[1])L[1].geometry=lo?K.inkLo:K.ink;}if(L[1])L[1].visible=inkOn;}};};
 
 /* ---- many of a kind at once ---- the lit skin with its patterns: aS = [pattern, tint, shine, strength], aD the second colour. Patterns: 1 short fur 2 a giraffe's patches 3 a jaguar's rosettes 4 soft feathers 5 wool 6 rings of growth (strength = how far from the middle)
-   7 wrinkled scaly skin 8 long coarse hair 9 two colours with a clean edge between them (strength .5) 10 a parrot's bands */
+   7 wrinkled scaly skin 8 long coarse hair 9 two colours with a clean edge between them (strength .5) 10 a parrot's bands 11 soft hide with creases */
 const VX=`attribute vec4 skinIndex,skinWeight,aS;attribute vec3 aD;attribute float aRow;uniform highp sampler2D uBt;varying vec3 vRp,vRn,vRd;varying vec4 vRs,vRt;flat varying float vPt;
 mat4 crB(float i){int x=int(i+.5)*3,y=int(aRow+.5);return transpose(mat4(texelFetch(uBt,ivec2(x,y),0),texelFetch(uBt,ivec2(x+1,y),0),texelFetch(uBt,ivec2(x+2,y),0),vec4(0.,0.,0.,1.)));}
 mat4 crS(){return crB(skinIndex.x)*skinWeight.x+(skinWeight.y>0.?crB(skinIndex.y)*skinWeight.y:mat4(0.))+(skinWeight.z>0.?crB(skinIndex.z)*skinWeight.z:mat4(0.))+(skinWeight.w>0.?crB(skinIndex.w)*skinWeight.w:mat4(0.));}
@@ -144,7 +152,8 @@ else if(pt==6.){float r=.5+.5*sin(w*34.);r=mix(r,.5,smoothstep(.15,.5,fwidth(w)*
 else if(pt==7.){vec3 v=crV(q*vec3(1.,1.25,1.)*34.);float c=smoothstep(.02,.22,v.y);c=mix(c,.8,smoothstep(.25,.9,fw*34.));ht=c;cB*=.62+.36*c+.16*v.z*c;}
 else if(pt==8.){vec3 p=q+sd;float n=crN(vec3(p.x,p.y*.75,p.z*.13),85.,fw),n2=crN(vec3(p.x,p.y*.7+p.z*.2,p.z*.16)+.37,38.,fw);ht=n+n2;cB=mix(cB,cD,smoothstep(.45,.80,n2)*.55)*(.70+.60*n);}
 else if(pt==9.){float n=crN(q*vec3(1.,.4,.7)+sd,100.,fw),e=w+(n-.5)*.05,a=max(.012,fwidth(w)*.7);cB=mix(cD,cB,smoothstep(.5-a,.5+a,e))*(.84+.30*n);ht=n*.7;}
-else if(pt==10.){float n=crN(q*vec3(1.,.35,.5)+sd,120.,fw);cB=mix(cD,cB,.5+.5*n)*(.86+.28*n);ht=n;}}
+else if(pt==10.){float n=crN(q*vec3(1.,.35,.5)+sd,120.,fw);cB=mix(cD,cB,.5+.5*n)*(.86+.28*n);ht=n;}
+/* 11 soft hide with long creases across (an elephant; 13zx-biz-zoo-1) */else if(pt==11.){vec3 p=q+.020*crN(q+sd,9.,fw);vec3 v=crV(p*vec3(11.,27.,11.)+sd*3.);float c=mix(smoothstep(0.,.16,v.y),1.,smoothstep(.15,.6,fw*27.)),n=crN(q+sd,70.,fw),b=crN(q+sd,6.,fw);ht=c*.7+n*.35;cB*=(.80+.18*c)*(.86+.12*n+.14*b);}}
 cB*=mix(vec3(1.),vRt.yzw,vRs.y);diffuseColor.rgb*=cB;`).replace('#include <roughnessmap_fragment>','float roughnessFactor=roughness;roughnessFactor=mix(roughnessFactor,.16,clamp(vRs.z,0.,1.));')
      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 {float k=(pt==5.?.010:pt==6.||pt==7.?.006:.0032)*smoothstep(.02,.004,fw);if(k>1e-6&&pt>.5){vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition),r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);vec2 dh=vec2(dFdx(ht),dFdy(ht))*k;normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*r1+dh.y*r2));}}`)

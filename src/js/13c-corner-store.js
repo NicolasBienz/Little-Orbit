@@ -452,11 +452,11 @@ function parkMake(rec){const far=!!STY.thin/* a copy for another world's sky: wi
   const bays=(far?[]:PARK_BAYS).map(([x,z],i)=>{const h=new THREE.Group();h.position.set(x,drop(x,z)+.07,z);h.quaternion.setFromUnitVectors(new V3(0,1,0),new V3(x/Rr,1,z/Rr).normalize());g.add(h);
     const fl=new THREE.Group(),f1=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85,toneMapped:false})),f2=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,10),new THREE.MeshBasicMaterial({color:0xfff2a0,toneMapped:false}));
     f1.rotation.x=f2.rotation.x=Math.PI;f1.position.y=-.45;f2.position.y=-.3;fl.add(f1,f2);fl.visible=false;h.add(fl);return{h,fl,rk:null,kind:null};});
-  g.userData.anim=t=>{dish.rotation.y=t*.9;parkAnim(bays,t);};parkAnim(bays,0);return g;}
+  g.userData.anim=t=>{dish.rotation.y=t*.9;parkAnim(bays,t);};if(STY.shot)parkAnim(bays,0);return g;}
 const PARK_KIND=['patched','intact','big','intact'];
 /* a visitor's rocket seen from further off: the hull's real paint on a light shape, all the rest in one plain mesh, one outline round both (a whole one is 12 to 20 draws and up to 50,000 triangles). null while its model isn't here */
 var RK_FAR={},_pkV=new V3();
-function rkFar(kind){let f=RK_FAR[kind];if(!f){const m=MODEL['rocket_'+kind];if(!m)return null;const L=[],H=[],c=new THREE.Color(),c2=new THREE.Color(),lo=MINI_CELL,rows=(a,n,k)=>{const o=new Float32Array(n*k);for(let i=0;i<n;i++)for(let j=0;j<k;j++)o[i*k+j]=a.getComponent(i,j);return new THREE.BufferAttribute(o,k);};let hm=null;
+function rkFar(kind){let f=RK_FAR[kind];if(!f){const m=MODEL['rocket_'+kind];if(!m)return null;/* 30 ms each: one a frame */if(RK_FAR.fr===SMO.f&&!STY.shot)return null;RK_FAR.fr=SMO.f;const L=[],H=[],c=new THREE.Color(),c2=new THREE.Color(),lo=MINI_CELL,rows=(a,n,k)=>{const o=new Float32Array(n*k);for(let i=0;i<n;i++)for(let j=0;j<k;j++)o[i*k+j]=a.getComponent(i,j);return new THREE.BufferAttribute(o,k);};let hm=null;
     m.updateMatrixWorld(true);const inv=m.matrixWorld.clone().invert();
     m.traverse(o=>{const g=o.geometry;if(!o.isMesh||o.userData.ink||o.material===RK_INKM||!o.visible||!g.attributes.normal||/^(GlassC|GlassR|Dark)/.test(o.name))return;const hull=o.name.startsWith('Hull'),C=g.attributes.color,n=g.attributes.position.count,q=new THREE.BufferGeometry(),A=new Float32Array(n*3),hex=o.name==='Wood'?0x9a6a3c:o.name==='Rope'?0xc9a86a:/^Glass/.test(o.name)?0x4f93bd:0;
       for(let i=0;i<n;i++){if(hex)c.setHex(hex);else{if(hull||!o.material.color)c.setRGB(1,1,1);else c.copy(o.material.color);if(C)c.multiply(c2.setRGB(C.getX(i),C.getY(i),C.getZ(i)));}c.toArray(A,i*3);}
@@ -469,7 +469,7 @@ function parkAnim(bays,t){for(let j=1;j<bays.length;j++){const B=bays[j];if(B.np
   const occ=k=>parkHash(j*97+k*13.7)<.5,kind=k=>PARK_KIND[Math.floor(parkHash(j*7.3+k*29.1)*PARK_KIND.length)];
   let show=null,y=0,fire=0;if(u<P-20){if(occ(c))show=kind(c);}else if(u<P-12){if(occ(c)){const s=u-(P-20);show=kind(c);y=1.1*s*s;fire=1;}}
   else if(u>=P-8){if(occ(c+1)){const s=P-u;show=kind(c+1);y=1.1*s*s;fire=1;}}
-  if(show&&B.kind!==show){if(B.rk)B.h.remove(B.rk);B.rk=rocketModel(show);B.rk.position.y=.33;B.h.add(B.rk);B.kind=show;if(B.lo){B.h.remove(B.lo);B.lo=null;}}
+  if(show&&B.kind!==show){/* one a frame */if(RK_FAR.fr===SMO.f&&!STY.shot)continue;RK_FAR.fr=SMO.f;if(B.rk)B.h.remove(B.rk);B.rk=rocketModel(show);B.rk.position.y=.33;B.h.add(B.rk);B.kind=show;if(B.lo){B.h.remove(B.lo);B.lo=null;}}
   if(B.rk){B.rk.visible=!!show&&y<90;B.rk.position.y=.33+y;if(B.rk.visible){const w=_pkV.setFromMatrixPosition(B.h.matrixWorld),far=w.distanceToSquared(camera.position)>(B.lo&&B.lo.visible?484:576);if(far&&!B.lo&&(B.lo=rkFar(B.kind)))B.h.add(B.lo);if(B.lo){B.lo.visible=far;B.lo.position.y=.33+y;if(far)B.rk.visible=false;}}else if(B.lo)B.lo.visible=false;}B.fl.visible=!!(show&&fire&&y<90);if(B.fl.visible){B.fl.position.y=.33+y;const k=.85+Math.random()*.3;B.fl.scale.set(k,k*(1+Math.min(1,y/6)),k);}}}
 const CITY_ITEMS=[
   /* a tower round a plaza: rec.h height, rec.w/rec.d size, rec.v colours, rec.scr screens, rec.blade a sign */
@@ -654,7 +654,7 @@ function storeSignNear(){if(!storeHere()||!fp)return false;let best=null,bd=3.2;
 function storeBuy(lid,signKey){const L=state.lots[lid];if(!L||L.owner||!ncbKey()&&Object.values(state.lots).some(q=>q.owner==='you'&&!q.ncb&&!q.com&&!q.one===!L.one))return;
   if(!crFree()&&state.credits<L.price)return toast(`Not enough credits · this lot costs ₵${fmt(L.price)}`);
   storeBypass=true;try{begin();changed();if(!crFree())state.credits-=L.price;L.owner='you';delete L.sale;delete state.items[signKey];removeObj('items',signKey);profile.storeLot=lid;saveProfile();try{xpGain(20);}catch(e){}rebuild();commit();}finally{storeBypass=false;storeLen=undoStack.length;}
-  try{[523,659,784,1046].forEach((f,i)=>tone(f,f,.14,'square',.05,i*.09));}catch(e){}toast(`The ${L.w} × ${L.h} lot is yours! Press B to build ${L.one?'':'your store '}on it`,true);}
+  cue('cityLot');toast(`The ${L.w} × ${L.h} lot is yours! Press B to build ${L.one?'':'your store '}on it`,true);}
 /* do you own a lot there (for the rocket screen's card), without loading the planet */
 function storeLotOwned(){if(storeHere())return!!storeMine();return!!profile.storeLot;}
 
@@ -724,7 +724,7 @@ function mshopEl(){let el=$('mshop');if(el)return el;el=document.createElement('
   document.body.appendChild(el);$('mshX').onclick=mshopClose;el.addEventListener('pointerdown',e=>{if(e.target===el)mshopClose();});
   el.addEventListener('keydown',e=>{if(e.code==='Escape'||e.code==='KeyE'||e.code==='Use'){e.stopPropagation();e.preventDefault();mshopClose();}});
   $('mshL').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b)return;const[kind,k,n]=b.dataset.buy.split(':');mshopBuy(kind,k,+n);});return el;}
-function mshopOpen(si){MSH.si=si;const el=mshopEl();el.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}mshopRender();try{sfx('alien');}catch(e){}el.tabIndex=-1;el.focus();}
+function mshopOpen(si){MSH.si=si;const el=mshopEl();el.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}mshopRender();if(si==='mecharis')cue('mecTill');else sfx('alien');el.tabIndex=-1;el.focus();}
 function mshopClose(){const el=$('mshop');if(!el||el.hidden)return;el.hidden=true;if(fp&&!LOTCAM.on)try{lockPointer();}catch(e){}canvas.focus();}
 function mshopRender(){const S=MSHOPS[MSH.si],w=state.credits;$('mshT').innerHTML=`<b style="color:${S.c}">${S.i} ${S.n}</b>`;$('mshW').textContent=`You have ₵${fmt(w)}`;$('mshG').textContent=`👽 “${S.greet}”`;
   const rows=[];for(const k of S.res){const p=mshopResPrice(k),nm=INV.find(x=>x[0]===k)?.[1]||k;rows.push(`<div class="mshR"><span class="mshI">${ICON[k]||'•'}</span><b>${nm}</b><small>in your bag: ${fmt((profile.res&&profile.res[k])||0)}</small><em>₵${fmt(p)}</em>
@@ -735,7 +735,7 @@ function mshopRender(){const S=MSHOPS[MSH.si],w=state.credits;$('mshT').innerHTM
 function mshopBuy(kind,k,n){const p=(kind==='r'?mshopResPrice(k):mshopItemPrice(k))*n;if(state.credits<p)return toast(`Not enough credits · that costs ₵${fmt(p)}`);
   state.credits-=p;if(kind==='r'){profile.res[k]=(profile.res[k]||0)+n;saveProfile();try{renderInv();renderHot&&(hotSig='',renderHot());}catch(e){}}
   else{state.storage[k]=(state.storage[k]||0)+n;try{save();}catch(e){}}
-  try{sample('celebration-popper',{g:.25,rate:1.4});}catch(e){}toast(`Bought ${n>1?n+' × ':''}${kind==='r'?(INV.find(x=>x[0]===k)?.[1]||k):ITEM_BY[k].name} for ₵${fmt(p)}`,true);mshopRender();}
+  cue('buy');toast(`Bought ${n>1?n+' × ':''}${kind==='r'?(INV.find(x=>x[0]===k)?.[1]||k):ITEM_BY[k].name} for ₵${fmt(p)}`,true);mshopRender();}
 
 /* street things (signs, billboards, shops, your lot's walls and floors) below your horizon aren't drawn either; sticks, pebbles
    and plants only within 60 m. Only on planets big enough for it to matter. Whatever this hides it shows again itself */

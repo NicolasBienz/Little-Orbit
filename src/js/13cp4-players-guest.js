@@ -6,7 +6,7 @@
    All paid through NPL.pay. What the right click does with what: NPL.act in 13zzz-players-use.js. */
 {
 const day=()=>Math.floor(Date.now()/864e5);
-NPL.pay=(p,c,say)=>{if(!crFree()&&(state.credits||0)<c){toast(`Not enough credits · that costs ₵${fmt(c)}`);return false;}if(!crFree())state.credits-=c;save();try{const e=$('credits');if(e&&!crFree())e.textContent='₵ '+fmt(state.credits);sample('props-shop-bell',{g:.26});sample('ck-clink',{g:.2,rate:1.5,at:.1});}catch(e){}if(say)toast(`${say} · ₵${fmt(c)}`,true);return true;};
+NPL.pay=(p,c,say)=>{if(!crFree()&&(state.credits||0)<c){toast(`Not enough credits · that costs ₵${fmt(c)}`);return false;}if(!crFree())state.credits-=c;save();try{const e=$('credits');if(e&&!crFree())e.textContent='₵ '+fmt(state.credits);}catch(e){}cue('coin');if(say)toast(`${say} · ₵${fmt(c)}`,true);return true;};
 /* ================= a meal ================= */
 let ORD=null;
 /* the nearest free chair of his place, as sofaSeatAt gives it */

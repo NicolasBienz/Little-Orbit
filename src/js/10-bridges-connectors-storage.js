@@ -370,7 +370,7 @@ function genNature(st){if(noNature(st)){st.nature=1;st.loose=1;return;}const R0=
       const f=new V3().randomDirection();f.addScaledVector(d,-f.dot(d)).normalize();st.items['w'+Date.now().toString(36)+(n++)]={type,p:d.toArray(),f:f.toArray(),t0:Date.now()-1e7};things.push([d,r]);made++;}}
   }finally{R=keepR;}st.nature=1;if(!st.loose)genLoose(st);}
 /* after the water moved: grow back trees, rocks and wild plants on the land it left */
-function topUpNature(st){genNature(st);if(st.plants){const have=Object.values(st.items).filter(x=>x.type==='wplant').length;genPlants(st,have);}}
+function topUpNature(st){if(st.wild)return;genNature(st);if(st.plants){const have=Object.values(st.items).filter(x=>x.type==='wplant').length;genPlants(st,have);}}
 function nearestShore(P,margin=.8){if(waterDist(P)>margin)return P.clone();const[e1,e2]=basisAt(P);
   for(let a=.03;a<Math.PI;a+=.03)for(let b=0;b<24;b++){const t=b/24*Math.PI*2,ax=e1.clone().multiplyScalar(Math.cos(t)).addScaledVector(e2,Math.sin(t)),d=P.clone().applyAxisAngle(new V3().crossVectors(P,ax).normalize(),a);
     if(waterDist(d)>margin&&!fpBlocked(d))return d;}return null;}
@@ -431,7 +431,7 @@ function clipPathGhost(L,bad){const P=[],a=new V3(),t=new V3(),x=new V3();for(co
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:bad?0xff3355:0x19f0ff,transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide}));m.frustumCulled=false;m.userData.disp=1;return m;}
 const globalClip=()=>clip;
 /* the names of what's in a clip that you can't build yet yourself */
-function clipLocked(c){const no=new Set(),t=x=>{if(x&&!CREATIVE&&(x.from?!been(x.from)&&!(profile.kept&&profile.kept[x.id]):x.lic?!bolLic(x.lic):x.skill?!skillHas(x.skill)&&!(x.lic2&&bolLic(x.lic2)):false))no.add(x.name);};
+function clipLocked(c){const no=new Set(),t=x=>{if(x&&!CREATIVE&&(x.from?!been(x.from)&&!(x.sk2&&skillHas(x.sk2))&&!(profile.kept&&profile.kept[x.id]):x.lic?!bolLic(x.lic):x.skill?!skillHas(x.skill)&&!(x.lic2&&bolLic(x.lic2)):false))no.add(x.name);};
   for(const L of c.lots){for(const w of L.src.walls){t(WALL_BY[w.style]);if(w.door)t(DOOR_BY[w.door.type]);if(w.win)t(WIN_BY[w.win.type]);}for(const f of L.src.floors)t(FLOOR_BY[f.style]);for(const it of L.src.items){t(ITEM_BY[it.type]);if(it.wl)t(WALL_BY[it.wl]);}}for(const it of c.items)t(ITEM_BY[it.type]);return[...no];}
 /* what a paste costs, as if you'd placed it all */
 const clipNeed=(clip=globalClip())=>({cr:clip.lots.reduce((a,L)=>a+lotPrice(L.w,L.h)+wallCost(L.src.walls)+L.src.floors.reduce((q,f)=>q+(f.ceil?0:FLOOR_BY[f.style]?.price||0),0)+L.src.walls.reduce((q,w)=>q+(w.door?DOOR_BY[w.door.type]?.price||0:0)+(w.win?WIN_BY[w.win.type]?.price||0:0),0)+L.src.items.reduce((q,it)=>q+priceOf('items',it),0),0)+clip.items.reduce((a,it)=>a+priceOf('items',it),0)+bizMany([...clip.lots.flatMap(L=>L.src.items),...clip.items].map(it=>it.type))}),clipTxt=c=>{const n=CREATIVE?0:clipNeed(c).cr;return n?`₵${fmt(n)}`:'free';};
