@@ -19971,7 +19971,7 @@ function ivpModel(id){ivpScene();
   const hr=Math.hypot(z.x,z.z)/2,s=1/Math.max(z.y,2*hr,1e-3);W.position.sub(c);P.scale.setScalar(s);IVP.hh=z.y/2*s;IVP.hr=hr*s;
   P.traverse(o=>{o.frustumCulled=false;});IVP.sc.add(P);IVP.obj=P;IVP.t0=performance.now();
   /* its shaders are built beside the game, the picture waits for them (8 s at most) instead of the game. Those of the tools and the rope are there before you open it (13zy-craft-ready) */
-  IVP.wait=0;const tm=renderer.toneMapping;renderer.toneMapping=THREE.NoToneMapping;try{renderer.compile(IVP.sc,IVP.cam);const L=new Set();P.traverse(o=>{for(const m of gpuMats(o)){const p=renderer.properties.get(m).currentProgram;if(p)L.add(p);}});IVP.need=[...L];IVP.wait=IVP.t0+8000;}catch(e){}finally{renderer.toneMapping=tm;}}
+  IVP.wait=0;const tm=renderer.toneMapping;renderer.toneMapping=THREE.NoToneMapping;try{renderer.compile(IVP.sc,IVP.cam);const L=new Set();P.traverse(o=>{for(const m of gpuMats(o)){const q=renderer.properties.get(m).programs;if(q)for(const p of q.values())L.add(p);}});IVP.need=[...L];IVP.wait=IVP.t0+8000;}catch(e){}finally{renderer.toneMapping=tm;}}
 function ivpFrame(){const el=$('invItemPic'),r=el.getBoundingClientRect();if(r.width<20||r.height<20||r.bottom>innerHeight+5||!IVP.obj)return;
   const t=(performance.now()-IVP.t0)/1000;IVP.obj.rotation.y=t*.7;if(IVP.wait&&(IVP.wait<performance.now()||IVP.need.every(p=>p.isReady())))IVP.wait=0;IVP.obj.visible=!IVP.wait;
   const C=IVP.cam;C.aspect=r.width/r.height;const tv=Math.tan(C.fov*Math.PI/360),dist=Math.max(IVP.hh/tv,IVP.hr/(tv*C.aspect))*1.12+IVP.hr;C.position.set(0,.1*dist,dist);C.lookAt(0,0,0);C.updateProjectionMatrix();
@@ -25563,7 +25563,10 @@ function ssnPlant(m,hide,leaf=true){if(m.userData.ssn)return;m.userData.ssn=1;co
   const b0=m.onBeforeCompile,k0=m.customProgramCacheKey();m.onBeforeCompile=function(sh,r){b0.call(this,sh,r);sh.uniforms.uBl=SSN.bl;sh.uniforms.uSe=SSN.se;if(hide)sh.vertexShader='uniform float uBl;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n'+GONE);
     if(leaf)sh.fragmentShader=SSN_LEAF+sh.fragmentShader.replace('#include <alphamap_fragment>','diffuseColor.rgb=ssnLeaf(diffuseColor.rgb);\n#include <alphamap_fragment>');};m.customProgramCacheKey=()=>k0+(hide||'')+':ssn';}
 /* ================= what stays free of snow: whatever is alive or in somebody's hands ================= */
-function snwOff(o){if(o)o.traverse(m=>{if(!m.material)return;for(const x of Array.isArray(m.material)?m.material:[m.material])if(/^Mesh(Toon|Standard|Physical|Lambert|Phong)/.test(x.type)&&!(x.defines&&x.defines.NOSNOW!=null)){x.defines={...x.defines,NOSNOW:''};x.needsUpdate=true;}});return o;}
+/* the paint all machines and dishes share (machMats, 12zs) stays as it is, what he holds or wears of it gets its twin: marked itself, every machine lost its snow and had its shader built anew, in the middle of the first cooking film */
+var SNWT=new Map();
+function snwTwin(m){if(!m||m!==MACH.metal&&!(MACH.mats&&m===MACH.mats.toon))return m;let t=SNWT.get(m);if(!t){t=m.clone();t.defines={...t.defines,NOSNOW:''};SNWT.set(m,t);}return t;}
+function snwOff(o){if(o)o.traverse(m=>{if(!m.material)return;if(!Array.isArray(m.material))m.material=snwTwin(m.material);for(const x of Array.isArray(m.material)?m.material:[m.material])if(/^Mesh(Toon|Standard|Physical|Lambert|Phong)/.test(x.type)&&!(x.defines&&x.defines.NOSNOW!=null)){x.defines={...x.defines,NOSNOW:''};x.needsUpdate=true;}});return o;}
 {const n0=newToon;newToon=function(){const T=n0.apply(this,arguments);if(T&&T.root)snwOff(T.root);return T;};}
 const ssnLive=()=>[avatar,typeof alien!=='undefined'?alien:null,typeof MONKEY!=='undefined'&&MONKEY?MONKEY.g:null,typeof MARMOT!=='undefined'&&MARMOT?MARMOT.g:null].filter(o=>o&&o.isObject3D);
 for(const m of[cloudMat])m.defines={...m.defines,NOSNOW:''};
@@ -80374,7 +80377,7 @@ const J={
   *menu(){const P=[];ivpScene();yield;for(const k of['axe','rope']){const o=lhMake(k);yield;if(o){P.push(...cfrShader(renderer,o,IVP.cam,IVP.sc,null,true));yield;}}yield*settle(renderer,P);},
   *film(){const P=[],D=diaryRen();yield;const g=new THREE.BufferGeometry();for(const m of[tkMat(0),tkRopeM(),tkInkW(.7)]){P.push(...cfrShader(D.r,new THREE.Mesh(g,m),D.cam,D.sc));yield;}yield*settle(D.r,P);},
   *hand(){const P=[],rt=composer.renderTarget1,S=new Set(),L=[];for(const g of vmCam.children)g.traverse(o=>{if(!o.isMesh||o.userData.ink)return;let h=0;for(let a=o;a;a=a.parent)if(a.userData.fpHand)h=1;const m=h?o.material.side===THREE.BackSide?null:o.userData.maskH||TO.mH:o.userData.maskM||TO.mA,k=m&&m.type+m.customProgramCacheKey()+m.side+(m.vertexShader||'').length;if(m&&!S.has(k)){S.add(k);L.push([o,m]);}});
-    for(const[o,m]of L){P.push(...cfrShader(renderer,as(o,m),vmCam,vmScene,rt));yield;}P.push(...cfrShader(renderer,TO.scene,TO.cam,TO.scene));yield;gpuAsk(vmCam,false,true);yield;const T=TOON.av;if(T){lhFists(T);gpuAsk(snwOff(T.root));}gpuAsk(snwOff(lhMake('axe')));yield*settle(renderer,P);},
+    for(const[o,m]of L){P.push(...cfrShader(renderer,as(o,m),vmCam,vmScene,rt));yield;}P.push(...cfrShader(renderer,TO.scene,TO.cam,TO.scene));yield;gpuAsk(vmCam,false,true);yield;const T=TOON.av;if(T){lhFists(T);/* three.js turns the sides round before it draws a shadow */T.root.traverse(o=>{const d=o.customDepthMaterial,m=o.material;if(d&&!Array.isArray(m))d.side=m.shadowSide??[1,0,2][m.side];});gpuAsk(snwOff(T.root));}gpuAsk(snwOff(lhMake('axe')));yield*settle(renderer,P);},
   *water(){if(!SPL.sets[0])SPL.sets[0]=splSet();yield;if(!SPL.D)SPL.D=splDrops();yield;gpuAsk([SPL.sets[0].g,SPL.D.m,new THREE.Mesh(WATER_GEO,WATER_MAT)]);yield;
     /* every wet spot has a material of its own and throws it away; this one stays, and with it the shader */gpuAsk(CFR.wet=new THREE.Mesh(new THREE.PlaneGeometry(.6,.6),new THREE.MeshBasicMaterial({map:splatTex(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4})));},
   *tool(t){const a=axeClone(true,tkCraft(t));yield;show(a);yield;const id=tkLook(t);if(id!==TGL.T[t][0].id){const o=tkModel(t,id,.7);yield;show(o);}},
@@ -80382,10 +80385,10 @@ const J={
     diarySize();const P=cfrShader(r,S.sc,S.cm,S.sc);yield;S.dummy.visible=false;try{cut([S.pl]);for(const o of S.suit)P.push(...cfrShader(r,o,S.cm,S.sc));}finally{cut([]);}yield;yield*settle(r,P);
     S.pl.constant=S.ink.uniforms.uCut.value=S.H/2;S.dummy.visible=true;r.render(S.sc,S.cm);yield;S.dummy.visible=false;try{r.clippingPlanes=[S.pl];r.render(S.sc,S.cm);}finally{cut([]);S.bitG.dispose();}},
   *cook(id){const N=kcNear(KC_OF[id]),F=[id.slice(2),'bits','bits2'],t=performance.now();if(!N)return;while(F.filter(f=>!foodGet(f)).length){if(performance.now()-t>12e3)return;yield 1;}
-    const lay=()=>{const K=new Cook(id,kcFr(id),N.o,N.rec);scene.remove(K.G);DISH_ACT[id](K);KT.hat(K);kcStool(K);return K;},Q=new Map(),s0=supMesh;
+    const lay=()=>{const K=new Cook(id,kcFr(id),N.o,N.rec);scene.remove(K.G);DISH_ACT[id](K);K.hat0=KT.hat(K);kcStool(K);return K;},Q=new Map(),s0=supMesh;
     /* first only which shapes it asks for */supMesh=(g,n,b)=>{if(!SUPG[n])Q.set(n,b);const w=new THREE.Group();g.add(w);return w;};try{lay();}finally{supMesh=s0;}yield;for(const[n,b]of Q){if(!SUPG[n])supMesh(new THREE.Group(),n,b);yield;}
     const K=lay(),B=K.bits,p=new V3();yield;B.puff(p);B.puff(p,{steam:1});B.splat(p,0xffffff);B.star(p,new V3());/* solid things cast a shadow (13e's sweep would see to it) */K.G.traverse(o=>{const m=o.material;if(o.isMesh&&m&&!o.userData.noShadow&&!m.isShaderMaterial&&!m.transparent&&m.side!==THREE.BackSide)o.castShadow=true;});
-    gpuAsk(K.G);const t1=performance.now();do yield 1;while(gpuLeft()&&performance.now()-t1<5e3);/* its shapes go, but not its materials: each keeps its shader */B.m.geometry.dispose();for(const o of K.own)if(!o.isMaterial)o.dispose();}
+    gpuAsk(K.G);/* the hat on his head, and the dish in his hand afterwards */gpuAsk([K.hat0,lhMake(id)].filter(Boolean).map(snwOff));const t1=performance.now();do yield 1;while(gpuLeft()&&performance.now()-t1<5e3);/* its shapes go, but not its materials: each keeps its shader */B.m.geometry.dispose();for(const o of K.own)if(!o.isMaterial)o.dispose();}
 };
 const needs=k=>KC_OF[k]?['cook:'+k]:['film',TOOLS.includes(k)?'tool:'+k+':'+tkLook(k):'suit:'+k];
 /* a bit of the first of these jobs that isn't done, ms milliseconds of it at most. True: all are done */
