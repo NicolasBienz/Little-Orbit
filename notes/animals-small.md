@@ -28,6 +28,7 @@ Wild life on the meadows, in the woods and at the lakes of the home planets: non
 ## As it is now (30 Dec)
 
 How it is built. 13zy-ani-0kit `ANK`: kinds, one queue of steps an animal (go, do, fly, fn), acts, perches, props, crumbs; `ANK.bird(id,{name})` makes a small bird from a shape `ANK.SH[id]`. -1shapes the bodies (CRK, 13zx-creatures), -2wild the home planets, -marmot marmot and monkey, -ink Inkwell, -mine the mine (bodies in 13g5), -town everything small elsewhere. A guest (`A.gst`: at a fountain, on a plant) isn't counted by `ANK.world`. Every solid one is in LIV (11c) with capsules that follow the drawn limbs; each header = manual.
+With food in your hand that you never give, they wait some 40 s, then live on for a minute before they try again (`A.bp`, `A.bt` in `sense`, 0kit).
 All of them: notice you, dodge or flee from running, blows and shots (nobody dies), come back later, take one piece of food out of the hand on a right click and earn nothing, know no text. Nothing is saved.
 
 | animal | hitbox | eats, how | habits | you | weather, night |
