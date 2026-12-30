@@ -88,6 +88,7 @@ CRK.kindGo=function*(id,f,o={}){if(CRK.k[id])return;const mk=q=>()=>{const C=CRK
 CRK.kind=function(id,f,o){if(!CRK.k[id]){const s=SL.sync,q=SL.on;SL.sync=1;SL.on=0;try{for(const _ of CRK.kindGo(id,f,o));}finally{SL.sync=s;SL.on=q;}}return CRK.k[id];};
 /* is it there? If not it's made, a few ms a frame (13pc): one took a tenth of a second */
 CRK.jobs=new Map();CRK.soon=(id,f,o)=>{if(CRK.k[id]||CRK.bad)return true;if(!CRK.jobs.has(id))CRK.jobs.set(id,CRK.kindGo(id,f,o));return false;};
+/* the same for a world's list of steps (…Work): a few ms a step until it's there */CRK.first=function*(id,f,o){for(let n=0;n<900&&!CRK.soon(id,f,o);n++){CRK.work(4);yield;}};
 CRK.work=ms=>{for(const[id,g]of CRK.jobs){SL.end=performance.now()+ms;let d;try{do d=g.next().done;while(!d&&performance.now()<SL.end);}catch(e){console.error('creature '+id,e);d=true;CRK.bad=1;/* nobody waits for one that can't be made */}if(d)CRK.jobs.delete(id);return;}};
 /* ---- one animal's bones ---- */
 CRK.Body=class{constructor(K){this.K=K;const n=K.n;this.R=new Float32Array(n*3);this.T=new Float32Array(n*3);this.S=new Float32Array(n*3).fill(1);this.M=new Float32Array(n*12);this.u=K.B.map(b=>b.up);this.p=new Float32Array(n*3);K.B.forEach((b,i)=>this.p.set(b.p,i*3));this.ix=K.ix;this.rest();this.solve();}

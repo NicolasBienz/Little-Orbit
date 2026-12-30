@@ -260,13 +260,13 @@ CRZ.monkey.pose=(S,B,dt)=>{const T=S.T,I=S.in,hop=to(S,'ho',I.fly?1:0,dt,12),a=a
  if(hop>.4){for(const[s,k]of S2){B.r('Leg'+k+'1',.75*hop+.2*s*sin(T*9),0,0);B.r('Leg'+k+'2',.35,0,0);B.r('Leg'+k+'3',.6,0,0);}}else two(S,B,0,0,0,.6,i=>[.01,0,(i?-1:1)*.012,0]);};
 /* one step of one animal: S.in must be set */
 CRK.zoo=(k,S,B,dt)=>{S.T=(S.T??S.i*7.3+Math.random()*9)+dt;const I=S.in;S.v=I.v;S.blk=0;S.k=S.k||1;S.ph=S.ph||0;CRZ[k].pose(S,B,dt);CRK.lids(B,Math.max(S.blk||0,CRK.blink(S,dt)));B.solve();};
-CRK.zooKind=k=>CRK.kind('z_'+k,CRZ[k].f,{coarse:CRZ[k].coarse});
+CRK.zooKind=k=>CRK.kind('z_'+k,CRZ[k].f,{coarse:CRZ[k].coarse});CRK.zooFirst=k=>CRK.first('z_'+k,CRZ[k].f,{coarse:CRZ[k].coarse});
 }
 /* ---- in the zoo ---- */
 {const h0=zooHerds,k0=bolZoo;let P=null;
 zooKind=k=>ZOO.kinds[k]=ZOO.kinds[k]||{L:[]};
 /* made a kind at a time during the flight there */
-bolZoo=function*(){for(const k in CRZ){CRK.zooKind(k);yield;}yield*k0();};
+bolZoo=function*(){for(const k in CRZ){yield*CRK.zooFirst(k);yield;}yield*k0();};
 zooHerds=function(){h0();P=ZOO.P={};for(const k in ZOO.kinds){const Z=ZOO.kinds[k];Z.L.forEach((A,i)=>{const q=k==='parrot'?['parrot','toucan','macaw'][i%3]:k;(P[q]=P[q]||[]).push(A);});}
  for(const q in P){const L=P[q],H=CRK.herd(CRK.zooKind(q),L.length,bolG()),t=CRZ[q].tints;P[q]={L,H,k:q};L.forEach((A,i)=>{A.S={i,in:{v:0,hp:0,hy:0,wing:0},fr:q==='capybara'&&i===1};if(i&&i===L.length-1&&['llama','capybara','giraffe','monkey','tortoise'].includes(q))A.sc*=.62;H.tint(i,A.ph,t[(i*7+(q==='llama'?i>>1:0))%t.length]);});}};
 const PLAYS=(a,b,x)=>THREE.MathUtils.smoothstep(x,a,b);
