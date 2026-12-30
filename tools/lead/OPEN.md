@@ -38,7 +38,7 @@ Done 26 Dec: restaurant upstairs, guests of the planets, phone orders; Inkwell's
 |---|---|---|
 | A second visit to the online game | weapons-blades | whether the browser may keep the files there; title in 15 s |
 
-- **The skill Restaurant (k3), 30 December** (13zx-biz-rest-0 to -5): 15 things work. Not made: the three abilities it was meant to have (table reservations with the host's stand, a chef's table, live music) and with them the Stage, whose four styles are drawn (13zx-biz-rest-3, `rqstage`; not in `RXB.L`, so nobody can buy it: it would do nothing). The owner himself can't cook at the pizza oven and the griddle, only his cooks do (the cooking films are drawn for the old oven). The cook puts things into the pizza oven with his hands, no peel.
+- **The skill Restaurant (k3), 30 December** (13zx-biz-rest-0 to -5): 15 things work. Not made: the three abilities it was meant to have (table reservations with the host's stand, a chef's table, live music) and with them the Stage, whose four styles are drawn (13zx-biz-rest-3, `rqstage`; not in `RXB.L`, so nobody can buy it: it would do nothing). The owner himself can't cook at the pizza oven and the griddle, only his cooks do (the cooking films are drawn for the old oven). The cook puts things into the pizza oven with his hands, no peel. Not looked at: the things in the house picture and the workbench menu (they come from `BROOMS.manage` by themselves), a restaurant on several storeys or in the open with them, what the closed game earns with a pizza oven only, the six dishes and children's places in each of the other styles in use, sounds by ear.
 
 ## 2. Faults somebody has seen
 
