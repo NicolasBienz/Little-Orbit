@@ -104,4 +104,4 @@ Free shapes: everything of tkKit (`K.tube ring lathe ball box cut loft`, placed 
 - A small thing near an arm takes over arm weight and flies when he lifts it: `K.still(f)`, `O.calm(K,f,y0,y1)`, or `O.fix(K,spot,f)` = stiff on one spot. What hangs in front below y .262 belongs to a leg: `O.fix(K,K.spot(y,a).p,f)`. On a bare forearm use `K.onArm`, not `K.armring` (no cloth there).
 - A belt over another layer needs `h` .012 or more, or it sinks in. `flat.fan` only for outlines without dents.
 - Skin showing beside a one-shoulder thing: cover y1 no higher than where the cloth still goes all round (.41).
-- Every outfit from 4 sides and in 16 poses: `tools/clothes/sheets.sh dir id style`; pictures in `tools/lead/open/cl-outfits/`.
+- Every outfit from 4 sides and in 16 poses: `tools/clothes/sheets.sh dir id style`.

@@ -42,6 +42,7 @@ Playing
 - Everything in the build menu costs only coins, except cars. On Mecharis belts and machines are free and earn nothing: only its quests pay. Belts there are the ordinary ones, taught step by step; a belt stays at the height it starts at; belts come in sections (delete or edit one, several, all).
 - Food lasts 24 real hours, not in a fridge with electricity (12 slots); expired food disappears with a small message; the same food 5 times in a row fills less. Needs last 5 times as long, stamina 3 times. Every dish needs its station. Only level 3 dishes give buffs, and they take the hardest, dearest ingredients. Crops grow 10 times slower. Crop DNA as in 12v3.
 - Bushes give leaves like trees, about half of them berries too (right click). Poisonous ones are a stack of their own with a small "Poisonous" under the name (`ITEM_SUB`, 12q7b); 8 of them, 6 leaves and a crystal make the Night Owl potion: no energy lost for 24 real hours.
+- Armour is worn only in the War Zone and the Maze, chosen in the class screen (13zy-class-5armor); everywhere else he wears clothes (13zy-cl-*). An item sorter reaches every storage its water pipes touch (13zy-sort-*).
 - A gauge panel needs pipes to a lake. No pipes = 24 in-game hours between uses. Oxygen 45 s. Statues up to 4 times bigger, lamps only as big as real ones.
 - Wall riding: always at running speed, costs stamina, the hand on the wall doesn't move. The drill is ridden like Club Penguin's.
 - Restaurant: a label on the lot (click the lot, switch Restaurant), never a premade building; guests spawn outside, come in, sit down and all the rest, walls or none; a closed room can be Private; it opens by itself when all is there; workers are bought once, each dearer than the last, no wages; price follows the food's level, buffs and ingredients; it earns on any planet while you're online; one cooking film makes a batch that is stored as one plate.
@@ -66,6 +67,7 @@ Fights
 | 02, 12o, 12w8b, 13zx-* furniture, decoration, plants, telephone; the user's own models | `items.md` |
 | 12q4 to 12q8, 12q61, 12v to 12v9, 12zt2, 13n5f, 13zx-kitchen, -farm, -store, 13zy-sort-* | `home-food-farm.md` |
 | 12zs, 12zt, 13zz | `skills-factory.md` |
+| 13zy-cl-* (clothes, the wardrobe) | `clothes.md`, `tools/clothes/README.md` |
 | 08, 09, 11, 11b, 12 to 12f2, 12n, 12r, 12s, 12u, 12x, 12y, 12z4, 12z5, 13zx-tools | `character-tools.md` |
 | 06, 06b, 07, 07b, 12h, 12k, 12t, 12z, 13j, 13jb, 13k, 13q, 13z, 13z2, 13zy-use-*, 13zy-diary-* | `rocket-menus.md` |
 | 13h, 13i, 13l, 13zx-weapons, 13zx-guns, 13zx-maze-marks, -spray | `fights.md` |
