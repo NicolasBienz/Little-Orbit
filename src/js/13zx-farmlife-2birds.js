@@ -74,10 +74,12 @@ const prep=(A,dt)=>{const S=A.lf;if(!S.e){S.e={};S.soak=0;S.off=()=>{A.nk=A.wg=n
  /* it looks at you now and then: one eye, then the other */
  const Y=LIV.you;let w=0;if(Y.on&&S.see>.05&&A.far<8&&!S.P.tuck){S.att=(S.att??0)-dt;if(S.att<-rnd(4,11))S.att=rnd(1.5,4);const on=S.act&&/hand|curious|flee/.test(S.act.n)&&!S.to;if((S.att>0||on)&&/look|sit|step/.test(A.mode)){const[x,z]=F.back(A,Y.p);S.ya=cl(wrap(Math.atan2(x-A.x,z-A.z)-A.h),-1.5,1.5);w=1;}}S.wa=(S.wa||0)+(w-(S.wa||0))*(1-Math.exp(-dt*10));S.yy=(S.yy||0)+((S.ya||0)-(S.yy||0))*(1-Math.exp(-dt*14));return S;};
 /* ---- hens ---- */
+const CROW=[[.35,.75,.36],[.75,.6,.28],[1.05,.8,.25],[1.30,.8,.3],[1.65,1,1.0]];
 const h0=CRK.henPose;CRK.henPose=function(A,B,p,dt){if(!A.rec||!F.wild(A))return h0(A,B,p,dt);A.p=p;const S=prep(A,dt),e=S.e,T=A.T,fl=Math.max(e.wings,S.hw),bt=sin(T*46);A.ly=S.wa>.5?S.yy*.9:A.ly;
  const nk=A.nk||(A.nk=[0,0,0,0,0]),wg=A.wg||(A.wg=[0,0]),ts=S.sd>.5?1:-1,q=e.tuck,rn=S.rk*.8;
  nk[0]=ts*.060*q;nk[1]=-.03*e.dip+.045*e.gulp+.030*e.crane-.115*q+.055*e.up-.035*rn+.02*e.str*ts;nk[2]=-.02*e.gulp-.135*q+.035*e.up+.055*rn+.03*Math.abs(e.str);nk[3]=-.72*e.gulp+.80*q-.25*e.up+.10*rn-(e.gulp>.3?.08*sin(T*16):0);nk[4]=ts*1.95*q+(S.wa*(A.mode==='look'?.0:S.yy*.8));
  for(const i of[0,1]){const s=i?-1:1;wg[i]=fl*(.95+.55*bt)+(e.wing1*s>0?Math.abs(e.wing1)*(.62+.06*sin(T*30)):0)+(e.str*s>0?Math.abs(e.str)*1.25:0)+(F.hot&&A.mode==='look'?.12:0);}
+ if(A.mode==='crow'){/* three claps, then cock (.35) a (.75) doodle (1.05, 1.3) doooo (1.65): every syllable throws the head up again, the last one shakes and sinks */const m=A.mt;if(m<.55){const c=Math.max(0,sin(m*17));wg[0]+=1.3*c;wg[1]+=1.3*c;nk[1]+=.02*c;}let u=0;for(const[t,k,l]of CROW){const d=m-t;if(d>0&&d<l)u=Math.max(u,k*ss(0,.07,d)*(1-ss(.10,l,d)));}const hd=ss(1.7,1.85,m)*(1-ss(2.4,2.7,m)),low=m>.45&&m<2.6?1-u:0;nk[1]+=.045*u-.055*low+.006*hd*sin(T*44);nk[2]+=.055*low;nk[3]+=.75*low-.12*u+.07*hd*sin(T*38);nk[4]+=.05*hd*sin(T*31);for(const i of[0,1])wg[i]+=.26*u+.05*hd*sin(T*40);}
  A.shut=Math.max(0,ss(.6,1,q));A.dipk=e.dip;h0(A,B,p,dt);
  /* the worm in her beak */if(S.wm&&!S.worm){S.worm=F.mesh('worm');A.H.g.add(S.worm);}if(S.worm){S.worm.visible=!!S.wm;if(S.wm){mouth(A,_v);A.H.g.worldToLocal(_v);S.worm.position.copy(_v).y-=.05;S.worm.rotation.z=.6*sin(T*14);}}};
 F.POSE.hen={cry(A){cluck(A,1.6);},mouth,feed};
