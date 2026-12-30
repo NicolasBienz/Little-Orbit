@@ -82,3 +82,11 @@ Free shapes: everything of tkKit (`K.tube ring lathe ball box cut loft`, placed 
 - A new garment appears by itself on the tab of its slot (`WDR.TABS`). Its picture is taken from `ANG[slot]`; `ang:` on the garment or style = another side. `night:1` on a garment keeps it out of the dice (pyjamas); `free:n` on a style = only its first n colours can be chosen (at most 3).
 - The page Body is `#cuCtl`, filled from `#charSet` and by whoever adds a row (bag, pupils, professions).
 - Tests: `tools/clothes/README.md`.
+
+## Whole outfits (13zy-cl-6outfits, b to g; slot `full`)
+- Where: `6outfits` suit, evening · `b` dress, gown, flapper · `c` costume (animals, pumpkin) · `d` overalls (mechanic, aviator, racing, space, painter, road, stage, bones) · `e` pyjamas, robe (kimono too) · `f` swim, work (chef, nurse, garden, fisher, explorer, baker) · `g` story (pirate, cowboy, clown, page, toga, strong). All helpers hang on `CLO.of` (O): a file may use those of the files before it.
+- Helpers: `O.shirt O.collar O.tie O.bow O.lapels O.jacket O.vest O.tails O.trousers O.cuffs O.flapPocket O.square O.placket O.btn O.chain` (first file) · `O.bloomers O.tier O.ribbon O.neckFrill O.fringe O.pearls O.rose O.brooch` (b) · `O.one` (a suit in one piece), `O.hood` (c) · `O.stripe O.splat` (d) · `O.wrapEdge O.cord` (e) · `O.apron O.kerchief` (f).
+- A small thing near an arm takes over arm weight and flies when he lifts it: `K.still(f)`, `O.calm(K,f,y0,y1)`, or `O.fix(K,spot,f)` = stiff on one spot. What hangs in front below y .262 belongs to a leg: `O.fix(K,K.spot(y,a).p,f)`. On a bare forearm use `K.onArm`, not `K.armring` (no cloth there).
+- A belt over another layer needs `h` .012 or more, or it sinks in. `flat.fan` only for outlines without dents.
+- Skin showing beside a one-shoulder thing: cover y1 no higher than where the cloth still goes all round (.41).
+- Every outfit from 4 sides and in 16 poses: `tools/clothes/sheets.sh dir id style`; pictures in `tools/lead/open/cl-outfits/`.
