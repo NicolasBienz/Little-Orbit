@@ -8,8 +8,9 @@
    Axe: ctBite cuts a real notch (a hole in the bark, fresh wood in it), axeFell topples a whole tree of leaves and leaves the stump, out of which the new one grows.
    The tree from before is 'gtree' (Garden tree): from the building menu, everything works on it the same. */
 var CTW={L:new Map(),B:[],S:[],C:null,st:null,look:{},px:0,next:null,grow:new Set(),t:9,tg:9,at:new THREE.Vector3(1e9,0,0),wet:1,pk:1,fade:0,job:null,h:new THREE.Group(),num:null,last:new THREE.Vector3(),spd:0,bump:null,far:new Map(),fx:null};
-/* a fixed time of year (0 spring, .25 summer, .5 autumn, .75 winter) and leaf colours for the worlds without seasons */
-var CT_LOOK={home:{},nhome:{},pip:{ph:.285},sparta:{ph:.592,dry:1,rows:[2,0,5,6]},mining:{ph:.690,dry:.8,rows:[6,3,4,1]},other:{ph:.33}},CT_CUT=.36,
+/* own: a year of its own, and every tree on its own clock in it (ctSpec: up to a sixth of a season early or late)
+   a fixed time of year (0 spring, .25 summer, .5 autumn, .75 winter) and leaf colours for the worlds without seasons */
+var CT_LOOK={home:{own:1},nhome:{own:1},pip:{ph:.285},sparta:{ph:.592,dry:1,rows:[2,0,5,6]},mining:{ph:.690,dry:.8,rows:[6,3,4,1]},other:{ph:.33}},CT_CUT=.36,
   CT_D={low:[6,13],medium:[10,21],high:[13,26],ultra:[18,34]};
 const ctWid=st=>st&&st.visit?(st.visit===1?'pip':st.visit):'home';
 var ctWhen=id=>{const L=CT_LOOK[id]||CT_LOOK.other;return{ph:L.ph??.30,wind:1,snow:0};};
@@ -25,9 +26,9 @@ function ctNormals(g){if(g.attributes.normal)return;g.computeVertexNormals();con
 function ctIcon(){setTimeout(()=>{try{iconFor(ITEM_BY.pine);renderTray();}catch(e){}},0);}
 /* ---- which tree is it: model v, leaf colours row, blossom fr (0 none .30 white .55 pink .90 deep pink), ha a number of its own 0..1, off early or late in the year, sc size ---- */
 function ctSpec(rec,look){let v,row,b,ha,off=0,sc=1;const T=rec&&rec.tv;
-  if(T!=null){v=T%5;row=Math.floor(T/5)%8;b=Math.floor(T/40)%4;ha=(T*.61803)%1;off=(ha-.5)*.03;}
+  if(T!=null){v=T%5;row=Math.floor(T/5)%8;b=Math.floor(T/40)%4;ha=(T*.61803)%1;off=(ha-.5)*(look&&look.own?.07:.03);}
   else{const p=rec&&rec.p||[(rec&&rec.i||0)*.37+.11,(rec&&rec.gx||0)*.21+.5,(rec&&rec.j||0)*.73+.23],h=n=>{const x=Math.sin(p[0]*127.1+p[1]*311.7+p[2]*74.7+n*19.19)*43758.5453;return x-Math.floor(x);},a=h(1);
-    v=a<.15?0:a<.38?1:a<.58?2:a<.80?3:4;row=Math.floor(h(2)*8);b=[0,0,0,0,1,1,2,2,3][Math.floor(h(3)*9)];ha=h(4);off=(h(5)-.5)*.055;sc=.86+.30*h(6);}
+    v=a<.15?0:a<.38?1:a<.58?2:a<.80?3:4;row=Math.floor(h(2)*8);b=[0,0,0,0,1,1,2,2,3][Math.floor(h(3)*9)];ha=h(4);off=(h(5)-.5)*(look&&look.own?.09:.055);sc=.86+.30*h(6);}
   if(look&&look.rows)row=look.rows[row%look.rows.length];return{v,row,fr:[0,.30,.55,.90][b],ha,off,sc};}
 /* how big a tree is by now: a sapling shoots up, then takes its time (ripe for the axe = full size) */
 function ctSize(rec){const p=growP(rec,900);if(p>=1)return 1;if(!rec.cut)return Math.max(.28,.12+.88*Math.pow(p,.35));/* cut down: a bare stump for a quarter of a minute, then a sprout */const u=Math.max(0,(p-.017)/.983);return Math.min(1,u*60)*(.10+.90*Math.pow(u,.42));}
@@ -51,7 +52,7 @@ function ctLone(s,o={}){const g=new THREE.Group(),G=ctG(s.v,o.q||0),C=o.C||CTW.C
 const CT_ID=new THREE.Matrix4();
 function ctShare(g,extra){const h=new THREE.BufferGeometry();for(const k in g.attributes)h.setAttribute(k,g.attributes[k]);h.setIndex(g.index);for(const k in extra)h.setAttribute(k,extra[k]);h.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,2,0),6);h.boundingBox=new THREE.Box3(new THREE.Vector3(-1.7,0,-1.7),new THREE.Vector3(1.7,4.2,1.7));return h;}
 /* what's worth drawing at this time of year, seeing that trees run a little early or late */
-function ctNums(ph){const at=(K,f)=>f(...[-.032,-.016,0,.016,.032].map(d=>ctCurve(CT_YEAR[K],ph+d+1))),bloom=at('bloom',Math.max);return{leaf:at('count',Math.max)>.004||bloom>.01,full:at('count',Math.min)>.995&&at('size',Math.min)>.93,bloom:bloom>.01,heap:at('heap',Math.max)>.012||(ph>.06&&ph<.35),fall:Math.max(at('fall',Math.max),at('petal',Math.max))};}
+function ctNums(ph){const at=(K,f)=>f(...[-.046,-.023,0,.023,.046].map(d=>ctCurve(CT_YEAR[K],ph+d+1))),bloom=at('bloom',Math.max);return{leaf:at('count',Math.max)>.004||bloom>.01,full:at('count',Math.min)>.995&&at('size',Math.min)>.93,bloom:bloom>.01,heap:at('heap',Math.max)>.012||(ph>.06&&ph<.35),fall:Math.max(at('fall',Math.max),at('petal',Math.max))};}
 /* ---- the ones standing here ---- */
 {const a0=addObj;addObj=function(kind,key,rec){if(kind==='items'&&CTW.st!==state)ctEnter();if(kind!=='items'||!rec||rec.type!=='pine')return a0(kind,key,rec);
   /* a planted tree keeps its looks: the one you had in your hand is the one that stands there now */
@@ -155,7 +156,7 @@ function ctBite(e,N,H){const v=e.s.v,s=e.sz,A=CT_T[v].axis;
   const T=ctLone(e.s,{q:CTG[e.s.v][0]?0:1,cut:1}),cap=ctCap(e.s);/* the cut end: the stump's rings */T.scale.setScalar(s);T.position.copy(h).negate();T.add(cap);piv.add(T);scene.add(piv);
   const F={fall:true,ct:e.s,T,cap,piv,q0:piv.quaternion.clone(),axisL:new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),al).normalize(),t:0,tu:up.clone(),away,tb:base,h:3.1*s,s};AXE.fx.push(F);T.userData.S.array.set([al.x,al.z,CTU.uCT.value,1.1]);T.userData.S.needsUpdate=true;
   e.N=[0,0,0,0];e.rec.cut=1;e.g=ctSize({t0:Date.now(),cut:1});CTW.grow.add(e.key);ctFit(e);CTW.wet=1;
-  try{sample('lum-creak',{g:.5,rate:1.25});sample('mechanical-ratchet-heavy',{g:.22,rate:.7,at:.02,dur:.35});}catch(err){}ctRustle(e,1);};
+  cue('treeFall',{rate:.92});ctRustle(e,1);};
  const s0=fellStep;fellStep=function(F,dt){if(!F.ct)return s0(F,dt);const T1=1.45,E=1.44,t=F.t,k=Math.min(1,t/T1),b=t>T1?Math.exp(-(t-T1)*5)*Math.abs(Math.sin((t-T1)*11))*.10:0,a=E*(.06*Math.sin(Math.min(1,k*3.2)*Math.PI/2)+.94*Math.pow(k,3.4))-b;
   F.piv.quaternion.copy(F.q0).multiply(_ctq.setFromAxisAngle(F.axisL,a));
   if(t>=T1&&!F.thud){F.thud=1;AXE.shake=.06;const land=F.tb.clone().addScaledVector(F.away,F.h*.62).normalize(),p=land.clone().multiplyScalar(R+groundH(land)+.15),S=F.T.userData.S;S.array.set([0,1,CTU.uCT.value,1.6]);S.needsUpdate=true;
@@ -190,12 +191,12 @@ function ctFxMake(){const B=ctBag();ctLeaf(B,[0,0,0],[0,1,0],[0,0,1],1,.36,[0,0,
 uniform float uPh,uCT,uWn;uniform vec3 uWd;uniform highp sampler2D uYr;attribute vec4 fA,fB,fC,fT;varying vec4 vLc;varying vec3 vLu;varying float vFd;
 vec4 ctYr(float ph,float row){return texture2D(uYr,vec2(ph,(row+.5)/16.));}`);
     put('vertexShader','#include <begin_vertex>',`float sd=fC.x,t=uCT,kd=fC.y,life=fC.z,u,on=1.,H=fB.w,row=floor(fT.w),fr=fract(fT.w),ph=fract(uPh+fT.x);vec3 up=fB.xyz,e1=normalize(abs(up.y)<.9?cross(up,vec3(0.,1.,0.)):cross(up,vec3(1.,0.,0.))),e2=cross(up,e1),s0=fA.xyz;
- if(fA.w<0.){/* one of the many: again and again, from somewhere else in the crown each time */float c=t/life+sd*7.3;u=fract(c)*life;sd=fract(sd+floor(c)*.61803);vec4 Y=ctYr(ph,9.);float rp=Y.y*step(.2,fr);kd=rp>Y.x?1.:0.;on=step(fract(sd*91.7),max(Y.x,rp)*(.75+.25*uWn));float a=sd*31.4,r=.35+1.15*fract(sd*13.7),q=(fract(sd*7.1)-.5)*1.1;s0+=(e1*cos(a)+e2*sin(a))*r+up*q;H+=q;}
+ if(fA.w<0.){/* one of the many: again and again, from somewhere else in the crown each time */float c=t/life+sd*7.3;u=fract(c)*life;sd=fract(sd+floor(c)*.61803);vec4 Y=ctYr(ph,9.);float rp=Y.y*step(.2,fr);kd=rp>Y.x?1.:0.;/* a few at a time, many more in the gust they set out in (the same gusts as in wxTick) */float tb=t-u,gu=.86+.20*sin(tb*.43)*sin(tb*.171+1.)+.10*sin(tb*1.31);on=smoothstep(0.,.05,max(Y.x,rp)*min(1.,.16+uWn*uWn*(.10+.42*smoothstep(.88,1.10,gu)))-fract(sd*91.7));float a=sd*31.4,r=.35+1.15*fract(sd*13.7),q=(fract(sd*7.1)-.5)*1.1;s0+=(e1*cos(a)+e2*sin(a))*r+up*q;H+=q;}
  else{u=t-fA.w;on=step(0.,u)*step(u,life);}
  float bu=fC.w,sn=step(1.5,kd),v=mix((kd>.5?.40:.58)+.26*fract(sd*3.3),3.2,sn),ex=1.-exp(-u*5.),H2=H+bu*.75,tg=H2/v+bu*.2,tt=min(u,tg),air=1.-smoothstep(tg-.3,tg,u),h=max(.018,H+bu*.75*ex-v*max(0.,u-bu*.2)),a0=sd*40.;
  vec3 w=uWd-up*dot(uWd,up),dr=(e1*cos(sd*61.)+e2*sin(sd*61.))*bu*(.35+.65*fract(sd*5.3))*(1.-exp(-tt*3.2));
  dr+=mix(w*uWn*tt*.30+e1*(sin(tt*2.1+a0)-sin(a0))*.24+e2*(cos(tt*1.6+sd*23.)-cos(sd*23.))*.20,vec3(0.),sn);
- float gr=length(s0)-H,sz=(kd>1.5?.075:kd>.5?.080:.165)*(.8+.5*fract(sd*5.7))*on*smoothstep(0.,.2,u)*(1.-smoothstep(life-.8,life,u))*(1.-sn*smoothstep(tg-.02,tg+.05,u));
+ float gr=length(s0)-H,sz=(kd>1.5?.075:kd>.5?.080:.165)*(.8+.5*fract(sd*5.7))*on*smoothstep(0.,.2,u)*(1.-smoothstep(life-2.5,life,u))*(1.-sn*smoothstep(tg-.02,tg+.05,u));
  vec3 ps=normalize(s0+dr),nn=normalize(ps+e1*sin(tt*2.7+sd*50.)*1.05*air+e2*cos(tt*2.2+sd*20.)*.8*air+e1*(fract(sd*77.)-.5)*.3);float yw=sd*44.+tt*(.7+sd);vec3 T=e1*cos(yw)+e2*sin(yw);T=normalize(T-nn*dot(T,nn));vec3 Bn=cross(T,nn);
  vec3 transformed=ps*(gr+h)+(Bn*position.x*mix(1.,1.9,sn)+T*position.y+nn*position.z*mix(1.,6.,sn))*sz;vNormal=normalize(normalMatrix*nn);vFd=1.;
  vec3 c=ctYr(fract(ph+(fract(sd*17.)-.5)*.06),row).rgb*(.85+.30*fract(sd*9.)),pk=fr<.45?vec3(1.,.95,.93):fr<.75?vec3(1.,.55,.70):vec3(.97,.32,.54);vLc=vec4(kd>1.5?vec3(.95,.97,1.):kd>.5?pk:c,1.);vLu=vec3(uv,min(kd,1.));`);
@@ -203,10 +204,10 @@ vec4 ctYr(float ph,float row){return texture2D(uYr,vec2(ph,(row+.5)/16.));}`);
   const o=X.m=new THREE.Mesh(g,m);o.frustumCulled=false;o.raycast=()=>{};o.userData={noShadow:1,recvShadow:1};o.receiveShadow=true;o.visible=false;CTW.h.add(o);return CTW.fx=X;}
 /* the near trees that are losing leaves by themselves */
 function ctFxSet(){const X=CTW.fx,Y=CTW.num;if(!Y)return;if(Y.fall<.01){if(X&&X.n){X.n=0;X.set='';X.live=Math.max(X.live,CTU.uCT.value);}return;}const L=[...CTW.L.values()].filter(e=>e.q>=0&&e.d<24&&e.g>.5).sort((a,b)=>a.d-b.d).slice(0,14).sort((a,b)=>a.key<b.key?-1:1),k=GFX.q+L.map(e=>e.key+(e.g>=1?'':e.g.toFixed(1))).join();
-  const Z=X||ctFxMake();if(Z.set===k)return;Z.set=k;const N=CT_FXN[GFX.q]||160,per=Math.min(26,Math.floor(N/Math.max(1,L.length)));let n=CT_ONCE;for(const e of L){const gr=e.at.length()-2*e.sz;for(let i=0;i<per&&n<CT_ONCE+380;i++,n++){const h=e.s.ha*97+i*.61803,sd=h-Math.floor(h),y=2.9*e.sz;_ctv.copy(e.up).multiplyScalar(gr+y);const o=n*4;Z.A.array.set([_ctv.x,_ctv.y,_ctv.z,-1],o);Z.B.array.set([e.up.x,e.up.y,e.up.z,y],o);Z.C.array.set([sd,0,8.5+3*((sd*37)%1),0],o);Z.T.array.set(e.A,o);}}
+  const Z=X||ctFxMake();if(Z.set===k)return;Z.set=k;const N=CT_FXN[GFX.q]||160,per=Math.min(26,Math.floor(N/Math.max(1,L.length)));let n=CT_ONCE;for(const e of L){const gr=e.at.length()-2*e.sz;for(let i=0;i<per&&n<CT_ONCE+380;i++,n++){const h=e.s.ha*97+i*.61803,sd=h-Math.floor(h),y=2.9*e.sz;_ctv.copy(e.up).multiplyScalar(gr+y);const o=n*4;Z.A.array.set([_ctv.x,_ctv.y,_ctv.z,-1],o);Z.B.array.set([e.up.x,e.up.y,e.up.z,y],o);Z.C.array.set([sd,0,/* most of it lying where it landed */20+9*((sd*37)%1),0],o);Z.T.array.set(e.A,o);}}
   Z.n=n-CT_ONCE;for(const a of[Z.A,Z.B,Z.C,Z.T]){a.clearUpdateRanges();a.needsUpdate=true;}}
 /* one that comes down once: p where (world), up, h how high above the ground, kd 0 leaf 1 petal 2 snow, T the tree's numbers, bu how far it's flung, wait seconds */
-function ctDrop(p,up,h,kd,T,bu=0,wait=0,life=7){const X=CTW.fx||ctFxMake(),i=X.next;X.next=(i+1)%CT_ONCE;const o=i*4,t=CTU.uCT.value+wait;X.A.array.set([p.x,p.y,p.z,t],o);X.B.array.set([up.x,up.y,up.z,Math.max(.03,h)],o);X.C.array.set([Math.random(),kd,life+Math.random()*2.5,bu],o);X.T.array.set(T,o);for(const a of[X.A,X.B,X.C,X.T]){if(!a.updateRanges.length||a.updateRanges[0].count)a.addUpdateRange(o,4);a.needsUpdate=true;}X.live=Math.max(X.live,t+life+3);}
+function ctDrop(p,up,h,kd,T,bu=0,wait=0,life=13){const X=CTW.fx||ctFxMake(),i=X.next;X.next=(i+1)%CT_ONCE;const o=i*4,t=CTU.uCT.value+wait;X.A.array.set([p.x,p.y,p.z,t],o);X.B.array.set([up.x,up.y,up.z,Math.max(.03,h)],o);X.C.array.set([Math.random(),kd,life+Math.random()*2.5,bu],o);X.T.array.set(T,o);for(const a of[X.A,X.B,X.C,X.T]){if(!a.updateRanges.length||a.updateRanges[0].count)a.addUpdateRange(o,4);a.needsUpdate=true;}X.live=Math.max(X.live,t+life+3);}
 /* what this tree has to give just now */
 function ctHas(s){const ph=CTW.C.u.uPh.value+s.off,f=ph-Math.floor(ph);return s.fr&&ctCurve(CT_YEAR.bloom,f)>.3?1:ctCurve(CT_YEAR.count,f)>.02?0:CTW.C.u.uSn.value>.12?2:-1;}
 function ctShed(e,n,kind){const kd=kind??ctHas(e.s);if(kd<0||!CT_T)return;const C=CT_T[e.s.v].clumps;for(let i=0;i<n;i++){const c=C[Math.floor(Math.random()*C.length)],a=Math.random()*6.283,r=Math.sqrt(Math.random())*.95,p=_ctv.set(c[0]+Math.cos(a)*c[3]*r,c[1]-c[4]*(.2+.7*Math.random()),c[2]+Math.sin(a)*c[5]*r).applyMatrix4(e.M),up=_ctw.copy(p).normalize();ctDrop(p,up,p.length()-R-groundH(up),kd,e.A,0,Math.random()*.35);}}

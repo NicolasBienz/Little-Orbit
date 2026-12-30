@@ -54,3 +54,8 @@ Arranged by `tools/sfx/stings.py` (its header = how to fetch the notes) out of s
 Made by `tools/monsters/voices.py` out of real recordings, all CC0; nothing comes from a film or a game. Check: `tools/monsters/check.py`.
 - Clips of ESC-50 (https://github.com/karolpiczak/ESC-50) whose originals on freesound.org are CC0 (its LICENSE file, read on 28 December 2026): 1-202111-A (bulls), 5-194899-B (a cow), 2-158746-A and -B, 3-233151-A, 1-260640-A, -B and -C, 3-257858-A (pigs), 5-234145-A (a dog snoring), 3-146972-A, 4-133047-B and -C (angry cats), 1-51805-A, 4-107120-A (dry hinges), 5-244327-A (a drinks can), 2-123712-A (wood screws creaking), 3-96606-A (a wood saw), 5-233312-A, 5-236288-A (people snoring), 3-112557-A (frightened breathing).
 - Claws: Impact Sounds by Kenney (kenney.nl), CC0: impactMining and footstep_concrete.
+
+## Hands, body and the alien's voice (ali-*, em-*, bd-*, wa-*, tr-*)
+Made by `tools/hands/sounds.py` (its header lists every source, all CC0 1.0, licence files read on 29 December 2026); `src/js/10d-cues-hands.js` says which moment plays them.
+- Clips of ESC-50 whose originals on freesound.org are CC0: 2-110011-A, 5-214759-A (cats: the alien's voice), 3-103401-A (a cupboard cracking), 5-191497-A (a creaking pier), 3-94342-A (wet leaves), 3-145387-A (swallowing), 3-164592-A, 3-164593-A, 3-164594-A (water).
+- The siren whistle and the small ocarina of the Versilian Community Sample Library (https://github.com/sgossner/VCSL), the trombone of the VSCO 2 Community Edition (https://github.com/sgossner/VSCO-2-CE).

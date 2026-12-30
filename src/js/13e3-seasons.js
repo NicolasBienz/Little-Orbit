@@ -1,7 +1,7 @@
 /* ---------- the seasons ----------
-   Provisional Home and New Home have a year: once round the sun (13d). Nothing of it is saved: ssnPh(id) reads the time of year off the angle at which the planet stands on its ring (0 the first day of spring,
+   Provisional Home and New Home have a year: once round the sun (13d). The year is long on purpose (ORB.T0, 13d) and everything in it goes slowly. Nothing of it is saved: ssnPh(id) reads the time of year off the angle at which the planet stands on its ring (0 the first day of spring,
    .25 summer, .5 autumn, .75 winter; summer is when the side where the houses are leans towards the sun), so every view of it agrees, and sleeping moves it on (profile.skyT).
-   season(id) → {ph, i 0..3, k how far into it 0..1, key, name, next, left (seconds), leaf, blossom, and the numbers of SSN_Y: gold fresh dull snow ice litter petals flowers grass}; null on every other world.
+   season(id) → {ph, i 0..3, k how far into it 0..1, key, name, next, left (seconds), leaf, blossom, and the numbers of SSN_Y: gold fresh dull ice litter petals flowers grass, and what the weather has left lying (13e5-slow-seasons: snow melt thaw wet)}; null on every other world.
    What comes of it, all from uniforms, so nothing is rebuilt:
    · the ground, the standing grass (12q9) and the water: WU.uSe uSf uSg uWx uWd, and SSN_* put into the shaders of 03 and 12q9 from here: ssnGrass the colour, ssnGround what lies on it (leaves, petals, puddles, snow),
      ssnWater the ice along the shore and the rings of the rain · snow and wet on everything else: SNW (00b) · trees: ctWhen (12p3) · wild plants: ssnLeaf, blossoms go one plant after the other
@@ -9,10 +9,13 @@
    · copies seen from afar and the globes on the rocket's screen: ssnMini · the badge by the planet's name: ssnBadge
    The weather, its light, rain, sounds: 13e4. In the console: seasonDev('winter'), 'spring' 'summer' 'autumn' or 0..1; seasonDev() is the real one again. */
 var SSN={dev:{},S:null,on:null,t:9,ft:9,late:0,bl:{value:1},se:null,sig:'',far:{},err:0};
+/* where the trees stand, as a picture of the whole ball folded flat (an octahedron), filled by sgTreeTick (13e5-slow-seasons): r how near a tree is, g how early it is in the year; plain: for a ball seen from afar */
+var SGT={S:256,px:new Uint8Array(256*256*2),tex:null,plain:null,sig:'',job:null,t:9};
+SGT.tex=new THREE.DataTexture(SGT.px,256,256,THREE.RGFormat,THREE.UnsignedByteType);SGT.plain=new THREE.DataTexture(new Uint8Array([56,128,56,128,56,128,56,128]),2,2,THREE.RGFormat,THREE.UnsignedByteType);for(const t of[SGT.tex,SGT.plain]){t.minFilter=t.magFilter=THREE.LinearFilter;t.unpackAlignment=1;t.needsUpdate=true;}
 const SSN_DEF=[['spring','Spring',.13],['summer','Summer',.38],['autumn','Autumn',.64],['winter','Winter',.88]];
 /* through the year: [when it begins, [[time since then, value]...]], joined smoothly */
 const SSN_Y={gold:[.44,[[0,0],[.20,1],[.34,.75],[.42,0],[1,0]]],fresh:[.98,[[0,0],[.08,1],[.15,1],[.27,0],[1,0]]],dull:[.70,[[0,0],[.12,1],[.30,1],[.37,0],[1,0]]],
-  snow:[.765,[[0,0],[.085,1],[.19,1],[.268,0],[1,0]]],ice:[.80,[[0,0],[.08,1],[.16,1],[.22,0],[1,0]]],melt:[.955,[[0,0],[.022,1],[.062,1],[.115,0],[1,0]]],litter:[.575,[[0,0],[.13,1],[.22,1],[.30,.5],[.44,0],[1,0]]],petals:[.10,[[0,0],[.06,1],[.10,.8],[.15,0],[1,0]]],
+  ice:[.80,[[0,0],[.08,1],[.16,1],[.22,0],[1,0]]],litter:[.545,[[0,0],[.055,.06],[.11,.27],[.155,.60],[.20,.86],[.24,1],[.30,.95],[.38,.55],[.48,0],[1,0]]],petals:[.10,[[0,0],[.06,1],[.10,.8],[.15,0],[1,0]]],
   flowers:[.015,[[0,0],[.075,1],[.50,1],[.61,0],[1,0]]],grass:[0,[[0,.74],[.14,1.08],[.25,1],[.48,1],[.64,.88],[.80,.62],[.95,.60],[1,.74]]]};
 const ssnHome=id=>id==='home'||id==='nhome';
 /* the world you're on, if it has a year */
@@ -21,15 +24,18 @@ function ssnPh(id,t=orbNow()){const o=orbAll()[id];if(!o)return .30;const x=(o.p
 /* where the planet's axis comes out of it, in its own frame */
 function ssnAx(id){const o=orbAll()[id];if(!o)return new V3(0,1,0);return o.ssnA||(o.ssnA=o.ax.clone().applyQuaternion(o.q0.clone().invert()).normalize());}
 function season(id=ssnHere()||'nhome',t=orbNow()){if(!ssnHome(id))return null;const ph=ssnPh(id,t),i=Math.floor(ph*4)%4,k=ph*4-Math.floor(ph*4),o=orbAll()[id],D=SSN_DEF[i],N=SSN_DEF[(i+1)%4],S={id,ph,i,k,key:D[0],name:D[1],nextKey:N[0],next:N[1],left:o?(1-k)*o.T/4:0,
-    leaf:ctCurve(CT_YEAR.count,ph)*ctCurve(CT_YEAR.size,ph),blossom:ctCurve(CT_YEAR.bloom,ph)};for(const n in SSN_Y)S[n]=ctCurve(SSN_Y[n][1],ph-SSN_Y[n][0]+1);S.autumn=S.gold;return S;}
+    leaf:ctCurve(CT_YEAR.count,ph)*ctCurve(CT_YEAR.size,ph),blossom:ctCurve(CT_YEAR.bloom,ph)};for(const n in SSN_Y)S[n]=ctCurve(SSN_Y[n][1],ph-SSN_Y[n][0]+1);S.autumn=S.gold;const G=sgNow(id,t);S.snow=G.d;S.melt=G.m;S.thaw=G.th;S.wet=G.w;/* under a late tree, under an early one */S.lit0=ctCurve(SSN_Y.litter[1],ph-.045-SSN_Y.litter[0]+1);S.lit1=ctCurve(SSN_Y.litter[1],ph+.045-SSN_Y.litter[0]+1);return S;}
 window.seasonDev=function(w){const L=['home','nhome'];if(w==null||w===''){SSN.dev={};SSN.t=SSN.ft=9;return'the real season';}const p=typeof w==='number'?w:(SSN_DEF.find(d=>d[0]===String(w).toLowerCase())||[])[2];if(p==null)return'spring, summer, autumn, winter or 0..1';
   for(const id of L){SSN.dev[id]=0;SSN.dev[id]=p-ssnPh(id);}SSN.t=SSN.ft=9;if(typeof WX!=='undefined'){WX.n=null;WX.t=null;}return season(ssnHere()||'nhome').name;};
 /* ---- the climate of the trees on your own planets ---- */
 {const w0=ctWhen;ctWhen=id=>{if(!ssnHome(id))return w0(id);const S=season(id);return{ph:S.ph,wind:typeof WX!=='undefined'&&id===SSN.on?WX.wind:1,snow:S.snow};};}
 /* ================= the ground, the grass, the water ================= */
-Object.assign(WU,{uSe:{value:new THREE.Vector4()},uSf:{value:new THREE.Vector4(0,1,0,0)},uSg:{value:new THREE.Vector4()},uWx:{value:new THREE.Vector4(1,0,1,1)},uWd:{value:1}});
-/* uSe: gold, fresh, winter-dull, snow · uSf: the axis, wet · uSg: fallen leaves, petals, ice, how hard it rains just now · uWx: how much of the sun gets through, flash, flowers, how high the grass is · uWd: wind */
-const SSN_U='uniform vec4 uSe,uSf,uSg,uWx;\n';
+Object.assign(WU,{uSe:{value:new THREE.Vector4()},uSf:{value:new THREE.Vector4(0,1,0,0)},uSg:{value:new THREE.Vector4()},uWx:{value:new THREE.Vector4(1,0,1,1)},uWd:{value:1},uSt:{value:new THREE.Vector4()},uTm:{value:SGT.plain}});
+/* uSe: gold, fresh, winter-dull, snow · uSf: the axis, wet · uSg: fallen leaves, petals, ice, how hard it rains just now · uWx: how much of the sun gets through, flash, flowers, how high the grass is · uWd: wind
+   uSt: fallen leaves under a late tree, under an early one, thawing (the snow's edges are sharp), melting just now · uTm: where the trees stand (SGT, 13e5-slow-seasons), read by ssnTree(direction) → how near one is, how early it is in the year */
+const SSN_U=`uniform vec4 uSe,uSf,uSg,uWx,uSt;uniform highp sampler2D uTm;
+vec2 ssnTree(vec3 n){n/=abs(n.x)+abs(n.y)+abs(n.z);vec2 q=n.xz;if(n.y<0.)q=(1.-abs(q.yx))*vec2(q.x<0.?-1.:1.,q.y<0.?-1.:1.);return texture2D(uTm,q*.5+.5).rg;}
+`;
 const SSN_RING=`vec2 ssnQ(vec3 p){vec3 a=abs(p);return a.x>a.y&&a.x>a.z?p.yz:a.y>a.z?p.xz:p.xy;}
 /* rings where the drops fall: a cell gets one now and then, somewhere else every time */
 float ssnRg(vec2 c,float t,float k){vec2 i=floor(c),f=fract(c)-.5;float h=fract(sin(dot(i,vec2(127.1,311.7))+k)*43758.5453),tt=t*(.95+.5*fract(h*57.31))+h*9.,u=fract(tt),m=floor(tt);if(fract(h*13.7+m*.37)>uSg.w*1.05)return 0.;
@@ -47,19 +53,20 @@ vec4 ssnLit(vec2 q,float den,float kd,float aa){vec2 i=floor(q);float h=fract(si
  else{float r=length(f*vec2(1.,1.35));e=.66-r;c=k2<.5?vec3(1.,.93,.92):vec3(.98,.56,.68);c*=.86+.18*smoothstep(-.5,.5,f.x);}
  return vec4(mix(vec3(.10,.045,.025),c,kd>.5?1.:smoothstep(.02,.09+aa,e)),smoothstep(0.,.04+aa,e));}
 /* what lies on the ground: gc the ground as it is, lit; p metres on the ball, w where it is, d the sun on it, wd metres to the water, pa a painted path */
-vec3 ssnGround(vec3 gc,vec3 p,vec3 w,vec3 n,float d,float wd,float fw,float pa){float lk=.45+.9*d;vec2 q=ssnQ(p);
- if(uSg.x>.01&&wd>.1){float den=uSg.x*(.05+.50*smoothstep(.42,.64,fbm3(p*.42+vec3(31.))))*(1.-.45*pa),nr=1.-smoothstep(.022,.065,fw);if(nr>0.){vec4 a=ssnLit(q*3.3,den,0.,fw*3.3);gc=mix(gc,a.rgb*lk,a.a*nr);a=ssnLit(q*4.4+7.7,den*.8,0.,fw*4.4);gc=mix(gc,a.rgb*lk,a.a*nr);}gc=mix(gc,vec3(.62,.27,.05)*lk,den*.34*(1.-.62*pa)*(1.-nr));}
+vec3 ssnGround(vec3 gc,vec3 p,vec3 w,vec3 n,float d,float wd,float fw,float pa){float lk=.45+.9*d;vec2 q=ssnQ(p),tm=uSg.x+uSt.y+uSe.w>.002?ssnTree(n):vec2(0.);
+ if(uSt.y>.002&&wd>.1){/* under each tree what it has let go, and later what the wind has carried off from there */float ph=smoothstep(.42,.64,fbm3(p*.42+vec3(31.))),un=mix(uSt.x,uSt.y,tm.y)*smoothstep(0.,.75,tm.x),den=min(.95,un*(.55+.35*ph)+uSg.x*uSg.x*(.04+.42*ph))*(1.-.45*pa),nr=1.-smoothstep(.022,.065,fw);if(nr>0.){vec4 a=ssnLit(q*3.3,den,0.,fw*3.3);gc=mix(gc,a.rgb*lk,a.a*nr);a=ssnLit(q*4.4+7.7,den*.8,0.,fw*4.4);gc=mix(gc,a.rgb*lk,a.a*nr);if(un>.02){a=ssnLit(q.yx*2.7+3.3,un*.85,0.,fw*2.7);gc=mix(gc,a.rgb*lk,a.a*nr);a=ssnLit(q.yx*3.9+11.9,un*.7,0.,fw*3.9);gc=mix(gc,a.rgb*lk,a.a*nr);}}gc=mix(gc,mix(vec3(.62,.27,.05),vec3(.56,.25,.07)*(.80+.40*vn3(p*5.3)),min(1.,un*1.5))*lk,min(.7,den*.30+un*.40*smoothstep(.28,.72,vn3(p*3.7)))*(1.-.62*pa)*(1.-nr));}
  if(uSg.y>.01&&wd>.1){float den=uSg.y*(.04+.46*smoothstep(.48,.66,fbm3(p*.50+vec3(57.)))),nr=1.-smoothstep(.010,.034,fw);if(nr>0.){vec4 a=ssnLit(q*7.1,den,1.,fw*7.1);gc=mix(gc,a.rgb*lk,a.a*nr);a=ssnLit(q*9.3+3.1,den*.8,1.,fw*9.3);gc=mix(gc,a.rgb*lk,a.a*nr);}gc=mix(gc,vec3(.95,.72,.76)*lk,den*.24*(1.-nr));}
  float wt=uSf.w;if(wt>.01){gc*=1.-.30*wt*smoothstep(-.1,.3,wd);
   /* puddles in the hollows: the sky in them, a dark line round them, rings while it rains */
   float f1=fbm3(p*.36+vec3(41.)),th=mix(.80,.610,wt),pu=smoothstep(th,th+.010+fw*.04,f1)*smoothstep(.5,1.,wd);if(fw<.5&&f1>th-.03){vec3 V=normalize(cameraPosition-w);float fr=pow(1.-max(dot(V,n),0.),3.),rg=uSg.w>.01&&fw<.05?ssnRing(q,uTime)*(1.-smoothstep(.015,.05,fw)):0.;
    vec3 m=mix(gc*.46,uHzC*(.42+.55*min(1.,dot(uHzC,vec3(.4)))),clamp(.30+.66*fr,0.,.92))+vec3(.42,.46,.48)*rg*(.35+.65*uWx.x);m*=1.-.30*smoothstep(th+.05,th+.01,f1);gc=mix(gc*(1.-.40*smoothstep(th-.022,th,f1)*(1.-pu)),m,pu*(1.-smoothstep(.2,.5,fw)));}}
- if(uSe.w>.002){float fn=1.-smoothstep(.05,.40,fw),nz=0.;if(fn>0.)nz=((vn3(p*2.3)-.5)*.13+(vn3(p*7.1)-.5)*.06)*fn;float k=uSe.w*1.12-snT(p,n,uSf.xyz)-.16*pa*(1.-uSe.w*.6)-(pa>.01?pRd*pa*(.80+.45*vn3(p*1.7+vec3(21.))):0.)/* roads are driven clear, with a bank of it along the kerb */+nz,sh=smoothstep(.02,.24+nz,wd),c=smoothstep(0.,.016+fw*.10,k)*sh;
-  if(c>0.||k>-.05){vec3 L=normalize(uLight),tl=L-n*dot(L,n);
+ if(uSe.w>.002){float fn=1.-smoothstep(.05,.40,fw),nz=0.;if(fn>0.)nz=((vn3(p*2.3)-.5)*.13+(vn3(p*7.1)-.5)*.06)*fn;float k=uSe.w*1.12-snT(p,n,uSf.xyz)-.20*tm.x*(1.-uSe.w)/* under the trees last, and there it goes first */-.16*pa*(1.-uSe.w*.6)-(pa>.01?pRd*pa*(.80+.45*vn3(p*1.7+vec3(21.))):0.)/* roads are driven clear, with a bank of it along the kerb */+nz,sh=smoothstep(.02,.24+nz,wd),c=smoothstep(0.,.016+fw*.10,k)*sh;
+  /* the first of it: a thin dust, denser and denser, that lets the ground through. When it thaws the edge is sharp and dark with water */float du=clamp((k+.30)/.30,0.,1.)*smoothstep(.0,.14,uSe.w)*(1.-uSt.z),dn=0.;if(du>0.){float g=fn>0.?mix(.5,.62*vn3(p*21.)+.38*vn3(p*47.),fn):.5;dn=mix(du*du*.55,smoothstep(g-.10,g+.14,du*1.04-.10),fn*.85)*.80*sh;}
+  if(c>0.||dn>0.||k>-.05){vec3 L=normalize(uLight),tl=L-n*dot(L,n);
    /* soft drifts: brighter where they face the sun */float dr=(vn3(p*.80+tl*.42)-vn3(p*.80))*1.5*(1.-smoothstep(.6,2.,fw))+(vn3(p*2.6+tl*.30)-vn3(p*2.6))*.65*fn,dd=clamp(d-dr*.55*smoothstep(0.,.25,d),0.,1.);
    vec3 s=mix(vec3(.33,.42,.64),vec3(.96,.955,.94),dd);s=mix(s*vec3(.72,.82,.98),s,smoothstep(0.,.10,k));if(uLmN>0)s+=lampL(w,n)*.55;
    if(fw<.012){/* glitter */vec3 g=p*30.,gi=floor(g);float h=hh3(gi);if(h>.975){float t=sin(h*917.+dot(cameraPosition,vec3(2.1,3.7,2.9))*1.6);s+=vec3(.75,.85,1.)*smoothstep(.34,.0,length(fract(g)-.5))*smoothstep(.55,1.,t)*(.15+.85*d)*(1.-fw*80.);}}
-   gc=mix(gc*(1.-.42*smoothstep(-.045,-.004,k)*(1.-c)*sh),s,c);}}
+   gc=mix(gc*(1.-(.16+.34*uSt.z)*smoothstep(.002,.05,uSe.w)*smoothstep(-.045-.05*uSt.z,-.004,k)*(1.-c)*sh),s,max(c,dn));}}
  return gc;}
 `;
 const SSN_WATER=`${SSN_RING}/* the lake: e its colour, out ia how solid the ice is here */
@@ -82,7 +89,7 @@ vec3 ssnWater(vec3 e,vec3 p,float d,float wd,float dp,float fw,float fr,out floa
   rep(waterMat,F,',1.-uEarth));}',',1.-uEarth));gl_FragColor.a=max(gl_FragColor.a,ia);}');
   /* the standing grass: height, snow on it (most tufts are under it), fewer flowers, the wind */
   const g0=grMat;grMat=function(){const m=g0(),V='vertexShader';rep(m,V,'attribute vec4 aB,iP,iQ;',SSN_U+SNT_GLSL+'uniform float uWd;varying float vSn;attribute vec4 aB,iP,iQ;');
-    rep(m,V,'sn=sin(iQ.x);','sn=sin(iQ.x);h*=uWx.w;vSn=0.;if(uSe.w>.002){vSn=smoothstep(-.03,.06,uSe.w*1.12-snT(n*uR,n,uSf.xyz));h*=mix(1.,smoothstep(0.,.05,.13-iQ.w)*1.25,vSn);}if(aB.w>.5&&(iQ.z-.972)*35.7>uWx.z-.003)h=0.;');
+    rep(m,V,'sn=sin(iQ.x);','sn=sin(iQ.x);h*=uWx.w;vSn=0.;if(uSe.w>.002){vSn=smoothstep(-.03,.06,uSe.w*1.12-snT(n*uR,n,uSf.xyz)-.20*ssnTree(n).x*(1.-uSe.w));h*=mix(1.,smoothstep(0.,.05,.13-iQ.w)*1.25,vSn);}if(aB.w>.5)h*=smoothstep(.003,.05,uWx.z-(iQ.z-.972)*35.7*.95);');
     rep(m,V,'vec2 w=vec2(g,g*.6)*h*.42*t2;','g=clamp(g*uWd+.55*(uWd-1.),-2.,2.);vec2 w=vec2(g,g*.6)*h*.42*t2;');
     rep(m,F,'varying vec3 vTi,vRt;varying vec4 vB;','varying vec3 vTi,vRt;varying vec4 vB;varying float vSn;');rep(m,F,'*planetShadow(vRt,n)','*planetShadow(vRt,n)*uWx.x');
     rep(m,F,' if(vB.w>.5&&vB.w<1.5){',' c*=1.-.24*uSf.w;if(vSn>.01&&vB.w<.5){float s=smoothstep(.62,.30,t)*vSn;c=mix(c,mix(vec3(.33,.42,.64),vec3(.96,.955,.94),d),s*.94);}\n if(vB.w>.5&&vB.w<1.5){');return m;};}
@@ -141,20 +148,20 @@ function skyTop(d){for(const[id,F]of LF){const c=CVR.L.get(id);if(!c||c.F!==F)co
 /* the same soft patches as snT in 00b: has the snow come (or gone) here? */
 function snTJ(d,ax){const x=d.x*R,y=d.y*R,z=d.z*R,s=Math.sin,a=s(x*.83+1.9*s(z*.47+1))*s(y*.71+1.6*s(x*.53+2)),b=s(z*1.9+1.3*s(y*1.3))*s(x*2.1+1.2*s(z*1.7+.7));return .05+.45*(.5+.34*a+.16*b)+.40*(1-Math.abs(d.dot(ax)));}
 /* how deep the snow is where d points: 0 none .. 1 */
-function snowAt(d){const S=SSN.S;return SSN.on&&S&&S.snow>.002?Math.max(0,Math.min(1,(S.snow*1.12-snTJ(d,ssnAx(SSN.on)))/.12)):0;}
+function snowAt(d){const S=SSN.S;return SSN.on&&S&&S.snow>.002?Math.max(0,Math.min(1,(S.snow*1.12-snTJ(d,ssnAx(SSN.on))-.20*sgTreeAt(d)*(1-S.snow))/.12)):0;}
 /* ================= copies seen from afar ================= */
-function ssnMini(U,id){if(!U||!U.uSe)return;const S=season(id);if(!S){U.uSe.value.set(0,0,0,0);U.uSf.value.set(0,1,0,0);U.uSg.value.set(0,0,0,0);U.uWx.value.set(1,0,1,1);return;}const a=ssnAx(id);U.uSe.value.set(S.gold,S.fresh,S.dull,S.snow);U.uSf.value.set(a.x,a.y,a.z,0);U.uSg.value.set(S.litter,S.petals,S.ice,0);U.uWx.value.set(1,0,S.flowers,S.grass);}
+function ssnMini(U,id){if(!U||!U.uSe)return;const S=season(id);if(!S){U.uSe.value.set(0,0,0,0);U.uSf.value.set(0,1,0,0);U.uSg.value.set(0,0,0,0);U.uWx.value.set(1,0,1,1);U.uSt.value.set(0,0,0,0);return;}const a=ssnAx(id);U.uSe.value.set(S.gold,S.fresh,S.dull,S.snow);U.uSf.value.set(a.x,a.y,a.z,0);U.uSg.value.set(S.litter,S.petals,S.ice,0);U.uWx.value.set(1,0,S.flowers,S.grass);U.uSt.value.set(S.lit0,S.lit1,S.thaw,S.melt);U.uTm.value=SGT.plain;}
 {const g0=miniGround;miniGround=function(g,st){g0.apply(this,arguments);ssnMini(g.userData.U,ctWid(st));g.userData.ssnId=ctWid(st);};}
 function ssnFar(){for(const m of minis.values())if(ssnHome(m.id))ssnMini(m.g.userData.U,m.id);
   for(const id of['home','nhome']){const G=GLB.m.get(id);if(G&&G.U)ssnMini(G.U,id);/* the trees and things on the globe are painted when it's made: again after a while */const ph=Math.floor(ssnPh(id)*24);if(SSN.far[id]!=null&&SSN.far[id]!==ph)GLB.rev[id]=(GLB.rev[id]||0)+1;SSN.far[id]=ph;}}
 /* ================= every frame ================= */
 function seasonTick(dt){if(!SSN.late){SSN.late=1;ssnLate();}SSN.t+=dt;SSN.ft+=dt;const id=ssnHere();if(SSN.on!==id){SSN.on=id;SSN.t=9;CVR.sig='-';}
   if(SSN.ft>1){SSN.ft=0;try{ssnFar();}catch(e){if(!SSN.err++)console.warn('far seasons',e);}ssnBadge();}
-  const W=typeof WX!=='undefined'?WX:null;if(W){if(id)wxTick(dt,id);else wxOff();}
+  const W=typeof WX!=='undefined'?WX:null;sgTick(dt,id);if(W){if(id)wxTick(dt,id);else wxOff();}
   if(!id){if(SSN.S){SSN.S=null;ssnMini(WU,'-');WU.uWd.value=1;SSN.bl.value=1;SNW.a.fill(0);}return;}
-  if(SSN.t>.15||!SSN.S){SSN.t=0;const S=SSN.S=season(id),a=ssnAx(id);WU.uSe.value.set(S.gold,S.fresh,S.dull,S.snow);WU.uSf.value.set(a.x,a.y,a.z,W?W.wet:0);WU.uSg.value.set(S.litter,S.petals,S.ice,WU.uSg.value.w);WU.uWx.value.z=S.flowers;WU.uWx.value.w=S.grass;SSN.bl.value=S.flowers;for(const o of ssnLive())snwOff(o);}
+  if(SSN.t>.15||!SSN.S){SSN.t=0;const S=SSN.S=season(id),a=ssnAx(id);WU.uSe.value.set(S.gold,S.fresh,S.dull,S.snow);WU.uSf.value.set(a.x,a.y,a.z,W?W.wet:0);WU.uSg.value.set(S.litter,S.petals,S.ice,WU.uSg.value.w);WU.uWx.value.z=S.flowers;WU.uWx.value.w=S.grass;WU.uSt.value.set(S.lit0,S.lit1,S.thaw,S.melt);WU.uTm.value=SGT.tex;SSN.bl.value=S.flowers;for(const o of ssnLive())snwOff(o);}
   if(W){WU.uSf.value.w=W.wet;WU.uSg.value.w=W.rain;WU.uWx.value.x=W.sun;WU.uWx.value.y=W.fk||0;WU.uWd.value=W.gust||1;}
-  const A=SNW.a;A[0]=SSN.S.snow;A[1]=W?W.wet:0;A[2]=R;const ax=ssnAx(id);A[4]=ax.x;A[5]=ax.y;A[6]=ax.z;cvTick();}
+  const A=SNW.a;A[0]=SSN.S.snow;A[1]=W?W.wet:0;A[2]=R;A[3]=SSN.S.thaw;const ax=ssnAx(id);A[4]=ax.x;A[5]=ax.y;A[6]=ax.z;cvTick();}
 {const g0=grassTick;grassTick=function(dt){try{seasonTick(dt);}catch(e){if(!window._ssErr){window._ssErr=1;console.error(e);}}return g0(dt);};}
 /* the cockpit is a scene of its own round the same middle: no snow in there */
 {const r0=riPass;riPass=function(){const a=SNW.a[0],b=SNW.a[1];SNW.a[0]=SNW.a[1]=0;try{return r0.apply(this,arguments);}finally{SNW.a[0]=a;SNW.a[1]=b;}};}

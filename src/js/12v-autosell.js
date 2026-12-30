@@ -45,7 +45,7 @@ function autoHarvest(){if(!state||!state.items||!profile)return;const home=!stat
     rec.t0=rec.t0?rec.t0+n*per:now;any=true;
     const o=objs.items.get(k);if(o&&(!ms||pops++<12))moneyPop(o,txt||money);}
   if(any&&r0)try{awayCard(A,r0);}catch(e){console.warn('away',e);}
-  if(any){sfx('pick');if(xpN)try{xpSelf(xpN);}catch(e){}saveProfile();commit();renderInv();}}
+  if(any){cue('farmCoin');if(xpN)try{xpSelf(xpN);}catch(e){}saveProfile();commit();renderInv();}}
 /* n harvests of a crop into the bag; the words for it. Sunflowers give their seeds, and oil for the kitchen */
 function cropBag(rec,n){const R_=profile.res,t=rec.type,add=(k,v)=>{R_[k]=Math.min(STACK_MAX,(R_[k]||0)+v);};
   if(t==='sunflower'){seedAdd(seedKey(t,dnaOf(rec)),n);return`+${stackTxt(n)} ${n===1?'seed':'seeds'}${foodYield(t,n)}`;}

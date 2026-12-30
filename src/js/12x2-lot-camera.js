@@ -41,7 +41,7 @@ addEventListener('mousemove',e=>{LOTCAM.mx=e.clientX;LOTCAM.my=e.clientY;const D
 addEventListener('mouseup',e=>{if(e.button===2)LOTCAM.drag=null;});
 /* the user's button: on a lot in third person (or L), the raised view on or off; off keeps the normal third person view (SET.lotcam, also in Settings) */
 var LOTB=null,lotBS='';
-function lotViewSet(on){SET.lotcam=!!on;saveSet();$('sLot').checked=SET.lotcam;sfx('pick');toast(SET.lotcam?'Raised view on lots is on':'Raised view on lots is off',true);canvas.focus();}
+function lotViewSet(on){SET.lotcam=!!on;saveSet();$('sLot').checked=SET.lotcam;cue(SET.lotcam?'on':'off');toast(SET.lotcam?'Raised view on lots is on':'Raised view on lots is off',true);canvas.focus();}
 function lotBtnTick(){const show=!!fp&&!!fp.tp&&!fp.front&&(LOTCAM.on||!!fp.onLot)&&!fp.inRocket&&!fp.dive&&!fp.hs&&!fp.board&&!flight&&!scope&&!intro,s=show?(SET.lotcam?'1':'0'):'';if(s===lotBS)return;lotBS=s;
   if(!LOTB){LOTB=document.createElement('button');LOTB.id='lotB';LOTB.type='button';document.body.appendChild(LOTB);LOTB.onpointerdown=e=>e.stopPropagation();LOTB.onclick=()=>lotViewSet(!SET.lotcam);}
   LOTB.hidden=!show;if(show){LOTB.setAttribute('aria-pressed',String(!!SET.lotcam));LOTB.innerHTML=`<svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#14112b" stroke-width="2.4" stroke-linejoin="round"><path d="M4 17 16 7l12 10v10H4z" fill="${SET.lotcam?'#ffd84a':'#cfcbe0'}"/><path d="M13 27v-7h6v7z" fill="#fff"/></g></svg><span>Raised view<b>${SET.lotcam?'On':'Off'}</b></span><kbd>L</kbd>`;}}

@@ -136,10 +136,10 @@ function diaryRight(){const s=DY.sec,L=diaryList(s),D=diaryData()[s],e=L[DY.sel[
   $('dRight').innerHTML=`<div class="dPic${got?'':' lock'}">${p?`<img src="${got?p.url:p.dark}" data-pk="${p.k}" data-dk="${got?0:1}" alt="">`:'<i>?</i>'}</div><h3><small>${num(DY.sel[s])}</small> ${got?esc(e.name):'???'}</h3>
     ${got?(s==='p'?`<textarea class="dNote" data-note="${e.id}" placeholder="Write about this planet…" aria-label="Your notes on ${esc(e.name)}">${esc((profile.diaryNotes||{})[e.id]||'')}</textarea><p class="dWhen">First found ${when}</p>`
       :s==='r'?`<p class="dWhen">Unlocked ${when}</p>`:`<p>${esc(typeof e.desc==='function'?e.desc():e.desc)}</p><p class="dWhen">First found ${when}</p>`):`<p class="dHint">Not found yet.</p><p class="dHint">${esc(e.hint)}</p>`}`;}
-function openDiary(){const el=$('diary');if(!el.hidden)return;diaryTick(1);/* fresh photos of your own planets (you may have built since), taken in the background, every couple of minutes at most */for(const id of['nhome','home'])try{if(planetFound(id)&&!(Date.now()-(DPHOTO.fresh[id]||0)<120000)&&(id!=='home'||!profile.homeBoom)&&(id===here()||minis.has(id))){DPHOTO.fresh[id]=Date.now();diaryQueue('p:'+id+':photo',()=>diaryPlanetPhoto(id));}}catch(e){}el.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}diaryRender();sfx('pick');}
+function openDiary(){const el=$('diary');if(!el.hidden)return;diaryTick(1);/* fresh photos of your own planets (you may have built since), taken in the background, every couple of minutes at most */for(const id of['nhome','home'])try{if(planetFound(id)&&!(Date.now()-(DPHOTO.fresh[id]||0)<120000)&&(id!=='home'||!profile.homeBoom)&&(id===here()||minis.has(id))){DPHOTO.fresh[id]=Date.now();diaryQueue('p:'+id+':photo',()=>diaryPlanetPhoto(id));}}catch(e){}el.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}diaryRender();}
 function closeDiary(){const el=$('diary');if(el.hidden)return;el.hidden=true;canvas.focus();}
-$('diary').addEventListener('click',e=>{const m=e.target.closest('.dMarks button');if(m){if(DY.sec!==m.dataset.s){DY.sec=m.dataset.s;diaryRender(true);sfx('pick');}return;}
-  const c=e.target.closest('.dCard');if(c){DY.sel[DY.sec]=+c.dataset.i;document.querySelectorAll('#dLeft .dCard').forEach(b=>b.classList.toggle('on',b===c));diaryRight();return;}
+$('diary').addEventListener('click',e=>{const m=e.target.closest('.dMarks button');if(m){if(DY.sec!==m.dataset.s){DY.sec=m.dataset.s;diaryRender(true);cue('page');}return;}
+  const c=e.target.closest('.dCard');if(c){DY.sel[DY.sec]=+c.dataset.i;document.querySelectorAll('#dLeft .dCard').forEach(b=>b.classList.toggle('on',b===c));diaryRight();cue('tab');return;}
   if(e.target.closest('.dX')||e.target.id==='diary')closeDiary();});
 
 
