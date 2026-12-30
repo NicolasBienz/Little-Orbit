@@ -10,7 +10,7 @@
 - A corner of a mesh never snaps further than its own cell (the shards in the toe of the soles).
 - The far shape is only for people in the world, never in the viewer or on a screen.
 
-Files: `13zy-cl-0kit.js` (fabrics, cloth, shader, wearing) · `13zy-cl-1tailor.js` (collars, plackets, skirts, hats, gloves ...) · `13zy-cl-2basics.js` (T-shirt, jeans, sneakers: the yardstick) · `13zy-cl-3first.js` (one piece for every other slot) · designers' files `13zy-cl-4…7*.js` · `13zy-cl-8screen.js` (the wardrobe). Look at things with `tools/clothes/` (README there).
+Files: `13zy-cl-0kit.js` (fabrics, cloth, shader, wearing) · `13zy-cl-1tailor.js` (collars, plackets, skirts, hats, gloves ...) · `13zy-cl-2basics.js` (T-shirt, jeans, sneakers: the yardstick) · `13zy-cl-3first.js` (one piece for every other slot) · designers' files `13zy-cl-4…7*.js` (5shoes, 5shoesb, 5shoesc, 5shoesd, 5shoese = shoes and gloves) · `13zy-cl-8screen.js` (the wardrobe). Look at things with `tools/clothes/` (README there).
 
 ## A piece
 
@@ -122,7 +122,6 @@ Free shapes: everything of tkKit (`K.tube ring lathe ball box cut loft`, placed 
 - Wrist: `bothW(K,go,one,up)`; `up` lifts it off the glove. First person draws nothing of the wrist slot yet (`S.wr` in 1fp is never set, the watch neither).
 - Back: `straps` (two), `slant` (one across), `onTrunk(K,f)` = one stiff piece that follows no arm or leg: without it a cape tears when he sits or runs. Straps go under in a coat (the kit's backpack too).
 - `ang` on wrists and cheeks is only for their picture in the wardrobe. Contact sheets: `tools/lead/open/cl-extras/`.
-Files: `13zy-cl-0kit.js` (fabrics, cloth, shader, wearing) · `13zy-cl-1tailor.js` (collars, plackets, skirts, hats, gloves ...) · `13zy-cl-2basics.js` (T-shirt, jeans, sneakers: the yardstick) · `13zy-cl-3first.js` (one piece for every other slot) · designers' files `13zy-cl-4…7*.js` (5shoes, 5shoesb, 5shoesc, 5shoesd, 5shoese = shoes and gloves) · `13zy-cl-8screen.js` (the wardrobe). Look at things with `tools/clothes/` (README there).
 
 ## Shoes and gloves (13zy-cl-5*)
 - `CLO.shoe(K,o)` (`st` in 5shoes) draws one shoe from numbers: `r`/`h` = half width and height along a (ahead), `up` the ankle, `ys`/`sole` where the sole begins; it gives back E with places on it: `E.side(a,y,±1) E.top(a,l) E.back(y) E.front(ph) E.neck(y,g) E.end(y,g) E.arc(a,w)`, pieces `E.up_ E.over E.sole E.welt E.heel E.lace E.tongue E.sock E.pad E.brick`. Everything else shoes share: `CLO.shk` (shaft, foot = a bare foot with toes, ankle, insole, tufts, flower). l in `E.top` includes `K.S.mx`.

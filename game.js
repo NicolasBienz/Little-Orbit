@@ -25572,13 +25572,13 @@ NPL.ticks.push(dt=>{if(NPL.mgOff||!fp||!showAll||LOTCAM.on||FLY.on||flight||fp.i
    N = {p, own 1 at home, G its place, T the toon, g its group, x, z metres from the lot's middle, a which way he looks, act, ...}. Tests: tools/worlds/store/players/README.md. */
 {
 const S_=6,cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,SM=x=>{x=cl(x);return x*x*(3-2*x);},L_=s=>s.split('|');NPL.SLOT=S_;const MAX=9,NC_=.42;
-/* ================= looks ================= hat, hat colour, hat design, skin, shoes, size; leye eyes, pupil (12s01), ar armour he wears */
+/* ================= looks ================= hat, hat colour, hat design, skin, shoes, size; leye eyes, pupil (12s01) */
 const LK=(hat,hatCol,hatDes,lskin,lshoe,sc=1,o={})=>({hat,hatCol,hatDes,lskin,lshoe,leye:'black',pupil:'pie',pupCol:'',sc,/* caps and woolly hats sit higher and further back on them, or the brim hides half the eyes (09) */...(hat==='cap'||hat==='beanie'?{hatUp:1}:0),...o}),LOOK={
  orla:LK('cap','#e8b84a','plain','#9a5bc4','#5a3218',.98),grit:LK('beanie','#7fd0e8','stripes','#9aa0a8','#1f2f7a',1.02),vex:LK('none','#d8403a','plain','#8e1622','#14112b',1.04,{leye:'white',pupil:'cat'}),boom:LK('cap','#f08030','panels','#f27fb2','#2b2f3a',.95,{leye:'white',pupil:'flame'}),
- tank:LK('none','#9aa8b8','plain','#4a7fd0','#5a5f68',1.08,{ar:'arknight'}),moss:LK('tophat','#43206b','plain','#6fae4f','#43206b',.97),fizz:LK('beanie','#55d8b0','twotone','#4a7fd0','#f08a24',.90,{leye:'white',pupil:'star'}),turn:LK('straw','#f0c040','plain','#f08a24','#5a3218',1.03),
+ tank:LK('none','#9aa8b8','plain','#4a7fd0','#5a5f68',1.08),moss:LK('tophat','#43206b','plain','#6fae4f','#43206b',.97),fizz:LK('beanie','#55d8b0','twotone','#4a7fd0','#f08a24',.90,{leye:'white',pupil:'star'}),turn:LK('straw','#f0c040','plain','#f08a24','#5a3218',1.03),
  clover:LK('straw','#6fc85a','twotone','#f7c92b','#2f7a3a',.94,{leye:'white',pupil:'round'}),cog:LK('cap','#e0873a','twotone','#9aa0a8','#3a2418',1.06),volt:LK('beanie','#ffe04a','twotone','#1f2f7a','#ffe04a',.96,{leye:'white',pupil:'bolt'}),gizmo:LK('cap','#19d0ff','propeller','#f7c92b','#e2382e',.93,{leye:'white',pupil:'iris'}),
  plum:LK('cap','#c87850','plain','#e2382e','#1f2f7a',1.05),fern:LK('straw','#4fae62','stripes','#6fae4f','#8a5a2a',.95),dabs:LK('beanie','#ff6ab0','plain','#f4f1ea','#ff6ab0',.99,{leye:'white',pupil:'heart'}),coral:LK('cap','#3aa0e0','stripes','#f08a24','#1f2f7a',1.0,{leye:'white',pupil:'drop'}),
- nood:LK('none','#e84a3a','plain','#f7c92b','#a3000f',1.0,{ar:'arcartoon'}),mamma:LK('beanie','#48a860','stripes','#e2382e','#f4f1ea',1.08),syrup:LK('tophat','#8a4a20','twotone','#f2b45a','#5a3218',.96),snooze:LK('beanie','#6a78d8','stripes','#9a5bc4','#f4f1ea',.97,{leye:'white',pupil:'moon'}),
+ nood:LK('none','#e84a3a','plain','#f7c92b','#a3000f',1.0),mamma:LK('beanie','#48a860','stripes','#e2382e','#f4f1ea',1.08),syrup:LK('tophat','#8a4a20','twotone','#f2b45a','#5a3218',.96),snooze:LK('beanie','#6a78d8','stripes','#9a5bc4','#f4f1ea',.97,{leye:'white',pupil:'moon'}),
  baron:LK('tophat','#14112b','plain','#f4f1ea','#14112b',1.03,{leye:'white',pupil:'dollar'}),zed:LK('straw','#88c048','panels','#9a5a34','#3a5a2a',1.05),wool:LK('beanie','#e8a0c0','panels','#f27fb2','#f4f1ea',.92),loop:LK('tophat','#ff4a8a','stripes','#4a7fd0','#ffd84a',.96,{leye:'white',pupil:'spiral'})};
 NPL.LOOK=LOOK;
 /* ================= rockets ================= shell, body, paint, finish, wings, window, antenna */
@@ -91352,31 +91352,33 @@ addEventListener('keydown',e=>{if(!WDR.on||$('custom').hidden||e.ctrlKey||e.meta
 INVW_STEPS.push(()=>{if(!charR||!TOON.tpl)return true;setS();const T=bodyT();S0.add(T.root);CLO.put(T,{top:['tee','plain',[]]});charR.compile(S0,S0.cam);return true;});
 }
 /* ---------- what the players of the Corner Store's city wear ---------- (13zy-cl-9city; the players: 13cp2-players-people, NPL.LOOK)
-   W: id → {slot:[id,style,[colours]]}. Without `hat` they keep the hat of their look (hat, hatCol, hatDes there). The two in armour have none. */
+   W: id → {slot:[id,style,[colours]]}. Without `hat` they keep the hat of their look (hat, hatCol, hatDes there). TinTank is a smith, NoodleKnight a page with a cook's headband: nobody wears armour in the city. */
 if(typeof NPL!=='undefined'&&NPL.LOOK){
 const W={
-orla:{top:['tee','plain',['#f3f0e6']],bottom:['jeans','cuffed'],shoes:['sneaker','canvas',['#e8b84a']],back:['backpack','canvas',['#5c6647']]},
-grit:{coat:['bomber','leather'],bottom:['jeans','black'],shoes:['sneaker','skate'],top:['tee','plain',['#5b5c63']]},
-vex:{coat:['bomber','satin',['#23232a','#d8382e']],bottom:['jeans','black'],shoes:['sneaker','basket'],gloves:['gloves','driver']},
-boom:{full:['dungarees','paint'],top:['tee','ringer',['#f08030']],shoes:['sneaker','canvas',['#23232a']]},
-moss:{top:['tee','vneck',['#d9cdb4']],bottom:['jeans','classic',['#5a3a24']],neck:['scarf','aviator',['#7d4fb0']]},
-fizz:{top:['tee','tiedye'],bottom:['jeans','patched'],shoes:['sneaker','slip']},
-turn:{full:['dungarees','denim'],top:['tee','breton',['#f6f1e4','#8c1c2c']],gloves:['gloves','garden'],shoes:['sneaker','canvas',['#5a3a24']]},
-clover:{top:['tee','plain',['#f6f1e4']],bottom:['skirt','tiers',['#2f6b3a']],shoes:['sneaker','court'],socks:['socks','frill']},
-cog:{full:['dungarees','stripe'],top:['tee','plain',['#a9a7a2']],gloves:['gloves','leather'],neck:['scarf','bandana']},
-volt:{coat:['bomber','varsity',['#24376e','#f2c230']],bottom:['jeans','classic'],shoes:['sneaker','basket',['#f2c230']]},
-gizmo:{top:['tee','raglan',['#f6f1e4','#1f8a86']],bottom:['jeans','cuffed'],shoes:['sneaker','runner'],back:['backpack','rocket'],wrist:['watch','comic']},
-plum:{coat:['bomber','open'],top:['tee','plain',['#24376e']],bottom:['jeans','classic'],shoes:['sneaker','court']},
-fern:{full:['dungarees','flower'],top:['tee','breton'],shoes:['sneaker','canvas',['#2f6b3a']]},
-dabs:{top:['tee','plain',['#ee7fa8']],bottom:['skirt','denim'],socks:['socks','tube'],shoes:['sneaker','skate'],face:['glasses','heart']},
-coral:{top:['tee','breton'],bottom:['jeans','white'],shoes:['sneaker','slip'],face:['glasses','sun']},
-mamma:{top:['tee','vneck',['#f6f1e4']],bottom:['skirt','swing',['#2f6b3a']],shoes:['sneaker','court'],wrist:['watch','gold']},
-syrup:{coat:['bomber','quilt',['#5a3a24']],bottom:['jeans','classic'],neck:['scarf','tartan']},
-snooze:{top:['tee','raglan',['#f6f1e4','#7d4fb0']],bottom:['jeans','classic',['#5b5c63']],socks:['socks','slouch'],neck:['scarf','chunky']},
-baron:{coat:['bomber','satin',['#23232a','#d8a35a']],bottom:['jeans','black'],gloves:['gloves','leather',['#f6f1e4']],wrist:['watch','gold']},
-zed:{full:['dungarees','cord',['#a8703c']],top:['tee','plain',['#d9cdb4']],back:['backpack','hike']},
-wool:{top:['tee','plain',['#f6c3cf']],bottom:['skirt','tulle'],gloves:['gloves','wool',['#e8a0c0']],neck:['scarf','striped',['#e8a0c0','#f6f1e4']],socks:['socks','ribbed']},
-loop:{top:['tee','tiedye'],bottom:['jeans','bell'],face:['glasses','round'],shoes:['sneaker','canvas',['#7d4fb0']]}};
+orla:{full:['overalls','road'],hat:['hardhat','miner'],shoes:['boots','work'],gloves:['workgloves','rigger'],back:['backpack','canvas',['#5c6647']]},
+grit:{top:['flannel','plain'],coat:['denimjacket','sherpa'],bottom:['cargo','worker'],shoes:['boots','hiking'],gloves:['fingerless','worn']},
+vex:{coat:['biker','studs'],top:['tank','plain',['#23232a']],bottom:['leather','studs'],shoes:['boots','black'],gloves:['fingerless','studs']},
+boom:{full:['overalls','aviator'],neck:['scarf','aviator',['#f08030']],shoes:['boots','black'],gloves:['driving','holes']},
+tank:{top:['henley','rolled'],bottom:['leather','laced'],shoes:['boots','steel'],gloves:['gauntlets','knight'],face:['beard','braid']},
+moss:{coat:['capecoat','plum'],top:['turtle','fine',['#43206b']],bottom:['knickers','classic'],socks:['kneesocks','diamonds'],shoes:['loafer','velvet'],hat:['wizard','moss']},
+fizz:{coat:['labcoat','splash'],top:['tee','tiedye'],bottom:['jeans','patched'],shoes:['sneaker','slip'],face:['eyegog','lab']},
+turn:{full:['dungarees','denim'],top:['flannel','plain'],gloves:['gardengloves','claws'],shoes:['welly','garden']},
+clover:{full:['dress','gingham'],shoes:['clogs','wood'],socks:['anklesocks','scallop']},
+cog:{full:['overalls','mechanic'],gloves:['workgloves','mechanic'],shoes:['boots','steel'],face:['moustache','brush'],hat:['newsboy','stripe']},
+volt:{coat:['varsity','bolt'],top:['tee','plain',['#23232a']],bottom:['track','classic'],shoes:['sneaker','basket',['#f2c230']],hat:['headphones','studio']},
+gizmo:{top:['waistcoat','plain'],bottom:['shorts','classic'],socks:['kneesocks','diamonds'],shoes:['smart','brogue'],face:['monocle','cogs'],back:['backpack','rocket'],wrist:['watch','comic']},
+plum:{top:['flannel','big'],bottom:['cargo','straps'],shoes:['boots','moc'],neck:['strapped','tape'],hat:['hardhat','yellow']},
+fern:{full:['work','garden'],shoes:['welly','flower'],gloves:['gardengloves','leaves'],hat:['sunhat','garden']},
+dabs:{full:['overalls','painter'],hat:['beret','painter'],gloves:['barehands','paint'],shoes:['clogs','painted']},
+coral:{full:['work','fisher'],hat:['souwester','yellow'],shoes:['welly','yellow'],face:['beard','round']},
+nood:{full:['story','page'],shoes:['fancyshoes','elf'],gloves:['gauntlets','knight'],hat:['chef','sushi']},
+mamma:{full:['work','chef'],hat:['chef','pizza'],shoes:['clogs','leather']},
+syrup:{full:['suit','checks'],shoes:['smart','spats'],face:['monocle','gold']},
+snooze:{full:['pyjamas','moons'],hat:['nightcap','moon'],shoes:['slippers','rabbit']},
+baron:{full:['evening','tails'],shoes:['smart','patent'],gloves:['gloves','leather',['#f6f1e4']],hat:['silkhat','silk'],face:['moustache','curl']},
+zed:{full:['work','explorer'],hat:['hardhat','dive'],shoes:['boots','hiking'],neck:['strapped','bino']},
+wool:{top:['jumper','fairisle'],bottom:['longskirt','tiers'],socks:['woolsocks','fluffy'],shoes:['snowboots','pompon'],gloves:['woolgloves','pompon'],neck:['scarf','striped',['#e8a0c0','#f6f1e4']]},
+loop:{full:['evening','ring'],shoes:['boots','black'],face:['cheeks','star']}};
 for(const id in W)if(NPL.LOOK[id])NPL.LOOK[id].wear=W[id];
 }
 /* ---------- the weapon room (13zy-class-0room) ---------- House → Decorations: 'wproom', skill w0 "Weapon room" (the first of War Zone, 12zs), costs nothing, one a save. Four styles.
