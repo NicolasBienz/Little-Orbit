@@ -16,7 +16,7 @@ var WCL={T:[.0222,.0141,.113],R:34,OUT:12,st:null,live:new Map(),left:new Set(),
 {
 const TY=['pine','boulder','wplant','stick','pebble'],DEAD=.08,V=()=>new THREE.Vector3(),_d=V(),_e=V(),_c=V();
 const NEAR={low:[11,12,8,8],medium:[17.4,17,11,10.6],high:[20.5,20,13,12.5],ultra:[26,28,16,17]};/* rock, bush, plant, stick and small stone: from here on its far shape is what you'd see anyway */
-const FAR={B:[170,235],P:[46,66],S:[26,37]},FARQ={low:.6,medium:.8,high:1,ultra:1.3};
+const FAR={B:[170,235],P:[46,66],S:[26,37]},FARQ={low:.48,medium:.8,high:1,ultra:1.3};
 const ss=(a,b,x)=>{x=x<=a?0:x>=b?1:(x-a)/(b-a);return x*x*(3-2*x);},K4=Math.PI/4;
 /* a number 0..1 from whole numbers */
 const hs=(a,b,c,d)=>{let h=Math.imul(a^0x9e3779b9,0x85ebca6b)^Math.imul(b+0x7f4a7c15|0,0xc2b2ae35);h=Math.imul(h^h>>>15,0x27d4eb2f)^Math.imul(c+0x165667b1|0,0x9e3779b1);h=Math.imul(h^h>>>13,0x85ebca6b)^Math.imul(d+0x2545f491|0,0xc2b2ae35);h=Math.imul(h^h>>>16,0x45d9f3b);h^=h>>>15;return(h>>>0)/4294967296;};
@@ -40,7 +40,7 @@ function plan(st){const sig=sigOf(st),L=WCL.plans;let P=L.find(p=>p.sig===sig);i
  /* the land, felt out at the 1500 even points: the numbers are set so that all of it together comes to WCL.T a square metre (woods can't get denser than a tree a slot, so it takes a few rounds) */
  const S=[];withR(st,()=>{for(const d of FIB){const wd=waterDist(d,st.water);if(wd>.3)S.push([wd,...place(s,d,R0,wd,[])]);}});P.land=S.length/FIB.length*4*Math.PI*R0*R0;
  const fit=(want,top,least,per)=>{let k=per;const G=S.map(q=>q[0]<least?0:want([q[1],q[2],q[3],q[4]])),goal=per*S.length;for(let r=0;r<14;r++){let a=0;for(const g of G)a+=Math.min(top,k*g);if(!(a>0))break;k*=Math.min(3,goal/a);}return k;};
- P.kT=fit(wantT,.44,1.2,WCL.T[0]*P.A);P.kB=fit(wantB,.62,1.3,WCL.T[1]*P.A);P.kP=fit(wantP,.86,.6,WCL.T[2]*P.A/4.3);
+ P.kT=fit(wantT,.30,1.2,WCL.T[0]*P.A);P.kB=fit(wantB,.62,1.3,WCL.T[1]*P.A);P.kP=fit(wantP,.86,.6,WCL.T[2]*P.A/4.3);
  L.unshift(P);L.length=Math.min(L.length,4);return P;}
 /* the cell a direction lies in */
 const cellAt=(P,d)=>{const a=[Math.abs(d.x),Math.abs(d.y),Math.abs(d.z)],z=a[0]>=a[1]&&a[0]>=a[2]?0:a[1]>=a[2]?1:2,f3=z===2?0:z===0?1:2,A=SD[f3],w=d.getComponent(A[2]),C=P.C,q=x=>Math.max(0,Math.min(C-1,Math.floor((Math.atan(x/Math.abs(w))/K4+1)/2*C)));return(f3+(w<0?3:0))*C*C+q(d.getComponent(A[1]))*C+q(d.getComponent(A[0]));};
@@ -54,7 +54,7 @@ function cellMake(P,c,st){const{s,C,N,R0}=P,f=Math.floor(c/(C*C)),ci=c%C,cj=Math
  for(let b=0;b<4;b++)for(let a=0;a<4;a++){const i=ci*4+a,j=cj*4+b,q=f*4096+i,S=(b*4+a)*16,h=x=>hs(s,q,j,x),at=(x,y,o)=>dirOf(f,(i+x)/N*2-1,(j+y)/N*2-1,o);
   const u=((i+.5)/N*2-1)*K4,v=((j+.5)/N*2-1)*K4,X=Math.tan(u),Y=Math.tan(v),ar=(1+X*X)*(1+Y*Y)/Math.pow(1+X*X+Y*Y,1.5)*4*K4*K4/(N*N)*R0*R0/P.A,w=Math.sqrt(ar*P.A);/* how wide the slot is */
   at(.5,.5,_d);const wm=dry?99:waterDist(_d,W);if(wm<-2.6)continue;place(s,_d,R0,wm,_o);const big=G&&a===gi&&b===gj,by=G&&Math.abs(a-gi)<2&&Math.abs(b-gj)<2,m=.68/w;
-  let px=m+(1-2*m)*h(11),py=m+(1-2*m)*h(12);if(big){px=.35+.3*h(11);py=.35+.3*h(12);}at(px,py,_d);const wd=dry?99:wm>4?wm:waterDist(_d,W);let bt=0;const pt=Math.min(.44,P.kT*wantT(_o))*ar,pb=Math.min(.62,P.kB*wantB(_o))*ar;
+  let px=m+(1-2*m)*h(11),py=m+(1-2*m)*h(12);if(big){px=.35+.3*h(11);py=.35+.3*h(12);}at(px,py,_d);const wd=dry?99:wm>4?wm:waterDist(_d,W);let bt=0;const pt=Math.min(.30,P.kT*wantT(_o))*ar,pb=Math.min(.62,P.kB*wantB(_o))*ar;
   if(G===1&&by){if(big&&wd>2.6){add(O.T,0,S,_d,{sc:1.75+.45*h(13)});bt=1;}}
   else if(G===2&&by){if(wd>1.3&&(big||h(14)<.42)){add(O.B,1,S,_d);bt=2;}}
   else if(h(14)<pt*k[0]){if(wd>1.2){add(O.T,0,S,_d);bt=1;}}
@@ -110,7 +110,7 @@ const count=n=>{if(typeof XPB!=='undefined'&&XPB.st===state)XPB.n+=n;/* nobody b
 /* they're nothing for the belts and factories to look at again */
 const quiet=f=>{const a=FAC.dirty,b=typeof BNB!=='undefined'?BNB.st:0;try{return f();}finally{FAC.dirty=a;if(typeof BNB!=='undefined')BNB.st=b;}};
 function putOne(E,obj){const q=E.todo.pop();if(state.items[q.k]){E.on.set(q.n,q);return;}const r=recOf(q,E.c);state.items[q.k]=r;E.on.set(q.n,q);count(1);if(!obj)return;const w=q.t===0&&CTW.W.get(q.k);quiet(()=>addObj('items',q.k,r));/* a tree goes on as it was drawn */if(q.t===0){const e=CTW.L.get(q.k);if(e&&w&&w.q>=0){e.q=w.q;e.old=w.old;e.k=w.k;e.S=w.S;}CTW.W.delete(q.k);}}
-function drop(E){syncOne(E);const I=state.items;let n=0;quiet(()=>{for(const q of E.on.values()){const r=I[q.k];if(!r)continue;if(!r.wzq||!same(r)||!plain(r)){WCL.left.add(q.k);continue;}delete I[q.k];removeObj('items',q.k);n++;}});count(-n);WCL.live.delete(E.c);WCL.wet=1;}
+function drop(E){syncOne(E);const I=state.items;let n=0;quiet(()=>{for(const q of E.on.values()){const r=I[q.k];if(!r)continue;if(!r.wzq||!same(r)||!plain(r)){WCL.left.add(q.k);continue;}delete I[q.k];removeObj('items',q.k);n++;}});count(-n);WCL.live.delete(E.c);E.O.bk=null;WCL.wet=1;}
 /* what's missing from it was taken away */
 function syncOne(E){const st=WCL.st,I=itemsNow(),L=[];for(const[n,q]of E.on)if(!I[q.k]&&!(st.tuck&&st.tuck[q.k])&&!(moving&&moving.key===q.k)){L.push(n);E.on.delete(n);}if(L.length){goneAdd(st,E.c,L);WCL.wet=1;}/* moved somewhere else: it won't grow here again either way, its key is taken */}
 WCL.sync=()=>{if(mine())for(const E of WCL.live.values())syncOne(E);};
@@ -127,6 +127,8 @@ const carry=st=>{const old=WCL.st,LFs=lots(st),blk=block(st,LFs);WCL.st=st;for(c
 {const b0=bindWallet;bindWallet=function(st){const r=b0(st),o=WCL.st;if(st&&o&&st!==o&&st.wild&&o.wild&&state===o&&st.wild.s===o.wild.s&&st.visit===o.visit)try{carry(st);}catch(e){console.error('wild carry',e);}return r;};}
 {const e0=enterWorld;enterWorld=function(st,k){try{WCL.enter(st);}catch(e){console.error('wild enter',e);clear();}return e0.apply(this,arguments);};}
 {const n0=snapState;snapState=()=>{WCL.sync();return n0();};const s0=save;save=function(){WCL.sync();return s0.apply(this,arguments);};}
+/* a lot laid far from where you are (building, from high up): what stands there makes room too */
+{const n0=clearNature;clearNature=function(rec){let n=n0(rec);if(mine()){const F=prepLot(rec),P=plan(state);for(const c of round(P,F.c,Math.hypot(F.w,F.h)*T/2+2)){if(WCL.live.has(c))continue;const g=goneIn(state,c),L=cell(P,c,state).all.filter(q=>!(g&&g.has(num(q.n)))&&!state.items[q.k]&&insideLot(F,q.d,(RAD[TY[q.t]]||.5)*.8)).map(q=>q.n);if(L.length){goneAdd(state,c,L);n+=L.length;WCL.wet=1;}}}return n;};}
 /* ---- every frame (before the light) ---- */
 const spot=o=>{if(fp&&fp.p)return o.copy(fp.p).normalize();return o.copy(cam.f).normalize();};
 function stream(dt){const P=plan(state),out=!fp&&!intro,r=out?Math.min(60,WCL.R*.7+cam.dist*.55):WCL.R;spot(_c);
@@ -147,18 +149,18 @@ const push=(q,f)=>{const b=batch(q);if(!b)return false;if(b.n>=b.cap){b.cap*=2;c
 const STUB={visible:true,parent:true};
 const treeOf=(q,c)=>{const r=recOf(q,c),s=ctSpec(r,CTW.look),k=s.sc,e={key:q.k,rec:r,o:STUB,s,q:-1,old:-1,k:1,g:1,sz:k,at:V().copy(q.d).multiplyScalar(R+2*k),up:q.d,M:new THREE.Matrix4(),A:[s.off,s.ha,1,s.row+s.fr],S:[0,0,-9,0],N:[0,0,0,0]};freeFrame(_o3,q.d,_s.set(...r.f),0);e.M.compose(_o3.position,_o3.quaternion,_p.set(k,k,k));return e;};
 function pack(){const P=plan(state),st=state,I=itemsNow(),cp=camera.position,rc=cp.length()||1,Q=GFX.q in FARQ?GFX.q:'medium',fq=FARQ[Q]*.62/Math.tan(camera.fov*Math.PI/360),N=NEAR[Q],all=mapBig||document.body.classList.contains('invopen');WCL.owe=0;WCL.gn=0;const nr=WCL.nr=performance.now();
- for(const b of WCL.B.values())b.n=0;const hc=rc<=R?.12:hzAngle(rc),aT=Math.max(all?1.7:0,hc+hzAngle(R+9)+P.rad/R),aB=hc+hzAngle(R+1.4)+P.rad/R,ux=cp.x/rc,uy=cp.y/rc,uz=cp.z/rc,cT=Math.cos(Math.min(Math.PI,aT)),cB=Math.cos(Math.min(Math.PI,aB)),W=new Set();let late=0;
+ for(const b of WCL.B.values())b.n=0;const hc=rc<=R?.12:hzAngle(rc),aT=Math.max(all?1.7:0,hc+hzAngle(R+9)+P.rad/R),aB=hc+hzAngle(R+1.4)+P.rad/R,ux=cp.x/rc,uy=cp.y/rc,uz=cp.z/rc,cT=Math.cos(Math.min(Math.PI,aT)),cB=Math.cos(Math.min(Math.PI,aB)),W=new Set(),hz=h=>Math.cos(Math.min(Math.PI,hc+hzAngle(R+h)+.6/R)),hS=hz(.22),hP=hz(.95),hB=hz(1.7);let late=0;
  const f2=(F,d2)=>{const a=F[0]*fq,b=F[1]*fq;return d2<=a*a?1:d2>=b*b?0:(b-Math.sqrt(d2))/(b-a);},far=FAR.B[1]*fq+P.rad+2;
  for(let c=0;c<P.n;c++){const x=P.mid[c*3],y=P.mid[c*3+1],z=P.mid[c*3+2],k=x*ux+y*uy+z*uz;if(k<cT)continue;
   /* cells nobody has worked out yet: a few milliseconds a time, the rest at the next look */if(!P.cells[c]){if(performance.now()-nr>(LND.on?9:2.5)){late=1;continue;}cell(P,c,st);}
   const O=P.cells[c],E=WCL.live.get(c);if(!O.gx||O.gs!==st||O.gt!==(st.wild.x&&st.wild.x[c.toString(36)])){O.gx=goneIn(st,c)||new Set();O.gs=st;O.gt=st.wild.x&&st.wild.x[c.toString(36)];if(!E)O.bk=null;}
   if(!E&&!O.bk){WCL.blk=WCL.blk||block(st,LF.values());O.bk=new Set();for(const q of O.all)if(WCL.blk(q))O.bk.add(q.n);}const no=q=>O.gx.has(num(q.n))||(E?!E.on.has(q.n)&&!E.todo.includes(q):O.bk.has(q.n));
   for(const q of O.T){if(I[q.k]||no(q))continue;W.add(q.k);if(!CTW.W.has(q.k))CTW.W.set(q.k,treeOf(q,c));}
-  if(k<cB)continue;const dx=x*R-cp.x,dy=y*R-cp.y,dz=z*R-cp.z,dc=Math.sqrt(dx*dx+dy*dy+dz*dz);if(dc>far)continue;
-  for(const[L,F,i]of[[O.B,FAR.B,0],[O.P,FAR.P,2],[O.S,FAR.S,3]]){if(dc-P.rad-1>F[1]*fq)continue;for(const q of L){const r=I[q.k];if(!r&&no(q))continue;const ax=q.d.x*R-cp.x,ay=q.d.y*R-cp.y,az=q.d.z*R-cp.z,d2=ax*ax+ay*ay+az*az;
+  if(k<cB)continue;const dx=x*R-cp.x,dy=y*R-cp.y,dz=z*R-cp.z,dc=Math.sqrt(dx*dx+dy*dy+dz*dz);if(dc>far&&(fp||!E))continue;
+  for(const[L,F,i]of[[O.B,FAR.B,0],[O.P,FAR.P,2],[O.S,FAR.S,3]]){if(dc-P.rad-1>F[1]*fq&&(fp||!E))continue;for(const q of L){const r=I[q.k];if(!r&&no(q))continue;const ax=q.d.x*R-cp.x,ay=q.d.y*R-cp.y,az=q.d.z*R-cp.z,d2=ax*ax+ay*ay+az*az,low=q.d.x*ux+q.d.y*uy+q.d.z*uz<(i===3?hS:i===2&&q.v!==4?hP:hB);/* below the horizon, by how tall it is */
     if(r){/* it's here: itself when near or changed, else one of the many */const o=objs.items.get(q.k);if(!o)continue;const n=N[i===2&&q.v===4?1:i],nearer=!fp||all||d2<n*n*(o.userData.wzOff?.94:1)||!r.wzq||!plain(r)||!same(r);if(nearer){if(o.userData.wzOff){o.userData.wzOff=0;if(!o.userData.hzOff)o.visible=true;}continue;}
-      if(!q.F)looks(q,st);if(push(q,f2(F,d2))&&!o.userData.wzOff){o.userData.wzOff=1;if(o.userData.hzOff)o.userData.hzOff=0;}if(o.userData.wzOff)o.visible=false;continue;}
-    const f=f2(F,d2);if(f<=.02)continue;if(!q.F){if(performance.now()-nr>(LND.on?12:4.5)){late=1;continue;}looks(q,st);}push(q,f);}}}
+      if(!q.F)looks(q,st);if((low||push(q,f2(F,d2)))&&!o.userData.wzOff){o.userData.wzOff=1;if(o.userData.hzOff)o.userData.hzOff=0;}if(o.userData.wzOff)o.visible=false;continue;}
+    const f=f2(F,d2);if(f<=.02)continue;if(low)continue;if(!q.F){if(performance.now()-nr>(LND.on?12:4.5)){late=1;continue;}looks(q,st);}push(q,f);}}}
  WCL.blk=null;for(const k of CTW.W.keys())if(!W.has(k))CTW.W.delete(k);CTW.wet=1;
  for(const b of WCL.B.values()){const m=b.m,a=m.instanceMatrix;m.count=b.n;m.visible=b.n>0;if(b.n){a.clearUpdateRanges();a.addUpdateRange(0,b.n*16);a.needsUpdate=true;}}
  WCL.wet=late||WCL.owe?1:0;}
@@ -179,5 +181,5 @@ const without=st=>{const I={};for(const k in st.items)if(!st.items[k].wzq)I[k]=s
   const by=new Map();let n=0;for(const r of rock){const F=NAT.far(r);freeFrame(_o3,r.wzq.d,_s.set(...r.f),0);_q.setFromAxisAngle(_s.set(0,1,0),F.turn);const M=new THREE.Matrix4().compose(_o3.position,_o3.quaternion.multiply(_q),_s.setScalar(F.sz));(by.get(F.k)||by.set(F.k,[F,[]]).get(F.k))[1].push(M);if(++n%40===0)yield;}
   for(const[F,Q]of by.values()){const m=new THREE.InstancedMesh(F.geo(),F.mat,Q.length);Q.forEach((M,i)=>m.setMatrixAt(i,M));m.frustumCulled=false;m.raycast=()=>{};m.userData={noShadow:1};out.g.add(m);yield;}};}
 /* the little worlds on the rocket's screen show at most 170 things: some hundred trees and rocks to choose from, from all round */
-{const g0=glbBuild;glbBuild=function*(G,st){if(!st.wild){yield*g0(G,st);return;}const L=yield*WCL.job(st,'TB'),I=without(st),T=L.filter(r=>r.type==='pine'),B=L.filter(r=>r.type!=='pine'),some=(A,n)=>{const s=Math.max(1,A.length/n);for(let i=0;i<A.length;i+=s){const r=A[Math.floor(i)];I[r.wzq.k]=r;}};some(T,520);some(B,90);yield;yield*g0(G,Object.create(st,{items:{value:I,enumerable:true}}));};}
+{const g0=glbBuild;glbBuild=function*(G,st){if(!st.wild){yield*g0(G,st);return;}const L=yield*WCL.job(st,'TB'),I=without(st),T=L.filter(r=>r.type==='pine'),B=L.filter(r=>r.type!=='pine'),some=(A,n)=>{const s=Math.max(1,A.length/n);for(let i=0;i<A.length;i+=s){const r=A[Math.floor(i)];I[r.wzq.k]=r;}};some(T,1500);some(B,60);yield;yield*g0(G,Object.create(st,{items:{value:I,enumerable:true}}));};}
 }
