@@ -38,7 +38,8 @@ function styWork(ms){if(!STY.jobs.length)return;const t=performance.now();SL.end
 /* for a world's list of steps (…Work): the shape of rec is made first, 2 ms a step, before the thing itself is */
 function*styFirst(rec){const d=ITEM_BY[rec.type];for(let n=0;n<900&&!(styReady(rec,0)&&(!d||!d.soon||d.soon(rec)));n++){styWork(2);if(CRK.jobs.size)CRK.work(2);yield;}}
 /* a shape is there: who waited for it gets it */
-function styDone(k){const W=STY.wait.get(k);if(W){STY.wait.delete(k);let n=0;for(const key of W){const rec=state&&state.items[key],d=rec&&ITEM_BY[rec.type];if(!d||!d.sty||!objs.items.has(key))continue;if(styPKey(d,styLook(d,rec),rec)!==k)continue;removeObj('items',key);addObj('items',key,rec);n++;}
+function styDone(k){const W=STY.wait.get(k);if(W){STY.wait.delete(k);let n=0,L=null;for(const key of W){const rec=state&&state.items[key],d=rec&&ITEM_BY[rec.type],o=objs.items.get(key);if(!o)continue;if(!d||!d.sty||styPKey(d,styLook(d,rec),rec)!==k){/* not to be had right now (while a world is being put up): it stays on the list, or the plain block stood there for ever */if(o.userData.wait===k)(L||(L=new Set())).add(key);continue;}removeObj('items',key);addObj('items',key,rec);n++;}
+   if(L){STY.wait.set(k,L);STY.redo=.5;}
    if(n){ROOM.dirty=1;ROOM.ver++;try{lampLook();}catch(e){}}}
   if(STY.hand===k){STY.hand=null;hoverKey='~';try{updateHover();}catch(e){}}}
 /* until then: a plain block about as big, in the colour it will have */
@@ -154,4 +155,4 @@ function styLod(){const e=camera.matrixWorld.elements,cx=e[12],cy=e[13],cz=e[14]
 function styFor(c,px){const e=c.matrixWorld.elements,B=[];for(const r of STYL){const lo=r.p.lo;if(!lo||r.hold||!r.far||!r.c||!r.G.visible)continue;const m=Math.max(.3,Math.hypot(r.c.x-e[12],r.c.y-e[13],r.c.z-e[14])-lo.r*r.s)/px/r.s,v=lo.c2/m<STY.px2?2:lo.c/m<STY.px?1:0,v0=r.lv;if(v===v0)continue;styLv(r,v);if(r.lv===v0)continue;B.push(r,v0);for(const f of r.lv===1?r.far.a:r.lv===2?r.far.b:[])if(f.n&&f.m.material!==f.n.o.material)f.m.material=f.n.o.material;}return()=>{for(let i=0;i<B.length;i+=2)styLv(B[i],B[i+1]);};}
 /* the scene and its groups never move: so what stands still in them is really left out */scene.matrixAutoUpdate=false;for(const g of Object.values(groups))g.matrixAutoUpdate=false;
 /* once a frame (13-loop) */
-function styFast(dt){styWork(document.hidden?2:intro&&intro.menu?9:FINQ.length?4:STY.ms);styLod();}
+function styFast(dt){if(STY.redo>0&&(STY.redo-=dt)<=0)for(const k of[...STY.wait.keys()])if(STY.geo.has(k)&&!STY.by.has(k))styDone(k);styWork(document.hidden?2:intro&&intro.menu?9:FINQ.length?4:STY.ms);styLod();}
