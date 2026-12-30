@@ -15,3 +15,5 @@
 /* the inventory's map: the same frame */
 #invMap{border:2px solid transparent;border-radius:12px;box-shadow:none}
 #invMap::before{content:"";position:absolute;inset:-6.5px;pointer-events:none;border:14px solid transparent;border-image:var(--mmF) 22 stretch}
+/* the big map lies over the signs of pins in the world */
+body:has(#minimap.big) #pinHud{visibility:hidden}
