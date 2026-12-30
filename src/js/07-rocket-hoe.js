@@ -188,7 +188,7 @@ function engLabel(){/* the only words on it */if(!ENG.lab)return;const x=ENG.lab
   x.font='700 62px Fredoka,system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#14110c';x.fillText('1 birdpower',256,68);ENG.labT.needsUpdate=true;}
 function engPet(){if(!ENG.g||ENG.cine||ENG.pet)return;ENG.pet={t:0,last:performance.now(),s:{}};try{sample('impact-light-soft',{rate:1.3,g:.6});sample('impact-light-soft',{at:.16,rate:1.4,g:.6});}catch(e){}}
 /* you see him all the time through the glass: he stands about, and runs for as long as the rocket is out in space */
-function engLive(){if(!ENG.g||ENG.cine)return;const now=performance.now(),dt=Math.min(.05,(now-(ENG.lt||now))/1000),U=ENG.bird.userData,want=RI.fixed?0:.75;ENG.lt=now;ENG.lr=(ENG.lr||0)+(want-(ENG.lr||0))*Math.min(1,dt*2);const r=ENG.lr<.02?0:ENG.lr;ENG.lp=(ENG.lp||0)+r*60*dt;
+function engLive(){if(!ENG.g||ENG.cine)return;const now=performance.now(),dt=Math.min(.05,(now-(ENG.lt||now))/1000),U=ENG.bird.userData,want=RI.fixed?ENG.jog||0:.75;ENG.lt=now;ENG.lr=(ENG.lr||0)+(want-(ENG.lr||0))*Math.min(1,dt*2);const r=ENG.lr<.02?0:ENG.lr;ENG.lp=(ENG.lp||0)+r*60*dt;
   if(r||!ENG.pet)ENG.bird.rotation.y=1.15+(Math.PI/2-1.15)*Math.min(1,r*3);U.setLegs(ENG.lp,r);ENG.wheel.rotation.z-=(U.wheelW||0)*dt;}
 function engPetTick(){engLive();const P=ENG.pet;if(!P)return;if(!ENG.g||!RI.fixed){ENG.pet=null;if(ENG.hatch)ENG.hatch.rotation.x=0;return;}const now=performance.now(),dt=Math.min(.05,(now-P.last)/1000);P.last=now;P.t+=dt;const t=P.t,U=ENG.bird.userData,B=ENG.bird,once=(k,f)=>{if(!P.s[k]){P.s[k]=1;f();}};
   ENG.hatch.rotation.x=1.72*sst(.35,.8,t)*(1-sst(2.7,3.1,t));if(t>.8)once('a',()=>engineChirp());if(t>1.5)once('b',()=>{engineChirp();engineChirp(.18);});

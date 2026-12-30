@@ -306,8 +306,8 @@ const bird=k=>{const A=ANK.make(k,{d:LIV.you.d.clone()});if(!A)return null;A.fr=
 let ST=null,WT=0,ct={};const N={};ANK.dev={};
 ANK.world=dt=>{const h=here(),ok=(h==='home'||h==='nhome')&&theme==='earth'&&LIV.you.on&&!CIN.on;if(!ok||state!==ST){if(ANK.L.length&&state!==ST)ANK.clear();/* on other planets their own files bring theirs (13zy-ani-ink) */ST=state;WT=1.2;if(!ok)return;}WT-=dt;if(WT>0)return;WT=.7;
  const Y=LIV.you,S=season(),sd=sunDir.dot(Y.d);ct.night=sd<-.10;ct.dusk=sd<.20;ct.wet=ANK.wet();ct.ph=S?S.ph:.3;ct.snow=S?S.snow:0;ct.ice=ANK.ice();ct.lake=!!(state.water&&state.water.lakes&&state.water.lakes.length);ct.wood=treesBy(Y.d,0,24,6).length;
- for(const k in WANT)N[k]=0;for(let i=ANK.L.length-1;i>=0;i--){const A=ANK.L[i],k=A.K.id;if(N[k]==null)continue;if(A.age<=0){if(!A.leave&&!A.mum)N[k]++;continue;}if(A.dist>38&&!A.air||A.age>5&&A.dist>30&&A.hid){ANK.drop(A);continue;}if(!A.leave&&!A.mum)N[k]++;}
- for(const k in WANT){let w=ANK.dev[k]??(ANK.dev.none?0:WANT[k](ct));if(N[k]>w){const A=ANK.L.find(A=>A.K.id===k&&!A.leave&&!A.mum&&A.md!=='hand');if(A&&!(k==='hedgehog'&&A.dist<6)){A.leave=1;if(A.a.id==='sleep'||A.a.id==='shut')A.a.t=99;}}
+ for(const k in WANT)N[k]=0;for(let i=ANK.L.length-1;i>=0;i--){const A=ANK.L[i],k=A.K.id;if(N[k]==null||A.gst)continue;if(A.age<=0){if(!A.leave&&!A.mum)N[k]++;continue;}if(A.dist>38&&!A.air||A.age>5&&A.dist>30&&A.hid){ANK.drop(A);continue;}if(!A.leave&&!A.mum)N[k]++;}
+ for(const k in WANT){let w=ANK.dev[k]??(ANK.dev.none?0:WANT[k](ct));if(N[k]>w){const A=ANK.L.find(A=>A.K.id===k&&!A.leave&&!A.mum&&!A.gst&&A.md!=='hand');if(A&&!(k==='hedgehog'&&A.dist<6)){A.leave=1;if(A.a.id==='sleep'||A.a.id==='shut')A.a.t=99;}}
   else if(N[k]<w&&Math.random()<(ANK.fast||.22)&&(k!=='heron'||Math.random()<(ANK.fast||.15))){if(!MODEL.ctree||!CT_T)continue;COME[k]();break;/* one at a time */}}};
 /* solid ones, on their bones; the frogs and small birds (`soft`): only for blows and food, they stop nobody and get out of your way themselves */
 ANK.solid('squirrel',[['Body',[0,.11,-.07],'Chest',[0,.12,.06],.062],['Head',[0,.205,.10],'Head',[0,.205,.13],.045]]);
