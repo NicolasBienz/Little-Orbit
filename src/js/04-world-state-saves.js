@@ -202,8 +202,10 @@ function addObj(kind,key,rec){if(kind==='items')ITMV++;if(kind==='walls')DMV=(DM
 function removeObj(kind,key){if(kind==='items')ITMV++;if(kind==='walls')DMV=(DMV||0)+1;const o=objs[kind].get(key);if(!o)return;o.removeFromParent();anims.delete(o);o.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});objs[kind].delete(key);if(kind==='items'&&o.userData.stairHole)setTimeout(()=>refreshHole(key),0);}
 const pickMat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),gridMat=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.45});
 /* invisible pick surfaces (one per lot per level) tell which lot and which grid spot the mouse is over */
-function rebuildPicks(){
-  for(const m of[...picks.children])m.geometry.dispose();picks.clear();for(const m of[...overlay.children])m.geometry.dispose();overlay.clear();for(const m of[...fineG.children])m.geometry.dispose();fineG.clear();
+function rebuildPicks(){for(const _ of picksJob());}
+/* a lot at a time (a landing makes them on the side: 13p) */
+function*picksJob(){
+  for(const m of[...picks.children])m.geometry.dispose();picks.clear();for(const m of[...overlay.children])m.geometry.dispose();overlay.clear();for(const m of[...fineG.children])m.geometry.dispose();fineG.clear();yield;
   for(const[id,F]of LF){for(let l=0;l<=maxLv();l++){const m=new THREE.Mesh(lotGeo(F,allTiles(F),LY(F,l)+.04,true,1),pickMat);m.userData={lot:id,l};picks.add(m);}
     const pts=[],Y=LY(F,lvl)+.06,seg=(a0,b0,a1,b1)=>{for(let k=0;k<4;k++){pts.push(lp(F,a0+(a1-a0)*k/4,b0+(b1-b0)*k/4,Y),lp(F,a0+(a1-a0)*(k+1)/4,b0+(b1-b0)*(k+1)/4,Y));}};
     for(let i=0;i<=F.w;i++)for(let j=0;j<F.h;j++)seg(i,j,i,j+1);for(let j=0;j<=F.h;j++)for(let i=0;i<F.w;i++)seg(i,j,i+1,j);
@@ -212,7 +214,7 @@ function rebuildPicks(){
     const fp2=[],tp2=[],Y2=LY(F,lvl)+.065,ln=(arr,a0,b0,a1,b1)=>{for(let k=0;k<3;k++){arr.push(lp(F,a0+(a1-a0)*k/3,b0+(b1-b0)*k/3,Y2),lp(F,a0+(a1-a0)*(k+1)/3,b0+(b1-b0)*(k+1)/3,Y2));}};
     for(let q=0;q<=F.w*3;q++){const i=q/3;for(let j=0;j<F.h;j++)ln(q%3?fp2:tp2,i,j,i,j+1);}
     for(let q=0;q<=F.h*3;q++){const j=q/3;for(let i=0;i<F.w;i++)ln(q%3?fp2:tp2,i,j,i+1,j);}
-    for(const[a,m]of[[fp2,fineMat],[tp2,fineTileMat]])if(a.length)fineG.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(a),m));}
+    for(const[a,m]of[[fp2,fineMat],[tp2,fineTileMat]])if(a.length)fineG.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(a),m));yield;}
   overlay.visible=!(tool==='look'||tool==='pick')||lvl>0;gridMat.color.set(theme==='cyber'?0x19e6ff:0xfff4c0);for(const m of[fineMat,fineTileMat])m.color.set(theme==='cyber'?0x19e6ff:0xfff4c0);}
 function finishBlueprints(){if(!state)return;for(const k of['lots','walls','floors','items','doors'])for(const r of Object.values(state[k]||{}))if(r&&r.bp)delete r.bp;if(state.alien?.q)state.alien.q=[];}
 function rebuild(kinds=['lots','walls','floors','items']){DMV=(DMV||0)+1;wlRenew(state);finishBlueprints();roomCache=new Map();WTL=null;rebuildPins();

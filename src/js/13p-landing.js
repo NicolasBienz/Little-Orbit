@@ -6,6 +6,8 @@
    "Checking if O2 levels are safe". Then it's shown a part at a time behind the last of the dust. */
 var LND={on:false,defer:false,q:[],n:0,it:null,ph:'',k:0,t:0,st:null,dust:null,U:null,shown:0,settle:0,hid:null,wait:0};
 {const a0=addObj;addObj=function(kind,key,rec){if(LND.defer&&kind!=='lots'&&!(kind==='items'&&rec.type==='wreck')){LND.q.push([kind,key]);return;}return a0(kind,key,rec);};}
+/* and so do the shapes the mouse finds the lots with (04): nobody clicks on one yet */
+{const p0=rebuildPicks;rebuildPicks=function(){LND.pk=null;if(LND.defer){LND.pk=picksJob();LND.pk.next();}else p0();};}
 /* enterWorld, but its things wait their turn */
 function landWorld(st,k){LND.q=[];LND.defer=true;try{enterWorld(st,k);}finally{LND.defer=false;}LND.st=state;}
 /* into the cockpit, and the work begins. False: no cockpit to be in (then all is made at once, as before) */
@@ -15,7 +17,7 @@ function landOne(){const[kind,key]=LND.q.shift(),rec=state[kind]&&state[kind][ke
   /* a shape in styles nobody has made yet (12w8b2): the others go first */if(kind==='items'&&LND.on&&!styReady(rec,1)){LND.q.push([kind,key]);styWork(6);return;}
   try{addObj(kind,key,rec);}catch(e){console.warn('landing',key,e);}gpuAsk(objs[kind].get(key));}
 /* everything still waiting, now (leaving for the menu, or no cockpit) */
-function landFinish(){if(!LND.on&&!LND.q.length)return;landShowAll();if(state===LND.st){if(SHORE_G.key==='?')shoreMesh();if(MW.it)mineBuild();worldWork(here(),state);while(LND.q.length)landOne();landBuilt();try{refreshMini();}catch(e){}}LND.q=[];LND.on=false;LND.ph='';LND.it=null;if(LND.dust)LND.dust.visible=false;}
+function landFinish(){if(!LND.on&&!LND.q.length)return;landShowAll();if(state===LND.st){if(SHORE_G.key==='?')shoreMesh();if(MW.it)mineBuild();worldWork(here(),state);while(LND.q.length)landOne();if(LND.pk)rebuildPicks();landBuilt();try{refreshMini();}catch(e){}}LND.q=[];LND.on=false;LND.ph='';LND.it=null;if(LND.dust)LND.dust.visible=false;}
 function landBuilt(){DMV=(DMV||0)+1;roomCache=new Map();ROOM.dirty=1;ROOM.ver++;try{lampLook();}catch(e){}try{applyLevel();}catch(e){}}
 const LND_PART={world:[0,.30],build:[.30,.65],sky:[.65,.78],gpu:[.78,.97],show:[.97,1]};
 /* the world's own heavy part; true when it's there */
@@ -29,7 +31,7 @@ function landTick(dt){if(!LND.on){if(LND.warm>0){/* 13pc: its shader is asked fo
   /* the first moments are yours: the drop from the window plays smoothly */
   if(LND.t<.12)return;let p=0;
   if(LND.ph==='world'){p=1-Math.exp(-LND.t/2.5);if(landWorldWork(7)){LND.ph='build';/* your rocket stood there at once, and nobody asked for its parts that only show as you climb out */const W=wreckInfo();if(W)gpuAsk(W.o);}gpuTick(2.5);}
-  else if(LND.ph==='build'){do{if(!LND.q.length)break;landOne();}while(left(6.5));gpuTick(2.5);p=1-LND.q.length/Math.max(1,LND.n);if(!LND.q.length&&!window.modelsPending/* models still on their way (02) */){landBuilt();LND.ph='sky';LND.it=refreshMiniJob();LND.i=0;}}
+  else if(LND.ph==='build'){do{if(!LND.q.length)break;landOne();}while(left(6.5));if(!LND.q.length&&LND.pk){while(left(6.5))if(LND.pk.next().done){LND.pk=null;break;}if(LND.pk)return;}gpuTick(2.5);p=1-LND.q.length/Math.max(1,LND.n);if(!LND.q.length&&!window.modelsPending/* models still on their way (02) */){landBuilt();LND.ph='sky';LND.it=refreshMiniJob();LND.i=0;}}
   else if(LND.ph==='sky'){let d=false;try{do{d=LND.it.next().done;LND.i++;}while(!d&&left(5));}catch(e){console.warn('landing sky',e);d=true;}p=Math.min(1,LND.i/45);gpuTick(2.5);if(d){LND.it=null;LND.ph='gpu';LND.wait=0;LND.n=0;}}
   /* all that's in view goes to the graphics card; once more when it's done, for what the world has made in the meantime */
   else if(LND.ph==='gpu'){if(LND.n<2&&!gpuLeft()){LND.n++;gpuAsk(scene,true);LND.m=Math.max(1,gpuLeft());}gpuTick(9);LND.wait+=dt;p=(LND.n>1?1:1-gpuLeft()/LND.m);if(LND.n>1&&!gpuLeft()||LND.wait>20){landHide();LND.ph='show';LND.wait=0;}}

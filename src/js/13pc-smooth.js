@@ -34,14 +34,15 @@ renderer.renderBufferDirect=function(cam,sc,g,m,o,gr){
   finally{SMO.can=0;}};}
 /* once a frame (from landTick) */
 function smoTick(){const t=performance.now();SMO.dt=Math.min(100,t-SMO.t);SMO.t=t;SMO.f++;SMO.made=SMO.looked=0;SMO.late=SMO.n;SMO.n=0;SMO.on=SMO.ok&&(!intro||TRD.ready)/* at the start everything is made ready behind the title */;smoHook();if(!SMO.dbg){SMO.dbg=1;/* asking the driver for its complaints about each shader holds the game up four times; there are none */renderer.debug.checkShaderErrors=!!window.__t;}}
-{const l0=landTick;landTick=function(dt){smoTick();svqTick();return l0(dt);};}
+{const l0=landTick;landTick=function(dt){smoTick();svqTick();if(roofWork)roofWork();if(CRK.jobs&&CRK.jobs.size)CRK.work(3);return l0(dt);};}
 /* the pictures that are drawn anew every frame (or every few) */
 {const inn=f=>function(){const a=SMO.in;SMO.in=SMO.on?1:0;try{return f.apply(this,arguments);}finally{SMO.in=a;}},c0=composer.render;composer.render=inn(function(){if(SMO.fc===SMO.f)smoTick();SMO.fc=SMO.f;return c0.apply(composer,arguments);});
   riPass=inn(riPass);vmRenderPass=inn(vmRenderPass);renderMap=inn(renderMap);invMapPic=inn(invMapPic);mirrorTick=inn(mirrorTick);}
 /* nothing is missing in the picture, nothing on its way to the card */
-const smoCalm=()=>!SMO.late&&!gpuLeft();
+const smoCalm=()=>!SMO.late&&!gpuLeft()&&!roofBusy();
 /* ---- rehearsals ---- */
-function smoDry(f){const d=SMO.dry,t=renderer.getRenderTarget();SMO.dry=1;try{return f();}catch(e){console.warn('rehearsal',e);}finally{SMO.dry=d;renderer.setRenderTarget(t);}}
+/* a material thrown away afterwards would take the number of its shader's text with it, and the next one like it would count as new: it stays */
+function smoDry(f){const d=SMO.dry,t=renderer.getRenderTarget(),M=THREE.Material.prototype,x=M.dispose;SMO.dry=1;M.dispose=function(){};try{return f();}catch(e){console.warn('rehearsal',e);}finally{SMO.dry=d;M.dispose=x;renderer.setRenderTarget(t);}}
 function*smoPrep(id){const once=(k,f)=>{if(SMO.d[k])return;SMO.d[k]=1;smoDry(f);};
   once('depth',smoDepth);yield;
   /* the reflections in machines and pipes (12zs), made when the first one is */if(!MACH.metal){once('metal',()=>{machMetal();MACH.metal=null;});yield;}

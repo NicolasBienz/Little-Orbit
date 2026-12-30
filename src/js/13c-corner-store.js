@@ -452,11 +452,11 @@ function parkMake(rec){const far=!!STY.thin/* a copy for another world's sky: wi
   const bays=(far?[]:PARK_BAYS).map(([x,z],i)=>{const h=new THREE.Group();h.position.set(x,drop(x,z)+.07,z);h.quaternion.setFromUnitVectors(new V3(0,1,0),new V3(x/Rr,1,z/Rr).normalize());g.add(h);
     const fl=new THREE.Group(),f1=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,12),new THREE.MeshBasicMaterial({color:0xffa23a,transparent:true,opacity:.85,toneMapped:false})),f2=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,10),new THREE.MeshBasicMaterial({color:0xfff2a0,toneMapped:false}));
     f1.rotation.x=f2.rotation.x=Math.PI;f1.position.y=-.45;f2.position.y=-.3;fl.add(f1,f2);fl.visible=false;h.add(fl);return{h,fl,rk:null,kind:null};});
-  g.userData.anim=t=>{dish.rotation.y=t*.9;parkAnim(bays,t);};parkAnim(bays,0);return g;}
+  g.userData.anim=t=>{dish.rotation.y=t*.9;parkAnim(bays,t);};if(STY.shot)parkAnim(bays,0);return g;}
 const PARK_KIND=['patched','intact','big','intact'];
 /* a visitor's rocket seen from further off: the hull's real paint on a light shape, all the rest in one plain mesh, one outline round both (a whole one is 12 to 20 draws and up to 50,000 triangles). null while its model isn't here */
 var RK_FAR={},_pkV=new V3();
-function rkFar(kind){let f=RK_FAR[kind];if(!f){const m=MODEL['rocket_'+kind];if(!m)return null;const L=[],H=[],c=new THREE.Color(),c2=new THREE.Color(),lo=MINI_CELL,rows=(a,n,k)=>{const o=new Float32Array(n*k);for(let i=0;i<n;i++)for(let j=0;j<k;j++)o[i*k+j]=a.getComponent(i,j);return new THREE.BufferAttribute(o,k);};let hm=null;
+function rkFar(kind){let f=RK_FAR[kind];if(!f){const m=MODEL['rocket_'+kind];if(!m)return null;/* 30 ms each: one a frame */if(RK_FAR.fr===SMO.f&&!STY.shot)return null;RK_FAR.fr=SMO.f;const L=[],H=[],c=new THREE.Color(),c2=new THREE.Color(),lo=MINI_CELL,rows=(a,n,k)=>{const o=new Float32Array(n*k);for(let i=0;i<n;i++)for(let j=0;j<k;j++)o[i*k+j]=a.getComponent(i,j);return new THREE.BufferAttribute(o,k);};let hm=null;
     m.updateMatrixWorld(true);const inv=m.matrixWorld.clone().invert();
     m.traverse(o=>{const g=o.geometry;if(!o.isMesh||o.userData.ink||o.material===RK_INKM||!o.visible||!g.attributes.normal||/^(GlassC|GlassR|Dark)/.test(o.name))return;const hull=o.name.startsWith('Hull'),C=g.attributes.color,n=g.attributes.position.count,q=new THREE.BufferGeometry(),A=new Float32Array(n*3),hex=o.name==='Wood'?0x9a6a3c:o.name==='Rope'?0xc9a86a:/^Glass/.test(o.name)?0x4f93bd:0;
       for(let i=0;i<n;i++){if(hex)c.setHex(hex);else{if(hull||!o.material.color)c.setRGB(1,1,1);else c.copy(o.material.color);if(C)c.multiply(c2.setRGB(C.getX(i),C.getY(i),C.getZ(i)));}c.toArray(A,i*3);}
