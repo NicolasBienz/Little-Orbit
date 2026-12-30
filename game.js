@@ -49369,7 +49369,7 @@ function gpuAsk(o,shown,vm=false){if(!o)return;const put=(q,m,k)=>{let S=GQ.sm.g
     add=q=>{const g=q.geometry;if(!g||!(q.isMesh||q.isLine||q.isPoints||q.isSprite))return;if(q.isSprite){put(q,q.material,128);return;}if(q.isInstancedMesh||!GQ.sg.has(g)){if(!GQ.sg.has(g)){GQ.sg.add(g);g.addEventListener('dispose',gqGone);}GQ.g.push(q);}
       const k=(q.isInstancedMesh?q.instanceColor?3:1:0)+(q.isSkinnedMesh?4:0)+(g.morphAttributes&&g.morphAttributes.position?8:0)+(q.isLine?16:q.isPoints?32:0);for(const m of gpuMats(q)){put(q,m,k);
         if(sh&&q.castShadow&&m.visible&&!q.customDepthMaterial)put(q,gpuDepth(m),k);}
-      if(sh&&q.customDepthMaterial)put(q,q.customDepthMaterial,k);};
+      if(sh&&q.customDepthMaterial){/* three.js gives a thing's own shadow material the side and the picture of the thing just before it draws with it: asked for as it will be then, or it's another shader */const d=q.customDepthMaterial,m=gpuMats(q)[0];if(m){const h=m.alphaTest>0||!d.isMeshDepthMaterial;d.side=m.shadowSide??[1,0,2][m.side];d.alphaTest=m.alphaTest;d.map=h?m.map:null;d.alphaMap=h?m.alphaMap:null;}put(q,d,k);}};
   for(const r of Array.isArray(o)?o:[o])if(shown)r.traverseVisible(add);else r.traverse(add);}
 function gpuLeft(){return GQ.m.length+GQ.w.length+GQ.t.length+GQ.g.length;}
 /* the pictures a material uses: its own and those among its shader's numbers */
