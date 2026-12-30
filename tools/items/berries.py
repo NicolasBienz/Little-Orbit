@@ -33,7 +33,7 @@ if 'pick' in sys.argv or len(sys.argv)<2:
                 d=r['d'];good=(d['leaves'] in(0,G) if kind=='daisy' else d['leaves']==l*G) and all((2<=d[q]<=4) if q==b else d[q]==0 for q in('fberry','tberry')) and r['held']==r['h']
                 ok('%s %s with %s'%('3rd' if tp else '1st',kind,h),good,'%s %s'%(d,r['say'])+('' if good else ' '+r['why']))
 if 'grow' in sys.argv or len(sys.argv)<2:
-    r=pick('good');k=r['k'];print('   ',r['d'],r['say'],r['why']);w=lambda s:J("(()=>{const r=state.items['%s'];r.bt-=%d*1000;STEP(8);return[brWhen(r),objs.items.get('%s').children[0].children[0].geometry.index.count]})()"%(k,s,k))
+    ev('BYT.fresh();1');r=pick('good');k=r['k'];print('   ',r['d'],r['say'],r['why']);w=lambda s:J("(()=>{const r=state.items['%s'];r.bt-=%d*1000;STEP(8);return[brWhen(r),objs.items.get('%s').children[0].children[0].geometry.index.count]})()"%(k,s,k))
     ok('berries gone after picking',w(0)[0]=='',w(0));ev("BYT.go('%s');TL.length=0;1"%k);do(['down','right'],['up','right']);ok('at once again: nothing',J('TL')!=[],J('TL'))
     q=[w(301),w(420),w(481)];ok('back bit by bit',[x[0] for x in q]==['g','h','r'] and q[0][1]<q[2][1]*1.6,q)
 def click(n=40):do(['down'],['up']);ev('STEP(%d,.05);1'%n)
