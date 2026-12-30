@@ -75,7 +75,7 @@ Fights
 | 13n | `bolon.md` |
 | 13o | `lumbra.md` |
 | 13zx-car, 13zy-car, 13zy-inkwell-taxi | `car.md` |
-| animals: 11c, 12v6b, 13zx-farmlife, 13zx-creatures, 13zy-zoo, 13zy-fish, 13m5, 13m9v | `animals-farm.md`, `animals-zoo.md`, `animals-sea.md` |
+| animals: 11c, 12v6b, 13zx-farmlife, 13zx-creatures, 13zy-zoo, 13zy-fish, 13m5, 13m9v | `animals-farm.md`, `animals-zoo.md`, `animals-sea.md`, `animals-small.md` (13zy-ani-*) |
 
 What is still open, and who works on it: `tools/lead/OPEN.md`. Several sessions at once: `tools/lead/README.md` (few at a time, each finishes its task first).
 

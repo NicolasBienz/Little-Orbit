@@ -125,7 +125,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 
 ## Mecharis
 
-- 13r8c a new kind of wish = a row in `MCWK`; 13r8d `mctHeart(n)`, `mcrOn('party')`; 13r8e `PNY` = the deals of the hour. A `PW.mark` with `map:1` = only on the big map. 13zy-use-rides: rides at home, a closer look at pictures (`RID`, `CLO`). 12w-lot-grid `BACKED` = things that turn their back to the wall until turned by hand. The Diary's people and creatures: `DCF` (13zy-diary-folk), portraits tools/diary/portraits.js.
+- 13r8c a new kind of wish = a row in `MCWK`; 13r8d `mctHeart(n)`, `mcrOn('party')`; 13r8e `PNY` = the deals of the hour. A `PW.mark` with `map:1` = only on the big map. 13zy-use-rides: rides at home, a closer look at pictures (`RID`, `RCLO`). 12w-lot-grid `BACKED` = things that turn their back to the wall until turned by hand. The Diary's people and creatures: `DCF` (13zy-diary-folk), portraits tools/diary/portraits.js.
 
 ## Newest, all planets
 
