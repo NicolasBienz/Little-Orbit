@@ -72,7 +72,7 @@ let fr=0;const tick=dt=>{const N=LIV.near;N.length=0;fr++;if(!you(dt)){LIV.sit=n
 /* after the camera has put you where you stand: where on its back that is */
 LIV.keep=()=>{const B=LIV.on;if(!B||!fp||fp.y>LIV.onH+.06){LIV.on=LIV.at=null;return;}_w.copy(fp.p).multiplyScalar(R+LIV.onH).sub(B.p);LIV.at={B,x:_w.dot(B.l)/B.s,h:_w.dot(B.u)/B.s,z:_w.dot(B.f)/B.s,f:B.f.clone(),y:fp.y,r:LIV.onH};};
 /* ---- into the player's step ---- */
-const fpB0=fpBlocked;fpBlocked=function(d,y=-1e9){const p=fpB0(d,y);if(p>0||!LIV.me||y<-1e8||!LIV.near.length)return p;return LIV.pen(d,y);};
+const fpB0=fpBlocked;/* for swimmers (13m9v3): the way out after LIV.pen, and what's solid without the animals */LIV.push=OUT;LIV.solid=(d,y)=>fpB0(d,y);fpBlocked=function(d,y=-1e9){const p=fpB0(d,y);if(p>0||!LIV.me||y<-1e8||!LIV.near.length)return p;return LIV.pen(d,y);};
 {const n0=fpNudge;fpNudge=function(v){const m=LIV.me;LIV.me=1;try{return n0(v);}finally{LIV.me=m;}};}
 {const t0=frnTop;frnTop=function(d,y,tol){const a=t0(d,y,tol);if(!LIV.near.length||!fp||fp.sit||fp.hs||CAR.on)return a;const b=LIV.top(d,y,tol);if(b>a){if(b>-1e8)FRN.on=y-b<.3||FRN.on;return b;}LIV.on=null;return a;};}
 /* ---- what a blow or a shot touches ---- near ones stand among ENEMIES while you hold something that hits (as the fish do, 13zy-fish-kill) */
