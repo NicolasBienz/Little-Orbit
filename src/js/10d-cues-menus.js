@@ -59,7 +59,7 @@ rkHatch:'lum-creak .13 r.9 ~.06',                                               
 rkShut:'car-slam .18 r1.1 + mechanical-latch-heavy .36 @.04',                   /* … and shut */
 rkStick:'props-tape .5 r1.4 d.35 + impact-light-soft .4 @.26',                  /* a sticker on the hull, and off again */
 rkPeel:'props-tape .5 r1.8 o.25 d.3',
-rkTest:'bol-engine .32 r.9 d.3',                                                /* the slider for the rocket's loudness: a bit of an engine */
+rkTest:'bol-engine .25 r.9 d.3',                                                /* the slider for the rocket's loudness: a bit of an engine */
 rkScanOn:'mechanical-switch-heavy .4 + digital-power-up .25 @.04',              /* the scanner … */
 rkScan:'transform-grow .45 r.6 + mechanical-latch-light .4 r1.3 @1.15',         /* … draws a planet, from the bottom up */
 /* ---- things with a switch, small machines ---- */
@@ -94,7 +94,9 @@ ob.observe(document.body,{childList:true});
 /* the inventory: in first person your hands pull it up and have their own sounds (12z4) */
 panCue('inv',()=>document.body.classList.contains('craftonly')?'invCraft':invaFirst()?'':'invOpen','invClose');
 for(const[ids,on,off]of[['menuWrap worlds friends custom buyLot tiCredits rocket pwPan paPan clsPan rkCust profView skyPan liftPan','open','close'],['pins bprints','pnMap','pnMapX'],['diary','pnBook','book'],['rinv','pnChest','pnChestX'],
- ['bigScr','pnScreen','pnScreenX'],['scanScr','rkScanOn','pnScreenX'],['skills','pnTree','pnTreeX'],['facPanel','pnGear','pnGearX'],['cmpPan','pnComp','pnCompX'],['labPan','pnLab','pnLabX']])for(const id of ids.split(' '))panCue(id,on,off);
+ ['bigScr','pnScreen','pnScreenX'],['scanScr','rkScanOn','pnScreenX'],['skills','pnTree','pnTreeX'],['facPanel','pnGear','pnGearX'],['cmpPan','pnComp','pnCompX'],['labPan','pnLab','pnLabX'],
+ /* of single places and things. Many have a sound of their own when they open (a latch, a page): that goes first */
+ ['mshop bizPan rstPan sleepBox carUp jbTapes brcPan mzrPan inrBoard inrLens inrSet luxCl luxSt','open','close'],['inrPaper inrMail','page','close'],['brew luxBk','page','book'],['swissKit wrPan armV','pnGear','pnGearX'],['inrWard','pnChest','pnChestX'],['psPick','cardDeal','']])for(const id of ids.split(' '))panCue(id,on,off);
 /* the big map (M) */
 const m=$('minimap');let big=false;new MutationObserver(()=>{const b=m.classList.contains('big');if(b===big)return;big=b;if(cueStill())cue(b?'pnMap':'pnMapX');}).observe(m,{attributes:true,attributeFilter:['class']});}
 
