@@ -41,7 +41,7 @@ window.drSet=(k,on)=>{if(!drHas(k))return false;const o=profile.drOff||(profile.
 /* the row on the drill's page */
 $('hbRow').insertAdjacentHTML('afterend','<div id="drRow" role="group" aria-label="Upgrades" hidden></div>');const row=$('drRow');
 const draw=()=>{const on=IVP.k==='drill';row.hidden=!on;if(!on){row.innerHTML='';return;}row.innerHTML=Object.keys(DRU.L).map(k=>{const D=DRU.L[k],h=drHas(k);return`<button data-hb="${k}" class="${h?'':'no'}" ${h?`aria-pressed="${drOn(k)}"`:''} title="${esc(D.n)}" aria-label="${esc(D.n)}${h?'':' (not made yet)'}">${ICON[k]}<small>${esc(D.n)}</small></button>`;}).join('');};
-row.addEventListener('click',e=>{const b=e.target.closest('[data-hb]');if(!b)return;const k=b.dataset.hb;sfx('pick');if(!drHas(k)){craftShow(k);return;}drSet(k,!drOn(k));draw();craftFill(RECIPES.find(r=>r.id==='drill'));ivpModel('drill');});
+row.addEventListener('click',e=>{const b=e.target.closest('[data-hb]');if(!b)return;const k=b.dataset.hb;if(!drHas(k)){cue('tap');craftShow(k);return;}cue(drOn(k)?'partOff':'partOn');drSet(k,!drOn(k));draw();craftFill(RECIPES.find(r=>r.id==='drill'));ivpModel('drill');});
 {const f0=craftFill;craftFill=function(c){f0(c);const s=c?c.id+Object.keys(DRU.L).map(k=>+drHas(k)+(+drOn(k))).join(''):'';if(row.dataset.s!==s){row.dataset.s=s;draw();}};}
 }
 CRAFT_STAT.drill=()=>['a vein in '+(DRILL_T/drBite()).toFixed(1)+' s',...Object.keys(DRU.L).filter(drOn).map(k=>DRU.L[k].n)];

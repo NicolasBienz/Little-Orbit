@@ -41,11 +41,11 @@ const take=j=>RSL.mine(()=>rstTake(RSL.V,ME,j)),done=j=>RSL.mine(()=>{const r=rs
 rslUse=()=>{const o=rslReach();if(!o)return false;if(o.k==='till'){rslOpen();return true;}if(o.k==='stock'){const r=state.items[o.key];if(r)frOpen({rec:r});return true;}if(o.do){o.do();return true;}if(o.k==='talk'){RSL.talkTo(o.N);return true;}if(o.ph)return RSL.phUse(o);const j=o.job,V=RSL.V;
   if(o.put){const r=done(j);if(r)toast('No room at the hatch');else{const k=RSL.carry.k;RSL.carry=null;if(k==='serve')xpGain(2);}return true;}
   if(o.k==='cook'){kcOpen(o.st,o.key);craftShow(o.id);return true;}
-  if(o.k==='fetch'){const m=o.stk?stkTake(o.F,1):frOut(o.F,o.F.s.findIndex(x=>x&&x.k===o.id),1);if(!m)return true;if(!o.stk){FR.v++;saveProfile();hotSig='';renderHot();snd('foley-glass-slide',{g:.4,rate:1.15});}RSL.show={id:o.id,h:profile.hotSel,t:0};try{foodGet(o.id.slice(2));}catch(e){}return true;}
+  if(o.k==='fetch'){const m=o.stk?stkTake(o.F,1):frOut(o.F,o.F.s.findIndex(x=>x&&x.k===o.id),1);if(!m)return true;if(!o.stk){FR.v++;saveProfile();hotSig='';renderHot();cue('boPlate');}RSL.show={id:o.id,h:profile.hotSel,t:0};try{foodGet(o.id.slice(2));}catch(e){}return true;}
   if(o.k==='give'){give(o);return true;}
   if(!take(j)){toast('Somebody else is on it');return true;}
   if(PLATES[o.id])try{foodGet(o.id.slice(2));}catch(e){}/* its plate for his hands */
-  if(o.k==='serve'){if(done(j)){RSL.carry={k:'serve',id:o.id,job:j};snd('foley-glass-slide',{g:.4,rate:1.2});}return true;}
+  if(o.k==='serve'){if(done(j)){RSL.carry={k:'serve',id:o.id,job:j};cue('boPlate');}return true;}
   if(o.k==='clear'){const s=j.T.s.find(q=>q.dirt&&q.pl&&!q.who),id=s&&s.pl.id0;if(done(j))RSL.carry={k:'clear',id:id||'f_salad',job:j};return true;}
   RSL.act={job:j,p:o.q||o.p,m:o.k==='wash'?V.sink.p:o.p,t:0,T:RSL.actT&&RSL.actT[o.k]&&RSL.actT[o.k](j)||{greet:.7,calm:1.6,order:j.tb?Math.max(1.2,j.secs*.6):1,bill:.6,pour:j.k==='pour'?.5+1.1*Math.max(1,j.T.s.filter(s=>s.who&&!s.dirt&&(!s.dr||s.dr.wat)).length):1,wash:Math.min(3.5,.7+j.n*.45)}[o.k]||1,k:o.k};if(o.k!=='pour'&&o.k!=='bill')snd(o.k==='wash'?'props-drip':o.k==='order'?'writing-eraser':'pop-large-bubble',{g:.35});return true;};
 /* a plate out of his bag, before the guest who ordered it */

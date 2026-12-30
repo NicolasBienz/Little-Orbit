@@ -1,4 +1,4 @@
-"""Eight more plates, farm food: /tmp/bl/bin/python make_plates2.py -- outdir [name,name] [--shoot dir res] [--icons dir]
+"""Seven more plates, farm food: /tmp/bl/bin/python make_plates2.py -- outdir [name,name] [--shoot dir res] [--icons dir]
 Same as make_plates.py: outdir/f_<name>.glb with two meshes, Dish (what stays when it's eaten) and Food. Then pack_plain.mjs -> models/food/<name>.glb."""
 import sys,os,bisect
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -147,59 +147,7 @@ def appleslice(s=.25,lean=.3,skin=0xd92f2b,grp='Food'):
             a=math.atan2(p.z,p.x);d=(p.z*p.z+p.y*p.y)**.5/max(.12,(max(0,1-p.x*p.x))**.5);on=st(F-.03,F-.06,abs(math.atan2(p.y,-p.z)));return mix(mix(0xfffbe6,0xf6e3a4,st(.45,.15,d)),mix(skin,0xf5b53c,.55*st(.45,.7,nz(p,3))),max(st(.90,.97,d),on*st(.7,.9,d)))
         paint(o,c,True)
 
-def popkernel(s,seed,butt=0):
-    """one popped kernel: puffs round a brown heart"""
-    k=3+int(seed*7)%2;c=[0xfffaf0,0xfff1d0,0xffe7a6][int(seed*13)%3] if not butt else [0xffe489,0xffd65a,0xfff0b8][int(seed*13)%3]
-    for i in range(k):
-        a=i*TAU/k+seed*6;o=blob((cos(a)*s*.52,sin(a)*s*.52,s*(.20*sin(i*2.3+seed*9))),(s*.60,s*.58,s*.52),c,'Food',.13,1.9,seed*40+i,7,5);paint(o,lambda p:mix(mix(c,0xffd98a,.55),c,st(.10*s,.50*s,math.hypot(p.x+cos(a)*s*.52,p.y+sin(a)*s*.52)+.3*p.z)),True)
-    if int(seed*31)%2:blob((0,0,s*.34),(s*.20,s*.17,s*.14),0xc67a22,'Food',.1,2,1,6,4)
-def popcorn():
-    # a round tray under a striped tub
-    H=1.12;r0,r1=.50,.72;N=20;z0=.055
-    paint(lathe([(0,0),(.90,0),(.98,.03),(1.02,.085),(1.0,.10),(.96,.065),(.88,.052),(0,.052)],0x2f6fb5,'Dish',56),lambda p:0xffd45a if p.z>.082 else mix(0x3a80cc,0x2f6fb5,st(.3,.9,math.hypot(p.x,p.y))))
-    m=N*4
-    def rim(a):return H+.045*abs(sin(a*N/2))**.8
-    def side(inn):
-        def f(u,v):a=u*TAU;h=rim(a)*v;r=r0+(r1-r0)*(v*rim(a)/H)-inn;r*=1+.006*cos(a*N);return (cos(a)*r,sin(a)*r,z0+h)
-        return f
-    f=side(0);rows=10;vs=[f(i/m,j/rows) for i in range(m) for j in range(rows+1)]
-    for t,c in((0,0xfff7ea),(1,0xdf3230)):
-        fs=[(i*(rows+1)+j,((i+1)%m)*(rows+1)+j,((i+1)%m)*(rows+1)+j+1,i*(rows+1)+j+1) for i in range(m) for j in range(rows) if (i//4)%2==t];o=mesh(vs,fs,c,'Dish');paint(o,lambda p,c=c:mix(mix(c,0x7a1a2a if t else 0xc9a98a,.35),c,st(z0,z0+.28,p.z)),True)
-    g=side(.022);grid(m,5,lambda u,v:(lambda q:(q[0],q[1],q[2]))(g(1-u,.62+.38*v)),0xf6dfc4,'Dish',closeu=True)
-    o=grid(m,1,lambda u,v:f(u,1) if v<.5 else g(u,1),0xfff7ea,'Dish',closeu=True)
-    lathe([(0,z0),(r0,z0),(r0+.012,z0+.02),(r0+.008,z0+.045)],0xc42527,'Dish',m)
-    # the badge: a cream oval, gold rim, an ear of corn on it
-    aa=-1.74
-    def on(x,z,l=.012):
-        h=.55+z;r=r0+(r1-r0)*h/H+l;a=aa+x/r;return V((cos(a)*r,sin(a)*r,z0+h))
-    nn=lambda p:V((p.x,p.y,-.14)).normalized()
-    def oval(rx,rz,l,c):
-        k=30;M_=5;vs=[on(0,0,l)]+[on(cos(TAU*i/k)*rx*j/M_,sin(TAU*i/k)*rz*j/M_,l) for j in range(1,M_+1) for i in range(k)]+[on(cos(TAU*i/k)*rx*1.02,sin(TAU*i/k)*rz*1.02,-.004) for i in range(k)]
-        fs=[(0,1+i,1+(i+1)%k) for i in range(k)]+[(1+(j-1)*k+i,1+j*k+i,1+j*k+(i+1)%k,1+(j-1)*k+(i+1)%k) for j in range(1,M_+1) for i in range(k)];mesh(vs,fs,c,'Dish')
-    oval(.285,.335,.012,0xf2b632);oval(.245,.295,.020,0xfff7e2)
-    for k in range(8):
-        z=-.15+k*.047;w=.085*(1-max(0,(z-.05)/.21)**2)**.5
-        for i in range(3):p=on((i-1)*w*.66,z,.026);blob(p,(.026,.026,.024),[0xffcf36,0xffbe22][(i+k)%2],'Dish',0,1,0,6,4)
-    for s in(-1,1):
-        P=[on(s*x,z,.030) for x,z in((.02,-.23),(.105,-.13),(.12,.0),(.075,.11))];strand(P,lambda u:.045*sin(pi*min(1,.15+u*.85))**.8+.004,0x57a83c,'Dish',10,6,flat=.4,up=nn(P[1]))
-    # the heap, big and round, butter running down it
-    def dome(p):q=p.length/.74;return z0+H-.04+.50*(max(0,1-q*q))**.62
-    pts=[(p.x,p.y,dome(p)) for p in scatter(98,lambda:ball(.76),.118,seed=2)]
-    base=blob((0,0,z0+H-.05),(.66,.66,.40),0xf4d58c,'Food',.05,3,1,22,12)
-    mb=[(rnd(-3,3),rnd(-3,3))]
-    for i,(x,y,z) in enumerate(pts):
-        q=math.hypot(x,y)/.74;a=math.atan2(y,x);bt=st(.55,.62,nz((x*1.6,y*1.6,3),1.5,5))>.5 or q<.22
-        with At((x,y,z),(rnd(-.6,.6)-sin(a)*q*.7,rnd(-.6,.6)+cos(a)*q*.7,rnd(0,6))):popkernel(rnd(.100,.128),(i*.618)%1,bt)
-    for a,l in((-1.35,.62),(-.35,.50),(.9,.55),(2.4,.55),(-2.35,.56)):
-        P=[];n=7
-        for i in range(n):q=.05+l*i/(n-1);b=a+.25*sin(i*1.3);p=V((cos(b)*q,sin(b)*q,0));P.append((p.x,p.y,dome(p)+.075-.03*(i==n-1)))
-        strand(P,lambda u:.050-.018*sin(u*pi)+.012*st(.8,1,u),0xffc935,'Food',22,8,flat=.6,fn=lambda u,t:mix(0xffdf6a,0xffb91f,.5-.5*cos(t)))
-    butter(.13,(.0,-.02,z0+H+.545),(.12,-.10,.5),.45)
-    drape(lambda a,t:(V((cos(a)*t,sin(a)*t,z0+H+.565-.55*t*t*2.2)),V((0,0,1))),drips([(-1.35,.10,.3),(.6,.08,.3)],.19,.02),.022,0xffd23f,n=36,m=8)
-    # some fell on the tray
-    for i,(a,r) in enumerate(((-1.95,.79),(-1.62,.86),(-.62,.80),(-.30,.86),(-.45,.70) ,(.35,.82),(-2.6,.80))):
-        with At((cos(a)*r,sin(a)*r,.115),(rnd(-.5,.5),rnd(-.5,.5),rnd(0,6))):popkernel(.092,(i*.37+.1)%1,i%3==0)
-
+# popcorn: no model any more, the game makes its paper bag itself (src/js/13zx-popcorn.js)
 def omelette():
     def sprig(r):
         for s in(-1,1):
@@ -559,9 +507,9 @@ def burger():
             for q in(1,.72,.46):
                 o=mkit.torus(s*q,s*.115,(0,0,0),0xb0418a,'Food',(0,0,0),28,7);paint(o,lambda p,q=q:mix(0xfdeef6,0xa83683,st(-.06,.08,(math.hypot(p.x,p.y)-s*q)/s)),True)
 
-ALL=dict(fondue=fondue,popcorn=popcorn,omelette=omelette,roast=roast,bsplit=bsplit,pancakes=pancakes,applepie=applepie,burger=burger)
+ALL=dict(fondue=fondue,omelette=omelette,roast=roast,bsplit=bsplit,pancakes=pancakes,applepie=applepie,burger=burger)
 SIZE=dict(roast=.98,bsplit=.90)   # made too wide to hold: shrunk at the end
-VIEW=dict(fondue=(34,-10),popcorn=(20,-14),omelette=(40,-10),roast=(30,-24),bsplit=(31,-12),pancakes=(30,-10),applepie=(42,-6),burger=(17,-12))
+VIEW=dict(fondue=(34,-10),omelette=(40,-10),roast=(30,-24),bsplit=(31,-12),pancakes=(30,-10),applepie=(42,-6),burger=(17,-12))
 if __name__=='__main__':
     A=sys.argv[sys.argv.index('--')+1:];out=A[0];names=A[1].split(',') if len(A)>1 and not A[1].startswith('--') else list(ALL)
     opt=lambda k:A[A.index(k)+1] if k in A else None

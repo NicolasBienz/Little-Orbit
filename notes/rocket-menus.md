@@ -47,7 +47,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   Tests: /tmp/tests/cock.py (first Play, PICK=1 picks and confirms), cock2.py (returning player, tree, Customize)
 - 13jb the opening film (`intro.op`, acts fly → rock → fall → sea; `openingOut`): narrators Bers (blue) and Yuni (green), the lines are the user's; thought bubble with Little's parents, asteroid (`models/asteroid.glb`,
   blender/asteroid; close-up pits in `opRockMat`), inked smoke `opPuff`, `lightTick` wrapped for a rim light. Its end: `startClimbOut(mdl,{wet,then})` (07; 12s6 `D.wet`: the wreck lies on its side, so the camera's up is the
-  planet's; `body.wetout` hides the panels) puts Little in the sea, never in the rocket's menu. Little's frown = mouth 6
+  planet's; `body.wetout` hides the panels) puts Little in the sea, never in the rocket's menu. Little's shut mouth = 6
 - 13k your profile (what friends see): Tab menu → 👤 Profile (`pinTab` wrapped, `profOpenMine`, editable) and Friends (F) → View
   profile for yourself, Pip (`profPip`) and other players (`profFriendsList`, opened in `#profView`). `profRender(el,P)` draws one page:
   a card over a painted background (`PROF_BGS`, `portPaint(id,W,H)` from 12zs, plus 'space' and 'sunset'), the name (from the
@@ -118,3 +118,12 @@ The user: "the outside texture of the rocket needs a better texture and a lot mo
 - Getting in is quick (the user, 27 Dec): 12s6 walks up, opens, ducks, dives, stuck .86 s, about 2.5 s in all, no hops back. The launch (07 `playEngine`/`engineUpdate`) is no film: hatch and bird go at once, the camera stays the player's (`rocketLook`), it only shakes (`ENG.shk`); 2.5 s, up to 4 while `PREP.it` still builds the planet.
 - The planet scanner allows 200 m at every rocket level (`maxPlanet`, 07; the user, 28 Dec). 13zy-rocket-window (`RWT`): after 30 s inside the rocket on Provisional Home a message says how to get out.
 - 07b `riShades`: the lit inside of the hanging lamps, only the bulb of the lamp that is there, and the ceiling middle of the lower deck turned face down (modelled the wrong way round). Look up in the cabin: `rkInside.pitch=1.3`.
+
+## The Esc menu (13zy-escmenu.js, z-escmenu.css; the title screen's Settings is the same one)
+- page.html: #menu > #emWash (the ink, a canvas painted once per window size) + #emIn > #emNav (words, glove, Little) and #emPage (the only thing that scrolls). openMenu, closeMenu, menuTab are still in 10, the settings' own code in 09, the drawings in `EMN.art` (→ CSS `--em-…`).
+- A new setting: only a `<label>` with an input or select in #menuGame, #menuGfx or #menuAud. A select stays the real one (value, onchange); `selShow()` writes its word between the arrows, an option's text up to the first colon. The change comes 0.4 s after the last step for long lists and the quality, at the latest when the menu closes.
+- One size, one place: 90% of the window. It used to stand off the middle because `body.zenOn` (he meditates: whenever he walks around, on a window from 900 px) moved it right, in the rocket or while building it didn't; and each page had its own height. Never position it by a state of the game.
+- Sizes are `calc(n*var(--u))`, n = pixels in a 1920 x 1080 window. `body.escOn` hides what lies over the game (a new thing on the screen: add it to that list), the small map isn't drawn meanwhile.
+- Lettering: the font "Orbit-Hand", ours, from tools/lettering/make.py (brush strokes per letter, three of each, so the same letter twice in a word differs). Letters it hasn't got fall back to Fredoka.
+- Little there is TOON.inv in charScene, drawn by charR (as in the inventory, whose size it gets back on closing), 15 pictures a second.
+- Test: tools/items/escmenu.py (sizes, mouse, keys, title).

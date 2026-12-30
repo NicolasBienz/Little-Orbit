@@ -46,7 +46,7 @@ const MK={
 /* ---- done ---- */
 RSL.jobs.wsj=(V,who,j)=>{const M=WSJ.L.find(M=>M.j===j),G=j.for;if(G&&G.seat&&!G.gone){const L=j.w==='joke'?G.seat.T.s.map(s=>s.who&&s.who.rg).filter(g=>g&&!g.gone&&g.st==='eat'):[G];for(const g of L){g.hap+=.04;g.wsT=V.t+(j.w==='joke'?2.6:1.8);g.wsK=j.w;g.N.mood=.9;}if(!L.includes(G)){G.hap+=.04;}
    if(j.w==='joke')RSL.snd(pick(['bol-laugh1','bol-laugh2','bol-laugh3']),G.seat.tp,.45,G.N.kid?1.3:G.N.fem?1.12:1);else rsBub(V,G,Math.random()<.5?'~wsheart':'~wsstar');}
-  else if(!G){WSJ.sh=Math.min(3,WSJ.sh+1);RSL.snd('shimmer-short-soft',j.p,.16,1.5);}
+  else if(!G){WSJ.sh=Math.min(3,WSJ.sh+1);EAR.cue('boWipe',j.p,10);}
   xpGain(1);if(M)off(M);else rsOver(V,j);return null;};
 /* he laughs; the fork waits meanwhile */
 RSL.eatx.push((V,G,c)=>{if(!G.wsT)return 0;if(V.t<G.wsT){c.pose=G.wsK==='joke'?'laugh':'chat';G.N.look3=RSL.me.p;return 1;}G.wsT=0;G.N.look3=null;rsBub(V,G,null);return 0;});
