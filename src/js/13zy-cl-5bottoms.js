@@ -54,6 +54,7 @@ const B={
 B.braces=(K,c,mc,lc)=>{const w=K.fab('rib',c,{pat:'bands',s:.0125,c2:K.shade(c,-.35),c3:K.shade(c,.45),sc:.4,cr:0}),me=brass(K,mc),le=K.fab('leather',lc,{cr:.1});for(const sd of[-1,1]){const A=K.spot(.338,sd*.50),E=K.spot(.338,sd*2.45),n=16,Q=t=>{const a=sd*mix(.50,2.45,t),d=S(PI*t),y=.336-.118*Math.pow(d,.8),r=CLO.m.torR(.33,a)+.016+.030*d;return[CLO.m.TX+S(a)*r,y,CLO.m.TZ+C(a)*r];};
   K.sheet((u,v)=>{const p=Q(v),a=sd*mix(.50,2.45,v),e=(u-.5)*.0165,d=S(PI*v),g=mix(1,.25,Math.pow(d,.7));/* its width: along him at the ends, upright below */return[p[0]+C(a)*e*g*(v<.5?1:-1)*0+C(a)*e*g*(v<.5?1:-1),p[1]+e*Math.sqrt(1-g*g)*(1),p[2]-S(a)*e*g*(v<.5?1:-1)];},3,n,w,{th:.0026,from:q=>[CLO.m.TX,q[1],CLO.m.TZ],sw:(u,v)=>.5*S(PI*v),uvs:(u,v)=>[v*.36,(u-.5)*.0165+.004],cr:60});
   for(const[q,a]of[[A,.50],[E,2.45]]){for(const x of[-.0095,.0095]){K.patch({...q,...K.laid(q,x*.55,-.003)},v=>[-.0032,.0032,-.011+.020*v],le,{nu:2,nv:3,th:.0022,off:.0052,ink:0});B.btn(K,{...q,...K.laid(q,x,-.012)},{r:.0042,h:.0052,f:K.fab('smooth',lc,{cr:0}),holes:0,seg:9});}K.on(q,()=>{for(const[x,y,a1,b]of[[0,.0065,.021,.0022],[0,-.0065,.021,.0022],[.0098,0,.0022,.013],[-.0098,0,.0022,.013]])K.at(x,y,0,()=>K.box(a1,b,.0026,me,{ch:.0005,ink:0}));},.0100);}}};
+CLO.B5=B;/* for 13zy-cl-5bottomsb.js */
 /* ================= chinos ================= */
 CLO.add({id:'chinos',n:'Chinos',slot:'bottom',cat:'bottoms',cover:OV,
  styles:[{id:'classic',n:'Classic',c:['#c9a877','#a8875a','#5a3b22']},
