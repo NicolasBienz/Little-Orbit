@@ -55,6 +55,20 @@ Free shapes: everything of tkKit (`K.tube ring lathe ball box cut loft`, placed 
 - The fork: above y .262 cloth belongs to the trunk, below to a leg.
 - `13zy-use-rides.js` had a global `CLO` of its own; it is called `RCLO` now.
 
-## Wearing
+## Wearing (13zy-cl-1wear)
+- `CLO.me.wear` = {slot:[id,style,[colours]]} or null, inside his look (`saveLook`, 'neon-orbit-look'); `profLook` sends it, `profClean`/`CLO.clean(w,strict)` let through only known slots, ids and #rrggbb. ALWAYS set a new object, never change the old one (compared by reference).
+- `T.own` = made from his own cfg: wears what he wears now. Others: `T.wear`. `st.wear` in toonAnim beats both. Somebody who copies his cfg for another person ({...TOON.cfg}) gets no clothes; give `wear` of his own (13zy-cl-9city: the 22 people of the city without armour; new pieces go in there).
+- Today's old hats are garments with `old` (oldcap, oldbeanie, oldtophat, oldstraw), hung in T.head; an old save's hat turns into wear.hat. `CLO.oldOf(w)`, `CLO.hat()`.
+- What takes their place (`CLO.gone`, `CLO.home`): armour = no clothes; diving gear by its slot (DIV); anything that hides T.head.userData.own hides the hat; a hat taller than .10 comes off under a car's roof (`CLO.roof`); bath and shower = off, a folded heap beside it; bed = the outfit marked Night.
+- Outfits: STORE 'neon-orbit-outfits' [{n,w,t:'night'|''}], `CLO.outfits()`, `CLO.outSave()`, at most `CLO.OUTN`.
+- Speed: others' garments are cut one a frame (`CLO.ready`). Beyond 13 m a garment changes to its far shape (`CLO.farOf`, about a third of the corners), no ink line, no shadow. 24 people in 11 pieces each: 4.0 million triangles near, 1.4 far, 0.5 bare. Materials are never disposed: that threw the shader away and every new piece compiled it again.
+- A material that is cloned (12j2 menu film) must copy `defines` too, or the ink shell doesn't compile.
 
-`CLO.put(T,wear)` dresses an avatar, `wear = {slot:[id,style,[colours]]}`; `CLO.wearTick` (end of littleAnim) takes `st.wear ?? T.wear ?? TOON.cfg.wear`; nothing is worn while `T.armK` (armour) is on. `CLO.geo` keeps every mesh once for all avatars.
+## First person (13zy-cl-1fp)
+- Nothing to do for a new garment: sleeve length and fabrics are read from its mesh (`CLO.fpOf`). By hand: `fp:{t,f,c}`, gloves `fp:{gf:n}` (n = place in its fabric list), `fp:0` none. Every hose with uv or userData.arm gets the sleeve, every white glove the fabric; hands standing in the world: `CLO.fpAdd(root)`. His shut fists in third person: `CLO.fists`.
+
+## The screen (13zy-cl-8screen, css/z-clothes.css)
+- `custOpen()` + `showChar()` open it from anywhere, `custClose(ok)`; Confirm and Esc keep the clothes, Cancel puts them back; a new profession only counts with Confirm. The canvas is the preview's (#charCv, charR).
+- A new garment appears by itself on the tab of its slot (`WDR.TABS`). Its picture is taken from `ANG[slot]`; `ang:` on the garment or style = another side. `night:1` on a garment keeps it out of the dice (pyjamas); `free:n` on a style = only its first n colours can be chosen (at most 3).
+- The page Body is `#cuCtl`, filled from `#charSet` and by whoever adds a row (bag, pupils, professions).
+- Tests: `tools/clothes/README.md`.
