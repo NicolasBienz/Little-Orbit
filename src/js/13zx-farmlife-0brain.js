@@ -2,7 +2,7 @@
    Cow, bull, turkey and hen (12v6, 13zx-creatures2) used to stand on their spot. Here they get a head: they roam as far as fence, wall, water, things and their own kind allow, graze, drink, rest, groom, play, answer each other, and know you.
    · Nothing of it is saved. The record stays where it was placed, so buying, moving, selling, storing, the star, milk, meat, eggs and old saves work as before; A.x, A.z = how far the animal is from there (metres along the ground), A.h which way it looks.
    · `A.lf` (made by `born`) = S: K its sort (`FLF.K`), act what it's doing ({n, t, T, ...}), P what the pose should be (numbers 0..1, the pose files ease them), to where it walks ({x,z,r,run}), v how fast,
-     need {eat, drink, tired}, tame 0..1 how well it knows you, fear 0..1, on = it lives (false: a blueprint, an icon, Pip's jobs with Buttercup: then the old AN_DO moves it on its spot).
+     need {eat, drink, tired}, tame 0..1 how well it knows you, fear 0..1, on = it lives (false: a blueprint, an icon, the building view, Pip's jobs with Buttercup: then it's back on its spot and the old AN_DO moves it).
    · An act: FLF.ACT[sort][name] = {w(A,S) how likely now (0 = not), go(A,S,a) → false when it can't, tick(A,S,a,dt) → true when done, end(A,S,a)}. `FLF.think` picks one of them, `FLF.walk` takes its steps.
    · Looking for a place costs: one place a frame is tried on the whole farm (`FLF.bud`); far ones think rarely. FLF.at(A,x,z,y,v) = a place of its patch in the world, FLF.back(A,p) = the other way round → [x,z].
    · What they eat is there to be seen: `FLF.bit(kind,p,up,size)` = a tuft, a wisp of hay, grain, shared by all; `FLF.crumb(p,up,col,n)`.
@@ -26,10 +26,9 @@ FLF.over=(A,o,y)=>{o.position.set(0,y,0).applyQuaternion(A.lf.Q).add(A.r.positio
 const born=A=>{const g=A.g,rec=A.rec,K=FLF.K[rec.type];const S=A.lf={K,on:true,act:null,P:{},to:null,face:null,v:0,tv:0,gy:0,hop:0,Q:new THREE.Quaternion(),r0:g.position.length(),flat:!!rec.lot,blk:Math.random()*.2,wait:0,tame:0,fear:0,need:{eat:rnd(.3,1),drink:rnd(0,.7),tired:rnd(0,.8)},th:Math.random()*.3,last:{},sd:Math.random(),lead:Math.random(),call:rnd(4,30),ax:0,az:0,try:0};
  S.up=g.position.clone().normalize();S.g0=S.flat?0:groundH(S.up);S.hard=!!rec.lot||(state.theme||'earth')!=='earth'||(pathAtDir(S.up)||{}).D>0;if(!S.hard)for(const F of LF.values())if(insideLot(F,S.up,.2)){S.hard=true;break;}FLF.L.add(A);if(S.flat)S.F=LF.get(rec.lot);A.x=A.x||0;A.z=A.z||0;return S;};
 /* does it live? A thing you have placed, not a blueprint, an icon or one that's being used by one of Pip's jobs */
-FLF.wild=A=>{let S=A.lf;if(S&&S.fr===FLF.n)return S.on;const rec=A.rec,k=A.g.userData.key;let on=!!(rec&&k&&fp&&state.items[k]===rec&&!rec.bp&&objs.items.get(k)===A.g&&FLF.K[rec.type]&&!(typeof PIPJ!=='undefined'&&PIPJ.on&&k==='pcow'));
+FLF.wild=A=>{let S=A.lf;if(S&&fp&&S.fr===FLF.n)return S.on;const rec=A.rec,k=A.g.userData.key;let on=!!(rec&&k&&fp&&state.items[k]===rec&&!rec.bp&&objs.items.get(k)===A.g&&FLF.K[rec.type]&&!(typeof PIPJ!=='undefined'&&PIPJ.on&&k==='pcow'));
  if(!S){if(!on||A.g.position.lengthSq()<1)return false;S=born(A);if(S.flat&&!S.F){A.lf=null;return false;}}S.fr=FLF.n;
- if(on!==S.on){S.on=on;if(!on&&fp){/* back to its spot, as it was before it lived */halt(A);A.x=A.z=0;S.hop=S.gy=0;A.r.position.set(0,0,0);A.r.rotation.set(0,A.h,0);for(const n in A.b||{})if(A.b[n].ft)A.b[n].ft=null;if(S.off)S.off();}}
- if(!on&&!fp&&rec&&!rec.bp&&k&&state.items[k]===rec&&(A.x||A.z)){/* the building view: they stand where they are and go on with something quiet */S.on=on=true;}
+ if(on!==S.on){S.on=on;if(!on){/* back to its spot, as it was before it lived */halt(A);A.x=A.z=0;S.hop=S.gy=0;A.r.position.set(0,0,0);A.r.rotation.set(0,A.h,0);for(const n in A.b||{})if(A.b[n].ft)A.b[n].ft=null;if(S.off)S.off();}}
  return on;};
 /* a wall or a thing there? One that was put down right at a tree may walk out of it, only not deeper in */
 const shut=(A,d,y)=>{const b=fpBlocked(d,y+.01);if(!(b>0))return false;const p=FLF.at(A,A.x,A.z,0,_a),h=p.length()-R;p.normalize();return b>fpBlocked(p,(A.lf.flat?h:groundH(p))+.01)-1e-4;};
@@ -86,8 +85,10 @@ FLF.things=(A,re,m=6)=>{const S=A.lf,q=re.source;S.th_=S.th_||{};const c=S.th_[q
 FLF.hit=(A,h)=>{if(!A||!A.lf||!A.lf.on)return;const S=A.lf;S.fear=1;S.mad=now()+25;S.tame=Math.max(0,S.tame-.35);S.jump=1;FLF.start(A,'flee',{from:LIV.you.p.clone(),hurt:1});if(FLF.POSE[S.K.herd].cry)FLF.POSE[S.K.herd].cry(A,1);FLF.kin(A,5,(B,d)=>{if(B.lf.act?.n!=='flee')setTimeout(()=>{if(B.lf&&B.lf.on&&B.g.parent)FLF.start(B,'flee',{from:LIV.you.p.clone()});},120+d*90);return false;});};
 /* away from p: the best of a few ways, one tried each frame */
 FLF.fleeTo=(A,a,far)=>FLF.seek(A,a,k=>{const[px,pz]=FLF.back(A,a.from),h=Math.atan2(A.x-px,A.z-pz)+(k>1?((k%2)*2-1)*(k*.30):rnd(-.3,.3)),m=far*(k>8?.5:1);return[A.x+sin(h)*m,A.z+cos(h)*m,{run:1,r:.25}];},16);
+/* behind your back (and not right at your heels): nobody sees it move, so it's posed on every fourth frame */
+const _cd=V();FLF.away=(A,d)=>d>3.5&&A.wp&&_a.copy(A.wp).sub(camera.position).dot(_cd)<-1.2;
 /* ---- each frame, once for all ---- before the things are posed (LIV.tick calls it) */
-FLF.tick=dt=>{FLF.n++;FLF.bud=2;if((FLF.t-=dt)>0)return;FLF.t=1;for(const A of FLF.L)if(!A.g.parent||state.items[A.g.userData.key]!==A.rec){FLF.L.delete(A);if(A.lf&&A.lf.off)A.lf.off();}
+FLF.tick=dt=>{FLF.n++;FLF.bud=1;camera.getWorldDirection(_cd);if((FLF.t-=dt)>0)return;FLF.t=1;for(const A of FLF.L)if(!A.g.parent||state.items[A.g.userData.key]!==A.rec){FLF.L.delete(A);if(A.lf&&A.lf.off)A.lf.off();}
  if(fp&&fp.p){const s=sunDir.dot(fp.p),nt=s<-.06;if(FLF.s0!=null&&FLF.s0<-.03&&s>=-.03)FLF.dawn=now();FLF.s0=s;FLF.night=nt;FLF.hot=s>.75&&!(WX.rain>.1||WX.snow>.1);FLF.wet=Math.max(WX.rain,0);FLF.cold=WX.snow>.1;}};
 {const l0=LIV.tick;LIV.tick=dt=>{l0(dt);try{FLF.tick(dt);FLF.bits(dt);}catch(e){if(!FLF.err){FLF.err=1;console.error('farm',e);}}};}
 /* ---- food you can see ---- tufts, wisps, grain: a pool of small meshes; crumbs: one instanced draw */

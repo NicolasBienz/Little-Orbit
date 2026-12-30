@@ -69,7 +69,7 @@ const prep=(A,dt)=>{const S=A.lf;if(!S.e){S.e={};S.soak=0;S.off=()=>{A.nk=A.wg=n
  S.soak=cl(S.soak+(F.wet>.2?dt*F.wet*.1:-dt*.02),0,1);if(S.fullT&&now()-S.fullT>40){S.full=0;S.fullT=0;}
  if(LIV.you.on&&S.dist<(tk(A)?6:5)&&LIV.you.hand&&!S.fullT&&!(S.mad>performance.now()/1000)&&!(S.act&&/hand|flee|lay/.test(S.act.n))&&!S.P.tuck&&LIV.you.loud<.5&&F.LIKE[A.rec.type].includes(LIV.you.hand)&&(S.hd=(S.hd??rnd(.1,1))-dt)<0){S.hd=rnd(.5,1.6);if(S.dist<2.5||S.tame>.1||S.sd>.25)F.start(A,'hand');}
  if(!tk(A)&&!cock(A)&&A.rec.t0&&A.p>.76&&A.p<1&&S.act?.n!=='lay'&&S.act?.n!=='flee')F.start(A,'lay');
- F.think(A,dt);if(!S.act)md(A,S.v>.03?'step':'look');A.tm=99;A.mt+=0;S.quick=S.act&&/flee|steal/.test(S.act.n)?1.7:1;F.walk(A,dt);const e=S.e;for(const k of EX){const v=S.P[k]||0,c=e[k]||0;e[k]=Math.abs(v-c)<1e-4?v:c+(v-c)*(1-Math.exp(-dt*SP[k]));}
+ F.think(A,dt);if(!S.act)md(A,S.v>.03?'step':'look');A.tm=99;A.mt+=0;S.quick=S.act&&/flee|steal/.test(S.act.n)?1.7:1;F.walk(A,dt);const e=S.e;for(const k of EX){const v=S.P[k]||0,c=e[k]||0;if(v===c){e[k]=v;continue;}e[k]=Math.abs(v-c)<1e-4?v:c+(v-c)*(1-Math.exp(-dt*SP[k]));}
  if(S.hopv>0){S.hopv-=dt*2.4;}const hp=S.hopv>0?sin((1-S.hopv)*PI):0;S.hop=hp*(tk(A)?.16:.13);S.hw=(S.hw||0)+((hp>0?1:0)-(S.hw||0))*Math.min(1,dt*12);
  /* it looks at you now and then: one eye, then the other */
  const Y=LIV.you;let w=0;if(Y.on&&S.see>.05&&A.far<8&&!S.P.tuck){S.att=(S.att??0)-dt;if(S.att<-rnd(4,11))S.att=rnd(1.5,4);const on=S.act&&/hand|curious|flee/.test(S.act.n)&&!S.to;if((S.att>0||on)&&/look|sit|step/.test(A.mode)){const[x,z]=F.back(A,Y.p);S.ya=cl(wrap(Math.atan2(x-A.x,z-A.z)-A.h),-1.5,1.5);w=1;}}S.wa=(S.wa||0)+(w-(S.wa||0))*(1-Math.exp(-dt*10));S.yy=(S.yy||0)+((S.ya||0)-(S.yy||0))*(1-Math.exp(-dt*14));return S;};

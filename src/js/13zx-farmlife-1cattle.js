@@ -68,11 +68,12 @@ const wisp=(A,k)=>{const S=A.lf;if(!S.wisp[k]){const m=S.wisp[k]=F.mesh(k);m.pos
 {const w0=anWalk;anWalk=function(A){if(A.lf&&A.lf.on)return;return w0.apply(this,arguments);};}
 /* ---- the pose ---- */
 const EZ={gz:2.6,look:2.6,call:6,lick:3.2,scr:3.6,rub:3,alert:5,stretch:9,shake:9,tug:12,tg:12,sniff:3,nuz:3,droop:2,sleep:1.1,flank:1.4,hand:4,toss:14,paw:6,sip:5,pant:2};
+const EK=Object.keys(EZ);
 const LEG=[['LegFL',0,.07,1,1],['LegBR',.05,.50,-1,-1],['LegFR',.5,0,1,-1],['LegBL',.55,.57,-1,1]];
 function pose(A,p,dt,o){const S=A.lf,b=A.b,T=A.T+=dt,P=S.P,gr=o.calf?anS(0,1,p):1,s=o.calf?.46+.54*gr:1;A.s=s;if(!S.e){S.e={};S.lieK=0;S.soak=0;S.mo=0;S.chew=0;S.off=()=>{if(S.tm)S.tm.visible=false;for(const n in S.wisp)S.wisp[n].visible=false;S.e={};S.lieK=0;};}if(!S.tm)gear(A);if(S.fullT&&T%9<dt){if(performance.now()/1000-S.fullT>40){S.full=0;S.fullT=0;}}
  S.soak=cl(S.soak+(F.wet>.2?dt*F.wet*.08:-dt*.01),0,1);
  /* food in your hand is worth a walk */if(LIV.you.on&&S.dist<6&&LIV.you.hand&&!S.fullT&&!(S.mad>performance.now()/1000)&&S.act?.n!=='hand'&&S.act?.n!=='flee'&&!(P.sleep)&&LIV.you.loud<.5&&F.LIKE[A.rec.type].includes(LIV.you.hand)&&(S.hd=(S.hd??rnd(.2,1.2))-dt)<0){S.hd=rnd(.6,2);if(S.dist<3||S.tame>.1||S.sd>.3)F.start(A,'hand');}
- F.think(A,dt);S.quick=S.act?.n==='flee'?1.6:1;F.walk(A,dt);const e=S.e,w=A.w,rk=S.rk;for(const k in EZ){const v=P[k]||0,c=e[k]||0;e[k]=Math.abs(v-c)<1e-4?v:c+(v-c)*(1-Math.exp(-dt*EZ[k]));}
+ F.think(A,dt);S.quick=S.act?.n==='flee'?1.6:1;F.walk(A,dt);const e=S.e,w=A.w,rk=S.rk;for(let i=0;i<EK.length;i++){const k=EK[i],v=P[k]||0,c=e[k]||0;if(v===c){e[k]=v;continue;}e[k]=Math.abs(v-c)<1e-4?v:c+(v-c)*(1-Math.exp(-dt*EZ[k]));}
  /* lying down and getting up takes its time */const up=P.lie?dt/3.1:-dt/(S.act?.n==='flee'?1.1:2.7);S.lieK=cl(S.lieK+up,0,1);const u=S.lieK,ff=ss(.10,.48,u),fb=ss(.48,.96,u),lw=sin(PI*cl(u*2,0,1))*.5+sin(PI*cl(u*2-1,0,1))*.5;
  if(S.jump>0)S.jump-=dt*2.2;if(S.buck>0)S.buck-=dt*1.9;const j=A.joy>0?A.joy:0,hop0=j?Math.abs(sin(j*PI*1.9))*Math.min(1,j*1.5):0,jp=S.jump>0?sin((1-S.jump)*PI):0,bk=S.buck>0?1-S.buck:0,bu=bk?sin(bk*PI):0;
  const G=A.ph*PI*2,wk=w*(1-rk),run=w*rk,gal=sin(G),hop=Math.max(hop0*(1-u),jp,bu*.55)+run*.30*Math.max(0,sin(G+1.2));

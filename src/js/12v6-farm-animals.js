@@ -183,7 +183,7 @@ function anMake(kind,rec){const g=new THREE.Group(),D=AN_DEF[kind];let run=null;
     pose(0);
     run=()=>{const now=performance.now()/1000,dt=Math.min(.1,Math.max(0,now-last));last=now;n++;const d=A.far=camera.position.distanceTo(A.lf&&A.lf.on&&A.wp||g.getWorldPosition(_anP)),ink=d<AN_INK,lo=d>AN_NEAR;
       if(B.k.visible!==ink){B.k.visible=ink;if(A.be)A.be.k.visible=ink;}if(A.C){A.C.k.visible=ink;}for(const Q of A.C?[B,A.C]:[B]){const G=lo?Q.K.lo:Q.K.full;if(Q.m.geometry!==G){Q.m.geometry=G;Q.k.geometry=lo?Q.K.inkLo:Q.K.ink;}}
-      if(A.puff)anPuffTick(A,dt);if(d>AN_FAR&&n%45!==1)return;pose(dt);};});
+      if(A.puff)anPuffTick(A,dt);if(d>AN_FAR&&n%45!==1)return;/* from 9 m every second frame, from 25 every third */if(d>9&&n%(d>25?3:2)||n&3&&FLF.away(A,d)){last=now-dt;return;}pose(dt);};});
   return g;}
 for(const n of['an_cow','an_bull','an_turkey','an_hive'])loadModel(n,n+'.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>{if(!o.isMesh)return;o.geometry=o.geometry.clone();/* four equal legs share one */o.geometry.applyMatrix4(o.matrixWorld);});
   sc.traverse(o=>{o.position.set(0,0,0);o.quaternion.identity();o.scale.set(1,1,1);o.updateMatrix();});
