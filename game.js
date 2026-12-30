@@ -70987,7 +70987,7 @@ PAV.straight=()=>{if(!PAV.on)return;PAV.back();if(rkInside)exitRocketQuiet();if(
 {const g0=goMainMenu;goMainMenu=function(){if(PAV.on&&!flight){try{closeMenu();}catch(e){}PAV.straight();}return g0.apply(this,arguments);};}
 {const e0=exitFP;exitFP=function(t){if(there()&&t!==true){toast('No building here');return;}return e0.apply(this,arguments);};}
 /* ================= what he can do there ================= */
-const NO=t=>!!(FR_BOX[t]||t==='chest'||t==='jukebox'||t==='radio'||t==='pastand'||t==='wreck'||kcOfType(t)||/^(sbelt|fac|mach|vend|tele)/.test(t));
+const NO=t=>!!(FR_BOX[t]||t==='sorter'||t==='chest'||t==='jukebox'||t==='radio'||t==='pastand'||t==='wreck'||kcOfType(t)||/^(sbelt|fac|mach|vend|tele)/.test(t));
 {const f0=fpInteract;fpInteract=function(how){if(there()&&!fp.inRocket&&!dlg){if(how==='click')return;const A=useAim();if(A&&NO(A.type))return;if(!A||!A.type){const r=state.items&&A&&A.key&&state.items[A.key];if(r&&!r.lot)return;}}return f0.apply(this,arguments);};}
 const act={Digit1:()=>emoteGo(),Digit2:()=>{PTY.dances=PTY.dances?0:1;PTY.clapT=0;if(PTY.dances&&!fp.tp)togglePerson();},Digit3:()=>{PTY.dances=0;PTY.clapT=performance.now()+3500;try{sample('bol-cheer',{g:.12,rate:1.2,dur:1.2});}catch(e){}},Digit4:()=>{if(PAV.arm>performance.now())PAV.home();else{PAV.arm=performance.now()+3000;bar();}}};
 addEventListener('keydown',e=>{if(!there()||!fp||fp.inRocket||flight||LND.on||dlg||!$('menuWrap').hidden||!$('pins').hidden||e.target&&e.target.closest&&e.target.closest('input,textarea'))return;if(['KeyE','KeyI','KeyB','KeyQ','KeyG','KeyT'].includes(e.code)||act[e.code]){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&act[e.code])act[e.code]();bar();}},true);
