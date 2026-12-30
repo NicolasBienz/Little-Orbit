@@ -250,7 +250,8 @@ function hintFor(){
 }
 function setHint(s){$('hint').textContent=s||hintFor();}
 /* hold (ms): a message that has to be read stays that long; others wait behind it */
-let toastT;const TQ={till:0,q:[],on:0};function toast(s,good,hold){if(CREATIVE)s=crTxt(s);const now=performance.now();if(now<TQ.till&&!hold){if(TQ.q.length<5)TQ.q.push([s,good]);if(!TQ.on)TQ.on=setTimeout(tqNext,TQ.till-now);return;}if(hold)TQ.till=now+hold;const t=$('toast');t.textContent=s;t.classList.toggle('good',!!good);t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),hold||2200);}
+let toastT;const TQ={till:0,q:[],on:0};const TOAST_EMO=/\s*(?:\p{Emoji_Presentation}|[^\d#*\s]\uFE0F)\s*/gu;/* no emojis as icons (the user's rule); stars of a rating stay */
+function toast(s,good,hold){if(CREATIVE)s=crTxt(s);if(typeof s==='string')s=s.replace(TOAST_EMO,' ').trim();const now=performance.now();if(now<TQ.till&&!hold){if(TQ.q.length<5)TQ.q.push([s,good]);if(!TQ.on)TQ.on=setTimeout(tqNext,TQ.till-now);return;}if(hold)TQ.till=now+hold;const t=$('toast');t.textContent=s;t.classList.toggle('good',!!good);t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),hold||2200);}
 function tqNext(){TQ.on=0;TQ.till=0;const m=TQ.q.shift();if(!m)return;toast(...m);if(TQ.q.length)TQ.on=setTimeout(tqNext,2000);}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function card(act,on,ic,name,price,extra=''){return`<button class="card${on?' on':''}" data-act="${act}"><span class="ic" style="${ic.style||''}">${ic.txt||''}</span><span class="n">${esc(name)}</span>${extra}${price?`<span class="p">${typeof price==='string'?esc(price):'₵'+fmt(price)}</span>`:''}</button>`;}

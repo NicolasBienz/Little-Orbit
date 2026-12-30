@@ -34,7 +34,7 @@ var FSQ={k:null,d:0,e:0,wet:0,land:0,t:0,next:14};
  FSQ.tick=()=>{try{if(!fp||intro||flight||fp.inRocket||fp.dive||dlg||document.hidden||mousePanel())return;
   if(early()){FSQ.t++;if(fp.swim)FSQ.wet=1;else if(FSQ.wet&&!FSQ.land&&groundH(fp.p)>-.1){FSQ.land=1;t0('Pick up a stick, a small rock and 3 leaves · right click',true,6000);}return;}
   if(!(FSQ.k||FSQ.d||FSQ.e||FSQ.wet)||FSQ.next-->0)return;FSQ.next=22;if(FSQ.wet){FSQ.wet=0;fp.saidSwim=0;}
-  if(FSQ.k){const k=FSQ.k;FSQ.k=null;t0(...k);}else if(FSQ.d){t0(FSQ.d===1?'📔 A new page in your Diary · press J':`📔 ${FSQ.d} new pages in your Diary · press J`);FSQ.d=0;}else if(FSQ.e){FSQ.e=0;t0('Press Esc for the menu: controls and settings');}
+  if(FSQ.k){const k=FSQ.k;FSQ.k=null;t0(...k);}else if(FSQ.d){t0(FSQ.d===1?'A new page in your Diary · press J':`${FSQ.d} new pages in your Diary · press J`);FSQ.d=0;}else if(FSQ.e){FSQ.e=0;t0('Press Esc for the menu: controls and settings');}
  }catch(e){}};setInterval(()=>FSQ.tick(),1000);}
 /* ---- the crafting menu opens on something you can make ---- it stood on the rope you had just made, and the axe that comes next was far up, out of sight. Until you have axe and pickaxe it also goes on to the next of them by itself, right after the rope */
 {const can=c=>c&&c.at!=='sea'&&!craftLocked(c)&&have(c.need),by=id=>RECIPES.find(c=>c.id===id),own=id=>(profile.res[id]||0)>0,
