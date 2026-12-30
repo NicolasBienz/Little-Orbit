@@ -62,10 +62,11 @@ function newHomeState(){let st=null;try{st=fixUp(STORE.get(HKEY));}catch(e){}
   /* New Home grows 3× the trees, rocks and bushes (the user's wish): an older New Home is topped up once, round what's built */
   if(st&&!st.lushV){const keepR=R;try{st.lush=3;st.lushV=1;genNature(st);const have=Object.values(st.items).filter(x=>x.type==='wplant').length;genPlants(st,have);
       STORE.set(HKEY,st);}catch(e){console.warn('lush',e);}finally{R=keepR;}}
+  /* a big planet has room for more than was ever grown on it (12p5) */try{if(WCL.setup(st))STORE.set(HKEY,st);}catch(e){console.warn('wild',e);}
   return st;}
 function makeNewHome(o){const size=Math.round(o.size),R0=size/2,keepR=R;
   const s={v:2,size,theme:'earth',name:o.name,credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},water:{v:6,lakes:[],rivers:[],target:o.water/100},lush:3,lushV:1};
-  R=R0;try{genWater(s);genNature(s);genPlants(s);}finally{R=keepR;}return s;}
+  R=R0;try{genWater(s);if(!WCL.fresh(s)){genNature(s);genPlants(s);}}finally{R=keepR;}return s;}
 function registerNewHome(){const H=profile.newHome;if(!H){delete WORLDS.nhome;return;}WORLDS.nhome={name:H.name,pos:new V3(...H.pos),req:1,key:HKEY,load:newHomeState,dur:12};}
 registerNewHome();
 function createNewHome(o){const size=Math.round(o.size),s=o.state||makeNewHome(o);s.savedAt=Date.now();
