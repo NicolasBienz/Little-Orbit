@@ -33,7 +33,7 @@ def load(again=False):
         PG.wait_for_function('window.ASSET&&ASSET.failed||window.__t&&!window.modelsPending',timeout=290000)
         if PG.evaluate('!!ASSET.failed'):raise Exception('failed')
     except Exception as e:return 'NOT READY '+str(ERR[-4:])
-    PG.evaluate("__t.evalT("+json.dumps("window.requestAnimationFrame=()=>0;window.__mc=miniContent;miniContent=function*(){};SET.vol=0;window.TL=[];{const t0=toast;toast=function(s,g){TL.push(s);t0(s,g);};}window.STEP=(n,dt=.05)=>{for(let i=0;i<n;i++){clock.getDelta=()=>dt;clock.elapsedTime+=dt;frame();}};0")+")")
+    PG.evaluate("__t.evalT("+json.dumps("window.requestAnimationFrame=()=>0;window.__mc=miniContent;miniContent=function*(){};SET.vol=0;window.TL=[];{const t0=toast;toast=function(...a){TL.push(a[0]);t0(...a);};}window.STEP=(n,dt=.05)=>{for(let i=0;i<n;i++){clock.getDelta=()=>dt;clock.elapsedTime+=dt;frame();}};0")+")")
     return 'ready %.0fs'%(time.time()-t)
 # /do and /hand are not the same: /do takes ["click",x,y,"right"], ["down","right"]; /hand takes ["right",x,y]. A name that /do does not know is passed over without a word.
 # /shot takes what was last drawn: after NODRAW do STEP(2,.05) first, or the picture is an old one (black, or the planet before).

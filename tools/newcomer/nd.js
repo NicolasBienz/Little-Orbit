@@ -1,0 +1,1 @@
+(()=>{if(window.__nd)return'nd already';window.__nd=1;const r=renderer.render.bind(renderer);window.DRAW=false;renderer.render=function(s,c){if(window.DRAW||s!==scene&&s!==vmScene)return r(s,c);};return'nd';})()

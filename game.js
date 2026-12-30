@@ -12241,7 +12241,7 @@ function diaryTick(dt){DY.t-=dt;if(DY.t>0)return;DY.t=.5;const D=diaryData();let
     if(typeof fishes!=='undefined')for(const F of fishes)if(F.m&&!F.gone&&F.m.position.distanceTo(me)<12){see('c','fish','Winged alien fish');break;}
     if(typeof flats!=='undefined'&&flats)for(const id of['slim','newsie'])if(near(flats[id],10))see('c',id,id==='slim'?'Slim':'Newsboy');}
   DY.first=false;if(ch){saveProfile();if(!$('diary').hidden)diaryRender();}
-  for(const n of news)toast(`📔 New in your Diary: ${n} · press J`);}
+  /* one after the other, and never over what is being said right now ("Atlantis unlocked") */let w=$('toast').classList.contains('show')?1800:0;for(const n of news){const say=()=>toast(`📔 New in your Diary: ${n} · press J`);if(w)setTimeout(say,w);else say();w+=1800;}}
 /* ---- pictures ---- */
 /* the small canvas they're taken on. The crafting films play on it too (12, craftPaste: one canvas less, and the same shaders do for both). That's why it has as many lamps as the films: the second one gives no light */
 function diaryRen(){if(DY.R)return DY.R;const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(256,256,false);r.outputColorSpace=THREE.SRGBColorSpace;
@@ -20871,7 +20871,7 @@ var XPQ={n:0,t:0};
 function xpKill(n){xpGain(n);xpPop(n);}
 function xpPop(n){const x=$('xpBar');if(!x||x.hidden)return;let e=$('xpPops');if(!e){e=document.createElement('div');e.id='xpPops';e.setAttribute('aria-hidden','true');document.body.appendChild(e);}const r=x.getBoundingClientRect();e.style.left=r.left+r.width/2+'px';e.style.bottom=innerHeight-r.top+4+'px';const b=document.createElement('b');b.textContent=`+${n} XP`;e.appendChild(b);setTimeout(()=>b.remove(),1200);}
 function xpGain(n){if(CREATIVE||!profile||!(n>0))return;/* creative mode has everything already: nothing to earn */xpFix();if(n>=100)xpPop(n);const before=xpLevel(profile.xp||0).L;profile.xp=(profile.xp||0)+Math.round(n);const after=xpLevel(profile.xp).L;
-  XPQ.n+=n;skHud();if(after>before){cue('levelUp');toast(`Level ${after}! You have a skill point: press K for the skill tree`,true);}
+  XPQ.n+=n;skHud();if(after>before){cue('levelUp');toast(`Level ${after}! You have a skill point: press K for the skill tree`,true,2600);/* held: the "+5 stone" of the same blow would wipe it at once */}
   clearTimeout(XPQ.t);XPQ.t=setTimeout(()=>{saveProfile();XPQ.n=0;},1500);}
 /* XP from building: things added since the last save of this planet (not when moving or selling) */
 var XPB={st:null,n:0};

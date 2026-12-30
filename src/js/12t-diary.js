@@ -45,7 +45,7 @@ function diaryTick(dt){DY.t-=dt;if(DY.t>0)return;DY.t=.5;const D=diaryData();let
     if(typeof fishes!=='undefined')for(const F of fishes)if(F.m&&!F.gone&&F.m.position.distanceTo(me)<12){see('c','fish','Winged alien fish');break;}
     if(typeof flats!=='undefined'&&flats)for(const id of['slim','newsie'])if(near(flats[id],10))see('c',id,id==='slim'?'Slim':'Newsboy');}
   DY.first=false;if(ch){saveProfile();if(!$('diary').hidden)diaryRender();}
-  for(const n of news)toast(`📔 New in your Diary: ${n} · press J`);}
+  /* one after the other, and never over what is being said right now ("Atlantis unlocked") */let w=$('toast').classList.contains('show')?1800:0;for(const n of news){const say=()=>toast(`📔 New in your Diary: ${n} · press J`);if(w)setTimeout(say,w);else say();w+=1800;}}
 /* ---- pictures ---- */
 /* the small canvas they're taken on. The crafting films play on it too (12, craftPaste: one canvas less, and the same shaders do for both). That's why it has as many lamps as the films: the second one gives no light */
 function diaryRen(){if(DY.R)return DY.R;const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(256,256,false);r.outputColorSpace=THREE.SRGBColorSpace;

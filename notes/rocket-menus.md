@@ -127,3 +127,11 @@ The user: "the outside texture of the rocket needs a better texture and a lot mo
 - Lettering: the font "Orbit-Hand", ours, from tools/lettering/make.py (brush strokes per letter, three of each, so the same letter twice in a word differs). Letters it hasn't got fall back to Fredoka.
 - Little there is TOON.inv in charScene, drawn by charR (as in the inventory, whose size it gets back on closing), 15 pictures a second.
 - Test: tools/items/escmenu.py (sizes, mouse, keys, title).
+
+## The first two hours, played by hand (30 December)
+- `13zy-app-mouseback.js` (`MSBK`): a key or click that closes a panel with a free mouse takes the mouse back at once (after Esc with the next key or click: browsers refuse it sooner). A new panel needs nothing when it's in `mousePanel()`.
+- Crafting (13e5, end): opens on something he can make; until axe and pickaxe exist it moves on to them after the rope.
+- `useAim()` (13zy-use-aim) lets a door win from 5 m, like the click that opens it. Things that answer to standing near (the mailbox) ask it first.
+- Messages: `toast(text, good, hold)`: `hold` ms = the next ones wait. A reward in the same moment as "+5 stone" needs it (level up has it). The rocket screen covers messages unless z-planet.css lifts them; Diary lines wait for what is being said.
+- Emoji in texts are drawn by the game's own font (Orbit Icons): leave them.
+- How to play like this: `tools/newcomer/README.md`. The log with times: `tools/lead/open/newcomer1.md`.
