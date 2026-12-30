@@ -16,6 +16,11 @@
                   `at` puts its bones in B.rig: a kit's body (CRK.Body, then also B.mx = the matrix of its mesh or its row in the herd) or {name: Object3D} (points from the object's own middle, or from its .rest = [x,y,z]).
        stand      true: you can stand and walk on it (capsules of .18 m and more that don't stand upright carry you). false: you slide off. Left out: true when its back is .5 m high or more.
        hit(i,h)   optional: a tool, a weapon or a shot touched it, h = {dir, kind}: it jumps, shouts, runs. It never dies (only fish do: 13zy-fish-kill).
+       likes(i)   optional: what it eats out of your hand, a list of bag keys (['fwheat','fapple']). With one of them in hand and the animal in front of you the hint says Feed; a right click takes one piece and calls
+       feed(i,h)  h = {key, p the middle of your hand (world)}: it takes it with its mouth. Return false when it won't now (asleep, mouth full): nothing is taken then. Nothing is earned by it.
+       name(i)    its name in the hint
+       mouth(i,v) optional: its mouth in the world into v (without it: the last capsule's middle), for the reach.
+     LIV.offer = {K,i} of the animal you hold something out to at this moment, or null; LIV.palm(v) → the middle of your hand, held out, in the world.
    For the animals' own heads:
      LIV.you = {on you are there, p your feet, c your chest (world), d, y as in fp, v metres a second (smoothed), run, crouch, still seconds without a step, hand what you hold (item key or null), car, loud 0 ... 1: crouching .1, standing 0, walking .4, running .8, the car 1}
      LIV.room(p, r, me) → how deep a ball of r metres at p (world) is in you or in another animal, 0 = free; LIV.out = the way out of it then (unit). me = {k, i}: not in itself. Walk where it's 0, stop or go round where it isn't.
@@ -83,4 +88,13 @@ LIV.foes=dt=>{ht-=dt;if(ht>0)return;ht=.3;clear();if(!LIV.you.on||!LIV.near.leng
 /* what has no blow of its own (hammer, hoe, spear, drill): the nearest one in front, within arm's reach (FKL.strike asks) */
 LIV.strike=(reach=2)=>{const Y=LIV.you;if(!Y.on)return false;let b=null,bd=Math.min(reach,1.6);for(const B of LIV.near){if(!B.ok||!B.K.hit)continue;for(let j=0;j<B.n;j++){const o=j*7,w=B.w,g=gap(Y.p.x+Y.d.x*.3,Y.p.y+Y.d.y*.3,Y.p.z+Y.d.z*.3,Y.c.x+Y.d.x*.4,Y.c.y+Y.d.y*.4,Y.c.z+Y.d.z*.4,w[o],w[o+1],w[o+2],w[o+3],w[o+4],w[o+5])-w[o+6];if(g>=bd)continue;_c.copy(_b).sub(_a);_c.addScaledVector(Y.d,-_c.dot(Y.d));if(g>.3&&_c.normalize().dot(fp.f)<.6)continue;b=B;bd=g;}}
  if(!b)return false;entry(b).hit({dir:fp.f.clone(),kind:heldItem()});return true;};
+/* ---- out of your hand ---- */
+LIV.offer=null;const _m=V(),_h=V();
+LIV.palm=v=>v.copy(fp.p).multiplyScalar(R+fp.y+1.02-.35*(fp.cr||0)).addScaledVector(fp.f,.52);
+const offer=()=>{const Y=LIV.you;if(!Y.on||!Y.hand||Y.car||fp.sit||fp.board||dlg)return null;let b=null,bd=1.15;LIV.palm(_h);for(const B of LIV.near){const K=B.K;if(!B.ok||!K.likes||!K.feed||B.p.distanceToSquared(Y.p)>25)continue;const L=K.likes(B.i);if(!L||!L.includes(Y.hand))continue;
+  if(K.mouth)K.mouth(B.i,_m);else{const o=(B.n-1)*7,w=B.w;_m.set((w[o]+w[o+3])/2,(w[o+1]+w[o+4])/2,(w[o+2]+w[o+5])/2);}
+  /* a low one: he bends down to it */_m.sub(_h);const u=_m.dot(Y.d);_m.addScaledVector(Y.d,-u);const l=_m.length()+Math.max(0,Math.abs(u+.3)-1.1);if(l<bd&&(l<.5||_m.dot(fp.f)>l*.4)){b=B;bd=l;}}return b;};
+LIV.offerNow=()=>{const B=offer();return LIV.offer=B?{K:B.K,i:B.i}:null;};
+{const t0=updateBpTip0;updateBpTip0=function(el){const O=LIV.offerNow();if(!O)return t0(el);el.innerHTML=`<b>${O.K.name?O.K.name(O.i):''}</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Feed</span></div>`;el.classList.add('on');};}
+{const i0=fpInteract;fpInteract=function(how){if(how!=='click'&&fp&&!fp.inRocket&&!dlg){const O=LIV.offerNow();if(O){const key=LIV.you.hand;if(have({[key]:1})&&O.K.feed(O.i,{key,p:LIV.palm(V())})!==false){needPay({[key]:1});saveProfile();hotSig='';renderHot();renderInv();}return;}}return i0.apply(this,arguments);};}
 }
