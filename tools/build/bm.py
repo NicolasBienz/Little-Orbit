@@ -32,7 +32,7 @@ def test(id):
             c0=i['cr'];n0=i['n'];click(x,y);i=info()
             if exp('not placed',i['n']==n0+1,i['t']):
                 exp('price',c0-i['cr']==p0,'%s, paid %s'%(p0,c0-i['cr']))
-                k=ev("BMK('b');Object.keys(state.items).find(k=>!JSON.parse(BMSN.a)[0][k])")
+                k=ev("BMK('b');Object.keys(state.items).find(k=>!JSON.parse(BMSN.a)[0][k]&&!isWild(state.items[k]))")
                 do(['key','Control+z']);same('a','undo of placing');do(['key','Control+y']);same('b','redo of placing')
                 ev("setTool('pick');STEP(2);1");q=J("JSON.stringify(BMO(%s))"%json.dumps(k))
                 if not q:ev("BMV(5,5,{d:9});STEP(12);1");q=J("JSON.stringify(BMO(%s))"%json.dumps(k))# small: from nearer
@@ -47,7 +47,7 @@ def test(id):
                         exp('turning changed money',i['cr']==c0-p0 or D['grow']);do(['key','Control+z']);same('b','undo of turning')
                     ev("setTool('pick');closePop();STEP(1);1")
                     # copy
-                    k=ev("Object.keys(state.items).find(k=>!JSON.parse(BMSN.a)[0][k])");q=J("JSON.stringify(BMO(%s))"%json.dumps(k)) or q;click(*q);B=J('STEP(1);BMB()') or []
+                    k=ev("Object.keys(state.items).find(k=>!JSON.parse(BMSN.a)[0][k]&&!isWild(state.items[k]))");q=J("JSON.stringify(BMO(%s))"%json.dumps(k)) or q;click(*q);B=J('STEP(1);BMB()') or []
                     cp=next((b for b in B if b['id']=='objIcons' and 'p:copy' in b['d']),None)
                     for b in B:
                         if b['ok'] and b['id']=='objIcons':bad.append('covered/off: '+b['l']+' by '+b['ok'])
@@ -79,24 +79,24 @@ def test(id):
                             if [b['d'] for b in B2]==[b['d'] for b in B] and [b['on'] for b in B2]==[b['on'] for b in B]:dead.append(t['l']+' '+t['d'])
                         elif 'credits' in ch and not D['grow']:bad.append('customize changed money: '+t['l']+' '+ch[:80])
                         if not J('STEP(1);BMI()')['pop']:
-                            q=J("JSON.stringify(BMO(Object.keys(state.items).find(k=>!JSON.parse(BMSN.a)[0][k])))")
+                            q=J("JSON.stringify(BMO(Object.keys(state.items).find(k=>!JSON.parse(BMSN.a)[0][k]&&!isWild(state.items[k]))))")
                             if q:click(*q)
                         B=[b for b in(J('BMB()') or [])if b['id']=='pop']
                     if dead:bad.append('buttons that do nothing: '+', '.join(dead[:6]))
                     note.append('%d looks'%done);ev("cuzSet(false);setTool('pick');closePop();STEP(1);1")
                     # storage and back
                     def icon(p):
-                        k=ev("Object.keys(state.items).find(k=>!JSON.parse(BMSN.a)[0][k])");q=J("JSON.stringify(BMO(%s))"%json.dumps(k))
+                        k=ev("Object.keys(state.items).find(k=>!JSON.parse(BMSN.a)[0][k]&&!isWild(state.items[k]))");q=J("JSON.stringify(BMO(%s))"%json.dumps(k))
                         if not q:return None
                         click(*q);B=J('STEP(1);BMB()') or [];return next((b for b in B if b['id']=='objIcons' and b['d']=='p:'+p),None)
                     b=icon('store');
                     if exp('no storage icon',b):
-                        c1=info()['cr'];ev("window.BMW=JSON.stringify(Object.entries(state.items).find(q=>!JSON.parse(BMSN.a)[0][q[0]])[1]);BMK('d');1");click(b['x'],b['y']);i=info();exp('storage: money',i['cr']==c1,i['cr']-c1);exp('not in storage',i['sto']==1,i['sto'])
+                        c1=info()['cr'];ev("window.BMW=JSON.stringify(Object.entries(state.items).find(q=>!JSON.parse(BMSN.a)[0][q[0]]&&!isWild(q[1]))[1]);BMK('d');1");click(b['x'],b['y']);i=info();exp('storage: money',i['cr']==c1,i['cr']-c1);exp('not in storage',i['sto']==1,i['sto'])
                         do(['key','Control+z']);same('d','undo of storing');b=icon('store');b and click(b['x'],b['y']);info()
                         ev("BMN.set('belt');BELT.cat='storage';BELT.view='cat';BELT.room=null;renderTray();{const e=beltList()[0];e&&beltPick({e});}STEP(2);1");do(['move',x-30,y],['move',x,y]);wait(note);click(x,y);i=info()
                         if exp('not back from storage',i['n']==n0+1,i['t']):
                             exp('back from storage: money',i['cr']==c1 or D['grow'] and 0<i['cr']-c1<400,i['cr']-c1);exp('still in storage',i['sto']==0,i['sto'])
-                            q=ev("(()=>{const a=JSON.parse(BMW),b=Object.entries(state.items).find(q=>!JSON.parse(BMSN.a)[0][q[0]])[1],o=[];for(const k of new Set([...Object.keys(a),...Object.keys(b)]))if(!['i','j','gx','gy','rot','t0','p','f','l','lot','yt','off','hy','ps'].includes(k)&&JSON.stringify(a[k])!==JSON.stringify(b[k]))!(k==='sz'&&(a[k]||1)===(b[k]||1))&&o.push(k+' '+JSON.stringify(a[k])+'→'+JSON.stringify(b[k]));return o.join(', ')})()")
+                            q=ev("(()=>{const a=JSON.parse(BMW),b=Object.entries(state.items).find(q=>!JSON.parse(BMSN.a)[0][q[0]]&&!isWild(q[1]))[1],o=[];for(const k of new Set([...Object.keys(a),...Object.keys(b)]))if(!['i','j','gx','gy','rot','t0','p','f','l','lot','yt','off','hy','ps'].includes(k)&&JSON.stringify(a[k])!==JSON.stringify(b[k]))!(k==='sz'&&(a[k]||1)===(b[k]||1))&&o.push(k+' '+JSON.stringify(a[k])+'→'+JSON.stringify(b[k]));return o.join(', ')})()")
                             exp('storage forgot',q=='',q[:200])
                         ev("setTool('pick');STEP(1);1")
                         b=icon('sell')
@@ -111,7 +111,7 @@ def test(id):
         if i['hov'] and not i['hov']['bad'] and i['hov']['free']:
             c1=i['cr'];n1=i['n'];click(x,y);i=info()
             if exp('outside: not placed',i['n']==n1+1 or D['one'],i['t']):
-                exp('outside: price',c1-i['cr']==p0,'%s, paid %s'%(p0,c1-i['cr']));k=ev("Object.keys(state.items).find(k=>!JSON.parse(BMSN.a)[0][k])");ev("BMK('b');1")
+                exp('outside: price',c1-i['cr']==p0,'%s, paid %s'%(p0,c1-i['cr']));k=ev("Object.keys(state.items).find(k=>!JSON.parse(BMSN.a)[0][k]&&!isWild(state.items[k]))");ev("BMK('b');1")
                 ev("setTool('delete');STEP(2);1");q=J("JSON.stringify(BMO(%s))"%json.dumps(k))
                 if exp('outside: nowhere to click',q):
                     click(*q);i=info();exp('destroy: still there',ev("''+!state.items[%s]"%json.dumps(k))=='true',i['t']);exp('destroy: not stored',i['sto']==1,i['sto'])
