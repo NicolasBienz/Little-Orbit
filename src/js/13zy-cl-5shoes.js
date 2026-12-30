@@ -213,7 +213,7 @@ CLO.add({id:'welly',n:'Wellingtons',slot:'shoes',cat:'shoes',cover:{shoe:1,boot:
    if(id==='frog')for(const[q,y,r]of[[1.2,.200,.0088],[1.75,.176,.0068],[.5,.182,.0060],[-1.1,.196,.0080],[-1.7,.170,.0062],[2.6,.196,.0082],[-2.5,.186,.0066]])K.on(T.at(sd,y,q),()=>K.along([0,0,0],[0,0,1],()=>K.lathe([[r,0],[r*.8,r*.13],[r*.4,r*.2]],12,tr,{ink:0,dome:.1})),.0002);
   }}});
 /* ================= cowboy boots ================= */
-CLO.add({id:'cowboy',n:'Cowboy boots',slot:'shoes',cat:'shoes',cover:{shoe:1,boot:.205},
+CLO.add({id:'cowboyboots',n:'Cowboy boots',slot:'shoes',cat:'shoes',cover:{shoe:1,boot:.205},
  styles:[{id:'tan',n:'Ranch',c:['#a5662f','#a5662f','#f0d9a4','#c98f4f','#5a3216']},
   {id:'flames',n:'Flames',c:['#26222a','#e0542a','#f4c23a','#a06a34','#1f1a1c']},
   {id:'stars',n:'Stars',c:['#a5262e','#f4ead6','#f4ead6','#c98f4f','#26222a']},

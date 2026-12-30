@@ -100,7 +100,7 @@ CLO.add({id:'gardengloves',n:'Gardening gloves',slot:'gloves',cat:'extras',cover
    if(id==='bee'){K.hem(E[0],t2,{w:.008,h:.0026,st:0});const w=K.fab('satin',c[2],{cr:0}),v9=K.fab('smooth',K.shade(c[2],-.35),{cr:0}),q=H.back(-.034,.004);/* two pairs of wings that stand off the hand */K.on(q,()=>K.sway(.35,()=>{for(const e of[-1,1])for(const[l,g,r]of[[.060,.78,.0165],[.042,1.75,.0125]]){const d=[S(g)*e,C(g)],W=u=>.0025+r*Math.pow(S(PI*mn(1,.06+u*.86)),.75);K.tube([0,.35,.7,1].map(t=>[d[0]*l*t,d[1]*l*t,.005+.016*t]),u=>[W(u),.0016],10,w,{n:12,sq:2,ref:[d[1],-d[0],0]});}K.at(0,0,.006,()=>K.ball(.0080,t2,{seg:12,lat:8}));}));for(const k of[0,1,2,3])H.over(K.fab('jersey',c[1],{cr:0}),[h=>H.tip(k,.80,h)],{off:.0014,st:0});}
   },{fat:.0026,cuff:ro?[.105,.066]:id==='claws'?[.040,.044]:[.044,.053],fl:ro?.8:0,wave:null});}});
 /* ================= evening gloves ================= */
-CLO.add({id:'evening',n:'Evening gloves',slot:'gloves',cat:'extras',cover:{glove:1},fp:{gf:0},
+CLO.add({id:'eveninggloves',n:'Evening gloves',slot:'gloves',cat:'extras',cover:{glove:1},fp:{gf:0},
  styles:[{id:'satin',n:'Satin with pearls',c:['#f6f0e6','#fbf8f2']},
   {id:'lace',n:'Lace',c:['#26242b','#26242b']},
   {id:'velvet',n:'Velvet with bows',c:['#5a1f3a','#e8b0b8']},

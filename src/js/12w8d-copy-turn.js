@@ -4,7 +4,7 @@
    what belongs to that one thing alone (COPY_NO). Doors and windows: the door or window tool, with that look and size.
    Turning: select a thing, hold the right button on it and move the mouse sideways: a degree at a time (Shift: 15), in the open and on lots. What only fits the squares one way goes by quarters or eighths.
    drag {type:'turn'} (06 calls turnStart, turnMove, turnEnd); nothing in `state` changes until you let go */
-var COPY_NO=['p','f','lot','i','j','l','rot','y','gx','gy','hy','bp','t0','yt','dna','fid','bid','ks','wt','placed','pd','rocketOf','x0'],WCOPY=null;
+var COPY_NO=['p','f','lot','i','j','l','rot','y','gx','gy','hy','bp','t0','yt','dna','fid','srt','bid','ks','wt','placed','pd','rocketOf','x0'],WCOPY=null;
 /* why it can't be copied: only what you could buy now too */
 function copyWhy(kind,rec,def){if(!def||rec.bp)return'x';if(kind==='doors'||kind==='windows')return avail(def)?'':'locked';if(def.city||def.onePerPlanet||def.craftOnly||def.pipe||def.line&&!rec.path||def.cat==='wreck'||rec.type==='wreck'||rec.type==='steps'||(def.hide&&!def.roof)||def.cat==='wild'&&!def.price||rec.tmp)return'x';if(!avail(def))return'locked';return'';}
 const copyCost=(kind,rec,def)=>kind==='items'?priceOf('items',rec)+sofaExtra(rec):def.price||0;

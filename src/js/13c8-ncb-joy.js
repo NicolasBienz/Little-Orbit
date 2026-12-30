@@ -38,7 +38,7 @@ ncbStorey=lot=>{const p=plan(lot);if(p.why){toast(p.why);return false;}if(!crFre
   begin();changed();const L=p.L,c=o=>JSON.parse(JSON.stringify(o));if(!crFree())state.credits-=p.v;
   /* roofs go up a storey */for(const[k,r]of Object.entries(state.items))if(r.lot===lot&&r.type==='roof'&&(r.l||0)>L){delete state.items[k];const q=c(r);q.l=(r.l||0)+1;state.items[itemKeyFor(q)]=q;}
   for(const[k,w]of p.W){const q=wallMark(c(w));q.l=L+1;const nk=wk(lot,w.i,w.j,w.d||0,L+1);state.walls[nk]=q;if(state.doors[k])state.doors[nk]=c(state.doors[k]);if(state.windows[k])state.windows[nk]=c(state.windows[k]);}
-  for(const f of p.F){const q=c(f);q.l=L+1;state.floors[fk(lot,f.i,f.j,L+1)]=q;}for(const r of p.I){const q=c(r);q.l=L+1;delete q.fid;state.items[itemKeyFor(q)]=q;}for(const r of p.S){const q=c(r);q.l=L;state.items[itemKeyFor(q)]=q;}
+  for(const f of p.F){const q=c(f);q.l=L+1;state.floors[fk(lot,f.i,f.j,L+1)]=q;}for(const r of p.I){const q=c(r);q.l=L+1;delete q.fid;delete q.srt;state.items[itemKeyFor(q)]=q;}for(const r of p.S){const q=c(r);q.l=L;state.items[itemKeyFor(q)]=q;}
   rebuild();commit();ncbSfx('up');toast(`Storey ${L+2} is up`,true);return true;};
 /* ================= the Landmark ================= */
 ncbLmNext=()=>{const n=D().lm.length;if(n>=NCB_LMAX)return null;return{n:n+1,cr:Math.round(900*Math.pow(1.165,n)/50)*50,pop:Math.min(60,Math.max(1,Math.round((n+1)*2.5-1)))};};

@@ -1,5 +1,19 @@
 # Clothes (13zy-cl-*): the manual
 
+## Changed on 30 Dec (the kit; nothing you wrote has to change)
+- Necks: `CLO.m.neck(ease,{r,lo,hi})` = shoulders that close up to a ring under his head (what NECK in 4tops does). With it: neck about f .598, b .606, cover y1 .617. T-shirt and bomber use it.
+- Arms up: sleeve and body go together only as far as the fork under the arm (`K.net2.tc`), then the sleeve goes with the arm and the body stays. No torn armpits, no bat wings. Lines that come from a sleeve panel remember it (`l.pc`): hem, rib, band, stitch and seam along them belong to the sleeve. `tools/clothes/long.js` LONG(id,style) finds stray triangles.
+- Shader: the normals turn with leg and shoe; a skirt or tail that folds over is lit from the right side (part 9); trousers cut only what lies within .067 of the ankle out of a shoe (no hole beside the hem).
+- New cover `boot:.130` (high shoes, boots): trousers are tucked in: the legs of lower layers go narrow from .075 above that height and aren't drawn below it. Never above .13 (the foot is stiff only up to there; higher leaves a gap when he sits).
+- `K.shoeAnkle(y,g)` = a spot on the shaft of a high shoe seen from the ankle (badges; shoeEnd lands on the instep). `CLO.flat.planet` and `CLO.flat.bolt` are our own signs. No slanted side stripes, hooks, or a star in a white disc.
+- Corners: laces, rivets and buttons are simpler; `tools/clothes/cost.js` COST(id,style) says which tool of the kit costs how many.
+- A corner of a mesh never snaps further than its own cell (the shards in the toe of the soles).
+- Skirts, gowns, coat tails (part 9): sitting, the front lies over the lap and falls at the knees, the back hangs; crouching, the hem spreads over knees and heels; the distance from the leg is taken out before the leg bends and put back after (`r9`), so cloth no longer folds through itself; a skirt keeps its own normals. A bottom with cover y0 .262 to .30 hides the hem of the top in it by itself. Edge light off where cloth turns away (pale patches).
+- His right red shoe is cut round (-.127,-.115).
+- After any change: `tools/clothes/wearall.js` CLOWEAR() = every style worn and drawn once, one line ok / BAD.
+- Known and open: crouching very low, jeans show through a high shoe's shaft; sneakers with laces 9.5 to 12k corners, bomber and dungarees 10 to 12k (wish: 9k).
+- The far shape is only for people in the world, never in the viewer or on a screen.
+
 Files: `13zy-cl-0kit.js` (fabrics, cloth, shader, wearing) · `13zy-cl-1tailor.js` (collars, plackets, skirts, hats, gloves ...) · `13zy-cl-2basics.js` (T-shirt, jeans, sneakers: the yardstick) · `13zy-cl-3first.js` (one piece for every other slot) · designers' files `13zy-cl-4…7*.js` (5shoes, 5shoesb, 5shoesc, 5shoesd, 5shoese = shoes and gloves) · `13zy-cl-8screen.js` (the wardrobe). Look at things with `tools/clothes/` (README there).
 
 ## A piece
@@ -61,7 +75,8 @@ Free shapes: everything of tkKit (`K.tube ring lathe ball box cut loft`, placed 
 - Today's old hats are garments with `old` (oldcap, oldbeanie, oldtophat, oldstraw), hung in T.head; an old save's hat turns into wear.hat. `CLO.oldOf(w)`, `CLO.hat()`.
 - What takes their place (`CLO.gone`, `CLO.home`): armour = no clothes; diving gear by its slot (DIV); anything that hides T.head.userData.own hides the hat; a hat taller than .10 comes off under a car's roof (`CLO.roof`); bath and shower = off, a folded heap beside it; bed = the outfit marked Night.
 - Outfits: STORE 'neon-orbit-outfits' [{n,w,t:'night'|''}], `CLO.outfits()`, `CLO.outSave()`, at most `CLO.OUTN`.
-- Speed: others' garments are cut one a frame (`CLO.ready`). Beyond 13 m a garment changes to its far shape (`CLO.farOf`, about a third of the corners), no ink line, no shadow. 24 people in 11 pieces each: 4.0 million triangles near, 1.4 far, 0.5 bare. Materials are never disposed: that threw the shader away and every new piece compiled it again.
+- Speed: others' garments are cut one a frame (`CLO.ready`). Beyond 10 m a garment changes to its far shape (`CLO.farOf`, about a third of the corners), no ink line, no shadow; not in viewers, and a scope counts as nearer. 24 of the city's people in clothes on its street, whole frame, software renderer (`tools/clothes/citytime.js`): street alone 350 ms / 785k triangles, 24 bare 530 ms / 1,441k, dressed 750 ms / 2,469k (830 ms / 2,725k when far began at 14 m). Materials are never disposed: that threw the shader away and every new piece compiled it again. In play at most 9 of them are drawn (`MAX`, 13cp2).
+- Old saves: a real one of 93f35481 (all 7 suits owned, knight's armour on, blue top hat; `old.sh`, `check.sh`) keeps armour, suits, health and hat (as `oldtophat`); armour off = he stands in his old look, armour on hides the clothes, off again = dressed.
 - A material that is cloned (12j2 menu film) must copy `defines` too, or the ink shell doesn't compile.
 
 ## First person (13zy-cl-1fp)
@@ -72,6 +87,46 @@ Free shapes: everything of tkKit (`K.tube ring lathe ball box cut loft`, placed 
 - A new garment appears by itself on the tab of its slot (`WDR.TABS`). Its picture is taken from `ANG[slot]`; `ang:` on the garment or style = another side. `night:1` on a garment keeps it out of the dice (pyjamas); `free:n` on a style = only its first n colours can be chosen (at most 3).
 - The page Body is `#cuCtl`, filled from `#charSet` and by whoever adds a row (bag, pupils, professions).
 - Tests: `tools/clothes/README.md`.
+
+## Trousers, skirts and socks (13zy-cl-5bottoms.js, 13zy-cl-5bottomsb.js)
+- 18 pieces for the legs (chinos to grass skirt) and 4 kinds of socks (ankle, knee, wool, striped), 5 to 7 styles each. What they share is `CLO.B5`: `B.pants` (legs, waist, pockets; `gap` = room between wide legs), `B.skb` a skirt's waistband, `B.under(K,f,y0)` drawers: every skirt has them, `B.strip` a ribbon of one layer, `B.bow`, `B.tassel`, `B.stud`, `B.daisy`.
+- `K.tube(P,r,round,f,{n:along})`: the number behind r is how many corners go ROUND. A closed ring (rope, plait, elastic) with the two swapped becomes a flat star of three corners through his body; `LONG(id,style)` finds it.
+- Ribbed cuffs on puffed legs: the band goes up about .010 into the cloth, or the puffed cloth comes through it when he sits. Knee pads need `off` .0036 for the same reason.
+- Socks are only .004 thick below y .134, where the shoe's collar lies round them, and get their fullness above .160.
+- `python3 tools/clothes/cards.py 1280,720 bottom out.jpg` puts on every card of a slot with the real mouse.
+
+## Coats and jackets (13zy-cl-4coats.js)
+- 17 garments, 110 styles. Shared pieces stand at the top of the file: `coat` (shell with room for a shirt), `col` (a collar that leans on his head and falls over the shoulders; `hoodDn` = the same, deep, as a hood thrown back), `hoodUp` (drawn over his head, style needs `hide:['hat']`), `lap` (lapels), `tail` (the skirt of a long coat, `.on(a,v,draw)`, `.bandAt`, `.thr` put things on it), `suit(K,s,c,o)` = blazer, tweed, wool coat, lab coat and cape coat from one cut, `furT` a rope of fur, `ln` a line through [height, angle] points.
+- A line belongs to the sleeve or to the body: `own(l,1|0)`, `armb` (a ring round the free part of a sleeve), `pin` / `K.still` (belts, waist seams, sashes; a whole waistcoat). Without it long threads fly from the armpit when the arms go up. `ln` cuts itself off where it would run on to the sleeve. Never `K.ringAt` above y .40 on a coat with sleeves.
+- `cover`: a closed coat y1 .600, a long one y0 .266 (or the shirt's hem shows behind when he sits), lapels `v:` (how deep the V is), only a coat worn open `open:`. `open` on a closed coat lets a scarf's ends and the buckles of dungarees through.
+- armSpot's angle: 0 outside, minus = towards his back (elbow patches -PI*.46, cuff buttons -PI*.5), plus = the inside in front.
+- In draw(K,s,c) the colours are references, not text: `c[1]===c[2]` is never true. Say such things in the style.
+- Numbers, contact sheets, skin check: `tools/clothes/coats.sh`.
+
+## Whole outfits (13zy-cl-6outfits, b to g; slot `full`)
+- Where: `6outfits` suit, evening · `b` dress, gown, flapper · `c` costume (animals, pumpkin) · `d` overalls (mechanic, aviator, racing, space, painter, road, stage, bones) · `e` pyjamas, robe (kimono too) · `f` swim, work (chef, nurse, garden, fisher, explorer, baker) · `g` story (pirate, cowboy, clown, page, toga, strong). All helpers hang on `CLO.of` (O): a file may use those of the files before it.
+- Helpers: `O.shirt O.collar O.tie O.bow O.lapels O.jacket O.vest O.tails O.trousers O.cuffs O.flapPocket O.square O.placket O.btn O.chain` (first file) · `O.bloomers O.tier O.ribbon O.neckFrill O.fringe O.pearls O.rose O.brooch` (b) · `O.one` (a suit in one piece), `O.hood` (c) · `O.stripe O.splat` (d) · `O.wrapEdge O.cord` (e) · `O.apron O.kerchief` (f).
+- A small thing near an arm takes over arm weight and flies when he lifts it: `K.still(f)`, `O.calm(K,f,y0,y1)`, or `O.fix(K,spot,f)` = stiff on one spot. What hangs in front below y .262 belongs to a leg: `O.fix(K,K.spot(y,a).p,f)`. On a bare forearm use `K.onArm`, not `K.armring` (no cloth there).
+- A belt over another layer needs `h` .012 or more, or it sinks in. `flat.fan` only for outlines without dents.
+- Skin showing beside a one-shoulder thing: cover y1 no higher than where the cloth still goes all round (.41).
+- Every outfit from 4 sides and in 16 poses: `tools/clothes/sheets.sh dir id style`.
+## The tops (13zy-cl-4tops)
+- 20 garments, slot `top`: shirt camp jumper turtle vjumper cardigan hoodie sweat polo henley waistcoat tank football baseball flannel western sailor blouse poncho patchwork (ids are saved: never rename). 118 KB: the next top goes into a second file (`13zy-cl-4topsb.js`); the helpers sit in the block of the first one, hand out what it needs (`CLO.tops={shirt,NECK,..}`).
+- `shirt(K,o)` = body, sleeves, lining, armhole seams and hem of nearly all of them; then `collar`, `campCollar`, `stand`, `neckRib` or `hoodDown/hoodUp` at the neck, `cuff` or `ribEnd` at the sleeves, `front` (placket with buttons), `yoke`, `pocket`. `inner(K,f)` before it = the shirt that shows in an open neck, `under(K,f)` = long tight sleeves under short ones, `tie`, `bow`, `frill`, `ruff`, `fringe`, `cordOn`, `vee`, `num2` (numbers).
+- `NECK(ease)` closes the shoulders to a ring under the head (he has no neck). Everything round the neck sits on that ring.
+- `calm(K)` (in `shirt` and `under`) gives sleeves and body their own arm weight: the kit's tears the armpits when the arms go up. Whatever is laid on goes as a whole with sleeve or body; when that is guessed wrong, `K.part(1 or 0,()=>...)` says it. The tank has no sleeves: `K.still()`.
+- Limits found by looking: cells `h` .0138 (coarser leaves ink specks on the sleeves; the patchwork can do .0152); sleeves with a cuff end at t .91, knitted ones at .87 (longer: the glove comes through); a sleeve wider than about .030 near the shoulder comes through the bomber; too wide for a coat = `hide:['coat']` (poncho).
+- The fabric kind `mesh` has real holes: never for a whole shirt. Red with white, blue with claret and the like look like a real club: other colours. White on white needs `edge` or `line`.
+- The patchwork: `G(k,u,v)` says how far inside piece k a place is (squares, diamonds, scraps, quarters); each fabric is one panel over all its pieces, `once()` draws every seam a single time.
+- Checks: `tools/clothes/tops.js` (all pieces: skin, corners, not-a-number), `tools/clothes/tops-player.js` (player's build, old look, real clicks). Sheets: `tools/lead/open/cl-tops/`.
+
+
+## Hats and extras (13zy-cl-6extras.js = hats, 13zy-cl-6extrasb.js = face, neck, wrist, back)
+- His face looks 6.3° to his right and the skin round it is at r .2065, not .200: `FACE=-.110`, `face(K,go)` turns a face piece to it, `onF`/`WP` put something on it; a hat with a front has `ry:-.11` (in `SIT`). Glass needs `ink:0`.
+- Neck: `CH(a,y,h)` = a point outside skin AND the closed neck of a shirt (`CR`), `NL(q,drop)` a line round the neck that hangs `drop` in front, `neckCord`, `alongN` things along it, `onC` stands something on the chest.
+- Wrist: `bothW(K,go,one,up)`; `up` lifts it off the glove. First person draws nothing of the wrist slot yet (`S.wr` in 1fp is never set, the watch neither).
+- Back: `straps` (two), `slant` (one across), `onTrunk(K,f)` = one stiff piece that follows no arm or leg: without it a cape tears when he sits or runs. Straps go under in a coat (the kit's backpack too).
+- `ang` on wrists and cheeks is only for their picture in the wardrobe. Contact sheets: `tools/lead/open/cl-extras/`.
 
 ## Shoes and gloves (13zy-cl-5*)
 - `CLO.shoe(K,o)` (`st` in 5shoes) draws one shoe from numbers: `r`/`h` = half width and height along a (ahead), `up` the ankle, `ys`/`sole` where the sole begins; it gives back E with places on it: `E.side(a,y,±1) E.top(a,l) E.back(y) E.front(ph) E.neck(y,g) E.end(y,g) E.arc(a,w)`, pieces `E.up_ E.over E.sole E.welt E.heel E.lace E.tongue E.sock E.pad E.brick`. Everything else shoes share: `CLO.shk` (shaft, foot = a bare foot with toes, ankle, insole, tufts, flower). l in `E.top` includes `K.S.mx`.

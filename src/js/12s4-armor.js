@@ -1,13 +1,14 @@
 /* ---------- armour ----------
-   Four suits (ARMORS): crafted, kept in the bag, put on and taken off with a click or a right click (armorWear → profile.armor). Each adds to your health and shows as a
+   Suits (ARMORS): crafted, kept in the bag or the weapon room, worn only in the War Zone and the Maze as part of the class (13zy-class-5armor, the only caller of armorWear → profile.armor). Each adds to your health and shows as a
    buff that lasts as long as you wear it. The pieces are modelled here in Little's own rest pose (armorGeo) and go through the same vertex shader as his body, so
    plates bend, swing and breathe with him; aPart says what a piece rides on: 1/2 shoes, 3/4 gloves, 5/6 arms (right, left), 7 head, 8 chest, 0 with aSide ±1 legs.
    Three finishes: m matt, s metal, g glowing, each one mesh with an ink shell. armorTick (from littleAnim) dresses an avatar: st.armor, else yours. */
 var ARMORS={arstone:{hp:30,n:'Stone Age armour',helm:1},arcartoon:{hp:50,n:'Cartoon armour',helm:1},arknight:{hp:75,n:'Knight\'s armour',helm:1},arrobot:{hp:120,n:'Robotic armour',helm:1}};
+for(const k in ARMORS){RESN[k]=ARMORS[k].n;if(!INV.find(x=>x[0]===k))INV.push([k,ARMORS[k].n]);profile.res[k]=profile.res[k]||0;}
 function armorHp(){const A=ARMORS[profile.armor];return A?A.hp:0;}
 function armorBuff(){const A=ARMORS[profile.armor];return A?{id:'armor',left:Infinity}:null;}
-function armorWear(k){if(profile.armor===k){profile.armor=null;profile.hp=Math.min(hpNow(),hpMax());toast(`${ARMORS[k].n} off`,true);}else{profile.armor=k;toast(`${ARMORS[k].n} on · +${ARMORS[k].hp} health while you wear it`,true);}
-  VIT.sig='';saveProfile();try{for(const[a,r]of k==='arstone'?[[0,.7],[.12,.9]]:[[0,1.1],[.09,1.35],[.2,.95]])sample(k==='arstone'?'impact-medium-soft':'mechanical-latch-heavy',{at:a,rate:r,g:.4});}catch(e){}try{renderInv();}catch(e){}hotSig='';renderHot();}
+/* the suit he wears now, or none (null) */
+function armorWear(k){profile.armor=ARMORS[k]?k:null;VIT.sig='';hotSig='';}
 var ARMOR_G={};
 function armorGeo(id){if(ARMOR_G[id])return ARMOR_G[id];const B={m:[],s:[],g:[]},V=(x,y,z)=>new THREE.Vector3(x,y,z),X0=-.0255,HC=V(-.046,.8,-.077),TC=V(-.03,0,-.045),S0=V(-.135,.548,-.095),W0=V(-.222,.395,-.143),_e=new THREE.Euler(),_mm=new THREE.Matrix4();
   /* add a shape: finish, colour, what it rides on, its side, then where it goes. mirror: the same on his left */

@@ -13,5 +13,12 @@ Needs the test browser (tools/items/README.md): `sh tools/items/up.sh reload` bu
 - `sh tools/items/r.sh file tools/clothes/wdr.js`, open it (`custOpen();showChar();DRQ()`), then `python3 tools/clothes/wdr.py 1280,720 out.jpg` the whole wardrobe with the real mouse and keys (50 checks, about a minute); 800,500 and 2560,1080 too
 - `sh tools/items/r.sh file tools/clothes/data.js` looks full of nonsense, saving, sending · `crowd.js` 24 people with and without · `css.sh` the stylesheet into the running browser
 - `node tools/clothes/title.js PORT dir` the player's build (DEV=0 copy served on PORT): saved outfit, title, Customization by click, a new piece, Confirm
+- `sh tools/items/r.sh file tools/clothes/wearall.js` then `eval 'CLOWEAR()'`: every garment in every style worn and drawn once, one line `ok` / `BAD [..]` (`more` = call it again). 78 styles 7 s. After a shader change this is the first thing to run
+- `long.js` LONG(id,style) stray triangles and torn seams · `cost.js` COST(id,style) which tool of the kit costs how many corners
+- `UP_PORT=.. python3 tools/clothes/entries.py` all ways into the wardrobe (button, furniture, Esc, Cancel)
+- `citytime.js`: 24 dressed people on the city's street, frame time (after go.js, city.js, `GOTO('store')`: `CITYS(ncbP(-8,14,1.9),ncbP(-5.7,-7,1.2))`, `CITYT()`, picture `CITYP()`; nothing else running) · `node tools/clothes/opening.js PORT dir 14` the opening film of a new game, dressed
+- `sh tools/items/r.sh file tools/clothes/tops.js`, then `r.sh eval "FITS('tops',0,7)"`, `CNTS('tops')`, `WHERE('shirt','white')` a whole kind of clothes at once: skin that sticks out, corners, what costs them
+- `node tools/clothes/tops-player.js PORT dir` the player's build with a look saved before the tops: kept, a top by real clicks, Confirm, loaded again
+- `sh tools/clothes/keep.sh dir id bottom,style posestyle` a garment's two contact sheets
 
 Poses: stand walk1 walk2 run1 run2 sit crouch up star jump carry swim tread zen tuck fall. The ms are of this slow machine; a PC takes about a third.

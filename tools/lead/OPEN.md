@@ -23,7 +23,12 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 - The animals' rule (hitbox, eating, 8 habits, reactions) for these nine kinds: hitboxes, eating, habits are there; missing: they don't come to his hand (right click with food), shy or curious towards him, rain and thunder, playing with each other.
 
 ## Running now
-Nobody (28 December, 21:25 UTC). Left over from the four helpers of that evening: the Red Monster on Hard was never beaten by a test player (5 of 8 eyes at best; the user's x3 enemies and x4 damage kill him: the user decides); 1 drop of 800 fell through a hand; the Automator's first plate with one drill takes 10 minutes, and nobody checked that a real newcomer can pay for each step in time; the restaurant with staff wasn't measured again with the same furniture.
+30 December, 20:00 UTC. Online and in main: everything up to 8e17eb9 (animals of the zoo, farm and sea, full big planets, hotel, restaurant and zoo skills, no freezes at landing and crafting, sounds, minimap, mailbox, bag, slow seasons, Discord and window choice in the app).
+Merged since, not yet online: berries, item sorter and storages, armour in the class screen, the wardrobe with coats, trousers, socks, outfits.
+Cloud helpers (own machines, branch claude/items-NAME, briefs in tools/lead/briefs): clothes-base, cl-tops, cl-shoes, cl-extras, an-small; local: wk-zoo2.
+Waiting for the user: the Discord application ID (`DISCORD_ID` in 13zy-app-discord is empty, then it is an ordinary update of the game); which end goal the game gets (nothing is built until he picks).
+Left over from the finished helpers: hotel, restaurant (sections below) and zoo; the nine new kinds in the zoo skill don't come to his hand yet, aren't shy or curious, don't mind rain and don't play with each other (13zx-biz-zoo-*; the way is in 13zy-zoo-live).
+Left over from the evening of 28 December: the Red Monster on Hard was never beaten by a test player (5 of 8 eyes at best; the user's x3 enemies and x4 damage kill him: the user decides); 1 drop of 800 fell through a hand; the Automator's first plate with one drill takes 10 minutes, and nobody checked that a real newcomer can pay for each step in time.
 Forbidden Forest and Intergalactic Trading Facilities are deleted (the user, 27 December): Lumbra is the wizard planet, the Corner Store city the trading one. No new planet unless the user asks.
 Done 26 Dec: restaurant upstairs, guests of the planets, phone orders; Inkwell's cab; gun prices and rounds; bridges by parts, slide, drift boost, dark rooms, car camera.
 
@@ -38,13 +43,13 @@ Done 26 Dec: restaurant upstairs, guests of the planets, phone orders; Inkwell's
 |---|---|---|
 | A second visit to the online game | weapons-blades | whether the browser may keep the files there; title in 15 s |
 
-- **The skill Restaurant (k3), 30 December** (13zx-biz-rest-0 to -5): 15 things work. Not made: the three abilities it was meant to have (table reservations with the host's stand, a chef's table, live music) and with them the Stage, whose four styles are drawn (13zx-biz-rest-3, `rqstage`; not in `RXB.L`, so nobody can buy it: it would do nothing). The owner himself can't cook at the pizza oven and the griddle, only his cooks do (the cooking films are drawn for the old oven). The cook puts things into the pizza oven with his hands, no peel.
+- **The skill Restaurant (k3), 30 December** (13zx-biz-rest-0 to -5): 15 things work. Not made: the three abilities it was meant to have (table reservations with the host's stand, a chef's table, live music) and with them the Stage, whose four styles are drawn (13zx-biz-rest-3, `rqstage`; not in `RXB.L`, so nobody can buy it: it would do nothing). The owner himself can't cook at the pizza oven and the griddle, only his cooks do (the cooking films are drawn for the old oven). The cook puts things into the pizza oven with his hands, no peel. Not looked at: the things in the house picture and the workbench menu (they come from `BROOMS.manage` by themselves), a restaurant on several storeys or in the open with them, what the closed game earns with a pizza oven only, the six dishes and children's places in each of the other styles in use, sounds by ear.
 
 ## 2. Faults somebody has seen
 
-- The skill Hotel (30 Dec, wk-biz-hotel, 13zx-biz-hotel-*; tools/biz/hotel-things.js): not looked at in pictures while in use: concierge, coffee, minibar, lounger, laundry, the trolley being pushed, exercise and dance; of every thing only the first style was tried by guests; the 56 px pictures in the build menu, the search there and the other two build menus with the new things.
-  Not tested: upstairs, on other planets, on a lot in the city, with friends. By hand only bar, shoe shine and concierge (massage and barber not), and not the player's own right click on the free things.
-  Heavy: treadmill 148 meshes, laundry about 30, minibar 41, sauna 38, bar 'tiki' 45,400 triangles: all sixteen in one picture add about 185 draws. The back of the bar's style 'club' is plain. A masseur was not to be seen in the one film of the massage (one bellhop, busy): look again.
+- The skill Hotel (30 Dec, wk-biz-hotel, 13zx-biz-hotel-*; tools/biz/hotel-things.js): not looked at in pictures while in use: laundry, the trolley being pushed, dance (looked at and good: concierge, coffee, lounger, treadmill, punch bag, minibar, massage, exercise; the build menu's cards); of every thing only the first style was tried by guests; the search in the build menu with the new things.
+  Not tested: a real save from before this version (new optional fields only: `prog`, `day.ht`, `day.ln` of the hotel), upstairs, on other planets, on a lot in the city, with friends. By hand only bar, shoe shine and concierge (massage and barber not), and not the player's own right click on the free things.
+  Heavy (meshes, the worst style of each): treadmill 68, minibar 41, sauna 38, laundry 33, bar 'tiki' 45,400 triangles: all sixteen in one picture add about 185 draws. The back of the bar's style 'club' is plain.
 
 - Eating twenty different dishes gives twenty buffs at once; nobody decided whether that's wanted.
 

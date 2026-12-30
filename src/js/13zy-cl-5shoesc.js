@@ -45,7 +45,7 @@ CLO.add({id:'iceskates',n:'Ice skates',slot:'shoes',cat:'shoes',cover:{shoe:1},
      if(cu){const P=[];for(let i=0;i<=26;i++){const t=i/26,g=-PI/2+t*TAU*1.22,r=.0370*(1-.70*t);P.push(Q.W(.240+C(g)*r,c0,.0465+S(g)*r));}K.tube(P,u=>[.0052*(1-.35*u),.0030],6,bl,{n:30,sq:3,ref:Q.e.map((v)=>v)});const p=P[26];K.at(...p,()=>K.ball(.0060,K.fab('metal','#d9b04a',{cr:0}),{seg:10,lat:6}));
       /* straps that tie the wood to the boot */for(const a of[.112]){const b=E.arc(a,.97,.004,17),g=K.fab('leather',c[1],{cr:.15});K.band(b,[[.0076,.0004],[.0070,.0040],[-.0070,.0040],[-.0076,.0004]],g,{cr:46});for(const e of[-1,1])K.stitch(b,{s:e*.0050,h:.0046,c:c[4]});K.on(E.top(a,Q.mx+.022),()=>{for(const e of[-1,1]){K.at(e*.0085,0,.0062,()=>K.box(.0030,.0200,.0030,me,{ch:.0010}));K.at(0,e*.0085,.0062,()=>K.box(.0190,.0030,.0030,me,{ch:.0010}));}});}}}});}});
 /* ================= football boots ================= */
-CLO.add({id:'football',n:'Football boots',slot:'shoes',cat:'shoes',cover:{shoe:1},
+CLO.add({id:'footballboots',n:'Football boots',slot:'shoes',cat:'shoes',cover:{shoe:1},
  styles:[{id:'black',n:'Black and white',c:['#23242a','#f2efe6','#f2efe6','#e8e4d8','#c9ced4']},
   {id:'bright',n:'Lightning',c:['#c8f03a','#2a2f3a','#ff5a3a','#2a2f3a','#ff5a3a']},
   {id:'old',n:'Old leather',c:['#7a4a28','#5a3218','#e9d9b4','#4a2a18','#b08a5a']},

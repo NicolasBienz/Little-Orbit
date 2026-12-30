@@ -22,6 +22,7 @@ var BUFFS={
   weak:{n:'Weak arms',good:0,t:90,dmg:.5,d:'You do half the damage'},
   brittle:{n:'Brittle',good:0,t:90,take:1.5,d:'You take half as much damage again'},
   loud:{n:'Loud steps',good:0,t:90,notice:1.8,d:'Enemies notice you from much further away'},
+  owl:{n:'Night owl',good:1,t:86400,d:'Your energy doesn\'t drop'},/* its clock: 12q7b */
   marmotb:{n:'Marmot at your side',good:1,until:'while he follows you',d:'20% more stamina'},
   alienb:{n:'Alien shield',good:1,until:'until something hits you',d:'The next hit does nothing'},
   alienc:{n:'Alien shield recharging',good:1,t:300,d:'Ready again when this runs out'},
@@ -75,7 +76,7 @@ function hpDownTick(dt){const D=VIT.down;D.t+=dt;const el=$('iris'),t=D.t;el.hid
 /* ---- using things ---- */
 var USE={potion:{dur:1.25,at:.5,n:'Healing potion'},vigor:{dur:1.25,at:.5,n:'Extra health potion'},adrenaline:{dur:1.15,at:.45,n:'Adrenaline'},bandage:{dur:10,at:9.8,n:'Bandage'}},POTION_HP=60,BANDAGE_HP=45;
 /* the potions of level 2 and 3 (skills gp2, gp3): each gives a buff. c the drink's colour, c2 its skin; bottles in 13zx-tools5, pictures images/ic_<id>.webp */
-var VPOT={pswift:{n:'Swift potion',skill:'gp2',buff:'swift',c:'#28c4ee',c2:'#c8f6ff',need:{leaves:6,copper:2,crystal:1},worth:180},pmoon:{n:'Moon potion',skill:'gp2',buff:'moonlegs',c:'#8f86f0',c2:'#e4e0ff',need:{leaves:6,crystal:2},worth:200},
+var VPOT={powl:{n:'Night Owl potion',skill:'gp',buff:'owl'/* 24 hours of real time, 12q7b */,c:'#4a2fa8',c2:'#ffd86a',need:{tberry:8,leaves:6,crystal:1},worth:140},pswift:{n:'Swift potion',skill:'gp2',buff:'swift',c:'#28c4ee',c2:'#c8f6ff',need:{leaves:6,copper:2,crystal:1},worth:180},pmoon:{n:'Moon potion',skill:'gp2',buff:'moonlegs',c:'#8f86f0',c2:'#e4e0ff',need:{leaves:6,crystal:2},worth:200},
   pmight:{n:'Might potion',skill:'gp3',buff:'might',c:'#f0641e',c2:'#ffd0a0',need:{food:4,iron:3,crystal:2},worth:320},pstone:{n:'Stone potion',skill:'gp3',buff:'stoneskin',c:'#8c98a4',c2:'#dfe6ec',need:{stone:12,iron:2,crystal:2},worth:320},pluck:{n:'Lucky potion',skill:'gp3',buff:'lucky',c:'#3fc25a',c2:'#d2ffb8',need:{gold:3,crystal:3},worth:420}};
 for(const k in VPOT)USE[k]={dur:1.25,at:.5,n:VPOT[k].n};
 function useItem(k){if(!fp||fp.inRocket||flight||VIT.down||NEED.trip)return false;if(k==='food')return needEat();if(typeof ARMORS!=='undefined'&&ARMORS[k]){armorWear(k);return true;}
@@ -152,8 +153,8 @@ Object.assign(ICON,{arstone:IVI('<path d="M7 12c0-5 4-8.500 9-8.500s9 3.500 9 8.
   arcartoon:IVI('<path d="M5 12h20v5c0 4-4 6-10 6S5 21 5 17Z" fill="#d9803f" transform="translate(0 -4)"/><path d="M25 9.500h6" stroke-width="4"/><path d="M4 8.500h22" stroke-width="3.500" stroke="#a85a26"/><path d="M8.500 21h15l1.500 4.500-1.500 4.500h-15L7 25.500Z" fill="#b77a42"/><path d="M7.200 25.500h17.600"/>'),
   arknight:IVI('<path d="M16 3c6 0 9 4 9 10v10l-4.500 5V15h-9v13L7 23V13C7 7 10 3 16 3Z" fill="#c9d2dc"/><path d="M16 5.500V1.500c5-1.500 9 1 11.500 5.500-3-1.500-6-2-8.500-1Z" fill="#c8323c"/><path d="M7.500 12h17" stroke="#e8b83a"/>'),
   arrobot:IVI('<path d="M6.500 9.500C6.500 5.500 10 3 16 3s9.500 2.500 9.500 6.500V21c0 3-3 5-9.500 5s-9.500-2-9.500-5Z" fill="#eef2f6"/><rect x="8.500" y="11" width="15" height="6.500" rx="3" fill="#2fe6ff"/><rect x="2.500" y="11" width="4.500" height="8" rx="2" fill="#3a4252"/><rect x="25" y="11" width="4.500" height="8" rx="2" fill="#3a4252"/><path d="M12 22h8"/>')});
-Object.assign(ITEM_WORTH,{arstone:400,arcartoon:700,arknight:1600,arrobot:6000});for(const k in ARMORS){RESN[k]=ARMORS[k].n;if(!INV.find(x=>x[0]===k))INV.push([k,ARMORS[k].n]);HOT_ORDER.push(k);profile.res[k]=profile.res[k]||0;}
-RECIPES.push({id:'arstone',name:'Stone Age armour',need:{stone:6,leaves:8,rope:4},note:'+30 health while you wear it. Click it in your hand, or right click it in the bag, to put it on or take it off'},
+Object.assign(ITEM_WORTH,{arstone:400,arcartoon:700,arknight:1600,arrobot:6000});/* the suits get their place in the bag in 12s4: ARMORS doesn't exist yet here */
+RECIPES.push({id:'arstone',name:'Stone Age armour',need:{stone:6,leaves:8,rope:4},note:'+30 health while you wear it'},
   {id:'arcartoon',name:'Cartoon armour',need:{wood:10,copper:6,iron:4},note:'+50 health while you wear it. A barrel, two dustbin lids and a saucepan'},
   {id:'arknight',name:'Knight\'s armour',need:{iron:16,gold:4,rope:4},note:'+75 health while you wear it. Full plate with a plume'},
   {id:'arrobot',name:'Robotic armour',need:{iron:20,crystal:10,chips:2,starmetal:3},note:'+120 health while you wear it. Star metal comes from bosses and alien chests'});
