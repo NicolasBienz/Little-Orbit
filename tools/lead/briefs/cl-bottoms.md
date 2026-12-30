@@ -1,4 +1,4 @@
-Read cl-designer.md first. YOUR PART: TROUSERS, SHORTS AND SKIRTS (slot bottom) AND SOCKS (slot socks). Branch claude/items-cl-bottoms, file src/js/13zy-cl-3bottoms.js.
+Read cl-designer.md first. YOUR PART: TROUSERS, SHORTS AND SKIRTS (slot bottom) AND SOCKS (slot socks). Branch claude/items-cl-bottoms, file src/js/13zy-cl-5bottoms.js.
 The jeans are there already (sample). About 16 garments, best first:
 chinos with turned-up hems · suit trousers with a crease · cargo trousers with real bulging pockets · corduroys · joggers with a cord · dungaree shorts without the bib (that is the outfits designer's) · shorts (denim, linen, chequered) · board shorts · football shorts · bell-bottoms · knickerbockers with socks · wide linen trousers · leather trousers · tartan kilt with a pouch · pleated skirt · long skirt (flowers, tiers, denim) · tutu · grass skirt · tracksuit bottoms with side stripes · pyjama bottoms · patched tramp trousers held up by a rope and by braces.
 Socks: ankle socks, crew socks, knee socks, thick wool socks, striped, with toes: 6 to 8 styles each, seen above his shoes and with short trousers.
