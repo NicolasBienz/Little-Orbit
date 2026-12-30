@@ -25621,7 +25621,7 @@ const nameMesh=p=>{if(!nameTex){const c=document.createElement('canvas');c.width
  const i=NPL.L.indexOf(p),g=new THREE.PlaneGeometry(1.28,.20),U=g.attributes.uv,x0=(i%2)*NW/1024,y1=1-Math.floor(i/2)*NH/1024;for(let k=0;k<4;k++)U.setXY(k,x0+U.getX(k)*NW/1024,y1-(1-U.getY(k))*NH/1024);const m=new THREE.Mesh(g,nameM);m.renderOrder=5;m.raycast=()=>{};return m;};
 /* ================= toons ================= */
 const toons=new Map(),GR=new THREE.Group();GR.name='players people';let made=0;
-const toonOf=p=>{let g=toons.get(p.id);if(g)return g;if(!TOON.tpl||!TOON.tplLittle||made>0)return null;made++;const C0=TOON.cfg,{sc,ar,...L}=LOOK[p.id];TOON.cfg={...C0,...L,model:'little',top:'none'};let t;try{t=newToon();}finally{TOON.cfg=C0;}g=new THREE.Group();g.add(t.root);g.scale.setScalar(sc);const n=nameMesh(p);g.add(n);g.traverse(o=>{if(o.isMesh)o.raycast=()=>{};});g.userData={T:t,n,sc,ar};g.visible=false;GR.add(g);gpuAsk(g,true);toons.set(p.id,g);return g;};
+const toonOf=p=>{let g=toons.get(p.id);if(g)return g;if(!TOON.tpl||!TOON.tplLittle||made>0)return null;made++;const C0=TOON.cfg,{sc,ar,ht,...L}=LOOK[p.id];TOON.cfg={...C0,...L,model:'little',top:'none'};let t;try{t=newToon();}finally{TOON.cfg=C0;}g=new THREE.Group();g.add(t.root);g.scale.setScalar(sc);const n=nameMesh(p);g.add(n);g.traverse(o=>{if(o.isMesh)o.raycast=()=>{};});g.userData={T:t,n,sc,ar,hat:ht||0/* the name hangs that much higher over a tall hat (13zy-cl-9city) */};g.visible=false;GR.add(g);gpuAsk(g,true);toons.set(p.id,g);return g;};
 /* hands: a wave, both hands at something in front of him, clapping, one at his chin */
 const pose=(T,P)=>{const A=T.arm;if(!A)return;const X=LITTLE_X0,t=P.t,k=SM(P.t/.22)*(P.T?SM((P.T-P.t)/.25):1);if(k<.01)return;const H=(i,x,y,z,pole,palm,dir,w=k)=>{const s=i?1:-1;laHand(A[i],w,new V3(X+s*x,y,z),new V3(s*pole[0],pole[1],pole[2]),new V3(s*palm[0],palm[1],palm[2]),new V3(s*dir[0],dir[1],dir[2]));};
  if(P.k==='wave'){const q=Math.sin(t*11);laCalm(T,k,0,0,1);H(1,.27+.055*q,.80+.012*Math.cos(t*22),.05,[1,-.5,-.1],[0,0,1],[.35*q,1,.05]);T.U.uUb&&0;}
@@ -91353,34 +91353,36 @@ addEventListener('keydown',e=>{if(!WDR.on||$('custom').hidden||e.ctrlKey||e.meta
 INVW_STEPS.push(()=>{if(!charR||!TOON.tpl)return true;setS();const T=bodyT();S0.add(T.root);CLO.put(T,{top:['tee','plain',[]]});charR.compile(S0,S0.cam);return true;});
 }
 /* ---------- what the players of the Corner Store's city wear ---------- (13zy-cl-9city; the players: 13cp2-players-people, NPL.LOOK)
-   W: id → {slot:[id,style,[colours]]}. Without `hat` they keep the hat of their look (hat, hatCol, hatDes there). TinTank is a smith, NoodleKnight a page with a cook's headband: nobody wears armour in the city. */
+   W: id → {slot:[id,style,[colours]]}. The old hat of their look (hat, hatCol, hatDes there) comes off. TinTank is a smith, NoodleKnight a page with a cook's headband: nobody wears armour in the city. */
 if(typeof NPL!=='undefined'&&NPL.LOOK){
 const W={
 orla:{full:['overalls','road'],hat:['hardhat','miner'],shoes:['boots','work'],gloves:['workgloves','rigger'],back:['backpack','canvas',['#5c6647']]},
-grit:{top:['flannel','plain'],coat:['denimjacket','sherpa'],bottom:['cargo','worker'],shoes:['boots','hiking'],gloves:['fingerless','worn']},
-vex:{coat:['biker','studs'],top:['tank','plain',['#23232a']],bottom:['leather','studs'],shoes:['boots','black'],gloves:['fingerless','studs']},
-boom:{full:['overalls','aviator'],neck:['scarf','aviator',['#f08030']],shoes:['boots','black'],gloves:['driving','holes']},
+grit:{top:['flannel','plain'],coat:['denimjacket','sherpa'],bottom:['cargo','worker'],shoes:['boots','hiking'],gloves:['fingerless','worn'],hat:['cowboy','dusty']},
+vex:{coat:['biker','studs'],top:['tank','plain',['#23232a']],bottom:['leather','studs'],shoes:['boots','black'],gloves:['fingerless','studs'],hat:['headscarf','bandana',['#23232a','#d8d2c4']]},
+boom:{full:['overalls','aviator'],neck:['scarf','aviator',['#f08030']],shoes:['boots','black'],gloves:['driving','holes'],hat:['trapper','pilot']},
 tank:{top:['henley','rolled'],bottom:['leather','laced'],shoes:['boots','steel'],gloves:['gauntlets','knight'],face:['beard','braid']},
 moss:{coat:['capecoat','plum'],top:['turtle','fine',['#43206b']],bottom:['knickers','classic'],socks:['kneesocks','diamonds'],shoes:['loafer','velvet'],hat:['wizard','moss']},
-fizz:{coat:['labcoat','splash'],top:['tee','tiedye'],bottom:['jeans','patched'],shoes:['sneaker','slip'],face:['eyegog','lab']},
-turn:{full:['dungarees','denim'],top:['flannel','plain'],gloves:['gardengloves','claws'],shoes:['welly','garden']},
-clover:{full:['dress','gingham'],shoes:['clogs','wood'],socks:['anklesocks','scallop']},
+fizz:{coat:['labcoat','splash'],top:['tee','tiedye'],bottom:['jeans','patched'],shoes:['sneaker','slip'],face:['eyegog','lab'],hat:['bucket','check']},
+turn:{full:['dungarees','denim'],top:['flannel','plain'],gloves:['gardengloves','claws'],shoes:['welly','garden'],hat:['cowboy','straw']},
+clover:{full:['dress','gingham'],shoes:['clogs','wood'],socks:['anklesocks','scallop'],hat:['sunhat','bonnet']},
 cog:{full:['overalls','mechanic'],gloves:['workgloves','mechanic'],shoes:['boots','steel'],face:['moustache','brush'],hat:['newsboy','stripe']},
 volt:{coat:['varsity','bolt'],top:['tee','plain',['#23232a']],bottom:['track','classic'],shoes:['sneaker','basket',['#f2c230']],hat:['headphones','studio']},
-gizmo:{top:['waistcoat','plain'],bottom:['shorts','classic'],socks:['kneesocks','diamonds'],shoes:['smart','brogue'],face:['monocle','cogs'],back:['backpack','rocket'],wrist:['watch','comic']},
+gizmo:{top:['waistcoat','plain'],bottom:['shorts','classic'],socks:['kneesocks','diamonds'],shoes:['smart','brogue'],face:['monocle','cogs'],back:['backpack','rocket'],wrist:['watch','comic'],hat:['silkhat','gear']},
 plum:{top:['flannel','big'],bottom:['cargo','straps'],shoes:['boots','moc'],neck:['strapped','tape'],hat:['hardhat','yellow']},
 fern:{full:['work','garden'],shoes:['welly','flower'],gloves:['gardengloves','leaves'],hat:['sunhat','garden']},
 dabs:{full:['overalls','painter'],hat:['beret','painter'],gloves:['barehands','paint'],shoes:['clogs','painted']},
 coral:{full:['work','fisher'],hat:['souwester','yellow'],shoes:['welly','yellow'],face:['beard','round']},
 nood:{full:['story','page'],shoes:['fancyshoes','elf'],gloves:['gauntlets','knight'],hat:['chef','sushi']},
 mamma:{full:['work','chef'],hat:['chef','pizza'],shoes:['clogs','leather']},
-syrup:{full:['suit','checks'],shoes:['smart','spats'],face:['monocle','gold']},
+syrup:{full:['suit','checks'],shoes:['smart','spats'],face:['monocle','gold'],hat:['boater','candy']},
 snooze:{full:['pyjamas','moons'],hat:['nightcap','moon'],shoes:['slippers','rabbit']},
 baron:{full:['evening','tails'],shoes:['smart','patent'],gloves:['gloves','leather',['#f6f1e4']],hat:['silkhat','silk'],face:['moustache','curl']},
 zed:{full:['work','explorer'],hat:['hardhat','dive'],shoes:['boots','hiking'],neck:['strapped','bino']},
-wool:{top:['jumper','fairisle'],bottom:['longskirt','tiers'],socks:['woolsocks','fluffy'],shoes:['snowboots','pompon'],gloves:['woolgloves','pompon'],neck:['scarf','striped',['#e8a0c0','#f6f1e4']]},
-loop:{full:['evening','ring'],shoes:['boots','black'],face:['cheeks','star']}};
-for(const id in W)if(NPL.LOOK[id])NPL.LOOK[id].wear=W[id];
+wool:{top:['jumper','fairisle'],bottom:['longskirt','tiers'],socks:['woolsocks','fluffy'],shoes:['snowboots','pompon'],gloves:['woolgloves','pompon'],neck:['scarf','striped',['#e8a0c0','#f6f1e4']],hat:['beanie','flaps',['#e8a0c0','#f6f1e4','#f6f1e4']]},
+loop:{full:['evening','ring'],shoes:['boots','black'],face:['cheeks','star'],hat:['silkhat','magic',['#b8202c','#201c2c','#f6f1e6']]}};
+/* over a tall hat the name hangs higher: the hat's height over his head less .16 */const HT={moss:.12,snooze:.21,loop:.29,baron:.08,gizmo:.08,grit:.04,turn:.04,mamma:.03};
+for(const id in HT)if(NPL.LOOK[id])NPL.LOOK[id].ht=HT[id];
+for(const id in W)if(NPL.LOOK[id]){NPL.LOOK[id].wear=W[id];NPL.LOOK[id].hat='none';}
 }
 /* ---------- the weapon room (13zy-class-0room) ---------- House → Decorations: 'wproom', skill w0 "Weapon room" (the first of War Zone, 12zs), costs nothing, one a save. Four styles.
    What's in it: profile.wr = {w: the world it stands in (null: none), s: {id: how many}}, NOT the item: so undo, copying, moving, selling or clearing a lot can neither double nor lose it. wrTick gives everything back to the bag when the room is gone from its world.
