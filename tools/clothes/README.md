@@ -22,3 +22,4 @@ Needs the test browser (tools/items/README.md): `sh tools/items/up.sh reload` bu
 - `sh tools/clothes/keep.sh dir id bottom,style posestyle` a garment's two contact sheets
 
 Poses: stand walk1 walk2 run1 run2 sit crouch up star jump carry swim tread zen tuck fall. The ms are of this slow machine; a PC takes about a third.
+- `ms.js`: building time: `MSALL()` all styles, `MS([[id,style],..])` by function of the kit, `SLICES()` whole against sliced (call while it says more; `{anew:1}`), `DIFF(id,style)`
