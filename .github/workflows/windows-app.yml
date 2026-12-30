@@ -48,8 +48,16 @@ jobs:
         run: |
           export APP="$PWD/out/win-unpacked/Little Orbit.exe"
           timeout 120 node test-discord.js
-          ORBIT_TEST="$RUNNER_TEMP/window" timeout 400 node test-window.js
+          ORBIT_TEST="$RUNNER_TEMP/window" PICS="$PWD/out/window" timeout 400 node test-window.js
           ORBIT_TEST="$RUNNER_TEMP/discord" timeout 500 node test-discord.js app
+      # what the screen looked like, windowed, borderless and fullscreen: look at them
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-app-screens
+          retention-days: 14
+          path: desktop/out/window/*.png
+          if-no-files-found: ignore
       - name: Draft release
         env: { GH_TOKEN: '${{ github.token }}' }
         shell: bash

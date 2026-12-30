@@ -2,6 +2,7 @@
      Windows:  ORBIT_TEST=C:\some\folder node test-window.js                 (APP = the built program)
      here:     ORBIT_TEST=/tmp/w xvfb-run -a -s "-screen 0 1600x900x24" sh -c "openbox & sleep 1; node test-window.js"        without a window manager (apt: openbox, xdotool) nothing can be big. SCALE=1.5 = Windows' 150 %
      node test-window.js alone      only window.js with a pretend window, a second
+     PICS=folder keeps the pictures of the screen in each mode, to look at
    The keys are real ones where xdotool is, else (and with KEYS=electron) they come from Electron. */
 const path = require('path'), fs = require('fs'), { spawnSync } = require('child_process'), { read, standing } = require('./window');
 const data = process.env.ORBIT_TEST, file = path.join(data || '.', 'window.json'), APP = process.env.APP, S = +process.env.SCALE || 1, nap = ms => new Promise(r => setTimeout(r, ms)), same = (a, b) => JSON.stringify(a) === JSON.stringify(b), near = (a, b, n = 2) => ['x', 'y', 'width', 'height'].every(k => Math.abs(a[k] - b[k]) <= n);
@@ -59,25 +60,35 @@ async function real() {
   const act = (f, a) => ev(({ BrowserWindow }, [t, a]) => new Function('win', 'BrowserWindow', 'a', t)(BrowserWindow.getAllWindows().find(q => q.webContents.getURL().startsWith('orbit:')), BrowserWindow, a), [f, a]);
   const key = async (k, mod) => { if (X) spawnSync('xdotool', ['key', (mod ? mod + '+' : '') + (k === 'Enter' ? 'Return' : k)]); else await act(`for(const type of['keyDown','keyUp'])win.webContents.sendInputEvent({type,keyCode:a[0],modifiers:a[1]})`, [k, mod ? [mod] : []]); await nap(500); };
   const says = () => w.evaluate(() => M.at(-1)), covers = s => s.full && near(s.b, s.scr);
+  /* a picture of the screen he plays on, as anybody would see it: how much of its four edges, in %, has the colour of the page. A title bar or a taskbar hasn't. null = this computer gives no picture */
+  const picture = () => ev(async ({ BrowserWindow, desktopCapturer, screen }) => {
+    const x = BrowserWindow.getAllWindows().find(q => q.webContents.getURL().startsWith('orbit:')), d = screen.getDisplayMatching(x.getBounds()), k = d.scaleFactor;
+    const L = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: Math.round(d.size.width * k), height: Math.round(d.size.height * k) } }).catch(() => []), g = (L.find(q => q.display_id === String(d.id)) || {}).thumbnail; if (!g || g.isEmpty()) return null;
+    const { width, height } = g.getSize(), b = g.toBitmap(), mine = (x, y) => { const i = (y * width + x) * 4; return Math.abs(b[i] - 0x55) + Math.abs(b[i + 1] - 0x44) + Math.abs(b[i + 2] - 0x22) < 12; }, part = (n, f) => { let c = 0; for (let i = 0; i < n; i++) c += f(i); return Math.floor(c / n * 100); };
+    return { top: part(width, i => mine(i, 0)), bottom: part(width, i => mine(i, height - 1)), left: part(height, i => mine(0, i)), right: part(height, i => mine(width - 1, i)), bar: d.workArea.y + d.workArea.height < d.bounds.y + d.bounds.height, png: g.toPNG().toString('base64') }; });
+  let nPic = 0; const seen = async (what, big) => { const good = r => big ? Math.min(r.top, r.bottom, r.left, r.right) >= 99 : r.top < 50 && (!r.bar || r.bottom < 50); let r; for (let i = 0; i < 12 && (r = await picture()) && !good(r); i++) await nap(400);
+    if (!r) return console.log('      (no picture of the screen to be had here)'); const png = r.png; delete r.png; if (process.env.PICS) { fs.mkdirSync(process.env.PICS, { recursive: true }); fs.writeFileSync(path.join(process.env.PICS, `${++nPic}-${what.replace(/\W+/g, '-')}.png`), Buffer.from(png, 'base64')); }
+    ok(`a picture of the screen, ${what}: ` + (big ? 'the page from edge to edge, nothing else' : 'the title bar is there' + (r.bar ? ', the taskbar too' : '')), good(r), r); };
 
   await open('{}'); let s = await till(s => s.max);
   ok('the first start: maximized, a frame, the taskbar stays', s.max && !s.full && await says() === 'windowed', s); ok('least size 960 x 540', same(s.least, [Math.min(960, s.area.width), Math.min(540, s.area.height)]), s.least);
   if (!s.focus) await act('win.focus()'); const can = (await till(s => s.focus)).focus; if (!can) console.log('      (this computer gives the window no focus: keys and going to another program can’t be looked at)');
-  const n0 = await w.evaluate(() => N);
+  const n0 = await w.evaluate(() => N); await seen('windowed', false);
   await w.evaluate(() => orbitApp.win('borderless')); s = await till(covers); ok('borderless from the page: the whole screen', covers(s), s); ok('… kept at once, and the page is told', kept().mode === 'borderless' && await says() === 'borderless', [kept(), await says()]);
+  if (can) await seen('borderless', true);
   await w.evaluate(() => orbitApp.win('fullscreen')); await nap(400); s = await state(); ok('fullscreen: too', covers(s) && kept().mode === 'fullscreen' && await says() === 'fullscreen', s);
   for (const m of ['huge', null, 5, ['windowed'], { toString: () => 'windowed' }, '__proto__']) await w.evaluate(m => { try { orbitApp.win(m); } catch (e) {} }, m).catch(() => {}); await nap(300); ok('nothing else is a mode', covers(await state()) && await says() === 'fullscreen');
   await act('win.webContents.focus()'); await w.click('#c'); await nap(400); const lock = await w.evaluate(() => !!document.pointerLockElement); await key('Escape'); const free = await w.evaluate(() => !document.pointerLockElement); await key('Escape'); s = await state();
   ok('Esc: gives the mouse back' + (lock ? '' : ' (it was never held here)') + ', never ends fullscreen, reaches the page', free && covers(s) && await says() === 'fullscreen' && (!can || await w.evaluate(() => K.includes('Escape'))), [lock, free, s, await w.evaluate(() => K)]);
   if (can || !X) {
-    await key('F11'); s = await till(s => s.max); ok('F11: the window, maximized again', s.max && !s.full && await says() === 'windowed', s); await key('F11'); s = await till(covers); ok('F11: the big one he had last', covers(s) && await says() === 'fullscreen', s);
+    await key('F11'); s = await till(s => s.max); ok('F11: the window, maximized again', s.max && !s.full && await says() === 'windowed', s); await seen('windowed again', false); await key('F11'); s = await till(covers); ok('F11: the big one he had last', covers(s) && await says() === 'fullscreen', s); if (can) await seen('fullscreen', true);
     await key('Enter', 'alt'); s = await till(s => !s.full); ok('Alt + Enter: the window', !s.full && await says() === 'windowed', s); await key('Enter', 'alt'); s = await till(covers); ok('Alt + Enter: big again', covers(s) && await says() === 'fullscreen', s);
     ok('the page never sees those keys', await w.evaluate(() => !K.some(k => /F11|Enter/.test(k))), await w.evaluate(() => K)); await key('Enter'); ok('… Enter alone it does', await w.evaluate(() => K.includes('Enter')));
   }
   if (can) {
     /* another program: here another window that takes the focus */
     const away = async () => { await act('if(globalThis.O)O.destroy();globalThis.O=new BrowserWindow({width:300,height:200,x:20,y:20});O.focus()'); await till(s => !s.focus); await nap(900); return state(); }, back = async () => { await act('O.destroy();O=null;win.isMinimized()?win.restore():0;win.focus()'); return till(s => s.focus && !s.min); };
-    s = await away(); ok('fullscreen, he goes to another program: it makes way', s.min, s); s = await back(); await nap(300); s = await state(); ok('… and comes back big', covers(s) && await says() === 'fullscreen', s);
+    s = await away(); ok('fullscreen, he goes to another program: it makes way', s.min, s); s = await back(); await nap(300); s = await state(); ok('… and comes back big', covers(s) && await says() === 'fullscreen', s); await seen('fullscreen after minimizing', true);
     if (X) { await act('win.focus()'); spawnSync('xdotool', ['key', 'super']); s = await away(); ok('… but not after the Windows key (a picture of the screen)', !s.min && s.full, s); await back(); await nap(1600); }
     await w.evaluate(() => orbitApp.win('borderless')); await nap(300); s = await away(); ok('borderless: it stays where it is', !s.min && s.full && s.shown, s); await back();
     /* the list of a <select> must not count as another program */await w.evaluate(() => orbitApp.win('fullscreen')); await w.click('#s'); await nap(900); s = await state(); ok('fullscreen: an opened list in the settings is no other program', !s.min && covers(s), s); await key('Escape'); await nap(200);
@@ -92,7 +103,7 @@ async function real() {
   await open({ mode: 'windowed', max: false, x: 9000, y: 9000, width: 1000, height: 600 }); s = await state(); ok('its screen is gone: where he can see it', s.b.x >= s.area.x && s.b.y >= s.area.y && s.b.x + s.b.width <= s.area.x + s.area.width && s.b.y + s.b.height <= s.area.y + s.area.height, s); await app.close();
   await open('{"mode":'); s = await till(s => s.max); ok('a broken file: as the first time', s.max && !s.full, s); const all = await ev(({ screen }) => screen.getAllDisplays().map(d => d.bounds)); await app.close();
   if (all.length < 2) return console.log('      (one screen here: nothing seen of a second one)');
-  const B = all.at(-1), on2 = { mode: 'windowed', big: 'borderless', max: false, x: B.x + 60, y: B.y + 60, width: 1000, height: 600 }; await open(on2); await w.evaluate(() => orbitApp.win('borderless')); s = await till(covers); ok('second screen: big there, and only there', covers(s) && near(s.b, B), s);
+  const B = all.at(-1), on2 = { mode: 'windowed', big: 'borderless', max: false, x: B.x + 60, y: B.y + 60, width: 1000, height: 600 }; await open(on2); await w.evaluate(() => orbitApp.win('borderless')); s = await till(covers); ok('second screen: big there, and only there', covers(s) && near(s.b, B), s); await seen('second screen', true);
   await act('globalThis.O=new BrowserWindow({width:300,height:200,x:a.x+40,y:a.y+40});O.focus()', all[0]); await till(s => !s.focus); await nap(900); s = await state(); ok('borderless: he clicks on the first screen, it stays', !s.min && near(s.b, B), s); await act('O.destroy();win.focus()'); await app.close();
   ok('… and is there the next time', kept().mode === 'borderless' && kept().x >= B.x, kept()); await open(kept()); s = await till(covers); ok('… at once', near(s.b, B), s); await w.evaluate(() => orbitApp.win('windowed')); await nap(800); s = await state(); ok('… and small again where it was', near(s.b, on2), s.b); await app.close();
 }
