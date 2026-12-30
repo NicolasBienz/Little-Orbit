@@ -202,7 +202,7 @@ const B_ACTS={
  hand:{dur:[3.4,3.4],deep:1,tick(A,t){if(t<3&&!A.prId)ANK.prop(A,'bite');if(t>3.1&&A.prId)ANK.prop(A,null);A.nb=cl(1.1-t/3.1);},f(P,t,k){const c=t%.6,d=up(.03,.16,.2,.34,c),u=t>.4?up(.36,.44,.5,.58,c):0;P.bp+=(.95*d-.2*u)*k;P.h[0]+=(.75*d-.3*u)*k;P.jaw=(.35*d+.3*u*Math.abs(sin(t*30)))*k;P.h[2]+=.3*u*k;}}};
 const small=(id,o)=>{const K=ANK.kind(id,{name:o.name,shape:ANK.SH[id],so:{coarse:1.5},max:4,r:.05,eye:.13,sp:.55,rn:.9,st:.05,turn:12,acc:14,hop:{len:.13,up:.035,du:.55},fsp:4.6,lot:1.2,po:['stand'],fl:3.4,nr:8,my:1.5,hs:20,idy:1.1,tints:[[1,1,1]],lod:5,eats:LIKE_BD,mouth:['Head',[0,.132,.088]],near:.95,bites:5,acts:B_ACTS,wade:.03,shore:null,
  init(A){A.P={bp:0,by:0,bz:0,nk:0,h:[0,0,0],jaw:0,lid:0,puf:0,wq:0,sw:0,tl:0,dip:0,pr:0,prs:1,sc:0,scp:0,l:[0,0,0,0]};A.fph=rnd(6);},
- pose(B,P,A,dt){const fy=to(A,'fy',A.air?1:0,dt,12),x=A.hop,air=x>0?sin(PI*x):0,mv=A.v>.02&&!A.air?1:0,u=A.fu||0,fla=A.air?ss(.72,.95,u):0,/* small birds beat in bursts and close their wings between */bur=A.air?(sin(A.br*11)>-.45||u<.2||u>.7?1:0):0;to(A,'bur',bur,dt,22);A.fph+=dt*(A.air?52:0);const br=sin(A.br*5);
+ pose(B,P,A,dt){const fy=to(A,'fy',A.air?1:0,dt,12),x=A.hop,air=x>0?sin(PI*x):0,mv=A.v>.02&&!A.air?1:0,u=A.fu||0,fla=A.air?ss(.72,.95,u):0,/* small birds beat in bursts and close their wings between */bur=A.air?(A.K.flp||sin(A.br*11)>-.45||u<.2||u>.7?1:0):0;to(A,'bur',bur,dt,22);A.fph+=dt*(A.air?A.K.flp||52:0);const br=sin(A.br*5);
   const bpt=P.bp*(1-fy);/* it tips about its hips */B.t('Body',0,P.by+.006*air+.02*fy-.004*P.sc-.026*(1-cos(bpt)),.026*sin(bpt));B.r('Body',P.bp+.12*cos(PI*x)*air*-1+fy*(.95-.95*fla)-.55*fla*fy,0,P.bz);const pf=1+.22*P.puf+.008*br;B.s('Body',pf,1+.12*P.puf+.006*br,1+.10*P.puf);
   B.r('NeckA',P.nk*-.4-.35*fy*(1-fla),A.hy*.35*(1-fy),0);B.s('NeckA',1/(1+.13*P.puf));B.r('Head',P.h[0]+A.hp*.7-.45*fy*(1-fla)+.35*fla*fy-P.bp*.25*(P.bp>0?0:1),(A.hy*.75+P.h[1])*(1-fy),P.h[2]);B.r('Jaw',P.jaw*.6,0,0);
   const op=Math.max(fy*(.25+.75*A.bur),P.wq>.25?P.wq:0,0);if(P.sw>0){CRK.wingsOpen(B,0);const e=P.sw;B.s('WingL',Math.max(.001,1-e*1.4));B.s('Fly1L',Math.max(.001,e));B.r('Fly1L',.35,-(1-e)*.9-.5,-.25);B.r('Fly2L',0,-(1-e)*1.2,-.1);}else wingsT(B,op,A.air?A.fph:A.br*30,A.air?.95:.4*P.wq,-.2*fy);if(P.wq>0&&P.wq<=.25)for(const[s,k]of[[1,'L'],[-1,'R']])B.r('Wing'+k,0,0,s*P.wq*1.6);
@@ -210,7 +210,7 @@ const small=(id,o)=>{const K=ANK.kind(id,{name:o.name,shape:ANK.SH[id],so:{coars
   if(fy>.35)legsUp(B,fy*(1-fla*.9),0);else for(let i=0;i<2;i++){const s=i?-1:1;let dz=P.l[i*2]+(air?-.020*cos(PI*x)*mv:0),dy=air*.010,dx=0,pt=.7*air;if(P.sc&&!i){dz+=.046*P.sc;dy+=(.024+.007*sin(P.scp))*P.sc;dx+=.012*P.sc;pt-=1.2*P.sc;}B.leg(i,dz,dy,dx,pt);}
   lids(B,A,P,dt);},
  held(A){if(A.pr){ANK.hold(A,'Head',[0,.132,.088],1.1*Math.max(.05,A.nb??1));if(A.a.id==='hand')A.pr.position.copy(A.p).addScaledVector(A.f,.10).addScaledVector(A.u,.008);}},
- off(A){ANK.snd('wlWing',A.p,.07,2.1,10);},
+ off(A){ANK.snd('wlWing',A.p,A.K.flp?.16:.07,A.K.flp?1.4:2.1,10);},
  flee(A,Y){/* off into the next tree */if(A.air)return;const p=perchFor(A,3,16,2);if(p){A.perch=null;A.q.push({k:'fly',...p,h:rnd(.8,.3)});ANK.do(A,'alert');for(const O of ANK.L)if(O!==A&&O.K.bird1&&!O.air&&O.md!=='flee'&&O.d.distanceTo(A.d)*R<3&&O.dist<8){O.wt=rnd(.3);O.scare=1;}}else flyOff(A);},
  bird1:1,
  think(A){if(A.scare){A.scare=0;A.md='flee';K.flee(A,LIV.you);return;}const n=ANK.night(A.d),wet=ANK.wet();if(A.leave){flyOff(A);return;}
@@ -229,7 +229,7 @@ const perchFor=(A,a,b,far=0)=>{const S=season(),bare=S&&S.leaf<.35;for(let t=0;t
   const p=V().set(...q).applyMatrix4(Q.M);if(ANK.L.some(O=>O!==A&&O.p.distanceTo(p)<.25))continue;return{b:p,u:p.clone().normalize(),perch:{k:'tree',key:Q.key}};}return null;};ANK.perchFor=perchFor;
 /* gone over the horizon */
 const flyOff=(A,m=20,h=7)=>{const Y=LIV.you;ANK.stop(A);A.perch=null;A.tree=null;ANK.tang(_a.copy(A.d).sub(Y.on?Y.d:A.d).add(_b.copy(ANK.side(A.d,rnd(6),_b)).multiplyScalar(.01)),A.d);const w=_a.clone().applyAxisAngle(A.d,rnd(.7,-.7)),b=ANK.off(A.d,w,Math.min(m,R*1.2)).multiplyScalar(R+h);A.q.push({k:'fly',b,h:2,end:A=>ANK.drop(A)});};ANK.flyOff=flyOff;
-small('robin',{name:'Robin'});small('tit',{name:'Blue tit'});
+ANK.bird=small;small('robin',{name:'Robin'});small('tit',{name:'Blue tit'});
 /* ================= the heron ================= */
 const N_ACTS={
  alert:{dur:[1.4,3],f(P,t,k){P.up=k;}},
@@ -304,7 +304,7 @@ const ringSpot=(m,x,K)=>{const Y=LIV.you;for(let i=0;i<12;i++){const d=ANK.off(Y
 const fromSky=(A,b,m,h,sp)=>{const c=b.clone().normalize(),w=ANK.side(c,rnd(6.28)),s=ANK.off(c,w,Math.min(m,R*1.2)).multiplyScalar(R+h);A.p.copy(s);A.d.copy(s).normalize();A.u.copy(A.d);A.y=h;ANK.tang(A.f.copy(b).sub(s),A.u);A.q.push({k:'fly',b,h:1,T:b.distanceTo(s)/sp});};
 const bird=k=>{const A=ANK.make(k,{d:LIV.you.d.clone()});if(!A)return null;A.fr=3;const p=perchFor(A,3,14,3),g=p?null:ANK.spot(A,LIV.you.d,5,11);if(!p&&!g){ANK.drop(A);return null;}const b=p?p.b:g.multiplyScalar(R+groundH(g));fromSky(A,b,18,6,4.8);if(p)Object.assign(A.q[A.q.length-1],p);return A;};
 let ST=null,WT=0,ct={};const N={};ANK.dev={};
-ANK.world=dt=>{const h=here(),ok=(h==='home'||h==='nhome')&&theme==='earth'&&LIV.you.on&&!CIN.on;if(!ok||state!==ST){if(ANK.L.length&&(state!==ST||h!=='home'&&h!=='nhome'))ANK.clear();ST=state;WT=1.2;if(!ok)return;}WT-=dt;if(WT>0)return;WT=.7;
+ANK.world=dt=>{const h=here(),ok=(h==='home'||h==='nhome')&&theme==='earth'&&LIV.you.on&&!CIN.on;if(!ok||state!==ST){if(ANK.L.length&&state!==ST)ANK.clear();/* on other planets their own files bring theirs (13zy-ani-ink) */ST=state;WT=1.2;if(!ok)return;}WT-=dt;if(WT>0)return;WT=.7;
  const Y=LIV.you,S=season(),sd=sunDir.dot(Y.d);ct.night=sd<-.10;ct.dusk=sd<.20;ct.wet=ANK.wet();ct.ph=S?S.ph:.3;ct.snow=S?S.snow:0;ct.ice=ANK.ice();ct.lake=!!(state.water&&state.water.lakes&&state.water.lakes.length);ct.wood=treesBy(Y.d,0,24,6).length;
  for(const k in WANT)N[k]=0;for(let i=ANK.L.length-1;i>=0;i--){const A=ANK.L[i],k=A.K.id;if(N[k]==null)continue;if(A.age<=0){if(!A.leave&&!A.mum)N[k]++;continue;}if(A.dist>38&&!A.air||A.age>5&&A.dist>30&&A.hid){ANK.drop(A);continue;}if(!A.leave&&!A.mum)N[k]++;}
  for(const k in WANT){let w=ANK.dev[k]??(ANK.dev.none?0:WANT[k](ct));if(N[k]>w){const A=ANK.L.find(A=>A.K.id===k&&!A.leave&&!A.mum&&A.md!=='hand');if(A&&!(k==='hedgehog'&&A.dist<6)){A.leave=1;if(A.a.id==='sleep'||A.a.id==='shut')A.a.t=99;}}
