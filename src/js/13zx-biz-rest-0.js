@@ -19,7 +19,7 @@ const L=RXB.L=[['rqoven','Pizza oven',1400,1.0],['rqgrill','Griddle',950,.75],['
 /* what was only there for who worked himself up in Bolón de Oro (13n8, 13n5k): with the skill as well, the licence stays good. The restaurant as a building stays Bolon's */
 for(const[id,l]of[['bggrill','food'],['bgsarten','fran']]){const x=ITEM_BY[id];if(x){delete x.lic;x.skill='k3';x.lic2=l;}}
 const k=SKILL_BY.k3;k.items.push('bggrill','bgsarten',...L.map(x=>x.id));
-k.desc="Bar counter, street grill, pan sign, pizza oven, griddle, kitchen pass, dishwasher, espresso bar, cake display, salad buffet, soda fountain, host's stand, waiting bench, booth, children's corner, coat stand, cake trolley, tip jar";
+k.desc="18 things for a restaurant. Cooks bake 12 plates at once, waiters carry 6, 12 are washed at once, greeted guests wait 35% longer";
 {const b=BROOMS.manage.find(q=>q[0]==='mgfood');if(b)b[2].splice(b[2].indexOf('mgdiner')+1,0,...L.map(x=>x.id));}
 setTimeout(()=>{for(const x of L)try{iconFor(x);}catch(e){}},0);
 }
