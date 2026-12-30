@@ -47,10 +47,13 @@ function diaryTick(dt){DY.t-=dt;if(DY.t>0)return;DY.t=.5;const D=diaryData();let
   DY.first=false;if(ch){saveProfile();if(!$('diary').hidden)diaryRender();}
   for(const n of news)toast(`📔 New in your Diary: ${n} · press J`);}
 /* ---- pictures ---- */
+/* the small canvas they're taken on. The crafting films play on it too (12, craftPaste: one canvas less, and the same shaders do for both). That's why it has as many lamps as the films: the second one gives no light */
 function diaryRen(){if(DY.R)return DY.R;const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(256,256,false);r.outputColorSpace=THREE.SRGBColorSpace;
-  const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xfff4e0,0x6a5a48,1.7));const d=new THREE.DirectionalLight(0xffffff,1.8);d.position.set(2,3,4);sc.add(d);
+  const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xfff4e0,0x6a5a48,1.7));const d=new THREE.DirectionalLight(0xffffff,1.8);d.position.set(2,3,4);sc.add(d,new THREE.DirectionalLight(0,0));
   return DY.R={r,sc,cam:new THREE.PerspectiveCamera(28,1,.01,100)};}
-function diaryShot(src,{yaw=.55,roll=0,pitch=.18}={}){const{r,sc,cam}=diaryRen(),o=src.clone(true);o.position.set(0,0,0);o.quaternion.identity();o.scale.setScalar(1);o.visible=true;
+/* its size now, in dots: 256 for a picture, more for a film. Whoever draws on it says so first */
+function diarySize(w=256,h=256){const r=diaryRen().r,c=r.domElement;if(c.width!==w||c.height!==h)r.setSize(w,h,false);}
+function diaryShot(src,{yaw=.55,roll=0,pitch=.18}={}){diarySize();const{r,sc,cam}=diaryRen(),o=src.clone(true);o.position.set(0,0,0);o.quaternion.identity();o.scale.setScalar(1);o.visible=true;
   const h=new THREE.Group();o.rotation.set(0,yaw,roll);h.add(o);o.traverse(m=>{if(m.isSprite||m.isLight||m.isPoints)m.visible=false;if(m.isMesh&&m.material&&m.material.transparent&&m.material.opacity<.6)m.visible=false;});sc.add(h);h.updateMatrixWorld(true);
   const bb=new THREE.Box3();o.traverse(m=>{if(m.isMesh&&m.visible){m.geometry.computeBoundingBox();bb.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld));}});
   const c=bb.getCenter(new V3()),rad=bb.getSize(new V3()).length()/2||1,dist=rad/Math.sin(14*Math.PI/180);

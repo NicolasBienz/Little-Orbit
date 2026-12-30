@@ -107,19 +107,21 @@ $('custBtn').onclick=custOpen;$('cuOk').onclick=()=>custClose(true);$('cuCancel'
 $('cuCtl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;custMark();custRefresh();cue('swap');if(k==='dj')charDjPreview();});
 /* what something costs in materials goes out of the bag; in creative mode nothing does */
 function needPay(need){if(!CREATIVE)for(const k in need)if(k==='ffish')fishPay(need[k]);else profile.res[k]-=need[k];}
-function craftDo(c){if(!c||craftLocked(c)||!have(c.need))return;if(c.one&&(profile.res[c.id]||0)>0){toast('You already have a '+c.name.toLowerCase());return;}if(c.id==='drill')profile.drillMade=1;
+function craftDo(c){if(!c||craftLocked(c)||!have(c.need)||/* one film at a time: Enter on the button under it would pay again */!$('craft').hidden)return;if(c.one&&(profile.res[c.id]||0)>0){toast('You already have a '+c.name.toLowerCase());return;}if(c.id==='drill')profile.drillMade=1;
   /* the film comes between paying and getting it: what is due is kept, so closing the page in the middle loses nothing (craftDue) */const film=!(c.id==='rope'||c.store||c.quick||c.id==='hoverboard');
   needPay(c.need);if(film)profile.crf=[c.id,c.n||1];saveProfile();
   const done=()=>{if(c.store){state.storage[c.id]=(state.storage[c.id]||0)+1;save();renderInv();try{renderTray();}catch(e){}toast(`${c.name} crafted · it's in Storage in the build menu (B)`,true);return;}if(!film||profile.crf){delete profile.crf;profile.res[c.id]=(profile.res[c.id]||0)+(c.n||1);saveProfile();}renderInv();toast(`${c.name} crafted`,true);};
   if(!film){done();/* the others get theirs with the film's last blow (sfx 'craft') */if(c.id!=='rope')try{xpGain(c.quick?3:6);}catch(e){}}else playCraft(c.id,done);}
 /* a film that never came to its end (the page was closed): the thing is given now */
 function craftDue(){const q=profile&&profile.crf;if(!q||!$('craft').hidden)return;delete profile.crf;if(q[0]){profile.res[q[0]]=(profile.res[q[0]]||0)+(q[1]||1);saveProfile();}}
-/* the crafting animation (12c) */
-let craftR=null;
+/* the crafting animation (12c, a suit's: 12s4). It's drawn on the Diary's small canvas (12t) and pasted into its own box: craftSize before a picture, craftPaste after it. It begins when everything it shows is ready: cfrStart, 13zy-craft-ready */
+let craftR=null,craftX=null;
 function playCraft(kind,done){
   $('craft').hidden=false;$('craftT').textContent='';
-  if(!craftR){try{craftR=new THREE.WebGLRenderer({canvas:$('craftCv'),antialias:true,alpha:true});craftR.setPixelRatio(Math.min(devicePixelRatio,2));craftR.setSize(360,270,false);}catch(e){$('craft').hidden=true;return done();}}
-  if(ARMORS[kind])craftSuit(done,kind);else craftAxe(done,kind);}
+  try{craftR=diaryRen().r;if(!craftX)craftX=$('craftCv').getContext('2d');craftX.clearRect(0,0,craftX.canvas.width,craftX.canvas.height);}catch(e){$('craft').hidden=true;return done();}
+  cfrStart(kind,()=>{if(ARMORS[kind])craftSuit(done,kind);else craftAxe(done,kind);});}
+function craftSize(){const p=Math.min(devicePixelRatio,2);diarySize(Math.floor(360*p),Math.floor(270*p));}
+function craftPaste(){const s=craftR.domElement,c=craftX.canvas;if(c.width!==s.width||c.height!==s.height){c.width=s.width;c.height=s.height;}craftX.globalCompositeOperation='copy';craftX.drawImage(s,0,0);}
 /* loose sticks and small rocks next to the trees and boulders; picked ones turn up again after a while */
 function genLoose(st){if(noNature(st)){st.loose=1;return;}const R0=(st.size||20)/2,keepR=R;R=R0;let n=0;
   try{for(const it of Object.values(st.items).filter(x=>x.type==='pine'||x.type==='boulder')){const base=new V3(...it.p),cnt=1+(Math.random()<.5?1:0);

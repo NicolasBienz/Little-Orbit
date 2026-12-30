@@ -2,7 +2,8 @@
    What it looks like is 13zx-tools (every look has the parts Handle, StoneHead and Rope, for the crafting animation).
    Pivot = the grip. Model axes (three.js): haft +Y, blade edge +X, flat of the blade facing ±Z. */
 const AXE={tpl:null,vm:null,tp:null,chop:null,shake:0,notches:new Map(),fx:[]};
-function axeClone(ownRope,tpl=AXE.tpl){const c=tpl.clone(true);if(ownRope){const r=c.getObjectByName('Rope');r.geometry=r.geometry.clone();}
+/* ownRope: a rope that can be shown in part. The same numbers, only how far it's drawn is its own (kept: every film of this tool uses it) */
+function axeClone(ownRope,tpl=AXE.tpl){const c=tpl.clone(true);if(ownRope){const r=c.getObjectByName('Rope'),g=r.geometry;if(!g.userData.part){const o=g.userData.part=new THREE.BufferGeometry();for(const n in g.attributes)o.setAttribute(n,g.attributes[n]);o.setIndex(g.index);o.boundingSphere=g.boundingSphere;}r.geometry=g.userData.part;}
   c.userData.stone=c.getObjectByName('StoneHead');c.userData.stone0=c.userData.stone.position.clone();c.userData.rope=c.getObjectByName('Rope');c.userData.piv=c.getObjectByName('RopePivot');return c;}
 /* cartoon ink outline round a held tool.
    Third person (small on screen): a slightly fatter copy of each part with only its back faces drawn. Its normals are
@@ -352,7 +353,7 @@ function craftAxe(done,kind='axe'){const NAME=kind[0].toUpperCase()+kind.slice(1
       if(k>=.62&&!landed){landed=1;cue('toolDone');sfx('craft');msg(NAME+' crafted!');tkCraftLand(a,kind);}}
     const kf=t<T.fin[0]?0:ease(Math.min(1,(t-T.fin[0])/.8)),A0=_v6.lerpVectors(camFar[0],camFin[0],kf),L0=_v8.lerpVectors(camFar[1],camFin[1],kf);
     cm.position.lerpVectors(A0,camNear[0],cf);cm.lookAt(_v7.lerpVectors(L0,camNear[1],cf));
-    craftR.render(sc,cm);
-    if(t<T.end)requestAnimationFrame(step);else{$('craft').hidden=true;rope.geometry.dispose();if(feed)feed.geometry.dispose();done();}};
+    craftSize();craftR.render(sc,cm);craftPaste();
+    if(t<T.end)requestAnimationFrame(step);else{$('craft').hidden=true;if(feed)feed.geometry.dispose();diarySize();done();}};
   requestAnimationFrame(step);}
 const _v6=new V3(),_v7=new V3(),_v8=new V3();
