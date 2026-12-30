@@ -8,7 +8,8 @@ var ZTX={L:[
  {id:'bzhut',name:"Keeper's hut",price:950,r:1.05,bp:{wood:22,iron:6}},
  {id:'bzview',name:'Viewing platform',price:1300,r:1.45,bp:{wood:30,iron:8}},
  {id:'bzinfo',name:'Info board',price:160,r:.42,bp:{wood:5,iron:1}},
- {id:'bzice',name:'Ice-cream cart',price:680,r:.92,bp:{wood:10,iron:10}}],U:{}};
+ {id:'bzice',name:'Ice-cream cart',price:680,r:.92,bp:{wood:10,iron:10}},
+ {id:'bzsouv',name:'Souvenir stand',price:1200,r:1.05,bp:{wood:26,iron:4}}],U:{}};
 {
 const PI=Math.PI,TAU=PI*2,sin=Math.sin,cos=Math.cos,W=0xfdf6e2;
 for(const o of ZTX.L)if(!ITEM_BY[o.id])ZOX.item(o.id,o.name,o.price,{rad:o.r,bp:o.bp,own:1});
@@ -25,7 +26,7 @@ globalThis.ZTK=(Z,K)=>{const S={};
  /* a zinc pail, h high */S.pail=(x,y,z,h=.26,c=0xa9b6be,f=0xc9994e,a=0)=>Z.at(x,y,z,a,()=>{const r=h*.40,m=Z.m(c);Z.la([[0,0],[r*.72,0],[r*.76,h*.02],[r,h*.96],[r*1.06,h*.985],[r*1.03,h],[r*.95,h*.985],[r*.72,h*.05],[0,h*.05]],m,0,0,0,{n:18});for(const u of[.30,.66])Z.band(r*(.76+.24*u)+.001,h*.04,m,0,h*u,0,'y',.004);if(f!=null)Z.la([[0,h*.80],[r*.5,h*.77],[r*.90,h*.70]],Z.c(f),0,0,0,{n:14});
    const P=[];for(let i=0;i<=10;i++){const t=i/10*PI;P.push([cos(t)*r*1.04,h*.93+sin(t)*h*.10,sin(t)*r*.92]);}Z.rd(P,.0055,m,{s:5});for(const s of[1,-1])Z.sp(.012,m,s*r*1.02,h*.93,0);});
  /* a spoked wheel, its axle along x */S.wheel=(r,m,x,y,z,o={})=>Z.at(x,y,z,o.ry||0,()=>{const t=o.t||r*.10,g=new THREE.TorusGeometry(r-t*.5,t*.55,7,30);g.rotateY(PI/2);Z.put(g,m,0,0,0);if(o.rim){const q=new THREE.TorusGeometry(r,t*.22,5,30);q.rotateY(PI/2);Z.put(q,o.rim,0,0,0);}const n=o.n||10;for(let i=0;i<n;i++){const a=i/n*TAU;Z.tb([0,cos(a)*r*.12,sin(a)*r*.12],[0,cos(a)*(r-t),sin(a)*(r-t)],t*.20,m,{s:5});}Z.cy(r*.15,t*2.6,o.hub||m,0,0,0,{d:'x',n:14});Z.sp(r*.09,o.rim||Z.br,t*1.35,0,0);});
- /* a soft toy, h high, sitting with its feet on (x,y,z), looking to +z */S.plush=(k,h,x,y,z,ry=0)=>Z.at(x,y,z,ry,()=>{const s=h,C={elephant:[0x9aa6b8,0xf0b8c0],giraffe:[0xf2c45a,0xa8622a],lion:[0xf0b050,0xb8622a],goat:[0xf6eedc,0xb89a78],flamingo:[0xf48aa8,0xf8c0d0],redpanda:[0xd86a30,0x4a2a22],monkey:[0x8a5a36,0xf0d0a0],sealion:[0x6a5a56,0x8a7a72],sheep:[0xfaf4e6,0x3a302e]}[k],a=Z.c(C[0]),b=Z.c(C[1]),e=Z.g(0x120e10),bl=(r,X,Y,q,S_,m=a,n)=>Z.sp(r*s,m,X*s,Y*s,q*s,S_,{n:n||9});
+ /* a soft toy, h high, sitting with its feet on (x,y,z), looking to +z; S.pq < 1: fewer corners, for shelves full of them */S.plush=(k,h,x,y,z,ry=0)=>Z.at(x,y,z,ry,()=>{const s=h,C={elephant:[0x9aa6b8,0xf0b8c0],giraffe:[0xf2c45a,0xa8622a],lion:[0xf0b050,0xb8622a],goat:[0xf6eedc,0xb89a78],flamingo:[0xf48aa8,0xf8c0d0],redpanda:[0xd86a30,0x4a2a22],monkey:[0x8a5a36,0xf0d0a0],sealion:[0x6a5a56,0x8a7a72],sheep:[0xfaf4e6,0x3a302e]}[k],a=Z.c(C[0]),b=Z.c(C[1]),e=Z.g(0x120e10),bl=(r,X,Y,q,S_,m=a,n)=>Z.sp(r*s,m,X*s,Y*s,q*s,S_,{n:Math.max(5,Math.round((n||9)*(S.pq||1)))});
    if(k==='flamingo'){Z.tb([-.05*s,0,0],[-.04*s,.34*s,0],.014*s,b);Z.tb([.05*s,0,0],[.04*s,.34*s,0],.014*s,b);bl(.17,0,.44,-.02,[1,.85,1.25]);Z.rd([[0,.48*s,.13*s],[0,.62*s,.24*s],[0,.78*s,.17*s],[0,.88*s,.12*s]],.040*s,a,{s:7,n:10});bl(.075,0,.90,.13,[1,1,1.1]);bl(.040,0,.86,.22,[.8,.9,1.6],e);for(const q of[1,-1]){bl(.10,q*.14,.46,-.05,[.35,.8,1.3],b);bl(.014,q*.055,.92,.17,null,e,6);}return;}
    if(k==='sealion'){bl(.20,0,.20,-.05,[1,.9,1.5]);bl(.17,0,.42,.08,[.95,1.2,.95]);bl(.13,0,.66,.13);bl(.07,0,.62,.24,[1.1,.8,1],b);bl(.026,0,.655,.30,null,e,7);for(const q of[1,-1]){bl(.11,q*.20,.12,.12,[1.3,.25,.7]);bl(.018,q*.065,.70,.235,null,e,6);bl(.09,q*.09,.06,-.34,[.7,.3,1.2]);}return;}
    bl(.24,0,.25,-.02,[1,1.05,.92]);bl(.15,0,.24,.10,[1,1.1,.75],k==='elephant'||k==='redpanda'||k==='sheep'?a:k==='monkey'?b:Z.c(W));const hy=k==='giraffe'?.86:.62;if(k==='giraffe')Z.tb([0,.40*s,.02*s],[0,.82*s,.06*s],.075*s,a,{s:9});

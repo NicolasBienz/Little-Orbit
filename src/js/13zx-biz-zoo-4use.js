@@ -13,6 +13,7 @@ zoPellet:'car-stone .16 r2.2 ~.06 d.5 + car-stone .13 r2.5 @.30 d.5 + foley-pape
 zoScoop:'car-stone .15 r1.9 ~.06 d.4 + foley-wood-touch .16 r1.3 @.10 + car-stone .15 r2.4 @1.25 d.5',                            /* a scoop goes into the barrel, then over the cup */
 zoHippo:'lum-gulp .22 r.72 ~.04 + foley-wood-slide .16 r.7',                                                                      /* the stone jaw opens */
 zoIce:'lum-gulp .10 r1.5 ~.05 + foley-fabric-slide .14 r1.3 d.5',                                                                 /* soft ice comes out of the spout */
+zoTill:'money-coin-drop .22 r1.1 + foley-wood-slide .20 r1.5 @.12 + foley-fabric-slide .16 r1.2 @.5',                              /* the drawer of the souvenir stand, a toy out of the basket */
 zoFill:'foley-fabric-slide .30 r.8 + car-stone .20 r1.7 @.15 d.6 + car-stone .18 r1.9 @.6 d.6',                                   /* a sack is emptied into it */
 /*end*/});
 /* ================= poses ================= */
@@ -49,7 +50,7 @@ const free=ZTX.free=N=>{const z=N.zf;N.zf=null;if(!z)return;if(z.s&&z.s.who===N)
 const go=function*(V,N,t,p){let L=places(V,t);if(!L.length)return 0;L.sort((a,b)=>N.p.distanceTo(a.s.p)-N.p.distanceTo(b.s.p));const{f,s}=L[0];s.who=N;N.sat=s;N.zf={f,s};N.item=0;yield{go:s};if(V.bye||!state.items[f.key]){free(N);return 0;}yield*U[t].use(V,N,f,s,p);free(N);N.zh=(N.zh||0)+(U[t].zh||0);return 1;};
 BZV.zooIn=function*(V,N,p){if(!(V.zt||[]).length)return;N.zq=pick(V,N);for(const t of N.zq.filter(t=>U[t].first)){N.zq=N.zq.filter(q=>q!==t);yield*go(V,N,t,p);}};
 BZV.zooStop=function*(V,N,p,n){if(!N.zq||!N.zq.length||V.bye)return 0;const last=n>=pens(V).length;/* one thing between two enclosures; after the last one what is left */
- const L=N.zq.filter(t=>places(V,t).length).sort((a,b)=>N.p.distanceTo(places(V,a)[0].s.p)-N.p.distanceTo(places(V,b)[0].s.p));for(const t of last?L:L.slice(0,1)){N.zq=N.zq.filter(q=>q!==t);yield*go(V,N,t,p);if(V.bye)break;}return 0;};
+ const L=N.zq.filter(t=>places(V,t).length&&(last||!U[t].last)).sort((a,b)=>N.p.distanceTo(places(V,a)[0].s.p)-N.p.distanceTo(places(V,b)[0].s.p));for(const t of last?L:L.slice(0,1)){N.zq=N.zq.filter(q=>q!==t);yield*go(V,N,t,p);if(V.bye)break;}return 0;};
 const l0=K.lost;K.lost=function(V,N){free(N);l0.call(this,V,N);};
 const t0=K.late;K.late=function(V,dt){t0.call(this,V,dt);for(const f of V.zt||[]){const H=hd(f);if(H.n!==f.n)H.n=f.n;if(U[f.t].late)U[f.t].late(V,f,H,dt);}};
 /* ================= the feed dispenser ================= */
@@ -116,6 +117,15 @@ U.bzice={ch:.34,pay:.07,zh:.05,ic:'ice',/* children don't reach the crank */fit:
   yield{until:dt=>{const H=hd(f);H.on=1;H.u=u=Math.min(1,u+dt/3);if(!e&&u>.08){e=1;EAR.cue('zoCrank',f.p,14,{g:.7});}if(e===1&&u>.5){e=2;BZH.give(N,'l',BZH.mesh('cone'),{y:.045,s:.8});EAR.cue('zoIce',f.p,14,{});}return u>=1;},pose:'zocrank'};
   off(f);BZH.take(N,'l');N.zy=null;N.item=4;BZH.bub(N,'heart',1.3,{at:.9});yield back(N,s);s.who=null;N.zf.s=s;const c=V.bench&&V.bench.find(c=>!c.who);if(c){c.who=N;N.sat=c;N.zf.s=c;yield{go:c};}else{const o=ZTX.at(f,rnd(-1.6,1.6),0,rnd(2,2.8));}
   yield{wait:rnd(4,6.5),pose:'eat',f:c?c.f:s.f.clone().negate()};N.item=0;}};
+/* ================= the souvenir stand ================= */
+/* the last thing on his way out: he looks round, points, pays (the drawer opens), a soft toy hops out of the basket into his arm and goes home with him: of a kind that lives here, if one of the nine does. x z of the basket, its height */
+const STALL={cart:[0,.225,.90],kiosk:[0,.735,.90],tent:[0,.68,.89],jungle:[0,.315,.90]},TOYS=['elephant','giraffe','lion','goat','flamingo','redpanda','monkey','sealion','sheep'];
+{const p0=pItem;/* hugged with one arm */pItem=function(T,N,Y,a,P){if(N.arm!=='toy')return p0(T,N,Y,a,P);N.arm=null;p0(T,N,Y,a,P);N.arm='toy';if(P==='ride'||P==='cheer'||P==='cheer0'||P==='whee')return;const w=P==='walk'?Math.sin(N.ph*2):0;hnd(T,-1,.110,.590+Y+.006*w,.180,[-.80,.05,.60],[-.1,.95,.3],.80,.30);T[34]+=.03;};}
+U.bzsouv={ch:.30,pay:.16,zh:.06,last:1,ic:'star',at:(q,Q)=>front(q,Q,[-.42,.42],.5),
+ *use(V,N,f,s,p){const y=(f.r.lk&&f.r.lk.s)||'cart',[bx,bz,bh]=STALL[y]||STALL.cart,own=[...new Set(pens(V).flatMap(m=>{const Z=m.o&&m.o.userData.zoo;return Z?Z.A.map(A=>A.k):[];}))].filter(k=>TOYS.includes(k)),L=own.length?own:TOYS,k=L[Math.random()*L.length|0],H=()=>hd(f);
+  H().on=1;yield{wait:rnd(1.4,2.2),pose:'inspect',f:s.f};if(V.bye){H().on=0;return;}yield{wait:rnd(.8,1.3),pose:N.kid?'cheer0':'point',f:s.f};yield{wait:.9,pose:'pay',f:s.f};if(V.bye){H().on=0;return;}pay(V,N,f,p);EAR.cue('zoTill',f.p,16,{});
+  const m=BZH.mesh('toy_'+k),sc=N.sc;let in_=0;const give=()=>{in_=1;BZH.give(N,'a',BZH.mesh('toy_'+k),{arm:'toy',y:.012,z:.030});};N.arm='toy';if(near(N.p))BZH.fly(m,ZTX.at(f,bx,bh,bz),v=>{BZV.mine(()=>pplHand(N,'l',v));return v;},{T:.55,h:.16,s0:sc,s1:sc,end:give});else give();
+  let t=0;yield{until:dt=>(t+=dt)>1.1,pose:'stand',f:s.f};if(!in_)give();BZH.bub(N,'heart',1.6,{at:.9});if(Math.random()<.5)BZH.snd('bol-laugh'+(1+N.i%3),N.p,{g:.18});H().on=0;yield{wait:rnd(1,1.8),pose:'look',f:s.f};}};
 /* ================= the info board ================= */
 /* read on the way in: whoever knows who lives here goes to see one enclosure more (N.mor) */
 U.bzinfo={ch:.55,zh:.03,first:1,ic:'star',at:(q,Q)=>front(q,Q,[-.32,.32],.5),sub:(V,f)=>'One habitat more',built:V=>ZTN.drop((V.zt||[]).filter(f=>f.t==='bzinfo')),late(V,f,H,dt){if((f.dr=(f.dr||0)-dt)<=0){f.dr=.7;ZTN.show(V,f);}},
