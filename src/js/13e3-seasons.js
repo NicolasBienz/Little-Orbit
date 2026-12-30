@@ -103,7 +103,10 @@ function ssnPlant(m,hide,leaf=true){if(m.userData.ssn)return;m.userData.ssn=1;co
   const b0=m.onBeforeCompile,k0=m.customProgramCacheKey();m.onBeforeCompile=function(sh,r){b0.call(this,sh,r);sh.uniforms.uBl=SSN.bl;sh.uniforms.uSe=SSN.se;if(hide)sh.vertexShader='uniform float uBl;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n'+GONE);
     if(leaf)sh.fragmentShader=SSN_LEAF+sh.fragmentShader.replace('#include <alphamap_fragment>','diffuseColor.rgb=ssnLeaf(diffuseColor.rgb);\n#include <alphamap_fragment>');};m.customProgramCacheKey=()=>k0+(hide||'')+':ssn';}
 /* ================= what stays free of snow: whatever is alive or in somebody's hands ================= */
-function snwOff(o){if(o)o.traverse(m=>{if(!m.material)return;for(const x of Array.isArray(m.material)?m.material:[m.material])if(/^Mesh(Toon|Standard|Physical|Lambert|Phong)/.test(x.type)&&!(x.defines&&x.defines.NOSNOW!=null)){x.defines={...x.defines,NOSNOW:''};x.needsUpdate=true;}});return o;}
+/* the paint all machines and dishes share (machMats, 12zs) stays as it is, what he holds or wears of it gets its twin: marked itself, every machine lost its snow and had its shader built anew, in the middle of the first cooking film */
+var SNWT=new Map();
+function snwTwin(m){if(!m||m!==MACH.metal&&!(MACH.mats&&m===MACH.mats.toon))return m;let t=SNWT.get(m);if(!t){t=m.clone();t.defines={...t.defines,NOSNOW:''};SNWT.set(m,t);}return t;}
+function snwOff(o){if(o)o.traverse(m=>{if(!m.material)return;if(!Array.isArray(m.material))m.material=snwTwin(m.material);for(const x of Array.isArray(m.material)?m.material:[m.material])if(/^Mesh(Toon|Standard|Physical|Lambert|Phong)/.test(x.type)&&!(x.defines&&x.defines.NOSNOW!=null)){x.defines={...x.defines,NOSNOW:''};x.needsUpdate=true;}});return o;}
 {const n0=newToon;newToon=function(){const T=n0.apply(this,arguments);if(T&&T.root)snwOff(T.root);return T;};}
 const ssnLive=()=>[avatar,typeof alien!=='undefined'?alien:null,typeof MONKEY!=='undefined'&&MONKEY?MONKEY.g:null,typeof MARMOT!=='undefined'&&MARMOT?MARMOT.g:null].filter(o=>o&&o.isObject3D);
 for(const m of[cloudMat])m.defines={...m.defines,NOSNOW:''};

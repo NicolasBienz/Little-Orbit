@@ -20,7 +20,7 @@ const mark=(kill,crit)=>{const n=NOW();if(!kill&&(n-mkT<.05||mkK&&n-mkT<.3))retu
 const snd=(n,o)=>{if(typeof sample==='function')busIn('foe',()=>sample(n,o));};
 /* the name is declared in 13h1 (empty, for a maze without marks): this gives it its work */MZHIT=window.MZHIT=function(m,o={}){if(o.own===false)return;busy++;if(o.block)return;const n=NOW(),hd=o.part==='head',p=o.p||o.at||(m&&m.p?_c.copy(m.p).setLength(R+1.2):null);
  if(hd&&p)word(m,p);mark(!!o.kill,hd);
- if(o.kill){snd('gc-snap',{rate:.72,g:.5});snd('ck-ding',{rate:1.5,g:.16,at:.03});}else if(hd&&n-sT>.09){sT=n;snd('ck-crack',{rate:.78+Math.random()*.16,g:.5});snd('impact-heavy-soft',{rate:1.3,g:.28});}};
+ if(o.kill){snd('gc-snap',{rate:.72,g:.5});snd('data-number-land',{rate:.9,g:.35,at:.03});}else if(hd&&n-sT>.09){sT=n;snd('ck-crack',{rate:.78+Math.random()*.16,g:.5});snd('impact-heavy-soft',{rate:1.3,g:.28});}};
 /* the common mark of the guns and the War Zone (13f1): here it would be a second one on top */
 {const w0=window.wzMark;if(w0)window.wzMark=k=>{if(state&&state.maze&&k!=='block'&&NOW()-mkT<.06)return;w0(k);};}
 /* ---- where hits are known ---- */

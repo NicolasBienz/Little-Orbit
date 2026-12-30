@@ -129,7 +129,7 @@ function mzNext(a,b,maxD){if(a===b)return b;const G=mzGrid(),prev=new Map([[a,-1
 {const def={id:'mzchest',name:'Heart of the Maze',cat:'city',th:'earth',city:1,price:0};ITEMS.push(def);ITEM_BY.mzchest=def;RAD.mzchest=.9;}
 function mzChestNear(){if(!MZ.on||!fp)return false;const it=state.items.mzchest;return!!it&&new THREE.Vector3(...it.p).angleTo(fp.p)*R<2.4;}
 function mzChestOpen(){if(MZ.chest){toast('The chest is empty · you already took the treasure');return;}MZ.chest=true;const r=profile.res;r.gold=(r.gold||0)+30;r.crystal=(r.crystal||0)+12;r.iron=(r.iron||0)+20;saveProfile();try{renderInv();}catch(e){}
-  try{[523,659,784,1047].forEach((f,i)=>tone(f,f,.2,'triangle',.07,i*.1));}catch(e){}toast('🏆 The Heart of the Maze! +30 gold nuggets, +12 crystals, +20 iron ore',true);try{xpGain(120);}catch(e){}}
+  cue('mazeHeart');toast('🏆 The Heart of the Maze! +30 gold nuggets, +12 crystals, +20 iron ore',true);try{xpGain(120);}catch(e){}}
 /* ---- the monsters ---- */
 var MZ_TPL=null;
 loadModel('monster','monster.json',sc=>{sc.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=true;if(o.material){o.material.side=THREE.FrontSide;}}});MZ_TPL=sc;});
@@ -149,7 +149,7 @@ function mzMdlOff(E){if(!E.mdl)return;MZ.g.remove(E.mdl.root);E.mdl.root.travers
 function mzMonClear(){for(const E of MZ.mons){mzAim(E,false);mzMdlOff(E);}MZ.mons=[];MZ.respawn=[];}
 /* it lets go of the wall (or can't hold on any more): falls, turns over, lands on its feet a step out from the wall */
 function mzDrop(E){const W=E.wl;if(!W)return;E.wl=null;E.wt=1.5;E.tail=null;E.j=null;const y=W.y,P=W.P.clone(),p=W.x.clone().addScaledVector(W.n,1.55).normalize();E.p.copy(p);E.to=-1;E.h.copy(W.t).addScaledVector(W.n,.6);E.h.addScaledVector(p,-E.h.dot(p)).normalize();E.sp=0;
-  E.drop={t:0,T:.16+Math.sqrt(2*y/15),y,P};E.mode='drop';try{noise(.25,600,.5,.05,'bandpass');}catch(e){}}
+  E.drop={t:0,T:.16+Math.sqrt(2*y/15),y,P};E.mode='drop';const hk=hearK(p.clone().multiplyScalar(R),24);if(hk>.02)cue('mazeDrop',{g:hk});}
 /* a monster reaches you */
 function mzBonk(E,kind){if(!fp||E.dead||!mzSees(E))return;/* never through a wall (the user's rule) */if(E.hall){/* in his hall: one blow at a time, whoever it's from */if(BOSS.inv>0||BOSS.held)return;BOSS.inv=1.1;}const me=fp.p,away=me.clone().sub(E.p);away.addScaledVector(me,-away.dot(me));if(away.lengthSq()<1e-8)away.copy(E.h);away.normalize();
   const ax=new THREE.Vector3().crossVectors(me,away).normalize();for(let k=0;k<6;k++){const np=me.clone().applyAxisAngle(ax,.5/R).normalize();if(mazePen(np)>0)break;me.copy(np);}fp.vy=Math.max(fp.vy||0,4.4);hurt((E.role==='boss'?mzBig:mzFoe)((kind==="Sting"?16:kind==="Leap"?18:12)*(E.hall?E.dmg:MZRD.on?1:mzWild())));

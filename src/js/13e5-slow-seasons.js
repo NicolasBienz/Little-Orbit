@@ -27,8 +27,8 @@ function*sgTrees(L){const S=SGT.S,P=new Uint8Array(S*S*2);for(let i=1;i<P.length
     for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const o=(j*S+i)*3,c=_sgD[o]*v.x+_sgD[o+1]*v.y+_sgD[o+2]*v.z;if(c<cr)continue;const a=Math.acos(Math.min(1,c))/r,k=Math.round(255*Math.min(1,sz)*Math.pow(1-a*a,1.2)),q=(j*S+i)*2;if(k>P[q]){P[q]=k;P[q+1]=g;}}yield;}
   SGT.px.set(P);SGT.tex.needsUpdate=true;}
 function sgTreeTick(dt){if(SGT.job){const t0=performance.now();let r;do r=SGT.job.next();while(!r.done&&performance.now()-t0<1.5);if(r.done)SGT.job=null;return;}
-  if((SGT.t+=dt)<1)return;SGT.t=0;let h=0,n=0;for(const e of CTW.L.values())if(e.sz){n++;h=h*31+Math.round(e.sz*8)*7+Math.round(e.at.x*9)+Math.round(e.at.z*9)*3|0;}const sig=SSN.on+R+'/'+n+'/'+h;if(sig===SGT.sig)return;const fresh=SGT.sig.split('/')[0]!==SSN.on+R;SGT.sig=sig;
-  SGT.job=sgTrees([...CTW.L.values()].filter(e=>e.sz).map(e=>[e.at.clone().normalize(),e.sz,e.s.off]));/* another planet: at once */if(fresh){while(!SGT.job.next().done);SGT.job=null;}}
+  if((SGT.t+=dt)<1)return;SGT.t=0;let h=0,n=0;const W=WCL.trees();/* a big planet: most of them are only drawn (12p5) */if(!W)for(const e of CTW.L.values())if(e.sz){n++;h=h*31+Math.round(e.sz*8)*7+Math.round(e.at.x*9)+Math.round(e.at.z*9)*3|0;}const sig=SSN.on+R+'/'+(W?W.sig:n+'/'+h);if(sig===SGT.sig)return;const fresh=SGT.sig.split('/')[0]!==SSN.on+R;SGT.sig=sig;
+  SGT.job=sgTrees(W?W.list():[...CTW.L.values()].filter(e=>e.sz).map(e=>[e.at.clone().normalize(),e.sz,e.s.off]));/* another planet: at once */if(fresh){while(!SGT.job.next().done);SGT.job=null;}}
 /* ---- drops from roofs and trees ---- */
 var SGD={m:null,n:0,ac:0,i:0,N:36,L:[],snd:0,sn:3};
 /* the outer edge of what covers a lot: [tile across, tile deep, metres up] */

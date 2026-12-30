@@ -9,7 +9,7 @@
 var PLK={id:null,t:0,off_:0,on:null,clear:0,want:null,wait:0,ask:0,away:0,out:0,last:null,said:{},el:null};
 {
 const LOOK=5,SLIP=.4,STAY=1,MARG=2.5*Math.PI/180,GAP=20,NEAR=.7/* so close that it's no longer a disc: you're landing */,ln=n=>Math.max(0,Math.round(n)).toLocaleString('en-US');
-const BARS='#minimap,#mapName,#quests,#hotbar,#hpB,#buffs,#needs,#stam,#xpBar,#oxB,#skHud,#pwHud,#pwCard.on,#bossBar,#brcBar,#bolJob,#mzrHud,#mzrBar,#wzHud,#carRace,#achPop.on,#toast.show,#bpTip,#flyCap,#rhint,#qBox,#pinHud>*,#pwMk>*';
+const BARS='#minimap,#mapName,#quests,#hotbar,#hpB,#enB,#buffs,#needs,#stam,#xpBar,#oxB,#skHud,#pwHud,#pwCard.on,#bossBar,#brcBar,#bolJob,#mzrHud,#mzrBar,#wzHud,#carRace,#achPop.on,#toast.show,#bpTip,#flyCap,#rhint,#qBox,#pinHud>*,#pwMk>*';
 const cam=new V3(),fwd=new V3(),v=new V3(),cl=(x,a,b)=>Math.max(a,Math.min(b,x));
 /* ================= what it says ================= */
 PLK.info=id=>{if(id==='moon')return{n:'Moon',size:moon.scale.x*2,sk:'',c:''};
@@ -45,7 +45,7 @@ uniform sampler2D tD;uniform vec2 uP[${N}];uniform float uZ,uN,uF;void main(){in
 /* called from inside the picture's own passes: later its depth is written over */
 PLK.probe=(r,tex)=>{const w=PLK.want;PLK.want=null;if(!w||!tex)return;if(P&&P.gl.isContextLost()){P=null;return;}if(!P)P=make();if(P.fence)return;
   const U=P.U,gl=P.gl,prev=r.getRenderTarget(),ac=r.autoClear;U.tD.value=tex;U.uN.value=camera.near;U.uF.value=camera.far;U.uZ.value=w.z;const sx=w.s/innerWidth,sy=w.s/innerHeight;[[0,0],[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b],i)=>U.uP.value[i].set(w.x+a*sx,w.y+b*sy));
-  r.autoClear=false;r.setRenderTarget(P.rt);P.q.render(r);try{gl.bindBuffer(gl.PIXEL_PACK_BUFFER,P.pbo);gl.readPixels(0,0,N,1,gl.RGBA,gl.UNSIGNED_BYTE,0);P.fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);P.w=w;gl.flush();}finally{gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);r.setRenderTarget(prev);r.autoClear=ac;}};
+  r.autoClear=false;r.setRenderTarget(P.rt);if(!smoTry(()=>P.q.render(r))){/* its shader is on its way (13pc) */r.setRenderTarget(prev);r.autoClear=ac;return;}try{gl.bindBuffer(gl.PIXEL_PACK_BUFFER,P.pbo);gl.readPixels(0,0,N,1,gl.RGBA,gl.UNSIGNED_BYTE,0);P.fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);P.w=w;gl.flush();}finally{gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);r.setRenderTarget(prev);r.autoClear=ac;}};
 {const f0=farBlur.render;farBlur.render=function(r,wb,rb){if(PLK.want)try{PLK.probe(r,rb.depthTexture);}catch(e){if(!PLK.err){PLK.err=1;console.error('planet look',e);}}return f0.apply(this,arguments);};}
 /* is that spot in a cloud */
 const inCloud=p=>{if(p.length()<R+groundH(wc.copy(p).normalize())+2)return false;/* a mountain beside one */for(const I of CLOUD_IM){const b=I.body;if(!b.geometry.boundingSphere)b.geometry.computeBoundingSphere();const s=b.geometry.boundingSphere.radius*1.05;for(let i=0;i<b.count;i++){b.getMatrixAt(i,wm);wb.setFromMatrixPosition(wm);if(wb.distanceTo(p)<s*wm.getMaxScaleOnAxis()+.5)return true;}}return false;};

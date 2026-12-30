@@ -18,7 +18,7 @@ rebuild();commit();tapIndex();
 const N=()=>SRT.net(K.so),st=k=>N().S.find(s=>s.key===k);
 say('the net',['ch','ca','dr','ra','ba','fr','cr'].every(k=>st(K[k])),N().S.map(s=>s.t+(s.rec.l||'')+(s.rec.lot==='two'?'*':'')).join(' '));say('upstairs',!!st(K.c1)&&!!st(K.r2));say('second lot over open ground',!!st(K.b2));say('weapon room',!!st(K.wr));
 /* ---- types ---- */
-for(const t of Object.keys(SEED_T).slice(0,6))seedReg('sd_'+t+'_01234567');const lost=INV.map(q=>q[0]).filter(k=>ITEM_KIND(k)==='oth');say('every item has a type',lost.every(k=>k==='fspoiled'),lost.join());say('types that nothing has',true,SRT.KINDS.filter(q=>!INV.some(x=>ITEM_KIND(x[0])===q[0])).map(q=>q[1]).join());
+for(const t of Object.keys(SEED_T).slice(0,6))seedReg('sd_'+t+'_01234567');const lost=SRT.lost();say('every item has a type',lost.every(k=>k==='fspoiled'),lost.join());say('types that nothing has',true,SRT.KINDS.filter(q=>!INV.some(x=>ITEM_KIND(x[0])===q[0])).map(q=>q[1]).join());
 /* ---- the bag ---- */
 const fill=()=>{for(const k in profile.res)delete profile.res[k];INV.forEach(([k],i)=>{if(k!=='fspoiled')profile.res[k]=isFish(k)?1:1+i%9;});profile.res.wood=1200;freshSync();hotSig='';renderHot();};fill();let C=CNT();
 const R1=()=>SRT.write(K.so,o=>{o.m={};o.a=0;const id=k=>st(K[k])?.id;const p=(k,l)=>{if(id(k))o.m[id(k)]=l;};p('ch',['*gun','-raven']);p('ca',['*med','*pot']);p('dr',['*part']);p('ra',['*ore','*gem','*wood']);p('fr',['*dish']);p('cr',['*ing']);p('c1',['wood','*tool']);p('r2',['*seed','*fish','*ing']);p('wr',['*gun','*melee']);p('ba',['*ammo']);o.e=id('b2');});R1();

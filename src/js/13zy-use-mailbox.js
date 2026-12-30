@@ -9,13 +9,13 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),cl=(x,a=0,b=1)=>Math.max(a,Math.
 cues({/*cues*/
 mbFlag:'mechanical-latch-light .5 r1.25 + car-spring .12 r1.7 @.03',     /* the flag snaps up or down */
 mbDoor:'car-hinge .30 r1.35 + mechanical-latch-light .3 r1.1',           /* its door opens */
-mbShut:'mechanical-latch-heavy .34 r1.3 + ck-clink .10 r.55 @.02',       /* ... and shuts */
+mbShut:'mechanical-latch-heavy .34 r1.3 + kn-impact-metal-light-001 .16 r.7 @.02',       /* ... and shuts */
 mbTake:'foley-paper-slide .5 r1.05',                                     /* letters come out, or fall in */
 mbRead:'foley-paper-touch .4 + props-page-turn .5 @.10',                 /* one unfolds */
 mbRattle:'spr-rattle .22 r1.2 d.5',                                      /* it hops: something wants out */
-mbGulp:'foley-paper-slide .4 r1.2 + lum-gulp .4 r1.15 @.22',             /* it swallows a letter */
+mbGulp:'foley-paper-slide .4 r1.2 + lum-gulp .27 r1.15 @.22',             /* it swallows a letter */
 mbToss:'foley-paper-touch .5 r.8 + foley-paper-slide .4 r.75 @.05'       /* thrown away */
-/*cues*/});
+/*end*/});
 /* ================= is there one, how many are unread ================= */
 MBX.has=()=>{if(!profile)return false;if(MBX.key())return true;const m=PTY.data().mb;if(!m)return false;for(const w in m)if(w!==here()&&(w==='home'?!profile.homeBoom:!!profile.newHome))return true;return false;};
 const know=()=>{if(!MBX.own()||CREATIVE)return;const D=PTY.data(),w=here(),y=!!MBX.key(),m=D.mb||{};if(!!m[w]===y)return;if(y)m[w]=1;else delete m[w];D.mb=m;saveProfile();};

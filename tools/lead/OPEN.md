@@ -15,8 +15,19 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 - No friend's car is drawn anywhere yet; what one would need (pose, look, add-ons: `carUnpack`, `carDress`) is there. Looked at on 27 Dec: parts in Creative (free), a robot's real flight home, friends' avatars with drill, hook, saw and scanner, the hook at gable roofs. Looked at on 26 Dec: shields (guard, four of them), three suits, hoverboard with all upgrades (speed, three jumps, glide, first person), desk's hold switch, chainsaw on garden trees, class screen, its Controls section, skill tree.
 - `tools/worlds/boards.js`: BOARDS(1) tries every contract of every planet at every rank (52,720 orders, no fault).
 
+## Zoo, skill k5 (30 Dec, branch wk-biz-zoo): the eight enclosures are in, this is still missing
+- Things for visitors and keepers, none is begun (hooks are ready: `BZV.zooStop`, `V.quick`, `V.slow`, `V.grow`; notes/home-food-farm.md): feed dispenser, keeper's hut with buckets, viewing platform, info board, souvenir stand, photo wall, vet's corner, ice-cream cart (into `W.bar`), shaded bench. Each 4 styles; the extra sales come out of the ticket's price.
+- Abilities in the zoo's panel, not begun: a feeding show at a fixed hour, naming an animal. (Young animals work.)
+- A second row of colours for the enclosures (fence and house); now only the coats, and who lives there (lions, petting pen).
+- Looked at too little: the young ones close up, the sea lions' leap through the hoop, red pandas on the rope bridge, the lions' mane while eating, a red panda's twig (not seen). Measured: all eight in view are 41 draws and 178,000 triangles more, their animals 0.4 ms a frame; placing one works in slices, on the loaded test machine single slices of 25 to 120 ms (to be measured again on a quiet one).
+- The animals' rule (hitbox, eating, 8 habits, reactions) for these nine kinds: hitboxes, eating, habits are there; missing: they don't come to his hand (right click with food), shy or curious towards him, rain and thunder, playing with each other.
+
 ## Running now
-Nobody (28 December, 21:25 UTC). Left over from the four helpers of that evening: the Red Monster on Hard was never beaten by a test player (5 of 8 eyes at best; the user's x3 enemies and x4 damage kill him: the user decides); 1 drop of 800 fell through a hand; the Automator's first plate with one drill takes 10 minutes, and nobody checked that a real newcomer can pay for each step in time; the restaurant with staff wasn't measured again with the same furniture.
+30 December, 02:15 UTC. Online and in main: everything up to 8e17eb9 (animals of the zoo, farm and sea, full big planets, hotel, restaurant and zoo skills, no freezes at landing and crafting, sounds, minimap, mailbox, bag, slow seasons, Discord and window choice in the app).
+Cloud helpers (own machines, branch claude/items-NAME, briefs in tools/lead/briefs): clothes-base; cl-tops, cl-coats, cl-bottoms, cl-shoes, cl-outfits, cl-extras (start from clothes-base); classarmor; an-small; sorter. Merged and not yet online: berries.
+Waiting for the user: the Discord application ID (`DISCORD_ID` in 13zy-app-discord is empty, then it is an ordinary update of the game); which end goal the game gets (nothing is built until he picks).
+Left over from the finished helpers: hotel, restaurant (sections below) and zoo; the nine new kinds in the zoo skill don't come to his hand yet, aren't shy or curious, don't mind rain and don't play with each other (13zx-biz-zoo-*; the way is in 13zy-zoo-live).
+Left over from the evening of 28 December: the Red Monster on Hard was never beaten by a test player (5 of 8 eyes at best; the user's x3 enemies and x4 damage kill him: the user decides); 1 drop of 800 fell through a hand; the Automator's first plate with one drill takes 10 minutes, and nobody checked that a real newcomer can pay for each step in time.
 Forbidden Forest and Intergalactic Trading Facilities are deleted (the user, 27 December): Lumbra is the wizard planet, the Corner Store city the trading one. No new planet unless the user asks.
 Done 26 Dec: restaurant upstairs, guests of the planets, phone orders; Inkwell's cab; gun prices and rounds; bridges by parts, slide, drift boost, dark rooms, car camera.
 
@@ -31,9 +42,23 @@ Done 26 Dec: restaurant upstairs, guests of the planets, phone orders; Inkwell's
 |---|---|---|
 | A second visit to the online game | weapons-blades | whether the browser may keep the files there; title in 15 s |
 
+- **The skill Restaurant (k3), 30 December** (13zx-biz-rest-0 to -5): 15 things work. Not made: the three abilities it was meant to have (table reservations with the host's stand, a chef's table, live music) and with them the Stage, whose four styles are drawn (13zx-biz-rest-3, `rqstage`; not in `RXB.L`, so nobody can buy it: it would do nothing). The owner himself can't cook at the pizza oven and the griddle, only his cooks do (the cooking films are drawn for the old oven). The cook puts things into the pizza oven with his hands, no peel. Not looked at: the things in the house picture and the workbench menu (they come from `BROOMS.manage` by themselves), a restaurant on several storeys or in the open with them, what the closed game earns with a pizza oven only, the six dishes and children's places in each of the other styles in use, sounds by ear.
+
 ## 2. Faults somebody has seen
 
+- The skill Hotel (30 Dec, wk-biz-hotel, 13zx-biz-hotel-*; tools/biz/hotel-things.js): not looked at in pictures while in use: concierge, coffee, minibar, lounger, laundry, the trolley being pushed, exercise and dance; of every thing only the first style was tried by guests; the pictures in the build menu (all of them, old things too, stayed empty in the test browser: look in the real game), the search there and the other two build menus with the new things.
+  Not tested: a real save from before this version (new optional fields only: `prog`, `day.ht`, `day.ln` of the hotel), upstairs, on other planets, on a lot in the city, with friends. By hand only bar, shoe shine and concierge (massage and barber not), and not the player's own right click on the free things.
+  Heavy (meshes, the worst style of each): treadmill 68, minibar 41, sauna 38, laundry 33, bar 'tiki' 45,400 triangles: all sixteen in one picture add about 185 draws. The back of the bar's style 'club' is plain. A masseur was not to be seen in the one film of the massage (one bellhop, busy): look again.
+
 - Eating twenty different dishes gives twenty buffs at once; nobody decided whether that's wanted.
+
+## Sounds: for later (no good free recording found; the user, 29 December: "put it on a list and leave it for later")
+
+Every chime and beep of the game is a recording now (322 of them, tables in 10c-cues, 10d-cues-*, and /*cues*/ in single files). What is still missing or made by the game itself:
+- Not found: a real old car klaxon, a real heartbeat, one recording of a whole tree falling, a slide whistle, a roadrunner's and an ostrich's voice, a stone slab dragged over stone (the Maze boss's doors and gaps), a hard slap of a big hand, a second voice for Bolon's people.
+- Silent moments that would like a sound: the silver lid and the trays of room service (13n5fb3b, 13n6d), the scrubbing brush in the mine's bath.
+- Still made by the game (running sounds that follow a speed or a place, not chimes): rocket engine and its start (12z-rocket-sound), the ostrich's steps, hoverboard, shower water, fridge hum (12v5), the telephone's tones, the radio's hiss between stations, a noise layer under the recordings in the Red Monster fight (13i, 13i6, 13i9, 13l2).
+- Refused by this network: freesound.org, commons.wikimedia.org (both have many of these).
 
 ## 3. Wishes of mine, not started (only when 1 and 2 are done)
 

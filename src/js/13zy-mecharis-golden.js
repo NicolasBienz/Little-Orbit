@@ -13,7 +13,7 @@ const _gldA=new THREE.Vector3(),_gldB=new THREE.Vector3();
 {const p0=facPut;facPut=function(l,t,...z){const y=p0(l,t,...z);if(GLD.mv){GLD.x=y;GLD.l=l;GLD.moved=1;}else if(GLD.arm&&fp&&!GLD.x&&!GLD.f&&t===GLD.t&&GLD.arm.outB.includes(l)){GLD.x=y;GLD.l=l;const N=GLD.arm;GLD.arm=null;gldBorn(N);}return y;};
  const h0=facHand;facHand=function(l,x,over){if(x!==GLD.x)return h0(l,x,over);if(l.to&&l.to.node&&!l.N.hub&&GLD.key){gldOff();return true;}GLD.mv=1;GLD.moved=0;let r;try{r=h0(l,x,over);}finally{GLD.mv=0;}if(r&&!GLD.moved)gldEnd(200);return r;};}
 function gldName(){return'Golden '+FAC_GOODS[GLD.t].n.toLowerCase();}
-function gldBorn(N){GLD.age=0;GLD.key='';if(gldFar(N)<60){const o=objs.items.get(N.k),p=_gldA.setFromMatrixPosition(o.matrixWorld).clone();p.addScaledVector(_gldB.copy(p).normalize(),2.3);try{mcrBub(null,'star',2.6,p);mcrSpark(p,14,0xffd84a,2.6);}catch(e){}const k=hearK(p,45);if(k>.02)sample('ck-ding',{g:.55*Math.max(.35,k)});}
+function gldBorn(N){GLD.age=0;GLD.key='';if(gldFar(N)<60){const o=objs.items.get(N.k),p=_gldA.setFromMatrixPosition(o.matrixWorld).clone();p.addScaledVector(_gldB.copy(p).normalize(),2.3);try{mcrBub(null,'star',2.6,p);mcrSpark(p,14,0xffd84a,2.6);}catch(e){}const k=hearK(p,45);if(k>.02)cue('mecGolden',{g:Math.max(.35,k)});}
   toast(`A golden one! Catch it before it's gone`,true);}
 /* it won't go in there: off the belt it jumps */
 const GLD_FREE=55;
@@ -31,7 +31,7 @@ function gldLegs(on,k){const m=GLD.m;if(!m.userData.L){const M=c=>new THREE.Mesh
   const L=m.userData.L;for(const g of L)g.visible=on;if(!on)return;const w=Math.sin(k*Math.PI)*1.0;L[0].rotation.x=-w;L[1].rotation.x=w*.8;const b=m.userData.a.geometry.boundingBox;L[2].position.set(0,m.userData.y+b.max.y+.012,Math.min(.05,b.max.z*.6));}
 function gldEnd(w){GLD.x=GLD.l=GLD.arm=GLD.f=null;GLD.wait=w;if(GLD.m)GLD.m.visible=false;}
 function gldTake(){const x=GLD.x,l=GLD.l;if(x){const i=l.items.indexOf(x);if(i<0)return;l.items.splice(i,1);}else if(!GLD.f)return;const t=GLD.t,n=gldName(),f=PW.fair('mecharis',1.5),p=GLD.p.clone();gldEnd(420+Math.random()*240);
-  const neu=PW.found('mecharis','g_'+t);PW.count('mecharis','golden');PW.give({pts:f.pts*2},'mecharis');PW.float(p,`+${f.pts*2} points`);try{mcrSpark(p,26,0xffd84a,3.4);}catch(e){}sample('mechanical-latch-light',{g:.6});sample('ck-tada',{g:.4,at:.08});MCFX.dance(5);if(!neu)toast(n,true);PW.save();}
+  const neu=PW.found('mecharis','g_'+t);PW.count('mecharis','golden');PW.give({pts:f.pts*2},'mecharis');PW.float(p,`+${f.pts*2} points`);try{mcrSpark(p,26,0xffd84a,3.4);}catch(e){}cue('mecCaught');MCFX.dance(5);if(!neu)toast(n,true);PW.save();}
 /* after a change to the belts everything lies on new ones: look for it where it was */
 function gldFind(){if(GLD.l&&GLD.l.items.includes(GLD.x)&&FAC.nodes.get(GLD.l.N.k)?.lanes.includes(GLD.l))return true;const N=FAC.nodes.get(GLD.key);let b=null,bl=null,d=.5;if(N)for(const l of N.lanes)for(const x of l.items)if(x.t===GLD.t&&Math.abs(x.d-GLD.s)<d){d=Math.abs(x.d-GLD.s);b=x;bl=l;}if(!b)return false;GLD.x=b;GLD.l=bl;return true;}
 function gldMesh(t){let m=GLD.m;if(!m){m=GLD.m=new THREE.Group();const a=new THREE.Mesh(facCargoGeo(t),new THREE.MeshToonMaterial({color:0xffc21f,emissive:0x8a5200})),k=new THREE.InstancedMesh(facInkGeo(facCargoGeo(t)),facInkMat(),1);k.setMatrixAt(0,new THREE.Matrix4());k.frustumCulled=false;k.userData.ink=1;a.castShadow=true;a.raycast=k.raycast=()=>{};m.add(a,k);m.matrixAutoUpdate=false;m.userData={a,k,t};scene.add(m);}

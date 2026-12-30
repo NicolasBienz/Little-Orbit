@@ -57,3 +57,4 @@ body:has(#stPan:not([hidden])) #bpTip{display:none}
 @media (max-width:1000px){.srBox{width:100%}.srC{grid-template-columns:minmax(200px,31%) auto minmax(0,1fr);gap:7px}.srO{grid-template-columns:46px minmax(0,1fr);padding:6px}#srPan .srP,.srP i{width:46px;height:46px}.srG{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}.srR h3{font-size:15px}#srPan .srR .stB{padding:0 8px;font-size:12.5px}}
 @media (min-width:2400px){.srBox{zoom:1.5;width:min(49vw,100%);height:min(59vh,100%)}}
 body:has(#srPan:not([hidden])) #bpTip{display:none}
+:is(#stPan,#srPan) .isub{font-size:11px;line-height:1;color:#4b7a0c;margin-top:1px}:is(.srK,#stPan .frS):has(.isub) .frI{height:32px;line-height:32px}:is(.srK,#stPan .frS):has(.isub) .frI :is(svg,.icf){width:32px;height:32px}

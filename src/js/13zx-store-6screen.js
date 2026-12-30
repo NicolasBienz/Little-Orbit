@@ -2,7 +2,7 @@
    #stPan: right click on a chest, a cabinet … (STO.T), and on the fridge, the crate and the sacks too (12v5 frOpen comes here for STO.scr; the boot and shop shelves keep #frPan). On the left what's in it, on the right the bag; its name on top is a field (rec.stn, STO.NLEN letters: the plate on the thing itself shows it).
    Everything goes through frGo / frIn / frOut (12v5), so clocks of food, single fish and "it's full" are the same as in the fridge. While it's open the picture slides over (camera.setViewOffset), so that the thing itself is seen beside the panel, open.
    stMatch(words, k): what every search field here and in the sorter looks for: the name, and the type (ITEM_KIND, 13zy-sort-0core). */
-var stMatch=(q,k)=>{q=q.trim().toLowerCase();if(!q)return true;const t=(nameOf(k)+' '+(typeof kindName==='function'?kindName(k):'')).toLowerCase();return q.split(/\s+/).every(w=>t.includes(w));};
+var stMatch=(q,k)=>{q=q.trim().toLowerCase();if(!q)return true;const t=(nameOf(k)+' '+(ITEM_SUB[k]||'')+' '+(typeof kindName==='function'?kindName(k):'')).toLowerCase();return q.split(/\s+/).every(w=>t.includes(w));};
 {const D=document,LENS='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500" fill="#cfeefa" stroke="#14112b" stroke-width="2.200"/><path d="m15.500 15.500 5 5" stroke="#14112b" stroke-width="3.200" stroke-linecap="round"/></svg>';
 STO.LENS=LENS;STO.NLEN=18;STO.scr=new Set([...Object.keys(STO.T),'fridge','fcrate','fpallet']);MOUSE_PANELS.push('stPan');
 let q='',el=null,sh=0,dr=null;const open=()=>!!(el&&!el.hidden);STO.isOpen=open;
@@ -29,7 +29,7 @@ const putSame=()=>{const F=frOf(FR.fid);if(!F)return;frAge(F,Date.now());let n=0
 const cell=(side,i,k,n,ms)=>{const h=frSlot(side,i,k,n,ms,1);if(side!=='B'||!k)return h;const j=profile.hot.indexOf(k);return j<0?h:h.replace('</button>',`<kbd class="hk">${j+1}</kbd></button>`);};
 const render=()=>{if(!open())return;const F=frOf(FR.fid),r=FR.rec();if(!F||!r)return frClose();freshSync();const X=box(),P=X.pw?powerAt(r):null,n=F.s.filter(Boolean).length,L=bagKs(X),V=L.filter(k=>stMatch(q,k)),foc=D.activeElement&&D.activeElement.closest&&D.activeElement.closest('#stPan .frS'),fk=foc&&[foc.dataset.side,foc.dataset.i];if(P)F.on=P.on?1:0;
   const nm=el.querySelector('.stN');nm.placeholder=X.n;if(D.activeElement!==nm)nm.value=r.stn||'';
-  const p=el.querySelector('.stP');p.hidden=!P;if(P){p.className='stP '+(P.on?'on':'off');setHTML(p,`${BOLT_SVG}<span>${powerTxt(P)}</span>`);}
+  const p=el.querySelector('.stP');p.hidden=!P;if(P){p.className='stP '+(P.on?'on':'off');setHTML(p,`${BOLT_SVG}<span>${powerTxt(P,r.type)}</span>`);}
   setHTML(el.querySelector('.a'),`${esc(X.n)} <em>${n} of ${F.s.length}</em>`);setHTML(el.querySelector('.b'),`${esc(X.mine)} <em>${V.length}</em>`);
   const s=F.s.map((c,i)=>q&&!(c&&stMatch(q,c.k))?'':cell('F',i,c&&c.k,frAll(c),c&&foodOld(c.k)?c.b[0][1]:null)).join('');
   setHTML(el.querySelector('.in'),s||'<p>Nothing found</p>');setHTML(el.querySelector('.bag'),V.length?V.map((k,i)=>cell('B',i,k,profile.res[k],freshLeft(k))).join(''):`<p>${L.length?'Nothing found':esc(X.none)}</p>`);

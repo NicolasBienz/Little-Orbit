@@ -66,7 +66,7 @@ NPL.away=lot=>{const O=[...NPL.live.values()].find(O=>O.lot===lot),F=LF.get(lot)
 NPL.gone.push((id,O)=>{const H=M.get(O.lot);if(H)drop(O.lot,H);});
 NPL.ticks.push(dt=>{if(NPL.mgOff||!fp||!showAll||LOTCAM.on||FLY.on||flight||fp.inRocket){if(M.size)clear();return;}
  const v=DMV+'/'+ITMV;if(v!==ver){ver=v;quiet=.6;for(const[l,H]of[...M])if(sum(H.P)!==H.sum)drop(l,H);}
- if((quiet-=dt)<0&&!job){let b=null,bd=1e9;for(const O of NPL.live.values())if(O.ph==='on'&&!M.has(O.lot)&&LF.has(O.lot)){const d=away(O.P,LF.get(O.lot));if(d<bd){bd=d;b=O;}}if(b){const H={P:b.P,sum:sum(b.P),walls:[],wl:[],inn:[],up:[],lod:[],cnt:[],ci:0,noSh:[],done:0};M.set(b.lot,H);job={H,g:make(H),ms:bd<14?MS*2.5:MS};}}
+ if((quiet-=dt)<0&&!job){let b=null,bd=1e9;for(const O of NPL.live.values())if(O.ph==='on'&&!M.has(O.lot)&&LF.has(O.lot)&&!roofBusy(O.lot)){const d=away(O.P,LF.get(O.lot));if(d<bd){bd=d;b=O;}}if(b){const H={P:b.P,sum:sum(b.P),walls:[],wl:[],inn:[],up:[],lod:[],cnt:[],ci:0,noSh:[],done:0};M.set(b.lot,H);job={H,g:make(H),ms:bd<14?MS*2.5:MS};}}
  if(job){const t=performance.now();try{while(performance.now()-t<job.ms){const r=job.g.next();if(r.done){job=null;break;}if(r.value==='wait')break;}}catch(e){console.error('players joined',e);const H=job.H;H.bad=1;job=null;NPL.mgOff=true;}}
  for(const[lot,H]of M){if(!H.done)continue;const F=LF.get(lot);if(!F)continue;const d=H.d=away(H.P,F),gin=H.P.at.glass?GIN:IN;
   const far=d>(H.far?FAR-1:FAR);if(far!==H.far){H.far=far;hide(H.walls,far);if(H.B)H.B.visible=far;if(H.N)H.N.visible=!far;H.op=null;}if(H.S)H.S.visible=true;
