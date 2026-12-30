@@ -21,7 +21,7 @@ def boot(w=640,h=360,cap='low'):
         PG.wait_for_function('window.ASSET&&ASSET.failed||window.__t&&!window.modelsPending',timeout=60000)
         if PG.evaluate('!!ASSET.failed'):raise Exception('failed')
     except Exception as e:return 'NOT READY '+str(ERR[-4:])
-    PG.evaluate("__t.evalT("+json.dumps("window.requestAnimationFrame=()=>0;miniContent=function*(){};SET.vol=0;window.TL=[];{const t0=toast;toast=function(s,g){TL.push(s);t0(s,g);};}window.STEP=(n,dt=.05)=>{for(let i=0;i<n;i++){clock.getDelta=()=>dt;clock.elapsedTime+=dt;frame();}};0")+")")
+    PG.evaluate("__t.evalT("+json.dumps("window.requestAnimationFrame=()=>0;miniContent=function*(){};SET.vol=0;window.TL=[];{const t0=toast;toast=function(...a){TL.push(a[0]);t0(...a);};}window.STEP=(n,dt=.05)=>{for(let i=0;i<n;i++){clock.getDelta=()=>dt;clock.elapsedTime+=dt;frame();}};0")+")")
     return 'ready %.0fs'%(time.time()-t)
 class H(BaseHTTPRequestHandler):
     def log_message(self,*a):pass
