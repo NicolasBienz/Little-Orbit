@@ -162,7 +162,7 @@ function psCuRender(){const host=$('cuCtl');if(!host)return;host.querySelector('
   const sel=PSCU.pend||(PSCU.pend=psStyles().slice()),d=document.createElement('div');d.className='psCu';
   d.innerHTML=`<h3>Profession</h3><div class="psRow">${PLAYSTYLES.map(S=>`<button class="psChip${sel.length>=2&&!sel.includes(S.id)?' dim':''}" data-ps="${S.id}" aria-pressed="${sel.includes(S.id)}" style="--ac:${psCol(S.id)}" title="${S.desc} · ${psGives(S)}"><i>${psBadge(S.id)}</i>${S.name}</button>`).join('')}</div>`
     +`<p class="psNote">One gives you its whole skill (K). A mix of two gives ${PS_FREE} free points for each instead. When you change it, what the old one gave you goes and your own points stay.</p>`;
-  const h=host.querySelector('h3');if(h)host.insertBefore(d,h);else host.prepend(d);}
+  const h=[...host.children].find(e=>e.tagName==='H3'||e.querySelector('h3'));if(h)host.insertBefore(d,h);else host.prepend(d);}
 function psCuCommit(){const s=PSCU.pend;PSCU.pend=null;if(!s||!profile)return;const cur=psStyles();if(s.length===cur.length&&s.every(id=>cur.includes(id)))return;
   if(s.length){psSet(s);setTimeout(()=>toast(`${s.map(id=>PS_BY[id].name).join(' + ')} · ${psWhat()} (K)`,true),60);}
   else setTimeout(()=>toast('Profession not changed: pick one'),60);}

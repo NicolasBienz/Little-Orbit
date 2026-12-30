@@ -15,7 +15,7 @@ Files: `13zy-cl-0kit.js` (fabrics, cloth, shader, wearing) · `13zy-cl-1tailor.j
 - `cover` = the skin (and lower layers) that is cut away under it; a style's `cover` is laid over the garment's:
   `arm` sleeves cover the arm down to t (0 shoulder, 1 wrist; a little less than the sleeve: .30 for .36) · `y0`,`y1` trunk from, to (inside the hem and neck line by ~.01) · `open` half the width of an open front · `leg` legs down to this height · `top` his own shoes cut above this height behind the instep (trousers over shoes: .106) · `shoe:1` / `glove:1` his own aren't drawn · `v` how much lower a V-neck is in front · `over:{..}` other numbers for the clothes beneath it.
   Too little cover = skin pokes through, too much = holes at the edges. Socks and thin things on the skin need none.
-- Layers from the skin out: socks, bottom, top (under the trousers with `tuck:1`), full, shoes, gloves/wrist, coat, neck/face, hat/back. Room: a top ~.012 to .020 of ease, a coat .030 and sleeves `sw` .030 or it cuts the shirt.
+- Layers from the skin out: socks, bottom, top (under the trousers with `tuck:1`), full, shoes, gloves/wrist, coat, neck/face, hat/back. A neck piece (scarf, tie) is tucked into a coat (cut from .20 to the coat's y1; an `open` front shows it); a coat it should hang over (a cape) says `neckOver:1`. Room: a top ~.012 to .020 of ease, a coat .030 and sleeves `sw` .030 or it cuts the shirt.
 - Limits: 24 fabrics (stitches, buttons count) · ~9,000 corners, a coat or full 12,000 · an outfit ~35,000. `COUNT()` in the viewer: [corners, triangles, fabrics, ms].
 
 ## His measures (he stands 1 tall, faces +z, his left is +x)
