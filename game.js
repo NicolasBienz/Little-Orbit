@@ -78500,6 +78500,25 @@ const worn=()=>ARMORS[profile.armor]||null;
 {const p=new V3();let d=0,air=0;WPN.L.push(dt=>{const A=worn();if(!A||!A.heavy||!fp||fp.inRocket||fp.dive||fp.swim||fp.sit||fp.board||fp.hs||flight){d=0;air=0;if(fp)p.copy(fp.p);return;}const m=p.distanceTo(fp.p)*R;p.copy(fp.p);const up=fp.y!=null&&fp.y-groundH(fp.p)>.12;if(m>2)return;
  if(up){air+=dt;d=0;return;}const land=air>.25;air=0;d+=m;if(!land&&d<(NEED.run?1.55:1.05))return;d=0;const q=fp.p.clone().normalize().multiplyScalar(R+groundH(fp.p)+.05),k=land?1.6:NEED.run?1.15:1;WPN.snd('impact-deep-hard',{g:.13*k,rate:.72+.08*Math.random()});WPN.snd('mechanical-latch-heavy',{g:.07*k,rate:.80+.10*Math.random(),at:.05});if(waterDist(q.clone().normalize())>0)WPN.bits('puff',q,land?6:2,{spd:1.1*k,size:.11*k,up:.4});if(land)WPN.shake(.45,0);});}
 }
+/* ---------- "Playing Little Orbit" in Discord ---------- only in the Windows app: window.orbitApp.discord(o) (desktop/preload.js) hands o to the Discord that's open on this computer (desktop/discord.js). In a browser there is no orbitApp and this file does nothing.
+   DISCORD_ID = the "Application ID" of the game on Discord's developer page (17 to 20 digits; desktop/README.md says how to get it). '' = nothing is sent and there's no switch. It and the texts are part of the game: changing them needs no new installer.
+   Only where he is and since when. NOTHING PERSONAL: a planet not in ON (his own, a party) has a name somebody typed, so it never goes out; a new planet of the game needs its word there. No name of a person, no link.
+   Settings, Gameplay: "Show on Discord" (SET.discord, on until he switches it off; off = it's gone from Discord at once). The icon is the application's own; image:'name' would show a picture uploaded on Discord's page instead. */
+const DISCORD_ID='';
+if(DISCORD_ID&&window.orbitApp&&window.orbitApp.discord){
+const ON={home:'On',pip:'On',noir:'In',store:'At the',sparta:'In the',maze:'In',atlantis:'On',magic:'On',bolon:'On',mecharis:'On',mining:'At the'},
+place=()=>{const h=here(),d=flight&&flight.dest,space=PLD.on||intro&&intro.cock;/* the flight to the porthole after Play (13j) */if(!$('title').hidden||intro&&intro.menu&&!space)return'In the main menu';if(d)return ON[d]?'Flying to '+(/the$/.test(ON[d])?'the ':'')+worldName(d):d==='nhome'?'Flying home':'Flying through space';if(space)return'In space';
+  return ON[h]?ON[h]+' '+worldName(h):h==='nhome'?'On their own planet':'Out and about';};
+let last='';const tell=()=>{const o=SET.discord===false?null:{id:DISCORD_ID,details:place(),start:window.orbitApp.since},k=JSON.stringify(o);if(k===last)return;last=k;window.orbitApp.discord(o);};
+const row=document.createElement('label');row.className='chk';row.innerHTML='<input id="sDisc" type="checkbox"> Show on Discord';$('sOrb').closest('label').after(row);
+$('sDisc').checked=SET.discord!==false;$('sDisc').onchange=e=>{SET.discord=e.target.checked;saveSet();safe(tell);};
+setInterval(()=>safe(tell),2000);}
+/* ---------- the window of the Windows app ---------- Settings, Graphics: Window = Windowed · Borderless · Fullscreen. Only where the program can do it: window.orbitApp.win (desktop/preload.js, from app 1.1.0 on); a browser has no such row.
+   What he chose is kept by the program (desktop/window.js, window.json), not in SET: it must be known before the game is loaded, and F11 and Alt+Enter change it too: onWin tells the row, through showSet, which draws the settings anew. */
+if(window.orbitApp&&window.orbitApp.win){
+const row=document.createElement('label');row.innerHTML='Window <select id="sWin"><option value="windowed">Windowed</option><option value="borderless">Borderless</option><option value="fullscreen">Fullscreen</option></select>';$('sGfx').closest('label').before(row);
+let mode='windowed';{const s0=showSet;showSet=function(){s0.apply(this,arguments);$('sWin').value=mode;};}
+$('sWin').onchange=e=>window.orbitApp.win(e.target.value);window.orbitApp.onWin(m=>{mode=m;showSet();});window.orbitApp.win();}
 /* ---------- weapon levels, attachments, perks (13zy-arms-0core) ----------
    Every weapon has a level, 1 to 10, that grows by using it: ARMS.hit (called where a blow, a bullet or a blast lands: 13zx-guns-1, 13zx-guns-d4, 13zx-weapons-0) counts the damage done to a real enemy, what xpKill gives for beating one, bosses more. Practice targets give at most PRAC points a weapon.
    Each level above the first lets him CHOOSE one attachment out of those open at his level (def.lv); what he chose is his for good and goes on and off as he likes, one a slot, in the class editor (13zy-class-1edit).
