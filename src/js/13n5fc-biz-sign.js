@@ -41,10 +41,12 @@ const roofs=id=>{const O=[];for(const k in state.items){const r=state.items[k];i
 BSGN.see=function*(G,ent,kind){const id=G.id,L=pieces(id,G.F),FR=front(G,ent,kind),RO=roofs(id);let b=null;BSGN.last={G,FR,L,RO};for(const k in state.items){const r=state.items[k];if(!r||r.lot!==id||r.bp||kindOf(r.type)!==kind)continue;const o=objs.items.get(k);if(!o)continue;const t=why(G,FR,L,RO,o,r);yield;if(!t)return{ok:1,t:'',k,FR};if(!b||RANK.indexOf(t)<RANK.indexOf(b.t))b={ok:0,t,k,FR};}return b||{ok:0,t:'',k:null,FR};};
 /* the record of a business */
 const rec=k=>k==='rest'?rslSave():bzSave(k);
-BSGN.need=(k,s)=>s.k?'a sign one can see from the front or the sides':(k==='hotel'?'a hotel sign':k==='zoo'?'a zoo sign':k==='park'?'a theme park sign':'a restaurant sign');
-BSGN.row=(k,s)=>s&&s.ok?[true,'Sign','']:s&&s.k?[false,'Sign · '+s.t,'']:[false,'Sign at the front or side','item:bsg_'+k];
+/* no place at all for a sign (only small lots are asked: it looks at every spot), kept until something is built */
+let NR={};const noRoom=(kind,id,s,free)=>{const F=LF.get(id);if(!F||F.w*F.h>144)return false;const N=o=>Object.keys(o||{}).length,h=[kind,id,F.w,F.h,N(state.items),N(state.walls),N(state.doors),N(state.floors)].join();if(NR.h!==h)NR={h,v:!BSGN.spot(kind,id,s,free)};return NR.v;};
+BSGN.need=(k,s)=>s.no?'a free square of the lot in front, for the sign':s.k?'a sign one can see from the front or the sides':(k==='hotel'?'a hotel sign':k==='zoo'?'a zoo sign':k==='park'?'a theme park sign':'a restaurant sign');
+BSGN.row=(k,s)=>s&&s.ok?[true,'Sign','']:s&&s.no?[false,'Sign · a free square of the lot in front','']:s&&s.k?[false,'Sign · '+s.t,'']:[false,'Sign at the front or side','item:bsg_'+k];
 /* after a survey: is it there? puts what's missing in miss; also gives the old ones theirs */
-BSGN.judge=(kind,id,s,miss,free)=>{const S=rec(kind);if(s.ok)S.sg=1;else if(S.sg===2)s.ok=1;else{const old=!S.sg&&(S.open||S.tot&&S.tot.served>0);if(old&&!miss.length){const g=BSGN.gift(kind,id,s,free);if(g){s.ok=1;s.gift=g;}}if(!s.ok)miss.push(BSGN.need(kind,s));}return s;};
+BSGN.judge=(kind,id,s,miss,free)=>{const S=rec(kind);if(s.ok)S.sg=1;else if(S.sg===2)s.ok=1;else{const old=!S.sg&&(S.open||S.tot&&S.tot.served>0);if(old&&!miss.length){const g=BSGN.gift(kind,id,s,free);if(g){s.ok=1;s.gift=g;}}if(!s.ok){/* a house over the whole lot: a sign on its outer wall or in front needs a square of the lot there; say so before he pays for one */s.no=noRoom(kind,id,s,free);miss.push(BSGN.need(kind,s));}}return s;};
 /* ================= the gift ================= */
 /* the best free place: on the front wall over or beside the door, else on the ground in front, else at the sides */
 function*spots(kind,id,s,free){const G=BSGN.last.G,F=G.F,FR=s.FR,hw=F.w*T/2,hh=F.h*T/2,st=BSG.by[kind][0].id,p=FR.p||[0,0],u=FR.u||[0,1],C=[],dist=(x,z)=>Math.hypot(x-p[0],z-p[1]);
