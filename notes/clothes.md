@@ -1,5 +1,15 @@
 # Clothes (13zy-cl-*): the manual
 
+## Changed on 30 Dec (the kit; nothing you wrote has to change)
+- Necks: `CLO.m.neck(ease,{r,lo,hi})` = shoulders that close up to a ring under his head (what NECK in 4tops does). With it: neck about f .598, b .606, cover y1 .617. T-shirt and bomber use it.
+- Arms up: sleeve and body go together only as far as the fork under the arm (`K.net2.tc`), then the sleeve goes with the arm and the body stays. No torn armpits, no bat wings. Lines that come from a sleeve panel remember it (`l.pc`): hem, rib, band, stitch and seam along them belong to the sleeve. `tools/clothes/long.js` LONG(id,style) finds stray triangles.
+- Shader: the normals turn with leg and shoe; a skirt or tail that folds over is lit from the right side (part 9); trousers cut only what lies within .067 of the ankle out of a shoe (no hole beside the hem).
+- New cover `boot:.130` (high shoes, boots): trousers are tucked in: the legs of lower layers go narrow from .075 above that height and aren't drawn below it. Never above .13 (the foot is stiff only up to there; higher leaves a gap when he sits).
+- `K.shoeAnkle(y,g)` = a spot on the shaft of a high shoe seen from the ankle (badges; shoeEnd lands on the instep). `CLO.flat.planet` and `CLO.flat.bolt` are our own signs. No slanted side stripes, hooks, or a star in a white disc.
+- Corners: laces, rivets and buttons are simpler; `tools/clothes/cost.js` COST(id,style) says which tool of the kit costs how many.
+- A corner of a mesh never snaps further than its own cell (the shards in the toe of the soles).
+- The far shape is only for people in the world, never in the viewer or on a screen.
+
 Files: `13zy-cl-0kit.js` (fabrics, cloth, shader, wearing) · `13zy-cl-1tailor.js` (collars, plackets, skirts, hats, gloves ...) · `13zy-cl-2basics.js` (T-shirt, jeans, sneakers: the yardstick) · `13zy-cl-3first.js` (one piece for every other slot) · designers' files `13zy-cl-4…7*.js` · `13zy-cl-8screen.js` (the wardrobe). Look at things with `tools/clothes/` (README there).
 
 ## A piece
