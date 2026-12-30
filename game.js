@@ -42601,16 +42601,16 @@ function*guest(V,N){N.item=6;N.pat=rnd(60,95);N.wantKey=1;if(N.spc)yield{wait:.1
   if(m.di){yield{go:m.di};}else yield{go:b.s};if(gone()){if(lug)lugEnd(V,lug);BZV.bye(V,N,0,.1);return;}setSt(V,m,1);if(N.item===6){N.item=0;caseIn(V,m,1);}yield{wait:rnd(1.6,2.6),pose:N.notes?'note':m.m>.5?'look':'hips'};
   const U=m.use,t=[];for(const k of['wash','tv','seat','sink'])if((k==='seat'?m.chair||U.seat:U[k])&&Math.random()<.72)t.push(k);t.sort(()=>Math.random()-.5);t.length=Math.min(3,t.length);
   let rs=Math.random()<(N.spc?.id==='star'?1:m.has.phone?.70:.52)?Math.random()<.65?1:2:0;if(HSV.test&&HSV.test.rs!=null)rs=HSV.test.rs;
-  /* a night, or two when he likes it here (HTX.again); between room and bed what the skill Hotel brings (13zx-biz-hotel-6): HTX.eve, HTX.morn */for(let nt=0;;nt++){if(nt)rs=0;
+  /* a night, or two when he likes it here (HTX.again); between room and bed what the skill Hotel brings (13zx-biz-hotel-6): HTX.eve; when he has left his room HTX.morn */for(let nt=0;;nt++){if(nt)rs=0;
   if(t.length)yield*visit(V,N,m,t.shift(),gone);if(!gone()&&rs===1)yield*order(V,N,m);if(!gone()&&!V.bye)yield*HTX.eve(V,N,m,gone,t);if(gone()||V.bye){if(lug)lugEnd(V,lug);BZV.bye(V,N,0,.2);return;}
   if(N.notes){yield{go:U.wash||U.sink||m.di};yield{wait:3,pose:'note'};}
-  /* to bed */if(N.p.distanceTo(b.s.p)>.4)yield{go:b.s};const[p,f]=lie(b),B=b.o.userData.bed,y0=N.p.clone();if(B)p.addScaledVector(p.clone().normalize(),.075+.15*Math.max(0,1-(N.sc||1)));/* the head on the pillow, not in it */yield{wait:1.9,pose:'stretch'};if(B){B.r=8;B.t.f=.6;}yield{hop:p,h:.35,T:.8};N.f.copy(f);N.pit=-1.43;N.lying=1;N.awake=0;if(B){B.r=8;B.t.f=.16;B.t.b=1.45+.3*Math.max(0,N.B&&N.B.be||0);B.t.lift=0;}let e=V.t+rnd(34,58);N.ft=f;let z=rnd(2,4);N.wk0=N.wake?e-22:0;
+  /* to bed */if(N.p.distanceTo(b.s.p)>.4)yield{go:b.s};const[p,f]=lie(b),B=b.o.userData.bed,y0=N.p.clone();if(B)p.addScaledVector(p.clone().normalize(),.075+.15*Math.max(0,1-(N.sc||1)));/* the head on the pillow, not in it */yield{wait:1.9,pose:'stretch'};if(B){B.r=8;B.t.f=.6;}yield{hop:p,h:.35,T:.8};N.f.copy(f);N.pit=-1.43;N.lying=1;N.awake=0;if(B){B.r=8;B.t.f=.16;B.t.b=1.45+.3*Math.max(0,N.B&&N.B.be||0);B.t.lift=0;}let e=V.t+rnd(34,58)-HTX.short(N);N.ft=f;let z=rnd(2,4);N.wk0=N.wake?e-22:0;
   yield{until:dt=>{if((z-=dt)<0){z=3.6;if(N.p.distanceTo(camera.position)<7&&!N.kid)snd('lum-snore',N.p,.10,{far:8,rate:.95+(N.i%7)*.05});}if(N.wake===1&&V.t>N.wk0){N.wake=2;V.sc=0;}if(N.wake===3)return true;if(N.awake)return true;if(N.wake===2&&V.t>e){N.wake=0;h-=.09;e=V.t+14;N.cross=1;}return V.t>e||gone()||V.bye;},pose:'sleep',f};
   if(N.wake===3){h+=.05;EAR.cue('boPhone',N.p,16);}N.pit=0;N.lying=0;N.ft=null;if(B&&!gone()){B.t.f=.52;B.t.b=.14;}yield{hop:gone()?y0:b.s.p.clone(),h:.35,T:.7};
-  if(gone()){if(lug)lugEnd(V,lug);BZV.bye(V,N,0,.2);return;}if(N.awake){h-=.14;yield{wait:1.8,pose:'point'};}else yield{wait:2,pose:N.cross?'cross':'stretch'};N.wake=0;if(U.wc)yield*visit(V,N,m,'wc',gone);if(!gone()&&rs===2&&!V.bye)yield*order(V,N,m);if(!gone()&&!V.bye)yield*HTX.morn(V,N,m,gone,t);if(!gone()&&t.length)yield*visit(V,N,m,t.shift(),gone);
+  if(gone()){if(lug)lugEnd(V,lug);BZV.bye(V,N,0,.2);return;}if(N.awake){h-=.14;yield{wait:1.8,pose:'point'};}else yield{wait:2,pose:N.cross?'cross':'stretch'};N.wake=0;if(U.wc)yield*visit(V,N,m,'wc',gone);if(!gone()&&rs===2&&!V.bye)yield*order(V,N,m);if(!gone()&&t.length)yield*visit(V,N,m,t.shift(),gone);
   if(gone()){if(lug)lugEnd(V,lug);BZV.bye(V,N,0,.2);return;}if(!HTX.again(V,N,m,nt,h,t))break;}
   /* the bags: brought in time, late, or never */if(lug&&lug.st!=='end'){if(lug.st==='in')h+=.05;else{h-=.07;}lugEnd(V,lug);}if(N.rsv!=null)h+=N.rsv<0?-.10:.02+.06*N.rsv;if(N.spc)h+=m.m>=N.spc.want?.05:-.18;
-  if(m.di)yield{go:m.di};N.item=6;caseIn(V,m,0);if(m.do)yield{go:m.do};setSt(V,m,2);m.N=null;N.rm=null;
+  if(m.di)yield{go:m.di};N.item=6;caseIn(V,m,0);if(m.do)yield{go:m.do};setSt(V,m,2);m.N=null;N.rm=null;/* the room is free again; breakfast and the like before he pays */yield*HTX.morn(V,N,m,night(V,m)*(N.spc?.pay||1));
   /* pays */N.due=HTX.due(V,N,m,night(V,m)*(N.spc?.pay||1));N.pat=130;N.at0=0;const ok2=yield*BZV.line(V,N);if(!ok2){BZV.bye(V,N,0,.2);return;}yield{wait:.8,pose:'pay',f:N.qs&&N.qs.f};BZV.bye(V,N,1,.34+.42*m.m+.16*V.nice+.10*(1-wq)+h+Math.min(.10,N.hx||0)+rnd(-.05,.05));if(N.notes){const S=bzSave('hotel');for(let i=0;i<2;i++)bzRate(S,1+4*N.hap);toast(`Hotel inspector: ${(1+4*N.hap).toFixed(1)} stars`,N.hap>.5);}if(N.hap>.7)yield{wait:.9,pose:'wave'};}
 /* his suitcase stands by the door while he's in */
 const caseIn=(V,m,on)=>{if(on&&!m.cas){if(!m.caseP)return;m.cas=thing('cas');m.cas.userData.l=m.l;V.hg.add(m.cas);setAt(m.cas,m.caseP,m.out||m.di.f,1,V.F.c);}else if(!on&&m.cas){m.cas.removeFromParent();m.cas=null;}};
@@ -57216,7 +57216,7 @@ zxStyled('htwash',{ink:.008,near:26,styles:[
    HTX.U[type] = what guests do with it: n name, at 'in the sauna' (books), ev / mo how gladly in the evening / morning (number or (V,N,f)=>number), pay share of a night's price, hx how much happier he leaves, sv 1 somebody serves him there (the bellhop or the player),
      adult 1 no children, slots(q,Q,E) its places, use*(V,N,m,f,s,bad) the visit itself (13zx-biz-hotel-7), late(V,f,H,dt) every frame. T, pose, tx, ic, by(f,q) = the job of who serves (seconds, pose, words, icon, where he stands while at it), run(V,q,w,dt) meanwhile.
    A place at work f (V.fs, found by the survey, kept over a rebuild by its key): {k item, t type, l storey, p where, m the let room it stands in (only its guest uses it) or null, slots [{s spot, E seat, who, in 1 while it's used}], sv where who serves stands, n portions left}.
-   The stay (13n5fb3b) calls HTX.eve before the bed and HTX.morn after it: a guest leaves his room, uses a thing, pays (bzPay; HTX.due takes a part of it off the night's price) and is happier (N.hx). N.hf = {f,s} where he is just now.
+   The stay (13n5fb3b) calls HTX.eve before the bed and HTX.morn when he has left his room (it's free again meanwhile): a guest leaves his room, uses a thing, pays (bzPay; HTX.due takes a part of it off the night's price) and is happier (N.hx). N.hf = {f,s} where he is just now.
    Served: ask() puts a request into V.hq {n,N,f,s,st wait → run → done}, HTX.jobs makes the job 'ht'+n of it. Lobby seats (V.hseat) = chairs and sofas outside the let rooms, with .tp when a table stands before them.
    The state of the thing itself (its moving parts) is H = object.userData.ht (13zx-biz-hotel-1). Tests: tools/biz/hotel-things.js; HTX.force = 'htbar' sends everybody there. */
 Object.assign(HTX,{U:HTX.U||{},n:0,force:null});
@@ -57266,6 +57266,7 @@ Object.assign(BZH.MK,{
  httowl:K=>{const c=cF(0xfdf6e2),d=cF(0x5fa8c8);K.box(.36,.026,.34,c,{y:-.004,b:.012,bot:1});for(const s of[-1,1]){K.push();K.mv(s*.180,.006,0);K.rz(s*-1.18);K.box(.15,.022,.34,c,{x:s*.070,y:-.011,b:.010,bot:1});K.pop();}for(const z of[-.13,.13])K.box(.362,.0275,.024,d,{z,y:-.003,b:.004,bot:1});},
  htsnow:K=>{cap(K,[[.001,0],[.052,.001],[.055,.010],[.044,.026],[.040,.034],[.001,.036]],20,cS(0x8a3a2a));cap(K,[[.054,.008],[.057,.012],[.052,.017]],20,cB());K.ball(0,.070,0,.044,.044,.044,cS(0xbfe4f2),{seg:16});K.ball(-.012,.052,.036,.016,.020,.012,cS(0xffffff),{seg:8});K.ball(.014,.050,.036,.013,.016,.011,cS(0x3f8a4a),{seg:8});for(let i=0;i<7;i++)K.ball(Math.cos(i*2.4)*.034,.072+.026*Math.sin(i*1.7),.022+.014*Math.sin(i*2.4),.0042,.0042,.0042,cS(0xffffff),{seg:5});},
  htbox:K=>{const w=cW(0xc8924e),d=cW(0x9a6630);for(const z of[-.15,.15])for(const y of[.012,.100])K.box(.50,.075,.022,y>.05?w:d,{y,z,b:.005,bot:1});for(const x of[-.24,.24])for(const y of[.012,.100])K.box(.022,.075,.30,y>.05?d:w,{x,y,b:.005,bot:1});for(let i=0;i<4;i++)K.box(.118,.022,.34,i%2?w:d,{x:-.186+i*.124,y:.178,b:.005,bot:1});for(const x of[-.225,.225])for(const z of[-.135,.135])K.box(.030,.176,.030,d,{x,z,b:.004,bot:1});for(const x of[-.22,.22])for(const y of[.050,.138])K.ball(x,y,.163,.008,.008,.005,cM(0x8a8f9c),{seg:6});},
+ htcase:K=>{const c=cS(0x9a5a2a),d=cS(0x5a3218);K.box(.42,.28,.15,c,{y:.004,b:.024,bot:1});for(const x of[-.115,.115])K.box(.032,.286,.156,d,{x,y:.001,b:.005,bot:1});for(const x of[-.198,.198])for(const y of[.024,.262])K.ball(x,y,0,.022,.022,.077,cB(),{seg:8});K.tube([[-.055,.284,0],[-.045,.322,0],[.045,.322,0],[.055,.284,0]],.0095,7,d);for(const x of[-.115,.115])K.box(.030,.024,.010,cB(),{x,y:.180,z:.080,b:.003,bot:1});K.box(.10,.065,.004,cS(0xf6d06a),{x:.01,y:.10,z:.077,b:.001,bot:1});},
  htpalm:K=>{cap(K,[[.001,0],[.046,.001],[.048,.008],[.040,.016],[.001,.018]],18,cB());K.tube([[0,.014,0],[.010,.060,0],[-.002,.108,0]],[.010,.006],7,cW(0xa8743a));for(let i=0;i<7;i++){const a=i/7*6.283,c=Math.cos(a),s=Math.sin(a);K.tube([[0,.108,0],[c*.030,.126,s*.030],[c*.062,.106,s*.062]],[.006,.0085,.002],5,cS(i%2?0x3f8a3a:0x56a84a));}for(const s of[-1,1])K.ball(s*.010,.100,.008,.008,.008,.008,cS(0x7a4a26),{seg:7});}
 });
 /* ================= poses ================= */
@@ -57317,19 +57318,25 @@ HTX.merge=(old,L)=>{const M=new Map((old||[]).map(f=>[f.key,f])),R_=L.map(n=>{co
 /* the rooms keep their objects too (BZV.merge) */HTX.built=V=>{for(const f of V.fs)if(f.m)f.m=(V.sh||[]).find(m=>m.key===f.m.key)||f.m;};
 /* ================= who may, who wants ================= */
 const serveable=HTX.serveable=V=>(bzSave('hotel').staff.bell||0)>0||BZV.near(V);
-HTX.can=(V,N,m,f)=>{const u=U[f.t];return!!(u&&u.use&&!f.off&&(f.virt||state.items[f.k])&&(!f.m||f.m===m)&&!(N&&u.adult&&N.kid)&&!(u.sv&&(!f.sv||!serveable(V)))&&!(f.n!=null&&f.n<=0)&&f.slots.some(s=>!s.who)&&!(u.sv&&!u.many&&f.slots.some(s=>s.who)));};
+HTX.can=(V,N,m,f)=>{const u=U[f.t];return!!(u&&u.use&&!f.off&&(f.virt||state.items[f.k])&&(!f.m||f.m===m)&&!(N&&u.adult&&N.kid)&&!(u.sv&&(!f.sv||!serveable(V)||/* nobody waits behind others for the one bellhop */(V.hq||[]).filter(q=>q.st!=='done').length>=(bzSave('hotel').staff.bell||0)+(BZV.near(V)?1:0)))&&!(f.n!=null&&f.n<=0)&&f.slots.some(s=>!s.who)&&!(u.sv&&!u.many&&f.slots.some(s=>s.who)));};
 HTX.choose=(V,N,m,w,only)=>{const C=[],cnt={};for(const f of V.fs||[]){const u=U[f.t];if(!HTX.can(V,N,m,f)||N.hd&&N.hd[f.t]||only&&!only(u,f))continue;let a=typeof u[w]==='function'?u[w](V,N,f):u[w]||0;if(HTX.force)a=f.t===HTX.force?1:0;if(!(a>0))continue;cnt[f.t]=(cnt[f.t]||0)+1;C.push([f,f.slots.find(s=>!s.who),a]);}
   let z=0;for(const c of C)z+=c[2]/=cnt[c[0].t];let r=Math.random()*z;for(const c of C)if((r-=c[2])<=0)return c;return null;};
 /* a seat in the lobby (tab: at a table), else in his room */
-HTX.seat=(V,N,m,p,tab)=>{const L=(V.hseat||[]).filter(e=>!e.off&&!e.who&&(!tab||e.tp)&&state.items[e.k]).sort((a,b)=>a.p.distanceTo(p)-b.p.distanceTo(p));if(L.length){L[0].who=N;N.he=L[0];return L[0];}return tab?m.eat:m.chair;};
+HTX.seat=(V,N,m,p,tab)=>{const L=(V.hseat||[]).filter(e=>!e.off&&!e.who&&(!tab||e.tp)&&state.items[e.k]).sort((a,b)=>a.p.distanceTo(p)-b.p.distanceTo(p));if(L.length){L[0].who=N;N.he=L[0];return L[0];}return(tab?m.eat:m.chair)||null;};
 /* ================= a visit ================= */
 const free=HTX.free=N=>{const h=N.hf;if(h){if(h.s.who===N){h.s.who=null;h.s.in=0;}N.hf=null;}if(N.he){if(N.he.who===N)N.he.who=null;N.he=null;}N.hw=null;};
 /* what he pays goes to the hotel at once; a part of it comes off the price of the night (HTX.due) */
 HTX.pay=(V,N,m,f,k=1)=>{const u=U[f.t],n=Math.max(1,Math.round(H_.night(V,m)*u.pay*k*(N.rich||1)*(N.kid?.7:1)));bzPay(V,N,n);N.hp=(N.hp||0)+n;N.hx=(N.hx||0)+u.hx;HTX.tally(f.t,n);BZH.bub(N,'heart',1.4);};
 HTX.tally=(t,n)=>{const D=bzSave('hotel').day,A=D.ht=D.ht||{},e=A[t]=A[t]||[0,0];e[0]++;e[1]+=n;};
 HTX.visit=function*(V,N,m,f,s,gone){const bad=()=>gone()||!!V.bye||!!f.off||!f.virt&&!state.items[f.k];s.who=N;N.hf={f,s};(N.hd=N.hd||{})[f.t]=1;f.nd=(f.nd||0)+1;yield{go:s.s};let ok=0;if(!bad())ok=yield*U[f.t].use(V,N,m,f,s,bad);free(N);return ok;};
-HTX.eve=function*(V,N,m,gone,t){if(!V.fs||!V.fs.length)return;let k=Math.random()<.80?Math.random()<.26?2:1:0;if(HTX.force)k=1;for(;k>0&&!gone()&&!V.bye;k--){const c=HTX.choose(V,N,m,'ev');if(!c)return;if(t&&t.length&&!c[0].m)t.pop();yield*HTX.visit(V,N,m,c[0],c[1],gone);}};
-HTX.morn=function*(V,N,m,gone,t){if(!V.fs||!V.fs.length)return;/* breakfast first, then perhaps something else */const br=(u,f)=>!!u.food;if(Math.random()<.80||HTX.force){const c=HTX.choose(V,N,m,'mo',HTX.force?null:br);if(c){yield*HTX.visit(V,N,m,c[0],c[1],gone);}}if(!gone()&&!V.bye&&!HTX.force&&Math.random()<.34){const c=HTX.choose(V,N,m,'mo',u=>!u.food);if(c)yield*HTX.visit(V,N,m,c[0],c[1],gone);}};
+/* evening: instead of what he would have done in his room, and he sleeps a little less for it, or the rooms would stand full without earning */
+HTX.eve=function*(V,N,m,gone,t){if(!V.fs||!V.fs.length)return;const t0=V.t;let k=Math.random()<.74?Math.random()<.18?2:1:0;if(HTX.force)k=1;for(;k>0&&!gone()&&!V.bye;k--){const c=HTX.choose(V,N,m,'ev');if(!c)break;if(t&&!c[0].m)t.length=Math.max(0,t.length-2);yield*HTX.visit(V,N,m,c[0],c[1],gone);}N.hm=V.t-t0;};
+HTX.short=N=>{const k=Math.min(26,(N.hm||0)*.6);N.hm=0;return k;};
+/* morning, his room is free again: the suitcase waits by the desk, breakfast, then perhaps something else. m0 = his room without its seats; d the price of the night */
+HTX.morn=function*(V,N,m,d){N.due=HTX.due(V,N,m,d);if(!V.fs||!V.fs.length||V.gone||V.bye)return;const gone=()=>!!V.gone,M={...m,eat:null,chair:null},L=[],out=(u,f)=>!f.m,br=(u,f)=>!f.m&&!!u.food;let c=HTX.force||Math.random()<.78?HTX.choose(V,N,M,'mo',HTX.force?out:br):null,n=0;if(!c&&Math.random()<.4)c=HTX.choose(V,N,M,'mo',out);if(!c)return;
+  const s=V.bagS,o=BZH.mesh('htcase');if(s){yield{go:s};yield{wait:.6,pose:'put',f:s.f};}N.item=0;if(s){const x=new V3().crossVectors(s.p,s.f).normalize();BZH.set(o,s.p.clone().addScaledVector(s.f,.30).addScaledVector(x,.32*((N.i%3)-1)).setLength(s.p.length()),s.f,N);}
+  while(c&&!gone()&&!V.bye){yield*HTX.visit(V,N,M,c[0],c[1],gone);c=!n++&&!HTX.force&&!gone()&&!V.bye&&Math.random()<.34?HTX.choose(V,N,M,'mo',(u,f)=>!f.m&&!u.food):null;}
+  if(s&&!gone()){yield{go:s};yield{wait:.6,pose:'take',f:s.f};}BZH.away(o);N.item=6;N.due=HTX.due(V,N,m,d);};
 /* moves a step where no way leads: into a cabin, onto a belt */
 HTX.step=(N,to,f,v=.95)=>{const q=to.clone(),d=new V3();return{f,pose:'stand',until:dt=>{d.copy(q).sub(N.p);const l=d.length(),m=v*dt;if(l<=m+.008){N.p.copy(q);N.y=N.p.length()-R;N.v=0;return true;}N.p.addScaledVector(d,m/l);N.y=N.p.length()-R;N.v=v;N.ph+=pplGait(N)[2]*6.283185*dt;if(dt>.2){N.p.copy(q);N.y=N.p.length()-R;N.v=0;return true;}return false;}};};
 /* lays a small thing down flat: up = the table's own */
@@ -57342,7 +57349,7 @@ HTX.close=(V,q)=>{if(!q)return;V.hq=(V.hq||[]).filter(z=>z!==q);if(q.w&&q.w!==ME
 HTX.srvEnd=w=>{BZH.take(w,'b');BZH.take(w,'r');w.hty=null;if(w.hcr){BZH.away(w.hcr);w.hcr=null;}};
 /* a box to stand on: who serves at the bar would hardly see over it */HTX.crate=(w,p,f)=>{const c=BZH.mesh('htbox');w.hcr=c;HTX.lay(c,p,f,null,w);};
 /* nobody came: he has waited long enough, or nobody is there any more */
-HTX.over=(V,q,bad,T=48)=>q.st!=='run'&&q.st!=='done'&&(V.t-q.t0>T||bad()||!serveable(V));
+HTX.over=(V,q,bad,T=34)=>q.st!=='run'&&q.st!=='done'&&(V.t-q.t0>T||bad()||!serveable(V));
 /* waits standing until he's been served; what he does meanwhile */
 HTX.served=function*(V,N,m,f,s,bad,o={}){const q=HTX.ask(V,N,m,f,s);yield{f:o.f||s.s.f,pose:o.pose||'stand',each:dt=>{N.pose=q.st==='run'?o.run||'stand':V.t-q.t0>26?'cross':o.pose||'stand';if(o.each)o.each(dt,q);},until:()=>q.st==='done'||HTX.over(V,q,bad)};HTX.close(V,q);if(q.st==='done')return q;N.hx=(N.hx||0)-.03;return null;};
 HTX.jobs=(V,L)=>{const D=bzSave('hotel');if(!V.fs)return L;
@@ -57424,7 +57431,7 @@ row('htmass',{n:'Massage table',at:'having a massage',adult:1,ev:3,mo:1,pay:.09,
 const HAIR=[[1,4,5,7],[2,3,4,8,9]];
 row('htbarb',{n:"Barber's chair",at:'at the barber',mo:2,ev:2,pay:.075,hx:.04,sv:1,T:8,pose:'htsnip',tx:'Cut the hair',ic:'htsci',mh:1.95,slots(q,Q,f,E){f.sv=Q.use(Q.stand(q,1,0,.7)||Q.any(q,[2,3],0,.6));const s=Q.use(sideS(q)?Q.any(q,[2,3,0],.1,.6):Q.any(q,[0,2,3],0,.6));if(E[0])f.slots=[{s,E:E[0]}];},
  by:(f,q)=>{const l=O_(f).worldToLocal(f.sv.p.clone());return l.z<-.3?at(f,.10*Math.sin((q.V_||0)),0,-.57):at(f,Math.sign(l.x)*.52,0,-.12);},start(V,q,w){w.hty=1.24;q.f.on=1;if(w!==ME)BZH.give(w,'r',BZH.mesh('htsciss'),{y:.02,z:.02,ry:0});},run(V,q,w,dt){q.V_=(q.V_||0)+dt;q.f.on=1;if((q.lt=(q.lt||0)-dt)<0){q.lt=.52;ec('htSnip',q.f.p,12);}},fin(V,q){q.f.on=0;},late(V,f){if(f.on&&!(V.hq||[]).some(q=>q.f===f&&q.st==='run'))f.on=0;},
- *use(V,N,m,f,s,bad){const E=s.E,car=sty(f)==='car',F=E.f,ht=N.hat;let ok=0,c=null;const q=ask(V,N,m,f,s);q.st='hold';const body=()=>{if(!c){c=BZH.mesh('htcape');lay(c,up(E.p,.27*(N.sc||1)),F,E.up,N);c.scale.setScalar(N.sc||1);N.hat=0;q.st='wait';q.t0=V.t;V.sc=0;}if(q.st==='done'&&!ok){ok=1;const L=HAIR[N.fem?1:0].filter(h=>h!==N.hair);N.hair=pick(L);BZH.bub(N,'star',1.5);}return ok||over(V,q,bad);};
+ *use(V,N,m,f,s,bad){const E=s.E,car=sty(f)==='car',F=E.f,ht=N.hat;let ok=0,c=null;const q=ask(V,N,m,f,s);q.st='hold';const body=()=>{if(!c){c=BZH.mesh('htcape');lay(c,up(E.p,.27*(N.sc||1)),F,E.up,N);c.scale.set(1.2*(N.sc||1),N.sc||1,1.24*(N.sc||1));N.hat=0;q.st='wait';q.t0=V.t;V.sc=0;}if(q.st==='done'&&!ok){ok=1;const L=HAIR[N.fem?1:0].filter(h=>h!==N.hair);N.hair=pick(L);BZH.bub(N,'star',1.5);}return ok||over(V,q,bad);};
   if(car){yield{hop:E.p.clone(),h:.55,T:.85};N.f.copy(F);let t=0;yield{f:F,pose:'ride',until:dt=>{N.sq=1;N.fy=-.24;t+=dt;N.pose=q.st==='run'?'sit':'ride';return t>.4&&body();}};N.sq=0;N.fy=null;}
   else{yield step(N,at(f,0,.15,.47),F);N.f.copy(F);yield{sit:E,wait:1e3,pose:'sit',each:()=>{if((N.sq||0)<.92||!(N.cmd.wait>0))return;if(body())N.cmd.wait=0;}};}
   close(V,q);if(c)BZH.away(c);N.hat=ok&&ht===0?0:ht;if(ok)pay(V,N,m,f);if(car)yield{hop:s.s.p.clone(),h:.4,T:.75};else yield step(N,s.s.p,F);if(ok)yield{wait:1.2,pose:'hips'};return ok;}});
@@ -57448,7 +57455,7 @@ const vend={n:'Vending machine',at:'at the vending machine',ev:1,mo:.4,pay:.018,
 /* ---------- what else the skill Hotel brings: room classes, longer stays, a programme, the luggage trolley at work, the books ----------
    Classes  HTX.cls(m) 0 Single · 1 Double (a wide bed or two beds) · 2 Suite (a Double with its own bath, toilet and seat, and 9 squares or something of the hotel's in it). HTX.CK = what a class adds to the price (under the same lid as before: 13n5fb3 night).
             A guest asks for one (N.wcl, said at the desk); HTX.order gives him the room that fits best. A better one pleases him, a worse one doesn't.
-   Stays    HTX.again: who likes it here stays another night at half price (S.day.ln counts them), twice at most.
+   Stays    HTX.again: who likes it here stays another night at 60 % of the price (S.day.ln counts them), once.
    Programme  S.prog 'piano' | 'dance' | 'gym', chosen in the books. Its place is a row of HTX.U like any thing (pgpiano, pgdance, pggym; f.virt = no item of its own), so guests go there as to the sauna: piano = a pianist comes and plays on the lot's piano, they listen and clap;
             dance = to the lot's jukebox, radio or record player; gym = a trainer on open ground, all to one count. HTX.evening finds the places while the lot is surveyed, HTX.prog brings the pianist or trainer (V.pgN) and sends him home.
    Trolley  (bgtrolley) the bellhop fetches it, takes every suitcase that waits at the desk, leaves it before each door and brings it back: N.trl = the place at work it belongs to, N.trm = what he pushes. */
@@ -57462,10 +57469,10 @@ HTX.ck=m=>sk()?HTX.CK[HTX.cls(m)]:1;
 HTX.order=(V,N,F)=>{if(!sk()||N.spc||F.length<2)return F;const w=want(N),d=m=>{const c=HTX.cls(m);return c===w?0:c>w?1+.1*c:2+w-c;};return F.slice().sort((a,b)=>d(a)-d(b)||b.m-a.m);};
 /* what he thinks of it when he sees it */const seen=(N,m)=>{if(N.wseen||!sk()||N.spc)return;N.wseen=1;const c=HTX.cls(m),w=want(N);N.hx=(N.hx||0)+(c===w?.02:c>w?.03:-.03);if(c>=w)BZH.bub(N,'star',1.4);};
 /* ================= another night ================= */
-HTX.again=(V,N,m,nt,h,t)=>{if(!sk()||N.notes||N.spc||N.kid||N.cross||V.bye||m.off||nt>=2)return false;const c=.34+.42*m.m+.16*V.nice+h+Math.min(.10,N.hx||0);if(HTX.stay!=null?!HTX.stay:c<.62||Math.random()>.22+.5*(c-.62))return false;
+HTX.again=(V,N,m,nt,h,t)=>{if(!sk()||N.notes||N.spc||N.kid||N.cross||V.bye||m.off||nt>=1)return false;const c=.34+.42*m.m+.16*V.nice+h+Math.min(.10,N.hx||0);if(HTX.stay!=null?!HTX.stay:c<.62||Math.random()>.12+.3*(c-.62))return false;
  N.nights=(N.nights||0)+1;N.wake=Math.random()<.34?1:0;N.awake=0;N.hd=null;const D=bzSave('hotel').day;D.ln=(D.ln||0)+1;BZH.bub(N,'heart',1.6);t.length=0;for(const k of['tv','seat','wash'])if(t.length<2&&(k==='seat'?m.chair||m.use.seat:m.use[k])&&Math.random()<.5)t.push(k);return true;};
-/* the bill: every further night at half price, and a part of what he spent in the house comes off */
-HTX.due=(V,N,m,d)=>d*(1+.5*(N.nights||0))-Math.min(.5*(N.hp||0),.12*d);
+/* the bill: the further night at 60 %, and a part of what he spent in the house comes off */
+HTX.due=(V,N,m,d)=>d*(1+.6*(N.nights||0))-Math.min(.5*(N.hp||0),.12*d);
 /* ================= the programme ================= */
 const PG=HTX.PG={piano:{n:'Piano',t:'pgpiano',need:'Needs a piano on the lot'},dance:{n:'Dance',t:'pgdance',need:'Needs a jukebox, radio or record player on the lot'},gym:{n:'Exercise',t:'pggym',need:'Needs open ground on the lot, 4 × 4 m'}},MUS=['jukebox','recplayer','radio'];
 const lq=(q,x,z)=>q.o.localToWorld(new V3(x,0,z));
