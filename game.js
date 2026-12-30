@@ -84721,9 +84721,9 @@ const ecoTop=k=>{let m=MC_GOOD[k]?mcPr(k):0;for(const w in PW.W)for(const q of P
    PLK.off() = where it never is: menus, films, the lot view, the build menus, under water. Off for .4 s (SLIP): the 5 s start again; off for 1 s: it fades.
    Place: right of the disc, left when there's no room, never over the disc, the middle of the view or a panel (BARS). The disc is followed exactly, only the way beside it is eased; at rest it stands on whole pixels.
    Text: PLK.info(id) = name, size and skill as on the rocket's screen (ORB_R, WORLD_SKILL, SPZ), the distance is from ground to ground (in space: from you). */
-var PLK={id:null,t:0,off_:0,on:null,clear:0,want:null,said:{},el:null,n:0};
+var PLK={id:null,t:0,off_:0,on:null,clear:0,want:null,wait:0,ask:0,away:0,out:0,last:null,said:{},el:null};
 {
-const LOOK=5,SLIP=.4,STAY=1,MARG=2.5*Math.PI/180,GAP=20,ln=n=>Math.max(0,Math.round(n)).toLocaleString('en-US');
+const LOOK=5,SLIP=.4,STAY=1,MARG=2.5*Math.PI/180,GAP=20,NEAR=.7/* so close that it's no longer a disc: you're landing */,ln=n=>Math.max(0,Math.round(n)).toLocaleString('en-US');
 const BARS='#minimap,#mapName,#quests,#hotbar,#hpB,#buffs,#needs,#stam,#xpBar,#oxB,#skHud,#pwHud,#pwCard.on,#bossBar,#brcBar,#bolJob,#mzrHud,#mzrBar,#wzHud,#carRace,#achPop.on,#toast.show,#bpTip,#flyCap,#rhint,#qBox,#pinHud>*,#pwMk>*';
 const cam=new V3(),fwd=new V3(),v=new V3(),cl=(x,a,b)=>Math.max(a,Math.min(b,x));
 /* ================= what it says ================= */
@@ -84745,11 +84745,11 @@ PLK.find=()=>{const e=camera.matrixWorld.elements;cam.set(e[12],e[13],e[14]);fwd
   if(!b){let bq=mg;for(let i=0;i<nL;i++){const o=L[i],q=o.q-o.a;if(q>bq)continue;let hid=false;for(let j=0;j<nL&&!hid;j++){const p=L[j];hid=p!==o&&p.d<o.d&&p.c.clone().sub(cam).angleTo(v.copy(o.c).sub(cam))<p.a;}if(!hid){b=o;bq=q;}}}
   return b;};
 /* ================= where it never is ================= */
-PLK.off=()=>!fp&&!flight||!!intro||CIN.on||LND.on||LOTCAM.on||!!dlg||mapBig||ENG.cine||VIT.down||SCN.el&&!SCN.el.hidden||!!fp&&(!!fp.hs||!!fp.dive)||ATL.on&&ATL.under||OFF.test(document.body.className)||mousePanel();
-const OFF=/(^| )(title|intro|quit|under|diving|invopen|craftonly|alscene|armin|grabbed|pscock|wetout|bzstill)( |$)/;
+PLK.off=()=>!fp&&!flight||!!intro||CIN.on||LND.on||LOTCAM.on||!!dlg||mapBig||ENG.cine||VIT.down||SCN.el&&!SCN.el.hidden||!!fp&&(!!fp.hs||!!fp.dive||!!HS.on)||ATL.on&&ATL.under||OFF.test(document.body.className)||mousePanel();
+const OFF=/(^| )(title|intro|quit|under|invopen|craftonly|alscene|armin|grabbed|pscock|wetout|bzstill)( |$)/;
 /* in the rocket's cabin: only through the round window of the deck you're on */
 const wa=new V3(),wb=new V3(),wm=new THREE.Matrix4();
-const cabin=()=>{if(!fp||!fp.inRocket||!RI.on||!rkInside||rkInside.out)return true;wm.copy(RI.root.matrixWorld).invert();wa.copy(cam).applyMatrix4(wm);wb.copy(fwd).transformDirection(wm);const k=(RI_WIN.z-wa.z)/wb.z;return k>0&&Math.hypot(wa.x+wb.x*k,wa.y+wb.y*k-(RI.deck?RI_UPY+1.9:RI_WIN.y))<.57;};
+const cabin=()=>{if(!fp||!fp.inRocket||!RI.on||!rkInside||rkInside.out)return true;wm.copy(RI.root.matrixWorld).invert();wa.copy(cam).applyMatrix4(wm);wb.copy(fwd).transformDirection(wm);const k=(RI_WIN.z-wa.z)/wb.z;const y=wa.y+wb.y*k-(RI.deck?RI_UPY+1.9:RI_WIN.y);return k>0&&y<.33/* above that is the hull */&&Math.hypot(wa.x+wb.x*k,y)<.57;};
 /* ================= is anything in between ================= */
 const N=5;let P=null;
 const make=()=>{const rt=new THREE.WebGLRenderTarget(N,1,{depthBuffer:false,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter}),gl=renderer.getContext(),pbo=gl.createBuffer();gl.bindBuffer(gl.PIXEL_PACK_BUFFER,pbo);gl.bufferData(gl.PIXEL_PACK_BUFFER,N*4,gl.STREAM_READ);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);
@@ -84803,12 +84803,12 @@ PLK.tick=dt=>{if(!fp&&!flight){if(PLK.on||PLK.id){hide(true);PLK.id=null;PLK.t=0
   if(PLK.off()){hide(true);PLK.id=null;PLK.t=0;PLK.out=0;return;}
   if(o&&!cabin())o=null;
   /* another one: from the start. The same one hidden for a moment: a slip */
-  if(o&&PLK.id!==o.id){const back=!!PLK.on&&PLK.on===o.id;PLK.id=o.id;PLK.t=back?LOOK:0;PLK.off_=0;PLK.clear=0;PLK.ask=0;}
+  if(o&&PLK.id!==o.id){const back=!!PLK.on&&PLK.on===o.id;PLK.id=o.id;PLK.t=back?LOOK:0;PLK.off_=0;PLK.clear=0;PLK.ask=PLK.wait=0;}
   if(PLK.id){const a=answer();if(a){PLK.clear=a;}if(o&&(PLK.ask-=dt)<=0){PLK.ask=.2;ask(o);}
     const see=!!o&&PLK.clear>=0;/* a cloud drifting past only makes it wait */if(see){if(PLK.clear<2)PLK.t+=dt;PLK.off_=0;}else{PLK.off_+=dt;if(PLK.off_>SLIP)PLK.t=0;if(!o&&PLK.off_>SLIP)PLK.id=null;}
-    if(see&&PLK.clear===1&&PLK.t>=LOOK&&PLK.on!==PLK.id){if(PLK.on)hide();show(o);}
+    if(see&&PLK.clear===1&&PLK.t>=LOOK&&PLK.on!==PLK.id&&o.a<NEAR&&(PLK.wait-=dt)<=0){if(PLK.on)hide();/* no room beside it: again in a second */if(!show(o))PLK.wait=1;}
     if(PLK.on)PLK.away=see&&PLK.on===o.id?0:PLK.away+dt;}else if(PLK.on)PLK.away+=dt;
-  if(PLK.on){if(PLK.away>STAY)hide();else{const q=by(PLK.on);if(!q||!move(q,dt))hide();}}
+  if(PLK.on){if(PLK.away>STAY)hide();else{const q=by(PLK.on);if(!q||q.a>=NEAR||!move(q,dt)){hide();PLK.wait=1;}}}
   else if(PLK.out>0){PLK.out-=dt;const q=by(PLK.last);if(q)move(q,dt);}};
 }
 /* ---------- the planet's specialization, and what each planet is about ----------
