@@ -13,7 +13,7 @@ def ok(n,c,x=''):
     global bad;bad+=not c;print('OK ' if c else 'BAD',n,x,flush=True)
 ev(open(D+'/lot.js').read());ev(open(D+'/berries.js').read())
 ev("BYT.hold(null);BYT.enemies();BYT.gl(0);seasonDev('summer');BRY.fresh();fp.tp=false;1")
-do(['move',640,300],['down'],['up']);ev('document.pointerLockElement||lockPointer();STEP(4);1')
+post('size','960,540');do(['move',480,300],['down'],['up']);ev('document.pointerLockElement||lockPointer();STEP(4);1')
 print('pointer locked:',ev('!!document.pointerLockElement'));G=2 if J("skillHas('m1')") else 1
 def pick(kind,held=None,tp=False,steps=26,go=True):
     ev("BYT.hold(%s);fp.tp=%s;STEP(4);1"%(json.dumps(held),'true' if tp else 'false'))
@@ -25,16 +25,17 @@ if 'pick' in sys.argv or len(sys.argv)<2:
     gun='cowboy'
     for tp in(False,True):
         ev('BYT.fresh();1')
+        # (a daisy gives nothing, but a leafy plant right beside it may be picked)
         for h in(None,'axe','fapple',gun):
             for kind,l,b in(('good',2,'fberry'),('bad',2,'tberry'),('bush',2,None),('fern',1,None),('daisy',0,None)):
                 r=pick(kind,h,tp)
                 if not r:print('--- none free:',kind);continue
-                d=r['d'];good=d['leaves']==l*G and all((2<=d[q]<=4) if q==b else d[q]==0 for q in('fberry','tberry')) and r['held']==r['h']
+                d=r['d'];good=(d['leaves'] in(0,G) if kind=='daisy' else d['leaves']==l*G) and all((2<=d[q]<=4) if q==b else d[q]==0 for q in('fberry','tberry')) and r['held']==r['h']
                 ok('%s %s with %s'%('3rd' if tp else '1st',kind,h),good,'%s %s'%(d,r['say'])+('' if good else ' '+r['why']))
 if 'grow' in sys.argv or len(sys.argv)<2:
-    r=pick('good');k=r['k'];w=lambda s:J("(()=>{const r=state.items['%s'];r.bt-=%d;STEP(2);return[brWhen(r),objs.items.get('%s').children[0].children[0].geometry.index.count]})()"%(k,s,k))
+    r=pick('good');k=r['k'];print('   ',r['d'],r['say'],r['why']);w=lambda s:J("(()=>{const r=state.items['%s'];r.bt-=%d*1000;STEP(8);return[brWhen(r),objs.items.get('%s').children[0].children[0].geometry.index.count]})()"%(k,s,k))
     ok('berries gone after picking',w(0)[0]=='',w(0));ev("BYT.go('%s');TL.length=0;1"%k);do(['down','right'],['up','right']);ok('at once again: nothing',J('TL')!=[],J('TL'))
-    ok('back bit by bit',[w(301)[0],w(420)[0],w(481)[0]]==['g','h','r'])
+    q=[w(301),w(420),w(481)];ok('back bit by bit',[x[0] for x in q]==['g','h','r'] and q[0][1]<q[2][1]*1.6,q)
 def click(n=40):do(['down'],['up']);ev('STEP(%d,.05);1'%n)
 if 'eat' in sys.argv or len(sys.argv)<2:
     ev("BYT.enemies();fp.tp=false;profile.needs&&0;needs().food=50;BYT.hold('fberry');profile.res.fberry=12;profile.res.tberry=7;profile.hp=hpMax();VIT.use=null;1")
