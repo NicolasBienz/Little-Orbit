@@ -78888,10 +78888,16 @@ const FT=(P,n,s)=>{const x=P['f'+n+'x']*s,o=P['f'+n+'o'];return{p:[X0+x,P['f'+n+
 IBG.mv=(S)=>{const P=S.P,s=S.s,far=FT(P,'a',s),near=FT(P,'b',s);return{k:P.k,drop:P.drop,x:P.x*s,z:P.z,ax:X_,an:P.an,sy:P.sy,ub:[P.ux,P.uy*s,P.uz*s*-1],pit:-P.pit*1.6,yaw:P.hy*s,lid:P.lid,...(S.legs===false?S.T&&S.T.stLeg?{feet:[],fk:Math.max(.001,Math.min(1,S.T.sit))}:{}:{feet:s>0?[far,near]:[near,far],fk:P.k*P.fk})};};
 /* the rest, once his body stands: called at the end of littleHeld */
 const _g=V(),_d=V(),_p=V(),_iq=Q4();
+/* on its way over his shoulder the bag goes round his head, never through it (it showed in the hollows of his eyes): the bag, a box, and the hand that swings it are pushed out of the ball of his head */
+const offHead=(T,S,P)=>{const h=T.head,M=T.mov,B=S.B,s=S.s,sc=P.sc,W=sc/Math.sqrt(P.sq),top=(B.H+(B.d&&B.d.top||.13))*sc*P.sq,r=.215*LITTLE.S*M.scale.x;if(!h)return;
+  _g.set(0,.27*h.scale.y,0).applyQuaternion(h.quaternion).add(h.position).multiply(M.scale).applyQuaternion(M.quaternion).add(M.position);_g.x*=s;
+  bagQ(P,_q);_p.copy(_g).sub(_d.set(P.bx,P.by,P.bz)).applyQuaternion(_q2.copy(_q).invert());_w.set(cl(_p.x,-(B.rx+.02)*W,(B.rx+.02)*W),cl(_p.y,0,top),cl(_p.z,-(B.rz+.03)*W,(B.rz+.03)*W));
+  const d=_w.distanceTo(_p);if(d>=r)return;if(d<.02)_d.set(0,0,-1);else _d.copy(_w).sub(_p).multiplyScalar(1/d).applyQuaternion(_q);const k=r-d;P.bx+=_d.x*k;P.by+=_d.y*k;P.bz+=_d.z*k;P.bx_+=_d.x*k;P.by1+=_d.y*k;P.bz_+=_d.z*k;};
 IBG.place=(T,S,dt)=>{const P=S.P,s=S.s,L=LITTLE.S,U=T.U,M=T.mov;T.root.rotation.y=P.yaw*(S.yaw||0);S.rot=1;
   if(P.rl||P.tn){M.quaternion.premultiply(_q.setFromAxisAngle(_v.set(0,0,1),-P.rl*s*P.k)).premultiply(_q.setFromAxisAngle(_v.set(0,1,0),P.tn*s*P.k));}
   if(P.hd>.001){IBG.pt(P,P.q0u,P.q0h,P.q0w,_g);_g.x*=s;_p.set(X0-.0168,.42,Z0-.038).multiply(M.scale).applyQuaternion(M.quaternion).add(M.position);M.position.addScaledVector(_g.sub(_p),P.hd);}
   /* ---- the bag ---- */
+  if((S.ph==='open'&&S.t<.49||S.ph==='close')&&P.sc>.02)offHead(T,S,P);
   const B=S.B,g=B.g;g.visible=P.sc>.02;const sh=P.sq,W=1/Math.sqrt(sh);
   if(g.visible){bagQ(P,_q);if(s<0){_q.y*=-1;_q.z*=-1;}g.position.set(P.bx*s,P.by,P.bz);g.quaternion.copy(_q);g.scale.set(P.sc*W,P.sc*sh,P.sc*W);
     const D=B.D;D.uS.value.set(-P.shz*s,P.shx,P.tw,P.cr);D.uW.value=P.wd;for(let i=0;i<4;i++){const n='q'+i;D.uB.value[i].set(-P[n+'u']*s,P[n+'h'],P[n+'w'],Math.max(0,P[n+'r']));}
