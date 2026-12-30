@@ -82177,11 +82177,12 @@ const say=(e,q,n,t)=>{const x=e.querySelector(q),s=enS(n),l=`${t}: ${fmt(n)}`,b=
 const EASE=[.4,.7,.9,1];
 ENB.off=()=>{if(!ENB.on)return;ENB.on=false;document.body.classList.remove('enon');};
 ENB.tick=dt=>{const S=ENB,walk=!!fp;if(!walk){S.fp=0;return;}const fresh=S.st!==state;S.t+=dt;S.k+=dt;if(S.fp&&!fresh&&S.t<.25)return;S.fp=1;S.t=0;
-  if(!enOwn()){S.st=state;S.b=null;S.off();return;}
+  if(!enOwn()){S.st=state;S.b=S.E=null;S.off();return;}
   if(fresh||S.k>=.5||S.v!==ITMV){S.k=0;S.v=ITMV;const E=energyHour();
-    if(!E.any){S.st=state;S.b=[0,0];S.a=null;S.off();return;}
+    if(!E.any){S.st=state;S.b=[0,0];S.a=S.E=null;S.off();return;}
     if(fresh||!S.b){S.st=state;S.a=null;S.n=4;}else if(E.made!==S.b[0]||E.used!==S.b[1]){S.a=S.now||S.b;S.n=0;S.pop=[E.made>S.b[0],E.used>S.b[1]];}
     S.b=[E.made,E.used];S.E=E;}
+  if(!S.E)return;/* nothing electric here, looked at again in half a second */
   const E=S.E,k=S.n<4&&S.a?EASE[S.n++]:1,now=[0,1].map(i=>k<1?Math.round(S.a[i]+(S.b[i]-S.a[i])*k):S.b[i]);S.now=now;
   const bat=E.bat==null?-1:Math.round(E.bat*20)*5,sig=now.join()+'|'+E.short+bat;if(S.on&&sig===S.sig)return;S.sig=sig;
   const el=$('enB')||build(),m=say(el,'.m',now[0],'Energy made per hour'),u=say(el,'.u',now[1],'Energy used per hour'),c=el.querySelector('.c');
