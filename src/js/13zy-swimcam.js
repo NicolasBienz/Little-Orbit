@@ -10,14 +10,14 @@ var SWC={UP:.35,DN:.32,k:0,to:0,T:.4,H:false,L:null,px:0,act:false,t:-9,hE:0,S:0
 {
 const V=new V3(),D=new V3(),A=new V3(),B=new V3(),N=9,sm=k=>k*k*(3-2*k),g=new Float64Array(N+1),q=new Float64Array(N+1);
 /* the ground, and what isn't: in the mine the rock is 05's rays' business, over a jetty's deck its underside is the ray's */
-const ground=(d,h)=>{if(MW.on&&MW.inT)return-1e4;let y=groundH(d);if(y>h+.1){const b=bridgeAt(d);if(b!=null&&b===y)y=ATL.on?-atlDepth(d):-bedDepth(waterDist(d),d);}return y;};
+const ground=(d,h)=>{if(MW.on&&MW.inT)return-1e4;let y;if(BERG.f){/* the iceberg is ground for who is over it, the bed counts for who is under it: here that's the camera, not his feet (13c2) */const y0=fp.y;fp.y=h-.9;try{y=groundH(d);}finally{fp.y=y0;}}else y=groundH(d);if(y>h+.1){const b=bridgeAt(d);if(b!=null&&b===y)y=ATL.on?-atlDepth(d):-bedDepth(waterDist(d),d);}return y;};
 const surf=(d,s)=>MW.on&&MW.inT?s:poolTop(d)??s;
 /* the underside of the iceberg over a place, if he's below it: metres over the ball; 9: no ice */const iceUnder=(p,E)=>{const q=bergXZ(p),t=q&&q.r<12&&BERG.P?bergTopH(q,BERG.P.up):null;return t&&E-R<(t[0]+t[1])/2?t[1]:9;};
 const air=()=>{/* out of the water near a bank: back to its place on land no quicker than in the water */if(SWC.act)SWC.out=SWC.L!=null&&fp.camL!=null?fp.camL:9;SWC.act=false;SWC.k=SWC.to=0;SWC.H=false;SWC.L=null;SWC.c=null;SWC.px=0;SWC.over=false;return false;};
 SWC.un=head=>fp&&fp.tp&&fp.emote==null&&!fp.inRocket?ATL.on?ATL.under:LKU.on&&camera.position.length()<SEA.v:head;
 SWC.put=(cp,eye,U,dt)=>{SWC.dt=dt;
  const S=oxSurf(fp.p),E=eye.length(),hE=E-R-S,now=clock.elapsedTime,fresh=now-SWC.t>.25||now<SWC.t;SWC.t=now;
- if(S<-1e3||fp.inRocket||S-(fp.y||0)<.02&&SWC.k<=0&&!SWC.sl)return air();
+ if(S<-1e3||fp.inRocket||CAR.on||S-(fp.y||0)<.02&&SWC.k<=0&&!SWC.sl)return air();
  const wet=(fp.swim||!!ATL.ride)&&!fp.board;SWC.H=hE<(SWC.H?.02:-.08);if(!wet&&!SWC.H&&(fresh||SWC.k<=0&&!SWC.sl))return air();
  if(!SWC.act&&!fresh){SWC.hl=camera.position.length()-R-S;SWC.E=E;}
  SWC.act=true;SWC.S=S;SWC.hE=hE;
@@ -37,9 +37,10 @@ SWC.put=(cp,eye,U,dt)=>{SWC.dt=dt;
  h+=Math.max(0,g[N]+.35-h,q[N]+SWC.UP-h)*(1-e);h-=Math.max(0,h-q[N]+SWC.DN)*Math.max(0,e*4-3);
  /* ... and nearer where that would take it out of the water */
  const at=s=>Math.min(hE+(h-hE)*s,Math.max(cap,-.6));let lim=1;for(let i=1;i<=N;i++){const m=at(i/N)-g[i]-.2;if(m<0){/* where exactly: a pool's wall is a step */let a=(i-1)/N,b=i/N;for(let n=0;n<5;n++){const c=(a+b)/2;V.copy(eye).addScaledVector(D,l*c).normalize();if(at(c)-ground(V,S+Math.min(h,0))+S-.2<0)b=c;else a=c;}lim=a;break;}}
+ if(!fresh&&Math.abs(E-SWC.E)>.6)SWC.sl=true;/* the ice pushed him up on top: the camera follows, it doesn't leap */
  let far=lim<1?Math.max(.12,l*lim-.24):l;
  /* a bank a little to the side, where it will be when you turn: nearer already */if(e>=1)for(const w of[-.42,-.2,.2,.42]){A.copy(D).applyAxisAngle(U,w);for(let i=1;i<=6;i++){V.copy(eye).addScaledVector(A,l*i/6).normalize();if(at(i/6)-ground(V,S+Math.min(h,0))+S-.1<0){let a=(i-1)/6,b=i/6;for(let n=0;n<4;n++){const c=(a+b)/2;V.copy(eye).addScaledVector(A,l*c).normalize();if(at(c)-ground(V,S+Math.min(h,0))+S-.1<0)b=c;else a=c;}far=Math.min(far,l*a-.1+Math.abs(w)*2.2);break;}}}far=Math.max(.12,far);SWC.L=fresh||SWC.L==null?far:SWC.L>far?Math.max(far,SWC.L-(e<1?5:7)*dt):Math.min(far,SWC.L+Math.min(6*dt,Math.max(.2,far-SWC.L)*Math.min(1,dt*5)));let f=Math.min(1,SWC.L/l);
- for(let n=0;;n++){h=at(f);V.copy(eye).addScaledVector(D,l*f).normalize();const y=ground(V,S+Math.min(h,0))-S+.14;if(e<1||SWC.sl){/* on its way: over the bank first, then down */const m=(SWC.L>far?4.5:6.5)*dt+Math.abs(E-SWC.E);if((e>0||SWC.sl)&&!fresh&&SWC.hl!=null){const w=Math.max(SWC.hl-m,Math.min(SWC.hl+m,h));SWC.sl=e>0&&e<1||w!==h;h=w;}else SWC.sl=false;if(h<y){h=y;SWC.sl=e>0;}break;}if(h>=y)break;if(y-h<.2||n>7){h=Math.max(h,Math.min(y,Math.max(cap,-.3)));break;}f*=.88;}SWC.L=Math.min(SWC.L,l*f);SWC.hl=h;SWC.E=E;
+ for(let n=0;;n++){h=at(f);V.copy(eye).addScaledVector(D,l*f).normalize();const y=ground(V,S+Math.min(h,0))-S+.14;if(e<1||SWC.sl){/* on its way: over the bank first, then down */const m=(SWC.L>far?4.5:6)*dt+Math.min(.4,Math.abs(E-SWC.E));if((e>0||SWC.sl)&&!fresh&&SWC.hl!=null){const w=Math.max(SWC.hl-m,Math.min(SWC.hl+m,h));SWC.sl=e>0&&e<1||w!==h;h=w;}else SWC.sl=false;if(h<y){h=y;SWC.sl=e>0;}break;}if(h>=y)break;if(y-h<.2||n>7){h=Math.max(h,Math.min(y,Math.max(cap,-.3)));break;}f*=.88;}SWC.L=Math.min(SWC.L,l*f);SWC.hl=h;SWC.E=E;
  cp.copy(V).multiplyScalar(R+S+h);return true;};
 /* from his head to the camera: a bridge's planks and posts, what stands on the bottom of a pool or a lake */
 let list=[],lt=-9;const hit=[];
