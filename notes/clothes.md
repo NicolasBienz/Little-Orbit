@@ -8,8 +8,10 @@
 - `K.shoeAnkle(y,g)` = a spot on the shaft of a high shoe seen from the ankle (badges; shoeEnd lands on the instep). `CLO.flat.planet` and `CLO.flat.bolt` are our own signs. No slanted side stripes, hooks, or a star in a white disc.
 - Corners: laces, rivets and buttons are simpler; `tools/clothes/cost.js` COST(id,style) says which tool of the kit costs how many.
 - A corner of a mesh never snaps further than its own cell (the shards in the toe of the soles).
+- Skirts, gowns, coat tails (part 9): sitting, the front lies over the lap and falls at the knees, the back hangs; crouching, the hem spreads over knees and heels; the distance from the leg is taken out before the leg bends and put back after (`r9`), so cloth no longer folds through itself; a skirt keeps its own normals. A bottom with cover y0 .262 to .30 hides the hem of the top in it by itself. Edge light off where cloth turns away (pale patches).
+- His right red shoe is cut round (-.127,-.115).
 - After any change: `tools/clothes/wearall.js` CLOWEAR() = every style worn and drawn once, one line ok / BAD.
-- Known and open: crouching very low, jeans show through a high shoe's shaft; sitting, a T-shirt's hem can show behind a skirt (a cover y0 of .266 on the skirt cures it); sneakers with laces 9.5 to 12k corners, bomber and dungarees 10 to 12k (wish: 9k).
+- Known and open: crouching very low, jeans show through a high shoe's shaft; sneakers with laces 9.5 to 12k corners, bomber and dungarees 10 to 12k (wish: 9k).
 - The far shape is only for people in the world, never in the viewer or on a screen.
 
 Files: `13zy-cl-0kit.js` (fabrics, cloth, shader, wearing) · `13zy-cl-1tailor.js` (collars, plackets, skirts, hats, gloves ...) · `13zy-cl-2basics.js` (T-shirt, jeans, sneakers: the yardstick) · `13zy-cl-3first.js` (one piece for every other slot) · designers' files `13zy-cl-4…7*.js` · `13zy-cl-8screen.js` (the wardrobe). Look at things with `tools/clothes/` (README there).
