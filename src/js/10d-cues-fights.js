@@ -1,6 +1,6 @@
 /* ---------- the sounds of the market city and the iceberg, Sparta, the Maze, weapons, Mecharis, Inkwell and Pip's farm (cue, 10c) ----------
    1  the table. Dark and brassy in the Maze (mz-*), brass and drums in Sparta (war-*), both arranged from recorded notes by tools/sfx/stings.py; wood and plucked strings for Pip; switches, gears and data for Mecharis; muted trumpet for Inkwell
-   2  cuesIn(where, {usual:own}): in that place a usual cue sounds in the place's own way (a rank, a find), whoever plays it */
+   2  cuesIn(where, {usual:own}): in that place a usual cue sounds in the place's own way (a rank, a find), whoever plays it. CUE_TUNE: one tune at a time. A new cue that is a tune: add its name there */
 cues({/*cues*/
 /* ---- the market city: paper, doors, money, people ---- */
 cityLot:'writing-pen-tick 1 r.85 + foley-paper-touch .4 @.26 + impact-medium-firm .7 r.9 @.44 + foley-wood-touch .4 r.7 @.45 + money-register .5 @.66',   /* a plot is yours: signed, stamped, paid */
@@ -47,7 +47,7 @@ mazeBeat:'mz-beat .42',                                                         
 mazeRank:'mz-rank .48',
 mazeBig:'foley-card-slide .4 + mz-big .48 @.04',
 mazeCard:'foley-card-slide .45 + sting-bold-short .35 r.9 @.04',
-mazeLoot:'mechanical-latch-heavy .4 + money-coins-pour .45 r.9 @.08 + impact-light-soft .5 @.1',  /* what was in the chest */
+mazeLoot:'impact-light-soft .5 + money-coins-pour .45 r.9 @.05',  /* what was in the chest */
 mazeGive:'money-coins-pour .4 ~.08 d.8 + foley-fabric-touch .4',                             /* into the bag */
 mazeKey:'kn-impact-metal-light-000 .22 r1.1 + kn-impact-metal-light-001 .22 r1.25 @.08 + kn-impact-metal-light-003 .14 @.17',   /* keys on their ring */
 mazeCoin:'money-coin-drop .5 d.45 + mechanical-switch-heavy .5 @.42',                        /* the door that is fed a coin */
@@ -95,7 +95,14 @@ pipRank:'pip-rank .46',
 /*end*/});
 /* ================= 2: another sound in another place ================= */
 const CUE_IN=[];function cuesIn(on,o){CUE_IN.push([on,o]);}
-{const c0=cue;cue=function(k,o){for(const[on,m]of CUE_IN)if(m[k]&&on()){k=m[k];break;}return c0(k,o);};}
+/* the tunes: of several in one moment (a job done and with it a new rank) only the longest is heard, and a new level (levelUp) comes when that one is over */
+const CUE_TUNE=new Set(('mazeHeart mazeRelic mazeFloor mazeHall mazeGood mazeBad mazeLife mazeRank mazeBig mazeCard warPlace warRank warWave warChampion warPeace warBig warGood '+
+ 'mecCaught mecGood mecBig mecRank inkTin inkPay inkTada inkCard inkBig inkRank pipOne pipTwo pipBest pipGood pipBig pipRank pipBirthday rankUp cardBig setDone cardGood').split(' '));
+{const c0=cue,len=k=>Math.max(...cueParse(CUE[k]).map(L=>{const b=SMP.buf[L.f[0]];return L.at+(b?.8*(L.d?Math.min(L.d,b.duration):b.duration)/L.r:0);}));let P=null,end=0;
+ const go=()=>{const q=P,t=actx?actx.currentTime:0;P=null;if(q.k){c0(q.k,q.o);end=t+q.l;}if(q.up)c0('levelUp',{...q.up,at:Math.max(0,Math.min(3.2,end-t))});};
+ cue=function(k,o){for(const[on,m]of CUE_IN)if(m[k]&&on()){k=m[k];break;}if(o&&o.at||k!=='levelUp'&&!CUE_TUNE.has(k))return c0(k,o);
+  if(!P){P={k:'',o:null,l:-1,up:null};setTimeout(go,0);audio();if(actx)CUET._=actx.currentTime;/* counts as heard at once: a button needs no tap, a panel no sound of its own (10d-cues-menus) */}
+  if(k==='levelUp')P.up=o||{};else{const l=len(k);if(l>P.l){P.k=k;P.o=o;P.l=l;}}};}
 cuesIn(()=>state&&state.sparta,{rankUp:'warRank',cardBig:'warBig',setDone:'warBig',cardGood:'warGood',loot:'warLoot'});
 cuesIn(()=>state&&state.maze||typeof MZRD==='object'&&MZRD.on,{rankUp:'mazeRank',cardBig:'mazeBig',setDone:'mazeBig',cardGood:'mazeCard',loot:'mazeLoot'});
 cuesIn(()=>MEC.on,{rankUp:'mecRank',cardBig:'mecBig',setDone:'mecBig',cardGood:'mecGood'});
