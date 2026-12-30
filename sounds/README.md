@@ -59,3 +59,8 @@ Made by `tools/monsters/voices.py` out of real recordings, all CC0; nothing come
 Made by `tools/hands/sounds.py` (its header lists every source, all CC0 1.0, licence files read on 29 December 2026); `src/js/10d-cues-hands.js` says which moment plays them.
 - Clips of ESC-50 whose originals on freesound.org are CC0: 2-110011-A, 5-214759-A (cats: the alien's voice), 3-103401-A (a cupboard cracking), 5-191497-A (a creaking pier), 3-94342-A (wet leaves), 3-145387-A (swallowing), 3-164592-A, 3-164593-A, 3-164594-A (water).
 - The siren whistle and the small ocarina of the Versilian Community Sample Library (https://github.com/sgossner/VCSL), the trombone of the VSCO 2 Community Edition (https://github.com/sgossner/VSCO-2-CE).
+
+## The zoo's animals (zo-*)
+Made by `tools/biz/zoo_voices.py` (its header names both sources, both CC0); `src/js/13zx-biz-zoo-2live.js` says which moment plays them.
+- `zo-trump`, an elephant: a trumpet's long note of the VSCO 2 Community Edition (https://github.com/sgossner/VSCO-2-CE), slowed down, bent and shivering.
+- `zo-sheep`, a sheep (a little faster: a goat): ESC-50 clip 1-121951-A (https://github.com/karolpiczak/ESC-50), its original on freesound.org is CC0.

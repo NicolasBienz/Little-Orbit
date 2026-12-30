@@ -261,6 +261,7 @@ CRZ.monkey.pose=(S,B,dt)=>{const T=S.T,I=S.in,hop=to(S,'ho',I.fly?1:0,dt,12),a=a
 /* one step of one animal: S.in must be set */
 CRK.zoo=(k,S,B,dt)=>{S.T=(S.T??S.i*7.3+Math.random()*9)+dt;const I=S.in;S.v=I.v;S.blk=0;S.k=S.k||1;S.ph=S.ph||0;CRZ[k].pose(S,B,dt);CRK.lids(B,Math.max(S.blk||0,CRK.blink(S,dt)));B.solve();};
 CRK.zooKind=k=>CRK.kind('z_'+k,CRZ[k].f,{coarse:CRZ[k].coarse});CRK.zooFirst=k=>CRK.first('z_'+k,CRZ[k].f,{coarse:CRZ[k].coarse});
+/* the same tools for the animals of a zoo at home (13zx-biz-zoo-1) */CRK.zooKit={quad,legSkin,hoofs,paws,wings,legBones,birdLegs,spread,tail,rowOn,acts,walk,four,ears,wingsOpen,two,preen,LAT,PACE,S2};
 }
 /* ---- in the zoo ---- */
 {const h0=zooHerds,k0=bolZoo;let P=null;

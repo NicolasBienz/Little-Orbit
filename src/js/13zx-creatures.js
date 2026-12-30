@@ -125,7 +125,7 @@ CRK.one=function(K,mat,ink){const g=new THREE.Group(),m=new THREE.SkinnedMesh(K.
   return{g,m,k:L[1],B,put,detail(lo,inkOn){const G=lo?K.lo:K.full;if(m.geometry!==G){m.geometry=G;if(L[1])L[1].geometry=lo?K.inkLo:K.ink;}if(L[1])L[1].visible=inkOn;}};};
 
 /* ---- many of a kind at once ---- the lit skin with its patterns: aS = [pattern, tint, shine, strength], aD the second colour. Patterns: 1 short fur 2 a giraffe's patches 3 a jaguar's rosettes 4 soft feathers 5 wool 6 rings of growth (strength = how far from the middle)
-   7 wrinkled scaly skin 8 long coarse hair 9 two colours with a clean edge between them (strength .5) 10 a parrot's bands */
+   7 wrinkled scaly skin 8 long coarse hair 9 two colours with a clean edge between them (strength .5) 10 a parrot's bands 11 soft hide with creases */
 const VX=`attribute vec4 skinIndex,skinWeight,aS;attribute vec3 aD;attribute float aRow;uniform highp sampler2D uBt;varying vec3 vRp,vRn,vRd;varying vec4 vRs,vRt;flat varying float vPt;
 mat4 crB(float i){int x=int(i+.5)*3,y=int(aRow+.5);return transpose(mat4(texelFetch(uBt,ivec2(x,y),0),texelFetch(uBt,ivec2(x+1,y),0),texelFetch(uBt,ivec2(x+2,y),0),vec4(0.,0.,0.,1.)));}
 mat4 crS(){return crB(skinIndex.x)*skinWeight.x+(skinWeight.y>0.?crB(skinIndex.y)*skinWeight.y:mat4(0.))+(skinWeight.z>0.?crB(skinIndex.z)*skinWeight.z:mat4(0.))+(skinWeight.w>0.?crB(skinIndex.w)*skinWeight.w:mat4(0.));}
@@ -152,7 +152,8 @@ else if(pt==6.){float r=.5+.5*sin(w*34.);r=mix(r,.5,smoothstep(.15,.5,fwidth(w)*
 else if(pt==7.){vec3 v=crV(q*vec3(1.,1.25,1.)*34.);float c=smoothstep(.02,.22,v.y);c=mix(c,.8,smoothstep(.25,.9,fw*34.));ht=c;cB*=.62+.36*c+.16*v.z*c;}
 else if(pt==8.){vec3 p=q+sd;float n=crN(vec3(p.x,p.y*.75,p.z*.13),85.,fw),n2=crN(vec3(p.x,p.y*.7+p.z*.2,p.z*.16)+.37,38.,fw);ht=n+n2;cB=mix(cB,cD,smoothstep(.45,.80,n2)*.55)*(.70+.60*n);}
 else if(pt==9.){float n=crN(q*vec3(1.,.4,.7)+sd,100.,fw),e=w+(n-.5)*.05,a=max(.012,fwidth(w)*.7);cB=mix(cD,cB,smoothstep(.5-a,.5+a,e))*(.84+.30*n);ht=n*.7;}
-else if(pt==10.){float n=crN(q*vec3(1.,.35,.5)+sd,120.,fw);cB=mix(cD,cB,.5+.5*n)*(.86+.28*n);ht=n;}}
+else if(pt==10.){float n=crN(q*vec3(1.,.35,.5)+sd,120.,fw);cB=mix(cD,cB,.5+.5*n)*(.86+.28*n);ht=n;}
+/* 11 soft hide with long creases across (an elephant; 13zx-biz-zoo-1) */else if(pt==11.){vec3 p=q+.020*crN(q+sd,9.,fw);vec3 v=crV(p*vec3(11.,27.,11.)+sd*3.);float c=mix(smoothstep(0.,.16,v.y),1.,smoothstep(.15,.6,fw*27.)),n=crN(q+sd,70.,fw),b=crN(q+sd,6.,fw);ht=c*.7+n*.35;cB*=(.80+.18*c)*(.86+.12*n+.14*b);}}
 cB*=mix(vec3(1.),vRt.yzw,vRs.y);diffuseColor.rgb*=cB;`).replace('#include <roughnessmap_fragment>','float roughnessFactor=roughness;roughnessFactor=mix(roughnessFactor,.16,clamp(vRs.z,0.,1.));')
      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 {float k=(pt==5.?.010:pt==6.||pt==7.?.006:.0032)*smoothstep(.02,.004,fw);if(k>1e-6&&pt>.5){vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition),r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);vec2 dh=vec2(dFdx(ht),dFdy(ht))*k;normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*r1+dh.y*r2));}}`)
