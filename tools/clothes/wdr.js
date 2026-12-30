@@ -1,0 +1,3 @@
+/* the wardrobe in the test browser (no frames of its own there): DRW(n) draws n times, DRQ() until every picture is taken; says how long they took. */
+window.DRW=(n=30,ms=33)=>{const p=performance.now.bind(performance);let mx=0,s=0;for(let i=0;i<n;i++){WDR.now=p()-ms;const a=p();charDraw();const d=p()-a;s+=d;mx=Math.max(mx,d);}return`${n} drawn, ${(s/n).toFixed(1)} ms each, longest ${mx.toFixed(0)}`;};
+window.DRQ=()=>{let n=0;const a=performance.now();while(WDR.q.length&&n<200&&performance.now()-a<50000){DRW(1);n++;}return`${n} frames, ${(performance.now()-a).toFixed(0)} ms, ${WDR.q.length} left, ${WDR.P.size} pictures`;};

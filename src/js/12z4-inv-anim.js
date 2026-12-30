@@ -44,7 +44,7 @@ function invhPx(d=INVH_D){return innerHeight/2/(d*Math.tan(31*D2R));}   /* pixel
 /* a hose with fixed points that are only moved: HOSE_N rings of HOSE_M along a curve, nothing made anew while it plays */
 const HOSE_N=26,HOSE_M=14;
 function invhHose(){const g=new THREE.BufferGeometry(),n=(HOSE_N+1)*(HOSE_M+1),ix=[];for(const k of['position','normal'])g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage));
-  for(let i=0;i<HOSE_N;i++)for(let j=0;j<HOSE_M;j++){const a=i*(HOSE_M+1)+j,b=a+HOSE_M+1;ix.push(a,a+1,b,b,a+1,b+1);}g.setIndex(ix);return g;}/* facing outwards: the outline round it is its inside */
+  for(let i=0;i<HOSE_N;i++)for(let j=0;j<HOSE_M;j++){const a=i*(HOSE_M+1)+j,b=a+HOSE_M+1;ix.push(a,a+1,b,b,a+1,b+1);}g.setIndex(ix);{const U=[];for(let i=0;i<=HOSE_N;i++)for(let j=0;j<=HOSE_M;j++)U.push(i/HOSE_N,j/HOSE_M);g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.userData.hose=1;}/* uv: along it, round it (his sleeves, 13zy-cl-1fp) */return g;}/* facing outwards: the outline round it is its inside */
 const _ho=[...Array(6)].map(()=>new V3());
 /* along the cubic A,B,C,D, r0 thick at the hand, r1 at the far end */
 function invhHoseSet(g,A,B,C,D,r0,r1){const P=g.attributes.position,Q=g.attributes.normal,[p,t,n,b,q]=_ho;n.set(0,0,1);let k=0;
@@ -77,7 +77,7 @@ function invhDraw(){if(INVH.armM)INVH.armM.uniforms.uCol.value.copy(fpArmRgb());
 function invhHeld(){if(typeof vmCam==='undefined')return null;for(const g of vmCam.children){if(!g.visible||g===VMSM.g||(typeof FPA!=='undefined'&&FPA.arms.includes(g))||(typeof WGUN!=='undefined'&&g===WGUN.vm))continue;
     const H={g,it:[],gl:[],at:[null,null]},b=new THREE.Box3();vmCam.updateMatrixWorld(true);
     const walk=(o,hand,thing)=>{if(!o.visible)return;if(o.userData.vmThing){hand=false;thing=true;}else if(o.userData.fpHand&&!thing)hand=true;
-      if(o.isMesh){(hand?H.gl:H.it).push(o);if(hand&&o.material!==ARM_M&&o.material.side!==THREE.BackSide&&!b.setFromObject(o).isEmpty()){const n=b.getCenter(new V3()).project(vmCam),i=n.x>0?0:1;if(!H.at[i])H.at[i]=[(n.x+1)/2*innerWidth,(1-n.y)/2*innerHeight];}}
+      if(o.isMesh){(hand?H.gl:H.it).push(o);if(hand&&o.material!==ARM_M&&!o.userData.slv&&o.material.side!==THREE.BackSide&&!b.setFromObject(o).isEmpty()){const n=b.getCenter(new V3()).project(vmCam),i=n.x>0?0:1;if(!H.at[i])H.at[i]=[(n.x+1)/2*innerWidth,(1-n.y)/2*innerHeight];}}
       for(const c of o.children)walk(c,hand,thing);};
     walk(g,false,false);return H;}return null;}
 /* the middle of the thing itself (camera space): it tumbles about that */

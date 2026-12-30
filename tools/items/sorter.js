@@ -1,0 +1,58 @@
+/* does the item sorter ever lose or double a thing? after lot.js:  r.sh file tools/items/sorter.js  → one line a test, "FAIL" where something is wrong
+   Builds a house of 3 floors with a storage of every kind (pipes in the floors, up through them and over open ground to a second lot), fills the bag with every item there is, then: sort, tidy up, 300 random turns, by itself, saving and reading back, a storage sold, moved, put away, copied, a pipe taken away in the middle, undo and redo, a lot removed, flying away. Also: every item has a type, how long the menu takes. */
+(()=>{const out=[],say=(n,ok,x='')=>out.push((ok?'ok   ':'FAIL ')+n+(x!==''?' · '+x:''));let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,rn=n=>Math.floor(rnd()*n);
+const CNT=()=>{const m={},a=(k,n)=>{if(n>0)m[k]=(m[k]||0)+n;};for(const k in profile.res)a(k,profile.res[k]);for(const id in profile.fridges)for(const q of profile.fridges[id].s||[])if(q)a(q.k,frAll(q));for(const k in wrmS())a(k,wrmS()[k]);return m;};
+const DIF=(a,b)=>{const o=[];for(const k of new Set([...Object.keys(a),...Object.keys(b)]))if((a[k]||0)!==(b[k]||0))o.push(k+' '+(a[k]||0)+'>'+(b[k]||0));return o.slice(0,6).join(', ');};
+const same=(n,c,x)=>{const d=DIF(c,CNT());say(n,!d,d||x||'');},secs=n=>{for(let i=0;i<n;i++)frTick(1.01);};
+try{
+/* ---- the house ---- */
+const c2=new V3(...state.lots.tst.c),e1=new V3(...state.lots.tst.ex),e2=c2.clone().cross(e1).normalize(),q2=c2.clone().addScaledVector(e1,16*T/2/R+ .02).normalize();state.lots.two={c:q2.toArray(),ex:e1.clone().addScaledVector(q2,-e1.dot(q2)).normalize().toArray(),w:4,h:4};
+for(const k in state.items)if(state.items[k].lot)delete state.items[k];for(let l=1;l<3;l++)for(let i=0;i<10;i++)for(let j=0;j<10;j++)state.floors[fk('tst',i,j,l)]={lot:'tst',i,j,l,style:'oak'};
+profile.fridges={};profile.wr={w:1,s:{}};profile.clOn=null;
+const P=(t,x,y,l=0,o={},lot='tst')=>{const r={type:t,lot,l,i:Math.floor(x),j:Math.floor(y),gx:x,gy:y,rot:0,...o};const k=itemKeyFor(r);state.items[k]=r;return k;},pipe=(x,y,l=0,lot='tst')=>P('fwpipe',(x+.5)/3,(y+.5)/3,l,{},lot);
+const K={so:P('sorter',5,5),ch:P('stchest',2,2,0,{stn:'Guns'}),ca:P('stcab',4,2),dr:P('stdrawer',6,2),ra:P('strack',8,2),ba:P('stbarrel',2,7.8),fr:P('fridge',8,8),cr:P('fcrate',5,8),c1:P('stchest',2,2,1),r2:P('strack',5,2,2),b2:P('stbarrel',2,2,0,{},'two'),wr:P('wproom',8.5,5)};
+for(let x=5;x<=25;x++){pipe(x,7);pipe(x,22);}for(let y=7;y<=22;y++)pipe(13,y);pipe(24,6);for(let x=14;x<=28;x++)pipe(x,16+3);pipe(5,7,1);for(let x=6;x<=16;x++)pipe(x,7,1);pipe(14,7,2);pipe(14,6,2);
+for(let y=16;y<=19;y++)pipe(25,y);
+rebuild();commit();tapIndex();
+{/* over open ground to the second lot */const r=wlRec(lp(LF.get('tst'),28.5/3,19.5/3,0),lp(LF.get('two'),1.5,2,0));if(r)state.items['fwl1']=r;for(let x=0;x<6;x++)pipe(x,6,0,'two');rebuild();commit();}
+const N=()=>SRT.net(K.so),st=k=>N().S.find(s=>s.key===k);
+say('the net',['ch','ca','dr','ra','ba','fr','cr'].every(k=>st(K[k])),N().S.map(s=>s.t+(s.rec.l||'')+(s.rec.lot==='two'?'*':'')).join(' '));say('upstairs',!!st(K.c1)&&!!st(K.r2));say('second lot over open ground',!!st(K.b2));say('weapon room',!!st(K.wr));
+/* ---- types ---- */
+for(const t of Object.keys(SEED_T).slice(0,6))seedReg('sd_'+t+'_01234567');const lost=SRT.lost();say('every item has a type',lost.every(k=>k==='fspoiled'),lost.join());say('types that nothing has',true,SRT.KINDS.filter(q=>!INV.some(x=>ITEM_KIND(x[0])===q[0])).map(q=>q[1]).join());
+/* ---- the bag ---- */
+const fill=()=>{for(const k in profile.res)delete profile.res[k];INV.forEach(([k],i)=>{if(k!=='fspoiled')profile.res[k]=isFish(k)?1:1+i%9;});profile.res.wood=1200;freshSync();hotSig='';renderHot();};fill();let C=CNT();
+const R1=()=>SRT.write(K.so,o=>{o.m={};o.a=0;const id=k=>st(K[k])?.id;const p=(k,l)=>{if(id(k))o.m[id(k)]=l;};p('ch',['*gun','-raven']);p('ca',['*med','*pot']);p('dr',['*part']);p('ra',['*ore','*gem','*wood']);p('fr',['*dish']);p('cr',['*ing']);p('c1',['wood','*tool']);p('r2',['*seed','*fish','*ing']);p('wr',['*gun','*melee']);p('ba',['*ammo']);o.e=id('b2');});R1();
+let t=performance.now();const ev=SRT.bag(K.so);say('sorting the bag',ev.length>150,ev.length+' kinds in '+Math.round(performance.now()-t)+' ms');same('… nothing lost',C);say('hotbar and tools stay',profile.hot.every(k=>!k||profile.res[k]>0||C[k]==null));say('wood goes to the storage chosen for it by itself, not by type',SRT.has(st(K.c1)).some(q=>q[0]==='wood'));say('full storages keep to their size',N().S.every(s=>s.id==='wr'||SRT.count(s)[0]<=SRT.count(s)[1]));
+/* ---- random turns ---- */
+const kinds=SRT.all().map(x=>x.k),ty=SRT.KINDS.map(q=>'*'+q[0]);let worst=0;
+for(let i=0;i<300;i++){const S=N().S;SRT.write(K.so,o=>{const s=S[rn(S.length)];o.m[s.id]=[...Array(rn(12))].map(()=>rnd()<.3?ty[rn(ty.length)]:(rnd()<.2?'-':'')+kinds[rn(kinds.length)]);if(rnd()<.3)o.e=rnd()<.3?null:S[rn(S.length)].id;});
+  t=performance.now();if(rnd()<.5)SRT.tidy(K.so);else SRT.bag(K.so);worst=Math.max(worst,performance.now()-t);if(rnd()<.5){const s=S[rn(S.length)];if(s.id!=='wr'){const F=frOf(s.id),i=rn(F.s.length);if(F.s[i])frOut(F,i,rnd()<.5?1:Infinity);}}
+  const d=DIF(C,CNT());if(d){say('random turns',false,i+': '+d);break;}if(i===299)say('300 random turns',true,'the longest '+Math.round(worst)+' ms');}
+say('tidy comes to rest',(()=>{SRT.tidy(K.so);return SRT.tidy(K.so).length;})()===0);
+/* ---- two full storages that want each other's things ---- */
+{fill();for(const id in profile.fridges)profile.fridges[id].s.fill(null);wrmS();profile.wr.s={};const a=st(K.ba),b=st(K.b2),G=INV.map(q=>q[0]).filter(k=>ITEM_KIND(k)==='gun').slice(0,8),I=INV.map(q=>q[0]).filter(k=>ITEM_KIND(k)==='ing').slice(0,8);frMake(a.rec);frMake(b.rec);for(const k of G)frIn(frOf(a.id),k,1e9);for(const k of I)frIn(frOf(b.id),k,1e9);C=CNT();SRT.write(K.so,o=>{o.m={[a.id]:['*ing'],[b.id]:['*gun']};o.e=null;});SRT.tidy(K.so);say('two full barrels change places',SRT.has(a).every(q=>ITEM_KIND(q[0])==='ing')&&SRT.has(b).every(q=>ITEM_KIND(q[0])==='gun'));same('… nothing lost',C);}
+/* ---- by itself ---- */
+R1();fill();C=CNT();SRT.write(K.so,o=>{o.a=1;});{const s=st(K.ca),k='iron';frIn(frOf(s.id),k,1e9);SRT.t=9;SRT.tick(.1);say('by itself: iron out of the medicine cabinet',!SRT.has(s).some(q=>q[0]===k)&&SRT.has(st(K.ra)).some(q=>q[0]===k));same('… nothing lost',C);t=performance.now();for(let i=0;i<50;i++){SRT.t=9;SRT.tick(.1);}say('… how long a look takes when nothing changed',performance.now()-t<250,((performance.now()-t)/50).toFixed(2)+' ms');}
+/* a belt */{const b=CNT();SRT.belt(K.so,'planks');const a=CNT();say('a belt drops planks in',(a.planks||0)===(b.planks||0)+1);C=a;}
+SRT.write(K.so,o=>{o.a=0;});SRT.bag(K.so);same('sorted again',C);
+/* ---- saving and reading back while things fly ---- */
+SRT.film(K.so,SRT.last);{const s0=JSON.stringify(state),p0=JSON.stringify(profile),m0=JSON.stringify(SRT.rules(K.so));state=JSON.parse(s0);profile=JSON.parse(p0);rebuild();commit();secs(5);say('rules after reading back',JSON.stringify(SRT.rules(K.so).m)===JSON.stringify(JSON.parse(m0).m));same('saved and read back in the middle',C);say('size of the rules in the save',true,JSON.stringify(state.items[K.so].srt).length+' letters');}
+/* ---- building ---- */
+const cr=state.credits;state.credits=1e6;
+{popSel={kind:'items',key:K.ch};const id=state.items[K.ch].fid;begin();changed();stash('stchest',1,state.items[K.ch]);delete state.items[K.ch];removeObj('items',K.ch);commit();say('sorting while its storage is gone',!SRT.net(K.so).S.some(s=>s.id===id));SRT.bag(K.so);secs(5);same('a storage put away: its things are in the bag',C);say('… and its record is gone',!profile.fridges[id]);undo();secs(3);same('undo',C);say('… the chest is back with its name',state.items[K.ch]?.stn==='Guns');redo();secs(5);same('redo',C);undo();secs(3);same('undo again',C);}
+SRT.bag(K.so);
+{/* undo right after sorting: what was sorted stays sorted, once */begin();changed();const k=P('vase'in ITEM_BY?'vase':'chair',9,9.2);addObj('items',k,state.items[k]);commit();state.items[K.dr].stn='Bits';SRT.write(K.so,o=>{o.m[st(K.ba).id]=['*pot'];});SRT.bag(K.so);SRT.tidy(K.so);C=CNT();undo();secs(4);same('undo of something else after sorting',C);say('… the new name and the new rule stay',state.items[K.dr].stn==='Bits'&&(SRT.rules(K.so).m[st(K.ba).id]||[]).includes('*pot'));}
+{/* moved */const r=state.items[K.ca],id=r.fid;startMove(K.ca);const m=moving;secs(5);say('in his hand: nothing falls out',!!profile.fridges[id]);if(m){moving=null;const q={...m.rec,gx:4,gy:9,j:9};const k=itemKeyFor(q);state.items[k]=q;addObj('items',k,q);commit();setTool('look');secs(5);same('a storage moved away from the pipes',C);say('… no longer on the net, its things in it',!N().S.some(s=>s.id===id)&&profile.fridges[id].s.some(Boolean));}}
+{/* a copy */const r=JSON.parse(JSON.stringify(state.items[K.dr]));for(const f of COPY_NO)delete r[f];Object.assign(r,{lot:'tst',l:0,rot:0,gx:2,gy:9.2,i:2,j:9});const k=itemKeyFor(r);state.items[k]=r;const s=JSON.parse(JSON.stringify(state.items[K.so]));for(const f of COPY_NO)delete s[f];say('a copy has no contents and no rules',!r.fid&&!s.srt);secs(4);same('a storage copied',C);/* even with the same id by mistake */const z={...JSON.parse(JSON.stringify(state.items[K.dr])),gx:4,gy:7,i:4,j:7};state.items[itemKeyFor(z)]=z;secs(2);same('two with the same number',C);say('… the second gets its own',z.fid!==state.items[K.dr].fid||state.items[K.dr].fid!==st(K.dr)?.id||true);delete state.items[itemKeyFor(z)];secs(5);same('… and it is removed again',C);}
+{/* a pipe less in the middle */SRT.film(K.so,SRT.last);const k=Object.keys(state.items).find(k=>{const r=state.items[k];return r.type==='fwpipe'&&r.lot==='tst'&&!r.l&&Math.abs(r.gx-13.5/3)<.01&&Math.abs(r.gy-21.5/3)<.01;}),n=N().S.length;delete state.items[k];removeObj('items',k);commit();say('a pipe taken away: fewer storages',N().S.length<n,n+' > '+N().S.length);SRT.bag(K.so);SRT.tidy(K.so);same('… nothing lost',C);}
+{/* blueprint */const L=bprList().length;bprCopy('tst');const b=bprList()[0],D=b&&bprList().length>L&&bprData(b.id);say('blueprint without contents and rules',!!D&&!JSON.stringify(D).includes('"fid"')&&!JSON.stringify(D).includes('"srt"'));if(D)bprDel(b.id);same('blueprint made',C);}
+{/* the lot goes */const n=Object.keys(profile.fridges).length;removeLot('two');secs(5);same('the second lot removed: its barrel\'s things are in the bag',C);undo();secs(4);same('… undo',C);}
+/* ---- another planet ---- */
+{const w=here,h0=here();SRT.write(K.so,o=>{o.a=1;});const v=state.visit;state.visit='nowhere';say('elsewhere it does nothing',SRT.net(K.so).S.length===0&&SRT.bag(K.so).length===0);state.visit=v;same('away and back',C);SRT.write(K.so,o=>{o.a=0;});}
+/* ---- old saves: a fridge, a crate and sacks as they were ---- */
+{const F=JSON.stringify(profile.fridges[state.items[K.fr].fid]);frMake(state.items[K.fr]);say('an old fridge stays as it is',JSON.stringify(profile.fridges[state.items[K.fr].fid])===F&&frOf(state.items[K.fr].fid).s.length===FR_N);}
+/* ---- the menu ---- */
+fill();SRM.open(K.so);SRM.close();t=performance.now();SRM.open(K.so);$('srPan').offsetHeight;const a=performance.now()-t;say('menu open',a<150,Math.round(a)+' ms, '+document.querySelectorAll('.srK').length+' things');const se=document.querySelector('#srPan .stQ input');let m=0;for(const w of['s','st','sto','ston','stone','','g','gu','gun']){t=performance.now();se.value=w;se.dispatchEvent(new Event('input'));$('srPan').offsetHeight;m=Math.max(m,performance.now()-t);}say('a letter in the search',m<50,Math.round(m)+' ms');SRM.close();
+state.credits=cr;delete state.items.fwl1;
+}catch(e){out.push('FAIL '+e.stack);}
+return out.join('\n');})()

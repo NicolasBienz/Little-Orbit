@@ -2,9 +2,9 @@
    More rows for POKE (13zy-use-poke), sorted after 13zy-use-small.
    · Carousel, big wheel: a right click sits you on the nearest animal, swing, cup or cabin while it goes round. RID = the ride you're on {k key, o its model, s the moving part you sit on, w seat [x,y,z,turn] in it}: BOL.ride does the camera and the
      pose (13n6, q.home). Right click or a step gets you off where you got on. The fairground organ plays (tunePlay 'rueda'), your companion sits in the next seat. SEATS[type](style) = which parts are seats and how he sits in them.
-   · Paintings and statues: CLO = the camera goes up to the thing, round a statue it sways a little; any step, a right click or a menu brings it back.
+   · Paintings and statues: RCLO = the camera goes up to the thing, round a statue it sways a little; any step, a right click or a menu brings it back.
    · Stalls: one snack for six times what it's worth (Bolon's price, 13p), only where real food fits (SNK); the others have a small gesture. */
-var RID=null,CLO={on:0,k:0},SNK,rideTick;
+var RID=null,RCLO={on:0,k:0},SNK,rideTick;
 {const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);},S=(n,o)=>{try{sample(n,o);}catch(e){}};
 const flat=a=>Math.hypot(a.x,a.z);
 /* [is it a seat?, x, y, z, turn] in the part's own frame, y = where he sits */
@@ -38,21 +38,21 @@ rideTick=dt=>{if(RID){if(!BOL.ride||!BOL.ride.home){const D=RID;RID=null;D.h.rem
 const INKT_on=()=>here()==='noir';/* 13s4 runs bolRideTick itself there */
 for(const t of['bgcarou','bgwheel'])POKE[t]=[q=>q.r.type==='bgwheel'?'Ride the wheel':styOf(q.r)==='swing'?'Take a swing':styOf(q.r)==='cups'?'Sit in a cup':'Hop on','',[],board];
 {const c0=updateCamera,a=V(),u=V();updateCamera=function(dt){c0(dt);if(!RID||!RID.sm||!fp||!BOL.ride)return;const o=BOL.ride.o;if(!o)return;RID.h.getWorldPosition(a);u.copy(a).normalize();if(!fp.tp){camera.position.addScaledVector(u,(RID.id==='bgwheel'?-.30:-.12)*sm(RID.t/.45));camera.updateMatrixWorld();}};
- const a0=avatarUpdate;avatarUpdate=function(dt){a0(dt);if(CLO.k>.4){avatar.visible=false;return;}/* he'd stand in the way */if(!RID||!RID.sm||!fp||!BOL.ride)return;const k=1-(1-SMALL)*sm(RID.t/.45);avatar.scale.setScalar(k);if(RID.t>=.45){RID.h.getWorldPosition(a);avatar.position.copy(a).addScaledVector(u.copy(a).normalize(),-.46*k);}avatar.updateMatrixWorld(true);};}
+ const a0=avatarUpdate;avatarUpdate=function(dt){a0(dt);if(RCLO.k>.4){avatar.visible=false;return;}/* he'd stand in the way */if(!RID||!RID.sm||!fp||!BOL.ride)return;const k=1-(1-SMALL)*sm(RID.t/.45);avatar.scale.setScalar(k);if(RID.t>=.45){RID.h.getWorldPosition(a);avatar.position.copy(a).addScaledVector(u.copy(a).normalize(),-.46*k);}avatar.updateMatrixWorld(true);};}
 /* ================= a closer look ================= */
 const box=o=>{o.updateMatrixWorld(true);const b=new THREE.Box3(),I=new THREE.Matrix4().copy(o.matrixWorld).invert(),M=new THREE.Matrix4();o.traverse(m=>{if(!m.isMesh||!m.visible||!m.geometry||m.userData.sty)return;if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();const q=m.geometry.boundingBox.clone().applyMatrix4(M.multiplyMatrices(I,m.matrixWorld));if(isFinite(q.min.x)&&isFinite(q.max.x))b.union(q);});return b;};
-const close=q=>{const b=box(q.o);if(b.isEmpty())return false;Object.assign(CLO,{on:1,o:q.o,key:q.k,wall:!!ITEM_BY[q.r.type].wall,b,t:0,p:fp.p.clone()});S('foley-fabric-slide',{g:.16,rate:1.3});return false;};
-const stop=()=>{if(CLO.on)CLO.on=0;};
-const cloTick=dt=>{if(!CLO.on&&!CLO.k)return;CLO.t+=dt;/* a model may still be on its way */if((CLO.bt=(CLO.bt||0)+dt)>.5&&CLO.o&&CLO.o.parent){CLO.bt=0;const b=box(CLO.o);if(!b.isEmpty())CLO.b=b;}if(CLO.on&&(!fp||fp.sit||fp.hs||fp.inRocket||flight||VIT.down||mousePanel()||objs.items.get(CLO.key)!==CLO.o||fp.p.angleTo(CLO.p)*R>.35))CLO.on=0;CLO.k=Math.max(0,Math.min(1,CLO.k+(CLO.on?dt/.55:-dt/.35)));if(!CLO.k)CLO.o=null;};
-{const c0=updateCamera,_e=V(),_c=V(),_d=V(),_m=new THREE.Matrix4(),_u=V(),_k=new THREE.Quaternion();updateCamera=function(dt){c0(dt);if(!CLO.k||!CLO.o||!fp||flight)return;const{o,b}=CLO,sz=b.getSize(_s),t=Math.tan(camera.fov*Math.PI/360);
+const close=q=>{const b=box(q.o);if(b.isEmpty())return false;Object.assign(RCLO,{on:1,o:q.o,key:q.k,wall:!!ITEM_BY[q.r.type].wall,b,t:0,p:fp.p.clone()});S('foley-fabric-slide',{g:.16,rate:1.3});return false;};
+const stop=()=>{if(RCLO.on)RCLO.on=0;};
+const cloTick=dt=>{if(!RCLO.on&&!RCLO.k)return;RCLO.t+=dt;/* a model may still be on its way */if((RCLO.bt=(RCLO.bt||0)+dt)>.5&&RCLO.o&&RCLO.o.parent){RCLO.bt=0;const b=box(RCLO.o);if(!b.isEmpty())RCLO.b=b;}if(RCLO.on&&(!fp||fp.sit||fp.hs||fp.inRocket||flight||VIT.down||mousePanel()||objs.items.get(RCLO.key)!==RCLO.o||fp.p.angleTo(RCLO.p)*R>.35))RCLO.on=0;RCLO.k=Math.max(0,Math.min(1,RCLO.k+(RCLO.on?dt/.55:-dt/.35)));if(!RCLO.k)RCLO.o=null;};
+{const c0=updateCamera,_e=V(),_c=V(),_d=V(),_m=new THREE.Matrix4(),_u=V(),_k=new THREE.Quaternion();updateCamera=function(dt){c0(dt);if(!RCLO.k||!RCLO.o||!fp||flight)return;const{o,b}=RCLO,sz=b.getSize(_s),t=Math.tan(camera.fov*Math.PI/360);
    b.getCenter(_c);const eye=o.worldToLocal(_e.copy(camera.position));let d;
-   if(CLO.wall){_d.set(0,0,Math.sign(eye.z-_c.z)||1);d=Math.max(sz.y,sz.x/camera.aspect)/2/t*1.18+sz.z/2;}
-   else{_d.set(eye.x-_c.x,0,eye.z-_c.z).normalize();const a=.30*Math.sin(CLO.t*.55);_d.applyAxisAngle(_u.set(0,1,0),a);_d.y=.16;_d.normalize();const w=Math.hypot(sz.x,sz.z)*.5;d=Math.min(Math.max(sz.y,w*2/camera.aspect)/2/t*1.10+w*.6,Math.max(.8,eye.distanceTo(_c)));}
-   const E=o.localToWorld(_c.clone().addScaledVector(_d,d)),T=o.localToWorld(_c.clone()),up=T.clone().normalize();_m.lookAt(E,T,up);_k.setFromRotationMatrix(_m);const u=sm(CLO.k);camera.position.lerp(E,u);camera.quaternion.slerp(_k,u);camera.updateMatrixWorld();};
- const f0=fpInteract;fpInteract=function(how){if(CLO.on&&CLO.k>.3){stop();return;}return f0(how);};
- const s0=fpStep;fpStep=function(dt,fw,st){if(CLO.on&&(fw||st))stop();return s0(dt,fw,st);};
- const v0=vmRenderPass;vmRenderPass=function(m){if(CLO.k>.25)return;return v0(m);};
- const t0=updateBpTip0;updateBpTip0=function(el){if(CLO.on){el.classList.remove('on');el.innerHTML='';return;}return t0(el);};}
+   if(RCLO.wall){_d.set(0,0,Math.sign(eye.z-_c.z)||1);d=Math.max(sz.y,sz.x/camera.aspect)/2/t*1.18+sz.z/2;}
+   else{_d.set(eye.x-_c.x,0,eye.z-_c.z).normalize();const a=.30*Math.sin(RCLO.t*.55);_d.applyAxisAngle(_u.set(0,1,0),a);_d.y=.16;_d.normalize();const w=Math.hypot(sz.x,sz.z)*.5;d=Math.min(Math.max(sz.y,w*2/camera.aspect)/2/t*1.10+w*.6,Math.max(.8,eye.distanceTo(_c)));}
+   const E=o.localToWorld(_c.clone().addScaledVector(_d,d)),T=o.localToWorld(_c.clone()),up=T.clone().normalize();_m.lookAt(E,T,up);_k.setFromRotationMatrix(_m);const u=sm(RCLO.k);camera.position.lerp(E,u);camera.quaternion.slerp(_k,u);camera.updateMatrixWorld();};
+ const f0=fpInteract;fpInteract=function(how){if(RCLO.on&&RCLO.k>.3){stop();return;}return f0(how);};
+ const s0=fpStep;fpStep=function(dt,fw,st){if(RCLO.on&&(fw||st))stop();return s0(dt,fw,st);};
+ const v0=vmRenderPass;vmRenderPass=function(m){if(RCLO.k>.25)return;return v0(m);};
+ const t0=updateBpTip0;updateBpTip0=function(el){if(RCLO.on){el.classList.remove('on');el.innerHTML='';return;}return t0(el);};}
 const look=['Look closer','',[],close];for(const id of['painting',...PNT.ids])POKE[id]=look;for(const id of['statue','hlrifle','hlriflehd'])if(ITEM_BY[id]&&!POKE[id])POKE[id]=look;
 /* ================= the corner cupboard's drawer ================= the kitchen's own moving part (13zx-kitchen2): out, and shut again when you go */
 const DR=new Map(),kitOf=o=>{let k=null;o.traverse(g=>{if(!k&&g.userData.kit&&g.userData.kit.t&&'drw'in g.userData.kit.t)k=g.userData.kit;});return k;};

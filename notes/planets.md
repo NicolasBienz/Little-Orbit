@@ -111,7 +111,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   Test helpers: tools/headless (atlin.sh, atl0.js, gfilm.js, fight.js…).
 - 13m5a-atlantis-skins (header: the file format) + 13m6c: the sea creatures come from `models/far/sea_<name>.bin`, made by `python3 blender/atlantis/make_sea.py [names] --view <folder>`; rebuild after changing one. The old shapes in JS stand in until a file has arrived. `seaSleep` frees their pictures when you leave, `seaWake` brings them back in flight.
 - 12q9b oxygen (header): 45 s a breath (`OX_LUNG`, the user's rule) plus `oxTankCap()`; `oxUnder`, `oxPause`, `OX.free` = air where he is; bubbles `oxBub`; other avatars `st.ox`.
-- 13m8 water gear: `OGD` the things, `OGV` the numbers, `ogSet/ogWorn/ogAct/ogWear`, saved in `profile.dive`; armour and gear never together. 13m8b looks (`OG_TP` body, `OG_FP` first person). 13m8c the remote (`SEAC`), `RECIPES` with `at:'sea'`, finds `SEA_GET`, air columns `SEA_WELLS` (check: tools/headless/dvwells.js), the tent.
+- 13m8 water gear: `OGD` the things, `OGV` the numbers, `ogSet/ogWorn/ogAct/ogWear`, saved in `profile.dive`; armour (13zy-class-5armor) is worn only in the War Zone and the Maze, so the two never meet. 13m8b looks (`OG_TP` body, `OG_FP` first person). 13m8c the remote (`SEAC`), `RECIPES` with `at:'sea'`, finds `SEA_GET`, air columns `SEA_WELLS` (check: tools/headless/dvwells.js), the tent.
   Models blender/dive, icons `python3 tools/headless/dvicons.py PORT [key ...] --put`. `ogGet(name,cb)` calls back at once when the file is there: never pass a callback that asks for it again.
 - Atlantis, more: 13m9j Granny Moss the turtle (`ATXG`, `S.gran`; she needs `S.loop=null`, or 13m5b moves her while you're away), 13m9k currents (`ACU`, `atxCurAt`) and storms (`ASTO`, test `stormDev(1)`), journal plants `ATX_PL` 13m9c, drawings 13m9d; the submarine blender/sub/make_sub.py (its header names the moving parts).
   Inkwell: 13s9h the word on the street = a row in `INR.word`. First steps of a new game: 13e5 (`firstSpring`, `FST`). Bolon's stand-in player: `WORLD=bolon [CREATIVE=1] python3 tools/worlds/pip/play.py WEBPORT minutes out.txt [setup.js]` (tools/worlds/bolon/person.js); AUD doesn't run a shift: pass {each:t=>BRC.tick(.05,t)}.
@@ -125,7 +125,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 
 ## Mecharis
 
-- 13r8c a new kind of wish = a row in `MCWK`; 13r8d `mctHeart(n)`, `mcrOn('party')`; 13r8e `PNY` = the deals of the hour. A `PW.mark` with `map:1` = only on the big map. 13zy-use-rides: rides at home, a closer look at pictures (`RID`, `CLO`). 12w-lot-grid `BACKED` = things that turn their back to the wall until turned by hand. The Diary's people and creatures: `DCF` (13zy-diary-folk), portraits tools/diary/portraits.js.
+- 13r8c a new kind of wish = a row in `MCWK`; 13r8d `mctHeart(n)`, `mcrOn('party')`; 13r8e `PNY` = the deals of the hour. A `PW.mark` with `map:1` = only on the big map. 13zy-use-rides: rides at home, a closer look at pictures (`RID`, `RCLO`). 12w-lot-grid `BACKED` = things that turn their back to the wall until turned by hand. The Diary's people and creatures: `DCF` (13zy-diary-folk), portraits tools/diary/portraits.js.
 
 ## Newest, all planets
 
