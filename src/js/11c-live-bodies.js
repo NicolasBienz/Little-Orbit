@@ -92,7 +92,7 @@ LIV.strike=(reach=2)=>{const Y=LIV.you;if(!Y.on)return false;let b=null,bd=Math.
 /* ---- out of your hand ---- */
 LIV.offer=null;const _m=V(),_h=V();
 LIV.palm=v=>v.copy(fp.p).multiplyScalar(R+fp.y+1.02-.35*(fp.cr||0)).addScaledVector(fp.f,.52);
-const offer=()=>{const Y=LIV.you;if(!Y.on||!Y.hand||Y.car||fp.sit||fp.board||dlg)return null;let b=null,bd=.78;LIV.palm(_h);for(const B of LIV.near){const K=B.K;if(!B.ok||!K.likes||!K.feed||B.p.distanceToSquared(Y.p)>25)continue;const L=K.likes(B.i);if(!L||!L.includes(Y.hand))continue;
+const offer=()=>{const Y=LIV.you;if(!Y.on||!Y.hand||Y.car||fp.sit||fp.board||dlg)return null;let b=null,bd=.78;LIV.palm(_h);for(const B of LIV.near){const K=B.K;if(!B.ok||!K.likes||!K.feed||B.p.distanceToSquared(Y.p)>25||/* he stands on it */B.top>.5&&Y.y>B.p.length()-R+B.top*.7)continue;const L=K.likes(B.i);if(!L||!L.includes(Y.hand))continue;
   if(K.mouth)K.mouth(B.i,_m);else{const o=(B.n-1)*7,w=B.w;_m.set((w[o]+w[o+3])/2,(w[o+1]+w[o+4])/2,(w[o+2]+w[o+5])/2);}
   /* a low one: he bends down to it */_m.sub(_h);const u=_m.dot(Y.d);_m.addScaledVector(Y.d,-u);const l=_m.length()+Math.max(0,Math.abs(u+.3)-1.1);if(l<bd&&(l<.5||_m.dot(fp.f)>l*.4)){b=B;bd=l;}}return b;};
 LIV.offerNow=()=>{const B=offer();return LIV.offer=B?{K:B.K,i:B.i}:null;};
