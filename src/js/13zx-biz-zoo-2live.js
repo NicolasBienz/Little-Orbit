@@ -92,7 +92,7 @@ const lg=(x,yt,f,b,r)=>S2.flatMap(([s,k])=>[['LegF'+k+'3',[s*x,r+.02,f],'LegF'+k
  monkey:[['Body',[0,.16,-.02],'Chest',[0,.34,.02],.11],['Head',[0,.46,.06],'Head',[0,.47,.08],.11]]};
 for(const k in LB)if(ZOX.A[k])ZOX.A[k].limbs=LB[k];
 /* one place that says where every one of them is: all pens near him, animal by animal */
-const L=[];let lt=-1;const list=()=>{const t=performance.now()/1000;if(t-lt>.3||t<lt){lt=t;L.length=0;for(const Z of ZOX.pens){if(!Z.g.parent&&t-(Z.at||0)>20){ZOX.pens.delete(Z);continue;}if(Z.at!=null&&t-Z.at<1.2)for(const A of Z.A)if(A.B&&A.H)L.push([Z,A]);}}return L;};ZOX.list=list;
+const L=[];let lt=-1;const list=()=>{const t=performance.now()/1000;if(t-lt>.3||t<lt){lt=t;L.length=0;for(const Z of ZOX.pens){/* not drawn for a while (built anew, sold, another world): its herds go off the graphics card, run() makes them again */if(t-(Z.at??(Z.at=t))>20){ZOX.pens.delete(Z);Z.off();continue;}if(Z.at!=null&&t-Z.at<1.2)for(const A of Z.A)if(A.B&&A.H)L.push([Z,A]);}}return L;};ZOX.list=list;
 if(typeof LIV!=='undefined'){const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),sc=new V3(),p=new V3();LIV.add({k:'zoo',types:[],n:()=>list().length,big:3,
  pos(i,v){const E=L[i];if(!E||!E[0].wp)return false;E[0].g.localToWorld(v.set(E[1].x,E[1].y+(E[0].D.y||.125),E[1].z));},
  at(i,B){const E=L[i];if(!E)return false;const[Z,A]=E;if(!A.B||!A.H||performance.now()/1000-Z.at>1.2)return false;B.A=A;q.setFromEuler(e.set(A.px||0,A.a,A.pz||0,'YXZ'));m.compose(p.set(A.x,A.y+(Z.D.y||.125),A.z),q,sc.setScalar(A.sc));(B.mx||(B.mx=new THREE.Matrix4())).multiplyMatrices(Z.g.matrixWorld,m);const M=B.mx.elements;B.p.set(M[12],M[13],M[14]);B.f.set(M[8],M[9],M[10]);B.s=B.f.length();B.rig=A.B;return true;},
