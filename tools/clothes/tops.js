@@ -1,0 +1,8 @@
+/* checks for a whole kind of clothes at once (made for 13zy-cl-4tops.js; cat: 'tops', 'coats' ..). First `r.sh file tools/clothes/tops.js`, then with `r.sh eval`:
+   FITS('tops',0,7)  hidden skin that sticks out of the cloth in run1, sit, up, star, for pieces 0 to 6 (the plain T-shirt is the measure)
+   CNTS('tops')      corners, triangles, fabrics, ms of every style, the heaviest first, and any corner that isn't a number
+   WHERE('shirt','white')  which part of a piece costs how many corners */
+{const L=(cat,a=0,b=99)=>CLO.O.map(i=>CLO.L[i]).filter(i=>i.cat===cat).slice(a,b);
+window.FITS=(cat,a,b)=>JSON.stringify(Object.fromEntries(L(cat,a,b).map(i=>[i.id,Object.values(FIT({top:[i.id,i.styles[0].id],bottom:['jeans','classic']},{poses:['run1','sit','up','star']})).join(' ')])));
+window.CNTS=cat=>JSON.stringify(L(cat).flatMap(i=>i.styles.map(s=>{CLO.G.delete(i.id+':'+s.id);const g=CLO.geo(i.id,s.id);let bad=0;for(const v of g.g.attributes.position.array)if(!(Math.abs(v)<3))bad++;return[i.id+':'+s.id,g.n,g.tri,g.F.length,Math.round(g.ms),bad];})).sort((a,b)=>b[1]-a[1]));
+window.WHERE=(id,st)=>{const k0=CLO.kit,L={};CLO.kit=()=>{const K=k0();let dep=0;for(const n of['panel','band','raw']){const f=K[n];K[n]=function(...a){const c=K.count()[0];dep++;const r=f.apply(K,a);dep--;if(!dep){const e=(new Error().stack.split('\n').slice(2,9).map(s=>(s.match(/at (?:Object\.|K\.|Module\.)?([\w.$]+)/)||[])[1]).filter(q=>q&&!/^(eval|https?|f|go|K\.[abn])$/.test(q)).slice(0,3).join('<')),t=n+' '+e;L[t]=(L[t]||0)+K.count()[0]-c;}return r;};}return K;};try{CLO.G.delete(id+':'+st);CLO.geo(id,st);}finally{CLO.kit=k0;}return JSON.stringify(Object.entries(L).sort((a,b)=>b[1]-a[1]));};}

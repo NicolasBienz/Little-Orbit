@@ -85,3 +85,43 @@ Free shapes: everything of tkKit (`K.tube ring lathe ball box cut loft`, placed 
 - A new garment appears by itself on the tab of its slot (`WDR.TABS`). Its picture is taken from `ANG[slot]`; `ang:` on the garment or style = another side. `night:1` on a garment keeps it out of the dice (pyjamas); `free:n` on a style = only its first n colours can be chosen (at most 3).
 - The page Body is `#cuCtl`, filled from `#charSet` and by whoever adds a row (bag, pupils, professions).
 - Tests: `tools/clothes/README.md`.
+
+## Trousers, skirts and socks (13zy-cl-5bottoms.js, 13zy-cl-5bottomsb.js)
+- 18 pieces for the legs (chinos to grass skirt) and 4 kinds of socks (ankle, knee, wool, striped), 5 to 7 styles each. What they share is `CLO.B5`: `B.pants` (legs, waist, pockets; `gap` = room between wide legs), `B.skb` a skirt's waistband, `B.under(K,f,y0)` drawers: every skirt has them, `B.strip` a ribbon of one layer, `B.bow`, `B.tassel`, `B.stud`, `B.daisy`.
+- `K.tube(P,r,round,f,{n:along})`: the number behind r is how many corners go ROUND. A closed ring (rope, plait, elastic) with the two swapped becomes a flat star of three corners through his body; `LONG(id,style)` finds it.
+- Ribbed cuffs on puffed legs: the band goes up about .010 into the cloth, or the puffed cloth comes through it when he sits. Knee pads need `off` .0036 for the same reason.
+- Socks are only .004 thick below y .134, where the shoe's collar lies round them, and get their fullness above .160.
+- `python3 tools/clothes/cards.py 1280,720 bottom out.jpg` puts on every card of a slot with the real mouse.
+
+## Coats and jackets (13zy-cl-4coats.js)
+- 17 garments, 110 styles. Shared pieces stand at the top of the file: `coat` (shell with room for a shirt), `col` (a collar that leans on his head and falls over the shoulders; `hoodDn` = the same, deep, as a hood thrown back), `hoodUp` (drawn over his head, style needs `hide:['hat']`), `lap` (lapels), `tail` (the skirt of a long coat, `.on(a,v,draw)`, `.bandAt`, `.thr` put things on it), `suit(K,s,c,o)` = blazer, tweed, wool coat, lab coat and cape coat from one cut, `furT` a rope of fur, `ln` a line through [height, angle] points.
+- A line belongs to the sleeve or to the body: `own(l,1|0)`, `armb` (a ring round the free part of a sleeve), `pin` / `K.still` (belts, waist seams, sashes; a whole waistcoat). Without it long threads fly from the armpit when the arms go up. `ln` cuts itself off where it would run on to the sleeve. Never `K.ringAt` above y .40 on a coat with sleeves.
+- `cover`: a closed coat y1 .600, a long one y0 .266 (or the shirt's hem shows behind when he sits), lapels `v:` (how deep the V is), only a coat worn open `open:`. `open` on a closed coat lets a scarf's ends and the buckles of dungarees through.
+- armSpot's angle: 0 outside, minus = towards his back (elbow patches -PI*.46, cuff buttons -PI*.5), plus = the inside in front.
+- In draw(K,s,c) the colours are references, not text: `c[1]===c[2]` is never true. Say such things in the style.
+- Numbers, contact sheets, skin check: `tools/clothes/coats.sh`.
+
+## Whole outfits (13zy-cl-6outfits, b to g; slot `full`)
+- Where: `6outfits` suit, evening · `b` dress, gown, flapper · `c` costume (animals, pumpkin) · `d` overalls (mechanic, aviator, racing, space, painter, road, stage, bones) · `e` pyjamas, robe (kimono too) · `f` swim, work (chef, nurse, garden, fisher, explorer, baker) · `g` story (pirate, cowboy, clown, page, toga, strong). All helpers hang on `CLO.of` (O): a file may use those of the files before it.
+- Helpers: `O.shirt O.collar O.tie O.bow O.lapels O.jacket O.vest O.tails O.trousers O.cuffs O.flapPocket O.square O.placket O.btn O.chain` (first file) · `O.bloomers O.tier O.ribbon O.neckFrill O.fringe O.pearls O.rose O.brooch` (b) · `O.one` (a suit in one piece), `O.hood` (c) · `O.stripe O.splat` (d) · `O.wrapEdge O.cord` (e) · `O.apron O.kerchief` (f).
+- A small thing near an arm takes over arm weight and flies when he lifts it: `K.still(f)`, `O.calm(K,f,y0,y1)`, or `O.fix(K,spot,f)` = stiff on one spot. What hangs in front below y .262 belongs to a leg: `O.fix(K,K.spot(y,a).p,f)`. On a bare forearm use `K.onArm`, not `K.armring` (no cloth there).
+- A belt over another layer needs `h` .012 or more, or it sinks in. `flat.fan` only for outlines without dents.
+- Skin showing beside a one-shoulder thing: cover y1 no higher than where the cloth still goes all round (.41).
+- Every outfit from 4 sides and in 16 poses: `tools/clothes/sheets.sh dir id style`.
+## The tops (13zy-cl-4tops)
+- 20 garments, slot `top`: shirt camp jumper turtle vjumper cardigan hoodie sweat polo henley waistcoat tank football baseball flannel western sailor blouse poncho patchwork (ids are saved: never rename). 118 KB: the next top goes into a second file (`13zy-cl-4topsb.js`); the helpers sit in the block of the first one, hand out what it needs (`CLO.tops={shirt,NECK,..}`).
+- `shirt(K,o)` = body, sleeves, lining, armhole seams and hem of nearly all of them; then `collar`, `campCollar`, `stand`, `neckRib` or `hoodDown/hoodUp` at the neck, `cuff` or `ribEnd` at the sleeves, `front` (placket with buttons), `yoke`, `pocket`. `inner(K,f)` before it = the shirt that shows in an open neck, `under(K,f)` = long tight sleeves under short ones, `tie`, `bow`, `frill`, `ruff`, `fringe`, `cordOn`, `vee`, `num2` (numbers).
+- `NECK(ease)` closes the shoulders to a ring under the head (he has no neck). Everything round the neck sits on that ring.
+- `calm(K)` (in `shirt` and `under`) gives sleeves and body their own arm weight: the kit's tears the armpits when the arms go up. Whatever is laid on goes as a whole with sleeve or body; when that is guessed wrong, `K.part(1 or 0,()=>...)` says it. The tank has no sleeves: `K.still()`.
+- Limits found by looking: cells `h` .0138 (coarser leaves ink specks on the sleeves; the patchwork can do .0152); sleeves with a cuff end at t .91, knitted ones at .87 (longer: the glove comes through); a sleeve wider than about .030 near the shoulder comes through the bomber; too wide for a coat = `hide:['coat']` (poncho).
+- The fabric kind `mesh` has real holes: never for a whole shirt. Red with white, blue with claret and the like look like a real club: other colours. White on white needs `edge` or `line`.
+- The patchwork: `G(k,u,v)` says how far inside piece k a place is (squares, diamonds, scraps, quarters); each fabric is one panel over all its pieces, `once()` draws every seam a single time.
+- Checks: `tools/clothes/tops.js` (all pieces: skin, corners, not-a-number), `tools/clothes/tops-player.js` (player's build, old look, real clicks). Sheets: `tools/lead/open/cl-tops/`.
+
+
+## Hats and extras (13zy-cl-6extras.js = hats, 13zy-cl-6extrasb.js = face, neck, wrist, back)
+- His face looks 6.3° to his right and the skin round it is at r .2065, not .200: `FACE=-.110`, `face(K,go)` turns a face piece to it, `onF`/`WP` put something on it; a hat with a front has `ry:-.11` (in `SIT`). Glass needs `ink:0`.
+- Neck: `CH(a,y,h)` = a point outside skin AND the closed neck of a shirt (`CR`), `NL(q,drop)` a line round the neck that hangs `drop` in front, `neckCord`, `alongN` things along it, `onC` stands something on the chest.
+- Wrist: `bothW(K,go,one,up)`; `up` lifts it off the glove. First person draws nothing of the wrist slot yet (`S.wr` in 1fp is never set, the watch neither).
+- Back: `straps` (two), `slant` (one across), `onTrunk(K,f)` = one stiff piece that follows no arm or leg: without it a cape tears when he sits or runs. Straps go under in a coat (the kit's backpack too).
+- `ang` on wrists and cheeks is only for their picture in the wardrobe. Contact sheets: `tools/lead/open/cl-extras/`.

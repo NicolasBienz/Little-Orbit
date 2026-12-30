@@ -177,7 +177,7 @@ const SWAY=`{float sw=aCf.z;if(sw>.001){vec2 rd=transformed.xz-vec2(-.03,-.045);
 CLO.VU='uniform vec4 uCw[6];uniform vec3 uSwy;uniform float uSwf;attribute vec3 aBs;attribute vec4 aCf;\n';CLO.LEG=LEG;CLO.GL=SWAY+GL;
 /* what other clothes cover is not drawn. uCv[i]: arm down to t, from y, to y, half the width of an open front · uCw[i]: legs down to y, shoes above this height, 1 gloves (-y: a boot's shaft, no legs of lower layers below y), neck (V: how much lower in front) */
 const COV=`uniform vec4 uCv[6],uCw[6];
-bool cvHid(vec3 o,float pt){float ax=abs(o.x+.0255);vec3 q=vec3(-.0255-ax,o.y,o.z)-vec3(-.135,.548,-.095),a0=vec3(-.087,-.153,-.048);float tt=dot(q,a0)/dot(a0,a0),da=length(q-a0*tt);bool leg=o.y<.262,arm=tt>.10&&da<.046;vec2 sc=pt<1.5?o.xz-vec2(-.126,-.099):o.xz-vec2(.067,-.027);
+bool cvHid(vec3 o,float pt){float ax=abs(o.x+.0255);vec3 q=vec3(-.0255-ax,o.y,o.z)-vec3(-.135,.548,-.095),a0=vec3(-.087,-.153,-.048);float tt=dot(q,a0)/dot(a0,a0),da=length(q-a0*tt);bool leg=o.y<.262,arm=tt>.10&&da<.046;vec2 sc=pt<1.5?o.xz-vec2(-.127,-.115):o.xz-vec2(.067,-.027);
  for(int i=0;i<6;i++){vec4 v=uCv[i],w=uCw[i];if(pt>.5&&pt<2.5){if(o.y>w.y&&(w.y<0.||dot(sc,sc)<.0045))return true;continue;}if(pt>2.5&&pt<4.5){if(w.z>.5)return true;continue;}if(pt>4.5&&pt<8.5||pt<-.5)continue;
   if(arm){if(tt<v.x)return true;continue;}if(leg){if(w.z<-.01&&o.y<-w.z)return true;if(o.y>w.x&&(v.y<.27||w.x<.25))return true;continue;}
   float n=w.w*smoothstep(.075,.0,abs(o.x+.03))*step(-.045,o.z);if(o.y>v.y&&o.y<v.z-n&&!(v.w>0.&&o.z>-.045&&abs(o.x+.03)<v.w))return true;}return false;}\n`;CLO.COV=COV;

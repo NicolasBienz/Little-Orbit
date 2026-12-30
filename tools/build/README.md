@@ -5,6 +5,7 @@ A script plays the builder with the real mouse and checks what a player would no
     DEV=0 python3 tools/test_build.py . /tmp/tp        # the game as players get it
     (cd /tmp/tp && python3 -m http.server 8766 &)
     sh tools/build/start.sh 8772                       # a browser on it, everything unlocked, an empty lot
+    UP_PORT=8772 sh tools/items/r.sh size 1280,720     # in a smaller window the belt menu's names cover the lot: everything is BAD
     UP_PORT=8772 sh tools/items/r.sh eval "window.x_=0;window.WW=[];BMR();1"
 
 - `python3 tools/build/bm.py 8772 id,id,... [looks]`: things. Place, undo, redo, select, turn, copy, every Customize button (at most `looks`), storage and back, sell, outside, destroy. A line a thing, `ok` or `BAD` with what was wrong.

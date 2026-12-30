@@ -8,7 +8,7 @@ var PLB={q:[],C:new Map(),ring:null,rm:[null,null]};
 {const RC=new THREE.Raycaster(),H=SUB/2;
 globalThis.plumbSpot=function(o,rec){const k=rec.type+'|'+styKey(rec);let S=PLB.C.get(k);if(S)return S;const b=footBox({...rec,sz:1}),f=footRect({...rec,sz:1},[0,0],0),cx=(b.x0+b.x1)/2,hw=f.w*SUB/2;o.updateMatrixWorld(true);
   const W=o.matrixWorld,sc=new V3().setFromMatrixScale(W).x||1,see=h=>{for(let m=h.object;m&&m!==o;m=m.parent)if(!m.visible||m.userData.plb)return false;const q=h.object.material;return!(h.object.userData.ink||q&&(q.visible===false||q.side===THREE.BackSide));}/* glass only if there's nothing better */,glass=h=>h.object.material?.transparent?.25:0;let best=null;
-  for(const e of[1,-1]){const edge=e>0?b.x1:-b.x0,x=e*Math.max(edge+.02,Math.min(edge+.055,e*cx+hw-.03));for(const[i,dz]of[.13,.20,.30,.42].entries()){const z=b.z0+dz;if(z>b.z1-.04)break;for(const[j,y]of[.24,.32,.17,.42,.54,.66].entries()){
+  for(const e of[1,-1]){const edge=e>0?b.x1:-b.x0,x=e*Math.max(edge+.02,Math.min(edge+.055,e*cx+hw-.03));for(const[i,dz]of[.13,.20,.30,.42].entries()){const z=b.z0+dz;if(z>b.z1-.04)break;for(const[j,y]of(ITEM_BY[rec.type].wall?[1.42,1.50,1.36,1.58,1.28,1.68]:[.24,.32,.17,.42,.54,.66]).entries()){
     RC.set(new V3(x,y,z).applyMatrix4(W),new V3(-e,0,0).transformDirection(W));RC.near=0;RC.far=.6*sc;const h=RC.intersectObject(o,true).find(see);if(!h)continue;const d=h.distance/sc,c=d+i*.05+j*.045+(e<0?.03:0)+glass(h);if(!best||c<best.c)best={x,z,y,e,d,c};}}}
   S=best||{x:b.x1+.04,z:b.z0+.15,y:.30,e:1,d:.12,c:9};PLB.C.set(k,S);return S;};
 /* the connector: K a SupKit, the thing is at -e x */
@@ -22,10 +22,14 @@ const add=globalThis.plumbOn=(o,rec)=>{const S=plumbSpot(o,rec),g=new THREE.Grou
   const l0=landTick;landTick=function(dt){l0(dt);const q=PLB.q;if(!q.length||flight)return;for(let n=q.length;n--;){const[o,rec]=q.shift();if(!o.parent)continue;if(!styReady({...rec,sz:1},1)&&(o.userData.plbW=(o.userData.plbW||0)+1)<600){q.push([o,rec]);continue;}try{add(o,rec);}catch(e){console.warn(e);}WTR.t=0;return;}};}
 /* a place of the thing in lot tiles, and back */
 const toLot=(rec,x,z)=>{const c=itemC(rec),t=(rec.rot||0)*Math.PI/2,cs=Math.cos(t),sn=Math.sin(t);return[c[0]+(x*cs+z*sn)/T,c[1]+(z*cs-x*sn)/T];},toOwn=(rec,u,v)=>{const c=itemC(rec),t=(rec.rot||0)*Math.PI/2,cs=Math.cos(t),sn=Math.sin(t),a=(u-c[0])*T,b=(v-c[1])*T;return[a*cs-b*sn,a*sn+b*cs];};
+const uses=t=>WATER_USE[t]||pipeJoin(t);
+/* a storage has its connector only while a pipe comes to it, or pipes are in hand */
+const late=(k,o,rec,on)=>{const U=o.userData.plb;if(U){U.g.visible=on;return U;}if(on&&!o.userData.plbQ&&!rec.bp){o.userData.plbQ=1;PLB.q.push([o,rec]);}return null;};
 globalThis.plumbIndex=function(P,dev){const L=new Map();
-  for(const p of P.values()){const hit=(k,i)=>{const d=dev.get(k);if(d&&WATER_USE[state.items[d]?.type])(L.get(d)||L.set(d,[]).get(d)).push([p,i]);};hit(sqKey(p.lot,p.l,p.x,p.y),-1);PIPE_D.forEach(([a,b],i)=>{const k=sqKey(p.lot,p.l,p.x+a,p.y+b);if(!P.has(k))hit(k,i);});if(p.up===2&&p.over)(L.get(p.over)||L.set(p.over,[]).get(p.over)).push([p,-2]);}
-  PLB.L=new Map();for(const[k,Q]of L){const rec=state.items[k],o=objs.items.get(k),U=o&&o.userData.plb;if(!U)continue;const[u,v]=toLot(rec,U.S.x,U.S.z),far=q=>Math.abs((q[0].x+.5)/3-u)+Math.abs((q[0].y+.5)/3-v);let b=Q[0];for(const q of Q)if(far(q)<far(b)-1e-6)b=q;
+  for(const p of P.values()){const hit=(k,i)=>{const d=dev.get(k);if(d&&uses(state.items[d]?.type))(L.get(d)||L.set(d,[]).get(d)).push([p,i]);};hit(sqKey(p.lot,p.l,p.x,p.y),-1);PIPE_D.forEach(([a,b],i)=>{const k=sqKey(p.lot,p.l,p.x+a,p.y+b);if(!P.has(k))hit(k,i);});if(p.up===2&&p.over)(L.get(p.over)||L.set(p.over,[]).get(p.over)).push([p,-2]);}
+  PLB.L=new Map();for(const[k,Q]of L){const rec=state.items[k],o=objs.items.get(k),U=o&&(WATER_USE[rec.type]?o.userData.plb:late(k,o,rec,true));if(!U)continue;const[u,v]=toLot(rec,U.S.x,U.S.z),far=q=>Math.abs((q[0].x+.5)/3-u)+Math.abs((q[0].y+.5)/3-v);let b=Q[0];for(const q of Q)if(far(q)<far(b)-1e-6)b=q;
     for(const[p,i]of Q)if(i>=0&&(p!==b[0]||i!==b[1]))p.m&=~(0x11<<i);PLB.L.set(k,{p:b[0],i:b[1],u,v});}
+  for(const k of PLB.J||[])if(!L.has(k)){const o=objs.items.get(k);if(o&&o.userData.plb)late(k,o,state.items[k],WTR.show);}PLB.J=[...L.keys()].filter(k=>!WATER_USE[state.items[k]?.type]);
   if(WTR.show)plumbDraw();};
 /* from the pipe to the connector, under the thing */
 const ringM=on=>PLB.rm[on]||(PLB.rm[on]=new THREE.MeshBasicMaterial({color:on?0x37c8ff:0xffa23a,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));
@@ -35,8 +39,8 @@ const link=(U,rec,q)=>{const g=new THREE.Group(),S=U.S,w=WTR.wet.has(q?.k)?1:0,r
     if(!n)K.s(PIPE_R+.012,cc[1],S.x,PIPE_Y,S.z);const m=new THREE.Mesh(K.geo(),machMetal());m.userData.own=1;g.add(m);}
   return dumb(g);};
 const drop=U=>{if(!U.u)return;U.u.removeFromParent();U.u.traverse(m=>{if(m.isMesh&&m.userData.own)m.geometry.dispose();});U.u=null;U.sig='';};
-globalThis.plumbDraw=function(){for(const k in state.items){const rec=state.items[k];if(!WATER_USE[rec.type])continue;const U=objs.items.get(k)?.userData.plb;if(!U)continue;const q=PLB.L&&PLB.L.get(k)||{};q.k=k;const sig=[q.p?q.p.key:'',q.i,WTR.wet.has(k),q.p?JSON.stringify(state.items[q.p.key]?.lk||0):''].join();if(U.sig===sig&&U.u)continue;drop(U);U.sig=sig;U.u=link(U,rec,q);objs.items.get(k).add(U.u);}};
+globalThis.plumbDraw=function(){for(const k in state.items){const rec=state.items[k];if(!uses(rec.type))continue;const ob=objs.items.get(k);if(ob&&!WATER_USE[rec.type]&&!rec.bp)late(k,ob,rec,true);const U=ob?.userData.plb;if(!U)continue;const q=PLB.L&&PLB.L.get(k)||{};q.k=k;const sig=[q.p?q.p.key:'',q.i,WTR.wet.has(k),q.p?JSON.stringify(state.items[q.p.key]?.lk||0):''].join();if(U.sig===sig&&U.u)continue;drop(U);U.sig=sig;U.u=link(U,rec,q);objs.items.get(k).add(U.u);}};
 /* build mode, and pipes in hand, being laid or moved, or a pipe selected */
 globalThis.plumbShow=()=>!fp&&!intro&&!flight&&(drag?.type==='pipe'||tool==='item'&&!!ITEM_BY[moving?moving.rec.type:itemType]?.pipe||popSel?.kind==='items'&&!!ITEM_BY[state.items[popSel.key]?.type]?.pipe);
-let n0=-1;globalThis.plumbTick=function(){const on=plumbShow();if(on===WTR.show&&n0===ITMV)return;const turn=on!==WTR.show;WTR.show=on;n0=ITMV;if(on)tapIndex();for(const k in state.items){const t=state.items[k].type,o=objs.items.get(k);if(!o)continue;if(t==='fwpipe'||t==='fwline')o.traverse(m=>{if(m.userData.pipeShow)m.userData.pipeShow(on);});else if(t==='fgauge')o.traverse(m=>{if(m.userData.under)m.visible=on;});else if(!on&&turn&&o.userData.plb)drop(o.userData.plb);}};}
+let n0=-1;globalThis.plumbTick=function(){const on=plumbShow();if(on===WTR.show&&n0===ITMV)return;const turn=on!==WTR.show;WTR.show=on;n0=ITMV;if(on)tapIndex();for(const k in state.items){const t=state.items[k].type,o=objs.items.get(k);if(!o)continue;if(t==='fwpipe'||t==='fwline')o.traverse(m=>{if(m.userData.pipeShow)m.userData.pipeShow(on);});else if(t==='fgauge')o.traverse(m=>{if(m.userData.under)m.visible=on;});else if(!on&&turn&&o.userData.plb){drop(o.userData.plb);if(!WATER_USE[t]&&!(PLB.J||[]).includes(k))o.userData.plb.g.visible=false;}}};}
 'plumb';

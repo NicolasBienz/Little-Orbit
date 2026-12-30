@@ -106,7 +106,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   fixed at the bottom (the inventory sits 30px up to leave it room); the level badge is a plain number (the user's rule)
 - Right click on a tree never swaps what you hold (the user's rule): axe in hand = chop, anything else = 2 leaves (`harvest`, 10).
 - 13zx-tools*: tools and hoverboards in looks (`TGL.T[tool]` = {id,name,from}, first = stone; `tkModel(tool,id)`, `tkLook(tool)`, `profile.toolLook`, sent to friends as `tl`): grip at the origin, +y to the head, +x the edge. Chosen in the inventory's item panel. -tools7 (kit), 8, 9 the suits of armour
-  (`armorSuit(id)`, moved by Little's own shader; rules stay in 12s4).
+  (`armorSuit(id)`, moved by Little's own shader; numbers and shader in 12s4; WHEN one is worn: 13zy-class-5armor, `notes/fights.md`).
 - Suits of factory parts (arplate, arcarbon, arpower): 13zx-tools9b-suits; `ARMORS[id]` may also say run, jump, mel (×) and heavy (thudding steps), done in 13zx-weapons-l6-suits. mel goes through `WPN.hurt`, not for thrown blades or guns.
 - 13zx-toolswing: strikes of hammer, hoe, spear (`SWT.K[tool]` .vm/.tp = a track of [time, key, easing] and its keys); anything that sets `spearThrust` starts one; `SWT.wait` = what shows only at the blow.
 - 10d-cues-hands: the sounds of tools, body, health, talk, hoverboard, water gun, emote (lines of 10c's table). The alien helper speaks with `aliSay('Glad'|'Sad'|'Ask'|'Warn'|'Hurt'|'Busy')`, never with a beep; his files are cats, made by tools/hands/sounds.py. Inside hoeDig and spearFish it has to stay `sfx(…)` (13zx-toolswing holds those back until the blow).
