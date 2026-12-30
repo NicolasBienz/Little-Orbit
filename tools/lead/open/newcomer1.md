@@ -47,7 +47,7 @@ Not reached: a cooked meal, shower and toilet, rain or snow, the energy line und
 7. Cockpit after the repair: the screen says SIT DOWN TO LAUNCH, the tip over it says "Leave" and hides the word LAUNCH (rocket-leave-tip).
 8. P shows him from the front first, W walks towards you.
 9. Crafting lists about 90 weapons and all armour from the first minute.
-10. Words: "Specialization" (rocket screen, New Home) and "Profession" (everywhere else) for the same thing; "Start a farm" says food and ₡, but a field gives one or the other (U).
+10. "Start a farm" says food and ₡, but a field gives one or the other (U). The planet's Specialization and the player's Profession carry the same names and signs; nothing says that they are two things.
 Small: the tab Garden keeps the list of the living room; a click beside a wall with a door in hand says nothing; Diary news come in pink like a refusal.
 
 ## The most fun
