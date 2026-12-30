@@ -35,3 +35,4 @@ Little by himself, close up, in about 3 seconds (own small renderer, quick on a 
     python3 tools/items/ltl.py out.jpg "LTL([{lskin:'#f7c92b',leye:'white',pupil:'heart'},{lshoe:'#28272b'}],{w:1540,h:330,f:12.2,gap:.6})"
 
 `y` is the height looked at (1.12 his head, .12 his shoes), `f` the field of view, `ang`/`up` the side. `fn:T=>LTLFX(T,[[from,to],...])` tries another piece of shader without a build.
+- `minimap.js` (after tools/worlds/go.js): the small map alone, at its real size: `MMGO('nhome')`, `pic.sh 'MMPIC("corner")' out.png` ('big', 'inv'), `MMWALK(8,1.2,.12)` a strip while walking and turning, `MMCOST(80)` ms a frame.

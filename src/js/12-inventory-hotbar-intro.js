@@ -75,32 +75,19 @@ $('bInv2').onclick=openInv;$('invX').onclick=closeInv;
 let INVZ=1;/* metres the map shows; a place with its own measure (the Depths) puts it in invMapSize.own */function invMapSize(){const w=invMapSize.own&&invMapSize.own();if(w)return Math.max(w/6,Math.min(w,w/INVZ));const a=Math.min(R*1.05,30),b=Math.max(a,R*1.08);return Math.max(a/6,Math.min(b,a/INVZ));}
 $('invMap').addEventListener('wheel',e=>{if(IVP.k)return;e.preventDefault();e.stopPropagation();const a=Math.min(R*1.05,30);INVZ=Math.max(a/Math.max(a,R*1.08),Math.min(6,INVZ*Math.pow(1.0016,-e.deltaY*(e.deltaMode===1?32:1))));},{passive:false});
 function renderInvMap(){}
-var INVRT={rt:null,q:null,s:null,c:null,n:0,at:0,key:'',cc:new THREE.Color()};
-/* its picture brought up to date, w x h on the page */
+/* its camera set (the pins ask it); the drawing itself: MMAP (13zy-map-0-draw) */
 function invMapPic(w,h){
   const P=fp?fp.p.clone():cam.f.clone().normalize(),fw=fp?mapUp().clone():basisAt(P)[0],sz=invMapSize();mapCam.left=-sz;mapCam.right=sz;mapCam.top=sz;mapCam.bottom=-sz;mapCam.far=R+60;/* the side you see, not through to the far one */mapCam.updateProjectionMatrix();
   mapCam.position.copy(P).multiplyScalar(R+40);mapCam.up.copy(fw);mapCam.lookAt(0,0,0);mapCam.updateMatrixWorld();
-  /* into its own small picture, every 4th frame or when you zoom, then pasted into its box (as renderMap does). Never the world straight onto the
-     screen: three.js then needs a second version of every material's shader (tone mapping and sRGB in it), so the first opening built the
-     whole world's shaders again, and every frame after that switched each material to and fro */
-  const M=INVRT,pr=renderer.getPixelRatio(),W0=Math.max(1,Math.round(w*pr)),H0=Math.max(1,Math.round(h*pr)),key=W0+'x'+H0+'|'+sz.toFixed(2)+'|'+R;
-  if(!M.q){M.q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({depthTest:false,depthWrite:false,transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor}));M.q.frustumCulled=false;M.s=new THREE.Scene();M.s.add(M.q);M.c=new THREE.OrthographicCamera(-1,1,1,-1,0,1);}
-  if(!M.rt||M.rt.width!==W0||M.rt.height!==H0){if(M.rt)M.rt.dispose();M.rt=new THREE.WebGLRenderTarget(W0,H0,{type:THREE.HalfFloatType,samples:4});M.q.material.map=M.rt.texture;M.q.material.needsUpdate=true;M.key='';}
-  const ac=renderer.autoClear;
-  if(M.key!==key||!M.at||performance.now()-M.at>1000||++M.n>=4){M.key=key;M.n=0;M.at=performance.now();
-    const cv=clouds.visible,av=atmo.visible,pv=pinG.visible,bg=scene.background,sg=sunGlow.visible,sb=sunBall.visible,ca=renderer.getClearAlpha(),prev=renderer.getRenderTarget(),hid=[];renderer.getClearColor(M.cc);
-    clouds.visible=atmo.visible=pinG.visible=sunGlow.visible=sunBall.visible=false;scene.background=null;/* only the planet itself: no square of sky round it */
-    for(const m of(typeof minis!=='undefined'?minis.values():[])){if(m.g.visible){m.g.visible=false;hid.push(m.g);}}
-    renderer.setRenderTarget(M.rt);renderer.setClearColor(0x000000,0);renderer.autoClear=true;
-    try{renderer.render(scene,mapCam);}finally{renderer.setRenderTarget(prev);renderer.setClearColor(M.cc,ca);renderer.autoClear=ac;scene.background=bg;sunGlow.visible=sg;sunBall.visible=sb;clouds.visible=cv;atmo.visible=av;pinG.visible=pv;hid.forEach(g=>g.visible=true);}}}
-/* the first look at a whole side of a world sends all that stands there to the graphics card: done beforehand (12z4, invWarmTick) */
-function invMapWarm(){const el=$('inv');if(!el.hidden)return;el.hidden=false;const r=$('invMap').getBoundingClientRect();el.hidden=true;if(r.width<20)return;invMapPic(r.width-4,r.height-4);}
+  return{sz,P,up:mapCam.up};}
+/* its picture is begun before you open it (12z4, invWarmTick) */
+function invMapWarm(){MMAP.warm();}
 function invMapFrame(){if($('inv').hidden||!document.body.classList.contains('invopen'))return;if(IVP.k){ivpFrame();return;}{/* the planet's name above its map (the user's wish) */mapNameSet($('invWorld'));}const el=$('invMap'),r=el.getBoundingClientRect(),bw=2,w=r.width-2*bw,h=r.height-2*bw;if(w<20||r.bottom>innerHeight+5)return;
-  const ac=renderer.autoClear;invMapPic(w,h);const M=INVRT,P=fp?fp.p:cam.f.clone().normalize();
-  const x=r.left+bw,y=innerHeight-(r.top+bw)-h;renderer.autoClear=false;renderer.setScissorTest(true);renderer.setScissor(x,y,w,h);renderer.setViewport(x,y,w,h);renderer.render(M.s,M.c);
-  renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);renderer.autoClear=ac;
-  const c=$('invMapPins'),W=c.width,H=c.height,ctx=c.getContext('2d');ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(W/2,H/2);if(fp)ctx.rotate(mapUp.a||0);ctx.fillStyle='#fff';ctx.strokeStyle='#0b1220';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(10,10);ctx.lineTo(0,5);ctx.lineTo(-10,10);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
-  for(const q of pinList()){const d=new V3(...q.p).normalize();if(d.dot(P)<.2)continue;const v=d.clone().multiplyScalar(R).project(mapCam);if(Math.abs(v.x)>1||Math.abs(v.y)>1)continue;ctx.font='22px "Orbit Icons",system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(q.icon||'📍',(v.x+1)/2*W,(1-v.y)/2*H);}}
+  const V=invMapPic(w,h),P=V.P;MMAP.draw('inv',{x:r.left+bw,y:r.top+bw,w,h,...V});
+  /* on it, on a canvas: the pins as coins with a ring of ink, then the arrow (nothing covers it) */const c=$('invMapPins'),W=c.width,H=c.height,ctx=c.getContext('2d'),k=W/Math.max(60,w);ctx.clearRect(0,0,W,H);
+  for(const q of pinList()){const d=new V3(...q.p).normalize();if(d.dot(P)<.2)continue;const v=d.clone().multiplyScalar(R).project(mapCam);if(Math.abs(v.x)>.95||Math.abs(v.y)>.95)continue;const x=(v.x+1)/2*W,y=(1-v.y)/2*H,r=(q.icon?9.5:6)*k;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=pinCol(q);ctx.fill();ctx.lineWidth=2*k;ctx.strokeStyle='#1c120c';ctx.stroke();
+    if(q.icon){ctx.fillStyle='#1c120c';ctx.font=12*k+'px "Orbit Icons",system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(q.icon,x,y+.5*k);}}
+  ctx.save();ctx.translate(W/2,H/2);if(fp)ctx.rotate(mapUp.a||0);ctx.scale(k*1.15,k*1.15);ctx.fillStyle='#fff';ctx.strokeStyle='#1c120c';ctx.lineWidth=2.6;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(0,-11);ctx.bezierCurveTo(2.2,-5,5.2,1.5,8.4,7.3);ctx.bezierCurveTo(5.5,6.4,2.5,4.8,0,4.2);ctx.bezierCurveTo(-2.5,4.8,-5.5,6.4,-8.4,7.3);ctx.bezierCurveTo(-5.2,1.5,-2.2,-5,0,-11);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();}
 /* customizing: the character stands right there and every change shows on it at once; Confirm keeps it, Cancel puts it back */
 let custSnap=null;
 function custOpen(){custSnap={...TOON.cfg};$('cuCtl').innerHTML=$('charSet').innerHTML.replace(/<p class="mnote">[\s\S]*?<\/p>/,'');$('cuPrev').appendChild($('charCv'));$('custom').hidden=false;custMark();}
