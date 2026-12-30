@@ -186,4 +186,4 @@ function lotNearTick(){if(LF.size<=24)return;const now=performance.now();if(now-
   const sig=lotsNearest().map(F=>F.c.x.toFixed(4)).join(',');if(sig===LOTNEAR.sig)return;LOTNEAR.sig=sig;uploadLots();}
 /* the graphics quality setting (Settings) */
 function gfxSet(q){if(!GFX_Q[q])return;GFX.q=q;try{SET.gfx=q;saveSet();}catch(e){}gfxApply();}
-try{const el=$('sGfx');el.value=GFX.q;el.onchange=e=>{gfxSet(e.target.value);sfx('pick');};}catch(e){}
+try{const el=$('sGfx');el.value=GFX.q;el.onchange=e=>{gfxSet(e.target.value);};}catch(e){}

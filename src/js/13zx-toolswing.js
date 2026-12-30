@@ -60,9 +60,9 @@ window.swtMelee=()=>{const h=heldItem();if(!SWT.K[h])return false;if(SWT.C&&SWT.
 const land=()=>{for(const w of SWT.wait.splice(0))w.go();};
 /* the hammer comes down on the ground in front of him: a dull thud and a little dust (nothing else happens: it's only a swing) */
 const thump=C=>{const up=fp.p.clone().normalize();if(fp.swim||fp.y!=null&&fp.y-groundH(up)>.25)return;const f=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),p=up.clone().multiplyScalar(R).addScaledVector(f,.85).normalize();if(waterDist(p)<0)return;p.multiplyScalar(R+groundH(p));
-  noise(.14,420,1,.28,'lowpass');tone(120,60,.16,'sine',.14);pickDust(p,p.clone().normalize(),4,.4);};
+  cue('thump');pickDust(p,p.clone().normalize(),4,.4);};
 const tick=dt=>{const C=SWT.C;SWT.kick.t+=dt;if(!C){if(SWT.wait.length)land();return;}const K=SWT.K[C.kind].vm;if(!fp||heldItemTP()!==C.kind||fp.inRocket||fp.dive||fp.sit){land();SWT.C=null;return;}
-  C.t+=dt;if(C.boss&&(BOSS.fling!==C.boss.fl&&BOSS.fling||VIT.down||BOSS.koT>0))C.boss=null;if(!C.whoosh&&C.t>=K.s0){C.whoosh=true;toolWhoosh();}if(!C.hit&&C.t>=K.s1){C.hit=true;const w=SWT.wait.length;land();SWT.kick.t=0;SWT.kick.k=C.kind==='spear'?.5:w?1:.6;SWT.kick.y=C.kind==='spear'?1:0;if(C.boss&&bossMelee(true)){SWT.kick.k=1.2;AXE.shake=.04;}else if(C.kind==='hammer')thump(C);}if(C.t>=CH.dur)SWT.C=null;};
+  C.t+=dt;if(C.boss&&(BOSS.fling!==C.boss.fl&&BOSS.fling||VIT.down||BOSS.koT>0))C.boss=null;if(!C.whoosh&&C.t>=K.s0){C.whoosh=true;toolWhoosh(C.kind);}if(!C.hit&&C.t>=K.s1){C.hit=true;const w=SWT.wait.length;land();SWT.kick.t=0;SWT.kick.k=C.kind==='spear'?.5:w?1:.6;SWT.kick.y=C.kind==='spear'?1:0;if(C.boss&&bossMelee(true)){SWT.kick.k=1.2;AXE.shake=.04;}else if(C.kind==='hammer')thump(C);}if(C.t>=CH.dur)SWT.C=null;};
 /* the view goes with it: a nod down for the hammer and the hoe, a push for the spear */
 {const v0=vitKick;vitKick=function(cam){v0(cam);const q=SWT.kick;if(q.t>.5||!fp||SET.shake===false)return;const e=Math.exp(-q.t*10)*q.k*(fp.tp?.4:1);if(q.y)cam.rotateX(.010*e*Math.sin(q.t*44));else{cam.rotateX(-.026*e*Math.cos(q.t*30));cam.rotateZ(.008*e*Math.sin(q.t*40));}};}
 

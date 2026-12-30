@@ -164,9 +164,10 @@ var CT_LV=`
 attribute vec3 aO;attribute vec4 aD;varying vec4 vLc;varying vec3 vLu;
 vec3 ctAt=vec3(0.);float ctLoose=1.;
 vec3 ctLeaf(vec3 off,vec3 n,out vec4 col,out float knd){ctAt=aO;float k=aD.w,row=floor(CTA.w),fr=fract(CTA.w),ph=fract(uPh+CTA.x),bt=step(.2,fr);vec4 Y=ctYr(ph,12.);float s=1.,bl=Y.z*bt;knd=0.;col=vec4(1.);
+ /* autumn begins at the top and on the outside: how much sooner than the rest this leaf turns and goes */float au=step(.45,ph)*step(ph,.90),hi=clamp((aO.y-1.1)*.20+length(aO.xz)*.24,0.,1.),dx=mix(aD.x,hi,.42*au);
  if(k<.1){/* a leaf: there while the year wants more than its number, turning a little before or after the others; on a blossoming tree it's a petal first */
-  float pet=clamp((bl*1.25-aD.y)*8.,0.,1.),on=clamp((Y.x*1.06-aD.x)*18.,0.,1.),sz=Y.y;on=max(on,pet*step(aD.x,.80));sz=max(sz,pet*.68);s=on*sz;
-  vec3 c=ctYr(fract(ph+(aD.y-.5)*mix(.035,.085,smoothstep(.5,.6,ph))),row).rgb;c*=.86+.28*aD.y;c=mix(c,c*vec3(1.12,1.06,.72),step(.86,fract(aD.y*7.3)));
+  float pet=clamp((bl*1.25-aD.y)*8.,0.,1.),on=clamp((Y.x*1.06-dx)*18.,0.,1.),sz=Y.y;on=max(on,pet*step(aD.x,.80));sz=max(sz,pet*.68);s=on*sz;
+  vec3 c=ctYr(fract(ph+(aD.y-.5)*mix(.035,.085,smoothstep(.5,.6,ph))+(hi-.5)*.055*smoothstep(.46,.53,ph)*(1.-smoothstep(.72,.80,ph))),row).rgb;c*=.86+.28*aD.y;c=mix(c,c*vec3(1.12,1.06,.72),step(.86,fract(aD.y*7.3)));
   vec3 pk=fr<.45?vec3(1.,.95,.93):fr<.75?vec3(1.,.50,.66):vec3(.97,.27,.50);pk=mix(pk,vec3(1.),.22*fract(aD.y*5.7));c=mix(c,pk,pet);knd=pet;col=vec4(c,aD.z);
   float t=uCT;off+=n*(sin(t*3.3+aO.x*3.1+aO.z*2.7+aD.y*6.)*.16+sin(t*7.9+aD.y*40.)*.06)*uWn*length(off);
   if(CTS.w>0.){float st=t-CTS.z;if(st>=0.&&st<4.)off+=n*sin(st*34.+aD.y*50.)*exp(-st*2.)*CTS.w*.35*length(off);}}
@@ -206,7 +207,7 @@ function ctMat(kind,C,v=0){const key=kind==='wood'||kind==='cut'?kind+v:kind,M=C
         else put('fragmentShader','#include <map_fragment>',`ctFade(vTw>.5?1.4:0.);ctCut();
 #include <map_fragment>
  if(uDr>.01){/* dry places: the moss is straw */vec3 c=diffuseColor.rgb;diffuseColor.rgb=mix(c,dot(c,vec3(.35,.6,.05))*vec3(1.75,1.12,.48),uDr*smoothstep(1.02,1.25,c.g/max(c.r,.001)));}
- if(uSn>.01){/* snow on top, with a blue edge where it ends */float q=normalize(vOn).y+(ctN(vOp*vec3(9.,5.,9.))-.5)*.42,e=mix(.98,.30,uSn)-vTw*.32*uSn+step(.625,vMapUv.x)*step(vMapUv.x,.75)*step(.875,vMapUv.y)*9.,s=smoothstep(e,e+.05,q),r=smoothstep(e-.09,e-.02,q)*(1.-s);diffuseColor.rgb=mix(diffuseColor.rgb*(1.-r*.45),mix(vec3(.62,.74,.92),vec3(.93,.96,1.),smoothstep(e,e+.22,q)),s);}`);}}
+ if(uSn>.01){/* snow on top, with a blue edge where it ends */float q=normalize(vOn).y+(ctN(vOp*vec3(9.,5.,9.))-.5)*.42,e=mix(.98,.30,uSn)-vTw*.32*uSn+step(.625,vMapUv.x)*step(vMapUv.x,.75)*step(.875,vMapUv.y)*9.,so=smoothstep(.01,.14,uSn),s=smoothstep(e,e+.05,q)*so,r=smoothstep(e-.09,e-.02,q)*(1.-s)*so;diffuseColor.rgb=mix(diffuseColor.rgb*(1.-r*.45),mix(vec3(.62,.74,.92),vec3(.93,.96,1.),smoothstep(e,e+.22,q)),s);}`);}}
   };
   if(kind==='wood')m.map=ctBark(v);m.customProgramCacheKey=()=>'ct:'+kind;return M[key]=m;}
 /* the bark's picture */

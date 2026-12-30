@@ -11,7 +11,8 @@ def boot(w=640,h=360,cap='low'):
     if B:
         try:B.close()
         except Exception:pass
-    B=P.chromium.launch(executable_path=CHROME,args=['--use-gl=swiftshader','--enable-unsafe-swiftshader','--single-process']);PG=B.new_page(viewport={'width':w,'height':h});ERR.clear()
+    B=P.chromium.launch(executable_path=CHROME,args=['--use-gl=swiftshader','--enable-unsafe-swiftshader','--single-process'],ignore_default_args=['--hide-scrollbars'] if os.environ.get('BARS') else None)   # BARS=1: scroll bars as in a real window
+    PG=B.new_page(viewport={'width':w,'height':h});ERR.clear()
     PG.on('pageerror',lambda e:ERR.append('PAGE '+str(e)[:400]));PG.on('console',lambda m:m.type=='error' and 'icon ' not in m.text[:6] and ERR.append(m.text[:600]))
     PG.add_init_script("localStorage.setItem('neon-orbit-save-v3-settings',JSON.stringify({gfx:'%s'}))"%cap)
     if RST[0]:

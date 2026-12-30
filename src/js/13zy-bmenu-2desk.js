@@ -18,7 +18,7 @@ const RAIL=[['build','Structure',null,ic('<path d="M3 20V9l9-6 9 6v11Z"/><path d
  ['worlds','Worlds',['city','magic','cartoon'],ic('<circle cx="12" cy="12" r="6.500"/><ellipse cx="12" cy="12" rx="10.500" ry="3.200" fill="none" transform="rotate(-20 12 12)"/>','#b79bff')]];
 const KITS=[['House',['t:wall','r:house:doors','r:house:windows','t:roof','r:house:lights']],['Kitchen',['i:kcounter','i:sink','i:stove','i:fridge','i:table','i:chair','i:cupboard']],['Bathroom',['i:toilet','i:bathtub i:shower','i:sink','r:house:mirrors']],['Bedroom',['i:bed','i:nightstand','i:wardrobe','i:mlampt']],['Living room',['i:sofa2','i:tvset','i:fireplace','i:mlampf','r:house:houseplants','r:house:paintings']]];
 const SLOT0=['t:lot','t:wall','r:house:doors','r:house:windows','t:floor','r:house:stairs','t:roof','item:clight','',''],KEYS=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Digit0'];
-const slots=()=>Array.isArray(SET.bslots)&&SET.bslots.length===10?SET.bslots:SLOT0.slice(),putSlot=(i,a)=>{const L=slots().slice();if(a){const j=L.indexOf(a);if(j>=0)L[j]=L[i];}L[i]=a;SET.bslots=L;saveSet();try{sfx('pick');}catch(e){}renderTray();};
+const slots=()=>Array.isArray(SET.bslots)&&SET.bslots.length===10?SET.bslots:SLOT0.slice(),putSlot=(i,a)=>{const L=slots().slice();if(a){const j=L.indexOf(a);if(j>=0)L[j]=L[i];}L[i]=a;SET.bslots=L;saveSet();cue('put');renderTray();};
 let pan=null,sh=null,rail='build',sort='',pay=false,lastLot=null,held=null;
 /* ---- the subjects ---- */
 const roomsOf=r=>(r[2]||[]).flatMap(q=>typeof q==='string'?BMN.rooms(q).map(o=>[q,o.id]):[q]).map(([c,id])=>{const R=BMN.rooms(c).find(o=>o.id===id);return R?{cat:c,id,name:R.name}:null;}).filter(Boolean);
