@@ -1,4 +1,4 @@
-/* ---------- clothes: gloves, second part ----------  wool, mittens, fingerless, boxing, gardening, evening, gauntlets, washing-up (the hand they are cut from: 13zy-cl-5gloves) */
+/* ---------- clothes: gloves, second part ----------  wool, mittens, fingerless, boxing, gardening, evening, gauntlets, washing-up (the hand they are cut from: 13zy-cl-5shoesd) */
 {
 const PI=Math.PI,TAU=2*PI,S=Math.sin,C=Math.cos,mn=Math.min,mx=Math.max,ab=Math.abs,hyp=Math.hypot,{ss,mix,cl,X0,AD,AL,S0,toArm}=CLO.m,{hand,FI,cuffRib,stud,disc,nail}=CLO.hnd,{spl,flower,dots}=CLO.shk;
 const any=(H,c,h)=>mx(H.tip(0,c[0],h),H.tip(1,c[1],h),H.tip(2,c[2],h),H.tip(3,c[3],h)),flat=(w,h)=>[[w,.0004],[w*.85,h],[-w*.85,h],[-w,.0004]];
