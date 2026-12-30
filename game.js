@@ -5241,7 +5241,7 @@ splashOut:'props-splash .4 r1.4 d.4',
 alien:'transform-morph .45 r1.9 ~.12 o.1 d.32 + transform-morph .45 r2.4 ~.1 o.25 d.36 @.19',
 /* ---- won ---- */
 goal:'writing-pencil-tick .45 + kn-jingles-pizzi-16 .34 @.1',  /* a step of a quest: ticked off the list, two plucked strings */
-won:'sting-playful-long .75',                                  /* something won (level, skill, achievement, diary: 10d) */
+won:'sting-playful-long .75',                                  /* anything else that is won (a level, a skill, an achievement, the diary, a planet's card have their own: 10d) */
 yes:'notification-success-pluck .55',
 /*end*/});
 /* ---------- the sounds of menus, panels, the building menu and of what you win (cue, 10c) ----------
