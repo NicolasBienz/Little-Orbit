@@ -82,3 +82,11 @@ Free shapes: everything of tkKit (`K.tube ring lathe ball box cut loft`, placed 
 - A new garment appears by itself on the tab of its slot (`WDR.TABS`). Its picture is taken from `ANG[slot]`; `ang:` on the garment or style = another side. `night:1` on a garment keeps it out of the dice (pyjamas); `free:n` on a style = only its first n colours can be chosen (at most 3).
 - The page Body is `#cuCtl`, filled from `#charSet` and by whoever adds a row (bag, pupils, professions).
 - Tests: `tools/clothes/README.md`.
+
+## Coats and jackets (13zy-cl-4coats.js)
+- 17 garments, 110 styles. Shared pieces stand at the top of the file: `coat` (shell with room for a shirt), `col` (a collar that leans on his head and falls over the shoulders; `hoodDn` = the same, deep, as a hood thrown back), `hoodUp` (drawn over his head, style needs `hide:['hat']`), `lap` (lapels), `tail` (the skirt of a long coat, `.on(a,v,draw)`, `.bandAt`, `.thr` put things on it), `suit(K,s,c,o)` = blazer, tweed, wool coat, lab coat and cape coat from one cut, `furT` a rope of fur, `ln` a line through [height, angle] points.
+- A line belongs to the sleeve or to the body: `own(l,1|0)`, `armb` (a ring round the free part of a sleeve), `pin` / `K.still` (belts, waist seams, sashes; a whole waistcoat). Without it long threads fly from the armpit when the arms go up. `ln` cuts itself off where it would run on to the sleeve. Never `K.ringAt` above y .40 on a coat with sleeves.
+- `cover`: a closed coat y1 .600, a long one y0 .266 (or the shirt's hem shows behind when he sits), lapels `v:` (how deep the V is), only a coat worn open `open:`. `open` on a closed coat lets a scarf's ends and the buckles of dungarees through.
+- armSpot's angle: 0 outside, minus = towards his back (elbow patches -PI*.46, cuff buttons -PI*.5), plus = the inside in front.
+- In draw(K,s,c) the colours are references, not text: `c[1]===c[2]` is never true. Say such things in the style.
+- Numbers, contact sheets, skin check: `tools/clothes/coats.sh`.
