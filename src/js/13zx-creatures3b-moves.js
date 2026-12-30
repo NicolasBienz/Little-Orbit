@@ -215,7 +215,7 @@ const kind=ZLV.kind=k=>A[k]&&k!=='macaw'?k:k==='macaw'?'parrot':CRZ[k]&&CRZ[k].p
 CRK.zooKind=k=>CRK.kind('z_'+k,C=>{CRZ[k].f(C);const q=kind(k);if(q&&P[q])P[q](C);},{coarse:CRZ[k].coarse});
 /* ================= the mind of one ================= */
 const Z=S=>S.zs||(S.zs={n:null,t:0,T:0,e:0,i:.7,o:.7,d:1,v:0,nx:rnd(.5,5),a:0,l:0,q:null,last:'',me:0});
-const begin=(S,k,n,secs)=>{const q=Z(S),D=A[k][n]||{};q.n=n;q.D=D;q.t=0;q.T=secs||D.T*rnd(.75,1.3)||4;q.i=(D.i||.7)*rnd(.9,1.15);q.o=(D.o||.7)*rnd(.9,1.15);q.T=max(q.T,q.i+q.o+.1);q.d=Math.random()<.5?-1:1;q.v=Math.random();q.me=0;q.m={};q.last=n;return q;};
+const begin=(S,k,n,secs)=>{const q=Z(S),D=A[k][n]||{};q.n=n;q.D=D;q.t=0;q.T=secs||D.T*rnd(.75,1.3)||4;q.i=(D.i||.7)*rnd(.9,1.15);q.o=(D.o||.7)*rnd(.9,1.15);q.T=max(q.T,q.i+q.o+.1);q.d=Math.random()<.5?-1:1;q.v=Math.random();q.me=0;q.m={};q.last=n;ZLV.on(S,k,n);return q;};
 ZLV.do=(S,n,secs)=>{S.q1=n;S.q1T=secs||0;const q=Z(S);if(q.n&&q.n!==n)q.T=min(q.T,q.t+q.o);};
 ZLV.now=(S,k,n,secs)=>{const q=begin(S,kind(k),n,secs);S.ac=n;S.at=q.a=0;S.al=q.l=q.T;S.q1=null;return q;};
 ZLV.stop=S=>{const q=S.zs;S.q1=null;if(q&&q.n)q.T=min(q.T,q.t+q.o);};
@@ -270,5 +270,5 @@ Object.assign(ZLV.SEG,{
  monkey:[['Body',[0,.27,0],'Chest',[0,.46,.01],.118],['Head',[0,.675,.04],'Head',[0,.655,.09],.105],['ArmL1',[.12,.48,.01],'ArmL3',[.17,.22,.05],.036],['ArmR1',[-.12,.48,.01],'ArmR3',[-.17,.22,.05],.036],['LegL1',[.07,.25,0],'LegL3',[.105,.04,.03],.045],['LegR1',[-.07,.25,0],'LegR3',[-.105,.04,.03],.045]]});
 const CP=new WeakMap();
 ZLV.caps=(k,b)=>{const L=ZLV.SEG[kind(k)];let C=CP.get(b);if(!C)CP.set(b,C=L.map(s=>[0,0,0,0,0,0,s[4]]));const M=b.M,ix=b.ix;for(let j=0;j<L.length;j++){const s=L[j],c=C[j];for(let e=0;e<2;e++){const m=ix[s[e*2]]*12,p=s[e*2+1],x=p[0],y=p[1],z=p[2],o=e*3;c[o]=M[m]*x+M[m+1]*y+M[m+2]*z+M[m+3];c[o+1]=M[m+4]*x+M[m+5]*y+M[m+6]*z+M[m+7];c[o+2]=M[m+8]*x+M[m+9]*y+M[m+10]*z+M[m+11];}}return C;};
-/* 13zy-zoo-live fills these in */ZLV.spray=()=>{};ZLV.puff=()=>{};ZLV.snd=()=>{};
+/* 13zy-zoo-live fills these in */ZLV.spray=()=>{};ZLV.puff=()=>{};ZLV.snd=()=>{};ZLV.on=()=>{};
 }
