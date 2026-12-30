@@ -260,7 +260,7 @@ function pinLots(L){const now=performance.now();if(PINL.s===state&&now<PINL.t)re
     if(!q){L.push({id,name:o.ncb?'My plot':'My lot',icon:'🏠',color:'#5ee06a',fixed:1,p:[...o.c]});ch=1;}else if(q.p[0]!==o.c[0]||q.p[1]!==o.c[1]||q.p[2]!==o.c[2]){q.p=[...o.c];ch=1;}}
   for(let i=L.length;i--;)if(String(L[i].id).startsWith('lot:')&&!own.has(L[i].id)){L.splice(i,1);ch=1;}
   if(ch)rebuildPins();}
-const pinList=()=>MZRD&&MZRD.on?[]:/* down in the Depths (13h4) a pin only points into walls */allPins().filter(q=>!q.hidden);
+let pinList=()=>MZRD&&MZRD.on?[]:/* down in the Depths (13h4) a pin only points into walls */allPins().filter(q=>!q.hidden);
 const PIN_ICONS=[['','Pin'],['🍗','Food'],['🏠','House'],['🚀','Rocket'],['💧','Water'],['🧑‍🤝‍🧑','Friend'],['🔨','Tool'],['😊','Happy'],['😈','Devil']];
 const PIN_COLS=['#ff4b5c','#ff9a3c','#ffd84a','#5ee06a','#19f0ff','#4f8bff','#a66bff','#ff6bd6','#ffffff'];
 const pinCol=q=>q.color||'#ff4b5c';

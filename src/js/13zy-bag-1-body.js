@@ -32,7 +32,7 @@ IBG.mv=(S)=>{const P=S.P,s=S.s,far=FT(P,'a',s),near=FT(P,'b',s);return{k:P.k,dro
 const _g=V(),_d=V(),_p=V(),_iq=Q4();
 /* on its way over his shoulder the bag goes round his head, never through it (it showed in the hollows of his eyes): the bag, a box, and the hand that swings it are pushed out of the ball of his head */
 const offHead=(T,S,P)=>{const h=T.head,M=T.mov,B=S.B,s=S.s,sc=P.sc,W=sc/Math.sqrt(P.sq),top=(B.H+(B.d&&B.d.top||.13))*sc*P.sq,r=.215*LITTLE.S*M.scale.x;if(!h)return;
-  _g.set(0,.27*h.scale.y,0).applyQuaternion(h.quaternion).add(h.position).multiply(M.scale).applyQuaternion(M.quaternion).add(M.position);_g.x*=s;
+  _g.set(0,.27*h.scale.y,0).applyQuaternion(h.quaternion).add(h.position).add(h.parent.parent.position/* his hips: .7 down */).multiply(M.scale).applyQuaternion(M.quaternion).add(M.position);_g.x*=s;
   bagQ(P,_q);_p.copy(_g).sub(_d.set(P.bx,P.by,P.bz)).applyQuaternion(_q2.copy(_q).invert());_w.set(cl(_p.x,-(B.rx+.02)*W,(B.rx+.02)*W),cl(_p.y,0,top),cl(_p.z,-(B.rz+.03)*W,(B.rz+.03)*W));
   const d=_w.distanceTo(_p);if(d>=r)return;if(d<.02)_d.set(0,0,-1);else _d.copy(_w).sub(_p).multiplyScalar(1/d).applyQuaternion(_q);const k=r-d;P.bx+=_d.x*k;P.by+=_d.y*k;P.bz+=_d.z*k;P.bx_+=_d.x*k;P.by1+=_d.y*k;P.bz_+=_d.z*k;};
 IBG.place=(T,S,dt)=>{const P=S.P,s=S.s,L=LITTLE.S,U=T.U,M=T.mov;T.root.rotation.y=P.yaw*(S.yaw||0);S.rot=1;
