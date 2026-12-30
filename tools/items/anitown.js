@@ -15,3 +15,4 @@ window.TRR=(L,o={})=>{const d=flat(),m=new THREE.Group(),c0=performance.now.bind
 
 /* a still of animal A with the world round it */
 window.TPIC=(A,o={})=>{const p=A.p.clone().addScaledVector(A.f.clone().applyAxisAngle(A.u,o.ang??.8),o.m||2).addScaledVector(A.u,(o.m||2)*(o.hi??.4));camera.position.copy(p);camera.up.copy(A.u);camera.lookAt(A.p);camera.updateMatrixWorld();LIV.tick(.0001);ANK.tick(.0001);return LV.shot(p,A.p.clone(),o.fov||40);};
+'TDUCK TGOAT TFOUNT TGUEST TLADY TRR TPIC';
