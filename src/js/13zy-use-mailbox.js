@@ -63,6 +63,7 @@ const go=(id)=>{const k=MBX.key(),o=objs.items.get(k);if(!o||!Q0)return page(id)
 const LEN=1.02,SHUT=.62;
 const film_=(dt,o,S)=>{const F=FILM,q=MBX.of(S);F.t+=dt;const t=F.t,C=(n,a,f)=>{if(t>=a&&!F.c[n]){F.c[n]=1;f();}};
   if(!fp||flight||VIT.down){end();return;}const up=_u.copy(fp.p),m=wp(V(),q);if(!m){end();return;}
+  if(F.k==='in'&&mousePanel()){/* Esc or another page meanwhile: he leaves it, the letters stay in */FILM={k:'out',t:0,c:{}};MX.n=Math.min(MBX.LET,MAIL.unread());MX.out=1;return;}
   if(F.k==='in'){/* he turns to it */const me=fp.p.clone().multiplyScalar(R+(fp.y||0));const w=m.clone().sub(me),h=w.dot(up);w.addScaledVector(up,-h);const l=w.length();if(l>.05){w.normalize();const e=1-Math.exp(-dt*9);if(!fp.front)fp.f.lerp(w,e).addScaledVector(up,-fp.f.dot(up)).normalize();if(!fp.tp)fp.pitch+=(cl(Math.atan2(h-1.45,l),-1,.3)-fp.pitch)*e;}
     C('door',.20,()=>cue('mbDoor'));C('take',.52,()=>cue('mbTake'));MX.door=F.d0+(1-F.d0)*sm(.20,.44,t);MX.out=1-sm(.56,.74,t);if(t>.74)MX.n=0;
     const f=V(0,0,1).applyQuaternion(o.quaternion),a=.10*sm(0,.2,t)*(1-sm(.42,.56,t))-.10*sm(.44,.58,t)+.34*sm(.60,.84,t);USH.p.copy(m).addScaledVector(f,a).addScaledVector(up,.10*sm(.62,.9,t));

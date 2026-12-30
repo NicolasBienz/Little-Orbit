@@ -1,7 +1,7 @@
 /* ---------- the mailbox: its page (13zy-use-mailbox), its buttons while building (13zx-mailbox2-place), its line in the Tab menu's map ---------- */
 #mbPage{position:fixed;inset:0;z-index:74;background:rgba(20,17,43,.46);font-family:Fredoka,system-ui,sans-serif;color:#14112b;display:grid;place-items:center;overflow:hidden;cursor:default}#mbPage[hidden]{display:none}
 #mbPage.in{animation:mbIn .22s ease-out}@keyframes mbIn{from{background:rgba(20,17,43,0)}}
-body.mbOn :is(#hotbar,#hotbarName,#xpBar,#skHud,#cross,#bpTip){opacity:0!important}
+body.mbOn :is(#hotbar,#hotbarName,#xpBar,#skHud,#pinHud,#cross,#bpTip){opacity:0!important}
 .mbIn{position:relative;width:min(1080px,100vw - 40px);height:calc(100vh - 28px);max-height:780px;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:clamp(8px,2.2vh,20px);justify-items:center;pointer-events:none}.mbIn>*{pointer-events:auto}
 #mbPage button{all:unset;box-sizing:border-box;cursor:pointer;color:#14112b;font-family:inherit}#mbPage button:focus-visible{outline:3px solid #ffd84a;outline-offset:3px}
 #mbPage .mbX{position:absolute;right:calc(50% - 356px);top:0;width:44px;height:44px;z-index:3}#mbPage .mbX svg{width:100%;height:100%}#mbPage .mbX:hover{transform:rotate(90deg);transition:transform .18s}

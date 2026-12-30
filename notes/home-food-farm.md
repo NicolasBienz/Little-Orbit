@@ -103,7 +103,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 
 ## Parties (13zx-party-*, Dec 27)
 - A party stands on a LOT with the label `party` (`state.lots[id].bz`), only while it's planned or goes on; it is one more kind of the shops' engine (`BZV.K.party`, 13n5fb0): -1-items the things (pastand, pabuffet, pabowl, pagarland, patower, padisco), -2-host plan, price, guests, letter, dialog `#paPan`, -3-fun songs by the clock, dances, mishaps, bubbles,
-  -4-net invitations, tickets, room, other players' figures, -5-visit being a guest elsewhere, -0-mail the inbox (rocket-menus.md). State: `profile.party` (`PTY.data()`): cur, log, tk, my, box.
+  -4-net invitations, tickets, room, other players' figures, -5-visit being a guest elsewhere, -0-mail the letters (rocket-menus.md). State: `profile.party` (`PTY.data()`): cur, log, tk, my, box.
   what other players see in his hand: `toolSeen` (PROF_TOOLS + hook, saw, scanner), the parts on his drill go along as letters (`u`, `DRU.as` while he's drawn).
 - Money: `PTY.plan` (bounded by `BZV.top`, falling interest `PTY.interest`: .7 for each party of the last 8 h); measured numbers, the declaration for claude.ai and the sizes: tools/party/PLAN.md.
 - `pplLook(N)` gives every body a number `N.ls` its looks follow from: the same number = the same face on another player's screen.
