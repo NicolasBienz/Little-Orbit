@@ -2,7 +2,8 @@
    What it looks like is 13zx-tools (every look has the parts Handle, StoneHead and Rope, for the crafting animation).
    Pivot = the grip. Model axes (three.js): haft +Y, blade edge +X, flat of the blade facing ±Z. */
 const AXE={tpl:null,vm:null,tp:null,chop:null,shake:0,notches:new Map(),fx:[]};
-function axeClone(ownRope,tpl=AXE.tpl){const c=tpl.clone(true);if(ownRope){const r=c.getObjectByName('Rope');r.geometry=r.geometry.clone();}
+/* ownRope: a rope that can be shown in part. The same numbers, only how far it's drawn is its own (kept: every film of this tool uses it) */
+function axeClone(ownRope,tpl=AXE.tpl){const c=tpl.clone(true);if(ownRope){const r=c.getObjectByName('Rope'),g=r.geometry;if(!g.userData.part){const o=g.userData.part=new THREE.BufferGeometry();for(const n in g.attributes)o.setAttribute(n,g.attributes[n]);o.setIndex(g.index);o.boundingSphere=g.boundingSphere;}r.geometry=g.userData.part;}
   c.userData.stone=c.getObjectByName('StoneHead');c.userData.stone0=c.userData.stone.position.clone();c.userData.rope=c.getObjectByName('Rope');c.userData.piv=c.getObjectByName('RopePivot');return c;}
 /* cartoon ink outline round a held tool.
    Third person (small on screen): a slightly fatter copy of each part with only its back faces drawn. Its normals are
@@ -200,7 +201,7 @@ function toolSwing(kind,want){const ax=kind==='axe',on=ax?AXE.chop:PICK.mine;if(
     if(H.dist>reach){const up=fp.p.clone().normalize(),dir=H.p.clone().sub(playerFeet());dir.addScaledVector(up,-dir.dot(up)).normalize();
       C.from=up;C.to=up.clone().applyAxisAngle(new V3().crossVectors(up,dir).normalize(),(H.dist-reach)/R).normalize();}}
   if(!ax&&x&&!x.mn){const N=PICK.cracks.get(x.T.k);if(seamAt(x.T.o,N))C.sm=N.seam;/* aimed at it when the swing began: the step he takes meanwhile doesn't spoil it */}
-  if(ax)AXE.chop=C;else PICK.mine=C;tone(ax?300:260,ax?520:480,.2,'sine',.02,.04);return true;}
+  if(ax)AXE.chop=C;else PICK.mine=C;cue('windUp',{at:.04});return true;}
 /* the tree (axe) or boulder (pickaxe) you're looking at, if it's close enough to hit. One right in front of you counts too: in
    third person the crosshair looks past his shoulder, and in first person it can pass just over a low boulder */
 function toolTarget(kind){const type=kind==='axe'?'pine':'boulder',reach=kind==='axe'?AXE_REACH:PICK_REACH;
@@ -218,7 +219,7 @@ function meleeHit(kind){const feet=playerFeet(),up=feet.clone().normalize(),ches
   for(const E of ENEMIES.slice()){if(E.grp&&best.get(E.grp)?.[0]!==E)continue;const p=E.pos(),r=E.r||.5,v=p.clone().sub(chest),h=v.dot(up);if(Math.abs(h)>r+1.1)continue;v.addScaledVector(up,-h);const d=v.length();if(d-r>MELEE_REACH)continue;
     if(d>.4&&Math.acos(Math.max(-1,Math.min(1,v.dot(look)/d)))>Math.atan2(r+.35,d))continue;
     try{E.hit({dmg:MELEE_DMG*buffMul('dmg'),p,dir:look.clone(),melee:kind});n++;}catch(e){console.warn(e);}}
-  if(n){AXE.shake=.03;try{noise(.09,520,1,.35,'lowpass');tone(190,80,.12,'square',.07);sample('impact-deep-hard',{g:.35,rate:1.6});}catch(e){}}return n;}
+  if(n){AXE.shake=.03;cue('thwack');}return n;}
 /* the end of the stroke: whatever is there now takes the hit */
 function toolImpact(C){C.hit=true;if(!fp)return;
   if(typeof bossMelee==='function'&&bossMelee(true)){AXE.shake=.04;swKickGo(1);return;}
@@ -231,7 +232,7 @@ var swKick={t:9,k:0};function swKickGo(k){swKick.t=0;swKick.k=k;}
   if(k>0){const e=Math.exp(-t*11)*a;cam.rotateZ(.034*e*Math.sin(t*38+.5));cam.rotateY(.022*e*Math.cos(t*34));cam.rotateX(-.012*e*Math.cos(t*46));}
   else{const e=Math.sin(Math.PI*Math.min(1,t/.42))*a;cam.rotateZ(.03*e);cam.rotateY(.016*e);}};}
 /* one frame of a swing; returns true once it's over */
-function toolSwingTick(C,dt){const t0=C.t;C.t+=dt;if(t0<CH.up&&C.t>=CH.up)toolWhoosh();if(C.to&&fp&&C.t<=CH.up+CH.swing+.02){const k=ease(Math.min(1,C.t/(CH.up+CH.swing)));fp.p.copy(C.from).lerp(C.to,k).normalize();}
+function toolSwingTick(C,dt){const t0=C.t;C.t+=dt;if(t0<CH.up&&C.t>=CH.up)toolWhoosh(C.kind);if(C.to&&fp&&C.t<=CH.up+CH.swing+.02){const k=ease(Math.min(1,C.t/(CH.up+CH.swing)));fp.p.copy(C.from).lerp(C.to,k).normalize();}
   if(!C.hit&&C.t>=CH.up+CH.swing)toolImpact(C);return C.t>=CH.dur;}
 /* a left click with the axe or pickaxe in hand always swings it */
 function toolClick(){if(!fp||fp.inRocket||fp.dive||fp.sit||flight)return false;const h=heldItem();if(h==='hoverboard')return boardRide();if(h==='axe'&&AXE.tpl||h==='pickaxe'&&PICK.tpl)return toolSwing(h);return false;}
@@ -240,7 +241,7 @@ var SWH={on:false};addEventListener('pointerdown',e=>{if(e.button===0&&e.target=
 function toolNext(C){if((C.next||SWH.on)&&fp&&!fp.inRocket&&!fp.dive&&!fp.sit&&!flight&&!dlg&&!mousePanel()&&heldItem()===C.kind)toolSwing(C.kind);}
 function axeTick(dt){const C=AXE.chop;if(toolSwingTick(C,dt)){AXE.chop=null;toolNext(C);}}
 function axeImpact(C){const{H,x,key,o}=C;
-  sfx('chop');noise(.06,2600,1,.25,'highpass');AXE.shake=.03;
+  sfx('chop');AXE.shake=.03;
   axeChips(H.p,H.n,H.tu,20,[0xe9cf9e,0xd8b47c,0xf3e2bd,0x5b4330]);
   const N=AXE.notches.get(key)||{n:0};N.n++;AXE.notches.set(key,N);
   if(N.n<AXE_HITS){axeNotch(o,N,H);return;}
@@ -296,10 +297,10 @@ function axeFell(o,H){const top=o.children.find(c=>c.isGroup&&c.children.length)
   const copy=top.clone(true);copy.position.copy(top.position);copy.quaternion.copy(top.quaternion);copy.scale.copy(top.scale);piv.add(copy);scene.add(piv);
   const away=H.flat.clone().normalize(),axisW=new V3().crossVectors(H.tu,away).normalize(),axisL=axisW.clone().applyQuaternion(piv.quaternion.clone().invert());
   AXE.fx.push({fall:true,piv,q0:piv.quaternion.clone(),axisL,t:0,tu:H.tu,away,tb,h:Math.max(1.2,3*top.scale.y)});
-  tone(180,120,.6,'sawtooth',.03);noise(1.1,500,.5,.12,'lowpass');}
+  cue('treeFall');}
 function fellStep(F,dt){const T1=1.25,k=Math.min(1,F.t/T1),a=1.5*k*k*k+(F.t>T1?Math.max(0,.08*Math.exp(-(F.t-T1)*7)*Math.sin((F.t-T1)*22)):0);
   F.piv.quaternion.copy(F.q0).multiply(new THREE.Quaternion().setFromAxisAngle(F.axisL,a));
-  if(F.t>=T1&&!F.thud){F.thud=1;noise(.5,300,1,.5,'lowpass');tone(90,40,.4,'sine',.4);AXE.shake=.05;
+  if(F.t>=T1&&!F.thud){F.thud=1;cue('treeThud');AXE.shake=.05;
     const land=F.tb.clone().addScaledVector(F.away,F.h*.6).normalize();const p=land.multiplyScalar(R+groundH(land)+.15);
     axeChips(p,F.tu,F.away,18,[0x3d6b2d,0x2f5a26,0x5b4330,0xd8b47c]);}
   if(F.t>T1+.45){const s=Math.max(0,1-(F.t-T1-.45)/.35);F.piv.scale.setScalar(Math.max(.001,s));if(s<=0)F.done=true;}}
@@ -328,7 +329,7 @@ function craftAxe(done,kind='axe'){const NAME=kind[0].toUpperCase()+kind.slice(1
     /* 2. the stone swings in and slides into the split */
     if(t>=T.stone[0]){stone.visible=true;const k=Math.min(1,(t-T.stone[0])/(T.stone[1]-T.stone[0])),e=easeOut(k);
       stone.position.copy(s0).add(_v7.set(.012+.33*(1-e),.05*(1-e),.22*(1-e)*(1-e)));stone.rotation.set(0,(1-e)*2.4,(1-e)*.8);
-      if(k>=1&&!clack){clack=1;tone(900,500,.06,'square',.06);noise(.05,2500,1,.2,'highpass');}
+      if(k>=1&&!clack){clack=1;cue('stoneSeat');}
       if(t<T.stone[1])msg('Seating the stone…');}
     /* 3. the rope wraps on, loose at first */
     const kw=Math.max(0,Math.min(1,(t-T.wrap[0])/(T.wrap[1]-T.wrap[0]))),ew=kw<.08?kw*kw/.16:kw>.92?1-(1-kw)*(1-kw)/.16:kw;
@@ -337,22 +338,22 @@ function craftAxe(done,kind='axe'){const NAME=kind[0].toUpperCase()+kind.slice(1
       holder.updateMatrixWorld(true);const tip=tipAt(c);
       if(tip){const mid=tip.clone().lerp(feedEnd,.5).add(_v7.set(0,-.12,.05)),curve=new THREE.QuadraticBezierCurve3(tip,mid,feedEnd);
         if(feed){feed.geometry.dispose();feed.geometry=new THREE.TubeGeometry(curve,40,.0031,7,false);}else{feed=new THREE.Mesh(new THREE.TubeGeometry(curve,40,.0031,7,false),ropeM);sc.add(feed);}}
-      if((tick+=1)%9===0)noise(.07,1800+Math.random()*900,.8,.06,'bandpass');}
+      if((tick+=1)%9===0)cue('ropeWrap');}
     if(t>=T.cinch[0]&&feed){sc.remove(feed);feed.geometry.dispose();feed=null;rope.geometry.setDrawRange(0,Infinity);}
     /* 4. cinch: the binding pulls tight and drags the stone home */
     if(t>=T.cinch[0]){const k=Math.min(1,(t-T.cinch[0])/(T.cinch[1]-T.cinch[0])),e=easeOut(k),over=Math.sin(k*Math.PI)*.025;
       const s=1.13-.13*e-over;piv.scale.set(s,1,s);stone.position.copy(s0).add(_v7.set(.012*(1-e),0,0));stone.rotation.set(0,0,.05*Math.sin(k*Math.PI*3)*(1-k));
-      if(!cinched){cinched=1;tone(150,70,.3,'sawtooth',.06);noise(.25,900,1,.15,'bandpass');}if(t<T.cinch[1])msg('Cinching it tight…');}
+      if(!cinched){cinched=1;cue('ropeCinch');}if(t<T.cinch[1])msg('Cinching it tight…');}
     /* 5. the finished axe swings up and lands with a thunk */
     let cf=t<T.wrap[0]?0:t<T.wrap[0]+.6?ease((t-T.wrap[0])/.6):t<T.cinch[1]?1:t<T.fin[0]+.6?1-ease((t-T.cinch[1])/.6):0;
     if(t>=T.fin[0]){const k=Math.min(1,(t-T.fin[0])/(T.fin[1]-T.fin[0]));
       holder.quaternion.slerpQuaternions(qFlat,qHero,ease(Math.min(1,k*1.4)));
       const drop=k<.62?-.12*Math.sin(k/.62*Math.PI)*.6:0,bounce=k>=.62?-.03*Math.exp(-(k-.62)*14)*Math.abs(Math.sin((k-.62)*28)):0;
       const kh=ease(Math.min(1,k*1.4));holder.position.set(-.17+.03*kh,-.12*kh+drop+bounce,0);
-      if(k>=.62&&!landed){landed=1;tone(110,55,.25,'sine',.35);noise(.12,600,1,.25,'lowpass');sfx('craft');msg(NAME+' crafted!');tkCraftLand(a,kind);}}
+      if(k>=.62&&!landed){landed=1;cue('toolDone');sfx('craft');msg(NAME+' crafted!');tkCraftLand(a,kind);}}
     const kf=t<T.fin[0]?0:ease(Math.min(1,(t-T.fin[0])/.8)),A0=_v6.lerpVectors(camFar[0],camFin[0],kf),L0=_v8.lerpVectors(camFar[1],camFin[1],kf);
     cm.position.lerpVectors(A0,camNear[0],cf);cm.lookAt(_v7.lerpVectors(L0,camNear[1],cf));
-    craftR.render(sc,cm);
-    if(t<T.end)requestAnimationFrame(step);else{$('craft').hidden=true;rope.geometry.dispose();if(feed)feed.geometry.dispose();done();}};
+    craftSize();craftR.render(sc,cm);craftPaste();
+    if(t<T.end)requestAnimationFrame(step);else{$('craft').hidden=true;if(feed)feed.geometry.dispose();diarySize();done();}};
   requestAnimationFrame(step);}
 const _v6=new V3(),_v7=new V3(),_v8=new V3();

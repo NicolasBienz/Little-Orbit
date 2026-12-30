@@ -6,6 +6,8 @@
    "Checking if O2 levels are safe". Then it's shown a part at a time behind the last of the dust. */
 var LND={on:false,defer:false,q:[],n:0,it:null,ph:'',k:0,t:0,st:null,dust:null,U:null,shown:0,settle:0,hid:null,wait:0};
 {const a0=addObj;addObj=function(kind,key,rec){if(LND.defer&&kind!=='lots'&&!(kind==='items'&&rec.type==='wreck')){LND.q.push([kind,key]);return;}return a0(kind,key,rec);};}
+/* and so do the shapes the mouse finds the lots with (04): nobody clicks on one yet */
+{const p0=rebuildPicks;rebuildPicks=function(){LND.pk=null;if(LND.defer){LND.pk=picksJob();LND.pk.next();}else p0();};}
 /* enterWorld, but its things wait their turn */
 function landWorld(st,k){LND.q=[];LND.defer=true;try{enterWorld(st,k);}finally{LND.defer=false;}LND.st=state;}
 /* into the cockpit, and the work begins. False: no cockpit to be in (then all is made at once, as before) */
@@ -15,7 +17,7 @@ function landOne(){const[kind,key]=LND.q.shift(),rec=state[kind]&&state[kind][ke
   /* a shape in styles nobody has made yet (12w8b2): the others go first */if(kind==='items'&&LND.on&&!styReady(rec,1)){LND.q.push([kind,key]);styWork(6);return;}
   try{addObj(kind,key,rec);}catch(e){console.warn('landing',key,e);}gpuAsk(objs[kind].get(key));}
 /* everything still waiting, now (leaving for the menu, or no cockpit) */
-function landFinish(){if(!LND.on&&!LND.q.length)return;landShowAll();if(state===LND.st){if(SHORE_G.key==='?')shoreMesh();if(MW.it)mineBuild();worldWork(here(),state);while(LND.q.length)landOne();landBuilt();try{refreshMini();}catch(e){}}LND.q=[];LND.on=false;LND.ph='';LND.it=null;if(LND.dust)LND.dust.visible=false;}
+function landFinish(){if(!LND.on&&!LND.q.length)return;landShowAll();if(state===LND.st){if(SHORE_G.key==='?')shoreMesh();if(MW.it)mineBuild();worldWork(here(),state);while(LND.q.length)landOne();if(LND.pk)rebuildPicks();landBuilt();try{refreshMini();}catch(e){}}LND.q=[];LND.on=false;LND.ph='';LND.it=null;if(LND.dust)LND.dust.visible=false;}
 function landBuilt(){DMV=(DMV||0)+1;roomCache=new Map();ROOM.dirty=1;ROOM.ver++;try{lampLook();}catch(e){}try{applyLevel();}catch(e){}}
 const LND_PART={world:[0,.30],build:[.30,.65],sky:[.65,.78],gpu:[.78,.97],show:[.97,1]};
 /* the world's own heavy part; true when it's there */
@@ -23,17 +25,18 @@ function landWorldWork(ms){const t=performance.now();if(!worldWork(here(),state,
 /* the first sight of it: everything standing there is hidden, then shown some at a time (each thing's first drawing costs a little) */
 function landHide(){const L=LND.hid=[];for(const k in objs)for(const o of objs[k].values())if(o.visible){o.visible=false;L.push(o);}}
 function landShowAll(n=1e9){const L=LND.hid;if(!L)return true;while(L.length&&n-->0)L.pop().visible=true;if(!L.length)LND.hid=null;return!LND.hid;}
-function landTick(dt){if(!LND.on){if(LND.dust&&LND.dust.visible){LND.U.uK.value-=dt/2.2;if(LND.U.uK.value<=0||!rkInside)LND.dust.visible=false;LND.U.uT.value+=dt;}return;}
+function landTick(dt){if(!LND.on){if(LND.warm>0){/* 13pc: its shader is asked for at the launch */LND.dust.visible=--LND.warm>0&&!!rkInside;return;}if(LND.dust&&LND.dust.visible){LND.U.uK.value-=dt/2.2;if(LND.U.uK.value<=0||!rkInside)LND.dust.visible=false;LND.U.uT.value+=dt;}return;}
   if(state!==LND.st||!rkInside){LND.q=state===LND.st?LND.q:[];landFinish();return;}
   LND.t+=dt;LND.U.uT.value+=dt;const t0=performance.now(),left=ms=>performance.now()-t0<ms;
   /* the first moments are yours: the drop from the window plays smoothly */
   if(LND.t<.12)return;let p=0;
-  if(LND.ph==='world'){p=1-Math.exp(-LND.t/2.5);if(landWorldWork(7))LND.ph='build';gpuTick(2.5);}
-  else if(LND.ph==='build'){do{if(!LND.q.length)break;landOne();}while(left(6.5));gpuTick(2.5);p=1-LND.q.length/Math.max(1,LND.n);if(!LND.q.length&&!window.modelsPending/* models still on their way (02) */){landBuilt();LND.ph='sky';LND.it=refreshMiniJob();LND.i=0;}}
+  if(LND.ph==='world'){p=1-Math.exp(-LND.t/2.5);if(landWorldWork(7)){LND.ph='build';/* your rocket stood there at once, and nobody asked for its parts that only show as you climb out */const W=wreckInfo();if(W)gpuAsk(W.o);}gpuTick(2.5);}
+  else if(LND.ph==='build'){do{if(!LND.q.length)break;landOne();}while(left(6.5));if(!LND.q.length&&LND.pk){while(left(6.5))if(LND.pk.next().done){LND.pk=null;break;}if(LND.pk)return;}gpuTick(2.5);p=1-LND.q.length/Math.max(1,LND.n);if(!LND.q.length&&!window.modelsPending/* models still on their way (02) */){landBuilt();LND.ph='sky';LND.it=refreshMiniJob();LND.i=0;}}
   else if(LND.ph==='sky'){let d=false;try{do{d=LND.it.next().done;LND.i++;}while(!d&&left(5));}catch(e){console.warn('landing sky',e);d=true;}p=Math.min(1,LND.i/45);gpuTick(2.5);if(d){LND.it=null;LND.ph='gpu';LND.wait=0;LND.n=0;}}
   /* all that's in view goes to the graphics card; once more when it's done, for what the world has made in the meantime */
-  else if(LND.ph==='gpu'){if(LND.n<2&&!gpuLeft()){LND.n++;gpuAsk(scene,true);LND.m=Math.max(1,gpuLeft());}gpuTick(9);LND.wait+=dt;p=(LND.n>1?1:1-gpuLeft()/LND.m);if(LND.n>1&&!gpuLeft()||LND.wait>20){landHide();LND.ph='show';}}
-  else if(LND.ph==='show'){if(landShowAll(90)&&++LND.settle>4){LND.on=false;LND.ph='';LND.U.uK.value=1;renderCock();try{sample('mechanical-latch-heavy',{g:.5});sample('props-shop-bell',{g:.35,at:.15});}catch(e){}toast(LND.said?'O2 levels are safe · you can climb out now':'O2 levels are safe',true);return;}}
+  else if(LND.ph==='gpu'){if(LND.n<2&&!gpuLeft()){LND.n++;gpuAsk(scene,true);LND.m=Math.max(1,gpuLeft());}gpuTick(9);LND.wait+=dt;p=(LND.n>1?1:1-gpuLeft()/LND.m);if(LND.n>1&&!gpuLeft()||LND.wait>20){landHide();LND.ph='show';LND.wait=0;}}
+  /* the dust stays until nothing is missing in the picture any more (13pc) */
+  else if(LND.ph==='show'){LND.wait+=dt;gpuTick(4);LND.settle=landShowAll(90)&&(smoCalm()||LND.wait>15)?LND.settle+1:0;if(LND.settle>4){LND.on=false;LND.ph='';LND.U.uK.value=1;renderCock();cue('airSafe');toast(LND.said?'O2 levels are safe · you can climb out now':'O2 levels are safe',true);return;}}
   const a=LND_PART[LND.ph]||[1,1],k=a[0]+(a[1]-a[0])*Math.max(0,Math.min(1,p));LND.k=Math.max(LND.k,k);}
 /* asked by the door, the pilot and the outside view: may he? */
 function landHeld(){if(!LND.on)return false;const n=performance.now();if(n-(LND.said||0)>900){LND.said=n;toast('Checking if O2 levels are safe');RI.sw=.5;try{sample('mechanical-lock-heavy',{g:.4,rate:1.1});}catch(e){}}return true;}

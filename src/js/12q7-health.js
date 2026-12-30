@@ -22,6 +22,7 @@ var BUFFS={
   weak:{n:'Weak arms',good:0,t:90,dmg:.5,d:'You do half the damage'},
   brittle:{n:'Brittle',good:0,t:90,take:1.5,d:'You take half as much damage again'},
   loud:{n:'Loud steps',good:0,t:90,notice:1.8,d:'Enemies notice you from much further away'},
+  owl:{n:'Night owl',good:1,t:86400,d:'Your energy doesn\'t drop'},/* its clock: 12q7b */
   marmotb:{n:'Marmot at your side',good:1,until:'while he follows you',d:'20% more stamina'},
   alienb:{n:'Alien shield',good:1,until:'until something hits you',d:'The next hit does nothing'},
   alienc:{n:'Alien shield recharging',good:1,t:300,d:'Ready again when this runs out'},
@@ -57,13 +58,13 @@ function hurt(dmg,o={}){if(!fp||VIT.down||VIT.inv>0||flight||fp.inRocket||intro)
   if(compShield())return false;/* the alien at your side takes it (12q5b) */
   const d=Math.max(1,Math.round(dmg*buffMul('take')));profile.hp=Math.max(0,hpNow()-d);VIT.inv=o.inv||.55;VIT.wait=10;VIT.shake=Math.min(1,.35+d/40);VIT.sig='';const mi=o.mild||(MZRD&&MZRD.on?.2:0);needHurt(o.big&&!mi,mi?d*mi:d);/* mild: where blows come by the dozen (the War Zone, the Depths) they dirty you less */hpPop('-'+d,false);
   const v=$('hurtV');if(v){v.classList.remove('on');void v.offsetWidth;v.style.setProperty('--h',Math.min(.9,.35+d/60));v.classList.add('on');}
-  try{tone(230-Math.min(90,d*2),110,.16,'sawtooth',.09);noise(.12,420,.9,.35,'lowpass');sample('impact-medium-soft',{g:.7,rate:1.05+Math.random()*.2});}catch(e){}
+  cue('hurt',{rate:1.08-Math.min(.36,d*.008),g:1+Math.min(.5,d*.01)});
   if(profile.hp<=0){saveProfile();if(typeof bossMe==='function'&&state.maze&&BOSS.live&&bossInRoom())bossKO();else hpDown();}
   else if(profile.hp<hpMax()*VIT_LOW&&performance.now()-VIT.said>40000){VIT.said=performance.now();toast('You\'re badly hurt · a potion or a bandage would help');}
   return true;}
 /* ---- knocked out ---- he goes down, the picture closes in a circle round him, and he comes to at the landing spot */
 function hpDown(){if(VIT.down)return;VIT.down={t:0,moved:0};VIT.use=null;NEED.trip={t:0,dir:fp.f.clone(),v:1.5,thud:false,hold:.5};if(fp.board)try{boardOff();}catch(e){}if(fp.wr)wrEnd('drop');
-  try{[392,330,262,196].forEach((f,i)=>tone(f,f*.97,.22,'triangle',.11,.12+i*.17));tone(98,96,.5,'triangle',.12,.85);}catch(e){}}
+  cue('knockedOut');}
 function hpWake(){/* where: the safe landing spot of the War Zone and the Maze, else by your rocket */
   let d=null;if(state.sparta||state.maze)d=new V3(...state.landing).normalize();else{const w=Object.values(state.items).find(i=>i.type==='wreck'&&!i.float);d=w?new V3(...w.p).normalize():fp.p.clone();const[e1]=basisAt(d);if(w)d.applyAxisAngle(e1,1.8/R).normalize();}
   fp.p.copy(d);fp.up=d.clone();fp.y=null;fp.vy=0;fp.lp=null;fp.kick=null;fp.f.addScaledVector(d,-fp.f.dot(d)).normalize();profile.buffs={};profile.hp=Math.round(hpMax()*.6);VIT.inv=3;VIT.wait=6;VIT.sig='';saveProfile();}
@@ -75,7 +76,7 @@ function hpDownTick(dt){const D=VIT.down;D.t+=dt;const el=$('iris'),t=D.t;el.hid
 /* ---- using things ---- */
 var USE={potion:{dur:1.25,at:.5,n:'Healing potion'},vigor:{dur:1.25,at:.5,n:'Extra health potion'},adrenaline:{dur:1.15,at:.45,n:'Adrenaline'},bandage:{dur:10,at:9.8,n:'Bandage'}},POTION_HP=60,BANDAGE_HP=45;
 /* the potions of level 2 and 3 (skills gp2, gp3): each gives a buff. c the drink's colour, c2 its skin; bottles in 13zx-tools5, pictures images/ic_<id>.webp */
-var VPOT={pswift:{n:'Swift potion',skill:'gp2',buff:'swift',c:'#28c4ee',c2:'#c8f6ff',need:{leaves:6,copper:2,crystal:1},worth:180},pmoon:{n:'Moon potion',skill:'gp2',buff:'moonlegs',c:'#8f86f0',c2:'#e4e0ff',need:{leaves:6,crystal:2},worth:200},
+var VPOT={powl:{n:'Night Owl potion',skill:'gp',buff:'owl'/* 24 hours of real time, 12q7b */,c:'#4a2fa8',c2:'#ffd86a',need:{tberry:8,leaves:6,crystal:1},worth:140},pswift:{n:'Swift potion',skill:'gp2',buff:'swift',c:'#28c4ee',c2:'#c8f6ff',need:{leaves:6,copper:2,crystal:1},worth:180},pmoon:{n:'Moon potion',skill:'gp2',buff:'moonlegs',c:'#8f86f0',c2:'#e4e0ff',need:{leaves:6,crystal:2},worth:200},
   pmight:{n:'Might potion',skill:'gp3',buff:'might',c:'#f0641e',c2:'#ffd0a0',need:{food:4,iron:3,crystal:2},worth:320},pstone:{n:'Stone potion',skill:'gp3',buff:'stoneskin',c:'#8c98a4',c2:'#dfe6ec',need:{stone:12,iron:2,crystal:2},worth:320},pluck:{n:'Lucky potion',skill:'gp3',buff:'lucky',c:'#3fc25a',c2:'#d2ffb8',need:{gold:3,crystal:3},worth:420}};
 for(const k in VPOT)USE[k]={dur:1.25,at:.5,n:VPOT[k].n};
 function useItem(k){if(!fp||fp.inRocket||flight||VIT.down||NEED.trip)return false;if(k==='food')return needEat();if(typeof ARMORS!=='undefined'&&ARMORS[k]){armorWear(k);return true;}
@@ -83,18 +84,18 @@ function useItem(k){if(!fp||fp.inRocket||flight||VIT.down||NEED.trip)return fals
   if((k==='potion'||k==='bandage')&&hpNow()>=hpMax()){toast('You\'re already at full health',true);return true;}
   if(k==='bandage'&&(useSprint()||fp.swim||fp.wr)){toast(fp.swim?'You can\'t put on a bandage in the water':'You can\'t put on a bandage while sprinting');return true;}
   VIT.use={k,t:0,dur:U.dur,done:0,s:{}};if(k==='bandage')toast('Wrapping your arm · 10 seconds · walking is fine, sprinting isn\'t',true);
-  else try{if(k==='adrenaline')sample('impact-light-soft',{at:.38,rate:1.5,g:.5});else{tone(520,340,.1,'sine',.12,.05);for(const a of[.38,.52,.66])tone(300,190,.09,'sine',.16,a);}}catch(e){}return true;}
+  else try{if(k==='adrenaline')sample('impact-light-soft',{at:.38,rate:1.5,g:.5});else cue('drink');}catch(e){}return true;}
 /* sprinting: Shift and moving, on your own feet */
 function useSprint(){return!!(fp&&!fp.board&&(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(k=>keys.has(k))&&needRunOK());}
 function useTick(dt){const X=VIT.use;if(!X)return;if(!fp||fp.inRocket||flight||VIT.down){VIT.use=null;return;}
   if(X.k==='bandage'&&!X.done){if(useSprint()||fp.swim||fp.wr||NEED.trip){VIT.use=null;toast('The bandage came loose · you can\'t sprint while you put one on');return;}
-    const q=Math.floor(X.t/.9);if(q!==X.s.q){X.s.q=q;try{noise(.22,2600,1.2,.05,'bandpass');}catch(e){}}}
+    const q=Math.floor(X.t/.9);if(q!==X.s.q){X.s.q=q;cue('bandage');}}
   X.t+=dt;const U=USE[X.k];if(!X.done&&X.t>=U.at){X.done=1;profile.res[X.k]=Math.max(0,(profile.res[X.k]||0)-1);
     if(X.k==='potion'){heal(POTION_HP);usePuff('#ff6a7a');}else if(X.k==='vigor'){buffAdd('vigor');usePuff('#ffd24a');toast('+50 health for 3 minutes',true);}
     else if(VPOT[X.k]){const V=VPOT[X.k],B=BUFFS[V.buff];buffAdd(V.buff);usePuff(V.c);toast(`${B.n} · ${buffStat(V.buff)[0]}`,true);}
     else if(X.k==='bandage'){heal(BANDAGE_HP);profile.bandT=120;toast('All wrapped up',true);}
-    else if(X.k==='adrenaline'){buffAdd('adrenaline');NEED.st=staMax();NEED.tired=false;usePuff('#ffe14a');toast('⚡ Adrenaline! For one minute nothing slows you down',true);try{for(let i=0;i<5;i++){tone(66,48,.12,'sine',.3,.1+i*.42);tone(60,44,.12,'sine',.24,.24+i*.42);}}catch(e){}const v=$('adrV');if(v){v.classList.remove('on');void v.offsetWidth;v.classList.add('on');}}
-    try{if(X.k!=='bandage')[660,880,1320].forEach((f,i)=>tone(f,f,.12,'triangle',.07,i*.06));}catch(e){}saveProfile();hotSig='';renderHot();try{renderInv();}catch(e){}}
+    else if(X.k==='adrenaline'){buffAdd('adrenaline');NEED.st=staMax();NEED.tired=false;usePuff('#ffe14a');toast('⚡ Adrenaline! For one minute nothing slows you down',true);for(let i=0;i<5;i++)cue('heart',{at:.1+i*.42});const v=$('adrV');if(v){v.classList.remove('on');void v.offsetWidth;v.classList.add('on');}}
+    if(X.k!=='bandage'&&X.k!=='adrenaline')cue('cured',{at:.28});saveProfile();hotSig='';renderHot();try{renderInv();}catch(e){}}
   if(X.t>=X.dur)VIT.use=null;}
 /* a burst of little sparkles round him */
 var UPF={g:null,p:[]};
@@ -164,6 +165,6 @@ $('invBag').addEventListener('contextmenu',e=>{const b=e.target.closest('.bs');i
 function lootGive(o){const r=profile.res;for(const k in o){if(k==='credits'){state.credits=(state.credits||0)+o[k];continue;}r[k]=(r[k]||0)+o[k];}saveProfile();try{commit();}catch(e){}try{renderInv();hotSig='';renderHot();}catch(e){}}
 function lootCard(title,o,xp){let el=$('lootC');if(!el){el=document.createElement('div');el.id='lootC';el.setAttribute('role','status');document.body.appendChild(el);}
   el.innerHTML=`<b>${esc(title)}</b><div>${Object.entries(o).map(([k,n],i)=>`<span style="--i:${i}"><i>${k==='credits'?'₵':ICON[k]||'•'}</i>${k==='credits'?fmt(n):'×'+n}<small>${k==='credits'?'Credits':esc(nameOf(k))}</small></span>`).join('')}${xp?`<span class="xp" style="--i:${Object.keys(o).length}"><i>XP</i>+${xp}<small>Experience</small></span>`:''}</div>`;
-  el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(lootCard.t);lootCard.t=setTimeout(()=>el.classList.remove('on'),5200);try{[523,659,784,1046].forEach((f,i)=>tone(f,f,.15,'triangle',.07,i*.09));}catch(e){}}
+  el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(lootCard.t);lootCard.t=setTimeout(()=>el.classList.remove('on'),5200);cue('loot');}
 /* being hurt is heard as a sound effect, also when an enemy's turn caused it */
 {const h0=hurt;hurt=function(d,o){return busIn('sfx',()=>h0(d,o));};}

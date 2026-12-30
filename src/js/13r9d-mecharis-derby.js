@@ -64,7 +64,7 @@ MCRTK.push((dt,t)=>{if(!MDB.s||MDB.T.length<6||!fp)return;const d=MDB.at.distanc
  mdShow(MDB.idle,t,dt);if(ev&&d<18&&(MDB.tk=(MDB.tk||0)-dt)<0){MDB.tk=.34;busIn('npc',()=>sample('lum-tick',{g:.05*hearK(MDB.at,18),rate:2.2}));}
  for(const m of MDB.L)m.userData.off=1,m.visible=false;});
 /* one goes over: a clatter, and whoever watches enjoys it */
-function mdFell(q,d){const[x,y,z]=mdAt(q.s,q.o),p=MDB.K.wp(x,y+.1,z).clone(),k=hearK(p,24);mcrSpark(p,7);busIn('npc',()=>{sample('ck-clink',{g:.35*k,rate:1.2});sample('move-spring',{g:.25*k,rate:1.3,at:.1});});for(const s of MCS.town||[])if(s.k==='derby'&&s.who&&s.who.v<.1&&s.who.p.distanceTo(s.p)<1&&Math.random()<.5)s.who.re={p:mcrPick(['laugh','cheer','startled']),t:mcrT0()+1.8};}
+function mdFell(q,d){const[x,y,z]=mdAt(q.s,q.o),p=MDB.K.wp(x,y+.1,z).clone(),k=hearK(p,24);mcrSpark(p,7);busIn('npc',()=>{sample('kn-impact-tin-medium-000',{g:.35*k,rate:1.1});sample('move-spring',{g:.25*k,rate:1.3,at:.1});});for(const s of MCS.town||[])if(s.k==='derby'&&s.who&&s.who.v<.1&&s.who.p.distanceTo(s.p)<1&&Math.random()<.5)s.who.re={p:mcrPick(['laugh','cheer','startled']),t:mcrT0()+1.8};}
 {const e0=mcrEve;mcrEve=function*(N){const s=Math.random()<.42?mcrFree('town','derby'):null;if(!s)return yield*e0(N);s.who=N;yield{go:s};if(!N.at){s.who=null;return;}for(let i=0,m=3+Math.random()*4;i<m;i++){if(Math.random()<.2){mcrBub(N,mcrPick(['!','heart','bang']));mcrVoice(N,3);}yield{wait:mcrRnd(3,7),pose:mcrPick(['cheer','stand','clap','hips','point','stand']),f:s.f};}s.who=null;};}
 /* ================= your race ================= */
 const MDPL=['1st','2nd','3rd','4th','5th'],mdOrder=L=>[...L].sort((a,b)=>(a.fin||1e9)-(b.fin||1e9)||b.s-a.s);
@@ -79,11 +79,11 @@ function mdRace(){const S=mdS();if(!MDB.s||MDB.race||!fp||fp.hs||fp.sit||CIN.on|
  const ok=mcgPlay(MDB.s,function*(G){document.body.classList.add('mderby');const show=dt=>mdShow(L,G.t,dt),lamp=n=>MDB.L.forEach((m,i)=>{m.userData.off=i<n?0:1;if(i>=n)m.visible=false;}),W=(x,y,z)=>[x-.4,y,3.52-z],snd=(n,o)=>busIn('npc',()=>sample(n,o));let kick=0;
    for(let i=0;i<5;i++)L[i].s=-.12;G.pose=t=>({ub:[.10,0,0],pit:.30,el:.3,an:.1,hands:[mcgH(G.w(.08,.90,.52)),mcgH(G.w(-.08,.90,.52))]});
    {const[x,y,z]=mdAt(me.s,me.o);G.cam=[W(x-.95,y+.62,z+.95),W(x,y+.12,z),42];}
-   const wq=yield*mcgHitN(G,{n:3,w:.22,v:.85,t:'Wind it up',h:'In the green',draw(i,k,dt){me.wind=k>0&&k<.9?14:0;show(dt);},hit(i,q){snd('mechanical-ratchet-heavy',{g:.45,rate:1.1+i*.12,dur:.5});if(q>.8)snd('ck-ding',{g:.2,rate:1.2+i*.1});}});me.wind=0;me.E=(18+9*wq)*MDTOY[me.id].e;me.x=.94+.08*wq;
+   const wq=yield*mcgHitN(G,{n:3,w:.22,v:.85,t:'Wind it up',h:'In the green',draw(i,k,dt){me.wind=k>0&&k<.9?14:0;show(dt);},hit(i,q){snd('mechanical-ratchet-heavy',{g:.45,rate:1.1+i*.12,dur:.5});if(q>.8)snd('mechanical-latch-heavy',{g:.4,rate:1.2+i*.1});}});me.wind=0;me.E=(18+9*wq)*MDTOY[me.id].e;me.x=.94+.08*wq;
    /* three lamps, then off */for(let i=1;i<=3;i++){lamp(i);snd('lum-tick',{g:.4,rate:1});yield*mcgWait(G,.62,(k,dt)=>{show(dt);G.ui({t:'Ready',h:MCG_K+'Hold to run, let go before the bends'});});}lamp(0);snd('mechanical-latch-heavy',{g:.5,rate:1.4});snd('bol-cheer',{g:.12});
    let t=0,lt=0,lap=0,over=0,tk=0,cx=null;G.quit=()=>{end=null;};
    while(over<1.6&&t<150){const dt=Math.min(.05,yield);t+=dt;mdAll(L,t,dt,()=>G.hold);for(const q of L)if(q.fell){q.fell=0;mdFell(q);if(q===me)snd('impact-medium-soft',{g:.4});}
-     const n=Math.floor(me.s/MDN.L);if(n>lap){const s=t-lt;lt=t;lap=n;if(!me.best||s<me.best)me.best=s;if(lap<MDL)snd('ck-ding',{g:.3,rate:.9+.1*lap});}
+     const n=Math.floor(me.s/MDN.L);if(n>lap){const s=t-lt;lt=t;lap=n;if(!me.best||s<me.best)me.best=s;if(lap<MDL)snd('appear-flip-quick',{g:.7,rate:.9+.1*lap});}
      if((tk-=dt*(1+me.v*2.4))<0&&me.v>.1){tk=.55;snd('lum-tick',{g:.10,rate:1.7+me.v*.25});}
      const O=mdOrder(L),pl=O.indexOf(me);show(dt);const[x,y,z]=mdAt(me.s+Math.min(.5,me.v*.2),0),sf=mdSafe(me.s,MDTOY[me.id].g,.35+me.v*.42)/4.2;G.cam=[W(x*.45+.9,3.0,5.5),W(x*.74,.15,.35+z*.42),48];G.hs=1;
      G.ui({t:me.done?MDPL[pl]:`Lap ${Math.min(MDL,lap+1)} of ${MDL} · ${MDPL[pl]}`,h:me.done?'':me.tum>0?'Over it goes':MCG_K+(me.E>0?'Hold to run':'The spring is empty'),z:me.done?null:[0,Math.min(1,sf)],x:me.v/4.2,p:Math.min(1,me.E/(27*MDTOY[me.id].e))});

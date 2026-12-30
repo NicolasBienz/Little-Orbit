@@ -1,0 +1,5 @@
+/* the small line under an item's name (ITEM_SUB, 12v2) */
+.isub{display:block;font-style:normal;font-weight:700;font-size:.68em;line-height:1.25;color:#b9ee5a;letter-spacing:.01em}
+#hoverName .isub{-webkit-text-stroke:4px #14112b;paint-order:stroke fill}
+#hotbarName .isub{text-align:center;font-size:12px}
+.cc .isub{display:inline;margin-left:.4em}

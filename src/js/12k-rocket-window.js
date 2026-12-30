@@ -11,12 +11,12 @@ function rkHinge(mdl){if(mdl.userData.hinge)return mdl.userData.hinge;
   const kx=-.16,ka=kx/Rz,knob=new THREE.Mesh(new THREE.SphereGeometry(.022,12,8),mat);knob.name='WinBit';knob.position.set(Rz*Math.sin(ka)+.0,WIN_Y-.02,Rz*Math.cos(ka)+DOME_H*.6+.012).sub(H);piv.add(knob);
   return mdl.userData.hinge={piv,knob,H};}
 function hingeTo(mdl,tg){if(!mdl)return;rkHinge(mdl);if(HINGE.mdl!==mdl){HINGE.mdl=mdl;HINGE.a=mdl.userData.hinge.piv.rotation.y;HINGE.v=0;}
-  if(tg>HINGE.tg+.01)try{tone(330,190,.35,'sawtooth',.025);noise(.25,900,3,.05,'bandpass');}catch(e){}/* a rusty creak */
+  if(tg>HINGE.tg+.01)cue('rkHatch');
   if(tg<HINGE.tg-.01)HINGE.clunk=true;HINGE.tg=tg;}
 function hingeTick(dt){const M=HINGE.mdl;if(!M)return;const P=M.userData.hinge;if(!P)return;dt=Math.min(dt,.05);
   /* a springy swing: it overshoots a touch and settles; shutting ends in a clunk */
   HINGE.v+=(HINGE.tg-HINGE.a)*dt*70;HINGE.v*=Math.pow(.02,dt);HINGE.a+=HINGE.v*dt;
-  if(HINGE.tg===0&&HINGE.a<0){HINGE.a=0;HINGE.v=Math.abs(HINGE.v)*.25;if(HINGE.clunk){HINGE.clunk=false;try{noise(.1,500,1,.18,'lowpass');tone(160,90,.1,'square',.05);}catch(e){}}}
+  if(HINGE.tg===0&&HINGE.a<0){HINGE.a=0;HINGE.v=Math.abs(HINGE.v)*.25;if(HINGE.clunk){HINGE.clunk=false;cue('rkShut');}}
   P.piv.rotation.y=HINGE.a;}
 const knobWorld=mdl=>{const P=rkHinge(mdl);mdl.updateMatrixWorld(true);return P.knob.getWorldPosition(new V3());};
 /* the dark backing disc behind the glass sits close to it; while you climb through, it moves further back so there's room */

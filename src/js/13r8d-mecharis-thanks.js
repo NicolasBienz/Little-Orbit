@@ -38,8 +38,7 @@ MEC_IN.push(()=>{MCTN.veil=0;MCLIFE.fest=0;mctShow();});MEC_OUT.push(()=>{MCLIFE
 function mctHeart(n){const l=mctLv(n);if(l>mctLv(n-1)||l===4&&n>35&&(n-35)%15===0)setTimeout(()=>{if(MEC.on&&fp)mctParty(l,l>mctLv(n-1));},3200);}
 /* ---- the party ---- */
 function mctParty(l,fresh){MCLIFE.fest=170;MCTN.new=fresh?l:0;MCTN.veil=fresh&&l===4?1:0;MCTN.seen=0;if(!fresh)MCTN.seen=1;PW.card({t:'Cogtown thanks you',n:fresh?MCTN_N[l-1]:'A party',ic:MCWI.heart,acc:'#e8a03c',big:1,gets:['Party in the square']});if(!MCTN.veil)mctShow();
- for(const N of MCR.L){if(N.cast||!N.life||N.crew||mcwOf(N)||N.role==='dog')continue;if(N.re)N.re=null;mcrSend(N,function*(){yield{wait:mcrRnd(0,3),pose:'cheer'};if(N.at!=='town'&&N.p.distanceTo(mecP('town',0,0,_mlA).multiplyScalar(MEC_R))<150)yield{go:mcrFree('town','dance')||mcrAny('town',3,11),run:1.7};yield*mcrDay(N);}());}
- try{sample('celebration-popper',{g:.5});}catch(e){}}
+ for(const N of MCR.L){if(N.cast||!N.life||N.crew||mcwOf(N)||N.role==='dog')continue;if(N.re)N.re=null;mcrSend(N,function*(){yield{wait:mcrRnd(0,3),pose:'cheer'};if(N.at!=='town'&&N.p.distanceTo(mecP('town',0,0,_mlA).multiplyScalar(MEC_R))<150)yield{go:mcrFree('town','dance')||mcrAny('town',3,11),run:1.7};yield*mcrDay(N);}());}}
 function mctQuiet(){if(MCTN.fwOn&&BFW.m){MCTN.fwOn=0;const U=BFW.m.material.uniforms;for(const v of U.uO.value)v.w=-9;BFW.on.length=0;BFW.m.visible=false;BFW.m.layers.set(0);bolG().add(BFW.m);}MCTN.fl2=[];}
 const _tq=new THREE.Quaternion(),_tm=new THREE.Matrix4(),_ta=new THREE.Vector3(),_tb=new THREE.Vector3();
 MCRTK.push((dt,t)=>{if(!MCTN.on)return;MCTN.t+=dt;

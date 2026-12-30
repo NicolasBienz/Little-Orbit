@@ -10,6 +10,7 @@ const { _electron } = require('playwright'), path = require('path'), fs = requir
   const t = Date.now(); await w.waitForFunction(() => window.ASSET && (ASSET.failed || document.querySelector('#tiPlay') && !window.modelsPending && ASSET.gone !== 0 && window.THREEOK !== 0 && document.body.classList.length > 0), null, { timeout: 200000 }).catch(e => console.log('WRONG not ready'));
   await w.waitForTimeout(+(process.env.STAY || 15) * 1000);
   console.log('ready', ((Date.now() - t) / 1000).toFixed(0) + ' s', await w.evaluate(() => ({ failed: String(ASSET.failed || ''), saves: orbitSaves.keys(), node: typeof require + typeof process, twice: orbitSaves.get('neon-orbit-test'), put: (orbitSaves.set('neon-orbit-test', 'Hé ' + 1), orbitSaves.get('neon-orbit-test')) })));
+  const row = await w.evaluate(() => { const s = document.querySelector('#menuGfx #sWin'); return s ? s.value + ': ' + [...s.options].map(o => o.text).join() : 'none'; }); console.log((row === 'windowed: Windowed,Borderless,Fullscreen' ? 'ok ' : 'WRONG ') + 'Settings, Graphics, Window ' + row);   /* the window itself: test-window.js */
   if (process.env.MOVE) {   /* Copy save, something changes, Load save: the copied game is back and the other one is kept */
     const till = f => w.waitForFunction(f, null, { timeout: 60000, polling: 500 }).catch(() => console.log('WRONG waited in vain for', String(f)));
     await w.evaluate(() => { orbitSaves.set('neon-orbit-test', 'mine'); document.querySelector('#smvC').click(); }); await till(() => document.querySelector('#smvN').textContent);

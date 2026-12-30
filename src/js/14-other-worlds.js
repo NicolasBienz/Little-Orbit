@@ -62,10 +62,11 @@ function newHomeState(){let st=null;try{st=fixUp(STORE.get(HKEY));}catch(e){}
   /* New Home grows 3× the trees, rocks and bushes (the user's wish): an older New Home is topped up once, round what's built */
   if(st&&!st.lushV){const keepR=R;try{st.lush=3;st.lushV=1;genNature(st);const have=Object.values(st.items).filter(x=>x.type==='wplant').length;genPlants(st,have);
       STORE.set(HKEY,st);}catch(e){console.warn('lush',e);}finally{R=keepR;}}
+  /* a big planet has room for more than was ever grown on it (12p5) */try{if(WCL.setup(st))STORE.set(HKEY,st);}catch(e){console.warn('wild',e);}
   return st;}
 function makeNewHome(o){const size=Math.round(o.size),R0=size/2,keepR=R;
   const s={v:2,size,theme:'earth',name:o.name,credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},water:{v:6,lakes:[],rivers:[],target:o.water/100},lush:3,lushV:1};
-  R=R0;try{genWater(s);genNature(s);genPlants(s);}finally{R=keepR;}return s;}
+  R=R0;try{genWater(s);if(!WCL.fresh(s)){genNature(s);genPlants(s);}}finally{R=keepR;}return s;}
 function registerNewHome(){const H=profile.newHome;if(!H){delete WORLDS.nhome;return;}WORLDS.nhome={name:H.name,pos:new V3(...H.pos),req:1,key:HKEY,load:newHomeState,dur:12};}
 registerNewHome();
 function createNewHome(o){const size=Math.round(o.size),s=o.state||makeNewHome(o);s.savedAt=Date.now();
@@ -104,6 +105,7 @@ function* miniContent(st,face,cull,out,every=3){if(st.pipV)yield*pipFar(out);/* 
   /* your rocket is never in a far-off copy: you're in it, and seeing it parked there before you land gives the game away */
   for(const rec of Object.values(st.items||{})){if(!ITEM_BY[rec.type]||rec.away||rec.type==='wreck')continue;
     if(cull&&rec.p&&!rec.lot){const d=new V3(...rec.p);if(d.lengthSq()>0&&d.normalize().dot(face)<MINI_CULL)continue;}   // never made at all
+    /* one in a style nobody has made yet: made in pieces first (12w8b2), whoever goes through this a little a frame leaves it alone until the next one */if(out.wait)for(let w=0;w<600&&!styReady(rec,2);w++)yield'sty';
     try{const o=miniItem(rec);if(keep(o)&&o.userData.anim)out.anims.push(o);}catch(e){}n++;yield;}
   if(st.npcs)for(const[id,nn]of Object.entries(st.npcs)){const d=new V3(...nn.p);if(cull&&d.clone().normalize().dot(face)<MINI_CULL)continue;const f=flatNpc(id);f.position.copy(d).multiplyScalar(Rf+.02);const fw=new V3(...nn.f);fw.addScaledVector(d,-fw.dot(d)).normalize();f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(d,fw),d,fw));out.g.add(f);}}
 /* run fn as if the far-off world st were the one you're on (its size, its state, its lots) */
@@ -148,7 +150,7 @@ function refreshMini(){for(const _ of refreshMiniJob(false));}
 /* copies that were replaced: three.js keeps every shape it has drawn, numbers and all, until it's told to let go. Those that nothing in the world, on the rocket's screen or in the sky uses go (one that comes back is simply sent to the graphics card again) */
 var MINI_OLD=[];function copyFree(L){const keep=new Set(),see=o=>{if(o.geometry)keep.add(o.geometry);};for(const s of[scene,HP.sc,GLB.sc,GLB.ls])if(s)s.traverse(see);for(const G of GLB.m.values())G.g.traverse(see);for(const g of L)g.traverse(o=>{if(o.isInstancedMesh)o.dispose();const q=o.geometry;if(q&&!keep.has(q)){keep.add(q);q.dispose();}});}
 function* refreshMiniJob(lazy=true){const job=++MINI_JOB;MINI_ST=state;miniWait=1e9;for(const m of minis.values()){scene.remove(m.g);MINI_OLD.push(m.g);if(m.imp){scene.remove(m.imp);m.imp.geometry.dispose();m.imp.material.dispose();}/* its picture is used again: 5 MB each, eleven of them, after every landing */if(m.rt){SNAPOOL.push(m.rt);m.rt=null;}}minis.clear();const cur=here();
-  for(const id of['home',...Object.keys(WORLDS)]){if(id===cur||(id==='home'&&profile.homeBoom))continue;try{const st=loadWorld(id);if(!st)continue;if(lazy){yield;if(job!==MINI_JOB)return;}const pos=posOf(id),q=orbSpin(id),face=pos.clone().negate().normalize().applyQuaternion(q.clone().invert());
+  for(const id of['home',...Object.keys(WORLDS)].sort((a,b)=>(b===PREP.id)-(a===PREP.id))/* the one you're about to fly to first */){if(id===cur||(id==='home'&&profile.homeBoom))continue;try{const st=loadWorld(id);if(!st)continue;if(lazy){yield;if(job!==MINI_JOB)return;}const pos=posOf(id),q=orbSpin(id),face=pos.clone().negate().normalize().applyQuaternion(q.clone().invert());
     let g;for(const it=buildMiniJob(st,true,face,lazy);;){const r=it.next();if(r.done){g=r.value;break;}if(lazy){yield;if(job!==MINI_JOB)return;}}g.position.copy(pos);g.quaternion.copy(q);scene.add(g);const m={id,g,st,npc:null,snapT:1e9};
     if(id==='pip'){m.npc=makeNpc();g.add(m.npc.g);}minis.set(id,m);}catch(e){console.warn('mini',id,e);}if(lazy){yield;if(job!==MINI_JOB)return;}}
   try{uploadWater();uploadLots();}catch(e){}if(lazy){yield;if(job!==MINI_JOB)return;}copyFree(MINI_OLD.splice(0));}
@@ -167,7 +169,7 @@ function placeNpc(N,Rf,ground,dt){const P=npcPose(Rf),up=P.d.clone(),fw=P.f.clon
   N.g.position.copy(up).multiplyScalar(Rf+ground(P.d));N.g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rt,up,fw));if(N.T)toonAnim(N.T,dt,{speed:P.moving?.45:0,air:false,vy:0,swim:false,wall:0});return P;}
 function npcAt(maxD){if(here()==='noir')return!!flatAt(maxD);if(!npcMain)return false;const h=ray.intersectObject(npcMain.g,true)[0];return!!h&&h.distance<maxD;}
 const NPC_LINES=["Hey! You made it! How was the flight?","A roadrunner in the engine… I still can't believe that works.","Help yourself to anything growing, I've got plenty.","I watch your planet through my telescope sometimes. Nice house!","The chickens like you. That's a good sign.","Mind the lake, it's deeper than it looks."];
-function npcTalk(){if(here()==='noir')return flatTalk();const P=npcPose(R);toast(`${FRIEND.name}: ${NPC_LINES[(npcTalk.n=(npcTalk.n||0)+1)%NPC_LINES.length]}`+(P.act&&P.act!=='walking about'?` (${FRIEND.name} is ${P.act})`:''),true);try{busIn('npc',()=>{tone(520,700,.12,'triangle',.08);tone(600,500,.12,'triangle',.08,.14);});}catch(e){}}
+function npcTalk(){if(here()==='noir')return flatTalk();const P=npcPose(R);toast(`${FRIEND.name}: ${NPC_LINES[(npcTalk.n=(npcTalk.n||0)+1)%NPC_LINES.length]}`+(P.act&&P.act!=='walking about'?` (${FRIEND.name} is ${P.act})`:''),true);busIn('npc',()=>cue('npcSay'));}
 /* ---------- Inkwell's people are drawn, not built: flat cut-outs that face you... until they don't ---------- */
 const FLAT_TEX={};
 function flatTex(id){if(FLAT_TEX[id])return FLAT_TEX[id];const c=document.createElement('canvas');c.width=512;c.height=1024;const x=c.getContext('2d');
@@ -230,23 +232,23 @@ function flatAt(maxD){if(!flats)return null;for(const[id,g]of Object.entries(fla
 function flatTalk(){const id=dlg?dlg.id:flatAt(5);if(!id)return;if(dlg)return advanceDlg();
   if(id==='slim'){if(profile.noirIntro)return openDlg('slim','Slim',[SLIM_AFTER.replace('What? ',''),"Go on, have a look around. Nobody's stopping you."]);openDlg('slim','Slim',SLIM_TALK,true);}
   else openDlg('newsie','Newsboy',[NEWSIE[(flatTalk.n=(flatTalk.n||0)+1)%NEWSIE.length]]);}
-function openDlg(id,name,lines,intro){dlg={id,name,lines,i:0,intro};$('dlg').hidden=false;showDlg();try{tone(330,300,.1,'triangle',.06);}catch(e){}}
+function openDlg(id,name,lines,intro){dlg={id,name,lines,i:0,intro};$('dlg').hidden=false;showDlg();cue('dlgOpen');}
 /* dialogue types itself out letter by letter, with a soft blip for every couple of letters (a different pitch per speaker)
    and little pauses after punctuation. Clicking or E while it's typing shows the whole line at once */
 const TW={timer:0,el:null,full:'',i:0,done:null,pitch:440};
 function typeLine(el,txt,done,pitch){twStop();TW.el=el;TW.full=[...String(txt)];TW.i=0;TW.done=done||null;TW.pitch=pitch||440;el.textContent='';twTick();}
 function twTick(){const T=TW;if(!T.el)return;if(T.i>=T.full.length){T.timer=0;const d=T.done;T.done=null;if(d)d();return;}
   const ch=T.full[T.i++];T.el.textContent+=ch;
-  if(/[^\s]/.test(ch)&&T.i%2===1)try{tone(T.pitch*(.96+Math.random()*.08),T.pitch,.035,'square',.025);}catch(e){}
+  if(/[^\s]/.test(ch)&&T.i%2===1)cue('dlgKey',{rate:T.pitch/440});
   const wait=/[.!?…]/.test(ch)?260:/[,;:]/.test(ch)?140:/\s/.test(ch)?28:34;T.timer=setTimeout(twTick,wait);}
 function twBusy(){return!!TW.timer;}
 function twFinish(){if(!TW.timer)return;clearTimeout(TW.timer);TW.timer=0;if(TW.el)TW.el.textContent=TW.full.join('');const d=TW.done;TW.done=null;if(d)d();}
 function twStop(){if(TW.timer)clearTimeout(TW.timer);TW.timer=0;TW.done=null;}
 const DLG_PITCH={slim:300,newsie:620,pip:560,You:420};
 function showDlg(){$('dlgName').textContent=dlg.name;typeLine($('dlgText'),dlg.lines[dlg.i],null,DLG_PITCH[dlg.id]||480);$('dlgHint').innerHTML=`<kbd class="rc" aria-label="Right click"></kbd> ${dlg.i<dlg.lines.length-1||dlg.intro?'Next':'Close'}`;}
-function advanceDlg(){if(!dlg||dlg.spun&&dlg.intro/* he's still turning: a click now lost the whole welcome */)return;if(twBusy()){twFinish();return;}dlg.i++;if(dlg.i<dlg.lines.length){showDlg();try{tone(330,300,.08,'triangle',.05);}catch(e){}return;}
+function advanceDlg(){if(!dlg||dlg.spun&&dlg.intro/* he's still turning: a click now lost the whole welcome */)return;if(twBusy()){twFinish();return;}dlg.i++;if(dlg.i<dlg.lines.length){showDlg();cue('dlgNext');return;}
   if(dlg.intro&&dlg.id==='slim'&&!dlg.spun){/* the reveal: a quick quarter turn with a paper "fwip", and he's a line */dlg.spun=1;const g=flats.slim;g.userData.spin=0;$('dlg').hidden=true;
-    try{noise(.18,4200,1.5,.25,'bandpass');tone(900,1600,.12,'sine',.06,.05);}catch(e){}
+    cue('slimTurn');
     setTimeout(()=>{profile.noirIntro=1;saveProfile();if(!dlg)return;dlg.lines=[SLIM_AFTER];dlg.i=0;dlg.intro=false;$('dlg').hidden=false;showDlg();},1100);return;}
   closeDlg();if(profile.noirIntro&&!advanceDlg.free){advanceDlg.free=1;toast('Inkwell is yours to explore',true);}}
 function closeDlg(){twStop();dlg=null;const el=$('dlg');if(el)el.hidden=true;}
@@ -312,7 +314,7 @@ const SCOPE_L=5;
 function enterScope(o){if(!miniAim())return toast('Nothing to look at right now');let eye;
   if(o){o.updateMatrixWorld(true);eye=o.localToWorld(new V3(0,1.25,0));}else{if(!fp||fp.inRocket||fp.dive||fp.hs||flight||dlg)return;eye=fp.p.clone().multiplyScalar(R+(fp.y||0)+1.6);}
   scope={o,fov:9,yaw:0,pitch:0,eye};for(const m of minis.values()){if(m.g.parent!==scene)scene.add(m.g);if(m.imp)m.imp.visible=false;}for(const m of minis.values())m.g.traverse(x=>x.layers.enable(SCOPE_L));scene.traverse(x=>{if(x.isLight)x.layers.enable(SCOPE_L);});camera.layers.set(SCOPE_L);
-  document.body.classList.add('scoping');$('scopeV').hidden=false;scopeCaption();try{tone(900,1300,.08,'sine',.05);}catch(e){}
+  document.body.classList.add('scoping');$('scopeV').hidden=false;scopeCaption();cue('scope');
   toast('Wheel to zoom · move the mouse to look around · T, right click or Esc to stop',true);}
 function exitScope(){scope=null;camera.layers.set(0);clouds.visible=(state.theme||'earth')!=='cyber';document.body.classList.remove('scoping');$('scopeV').hidden=true;camera.fov=fpFovNow();camera.updateProjectionMatrix();}
 function scopeLook(dx,dy){if(!scope)return;const k=.0006*scope.fov/9;scope.yaw=Math.max(-.09,Math.min(.09,scope.yaw-dx*k));scope.pitch=Math.max(-.09,Math.min(.09,scope.pitch-dy*k));}
@@ -504,7 +506,7 @@ $('bigWorlds').addEventListener('click',e=>{const b=e.target.closest('button');
   const w=e.target.closest('.sw.ok');if(!w)return;$('bigScr').hidden=true;try{lockPointer();}catch(err){}launchTo(w.dataset.w);});
 /* from the planet's page (13zz99) */
 function storyUnlock(id){const W=STORY_WORLDS.find(w=>w.id===id);profile.story=[...storyPicked(),W.id];saveProfile();GLB.open[W.id]=performance.now()/1000;
-      try{[523,659,784,1046].forEach((f,i)=>tone(f,f,.14,'square',.05,i*.09));}catch(err){}
+      cue('worldOpen');
       toast(W.live?`${W.name} unlocked · fly there from the rocket screen`:`${W.name} unlocked · you'll be able to fly there in a future update`,true);renderBigScreen();try{renderCock();}catch(err){}}
 addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('bigScr').hidden){e.stopPropagation();closeBigScreen();}},true);
 /* living on your new home: start there, not on Provisional Home */
