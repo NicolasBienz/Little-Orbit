@@ -2254,6 +2254,17 @@ body.flying #pwMk,body.title #pwMk,body.intro #pwMk,body.alscene #pwMk{display:n
 /* while somebody talks nothing lies over their face */body:has(#dlg:not([hidden])) :is(#pinHud,#pwMk,#bpTip){visibility:hidden}
 #dlg.pw #dlgHint{font:600 15px Fredoka,system-ui,sans-serif;color:#14112b}
 /* a line said while you walk: on ink, so it reads over anything */#cine:not(.on) .sb{width:max-content;max-width:min(720px,80vw);background:#14112be6;border-radius:16px;padding:9px 20px 11px;box-sizing:border-box;text-shadow:none}
+/* the text beside a planet you look at (13zz98): letters with an ink outline, nothing behind them */
+#plk{position:fixed;left:0;top:0;z-index:8;pointer-events:none;opacity:0;transition:opacity .55s ease;will-change:transform,opacity;font-family:var(--cartoon);--o:clamp(4px,.62vmin,7px)}
+#plk.on{opacity:1;transition-duration:.35s}#plk.cut{transition:none!important;opacity:0!important}
+#plk>div{display:flex;flex-direction:column;align-items:flex-start;width:max-content;color:#fff;white-space:nowrap;-webkit-text-stroke:var(--o) #14112b;paint-order:stroke fill;font-weight:600;font-size:clamp(17px,2.35vmin,27px);line-height:1.3;font-variant-numeric:tabular-nums}
+#plk.l>div{align-items:flex-end;text-align:right}
+#plk b{font-weight:700;font-size:1.9em;line-height:1.08;letter-spacing:.01em;-webkit-text-stroke-width:calc(var(--o)*1.4)}
+#plk em{font-style:normal;color:var(--sk);color:color-mix(in srgb,var(--sk) 66%,#fff)}#plk em[hidden]{display:none}
+#plk.on>div>*{animation:plkIn .42s cubic-bezier(.2,.9,.3,1.15) both}#plk.on span{animation-delay:.07s}#plk.on span+span{animation-delay:.14s}#plk.on em{animation-delay:.21s}
+@keyframes plkIn{from{opacity:0;transform:translateX(var(--in,-12px))}}#plk.l{--in:12px}
+/* the telescope's own line says the same */#scopeCap{transition:opacity .3s}body.plkOn #scopeCap{opacity:0}
+@media(prefers-reduced-motion:reduce){#plk.on>div>*{animation:none}}
 /* the shop window of the city's other players (13zzz-players-use) and the price of a hotel bed */
 .nplN{margin:4px 2px;font-size:13px;color:#b9a8dd}.mshR.mark{background:#ffd34d22;border-radius:9px}.mshR.out{opacity:.55}
 .slN{margin-left:auto;font-size:15px}.slN b{color:#ffd34d}
