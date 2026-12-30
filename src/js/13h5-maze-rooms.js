@@ -109,7 +109,7 @@ function chest(c,F,o={}){const C=MZRN.chest(o.tier>0),W=o.W||MZRN.fr(c),g=C.g;le
 MZRN.addChest=chest;
 /* the turn that points a thing's front (+z) along d: a cell's frame is left-handed (its z runs to the neighbour), so its own z won't do */
 MZRN.yaw=(W,d)=>{const z=new V3().crossVectors(W.x,W.o);return Math.atan2(d.dot(W.x),d.dot(z));};
-MZRN.gotKey=p=>{run().key=(run().key||0)+1;cue('mazeKey');MZRN.pop(p,'Key!','#ffd24a');MZRN.hud(1);};
+MZRN.gotKey=p=>{run().key=(run().key||0)+1;cue('mazeKey',{at:.3});MZRN.pop(p,'Key!','#ffd24a');MZRN.hud(1);};
 MZRN.count=(k,n=1)=>{const r=run();if(r){r.n=r.n||{};r.n[k]=(r.n[k]||0)+n;}if(typeof PW!=='undefined'&&PW.count)PW.count('maze',k,n);else{const s=MZRN.S();s.cnt=s.cnt||{};s.cnt[k]=(s.cnt[k]||0)+n;}};
 /* ================= building a floor ================= */
 let LIVE=[],URN=[],HALL=null;MZRN.live=()=>LIVE;

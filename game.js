@@ -5342,11 +5342,11 @@ pipRank:'pip-rank .46',
 /* ================= 2: another sound in another place ================= */
 const CUE_IN=[];function cuesIn(on,o){CUE_IN.push([on,o]);}
 {const c0=cue;cue=function(k,o){for(const[on,m]of CUE_IN)if(m[k]&&on()){k=m[k];break;}return c0(k,o);};}
-cuesIn(()=>state&&state.sparta,{rankUp:'warRank',cardBig:'warBig',cardGood:'warGood',loot:'warLoot'});
-cuesIn(()=>state&&state.maze||typeof MZRD==='object'&&MZRD.on,{rankUp:'mazeRank',cardBig:'mazeBig',cardGood:'mazeCard',loot:'mazeLoot'});
-cuesIn(()=>MEC.on,{rankUp:'mecRank',cardBig:'mecBig',cardGood:'mecGood'});
-cuesIn(()=>INR.on,{rankUp:'inkRank',cardBig:'inkBig',cardGood:'inkCard'});
-cuesIn(()=>PIP.on,{rankUp:'pipRank',cardBig:'pipBig',cardGood:'pipGood'});
+cuesIn(()=>state&&state.sparta,{rankUp:'warRank',cardBig:'warBig',setDone:'warBig',cardGood:'warGood',loot:'warLoot'});
+cuesIn(()=>state&&state.maze||typeof MZRD==='object'&&MZRD.on,{rankUp:'mazeRank',cardBig:'mazeBig',setDone:'mazeBig',cardGood:'mazeCard',loot:'mazeLoot'});
+cuesIn(()=>MEC.on,{rankUp:'mecRank',cardBig:'mecBig',setDone:'mecBig',cardGood:'mecGood'});
+cuesIn(()=>here()==='noir',{rankUp:'inkRank',cardBig:'inkBig',setDone:'inkBig',cardGood:'inkCard'});
+cuesIn(()=>PIP.on,{rankUp:'pipRank',cardBig:'pipBig',setDone:'pipBig',cardGood:'pipGood'});
 /* ---------- walking: first person on the planet ---------- */
 let fp=null,fpPrev=null,fpDrag=null;const openDoors=new Set(),doorSide=new Map(),doorAuto=new Set();
 const BR={shorebridge:[5,0],bridge:[4,.42],longbridge:[6.5,.42],logbridge:[4,.42],longlogbridge:[6.5,.42],stonebridge:[4.5,.55],neonbridge:[6,.42],/* wide enough for the car: length, rise, how far to the side you can go, how long the way down at the ends is, width */roadbridge:[9,.72,1.8,1.1,3.7],longroadbridge:[14,1.05,1.8,1.1,3.7]};/* and a short way down to the ground at both ends (a shore bridge: only at the shore) */const BR_END=.35;
@@ -31990,7 +31990,7 @@ function chest(c,F,o={}){const C=MZRN.chest(o.tier>0),W=o.W||MZRN.fr(c),g=C.g;le
 MZRN.addChest=chest;
 /* the turn that points a thing's front (+z) along d: a cell's frame is left-handed (its z runs to the neighbour), so its own z won't do */
 MZRN.yaw=(W,d)=>{const z=new V3().crossVectors(W.x,W.o);return Math.atan2(d.dot(W.x),d.dot(z));};
-MZRN.gotKey=p=>{run().key=(run().key||0)+1;cue('mazeKey');MZRN.pop(p,'Key!','#ffd24a');MZRN.hud(1);};
+MZRN.gotKey=p=>{run().key=(run().key||0)+1;cue('mazeKey',{at:.3});MZRN.pop(p,'Key!','#ffd24a');MZRN.hud(1);};
 MZRN.count=(k,n=1)=>{const r=run();if(r){r.n=r.n||{};r.n[k]=(r.n[k]||0)+n;}if(typeof PW!=='undefined'&&PW.count)PW.count('maze',k,n);else{const s=MZRN.S();s.cnt=s.cnt||{};s.cnt[k]=(s.cnt[k]||0)+n;}};
 /* ================= building a floor ================= */
 let LIVE=[],URN=[],HALL=null;MZRN.live=()=>LIVE;

@@ -96,8 +96,8 @@ pipRank:'pip-rank .46',
 /* ================= 2: another sound in another place ================= */
 const CUE_IN=[];function cuesIn(on,o){CUE_IN.push([on,o]);}
 {const c0=cue;cue=function(k,o){for(const[on,m]of CUE_IN)if(m[k]&&on()){k=m[k];break;}return c0(k,o);};}
-cuesIn(()=>state&&state.sparta,{rankUp:'warRank',cardBig:'warBig',cardGood:'warGood',loot:'warLoot'});
-cuesIn(()=>state&&state.maze||typeof MZRD==='object'&&MZRD.on,{rankUp:'mazeRank',cardBig:'mazeBig',cardGood:'mazeCard',loot:'mazeLoot'});
-cuesIn(()=>MEC.on,{rankUp:'mecRank',cardBig:'mecBig',cardGood:'mecGood'});
-cuesIn(()=>INR.on,{rankUp:'inkRank',cardBig:'inkBig',cardGood:'inkCard'});
-cuesIn(()=>PIP.on,{rankUp:'pipRank',cardBig:'pipBig',cardGood:'pipGood'});
+cuesIn(()=>state&&state.sparta,{rankUp:'warRank',cardBig:'warBig',setDone:'warBig',cardGood:'warGood',loot:'warLoot'});
+cuesIn(()=>state&&state.maze||typeof MZRD==='object'&&MZRD.on,{rankUp:'mazeRank',cardBig:'mazeBig',setDone:'mazeBig',cardGood:'mazeCard',loot:'mazeLoot'});
+cuesIn(()=>MEC.on,{rankUp:'mecRank',cardBig:'mecBig',setDone:'mecBig',cardGood:'mecGood'});
+cuesIn(()=>here()==='noir',{rankUp:'inkRank',cardBig:'inkBig',setDone:'inkBig',cardGood:'inkCard'});
+cuesIn(()=>PIP.on,{rankUp:'pipRank',cardBig:'pipBig',setDone:'pipBig',cardGood:'pipGood'});
