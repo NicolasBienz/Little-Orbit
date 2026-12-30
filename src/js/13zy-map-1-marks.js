@@ -54,6 +54,7 @@ const dyn=(S,ppm,k)=>{let n=0;const put=(p,w,c)=>{if(n>=160)return;const l=p.len
  const near=Math.cos(Math.min(3,S.th+.1)),L=[],ok=ENEMIES.length?foes():null;for(const e of ENEMIES){if(!ok(e))continue;let p;try{p=e.pos();}catch(x){continue;}if(!p||p.dot(fp?fp.p:S.A)<near*p.length())continue;if(L.some(q=>q.distanceTo(p)<1.6))continue;L.push(p.clone());if(L.length>48)break;}
  if(S.mov&&(!MZ.on||MZRD.on))for(const m of S.mov){if(!m.o.parent||!m.o.visible)continue;v.setFromMatrixPosition(m.o.matrixWorld);if(L.some(q=>q.distanceTo(v)<2))continue;put(v,Math.max(6,Math.min(11,1.7*ppm)),ON);}
  for(const p of L)put(p,k==='corner'?13:15,FO);DY.n=n;};
+MMAP.markPrep=t=>{const Q=qmesh('dyn');renderer.setRenderTarget(t);renderer.render(Q.s,camera);};
 MMAP.marks=(k,o,rt,Xx,Yy,S)=>{if(!S.ok)return;const ppm=o.w/2/o.sz,U=(qmesh(k),mat.uniforms);U.tA.value=sheet(WU.uNoir.value>.5);U.uP.value.copy(o.P).normalize();U.uPx.value.copy(Xx);U.uPy.value.copy(Yy);U.uZ.value=o.sz;U.uRr.value=R;U.uW.value=o.w;
  const Q=qmesh(k);if(S.sym&&Q.of!==S.sym){Q.of=S.sym;Q.g.dispose();Q.g.setAttribute('iD',new THREE.InstancedBufferAttribute(S.sym.D,3));Q.g.setAttribute('iA',new THREE.InstancedBufferAttribute(S.sym.A,2));Q.g.instanceCount=S.sym.n;}
  renderer.setRenderTarget(rt);if(S.sym&&S.sym.n)renderer.render(Q.s,camera);

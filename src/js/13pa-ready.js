@@ -133,6 +133,7 @@ function*titleJob(){const wait=function*(s){for(const t=clock.elapsedTime+s;cloc
   gpuAsk([planet,water,avatar]);const W=wreckInfo();if(W){cam.f.copy(W.P);gpuAsk(W.o);}yield;
   let n=0;for(const k of['lots','floors','walls','items'])for(const o of[...objs[k].values()]){gpuAsk(o);if(++n%40===0)yield;}gpuAsk(scene.children.filter(o=>!minis.size||![...minis.values()].some(m=>m.g===o||m.imp===o)),true);yield;
   if(grHas()){for(let i=0;i<600;i++){grassTick(0,true);if(!GRS.want.length&&!GRS.dirty)break;yield;}gpuAsk(GRS.ms);}yield;
+  if(typeof MMAP!=='undefined'&&MMAP.prep){/* the map's shaders */const n=renderer.info.programs.length;smoDry(MMAP.prep);for(const p of renderer.info.programs.slice(n))if(!GQ.sp.has(p)){GQ.sp.add(p);GQ.w.push(p);}yield;}
   gpuAsk(vmCam,false,true);while(gpuLeft())yield 1;TRD.ready=true;
   /* the sky */if(MINI_ST!==state)for(const _ of refreshMiniJob())yield 2;}
 /* the landing waits for it a moment, no longer than TRD.max */
