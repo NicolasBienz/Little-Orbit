@@ -66,6 +66,11 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - 13zx-lakes: corals and plants of the home lakes (16 kinds in `LKP_SP`: a row = name, how far drawn, sizes, colours, where it grows, how it moves); made from the lakes themselves, nothing saved; never on lots or placed things. Reeds only in clumps: they must not shut the lake in. In winter lilies, irises and lotus sleep, reeds are straw. Tests tools/lakes. 13zx-fish: the winged fish has no mouth (the user's rule).
 - 12wx lightning can hit you (very rare): `WX.zap=1` in a test makes the next one hit; achievement 'Kachow!'.
 
+## The daytime sky (13zy-sky-day, Dec 30)
+
+`SKD` (header = manual): one dome that shades `scene.background`: deeper overhead, light along the horizon, a warm band under a low sun. It paints no colour of its own, so season, weather, night and the boss go on setting `scene.background`. Colours per world in `SKD.W` ([overhead, horizon]; 0 = none: Lumbra, Inkwell, Maze). Clouds, fog and storms take the shading away. Off in the menu's film, the opening film, under water and high up. One draw call.
+Look at it: tools/worlds/go.js, `SUNUP(.6)` day, `SUNUP(0)` low sun, `SUNUP(-.12)` dusk, his back to nothing: turn `fp.f` to `sunDir`.
+
 ## Space (13zy-space, Dec 26)
 
 The user: "Space looks beautiful in the main menu. Make it look like that in game too when its night or when you are traveling in space."
