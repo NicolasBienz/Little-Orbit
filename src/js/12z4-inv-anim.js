@@ -91,7 +91,7 @@ function invaOpen(){if(!invaFirst()||!invhSetup()){if(invaFirst()){const H=invhH
   /* opened again before the tool was back in hand: it stays away and the hands come up from below */
   const away=INVH.vm&&INVH.vm.mode==='away';if(INVH.vm&&INVH.vm.mode==='pick'){invhGlovesBack();INVH.vm=null;}
   const now=performance.now(),H=away?null:invhHeld(),at=H?H.at:[null,null];
-  if(H){invhVM('drop',H);INVH.vm.dt0=INVH_Q.let;try{noise(.18,1300,.8,.05,'bandpass',INVH_Q.let);tone(520,240,.22,'triangle',.03,INVH_Q.let);noise(.14,260,.8,.07,'lowpass',.42);}catch(e){}}
+  if(H){invhVM('drop',H);INVH.vm.dt0=INVH_Q.let;cue('invDrop',{at:INVH_Q.let});}
   const hb=$('hotbar').getBoundingClientRect(),g=invhSize(hb),W=innerWidth,h=innerHeight,{grip,root}=invhPts(hb,g),up=!!(was[0]&&was[1]);
   /* where each hand starts: where it is if they're still up; at the glove that holds the thing, if you see it there (that one lets go first); else the right one comes
      from below the lower right, the left one from off the left side of the screen */
@@ -105,7 +105,7 @@ function invaClose(){const S=INVH.seq,was=INVH.hands?INVH.hands.map(h=>h.at):[nu
     INVH.seq={mode:'close',t0:performance.now(),start:[0,1].map(i=>was[i]||[grip[i][0]+(i?-1:1)*h*.30,h+g*.7,root[i][0],root[i][1]]),skip:opened?0:.36,stage:0,g};invhLoop();}
   const H=invhHeld();if(!H){INVH.vm=null;invhGlovesBack();return;}const mid=INVH.vm;if(!mid||mid.mode!=='away')invhVM('away',H);clearTimeout(INVH.tid);
   INVH.tid=setTimeout(()=>{INVH.tid=0;invhPick();},opened?540:200);}
-function invhPick(){const H=invhHeld();if(!H){INVH.vm=null;invhGlovesBack();return;}invhGlovesBack();invhVM('pick',H);try{noise(.14,1500,.8,.04,'bandpass');tone(300,520,.12,'triangle',.03,.16);}catch(e){}}
+function invhPick(){const H=invhHeld();if(!H){INVH.vm=null;invhGlovesBack();return;}invhGlovesBack();invhVM('pick',H);cue('invTool');}
 function invhBar(tf,tr){const s=$('hotbar').style;if(s.transform!==tf)s.transform=tf;if(s.transition!==tr)s.transition=tr;}
 function invhCancel(keepVM){const S=INVH.seq;INVH.seq=null;cancelAnimationFrame(INVH.raf);INVH.raf=0;invhHide();if($('hotbar'))invhBar('','');
   if(S&&S.mode==='open'&&S.stage<2&&!$('inv').hidden)document.body.classList.add('invopen');}
@@ -130,8 +130,8 @@ function invhOpenAt(S,t,hb,g,grip,root,H){const Q=INVH_Q,q=S.quick?.6:1,t0=S.hel
     else if(t<t3){/* pulling: stretched with the effort, on the bar all the way */const u=(t-t2)/Q.pull;invhHand(h,gx,gy,'grab',g,1+.20*Math.exp(-u*3.2)*Math.min(1,u*8),-.05,rx,ry);}
     else{if(!S.rel)S.rel=[0,1].map(j=>[...grip[j],...root[j]]);invhAway(i,Math.min(1,(t-t3)/Q.off),S.rel[i],g,H);}}
   /* the hotbar: pressed down a touch while gripped, then the pull that opens the inventory */
-  if(t>=t1&&S.stage<1){S.stage=1;invhBar('translate(-50%,7px)','transform .06s ease-out');try{noise(.05,2600,1,.05,'bandpass');}catch(e){}}
-  if(t>=t2&&S.stage<2){S.stage=2;invhBar('','');document.body.classList.add('invopen');try{ctone([[0,190],[.22,560]],{type:'sine',g:.04});noise(.28,1500,.6,.05,'bandpass');}catch(e){}}
+  if(t>=t1&&S.stage<1){S.stage=1;invhBar('translate(-50%,7px)','transform .06s ease-out');cue('invGrip');}
+  if(t>=t2&&S.stage<2){S.stage=2;invhBar('','');document.body.classList.add('invopen');cue('invPull');}
   return t<t4&&!$('inv').hidden;}
 function invhCloseAt(S,t,hb,g,grip,root,H){const t1=.13,t2=.36,t3=.42,t4=.62;if(!$('inv').hidden)return false;
   for(const i of[0,1]){const h=INVH.hands[i],[ax,ay,arx,ary]=S.start[i],[gx,gy]=grip[i],[rx,ry]=root[i];

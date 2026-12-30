@@ -90,7 +90,7 @@ $('invItemCraft').insertAdjacentHTML('beforebegin','<div id="tkRow" role="radiog
 const row=$('tkRow'),owned=t=>(profile.res[t]||0)>0||t==='hoverboard'&&!!BOARD.ride;
 window.tkLooksRow=()=>{const t=IVP.k,on=!!t&&LOOKS.includes(t)&&owned(t);row.hidden=!on;$('invItem').classList.toggle('tkOn',on);if(!on){row.innerHTML='';return;}const w=tkLook(t);row.style.setProperty('--n',Math.ceil(TGL.T[t].length/2));
   row.innerHTML=TGL.T[t].map(D=>{const o=tkOpen(D),k=t+':'+D.id;return`<button role="radio" data-look="${D.id}" aria-checked="${D.id===w}" class="${o?'':'no'}" ${o?'':'aria-disabled="true"'} title="${esc(D.name)}${o?'':' · '+esc(whereOf(D))}" aria-label="${esc(D.name)}${o?'':' ('+esc(whereOf(D))+')'}"><img data-tk="${k}" src="${want(t,D.id)}" alt="" draggable="false">${o?'':`<small>${esc(whereOf(D).replace('Intergalactic ',''))}</small>`}</button>`;}).join('');};
-row.addEventListener('click',e=>{const b=e.target.closest('[data-look]'),t=IVP.k;if(!b||!t||b.classList.contains('no'))return;if(!tkSet(t,b.dataset.look))return;sfx('pick');row.querySelectorAll('button').forEach(q=>q.setAttribute('aria-checked',String(q===b)));renderInv();ivpModel(t);});
+row.addEventListener('click',e=>{const b=e.target.closest('[data-look]'),t=IVP.k;if(!b||!t||b.classList.contains('no'))return;if(!tkSet(t,b.dataset.look))return;cue('swap');row.querySelectorAll('button').forEach(q=>q.setAttribute('aria-checked',String(q===b)));renderInv();ivpModel(t);});
 {const f0=craftFill;craftFill=function(c){f0(c);const s=c?c.id+owned(c.id)+tkSig():'';if(row.dataset.s!==s||!c){row.dataset.s=s;tkLooksRow();}};}
 const tkSig=()=>IVP.k&&LOOKS.includes(IVP.k)?tkLook(IVP.k)+TGL.T[IVP.k].filter(tkOpen).length:'';
 

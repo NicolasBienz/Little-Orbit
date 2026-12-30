@@ -84,7 +84,7 @@ DCP.need=i=>DCP.M[i-1][0]||DCO.sum().m;
 DCP.ms=()=>{if(ACH_ON||ACHQ.length)return;/* one message at a time */const D=diaryData(),S=D.ms||(D.ms={}),n=DCO.sum().n,N=[];for(let i=1;i<=DCP.M.length;i++)if(!S[i]&&n>=DCP.need(i)){S[i]=Date.now();N.push(i);}if(!N.length)return;
   const c=profCard(),b=N[N.length-1];if(!c.title||c.title===b-N.length)c.title=b;saveProfile();try{profPushSoon();}catch(e){}
   const items=ITEMS.filter(x=>N.some(i=>x.lic==='cl'+i));for(const x of items)try{iconFor(x);}catch(e){}
-  PW.card({t:DCP.M[b-1][1],n:n+' things found',sub:'Title for your profile',gets:N.flatMap(i=>DCP.M[i-1][2]),ic:PW.IC.medal,acc:'#c9a2f2',secs:9,big:1});};
+  PW.card({t:DCP.M[b-1][1],n:n+' things found',sub:'Title for your profile',gets:N.flatMap(i=>DCP.M[i-1][2]),ic:PW.IC.medal,acc:'#c9a2f2',secs:9,big:1,snd:'diaryUp'});};
 DCP.tick=dt=>{if(CREATIVE||!fp||!state||!profile||flight||intro||CIN.on)return;if(DCP.i<L.length){const a=L[DCP.i++];if(!achGot(a.id))try{if(a.ok())got.push(a);}catch(e){if(!a.err){a.err=1;console.error('achievement',a.id,e);}}if(DCP.i===L.length)DCP.round();return;}
   if((DCP.mt-=dt)<0){DCP.mt=10;DCP.ms();return;}if((DCP.t-=dt)<0){DCP.t=5;DCP.i=0;}};
 DCO.miles=()=>{const S=diaryData().ms||{},n=DCO.sum().n;return`<div class="dkMi">${DCP.M.map((m,i)=>{const ok=!!S[i+1],q=DCP.need(i+1);return`<div class="${ok?'got':''}"><b>${q}</b><span><strong>${esc(m[1])}</strong><small>${m[2].map(esc).join(', ')}</small></span><i>${ok?PW.IC.ok:PW.IC.lock}</i></div>`;}).join('')}</div>`;};
@@ -96,6 +96,6 @@ DCP.title=n=>DCP.M[n-1]?DCP.M[n-1][1]:'';
  profRender=function(el,P){r0(el,P);if(P.ti){const s=el.querySelector('.pfHead small');if(s)s.insertAdjacentHTML('beforebegin',`<em class="pfTi">${esc(DCP.title(P.ti))}</em>`);}
   const S=diaryData().ms||{},H=Object.keys(S).map(Number),e=P.me&&!CREATIVE&&H.length&&el.querySelector('.pfEdit .pfNote');if(e)e.insertAdjacentHTML('beforebegin',`<div class="pfRow"><span>Title</span><div class="pfTools"><button data-pti="0" aria-pressed="${!P.ti}">None</button>${H.map(i=>`<button data-pti="${i}" aria-pressed="${P.ti===i}">${esc(DCP.title(i))}</button>`).join('')}</div></div>`);};
  /* before the page's own listener, which reads the button first */
- addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pti]');if(!b)return;const el=b.closest('.pf');if(!el||!el._prof||!el._prof.me)return;profCard().title=+b.dataset.pti||0;sfx('pick');saveProfile();profPushSoon();profRender(el,profMine());},true);}
+ addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pti]');if(!b)return;const el=b.closest('.pf');if(!el||!el._prof||!el._prof.me)return;profCard().title=+b.dataset.pti||0;cue('sign');saveProfile();profPushSoon();profRender(el,profMine());},true);}
 const t0=diaryTick;diaryTick=function(dt){t0(dt);safe(DCP.tick,dt);};
 }

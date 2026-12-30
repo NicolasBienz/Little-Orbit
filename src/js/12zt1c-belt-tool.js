@@ -202,7 +202,7 @@ var FJAM={t:0,told:new WeakSet()};function facJam(dt){if((FJAM.t-=dt)>0)return;F
     if((R.jam=(R.jam||0)+1)<5||FJAM.told.has(N.rec))continue;FJAM.told.add(N.rec);toast(`${ITEM_BY[N.rec.type].name} is set to ${rc.name.toLowerCase()} · ${FAC_GOODS[no[0]].n.toLowerCase()} can't go in · ${fp?'right click':'click'} it to change that`,false,5000);}}
 /* the menu over a placed one */
 function facPopWire(sel){const B=$('popB'),R=()=>{const r=state.items[sel.key];if(!r)return closePop();B.innerHTML=facCfg(r);wire();};const wire=()=>{B.querySelectorAll('[data-b]').forEach(b=>b.onclick=e=>{e.stopPropagation();const r=state.items[sel.key];if(!r)return closePop();const k=facCfgDo(sel.key,r,b.dataset.b);if(k==='gone'){closePop();return;}if(k){sel.key=k;const o=objs.items.get(k);objIcons(sel,ITEM_BY[state.items[k].type],state.items[k]);$('popT').textContent=ITEM_BY[state.items[k].type].name;}R();});
-    B.querySelectorAll('select[data-q]').forEach(s=>s.onchange=()=>{const r=state.items[sel.key];if(!r)return;begin();changed();facChoose(r,s.dataset.q,s.value);commit();sfx('pick');});
+    B.querySelectorAll('select[data-q]').forEach(s=>s.onchange=()=>{const r=state.items[sel.key];if(!r)return;begin();changed();facChoose(r,s.dataset.q,s.value);commit();cue('tap');});
     B.querySelectorAll('select[data-f]').forEach(s=>s.onchange=()=>{const r=state.items[sel.key];if(!r)return;begin();changed();const f=[...(r.fl||['any','any','any'])];f[+s.dataset.f]=s.value;r.fl=f;commit();});};wire();}
 
 /* the 📦 and ₵ over a thing never lie on its menu: they go to the menu's top edge, or under it when there's no room */
