@@ -23,8 +23,8 @@ loadModel('glove_point','glove_point.json',sc=>{const g=invhGeo(sc);if(!g)return
 function psHandMake(){if(PSC.hand)return PSC.hand;if(!PSG.geo||typeof drawnMat!=='function')return null;
   const root=new THREE.Group(),G=new THREE.Group();root.add(G);
   G.add(new THREE.Mesh(PSG.geo,penMat(.0055)),new THREE.Mesh(PSG.geo,drawnMat('#fffdf3',.14)));
-  const armM=drawnMat(fpArmRgb()),arm=new THREE.Mesh(new THREE.BufferGeometry(),armM),ak=new THREE.Mesh(arm.geometry,penMat(.0028));arm.add(ak);root.add(arm);
-  root.traverse(o=>{o.frustumCulled=false;o.raycast=()=>{};});return PSC.hand={root,G,arm,armM};}
+  const armM=drawnMat(fpArmRgb()),arm=new THREE.Mesh(new THREE.BufferGeometry(),armM),ak=new THREE.Mesh(arm.geometry,penMat(.0028));arm.add(ak);arm.userData.arm=1;root.add(arm);
+  root.traverse(o=>{o.frustumCulled=false;o.raycast=()=>{};});CLO.fpAdd(root);return PSC.hand={root,G,arm,armM};}
 const PS_HS=.27;/* the glove's size in the rocket's model units: the screen is .2 wide */
 /* the hand with its fingertip at tip (model units), pointing along F, thumb toward U; the arm runs back to the shoulder */
 function psHandPose(tip,F,U){const H=PSC.hand;if(!H)return;const X=F.clone().normalize().negate(),Y=U.clone().addScaledVector(X,-U.dot(X)).normalize(),Z=new V3().crossVectors(X,Y);
@@ -162,7 +162,7 @@ function psCuRender(){const host=$('cuCtl');if(!host)return;host.querySelector('
   const sel=PSCU.pend||(PSCU.pend=psStyles().slice()),d=document.createElement('div');d.className='psCu';
   d.innerHTML=`<h3>Profession</h3><div class="psRow">${PLAYSTYLES.map(S=>`<button class="psChip${sel.length>=2&&!sel.includes(S.id)?' dim':''}" data-ps="${S.id}" aria-pressed="${sel.includes(S.id)}" style="--ac:${psCol(S.id)}" title="${S.desc} · ${psGives(S)}"><i>${psBadge(S.id)}</i>${S.name}</button>`).join('')}</div>`
     +`<p class="psNote">One gives you its whole skill (K). A mix of two gives ${PS_FREE} free points for each instead. When you change it, what the old one gave you goes and your own points stay.</p>`;
-  const h=host.querySelector('h3');if(h)host.insertBefore(d,h);else host.prepend(d);}
+  const h=[...host.children].find(e=>e.tagName==='H3'||e.querySelector('h3'));if(h)host.insertBefore(d,h);else host.prepend(d);}
 function psCuCommit(){const s=PSCU.pend;PSCU.pend=null;if(!s||!profile)return;const cur=psStyles();if(s.length===cur.length&&s.every(id=>cur.includes(id)))return;
   if(s.length){psSet(s);setTimeout(()=>toast(`${s.map(id=>PS_BY[id].name).join(' + ')} · ${psWhat()} (K)`,true),60);}
   else setTimeout(()=>toast('Profession not changed: pick one'),60);}

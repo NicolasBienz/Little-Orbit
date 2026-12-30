@@ -61,7 +61,7 @@ const board=()=>{const KS=new Map(),B={},kit=(p,s=0)=>{const k=p+'|'+s;if(!KS.ha
 /* a cord or a bead of metal laid along a cut edge */
 const pipe=(K,E,r,mat,out=0)=>{const key=v=>Math.round(v.x*2e4)+','+Math.round(v.y*2e4)+','+Math.round(v.z*2e4),nx=new Map(E.map(([a,b])=>[key(a.p),[a,b]]));while(nx.size){const[k0]=nx.keys();let k=k0;const L=[];while(nx.has(k)){const[a,b]=nx.get(k);nx.delete(k);L.push(a);k=key(b.p);}if(L.length<8)continue;const st=Math.max(1,Math.round(L.length/34)),p=L.filter((_,i)=>i%st===0).map(q=>[q.p.x+q.n.x*out,q.p.y+q.n.y*out,q.p.z+q.n.z*out]);
   /* the kit may be standing somewhere (it isn't when skin runs) */K.tube(p,r,6,mat,{loop:k===k0,n:p.length,cap:1});}};
-const SUITS={};TGL.suits=SUITS;TGL.sk={board,skin,surf,pipe,plate,sole,HC,TC,S0,W0,AL,X0,ss,lin};
+const SUITS={};TGL.suits=SUITS;TGL.sk={board,tris,skin,surf,pipe,plate,sole,HC,TC,S0,W0,AL,X0,ss,lin};
 const made={};
 window.armorSuit=id=>made[id]||(SUITS[id]&&TOON.tplLittle?(made[id]=(()=>{const B=board();SUITS[id](B);return B.done();})()):null);
 const suitMat=U=>{const m=tkMat(0).clone();m.envMapIntensity=.45;m.userData.envSet=1;m.onBeforeCompile=sh=>{tkMat(0).onBeforeCompile(sh);Object.assign(sh.uniforms,U);sh.vertexShader=LITTLE_UNI+sh.vertexShader.replace('void main() {',LITTLE_LEG+'void main() {').replace('vTw=aTw;','vTw=aTw;\n'+LITTLE_GLSL);};const k=tkMat(0).customProgramCacheKey();m.customProgramCacheKey=()=>'suit'+k;return m;};
