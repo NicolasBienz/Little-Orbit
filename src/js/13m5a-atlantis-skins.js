@@ -73,5 +73,5 @@ var SEA_FISH=`uniform int uSp;uniform float uFT;uniform vec3 uGl;varying vec4 vC
    else{skSee=clamp(1.-s*1.05,0.,.8);aEm=(c*.30+a*.35)*(.45+.9*smoothstep(.1,1.,sin(ray*40.-uFT*3.)))*(1.-.6*ray)*s;}
    return c*mix(.6,1.,vC.y);}
   if(uSp==20&&vT.z>.05&&pt<.5){/* the turtle's mouth is a line: what opens between is its inside */float q=smoothstep(.02,.12,vC.w)*smoothstep(.98,.80,vC.w)*step(.455,vFp.z)*smoothstep(.05,.3,vT.z);c=mix(c,vec3(.30,.07,.08),q);}
-  if(uSp==22&&skEye<.5){/* an octopus wears the colours of the place, and goes pale when it's scared */float l=dot(c,vec3(.3,.6,.1));float m=.5+.5*sin(vFp.x*31.+uFT*.7+3.*sin(vFp.z*23.-uFT*.5));c=mix(c,vec3(.30,.40,.34)*(.4+l*2.2),(1.-vT.y)*vT.x*.55);c=mix(c,vec3(.92,.88,.80)*(.35+l*1.6),vT.y*(.45+.4*m));}
+  if(uSp==22&&skEye<.5){/* an octopus wears the colours of the place, and goes pale when it's scared */float l=dot(c,vec3(.3,.6,.1));float m=.5+.5*sin(vFp.x*31.+uFT*.7+3.*sin(vFp.z*23.-uFT*.5));c=mix(c,vec3(.30,.40,.34)*(.4+l*2.2),(1.-abs(vT.y))*vT.x*.55);c=mix(c,vec3(.92,.88,.80)*(.35+l*1.6),max(0.,vT.y)*(.45+.4*m));/* below 0: it becomes the sand and the stones it sits on */c=mix(c,vec3(.60,.58,.46)*(.36+l*.75+.22*sin(vFp.x*47.+vFp.z*61.)*sin(vFp.y*53.-vFp.z*29.)),max(0.,-vT.y)*.86);}
   return c*mix(.45,1.,vC.y)*(uSp==20||uSp==23?1.:.92+.16*vT.x);}`;

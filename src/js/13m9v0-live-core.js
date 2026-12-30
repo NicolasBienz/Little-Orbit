@@ -21,7 +21,7 @@ function seaBit(kind,p,v,o={}){let B=SLV.bit;if(!B){const g=new THREE.InstancedB
      vec3 c=iP.xyz+iV.xyz*(1.-exp(-a*dr))/dr+u*iK.z*a;if(iK.x>2.5&&iK.x<3.5)c+=vec3(sin(a*7.+iK.w*30.),cos(a*6.+iK.w*50.),sin(a*5.+iK.w*70.))*.02;
      float s=vA>0.?iP.w*(iK.x>.5&&iK.x<1.5?.6+2.2*min(1.,q*1.6):1.):0.;vec4 v=viewMatrix*vec4(c,1.);float r=iK.w*6.3+a*(iK.w-.5)*5.;vec2 e=vec2(position.x*cos(r)-position.y*sin(r),position.x*sin(r)+position.y*cos(r));v.xy+=e*s;gl_Position=projectionMatrix*v;}`,
     fragmentShader:`uniform float uL;varying vec2 vQ;varying vec4 vK;varying float vA,vR;void main(){if(vA<=0.)discard;float r=length(vQ),k=vK.x,al=1.;vec3 c;float e=r+.18*sin(atan(vQ.y,vQ.x)*3.+vR*20.);
-     if(k<.5){if(e>.85)discard;c=mix(vec3(.93,.86,.74),vec3(.98,.62,.55),step(.6,vR));}else if(k<1.5){if(r>1.)discard;c=vec3(.80,.74,.58);al=.42*smoothstep(1.,.15,r);}
+     if(k<.5){if(e>.85)discard;c=mix(vec3(.93,.86,.74),vec3(.98,.62,.55),step(.6,vR));}else if(k<1.5){if(r>1.)discard;c=vec3(.66,.66,.55);al=.27*smoothstep(1.,.15,r);}
      else if(k<2.5){if(abs(vQ.y)>.38||e>1.)discard;c=mix(vec3(.24,.46,.14),vec3(.52,.70,.26),vR);}else if(k<3.5){if(r>1.)discard;float w=smoothstep(.62,.95,r)*(1.-smoothstep(.95,1.,r));c=vec3(.80,.96,1.);al=.16+.75*w+.9*(1.-smoothstep(.10,.20,length(vQ-vec2(-.35,.4))));}
      else if(k<4.5){if(e>.9)discard;c=vec3(.75,.86,.95)*(.7+.9*abs(sin(vR*40.+gl_FragCoord.x*.05)));}else if(k<5.5){if(r>1.)discard;c=mix(vec3(1.,.80,.55),vec3(.80,1.,.85),step(.5,vR));al=.9*smoothstep(1.,.3,r);}
      else if(k<6.5){if(e>.85)discard;c=mix(vec3(.90,.84,.72),vec3(.62,.44,.32),vR);}else if(k<7.5){if(e>.9)discard;c=vec3(.92,.76,.48);}else{if(e>.85)discard;c=vec3(.95,.42,.30);}

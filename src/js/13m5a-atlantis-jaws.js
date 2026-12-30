@@ -16,7 +16,7 @@ var SEA_JAW=`float mo=iT.z,po=iT.w,jw=id>128.5?(id-128.)/127.:0.,ju=id>.5&&id<12
     else if(uMv==5){float w=smoothstep(.20,.29,p.y),a=-po*.7*w,c=cos(a),q=sin(a);vec2 d=p.zy-vec2(.02,.27);p.zy=vec2(.02,.27)+vec2(d.x*c+d.y*q,d.y*c-d.x*q);float l=max(0.,p.y+.35);p.z+=mo*.42*l*l;p.y-=abs(mo)*.10*l*l;}
     else if(uMv==6&&po!=0.){float a=-po*.55*smoothstep(.10,.30,p.z),c=cos(a),q=sin(a);vec2 d=p.zy-vec2(.14,.0);p.zy=vec2(.14,.0)+vec2(d.x*c+d.y*q,d.y*c-d.x*q);}
     else if(uMv==7&&pt>6.5&&k<.5){float a=ray,r2=1.-.58*po*smoothstep(.05,.9,a);p.xz=mix(p.xz,p.xz*r2+vec2(0.,.10*a),clamp(po,0.,1.));p.y+=.07*po*a*(1.-a)*2.;if(id==2.&&mo!=0.){p.z+=mo*.50*a;p.y+=mo*(.16*a*a+.10*a);}}
-    else if(uMv==8&&pt>6.5&&id>7.5){float g=p.x>0.?max(po,0.):max(mo,0.);if(g>0.){float sg=sign(p.x),a=sg*g*1.25*smoothstep(.0,.55,ray),c=cos(a),q=sin(a);vec2 b=vec2(sg*.30,.16),d=p.xz-b;p.xz=b+vec2(d.x*c-d.y*q,d.x*q+d.y*c);p.y+=.05*g*ray;}}
+    else if(uMv==8&&pt>6.5&&id>7.5){float g=p.x>0.?max(po,0.):max(mo,0.);if(g>0.){float sg=sign(p.x),a=sg*g*1.25*smoothstep(.0,.55,ray),c=cos(a),q=sin(a);vec2 b=vec2(sg*.30,.16),d=p.xz-b;p.xz=b+vec2(d.x*c-d.y*q,d.x*q+d.y*c);p.y+=.05*g*ray;}if(p.x<=0.&&mo<0.){p.y-=mo*.55*ray;p.z-=mo*.10*ray;}}
 `;
 /* which corners turn. The body is one sheet of rows (from the throat round the lips to the tail) by columns (from the belly over the mouth's corner in the middle to the back, or the other way round); teeth and beaks are little patches of their own */
 function seaJaw(K,sk){const W=SEA_JW[K.id],U=K.m.userData.U,A=sk.at.aC.array,P=sk.at.position.array,J=sk.J;if(!W&&K.id!=='manta')return;const ss=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);};
