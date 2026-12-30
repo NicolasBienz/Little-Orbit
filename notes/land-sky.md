@@ -63,7 +63,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   out its view direction in world space (`vWp`, `vCen`, `cameraPosition`) so far copies reflect correctly.
 - Sky snapshots of other planets (`snapMini`): 512 px with mipmaps and anisotropy (they sparkled when shown smaller than the snapshot).
 - Ground textures get the maximum anisotropic filtering (13e).
-- 13zx-lakes: corals and plants of the home lakes (16 kinds in `LKP_SP`: a row = name, how far drawn, sizes, colours, where it grows, how it moves); made from the lakes themselves, nothing saved; never on lots or placed things. Reeds only in clumps: they must not shut the lake in. In winter lilies, irises and lotus sleep, reeds are straw. Tests tools/lakes. 13zx-fish: the winged fish has no mouth (the user's rule).
+- 13zx-lakes: corals and plants of the home lakes (16 kinds in `LKP_SP`: a row = name, how far drawn, sizes, colours, where it grows, how it moves); made from the lakes themselves, nothing saved; never on lots or placed things. Reeds only in clumps: they must not shut the lake in. In winter lilies, irises and lotus sleep, reeds are straw. Tests tools/lakes. 13zx-fish: the winged fish has no mouth (the user's rule). No leaves or reeds within 4.2 m of a rocket that still lies in the lake (the first thing a new player sees).
 - 12wx lightning can hit you (very rare): `WX.zap=1` in a test makes the next one hit; achievement 'Kachow!'.
 
 ## The daytime sky (13zy-sky-day, Dec 30)
