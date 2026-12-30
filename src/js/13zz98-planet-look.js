@@ -33,7 +33,7 @@ PLK.find=()=>{const e=camera.matrixWorld.elements;cam.set(e[12],e[13],e[14]);fwd
 PLK.off=()=>!fp&&!flight||!!intro||CIN.on||LND.on||LOTCAM.on||!!dlg||mapBig||ENG.cine||VIT.down||SCN.el&&!SCN.el.hidden||!!fp&&(!!fp.hs||!!fp.dive||!!HS.on)||ATL.on&&ATL.under||OFF.test(document.body.className)||mousePanel();
 const OFF=/(^| )(title|intro|quit|under|invopen|craftonly|alscene|armin|grabbed|pscock|wetout|bzstill)( |$)/;
 /* in the rocket's cabin: only through the round window of the deck you're on */
-const wa=new V3(),wb=new V3(),wm=new THREE.Matrix4();
+const wa=new V3(),wb=new V3(),wc=new V3(),wm=new THREE.Matrix4();
 const cabin=()=>{if(!fp||!fp.inRocket||!RI.on||!rkInside||rkInside.out)return true;wm.copy(RI.root.matrixWorld).invert();wa.copy(cam).applyMatrix4(wm);wb.copy(fwd).transformDirection(wm);const k=(RI_WIN.z-wa.z)/wb.z;const y=wa.y+wb.y*k-(RI.deck?RI_UPY+1.9:RI_WIN.y);return k>0&&y<.33/* above that is the hull */&&Math.hypot(wa.x+wb.x*k,y)<.57;};
 /* ================= is anything in between ================= */
 const N=5;let P=null;
@@ -48,7 +48,7 @@ PLK.probe=(r,tex)=>{const w=PLK.want;PLK.want=null;if(!w||!tex)return;if(P&&P.gl
   r.autoClear=false;r.setRenderTarget(P.rt);P.q.render(r);try{gl.bindBuffer(gl.PIXEL_PACK_BUFFER,P.pbo);gl.readPixels(0,0,N,1,gl.RGBA,gl.UNSIGNED_BYTE,0);P.fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);P.w=w;gl.flush();}finally{gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);r.setRenderTarget(prev);r.autoClear=ac;}};
 {const f0=farBlur.render;farBlur.render=function(r,wb,rb){if(PLK.want)try{PLK.probe(r,rb.depthTexture);}catch(e){if(!PLK.err){PLK.err=1;console.error('planet look',e);}}return f0.apply(this,arguments);};}
 /* is that spot in a cloud */
-const inCloud=p=>{for(const I of CLOUD_IM){const b=I.body;if(!b.geometry.boundingSphere)b.geometry.computeBoundingSphere();const s=b.geometry.boundingSphere.radius*1.15;for(let i=0;i<b.count;i++){b.getMatrixAt(i,wm);wb.setFromMatrixPosition(wm);if(wb.distanceTo(p)<s*wm.getMaxScaleOnAxis()+.5)return true;}}return false;};
+const inCloud=p=>{if(p.length()<R+groundH(wc.copy(p).normalize())+2)return false;/* a mountain beside one */for(const I of CLOUD_IM){const b=I.body;if(!b.geometry.boundingSphere)b.geometry.computeBoundingSphere();const s=b.geometry.boundingSphere.radius*1.05;for(let i=0;i<b.count;i++){b.getMatrixAt(i,wm);wb.setFromMatrixPosition(wm);if(wb.distanceTo(p)<s*wm.getMaxScaleOnAxis()+.5)return true;}}return false;};
 /* 1 nothing in between, -1 something, 2 only a cloud drifting by, 0 no answer yet */
 const answer=()=>{if(!P||!P.fence)return 0;const gl=P.gl;if(gl.isContextLost()){P=null;return 0;}if(gl.clientWaitSync(P.fence,0,0)===gl.TIMEOUT_EXPIRED)return 0;gl.deleteSync(P.fence);P.fence=null;gl.bindBuffer(gl.PIXEL_PACK_BUFFER,P.pbo);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,P.buf);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);
   const w=P.w;if(w.id!==PLK.id)return 0;let s=0,c=0;for(let i=0;i<N;i++){const b=i*4;if(P.buf[b]>127)s++;else if(clouds.visible&&inCloud(wa.copy(w.e).addScaledVector(w.d,(P.buf[b+1]+P.buf[b+2]/255)/255*600)))c++;}return s>=3?1:s+c>=3?2:-1;};
