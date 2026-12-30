@@ -104,6 +104,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   · 13m4 plants: 16 kinds, ~13,800 sown, the near ones streamed into instanced draws; clams shut when you rush (`k.g`). 13m5/13m5b 25 kinds of fish (`FSH.sc` schools: S.P/S.F/S.L arrays,
   fear, hunting, day and night). 13m6/13m6b giants (`GNT.list`: whale squid croc mega asquid sword; states in `G.mode`, `GNT_DO[kind]`, stats `GNT_IN`, `gntHit/gntDie`,
   skin in `GNT_FS`, body motion in the vertex shader). They leave you alone within 46 m of the island (`gntMe`). Whales dive and eat squids by themselves.
+  · 13m9v0 to v6 what the animals do, eat and feel like (habits, meals, solid bodies, feeding by hand): `notes/animals-sea.md`, "After".
   · 13m7 what you can do (E: `atlReach`/`atlUse`): 12 chests, pearls, the Heart (heal + buff), holding on to turtles, mantas, dolphins, sunfish and whales (`ATL.ride`), sounds
   (`sounds/atl-*`, tools/atlantis/voices.py), the map under water. The water shot is a straight jet of bubbles under water (`wgWet`, 12y). `swimV()` (11): Shift swims faster.
 - Small sounds of the Mining facilities, Atlantis and Bolon: 13g0-cues-planets (lines of 10c's table). `MNQ.cue(name)` = in the mine, with the tunnel's echo; `EAR.cue(name,p,far,{bus})` = at a place, fainter with the way. A bell only where a bell hangs; where a card comes (`PW.card`, `RSL.say`) no second tune.
