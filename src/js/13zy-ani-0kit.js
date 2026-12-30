@@ -6,15 +6,17 @@
      postures `A.po`: 'stand' or one of the kind's own ('sit', 'lie' ...); A.w[po] 0..1 how far it's in it, eased. An act has one (`po`) and stays in it when the next one has the same: it doesn't get up in between.
      acts    K.acts[id]={po,dur:[from,to],f(P,t,k,A,dt)}: adds to the numbers of the pose P, times k (eases in and out), so an act can be cut off anywhere without a jump
      drawing K.pose(B,P,A,dt) turns P into bones (CRK.Body). All of a kind are one CRK.herd.
-   What they make of you (`sense`, 3 times a second): A.tr 0..1 how well it knows you (grows while you're near and quiet, gone when you hit it), fl = how near you may come standing still (loud: much further), likes(item) = what it eats out of your hand.
-     It notices you (ears at once, then the head, then the body), goes on with what it did after a while, flees (K.flee) or comes for the food (`beg`). A right click with that food in hand: ANK.give, one piece less, nothing earned.
+   What they make of you (`sense`, 3 times a second): A.tr 0..1 how well it knows you (grows while you're near and quiet, gone when you hit it), fl = how near you may come standing still (loud: much further), eats = what it takes out of your hand.
+     It notices you (ears at once, then the head, then the body), goes on with what it did after a while, flees (K.flee) or comes for the food (`beg`). A right click with that food in hand (LIV): ANK.give, one piece less, nothing earned.
    Bits and drops: ANK.bits; rings on the water: ANK.ring; a thing it holds: ANK.prop. Test: tools/items/anitest.js. */
 var ANK={K:{},L:[],g:null,t:0,n:0,on:false,PR:{}};
 {
 const V=()=>new V3(),PI=Math.PI,sin=Math.sin,cos=Math.cos,rnd=(a=1,b=0)=>b+(a-b)*Math.random(),cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,{ss,mix,to}=CRK,_a=V(),_b=V(),_c=V(),_d=V(),_e=V(),_f=V(),_g=V(),_m=new THREE.Matrix4(),_q=new THREE.Quaternion();
 Object.assign(ANK,{rnd,cl});
 ANK.night=d=>sunDir.dot(d)<-.10;ANK.day=d=>sunDir.dot(d)>.06;ANK.wet=()=>typeof WX!=='undefined'&&WX.on!==false&&WX.rain>.18;
-ANK.snd=(n,p,g=.3,rate=1,reach=16,at=0)=>{const h=hearK(p,reach);if(h>.03)busIn('npc',()=>sample(n,{g:g*h,rate:rate*(.95+.1*Math.random()),at}));};
+/* recordings, all through the one table (10c); g loudness, reach metres */
+cues({wlCroak:'lum-frog 1 ~.05',wlSniff:'drg-sneeze 1 ~.08',wlSong:'bol-birds 1 ~.05',wlSquawk:'bol-squawk 1 ~.06',wlPeep:'an-peep 1 ~.08',wlCrack:'ck-crack 1 ~.12',wlChew:'gd-chomp 1 ~.1',wlSplash:'props-splash 1 ~.08',wlDrip:'props-drip 1 ~.1',wlGrass:'kn-footstep-grass-000|kn-footstep-grass-001|kn-footstep-grass-002|kn-footstep-grass-003|kn-footstep-grass-004 1 ~.08',wlBark:'foley-wood-touch 1 ~.1',wlWing:'foley-fabric-slide 1 ~.08',wlLand:'foley-fabric-touch 1 ~.08',wlGulp:'pop-small-in 1 ~.08'});
+ANK.snd=(n,p,g=.3,rate=1,reach=16,at=0)=>{const h=hearK(p,reach);if(h>.03)busIn('npc',()=>cue(n,{g:g*h,rate,at}));};
 /* a direction m metres from d, the way w (unit, on the ground there) */
 ANK.off=(d,w,m,o=V())=>o.copy(d).multiplyScalar(cos(m/R)).addScaledVector(w,sin(m/R)).normalize();
 const tang=(o,u)=>{o.addScaledVector(u,-o.dot(u));const l=o.length();return l<1e-7?o.copy(basisAt(u)[0]):o.divideScalar(l);};ANK.tang=tang;
@@ -44,7 +46,7 @@ ANK.bitsT=dt=>{if(!on||!M)return;on=0;M.visible=true;for(let i=0;i<N;i++){const 
 {const N=14,P=[];let M=null,on=0,n=0;
 ANK.ring=(d,r=.35,T=1.1)=>{if(!M){const m=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide});M=new THREE.InstancedMesh(new THREE.RingGeometry(.86,1,40).rotateX(-PI/2),m,N);M.frustumCulled=false;M.raycast=()=>{};M.renderOrder=3;for(let i=0;i<N;i++)P.push({t:9,T:0,d:V(),r:0});}if(!M.parent)scene.add(M);const b=P[n++%N];b.t=0;b.T=T;b.d.copy(d);b.r=r;on=1;};
 ANK.ringT=dt=>{if(!on||!M)return;on=0;M.visible=true;for(let i=0;i<N;i++){const b=P[i];if(b.t<b.T){on=1;b.t+=dt;const u=cl(b.t/b.T),k=b.r*(.12+.88*Math.sqrt(u));_q.setFromUnitVectors(_a.set(0,1,0),b.d);_m.compose(_b.copy(b.d).multiplyScalar(R+.012),_q,_c.set(k,1,k));if(u>=1)_m.makeScale(0,0,0);}else _m.makeScale(0,0,0);M.setMatrixAt(i,_m);}M.material.opacity=.4;M.instanceMatrix.needsUpdate=true;if(!on)M.visible=false;};}
-ANK.splash=(p,k=1)=>{const u=_d.copy(p).normalize().clone();ANK.bits(u.clone().multiplyScalar(R+.03),u,[0xd8f0ff,0xa8d8f4,0xffffff],Math.round(6*k),1.1*k,.014*Math.sqrt(k),1.1,2);ANK.ring(u,.30*k,1);ANK.ring(u,.5*k,1.5);ANK.snd('props-splash',p,.30*k,1.7-.5*k,14);};
+ANK.splash=(p,k=1)=>{const u=_d.copy(p).normalize().clone();ANK.bits(u.clone().multiplyScalar(R+.03),u,[0xd8f0ff,0xa8d8f4,0xffffff],Math.round(6*k),1.1*k,.014*Math.sqrt(k),1.1,2);ANK.ring(u,.30*k,1);ANK.ring(u,.5*k,1.5);ANK.snd('wlSplash',p,.30*k,1.7-.5*k,14);};
 /* ---- things they hold: one mesh each, made when first wanted; ANK.PR[id]=()=>Object3D ---- */
 ANK.prop=(A,id)=>{if(A.prId===id)return A.pr;if(A.pr)A.pr.visible=false;A.prs=A.prs||{};if(!id){A.pr=A.prId=null;return null;}let m=A.prs[id];if(!m){m=A.prs[id]=ANK.PR[id]();m.traverse(o=>{o.raycast=()=>{};if(o.isMesh)o.castShadow=true;});ANK.g.add(m);}A.pr=m;A.prId=id;m.visible=true;m.scale.setScalar(1);return m;};
 /* where a point of its shape is now, in the world (after B.solve) */
@@ -102,7 +104,7 @@ const lookT=(A,dt)=>{const K=A.K;A.lkT-=dt;if(A.lkT<=0){A.lo=0;if(!A.lk)A.lk=V()
 const sense=(A,h)=>{const K=A.K,Y=LIV.you,d=A.dist,near=Y.on&&d<(K.nr||10);A.hung=Math.min(1,A.hung+h/90);A.thirst=Math.min(1,A.thirst+h/160);A.tired=Math.min(1,A.tired+h/220);
  if(!near){A.al=Math.max(0,A.al-h*.6);if(A.md!=='calm'&&A.md!=='flee')A.md='calm';A.nt=Math.max(0,(A.nt||0)-h);return;}
  if(Y.loud<.18&&d<K.nr*.8)A.tr=Math.min(1,A.tr+h*(Y.crouch?.020:.012)*(K.bold||1));if(Y.loud>.7&&d<4)A.tr=Math.max(0,A.tr-h*.10);
- const asleep=A.a.id==='sleep'&&A.a.k>.5,fr=K.fl*(.42+1.9*Y.loud)*(1-.82*A.tr)*(Y.car?1.6:1)*(asleep?.7:1),lk=Y.hand&&!A.fed&&K.likes&&K.likes(Y.hand)&&Y.loud<.55;A.fr=fr;
+ const asleep=A.a.id==='sleep'&&A.a.k>.5,fr=K.fl*(.42+1.9*Y.loud)*(1-.82*A.tr)*(Y.car?1.6:1)*(asleep?.7:1),lk=Y.hand&&!A.fed&&K.eats&&K.eats.includes(Y.hand)&&Y.loud<.55;A.fr=fr;
  if(d<fr&&!(lk&&d>.5&&Y.loud<.3)&&A.md!=='hand'){if(A.md!=='flee'||!A.q.length&&!A.s){A.md='flee';A.al=1;ANK.stop(A);ANK.look(A,Y.c,1);K.flee(A,Y);A.fleeT=ANK.t;}return;}
  if(A.md==='flee'){if(A.q.length||A.s)return;A.md='calm';}
  if(A.md==='hand')return;
@@ -110,18 +112,13 @@ const sense=(A,h)=>{const K=A.K,Y=LIV.you,d=A.dist,near=Y.on&&d<(K.nr||10);A.hun
  /* it notices you, and after a while you're part of the meadow */if(!asleep&&(A.nt||0)<=0){A.nt=rnd(16,7)*(1+A.tr);A.al=1;ANK.look(A,Y.c,rnd(2.6,1.2));if(K.acts.alert&&Math.random()<.75-.5*A.tr&&!A.tree&&!A.air&&!A.perch&&(!A.s||A.s.k==='go'||!A.K.acts[A.s.id]?.deep)){ANK.stop(A);ANK.do(A,'alert',{at:Y.p.clone(),dur:rnd(2.4,1.1)});if(K.curious&&Math.random()<K.curious*(.3+A.tr)&&d>2.2&&d>fr+1){const t=ANK.spot(A,A.d,.4,1.2,o=>o.distanceTo(Y.d)*R<d-.2&&o.distanceTo(Y.d)*R>Math.max(1.3,fr+.5));if(t){ANK.go(A,t);ANK.do(A,'alert',{at:Y.p.clone(),dur:rnd(2,1)});}}}}else A.nt-=h;A.al=Math.max(.0,A.al-h*.35);};
 /* it comes for what you hold: in front of you, a hand's breadth away, waiting */
 const beg=(A,Y)=>{ANK.look(A,Y.c,.8);if(A.s||A.q.length)return;const D=A.K.near||.95;tang(_a.copy(A.d),Y.d);tang(_b.copy(fp.f),Y.d);if(_a.dot(_b)<.35){_a.lerp(_b,.75);tang(_a,Y.d);}ANK.off(Y.d,_a,D,_c);if(_c.distanceTo(A.d)*R>.3&&ANK.free(_c,A)){/* in stages, with a look in between */const L=_c.distanceTo(A.d)*R;if(L>1.4&&A.tr<.6&&Math.random()<.6){const m=A.d.clone().lerp(_c,.8/L).normalize();if(ANK.free(m,A)){ANK.go(A,m);ANK.do(A,'alert',{dur:rnd(.9,.35),at:Y.p.clone()});return;}}ANK.go(A,_c.clone(),null,{fail:B=>{B.bt=ANK.t+9;}});}else ANK.do(A,A.K.acts.beg?'beg':'alert',{at:Y.p.clone(),dur:rnd(2.2,1.2)});};
-/* ---- out of your hand ---- */
-const eater=()=>{const Y=LIV.you;if(!Y.on||!Y.hand||Y.car||fp.sit||fp.hs||VIT.use||HAND.on)return null;let b=null,bd=1e9;for(const A of ANK.L){if(!A.on||A.dist>2.3||A.air||A.tree||!A.K.likes||!A.K.likes(Y.hand)||A.md!=='beg'&&A.tr<.12&&!A.K.brave||A.md==='flee'||A.fed)continue;tang(_a.copy(A.p).sub(Y.p),Y.d);const s=_a.dot(fp.f);if(s<.45&&A.dist>.7)continue;const q=A.dist-s;if(q<bd){bd=q;b=A;}}return b;};ANK.eater=eater;
-const HAND=ANK.HAND={on:null,t:0,k:null,m:null,p:V()};
-ANK.give=A=>{const k=LIV.you.hand;if(!((profile.res[k]||0)>0))return false;profile.res[k]--;saveProfile();hotSig='';renderHot();try{renderInv();}catch(e){}HAND.on=A;HAND.t=0;HAND.k=k;HAND.q=0;HAND.n=A.K.bites||4;HAND.got=0;ANK.handShow&&ANK.handShow(true,k);A.md='hand';ANK.stop(A);ANK.look(A,LIV.you.c,1);A.fed=0;A.tr=Math.min(1,A.tr+.15);return true;};
-const handT=dt=>{const H=HAND,A=H.on;if(!A)return;const Y=LIV.you;H.t+=dt;if(!Y.on||!A.on||A.md!=='hand'||H.t>14||A.dist>3.4){H.on=null;ANK.handShow&&ANK.handShow(false);if(A.md==='hand'){A.md='calm';ANK.stop(A);}return;}
- /* the open hand, low before you, on its side */if(!H.f){H.f=V();}if(H.t<=dt*1.5||!H.set){tang(H.f.copy(A.p).sub(Y.p),Y.d);H.set=1;}const h=A.K.hand||.20;ANK.off(Y.d,H.f,.62,_a);H.p.copy(_a).multiplyScalar(R+Math.max(A.y,Y.y-.3)+h);A.lk=A.lk||V();ANK.look(A,H.p,.4);
- if(!A.s&&!A.q.length){if(!H.got){const D=.62+(A.K.reach||.22);ANK.off(Y.d,H.f,D,_b);if(_b.distanceTo(A.d)*R>.10&&H.t<6)ANK.go(A,_b.clone(),A.K.sp*.8,{r:.05});else{H.got=1;ANK.do(A,'hand',{at:Y.p.clone(),dur:H.dur=(A.K.handT||3.4)});H.t0=H.t;}}else{/* thank you, that was good */A.fed=1;A.fedT=ANK.t+rnd(40,20);A.hung=Math.max(0,A.hung-.5);A.tr=Math.min(1,A.tr+.25);A.md='calm';H.on=null;H.set=0;ANK.handShow&&ANK.handShow(false);if(A.K.after)A.K.after(A);}}
- if(H.got&&A.a.id==='hand'){const n=Math.floor(cl(A.a.t/A.a.dur*1.08)*H.n);if(n>H.q){H.q=n;ANK.bits(H.p,A.d,A.K.crumb||0xe8c890,2,.4,.008,1.6);}}};
+/* ---- out of your hand ---- (LIV.offer finds who's near and takes the piece: 11c) */
+ANK.give=A=>{if(!A||!A.on||A.air||A.tree||A.perch||A.md==='flee'||A.md==='hand'||A.a.id==='sleep')return false;A.md='hand';ANK.stop(A);ANK.look(A,LIV.you.c,1);A.tr=Math.min(1,A.tr+.15);const dur=A.K.handT||3.4,n=A.K.bites||4;A.bq=0;
+ ANK.do(A,'hand',{at:LIV.you.p.clone(),dur,end:A=>{/* that was good */A.fed=1;A.fedT=ANK.t+rnd(40,20);A.hung=Math.max(0,A.hung-.5);A.tr=Math.min(1,A.tr+.25);A.md='calm';if(A.prId)ANK.prop(A,null);if(A.K.after)A.K.after(A);}});A.crb=()=>{const q=Math.floor(cl(A.a.t/dur*1.08)*n);if(q>A.bq){A.bq=q;const m=A.K.mouth;if(m)ANK.bits(ANK.at(A,m[0],m[1],_a),A.d,A.K.crumb||0xe8c890,2,.4,.006,1.6);}};return true;};
 /* ---- a day, a frame at a time ---- */
 const FAR=44;
 const one=(A,dt)=>{const K=A.K;A.dist=LIV.you.on?LIV.dist(A.p):camera.position.distanceTo(A.p);A.age+=dt;if(A.dist>FAR&&!A.air&&!(A.q[0]&&A.q[0].k==='fly'))return;if(A.fed&&ANK.t>A.fedT)A.fed=0;
- A.wt-=dt;if(A.wt<=0){const h=A.dist<16?.28:.8;A.wt=h*rnd(1.2,.8);sense(A,h);if(!A.on)return;if(!A.s&&!A.q.length&&A.md!=='hand')K.think(A);}
+ A.wt-=dt;if(A.wt<=0){const h=A.dist<16?.28:.8;A.wt=h*rnd(1.2,.8);sense(A,h);if(!A.on)return;if(A.md==='hand'&&!A.s&&!A.q.length)A.md='calm';if(!A.s&&!A.q.length&&A.md!=='hand')K.think(A);}if(A.md==='hand'&&A.a.id==='hand')A.crb();
  stepT(A,dt);if(!A.on)return;moveT(A,dt);lookT(A,dt);K.tick&&K.tick(A,dt);
  /* the act eases in and out */const a=A.a;if(a.id){a.t+=dt;const D=K.acts[a.id];a.k=cl(a.k+(a.out?-dt*(A.md==='flee'?9:D.off||4):dt*(D.in||4.5)));if(a.out&&a.k<=0){a.id=null;a.k=0;}}
  for(const p of K.po){const t=A.po===p?1:0,s=(K.pos||4.2)*(A.md==='flee'?2.4:1);A.w[p]+=cl(t-A.w[p],-dt*s,dt*s);}A.br+=dt;};
@@ -129,16 +126,14 @@ const zero=ANK.zero=P=>{for(const k in P){const v=P[k];if(typeof v==='number')P[
 const draw=(A,dt)=>{const K=A.K,H=K.H;if(A.dist>FAR||A.hid){if(!A.off){A.off=1;H.set(A.i,NOWH);if(A.pr)A.pr.visible=false;}return;}A.off=0;/* behind you or far: seldom worked out */_a.copy(A.p).sub(camera.position);const l=_a.length(),vis=l<2.5||_a.dot(CF)>l*.35;A.fr0=(A.fr0||0)+1;if(vis||l<5){if(l<15||(A.fr0+A.i)%3===0||A.air||A.vis!==1){const P=A.P,a=A.a;zero(P);if(a.id&&a.k>0)K.acts[a.id].f&&K.acts[a.id].f(P,a.t,a.k*a.k*(3-2*a.k),A,dt);const B=A.B;B.rest();K.pose(B,P,A,l<15?dt:dt*3);B.solve();}A.vis=1;}else A.vis=0;
  const e=A.mx.elements,s=A.sz,x=_b.crossVectors(A.u,A.f),h=(A.hy1||0)+(A.lift||0);e[0]=x.x*s;e[1]=x.y*s;e[2]=x.z*s;e[3]=0;e[4]=A.u.x*s;e[5]=A.u.y*s;e[6]=A.u.z*s;e[7]=0;e[8]=A.f.x*s;e[9]=A.f.y*s;e[10]=A.f.z*s;e[11]=0;e[12]=A.p.x+A.u.x*h;e[13]=A.p.y+A.u.y*h;e[14]=A.p.z+A.u.z*h;e[15]=1;H.set(A.i,A.mx);K.held&&K.held(A,dt);};
 const CF=V();
-ANK.tick=dt=>{if(!state||flight||intro){if(ANK.on){ANK.on=false;ANK.clear();}return;}dt=Math.min(dt,.06);ANK.t+=dt;ANK.on=true;ANK.world&&ANK.world(dt);if(!ANK.L.length){ANK.bitsT(dt);ANK.ringT(dt);return;}camera.getWorldDirection(CF);handT(dt);for(let i=ANK.L.length-1;i>=0;i--){const A=ANK.L[i];try{one(A,dt);if(A.on)draw(A,dt);}catch(e){if(!A.K.err){A.K.err=1;console.error('animal '+A.K.id,e);}ANK.drop(A);}}
+ANK.tick=dt=>{if(!state||flight||intro){if(ANK.on){ANK.on=false;ANK.clear();}return;}dt=Math.min(dt,.06);ANK.t+=dt;ANK.on=true;ANK.world&&ANK.world(dt);if(!ANK.L.length){ANK.bitsT(dt);ANK.ringT(dt);return;}camera.getWorldDirection(CF);for(let i=ANK.L.length-1;i>=0;i--){const A=ANK.L[i];try{one(A,dt);if(A.on)draw(A,dt);}catch(e){if(!A.K.err){A.K.err=1;console.error('animal '+A.K.id,e);}ANK.drop(A);}}
  for(const k in ANK.K){const K=ANK.K[k];if(K.H&&(K.free.length<K.max||K.was)){K.H.flush(camera.position,K.lod||7,FAR);K.was=K.free.length<K.max;}}ANK.bitsT(dt);ANK.ringT(dt);};
 ANK.clear=()=>{for(const A of[...ANK.L])ANK.drop(A);for(const k in ANK.K){const K=ANK.K[k];if(K.H)K.H.flush(camera.position,1,1);}};
 /* ---- solid: those worth it ---- */
-ANK.solid=(id,caps,o={})=>LIV.add({k:id,on:()=>{const K=ANK.K[id];return ANK.on&&!!K.H&&K.free.length<K.max;},n:()=>ANK.K[id].max,pos:(i,v)=>{const A=who(id,i);if(!A||A.dist>FAR||A.hid||A.off)return false;v.copy(A.p);},at:(i,B)=>{const A=who(id,i);if(!A||A.hid||A.off||A.dist>FAR)return false;B.p.copy(A.p).addScaledVector(A.u,(A.hy1||0)+(A.lift||0));B.f.copy(A.f);B.u.copy(A.u);B.s=A.sz;},caps:typeof caps==='function'?i=>caps(who(id,i)):caps,stand:false,hit:i=>{const A=who(id,i);if(A)ANK.hurt(A);},...o});
+ANK.solid=(id,limbs,o={})=>LIV.add({k:id,on:()=>{const K=ANK.K[id];return ANK.on&&!!K.H&&K.free.length<K.max;},n:()=>ANK.K[id].max,pos:(i,v)=>{const A=who(id,i);if(!A||A.dist>FAR||A.hid||A.off)return false;v.copy(A.p);},
+ at:(i,B)=>{const A=who(id,i);if(!A||A.hid||A.off||A.dist>FAR||A.age<=.1)return false;B.p.copy(A.p).addScaledVector(A.u,(A.hy1||0)+(A.lift||0));B.f.copy(A.f);B.u.copy(A.u);B.s=A.sz;B.rig=A.B;B.mx=A.mx;},limbs:()=>limbs,stand:false,hit:i=>{const A=who(id,i);if(A)ANK.hurt(A);},
+ likes:i=>{const A=who(id,i);return A&&!A.fed&&!A.air&&!A.tree&&!A.perch&&A.md!=='flee'&&A.md!=='hand'?A.K.eats:null;},feed:i=>ANK.give(who(id,i)),name:()=>ANK.K[id].name,mouth:(i,v)=>{const A=who(id,i),m=A.K.mouth;ANK.at(A,m[0],m[1],v);},...o});
 const who=(id,i)=>{for(const A of ANK.L)if(A.i===i&&A.K.id===id)return A;return null;};
 /* struck: a jump, a cry, away; it won't trust you for a while */
 ANK.hurt=A=>{A.tr=0;A.al=1;A.md='flee';A.bt=ANK.t+60;A.nt=20;ANK.stop(A);A.jolt=1;const v=A.K.voice;if(v)ANK.snd(v[0],A.p,v[1]*1.6,v[2]*1.15,22);A.K.flee(A,LIV.you);};
-/* ---- the right button ---- */
-{let E=null,t=0;const at=()=>{const n=ANK.t;if(n-t>.12||n<t){t=n;E=ANK.L.length&&LIV.you.hand?eater():null;}return E&&E.on&&!mousePanel()?E:null;};
- const f0=fpInteract;fpInteract=function(how){if(how==='click'&&!dlg&&fp&&!VIT.down&&!NEED.trip){const A=at();if(A&&ANK.give(A))return;}return f0.apply(this,arguments);};
- const u0=updateBpTip0;let was=0;updateBpTip0=function(el){const A=fp&&!dlg?at():null;if(!A){was=0;return u0(el);}if(was!==A||!el.querySelector('.anfeed')){was=A;el.innerHTML=`<b>${A.K.name}</b><div class="keys anfeed"><span><kbd class="rc" aria-label="Right click"></kbd>Feed</span></div>`;}el.classList.add('on');};}
 }

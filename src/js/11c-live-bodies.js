@@ -19,6 +19,7 @@
        likes(i)   optional: what it eats out of your hand, a list of bag keys (['fwheat','fapple']). With one of them in hand and the animal in front of you the hint says Feed; a right click takes one piece and calls
        feed(i,h)  h = {key, p the middle of your hand (world)}: it takes it with its mouth. Return false when it won't now (asleep, mouth full): nothing is taken then. Nothing is earned by it.
        name(i)    its name in the hint
+       soft       true: too small to be in your way (a frog, a songbird): blows and food find it, you don't bump into it
        mouth(i,v) optional: its mouth in the world into v (without it: the last capsule's middle), for the reach.
      LIV.offer = {K,i} of the animal you hold something out to at this moment, or null; LIV.palm(v) → the middle of your hand, held out, in the world.
    For the animals' own heads:
@@ -45,7 +46,7 @@ const gap=(ax,ay,az,bx,by,bz,cx,cy,cz,dx,dy,dz)=>{const ux=bx-ax,uy=by-ay,uz=bz-
  if(a<1e-9){t=e<1e-9?0:Math.max(0,Math.min(1,f/e));}else{const c=ux*wx+uy*wy+uz*wz;if(e<1e-9)s=Math.max(0,Math.min(1,-c/a));else{const b=ux*vx+uy*vy+uz*vz,D=a*e-b*b;s=D>1e-9?Math.max(0,Math.min(1,(b*f-c*e)/D)):0;t=(b*s+f)/e;if(t<0){t=0;s=Math.max(0,Math.min(1,-c/a));}else if(t>1){t=1;s=Math.max(0,Math.min(1,(b-c)/a));}}}
  _a.set(ax+ux*s,ay+uy*s,az+uz*s);_b.set(cx+vx*t,cy+vy*t,cz+vz*t);return _a.distanceTo(_b);};
 /* how deep an upright body (feet at y over d) is in any animal: as fpBlocked says it */
-const deep=(d,y,all)=>{const l=d.length()||1,k0=(R+y+LOW)/l,k1=(R+y+(!fp||!(fp.swim||fp.cr)?HIGH:fp.swim?1.1:HIGH-.6*fp.cr))/l;let m=0;for(const B of LIV.near){if(!B.ok||LIV.sit===B||!all&&B.gh)continue;const w=B.w,hx=d.x*k0,hy=d.y*k0,hz=d.z*k0,far=B.r+2;if((hx-B.p.x)**2+(hy-B.p.y)**2+(hz-B.p.z)**2>far*far)continue;
+const deep=(d,y,all)=>{const l=d.length()||1,k0=(R+y+LOW)/l,k1=(R+y+(!fp||!(fp.swim||fp.cr)?HIGH:fp.swim?1.1:HIGH-.6*fp.cr))/l;let m=0;for(const B of LIV.near){if(!B.ok||B.K.soft||LIV.sit===B||!all&&B.gh)continue;const w=B.w,hx=d.x*k0,hy=d.y*k0,hz=d.z*k0,far=B.r+2;if((hx-B.p.x)**2+(hy-B.p.y)**2+(hz-B.p.z)**2>far*far)continue;
   for(let j=0;j<B.n;j++){const o=j*7,q=w[o+6]+W-gap(hx,hy,hz,d.x*k1,d.y*k1,d.z*k1,w[o],w[o+1],w[o+2],w[o+3],w[o+4],w[o+5]);if(q>m){m=q;OUT.copy(_a).sub(_b);}}}return m;},OUT=V();LIV.pen=deep;
 const L1=[],one=(B,d,y)=>{const N=LIV.near;L1[0]=B;LIV.near=L1;const m=deep(d,y,1);LIV.near=N;return m;};
 LIV.stands=B=>B.K.stand!==false&&(B.K.stand||B.top>=.5);
