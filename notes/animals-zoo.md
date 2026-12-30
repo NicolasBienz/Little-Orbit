@@ -44,3 +44,23 @@ Home pens: llamas go to the hay and the trough, the capybaras on land to the cra
 Speed (zoobench, ms a frame): before .34 · after .32 to .36 (those out of the picture are posed every sixth frame).
 Traps: `B.S` of a CRK.Body is its size (don't write to it); `A.W` belongs to 13zy-zoo-herds; an act is cut short when `S.tv` or `S.v` > .05.
 Tests: `tools/items/zoostrip.js` (poses), `zoolive.js` (a day fast, who is inside whom), `zoolive2.js` (you).
+
+## Skill k5: nine kinds in eight enclosures (`13zx-biz-zoo-*`, `ZOX`)
+
+Files: `-1animals` shapes, bones, poses · `-2live` sea lions and capuchins (they climb and swim, own brains), hitboxes (LIV 'zoox'), voices · `-2wpens*` enclosures (`ZOX.P`, `ob` what stands in the way, `ramp` ways up, `dry:1` under a roof) · `-3moves` the moves (`ZOX.MV[kind][move]`, laid over the pose by `ZOX.mv`) · `-3alive` you, weather, pairs, young ones (`ZOX.K`, its header is the manual) · `-3alive2` the same for capuchins and sea lions, thunder, being hit.
+
+| animal | hitbox | eats | habits | with others, people, you | weather | sleeps |
+|---|---|---|---|---|---|---|
+| elephant | body, head, trunk, 4 legs; carries you | takes it with the trunk (over the fence too), hay from the rack, drinks with the trunk | dust bath, trumpet, sit, flap, scratch, doze, lift a foot, curl the trunk; sprays visitors | trunks touch, push heads, lean; calf holds its mother's tail | heat: water over its back, fans; rain: enjoys it | lying, calf at its side |
+| giraffe | body, neck, head, legs | long tongue round a twig, down to your hand | ruminate, lick, look, nibble its flank, stamp | necking, lay the neck over the other; calf drinks | shade; shakes the wet off | lying, neck bent |
+| lion | body, head, legs, tail | thrown over the fence: crouch, leap, lies with a paw on it, tears | lie, yawn, stretch, groom, roar, scratch, roll, sharpen | rub cheeks, lick, spar; cub stalks a tail; walks along with you behind the bars and stares | pants in the shade; wagon has a roof, elsewhere it lies in the rain | on its side |
+| sea lion | body, neck, tail | thrown: snaps it out of the air, on the deck or standing up in the water at the wall | laps, leap (through the hoop), bark, clap, stretch, scratch, wave, sun, roll | nose to nose, chest to chest; pup rides on its mother's back | - | on the deck |
+| red panda | body, head, legs, tail | bamboo in both paws; from your hand with its paws on the rail | sit, stand up arms high, groom, stretch, loll, nap, rub, scratch; climbs log, ladder, rope bridge | box standing up, touch noses, chase | into the hut in the rain; lolls in the shade | up in the hut |
+| capuchin | body, head (it sits on perches) | sits down on the fence, takes it with its hands | leap, walk on beams, hang, peel, crack a nut, scratch, chatter; apes visitors | groom, wrestle, huddle in the rain | sprawls on a roof when hot | huddled |
+| flamingo | legs, body, neck | beak upside down in the water, out of your hand | one leg, preen, salute, shake, wings, march | all march together, threaten with necks | stand close, beak under in the rain | one leg |
+| goat | body, neck, head, legs | grass, rack, crowd at the fence with their front feet up | lie, look, shake, bleat, scratch, hop, nibble, rear, butt | butt heads, king of the hill, chase; kid drinks and pronks | under the roof | lying, neck round |
+| sheep | the same | the same, feet on the ground | the same, nuzzle | chin on a back, rub, file behind each other | under the roof | lying close |
+
+Reactions: shy ones (flamingo, red panda, sheep, giraffe) move off when you run or make noise and come back when you stand still or crouch; thunder, shots and a blow startle all, one after the other. Label on the crosshair "Feed"/"Throw", one piece a click, nothing earned.
+A wide enclosure sleeps only when really out of sight (`RAD` in 12w8b2-styles-fast `styLod`).
+Tests: `tools/biz/zoo_alive.js` (film strips and numbers with weather, night, a person at the fence), `zoo_moves.js` (one move alone), `zoo_hand.js` (feeding and jumping at the fences in the game), `zoo_place.js` and `zoo_slices.js` (what placing costs; 30 Dec: no frame over 11 ms while it is made, .5 ms to put it down).
