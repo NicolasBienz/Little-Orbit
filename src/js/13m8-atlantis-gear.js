@@ -54,13 +54,13 @@ const ogAct=k=>!profile.armor&&ogWorn(k);
 function ogCol(k){const c=profile.dvCol&&profile.dvCol[k]|0;return OG_COL[k]?OG_COL[k][c]||OG_COL[k][0]:null;}
 function ogPaint(k,i){(profile.dvCol=profile.dvCol||{})[k]=i;OG.ver++;saveProfile();try{sample('writing-eraser',{g:.5,rate:1.4});}catch(e){}}
 function ogWear(k,on){const D=OGD[k];if(!D||!D.sl)return false;const W=ogSet();if(on==null)on=W[D.sl]!==k;if(on===(W[D.sl]===k)&&!profile.armor)return true;
-  if(on){if(!((profile.res[k]||0)>0))return false;if(profile.armor)armorWear(profile.armor);for(const s of OG_OFF[D.sl]||[])delete W[s];W[D.sl]=k;const i=profile.hot.indexOf(k);if(i>=0){profile.hot[i]=null;profile.hotSeen=HOT_ORDER.filter(q=>(profile.res[q]||0)>0);}OG.pop={k,t:0};}
+  if(on){if(!((profile.res[k]||0)>0))return false;for(const s of OG_OFF[D.sl]||[])delete W[s];W[D.sl]=k;const i=profile.hot.indexOf(k);if(i>=0){profile.hot[i]=null;profile.hotSeen=HOT_ORDER.filter(q=>(profile.res[q]||0)>0);}OG.pop={k,t:0};}
   else delete W[D.sl];
   OG.ver++;saveProfile();ogSnd(D.sl,on);const st=D.s();toast(on?`${D.n} on · ${st[0]}`:`${D.n} off`,true);hotSig='';try{renderHot();if(!$('inv').hidden)renderBag();}catch(e){}if(typeof ogRow==='function')ogRow(1);return true;}
 function ogSnd(sl,on){const r=on?1:.85;try{if(sl==='feet'){sample('foley-plastic-slide',{g:.5,rate:1.2*r});sample('impact-medium-soft',{at:.22,g:.35,rate:1.5*r});}else if(sl==='back'||sl==='belt'){sample('foley-fabric-slide',{g:.5,rate:1.1*r});sample('mechanical-latch-heavy',{at:.2,g:.4,rate:1.3*r});}else if(sl==='head'){sample('pop-large-in',{g:.5,rate:.9*r});sample('mechanical-ratchet-heavy',{at:.16,g:.35,rate:1.4*r});}
   else if(sl==='face'||sl==='mouth'){sample('foley-plastic-slide',{g:.45,rate:1.5*r});sample('pop-large-in',{at:.14,g:.35,rate:1.4*r});}else if(sl==='lamp')sample('mechanical-latch-light',{g:.5,rate:1.2*r});else{sample('foley-fabric-slide',{g:.6,rate:.95*r});sample('foley-fabric-slide',{at:.18,g:.45,rate:1.3*r});}}catch(e){}}
-/* armour goes over nothing: with it on, the gear is put away (ogAct); taking it off brings the gear back */
-{const w0=armorWear;armorWear=function(k){const had=profile.armor;w0(k);if(Object.keys(ogSet()).length){OG.ver++;if(!had&&profile.armor)setTimeout(()=>toast('Your water gear is put away while you wear armour'),900);if(typeof ogRow==='function')ogRow(1);}};}
+/* armour (only up in the War Zone and the Maze) goes over nothing: with it on, the gear is put away (ogAct); without it the gear is back */
+{const w0=armorWear;armorWear=function(k){w0(k);if(Object.keys(ogSet()).length){OG.ver++;if(typeof ogRow==='function')ogRow(1);}};}
 /* the bag doesn't show what he's wearing */
 {const b0=bagSync;bagSync=function(){const r=profile.res,W=ogSet(),kp=[];for(const s in W){kp.push([W[s],r[W[s]]]);r[W[s]]=(r[W[s]]||0)-1;}try{b0();}finally{for(const[k,v]of kp)r[k]=v;}};}
 {const u0=useItem;useItem=function(k){const D=OGD[k];if(D&&D.sl){if(!fp||VIT.down||flight)return false;return ogWear(k);}if(k==='dvbottle'&&OX.l>OX_LUNG-6&&OX.t>=OX.cap-1){toast('Your lungs are full already',true);return true;}return u0(k);};
