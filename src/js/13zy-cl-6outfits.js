@@ -7,6 +7,7 @@ const O=CLO.of={};
 O.calm=(K,f,y0=.35,y1=.50)=>{if(!K.calm){K.calm=[];const d=K.done;K.done=()=>{const r=d(),p=r.g.attributes.position.array,w=r.g.attributes.aCf.array;for(const[a,b,u,v]of K.calm)for(let i=a;i<b;i++)w[i*4+3]*=K.ss(u,v,p[i*3+1]);return r;};}const a=K.count()[0],r=f();K.calm.push([a,K.count()[0],y0,y1]);return r;};
 /* a top whose body is calm and whose sleeves are not */
 O.top=(K,o)=>{const p=K.panel;K.panel=(f,c,q={})=>q.sleeve?p(f,c,q):O.calm(K,()=>p(f,c,q));try{return K.top(o);}finally{K.panel=p;}};
+O.belt=(K,...a)=>O.calm(K,()=>K.belt(...a));O.lowband=(K,...a)=>O.calm(K,()=>K.band(...a));
 /* a line the other way round · from low to high · the part between two heights */
 O.rev=L=>{const R=[...L].reverse().map(q=>({...q,d:q.d.map(v=>-v)}));R.loop=L.loop;R.len=L.len;return R;};
 O.up=L=>L[0].p[1]>L[L.length-1].p[1]?O.rev(L):L;
@@ -70,7 +71,7 @@ CLO.add({id:'suit',n:'Suit',slot:'full',cat:'outfits',cover:{arm:.84,y0:.262,y1:
  draw(K,s,c){const id=s.id,cc=q=>c[q]||c[0],pt=s.pat?{...s.pat,c2:id==='tweed'?c[4]:id==='checks'?c[3]:c[c.length-1],c3:id==='checks'?c[4]:cc(3)}:{},f=K.fab(s.k,c[0],{cr:.12,...pt,sc:s.k==='canvas'?.6:1}),lin=K.fab('satin',id==='classic'||id==='double'?c[2]:id==='three'?c[2]:id==='summer'?c[1]:id==='disco'?c[1]:c[2],{cr:.2}),wh=K.fab('cotton',c[1],{cr:.25,...(id==='summer'?{pat:'stripes',s:.010,k:.4,a:PI/2,c2:'#f4f6f4'}:{})}),
    bt=K.fab(id==='tweed'?'leather':'smooth',id==='tweed'?c[3]:id==='disco'?c[3]:id==='checks'?c[3]:K.shade(c[0],id==='summer'?-.45:-.55),{cr:0}),au=K.fab('metal',c[3]&&(id==='three'||id==='disco')?c[3]:'#d9b45a',{cr:0});K.stc=id==='summer'?c[2]:K.shade(c[0],id==='disco'?-.18:.22);
   /* trousers with belt or braces hidden */O.trousers(K,f,{y1:s.open?.345:.300,flare:s.flare,cuff:s.cuff?1:0,y0:s.flare?.072:.098,slope:s.flare?-.004:.010,st:0,lin:K.fab('cotton',K.shade(c[0],-.2),{cr:0})});
-  if(s.open&&!s.vest)K.belt(.340,.020,K.fab('leather',id==='disco'?'#f4efe4':c[3],{cr:.1}),{mc:'#d9b45a',buckle:s.big?'ring':'bar'});
+  if(s.open&&!s.vest)O.belt(K,.340,.020,K.fab('leather',id==='disco'?'#f4efe4':c[3],{cr:.1}),{mc:'#d9b45a',buckle:s.big?'ring':'bar'});
   /* shirt */const V=s.open?.085:.060;O.shirt(K,wh,{y0:s.vest?.44:s.open?.345:.385,w:V,ease:.013,cw:s.big?.056:.036,neck:s.camp||s.big?{shape:'v',f:s.big?.500:.530,w:.055,b:.598}:null,pl:s.vest&&!s.open?0:1,n:s.vest?3:5,co:s.big?{up:.012,gap:.003,pt:.034,sk:-.02}:s.camp?{up:.012,gap:.004,pt:.016}:{},stc:K.shade(c[1],-.18)});
   if(!s.camp&&!s.big){const t=id==='classic'?K.fab('satin',c[2],{pat:'stripes',s:.022,k:.32,a:.7,c2:'#f0dcae',cr:.1}):id==='double'?K.fab('satin',c[2],{cr:.1,pat:'dots',s:.013,k:.3,c2:'#fff4d0'}):id==='three'?K.fab('satin',c[2],{pat:'dots',s:.011,k:.34,c2:'#f6e8d0',cr:.1}):id==='tweed'?K.fab('knit',c[2],{sc:.6,cr:.1}):K.fab('satin',c[2],{pat:'dots',s:.019,k:.55,c2:c[1],cr:.1});if(s.bow)O.bow(K,t,{s:s.bow,y:.574});else O.tie(K,t,{y1:.580,y0:s.vest?.43:.355,off:.0035,w:.020,bar:s.vest?0:.470,m:au});}
   if(s.vest){/* waistcoat: a deep V, two points below, buttons */const vf=id==='tweed'?K.fab('tweed',c[2],{cr:.3}):id==='checks'?K.fab('satin',c[2],{cr:.2}):f,yv=.468,E2=y=>.0035+.050*K.ss(yv,.585,y)+.028*K.ss(.322,.290,y);
