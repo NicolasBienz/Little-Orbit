@@ -12,9 +12,7 @@ var ZOX={late:[],A:{},P:{},T:{},on:0,pens:new Set()};
 const V3=THREE.Vector3,PI=Math.PI,TAU=PI*2,sin=Math.sin,cos=Math.cos,cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,rnd=(a,b)=>a+Math.random()*(b-a),ang=a=>Math.atan2(Math.sin(a),Math.cos(a));
 ZOX.ready=()=>{if(ZOX.on)return;ZOX.on=1;for(const f of ZOX.late)f();};
 /* ---- in the shop ---- */
-const NEW=[];
-ZOX.item=(id,name,price,o={})=>{const it={id,name,cat:'home',th:'earth',price,skill:'k5',lic2:'zoo',make(){return new THREE.Group();},...o.it};ITEMS.push(it);ITEM_BY[id]=it;RAD[id]=o.rad||1.2;BPCOST[id]=o.bp||{wood:14,iron:6};if(o.lamp)LIT_LAMP[id]=o.lamp;TRADE.add(id);const r=BROOMS.manage.find(q=>q[0]==='mgzo');if(r&&!r[2].includes(id))r[2].push(id);const k=SKILL_BY.k5;if(k&&!k.items.includes(id))k.items.push(id);NEW.push(it);return it;};
-setTimeout(()=>{for(const x of NEW)try{iconFor(x);}catch(e){}},0);
+ZOX.item=(id,name,price,o={})=>{const it={id,name,cat:'home',th:'earth',price,skill:'k5',lic2:'zoo',make(){return new THREE.Group();},...o.it};ITEMS.push(it);/* its button is a ready picture (images/ic_<id>.webp, tools/biz/zoo_icons.js) */Object.defineProperty(it,'icon',{configurable:true,enumerable:true,get(){return imgUri('ic_'+id);},set(){}});ITEM_BY[id]=it;RAD[id]=o.rad||1.2;BPCOST[id]=o.bp||{wood:14,iron:6};if(o.lamp)LIT_LAMP[id]=o.lamp;TRADE.add(id);const r=BROOMS.manage.find(q=>q[0]==='mgzo');if(r&&!r[2].includes(id))r[2].push(id);const k=SKILL_BY.k5;if(k&&!k.items.includes(id))k.items.push(id);return it;};
 /* ---- the animals' ink ---- */
 const IV=`attribute vec4 skinIndex,skinWeight;attribute float aRow;uniform highp sampler2D uBt;uniform float uW;
 mat4 crB(float i){int x=int(i+.5)*3,y=int(aRow+.5);return transpose(mat4(texelFetch(uBt,ivec2(x,y),0),texelFetch(uBt,ivec2(x+1,y),0),texelFetch(uBt,ivec2(x+2,y),0),vec4(0.,0.,0.,1.)));}
@@ -71,6 +69,7 @@ ZOX.Pen=class{constructor(g,D,q,L){this.g=g;this.D=D;this.q=q;this.L=L;this.A=[]
   for(const w of W)for(let j=0;j<(w.n||1);j++){const o=ZOX.A[w.k],A=old[i]&&old[i].k===w.k&&!old[i].bb===!w.bb?old[i]:{k:w.k,bb:w.bb,v:0,hp:0,hy:0,y:0,t:rnd(0,3),S:{i,in:{v:0,hp:0,hy:0,wing:0}}};A.i=i;A.o=o;A.sc=(w.sc||1)*(1+((i*7)%3-1)*(w.dv??.03));A.b=w.b||null;A.tn=w.tn?w.tn[j%w.tn.length]:o.tints?o.tints[i%o.tints.length]:[1,1,1];A.r=(o.r||.4)*A.sc;A.map=ZOX.map(this.D.id+this.q.id,this.q.ob||[],this.D.S/2-.22,A.r);if(A.x==null){const s=this.q.at&&this.q.at[i]||A.map.any();const p=A.map.near(s[0],s[1]);A.x=p[0];A.z=p[1];A.a=s[2]??rnd(0,TAU);}this.A.push(A);i++;}
   const G={};for(const A of this.A)(G[A.k]=G[A.k]||[]).push(A);for(const k in G){const K=ZOX.kind(k),H=ZOX.herd(K,G[k].length,this.g,(ZOX.A[k].ink||.007),this.D.S*.8);G[k].forEach((A,j)=>{A.H=H;A.j=j;A.B=H.B[j];H.tint(j,1.7+j*2.3+k.length,A.tn);if(A.o.born)A.o.born(A,A.B,A.b);});this.H.push(H);}}
  /* where a meal lands, in the world */foodAt(v){const f=this.q.food||[0,.02,this.D.S*.2];return this.g.localToWorld(v.set(f[0],f[1]+(this.D.y||.125),f[2]));}
+ /* where dirt no. i lies, in the world: on the free ground, for the sea lions beside their places on the deck */dirt(i,v){const t=this.q.tank,y0=this.D.y||.125;if(t){const d=t.deck[(i*3+1)%t.deck.length];v.set(d[0]+.36*(i%2*2-1),t.dy+y0+.01,d[1]+.12);}else{const M=this.A[0]&&this.A[0].map||ZOX.map(this.D.id+this.q.id,this.q.ob||[],this.D.S/2-.22,.3),n=M.L.length,k=M.L[Math.floor(((i*.381+.13)%1)*n)]||0,p=M.c(k%M.n,Math.floor(k/M.n));v.set(p[0],y0+.012,p[1]);}return this.g.localToWorld(v);}
  /* a meal: at p (this pen's own space) for T seconds */
  meal(p,T=16){this.m={x:p.x,z:p.z,y:p.y,t:0,T};for(const A of this.A){A.eat=0;A.sip=0;if(A.do)A.do=null;}}
  baby(on){if(!!on===!!this.bb)return;this.bb=on?1:0;if(this.made)this.make();}
