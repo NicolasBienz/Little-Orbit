@@ -47,7 +47,7 @@ const pick=(V,N)=>{const ty=[...new Set((V.zt||[]).map(f=>f.t))].filter(t=>U[t].
 const places=(V,t)=>(V.zt||[]).filter(f=>f.t===t&&state.items[f.key]&&!f.busy&&(!U[t].full||U[t].full(V,f))).flatMap(f=>f.S.filter(s=>!s.who).map(s=>({f,s})));
 const pay=ZTX.pay=(V,N,f,p,k=1)=>{const n=Math.max(1,Math.round(p/(1-(V.xs||0))*U[f.t].pay*k*(N.kid?.7:1)));bzPay(V,N,n);tally(f.t,n);return n;};
 const tally=ZTX.tally=(t,n=0)=>{const D=zoo().day,A=D.zt=D.zt||{},e=A[t]=A[t]||[0,0];e[0]++;e[1]+=n;};
-const free=ZTX.free=N=>{const z=N.zf;N.zf=null;if(!z)return;if(z.s&&z.s.who===N)z.s.who=null;if(N.sat===z.s)N.sat=null;if(z.f.who===N)off(z.f);if(z.end)z.end();N.hold=null;N.zy=null;BZH.take(N,'r');BZH.take(N,'l');};
+const free=ZTX.free=N=>{const z=N.zf;N.zf=null;if(!z)return;if(z.s&&z.s.who===N)z.s.who=null;if(N.sat===z.s)N.sat=null;if(z.f.who===N)off(z.f);if(z.end)z.end();N.hold=null;N.zy=null;BZH.take(N,'r');BZH.take(N,'l');/* no toy came */if(N.arm==='toy'&&!BZH.of(N,'a'))N.arm=null;};
 const go=function*(V,N,t,p){let L=places(V,t);if(!L.length)return 0;L.sort((a,b)=>N.p.distanceTo(a.s.p)-N.p.distanceTo(b.s.p));const{f,s}=L[0];s.who=N;N.sat=s;N.zf={f,s};N.item=0;yield{go:s};if(V.bye||!state.items[f.key]){free(N);return 0;}yield*U[t].use(V,N,f,s,p);free(N);N.zh=(N.zh||0)+(U[t].zh||0);return 1;};
 BZV.zooIn=function*(V,N,p){if(!(V.zt||[]).length)return;N.zq=pick(V,N);for(const t of N.zq.filter(t=>U[t].first)){N.zq=N.zq.filter(q=>q!==t);yield*go(V,N,t,p);}};
 BZV.zooStop=function*(V,N,p,n){if(!N.zq||!N.zq.length||V.bye)return 0;const last=n>=pens(V).length;/* one thing between two enclosures; after the last one what is left */
