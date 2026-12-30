@@ -1,23 +1,22 @@
 /* ---------- the same for those with a brain of their own: capuchins and sea lions; every pen's tick (13zx-biz-zoo-3alive2) ----------
-   Capuchins (MON): for what he holds they come to the perch nearest to him and jump on top of the fence, take it out of his raised hand, eat, jump back. Two of them on one floor (q.duo = [[i,j],...] perches with a floor between them; without it the ones on the ground): one grooms the other, they wrestle; in the rain and after thunder they sit close, arms round each other (q.hud = such pairs under a roof). Heat: flat on the belly.
+   Capuchins (MON): for what he holds they come to the perch nearest to him and jump on top of the fence, take it out of his raised hand, eat, jump back. Two of them on one floor (q.duo = [[i,j],...] perches with a floor between them; without it the ones on the ground): one grooms the other, they wrestle; in the rain and after thunder they sit close, arms round each other (q.hud = such pairs under a roof, taken first). Heat: flat on the belly.
    Sea lions (seal): those on the deck sit up and bark at the fish in his hand, the swimmers come to the wall under him and stand up in the water (W.m 'spy', W.hi how far out 0..1), 'back' = on their way to their lap again. A thrown fish: A.fs. Two neighbours on the deck: noses, chest against chest.
    ZOX.tick: where he is, frights with their delay, now and then two of them do something. ZOX.after: the piece in trunk, mouth, hand; water from a trunk, drops from a wet coat, horns; what flies (Z.air).
    Thunder and shots are heard through `sample`: the more often in one storm, the fewer still jump. */
 {
 const V3=THREE.Vector3,PI=Math.PI,TAU=PI*2,sin=Math.sin,cos=Math.cos,abs=Math.abs,hyp=Math.hypot,max=Math.max,min=Math.min,cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,rnd=(a,b)=>a+Math.random()*(b-a),ang=a=>Math.atan2(sin(a),cos(a)),mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x);},K=ZOX.K,_a=new V3(),_b=new V3(),_c=new V3();
-const{you,hand,eats,giver,line,top,wet,say,face,rest,look,eat,toss,troop,fright,together,MOVE}=ZOX.w;
+const{you,hand,eats,giver,line,top,wet,say,set,face,rest,look,eat,toss,troop,fright,together,MOVE}=ZOX.w;
 /* ================= capuchins ================= */
 const PE=(Z,i)=>Z.q.perch[i],occ=(Z,i,A)=>{const O=Z.oc,o=O&&O.get(i);return!!o&&o!==A;};
 const DUO=Z=>{const q=Z.q;if(q.d2)return q.d2;const P=q.perch,L=[];for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){if(P[i][3]===1||P[j][3]===1)continue;const d=hyp(P[i][0]-P[j][0],P[i][2]-P[j][2]);if(abs(P[i][1])<.01&&abs(P[j][1])<.01&&d<1.5&&d>.35)L.push([i,j]);}return q.d2=[...(q.duo||[]),...L];};
 /* on its feet over a floor to x, z */
-const flo=(A,x,z,dt,sp=.9)=>{const dx=x-A.x,dz=z-A.z,d=hyp(dx,dz);if(d<.03)return true;const m=min(d,dt*sp);A.x+=dx/d*m;A.z+=dz/d*m;if(d>.12)A.a=ang(A.a+ang(Math.atan2(dx,dz)-A.a)*min(1,dt*9));A.S.in.walk=1;A.v=.95;return false;};
+const flo=(A,x,z,dt,sp=.9)=>{const dx=x-A.x,dz=z-A.z,d=hyp(dx,dz);if(d<.03)return true;const e=d>.12?ang(Math.atan2(dx,dz)-A.a):0,m=min(d,dt*sp*max(.05,1-abs(e)/1.3));A.x+=dx/d*m;A.z+=dz/d*m;A.a=ang(A.a+cl(e*9,-7,7)*dt);A.S.in.walk=1;A.v=.95;return false;};
 /* a jump from where it is: M.J = {a, b, T, h, u, w} */
 const jump=(Z,A,M,b,dt)=>{let J=M.J;if(!J){const d=hyp(b[0]-A.x,b[1]-A.y,b[2]-A.z);J=M.J={a:[A.x,A.y,A.z],b,T:.28+.15*d,h:.18+.12*d+max(0,b[1]-A.y)*.32,u:0,w:.2,f:Math.atan2(b[0]-A.x,b[2]-A.z)};}
- A.v=0;if(J.w>0){J.w-=dt;Z.turn(A,J.f,dt,2.6);return false;}const u=J.u=min(1,J.u+dt/J.T);A.x=mix(J.a[0],J.b[0],u);A.z=mix(J.a[2],J.b[2],u);A.y=mix(J.a[1],J.b[1],u)+4*J.h*u*(1-u);A.a=ang(A.a+ang(J.f-A.a)*min(1,dt*12));A.S.in.fly=u<.9?1:0;A.v=1;if(u>=1){M.J=null;return true;}return false;};
+ A.v=0;if(J.w>0){J.w-=dt;Z.turn(A,J.f,dt,2.6);return false;}const u=J.u=min(1,J.u+dt/J.T);A.x=mix(J.a[0],J.b[0],u);A.z=mix(J.a[2],J.b[2],u);A.y=mix(J.a[1],J.b[1],u)+4*J.h*u*(1-u);A.a=ang(A.a+cl(ang(J.f-A.a)*12,-10,10)*dt);A.S.in.fly=u<.9?1:0;A.v=1;if(u>=1){M.J=null;return true;}return false;};
 const over=(Z,A,t)=>{A.md=null;A.gl=null;A.gd=0;ZOX.mvEnd(A,null);if(A.w){A.w.R=null;A.w.t=t??rnd(1,4);}};
 const goal=(A,i)=>{if(A.gl!==i){A.gl=i;A.gd=0;A.w.R=null;A.w.t=0;}};
 const still=(A,dt)=>{A.S.in.fly=0;A.S.in.walk=0;A.S.in.hang=0;A.v=0;A.px=(A.px||0)*Math.exp(-dt*8);},ease=(A,dt,hp=0,hy=0)=>{A.hp+=(hp-A.hp)*min(1,dt*5);A.hy+=(hy-A.hy)*min(1,dt*3);};
-const HUD=(Z)=>Z.q.hud||DUO(Z);
 const MON=(Z,A,W,dt)=>{const Q=K.monkey,t=Z.at,busy=!!Z.m||Z.dark||!!(Z.show&&Z.show.A===A);let M=A.md;
  if(!M){if((A.mt=(A.mt||0)-dt)<0){A.mt=rnd(.25,.4);if(busy||W.m!=='sit')return false;const g=!(A.full>t)&&giver(Z,A);
    if(g&&g.d<2.4&&g.d>-.2){let n=0,u=0;for(const q of Z.A)if(q.md&&q.md.k==='beg'){n++;u|=1<<q.md.i;}if(n<Q.n)M=A.md={k:'beg',g,t:0,st:0,i:u&1?1:0};if(M)M.d=M.i?-1:1;}
@@ -43,7 +42,7 @@ const duo=(Z,A,W,M,dt,busy)=>{const B=M.q,N=B&&B.md,E=M.mv==='huddle',stop=busy&
  still(A,dt);if(M.st===1){if(stop){M.st=3;return true;}if(flo(A,M.x,M.z,dt)&&Z.turn(A,M.a,dt,1.6))M.at=1;if(M.at&&N.at){M.st=2;const T=E?0:rnd(.75,1)*(ZOX.MV.monkey[M.n].T||8);ZOX.mv(A,M.n,{new:1,d:M.d,q:B,wk:0,...(T?{T}:{})});if(M.mv==='wrestle'&&M.ld)say(Z,'zoMonkey');}ease(A,dt);return true;}
  if(M.st===2){if(stop||!E&&!ZOX.mvIs(A,M.n)){ZOX.mvEnd(A,null);M.st=3;}else if(E)ZOX.mv(A,'huddle',{d:M.d});ease(A,dt);return true;}
  const p=PE(Z,W.at);if(flo(A,p[0],p[2],dt)){over(Z,A,rnd(.4,3));W.m='sit';}ease(A,dt);return true;};
-ZOX.duo=(Z,n,A,B)=>{const L=Z.A.filter(q=>!q.bb&&q.w&&!q.md&&q.w.m!=='jump');if(!A){if(L.length<2)return false;A=L[Math.random()*L.length|0];B=L.filter(q=>q!==A).sort((a,b)=>hyp(a.x-A.x,a.y-A.y,a.z-A.z)-hyp(b.x-A.x,b.y-A.y,b.z-A.z))[0];}const D=(n==='huddle'?HUD(Z):DUO(Z)).filter(([i,j])=>[i,j].every(k=>{const o=Z.oc&&Z.oc.get(k);return!o||o===A||o===B;})&&!Z.A.some(q=>q.md&&q.md.k==='duo'&&(q.md.i===i||q.md.i===j||hyp(PE(Z,q.md.i)[0]-PE(Z,i)[0],PE(Z,q.md.i)[1]-PE(Z,i)[1],PE(Z,q.md.i)[2]-PE(Z,i)[2])<.8)));if(!D.length)return false;const d=D[Math.random()*D.length|0];A.md={k:'duo',mv:n,i:d[0],ld:1,st:0,t:0,q:B};B.md={k:'duo',mv:n,i:d[1],ld:0,st:0,t:0,q:A};A.gl=B.gl=null;return true;};
+ZOX.duo=(Z,n,A,B)=>{const L=Z.A.filter(q=>!q.bb&&q.w&&!q.md&&q.w.m!=='jump');if(!A){if(L.length<2)return false;A=L[Math.random()*L.length|0];B=L.filter(q=>q!==A).sort((a,b)=>hyp(a.x-A.x,a.y-A.y,a.z-A.z)-hyp(b.x-A.x,b.y-A.y,b.z-A.z))[0];}const fr=L=>L.filter(([i,j])=>[i,j].every(k=>{const o=Z.oc&&Z.oc.get(k);return!o||o===A||o===B;})&&!Z.A.some(q=>q.md&&q.md.k==='duo'&&(q.md.i===i||q.md.i===j||hyp(PE(Z,q.md.i)[0]-PE(Z,i)[0],PE(Z,q.md.i)[1]-PE(Z,i)[1],PE(Z,q.md.i)[2]-PE(Z,i)[2])<.8)));let D=n==='huddle'&&Z.q.hud?fr(Z.q.hud):[];if(!D.length)D=fr(DUO(Z));if(!D.length)return false;const d=D[Math.random()*D.length|0];A.md={k:'duo',mv:n,i:d[0],ld:1,st:0,t:0,q:B};B.md={k:'duo',mv:n,i:d[1],ld:0,st:0,t:0,q:A};A.gl=B.gl=null;return true;};
 /* ================= sea lions ================= */
 const wall=(Z,g)=>{const x=cl(g.H.x,-2.55,2.55),z=cl(g.H.z,-.35,2.6);return g.nz>0?[x,2.72]:g.nx?[g.nx*2.92,z]:null;},
  lapAt=(L,x,z)=>Math.atan2((z-L[1])/L[3],(x-L[0])/L[2]);
@@ -72,6 +71,9 @@ ZOX.late.push(()=>{const m0=ZOX.A.monkey.brain,s0=ZOX.A.sealion.brain;ZOX.A.monk
 /* after a bang: the capuchins to their place, close together; the sea lions into the water */
 const scare=(Z,A)=>{const W=A.w;if(!W)return;if(A.k==='sealion'){if(W.m==='deck'&&!Z.dark&&!Z.m){ZOX.mv(A,'start',{new:1});W.t=min(W.t,rnd(.5,1.4));}else if(W.m==='swim'){W.yy=-.86;W.yt=4;W.sp=2.3;}}
  else if(!A.bb&&!Z.dark&&W.m==='sit'&&!(A.md&&A.md.k==='beg'&&A.md.eat)){ZOX.mv(A,'start',{new:1});if(!A.md&&!Z.A.some(q=>q.md&&q.md.k==='duo'&&q.md.T)&&!Z.m&&!Z.show){ZOX.duo(Z,'huddle');for(const q of Z.A)if(q.md&&q.md.k==='duo'&&q.md.mv==='huddle')q.md.T=q.md.T||14;}}};
+/* touched by a tool or a shot: a start, a shout, off it goes, and it doesn't trust him for a while */
+const CRY={elephant:'zoTrump',lion:'zoSnarl',goat:'zoGoat',sheep:'zoSheep',flamingo:'zoFlam',monkey:'zoMonkey',sealion:'zoSeal'};
+ZOX.hurt=(Z,A)=>{if(CRY[A.k])say(Z,CRY[A.k],.9);A.sip=0;A.full=Math.max(A.full||0,Z.at+25);if(A.w){if(!Z.dark)scare(Z,A);if(A.w.m==='sit')A.w.t=min(A.w.t,.5);return;}if(Z.dark){ZOX.mv(A,'awake',{});A.wk=6;return;}ZOX.mv(A,'start',{new:1});if(!A.up&&Z.yo)set(Z,A,'flee');};
 /* ================= every pen, every frame ================= */
 ZOX.tick=(Z,dt)=>{you(Z);if(Z.mr)troop(Z,dt);for(const A of Z.A){if(A.bt!=null&&(A.bt-=dt)<0){A.bt=null;if(A.w)scare(Z,A);fright(Z,A);}if(A.wk>0&&(A.wk-=dt)<=0)ZOX.mvEnd(A,'awake');}
  if(Z.dark||Z.m||Z.show||Z.eye.lengthSq()>1700)return;if((Z.pt=(Z.pt??rnd(3,10))-dt)<0){Z.pt=rnd(8,20);if(wet()<.3){const o=Z.q.perch?ZOX.duo(Z,Math.random()<.6?'groom':'wrestle'):Z.q.tank?pairs(Z):together(Z);if(!o)Z.pt=rnd(2,5);}else{Z.bun=null;if(Z.q.perch){ZOX.duo(Z,'huddle');Z.pt=2;}}}};

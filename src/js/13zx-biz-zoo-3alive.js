@@ -62,7 +62,8 @@ const mood=(Z,A,dt)=>{const Q=K[A.k];if(!Q||!ZOX.on)return false;const M0=A.md;
  if(Z.m||A.do||Z.show&&(Z.show.A===A||Z.D.act&&Z.D.act.all)){if(M0)drop(Z,A);A.stay=0;return false;}
  const Y=Z.yo,t=Z.at;
  if(A.up){const U=A.up,up=U.on&&!U.d;
-  if(A.stay){if(wet()<.12){A.stay=0;U.t=rnd(.6,7);ZOX.mvEnd(A,null);if(up)ZOX.mv(A,'shake');}else if(up&&!Z.dark){const n=A.k==='goat'||A.k==='sheep'?'wet':null;if(n&&(A.wt=(A.wt||0)+dt)<40)ZOX.mv(A,n);else if(n)ZOX.mvEnd(A,n);if(A.k==='lion'||A.k==='redpanda')A.down=1;if(A.k==='lion')ZOX.mv(A,'awake');}}
+  if(A.stay){if(wet()<.12){A.stay=0;A.lie=0;U.t=rnd(.6,7);ZOX.mvEnd(A,null);if(up)ZOX.mv(A,'shake');}else if(up&&!Z.dark){/* in the dry: shakes itself, looks out, lies down, gets up again */const h=A.k==='goat'||A.k==='sheep';if(!A.wt){ZOX.mv(A,'shake',{new:1});if(Z.eye.lengthSq()<300)say(Z,'zoShake',.6);A.lie=0;A.lt=rnd(4,12);A.wa=rnd(5,16);}A.wt+=dt;if((A.lt-=dt)<0){A.lie=A.lie?Math.random()<.25?1:0:Math.random()<.65?1:0;A.lt=A.lie?rnd(18,45):rnd(7,18);}
+   if(h){if(A.wt<A.wa&&!A.lie)ZOX.mv(A,'wet');else ZOX.mvEnd(A,'wet');}if(h||A.k==='lion'){if(A.lie)ZOX.mv(A,'awake');else ZOX.mvEnd(A,'awake');}}}
   else if(up&&A.k==='goat'&&!Z.dark&&!U.r.dry)ZOX.mv(A,'king');else if(!up&&A.mv&&A.mv.length&&A.bt==null)ZOX.mvEnd(A,'king');
   /* it comes down for him */if(!Z.dark&&!Q.thr&&!(A.full>t)&&!A.stay&&Y&&Y.on&&Y.d<2.2&&Y.loud<.8&&giver(Z,A)){ZOX.mvEnd(A,'king');Z.climb(A,dt,true);Z.settle(A,dt,0,0,0);return true;}
   return false;}
@@ -123,7 +124,7 @@ MD.rain=(Z,A,M,dt)=>{const k=A.k,E=k==='elephant';if(wet()<.12){if((M.w=(M.w||0)
  /* now and then it shakes the wet off, though more comes */if(!E&&(M.sh=(M.sh??rnd(6,20))-dt)<0){M.sh=rnd(12,30);ZOX.mv(A,'shake',{new:1});if(Z.eye.lengthSq()<200)say(Z,'zoShake',.6);}return true;};
 /* ---- heat ---- */
 const shade=(Z,A)=>{const q=Z.q,L=q.sh||(q.sh=(q.ob||[]).filter(o=>o.length===3&&o[2]<.5&&o[1]<1).map(o=>{const d=hyp(o[0],o[1])||1;return[o[0]-o[0]/d*(o[2]+.2),o[1]-o[1]/d*(o[2]+.2)];}));if(!L.length)return null;const s=L[Math.random()*L.length|0];return place(Z,A,s[0]*.97,s[1]*.97,.1,1.1);};
-const hot=(Z,A)=>{const h=ZLV.W.hot;if(h<.3||Math.random()>.012*h||A.go&&A.go.length)return;const k=A.k;if(k==='flamingo')return;const s=k==='elephant'&&Z.q.pond&&Math.random()<.6?null:shade(Z,A);if(!s){if(k!=='elephant'||!Z.q.pond){if(k==='elephant'){set(Z,A,'hot',{T:rnd(9,16),x:A.x,z:A.z});}return;}
+const hot=(Z,A)=>{const h=ZLV.W.hot;if(h<.3||Math.random()>.035*h||A.go&&A.go.length)return;const k=A.k;if(k==='flamingo')return;const s=k==='elephant'&&Z.q.pond&&Math.random()<.6?null:shade(Z,A);if(!s){if(k!=='elephant'||!Z.q.pond){if(k==='elephant'){set(Z,A,'hot',{T:rnd(9,16),x:A.x,z:A.z});}return;}
   /* to the water, its trunk over it */const w=Z.q.pond,m=(A.o.mouth||1.3)*A.sc*.95;for(let i=0;i<10;i++){const a=rnd(0,TAU),tx=w[0]+cos(a)*w[2]*.84,tz=w[1]+sin(a)*w[3]*.84,x=tx+cos(a)*m,z=tz+sin(a)*m;if(A.map.f(x,z)&&Z.go(A,x,z)){const g=A.go,M=set(Z,A,'hot',{T:11,sw:1,x,z,a:Math.atan2(tx-x,tz-z)});A.go=g;return;}}return;}
  if(Z.go(A,s[0],s[1])){const g=A.go;set(Z,A,'hot',{T:rnd(22,50),x:s[0],z:s[1],a:rnd(0,TAU)});A.go=g;}};
 MD.hot=(Z,A,M,dt)=>{if(A.go&&A.go.length){Z.step(A,dt,A.o.sp||.6);M.t=0;return true;}rest(A,dt);if(M.t>M.T)return false;if(M.a!=null&&!M.at){if(Z.turn(A,M.a,dt))M.at=1;return true;}const k=A.k;
@@ -184,7 +185,7 @@ MD.tail=(Z,A,M,dt)=>{const B=M.pre;if(!B||B.md&&B.md.k==='beg'||M.t>M.T||!(B.go&
 /* the cub and the tuft of a tail that beats */
 MD.tuft=(Z,A,M,dt)=>{const B=M.o;if(!B||M.t>12)return false;const T=B.B&&B.B.ix.Tail3!=null?Z.spot(B,'Tail3',[0,.40,-1.05],_a):null;if(!T)return false;const d=hyp(T.x-A.x,T.z-A.z),r=.72*A.sc;if(!M.st){if(d>r+.95){if((M.rt=(M.rt||0)-dt)<0){M.rt=.5;const e=Math.atan2(A.x-T.x,A.z-T.z),p=A.map.near(T.x+sin(e)*(r+.85),T.z+cos(e)*(r+.85));Z.go(A,p[0],p[1]);}Z.step(A,dt,(A.o.sp||.6)*1.4);ZOX.mv(A,'stalk');return true;}M.st=1;M.t=0;}
  rest(A,dt);if(M.st===1){ZOX.mvEnd(A,'stalk');if(face(Z,A,T.x,T.z,dt,2)||M.t>1.5){M.st=2;M.t=0;ZOX.mv(A,'crouch',{new:1});}return true;}
- if(M.st===2){if(M.t>1.0){M.st=3;M.t=0;M.a=[A.x,A.z];M.b=[T.x-sin(A.a)*r*.8,T.z-cos(A.a)*r*.8];ZOX.mv(A,'pounce',{new:1});}return true;}
+ if(M.st===2){if(M.t>1.0){if(d>r+1.5){M.st=0;ZOX.mvEnd(A,null);return true;}M.st=3;M.t=0;M.a=[A.x,A.z];const x=T.x-sin(A.a)*r*.8-A.x,z=T.z-cos(A.a)*r*.8-A.z,k=min(1,1.1/max(.01,hyp(x,z)));M.b=[A.x+x*k,A.z+z*k];ZOX.mv(A,'pounce',{new:1});}return true;}
  if(M.st===3){const u=ss(.05,.55,M.t);A.x=mix(M.a[0],M.b[0],u);A.z=mix(M.a[1],M.b[1],u);if(M.t>.75){M.st=4;M.t=0;M.n=(M.n||0)+1;if(ZOX.MV.lion.awake&&B.down)ZOX.mv(B,'awake');}return true;}
  M.hp=.5;if(M.t>1.1){if(M.n>2)return false;M.st=1;M.t=0;}return true;};
 /* off, just because */
