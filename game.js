@@ -57171,9 +57171,9 @@ zxStyled('rqtip',{ink:.0045,near:14,anim:drop,styles:[
      before  on the way to his chair: a small salad from the buffet (N.rqb; eaten while he waits, s.sl, and that wait counts half; no dessert later), a glass from the fountain (N.rqs; he orders no drink)
      sitX    his meal: the engine's own one, cut in pieces so children can get up and play till their food is there
      leave   coffee, a cake out of the stock, a coin in the jar, his hat
-   Prices: RXB.PR; everything goes through RSL.pay. What he carries himself: N.rqP (plate, left hand), N.rqG (glass, right hand), holds 'rqdish' 'rqglass' 'rqboth'. Poses of his: rq*.
+   Prices RXB.PR, how often RXB.HOW (balance: SKEARN in tools/restaurant/lot/skill.js); everything goes through RSL.pay. What he carries himself: N.rqP (plate, left hand), N.rqG (glass, right hand), holds 'rqdish' 'rqglass' 'rqboth'. Poses of his: rq*.
    The staff's side and the machines: -5. */
-RXB.PR={coffee:6,soda:4,salad:.34/* of a plate's price */};RXB.TAPCUP=['chest','fridge'];/* fountains that show the glass under the tap themselves */
+RXB.PR={coffee:6,soda:4,salad:.15/* of a plate's price */};/* how many of them do it; fewer: guests at a time with every thing (they stay longer) */RXB.HOW={coffee:.25,cakes:.03,tip:.3,cart:.15,fewer:.006};RXB.TAPCUP=['chest','fridge'];/* fountains that show the glass under the tap themselves */
 {
 const PI=Math.PI,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),rnd=Math.random,V3_=THREE.Vector3,_a=new V3_(),_b=new V3_(),_u=new V3_(),_s=new V3_();
 cues({/*cues*/
@@ -57299,7 +57299,7 @@ function*play(V,N,G,p){const q=p.q,t0=V.t,S=RXB.st(q.r);let end=0,nx=V.t+pR(2,6)
   else{yield{hop:p.fl.clone(),h:.12,T:.45};const m={sit:{p:p.p,f:p.f},wait:1e9,pose:p.w==='ride'?'ride':'rqfloor',each(){fun();if(p.w==='ride')S.run=RXB.now()+.3;if(done())m.wait=0;}};yield m;}yield{hop:out.p.clone(),h:.12,T:.45};}
  drop(N);if(bad(V,N)||!G.seat)return;const a=Math.max(t0,G.tw||t0),b=G.served||V.t;if(b>a)G.tw+=(b-a)*.85;G.hap+=.04;yield{go:G.seat};}
 /* ================= on his way out ================= */
-function*leave(V,N){const X=rx(V),h=N.rqhap||0;N.rqo=1;const go=(n,p)=>!N.kid&&!V.dead&&V.open()&&rx(V)&&rx(V)[n].length&&h>.5&&rnd()<p;if(go('coffee',.25))yield*coffee(V,N);if(go('cakes',.05))yield*cake(V,N);if(go('tip',.30))yield*coin(V,N);yield*hatOn(V,N);}
+function*leave(V,N){const X=rx(V),h=N.rqhap||0;N.rqo=1;const go=(n,p)=>!N.kid&&!V.dead&&V.open()&&rx(V)&&rx(V)[n].length&&h>.5&&rnd()<p;if(go('coffee',RXB.HOW.coffee))yield*coffee(V,N);if(go('cakes',RXB.HOW.cakes))yield*cake(V,N);if(go('tip',RXB.HOW.tip))yield*coin(V,N);yield*hatOn(V,N);}
 function*coffee(V,N){const q=free(N,rx(V).coffee);if(!q||!grab(N,q.k))return;yield{go:q.s};if(V.dead||!there(V,q.q)){drop(N);return;}const S=RXB.st(q.q.r);S.T=2.6;S.run=RXB.now()+2.8;at('rqCoffee',q.s.p,12);V.st.takings+=RXB.PR.coffee;RSL.pay(N,RXB.PR.coffee,'order');
  yield{wait:2.7,pose:'wait',f:q.s.f};let n=0,u=0;N.mood=.6;yield{wait:4.7,pose:'rqsip',f:q.s.f,each:dt=>{u+=dt;if(u>1+n*2.4){n++;at('rqSip',N.p,8);}}};drop(N);}
 /* a real one from the stock (RXB.sweet, -5: what nobody has ordered) */
@@ -57379,7 +57379,7 @@ RSL.jobs.rqcart=(V,who,j)=>{const x=j.x,G=j.for,s=G&&G.seat,home=()=>{if(V.rqt&&
 /* G.rqc: 0 not asked yet · 1 he waves, it's on its way · 3 he eats it · 4 over */
 RSL.eatx.push((V,G,c,k,dt,mates)=>{if(G.rqc===4||!G.rqc&&k<.99)return 0;const X=rx(V),N=G.N,s=G.seat;if(!X||!s)return 0;
  if(!G.rqc){G.rqc=4;const x=X.cart[0];if(!x||V.rqt||V.bare||N.ev||G.sw!=null||!(G.hap>.55)||rsRow(V,G.want[0]).kind==='dessert'||!V.staff.some(n=>n.role==='waiter')||V.jobs.some(j=>j.k==='rqcart'))return 0;const L=sweets(V).filter(q=>!G.want.includes(q[0]));if(!L.length)return 0;
-  const p=(N.kid?.5:.3)*Math.min(1,.4+L.length*.3);if(rnd()>p*(G.tb?1:.3)){if(G.tb)G.sw=3;return 0;}G.rqc=1;G.sw=3;G.rqt0=V.t;G.pq=0;const id=pick(L)[0];G.rqj=rsJob(V,'rqcart',{for:G,x,id,p:x.f.p,f:x.f.f,secs:.6,pose:'take',till:V.t+24});rsBub(V,G,id);return 1;}
+  const p=(N.kid?.5:.3)*Math.min(1,.4+L.length*.3);if(rnd()>p*(G.tb?1:RXB.HOW.cart)){if(G.tb)G.sw=3;return 0;}G.rqc=1;G.sw=3;G.rqt0=V.t;G.pq=0;const id=pick(L)[0];G.rqj=rsJob(V,'rqcart',{for:G,x,id,p:x.f.p,f:x.f.f,secs:.6,pose:'take',till:V.t+24});rsBub(V,G,id);return 1;}
  if(G.rqc===1){const j=G.rqj;if(j.off||V.t-G.rqt0>60){rsBub(V,G,null);if(!j.off&&!j.who)rsOver(V,j);G.rqc=4;return 0;}if(V.t>(G.pq||0)){c.pose=c.pose==='call'?'sit':'call';G.pq=V.t+pR(2,3);}return 1;}
  if(G.rqc===3){rsBub(V,G,null);G.rqet=(G.rqet||0)+dt;const q=G.rqet/13;if(s.pl)s.pl.k=q<1?Math.min(.97,Math.floor(q*9)/9):1;if(q<1){c.pose=mates&&Math.floor(G.rqet/5)%3===2?'chat':'eat';return 1;}G.rqc=4;G.hap+=.03;}return 0;});
 /* ================= the real plates in the cake display and on the trolley ================= */
@@ -57402,7 +57402,7 @@ const ACT={rqoven(N,cm,u,t,j,c){const S=RXB.st(state.items[c.key]),b=now();if(S.
  const isB=s=>{const r=state.items[String(s.key).replace(/\|\d+$/,'')];return!!r&&r.type==='rqbooth';},b0=rsTable;rsTable=function(V,N,n){const X=own(V)&&n>1&&rx(V);if(X&&X.booth.length){const B={};let m=0;for(const k in V.T){const T=V.T[k];if(T.s[0]&&isB(T.s[0])&&T.s.filter(q=>!q.who&&!q.dirt).length>=n){B[k]=T;m++;}}if(m){const T0=V.T;let r=null;V.T=B;try{r=b0(V,N,n);}finally{V.T=T0;}if(r)return r;}}return b0(V,N,n);};
  const p0=rslPlace;rslPlace=V=>{p0(V);for(const s of V.seats)if(isB(s)){s.soft=1;if(s.nr)s.nr.sofa=1;}};}
 /* families: as many as would have come anyway, but together */
-{const b0=RSL.bus;RSL.bus=()=>{const E=b0();if(E)return E;const V=RSL.V,X=rx(V);if(!X||!(X.booth.length||X.kids.length)||V.bare||RSL.halves()||!RSL.room)return null;const n=Math.min(RSL.room(),Math.max(1,Math.round(RSL.wish()*(.7+.6*rnd()))));if(n<3||n>4||rnd()<.35)return null;return{n,grp:1,o:i=>({fam:1,i,home:1})};};
+{const k0=RSL.busK;RSL.busK=()=>{const X=rx(RSL.V);return k0()*(X?1-RXB.HOW.fewer*Math.min(17,X.n):1);};const b0=RSL.bus;RSL.bus=()=>{const E=b0();if(E)return E;const V=RSL.V,X=rx(V);if(!X||!(X.booth.length||X.kids.length)||V.bare||RSL.halves()||!RSL.room)return null;const n=Math.min(RSL.room(),Math.max(1,Math.round(RSL.wish()*(.7+.6*rnd()))));if(n<3||n>4||rnd()<.35)return null;return{n,grp:1,o:i=>({fam:1,i,home:1})};};
  const g0=RSL.dressGuest;RSL.dressGuest=(N,o={})=>{const r=g0(N,o);if(o.fam&&!N.reg){if(o.i<2)dyGrown(N);else{dyKid(N);N.sp=1.7;}}return r;};}
 /* ================= every frame ================= */
 let T1=0;const tick=(V,dt)=>{const X=rx(V);if((T1-=dt)<=0){T1=.5;RXB.hats(V);RXB.plates(V);if(X){for(const q of X.pass){let n=0;for(const j of V.jobs)if(j.k==='cook')n++;st(q).n=Math.min(6,n);}

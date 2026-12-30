@@ -46,7 +46,7 @@ RSL.jobs.rqcart=(V,who,j)=>{const x=j.x,G=j.for,s=G&&G.seat,home=()=>{if(V.rqt&&
 /* G.rqc: 0 not asked yet · 1 he waves, it's on its way · 3 he eats it · 4 over */
 RSL.eatx.push((V,G,c,k,dt,mates)=>{if(G.rqc===4||!G.rqc&&k<.99)return 0;const X=rx(V),N=G.N,s=G.seat;if(!X||!s)return 0;
  if(!G.rqc){G.rqc=4;const x=X.cart[0];if(!x||V.rqt||V.bare||N.ev||G.sw!=null||!(G.hap>.55)||rsRow(V,G.want[0]).kind==='dessert'||!V.staff.some(n=>n.role==='waiter')||V.jobs.some(j=>j.k==='rqcart'))return 0;const L=sweets(V).filter(q=>!G.want.includes(q[0]));if(!L.length)return 0;
-  const p=(N.kid?.5:.3)*Math.min(1,.4+L.length*.3);if(rnd()>p*(G.tb?1:.3)){if(G.tb)G.sw=3;return 0;}G.rqc=1;G.sw=3;G.rqt0=V.t;G.pq=0;const id=pick(L)[0];G.rqj=rsJob(V,'rqcart',{for:G,x,id,p:x.f.p,f:x.f.f,secs:.6,pose:'take',till:V.t+24});rsBub(V,G,id);return 1;}
+  const p=(N.kid?.5:.3)*Math.min(1,.4+L.length*.3);if(rnd()>p*(G.tb?1:RXB.HOW.cart)){if(G.tb)G.sw=3;return 0;}G.rqc=1;G.sw=3;G.rqt0=V.t;G.pq=0;const id=pick(L)[0];G.rqj=rsJob(V,'rqcart',{for:G,x,id,p:x.f.p,f:x.f.f,secs:.6,pose:'take',till:V.t+24});rsBub(V,G,id);return 1;}
  if(G.rqc===1){const j=G.rqj;if(j.off||V.t-G.rqt0>60){rsBub(V,G,null);if(!j.off&&!j.who)rsOver(V,j);G.rqc=4;return 0;}if(V.t>(G.pq||0)){c.pose=c.pose==='call'?'sit':'call';G.pq=V.t+pR(2,3);}return 1;}
  if(G.rqc===3){rsBub(V,G,null);G.rqet=(G.rqet||0)+dt;const q=G.rqet/13;if(s.pl)s.pl.k=q<1?Math.min(.97,Math.floor(q*9)/9):1;if(q<1){c.pose=mates&&Math.floor(G.rqet/5)%3===2?'chat':'eat';return 1;}G.rqc=4;G.hap+=.03;}return 0;});
 /* ================= the real plates in the cake display and on the trolley ================= */
@@ -69,7 +69,7 @@ const ACT={rqoven(N,cm,u,t,j,c){const S=RXB.st(state.items[c.key]),b=now();if(S.
  const isB=s=>{const r=state.items[String(s.key).replace(/\|\d+$/,'')];return!!r&&r.type==='rqbooth';},b0=rsTable;rsTable=function(V,N,n){const X=own(V)&&n>1&&rx(V);if(X&&X.booth.length){const B={};let m=0;for(const k in V.T){const T=V.T[k];if(T.s[0]&&isB(T.s[0])&&T.s.filter(q=>!q.who&&!q.dirt).length>=n){B[k]=T;m++;}}if(m){const T0=V.T;let r=null;V.T=B;try{r=b0(V,N,n);}finally{V.T=T0;}if(r)return r;}}return b0(V,N,n);};
  const p0=rslPlace;rslPlace=V=>{p0(V);for(const s of V.seats)if(isB(s)){s.soft=1;if(s.nr)s.nr.sofa=1;}};}
 /* families: as many as would have come anyway, but together */
-{const b0=RSL.bus;RSL.bus=()=>{const E=b0();if(E)return E;const V=RSL.V,X=rx(V);if(!X||!(X.booth.length||X.kids.length)||V.bare||RSL.halves()||!RSL.room)return null;const n=Math.min(RSL.room(),Math.max(1,Math.round(RSL.wish()*(.7+.6*rnd()))));if(n<3||n>4||rnd()<.35)return null;return{n,grp:1,o:i=>({fam:1,i,home:1})};};
+{const k0=RSL.busK;RSL.busK=()=>{const X=rx(RSL.V);return k0()*(X?1-RXB.HOW.fewer*Math.min(17,X.n):1);};const b0=RSL.bus;RSL.bus=()=>{const E=b0();if(E)return E;const V=RSL.V,X=rx(V);if(!X||!(X.booth.length||X.kids.length)||V.bare||RSL.halves()||!RSL.room)return null;const n=Math.min(RSL.room(),Math.max(1,Math.round(RSL.wish()*(.7+.6*rnd()))));if(n<3||n>4||rnd()<.35)return null;return{n,grp:1,o:i=>({fam:1,i,home:1})};};
  const g0=RSL.dressGuest;RSL.dressGuest=(N,o={})=>{const r=g0(N,o);if(o.fam&&!N.reg){if(o.i<2)dyGrown(N);else{dyKid(N);N.sp=1.7;}}return r;};}
 /* ================= every frame ================= */
 let T1=0;const tick=(V,dt)=>{const X=rx(V);if((T1-=dt)<=0){T1=.5;RXB.hats(V);RXB.plates(V);if(X){for(const q of X.pass){let n=0;for(const j of V.jobs)if(j.k==='cook')n++;st(q).n=Math.min(6,n);}
