@@ -1,7 +1,7 @@
 /* ---------- clothes in first person: sleeves and gloves ---------- (13zy-cl-1fp; notes/clothes.md, "First person")
    Every bare arm in first person is a hose or a tube whose uv.x runs from the hand (0) to the shoulder (1) and wears ARM_M (12m) or has userData.arm; every glove is a material whose uCol was his white (#fffdf3).
    Nobody has to ask for anything: right before the hands are drawn (vmRenderPass, invhDraw, and CLO.fpTick for the hands in the world) CLO.fpDress(root) goes through what is visible there and hangs a sleeve on each arm (a child of its own, same points, pushed out in the shader) and colours each glove.
-   What the sleeve looks like is read from the garment itself (CLO.fpOf(geo): how far down the arm it reaches, the fabric that covers most of the forearm, the one at its edge), so a new garment needs nothing. A garment or style can say it by hand: fp:{t, f, c} (t 0 shoulder..1 wrist, f, c places in its fabric list), fp:0 = no sleeve.
+   What the sleeve looks like is read from the garment itself (CLO.fpOf(geo): how far down the arm it reaches, the fabric that covers most of the forearm, the one at its edge), so a new garment needs nothing. A garment or style can say it by hand: fp:{t, f, c} (t 0 shoulder..1 wrist, f, c places in its fabric list; gloves: gf = the fabric of the fingers), fp:0 = no sleeve.
    The cloth is drawn by the kit's own shader (CLO.FS): the same weave and pattern as on his body, flat as a drawing like the hands. While a bandage is wound the sleeve is rolled up. A long glove goes up over the arm the same way, a wristband sits on it. */
 {
 const HOSE=.44,SC=1.12;/* the length of such an arm, and how much bigger it is than his (1 = his height) */
@@ -53,4 +53,11 @@ let bad=0;const safe_=f=>{if(bad)return;try{f();}catch(e){bad=1;console.error('c
 /* hands that stand in the world: the finger on the cockpit's keys (13j), the telephone (13zy-phone-use), others that ask CLO.fpAdd(root) */
 const RT=new Set();CLO.fpAdd=g=>{RT.add(g);};
 CLO.fpTick=()=>{if(!RT.size)return;safe_(()=>{CLO.fpLook();for(const g of RT)if(g.parent&&g.visible)CLO.fpDress(g);});};
+/* ---- and his shut fists round a handle, seen from outside (lhFists, 12s2): two meshes of their own that hang in him while he holds something ---- */
+const FS3=()=>'varying vec3 vPg;uniform vec4 uGf[3];uniform float uHero,uNoHd;\n'+CLO.FS.replace('uniform float uHero,uNoHd;','').replace('flat varying vec4 vF0,vF1,vF2;varying vec4 vCu;varying vec3 vPo,vLo;varying float vPt;','vec4 vF0,vF1,vF2,vCu;vec3 vPo;');
+CLO.fists=(T,w)=>{const F=T.fists;if(!F||T.clFi===T.clK)return;T.clFi=T.clK;const q=!T.armK&&w&&w.gloves,f=q&&CLO.find(q[0],q[1]),h=F.map(g=>g.children[0].children.find(o=>!o.userData.ink)),was=T.clFm||(T.clFm=h.map(o=>o.material));if(!f||f[0].slot!=='gloves'){h.forEach((o,i)=>{o.material=was[i];});return;}
+ const g=CLO.geo(f[0].id,f[1].id),gi=(f[1].fp||f[0].fp||{}).gf??CLO.fpOf(g).gf;if(gi<0)return;const u={value:[zero(),zero(),zero()]};fabs(g,f[1].c.map((v,i)=>(q[2]&&q[2][i])||v),gi,u);if(!T.clFg){const m=T.clFg=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,metalness:0,envMapIntensity:.3,side:THREE.DoubleSide});m.userData.envSet=1;m.userData.u={uGf:u,uHero:{value:0},uNoHd:{value:0}};
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,m.userData.u);sh.vertexShader='varying vec3 vPg;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPg=position;');sh.fragmentShader=sh.fragmentShader.replace('void main() {',FS3()+'void main() {').replace('#include <map_fragment>','{vF0=uGf[0];vF1=uGf[1];vF2=uGf[2];vec3 gN=normalize(vNormal),gO=abs(normalize(cross(dFdx(vPg),dFdy(vPg)))),gp=vPg/1.4;vCu=vec4(gO.x>gO.y&&gO.x>gO.z?gp.zy:gO.y>gO.z?gp.xz:gp.xy,1.,0.);vPo=gp;diffuseColor.rgb=cloth(gN,normalize(vViewPosition));}');};m.customProgramCacheKey=()=>'clothF'+CLO.VER;}
+ T.clFg.userData.u.uGf.value=u.value;h.forEach(o=>{o.material=T.clFg;});};
+{const l0=lhFists;lhFists=function(T){const F=l0(T);if(F)try{CLO.fists(T,T.clW);}catch(e){if(!CLO.err.fist){CLO.err.fist=1;console.error('clothes, fists',e);}}return F;};}
 }
