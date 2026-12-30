@@ -1817,7 +1817,8 @@ function bridgeOk(dir,r,f,type){bridgeWhy='';if(waterDist(dir)>-.15)return false
   for(const it of Object.values(state.items))if(!it.lot&&!it.y&&dir.distanceTo(new V3(...it.p))*R<r+radRec(it)-.05)return false;return true;}
 /* natural things (trees, rocks, sticks, pebbles that grew there on their own) don't stop a lot: they're cleared away when it's laid */
 const isWild=it=>ITEM_BY[it.type]?.cat==='wild'&&!it.placed&&!it.bp;
-function clearNature(rec){const F=prepLot(rec);let n=0;for(const[k,it]of Object.entries(state.items))if(!it.lot&&isWild(it)&&insideLot(F,new V3(...it.p),radOf(it.type)*.8)){delete state.items[k];removeObj('items',k);n++;}return n;}
+const natR=it=>it.type==='wplant'&&it.v===4?1.02*(it.sc||1):radOf(it.type)*.8;/* a bush is wide: standing next to the lot its leaves came through the wall */
+function clearNature(rec){const F=prepLot(rec);let n=0;for(const[k,it]of Object.entries(state.items))if(!it.lot&&isWild(it)&&insideLot(F,new V3(...it.p),natR(it))){delete state.items[k];removeObj('items',k);n++;}return n;}
 /* what keeps a lot from lying there, in words ('' = nothing) */function lotWhy(rec,skip){
   if(Math.max(rec.w,rec.h)>maxSide())return'Too big for this planet';const F=prepLot(rec),pts=G=>[[0,0],[G.w,0],[0,G.h],[G.w,G.h],[G.w/2,G.h/2]].map(([a,b])=>lp(G,a,b,0).normalize());
   for(const[id,G]of LF){if(id===skip)continue;if(pts(F).some(d=>insideLot(G,d,.05))||pts(G).some(d=>insideLot(F,d,.05)))return'Another lot is in the way';}
@@ -3790,7 +3791,7 @@ function riTargets(){const L=[];if(!RI.deck){L.push(['chair',new V3(0,.78,-.12),
 function riTarget(eye,dir){if(RI.seat||riBusy())return null;let best=null,bs=1e9;for(const[id,p,r,far]of riTargets()){const v=p.clone().sub(eye),d=v.length();if(d>far+(id==='ladder'?1:0)&&Math.hypot(v.x,v.z)>far)continue;const a=Math.acos(Math.max(-1,Math.min(1,v.dot(dir)/d))),lim=Math.atan(r/d)+.05;if(a<lim){const s=a/lim+(id==='horn'?-1:0);if(s<bs){bs=s;best=id;}}}return best;}
 const RI_SAY={chair:()=>RI.dest?`Sit down and launch to ${worldName(RI.dest)}`:'Sit down',chair2:()=>'Sit down',engine:()=>'Say hi to the engine bird',window:()=>'Climb out',ladder:()=>'Climb up',down:()=>'Climb down',horn:()=>'Honk!'};
 const RI_MOUSE=b=>`<svg viewBox="0 0 22 30" width="17" height="23" aria-hidden="true"><rect x="2" y="2" width="18" height="26" rx="9" fill="#fff" stroke="#14112b" stroke-width="2.4"/><path d="${b?'M11 2 h0 a9 9 0 0 1 9 9 v2 h-9 z':'M11 2 h0 a9 9 0 0 0 -9 9 v2 h9 z'}" fill="#ff5a4a" stroke="#14112b" stroke-width="2"/><path d="M11 3 V13 M2 13 H20" stroke="#14112b" stroke-width="2"/></svg>`;
-function riHint(){const el=$('rhint');let h='';if(!riBusy()){if(CK.over)h=(CK.hover&&CK.hover!=='x'?`${RI_MOUSE(0)} ${CK.hover==='repair'?'Repairs':CK.hover==='play'?'Where Play lands':CK.hover.startsWith('pl:')?'Choose':PLD.on&&CK.hover==='w:'+here()?'Land there':CK.hover==='store'?'Storage':CK.hover==='dest'?'Cancel':CK.hover==='leave'?profile.level>=1?'Leave':'Repair the rocket first':'Fly there'} &nbsp; `:'')+(profile.level>=1?`${RI_MOUSE(1)} All worlds`:'');else if(RI.tgt)h=`<kbd class="rc" aria-label="Right click"></kbd> ${RI_SAY[RI.tgt]()}`;else if(RI.seat&&(RI.t-(RI.satT||0))<0)h='';/* the first landing of all */else if(!RI.seat&&!RI.dest&&here()==='nhome'&&!(profile.res.pickaxe>0)&&!profile.qHouse)h='<kbd class="rc" aria-label="Right click"></kbd> the round window: climb out';}
+function riHint(){const el=$('rhint');let h='';el.classList.toggle('scr',!!CK.over);if(!riBusy()){if(CK.over)h=(CK.hover&&CK.hover!=='x'?`${RI_MOUSE(0)} ${CK.hover==='repair'?'Repairs':CK.hover==='play'?'Where Play lands':CK.hover.startsWith('pl:')?'Choose':PLD.on&&CK.hover==='w:'+here()?'Land there':CK.hover==='store'?'Storage':CK.hover==='dest'?'Cancel':CK.hover==='leave'?!(profile.level>=1)?'Repair the rocket first':profile.newHome?RI.dest==='nhome'&&!RI.seat?'Then sit down':'Fly there':'Leave':'Fly there'} &nbsp; `:'')+(profile.level>=1?`${RI_MOUSE(1)} All worlds`:'');else if(RI.tgt)h=`<kbd class="rc" aria-label="Right click"></kbd> ${RI_SAY[RI.tgt]()}`;else if(RI.seat&&(RI.t-(RI.satT||0))<0)h='';/* the first landing of all */else if(!RI.seat&&!RI.dest&&here()==='nhome'&&!(profile.res.pickaxe>0)&&!profile.qHouse)h='<kbd class="rc" aria-label="Right click"></kbd> the round window: climb out';}
   if(h!==RI.hint){RI.hint=h;el.innerHTML=h;el.hidden=!h;}}
 /* E, or a click on the thing itself */
 function riUse(){if(!RI.on||riBusy())return false;if(RI.seat){riStand();return true;}switch(RI.tgt){
@@ -9683,7 +9684,7 @@ const carry=st=>{const old=WCL.st,LFs=lots(st),blk=block(st,LFs);WCL.st=st;for(c
 {const e0=enterWorld;enterWorld=function(st,k){try{WCL.enter(st);}catch(e){console.error('wild enter',e);clear();}return e0.apply(this,arguments);};}
 {const n0=snapState;snapState=()=>{WCL.sync();return n0();};const s0=save;save=function(){WCL.sync();return s0.apply(this,arguments);};}
 /* a lot laid far from where you are (building, from high up): what stands there makes room too */
-{const n0=clearNature;clearNature=function(rec){let n=n0(rec);if(mine()){const F=prepLot(rec),P=plan(state);for(const c of round(P,F.c,Math.hypot(F.w,F.h)*T/2+2)){if(WCL.live.has(c))continue;const g=goneIn(state,c),L=cell(P,c,state).all.filter(q=>!(g&&g.has(num(q.n)))&&!state.items[q.k]&&insideLot(F,q.d,(RAD[TY[q.t]]||.5)*.8)).map(q=>q.n);if(L.length){goneAdd(state,c,L);n+=L.length;WCL.wet=1;}}}return n;};}
+{const n0=clearNature;clearNature=function(rec){let n=n0(rec);if(mine()){const F=prepLot(rec),P=plan(state);for(const c of round(P,F.c,Math.hypot(F.w,F.h)*T/2+2)){if(WCL.live.has(c))continue;const g=goneIn(state,c),L=cell(P,c,state).all.filter(q=>!(g&&g.has(num(q.n)))&&!state.items[q.k]&&insideLot(F,q.d,q.t===2?natR(recOf(q,c)):(RAD[TY[q.t]]||.5)*.8)).map(q=>q.n);if(L.length){goneAdd(state,c,L);n+=L.length;WCL.wet=1;}}}return n;};}
 /* ---- every frame (before the light) ---- */
 const spot=o=>{if(fp&&fp.p)return o.copy(fp.p).normalize();return o.copy(cam.f).normalize();};
 function stream(dt){const P=plan(state),out=!fp&&!intro,r=out?Math.min(60,WCL.R*.7+cam.dist*.55):WCL.R;spot(_c);
@@ -72100,8 +72101,8 @@ const SID=['pz','px','nz','nx'];
 /* the ways out on the ground: [side, u, how far the door is from the edge] */
 function doorsOut(lot){const F=LF.get(lot),L=[];if(!F)return L;for(const k in state.doors){const w=state.walls[k];if(!w||w.lot!==lot||(w.l||0)>0)continue;const D=doorInfo(k);if(!D)continue;const c=lotLocal(F,D.dir);if(!c)continue;
     const n=[D.n.dot(F.ex),D.n.dot(F.ez)],inn=g=>{const i=Math.floor((c.X+n[0]*g)/T+F.w/2),j=Math.floor((c.Z+n[1]*g)/T+F.h/2);return i>=0&&j>=0&&i<F.w&&j<F.h&&!!state.floors[fk(lot,i,j,0)];},off=g=>Math.abs(c.X+n[0]*g)>F.w*T/2||Math.abs(c.Z+n[1]*g)>F.h*T/2;
-    const o=[-1,1].filter(g=>!inn(g)||off(g));if(o.length!==1)continue;const g=o[0],dx=n[0]*g,dz=n[1]*g;let b=1e9,s='',u=0;
-    if(Math.abs(dx)>.05){const t=((dx>0?1:-1)*F.w*T/2-c.X)/dx;if(t<b){b=t;s=dx>0?'px':'nx';u=c.Z+dz*t;}}if(Math.abs(dz)>.05){const t=((dz>0?1:-1)*F.h*T/2-c.Z)/dz;if(t<b){b=t;s=dz>0?'pz':'nz';u=c.X+dx*t;}}if(s)L.push([s,u,Math.max(0,b)]);}
+    const o=[-1,1].filter(g=>!inn(g)||off(g));let b=1e9,s='',u=0;/* no floor laid on either side: out is towards the nearer edge */for(const g of o){const dx=n[0]*g,dz=n[1]*g;
+    if(Math.abs(dx)>.05){const t=((dx>0?1:-1)*F.w*T/2-c.X)/dx;if(t<b){b=t;s=dx>0?'px':'nx';u=c.Z+dz*t;}}if(Math.abs(dz)>.05){const t=((dz>0?1:-1)*F.h*T/2-c.Z)/dz;if(t<b){b=t;s=dz>0?'pz':'nz';u=c.X+dx*t;}}}if(s)L.push([s,u,Math.max(0,b)]);}
   return L.sort((a,b)=>a[2]-b[2]);}
 /* ---- may it stand there? '' or what's in the way ---- */
 const _q=new V3();
