@@ -30,17 +30,13 @@ const FT=(P,n,s)=>{const x=P['f'+n+'x']*s,o=P['f'+n+'o'];return{p:[X0+x,P['f'+n+
 IBG.mv=(S)=>{const P=S.P,s=S.s,far=FT(P,'a',s),near=FT(P,'b',s);return{k:P.k,drop:P.drop,x:P.x*s,z:P.z,ax:X_,an:P.an,sy:P.sy,ub:[P.ux,P.uy*s,P.uz*s*-1],pit:-P.pit*1.6,yaw:P.hy*s,lid:P.lid,...(S.legs===false?S.T&&S.T.stLeg?{feet:[],fk:Math.max(.001,Math.min(1,S.T.sit))}:{}:{feet:s>0?[far,near]:[near,far],fk:P.k*P.fk})};};
 /* the rest, once his body stands: called at the end of littleHeld */
 const _g=V(),_d=V(),_p=V(),_iq=Q4();
-/* on its way over his shoulder the bag goes round his head, never through it (it showed in the hollows of his eyes): the bag, a box, and the hand that swings it are pushed out of the ball of his head */
-const offHead=(T,S,P)=>{const h=T.head,M=T.mov,B=S.B,s=S.s,sc=P.sc,W=sc/Math.sqrt(P.sq),top=(B.H+(B.d&&B.d.top||.13))*sc*P.sq,r=.215*LITTLE.S*M.scale.x;if(!h)return;
-  _g.set(0,.27*h.scale.y,0).applyQuaternion(h.quaternion).add(h.position).add(h.parent.parent.position/* his hips: .7 down */).multiply(M.scale).applyQuaternion(M.quaternion).add(M.position);_g.x*=s;
-  bagQ(P,_q);_p.copy(_g).sub(_d.set(P.bx,P.by,P.bz)).applyQuaternion(_q2.copy(_q).invert());_w.set(cl(_p.x,-(B.rx+.02)*W,(B.rx+.02)*W),cl(_p.y,0,top),cl(_p.z,-(B.rz+.03)*W,(B.rz+.03)*W));
-  const d=_w.distanceTo(_p);if(d>=r)return;if(d<.02)_d.set(0,0,-1);else _d.copy(_w).sub(_p).multiplyScalar(1/d).applyQuaternion(_q);const k=r-d;P.bx+=_d.x*k;P.by+=_d.y*k;P.bz+=_d.z*k;P.bx_+=_d.x*k;P.by1+=_d.y*k;P.bz_+=_d.z*k;};
+/* near his head the bag would show inside the hollows of his eyes: a ball that is not seen, it only fills the depth. Drawn after him and before the bag (renderOrder) */
+const plug=(T,B,on)=>{let m=T.bgPlug;if(on&&!m){m=T.bgPlug=new THREE.Mesh(new THREE.SphereGeometry(.297,36,24),new THREE.MeshBasicMaterial({colorWrite:false}));m.position.set(0,.256,0);m.renderOrder=1;m.raycast=()=>{};m.castShadow=m.receiveShadow=false;T.head.add(m);}if(m)m.visible=on;if(on&&!B.ro){B.ro=1;B.g.traverse(o=>{o.renderOrder+=2;});}};
 IBG.place=(T,S,dt)=>{const P=S.P,s=S.s,L=LITTLE.S,U=T.U,M=T.mov;T.root.rotation.y=P.yaw*(S.yaw||0);S.rot=1;
   if(P.rl||P.tn){M.quaternion.premultiply(_q.setFromAxisAngle(_v.set(0,0,1),-P.rl*s*P.k)).premultiply(_q.setFromAxisAngle(_v.set(0,1,0),P.tn*s*P.k));}
   if(P.hd>.001){IBG.pt(P,P.q0u,P.q0h,P.q0w,_g);_g.x*=s;_p.set(X0-.0168,.42,Z0-.038).multiply(M.scale).applyQuaternion(M.quaternion).add(M.position);M.position.addScaledVector(_g.sub(_p),P.hd);}
   /* ---- the bag ---- */
-  if((S.ph==='open'&&S.t<.49||S.ph==='close')&&P.sc>.02)offHead(T,S,P);
-  const B=S.B,g=B.g;g.visible=P.sc>.02;const sh=P.sq,W=1/Math.sqrt(sh);
+  const B=S.B,g=B.g;g.visible=P.sc>.02;plug(T,B,g.visible&&(S.ph==='open'&&S.t<.55||S.ph==='close'));const sh=P.sq,W=1/Math.sqrt(sh);
   if(g.visible){bagQ(P,_q);if(s<0){_q.y*=-1;_q.z*=-1;}g.position.set(P.bx*s,P.by,P.bz);g.quaternion.copy(_q);g.scale.set(P.sc*W,P.sc*sh,P.sc*W);
     const D=B.D;D.uS.value.set(-P.shz*s,P.shx,P.tw,P.cr);D.uW.value=P.wd;for(let i=0;i<4;i++){const n='q'+i;D.uB.value[i].set(-P[n+'u']*s,P[n+'h'],P[n+'w'],Math.max(0,P[n+'r']));}
     /* a glove that's down in it: the cloth goes round it */for(const n of['a','b']){const i=n==='a'?2:3,q=D.uB.value[i];if(q.w>.001)continue;_p.set(n==='a'?P.ax:P.bx_,n==='a'?P.ay:P.by1,n==='a'?P.az:P.bz_).sub(_g.set(P.bx,P.by,P.bz)).applyQuaternion(bagQ(P,_q2).invert());const u=-_p.x/(P.sc*W),h=_p.y/(P.sc*sh),w=_p.z/(P.sc*W),k=(n==='a'?P.aw:P.bw)*ss(B.H+.03,B.H-.07,h)*ss(0,.08,h)*(1-ss(B.rx,B.rx+.05,Math.abs(u)))*(1-ss(B.rz-.02,B.rz+.04,Math.abs(w)));if(k>.02)q.set(-u*s,h,w,.118*k);}
@@ -62,7 +58,7 @@ IBG.place=(T,S,dt)=>{const P=S.P,s=S.s,L=LITTLE.S,U=T.U,M=T.mov;T.root.rotation.
   for(const f of S.fly){if(!f.on)continue;f.t+=dt;if(f.t>f.T){f.on=0;f.o.visible=false;continue;}if(f.path)f.path(f,dt);else{f.v.y-=f.gr*dt;f.o.position.addScaledVector(f.v,dt);if(f.o.position.y<f.r){f.o.position.y=f.r;if(f.v.y<-.6){f.v.y*=-.42;f.v.x*=.6;f.v.z*=.6;f.w*=.6;if(f.hit)f.hit(f);}else{f.v.set(0,0,0);f.w=0;}}f.o.rotateOnAxis(f.ax,f.w*dt);}
     const u=f.t/f.T,k=Math.min(1,f.t/.08)*(1-ss(.82,1,u));f.o.scale.setScalar(Math.max(.001,f.s*k));f.o.visible=true;}
 };
-IBG.clear=(T,S)=>{T.root.rotation.y=0;if(T.bgM!=null){T.U.uMouth.value=T.bgM;T.bgM=null;}if(T.ck===T.bgC){T.ck=null;T.U.uCurl.value.set(0,0);}T.U.uLid.value=0;if(S){S.B&&(S.B.g.visible=false);for(const f of S.fly){f.on=0;f.o.visible=false;}IBG.drop(S);S.k=0;S.ph='';if(S.chain)S.chain.visible=false;if(S.moth)S.moth.visible=false;}};
+IBG.clear=(T,S)=>{T.root.rotation.y=0;if(T.bgPlug)T.bgPlug.visible=false;if(T.bgM!=null){T.U.uMouth.value=T.bgM;T.bgM=null;}if(T.ck===T.bgC){T.ck=null;T.U.uCurl.value.set(0,0);}T.U.uLid.value=0;if(S){S.B&&(S.B.g.visible=false);for(const f of S.fly){f.on=0;f.o.visible=false;}IBG.drop(S);S.k=0;S.ph='';if(S.chain)S.chain.visible=false;if(S.moth)S.moth.visible=false;}};
 /* the thing in his hand is let go */
 IBG.drop=S=>{if(S.it&&S.it.o){S.it.o.visible=false;S.it.o.removeFromParent();}S.it=null;};
 /* a small thing through the air: from p with speed v (stage, not mirrored: x is turned here) */

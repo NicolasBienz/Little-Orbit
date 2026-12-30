@@ -9,7 +9,7 @@
 var PLK={id:null,t:0,off_:0,on:null,clear:0,want:null,wait:0,ask:0,away:0,out:0,last:null,said:{},el:null};
 {
 const LOOK=5,SLIP=.4,STAY=1,MARG=2.5*Math.PI/180,GAP=20,NEAR=.7/* so close that it's no longer a disc: you're landing */,ln=n=>Math.max(0,Math.round(n)).toLocaleString('en-US');
-const BARS='#minimap,#mapName,#quests,#hotbar,#hpB,#buffs,#needs,#stam,#xpBar,#oxB,#skHud,#pwHud,#pwCard.on,#bossBar,#brcBar,#bolJob,#mzrHud,#mzrBar,#wzHud,#carRace,#achPop.on,#toast.show,#bpTip,#flyCap,#rhint,#qBox,#pinHud>*,#pwMk>*';
+const BARS='#minimap,#mapName,#quests,#hotbar,#hpB,#enB,#buffs,#needs,#stam,#xpBar,#oxB,#skHud,#pwHud,#pwCard.on,#bossBar,#brcBar,#bolJob,#mzrHud,#mzrBar,#wzHud,#carRace,#achPop.on,#toast.show,#bpTip,#flyCap,#rhint,#qBox,#pinHud>*,#pwMk>*';
 const cam=new V3(),fwd=new V3(),v=new V3(),cl=(x,a,b)=>Math.max(a,Math.min(b,x));
 /* ================= what it says ================= */
 PLK.info=id=>{if(id==='moon')return{n:'Moon',size:moon.scale.x*2,sk:'',c:''};

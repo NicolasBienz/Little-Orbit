@@ -1514,6 +1514,22 @@ body.insub:not(.invopen) #hotbar{left:auto;right:16px;bottom:16px;transform:scal
 .mshT button:focus-visible,.mshR button:focus-visible,.mshP button:focus-visible{outline:2px solid #19f0ff;outline-offset:2px}
 @media(max-width:560px){.mshR.s{grid-template-columns:32px 1fr auto auto}.mshR.s em{grid-column:3;grid-row:1}.mshR.s button{grid-row:2}}
 #mshop{place-items:start center;padding-top:max(14px,7vh)}/* the top stays put when the list gets longer: the tabs are under the mouse */
+/* energy made and used an hour, under the health bar (13zy-energy-hud) */
+#enB{position:fixed;left:16px;top:56px;z-index:8;display:none;align-items:center;pointer-events:none;color:#ffd83a;font-family:Fredoka,system-ui,sans-serif}
+body.fp.enon #enB{display:flex}body.enon #buffs{top:94px}
+#enB>svg{width:30px;height:30px;position:relative;z-index:1;margin:-3px -12px -3px 2px;filter:drop-shadow(0 2px 0 #14112b)}
+#enB .b{display:flex;align-items:center;gap:10px;height:20px;box-sizing:content-box;padding:0 10px 0 15px;border-radius:12px;border:2.5px solid #14112b;background:rgba(20,17,43,.78);box-shadow:0 2px 0 #14112b}
+#enB .b>span{display:flex;align-items:center;gap:3px;pointer-events:auto}#enB .b>span[hidden]{display:none}#enB span svg{width:14px;height:14px;flex:none}
+#enB b{font-size:13.500px;font-weight:600;line-height:20px;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 2px #14112b,0 1px 0 #14112b,1px 0 0 #14112b,-1px 0 0 #14112b,0 -1px 0 #14112b}
+#enB b.up{animation:enUp .5s cubic-bezier(.3,1.5,.5,1)}@keyframes enUp{35%{transform:scale(1.28)}}
+#enB.bad{color:#ff4b5c}#enB.bad .u b{color:#ff8a94}#enB.bad>svg,#enB.bad .u b{animation:enBad 1.7s ease-in-out infinite}@keyframes enBad{50%{transform:scale(1.14)}}
+/* the batteries: how full */
+#enB i{display:block;position:relative;width:18px;height:9px;border-radius:3px;border:2px solid #fff;padding:1px;box-sizing:content-box;margin-right:3px}#enB i:after{content:'';position:absolute;right:-5px;top:2px;width:3px;height:7px;border-radius:0 2px 2px 0;background:#fff}
+#enB i u{display:block;width:100%;height:100%;border-radius:1px;background:#6fe06a;transform-origin:0 50%}#enB .low i u{background:#ff4b5c}
+/* wherever the health bar or the buffs are away, this is too */
+body:is(.inrocket,.flying,.scoping,.title,.intro,.invopen,.wetout,.seacraft,.inrmagic,.inrshot,.inrplay) #enB{display:none!important}
+@media (max-width:760px),(max-height:460px){#enB{left:10px;top:44px;transform:scale(.85);transform-origin:left top}body.enon #buffs{top:73px}}
+@media (prefers-reduced-motion:reduce){#enB.bad>svg,#enB.bad .u b,#enB b.up{animation:none}}
 /* the Esc menu and the title screen's Settings (13zy-escmenu.js: drawings --em-…, ink wash, glove, keys). One size and one place, whatever page is open: #menu is 90% of the window, exactly in the middle.
    --u = a pixel of the 1920 x 1080 drawing. A setting = a <label> with an input or select (and an <output>, a .mnote): dressed here by itself */
 #menuWrap{--u:clamp(.5px,min(100vw / 1920,100vh / 1080),2.4px);--cr:#f6ecd2;--ink:#14112b;--yel:#ffd24a;--hand:"Orbit-Hand",Fredoka,system-ui;
@@ -1521,7 +1537,7 @@ body.insub:not(.invopen) #hotbar{left:auto;right:16px;bottom:16px;transform:scal
 #menuWrap[hidden],#menu [hidden]{display:none!important}
 #menu{position:relative;width:90vw;height:90vh;color:var(--cr);font:500 calc(21*var(--u))/1.25 var(--hand);letter-spacing:.012em}
 /* what lies over the game while you walk or build steps aside */
-body.escOn :is(#top,#dock,#styPan,#walPan,#pathPan,#beltPan,#hotbar,#hotbarName,#cross,#minimap,#pinHud,#needs,#stam,#quests,#hpB,#xpBar,#skHud,#aBub,#fpbar,#credits,#oxB,#jetB,#rhint){opacity:0!important}
+body.escOn :is(#top,#dock,#styPan,#walPan,#pathPan,#beltPan,#hotbar,#hotbarName,#cross,#minimap,#pinHud,#needs,#stam,#quests,#hpB,#enB,#xpBar,#skHud,#aBub,#fpbar,#credits,#oxB,#jetB,#rhint){opacity:0!important}
 #emWash{position:absolute;left:-4.4445%;top:-4.4445%;width:108.889%;height:108.889%;pointer-events:none}
 #emIn{position:absolute;inset:0;margin:0 auto;max-width:calc(1800*var(--u));padding:calc(44*var(--u)) calc(76*var(--u)) calc(40*var(--u)) calc(46*var(--u));display:grid;grid-template-columns:minmax(0,38fr) minmax(0,62fr);grid-template-rows:minmax(0,1fr);gap:calc(30*var(--u))}
 /* ---- the big words ---- */
