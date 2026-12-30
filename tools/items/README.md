@@ -28,3 +28,4 @@ SwiftShader (no graphics card) runs out of memory after a lot of pictures: `r.sh
 (`hand()` in serve.py lists them all). `press` clicks a page element and says if something covers it; `step` runs the game, `belt` only the build menu (quick).
 Panel at 1024x600, 1280x720 and 1920x1080: `panel-sizes.jpg`.
 - `stone_hand.py aim|plain [secs] [tp]`: stone a minute with real mouse and keys, aiming at the cracks or not (UP_PORT; before it vclock.js, go.js, lot.js, tools/bolon/play/pl.js; page 1280 x 720).
+- `minimap.js` (after tools/worlds/go.js): the small map alone, at its real size: `MMGO('nhome')`, `pic.sh 'MMPIC("corner")' out.png` ('big', 'inv'), `MMWALK(8,1.2,.12)` a strip while walking and turning, `MMCOST(80)` ms a frame.

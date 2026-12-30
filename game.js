@@ -81544,7 +81544,7 @@ let Q=null;const quad=()=>{if(Q)return Q;const mk=(fs,U,o={})=>new THREE.ShaderM
   ball:mk(`uniform sampler2D tS;uniform vec3 uA,uX,uY,uP,uPx,uPy,uIk,uSky,uSun,uNg;uniform float uRr,uE,uZ,uPix,uDay,uClr;varying vec2 vT;
    float h1(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
    void main(){vec2 q=(vT*2.-1.)*uZ;float r=length(q)/uRr,px=uPix/uRr;vec3 c;
-    if(r<1.){vec3 d=uPx*q.x/uRr+uPy*q.y/uRr+uP*sqrt(max(0.,1.-r*r));vec2 s=2.*uRr*vec2(dot(d,uX),dot(d,uY))/max(1.+dot(d,uA),.02)/uE*.5+.5;c=texture2D(tS,s,-.35).rgb;
+    if(r<1.){vec3 d=uPx*q.x/uRr+uPy*q.y/uRr+uP*sqrt(max(0.,1.-r*r));vec2 s=2.*uRr*vec2(dot(d,uX),dot(d,uY))/max(1.+dot(d,uA),.02)/uE*.5+.5;c=texture2D(tS,s,-.35).rgb;/* past the sheet's edge: the planet's own mean colour */vec2 of=abs(s-.5);if(max(of.x,of.y)>.497||dot(d,uA)<-.6)c=textureLod(tS,vec2(.5),7.).rgb;
      float rim=sqrt(max(0.,1.-r*r));c*=mix(1.,.80,step(rim,.42)*step(uRr*.98,uZ));/* a darker edge, like a drawn ball */
      float dy=smoothstep(-.10,.02,dot(d,uSun));c*=mix(uNg,vec3(1.),mix(1.,dy,uDay));if(r>1.-px*1.9)c=uIk;gl_FragColor=vec4(c,1.);return;}
     if(uClr>.5){gl_FragColor=vec4(uIk,smoothstep(1.+px*1.4,1.+px*.4,r));return;}
@@ -81593,7 +81593,7 @@ function plan1(k,o){if(MMAP.job&&(MMAP.job.st!==state||MMAP.job.R!==R))MMAP.job=
 function step(ms){const J=MMAP.job;if(!J)return;const t=NOW();try{do{const q=J.dead?{done:1}:J.it.next();if(q.done){if(MMAP.job===J)MMAP.job=null;return;}if(q.value===1&&ms<1e3)return;}while(NOW()-t<ms);}catch(e){MMAP.job=null;if(!MMAP.err){MMAP.err=1;console.error('map',e);}}}
 MMAP.busy=()=>!!MMAP.job;
 /* ================= every frame ================= */
-MMAP.draw=function(k,o){if(k==='inv')ASK.inv=o.w;const S=plan1(k,o);if(k==='corner')idle();step(MMAP.ms||(k==='corner'?.6:2.5));const q=quad(),pr=renderer.getPixelRatio(),W=Math.round(o.w*pr*2),B=k==='corner'?MAPRT:MMAP['b'+k]||(MMAP['b'+k]={});
+MMAP.draw=function(k,o){if(k==='inv')ASK.inv=o.w;let S=plan1(k,o);if(k==='corner')idle();if(!S.ok)for(const q of['big','inv','corner']){const Z=MMAP.sh[q];/* not ready yet: another map's sheet for the moment */if(Z&&Z.ok&&Z.st===state&&Z.R===R){S=Z;break;}}const rush=k!=='corner'&&!MMAP.sh[k].ok?4:1;for(let i=0;i<rush;i++)step(MMAP.ms||(k==='corner'?.6:2.5));const q=quad(),pr=renderer.getPixelRatio(),W=Math.round(o.w*pr*2),B=k==='corner'?MAPRT:MMAP['b'+k]||(MMAP['b'+k]={});
  if(!B.rt||B.rt.width!==W){if(B.rt)B.rt.dispose();B.rt=new THREE.WebGLRenderTarget(W,W,{type:THREE.UnsignedByteType,colorSpace:THREE.SRGBColorSpace,depthBuffer:false});}
  X.crossVectors(o.up,o.P).normalize();Y.crossVectors(o.P,X).normalize();const p=pal();
  guard(()=>{const U=q.ball.uniforms,c=(k,c)=>U[k].value.set(c.r,c.g,c.b);renderer.setRenderTarget(B.rt);renderer.setClearColor(p.sky,1);renderer.clear();
