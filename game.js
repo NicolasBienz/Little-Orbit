@@ -10438,8 +10438,9 @@ function sickTick(dt){BRY.sick=Math.max(0,BRY.sick-dt);const on=ill();BRY.gr=(BR
 /* green, his cheeks full, doubled up now and then */
 const GREEN=new THREE.Color('#6f9a3a'),_gc=new THREE.Color();
 {const h0=littleHeld;littleHeld=function(T,dt,st){h0(T,dt,st);if(T!==TOON.av||!T.U||!T.U.uSkin||!T.U.uSkin.value)return;const U=T.U,g=BRY.gr||0,s=U.uSkin.value;
-   if(g>0||T.grB){if(!T.grB)T.grB={c:s.clone(),l:s.clone(),m:null};const B=T.grB;if(!s.equals(B.l))B.c.copy(s);s.copy(B.c).lerp(GREEN,g*.62);B.l.copy(s);const f=ss(0,.35,BRY.sick);if(f>.02){if(B.m==null)B.m=U.uMouth.value;U.uMouth.value=LITTLE_MOUTHS.indexOf(BRY.sick>.9?'oh':'tongue');U.uPuff.value=Math.max(U.uPuff.value,.75*f*(BRY.sick>.9?1:.3));U.uPit.value+=.32*f;if(U.uLid)U.uLid.value=Math.max(U.uLid.value,.45*f);B.li=1;}else if(B.m!=null){U.uMouth.value=B.m;B.m=null;if(B.li&&U.uLid)U.uLid.value=0;B.li=0;}
-     if(!(g>0)){s.copy(B.c);T.grB=null;}}};
+   if(g>0||T.psB){if(!T.psB)T.psB={c:s.clone(),l:s.clone()};const B=T.psB;if(!s.equals(B.l))B.c.copy(s);s.copy(B.c).lerp(GREEN,g*.62);B.l.copy(s);if(!(g>0)){s.copy(B.c);T.psB=null;}}};
+ /* the face last of all, after whatever else he does: his mouth shut, eyes half closed, his cheeks full when it hits him */
+ const m0=littleMouth;littleMouth=function(T,dt,st){const U=T.U,g=BRY.gr||0,on=T===TOON.av&&g>.05&&!VIT.use,f=ss(0,.35,BRY.sick);if(T===TOON.av){if(on){if(T.psM==null||U.uMouth.value!==T.psW)T.psM=U.uMouth.value;U.uMouth.value=T.psW=LITTLE_MOUTHS.indexOf('sad');U.uPuff.value=Math.max(U.uPuff.value,1.0*f);U.uPit.value+=.30*f;if(U.uLid)U.uLid.value=Math.max(U.uLid.value,.30*g+.18*f);T.psL=1;}else if(T.psM!=null){if(U.uMouth.value===T.psW)U.uMouth.value=T.psM;T.psM=null;if(T.psL&&U.uLid)U.uLid.value=0;T.psL=0;}}return m0(T,dt,st);};
  const a0=fpArmRgb;fpArmRgb=function(){const c=a0(),g=BRY.gr||0;return g?c.lerp(_gc.copy(GREEN).convertLinearToSRGB(),g*.62):c;};}
 /* ================= the Night Owl potion ================= */
 const DAY=864e5;owlLeft=function(){if(!profile||!profile.owl)return 0;const l=profile.owl-now();if(l>DAY)profile.owl=now()+DAY;return Math.max(0,Math.min(DAY,l))/1000;};
