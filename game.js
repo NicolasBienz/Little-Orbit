@@ -86555,7 +86555,7 @@ const mid=(o,u,v)=>{const P=o.geometry.attributes.position,L=ringOf(o,u);v.set(0
 const wrist=(o,root)=>{const L=o.userData;let s=L.wrs;if(!S.wr||!o.geometry.attributes.uv){if(s)s.visible=false;return;}
  /* which arm: seen from the eye, the right one stands on the right */mid(o,.45,vA).applyMatrix4(o.matrixWorld);vB.copy(vA).applyMatrix4(mI.copy(root.matrixWorld).invert());const sd=vB.x>=0?-1:1,q=wGeo(S.wr.g,sd);if(!q){if(s)s.visible=false;return;}
  const X=wMat();if(!s){s=L.wrs=new THREE.Mesh(q.g,X.m);const k=new THREE.Mesh(q.g,X.k);for(const z of[s,k]){z.frustumCulled=false;z.raycast=()=>{};z.userData.slv=1;z.userData.fpHand=L.fpHand;z.layers.mask=o.layers.mask;}s.matrixAutoUpdate=false;s.add(k);o.add(s);}if(s.geometry!==q.g){s.geometry=q.g;s.children[0].geometry=q.g;}s.visible=true;
- const u=.17,ws=WS*(S.sl?1.22:1);/* right behind the glove, over a shirt's cuff */mid(o,Math.max(0,u-.05),vA);mid(o,u+.07,vB);vE.copy(vB).sub(vA);const len=vE.length()||1;vE.multiplyScalar(1/len);vA.lerp(vB,.42);
+ const u=.17,ws=WS*(S.sl?1.1:1);/* right behind the glove, over a shirt's cuff */mid(o,Math.max(0,u-.05),vA);mid(o,u+.07,vB);vE.copy(vB).sub(vA);const len=vE.length()||1;vE.multiplyScalar(1/len);vA.lerp(vB,.42);
  mI.copy(o.matrixWorld).invert().multiply(root.matrixWorld);vX.set(0,.55,1).transformDirection(mI);vX.addScaledVector(vE,-vX.dot(vE)).normalize();vZ.crossVectors(vX,vE).normalize();
  s.matrix.makeBasis(vX,vE,vZ).scale(vB.set(ws,ws,ws)).setPosition(vA);s.matrixWorldNeedsUpdate=true;};
 /* ---- the arms ---- */
