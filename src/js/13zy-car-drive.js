@@ -29,7 +29,7 @@ const near=f=>{nearWork();bridgeItems();/* that list is kept for a while: never 
 /* the ground under a point of the car, in metres above its own flat plane at R */
 const groundAt=(x,z)=>{const d=dirAt(x,z,_d),y=CAR.y+z*CAR.th+x*CAR.ph,h=fpGround(d,y,.36);return(R+h)*d.dot(U)-R;};
 /* how deep a point is in something: walls, things, a step too high to climb */
-const penAt=(x,z)=>{const d=dirAt(x,z,_d),y=CAR.y+z*CAR.th+x*CAR.ph,l=(R+y)/Math.max(.2,d.dot(U))-R;let p=fpBlocked(d,l+.12);if(p>0)return p;/* a step only stops the end that leads */if(Math.abs(z)<.9||z*CAR.v<0&&Math.abs(CAR.v)>.3)return 0;const r=groundH(d)-l-.42-.6*Math.max(0,Math.abs(z)-1.2);return r>0?.04+Math.min(.25,r*.5):0;};
+const penAt=(x,z)=>{const d=dirAt(x,z,_d),y=CAR.y+z*CAR.th+x*CAR.ph,l=(R+y)/Math.max(.2,d.dot(U))-R;LIV.me=1;let p=0;try{p=fpBlocked(d,l+.12);}finally{LIV.me=0;}if(p>0)return p;/* a step only stops the end that leads */if(Math.abs(z)<.9||z*CAR.v<0&&Math.abs(CAR.v)>.3)return 0;const r=groundH(d)-l-.42-.6*Math.max(0,Math.abs(z)-1.2);return r>0?.04+Math.min(.25,r*.5):0;};
 /* what it carries on its roof stands higher than its walls do: [x, z, height] of its corners, against the leaves of low trees (the body itself drives under all of them) */
 const LOAD={bag:[[.38,.05,1.86],[-.38,.05,1.86],[.38,-.75,1.86],[-.38,-.75,1.86]],surf:[[0,.80,1.80],[.26,.1,1.83],[-.26,.1,1.83],[.24,-.8,1.83],[-.24,-.8,1.83],[0,-1.40,1.80]],taxi:[[.30,-.35,1.62],[-.30,-.35,1.62]],rack:[[.45,.1,1.56],[-.45,.1,1.56],[.45,-.8,1.56],[-.45,-.8,1.56]]};
 const CRN=[],_im=new THREE.Matrix4();let LD=null,LH=0,LE=null;
