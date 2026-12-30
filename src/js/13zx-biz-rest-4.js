@@ -139,9 +139,9 @@ function*play(V,N,G,p){const q=p.q,t0=V.t,S=RXB.st(q.r);let end=0,nx=V.t+pR(2,6)
 function*leave(V,N){const X=rx(V),h=N.rqhap||0;N.rqo=1;const go=(n,p)=>!N.kid&&!V.dead&&V.open()&&rx(V)&&rx(V)[n].length&&h>.5&&rnd()<p;if(go('coffee',.30))yield*coffee(V,N);if(go('cakes',.09))yield*cake(V,N);if(go('tip',.30))yield*coin(V,N);yield*hatOn(V,N);}
 function*coffee(V,N){const q=free(N,rx(V).coffee);if(!q||!grab(N,q.k))return;yield{go:q.s};if(V.dead||!there(V,q.q)){drop(N);return;}const S=RXB.st(q.q.r);S.T=2.6;S.run=RXB.now()+2.8;at('rqCoffee',q.s.p,12);V.st.takings+=RXB.PR.coffee;RSL.pay(N,RXB.PR.coffee,'order');
  yield{wait:2.7,pose:'wait',f:q.s.f};let n=0,u=0;N.mood=.6;yield{wait:4.7,pose:'rqsip',f:q.s.f,each:dt=>{u+=dt;if(u>1+n*2.4){n++;at('rqSip',N.p,8);}}};drop(N);}
-/* a real one from the stock */
-const sweet=RXB.sweet=V=>{const P=rslPlates()||{};return Object.keys(P).filter(id=>P[id]>0&&rsRow(V,id).kind==='dessert');};
-function*cake(V,N){const q=free(N,rx(V).cakes);if(!q||!sweet(V).length||!grab(N,q.k))return;yield{go:q.s};if(V.dead||!there(V,q.q)){drop(N);return;}yield{wait:1.5,pose:'point',f:q.s.f};const L=V.dead?[]:sweet(V),id=L.length?pick(L):null;if(id&&RSL.takePlate(rslSave(),id,V)){const c=rslPrice(id);V.st.takings+=c;RSL.pay(N,c,'order');RXB.cakesNew=1;yield{wait:1.1,pose:'take',f:q.s.f};N.item=14;}drop(N);}
+/* a real one from the stock (RXB.sweet, -5: what nobody has ordered) */
+const sweet=V=>RXB.sweet(V);
+function*cake(V,N){const q=free(N,rx(V).cakes);if(!q||!sweet(V).length||!grab(N,q.k))return;yield{go:q.s};if(V.dead||!there(V,q.q)){drop(N);return;}yield{wait:1.5,pose:'point',f:q.s.f};const L=V.dead?[]:sweet(V),id=L.length?pick(L):null;if(id&&RSL.takePlate(rslSave(),id,V)){const c=rslPrice(id);V.st.takings+=c;RSL.pay(N,c,'order');yield{wait:1.1,pose:'take',f:q.s.f};N.item=14;}drop(N);}
 function*coin(V,N){const q=free(N,rx(V).tip);if(!q||!grab(N,q.k))return;yield{go:q.s};if(V.dead||!there(V,q.q)){drop(N);return;}let u=0,d=0;yield{wait:1.2,pose:'rqcoin',f:q.s.f,each:dt=>{u+=dt;if(u>.55&&!d&&!V.dead){d=1;RXB.st(q.q.r).run=RXB.now()+.55;const c=1+Math.floor(rnd()*3);V.st.tips+=c;RSL.pay(N,c,'tip');}}};drop(N);}
 /* ================= round the engine's own visit ================= */
 function*drive(V,N,v0){if(!(N.rg&&!N.rg.gone)){N.rqh=N.rqsat=0;put1(V,N);N.toolR=null;drop(N);}yield*arrive(V,N);if(V.dead)return-1;

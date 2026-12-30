@@ -1,25 +1,25 @@
 /* ---------- the skill Restaurant (k3): what it opens (13zx-biz-rest-*) ----------
-   -0 the list, prices, rooms, the skill's text, shapes the drawings share · -1 kitchen machines · -2 the dining room's counters · -3 furniture, stage · -4 what guests and staff do with them · -5 abilities in the books (reservations, chef's table, live music)
+   -0 the list, prices, rooms, the skill's text, shapes the drawings share · -1 kitchen machines · -2 the dining room's counters · -3 furniture (and the shapes of a stage that nothing plays on yet: 'rqstage' isn't in the list, tools/lead/OPEN.md) · -4 what the guests do with them · -5 the staff, the machines, the owner by hand
    All of it only does something in a room or on a lot with the label Restaurant (13n5f*), and only once there are guests; nothing pays by standing there.
      rqoven Pizza oven, rqgrill Griddle   the staff's cooks bake or fry there what belongs there (RXB.DO), RXB.SET plates at once and quicker; the stove does the rest
      rqpass Kitchen pass      plates go out over it (V.hatch): room for 6, waiters take the plates of two tables at once and further apart
      rqwash Dishwasher        12 plates at once, runs by itself; loading takes 2 s
      rqcoffee Espresso bar    a coffee after the meal · rqcakes Cake display   a cake from the real stock to take along · rqtip Tip jar  a coin on the way out
      rqbuffet Salad buffet    a cook fills it (a salad or a soup out of the stock); guests help themselves while they wait · rqsoda Soda fountain  they fill their glass themselves
-     rqhost Host's stand      somebody greets them there; they wait longer; needed for reservations · rqbench Waiting bench  who waits sits
-     rqbooth Booth            4 seats and a table, soft; parties like it · rqkids Children's corner  children play until their food is there · rqstage Stage  a pianist (live music)
+     rqhost Host's stand      somebody greets them there; they wait longer · rqbench Waiting bench  who waits sits
+     rqbooth Booth            4 seats and a table, soft; parties like it · rqkids Children's corner  children play until their food is there
      rqcoat Coat stand        hats hang there · rqcart Cake trolley  the waiter wheels it to the tables: something sweet at once
-   One more: a line in L below, its shapes with zxStyled, its use in -4 (RXB.use). RXB.st(rec) = what a placed thing is doing right now (never saved). Test: tools/restaurant/lot/skill.js */
+   One more: a line in L below, its shapes with zxStyled, its place in RXB.look and its use in -4 or -5. RXB.st(rec) = what a placed thing is doing right now (never saved). Test: tools/restaurant/lot/skill.js */
 var RXB={W:new WeakMap(),st:rec=>{let s=rec&&RXB.W.get(rec);if(!s){s={run:0};if(rec)RXB.W.set(rec,s);}return s;},now:()=>performance.now()/1000,
  /* which dishes the two machines take over from the stove */DO:{rqoven:['f_pizza','f_lasagna','f_empanadas','f_roast','f_applepie','f_carrotcake'],rqgrill:['f_burger','f_pancakes','f_omelette','f_kebab','f_fishchips','f_patacones','f_tigrillo','f_bolon']},SET:12,quick:.6,L:[]};
 {
 const L=RXB.L=[['rqoven','Pizza oven',1400,1.0],['rqgrill','Griddle',950,.75],['rqpass','Kitchen pass',650,.75],['rqwash','Dishwasher',900,.45],['rqcoffee','Espresso bar',800,.75],['rqcakes','Cake display',480,.75],['rqbuffet','Salad buffet',720,1.0],['rqsoda','Soda fountain',560,.6],
- ['rqhost',"Host's stand",240,.4],['rqbench','Waiting bench',160,.85],['rqbooth','Booth',380,1.1],['rqkids',"Children's corner",420,1.1],['rqstage','Stage',1900,1.5],['rqcoat','Coat stand',120,.3],['rqcart','Cake trolley',260,.5],['rqtip','Tip jar',60,.1]]
+ ['rqhost',"Host's stand",240,.4],['rqbench','Waiting bench',160,.85],['rqbooth','Booth',380,1.1],['rqkids',"Children's corner",420,1.1],['rqcoat','Coat stand',120,.3],['rqcart','Cake trolley',260,.5],['rqtip','Tip jar',60,.1]]
  .map(([id,name,price,r])=>{const x={id,name,price,skill:'k3',lic2:'food',cat:'home',th:'earth',make:()=>new THREE.Group()};ITEMS.push(x);ITEM_BY[id]=x;RAD[id]=r;return x;});
 /* what was only there for who worked himself up in Bolón de Oro (13n8, 13n5k): with the skill as well, the licence stays good. The restaurant as a building stays Bolon's */
 for(const[id,l]of[['bggrill','food'],['bgsarten','fran']]){const x=ITEM_BY[id];if(x){delete x.lic;x.skill='k3';x.lic2=l;}}
 const k=SKILL_BY.k3;k.items.push('bggrill','bgsarten',...L.map(x=>x.id));
-k.desc="Bar counter, street grill, pan sign, pizza oven, griddle, kitchen pass, dishwasher, espresso bar, cake display, salad buffet, soda fountain, host's stand, waiting bench, booth, children's corner, stage, coat stand, cake trolley, tip jar · reservations, chef's table, live music";
+k.desc="Bar counter, street grill, pan sign, pizza oven, griddle, kitchen pass, dishwasher, espresso bar, cake display, salad buffet, soda fountain, host's stand, waiting bench, booth, children's corner, coat stand, cake trolley, tip jar";
 {const b=BROOMS.manage.find(q=>q[0]==='mgfood');if(b)b[2].splice(b[2].indexOf('mgdiner')+1,0,...L.map(x=>x.id));}
 setTimeout(()=>{for(const x of L)try{iconFor(x);}catch(e){}},0);
 }
