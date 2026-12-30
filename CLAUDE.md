@@ -45,6 +45,7 @@ Playing
 - Wall riding: always at running speed, costs stamina, the hand on the wall doesn't move. The drill is ridden like Club Penguin's.
 - Restaurant: a label on the lot (click the lot, switch Restaurant), never a premade building; guests spawn outside, come in, sit down and all the rest, walls or none; a closed room can be Private; it opens by itself when all is there; workers are bought once, each dearer than the last, no wages; price follows the food's level, buffs and ingredients; it earns on any planet while you're online; one cooking film makes a batch that is stored as one plate.
 - Nothing of a shop, hotel, zoo or fair pays by standing there (`TRADE`, 12v): money comes only from customers who came in and paid. Store, Hotel, Zoo are labels on lots like the restaurant, never premade buildings.
+- Every animal is solid, eats with an animation (the food in the picture) and lives like one of its kind in its habitat; feeding by hand earns nothing. Big planets are as full of trees, rocks, bushes and flowers as small ones (12p5).
 - The iceberg: 60 minutes of drilling shared by everyone. Cool Ass Monkey lives on New Home only and is never a companion.
 
 Fights
@@ -70,6 +71,7 @@ Fights
 | 13n | `bolon.md` |
 | 13o | `lumbra.md` |
 | 13zx-car, 13zy-car, 13zy-inkwell-taxi | `car.md` |
+| animals: 11c, 12v6b, 13zx-farmlife, 13zx-creatures, 13zy-zoo, 13zy-fish, 13m5, 13m9v | `animals-farm.md`, `animals-zoo.md`, `animals-sea.md` |
 
 What is still open, and who works on it: `tools/lead/OPEN.md`. Several sessions at once: `tools/lead/README.md` (few at a time, each finishes its task first).
 
