@@ -9,7 +9,7 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),cl=(x,a=0,b=1)=>Math.max(a,Math.
 cues({/*cues*/
 mbFlag:'mechanical-latch-light .5 r1.25 + car-spring .12 r1.7 @.03',     /* the flag snaps up or down */
 mbDoor:'car-hinge .30 r1.35 + mechanical-latch-light .3 r1.1',           /* its door opens */
-mbShut:'mechanical-latch-heavy .34 r1.3 + ck-clink .10 r.55 @.02',       /* ... and shuts */
+mbShut:'mechanical-latch-heavy .34 r1.3 + kn-impact-metal-light-001 .16 r.7 @.02',       /* ... and shuts */
 mbTake:'foley-paper-slide .5 r1.05',                                     /* letters come out, or fall in */
 mbRead:'foley-paper-touch .4 + props-page-turn .5 @.10',                 /* one unfolds */
 mbRattle:'spr-rattle .22 r1.2 d.5',                                      /* it hops: something wants out */

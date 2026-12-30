@@ -39,9 +39,8 @@ Done 26 Dec: restaurant upstairs, guests of the planets, phone orders; Inkwell's
 
 Every chime and beep of the game is a recording now (322 of them, tables in 10c-cues, 10d-cues-*, and /*cues*/ in single files). What is still missing or made by the game itself:
 - Not found: a real old car klaxon, a real heartbeat, one recording of a whole tree falling, a slide whistle, a roadrunner's and an ostrich's voice, a stone slab dragged over stone (the Maze boss's doors and gaps), a hard slap of a big hand, a second voice for Bolon's people.
-- Silent moments that would like a sound: tins falling in Bolon's store (13n6m), the silver lid and the trays of room service (13n5fb3b, 13n6d), the scrubbing brush in the mine's bath.
+- Silent moments that would like a sound: the silver lid and the trays of room service (13n5fb3b, 13n6d), the scrubbing brush in the mine's bath.
 - Still made by the game (running sounds that follow a speed or a place, not chimes): rocket engine and its start (12z-rocket-sound), the ostrich's steps, hoverboard, shower water, fridge hum (12v5), the telephone's tones, the radio's hiss between stations, a noise layer under the recordings in the Red Monster fight (13i, 13i6, 13i9, 13l2).
-- A glass clink stands for metal in 13zy-ptool-grapple, -ptool-drill, -melee-home, -robot-home, -class-*, -perks, -phouse-*, 13zx-party-*, 13zy-use-*, 13zx-fountains4, 13zy-car-picnic: better recordings of metal would help.
 - Refused by this network: freesound.org, commons.wikimedia.org (both have many of these).
 
 ## 3. Wishes of mine, not started (only when 1 and 2 are done)
