@@ -82,3 +82,10 @@ Free shapes: everything of tkKit (`K.tube ring lathe ball box cut loft`, placed 
 - A new garment appears by itself on the tab of its slot (`WDR.TABS`). Its picture is taken from `ANG[slot]`; `ang:` on the garment or style = another side. `night:1` on a garment keeps it out of the dice (pyjamas); `free:n` on a style = only its first n colours can be chosen (at most 3).
 - The page Body is `#cuCtl`, filled from `#charSet` and by whoever adds a row (bag, pupils, professions).
 - Tests: `tools/clothes/README.md`.
+
+## Trousers, skirts and socks (13zy-cl-5bottoms.js, 13zy-cl-5bottomsb.js)
+- 18 pieces for the legs (chinos to grass skirt) and 4 kinds of socks (ankle, knee, wool, striped), 5 to 7 styles each. What they share is `CLO.B5`: `B.pants` (legs, waist, pockets; `gap` = room between wide legs), `B.skb` a skirt's waistband, `B.under(K,f,y0)` drawers: every skirt has them, `B.strip` a ribbon of one layer, `B.bow`, `B.tassel`, `B.stud`, `B.daisy`.
+- `K.tube(P,r,round,f,{n:along})`: the number behind r is how many corners go ROUND. A closed ring (rope, plait, elastic) with the two swapped becomes a flat star of three corners through his body; `LONG(id,style)` finds it.
+- Ribbed cuffs on puffed legs: the band goes up about .010 into the cloth, or the puffed cloth comes through it when he sits. Knee pads need `off` .0036 for the same reason.
+- Socks are only .004 thick below y .134, where the shoe's collar lies round them, and get their fullness above .160.
+- `python3 tools/clothes/cards.py 1280,720 bottom out.jpg` puts on every card of a slot with the real mouse.
