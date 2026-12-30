@@ -5,7 +5,8 @@
    very point they all circle. Time is the real clock plus what you've slept (profile.skyT), so visits, telescope and sky agree.
    Far-off copies are still built only on the side facing you: as they turn, that side changes, and orbTick rebuilds the copy a few things per
    frame once it has turned ORB_REB away ---------- */
-var ORB={T0:1200,list:null,key:'',rb:null,hold:0};
+/* T0: the innermost world's year in seconds: a season lasts 17 minutes on Provisional Home, 45 on New Home (the user: slower orbits; it was 1200). Days (ORB_DAY) don't depend on it */
+var ORB={T0:4080,list:null,key:'',rb:null,hold:0};
 /* seconds from noon to noon */
 var ORB_REB=.35,ORB_DAY={home:480,pip:420,nhome:480,noir:540,bolon:540,mining:600,mecharis:600,atlantis:600,magic:720,sparta:600,store:720,maze:600};
 /* inner to outer: each world has its own ring, far enough from its neighbours' that two worlds are never close (gap ORB_GAP between their
