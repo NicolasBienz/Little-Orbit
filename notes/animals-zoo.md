@@ -64,3 +64,23 @@ Files: `-1animals` shapes, bones, poses · `-2live` sea lions and capuchins (the
 Reactions: shy ones (flamingo, red panda, sheep, giraffe) move off when you run or make noise and come back when you stand still or crouch; thunder, shots and a blow startle all, one after the other. Label on the crosshair "Feed"/"Throw", one piece a click, nothing earned.
 A wide enclosure sleeps only when really out of sight (`RAD` in 12w8b2-styles-fast `styLod`).
 Tests: `tools/biz/zoo_alive.js` (film strips and numbers with weather, night, a person at the fence), `zoo_moves.js` (one move alone), `zoo_hand.js` (feeding and jumping at the fences in the game), `zoo_place.js` and `zoo_slices.js` (what placing costs; 30 Dec: no frame over 11 ms while it is made, .5 ms to put it down).
+
+## Skill k5: things for visitors and keepers (`13zx-biz-zoo-4*`, `ZTX`, 30 December)
+
+`-4a` the list `ZTX.L` (price, radius) and small shapes `ZTK` · `-4b` to `-4g` the styles · `-4use` what people do: one entry `ZTX.U[type]` per thing (its header explains the fields). Every coin comes from a visitor who paid his ticket: `V.xs` takes 95 % of what these things bring off the ticket (worked out every 2 s: no ice in the cold, no feed when it's empty), so what they add is the better rating.
+
+| thing | price | styles | who uses it and how | for the visitor |
+|---|---|---|---|---|
+| `bzfeed` Feed dispenser | 420 | penny, cart, deco, hippo | turns the crank, gets a cup, feeds one enclosure three pieces out of his hand or over the fence; uses wheat (keeper or you fill it up) | .05 of a ticket, happier with each piece |
+| `bzhut` Keeper's hut | 950 | shed, round, wagon, kitchen | the keeper takes a pail or a broom out and brings it back, rests there | feeding and cleaning 2.5 times as fast (`V.quick`) |
+| `bzview` Viewing platform | 1,300 | tower, rock, bow, deco | up the stairs, a coin for the telescope, points, waves, takes a picture; you can walk up too (jump onto the first step) | .035 of a ticket, .07 happier |
+| `bzinfo` Info board | 160 | map, chalk, stone, enamel | read on the way in; shows the nearest enclosure: name, animals, what they eat | sees one enclosure more, .03 happier |
+| `bzice` Ice-cream cart | 680 | trike, penguin, gondola, van | turns the crank himself, cone under the spout, eats it on a bench; heat 1.8 times as many, cold a quarter; children don't reach it | .07 of a ticket, .05 happier |
+| `bzsouv` Souvenir stand | 1,200 | cart, kiosk, tent, jungle | after the last enclosure: looks, points, pays, a soft toy of a kind that lives there hops into his arm and goes home with him | .16 of a ticket, .06 happier |
+
+- Names: every animal has one, made up from its kind's list (`ZTN.N`); a click on it in the books ("Names") writes another, saved in `bzSave('zoo').nm[item][number]`, an empty field gives the first one back. Shown on the crosshair, in the books, on the boards.
+- **People stand upright towards the planet's middle, things on the flat lot**: at the edge of a big lot up to 20 degrees apart, .4 m at the height of a head. Hands on a crank, eyes at a telescope: `ZTX.reach(N,f,x,y,z,a,…)` gives the place to stand and how high the point is for him.
+- His left hand is at +x of his own view of the machine when he looks at its front from +z: crank at -x, spout at +x.
+- `Z.part` inside `Z.part` lands at the thing's middle: make both parts side by side with the same pivot.
+- Films only move when something is drawn near the camera (`styLod`); ZSIM alone moves the people, not the doors.
+- Tests: `tools/biz/zoo_things.js` (`ZTUP` a zoo with these things, `ZTUSE` one visit step by step, `ZTFILM` a strip of it, `ZTFEED`, `ZTALL` coins and uses).

@@ -15,11 +15,11 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 - No friend's car is drawn anywhere yet; what one would need (pose, look, add-ons: `carUnpack`, `carDress`) is there. Looked at on 27 Dec: parts in Creative (free), a robot's real flight home, friends' avatars with drill, hook, saw and scanner, the hook at gable roofs. Looked at on 26 Dec: shields (guard, four of them), three suits, hoverboard with all upgrades (speed, three jumps, glide, first person), desk's hold switch, chainsaw on garden trees, class screen, its Controls section, skill tree.
 - `tools/worlds/boards.js`: BOARDS(1) tries every contract of every planet at every rank (52,720 orders, no fault).
 
-## Zoo, skill k5 (30 Dec, branch wk-biz-zoo): the eight enclosures are in, this is still missing
-- Things for visitors and keepers (the feed dispenser is in, 13zx-biz-zoo-4*; hooks: `BZV.zooStop`, `V.quick`, `V.slow`, `V.grow`; notes/home-food-farm.md): keeper's hut with buckets, viewing platform, info board, souvenir stand, photo wall, vet's corner, ice-cream cart (into `W.bar`), shaded bench. Each 4 styles; the extra sales come out of the ticket's price.
-- Abilities in the zoo's panel, not begun: a feeding show at a fixed hour, naming an animal. (Young animals work.)
+## Zoo, skill k5 (30 Dec, branch wk-zoo2): the eight enclosures and six things for visitors and keepers are in, this is still missing
+- A feeding show at a fixed hour in the zoo's books (idea: at that hour the keeper feeds one enclosure, everybody in the zoo goes there, `BZV.zooStop` and `m.meal` are the hooks). Photo wall, vet's corner, shaded bench. Each 4 styles; what they sell comes out of the ticket's price (`V.xs`).
 - A second row of colours for the enclosures (fence and house); now only the coats, and who lives there (lions, petting pen).
-- Looked at too little: the young ones close up, the sea lions' leap through the hoop, red pandas on the rope bridge, the lions' mane while eating, a red panda's twig (not seen). Measured: all eight in view are 41 draws and 178,000 triangles more, their animals 0.4 ms a frame; placing one works in slices, on the loaded test machine single slices of 25 to 120 ms (to be measured again on a quiet one).
+- Small things seen: the ball toys have gaps between their stripes, the crown of the baobab is thin, the edge of the striped arch, one corner of the elephants' palace, the gate roofs of the red pandas' grove and pagoda are plain, the ship's monkey may sit beside the crow's nest. Not looked at: the sea lion's clap, being hit (`ZOX.hurt`).
+- Children buy nothing at the ice-cream cart (they don't reach the crank).
 
 ## Running now
 30 December, 21:25 UTC. Online (1798665838-7b40) and in main: everything up to cc560ac (animals of the zoo, farm, sea and the wild ones, full big planets, hotel, restaurant and zoo skills, no freezes at landing and crafting, sounds, minimap, mailbox, bag, slow seasons, Discord and window choice in the app, berries and the Night Owl potion, item sorter and storages, armour in the class screen, the wardrobe with 1,025 styles, the city's 24 people dressed).
