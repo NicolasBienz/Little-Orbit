@@ -74019,6 +74019,9 @@ NAT.plantPick=rec=>{const K=P0(rec);if(K.v!==4||!rec||!rec.p||rec.pk||NAT.rockOf
   return K.id==='berries'?P0({...rec,pk:PLAIN[c*5|0]}):K;};
 NAT.plantMake=rec=>{const K=NAT.plantPick(rec);if(!K.bb)return M0(rec&&rec.p&&!rec.pk&&K.v===4?{...rec,pk:K.id}:rec);
   const M=NAT.floraMats(),gr=NAT.rockOf(rec)==='noir',thin=typeof STY!=='undefined'&&!!STY.thin,g=NAT.thing({...rec,t0:0,bp:rec.bp},{geo:(q,k)=>berryGeo(K.id,K.va,q,k==='-'?'':k,gr),mat:M.toon,ink:M.ink,depth:M.depth,grow:1,turn:K.turn,first:2,far:[7,17],inkD:11,stage:()=>[(thin?'r':brWhen(rec))||'-',1]});g.scale.setScalar(rec.sc||1);return g;};
+/* from afar, many at once (12p5 keeps what this gives for good, so what hangs on it is asked for each time it's drawn) */
+{const f0=NAT.far,farKey=(K,st,gr)=>['bb',K.id,K.va,2,st||0,gr?1:0].join('|');NAT.far=rec=>{if(rec.type!=='wplant'||rec.v!==4)return f0(rec);const K=NAT.plantPick(rec);if(!K.bb)return f0({...rec,pk:K.id});const M=NAT.floraMats(),gr=NAT.rockOf(rec)==='noir';
+  return{get k(){return this.gk;},get gk(){return farKey(K,brWhen(rec),gr);},geo:()=>berryGeo(K.id,K.va,2,brWhen(rec),gr),mat:M.toon,depth:M.depth,turn:K.turn,sz:rec.sc||1,lite:false};};}
 NAT.berryGeo=berryGeo;ITEM_BY.wplant.make=NAT.plantMake;
 for(const[k,it]of Object.entries(state.items))if(it.type==='wplant'&&objs.items.has(k)){removeObj('items',k);addObj('items',k,it);}
 }
