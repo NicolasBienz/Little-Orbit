@@ -1,6 +1,6 @@
 /* ---------- leaves and berries from bushes, poisonous berries, the Night Owl potion ----------
    Wild plants (items 'wplant') can be picked with a right click, whatever he holds (never with a left click, and only on foot): a bush gives 2 leaves, a small leafy plant 1, flowers and grass nothing; a berry bush 2 to 4 ripe berries as well.
-   Which bush carries what, and how it looks, is 13zx-nature-berries (NAT.plantPick: bb 1 good, 2 poisonous). Kept on the record, both optional: lt when its leaves were picked (15 s, as on a tree), bt when its berries were
+   Which bush carries what, and how it looks, is 13zx-nature2-berries (NAT.plantPick: bb 1 good, 2 poisonous). Kept on the record, both optional: lt when its leaves were picked (15 s, as on a tree), bt when its berries were
    (BRY.back = 20 minutes: nothing, green, half ripe, ripe). brWhen(rec) → what hangs on it now: '' b(lossom) g(reen) h(alf ripe) r(ipe) w(inter: a few frosty ones on some): the season on your own planets, always ripe on others.
    Nobody else's plants give anything (theirs), nor what was planted or stands on a lot, nor Lumbra's.
    Items: fberry (harmless, an ingredient like others: 12v4 FOOD_ING, goes off after 24 hours) and tberry (poisonous, keeps). Both are called Berries; ITEM_SUB[k] is the small line under a name (12v2 shows it everywhere).
