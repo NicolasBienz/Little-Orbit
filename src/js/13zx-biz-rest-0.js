@@ -11,7 +11,7 @@
      rqcoat Coat stand        hats hang there · rqcart Cake trolley  the waiter wheels it to the tables: something sweet at once
    One more: a line in L below, its shapes with zxStyled, its place in RXB.look and its use in -4 or -5. RXB.st(rec) = what a placed thing is doing right now (never saved). Test: tools/restaurant/lot/skill.js */
 var RXB={W:new WeakMap(),st:rec=>{let s=rec&&RXB.W.get(rec);if(!s){s={run:0};if(rec)RXB.W.set(rec,s);}return s;},now:()=>performance.now()/1000,
- /* which dishes the two machines take over from the stove */DO:{rqoven:['f_pizza','f_lasagna','f_empanadas','f_roast','f_applepie','f_carrotcake'],rqgrill:['f_burger','f_pancakes','f_omelette','f_kebab','f_fishchips','f_patacones','f_tigrillo','f_bolon']},SET:12,quick:.6,L:[]};
+ /* which dishes the two machines take over from the stove */DO:{rqoven:['f_pizza','f_lasagna','f_empanadas','f_roast','f_applepie','f_carrotcake'],rqgrill:['f_burger','f_pancakes','f_omelette','f_kebab','f_fishchips','f_patacones','f_tigrillo','f_bolon']},SET:12,quick:.85,L:[]};
 {
 const L=RXB.L=[['rqoven','Pizza oven',1400,1.0],['rqgrill','Griddle',950,.75],['rqpass','Kitchen pass',650,.75],['rqwash','Dishwasher',900,.45],['rqcoffee','Espresso bar',800,.75],['rqcakes','Cake display',480,.75],['rqbuffet','Salad buffet',720,1.0],['rqsoda','Soda fountain',560,.6],
  ['rqhost',"Host's stand",240,.4],['rqbench','Waiting bench',160,.85],['rqbooth','Booth',380,1.1],['rqkids',"Children's corner",420,1.1],['rqcoat','Coat stand',120,.3],['rqcart','Cake trolley',260,.5],['rqtip','Tip jar',60,.1]]

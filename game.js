@@ -56737,7 +56737,7 @@ styled('bench',{old:FRM.oldWood,near:12,seat:{h:.46,z:-.01,xs:XS,fr:.21},fins:[W
      rqcoat Coat stand        hats hang there · rqcart Cake trolley  the waiter wheels it to the tables: something sweet at once
    One more: a line in L below, its shapes with zxStyled, its place in RXB.look and its use in -4 or -5. RXB.st(rec) = what a placed thing is doing right now (never saved). Test: tools/restaurant/lot/skill.js */
 var RXB={W:new WeakMap(),st:rec=>{let s=rec&&RXB.W.get(rec);if(!s){s={run:0};if(rec)RXB.W.set(rec,s);}return s;},now:()=>performance.now()/1000,
- /* which dishes the two machines take over from the stove */DO:{rqoven:['f_pizza','f_lasagna','f_empanadas','f_roast','f_applepie','f_carrotcake'],rqgrill:['f_burger','f_pancakes','f_omelette','f_kebab','f_fishchips','f_patacones','f_tigrillo','f_bolon']},SET:12,quick:.6,L:[]};
+ /* which dishes the two machines take over from the stove */DO:{rqoven:['f_pizza','f_lasagna','f_empanadas','f_roast','f_applepie','f_carrotcake'],rqgrill:['f_burger','f_pancakes','f_omelette','f_kebab','f_fishchips','f_patacones','f_tigrillo','f_bolon']},SET:12,quick:.85,L:[]};
 {
 const L=RXB.L=[['rqoven','Pizza oven',1400,1.0],['rqgrill','Griddle',950,.75],['rqpass','Kitchen pass',650,.75],['rqwash','Dishwasher',900,.45],['rqcoffee','Espresso bar',800,.75],['rqcakes','Cake display',480,.75],['rqbuffet','Salad buffet',720,1.0],['rqsoda','Soda fountain',560,.6],
  ['rqhost',"Host's stand",240,.4],['rqbench','Waiting bench',160,.85],['rqbooth','Booth',380,1.1],['rqkids',"Children's corner",420,1.1],['rqcoat','Coat stand',120,.3],['rqcart','Cake trolley',260,.5],['rqtip','Tip jar',60,.1]]
@@ -57285,11 +57285,11 @@ function*before(V,N,G){const t0=V.t;if(N.grp&&!N.rqa2){N.rqa2=1;yield*hatOff(V,N
 const BF=RXB.bf=(k,n,id)=>{const S=rslSave(),B=S.bf||(S.bf={});if(n!=null){if(n>0||id)B[k]=[n,id||(B[k]||[])[1]||'f_salad'];else if(B[k])B[k][0]=0;RSL.sv=2;}return B[k]||[0,'f_salad'];};
 function*salad(V,N,G){const q=free(N,rx(V).buffet,q=>BF(q.k)[0]>0);if(!q||!grab(N,q.k))return;yield{go:q.s};if(bad(V,N)||!there(V,q.q)||!(BF(q.q.k)[0]>0)){drop(N);return;}
  const[n,id]=BF(q.q.k);BF(q.q.k,n-1);RXB.st(q.q.r).k=(n-1)/8;let u=0,h=null,s=-1;N.toolR='spoon';yield{wait:3.1,pose:'rqscoop',f:q.s.f,each:dt=>{u+=dt;if(!h&&u>.3&&!V.dead){h=N.rqP=RXB.small(rsH(V,id,N.p,N.f),.74);h.k=.92;hold(N);}if(h)h.k=Math.max(0,.92*(1-(u-.4)/2.3));const i=Math.floor(u*.95);if(i!==s){s=i;at('rqScoop',q.s.p,9);}}};N.toolR=null;drop(N);if(bad(V,N))return;if(h)h.k=0;
- const c=Math.max(3,Math.round(rslPrice(id)*RXB.PR.salad));V.st.takings+=c;RSL.pay(N,c,'order');if(G.tb&&G.sw==null)G.sw=3;}
+ const c=Math.max(3,Math.round(rslPrice(id)*RXB.PR.salad));V.st.takings+=c;RSL.pay(N,c,'order');N.rqx=(N.rqx||0)+c;if(G.tb&&G.sw==null)G.sw=3;}
 function*soda(V,N,G){const q=free(N,rx(V).soda);if(!q||!grab(N,q.k))return;yield{go:q.s};if(bad(V,N)||!there(V,q.q)){drop(N);return;}const S=RXB.st(q.q.r);S.T=1.7;S.run=RXB.now()+1.9;at('rqSoda',q.s.p,12);
- const own=N.rqP||RXB.TAPCUP.includes(styOf(q.q.r).id);let u=0,h=null;yield{wait:2.05,pose:'rqpull',f:q.s.f,each:dt=>{u+=dt;if(!h&&u>(own?1.74:.12)&&!V.dead){h=N.rqG=rsH(V,'mora',N.p,N.f);h.k=.94;hold(N);}if(h)h.k=.94*(1-cl((u-.4)/1.3));}};drop(N);if(bad(V,N))return;if(h)h.k=0;V.st.takings+=RXB.PR.soda;RSL.pay(N,RXB.PR.soda,'order');}
+ const own=N.rqP||RXB.TAPCUP.includes(styOf(q.q.r).id);let u=0,h=null;yield{wait:2.05,pose:'rqpull',f:q.s.f,each:dt=>{u+=dt;if(!h&&u>(own?1.74:.12)&&!V.dead){h=N.rqG=rsH(V,'mora',N.p,N.f);h.k=.94;hold(N);}if(h)h.k=.94*(1-cl((u-.4)/1.3));}};drop(N);if(bad(V,N))return;if(h)h.k=0;V.st.takings+=RXB.PR.soda;RSL.pay(N,RXB.PR.soda,'order');N.rqx=(N.rqx||0)+RXB.PR.soda;}
 /* ================= at his table ================= */
-function*sitX(V,N,G,c){for(;;){let det=null;const m={sit:c.sit,wait:1e9,pose:c.pose,each(dt,t){c.each(dt,t);m.pose=c.pose;if(!(c.wait>0)){m.wait=0;return;}if(bad(V,N))return;const s=G.seat;if(!s)return;if(N.rqP||N.rqG)lay(V,N,s);
+function*sitX(V,N,G,c){for(;;){let det=null;const m={sit:c.sit,wait:1e9,pose:c.pose,each(dt,t){c.each(dt,t);m.pose=c.pose;/* what he spent at the buffet and the fountain comes off his tip */if(G.tip&&N.rqx){G.tip=Math.max(1,G.tip-N.rqx);N.rqx=0;}if(!(c.wait>0)){m.wait=0;return;}if(bad(V,N))return;const s=G.seat;if(!s)return;if(N.rqP||N.rqG)lay(V,N,s);
    /* the salad while he waits for the rest */if(s.sl&&!G.rqe&&!G.served&&G.ordered){const x=G.rqx=(G.rqx||0)+dt/13;G.tw+=dt*.5;s.sl.k=Math.min(.98,Math.floor(x*8)/8);if(x>=1){s.sl.k=1;G.rqe=1;}else m.pose='eat';}
    if(!det&&N.kid&&!G.rqk&&!G.served&&rx(V)&&rx(V).kids.length&&(G.ordered||G.tb&&G.rd&&V.t-G.rd>1.5&&G.P&&G.P.lead!==G)){G.rqk=1;const p=toy(V,N);if(p){G.dec=1;det=play(V,N,G,p);m.wait=0;}}}};
   yield m;if(!det)return;yield*det;if(bad(V,N)||!G.seat){return;}}}
@@ -57299,7 +57299,7 @@ function*play(V,N,G,p){const q=p.q,t0=V.t,S=RXB.st(q.r);let end=0,nx=V.t+pR(2,6)
   else{yield{hop:p.fl.clone(),h:.12,T:.45};const m={sit:{p:p.p,f:p.f},wait:1e9,pose:p.w==='ride'?'ride':'rqfloor',each(){fun();if(p.w==='ride')S.run=RXB.now()+.3;if(done())m.wait=0;}};yield m;}yield{hop:out.p.clone(),h:.12,T:.45};}
  drop(N);if(bad(V,N)||!G.seat)return;const a=Math.max(t0,G.tw||t0),b=G.served||V.t;if(b>a)G.tw+=(b-a)*.85;G.hap+=.04;yield{go:G.seat};}
 /* ================= on his way out ================= */
-function*leave(V,N){const X=rx(V),h=N.rqhap||0;N.rqo=1;const go=(n,p)=>!N.kid&&!V.dead&&V.open()&&rx(V)&&rx(V)[n].length&&h>.5&&rnd()<p;if(go('coffee',.30))yield*coffee(V,N);if(go('cakes',.09))yield*cake(V,N);if(go('tip',.30))yield*coin(V,N);yield*hatOn(V,N);}
+function*leave(V,N){const X=rx(V),h=N.rqhap||0;N.rqo=1;const go=(n,p)=>!N.kid&&!V.dead&&V.open()&&rx(V)&&rx(V)[n].length&&h>.5&&rnd()<p;if(go('coffee',.25))yield*coffee(V,N);if(go('cakes',.05))yield*cake(V,N);if(go('tip',.30))yield*coin(V,N);yield*hatOn(V,N);}
 function*coffee(V,N){const q=free(N,rx(V).coffee);if(!q||!grab(N,q.k))return;yield{go:q.s};if(V.dead||!there(V,q.q)){drop(N);return;}const S=RXB.st(q.q.r);S.T=2.6;S.run=RXB.now()+2.8;at('rqCoffee',q.s.p,12);V.st.takings+=RXB.PR.coffee;RSL.pay(N,RXB.PR.coffee,'order');
  yield{wait:2.7,pose:'wait',f:q.s.f};let n=0,u=0;N.mood=.6;yield{wait:4.7,pose:'rqsip',f:q.s.f,each:dt=>{u+=dt;if(u>1+n*2.4){n++;at('rqSip',N.p,8);}}};drop(N);}
 /* a real one from the stock (RXB.sweet, -5: what nobody has ordered) */
@@ -57379,7 +57379,7 @@ RSL.jobs.rqcart=(V,who,j)=>{const x=j.x,G=j.for,s=G&&G.seat,home=()=>{if(V.rqt&&
 /* G.rqc: 0 not asked yet · 1 he waves, it's on its way · 3 he eats it · 4 over */
 RSL.eatx.push((V,G,c,k,dt,mates)=>{if(G.rqc===4||!G.rqc&&k<.99)return 0;const X=rx(V),N=G.N,s=G.seat;if(!X||!s)return 0;
  if(!G.rqc){G.rqc=4;const x=X.cart[0];if(!x||V.rqt||V.bare||N.ev||G.sw!=null||!(G.hap>.55)||rsRow(V,G.want[0]).kind==='dessert'||!V.staff.some(n=>n.role==='waiter')||V.jobs.some(j=>j.k==='rqcart'))return 0;const L=sweets(V).filter(q=>!G.want.includes(q[0]));if(!L.length)return 0;
-  const p=(N.kid?.5:.3)*Math.min(1,.4+L.length*.3);if(rnd()>p*(G.tb?1.25:.45)){if(G.tb)G.sw=3;return 0;}G.rqc=1;G.sw=3;G.rqt0=V.t;G.pq=0;const id=pick(L)[0];G.rqj=rsJob(V,'rqcart',{for:G,x,id,p:x.f.p,f:x.f.f,secs:.6,pose:'take',till:V.t+24});rsBub(V,G,id);return 1;}
+  const p=(N.kid?.5:.3)*Math.min(1,.4+L.length*.3);if(rnd()>p*(G.tb?1:.3)){if(G.tb)G.sw=3;return 0;}G.rqc=1;G.sw=3;G.rqt0=V.t;G.pq=0;const id=pick(L)[0];G.rqj=rsJob(V,'rqcart',{for:G,x,id,p:x.f.p,f:x.f.f,secs:.6,pose:'take',till:V.t+24});rsBub(V,G,id);return 1;}
  if(G.rqc===1){const j=G.rqj;if(j.off||V.t-G.rqt0>60){rsBub(V,G,null);if(!j.off&&!j.who)rsOver(V,j);G.rqc=4;return 0;}if(V.t>(G.pq||0)){c.pose=c.pose==='call'?'sit':'call';G.pq=V.t+pR(2,3);}return 1;}
  if(G.rqc===3){rsBub(V,G,null);G.rqet=(G.rqet||0)+dt;const q=G.rqet/13;if(s.pl)s.pl.k=q<1?Math.min(.97,Math.floor(q*9)/9):1;if(q<1){c.pose=mates&&Math.floor(G.rqet/5)%3===2?'chat':'eat';return 1;}G.rqc=4;G.hap+=.03;}return 0;});
 /* ================= the real plates in the cake display and on the trolley ================= */
