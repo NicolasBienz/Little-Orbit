@@ -36,7 +36,7 @@ ZOX.mvPose=(Z0,A0,S0,B0,dt)=>{const L=A0.mv;if(!L||!L.length)return;Z=Z0;A=A0;S=
  /* the habits wait */S.nx=max(S.nx||0,1.5);if(S.ac)S.al=min(S.al,S.at+.6);S.rn=max(S.rn||0,2);
  const K=B.K.legs,nl=min(4,K.length),R=B.R,G=B.LG;if(nl&&G){G0.set(G);for(let i=0;i<nl;i++){const l=K[i],q=i*9,o=i*5;for(let j=0;j<3;j++){Q[q+j]=R[l.a*3+j];Q[q+3+j]=R[l.b*3+j];Q[q+6+j]=R[l.c*3+j];}B.leg(i,G0[o],G0[o+1],G0[o+2],G0[o+3],G0[o+4]);for(let j=0;j<3;j++){Q[q+j]-=R[l.a*3+j];Q[q+3+j]-=R[l.b*3+j];Q[q+6+j]-=R[l.c*3+j];}}}
  FT.fill(0);FK.fill(0);AR.length=0;
- for(let k=L.length;k--;){const m=L[k],D=m.D;m.t+=dt;const i=D.i||.5,o=D.o||.5;if(m.off?m.t>m.off+o:!D.loop&&m.t>m.T){L.splice(k,1);if(m.end)m.end(m);continue;}M=m;E=m.k=ss(0,i,m.off?min(m.t,m.off):m.t)*(m.off?ss(m.off+o,m.off,m.t):D.loop?1:ss(m.T,m.T-o,m.t))*(m.w??1);if(E>.001)D.f(m.t,S.T,m.t/m.T);}
+ let left=1;/* the newest first: what it takes the older ones lose */for(let k=L.length;k--;){const m=L[k],D=m.D;m.t+=dt;const i=D.i||.5,o=D.o||.5;if(m.off?m.t>m.off+o:!D.loop&&m.t>m.T){L.splice(k,1);if(m.end)m.end(m);continue;}M=m;E=m.k=ss(0,i,m.off?min(m.t,m.off):m.t)*(m.off?ss(m.off+o,m.off,m.t):D.loop?1:ss(m.T,m.T-o,m.t))*(m.w??1);E=m.k=min(E,left);left-=E;if(E>.001)D.f(m.t,S.T,m.t/m.T);}
  if(nl&&G){for(let i=0;i<nl;i++){const l=K[i],q=i*9,o=i*5,f=i*4,w=FK[f];B.leg(i,G0[o]+FT[f],G0[o+1]+FT[f+1],G0[o+2]+FT[f+2],G0[o+3]+FT[f+3],G0[o+4]);for(let j=0;j<3;j++){R[l.a*3+j]+=Q[q+j];R[l.b*3+j]+=Q[q+3+j];R[l.c*3+j]+=Q[q+6+j];}
   if(w>.001){const s=i<2?1:-1;for(const[b,x,z]of[[l.a,FK[f+1],s*FK[f+3]],[l.b,FK[f+2],0],[l.c,-.25,0]]){R[b*3]=mix(R[b*3],x,w);R[b*3+1]*=1-w;R[b*3+2]=mix(R[b*3+2],z,w);}}}G.set(G0);}
  for(const[e,m,f]of AR){E=e;M=m;f();}M=null;};
@@ -206,6 +206,7 @@ MV.monkey={
  shake:{T:1.5,i:.2,o:.3,f(u,T){const q=sin(T*31);r('Body',0,.10*q);r('Chest',0,.12*q);r('Head',0,.25*q,.22*q);blk(1);M.wet=1;}}
 };
 /* ================= the sea lion ================= */
+const SPY=(u,T)=>{to('Body',-1.12+.04*sin(T*1.7),0,.06*sin(T*1.1));to('Chest',.05);to('NeckA',.52,.5*sin(u*.8));to('NeckB',.22);to('Head',.34+.04*sin(T*2),.45*sin(u*.8-.3));/* the pool is not deep: it stands on its hind part, which lies along the floor */to('Hip',.62+.05*sin(T*2.2));to('Tail',.58+.06*sin(T*2.2-.9));for(const[s,k]of[[1,'L'],[-1,'R']]){to('Fl'+k+'1',-.4+.25*sin(T*2.6),0,s*(.75+.25*sin(T*2.6)));}};
 MV.sealion={
  /* sits up as tall as it can, mouth open, a flipper goes */
  beg:{i:.5,o:.5,loop:1,f(u,T){const b=ss(.2,.7,sin(T*1.6)),q=max(0,sin(T*10))*b;r('Body',-.18);r('Chest',-.14);r('NeckA',-.24,.10*sin(T*1.3));r('NeckB',-.14);r('Head',-.10-.22*q,.10*sin(T*1.3),.10*sin(T*2.1));r('Jaw',.12+.42*q);r('FlL1',-1.0*b,0,.55*b+.2*sin(T*9)*b);r('FlL2',-.2,0,.4*sin(T*9-.6)*b);r('Hip',.10);M.bark=q>.5;}},
@@ -214,7 +215,9 @@ MV.sealion={
  /* two bulls, chest against chest, necks swinging, both barking */
  chest:{T:9,i:.7,o:.7,f(u,T){const d=M.d,w=sin(u*2.3)*d,b=max(0,sin(T*9.5+d))*ss(-.1,.3,sin(u*1.4+d));t('Body',0,.02,.07*w);r('Body',-.24-.05*w);r('Chest',-.18);r('NeckA',-.22+.14*w,.26*sin(u*2.0));r('NeckB',-.12+.10*w,.20*sin(u*2.0-.4));r('Head',-.10-.18*b,-.2*sin(u*2.0-.8),.25*sin(u*2.7));r('Jaw',.26+.40*b);r('FlL1',.1*w,0,.15);r('FlR1',.1*w,0,-.15);M.bark=b>.5;}},
  /* straight up in the water, the head out: who is that? */
- spy:{i:.6,o:.6,loop:1,f(u,T){to('Body',-1.12+.04*sin(T*1.7),0,.06*sin(T*1.1));to('Chest',.05);to('NeckA',.52,.5*sin(u*.8));to('NeckB',.22);to('Head',.34+.04*sin(T*2),.45*sin(u*.8-.3));to('Hip',.15+.10*sin(T*2.2));to('Tail',.2+.15*sin(T*2.2-.9));for(const[s,k]of[[1,'L'],[-1,'R']]){to('Fl'+k+'1',-.4+.25*sin(T*2.6),0,s*(.75+.25*sin(T*2.6)));}r('Jaw',.05);}},
+ spy:{i:.6,o:.6,loop:1,f(u,T){SPY(u,T);r('Jaw',.05);}},
+ /* there, and a fish comes flying (M.fl seconds): snaps it, throws its head back, gulps it down */
+ snap:{T:3.0,i:.2,o:.5,f(u,T){SPY(u*.4,T);const a=M.fl||.9,o=ss(a-.45,a-.10,u)*ss(a+.12,a+.02,u),g=ss(a+.10,a+.40,u)*ss(a+1.5,a+1.1,u);r('NeckA',-.16*g);r('Head',-.16*o-.52*g+.10*sin(T*15)*g);r('Jaw',.85*o+.22*g*(1+sin(T*15))*.5);r('NeckB',.05*sin(T*15-1)*g);blk(.6*g);}},
  start:{T:1.4,i:.08,o:.5,f(u,T){const h=ky(u,0,0,.12,1,.8,.7,1.3,0);r('Body',-.16*h);r('NeckA',-.35*h);r('NeckB',-.2*h);r('Head',.10*h);r('Jaw',.45*h);t('Body',0,.03*h,-.04*h);}},
  shake:{T:1.4,i:.2,o:.3,f(u,T){const q=sin(T*29);r('Body',0,0,.07*q);r('NeckA',0,.12*q);r('Head',0,0,.4*sin(T*29-.9));blk(1);M.wet=1;}}
 };

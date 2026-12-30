@@ -64,12 +64,14 @@ ZOX.late.push(()=>{ZOX.A.monkey.brain=(Z,A,dt)=>{const q=Z.q,P=q.perch,O=Z.oc||(
  else{const p=P[W.at],go=ok=>{if(ok(W.at))return true;if(!W.R||!W.R.length||!ok(W.R[W.R.length-1]))W.R=way(Z,W.at,ok,A);if(W.R&&W.R.length&&(W.t-=dt)<0)hop();return false;};I.hang=p[3]===1?1:0;
   if(mine){if(!s.on){s.w+=dt;if(!s.g){let b=0,bd=1e9;P.forEach((e,i)=>{if(e[3]===1||O.has(i)&&O.get(i)!==A)return;const d=(e[0]-s.p.x)**2+(e[2]-s.p.z)**2;if(d<bd){bd=d;b=i;}});s.g=b+1;W.t=0;W.R=null;}if(W.t>.3)W.t=.1;if(go(i=>i===s.g-1)||s.w>8){if(Z.turn(A,Math.atan2(s.p.x-A.x,s.p.z-A.z),dt,1.5)||s.w>9){s.on=1;s.t=0;A.do={n:s.n,t:0,T:s.T,p:s.p};}}}}
   else if(Z.m){if(W.t>.4)W.t=rnd(0,.4);const E=q.eat||[];if(go(i=>E.includes(i))||!W.R){hp=p[3]===1?0:1;Z.turn(A,Math.atan2(Z.m.x-A.x,Z.m.z-A.z),dt,.8);}}
+  /* a place it was told to go to (13zx-biz-zoo-3alive): gd 1 there, -1 no way */else if(A.gl!=null&&P[A.gl]){if(W.t>.25)W.t=.1;A.gd=go(i=>i===A.gl)?1:W.R?0:-1;}
   else if(Z.dark){const E=q.sleep||[];if(W.t>1)W.t=rnd(.2,1);if(go(i=>E.includes(i))||!W.R)A.down=p[3]===1?0:1;}
   else{if((W.t-=dt)<0&&!A.do&&!(A.S.ac&&A.S.e>.05&&A.S.ac!=='look')){if(!W.R||!W.R.length){const g=Math.random()*P.length|0;W.R=g===W.at?null:way(Z,W.at,i=>i===g,A);W.t=W.R?0:rnd(.5,2);}if(W.R&&W.R.length)hop();}
    /* looks about, mostly at who is standing there */const c=Z.see;if(c&&p[3]!==1){const e=ang(Math.atan2(c.x-A.x,c.z-A.z)-A.a);if(Math.abs(e)>1&&W.t>1.5)Z.turn(A,A.a+e,dt,.35);hy=cl(e,-1.1,1.1);}else if(p[3]===1)Z.turn(A,(p[4]??0),dt,.5);}}
  A.hp+=(hp-A.hp)*Math.min(1,dt*5);A.hy+=(hy-A.hy)*Math.min(1,dt*3);if(W.m!=='jump')A.px=(A.px||0)*Math.exp(-dt*8);};});
 /* ================= water, dust, crumbs, voices ================= */
 const CR={elephant:0xc8b858,goat:0xc8b858,sheep:0xc8b858,lion:0x9a2a22,redpanda:0x7aa03a,giraffe:0x5a8a34,monkey:0xf0d070,flamingo:0xf0a088},MO={elephant:['Jaw',[0,1.30,1.02]],goat:['Jaw',[0,.83,.60]],sheep:['Jaw',[0,.73,.60]],lion:['Jaw',[0,.79,.78]],redpanda:['Jaw',[0,.375,.36]],giraffe:['Jaw',[0,3.70,1.45]],monkey:['Head',[0,.44,.16]],flamingo:['Head',[0,1.18,.34]]},VO={bleat:A=>A.k==='goat'?'zoGoat':'zoSheep',trump:()=>'zoTrump',bark:()=>'zoSeal',clap:()=>'zoClap',chatter:()=>'zoMonkey',call:()=>'zoFlam'};
+/* for 13zx-biz-zoo-3alive */Object.assign(ZOX,{say,spray,arc,seats});
 ZOX.fx=(Z,dt)=>{const near=Z.eye.lengthSq()<400;if(!near)return;for(const A of Z.A){const S=A.S,D=A.do;
   /* a voice when it calls, once each time */const c=S.ac==='chatter'||S.ac==='bleat'||S.ac==='trump'||S.ac==='bark'||S.ac==='clap'?S.ac:S.rk==='call'?'call':null;if(c!==A.vo){A.vo=c;if(c&&VO[c]&&Math.random()<.7)say(Z,VO[c](A),A.bb?.5:.8);}
   if(D&&D.t!=null){const t=D.t,o=D.o||0;D.o=t;const now=a=>o<=a&&t>a;
