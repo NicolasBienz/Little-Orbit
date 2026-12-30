@@ -85679,7 +85679,7 @@ mbRead:'foley-paper-touch .4 + props-page-turn .5 @.10',                 /* one 
 mbRattle:'spr-rattle .22 r1.2 d.5',                                      /* it hops: something wants out */
 mbGulp:'foley-paper-slide .4 r1.2 + lum-gulp .27 r1.15 @.22',             /* it swallows a letter */
 mbToss:'foley-paper-touch .5 r.8 + foley-paper-slide .4 r.75 @.05'       /* thrown away */
-/*cues*/});
+/*end*/});
 /* ================= is there one, how many are unread ================= */
 MBX.has=()=>{if(!profile)return false;if(MBX.key())return true;const m=PTY.data().mb;if(!m)return false;for(const w in m)if(w!==here()&&(w==='home'?!profile.homeBoom:!!profile.newHome))return true;return false;};
 const know=()=>{if(!MBX.own()||CREATIVE)return;const D=PTY.data(),w=here(),y=!!MBX.key(),m=D.mb||{};if(!!m[w]===y)return;if(y)m[w]=1;else delete m[w];D.mb=m;saveProfile();};
