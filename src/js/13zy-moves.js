@@ -61,7 +61,7 @@ DSH.go=()=>{if(!canDash())return false;const now=performance.now(),inAir=!!fp.jy
   staUse(DSH.COST);crUp();const up=fp.p,fw=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=V().crossVectors(fw,up).normalize(),K=(...c)=>c.some(q=>keys.has(q))?1:0;let f=K('KeyW','ArrowUp')-K('KeyS','ArrowDown'),s=K('KeyD','ArrowRight')-K('KeyA','ArrowLeft');if(!f&&!s)f=1;
   const l=Math.hypot(f,s);f/=l;s/=l;if(inAir)DSH.air=1;DSH.inv=1;
   fp.dash={t:0,dir:fw.multiplyScalar(f).addScaledVector(rt,s).normalize(),lx:-s,lz:f,a:fp.p.clone().multiplyScalar(R+fp.y),b:fp.p.clone().multiplyScalar(R+fp.y),fx:1};fp.flipT=null;
-  try{sample('whoosh-fast-soft',{g:.85,rate:1.35});noise(.16,900,.7,.16,'bandpass');}catch(e){}
+  try{sample('whoosh-fast-soft',{g:.85,rate:1.35});sample('swish-medium',{g:.4,rate:.8});}catch(e){}
   if(!inAir){const g=fp.p.clone().multiplyScalar(R+fp.y+.05);for(let i=0;i<4;i++)lwPuff(g.clone().add(V().randomDirection().multiplyScalar(.18)),fp.p,fp.dash.dir,.10+.05*Math.random());}
   return true;};
 const flown=t=>{const u=cl(t/DSH.T);return DSH.D*(1-(1-u)*(1-u)*(1-.35*u));};
@@ -85,7 +85,7 @@ const cpose=(st,dt)=>{const v=(st.speed||0)*3,k=CRH.k,w=cl(v/.9),f=v/1.05;CRH.ph
 /* ================= the slide ================= */
 SLD.go=()=>{if(!canCr()||fp.dash||!(NEED.run||NEED.ran)||performance.now()-SLD.end<250)return false;const up=fp.p,fw=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=V().crossVectors(fw,up).normalize(),K=(...c)=>c.some(q=>keys.has(q))?1:0;let f=K('KeyW','ArrowUp')-K('KeyS','ArrowDown'),s=K('KeyD','ArrowRight')-K('KeyA','ArrowLeft');if(f<=0&&!s)return false;const l=Math.hypot(f,s);
   staUse(SLD.COST);fp.slide={t:0,v:SLD.V0,a0:Math.atan2(s/l,f/l),dir:fw.multiplyScalar(f/l).addScaledVector(rt,s/l).normalize(),y:fp.y,d:0,side:s<0?-1:1};CRH.on=true;CRH.up=0;CRH.hold=0;fp.flipT=null;
-  try{sample('foley-fabric-slide',{g:.75,rate:.8});sample('foley-paper-slide',{g:.35,rate:.55});noise(.55,620,.6,.10,'bandpass');}catch(e){}return true;};
+  try{sample('foley-fabric-slide',{g:.75,rate:.8});sample('foley-paper-slide',{g:.35,rate:.55});sample('foley-wood-slide',{g:.35});}catch(e){}return true;};
 const slOver=(D,keep)=>{fp.slide=null;SLD.end=performance.now();if(keep){fp.kick=D.dir.clone().multiplyScalar(Math.min(6,D.v*.6));crUp();}else if(!keys.has('KeyC'))crTry();else CRH.hold=performance.now()-400;};
 const slTick=dt=>{const D=fp&&fp.slide;if(!D)return;if(!canCr()&&!fp.jy||!CRH.on||VIT.down){fp.slide=null;return;}if(fp.vy>1)return slOver(D,1);D.t+=dt;
   /* the view steers it */const f=fp.f.clone().applyAxisAngle(fp.p,-D.a0);D.dir.addScaledVector(f,Math.min(1,dt*1.6)).addScaledVector(fp.p,-D.dir.dot(fp.p)).normalize();let L=D.v*dt,go=0;const y0=fp.y;
@@ -125,8 +125,7 @@ const epose=t=>{const A=.42,B=.56,L=1.50,H1=1.66,H2=2.10,C=2.56,E=EMO_T,beat=[H1
   return{k,drop:.05*look+.17*cr-up*.36*1-.02*air+.12*Math.max(0,land)+.02*beat,z:.06*look-.03*st,ax:X_,an:.10*look-.12*air-.10*st+.14*beat*0,sy:1-.05*look-.16*cr+.24*air*Math.exp(-(t-B)*3)-.18*land-.12*snap+.05*beat,
     pi:.25*look-.55*cr+air*(1.15+.18*Math.sin(t*31))+st*.55,pid:air*.12*Math.sin(t*27),ab:.05+air*1.05+st*.62,el,ti:.4*st,ub:[.22*look+.20*cr-.10*air-.14*st+.10*beat,0,0],pit:-.25*look-.1*st,yaw:shake*.62*Math.sin((t-C)*25),lid:.52*look+(t>C+.12?.0:0),feet:[ft(0),ft(1)],fk:k,
     eye:{t,x:.30*Math.max(0,out)+(t>H1&&t<C?.05*beat:0),w:cl(out*1.0),wob:t<C?.25+.75*Math.exp(-(t-B)*1.6):0,j:t<C+.05?ss(B-.02,B+.07,t)*(1+.10*Math.sin(t*20)*air):1-ss(C+.05,C+.14,t),tg:ss(B+.04,B+.22,t)*(1-ss(C-.10,C+.04,t)),h:ss(H1-.06,H1+.03,t)*(1-ss(C-.02,C+.1,t))*(.42+.58*beat),hb:beat}};};
-const emoSnd=()=>{const horn=(at,v=1)=>{tone(250,185,.20,'sawtooth',.13*v,at);tone(205,345,.34,'sawtooth',.15*v,at+.22);tone(500,372,.20,'square',.035*v,at);tone(410,690,.34,'square',.035*v,at+.22);};
-  horn(.56);horn(1.14,.8);try{sample('whoosh-fast-soft',{at:.5,g:.6,rate:1.5});}catch(e){}tone(180,620,.16,'triangle',.12,.54);for(const h of[1.66,2.10]){tone(86,52,.13,'sine',.42,h);tone(74,46,.15,'sine',.34,h+.16);}tone(620,170,.13,'triangle',.14,2.56);try{sample('pop-large-out',{at:2.66,g:.6,rate:1.3});}catch(e){}for(let i=0;i<5;i++)noise(.05,700+90*(i%2),1.6,.10,'bandpass',2.74+i*.10);};
+const emoSnd=()=>{cue('emoUp',{at:.5});cue('emoHorn',{at:.56});cue('emoHorn',{at:1.14,g:.8});for(const h of[1.66,2.10])cue('heart',{at:h,g:1.3});cue('emoBack',{at:2.40});for(let i=0;i<5;i++)cue('emoFlap',{at:2.74+i*.10});};
 window.emotePose=epose;/* the others at a party, 13zx-party-4-net */
 window.emoteGo=()=>{if(!fp||fp.emote!=null||fp.dash||CIN.on)return;crUp();fp.emote=0;try{emoSnd();}catch(e){}};
 /* ================= into his body, and every frame ================= */

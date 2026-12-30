@@ -61,7 +61,7 @@ function compSet(k){const old=profile.comp;if(old===k&&compWaits(k)){/* waiting 
 function compCool(){return Math.max(0,((profile.compT||0)-Date.now())/1000);}
 function compShield(){if(!compWith('alien')||compCool()>0)return false;profile.compT=Date.now()+COMP_CD;saveProfile();VIT.inv=1.2;VIT.sig='';hpPop('Blocked',true);
   const e=document.createElement('div');e.className='compSh';document.body.appendChild(e);setTimeout(()=>e.remove(),750);
-  try{sfx('alien');sample('impact-light-soft',{g:.8,rate:.7});if(alien.visible&&alienP)dvPuff(alienP.clone().multiplyScalar(R+COMP.A.y+.8),8);}catch(x){}toast('👽 The alien took that hit for you · ready again in 5 minutes',true);return true;}
+  try{aliSay('Hurt');sample('impact-light-soft',{g:.8,rate:.7});if(alien.visible&&alienP)dvPuff(alienP.clone().multiplyScalar(R+COMP.A.y+.8),8);}catch(x){}toast('👽 The alien took that hit for you · ready again in 5 minutes',true);return true;}
 /* ---- the Companion page of the Tab menu ---- */
 {const b=document.createElement('button');b.setAttribute('role','tab');b.dataset.p='comp';b.setAttribute('aria-selected','false');b.textContent='🐾 Companion';$('pinTabs').querySelector('[data-p=char]').after(b);b.onclick=()=>pinTab('comp');
  const f0=pinTab;pinTab=function(p){const r=f0.apply(this,arguments);let el=$('coBox');if(p==='comp'){if(!el){el=document.createElement('div');el.id='coBox';$('pinMain').before(el);el.addEventListener('click',e=>{const k=e.target.closest('[data-c]')?.dataset.c;if(k){compSet(k);coRender();}});}coRender();}if(el)el.hidden=p!=='comp';return r;};}

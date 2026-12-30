@@ -36,7 +36,7 @@ function bolSound(dt,t){if(!actx||BOL.warm||!fp||fp.inRocket||flight){bolHush(tr
   if(Math.random()<.05){const L=PPL.L.filter(N=>N.on&&!N.staff&&N.at==='park'&&N.p.distanceTo(me)<20);if(L.length){const N=pick(L);bolShot(N.kid?'bol-laugh2':pick(['bol-laugh1','bol-laugh3']),N.p,20,.55,N.kid?1.15:.95+.15*Math.random(),6);}}}
 function bolHush(){for(const n in BSN.L)bolLoop(n,0);for(const id in BTN)tunePlay(id,0);}
 /* a visitor's voice when you say hello */
-function bolBabble(N){const f=N.kid?560:N.look?.fem||N.fem?430:270;for(let i=0;i<7;i++){const t=i*.085+Math.random()*.02;tone(f*(1+.25*Math.random()),f*(.85+.35*Math.random()),.07,'triangle',.035,t);}}
+function bolBabble(N){const r=N.kid?1.8:N.look?.fem||N.fem?1.32:.86;for(let i=0,t=0;i<6;i++){cue('boTalk',{at:t,rate:r*(1.1-.04*i)*(.92+.16*Math.random())});t+=(.13+.03*Math.random())/Math.sqrt(r);}}
 /* ================= fireworks over the park ================= */
 var BFW={m:null,on:[],t:0};
 function fwMesh(){if(BFW.m)return BFW.m;const S=7,M=104,TR=6,N=M*TR,g=new THREE.BufferGeometry(),A=new Float32Array(S*N*4),P=new Float32Array(S*N*3),Tq=new Float32Array(S*N);for(let s=0;s<S;s++)for(let q=0;q<N;q++){const i=Math.floor(q/TR),k=(s*N+q)*4,y=1-(i+.5)/M*2,r=Math.sqrt(1-y*y),a=i*2.39996;A[k]=Math.cos(a)*r;A[k+1]=y;A[k+2]=Math.sin(a)*r;A[k+3]=s+((i*7919)%97)/98;Tq[s*N+q]=(q%TR)/TR;}g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('aD',new THREE.BufferAttribute(A,4));g.setAttribute('aT',new THREE.BufferAttribute(Tq,1));
