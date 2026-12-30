@@ -87,8 +87,8 @@ CRK.ink=g=>{const I=g.userData.ink,p=g.attributes.position,n=g.attributes.normal
 CRK.kindGo=function*(id,f,o={}){if(CRK.k[id])return;const mk=q=>()=>{const C=CRK.make({...o,...q});f(C);return C;},A=yield*styTry(mk({}));yield;const L=yield*styTry(mk({lo:1}));yield;const full=A.done();yield;const lo=L.done();yield;if(!CRK.k[id])CRK.k[id]={id,full,lo,B:A.B,ix:A.ix,legs:A.legs.map(l=>{const p=n=>A.B[n].p,a=p(l.a),b=p(l.b),c=p(l.c),d1=sub(b,a),d2=sub(c,b);return{...l,h:a,f:c,l1:Math.hypot(d1[1],d1[2]),l2:Math.hypot(d2[1],d2[2]),t1:Math.atan2(d1[2],-d1[1]),t2:Math.atan2(d2[2],-d2[1]),ax:Math.atan2(c[0]-a[0],a[1]-c[1])};}),n:A.B.length};};
 CRK.kind=function(id,f,o){if(!CRK.k[id]){const s=SL.sync,q=SL.on;SL.sync=1;SL.on=0;try{for(const _ of CRK.kindGo(id,f,o));}finally{SL.sync=s;SL.on=q;}}return CRK.k[id];};
 /* is it there? If not it's made, a few ms a frame (13pc): one took a tenth of a second */
-CRK.jobs=new Map();CRK.soon=(id,f,o)=>{if(CRK.k[id])return true;if(!CRK.jobs.has(id))CRK.jobs.set(id,CRK.kindGo(id,f,o));return false;};
-CRK.work=ms=>{for(const[id,g]of CRK.jobs){SL.end=performance.now()+ms;let d;try{do d=g.next().done;while(!d&&performance.now()<SL.end);}catch(e){console.error('creature '+id,e);d=true;}if(d)CRK.jobs.delete(id);return;}};
+CRK.jobs=new Map();CRK.soon=(id,f,o)=>{if(CRK.k[id]||CRK.bad)return true;if(!CRK.jobs.has(id))CRK.jobs.set(id,CRK.kindGo(id,f,o));return false;};
+CRK.work=ms=>{for(const[id,g]of CRK.jobs){SL.end=performance.now()+ms;let d;try{do d=g.next().done;while(!d&&performance.now()<SL.end);}catch(e){console.error('creature '+id,e);d=true;CRK.bad=1;/* nobody waits for one that can't be made */}if(d)CRK.jobs.delete(id);return;}};
 /* ---- one animal's bones ---- */
 CRK.Body=class{constructor(K){this.K=K;const n=K.n;this.R=new Float32Array(n*3);this.T=new Float32Array(n*3);this.S=new Float32Array(n*3).fill(1);this.M=new Float32Array(n*12);this.u=K.B.map(b=>b.up);this.p=new Float32Array(n*3);K.B.forEach((b,i)=>this.p.set(b.p,i*3));this.ix=K.ix;this.rest();this.solve();}
   rest(){this.R.fill(0);this.T.fill(0);this.S.fill(1);}

@@ -16453,7 +16453,7 @@ const styWant=(def,L,rec,pri)=>{const k=styPKey(def,L,rec);if(!STY.geo.has(k)){c
 function styReady(rec,pri=0){const d=rec&&ITEM_BY[rec.type];if(!d||!d.sty)return true;const L=styLook(d,rec),k=styPKey(d,L,rec);if(STY.geo.has(k))return true;styWant(d,L,rec,pri);return false;}
 function styWork(ms){if(!STY.jobs.length)return;const t=performance.now();SL.end=t+ms;do{let j=null;for(const q of STY.jobs)if(!j||q.pri<j.pri)j=q;if(!j)break;const d=styStep(j);if(d){styEnd(j);if(!j.bad&&STY.wait.has(j.k)||STY.hand===j.k)styDone(j.k);if(j.late&&!j.bad&&!STY.wait.has(j.k))styLate(j.late);if(j.then)j.then();}}while(performance.now()<SL.end);}
 /* for a world's list of steps (…Work): the shape of rec is made first, 2 ms a step, before the thing itself is */
-function*styFirst(rec){for(let n=0;n<900&&!styReady(rec,0);n++){styWork(2);if(CRK.jobs.size)CRK.work(2);yield;}}
+function*styFirst(rec){const d=ITEM_BY[rec.type];for(let n=0;n<900&&!(styReady(rec,0)&&(!d||!d.soon||d.soon(rec)));n++){styWork(2);if(CRK.jobs.size)CRK.work(2);yield;}}
 /* a shape is there: who waited for it gets it */
 function styDone(k){const W=STY.wait.get(k);if(W){STY.wait.delete(k);let n=0;for(const key of W){const rec=state&&state.items[key],d=rec&&ITEM_BY[rec.type];if(!d||!d.sty||!objs.items.has(key))continue;if(styPKey(d,styLook(d,rec),rec)!==k)continue;removeObj('items',key);addObj('items',key,rec);n++;}
    if(n){ROOM.dirty=1;ROOM.ver++;try{lampLook();}catch(e){}}}
@@ -48906,7 +48906,7 @@ renderer.renderBufferDirect=function(cam,sc,g,m,o,gr){
   finally{SMO.can=0;}};}
 /* once a frame (from landTick) */
 function smoTick(){const t=performance.now();SMO.dt=Math.min(100,t-SMO.t);SMO.t=t;SMO.f++;SMO.made=SMO.looked=0;SMO.late=SMO.n;SMO.n=0;SMO.on=SMO.ok&&(!intro||TRD.ready)/* at the start everything is made ready behind the title */;smoHook();if(!SMO.dbg){SMO.dbg=1;/* asking the driver for its complaints about each shader holds the game up four times; there are none */renderer.debug.checkShaderErrors=!!window.__t;}}
-{const l0=landTick;landTick=function(dt){smoTick();svqTick();if(roofWork)roofWork();if(CRK.jobs&&CRK.jobs.size)CRK.work(3);return l0(dt);};}
+{const l0=landTick;landTick=function(dt){smoTick();svqTick();if(roofWork)roofWork();if(CRK.jobs&&CRK.jobs.size)CRK.work(intro?12:3);return l0(dt);};}
 /* the pictures that are drawn anew every frame (or every few) */
 {const inn=f=>function(){const a=SMO.in;SMO.in=SMO.on?1:0;try{return f.apply(this,arguments);}finally{SMO.in=a;}},c0=composer.render;composer.render=inn(function(){if(SMO.fc===SMO.f)smoTick();SMO.fc=SMO.f;return c0.apply(composer,arguments);});
   riPass=inn(riPass);vmRenderPass=inn(vmRenderPass);renderMap=inn(renderMap);invMapPic=inn(invMapPic);mirrorTick=inn(mirrorTick);}
@@ -58112,8 +58112,8 @@ CRK.ink=g=>{const I=g.userData.ink,p=g.attributes.position,n=g.attributes.normal
 CRK.kindGo=function*(id,f,o={}){if(CRK.k[id])return;const mk=q=>()=>{const C=CRK.make({...o,...q});f(C);return C;},A=yield*styTry(mk({}));yield;const L=yield*styTry(mk({lo:1}));yield;const full=A.done();yield;const lo=L.done();yield;if(!CRK.k[id])CRK.k[id]={id,full,lo,B:A.B,ix:A.ix,legs:A.legs.map(l=>{const p=n=>A.B[n].p,a=p(l.a),b=p(l.b),c=p(l.c),d1=sub(b,a),d2=sub(c,b);return{...l,h:a,f:c,l1:Math.hypot(d1[1],d1[2]),l2:Math.hypot(d2[1],d2[2]),t1:Math.atan2(d1[2],-d1[1]),t2:Math.atan2(d2[2],-d2[1]),ax:Math.atan2(c[0]-a[0],a[1]-c[1])};}),n:A.B.length};};
 CRK.kind=function(id,f,o){if(!CRK.k[id]){const s=SL.sync,q=SL.on;SL.sync=1;SL.on=0;try{for(const _ of CRK.kindGo(id,f,o));}finally{SL.sync=s;SL.on=q;}}return CRK.k[id];};
 /* is it there? If not it's made, a few ms a frame (13pc): one took a tenth of a second */
-CRK.jobs=new Map();CRK.soon=(id,f,o)=>{if(CRK.k[id])return true;if(!CRK.jobs.has(id))CRK.jobs.set(id,CRK.kindGo(id,f,o));return false;};
-CRK.work=ms=>{for(const[id,g]of CRK.jobs){SL.end=performance.now()+ms;let d;try{do d=g.next().done;while(!d&&performance.now()<SL.end);}catch(e){console.error('creature '+id,e);d=true;}if(d)CRK.jobs.delete(id);return;}};
+CRK.jobs=new Map();CRK.soon=(id,f,o)=>{if(CRK.k[id]||CRK.bad)return true;if(!CRK.jobs.has(id))CRK.jobs.set(id,CRK.kindGo(id,f,o));return false;};
+CRK.work=ms=>{for(const[id,g]of CRK.jobs){SL.end=performance.now()+ms;let d;try{do d=g.next().done;while(!d&&performance.now()<SL.end);}catch(e){console.error('creature '+id,e);d=true;CRK.bad=1;/* nobody waits for one that can't be made */}if(d)CRK.jobs.delete(id);return;}};
 /* ---- one animal's bones ---- */
 CRK.Body=class{constructor(K){this.K=K;const n=K.n;this.R=new Float32Array(n*3);this.T=new Float32Array(n*3);this.S=new Float32Array(n*3).fill(1);this.M=new Float32Array(n*12);this.u=K.B.map(b=>b.up);this.p=new Float32Array(n*3);K.B.forEach((b,i)=>this.p.set(b.p,i*3));this.ix=K.ix;this.rest();this.solve();}
   rest(){this.R.fill(0);this.T.fill(0);this.S.fill(1);}
@@ -58323,7 +58323,7 @@ function make(rec){const g=new THREE.Group(),kind=henOf(rec),M=mats(),K=henKind(
   return g;}
 Object.assign(ITEM_BY.chicken,{make,soon:rec=>henSoon(henOf(rec))});
 /* a thing can say that it has more to make first (`soon`): whoever sets things out a little a frame comes back to it later (landOne, miniContent...) */
-{const s0=styReady;styReady=function(rec,pri){const a=s0(rec,pri),d=rec&&ITEM_BY[rec.type];return d&&d.soon&&!STY.shot?d.soon(rec)&&a:a;};}
+{const s0=styReady;styReady=function(rec,pri){const a=s0(rec,pri),d=pri&&rec&&ITEM_BY[rec.type]/* (0: it's in your hand, or you've just picked that look: at once) */;return d&&d.soon&&!STY.shot?d.soon(rec)&&a:a;};}
 CRK.henMake=make;
 setTimeout(()=>{try{iconFor(ITEM_BY.chicken);renderTray();}catch(e){}},0);
 /* breeds are styles (12w8b): one item, five looks, chosen like any other style; the bird itself is drawn here, not by the styles' kit */
@@ -72003,12 +72003,12 @@ const join=function*(o,it,F,N){const L=[];o.traverse(m=>{if(m.isMesh&&!m.isInsta
     if(!any){put(G0);continue;}yield;const G=new THREE.BufferGeometry();let at=0;K.forEach((k,j)=>{const a=new Float32Array(out.length*S[j]);for(let i=0;i<out.length;i++)for(let q=0;q<S[j];q++)a[i*S[j]+q]=out[i][at+q];G.setAttribute(k,new THREE.BufferAttribute(a,S[j]));at+=S[j];});ORG.set(m,G0);put(G);m.userData.own=1;}};
 const lot=function*(id){const F=LF.get(id);if(!F||!state)return;const L=[];for(const[k,o]of objs.items){const it=state.items[k];if(it&&it.type==='roof'&&it.lot===id&&!it.bp)L.push([o,it,k]);}
   for(const[o,it,k]of L){if(objs.items.get(k)!==o)continue;const N=L.filter(q=>objs.items.get(q[2])===q[0]).map(q=>q[1]).filter(q=>q!==it&&hits(it,q,F)),sig=N.map(q=>[q.gx,q.gy,q.rot,q.l,q.rw,q.rd,q.shape,q.ht,q.cv,q.ov].join()).join('|');if((o.userData.rfJ||'')===sig)continue;
-    try{const j=join(o,it,F,N);let gone=false;while(!j.next().done){yield;if(objs.items.get(k)!==o||LF.get(id)!==F){gone=true;break;}}if(!gone)o.userData.rfJ=sig;}catch(e){console.warn('roofs',e);}yield;}};
+    /* '~': being cut; whoever changes the roof meanwhile (its wall comes, roofKit) empties it, and it's done once more */o.userData.rfJ='~';try{const j=join(o,it,F,N);let gone=false;while(!j.next().done){yield;if(objs.items.get(k)!==o||LF.get(id)!==F){gone=true;break;}}if(!gone&&o.userData.rfJ==='~')o.userData.rfJ=sig;}catch(e){console.warn('roofs',e);}yield;}};
 /* on with it until the time is up. now: a roof of your own, put up or pulled: right away */
 const now=id=>!LND.on&&!intro&&!(state&&state.lots&&state.lots[id]&&state.lots[id].npc);
 const go=ms=>{const t=performance.now();do{if(!job){let id=null;for(const[k,f]of todo)if(fr-f>8||now(k)){id=k;break;}if(id===null)return;todo.delete(id);job={id,g:lot(id)};}if(job.g.next().done)job=null;}while(performance.now()-t<ms);};
 const run=()=>{on=false;if(!job||now(job.id))go(6);};
-roofWork=()=>{fr++;if(todo.size||job)go(LND.on||intro?10:4);};roofBusy=id=>id?todo.has(id)||!!job&&job.id===id:todo.size>0||!!job;
+roofWork=()=>{fr++;if(todo.size||job)go(Math.max(LND.on||intro?10:4,SMO.dt*.2));};roofBusy=id=>id?todo.has(id)||!!job&&job.id===id:todo.size>0||!!job;
 const ask=roofJoin=rec=>{if(!rec||rec.type!=='roof'||!rec.lot)return;todo.set(rec.lot,fr);if(!on){on=true;queueMicrotask(run);}};
 const a0=addObj;addObj=function(kind,key,rec){const r=a0.apply(this,arguments);if(kind==='items')ask(rec);return r;};const r0=removeObj;removeObj=function(kind,key){if(kind==='items'){const o=objs.items.get(key);if(o&&o.userData.rf){o.userData.rfOut=1;ask({type:'roof',lot:o.userData.rf});}}return r0.apply(this,arguments);};
 const m0=ITEM_BY.roof.make;ITEM_BY.roof.make=rec=>{const g=m0(rec);if(rec&&rec.lot)g.userData.rf=rec.lot;return g;};}

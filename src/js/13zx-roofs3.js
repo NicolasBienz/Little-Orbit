@@ -52,12 +52,12 @@ const join=function*(o,it,F,N){const L=[];o.traverse(m=>{if(m.isMesh&&!m.isInsta
     if(!any){put(G0);continue;}yield;const G=new THREE.BufferGeometry();let at=0;K.forEach((k,j)=>{const a=new Float32Array(out.length*S[j]);for(let i=0;i<out.length;i++)for(let q=0;q<S[j];q++)a[i*S[j]+q]=out[i][at+q];G.setAttribute(k,new THREE.BufferAttribute(a,S[j]));at+=S[j];});ORG.set(m,G0);put(G);m.userData.own=1;}};
 const lot=function*(id){const F=LF.get(id);if(!F||!state)return;const L=[];for(const[k,o]of objs.items){const it=state.items[k];if(it&&it.type==='roof'&&it.lot===id&&!it.bp)L.push([o,it,k]);}
   for(const[o,it,k]of L){if(objs.items.get(k)!==o)continue;const N=L.filter(q=>objs.items.get(q[2])===q[0]).map(q=>q[1]).filter(q=>q!==it&&hits(it,q,F)),sig=N.map(q=>[q.gx,q.gy,q.rot,q.l,q.rw,q.rd,q.shape,q.ht,q.cv,q.ov].join()).join('|');if((o.userData.rfJ||'')===sig)continue;
-    try{const j=join(o,it,F,N);let gone=false;while(!j.next().done){yield;if(objs.items.get(k)!==o||LF.get(id)!==F){gone=true;break;}}if(!gone)o.userData.rfJ=sig;}catch(e){console.warn('roofs',e);}yield;}};
+    /* '~': being cut; whoever changes the roof meanwhile (its wall comes, roofKit) empties it, and it's done once more */o.userData.rfJ='~';try{const j=join(o,it,F,N);let gone=false;while(!j.next().done){yield;if(objs.items.get(k)!==o||LF.get(id)!==F){gone=true;break;}}if(!gone&&o.userData.rfJ==='~')o.userData.rfJ=sig;}catch(e){console.warn('roofs',e);}yield;}};
 /* on with it until the time is up. now: a roof of your own, put up or pulled: right away */
 const now=id=>!LND.on&&!intro&&!(state&&state.lots&&state.lots[id]&&state.lots[id].npc);
 const go=ms=>{const t=performance.now();do{if(!job){let id=null;for(const[k,f]of todo)if(fr-f>8||now(k)){id=k;break;}if(id===null)return;todo.delete(id);job={id,g:lot(id)};}if(job.g.next().done)job=null;}while(performance.now()-t<ms);};
 const run=()=>{on=false;if(!job||now(job.id))go(6);};
-roofWork=()=>{fr++;if(todo.size||job)go(LND.on||intro?10:4);};roofBusy=id=>id?todo.has(id)||!!job&&job.id===id:todo.size>0||!!job;
+roofWork=()=>{fr++;if(todo.size||job)go(Math.max(LND.on||intro?10:4,SMO.dt*.2));};roofBusy=id=>id?todo.has(id)||!!job&&job.id===id:todo.size>0||!!job;
 const ask=roofJoin=rec=>{if(!rec||rec.type!=='roof'||!rec.lot)return;todo.set(rec.lot,fr);if(!on){on=true;queueMicrotask(run);}};
 const a0=addObj;addObj=function(kind,key,rec){const r=a0.apply(this,arguments);if(kind==='items')ask(rec);return r;};const r0=removeObj;removeObj=function(kind,key){if(kind==='items'){const o=objs.items.get(key);if(o&&o.userData.rf){o.userData.rfOut=1;ask({type:'roof',lot:o.userData.rf});}}return r0.apply(this,arguments);};
 const m0=ITEM_BY.roof.make;ITEM_BY.roof.make=rec=>{const g=m0(rec);if(rec&&rec.lot)g.userData.rf=rec.lot;return g;};}

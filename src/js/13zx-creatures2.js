@@ -129,7 +129,7 @@ function make(rec){const g=new THREE.Group(),kind=henOf(rec),M=mats(),K=henKind(
   return g;}
 Object.assign(ITEM_BY.chicken,{make,soon:rec=>henSoon(henOf(rec))});
 /* a thing can say that it has more to make first (`soon`): whoever sets things out a little a frame comes back to it later (landOne, miniContent...) */
-{const s0=styReady;styReady=function(rec,pri){const a=s0(rec,pri),d=rec&&ITEM_BY[rec.type];return d&&d.soon&&!STY.shot?d.soon(rec)&&a:a;};}
+{const s0=styReady;styReady=function(rec,pri){const a=s0(rec,pri),d=pri&&rec&&ITEM_BY[rec.type]/* (0: it's in your hand, or you've just picked that look: at once) */;return d&&d.soon&&!STY.shot?d.soon(rec)&&a:a;};}
 CRK.henMake=make;
 setTimeout(()=>{try{iconFor(ITEM_BY.chicken);renderTray();}catch(e){}},0);
 /* breeds are styles (12w8b): one item, five looks, chosen like any other style; the bird itself is drawn here, not by the styles' kit */

@@ -34,7 +34,7 @@ renderer.renderBufferDirect=function(cam,sc,g,m,o,gr){
   finally{SMO.can=0;}};}
 /* once a frame (from landTick) */
 function smoTick(){const t=performance.now();SMO.dt=Math.min(100,t-SMO.t);SMO.t=t;SMO.f++;SMO.made=SMO.looked=0;SMO.late=SMO.n;SMO.n=0;SMO.on=SMO.ok&&(!intro||TRD.ready)/* at the start everything is made ready behind the title */;smoHook();if(!SMO.dbg){SMO.dbg=1;/* asking the driver for its complaints about each shader holds the game up four times; there are none */renderer.debug.checkShaderErrors=!!window.__t;}}
-{const l0=landTick;landTick=function(dt){smoTick();svqTick();if(roofWork)roofWork();if(CRK.jobs&&CRK.jobs.size)CRK.work(3);return l0(dt);};}
+{const l0=landTick;landTick=function(dt){smoTick();svqTick();if(roofWork)roofWork();if(CRK.jobs&&CRK.jobs.size)CRK.work(intro?12:3);return l0(dt);};}
 /* the pictures that are drawn anew every frame (or every few) */
 {const inn=f=>function(){const a=SMO.in;SMO.in=SMO.on?1:0;try{return f.apply(this,arguments);}finally{SMO.in=a;}},c0=composer.render;composer.render=inn(function(){if(SMO.fc===SMO.f)smoTick();SMO.fc=SMO.f;return c0.apply(composer,arguments);});
   riPass=inn(riPass);vmRenderPass=inn(vmRenderPass);renderMap=inn(renderMap);invMapPic=inn(invMapPic);mirrorTick=inn(mirrorTick);}
