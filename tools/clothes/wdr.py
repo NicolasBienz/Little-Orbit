@@ -16,7 +16,7 @@ def click(q,i=0,button=None):
     if r:post('/do',json.dumps([["move",r[0],r[1],2],["click",r[0],r[1]]+([button] if button else [])]))
     ev('DRW(1)')
 W=lambda:J('CLO.me.wear')or{}
-size=sys.argv[1];post('/size',size);ev("CLO.me.wear=null;WDR.no=0;if(!document.getElementById('custom').hidden)custClose(true);CLO.outfits().length=0;custOpen();showChar();WDR.tab;1");ev('DRW(2)')
+size=sys.argv[1];post('/size',size);ev("CLO.me.wear=null;WDR.no=0;if(!document.getElementById('custom').hidden)custClose(true);CLO.outfits().length=0;CLO.outSave();custOpen();showChar();WDR.tab;1");ev('DRW(2)')
 for t,s,i in[('hat','hat','beanie'),('neck','neck','scarf'),('coat','coat','bomber'),('bottom','bottom','jeans'),('shoes','shoes','sneaker'),('gloves','gloves','gloves')]:
     click('#wdTabs [data-t=%s]'%t);click('.wdC[data-id=%s]'%i);ok('wears '+i,s in W() and W()[s][0]==i,W())
 click('.wdS',2);a=W()['gloves'][1];ok('style',a==J("CLO.L.gloves.styles[2].id"),a)
