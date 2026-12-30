@@ -7,7 +7,7 @@ MBS.heart=B=>{if(!scene||!state.maze)return;shape();const m=new THREE.Group(),a=
  scene.add(m);L.push({m,B,u,d,y:(B.D.mid||2)+.6,vy:5,t:0,k:3.6});sample('gd-pop',{g:.5,rate:.8});};
 MBS.hearts=dt=>{for(let i=L.length-1;i>=0;i--){const o=L[i];o.t+=dt;let end=o.t>16||o.B.hp<=0||o.B.off||!state.maze;
  if(!end){const g=Math.max(0,groundH(o.u))+.62;if(o.y>g||o.vy>0){o.vy-=13*dt;o.y=Math.max(g,o.y+o.vy*dt);v.copy(o.u).addScaledVector(o.d,o.k*dt/R).normalize();if(!(mazePen(v,.6)>0)){o.u.copy(v);o.d.addScaledVector(o.u,-o.d.dot(o.u)).normalize();}if(o.y<=g&&o.vy<0){o.vy=o.vy<-3?-o.vy*.4:0;o.k*=.4;}}
-  if(fp&&!VIT.down&&profile.hp<hpMax()-1&&o.t>.35&&o.y-(fp.y||0)<1.8&&o.u.angleTo(fp.p)*R<1.25&&(fp.y||0)<o.y+1){heal(25);sample('ck-ding',{g:.7,rate:1.15});end=true;}
+  if(fp&&!VIT.down&&profile.hp<hpMax()-1&&o.t>.35&&o.y-(fp.y||0)<1.8&&o.u.angleTo(fp.p)*R<1.25&&(fp.y||0)<o.y+1){heal(25);cue('mazeBeat');end=true;}
   const b=o.vy?0:.08*Math.sin(o.t*3.2),q=1+.10*Math.max(0,Math.sin(o.t*7));o.m.position.copy(o.u).multiplyScalar(R+o.y+b);o.m.quaternion.setFromUnitVectors(Y,o.u).multiply(ro.setFromAxisAngle(Y,o.t*2.2));o.m.scale.setScalar(Math.min(1,o.t*5)*q);o.m.visible=o.t<13||Math.sin(o.t*22)>-.2;}
  if(end){if(o.m.parent)o.m.parent.remove(o.m);L.splice(i,1);}}};
 MBS.HL=L;}

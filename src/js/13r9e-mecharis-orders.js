@@ -12,7 +12,7 @@ const mcrEasy=(g,k)=>{const q=MCF_GOODS[g];if(!q||!q.tier||q.r>k)return false;if
 const mcrNow=c=>c.seq&&c.seq.find(g=>(c.in&&c.in[g]||0)<(c.need&&c.need[g]||0));
 function mcrLim(c,k,l,belt){if(c.belt&&!belt)return 0;if(c.seq&&mcrNow(c)!==k)return 0;if(c.set){const I=g=>c.in&&c.in[g]||0,has=g=>I(g)+(belt?0:Math.max(0,Math.min(profile.res[g]||0,mcrFresh(c,g)-I(g))));let m=1e9;for(const g in c.set)if(g!==k)m=Math.min(m,Math.floor(has(g)/c.set[g]));const box=Math.max(1,Math.ceil(c.need[k]/c.set[k]/5));return Math.max(0,Math.min(l,(m+box)*c.set[k]-I(k)));}return l;}
 /* its turn is over: the next good counts from now on */
-function mcrNext(c,k){if(!c.seq||!c.need||!c.m0||(c.in[k]||0)<c.need[k])return;const g=mcrNow(c);if(!g)return;c.m0[g]=mcrEver(g);if(c.u)delete c.u[g];c.sw=[k,Date.now()];sample('props-shop-bell',{g:.3,rate:1.2});toast(`Now ${mcrPlu(g,c.need[g])}`,true);}
+function mcrNext(c,k){if(!c.seq||!c.need||!c.m0||(c.in[k]||0)<c.need[k])return;const g=mcrNow(c);if(!g)return;c.m0[g]=mcrEver(g);if(c.u)delete c.u[g];c.sw=[k,Date.now()];cue('mecNext');toast(`Now ${mcrPlu(g,c.need[g])}`,true);}
 /* what still lies on the belt of the turn before goes through the Dispatch into the bag, or it would stop the next good */{const w0=mcrWant;mcrWant=function(w){const o=w0(w);if(w==='ship')for(const c of mcrOrd())if(c.sw&&Date.now()-c.sw[1]<4e4&&!o[c.sw[0]])o[c.sw[0]]=8;return o;};}
 const mcrPck=(r,L)=>L.length?L[Math.floor(r()*L.length)]:null,mcrMine=k=>Object.keys(MCF_GOODS).filter(g=>MCF_GOODS[g].tier&&MCF_GOODS[g].r<=k&&mcrMade(g));
 /* those of the last ranks more often, as on the rest of the board */const mcrLate=(r,L,k)=>{const W=[];for(const g of L)for(let i=k-MCF_GOODS[g].r<=1?3:k-MCF_GOODS[g].r<=3?2:1;i--;)W.push(g);return mcrPck(r,W);};

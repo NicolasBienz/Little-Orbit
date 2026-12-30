@@ -15,13 +15,13 @@ const EV={
  spindown:[['mechanical-ratchet-heavy',.18,1.2]],sawspin:[['mechanical-ratchet-heavy',.26,1.6]],crank:[['mechanical-ratchet-heavy',.36,.9,0,.5]],
  sizzle:[['gd-steam',.18,1.3]],steam:[['gd-steam',.30,1]],slosh:[['props-splash',.22,1.3,0,.5]],gurgle:[['lum-gurgle',.16,1.4,0,.6]],glass:[['ck-clink',.30,1.4]],
  scrape:[['foley-wood-slide',.35,.8]],shoulder:[['foley-fabric-slide',.40,.9],['impact-medium-soft',.20,1]],thud:[['impact-heavy-soft',.35,1.2]],squeak:[['transform-stretch',.20,1.7,0,.3]],clank:[['mechanical-lock-heavy',.32,1.2]],pluck:[['pop-large-bubble',.34,1.3]],
- toot:[['ck-tada',.30,1.1,0,.55]],valve:[['ck-knob',.42,.8]],servo:[['ck-whirr',.10,1.7,0,.35]],beep:[['ck-knob',.34,1.6]],blip:[['ck-knob',.30,1.9]],coo:[['bol-squawk2',.13,.55,0,.5]],
+ toot:[['bol-horn',.22,1.4,0,.45]],valve:[['ck-knob',.42,.8]],servo:[['ck-whirr',.10,1.7,0,.35]],beep:[['ck-knob',.34,1.6]],blip:[['ck-knob',.30,1.9]],coo:[['bol-squawk2',.13,.55,0,.5]],
  cylturn:[['mechanical-ratchet-heavy',.32,1.3,0,.18]],cylopen:[['mechanical-latch-heavy',.42,.85]],cylshut:[['mechanical-switch-heavy',.50,.8]],cupsout:[['foley-paper-slide',.36,1.2],['gd-links',.10,.7]],pop:[['pop-large-out',.42,1]],
  chomp:[['gd-chomp',.40,1]],munch:[['ck-crack',.34,.8]],gulp:[['bol-sip',.30,.8,0,.5],['pop-large-bubble',.25,.7,.18]],yawn:[['transform-empty',.24,.6]],purr:[['bol-engine',.08,.7,0,.8]]};
 GBG.say=(id,ev,o={})=>{const L=EV[id+'.'+ev]||EV[ev],k=o.k??1;if(!L||k<.02)return;for(const[n,g,r=1,at=0,dur=0]of L)try{sample(n,{g:g*k,rate:r*(.97+Math.random()*.06),at,dur});}catch(e){}};
 GBG.EV=EV;
 /* the explosions: every rocket its own */
-RKT.snd=(k,h,s)=>{const two=k==='rkpoint'||k==='rkfour'||k==='rksteer',r=(.95+Math.random()*.1)/Math.sqrt(s);sample(two?'gd-boom2':'gd-boom1',{g:.85*h,rate:k==='rkdrum'?1.5:r});if(k==='rkpoint')sample('props-splash',{g:.3*h,rate:.7,dur:.6});if(k==='rkfour')sample('ck-tada',{g:.22*h,rate:.9,dur:.8});if(k==='rkshark')sample('gd-chomp',{g:.4*h,rate:.8});if(k==='rkdrum')sample('ck-pops',{g:.35*h,rate:1.1,at:.05,dur:.8});};
+RKT.snd=(k,h,s)=>{const two=k==='rkpoint'||k==='rkfour'||k==='rksteer',r=(.95+Math.random()*.1)/Math.sqrt(s);sample(two?'gd-boom2':'gd-boom1',{g:.85*h,rate:k==='rkdrum'?1.5:r});if(k==='rkpoint')sample('props-splash',{g:.3*h,rate:.7,dur:.6});if(k==='rkfour')sample('celebration-popper',{g:.4*h,rate:.8});if(k==='rkshark')sample('gd-chomp',{g:.4*h,rate:.8});if(k==='rkdrum')sample('ck-pops',{g:.35*h,rate:1.1,at:.05,dur:.8});};
 /* ---- lasting ones: a loop each, made the first time it's wanted, silent when not ---- */
 const LP={};const loop=(n,g,rate)=>{let q=LP[n];const A=g>.002||q?audio():null;if(!A||!q&&g<=.002)return;if(!q){const b=smpLoad(n);if(!b)return;const s=A.createBufferSource(),v=A.createGain();s.buffer=b;s.loop=true;v.gain.value=0;s.connect(v).connect(sfxGain||masterGain);s.start();q=LP[n]={s,v};}
  q.v.gain.setTargetAtTime(g,A.currentTime,.05);q.s.playbackRate.setTargetAtTime(rate,A.currentTime,.05);q.at=performance.now();if(g<=.002&&q.v.gain.value<.002){q.s.stop();q.s.disconnect();q.v.disconnect();delete LP[n];}};

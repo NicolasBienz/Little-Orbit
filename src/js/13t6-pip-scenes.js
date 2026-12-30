@@ -20,7 +20,7 @@ const PIP_SCENE={
  5(done){const u=pipP('hill',-.95,.15),u2=pipP('hill',-.10,.15),F=pipP('hill',-.5,3.6).sub(pipP('hill',-.5,0)).normalize(),c=pipP('hill',-.5,.1),A=()=>PIPY.P.g.position;let n=0;
   cinPlay([{T:1.2,out:.9,end(){pipSkip(pipDark(c));pipStage(u,F,1);pipSit(u2,F,'sit');}},
    {T:4.6,in:1,say:['Pip','This is my best spot. Don\'t tell the hens, they\'d all want to come.'],cam:k=>pipSee(c,F,{r:1.5,b:-3.6+.5*k,u:.9,h:.8,fov:44})},
-   {T:6.6,tick(k,dt){if(k*9>n){n++;pipMeteor(c,F);if(n===1)pSnd('shimmer-short-soft',.4);}},say:['Pip','There! And there! Quick, think of something round!'],cam:k=>pipSee(c,F,{r:.3,b:2.9,u:1.2,h:2.4+.5*k,ft:.6,fov:62})},
+   {T:6.6,tick(k,dt){if(k*9>n){n++;pipMeteor(c,F);if(n===1)cue('pipStars');}},say:['Pip','There! And there! Quick, think of something round!'],cam:k=>pipSee(c,F,{r:.3,b:2.9,u:1.2,h:2.4+.5*k,ft:.6,fov:62})},
    {T:5,say:['Pip','See that little light over there? That\'s your place. I say goodnight to it.'],do(){PIPY.busy={act:'point',face:F.clone()};},cam:k=>pipSee(c,F,{r:-1.7,b:-2.6-.3*k,u:.9,h:1.0,fov:44})},
    {T:4,out:1,say:['Pip','...Did you wish for something? I wished for soup.'],do(){pipSit(u2,F,'sit');},cam:k=>pipSee(c,F,{r:-.6,b:-3.0,u:1,h:.75,fov:42})}],{done(){pipUnstage(1);done();}});},
  7(done){const a=pipP('yard',2.9,2.5),fi=pipP('yard',4,2.1),F=fi.clone().sub(a).normalize(),me=pipP('yard',3.7,3.3),F2=fi.clone().sub(me).normalize();const L=['Mud on both boots, and a hat full of rain,','you came down from the sky, and you came back again!','The hens think you\'re strange, and the cow thinks you\'re sweet,','and there\'s mud on both boots, but there\'s room for your feet!'];
@@ -70,7 +70,7 @@ function pipCake(){if(PIPJ.on||!pipCakeLit())return;const o=PIP.ck,c=pipCakeP(),
   {T:4,in:.8,say:['Pip','A cake! With FIRE on it! Quick, before the hens see!'],cam:k=>pipSee(c,F,{r:.3-.3*k,b:-2.9,u:1.5,h:.85,fov:44})},
   {T:3.4,say:['Pip','Together! One... two... carrot!'],do(){PIPY.busy={act:'wave',face:c.clone().sub(he)};},cam:k=>pipSee(c,F,{r:-.1,b:-2.2+.3*k,u:1.3,h:.95,fov:40})},
   {T:4.6,out:.9,say:['Pip','I wished for you to come. And you\'re HERE! It works backwards!'],do(){o.out=1;pSnd('foley-paper-slide',.35,1.6);for(const f of o.f)pBits(f.getWorldPosition(pipV(0,0,0)),3,['#f4f0e8','#c8c4bc'],{puff:1,r:.06,up:.8,out:.2,s:.05,T:.9});PIPY.busy={act:'dance',face:F.clone()};pSnd('celebration-popper',.45);pSnd('bol-cheer',.25,1.1,{dur:2});for(let i=0;i<4;i++)pipSign(i%2?'heart':'note',pipAt(at(-.8+i*.5,-.2),1.7),2.2,.3);},cam:k=>pipSee(c,F,{r:.3*k,b:-3.0,u:1.5,h:.9,fov:46})}],
-  {done(){o.out=0;PIP.S().bc=n;pipUnstage(1);needAdd('food',30);needAdd('cozy',15);const h=pipHeart(40);PW.save();saveProfile();pipCard('Pip\'s birthday',null,h?[[PIC.heart,'+'+h]]:[]);pSnd('ck-tada',.35);}});}
+  {done(){o.out=0;PIP.S().bc=n;pipUnstage(1);needAdd('food',30);needAdd('cozy',15);const h=pipHeart(40);PW.save();saveProfile();pipCard('Pip\'s birthday',null,h?[[PIC.heart,'+'+h]]:[]);cue('pipBirthday');}});}
 PIP_LIV.push({t:'Birthday cake',s:'Blow out the candles',at:pipCakeP,y:-1,m:1.7,on:pipCakeLit,f:pipCake});
 PW.mark('pip',()=>PIP.on&&!CIN.on&&!PIPJ.on&&pipCakeLit()?[{at:pipAt(pipCakeP(),1.75),ic:PIC_CAKE,c:'#f0485a',edge:1,t:'Pip\'s birthday'}]:null);
 /* the answers under what Pip says: at most four */
