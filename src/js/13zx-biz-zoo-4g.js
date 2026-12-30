@@ -4,7 +4,7 @@
 const PI=Math.PI,TAU=PI*2,sin=Math.sin,cos=Math.cos,W=0xfdf6e2,KS=['elephant','giraffe','lion','goat','flamingo','redpanda','monkey','sealion','sheep'],BC=[0xe8485a,0xf6c040,0x4a9ad0,0x6ab84a,0xf08a9a];
 /* the kit of things (Z) on the kit of small props (K of 13n5fb1b): just what S.plush asks for */
 const onK=K=>{const cat=P=>{const c=new THREE.CatmullRomCurve3(P.map(p=>new THREE.Vector3(...p)));return c.getPoints(P.length*3).map(v=>[v.x,v.y,v.z]);};return{c:h=>cS(h),g:h=>cP(h),sp:(r,m,x=0,y=0,z=0,s)=>K.ball(x,y,z,r*(s?s[0]:1),r*(s?s[1]:1),r*(s?s[2]:1),m,{seg:9}),tb:(a,b,r,m)=>K.tube([a,b],r,6,m),rd:(P,r,m)=>K.tube(cat(P),r,6,m),at:(x,y,z,ry,f)=>{K.push();K.mv(x,y,z);if(ry)K.ry(ry);f();K.pop();}};};
-for(const k of KS)BZH.MK['toy_'+k]=K=>ZTK(onK(K),{}).plush(k,.25,0,-.03,0);
+for(const k of KS)BZH.MK['toy_'+k]=K=>ZTK(onK(K),{}).plush0(k,.25,0,-.03,0);
 const go=f=>htAnim((t,dt,H,P,Gr)=>{if(P.till){const u=P.till.userData;P.till.position.z=(u.z0??=P.till.position.z)+.085*H.k;}if(P.rack){const u=P.rack.userData;u.v=(u.v||0)+((H.on?1.5:.0)-(u.v||0))*Math.min(1,dt*1.6);P.rack.rotation.y+=u.v*dt;}if(P.bal){P.bal.rotation.z=.05*sin(t*1.1);P.bal.rotation.x=.04*sin(t*.83+1);}const n=typeof LIT!=='undefined'&&LIT.dayK<.35;if(P.glow&&P.glow.visible!==n)P.glow.visible=n;if(f)f(t,dt,H,P,Gr);});
 const shop=(Z,K)=>{const S=ZTK(Z,K);S.pq=.78;return S;};
 /* a row of toys, a turning stand with postcards, the till, a bunch of balloons, a basket full of toys, a little sign with a paw */
