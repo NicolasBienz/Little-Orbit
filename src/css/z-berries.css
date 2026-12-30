@@ -1,0 +1,10 @@
+/* the small line under an item's name (ITEM_SUB, 12v2) */
+.isub{display:block;font-style:normal;font-weight:700;font-size:.68em;line-height:1.25;color:#b9ee5a;letter-spacing:.01em}
+#hoverName .isub{-webkit-text-stroke:4px #14112b;paint-order:stroke fill}
+#hotbarName .isub{text-align:center;font-size:12px}
+.cc .isub{display:inline;margin-left:.4em}
+/* on light cards: dark enough to read, and room for the second line */
+#frPan .isub{font-size:10px;line-height:1;color:#4b7a0c;margin-top:1px}
+#frPan .frS:has(.isub){gap:0}#frPan .frS:has(.isub) small{margin-bottom:5px;line-height:1.1}
+#frPan .frS:has(.isub) .frI{height:27px;line-height:27px}#frPan .frS:has(.isub) .frI .icf{width:29px;height:29px}
+@media (max-height:700px){#frPan .frS:has(.isub) .frI{height:21px;line-height:21px}#frPan .frS:has(.isub) .frI .icf{width:23px;height:23px}}

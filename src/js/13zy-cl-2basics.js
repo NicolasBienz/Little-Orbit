@@ -3,16 +3,16 @@
 {
 const PI=Math.PI,S=Math.sin,C=Math.cos,mn=Math.min,mx=Math.max;
 /* ================= T-shirt ================= */
-CLO.add({id:'tee',n:'T-shirt',slot:'top',cat:'tops',cover:{arm:.30,y0:.292,y1:.556},
+CLO.add({id:'tee',n:'T-shirt',slot:'top',cat:'tops',cover:{arm:.30,y0:.292,y1:.617},
  styles:[{id:'plain',n:'Plain',c:['#f3f0e6','#f3f0e6']},
-  {id:'breton',n:'Breton',c:['#f4eee0','#22345f'],sl:.62,neck:{shape:'boat',f:.584,b:.597,s:.603},cover:{arm:.52}},
+  {id:'breton',n:'Breton',c:['#f4eee0','#22345f'],sl:.62,neck:{shape:'boat',f:.594,b:.603,s:.606},cover:{arm:.52}},
   {id:'ringer',n:'Ringer',c:['#f2c14a','#b8322b','#fff6df']},
-  {id:'vneck',n:'V-neck',c:['#5f7a6b','#3d5549'],neck:{shape:'v',f:.516,w:.050},cover:{v:.055}},
+  {id:'vneck',n:'V-neck',c:['#5f7a6b','#3d5549'],neck:{shape:'v',f:.520,s:.607,b:.606,w:.050},cover:{v:.055}},
   {id:'tiedye',n:'Tie-dye',c:['#f6efe0','#e0457b','#2f9fc4'],y0:.268,w:.024,ease:.020,cover:{y0:.275}},
   {id:'raglan',n:'Baseball',c:['#f5efe2','#2c4a8c','#c8322c'],sl:.66,cover:{arm:.56}}],
  draw(K,s,c){const pt={breton:{pat:'stripes',s:.0265,k:.44,c2:c[1]},tiedye:{pat:'tiedye',s:.075,c2:c[1],c3:c[2]}}[s.id]||{},f=K.fab('jersey',c[0],pt),two=s.id==='ringer'||s.id==='raglan'||s.id==='vneck',rb=K.fab('rib',two?c[1]:c[0],{sc:.62,cr:.1}),sf=s.id==='raglan'?K.fab('jersey',c[1]):f,sl=s.sl||.36;
   K.stc=s.id==='breton'||s.id==='tiedye'?K.shade(c[0],-.16):K.shade(c[0],-.20);
-  /* hangs a little loose, wider at the hem */const w=s.w||0,e0=s.ease||.012,R=K.top({fab:f,sfab:sf,ease:(y,a)=>e0+.006*K.ss(.42,.29,y)+.004*C(a)*K.ss(.50,.36,y),y0:a=>(s.y0||.282)-.006*C(a*2),neck:s.neck||{f:.572,b:.595},t1:sl,sw:t=>.013+w*.6+(.012+w*.4)*K.ss(.05,sl,t),arm:s.id==='raglan'?.02:.12,lining:K.fab('jersey',K.shade(c[0],-.12),{...pt,cr:0}),folds:{pit:1.1,waist:.8,elbow:sl>.5?.8:0,all:.6,wy:s.y0||.282},seam:s.id!=='raglan'});
+  /* hangs a little loose, wider at the hem */const w=s.w||0,e0=s.ease||.012,R=K.top({fab:f,sfab:sf,ease:CLO.m.neck((y,a)=>e0+.006*K.ss(.42,.29,y)+.004*C(a)*K.ss(.50,.36,y),{r:s.id==='breton'?.094:.084}),y0:a=>(s.y0||.282)-.006*C(a*2),neck:s.neck||{f:.598,b:.606},t1:sl,sw:t=>.013+w*.6+(.012+w*.4)*K.ss(.05,sl,t),arm:s.id==='raglan'?.02:.12,h:.0118,lining:K.fab('jersey',K.shade(c[0],-.12),{...pt,cr:0}),folds:{pit:1.1,waist:.8,elbow:sl>.5?.8:0,all:.6,wy:s.y0||.282},seam:s.id!=='raglan'});
   if(s.id==='ringer'){K.rib(R.cuffs,rb,{e:.004,in:.016,h:.0024});K.hem(R.hem,f,{n:2});}else{K.hem(R.cuffs,sf,{w:.013,n:2,stc:s.id==='raglan'?K.shade(c[1],.25):undefined});K.hem(R.hem,f,{n:2,w:.015});}
   if(s.id==='breton')K.hem(R.neck,f,{w:.010});else K.rib(R.neck,rb,{e:.011,in:.004,h:.0028});if(R.neck2&&s.id!=='breton')K.rib(R.neck2,rb,{e:.011,in:.004,h:.0028});
   /* a label inside the neck, a tag at the hem */{const l=K.spot(.300,-1.25);K.patch(l,v=>[-.007,.007,-.006+.012*v],K.fab('twill',c[1]||c[0],{cr:0}),{nu:3,nv:2,th:.0014,off:.0016,stc:'#f6efdc',ink:0});}
@@ -24,7 +24,10 @@ function fan(K,q,P,f,h){const L=(x,y,z)=>K.laid(q,x,y,z).p,n=P.length,V=[L(0,0,h
 function star(K,q,r,f,h){const P=[];for(let i=0;i<20;i++){const a=i*PI/10,k=i%4===0?r:i%4===2?r*.46:0;P.push(k?[S(a)*k,C(a)*k]:null);}for(let i=0;i<20;i++)if(!P[i]){const a=P[i-1],b=P[(i+1)%20];P[i]=[(a[0]+b[0])/2,(a[1]+b[1])/2];}fan(K,q,P,f,h);}
 function poly(K,q,P,f,h){const R=[];P.forEach((a,i)=>{const b=P[(i+1)%P.length],n=mx(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/.012));for(let k=0;k<n;k++)R.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);});fan(K,q,R,f,h);}
 function ring(K,q,x,y,rx,ry,w,f,h){const P=[],F=[],U=[],n=20;for(let i=0;i<n;i++){const a=i/n*2*PI;for(const[k,z]of[[0,-.0004],[0,h],[w,h],[w,-.0004]]){const u=[x+S(a)*(rx-k),y+C(a)*(ry-k*1.1)];U.push(u);P.push(K.laid(q,u[0],u[1],z).p);}}for(let i=0;i<n;i++)for(let j=0;j<3;j++){const a=i*4+j,b=(i+1)%n*4+j;F.push([a,b,b+1,a+1].reverse());}K.raw(P,F,f,{cr:30,uv:(p,i)=>U[i]});}
-CLO.flat={fan,star,poly,ring};
+/* a planet with its ring, r big; a bolt of lightning, r half as long: our own signs */
+function planet(K,q,r,f,f2,h=.0026){const g=-.38,c=C(g),s=S(g),t={...q,e1:q.e1.map((v,i)=>v*c+q.e2[i]*s),e2:q.e2.map((v,i)=>v*c-q.e1[i]*s)};fan(K,q,[...Array(16)].map((_,i)=>[S(i*PI/8)*r,C(i*PI/8)*r]),f,h);ring(K,t,0,0,r*1.72,r*.56,r*.25,f2,h+.0016);}
+function bolt(K,q,r,f,h=.0030){for(const P of[[[-1,-.10],[.22,.52],[.10,.10],[-.16,-.02]],[[.16,.02],[-.10,-.10],[-.22,-.52],[1,.10]]])poly(K,q,P.map(([x,y])=>[x*r,y*r]),f,h);}
+CLO.flat={fan,star,poly,ring,planet,bolt};
 /* ================= jeans ================= */
 CLO.add({id:'jeans',n:'Jeans',slot:'bottom',cat:'bottoms',cover:{y0:.26,y1:.352,leg:.104,top:.106},
  styles:[{id:'classic',n:'Classic',c:['#35568c','#d9973f','#7a4a26']},
@@ -36,7 +39,7 @@ CLO.add({id:'jeans',n:'Jeans',slot:'bottom',cat:'bottoms',cover:{y0:.26,y1:.352,
  draw(K,s,c){const W=s.wear??(s.id==='classic'||s.id==='bell'?.35:.08),f=K.fab('denim',c[0],{w:W,cr:.55}),d2=K.fab('denim',K.shade(c[0],-.16),{cr:.4,w:W*.5}),inn=K.fab('denim',K.mix(c[0],'#dfe4ea',.62),{cr:0}),cu=K.fab('metal','#c8854a',{cr:0}),ro=s.w||.009,ft=s.ft??.016,bell=s.id==='bell',y0=s.y0||.098;K.stc=c[1];
   /* wider over the shoe, longer behind; the hem sits on the shoe */const LW=(y,q)=>bell?ro*.7+.052*Math.pow(K.ss(.215,.07,y),1.25):ro+ft*K.ss(.19,.115,y)+.006*K.ss(.17,.115,y)*C(q);
   /* washed out on the thighs and knees, darker inside */const sh=(x,y,z)=>{const L=CLO.m.legAt(x<-.028?-1:1,y),q=Math.atan2(x-L[0],z-L[1]);return y>.30?1+W*.25*K.ss(.36,.30,y):1+W*(.75*K.ss(-.1,.9,C(q))*K.ss(.13,.17,y)*K.ss(.30,.24,y))-.12*K.ss(.3,-.8,C(q));};
-  const R=K.pants({fab:f,ease:.0085,y1:.352,w:LW,y0:(sd,q)=>y0+(bell?-.006:.010)*C(q),folds:{knee:bell?.6:1,ankle:bell?0:s.id==='cuffed'?.3:s.id==='black'?1.1:1,all:.35},lining:inn,lind:bell?.06:.03,sh});
+  const R=K.pants({fab:f,h:bell?.0108:.0095,ease:.0085,y1:.352,w:LW,y0:(sd,q)=>y0+(bell?-.006:.010)*C(q),folds:{knee:bell?.6:1,ankle:bell?0:s.id==='cuffed'?.3:s.id==='black'?1.1:1,all:.35},lining:inn,lind:bell?.06:.03,sh});
   if(s.id==='cuffed'){for(const l of R.legs)K.band(l,[[.004,-.004],[-.004,-.003],[-.006,.001],[-.003,.0062],[.012,.0076],[.024,.0076],[.0262,.0058],[.0262,.001]],inn,{cr:40});/* selvedge */for(const l of R.legs)K.stitch(l,{s:.0205,h:.0082,c:c[1]});for(const l of R.legs)K.stitch(l,{s:-.001,h:.0072,c:'#c8322c',d:.004});}
   else{K.hem(R.legs,f,{w:.013,h:.0024});}
   /* waistband with loops and a button */const wb=R.waist[0];K.band(wb,[[.004,-.004],[-.0015,-.0035],[-.003,.001],[-.0018,.0044],[.0205,.0046],[.0222,.0028],[.0222,-.0005]],d2,{cr:40});K.stitch(wb,{s:.0008,h:.0053});K.stitch(wb,{s:.0186,h:.0054});
@@ -51,34 +54,34 @@ CLO.add({id:'jeans',n:'Jeans',slot:'bottom',cat:'bottoms',cover:{y0:.26,y1:.352,
   if(bell){/* flowers embroidered up from the hem */const pe=K.fab('satin',c[3],{cr:0}),pe2=K.fab('satin',c[4],{cr:0}),ye=K.fab('satin',c[1],{cr:0}),gr='#4f8a4a';for(const sd of[-1,1]){const at=(y,a)=>K.legSpot(sd,y,a),o=sd*.75;K.stitch(K.legline(sd,o,.086,.190),{c:gr,d:.0004*20,w:.0014,h:.0012});for(const[y,a,r,m]of[[.106,o,.0155,pe],[.142,o+.30,.0110,pe2],[.172,o-.20,.0095,pe]]){const q=at(y,a);const P=[];for(let i=0;i<20;i++){const b=i/20*2*PI,k=r*(.72+.28*C(b*5));P.push([S(b)*k,C(b)*k]);}CLO.flat.fan(K,q,P,m,.0022);const P2=[];for(let i=0;i<8;i++)P2.push([S(i*PI/4)*r*.30,C(i*PI/4)*r*.30]);CLO.flat.fan(K,q,P2,ye,.0046);}}}}});
 /* ================= sneakers ================= */
 CLO.add({id:'sneaker',n:'Sneakers',slot:'shoes',cat:'shoes',cover:{shoe:1},
- styles:[{id:'canvas',n:'Canvas high-tops',c:['#c23a34','#f4eee0','#22242c'],hi:1},
+ styles:[{id:'canvas',n:'Canvas high-tops',c:['#c23a34','#f4eee0','#22242c'],hi:1,cover:{boot:.130}},
   {id:'court',n:'Court',c:['#f4f1e8','#2f6a4a','#e9dfc6']},
   {id:'runner',n:'Runners',c:['#3d6fa8','#f0a030','#e6e8ea','#22304a']},
   {id:'slip',n:'Checked slip-ons',c:['#f4eee0','#1e1d22','#f4eee0']},
   {id:'skate',n:'Skate',c:['#2b2d34','#d9b48a','#f2ead6','#c8463a']},
-  {id:'basket',n:'Basketball',c:['#f4f1e8','#d8412f','#22242c','#f2c14a'],hi:1}],
+  {id:'basket',n:'Basketball',c:['#f4f1e8','#d8412f','#22242c','#f2c14a'],hi:1,cover:{boot:.130}}],
  draw(K,s,c){const id=s.id,hi=s.hi,low=!hi,SL=K.sl,rb=(q,o)=>K.fab('rubber',q,{cr:0,...o}),mt=K.fab('metal','#cfd3d8',{cr:0}),bk=rb('#2a2624'),sock=K.fab('rib','#f4f0e6',{sc:.7,cr:0});
   const U={canvas:()=>K.fab('canvas',c[0],{cr:.3}),court:()=>K.fab('leather',c[0],{cr:.12}),runner:()=>K.fab('mesh',c[0],{cr:.1,sc:1.1}),slip:()=>K.fab('canvas',c[0],{pat:'checker',s:.0185,c2:c[1],cr:.1,sc:.8}),skate:()=>K.fab('suede',c[0],{cr:.4}),basket:()=>K.fab('leather',c[0],{cr:.15})}[id](),lin=K.fab(id==='canvas'?'cotton':'terry',id==='runner'?c[3]:id==='skate'?c[1]:id==='basket'?c[1]:c[2]||c[1],{cr:0}),lace=K.fab('cord',id==='runner'?c[1]:id==='basket'?c[1]:id==='skate'?c[2]:'#f8f4ea',{cr:0,sc:.7});
-  K.shoes(sd=>{const y1=hi?.166:.112;K.last({w:id==='skate'?.086:id==='runner'?.076:.080,toe:id==='runner'?.078:id==='canvas'?.080:.086,step:id==='slip'?.108:.120,heel:hi?.10:.104,up:hi?.17:.11,ra:hi?.049:.050,flare:hi?.004:.004,h:.0112});
+  K.shoes(sd=>{const y1=hi?.166:.112;K.last({w:id==='skate'?.086:id==='runner'?.076:.080,toe:id==='runner'?.078:id==='canvas'?.080:.086,step:id==='slip'?.108:.120,heel:hi?.10:.104,up:hi?.17:.11,ra:hi?.049:.050,flare:.004,h:.0155});
    const slot=id!=='slip',sw=id==='canvas'?.0125:.0150,ys=id==='runner'?.034:.028;/* collar: lower at the sides of the ankle, higher behind */const top=(a,l,y)=>y1+(hi?.010*K.ss(.0,.05,a)-.012*K.ss(.02,-.03,Math.abs(a+.01)-.03):.010*K.ss(-.02,-.055,a)+.012*K.ss(.02,.06,a))-y,sl=(a,l,y)=>a<.012||a>.124?(a<.012?(hi?(y<.10?.05:Math.abs(l)-sw-(-a+.012)*.0+(a<0?.06:0)):.05):Math.hypot(a-.112,l)-sw):y<.050?.05:Math.abs(l)-sw;
-   const R=K.panel(U,[SL((a,l,y)=>y-ys+.004),SL(top),...(slot?[SL(sl)]:[SL((a,l,y)=>a>-.052?Math.hypot(a-.004,l*1.0)-.0505+(y<.09?.05:0):.05)])],{lining:lin,lind:.05,th:.004,sh:(x,y,z)=>.80+.20*K.ss(ys,ys+.03,y)});
+   const R=K.panel(U,[SL((a,l,y)=>y-ys+.004),SL(top),...(slot?[SL(sl)]:[SL((a,l,y)=>a>-.010?Math.hypot(a-.004,l*1.35)-.044+K.ss(.112,.096,y)*.02:.05)])],{lining:lin,lind:.05,th:.004,sh:(x,y,z)=>.80+.20*K.ss(ys,ys+.03,y)});
    if(slot){/* tongue */const tf=id==='canvas'?U:K.fab(id==='basket'?'leather':id==='runner'?'mesh':'suede',id==='basket'?c[0]:id==='court'?c[2]:id==='skate'?c[1]:c[0],{cr:.4,sc:.8}),ty=y1+(hi?.026:.030);
      const T=K.panel(tf,[SL((a,l)=>.0265+.004*K.ss(.06,.0,a)-Math.abs(l)),SL((a,l,y)=>a-(hi?.018:.022)),SL((a,l,y)=>ty-y),SL((a,l,y)=>.126-a),SL((a,l,y)=>y-.05)],{off:-.0028,lining:lin,lind:.2,th:.005,edge:0});K.rib(T[2],tf,{e:.004,h:.0014,th:.0066});}
    /* edges of the throat and the collar */const ed=K.fab(id==='canvas'?'twill':'leather',id==='canvas'?c[0]:id==='court'?c[1]:id==='runner'?c[3]:id==='skate'?c[1]:id==='slip'?c[1]:c[1],{cr:0});
    if(id==='canvas'){K.hem(R[1],U,{w:.008,h:.0014,stc:c[1]});K.hem(R[2],U,{w:.009,h:.0014,stc:c[1],ink:0});}else{/* a soft padded collar */for(const l of R[1])K.band(l,[[.017,-.005],[.004,-.0066],[-.0038,-.004],[-.0046,.0004],[-.001,.0046],[.008,.0050],[.0165,.0032],[.0185,-.0004]],id==='court'||id==='slip'?ed:lin,{cr:60});if(slot)K.hem(R[2],id==='runner'?ed:U,{w:.011,h:.0018,stc:id==='court'?'#cfc8b4':undefined});}
    /* over it: toe caps, heel pieces, stripes */const over=(f,clip,o={})=>{const r=K.panel(f,[SL((a,l,y)=>y-ys+.004),...clip.map(q=>SL(q))],{off:.0022,...o});if(o.st!==0)for(const L of r.slice(1))K.stitch(L,{s:.0035,h:.0032,c:o.c,n:o.n});return r;};
    if(id==='court'){over(K.fab('leather',c[1],{cr:.1}),[(a,l,y)=>-.052-a+.3*(y-.06),(a,l,y)=>top(a,l,y)-.012]);over(U,[(a,l,y)=>.0135+.9*Math.max(0,Math.abs(l)-.020)+a-.118-.0*y,(a,l,y)=>.086-y+.25*(a-.14)]);
-    /* little holes on the toe and the side */for(let i=0;i<5;i++)for(let j=0;j<3;j++)if((i+j)%2===0)K.rivet(K.shoeSpot(.142+j*.011,(i-2)*.13),.0021,bk,-.0006);for(const t of[.60,-.60])for(let k=0;k<3;k++)K.band(K.shoeLine([[.052+k*.017,t*.72],[.026+k*.017,t*1.38]]),[[.0032,.0004],[.0028,.0026],[-.0028,.0026],[-.0032,.0004]],K.fab('leather',c[1],{cr:0}),{ink:0});}
+    /* little holes on the toe and the side */for(let i=0;i<5;i++)for(let j=0;j<3;j++)if((i+j)%2===0)CLO.flat.fan(K,K.shoeSpot(.142+j*.011,(i-2)*.13),[...Array(4)].map((_,k)=>[S(k*PI/2)*.0024,C(k*PI/2)*.0024]),bk,.0003);const g2=K.fab('leather',c[1],{cr:0});for(const t of[.74,-.74])CLO.flat.planet(K,K.shoeSpot(.030,t),.0135,g2,g2);}
    if(id==='runner'){const lf=K.fab('suede',c[1],{cr:.1}),nv=K.fab('patent',c[3],{cr:0});over(nv,[(a,l,y)=>-.036-a+.8*(y-.05),(a,l,y)=>top(a,l,y)-.016]);over(K.fab('suede',c[3],{cr:.1}),[(a,l,y)=>a-.158-.4*(y-.04),(a,l,y)=>.072-y]);
-    for(const t of[1,-1]){const L=K.shoeLine([[-.038,t*.98],[-.010,t*1.20],[.030,t*1.22],[.070,t*.98],[.100,t*.62]]);K.band(L,[[.0075,.0004],[.0068,.0032],[-.0068,.0032],[-.0075,.0004]],lf,{cr:30,f:(u,j)=>1,fs:0});K.band(K.shoeLine([[-.030,t*.78],[.010,t*.90],[.050,t*.72]]),[[.0034,.0004],[.003,.0026],[-.003,.0026],[-.0034,.0004]],K.fab('suede',c[2],{cr:0}),{ink:0});}}
-   if(id==='skate'){over(K.fab('suede',c[0],{cr:.3}),[(a,l,y)=>a-.112-.10*Math.min(1,l*l*400)*0-Math.max(0,.030-Math.abs(l))*.6,(a,l,y)=>.2-y],{n:2,c:c[2]});over(K.fab('suede',c[1],{cr:.2}),[(a,l,y)=>-.046-a+.4*(y-.06),(a,l,y)=>top(a,l,y)-.018],{n:2,c:c[2]});for(const t of[1,-1]){const L=K.shoeLine([[-.030,t*1.18],[.010,t*1.02],[.040,t*1.22],[.078,t*.80]]);K.band(L,[[.006,.0004],[.0054,.0036],[-.0054,.0036],[-.006,.0004]],K.fab('leather',c[3],{cr:0}),{cr:30});}}
-   if(id==='basket'){const rd=K.fab('leather',c[1],{cr:.1}),dk=K.fab('leather',c[2],{cr:.1});over(rd,[(a,l,y)=>a-.108-.25*(y-.05),(a,l,y)=>.0600+.5*(a-.14)-y+.02*0]);over(rd,[(a,l,y)=>-.022-a+.55*(y-.05),(a,l,y)=>.108-y]);over(dk,[(a,l,y)=>-.026-a+.10*(y-.1),(a,l,y)=>y-.112,(a,l,y)=>top(a,l,y)-.018]);
-    /* a ball on the ankle */const q=K.shoeEnd(.132,sd>0?PI/2:PI/2),B=[...Array(16)].map((_,i)=>[S(i*PI/8)*.0165,C(i*PI/8)*.0165]);const an={...q};CLO.flat.fan(K,an,B,K.fab('rubber',c[3],{cr:0}),.0034);for(const L of[[[-.0155,0],[.0155,0]],[[0,-.0155],[0,.0155]],[[-.011,.0115],[-.0055,0],[-.011,-.0115]],[[.011,.0115],[.0055,0],[.011,-.0115]]])K.band(K.line(an,L,{step:.004}),[[.0009,.0040],[-.0009,.0040]],K.fab('smooth',c[2],{cr:0}),{ink:0,cr:80});
-    for(const t of[1,-1])K.band(K.shoeLine([[-.012,t*1.16],[.030,t*1.02],[.072,t*.72]]),[[.009,.0004],[.0082,.0036],[-.0082,.0036],[-.009,.0004]],rd,{cr:30});}
+    for(const t of[.78,-.78])CLO.flat.bolt(K,K.shoeSpot(.036,t),.034,lf);}
+   if(id==='skate'){over(K.fab('suede',c[0],{cr:.3}),[(a,l,y)=>a-.112-.10*Math.min(1,l*l*400)*0-Math.max(0,.030-Math.abs(l))*.6,(a,l,y)=>.2-y],{n:2,c:c[2]});over(K.fab('suede',c[1],{cr:.2}),[(a,l,y)=>-.046-a+.4*(y-.06),(a,l,y)=>top(a,l,y)-.018],{n:2,c:c[2]});for(const t of[.76,-.76])CLO.flat.star(K,K.shoeSpot(.026,t),.0185,K.fab('leather',c[3],{cr:0}),.0030);}
+   if(id==='basket'){const rd=K.fab('leather',c[1],{cr:.1});over(rd,[(a,l,y)=>a-.108-.25*(y-.05),(a,l,y)=>.0600+.5*(a-.14)-y+.02*0]);over(rd,[(a,l,y)=>-.022-a+.55*(y-.05),(a,l,y)=>.108-y]);
+    /* a ball on the ankle */const q=K.shoeAnkle(.126,PI/2),B=[...Array(16)].map((_,i)=>[S(i*PI/8)*.0165,C(i*PI/8)*.0165]);const an={...q};CLO.flat.fan(K,an,B,K.fab('rubber',c[3],{cr:0}),.0034);for(const L of[[[-.0155,0],[.0155,0]],[[0,-.0155],[0,.0155]],[[-.011,.0115],[-.0055,0],[-.011,-.0115]],[[.011,.0115],[.0055,0],[.011,-.0115]]])K.band(K.line(an,L,{step:.004}),[[.0009,.0040],[-.0009,.0040]],K.fab('smooth',c[2],{cr:0}),{ink:0,cr:80});
+    }
    if(id==='canvas'){/* rubber toe cap with its band, a patch on the inner ankle */const w=rb(c[1]);over(w,[(a,l,y)=>a-.150-.35*Math.max(0,.030-Math.abs(l))+.0*y,(a,l,y)=>.2-y],{off:.0034,st:0});const L=K.shoeLine([[.146,-1.02],[.146,-.8],[.156,-.4],[.160,0],[.156,.4],[.146,.8],[.146,1.02]]);K.band(L,[[.0045,.0004],[.004,.0052],[-.004,.0052],[-.0045,.0004]],w,{cr:30});
-    const q=K.shoeEnd(.126,-PI/2),B=[...Array(18)].map((_,i)=>[S(i*PI/9)*.0175,C(i*PI/9)*.0175]);CLO.flat.fan(K,q,B,w,.0030);CLO.flat.star(K,q,.0125,K.fab('smooth',c[2],{cr:0}),.0044);K.seam(K.shoeLine([[-.040,1.2],[-.046,.9]]),U,{st:0});/* back strip */K.patch(K.shoeEnd(.092,PI),v=>[-.0075,.0075,-.058+.118*v],K.fab('twill',c[0],{cr:0}),{nu:2,nv:9,th:.0022,stc:c[1]});}
+    const q=K.shoeAnkle(.128,-PI/2),B=[...Array(18)].map((_,i)=>[S(i*PI/9)*.0175,C(i*PI/9)*.0175]);CLO.flat.fan(K,q,B,w,.0030);{const pl=K.fab('smooth',c[2],{cr:0});CLO.flat.planet(K,q,.0082,pl,pl,.0040);};K.seam(K.shoeLine([[-.040,1.2],[-.046,.9]]),U,{st:0});/* back strip */K.patch(K.shoeEnd(.092,PI),v=>[-.0075,.0075,-.058+.118*v],K.fab('twill',c[0],{cr:0}),{nu:2,nv:9,th:.0022,stc:c[1]});}
    if(id==='slip'){/* elastic at the sides of the opening */for(const t of[1,-1])K.patch(K.shoeSpot(.030,t*1.02),v=>[-.012,.012,-.020+.030*v],K.fab('rib',c[1],{sc:.5,cr:0}),{th:.0022,nu:4,nv:5});K.stitch(K.shoeLine([[.066,-1.1],[.082,-.5],[.086,0],[.082,.5],[.066,1.1]]),{n:2,c:c[1]});}
-   if(slot)K.laces({n:hi?7:5,a0:.034,a1:.112,w:t=>id==='canvas'?.24-.02*t:.29-.02*t,f:lace,m:id==='skate'||id==='runner'?null:mt,bs:.95});
+   if(slot)K.laces({n:hi?6:5,a0:.034,a1:.112,w:t=>id==='canvas'?.24-.02*t:.29-.02*t,f:lace,m:id==='skate'||id==='runner'?null:mt,bs:.95});
    if(low)K.anklet(sock,.078,.130);else K.anklet(sock,.12,y1+.006);
    /* soles */const wh=rb(id==='court'?c[2]:id==='slip'||id==='canvas'?c[1]==='x'?c[1]:c[id==='slip'?2:1]:id==='runner'?c[2]:id==='skate'?c[2]:c[0]);
    if(id==='canvas'||id==='slip'){const st=rb(c[id==='canvas'?2:1]);K.sole([[.0005,.004],[.004,.0085],[.012,.0092],[.0135,.0104],[.0175,.0104],[.0190,.0092],[.032,.0080],[.036,.0062],[.0365,.0005]],[bk,wh,st,st,st,wh,wh,wh],{bot:K.fab('rubber',K.shade(c[id==='canvas'?2:1],.25),{pat:'zigzag',s:.012,k:.4,c2:'#8a5a34'})});}
