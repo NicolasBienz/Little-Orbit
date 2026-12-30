@@ -10638,8 +10638,8 @@ Object.assign(ICON,{arstone:IVI('<path d="M7 12c0-5 4-8.500 9-8.500s9 3.500 9 8.
   arcartoon:IVI('<path d="M5 12h20v5c0 4-4 6-10 6S5 21 5 17Z" fill="#d9803f" transform="translate(0 -4)"/><path d="M25 9.500h6" stroke-width="4"/><path d="M4 8.500h22" stroke-width="3.500" stroke="#a85a26"/><path d="M8.500 21h15l1.500 4.500-1.500 4.500h-15L7 25.500Z" fill="#b77a42"/><path d="M7.200 25.500h17.600"/>'),
   arknight:IVI('<path d="M16 3c6 0 9 4 9 10v10l-4.500 5V15h-9v13L7 23V13C7 7 10 3 16 3Z" fill="#c9d2dc"/><path d="M16 5.500V1.500c5-1.500 9 1 11.500 5.500-3-1.500-6-2-8.500-1Z" fill="#c8323c"/><path d="M7.500 12h17" stroke="#e8b83a"/>'),
   arrobot:IVI('<path d="M6.500 9.500C6.500 5.500 10 3 16 3s9.500 2.500 9.500 6.500V21c0 3-3 5-9.500 5s-9.500-2-9.500-5Z" fill="#eef2f6"/><rect x="8.500" y="11" width="15" height="6.500" rx="3" fill="#2fe6ff"/><rect x="2.500" y="11" width="4.500" height="8" rx="2" fill="#3a4252"/><rect x="25" y="11" width="4.500" height="8" rx="2" fill="#3a4252"/><path d="M12 22h8"/>')});
-Object.assign(ITEM_WORTH,{arstone:400,arcartoon:700,arknight:1600,arrobot:6000});for(const k in ARMORS){RESN[k]=ARMORS[k].n;if(!INV.find(x=>x[0]===k))INV.push([k,ARMORS[k].n]);HOT_ORDER.push(k);profile.res[k]=profile.res[k]||0;}
-RECIPES.push({id:'arstone',name:'Stone Age armour',need:{stone:6,leaves:8,rope:4},note:'+30 health while you wear it. Click it in your hand, or right click it in the bag, to put it on or take it off'},
+Object.assign(ITEM_WORTH,{arstone:400,arcartoon:700,arknight:1600,arrobot:6000});/* the suits get their place in the bag in 12s4: ARMORS doesn't exist yet here */
+RECIPES.push({id:'arstone',name:'Stone Age armour',need:{stone:6,leaves:8,rope:4},note:'+30 health while you wear it'},
   {id:'arcartoon',name:'Cartoon armour',need:{wood:10,copper:6,iron:4},note:'+50 health while you wear it. A barrel, two dustbin lids and a saucepan'},
   {id:'arknight',name:'Knight\'s armour',need:{iron:16,gold:4,rope:4},note:'+75 health while you wear it. Full plate with a plume'},
   {id:'arrobot',name:'Robotic armour',need:{iron:20,crystal:10,chips:2,starmetal:3},note:'+120 health while you wear it. Star metal comes from bosses and alien chests'});
@@ -11840,15 +11840,16 @@ function littleWall(T,dt,st){const own=T===TOON.av,U=T.U,S=LITTLE.S,w=st.wr||nul
     arm[1-ip]=laBody(U,laAng(laNew(),1-ip,.34,-.10,1.05,.10,-.12));}
   return{pit:E.hp,k};}
 /* ---------- armour ----------
-   Four suits (ARMORS): crafted, kept in the bag, put on and taken off with a click or a right click (armorWear → profile.armor). Each adds to your health and shows as a
+   Suits (ARMORS): crafted, kept in the bag or the weapon room, worn only in the War Zone and the Maze as part of the class (13zy-class-5armor, the only caller of armorWear → profile.armor). Each adds to your health and shows as a
    buff that lasts as long as you wear it. The pieces are modelled here in Little's own rest pose (armorGeo) and go through the same vertex shader as his body, so
    plates bend, swing and breathe with him; aPart says what a piece rides on: 1/2 shoes, 3/4 gloves, 5/6 arms (right, left), 7 head, 8 chest, 0 with aSide ±1 legs.
    Three finishes: m matt, s metal, g glowing, each one mesh with an ink shell. armorTick (from littleAnim) dresses an avatar: st.armor, else yours. */
 var ARMORS={arstone:{hp:30,n:'Stone Age armour',helm:1},arcartoon:{hp:50,n:'Cartoon armour',helm:1},arknight:{hp:75,n:'Knight\'s armour',helm:1},arrobot:{hp:120,n:'Robotic armour',helm:1}};
+for(const k in ARMORS){RESN[k]=ARMORS[k].n;if(!INV.find(x=>x[0]===k))INV.push([k,ARMORS[k].n]);profile.res[k]=profile.res[k]||0;}
 function armorHp(){const A=ARMORS[profile.armor];return A?A.hp:0;}
 function armorBuff(){const A=ARMORS[profile.armor];return A?{id:'armor',left:Infinity}:null;}
-function armorWear(k){if(profile.armor===k){profile.armor=null;profile.hp=Math.min(hpNow(),hpMax());toast(`${ARMORS[k].n} off`,true);}else{profile.armor=k;toast(`${ARMORS[k].n} on · +${ARMORS[k].hp} health while you wear it`,true);}
-  VIT.sig='';saveProfile();try{for(const[a,r]of k==='arstone'?[[0,.7],[.12,.9]]:[[0,1.1],[.09,1.35],[.2,.95]])sample(k==='arstone'?'impact-medium-soft':'mechanical-latch-heavy',{at:a,rate:r,g:.4});}catch(e){}try{renderInv();}catch(e){}hotSig='';renderHot();}
+/* the suit he wears now, or none (null) */
+function armorWear(k){profile.armor=ARMORS[k]?k:null;VIT.sig='';hotSig='';}
 var ARMOR_G={};
 function armorGeo(id){if(ARMOR_G[id])return ARMOR_G[id];const B={m:[],s:[],g:[]},V=(x,y,z)=>new THREE.Vector3(x,y,z),X0=-.0255,HC=V(-.046,.8,-.077),TC=V(-.03,0,-.045),S0=V(-.135,.548,-.095),W0=V(-.222,.395,-.143),_e=new THREE.Euler(),_mm=new THREE.Matrix4();
   /* add a shape: finish, colour, what it rides on, its side, then where it goes. mirror: the same on his left */
@@ -37471,13 +37472,13 @@ const ogAct=k=>!profile.armor&&ogWorn(k);
 function ogCol(k){const c=profile.dvCol&&profile.dvCol[k]|0;return OG_COL[k]?OG_COL[k][c]||OG_COL[k][0]:null;}
 function ogPaint(k,i){(profile.dvCol=profile.dvCol||{})[k]=i;OG.ver++;saveProfile();try{sample('writing-eraser',{g:.5,rate:1.4});}catch(e){}}
 function ogWear(k,on){const D=OGD[k];if(!D||!D.sl)return false;const W=ogSet();if(on==null)on=W[D.sl]!==k;if(on===(W[D.sl]===k)&&!profile.armor)return true;
-  if(on){if(!((profile.res[k]||0)>0))return false;if(profile.armor)armorWear(profile.armor);for(const s of OG_OFF[D.sl]||[])delete W[s];W[D.sl]=k;const i=profile.hot.indexOf(k);if(i>=0){profile.hot[i]=null;profile.hotSeen=HOT_ORDER.filter(q=>(profile.res[q]||0)>0);}OG.pop={k,t:0};}
+  if(on){if(!((profile.res[k]||0)>0))return false;for(const s of OG_OFF[D.sl]||[])delete W[s];W[D.sl]=k;const i=profile.hot.indexOf(k);if(i>=0){profile.hot[i]=null;profile.hotSeen=HOT_ORDER.filter(q=>(profile.res[q]||0)>0);}OG.pop={k,t:0};}
   else delete W[D.sl];
   OG.ver++;saveProfile();ogSnd(D.sl,on);const st=D.s();toast(on?`${D.n} on · ${st[0]}`:`${D.n} off`,true);hotSig='';try{renderHot();if(!$('inv').hidden)renderBag();}catch(e){}if(typeof ogRow==='function')ogRow(1);return true;}
 function ogSnd(sl,on){const r=on?1:.85;try{if(sl==='feet'){sample('foley-plastic-slide',{g:.5,rate:1.2*r});sample('impact-medium-soft',{at:.22,g:.35,rate:1.5*r});}else if(sl==='back'||sl==='belt'){sample('foley-fabric-slide',{g:.5,rate:1.1*r});sample('mechanical-latch-heavy',{at:.2,g:.4,rate:1.3*r});}else if(sl==='head'){sample('pop-large-in',{g:.5,rate:.9*r});sample('mechanical-ratchet-heavy',{at:.16,g:.35,rate:1.4*r});}
   else if(sl==='face'||sl==='mouth'){sample('foley-plastic-slide',{g:.45,rate:1.5*r});sample('pop-large-in',{at:.14,g:.35,rate:1.4*r});}else if(sl==='lamp')sample('mechanical-latch-light',{g:.5,rate:1.2*r});else{sample('foley-fabric-slide',{g:.6,rate:.95*r});sample('foley-fabric-slide',{at:.18,g:.45,rate:1.3*r});}}catch(e){}}
-/* armour goes over nothing: with it on, the gear is put away (ogAct); taking it off brings the gear back */
-{const w0=armorWear;armorWear=function(k){const had=profile.armor;w0(k);if(Object.keys(ogSet()).length){OG.ver++;if(!had&&profile.armor)setTimeout(()=>toast('Your water gear is put away while you wear armour'),900);if(typeof ogRow==='function')ogRow(1);}};}
+/* armour (only up in the War Zone and the Maze) goes over nothing: with it on, the gear is put away (ogAct); without it the gear is back */
+{const w0=armorWear;armorWear=function(k){w0(k);if(Object.keys(ogSet()).length){OG.ver++;if(typeof ogRow==='function')ogRow(1);}};}
 /* the bag doesn't show what he's wearing */
 {const b0=bagSync;bagSync=function(){const r=profile.res,W=ogSet(),kp=[];for(const s in W){kp.push([W[s],r[W[s]]]);r[W[s]]=(r[W[s]]||0)-1;}try{b0();}finally{for(const[k,v]of kp)r[k]=v;}};}
 {const u0=useItem;useItem=function(k){const D=OGD[k];if(D&&D.sl){if(!fp||VIT.down||flight)return false;return ogWear(k);}if(k==='dvbottle'&&OX.l>OX_LUNG-6&&OX.t>=OX.cap-1){toast('Your lungs are full already',true);return true;}return u0(k);};
@@ -86206,7 +86207,7 @@ const at=()=>{if(!ks.length||!frFree()||mousePanel())return null;aimCenter();con
  const u0=updateBpTip0;let was='';updateBpTip0=function(el){if(at()){const s=wrmS(),n=Object.keys(s).filter(k=>GUN.L[k]||WPN.W[k]).length,h=`<b>Weapon room</b> · ${n} weapon${n===1?'':'s'}<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Open</span></div>`;if(was!==h||!el.querySelector('b')){el.innerHTML=h;was=h;}el.classList.add('on');return;}if(was){was='';el.classList.remove('on');}return u0(el);};}
 }
 /* ---------- your class for the War Zone and the Maze (13zy-class-1edit) ---------- Before a flight there launchTo (07b) asks CLAS.ask(dest): the screen #clsPan with three weapons and up to six kinds of items out of the weapon room (13zy-class-0room), five classes with names; for the Maze also the difficulty (13h0).
-   profile.cl = {s: which class, L: [{n: name, w: [three ids or null], i: [[id, how many], …]}]}. A class only says what he wants: what isn't in the room (any more) stays behind.
+   profile.cl = {s: which class, L: [{n: name, w: [three ids or null], i: [[id, how many], …], ar: his suit of armour (13zy-class-5armor)}]}. A class only says what he wants: what isn't in the room (any more) stays behind.
    Up there: profile.clOn = {to, w, got: {id: n} out of the weapon room, hid: {id: n} weapons and items of the bag that stay at home, b0: {id: n} what of a thing of `got` was in the bag already, hot, sel: the hotbar as it was, cr: Creative (made of nothing)}.
      clasBegin(to, class) puts all that into the one profile at once; clasEnd() turns it back: of what was `got` goes back into the room what's left of it, anything more than that was found and stays in the bag.
      Both are called from CLAS.tick by where he IS, not by how he got there: landing, fainting home, a page closed in the middle (Play always starts at home) all come out right. So nothing is ever in two places, and nothing lost.
@@ -86246,7 +86247,7 @@ const pic=k=>ICON[k]||'•',cur=()=>{const q=clasL();return q.L[q.s];},open=()=>
 const stats=k=>{let L=[];try{L=craftStat({id:k})||[];}catch(e){}/* how it is made says nothing here */return L.filter(s=>!/^makes |of work$|at a time$/.test(s));};
 const save=()=>{saveProfile();draw();};
 /* what can be chosen for the place that's picked */
-const choice=()=>CLAS.sel[0]==='p'?[]:wrmAll().filter(k=>(CLAS.sel[0]==='w'?clasWeapon(k):clasItem(k))&&clasPool(k)>0);
+const choice=()=>'pr'.includes(CLAS.sel[0])?[]:wrmAll().filter(k=>(CLAS.sel[0]==='w'?clasWeapon(k):clasItem(k))&&clasPool(k)>0);
 const note=()=>{if(CREATIVE)return'';const sp=clasSpare(),free=sp?`You go with your ${esc(nameOf(sp).toLowerCase().replace(/^the /,''))}.`:'You go with your finger gun.';if(!wrmHas())return`<p class="clN">You have no weapon room yet. ${skillHas('w0')?'Build it at home: B, House. It is free.':'It is the first skill of War Zone (K). After that you build it at home for free.'} ${free}</p>`;const any=f=>wrmAll().some(k=>f(k)&&clasPool(k)>0);if(!any(clasWeapon))return`<p class="clN">${any(clasItem)?'No weapons in your weapon room':'Your weapon room is empty'}. Put your weapons in it at home. ${free}</p>`;return'';};
 const wslot=(C,i)=>{const k=C.w[i],ok=k&&clasPool(k)>0,on=CLAS.sel==='w'+i;return`<div class="clW${on?' on':''}${k&&!ok?' gone':''}"><button class="p" data-s="w${i}" aria-pressed="${on}" aria-label="Weapon ${i+1}: ${k?esc(nameOf(k)):'empty'}"><kbd>${clasKey('c'+(i+1))}</kbd>${k?`<i>${pic(k)}</i><b>${esc(nameOf(k))}</b>`:'<i class="e"></i><b>Empty</b>'}</button>${ok?`<button class="arE${ARMS.left(k)?' new':''}" data-s="w${i}" tabindex="-1" aria-hidden="true">Level ${ARMS.lv(k)}${ARMS.left(k)?` · ${ARMS.free(k)} to choose`:''}${Object.entries(ARMS.cfit(C,k)).map(([s,q])=>ARMS.A[q]?ARMS.ic(ARMS.A[q]):'').join('')}</button>`:''}${k?`<div class="st">${ok?stats(k).map(s=>`<span>${s}</span>`).join(''):'<span>Not in the weapon room</span>'}</div><button class="x" data-c="w${i}" aria-label="Take out">✕</button>`:C.w.some(Boolean)?'<div class="st"></div>':clasFirst(i)||'<div class="st"></div>'}</div>`;};
 /* ---- a weapon's page: its picture as it is dressed, its level, what can be put on it ---- */
@@ -86264,16 +86265,17 @@ const page=()=>{const k=CLAS.view==='arm'&&CLAS.sel[0]==='w'&&cur().w[+CLAS.sel[
 const draw=()=>{const el=$('clsPan');if(!open())return;const Q=clasL(),C=cur(),wk=page();if(!wk)CLAS.view=null;const L=choice(),kinds=[...new Set(L.map(wrmKind))],sc=el.querySelector('.clP,.arR')?.scrollTop||0,used=k=>C.w.includes(k)||C.i.some(q=>q[0]===k),f=document.activeElement&&el.contains(document.activeElement)?Object.entries(document.activeElement.dataset)[0]:null;
  el.innerHTML=`<div class="wrBox clBox" role="dialog" aria-label="Edit your class"><header><h2>Edit your class</h2>${CLAS.to?`<span class="to">${esc(CLAS.TO[CLAS.to])}</span>`:''}<button class="wrX" data-a="x" aria-label="Back">✕</button></header>
   ${wk?wpage(C,wk):`<nav>${Q.L.map((c,i)=>`<button class="t${i===Q.s?' on':''}" data-t="${i}" aria-pressed="${i===Q.s}">${esc(c.n)}</button>`).join('')}${Q.L.length<CLAS.MAX?'<button class="t new" data-a="new">+ New class</button>':''}<span></span><label>Name <input id="clName" maxlength="18" value="${esc(C.n)}" autocomplete="off"></label>${Q.L.length>1?'<button class="t" data-a="del">Delete</button>':''}</nav>
-  ${note()}<div class="clR">${[0,1,2].map(i=>wslot(C,i)).join('')}</div><div class="clQ">${Array.from({length:CLAS.KINDS},(_,i)=>islot(C,i)).join('')}${[0,1,2].map(i=>pslot(C,i)).join('')}</div>
-  ${dif()}<div class="clP">${CLAS.sel[0]==='p'?plist(C):L.length?kinds.map(q=>`<h4>${(WRM.KIND.find(x=>x[0]===q)||['',''])[1]}</h4><div class="wrG">${L.filter(k=>wrmKind(k)===q).map(k=>`<button class="wrS${used(k)?' used':''}" data-k="${k}" title="${esc(nameOf(k)+' · '+stats(k).map(s=>String(s).replace(/<[^>]+>/g,'')).join(' · '))}"><span>${pic(k)}${clasPool(k)>1?`<b>${stackTxt(clasPool(k))}</b>`:''}</span><small>${esc(nameOf(k))}</small></button>`).join('')}</div>`).join(''):`<p>${CLAS.sel[0]==='w'?'No weapons':'No grenades, potions or healing items'} in the weapon room</p>`}</div>`}
+  ${note()}<div class="clT">${CLAS.suitCard(C)}<div class="clU"><div class="clR">${[0,1,2].map(i=>wslot(C,i)).join('')}</div><div class="clQ">${Array.from({length:CLAS.KINDS},(_,i)=>islot(C,i)).join('')}${[0,1,2].map(i=>pslot(C,i)).join('')}</div></div></div>
+  ${dif()}<div class="clP">${CLAS.sel[0]==='p'?plist(C):CLAS.sel[0]==='r'?CLAS.suitList(C):L.length?kinds.map(q=>`<h4>${(WRM.KIND.find(x=>x[0]===q)||['',''])[1]}</h4><div class="wrG">${L.filter(k=>wrmKind(k)===q).map(k=>`<button class="wrS${used(k)?' used':''}" data-k="${k}" title="${esc(nameOf(k)+' · '+stats(k).map(s=>String(s).replace(/<[^>]+>/g,'')).join(' · '))}"><span>${pic(k)}${clasPool(k)>1?`<b>${stackTxt(clasPool(k))}</b>`:''}</span><small>${esc(nameOf(k))}</small></button>`).join('')}</div>`).join(''):`<p>${CLAS.sel[0]==='w'?'No weapons':'No grenades, potions or healing items'} in the weapon room</p>`}</div>`}
   <footer>${wk?'<button class="wrB go" data-a="cls">Back to the class</button>':CLAS.to?'<button class="wrB back" data-a="x">Back</button><button class="wrB go" data-a="go">Go</button>':'<button class="wrB go" data-a="x">Done</button>'}</footer></div>`;
- const sq=el.querySelector('.clP,.arR');if(sq)sq.scrollTop=sc;if(wk){const c=shot(wk);if(c)el.querySelector('.arC').appendChild(c);else el.querySelector('.arC').innerHTML=pic(wk);}if(f){const q=el.querySelector(`[data-${f[0]}="${f[1]}"]`);if(q)q.focus();}};
+ CLAS.suitDraw(el);const sq=el.querySelector('.clP,.arR');if(sq)sq.scrollTop=sc;if(wk){const c=shot(wk);if(c)el.querySelector('.arC').appendChild(c);else el.querySelector('.arC').innerHTML=pic(wk);}if(f){const q=el.querySelector(`[data-${f[0]}="${f[1]}"]`);if(q)q.focus();}};
 const put=k=>{const C=cur(),i=+CLAS.sel[1];if(CLAS.sel[0]==='w'){const j=C.w.indexOf(k);if(j===i){C.w[i]=null;return save();}if(j>=0)C.w[j]=C.w[i]||null;C.w[i]=k;const n=C.w.indexOf(null);if(n>=0)CLAS.sel='w'+n;}
  else{const j=C.i.findIndex(q=>q[0]===k);if(j>=0)C.i.splice(j,1);else{const q=[k,Math.min(clasCap(k),clasPool(k))];if(C.i[i])C.i[i]=q;else C.i.push(q);}CLAS.sel='i'+Math.min(CLAS.KINDS-1,C.i.length);}try{sample('kn-impact-metal-light-001',{g:.3,rate:.9+Math.random()*.2});}catch(e){}save();};
 const named=()=>{const e=$('clName');if(!e||!open())return;const n=e.value.trim().slice(0,18);if(n&&n!==cur().n){cur().n=n;saveProfile();}};
 const click=e=>{const el=$('clsPan'),b=e.target.closest('button');if(!b||b.disabled)return;named();const d=b.dataset,Q=clasL(),C=cur();
  if(d.s){CLAS.sel=d.s[0]==='i'?'i'+Math.min(+d.s[1],C.i.length):d.s;CLAS.view=d.s[0]==='w'&&C.w[+d.s[1]]?'arm':null;cue('tab');return draw();}
  if(d.at){const k=page(),q=ARMS.A[d.at];if(!k||!q)return;const nw=!ARMS.open(k,d.at);if(nw&&!ARMS.take(k,d.at))return;const f=ARMS.cfit(C,k);ARMS.set(C,k,q.slot,!nw&&f[q.slot]===d.at?null:d.at);try{sample('mechanical-latch-light',{g:.45,rate:1.2});sample('kn-impact-metal-light-000',{g:.3,rate:nw?1.3:1});}catch(e){}return draw();}
+ if(d.ar!=null){CLAS.suitPut(C,d.ar);return save();}
  if(d.pk){const P=perks(C),j=P.indexOf(d.pk),i=Math.min(+CLAS.sel[1]||0,P.length);if(j>=0)P.splice(j,1);else{P[i]=d.pk;CLAS.sel='p'+Math.min(2,P.length);}cue(j>=0?'take':'pin');return save();}
  if(d.a==='swap'){CLAS.view=null;return draw();}if(d.a==='cls'){CLAS.view=null;return draw();}if(d.c){C.w[+d.c[1]]=null;CLAS.sel=d.c;return save();}if(d.k)return put(d.k);
  if(d.d){profile.mzDif=+d.d;cue('tap');return save();}if(d.t){Q.s=+d.t;CLAS.sel='w0';cue('tab');return save();}
@@ -86282,7 +86284,7 @@ const click=e=>{const el=$('clsPan'),b=e.target.closest('button');if(!b||b.disab
  if(d.a==='del'){Q.L.splice(Q.s,1);Q.s=Math.max(0,Q.s-1);CLAS.sel='w0';return save();}if(d.a==='x')return shut();if(d.a==='go')return fly();};
 const show=to=>{let el=$('clsPan');if(!el){el=document.createElement('div');el.id='clsPan';document.body.appendChild(el);el.addEventListener('click',click);el.addEventListener('change',e=>{if(e.target.id==='clName'){named();draw();}});el.addEventListener('contextmenu',e=>{e.preventDefault();const b=e.target.closest('.clW .p,.clI .p');if(!b)return;const i=+b.dataset.s[1];if(b.dataset.s[0]==='w')cur().w[i]=null;else if(b.dataset.s[0]==='p')perks(cur()).splice(i,1);else cur().i.splice(i,1);save();});}
  CLAS.to=to;CLAS.sel='w0';CLAS.view=null;el.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}draw();el.querySelector(to?'[data-a=go]':'.wrX').focus();};
-const shut=()=>{const el=$('clsPan');if(!open())return;named();el.hidden=true;CLAS.to=null;keys.clear();canvas.focus();try{if(fp)lockPointer();}catch(e){}};
+const shut=()=>{const el=$('clsPan');if(!open())return;named();CLAS.suitShut();el.hidden=true;CLAS.to=null;keys.clear();canvas.focus();try{if(fp)lockPointer();}catch(e){}};
 const fly=()=>{const to=CLAS.to;shut();if(!to)return;CLAS.pend={to,C:JSON.parse(JSON.stringify(cur()))};CLAS.go=to;try{launchTo(to);}finally{CLAS.go=null;}};
 CLAS.edit=show;
 /* from launchTo: true = the screen is up, he flies when he presses Go */
@@ -86417,6 +86419,54 @@ for(const q of Q){const on=q.on;Object.defineProperty(q,'on',{value:()=>sol()&&o
 window.clasFirst=i=>{if(CREATIVE||i!==0)return'';const f=FIRSTW();if(f.own)return'';return`<div class="fw"><i>${ICON[f.id]||''}</i><b>${esc(nameOf(f.id))}</b><p>${Object.entries(f.need).map(([k,v])=>`<span class="${(profile.res[k]||0)>=v?'ok':''}">${ICON[k]||''}<em>${Math.min(v,profile.res[k]||0)} / ${v}</em></span>`).join('')}</p></div>`;};
 document.head.insertAdjacentHTML('beforeend','<style>#clsPan .fw{display:grid;grid-template-columns:44px 1fr;gap:0 8px;align-items:center;padding:4px 8px 8px}#clsPan .fw>i{grid-row:1/3;width:44px;height:44px;opacity:.75}#clsPan .fw>i img,#clsPan .fw>i svg{width:100%;height:100%;object-fit:contain}#clsPan .fw b{font-size:14px;text-align:left}#clsPan .fw p{margin:0;display:flex;flex-wrap:wrap;gap:4px 10px}#clsPan .fw span{display:inline-flex;align-items:center;gap:3px;font-size:13px}#clsPan .fw span img,#clsPan .fw span svg{width:20px;height:20px}#clsPan .fw em{font-style:normal;color:#b0332a}#clsPan .fw .ok em{color:#2f7a3a}</style>');
 }
+/* ---------- armour belongs to the class (13zy-class-5armor) ---------- The user's rule: a suit is worn only in the War Zone and the Maze, chosen in the class screen; everywhere else he wears clothes.
+   A class keeps its suit in `ar` (profile.cl.L[i].ar, one of ARMORS or null); up there profile.clOn.ar is the one of this visit. The suit itself never moves: it stays in the bag or the weapon room, wherever it lies, so no way home can lose or double it.
+   CLAS.suitSync (from CLAS.tick) is the only thing that says what profile.armor is: the suit of clOn while he is up there and still owns it (suitN), else nothing. So health, buff, looks and all that ask profile.armor follow by themselves; an old save that wears one gets it off here, with one toast.
+   Health: going up he keeps the same share of it (full stays full), coming home it is cut to what he has without the suit.
+   The class screen (13zy-class-1edit) calls CLAS.suitCard (his figure in the suit, on the left), suitList (what can be chosen while CLAS.sel is 'r0'), suitPut, suitDraw and suitShut. The figure is the inventory's (TOON.inv, charR), its canvas is only lent.
+   Tests that need a suit: profile.clOn.ar='arknight' with one in profile.res, not profile.armor (tools/weapons/armor.js). */
+CLAS.suits=()=>Object.keys(ARMORS).sort((a,b)=>ARMORS[a].hp-ARMORS[b].hp);
+/* how many of a suit he has, wherever they lie */
+function suitN(k){return(profile.res[k]||0)+(profile.wr&&profile.wr.s&&profile.wr.s[k]||0);}
+/* the four of 12s4 say their health here: 13zz9 adds the minutes of work to what stands in CRAFT_STAT and would leave only those */for(const k in ARMORS)CRAFT_STAT[k]=CRAFT_STAT[k]||(()=>['+'+ARMORS[k].hp+' health']);
+/* its numbers, without how long it takes to make (13zz9) */
+CLAS.suitStat=k=>craftStat({id:k}).filter(s=>!/of work$/.test(s));
+/* no use in the hand any more: a new one goes into the bag, not onto the hotbar */for(let i=HOT_ORDER.length;i--;)if(ARMORS[HOT_ORDER[i]])HOT_ORDER.splice(i,1);
+CLAS.suitHas=k=>!!ARMORS[k]&&(CREATIVE||suitN(k)>0);
+/* ---- in the weapon room ---- */
+{const f0=wrmKind;wrmKind=function(k){return ARMORS[k]?'armour':f0(k);};
+ const a0=wrmAll;wrmAll=function(){const L=a0();for(const k of CLAS.suits())if(!L.includes(k))L.push(k);return L;};
+ WRM.KIND.splice(2,0,['armour','Armour']);}
+/* ---- on and off ---- */
+{let old=null;
+CLAS.suitSync=()=>{if(!profile||!state)return;const c=profile.clOn,was=profile.armor||null,k=c&&c.ar&&clasAt()&&c.to===state.visit&&CLAS.suitHas(c.ar)?c.ar:null;if(was===k)return;
+ const mine=c&&c.ar===was;hpNow();armorWear(k);profile.hp=Math.min(profile.hp,hpMax());saveProfile();if(was&&!mine&&!k&&ARMORS[was]&&suitN(was)>0){old=was;profile.hot=(profile.hot||[]).map(q=>ARMORS[q]?null:q);hotSig='';}};
+{const b0=clasBegin;clasBegin=function(to,C){const q=hpNow()/hpMax();b0(to,C);const c=profile.clOn;if(!c)return;c.ar=C&&CLAS.suitHas(C.ar)?C.ar:null;CLAS.suitSync();profile.hp=q*hpMax();VIT.sig='';saveProfile();};}
+/* before the class is gone, or its suit would look like one of an old save */
+{const e0=clasEnd;clasEnd=function(q){const c=profile.clOn;if(c&&c.ar){c.ar=null;if(profile.armor){hpNow();armorWear(null);profile.hp=Math.min(profile.hp,hpMax());}}return e0(q);};}
+{const t0=CLAS.tick;CLAS.tick=()=>{t0();CLAS.suitSync();if(old&&fp&&!intro&&!flight&&!CIN.on&&$('title').hidden){toast(ARMORS[old].n+' is in your bag',true);old=null;}};}}
+/* ---- at home it is a thing like others: no click puts it on, a right click in the bag shows its panel in place of the map ---- */
+{const FOR='For the War Zone and the Maze',u0=useItem;let bag=null;useItem=function(k){return ARMORS[k]?false:u0(k);};
+ $('invBag').addEventListener('contextmenu',e=>{const b=e.target.closest('.bs'),k=b&&slotGet('G',+b.dataset.i);if(!ARMORS[k])return;e.preventDefault();bag=k;craftShow(k);cue('tap');});
+ const s0=craftShow;craftShow=function(id){if(id!==bag)bag=null;return s0(id);};
+ const c0=craftFill;craftFill=function(c){c0(c);if(c&&c.id===bag)$('invItemTxt').insertAdjacentHTML('beforeend',`<em class="arFor">${FOR}</em>`);};
+ const b0=renderBag;renderBag=function(){b0();const V=bagView();for(const el of $('invBag').querySelectorAll('.bs')){const k=V[+el.dataset.i];if(ARMORS[k]&&!el.title.includes(FOR))el.title+=' · '+CLAS.suitStat(k).join(' · ')+' · '+FOR;}};}
+/* ================= in the class screen ================= */
+{const own=C=>C.ar&&ARMORS[C.ar]?C.ar:null,chips=k=>CLAS.suitStat(k).map(s=>`<span>${s}</span>`).join('');
+let C1=null,raf=0,last=0;
+CLAS.suitCard=C=>{C1=C;const k=own(C),ok=k&&CLAS.suitHas(k),on=CLAS.sel==='r0';return`<div class="clA${on?' on':''}${k&&!ok?' gone':''}"><button class="p" data-s="r0" aria-pressed="${on}" aria-label="Armour: ${k?esc(ARMORS[k].n):'none'}"><i class="fig"></i><b>${k?esc(ARMORS[k].n):'No armour'}</b><span class="st">${!k?'':ok?chips(k):'<span>You have none</span>'}</span></button>${k?'<button class="x" data-ar="" aria-label="Take off">✕</button>':''}</div>`;};
+CLAS.suitList=C=>{const k=own(C),L=CLAS.suits().filter(CLAS.suitHas),card=(id,pic,n,st)=>`<button class="arA${(k||'')===id?' on':''}" data-ar="${id}" aria-pressed="${(k||'')===id}"><i>${pic}</i><span><b>${esc(n)}</b>${st}</span><em>${(k||'')===id?'On':''}</em></button>`;
+ return`<h4>Armour</h4><div class="arG pk">${card('','<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="10.500" fill="none" stroke="#14112b" stroke-width="3"/><path d="M8.800 23.200 23.200 8.800" stroke="#14112b" stroke-width="3" stroke-linecap="round"/></svg>','None','')}${L.map(id=>card(id,ICON[id]||'',ARMORS[id].n,CLAS.suitStat(id).map(s=>`<u>${s}</u>`).join(''))).join('')}</div>`;};
+CLAS.suitPut=(C,k)=>{const n=k&&CLAS.suitHas(k)?k:null;if(own(C)===n)return;C.ar=n;CLAS.sel='r0';try{const st=(n||'arstone')==='arstone';for(const[a,r]of st?[[0,.7],[.12,.9]]:[[0,1.1],[.09,1.35],[.2,.95]])sample(st?'impact-medium-soft':'mechanical-latch-heavy',{at:a,rate:r,g:.35});}catch(e){}};
+/* his figure: the suit of the class on him */
+const pic=()=>charR&&charR.domElement;
+CLAS.figure=()=>{const v=pic();if(!v||!C1||!TOON.tpl||!v.isConnected||!v.closest('#clsPan'))return false;if(!TOON.inv){TOON.inv=newToon();charScene.add(TOON.inv.root);}charFig.visible=false;const T=TOON.inv,now=performance.now(),dt=Math.min(.05,Math.max(.001,(now-last)/1000));last=now;const a=own(C1);
+ T.root.position.y=0;T.root.rotation.y=.25+Math.sin(now/1700)*.55;toonAnim(T,dt,{speed:0,air:false,vy:0,swim:false,armor:a&&CLAS.suitHas(a)?a:null,held:null});charCam.position.set(0,.86,3.45);charCam.lookAt(0,.80,0);charR.render(charScene,charCam);return true;};
+const loop=()=>{raf=0;const e=$('clsPan');if(!e||e.hidden)return;if($('title').hidden||fp)safe(CLAS.figure);raf=requestAnimationFrame(loop);};
+CLAS.suitDraw=el=>{const h=el.querySelector('.clA .fig');if(!h)return;if(!charR){showChar();cancelAnimationFrame(charRaf);}const v=pic();if(!v)return;h.appendChild(v);if(!raf)raf=requestAnimationFrame(loop);};
+CLAS.suitShut=()=>{cancelAnimationFrame(raf);raf=0;const v=pic(),e=$('clsPan');if(v&&(!v.isConnected||e&&e.contains(v)))$('charHome').appendChild(v);};
+/* a right click takes it off, as with weapons */
+document.addEventListener('contextmenu',e=>{const b=e.target.closest&&e.target.closest('#clsPan .clA');if(b){const x=b.querySelector('.x');if(x)x.click();}});}
 /* ---------- the ninja smoke bomb (13zy-class-5smoke) ---------- Item 'smokebomb', thrown like the grenade (GRN.K in 13zy-class-3grenade: hand, arm, flight), goes off at the first thing it touches: looking down = at his own feet.
    The smoke: NSM.L = clouds {p, n, t, pf:[puffs]}, NSM.R m wide for NSM.T s: big inked puffs, all in one InstancedMesh and its ink shell. A puff that's in the way of the camera (or between it and him) shrinks, so you see out from inside and see yourself.
    Sight: NSM.hid() = he stands in it (playerIgnored: nobody hunts him, 12x) unless he struck or shot in the last NSM.REV s; NSM.between(p) = a cloud lies between him and p (asked in 13h-maze and 13f2). Neither helps in the Red Monster's hall. */
