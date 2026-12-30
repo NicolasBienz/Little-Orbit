@@ -244,7 +244,22 @@ function skLayout(){const L={nodes:[],links:[],sockets:[]};
   /* a skill between two branches: out past the first skills of both, linked to each */
   for(const T of SKILL_TREES){if(!T.between)continue;const ends=T.between.map(id=>L.nodes.find(P=>P.N.id===id)).filter(Boolean);if(ends.length<2)continue;
     const mx=(ends[0].x+ends[1].x)/2,my=(ends[0].y+ends[1].y)/2,r=Math.hypot(mx,my);let prev=null;const n=T.nodes.length;T.nodes.forEach((N,i)=>{/* several of them run on outward */const q=r+120+i*124,w=Math.atan2(my,mx)+(n>1?(T.id==='manage'?.02-.035*i:.05+.02*i):0),P={N,T,x:Math.cos(w)*q,y:Math.sin(w)*q,big:n>1?(i===n-1?2:1):1,i:1+i,last:i===n-1};L.nodes.push(P);if(prev)L.links.push({a:prev,b:P,T});else for(const E of ends)L.links.push({a:E,b:P,T});prev=P;});if(n>1)L.sockets.push({T,a:Math.atan2(my,mx)+.09,mid:1});}
+  /* a wide window: the branches reach further out to the sides, so there's room for the names */const[W,H]=skSize(),[mx,my]=skReach(L),k=Math.max(1,Math.min(1.7,W/(H-130)*my/mx));if(k>1)for(const P of L.nodes)P.x*=1+(k-1)*Math.max(0,Math.min(1,(Math.hypot(P.x,P.y)-SK_RC)/240));
   return L;}
+const skSize=()=>{const b=$('skSvg')?.getBoundingClientRect();return[b&&b.width||innerWidth,b&&b.height||innerHeight];};
+/* half the width and height the whole tree takes, with the names of the branches at the ends */
+function skReach(L){let mx=SK_RC+40,my=SK_RC+40;for(const P of L.nodes){mx=Math.max(mx,Math.abs(P.x)+(P.last&&Math.abs(P.x)>Math.abs(P.y)*.37?210:75));my=Math.max(my,Math.abs(P.y)+(P.last?96:75));}return[mx+40,my+40];}
+const skScale=L=>{const[W,H]=skSize(),[mx,my]=skReach(L);return Math.min(1.25,W/2/mx,(H-130)/2/my);},skFs=q=>Math.max(15,Math.min(28,13/q));/* a name stays 12 to 13 px on the screen, however far out */
+/* a skill's name in one line or in two (as even as it goes) */
+function skLines(n){const w=n.split(' ');let b=null;for(let i=1;i<w.length;i++){const q=[w.slice(0,i).join(' '),w.slice(i).join(' ')],m=Math.max(q[0].length,q[1].length);if(!b||m<b.m)b={q,m};}return b?[[n],b.q]:[[n]];}
+/* where each name stands: under its circle, above, right or left of it, in one line or two, wherever it covers least of the circles, the names of the branches (T: boxes) and the names before it */
+function skPlace(L,T,fs){const B=T.map(b=>[...b,3]),out=new Map(),w1=fs*.57;for(const P of L.nodes){const q=[15,20,26][P.big]+7;B.push([P.x-q,P.y-q,P.x+q,P.y+q,3,P]);}
+  for(const K of L.links)for(const t of[.35,.5,.65]){const x=K.a.x+(K.b.x-K.a.x)*t,y=K.a.y+(K.b.y-K.a.y)*t;B.push([x-6,y-6,x+6,y+6,.8]);}B.push([-SK_RC-14,-SK_RC-14,SK_RC+14,SK_RC+14,.6]);
+  for(const P of L.nodes){const q=[15,20,26][P.big]+9;let b=null;for(const ln of skLines(P.N.name)){const w=Math.max(...ln.map(t=>t.length))*w1,h=ln.length*fs;for(const[k,x,y,c]of[['middle',P.x-w/2,P.y+q,0],['middle',P.x-w/2,P.y-q-h,60],['start',P.x+q+3,P.y-h/2,90],['end',P.x-q-3-w,P.y-h/2,90]]){
+      let m=c+(ln.length-1)*(P.N.name.length>12?25:200);for(const o of B){if(o[5]===P)continue;m+=o[4]*Math.max(0,Math.min(x+w+4,o[2])-Math.max(x-4,o[0]))*Math.max(0,Math.min(y+h+2,o[3])-Math.max(y-2,o[1]));}
+      if(!b||m<b.m)b={m,ln,k,x,y,w,h,v:y>P.y?0:y+h<P.y?2:1};}}
+    out.set(P,b);B.push([b.x,b.y,b.x+b.w,b.y+b.h,2]);}
+  return out;}
 function skEl(){let el=$('skills');if(el)return el;el=document.createElement('section');el.id='skills';el.hidden=true;el.setAttribute('aria-label','Skill tree');
   el.innerHTML='<svg id="skSvg" xmlns="http://www.w3.org/2000/svg"></svg><header class="skTop"><h2>Skill tree</h2><div id="skLvl"></div><button id="skFit" title="Show the whole tree">Fit</button><button id="skX">Close</button></header>'
     +'<div id="skTip" hidden></div><p class="skNote">The number under the Professions indicate how many points have been spent by players in each profession. Lower numbers mean lower supply, which could indicate high demand in the market</p>';
@@ -258,9 +273,9 @@ function skEl(){let el=$('skills');if(el)return el;el=document.createElement('se
   addEventListener('pointerup',()=>{SKV.drag=null;});
   sv.addEventListener('wheel',e=>{e.preventDefault();const r=sv.getBoundingClientRect(),mx=e.clientX-r.left-r.width/2,my=e.clientY-r.top-r.height/2,wx=SKV.x+mx/SKV.s,wy=SKV.y+my/SKV.s;
     SKV.s=Math.max(.35,Math.min(2.4,SKV.s*Math.exp(-e.deltaY*.0015)));SKV.x=wx-mx/SKV.s;SKV.y=wy-my/SKV.s;SKV.fit=false;skView();},{passive:false});
-  addEventListener('resize',()=>{if(!el.hidden)skView();});return el;}
-function skView(){const sv=$('skSvg');if(!sv)return;const r=sv.getBoundingClientRect(),W=r.width||innerWidth,H=r.height||innerHeight;
-  if(SKV.fit){const L=skLayout();let mx=SK_RC+40,my=SK_RC+40;for(const P of L.nodes){mx=Math.max(mx,Math.abs(P.x)+(P.last&&Math.abs(P.x)>Math.abs(P.y)*.37?210:75));my=Math.max(my,Math.abs(P.y)+(P.last?96:75));}mx+=40;my+=40;SKV.s=Math.min(1.25,W/2/mx,(H-130)/2/my);SKV.x=0;SKV.y=-20/SKV.s;}
+  addEventListener('resize',()=>{if(!el.hidden)skRender();});return el;}
+function skView(){const sv=$('skSvg');if(!sv)return;const[W,H]=skSize();
+  if(SKV.fit){SKV.s=skScale(skLayout());SKV.x=0;SKV.y=-20/SKV.s;}const f=skFs(SKV.s);sv.style.setProperty('--skf',f.toFixed(1)+'px');sv.style.setProperty('--skb',Math.max(22,f*1.05).toFixed(1)+'px');
   sv.setAttribute('viewBox',`${SKV.x-W/2/SKV.s} ${SKV.y-H/2/SKV.s} ${W/SKV.s} ${H/SKV.s}`);}
 function skTip(id,e){const t=$('skTip');if(!t)return;if(!id){t.hidden=true;SKV.hov=null;return;}const N=SKILL_BY[id];if(!N)return;
   if(SKV.hov!==id){SKV.hov=id;const has=skillHas(id),open=skOpenN(N),pts=skillPoints();
@@ -278,7 +293,7 @@ function skPics(){if(SKPQ)return;let W=null,id='';const go=()=>{SKPQ=0;const el=
 function skRender(){const el=skEl();if(el.hidden)return;const{L,into,need}=xpLevel(profile.xp||0),pts=skillPoints();
   const fTot=psFreeTotal(),fTip=psStyles().map(id=>PS_BY[id].all?`${PS_BY[id].name}: ${psPoolLeft()} free, max ${PS_ALLMAX} in each skill`:psWhole(PS_BY[id].tree)?`${PS_BY[id].name}: all of ${psTreeAll(PS_BY[id].tree)}`:`${PS_BY[id].name}: ${psOwnLeft(PS_BY[id].tree)} free in ${psTreeName(PS_BY[id].tree)}`).join(' · ');
   $('skLvl').innerHTML=`<b>Level ${L}</b><span class="skBar"><i style="width:${Math.round(into/need*100)}%"></i></span><span>${into} / ${need} XP</span><b class="skPts">${pts} point${pts===1?'':'s'}</b>${fTot?`<b class="skFreeH" title="${fTip}">★ ${fTot} free</b>`:''}`;
-  const LY=skLayout(),o=[],RC=SK_RC;let sd=3;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  const LY=skLayout(),fs=skFs(skScale(LY)),fb=Math.max(22,fs*1.05),TB=[],o=[],RC=SK_RC;let sd=3;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
   o.push(`<defs><radialGradient id="skBg"><stop offset="0" stop-color="#0d1a24"/><stop offset=".6" stop-color="#060b14"/><stop offset="1" stop-color="#02040a"/></radialGradient>
     <linearGradient id="skGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc93"/><stop offset=".5" stop-color="#b8893e"/><stop offset="1" stop-color="#6e4f22"/></linearGradient>
     <linearGradient id="skGoldB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6c8"/><stop offset=".35" stop-color="#ffd24a"/><stop offset=".7" stop-color="#e09a1a"/><stop offset="1" stop-color="#ffe9a0"/></linearGradient>
@@ -309,13 +324,13 @@ function skRender(){const el=skEl();if(el.hidden)return;const{L,into,need}=xpLev
        spent in it (SKSPEND) and your free points for it */
     const E=LY.nodes.filter(P=>P.T===S.T).pop(),nTot=SKSPEND.tot?(+SKSPEND.tot[S.T.id]||0):null,pl=psStyles().find(id=>PS_BY[id].tree===S.T.id||S.T.mix&&psWhole(S.T.id)),fl=psFreeLeft(S.T.id),rows=1+(nTot!=null)+!!(pl||fl||S.T.soon);
     const er=E?[15,20,26][E.big]:0,ex=E?E.x:Math.cos(S.a)*(SK_RC+90),ey=E?E.y:Math.sin(S.a)*(SK_RC+90),el=Math.atan2(ey,ex),sd=Math.cos(el)>.35?1:Math.cos(el)<-.35?-1:0;
-    const tx=(ex+sd*(er+20)).toFixed(1),an=sd>0?'start':sd<0?'end':'middle';let ty=sd?ey+5-(rows-1)*10:ey<0?ey-er-18-(rows-1)*21:ey+er+46;
-    const row=(cls,txt,extra='')=>{o.push(`<text x="${tx}" y="${ty.toFixed(1)}" class="${cls}" ${extra} text-anchor="${an}">${txt}</text>`);ty+=21;};
+    const tx=(ex+sd*(er+20)).toFixed(1),an=sd>0?'start':sd<0?'end':'middle';let ty=sd?ey+5-(rows-1)*10:ey<0?ey-er-18-(rows-1)*fb*.95:ey+er+20+fs+fb*.8;{const w=S.T.name.length*fb*.86,x0=sd>0?+tx:sd<0?+tx-w:+tx-w/2;TB.push([x0,ty-fb*.8,x0+w,ty+(rows-1)*fb*.95+4]);}
+    const row=(cls,txt,extra='')=>{o.push(`<text x="${tx}" y="${ty.toFixed(1)}" class="${cls}" ${extra} text-anchor="${an}">${txt}</text>`);ty+=fb*.95;};
     row('skBranch',S.T.name.toUpperCase(),`fill="${col}"`);if(nTot!=null)row('skCount',`(${fmt(nTot)})`,`fill="${col}"`);
     if(S.T.soon)row('skLbl','coming soon','opacity=".7"');
     else if(pl||fl)row('skFreeB',`★ ${[pl?PS_BY[pl].name.toUpperCase():'',psWhole(S.T.id)?'ALL YOURS':fl?fl+' FREE':''].filter(Boolean).join(' · ')}`);}
   /* the skills */
-  LY.nodes.forEach((P,i)=>{const N=P.N,has=skillHas(N.id),open=skOpenN(N),fl=psFreeLeft(P.T.id),can=open&&!has&&pts+fl>=N.cost,r=[15,20,26][P.big],it=N.icon?null:skThing(N,1),lz=!N.icon&&!it&&N.items.some(k=>ITEM_BY[k]),ic=N.icon?skIconUri(N.icon):it&&it.icon,col=P.T.col,gold=has&&(psWhole(P.T.id)||profile.psUsed&&profile.psUsed[N.id]>0);
+  const NM=skPlace(LY,TB,fs);LY.nodes.forEach((P,i)=>{const N=P.N,has=skillHas(N.id),open=skOpenN(N),fl=psFreeLeft(P.T.id),can=open&&!has&&pts+fl>=N.cost,r=[15,20,26][P.big],it=N.icon?null:skThing(N,1),lz=!N.icon&&!it&&N.items.some(k=>ITEM_BY[k]),ic=N.icon?skIconUri(N.icon):it&&it.icon,col=P.T.col,gold=has&&(psWhole(P.T.id)||profile.psUsed&&profile.psUsed[N.id]>0);
     o.push(`<g class="skN ${has?'own':open?'open':'shut'}${can?' can':''}${gold?' free':''}" data-sk="${N.id}" tabindex="0" role="button" aria-label="${N.name}${has?', unlocked':''}${gold?' with your profession':''}">`);
     /* came with your profession: a gold outline */
     if(gold)o.push(`<circle cx="${P.x.toFixed(1)}" cy="${P.y.toFixed(1)}" r="${r+12}" fill="none" stroke="#ffd24a" stroke-width="9" opacity=".35" filter="url(#skGlow)"/><circle cx="${P.x.toFixed(1)}" cy="${P.y.toFixed(1)}" r="${r+11}" fill="none" stroke="url(#skGoldB)" stroke-width="5"/>`);
@@ -325,7 +340,8 @@ function skRender(){const el=skEl();if(el.hidden)return;const{L,into,need}=xpLev
     o.push(`<circle cx="${P.x.toFixed(1)}" cy="${P.y.toFixed(1)}" r="${r}" fill="${has?col:'#1c1a16'}" opacity="${has?.35:1}"/>`);
     if(ic||lz){const k=N.icon?.82:1.25;o.push(`<image ${lz?`data-lz="${N.id}"`:`href="${ic}"`} clip-path="url(#skC${i})" x="${(P.x-r*k).toFixed(1)}" y="${(P.y-r*k).toFixed(1)}" width="${(r*2*k).toFixed(1)}" height="${(r*2*k).toFixed(1)}" ${has?'':'filter="url(#skGrey)"'}/>`);}
     if(P.big===2)for(let k=0;k<8;k++){const a=k/8*6.283,x=P.x+Math.cos(a)*(r+7),y=P.y+Math.sin(a)*(r+7);o.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="${has?'#f6dc93':'#8a7346'}"/>`);}
-    o.push(`<text x="${P.x.toFixed(1)}" y="${(P.y+r+19).toFixed(1)}" class="skLbl${has?' own':''}" text-anchor="middle">${N.name}</text></g>`);});
+    const b=NM.get(P),y0=b.v===0?.8:b.v===2?-b.ln.length+.85:.35-(b.ln.length-1)/2,yy=b.v===0?b.y:b.v===2?b.y+b.h:P.y,xx=b.k==='middle'?P.x:b.k==='start'?b.x:b.x+b.w;
+    o.push(`<text class="skLbl${has?' own':''}" text-anchor="${b.k}" transform="translate(${xx.toFixed(1)} ${yy.toFixed(1)})">${b.ln.map((t,q)=>`<tspan x="0" y="${(y0+q).toFixed(2)}em">${t}</tspan>`).join('')}</text></g>`);});
   $('skSvg').innerHTML=o.join('');skPics();skView();try{portDraw();}catch(e){}if(SKV.hov){const h=SKV.hov;SKV.hov=null;const t=$('skTip');if(t&&!t.hidden)skTip(h,{clientX:parseFloat(t.style.left)-18,clientY:parseFloat(t.style.top)-18});}}
 function skOpen(){if(intro||!profile)return;skillMigrate();const el=skEl();el.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}SKV.fit=true;skRender();skSpendSync();if(!PORT.raf)portLoop();}
 function skClose(){const el=$('skills');if(!el||el.hidden)return;el.hidden=true;const t=$('skTip');if(t)t.hidden=true;canvas.focus();}

@@ -540,8 +540,8 @@ body.quit #c{visibility:hidden}
 .skNote{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);margin:0;max-width:min(780px,92vw);text-align:center;font-size:12.5px;color:#b9ab88;opacity:.85;pointer-events:none}
 #skSvg .skN{cursor:pointer;outline:none}#skSvg .skN.shut{cursor:default}#skSvg .skN:focus-visible circle:nth-of-type(1){stroke:#fff}
 #skSvg .skN:hover>circle{filter:brightness(1.35)}
-#skSvg .skLbl{font:600 15px system-ui,sans-serif;fill:#a99a78;paint-order:stroke;stroke:#02040a;stroke-width:3px}#skSvg .skLbl.own{fill:#f6e3ab}#skSvg .skN.shut .skLbl{opacity:.6}
-#skSvg .skBranch{font:700 22px Georgia,"Times New Roman",serif;letter-spacing:.18em;paint-order:stroke;stroke:#02040a;stroke-width:4px}
+#skSvg .skLbl{font:600 var(--skf,15px)/1 system-ui,sans-serif;fill:#a99a78;paint-order:stroke;stroke:#02040a;stroke-width:3px}#skSvg .skLbl.own{fill:#f6e3ab}#skSvg .skN.shut .skLbl{opacity:.6}
+#skSvg .skBranch{font:700 var(--skb,22px) Georgia,"Times New Roman",serif;letter-spacing:.18em;paint-order:stroke;stroke:#02040a;stroke-width:4px}
 #skSvg .skPulse{stroke-width:6px;animation:skPulse 1.3s ease-in-out infinite}@keyframes skPulse{50%{opacity:.35}}#skSvg .skN.can .skLbl{fill:#ffe9a8;opacity:1}
 #skSvg .skNext{stroke-dasharray:10 7;animation:skFlow 1.2s linear infinite}@keyframes skFlow{to{stroke-dashoffset:-34}}
 #skTip{position:fixed;z-index:73;max-width:320px;padding:10px 13px 11px;background:linear-gradient(#17130cf2,#0b0906f2);border:1px solid #7a6640;border-top:3px solid var(--c,#e8c770);border-radius:4px;box-shadow:0 8px 30px #000a;pointer-events:none}
@@ -2427,7 +2427,7 @@ body.flying #pwMk,body.title #pwMk,body.intro #pwMk,body.alscene #pwMk{display:n
 #dlg.pw #dlgCh button{font:600 18px/1.2 Fredoka,system-ui,sans-serif;border-color:#14112b;box-shadow:0 4px 0 #14112b;border-radius:14px}#dlg.pw #dlgCh button b{background:var(--acc);color:#14112b;box-sizing:border-box;border:2.5px solid #14112b;line-height:19px}#dlg.pw #dlgCh button:hover{background:#ffe9b8}
 /* short answers side by side, long ones under each other: the panel stays low and doesn't hide who's talking */
 #dlg.pw #dlgCh{flex-direction:row;flex-wrap:wrap}#dlg.pw #dlgCh button{flex:1 1 auto}#subScope{position:fixed;inset:0;z-index:3;pointer-events:none;display:none;background:radial-gradient(circle at 50% 50%,transparent 0 37vmin,#14112b 37.6vmin,#0b0a18 48vmin)}#subScope i,#subScope b{position:absolute;background:#14112bb0}#subScope i{left:50%;top:calc(50% - 37vmin);width:2px;height:74vmin;margin-left:-1px}#subScope b{top:50%;left:calc(50% - 37vmin);height:2px;width:74vmin;margin-top:-1px}
-/* nothing over the big map */body.fp:has(#minimap.big) #bpTip{display:none}
+/* nothing over the big map */body.fp:has(#minimap.big) #bpTip{display:none}body.fp:has(#minimap.big) :is(#hotbar,#hotbarName){visibility:hidden}
 /* the marks of the pins and the crosshair neither over the big map nor between the panels of inventory and crafting */body.fp:has(#minimap.big) :is(#pinHud,#cross),body.fp.invopen :is(#pinHud,#cross){visibility:hidden}
 /* while somebody talks nothing lies over their face */body:has(#dlg:not([hidden])) :is(#pinHud,#pwMk,#bpTip){visibility:hidden}
 #dlg.pw #dlgHint{font:600 15px Fredoka,system-ui,sans-serif;color:#14112b}

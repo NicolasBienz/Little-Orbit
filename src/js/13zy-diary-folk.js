@@ -59,6 +59,6 @@ diaryRight=function(){if(!mine())return q0();const s=DY.sec,e=diaryList(s)[DY.se
   r.innerHTML=t?`${pic}<h3>${esc(e.name)}</h3>${e.job?`<p class="dkJ">${esc(e.job)}</p>`:''}${at}${e.desc?`<p>${esc(typeof e.desc==='function'?e.desc():e.desc)}</p>`:''}<p class="dWhen">First ${s==='h'?'met':'seen'} ${new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'})}</p>`:`${pic}<h3>???</h3>${at}`;};
 /* ---- who you meet: twice a second, one at a time, nobody in a film ---- */
 DCF.tick=dt=>{if((DCF.t-=dt)>0)return;DCF.t=.5;if(!fp||!state||flight||dlg&&!/^bol_|^mec_/.test(dlg.id||'')||fp.inRocket||CIN.on)return;const w=here()==='home'?'nhome':here(),f=DCF.at[w];if(!f)return;const d=diaryData().c,me=_dfA.copy(fp.p).multiplyScalar(R+(fp.y||0)+1);let id=null;
-  f((q,p,a,r)=>{if(!id&&q&&!d[q]&&p.distanceTo(me)<5+r*2.2&&DCF.def[w].some(e=>e.id===q))id=q;});if(!id)return;d[id]=Date.now();DCO.ct=0;saveProfile();DCF.t=2;const e=DCF.def[w].find(q=>q.id===id);if(!$('diary').hidden)diaryRender();toast(`📔 New in your Diary: ${e.n} · press J`);};
+  f((q,p,a,r)=>{if(!id&&q&&!d[q]&&p.distanceTo(me)<5+r*2.2&&DCF.def[w].some(e=>e.id===q))id=q;});if(!id)return;d[id]=Date.now();DCO.ct=0;saveProfile();DCF.t=2;const e=DCF.def[w].find(q=>q.id===id);if(!$('diary').hidden)diaryRender();toast(`📔 New in your Diary: ${e.n} · press J`,true);};
 const _dfA=new V3(),t0=diaryTick;diaryTick=function(dt){t0(dt);safe(DCF.tick,dt);};
 }

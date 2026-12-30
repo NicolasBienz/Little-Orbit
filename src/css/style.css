@@ -514,8 +514,8 @@ body.quit #c{visibility:hidden}
 .skNote{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);margin:0;max-width:min(780px,92vw);text-align:center;font-size:12.5px;color:#b9ab88;opacity:.85;pointer-events:none}
 #skSvg .skN{cursor:pointer;outline:none}#skSvg .skN.shut{cursor:default}#skSvg .skN:focus-visible circle:nth-of-type(1){stroke:#fff}
 #skSvg .skN:hover>circle{filter:brightness(1.35)}
-#skSvg .skLbl{font:600 15px system-ui,sans-serif;fill:#a99a78;paint-order:stroke;stroke:#02040a;stroke-width:3px}#skSvg .skLbl.own{fill:#f6e3ab}#skSvg .skN.shut .skLbl{opacity:.6}
-#skSvg .skBranch{font:700 22px Georgia,"Times New Roman",serif;letter-spacing:.18em;paint-order:stroke;stroke:#02040a;stroke-width:4px}
+#skSvg .skLbl{font:600 var(--skf,15px)/1 system-ui,sans-serif;fill:#a99a78;paint-order:stroke;stroke:#02040a;stroke-width:3px}#skSvg .skLbl.own{fill:#f6e3ab}#skSvg .skN.shut .skLbl{opacity:.6}
+#skSvg .skBranch{font:700 var(--skb,22px) Georgia,"Times New Roman",serif;letter-spacing:.18em;paint-order:stroke;stroke:#02040a;stroke-width:4px}
 #skSvg .skPulse{stroke-width:6px;animation:skPulse 1.3s ease-in-out infinite}@keyframes skPulse{50%{opacity:.35}}#skSvg .skN.can .skLbl{fill:#ffe9a8;opacity:1}
 #skSvg .skNext{stroke-dasharray:10 7;animation:skFlow 1.2s linear infinite}@keyframes skFlow{to{stroke-dashoffset:-34}}
 #skTip{position:fixed;z-index:73;max-width:320px;padding:10px 13px 11px;background:linear-gradient(#17130cf2,#0b0906f2);border:1px solid #7a6640;border-top:3px solid var(--c,#e8c770);border-radius:4px;box-shadow:0 8px 30px #000a;pointer-events:none}
