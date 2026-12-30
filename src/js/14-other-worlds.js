@@ -284,7 +284,7 @@ function*snapJob(m,N=SNAP_N){const g=m.g,U=g.userData,cont=U.cont;g.removeFromPa
   /* mipmaps: shown smaller than the snapshot, it was sampled without them and sparkled */
   if(!SNAPRT)SNAPRT=SNAPOOL.pop()||null;if(!SNAPRT){SNAPRT=new THREE.WebGLRenderTarget(IMP_RES*2,IMP_RES*2,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});SNAPRT.texture.anisotropy=renderer.capabilities.getMaxAnisotropy();}
   const rt=SNAPRT;SNAPRT=null;const wm=g.children[1],P=g.children.filter(o=>o!==cont&&o!==wm);if(cont)P.push(...cont.children);P.push(wm);/* its water last: you see what's in it through it */
-  let first=true;try{for(let i=0;i<P.length;){if(!first){yield;if(U.cont!==cont||m.g!==g||minis.get(m.id)!==m){m.snapT=1e9;return;}}const L=[];for(let n=0;i<P.length&&(!L.length||n<N);i++){L.push(P[i]);n+=snapCount(P[i]);}snapDraw(rt,oc,L,c,first);first=false;}
+  let first=true,late=0;try{for(let i=0;i<P.length;){if(!first||late){yield;if(U.cont!==cont||m.g!==g||minis.get(m.id)!==m){m.snapT=1e9;return;}}const L=[];for(let n=0;i<P.length&&(!L.length||n<N);i++){L.push(P[i]);n+=snapCount(P[i]);}if(N<1e8&&late<90){if(!smoTry(()=>snapDraw(rt,oc,L,c,first))){/* one of its shaders isn't finished: nobody waits, the picture begins again in the next frame (13pc) */late++;i=0;first=true;continue;}}else snapDraw(rt,oc,L,c,first);first=false;}
     const old=m.rt;m.rt=rt;SNAPRT=old||null;
     if(!m.imp){m.imp=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({map:rt.texture,transparent:true,premultipliedAlpha:true,depthWrite:false,fog:false}));scene.add(m.imp);}
     m.imp.material.map=rt.texture;m.imp.scale.setScalar(rb);impPose(m);}finally{if(m.rt!==rt&&!SNAPRT)SNAPRT=rt;else if(m.rt!==rt)rt.dispose();}}
