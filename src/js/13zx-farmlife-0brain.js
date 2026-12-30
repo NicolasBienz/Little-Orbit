@@ -24,7 +24,7 @@ FLF.seat=seat;
 /* the star, puffs: something over the animal instead of over its spot */
 FLF.over=(A,o,y)=>{o.position.set(0,y,0).applyQuaternion(A.lf.Q).add(A.r.position);};
 const born=A=>{const g=A.g,rec=A.rec,K=FLF.K[rec.type];const S=A.lf={K,on:true,act:null,P:{},to:null,face:null,v:0,tv:0,gy:0,hop:0,Q:new THREE.Quaternion(),r0:g.position.length(),flat:!!rec.lot,blk:Math.random()*.2,wait:0,tame:0,fear:0,need:{eat:rnd(.3,1),drink:rnd(0,.7),tired:rnd(0,.8)},th:Math.random()*.3,last:{},sd:Math.random(),lead:Math.random(),call:rnd(4,30),ax:0,az:0,try:0};
- S.up=g.position.clone().normalize();S.g0=S.flat?0:groundH(S.up);S.hard=!!rec.lot;if(!S.hard)for(const F of LF.values())if(insideLot(F,S.up,.2)){S.hard=true;break;}FLF.L.add(A);if(S.flat)S.F=LF.get(rec.lot);A.x=A.x||0;A.z=A.z||0;return S;};
+ S.up=g.position.clone().normalize();S.g0=S.flat?0:groundH(S.up);S.hard=!!rec.lot||(state.theme||'earth')!=='earth'||(pathAtDir(S.up)||{}).D>0;if(!S.hard)for(const F of LF.values())if(insideLot(F,S.up,.2)){S.hard=true;break;}FLF.L.add(A);if(S.flat)S.F=LF.get(rec.lot);A.x=A.x||0;A.z=A.z||0;return S;};
 /* does it live? A thing you have placed, not a blueprint, an icon or one that's being used by one of Pip's jobs */
 FLF.wild=A=>{let S=A.lf;if(S&&S.fr===FLF.n)return S.on;const rec=A.rec,k=A.g.userData.key;let on=!!(rec&&k&&fp&&state.items[k]===rec&&!rec.bp&&objs.items.get(k)===A.g&&FLF.K[rec.type]&&!(typeof PIPJ!=='undefined'&&PIPJ.on&&k==='pcow'));
  if(!S){if(!on||A.g.position.lengthSq()<1)return false;S=born(A);if(S.flat&&!S.F){A.lf=null;return false;}}S.fr=FLF.n;
@@ -32,16 +32,16 @@ FLF.wild=A=>{let S=A.lf;if(S&&S.fr===FLF.n)return S.on;const rec=A.rec,k=A.g.use
  if(!on&&!fp&&rec&&!rec.bp&&k&&state.items[k]===rec&&(A.x||A.z)){/* the building view: they stand where they are and go on with something quiet */S.on=on=true;}
  return on;};
 /* ---- is there room? ---- → true when it can stand at x,z of its patch (h: looking that way) */
-const free=(A,x,z,x0,z0)=>{const S=A.lf,K=S.K;if(Math.hypot(x,z)>S.rm)return false;const p=FLF.at(A,x,z,0,_b),d=_c.copy(p).normalize();
+const free=(A,x,z,x0,z0)=>{const S=A.lf,K=S.K;if(Math.hypot(x,z)>S.rm)return false;/* its own churn */if(A.b&&A.b.Prop_churn&&Math.hypot(x-.62,z-.42)<.52)return false;const p=FLF.at(A,x,z,0,_b),d=_c.copy(p).normalize();
  if(S.flat){const y=p.length()-R;if(!insideLot(S.F,d,-.35))return false;if(fpBlocked(d,y+.01)>0)return false;if(x0!=null){_e.copy(FLF.at(A,x0,z0,0,_b)).normalize();if(fpCross(_e,d,y))return false;}return true;}
  if(waterDist(d)<.35)return false;if(!S.hard)for(const F of LF.values())if(insideLot(F,d,.45))return false;const y=groundH(d);if(Math.abs(y-S.g0)>1.4)return false;if(x0!=null&&S.py!=null&&Math.abs(y-S.py)>.22)return false;S.py=y;return!(fpBlocked(d,y+.01)>0);};
 FLF.free=free;
-const clear=(A,x,z)=>{const S=A.lf,K=S.K,dx=x-A.x,dz=z-A.z,l=Math.hypot(dx,dz),n=Math.max(1,Math.ceil(l/.4));S.py=null;for(let i=1;i<=n;i++)if(!free(A,A.x+dx*i/n,A.z+dz*i/n,A.x+dx*(i-1)/n,A.z+dz*(i-1)/n))return false;/* and its head and its behind */S.py=null;if(l>.01&&K.len>.5){if(!free(A,x+dx/l*K.len*.8,z+dz/l*K.len*.8))return false;}return true;};
+const clear=(A,x,z,nose)=>{const S=A.lf,K=S.K,dx=x-A.x,dz=z-A.z,l=Math.hypot(dx,dz),n=Math.max(1,Math.ceil(l/.4));S.py=null;for(let i=1;i<=n;i++)if(!free(A,A.x+dx*i/n,A.z+dz*i/n,A.x+dx*(i-1)/n,A.z+dz*(i-1)/n))return false;/* and its head and its behind */S.py=null;if(l>.01&&K.len>.5&&!nose){if(!free(A,x+dx/l*K.len*.8,z+dz/l*K.len*.8))return false;}return true;};
 /* nobody of the farm stands or is going there */
 const alone=(A,x,z,m=1)=>{const S=A.lf;FLF.at(A,x,z,.4,_a);const p=_e.copy(_a);for(const B of FLF.L){if(B===A||!B.lf.on||!B.g.parent)continue;const T=B.lf,q=(S.K.rad+T.K.rad+(S.K.len+T.K.len)*.32)*m;if(B.wp&&B.wp.distanceToSquared(p)<q*q)return false;if(T.to&&T.gp&&T.gp.distanceToSquared(p)<q*q)return false;}return true;};
 FLF.alone=alone;
-/* off to x,z: true when the way is free. o: run, r how near is near enough, h how it stands there */
-FLF.go=(A,x,z,o={})=>{const S=A.lf;if(!o.sure){if(!clear(A,x,z))return false;if(!o.near&&!alone(A,x,z))return false;}S.to={x,z,r:o.r||.05,run:!!o.run,h:o.h,sp:o.sp||1,near:o.near};S.gp=FLF.at(A,x,z,.4,S.gp||V());S.wait=0;S.face=null;return true;};
+/* off to x,z: true when the way is free. o: run, r how near is near enough, h how it stands there, nose: its head goes over what stands there */
+FLF.go=(A,x,z,o={})=>{const S=A.lf;if(!o.sure){if(!clear(A,x,z,o.nose))return false;if(!o.near&&!alone(A,x,z))return false;}S.to={x,z,r:o.r||.05,run:!!o.run,h:o.h,sp:o.sp||1,near:o.near};S.gp=FLF.at(A,x,z,.4,S.gp||V());S.wait=0;S.face=null;return true;};
 /* tries one place a frame, chosen by f() → [x,z,o]; 'try' = go on asking, true = on its way, false = given up after n */
 FLF.seek=(A,a,f,n=14)=>{if(FLF.bud<=0)return'try';FLF.bud--;a.k=(a.k||0)+1;const c=f(a.k);if(c&&FLF.go(A,c[0],c[1],c[2]))return true;return a.k>=n?false:'try';};
 const halt=A=>{const S=A.lf;if(S.act&&S.act.D&&S.act.D.end)S.act.D.end(A,S,S.act);S.act=null;S.to=null;S.face=null;S.P={};};FLF.halt=halt;
@@ -90,10 +90,10 @@ FLF.tick=dt=>{FLF.n++;FLF.bud=2;if((FLF.t-=dt)>0)return;FLF.t=1;for(const A of F
 {const l0=LIV.tick;LIV.tick=dt=>{l0(dt);try{FLF.tick(dt);FLF.bits(dt);}catch(e){if(!FLF.err){FLF.err=1;console.error('farm',e);}}};}
 /* ---- food you can see ---- tufts, wisps, grain: a pool of small meshes; crumbs: one instanced draw */
 let G=null;const geo=()=>{if(G)return G;const mk=f=>{const C=CRK.make({seed:3});C.bone('a',null,[0,0,0]);f(C,C.r);return C.done();},blade=(C,r,h,w,lean,c0,c1,n,sp)=>{for(let i=0;i<n;i++){const a=i*2.4+r()*.8,q=sp*Math.sqrt(r()),l=lean*(.4+r()),H=h*(.65+.45*r()),x=sin(a)*q,z=cos(a)*q;C.tube('a',[[x,0,z],[x+sin(a)*l*.35,H*.55,z+cos(a)*l*.35],[x+sin(a)*l,H,z+cos(a)*l]],[[w,w*.35],[w*.8,w*.3],[w*.08,w*.08]],u=>CRK.mix3(CRK.col(c0),CRK.col(c1),u),{seg:5,cap:0});}};
- return G={tuft:mk((C,r)=>blade(C,r,.20,.011,.09,0x3f7a2c,0x9ed45a,17,.05)),hay:mk((C,r)=>{for(let i=0;i<26;i++){const a=r()*6.28,l=.09+.07*r(),x=(r()-.5)*.20,z=(r()-.5)*.20,y=.01+.06*r()*(1-Math.hypot(x,z)*5);C.tube('a',[[x-sin(a)*l,y,z-cos(a)*l],[x,y+.03,z],[x+sin(a)*l,y+.005,z+cos(a)*l]],.0055,[0xd8a848,0xe8c468,0xc48e34,0xf2d684][i%4],{seg:4,cap:0});}}),
-  /* what hangs out of a mouth */green:mk((C,r)=>{for(let i=0;i<7;i++){const s=i%2?1:-1,l=.06+.06*r();C.tube('a',[[s*.02,0,(r()-.5)*.03],[s*(.05+l*.5),-.005-.02*r(),.02*r()],[s*(.06+l),-.05-.05*r(),.03*(r()-.5)]],[[.009,.004],[.008,.003],[.001,.001]],[0x5a9a38,0x86c24c,0x4a8430][i%3],{seg:4,cap:0});}}),
-  straw:mk((C,r)=>{for(let i=0;i<8;i++){const s=i%2?1:-1,l=.08+.07*r();C.tube('a',[[-s*.01,0,(r()-.5)*.03],[s*(.05+l*.5),-.01*r(),.02*r()],[s*(.06+l),-.04*r()-.02,.05*(r()-.5)]],.0045,[0xe8c468,0xd8a848,0xf2d684][i%3],{seg:4,cap:0});}}),
-  grain:mk((C,r)=>{for(let i=0;i<9;i++){const a=i*2.4,q=.045*Math.sqrt(r())*1.4;C.ball('a',[sin(a)*q,.006,cos(a)*q],[.008,.006,.011],[0xf0c850,0xe0a838,0xf8de88][i%3],{seg:5,e:[0,a,0]});}}),
+ return G={tuft:mk((C,r)=>blade(C,r,.25,.021,.13,0x4c8e30,0xb4e068,19,.07)),hay:mk((C,r)=>{for(let i=0;i<34;i++){const a=r()*6.28,l=.11+.08*r(),q=.15*Math.sqrt(r()),b=r()*6.28,x=sin(b)*q,z=cos(b)*q,y=.015+.15*r()*(1-q*5.4);C.tube('a',[[x-sin(a)*l,Math.max(.012,y-.02),z-cos(a)*l],[x,y+.035,z],[x+sin(a)*l,Math.max(.012,y-.01),z+cos(a)*l]],.0115,[0xd8a848,0xe8c468,0xc48e34,0xf2d684][i%4],{seg:5,cap:0});}}),
+  /* what hangs out of a mouth */green:mk((C,r)=>{for(let i=0;i<9;i++){const s=i%2?1:-1,l=.10+.08*r();C.tube('a',[[s*.03,0,(r()-.5)*.05],[s*(.06+l*.5),.01-.02*r(),.03*r()],[s*(.08+l),-.07-.07*r(),.05*(r()-.5)]],[[.019,.007],[.017,.006],[.003,.002]],[0x5a9a38,0x9ad458,0x4a8430][i%3],{seg:5,cap:0});}}),
+  straw:mk((C,r)=>{for(let i=0;i<10;i++){const s=i%2?1:-1,l=.12+.10*r();C.tube('a',[[-s*.01,0,(r()-.5)*.05],[s*(.06+l*.5),-.02*r(),.03*r()],[s*(.08+l),-.07*r()-.02,.08*(r()-.5)]],.0095,[0xe8c468,0xd8a848,0xf2d684][i%3],{seg:5,cap:0});}}),
+  grain:mk((C,r)=>{for(let i=0;i<9;i++){const a=i*2.4,q=.045*Math.sqrt(r())*1.4;C.ball('a',[sin(a)*q,.008,cos(a)*q],[.011,.009,.015],[0xf0c850,0xe0a838,0xf8de88][i%3],{seg:5,e:[0,a,0]});}}),
   worm:mk(C=>C.tube('a',[[0,0,0],[.006,.02,0],[-.006,.04,0],[.004,.06,0]],[.005,.006,.006,.003],0xe08a90,{seg:5}))};};
 FLF.geo=n=>geo()[n];
 /* a mesh of it with its ink line, to hang on a bone or lay on the ground */
@@ -103,7 +103,7 @@ const POOL=[];FLF.bit=(kind,p,up,size=1)=>{let b=POOL.find(b=>!b.on&&b.kind===ki
 FLF.gone=b=>{if(b)b.off=1;};
 /* crumbs */
 const CN=48,CR=[];let cm=null,ci=0,live=0;const _m=new THREE.Matrix4(),_s=V(),_col=new THREE.Color();
-FLF.crumb=(p,up,c,n=3,o={})=>{if(!cm){cm=new THREE.InstancedMesh(new THREE.TetrahedronGeometry(.011),anMats().puff.clone(),CN);cm.material.color.set(0xffffff);cm.frustumCulled=false;cm.raycast=()=>{};cm.userData.noShadow=1;cm.count=CN;for(let i=0;i<CN;i++){CR.push({t:9,p:V(),v:V(),u:V()});cm.setMatrixAt(i,_m.makeScale(0,0,0));cm.setColorAt(i,_col.set(0xffffff));}}if(cm.parent!==scene)scene.add(cm);
+FLF.crumb=(p,up,c,n=3,o={})=>{if(!cm){cm=new THREE.InstancedMesh(new THREE.TetrahedronGeometry(.020),anMats().puff.clone(),CN);cm.material.color.set(0xffffff);cm.frustumCulled=false;cm.raycast=()=>{};cm.userData.noShadow=1;cm.count=CN;for(let i=0;i<CN;i++){CR.push({t:9,p:V(),v:V(),u:V()});cm.setMatrixAt(i,_m.makeScale(0,0,0));cm.setColorAt(i,_col.set(0xffffff));}}if(cm.parent!==scene)scene.add(cm);
  for(let i=0;i<n;i++){const q=CR[ci=(ci+1)%CN];q.t=0;q.T=o.T||.55+.3*Math.random();q.s=(o.s||1)*(.7+.7*Math.random());q.p.copy(p);q.u.copy(up).normalize();q.v.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(o.out||.5);q.v.addScaledVector(q.u,(o.up||.35)-q.v.dot(q.u));cm.setColorAt(ci,_col.set(c));}cm.instanceColor.needsUpdate=true;live=1;};
 FLF.bits=dt=>{for(const b of POOL){if(!b.on)continue;b.t+=dt;if(b.off){b.k-=dt*4;if(b.k<=0||b.t>400){b.on=0;b.off=0;b.m.visible=false;b.m.removeFromParent();continue;}}else b.k=Math.min(1,b.k+dt*3);const e=b.k*b.s*(.75+.25*b.left);b.m.scale.set(e,Math.max(.001,b.k*b.s*b.left),e);if(b.t>90)b.off=1;}
  if(!live)return;live=0;for(let i=0;i<CN;i++){const q=CR[i];if(q.t>=9)continue;q.t+=dt;if(q.t>q.T){q.t=9;cm.setMatrixAt(i,_m.makeScale(0,0,0));live=1;continue;}live=1;q.v.addScaledVector(q.u,-4*dt);q.p.addScaledVector(q.v,dt);const k=q.s*(1-(q.t/q.T)**3);cm.setMatrixAt(i,_m.compose(q.p,_q1.setFromAxisAngle(q.u,q.t*9+i),_s.set(k,k*.6,k)));}cm.instanceMatrix.needsUpdate=true;};

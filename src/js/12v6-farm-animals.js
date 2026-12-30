@@ -95,9 +95,9 @@ function anIdle(A,dt,list){A.tm-=dt;A.mt+=dt;if(A.tm>0)return;let s=0;for(const 
 function anVoice(A,name,rate=1,g=.5,reach=16){if(!fp||A.far>reach)return false;const n=performance.now()/1000;if(n<AN.next)return false;const k=hearK(A.g.getWorldPosition(new V3()),reach);if(k<.01)return false;AN.next=n+5+Math.random()*9;busIn('npc',()=>sample(name,{rate:rate*(.94+Math.random()*.12),g:g*k}));return true;}
 function anSay(A,dt,f){A.vo-=dt;if(A.vo<0){A.vo=18+Math.random()*50;if(f()&&A.b.Jaw)A.talk=1.5;}if(A.talk>0)A.talk-=dt;}
 /* a cartoon puff of cloud, gone in a moment */
-function anPuff(A,y,r){const M=anMats(),L=[],G=AN.pg||(AN.pg=new THREE.IcosahedronGeometry(1,2));for(let i=0;i<9;i++){const a=i*2.4,m=new THREE.Mesh(G,M.puff),k=new THREE.Mesh(G,TOOL_INK);k.scale.setScalar(1.07);m.scale.setScalar(.001);k.userData.ink=1;m.add(k);m.raycast=k.raycast=()=>{};m.userData.noShadow=k.userData.noShadow=1;A.g.add(m);L.push([m,Math.sin(a),Math.cos(a),(i%3-1)*.6,.7+.5*((i*37)%10)/10]);}
+function anPuff(A,y,r){const H=new THREE.Group();A.g.add(H);if(A.lf&&A.lf.on)FLF.over(A,H,0);const M=anMats(),L=[],G=AN.pg||(AN.pg=new THREE.IcosahedronGeometry(1,2));for(let i=0;i<9;i++){const a=i*2.4,m=new THREE.Mesh(G,M.puff),k=new THREE.Mesh(G,TOOL_INK);k.scale.setScalar(1.07);m.scale.setScalar(.001);k.userData.ink=1;m.add(k);m.raycast=k.raycast=()=>{};m.userData.noShadow=k.userData.noShadow=1;H.add(m);L.push([m,Math.sin(a),Math.cos(a),(i%3-1)*.6,.7+.5*((i*37)%10)/10]);}
   A.puff={t:0,L,y,r};}
-function anPuffTick(A,dt){const F=A.puff;if(!F)return;F.t+=dt;const u=F.t/.75;if(u>=1){for(const[m]of F.L)m.removeFromParent();A.puff=null;return;}const e=1-(1-u)**3;for(const[m,x,z,y,s]of F.L){m.position.set(x*F.r*(.35+.9*e),F.y*(1+y*.7*e)+.25*e,z*F.r*(.35+.9*e));m.scale.setScalar(Math.max(.001,F.r*.55*s*Math.min(1,u*7)*(1-u**2.2)));}}
+function anPuffTick(A,dt){const F=A.puff;if(!F)return;F.t+=dt;const u=F.t/.75;if(u>=1){F.L[0][0].parent.removeFromParent();A.puff=null;return;}const e=1-(1-u)**3;for(const[m,x,z,y,s]of F.L){m.position.set(x*F.r*(.35+.9*e),F.y*(1+y*.7*e)+.25*e,z*F.r*(.35+.9*e));m.scale.setScalar(Math.max(.001,F.r*.55*s*Math.min(1,u*7)*(1-u**2.2)));}}
 /* cow and bull: a = the model's own numbers */
 function anCattle(A,p,dt,o){const b=A.b,T=A.T+=dt,gr=o.calf?anS(0,1,p):1,s=o.calf?.46+.54*gr:1;A.s=s;
   anIdle(A,dt,o.calf?[['chew',3,3,4],['graze',3,5,6],['look',2,2,3],['step',2.4,3],['toss',2,1.5,.6],['paw',1.2,1.8,.6]]:[['chew',4,3,5],['graze',4,6,7],['look',2.4,2,3],['step',2,3],['toss',.5,1.5,.5]]);
@@ -179,9 +179,9 @@ function anMake(kind,rec){const g=new THREE.Group(),D=AN_DEF[kind];let run=null;
     const A={g,r,B,rec,b:B.b,T:h(1)*50,bs:h(2)*400,x:0,z:0,h:0,ph:0,w:0,mode:'chew',tm:h(3)*4,mt:0,bl:h(4)*3,er:h(5)*3,es:1,et:0,vo:4+h(6)*30,talk:0,ly:0,joy:0,far:0,roam:AN_ROAM[kind]||0,bh:[]};g.userData.an=A;let last=0,n=0,star=null;
     const pose=dt=>{const p=growP(rec,D.grow);if(A.p!=null&&A.p>.9&&p<.2){A.joy=1.7;if(kind==='bull')anPuff(A,.75,.80);if(kind==='turkey'){anPuff(A,.45,.45);A.pop=0;}A.vo=.5;AN.next=Math.min(AN.next,performance.now()/1000+.3);}A.p=p;if(A.joy>0)A.joy-=dt;
       AN_DO[kind](A,p,dt);const rd=!!(rec&&rec.t0)&&p>=1;if(rd&&!star){const C=cropInit();star=new THREE.Mesh(C.star,C.starM);star.raycast=()=>{};star.userData.noShadow=1;star.userData.ink=1;g.add(star);}
-      if(star){star.visible=rd;if(rd){const T=A.T,y=T*3,s=1.15+.06*Math.sin(T*6);star.position.set(A.x,AN_TOP[kind]+.07*Math.sin(y),A.z);star.rotation.y=T*1.7;star.scale.set(s,2.3-s,s);}}};
+      if(star){star.visible=rd;if(rd){const T=A.T,y=T*3,s=1.15+.06*Math.sin(T*6);if(A.lf&&A.lf.on)FLF.over(A,star,AN_TOP[kind]+.07*Math.sin(y));/* it goes with the animal (13zx-farmlife) */else star.position.set(A.x,AN_TOP[kind]+.07*Math.sin(y),A.z);star.rotation.y=T*1.7;star.scale.set(s,2.3-s,s);}}};
     pose(0);
-    run=()=>{const now=performance.now()/1000,dt=Math.min(.1,Math.max(0,now-last));last=now;n++;const d=A.far=camera.position.distanceTo(g.getWorldPosition(_anP)),ink=d<AN_INK,lo=d>AN_NEAR;
+    run=()=>{const now=performance.now()/1000,dt=Math.min(.1,Math.max(0,now-last));last=now;n++;const d=A.far=camera.position.distanceTo(A.lf&&A.lf.on&&A.wp||g.getWorldPosition(_anP)),ink=d<AN_INK,lo=d>AN_NEAR;
       if(B.k.visible!==ink){B.k.visible=ink;if(A.be)A.be.k.visible=ink;}if(A.C){A.C.k.visible=ink;}for(const Q of A.C?[B,A.C]:[B]){const G=lo?Q.K.lo:Q.K.full;if(Q.m.geometry!==G){Q.m.geometry=G;Q.k.geometry=lo?Q.K.inkLo:Q.K.ink;}}
       if(A.puff)anPuffTick(A,dt);if(d>AN_FAR&&n%45!==1)return;pose(dt);};});
   return g;}
