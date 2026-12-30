@@ -1,6 +1,6 @@
 /* ---------- the chickens (13zx-creatures2) ---------- five breeds, made with the kit in 13zx-creatures.js, toon and ink like the cow and the turkey (12v6). `rec.lk.s` says which: `HENS` (white leghorn = every chicken from before).
    Each breed is one shape shared by all of its kind (`henKind`), made when first wanted. What they do: `HEN_DO` (walk about, look, peck, scratch with their feet, bathe in the dust, flap, preen, sit down, lay the egg when it's due, crow); nothing of it is saved. */
-var henKind;
+var henKind,henSoon;
 var HENS={white:{name:'White leghorn'},red:{name:'Red hen'},speckled:{name:'Speckled hen'},crested:{name:'Crested hen'},rooster:{name:'Rooster'}};
 {
 const{add,sub,nrm,cross,dot,mix,mix3,ss,col}=CRK;
@@ -96,7 +96,7 @@ function henPose(A,B,p,dt){const T=A.T+=dt,to=(k,v,s)=>CRK.to(A,k,v,dt,s),ro=A.k
   CRK.lids(B,Math.max(CRK.blink(A,dt),du*.75*(Math.sin(T*.9)>-.2?1:.3),M==='sit'?ss(2.5,4,A.mt)*(Math.sin(T*.5)>-.6?1:.1):0,ly*.55,cr*.8));
   B.solve();}
 CRK.henPose=henPose;CRK.henTop=TOP;
-henKind=k=>CRK.kind('hen_'+k,henDraw(k),{seed:11+k.length*7,coarse:1});
+henKind=k=>CRK.kind('hen_'+k,henDraw(k),{seed:11+k.length*7,coarse:1});henSoon=k=>CRK.soon('hen_'+k,henDraw(k),{seed:11+k.length*7,coarse:1});
 }
 
 /* ---- the thing itself: the old record `chicken` (t0: when the last egg was taken), a hen on her patch with a nest ---- */
@@ -127,7 +127,9 @@ function make(rec){const g=new THREE.Group(),kind=henOf(rec),M=mats(),K=henKind(
   pose(0);g.userData.an=A;
   g.userData.anim=()=>{const now=performance.now()/1000,dt=Math.min(.1,Math.max(0,now-last));last=now;n0++;const d=A.far=camera.position.distanceTo(g.getWorldPosition(_p)),lo=A.lo=d>8,ink=d<30;H.detail(lo,ink);n.children[1].visible=e.children[1].visible=ink;if(d>45&&n0%45!==1)return;if(d>22&&n0&1){last=now-dt;return;}pose(dt);};
   return g;}
-Object.assign(ITEM_BY.chicken,{make});
+Object.assign(ITEM_BY.chicken,{make,soon:rec=>henSoon(henOf(rec))});
+/* a thing can say that it has more to make first (`soon`): whoever sets things out a little a frame comes back to it later (landOne, miniContent...) */
+{const s0=styReady;styReady=function(rec,pri){const a=s0(rec,pri),d=pri&&rec&&ITEM_BY[rec.type]/* (0: it's in your hand, or you've just picked that look: at once) */;return d&&d.soon&&!STY.shot?d.soon(rec)&&a:a;};}
 CRK.henMake=make;
 setTimeout(()=>{try{iconFor(ITEM_BY.chicken);renderTray();}catch(e){}},0);
 /* breeds are styles (12w8b): one item, five looks, chosen like any other style; the bird itself is drawn here, not by the styles' kit */
