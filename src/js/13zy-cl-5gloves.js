@@ -34,7 +34,7 @@ const hand=(K,draw,o={})=>{const D0=shape(o),D=o.lift?p=>D0(p)-o.lift(p):D0,cu=o
 /* a rolled or ribbed end */const cuffRib=(K,L,f,w=.0036)=>{for(const l of L)K.band(l,[[.0020,-.0040],[-.0030,-.0034],[-.0050,.0004],[-.0024,w+.0006],[.0100,w],[.0120,.0004]],f,{cr:60});},stud=(K,q,r,f,h=0)=>K.on(q,()=>K.along([0,0,h],[0,0,1],()=>K.lathe([[r,0],[r*.96,r*.30],[r*.55,r*.52]],12,f,{dome:.1,ink:r>.006?1:0})));
 /* a flat shape on the skin with round corners */const disc=(K,q,w,l,f,h,e=2.6,n=22)=>CLO.flat.fan(K,q,[...Array(n)].map((_,i)=>{const g=i/n*TAU,a=S(g),b=C(g);return[Math.sign(a)*Math.pow(ab(a),2/e)*w,Math.sign(b)*Math.pow(ab(b),2/e)*l];}),f,h),nail=(K,H,k,f,rim,w=.0125,l=.0155)=>{const q=H.fing(k,.98,0,.42);if(rim)disc(K,q,w+.0016,l+.0016,rim,.0012);disc(K,q,w,l,f,.0021);return q;};
 /* ================= bare hands ================= */
-CLO.add({id:'barehands',n:'Bare hands',slot:'gloves',cat:'extras',cover:{glove:1},
+CLO.add({id:'barehands',n:'Bare hands',slot:'gloves',cat:'extras',cover:{glove:1},fp:{gf:0},
  styles:[{id:'plain',n:'Plain',c:['#f3d3bd']},
   {id:'polish',n:'Nail polish',c:['#d8324a']},
   {id:'rings',n:'Rings',c:['#f3d3bd','#e0b040','#3f9fc0','#c8324a']},
@@ -51,7 +51,7 @@ CLO.add({id:'barehands',n:'Bare hands',slot:'gloves',cat:'extras',cover:{glove:1
    if(id==='paint'){/* dipped fingertips and splashes */[0,1,2,3].forEach(k=>H.over(K.fab('patent',c[k],{cr:0}),[h=>H.tip(k,.60,h)+.0035*S(h[0]*120+h[2]*105+k*2)],{off:.0012,st:0}));for(const[y,z,r,k]of[[-.050,.012,.0125,2],[-.075,-.018,.0085,0],[-.030,-.012,.0070,1],[-.072,.040,.0065,3],[-.040,.034,.0045,0]]){const q=H.back(y,z);CLO.flat.fan(K,q,[...Array(20)].map((_,i)=>{const g=i/20*TAU,w=r*(1+.22*S(g*3+k)+.12*S(g*5+k*2));return[S(g)*w,C(g)*w];}),K.fab('patent',c[k],{cr:0}),.0022);}}
   },{cuff:[.034,.0318]});}});
 /* ================= driving gloves ================= */
-CLO.add({id:'driving',n:'Driving gloves',slot:'gloves',cat:'extras',cover:{glove:1},
+CLO.add({id:'driving',n:'Driving gloves',slot:'gloves',cat:'extras',cover:{glove:1},fp:{gf:0},
  styles:[{id:'tan',n:'Tan leather',c:['#b8783e','#8a5226','#d9b45a']},
   {id:'holes',n:'Black with holes',c:['#2a282c','#1c1b1f','#c9ced4']},
   {id:'crochet',n:'Crocheted back',c:['#7a4526','#efe3c8','#d9b45a']},
@@ -72,7 +72,7 @@ CLO.add({id:'driving',n:'Driving gloves',slot:'gloves',cat:'extras',cover:{glove
    /* the strap with its press stud */const P=[];for(let i=0;i<=10;i++){const g=mix(.25,2.75,i/10);P.push(H.at([0,.011,0],[S(g),0,C(g)]));}const l=H.line(P);K.band(l,[[.0078,.0008],[.0070,.0036],[-.0070,.0036],[-.0078,.0008]],e2,{cr:40});for(const e of[-1,1])K.stitch(l,{s:e*.0052,h:.0045});stud(K,H.at([0,.011,0],[S(.5),0,C(.5)]),.0062,me,.0036);
    /* seam at the edge of the hand */const L=[];for(let i=0;i<=9;i++)L.push(H.at([-.012,mix(.020,-.095,i/9),0],[-.15,0,-1]));K.stitch(H.line(L),{h:.0010});},{cuff:[.026,.0455]});}});
 /* ================= work gloves ================= */
-CLO.add({id:'workgloves',n:'Work gloves',slot:'gloves',cat:'extras',cover:{glove:1},
+CLO.add({id:'workgloves',n:'Work gloves',slot:'gloves',cat:'extras',cover:{glove:1},fp:{gf:0},
  styles:[{id:'rigger',n:'Leather palms',c:['#d9b27a','#e8dfc8','#3f6fb0','#a87c48']},
   {id:'hide',n:'Yellow hide',c:['#e2b04a','#c48a2a','#8a5a22','#fbeec8']},
   {id:'dipped',n:'Dipped',c:['#c9ced4','#3a4048','#e8602c']},
@@ -86,7 +86,7 @@ CLO.add({id:'workgloves',n:'Work gloves',slot:'gloves',cat:'extras',cover:{glove
    if(id==='rigger')H.over(p2,[h=>h[0]-.004-(h[1]<-.10?(h[1]+.10)*.75:0),h=>.0120-ab(h[1]+.094),h=>.074-h[2]],{off:.0034,n:1,no:[0]});
    if(id==='hide'||we)H.points(f);
    if(si){for(const y of[-.050,-.074])H.over(K.fab('sequin',c[3],{sc:.5,cr:0}),[h=>.0066-ab(h[1]-y),h=>h[0]-.006,h=>.052-h[2]],{off:.0030,st:0});for(const y of[-.0405,-.062,-.0835])H.over(K.fab('smooth',c[2],{cr:0}),[h=>.0042-ab(h[1]-y),h=>h[0]-.006,h=>.054-h[2]],{off:.0026,st:0});}
-   if(me){/* rubber guards on knuckles and fingers */const g=K.fab('rubber',c[1],{cr:0}),b=K.fab('rubber',c[2],{cr:0});for(const[y,z]of[[-.094,.050],[-.102,.017],[-.098,-.018]])K.on(H.back(y,z),()=>{K.box(.0265,.0240,.0085,g,{ch:.0036});for(const e of[-1,0,1])K.at(0,e*.0062,.0046,()=>K.box(.0190,.0022,.0016,b,{ch:0,ink:0}));});for(const k of[1,2,3])for(const t of[.52,.80])K.on(H.fing(k,t),()=>K.box(.0215,.0105,.0060,b,{ch:.0024,ink:0}));H.over(K.fab('smooth',c[1],{cr:0}),[h=>.0036-ab(h[2]-.012-(h[1]+.05)*.55),h=>h[0]-.006,h=>-.018-h[1],h=>h[1]+.080],{off:.0022,st:0});}
+   if(me){/* rubber guards on knuckles and fingers */const g=K.fab('rubber',c[1],{cr:0}),b=K.fab('rubber',c[2],{cr:0});for(const[y,z]of[[-.094,.050],[-.102,.017],[-.098,-.018]])K.on(H.back(y,z),()=>{K.box(.0265,.0240,.0085,g,{ch:.0036});for(const e of[-1,0,1])K.at(0,e*.0062,.0046,()=>K.box(.0190,.0022,.0016,b,{ch:0,ink:0}));});for(const k of[1,2,3])for(const t of[.52,.80])K.on(H.fing(k,t),()=>K.box(.0215,.0105,.0060,b,{ch:.0024,ink:0}));for(const e of[-1,1]){const L=[];for(let i=0;i<=6;i++)L.push(H.back(mix(-.020,-.078,i/6),mix(-.010,.030,i/6)*e*(e>0?1:.4)));K.band(H.line(L),[[.0036,.0004],[.0030,.0022],[-.0030,.0022],[-.0036,.0004]],K.fab('smooth',c[1],{cr:0}),{ink:0});}}
    if(we){H.over(p2,[h=>{const[k,t]=H.fin(h);return k===0?(t+.10)*.05:-.02;},h=>pal(h)+.030],{off:.0040,n:1});K.band(H.round(.030),[[.0070,.0008],[.0060,.0036],[-.0060,.0036],[-.0070,.0008]],p2,{cr:40});for(const e of[-1,1])K.stitch(H.round(.030),{s:e*.0045,h:.0044});}
    if(id==='hide'){/* a pull strap at the wrist */const P=[];for(let i=0;i<=12;i++){const g=mix(-.2,3.4,i/12);P.push(H.at([0,.004,0],[S(g),0,C(g)]));}K.band(H.line(P),[[.0055,.0006],[.0048,.0028],[-.0048,.0028],[-.0055,.0006]],p2,{cr:40});K.on(H.at([0,.004,0],[1,0,.15]),()=>K.at(0,0,.0036,()=>{for(const e of[-1,1]){K.at(e*.0085,0,0,()=>K.box(.0022,.0180,.0030,K.fab('metal','#c9ced4',{cr:0}),{ch:.0006,ink:0}));K.at(0,e*.0080,0,()=>K.box(.0190,.0022,.0030,K.fab('metal','#c9ced4',{cr:0}),{ch:.0006,ink:0}));}}));}
    if(id==='rigger'){K.hem(E[0],K.fab('canvas',c[2],{cr:0}),{w:.006,h:.0022});H.over(K.fab('rubber',c[2],{cr:0}),[h=>.0040-ab(h[1]-.012)],{off:.0020,st:0});}else if(me){K.band(H.round(.012),[[.0110,.0008],[.0100,.0042],[-.0100,.0042],[-.0110,.0008]],p2,{cr:40});K.on(H.at([0,.012,0],[1,0,-.3]),()=>K.at(0,0,.0052,()=>K.box(.032,.0165,.0034,K.fab('rubber',c[2],{cr:0}),{ch:.0014})));K.hem(E[0],p2,{w:.005,h:.002,st:0});}else{K.hem(E[0],p2,{w:we?.010:.008,h:.0030,n:we?2:1});}

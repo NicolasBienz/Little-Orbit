@@ -7,7 +7,7 @@ const any=(H,c,h)=>mx(H.tip(0,c[0],h),H.tip(1,c[1],h),H.tip(2,c[2],h),H.tip(3,c[
 /* the glove goes on up his arm to t (1 = wrist): a tube that bends with the elbow */const sleeve=(K,f,t0,o={})=>{const out=[];for(const sd of[1,-1]){const A=(x,y,z)=>toArm(sd>0?mn(x,2*X0-x):mx(x,2*X0-x),y,z),r=t=>(o.r||.0362)+.0075*ss(.62,.34,t)+(o.puff?o.puff(t):0),F=(x,y,z)=>{const q=A(x,y,z);return hyp(q[1],q[2])-r(q[0])-.0010*S(q[0]*60+1.5*S(Math.atan2(q[2],q[1])))*ss(t0+.05,t0+.15,q[0]);},P=[t0-.04,1.10].map(t=>[0,1,2].map(i=>S0[i]+AD[i]*AL*t)),b=[];for(let i=0;i<3;i++){let a=mn(P[0][i],P[1][i])-.062,c=mx(P[0][i],P[1][i])+.062;if(!i&&sd<0)[a,c]=[2*X0-c,2*X0-a];b.push(a,c);}
   K.field(F,b,{h:.0112,uv:p=>{const q=A(...p);return[Math.atan2(q[2],q[1])>0?q[1]*1.2:-q[1]*1.2,-q[0]*AL];}});K.ride(0,()=>{const E=K.panel(f,[(x,y,z)=>{const q=A(x,y,z);return(q[0]-t0)*AL-(o.wave?o.wave(Math.atan2(q[2],q[1])):0);},(x,y,z)=>1.045-A(x,y,z)[0]],{lining:o.lining,lind:.02,uv:K.fopt.uv});out.push(E[0]);if(o.draw)o.draw(sd,(t,g)=>{const d=[C(g),S(g)],a=S0.map((v,i)=>v+AD[i]*AL*t),Z=[[0,0,0],[0,0,0]];/* the arm's own two sides */{const e=.01,b0=toArm(...a);for(let i=0;i<3;i++){const q=[...a];q[i]+=e;const u=toArm(...q);Z[0][i]=(u[1]-b0[1])/e;Z[1][i]=(u[2]-b0[2])/e;}}const p=a.map((v,i)=>v+(Z[0][i]*d[0]+Z[1][i]*d[1])*(r(t)+.002));if(sd<0)p[0]=2*X0-p[0];const q=K.proj(p,0,3),up=AD.map((v,i)=>-v*(i||sd>0?1:-1)),n=q.n,k=up[0]*n[0]+up[1]*n[1]+up[2]*n[2];let c=up.map((v,i)=>v-k*n[i]);const l=hyp(...c);c=c.map(v=>v/l);return{p:q.p,n,e2:c,e1:[c[1]*n[2]-c[2]*n[1],c[2]*n[0]-c[0]*n[2],c[0]*n[1]-c[1]*n[0]]};},E[0]);});}return out;};
 /* ================= woollen gloves ================= */
-CLO.add({id:'woolgloves',n:'Woollen gloves',slot:'gloves',cat:'extras',cover:{glove:1},
+CLO.add({id:'woolgloves',n:'Woollen gloves',slot:'gloves',cat:'extras',cover:{glove:1},fp:{gf:0},
  styles:[{id:'plain',n:'Plain',c:['#8f959d','#8f959d']},
   {id:'stripes',n:'Stripes',c:['#2f4a7a','#f0e6cc','#2f4a7a']},
   {id:'fair',n:'Fair Isle',c:['#7a2f33','#f2e6cc','#3f6a5a','#7a2f33']},
@@ -23,7 +23,7 @@ CLO.add({id:'woolgloves',n:'Woollen gloves',slot:'gloves',cat:'extras',cover:{gl
    if(id==='pompon'){const q=H.at([0,.020,0],[1,0,.35]);for(const[x,l]of[[-.007,.040],[.008,.055]])K.on(q,()=>K.sway(.5,()=>{K.tube([[0,0,.005],[x*.6,-l*.5,.013],[x,-l,.013]],.0020,6,K.fab('cord',c[1],{cr:0}),{n:7,ink:0});pom(K,[x,-l-.008,.015],.0125,K.fab('fleece',c[1],{cr:0}));}));K.on(q,()=>K.at(0,0,.004,()=>K.ball(.0052,K.fab('cord',c[1],{cr:0}),{seg:8,lat:5,ink:0})));}
   },{fat:.0030,cuff:[.052,.0445]});}});
 /* ================= mittens ================= */
-CLO.add({id:'mittens',n:'Mittens',slot:'gloves',cat:'extras',cover:{glove:1},
+CLO.add({id:'mittens',n:'Mittens',slot:'gloves',cat:'extras',cover:{glove:1},fp:{gf:0},
  styles:[{id:'cable',n:'Cable knit',c:['#ece2cc','#ece2cc','#8a5a34']},
   {id:'snow',n:'Snowflakes',c:['#2f4f86','#f4f2ec','#f4f2ec']},
   {id:'sheep',n:'Sheepskin',c:['#b0743c','#f4ecd9','#f0dcae']},
@@ -45,7 +45,7 @@ CLO.add({id:'mittens',n:'Mittens',slot:'gloves',cat:'extras',cover:{glove:1},
    if(id==='patch'){const p=K.fab('tweed',c[1],{cr:0}),g=K.fab('cotton',c[2],{cr:0,pat:'gingham',s:.012,c2:'#fbf4e2'});K.stc='#f6ecd4';const pa=(q,w,h,f,a)=>{const P=[];for(const[x,y]of[[-1,-1],[1,-1],[1,1],[-1,1]])P.push([(x*w*C(a)-y*h*S(a)),(x*w*S(a)+y*h*C(a))]);disc(K,{...q,e1:q.e1.map((v,i)=>v*C(a)+q.e2[i]*S(a)),e2:q.e2.map((v,i)=>v*C(a)-q.e1[i]*S(a))},w,h,f,.0020,9,28);for(let i=0;i<4;i++){const A=P[i],B=P[(i+1)%4];for(let k=0;k<4;k++){const t=(k+.5)/4,x=mix(A[0],B[0],t),y=mix(A[1],B[1],t),o=[x*.80,y*.80],u=[x*1.16,y*1.16];K.band(K.line(q,[o,u]),[[.0010,.0024],[.0006,.0036],[-.0006,.0036],[-.0010,.0024]],K.fab('cord','#f6ecd4',{cr:0}),{ink:0});}}};pa(H.back(-.060,.018),.0270,.0240,p,.22);pa(H.at([-.050,-.150,.050],[1,-.45,0]),.0225,.0205,g,-.3);}
   },{mit:1,fat:id==='paw'?.0065:sh||ski?.0060:.0045,cuff:[sh?.040:.052,sh?.052:.0455],h:.0105,lift:ski?h=>.0032*ab(S((h[1]+.030)/.036*PI))*ss(.0,-.02,h[1]):null});}});
 /* ================= fingerless ================= */
-CLO.add({id:'fingerless',n:'Fingerless gloves',slot:'gloves',cat:'extras',cover:{glove:1},
+CLO.add({id:'fingerless',n:'Fingerless gloves',slot:'gloves',cat:'extras',cover:{glove:1},fp:{gf:0},
  styles:[{id:'wool',n:'Wool',c:['#6a7a5a','#6a7a5a']},
   {id:'studs',n:'Studded leather',c:['#26242a','#1a191d','#c9ced4']},
   {id:'cycling',n:'Cycling',c:['#2f6fd0','#23252b','#f2f4f8']},
@@ -67,7 +67,7 @@ CLO.add({id:'fingerless',n:'Fingerless gloves',slot:'gloves',cat:'extras',cover:
     if(id==='bones'){const w=K.fab('felt',c[1],{cr:0}),bone=(P,r)=>{const l=H.line(P,false,.005);K.band(l,[[1,.0006],[.86,.0028],[-.86,.0028],[-1,.0006]].map(([a,h])=>[a*r,h]),w,{ink:0,f:u=>1+.75*Math.pow(ab(2*u-1),3.5),fs:1});};for(const[k,z0,z1]of[[1,.024,.046],[2,.004,.014],[3,-.016,-.022]]){bone([0,1,2,3].map(i=>H.back(mix(-.040,-.092,i/3),mix(z0,z1,i/3))),.0040);bone([0,1,2].map(i=>H.fing(k,mix(.02,.40,i/2))),.0040);}bone([0,1,2].map(i=>H.fing(0,mix(-.05,.36,i/2))),.0040);for(const[z,r]of[[-.010,.0070],[.007,.0078],[.024,.0068]])disc(K,H.back(-.026,z),r,.0062,w,.0024,2.4,12);}}
   },{fat:.0036,cuff:lo?[.108,.0445]:stu?[.030,.047]:cy?[.020,.0455]:id==='net'?[.030,.043]:[.044,.0445]});}});
 /* ================= boxing gloves ================= */
-CLO.add({id:'boxing',n:'Boxing gloves',slot:'gloves',cat:'extras',cover:{glove:1},
+CLO.add({id:'boxing',n:'Boxing gloves',slot:'gloves',cat:'extras',cover:{glove:1},fp:{gf:0},
  styles:[{id:'red',n:'Red',c:['#c8242c','#f4efe2','#f4efe2']},
   {id:'old',n:'Old leather',c:['#7a4526','#5a3018','#e9d9b4']},
   {id:'strap',n:'With a strap',c:['#23252b','#e0b040','#e0b040']},
@@ -84,7 +84,7 @@ CLO.add({id:'boxing',n:'Boxing gloves',slot:'gloves',cat:'extras',cover:{glove:1
     /* the bow, and the pair's cord */const q=at(.050,0);K.on(q,()=>K.sway(.3,()=>{for(const e of[-1,1]){K.tube([[0,0,.007],[e*.013,.008,.013],[e*.022,.001,.012],[e*.012,-.006,.009],[0,0,.0075]],.0025,6,lc,{n:11});K.tube([[0,0,.0075],[e*.008,-.017,.013],[e*.013,-.036,.012]],.0023,6,lc,{n:7,ink:0});}K.at(0,0,.0085,()=>K.ball(.0046,lc,{seg:8,lat:5,ink:0}));}));}
   },{box:1,fat:.0040,cuff:[.056,.056],h:.0118});}});
 /* ================= gardening gloves ================= */
-CLO.add({id:'gardengloves',n:'Gardening gloves',slot:'gloves',cat:'extras',cover:{glove:1},
+CLO.add({id:'gardengloves',n:'Gardening gloves',slot:'gloves',cat:'extras',cover:{glove:1},fp:{gf:0},
  styles:[{id:'dots',n:'Dots',c:['#4f9a5a','#fbf6e6','#e8dcc0']},
   {id:'leaves',n:'Leaves',c:['#f0e8d0','#5f9a4a','#c8763a']},
   {id:'claws',n:'Digging claws',c:['#3f8a4a','#26282a','#f2c23c']},
@@ -100,20 +100,20 @@ CLO.add({id:'gardengloves',n:'Gardening gloves',slot:'gloves',cat:'extras',cover
    if(id==='bee'){K.hem(E[0],t2,{w:.008,h:.0026,st:0});const w=K.fab('satin',c[2],{cr:0}),q=H.back(-.030,.006);/* wings and a tiny face */K.on(q,()=>K.sway(.35,()=>{for(const e of[-1,1])for(const[l,g,r]of[[.052,.90,.0185],[.036,1.72,.0135]]){const d=[S(g)*e,C(g)];K.tube([[0,0,.004],[d[0]*l*.5,d[1]*l*.5,.011],[d[0]*l,d[1]*l,.014]],u=>[.0020+r*S(PI*mn(1,.10+u*.80)),.0013],8,w,{n:8,sq:2.2,ref:[d[1],-d[0],0]});}}));for(const k of[0,1,2,3])H.over(K.fab('jersey',c[1],{cr:0}),[h=>H.tip(k,.80,h)],{off:.0014,st:0});}
   },{fat:.0026,cuff:ro?[.105,.066]:id==='claws'?[.040,.044]:[.044,.053],fl:ro?.8:0,wave:null});}});
 /* ================= evening gloves ================= */
-CLO.add({id:'evening',n:'Evening gloves',slot:'gloves',cat:'extras',cover:{glove:1},
+CLO.add({id:'evening',n:'Evening gloves',slot:'gloves',cat:'extras',cover:{glove:1},fp:{gf:0},
  styles:[{id:'satin',n:'Satin with pearls',c:['#f6f0e6','#fbf8f2']},
   {id:'lace',n:'Lace',c:['#26242b','#26242b']},
   {id:'velvet',n:'Velvet with bows',c:['#5a1f3a','#e8b0b8']},
   {id:'sequin',n:'Sequins',c:['#c9a040','#8a6a24']},
   {id:'feather',n:'Feathers',c:['#c8324a','#f0a0b0']},
   {id:'ruched',n:'Gathered',c:['#3f7a8c','#cfe6ea']}],
- draw(K,s,c){const id=s.id,f=K.fab(id==='lace'?'lace':id==='velvet'?'velvet':id==='sequin'?'sequin':'satin',c[0],{cr:id==='lace'||id==='sequin'?0:.3,sc:id==='sequin'?.6:1}),g=K.fab('satin',c[1],{cr:.1}),lin=id==='lace'?null:K.fab('satin',K.shade(c[0],-.2),{cr:0}),pe=K.fab('patent',id==='satin'?'#f4ece0':c[1],{cr:0});K.stc=K.shade(c[0],id==='lace'?.3:-.22);const t0=id==='lace'?.34:id==='velvet'?.44:id==='ruched'?.40:.30;
+ draw(K,s,c){const id=s.id,f=K.fab(id==='lace'?'mesh':id==='velvet'?'velvet':id==='sequin'?'sequin':'satin',c[0],{cr:id==='lace'||id==='sequin'?0:.3,sc:id==='sequin'?.6:id==='lace'?1.2:1}),g=K.fab('satin',c[1],{cr:.1}),lin=id==='lace'?null:K.fab('satin',K.shade(c[0],-.2),{cr:0}),pe=K.fab('patent',id==='satin'?'#f4ece0':c[1],{cr:0});K.stc=K.shade(c[0],id==='lace'?.3:-.22);const t0=id==='lace'?.34:id==='velvet'?.44:id==='ruched'?.40:.30;
   hand(K,H=>{if(id==='lace')K.panel(CLO.skin(K),[(x,y,z)=>.0-H.T(x,y,z)[1]-.004],{off:-.0022,uv:H.uv});H.skin(f,[],{ink:1});if(id!=='sequin'&&id!=='lace')H.points(f,{st:0});
    if(id==='satin'){/* pearl buttons and their loops on the inside of the wrist */for(let i=0;i<4;i++)K.on(H.at([0,-.022+i*.0135,0],[-1,0,.1]),()=>K.at(0,0,.0024,()=>K.ball(.0044,pe,{seg:9,lat:6})));}
    if(id==='sequin'||id==='lace'){const q=H.fing(2,.50,0);K.band(H.ring(2,.50),flat(.0032,.0036),K.fab('metal',id==='lace'?'#d9dde2':c[0],{cr:0}),{cr:50});K.on(q,()=>K.along([0,0,.0030],[0,0,1],()=>K.lathe([[.0082,0],[.0078,.0030],[.0045,.0065]],8,K.fab('patent',id==='lace'?'#c8324a':'#4a9a6a',{cr:0}),{cr:10,dome:.02})));}
    if(id==='ruched'){const L=H.line([...Array(9)].map((_,i)=>H.back(mix(.024,-.086,i/8),.006)));K.stitch(L,{h:.0014});for(let i=1;i<8;i+=2)K.on(H.back(mix(.024,-.086,i/8),.006),()=>K.at(0,0,.0022,()=>K.ball(.0036,pe,{seg:8,lat:5,ink:0})));}
   },{fat:.0022,cuff:[.030,.0360]});
-  sleeve(K,f,t0,{r:.0354,lining:lin,puff:id==='ruched'?t=>.0030*ab(S(t*42)):null,draw:(sd,at,E)=>{
+  sleeve(K,f,t0,{r:.0354,lining:lin,puff:id==='ruched'?t=>.0050*ab(S(t*17)):null,draw:(sd,at,E)=>{
    for(const l of E){if(id==='feather')continue;K.band(l,[[.0070,.0004],[.0062,.0030],[-.0012,.0034],[-.0030,.0010],[-.0012,-.0030]],id==='lace'?K.fab('satin',c[0],{cr:0}):id==='sequin'?K.fab('metal',c[1],{cr:0}):g,{cr:50});}
    if(id==='satin')for(let i=0;i<9;i++){const q=at(t0+.05+i*.055,PI);K.at(...q.p.map((v,j)=>v+q.n[j]*.0020),()=>K.ball(.0040,pe,{seg:8,lat:5,ink:0}));}
    if(id==='lace')for(const l of E)K.sheet((u,v)=>{const q=l[Math.floor(u*l.length)%l.length],k=u*TAU*8;return q.p.map((x,i)=>x-q.t[i]*(v*.014)+q.n[i]*(.002+.008*v+.0040*S(k)*v));},l.length*2,3,f,{closed:1,th:.0014,from:at(t0+.05,0).p.map((v,i)=>v-at(t0+.05,0).n[i]*.03)});
@@ -121,7 +121,7 @@ CLO.add({id:'evening',n:'Evening gloves',slot:'gloves',cat:'extras',cover:{glove
    if(id==='feather'){const w=K.fab('feather',c[1],{cr:0}),w2=K.fab('feather',c[0],{cr:0}),n=15;for(let r=0;r<2;r++)for(let i=0;i<n;i++){const q=at(t0+.018+r*.018,(i+r*.5)/n*TAU),l=.030+.006*S(i*5+r);K.on(q,()=>K.sway(.2,()=>K.tube([[0,-.002,.001],[0,l*.45,.009+r*.003],[.004*S(i*3),l*.95,.017+r*.004]],u=>[.0015+.0068*S(PI*mn(1,.12+u*.82)),.0014],6,i%3?w:w2,{n:5,sq:2.2,ref:[1,0,0],ink:r})));}for(let i=0;i<n;i++){const q=at(t0+.045,i/n*TAU),l=.024;K.on(q,()=>K.tube([[0,.004,.002],[0,-l*.5,.010],[0,-l,.011]],u=>[.0015+.0062*S(PI*mn(1,.12+u*.82)),.0014],6,i%2?w:w2,{n:5,sq:2.2,ref:[1,0,0],ink:0}));}}
   }});}});
 /* ================= gauntlets ================= */
-CLO.add({id:'gauntlets',n:'Gauntlets',slot:'gloves',cat:'extras',cover:{glove:1},
+CLO.add({id:'gauntlets',n:'Gauntlets',slot:'gloves',cat:'extras',cover:{glove:1},fp:{gf:0},
  styles:[{id:'leather',n:'Leather',c:['#7a4a28','#5a3218','#e0c08a','#c9a24a']},
   {id:'knight',n:'Plate',c:['#b9c1c9','#8a939c','#5a3a24','#d9b45a']},
   {id:'falcon',n:'Falconry',c:['#a8743c','#6a3f22','#f0dcb0','#d9b45a']},
@@ -142,7 +142,7 @@ CLO.add({id:'gauntlets',n:'Gauntlets',slot:'gloves',cat:'extras',cover:{glove:1}
    if(id==='pilot'){/* zip on the cuff, a strap */const L=[];for(let i=0;i<=8;i++)L.push(H.at([0,mix(.012,.070,i/8),0],[1,0,.5]).p);K.zip(K.smooth(L,false,null,.006));K.band(H.round(.002),flat(.0062,.0036),e2,{cr:40});K.on(H.at([0,.002,0],[1,0,-.15]),()=>K.at(0,0,.0050,()=>{for(const e of[-1,1]){K.at(e*.0095,0,0,()=>K.box(.0026,.0185,.0034,me,{ch:.0008}));K.at(0,e*.0080,0,()=>K.box(.0215,.0026,.0034,me,{ch:.0008}));}}));}
   },{fat:kn?.0020:.0030,cuff:[id==='corsair'?.056:kn?.080:id==='wizard'?.105:.092,kn?.072:id==='wizard'?.080:id==='corsair'?.054:id==='pilot'?.064:.074],fl:.85,wave:wv});}});
 /* ================= washing-up gloves ================= */
-CLO.add({id:'washing',n:'Washing-up gloves',slot:'gloves',cat:'extras',cover:{glove:1},
+CLO.add({id:'washing',n:'Washing-up gloves',slot:'gloves',cat:'extras',cover:{glove:1},fp:{gf:0},
  styles:[{id:'yellow',n:'Yellow',c:['#f2c832','#e0ae1e']},
   {id:'pink',n:'With a frill',c:['#f08ab0','#fbf0f2','#d8608c']},
   {id:'dots',n:'Dotted cuffs',c:['#3f9ab0','#f8f4ea','#e8505a']},
