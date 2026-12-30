@@ -8,6 +8,10 @@
 - `K.shoeAnkle(y,g)` = a spot on the shaft of a high shoe seen from the ankle (badges; shoeEnd lands on the instep). `CLO.flat.planet` and `CLO.flat.bolt` are our own signs. No slanted side stripes, hooks, or a star in a white disc.
 - Corners: laces, rivets and buttons are simpler; `tools/clothes/cost.js` COST(id,style) says which tool of the kit costs how many.
 - A corner of a mesh never snaps further than its own cell (the shards in the toe of the soles).
+- Skirts, gowns, coat tails (part 9): sitting, the front lies over the lap and falls at the knees, the back hangs; crouching, the hem spreads over knees and heels; the distance from the leg is taken out before the leg bends and put back after (`r9`), so cloth no longer folds through itself; a skirt keeps its own normals. A bottom with cover y0 .262 to .30 hides the hem of the top in it by itself. Edge light off where cloth turns away (pale patches).
+- His right red shoe is cut round (-.127,-.115).
+- After any change: `tools/clothes/wearall.js` CLOWEAR() = every style worn and drawn once, one line ok / BAD.
+- Known and open: crouching very low, jeans show through a high shoe's shaft; sneakers with laces 9.5 to 12k corners, bomber and dungarees 10 to 12k (wish: 9k).
 - The far shape is only for people in the world, never in the viewer or on a screen.
 
 Files: `13zy-cl-0kit.js` (fabrics, cloth, shader, wearing) · `13zy-cl-1tailor.js` (collars, plackets, skirts, hats, gloves ...) · `13zy-cl-2basics.js` (T-shirt, jeans, sneakers: the yardstick) · `13zy-cl-3first.js` (one piece for every other slot) · designers' files `13zy-cl-4…7*.js` (5shoes, 5shoesb, 5shoesc, 5shoesd, 5shoese = shoes and gloves) · `13zy-cl-8screen.js` (the wardrobe). Look at things with `tools/clothes/` (README there).
@@ -71,7 +75,8 @@ Free shapes: everything of tkKit (`K.tube ring lathe ball box cut loft`, placed 
 - Today's old hats are garments with `old` (oldcap, oldbeanie, oldtophat, oldstraw), hung in T.head; an old save's hat turns into wear.hat. `CLO.oldOf(w)`, `CLO.hat()`.
 - What takes their place (`CLO.gone`, `CLO.home`): armour = no clothes; diving gear by its slot (DIV); anything that hides T.head.userData.own hides the hat; a hat taller than .10 comes off under a car's roof (`CLO.roof`); bath and shower = off, a folded heap beside it; bed = the outfit marked Night.
 - Outfits: STORE 'neon-orbit-outfits' [{n,w,t:'night'|''}], `CLO.outfits()`, `CLO.outSave()`, at most `CLO.OUTN`.
-- Speed: others' garments are cut one a frame (`CLO.ready`). Beyond 13 m a garment changes to its far shape (`CLO.farOf`, about a third of the corners), no ink line, no shadow. 24 people in 11 pieces each: 4.0 million triangles near, 1.4 far, 0.5 bare. Materials are never disposed: that threw the shader away and every new piece compiled it again.
+- Speed: others' garments are cut one a frame (`CLO.ready`). Beyond 10 m a garment changes to its far shape (`CLO.farOf`, about a third of the corners), no ink line, no shadow; not in viewers, and a scope counts as nearer. 24 of the city's people in clothes on its street, whole frame, software renderer (`tools/clothes/citytime.js`): street alone 350 ms / 785k triangles, 24 bare 530 ms / 1,441k, dressed 750 ms / 2,469k (830 ms / 2,725k when far began at 14 m). Materials are never disposed: that threw the shader away and every new piece compiled it again. In play at most 9 of them are drawn (`MAX`, 13cp2).
+- Old saves: a real one of 93f35481 (all 7 suits owned, knight's armour on, blue top hat; `old.sh`, `check.sh`) keeps armour, suits, health and hat (as `oldtophat`); armour off = he stands in his old look, armour on hides the clothes, off again = dressed.
 - A material that is cloned (12j2 menu film) must copy `defines` too, or the ink shell doesn't compile.
 
 ## First person (13zy-cl-1fp)

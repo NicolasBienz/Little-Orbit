@@ -10,7 +10,7 @@ do=lambda *a:post('/do',json.dumps(list(a)))
 def click(q):
     r=J("(()=>{const b=document.querySelector('%s').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2,b.width];})()"%q);ok('to click: '+q,r[2]>0,r);do(['move',r[0],r[1],2],['click',r[0],r[1]])
 up=lambda:J("!document.getElementById('custom').hidden&&!!WDR.on")
-post('/eval',"if(!document.getElementById('custom').hidden)custClose(true);CLO.me.wear={hat:['beanie','plain',[]]};openInv();1")
+post('/eval',"if(!document.getElementById('custom').hidden)custClose(true);CLO.me.wear={hat:['beanie','plain',[]]};openInv();document.body.classList.add('invopen');1")# the hands that pull it up need real animation frames, this browser has none
 for i in range(20):
     post('/eval','STEP(6,.05);1')
     if J("getComputedStyle(document.getElementById('custBtn')).visibility==='visible'&&(b=>b.top>0&&b.bottom<innerHeight)(document.getElementById('custBtn').getBoundingClientRect())"):break
