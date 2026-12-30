@@ -11,5 +11,5 @@ window.storeyHigh=k=>{const w=selWall&&state.walls[selWall.key];if(!w||storeBloc
   const fh={...(L.fh||{})};if(k)fh[l]=k;else delete fh[l];const rec={...L};if(Object.keys(fh).length)rec.fh=fh;else delete rec.fh;
   if(k<k0){const t=tooTall(w.lot,l,rec);if(t)return toast(`${t} is too tall for that`);}
   const key=selWall.key;begin();changed();state.lots[w.lot]=rec;LF.set(w.lot,prepLot(rec));for(const[q,r]of Object.entries(state.items))if(r.lot===w.lot&&(r.l||0)===l&&r.hy){const[a,b]=hangLim(r),h=Math.max(a,Math.min(b,r.hy));if(h!==r.hy)state.items[q]={...r,hy:h};}
-  rebuild();commit();selectWall(key);walPan();try{sfx('place');}catch(e){}};
+  rebuild();commit();selectWall(key);walPan();cue('place');};
 }

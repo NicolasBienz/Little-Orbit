@@ -13,7 +13,7 @@ PLD.list=()=>['space',own(),...ORB_ORDER.filter(id=>id!==own()&&PLD.can(id))];
 /* what's chosen, if it's still possible; null = your own planet */
 PLD.at=()=>{const p=profile.playAt;return!p||(profile.level||0)<1||!homeLeft()?null:p==='space'||PLD.can(p)?p:null;};
 PLD.name=id=>id==='space'?'Stay in the rocket':worldName(id);
-PLD.set=id=>{profile.playAt=id;saveProfile();try{sfx('pick');}catch(e){}try{renderCock();}catch(e){}};
+PLD.set=id=>{profile.playAt=id;saveProfile();cue('pin');try{renderCock();}catch(e){}};
 PLD.boot=()=>{const p=PLD.at();return p&&p!=='space'&&p!==own()&&!ANEW(p)&&been(p)&&WORLDS[p]?p:null;};
 /* ================= the choice on the cockpit's screen ================= */
 PLD.draw=(x,F,tx,rr,INK,hv)=>{const W=CK_W,L=PLD.list(),cur=PLD.at()||own();tx('PLAY LANDS ON',506,178,F(700,40),'#ffffff');
@@ -82,6 +82,6 @@ const dark=f=>{const el=psFadeEl();el.style.transition='opacity .25s';el.style.o
 PLD.land=()=>{if(PLD.on)dark(()=>film(true));};
 {const f0=goMainMenu;goMainMenu=function(){if(!PLD.on)return f0.apply(this,arguments);closeMenu();dark(()=>film(false));};}
 {const f0=launchTo;launchTo=function(dest){if(!PLD.on||dest!==here())return f0.apply(this,arguments);if(ENG.cine)return false;PLD.go=null;
-  if(rkInside&&!rkInside.out&&RI.on&&RI.seat!=='pilot'){RI.dest=dest;renderCock();try{tone(880,880,.07,'triangle',.05);tone(1320,1320,.12,'triangle',.05,.08);}catch(e){}toast(`${worldName(dest)} it is · sit in the pilot's chair to land`,true);return true;}
+  if(rkInside&&!rkInside.out&&RI.on&&RI.seat!=='pilot'){RI.dest=dest;renderCock();cue('rkLever');toast(`${worldName(dest)} it is · sit in the pilot's chair to land`,true);return true;}
   RI.dest=null;saveProfile();rkDest=dest;playEngine(PLD.land);renderCock();return true;};}
 }

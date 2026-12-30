@@ -71,7 +71,7 @@ window.hbSet=(k,on)=>{if(!hbHas(k))return false;const o=profile.hbOff||(profile.
 /* the row on the hoverboard's page: what you have goes on or off, what you don't have opens its recipe */
 $('tkRow').insertAdjacentHTML('afterend','<div id="hbRow" role="group" aria-label="Upgrades" hidden></div>');const row=$('hbRow');
 const draw=()=>{const on=IVP.k==='hoverboard';row.hidden=!on;if(!on){row.innerHTML='';return;}row.innerHTML=Object.keys(HBU.L).map(k=>{const D=HBU.L[k],h=hbHas(k),m=hbOn(k);return`<button data-hb="${k}" class="${h?'':'no'}" ${h?`aria-pressed="${m}"`:''} title="${esc(D.n)}" aria-label="${esc(D.n)}${h?'':' (not made yet)'}">${ICON[k]}<small>${esc(D.n)}</small></button>`;}).join('');};
-row.addEventListener('click',e=>{const b=e.target.closest('[data-hb]');if(!b)return;const k=b.dataset.hb;sfx('pick');if(!hbHas(k)){craftShow(k);return;}hbSet(k,!hbOn(k));draw();craftFill(RECIPES.find(r=>r.id==='hoverboard'));ivpModel('hoverboard');});
+row.addEventListener('click',e=>{const b=e.target.closest('[data-hb]');if(!b)return;const k=b.dataset.hb;if(!hbHas(k)){cue('tap');craftShow(k);return;}cue(hbOn(k)?'partOff':'partOn');hbSet(k,!hbOn(k));draw();craftFill(RECIPES.find(r=>r.id==='hoverboard'));ivpModel('hoverboard');});
 {const f0=craftFill;craftFill=function(c){f0(c);const s=c?c.id+Object.keys(HBU.L).map(k=>+hbHas(k)+(+hbOn(k))).join(''):'';if(row.dataset.s!==s){row.dataset.s=s;draw();}};}
 /* ---- riding ---- */
 addEventListener('keyup',e=>{if(e.code==='Space')BOARD.sp=0;},true);addEventListener('blur',()=>{BOARD.sp=0;});

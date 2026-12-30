@@ -65,11 +65,11 @@ const put=k=>{const C=cur(),i=+CLAS.sel[1];if(CLAS.sel[0]==='w'){const j=C.w.ind
  else{const j=C.i.findIndex(q=>q[0]===k);if(j>=0)C.i.splice(j,1);else{const q=[k,Math.min(clasCap(k),clasPool(k))];if(C.i[i])C.i[i]=q;else C.i.push(q);}CLAS.sel='i'+Math.min(CLAS.KINDS-1,C.i.length);}try{sample('ck-clink',{g:.2,rate:.9+Math.random()*.2});}catch(e){}save();};
 const named=()=>{const e=$('clName');if(!e||!open())return;const n=e.value.trim().slice(0,18);if(n&&n!==cur().n){cur().n=n;saveProfile();}};
 const click=e=>{const el=$('clsPan'),b=e.target.closest('button');if(!b||b.disabled)return;named();const d=b.dataset,Q=clasL(),C=cur();
- if(d.s){CLAS.sel=d.s[0]==='i'?'i'+Math.min(+d.s[1],C.i.length):d.s;CLAS.view=d.s[0]==='w'&&C.w[+d.s[1]]?'arm':null;sfx('pick');return draw();}
+ if(d.s){CLAS.sel=d.s[0]==='i'?'i'+Math.min(+d.s[1],C.i.length):d.s;CLAS.view=d.s[0]==='w'&&C.w[+d.s[1]]?'arm':null;cue('tab');return draw();}
  if(d.at){const k=page(),q=ARMS.A[d.at];if(!k||!q)return;const nw=!ARMS.open(k,d.at);if(nw&&!ARMS.take(k,d.at))return;const f=ARMS.cfit(C,k);ARMS.set(C,k,q.slot,!nw&&f[q.slot]===d.at?null:d.at);try{sample('mechanical-latch-light',{g:.45,rate:1.2});sample('ck-clink',{g:.2,rate:nw?1.4:1});}catch(e){}return draw();}
- if(d.pk){const P=perks(C),j=P.indexOf(d.pk),i=Math.min(+CLAS.sel[1]||0,P.length);if(j>=0)P.splice(j,1);else{P[i]=d.pk;CLAS.sel='p'+Math.min(2,P.length);}sfx('pick');return save();}
+ if(d.pk){const P=perks(C),j=P.indexOf(d.pk),i=Math.min(+CLAS.sel[1]||0,P.length);if(j>=0)P.splice(j,1);else{P[i]=d.pk;CLAS.sel='p'+Math.min(2,P.length);}cue(j>=0?'take':'pin');return save();}
  if(d.a==='swap'){CLAS.view=null;return draw();}if(d.a==='cls'){CLAS.view=null;return draw();}if(d.c){C.w[+d.c[1]]=null;CLAS.sel=d.c;return save();}if(d.k)return put(d.k);
- if(d.d){profile.mzDif=+d.d;sfx('pick');return save();}if(d.t){Q.s=+d.t;CLAS.sel='w0';sfx('pick');return save();}
+ if(d.d){profile.mzDif=+d.d;cue('tap');return save();}if(d.t){Q.s=+d.t;CLAS.sel='w0';cue('tab');return save();}
  if(d.m){const i=+d.m,q=C.i[i],m=Math.min(q[1],clasCap(q[0]),clasPool(q[0]))-1;if(m>0)q[1]=m;else C.i.splice(i,1);return save();}if(d.p){const q=C.i[+d.p];q[1]=Math.min(q[1]+1,clasCap(q[0]),clasPool(q[0]));return save();}
  if(d.a==='new'){let n=1;while(Q.L.some(c=>c.n==='Class '+n))n++;Q.L.push({n:'Class '+n,w:[null,null,null],i:[]});Q.s=Q.L.length-1;CLAS.sel='w0';return save();}
  if(d.a==='del'){Q.L.splice(Q.s,1);Q.s=Math.max(0,Q.s-1);CLAS.sel='w0';return save();}if(d.a==='x')return shut();if(d.a==='go')return fly();};

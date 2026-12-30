@@ -36,7 +36,7 @@ function landTick(dt){if(!LND.on){if(LND.warm>0){/* 13pc: its shader is asked fo
   /* all that's in view goes to the graphics card; once more when it's done, for what the world has made in the meantime */
   else if(LND.ph==='gpu'){if(LND.n<2&&!gpuLeft()){LND.n++;gpuAsk(scene,true);LND.m=Math.max(1,gpuLeft());}gpuTick(9);LND.wait+=dt;p=(LND.n>1?1:1-gpuLeft()/LND.m);if(LND.n>1&&!gpuLeft()||LND.wait>20){landHide();LND.ph='show';LND.wait=0;}}
   /* the dust stays until nothing is missing in the picture any more (13pc) */
-  else if(LND.ph==='show'){LND.wait+=dt;gpuTick(4);LND.settle=landShowAll(90)&&(smoCalm()||LND.wait>15)?LND.settle+1:0;if(LND.settle>4){LND.on=false;LND.ph='';LND.U.uK.value=1;renderCock();try{sample('mechanical-latch-heavy',{g:.5});sample('props-shop-bell',{g:.35,at:.15});}catch(e){}toast(LND.said?'O2 levels are safe · you can climb out now':'O2 levels are safe',true);return;}}
+  else if(LND.ph==='show'){LND.wait+=dt;gpuTick(4);LND.settle=landShowAll(90)&&(smoCalm()||LND.wait>15)?LND.settle+1:0;if(LND.settle>4){LND.on=false;LND.ph='';LND.U.uK.value=1;renderCock();cue('airSafe');toast(LND.said?'O2 levels are safe · you can climb out now':'O2 levels are safe',true);return;}}
   const a=LND_PART[LND.ph]||[1,1],k=a[0]+(a[1]-a[0])*Math.max(0,Math.min(1,p));LND.k=Math.max(LND.k,k);}
 /* asked by the door, the pilot and the outside view: may he? */
 function landHeld(){if(!LND.on)return false;const n=performance.now();if(n-(LND.said||0)>900){LND.said=n;toast('Checking if O2 levels are safe');RI.sw=.5;try{sample('mechanical-lock-heavy',{g:.4,rate:1.1});}catch(e){}}return true;}

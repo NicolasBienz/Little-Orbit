@@ -53,13 +53,13 @@ function renderBag(){bagSync();const r=profile.res,V=bagView(),m=profile.bagSort
 const slotGet=(w,i)=>w==='H'?profile.hot[i]:bagView()[i],slotSet=(w,i,k)=>{if(w==='H'){profile.hot[i]=k;return;}
   if(!profile.bagSort||profile.bagSort==='mine'){if(i<48)profile.bag[i]=k;return;}
   const was=bagView()[i],j=was?profile.bag.indexOf(was):profile.bag.indexOf(null);if(j>=0)profile.bag[j]=k;};
-function slotMove(a,b){if(a.w===b.w&&a.i===b.i)return;if(a.w==='G'&&b.w==='G'&&profile.bagSort&&profile.bagSort!=='mine'){toast('Switch to “Your order” to rearrange the bag');return;}const ka=slotGet(a.w,a.i),kb=slotGet(b.w,b.i);slotSet(b.w,b.i,ka);slotSet(a.w,a.i,kb);profile.hotSeen=HOT_ORDER.filter(k=>(profile.res[k]||0)>0);saveProfile();sfx('pick');}
-function slotClick(w,i){if(!invHold){const k=slotGet(w,i);if(!k)return;invHold={w,i,k};const el=$('heldStack');el.innerHTML=`${ICON[k]||'•'}`;el.hidden=false;}
+function slotMove(a,b){if(a.w===b.w&&a.i===b.i)return;if(a.w==='G'&&b.w==='G'&&profile.bagSort&&profile.bagSort!=='mine'){toast('Switch to “Your order” to rearrange the bag');return;}const ka=slotGet(a.w,a.i),kb=slotGet(b.w,b.i);slotSet(b.w,b.i,ka);slotSet(a.w,a.i,kb);profile.hotSeen=HOT_ORDER.filter(k=>(profile.res[k]||0)>0);saveProfile();cue('put');}
+function slotClick(w,i){if(!invHold){const k=slotGet(w,i);if(!k)return;invHold={w,i,k};const el=$('heldStack');el.innerHTML=`${ICON[k]||'•'}`;el.hidden=false;cue('take');}
   else{slotMove(invHold,{w,i});invHold=null;$('heldStack').hidden=true;}hotSig='';renderHot();renderBag();}
-$('invBag').addEventListener('click',e=>{const s=e.target.closest('[data-sort]');if(s){profile.bagSort=s.dataset.sort;saveProfile();renderBag();sfx('pick');return;}const b=e.target.closest('.bs');if(b)slotClick('G',+b.dataset.i);});
+$('invBag').addEventListener('click',e=>{const s=e.target.closest('[data-sort]');if(s){profile.bagSort=s.dataset.sort;saveProfile();renderBag();cue('tab');return;}const b=e.target.closest('.bs');if(b)slotClick('G',+b.dataset.i);});
 let slotDrag=null;
 for(const host of[$('invBag'),$('hotbar')]){
-  host.addEventListener('dragstart',e=>{const b=e.target.closest('.bs,.hs');if(!b)return;slotDrag={w:b.classList.contains('hs')?'H':'G',i:+b.dataset.i};e.dataTransfer.setData('text/plain','slot');e.dataTransfer.effectAllowed='move';});
+  host.addEventListener('dragstart',e=>{const b=e.target.closest('.bs,.hs');if(!b)return;slotDrag={w:b.classList.contains('hs')?'H':'G',i:+b.dataset.i};e.dataTransfer.setData('text/plain','slot');e.dataTransfer.effectAllowed='move';cue('take');});
   host.addEventListener('dragover',e=>{if(slotDrag&&e.target.closest('.bs,.hs'))e.preventDefault();});
   host.addEventListener('drop',e=>{e.preventDefault();const b=e.target.closest('.bs,.hs');if(!b||!slotDrag)return;slotMove(slotDrag,{w:b.classList.contains('hs')?'H':'G',i:+b.dataset.i});slotDrag=null;invHold=null;$('heldStack').hidden=true;hotSig='';renderHot();renderBag();});}
 document.addEventListener('dragend',()=>{slotDrag=null;});
@@ -117,7 +117,7 @@ function custTab(t){if(t==='rocket'){if($('custom').hidden)return;custClose(true
   document.querySelectorAll('.cuTabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));}
 document.addEventListener('click',e=>{const b=e.target.closest('.cuTabs button');if(b&&!b.classList.contains('on'))custTab(b.dataset.tab);});
 $('custBtn').onclick=custOpen;$('cuOk').onclick=()=>custClose(true);$('cuCancel').onclick=()=>custClose(false);
-$('cuCtl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;custMark();custRefresh();sfx('pick');if(k==='dj')charDjPreview();});
+$('cuCtl').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const k=b.closest('.lookrow').dataset.look;TOON.cfg[k]=b.dataset.v;custMark();custRefresh();cue('swap');if(k==='dj')charDjPreview();});
 /* what something costs in materials goes out of the bag; in creative mode nothing does */
 function needPay(need){if(!CREATIVE)for(const k in need)if(k==='ffish')fishPay(need[k]);else profile.res[k]-=need[k];}
 function craftDo(c){if(!c||craftLocked(c)||!have(c.need))return;if(c.one&&(profile.res[c.id]||0)>0){toast('You already have a '+c.name.toLowerCase());return;}if(c.id==='drill')profile.drillMade=1;
@@ -175,7 +175,7 @@ function introUpdate(dt){
       if(Math.random()<.7)puff(rp.clone().addScaledVector(W.P,-.4),0xffb060,.22,null,.4);}
     else if(lt<T1+2.2){const k=(lt-T1)/2.2,e=1-(1-k)*(1-k);rp=above.clone().lerp(base,e);I.g.quaternion.copy(qEnd);I.flame.scale.y=1.2+Math.random()*.9;
       if(k>.55&&Math.random()<.9){const tv=new V3().randomDirection();tv.addScaledVector(W.P,-tv.dot(W.P)).normalize();puff(base.clone().addScaledVector(W.P,.1),0xd8cbb4,.25+Math.random()*.2,tv.multiplyScalar(2+Math.random()*2.5),1.1);}
-      if(k>.95)once_(L,'thud',()=>{try{noise(.25,400,1,.2,'lowpass');}catch(e){}});}
+      if(k>.95)once_(L,'thud',()=>cue('rkDown'));}
     else{rp=base;I.g.quaternion.copy(qEnd);I.flame.visible=false;if(lt>T1+2.9){finishLanding();return rp.clone();}}
     cap='';camPos=base.clone().addScaledVector(side,8.5).addScaledVector(W.P,3.6);look=rp.clone().addScaledVector(W.P,1.2);
     /* on the way, the camera follows the rocket from behind and above, then settles on the landing spot; never inside the planet */

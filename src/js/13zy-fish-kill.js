@@ -38,7 +38,7 @@ const fill=()=>{clear();if(!fp||fp.inRocket||flight||!armed())return;const far=a
  ENEMIES.push(...FKL.en);};
 /* the nearest fish in front, within arm's reach */
 FKL.strike=(reach=2.6)=>{if(!fp)return false;FKL.t=0;fill();const c=chest(),d=camera.getWorldDirection(V());let b=null,bd=reach;for(const E of FKL.en){const p=E.pos().clone().sub(c),h=p.dot(fp.p),flat=fp.swim?p:p.addScaledVector(fp.p,-h),l=flat.length()-E.r;if(Math.abs(h)>3||l>bd)continue;const f=fp.swim?d:d.clone().addScaledVector(fp.p,-d.dot(fp.p)).normalize();if(l>.35&&flat.normalize().dot(f)<.72)continue;b=E;bd=l;}
- if(!b)return false;const r=b.hit({dmg:2,dir:d.clone(),kb:1});if(r&&typeof MZHIT==='undefined')try{sample('impact-deep-hard',{g:.25,rate:1.7});}catch(e){}return!!r;};
+ if(!b)return LIV.strike(reach);/* no fish: another animal (11c) */const r=b.hit({dmg:2,dir:d.clone(),kb:1});if(r&&typeof MZHIT==='undefined')try{sample('impact-deep-hard',{g:.25,rate:1.7});}catch(e){}return!!r;};
 let busy=0;const soon=(ms,own)=>{const n=performance.now();if(n<busy)return;busy=n+430;if(!own)toolWhoosh();setTimeout(()=>{if(fp&&!fp.inRocket&&!dlg)FKL.strike();},ms);};
 {const f0=fpInteract;fpInteract=function(how){if(how==='click'&&fp&&!fp.inRocket&&!fp.sit&&!dlg&&armed()==='melee'){const h=heldItem();if(fp.swim||h==='hammer'||h==='hoe'||h==='spear'||h==='drill')soon(fp.swim?130:h==='spear'?230:390,!fp.swim);}return f0(how);};}
 for(const X of[typeof WPN!=='undefined'?WPN:null,typeof GUN!=='undefined'?GUN:null])if(X&&X.press){const p0=X.press;X.press=function(...a){if(fp&&fp.swim&&X===WPN&&heldItem()&&WPN.W[heldItem()])soon(130);return p0.apply(this,a);};}
