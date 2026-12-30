@@ -42129,7 +42129,7 @@ const all=()=>bizHere()&&state&&state.lots?Object.keys(state.lots).filter(LBO.of
 const quiet=k=>{const S=S_(k);S.open=0;delete S.k;const r=profile.bzg&&profile.bzg.r;if(r&&r.st&&r.k===k){r.st='';if(r.got&&Object.keys(r.got).length)PW.give({res:r.got},here());delete r.got;}saveProfile();};
 {const b0=bzLabel;bzLabel=function(lot,k){const A=state.lots[lot],was=LBO.of(lot),bz=A&&A.bz,n=A&&A.bn,rn=A&&(A.rs||was==='rst')&&(A.rn||(A.rm||[]).find(m=>m.d&&m.n)?.n);if(!b0.apply(this,arguments))return false;
   const L=state.lots[lot],M={...L.lb};if(bz&&bz!==k&&bz!=='party'){if(n)M[bz]=n;else delete M[bz];}
-  if(k){/* it was a restaurant: a lot is one thing */if(rn)M.rst=rn;if(L.rm&&L.rm.some(m=>m.d)){L.rm=L.rm.map(({d,...m})=>m).filter(m=>m.n||m.h||m.pv);if(!L.rm.length)delete L.rm;}if(bz!==k&&M[k])L.bn=M[k];delete M[k];}
+  if(k){/* it was a restaurant: a lot is one thing */if(rn)M.rst=rn;if(L.rm&&L.rm.some(m=>m.d)){L.rm=L.rm.map(({d,...m})=>m).filter(m=>m.n||m.h||m.pv);if(!L.rm.length)delete L.rm;}if(bz!==k){if(M[k])L.bn=M[k];else delete L.bn;/* not the name of what stood there before */}delete M[k];}
   if(Object.keys(M).length)L.lb=M;else delete L.lb;save();if(was&&was!==k&&(was==='rst'?!rmLot():!bzLot(was)))quiet(was);renderTray();return true;};
  const r0=rmLabel;rmLabel=function(lot,on){const A=state.lots[lot],was=LBO.of(lot),rn=A&&!A.rn&&(A.rm||[]).find(m=>m.d&&m.n)?.n;if(!r0.apply(this,arguments))return false;
   const L=state.lots[lot],M=L.lb;if(!on&&rn)L.rn=rn;if(on&&M&&M.rst){if(!L.rn)L.rn=M.rst;L.lb={...M};delete L.lb.rst;if(!Object.keys(L.lb).length)delete L.lb;}save();if(!on&&was==='rst'&&!rmLot())quiet('rst');renderTray();return true;};

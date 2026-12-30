@@ -13,6 +13,23 @@ def at(js):
     return r
 def click(q):do(['move',q[0]-7,q[1]-3],['move',q[0],q[1]],['js','STEP(3,.05)'],['down'],['up'],['js','STEP(3,.05)'])
 TAG="(()=>{STEP(9,.05);const e=document.querySelector('#rmTags .lb');if(!e)return'null';const r=e.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
+LOOP="for(let i=0;i<40;i++){beltLast=performance.now()-50;beltLoop();}STEP(3,.05);"
+BLAB="(()=>{const e=[...document.querySelectorAll('.blab')].find(e=>e.offsetWidth&&e.innerText.trim().startsWith('%s'));if(!e)return'null';const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y-70;return x<150||x>innerWidth-150?'null':JSON.stringify([x,y,document.elementFromPoint(x,y)?.closest('#dock')?'':'covered'])})()"
+ARR="(()=>{const e=[...document.querySelectorAll('button')].find(e=>e.getAttribute('aria-label')==='Slide the belt right'&&e.offsetWidth);if(!e)return'null';const r=e.getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2])})()"
+def card(m,name):
+    """to the card by hand: the belt slides with its arrow; in the other two menus the cards of a lot stand behind the card Lot"""
+    if m!='belt':
+        q=at("UBTN('%s')"%name)
+        if q:return q
+        q=at("UBTN('Lot','.bmC')")
+        if not q:return None
+        click(q);ev('STEP(4,.05)');return at("UBTN('%s','.bmC')"%name)
+    for i in range(12):
+        ev(LOOP+'1');q=at(BLAB%name)
+        if q:return q
+        a=at(ARR)
+        if not a:return None
+        click(a)
 PAN="(()=>{const e=document.querySelector('#rmPan [data-r=unlabel]');if(!e)return'null';e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,h=document.elementFromPoint(x,y);return JSON.stringify([x,y,e.contains(h)?'':'covered'])})()"
 NAME={'rst':'Restaurant','store':'Store','hotel':'Hotel','zoo':'Zoo','park':'Theme park'}
 for k in KS:
@@ -23,24 +40,24 @@ for k in KS:
     def gone(how):
         s=st();exp(how+': still labelled',s['of'] is None,s);exp(how+': something built changed',s['n']==n0,s['n']);exp(how+': no toast',('Label removed · '+NAME[k]) in s['t'],s['t']);exp(how+': the name stays',not s['tags'],s['tags']);exp(how+': no choice in the panel','Hotel' in s['pan'] and 'Remove' not in s['pan'],s['pan'])
     def back(how):
-        s=st();exp(how+': not back',s['of']==k,s);exp(how+': name',s['tags']==name,s['tags']);exp(how+': closed',str(s['open'])==str(s0),s['open'])
-    s0=st()['open'];exp('not open',str(s0)=='1',s0)
+        ev('for(let i=0;i<200;i++){rslTick(.05);bzTick(.05);}1');s=st();exp(how+': not back',s['of']==k,s);exp(how+': name',s['tags']==name,s['tags']);exp(how+': closed',str(s['open'])==str(s0),s['open'])
+    s=st();s0=s['open'];name=s['tags'];exp('not open',str(s0)=='1',s0)
     q=at(TAG);click(q);s=st();exp('the name does not open the panel','Remove label' in s['pan'],s['pan']);shot(k+'_panel')
     q=at(PAN)
     if exp('no button in the panel',q):
         if q[2]:exp('button',0,q[2])
         click(q);gone('panel');shot(k+'_off');do(['key','Control+z']);back('undo');do(['key','Control+y']);exp('redo',st()['of'] is None);do(['key','Control+z']);back('undo 2')
     for i,m in enumerate(['belt','house','desk']):
-        ev("closePop();BMN.set('%s');setTool('pick');BELT.cat='structure';BELT.view='cat';BELT.sub=BELT.room=null;BELT.key='';renderTray();for(let i=0;i<12;i++){beltLast=performance.now()-50;beltLoop();}STEP(3,.05);TL.length=0;1"%m)
-        q=at("BTN('Remove label')")
+        ev("closePop();BMN.set('%s');setTool('pick');BELT.cat='structure';BELT.view='cat';BELT.sub=BELT.room=null;BELT.key='';BMN.at={k:'build'};renderTray();for(let i=0;i<12;i++){beltLast=performance.now()-50;beltLoop();}STEP(3,.05);TL.length=0;1"%m)
+        q=card(m,'Remove label')
         if not exp(m+': no card',q):continue
         if q[2]:exp(m+': card',0,q[2])
         shot(k+'_card_'+m);click(q);s=st();exp(m+': not in hand',s['arm']==1,s)
-        q=at(TAG) if i==1 else at("JSON.stringify(BMP(%s))"%('.7,LF.get("tst").h-.6' if i==0 else 'LF.get("tst").w/2,LF.get("tst").h/2,1'))
+        q=at(TAG) if i==1 else at("JSON.stringify(BMP(%s))"%('.7,.7' if i==0 else 'LF.get("tst").w/2,LF.get("tst").h/2,1'))
         do(['move',q[0],q[1]]);st();shot(k+'_armed_'+m);click(q);gone(m)
-        q=at("BTN('%s')"%NAME[k])
+        q=card(m,NAME[k])
         if not exp(m+': no card to put it back',q):continue
-        click(q);ev('STEP(3,.05)');q=at("JSON.stringify(BMP(.7,LF.get('tst').h-.6))");click(q);s=st()
+        click(q);ev('STEP(3,.05)');q=at("JSON.stringify(BMP(.7,.7))");click(q);s=st()
         s=st();exp(m+': put back',s['of']==k,s);ev("for(let i=0;i<200;i++){rslTick(.05);bzTick(.05);}closePop();1");back(m+' put back')
     ev("BMN.set('house')");print(k,'ok' if not bad else 'WRONG:\n   '+'\n   '.join(bad),flush=True)
 print('errors:',post('/errs',b'').decode())
