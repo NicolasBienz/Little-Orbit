@@ -13,5 +13,8 @@ Needs the test browser (tools/items/README.md): `sh tools/items/up.sh reload` bu
 - `sh tools/items/r.sh file tools/clothes/wdr.js`, open it (`custOpen();showChar();DRQ()`), then `python3 tools/clothes/wdr.py 1280,720 out.jpg` the whole wardrobe with the real mouse and keys (50 checks, about a minute); 800,500 and 2560,1080 too
 - `sh tools/items/r.sh file tools/clothes/data.js` looks full of nonsense, saving, sending · `crowd.js` 24 people with and without · `css.sh` the stylesheet into the running browser
 - `node tools/clothes/title.js PORT dir` the player's build (DEV=0 copy served on PORT): saved outfit, title, Customization by click, a new piece, Confirm
+- `sh tools/items/r.sh file tools/clothes/wearall.js` then `eval 'CLOWEAR()'`: every garment in every style worn and drawn once, one line `ok` / `BAD [..]` (`more` = call it again). 78 styles 7 s. After a shader change this is the first thing to run
+- `long.js` LONG(id,style) stray triangles and torn seams · `cost.js` COST(id,style) which tool of the kit costs how many corners
+- `UP_PORT=.. python3 tools/clothes/entries.py` all ways into the wardrobe (button, furniture, Esc, Cancel)
 
 Poses: stand walk1 walk2 run1 run2 sit crouch up star jump carry swim tread zen tuck fall. The ms are of this slow machine; a PC takes about a third.
