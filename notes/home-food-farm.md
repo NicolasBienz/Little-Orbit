@@ -136,3 +136,4 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - Pipes: `pipeJoin(type)` (12zt2) = things a water pipe holds on to; `SRT.net(key)` is worked out again only when ITMV changed (60 storages: 2 to 4 ms).
 - Tests: `r.sh file tools/items/lot.js`, then `r.sh file tools/items/sorter.js` (51 lines, all "ok": lost, doubled, undo, copies, saves, away); `storehouse.js` = 60 storages, times; `store_look.js` = pictures of every style.
 - Business sign (13n5fc): `noRoom(...)` → `s.no` = no lot square free for a sign (the house fills the lot); need, row and goal then ask for a free square instead. `have()` = materials in the bag, `skillHas(id)` = skills. The lot's red panel stands beside `#pop` (`rmBeside`, 13n5f0).
+- `needPop([...])` (12q6) bounces the bars; while the bag is open it also lets them look in for 2.8 s (`body.npop`), so eating out of the bag shows what it did.
