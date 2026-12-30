@@ -18,6 +18,7 @@ Settings, Graphics, Window (`src/js/13zy-app-window.js`, only in the app). At on
 - Never `setMinimumSize` or `setResizable` while it is big: on Windows that puts the frame back on.
 - Esc belongs to the game. It would only end a fullscreen that the page asks for: never use `requestFullscreen` in the game.
 - On Windows `resize` comes out of the middle of `setFullScreen`, on Linux later. `test-window.js` has a pretend window that does it the Windows way.
+- The page follows the window two frames later. Where a frame takes seconds (the real game under xvfb) a picture taken right after a switch has a strip at the bottom: no fault.
 
 ## Discord: "Playing Little Orbit"
 
