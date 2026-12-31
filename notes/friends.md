@@ -118,3 +118,14 @@ Diner with 17 people 1.4 KB/s for a guest, factory with two robots .5 KB/s. The 
 # Friends: playing together (13zy-co-*)
 
 Each part has its own section.
+
+## 13zy-co-8build.js (COB, friends build together), 13zy-co-8build2-undo.js, css/z-friends-build.css
+- Who may: `COB.see()`, `COB.mode(0 off | 1 the ones I choose | 2 everybody)`, `COB.allow(id|'all', on)`. The mode is kept in CO.S.bld; who was chosen only as long as the planet is open (a typed name proves nothing). The switches in "who's here" are `COB.bar` and `COB.seat`, hooked into VW.host and seats of 13zy-co-7screen. Without it B says so and asks the host (`#cobAsk`, Z). Nobody builds while the host is off his planet.
+- `COB.on` = a guest with the building menu open. Then his game wears the host's things (`dress`: unlocks by place in `visitAll()`, skills, specialization, coins, storage, Creative); `COB.off` takes them off, also before anything of his own is read (3visit: back, mine). His coins shown = the host's last word ('bi') minus his own wishes on their way (`money`).
+- After each commit of the guest `gather()` = planet against `COW.in.L` → one wish 'bw' with a number. The host does them in that order (`judge`, `bill`, `apply`), one commit for all of a tick; the answers go in 'ch'.w, so before the changes that follow. A refused wish: `undoW` puts back the text from before.
+- A record says what it was before as a sum (`sumOf`, order of the fields doesn't matter). Not the same any more = "Somebody changed that first". Let through: wild cells (joined), paths and waters (one list each: what he added and took is put into today's list, `hist`), and something both have cleared away.
+- `bill` gives [least, most]; the guest's figure counts within it. A new kind of record or a new price needs a line there, else it costs nothing at the host's.
+- `no(t,k,r)` = what a guest never takes away or changes; the fields fid, ks, srt (contents) and rs, rn, bz, bn (labels) never come from a guest.
+- In the hand: `COB.hm` ('table\nkey' → who), first come first served. Keys hold '|', so lists of them are joined with a tab. The guest repeats it every 2 s; 7 s of silence and the host lets go.
+- Undo while a planet is open: the stacks hold tokens ('~step:n'), what they mean is in 8build2. Alone nothing changes; tokens from before still work. A new wrapper of undo/redo that parses the top text must stand a token (try).
+- Tests: `tools/friends/build.py` (its header; a menu case takes 2 to 5 minutes, the others seconds).

@@ -1,5 +1,5 @@
 """Building together (src/js/13zy-co-8build*.js), case by case, in the two pages of serve.py: page A is the host on 'Pebble', page B the guest.
-   python3 -u tools/friends/build.py PORT [setup] [case ...]      no names: all. After every case both planets must read the same (FRDdiff ''), at the end the guest's own game must be as before."""
+   python3 -u tools/friends/build.py PORT [setup] [case ...]      no names: all. SLOW=1 in front: over a slow line (150 ms, 90 ms of it uneven, 8 % lost, 300 KB/s). After every case both planets must read the same (FRDdiff ''), at the end the guest's own game must be as before."""
 import sys,time,json
 _n=sys.argv[2:];sys.argv=sys.argv[:2]+['-']
 exec(compile(open(__file__.rsplit('/',1)[0]+'/visit.py',encoding='utf-8').read().split("\nC={}\ndef case")[0],'visit.py','exec'))
@@ -24,7 +24,7 @@ W.bDel=(t,k)=>{begin();del(t,k);return!state[t][k];};
 /* as the tool does it: up, and down at another place of its lot */
 W.bMove=(k,gx,gy)=>{startMove(k);if(!moving)return'';const m=moving,rec={...m.rec,gx,gy,i:Math.floor(gx),j:Math.floor(gy)},key=itemKeyFor(rec);pending=m.snap;changed();moving=null;state.items[key]=rec;addObj('items',key,rec);topsCarry(m.tops||[],m.rec,key,rec);seatsCarry(m.seats||[],m.rec,rec);commit();setTool('pick');return key;};
 /* an empty planet for the next case */
-W.bClean=()=>{for(const t of['lots','walls','floors','doors','windows','fills','bridges','plines'])state[t]={};for(const k in state.items)if(!isWild(state.items[k])&&!['wreck','mailbox'].includes(state.items[k].type)&&k!=='myrocket')delete state.items[k];delete state.paths;state.storage={};delete state.stLk;state.credits=50000;undoStack.length=redoStack.length=0;rebuild();commit();return 1;};
+W.bClean=()=>{for(const t of['lots','walls','floors','doors','windows','fills','bridges','plines'])state[t]={};for(const k in state.items)if(!isWild(state.items[k])&&!['wreck','mailbox'].includes(state.items[k].type)&&k!=='myrocket')delete state.items[k];delete state.paths;state.storage={};delete state.stLk;state.credits=50000;/* room for the lots */state.water={...state.water,lakes:[...state.water.lakes].sort((a,b)=>a[3]-b[3]).slice(0,5),rivers:[]};undoStack.length=redoStack.length=0;rebuild();commit();return 1;};
 W.bUp=()=>{setTool('pick');keys.clear();return fp?'walks':'builds';};
 return 1;})()"""
 def both(js):return a(js),b(js)
@@ -138,18 +138,18 @@ W.mPt=(L,i,j,h=.05)=>{camera.updateMatrixWorld();const v=lp(LF.get(L),i,j,h).clo
 W.mCard=n=>{const b=[...document.querySelectorAll('.bmC')].find(b=>b.offsetParent&&(b.textContent||'').trim().startsWith(n));if(!b)return'';document.querySelectorAll('#mc').forEach(e=>e.removeAttribute('id'));b.id='mc';return 1;};return 1;})()"""
 def pt(L,i,j,h=.05):return json.loads(b(f"mPt('{L}',{i},{j},{h})"))
 def menu(kind):
-    start();b(MOUSE);post('/b/size','1100,680');b(f"BMN.set('{kind}');1");A=a('bLot(6,6)');settle();b(f"mView('{A}');1");key('/b',['step',12]);time.sleep(.4);b(f"mView('{A}');1");key('/b',['step',4]);c0=int(a('bCr()'))
+    start();b(MOUSE);post('/b/size','1280,720'if kind=='belt'else'1100,680');T_=('item:radio','Radio')if kind=='belt'else('item:table','Table');b(f"BMN.set('{kind}');1");A=a('bLot(6,6)');settle();b(f"mView('{A}');1");key('/b',['step',12]);time.sleep(.4);b(f"mView('{A}');1");key('/b',['step',4]);c0=int(a('bCr()'))
     n=lambda t:int(a(f"Object.values(state.{t}).filter(r=>r.lot==='{A}').length"))
     def pick(word,name):
         if kind=='belt':
-            b(('doAct("tool:wall");'if word[0]=='w'else"BELT.cat='house';BELT.room='living';BELT.view='room';BELT.key='';")+'renderTray();1');key('/b',['belt',40]);time.sleep(.5)
+            b(('doAct("tool:wall");BELT.view="tool";BELT.key="";'if word[0]=='w'else"BELT.cat='house';BELT.room='living';BELT.view='room';BELT.key='';")+'renderTray();1');key('/b',['belt',40]);time.sleep(.5);shot('/b','belt-'+name[:3])
             q=b(f"(()=>{{const e=[...document.querySelectorAll('#beltLabels>*')].find(e=>e.textContent.startsWith('{name}')&&e.getBoundingClientRect().left>0&&e.getBoundingClientRect().right<innerWidth);if(!e)return'';const r=e.getBoundingClientRect();return JSON.stringify([Math.round(r.left+r.width/2),Math.round(r.top-28)])}})()")
             if q:key('/b',['click',*json.loads(q)],['belt',6])
             say('    on the belt',name,q or'not in sight: '+b("[...document.querySelectorAll('#beltLabels>*')].slice(0,9).map(e=>e.textContent.slice(0,16)).join('|')"),'tool',b('tool'))
             if b('tool')!=word.split(':')[0]or not q:b(f"doAct('{word}');renderTray();1");key('/b',['belt',10])
             return
         b("document.querySelectorAll('#mq').forEach(e=>e.removeAttribute('id'));[...document.querySelectorAll('.bmQ input[type=search]')].find(e=>e.getClientRects().length).id='mq';1");r=key('/b',['press','#mq']);ok(b("document.activeElement.id")=='mq','the search is not open '+r);b("document.activeElement.value='';1");key('/b',['type',name],['belt',8]);time.sleep(.5);ok(b(f"mCard('{name}')")=='1',kind+': no card '+name+' '+b("[...document.querySelectorAll('.bmC')].filter(e=>e.offsetParent).slice(0,6).map(e=>e.textContent.trim().slice(0,20)).join('|')"));r=key('/b',['press','#mc']);ok(r=='ok',r)
-    pick('item:table','Table');p=pt(A,2.5,2.5);key('/b',['move',p[0]-6,p[1]],['step',4],['click',*p],['step',4]);settle();ok(n('items')==1,f"{kind}: {n('items')} things by mouse, tool "+b('tool')+' '+b("TL.slice(-2).join('|')"));money()
+    pick(*T_);p=pt(A,2.5,2.5);key('/b',['move',p[0]-6,p[1]],['step',4],['click',*p],['step',4]);settle();ok(n('items')==1,f"{kind}: {n('items')} things by mouse, tool "+b('tool')+' '+b("TL.slice(-2).join('|')"));money()
     pick('wall:wbrik','Red brick');J_=min((1,5),key=lambda j:pt(A,2,j)[1]);q=pt(A,1,J_);r=pt(A,4,J_);key('/b',['step',3],['drag',*q,*r],['step',4]);settle();ok(n('walls')>=2,f"{kind}: {n('walls')} walls by mouse, tool "+b('tool')+' '+b("TL.slice(-2).join('|')"));money();shot('/b','menu-'+kind)
     # selecting, customizing, moving, storing, taking back
     key('/b',['key','Escape'],['step',3]);b("setTool('pick');1");p=pt(A,2.5,2.5,.5);key('/b',['click',*p],['step',4]);k=b("popSel?popSel.key:''");ok(k!='','the table is not selected');b("!CUZ.on&&cuzSet(true);1");key('/b',['step',4]);until(a,f"COB.hm.get('items\\n{k}')",'1',8)
@@ -183,14 +183,15 @@ def pulls():
 @case
 def closed():
     """the host closes his planet while the guest builds and holds a sofa: the guest flies home, the sofa stands where it was, the host keeps everything"""
-    start();L=b('bLot(5,5)');k=b(f"bPut('{L}','sofa2',2,2)");settle();w=b(f"JSON.stringify(state.items['{k}'])");b(f"startMove('{k}');1");time.sleep(.6);a('CO.shut();1');until(b,'COB.on','false',15);until(b,"!COV.on&&!CO.role&&!flight&&!LND.on&&!!fp",'true',120);ok(a(f"!!state.items['{k}']")=='true','the sofa is gone at the host');ok(a('COB.bs.size+COB.hm.size+undoStack.filter(q=>q[0]!="~"&&q[0]!="{").length')=='0','something is left over');ok(b("moving?1:0")=='0'and b('CREATIVE===false&&COB.real===null')=='true','something is left over at the guest');out(False)
+    start();L=b('bLot(5,5)');k=b(f"bPut('{L}','sofa2',2,2)");settle();y=a(f"bPut('{L}','chair',4,1)");settle();b(f"startMove('{k}');1");time.sleep(.6);a('CO.shut();1');until(b,'COB.on','false',15);until(b,"!COV.on&&!CO.role&&!flight&&!LND.on&&!!fp",'true',120);ok(a(f"!!state.items['{k}']")=='true','the sofa is gone at the host');ok(a('COB.bs.size+COB.hm.size+undoStack.filter(q=>q[0]!="~"&&q[0]!="{").length')=='0','something is left over');ok(b("moving?1:0")=='0'and b('CREATIVE===false&&COB.real===null')=='true','something is left over at the guest');out(False)
     # alone again: undo is as it was
-    x=a(f"bPut('{L}','table',4,4)");a('undo();1');ok(a(f"!!state.items['{x}']")=='false','undo when alone');a('redo();1');ok(a(f"!!state.items['{x}']")=='true','redo when alone')
+    x=a(f"bPut('{L}','table',4,4)");a('undo();1');ok(a(f"!!state.items['{x}']")=='false','undo when alone');a('redo();1');ok(a(f"!!state.items['{x}']")=='true','redo when alone');a('undo();undo();1');ok(a(f"!!state.items['{y}']+' '+!!state.items['{k}']")=='false true','a step from the time with friends, undone afterwards')
 
 def look():
     say('   guest:',b('JSON.stringify([COB.stat(),TL.slice(-5)])')[:900]);say('   host:',a('JSON.stringify([COB.stat(),COB.see(),TL.slice(-5),CO.home1()])')[:900])
 if __name__=='__main__':
     if 'setup'in _n:setup();a('FRDlive(0)')
+    if __import__('os').environ.get('SLOW'):both('Object.assign(LINE_WIRE,{ms:150,jit:90,loss:.08,bps:3e5});1');say('a slow line')
     a(H);b(H);live(1);bad=[];B0=None
     if b('COV.on')!='true':B0=before();json.dump(B0,open('/tmp/co-before.json','w'))
     for n in NAMES or C:
