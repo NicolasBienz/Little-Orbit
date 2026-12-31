@@ -6949,7 +6949,7 @@ function beltLoop(){requestAnimationFrame(beltLoop);const B=BELT;if(!B||!B.G)ret
     s.spin+=dt*(hov?1.6:.45);s.model.rotation.y=s.panel?.32*Math.sin(s.spin*.9):s.spin;s.model.position.y=.27+s.lift;s.ring.material.color.setHex(on?RING.on:hov?RING.hover:RING.off);
     const sc=on?1+.03*Math.sin(t*5):1;s.ring.scale.setScalar(sc);
     s.model.traverse(o=>{if(o.userData.anim)try{o.userData.anim(t);}catch(e){}});
-    const p=new V3(s.g.position.x,.02,.7).project(G.cam),px=(p.x+1)/2*G.w,py=(1-p.y)/2*G.h,vis=px>-80&&px<G.w+80;
+    const p=new V3(0,.02,.7).project(G.cam),px=(new V3(s.g.position.x,.02,0).project(G.cam).x+1)/2*G.w/* right under its plate */,py=(1-p.y)/2*G.h,vis=px>-80&&px<G.w+80;
     s.lab.style.display=vis?'':'none';if(vis){s.lab.style.left=px.toFixed(1)+'px';s.lab.style.top=py.toFixed(1)+'px';s.lab.style.opacity=Math.max(0,Math.min(1,(Math.min(px,G.w-px)-.03*G.w)/(.06*G.w))).toFixed(2);}}
   for(let i=B.leaving.length-1;i>=0;i--){const s=B.leaving[i];s.leave+=dt;const k=s.leave/.32;s.g.position.y-=dt*2.5*k;s.g.position.z-=dt*2;s.g.rotation.x-=dt*2.2;s.g.scale.setScalar(Math.max(.001,1-k));
     if(k>=1){G.sc.remove(s.g);s.lab.remove();s.ring.material.dispose();B.leaving.splice(i,1);}}
