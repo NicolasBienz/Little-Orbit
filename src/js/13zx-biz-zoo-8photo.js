@@ -5,7 +5,8 @@
    You: right click, ZPH below. The pictures, shapes and measures: 13zx-biz-zoo-4h (ZTP). Films: tools/biz/zoo_photo.js */
 var ZPH={on:null};
 {
-const V3=THREE.Vector3,cl=BZV.cl,rnd=BZV.rnd,K=BZV.K.zoo,U=ZTX.U,_a=new V3(),_b=new V3(),_m=new THREE.Matrix4(),ss=x=>x*x*(3-2*x),SL=.42/* how far he leans to it */,HZ=-.05/* his hips: a skirt needs room behind the boards */;
+const V3=THREE.Vector3,cl=BZV.cl,rnd=BZV.rnd,K=BZV.K.zoo,U=ZTX.U,_a=new V3(),_b=new V3(),_m=new THREE.Matrix4(),ss=x=>x*x*(3-2*x),SL=.32,CV=.25/* how far he leans to it, more so further up: only the head is to come near the boards */,HZ=-.05/* his hips: a skirt needs room */;
+/* where the middle of his head is then: above his hips, before them (the arc of pplHead, 13n5a2) */const HD=B=>{const y=.49*B.tr,a=SL+CV*y,b=SL+CV,h=.19*B.hd;return[y*Math.cos(a)+h*Math.cos(b),y*Math.sin(a)+h*Math.sin(b)];};
 cues({/*cues*/
 zpCoin:'money-coin-drop .24 r1.15 ~.05 + mechanical-latch-light .16 r1.25 @.36',      /* a coin into the box */
 zpHop:'foley-fabric-touch .14 r1.2 + money-coin-drop .24 r1.25 @.24 + foley-wood-touch .14 r1.2 @.50', /* a child has to jump for the slot */
@@ -19,8 +20,8 @@ BZV.IC.zpcam=BZV.svg('<path d="M3 9h6l2-4h6l2 4h6v14H3Z" fill="#c8863a"/><circle
 /* ================= poses ================= */
 Object.assign(POSE,{
  /* bent forward with his face in the hole: the head's middle N.zy[0] high in his own size, on his toes or with bent knees; N.zy[1] = what he does with his face */
- zphole(T,a,u,N,Y){const B=N.B,H=.49*B.tr+.19*B.hd,[b=1.11,q=0]=N.zy||[],l=cl(b-(.45+B.leg+H*_K(SL)),-.17,.13),e=l>0?l:0,w=_S(a*1.5),r=q===2?_S(a*23)*.05:0;feet(T,.082,.0,.090,-.08,.16);T[1]=T[5]=e*.95;T[3]=T[7]=.5*Math.min(1,e/.05);
-  for(const s of[-1,1])hnd(T,s,.275,b-.24+.006*_S(a*1.9+s),.195,[-.22,1,.12],[-.1,-.05,1],.10,.62);body(T,l,SL,0,0,0,0,0,HZ);const o=q===1?.10*_S(a*2.4):q===2?.10*_S(a*5):q===3?.10*_S(a*6.5):.09*w;headT(T,q===0?.16*_S(a*.8):.05*w,-.02-.38*SL-(q===2?.07:q===3?.08+.03*Math.abs(_S(a*8)):0)+r*.4,o,q===2?.03:q===3?.02*Math.abs(_S(a*8)):0);
+ zphole(T,a,u,N,Y){const B=N.B,[b=1.11,q=0]=N.zy||[],l=cl(b-(.45+B.leg+HD(B)[0]),-.17,.13),e=l>0?l:0,w=_S(a*1.5),r=q===2?_S(a*23)*.05:0;feet(T,.082,.0,.090,-.08,.16);T[1]=T[5]=e*.95;T[3]=T[7]=.5*Math.min(1,e/.05);
+  for(const s of[-1,1])hnd(T,s,.275,b-.24+.006*_S(a*1.9+s),.195,[-.22,1,.12],[-.1,-.05,1],.10,.62);body(T,l,SL,0,0,CV,0,0,HZ);const o=q===1?.10*_S(a*2.4):q===2?.10*_S(a*5):q===3?.10*_S(a*6.5):.09*w;headT(T,q===0?.16*_S(a*.8):.05*w,-.02-.38*(SL+CV)-(q===2?.07:q===3?.08+.03*Math.abs(_S(a*8)):0)+r*.4,o,q===2?.03:q===3?.02*Math.abs(_S(a*8)):0);
   mth(T,[PPM.smile,PPM.grin,PPM.o,PPM.laugh,PPM.o][q]??PPM.grin,[1,1.15,1.35+.12*_S(a*21),1.05,.85][q]||1);brow(T,[.3,.7,.55,.6,1][q]||.4,[0,-.2,.75,-.3,-.2][q]||0);T[46]=q===3?.5:0;T[47]=q===3?1:q===1?.6:0;},
  /* a coin into the slot N.zy[0] high, .33 before him */
  zpcoin(T,a,u,N,Y){const k=pS(.20,.62,u)*(1-pS(1.05,1.45,u)),j=pBump(.62,.92,u),[b=.98]=N.zy||[];hnd(T,1,pM(.150,.030,k),pM(.52+Y,b-.012,k),pM(.11,.318+.022*j,k),pV([-.2,-.2,1],[-.08,.04,1],k),[-1,.02,0],.62,.28);hnd(T,-1,.150,.56+Y,.06,[-.5,-.4,.6],[-.5,.3,-.8],.4,.3);feet(T,.075,.03,.085,-.05,.20);body(T,-.008,.03+.05*k,0,-.14*k,.02);headT(T,-.04*k,.10-.16*k,.03);mth(T,PPM.smile,1);brow(T,.3*k,0);T[53]=u<.86?PPT.coin:0;}
@@ -28,14 +29,14 @@ Object.assign(POSE,{
 /* ================= where everybody stands ================= */
 const obj=f=>objs.items.get(f.key)||f.o,sty=f=>(f.r.lk&&f.r.lk.s)||'savanna',gone=f=>!state.items[f.key],dirF=f=>ZTX.dir(f,0,1);
 /* somebody of this size and build behind the wall: where his feet are (x, z in the wall's metres), how high his head is in his own size, where the middle of the head is */
-const fit=(y,sc,B,kid)=>{const D=ZTP[y]||ZTP.savanna,[x,h]=kid?D.k:D.a,R=kid?ZTP.HK:ZTP.HA,k=Math.min(1,R[0]/(.200*B.hd*sc),R[1]/(.195*B.hd*sc)),d=Math.max(.045,.178*B.hd*sc*Math.sqrt(1-k*k)),z=ZTP.B+ZTP.F-d;return{x,z:z-(HZ+(.49*B.tr+.19*B.hd)*Math.sin(SL))*sc,b:h/sc,h,hz:z};};
+const fit=(y,sc,B,kid)=>{const D=ZTP[y]||ZTP.savanna,[x,h]=kid?D.k:D.a,R=kid?ZTP.HK:ZTP.HA,k=Math.min(1,R[0]/(.200*B.hd*sc),R[1]/(.195*B.hd*sc)),d=Math.max(.045,.178*B.hd*sc*Math.sqrt(1-k*k)),z=ZTP.B+ZTP.F-d;return{x,z:z-(HZ+HD(B)[1])*sc,b:h/sc,h,hz:z};};
 const place=(N,f)=>{const o=obj(f),q=fit(sty(f),N.sc,N.B,N.kid);o.updateWorldMatrix(true,false);return{p:o.localToWorld(new V3(q.x,0,q.z)),p0:o.localToWorld(new V3(q.x,0,q.z-.30)),head:o.localToWorld(new V3(q.x,q.h,q.hz)),q:o.getWorldQuaternion(new THREE.Quaternion()),b:q.b};};
 /* out of the hole at once: whatever broke it off */
-const drop=N=>{const e=N.zpe;if(!e)return;N.zpe=null;if(N.seat===e.S)N.seat=null;N.hat=e.hat;N.zy=null;N.look3=null;if(e.f.zpi===N)e.f.zpi=null;N.y=N.p.length()-R;};
+const drop=N=>{const e=N.zpe;if(!e)return;N.zpe=null;if(N.seat===e.S)N.seat=null;N.hat=e.hat;N.fl=e.fl;N.zy=null;N.look3=null;if(e.f.zpi===N)e.f.zpi=null;N.y=N.p.length()-R;};
 /* comes from behind, puts his face through the hole, stays while pictures are taken, goes back */
 function*peep(V,N,f,P,me){const F=dirF(f),G=place(N,f),bad=()=>P.off||V.bye||gone(f);yield HTX.step(N,G.p0,F,.9);if(bad()){yield HTX.step(N,f.b.p,F.clone().negate());return;}
  /* bends down first, then forward: upright his chest would come through the boards */const S=new THREE.Object3D(),up=N.p.clone().normalize(),z=F.clone().addScaledVector(up,-F.dot(up)).normalize(),q0=new THREE.Quaternion().setFromRotationMatrix(_m.makeBasis(new V3().crossVectors(up,z),up,z));let k=0,j=0;const put=()=>{S.position.lerpVectors(G.p0,G.p,ss(j));S.quaternion.slerpQuaternions(q0,G.q,ss(k));};
- N.zpe={S,f,hat:N.hat};N.item=0;N.zy=[G.b,0];if(N.hat!==19)N.hat=0;put();N.seat=S;P.hd.copy(G.head);f.zpi=N;EAR.cue('zpIn',f.p,12,{});
+ N.zpe={S,f,hat:N.hat,fl:N.fl};N.item=0;N.zy=[G.b,0];if(N.hat!==19)N.hat=0;N.fl&=~8;/* no hat, no poncho */put();N.seat=S;P.hd.copy(G.head);f.zpi=N;EAR.cue('zpIn',f.p,12,{});
  yield{pose:'zphole',until:dt=>{if(k<1)k=Math.min(1,k+dt/.36);else j=Math.min(1,j+dt/.42);put();return j>=1;}};P.n=0;P.face=0;P.st=me;EAR.cue('zpMove'+sty(f),f.p,14,{});let t=0;
  yield{pose:'zphole',until:dt=>{t+=dt;if(N.zy)N.zy[1]=P.face;N.look3=P.eye;return P.n>8||t>18||bad();}};
  if(f.zpi===N)f.zpi=null;if(N.zy)N.zy[1]=3;yield{pose:'zphole',until:dt=>{if(j>0)j=Math.max(0,j-dt/.36);else k=Math.max(0,k-dt/.22);put();return k<=0;}};N.ft=F.clone();drop(N);N.f.copy(z);yield HTX.step(N,f.b.p,F.clone().negate(),1.1);}
