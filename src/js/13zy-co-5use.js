@@ -106,7 +106,7 @@ const tape=v=>{if(v.s>5){const q=it(v.k)?.tapes?.[v.s-6],c=q&&MUS.data().cas[q[0
 /* seconds since its first note; its length */
 const been=P=>{const A=P.A.currentTime;return P.cas?P.cas.wait?null:A-P.cas.t0:A-P.t0;},lasts=P=>P.cas?P.cas.len*P.cas.spb:P.end-.3-P.t0;
 /* a song from where the others hear it: t = its first note, host's clock */
-const from=(t,fn)=>{const p0=MUS.play;let P=null;MUS.play=(S,w,o)=>{const spb=60/(MUS.find(S)?.bpm||120),x={...o,lead:0};Object.defineProperty(x,'from',{get(){const b=(CO.now()-t)/1000/spb;if(P)while(P.i<P.E.length&&P.E[P.i].b<b-.02)P.i++;return b;}});return P=p0(S,w,x);};JB.skip=(CO.now()-t)/1000+.12;try{return fn();}finally{MUS.play=p0;JB.skip=0;}};
+const from=(t,fn)=>{const p0=MUS.play;let P=null;MUS.play=(S,w,o)=>{const spb=60/(MUS.find(S)?.bpm||120),x={...o,lead:0};Object.defineProperty(x,'from',{get(){const b=(CO.now()-t)/1000/spb;if(P)while(P.i<P.E.length&&P.E[P.i].b<b-.02)P.i++;return b;}});return P=p0(S,w,x);};try{return fn();}finally{MUS.play=p0;}};
 const playAt=(r,v)=>{IN=1;try{if(v.s<6||tape(v).c)from(v.t,()=>jbPlay(r));else jbStop();}finally{IN=0;}const P=J0=JB.play;JW=null;if(P){P.cs=v.s;if(been(P)>lasts(P)+.3){IN=1;try{jbStop();}finally{IN=0;}J0=null;}}};
 /* they run apart (a window slept) */
 const tune=(P,t)=>{const e=(CO.now()-t)/1000,b=been(P);if(b==null||Math.abs(e-b)<.3||e>lasts(P))return;const Q=P.cas;if(Q){Q.t0-=e-b;let i=Q.E.findIndex(x=>x.b*Q.spb>e+(e>b?0:.45));Q.i=i<0?Q.E.length:i;}else{const v=TT.get('m|');if(v&&P.rec===it(v.k))playAt(P.rec,v);}};

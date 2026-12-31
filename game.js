@@ -9821,27 +9821,11 @@ function jbMake(rec){const G=new THREE.Group(),g=new THREE.Group();g.scale.setSc
   return G;}
 function jbNear(){if(!fp||!state)return null;const me=fp.p.clone().multiplyScalar(R+fp.y);let best=null,bd=1.8;
   for(const[k,rec]of kindOf('jukebox'))if(rec.type==='jukebox'&&!rec.bp){const o=objs.items.get(k);if(!o)continue;const d=o.getWorldPosition(new V3()).distanceTo(me);if(d<bd){bd=d;best=k;}}return best;}
-/* E: the next song, and play it. The music: square-wave lead with a little vibrato, a triangle bass on the beat, a soft noise
-   snare on the off-beats, all through a low-pass (an old speaker cabinet) and a short room echo; two times round the tune */
+/* E: the next song, and play it */
 function jbPick(k){const rec=state.items[k];if(!rec)return;rec.song=((rec.song|0)+1)%JB_SONGS.length;try{changed();}catch(e){}jbPlay(rec);
   toast(`🎵 ${JB_SONGS[rec.song].t} · ${JB_SONGS[rec.song].a}`);}
 function jbStop(){const P=JB.play;if(!P)return;JB.play=null;try{const t=P.A.currentTime;P.out.gain.setTargetAtTime(0,t,.08);setTimeout(()=>{try{P.out.disconnect();}catch(e){}},600);}catch(e){}if(JB.cv.get(P.rec))jbDraw(P.rec,JB.cv.get(P.rec));}
-/* JB.skip = seconds of it that are over already (13zy-co-5use) · a song's notes into `lp`, reps times over; gives back when it's over. The car's radio (13zy-car-sound) plays them too */
-function jbNotes(A,s,lp,reps){const beat=60/s.bpm/2,notes=s.n.split(' '),t0=A.currentTime+.12-(JB.skip||0);
-  const hz=n=>261.63*Math.pow(2,(n+s.k)/12),len=notes.length*beat;
-  const voice=(type,f,t,d,g,vib)=>{const o=A.createOscillator(),v=A.createGain();o.type=type;o.frequency.value=f;if(vib){const l=A.createOscillator(),lg=A.createGain();l.frequency.value=5.5;lg.gain.value=f*.006;l.connect(lg);lg.connect(o.frequency);l.start(t);l.stop(t+d+.05);}
-    v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.012);v.gain.setTargetAtTime(g*.6,t+.03,.08);v.gain.setTargetAtTime(0,t+d*.9,.03);o.connect(v);v.connect(lp);o.start(t);o.stop(t+d+.2);};
-  const nb=A.createBuffer(1,A.sampleRate*.2,A.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=(Math.random()*2-1)*Math.pow(1-i/nd.length,3);
-  for(let r=0;r<reps;r++)notes.forEach((n,i)=>{const t=t0+r*len+i*beat;if(t<A.currentTime)return;
-    if(n!=='.'){let d=beat;for(let j=i+1;j<notes.length&&notes[j]==='.';j++)d+=beat;voice('square',hz(+n),t,d*.95,.07,true);voice('triangle',hz(+n)*2,t,d*.5,.025);}
-    if(i%2===0)voice('triangle',hz(i%4===0?0:7)/2,t,beat*1.6,.16);
-    if(i%4===2){const b=A.createBufferSource();b.buffer=nb;const f=A.createBiquadFilter();f.type='bandpass';f.frequency.value=1900;f.Q.value=.8;const v=A.createGain();v.gain.value=.12;b.connect(f);f.connect(v);v.connect(lp);b.start(t);}});
-  return t0+reps*len+.3;}
-function jbPlay(rec){jbStop();const A=audio();if(!A||!SET.vol)return;
-  const out=A.createGain();out.gain.value=.9;const lp=A.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;lp.Q.value=.7;lp.connect(out);out.connect(musGain);
-  const dl=A.createDelay();dl.delayTime.value=.11;const fb=A.createGain();fb.gain.value=.22;lp.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(out);
-  const end=jbNotes(A,JB_SONGS[rec.song|0],lp,2);
-  JB.play={rec,A,out,end,t0:end-.3-2*JB_SONGS[rec.song|0].n.split(' ').length*30/JB_SONGS[rec.song|0].bpm/* when its first note sounds (13zx-led) */};const c=JB.cv.get(rec);if(c)jbDraw(rec,c);}
+/* the songs are played by the recorded instruments: 13zx-music-7-players, cassettes: -6-tapes */function jbPlay(rec){}
 /* keep the playing screen's little level bars moving; end of the song */
 function jbTick(){const P=JB.play;if(!P)return;if(P.A.currentTime>P.end){jbStop();return;}const c=JB.cv.get(P.rec);if(c&&(JB.f=(JB.f||0)+1)%3===0)jbDraw(P.rec,c);
   /* walk away and it fades */if(fp&&state){const k=Object.keys(state.items).find(kk=>state.items[kk]===P.rec),o=k&&objs.items.get(k);if(!o){jbStop();return;}
@@ -76354,7 +76338,7 @@ zxStyled('mdrill',{styles:[
    A SONG  {id, n name, bpm, bars (4/4), sw swing 0..1, k key 0..11, m 'maj' 'min' 'blu', tr: [{i:'pno'|'gtr'|'dru', s: style, v: loudness, e: text}]}
      e: the notes as text, 3 to 5 characters each (MUS.enc / MUS.dec): [t in ticks (MUS.TK a beat), k, d ticks, v 0..5, c]; k for the drums a row of MUS.DR; a strummed chord has c = [root, kind] (MUS.CH) and k = -1.
      MUS.events(song) → what sounds, by the beat, swing in it: [{b beat, tr, i, s, k, d beats, v, st string, c, ch the chord it belongs to}].
-   PLAYING ONE   MUS.play(song, where, {loop, bus, old, from, onEnd, vol}) → P, P.stop(). THE HOOK FOR ANYBODY (parties, radios): where = an item's key, a point in the world, a function giving one, or nothing (heard everywhere). song = a song, its id, or a cassette (MUS.find).
+   PLAYING ONE   MUS.play(song, where, {loop, bus, to: a node of one's own instead of a bus, old, from, onEnd, vol}) → P, P.stop(). THE HOOK FOR ANYBODY (parties, radios): where = an item's key, a point in the world, a function giving one, or nothing (heard everywhere). song = a song, its id, or a cassette (MUS.find).
      It only sounds; somebody playing it is MUS.show (-5). P.beat() = where it is now, as heard. MUS.on = all that play. The clock is the sound card's; MUS.tick(dt) (13-loop through safe) hands it the next half second.
    Songs live in profile.mus = {songs:[], cas:{}, …} (MUS.data()), so they're the player's on every planet. At most MUS.MAX songs of MUS.BARS bars and MUS.NOTES notes.
    MUS.rate(song) = {sec, notes, q 0..1}: how much music is in it (length, different bars, different notes, instruments): tips and what a cassette is worth follow from it, so one note over and over is worth nothing. */
@@ -76415,7 +76399,7 @@ MUS.count=S=>(S.tr||[]).reduce((n,t)=>n+MUS.dec(t.i,t.e||'').length,0);
 const RT=new Map();MUS.rate=S=>{const id=S.bpm+'|'+S.bars+'|'+(S.tr||[]).map(t=>t.mute?'':t.i+t.e).join('|');let r=RT.get(id);if(r)return r;const T=MUS.TK*4,bars=new Set(),ks=new Set(),ins=new Set();let n=0,last=0;for(const t of S.tr||[]){if(t.mute)continue;const B={};for(const[a,k,d,v,c]of MUS.dec(t.i,t.e||'')){if(a>=S.bars*T)continue;n++;last=Math.max(last,a);ins.add(t.i);ks.add(t.i+(c?c.join(''):k));const b=Math.floor(a/T);(B[b]=B[b]||[]).push(Math.round(a%T/6)+':'+(c?c.join(''):k));}for(const b in B)if(B[b].length>1)bars.add(t.i+B[b].join());}
   const sec=Math.min(MUS.secs(S),(last/T+1)*240/S.bpm);r={sec,notes:n,q:n<12?0:Math.pow(Math.min(1,sec/45),.5)*(.45*Math.min(1,bars.size/9)+.35*Math.min(1,ks.size/16)+.20*Math.min(1,ins.size/3))*Math.min(1,sec/16)};if(RT.size>60)RT.clear();RT.set(id,r);return r;};
 /* ================= playing a song ================= */
-MUS.play=(song,where,o={})=>{const S=MUS.find(song),A=audio();if(!S||!A)return null;const E=MUS.events(S),spb=60/S.bpm,line=MUS.line(A,o.bus==='mus'?musGain:o.bus==='npc'?npcGain:sfxGain,{old:o.old,vol:o.vol});
+MUS.play=(song,where,o={})=>{const S=MUS.find(song),A=audio();if(!S||!A)return null;const E=MUS.events(S),spb=60/S.bpm,line=MUS.line(A,o.to||(o.bus==='mus'?musGain:o.bus==='npc'?npcGain:sfxGain),{old:o.old,vol:o.vol});
   const P={song:S,E,spb,line,where,o,i:0,t0:0,A,wait:1,len:MUS.beats(S),laps:0,beat(){if(P.wait)return-1;const b=(A.currentTime-(A.outputLatency||0)-P.t0)/spb;return b<0&&P.laps?b+P.len:b;},pos(){const w=P.where;if(!w)return null;if(typeof w==='function')return w();if(w.isVector3)return w;const g=objs.items.get(w);return g?g.getWorldPosition(P._p||(P._p=new THREE.Vector3())):undefined;},
    stop(q){if(P.done)return;P.done=1;const i=MUS.on.indexOf(P);if(i>=0)MUS.on.splice(i,1);try{line.g.gain.cancelScheduledValues(A.currentTime);line.g.gain.setTargetAtTime(0,A.currentTime,q?.35:.05);}catch(e){}setTimeout(()=>line.off(),q?2500:500);if(o.onEnd)try{o.onEnd(P);}catch(e){console.warn(e);}}};
   P.need=[...new Set(S.tr.filter(t=>!t.mute).map(t=>t.i+'|'+(t.s||MUS.first[t.i])))].map(q=>q.split('|'));for(const q of P.need)MUS.load(...q);if(o.from)while(P.i<E.length&&E[P.i].b<o.from-.001)P.i++;MUS.on.push(P);P.w0=performance.now();hear(P,1);return P;};
@@ -77028,7 +77012,7 @@ regAll();}
 /* ---------- things that play music at home: record player, radio, music box (House → Living room) ----------
    'recplayer' stands on the floor, 'radio' and 'musbox' also on tables (onTopOk). Right click: the record player puts the next record on, after the last one it stops · the radio goes to the next station and plays on from tune to tune until it's switched off;
    it takes cassettes like the jukebox (JBX.tapes, -6-tapes) · the music box is wound up and plays one tune, a right click stops it.
-   The tunes are the jukebox's six (JB_SONGS, 12q2), played by the recorded instruments (MUS, -0-sound): MPLR.song(i, how) makes a real piece of 16 bars out of the two bars that the jukebox knows, for piano, bass and drums ('band'), or high up on its own ('box').
+   The tunes are the jukebox's six (JB_SONGS, 12q2), played by the recorded instruments (MUS, -0-sound): MPLR.song(i, how) makes a real piece of 16 bars out of the two bars that stand there, for piano, bass and drums ('band'), or high up on its own ('box'). The jukebox itself and the car's radio (13zy-car-sound) play the band too.
    One thing plays at a time: JB.play = {rec, cas: the MUS player}, as with the jukebox, so parties, animals and dancers hear it too (PLAY.music). rec.song = the tune. Parts that move while it plays: disc, arm, needle, cone, spin, cyl, crank (MPLR.anim). */
 var MPLR={T:new Set(['recplayer','radio','musbox']),sg:{}};
 {const PI=Math.PI,TAU=PI*2,two=f=>{f(-1);f(1);},{swp,rr}=SHP;
@@ -77043,9 +77027,9 @@ MPLR.song=(i,how='band')=>{const q=how+i;if(MPLR.sg[q])return MPLR.sg[q];const s
  const S={id:'plm_'+q,n:s.t,bpm:how==='box'?Math.round(s.bpm*.72):s.bpm,bars:form.length*2,sw:how==='box'?0:.45,k:((s.k%12)+12)%12,m:'maj',tr:how==='box'?[{i:'pno',s:'grand',v:.85,e:MUS.enc('pno',L)}]:[{i:'pno',s:'saloon',v:.95,e:MUS.enc('pno',L)},{i:'gtr',s:'arch',v:.85,e:MUS.enc('gtr',B)},{i:'dru',s:'band',v:.55,e:MUS.enc('dru',D)}]};return MPLR.sg[q]=S;};
 /* ================= playing ================= */
 const keyOf=r=>{for(const k in state.items)if(state.items[k]===r)return k;return null;},on=r=>!!(r&&JB.play&&JB.play.rec===r);MPLR.on=on;
-const S_=(n,o)=>{try{sample(n,o);}catch(e){}},noise={recplayer:()=>{S_('mechanical-latch-light',{g:.22,rate:1.1});S_('mechanical-switch-heavy',{g:.12,rate:.7,at:.35});},radio:()=>S_('mechanical-switch-heavy',{g:.18,rate:1.5}),musbox:()=>S_('mechanical-ratchet-heavy',{g:.16,rate:1.9,dur:.5})};
-const start=(rec,quiet)=>{jbStop();const k=keyOf(rec);if(!k)return;const box=rec.type==='musbox',P=MUS.play(MPLR.song((rec.song|0)%6,box?'box':'band'),k,{bus:'mus',old:box?0:1,reach:box?12:18,vol:box?.62:.80,lead:quiet?.15:box?.7:.6});if(!quiet)noise[rec.type]();if(P)JB.play={rec,A:P.A,cas:P,out:{gain:{setTargetAtTime(){}}},end:1e9};};
-{const p0=jbPlay;jbPlay=function(rec){if(!MPLR.T.has(rec.type)||(rec.song|0)>5)return p0(rec);start(rec);};
+const S_=(n,o)=>{try{sample(n,o);}catch(e){}},noise={recplayer:()=>{S_('mechanical-latch-light',{g:.22,rate:1.1});S_('mechanical-switch-heavy',{g:.12,rate:.7,at:.35});},radio:()=>S_('mechanical-switch-heavy',{g:.18,rate:1.5}),musbox:()=>S_('mechanical-ratchet-heavy',{g:.16,rate:1.9,dur:.5}),jukebox:()=>S_('mechanical-lock-heavy',{g:.2,rate:1.6})};
+const start=(rec,quiet)=>{jbStop();const k=keyOf(rec);if(!k)return;const box=rec.type==='musbox',P=MUS.play(MPLR.song((rec.song|0)%6,box?'box':'band'),k,{bus:'mus',old:box?0:1,reach:box?12:18,vol:box?.62:.80,lead:quiet?.15:box?.7:.6});if(!quiet)noise[rec.type]();if(P)JB.play={rec,A:P.A,cas:P,out:{gain:{setTargetAtTime(){}}},end:1e9};const c=JB.cv.get(rec);if(c)jbDraw(rec,c);};
+{const p0=jbPlay;jbPlay=function(rec){if((rec.song|0)>5)return p0(rec);start(rec);};
  /* the radio goes on with the next tune by itself */const t0=jbTick;jbTick=function(){const P=JB.play;if(P&&P.cas&&P.cas.done&&P.rec.type==='radio'&&(P.rec.song|0)<6&&keyOf(P.rec)){const r=P.rec;JB.play=null;r.song=((r.song|0)+1)%6;start(r,1);return;}return t0();};
  const k0=jbPick;jbPick=function(k){const r=state.items[k];if(!r||!MPLR.T.has(r.type))return k0(k);const T=r.type,say=()=>toast(JB_SONGS[r.song|0].t,true),set=n=>{r.song=n;try{changed();}catch(e){}};
   if(T==='radio'&&((r.tapes&&r.tapes.length)||CAS.any()))return k0(k);
@@ -91297,11 +91281,11 @@ carShift=g=>{if(!CARS.on)return;sample('mechanical-switch-heavy',{rate:g==='r'?.
 carHorn=on=>{CARS.horn=CARF.horn=on?1:0;if(on)CARS.ht=performance.now();if(!on&&CARS.on){/* a tap is still a beep */const e=performance.now()-(CARS.ht||0);if(e<170){CARS.horn=1;setTimeout(()=>{if(!CARF.horn)CARS.horn=0;},170-e);}}};
 /* ---- the radio: the jukebox's songs through a little speaker in the dashboard. Each press: the next station, after the last one off ---- */
 const hiss=(to,d,g)=>{const A=actx,n=A.sampleRate*d|0,b=A.createBuffer(1,n,A.sampleRate),x=b.getChannelData(0);let k=0;for(let i=0;i<n;i++){if(i%700===0)k=Math.random();x[i]=(Math.random()*2-1)*(.4+.6*k);}const s=A.createBufferSource(),v=A.createGain();s.buffer=b;v.gain.value=g;v.gain.setTargetAtTime(0,A.currentTime+d*.7,d*.1);s.connect(v).connect(to);s.start();};
-const radOff=()=>{const P=CARS.rad;if(!P)return;CARS.rad=null;const t=actx.currentTime;P.o.gain.setTargetAtTime(0,t,.04);setTimeout(()=>{try{P.o.disconnect();}catch(e){}},400);};
-const radOn=(tune)=>{radOff();const A=audio();if(!A||!SET.vol)return;const o=A.createGain(),i=A.createGain(),h=A.createBiquadFilter(),l=A.createBiquadFilter(),p=A.createBiquadFilter(),w=A.createWaveShaper(),c=new Float32Array(257);for(let j=0;j<257;j++)c[j]=Math.tanh((j-128)/128*2.2)/1.0;w.curve=c;h.type='highpass';h.frequency.value=380;h.Q.value=.9;l.type='lowpass';l.frequency.value=3000;l.Q.value=.8;p.type='peaking';p.frequency.value=1250;p.Q.value=1.2;p.gain.value=6;i.connect(h).connect(w).connect(p).connect(l).connect(o).connect(musGain);o.gain.value=.34;if(tune)hiss(i,.42,.2);const s=JB_SONGS[CARS.ch];CARS.rad={o,i,e:jbNotes(A,s,i,3)};};
+const radOff=()=>{const P=CARS.rad;if(!P)return;CARS.rad=null;if(P.P)P.P.stop(1);const t=actx.currentTime;P.o.gain.setTargetAtTime(0,t,.04);setTimeout(()=>{try{P.o.disconnect();}catch(e){}},400);};
+const radOn=(tune)=>{radOff();const A=audio();if(!A||!SET.vol)return;const o=A.createGain(),i=A.createGain(),h=A.createBiquadFilter(),l=A.createBiquadFilter(),p=A.createBiquadFilter(),w=A.createWaveShaper(),c=new Float32Array(257);for(let j=0;j<257;j++)c[j]=Math.tanh((j-128)/128*2.2)/1.0;w.curve=c;h.type='highpass';h.frequency.value=380;h.Q.value=.9;l.type='lowpass';l.frequency.value=3000;l.Q.value=.8;p.type='peaking';p.frequency.value=1250;p.Q.value=1.2;p.gain.value=6;i.connect(h).connect(w).connect(p).connect(l).connect(o).connect(musGain);o.gain.value=.12;if(tune)hiss(i,.42,.5);CARS.rad={o,i,P:MUS.play(MPLR.song(CARS.ch,'band'),null,{to:i,vol:.95,lead:tune?.4:.15})};};
 carRadio=()=>{if(!CAR.on||!audio())return;CARF.dial=1;sample('mechanical-switch-heavy',{at:.2,rate:1.7,g:.09});if(CARS.ch+1>=JB_SONGS.length){CARS.ch=-1;radOff();return;}if(CARS.ch<0&&CARS.last!=null){CARS.ch=CARS.last;}else CARS.ch++;CARS.last=CARS.ch===JB_SONGS.length-1?null:CARS.ch;radOn(1);toast(JB_SONGS[CARS.ch].t,true);};
 /* out of the car, however that came about: quiet. The radio goes with the key */
-{const b0=boardTick;boardTick=function(dt){if(!CAR.on||flight){if(CARS.on)carSoundOff();if(CARS.rad){radOff();CARS.ch=-1;}CARS.horn=CARF.horn=0;}else{if(CAR.on.ph==='out'&&!CARF.eng&&CARS.rad){radOff();CARS.ch=-1;}if(CARS.rad&&actx.currentTime>CARS.rad.e)radOn(0);}return b0(dt);};}
+{const b0=boardTick;boardTick=function(dt){if(!CAR.on||flight){if(CARS.on)carSoundOff();if(CARS.rad){radOff();CARS.ch=-1;}CARS.horn=CARF.horn=0;}else{if(CAR.on.ph==='out'&&!CARF.eng&&CARS.rad){radOff();CARS.ch=-1;}if(CARS.rad&&(!CARS.rad.P||CARS.rad.P.done))radOn(0);}return b0(dt);};}
 }
 /* ---------- the car: what is bolted onto it ----------
    Seven add-ons (UPG) paid with the factory's advanced parts (13zw); without them it's exactly the car it always was. The panel: U beside the car or in it, or the button in the boot.
@@ -97668,7 +97652,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'7d562f8ff017',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'3d6a60209d25',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -97813,7 +97797,9 @@ function*round(){for(;;){let n=0;const st=src();if(!st){yield;continue;}WCL.sync
 const send=()=>{if(!out.length)return;const c=out;out=[];seq++;COW.sent+=c.length;for(const p of CO.P.values())if(p.w)CO.send('ch',{n:seq,c},{to:p.id});};
 const begin=()=>{if(T)return;T=new Map(['*',...TAB].map(t=>[t,new Map()]));B=new Map();seq=0;out=[];at=round();const st=src()||saved();if(st)whole(st,1);out=[];};
 COW.end=()=>{T=B=at=null;out=[];anew();COW.ready=0;COW.T=null;COW.sk=null;L=null;};
-COW.pack=()=>{begin();const st=src();if(st){whole(st,1);send();}const t={};for(const[n,M]of T){const o=t[n]={};for(const[k,s]of M)o[k]=JSON.parse(s);}return{n:seq,h:CO.hid0,t,s:skyNow()};};
+COW.pack=()=>{begin();const st=src();if(st){whole(st,1);send();}const t={};for(const[n,M]of T){const o=t[n]={};for(const[k,s]of M)o[k]=JSON.parse(s);}return{n:seq,h:CO.hid0,t,s:skyNow(),l:burn()};};
+/* lamps that look after themselves go on below .40 of light and off again above .52 (13e2). Which ones burn in between nobody can work out who has only just come: here they are */
+const burn=()=>{const K=[];if(CO.home1())for(const[k,q]of ROOM.lamps){const r=state.items[k];if(q.on&&q.v>=.39&&r&&r.sw==null&&LAMP_AUTO.has(r.type)&&K.length<2000)K.push(k);}return K;};
 CO.kind('want',{from:'any',calm:8000,clean:()=>1,do:(d,by)=>{if(CO.role!=='host')return;const p=CO.P.get(by);if(!p)return;const o=COW.pack();p.w=1;CO.send('pl',o,{to:by});}});
 /* ================= its sky ================= the ring it goes round on, how fast it turns, the host's clock with what he has slept */
 const skyNow=()=>({i:ORB_ORDER.indexOf(CO.hid0),R:ORB_R[CO.hid0]||20,d:ORB_DAY[CO.hid0]||480,t:profile.skyT||0});
@@ -97848,7 +97834,7 @@ COW.open=d=>{d=C.obj(d);const t=d&&C.obj(d.t);if(!t||!Number.isInteger(d.n))retu
   const o=C.obj(t['*'])||{};for(const k of ONE)if(Object.hasOwn(o,k)){const v=one1(k,o[k]);if(v!=null)st[k]=v;}if(!st.size)return null;
   for(const q of TAB){const M=C.obj(t[q])||{},K=Object.keys(M);if(K.length>(MOST[q]||6e4))return null;for(const k of K){if(++n>60000)return null;const r=rec1(q,k,M[k]);if(r)st[q][k]=r;}}
   for(const q of['walls','floors','items'])for(const k in st[q])if(st[q][k].lot&&!st.lots[st[q][k].lot])delete st[q][k];
-  const s=skyOk(d.s)||{i:2,R:st.size/2,d:480,t:0};st.nature=st.nature||1;st.loose=st.loose||1;st.friend=1;st.visit='friend';st.savedAt=1;st.credits=0;WX=st.wild?{...st.wild.x}:{};return{st,n:d.n,h:d.h==='home'?'home':'nhome',s};};
+  const s=skyOk(d.s)||{i:2,R:st.size/2,d:480,t:0};st.nature=st.nature||1;st.loose=st.loose||1;st.friend=1;st.visit='friend';st.savedAt=1;st.credits=0;WX=st.wild?{...st.wild.x}:{};return{st,n:d.n,h:d.h==='home'?'home':'nhome',s,l:Array.isArray(d.l)?d.l.slice(0,2000).filter(k=>typeof k==='string'&&Object.hasOwn(st.items,k)):[]};};
 CO.kind('ch',{from:'host',clean:d=>{d=C.obj(d);if(!d||!Number.isInteger(d.n)||!Array.isArray(d.c)||d.c.length>30000)return null;const c=[];for(const q of d.c){if(!Array.isArray(q)||q.length<2)continue;const[t,k,r]=q;if(t==='*'){const v=one1(k,r);if(v!==undefined)c.push(['*',k,v]);}else if(TAB.includes(t)){const v=rec1(t,k,r??null);if(v!==undefined)c.push([t,k,v]);}}return{n:d.n,c};},do:d=>{if(d.n<COW.next||COW.wait.has(d.n))return;COW.wait.set(d.n,d.c);if((COW.many+=d.c.length)>4e4+2*COW.sq||++COW.got>600)squeeze();}});
 /* they wait while he flies and lands, and while his window is covered: then for hours. Of numbers in a row only the newest of each record is kept, with the last number. A mountain of different ones isn't a planet any more */
 const NIL=[],squeeze=()=>{let M=new Map(),was=null,all=0;COW.got=0;const lay=()=>{if(M.size)COW.wait.set(was,[...M.values()]);all+=M.size;M=new Map();};for(const n of[...COW.wait.keys()].sort((a,b)=>a-b)){if(was!==null&&n!==was+1)lay();for(const q of COW.wait.get(n)){const k=q[0]+'\n'+q[1];M.delete(k);M.set(k,q);}COW.wait.set(n,NIL);was=n;}lay();COW.many=COW.sq=all;if(all>2e5||COW.wait.size>2e5)CO.hang('bad');};
@@ -97864,7 +97850,7 @@ const said=new Map();COW.calm=(k,ms=2500)=>{calm.set(k,performance.now()+ms);con
  const look=()=>{if(!state||flight||LND.on){late=1;return;}late=0;const L=all(),far=(d,M)=>!M.some(e=>e.distanceTo(d)*R<.5),D=[...L.filter(d=>far(d,was)),...was.filter(d=>far(d,L))];was=L;for(const d of D)try{WCL.round(d,6);}catch(e){console.error('friends wild',e);}};
  for(const e of['rk','leave','there','end'])CO.when(e,look);CO.tick.push(()=>{if(late)look();});}
 /* the planet he stands on is this one from now on */
-COW.live=(n)=>{COW.next=n+1;COW.many=0;for(const[k,c]of[...COW.wait])if(k<=n)COW.wait.delete(k);else COW.many+=c.length;redo.clear();lotRedo.clear();learn.clear();said.clear();calm.clear();house=sky1=fill1=big=wet=path1=line1=mark=com=0;L=null;heal=null;COW.ready=1;};
+COW.live=(n,l)=>{if(l){ROOM.lamps.clear();for(const k of l){const r=state.items[k],a=r&&r.sw==null&&LAMP_AUTO.has(r.type)&&styLampOf(r);if(a)ROOM.lamps.set(k,{k:0,on:true,L:a,wait:0});}}COW.next=n+1;COW.many=0;for(const[k,c]of[...COW.wait])if(k<=n)COW.wait.delete(k);else COW.many+=c.length;redo.clear();lotRedo.clear();learn.clear();said.clear();calm.clear();house=sky1=fill1=big=wet=path1=line1=mark=com=0;L=null;heal=null;COW.ready=1;};
 const LABEL=new Set(['rs','rn','bz','bn','lb','n','name','rm','sale','owner']);
 const into=(o,r)=>{for(const k of Object.keys(o))if(!(k in r))delete o[k];return Object.assign(o,r);};
 /* what's gone of the wild things, as the host has it (cell → numbers, 12p5) */
@@ -98023,7 +98009,7 @@ const fail=e=>{console.error('friends',e);black(0);COV.lost=null;straight();CO.w
 const cut=()=>{black(1);setTimeout(()=>{if(!COV.on){black(0);return;}if(CO.role!=='guest'){straight();black(0);return;}try{const st=COV.U.st,from=here();if(intro){const I=intro;homeFill();safely(openingFree,I);scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;$('title').hidden=true;document.body.classList.remove('intro','rkTrans','title');}
     if(rkInside)exitRocketQuiet();const b=rkparkBay(st);flight={t:1,dur:1,dest:'friend',from,landD:b?b.d:vec(st.landing),landF:b?b.f:new V3(...st.landF),bay:b,dst:st};arrive();}catch(e){flight=null;fail(e);}black(0,.8);},380);};
 /* he stands there: from now on the changes that came after the parcel are drawn, the others see him */
-const begin=()=>{COW.live(COV.U.n);CO.to('there');CO.send('here',1);CO.fire('there');CO.rocket();};
+const begin=()=>{COW.live(COV.U.n,COV.U.l);CO.to('there');CO.send('here',1);CO.fire('there');CO.rocket();};
 /* a flight ends, but nobody lands */
 const drop=F=>{domeEnd(F);flight=null;flightHold(false);try{rengStop(.9);}catch(e){}if(F.rk)scene.remove(F.rk);if(F.boom)safely(boomCleanup);document.body.classList.remove('flying');$('flyV').hidden=true;closeDlg();setTimeout(()=>{$('fade').style.opacity=0;},60);};
 {const a0=arrive;arrive=function(){const F=flight;if(!F||!COV.on)return a0.apply(this,arguments);
@@ -98514,7 +98500,7 @@ const tape=v=>{if(v.s>5){const q=it(v.k)?.tapes?.[v.s-6],c=q&&MUS.data().cas[q[0
 /* seconds since its first note; its length */
 const been=P=>{const A=P.A.currentTime;return P.cas?P.cas.wait?null:A-P.cas.t0:A-P.t0;},lasts=P=>P.cas?P.cas.len*P.cas.spb:P.end-.3-P.t0;
 /* a song from where the others hear it: t = its first note, host's clock */
-const from=(t,fn)=>{const p0=MUS.play;let P=null;MUS.play=(S,w,o)=>{const spb=60/(MUS.find(S)?.bpm||120),x={...o,lead:0};Object.defineProperty(x,'from',{get(){const b=(CO.now()-t)/1000/spb;if(P)while(P.i<P.E.length&&P.E[P.i].b<b-.02)P.i++;return b;}});return P=p0(S,w,x);};JB.skip=(CO.now()-t)/1000+.12;try{return fn();}finally{MUS.play=p0;JB.skip=0;}};
+const from=(t,fn)=>{const p0=MUS.play;let P=null;MUS.play=(S,w,o)=>{const spb=60/(MUS.find(S)?.bpm||120),x={...o,lead:0};Object.defineProperty(x,'from',{get(){const b=(CO.now()-t)/1000/spb;if(P)while(P.i<P.E.length&&P.E[P.i].b<b-.02)P.i++;return b;}});return P=p0(S,w,x);};try{return fn();}finally{MUS.play=p0;}};
 const playAt=(r,v)=>{IN=1;try{if(v.s<6||tape(v).c)from(v.t,()=>jbPlay(r));else jbStop();}finally{IN=0;}const P=J0=JB.play;JW=null;if(P){P.cs=v.s;if(been(P)>lasts(P)+.3){IN=1;try{jbStop();}finally{IN=0;}J0=null;}}};
 /* they run apart (a window slept) */
 const tune=(P,t)=>{const e=(CO.now()-t)/1000,b=been(P);if(b==null||Math.abs(e-b)<.3||e>lasts(P))return;const Q=P.cas;if(Q){Q.t0-=e-b;let i=Q.E.findIndex(x=>x.b*Q.spb>e+(e>b?0:.45));Q.i=i<0?Q.E.length:i;}else{const v=TT.get('m|');if(v&&P.rec===it(v.k))playAt(P.rec,v);}};
