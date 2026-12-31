@@ -56,14 +56,15 @@ CO.kind('ch',{from:'host',clean:d=>{d=C.obj(d);if(!d||!Number.isInteger(d.n)||!A
 /* ================= the guest: changes ================= */
 let L=null;/* what stands here when all is right: table → key → text */
 const redo=new Set(),lotRedo=new Set(),learn=new Set(),calm=new Map();let house=0,sky1=0,fill1=0,big=0,wet=0,path1=0,line1=0,mark=0,com=0,heal=null,busy=0;
-COW.calm=(k,ms=2500)=>calm.set(k,performance.now()+ms);
+/* asked just before the guest changes something himself. What stands here isn't learnt yet (he has only just landed)? Then what the host said about it is kept, or his own change would be learnt as the truth */
+const said=new Map();COW.calm=(k,ms=2500)=>{calm.set(k,performance.now()+ms);const r=state.items[k],q='items\n'+k;if(r&&(!L||learn.has(q))&&!said.has(q)){const s=textOf('items',r);if(s!==undefined)said.set(q,s);}};
 /* the friends' rockets: nothing wild stands in them. One has come or gone: the cells round it are worked out again */
 {const V=a=>new V3(...a).normalize(),all=()=>CO.role?[...CO.P.values()].filter(p=>p.rk).map(p=>V(p.rk.p)):[];let was=[],late=0;
  WCL.no=st=>(CO.role==='guest'?st.visit==='friend':CO.role==='host'&&(st.visit||'home')===CO.hid0)?all().map(d=>[d,4.45]):[];
  const look=()=>{if(!state||flight||LND.on){late=1;return;}late=0;const L=all(),far=(d,M)=>!M.some(e=>e.distanceTo(d)*R<.5),D=[...L.filter(d=>far(d,was)),...was.filter(d=>far(d,L))];was=L;for(const d of D)try{WCL.round(d,6);}catch(e){console.error('friends wild',e);}};
  for(const e of['rk','leave','there','end'])CO.when(e,look);CO.tick.push(()=>{if(late)look();});}
 /* the planet he stands on is this one from now on */
-COW.live=(n)=>{COW.next=n+1;for(const k of[...COW.wait.keys()])if(k<=n)COW.wait.delete(k);redo.clear();lotRedo.clear();learn.clear();calm.clear();house=sky1=fill1=big=wet=path1=line1=mark=com=0;L=null;heal=null;COW.ready=1;};
+COW.live=(n)=>{COW.next=n+1;for(const k of[...COW.wait.keys()])if(k<=n)COW.wait.delete(k);redo.clear();lotRedo.clear();learn.clear();said.clear();calm.clear();house=sky1=fill1=big=wet=path1=line1=mark=com=0;L=null;heal=null;COW.ready=1;};
 const LABEL=new Set(['rs','rn','bz','bn','lb','n','name','rm','sale','owner']);
 const into=(o,r)=>{for(const k of Object.keys(o))if(!(k in r))delete o[k];return Object.assign(o,r);};
 /* what's gone of the wild things, as the host has it (cell → numbers, 12p5) */
@@ -99,11 +100,11 @@ function*watch(){for(;;){let n=0;for(const t of TAB){const M=L.get(t),X=state[t]
 CO.tick.push(dt=>{
   if(CO.role==='host'){if(!T)return;let any=0;for(const p of CO.P.values())if(p.w)any=1;if(!any){T=B=at=null;return;}const st=src();if(full&&st){full=0;whole(st);}else if(at)at.next();if((slow+=dt)>.1){slow=0;send();skySend();}return;}
   if(!CO.at()||!COW.ready||flight||!state||state.visit!=='friend')return;const now=performance.now();for(const[k,t]of calm)if(now>t)calm.delete(k);
-  let n=0;while(COW.wait.has(COW.next)&&n<3000){const c=COW.wait.get(COW.next);COW.wait.delete(COW.next++);for(const[t,k,r]of c){n++;try{put(t,k,r);}catch(e){console.error('friends',t,k,e);}learn.add(t+'\n'+k);calm.delete(k);}}
+  let n=0;while(COW.wait.has(COW.next)&&n<3000){const c=COW.wait.get(COW.next);COW.wait.delete(COW.next++);for(const[t,k,r]of c){n++;try{put(t,k,r);}catch(e){console.error('friends',t,k,e);}learn.add(t+'\n'+k);said.delete(t+'\n'+k);calm.delete(k);}}
   /* a landing sets its things out by itself first */if(LND.on||LND.q.length){busy=.5;return;}
   if(big||lotRedo.size||house||sky1||fill1||wet||path1||line1||redo.size)draw(7);if(com&&(COW.ct=(COW.ct||0)+dt)>.2&&!redo.size){COW.ct=0;com=0;try{commit();}catch(e){console.error('friends',e);}busy=.15;return;}
   if((busy-=dt)>0||com||redo.size)return;
-  if(!L){learnAll();learn.clear();heal=watch();return;}if(learn.size){for(const q of learn){const i=q.indexOf('\n'),t=q.slice(0,i),k=q.slice(i+1),M=L.get(t);if(t==='*'){if(k!=='wild')M.set(k,JSON.stringify(state[k]));continue;}const r=(state[t]||{})[k],s=r&&textOf(t,r);if(s===undefined)M.delete(k);else M.set(k,s);}learn.clear();}
+  if(!L){learnAll();for(const[q,s]of said)if(L.get('items').has(q.slice(6)))L.get('items').set(q.slice(6),s);said.clear();learn.clear();heal=watch();return;}if(learn.size){for(const q of learn){const i=q.indexOf('\n'),t=q.slice(0,i),k=q.slice(i+1),M=L.get(t);if(t==='*'){if(k!=='wild')M.set(k,JSON.stringify(state[k]));continue;}const r=(state[t]||{})[k],s=r&&(said.get(q)||textOf(t,r));if(s===undefined)M.delete(k);else M.set(k,s);}learn.clear();said.clear();}
   if(heal)heal.next();});
 {const c0=commit;commit=function(){const r=c0.apply(this,arguments);if(T)full=1;return r;};}
 CO.when('end',()=>COW.end());CO.when('start',()=>{st0=null;COW.wait.clear();COW.heals=0;COW.sent=0;COW.sick.clear();COW.restless.clear();});
