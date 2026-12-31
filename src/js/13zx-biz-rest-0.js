@@ -1,12 +1,12 @@
 /* ---------- the skill Restaurant (k3): what it opens (13zx-biz-rest-*) ----------
-   -0 the list, prices, rooms, the skill's text, shapes the drawings share · -1 kitchen machines · -2 the dining room's counters · -3 furniture and the stage · -4 what the guests do with them · -5 the staff, the machines, the owner by hand · -6 live music on the stage, -6-songs what is played
+   -0 the list, prices, rooms, the skill's text, shapes the drawings share · -1 kitchen machines · -2 the dining room's counters · -3 furniture and the stage · -4 what the guests do with them · -5 the staff, the machines, the owner by hand · -6 live music on the stage, -6-songs what is played · -7 tables booked by telephone
    All of it only does something in a room or on a lot with the label Restaurant (13n5f*), and only once there are guests; nothing pays by standing there.
      rqoven Pizza oven, rqgrill Griddle   the staff's cooks bake or fry there what belongs there (RXB.DO), RXB.SET plates at once and quicker; the stove does the rest
      rqpass Kitchen pass      plates go out over it (V.hatch): room for 6, waiters take the plates of two tables at once and further apart
      rqwash Dishwasher        12 plates at once, runs by itself; loading takes 2 s
      rqcoffee Espresso bar    a coffee after the meal · rqcakes Cake display   a cake from the real stock to take along · rqtip Tip jar  a coin on the way out
      rqbuffet Salad buffet    a cook fills it (a salad or a soup out of the stock); guests help themselves while they wait · rqsoda Soda fountain  they fill their glass themselves
-     rqhost Host's stand      somebody greets them there; they wait longer · rqbench Waiting bench  who waits sits
+     rqhost Host's stand      somebody greets them there; they wait longer; parties book a table (-7) · rqbench Waiting bench  who waits sits
      rqbooth Booth            4 seats and a table, soft; parties like it · rqkids Children's corner  children play until their food is there
      rqcoat Coat stand        hats hang there · rqcart Cake trolley  the waiter wheels it to the tables: something sweet at once
      rqstage Stage           a piano on it: a musician (hired once) or the owner plays, the guests listen (-6)
