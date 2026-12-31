@@ -79335,7 +79335,7 @@ const only=(N,f)=>{const st=state,I=st.items,e=ITX.elc;st.items=N.items;try{retu
 const power=PLINE.power=N=>{if(N===none)return none.P;const t=performance.now();if(!N.P||!(t-N.t<200&&t>=N.t)){N.t=t;N.P=only(N,()=>powerList());N.P.net=N;}return N.P;};
 const netOf=PLINE.netOf=r=>{const Q=nets();if(r.lot)return Q.find('L:'+r.lot)||none;for(const[k,n]of Q.of)if(state.items[k]===r)return Q.find(n)||none;return none;};
 PLINE.at=r=>power(netOf(r));PLINE.lotNet=l=>nets().find('L:'+l)||none;PLINE.lineNet=k=>nets().find('P:'+k)||none;
-{const p0=powerAt;powerAt=function(rec){if(!rec||!own()||rec.lot&&state.lots[rec.lot]?.npc)return p0(rec);const P=PLINE.at(rec),x=P.L.find(q=>q[0]===rec),on=!!x&&x[2]<=P.have,o={on,have:P.have,need:P.need,net:1};if(!on&&x&&!P.have&&powerList().have>0)o.why='line';return o;};
+{const p0=powerAt;powerAt=function(rec){if(!rec||!own()||!state.plv/* its present is still to come: as before */||rec.lot&&state.lots[rec.lot]?.npc)return p0(rec);const P=PLINE.at(rec),x=P.L.find(q=>q[0]===rec),on=!!x&&x[2]<=P.have,o={on,have:P.have,need:P.need,net:1};if(!on&&x&&!P.have&&powerList().have>0)o.why='line';return o;};
  const t0=powerTxt;powerTxt=function(P,t){return P.why==='line'?'No energy · this lot has no power line':P.net&&!P.on&&P.have?`Not enough energy (needs ${enH(P.need)} an hour, there is ${enH(P.have)})`:t0(P,t);};
  const u0=enUsed;enUsed=function(P){return P&&P.net?`${enH(P.need)} of ${enH(P.have)} used on this network`:u0(P);};
  queueMicrotask(()=>{const s0=ELC.slow;ELC.slow=function(dt){if(!own())return s0(dt);for(const N of nets().N.values())if(N.K.some(k=>state.items[k]?.type==='fbatt'))only(N,()=>s0(dt));};});}
