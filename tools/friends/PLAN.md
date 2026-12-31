@@ -111,7 +111,7 @@ The host's game alone thinks for them. A guest's makes the same figures by the s
 - **Whom it goes for**: `COF.pick(o, p)`: the nearest who can be hurt; who hit it in the last 6 s counts 12 m nearer; at most every 2 s another one. A squad has one aim together.
 - **His blow**: the same hit code runs at once at the guest's (hitmarker, CRITICAL, sound), but nobody dies of it (`COF.hold`): that is said by the host. A blow that didn't count: after 1.5 s the health is the host's again.
 - **Pay**: who is gone is brought down by each player's own code: whoever hurt it or stood within 60 m is paid in his own game (`COF.far` = no pay).
-- **Stronger**: damage is divided by `COF.k(E)` = 1 + .6 for each further player within 70 m (big ones, the Champion, bounties), .35 (captains, fat ones), .12 (the others); squads get more men (2war, wzSquad). The Champion's limit for guns grows with the number of players.
+- **Stronger**: damage is divided by `COF.k(E)` = 1 + .6 for each further player within 70 m (the Champion, bounties), .4 (machines, beasts), .3 (captains, fat ones), .1 (the others); squads get more men (2war, wzSquad). Measured with `solo` and `duo` of out.py. The Champion's limit for guns grows with the number of players.
 
 ### COZ, the War Zone (13zy-co-9out-2war)
 KIND: `s` soldiers, `r` the host's recruits who walk with him, `t` everything made by wzThing (MK = its makers), `B` the Champion. At a guest's every maker of enemies gives back a thing that isn't there, unless COF.making().

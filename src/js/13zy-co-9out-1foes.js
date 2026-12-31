@@ -7,7 +7,7 @@
    Guest: KIND[ty] = {make(info, p, h) → E, set(E, st)}; everything is shown LATE ms behind, between two places he knows. His blow is worked out at once on his own screen by the same code (nobody dies of it) and goes to the host ('zh'), who looks whether it can be true.
      Who's down pays each who hit him, or stood within 60 m, in his own game (COF.far = no pay).
    'zd' what a guest gets: he is hit by the same wzStrikeMe as alone. 'zi' what the host has to know of him: ignored, down.
-   COF.k(E) = how much harder a big one is for several: its health counts 1 + .6 for each further one near. COF.stat() for the tests: tools/friends/out.py */
+   COF.k(E) = how much harder a big one is for several: its health counts 1 + .6 for each further one near (the Champion, bounties; .4 machines and beasts, .3 captains, .1 the rest). COF.stat() for the tests: tools/friends/out.py */
 var COF={on:false,KIND:{},EV:{},hf:null};
 {
 const V3=THREE.Vector3,C=CO.C,{num,int,obj}=C,LATE=170,MOD=1e7,HZ=.1,_a=new V3(),_b=new V3(),_c=new V3(),rnd=Math.round,KIND=COF.KIND,EV=COF.EV,FAR=170,PAY=60;
@@ -51,7 +51,7 @@ let HOME=null;const back=f=>{const q=HOME;if(!q)return;const w=WHO,fp0=fp,vd=VIT
 const wrap=E=>{if(E.coW||!E.api)return;E.coW=new Map();const h0=E.api.hit;E.api.hit=o=>{if(!COF.on)return h0(o);
   if(guest())return blow(E,o,h0);const by=BY||'h';if(!E.ally){E.coW.set(by,WZ.t);E.coH=by;E.coHT=WZ.t;if(E.sq){E.sq.coH=by;E.sq.coHT=WZ.t;}E.coB={by,spot:o.spot||null,k:o.k,kb:o.kb||.3,dir:o.dir?o.dir.clone():E.h.clone(),gun:o.gun||null};}
   const k=COF.k(E);return h0(k===1?o:{...o,dmg:(o.dmg||1)/k});};};
-const BIG=new Set(['cap','fat']);COF.k=E=>{if(!COF.on||E.ally)return 1;let n=0;for(const[,p]of ALL)if(p.angleTo(E.p)*R<70)n++;if(n<2)return 1;return 1+(E.thing||E.boss||E.bty?.6:BIG.has(E.role)?.35:.12)*(n-1);};
+const BIG=new Set(['cap','fat']);COF.k=E=>{if(!COF.on||E.ally)return 1;let n=0;for(const[,p]of ALL)if(p.angleTo(E.p)*R<70)n++;if(n<2)return 1;return 1+(E.boss||E.bty?.6:E.thing?.4:BIG.has(E.role)?.3:.1)*(n-1);};
 let BY=null;COF.by=()=>BY;
 /* no pay for the host's own purse: it was somebody else's, far from here */
 COF.far=E=>{if(!COF.on||!E.coW)return false;if(PAYS!==null)return!PAYS;if(E.coW.has(me()))return false;const m=ALL.find(q=>q[0]===me());return!m||m[1].angleTo(E.p)*R>PAY;};let PAYS=null;

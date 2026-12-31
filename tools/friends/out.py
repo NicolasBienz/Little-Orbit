@@ -174,6 +174,18 @@ def solo():
 def duo():
     """the same as two (after `there`)"""
     return _bal(True)
+def hand(q,L):return post(q+'/do',_j.dumps(L))
+@case
+def hands():
+    """real keys and mouse: Esc on the card stays, Enter flies along; out there he aims and shoots with the button, and the host sees the water and the hit"""
+    a(STORY);ok=[visit()];out();launch();ok.append(card());hand('/b',[['key','Escape']]);time.sleep(1);say('   Esc:',b("$('coOut').hidden"),b('COT.stat().A&&COT.stat().A.a'));ok.append(b("$('coOut').hidden&&COT.stat().A.a===0")=='true');a("$('clsPan').querySelector('.wrX').click();1");until(b,'!COT.T','true',6)
+    launch();ok.append(card());hand('/b',[['key','Enter']]);ok.append(until(b,"!!$('clsPan')&&!$('clsPan').hidden",'true',5));say('   Enter: class screen',ok[-1]);b("$('clsPan').querySelector('[data-a=go]').click();1");host_go();ok+=[arrived(a),arrived(b)];out();a('if(rkInside)exitRocket();1');time.sleep(2);ready()
+    live(1);b("wzS().own.can=1;WZG.sel='can';WZG.tank=100;fp.tp=false;1");a('W9.place(0,16,9);1');a("window.SY=0;{const s0=wzShot;wzShot=window.wzShot=o=>{if(o.by===2)SY++;return s0(o);};}1")
+    b("W9.place(0,12,2);window.E8=W9.near()[0][1];window.AIM=setInterval(()=>{if(E8.dead)return;profile.hp=hpMax();const p=wzAt(E8.p,E8.h,0,4.5);fp.p.copy(p);fp.f.copy(E8.h).negate().addScaledVector(p,E8.h.dot(p)).normalize();fp.pitch=-.12;},30);1");i=b('E8.coId');h=a(f'W9.one({i})');n=0
+    for n in range(10):
+        hand('/b',[['move',360,200],['down'],['js','STEP(3,.03)'],['up']]);time.sleep(.5)
+        if a(f'const e=W9.by({i});!e||!!e.dead')=='true':break
+    b('clearInterval(AIM);1');say('   real button:',n+1,'shots',h[:60],'->',a(f'W9.one({i})')[:60],b('!!E8.dead'),'· the host saw',a('SY'),'drops');ok+=[b('!!E8.dead')=='true',int(a('SY'))>5];return all(ok)
 @case
 def raid():
     """three calls for help seen by both, he alone goes there and saves a place: heaps and flames stand at his, he's paid too"""

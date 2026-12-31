@@ -126,3 +126,13 @@ Part of the project notes (index in CLAUDE.md). The plan and the interfaces: `to
 - On a visit nothing can be saved: settings, keys and looks changed there are written once he's home (`CO.unlocked`).
 - Names in the Tab menu, the F window, the rocket's big screen (`Visit a friend`), the page Controls (`KB_FIXED.walk`) and the title screen (`#tiCo`) lead there or tell of it, all only while `CO.see().can`.
 - Tests: `tools/friends/screens.py` (every part, with the stand-in fake-co.js; `pictures FOLDER W,H ...` = every state to look at), `tools/friends/two.py` (a whole visit, two pages, the real CO). Pictures of a state by hand: `FAKE.set('there')`.
+
+## Out together (13zy-co-9out-*; design: tools/friends/PLAN.md, "Step 3")
+- `0trip` cards, take-off, landing, home (COT; knows nothing of the War Zone) · `1foes` the same enemies for all (COF; also for the Maze and the Red Monster) · `2war` which kinds there are, the front, the shots (COZ) · `3war` what lies about (raids), the others' water.
+- Out there a guest plays his OWN game (own profile, saves on); only the world's state is the host's. So pay, XP, finds, class and health need nothing special: his own code runs.
+- Every hook in the old War Zone files asks `COF.on` first; alone nothing of it runs. A new maker of enemies there must be wrapped in 2war (list of `wzDog` … ) or a guest gets his own ones on top; a new sort made by `wzThing` needs a line in `MK`; a prop drawn every frame by `wzPut` needs its name in `PROP` (3war).
+- Code that asks for the player inside an enemy's tick (`fp`, `WZ.C.me`, `VIT.down`) gets whoever that enemy goes for: `COF.as`. Never keep `fp` in a closure over a `setTimeout` there.
+- `const shot=window.wzShot`: inside 13f1 the short name is used, a wrapper on `window.wzShot` doesn't see it (hook `COF.shot`).
+- The ruins depend on where the rocket stands (sppPlace): at a guest's it's the host's place (`st.coF`), or a few stand elsewhere.
+- Not together yet: the arena and what happens on the way (13f9g) don't start while friends are along; bounties, recruits and smoke are each player's own.
+- Tests: `tools/friends/out.py PORT setup trip stay closed late` (flying), `setup war fight big front boss places raid` (fighting), `hands` (real mouse and keys), `pics` (PICS=folder), `solo` and `duo` (PL=1,2,4: how hard it is, by a bot). The two pages run at 4 times the speed (`live()`); compare places at 1.

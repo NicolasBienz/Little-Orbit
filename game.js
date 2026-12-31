@@ -27026,7 +27026,7 @@ window.wzAim=(range=45,cone=.10)=>{const A=A_,rc=WGUN.rc;ndc.set(0,0);rc.setFrom
   A.dir.copy(A.tgt).sub(A.from);A.dist=A.dir.length();A.dir.divideScalar(A.dist||1);return A;};
 /* ================= everything that flies ================= */
 const POOL=[];
-const shot=window.wzShot=o=>{const p=POOL.pop()||{p:V(),v:V(),q:V()};p.k='drop';p.g=5;p.r=.06;p.dmg=0;p.t=0;p.T=2;p.b=0;p.R=0;p.w=null;p.kb=0;p.max=1e9;p.gone=0;p.foe=null;p.hitS=null;p.c=0xffffff;p.trail=0;p.no=null;p.by=0;/* used again and again: nothing of the last one may stay (an arrow's place in ENEMIES least of all) */p.api=p.tick=p.E=p.F=p.land=p.dir=null;p.q0=null;p.shot=p.stuck=p.kid=p.pierce=p.back=0;Object.assign(p,o,{p:p.p.copy(o.p),v:p.v.copy(o.v),q:p.q.copy(o.p)});WZP.L.push(p);return p;};
+const shot=window.wzShot=o=>{if(COF.on&&!o.by&&COF.shot)COF.shot(o);const p=POOL.pop()||{p:V(),v:V(),q:V()};p.k='drop';p.g=5;p.r=.06;p.dmg=0;p.t=0;p.T=2;p.b=0;p.R=0;p.w=null;p.kb=0;p.max=1e9;p.gone=0;p.foe=null;p.hitS=null;p.c=0xffffff;p.trail=0;p.no=null;p.by=0;/* used again and again: nothing of the last one may stay (an arrow's place in ENEMIES least of all) */p.api=p.tick=p.E=p.F=p.land=p.dir=null;p.q0=null;p.shot=p.stuck=p.kid=p.pierce=p.back=0;Object.assign(p,o,{p:p.p.copy(o.p),v:p.v.copy(o.v),q:p.q.copy(o.p)});WZP.L.push(p);return p;};
 /* solid things on the way: the ground and what stands on it */
 const solid=(p,rad)=>{const l=p.length();_u.copy(p).divideScalar(l);const y=l-R,g=groundH(_u);if(y<g+rad)return g>-.3||y<-.35?1:0;if(y<7&&fpBlocked(_u,y)>0)return 2;return 0;};
 /* the first enemy a step from a to b meets */
@@ -97648,7 +97648,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'3deeb5889b49',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'c27d0b393f92',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -99078,7 +99078,7 @@ COT.draw=draw;
    Guest: KIND[ty] = {make(info, p, h) → E, set(E, st)}; everything is shown LATE ms behind, between two places he knows. His blow is worked out at once on his own screen by the same code (nobody dies of it) and goes to the host ('zh'), who looks whether it can be true.
      Who's down pays each who hit him, or stood within 60 m, in his own game (COF.far = no pay).
    'zd' what a guest gets: he is hit by the same wzStrikeMe as alone. 'zi' what the host has to know of him: ignored, down.
-   COF.k(E) = how much harder a big one is for several: its health counts 1 + .6 for each further one near. COF.stat() for the tests: tools/friends/out.py */
+   COF.k(E) = how much harder a big one is for several: its health counts 1 + .6 for each further one near (the Champion, bounties; .4 machines and beasts, .3 captains, .1 the rest). COF.stat() for the tests: tools/friends/out.py */
 var COF={on:false,KIND:{},EV:{},hf:null};
 {
 const V3=THREE.Vector3,C=CO.C,{num,int,obj}=C,LATE=170,MOD=1e7,HZ=.1,_a=new V3(),_b=new V3(),_c=new V3(),rnd=Math.round,KIND=COF.KIND,EV=COF.EV,FAR=170,PAY=60;
@@ -99122,7 +99122,7 @@ let HOME=null;const back=f=>{const q=HOME;if(!q)return;const w=WHO,fp0=fp,vd=VIT
 const wrap=E=>{if(E.coW||!E.api)return;E.coW=new Map();const h0=E.api.hit;E.api.hit=o=>{if(!COF.on)return h0(o);
   if(guest())return blow(E,o,h0);const by=BY||'h';if(!E.ally){E.coW.set(by,WZ.t);E.coH=by;E.coHT=WZ.t;if(E.sq){E.sq.coH=by;E.sq.coHT=WZ.t;}E.coB={by,spot:o.spot||null,k:o.k,kb:o.kb||.3,dir:o.dir?o.dir.clone():E.h.clone(),gun:o.gun||null};}
   const k=COF.k(E);return h0(k===1?o:{...o,dmg:(o.dmg||1)/k});};};
-const BIG=new Set(['cap','fat']);COF.k=E=>{if(!COF.on||E.ally)return 1;let n=0;for(const[,p]of ALL)if(p.angleTo(E.p)*R<70)n++;if(n<2)return 1;return 1+(E.thing||E.boss||E.bty?.6:BIG.has(E.role)?.35:.12)*(n-1);};
+const BIG=new Set(['cap','fat']);COF.k=E=>{if(!COF.on||E.ally)return 1;let n=0;for(const[,p]of ALL)if(p.angleTo(E.p)*R<70)n++;if(n<2)return 1;return 1+(E.boss||E.bty?.6:E.thing?.4:BIG.has(E.role)?.3:.1)*(n-1);};
 let BY=null;COF.by=()=>BY;
 /* no pay for the host's own purse: it was somebody else's, far from here */
 COF.far=E=>{if(!COF.on||!E.coW)return false;if(PAYS!==null)return!PAYS;if(E.coW.has(me()))return false;const m=ALL.find(q=>q[0]===me());return!m||m[1].angleTo(E.p)*R>PAY;};let PAYS=null;
@@ -99220,7 +99220,7 @@ COZ.frontClean=d=>{d=C.obj(d)||{};const l={},I=IDS();for(const k of Array.isArra
 const guest=()=>COF.on&&COT.guest(),shut=()=>guest()&&!COF.making(),num=C.num,int=C.int,obj=C.obj,rnd=Math.round,V=a=>new V3(...a);
 /* nobody of the guest's own game walks about out there: the host's do */
 const NOQ=o=>({m:[],p:(o.at||new V3(0,1,0)).clone().normalize(),h:new V3(1,0,0),c:new V3(),home:new V3(0,1,0),mode:'patrol',n:0,lv:1,done:1,gone:1}),NOE=(p,h)=>({p:p&&p.isVector3?p.clone():new V3(0,1,0),h:h&&h.isVector3?h.clone():new V3(1,0,0),m:new THREE.Group(),api:{},balls:[],hp:0,maxHp:1,st:'idle',t:0,dead:true,gone:1,ally:1});
-{const f0=window.wzSquad;window.wzSquad=function(o){if(shut())return NOQ(o);/* more of them for several */const n=COF.on&&COT.host()?COF.n():1;if(n>1&&o.roles&&o.reg!==-7){const L=['hop','lite',...(o.lv>2?['vet','bow']:[]),...(o.lv>4?['swd']:[])],R0=[...o.roles],m=Math.min(4,Math.ceil((n-1)*.5*Math.min(1,R0.length/4+.35)));for(let i=0;i<m;i++)R0.push(L[Math.floor(Math.random()*L.length)]);o={...o,roles:R0};}return f0(o);};}
+{const f0=window.wzSquad;window.wzSquad=function(o){if(shut())return NOQ(o);/* more of them for several */const n=COF.on&&COT.host()?COF.n():1;if(n>1&&o.roles&&o.reg!==-7){const L=['hop','lite',...(o.lv>2?['vet','bow']:[]),...(o.lv>4?['swd']:[])],R0=[...o.roles],m=Math.min(4,Math.round((n-1)*.4*Math.min(1,R0.length/4+.35)));for(let i=0;i<m;i++)R0.push(L[Math.floor(Math.random()*L.length)]);o={...o,roles:R0};}return f0(o);};}
 for(const k of['wzDog','wzCatapult','wzChariot','wzElephant','wzRooster','wzEgg']){const f0=window[k];if(f0)window[k]=function(p,h){return shut()?NOE(p,h):f0.apply(this,arguments);};}
 {const f0=window.wzTower;window.wzTower=function(p,to){if(shut())return NOE(p);const E=f0.apply(this,arguments);E.coTo=to.clone();return E;};}
 {const f0=window.wzCart;window.wzCart=function(P,a,b){if(shut())return NOE(a);const E=f0.apply(this,arguments);E.coTo=b.clone();E.coP=P.i;return E;};}
@@ -99292,7 +99292,7 @@ CO.kind('zf',{from:'host',clean:d=>obj(d),do:d=>{if(!guest()||!SP.live||!WF.P)re
   WF.att=Array.isArray(d.A)&&WF.P[int(d.A[0],0,12)]?{i:int(d.A[0],0,12),t:num(d.A[1],0,2e3)}:null;const r=Array.isArray(d.R)&&d.R.length===5?d.R:null;if(!r)WF.raid=null;else{const L=r.slice(2).map(q=>Array.isArray(q)&&WF.P[int(q[0],0,6)]&&wzRaidKinds.k.includes(q[1])&&wzRaidKinds.z.includes(q[2])?{i:int(q[0],0,6),k:q[1],z:{k:q[2],p:q[3]==='mplate'?'mplate':'sframe'}}:null);if(L.every(Boolean)){const neu=!WF.raid;wzRaidN(r[1]==='Raid'?'Raid':'Night raid');WF.raid={t:num(r[0],0,300),L};if(neu){PW.card({t:wzRaidN(),n:'Save one of three',ic:wzIc(L[0].k),secs:6});wzFoeSnd(null,'bol-horn',.7,.7);}}}
   const m=obj(d.M);if(!m){if(WF.m){WF.m=null;PW.hud(null);}return;}
   const P=WF.P[int(m.i,0,12)];if(!P||!P.d)return;const t=C.txt(m.q,60),h=obj(m.h),H=h?{s:C.txt(h.s||'',60),...(h.t?{t:C.txt(h.t,40)}:{}),...(h.pr!=null?{pr:num(h.pr,0,1)}:{}),...(h.secs!=null?{secs:num(h.secs,0,3600)}:{})}:null,mk=(Array.isArray(m.mk)?m.mk.slice(0,8):[]).map(q=>Array.isArray(q)&&u3(q[0],600)&&COF.word(q[1],12)?{w:u3(q[0],600),ic:q[1],pr:q[2]>=0?num(q[2],0,1):undefined}:null).filter(Boolean),k=int(m.k,0,3);
-  const M=WF.m&&WF.m.P===P&&WF.m.k===k?WF.m:null,N=M||(WF.m={P,k,t:0,e0:0,h0:0,K:{t,tick:()=>0,hud:()=>N.H,marks:()=>N.mk}});N.H=H;N.mk=mk;N.got=/^[h1-7]$/.test(m.g)?1:0;N.co=m.g;N.f=m.f>=0?num(m.f,0,1):null;if(!M)PW.card({t:k===1?'Counter-attack':k===2?'Lost ground':k===3?wzRaidN():'The front',n:P.n,sub:t,ic:wzIc(P.ic),secs:2.6});}});
+  const M=WF.m&&WF.m.P===P&&WF.m.k===k&&WF.m.K.t===t?WF.m:null,N=M||(WF.m={P,k,t:0,e0:0,h0:0,K:{t,tick:()=>0,hud:()=>N.H,marks:()=>N.mk}});N.H=H;N.mk=mk;N.got=/^[h1-7]$/.test(m.g)?1:0;N.co=m.g;N.f=m.f>=0?num(m.f,0,1):null;if(!M)PW.card({t:k===1?'Counter-attack':k===2?'Lost ground':k===3?wzRaidN():'The front',n:P.n,sub:t,ic:wzIc(P.ic),secs:2.6});}});
 /* won: everybody who was there gets it as if he had taken it alone (win, 13f4), and his own front goes on if it was his next place too */
 WZ.on('taken',(P,M,first)=>{if(!COF.on||!COT.host())return;for(const[id,p]of COF.all())if(id!=='h'&&wzDist(p,P.d)<P.r+110)CO.send('zg',{i:P.i,k:KT(M),b:M.bonus?1:0,e:first?1:0,F:COZ.front()},{to:id});});
 CO.kind('zg',{from:'host',clean:d=>{d=obj(d);return d?{i:int(d.i,0,12),k:int(d.k,0,2),b:d.b?1:0,F:COZ.frontClean(d.F)}:null;},do:d=>{if(!guest()||!WF.P||!fp)return;const P=WF.P[d.i];if(!P||!P.d||P.id==='ring'&&0)return;const m0=P.M,K=WF.m&&WF.m.P===P?WF.m.K:{t:d.k===1?'Hold it':'',tick:()=>0};if(d.k===0)P.M=K;else if(K===P.M)P.M=null;if(d.k===1)K.t='Hold it';WF.hf=d.F;WF.m={P,K,t:9,e0:0,h0:0,bonus:d.b?1.6:0};try{wzWinNow();}finally{P.M=m0;}
@@ -99304,6 +99304,7 @@ COF.END.push(()=>{WF.hf=null;if(WF.m&&WF.m.k!=null){WF.m=null;PW.hud(null);}QM.c
 }
 /* ---------- playing with friends: the War Zone, what lies about (13zy-co-9out-3war) ---------- on top of 2war
    Props: what a raid (13f9h) draws anew every frame (wzPut) without anybody owning it: heaps, ash, flames, torches, sacks. The host's drawing is listened to for one frame, five times a second, and sent ('zx': [[which, place in cm, turn, size]...]); a guest draws the same, moved smoothly from one list to the next.
+   A friend's water ('zy', quick: [weapon, look, from in cm, flight in cm a second, fall, seconds, size, colour]): flies at everybody's, wets nobody; his blows go their own way ('zh', 1foes). Guns show in his hands already (4people).
    A raid's end ('zr'): each who stood there gets the prize in his own game, by his own rank (wzRaidPrize, 13f9h). */
 {
 const V3=THREE.Vector3,Q4=THREE.Quaternion,C=CO.C,rnd=Math.round,PROP=['rdHeap','rdAsh','rdFire','rdTorch','rdSack'],MAX=48,_p=new V3(),_q=new Q4(),_s=new V3(),_m=new THREE.Matrix4();
@@ -99314,9 +99315,18 @@ CO.kind('zx',{from:'host',clean:d=>Array.isArray(d)&&d.length<=MAX?d.map(row).fi
 /* the nearest one of the same kind in the list before is where it came from */
 const from=q=>{let b=null,bd=1.7;for(const o of A||[])if(o.k===q.k){const d=o.p.distanceTo(q.p);if(d<bd){bd=d;b=o;}}return b;};
 {const f0=wzFrontTick;wzFrontTick=window.wzFrontTick=function(dt,me,C0){const r=f0(dt,me,C0);if(COF.on&&COT.guest()&&B&&B.length){const k=Math.min(1,(performance.now()-bt)/210);for(const q of B){if(q.o===undefined)q.o=from(q);const o=q.o;if(o&&k<1){_p.copy(o.p).lerp(q.p,k);_q.copy(o.q).slerp(q.q,k);}else{_p.copy(q.p);_q.copy(q.q);}wzPut(q.k,_m.compose(_p,_q,_s.setScalar(q.s)));}}return r;};}
+/* ================= a friend's water ================= */
+const WP=['can','hose','balloon','bubble','hydrant','bucket'],LK=['drop','ball','soap','jet','big'],SN=[['impact-deep-hard',.3,1.9],['pop-large-out',.1,2],['whoosh-fast-soft',.4,1.15],['pop-large-bubble',.4,1.2],['bol-water',.4,1.5],['whoosh-medium-hard',.45,.85]],SH=[],sT=new Map();let ht=0;
+COF.shot=o=>{if(o.k!=='bit'&&SH.length<22&&o.p){const w=WP.indexOf(o.w||(o.k==='jet'?'hydrant':'')),k=LK.indexOf(o.k||'drop');if(w>=0&&k>=0)SH.push([w,k,rnd(o.p.x*100),rnd(o.p.y*100),rnd(o.p.z*100),rnd(o.v.x*100),rnd(o.v.y*100),rnd(o.v.z*100),rnd((o.g??5)*10),rnd((o.T||2)*50),rnd((o.r||.06)*200),o.c===undefined?-1:o.c|0]);}};
+CO.tick.push(dt=>{if((ht-=dt)>0||!SH.length)return;ht=.09;if(COF.on)CO.send('zy',SH.splice(0,18),{u:1,at:1});SH.length=0;});
+CO.kind('zy',{from:'any',pass:1,clean:d=>Array.isArray(d)&&d.length<=18&&d.every(a=>Array.isArray(a)&&a.length===12&&a.every(x=>Number.isInteger(x)&&Math.abs(x)<2e7)&&WP[a[0]]&&LK[a[1]])?d:null,do:(L,by)=>{if(!COF.on||!COT.same(by)||!SP.live)return;const now=performance.now();
+  for(const a of L){const p=new V3(a[2],a[3],a[4]).divideScalar(100),v=new V3(a[5],a[6],a[7]).divideScalar(100);if(Math.abs(p.length()-R)>40||v.length()>60||WZP.L.length>400)continue;if(fp&&p.distanceTo(camera.position)>110)continue;
+    if(now-(sT.get(by)||0)>140){sT.set(by,now);const s=SN[a[0]];wzFoeSnd(p,s[0],s[1],s[2],36);}
+    const k=LK[a[1]],r=C.num(a[10],4,120)/200,s=wzShot({p,v,k,g:C.num(a[8],-20,300)/10,T:C.num(a[9],2,300)/50,r,by:2,...(a[11]>=0?{c:a[11]&0xffffff}:{})});
+    s.tick=o=>{const l=o.p.length(),u=_p.copy(o.p).divideScalar(l);let end=l<R+Math.max(0,groundH(u))+.03;if(!end)for(const E of SP.list)if(!E.dead&&!E.ally&&E.api&&u.dot(E.p)>.9999&&E.api.pos().distanceTo(o.p)<(E.api.r||.6)*.9){end=true;break;}if(end)wzBurst(o.p.clone(),u.clone(),{big:k==='ball'||k==='big'?1.4:k==='soap'?.4:.12});return end;};}}});
 COF.raid=(P,k,stars,z)=>{if(!COT.host())return;for(const[id,p]of COF.all())if(id!=='h'&&wzDist(p,P.d)<P.r+60)CO.send('zr',[P.i,k,stars,z.k,z.p||''],{to:id});};
 CO.kind('zr',{from:'host',clean:d=>Array.isArray(d)&&d.length===5&&wzRaidKinds.k.includes(d[1])&&wzRaidKinds.z.includes(d[3])?[C.int(d[0],0,6),d[1],C.int(d[2],0,3),{k:d[3],p:d[4]==='mplate'?'mplate':'sframe'}]:null,do:([i,k,s,z])=>{if(COT.guest()&&WF.P&&WF.P[i]&&WF.P[i].d)wzRaidPrize(WF.P[i],k,s,z);}});
-COF.END.push(()=>{A=B=null;TAP=null;was='';});
+COF.END.push(()=>{A=B=null;TAP=null;was='';SH.length=0;});
 }
 /* ---------- your companion sits down with you (12q5b: the marmot or the alien) ----------
    You sit down on a chair, sofa or bench: he runs up, hops onto a free seat near yours (your own table first, facing you if he can) and sits; you get up: he hops down again. While you eat he watches your fork, mouth open.
