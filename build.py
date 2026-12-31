@@ -29,7 +29,7 @@ rel = lambda f: os.path.relpath(f, here).replace(os.sep, '/')
 stem = lambda f: os.path.splitext(os.path.basename(f))[0]
 release, artifact = '--release' in sys.argv[1:], '--artifact' in sys.argv[1:]
 PACK = 2.5 * 1048576   # bytes of files in a pack, before they are written as text (`text`)
-OWN = 166   # online the biggest pictures are files of their own (claude.ai serves .webp and .mp3 as they are, and as text they'd be a quarter bigger); the rest go in packs: at most 256 files in all
+OWN = 190   # online the biggest pictures are files of their own (claude.ai serves .webp and .mp3 as they are, and as text they'd be a quarter bigger); the rest go in packs: at most 256 files in all
 LONG = 200000   # a sound of this size is a file of its own too; the others of a group stand end to end in one .mp3 (packs/s0.mp3 ...), the loader cuts them out again
 # when a file is needed: the first line that fits (kind/name) is its group. The groups are loaded in this order, each in packs of its own (loader.js: ASSET). Only 'start' holds up the title; what isn't named anywhere is 'home',
 # so a new family of files never does. 'late' and 'floor' aren't fetched in the background at all, only when something asks for them
