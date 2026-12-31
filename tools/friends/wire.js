@@ -19,7 +19,7 @@ Object.assign(W,{ms:30,jit:10,loss:0,bps:2e6,wait:45e3,seat:55e3,search:3e3,off:
 const note=(...a)=>{W.log.push([Math.round(now()-T0),...a]);if(W.log.length>200)W.log.shift();},ends=new Map(),lines=new Set();
 {let d=0;const n0=Date.now;W.skew=ms=>{if(!d)Date.now=()=>Math.round(n0()+d);d=+ms||1e-9;};}
 const say=(E,k,...a)=>{const f=E.on&&E.on[k];if(typeof f==='function')try{return f(...a);}catch(e){console.error('LINE on.'+k,e);}},turn=(E,s,why)=>{if(E.X.state===s||E.over)return;E.X.state=s;note(E.who,s,why||'');if(s==='closed'||s==='failed'||s==='refused')E.over=1;why===undefined?say(E,'state',s):say(E,'state',s,why);};
-const copy=t=>JSON.parse(t,/__proto__|\\u005f/i.test(t)?(k,v)=>k==='__proto__'?undefined:v:undefined),plain=h=>{const t=JSON.stringify(h??{});return t.length>4000?'{}':t;};
+const copy=t=>JSON.parse(t,/__proto__|\\u005f/i.test(t)?(k,v)=>k==='__proto__'?undefined:v:undefined),plain=h=>{const t=JSON.stringify((typeof h==='function'?h():h)??{});return t.length>4000?'{}':t;},word=t=>String(t).replace(/[<>&"'\\\u0000-\u001f]/g,'').slice(0,60);
 /* letters from one end (host or guest) to another, by address */
 Q.onmessage=e=>{const p=e.data;if(!p||W.off&&/^(knock|here|hello|in|no)$/.test(p.k))return;if(p.to){const E=ends.get(p.to);if(E)E.got(p);}else for(const E of [...ends.values()])if(E.host&&E.code===p.c)E.got(p);};
 const post=(p,d)=>d===0?Q.postMessage(p):setTimeout(()=>Q.postMessage(p),d===undefined?W.ms+Math.random()*W.jit:d);
@@ -48,10 +48,10 @@ class Line{
 function host(code,hello,on){const E={who:'host',host:1,code:String(code),me:rnd(),on,G:new Map(),n:0};ends.set(E.me,E);
   const gone=(g,why)=>{if(E.G.delete(g.id)){clearTimeout(g.t);g.L.end();note('host','leave',g.id,why);say(E,'leave',g.id,why);}};
   const H=E.X={code:E.code,state:'opening',ids:()=>[...E.G.keys()],send:(id,ch,m)=>{const g=E.G.get(id);return !!g&&g.L.send(ch,m);},all:(ch,m,but)=>{let n=0;for(const g of E.G.values())if(g.id!==but&&g.L.send(ch,m))n++;return n;},
-    drop:(id,why='sent home')=>{const g=E.G.get(id);if(!g)return;post({to:g.a,from:E.me,k:'bye',why:String(why).slice(0,60)},0);gone(g,String(why).slice(0,60));},rtt:id=>{const g=E.G.get(id);return g?g.L.rtt():null;},
+    drop:(id,why='sent home')=>{const g=E.G.get(id);if(!g)return;post({to:g.a,from:E.me,k:'bye',why:word(why)},0);gone(g,word(why));},rtt:id=>{const g=E.G.get(id);return g?g.L.rtt():null;},
     close(){if(E.over)return;for(const g of E.G.values()){Q.postMessage({to:g.a,from:E.me,k:'bye',why:'host left'});clearTimeout(g.t);g.L.end();}E.G.clear();clearInterval(E.t);ends.delete(E.me);turn(E,'closed');}};
   E.got=p=>{if(E.over)return;if(p.k==='knock'){post({to:p.from,from:E.me,k:'here'});return;}
-    if(p.k==='hello'){let h;try{h=copy(p.h);}catch(e){return;}if([...E.G.values()].some(g=>g.a===p.from))return;const id='g'+(++E.n);let r=say(E,'hello',id,h);if(r===undefined&&!(on&&on.hello))r=true;if(r===true&&E.G.size>=7)r='full';if(E.over)return;if(r!==true){post({to:p.from,from:E.me,k:'no',why:String(r||'no').slice(0,60)});return;}
+    if(p.k==='hello'){let h;try{h=copy(p.h);}catch(e){return;}if([...E.G.values()].some(g=>g.a===p.from))return;const id='g'+(++E.n);let r=say(E,'hello',id,h);if(r===undefined&&!(on&&on.hello))r=true;if(r===true&&E.G.size>=7)r='full';if(E.over)return;if(r!==true){post({to:p.from,from:E.me,k:'no',why:word(r||'no')});return;}
       const g={id,a:p.from};g.L=new Line(E.me,p.from,(ch,m)=>say(E,'msg',id,ch,m),v=>say(E,'part',id,v));E.G.set(id,g);post({to:p.from,from:E.me,k:'in',id,h:plain(hello)});note('host','join',id);say(E,'join',id,h);return;}
     for(const g of E.G.values())if(g.a===p.from){if(p.k==='bye')gone(g,'left');else if(p.k==='cut'){g.L.set(!!p.up);clearTimeout(g.t);if(!p.up)g.t=setTimeout(()=>gone(g,'lost'),W.seat);}else g.L.got(p);return;}};
   setTimeout(()=>{if(E.over)return;say(E,'state','opening');setTimeout(()=>turn(E,W.off?'alone':'open'),W.ms*4);E.t=setInterval(()=>turn(E,W.off?'alone':'open'),700);},0);
