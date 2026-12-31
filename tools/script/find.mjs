@@ -1,4 +1,4 @@
-/* Every string of src/js that could be read by a player, with where it stands and what it is handed to.
+/* Every string of src/js, and the words of src/page.html, that could be read by a player, with where it stands and what it is handed to.
    node tools/script/find.mjs [file or part of its name] [word]     prints file:line.n  context  text
    collect() gives all strings (a chain of + is one string, `${…}` and variables in it are holes), isText(e) says which of them look like language.
    check.mjs builds on it. Needs eslint (npm i -g eslint): acorn comes with it, as in tools/lead/lint.mjs. */
@@ -34,6 +34,9 @@ export function collect(D=SRC,only){const out=[];
    for(const k in n){if(k==='type'||k==='loc'||k==='range'||k==='start'||k==='end')continue;const v=n[k];if(Array.isArray(v))for(const x of v)on(x);else if(v&&typeof v.type==='string')on(v);}};
   walk(A,'');
   mine.sort((a,b)=>a.l-b.l||a.c-b.c||b.r[1]-a.r[1]);let l=0,i=0;for(const e of mine){if(e.l!==l){l=e.l;i=0;}e.n=++i;out.push(e);}}
+ /* the words of src/page.html (main menu, loading picture, Esc menu); ctx = the ids they stand in */
+ const pg=D+'../page.html';if((!only||'page.html'.includes(only))&&fs.existsSync(pg)){const s=fs.readFileSync(pg,'utf8'),st=[];let l=1,n=0,last=0;for(const m of s.matchAll(/<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1>|<\/?([a-z][\w-]*)([^<>]*)>|[^<]+/gi)){const t=m[0],at=m.index;l+=s.slice(last,at).split('\n').length-1;last=at;if(m[2]){const g=m[2].toLowerCase();if(t[1]==='/'){const i=st.map(x=>x.g).lastIndexOf(g);if(i>=0)st.length=i;}else if(!/\/>$/.test(t)&&!/^(input|br|img|link|meta|hr)$/.test(g))st.push({g,id:(t.match(/\bid="([^"]+)"/)||t.match(/\bdata-m="([^"]+)"/)||[])[1]});}
+   else if(t[0]!=='<'&&/\S/.test(t))out.push({f:'page.html',l,c:0,n:++n,ctx:'page'+st.map(x=>x.id?'>#'+x.id:'').join('')+'>'+(st[st.length-1]?.g||''),p:[t.trim()],r:[at,at+t.length]});}}
  return out;}
 export const show=(e,H=h=>'${'+h+'}')=>e.p.map(x=>typeof x==='string'?x:H(x.h)).join('');
 const ENT={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' ',middot:'·',hellip:'…',rsquo:'’',lsquo:'‘',ldquo:'“',rdquo:'”',times:'×',ndash:'–',mdash:'—',deg:'°',thinsp:' ',shy:''};

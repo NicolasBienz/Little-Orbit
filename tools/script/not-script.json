@@ -371,6 +371,204 @@
    "why": "names of animals and how they look",
    "file": "^13zx-biz-zoo-",
    "ctx": "\\.(nm|yn|n|e|pair|lions|girls|both|black|deep)$"
+  },
+  {
+   "why": "names of looks (styles and finishes)",
+   "file": "^01c-",
+   "ctx": ">=FL$|>=FLOOR_SETS$"
+  },
+  {
+   "why": "names of looks (styles and finishes)",
+   "file": "^12w5-",
+   "ctx": "add\\(\\d\\)|=DOOR_SETS$"
+  },
+  {
+   "why": "names of looks (styles and finishes)",
+   "file": "^12w(6|b)-",
+   "ctx": "^>?add\\(1\\)$"
+  },
+  {
+   "why": "names of looks (styles and finishes)",
+   "file": "^12w7b-",
+   "ctx": "mir\\([13]\\)"
+  },
+  {
+   "why": "names of looks (styles and finishes)",
+   "file": "^12w4",
+   "ctx": "=DFIN_L$|=DGLASS>|=WGLASS$|>=(nfr|RF|HW|ST|awF|xF)$|fn:finPic|hole>\\.reed$|^$"
+  },
+  {
+   "why": "names of looks (styles and finishes)",
+   "file": "^12w8b-",
+   "ctx": "^$|\\bA\\(1\\)$|=FINPIC"
+  },
+  {
+   "why": "names of looks (styles and finishes)",
+   "file": "^12w8[st]-",
+   "ctx": "^$|=WST_ROWS|pic\\(1\\)$|sps\\(1\\)$"
+  },
+  {
+   "why": "names of looks (styles and finishes)",
+   "file": "^12w(2b|a|7)-",
+   "ctx": ">=CH$|=WALL_SETS$|^$"
+  },
+  {
+   "why": "names of looks (styles, parts and finishes)",
+   "file": "^13zx-(bath|beds|benches|bolon|bridges|car|city|computers|factory|farm3?|fountains[23]?|garden|glow|kitchen|lamps|led|lumbra|machines|mining|nature|neon|ornaments|pillars|plants|road|roofs|seats|shops|signs1|sofas|stairs|tables)[-\\d.]",
+   "ctx": "^(?!.*(toast|setHint|fillText|strokeText|K\\.text|\\btx\\(|\\.desc$|\\.word$)).*$"
+  },
+  {
+   "why": "code: how a hand, a gun or an animal moves",
+   "file": "^13zx-(guns|creatures)",
+   "ctx": "\\.ev$|\\bT\\(\\d\\)|\\bT\\.on\\(\\d\\)|=GB\\.lastShot$|>=spin$|>=wg$|customProgramCacheKey"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13zx-guns",
+   "ctx": "(GUN|GB|GBG)\\.add\\(1\\)>\\.n$|=GC\\.T\\.\\w+>\\.n$|(lmg|rk)\\(0\\)$|GUN\\.(CLS|AMMO|classNames)"
+  },
+  {
+   "why": "names of the keys",
+   "ctx": "KB_ACTIONS\\.splice\\(\\d\\)$"
+  },
+  {
+   "why": "what unlocks a thing, as a stat",
+   "file": "^13zx-",
+   "ctx": "=GUN\\.onAdd>=CRAFT_STAT|dress\\(1\\)>\\.why$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13zx-weapons",
+   "ctx": "add\\(1\\)>\\.n$|\\bA\\(2\\)$"
+  },
+  {
+   "why": "what a thing does, as a stat, and the words it's found by in the search",
+   "file": "^13zx-(weapons|tools9b|spray)",
+   "ctx": "\\.stats$|>=stats$|>=more$|=CRAFT_STAT\\.\\w+$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13zx-(tools4|tools9b|store-1kit|music-3|music-7|nature2)",
+   "ctx": "^>?D\\(1\\)$|\\.n$|=NM>|=MUBR\\.DN>|^$"
+  },
+  {
+   "why": "words on buttons",
+   "file": "^13zx-music-[47]",
+   "ctx": "hole>(hole|sel\\(1\\))$|=JBX\\.tip$"
+  },
+  {
+   "why": "code: how a hand, a gun or an animal moves",
+   "file": "^13zy-ani-",
+   "ctx": "B\\.[rs]\\(0\\)$"
+  },
+  {
+   "why": "names of animals and how they look",
+   "file": "^13zy-ani-",
+   "ctx": "small\\(1\\)>\\.name$|LIV\\.add\\(0\\)>\\.name$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13zw-",
+   "ctx": "^$|=L>\\.\\w+$|=FAC_GOODS|=RES1|=RESN|=q\\.\\[\\]$"
+  },
+  {
+   "why": "words in the frame of a window or a panel",
+   "file": "^13zw-",
+   "ctx": "hole>cell\\(0\\)$|fn:prtUses>add\\(1\\)$"
+  },
+  {
+   "why": "what a thing does, as a stat, and the words it's found by in the search",
+   "file": "^13zy-arms-",
+   "ctx": "=LB>|=LAB>|add\\(7\\)$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13zy-(arms|bag|training|gun|melee|diary-things)",
+   "ctx": "def\\(2\\)$|add\\([12]\\)$|IBG\\.add\\(0\\)>\\.name$|=it>\\.name$|=deal$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13zy-bmenu-",
+   "ctx": "\\.(desk|house)>\\.|H\\(1\\)$|=BMN\\.TOOLS$|=KITS$|=RAIL$"
+  },
+  {
+   "why": "code: the words that also find a thing in the search",
+   "file": "^13zy-bmenu-0",
+   "ctx": "^$"
+  },
+  {
+   "why": "code: drawings, distances and colours",
+   "file": "^13zy-(bmenu|sort|map)",
+   "ctx": "P\\(0\\)$|\\.ammo>F\\(0\\)$|x\\.filter$"
+  },
+  {
+   "why": "what a thing does, as a stat, and the words it's found by in the search",
+   "file": "^13zy-(car-upgrades|parts-board|ptool)",
+   "ctx": "\\.(st|s|stats)$|=CRAFT_STAT\\.\\w+$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13zy-(car|parts-board|ptool)",
+   "ctx": "=UPG>\\.n$|\\.(hb|dr)\\w+>\\.n$|WPN\\.add\\(1\\)>\\.n$|>add\\(1\\)$|INV\\.push\\(0\\)$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13zy-cl-",
+   "ctx": "=OLD>|=WDR\\.TABS$"
+  },
+  {
+   "why": "what a thing does, as a stat, and the words it's found by in the search",
+   "file": "^13zy-perks"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13zy-(phouse|sort|factory|use-striker)",
+   "ctx": "=it>\\.name$|DOOR_SETS\\.push|>add\\(1\\)$|=LIFTS>|=FBT\\.g\\.name$|facItem\\(1\\)$|sty\\(1\\)$|phouse-tv"
+  },
+  {
+   "why": "code: lists of things by their short names",
+   "file": "^13zy-sort-0",
+   "ctx": "\\bS\\(0\\)$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13zy-sort-0",
+   "ctx": "=SRT\\.KINDS$"
+  },
+  {
+   "why": "code: lists of things by their short names",
+   "file": "^13zz99-",
+   "ctx": "\\bS\\(0\\)$"
+  },
+  {
+   "why": "names of looks (styles, parts and finishes)",
+   "file": "^13zz-fireplace",
+   "ctx": "=COM(>|$)|=DECK>|=ST$"
+  },
+  {
+   "why": "names of things you find or collect, and what the statistics count",
+   "file": "^13zy-diary-folk",
+   "ctx": "C\\(1\\)$|P\\(2\\)$|concat\\(0\\)$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13zy-parts-use",
+   "ctx": "=ITEM_BY\\.\\w+\\.name$|=B\\.\\[\\]$|=n>\\.name$"
+  },
+  {
+   "why": "settings, and what the keys do",
+   "file": "^page\\.html",
+   "ctx": "#(menuGame|menuGfx|menuAud|ctl|charSet)\\b"
+  },
+  {
+   "why": "words on buttons",
+   "file": "^page\\.html",
+   "ctx": ">(button|option)$"
+  },
+  {
+   "why": "words in the frame of a window or a panel",
+   "file": "^page\\.html",
+   "ctx": ">h[23]$|#lvlN|#bigScr>b$|#cuTitle|^page>(title)?$"
   }
  ],
  "lines": {
