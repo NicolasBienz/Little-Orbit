@@ -253,6 +253,26 @@
    "why": "names of things to build, buy, wear or carry",
    "file": "^13r4-",
    "ctx": "=L>\\.\\w+$"
+  },
+  {
+   "why": "names of things you find or collect, and what the statistics count",
+   "file": "^(13g|12f2)",
+   "ctx": "\\.\\w+>\\.n$|>=MN_FINDS$|>=MC_BONES$|>=MC_ODD$|\\.map\\(0\\)>\\.g$|INV\\.push\\(\\d\\)$|=MRY_ST>\\.n$|=MCREW>\\.job$"
+  },
+  {
+   "why": "what a click does (the words beside the crosshair) and names of buttons",
+   "file": "^13g",
+   "ctx": "MN_SPOT\\.push\\(\\d\\)>\\.(s|t)$|^\\.t>hole$|mcPlace\\([34]\\)$|PW\\.spot\\(1\\)>\\.a$"
+  },
+  {
+   "why": "what a new rank or an upgrade gives, as a stat",
+   "file": "^13g9",
+   "ctx": "ranks\\.forEach\\(0\\)>\\.push\\(0\\)$|\\.(pack|ore|swing|spark|row|rush|pal|hide)>\\.t$|\\.cards>\\.rows$"
+  },
+  {
+   "why": "code: names of pictures, parts of a shader",
+   "file": "^13g1-",
+   "ctx": "fn:mnRock>put\\(0\\)$"
   }
  ],
  "lines": {
@@ -326,7 +346,8 @@
    "Birthday candle",
    "Dinner bell",
    "Frozen garden",
-   "Oil pump"
+   "Oil pump",
+   "Gem wheel"
   ],
   "words on buttons": [
    "Bring it",
@@ -428,7 +449,8 @@
    "Put it on",
    "[] · click to take it off",
    "Feed it",
-   "Feed them"
+   "Feed them",
+   "· Great Drill repair 3"
   ],
   "old lines that can't come up any more": [
    "Provisional Home is breaking apart...",

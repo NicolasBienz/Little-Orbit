@@ -23,7 +23,7 @@
 - **TITLE:** [name of the tower] is lit · [how many] of 4
 - **SCREEN:** [name of the tower] is lit!
 
-*Then you hear from the one who lives there. The first three towers, in the order you light them:*
+*Then the one who lives in that tower speaks. After the fourth tower the film below comes instead:*
 
 - **MUSGO:** It opened. Mm. It opened!
 - **DOÑA TINTA:** Shhh! …Wonderful. Shhh!
