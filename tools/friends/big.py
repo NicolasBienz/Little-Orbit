@@ -21,6 +21,7 @@ if'own'in W:
 if'visit'in W:
     post('/b/close');setup();at,lots=json.loads(open(OUT+'/at.json').read())
     a("fetch('big/parcel.json').then(r=>r.json()).then(p=>{COW.pack=()=>JSON.parse(JSON.stringify(p));window._big=1;});1");b("fetch('big/drawn.json').then(r=>r.json()).then(o=>{window._n=FRDseen(o)});1");time.sleep(2);say('ready',a('window._big'),b('window._n'))
+    live(3)
     if visit(200):
         out(False);b(f"(()=>{{const[p,f]={at};fp.p.set(...p);fp.f.set(...f);fp.y=0;fp.vy=0;return 1}})()");b('FRDlive(3)');time.sleep(15);b('FRDlive(0)');b(CALM);say('drawn differently:',b('FRDsame()')[:6000]);pic('/b',OUT+'/visit.jpg')
         look(b,'/b',lots,'visit');say(b('(()=>{const t=performance.now();for(let i=0;i<10;i++)NODRAW(1,.016);return ((performance.now()-t)/10).toFixed(2)})()'),'ms a frame without drawing · errors:',errs())
