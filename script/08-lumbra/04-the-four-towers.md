@@ -4,7 +4,7 @@
 
 ## Musgo, at the Garden Tower
 
-*The gardener. He is as slow as moss, and moss grows on him.*
+*The gardener, a snail who carries his garden about with him. He is never in a hurry.*
 
 **MUSGO:** Mm. Hello. I started saying that yesterday.
 

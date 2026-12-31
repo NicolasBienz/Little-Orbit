@@ -59,7 +59,7 @@
 **PIP:** Good morning! The hens have been up for HOURS!
 
 ## Pip's birthday
-*Every tenth day there is a cake in the yard. When you blow out the candles, the film [Pip's birthday](../00-cutscenes/pips-planet-films.md) plays.*
+*Every tenth day there is a cake in the yard. When you blow out the candles, the film [Pip's birthday](../00-cutscenes/05-pips-planet-films.md) plays.*
 
 - Birthday cake · Blow out the candles
 - Pip's birthday

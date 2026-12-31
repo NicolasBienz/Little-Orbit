@@ -223,6 +223,36 @@
    "why": "names of things to build, buy, wear or carry",
    "file": "^13os-",
    "ctx": "\\bS\\(4\\)>\\.t$"
+  },
+  {
+   "why": "what a click does (the words beside the crosshair) and names of buttons",
+   "file": "^13(r|zy-mecharis)",
+   "ctx": "PW\\.spot\\(1\\)>\\.a$|near\\(2\\)>\\.(s|t)$|mcfSpot\\(0\\)>\\.(a|t)$|=mecReach>\\.s$|fn:mcwAct|=MCWK\\.\\w+>\\.a$|L\\.push\\(0\\)>\\.t$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13r",
+   "ctx": "=MDI>\\.name$|^=L>\\.\\w+$|\\.mcoil>\\.n$|>=MIM$"
+  },
+  {
+   "why": "words in the frame of a window or a panel",
+   "file": "^13r",
+   "ctx": "=mcfStTxt$|=mcfPwLine>|=el\\.innerHTML>|^hole>hole$|=facTip>|hole>k\\(0\\)$|=MCFX\\.gateTxt>|idle\\.slice|=MCO\\.html>|\\.upAt$|\\.board>\\.hand$|PW\\.chip\\(1\\)$|\\.map\\(0\\)>hole$|PW\\.card\\(0\\)>\\.rows$|\\.album"
+  },
+  {
+   "why": "what a new rank gives, as a stat",
+   "file": "^13r9-",
+   "ctx": ">=MCGETS$"
+  },
+  {
+   "why": "names of things you find or collect, and what the statistics count",
+   "file": "^13(r|zy-mecharis)",
+   "ctx": "L\\.map\\(0\\)>\\.g$|MCF_CARDS\\.map\\(0\\)>\\.g$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13r4-",
+   "ctx": "=L>\\.\\w+$"
   }
  ],
  "lines": {
@@ -295,7 +325,8 @@
    "Fire wind",
    "Birthday candle",
    "Dinner bell",
-   "Frozen garden"
+   "Frozen garden",
+   "Oil pump"
   ],
   "words on buttons": [
    "Bring it",
@@ -321,7 +352,8 @@
    "\"[]\" Commodore Blubb",
    "[]: \"Good try. Come again, the second time is easier.\"",
    "\"The house is yours tonight. I'm only going to close my eyes for a moment.\" Don Ernesto",
-   "\"You've got two hands, four customers and eight stands. I've got a deckchair.\" Pilar"
+   "\"You've got two hands, four customers and eight stands. I've got a deckchair.\" Pilar",
+   "on the road"
   ],
   "words in the frame of a window or a panel": [
    "You have ₵[]",
@@ -461,7 +493,11 @@
    "I shall call it Gustavo.",
    "Buckets are by the gate. Hold your fingers flat.",
    "The stall's by the gate! Make their day!",
-   "Shift done · ₵[] earned"
+   "Shift done · ₵[] earned",
+   "Bolt sorter",
+   "Line boss",
+   "Chief engineer",
+   "Master of the Clockwork"
   ],
   "only in the test build": [
    "the real weather"

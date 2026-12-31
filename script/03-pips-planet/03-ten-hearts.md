@@ -33,7 +33,7 @@
 
 **PIP:** She has good taste!
 
-*Then the film of the stars on the hill: [The films on Pip's planet](../00-cutscenes/pips-planet-films.md).*
+*Then the film of the stars on the hill: [The films on Pip's planet](../00-cutscenes/05-pips-planet-films.md).*
 ## Six hearts
 
 **PIP:** On clear nights I point the telescope at your place. If your light's on, I sleep better.
@@ -46,7 +46,7 @@
 
 **PIP:** It has one verse. I'm working on the second.
 
-*Then Pip's song: [The films on Pip's planet](../00-cutscenes/pips-planet-films.md).*
+*Then Pip's song: [The films on Pip's planet](../00-cutscenes/05-pips-planet-films.md).*
 ## Eight hearts
 
 **PIP:** My grandma had a saying: a friend is somebody who weeds without being asked.
