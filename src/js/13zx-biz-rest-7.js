@@ -2,7 +2,7 @@
    With a host's stand (rqhost) somebody rings now and then (every 7 to 13 minutes while it's open, somebody works there or he's near, no busy time is on, at least 8 chairs). RRS.q = the one booking there is, or null:
      ring   the telephone of the lot rings and hops, if there is one (cue boPhone), until somebody is at the stand. Job 'rqbook': a waiter (with service at the table also the cashier) writes it into the book there, or he himself with a right click, at the stand or on the telephone (PHU, q.me: once they have said what they want). Nobody within 30 s: they try somewhere else, nothing is lost.
      wait   two to three minutes (q.t; stands still while it's closed). As soon as a table for all of them is free and clean, job 'rqsign' carries the "Reserved" card there (13n5fe4's, RSL.resCard). Its chairs (q.L) count as taken for everybody else, like a birthday's (rsSeat, rsTable).
-     here   they come with the next chiva that is due then, in the place of its other guests (RSL.bus; N.ev 'resv'; one of their own would bring a third more money), go to that table, and order a dish from the dear end of the menu and a drink. No table free for them when they look for one: a star less each (rslRate), and a card says so.
+     here   they come with the next chiva that is due then, in the place of its other guests (RSL.bus; N.ev 'resv'; one of their own would bring a third more money), go to that table, and order a dish from the dear end of the menu and a drink, and tip twice as much. No table free for them when they look for one: a star less each (rslRate), and a card says so.
    Nothing of it is saved: after loading the book is empty. The jobs' places among the roles: ADD in -5. Test: tools/restaurant/lot/resv.js */
 var RRS={q:null,next:200+200*Math.random(),n:0,EVERY:[420,780],WAIT:[130,190],EARLY:22};
 {
@@ -28,7 +28,7 @@ function ring(V,q,dt){const C=phone(q),X=PHU.X;if(C&&C.busy==='me'&&X&&X.key===q
  const w=q.j&&q.j.who;if(q.rg>=9||w&&w.p&&w.p.distanceTo(q.j.p)<.5){still(q);return;}if((q.rt-=dt)<0){q.rg=(q.rg||0)+1;q.rt=2.7;try{EAR.cue('boPhone',q.p,34,{bus:'npc'});}catch(e){}}
  if(C&&!C.busy&&C.recv){const u=2.7-q.rt,e=u<1.1?Math.min(1,u*12)*Math.min(1,(1.1-u)*8):0,g=C.g;g.position.y=Math.abs(Math.sin(u*31))*.028*e;g.rotation.z=Math.sin(u*47)*.075*e;C.recv.position.copy(PHN.rest.p);C.recv.position.y+=Math.abs(Math.sin(u*31+.7))*.07*e;g.updateMatrix();if(e>0)C.cord(Math.min(dt,.034));}}
 {const t0=RSL.talks;RSL.talks=L=>{t0(L);const q=A.q;if(q&&q.st==='ring'&&q.p)L.push({k:'ring',p:q.p,m:q.p.clone().addScaledVector(q.p.clone().normalize(),.95),svg:icon(),no:1});};}
-const booked=(V,q)=>{q.j=null;q.st='wait';const h=host(V);if(h&&!q.me)RXB.st(h.r).run=RXB.now()+1;const p=q.me?null:h&&h.f.p;if(p&&hearK(p,14)>.05)try{sample('writing-pen-tick',{g:.7*hearK(p,14),rate:.8});}catch(e){}if(near(V,45))RSL.say({t:'Reservation',n:name(q.n),rows:[['In',min(q.t)]],ic:icon(),secs:4});};
+const booked=(V,q)=>{q.j=null;q.st='wait';const h=host(V);if(h&&!q.me)RXB.st(h.r).run=RXB.now()+1;const p=q.me?null:h&&h.f.p;if(p&&hearK(p,14)>.05)try{sample('writing-pen-tick',{g:.7*hearK(p,14),rate:.8});}catch(e){}if(near(V,45))RSL.say({t:'Reservation',n:name(q.n),rows:[['In',min(q.t)],['Tips','×2']],ic:icon(),secs:4});};
 RSL.jobs.rqbook=(V,who,j)=>{const q=A.q;if(q&&q.j===j)booked(V,q);rsOver(V,j);return rsNext(who);};
 /* ================= the table that is kept ================= */
 const ok=(V,q)=>q.V===V&&(!q.L||q.L.every(s=>V.seats.includes(s)));
@@ -44,6 +44,7 @@ const kept=(V,N,f)=>{const q=A.q;if(!q||!q.L||q.V!==V||us(N))return f();const L=
  const b0=RSL.bus;RSL.bus=()=>{const q=A.q,E=RSL.ev();if(q&&q.st==='wait'&&q.t<=A.EARLY&&!(E&&!E.sent)){q.st='here';q.tc=0;return{n:q.n,grp:1,o:i=>({ev:'resv',i})};}return b0();};
  const w0=rsWant;rsWant=function(V,N){const w=w0(V,N);if(!us(N)||V!==RSL.V)return w;const M=V.menu.map(id=>rsRow(V,id)),top=(k,d)=>{const L=M.filter(m=>m.kind===k).sort((a,b)=>b.price-a.price);return L.length?one(L.slice(0,Math.max(1,Math.ceil(L.length/d)))).id:null;},a=top('dish',3),b=w.length<2&&!N.rqs&&top('drink',2);if(a)w[0]=a;if(b)w.push(b);return w;};
  const r0=rslRate;rslRate=(V,G,S)=>{let v=r0(V,G,S);const N=G.N,q=A.q;if(!us(N))return v;if(N.rrno){const D=S.day,c=D.c||(D.c={}),d=Math.min(1,v);v-=d;D.s=+((D.s||0)-d).toFixed(2);c.wait=+((c.wait||0)+d).toFixed(3);}if(q){q.got++;q.s+=v;}return v;};
+ /* all went well: twice the tip */const y0=RSL.bye;RSL.bye=(V,G,S)=>{y0(V,G,S);const s=G.seat;if(us(G.N)&&!G.N.rrno&&s&&s.tip)s.tip*=2;};
  const l0=RSL.lost;RSL.lost=(V,G,S)=>{if(us(G.N)&&A.q)A.q.lost++;return l0(V,G,S);};}
 /* ================= its course ================= */
 function tick(dt){const V=RSL.V;if(!V||RSL.gone){if(A.q)drop();return;}let q=A.q;
