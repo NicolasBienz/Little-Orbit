@@ -129,7 +129,7 @@ function miniGround(g,st,Rf,built,geo){
     g.add(new THREE.Mesh(geo,pm));const wmesh=new THREE.Mesh(geo,wm);wmesh.scale.setScalar(1-.35/Rf);wmesh.renderOrder=1;g.add(wmesh);g.userData.U=U2;}
 /* lazy: only the ground now, what stands on it later, a few things a frame (orbTick) */
 /* the shape of the land of the worlds that have their own (their Upload would work it out all at once), about 4 ms at a time */
-function* miniField(st){const L=st.mine||st.bolV||st.magV||st.mecV||st.inkV||st.water&&st.water.sea?[()=>mineN3Job()]:[];if(st.water&&st.water.sea)L.push(()=>atlField(96).fill());if(st.bolV)L.push(()=>bolField(112).fill());if(st.magV)L.push(()=>magField(112).fill());if(st.mecV)L.push(()=>mecField(112).fill(),()=>mecIdx().fill());if(st.inkV)L.push(function*(){inkLots();inkLampIndex();yield*inkField(112).fill();yield*inkField2(112).fill();});
+function* miniField(st){const L=st.mine||st.bolV||st.magV||st.mecV||st.inkV||st.water&&st.water.sea?[()=>mineN3Job()]:[];if(st.water&&st.water.sea)L.push(()=>atlField(96).fill());if(st.bolV)L.push(()=>bolField(112).fill());if(st.magV)L.push(()=>magField(112).fill());if(st.mecV)L.push(()=>mecField(112).fill(),()=>mecIdx().fill());if(st.inkV)L.push(function*(){yield*inkLotsJob();inkLampIndex();yield*inkField(112).fill();yield*inkField2(112).fill();});
   if(st.mine){if(!st.mine.st)Object.defineProperty(st.mine,'st',{value:st,enumerable:false,configurable:true});L.push(()=>mineFill(mineField(st,80)));}
   let t=performance.now();for(const f of L)for(const _ of f())if(performance.now()-t>4){yield;t=performance.now();}}
 /* a step at a time (buildMiniJob, for a sky made while you stand there), or all at once */

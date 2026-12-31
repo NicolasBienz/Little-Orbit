@@ -129,6 +129,7 @@ The user: "the outside texture of the rocket needs a better texture and a lot mo
 - Test: tools/items/escmenu.py (sizes, mouse, keys, title).
 
 ## The first two hours, played by hand (30 December)
+- Looking through a telescope (the pocket one, a planet's, the zoo platform's: `scope`, 14 `enterScope`/`exitScope`): Esc ends it and doesn't open the Esc menu (06, 06b); `scope.near` = it looks at things on this planet (13zx-biz-zoo-7poke).
 - `13zy-app-mouseback.js` (`MSBK`): a key or click that closes a panel with a free mouse takes the mouse back at once (after Esc with the next key or click: browsers refuse it sooner). A new panel needs nothing when it's in `mousePanel()`.
 - Crafting (13e5, end): opens on something he can make; until axe and pickaxe exist it moves on to them after the rope.
 - `useAim()` (13zy-use-aim) lets a door win from 5 m, like the click that opens it. Things that answer to standing near (the mailbox) ask it first.

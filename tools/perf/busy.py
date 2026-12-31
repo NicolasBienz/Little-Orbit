@@ -46,7 +46,11 @@ for p in A:
     fs+=['tools/items/bench.js','tools/perf/home.js']
     if p=='biz':fs+=['tools/biz/biz.js','tools/biz/balance.js','tools/biz/town.js']
     for f in fs:ev(rd(f))
-    if p=='rest':ev('window.HOUSE=()=>eval('+json.dumps(rd('tools/restaurant/lot/house.js'))+')');ev('HOUSE()');ev(rd('tools/restaurant/lot/start.js'))
+    if p=='rest':ev('window.HOUSE=()=>eval('+json.dumps(rd('tools/restaurant/lot/house.js'))+')');ev('HOUSE()')
+    if p=='rest':   # the shapes of its things first: they are only made while frames run
+        for _ in range(40):
+            if ev("NODRAW(20,.02);String(Object.keys(state.items).filter(k=>state.items[k].lot==='tst'&&(!objs.items.get(k)||objs.items.get(k).userData.wait)).length)").strip().strip('"')=='0':break
+        ev(rd('tools/restaurant/lot/start.js'))
     ev(rd('tools/perf/busy.js'));print('==',p,ev("BUSY.go('%s')"%p)[:300]);print('   standing:',cost());print('   walking: ',cost(k=3,f='w'));print('  ',ev('BUSY.d()'))
     if TOP:print('  ',prof(TOP));print('   goes through everything:\n'+ev('BUSY.scan(120)'))
     e=[l for l in post('errs','').split('\n') if '404' not in l and l!='none'];print('   errors',e[:4]) if e else 0
