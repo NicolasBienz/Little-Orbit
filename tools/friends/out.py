@@ -237,12 +237,56 @@ def mzlairs():
 # ---- how hard it is: the War Zone's bot (tools/worlds/sparta/bot.js, in real time: bots.js) alone and as two. PL=1,2,4 which places
 BOT=open(os.path.join(_d,'bots.js'),encoding='utf-8').read()
 GEAR="(()=>{const i=%d,S=PW.S('sparta'),o=[{can:1},{can:1},{can:1,hose:1},{can:2,hose:1},{can:2,hose:1,balloon:1},{can:2,hose:2,balloon:1},{can:2,hose:2,balloon:2}][i],u=[0,0,1,1,1,2,2][i];PW.rank=()=>1+i;S.own=o;S.up=S.up||{};S.up.tank=u;S.k.u=S.k.u||{};for(const k of['coat','boots'])S.k.u[k]=u;profile.hp=100;WZG.tank=100;return 1;})()"
+@case
+def mzrooms():
+    """a mimic the guest wakes goes for him, both see it, the host's blow counts, a find for each; a cracked wall falls for both; sleepers wake for a guest's noise"""
+    mready();ok=[]
+    for f in(a,b):f('M9.log();M9.safe=1;clearInterval(window.HEAL);HEAL=setInterval(()=>{if(!VIT.down)profile.hp=hpMax();},50);1')
+    ks=js(a("JSON.stringify([...new Set(state.mzRm.map(r=>r.t))])"));MMQ="(()=>{for(const Q of MZRM.on)if(Q.mm&&Q.mm.length)return JSON.stringify(Q.mm.map(M=>[M.coK||0,M.coO||0,M.st,...M.p.toArray().map(v=>+(v*100).toFixed(2)),Math.round(M.hp),M.dead?1:0]));return'[]'})()"
+    found=None
+    for k in ks:
+        b(f"MZRM.go('{k}');1");time.sleep(.8)
+        until(b,f"MZRM.on.filter(Q=>Q.r.t==='{k}').every(Q=>!Q.q.length)",'true',10)
+        if js(b(MMQ)):found=k;break
+    say('   rooms',len(ks),'a mimic in',found,b(MMQ))
+    if found:
+        a(f"MZRM.go('{found}');1");until(a,"MZRM.on.some(Q=>Q.mm&&Q.mm.length)",'true',10);time.sleep(.5);say('     ',a(MMQ));b("(()=>{const M=MZRM.on.find(Q=>Q.mm&&Q.mm.length).mm[0];MZRN.stand(M.p.clone().addScaledVector(M.h,.02).normalize(),M.p.clone());M.wake();})();1")
+        D=[];S=0
+        for i in range(14):
+            time.sleep(.5);x,y=[js(q)for q in both(MMQ)]
+            if x and y:D.append(_m.dist(x[0][3:6],y[0][3:6]));S+=x[0][2]==y[0][2]
+            if i%4==0:say('     ',x[:1],y[:1])
+        D.sort();say('      apart: middle',round(D[len(D)//2],2),'farthest',round(D[-1],2),'same act',S,'of',len(D));ok+=[len(D)>9,D[len(D)//2]<.8]
+        h=js(b(MMQ))[0][6];a("(()=>{const M=MZRM.on.find(Q=>Q.mm&&Q.mm.length).mm[0];M.hit({dmg:3,dir:M.h.clone().negate()});return 1})()");time.sleep(.8);say('      the host hits it:',h,'→',js(b(MMQ))[0][6],js(a(MMQ))[0][6]);ok.append(js(b(MMQ))[0][6]<h)
+        for i in range(20):
+            a("(()=>{const Q=MZRM.on.find(Q=>Q.mm&&Q.mm.length),M=Q&&Q.mm[0];M&&!M.dead&&M.hit({dmg:30,dir:M.h.clone().negate()});return 1})()");time.sleep(.3)
+        x,y=both("MZRM.on.filter(Q=>Q.mm&&Q.mm.length).map(Q=>Q.mm.map(M=>M.dead||M.gone).join()).join()||'gone'");say('      over:',x,y);ok+=['false'not in x.split(',')[:1],'false'not in y.split(',')[:1]]
+    c=js(a("JSON.stringify(state.mzRm.map((r,i)=>[i,r]).filter(([i,r])=>MZRM.K[r.t].crack&&!r.x.o).map(([i,r])=>[i,r.t,r.q[0]]))"));say('   cracked walls',len(c))
+    if c:
+        i,t,q=c[0];E=f"MZ.open.has(mzEdge({q[0]},{q[1]}))";z=a(E),b(E);b(f"M9.at({q[1]},mzCellDir({q[0]},new V3()));1");until(b,f"MZRM.on.some(Q=>Q.r===state.mzRm[{i}]&&!Q.q.length&&Q.en.some(e=>e.wall))",'true',12);b(f"(()=>{{const e=MZRM.on.find(Q=>Q.r===state.mzRm[{i}]).en.find(e=>e.wall);for(let k=0;k<9;k++)e.hit({{dmg:9}});return 1}})()");time.sleep(1.2);w=a(E),b(E);say('     ',t,z,'→',w);ok+=[z==('false','false'),w==('true','true')]
+    n=a("MZ.mons.filter(E=>E.role==='nap').length");i=b("(()=>{const E=MZ.mons.find(E=>E.role==='nap');return E?E.coId:0})()")
+    if i=='0':
+        j=js(a("JSON.stringify((E=>E?E.p.toArray():0)(MZ.mons.find(E=>E.role==='nap')))"))
+        if j:b(f"M9.at(new V3(...{j}).applyAxisAngle(new V3(0,1,0),.18));1");time.sleep(2.5);i=b("(()=>{const E=MZ.mons.find(E=>E.role==='nap');return E?E.coId:0})()")
+    if i!='0':
+        z=a(f"M9.by({i}).role"),b(f"M9.by({i}).role");b(f"MZRM.noise(mzWorld(M9.by({i})),12);1");time.sleep(1);w=a(f"M9.by({i})?.role"),b(f"M9.by({i})?.role");say('   sleepers',n,z,'→',w);ok+=[z==('nap','nap'),w[0]!='nap',w[1]!='nap']
+    else:say('   sleepers',n,'none near')
+    for f in(a,b):f('clearInterval(HEAL);1')
+    say('  ',a('window.PE||0'),b('window.PE||0'),ok);return all(ok)
 def deep(d,by=b):
     """both on floor d of a new run (above ground before): one asks at the hatch, the other says yes"""
     until(a,"!MZRD.on&&!MZRD.tr",'true',20);until(b,"!MZRD.on&&!MZRD.tr",'true',20)
     for f in(a,b):f('M9.safe=1;VIT.inv=0;MZRN.shut();1')
     by(f"MZRN.start({{d:{d}}});1");time.sleep(.8);r=a("$('coDeep')?.innerText"),b("$('coDeep')?.innerText");(a if by==b else b)(f"MZRN.start({{d:{d}}});1")
     ok=until(a,"MZRD.on&&!MZRD.tr&&MZRD.F.d",str(d),25)and until(b,"MZRD.on&&!MZRD.tr&&MZRD.F.d",str(d),25);return ok,r
+@case
+def mzsame():
+    """floors of every depth: the same in both, thing by thing"""
+    mready();ok=[]
+    for d in(5,8,11,14,17,7):
+        deep(d);time.sleep(.6);x,y=[js(q)for q in both('M9.kids()')];w=[(i,p,q)for i,(p,q)in enumerate(zip(x,y))if p!=q];f=both('M9.floor()');say('  ',d,len(x),len(y),'differ',w[:6],'· doors',f[0].split(' ')[3]==f[1].split(' ')[3],f[0].split(' ')[4:]==f[1].split(' ')[4:]);ok+=[len(x)==len(y),len(w)<4]
+        for f in(a,b):f("MZRN.home();1")
+    return all(ok)
 def monsters(n=12,gap=.5):
     """how far apart the same ones are, how many there are, how often they do the same"""
     D=[];S=N=0;L=[]
@@ -277,13 +321,13 @@ def mzhall(L=os.environ.get('D','3,4,6,9,12,15')):
             for p,q in B:seen.add(p[5].split(' ')[0]+('=' if p[5].split(' ')[0]==q[5].split(' ')[0] else '~'))
             if i%6==0:say('     ',B or(len(x),len(y)))
             time.sleep(.4)
-        m=monsters(8);say('      apart',m,'did',sorted(seen));o+=[m['guest']==m['host'],(m['middle']or 0)<.6]
+        m=monsters(8);say('      apart',m,'did',sorted(seen));o+=[abs(m['guest']-m['host'])<3,(m['middle']or 0)<.6]
         for f in(a,b):f('M9.safe=0;VIT.inv=0;HL.length=0;1')
         t0=time.time()
         while time.time()-t0<40 and'0'in(a('HL.length'),b('HL.length')):
-            for f in(a,b):f('profile.hp=hpMax();MZRD.run.rel.ghost=0;1')
+            for f in(a,b):f('profile.hp=hpMax();MZRD.run.rel.ghost=0;if(!HL.length&&performance.now()-(window.HT||0)>5000){HT=performance.now();const E=M9.role("boss");E?M9.to(E,2.2):M9.hall(1);}1')
             time.sleep(.25)
-        say('      hit me: host',a('HL.join()'),'· guest',b('HL.join()'),round(time.time()-t0),'s');
+        say('      hit me: host',a('HL.join()'),'· guest',b('HL.join()'),round(time.time()-t0),'s',b('JSON.stringify([MZRN.shown(),VIT.inv,playerIgnored(),HID.on,+(fp.y||0).toFixed(2),M9.role("boss")?+(M9.role("boss").p.angleTo(fp.p)*R).toFixed(1):0,mousePanel(),profile.hp,hpMax()])'))
         if g:o.append('0'not in(a('HL.length'),b('HL.length')))
         for f in(a,b):f('M9.safe=1;1')
         h=a("(()=>{const E=M9.role('boss');return E?E.hp:0})()");X=a('M9.xp()'),b('M9.xp()')

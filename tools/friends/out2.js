@@ -19,6 +19,7 @@
  hitB(t,d=5,b='Chest',n=0){const B=W.Q(t,n).B,a=B.aim&&B.aim[B.D.hits.findIndex(h=>h[0]===b)];if(!a)return'no aim';const r=a.hit({dmg:d,dir:B.h.clone().negate(),p:B.mid(),k:'sword',melee:1});return JSON.stringify(r)+' '+B.hp.toFixed(1);},
  /* ---- the Depths ---- */
  /* the floor as it stands: what must be the same in both */floor(){const F=MZRD.F;if(!F)return'none';let h=7;const A=v=>{h=(h*31+(typeof v==='number'?v|0:String(v).split('').reduce((a,c)=>a*33+c.charCodeAt(0)|0,5)))|0;};for(const e of[...F.open].map(String).sort())A(e);for(const p of F.put){A(p.k);A(p.c);A(p.m||0);}for(const g of MZRD.g.children)A(Math.round((g.position.x+g.position.y+g.position.z)*20));return[F.d,F.look,h,F.doors.map(d=>d.k+(d.open?1:0)).join(),COMZ.deepM.map(m=>(m.big?'B':'')+(m.gold?'G':'')+Math.round(m.hp)).join()].join(' ');},
+ kids(){return JSON.stringify(MZRD.g.children.map(g=>[g.type,g.children.length,Math.round((g.position.x+g.position.y+g.position.z)*20)]));},
  depth(){return JSON.stringify([MZRD.on?MZRD.F.d:0,MZRD.run?Object.values(MZRD.run.rel).reduce((a,b)=>a+b,0):-1,MZRD.run?MZRD.run.bag.credits||0:-1,MZRD.run?MZRD.run.key||0:-1,!!MZRD.tr,VIT.down?1:0]);},
  mon(){const o={};for(const E of MZ.mons)if(E.coId&&!E.dead){const w=mzWorld(E);o[E.coId]=[E.role||'',...w.toArray().map(x=>+x.toFixed(2)),E.mode,E.role==='boss'?E.bt+' '+E.hp.toFixed(1)+'/'+E.hp0.toFixed(1):E.sh?E.sh.toFixed(1):'',E.co||''];}return JSON.stringify(o);},
  role(r){return MZ.mons.find(E=>E.role===r&&!E.dead);},

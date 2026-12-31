@@ -97678,7 +97678,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'55483dbb4f1f',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'fa347ce69547',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -99796,9 +99796,12 @@ const leave=()=>{const r=MZRD.run;if(!MZRD.on||!r||!r.co)return;const b=r.bag;MZ
 /* ================= one floor, for all ================= */
 const floorNew=()=>{FS={l:lay(),o:new Set(),k:0,u:0,h:0,s:''};},pack=()=>({l:FS.l,o:[...FS.o],k:FS.k,h:FS.h}),told2=()=>{if(!host()||!FS)return;const s=JSON.stringify(pack());if(s!==FS.s){FS.s=s;CO.send('mf',pack(),{all:1});}};
 let REMO=0;const remote=f=>{REMO++;try{return f();}finally{REMO--;}},tell=(...a)=>{if(REMO||!co())return;CO.send('me',[lay(),...a]);};
-{const r0=MZRN.rooms;MZRN.rooms=F=>{COMZ.deepM=[];const r=MZRD.run;if(!COMZ.on||!r||!r.cn)return r0(F);floorNew();lucky(F.seed^0x2f6e2b1,()=>r0(F));later=[];
+{const r0=MZRN.rooms;MZRN.rooms=F=>{COMZ.deepM=[];const r=MZRD.run;if(!COMZ.on||!r||!r.cn)return r0(F);floorNew();F.used0=new Set(F.used);lucky(F.seed^0x2f6e2b1,()=>r0(F));later=[];
   F.put.forEach((P,i)=>{if(P.go){const g=P.go;P.go=()=>{if(!REMO)tell('r',i);g();};}});const H=MZRN.hall();if(!H)return;if(H.B)COMZ.tie(H.B,'d');
   /* the way in while the gates are down */for(const D of F.hall.doors){if(D.k!=='grate')continue;const o=mzCellDir(D.n,new V3()),p=D.W.o.clone().lerp(o,.45).normalize().multiplyScalar(R);MZRN.add({p,r:2.4,t:()=>COMZ.on&&H.st===1&&fp&&!F.hall.cells.includes(mzCellOf(fp.p))?'Go in':null,use(){if(H.st===1)MZRN.stand(D.W.o.clone().lerp(mzCellDir(D.c,new V3()),.5).normalize().multiplyScalar(R),H.W.o);}});}};
+ /* who has been led out, which picture was found: that's in each one's own save, so these have luck of their own and shift nobody else's */
+ const own1=(k,seed)=>{const f=MZRN[k];MZRN[k]=(...a)=>{const F=a[a.length-1];return COMZ.on?lucky(F.seed^seed^(typeof a[0]==='number'?a[0]*7919:a[0].c?a[0].c*7919:0),()=>f(...a)):f(...a);};};own1('explorer',0x51);own1('mural',0x52);own1('merchant',0x53);own1('mimic',0x54);
+ const t0=MZRN.merchant;MZRN.merchant=F=>{const u=F.used;if(COMZ.on&&F.used0)F.used=F.used0;try{return t0(F);}finally{F.used=u;}};
  const m0=MZRN.mimic;MZRN.mimic=(c,F)=>{const m=m0(c,F);if(COMZ.on&&m)COMZ.deepM.push(m);return m;};
  const o0=MZRN.monsters;MZRN.monsters=F=>{if(!COMZ.g)return o0(F);mzMonClear();MZXM.L=MZ.mons;MZRN.goo.length=0;};
  const d0=MZRN.door;MZRN.door=(i,open,quiet)=>{const D=MZRD.F&&MZRD.F.doors[i],was=D&&D.open;d0(i,open,quiet);if(!co()||!D||!open||was||D.k==='move'||D.k==='grate')return;if(D.k==='key')used();FS.o.add(i);tell('d',i);};
