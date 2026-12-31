@@ -29,7 +29,7 @@ def join(first=True):
         if i%6==5:ev('b','if(!CO.role)CO.visit("%s");1'%code)# the host's page was still busy with its first pictures
         if '"st":"there"' in ev('b','(()=>{if(LND.on)landFinish();return FRDnow()})()'):break
     else:print('NOT THERE',ev('b','FRDnow()')[:500]);sys.exit(1)
-    print('there',ev('b','USEout()'),ev('b','USEkeys()&&1'),ev('a','USEkeys()&&1'));time.sleep(1)
+    print('there',ev('b','USEout()'),ev('b','USEkeys()&&1'),ev('a','USEkeys()&&1'));[ev(w,'SET.lamp=false;1')for w in'ab'];'''lamps look after themselves (and forget the hand on the switch when the light changes: a day here is short)''';time.sleep(1)
 #  thing, where he stands, how high up he looks, what changes
 ONLY=os.environ.get('THINGS','').split()
 THINGS=[('mlampf',2.4,7.2,.85,'sw'),('tvset',1.5,2.6,.5,'tv'),('robovac',7.9,7.8,.5,'off'),('xscreen',4.5,2.2,.6,'lk'),('nightstand',8.4,7.6,.75,'f'),('cupboard',8.3,3.6,.4,'f'),('lubells',4.5,7.4,.6,'poke'),('ftplaza',5,14.9,.3,'lk'),('jukebox',3.5,6.95,.5,'m'),('radio',5.5,7.2,.5,'m'),('fridge',3,2.1,.5,None)]
@@ -108,6 +108,8 @@ def late():
     print('   home',ev('b','JSON.stringify([CO.role,here(),COU.T.size,COU.W.length])'));ok('his music stays there',ev('b','(!JB.play)+""')=='true');ok('the guest is gone: nobody in the table',ev('a','COU.stat().W.length+""')=='0');ev('b','window.ERLY=0;const h_=setInterval(()=>{if(COW.stat().L===0&&CO.at()&&!LND.on&&state.items[K0_])try{clearInterval(h_);const r=state.items[K0_],o=r.song;COW.calm(K0_);r.song=5;window.ERLY=[o,r.song];}catch(e){}},5);1'.replace('K0_','"'+ev('a','K_.radio')+'"'))
     join(False);time.sleep(4);e=ev('b','JSON.stringify([ERLY,state.items[K_.radio].song])');h=ev('a','state.items[K_.radio].song+""');ok('touched in the moment he lands: put right again',e.startswith('[[')and json.loads(e)[1]==json.loads(h if h!='undefined' else 'null'),e+' '+h);ev('b','USEat(7.5,3.6,9,3.6)');same('who comes later finds it as it is',1.2);music_late()
 def music_late():
+    q='JSON.stringify([state.items[K_.radio].song|0,JB.play&&JB.play.cs,!!(JB.play&&JB.play.cas&&!JB.play.cas.done)])'
+    ev('b','JB.play.cas.stop();1');time.sleep(3);x=(ev('a',q),ev('b',q));ok('a tune cut off at the guest: it goes on, the same station, and the host hears nothing of it',x[0]==x[1] and 'true' in x[0],str(x))
     r=[json.loads(ev(w,'USEmus()')) for w in 'ab'];ok('and the song where it is',bool(r[0]['jb'] and r[1]['jb'] and abs((r[0]['clock']-r[0]['jb']['at']*1000)-(r[1]['clock']-r[1]['jb']['at']*1000))<320) ,r)
 def more():
     # a cassette: only the host has its song
@@ -126,16 +128,15 @@ def more():
     ok('the fountain asks a guest for no coin','Coin' not in ev('b','USEo(K_.ftplaza,5,14.9,.3);USEtip()'));same('more')
 # every one alone, clicked by the guest with the real right button; what it must do: r the record changes at the host's, t f the table (seat, bath, front...), k a poke is seen, a only at his own, - no sign and nothing
 EACH=dict(r='tvwall ledstrip mlampt xwscreen',t='drums rqstage sink toilet shower bathtub fgate gfarm garch giron piano',k='luclock campfire',a='telescope arcade painting dglobe bzview',f='wardrobe',n='bed phone dnalab wpnstand gcabinet shtill fsolar kcounter swisskit')
-state_door=lambda k:1 if ev('a','!!state.doors["%s"]+""'%k)=='true' else 0
 def one(t,want,o=0):
-    lock();ev('a','for(const k of[...openDoors])if(k.startsWith("tst|")&&doorObj(k))toggleDoor(doorObj(k));1');time.sleep(.5);k=ev('a','USEone("%s",%d)'%(t,2 if t=='ledstrip' else 1))
+    lock();ev('a','for(const k of[...openDoors])if(k.startsWith("tst|")&&doorObj(k))clickDoor(doorObj(k));1');time.sleep(.8);k=ev('a','USEone("%s",%d)'%(t,2 if t=='ledstrip' else 1))
     for i in range(20):
         time.sleep(.3)
         if ev('b','!!(state.items["%s"]&&objs.items.get("%s")||state.doors["%s"]&&doorObj("%s"))+""'%(k,k,k,k))=='true':break
     time.sleep(.6);wall=ev('b','!!ITEM_BY["%s"]?.wall+""'%t);ev('a','USEat(7,6,5,7.6,.6)');tip=ev('b','USEround("%s",%s)'%(k,wall));time.sleep(.6)
     st='JSON.stringify([state.items["%s"]||0,Object.values(state.items).filter(r=>r.type==="%s").map(r=>r.sw),COU.stat().T])'%(k,t);ev('a','window.PKS=[];if(!window.PK0){window.PK0=pokeGo;pokeGo=function(q){PKS.push(q.k);return PK0.apply(this,arguments)}}SND.length=0');s0=ev('a',st);b0=ev('b','JSON.stringify([!!fp.sit,!!fp.hs,!!MPL.on,!!scope,!!dlg])+TOASTS.length')
     now=ev('b','USEtip()')
-    if state_door(k)==0 and not now and tip:ev('b','USEround("%s",%s)'%(k,wall));now='(again) '+ev('b','USEtip()')# he slid off it
+    if not now and tip:ev('b','USEround("%s",%s)'%(k,wall));now='(again) '+ev('b','USEtip()')# he slid off it
     post('b','do',json.dumps([['click',360,202,'right']]));time.sleep(1.6);s1=ev('a',st);b1=ev('b','JSON.stringify([!!fp.sit,!!fp.hs,!!MPL.on,!!scope,!!dlg])+TOASTS.length');snd=ev('a','JSON.stringify(SND.filter(q=>q[1]>.001).map(q=>q[0]).slice(0,5))')
     w=dict(f=s0!=s1 and 'Open' in tip,r=s0!=s1,t=s0!=s1,k=s0==s1,a=bool(tip) and s0==s1,n=s0==s1 and not tip and b0==b1)[want];ok('%s (%s)'%(t,want),bool(w) and (want in 'n' or bool(tip)),'%s · %s -> %s · heard %s%s'%(tip[:40]+(' [now: '+now[:40]+']' if now!=tip else ''),b0,b1,snd,'' if w else ' · '+s0[:120]+' -> '+s1[:160]))
     ev('b','if(MPL.on)MPL.leave(true);if(fp.hs)hsStop();if(fp.sit)sofaStand();if(scope)exitScope();1');time.sleep(.5)
