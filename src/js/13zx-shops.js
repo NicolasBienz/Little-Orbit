@@ -97,7 +97,7 @@ const counter=(o)=>({id:o.id,name:o.name,build(K){const N=NX.kit(K),G=NX.goods(N
   /* the counter's front in this trade's own stuff, its top at .93 */(o.front||((N)=>{N.vb(2.8,.80,.62,.05,.014,o.body,0,.05,.35);}))(N,G);if(o.top)o.top(N,G);else N.vb(2.94,.07,.80,.05,.014,o.slab??0xeae3d2,0,.86,.35);N.box(2.7,.05,.6,0x353b56,0,.025,.35,{b:.008});
   o.roof(N,G,n);
   /* the board with its name in tube */N.sl(rr(2.5,.52,o.r??.10,6),.05,.012,0x23283c,0,2.56,.80);N.p(swp(rr(2.5,.52,o.r??.10,6),[[0,.032],[.014,.02],[.014,-.02],[0,-.032]],{f:null}),o.rim??0xeae3d2,0,2.56,.80,{gr:'r'});N.neon(NX.word(o.word,o.wh||.21),n,{lo:1,x:o.wx||0,y:2.56,z:.862,r:.011,off:.032,hold:.8});N.dec(o.d,.30,null,-1.02,2.56,.8255);N.dec(o.d2||o.d,.30,null,1.02,2.56,.8255);N.box(2.3,.035,.03,[0xfff0d0,2],0,2.86,.52,{b:.005});
-  N.fine(()=>o.goods(N,G,n));},anim:()=>t=>NX.go(t)}),
+  o.goods(N,G,n);/* not fine parts: crates and sacks are seen from the other side of the plaza */},anim:()=>t=>NX.go(t)}),
  post=(N,m,r=.05,z=.66,h=2.95)=>both(s=>{N.cyl(r,h,m,s*1.42,h/2,z,{n:10});N.cyl(r*1.9,.05,m,s*1.42,.025,z,{n:12});}),
  stripes=(N,a,b,n=10)=>{const w=3.1/n;for(let i=0;i<n;i++){const m=i%2?a:b,x=-1.55+w*(i+.5);N.box(w+.001,.03,1.16,m,x,3.02,.22,{rx:.17,b:.001});N.sl([[-w/2,.01],[-w/2,-.08],[0,-.15],[w/2,-.08],[w/2,.01]].reverse(),.014,.002,m,x,2.925,.795);}both(s=>N.tube([s*1.42,2.98,-.32],[s*1.42,.0,-.32],.045,WD));};
 const MK=[

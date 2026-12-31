@@ -1,6 +1,6 @@
 """Takes things of the build menu through everything a player does with them, with the real mouse:
    python3 tools/build/bm.py PORT id,id,...      (page prepared with: r.sh file lot.js, sun.js, tools/lead/fast.js, tools/build/bm.js; then BMU())
-place on the lot, select, turn with the right button, copy icon, undo and redo, Customize (every button), storage and back, sell, outside, destroy. Prints a line a thing: ok, or what was wrong."""
+place on the lot (what hangs: on a wall), select, turn with the right button, move with the left one, copy icon, undo and redo, Customize (every button), storage and back, sell, outside, destroy. Prints a line a thing: ok, or what was wrong."""
 import sys,json,urllib.request
 P=sys.argv[1]
 def post(path,b,t=300):
@@ -24,10 +24,12 @@ def test(id):
         return ok
     def same(n,what):
         q=ev("BMQ('%s')"%n);exp(what,q=='same',q[:330])
-    # ---- on the lot
-    if not D['free'] and not D['wet'] and not D['wall']:
+    # ---- on the lot (what hangs on walls: on the walls of a house without a roof, seen lowered)
+    W=D['wall'];AT=(3.5,2.2,.2) if W else (5.5,5.5,.05);TO=((6.5,2.2,.2),(1.2,5.5,.2),(8.8,5.5,.2),(3.5,7.8,.2)) if W else ((2.5,2.5,.05),(7.5,2.5,.05),(5.5,1.5,.05),(8.5,4,.05))
+    ev("BMH(%d);1"%(1 if W else 0))
+    if not D['free'] and not D['wet']:
         ev("BMK('a');doAct('item:%s');renderTray();STEP(2);1"%id)
-        x,y=J("JSON.stringify(BMP(5.5,5.5))");do(['move',x-30,y],['move',x,y]);i=wait(note)
+        x,y=J("JSON.stringify(BMP(%s,%s,%s))"%AT);do(['move',x-30,y],['move',x,y]);i=wait(note)
         if exp('no hover on the lot',i['hov'] and not i['hov']['bad'],i['hov']):
             c0=i['cr'];n0=i['n'];click(x,y);i=info()
             if exp('not placed',i['n']==n0+1,i['t']):
@@ -46,6 +48,17 @@ def test(id):
                     else:
                         exp('turning changed money',i['cr']==c0-p0 or D['grow']);do(['key','Control+z']);same('b','undo of turning')
                     ev("setTool('pick');closePop();STEP(1);1")
+                    # taken along with the left button held, let go somewhere else
+                    k=ev("Object.keys(state.items).find(k=>!JSON.parse(BMSN.a)[0][k]&&!isWild(state.items[k]))");q=J("JSON.stringify(BMO(%s))"%json.dumps(k)) or q;ok=0
+                    for A in TO[:2]:
+                        X=J("JSON.stringify(BMP(%s,%s,%s))"%A);do(['move',*q],['down','left'],['move',q[0]+(X[0]-q[0])//3,q[1]+(X[1]-q[1])//3,4],['move',X[0]-14,X[1],4],['move',*X]);i=wait(note)
+                        if i['hov'] and not i['hov']['bad']:ok=1
+                        do(['up','left']);i=info()
+                        if ok:break
+                        do(['key','Escape']);info()
+                    if exp('moving fits nowhere',ok,i):
+                        ch=ev("BMQ('b')");exp('not moved',ch!='same',i['t']);exp('moving changed money',i['cr']==c0-p0 or D['grow'],i['cr']-c0+p0);exp('moving: how many',i['n']==n0+1,i['n']-n0);do(['key','Control+z']);same('b','undo of moving')
+                    ev("setTool('pick');closePop();STEP(1);1")
                     # copy
                     k=ev("Object.keys(state.items).find(k=>!JSON.parse(BMSN.a)[0][k]&&!isWild(state.items[k]))");q=J("JSON.stringify(BMO(%s))"%json.dumps(k)) or q;click(*q);B=J('STEP(1);BMB()') or []
                     cp=next((b for b in B if b['id']=='objIcons' and 'p:copy' in b['d']),None)
@@ -53,8 +66,8 @@ def test(id):
                         if b['ok'] and b['id']=='objIcons':bad.append('covered/off: '+b['l']+' by '+b['ok'])
                     if cp:
                         click(cp['x'],cp['y']);ok=0
-                        for(a,c)in((2.5,2.5),(7.5,2.5),(5.5,1.5),(8.5,4)):
-                            X=J("JSON.stringify(BMP(%s,%s))"%(a,c));do(['move',X[0]-20,X[1]],['move',*X]);i=wait(note)
+                        for A in TO:
+                            X=J("JSON.stringify(BMP(%s,%s,%s))"%A);do(['move',X[0]-20,X[1]],['move',*X]);i=wait(note)
                             if i['hov'] and not i['hov']['bad']:ok=1;break
                         if exp('copy fits nowhere',ok,i):
                             c1=i['cr'];click(*X);i=info();exp('copy: price',c1-i['cr']==p0,'%s, paid %s %s'%(p0,c1-i['cr'],i['t']));exp('copy not placed',i['n']==n0+2)
