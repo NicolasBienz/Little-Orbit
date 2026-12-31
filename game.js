@@ -27323,7 +27323,7 @@ function soldier(E,dt,near,dc){const C=WZ.C,Q=E.sq;let me=C.me;if(E.wet>0&&(E.dr
   const done=T>=E.T;
   switch(st){
    case'form':if(!fight){go(E,'idle');break;}{const to=slotOf(E,Q,me).clone(),g=SLOT[E.role]||1,far=dist(E.p,to);walk(E,to,(far>4?4.3:2.2)*quick,dt,me);sp=E.sp;if(E.role==='drm'&&E.sp<.6)E.drum=(E.drum||0)+dt;}break;
-   case'idle':if(E.act){E.act(E,dt,C);sp=E.sp||0;break;}if(Q&&!E.tow&&(Q.mode==='patrol'||Q.mode==='back')){const to=at(Q.p,Q.h,(E.i%2?.85:-.85)*(Q.n<3&&Q.n1<2?0:1),1.6-Math.floor(E.i/2)*1.7,_c).clone(),far=dist(E.p,to);walk(E,to,far>5?3.6:far>1.2?2:1.42,dt,far<1.2?at(E.p,Q.h,0,5,_n).clone():null);sp=E.sp;}else if(fight)go(E,'form');else if(E.post){const d=dist(E.p,E.post);if(d>.4){walk(E,E.post,1.5,dt);sp=E.sp;}else{E.sp=0;if(E.ph0)turn(E,E.ph0,dt,2);}}break;
+   case'idle':if(E.act){E.act(E,dt,C);sp=E.sp||0;break;}if(Q&&!E.tow&&(Q.mode==='patrol'||Q.mode==='back')){const to=at(Q.p,Q.h,(E.i%2?.85:-.85)*(Q.n<3&&Q.n1<2?0:1),1.6-Math.floor((E.i||0)/2)*1.7/* an archer whose tower fell has no i */,_c).clone(),far=dist(E.p,to);walk(E,to,far>5?3.6:far>1.2?2:1.42,dt,far<1.2?at(E.p,Q.h,0,5,_n).clone():null);sp=E.sp;}else if(fight)go(E,'form');else if(E.post){const d=dist(E.p,E.post);if(d>.4){walk(E,E.post,1.5,dt);sp=E.sp;}else{E.sp=0;if(E.ph0)turn(E,E.ph0,dt,2);}}break;
    case'wind':{if(!fight){go(E,'idle');E.wind=0;break;}const rg=E.role==='bow'||E.role==='lite',cm=!rg&&T>E.T-.32;if(cm&&E.role==='cap'&&!E.ft&&(E.lv>1||WZ.lieAll)&&Math.random()<.45){/* a wink: that one wasn't meant */E.ft=1;E.wind=1;go(E,'feint',.44);snd(E.api.pos(),'whoosh-fast-soft',.45,1.35,26);break;}if(cm&&!E.ft)E.ft=2;/* the last third of a second he has made up his mind: step aside and he misses */if(!cm){turn(E,me,dt,8);if(!rg)E.aim=(E.aim||V()).copy(me);}if(done){if(!rg&&E.aim)me=E.aim;E.wind=0;if(rg){const p=E.p.clone().multiplyScalar(R+1.45).addScaledVector(E.h,.5);wzThrow(E,E.role==='bow'?'arrow':'stone',p,(E.role==='bow'?.62:.75)+dist(E.p,me)*.028,{ring:E.role==='lite'});snd(p,E.role==='bow'?'move-spring':'whoosh-fast-soft',.4,E.role==='bow'?1.7:1,36);go(E,'shoot',.6);}
        else if(E.role==='fat'){toward(E.p,me,_a);E.mv.copy(_a);E.gbr=1;go(E,'belly',1.25);}else if(E.role==='swd'||WZT.hop&&dist(E.p,me)>2.4){const d=Math.min(6.5,dist(E.p,me));toward(E.p,me,_a);E.kv.copy(_a).multiplyScalar(d/.62);E.fallV=4.65;E.alt=.02;go(E,'leap',2);snd(E.api.pos(),'whoosh-medium-hard',.5,1.1,28);}else{toward(E.p,me,_a);E.mv.copy(_a);/* the officer stands behind the others: he runs as far as it takes, 8 m at most */E.lT=E.role==='cap'?Math.max(.34,Math.min(.62,(dist(E.p,me)-.6)/12)):.34;go(E,'lunge',.21+E.lT);if(E.P)E.P.thr=.5;snd(E.api.pos(),'whoosh-fast-soft',.6,.8,28);}me=C.me;}}break;
    case'feint':if(!fight){go(E,'idle');E.wind=0;break;}turn(E,me,dt,8);if(done)go(E,'wind',.36);break;
@@ -97671,7 +97671,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'adc5cbc03ccc',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'514a95230767',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -99172,7 +99172,7 @@ COT.draw=draw;
    Guest: KIND[ty] = {make(info, p, h) → E, set(E, st)}; everything is shown LATE ms behind, between two places he knows. His blow is worked out at once on his own screen by the same code (nobody dies of it) and goes to the host ('zh'), who looks whether it can be true.
      Who's down pays each who hit him, or stood within 60 m, in his own game (COF.far = no pay).
    'zd' what a guest gets: he is hit by the same wzStrikeMe as alone. 'zi' what the host has to know of him: ignored, down.
-   COF.k(E) = how much harder a big one is for several: its health counts 1 + .6 for each further one near (the Champion, bounties; .4 machines and beasts, .3 captains, .1 the rest). COF.stat() for the tests: tools/friends/out.py */
+   COF.k(E) = how much harder a big one is for several: its health counts 1 + .6 for each further one near (the Champion, bounties; .5 machines and beasts, .3 captains, .1 the rest). COF.stat() for the tests: tools/friends/out.py */
 var COF={on:false,KIND:{},EV:{},hf:null};
 {
 const V3=THREE.Vector3,C=CO.C,{num,int,obj}=C,LATE=170,MOD=1e7,HZ=.1,_a=new V3(),_b=new V3(),_c=new V3(),rnd=Math.round,KIND=COF.KIND,EV=COF.EV,FAR=170,PAY=60;
@@ -99217,7 +99217,7 @@ let HOME=null;const back=f=>{const q=HOME;if(!q)return;const w=WHO,fp0=fp,vd=VIT
 const wrap=E=>{if(E.coW||!E.api)return;E.coW=new Map();const h0=E.api.hit;E.api.hit=o=>{if(!COF.on)return h0(o);
   if(guest())return blow(E,o,h0);const by=BY||'h';if(!E.ally){E.coW.set(by,WZ.t);E.coH=by;E.coHT=WZ.t;if(E.sq){E.sq.coH=by;E.sq.coHT=WZ.t;}E.coB={by,spot:o.spot||null,k:o.k,kb:o.kb||.3,dir:o.dir?o.dir.clone():E.h.clone(),gun:o.gun||null};}
   const k=COF.k(E);return h0(k===1?o:{...o,dmg:(o.dmg||1)/k});};};
-const BIG=new Set(['cap','fat']);COF.k=E=>{if(!COF.on||E.ally)return 1;let n=0;for(const[,p]of ALL)if(p.angleTo(E.p)*R<70)n++;if(n<2)return 1;return 1+(E.boss||E.bty?.6:E.thing?.4:BIG.has(E.role)?.3:.1)*(n-1);};
+const BIG=new Set(['cap','fat']);COF.k=E=>{if(!COF.on||E.ally)return 1;let n=0;for(const[,p]of ALL)if(p.angleTo(E.p)*R<70)n++;if(n<2)return 1;return 1+(E.boss||E.bty?.6:E.thing?.5:BIG.has(E.role)?.3:.1)*(n-1);};
 let BY=null;COF.by=()=>BY;
 /* no pay for the host's own purse: it was somebody else's, far from here */
 COF.far=E=>{if(!COF.on||!E.coW)return false;if(PAYS!==null)return!PAYS;if(E.coW.has(me()))return false;const m=ALL.find(q=>q[0]===me());return!m||m[1].angleTo(E.p)*R>PAY;};let PAYS=null;
@@ -99315,7 +99315,7 @@ COZ.frontClean=d=>{d=C.obj(d)||{};const l={},I=IDS();for(const k of Array.isArra
 const guest=()=>COF.on&&COT.guest(),shut=()=>guest()&&!COF.making(),num=C.num,int=C.int,obj=C.obj,rnd=Math.round,V=a=>new V3(...a);
 /* nobody of the guest's own game walks about out there: the host's do */
 const NOQ=o=>({m:[],p:(o.at||new V3(0,1,0)).clone().normalize(),h:new V3(1,0,0),c:new V3(),home:new V3(0,1,0),mode:'patrol',n:0,lv:1,done:1,gone:1}),NOE=(p,h)=>({p:p&&p.isVector3?p.clone():new V3(0,1,0),h:h&&h.isVector3?h.clone():new V3(1,0,0),m:new THREE.Group(),api:{},balls:[],hp:0,maxHp:1,st:'idle',t:0,dead:true,gone:1,ally:1});
-{const f0=window.wzSquad;window.wzSquad=function(o){if(shut())return NOQ(o);/* more of them for several */const n=COF.on&&COT.host()?COF.n():1;if(n>1&&o.roles&&o.reg!==-7){const L=['hop','lite',...(o.lv>2?['vet','bow']:[]),...(o.lv>4?['swd']:[])],R0=[...o.roles],m=Math.min(4,Math.round((n-1)*.4*Math.min(1,R0.length/4+.35)));for(let i=0;i<m;i++)R0.push(L[Math.floor(Math.random()*L.length)]);o={...o,roles:R0};}return f0(o);};}
+{const f0=window.wzSquad;window.wzSquad=function(o){if(shut())return NOQ(o);/* more of them for several */const n=COF.on&&COT.host()?COF.n():1;if(n>1&&o.roles&&o.reg!==-7){const L=['hop','lite',...(o.lv>2?['vet','bow']:[]),...(o.lv>4?['swd']:[])],R0=[...o.roles],m=Math.min(4,Math.round((n-1)*.5*Math.min(1,R0.length/4+.35)));for(let i=0;i<m;i++)R0.push(L[Math.floor(Math.random()*L.length)]);o={...o,roles:R0};}return f0(o);};}
 for(const k of['wzDog','wzCatapult','wzChariot','wzElephant','wzRooster','wzEgg']){const f0=window[k];if(f0)window[k]=function(p,h){return shut()?NOE(p,h):f0.apply(this,arguments);};}
 {const f0=window.wzTower;window.wzTower=function(p,to){if(shut())return NOE(p);const E=f0.apply(this,arguments);E.coTo=to.clone();return E;};}
 {const f0=window.wzCart;window.wzCart=function(P,a,b){if(shut())return NOE(a);const E=f0.apply(this,arguments);E.coTo=b.clone();E.coP=P.i;return E;};}
