@@ -6,7 +6,7 @@
      Dry goods (FOOD_DRY) keep. What goes off disappears, with a small "Food expired" message (the user's rule; spoilSay). 'fspoiled' is only what older saves still hold: throw it away (right click in the bag) or put it on a growing crop (compostUse).
    · Fridge ('fridge', E → frOpen): the food is NOT in the item but in profile.fridges[rec.fid] {w: world, at, on, s: 12 slots of {k, b: [[how many, ms left], ...]}}. So undo, moving, selling or
      clearing a lot can't copy or lose it: frTick gives back to the bag whatever is in a fridge that isn't there any more. Without power (on: 0) its clocks run on from where they stood.
-   · Electricity, for any item: PWR_GIVE what makes it, PWR_USE what needs it (units), for the whole planet; first placed, first served. powerAt(rec) → {on, have, need}.
+   · Electricity, for any item: PWR_GIVE what makes it, PWR_USE what needs it (units), for the whole planet; first placed, first served; on the player's own planets a network of power lines at a time (13zx-pline-0core). powerAt(rec) → {on, have, need}.
    Models m_fridge, m_mill: blender/fridge/make_fridge.py. The panel's look: z-fridge.css */
 var FOOD_LASTS=864e5,SEED_LASTS=7*864e5,FOOD_DRY=new Set(['fflour','frice','fbeans','fcoffee','fnori','fsoy','fwheat','fhoney','foil','fchoc','fcocoa']);
 var foodOld=k=>k==='food'||foodIs(k)&&!FOOD_DRY.has(k)||isSeed(k),lastsMs=k=>isSeed(k)?SEED_LASTS:FOOD_LASTS,foodAll=k=>k==='food'||foodIs(k),FR_KS=null;
@@ -60,7 +60,7 @@ function compostUse(x){if(!((profile.res.fspoiled||0)>0))return;profile.res.fspo
 var PWR_GIVE={hmill:1,fwind:4,fcoalgen:6},PWR_USE={fridge:1};
 function powerList(){const it=state.items;let have=0,need=0;const L=[];for(const k in it){const r=it[k];if(r.bp||r.lot&&state.lots[r.lot]?.npc/* another player's: his own electricity */)continue;const g=PWR_GIVE[r.type],u=PWR_USE[r.type];if(g)have+=g;if(u){need+=u;L.push([r,u,need]);}}return{have,need,L};}
 function powerAt(rec){const P=powerList();if(rec&&rec.lot&&state.lots[rec.lot]?.npc)return{on:true,have:P.have,need:P.need};const x=P.L.find(q=>q[0]===rec);return{on:!!x&&x[2]<=P.have,have:P.have,need:P.need};}
-const PWR_NONE='No energy · build a Little windmill, a Wind turbine or a Coal generator',powerTxt=(P,t)=>P.on?`Uses ${enH(PWR_USE[t]||0)} an hour · ${enUsed(P)}`:P.have?`Not enough energy (needs ${enH(P.need)} an hour, there is ${enH(P.have)}) · build another Little windmill`:PWR_NONE;/* energy an hour: 13zy-energy-hud */
+var PWR_NONE='No energy · build a Little windmill, a Wind turbine or a Coal generator',powerTxt=(P,t)=>P.on?`Uses ${enH(PWR_USE[t]||0)} an hour · ${enUsed(P)}`:P.have?`Not enough energy (needs ${enH(P.need)} an hour, there is ${enH(P.have)}) · build another Little windmill`:PWR_NONE;/* energy an hour: 13zy-energy-hud */
 
 /* ---- the things ---- */
 RAD.fridge=.62;RAD.hmill=.62;
@@ -101,10 +101,10 @@ const frAll=q=>btSum(q&&q.b);
 /* once a second: clocks, power, and food of fridges that are gone back to the bag */
 function frTick(dt){FR.t+=dt;frHum();if(FR.t<1)return;FR.t=0;const now=Date.now();let went=freshSync(),chg=0;const P=powerList(),mine={},w=here(),calm=!flight&&!intro&&!moving;
   /* every fridge has its own id; a copied one gets a new one (and is empty) */
-  for(const[r,,sum]of P.L)if(r.type==='fridge'){if(!r.fid||r.fid in mine)r.fid='r'+now.toString(36)+Math.random().toString(36).slice(2,6);mine[r.fid]=sum<=P.have;}
+  for(const[r,,sum]of P.L)if(r.type==='fridge'){if(!r.fid||r.fid in mine)r.fid='r'+now.toString(36)+Math.random().toString(36).slice(2,6);mine[r.fid]=powerAt(r).on;}
   for(const k in state.items){const r=state.items[k];if(!FR_BOX[r.type]||FR_BOX[r.type].pw||r.bp||!r.fid)continue;if(r.fid in mine)r.fid='r'+now.toString(36)+Math.random().toString(36).slice(2,6);mine[r.fid]=!FR_BOX[r.type].age;}FR.on=mine;
   for(const id in profile.fridges||{}){const F=profile.fridges[id];if(frAge(F,now)){went=1;FR.v++;}
-    const at=id in mine,gone=!at&&(F.w===w?calm:F.w==='home'&&profile.homeBoom);if(at){FR.miss[id]=0;F.w=w;const on=mine[id]?1:0;if(F.on!==on){F.on=on;chg=1;if(!on&&F.s.some(Boolean))toast(`The fridge has no energy · ${P.have?'this planet has to make more':'build a Little windmill'}`);}}
+    const at=id in mine,gone=!at&&(F.w===w?calm:F.w==='home'&&profile.homeBoom);if(at){FR.miss[id]=0;F.w=w;const on=mine[id]?1:0;if(F.on!==on){F.on=on;chg=1;if(!on&&F.s.some(Boolean)){const q=P.L.find(z=>z[0].fid===id),z=q?powerAt(q[0]):P;toast(`The fridge has no energy · ${z.why==='line'?'its lot has no power line':P.have?'it has to be made first':'build a Little windmill'}`);};}}
     else if(gone&&(FR.miss[id]=(FR.miss[id]||0)+1)>2){let n=0;for(let i=0;i<F.s.length;i++)if(F.s[i])n+=frOut(F,i,Infinity);delete profile.fridges[id];delete FR.miss[id];chg=1;if(n){hotSig='';renderHot();if(!$('inv').hidden)renderBag();toast(frBox(F).back,true);}if(FR.fid===id)frClose();}}
   if(went||chg){saveProfile();if(went){hotSig='';renderHot();if(!$('inv').hidden)renderBag();}}if(FR.fid&&(went||chg||(FR.r=(FR.r||0)+1)%20===0))frRender();spoilSay();}
 {const f0=useTick;let err=0;useTick=function(dt){try{frTick(dt);}catch(e){if(!err){err=1;console.error(e);}}return f0(dt);};}
@@ -146,6 +146,6 @@ const frFree=()=>fp&&!dlg&&!fp.hs&&!fp.inRocket&&!fp.dive&&!fp.sit&&!fp.board&&!
 function frTip(){if(!frFree())return'';aimCenter();const x=labCropAt();if(!x)return'';const t=x.rec.type;
   if(FR_BOX[t]&&!FR_BOX[t].pw&&!FR_BOX[t].own){const F=frOf(x.rec.fid),n=F?F.s.filter(Boolean).length:0;return`<b>${esc(x.rec.stn||FR_BOX[t].n)}</b> · ${n} of ${FR_BOX[t].sl||FR_N}<div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Open</span></div>`;}
   if(t==='fridge'){const P=powerAt(x.rec),F=frOf(x.rec.fid),n=F?F.s.filter(Boolean).length:0;return`<b>${esc(x.rec.stn||'Fridge')}</b> · ${n} of ${FR_N}<small class="${P.on?'pwOn':'pwOff'}">${BOLT_SVG}${powerTxt(P,t)}</small><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Open</span></div>`;}
-  if(PWR_GIVE[t]){const P=powerList();return`<b>${esc(x.def.name)}</b><small class="pwOn">${BOLT_SVG}Makes ${enH(PWR_GIVE[t])} an hour · ${enUsed(P)}</small>`;}
+  if(PWR_GIVE[t]){const P=powerAt(x.rec);return`<b>${esc(x.def.name)}</b><small class="pwOn">${BOLT_SVG}Makes ${enH(PWR_GIVE[t])} an hour · ${enUsed(P)}</small>`;}
   if(heldItem()==='fspoiled'&&compostAt(x))return`<b>${esc(x.def.name)}</b> · ${Math.floor(growP(x.rec,x.def.grow)*100)}% grown<div class="keys"><span>${LMB_ICON}Put the spoiled food on it as compost</span></div>`;return'';}
 {const f0=updateBpTip0;let was='';updateBpTip0=function(el){const h=frTip();if(h){if(was!==h||!el.querySelector('b')){el.innerHTML=h;was=h;}el.classList.add('on','frT');return;}if(was){was='';el.classList.remove('frT');}return f0(el);};}

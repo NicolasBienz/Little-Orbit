@@ -34,7 +34,7 @@ const clock=()=>{const s=COV.U&&COV.U.s;if(!sw||!s)return;if(CO.role==='guest')C
 /* ================= where the rocket comes down ================= */
 const rockets=()=>[...CO.P.values()].filter(p=>p.rk).map(p=>vec(p.rk.p));
 const spot=COV.spot=()=>{const st=COV.U.st,h=CO.P.get('h'),L=Object.values(st.lots),c=h&&h.rk?vec(h.rk.p):st.landing?vec(st.landing):L.length?vec(L[0].c):new V3(0,1,0),rk=rockets(),R0=R;let best=null;R=st.size/2;
-  try{const lots=L.map(l=>({c:vec(l.c),r:(Math.max(l.w,l.h)*T/2+2.4)/R})),its=[...Object.values(st.items).filter(x=>x.p&&!x.lot&&x.type!=='wreck').map(x=>vec(x.p)),...WCL.near(st,c,50)],ok=q=>waterDist(q,st.water)>1.6&&lots.every(l=>l.c.angleTo(q)>l.r)&&rk.every(p=>p.angleTo(q)*R>8)&&its.every(p=>p.angleTo(q)*R>1.7);
+  try{const lots=L.map(l=>({c:vec(l.c),r:(Math.max(l.w,l.h)*T/2+2.4)/R})),its=[...Object.values(st.items).filter(x=>x.p&&!x.lot&&x.type!=='wreck').map(x=>vec(x.p)),...WCL.near(st,c,50),...PLINE.poles(st)],ok=q=>waterDist(q,st.water)>1.6&&lots.every(l=>l.c.angleTo(q)>l.r)&&rk.every(p=>p.angleTo(q)*R>8)&&its.every(p=>p.angleTo(q)*R>1.7);
     /* everybody begins on another side of it: two who come at the same time don't take the same place */const[e1,e2]=basisAt(c),a0=(+CO.id||1)*.89;
     for(let r=9;!best&&r<Math.max(12,Math.min(R*2.4,46));r+=1.5){const n=Math.max(8,Math.ceil(r*2));for(let k=0;k<n;k++){const a=a0+(k%2?-1:1)*Math.ceil(k/2)/n*6.2832,q=c.clone().multiplyScalar(Math.cos(r/R)).addScaledVector(e1,Math.cos(a)*Math.sin(r/R)).addScaledVector(e2,Math.sin(a)*Math.sin(r/R)).normalize();if(ok(q)){best=q;break;}}}}finally{R=R0;}
   if(!best)best=drySpot(st,c);const f=c.clone().addScaledVector(best,-c.dot(best));if(f.lengthSq()<1e-6)f.copy(basisAt(best)[0]);st.landing=best.toArray();st.landF=f.normalize().toArray();return best;};
@@ -127,7 +127,7 @@ let guarded=0;const guard=()=>{if(guarded)return;guarded=1;
     if(how==='click'){if(COV.hand.has(heldItem()))return f0.apply(this,arguments);return;}
     const A=useAim(1);if(A&&A.door){const d=fpDoorAt(5);if(d)clickDoor(d);return;}
     if(A){const r=state.items[A.key],u=COV.USE[A.type];if(!r)return;if(u&&u(A.key,r)!==false)return;if(A.type==='wreck'){enterRocket();return;}if(seat(r)){const s=sofaSeatAt();if(s)sofaSit(s);return;}if(COV.OK.has(A.type))return f0.apply(this,arguments);}
-    const q=pokeAt();if(q)pokeGo(q);};}
+    const q=pokeAt();if(q){if(String(q.k).startsWith('pl|'))q.P[3]();/* the meter of a power line: only looks */else pokeGo(q);}};}
   {const f0=updateBpTip0;updateBpTip0=function(el){f0.apply(this,arguments);if(!there()||!fp||fp.inRocket||fp.sit||fp.board||!el.classList.contains('on'))return;const A=useAim();if(!(A&&(A.door||fine(A))||pokeAt()))el.classList.remove('on');};}};
 COV.stat=()=>({on:COV.on,there:there(),lost:COV.lost,from:COV.from,fly:COV.fly,first:COV.first,title:COV.title,wait:!!W,lock:STORE.lock,order:ORB_ORDER.join(),sw});
 }
