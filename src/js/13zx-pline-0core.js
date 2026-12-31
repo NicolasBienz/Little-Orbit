@@ -17,7 +17,7 @@ var PLINE={v:0,ch:0,NEAR:3,S:{
   t:{id:'pltower',n:'Power towers',p:3,base:400,max:Infinity,span:34,h:6.1,top:10,sag:1.7,r:.95}}};
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),S=PLINE.S,_a=V(),_b=V(),r5=v=>Math.round(v*1e5)/1e5,arr=d=>[r5(d.x),r5(d.y),r5(d.z)],vec=p=>V(p[0],p[1],p[2]).normalize(),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
-const own=PLINE.own=()=>{if(!state||!state.items||state.friend)return false;const w=here();return w==='home'||w==='nhome';};
+const own=PLINE.own=()=>{if(!state||!state.items)return false;if(state.friend)return COB.on;/* a guest who may build there (13zy-co-8build) */const w=here();return w==='home'||w==='nhome';};
 /* where lines stand and count: at a friend's too (13zy-co-3visit), but there nobody lays, moves or pays */const see=PLINE.see=()=>own()||!!state&&state.visit==='friend';
 const all=PLINE.all=()=>state&&state.plines||{};
 /* towers are smaller on a tiny planet */PLINE.k=s=>s==='t'?cl(R/34,.62,1):1;

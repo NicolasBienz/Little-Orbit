@@ -735,7 +735,7 @@ function waterShow(w){waterHi.traverse(m=>m.geometry&&m.geometry.dispose());wate
     for(let k=0;k<72;k++){const a=k/72*2*Math.PI,ax=e1.clone().multiplyScalar(Math.cos(a)).addScaledVector(e2,Math.sin(a));let lo=0,hi=L[3]*1.8/R;for(let q=0;q<14;q++){const m=(lo+hi)/2;if(waterDist(c.clone().applyAxisAngle(ax,m),O)<0)lo=m;else hi=m;}
       const p=c.clone().applyAxisAngle(ax,lo);P.push(rest.lakes.length&&waterDist(p,rest)<-.05?null:p);}
     if(P.every(Boolean)){tube(P,true);continue;}const s=P.indexOf(null);for(let k=1;k<=P.length;k++){const p=P[(s+k)%P.length];if(p)seg.push(p);else{tube(seg,false);seg=[];}}tube(seg,false);}}
-function openWaterPop(d,x,y){const w=waterAt(d);if(!w)return false;if(state.visit||storeHere())return false;closePop();popSel={kind:'water',key:waterKey(w),w};waterShow(w);
+function openWaterPop(d,x,y){const w=waterAt(d);if(!w)return false;if(state.visit&&!COB.on||storeHere())return false;closePop();popSel={kind:'water',key:waterKey(w),w};waterShow(w);
   $('popT').textContent=w.river!=null?'River':w.big?'Big lake':'Small lake';$('popC').hidden=true;$('popB').innerHTML=`<p style="margin:0 0 6px;font-size:13px;color:var(--mut)">Fill it in with earth and grass. Bridges and things you built stay.</p><button data-p="drain" class="warnb">Remove it · ₵${fmt(waterPrice(w))}</button>`;
   const p=$('pop');p.hidden=false;popPlace(x,y);return true;}
 function drainWater(w){const cost=waterPrice(w),W=state.water,what=w.river!=null?'River':'Lake';if(state.credits<cost)return toast(`Not enough credits · filling it in costs ₵${fmt(cost)}`);begin();changed();state.credits-=cost;

@@ -41,7 +41,7 @@ const spot=COV.spot=()=>{const st=COV.U.st,h=CO.P.get('h'),L=Object.values(st.lo
 /* a bay with somebody's rocket in it is taken */
 {const f0=rkparkBay;rkparkBay=function(st){if(!COV.on||!COV.U||st!==COV.U.st)return f0.apply(this,arguments);const K=[];for(const p of CO.P.values())if(p.rk){const k='~rk'+p.id;st.items[k]={type:'wreck',p:p.rk.p,rocketOf:1};K.push(k);}try{return f0.apply(this,arguments);}finally{for(const k of K)delete st.items[k];}};}
 /* ================= his own game goes on ================= */
-let KP=null,KT=0,KS=0;const mine=fn=>{if(!KP)return;const P=profile,l=STORE.lock;profile=KP;STORE.lock=false;COV.mine=1;try{return fn();}finally{COV.mine=0;STORE.lock=l;profile=P;P.credits=KP.credits;}};
+let KP=null,KT=0,KS=0;const mine=fn=>{if(!KP)return;const P=profile,l=STORE.lock,cv=CREATIVE;profile=KP;STORE.lock=false;COV.mine=1;if(COB.real!=null)CREATIVE=COB.real;try{return fn();}finally{COV.mine=0;CREATIVE=cv;STORE.lock=l;profile=P;P.credits=KP.credits;}};
 /* how long the game was open counts for his farm (12v-autosell) */
 const keepOn=()=>{const n=Date.now();KP.onS=(KP.onS||0)+Math.min(90,Math.max(0,(n-KT)/1000));KT=n;},keepSave=()=>{if(!KP)return;keepOn();KS=KT;mine(saveProfile);};
 {const f0=awTick;awTick=function(dt){return COV.on?mine(()=>f0(dt)):f0(dt);};const f1=BZV.away;BZV.away=dt=>COV.on?mine(()=>f1(dt)):f1(dt);}
@@ -77,11 +77,11 @@ const drop=F=>{domeEnd(F);flight=null;flightHold(false);try{rengStop(.9);}catch(
 {const f0=startFlight;startFlight=function(){const r=f0.apply(this,arguments);if(COV.on&&flight&&flight.from==='friend'&&!COV.going){COV.going=1;if(CO.role==='guest'){CO.send('here',2);setTimeout(()=>{if(CO.role==='guest'&&COV.going)CO.hang(null);},300);}}return r;};}
 /* ================= home ================= */
 /* his own game again: the profile as it was, saving on. The world he's in is thrown away */
-const back=()=>{if(!COV.on)return;COV.on=false;document.body.classList.remove('visiting');swap(0);keepOn();for(const k of Object.keys(profile))delete profile[k];Object.assign(profile,KP);KP=null;STORE.lock=false;COV.going=0;COV.lost=null;CO.unlocked();if(CO.role==='guest')CO.hang(null);
+const back=()=>{if(!COV.on)return;COB.off();COV.on=false;document.body.classList.remove('visiting');swap(0);keepOn();for(const k of Object.keys(profile))delete profile[k];Object.assign(profile,KP);KP=null;STORE.lock=false;COV.going=0;COV.lost=null;CO.unlocked();if(CO.role==='guest')CO.hang(null);
   try{hotSig='';bagSync();hotSync();renderHot();renderInv();renderLevel();}catch(e){}};
 /* once he stands somewhere else */
 const done=()=>{sky(0);const m=minis.get('friend');if(m){scene.remove(m.g);if(m.imp)scene.remove(m.imp);minis.delete('friend');}COV.U=COV.st0=COV.snap=COV.at0=null;safely(()=>MAIL.badge());};
-COV.home=()=>{if(!COV.on)return;if(flight){if(flight.dest==='friend')COV.lost=COV.lost||'home';return;}if(LND.on){COV.later=1;return;}if(!there()){straight();return;}
+COV.home=()=>{if(!COV.on)return;COB.close();if(flight){if(flight.dest==='friend')COV.lost=COV.lost||'home';return;}if(LND.on){COV.later=1;return;}if(!there()){straight();return;}
   try{shut();if(!fp.inRocket)enterRocketNow();if(!rkInside)throw new Error('no cockpit');if(!minis.get(own()))refreshMini();startFlight(own());if(!flight)throw new Error('no flight');}catch(e){console.error('friends',e);straight();}};
 /* without the film: from the menu, when the rocket can't, and for a new game: then he's exactly where he was */
 const straight=COV.straight=()=>{if(!COV.on)return;const P=COV.at0,k=COV.k0,snap=COV.snap,first=COV.first,st0=COV.st0;if(PLD.on){if(rkInside)exitRocketQuiet();PLD.end();}back();if(rkInside)exitRocketQuiet();if(intro){const I=intro;scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro','rkTrans','title','pscock');PSC.on=false;}
@@ -110,7 +110,7 @@ const tick=dt=>{if(W&&!COV.on){if(CO.role!=='guest'){W=null;return;}if(ready()){
 /* the farm waits until he's back: it counts by the clock */{const f0=autoHarvest;autoHarvest=function(){if(COV.on)return;return f0.apply(this,arguments);};}
 /* nobody gets hungry or tired on a visit */{const f0=needBusy;needBusy=function(){return there()||f0.apply(this,arguments);};}
 {const f0=worldRow;worldRow=function(id){if(id==='friend')return COV.on&&here()!=='friend'?{ok:true,note:'Fly ▶'}:{ok:false,note:COV.on?"You're here":''};return f0.apply(this,arguments);};}
-{const f0=exitFP;exitFP=function(t){if(there()&&t!==true){toast('No building here');return;}return f0.apply(this,arguments);};}
+{const f0=exitFP;exitFP=function(t){if(there()&&t!==true&&!COB.go())return;return f0.apply(this,arguments);};}
 {const f0=PAV.go;PAV.go=function(){return COV.on?false:f0.apply(this,arguments);};}
 /* his rocket's storage, repairs and paint are at home */
 const no=()=>toast('Not while you’re visiting');
@@ -118,7 +118,7 @@ const no=()=>toast('Not while you’re visiting');
 {const f0=rkcOpen;rkcOpen=function(){if(COV.on){no();return;}return f0.apply(this,arguments);};}
 /* the keys of menus that are about his own things */
 const OFF=new Set(['KeyE','KeyI','KeyJ','KeyK','KeyB','KeyG','KeyU','KeyN','KeyX','KeyF']);
-keysFirst(e=>{if(e.type!=='keydown'||!COV.on||intro||!OFF.has(e.code)||e.ctrlKey||e.metaKey||e.target&&e.target.closest&&e.target.closest('input,textarea,select'))return;e.preventDefault();e.stopImmediatePropagation();});
+keysFirst(e=>{if(e.type!=='keydown'||!COV.on||intro||!OFF.has(e.code)||e.ctrlKey||e.metaKey||e.target&&e.target.closest&&e.target.closest('input,textarea,select')||COB.key(e))return;e.preventDefault();e.stopImmediatePropagation();});
 /* ================= what a guest can do ================= */
 const seat=r=>!!(stySeat(r)||r.type==='chair'||r.type==='sofa2'),fine=A=>{const r=state.items[A.key];return!!r&&(seat(r)&&!!sofaSeatAt()||A.type==='wreck'||!!COV.USE[A.type]&&(!COV.USE[A.type].sign||COV.USE[A.type].sign(A.key,r))||COV.OK.has(A.type));};
 /* put over everybody else's only when the first visit begins: many files that come later give the right click a meaning of their own */
