@@ -1,5 +1,5 @@
 /* ---------- things for the zoo's visitors and keepers: what there is, their small shapes ----------
-   Styles: -4b bzfeed Feed dispenser, -4c bzhut Keeper's hut, -4d bzview Viewing platform (ZTV: its measures), -4e bzinfo Info board and the animals' names (ZTN), -4f bzice Ice-cream cart, -4g bzsouv Souvenir stand. What people do with them: -4use. Tables: notes/animals-zoo.md.
+   Styles: -4b bzfeed Feed dispenser, -4c bzhut Keeper's hut, -4d bzview Viewing platform (ZTV: its measures), -4e bzinfo Info board and the animals' names (ZTN), -4f bzice Ice-cream cart, -4g bzsouv Souvenir stand, -4h bzphoto Photo wall (ZTP: its measures). What people do with them: -4use, at the photo wall -8photo. Tables: notes/animals-zoo.md.
    Skill k5 or the zoo's licence opens them. Front = +z = the visitors' side.
    What moves: anim:htAnim((t,dt,H,P,G)=>{…}) (13zx-biz-hotel-1); H = G.userData.ht {on 1 while it's used, k 0..1 follows it softly, u 0..1 where a movement is, n how much is left (0..1 for the feed; null = full), hit seconds since …}: set by -4use, read here.
    ZTK(Z,K) = small shapes for all of them: S.sil(kind,h,…) an animal cut out of a board (ZOX.SIL), S.cup, S.pel (pellets in a heap), S.ear (an ear of wheat), S.rr (a plate with round corners), S.pail, S.wheel, S.plush (a soft toy of a kind). */
@@ -13,7 +13,8 @@ var ZTX={L:[
  {id:'bzview',name:'Viewing platform',price:1300,r:1.45,bp:{wood:30,iron:8}},
  {id:'bzinfo',name:'Info board',price:160,r:.42,bp:{wood:5,iron:1}},
  {id:'bzice',name:'Ice-cream cart',price:680,r:.92,bp:{wood:10,iron:10}},
- {id:'bzsouv',name:'Souvenir stand',price:1200,r:1.05,bp:{wood:26,iron:4}}],U:{}};
+ {id:'bzsouv',name:'Souvenir stand',price:1200,r:1.05,bp:{wood:26,iron:4}},
+ {id:'bzphoto',name:'Photo wall',price:560,r:1.02,bp:{wood:18,iron:3}}],U:{}};
 {
 const PI=Math.PI,TAU=PI*2,sin=Math.sin,cos=Math.cos,W=0xfdf6e2;
 for(const o of ZTX.L)if(!ITEM_BY[o.id])ZOX.item(o.id,o.name,o.price,{rad:o.r,bp:o.bp,own:1});

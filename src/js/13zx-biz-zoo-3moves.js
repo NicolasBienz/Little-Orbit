@@ -221,4 +221,41 @@ MV.sealion={
  start:{T:1.4,i:.08,o:.5,f(u,T){const h=ky(u,0,0,.12,1,.8,.7,1.3,0);r('Body',-.16*h);r('NeckA',-.35*h);r('NeckB',-.2*h);r('Head',.10*h);r('Jaw',.45*h);t('Body',0,.03*h,-.04*h);}},
  shake:{T:1.4,i:.2,o:.3,f(u,T){const q=sin(T*29);r('Body',0,0,.07*q);r('NeckA',0,.12*q);r('Head',0,0,.4*sin(T*29-.9));blk(1);M.wet=1;}}
 };
+/* ================= in the feeding show ================= (when: 13zx-biz-zoo-7acts; M.fl: the second in which what flies to it is there) */
+Object.assign(MV.elephant,{
+ /* gathers itself, up on its hind legs, the trunk as high as it goes; down again with a thud (M.thud) */
+ tall:{T:4.9,i:.15,o:.4,f(u,T){const k=ky(u,.40,0,1.35,1,3.3,1,4.15,0),q=ky(u,0,0,.38,1,.80,0),e=ky(u,4.05,0,4.25,1,4.9,0);t('Body',0,-.09*(q+e),-.07*q);r('Body',.05*q);rear(.80*k,.03*k,.05*k);r('NeckA',.22*k);r('Head',.12*k-.12*q,.08*sin(T*1.7)*k);for(let i=0;i<7;i++)to('T'+i,[-1.0,-.70,-.50,-.35,-.10,.20,.35][i]-.05*sin(T*2.4-i*.7),0,.10*sin(T*2.1-i*.7),max(k,.5*q));ears(0,-.95*k-.12*sin(T*6)*k-.3*q);r('Jaw',.40*k);fk(0,k,-1.0+.16*sin(T*3.1),1.30,.06);fk(2,k,-1.25-.16*sin(T*3.1),1.50,.06);r('Tail',.8*k,.4*sin(T*5)*k);M.thud=u>4.1;}},
+ /* one knee bent, the other leg out before it, the trunk rolled up against its forehead */
+ bow:{T:3.6,i:.7,o:.8,f(u,T){t('Body',0,-.24,-.05);r('Body',.19);ft(0,.44,0,.04);fk(2,1,-.75,1.75,0);r('NeckA',.10);r('Head',.10+.03*sin(T*2));for(let i=0;i<7;i++)to('T'+i,[-.95,-.55,-.10,.55,.85,.80,.60][i],0,0);ears(0,-.55-.20*sin(T*3));blk(.6);r('Tail',0,.5*sin(T*4));}}
+});
+Object.assign(MV.giraffe,{
+ /* front feet wide apart, the long neck down to the ground */
+ bow:{T:4.8,i:1.2,o:1.2,f(u,T){ft(0,.12,0,.44);ft(2,.12,0,-.44);t('Body',0,-.30,0);r('Body',.17);to('NeckA',1.3,0,0,1);to('NeckB',.4,0,0,1);neck(_h.set(0,.62+.05*sin(u*2.4),2.15),.85,1);ears(0,-.30,.25*sin(u*3.1));blk(.5);r('Tail',0,.5*sin(T*3));}}
+});
+Object.assign(MV.lion,{
+ /* down, up on its hind legs and off the ground, both paws and the open mouth to what comes flying: has it at .80 s, lands at 1.2 (Pen.land lifts it) */
+ catch:{T:1.95,i:.08,o:.25,f(u,T){const q=ky(u,0,0,.28,1,.42,0),k=ky(u,.32,0,.72,1,.92,1,1.20,0),e=ky(u,1.12,0,1.30,1,1.95,0),j=ky(u,.40,0,.72,1,.79,1,.86,.20,1.95,.20);t('Body',0,-.20*q-.13*e,-.10*q);r('Body',.12*q+.12*e);rear(1.12*k,.05*k,.02*k);r('NeckA',.24*q+.20*k);r('Head',-.40*q-.02*k);r('Jaw',.90*j);for(const i of[0,2])fk(i,k,-2.05+(i?.30:0),.12,.12);ft(1,-.14*k,0,.03*k);ft(3,-.05*k,0,-.03*k);ears(-.30*k-.2*q);r('Tail',-.7*k+.3*q);r('Tail2',-.3*k);}},
+ /* sits it out: head low, one paw forward */
+ bow:{T:3.4,i:.6,o:.7,f(u,T){t('Body',0,-.10,-.10);r('Body',.26);ft(0,.30);ft(2,.26);r('NeckA',.20);r('Head',.05);r('Jaw',.10);ears(-.2,.1);r('Tail',-.6,.4*sin(T*2.6));r('Tail3',-.5,.6*sin(T*2.6-.8));blk(.4);}}
+});
+Object.assign(MV.redpanda,{
+ /* upright, both arms high, swaying from side to side */
+ wave:{i:.35,o:.5,loop:1,f(u,T){const w=sin(u*3.7);rear(1.22,.075+.014*abs(w),.02);t('Body',.035*w,0,0);r('Body',0,0,-.10*w);r('NeckA',.42,0,.06*w);r('Head',.40,.10*w,.14*w);r('Jaw',.28);r('Tail',.85,.35*w);late(()=>{for(const[s,k]of[[1,'L'],[-1,'R']]){to('LegF'+k+'1',-2.50,0,s*.30+.34*w);to('LegF'+k+'2',-.22);to('LegF'+k+'3',.35+.25*w);}});}}
+});
+Object.assign(MV.monkey,{
+ /* both hands up to what comes flying, then it eats: as after `take` */
+ catch:{T:7.8,i:.10,o:.6,f(u,T){const a=M.fl||.9;if(u<a){const X=own(M.H),w=ss(a-.60,a-.12,u);t('Body',0,.05*w,0);r('Chest',-.05*w);r('Head',-.42+.08*w,.10*sin(u*5)*(1-w));for(const i of[0,1])hand(i,_x.set(X.x+(i?-.055:.055),X.y,X.z).clone(),.25+.75*w,.35);r('Jaw',.30*w);}else MV.monkey.take.f(u-a+.31,T);}}
+});
+Object.assign(MV.sealion,{
+ /* in the middle of a leap: has the fish at M.fl */
+ gulp:{T:1.7,i:.10,o:.35,f(u,T){const a=M.fl||.6,o=ss(a-.40,a-.10,u)*ss(a+.09,a+.01,u),g=ss(a+.06,a+.25,u)*ss(a+1.0,a+.7,u);r('NeckA',-.20*o-.06*g);r('Head',-.24*o-.10*g);r('Jaw',.95*o+.16*g*(1+sin(T*17))*.5);}},
+ /* up on its front flippers, one of them waves */
+ wave:{T:3.6,i:.5,o:.5,f(u,T){const d=M.d>0?'L':'R',s=M.d>0?1:-1;r('Body',-.16,0,-s*.05);r('Chest',-.12);r('NeckA',-.10,s*.12);r('Head',-.04,s*.10,s*.12*sin(T*3));to('Fl'+d+'1',-.55,0,s*(1.25+.30*sin(u*8.5)),1);to('Fl'+d+'2',-.10,0,s*(.25+.45*sin(u*8.5-.7)),1);r('Jaw',.18+.10*sin(T*5));r('Tail',0,.3*sin(T*4));}}
+});
+/* over something: stretched out, front feet tucked, hind feet last (Pen.land carries it) */
+MV.goat.over=MV.sheep.over={T:.95,i:.08,o:.18,f(u){const c=cl(u/.80),h=sin(c*PI);r('Body',-.46*cos(c*PI)*(1-c*.15));for(let i=0;i<4;i++)ft(i,(i%2?-.24:.18)*h,(i%2?.16:.24)*h,0,i%2?.9*h:.5*h);r('NeckA',-.18*h+.25*cos(c*PI));r('Head',.08*h);ears(0,-.35*h,.25*h);r('Tail',.9);}};
+Object.assign(MV.flamingo,{
+ /* the long neck forward and down, the bill to the ground, up again */
+ bow:{T:3.4,i:.7,o:.8,f(u,T){r('Body',.16);to('NeckA',.9,0,0);to('NeckB',.5,0,0);to('NeckC',.4,0,0);bill(_h.set(0,.34+.04*sin(u*3),.86),1.15);r('Tail',0,.5*sin(T*11));blk(.6);}}
+});
 }

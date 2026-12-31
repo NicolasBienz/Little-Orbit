@@ -15,11 +15,10 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 - No friend's car is drawn anywhere yet; what one would need (pose, look, add-ons: `carUnpack`, `carDress`) is there. Looked at on 27 Dec: parts in Creative (free), a robot's real flight home, friends' avatars with drill, hook, saw and scanner, the hook at gable roofs. Looked at on 26 Dec: shields (guard, four of them), three suits, hoverboard with all upgrades (speed, three jumps, glide, first person), desk's hold switch, chainsaw on garden trees, class screen, its Controls section, skill tree.
 - `tools/worlds/boards.js`: BOARDS(1) tries every contract of every planet at every rank (52,720 orders, no fault).
 
-## Zoo, skill k5 (30 Dec): the eight enclosures and six things for visitors and keepers are in, this is still missing
-- A feeding show at a fixed hour in the zoo's books (idea: at that hour the keeper feeds one enclosure, everybody in the zoo goes there, `BZV.zooStop` and `m.meal` are the hooks). Photo wall, vet's corner, shaded bench. Each 4 styles; what they sell comes out of the ticket's price (`V.xs`).
+## Zoo, skill k5 (31 Dec): the eight enclosures, seven things for visitors and keepers and the feeding show are in, this is still missing
+- Vet's corner, shaded bench. Each 4 styles; what they sell comes out of the ticket's price (`V.xs`).
 - A second row of colours for the enclosures (fence and house); now only the coats, and who lives there (lions, petting pen).
 - Small things seen: the ball toys have gaps between their stripes, the crown of the baobab is thin, the edge of the striped arch, one corner of the elephants' palace, the gate roofs of the red pandas' grove and pagoda are plain, the ship's monkey may sit beside the crow's nest. Not looked at: the sea lion's clap, being hit (`ZOX.hurt`). By hand (30 Dec): all six placed, turned, copied, stored, sold (bm.py), every animal fed (ZH.all).
-- Children buy nothing at the ice-cream cart (they don't reach the crank).
 
 ## Running now
 Nobody works on anything (30 December, late evening UTC). Online and in main: everything on this branch; `git log` tells the rest.

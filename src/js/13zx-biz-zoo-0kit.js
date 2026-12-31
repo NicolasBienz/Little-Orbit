@@ -110,7 +110,7 @@ ZOX.Pen=class{constructor(g,D,q,L){this.g=g;this.D=D;this.q=q;this.L=L;this.A=[]
   if(ZOX.after)ZOX.after(this,dt);if(ZOX.fx)ZOX.fx(this,dt);if(this.D.live)this.D.live(this,dt);if(this.dr)for(const k in this.dr)this.dr[k].step(dt);for(const H of this.H)H.flush(this.eye,10,75);}
  /* a spot of an animal's body in this pen's own space */
  spot(A,n,p,v=new V3()){ZOX.at(A.B,n,p,v).multiplyScalar(A.sc);const c=cos(A.a),s=sin(A.a),x=v.x*c+v.z*s,z=-v.x*s+v.z*c;return v.set(x+A.x,v.y+A.y+(this.D.y||.125),z+A.z);}
- drops(c){this.dr=this.dr||{};return this.dr[c]||(this.dr[c]=ZOX.drops(this.g,c));}
+ /* n: how many of this colour may be in the air at once */drops(c,n){this.dr=this.dr||{};return this.dr[c]||(this.dr[c]=ZOX.drops(this.g,c,n));}
  snd(n,o){BZH.snd(n,this.wp||this.g.getWorldPosition(new V3()),o);}
 };
 /* the herds' own signals (13zy-zoo-herds) reach these enclosures too */
