@@ -24,7 +24,7 @@ rslPlace=V=>{const L=[];for(const k in state.items){const r=state.items[k],kd=ki
   for(const s of V.seats){const n=s.nr={plant:0,art:0,water:0,music:0,sofa:0},ids=new Set();for(const q of L){const d=q.p.distanceTo(s.tp);if(q.mu&&d<9)n.music=1;if(d>RS_NEAR+(q.kd==='water'?2:0)||/* on another storey */Math.abs(_p.copy(q.p).sub(s.tp).dot(_q.copy(s.tp).normalize()))>1.9)continue;if(q.kd==='plant')n.plant++;else{ids.add(q.id);if(q.kd==='water')n.water=1;}}n.art=ids.size;const r=seatRec(s);s.soft=r?soft(r):.5;n.sofa=s.soft>=.95?1:0;}V.placed=1;};
 const lightAt=p=>{const u=_p.copy(p).normalize(),w=u.clone().multiplyScalar(p.length()+1),c=roomAt(w),d=Math.max(.05,LIT.dayK);if(!c||!c.id)return d;return c01(Math.max(roomDay(c.v)*d,1-Math.exp(-c.G.b[c.n]*1.3)));};
 /* the shares 0..1 of what is round a chair */
-const round=(V,s)=>{if(!s.nr)rslPlace(V);const near=V.seats.filter(q=>q!==s&&q.dirt&&!q.who&&q.tp.distanceTo(s.tp)<3.5).length;return{seat:s.soft,light:c01(lightAt(s.tp)/.55),clean:c01(1-near*.34-(s.wasDirt?.6:0)),decor:Math.min(1,s.nr.art/3),plant:Math.min(1,s.nr.plant/2),menu:Math.min(1,(V.bare?0:V.menu.length-1)/9)};};
+const round=(V,s)=>{if(!s.nr)rslPlace(V);const near=V.seats.filter(q=>q!==s&&q.dirt&&!q.who&&q.tp.distanceTo(s.tp)<3.5).length;return{seat:s.soft,light:c01(lightAt(s.tp)/.55),clean:c01(1-near*.34-(s.wasDirt?.6:0)),decor:Math.min(1,s.nr.art/3),plant:Math.min(1,s.nr.plant/2),menu:RSL.cardStars(V)};};
 RSL.round=round;
 const met=(G,k)=>k[1]==='_'?G.want&&G.want.includes(k):!!(G.seat&&G.seat.nr&&G.seat.nr[k]);
 const add=(D,k,v)=>{if(!(v>.004))return;const c=D.c||(D.c={});c[k]=+((c[k]||0)+v).toFixed(3);};
@@ -99,7 +99,7 @@ RSL.boardOff=()=>{if(BD){BD.m.material.map.dispose();BD.m.material.dispose();BD.
 /* a card, but never over the open books */const SQ=[];RSL.say=o=>{if(RSL.open)SQ.push(o);else PW.card(o);};
 let bt=0;RSL.stars=dt=>{if(SQ.length&&!RSL.open)for(const o of SQ.splice(0,3))PW.card(o);if(!RSL.V.placed&&!RSL.V.miss.length)rslPlace(RSL.V);evTick(dt);if((bt-=dt)>0)return;bt=1;if(!RSL.V.miss.length)board();goals(rslSave());};
 /* ================= the panel's pages ================= */
-const CN={lost:'Left hungry',wait:'Waiting',price:'Prices',wrong:'Wrong plate',clean:'Dirty tables',seat:'Seats',light:'Light',decor:'Decoration',plant:'Plants',menu:'Dishes on the menu',wish:'Wishes'};
+const CN={lost:'Left hungry',wait:'Waiting',price:'Prices',wrong:'Wrong plate',clean:'Dirty tables',seat:'Seats',light:'Light',decor:'Decoration',plant:'Plants',menu:'Menu card',wish:'Wishes'};
 let old=0;const row=(t,v,p,c)=>`<div class="rsL"><span>${t}</span><em><u class="${c||''}" style="width:${(c01(p)*100).toFixed(0)}%"></u></em><b>${v}</b></div>`,tile=(t,v)=>`<div><b>${v}</b><small>${t}</small></div>`;
 const report=S=>{const D=old&&S.yest?S.yest:S.day,n=D.n||0,C=Object.entries(D.c||{}).map(([k,v])=>[k,v/Math.max(1,n)]).filter(e=>e[1]>=.02).sort((a,b)=>b[1]-a[1]),dd=Object.entries(D.dish||{}).filter(e=>PLATES[e[0]]).sort((a,b)=>b[1]-a[1]).slice(0,5),W=Object.entries(D.wi||{}).filter(e=>e[0][1]!=='_'||PLATES[e[0]]).sort((a,b)=>b[1]-a[1]).slice(0,6);
   return`<div class="rsW"><button data-f="day:0" class="${old&&S.yest?'':'on'}">Today</button><button data-f="day:1" class="${old&&S.yest?'on':''}" ${S.yest?'':'disabled'}>Last time</button></div><section class="rsT">${tile('Guests',D.guests)}${tile('Served',D.served)}${tile('Stars',n?(D.s/n||0).toFixed(1):'–')}${tile('Takings','₵'+fmt(D.takings))}${tile('Tips','₵'+fmt(D.tips))}${tile('Wishes',D.w?`${D.w[0]} of ${D.w[1]}`:'–')}${D.phone?tile('Phone orders',D.phone):''}</section>
@@ -116,7 +116,7 @@ const srcOf=k=>{const T=Object.keys(FOOD_FROM).filter(t=>SEED_T[t]&&FOOD_FROM[t]
   if(!L.length)return`plant ${nm}: B, House \u2192 Farm`;if(!I.length)return`look at your ${nm} and press U: Inventory`;const w=Math.min(...I.map(r=>(1-growP(r,D.grow))*D.grow));return w>0?`${nm}: ${dnaSecs(w)} left`:`harvest your ${nm}`;};
 /* the dish that lacks least: food, and the thing it's cooked on (a microwave counts once it has electricity) */
 const ST_N={oven:'an oven',micro:'a microwave',counter:'a kitchen worktop'},stMiss=id=>{const s=KC_OF[id];if(!s||!V()||(V().cook||[]).some(c=>c.only?c.only.has(id):c.st===s))return'';return s==='micro'&&Object.values(state.items).some(r=>r.type==='microwave'&&r.lot===V().lot)?'energy for the microwave':ST_N[s]||'';};RSL.stMiss=stMiss;
-const nearest=()=>{let b=null;const F=S()?RSL.larder(S(),true):profile.res;for(const id of rslMenuAll()){const N=PLATES[id].need,m=Object.keys(N).filter(k=>(F[k]||0)<N[k]),t=stMiss(id),c=m.length+(t?1.5:0);if(!b||c<b.c)b={id,m,t,c};}
+const nearest=()=>{let b=null;const F=S()?RSL.larder(S(),true):profile.res;for(const id of RSL.cardIds()){const N=PLATES[id].need,m=Object.keys(N).filter(k=>(F[k]||0)<N[k]),t=stMiss(id),c=m.length+(t?1.5:0);if(!b||c<b.c)b={id,m,t,c};}
   if(!b||!b.c)return'Food in the restaurant\u2019s fridge, or a dish you cooked';const k=b.m[0],L=b.m.slice(0,3).map(k=>FOOD_ING[k][0].toLowerCase());if(b.t)L.push(b.t);
   return`${PLATES[b.id].n}: ${L.join(', ')} \u00b7 ${k?srcOf(k):/^elec/.test(b.t)?'a little windmill makes it: B, House \u2192 Kitchen':'B, House \u2192 Kitchen'}`;};
 /* a house, a free point and no idea of cooking yet */

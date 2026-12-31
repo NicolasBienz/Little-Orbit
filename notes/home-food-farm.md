@@ -143,3 +143,13 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - Tests: `r.sh file tools/items/lot.js`, then `r.sh file tools/items/sorter.js` (51 lines, all "ok": lost, doubled, undo, copies, saves, away); `storehouse.js` = 60 storages, times; `store_look.js` = pictures of every style.
 - Business sign (13n5fc): `noRoom(...)` → `s.no` = no lot square free for a sign (the house fills the lot); need, row and goal then ask for a free square instead. `have()` = materials in the bag, `skillHas(id)` = skills. The lot's red panel stands beside `#pop` (`rmBeside`, 13n5f0).
 - `needPop([...])` (12q6) bounces the bars; while the bag is open it also lets them look in for 2.8 s (`body.npop`), so eating out of the bag shows what it did.
+
+## The restaurant's menu card (13zx-biz-rest-8-menu0 to 3, z-rest-menu.css)
+- The user's rule (31 Dec 2026): he makes the menu himself and it holds only so many dishes. Guests order only what is on it, near and far (`RSL.cardOn(S,can)` in 13n5f2 and 13n5f4).
+- Saved as `profile.rst[world].mc` = {d dishes in his order, a 1 = never touched, l look}. `S.price` and `S.off` stay as they were; `S.off` counts only while `a` is 1. An untouched card looks after itself, so an old restaurant runs on without a click.
+- Places `RMC.cap(S)`: 5, + Food level 2 and 3 one each, skill Restaurant 2, the goals 3.5, 4 and 4.5 stars one each = 12; creative 12. More dishes than places: the first count, the others wait.
+- A new dish sorts itself in (`RMC.sec`): `PLATES[id].sec` 's' 'm' 'd' 'k' if given, else its kind, else words in its name. A new starter whose name doesn't say so needs `sec:'s'`.
+- A good card = `RMC.mix(S)` {full, secs, price, liked}, 0 to 1 each: stars for the menu (`RSL.cardStars`), guests (`RMC.pull` in rslWish).
+- Money: guests spend about what they would have spent on everything he can serve (`RMC.one`: on a dear card they take the cheaper dishes more often, `RMC.SPEND`), so a small card doesn't earn more by itself. Only dear dishes: fewer guests (`RMC.PURSE`). Whoever changes prices or the number of dishes: measure again with MEARN and MAWAY.
+- Drawn by one painter (-menu1) for the page, the board over the till, the table cards, the card in the guests' hands and the chalkboard (13n5fe3). A seventh look = one entry in `RMC.LOOK`. World canvases are redrawn only when `RMC.sig(S)` changes.
+- Opens from the books (Menu card) and by right click on the board, a table card, the chalkboard or the host's stand. Tests: `tools/restaurant/lot/menu.js` (money), `menu_old.js` (old save, places, running out), `menu_hand.py` (real mouse and keys).
