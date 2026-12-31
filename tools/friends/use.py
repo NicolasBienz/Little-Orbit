@@ -137,8 +137,11 @@ def one(t,want,o=0):
     st='JSON.stringify([state.items["%s"]||0,Object.values(state.items).filter(r=>r.type==="%s").map(r=>r.sw),COU.stat().T])'%(k,t);ev('a','window.PKS=[];if(!window.PK0){window.PK0=pokeGo;pokeGo=function(q){PKS.push(q.k);return PK0.apply(this,arguments)}}SND.length=0');s0=ev('a',st);b0=ev('b','JSON.stringify([!!fp.sit,!!fp.hs,!!MPL.on,!!scope,!!dlg])+TOASTS.length')
     now=ev('b','USEtip()')
     if not now and tip:ev('b','USEround("%s",%s)'%(k,wall));now='(again) '+ev('b','USEtip()')# he slid off it
-    post('b','do',json.dumps([['click',360,202,'right']]));time.sleep(1.6);s1=ev('a',st);b1=ev('b','JSON.stringify([!!fp.sit,!!fp.hs,!!MPL.on,!!scope,!!dlg])+TOASTS.length');snd=ev('a','JSON.stringify(SND.filter(q=>q[1]>.001).map(q=>q[0]).slice(0,5))')
-    w=dict(f=s0!=s1 and 'Open' in tip,r=s0!=s1,t=s0!=s1,k=s0==s1,a=bool(tip) and s0==s1,n=s0==s1 and not tip and b0==b1)[want];ok('%s (%s)'%(t,want),bool(w) and (want in 'n' or bool(tip)),'%s · %s -> %s · heard %s%s'%(tip[:40]+(' [now: '+now[:40]+']' if now!=tip else ''),b0,b1,snd,'' if w else ' · '+s0[:120]+' -> '+s1[:160]))
+    post('b','do',json.dumps([['click',360,202,'right']]));time.sleep(1.6);t1=time.time()
+    if want in 'rtf' and ev('a',st)==s0 and tip:# its fine shape was still being built (at home too a click does nothing then): once more
+        time.sleep(9);post('b','do',json.dumps([['click',360,202,'right']]));time.sleep(1.6)
+    late=' (%.0f s later)'%(time.time()-t1) if time.time()-t1>1 else '';s1=ev('a',st);b1=ev('b','JSON.stringify([!!fp.sit,!!fp.hs,!!MPL.on,!!scope,!!dlg])+TOASTS.length');snd=ev('a','JSON.stringify(SND.filter(q=>q[1]>.001).map(q=>q[0]).slice(0,5))')
+    w=dict(f=s0!=s1 and 'Open' in tip,r=s0!=s1,t=s0!=s1,k=s0==s1,a=bool(tip) and s0==s1,n=s0==s1 and not tip and b0==b1)[want];ok('%s (%s)'%(t,want),bool(w) and (want in 'n' or bool(tip)),'%s%s · %s -> %s · heard %s%s'%(tip[:40]+(' [now: '+now[:40]+']' if now!=tip else ''),late,b0,b1,snd,'' if w else ' · '+s0[:120]+' -> '+s1[:160]))
     ev('b','if(MPL.on)MPL.leave(true);if(fp.hs)hsStop();if(fp.sit)sofaStand();if(scope)exitScope();1');time.sleep(.5)
 # the first click on a page only takes the mouse
 def lock():

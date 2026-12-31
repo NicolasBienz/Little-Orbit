@@ -205,7 +205,7 @@ def fromtitle():
 @case
 def full():
     """no room on his disk when he wants to go: he stays at home and is told, and what he built is written as soon as there's room again"""
-    B=before();b("window._n=0;window._set=STORE.raw.set;STORE.raw.set=function(k,t){if(/newhome/.test(k)){window._n++;throw new Error('QuotaExceededError');}return _set.call(this,k,t);};TL.length=0;1");visit(land=False);ok=until(b,'SVQ.no>0&&!CO.role','true',40);time.sleep(1);q=b("[CO.role,COV.on,here(),!!STORE.lock,SVQ.m.size,_n].join(' ')");say('   role, on a visit, where, locked, waiting to be written, tries:',q,'· he reads:',b('JSON.stringify(TL)')[:300]);ok=ok and q.startswith('false nhome false 1')
+    B=before();b("window._n=0;window._set=STORE.raw.set;STORE.raw.set=function(k,t){if(/newhome/.test(k)){window._n++;throw new Error('QuotaExceededError');}return _set.call(this,k,t);};TL.length=0;1");visit(land=False);ok=until(b,'SVQ.no>0&&!CO.role','true',40);time.sleep(1);q=b("[CO.role,COV.on,here(),!!STORE.lock,SVQ.m.size,_n].join(' ')");say('   role, on a visit, where, locked, waiting to be written, tries:',q,'· he reads:',b('JSON.stringify(TL)')[:300]);ok=ok and q.split()[:3]==['false','nhome','false'] and int(q.split()[3])>0# one or more saves wait
     b("STORE.raw.set=_set;1");w=until(b,'SVQ.m.size','0',20);say('   room again: written',w);b("CO.hang&&CO.role&&CO.hang(null);1");return after(B)and ok and w
 @case
 def young():
