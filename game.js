@@ -59882,8 +59882,8 @@ const ACT={rqoven(N,cm,u,t,j,c){const S=RXB.st(state.items[c.key]),b=now();if(S.
  const g0=RSL.dressGuest;RSL.dressGuest=(N,o={})=>{const r=g0(N,o);if(o.fam&&!N.reg){if(o.i<2)dyGrown(N);else{dyKid(N);N.sp=1.7;}}return r;};}
 /* ================= every frame ================= */
 /* what bakes in the pizza oven lies in it as it is (its drawing has only a pizza) */
-const inOven=V=>{for(const c of V.cook||[]){const r=c.only&&state.items[c.key];if(!r||r.type!=='rqoven')continue;const S=RXB.st(r),id=S.run>now()&&!(S.pk>now())&&S.dish&&S.dish!=='f_pizza'?S.dish+'~'/* without cutlery */:null;if(c.inO&&c.inO.id0!==id){rsFree(V,c.inO);c.inO=null;}
- if(id&&!c.inO){const z=c.o.getObjectByName('pz');if(z)c.inO=RXB.small(rsH(V,id,z.getWorldPosition(W3()),dir(c.o,0)),.9);}}};
+const inOven=V=>{for(const c of V.cook||[]){const r=c.only&&state.items[c.key];if(!r||r.type!=='rqoven')continue;const S=RXB.st(r),id=S.run>now()&&!(S.pk>now())&&S.dish&&S.dish!=='f_pizza'?S.dish+'~'/* without cutlery */:null;const o=objs.items.get(c.key)||c.o;if(c.inO&&(c.inO.id0!==id||c.inW!==o||!c.inP.equals(o.position))/* another dish, or the oven got another look or place */){rsFree(V,c.inO);c.inO=null;}
+ if(id&&!c.inO){const z=o.getObjectByName('pz');if(z){c.inW=o;c.inP=o.position.clone();c.inO=RXB.small(rsH(V,id,z.getWorldPosition(W3()),dir(o,0)),.9);}}}};
 let T1=0;const tick=(V,dt)=>{inOven(V);const X=rx(V);if((T1-=dt)<=0){T1=.5;RXB.hats(V);RXB.plates(V);if(X){for(const q of X.pass){let n=0;for(const j of V.jobs)if(j.k==='cook')n++;st(q).n=Math.min(6,n);}
   for(const q of X.buffet){st(q).k=cl(bfN(q)/8);if(bfN(q)<=2&&V.open()&&V.t>(V.rqno||0)&&!V.jobs.some(j=>j.k==='rqfill'&&j.x.k===q.k)){if(fillId()){const c=V.cook.find(c=>c.st==='counter')||V.hatch.back||V.hatch;rsJob(V,'rqfill',{x:q,p:c.p,f:c.f,secs:2.4,pose:'ckchop'});}else V.rqno=V.t+12;}}shelves(V,X);}}
  if(!X)return;if(V.rqw&&V.rqw.length)for(const w of V.rqw.slice())if(V.t>=w.t||!there(V,w.x)){V.rqw.splice(V.rqw.indexOf(w),1);V.st.plates+=w.n;hear('rqWashEnd',w.x.f.p);}
@@ -97649,7 +97649,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'af3521ea9a5e',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'ca334d796a8e',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */

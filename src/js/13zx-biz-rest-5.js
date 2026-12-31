@@ -73,8 +73,8 @@ const ACT={rqoven(N,cm,u,t,j,c){const S=RXB.st(state.items[c.key]),b=now();if(S.
  const g0=RSL.dressGuest;RSL.dressGuest=(N,o={})=>{const r=g0(N,o);if(o.fam&&!N.reg){if(o.i<2)dyGrown(N);else{dyKid(N);N.sp=1.7;}}return r;};}
 /* ================= every frame ================= */
 /* what bakes in the pizza oven lies in it as it is (its drawing has only a pizza) */
-const inOven=V=>{for(const c of V.cook||[]){const r=c.only&&state.items[c.key];if(!r||r.type!=='rqoven')continue;const S=RXB.st(r),id=S.run>now()&&!(S.pk>now())&&S.dish&&S.dish!=='f_pizza'?S.dish+'~'/* without cutlery */:null;if(c.inO&&c.inO.id0!==id){rsFree(V,c.inO);c.inO=null;}
- if(id&&!c.inO){const z=c.o.getObjectByName('pz');if(z)c.inO=RXB.small(rsH(V,id,z.getWorldPosition(W3()),dir(c.o,0)),.9);}}};
+const inOven=V=>{for(const c of V.cook||[]){const r=c.only&&state.items[c.key];if(!r||r.type!=='rqoven')continue;const S=RXB.st(r),id=S.run>now()&&!(S.pk>now())&&S.dish&&S.dish!=='f_pizza'?S.dish+'~'/* without cutlery */:null;const o=objs.items.get(c.key)||c.o;if(c.inO&&(c.inO.id0!==id||c.inW!==o||!c.inP.equals(o.position))/* another dish, or the oven got another look or place */){rsFree(V,c.inO);c.inO=null;}
+ if(id&&!c.inO){const z=o.getObjectByName('pz');if(z){c.inW=o;c.inP=o.position.clone();c.inO=RXB.small(rsH(V,id,z.getWorldPosition(W3()),dir(o,0)),.9);}}}};
 let T1=0;const tick=(V,dt)=>{inOven(V);const X=rx(V);if((T1-=dt)<=0){T1=.5;RXB.hats(V);RXB.plates(V);if(X){for(const q of X.pass){let n=0;for(const j of V.jobs)if(j.k==='cook')n++;st(q).n=Math.min(6,n);}
   for(const q of X.buffet){st(q).k=cl(bfN(q)/8);if(bfN(q)<=2&&V.open()&&V.t>(V.rqno||0)&&!V.jobs.some(j=>j.k==='rqfill'&&j.x.k===q.k)){if(fillId()){const c=V.cook.find(c=>c.st==='counter')||V.hatch.back||V.hatch;rsJob(V,'rqfill',{x:q,p:c.p,f:c.f,secs:2.4,pose:'ckchop'});}else V.rqno=V.t+12;}}shelves(V,X);}}
  if(!X)return;if(V.rqw&&V.rqw.length)for(const w of V.rqw.slice())if(V.t>=w.t||!there(V,w.x)){V.rqw.splice(V.rqw.indexOf(w),1);V.st.plates+=w.n;hear('rqWashEnd',w.x.f.p);}
