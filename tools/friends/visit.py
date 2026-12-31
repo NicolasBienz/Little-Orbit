@@ -1,7 +1,7 @@
 """The flight to a friend and home again, case by case (src/js/13zy-co-3visit.js), in the two pages of serve.py: page A is the host on a small planet of his own ('Pebble'), page B the guest ('Cobble', with a rocket that flies). After every case the guest's own game must be as before.
    python3 -u tools/friends/serve.py WEB PORT &  (WEB serves a test build made with DEV=0)      python3 -u tools/friends/visit.py PORT [setup] [walk close sent cut back early menu away late ...]      no names: all. 'setup' = both pages anew first."""
 import sys,time,json,urllib.request
-P=int(sys.argv[1]);NAMES=sys.argv[2:];T0=time.time();ROOT=__file__.rsplit('/',3)[0]
+P=int(sys.argv[1]);NAMES=sys.argv[2:];T0=time.time();ROOT=__file__.rsplit('/',3)[0];OUT='/tmp'
 def post(path,data='',t=280):return urllib.request.urlopen(urllib.request.Request(f'http://localhost:{P}{path}',data=data.encode(),method='POST'),timeout=t).read().decode()
 PY={'True':'true','False':'false','None':'null'};a=lambda js,t=280:(lambda v:PY.get(v,v))(post('/eval',js,t).strip());b=lambda js,t=280:(lambda v:PY.get(v,v))(post('/b/eval',js,t).strip())
 def say(*x):print(f'{time.time()-T0:6.1f}',*x,flush=True)
@@ -15,6 +15,7 @@ def until(f,js,want='true',secs=60,step=.5):
 def tools(f):
     for n in['tools/party/two.js','tools/worlds/go.js','tools/lead/fast.js','tools/friends/world.js']:f(open(f'{ROOT}/{n}',encoding='utf-8').read())
     f('FAST(0);1')
+def setup1():post('/b/open');tools(b);say('B',b("FRDsmall('Cobble')"))
 def setup():
     post('/reload');tools(a);say('A',a("FRDsmall('Pebble')"));post('/b/open');tools(b);say('B',b("FRDsmall('Cobble')"))
 STATE="[CO.st,here(),flight?flight.dest+' '+flight.t.toFixed(2):'-',LND.on,!!rkInside,STORE.lock,COV.on,COV.lost,CO.why].join(' ')"
@@ -31,9 +32,9 @@ def differ(x,y,p='',L=None):
     return L
 # what goes on by the clock, or is written at every save and landing (the rocket stands where it came down; the first flight of all makes the other worlds)
 import re
-OK=re.compile(r'\.(savedAt|hvT|hvO|onS|t0|fbatt.*|xpV|at|upd)(:|\.)|\.loc\b|\.visited|\.tele\.|\.fresh\.|\.needs\.|\.ckSeen|\.tripN|\.trips|\.landing|\.landF|\.hp\b|\.hotSeen|\.diary|\.myrocket\.|\.pins\.\d+\.p\b|^\.neon-orbit-[a-z]+-v1(-\d+)?: null > \{|\.pw\.mecharis\.f: null|\.pw\.[a-z]+: null > \{|\.eco: null|\.ach: null > \{"hoboom"|\.pw\.\w+\.\w+: null > \{\}|\.bag: null > \[null|\.res\.\w+: null > 0$')
+OK=re.compile(r'\.(savedAt|hvT|hvO|onS|t0|fbatt.*|xpV|at|upd)(:|\.)|\.loc\b|\.visited|\.tele\.|\.fresh\.|\.needs\.|\.ckSeen|\.tripN|\.trips|\.landing|\.landF|\.hp\b|\.hotSeen|\.diary|\.myrocket\.|\.pins\.\d+\.p\b|^\.neon-orbit-[a-z]+-v1(-\d+)?: null > \{|\.pw\.mecharis\.f: null|\.pw\.[a-z]+: null > \{|\.eco: null|\.ach: null > \{"hoboom"|\.pw\.\w+\.\w+: null > \{\}|\.bag: null > \[null|\.res\.\w+: null > 0$|\.worlds\.\d+\.level: null > 0$')
 def before():
-    b("if(typeof saveProfile==='function'&&!STORE.lock){saveProfile();if(state.visit==='nhome'){state.savedAt=Date.now();STORE.set(WORLDS.nhome.key,state);}}1");return json.loads(b('FRDown()')),b('ORB_ORDER.join()')
+    b("if(typeof saveProfile==='function'&&!STORE.lock){saveProfile();if(here()==='home')flush();if(state.visit==='nhome'){state.savedAt=Date.now();STORE.set(WORLDS.nhome.key,state);}}1");return json.loads(b('FRDown()')),b('ORB_ORDER.join()')
 def own(L):
     """without what he gets at home in this test: 60 XP for his first landing ever on that planet, and what a new page of his own Diary pays (13zy-discover-xp: his monkey 15)"""
     N=lambda k:sum(int(m[2])-int(m[1])for m in(re.match(r'\.neon-orbit-profile\.'+k+r': (\d+) > (\d+)$',d)for d in L)if m);pay=15*N(r'dxp\.c')+8*N(r'dxp\.t')+15*N(r'dxp\.r');ok=N('xp')in(pay,pay+60)
@@ -178,7 +179,41 @@ def creative():
     """the host plays in Creative: that planet is the one that is open; nothing goes from there into the guest's game, or into the host's other one"""
     a("if(CO.role)CO.shut();1");time.sleep(.5);HA=json.loads(a('FRDown()'));say('  ',a("modeSwitch(true);if(intro)endIntro({quiet:true});if(!fp)enterFP(camera.position.clone().normalize(),null);[CREATIVE,here(),R,Object.keys(state.items).length].join(' ')"));a('NODRAW(5,.05);ORB.hold=0;1');live();B=before()
     ok=visit();out();say('   the guest: creative',b('CREATIVE'),'· free',b('crFree()'),'· his figure',b(STATE));ok=ok and b('CREATIVE')=='false'and b('R')==a('R');b('CO.home()');ok=after(B)and ok;a("CO.shut();1");time.sleep(.5)
-    say('  ',a("modeSwitch(false);if(intro)endIntro({quiet:true});if(!fp)enterFP(camera.position.clone().normalize(),null);NODRAW(5,.05);[CREATIVE,here(),R].join(' ')"));a("GOTO('nhome');ORB.hold=0;1");W=json.loads(a('FRDown()'));D=[d for d in differ({k:v for k,v in HA.items()if'~'not in k},{k:v for k,v in W.items()if'~'not in k})if not OK.search(d)];say('   the host\'s other game:',D[:12]or'the same');return ok and not D
+    say('  ',a("modeSwitch(false);if(intro)endIntro({quiet:true});if(!fp)enterFP(camera.position.clone().normalize(),null);NODRAW(5,.05);[CREATIVE,here(),R].join(' ')"));a("GOTO('nhome');ORB.hold=0;1");W=json.loads(a('FRDown()'));D=[d for d in differ({k:v for k,v in HA.items()if'~'not in k},{k:v for k,v in W.items()if'~'not in k})if not OK.search(d)and'.skyT:'not in d];say('   the host\'s other game:',D[:12]or'the same');return ok and not D
+@case
+def again():
+    """twice in a row. The second time the host changes things while he's still on his way, and once more when he's there: all of it arrives. A stack that hung on his cursor isn't lost, and his Sell boxes at home go on"""
+    B=before();ok=[visit()];K='ft'+str(int(time.time()))
+    lamp=lambda i:a(f"(()=>{{const t=['lantern','lamp','mlampf'].find(q=>ITEM_BY[q]),p=fp.p.clone().addScaledVector(fp.f,({i}+3)/R).normalize();begin();state.items['{K}{i}']={{type:t,p:p.toArray(),f:fp.f.toArray(),sw:1}};changed();rebuild();commit();return 1}})()")
+    for i in range(6):lamp(i);time.sleep(.35)
+    ok.append(until(b,f"!!state.items['{K}5']",'true',10));n0=b('COW.next');b('CO.home()');ok.append(after(B))
+    b("profile.res.wood=40;profile.eco=profile.eco||{b:{},m:{},r:{}};ECO().r.mining=60000;openRinv();stClick('B','wood');saveProfile();1");say('   on his cursor:',b("held?held.n+' '+held.k:'nothing'"),'in his bag:',b('profile.res.wood'));c0=int(b('profile.credits'))
+    visit(land=False);ok.append(until(b,"!!flight&&flight.dest==='friend'&&flight.t>.05",'true',60))
+    for i in range(6,9):lamp(i);time.sleep(.35)
+    ok.append(until(b,"CO.st==='there'&&!LND.on&&!flight",'true',100));time.sleep(1.2);lamp(9);time.sleep(1.5);a('FRDsend();1');time.sleep(.5);d=b('FRDdiff()').strip("'");say('   changes counted before',n0,'now',b('COW.next'),'· the second time, differences:',repr(d[:300]));ok.append(not d and b(f"[6,7,8,9].every(i=>!!state.items['{K}'+i])")=='true')
+    w=b('COV.kept().res.wood');say('   the stack is back in his own bag:',w);ok.append(w=='40');b('CO.home()');until(b,"!COV.on&&!flight&&!LND.on&&here()",'nhome',100);g=int(b('profile.credits'))-c0;say('   his Sell boxes brought meanwhile:',g);ok.append(g>0)
+    b(f"profile.res.wood=0;if(profile.bag)profile.bag=profile.bag.map(k=>k==='wood'?null:k);profile.credits={c0};delete ECO().r.mining;saveProfile();1");r=after(B,new=r'\.(eco|res\.wood|credits|bag|giftV|rinv)\b');a(f"begin();for(let i=0;i<10;i++)delete state.items['{K}'+i];changed();rebuild();commit();1");return r and all(ok)
+@case
+def title():
+    """the main menu while he's on his way there: he turns round, then stands on the title with his own game behind it"""
+    B=before();visit(land=False);ok=until(b,"!!flight&&flight.dest==='friend'&&flight.t>.2",'true',60);b('openMenu();goMainMenu();1');r=after(B,'nhome title',new=r'\.bag\b')and until(b,"!!intro&&!!intro.menu&&!$('title').hidden",'true',30);q=b("[!!intro&&!!intro.menu,$('title').hidden,$('menuWrap').hidden,$('fade').style.opacity||0,CO.why].join(' ')");say('   title there, title hidden, menu hidden, dark, why:',q);b("if(intro)endIntro({quiet:true});if(!fp)enterFP(camera.position.clone().normalize(),null);NODRAW(5,.05);GOTO('nhome');ORB.hold=0;FRDlive(4);1");return r and ok and q.startswith('true false true 0')
+@case
+def fromtitle():
+    """he begins the visit on the title; in the cockpit he wants the main menu again: he has it, and Play works"""
+    B=before();b('goMainMenu();1');ok=until(b,'!!intro&&!!intro.menu','true',20);visit(land=False);ok=until(b,'COV.on&&PLD.on&&!!rkInside&&!flight','true',40)and ok;time.sleep(.6);b('goMainMenu();1');r=after(B,'nhome title')and until(b,"!!intro&&!!intro.menu&&!$('title').hidden",'true',30);q=b("[!!intro&&!!intro.menu,$('title').hidden,PLD.on].join(' ')");say('   title there, title hidden, still in space:',q)
+    b("$('tiPlay').click();1");p=until(b,'!intro||PLD.on||!!intro.go||$("title").hidden','true',20);say('   Play:',b("[!!intro,$('title').hidden,PLD.on,here(),STORE.lock].join(' ')"));time.sleep(1);b("if(PLD.on){if(rkInside)exitRocketQuiet();PLD.end();}if(intro)endIntro({quiet:true});if(!fp)enterFP(camera.position.clone().normalize(),null);NODRAW(5,.05);GOTO('nhome');ORB.hold=0;FRDlive(4);1");return r and ok and p and q.startswith('true false false')
+@case
+def full():
+    """no room on his disk when he wants to go: he stays at home and is told, and what he built is written as soon as there's room again"""
+    B=before();b("window._n=0;window._set=STORE.raw.set;STORE.raw.set=function(k,t){if(/newhome/.test(k)){window._n++;throw new Error('QuotaExceededError');}return _set.call(this,k,t);};TL.length=0;1");visit(land=False);ok=until(b,'SVQ.no>0&&!CO.role','true',40);time.sleep(1);q=b("[CO.role,COV.on,here(),!!STORE.lock,SVQ.m.size,_n].join(' ')");say('   role, on a visit, where, locked, waiting to be written, tries:',q,'· he reads:',b('JSON.stringify(TL)')[:300]);ok=ok and bool(re.match(r'false nhome false [1-9]',q))
+    b("STORE.raw.set=_set;1");w=until(b,'SVQ.m.size','0',20);say('   room again: written',w);b("CO.hang&&CO.role&&CO.hang(null);1");return after(B)and ok and w
+@case
+def young():
+    """he still lives on Provisional Home, his rocket flies, he has never seen another world: the one big button in the cockpit takes him home from his friend"""
+    b("STORE.lock=false;for(const k of STORE.keys())STORE.del(k);STORE.lock=true;1");post('/b/again');tools(b);say('  ',b("(()=>{if(intro)endIntro({quiet:true});profile.introDone=1;profile.level=1;delete profile.homeBoom;delete profile.newHome;$('title').hidden=true;document.body.classList.remove('title','intro');if(!fp)enterFP(camera.position.clone().normalize(),null);const w=Object.values(state.items).find(r=>r.type==='wreck');w.p=drySpot(state,new THREE.Vector3(...w.p)).toArray();w.f=basisAt(new THREE.Vector3(...w.p))[0].toArray();w.land=1;delete w.float;rebuild();commit();NODRAW(5,.05);flush();saveProfile();return[here(),R,homeLeft(),wreckInfo().ok].join(' ')})()"));live();B=before();ok=[visit()]
+    b("if(!rkInside)enterRocketNow();RI.tr=null;RI.deck=0;RI.seat='pilot';STEP(2,.05);renderCock();1");q=b("[homeLeft(),leaveState().ok,leaveState().t,CK.btns.map(b=>b.id).join()].join(' | ')");say('   in the cockpit: left home before, may fly, the button, all buttons:',q);ok.append('FLY HOME'in q and'leave'in q)
+    open(f'{OUT}/young.jpg','wb').write(urllib.request.urlopen(urllib.request.Request(f'http://localhost:{P}/b/shot',data=b'',method='POST'),timeout=60).read())
+    b('leaveGo();1');r=after(B,'home');say('   where he stands:',b("[here(),!!fp,$('fade').style.opacity||0,CO.why,!!profile.newHome].join(' ')"));b("STORE.lock=false;for(const k of STORE.keys())STORE.del(k);STORE.lock=true;1");setup1();return r and all(ok)
 if 'setup' in NAMES:setup();NAMES.remove('setup')
 if not NAMES:NAMES=list(C)
 bad=[]

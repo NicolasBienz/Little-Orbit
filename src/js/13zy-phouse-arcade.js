@@ -17,7 +17,7 @@ const lo=document.createElement('canvas');lo.width=W;lo.height=H;const X=lo.getC
  big=(s,y,c,k=2)=>{txt(s,W/2+k,y+k,'k',k,1);txt(s,W/2,y,c,k,1);},
  bar=(S)=>{px(0,0,W,11,'k');txt(S.sc,3,3,'y');txt('HI '+Math.max(best(S.id)[0]||0,S.sc),W/2,3,'c',1,1);for(let i=0;i<S.li;i++)spr(HEART,W-9-i*9,3);};
 const HEART=['.rr.rr.','rwrrrrr','rrrrrrr','.rrrrr.','..rrr..','...r...'];
-const best=id=>(profile.arc&&profile.arc[id])||[];ACD.best=best;
+const best=id=>ACD.his&&ACD.his[id]||(profile.arc&&profile.arc[id])||[];ACD.best=best;/* at a friend's his scores (13zy-co-6crowdb) */ACD.idOf=r=>idOf(r);
 const keep=S=>{if(S.kept||S.sc<=0)return;S.kept=1;const A=profile.arc||(profile.arc={}),L=[...(A[S.id]||[]),S.sc].sort((a,b)=>b-a).slice(0,5);S.rec=L[0]===S.sc&&!(A[S.id]||[]).includes(S.sc);A[S.id]=L;try{saveProfile();}catch(e){}};
 const hurt=(S)=>{S.li--;S.sh=.35;snd('impact-medium-soft',{g:.4,rate:1.2});if(S.li<=0){S.over=1;S.ot=0;snd('gd-whistle',{g:.12,rate:.7,dur:.9});}};
 /* ---- sparks and floating numbers, for every game ---- */

@@ -140,10 +140,10 @@ def switches():
 def remembered():
     """the host allows him once: next visit he may at once; somebody else with the same name may not; taken away = forgotten"""
     st="JSON.stringify((STORE.get('neon-orbit-friends-settings',{}).bw||[]).map(q=>q[0]))";gone=lambda:(b('COB.close();CO.home();1'),until(b,"!COV.on&&!flight&&!LND.on&&!ENG.cine&&!intro",'true',100),out(False),until(a,'CO.P.size','0',30))
-    start(1,False);a("COB.allow('1',false);1");ok(a(st)=='[]','somebody is kept already: '+a(st));until(b,'COB.may()','false',6);a("COB.allow('1',true);1");u=b('CO.S.u');ok(json.loads(a(st))==[u],'not kept: '+a(st));ok(u not in a('JSON.stringify(CO.see())')+a('JSON.stringify(COB.see())')+a('document.body.innerHTML'),'his letters can be read')
+    start(1,False);a("COB.allow('1',false);1");ok(a(st)=='[]','somebody is kept already: '+a(st));until(b,'COB.may()','false',6);a("COB.allow('1',true);1");own_=b('CO.S.u');u=a("CO.P.get('1').u");ok(u!=own_,'the host knows his own letters');ok(json.loads(a(st))==[u],'not kept: '+a(st));ok(u not in a('JSON.stringify(CO.see())')+a('JSON.stringify(COB.see())')+a('document.body.innerHTML'),'his letters can be read')
     gone();ok(visit(),'no second visit');out(False);ok(until(b,'COB.may()','true',10)and True,'he has to ask again');ok(b('COB.may()')=='true','he may not, the second time')
-    gone();b("CO.S.u='zzzzzzzzzzzzzzzz';1");ok(visit(),'no third visit');out(False);time.sleep(5);ok(a("CO.P.get('1').u")=='zzzzzzzzzzzzzzzz','the other letters did not arrive');ok(b('COB.may()')=='false','the name alone was enough')
-    gone();b(f"CO.S.u='{u}';1");ok(visit(),'no fourth visit');out(False);until(b,'COB.may()','true',10);a("COB.allow('1',false);1");ok(a(st)=='[]','not forgotten: '+a(st));until(b,'COB.may()','false',6);ok(b('COB.may()')=='false','he still may')
+    gone();b("CO.S.u='zzzzzzzzzzzzzzzz';1");ok(visit(),'no third visit');out(False);time.sleep(5);ok(a("CO.P.get('1').u")!=u,'the same mark for other letters');ok(b('COB.may()')=='false','the name alone was enough')
+    gone();b(f"CO.S.u='{own_}';1");ok(visit(),'no fourth visit');out(False);until(b,'COB.may()','true',10);a("COB.allow('1',false);1");ok(a(st)=='[]','not forgotten: '+a(st));until(b,'COB.may()','false',6);ok(b('COB.may()')=='false','he still may')
 @case
 def away():
     """the host is on another planet: B says so, the menu stays shut; when he is back it opens"""

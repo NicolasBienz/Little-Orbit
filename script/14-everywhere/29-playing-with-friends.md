@@ -51,6 +51,7 @@
 *One of these says why:*
 
 - **SCREEN:** Nobody answers. Is their planet open?
+- **SCREEN:** No room left for saves. Free some space first *(your own disk is full, so you stay at home)*
 - **SCREEN:** No direct line between your homes
 - **SCREEN:** *(you are both in the same home)* Allow Little Orbit in Windows' firewall on both computers.
 - **SCREEN:** No internet
@@ -87,6 +88,7 @@
 ## Home again
 
 - **YOU:** Fly home
+- **SCREEN:** FLY HOME · Your own planet is waiting *(the big button in your cockpit, if you still live on Provisional Home)*
 
 *Or it ends without you:*
 
