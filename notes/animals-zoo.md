@@ -44,6 +44,7 @@ Home pens: llamas go to the hay and the trough, the capybaras on land to the cra
 Speed (zoobench, ms a frame): before .34 · after .32 to .36 (those out of the picture are posed every sixth frame).
 Traps: `B.S` of a CRK.Body is its size (don't write to it); `A.W` belongs to 13zy-zoo-herds; an act is cut short when `S.tv` or `S.v` > .05.
 Tests: `tools/items/zoostrip.js` (poses), `zoolive.js` (a day fast, who is inside whom), `zoolive2.js` (you).
+The inside of a mouth (31 Dec): `maw(C, hinge, …)` in 13zx-creatures3b-moves = bone 'Mouth', nothing while the jaw is shut, as open as the jaw (llama, jaguar, capybara, tortoise; the monkey has its own). Whoever opens a jaw wider than about .3 needs one, or the lower jaw floats loose under the face. Look: `ZSTRIP('capybara',['yawn'],{n:6,ang:.8,h:.6,cy:.62})`.
 
 ## Skill k5: nine kinds in eight enclosures (`13zx-biz-zoo-*`, `ZOX`)
 
