@@ -10700,7 +10700,7 @@ const leaves=rec=>{const K=pk(rec);return K.v===4?2:K.v<2&&K.id!=='toadstool'?1:
 brGives=function(key){const rec=state.items[key];if(!rec||rec.type!=='wplant'||theirs(key))return null;const l=leaves(rec);if(!l)return null;const w=brWhen(rec),d=now()-(rec.lt||0);return{rec,key,l:d>=15000||d<0?l:0,b:w==='r'?1:w==='w'?.5:0,bb:pk(rec).bb,max:l};};
 /* the plant he looks at: what the ray hits, or, when it hits nothing at all, the one nearest to the middle of the view. Its leaves have gaps, so a little to the side counts */
 brAt=function(maxD=4.5){if(!fp||fp.inRocket||fp.sit||LOTCAM.on||state.magV)return null;const o=pickObj([groups.walls,groups.items],maxD);if(o){if(o.userData.kind!=='items')return null;const G=brGives(o.userData.key);return G&&near(o)?G:null;}
-  let b=null,m=.90;const e=ray.ray.origin,d=ray.ray.direction,p=V();for(const key of list()){const q=objs.items.get(key);if(!q||!near(q))continue;const rec=state.items[key];p.copy(q.position).setLength(q.position.length()+(pk(rec).v===4?.45:.18)*(rec.sc||1)).sub(e);const c=p.normalize().dot(d);if(c>m&&brGives(key)){m=c;b=key;}}return b?brGives(b):null;};
+  let b=null,m=.90;const e=ray.ray.origin,d=ray.ray.direction,p=V();for(const key of list()){const q=objs.items.get(key);if(!q||!near(q))continue;const rec=state.items[key];if(!rec)continue;p.copy(q.position).setLength(q.position.length()+(pk(rec).v===4?.45:.18)*(rec.sc||1)).sub(e);const c=p.normalize().dot(d);if(c>m&&brGives(key)){m=c;b=key;}}return b?brGives(b):null;};
 const near=o=>{const a=fp.p.clone().multiplyScalar(R+(fp.y||0)).distanceTo(o.position);return a<3.4;};
 let LS={t:-9,st:null,L:[],p:V()};const list=()=>{const t=performance.now();if(LS.st===state&&t-LS.t<800&&LS.p.distanceToSquared(fp.p)*R*R<.6)return LS.L;LS.t=t;LS.st=state;LS.p.copy(fp.p);LS.L=[];const me=fp.p.clone().multiplyScalar(R);for(const[k,o]of objs.items){const r=state.items[k];if(r&&r.type==='wplant'&&o.position.distanceToSquared(me)<25&&leaves(r))LS.L.push(k);}return LS.L;};
 /* ================= the right button ================= */
@@ -96002,7 +96002,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'7ee1f53a0949',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'07f69d98654b',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
