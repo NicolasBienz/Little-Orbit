@@ -510,7 +510,7 @@ body.quit #c{visibility:hidden}
 .skTop>*{pointer-events:auto}.skTop h2{margin:0;font-size:22px;color:#e8c770;font-family:Georgia,"Times New Roman",serif;letter-spacing:.06em;text-shadow:0 0 12px #e8c77055}
 #skLvl{display:flex;align-items:center;gap:10px;flex:1;min-width:240px;font-size:14px}.skPts{color:#ffd34d;margin-left:auto;font-size:16px}
 .skBar{display:inline-block;width:150px;height:8px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden}.skBar i{display:block;height:100%;background:linear-gradient(90deg,#e8c770,#fff2c0)}
-#skX,#skFit{background:#0b0906cc;border:1px solid #7a6640;color:#f2e2b8;border-radius:6px;padding:7px 14px;cursor:pointer;font:inherit}
+#skX,#skFit,#skUn{background:#0b0906cc;border:1px solid #7a6640;color:#f2e2b8;border-radius:6px;padding:7px 14px;cursor:pointer;font:inherit}
 .skNote{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);margin:0;max-width:min(780px,92vw);text-align:center;font-size:12.5px;color:#b9ab88;opacity:.85;pointer-events:none}
 #skSvg .skN{cursor:pointer;outline:none}#skSvg .skN.shut{cursor:default}#skSvg .skN:focus-visible circle:nth-of-type(1){stroke:#fff}
 #skSvg .skN:hover>circle{filter:brightness(1.35)}

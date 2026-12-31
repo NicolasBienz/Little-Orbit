@@ -130,7 +130,10 @@ function skillBuy(id){skillMigrate();const N=SKILL_BY[id];if(!N||skillHas(id))re
   if(skillPoints()<need)return toast(`${N.name} needs ${need} more skill point${need>1?'s':''}${free?` (after your ${free} free one${free>1?'s':''})`:''} · level up by building, chopping, mining and farming`);
   profile.skills[id]=1;if(free>0){profile.psUsed=profile.psUsed||{};profile.psUsed[id]=free;}saveProfile();cue('skillUp');
   const how=free?` with ${free===N.cost?'':free+' '}free profession point${free>1?'s':''}`:'';
-  toast(N.id==='hb'?`Unlocked: Hoverboard${how} · craft one in your inventory (I)`:N.items.length?`Unlocked: ${N.name}${how} · find it in the build menu (B), ${N.tab||skTab(N.tree)} tab${N.got?' · '+N.got+' (I)':''}`:`Unlocked: ${N.name}${how} · ${N.got||N.desc}`,true);skRender();skSpendSync();try{beltRender();}catch(e){}}
+  SKV.un.push(id);toast(N.id==='hb'?`Unlocked: Hoverboard${how} · craft one in your inventory (I)`:N.items.length?`Unlocked: ${N.name}${how} · find it in the build menu (B), ${N.tab||skTab(N.tree)} tab${N.got?' · '+N.got+' (I)':''}`:`Unlocked: ${N.name}${how} · ${N.got||N.desc}`,true);skRender();skSpendSync();try{beltRender();}catch(e){}}
+/* a click spends the point at once: as long as the tree stays open it can be taken back, the last one first (SKV.un; the button Undo, Ctrl+Z) */
+function skUndo(){const id=SKV.un.pop(),N=SKILL_BY[id];if(!N||!profile.skills[id])return skRender();const fr=profile.psUsed?.[id]||0;delete profile.skills[id];if(profile.psUsed)delete profile.psUsed[id];saveProfile();cue('swap');
+  toast(`${N.name} taken back · ${N.cost}${fr===N.cost?' free':''} point${N.cost>1?'s':''}`,true);SKV.hov=null;skRender();skSpendSync();try{beltRender();}catch(e){}}
 /* the War Zone skills' pictures: minimal cartoon drawings (flat fills, one ink line), like the title buttons */
 var SK_ICON_SVG={hboard:'<g transform="rotate(-10)"><ellipse cx="-9" cy="10.500" rx="6" ry="2.600" fill="#7fe0ff"/><ellipse cx="9" cy="10.500" rx="6" ry="2.600" fill="#7fe0ff"/><path d="M-20-6.500c2 5 4.500 6.500 8 6.500h25c3.500 0 6-2.500 7.500-6 1.200 7-2 11-7.500 11h-25c-5.500 0-9-4-8-11.500Z" fill="#19b89a"/><path d="M-5 0v5M4 0v5" stroke="#ff9a2e" stroke-width="3.600"/></g><path d="M-19 17h9M-6 20h12M10 16h8" fill="none" stroke="#7fe0ff"/>',
   forage:'<path d="M-2 18 C-18 10 -18 -8 -4 -18 C8 -8 10 8 -2 18Z" fill="#6fcf5a"/><path d="M-3 18 V-8" fill="none"/><circle cx="12" cy="11" r="8" fill="#b9bec8"/>',
@@ -232,7 +235,7 @@ function portLoop(){const el=$('skills');if(!el||el.hidden){PORT.raf=0;return;}P
    planet in an ornate frame) with a socket for each branch; each branch's skills run outward from its socket along curved
    gold paths, the cheap decorations close in, the machines that earn far out, the biggest at the end. Faint paths and dots
    between the branches are only decoration. Drag to pan, wheel to zoom, hover for details, click to unlock ---- */
-var SKV={x:0,y:0,s:1,fit:true,drag:null,hov:null};
+var SKV={x:0,y:0,s:1,fit:true,drag:null,hov:null,un:[]};
 /* round the circle clockwise from the top: Resource gathering, Factory, Food, Management, Roleplaying, Magic, Exploration, War Zone
    (the user's order), with the hoverboard between Magic and Exploration, Supply between Factory and Food */
 const SK_ANG={},SK_RC=150;['mining','factory','food','manage','cartoon','magic','atlantis','warzone'].forEach((k,i)=>SK_ANG[k]=-90+i*360/8);
@@ -261,9 +264,9 @@ function skPlace(L,T,fs){const B=T.map(b=>[...b,3]),out=new Map(),w1=fs*.57;for(
     out.set(P,b);B.push([b.x,b.y,b.x+b.w,b.y+b.h,2]);}
   return out;}
 function skEl(){let el=$('skills');if(el)return el;el=document.createElement('section');el.id='skills';el.hidden=true;el.setAttribute('aria-label','Skill tree');
-  el.innerHTML='<svg id="skSvg" xmlns="http://www.w3.org/2000/svg"></svg><header class="skTop"><h2>Skill tree</h2><div id="skLvl"></div><button id="skFit" title="Show the whole tree">Fit</button><button id="skX">Close</button></header>'
+  el.innerHTML='<svg id="skSvg" xmlns="http://www.w3.org/2000/svg"></svg><header class="skTop"><h2>Skill tree</h2><div id="skLvl"></div><button id="skUn" title="Ctrl+Z" hidden>Undo</button><button id="skFit" title="Show the whole tree">Fit</button><button id="skX">Close</button></header>'
     +'<div id="skTip" hidden></div><p class="skNote">The number under the Professions indicate how many points have been spent by players in each profession. Lower numbers mean lower supply, which could indicate high demand in the market</p>';
-  document.body.appendChild(el);$('skX').onclick=skClose;$('skFit').onclick=()=>{SKV.fit=true;skView();};
+  document.body.appendChild(el);$('skX').onclick=skClose;$('skUn').onclick=skUndo;addEventListener('keydown',e=>{if(el.hidden||!(e.ctrlKey||e.metaKey)||e.code!=='KeyZ')return;e.preventDefault();e.stopImmediatePropagation();if(SKV.un.length)skUndo();},true);$('skFit').onclick=()=>{SKV.fit=true;skView();};
   const sv=$('skSvg');
   sv.addEventListener('click',e=>{if(SKV.moved)return;const b=e.target.closest('[data-sk]');if(b)skillBuy(b.dataset.sk);});
   sv.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const b=e.target.closest('[data-sk]');if(b){e.preventDefault();skillBuy(b.dataset.sk);}});
@@ -290,7 +293,7 @@ var SKPQ=0;
 function skPics(){if(SKPQ)return;let W=null,id='';const go=()=>{SKPQ=0;const el=$('skills');if(!el||el.hidden)return;const m=el.querySelector('image[data-lz]');if(!m)return;const N=SKILL_BY[m.dataset.lz];
    try{const it=N&&N.items.map(k=>ITEM_BY[k]).find(q=>q);if(it&&id!==N.id){id=N.id;W=iconWarm(()=>it.make());}if(it&&W&&!W()){SKPQ=setTimeout(go,30);return;}const q=N&&skThing(N);for(const e of el.querySelectorAll(`image[data-lz="${m.dataset.lz}"]`)){if(q)e.setAttribute('href',q.icon);e.removeAttribute('data-lz');}}catch(e){console.warn('skill picture',e);m.removeAttribute('data-lz');}
    SKPQ=setTimeout(go,30);};SKPQ=setTimeout(go,60);}
-function skRender(){const el=skEl();if(el.hidden)return;/* the line at the foot explains the numbers under the branches: only when there are any */{const n=el.querySelector('.skNote');if(n)n.hidden=!SKSPEND.tot;}const{L,into,need}=xpLevel(profile.xp||0),pts=skillPoints();
+function skRender(){const el=skEl();if(el.hidden)return;$('skUn').hidden=!SKV.un.length;/* the line at the foot explains the numbers under the branches: only when there are any */{const n=el.querySelector('.skNote');if(n)n.hidden=!SKSPEND.tot;}const{L,into,need}=xpLevel(profile.xp||0),pts=skillPoints();
   const fTot=psFreeTotal(),fTip=psStyles().map(id=>PS_BY[id].all?`${PS_BY[id].name}: ${psPoolLeft()} free, max ${PS_ALLMAX} in each skill`:psWhole(PS_BY[id].tree)?`${PS_BY[id].name}: all of ${psTreeAll(PS_BY[id].tree)}`:`${PS_BY[id].name}: ${psOwnLeft(PS_BY[id].tree)} free in ${psTreeName(PS_BY[id].tree)}`).join(' · ');
   $('skLvl').innerHTML=`<b>Level ${L}</b><span class="skBar"><i style="width:${Math.round(into/need*100)}%"></i></span><span>${into} / ${need} XP</span><b class="skPts">${pts} point${pts===1?'':'s'}</b>${fTot?`<b class="skFreeH" title="${fTip}">★ ${fTot} free</b>`:''}`;
   const LY=skLayout(),fs=skFs(skScale(LY)),fb=Math.max(22,fs*1.05),TB=[],o=[],RC=SK_RC;let sd=3;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
@@ -343,7 +346,7 @@ function skRender(){const el=skEl();if(el.hidden)return;/* the line at the foot 
     const b=NM.get(P),y0=b.v===0?.8:b.v===2?-b.ln.length+.85:.35-(b.ln.length-1)/2,yy=b.v===0?b.y:b.v===2?b.y+b.h:P.y,xx=b.k==='middle'?P.x:b.k==='start'?b.x:b.x+b.w;
     o.push(`<text class="skLbl${has?' own':''}" text-anchor="${b.k}" transform="translate(${xx.toFixed(1)} ${yy.toFixed(1)})">${b.ln.map((t,q)=>`<tspan x="0" y="${(y0+q).toFixed(2)}em">${t}</tspan>`).join('')}</text></g>`);});
   $('skSvg').innerHTML=o.join('');skPics();skView();try{portDraw();}catch(e){}if(SKV.hov){const h=SKV.hov;SKV.hov=null;const t=$('skTip');if(t&&!t.hidden)skTip(h,{clientX:parseFloat(t.style.left)-18,clientY:parseFloat(t.style.top)-18});}}
-function skOpen(){if(intro||!profile)return;skillMigrate();const el=skEl();el.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}SKV.fit=true;skRender();skSpendSync();if(!PORT.raf)portLoop();}
+function skOpen(){if(intro||!profile)return;skillMigrate();const el=skEl();el.hidden=false;SKV.un.length=0;keys.clear();try{document.exitPointerLock();}catch(e){}SKV.fit=true;skRender();skSpendSync();if(!PORT.raf)portLoop();}
 function skClose(){const el=$('skills');if(!el||el.hidden)return;el.hidden=true;const t=$('skTip');if(t)t.hidden=true;canvas.focus();}
 addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;const el=$('skills'),open=el&&!el.hidden;
   if(e.code==='Escape'&&open){e.preventDefault();e.stopImmediatePropagation();skClose();return;}
