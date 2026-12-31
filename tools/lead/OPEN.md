@@ -20,9 +20,13 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 - A second row of colours for the enclosures (fence and house); now only the coats, and who lives there (lions, petting pen).
 - Small things seen: the ball toys have gaps between their stripes, the crown of the baobab is thin, the edge of the striped arch, one corner of the elephants' palace, the gate roofs of the red pandas' grove and pagoda are plain, the ship's monkey may sit beside the crow's nest. Not looked at: being hit (`ZOX.hurt`). By hand (30 Dec): all six placed, turned, copied, stored, sold (bm.py), every animal fed (ZH.all).
 
+## Lights (31 Dec): LED lamps and strip lights are in (notes/items.md), this could still come
+- Strips and light shapes on curved walls (nothing at all hangs there yet; idea: bend the strip along the curve, `w.cv`), "Round the room" with one click.
+- Seen, left as it is: a right click on the bare floor inside a light ring switches the ring.
+
 ## Running now
-Nobody works on anything (30 December, late evening UTC). Online and in main: everything on this branch; `git log` tells the rest.
-Waiting for the user: the Discord application ID (`DISCORD_ID` in 13zy-app-discord is empty, then it is an ordinary update of the game); which end goal the game gets (nothing is built until he picks).
+Nobody works on anything (31 December, morning UTC). Online and in main: everything on this branch; `git log` tells the rest.
+Waiting for the user: the go-ahead for playing with friends (`tools/friends/PLAN.md`: the plan, nothing is built yet); the Discord application ID (`DISCORD_ID` in 13zy-app-discord is empty, then it is an ordinary update of the game); which end goal the game gets (nothing is built until they pick).
 Left over from the finished helpers: hotel, restaurant, zoo (sections here), clothes (notes/clothes.md: small flaws), newcomers (tools/lead/open/newcomer1.md, newcomer2.md: what they saw and left).
 Left over from the evening of 28 December: the Red Monster on Hard was never beaten by a test player (5 of 8 eyes at best; the user's x3 enemies and x4 damage kill him: the user decides); 1 drop of 800 fell through a hand; the Automator's first plate with one drill takes 10 minutes, and nobody checked that a real newcomer can pay for each step in time.
 Forbidden Forest and Intergalactic Trading Facilities are deleted (the user, 27 December): Lumbra is the wizard planet, the Corner Store city the trading one. No new planet unless the user asks.

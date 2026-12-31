@@ -1,5 +1,7 @@
 # Helpers of the lead session
 
+What a helper is told at its start: `BRIEF.md` (common part), then its own part, files, branch and the user's own words.
+
 They expect to lie in /tmp/op (two in /tmp/tests): `mkdir -p /tmp/op /tmp/tests && cp tools/lead/* /tmp/op/ && cp tools/lead/art* /tmp/tests/`. PORT = a test browser of tools/items/serve.py (tools/items/README.md).
 Player's build: `DEV=0 python3 tools/test_build.py . /tmp/t3`, served on another port than the test build.
 
