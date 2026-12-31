@@ -25,19 +25,20 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 - Seen, left as it is: a right click on the bare floor inside a light ring switches the ring.
 
 ## Running now
-31 December, afternoon UTC. Online and in main: everything up to 9983203. On this branch and not online yet: playing with friends, step 1 (`tools/friends/PLAN.md`, notes/friends.md).
+31 December, evening UTC. Online and in main: everything up to 9983203. On this branch and not online yet: playing with friends, step 1 (`tools/friends/PLAN.md`, notes/friends.md), 24 new dishes, the restaurant's own menu card, power lines, more room in the online version.
 | what (the user's words) | who | where |
 |---|---|---|
-| friends: the planet at a friend's, the visit | lead | 13zy-co-1core, -2world, -3visit; tools/friends/visit.py, things.py |
-| friends: the direct line | helper | wk-line, 13zy-co-0line |
-| friends: seeing each other | helper | wk-people, 13zy-co-4people |
-| friends: the screens | helper | wk-screen, 13zy-co-7screen |
-| friends: doors, lamps, music, seats | helper | claude/items-friends-use, 13zy-co-5use |
-| friends: the host's guests, staff, animals | helper | claude/items-friends-crowd, 13zy-co-6crowd |
+| friends: the planet at a friend's, the visit, everything together | lead | 13zy-co-1core, -2world, -3visit; tools/friends/visit.py, host.js, things.py |
+| friends: seeing each other (last part) | helper | wk-people, 13zy-co-4people |
+| friends: the screens (merged, last look) | helper | wk-screen, 13zy-co-7screen |
+| friends: the menu card at a guest's, what was never seen live | helper | claude/items-friends-crowd, 13zy-co-6crowd* |
+| friends build with you (step 2) | helper | claude/items-friends-build, 13zy-co-8build* |
 | "a folder with the script of what every narrator says or any npc says, or player" | helper | wk-script, script/, tools/script/ |
-| "add more types of food" | helper | claude/items-food24, 12v3z, 13zx-food2-* |
-| "make the restaurants be able to make a menu. The menu must have a max amount of foods you can buy" | helper | claude/items-restmenu, 13zx-biz-rest-8-menu* |
-| "add powerlines to transfer the energy from generators, windmills, etc to lots", five styles | helper | claude/items-powerlines, 13zx-pline-* |
+| "add more types of food": oven and grill, eating films with clothes on | helper | claude/items-food24, 12v3z, 13zx-food2-* |
+| "make the restaurants be able to make a menu...": money again with all dishes, one accessor for the card | helper | claude/items-restmenu, 13zx-biz-rest-8-menu* |
+| "add powerlines to transfer the energy...": finishing touches, pictures | helper | claude/items-powerlines, 13zx-pline-* |
+
+Done and merged: the direct line (13zy-co-0line), what one uses all can use (13zy-co-5use), the host's guests, staff and animals (13zy-co-6crowd).
 
 After step 1: friends build with you (2), flying out and fighting together (3).
 Waiting for the user: the Discord application ID (`DISCORD_ID` in 13zy-app-discord is empty, then it is an ordinary update of the game); which end goal the game gets (nothing is built until they pick); a ten-minute test with one friend once step 1 is online.
