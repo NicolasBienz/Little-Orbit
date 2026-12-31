@@ -156,12 +156,13 @@ def each():
     same('each',1)
 # third person, and the raised view of lots: the same right click by the guest
 def views():
-    k=ev('a','USEone("mlampt")');k2=ev('a','(()=>{const k=PUT("chair",3,7.6,0);rebuild();commit();return k})()');time.sleep(2.5);sw=lambda w:ev(w,'(state.items["%s"].sw)+""'%k)
+    k=ev('a','USEone("mlampt")');k2=ev('a','(()=>{const k=PUT("chair",3,7.6,0);rebuild();commit();return k})()');time.sleep(2.5);sw=lambda w:ev(w,'!!(ROOM.lamps.get("%s")||{}).on+""'%k)# lit or not: 'sw' goes away by itself when the lamp's own mind agrees (13e2)
     lock()
     for v in('third person','raised'):
         ev('b','SET.lotcam=%s;USEat(5,6.4,5,7.6,.5);fp.tp=true;fp.front=false;1'%('true' if v=='raised' else 'false'));time.sleep(5 if v=='raised' else 1)
         for kk,n in((k,'lamp'),(k2,'chair')):
-            if v!='raised':ev('b','USEat(%s,6.4,%s,7.6,.4);USEtp("%s")'%((5,5,kk) if kk==k else (3,3,kk)))
+            if v!='raised':post('b','do',json.dumps([['move',360,202]]));ev('b','USEat(%s,6.4,%s,7.6,.4);USEtp("%s")'%((5,5,kk) if kk==k else (3,3,kk)))
+            elif kk==k2:ev('b','USEat(3.6,6.6,3,7.6,.5);fp.tp=true;1');time.sleep(1.5)# within his reach
             time.sleep(.6);xy=json.loads(ev('b','(()=>{const o=objs.items.get("%s"),c=new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()).project(camera),r=cvRect();return JSON.stringify([LOTCAM.on,Math.round(r.left+(c.x+1)/2*r.width),Math.round(r.top+(1-c.y)/2*r.height)])})()'%kk));x,y=(xy[1],xy[2]) if xy[0] else (360,202)
             a0=(sw('a'),ev('a','COU.stat().T.length+""'));post('b','do',json.dumps([['move',x,y,3]]));time.sleep(.4);tip=ev('b','USEtip()');post('b','do',json.dumps([['click',x,y,'right']]));time.sleep(1.6);a1=(sw('a'),ev('a','COU.stat().T.length+""'));ok('%s, %s: %s'%(v,'on' if xy[0] else 'off',n),a0!=a1 and xy[0]==(v=='raised'),'%s · %s -> %s · at %s'%(tip[:40],a0,a1,(x,y)))
         ev('b','if(fp.sit)sofaStand();1');time.sleep(1)

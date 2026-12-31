@@ -66,7 +66,7 @@ const fail=e=>{console.error('friends',e);black(0);COV.lost=null;straight();CO.w
 const cut=()=>{black(1);setTimeout(()=>{if(!COV.on){black(0);return;}if(CO.role!=='guest'){straight();black(0);return;}try{const st=COV.U.st,from=here();if(intro){const I=intro;homeFill();safely(openingFree,I);scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;$('title').hidden=true;document.body.classList.remove('intro','rkTrans','title');}
     if(rkInside)exitRocketQuiet();const b=rkparkBay(st);flight={t:1,dur:1,dest:'friend',from,landD:b?b.d:vec(st.landing),landF:b?b.f:new V3(...st.landF),bay:b,dst:st};arrive();}catch(e){flight=null;fail(e);}black(0,.8);},380);};
 /* he stands there: from now on the changes that came after the parcel are drawn, the others see him */
-const begin=()=>{COW.live(COV.U.n);CO.to('there');CO.send('here',1);CO.fire('there');CO.rocket();};
+const begin=()=>{COW.live(COV.U.n,COV.U.l);CO.to('there');CO.send('here',1);CO.fire('there');CO.rocket();};
 /* a flight ends, but nobody lands */
 const drop=F=>{domeEnd(F);flight=null;flightHold(false);try{rengStop(.9);}catch(e){}if(F.rk)scene.remove(F.rk);if(F.boom)safely(boomCleanup);document.body.classList.remove('flying');$('flyV').hidden=true;closeDlg();setTimeout(()=>{$('fade').style.opacity=0;},60);};
 {const a0=arrive;arrive=function(){const F=flight;if(!F||!COV.on)return a0.apply(this,arguments);

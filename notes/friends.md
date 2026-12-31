@@ -106,6 +106,7 @@ What a guest's right click does:
 | bath, toilet, sink, shower (one at a time) | | fireplace, solar panel, battery, reactor |
 | lift; all plain pokes (bells, clocks, toys, campfire...) | | ripe crops, animals, info boards |
 
+Lamps that look after themselves (13e2) run by the same rules at both homes; which ones still burn in the half-light (.40 to .52) goes along with the parcel (`l`, 2world `burn`), or a newcomer's would be dark.
 Not there: the drawer of `kcounter1` is unknown to late arrivals; a host with the sound off starts no music for the others; the radio doesn't go on to the next song while the host is away.
 
 Tests: `python3 tools/friends/use.py PORT join click doors seats music play hostile more late` (two pages of `tools/friends/serve.py`; `bad` first = 150 ms and a third of the quick messages lost). `join` takes over a minute, the others 10 to 45 s; two servers side by side go well.
