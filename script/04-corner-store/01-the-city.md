@@ -10,10 +10,10 @@
 
 - **SCREEN:** Welcome to the Intergalactic Corner Store! Empty lots are for sale · walk up to a FOR SALE sign and right click
 - *once you own a lot there:* Back at the Intergalactic Corner Store · press B to work on your store
-- *the first time, a moment later:* Your rocket is parked in bay P1 of the Rocket Car Park
+- *the first time, a moment later:* Your rocket is parked in bay P1 of the Rocket Park
 
 - **SIGN:** ROCKET PARK
-- **SIGN:** ALL GALAXIES · FREE FOR · VISITORS
+- **SIGN:** ROCKET · PARK · [how many] BAYS · ALL GALAXIES · FREE FOR · VISITORS
 
 ## The big screens
 

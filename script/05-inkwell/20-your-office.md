@@ -33,7 +33,7 @@
 - **TO A CAB DRIVER:** You drove me home on Tuesday. I live there now.
 - **TO A CAB DRIVER:** I left a sandwich on your back seat. You may have it.
 
-*They are signed* Somebody on Main Street
+*They are signed* Somebody on Blot Street
 
 *From somebody who doesn't like your questions:*
 

@@ -35,7 +35,7 @@
 | *Open cage* | Out of Print | The door was open the whole time. It likes it here. |
 | | Wings, a Short Story | It was short because it flew off. |
 | *Nest* | Little Notebooks | Hatched on Tuesday. All of them blank, all of them loud. |
-| | Feeding Time | They eat commas mostly |
+| | Feeding Time | They eat commas mostly. |
 | *Loose pages* | Page 61 | Page 62 went past your ear just now. |
 | | In No Order | The butler did it. Once upon a time. The end. |
 

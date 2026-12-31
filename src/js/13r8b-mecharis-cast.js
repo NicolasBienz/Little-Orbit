@@ -70,7 +70,7 @@ function mcrTalk(id){const S=mcrS(),C=MCCAST[id],N=mcrFolk[id],ph=mecPhase();if(
  if(id==='tilda')A.push(['What does it want?',()=>PW.open('mecharis','clock')]);
  if(id==='hawser')A.push(['Show me the orders',()=>PW.open('mecharis','contracts')]);
  if(id==='penny')A.push(['Show me the shop',()=>mshopOpen('mecharis')]);
- if(G){const w=Object.keys(F.need).map(k=>`${F.need[k]} ${RESN[k]||k}`).join(', ');if(!first){L.push(F.ask);A.push(have(F.need)?[`Here, ${w}`,()=>mcrFavour(id)]:[`I’ll find ${w}`,null]);}}
+ if(G){const w=Object.keys(F.need).map(k=>mcrPlu(k,F.need[k])).join(', ');if(!first){L.push(F.ask);A.push(have(F.need)?[`Here, ${w}`,()=>mcrFavour(id)]:[`I’ll find ${w}`,null]);}}
  if(A.length)A.push(['Bye',null]);mcrSays(id,L,A.length?mcrAns(id,A):null);PW.save();}
 function mcrFavour(id){const S=mcrS(),C=MCCAST[id],F=C.fav,N=mcrFolk[id];if(S.fav[id]||!have(F.need))return;needPay(F.need);S.fav[id]=1;PW.count('mecharis','favours');PW.save();try{renderInv();renderHot();}catch(e){}setTimeout(()=>{if(!MEC.on||!fp)return;mcrSays(id,[F.ok],null,()=>{N.re={p:'cheer',t:mcrT0()+3};mcrBub(N,'heart',2.5);PW.card({t:C.n,n:'Favour done',ic:'medal',acc:PW.W.mecharis.acc,gets:CREATIVE?[]:['₵'+F.pay.cr,'+40 Automator']});PW.give({...F.pay,pts:40},'mecharis',N.p);});},300);}
 /* the spots */

@@ -112,7 +112,7 @@
 - **WITNESS:** Second row. The quiet part in the middle was very moving.
 - **TRUE HEADLINE:** [who it is about] SLEPT THROUGH THURSDAY
 - **KIND HEADLINE:** TOWN TIPTOES FOR [who it is about]
-- **LOUD HEADLINE:** SNORES OF [who it is about] SHAKE MAIN STREET
+- **LOUD HEADLINE:** SNORES OF [who it is about] SHAKE BLOT STREET
 
 ---
 
