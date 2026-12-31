@@ -62,6 +62,7 @@ What a guest's right click does:
 Not there: the drawer of `kcounter1` is unknown to late arrivals; a host with the sound off starts no music for the others; the radio doesn't go on to the next song while the host is away.
 
 Tests: `python3 tools/friends/use.py PORT join click doors seats music play hostile more late` (two pages of `tools/friends/serve.py`; `bad` first = 150 ms and a third of the quick messages lost). `join` takes over a minute, the others 10 to 45 s; two servers side by side go well.
+
 ## 13zy-co-7screen.js (COS, everything you see of it), css/z-friends.css
 - The page `#menuCo` (word `[data-m=co]`, first in the list of the Esc menu) has three pictures, `VW.idle`, `VW.host`, `VW.guest`: built when the role changes, `up(s)` writes what's new. Texts for a new reason: `WHY` (why the last thing ended), `NOT` (why it can't be started). The way there is `data-st` on `.coGuest`.
 - `see()` in that file = CO.see(), tidied up, with one state more: `gone` (the host has closed, he still stands there, `COV.left()` counts). CO's role is null then.
