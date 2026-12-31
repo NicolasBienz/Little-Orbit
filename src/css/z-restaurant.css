@@ -68,3 +68,6 @@
 canvas.lbo,canvas.lboT{cursor:pointer!important}
 @media(prefers-reduced-motion:reduce){#rmTags.un .lb{animation:none}}
 #toast.lbZ{z-index:22}
+
+/* the menu card's button over the list (13zx-biz-rest-8-menu2) */
+#rstPan .rsG h3:has(.rsC){display:flex;align-items:center;margin-bottom:6px}#rstPan .rsC{margin-left:auto;height:34px;padding:0 14px;background:#ffd84a;font-size:16px;box-shadow:0 3px 0 #14112b}

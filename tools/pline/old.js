@@ -1,0 +1,5 @@
+/* on an opened old save (tools/saves/check.sh): is any lot that uses energy without it, though the planet as a whole makes enough? how many free lines came? */
+(()=>{const o=[],r0=composer.render;composer.render=()=>{};try{const L=PLINE.all(),E=Object.values(L),lots={};for(let i=0;i<40;i++)PLINE.tick(.05);let mk=0,us=0;for(const k in state.items){const r=state.items[k],u=enUnits(r.type);if(u>0)mk++;if(u<0)us++;}
+o.push('here '+SKEY+' R '+R.toFixed(0)+' makers '+mk+' users '+us+' lots '+LF.size+' given '+state.plv+' lines '+E.length+' ('+E.filter(r=>r.fr&&r.s==='u').length+' free) length '+E.reduce((a,r)=>a+PLINE.len(r),0).toFixed(0)+' m');
+const W=[...PLINE.nets().N.values()].map(n=>({n,p:PLINE.power(n)}));let H=0,N=0;for(const{n,p}of W){H+=p.have;N+=p.need;if(n.lots.length||n.K.length)o.push('  net: lots '+n.lots.length+' lines '+n.lines.length+' makers/users '+n.K.length+' have '+p.have+' need '+p.need);}
+o.push((H>=N&&W.some(({p})=>p.need>p.have)?'FAIL dark lots though all in all ':'ok   ')+'have '+H+' need '+N);}catch(x){o.push(x.stack)}finally{composer.render=r0}return o.join('\n')})()

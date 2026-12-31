@@ -1,6 +1,7 @@
 /* ---------- playing with friends: the flight there, being a guest, and home again (13zy-co-3visit) ---------- the plan: tools/friends/PLAN.md; the same way as to a party (13zx-party-5-visit)
    The friend's planet is a world of its own while the visit lasts: 'friend' in WORLDS, made of the parcel (COW.open). It isn't the visitor's New Home, nothing of his can touch it, and nothing of it reaches his saves:
-   before the start everything of his is saved as always, COV.keep = his whole profile as text, STORE.lock stops every save, and the profile he goes on with is a bare one (nothing in the bag but hoverboard and jetpack). On the way back (arrive) the text is put back first. Closes he the window in the middle, he starts where he was.
+   before the start everything of his is saved as always, KP = his whole profile put away (a copy), STORE.lock stops every save, and the profile he goes on with is a bare one (nothing in the bag but hoverboard and jetpack). On the way back (arrive) his own is put back first. Closes he the window in the middle, he starts where he was.
+   His restaurant, shops, hotel and zoo at home go on earning, as on any planet: mine(fn) runs what counts from afar (awTick, BZV.away) on the profile that is put away, and only that one is saved, once a minute (keepSave).
    The parcel ('pl') waits until he can leave (ready). Then: COV.go. Three ways: from his walk by his own rocket; from the title through the cockpit in space (13zy-play-lands does that part); without a rocket that flies (a new game): a dark moment, and he's there.
    SKY: on the way out 'friend' has a ring of its own, outside all others. On landing it takes the place of the host's planet in ORB_ORDER (the visitor's own planet of that name goes to the end), with the host's clock and what he has slept (profile.skyT): the same sun, season and weather on both computers.
    LANDING: in a free bay of the host's rocket parking lot, else on dry ground 9 m or more from his rocket and 8 m from everybody's (COV.spot).
@@ -9,7 +10,7 @@
    COV.left() = seconds until he flies home by himself, or null. COV.there() = he's on a friend's planet. */
 var COV={on:false,U:null,USE:{},OK:new Set(['telescope']),hand:new Set(['hoverboard','jetpack']),lost:null};
 {
-const V3=THREE.Vector3,KEY='neon-orbit-friend-v1',own=()=>profile.homeBoom&&WORLDS.nhome?'nhome':'home',there=COV.there=()=>COV.on&&!!state&&state.visit==='friend';
+const V3=THREE.Vector3,KEY='neon-orbit-visiting-v1'/* nothing is ever kept there ('neon-orbit-friend-v1' is Pip's planet!) */,own=()=>profile.homeBoom&&WORLDS.nhome?'nhome':'home',there=COV.there=()=>COV.on&&!!state&&state.visit==='friend';
 const safely=(f,...a)=>{try{return f(...a);}catch(e){console.error('friends',e);}},up=id=>{const e=$(id);return!!e&&!e.hidden;},vec=a=>new V3(...a).normalize();
 const black=(on,s=.3)=>{const el=psFadeEl();el.style.transition=`opacity ${s}s`;el.style.opacity=on?1:0;};
 /* ================= the parcel ================= */
@@ -19,7 +20,7 @@ CO.kind('pl',{from:'host',clean:d=>safely(COW.open,d)||{bad:1},do:U=>{const s=CO
 const ready=()=>{if(flight||LND.on||moving||drag||STORE.lock||SAVEG.busy||PAV.on)return false;if(intro)return!!intro.menu&&!intro.cock&&!intro.land&&!intro.takeoff&&!PSC.on&&models();
   if(!fp)return models();return!fp.hs&&!fp.dive&&!VIT.down&&!CIN.on&&!ALS&&!NEED.trip&&!dlg&&!BOL.ride&&!(rkInside&&(ENG.cine||rkInside.out))&&models();};
 /* everything that lies over the game goes away */
-const shut=()=>{if(up('menuWrap'))safely(closeMenu);if(up('pins'))safely(togglePins);if(up('inv'))safely(closeInv);if(up('diary'))safely(closeDiary);if(up('skills'))safely(skClose);if(up('rkCust'))safely(rkcClose);if(dlg)safely(closeDlg);if(scope)safely(exitScope);
+const shut=()=>{/* in the middle of climbing out of the rocket or of a home scene: that ends first */if(fp&&fp.dive){const D=fp.dive;fp.dive=null;safely(()=>{dvEnd(D);if(D.out&&D.then)D.then();});}if(fp&&fp.hs)safely(hsStop);if(up('menuWrap'))safely(closeMenu);if(up('pins'))safely(togglePins);if(up('inv'))safely(closeInv);if(up('diary'))safely(closeDiary);if(up('skills'))safely(skClose);if(up('rkCust'))safely(rkcClose);if(dlg)safely(closeDlg);if(scope)safely(exitScope);
   for(const id of['bigScr','rocket','rinv','scanScr','worlds','friends','craft'])if(up(id))$(id).hidden=true;if(CAR.on)safely(carDrop);if(fp&&fp.sit)safely(sofaStand);if(fp&&fp.board)safely(boardOff);keys.clear();};
 /* ================= the sky ================= */
 let sw=null;
@@ -33,12 +34,19 @@ const clock=()=>{const s=COV.U&&COV.U.s;if(!sw||!s)return;if(CO.role==='guest')C
 /* ================= where the rocket comes down ================= */
 const rockets=()=>[...CO.P.values()].filter(p=>p.rk).map(p=>vec(p.rk.p));
 const spot=COV.spot=()=>{const st=COV.U.st,h=CO.P.get('h'),L=Object.values(st.lots),c=h&&h.rk?vec(h.rk.p):st.landing?vec(st.landing):L.length?vec(L[0].c):new V3(0,1,0),rk=rockets(),R0=R;let best=null;R=st.size/2;
-  try{const lots=L.map(l=>({c:vec(l.c),r:(Math.max(l.w,l.h)*T/2+2.4)/R})),its=Object.values(st.items).filter(x=>x.p&&!x.lot&&x.type!=='wreck').map(x=>vec(x.p)),ok=q=>waterDist(q,st.water)>1.6&&lots.every(l=>l.c.angleTo(q)>l.r)&&rk.every(p=>p.angleTo(q)*R>8)&&its.every(p=>p.angleTo(q)*R>1.7);
+  try{const lots=L.map(l=>({c:vec(l.c),r:(Math.max(l.w,l.h)*T/2+2.4)/R})),its=[...Object.values(st.items).filter(x=>x.p&&!x.lot&&x.type!=='wreck').map(x=>vec(x.p)),...WCL.near(st,c,50),...PLINE.poles(st)],ok=q=>waterDist(q,st.water)>1.6&&lots.every(l=>l.c.angleTo(q)>l.r)&&rk.every(p=>p.angleTo(q)*R>8)&&its.every(p=>p.angleTo(q)*R>1.7);
     /* everybody begins on another side of it: two who come at the same time don't take the same place */const[e1,e2]=basisAt(c),a0=(+CO.id||1)*.89;
     for(let r=9;!best&&r<Math.max(12,Math.min(R*2.4,46));r+=1.5){const n=Math.max(8,Math.ceil(r*2));for(let k=0;k<n;k++){const a=a0+(k%2?-1:1)*Math.ceil(k/2)/n*6.2832,q=c.clone().multiplyScalar(Math.cos(r/R)).addScaledVector(e1,Math.cos(a)*Math.sin(r/R)).addScaledVector(e2,Math.sin(a)*Math.sin(r/R)).normalize();if(ok(q)){best=q;break;}}}}finally{R=R0;}
   if(!best)best=drySpot(st,c);const f=c.clone().addScaledVector(best,-c.dot(best));if(f.lengthSq()<1e-6)f.copy(basisAt(best)[0]);st.landing=best.toArray();st.landF=f.normalize().toArray();return best;};
 /* a bay with somebody's rocket in it is taken */
 {const f0=rkparkBay;rkparkBay=function(st){if(!COV.on||!COV.U||st!==COV.U.st)return f0.apply(this,arguments);const K=[];for(const p of CO.P.values())if(p.rk){const k='~rk'+p.id;st.items[k]={type:'wreck',p:p.rk.p,rocketOf:1};K.push(k);}try{return f0.apply(this,arguments);}finally{for(const k of K)delete st.items[k];}};}
+/* ================= his own game goes on ================= */
+let KP=null,KT=0,KS=0;const mine=fn=>{if(!KP)return;const P=profile,l=STORE.lock;profile=KP;STORE.lock=false;COV.mine=1;try{return fn();}finally{COV.mine=0;STORE.lock=l;profile=P;P.credits=KP.credits;}};
+/* how long the game was open counts for his farm (12v-autosell) */
+const keepOn=()=>{const n=Date.now();KP.onS=(KP.onS||0)+Math.min(90,Math.max(0,(n-KT)/1000));KT=n;},keepSave=()=>{if(!KP)return;keepOn();KS=KT;mine(saveProfile);};
+{const f0=awTick;awTick=function(dt){return COV.on?mine(()=>f0(dt)):f0(dt);};const f1=BZV.away;BZV.away=dt=>COV.on?mine(()=>f1(dt)):f1(dt);}
+/* his real profile while he's away */COV.kept=()=>KP;
+addEventListener('pagehide',()=>{if(COV.on&&KP){safely(keepSave);safely(svqFlush);}});
 /* ================= off he goes ================= */
 /* the profile he goes on with: the bag empty but for what he may use there, no first-time films */
 const bare=()=>{const p=profile,q=p.res=p.res||{},k0={};for(const k of COV.hand)if(q[k]>0)k0[k]=q[k];for(const k in q)q[k]=0;Object.assign(q,k0);p.hot=(Array.isArray(p.hot)?p.hot:Array(6).fill(null)).map(k=>k&&k0[k]?k:null);p.bag=Array(48).fill(null);
@@ -46,8 +54,8 @@ const bare=()=>{const p=profile,q=p.res=p.res||{},k0={};for(const k of COV.hand)
 const go=U=>{const title=!!intro;safely(shut);if(!title&&!fp){safely(()=>{setTool('look');closePop();deselectLot();});backHere();}const I=wreckInfo(),from=here(),fly=(profile.level||0)>=1&&!!I&&I.ok&&(!title||!!(intro.rk&&intro.rk.getObjectByName('Hull')));
   /* everything of his is saved now, as when he flies anywhere (on the title nothing has changed) */
   try{if(!title){if(from==='home')flush();else{if(from==='nhome'){state.savedAt=Date.now();pushNewHome(state);}STORE.set(WORLDS[from].key,state);}saveProfile();clearTimeout(profT);profileSend();}}catch(e){console.error('friends',e);CO.hang('bad');return false;}
-  Object.assign(COV,{on:true,U,from,title,fly,first:title&&!!intro.first,k0:active,keep:JSON.stringify(profile),snap:!fly&&from==='home'?snapState():null,at0:!title&&fp?{p:(rkInside?rkInside.p:fp.p).clone(),y:rkInside?rkInside.y:fp.y,f:fp.f.clone()}:null,st0:state,lost:null,lt:0,said:0,later:0,wait:0,off:CO.off});
-  STORE.lock=true;document.body.classList.add('visiting');guard();
+  Object.assign(COV,{on:true,U,from,title,fly,first:title&&!!intro.first,k0:active,snap:!fly&&from==='home'?snapState():null,at0:!title&&fp?{p:(rkInside?rkInside.p:fp.p).clone(),y:rkInside?rkInside.y:fp.y,f:fp.f.clone()}:null,st0:state,lost:null,lt:0,said:0,later:0,wait:0,off:CO.off});
+  KP=JSON.parse(JSON.stringify(profile));KT=KS=Date.now();STORE.lock=true;document.body.classList.add('visiting');guard();
   try{bare();sky(1);spot();CO.to('flying');if(!fly){cut();return true;}
     if(title){const l=$('lostCard');if(l)l.hidden=true;$('title').hidden=true;document.body.classList.remove('title');safely(tiCredClose);PLD.want={go:'friend'};psCockStart(()=>{});}
     else{black(1);setTimeout(()=>{if(!COV.on||flight)return;try{if(!rkInside)enterRocketNow();if(!rkInside)throw new Error('no cockpit');RI.tr=null;RI.deck=0;RI.seat='pilot';rkInside.yaw=0;rkInside.pitch=-.1;if(!launchTo('friend')&&!ENG.cine&&!flight)throw new Error('no launch');}catch(e){fail(e);}black(0,.6);},320);}
@@ -69,7 +77,7 @@ const drop=F=>{domeEnd(F);flight=null;flightHold(false);try{rengStop(.9);}catch(
 {const f0=startFlight;startFlight=function(){const r=f0.apply(this,arguments);if(COV.on&&flight&&flight.from==='friend'&&!COV.going){COV.going=1;if(CO.role==='guest'){CO.send('here',2);setTimeout(()=>{if(CO.role==='guest'&&COV.going)CO.hang(null);},300);}}return r;};}
 /* ================= home ================= */
 /* his own game again: the profile as it was, saving on. The world he's in is thrown away */
-const back=()=>{if(!COV.on)return;COV.on=false;document.body.classList.remove('visiting');swap(0);try{const p=JSON.parse(COV.keep);for(const k of Object.keys(profile))delete profile[k];Object.assign(profile,p);}catch(e){console.error('friends',e);}STORE.lock=false;COV.keep=null;COV.going=0;COV.lost=null;CO.unlocked();if(CO.role==='guest')CO.hang(null);
+const back=()=>{if(!COV.on)return;COV.on=false;document.body.classList.remove('visiting');swap(0);keepOn();for(const k of Object.keys(profile))delete profile[k];Object.assign(profile,KP);KP=null;STORE.lock=false;COV.going=0;COV.lost=null;CO.unlocked();if(CO.role==='guest')CO.hang(null);
   try{hotSig='';bagSync();hotSync();renderHot();renderInv();renderLevel();}catch(e){}};
 /* once he stands somewhere else */
 const done=()=>{sky(0);const m=minis.get('friend');if(m){scene.remove(m.g);if(m.imp)scene.remove(m.imp);minis.delete('friend');}COV.U=COV.st0=COV.snap=COV.at0=null;safely(()=>MAIL.badge());};
@@ -86,7 +94,7 @@ const straight=COV.straight=()=>{if(!COV.on)return;const P=COV.at0,k=COV.k0,snap
 CO.when('end',(why,role)=>{if(role!=='guest')return;W=null;if(!COV.on||COV.going)return;COV.lost=why||'left';COV.lt=0;COV.said=0;});
 const SECS=()=>COV.lost==='sent'?6:20;COV.left=()=>there()&&COV.lost&&!flight?Math.max(0,Math.ceil(SECS()-COV.lt)):null;
 const tick=dt=>{if(W&&!COV.on){if(CO.role!=='guest'){W=null;return;}if(ready()){const U=W.U;W=null;go(U);}else if((W.t+=dt)>90){W=null;CO.hang('busy');}return;}
-  if(!COV.on)return;clock();
+  if(!COV.on)return;clock();if(Date.now()-KT>5e3)keepOn();if(Date.now()-KS>6e4)keepSave();
   if(!there()){/* the start got stuck somewhere */if(!flight&&!ENG.cine&&!PSC.on&&!LND.on&&(COV.wait+=dt)>25){COV.wait=0;fail(new Error('the start took too long'));}else if(flight)COV.wait=0;return;}
   if(flight||LND.on)return;if(COV.later){COV.later=0;COV.home();return;}
   if(COV.lost){if(!COV.said){COV.said=1;const n=CO.last&&CO.last.n||'Your friend';toastInfo(COV.lost==='sent'?`${n} sends you home`:COV.lost==='lost'?`The line to ${n} is gone. You fly home in 20 seconds`:`${n}’s planet is closed. You fly home in 20 seconds`);}if((COV.lt+=dt)>SECS()&&!fp.hs&&!VIT.down)COV.home();}};
@@ -95,9 +103,11 @@ const tick=dt=>{if(W&&!COV.on){if(CO.role!=='guest'){W=null;return;}if(ready()){
 {const f0=save;save=function(){if(there())return;return f0.apply(this,arguments);};const f1=flush;flush=function(){if(there())return;return f1.apply(this,arguments);};}
 {const f0=profPush;profPush=async function(){if(COV.on)return;return f0.apply(this,arguments);};}
 {const f0=achVisit;achVisit=function(id){if(id==='friend')return;return f0.apply(this,arguments);};}
-{const f0=achieve;achieve=function(){if(COV.on)return false;return f0.apply(this,arguments);};}
-{const f0=xpGain;xpGain=function(){if(COV.on)return;return f0.apply(this,arguments);};}
+{const f0=achieve;achieve=function(){if(COV.on&&!COV.mine)return false;return f0.apply(this,arguments);};}
+{const f0=xpGain;xpGain=function(){if(COV.on&&!COV.mine)return;return f0.apply(this,arguments);};}
 /* his Diary is at home */{const f0=toast;toast=function(s){if(COV.on&&typeof s==='string'&&/New in your Diary|press K for the skill/.test(s))return;return f0.apply(this,arguments);};}
+/* nothing can hurt him there */{const f0=hurt;hurt=function(){return there()?false:f0.apply(this,arguments);};}
+/* the farm waits until he's back: it counts by the clock */{const f0=autoHarvest;autoHarvest=function(){if(COV.on)return;return f0.apply(this,arguments);};}
 /* nobody gets hungry or tired on a visit */{const f0=needBusy;needBusy=function(){return there()||f0.apply(this,arguments);};}
 {const f0=worldRow;worldRow=function(id){if(id==='friend')return COV.on&&here()!=='friend'?{ok:true,note:'Fly ▶'}:{ok:false,note:COV.on?"You're here":''};return f0.apply(this,arguments);};}
 {const f0=exitFP;exitFP=function(t){if(there()&&t!==true){toast('No building here');return;}return f0.apply(this,arguments);};}
@@ -117,7 +127,7 @@ let guarded=0;const guard=()=>{if(guarded)return;guarded=1;
     if(how==='click'){if(COV.hand.has(heldItem()))return f0.apply(this,arguments);return;}
     const A=useAim(1);if(A&&A.door){const d=fpDoorAt(5);if(d)clickDoor(d);return;}
     if(A){const r=state.items[A.key],u=COV.USE[A.type];if(!r)return;if(u&&u(A.key,r)!==false)return;if(A.type==='wreck'){enterRocket();return;}if(seat(r)){const s=sofaSeatAt();if(s)sofaSit(s);return;}if(COV.OK.has(A.type))return f0.apply(this,arguments);}
-    const q=pokeAt();if(q)pokeGo(q);};}
+    const q=pokeAt();if(q){if(String(q.k).startsWith('pl|'))q.P[3]();/* the meter of a power line: only looks */else pokeGo(q);}};}
   {const f0=updateBpTip0;updateBpTip0=function(el){f0.apply(this,arguments);if(!there()||!fp||fp.inRocket||fp.sit||fp.board||!el.classList.contains('on'))return;const A=useAim();if(!(A&&(A.door||fine(A))||pokeAt()))el.classList.remove('on');};}};
 COV.stat=()=>({on:COV.on,there:there(),lost:COV.lost,from:COV.from,fly:COV.fly,first:COV.first,title:COV.title,wait:!!W,lock:STORE.lock,order:ORB_ORDER.join(),sw});
 }
