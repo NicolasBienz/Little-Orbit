@@ -29,6 +29,7 @@ Part of the project notes (index in CLAUDE.md). The plan and the interfaces: `to
 - **Who is it** (`p.u` at the host): a name can be typed by anybody, so a friend is known by a mark: 16 letters made (`mark`, SHA-256) from his own secret (`CO.S.u`, never sent) and the host's code. The same at every visit to this host, another one at every other host's; a new code of the host makes new marks.
 
 ## 13zy-co-2world.js (COW, the planet as a parcel, and what changes on it)
+- use.py: a thing that was just put down answers a click only when its near shape is built (drums, wall screen; at home too): seconds in the test browser, so it clicks again after 9 s. visit.py: always with `setup`; `walk` and `creative` as the first case after it show what a first start pays (bag, XP), not a fault.
 - 13zy-co-5user.js: a guest's radio, record player and cassettes never go on or stop by themselves; a tune cut off here asks the host how his stands (`us?`). use.py `late` tests it.
 - `COW.calm(k)` is called BEFORE the guest changes a thing himself: while nothing has been learnt yet (the first second after a landing) it keeps what the host said about it, or the guest's own change would be learnt as the truth and stay (13zy-co-2world; use.py `late`).
 - The host's game never says "I built this": it keeps the text of every record and looks what reads differently, some hundred a frame and everything after `commit()`. A new table in `state` that others should see: put it into `TAB` (with a check in `fits`, and how it's drawn in `put`), a single value into `ONE` (check in `one1`).
