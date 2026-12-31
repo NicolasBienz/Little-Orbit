@@ -12,7 +12,7 @@
 | *You have one already* | You already have a [thing] |
 | *the same on the button* | You already have one |
 | *You can't pay it* | You need more materials |
-| *You have to go somewhere first* | Land on [the War Zone, or The Maze] first |
+| *You have to go somewhere first* | Land on [the War Zone, or the Maze] first |
 | *You have to win something first* | War Zone rank [how much] |
 
 *While he makes it, above the workbench:*

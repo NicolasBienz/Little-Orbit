@@ -14,8 +14,8 @@
 
 **MR. PERK:** I boil the soup by feeling. I have no feelings. I need a clock.
 
-- **YOU:** I’ll find [a clock]
-- **YOU:** Here, [a clock]
+- **YOU:** I’ll find [1 clock]
+- **YOU:** Here, [1 clock]
   - **MR. PERK:** Three minutes! It’s been three minutes all along! I used to do a week!
 
 - **SCREEN:** Mr. Perk · Favour done

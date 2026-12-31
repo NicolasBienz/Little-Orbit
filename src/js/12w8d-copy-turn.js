@@ -33,13 +33,13 @@ const turnStep=(def,rec)=>def.stairs||def.quarter||def.fac||def.sbelt||def.roof|
 function turnStart(key,e){const rec=state.items[key],def=rec&&ITEM_BY[rec.type],o=objs.items.get(key);if(!def||!o||rec.bp||def.wall||def.city||def.pipe||rec.type==='fwline')return null;
   const tops=topsOn(key,rec).concat(tableSeats(key,rec).map(q=>q[0])).map(k=>objs.items.get(k)).filter(Boolean).map(t=>({t,p:t.position.clone(),q:t.quaternion.clone()}));
   return{type:'turn',key,o,rec,def,st:turnStep(def,rec),sx:e.clientX,sy:e.clientY,deg:0,at:null,moved:false,p0:o.position.clone(),q0:o.quaternion.clone(),tops,why:''};}
-/* the record it would be, turned by a degrees; null (and d.why) when there's no room for it like that */
+/* the record it would be, turned by a degrees; null (and d.why, a whole sentence) when there's no room for it like that */
 function turnRec(d,a){const{rec,def,key}=d;d.why='';if(!rec.lot){const up=new V3(...rec.p).normalize(),f=rec.f?new V3(...rec.f):basisAt(up)[0];f.applyAxisAngle(up,a*Math.PI/180);f.addScaledVector(up,-f.dot(up)).normalize();return{...rec,f:f.toArray()};}
   const r=+(((((rec.rot||0)+a/90)%4)+4)%4).toFixed(4),n={...rec,rot:r},F=LF.get(rec.lot);if(!F||def.stairs||rec.y)return n;let fit=lotFits(F,n,key,STATUES.has(rec.type)?{edge:false}:{});if(fit.ok)return n;
-  const b=footRect(rec),q=fitNear(F,rec,key,(b.x0+b.x1)/2,(b.y0+b.y1)/2,r);if(q.fit.ok)return q.m;d.why=q.fit.say||(q.fit.why==='edge'?'the edge of the lot':q.fit.why);return null;}
+  const b=footRect(rec),q=fitNear(F,rec,key,(b.x0+b.x1)/2,(b.y0+b.y1)/2,r);if(q.fit.ok)return q.m;d.why=q.fit.say||`No room · ${q.fit.why==='edge'?'the edge of the lot':q.fit.why} is in the way`;return null;}
 function turnMove(d,e){const dx=e.clientX-d.sx;if(!d.moved){if(Math.hypot(dx,e.clientY-d.sy)<5)return;d.moved=true;canvas.style.cursor='ew-resize';}
   const st=Math.max(d.st,e.shiftKey?15:1),a=Math.round(dx*.5/st)*st;if(a!==d.ask){d.ask=a;const n=a?turnRec(d,a):d.rec;if(n){d.deg=a;d.at=n;turnPose(d,n,a);}}
-  turnTip(d.why?`No room · ${d.why} is in the way`:turnDeg(d.deg)+'°',e.clientX,e.clientY,!!d.why);}
+  turnTip(d.why||turnDeg(d.deg)+'°',e.clientX,e.clientY,!!d.why);}
 const turnDeg=a=>((a%360)+360)%360;
 /* it, and what stands on it, seen like that: only the picture turns */
 function turnPose(d,n,a){const{o}=d;if(n.lot&&(n.gx!==d.rec.gx||n.gy!==d.rec.gy||n.i!==d.rec.i||n.j!==d.rec.j)){const c=itemC(n);frameOnLot(o,LF.get(n.lot),c[0],c[1],lotY(n)+(n.y||0)+(n.hy||0),n.rot||0);}else{o.position.copy(d.p0);o.quaternion.copy(d.q0).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),a*Math.PI/180));}

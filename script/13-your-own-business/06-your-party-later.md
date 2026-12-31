@@ -92,7 +92,7 @@ It was lovely at [name of the party].
 *One of these, about what was missing:*
 
 - I heard there might be a real buffet next time. I will bring my big fork.
-- Next time a drinks bar, please. Dancing makes thirsty.
+- Next time a drinks bar, please. Dancing makes you thirsty.
 - My eyes are old. Some more lights next time and I dance till morning.
 - My wife says a party needs balloons. My wife is always right.
 - My feet ask politely for more chairs at the next one.

@@ -46,7 +46,7 @@
 | They say if you stand in the square long enough, someone drops a purse. You’ve just got to not look. | Somebody’s bag | “Thank you for not looking”, says the note inside |
 | They say Smudge Alley pays its debts. Once a year. In a bag. On the floor. | A bag, on the floor | Paid in full. For what, it doesn’t say |
 | They say a crate fell off a boat, and out of the crate fell a parcel, and nobody’s fallen for it yet. | A wet parcel | Dry inside. Somebody packed this with love, and with money |
-| They say the Vellum puts its empty bottles out at the front. And one of them never is. Empty, I mean. | One of the good ones | Mr Quill at the desk pays you to say nothing. So you say nothing |
+| They say the Vellum puts its empty bottles out at the front. And one of them never is. Empty, I mean. | One of the good ones | Miss Key at the desk pays you to say nothing. So you say nothing |
 | They say things turn up at the blank page that weren’t drawn by anybody. | An umbrella nobody drew | It’s only half finished. The handle’s silver, though |
 
 ## Somebody wants a word

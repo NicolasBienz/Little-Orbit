@@ -72,7 +72,7 @@
 
 ## Your name in town
 
-*Your rank, from the first to the last:* Stranger · A face · A name · A regular · Known on Main Street · Trusted · Talk of the town · Front page name · Big name · Legend in ink
+*Your rank, from the first to the last:* Stranger · A face · A name · A regular · Known on Blot Street · Trusted · Talk of the town · Front page name · Big name · Legend in ink
 
 *Who thinks what of you:* The streets · The police · The papers · The underworld
 

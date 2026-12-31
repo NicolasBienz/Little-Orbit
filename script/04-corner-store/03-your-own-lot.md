@@ -27,7 +27,7 @@
 
 *When the city was changed in an update:*
 
-- The market planet's rocket car park was rebuilt bigger · your own lot and everything on it stayed
+- The market planet's Rocket Park was rebuilt bigger · your own lot and everything on it stayed
 - The market planet's lots for sale got bigger · your own lot and everything on it stayed
 - The Corner Store planet was rebuilt · your lot is gone and its ₵[how many] were paid back
 
