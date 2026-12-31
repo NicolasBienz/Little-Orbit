@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The screens for playing with friends (13zy-co-7screen.js) tried with real mouse and keys in the test browser (sh tools/items/up.sh first), with the stand-in fake-co.js instead of a line.
    python3 tools/friends/screens.py [without] [sizes] [idle] [host] [guest] [chat] [news] [hostile] [title]     UP_PORT: another test browser. Without a name: all of them. It reloads the page at the start.
-   python3 tools/friends/screens.py pictures FOLDER [W,H ...]     every state as a picture, to look at
+   python3 tools/friends/screens.py pictures FOLDER [W,H ...]     every state as a picture, to look at (STATES="first there" in front: only these)
    python3 tools/friends/screens.py over FOLDER [W,H]             what stands over the game: on foot, building, in a car, with the Tab menu; the title
 without: no CO (the game on the web), nothing shows. sizes: every state fits in every window. idle, host, guest: the page. chat: Enter, what's typed never reaches the game, Esc. news: who landed, who left. hostile: names and messages from a bad friend. title: the page on the title screen."""
 import json,os,sys,time,urllib.request
@@ -132,10 +132,11 @@ def pictures(d,L):
     os.makedirs(d,exist_ok=True)
     for z in L or['1920,1080']:
         post('size',z)
-        for s in ALL:
+        for s in os.environ.get('STATES','').split() or ALL:
             if s[:4]=='why-':state('searching')   # else it counts as read
+            if s=='first':ev("menuTab('game');1")   # else the name of before stands there
             state(s);until("!COS.face.q.length&&!COS.face.J",25);time.sleep(.5);ev('renderer.render=RR0;STEP(1,.02);renderer.render=RR1;1');open('%s/%s_%s.jpg'%(d,s,z.replace(',','x')),'wb').write(raw('shot'))
-        print(z,len(ALL),'pictures in',d,flush=True)
+        print(z,'in',d,flush=True)
 def over(d,z='1920,1080'):
     os.makedirs(d,exist_ok=True);post('size',z);post('eval',open(os.path.join(HERE,'../cars/drive.js')).read())
     def pic(n,js='',talk="FAKE.write(0,'Hi! Schöner Hut');FAKE.write(1,'Where are you? I am by the big tree next to the lake')"):

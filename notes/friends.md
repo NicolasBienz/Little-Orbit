@@ -138,4 +138,4 @@ Diner with 17 people 1.4 KB/s for a guest, factory with two robots .5 KB/s. The 
 - News go through the game's `toast`, collected for a moment (`tell`, `flush`): eight who land at once are one line. What COV says itself isn't said again.
 - On a visit nothing can be saved: settings, keys and looks changed there are written once he's home (`CO.unlocked`).
 - Names in the Tab menu, the F window, the rocket's big screen (`Visit a friend`), the page Controls (`KB_FIXED.walk`) and the title screen (`#tiCo`) lead there or tell of it, all only while `CO.see().can`.
-- Tests: `tools/friends/screens.py` (every part, with the stand-in fake-co.js; `pictures FOLDER W,H ...` = every state to look at), `tools/friends/two.py` (a whole visit, two pages, the real CO). Pictures of a state by hand: `FAKE.set('there')`.
+- Tests: `tools/friends/screens.py` (every part, with the stand-in fake-co.js; `pictures FOLDER W,H ...` = every state to look at), `tools/friends/two.py` (a whole visit, two pages, the real CO; with `LINE=FIRSTPORT` over the real line and local meeting points, its header says how). Pictures of a state by hand: `FAKE.set('there')`.
