@@ -35,22 +35,24 @@ float lsW(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*
 vec3 lsHue(float h){h=fract(h)*12.;int i=int(h);return mix(uHu[i],uHu[i+1],h-float(i));}
 float lsH(float n){return fract(sin(n*127.1+311.7)*43758.5453);}
 vec3 lsTint(vec3 e){return mix(e/max(.1,max(e.r,max(e.g,e.b))),vec3(1.),.10);}
-/* what a milky cover is made of: off nearly white with a breath of its colour; on, daylight takes the colour too, or it would be pale by day */
-vec3 lsBody(vec3 e){return uLm.w>.5?.34*lsTint(e):mix(vec3(.80),uL1,.12);}
+/* what a milky cover is made of: off (and where a running light is not just now) nearly white with a breath of its colour; on, daylight takes the colour too, or it would be pale by day */
+vec3 lsBody(vec4 q){return uLm.w>.5?mix(vec3(.62),.34*lsTint(q.rgb),lsW(.05,.75,q.a)):mix(vec3(.80),uL1,.12);}
 /* its colour and how bright at p, metres along the wave; n: which lamp of the strip */
 vec4 lsAt(float p,float n){float t=uLt*uLm.y,m=uLm.x;if(m<.5)return uLn;if(m<1.5)return vec4(lsHue(p*.5-t*.12),uLn.a);
- if(m<2.5){float x=fract(p*.5-t*.35);return vec4(uL1,uLn.a*(.17+1.15*x*x*x*(1.-lsW(.90,1.,x))));}
+ if(m<2.5){float x=fract(p*.5-t*.35);return vec4(uL1,uLn.a*(.12+1.25*x*x*x*(1.-lsW(.90,1.,x))));}
  if(m<3.5)return vec4(mix(uL1,uL2,lsW(.22,.78,.5-.5*cos(6.28318*(p*.5-t*.05)))),uLn.a);
  float h=lsH(n),q=.5+.5*sin(t*(1.1+h*1.6)+h*41.);q*=q;return vec4(uL1,uLn.a*(.36+1.25*q*q*q));}
 `,VS=`
-varying vec4 vLs;
+varying vec4 vLs;uniform float uPx;
 `,VM=`
-{float c=floor(uv.y),b=floor(c/32.);c-=b*32.;float a=floor(c/8.);vLs=vec4(uv.x,(fract(uv.y)-.01)/.98,uv.x,c-a*8.);if(a>.5)vLs.z=dot((modelMatrix*vec4(transformed,1.)).xyz,normalize(a<1.5?modelMatrix[0].xyz:modelMatrix[1].xyz))+b;}
+{float c=floor(uv.y),b=floor(c/32.);c-=b*32.;float a=floor(c/8.);vLs=vec4(uv.x,(fract(uv.y)-.01)/.98,uv.x,c-a*8.);if(a>.5)vLs.z=dot((modelMatrix*vec4(transformed,1.)).xyz,normalize(a<1.5?modelMatrix[0].xyz:modelMatrix[1].xyz))+b;
+ /* from far it is thinner than a pixel and would fall apart into dots: it never gets thinner than two and a half */
+ if(vLs.w<4.5){float nd=max(0.,-mvPosition.z*uPx/projectionMatrix[1][1]-.0075);if(nd>0.){mvPosition.xyz+=normalize(transformedNormal)*nd;gl_Position=projectionMatrix*mvPosition;}}}
 `,FM=`
-{float u=vLs.x,v=clamp(vLs.y,0.,1.),K=floor(vLs.w+.5),nv=clamp(dot(normal,normalize(vViewPosition)),0.,1.),w=abs(v*2.-1.);vec3 D=vec3(.80),E=vec3(0.),W=vec3(1.25,1.1,.85);float ro=.34;
+{float u=vLs.x,v=clamp(vLs.y,0.,1.),K=floor(vLs.w+.5),nv=clamp(dot(normal,normalize(vViewPosition)),0.,1.),w=abs(v*2.-1.),fv=lsW(.10,.34,fwidth(v));if(K<4.5){w=mix(w,.58,fv);nv=mix(nv,.75,fv);}vec3 D=vec3(.80),E=vec3(0.),W=vec3(1.25,1.1,.85);float ro=.34;
  if(K<.5||K>2.5&&K<3.5){/* a milky cover: pale in the middle, full colour towards its edges. pixels: five centimetres each */
   float pp=vLs.z,n=0.,sep=0.;if(K>2.5){n=floor(u*20.);pp+=(n+.5)/20.-u;float f=fwidth(u)*20.,x=abs(fract(u*20.)-.5)*2.;sep=lsW(.80-f,1.,x)*(1.-lsW(.5,1.6,f))*.62;}else n=floor(u*12.);
-  vec4 q=lsAt(pp,n);float h=(1.-w*w)*(.25+.75*nv);h*=h;E=mix(q.rgb,W,.13*h)*q.a*(.70+.44*h)*(1.-sep);D=lsBody(q.rgb)*(1.-.55*sep);}
+  vec4 q=lsAt(pp,n);float h=(1.-w*w)*(.25+.75*nv);h*=h;E=mix(q.rgb,W,.13*h)*q.a*(.70+.44*h)*(1.-sep);D=lsBody(q)*(1.-.55*sep);}
  else if(K<1.5){/* the bare strip under its clear skin: a chip every 2.5 cm, a resistor between, every 10 cm a place to cut */
   float P=.025,f=fwidth(u)/P,k=1.-lsW(.30,.75,f),n=floor(u/P),x=(u/P-n-.5)*P,y=(v-.5)*.0165,aa=fwidth(u)*.7+.00004,ay=fwidth(v)*.0165*.7+.00004;vec4 q=lsAt(vLs.z+x*-1.,n);
   float g=mod(n,4.),chip=lsW(aa,-aa,abs(x)-.0040)*lsW(ay,-ay,abs(y)-.0040),dt=length(vec2(x,y)),eye=lsW(aa,-aa,dt-.0030);
@@ -61,21 +63,23 @@ varying vec4 vLs;
   float a=exp(-dt*dt/.0000085),b=exp(-dt*dt/.00009);vec3 e=q.rgb*(.12+.55*b*pcb+chip*.8)+mix(q.rgb,W,.42)*(a*2.6+eye*.8);E=mix(mix(q.rgb,W,.06)*1.06*(1.-w*w*.45),e,k)*q.a;D=mix(D,D*lsTint(q.rgb),.55*uLm.w);}
  else if(K<2.5){/* a clear hose with little bulbs in it */
   float P=.05,f=fwidth(u)/P,k=1.-lsW(.30,.75,f),n=floor(u/P),x=(u/P-n-.5)*P;vec4 q=lsAt(vLs.z-x,n);float y=.5*sqrt(max(0.,1.-nv*nv)),b=exp(-x*x/.00010)*exp(-y*y/.030),s=exp(-x*x/.0005);
-  D=mix(vec3(.62),lsBody(q.rgb),.55)*(.72+.28*nv);D=mix(D,vec3(.45,.42,.38),exp(-pow(abs(abs(v-.5)-.07)/.016,2.))*.5*k);ro=.12;
+  D=mix(vec3(.62),lsBody(q),.55)*(.72+.28*nv);D=mix(D,vec3(.45,.42,.38),exp(-pow(abs(abs(v-.5)-.07)/.016,2.))*.5*k);ro=.12;
   E=mix(mix(q.rgb,W,.06)*(.50+.55*nv),q.rgb*(.34+.60*s)*(.5+.5*nv)+mix(q.rgb,W,.40)*b*2.2,k)*q.a;}
  else if(K<4.5){/* the light round a strip you don't see: brightest beside it (v = 0) */
   vec4 q=lsAt(vLs.z,floor(u*12.));E=mix(q.rgb,W,.10*exp(-v*6.))*q.a*(1.05*exp(-v*3.2)+.10*(1.-v));D=vec3(.86);ro=.8;}
  else if(K<5.5){/* a round glass */
-  vec4 q=lsAt(vLs.z,floor(u*7.));float h=exp(-v*v*2.6);E=mix(q.rgb,W,.14*h)*q.a*(.62+.55*h)*(1.-.5*lsW(.86,1.,v));D=lsBody(q.rgb)*(1.-.3*lsW(.86,1.,v));ro=.22;}
+  vec4 q=lsAt(vLs.z,floor(u*7.));float h=exp(-v*v*2.6);E=mix(q.rgb,W,.14*h)*q.a*(.62+.55*h)*(1.-.5*lsW(.86,1.,v));D=lsBody(q)*(1.-.3*lsW(.86,1.,v));ro=.22;}
  else{/* the edge of a clear sheet that catches the light */
   vec4 q=lsAt(vLs.z,floor(u*12.));E=q.rgb*q.a*.45;D=vec3(.75,.82,.82);ro=.1;}
  float air=.88+.12*nv;diffuseColor.rgb=D*air;roughnessFactor=ro;totalEmissiveRadiance=E*uLm.w;}
 `;
 /* the rainbow: twelve steps of hue as light to send, evened out like LED.now */const HU=[...Array(13)].map((_,i)=>{const q=LED.em(hue(C3(0),i/12),C3(0));return new THREE.Vector3(q.r,q.g,q.b);});
-const unis=(id,on)=>{const f=DFIN[id],v=c=>{const q=on?LED.body(c):C3(DFIN[c].c);return new THREE.Vector3(q.r,q.g,q.b);},a=v(f.base);return{uHu:{value:HU},uL1:{value:a},uL2:{value:v(f.b2)},uLm:{value:new THREE.Vector4(MD[f.fx]||0,f.sp,0,on)},uLn:{value:new THREE.Vector4(a.x,a.y,a.z,f.br)},uLt:LED.T};},
+/* half of two and a half pixels, as a part of the picture's height */const PX={get value(){return 2.5/renderer.domElement.height;}};
+const unis=(id,on)=>{const f=DFIN[id],v=c=>{const q=on?LED.body(c):C3(DFIN[c].c);return new THREE.Vector3(q.r,q.g,q.b);},a=v(f.base);return{uHu:{value:HU},uL1:{value:a},uL2:{value:v(f.b2)},uLm:{value:new THREE.Vector4(MD[f.fx]||0,f.sp,0,on)},uLn:{value:new THREE.Vector4(a.x,a.y,a.z,f.br)},uLt:LED.T,uPx:PX};},
  live=(m,id,U)=>{if('bckm'.includes(DFIN[id].fx))m.onBeforeRender=()=>{const q=LED.now(id);U.uLn.value.set(q.e.r,q.e.g,q.e.b,q.k);};return m;},
  make=(id,on)=>{const f=DFIN[id],U=unis(id,on),m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.34,emissive:on?0xffffff:0,emissiveIntensity:on?1:0});m.name=on?'fin_'+id:'ls_off';m.userData.noInk=1;m.userData.iso=1;m.userData.U=U;
-  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=VS+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>'+VM);s.fragmentShader=VS+GL+s.fragmentShader.replace('#include <emissivemap_fragment>',FM);};m.customProgramCacheKey=()=>'ledstrip';return on?live(m,id,U):m;};
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=VS+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>'+VM);s.fragmentShader=`varying vec4 vLs;
+`+GL+s.fragmentShader.replace('#include <emissivemap_fragment>',FM);};m.customProgramCacheKey=()=>'ledstrip';return on?live(m,id,U):m;};
 {const f0=finMat;finMat=function(id){const f=DFIN[id];if(!f||!f.lst)return f0(id);let m=DFM.get(id);if(!m){m=make(id,1);DFM.set(id,m);lampOffM.set(m,make(id,0));}return m;};}
 /* ================= shapes that shine ================= */
 /* P: the outline from one side round the front to the other [[across, out], ...]; normals smooth over soft bends */

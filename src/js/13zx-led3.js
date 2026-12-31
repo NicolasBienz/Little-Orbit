@@ -41,7 +41,7 @@ const WALL=[
  const DI={h:'Across',v:'Upright'},LN={1:'1 m',2:'2 m',3:'3 m',4:'4 m'},by=()=>it.sty.by,sOf=(st,L)=>typeof st.s==='function'?st.s(L):st.s;
  styled('ledstrip',{styles:WALL.map(s=>({...s,fins:[...s.fins,['ln','Length',LN,'2',1],...(s.hid&&s.hid.includes('di')?[]:[['di','Direction',DI,'h',1]])]})),near:9,
   key:(rec,L)=>LST.shot(rec)?'pic':LST.ln(rec,L).toFixed(3)+(LST.up(L,by()[L.s])?'v':'h')+LST.half(rec),
-  lamp:(L,rec)=>{const st=by()[L.s],ln=LST.ln(rec,L),[h,z]=LST.lampAt(rec,LST.up(L,st)?YM:st.y);return[0xffffff,(st.lm||1)*(1.0+.72*ln),5+.75*ln,h,0,0,z];},
+  lamp:(L,rec)=>{const st=by()[L.s],ln=LST.ln(rec,L),[h,z]=LST.lampAt(rec,LST.up(L,st)?YM:st.y);return[0xffffff,(st.lm||1)*(.9+.55*ln),5+.75*ln,h,0,0,z];},
   after(g,rec,L,G){if(LST.shot(rec))return;const st=by()[L.s],up=LST.up(L,st),ln=LST.ln(rec,L),y=up?YM:st.y,s=sOf(st,L),S={...s,y:up?YM:y+(s.dy||0),half:!up&&LST.half(rec)},lay=r=>LST.beside(r,L,S,ln,up),o=LST.wash(g,G,L,lay(rec));if(o)o.userData.lay=lay;up?LST.pad(g,.15,ln,.05,0,YM,ZW+.03):LST.pad(g,ln,.15,.05,0,y,ZW+.03);},
   changed(key){LST.refit(key);commit();}});}
 }
