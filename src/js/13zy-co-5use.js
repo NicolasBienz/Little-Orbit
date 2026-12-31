@@ -17,7 +17,7 @@ const soft=(p,fn,reach=16)=>{const h=p?hearK(p,reach):0,s0=sample,c0=cue,u0=useH
   try{return fn();}catch(e){console.error('friends use',e);}finally{sample=s0;cue=c0;useHand=u0;needAdd=n0;needPop=p0;toast=t0;IN=i0;}};
 /* === who may === */
 const near=(by,p,max=9)=>{const a=typeof COP!=='undefined'&&p&&COP.at(by);return!!a&&_a.copy(a.p).normalize().multiplyScalar(R+(a.y||0)+1).distanceTo(p)<=max;};
-/* so many a second for each guest */
+/* n a second for each guest */
 const BK=new Map(),may=(by,kind,n)=>{const m=Math.max(1,n*1.5),k=by+kind,t=performance.now();let b=BK.get(k);if(!b)BK.set(k,b={n:m,t});b.n=Math.min(m,b.n+(t-b.t)/1000*n);b.t=t;if(b.n<1)return false;b.n--;return true;};
 /* === the table for everybody === */
 const NAME=/^[dsflmp]\|[\w|,.:;~+\-#@^ /]{0,110}$/,wait=new Map(),cut=q=>{const i=q.lastIndexOf('|');return[q.slice(0,i),q.slice(i+1)];};
@@ -45,16 +45,15 @@ l:{cl:v=>Array.isArray(v)?[C.int(v[0],0,30),C.int(v[1],0,1e6)]:undefined,ok:(k,v
 /* ---- music ---- */
 m:{cl:v=>{if(v===0)return 0;v=C.obj(v);if(!v||typeof v.k!=='string')return undefined;const o={k:v.k,s:C.int(v.s,0,40),t:C.num(v.t,0,1e14)};if(C.obj(v.c)){const S=PNET.song(v.c.song,0);if(S)o.c={n:C.txt(v.c.n,28)||'Song',song:S,c:/^#[0-9a-f]{3,8}$/i.test(v.c.c)?v.c.c:'#ffcf4a',p:/^\w{1,12}$/.test(v.c.p)?v.c.p:'note',by:C.txt(v.c.by,24)};}return o;},
   ok:(q,v,by)=>{if(!here1())return undefined;const now=TT.get('m|');if(v===0)return now&&near(by,wpos('items',now.k))?0:undefined;const r=it(v.k);if(!r||r.bp||!PLAYS.has(r.type)||v.s>5+(r.tapes||[]).length||!near(by,wpos('items',v.k)))return undefined;return tape({k:v.k,s:v.s,t:Math.max(CO.now()-3000,Math.min(CO.now()+1500,v.t))});},
-  on:(q,v)=>{if(!v){if(JB.play){IN=1;try{jbStop();}finally{IN=0;}}J0=null;return;}const r=it(v.k);if(!r||!PLAYS.has(r.type))return;if(v.c&&guest()&&r.tapes&&r.tapes[v.s-6])MUS.data().cas[r.tapes[v.s-6][0]]=v.c;if(r.song!==v.s){if(guest())COW.calm(v.k);r.song=v.s;screen(r);}const P=JB.play;if(P&&P.rec===r&&P.cs===v.s&&been(P)!=null){tune(P,v.t);return;}playAt(r,v);}},
+  on:(q,v)=>{if(!v){if(JB.play){IN=1;try{jbStop();}finally{IN=0;}}J0=null;return;}const r=it(v.k);if(!r||!PLAYS.has(r.type))return;if(v.c&&guest()&&r.tapes&&r.tapes[v.s-6])MUS.data().cas[r.tapes[v.s-6][0]]=v.c;if((r.song|0)!==v.s){if(guest())COW.calm(v.k);r.song=v.s;screen(r);}const P=JB.play;if(P&&P.rec===r&&P.cs===v.s&&been(P)!=null){tune(P,v.t);return;}playAt(r,v);}},
 /* ---- a performance ---- */
 p:{cl:v=>{if(v===0)return 0;v=C.obj(v);const S=v&&PNET.song(v.S,0);return S?{S,t:C.num(v.t,0,1e14),w:(Array.isArray(v.w)?v.w:[]).slice(0,8).filter(q=>Array.isArray(q)&&typeof q[0]==='string'&&Array.isArray(q[1])).map(q=>[q[0].slice(0,110),q[1].slice(0,8).map(x=>C.int(x,0,7))])}:undefined;},
   ok:(k,v,by)=>{const w=TT.get('s|'+k+'|0');/* he's up already when he says it's over */if(w!==by&&(v||w))return undefined;if(v)v.t=Math.max(CO.now()-4000,Math.min(CO.now()+3000,v.t));return v;},on:(k,v,by)=>{if(TT.get('s|'+k+'|0')!==CO.id)show(k,v);}}};
 /* === where the others are, for the doors === */
 const seen=()=>{let n=0;if(here1()&&typeof COP!=='undefined')for(const id of CO.P.keys()){const a=COP.at(id);if(!a||!a.p)continue;const w=W[n]||(W[n]={p:new V3(),y:0});w.id=id;w.p.copy(a.p).normalize();w.y=a.y||0;w.sit=a.sit;n++;}W.length=n;};
 COU.lot=F=>{for(const w of W)if(F.c.distanceTo(w.p)*R<=Math.hypot(F.w,F.h)*T/2+15)return true;return false;};
-/* somebody nearer to this door than f */
 COU.door=(D,f)=>{let q=null;for(const w of W){if(D.dir.dot(w.p)<.5||Math.abs(w.y-D.h)>1.4)continue;_b.copy(w.p).sub(D.dir).multiplyScalar(R);const d=Math.hypot(Math.max(0,Math.abs(_b.dot(D.a))-Math.max(0,D.hw-.45)),_b.dot(D.n));if(d<f){f=d;q=w;}}return q&&{far:f,w:_a.copy(q.p).multiplyScalar(R+q.y).clone()};};
-/* the doors that stood open before he opened his planet */
+/* doors that stood open before */
 const doors0=()=>{if(CO.home1())for(const k of openDoors){const d=state.doors[k];if(d&&!doorAuto.has(k)&&!RSL.doors.has(k)&&!NCP.dr?.has(k)&&!DOOR_BY[d.type]?.auto)TT.set('d|'+k,[1,doorSide.get(k)===1?1:-1]);}};
 /* === what stands in the record === */
 const one=v=>v===1||v===null?v:undefined,SW={},lkBut=(r,f)=>{const L={...(r.lk||{}),s:MPL.styleOf(r)};delete L[f];return J(Object.entries(L).sort());};let snap=0;
@@ -77,9 +76,9 @@ let ready=0;const rows=()=>{if(ready)return;ready=1;wraps();const lamps=[...LAMP
   use(Object.keys(OPN_IN),()=>{const q=opnAt();return q?opnGo(q):lampThing()?lampUse():false;},()=>!!(opnAt()||lampThing()));
   const ft=go=>{const x=FNP.reach();if(!x||x.rim)return false;if(go)FNP.use(x);return true;};use(F,()=>ft(1),()=>!!ft(0));COV.MORE.push(go=>{if(!lampThing())return false;if(go)lampUse();return true;},ft,go=>{if(go||!LOTCAM.on)aimCenter();const k=winAt(5);if(!k)return false;if(go)winClick(k);return true;});COV.OK.add('dglobe').add('dmobile');};
 const progs=r=>{const d=ITEM_BY[r.type];return Object.keys((d.sty.by[MPL.styleOf(r)].fins||d.sty.fins).find(f=>f[0]==='p')[2]);};
-/* the host has to stand on his planet: what's in its records is his */
+/* the records are only there while the host is */
 const host1=()=>{if(hostIn())return true;toast(`${CO.P.get('h')?.n||'Your friend'} is away`);return false;};
-/* a guest's click: what it changed in the record goes to the host */
+/* what a guest's click changed goes to the host */
 const diff=(k,fn)=>{const r=it(k),ok=r&&COW.OK[r.type];if(!ok)return fn();if(!host1())return true;const a=JSON.parse(J(r));COW.calm(k);const x=fn(),f={};let n=0;for(const q in ok)if(J(r[q])!==J(a[q])){f[q]=r[q]??null;n++;}if(n)CO.send('use',{k,f});return x;};
 CO.kind('use',{from:'any',clean:(d,by)=>{d=C.obj(d);const f=d&&C.obj(C.val(d.f,60,3));return CO.role==='host'&&f&&typeof d.k==='string'&&d.k.length<=90&&may(by,'use',10)?{t:d.t==='doors'||d.t==='windows'?d.t:'items',k:d.k,f}:null;},
   do:({t,k,f},by)=>{if(!CO.home1())return;const M=state[t]||{},r=has(M,k)&&M[k],O=r&&!r.bp&&(t==='items'?has(COW.OK,r.type)&&COW.OK[r.type]:COW.OK[t]);if(!O||!near(by,wpos(t,k)))return;const old={...r};let n=0;if(t==='windows'){let m=0;winEach(k,o=>m|=winMoves(o));if(!m||f.op===2&&!(m&2)||f.op===1&&!(m&1))return;}
@@ -106,10 +105,10 @@ let J0=null,JW=null;/* the one that was playing; one of mine whose first note ha
 const tape=v=>{if(v.s>5){const q=it(v.k)?.tapes?.[v.s-6],c=q&&MUS.data().cas[q[0]];if(c)return{...v,c:{n:c.n,c:c.c,p:c.p,by:c.by,song:c.song}};}return v;};
 /* seconds since its first note; its length */
 const been=P=>{const A=P.A.currentTime;return P.cas?P.cas.wait?null:A-P.cas.t0:A-P.t0;},lasts=P=>P.cas?P.cas.len*P.cas.spb:P.end-.3-P.t0;
-/* a song that goes on where the others hear it: t = its first note, on the host's clock */
+/* a song from where the others hear it: t = its first note, host's clock */
 const from=(t,fn)=>{const p0=MUS.play;let P=null;MUS.play=(S,w,o)=>{const spb=60/(MUS.find(S)?.bpm||120),x={...o,lead:0};Object.defineProperty(x,'from',{get(){const b=(CO.now()-t)/1000/spb;if(P)while(P.i<P.E.length&&P.E[P.i].b<b-.02)P.i++;return b;}});return P=p0(S,w,x);};JB.skip=(CO.now()-t)/1000+.12;try{return fn();}finally{MUS.play=p0;JB.skip=0;}};
 const playAt=(r,v)=>{IN=1;try{if(v.s<6||tape(v).c)from(v.t,()=>jbPlay(r));else jbStop();}finally{IN=0;}const P=J0=JB.play;JW=null;if(P){P.cs=v.s;if(been(P)>lasts(P)+.3){IN=1;try{jbStop();}finally{IN=0;}J0=null;}}};
-/* they run apart: a window that slept, a sound that came late */
+/* they run apart (a window slept) */
 const tune=(P,t)=>{const e=(CO.now()-t)/1000,b=been(P);if(b==null||Math.abs(e-b)<.3||e>lasts(P))return;const Q=P.cas;if(Q){Q.t0-=e-b;let i=Q.E.findIndex(x=>x.b*Q.spb>e+(e>b?0:.45));Q.i=i<0?Q.E.length:i;}else{const v=TT.get('m|');if(v&&P.rec===it(v.k))playAt(P.rec,v);}};
 const music=()=>{const P=JB.play;if(P!==J0){const L=J0,over=L&&been(L)>=lasts(L)-.7;J0=P;JW=null;if(P){P.cs=P.rec.song|0;/* the radio goes on by itself: at the host's word */if(over&&guest()){const k=TT.get('m|')?.k;if(k)COW.calm(k);}else JW=P;}else if(!(over&&guest())&&TT.has('m|'))post('m|',0);}
   if(JW){const e=been(JW);if(e!=null){const k=Object.keys(state.items).find(q=>state.items[q]===JW.rec);if(k)post('m|',{k,s:JW.cs,t:CO.now()-e*1000});JW=null;}}};
@@ -129,7 +128,7 @@ const play1=(p,q)=>{const[,,on,k,v0,st,r,c,up]=q,v=v0/100,id=r>=0?'c'+r+'|'+c:k;
   L.forEach(([m,s],j)=>{const cut=g?s:p.i==='dru'&&m>=4&&m<=6?'h':null;if(cut!=null&&S[cut])S[cut].stop();const n=MUS.hit(p.i,p.s,m,{t:p.L.A.currentTime+(ch&&g?j*.013:0),v:ch?v*(g?.9:.72):v,out});if(cut!=null)S[cut]=n;N.push(n);p.act.hit(m,v,ch?{c:ch,st:s,up,n0:j===0}:{st:s});});N.ks=L.map(x=>x[0]);N.t=performance.now();p.on.set(id,N);};
 const others=()=>{const now=CO.now(),pn=performance.now();for(const[k,p]of[...RP]){const p0=wpos('items',k);if(!p0||p.act.dead||!here1()){hush(k);continue;}while(p.q.length&&p.q[0][0]<=now){const[t,q]=p.q.shift();if(q[2]!==1||now-t<900)play1(p,q);}for(const[id,N]of p.on)if(pn-N.t>9000)stopN(p,id);
   const d=camera.position.distanceTo(p0),A=p.L.A.currentTime;p.L.g.gain.setTargetAtTime(d<3?1:Math.pow(Math.max(0,1-(d-3)/21),1.7),A,.1);if(p.L.pan){const x=_a.set(1,0,0).applyQuaternion(camera.quaternion).dot(_b.copy(p0).sub(camera.position))/Math.max(d,1);p.L.pan.pan.setTargetAtTime(Math.max(-.6,Math.min(.6,x*.6)),A,.1);}}};
-/* === over everybody else's: only when a line first opens (later files write these anew) === */
+/* === put on when a line first opens (later files write these anew) === */
 const wraps=()=>{
  {const f0=toggleDoor;toggleDoor=function(o,...a){const p=W.length&&!IN?wpos('doors',o.userData.key):null;return p&&fp&&p.distanceTo(_b.copy(fp.p).multiplyScalar(R+(fp.y||0)))>3?soft(p,()=>f0(o,...a)):f0(o,...a);};}
  {const f0=clickDoor;clickDoor=function(o){const k=o.userData.key,d=state.doors[k];if(!CO.role||!d||!here1())return f0(o);const def=DOOR_BY[d.type];if(def&&def.auto){if(!guest())return f0(o);if(!host1())return;COW.calm(k);f0(o);CO.send('use',{t:'doors',k,f:{stay:d.stay?1:null}});return;}
@@ -141,7 +140,7 @@ const wraps=()=>{
  {const f0=opnGo;opnGo=function(q){const r=f0(q);if(CO.role&&!IN&&here1())post('f|'+q.key+'|'+q.i,frontOf(q.key,q.i)?1:0);return r;};}
  {const f0=sofaSit;sofaSit=function(s){const r=f0.apply(this,arguments);if(fp&&fp.sit&&s)fp.sit.co=s.k;return r;};}
  {const f0=needThing;needThing=function(){const q=f0.apply(this,arguments);return q&&TT.size&&COU.taken(q.key,0)&&!(q.it.bw>1&&!COU.taken(q.key,1))?null:q;};}
- {const f0=jbPick;jbPick=function(k){if(!VISIT())return f0(k);const r=it(k);if(!r)return;if(!r.tapes||!r.tapes.length){diff(k,()=>f0(k));return;}if(!host1())return;/* the cassettes in it too; what's on them comes from the host */const s=JB.play&&JB.play.rec===r?((r.song|0)+1)%(6+r.tapes.length):r.song|0;COW.calm(k);r.song=s;screen(r);if(s<6)jbPlay(r);else{const v={k,s,t:CO.now()+500};post('m|',v);}CO.send('use',{k,f:{song:s}});};}
+ {const f0=jbPick;jbPick=function(k){if(!VISIT())return f0(k);const r=it(k);if(!r)return;if(!r.tapes||!r.tapes.length){diff(k,()=>f0(k));return;}if(!host1())return;/* the cassettes too: what's on them comes from the host */const s=JB.play&&JB.play.rec===r?((r.song|0)+1)%(6+r.tapes.length):r.song|0;COW.calm(k);r.song=s;screen(r);if(s<6)jbPlay(r);else{const v={k,s,t:CO.now()+500};post('m|',v);}CO.send('use',{k,f:{song:s}});};}
  {const f0=MPL.start;MPL.start=(o,k)=>{if(TT.size&&COU.taken(k,0)){toast('Taken');return false;}hush(k);return f0(o,k);};}
  {const f0=MPL.sustain;MPL.sustain=on=>{const h=MPL.on,a=h&&h.sus;f0(on);if(h&&h.sus!==a)note(2,on?1:0,0,{});};}
  {const f0=MUS.show;MUS.show=x=>{const r=f0(x),h=MPL.on;if(r&&h&&h.show&&CO.role&&here1())PF={P:h.show.P,k:h.key,w:h.show.W.map(q=>[q.key,[...q.tr]])};return r;};}
@@ -149,14 +148,14 @@ const wraps=()=>{
  MPL.heard.push((k,v,x,on)=>note(on?1:0,k,v,x||{}));
 };
 /* === the frame === */
-let home0=0,slow=0;const clear=()=>{for(const k of[...RP.keys()])hush(k);W.length=0;};
-CO.when('start',r=>{rows();TT.clear();wait.clear();BK.clear();clear();seat0=PF=JW=null;NQ=[];J0=null;home0=1;if(r==='host')doors0();else J0=JB.play;});
-CO.when('end',()=>{TT.clear();wait.clear();clear();seat0=PF=JW=null;NQ=[];});
-/* nobody near an open cupboard any more, or the thing is gone */
+let home0=0,slow=0,gst=0;const clear=()=>{for(const k of[...RP.keys()])hush(k);W.length=0;};
+CO.when('start',r=>{rows();TT.clear();wait.clear();BK.clear();clear();seat0=PF=JW=null;NQ=[];J0=null;home0=1;gst=r!=='host';if(gst)J0=JB.play;else doors0();});
+CO.when('end',()=>{/* his friend's music stays there */if(gst&&JB.play)jbStop();gst=0;TT.clear();wait.clear();clear();seat0=PF=JW=null;NQ=[];});
+/* nobody near an open cupboard, or it's gone */
 const tidy=()=>{for(const n of[...TT.keys()]){const q=n.slice(2),t=n[0],k=t==='s'||t==='f'?cut(q)[0]:t==='m'?TT.get(n).k:q;if(!(t==='d'?state.doors[k]:it(k))){fix(n,0,'h');if(t==='m'&&JB.play)jbStop();continue;}if(t==='f'){const p=wpos('items',k);if(p&&![{p:fp?fp.p:_b.set(0,0,0),y:fp?fp.y:0},...W].some(w=>_a.copy(w.p).multiplyScalar(R+(w.y||0)).distanceTo(p)<5.5))fix(n,0,'h');}}};
 CO.tick.push(dt=>{const h=here1();if(!h){if(home0){home0=0;clear();}if(CO.role==='host'&&seat0){fix(seat0,0,'h');seat0=null;}if(CO.role==='host'&&TT.has('m|'))fix('m|',0,'h');J0=JB.play;return;}
   if(!home0){home0=1;if(CO.role==='host'){J0=JB.play;for(const[n,v]of[...TT])if(v!=='h')act(n,v,'h');}}
   seen();const s=seat1();if(s!==seat0){const o=seat0;seat0=s;if(o&&TT.get(o)===CO.id)post(o,0);if(s){if(TT.has(s)&&TT.get(s)!==CO.id)act(s,TT.get(s),'h');else post(s,CO.id);}}
-  music();mine(dt);if(RP.size)others();if((fr-=dt)<=0){fr=.4;fronts();}if((slow+=dt)>1){slow=0;if(CO.role==='host')tidy();if(seat0&&!TT.has(seat0))post(seat0,CO.id);const v=TT.get('m|'),P=JB.play;if(v&&P&&P.rec===it(v.k)&&!JW&&CO.role==='guest')tune(P,v.t);}});
+  music();mine(dt);if(RP.size)others();if((fr-=dt)<=0){fr=.4;fronts();}if((slow+=dt)>1){slow=0;if(CO.role==='host')tidy();if(seat0&&!TT.has(seat0))post(seat0,CO.id);const v=TT.get('m|'),P=JB.play;if(v&&P&&P.rec===it(v.k)&&!JW){const b=been(P);if(gst)tune(P,v.t);/* his own never jumps: the others follow */else if(b!=null&&b<lasts(P)&&Math.abs(CO.now()-v.t-b*1000)>300)post('m|',{...v,t:CO.now()-b*1000});}}});
 COU.stat=()=>({T:[...TT].map(([n,v])=>n+'='+(n[0]==='p'?'song':J(v&&v.c?{...v,c:v.c.n}:v))),W:W.map(w=>w.id),wait:wait.size,RP:[...RP].map(([k,p])=>[k,p.i,p.n,p.on.size,p.P?+p.P.beat().toFixed(2):0]),seat0,jb:JB.play&&{s:JB.play.cs,at:been(JB.play)}});
 }

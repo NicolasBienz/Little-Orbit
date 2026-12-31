@@ -1,5 +1,5 @@
 """Everything of 13zy-co-5use with two pages: python3 tools/friends/use.py [PORT] [part ...]     (python3 -u tools/friends/serve.py WEB PORT runs already; DEV=0 python3 tools/test_build.py . /tmp/t before)
-Parts: join (both pages from the start; needed first; again: only the visit) · click (one of each thing, by the guest, then by the host) · doors · seats · music · play (instruments) · hostile · late (the guest goes and comes again) · bad (from now on 150 ms and a third of the quick ones lost), good again"""
+Parts: join (both pages from the start; needed first; again: only the visit) · click (one of each thing, by the guest, then by the host) · doors · seats · music · play (instruments) · hostile · more (a cassette, the lift, the host away) · late (the guest goes and comes again) · bad (from now on 150 ms and a third of the quick ones lost), good again"""
 import sys,time,json,urllib.request,os
 A=sys.argv[1:];PORT=A.pop(0) if A and A[0].isdigit() else '8771';HERE=os.path.dirname(os.path.abspath(__file__))
 def post(w,p,b=''):return urllib.request.urlopen(urllib.request.Request('http://localhost:%s%s/%s'%(PORT,'/b' if w=='b' else '',p),b.encode() if isinstance(b,str) else b,method='POST'),timeout=120).read().decode()
@@ -94,14 +94,29 @@ def hostile():
     ev('b','window.HOSTILE=[L_(5,8).normalize().negate(),0];1');time.sleep(.6);ev('b','CO.send("use",{k:K_.mlampf,f:{sw:state.items[K_.mlampf].sw?0:1}});CO.send("us",["d|tst|0|2|5|0",[1,1]]);1');time.sleep(.7);ok('nothing from far away',ev('a','USEsum()')==s0);ev('b','window.HOSTILE=null;1');time.sleep(.6)
     n=ev('a','(()=>{window.NCH=0;const f=COW.on.mlampf;COW.on.mlampf=(...a)=>{NCH++;return f(...a);};return 1})()');ev('b','for(let i=0;i<400;i++)CO.send("use",{k:K_.mlampf,f:{sw:i%2}});1');time.sleep(1.2);c=int(ev('a','NCH+""'));ok('400 clicks at once: a few',0<c<32,c);same('afterwards')
 def late():
-    ev('a','USEshut();USEdoor("tst|0|2|5|0",2.5,6.3)+USErc()');ev('a','USEo(K_.cupboard,8.3,3.6,.4);const q_=opnAt();if(q_&&!COU.T.has("f|"+K_.cupboard+"|"+q_.i))opnGo(q_);1');time.sleep(.4);ev('a','USEat(3.5,6.95,3.5,6.2,.6);jbPick(K_.jukebox);1');time.sleep(1);print('   left:',ev('a','COU.stat().T.join()+!!JB.play'));ev('b','COV.straight();1');time.sleep(1.5)
-    print('   home',ev('b','JSON.stringify([CO.role,here(),COU.T.size,COU.W.length])'));ok('the guest is gone: nobody in the table',ev('a','COU.stat().W.length+""')=='0');join(False);ev('b','USEat(7.5,3.6,9,3.6)');same('who comes later finds it as it is',1.2);music_late()
+    ev('a','USEshut();USEdoor("tst|0|2|5|0",2.5,6.3)+USErc()');ev('a','USEo(K_.cupboard,8.3,3.6,.4);const q_=opnAt();if(q_&&!COU.T.has("f|"+K_.cupboard+"|"+q_.i))opnGo(q_);1');time.sleep(.4);ev('a','USEat(5.5,7.2,5.5,6.5,.6);jbStop();jbPick(K_.radio);1');time.sleep(1);print('   left:',ev('a','COU.stat().T.join()+!!JB.play'));ev('b','COV.straight();1');time.sleep(1.5)
+    print('   home',ev('b','JSON.stringify([CO.role,here(),COU.T.size,COU.W.length])'));ok('his music stays there',ev('b','(!JB.play)+""')=='true');ok('the guest is gone: nobody in the table',ev('a','COU.stat().W.length+""')=='0');join(False);ev('b','USEat(7.5,3.6,9,3.6)');same('who comes later finds it as it is',1.2);music_late()
 def music_late():
-    r=[json.loads(ev(w,'USEmus()')) for w in 'ab'];ok('and the song where it is',bool(r[0]['jb'] and r[1]['jb'] and abs((r[0]['clock']-r[0]['jb']['at']*1000)-(r[1]['clock']-r[1]['jb']['at']*1000))<320) or not r[0]['jb'] and not r[1]['jb'],r)
+    r=[json.loads(ev(w,'USEmus()')) for w in 'ab'];ok('and the song where it is',bool(r[0]['jb'] and r[1]['jb'] and abs((r[0]['clock']-r[0]['jb']['at']*1000)-(r[1]['clock']-r[1]['jb']['at']*1000))<320) ,r)
+def more():
+    # a cassette: only the host has its song
+    ev('a','(()=>{MUS.data().cas.c1={n:"Mine",c:"#ff8800",p:"note",by:"x",song:{id:"c1",n:"Mine",bpm:120,bars:4,sw:0,k:0,m:"maj",tr:[{i:"pno",s:"grand",v:.8,e:MUS.enc("pno",[...Array(16).keys()].map(j=>[j*MUS.TK,60+j%5,MUS.TK*.8,3]))}]}};const r=state.items[K_.jukebox];r.tapes=[["c1","t1"]];r.song=5;jbStop();changed();USEat(3.5,6.95,3.5,6.2,.6);return 1})()')
+    ev('b','USEat(3.6,7,3.5,6.2,.6)');time.sleep(1.5);ev('b','jbPick(K_.jukebox);if(state.items[K_.jukebox].song<6)jbPick(K_.jukebox);1');time.sleep(2.2);r=[json.loads(ev(w,'USEmus()')) for w in 'ab'];p=[q['jb'] and q['jb']['at'] is not None and q['clock']-q['jb']['at']*1000 for q in r];ok('a cassette, picked by the guest',bool(p[0] and p[1]) and r[0]['jb']['s']==r[1]['jb']['s']==6 and abs(p[0]-p[1])<320,[p[0] and p[1] and round(p[0]-p[1]),r[0]['jb'],r[1]['jb']])
+    ev('a','jbStop();const q_=state.items[K_.jukebox];delete q_.tapes;q_.song=0;changed();1')
+    # the lift
+    ev('a','(()=>{for(let i=0;i<10;i++)for(let j=5;j<10;j++)state.floors[fk("tst",i,j,1)]={lot:"tst",i,j,l:1,style:Object.keys(FLOOR_BY)[0]};K_.lift=PUT("elevator",5.5,8.5,2);return DONE()})()');time.sleep(3);ev('b','USEkeys();1');ev('a','USEkeys();1')
+    print('   ',ev('b','JSON.stringify([state.items[K_.elevator],ELV.plan(state.items[K_.elevator]).stop])'));ev('b','USEat(5.5,7.2,5.5,8.5,1)');time.sleep(.6);ev('b','ELV.press(state.items[K_.elevator],1);1');
+    for i in range(14):
+        time.sleep(1);r=[ev(w,'JSON.stringify([...ELV.C.values()].map(c=>[c.m,c.ph]))') for w in 'ab']
+        if r[0]==r[1] and '[[1,"still"' in r[0]:break
+    ok('the lift, called by the guest',r[0]==r[1] and '[[1' in r[0],r)
+    # nobody at home
+    ev('b','USEo(K_.mlampf,2.4,7.2,.85)');time.sleep(.7);r=json.loads(ev('b','(()=>{const h=CO.P.get("h"),x=h.here,a=J1_();h.here=0;USErc();h.here=x;return JSON.stringify([a,J1_(),TOASTS.slice(-1)[0]])})()'.replace('J1_()','JSON.stringify(state.items[K_.mlampf])')));ok('the host is away: nothing changes, he is told',r[0]==r[1] and 'is away' in (r[2] or ''),r)
+    ok('the fountain asks a guest for no coin','Coin' not in ev('b','USEo(K_.ftplaza,5,14.9,.3);USEtip()'));same('more')
 def line(ms,jit,loss):
     for w in 'ab':ev(w,'LINE_WIRE.ms=%s;LINE_WIRE.jit=%s;LINE_WIRE.loss=%s;1'%(ms,jit,loss))
 if __name__=='__main__':
-    P=dict(join=join,again=lambda:join(False),click=click,doors=doors,seats=seats,music=music,play=play,hostile=hostile,late=late,bad=lambda:line(150,60,.33),good=lambda:line(30,10,0))
-    for p in A or ['join','click','doors','seats','music','play','hostile','late','bad','click','doors','seats','music','play','good']:t=time.time();print('==',p,flush=True);P[p]();print('   %.0f s'%(time.time()-t),flush=True)
+    P=dict(join=join,again=lambda:join(False),click=click,doors=doors,seats=seats,music=music,play=play,hostile=hostile,late=late,more=more,bad=lambda:line(150,60,.33),good=lambda:line(30,10,0))
+    for p in A or ['join','click','doors','seats','music','play','hostile','more','late','bad','click','doors','seats','music','play','good']:t=time.time();print('==',p,flush=True);P[p]();print('   %.0f s'%(time.time()-t),flush=True)
     for w in 'ab':print(w,[e for e in post(w,'errs').split('\n') if '404' not in e],ev(w,'JSON.stringify(COW.stat())')[:260])
     print('ALL WELL' if not bad else '%d WRONG'%bad)
