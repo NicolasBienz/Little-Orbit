@@ -257,7 +257,7 @@ function closeDlg(){twStop();dlg=null;const el=$('dlg');if(el)el.hidden=true;}
    while you look through the telescope or fly, so the hundreds of objects on it cost nothing the rest of the time. */
 /* each world's snapshot is retaken every MINI_EVERY seconds (their own timers, so not all at once) */
 var MINI_EVERY=45,miniWait=1e9,miniWasReal=false;const IMP_RES=512;
-function friendStep(dt){const t=clock.elapsedTime;const real=!!scope||!!flight;if(miniWasReal&&!real)for(const m of minis.values())m.snapT=1e9;miniWasReal=real;
+function friendStep(dt){const t=clock.elapsedTime;const real=!!(scope&&!scope.near)||!!flight;if(miniWasReal&&!real)for(const m of minis.values())m.snapT=1e9;miniWasReal=real;
   const T=orbNow(),busy=landingNow();/* pictures a few frames apart */let shot=MINI_GAP>0;if(shot)MINI_GAP--;if(real){if(SNAP){SNAP.return();SNAP=null;}}else if(SNAP){shot=true;let d=true;try{d=SNAP.next().done;}catch(e){console.warn('sky picture',e);}if(d){SNAP=null;MINI_GAP=2;}}if(!busy)orbTick();orbLinesTick();
   for(const m of minis.values()){if(flyCopy(m,t))continue;/* in flight they hold still (13pa) */const g=m.g,U2=g.userData.U;/* where it is on its orbit, how it's turned on its axis */g.position.copy(posOf(m.id));g.quaternion.copy(orbSpin(m.id,T));if(m.imp)impPose(m);
     m.snapT=(m.snapT??1e9)+dt;/* one picture a frame at most, and only when all of it is on the graphics card (miniReady, 13pa) */const tick=real||m.snapT>=MINI_EVERY&&!busy&&!shot&&miniReady(m),mdt=real?dt:Math.min(m.snapT,5);if(tick&&!real)m.snapT=Math.random()*3;

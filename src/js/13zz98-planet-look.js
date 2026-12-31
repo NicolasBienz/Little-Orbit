@@ -55,7 +55,7 @@ const answer=()=>{if(!P||!P.fence)return 0;const gl=P.gl;if(gl.isContextLost()){
 /* the disc on the page: its middle, its left and right edge */
 const disc=o=>{const H=innerHeight,W=innerWidth,k=H/2/Math.tan(camera.fov*Math.PI/360);v.copy(o.c).applyMatrix4(camera.matrixWorldInverse);if(v.z>-.01)return null;const z=-v.z,ax=Math.atan2(v.x,z),a=Math.asin(Math.min(1,o.vis/o.d)),hi=ax+a,lo=ax-a;if(hi>1.45||lo<-1.45)return null;
   const D={x:W/2+v.x/z*k,y:H/2-v.y/z*k,l:W/2+Math.tan(lo)*k,r:W/2+Math.tan(hi)*k,h:Math.tan(a)*k,g:Math.tan(o.a)*k};
-  /* in the telescope: no more of it than its round picture shows */if(scope){const q=Math.min(W,H)*.35;D.l=Math.max(D.l,W/2-q);D.r=Math.min(D.r,W/2+q);D.h=Math.min(D.h,q);D.y=cl(D.y,H/2-q,H/2+q);}return D;};
+  /* in the telescope: no more of it than its round picture shows */if(scope){const q=Math.min(W,H)*.40;D.l=Math.max(D.l,W/2-q);D.r=Math.min(D.r,W/2+q);D.h=Math.min(D.h,q);D.y=cl(D.y,H/2-q,H/2+q);}return D;};
 const ask=o=>{const D=disc(o);if(!D)return;const W=innerWidth,H=innerHeight;let x=W/2-D.x,y=H/2-D.y;const l=Math.hypot(x,y),m=D.g*.8;if(l>m){x*=m/l;y*=m/l;}const e=cam.clone(),d=new V3((D.x+x)/W*2-1,1-(D.y+y)/H*2,.5).unproject(camera).sub(e).normalize();d.multiplyScalar(1/Math.max(.1,d.dot(fwd)));PLK.want={id:o.id,e,d,x:(D.x+x)/W,y:1-(D.y+y)/H,s:Math.max(1.5,Math.min(9,D.g*.3)),z:Math.max(1,(o.d-o.vis)*.85)};};
 /* ================= the text on the page ================= */
 const S={side:1,oy:0,ox:0,ty:0,tx:0,w:0,h:0,X:0,Y:0,px:null,py:0,sp:0,lay:0,bars:[],bt:0,fit:false,dist:0};

@@ -55,7 +55,7 @@ var _rmB=new V3();
 /* what you hold in first person has lights of its own: they go down with the room's, but never far (nothing of his is ever too dark, the user's rule) */
 let handK=1;function roomHands(dt){let k=1,q=1;if(fp&&!fp.inRocket&&RM.b[0]){const c=roomAt(_rmB.copy(fp.p).multiplyScalar(R+(fp.y||0)+1.2));if(c&&c.id){q=Math.min(1,roomDay(c.v)*1.6+1.2*(1-Math.exp(-c.G.b[c.n]*1.3)));k=Math.max(.55,Math.min(1,RM.b[2]+(1-RM.b[2])*roomDay(c.v)+.75*(1-Math.exp(-c.G.b[c.n]*1.3))));}}ROOM.lit+=(q-ROOM.lit)*Math.min(1,dt*2);if(Math.abs(k-handK)<.004)return;handK+=(k-handK)*Math.min(1,dt*3);for(const l of vmScene.children)if(l.isLight){l.userData.i0??=l.intensity;l.intensity=l.userData.i0*handK;}}
 /* ---- the lots near you, worked out one at a time and laid into the picture ---- */
-function roomTick(dt){if(!renderer.capabilities.isWebGL2)return;roomHands(dt);const now=performance.now()/1000,off=!state||!!flight||!!scope||!!(intro&&!fp)||!LF.size||camera.position.length()>R*3+40;if(off){if(RM.b[0]){RM.b[0]=0;ROOM.sig='';ROOM.dirty=1;}lampTick(now);return;}
+function roomTick(dt){if(!renderer.capabilities.isWebGL2)return;roomHands(dt);const now=performance.now()/1000,off=!state||!!flight||!!(scope&&!scope.near)||!!(intro&&!fp)||!LF.size||camera.position.length()>R*3+40;if(off){if(RM.b[0]){RM.b[0]=0;ROOM.sig='';ROOM.dirty=1;}lampTick(now);return;}
   RM.b[2]=fp?(.035+.055*(1-LIT.dayK)):.6;RM.b[1]=fp&&(LOTCAM.on||!renderer.shadowMap.enabled)?1:0;RM.b[3]=1.15;
   if(ROOM.ease>0)roomEase(dt);let ch=false;if(ROOM.job){const t0=performance.now();let r;do r=ROOM.job.next();while(!r.done&&performance.now()-t0<3);if(!r.done)return;ROOM.job=null;ch=true;ROOM.t=0;}
   if(!ch&&now-ROOM.t<.2&&!(ROOM.dirty===1&&now-ROOM.t>.05))return;ROOM.t=now;

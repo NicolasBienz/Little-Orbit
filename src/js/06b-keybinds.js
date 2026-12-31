@@ -75,4 +75,4 @@ for(const T of['pointerdown','mousedown','pointerup','mouseup','click','contextm
   if(T==='pointerdown'&&on()&&(e.button===0||e.button===2)){mapClose();MAPX.held=performance.now();MAPX.up=0;eat(e);return;}
   if(T==='pointerdown'){MAPX.held=0;if(MAPX.re){MAPX.re=false;if(fp&&!document.pointerLockElement&&!mousePanel()&&!LOTCAM.on){lockPointer();MAPX.held=performance.now();MAPX.up=0;eat(e);}}return;}
   if(!MAPX.held)return;/* the rest of that same press */if(T==='pointerup')MAPX.up=performance.now();if(MAPX.up&&performance.now()-MAPX.up>250){MAPX.held=0;return;}eat(e);},true);
-document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement){MAPX.re=false;return;}if(fp&&(mapBig||performance.now()-(MAPX.esc||-1e9)<300)&&!mousePanel()&&!LOTCAM.on){mapClose();MAPX.skip=true;MAPX.re=true;}});}
+document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement){MAPX.re=false;return;}if(fp&&(mapBig||scope&&document.hasFocus()/* Esc in a telescope only tells this */||performance.now()-(MAPX.esc||-1e9)<300)&&!mousePanel()&&!LOTCAM.on){if(scope)exitScope();mapClose();MAPX.skip=true;MAPX.re=true;}});}

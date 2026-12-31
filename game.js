@@ -165,7 +165,7 @@ const farBlur=new ShaderPass({uniforms:{tDiffuse:{value:null},tDepth:{value:null
    acc/=uShaftN;float fall=exp(-length(dl*vec2(uRes.x/uRes.y,1.))*2.4);c.rgb+=uShaftC*acc*fall*uShaftK;}
   if(uWet.x>.001)c.rgb=c.rgb*(1.-min(.6,wt.w))+(uHazeC*.55+.10)*wt.z;
   c.a=1.;gl_FragColor=uNoir>.5?noir(c,z):c;gl_FragColor.rgb=pxOk(gl_FragColor.rgb);if(uDbg>.5)gl_FragColor=vec4(vec3(z<260.?aoAt(vUv,z):1.),1.);if(uDbg>1.5)gl_FragColor=vec4(texture2D(tAO,vUv).rgb,1.);if(uDbg>2.5)gl_FragColor=vec4(fract(z*.5),fract(z*.05),z>1e8?1.:0.,1.);if(uDbg>3.5)gl_FragColor=vec4(z/100.,fract(z),texture2D(tDepth,vUv).x>.999?1.:0.,1.);}`});
-farBlur.render=function(r,wb,rb,dt,m){const U=this.uniforms;U.tDepth.value=rb.depthTexture;U.uT.value=(U.uT.value+.37)%100;U.uNear.value=camera.near;U.uFar.value=camera.far;U.uOn.value=(typeof scope!=='undefined'&&scope)||SPC.out>.5?0:1;
+farBlur.render=function(r,wb,rb,dt,m){const U=this.uniforms;U.tDepth.value=rb.depthTexture;U.uT.value=(U.uT.value+.37)%100;U.uNear.value=camera.near;U.uFar.value=camera.far;U.uOn.value=(typeof scope!=='undefined'&&scope&&!scope.near)||SPC.out>.5?0:1;
   if(U.uAOOn.value>.5){const w=Math.max(1,rb.width>>1),h=Math.max(1,rb.height>>1);if(!aoRT||aoRT.width!==w||aoRT.height!==h){if(aoRT)aoRT.dispose();aoRT=new THREE.WebGLRenderTarget(w,h,{depthBuffer:false,type:THREE.HalfFloatType});}
     const A=aoMat.uniforms;A.tDepth.value=rb.depthTexture;A.tCol.value=rb.texture;A.uNear.value=camera.near;A.uFar.value=camera.far;A.uInvP.value.copy(U.uInvP.value);A.uTx.value.set(1/rb.width,1/rb.height);A.uR.value=U.uAOR.value;
     r.setRenderTarget(aoRT);r.render(aoQuad,aoCam);U.tAO.value=aoRT.texture;U.uAOTx.value.set(1/w,1/h);}
@@ -3145,7 +3145,7 @@ addEventListener('keydown',e=>{
   if(k==='KeyF'&&!e.ctrlKey&&!intro){toggleFriends();return;}
   if(k==='Escape'&&fillEdit){closeFillPanel();return;}
   if(flight){if(k==='KeyP')togglePerson();return;}
-  if(fp&&scope){if(k==='Escape'||k==='Use'||k==='KeyT')exitScope();return;}
+  if(fp&&scope){if(k==='Escape')MAPX.esc=performance.now();if(k==='Escape'||k==='Use'||k==='KeyT')exitScope();return;}
   if(fp&&fp.inRocket){if(!$('rocket').hidden){if(k==='Escape'){$('rocket').hidden=true;lockPointer();}return;}if(k==='Use'){if(rkInside&&rkInside.out)exitRocket();else riUse();}else if(k==='KeyE')openCraft();else if(k==='Escape')openMenu();/* never out of the rocket (the user's rule) */else if(k==='KeyP')togglePerson();else if(k==='Space'){e.preventDefault?.();if(RI.tgt==='ladder'||RI.tgt==='down')rkClimb();}return;}
   if(fp&&(k==='ControlLeft'||k==='ControlRight')){e.preventDefault();armCtrlGuard(true);return;}/* Ctrl only dives (05): the roll it did on land is gone (the user, Dec 26) */
   if(fp&&e.ctrlKey&&['KeyS','KeyD','KeyF','KeyP','KeyA','KeyE','KeyG','KeyH','KeyJ','KeyK','KeyL','KeyO','KeyU','KeyB'].includes(k))e.preventDefault();
@@ -3351,7 +3351,7 @@ for(const T of['pointerdown','mousedown','pointerup','mouseup','click','contextm
   if(T==='pointerdown'&&on()&&(e.button===0||e.button===2)){mapClose();MAPX.held=performance.now();MAPX.up=0;eat(e);return;}
   if(T==='pointerdown'){MAPX.held=0;if(MAPX.re){MAPX.re=false;if(fp&&!document.pointerLockElement&&!mousePanel()&&!LOTCAM.on){lockPointer();MAPX.held=performance.now();MAPX.up=0;eat(e);}}return;}
   if(!MAPX.held)return;/* the rest of that same press */if(T==='pointerup')MAPX.up=performance.now();if(MAPX.up&&performance.now()-MAPX.up>250){MAPX.held=0;return;}eat(e);},true);
-document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement){MAPX.re=false;return;}if(fp&&(mapBig||performance.now()-(MAPX.esc||-1e9)<300)&&!mousePanel()&&!LOTCAM.on){mapClose();MAPX.skip=true;MAPX.re=true;}});}
+document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement){MAPX.re=false;return;}if(fp&&(mapBig||scope&&document.hasFocus()/* Esc in a telescope only tells this */||performance.now()-(MAPX.esc||-1e9)<300)&&!mousePanel()&&!LOTCAM.on){if(scope)exitScope();mapClose();MAPX.skip=true;MAPX.re=true;}});}
 /* ---------- right click is the Interact button (the user's wish; E opens the crafting menu) ----------
    A right click sends the key event 'Use' through the page, so everything that waits for Interact (walking, the cockpit, films, panels) listens to
    one code, and it can be bound to a key as well (06b). The left button uses what's in your hand; with an empty slot it's the finger gun (12y).
@@ -26183,7 +26183,7 @@ var _rmB=new V3();
 /* what you hold in first person has lights of its own: they go down with the room's, but never far (nothing of his is ever too dark, the user's rule) */
 let handK=1;function roomHands(dt){let k=1,q=1;if(fp&&!fp.inRocket&&RM.b[0]){const c=roomAt(_rmB.copy(fp.p).multiplyScalar(R+(fp.y||0)+1.2));if(c&&c.id){q=Math.min(1,roomDay(c.v)*1.6+1.2*(1-Math.exp(-c.G.b[c.n]*1.3)));k=Math.max(.55,Math.min(1,RM.b[2]+(1-RM.b[2])*roomDay(c.v)+.75*(1-Math.exp(-c.G.b[c.n]*1.3))));}}ROOM.lit+=(q-ROOM.lit)*Math.min(1,dt*2);if(Math.abs(k-handK)<.004)return;handK+=(k-handK)*Math.min(1,dt*3);for(const l of vmScene.children)if(l.isLight){l.userData.i0??=l.intensity;l.intensity=l.userData.i0*handK;}}
 /* ---- the lots near you, worked out one at a time and laid into the picture ---- */
-function roomTick(dt){if(!renderer.capabilities.isWebGL2)return;roomHands(dt);const now=performance.now()/1000,off=!state||!!flight||!!scope||!!(intro&&!fp)||!LF.size||camera.position.length()>R*3+40;if(off){if(RM.b[0]){RM.b[0]=0;ROOM.sig='';ROOM.dirty=1;}lampTick(now);return;}
+function roomTick(dt){if(!renderer.capabilities.isWebGL2)return;roomHands(dt);const now=performance.now()/1000,off=!state||!!flight||!!(scope&&!scope.near)||!!(intro&&!fp)||!LF.size||camera.position.length()>R*3+40;if(off){if(RM.b[0]){RM.b[0]=0;ROOM.sig='';ROOM.dirty=1;}lampTick(now);return;}
   RM.b[2]=fp?(.035+.055*(1-LIT.dayK)):.6;RM.b[1]=fp&&(LOTCAM.on||!renderer.shadowMap.enabled)?1:0;RM.b[3]=1.15;
   if(ROOM.ease>0)roomEase(dt);let ch=false;if(ROOM.job){const t0=performance.now();let r;do r=ROOM.job.next();while(!r.done&&performance.now()-t0<3);if(!r.done)return;ROOM.job=null;ch=true;ROOM.t=0;}
   if(!ch&&now-ROOM.t<.2&&!(ROOM.dirty===1&&now-ROOM.t>.05))return;ROOM.t=now;
@@ -61268,7 +61268,7 @@ globalThis.ZTK=(Z,K)=>{const S={};
 /* ---------- the feed dispenser in four styles ---------- (13zx-biz-zoo-4b) a coin, a turn of the handle, a paper cup of pellets. Parts: crank (turns with H.u), flap, pour (the stream, seen while H.u is .3 to .85), cup (stands under it while in use), l0 l1 l2 (how full it is, H.n 0..1), jaw. See 13zx-biz-zoo-4a */
 {
 const PI=Math.PI,TAU=PI*2,sin=Math.sin,cos=Math.cos,W=0xfdf6e2,PEL=[0xb8823c,0xc9994e,0x9c6a2e,0xd8b060];
-const go=f=>htAnim((t,dt,H,P,G)=>{const n=H.n==null?1:H.n,u=H.on?H.u:0,run=u>.30&&u<.85;['l0','l1','l2'].forEach((k,i)=>{const q=P[k];if(q){const v=n>i*.33+.02;if(q.visible!==v)q.visible=v;}});if(P.pour){P.pour.visible=run;if(run)P.pour.scale.y=.92+.08*Math.sin(t*41);}if(P.cup)P.cup.visible=u>.02;if(P.crank)P.crank.rotation.z=-TAU*1.5*Math.min(1,Math.max(0,(u-.12)/.55));if(P.flap)P.flap.rotation.x=-.95*Math.min(1,Math.max(0,(u-.25)*9))*Math.min(1,Math.max(0,(.92-u)*9));if(f)f(t,dt,H,P,u,n);});
+const go=f=>htAnim((t,dt,H,P,G)=>{const n=H.n==null?1:H.n,u=H.on?H.u:0,run=u>.30&&u<.85&&!H.pk;['l0','l1','l2'].forEach((k,i)=>{const q=P[k];if(q){const v=n>i*.33+.02;if(q.visible!==v)q.visible=v;}});if(P.pour){P.pour.visible=run;if(run)P.pour.scale.y=.92+.08*Math.sin(t*41);}if(P.cup)P.cup.visible=u>.02&&!H.pk;if(P.crank)P.crank.rotation.z=-TAU*1.5*Math.min(1,Math.max(0,(u-.12)/.55));if(P.flap)P.flap.rotation.x=-.95*Math.min(1,Math.max(0,(u-.25)*9))*Math.min(1,Math.max(0,(.92-u)*9));if(f)f(t,dt,H,P,u,n);});
 /* pellets seen from outside: on the inside of a glass ball (0,y,0) r wide, between two heights */
 const ballful=(Z,r,y0,y1,n,sd)=>{for(let i=0;i<n;i++){const u=(i+.5)/n,y=y0+(y1-y0)*u,q=Math.sqrt(Math.max(0,r*r-y*y)),a=i*2.4+sd;Z.sp(.0165,Z.c(PEL[(i*7+sd)%4]),cos(a)*q,y,sin(a)*q,[1.25,.85,.9],{n:5,ry:a});}Z.la([[0,y0-.012],[Math.sqrt(Math.max(0,r*r-y0*y0))*.985,y0-.012],[Math.sqrt(Math.max(0,r*r-(y0+y1)**2/4))*.985,(y0+y1)/2],[Math.sqrt(Math.max(0,r*r-y1*y1))*.985,y1-.004],[0,y1]],Z.c(PEL[0]),0,0,0,{n:20});};
 const slot=(Z,S,x,y,z)=>{S.rr(.052,.070,.010,.006,Z.br,x,y,z,{b:.001});Z.b(.006,.036,.003,Z.dk,x,y,z+.0035,{b:0});Z.cy(.006,.004,Z.st,x,y+.027,z+.004,{d:'z',n:8});};
@@ -61452,7 +61452,7 @@ ZTN.list=(Z,k=keyOf(Z))=>{const own=k&&(bzSave('zoo').nm||{})[k]||{},h=ZTN.hash(
 {const n0=ZOX.nameOf;ZOX.nameOf=(Z,A)=>{const L=ZTN.list(Z),i=Z.A.indexOf(A);return i>=0&&L[i]||n0(Z,A);};ZOX.kindOf=n0;}
 /* who he looks at, a few metres from the fence: the name and what it is on the crosshair */
 {const _p=new V3(),u0=updateBpTip0;let h0='',el0=0;const seen=()=>{const Y=LIV.you;if(!Y.on||Y.car||!fp||fp.sit||fp.inRocket||dlg||flight||mousePanel()||!ZOX.pens.size)return null;let b=null,bs=.965;const t=performance.now()/1000;for(const Z of ZOX.pens){if(Math.abs(t-Z.at)>1||Z.dark||!Z.yo||!Z.yo.on||Z.yo.d>4)continue;for(const A of Z.A){if(!A.B||!A.H||!ZOX.K[A.k])continue;Z.g.localToWorld(Z.spot(A,'Head',ZOX.K[A.k].hd||[0,0,0],_p));_p.sub(Y.c);const d=_p.length(),c=_p.dot(fp.f)/Math.max(d,.01);if(d<9&&c>bs){bs=c;b={Z,A};}}}return b;};ZTN.seen=seen;
- updateBpTip0=function(el){u0(el);if(el.classList.contains('on')&&el.innerHTML!==h0)return;const q=seen();if(!q){if(h0&&el.innerHTML===h0){el.innerHTML='';el.classList.remove('on');}h0='';return;}const h=`<b>${esc(ZOX.nameOf(q.Z,q.A))}</b>${esc(ZOX.kindOf({names:null},q.A))}`;if(el.innerHTML!==h)el.innerHTML=h;h0=el.innerHTML;el.classList.add('on');};}
+ updateBpTip0=function(el){u0(el);if(el.classList.contains('on')&&el.innerHTML!==h0)return;let q=seen();if(q&&pokeAt())q=null;/* a thing before him that answers a click goes first */if(!q){if(h0&&el.innerHTML===h0){el.innerHTML='';el.classList.remove('on');}h0='';return;}const h=`<b>${esc(ZOX.nameOf(q.Z,q.A))}</b>${esc(ZOX.kindOf({names:null},q.A))}`;if(el.innerHTML!==h)el.innerHTML=h;h0=el.innerHTML;el.classList.add('on');};}
 /* ================= the face ================= */
 const F=new Map();ZTN.F=F;
 const near=(V,p)=>{let b=null,bd=14;for(const m of V.sh||[]){if(m.off)continue;const d=m.p.distanceTo(p);if(d<bd){bd=d;b=m;}}return b;};
@@ -61502,7 +61502,7 @@ zxStyled('bzinfo',{ink:.008,near:24,styles:[
    Parts: crank, flow (soft ice under the spout), and what each style moves (wing, eyes, pole, bell, lids). Where he stands and how high crank and cone are: AT in 13zx-biz-zoo-4use (bzice). See 13zx-biz-zoo-4a */
 {
 const PI=Math.PI,TAU=PI*2,sin=Math.sin,cos=Math.cos,W=0xfdf6e2,PNK=0xf6a8bc,CHO=0x7a4428,VAN=0xfdf1d2,WAF=0xd9a050;
-const go=f=>htAnim((t,dt,H,P,G)=>{if(P.crank)P.crank.rotation.z=-H.u*TAU*2.6;if(P.flow){const v=H.on&&H.u>.14&&H.u<.94;P.flow.visible=!!v;if(v){P.flow.rotation.y=t*7;P.flow.scale.y=1+.12*sin(t*13);}}const n=typeof LIT!=='undefined'&&LIT.dayK<.35;if(P.glow&&P.glow.visible!==n)P.glow.visible=n;if(f)f(t,dt,H,P,G);});
+const go=f=>htAnim((t,dt,H,P,G)=>{if(P.crank)P.crank.rotation.z=-H.u*TAU*2.6;if(P.flow){const v=H.on&&!H.pk&&H.u>.14&&H.u<.94;P.flow.visible=!!v;if(v){P.flow.rotation.y=t*7;P.flow.scale.y=1+.12*sin(t*13);}}const n=typeof LIT!=='undefined'&&LIT.dayK<.35;if(P.glow&&P.glow.visible!==n)P.glow.visible=n;if(f)f(t,dt,H,P,G);});
 /* a big cone with three balls, h high; the machine's front: plate, spout on the left, crank on the right, a window with the flavours. (x,y,z) = the middle of its front */
 const bigCone=(Z,h,x,y,z,o={})=>Z.at(x,y,z,o.ry||0,()=>{const r=h*.20;Z.la([[0,0],[r*.18,h*.03],[r*.92,h*.52],[r*1.02,h*.54],[r*1.02,h*.585],[r*.86,h*.585],[0,h*.55]],Z.c(WAF),0,0,0,{n:18});for(let i=0;i<9;i++)for(const s of[1,-1]){const a=i/9*TAU,P=[];for(let j=0;j<=5;j++){const u=j/5;P.push([cos(a+s*u*1.1)*r*(.24+.70*u),h*(.05+.45*u),sin(a+s*u*1.1)*r*(.24+.70*u)]);}Z.rd(P,h*.0055,Z.c(0xb87a34),{s:4,n:8});}Z.sp(r*1.04,Z.g(PNK),0,h*.66,0,[1,.86,1],{n:16});for(let i=0;i<8;i++){const a=i/8*TAU;Z.sp(r*.24,Z.g(PNK),cos(a)*r*.88,h*(.60-.02*(i%2)),sin(a)*r*.88,[1,1.2+.3*(i%3),1],{n:8});}Z.sp(r*.84,Z.g(VAN),0,h*.82,0,[1,.88,1],{n:14});Z.sp(r*.60,Z.g(CHO),0,h*.945,0,[1,.9,1],{n:14});for(let i=0;i<14;i++){const a=i*2.4,u=.2+.8*(i%5)/5;Z.sp(h*.012,Z.c([0xe8485a,0xf6c040,0x5fb0d8,0x8ac84a][i%4]),cos(a)*r*.80*u,h*(.82+.145*(1-u*.7)),sin(a)*r*.80*u,[1.8,.7,.7],{n:5,ry:a});}Z.sp(r*.20,Z.g(0xd8202a),0,h*1.03,0,null,{n:12});Z.rd([[0,h*1.05,0],[h*.012,h*1.09,0],[h*.035,h*1.115,0]],h*.005,Z.c(0x4a7a2a),{s:4,n:6});});
 const machine=(Z,K,m,m2,x,y,z,o={})=>{Z.at(x,y,z,0,()=>{Z.b(o.w||.42,o.h||.34,.06,m,0,0,-.025,{b:.018});Z.b((o.w||.42)-.05,(o.h||.34)-.05,.012,m2,0,0,.008,{b:.010});/* spout */Z.cy(.034,.055,Z.st,.085,.075,.032,{d:'z',n:14});Z.la([[.040,.10],[.044,.085],[.044,.045],[.030,.025],[.022,-.005],[.014,-.008],[0,-.004]],Z.st,.085,.018,.075,{n:14});Z.la([[.036,0],[.030,.022],[0,.030]],Z.br,.085,.118,.075,{n:12});/* a drip tray with a grid */Z.b(.135,.016,.085,Z.st,.085,-.150,.052,{b:.006});for(let i=0;i<4;i++)Z.b(.105,.006,.006,Z.dk,.085,-.139,.028+i*.016,{b:0});
@@ -61781,6 +61781,51 @@ BZV.zooAct=function*(V,N,m,s,cam){const Z=m.o&&m.o.userData.zoo;if(!Z||Z.vgN/* s
  yield{until:dt=>(w+=dt)>10||P.on||P.end||V.bye,pose:N.i%2?'wave':'point',f:s.f};if(!P.on||P.end)return 0;w=0;
  if(cam){N.item=8;yield{until:dt=>(w+=dt)>rnd(1.4,2.2)||P.end,pose:'photo',f:s.f};BZH.flash(N);yield{wait:.5,pose:'photo',f:s.f};N.item=0;}
  yield{until:dt=>(w+=dt)>P.T||P.end||V.bye,pose:['clap','laugh','cheer0','point'][N.i%4],f:s.f};BZH.bub(N,'heart',1.4);if(N.i%3===0)BZH.snd('bol-laugh'+(1+(N.i%3)),N.p,{g:.16});return .15;};
+}
+/* ---------- the zoo's things under the owner's own hand ---------- (13zx-biz-zoo-7poke)
+   Rows for POKE (13zy-use-poke): a right click lets each of them do what it does for a visitor, with its own sound; nothing is earned, sold or used up (H.pk: no pellets, no cup, no ice come out of it, -4b and -4f).
+     bzfeed the handle turns, the scoop goes into the barrel, the hippo opens its jaw · bzhut the door opens for a moment, a light goes on inside · bzice the crank, and what each cart does while it runs · bzsouv the till and the postcards
+     bzinfo the zoo's books, at the animals' names (without an open zoo it only knocks) · bzview the telescope: ZSC
+   ZSC: he looks through the telescope up there, wherever he stood when he clicked, and is back there afterwards. It is the view of the telescope at home (`scope`, 14) with near:1: the eye lies before its glass, the mouse turns it (ZSC.Y, ZSC.D its limits), the wheel changes how near,
+     the animal in the middle says its name. Right click, Esc, T or a walking key ends it. A visitor may look at the same time: the tube then turns as he wants. */
+var ZSC={k:null,Y:1.95,D:[-.95,.55],F:[4.5,30]};
+{
+const V3=THREE.Vector3,U=ZTX.U,_a=new V3(),_b=new V3(),_d=new V3(),_u=new V3(),cl=(x,a,b)=>x<a?a:x>b?b:x,S=(n,g,rate=1,at=0)=>{try{sample(n,{g,rate,at});}catch(e){}};
+const ht=q=>q.o.userData.ht,sty=(q,d)=>(q.r.lk&&q.r.lk.s)||d,at=k=>{for(const V of BZV.B)for(const f of V.zt||[])if(f.key===k)return f;return null;};
+/* one of them runs for T seconds: v(0..1) -> H.u */
+const ON=new Map(),run=(q,T,c,v)=>{const H=ht(q),f=at(q.k);if(!H||H.on||ON.has(q.k)||f&&f.who){S('foley-wood-slide',.12);return false;}ON.set(q.k,{t:0,T,v});if(c)cue(c);return false;};
+const tick=dt=>{for(const[k,e]of ON){const o=objs.items.get(k),H=o&&o.userData.ht,f=at(k);e.t+=dt;if(!H||e.t>=e.T||f&&f.who){ON.delete(k);if(H){H.pk=0;if(!(f&&f.who)){H.on=0;H.u=0;}}continue;}H.pk=1;H.on=1;H.u=e.v?e.v(e.t/e.T):0;}};
+/* these say each frame whether they are in use: a click of his counts too */
+for(const t of['bzhut','bzice','bzsouv','bzfeed']){const l0=U[t].late;U[t].late=function(V,f,H,dt){if(l0)l0(V,f,H,dt);if(ON.has(f.key))H.on=1;};}
+{const l0=U.bzview.late;U.bzview.late=function(V,f,H,dt){l0(V,f,H,dt);if(ZSC.k===f.key&&!H.on){H.on=1;H.yaw=ZSC.yaw;H.hy=ZSC.h;}};}
+{const b0=bzTick;bzTick=function(dt){b0(dt);if(ON.size)safe(tick,dt);};}
+/* ================= the telescope ================= */
+const live=()=>scope&&scope.near?scope:null,LX=()=>ZTV.H+ZTV.ty+(ZSC.h||0),thing=()=>ZSC.k&&objs.items.get(ZSC.k);
+const dir=(o,y,p,v)=>v.set(-Math.sin(y)*Math.cos(p),Math.sin(p),-Math.cos(y)*Math.cos(p)).transformDirection(o.matrixWorld);
+/* every animal that is out: f(Z, A, where its head is); max: only enclosures that moved in the last so many seconds (those in sight do) */
+const heads=(f,max)=>{const t=performance.now()/1000;for(const Z of ZOX.pens){if(!Z.g.parent||max&&Math.abs(t-Z.at)>max||Z.dark)continue;for(const A of Z.A){if(!A.B||!A.H||!ZOX.K[A.k])continue;f(Z,A,Z.g.localToWorld(Z.spot(A,'Head',ZOX.K[A.k].hd||[0,0,0],_a)));}}};
+/* where it points first: at the animal that lies most ahead of it */
+const first=o=>{let b=null,bs=1e9;o.updateMatrixWorld(true);heads((Z,A,p)=>{o.worldToLocal(_b.copy(p));const x=_b.x,y=_b.y-LX(),z=_b.z-ZTV.tz,l=Math.hypot(x,z),a=Math.atan2(-x,-z),e=Math.atan2(y,l);if(Math.abs(a)>ZSC.Y-.1||l<2||l>45||e<ZSC.D[0]+.05)return;const s=Math.abs(a)*9+l;if(s<bs){bs=s;b=[a,e,l];}});return b;};
+ZSC.open=q=>{if(!fp||fp.inRocket||fp.dive||fp.hs||flight||dlg||scope)return false;const o=q.o;ZSC.k=q.k;ZSC.h=.10;const b=first(o);ZSC.yaw=b?b[0]:0;ZSC.pt=b?cl(b[1],...ZSC.D):-.16;ZSC.n='';ZSC.nt=0;
+ scope={near:1,o,fov:b?cl(2.6/b[2]*57,ZSC.F[0]+3,24):20,yaw:0,pitch:0,eye:new V3()};ZSC.f=scope.fov*1.6;document.body.classList.add('scoping');$('scopeV').hidden=false;$('scopeCap').innerHTML='';cue('scope');S('mechanical-ratchet-light',.22,1.05,.12);
+ toast('Wheel to zoom · move the mouse to look around · Right click or Esc to stop',true);return false;};
+{const c0=scopeCam;scopeCam=function(){if(!live())return c0();const o=thing();if(!o||!state.items[ZSC.k]){exitScope();return;}o.updateMatrixWorld(true);const dt=Math.min(.05,ZSC.lt?(performance.now()-ZSC.lt)/1000:.016);ZSC.lt=performance.now();
+  scope.fov=cl(scope.fov,...ZSC.F);ZSC.f+=(scope.fov-ZSC.f)*Math.min(1,dt*9);const H=o.userData.ht;if(H&&!at(ZSC.k)){H.on=1;H.yaw=ZSC.yaw;H.hy=ZSC.h;}
+  dir(o,ZSC.yaw,ZSC.pt,_d);_u.set(0,1,0).transformDirection(o.matrixWorld);camera.position.copy(o.localToWorld(_b.set(0,LX(),ZTV.tz))).addScaledVector(_d,.33);camera.up.copy(_u);camera.lookAt(_a.copy(camera.position).add(_d));camera.fov=ZSC.f;camera.updateProjectionMatrix();camera.updateMatrixWorld();
+  /* who is in the middle */if((ZSC.nt-=dt)<=0){ZSC.nt=.12;let b=null,bs=Math.cos(camera.fov*.33*Math.PI/180);const e=camera.position;heads((Z,A,p)=>{_b.copy(p).sub(e);const l=_b.length(),c=_b.dot(_d)/Math.max(l,.01);if(l<70&&c>bs){bs=c;b=[Z,A];}},1.5);const n=b?`<b>${esc(ZOX.nameOf(b[0],b[1]))}</b> ${esc(ZOX.kindOf({names:null},b[1]))}`:'';if(n!==ZSC.n){ZSC.n=n;$('scopeCap').innerHTML=n;}}};}
+{const l0=scopeLook;scopeLook=function(dx,dy){if(!live())return l0(dx,dy);const k=.0021*SET.sens/100*Math.pow(ZSC.f/60,.85);ZSC.yaw=cl(ZSC.yaw+(-dx*k),-ZSC.Y,ZSC.Y);ZSC.pt=cl(ZSC.pt-dy*k,...ZSC.D);};}
+{const c0=scopeCaption;scopeCaption=function(){if(!live())c0();};}
+{const x0=exitScope;exitScope=function(){const near=!!live(),o=near&&thing();x0();if(!near)return;ZSC.k=null;ZSC.lt=0;$('scopeCap').innerHTML='';const H=o&&o.userData.ht;if(H)H.on=0;S('mechanical-slider-light',.3,1.1);};}
+/* a step ends it as well */addEventListener('keydown',e=>{if(live()&&/^(Key[WASD]|Arrow\w+|Space)$/.test(e.code)&&!e.repeat)exitScope();},true);
+/* ================= the rows ================= */
+const names=q=>{const f=at(q.k),V=f&&BZV.B.find(V=>(V.zt||[]).includes(f));if(!V||!V.ready){S('car-wood',.25,1.3);return;}bizOpen('zoo');const go=()=>{const e=$('bizPan'),h=e&&[...e.querySelectorAll('h3')].find(h=>/^Names/.test(h.textContent));if(h)h.scrollIntoView({block:'start'});};go();setTimeout(go,60);S('foley-paper-touch',.3);return false;};
+queueMicrotask(()=>Object.assign(POKE,{
+ bzfeed:[q=>({cart:'Stir',hippo:'Open'})[sty(q)]||'Turn the handle','',[],q=>{const s=sty(q);return s==='cart'?run(q,1.9,'zoScoop',u=>.38*Math.sin(Math.PI*u)):s==='hippo'?run(q,2,'zoHippo'):run(q,2.2,'zoCrank',u=>.12+.55*u);}],
+ bzhut:['Open','',[],q=>run(q,2.6,'htDoor')],
+ bzview:['Look through','',[],ZSC.open],
+ bzinfo:[q=>at(q.k)?'Names':'Knock','',[],names],
+ bzice:['Turn the crank','',[],q=>run(q,2.6,'zoCrank',u=>u)],
+ bzsouv:['Open the till','',[],q=>run(q,2.4,'zoTill')]}));
 }
 /* ---------- Bolon's things for your own planets, and the Management branch's, in styles (13zx) ----------
    What the licences (13n8) and the Management skills (12zs2) let you build. Drawn with 13zx-0machkit's Z. The buildings and rides keep their shapes and get other colours (zxRepaint on Bolon's kit).
@@ -100131,7 +100176,7 @@ const answer=()=>{if(!P||!P.fence)return 0;const gl=P.gl;if(gl.isContextLost()){
 /* the disc on the page: its middle, its left and right edge */
 const disc=o=>{const H=innerHeight,W=innerWidth,k=H/2/Math.tan(camera.fov*Math.PI/360);v.copy(o.c).applyMatrix4(camera.matrixWorldInverse);if(v.z>-.01)return null;const z=-v.z,ax=Math.atan2(v.x,z),a=Math.asin(Math.min(1,o.vis/o.d)),hi=ax+a,lo=ax-a;if(hi>1.45||lo<-1.45)return null;
   const D={x:W/2+v.x/z*k,y:H/2-v.y/z*k,l:W/2+Math.tan(lo)*k,r:W/2+Math.tan(hi)*k,h:Math.tan(a)*k,g:Math.tan(o.a)*k};
-  /* in the telescope: no more of it than its round picture shows */if(scope){const q=Math.min(W,H)*.35;D.l=Math.max(D.l,W/2-q);D.r=Math.min(D.r,W/2+q);D.h=Math.min(D.h,q);D.y=cl(D.y,H/2-q,H/2+q);}return D;};
+  /* in the telescope: no more of it than its round picture shows */if(scope){const q=Math.min(W,H)*.40;D.l=Math.max(D.l,W/2-q);D.r=Math.min(D.r,W/2+q);D.h=Math.min(D.h,q);D.y=cl(D.y,H/2-q,H/2+q);}return D;};
 const ask=o=>{const D=disc(o);if(!D)return;const W=innerWidth,H=innerHeight;let x=W/2-D.x,y=H/2-D.y;const l=Math.hypot(x,y),m=D.g*.8;if(l>m){x*=m/l;y*=m/l;}const e=cam.clone(),d=new V3((D.x+x)/W*2-1,1-(D.y+y)/H*2,.5).unproject(camera).sub(e).normalize();d.multiplyScalar(1/Math.max(.1,d.dot(fwd)));PLK.want={id:o.id,e,d,x:(D.x+x)/W,y:1-(D.y+y)/H,s:Math.max(1.5,Math.min(9,D.g*.3)),z:Math.max(1,(o.d-o.vis)*.85)};};
 /* ================= the text on the page ================= */
 const S={side:1,oy:0,ox:0,ty:0,tx:0,w:0,h:0,X:0,Y:0,px:null,py:0,sp:0,lay:0,bars:[],bt:0,fit:false,dist:0};
@@ -100650,7 +100695,7 @@ function closeDlg(){twStop();dlg=null;const el=$('dlg');if(el)el.hidden=true;}
    while you look through the telescope or fly, so the hundreds of objects on it cost nothing the rest of the time. */
 /* each world's snapshot is retaken every MINI_EVERY seconds (their own timers, so not all at once) */
 var MINI_EVERY=45,miniWait=1e9,miniWasReal=false;const IMP_RES=512;
-function friendStep(dt){const t=clock.elapsedTime;const real=!!scope||!!flight;if(miniWasReal&&!real)for(const m of minis.values())m.snapT=1e9;miniWasReal=real;
+function friendStep(dt){const t=clock.elapsedTime;const real=!!(scope&&!scope.near)||!!flight;if(miniWasReal&&!real)for(const m of minis.values())m.snapT=1e9;miniWasReal=real;
   const T=orbNow(),busy=landingNow();/* pictures a few frames apart */let shot=MINI_GAP>0;if(shot)MINI_GAP--;if(real){if(SNAP){SNAP.return();SNAP=null;}}else if(SNAP){shot=true;let d=true;try{d=SNAP.next().done;}catch(e){console.warn('sky picture',e);}if(d){SNAP=null;MINI_GAP=2;}}if(!busy)orbTick();orbLinesTick();
   for(const m of minis.values()){if(flyCopy(m,t))continue;/* in flight they hold still (13pa) */const g=m.g,U2=g.userData.U;/* where it is on its orbit, how it's turned on its axis */g.position.copy(posOf(m.id));g.quaternion.copy(orbSpin(m.id,T));if(m.imp)impPose(m);
     m.snapT=(m.snapT??1e9)+dt;/* one picture a frame at most, and only when all of it is on the graphics card (miniReady, 13pa) */const tick=real||m.snapT>=MINI_EVERY&&!busy&&!shot&&miniReady(m),mdt=real?dt:Math.min(m.snapT,5);if(tick&&!real)m.snapT=Math.random()*3;
