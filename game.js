@@ -241,7 +241,7 @@ if(uSnw[0].x+uSnw[0].y>.004&&vSnS<.5){vec4 sn=snwAt(cameraPosition-vViewPosition
  #ifdef STANDARD
  material.roughness=mix(mix(material.roughness,min(material.roughness,.22),sn.w*.85),.80,sn.x);material.specularColor=mix(material.specularColor,vec3(.03),sn.x);
  #endif
- material.diffuseColor=mix(material.diffuseColor*(1.-.45*sn.z),mix(vec3(.50,.64,.90),vec3(.86,.90,.96),sn.y),sn.x);}
+ material.diffuseColor=mix(material.diffuseColor*(1.-.45*sn.z),mix(vec3(.50,.64,.90),vec3(.86,.90,.96),sn.y),sn.x);rmD=material.diffuseColor;/* 00 goes back to rmD after a coloured lamp: with the snow on it */}
 #endif`);}
 /* ---------- textures ---------- */
 function cv(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);return c;}
@@ -9670,7 +9670,7 @@ const itemsNow=()=>typeof CAR!=='undefined'&&CAR&&CAR.all||state.items;/* the ca
 const mine=()=>WCL.st===state&&state&&state.wild;
 /* something else stands on that spot by now, or your rocket does */
 const block=(st,LFs)=>{const L=WCL.no?WCL.no(st):[];for(const r of Object.values(st.items))if(r.p&&!r.lot&&!r.y&&ITEM_BY[r.type]&&!ITEM_BY[r.type].over&&!(isWild(r)&&TY.includes(r.type)))L.push([V().set(...r.p).normalize(),radRec(r)+(r.type==='wreck'?3.4:0)+(BR[r.type]?BR[r.type][0]/2:0)]);
- for(const n of PLINE.poles(st))L.push([n,.55]);/* power lines' poles */
+ for(const n of PLINE.stands(st))L.push([n,.55]);/* power lines' poles and boxes */
  return q=>{const r=q.t===2?.15:(RAD[TY[q.t]]||.5);for(const[d,k]of L)if(d.distanceTo(q.d)*R<k+r)return true;for(const F of LFs)if(insideLot(F,q.d,q.t?.6:.9))return true;return false;};};
 const keyOf=c=>{const st=state,O=cell(plan(st),c,st);return O;};
 /* a cell's records: which there should be now (E.on: number → thing) */
@@ -80310,7 +80310,7 @@ PLINE.settle=()=>{if(!own())return;if(!state.plv&&!gift())return;const L=all(),K
 const real=(X,d,r)=>X.O.some(q=>dst(q[0],d)<q[1]*.75+r*.6&&!isWild(state.items[q[2]]||{}));
 {const c0=commit;commit=function(){try{PLINE.settle();}catch(e){console.error('power lines',e);}PLINE.stale();const r=c0.apply(this,arguments);try{PLINE.redo();woods();}catch(e){console.error('power lines',e);}return r;};
  /* where a pole has come or gone since the last look, the wild things round it are worked out again (12p5: nothing wild stands in a pole) */
- let WP=null;const woods=()=>{if(!see()||!state.wild)return;const M=new Map(),L=all();for(const k in L)if(L[k].s!=='u')for(const n of L[k].n)M.set(n[0]+','+n[1]+','+n[2],vec(n));const o=WP;WP={st:state,M};if(!o||o.st!==state)return;const D=[];for(const[k,d]of M)if(!o.M.has(k))D.push(d);for(const[k,d]of o.M)if(!M.has(k))D.push(d);if(D.length)WCL.round(D,1.5);};
+ let WP=null;const woods=()=>{if(!see()||!state.wild)return;const M=new Map();for(const p of PLINE.stands(state))M.set(p.x+','+p.y+','+p.z,p);const o=WP;WP={st:state,M};if(!o||o.st!==state)return;const D=[];for(const[k,d]of M)if(!o.M.has(k))D.push(d);for(const[k,d]of o.M)if(!M.has(k))D.push(d);if(D.length)WCL.round(D,1.5);};
  const r0=rebuild;rebuild=function(){const r=r0.apply(this,arguments);try{if(!$('boot'))PLINE.redo();}catch(e){console.error('power lines',e);}return r;};}
 /* ================= the present for planets from before ================= everything that made or used energy was joined: now by free underground lines, the shortest that do */
 const gift=PLINE.gift=()=>{if(!own()||state.plv||intro&&!state.items||!LF.size&&Object.keys(state.lots||{}).length||window.modelsPending>0&&!state.grid)return false;const E=things(),N=new Map();state.plv=1;if(!E.some(([,r])=>makes(r))||!E.some(([,r])=>!makes(r)||r.type==='fbatt'))return true;
@@ -97631,7 +97631,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'0f63952de33f',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'38227075dfd8',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
