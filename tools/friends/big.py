@@ -7,7 +7,7 @@ exec(compile(open(f'{ROOT}/tools/friends/visit.py',encoding='utf-8').read().spli
 def pic(w,f):open(f,'wb').write(urllib.request.urlopen(urllib.request.Request(f'http://localhost:{P}{w}/shot',data=b'',method='POST'),timeout=280).read())
 CALM="FAST(0);if(typeof weatherDev==='function')weatherDev('sunny',1);SUNUP&&SUNUP(.62);NODRAW(20,.05);STEP(3,.05);1"
 if'own'in W:
-    post('/b/close');say('the save',post('/restore',open(SAVE,encoding='utf-8').read(),330)[:120]);tools(a)
+    post('/b/close');say('the save',post('/restore',os.path.abspath(SAVE),330)[:120]);tools(a)
     say('there',a("(()=>{if(intro)endIntro({quiet:true});if(!fp)enterFP(camera.position.clone().normalize(),null);NODRAW(10,.05);GOTO('nhome');ORB.hold=0;NODRAW(40,.05);return JSON.stringify([here(),R,Object.keys(state.items).length,Object.keys(state.walls).length,Object.keys(state.lots).length])})()"))
     at=a("JSON.stringify([fp.p.toArray(),fp.f.toArray()])");a('FRDlive(3)');time.sleep(12);a('FRDlive(0)');a(CALM)
     open(OUT+'/drawn.json','w').write(a('FRDlist()'));open(OUT+'/parcel.json','w').write(a('JSON.stringify(COW.pack())'));open(OUT+'/at.json','w').write(at);pic('',OUT+'/own.jpg');say('parcel',os.path.getsize(OUT+'/parcel.json')//1024,'KB · drawn',a(f'(()=>{{let s=0;const t=performance.now();for(let i=0;i<10;i++)NODRAW(1,.016);return ((performance.now()-t)/10).toFixed(2)}})()'),'ms a frame without drawing')

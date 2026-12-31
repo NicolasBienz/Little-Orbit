@@ -25,7 +25,7 @@ class H2(H):
                 r=load()
                 b=str(r).encode();self.send_response(200);self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b);return
             if self.path=='/close':
-                PB.close();PB=None;self.send_response(200);self.send_header('Content-Length','2');self.end_headers();self.wfile.write(b'ok');return
+                PB=PB and PB.close();self.send_response(200);self.send_header('Content-Length','2');self.end_headers();self.wfile.write(b'ok');return
             PG,ERR=PB,EB;H.do_POST(self)
         finally:PG,ERR=a,e
 HTTPServer(('127.0.0.1',PORT),H2).serve_forever()
