@@ -35,7 +35,7 @@ if 'aim' in CASES:
     ck("the host's stand is known",js('!!(RXB.X(RSL.V)&&RXB.X(RSL.V).host[0])'))
     h='RXB.X(RSL.V).host[0]';click("the host's stand",h+'.o.getWorldPosition(new THREE.Vector3())'+UP%.8,h+'.o.localToWorld(new THREE.Vector3(0,0,1.5))')
 if 'goal' in CASES:
-    SK('fd1','fd2');ev('START({cook:1,waiter:1,cashier:1,dish:1},{food:200});profile.newHome=1;bzG().s=1;for(const s of BZV.STEP)bzG().d[s[0]]=s[0]==="mgmc"?0:1;delete bzG().d.mgmc;1') if js('typeof bzG')=='function' else None
+    SK('fd1','fd2');ev('START({cook:1,waiter:1,cashier:1,dish:1},{food:200});1') 
     ev('(()=>{const G=profile.bzg=profile.bzg||{d:{}};G.d=G.d||{};G.s=1;for(const s of BZV.STEP)if(s[0]!=="mgmc")G.d[s[0]]=1;delete G.d.mgmc;profile.newHome=profile.newHome||1;STEP(20,.05);return 1})()')
     ck('it is the goal now',js('BZV.stepNow()&&BZV.stepNow()[0]')=='mgmc',js('BZV.stepNow()[2]()'));m=js('state.credits');ev('rslOpen();1');hand(['step',3],['press','#rstPan [data-f=card]'],['press','#rmcPan [data-f="cl:"]'])
     for i in range(5):
