@@ -22,5 +22,11 @@ CO.kind('zy',{from:'any',pass:1,clean:d=>Array.isArray(d)&&d.length<=18&&d.every
     s.tick=o=>{const l=o.p.length(),u=_p.copy(o.p).divideScalar(l);let end=l<R+Math.max(0,groundH(u))+.03;if(!end)for(const E of SP.list)if(!E.dead&&!E.ally&&E.api&&u.dot(E.p)>.9999&&E.api.pos().distanceTo(o.p)<(E.api.r||.6)*.9){end=true;break;}if(end)wzBurst(o.p.clone(),u.clone(),{big:k==='ball'||k==='big'?1.4:k==='soap'?.4:.12});return end;};}}});
 COF.raid=(P,k,stars,z)=>{if(!COT.host())return;for(const[id,p]of COF.all())if(id!=='h'&&wzDist(p,P.d)<P.r+60)CO.send('zr',[P.i,k,stars,z.k,z.p||''],{to:id});};
 CO.kind('zr',{from:'host',clean:d=>Array.isArray(d)&&d.length===5&&wzRaidKinds.k.includes(d[1])&&wzRaidKinds.z.includes(d[3])?[C.int(d[0],0,6),d[1],C.int(d[2],0,3),{k:d[3],p:d[4]==='mplate'?'mplate':'sframe'}]:null,do:([i,k,s,z])=>{if(COT.guest()&&WF.P&&WF.P[i]&&WF.P[i].d)wzRaidPrize(WF.P[i],k,s,z);}});
+/* ================= the Rooster ================= his rings (13f9c) go over the ground and hit whoever they cross, not only the one he looks at */
+COF.ring=u=>{if(COT.guest())return true;COF.ev('r',u,[u.x,u.y,u.z].map(x=>rnd(x*1e5)/1e5),200);return false;};COF.EV.r=a=>{const u=COF.vec(a);if(u&&u.lengthSq()>.5&&window.wzRooRing)wzRooRing(u.normalize(),1);};
+COF.ringHit=(E,q,r)=>{if(COT.guest())return;q.b=q.b||{};COF.each(id=>{const c=WZ.C;if(q.b[id]||!c.can||!c.me)return;if(Math.abs(wzDist(q.u,c.me)-r)>=.65)return;q.b[id]=1;if((fp.y||0)<.45){const k=new V3();wzToward(q.u,c.me,k);wzStrikeMe(E,12,k,{kick:5,up:4});}});};
+/* peace: each who was there is paid for the war he helped to end; his own war is over too if he had come as far himself */
+COF.peace=P=>{if(!COT.host()||!P)return;for(const[id,p]of COF.all())if(id!=='h'&&wzDist(p,P.d)<P.r+110)CO.send('zq',wzF().k||0,{to:id});};let pt=-1e9;
+CO.kind('zq',{from:'host',clean:d=>C.int(d,0,99),do:k=>{if(!COT.guest()||!SP.live||performance.now()-pt<3e4)return;pt=performance.now();const f=PW.S('sparta').f||(PW.S('sparta').f={t:0,l:{},k:0}),mine=f.t>=8&&!f.pe;if(mine){f.pe=1;f.l={};}if(WF.hf)WF.hf.pe=1;wzPeaceFor(Math.min(k,f.k||0));PW.save();}});
 COF.END.push(()=>{A=B=null;TAP=null;was='';SH.length=0;});
 }

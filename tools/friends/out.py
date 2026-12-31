@@ -174,6 +174,21 @@ def solo():
 def duo():
     """the same as two (after `there`)"""
     return _bal(True)
+@case
+def cut():
+    """the line breaks in the middle of a fight and comes back: the same enemies again, those who fell meanwhile are gone at his too; then he flies home, the host fights on"""
+    ready();b('W9.place(0,14,2)');a('W9.place(0,14,-2)');time.sleep(2);ok=[];w=worlds();b('LINE_WIRE.cut(5000);1');ok.append(until(b,'CO.st','lost',12));k=a('(()=>{const L=W9.near().slice(0,2).map(q=>q[1]);L.forEach(W9.kill);return L.map(E=>E.coId).join()})()');ok.append(until(b,'CO.st','out',25));time.sleep(3);v=worlds();g=b(f'JSON.stringify([{k}].map(i=>{{const E=W9.by(i);return E&&!E.dead?1:0}}))')
+    say('   before',w,'after',v,'fell meanwhile',k,'still there at his',g);ok+=[v[0]>5,v[1]<3,v[3]==0,g.replace(' ','').strip('"')in('[0,0]','[0]')]
+    far();b('profile.hp=hpMax();W9.place(1,3,9)');time.sleep(2);b('CO.home();1');ok.append(until(a,'CO.P.size===0','true',10));time.sleep(3);say('   he left; the host:',a("JSON.stringify([COF.on,!!SP.live,SP.list.filter(e=>!isFinite(e.p.x)).length,profile.hp])"));ok.append(a('COF.on')=='false');a('W9.place(0,12,0)');time.sleep(2);c=a('W9.cr()');a('W9.near(40).slice(0,2).forEach(q=>W9.kill(q[1]))');time.sleep(1);ok.append(float(a('W9.cr()'))>float(c));return all(ok)
+@case
+def coop():
+    """the Rooster: one ring goes over the ground and hits both; beaten by him: peace for both, paid to both, supper on both plazas"""
+    ready()
+    for f in(a,b):f("PW.rank=()=>10;WF.m=null;PW.S('sparta').f={t:8,l:{},k:0};1")
+    time.sleep(1);b('W9.place(10,8,3);1');a('W9.place(10,8,-3);1');ok=[until(b,"!!WF.m&&WF.m.P.i===10",'true',8)];say('   ',b('JSON.stringify([WF.m&&WF.m.K.t,WF.m&&WF.m.H])'));time.sleep(1)
+    for f in(a,b):f("window.HN=0;window.RN=0;{const h0=wzStrikeMe;wzStrikeMe=window.wzStrikeMe=function(E,d){if(d===12&&E&&E.role==='rooster')HN++;return h0.apply(this,arguments);};const r0=wzRing;wzRing=window.wzRing=function(){RN++;return r0.apply(this,arguments);};}1")
+    live(1);a("wzRoo().st='idle';wzRoo().t=0;W9.at(wzRoo().p,8,-3);1");b("W9.at(wzRoo&&W9.foes().find(e=>e.role==='rooster').p,8,3);1");a("wzRooRing(wzRoo().p);1");time.sleep(2.5);say('   ring: hit',a('HN'),b('HN'),'drawn',b('RN'));ok+=[int(b('HN'))>0,int(b('RN'))>0];live()
+    c=a('W9.cr()'),b('W9.cr()');b("W9.foes().filter(e=>e.role==='rooster').forEach(E=>{for(let i=0;i<9;i++)W9.kill(E)});1");ok.append(until(a,'!!wzF().pe','true',15));ok.append(until(b,'!!wzF().pe&&!!PW.S("sparta").f.pe','true',5));time.sleep(2);d=a('W9.cr()'),b('W9.cr()');say('   peace:',ok[-2:],'coins',c,d,'at the table',a("SP.list.filter(e=>e.fan).length"),b("SP.list.filter(e=>e.fan).length"));ok+=[float(d[k])>=float(c[k])+19000 for k in(0,1)]+[b("SP.list.filter(e=>e.fan).length")!='0'];return all(ok)
 def hand(q,L):return post(q+'/do',_j.dumps(L))
 @case
 def hands():

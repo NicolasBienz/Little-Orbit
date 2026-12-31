@@ -25,6 +25,7 @@ const as=(id,f)=>{const q=id===me()?null:PL.get(id),C=WZ.C;if(!q||!C||WHO===id){
   const w=WHO,fp0=fp,vd=VIT.down,k={me:C.me,out:C.out,ign:C.ign,can:C.can,cam:C.cam,vel:C.vel,quiet:C.quiet},m0=WZ.me,n0=WZ.near,t0=WZG.tank,s0=WZG.shake;
   try{WHO=id;fp=q.fp;VIT.down=null;C.me=q.p;C.out=q.out;C.ign=!!q.ig;C.can=q.up;C.cam=q.p;C.vel=q.vel;C.quiet=1;WZ.me=q.p;WZ.near=near1[id]||0;return f();}
   finally{WHO=w;fp=fp0;VIT.down=vd;Object.assign(C,k);WZ.me=m0;WZ.near=n0;WZG.tank=t0;WZG.shake=s0;}};COF.as=as;
+/* f(id) once for each who's out there, in his place */COF.each=f=>{const w=WHO||'h';for(const[id]of ALL)safe(()=>id===w?f(id):id==='h'?back(()=>f('h')):as(id,()=>f(id)));};
 /* everybody who's out there: [id, p, can be hurt] */
 const all=()=>{const L=[];if(fp&&fp.p&&!fp.inRocket&&WHO===null)L.push([me(),_c.copy(fp.p).normalize().clone(),WZ.C?!!WZ.C.can:false]);for(const q of PL.values())if(q.fp.p)L.push([q.id,q.p,q.up]);return L;};let ALL=[];
 COF.all=()=>ALL;COF.near=w=>{for(const q of PL.values())if(q.fp.p&&_a.copy(q.p).multiplyScalar(R).distanceTo(w)<110)return true;return false;};
