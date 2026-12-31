@@ -97649,7 +97649,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'80ea699734c3',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'cff941732bfe',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -97889,6 +97889,25 @@ CO.kind('sn',{from:'host',clean:d=>{const o=CO.C.obj,has=(m,k)=>!!m&&Object.hasO
   for(const i of Object.keys(B).slice(0,60))if(has(GUN.L,i)||has(WPN.W,i)||has(USE,i)&&wrmKind(i)){w[i]=1;if(typeof B[i]==='string'&&B[i]&&tkOf(i,B[i]))k[i]=B[i];}
   return{c,w,k};},do:d=>{COW.seen=d;WRM.v++;}});
 }
+/* ---------- friends: the host's window is covered or minimized ----------
+   A window nobody sees gets no frames. His planet would stand still for everybody who is on it: no door would open, the diner's guests would freeze in the middle of a step.
+   So while guests are there and he is at home, a worker's clock calls the frame (13-loop) instead: 20 a second, .05 s each, without drawing. The next one is only asked for when the last one is done, with a pause of 15 ms:
+   a slow computer makes fewer, the planet is slower then, but nothing piles up.
+   Nobody plays his body meanwhile: needs, stamina, breath and health stay as they are (needTick, oxPause, hurt).
+   HID.on: such a frame runs right now. HID.n, HID.ms (tests): how many there were, what they took. In a flight or on another planet nothing runs, as before. */
+var HID={on:0,n:0,ms:0,w:null};
+{const D=.05,want=()=>{if(CO.role!=='host'||!document.hidden||!CO.home1())return false;for(const p of CO.P.values())if(p.in)return true;return false;};
+ const SRC='let t=0;onmessage=()=>{const n=performance.now();t=Math.max(n+15,t+50);setTimeout(()=>postMessage(0),t-n);}';
+ const none=()=>{};
+ const go=()=>{const r0=renderer.render,t0=performance.now();HID.on=1;clock.getDelta=()=>{clock.elapsedTime+=D;return D;};renderer.render=none;
+  try{frameGo();scene.updateMatrixWorld();HID.n++;}catch(e){if(!HID.err){HID.err=1;console.error('covered window',e);}}
+  finally{delete clock.getDelta;const e=clock.elapsedTime;clock.getDelta();clock.elapsedTime=e;renderer.render=r0;HID.on=0;HID.ms+=performance.now()-t0;}};
+ const stop=()=>{if(HID.w){HID.w.terminate();HID.w=null;}};
+ const look=()=>{if(!want())return stop();if(HID.w)return;try{const u=URL.createObjectURL(new Blob([SRC],{type:'text/javascript'})),w=HID.w=new Worker(u);w.onmessage=()=>{if(HID.w!==w)return;if(!want())return stop();go();w.postMessage(0);};w.onerror=()=>{if(HID.w===w)HID.w=null;};w.postMessage(0);setTimeout(()=>URL.revokeObjectURL(u),4000);}catch(e){HID.w=null;}};
+ CO.pulse.push(look);document.addEventListener('visibilitychange',look);CO.when('end',stop);
+ const n0=needTick;needTick=function(dt){if(!HID.on)return n0(dt);};
+ const x0=oxPause;oxPause=function(){return HID.on?true:x0.apply(this,arguments);};
+ const h0=hurt;hurt=function(){return HID.on?false:h0.apply(this,arguments);};}
 /* ---------- playing with friends: the flight there, being a guest, and home again (13zy-co-3visit) ---------- the plan: tools/friends/PLAN.md; the same way as to a party (13zx-party-5-visit)
    The friend's planet is a world of its own while the visit lasts: 'friend' in WORLDS, made of the parcel (COW.open). It isn't the visitor's New Home, nothing of his can touch it, and nothing of it reaches his saves:
    before the start everything of his is saved as always, KP = his whole profile put away (a copy), STORE.lock stops every save, and the profile he goes on with is a bare one (nothing in the bag but hoverboard and jetpack). On the way back (arrive) his own is put back first. Closes he the window in the middle, he starts where he was.
