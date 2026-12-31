@@ -47,7 +47,7 @@ const boxes=rec=>{const p=plan(rec),c=car(rec),H=p.y[p.top]+2.9,B=[[-.96,.96,-.9
 {let bx=null;ITEM_BY.elevator.waitAs=(rec,m)=>{const p=plan(rec),H=p.y[p.top]+WALL_H-.06,G=new THREE.Group(),b=(w,h,d,x,y,z)=>{const o=new THREE.Mesh(bx||(bx=new THREE.BoxGeometry(1,1,1)),m);o.scale.set(w,h,d);o.position.set(x,y,z);G.add(o);};for(const x of[-.9,.9])for(const z of[-.93,.78])b(.06,H,.06,x,H/2,z);for(const y of p.y)for(const z of[-.93,.78])b(1.8,.05,.05,0,y+2.33,z);b(1.52,.06,1.46,0,.0,-.1);b(1.5,.85,.04,0,.45,-.8);for(const x of[-.74,.74])b(.04,.85,1.42,x,.45,-.1);b(1.52,.08,1.46,0,2.16,-.1);return G;};}
 /* ================= how it moves ================= */
 const _w=new THREE.Vector3(),hear=(o,n,x)=>{try{if(!fp&&!camera)return;const d=o.getWorldPosition(_w).distanceTo(fp?_w2.copy(fp.p).multiplyScalar(R+fp.y):camera.position),k=1/(1+Math.max(0,d-2)*.35);if(k>.08)sample(n,{...x,g:x.g*k});}catch(e){}},_w2=new THREE.Vector3();
-const ask=(rec,m)=>{const c=car(rec),p=plan(rec);if(!p.stop[m])return false;if(c.ph==='still'&&c.m===m){c.want=1;c.t=0;return true;}if(!c.q.includes(m))c.q.push(m);return true;};ELV.ask=ask;
+const ask=(rec,m)=>{const c=car(rec),p=plan(rec);if(!p.stop[m])return false;COU.lift(rec,m);if(c.ph==='still'&&c.m===m){c.want=1;c.t=0;return true;}if(!c.q.includes(m))c.q.push(m);return true;};ELV.ask=ask;
 /* he goes up with the floor under him: same spot on it, new height */
 const carry=(rec,d,y,yN,set)=>{const a=at(rec,d,y);if(!a)return;const w=lp(a.F,a.gi,a.gj,lotY(rec)+yN),l=w.length();set(w.divideScalar(l),l-R);};
 let on=null;/* the one he stands in */

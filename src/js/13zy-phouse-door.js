@@ -64,7 +64,7 @@ add('addeco','Picture palace doors',{w:1.8,h:2.35,f:'P,W',d:'burg',fr:'black',hw
 
 /* ---- who stands before it ---- */
 const _q=new THREE.Vector3(),_e=new THREE.Vector3(),W=[];let wn=0;const some=(p,y)=>{const w=W[wn]||(W[wn]={p:new THREE.Vector3(),y:0});wn++;w.p.copy(p).normalize();w.y=y;};
-const gather=()=>{wn=0;if(!fp)return;if(!fp.inRocket)some(fp.p,fp.y);if(compShown())for(const[k,C]of[['marmot',COMP.M],['alien',COMP.A]])if(C.p&&compWith(k))some(C.p,C.y);
+const gather=()=>{wn=0;if(!fp)return;if(!fp.inRocket)some(fp.p,fp.y);for(const w of COU.W)some(w.p,w.y);if(compShown())for(const[k,C]of[['marmot',COMP.M],['alien',COMP.A]])if(C.p&&compWith(k))some(C.p,C.y);
  for(const n of NCP.L)if(n&&n.p&&n.p.isVector3&&n.p.lengthSq()>1){const l=n.p.length();if(_q.copy(n.p).divideScalar(l).dot(fp.p)>.8)some(_q,l-R);}};
 const far=(D,w)=>{if(D.dir.dot(w.p)<.5||Math.abs(w.y-D.h)>1.4)return 99;_e.copy(w.p).sub(D.dir).multiplyScalar(R);return Math.hypot(Math.max(0,Math.abs(_e.dot(D.a))-Math.max(0,D.hw-.2)),_e.dot(D.n));};
 AUD.tick=dt=>{AUD.t+=dt;if(AUD.t<.1)return;const T=AUD.t;AUD.t=0;if(flight)return;let any=0;for(const k in state.doors){const d=state.doors[k],def=DOOR_BY[d.type];if(!def||!def.auto||d.bp)continue;if(!any){any=1;gather();}const D=doorInfo(k);if(!D)continue;let S=AUD.m.get(k);if(!S)AUD.m.set(k,S={q:0});const on=openDoors.has(k);let m=99;for(let i=0;i<wn;i++)m=Math.min(m,far(D,W[i]));const car=CAR.on?3+Math.abs(CAR.v)*1.2:0;

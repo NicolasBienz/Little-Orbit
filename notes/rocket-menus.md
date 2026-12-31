@@ -124,7 +124,9 @@ The user: "the outside texture of the rocket needs a better texture and a lot mo
 - A new setting: only a `<label>` with an input or select in #menuGame, #menuGfx or #menuAud. A select stays the real one (value, onchange); `selShow()` writes its word between the arrows, an option's text up to the first colon. The change comes 0.4 s after the last step for long lists and the quality, at the latest when the menu closes.
 - One size, one place: 90% of the window. It used to stand off the middle because `body.zenOn` (he meditates: whenever he walks around, on a window from 900 px) moved it right, in the rocket or while building it didn't; and each page had its own height. Never position it by a state of the game.
 - Sizes are `calc(n*var(--u))`, n = pixels in a 1920 x 1080 window. `body.escOn` hides what lies over the game (a new thing on the screen: add it to that list), the small map isn't drawn meanwhile.
-- Lettering: the font "Orbit-Hand", ours, from tools/lettering/make.py (brush strokes per letter, three of each, so the same letter twice in a word differs). Letters it hasn't got fall back to Fredoka.
+- Lettering: the font "Orbit-Hand", ours, from tools/lettering/make.py (brush strokes per letter, three of each, so the same letter twice in a word differs). Letters it hasn't got fall back to Fredoka: it has umlauts, accents, quotation marks and signs since people type their own names and messages in it; a letter with a mark is a line in `KIN`.
+- A drawing that `border-image` stretches needs a width and height of its own (`KEY`): without them the keys on the page Controls lost their middle in windows under 1200 px.
+- The page Friends: `notes/friends.md`.
 - Little there is TOON.inv in charScene, drawn by charR (as in the inventory, whose size it gets back on closing), 15 pictures a second.
 - Test: tools/items/escmenu.py (sizes, mouse, keys, title).
 

@@ -5,6 +5,8 @@ if (TEST) app.setPath('userData', TEST);
 protocol.registerSchemesAsPrivileged([{ scheme: 'orbit', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 app.commandLine.appendSwitch('force_high_performance_gpu');   /* laptops with two graphics chips: the fast one */
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns');   /* playing with friends: two computers in one home find each other (13zy-co-0line) */
+app.userAgentFallback = app.userAgentFallback.replace(/\s(Electron|Little-?Orbit)\/\S+/gi, '');   /* other computers needn't be told which program this is */
 if (!app.requestSingleInstanceLock()) app.quit(); else {
   let win = null; app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.on('window-all-closed', () => app.quit());
@@ -26,7 +28,7 @@ if (!app.requestSingleInstanceLock()) app.quit(); else {
     const may = p => ['pointerLock', 'fullscreen', 'clipboard-sanitized-write', 'clipboard-read'].includes(p);
     session.defaultSession.setPermissionRequestHandler((w, p, cb) => cb(may(p))); session.defaultSession.setPermissionCheckHandler((w, p) => may(p));
     win = new BrowserWindow({ ...W.bounds, show: false, backgroundColor: '#000000', autoHideMenuBar: true, title: 'Little Orbit', icon: path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
-      webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: false, contextIsolation: true, nodeIntegration: false, backgroundThrottling: true, additionalArguments: ['--saves=' + path.join(data, 'saves'), '--since=' + SINCE] } });
+      webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: false, contextIsolation: true, nodeIntegration: false, backgroundThrottling: true, spellcheck: false, additionalArguments: ['--saves=' + path.join(data, 'saves'), '--since=' + SINCE] } });
     win.removeMenu(); win.on('page-title-updated', e => e.preventDefault()); W.take(win, m => win.webContents.send('win', m));
     /* what the game's own page asks for, and no other: what Discord shows (discord.js looks at every word of it), and the window. 'win' answers how it stands */
     const ours = e => { const f = e.senderFrame; return !win.isDestroyed() && e.sender === win.webContents && f && !f.parent && f.url.startsWith('orbit://game/'); };

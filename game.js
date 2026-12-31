@@ -5749,11 +5749,11 @@ const _dv=new V3();
 function doorFar(D){_dv.copy(fp.p).sub(D.dir).multiplyScalar(R);return Math.hypot(Math.max(0,Math.abs(_dv.dot(D.a))-Math.max(0,D.hw-.45)),_dv.dot(D.n));}
 function autoDoors(){if(!fp||fp.wr)return;const me=fp.p.clone().multiplyScalar(R+fp.y);
   /* a door on a lot far from you is passed over before anything is worked out */const reach=CAR.on?75:15;
-  for(const k in state.doors){if(!doorAuto.has(k)&&!doorHold.has(k)){const w=state.walls[k],F=w&&LF.get(w.lot);if(!F||F.c.distanceTo(fp.p)*R>Math.hypot(F.w,F.h)*T/2+reach)continue;}const D=doorInfo(k);if(!D||!D.def||D.def.open||D.def.auto/* 13zy-phouse-door */||state.doors[k].bp)continue;if(D.dir.dot(fp.p)<.5&&!doorAuto.has(k))continue;const far=doorFar(D),level=Math.abs(fp.y-D.h)<1.4,sl=(D.def.slow?1.5:0)+(CAR.on&&D.def.w>1.6?5+Math.abs(CAR.v)*1.3:0)/* a car needs it open sooner (13zy-car-drive) */;
+  for(const k in state.doors){if(!doorAuto.has(k)&&!doorHold.has(k)){const w=state.walls[k],F=w&&LF.get(w.lot);if(!F||F.c.distanceTo(fp.p)*R>Math.hypot(F.w,F.h)*T/2+reach&&!COU.lot(F))continue;}const D=doorInfo(k);if(!D||!D.def||D.def.open||D.def.auto/* 13zy-phouse-door */||state.doors[k].bp)continue;if(D.dir.dot(fp.p)<.5&&!doorAuto.has(k)&&!COU.W.length)continue;let far=doorFar(D),level=Math.abs(fp.y-D.h)<1.4,who=me;/* friends open them too (13zy-co-5use) */if(COU.W.length){const q=COU.door(D,level?far:99);if(q){far=q.far;level=true;who=q.w;}}const sl=(D.def.slow?1.5:0)+(CAR.on&&D.def.w>1.6?5+Math.abs(CAR.v)*1.3:0)/* a car needs it open sooner (13zy-car-drive) */;
     if(doorHold.has(k)){if(far>2.2+sl)doorHold.delete(k);continue;}
     if(doorAuto.has(k)){if(far>1.35+sl||!level){doorAuto.delete(k);const o=doorObj(k);if(o&&openDoors.has(k))toggleDoor(o);}continue;}
     if(openDoors.has(k))continue;
-    if(far<1.05+sl&&level){const o=doorObj(k);if(o){toggleDoor(o,D.p.clone().sub(me));doorAuto.add(k);}}}}
+    if(far<1.05+sl&&level){const o=doorObj(k);if(o){toggleDoor(o,D.p.clone().sub(who));doorAuto.add(k);}}}}
 /* which way the leaf must turn to swing toward a world direction (the leaf runs along the hinge's +x) */
 function doorSwingSign(o,toward){const h=o.userData.hinge,par=h&&h.parent;if(!par||!toward)return -1;par.updateMatrixWorld(true);
   const v=toward.clone().applyQuaternion(par.getWorldQuaternion(new THREE.Quaternion()).invert());return v.z>0?-1:1;}
@@ -8858,7 +8858,7 @@ loadModel('monkey','monkey.json',sc=>{sc.updateMatrixWorld(true);sc.traverse(o=>
 /* where he's allowed: your own planet (the first home, or New Home), out of the water and clear of walls */
 function monkeyOk(d){try{return waterDist(d)>.35&&!(fpBlocked(d)>0);}catch(e){return waterDist(d)>.35;}}
 function monkeyUpdate(dt){const M=MONKEY,g=M.g;
-  const on=!!(M.m&&state&&here()==='nhome'/* only on New Home (the user's rule) */&&!flight);g.visible=on;if(!on)return;
+  const on=!!(M.m&&state&&(here()==='nhome'||M.co&&here()==='friend')/* only on New Home (the user's rule) */&&!flight);g.visible=on;if(!on)return;
   /* a third of the player's height, measured from the player's character */
   if(TOON.av&&M.av!==TOON.av.root){M.av=TOON.av.root;const b=new THREE.Box3().setFromObject(TOON.av.root),h=b.max.y-b.min.y;if(h>.3&&h<4)M.h=h/3;}
   if(M.st!==state||!M.p){M.st=state;M.p=drySpot(state,new V3(.3,1,.25));const[e1]=basisAt(M.p);M.f=e1.clone();M.face=e1.clone();M.t=3;M.walk=true;}
@@ -8980,10 +8980,10 @@ function sofaSeatAt(){aimCenter();const me=fp.p.clone().multiplyScalar(R+fp.y);
   for(const h of ray.intersectObjects(groups.items.children,true)){let a=h.object;while(a&&!a.userData.key)a=a.parent;if(!a||!a.userData.key)continue;
     const rec=state.items[a.userData.key],E=rec&&stySeat(rec);if(!rec||(!E&&rec.type!=='sofa2'/* the player's own sofa: its seats are below */&&(ITEM_BY[rec.type]?.sty||rec.type!=='chair')))return null;if(h.point.distanceTo(me)>3.2)return null;
     /* a style's own seats (12w8b): the nearest one */
-    if(E){const s=rec.sz||1,p=a.worldToLocal(h.point.clone());let k=0,b=9;E.at.forEach((q,i)=>{const e=Math.hypot(q[0]*s-p.x,q[1]*s-p.z);if(e<b){b=e;k=i;}});const[x,z,t=0]=E.at[k];return{key:a.userData.key,k,x:x*s+Math.sin(t)*.02,y:Math.max(0,E.h*s-(E.soft?.47:.40)),zo:z*s+Math.cos(t)*.02-.13,a:t,o:a,st:{...E,sh:E.sh??E.h*s}};}
+    if(E){const s=rec.sz||1,p=a.worldToLocal(h.point.clone());let k=0,b=9;E.at.forEach((q,i)=>{if(COU.taken(a.userData.key,i))return;const e=Math.hypot(q[0]*s-p.x,q[1]*s-p.z);if(e<b){b=e;k=i;}});if(b===9)return null;const[x,z,t=0]=E.at[k];return{key:a.userData.key,k,x:x*s+Math.sin(t)*.02,y:Math.max(0,E.h*s-(E.soft?.47:.40)),zo:z*s+Math.cos(t)*.02-.13,a:t,o:a,st:{...E,sh:E.sh??E.h*s}};}
     /* a chair: one seat, in its middle. Its hard seat is higher than the sofa's squashy cushion, so you sit a little higher */
-    if(rec.type==='chair')return{key:a.userData.key,k:0,x:0,y:CHAIR_SIT_Y,zo:-.11,o:a};
-    const s=sofaSeats(rec),lx=a.worldToLocal(h.point.clone()).x,k=cl(Math.floor((lx-s.x0)/s.sw),0,s.N-1);return{key:a.userData.key,k,x:s.x0+(k+.5)*s.sw,zo:s.zo,o:a};}
+    if(rec.type==='chair')return COU.taken(a.userData.key,0)?null:{key:a.userData.key,k:0,x:0,y:CHAIR_SIT_Y,zo:-.11,o:a};
+    const s=sofaSeats(rec),lx=a.worldToLocal(h.point.clone()).x,k=cl(Math.floor((lx-s.x0)/s.sw),0,s.N-1);return COU.taken(a.userData.key,k)?null:{key:a.userData.key,k,x:s.x0+(k+.5)*s.sw,zo:s.zo,o:a};}
   return null;}
 var CHAIR_SIT_Y=.12;
 function sofaSit(s){const P=s.o.localToWorld(new V3(s.x,s.y||0,s.zo+.13)),f=new V3(Math.sin(s.a||0),0,Math.cos(s.a||0)).transformDirection(s.o.matrixWorld);
@@ -9825,13 +9825,13 @@ function jbNear(){if(!fp||!state)return null;const me=fp.p.clone().multiplyScala
 function jbPick(k){const rec=state.items[k];if(!rec)return;rec.song=((rec.song|0)+1)%JB_SONGS.length;try{changed();}catch(e){}jbPlay(rec);
   toast(`🎵 ${JB_SONGS[rec.song].t} · ${JB_SONGS[rec.song].a}`);}
 function jbStop(){const P=JB.play;if(!P)return;JB.play=null;try{const t=P.A.currentTime;P.out.gain.setTargetAtTime(0,t,.08);setTimeout(()=>{try{P.out.disconnect();}catch(e){}},600);}catch(e){}if(JB.cv.get(P.rec))jbDraw(P.rec,JB.cv.get(P.rec));}
-/* a song's notes into `lp`, reps times over; gives back when it's over. The car's radio (13zy-car-sound) plays them too */
-function jbNotes(A,s,lp,reps){const beat=60/s.bpm/2,notes=s.n.split(' '),t0=A.currentTime+.12;
+/* JB.skip = seconds of it that are over already (13zy-co-5use) · a song's notes into `lp`, reps times over; gives back when it's over. The car's radio (13zy-car-sound) plays them too */
+function jbNotes(A,s,lp,reps){const beat=60/s.bpm/2,notes=s.n.split(' '),t0=A.currentTime+.12-(JB.skip||0);
   const hz=n=>261.63*Math.pow(2,(n+s.k)/12),len=notes.length*beat;
   const voice=(type,f,t,d,g,vib)=>{const o=A.createOscillator(),v=A.createGain();o.type=type;o.frequency.value=f;if(vib){const l=A.createOscillator(),lg=A.createGain();l.frequency.value=5.5;lg.gain.value=f*.006;l.connect(lg);lg.connect(o.frequency);l.start(t);l.stop(t+d+.05);}
     v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.012);v.gain.setTargetAtTime(g*.6,t+.03,.08);v.gain.setTargetAtTime(0,t+d*.9,.03);o.connect(v);v.connect(lp);o.start(t);o.stop(t+d+.2);};
   const nb=A.createBuffer(1,A.sampleRate*.2,A.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=(Math.random()*2-1)*Math.pow(1-i/nd.length,3);
-  for(let r=0;r<reps;r++)notes.forEach((n,i)=>{const t=t0+r*len+i*beat;
+  for(let r=0;r<reps;r++)notes.forEach((n,i)=>{const t=t0+r*len+i*beat;if(t<A.currentTime)return;
     if(n!=='.'){let d=beat;for(let j=i+1;j<notes.length&&notes[j]==='.';j++)d+=beat;voice('square',hz(+n),t,d*.95,.07,true);voice('triangle',hz(+n)*2,t,d*.5,.025);}
     if(i%2===0)voice('triangle',hz(i%4===0?0:7)/2,t,beat*1.6,.16);
     if(i%4===2){const b=A.createBufferSource();b.buffer=nb;const f=A.createBiquadFilter();f.type='bandpass';f.frequency.value=1900;f.Q.value=.8;const v=A.createGain();v.gain.value=.12;b.connect(f);f.connect(v);v.connect(lp);b.start(t);}});
@@ -10708,7 +10708,7 @@ const leaves=rec=>{const K=pk(rec);return K.v===4?2:K.v<2&&K.id!=='toadstool'?1:
 brGives=function(key){const rec=state.items[key];if(!rec||rec.type!=='wplant'||theirs(key))return null;const l=leaves(rec);if(!l)return null;const w=brWhen(rec),d=now()-(rec.lt||0);return{rec,key,l:d>=15000||d<0?l:0,b:w==='r'?1:w==='w'?.5:0,bb:pk(rec).bb,max:l};};
 /* the plant he looks at: what the ray hits, or, when it hits nothing at all, the one nearest to the middle of the view. Its leaves have gaps, so a little to the side counts */
 brAt=function(maxD=4.5){if(!fp||fp.inRocket||fp.sit||LOTCAM.on||state.magV)return null;const o=pickObj([groups.walls,groups.items],maxD);if(o){if(o.userData.kind!=='items')return null;const G=brGives(o.userData.key);return G&&near(o)?G:null;}
-  let b=null,m=.90;const e=ray.ray.origin,d=ray.ray.direction,p=V();for(const key of list()){const q=objs.items.get(key);if(!q||!near(q))continue;const rec=state.items[key];p.copy(q.position).setLength(q.position.length()+(pk(rec).v===4?.45:.18)*(rec.sc||1)).sub(e);const c=p.normalize().dot(d);if(c>m&&brGives(key)){m=c;b=key;}}return b?brGives(b):null;};
+  let b=null,m=.90;const e=ray.ray.origin,d=ray.ray.direction,p=V();for(const key of list()){const q=objs.items.get(key);if(!q||!near(q))continue;const rec=state.items[key];if(!rec)continue;p.copy(q.position).setLength(q.position.length()+(pk(rec).v===4?.45:.18)*(rec.sc||1)).sub(e);const c=p.normalize().dot(d);if(c>m&&brGives(key)){m=c;b=key;}}return b?brGives(b):null;};
 const near=o=>{const a=fp.p.clone().multiplyScalar(R+(fp.y||0)).distanceTo(o.position);return a<3.4;};
 let LS={t:-9,st:null,L:[],p:V()};const list=()=>{const t=performance.now();if(LS.st===state&&t-LS.t<800&&LS.p.distanceToSquared(fp.p)*R*R<.6)return LS.L;LS.t=t;LS.st=state;LS.p.copy(fp.p);LS.L=[];const me=fp.p.clone().multiplyScalar(R);for(const[k,o]of objs.items){const r=state.items[k];if(r&&r.type==='wplant'&&o.position.distanceToSquared(me)<25&&leaves(r))LS.L.push(k);}return LS.L;};
 /* ================= the right button ================= */
@@ -13753,13 +13753,14 @@ stkOut=function(F){if(!stkN(F))return null;const b=btTake(F.s[0].b,1);if(!F.s[0]
 stkTake=function(F,n){if(!F||!F.s[0])return 0;frAge(F,Date.now());if(!F.s[0])return 0;const k=F.s[0].k,m=frOut(F,0,n);F.v=(F.v||0)+1;if(m){saveProfile();hotSig='';renderHot();if(!$('inv').hidden)renderBag();try{sample('foley-glass-slide',{g:.4,rate:1.15});}catch(e){}}return m;};
 /* the plate and its number */
 function tag(n){const c=document.createElement('canvas');c.width=128;c.height=72;const x=c.getContext('2d');x.font='700 46px Fredoka,system-ui';x.textAlign='center';x.textBaseline='middle';x.lineWidth=7;x.strokeStyle='#14112b';x.fillStyle='#fff7e4';x.beginPath();x.roundRect(8,6,112,60,26);x.fill();x.stroke();x.fillStyle='#14112b';x.fillText('×'+n,64,39);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.set(.26,.146,1);s.raycast=()=>{};return s;}
+/* n plates of k with their number; the host's, for his guests */const plates=(E,k)=>{const m=lhMake(k);if(m){const W=new THREE.Group();W.add(m);const b=new THREE.Box3().setFromObject(W),z=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3()),s=E.k=.34/Math.max(z.x,z.z,FOOD2.P[k]?z.y*1.4:.01)/* a glass is narrow: by its height */;m.position.sub(new THREE.Vector3(c.x,b.min.y,c.z));W.scale.setScalar(E.t<.5?.01:s);W.traverse(q=>{q.raycast=()=>{};q.castShadow=false;});E.m=W;E.g.add(W);if(E.s)E.s.position.y=z.y*s+.12;}};KCB.make=(k,n)=>{const E={g:new THREE.Group(),t:1};if(n>1){E.s=tag(n);E.s.position.y=.34;E.g.add(E.s);}plates(E,k);return E.m?E.g:null;};
 const drop=E=>{E.g.removeFromParent();if(E.s){E.s.material.map.dispose();E.s.material.dispose();}};
 let tm=0,tl=0;const _w=new THREE.Vector3();
 function tick(dt){for(const E of KCB.M.values())if(E.t<.5&&E.m){E.t+=dt;const s=kcEl(kC(E.t/.45));E.m.scale.setScalar(E.k*Math.max(.01,s));}
   if((tl+=dt)<.12&&!KCB.dirty)return;tm+=tl;tl=0;KCB.dirty=0;const A=profile.stacks;if(!A&&!KCB.M.size)return;const seen={},w=here(),sec=tm>=1;if(sec)tm=0;const now=Date.now();let ch=0;
-  for(const key in state.items){const r=state.items[key];if(!r.ks)continue;if(!A||!A[r.ks]||r.ks in seen){delete r.ks;continue;}const F=A[r.ks];if(!stkN(F)&&!F.hid){delete A[r.ks];delete r.ks;ch=1;continue;}seen[r.ks]=1;F.w=w;KCB.miss[r.ks]=0;const o=objs.items.get(key);if(!o)continue;let E=KCB.M.get(r.ks);const see=!F.hid&&F.p;
+  for(const key in state.items){const r=state.items[key];if(!r.ks||state.visit/* a friend's: 13zy-co-6crowd */)continue;if(!A||!A[r.ks]||r.ks in seen){delete r.ks;continue;}const F=A[r.ks];if(!stkN(F)&&!F.hid){delete A[r.ks];delete r.ks;ch=1;continue;}seen[r.ks]=1;F.w=w;KCB.miss[r.ks]=0;const o=objs.items.get(key);if(!o)continue;let E=KCB.M.get(r.ks);const see=!F.hid&&F.p;
     if(!E||E.o!==o||E.k0!==F.s[0].k||E.v!==F.v){if(E)drop(E);E={g:new THREE.Group(),o,k0:F.s[0].k,v:F.v,t:KCB.pop===F?0:1,k:1,key,F};if(KCB.pop===F)KCB.pop=null;KCB.M.set(r.ks,E);o.add(E.g);E.g.userData.key=key;if(F.p)E.g.position.set(...F.p);const n=stkN(F);if(n>1){E.s=tag(n);E.s.position.y=.34;E.g.add(E.s);}}
-    if(!E.m){const m=lhMake(E.k0);if(m){const W=new THREE.Group();W.add(m);const b=new THREE.Box3().setFromObject(W),z=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3()),s=E.k=.34/Math.max(z.x,z.z,FOOD2.P[E.k0]?z.y*1.4:.01)/* a glass is narrow: by its height */;m.position.sub(new THREE.Vector3(c.x,b.min.y,c.z));W.scale.setScalar(E.t<.5?.01:s);W.traverse(q=>{q.raycast=()=>{};q.castShadow=false;});E.m=W;E.g.add(W);if(E.s)E.s.position.y=z.y*s+.12;}}
+    if(!E.m)plates(E,E.k0);
     E.g.visible=!!see;}
   for(const[id,E]of KCB.M)if(!seen[id]||!E.g.parent){drop(E);KCB.M.delete(id);}
   if(sec&&A){const calm=!flight&&!intro&&!moving;for(const id in A){const F=A[id];if(F.hid&&!KCK)delete F.hid;if(frAge(F,now)){ch=1;F.v=(F.v||0)+1;}if(!stkN(F)&&!(id in seen)){delete A[id];ch=1;continue;}if(!(id in seen)&&(F.w===w?calm:F.w==='home'&&profile.homeBoom)&&(KCB.miss[id]=(KCB.miss[id]||0)+1)>2){const k=F.s[0]&&F.s[0].k,n=frOut(F,0,Infinity);delete A[id];delete KCB.miss[id];ch=1;if(n){hotSig='';renderHot();toast(`${nameOf(k)} ×${n} is in your bag`,true);}}}if(ch)saveProfile();}}
@@ -18793,8 +18794,8 @@ function walPan(){let el=$('walPan');const w=!fp&&tool==='pick'&&selWall?state.w
 /* the spot on top of a low wall the mouse points at: {c, top}, in steps of a sixth of a square */
 function wallTopAim(P,l){let b=null,bd=1e9;for(const w of Object.values(state.walls)){if(w.lot!==P.lot||(w.l||0)!==l||!w.h||w.bp||isFence(w))continue;const h=wallH(w),q=rayLot(P.F,LY(P.F,l)+h);if(!q)continue;const[t,o]=wallLocal(w,q[0]/3,q[1]/3),n=Math.max(1,Math.round(wallLen(w)*6));if(t<-.04||t>1.04||Math.abs(o)>.13)continue;const d=Math.abs(o)-h;if(d<bd){bd=d;b={c:wallP(w,cl(Math.round(t*n),0,n)/n),top:h};}}return b;}
 /* something else on the wall too close to c */
-const wallTopBusy=(P,l,c,self)=>Object.entries(state.items).some(([k,it])=>it.wt&&k!==self&&it.lot===P.lot&&(it.l||0)===l&&Math.hypot(it.gx-c[0],it.gy-c[1])<.24);
-function wallTopsCheck(){let W=null;const L=[];for(const[k,it]of Object.entries(state.items||{})){if(!it.wt)continue;W=W||Object.values(state.walls).filter(w=>w.h);if(!W.some(w=>{if(w.lot!==it.lot||(w.l||0)!==(it.l||0)||Math.abs(wallH(w)-it.y)>.02)return false;const[t,o]=wallLocal(w,it.gx,it.gy);return t>-.02&&t<1.02&&Math.abs(o)<.02;}))L.push(k);}if(L.length)topsDrop(L);}
+const wallTopBusy=(P,l,c,self)=>Object.entries(state.items).some(([k,it])=>it.wt===1&&k!==self&&it.lot===P.lot&&(it.l||0)===l&&Math.hypot(it.gx-c[0],it.gy-c[1])<.24);
+function wallTopsCheck(){let W=null;const L=[];for(const[k,it]of Object.entries(state.items||{})){if(it.wt!==1)continue;W=W||Object.values(state.walls).filter(w=>w.h);if(!W.some(w=>{if(w.lot!==it.lot||(w.l||0)!==(it.l||0)||Math.abs(wallH(w)-it.y)>.02)return false;const[t,o]=wallLocal(w,it.gx,it.gy);return t>-.02&&t<1.02&&Math.abs(o)<.02;}))L.push(k);}if(L.length)topsDrop(L);}
 {const c0=commit;commit=function(){try{if(state)wallTopsCheck();}catch(e){console.error('wallTops',e);}return c0.apply(this,arguments);};}
 /* ---------- curved walls (the user's wish: walls can be curved) ----------
    Wall tool → Shape: curved. Drag from one point of the grid to another: the wall bends between them; the mouse wheel changes how much (15° a bow .. 180° a half circle), R which way. A curve is laid as pieces of about 2 m, each a wall of its own
@@ -42552,6 +42553,7 @@ function ownShape(id,lo){const K=kit(lo,31),S=OWNJ.get(id);if(RSP.own3&&RSP.own3
   put(S.Dish,0);{const b=S.Food.g.boundingBox;T._cy=((b.min.y+b.max.y)/2-y0)*s*2;}put(S.Food,1);const c=new THREE.Color(av[0]*.8,av[1]*.72,av[2]*.6),hx=c.getHex(THREE.LinearSRGBColorSpace);/* where the floor of its dish is, in the middle */let fl=1e9;{const P=S.Dish.g.attributes.position;let best=-1e9;for(let i=0;i<P.count;i++)if(Math.hypot(P.getX(i),P.getZ(i))<mx*.35)best=Math.max(best,P.getY(i));fl=best>-1e8?(best-y0)*s:.008;}if(!TALL.has(id))dirt(K,{c:hx,y:fl+.001,r:BOWLS[id]?.034:.060,cr:hx,crumbs:12});const rim=(S.Dish.g.boundingBox.max.y-y0)*s;laid(K,HANDS.has(id)?{r:.130,with:[]}:BOWLS[id]?{r:.130,with:['spoon'],bowl:[-.01,fl+.012,-.01,.75,Math.min(.95,Math.atan2(Math.max(.02,Math.min(rim,.09)-fl),.085))]}:{r:.130,y:fl+.013});return K.done();}
 /* ================= the plates that are out ================= */
 const POOL=new Map(),ALL=new Set(),_m=new THREE.Matrix4(),_i=new THREE.Matrix4(),_x=new V(),_y=new V(),_z=new V(),_p=new V(),_s=new V(1,1,1);let CLK=0,NEW=0;
+/* for the guests of a shared planet (13zy-co-6crowd) */RSP.all=ALL;RSP.has=id=>!!(DISH[id]||THING[id]||typeof PLATES!=='undefined'&&Object.hasOwn(PLATES,id));
 const wantOwn=id=>{if(OWNJ.has(id)||typeof foodGet!=='function')return;const got=S=>{if(!S||!S.Dish||!S.Food||OWNJ.has(id))return;OWNJ.set(id,S);GEO.delete(id);for(const p of POOL.values())if(p.id===id){p.redo=1;}};const S=foodGet(id.slice(2),got);if(S)got(S);};
 const shape=(id,lo)=>{if(DISH[id]||THING[id])return make(id,lo);let L=GEO.get(id);if(!L)GEO.set(id,L=[]);return L[lo]||(L[lo]=ownShape(id,lo));};
 /* the numbers of its own go; the shape itself is shared by every place and stays on the graphics card */function drop(p){for(const q of p.im||[])for(const o of q)if(o){p.root.remove(o);const g=o.geometry;g.index=null;for(const k in g.attributes)if(k!=='aK')g.deleteAttribute(k);g.dispose();o.dispose();}p.im=[];}
@@ -43225,9 +43227,12 @@ const of=g=>g[3]||D28();
 function goals(S){const G=S.goal||(S.goal={});for(const g of GO)if(!G[g[0]]&&g[2](S)>=of(g)){G[g[0]]=1;saveProfile();RSL.say({t:'Goal',n:g[1]+(Number.isInteger(of(g))&&!/^Stars/.test(g[1])?` ${of(g)}`:''),gets:CREATIVE?[]:[`₵${fmt(g[4])}`],ic:F.star,big:1});if(!CREATIVE)PW.give({cr:g[4]},here());return;}}
 /* ================= the board over the door ================= */
 let BD=null;
-function board(){const V=RSL.V,S=rslSave(),D=V.door;if(BD&&(!D||BD.root!==RSL.root||BD.key!==D.key)){BD.g.removeFromParent();BD=null;}if(!D)return;if(!BD){const g=new THREE.Group(),c=document.createElement('canvas');c.width=512;c.height=160;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
-    const back=new THREE.Mesh(new THREE.BoxGeometry(1.34,.44,.05),new THREE.MeshBasicMaterial({color:0x14112b})),m=new THREE.Mesh(new THREE.PlaneGeometry(1.26,.394),new THREE.MeshBasicMaterial({map:t}));m.position.z=.027;g.add(back,m);g.traverse(o=>{o.raycast=()=>{};o.castShadow=false;});const u=D.p.clone().normalize(),z=D.f.clone().negate();z.addScaledVector(u,-z.dot(u)).normalize();g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(u,z),u,z));g.position.copy(D.p).addScaledVector(u,WALL_H-.32).addScaledVector(z,.16);/* no door (tables in the open): the board hangs between two posts, a gate to walk through */if(!D.key)for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.05,.06,WALL_H,10),new THREE.MeshLambertMaterial({color:0x7a4a2a}));p.position.set(s*.72,-WALL_H/2+.32,0);p.raycast=()=>{};p.castShadow=true;g.add(p);const k=new THREE.Mesh(new THREE.SphereGeometry(.085,12,8),p.material);k.position.set(s*.72,.32,0);k.raycast=()=>{};g.add(k);}RSL.root.add(g);BD={g,c,t,m,back,root:RSL.root,key:D.key,s:''};}
-  const op=S.open&&!V.miss.length,v=S.hist.length?rslStars(S).toFixed(1):'–',nm=rmName(V.lot),s=op+v+nm;if(s===BD.s)return;BD.s=s;const x=BD.c.getContext('2d');x.fillStyle=op?'#c4483c':'#6b5560';x.fillRect(0,0,512,160);x.fillStyle='#fff7e4';x.font='600 62px Fredoka,system-ui';x.textBaseline='middle';x.textAlign='left';x.fillText(nm,28,84,264);x.fillStyle='#14112b';x.beginPath();x.roundRect(310,24,178,112,30);x.fill();x.fillStyle='#ffd84a';x.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?14:32;x.lineTo(356+Math.cos(a)*r,82+Math.sin(a)*r);}x.fill();x.font='700 60px Fredoka,system-ui';x.fillText(v,396,85,86);BD.t.needsUpdate=true;}
+const bdMake=post=>{const g=new THREE.Group(),c=document.createElement('canvas');c.width=512;c.height=160;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
+    const back=new THREE.Mesh(new THREE.BoxGeometry(1.34,.44,.05),new THREE.MeshBasicMaterial({color:0x14112b})),m=new THREE.Mesh(new THREE.PlaneGeometry(1.26,.394),new THREE.MeshBasicMaterial({map:t}));m.position.z=.027;g.add(back,m);g.traverse(o=>{o.raycast=()=>{};o.castShadow=false;});/* no door (tables in the open): the board hangs between two posts, a gate to walk through */if(post)for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.05,.06,WALL_H,10),new THREE.MeshLambertMaterial({color:0x7a4a2a}));p.position.set(s*.72,-WALL_H/2+.32,0);p.raycast=()=>{};p.castShadow=true;g.add(p);const k=new THREE.Mesh(new THREE.SphereGeometry(.085,12,8),p.material);k.position.set(s*.72,.32,0);k.raycast=()=>{};g.add(k);}g.userData.co='board.'+(post?1:0);return{g,c,t,m,back};};
+const bdPaint=(BD,op,v,nm)=>{const x=BD.c.getContext('2d');x.fillStyle=op?'#c4483c':'#6b5560';x.fillRect(0,0,512,160);x.fillStyle='#fff7e4';x.font='600 62px Fredoka,system-ui';x.textBaseline='middle';x.textAlign='left';x.fillText(nm,28,84,264);x.fillStyle='#14112b';x.beginPath();x.roundRect(310,24,178,112,30);x.fill();x.fillStyle='#ffd84a';x.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?14:32;x.lineTo(356+Math.cos(a)*r,82+Math.sin(a)*r);}x.fill();x.font='700 60px Fredoka,system-ui';x.fillText(v,396,85,86);BD.t.needsUpdate=true;};
+/* a visiting friend's (13zy-co-6crowd) */(RSL.MK=RSL.MK||{}).board=p=>{const Q=bdMake(p==='1');Q.g.userData.paint=t=>{const[o,v,...n]=t.split('|');bdPaint(Q,o==='1',v,n.join('|'));};return Q.g;};
+function board(){const V=RSL.V,S=rslSave(),D=V.door;if(BD&&(!D||BD.root!==RSL.root||BD.key!==D.key)){BD.g.removeFromParent();BD=null;}if(!D)return;if(!BD){const Q=bdMake(!D.key),g=Q.g;const u=D.p.clone().normalize(),z=D.f.clone().negate();z.addScaledVector(u,-z.dot(u)).normalize();g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(u,z),u,z));g.position.copy(D.p).addScaledVector(u,WALL_H-.32).addScaledVector(z,.16);RSL.root.add(g);BD={...Q,root:RSL.root,key:D.key,s:''};}
+  const op=S.open&&!V.miss.length,v=S.hist.length?rslStars(S).toFixed(1):'–',nm=rmName(V.lot),s=op+v+nm;if(s===BD.s)return;BD.s=s;BD.g.userData.tx=(op?1:0)+'|'+v+'|'+nm;bdPaint(BD,op,v,nm);}
 RSL.boardOff=()=>{if(BD){BD.m.material.map.dispose();BD.m.material.dispose();BD.back.material.dispose();BD.m.geometry.dispose();BD.back.geometry.dispose();BD.g.removeFromParent();BD=null;}if(EV){EV=null;PW.hud(null);}};
 /* a card, but never over the open books */const SQ=[];RSL.say=o=>{if(RSL.open)SQ.push(o);else PW.card(o);};
 let bt=0;RSL.stars=dt=>{if(SQ.length&&!RSL.open)for(const o of SQ.splice(0,3))PW.card(o);if(!RSL.V.placed&&!RSL.V.miss.length)rslPlace(RSL.V);evTick(dt);if((bt-=dt)>0)return;bt=1;if(!RSL.V.miss.length)board();goals(rslSave());};
@@ -43415,7 +43420,8 @@ function bagGeo(){if(GEO)return GEO;const N=96,M=9,p=[],uv=[],ix=[],r=PW.rnd(11)
   const nap=new THREE.PlaneGeometry(.11,.10,6,6);{const a=nap.attributes.position;for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i);a.setXYZ(i,x*(.5+.6*(y+.05)/.1),y,.012*Math.sin(x*70)+.01*Math.sin(y*40));}nap.computeVertexNormals();}
   return GEO={bag:g,h:[h(1),h(-1)],box:new THREE.BoxGeometry(.215,.058,.128),lid:new THREE.BoxGeometry(.222,.014,.135),nap};}
 /* k: how full, 0..1 */
-function bagMake(){const M=mats(),G=bagGeo(),g=new THREE.Group(),add=(geo,m,ink=1,to=g)=>{const o=new THREE.Mesh(geo,m);o.castShadow=true;o.receiveShadow=true;if(ink){const k=new THREE.Mesh(geo,M.ink);k.userData.ink=1;k.raycast=()=>{};o.add(k);}o.raycast=()=>{};to.add(o);return o;};add(G.bag,M.paper);for(const h of G.h)add(h,M.cord);const L=[];for(let i=0;i<4;i++){const b=add(G.box,M.box,0);b.position.y=.034+i*.073;b.rotation.y=(i%2?-.05:.06);const l=add(G.lid,M.lid,0,b);l.position.y=.034;b.visible=false;L.push(b);}const nap=add(G.nap,M.nap,0);nap.position.set(.06,H_+.012,.02);nap.rotation.set(-.12,.3,-.28);nap.visible=false;g.userData.fill=(n,all)=>{L.forEach((b,i)=>{b.visible=i<n;b.position.y=.034+i*(all>3?.073:.082);});nap.visible=n>=all;};return g;}
+function bagMake(){const M=mats(),G=bagGeo(),g=new THREE.Group(),add=(geo,m,ink=1,to=g)=>{const o=new THREE.Mesh(geo,m);o.castShadow=true;o.receiveShadow=true;if(ink){const k=new THREE.Mesh(geo,M.ink);k.userData.ink=1;k.raycast=()=>{};o.add(k);}o.raycast=()=>{};to.add(o);return o;};add(G.bag,M.paper);for(const h of G.h)add(h,M.cord);const L=[];for(let i=0;i<4;i++){const b=add(G.box,M.box,0);b.position.y=.034+i*.073;b.rotation.y=(i%2?-.05:.06);const l=add(G.lid,M.lid,0,b);l.position.y=.034;b.visible=false;L.push(b);}const nap=add(G.nap,M.nap,0);nap.position.set(.06,H_+.012,.02);nap.rotation.set(-.12,.3,-.28);nap.visible=false;g.userData.fill=(n,all)=>{L.forEach((b,i)=>{b.visible=i<n;b.position.y=.034+i*(all>3?.073:.082);});nap.visible=n>=all;g.userData.tx=n+'|'+all;};g.userData.co='bag';return g;}
+(RSL.MK=RSL.MK||{}).bag=()=>{const g=bagMake();g.userData.paint=t=>{const[n,a]=t.split('|');g.userData.fill(+n||0,+a||0);};return g;};
 {const p0=plateMake;plateMake=function(k,then){if(k!=='f_parcel')return p0(k,then);const G=new THREE.Group(),g=bagMake(),f=new THREE.Group();g.scale.setScalar(4.6);g.rotation.y=Math.PI;g.userData.fill(4,4);G.add(g,f);G.userData.food=f;G.traverse(o=>{o.frustumCulled=false;});return G;};}
 /* a worktop with room for it: the till's, else the hatch's, else any */
 function bagAt(V){const ks=[V.till&&V.till.key,V.hatch&&V.hatch.key,...Object.keys(state.items).filter(k=>state.items[k].lot===V.lot&&!state.items[k].y&&/^kcounter1?$/.test(state.items[k].type))];for(const k of ks){const r=state.items[k],o=objs.items.get(k);if(!r||!o||!/^kcounter1?$/.test(r.type)||state.items[k+'|t'])continue;const b=footBox(r),t=styTopOf(r)||KC_H,x=b.x1-b.x0>.7?b.x1-.22:(b.x0+b.x1)/2;return{k,p:o.localToWorld(new THREE.Vector3(x,t+.002,(b.z0+b.z1)/2)),q:o.getWorldQuaternion(new THREE.Quaternion()),y:t};}const s=V.hatch;return{k:s.key,p:s.put[s.put.length-1].clone(),q:objs.items.get(s.key).getWorldQuaternion(new THREE.Quaternion()),y:.8};}
@@ -43721,7 +43727,7 @@ const S_=d=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="
   food:'<path d="M5 13h18l-2 10H7Z" fill="#8fc8e8"/><path d="M8 13c1-4 4-5 6-5s5 1 6 5Z" fill="#f0a05a"/>',baby:'<path d="M5 14c0-8 4-11 9-11s9 3 9 11-4 11-9 11-9-3-9-11Z" fill="#fdf0d0"/><path d="m5 15 4-3 3 4 4-4 3 4 4-3" fill="none"/>',note:'<path d="M10 21V6l11-2v15" fill="none" stroke-width="2.600"/><ellipse cx="7.500" cy="21" rx="3.500" ry="2.800" fill="#3a6fc0"/><ellipse cx="18.500" cy="19" rx="3.500" ry="2.800" fill="#3a6fc0"/>'},SM={};
 const smat=k=>SM[k]||(SM[k]=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const t=new THREE.CanvasTexture(c),I=new Image();t.colorSpace=THREE.SRGBColorSpace;I.onload=()=>{c.getContext('2d').drawImage(I,0,0,128,128);t.needsUpdate=true;};I.src='data:image/svg+xml;utf8,'+encodeURIComponent(S_(PIC[k]));return new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false});})());
 /* N = somebody or a place; o.h how high over it */
-BZH.bub=(N,k,T=1.6,o={})=>{if(!root()||!near(N.p||N,26))return;const s=new THREE.Sprite(smat(k));s.raycast=()=>{};s.renderOrder=5;root().add(s);s.visible=false;BZH.B.push({s,N,t:-(o.at||0),T,h:o.h??(N.p?1.52:1),z:o.z||.26,up:o.up??.18});};
+BZH.PIC=PIC;BZH.bub=(N,k,T=1.6,o={})=>{if(!root()||!near(N.p||N,26))return;const s=new THREE.Sprite(smat(k));s.raycast=()=>{};s.renderOrder=5;root().add(s);s.visible=false;BZH.B.push({s,N,t:-(o.at||0),T,h:o.h??(N.p?1.52:1),z:o.z||.26,up:o.up??.18});};
 /* a camera's lamp */
 let fl=null;BZH.flash=N=>{if(!root()||!near(N.p,30))return;if(!fl){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.3,'rgba(255,250,225,.8)');g.addColorStop(1,'rgba(255,245,200,0)');x.fillStyle=g;x.fillRect(0,0,64,64);fl=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});}const s=new THREE.Sprite(fl);s.raycast=()=>{};root().add(s);s.position.copy(N.p).addScaledVector(_u.copy(N.p).normalize(),1.12*N.sc).addScaledVector(N.f,.42);BZH.B.push({s,t:0,T:.14,z:1.1,fix:1});BZH.snd('mechanical-latch-light',N.p,{g:.25,rate:1.7});};
 BZH.snd=(n,p,o={})=>{const d=p.distanceTo(camera.position),k=1-d/(o.far||24);if(k<=0)return;try{sample(n,{...o,g:(o.g||.3)*k*k});}catch(e){}};
@@ -43853,7 +43859,7 @@ BZV.sellK=sell;const pTxt=v=>'₵'+(v<10?String(Math.round(v*10)/10):fmt(Math.ro
 const okK=k=>k!=='food'&&!HOT_TOOLS.has(k)&&(shpBuys(k)||isCas(k))&&itemWorth(k)>=.5;
 const top=()=>{const F=frOf(FR.fid);if(!F)return'';const L=F.s.filter(Boolean);return L.length&&bzLot('store')?`<p class="frP on"><span>${L.slice(0,6).map(q=>`${esc(nameK(q.k))} ${pTxt(BZV.price(q.k))}`).join(' · ')}</span></p>`:'';};
 for(const t in SHELF)FR_BOX[t]={n:t==='xvend'?'Vending machine':t==='shtable'?'Display table':t==='bgrack'?'Clothes rack':'Shelf',own:1,age:1,shelf:1,sl:SHELF[t],ok:t==='xvend'?k=>okK(k)&&foodAll(k):okK,top,full:`It's full · it holds ${SHELF[t]} kinds of goods`,mine:'Your goods',none:'Nothing in your bag that a shop can sell.',back:'The goods from the shelf are in your bag'};
-const boxOf=r=>r&&SHELF[r.type]&&frOf(r.fid)||null,cnt=F=>F?F.s.filter(Boolean).length:0;
+const boxOf=BZV.box=r=>r&&SHELF[r.type]&&(COC.F?COC.F.get(r)/* a friend's shelf */:frOf(r.fid))||null,cnt=F=>F?F.s.filter(Boolean).length:0;
 const shelfTip=r=>{const F=boxOf(r);return` · ${cnt(F)} of ${SHELF[r.type]}`;};
 /* right click on one: the two shop things anywhere, the others on a store's lot or while something is in them */
 BZV.aims.push(x=>{const t=x.rec.type;if(!SHELF[t]||!(BZ_SLOTS[t]&&t!=='bgrack'||cnt(boxOf(x.rec))||state.lots[x.rec.lot]?.bz==='store')||!bizHere())return null;return{k:'shelf',name:ITEM_BY[t].name,sub:shelfTip(x.rec),tx:'Goods',do:()=>{const F=frMake(x.rec);while(F.s.length<SHELF[t])F.s.push(null);frOpen(x);}};});
@@ -44032,7 +44038,7 @@ const MADE={},SHAPE={
  plate:K=>{K.lathe([[.001,0],[.086,.001],[.092,.007],[.086,.014],[.001,.016]],30,B_(),{cap:0});K.lathe([[.001,.0162],[.072,.0164],[.070,.018],[.001,.018]],28,P_(0xfff7e4),{cap:0});K.tube([[0,-0,-.088],[0,.030,-.094],[0,.034,-.108],[0,.020,-.116]].map(p=>p.map(v=>-v)).map(([x,y,z])=>[x,-y,z]),.006,8,B_());},
  bell:K=>{K.lathe([[.050,0],[.044,.012],[.032,.045],[.022,.060],[.001,.066]],20,B_(),{cap:0});K.lathe([[.001,.064],[.010,.066],[.008,.09],[.014,.12],[.009,.138],[.001,.142]],12,W_(0x5a3020),{cap:0});K.ball(0,.006,0,.012,.012,.012,B_(0x8a6a2a),{seg:8});},
  horn:K=>{K.tube([[0,-.075,.0],[0,-.05,-.028],[0,.05,-.028],[0,.075,0]],.016,9,S_(0x2a2028));for(const y of[-.075,.075])K.lathe([[.001,0],[.030,.002],[.034,.018],[.020,.034],[.001,.036]],16,S_(0x2a2028),{cap:0,y:y-.004,z:.01});}};
-const thing=id=>{let g=MADE[id];if(!g)g=MADE[id]=bolProp(K=>{const l0=K.lathe;/* K.lathe knows no place of its own */K.lathe=(L,n,m,o={})=>o.x||o.y||o.z?K.at(o.x||0,o.y||0,o.z||0,0,()=>l0.call(K,L,n,m,{cap:o.cap})):l0.call(K,L,n,m,o);SHAPE[id](K);});const o=new THREE.Mesh(g.geometry,g.material);o.raycast=()=>{};o.castShadow=o.receiveShadow=true;o.userData.lsw=g.userData.lsw;o.matrixAutoUpdate=false;o.name='hsv-'+id;return o;};
+const thing=id=>{let g=MADE[id];if(!g)g=MADE[id]=bolProp(K=>{const l0=K.lathe;/* K.lathe knows no place of its own */K.lathe=(L,n,m,o={})=>o.x||o.y||o.z?K.at(o.x||0,o.y||0,o.z||0,0,()=>l0.call(K,L,n,m,{cap:o.cap})):l0.call(K,L,n,m,o);SHAPE[id](K);});const o=new THREE.Mesh(g.geometry,g.material);o.userData.co='hsv.'+id;o.raycast=()=>{};o.castShadow=o.receiveShadow=true;o.userData.lsw=g.userData.lsw;o.matrixAutoUpdate=false;o.name='hsv-'+id;return o;};
 /* where it stands or is held; k = size */
 /* u0 = which way is up: a lot's floor is flat (V.F.c), people stand away from the planet's middle */const setAt=(o,p,f,k=1,u0)=>{const u=_a.copy(u0||p).normalize();_z.copy(f).addScaledVector(u,-_z.dot(u));if(_z.lengthSq()<1e-6)_z.set(u.y,u.z,u.x).addScaledVector(u,-(u.y*u.x+u.z*u.y+u.x*u.z));_z.normalize();_x.crossVectors(u,_z);o.matrix.makeBasis(_x,u,_z);if(k!==1)o.matrix.scale(_b.setScalar(k));o.matrix.setPosition(p);o.matrixWorldNeedsUpdate=true;};
 const show=(V,o,l)=>{const v=fp||showAll||!V.gr||V.gr.lv.length<2||(l||0)<=lvl;if(o.visible!==!!v)o.visible=!!v;return v;};
@@ -44186,9 +44192,10 @@ const small=(V,N)=>{/* what somebody has in his hand besides */const k=N.prop,q=
 function cart(V,N){let o=N.cart;if(!o){o=N.cart=thing('cart');V.hg.add(o);N.cp=N.p.clone();N.cf=N.f.clone();}const push=!N.cartAt&&!N.stair;if(!N.cartAt){if(N.stair){o.visible=false;N.prop='pile';N.hold='plates';return;}if(N.prop){N.prop=null;}N.hold=N.cmd&&N.cmd.go||N.v>.05?'cart':null;const u=_h2.copy(N.p).normalize();N.cf.lerp(N.f,.25).addScaledVector(u,-N.cf.dot(u)).normalize();N.cp.copy(N.p).addScaledVector(N.cf,.53).setLength(N.p.length());N.cl=V.lev?V.lev(N.p):0;}
   if(!show(V,o,N.cl))return;setAt(o,N.cp,N.cf,.82,V.F.c);if(push&&N.v>.3&&N.p.distanceTo(camera.position)<9){N.cr=(N.cr||0)-1;if(N.cr<0){N.cr=70;snd('belt-run',N.cp,.035,{dur:1.1,rate:1.5,far:9});}}}
 /* numbers and signs at the doors */
-function signs(V){for(const m of V.sh){let g=m.sg;if(m.off||!m.sgn){if(g){g.removeFromParent();m.sg=null;}continue;}if(!g){g=m.sg=new THREE.Group();const a=thing('plate'),n=new THREE.Mesh(PL_,numM(m.no)),c=new THREE.Mesh(PL_,card('dnd'));a.matrixAutoUpdate=true;a.rotation.x=Math.PI/2;n.scale.setScalar(.145);n.position.z=.0195;c.scale.set(.115,.172,1);c.position.set(0,-.205,.030);n.raycast=c.raycast=()=>{};g.add(a,n,c);g.userData={n,c,st:0};V.hg.add(g);}
+const sgMake=no=>{const g=new THREE.Group();const a=thing('plate'),n=new THREE.Mesh(PL_,numM(no)),c=new THREE.Mesh(PL_,card('dnd'));a.matrixAutoUpdate=true;a.rotation.x=Math.PI/2;n.scale.setScalar(.145);n.position.z=.0195;c.scale.set(.115,.172,1);c.position.set(0,-.205,.030);n.raycast=c.raycast=()=>{};g.add(a,n,c);g.userData={n,c,st:0};g.userData.co='sign.'+no;return g;};(RSL.MK=RSL.MK||{}).hsv=id=>Object.hasOwn(SHAPE,id)?thing(id):null;RSL.MK.sign=no=>{const g=sgMake(+no||1),d=g.userData;d.paint=t=>{d.c.visible=+t>0;if(+t)d.c.material=card(+t===1?'dnd':'up');};return g;};
+function signs(V){for(const m of V.sh){let g=m.sg;if(m.off||!m.sgn){if(g){g.removeFromParent();m.sg=null;}continue;}if(!g){g=m.sg=sgMake(m.no);V.hg.add(g);}
    if(m.sgK!==m.sgn){m.sgK=m.sgn;const u=m.sgn.clone().normalize(),z=m.out.clone().addScaledVector(u,-m.out.dot(u)).normalize(),x=new V3().crossVectors(u,z);g.position.copy(m.sgn);g.quaternion.setFromRotationMatrix(_M.makeBasis(x,u,z));}g.userData.n.material=numM(m.no);
-   const N=m.N,st=m.st===2?2:N&&N.lying?1:0,c=g.userData.c;if(g.userData.st!==st){g.userData.st=st;g.userData.sw=1;c.visible=st>0;if(st)c.material=card(st===1?'dnd':'up');}else c.visible=st>0;}}
+   const N=m.N,st=m.st===2?2:N&&N.lying?1:0,c=g.userData.c;if(g.userData.st!==st){g.userData.st=st;g.userData.tx=''+st;g.userData.sw=1;c.visible=st>0;if(st)c.material=card(st===1?'dnd':'up');}else c.visible=st>0;}}
 HSV.tick=dt=>{const t=clock.elapsedTime;for(const V of BZV.B){if(V.kind!=='hotel'||!V.hg)continue;if(V.hg.parent!==BZV.root)BZV.root.add(V.hg);
    for(const m of V.sh||[]){mark(m);const g=m.sg;if(g&&show(V,g,m.l)&&g.userData.sw>0){g.userData.sw=Math.max(0,g.userData.sw-dt*.6);g.userData.c.rotation.z=Math.sin(g.userData.sw*22)*.35*g.userData.sw;}if(m.cas)show(V,m.cas,m.l);}
    for(const o of V.rs.slice()){if((o.st==='back'||o.st==='no'||o.st==='go')&&o.who&&o.who!==ME&&(o.who.gone||o.who.fout)){/* the one with the tray has gone */const w=o.who;o.who=null;w.load=null;w.hold=null;if(o.st==='go'&&!o.over){giveP(V,o.id,1);if(o.h)o.h.free();o.h=null;o.where=null;o.st='ask';}else{drop(V,o);continue;}}if(o.N&&o.N.gone&&['ask','go','knock','open','in'].includes(o.st)){if(o.who){o.st='no';o.N=null;o.G=null;}else{drop(V,o);continue;}}if(o.st==='out'&&V.t-o.t2>30&&!o.who&&o.m.off){drop(V,o);continue;}if(!o.who&&o.st==='no'){if(o.h&&o.h.k<.05)giveP(V,o.id,1);drop(V,o);continue;}if(o.m.off&&o.st!=='out'&&!o.who&&!o.N){drop(V,o);continue;}place(V,o,dt);}
@@ -44546,7 +44553,7 @@ const MODEL={
  balloon:T=>bolProp(K=>{K.lathe([[.001,0],[.085,.004],[.088,.05],[.060,.075],[.001,.078]],16,cS(T.t),{cap:0});K.lathe([[.0895,.018],[.0905,.030],[.0895,.042]],16,cS(T.c),{cap:0});[[0,1.42,0,T.c],[-.19,1.22,.05,0xf6c23a],[.20,1.25,.02,0x3a9ad0],[-.07,1.12,-.16,0x6ab04a],[.10,1.04,.16,0xf4f0e8]].forEach(([x,y,z,c],i)=>{K.tube([[0,.07,0],[x*.25,.5,z*.25],[x*.8,y-.35,z*.8],[x,y-.155,z]],.0035,5,cF_(0xf4ead6));K.ball(x,y,z,.118,.145,.118,cS(c),{seg:16});K.lathe([[.014,-.012],[.004,.006]],7,cS(c),{cap:0,x,y:y-.147,z});K.ball(x-.045,y+.055,z+.085,.018,.030,.012,cS(0xffffff),{seg:7});});}),
  crate:()=>bolProp(K=>{const W=cW(0xb07a42),D=cW(0x8a5a2e);K.box(.52,.03,.36,D,{y:.01,bot:1});for(const z of[-.17,.17])for(let i=0;i<3;i++)K.box(.54,.075,.022,W,{y:.04+i*.09,z,b:.006,bot:1});for(const x of[-.26,.26])for(let i=0;i<3;i++)K.box(.022,.075,.36,W,{x,y:.04+i*.09,b:.006,bot:1});for(const x of[-.245,.245])for(const z of[-.155,.155])K.box(.035,.30,.035,D,{x,y:.02,z,b:.005,bot:1});K.box(.46,.10,.29,cF_(0xf4ead6),{y:.17,b:.04,bot:1});K.box(.20,.10,.012,cS(0xfff4dc),{y:.11,z:.185,bot:1});K.box(.14,.012,.006,cP(0x3a3a4a),{y:.165,z:.194});K.box(.10,.012,.006,cP(0x3a3a4a),{y:.138,z:.194});})};
 BZV.DECO=MODEL;
-const banner=T=>bolProp(K=>{for(const s of[1,-1]){K.push();if(s<0)K.ry(Math.PI);K.mv(0,0,1.30);K.box(4.9,.66,.035,cF_(T.c),{b:.02,bot:1});K.box(4.9,.05,.045,cS(T.t),{y:.03,bot:1});K.box(4.9,.05,.045,cS(T.t),{y:.58,bot:1});K.push();K.mv(0,.17,.030);K.text(T.bn,.33,cS(T.t),{r:.024,asp:.6});K.pop();for(const x of[-2.45,2.45])for(let i=0;i<3;i++)K.ball(x+(i-1)*.10,.33+(i%2)*.14,.05,.075,.09,.075,cS([T.t,T.c,0xf6c23a][i]),{seg:9});K.pop();}});
+const banner=T=>(m=>{m.userData.bn=T.c+'.'+T.t+'.'+T.bn.replace(/ /g,'_');return m;})(bolProp(K=>{for(const s of[1,-1]){K.push();if(s<0)K.ry(Math.PI);K.mv(0,0,1.30);K.box(4.9,.66,.035,cF_(T.c),{b:.02,bot:1});K.box(4.9,.05,.045,cS(T.t),{y:.03,bot:1});K.box(4.9,.05,.045,cS(T.t),{y:.58,bot:1});K.push();K.mv(0,.17,.030);K.text(T.bn,.33,cS(T.t),{r:.024,asp:.6});K.pop();for(const x of[-2.45,2.45])for(let i=0;i<3;i++)K.ball(x+(i-1)*.10,.33+(i%2)*.14,.05,.075,.09,.075,cS([T.t,T.c,0xf6c23a][i]),{seg:9});K.pop();}}));
 /* standing at p, looking along f */const stand=(m,p,f,root)=>{const u=p.clone().normalize(),z=f.clone().addScaledVector(u,-f.dot(u)).normalize(),x=new V3().crossVectors(u,z);m.position.copy(p);m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,u,z));root.add(m);m.userData.pt=0;return m;};
 /* ================= the group ================= */
 let P=null;/* {r, V kind's place, L spots, M models, root, bus} while he's here */
@@ -44727,7 +44734,7 @@ const make=()=>{const g=bolProp(K=>{const W=cW(0xb98248),D=cW(0x7e5028);K.box(.8
 /* where it lands: open ground beside the business */
 const placeOf=k=>{if(k==='rst'){const V=RSL.V;if(!V||!RSL.ready)return null;const L=V.see&&V.see[0],a=L?lp(V.F,L[0]/T+V.F.w/2+1.6,L[1]/T+V.F.h/2,0):V.till.p,d=RSL.near(V,a,2.5)||RSL.near(V,V.till.p,2);if(!d)return null;return{p:d.clone().multiplyScalar(R+V.floor(d)),s:d.clone().multiplyScalar(R+V.floor(d))};}const V=BZV.B.find(V=>V.kind===k&&V.ready);if(!V||!V.outs.length)return null;const s=V.outs.slice().sort((a,b)=>a.p.distanceTo(V.till?V.till.p:a.p)-b.p.distanceTo(V.till?V.till.p:b.p))[0],c=LF.get(V.lot).c,d=c.clone().multiplyScalar(s.p.length()).sub(s.p),u=s.p.clone().normalize();d.addScaledVector(u,-d.dot(u)).normalize();const q=s.p.clone().addScaledVector(d,2.2).normalize(),e=q.clone().multiplyScalar(R+V.floor(q));return{p:e,s:e};};
 const gone=()=>{if(O_){O_.g.removeFromParent();O_.g.geometry.dispose();if(O_.ch)O_.ch.geometry.dispose();O_=null;}};
-const put=q=>{const s=S_();gone();const M=make(),p=q.p.clone();O_={...M,p,k:s.k,w:s.w,t:s.st==='here'?null:0,st:state,a:Math.random()*6.28};const u=p.clone().normalize(),x=new V3(u.z,0,-u.x).normalize(),z=new V3().crossVectors(x,u);O_.q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,u,z));O_.g.position.copy(p);O_.g.quaternion.copy(O_.q);O_.ch.visible=O_.t!=null;scene.add(O_.g);};
+BZV.supplier.make=()=>make();const put=q=>{const s=S_();gone();const M=make(),p=q.p.clone();O_={...M,p,k:s.k,w:s.w,t:s.st==='here'?null:0,st:state,a:Math.random()*6.28};const u=p.clone().normalize(),x=new V3(u.z,0,-u.x).normalize(),z=new V3().crossVectors(x,u);O_.q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,u,z));O_.g.position.copy(p);O_.g.quaternion.copy(O_.q);O_.ch.visible=O_.t!=null;O_.g.userData.co='crate.'+(O_.t!=null?1:0);scene.add(O_.g);};
 const unpack=()=>{const s=S_();if(!s||s.st!=='here')return;s.st='';const L=Object.keys(s.res).filter(k=>s.res[k]>0);PW.give({res:s.res},here());BZV.careAdd(s.k,.15);saveProfile();try{sample('foley-wood-slide',{g:.4});}catch(e){}try{sample('foley-fabric-slide',{g:.35});}catch(e){}RSL.say({t:'Supplier',n:s.n,gets:L.map(k=>`${s.res[k]} × ${nameOf(k)}`).slice(0,8),ic:PW.ic('crate')});if(O_)O_.off=.45;RSL.raw=null;};
 /* the last label of that kind is taken off (13n5fb1b): nobody could unpack it any more, and no other crate would come */BZV.supplier.clear=k=>{const s=S_();if(!s||!s.st||s.k!==k||s.w!==here())return;s.st='here';unpack();};
 const SVG='<svg viewBox="0 0 28 28" aria-hidden="true"><g fill="#e0a860" stroke="#14112b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 14h18v11H5Z"/><path d="M5 19.500h18M11 14v11M17 14v11" fill="none"/><path d="M4 9a10 6 0 0 1 20 0Z" fill="#e8402c"/><path d="M4 9l5 5M24 9l-5 5" fill="none"/></g></svg>';
@@ -44748,7 +44755,7 @@ let was=null;const tick=dt=>{const X=PHU.X;
  if(!O_)return;if(O_.off!=null){O_.off-=dt;const k=Math.max(.01,O_.off/.45);O_.g.scale.set(k,k*(1+.3*Math.sin(k*9)),k);if(O_.off<=0)gone();return;}
  if(O_.t!=null){O_.t+=dt;const k=Math.min(1,O_.t/FALL),h=26*(1-k),u=O_.p.clone().normalize(),sw=Math.sin(O_.t*1.7+O_.a)*(1-k*.7);O_.g.position.copy(O_.p).addScaledVector(u,h);O_.g.quaternion.copy(O_.q).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0,0,1),sw*.20)).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(1,0,0),Math.cos(O_.t*1.3)*.09*(1-k)));
   if(k>=1&&!O_.dn){O_.dn=1;s.st='here';s.t=0;saveProfile();const g=Math.max(0,hearK(O_.p,40));if(g>.03)try{sample('foley-wood-slide',{g:.8*g,rate:.6});}catch(e){}}
-  if(O_.dn){/* the cloth sinks beside it */const e=Math.min(1,(O_.t-FALL)/1.1);O_.ch.scale.set(1+.25*e,Math.max(.02,1-e),1+.25*e);O_.ch.position.set(.35*e,.6*e,.3*e);if(e>=1){O_.ch.visible=false;O_.t=null;O_.g.position.copy(O_.p);O_.g.quaternion.copy(O_.q);}}}};
+  if(O_.dn){/* the cloth sinks beside it */const e=Math.min(1,(O_.t-FALL)/1.1);O_.ch.scale.set(1+.25*e,Math.max(.02,1-e),1+.25*e);O_.ch.position.set(.35*e,.6*e,.3*e);if(e>=1){O_.ch.visible=false;O_.g.userData.co='crate.0';O_.g.userData.coi=null;O_.t=null;O_.g.position.copy(O_.p);O_.g.quaternion.copy(O_.q);}}}};
 {const b0=bolTick;bolTick=function(dt){b0(dt);safe(tick,dt);};}
 /* ================= which ingredient is missing, and where it is sold ================= */
 const soldAt=k=>{const L=[];if(MSHOPS.bolon&&MSHOPS.bolon.res.includes(k))L.push(worldName('bolon'));if(MSHOPS.some&&MSHOPS.some(S=>S.res.includes(k)))L.push(worldName('store'));return L;};
@@ -44969,12 +44976,13 @@ let now=null,want=null;RSL.mishap=k=>{want=k;};RSL.mishapNow=()=>now;
 let FL=null,PU=null;
 const fly=()=>{if(FL)return FL;const g=new THREE.Group();supMesh(g,'rst_fly',q=>{q.s(.011,0x2a2632,0,0,0,1,.9,1.5).s(.0085,0x3b3648,0,.002,.016);for(const s of[-1,1])q.s(.0052,0xd8403a,s*.005,.005,.021);for(const s of[-1,1])for(const z of[-.007,0,.007])q.b(.010,.0014,.0014,0x2a2632,s*.011,-.008,z,0,0,s*-.7,.0004);},{ink:.0022});FL={g,w:[]};const wg=new THREE.CircleGeometry(1,14).scale(.011,.022,1).translate(0,.020,0).rotateX(-Math.PI/2),wm=new THREE.MeshBasicMaterial({color:0xe8f6ff,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false});for(const s of[-1,1]){const m=new THREE.Mesh(wg,wm);m.position.set(s*.004,.009,-.002);m.rotation.y=s*.9;g.add(m);FL.w.push(m);}g.scale.setScalar(1.35);g.traverse(o=>{o.raycast=()=>{};});return FL;};
 const pud=()=>{if(PU)return PU;const P=[0,.006,0],I=[],n=40;for(let r=1;r<=2;r++)for(let i=0;i<n;i++){const a=i/n*6.2832,k=(1+.20*Math.sin(a*3+1)+.13*Math.sin(a*5))*(r===1?.86:1);P.push(Math.cos(a)*k,r===1?.006:.0008,Math.sin(a)*k*.72);}for(let i=0;i<n;i++){const j=(i+1)%n;I.push(0,1+j,1+i,1+i,1+j,1+n+i,1+j,1+n+j,1+n+i);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();PU=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x9fdcf4,roughness:.08,transparent:true,opacity:.72,depthWrite:false}));PU.raycast=()=>{};PU.renderOrder=2;return PU;};
+(RSL.MK=RSL.MK||{}).fly=()=>fly().g;RSL.MK.pud=()=>pud();
 const put=(o,p,f)=>{_y.copy(p).normalize();_w.copy(f).addScaledVector(_y,-f.dot(_y)).normalize();_m.makeBasis(_x.crossVectors(_y,_w),_y,_w);o.position.copy(p);o.quaternion.setFromRotationMatrix(_m);};
 const clean=M=>{if(M.o){M.o.removeFromParent();M.o=null;}if(M.hid){M.hid.vis(true);M.hid=null;}const V=RSL.V,j=M.j;if(j&&!j.off&&V){const w=j.who;if(w&&!w.me)rsHands(V,w);rsOver(V,j);}if(now===M)now=null;};
 /* ---- it happens ---- */
 RSL.eatx.push((V,G,c,k,dt)=>{const N=G.N,s=G.seat;let M=G.ms;if(M===undefined){M=G.ms=0;G.mt=(want||RSL.tot>=RM_FROM&&Math.random()<CHANCE)&&!N.ev&&!N.reg&&!N.kid&&!G.P?.12+Math.random()*.25:0;}
   if(!M){if(!G.mt||k<G.mt||now||!s.pl||N.d>40)return 0;const full=s.dr&&s.dr.wat;if(want==='spill'&&!full)return 0;G.mt=0;let w=want||pick(full?['fly','spill','cold']:['fly','cold']);if(w==='spill'&&!full)w='fly';want=null;M=now=G.ms={k:w,t0:V.t,G,o:null,j:rsJob(V,'fix',{w,for:G,p:s.sv.p,f:s.sv.f,secs:w==='fly'?1.5:w==='spill'?2.4:.9,pose:w==='fly'?'swat':w==='spill'?'wipetb':'take'})};G.hap-=.06;
-    if(w==='fly'){M.o=fly().g;V.root.add(M.o);}if(w==='spill'){M.o=pud();V.root.add(M.o);M.c=s.dr.p0.clone().addScaledVector(s.f,.03);M.c.addScaledVector(_u.copy(M.c).normalize(),.004);put(M.o,M.c,s.f);M.o.scale.setScalar(.001);s.dr.k=.96;RSL.snd('foley-glass-slide',M.c,.5,.8);RSL.snd('props-splash',M.c,.18,1.5);}c.pose=w==='spill'?'cheer':'call';M.pq=V.t+1.1;}
+    if(w==='fly'){M.o=fly().g;M.o.userData.co='fly';V.root.add(M.o);}if(w==='spill'){M.o=pud();M.o.userData.co='pud';V.root.add(M.o);M.c=s.dr.p0.clone().addScaledVector(s.f,.03);M.c.addScaledVector(_u.copy(M.c).normalize(),.004);put(M.o,M.c,s.f);M.o.scale.setScalar(.001);s.dr.k=.96;RSL.snd('foley-glass-slide',M.c,.5,.8);RSL.snd('props-splash',M.c,.18,1.5);}c.pose=w==='spill'?'cheer':'call';M.pq=V.t+1.1;}
   if(M.done)return 0;const w=V.t-M.t0,j=M.j;if(j.off||w>RM_MAX&&!j.who){G.hap-=.16;N.mood=-.7;N.look3=null;M.done=1;clean(M);rsBub(V,G,null);return 0;}
   const at=j.who&&(j.who.me||j.who.p&&j.who.p.distanceTo(s.sv.p)<.8);N.mood=at?.2:w>20?-.7:-.3;N.look3=at&&!j.who.me?j.who.p:null;rsBub(V,G,at?null:'~'+M.k);if(V.t>M.pq){c.pose=at?'chat':c.pose==='call'?'drum':'call';M.pq=V.t+pR(2,3);}return 1;});
 /* both hands follow it, then clap shut */
@@ -45016,16 +45024,17 @@ Object.assign(RSL.bubs,{'~fly':x=>{ln(x);x.fillStyle='#cfeefc';for(const s of[-1
 const h0=RSL.hot;RSL.hot=(S=rslSave())=>{const p=S.hotP;if(p&&PLATES[p]&&rslMenuAll().includes(p))return S.day.hot=p;return h0(S);};
 const r0=RSL.dishRow;RSL.dishRow=(id,S)=>{const o=r0(id,S),on=RSL.hot(S)===id;o.hot=`<button class="rsHb${on?' on':''}" data-f="hot:${id}" aria-pressed="${on}" title="Tips +50%">Today</button>`;return o;};
 const c0=RSL.tabClick;RSL.tabClick=(f,a)=>{if(f==='hot'){RMC.hot(a);return false;}return c0(f,a);};
-let B=null;const _u=new THREE.Vector3(),_z=new THREE.Vector3(),_x=new THREE.Vector3();
+let B=null;const B_=()=>B;const _u=new THREE.Vector3(),_z=new THREE.Vector3(),_x=new THREE.Vector3();
 function make(){const g=new THREE.Group();supMesh(g,'rst_chalk',q=>{for(const s of[-1,1]){const t=s*.17;for(const x of[-.31,.31])q.b(.055,1.02,.035,0xc98a4c,x,.50,s*.115,-t,0,0,.012);for(const y of[.20,.985])q.b(.62,.060,.034,0xb87a3c,0,y,s*(.115+.17*(.50-y)),-t,0,0,.012);q.b(.57,.76,.016,0x24302c,0,.59,s*(.115+.17*(.50-.59)),-t,0,0,.003);q.b(.60,.022,.050,0x9a6432,0,.235,s*.185,0,0,0,.006);q.c(.010,.075,s>0?0xffffff:0xffd84a,.12*s,.252,s*.190,0,0,1.57);}for(const x of[-.31,.31])q.s(.018,0xe8b84a,x,1.0,0,1,1,1);},{ink:.0085});
-  const c=document.createElement('canvas');c.width=480;c.height=640;const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=4;const m=new THREE.MeshLambertMaterial({map:tx}),pg=new THREE.PlaneGeometry(.555,.74);for(const s of[-1,1]){const p=new THREE.Mesh(pg,m);p.rotation.order='YXZ';p.rotation.y=s<0?Math.PI:0;p.rotation.x=-.17;p.position.set(0,.59,s*(.115+.17*(.50-.59)+.0105));g.add(p);}g.traverse(o=>{o.raycast=()=>{};});return{g,c,tx,m,pg,s:''};}
+  const c=document.createElement('canvas');c.width=480;c.height=640;const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=4;const m=new THREE.MeshLambertMaterial({map:tx}),pg=new THREE.PlaneGeometry(.555,.74);for(const s of[-1,1]){const p=new THREE.Mesh(pg,m);p.rotation.order='YXZ';p.rotation.y=s<0?Math.PI:0;p.rotation.x=-.17;p.position.set(0,.59,s*(.115+.17*(.50-.59)+.0105));g.add(p);}g.traverse(o=>{o.raycast=()=>{};});g.userData.co='chalk';return{g,c,tx,m,pg,s:''};}
 /* drawn by RMC.chalk (13zx-biz-rest-8-menu1): the dish of the day, under it the rest of the card, crossed out what has run out */
-function draw(id){const x=B.c.getContext('2d'),q=B,go=im=>{const C=RMC.shown();if(q!==B||B.id!==id||!C||!C.lines.length)return;RMC.chalk(x,480,640,C,id,im);B.tx.needsUpdate=true;};go(B.im&&B.im._d===id?B.im:null);const u=!(B.im&&B.im._d===id)&&RSD().pic&&RSD().pic(id);if(u){const im=new Image();im._d=id;im.onload=()=>{if(q===B){B.im=im;go(im);}};im.src=u;}}
+/* at a visiting friend's: drawn once the host's card is there */(RSL.MK=RSL.MK||{}).chalk=()=>{const Q=make();Q.g.userData.paint=t=>{const[id]=t.split('|');if(Object.hasOwn(PLATES,id)){Q.id=id;if(RMC.host)draw(id,Q);}};return Q.g;};
+function draw(id,B=B_()){const x=B.c.getContext('2d'),go=im=>{const C=RMC.shown();if(B.id!==id||!C||!C.lines.length)return;RMC.chalk(x,480,640,C,id,im);B.tx.needsUpdate=true;},has=B.im&&B.im._d===id;go(has?B.im:null);const u=!has&&RSD().pic&&RSD().pic(id);if(u){const im=new Image();im._d=id;im.onload=()=>{B.im=im;go(im);};im.src=u;}}
 /* outside, beside the door, where nobody walks */
 function spot(V){const D=V.door;if(!D)return null;_u.copy(D.p).normalize();_z.copy(D.f).negate();_z.addScaledVector(_u,-_z.dot(_u)).normalize();_x.crossVectors(_u,_z);for(const[s,o]of[[1.15,.75],[-1.15,.75],[1.5,1.1],[-1.5,1.1],[.95,1.6],[-.95,1.6]]){const p=D.p.clone().addScaledVector(_x,s).addScaledVector(_z,o),d=RSL.near(V,p,.35);if(!d)continue;const q=d.clone().multiplyScalar(R+V.floor(d));return{p:q,f:_z.clone().addScaledVector(_x,-s*.25)};}return null;}
 const bye=()=>{if(!B)return;B.g.removeFromParent();B.tx.dispose();B.m.dispose();B.pg.dispose();B=RSL.chalk=null;};
 let bt=0,key=null,no=0;const tick=(V,dt)=>{if((bt-=dt)<=0){bt=1;const D=V.door,C=RMC.shown(),q0=C&&(C.lines.find(d=>d.id===C.hot)||C.lines.find(d=>!d.out)||C.lines[0]),id=D&&q0&&q0.id;if(B&&(B.root!==RSL.root||!D||B.d.distanceToSquared(D.p)>1e-4||B.gr!==V.gr))bye();if(no&&key!==V.gr)no=0;if(!B&&!no&&D&&id&&PLATES[id]&&!V.bare){const s=spot(V);key=V.gr;if(!s)no=1;else{B=make();B.d=D.p.clone();B.gr=V.gr;B.root=RSL.root;_u.copy(s.p).normalize();s.f.addScaledVector(_u,-s.f.dot(_u)).normalize();_x.crossVectors(_u,s.f);B.g.position.copy(s.p);B.g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(_x,_u,s.f));RSL.root.add(B.g);RSL.chalk=B;}}
-   if(B&&id&&PLATES[id]){const s=id+RMC.sig(C);if(s!==B.s){B.s=s;B.id=id;draw(id);}}}
+   if(B&&id&&PLATES[id]){const s=id+RMC.sig(C);if(s!==B.s){B.s=s;B.id=id;B.g.userData.tx=id;draw(id);}}}
   /* a look at it in passing */if(B)for(const N of RSL.L)if(N.chk>1){if(RSL.t>N.chk){N.chk=1;if(N.look3===B.g.position)N.look3=null;}}else if(!N.chk&&N.guest&&!N.over&&N.cmd&&N.cmd.go&&N.p.distanceToSquared(B.g.position)<6){N.chk=RSL.t+1.6;N.look3=B.g.position;}};
 {const t0=rstTick;rstTick=function(V,dt,t){const r=t0(V,dt,t);if(V===RSL.V&&RSL.ready)tick(V,dt);return r;};const s0=rslStop;rslStop=function(){bye();return s0.apply(this,arguments);};}
 }
@@ -45042,9 +45051,10 @@ function cakeMesh(){const g=new THREE.Group(),S=[],L=[];supMesh(g,'rst_cakest',q
   for(let i=0;i<N6;i++){const w=new THREE.Group();supMesh(w,'rst_cakew'+i,q=>{const a0=i*W,P=PF.map(p=>new THREE.Vector2(...p));q.add(new THREE.LatheGeometry(P,8,a0,W),0xffb0d0);const sh=new THREE.Shape(P);for(const e of[0,1]){const c=new THREE.ShapeGeometry(sh);c.rotateY(a0+e*W-Math.PI/2);if(e){const I=c.index.array;for(let k=0;k<I.length;k+=3){const t=I[k];I[k]=I[k+1];I[k+1]=t;}const n=c.attributes.normal.array;for(let k=0;k<n.length;k++)n[k]*=-1;}q.add(c,0xf0c878);}
      const at=(r,b)=>[r*Math.sin(a0+b*W),r*Math.cos(a0+b*W)];for(const b of[.2,.5,.8]){const[x,z]=at(.119,b);q.s(.0135,0xfffdf6,x,.097,z,1,.85,1,12);}for(const b of[.27,.73]){const[x,z]=at(.078,b);q.s(.0105,0xfffdf6,x,.154,z,1,.85,1,12);const[X,Z]=at(.1335,b);q.s(.0085,0xfffdf6,X,.036,Z,1,1,1,10);}{const[x,z]=at(.108,.5);q.s(.0098,0xd8403a,x,.109,z,1,1,1,12);}{const[x,z]=at(.048,.5);q.c(.0052,.050,CC[i],x,.176,z);q.c(.0012,.010,0x3a2a22,x,.205,z);}},{ink:.0032});g.add(w);S.push(w);}
   FG=FG||new THREE.SphereGeometry(1,10,8);FM=FM||new THREE.MeshBasicMaterial({color:0xffb52a});FI=FI||new THREE.MeshBasicMaterial({color:0xfff6b8});for(let i=0;i<N6;i++){const f=new THREE.Group(),a=new THREE.Mesh(FG,FM),b=new THREE.Mesh(FG,FI);a.scale.set(.0060,.0135,.0060);b.scale.set(.0032,.0075,.0032);b.position.set(0,-.003,.0036);f.add(a,b);f.position.set(.048*Math.sin((i+.5)*W),.221,.048*Math.cos((i+.5)*W));g.add(f);L.push(f);}
-  g.traverse(o=>{o.raycast=()=>{};});return{g,S,L};}
+  g.traverse(o=>{o.raycast=()=>{};});g.userData.co='cake';return{g,S,L};}
+(RSL.MK=RSL.MK||{}).cake=()=>{const C=cakeMesh(),d=C.g.userData;d.paint=t=>{const[a,b]=t.split('|');C.S.forEach((s,i)=>{s.visible=i>=+a;});d.on=b==='1';};d.step=()=>lit(C.L,clock.elapsedTime,d.on);return C.g;};
 const lit=(L,t,on)=>L.forEach((f,i)=>{f.visible=on;if(on){const k=1+.16*Math.sin(t*13+i*2.1)+.08*Math.sin(t*31+i);f.scale.set(1.04-.1*k+.1,k,1);f.rotation.z=.14*Math.sin(t*7+i*1.7);}});
-function cakeGet(V,p,f){const C=cakeMesh(),h={C,id0:'bdcake',p0:p.clone(),f0:f.clone(),k_:0,on:1,get k(){return this.k_;},set k(v){this.k_=v;C.S.forEach((s,i)=>{s.visible=v<(i+.6)/N6;});},at(p,f,up){_u.copy(up||p).normalize();_z.copy(f).addScaledVector(_u,-f.dot(_u)).normalize();_m.makeBasis(_x.crossVectors(_u,_z),_u,_z);C.g.position.copy(p);C.g.quaternion.setFromRotationMatrix(_m);},vis(v){C.g.visible=v;},cut(v){C.g.visible=!v;},free(){C.g.removeFromParent();}};V.root.add(C.g);V.hs.add(h);h.at(p,f);return h;}
+function cakeGet(V,p,f){const C=cakeMesh(),h={C,id0:'bdcake',p0:p.clone(),f0:f.clone(),k_:0,on:1,get k(){return this.k_;},set k(v){this.k_=v;C.S.forEach((s,i)=>{s.visible=v<(i+.6)/N6;});C.g.userData.tx=C.S.filter(s=>!s.visible).length+'|'+(C.L[0].visible?1:0);},at(p,f,up){_u.copy(up||p).normalize();_z.copy(f).addScaledVector(_u,-f.dot(_u)).normalize();_m.makeBasis(_x.crossVectors(_u,_z),_u,_z);C.g.position.copy(p);C.g.quaternion.setFromRotationMatrix(_m);},vis(v){C.g.visible=v;},cut(v){C.g.visible=!v;},free(){C.g.removeFromParent();}};V.root.add(C.g);V.hs.add(h);h.at(p,f);return h;}
 /* in the owner's hands */
 Object.defineProperty(PLATES,'f_bdcake',{value:{n:'Birthday cake',eat:{},need:{},skill:'',buff:''},enumerable:false});
 let hand=null;{const p0=plateMake;plateMake=function(k,then){if(k!=='f_bdcake')return p0(k,then);const G=new THREE.Group(),C=cakeMesh(),f=new THREE.Group();C.g.scale.setScalar(5.8);C.g.position.y=-.1;G.add(C.g,f);G.userData.food=f;G.traverse(o=>{o.frustumCulled=false;});(hand=hand||[]).push(C);return G;};}
@@ -45084,7 +45094,7 @@ RSL.cakeTick=(V,ev,dt)=>{if(E!==ev)E=ev;const L=V.G.filter(mine);
 let CD=null,CM=null;const cards=[];
 function card(){if(!CD){const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.fillStyle='#fffaf0';x.fillRect(0,0,256,128);x.strokeStyle='#c8322c';x.lineWidth=7;x.strokeRect(12,12,232,104);x.strokeStyle='#14112b';x.lineWidth=2.5;x.strokeRect(21,21,214,86);x.fillStyle='#14112b';x.textAlign='center';x.textBaseline='middle';x.font='700 43px Fredoka,system-ui';x.fillText('Reserved',128,67);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;CD=new THREE.PlaneGeometry(.150,.075);CM=new THREE.MeshLambertMaterial({map:t});}
   const g=new THREE.Group();supMesh(g,'rst_resv',q=>{for(const s of[-1,1])q.b(.158,.084,.004,0xfffaf0,0,.040,s*.017,-s*.36,0,0,.001);},{ink:.0028});for(const s of[-1,1]){const m=new THREE.Mesh(CD,CM);m.rotation.order='YXZ';m.rotation.y=s<0?Math.PI:0;m.rotation.x=-.36;m.position.set(0,.0405,s*.0200);g.add(m);}g.traverse(o=>{o.raycast=()=>{};});return g;}
-RSL.resCard=card;/* also for a table that was booked: 13zx-biz-rest-7 */
+RSL.resCard=()=>{const g=card();g.userData.co='card';return g;};RSL.MK.card=card;/* also for a table that was booked: 13zx-biz-rest-7 */
 const unkeep=()=>{for(const c of cards)c.removeFromParent();cards.length=0;};
 function keep(V,ev){if(ev.res){if(ev.res.V!==V||ev.res.L.some(s=>!V.seats.includes(s))){unkeep();ev.res=null;}else return;}const L=V.till&&rsTable(V,{p:V.till.p},4);if(!L||V.seats.length<8)return;ev.res={V,L};const D=new Set();for(const s of L){if(D.has(s.T))continue;D.add(s.T);const c=card(),p=s.tp.clone().addScaledVector(s.f,.24);_u.copy(p).normalize();_z.copy(s.f).negate().addScaledVector(_u,s.f.dot(_u)).normalize();c.position.copy(p);c.quaternion.setFromRotationMatrix(_m.makeBasis(_x.crossVectors(_u,_z),_u,_z));V.root.add(c);cards.push(c);}}
 /* everybody else sees those chairs as taken */
@@ -45116,7 +45126,7 @@ const LOOK={
  flour:q=>{const r=rnd(52);q.s(.075,0xfbf6ea,0,.003,0,1.5,.10,.95,20);q.s(.045,0xffffff,.055,.004,.028,1.3,.22,1,16);for(let i=0;i<14;i++){const a=r()*6.283,d=.09+.09*r();q.s(.005+.007*r(),0xfbf6ea,Math.cos(a)*d*1.3,.003,Math.sin(a)*d*.8,1.2,.4,1,7);}},
  broom:q=>{q.tube([[0,.14,0],[.004,.62,0],[0,1.18,0]],.0145,0xa8693a,16,10);q.s(.018,0xd8403a,0,1.185,0,1,1,1,12);q.c(.040,.050,0xd8403a,0,.155,0,0,0,0,.028,18);const r=rnd(9);for(let i=0;i<22;i++){const x=(i%11-5)/5,z=i<11?-.014:.014;q.tube([[x*.036,.150,z],[x*.095,.080,z*1.8],[x*.150+(r()-.5)*.014,.004,z*2.6]],.0112,i%3?0xe6b95a:0xd3a042,6,6);}q.b(.135,.012,.062,0xb9432e,0,.112,0,0,0,0,.005);},
  cloth:q=>{q.b(.155,.018,.115,0xfff7e4,0,.012,0,0,0,0,.008);q.b(.150,.014,.050,0xf2e6cc,.002,.027,-.030,0,.03,0,.006);for(const x of[-.05,0,.05])q.b(.012,.019,.117,0xd8403a,x,.0125,0,0,0,0,.004);}};
-const mesh=k=>{const g=new THREE.Group();supMesh(g,'wsj_'+k,LOOK[k],{ink:{broom:.006,cloth:.004}[k]||.0025});g.traverse(o=>{o.raycast=()=>{};o.castShadow=false;});return g;};
+const mesh=k=>{const g=new THREE.Group();supMesh(g,'wsj_'+k,LOOK[k],{ink:{broom:.006,cloth:.004}[k]||.0025});g.traverse(o=>{o.raycast=()=>{};o.castShadow=false;});g.userData.co='wsj.'+k;return g;};(RSL.MK=RSL.MK||{}).wsj=k=>Object.hasOwn(LOOK,k)?mesh(k):null;
 /* y up, z along f */
 const put=(o,p,f,tilt=0,roll=0)=>{_u.copy(p).normalize();_w.copy(f).addScaledVector(_u,-f.dot(_u)).normalize();_m.makeBasis(_x.crossVectors(_u,_w),_u,_w);o.position.copy(p);o.quaternion.setFromRotationMatrix(_m);if(tilt)o.rotateX(tilt);if(roll)o.rotateZ(roll);};
 let TL={};const tool=(k,V)=>{let o=TL[k];if(!o){o=TL[k]=mesh(k);o.visible=false;}if(o.parent!==V.root)V.root.add(o);return o;};
@@ -59714,7 +59724,8 @@ const HATS={1:[.24,(K,c)=>{K.add(new THREE.LatheGeometry([[.196,.055],[.19,.12],
  9:[.22,(K,c)=>{K.add(new THREE.LatheGeometry([[.190,0],[.205,.055],[.215,.085],[.150,.125],[.01,.135]].map(p=>new THREE.Vector2(...p)),18),c);K.b(.21,.016,.12,0x1a1614,0,.012,.215,.18,0,0,.007);}]};
 const PEG=new Map();/* coat stand → who hung his hat on which peg */
 RXB.hats=k=>(PEG.get(k)||[]).filter(Boolean).length;const pegs=k=>{let L=PEG.get(k);if(!L)PEG.set(k,L=[]);return L;},pegFree=(q)=>{const P=RXB.PEG[styOf(q.r).id]||[],L=pegs(q.k),n=[];for(let i=0;i<P.length;i++)if(!L[i])n.push(i);return n.length?pick(n):-1;};
-const hatMesh=N=>{const H=HATS[N.hat],c=N.hat===2?0:N.cols[4],b=N.hat===7?N.cols[7]??0x1a1614:0,g=new THREE.Group();supMesh(g,`rqhat${N.hat}_${c}_${b}`,K=>H[1](K,c,b),{ink:.007});g.traverse(o=>{o.raycast=()=>{};});g.name='hat';g.scale.setScalar(N.sc);RSL.root.add(g);return g;};
+const hatMesh=N=>{const H=HATS[N.hat],c=N.hat===2?0:N.cols[4],b=N.hat===7?N.cols[7]??0x1a1614:0,g=new THREE.Group();supMesh(g,`rqhat${N.hat}_${c}_${b}`,K=>H[1](K,c,b),{ink:.007});g.traverse(o=>{o.raycast=()=>{};});g.name='hat';g.userData.co=`hat.${N.hat}.${c}.${b}`;g.scale.setScalar(N.sc);RSL.root&&RSL.root.add(g);return g;};
+RSL.MK.hat=(h,c,b)=>HATS[h]?hatMesh({hat:+h,sc:1,cols:[0,0,0,0,+c||0,0,0,+b||0]}):null;
 /* on peg i of the stand: it hangs from its crown, tipped outwards */
 const _hx=new V3_(),_hy=new V3_(),_hz=new V3_(),_hm=new THREE.Matrix4(),onPeg=(q,i,sc,h,p=new V3_(),r=new THREE.Quaternion())=>{const s=q.r.sz||1,P=(RXB.PEG[styOf(q.r).id]||[])[i]||[0,1.5,0],o=q.o;o.updateWorldMatrix(true,false);_hy.set(P[0],0,P[2]);const l=_hy.length();if(l<1e-3)_hy.set(0,0,1);else _hy.divideScalar(l);_hz.set(0,-1,0).addScaledVector(_hy,.55).normalize();_hy.addScaledVector(_b.set(0,1,0),.75).normalize();_hx.crossVectors(_hy,_hz).normalize();_hz.crossVectors(_hx,_hy);for(const v of[_hx,_hy,_hz])v.transformDirection(o.matrixWorld);o.localToWorld(p.set(P[0]*s,P[1]*s,P[2]*s)).addScaledVector(_hy,-h*.62*sc);r.setFromRotationMatrix(_hm.makeBasis(_hx,_hy,_hz));return[p,r];};
 const onHead=(N,p=new V3_(),r=new THREE.Quaternion())=>{const u=_u.copy(N.p).normalize();if(N.d<40&&N.C0)pplHead(N,p);else p.copy(N.p).addScaledVector(u,1.18*N.sc);p.addScaledVector(u,.07*N.sc);_hx.crossVectors(u,N.f).normalize();r.setFromRotationMatrix(_hm.makeBasis(_hx,u,_hz.copy(N.f)));return[p,r];};
@@ -60288,8 +60299,8 @@ RMC.paper=(x,W,H,l,name)=>{x.save();const end=sheet(x,W,H,l.bg,W+H);l.art(x,W,H)
 RMC.secs=(S,ids=RMC.list(S))=>RMC.SEC.map(s=>[s[1],ids.filter(id=>RMC.sec(id)===s[0]),s[0]]).filter(q=>q[1].length);
 /* ================= what every drawn card shows =================
    RMC.shown(world) → {title, look (a key of RMC.LOOK), hot (id of the dish of the day | null), lines: [{id, s 's' 'm' 'd' 'k', n name, price, out 0 | 1}, ...] in his order}, or null: no restaurant there. Plain data, it can be sent as it is.
-   RMC.host = null | function(world) → the same, for somebody else's planet (13zy-co-*); null from it: his own. The board, the cards on the tables and in the hands and the chalkboard read nothing else. RMC.sig(shown) changes when any of it does. */
-RMC.host=null;RMC.shown=(w=here())=>{const o=RMC.host&&RMC.host(w);if(o)return o;const at=w===here(),S=at?rslSave():profile.rst&&profile.rst[w];if(!S||!S.day)return null;const V=at&&RSL.V,out=at?RMC.outs():new Set(),L=RMC.list(S),h=at?RSL.hot(S):S.day.hot;return{title:V?rmName(V.lot):'Restaurant',look:S.mc&&S.mc.l||'plain',hot:L.includes(h)?h:null,lines:L.map(id=>({id,s:RMC.sec(id),n:PLATES[id].n,price:rslPrice(id,S),out:out.has(id)?1:0}))};};
+   RMC.host = null | function(world) → the same, for somebody else's planet (13zy-co-*); null from it: his own, or on a friend's planet null. The board, the cards on the tables and in the hands and the chalkboard read nothing else. RMC.sig(shown) changes when any of it does. */
+RMC.host=null;RMC.shown=(w=here())=>{const o=RMC.host&&RMC.host(w);if(o)return o;const at=w===here();if(at&&!bizHere())return null;/* a friend's planet */const S=at?rslSave():profile.rst&&profile.rst[w];if(!S||!S.day)return null;const V=at&&RSL.V,out=at?RMC.outs():new Set(),L=RMC.list(S),h=at?RSL.hot(S):S.day.hot;return{title:V?rmName(V.lot):'Restaurant',look:S.mc&&S.mc.l||'plain',hot:L.includes(h)?h:null,lines:L.map(id=>({id,s:RMC.sec(id),n:PLATES[id].n,price:rslPrice(id,S),out:out.has(id)?1:0}))};};
 RMC.sig=C=>[C.look,C.title,C.hot,RMC.fok||0,...C.lines.map(d=>d.id+d.n+d.price+(d.out?'-':'+'))].join();
 const bySec=L=>RMC.SEC.map(s=>[s[1],L.filter(d=>d.s===s[0])]).filter(q=>q[1].length);
 /* the dishes, in one column or two; what has run out is crossed out */
@@ -60539,7 +60550,7 @@ ZOX.Pen=class{constructor(g,D,q,L){this.g=g;this.D=D;this.q=q;this.L=L;this.A=[]
  run(){const now=performance.now()/1000,g=this.g;this.at=now;if(!ZOX.pens.has(this))ZOX.pens.add(this);let dt=this.t0==null?.016:cl(now-this.t0,0,.12);this.t0=now;this.fr++;g.updateWorldMatrix(true,false);this.wp=(this.wp||new V3()).setFromMatrixPosition(g.matrixWorld);this.eye.copy(camera.position);g.worldToLocal(this.eye);const d=this.eye.length();if(d>75&&this.fr>3)return;if(!this.made){if(d>60&&this.fr>3)return;this.make();}
   this.dark=LIT.dayK<.2;if(ZOX.tick)ZOX.tick(this,dt);this.watch(dt);if(this.m){this.m.t+=dt;if(this.m.t>this.m.T){this.m=null;for(const A of this.A){A.eat=0;A.go=null;A.t=rnd(1,5);}}}
   const s=this.show;if(s){if(s.on){s.t+=dt;if(s.t>=s.T){s.end=1;s.A.do=null;s.A.t=rnd(1,4);this.show=null;}}else if(s.w>12){s.end=1;this.show=null;}}
-  for(const A of this.A){if(A.do&&A.do!==1){A.do.t+=dt;if(A.do.t>A.do.T)A.do=null;}if(A.o.brain)A.o.brain(this,A,dt);else this.land(A,dt);
+  for(const A of this.A){if(A.do&&A.do!==1){A.do.t+=dt;if(A.do.t>A.do.T)A.do=null;}if(A.co)A.co(A,dt)/* a friend's: 13zy-co-6crowd */;else if(A.o.brain)A.o.brain(this,A,dt);else this.land(A,dt);
    const S=A.S,I=S.in;S.d=(S.d||0)+dt;I.v=Math.max(A.v,A.tv||0)/A.sc;if((this.fr+A.i)%(d>40?4:d>20?2:1)===0){I.hp=A.hp;I.hy=A.hy;I.down=A.down;I.do=A.do;I.A=A;S.v=I.v;S.T=(S.T??S.i*7.3+Math.random()*9)+Math.min(.25,S.d);S.blk=0;S.k=S.k||1;S.ph=S.ph||0;A.B.rest();if(A.o.born)A.o.born(A,A.B,A.b);A.o.pose(S,A.B,Math.min(.25,S.d));if(A.mv&&A.mv.length)ZOX.mvPose(this,A,S,A.B,Math.min(.25,S.d));if(A.sip&&A.B.ix.Bite!=null)A.B.s('Bite',.001);CRK.lids(A.B,Math.max(S.blk||0,CRK.blink(S,Math.min(.25,S.d))));A.B.solve();S.d=0;}
    _q.setFromEuler(_e.set(A.px||0,A.a,A.pz||0,'YXZ'));A.H.set(A.j,_m.compose(_v.set(A.x,A.y+(this.D.y||.125),A.z),_q,_s.setScalar(A.sc)));}
   if(ZOX.after)ZOX.after(this,dt);if(ZOX.fx)ZOX.fx(this,dt);if(this.D.live)this.D.live(this,dt);if(this.dr)for(const k in this.dr)this.dr[k].step(dt);for(const H of this.H)H.flush(this.eye,10,75);}
@@ -68286,6 +68297,7 @@ function use(x){if(x.S.tap){drink(x);return;}const sh=showsOf(x),rec=x.rec;if(x.
  else if(sh){const i=sh.indexOf(styLook(x.def,rec).sh)+1;if(i>=sh.length){rec.fof=1;turn(x.S,false);}else{rec.lk={...(rec.lk||{}),s:styOf(rec).id,sh:sh[i]};x.S.show=NAMES.indexOf(sh[i]);}}
  else{rec.fof=1;turn(x.S,false);}cue('ftnValve');commit();}
 FNP.use=use;
+/* a friend switched it (13zy-co-5use): the water follows its record */FNP.shows=rec=>showsOf({def:ITEM_BY[rec.type],rec});FNP.to=(o,rec)=>{const S=o.userData.fnt,h=styLook(ITEM_BY[rec.type],rec).sh;if(!S)return false;if(S.on!==!rec.fof)turn(S,!rec.fof);if(h)S.show=NAMES.indexOf(h);return true;};
 /* ---- he drinks: a home scene like the washstand's (12q61). S.sip = {x, z where he stands, side 1 facing -x, m the water at his mouth | cup where his hands catch it, h his hands} in the fountain's metres ---- */
 function drink(x){const S=x.S;if(S.ice){toast('Frozen until spring');return;}if(NEED.use||fp.hs||HS.ask)return;const z=x.rec.sz||1;S.tapT=performance.now()/1000;turn(S,true);
  if(!S.sip||!TOON.tpl||z<.75||z>1.3||fp.swim){S.tapOff=S.tapT+3;sample('lum-gulp',{g:.3,at:.6});NEED.st=Math.min(staMax(),NEED.st+12);return;}
@@ -68332,7 +68344,7 @@ FNT.play=(dt,t)=>{next-=dt;if(next<=0){next=.5;look();}if(coin)coinTick(dt);bird
  for(const k of SND.keys())if(!live.has(k))sound(k,'',0,0,1);};
 {const f0=fpInteract;fpInteract=function(how){if(how==='key'||how==='click'&&!heldItem()){const x=reach();if(x){if(how==='key'){if(!x.rim){use(x);return;}}else if(toss(x))return;}}return f0(how);};}
 {const b0=updateBpTip0;let n=0,h='';updateBpTip0=function(el){if(n++%5===0){const x=reach();if(!x)h='';else{const sh=showsOf(x),i=sh?sh.indexOf(styLook(x.def,x.rec).sh):0,rc='<span><kbd class="rc" aria-label="Right click"></kbd>',a=x.S.ice?'':x.rim?rc+'Sit down</span>':rc+(x.rec.fof?'Switch on':sh&&i+1<sh.length?'Next: '+FNT.SHOW[sh[i+1]]:'Switch off')+'</span>';
-   if(x.S.tap){h=`<b>${esc(x.def.name)}</b>${x.S.ice?'<small>Frozen</small>':`<div class="keys">${rc}Drink</span></div>`}`;}else h=`<b>${esc(x.def.name)}</b>${x.S.ice?'<small>Frozen</small>':sh&&!x.rec.fof?`<small>${FNT.SHOW[sh[i]]}</small>`:''}<div class="keys">${a}${!x.S.ice&&!heldItem()&&x.S.O.Bs.length&&!x.S.hot?'<span><kbd>Click</kbd>Coin ₵1</span>':''}</div>`;}}if(h){if(el._fn!==h||!el.querySelector('b')){el.innerHTML=h;el._fn=h;}el.classList.add('on');return;}el._fn='';return b0(el);};}
+   if(x.S.tap){h=`<b>${esc(x.def.name)}</b>${x.S.ice?'<small>Frozen</small>':`<div class="keys">${rc}Drink</span></div>`}`;}else h=`<b>${esc(x.def.name)}</b>${x.S.ice?'<small>Frozen</small>':sh&&!x.rec.fof?`<small>${FNT.SHOW[sh[i]]}</small>`:''}<div class="keys">${a}${!x.S.ice&&state.visit!=='friend'&&!heldItem()&&x.S.O.Bs.length&&!x.S.hot?'<span><kbd>Click</kbd>Coin ₵1</span>':''}</div>`;}}if(h){if(el._fn!==h||!el.querySelector('b')){el.innerHTML=h;el._fn=h;}el.classList.add('on');return;}el._fn='';return b0(el);};}
 }
 /* ---------- the garden in styles (12w8b): scarecrow and hay ----------
    (13zx-garden2: hen house and well; 13zx-garden3: the rocket park.) Takes over the make of these things from 02; ids, prices and sizes stay.
@@ -97304,34 +97316,309 @@ const _qy=new THREE.Quaternion(),QY=a=>_qy.setFromAxisAngle(LA.Y,a);
 {const f0=spearUpdate;spearUpdate=function(dt){safe(NSM.tick,dt);return f0(dt);};}
 }
 /* ---------- the direct line between computers (LINE) ----------
-   (first version: codes work, host and join need tools/friends/wire.js; the network part is being written)
-   Playing with friends, tools/friends/PLAN.md. This file knows nothing of the game: it also runs alone in an empty page.
-   LINE.can()  this computer can do it.   LINE.code() a new code, 8 of 23456789ABCDEFGHJKMNPQRSTUVWXYZ, a digit and a letter in each half (so it's no word).   LINE.tidy(text) → code or null (small letters, spaces, dashes, a pasted sentence).   LINE.show(code) → 'ABCD-2345'.
-   H = LINE.host(code, hello, on): {code, state, ids(), send(id, ch, m), all(ch, m, but), drop(id, why), close(), rtt(id)}
-   G = LINE.join(code, hello, on): {state, id, send(ch, m), close(), rtt(), off}
-   on of a host:  state(s)   'opening' 'open' 'alone' (no meeting point answers: nobody new can find him, whoever is there stays) 'closed'
-                  hello(id, his hello) → true, or the reason he's refused · join(id, his hello) · msg(id, ch, m) · leave(id, why)   'left', 'lost', or what drop() was given ('sent home')
-   on of a guest: state(s, why)   'searching' 'found' 'open' 'lost' (tries again by itself) · 'refused' (what hello() of the host answered) · 'failed' ('nobody', 'noline', 'offline') · 'closed' ('sent home', 'host left', 'lost' = the line broke and didn't come back, 'left' = he closed it himself)
+   Playing with friends (tools/friends/PLAN.md). This file knows nothing of the game, it also runs alone in an empty page (tools/friends/line/README.md: how it's tested).
+   A star: every guest (at most 7) has one line of his own to the host, straight from computer to computer (WebRTC data channels, sealed by the browser). No server of ours: they find each other through a short code at public meeting points that only pass on the first hello.
+
+   hello = a small plain object, {v: build, n: name, ...}, at most 12,000 letters as JSON (a longer one arrives as {}), or a function that answers one.
+   LINE.can()  this computer can do it.   LINE.code() a new code: 8 of 23456789ABCDEFGHJKMNPQRSTUVWXYZ, a digit and a letter in each half (so it's no word).   LINE.tidy(text) → code or null (small letters, spaces, dashes, a pasted sentence).   LINE.show(code) → 'ABCD-2345'.
+   H = LINE.host(code, hello, on): {code, state, ids(), send(id, ch, m), all(ch, m, but) → how many, drop(id, why), close(), rtt(id) → ms, null while his line is broken}
+   G = LINE.join(code, hello, on): {state, id, send(ch, m), close(), rtt(), off, same}      off = the host's Date.now() − his own, in ms · same = true: both go out by the same address, so they sit in the same home (after 'noline' that means: a firewall is in the way, see 6.)
+   on of a host:  state(s)   'opening' 'open' 'alone' (no meeting point answers: nobody new can find him, whoever is there stays; it goes on trying) 'closed'
+                  hello(id, his hello) → true, or the reason he's refused · join(id, his hello) · msg(id, ch, m) · leave(id, why)   'left', 'lost', what drop() was given ('sent home'), 'flood' (sent far too much, or nonsense)
+   on of a guest: state(s, why)   'searching' 'found' 'open' 'lost' (tries again by itself) · 'refused' (what hello() of the host answered) · 'failed' ('nobody' no such code or his game is closed, 'noline' found but no direct line, 'offline' no meeting point answers)
+                      · 'closed' ('sent home', 'host left', 'lost' = the line broke and didn't come back in 45 s, or his place was given up, 'left' = he closed it himself)
                   welcome(hello of the host, my id) comes once, just before the first 'open' · msg(ch, m)
-   Each of them may be left out. None is called before host() or join() has returned; an own close() or drop() calls state('closed') or leave() at once, before it returns, and after 'closed', 'refused' and 'failed' nothing comes any more.
-   ids: 'g1', 'g2' ... never given twice while the host is open. He keeps his id, his place and all messages on 'r' when the line breaks and comes back: then only his state goes 'lost', 'open', the host hears nothing (rtt(id) is null meanwhile).
-   m = any JSON value, what arrives is a copy without keys named __proto__. send answers false if it wasn't taken (no such id, too big, 'u' while the line is broken).
-   'r' = nothing gets lost and nothing comes twice, up to 8 MB. ORDER: what is under 16 KB comes in the order it was sent, what is bigger too, but a small message OVERTAKES a big one that is still on its way: changes sent after a parcel can be there before the parcel.
+   Each of them may be left out. None is called before host() or join() has returned; an own close() or drop() calls state('closed') or leave() at once, before it returns; after 'closed', 'refused' and 'failed' nothing comes any more.
+   ids: 'g1', 'g2' ... never given twice while the host is open. He keeps his id, his place and all messages on 'r' when the line breaks and comes back: then only his state goes 'lost', 'open', the host hears nothing.
+   m = any JSON value, what arrives is a copy without keys named __proto__. send answers false if it wasn't taken (no such id, too big, 'u' while the line is broken or full). When more than 32 MB wait for somebody he counts as lost (leave, or closed, 'lost'). A guest may send 400 messages and 4 MB a second (3,200 and 40 MB at once; every bracket and key counts as 50 bytes more), the host seven times that: who sends more is thrown out.
+   'r' = nothing gets lost and nothing comes twice, up to 8 MB (as JSON). ORDER: what is under 16 KB comes in the order it was sent, what is bigger too, but a small message OVERTAKES a big one that is still on its way: changes sent after a parcel can be there before the parcel.
    'u' = quick, at most 1100 bytes (as JSON), may get lost; one that comes after a later one is thrown away.
-   Extra: on.part(k) of a guest, on.part(id, k) of a host: how much (0..1) of a big message is there.   window.LINE_WIRE(LINE) is called at the end if it exists: the stand-in for tests */
+   Extra: on.part(k) of a guest, on.part(id, k) of a host: how much (0..1) of a big message is there.   LINE.log: the last things that happened, without addresses or names; LINE.tell() the same as text, for when somebody can't get through.
+   Before host() or join(): LINE.points, LINE.ice, LINE.times can be changed.   window.LINE_WIRE(LINE) is called at the end if it exists: the stand-in for tests (tools/friends/wire.js).
+
+   HOW IT WORKS
+   1. The code is stretched (PBKDF2, 2 million rounds: 0.25 s here, about 0.8 s on an older computer, once per code, so that nobody can try out all codes) into a name for the place at each kind of meeting point, which tells nothing, and a key. Whatever goes through a meeting point is sealed with the key (AES-GCM) and padded: no
+      names, no addresses in clear. The sockets stand in a worker inside a sandboxed frame, so that the services don't even get the page's address ("Origin: null"). What a page can't change is the browser's own User-Agent, which in our app holds the app's name: desktop/main.js, app.userAgentFallback.
+   2. Meeting points (WK, in the worker; KIND = one small adapter each), all at once for a host, for a guest two of each kind first and the rest after 1.5 s; whichever answers first is used, the others are spares. A guest leaves them all as soon as his line stands. A socket that breaks is opened again after
+      a pause that doubles up to 5 minutes. No traffic but a sign of life every 20 to 90 s (some services close what is silent for 100 s) and the hellos.
+        peerjs   the PeerJS cloud (its server: npm "peer"). There you call somebody by his id, there are no rooms: the host's id is the place's name, his pass comes from the code too, so a host who starts again takes his own id over at once. Then the server does NOT say OPEN a second time: silence for 1.5 s
+                 counts as yes. If the id should be taken all the same: the name with a, then b behind it; guests try those from the third knock on. The cloud wants key=peerjs and a version, throws out who sends no HEARTBEAT for 60 s (90 s in newer servers), and answers EXPIRE after 5 s when nobody is there.
+        tracker  WebTorrent's trackers: whoever announces himself for the same 20 letters gets the "offers" of others, each goes to ONE other in the swarm, by chance: so a guest sends as many copies as there are others (the tracker says how many, at most 10). An answer goes back to one only; some trackers pass on one answer per offer and no more, so each offer is answered once.
+        mqtt     public test brokers (MQTT 3.1.1): the host listens to the topic of the place's name, a guest to name/his own address. Everybody can listen in there, and hears only sealed letters.
+   3. The hello: knock (guest, his random address) → here (host: his random number of this start, and a pass for this guest) → offer (with that pass) → answer. An old knock played again gets at most a "here"; without a fresh pass no connection is ever made. A host who has started again has another number, so
+      nothing waits for the dead one. Who doesn't know the code can't make a seal that opens, and gets no answer at all.
+      Offers and answers aren't SDP but its five telling fields, checked one by one; the SDP is written here (full). Addresses that turn up late follow as "ice". The names and looks of the players only go over the direct line.
+   4. Three channels: r (small messages in order, and control letters), b (big ones in pieces of 16 KB, zipped in the worker), u (quick, no resending). Big ones are held back so that they never fill the line: how much may be under way (win) grows while the receipts come promptly and shrinks when they're late.
+      Talk = the conversation, which outlives a line: messages are numbered and kept until the other side has said it got them (with the beats), and after a break it goes on from there, a big one from the last piece.
+   5. A beat every second, driven by the worker (a covered window's own timers go to sleep). Nothing heard for 8 s, and the browser too gets no sign from the other side: broken. If the browser does (that game is only busy, loading a planet for example) it waits up to 40 s. All this waiting goes by the line's own time (vt), which stands still while the page is too busy or the computer sleeps. The guest then looks for the host again for
+      45 s and shows the pass he picked himself when he first came; the host keeps his place for 55 s.
+   6. Two computers in the SAME home: browsers hide the address at home behind a name (….local) as long as the page may not use the microphone, and names are found by mDNS (UDP 5353), which Windows' firewall by its rules only lets in when the game was allowed in it. A router that sends letters to its own outer address back in, or
+      IPv6, should help as well; if there is none of the three it ends as 'noline' with G.same. One switch in desktop/main.js would end that (it needs a new installer; tried out with such a firewall on Linux, not on Windows itself: tools/friends/line/homes.js, case walled): app.commandLine.appendSwitch('disable-features','WebRtcHideLocalIpsWithMdns').
+   What must stay as it is so that an old and a new version of the game can still tell each other that they don't fit: SALT, ROUNDS, the seals, the letters knock, here, offer, answer, ice, the three channels, hello and no. */
 var LINE={};
 {
-const AB='23456789ABCDEFGHJKMNPQRSTUVWXYZ',X='[2-9A-HJKMNP-Z]',fn=f=>typeof f==='function';
+const AB='23456789ABCDEFGHJKMNPQRSTUVWXYZ',X8='[2-9A-HJKMNP-Z]',fn=f=>typeof f==='function';
 LINE.can=()=>{try{return fn(globalThis.RTCPeerConnection)&&fn(globalThis.WebSocket)&&fn(globalThis.DecompressionStream)&&!!(globalThis.crypto&&crypto.subtle);}catch(e){return false;}};
 LINE.code=()=>{const half=()=>{for(;;){let s='';while(s.length<4){const b=crypto.getRandomValues(new Uint8Array(1))[0];if(b<248)s+=AB[b%31];}if(/\d/.test(s)&&/[A-Z]/.test(s))return s;}};return half()+half();};
 LINE.show=c=>{c=String(c);return c.slice(0,4)+'-'+c.slice(4);};
-LINE.tidy=t=>{t=String(t??'').slice(0,4000).normalize('NFKC').toUpperCase().replace(/[\u2010-\u2015\u2212_]/g,'-');const all=t.replace(/[\s\-.,;:'"()]/g,'');if(new RegExp('^'+X+'{8}$').test(all))return all;
+LINE.tidy=t=>{t=String(t??'').slice(0,4000).normalize('NFKC').toUpperCase().replace(/[\u2010-\u2015\u2212_]/g,'-');const all=t.replace(/[\s\-.,;:'"()]/g,'');if(new RegExp('^'+X8+'{8}$').test(all))return all;
   /* in a sentence: with a dash before joined before with a space; what has a digit in both halves (as every code of ours) before the rest, and without a dash a word without any digit is no code */
-  let best=null,b=0;[' ?- ?','',' '].forEach((sep,i)=>{for(const m of t.matchAll(new RegExp('(?<![A-Z0-9])('+X+'{4})'+sep+'('+X+'{4})(?![A-Z0-9])','g'))){const d=(/\d/.test(m[1])?1:0)+(/\d/.test(m[2])?1:0),v=d*10+3-i;if((d||!i)&&v>b){b=v;best=m[1]+m[2];}}});return best;};
-/* until the network part is here */
-const later=f=>setTimeout(f,0),say=(on,k,...a)=>{try{if(fn(on&&on[k]))return on[k](...a);}catch(e){console.error('LINE',k,e);}};
-LINE.host=(code,hello,on)=>{const H={code,state:'opening',ids:()=>[],send:()=>false,all:()=>0,drop(){},rtt:()=>null,close(){if(H.state!=='closed'){H.state='closed';say(on,'state','closed');}}};later(()=>{say(on,'state','opening');if(H.state==='closed')return;H.state='alone';say(on,'state','alone');});return H;};
-LINE.join=(code,hello,on)=>{const G={state:'searching',id:null,off:0,send:()=>false,rtt:()=>null,close(){if(G.state==='searching'){G.state='closed';say(on,'state','closed','left');}}};later(()=>{say(on,'state','searching');if(G.state==='closed')return;G.state='failed';say(on,'state','failed','offline');});return G;};
+  let best=null,b=0;[' ?- ?','',' '].forEach((sep,i)=>{for(const m of t.matchAll(new RegExp('(?<![A-Z0-9])('+X8+'{4})'+sep+'('+X8+'{4})(?![A-Z0-9])','g'))){const d=(/\d/.test(m[1])?1:0)+(/\d/.test(m[2])?1:0),v=d*10+3-i;if((d||!i)&&v>b){b=v;best=m[1]+m[2];}}});return best;};
+
+/* where people meet, [kind, address, name, pass]: other people's free services, all of them made for this or for trying out. The first two of each kind are asked first.
+   When one dies: the libraries trystero and p2p-media-loader (npm) keep their lists up to date, these were compared with them in December 2026 */
+LINE.points=[['peerjs','wss://0.peerjs.com/peerjs?key=peerjs'],
+  ['tracker','wss://tracker.webtorrent.dev'],['tracker','wss://tracker.openwebtorrent.com'],['tracker','wss://open.ftorrent.com'],['tracker','wss://tracker.files.fm:7073/announce'],['tracker','wss://tracker.novage.com.ua'],
+  ['mqtt','wss://broker.emqx.io:8084/mqtt'],['mqtt','wss://broker.hivemq.com:8884/mqtt'],['mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'],['mqtt','wss://test.mosquitto.org:8081/mqtt']];
+/* who tells a computer how it looks from outside (STUN); a relay (TURN) could stand here too: {urls, username, credential} */
+LINE.ice=[{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}];
+LINE.times={near:1500,nobody:2e4,noline:3e4,back:45e3,seat:55e3,quiet:8e3,busy:4e4};
+LINE.log=[];
+
+const SEATS=7,SMALL=16e3,MAX=8e6,QUICK=1100,PIECE=16e3,KEEP=32e6,ROUNDS=2e6,SALT=Uint8Array.from([0x9c,0x41,0xd7,0x2e,0x60,0xb3,0x18,0xfa,0x55,0x0d,0xe9,0x73,0x26,0xc4,0x8b,0x1f]);
+const now=()=>performance.now(),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),EN=new TextEncoder(),DE=new TextDecoder(),AZ='abcdefghijklmnopqrstuvwxyz234567',rnd=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>AZ[x&31]).join(''),isId=(s,n)=>typeof s==='string'&&s.length===n&&/^[a-z2-7]+$/.test(s),int=v=>Number.isInteger(v)&&v>=0?v:0;
+const note=(...a)=>{LINE.log.push([Math.round(now()),...a]);if(LINE.log.length>300)LINE.log.shift();},word=t=>String(t).replace(/[<>&"'\\\u0000-\u001f]/g,'').slice(0,60);
+LINE.tell=()=>LINE.log.map(l=>(l[0]/1000).toFixed(1)+'s '+l.slice(1).join(' ')).join('\n');
+
+/* ================= the worker: a clock that never slows down, the sockets of the meeting points, zipping =================
+   Its text is put into a worker, so it uses nothing from outside. In: ['add', number, kind, {url, name, tok, host, user, pass}] ['say', number, to (null = the host), text] ['cut', number] ['probe', something happened] ['zip', k, text] ['unzip', k, bytes, most]
+   Out: ['tick'] four times a second, ['up', number] ['down', number, why, how often in a row] ['got', number, from, text] ['zip', k, bytes or text or null] */
+const WK=P=>{
+  const S=new Map(),TE=new TextEncoder(),TD=new TextDecoder(),rnd=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>'abcdefghijklmnopqrstuvwxyz234567'[x&31]).join('');
+  const put=(s,m)=>{try{if(s.ws&&s.ws.readyState===1)s.ws.send(m instanceof Uint8Array?m:JSON.stringify(m));}catch(e){}};
+  const up=s=>{s.heard=Date.now();if(s.up)return;s.up=s.beat=s.heard;clearTimeout(s.tm);clearTimeout(s.wait);P.post(['up',s.i]);};
+  const down=(s,why,soon)=>{const w=s.ws,was=s.up;s.ws=null;s.up=0;clearTimeout(s.tm);clearTimeout(s.wait);if(w){w.onopen=w.onclose=w.onmessage=null;try{w.close();}catch(e){}}if(s.end)return;
+    if(was&&Date.now()-was>6e4)s.n=0;const p=soon&&s.n<4?300:Math.min(3e5,900*2**s.n)*(.7+.6*Math.random());s.n++;P.post(['down',s.i,why,s.n]);s.tm=setTimeout(()=>open(s),p);};
+  const open=s=>{s.ws=null;let w;try{const a=KIND[s.k].at(s);w=s.ws=a[1]?new globalThis.WebSocket(a[0],a[1]):new globalThis.WebSocket(a[0]);}catch(e){return down(s,'address');}
+    w.binaryType='arraybuffer';s.tm=setTimeout(()=>down(s,'no answer'),9e3);w.onopen=()=>KIND[s.k].hi(s);w.onclose=()=>down(s,'closed');w.onmessage=e=>{try{KIND[s.k].msg(s,e.data);}catch(x){}};};
+  /* a letter: at most 20 a second from one meeting point, and of a sensible length */
+  const got=(s,from,t)=>{const n=Date.now();s.tk=Math.min(40,(s.tk??40)+(n-(s.tt||n))*.02);s.tt=n;if(typeof from!=='string'||!from||from.length>64||typeof t!=='string'||t.length<60||t.length>2e4||s.tk<1)return;s.tk--;P.post(['got',s.i,from,t]);};
+  const json=(s,t)=>typeof t==='string'&&t.length<1e5?JSON.parse(t):{},ann=(s,o)=>put(s,{action:'announce',info_hash:s.name,peer_id:s.me,...o}),here=o=>({numwant:0,uploaded:0,downloaded:0,left:1,offers:[],...o});
+  const len=n=>[n>>8,n&255],str=t=>{const b=TE.encode(t);return[...len(b.length),...b];},pk=(h,...a)=>{const b=a.flat(),l=[];let n=b.length;do{const x=n%128;n=n>>7;l.push(n?x|128:x);}while(n);return new Uint8Array([h,...l,...b]);};
+  const KIND={
+    peerjs:{every:2e4,
+      at(s){s.me=s.host?s.name+['','a','b'][s.slot|=0]:'g'+rnd(15);s.echo=0;s.kn=0;return[s.url+'&id='+s.me+'&token='+(s.host?s.tok:rnd(12))+'&version=1.5.5'];},
+      hi(s){s.wait=setTimeout(()=>up(s),1500);KIND.peerjs.idle(s);},
+      msg(s,t){const m=json(s,t),q=m.payload;if(m.type==='ID-TAKEN'){s.slot=(s.slot+1)%3;return down(s,'taken',1);}if(m.type==='ERROR'||m.type==='INVALID-KEY')return down(s,'refused');up(s);if(m.src===s.me){s.echo=1;return;}if((m.type==='OFFER'||m.type==='ANSWER')&&q&&q.sdp)got(s,m.src,q.sdp.sdp);},
+      say(s,to,t){const k=s.host?'answer':'offer';if(!to)s.kn++;for(const d of to?[to]:s.kn>2?[s.name,s.name+'a',s.name+'b']:[s.name])put(s,{type:k.toUpperCase(),dst:d,payload:{sdp:{type:k,sdp:t},type:'data',connectionId:'dc_'+rnd(11)}});},
+      /* a heartbeat gets no answer; a letter to himself does, so a dead socket is noticed (only believed once it has worked) */idle(s){put(s,{type:'HEARTBEAT'});put(s,{type:'CANDIDATE',dst:s.me,payload:{}});}},
+    tracker:{every:6e4,
+      at(s){s.me=rnd(20);s.of=new Map();s.many=0;return[s.url];},
+      hi(s){ann(s,here({event:'started'}));},
+      msg(s,t){const m=json(s,t);if(m.info_hash&&m.info_hash!==s.name)return;if(m['failure reason'])return down(s,'refused');up(s);if(m.interval>0)s.every=Math.max(3e4,Math.min(9e4,m.interval*1e3));if(m.incomplete>=0)s.many=(m.complete|0)+(m.incomplete|0);const x=m.offer||m.answer,f=m.peer_id;if(!x||typeof f!=='string'||f===s.me)return;
+        if(m.offer&&typeof m.offer_id==='string'){const L=s.of.get(f)||[];s.of.delete(f);s.of.set(f,L);L.push(m.offer_id);if(L.length>4)L.shift();if(s.of.size>40)s.of.delete(s.of.keys().next().value);}got(s,f,x.sdp);},
+      say(s,to,t){const L=to&&s.of.get(to);if(L&&L.length)ann(s,{to_peer_id:to,offer_id:L.shift(),answer:{type:'answer',sdp:t}});else{const n=Math.max(2,Math.min(10,s.many||4));ann(s,here({numwant:n,offers:Array.from({length:n},()=>({offer_id:rnd(20),offer:{type:'offer',sdp:t}}))}));}},
+      idle(s){ann(s,here());}},
+    mqtt:{every:4e4,
+      at(s){s.me=s.host?'-':rnd(12);s.buf=new Uint8Array(0);s.skip=0;return[s.url,'mqtt'];},
+      hi(s){put(s,pk(16,str('MQTT'),4,2|(s.user?128:0)|(s.pass?64:0),0,60,str('c'+rnd(18)),s.user?str(s.user):[],s.pass?str(s.pass):[]));},
+      /* packets come as they like: several in one frame or one in several. What nobody of ours would send (over 64 KB) is passed over unread */
+      msg(s,d){let b=new Uint8Array(d);const k=Math.min(s.skip,b.length);s.skip-=k;b=b.subarray(k);if(s.buf.length){const c=new Uint8Array(s.buf.length+b.length);c.set(s.buf);c.set(b,s.buf.length);b=c;}
+        for(;;){let n=0,i=1,f=1,x=128;while(x&128&&i<5&&i<b.length){x=b[i++];n+=(x&127)*f;f*=128;}if(b.length<2||x&128)break;if(n>65536){const k=Math.min(n,b.length-i);s.skip=n-k;b=b.subarray(i+k);continue;}if(b.length<i+n)break;const h=b[0]>>4,q=b.subarray(i,i+n);b=b.subarray(i+n);s.heard=Date.now();
+          if(h===2){if(q[1])return down(s,'refused');put(s,pk(130,0,1,str(s.host?s.name:s.name+'/'+s.me),0));}else if(h===9){if(q[2]>2)return down(s,'refused');up(s);}
+          else if(h===3){const l=q[0]<<8|q[1],t=TD.decode(q.subarray(2+l)),j=t.indexOf(' ');if(j>0&&j<20)got(s,t.slice(0,j),t.slice(j+1));}}s.buf=b.slice();},
+      say(s,to,t){put(s,pk(48,str(!to||to==='-'?s.name:s.name+'/'+to),...TE.encode(s.me+' '+t)));},
+      idle(s){put(s,pk(192));}}};
+  /* still there? The answer has to come within 6 s */
+  const probe=s=>{const t=Date.now();s.beat=t;KIND[s.k].idle(s);if(s.k==='peerjs'&&!s.echo)return;clearTimeout(s.wait);s.wait=setTimeout(()=>{if(s.up&&s.heard<t)down(s,'silent',1);},6e3);};
+  const flow=async(C,b,most)=>{const r=new Blob([b]).stream().pipeThrough(new C('deflate-raw')).getReader(),L=[];let n=0;for(;;){const{done,value}=await r.read();if(done)break;n+=value.length;if(n>most){r.cancel().catch(()=>{});throw 0;}L.push(value);}const o=new Uint8Array(n);n=0;for(const x of L){o.set(x,n);n+=x.length;}return o;};
+  P.on(([k,a,b,c])=>{const s=S.get(a);
+    if(k==='add'){const q={i:a,k:b,n:0,every:KIND[b].every,...c};S.set(a,q);open(q);}
+    else if(k==='say'){if(s&&s.up)KIND[s.k].say(s,b,c);}
+    else if(k==='cut'){if(s){if(s.k==='mqtt')put(s,pk(224));s.end=1;S.delete(a);down(s);}}
+    else if(k==='probe'){for(const q of S.values())if(q.up)probe(q);else if(!q.ws){if(a)q.n=0;clearTimeout(q.tm);open(q);}}
+    else if(k==='zip')flow(CompressionStream,TE.encode(b),1e9).then(o=>P.post(['zip',a,o],[o.buffer]),()=>P.post(['zip',a,null]));
+    else if(k==='unzip')flow(DecompressionStream,b,c).then(o=>P.post(['zip',a,o.length===c?TD.decode(o):null]),()=>P.post(['zip',a,null]));});
+  const iv=[setInterval(()=>P.post(['tick']),250),setInterval(()=>{const t=Date.now();for(const s of S.values())if(s.up&&t-s.beat>=s.every)probe(s);},5e3)];return()=>{iv.forEach(clearInterval);for(const s of S.values()){s.end=1;down(s);}S.clear();};};
+
+/* the page's side of it: starts with the first who needs it, ends 3 s after the last. In a sandboxed frame (then the services see no address of the page), if that says nothing for 4 s as an ordinary worker, and if that can't be either here in the page */
+let HUB=null;
+const hubOn=E=>{if(HUB){HUB.E.add(E);return HUB;}const h=HUB={E:new Set([E]),P:new Map(),Z:new Map(),n:0,q:[],post:null,end(){},last:0,v:1,t:now()};
+  const tick=()=>{const t=now(),d=Date.now();if(h.d&&d-h.d>1e4)setTimeout(hubProbe,500);h.d=d;h.v+=Math.min(t-h.t,400);h.t=t;for(const e of [...h.E])if(e.tick)try{e.tick(t);}catch(x){console.error('LINE',x);}};
+  /* if the worker's clock should stop: the page's own */const iv=setInterval(()=>{if(h.dead)clearInterval(iv);else if(now()-h.t>1800)tick();},1e3);
+  const got=([k,a,b,c])=>{if(k==='tick')tick();else if(k==='zip'){const f=h.Z.get(a);h.Z.delete(a);if(f)f(b);}else{const f=h.P.get(a);if(f)f(k,b,c);}};
+  const go=(post,end,how)=>{h.post=post;h.end=end;note('worker',how);for(const m of h.q.splice(0))post(...m);};h.send=(m,t)=>h.post?h.post(m,t):h.q.push([m,t]);
+  const boot='onmessage=e=>{const p=e.ports[0];p.postMessage(["ready"]);('+WK+')({post:(m,t)=>p.postMessage(m,t||[]),on:f=>{p.onmessage=e=>f(e.data);}});};';
+  const by=(how,give,stop)=>{const c=new MessageChannel(),a=c.port1;let mine=false;a.onmessage=e=>{if(mine)return got(e.data);if(h.post||h.dead){a.onmessage=null;stop();return;}mine=true;go((m,t)=>a.postMessage(m,t||[]),()=>{a.onmessage=null;a.close();stop();},how);};give(c.port2);};
+  const later=[()=>{let w=null;by('blob',p=>{w=new Worker(URL.createObjectURL(new Blob([boot],{type:'text/javascript'})));w.postMessage(0,[p]);},()=>w&&w.terminate());},()=>{let f=null,off=0;const stop=WK({post:m=>{if(!off)setTimeout(()=>got(m),0);},on:x=>{f=x;}});go(m=>setTimeout(()=>{if(!off)f(m);},0),()=>{off=1;stop();},'page');}];
+  /* waits so long, but only counts the time in which the page had a hand free: a planet being built holds up the frame too */const after=(ms,f)=>{let t=now(),w=0;const i=setInterval(()=>{const n=now();w+=Math.min(n-t,150);t=n;if(h.post||h.dead)clearInterval(i);else if(w>=ms){clearInterval(i);f();}},100);};
+  const next=()=>{if(h.post||h.dead)return;const f=later.shift();if(!f)return;try{f();}catch(e){return next();}after(3e3,next);};
+  try{const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.setAttribute('aria-hidden','true');f.tabIndex=-1;f.style.display='none';f.srcdoc='<script>onmessage=e=>{const w=new Worker(URL.createObjectURL(new Blob([e.data],{type:"text/javascript"})));w.postMessage(0,[e.ports[0]]);}</'+'script>';
+    by('frame',p=>{f.onload=()=>{f.onload=null;try{f.contentWindow.postMessage(boot,'*',[p]);}catch(e){}};(document.body||document.documentElement).append(f);},()=>f.remove());after(4e3,next);}catch(e){next();}
+  return h;};
+/* the line's own time, for everything it waits for: it stands still while the page has no hand free or the computer sleeps, so nobody is given up only because this game was busy */
+const vt=()=>HUB?HUB.v+Math.min(now()-HUB.t,400):0;
+const hubOff=E=>{const h=HUB;if(!h)return;h.E.delete(E);if(!h.E.size)setTimeout(()=>{if(HUB===h&&!h.E.size){HUB=null;h.dead=1;h.end();}},3e3);};
+const zip=t=>new Promise(ok=>{if(!HUB)return ok(null);const k=++HUB.n;HUB.Z.set(k,ok);HUB.send(['zip',k,t]);}),unzip=(b,most)=>new Promise(ok=>{if(!HUB)return ok(null);const k=++HUB.n;HUB.Z.set(k,ok);HUB.send(['unzip',k,b,most],[b.buffer]);});
+/* look again at once whether the meeting points are still there: something has just gone wrong, or the internet is back */
+const hubProbe=(calm=0)=>{if(HUB&&now()-HUB.last>4e3){HUB.last=now();HUB.send(['probe',calm!==1]);}};
+addEventListener('online',()=>{if(HUB){HUB.last=0;hubProbe();}});
+
+/* ================= code → names of the place, key; seals ================= */
+const KEYS=new Map(),keys=code=>{let k=KEYS.get(code);if(k)return k;k=(async()=>{const S=crypto.subtle,a=await S.importKey('raw',EN.encode(code),'PBKDF2',false,['deriveBits']),root=await S.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:SALT,iterations:ROUNDS},a,256),b=await S.importKey('raw',root,'HKDF',false,['deriveBits']);
+    const part=async t=>new Uint8Array(await S.deriveBits({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(0),info:EN.encode(t)},b,256)),hex=async(t,n)=>Array.from((await part(t)).subarray(0,n),x=>x.toString(16).padStart(2,'0')).join('');
+    return{seal:await S.importKey('raw',await part('seal'),'AES-GCM',false,['encrypt','decrypt']),peerjs:await hex('a',16),tracker:await hex('b',10),mqtt:await hex('c',16),tok:await hex('d',8)};})();
+  KEYS.set(code,k);if(KEYS.size>6)KEYS.delete(KEYS.keys().next().value);k.catch(()=>KEYS.delete(code));return k;};
+/* side = who wrote it ('g' or 'h'): a letter thrown back at its writer doesn't open */
+const seal=async(K,side,o)=>{const t=EN.encode(JSON.stringify(o)),b=new Uint8Array(Math.ceil((t.length+2)/512)*512),iv=crypto.getRandomValues(new Uint8Array(12));b[0]=t.length>>8;b[1]=t.length&255;b.set(t,2);const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:EN.encode(side)},K.seal,b));return btoa(String.fromCharCode(...iv,...c));};
+const unseal=async(K,side,s)=>{try{const r=Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:r.subarray(0,12),additionalData:EN.encode(side)},K.seal,r.subarray(12))),o=JSON.parse(DE.decode(b.subarray(2,2+(b[0]<<8|b[1]))));return o&&typeof o==='object'?o:null;}catch(e){return null;}};
+
+/* ================= what is said over the line ================= */
+/* what a text will cost to read, before it's read: how many { [ and : there are outside of its words, -1 = nested deeper than 64 */
+const weigh=t=>{let d=0,n=0,q=false;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);if(q){if(c===92)i++;else if(c===34)q=false;}else if(c===34)q=true;else if(c===91||c===123){n++;if(++d>64)return-1;}else if(c===93||c===125)d--;else if(c===58)n++;}return n;};
+/* text → value, NO if it's nonsense. Keys named __proto__ are taken out, also when they're written with \u (a reviver would take 5 s for 8 MB) */
+const strip=v=>{if(Array.isArray(v)){for(const x of v)if(x!==null&&typeof x==='object')strip(x);}else{if(Object.hasOwn(v,'__proto__'))delete v['__proto__'];for(const k in v){const x=v[k];if(x!==null&&typeof x==='object')strip(x);}}return v;};
+const NO=Symbol(),read=t=>{try{const v=JSON.parse(t);return v!==null&&typeof v==='object'&&/__proto__|\\u00[567]/i.test(t)?strip(v):v;}catch(e){return NO;}},letter=t=>weigh(t)<0?NO:read(t);
+/* a message made ready once for all who get it: {s} or {D} (big: D.d = the bytes when they're zipped, D.raw = length of the text) */
+const size=t=>t.length>4e5?EN.encode(t).length:(()=>{let n=t.length;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);if(c>127)n+=c>2047&&(c<0xd800||c>0xdfff)?2:1;}return n;})();
+let warned=0;const pack=(ch,m)=>{let s;try{s=JSON.stringify(m);}catch(e){}if(s===undefined||ch!=='r'&&ch!=='u')return null;const n=size(s);if(ch==='u'){if(n>QUICK){if(warned++<5)console.warn('LINE: a quick message of '+n+' bytes was thrown away (at most '+QUICK+')');return null;}return{u:1,s,n};}
+  if(n>MAX)return null;if(n<SMALL)return{s,n};const D={d:null,raw:n,w:new Set()};zip(s).then(d=>{if(!d){d=EN.encode(s);D.raw=0;}D.d=d;for(const t of D.w)t.pump();D.w.clear();});return{D,n};};
+const plain=h=>{try{const t=JSON.stringify(fn(h)?h():h);if(t&&t[0]==='{'&&t.length<=12e3)return JSON.parse(t);console.warn('LINE: this hello is no small object ('+(t?t.length:0)+' letters, at most 12000)');}catch(e){console.error('LINE hello',e);}return{};};
+
+/* One conversation, over one line or several one after the other. to: {msg(ch, m), part(k), ctl(control letter), bad(why), rate: messages a second it may get, most: bytes at once}
+   on r: m12:json = message 12, a48000 = so many bytes of big ones got on this line, c{...} = control · on b: number, place, length, length unzipped (0 = not zipped), 4 bytes each, then up to 16000 bytes · on u: m12:json, p time,small,big = beat with what has been got, q time,Date.now(),small,big = its echo */
+class Talk{
+  constructor(to){Object.assign(this,{to,W:null,q:[],qi:0,B:[],bi:0,kept:0,ns:0,gs:0,nb:0,gb:0,nu:0,gu:0,I:null,after:Promise.resolve(),rt:[],clk:[],tk:to.rate*8,tt:now(),mb:to.most,skew:0,full:false,o:0});}
+  put(p){const W=this.W;if(p.u){if(!W||W.u.bufferedAmount>16e3)return false;return W.say('u','m'+(++this.nu)+':'+p.s);}if(this.kept+p.n>KEEP){this.full=true;return false;}this.kept+=p.n;if(p.D){this.B.push({n:++this.nb,z:p.n,D:p.D,at:0});if(!p.D.d)p.D.w.add(this);}else this.q.push({n:++this.ns,z:p.n,s:p.s});this.pump();return true;}
+  /* sends what may go: small ones at once, of big ones as much as `win` allows */
+  pump(){const W=this.W;if(!W)return;while(this.qi<this.q.length&&W.r.bufferedAmount<1e6){const e=this.q[this.qi];if(!W.say('r','m'+e.n+':'+e.s))return;this.qi++;}
+    for(;;){const e=this.B[this.bi],d=e&&e.D.d;if(!d||W.bo-W.ba>=W.win)return;const k=Math.min(PIECE,d.length-e.at),f=new Uint8Array(16+k),v=new DataView(f.buffer);v.setUint32(0,e.n);v.setUint32(4,e.at);v.setUint32(8,d.length);v.setUint32(12,e.D.raw);f.set(d.subarray(e.at,e.at+k),16);if(!W.say('b',f))return;e.at+=k;W.bo+=k;W.T.push([W.bo,now()]);if(e.at>=d.length)this.bi++;}}
+  /* the other has got everything up to small message s, big message b: no need to keep it */
+  got1(s,b){while(this.qi&&this.q[0].n<=s){this.kept-=this.q.shift().z;this.qi--;}while(this.bi&&this.B[0].n<=b){this.kept-=this.B.shift().z;this.bi--;}}
+  receipt(a){const W=this.W;let t=0;while(W.T.length&&W.T[0][0]<=a)t=W.T.shift()[1];if(!(a>W.ba&&a<=W.bo))return;const d=a-W.ba,n=now();W.ba=a;if(t){const r=n-t;const c=this.best();W.base=Math.min(W.base+.2,r,c?c[0]:r);const late=r-W.base;if(late>130){W.fast=0;if(n-W.cut>r){W.win*=.7;W.cut=n;}}else if(late<50&&W.fast)W.win+=d;else{W.fast=0;if(late<80)W.win+=PIECE*d/W.win;}W.win=cl(W.win,2*PIECE,4e6);}this.pump();}
+  has(){return{s:this.gs,b:this.gb,p:this.I?this.I.have:0};}
+  attach(W,rs){rs=rs&&typeof rs==='object'?rs:{};this.W=W;W.talk=this;this.qi=this.q.length;this.bi=this.B.length;this.got1(int(rs.s),int(rs.b));this.qi=this.bi=0;for(const e of this.B)e.at=0;const e=this.B[0],p=int(rs.p);if(e&&e.n===int(rs.b)+1&&e.D.d&&p<e.D.d.length)e.at=p;this.clk=[];this.rt=[];this.skew=Date.now()-now();this.ping(now());this.pump();}
+  ping(t){const W=this.W;W.pt=t;W.say('u','p'+Math.round(t*10)/10+','+this.gs+','+this.gb);}
+  detach(){if(this.W)this.W.talk=null;this.W=null;}
+  /* everything that comes in. At most to.rate messages a second and 10 KB for each of those (big ones counted unzipped, and 50 bytes more for every bracket and key: they cost the time), with room for a burst of 8 s or to.most; whoever sends more, or what no LINE would send, is thrown out */
+  got(ch,d){const t=now();this.tk=Math.min(this.to.rate*8,this.tk+(t-this.tt)*this.to.rate/1000);this.mb=Math.min(this.to.most,this.mb+(t-this.tt)*this.to.rate*10);this.tt=t;if(ch==='b')return this.piece(d);if(typeof d!=='string'||d.length>20e3)return this.to.bad('frame');const c=d[0];if((this.tk-=c==='a'?.1:1)<0||(this.mb-=d.length)<0)return this.to.bad('flood');if(c!=='m'&&c!=='c'&&d.length>120)return this.to.bad('frame');
+    if(c==='m'){const i=d.indexOf(':'),n=+d.slice(1,i);if(i<2||!Number.isInteger(n)||n<1)return this.to.bad('frame');if(ch==='u'){if(!(n>this.gu)||d.length>1200)return;this.gu=n;}else{if(n<=this.gs)return;if(n!==this.gs+1)return this.to.bad('order');this.gs=n;}this.open(ch,d.slice(i+1));return;}
+    if(c==='c'&&ch==='r'){const o=letter(d.slice(1));if(o===NO||!o||typeof o!=='object')return this.to.bad('json');return this.to.ctl(o);}
+    const v=d.slice(1).split(',').map(Number);if(v.some(x=>!Number.isFinite(x)))return this.to.bad('frame');if(c==='a')this.receipt(v[0]);else if(c==='p'){this.got1(v[1],v[2]);if(this.W)this.W.say('u','q'+v[0]+','+Date.now()+','+this.gs+','+this.gb);}
+    else if(c==='q'&&v.length===4&&Math.abs(v[1])<1e14){this.got1(v[2],v[3]);const r=t-v[0];if(r<0||r>6e4)return;this.rt.push(r);if(this.rt.length>8)this.rt.shift();const o=v[1]+r/2-Date.now(),L=this.clk;/* somebody's clock was set anew: forget the old ones */if(L.length>4&&L.slice(-4).every(x=>Math.abs(x[1]-o)<60)&&Math.abs(this.best()[1]-o)>150)L.splice(0,L.length-4);L.push([r,o]);if(L.length>40)L.shift();}}
+  open(ch,t){const n=weigh(t);if(n<0)return this.to.bad('too deep');if((this.mb-=n*50)<0)return this.to.bad('flood');const m=read(t);if(m===NO)this.to.bad('json');else this.to.msg(ch,m);}
+  piece(d){if(!(d instanceof ArrayBuffer)||d.byteLength<17||d.byteLength>PIECE+16)return this.to.bad('piece');const W=this.W,v=new DataView(d),n=v.getUint32(0),at=v.getUint32(4),all=v.getUint32(8),raw=v.getUint32(12),k=d.byteLength-16;W.bg+=k;W.bn++;let I=this.I;
+    if(n>this.gb){if(n!==this.gb+1||!all||all>MAX+65536||raw>MAX)return this.to.bad('piece');if(!at){if((this.mb-=raw||all)<0)return this.to.bad('flood');I=this.I={n,all,raw,have:0,L:[],t:0};}if(!I||I.n!==n||I.all!==all||I.raw!==raw||I.have!==at||at+k>all)return this.to.bad('piece');I.L.push(new Uint8Array(d,16));I.have+=k;
+      if(I.have===all){this.I=null;this.gb=n;const b=new Uint8Array(all);let p=0;for(const x of I.L){b.set(x,p);p+=x.length;}/* one after the other, as they were sent */this.after=this.after.then(async()=>{const s=raw?await unzip(b,raw):DE.decode(b);if(s===null)this.to.bad('zip');else this.open('r',s);}).catch(e=>console.error('LINE',e));}
+      else if(all>3*PIECE&&now()-I.t>90){I.t=now();this.to.part(I.have/all);}}
+    if(this.W===W&&(W.bn%2===0||at+k>=all))W.say('r','a'+W.bg);}
+  tick(t){const W=this.W;if(!W)return;const d=cl(t-W.lt,0,400);W.lt=t;W.age+=d;W.quiet+=d;const sk=Date.now()-t;if(Math.abs(sk-this.skew)>80)this.clk=[];this.skew=sk;if(t-W.pt>(W.age<2500?200:950))this.ping(t);if(this.W!==W)return;
+    const ice=W.pc.iceConnectionState;if(W.quiet>(ice==='connected'||ice==='completed'?LINE.times.busy:LINE.times.quiet))W.gone('silent');else this.pump();}
+  rtt(){const L=this.rt;return this.W&&L.length?Math.max(0,Math.round([...L].sort((a,b)=>a-b)[L.length>>1])):null;}
+  best(){let b=null;for(const x of this.clk)if(!b||x[0]<b[0])b=x;return b;}
+  off(){const b=this.best();if(b)this.o=b[1];return Math.round(this.o||0);}
+}
+
+/* ================= one direct line ================= */
+/* what of a description matters, checked field by field */
+const CAND=/^candidate:[\w+\/]{1,40} 1 udp \d{1,10} [\w.:-]{2,80} \d{1,5} typ (host|srflx|prflx|relay)( raddr [\w.:-]{2,80} rport \d{1,5})?( [a-z-]{2,20} [\w+\/.-]{1,40}){0,6}$/i,cands=L=>(Array.isArray(L)?L:[]).slice(0,30).filter(c=>typeof c==='string'&&CAND.test(c));
+const brief=s=>{const g=r=>(s.match(r)||[])[1];return{u:g(/^a=ice-ufrag:(\S+)/m),p:g(/^a=ice-pwd:(\S+)/m),f:g(/^a=fingerprint:sha-256 (\S+)/m)};};
+const full=(o,type)=>/^[\w+\/]{4,256}$/.test(o.u)&&/^[\w+\/]{22,256}$/.test(o.p)&&/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/i.test(o.f)?{type,sdp:['v=0','o=- 1 2 IN IP4 127.0.0.1','s=-','t=0 0','a=group:BUNDLE 0','m=application 9 UDP/DTLS/SCTP webrtc-datachannel','c=IN IP4 0.0.0.0',...cands(o.a).map(c=>'a='+c),'a=ice-ufrag:'+o.u,'a=ice-pwd:'+o.p,'a=ice-options:trickle','a=fingerprint:sha-256 '+o.f,'a=setup:'+(type==='offer'?'actpass':'active'),'a=mid:0','a=sctp-port:5000','a=max-message-size:262144',''].join('\r\n')}:null;
+/* the certificate of this page's lines, made once beforehand. Newer Chromiums (159, not the 142 of our app) now and then refuse a fresh connection's own description, most of all in the moment when another one ends ("Fingerprint provided but no identity available"), and that connection stays useless: then a new one is made a quarter of a second later */
+let CERT=null,CERTS;const cert=()=>CERT||(CERT=(async()=>{try{CERTS=[await globalThis.RTCPeerConnection.generateCertificate({name:'ECDSA',namedCurve:'P-256'})];}catch(e){}})());
+/* cb: ready(), got(channel, data), gone(why): once and never after close() */
+const wire=cb=>{const pc=new globalThis.RTCPeerConnection({iceServers:LINE.ice,certificates:CERTS}),t0=now(),W={pc,dead:false,talk:null,bo:0,ba:0,bg:0,bn:0,T:[],win:4*PIECE,base:1e9,fast:1,cut:0,lt:t0,pt:0,age:0,quiet:0,A:[],told:-1,at:vt(),out:false,wake(){}};let open=0;
+  W.close=()=>{if(W.dead)return;W.dead=true;for(const k of 'rbu'){const c=W[k];if(c)c.onopen=c.onclose=c.onmessage=c.onbufferedamountlow=null;}pc.onicecandidate=pc.onconnectionstatechange=null;W.T=[];try{pc.close();}catch(e){}};
+  W.gone=why=>{if(W.dead)return;W.close();cb.gone(why);};W.say=(k,d)=>{if(W.dead)return false;try{W[k].send(d);return true;}catch(e){W.gone('send');return false;}};
+  for(const[k,id,o]of[['r',0,{}],['b',1,{}],['u',2,{ordered:false,maxRetransmits:0}]]){const c=W[k]=pc.createDataChannel('',{negotiated:true,id,...o});c.binaryType='arraybuffer';c.onopen=()=>{if(++open===3){W.lt=now();cb.ready();}};c.onclose=()=>W.gone('closed');c.onmessage=e=>{W.quiet=0;try{cb.got(k,e.data);}catch(x){console.error('LINE',x);W.gone('error');}};}
+  W.ok=()=>!W.dead&&W.r.readyState==='open'&&W.b.readyState==='open'&&W.u.readyState==='open';W.r.bufferedAmountLowThreshold=2e5;W.r.onbufferedamountlow=()=>W.talk&&W.talk.pump();
+  pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'||pc.connectionState==='closed')W.gone('failed');};
+  pc.onicecandidate=e=>{const c=e.candidate&&e.candidate.candidate;if(c&&CAND.test(c)&&W.A.length<30){W.A.push(c);W.at=vt();if(/ typ srflx/.test(c))W.out=true;}};
+  /* the own description with the addresses found so far. When the first address from outside is there, those of the same moment are waited for, and never longer than 1.5 s */
+  W.desc=async()=>{await pc.setLocalDescription();const t=vt();while(!W.dead&&pc.iceGatheringState!=='complete'&&vt()-t<LINE.times.near&&!(W.out&&vt()-W.at>200))await new Promise(r=>{W.wake=r;setTimeout(r,40);});if(W.dead)return null;return{...brief(pc.localDescription.sdp),a:W.all()};};W.all=()=>{W.told=W.A.length;return W.A.slice();};
+  /* addresses that came later, once */W.late=()=>{if(W.told<0||W.A.length===W.told)return null;const L=W.A.slice(W.told);W.told=W.A.length;return L;};
+  W.add=L=>{for(const candidate of cands(L))pc.addIceCandidate({candidate,sdpMid:'0',sdpMLineIndex:0}).catch(()=>{});};
+  return W;};
+const kinds=L=>{const n={};for(const c of L){const k=(/ typ (\w+)/.exec(c)||[])[1]+(/\.local /.test(c)?' home':/ [\da-f]*:[\da-f:]+ \d+ typ/i.test(c)?' v6':'');n[k]=(n[k]||0)+1;}return Object.entries(n).map(([k,v])=>v+' '+k).join(', ')||'none';};
+/* do these two go out by the same address? Then they sit in the same home (or share their provider's address) */
+const alike=(a,b)=>{const f=L=>L.map(c=>(/ ([\d.]+) \d+ typ srflx/.exec(c)||[])[1]).filter(Boolean),B=f(b);return f(a).some(x=>B.includes(x));};
+/* says goodbye and closes it a moment later, so that the letter still goes out */
+const bye=(W,o)=>{if(!W||W.dead)return;W.say('r','c'+JSON.stringify(o));for(const k of 'rbu'){W[k].onmessage=W[k].onclose=null;}W.pc.onconnectionstatechange=null;const t=now(),go=()=>!W.dead&&W.r.bufferedAmount&&now()-t<3e3?setTimeout(go,200):W.close();setTimeout(go,600);};
+
+/* ================= what host and guest have in common ================= */
+const LIVE=new Set(),INS=new WeakMap();
+const end=(who,X,on)=>{const E={who,X,on:on||{},P:new Map(),over:false,K:null,look:0};INS.set(X,E);LIVE.add(E);
+  E.tellGame=(k,...a)=>{const f=E.on[k];if(fn(f))try{return f(...a);}catch(e){console.error('LINE on.'+k,e);}};
+  E.turn=(s,why)=>{if(E.over||X.state===s)return;X.state=s;note(who,s,why||'');if(s==='closed'||s==='failed'||s==='refused'){E.over=true;LIVE.delete(E);E.apart();hubOff(E);}if(why===undefined)E.tellGame('state',s);else E.tellGame('state',s,why);};
+  /* to these meeting points: E.letter(point, from, sealed text) */
+  E.meet=list=>{const h=HUB;for(const[k,url,user,pass]of list){const p={i:++h.n,k,up:false,met:false,bad:0,knock:-1e9,kn:0},at=String(url).replace(/^\w+:\/\//,'').replace(/[\/?].*$/,'');E.P.set(p.i,p);h.P.set(p.i,(what,a,b)=>{if(E.over)return;if(what==='got')return E.letter(p,a,b).catch(x=>console.error('LINE',x));p.up=what==='up';if(p.up){p.met=true;p.bad=0;}else p.bad=b;note(who,k,at,what,p.up?'':a);});h.send(['add',p.i,k,{url,user,pass,host:who==='host'?1:0,name:E.K[k],tok:E.K.tok}]);}};
+  E.apart=()=>{for(const i of E.P.keys()){if(HUB){HUB.P.delete(i);HUB.send(['cut',i]);}}E.P.clear();};
+  E.write=async(p,to,o)=>{const t=await seal(E.K,who==='host'?'h':'g',o);if(!E.over&&HUB&&E.P.has(p.i))HUB.send(['say',p.i,to,t]);};
+  hubOn(E);E.look=vt();return E;};
+/* closing the page: say goodbye, and give the browser a moment to send it */
+addEventListener('pagehide',()=>{let n=0;for(const E of [...LIVE]){n++;E.X.close();}if(n)for(const t=now();now()-t<80;);});
+
+/* ================= the host ================= */
+LINE.host=(code,hello,on)=>{code=LINE.tidy(code)||String(code);const seats=new Map(),opening=new Set(),knocks=new Map(),seen=new Set(),sent=new Map(),sid=rnd(12);let n=0,tk=24,tt=0,upAt=0;
+  const H={code,state:'opening',ids:()=>[...seats.keys()],rtt:id=>{const s=seats.get(id);return s?s.T.rtt():null;},send(id,ch,m){const s=seats.get(id),p=s&&pack(ch,m);return!!p&&s.T.put(p);},all(ch,m,but){let k=0,p;for(const s of [...seats.values()])if(s.id!==but){if(p===undefined)p=pack(ch,m);if(p&&s.T.put(p))k++;}return k;},
+    drop(id,why='sent home'){const s=seats.get(id);if(!s)return;why=word(why);out(s,why);bye(s.T.W,{k:'bye',why});leave(s,why);},
+    close(){if(E.over)return;for(const s of seats.values())bye(s.T.W,{k:'bye',why:'host left'});for(const L of opening)if(L.W)L.W.close();opening.clear();seats.clear();E.turn('closed');}},E=end('host',H,on);upAt=vt();
+  const leave=(s,why)=>{if(seats.get(s.id)!==s)return;seats.delete(s.id);const W=s.T.W;s.T.detach();if(W&&W.r.onmessage)W.close();note('host','leave',s.id,why);E.tellGame('leave',s.id,why);};
+  const out=(s,why)=>{sent.set(s.tok,why);if(sent.size>30)sent.delete(sent.keys().next().value);};
+  const broke=(s,why)=>{s.T.detach();s.lost=vt();note('host','line broken',s.id,why);hubProbe();};
+  /* he is in: the line belongs to his seat now */
+  const sit=(L,s,rs,again)=>{opening.delete(L);L.s=s;s.lost=0;L.W.say('r','c'+JSON.stringify({k:'in',id:s.id,hi:again?undefined:plain(hello),t:Date.now(),rs:s.T.has()}));s.T.attach(L.W,rs);};
+  /* the first letter over a new line: who he is, or the pass of somebody whose line broke */
+  const hi=(L,o)=>{const no=why=>{opening.delete(L);L.over=1;L.W.say('r','c'+JSON.stringify({k:'no',why}));setTimeout(()=>L.W.close(),2e3);};if(!o||o===NO||o.k!=='hello'||!isId(o.tok,24))return L.W.gone('manners');if(!L.W.ok())return L.W.gone('closed');
+    for(const s of seats.values())if(s.tok===o.tok){const W=s.T.W;s.T.detach();if(W)W.close();note('host','back',s.id);return sit(L,s,o.rs,!!o.again);}if(o.again||sent.has(o.tok))return no(sent.get(o.tok)||'lost');
+    const id='g'+(++n),h=plain(o.hi);let r=E.tellGame('hello',id,h);if(r===undefined&&!fn(E.on.hello))r=true;if(E.over||L.W.dead)return;if(!L.W.ok())return L.W.gone('closed');if(r===true&&seats.size>=SEATS)r='full';if(r!==true){note('host','refused',r=word(r||'no'));return no(r);}
+    const s={id,tok:o.tok,lost:0};s.T=new Talk({rate:400,most:4e7,msg:(ch,m)=>{if(seats.get(id)===s)E.tellGame('msg',id,ch,m);},part:k=>E.tellGame('part',id,k),ctl:o=>{if(o.k==='bye')leave(s,'left');},bad:why=>{if(seats.get(id)!==s)return;note('host','thrown out',id,why);out(s,'sent home');bye(s.T.W,{k:'bye',why:'sent home'});leave(s,'flood');}});seats.set(id,s);note('host','join',id);sit(L,s,null,false);E.tellGame('join',id,h);};
+  /* a letter at a meeting point. What doesn't open with the key is no friend's: nothing happens. What was seen before neither */
+  E.letter=async(p,from,t)=>{const T=vt(),iv=t.slice(0,16);if(seen.has(iv))return;seen.add(iv);if(seen.size>500)seen.delete(seen.values().next().value);
+    const o=await unseal(E.K,'g',t);if(!o||E.over||!isId(o.g,12))return;let c=knocks.get(o.g);
+    if(o.k==='knock'){if(!c){if(knocks.size>=40)knocks.delete(knocks.keys().next().value);knocks.set(o.g,c={c:rnd(12),n:0,L:new Map()});note('host','knock at',p.k);}c.t=T;if(++c.n>90)return;E.write(p,from,{k:'here',g:o.g,h:sid,c:c.c});return;}
+    if(!c||o.c!==c.c)return;const i=int(o.n);let L=c.L.get(i);
+    if(o.k==='ice'){if(L&&L.set&&++L.ice<8)L.W.add(o.a);return;}
+    if(o.k!=='offer'||i<1||i>9)return;if(L){/* the answer got lost on the way */if(L.ans&&!L.W.dead){L.W.add(o.a);E.write(p,from,{...L.ans,a:L.W.all()});}return;}const d=full(o,'offer');if(!d)return;/* 24 new lines at once, then one every 4 s */tk=Math.min(24,tk+(T-tt)/4e3);tt=T;if(tk<1){note('host','too many tries');return;}tk--;for(const[k,q]of c.L)if(k<i&&!q.s){opening.delete(q);if(q.W)q.W.close();}if(opening.size>SEATS)return;
+    L={t:T,ice:0,ans:null,set:false,s:null,W:null,wake(){}};c.L.set(i,L);opening.add(L);
+    for(let k=0;opening.has(L)&&!E.over;k++)try{L.W=wire({ready(){note('host','line stands');},got(k,x){if(L.s)L.s.T.W===L.W&&L.s.T.got(k,x);else if(L.over)return;else if(k==='r'&&typeof x==='string'&&x[0]==='c'&&x.length<14e3)hi(L,letter(x.slice(1)));else L.W.gone('manners');},
+        gone(why){opening.delete(L);if(L.s){if(L.s.T.W===L.W)broke(L.s,why);}else{note('host','no line',why);}}});
+      await L.W.pc.setRemoteDescription(d);L.set=true;const a=await L.W.desc();if(!a||E.over)return;L.ans={k:'answer',g:o.g,n:i,h:sid,...a};L.to=[p,from];note('host','answers, his',kinds(cands(o.a)),'mine',kinds(a.a),alike(cands(o.a),a.a)?'same home':'');return E.write(p,from,L.ans);
+    }catch(e){L.set=false;if(L.W)L.W.close();L.W=null;if(k<4){await new Promise(r=>{L.wake=r;setTimeout(r,250);});continue;}/* his next offer may try it again */note('host','bad offer');c.L.delete(i);opening.delete(L);}};
+  E.tick=r=>{const t=vt();for(const s of [...seats.values()]){if(s.T.full){bye(s.T.W,{k:'bye',why:'lost'});leave(s,'lost');}else if(s.T.W)s.T.tick(r);else if(t-s.lost>LINE.times.seat)leave(s,'lost');}for(const L of [...opening])if(L.W){L.W.wake();if(t-L.t>22e3)L.W.gone('too slow');}else L.wake();for(const[g,c]of knocks){if(t-c.t>12e4){knocks.delete(g);continue;}for(const L of c.L.values())if(L.to&&!L.s&&!L.W.dead){const a=L.W.late();if(a)E.write(L.to[0],L.to[1],{k:'ice',g,n:[...c.L].find(x=>x[1]===L)[0],h:sid,a});}}
+    let up=false;for(const p of E.P.values())up=up||p.up;if(up){upAt=t;E.turn('open');}else if(t-upAt>8e3){E.turn('alone');if(!E.dead&&t-E.look>3e4){E.look=t;hubProbe(1);}}};
+  E.talk=id=>{const s=seats.get(id);return s&&s.T;};
+  /* a line to nobody, for a second: if Windows wants to ask about its firewall it does it now and not when the first friend knocks, and the log shows which ways out there are */
+  const dry=()=>{try{const W=wire({ready(){},got(){},gone(){}}),end=()=>W.close();W.desc().then(d=>{if(d)note('host','ways out',kinds(d.a));end();},end);}catch(e){}};
+  setTimeout(()=>{if(E.over)return;E.tellGame('state','opening');upAt=vt();if(E.over)return;if(!LINE.can()||!LINE.tidy(code)){upAt=-1e9;E.dead=1;return;}Promise.all([keys(code),cert()]).then(([K])=>{if(E.over)return;E.K=K;upAt=vt();E.meet(LINE.points);dry();},()=>{upAt=-1e9;});},0);
+  return H;};
+
+/* ================= the guest ================= */
+LINE.join=(code,hello,on)=>{code=LINE.tidy(code)||'';let S=null,hid='';const tok=rnd(24);
+  const G={state:'searching',id:null,same:false,rtt:()=>T.rtt(),get off(){return T.off();},send(ch,m){const p=G.id!==null&&!E.over&&pack(ch,m);return!!p&&T.put(p);},close(){if(E.over)return;bye(T.W,{k:'bye'});fin('closed','left');}},E=end('guest',G,on);
+  const fin=(s,why)=>{if(E.over)return;const W=T.W;T.detach();if(W&&W.r.onmessage)W.close();if(S&&S.A)S.A.W.close();S=null;E.turn(s,why);};
+  const T=new Talk({rate:3000,most:3e8,msg:(ch,m)=>{if(!E.over)E.tellGame('msg',ch,m);},part:k=>{if(!E.over)E.tellGame('part',k);},ctl:o=>{if(o.k==='bye')fin('closed',word(o.why||'host left'));},bad:why=>{note('guest','nonsense from the host',why);fin('closed','lost');}});
+  /* S = a search: me = my address in it, H = the hosts who said "here" {c: their pass, ways: [point, from]}, A = the try that runs */
+  const seek=again=>{S={again,me:rnd(12),t0:vt(),fd:0,H:new Map(),here:0,answered:false,n:0,odd:0,A:null,wave:0};attempt();waves();};
+  const waves=()=>{if(!E.K||!S||S.wave>1)return;const c={},first=[],rest=[];for(const p of LINE.points)((c[p[0]]=(c[p[0]]||0)+1)<=2?first:rest).push(p);if(!S.wave){S.wave=1;E.meet(first);}if(S.again||vt()-S.t0>LINE.times.near&&!S.fd){S.wave=2;E.meet(rest);}};
+  const attempt=()=>{const s=S,A=S.A={n:++S.n,d:null,sent:0,ans:0,up:0,ice:[],early:[],k:0,h:null};
+    try{A.W=wire({ready(){A.up=vt();note('guest','line stands');A.W.say('r','c'+JSON.stringify({k:'hello',hi:plain(hello),tok,again:G.id===null?undefined:1,rs:T.has()}));},
+      got(k,x){if(A.W.talk)return T.got(k,x);if(k==='r'&&typeof x==='string'&&x[0]==='c'){const o=letter(x.slice(1));if(o&&o!==NO&&S===s&&s.A===A)inside(A,o);}else if(A.early.length<600)A.early.push([k,x]);},
+      gone(why){if(A.W.talk){T.detach();if(E.over)return;note('guest','line broken',why);E.turn('lost');if(!E.over)seek(true);}else{note('guest','no line',why);if(S===s&&s.A===A)again();}}});}catch(e){console.error('LINE',e);s.A=null;s.n=9;return;}
+    A.W.desc().then(d=>{if(d&&S===s&&s.A===A){A.d=d;offer();}},()=>{if(A.W.dead||S!==s||s.A!==A)return;note('guest','no description');again();if(s.odd++<30)s.n--;});};
+  /* the next try starts with the next tick (E.tick), at most six of them */const again=()=>{const A=S.A;S.A=null;if(A)A.W.close();};
+  /* to the host who said "here": the way that answered first (a tracker last, there it's a matter of luck), then the next */
+  const offer=()=>{const A=S&&S.A;if(!A||!A.d||A.ans||vt()-A.sent<3e3&&A.sent)return;let h=null;for(const x of S.H.values())if((!hid||x.h===hid)&&(!h||x.tried<h.tried||x.tried===h.tried&&x.t0<h.t0))h=x;if(!h)return;const L=h.ways.filter(w=>w[0].up).sort((a,b)=>(a[0].k==='tracker')-(b[0].k==='tracker'));if(!L.length)return;const w=L[A.k++%L.length];if(A.k%3===0)h.tried++;A.sent=vt();A.h=h;A.w=w;if(A.k<2)note('guest','offers',kinds(A.d.a),'by',w[0].k);E.write(w[0],w[1],{k:'offer',g:S.me,n:A.n,c:h.c,...A.d,a:A.W.all()});};
+  E.letter=async(p,from,t)=>{const s=S;if(!s)return;const o=await unseal(E.K,'h',t);if(!o||E.over||S!==s||o.g!==s.me||!isId(o.h,12))return;const A=s.A;
+    if(o.k==='here'&&isId(o.c,12)){let h=s.H.get(o.h);if(!h){if(s.H.size>8)return;s.H.set(o.h,h={h:o.h,ways:[],t0:vt(),tried:0});}h.c=o.c;s.here=vt();const w=h.ways.find(x=>x[0]===p);if(w)w[1]=from;else h.ways.push([p,from]);if(!s.fd){s.fd=vt();note('guest','found by',p.k,Math.round(s.fd-s.t0)+' ms');if(!s.again)E.turn('found');}offer();return;}
+    if(!A||o.n!==A.n||!A.h||o.h!==A.h.h)return;
+    if(o.k==='answer'&&!A.ans){const d=full(o,'answer');if(!d)return;A.ans=vt();s.answered=true;G.same=alike(cands(o.a),A.W.A);note('guest','answer, his',kinds(cands(o.a)),G.same?'same home':'');try{await A.W.pc.setRemoteDescription(d);A.set=true;for(const L of A.ice)A.W.add(L);}catch(e){A.W.gone('answer');}}
+    else if(o.k==='ice'&&A.ice.length<8){A.ice.push(o.a);if(A.set)A.W.add(o.a);}};
+  /* the host's word over the new line */
+  const inside=(A,o)=>{if(o.k==='no')return S.again?fin('closed',word(o.why||'lost')):fin('refused',word(o.why||'no'));if(o.k==='bye')return fin('closed',word(o.why||'host left'));if(o.k!=='in'||!/^g\d{1,9}$/.test(o.id))return A.W.gone('manners');if(!A.W.ok())return A.W.gone('closed');const first=G.id===null;S=null;E.apart();if(first){G.id=o.id;hid=A.h.h;}if(!T.o&&Math.abs(o.t)<1e14)T.o=o.t-Date.now();T.attach(A.W,o.rs);
+    if(first)E.tellGame('welcome',plain(o.hi),G.id);if(E.over)return;E.turn('open');for(const[k,x]of A.early)if(T.W===A.W)T.got(k,x);};
+  E.tick=r=>{const t=vt();if(T.full){bye(T.W,{k:'bye'});return fin('closed','lost');}if(T.W)T.tick(r);if(!S||E.over)return;const e=t-S.t0,A=S.A,met=[...E.P.values()].some(p=>p.met);waves();if(!A&&S.n<6)attempt();
+    if(E.K&&!(A&&(A.ans||A.up)))for(const p of E.P.values())if(p.up&&t-p.knock>(p.kn<3&&!S.fd?2500:5e3)){p.knock=t;p.kn++;E.write(p,null,{k:'knock',g:S.me});}
+    if(A){A.W.wake();offer();if(A.sent&&A.w){const a=A.W.late();if(a)E.write(A.w[0],A.w[1],{k:'ice',g:S.me,n:A.n,c:A.h.c,a});}if(A.up?t-A.up>12e3:A.ans&&t-A.ans>11e3){note('guest','no line','too slow');again();}}
+    if(!S)return;if(S.again){if(e>LINE.times.back)return fin('closed','lost');/* a host of another start answers, his own doesn't: that game is over */if(S.fd&&t-S.fd>5e3&&!S.H.has(hid))return fin('closed','host left');}
+    else if(S.fd){if(t-S.fd>LINE.times.noline)fin('failed',S.answered||t-S.here<15e3?'noline':'nobody');}
+    else if(e>LINE.times.nobody||!met&&S.wave>1&&e>(navigator.onLine===false?3e3:9e3)&&[...E.P.values()].every(p=>p.bad>1))fin('failed',met?'nobody':'offline');};
+  E.talk=()=>T;
+  setTimeout(()=>{if(E.over)return;E.tellGame('state','searching');if(E.over)return;if(!LINE.can())return fin('failed','offline');if(!code)return fin('failed','nobody');cert().then(()=>{if(E.over)return;seek(false);return keys(code);}).then(K=>{if(!E.over){E.K=K;S.t0=vt();waves();}}).catch(()=>fin('failed','offline'));},0);
+  return G;};
+
+/* for tests: LINE.test.of(H or G) = its inside; cut(X, id) = the line breaks as if a cable was pulled; way(X, id) → how the line runs; points(X) = the meeting points and whether they're up */
+LINE.test={of:X=>INS.get(X),cut(X,id){const t=INS.get(X).talk(id);if(t&&t.W)t.W.gone('cut');},points:X=>[...INS.get(X).P.values()].map(p=>[p.k,p.up]),async way(X,id){const t=INS.get(X).talk(id);if(!t||!t.W)return null;const R=await t.W.pc.getStats();let o=null;R.forEach(r=>{if(r.type==='candidate-pair'&&r.nominated&&r.state==='succeeded'){const a=R.get(r.localCandidateId),b=R.get(r.remoteCandidateId);o={mine:a&&a.candidateType,his:b&&b.candidateType,rtt:r.currentRoundTripTime};}});return o;}};
 if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
 }
 /* ---------- playing with friends: who's here, and messages (13zy-co-1core) ---------- the plan and how the parts fit: tools/friends/PLAN.md
@@ -97342,7 +97629,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'e5dda8fb111a',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'8dd66d8a4995',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -97358,9 +97645,10 @@ const val=(v,L,deep=8)=>{if(--L.n<0||deep<0)throw new Error('too big');if(v===nu
   if(typeof v==='object'){const o={};for(const k of Object.keys(v)){if(NOKEY.has(k)||k.length>90||/[<>&"'`\\]/.test(k))continue;const r=val(v[k],L,deep-1);if(r!==undefined)o[k]=r;}return o;}return undefined;};
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:null;
 CO.C={txt,num,int,obj,val:(v,n=4000,deep=8)=>{try{return val(v,{n},deep);}catch(e){return undefined;}}};
-/* ================= what's kept ================= */
-const S=CO.S={code:'',n:'',fr:[]};let owed=0;
-{const o=obj((()=>{try{return STORE.get(KEY,null);}catch(e){return null;}})());if(o){S.code=typeof o.code==='string'&&/^[2-9A-HJ-NP-Z]{8}$/.test(o.code)?o.code:'';S.n=txt(o.n,14);if(Array.isArray(o.fr))S.fr=o.fr.filter(q=>obj(q)&&typeof q.code==='string'&&/^[2-9A-HJ-NP-Z]{8}$/.test(q.code)).slice(0,24).map(q=>({code:q.code,n:txt(q.n,14),pl:txt(q.pl,24),t:num(q.t,0,1e14)}));}}
+/* ================= what's kept ================= u = made up once for this game: somebody whose game crashed takes his old place again. Only hosts he visits get it */
+const UID=/^[a-z0-9]{16}$/,uid=()=>{if(!S.u){S.u=[...crypto.getRandomValues(new Uint8Array(16))].map(v=>(v%36).toString(36)).join('');keep();}return S.u;};
+const S=CO.S={code:'',n:'',u:'',fr:[]};let owed=0;
+{const o=obj((()=>{try{return STORE.get(KEY,null);}catch(e){return null;}})());if(o){S.code=typeof o.code==='string'&&/^[2-9A-HJ-NP-Z]{8}$/.test(o.code)?o.code:'';S.n=txt(o.n,14);S.u=UID.test(o.u)?o.u:'';if(Array.isArray(o.fr))S.fr=o.fr.filter(q=>obj(q)&&typeof q.code==='string'&&/^[2-9A-HJ-NP-Z]{8}$/.test(q.code)).slice(0,24).map(q=>({code:q.code,n:txt(q.n,14),pl:txt(q.pl,24),t:num(q.t,0,1e14)}));}}
 /* while he visits nothing may be saved (his own game is locked away): then as soon as he's back */
 const keep=CO.keep=()=>{if(STORE.lock){owed=1;return;}owed=0;try{STORE.set(KEY,S,true);}catch(e){}};
 CO.unlocked=()=>{if(owed)keep();};
@@ -97398,8 +97686,8 @@ const whoL=()=>[['h',myName(),CO.home1()?1:0,0],...[...CO.P.values()].map(p=>[p.
 const tell=()=>{if(CO.role==='host')CO.send('who',whoL(),{all:1});changed();};CO.tell=tell;
 CO.open=()=>{if(CO.role)return false;const w=CO.may().open;if(!CO.can()||w){CO.why=w;changed();return false;}if(!S.code){S.code=LINE.code();keep();}start('host');CO.st='opening';CO.hid0=CO.hid();
   CO.L=LINE.host(S.code,{v:CO.V,...mine(),l:look()},{state:s=>{CO.st=s==='closed'?null:s;if(s==='closed')end('lost');changed();},
-    hello:(lid,h)=>{h=obj(h);if(!h||h.v!==CO.V)return'version';if(CO.P.size>=MAX-1&&!G.has(lid))return'full';return true;},
-    join:(lid,h)=>{h=obj(h)||{};let p=G.get(lid);if(!p){let i=1;while(CO.P.has(''+i))i++;p={id:''+i,lid,n:txt(h.n,14)||'Player',l:null,here:0,ms:0,in:0};G.set(lid,p);CO.P.set(p.id,p);p.l=lookOf(h.l);}/* first he learns who's here, then the others that he is, then how he looks */CO.send('hi',{id:p.id,who:whoL(),L:[['h',look(),rocket()],...[...CO.P.values()].filter(q=>q!==p).map(q=>[q.id,q.l,q.rk||null])]},{to:p.id});p.in=1;tell();CO.send('look',{id:p.id,l:p.l},{but:p.id});fire('join',p.id);},
+    hello:(lid,h)=>{h=obj(h);if(!h||h.v!==CO.V)return'version';const u=UID.test(h.u)&&[...CO.P.values()].some(p=>p.u===h.u);if(CO.P.size>=MAX-1&&!G.has(lid)&&!u)return'full';return true;},
+    join:(lid,h)=>{h=obj(h)||{};let p=G.get(lid);if(!p){/* his game broke down and he comes again: his old line isn't worth waiting for */if(UID.test(h.u))for(const q of[...CO.P.values()])if(q.u===h.u)CO.L.drop(q.lid,'again');let i=1;while(CO.P.has(''+i))i++;p={id:''+i,lid,u:UID.test(h.u)?h.u:'',n:txt(h.n,14)||'Player',l:null,here:0,ms:0,in:0};G.set(lid,p);CO.P.set(p.id,p);p.l=lookOf(h.l);}/* first he learns who's here, then the others that he is, then how he looks */CO.send('hi',{id:p.id,who:whoL(),L:[['h',look(),rocket()],...[...CO.P.values()].filter(q=>q!==p).map(q=>[q.id,q.l,q.rk||null])]},{to:p.id});p.in=1;tell();CO.send('look',{id:p.id,l:p.l},{but:p.id});fire('join',p.id);},
     msg:(lid,ch,m)=>{const p=G.get(lid);if(!p||!obj(m)||typeof m.k!=='string')return;const K=Object.hasOwn(CO.K,m.k)?CO.K[m.k]:null;if(!K||K.from==='host')return;const v=take(m.k,m.d,p.id);if(v===undefined||!K.pass)return;for(const q of CO.P.values())if(q!==p&&q.in)CO.L.send(q.lid,ch,{k:m.k,d:v,b:p.id});},
     leave:(lid,why)=>{const p=G.get(lid);if(!p)return;G.delete(lid);CO.P.delete(p.id);fire('leave',p.id,why,p);tell();}});
   changed();return true;};
@@ -97410,9 +97698,9 @@ CO.kick=id=>{const p=CO.P.get(id);if(CO.role==='host'&&p)CO.L.drop(p.lid,'sent')
 /* ================= the guest ================= */
 CO.visit=c=>{const code=LINE.tidy(String(c||''));if(CO.role||!code)return false;const w=CO.may().visit;if(!CO.can()||w){CO.why=w;changed();return false;}if(code===S.code){CO.why='own';changed();return false;}
   start('guest');CO.st='searching';CO.code=code;let L=null;const mineL=()=>CO.L===L;
-  L=CO.L=LINE.join(code,{v:CO.V,n:myName(),l:look()},{state:(s,why)=>{if(!mineL())return;if(s==='searching'||s==='found'){if(CO.st==='searching'||CO.st==='found')CO.st=s;}
+  L=CO.L=LINE.join(code,{v:CO.V,n:myName(),u:uid(),l:look()},{state:(s,why)=>{if(!mineL())return;if(s==='searching'||s==='found'){if(CO.st==='searching'||CO.st==='found')CO.st=s;}
       else if(s==='open'){if(CO.st==='lost')CO.st=CO.was;}else if(s==='lost'){if(CO.st!=='lost'){CO.was=CO.st;CO.st='lost';}}
-      else end(s==='closed'?why==='sent'||why==='sent home'?'sent':why==='lost'?'lost':'left':s==='refused'?why==='full'?'full':'version':['nobody','noline','offline'].includes(why)?why:'nobody');changed();},
+      else end(s==='closed'?why==='sent'||why==='sent home'?'sent':why==='lost'?'lost':'left':s==='refused'?why==='full'?'full':'version'/* two computers in one home that don't find each other: Windows' firewall */:why==='noline'&&L&&L.same?'same':['nobody','noline','offline'].includes(why)?why:'nobody');changed();},
     part:k=>{if(mineL()&&CO.st==='loading'){CO.k=num(k,0,1);changed();}},
     welcome:h=>{if(!mineL())return;h=obj(h)||{};if(h.v!==CO.V){end('version');return;}CO.host={n:txt(h.n,14)||'Player',pl:txt(h.pl,24),size:int(h.size,0,400)};met({code,n:CO.host.n,pl:CO.host.pl,t:Date.now()});changed();},
     msg:(ch,m)=>{if(!mineL()||!obj(m)||typeof m.k!=='string')return;const by=typeof m.b==='string'&&/^[1-7]$/.test(m.b)?m.b:'h',K=Object.hasOwn(CO.K,m.k)?CO.K[m.k]:null;if(!K||by===CO.id||K.from==='host'&&by!=='h')return;take(m.k,m.d,by);}});
@@ -97526,6 +97814,7 @@ const put=(t,k,r)=>{
     if(r===null)delete state[k];else state[k]=r;if(k==='size'||k==='theme')big=1;else if(k==='water')wet=1;else if(k==='paths')path1=1;else if(k==='name'&&WORLDS.friend)WORLDS.friend.name=r;return;}
   const M=state[t]||(state[t]={}),o=M[k];
   if(t==='items'){if(k==='myrocket'||own(o)&&o)return;if(r===null){if(k.startsWith('wz'))WCL.back(k);else if(o){delete M[k];redo.add(k);}return;}if(o&&JSON.stringify(o)===JSON.stringify(r))return;const old=o&&{...o};M[k]=o?into(o,r):r;const f=COW.on[r.type];if(old&&f&&old.type===r.type&&objs.items.has(k)){try{if(f(k,M[k],old)===true)return;}catch(e){console.error('friends',r.type,e);}}redo.add(k);return;}
+  /* a window's wings, a door that stays open: nothing to build */if((t==='windows'||t==='doors')&&o&&r&&COW.on[t]){if(JSON.stringify(o)===JSON.stringify(r))return;const old={...o};into(o,r);if(COW.on[t](k,o,old)===true)return;}
   if(HOUSE.has(t)&&!mark){mark=1;try{if(!LND.on&&!LND.q.length)houseMark();}catch(e){}}
   if(t==='lots'){if(r===null){delete M[k];lotRedo.add(k);return;}const lab=o&&[...new Set([...Object.keys(o),...Object.keys(r)])].every(q=>LABEL.has(q)||JSON.stringify(o[q])===JSON.stringify(r[q]));M[k]=o?into(o,r):r;if(!lab)lotRedo.add(k);return;}
   if(r===null)delete M[k];else M[k]=o?into(o,r):r;if(t==='bridges')sky1=1;else if(t==='fills')fill1=1;else if(t==='plines')line1=1;else house=1;};
@@ -97544,7 +97833,7 @@ const learnAll=()=>{L=new Map();for(const t of TAB){const M=new Map();for(const 
 const fix=(t,k,r,s)=>{COW.heals++;const n=performance.now();let b=COW.sick.get(t+k);if(!b||n-b.t>3e4)COW.sick.set(t+k,b={n:0,t:n,s:r&&r.type||t});if(++b.n>6){if(b.n===7)console.warn('friends: it keeps changing here',t,k,b.s);return;}
   if(s===undefined){if(t==='items'&&!k.startsWith('wz')){delete state.items[k];redo.add(k);}else put(t,k,null);}else put(t,k,JSON.parse(s));};
 COW.sick=new Map();
-function*watch(){for(;;){let n=0;for(const t of TAB){const M=L.get(t),X=state[t]||{};for(const k of Object.keys(X)){const r=X[k];if(!r||t==='items'&&(COW.free.has(r.type)||r.tmp||calm.has(k)||redo.has(k))||learn.has(t+'\n'+k))continue;const w=M.get(k);let s=textOf(t,r);if(s===undefined&&w!==undefined&&r.wzq)s=JSON.stringify(r);/* his clock may be ahead */if(s!==w)fix(t,k,r,w===undefined?undefined:w);if(++n>=240){n=0;yield;}}
+function*watch(){for(;;){let n=0;for(const t of TAB){const M=L.get(t),X=state[t]||{};for(const k of Object.keys(X)){const r=X[k];if(!r||calm.has(k)||t==='items'&&(COW.free.has(r.type)||r.tmp||redo.has(k))||learn.has(t+'\n'+k))continue;const w=M.get(k);let s=textOf(t,r);if(s===undefined&&w!==undefined&&r.wzq)s=JSON.stringify(r);/* his clock may be ahead */if(s!==w)fix(t,k,r,w===undefined?undefined:w);if(++n>=240){n=0;yield;}}
     for(const k of[...M.keys()])if(!(k in X)&&!calm.has(k)&&!learn.has(t+'\n'+k)){fix(t,k,null,M.get(k));if(++n>=240){n=0;yield;}}}
   for(const[k,w]of L.get('*'))if(JSON.stringify(state[k])!==w&&!learn.has('*\n'+k))fix('*',k,null,w===undefined?'null':w);if(state.wild&&wildX(WX))COW.heals++;yield;}}
 CO.tick.push(dt=>{
@@ -97570,10 +97859,10 @@ COW.diff=(o,st=state)=>{const D=[];for(const t of TAB){const A=o.t[t]||{},X=st[t
    The parcel ('pl') waits until he can leave (ready). Then: COV.go. Three ways: from his walk by his own rocket; from the title through the cockpit in space (13zy-play-lands does that part); without a rocket that flies (a new game): a dark moment, and he's there.
    SKY: on the way out 'friend' has a ring of its own, outside all others. On landing it takes the place of the host's planet in ORB_ORDER (the visitor's own planet of that name goes to the end), with the host's clock and what he has slept (profile.skyT): the same sun, season and weather on both computers.
    LANDING: in a free bay of the host's rocket parking lot, else on dry ground 9 m or more from his rocket and 8 m from everybody's (COV.spot).
-   A GUEST may walk, swim, ride his board, sit down, open doors, poke things. COV.USE[type]=fn(key, rec) → what a right click on a thing does here (false = nothing; 13zy-co-5use adds more), COV.OK = types whose own right click may run as it is, COV.hand = what he may use with a left click. Everything else does nothing, its sign stays away.
+   A GUEST may walk, swim, ride his board, sit down, open doors, poke things. COV.USE[type]=fn(key, rec) → what a right click on a thing does here (false = nothing; 13zy-co-5use adds more), USE[type].sign=fn(key, rec) → does it answer now; COV.MORE = functions(go) for what useAim doesn't know (go 1: do it, both: does it answer), COV.OK = types whose own right click may run as it is, COV.hand = what he may use with a left click. Everything else does nothing, its sign stays away.
    HOME: COV.home() (the menu, or any world on the cockpit's screen); 20 s after the host has closed or the line is gone for good; the main menu (COV.straight, without the film). Who has no rocket that flies ends where he stood, or on the title he came from.
    COV.left() = seconds until he flies home by himself, or null. COV.there() = he's on a friend's planet. */
-var COV={on:false,U:null,USE:{},OK:new Set(['telescope']),hand:new Set(['hoverboard','jetpack']),lost:null};
+var COV={on:false,U:null,USE:{},MORE:[],OK:new Set(['telescope']),hand:new Set(['hoverboard','jetpack']),lost:null};
 {
 const V3=THREE.Vector3,KEY='neon-orbit-visiting-v1'/* nothing is ever kept there ('neon-orbit-friend-v1' is Pip's planet!) */,own=()=>profile.homeBoom&&WORLDS.nhome?'nhome':'home',there=COV.there=()=>COV.on&&!!state&&state.visit==='friend';
 const safely=(f,...a)=>{try{return f(...a);}catch(e){console.error('friends',e);}},up=id=>{const e=$(id);return!!e&&!e.hidden;},vec=a=>new V3(...a).normalize();
@@ -97685,15 +97974,15 @@ const no=()=>toast('Not while you’re visiting');
 const OFF=new Set(['KeyE','KeyI','KeyJ','KeyK','KeyB','KeyG','KeyU','KeyN','KeyX','KeyF']);
 keysFirst(e=>{if(e.type!=='keydown'||!COV.on||intro||!OFF.has(e.code)||e.ctrlKey||e.metaKey||e.target&&e.target.closest&&e.target.closest('input,textarea,select'))return;e.preventDefault();e.stopImmediatePropagation();});
 /* ================= what a guest can do ================= */
-const seat=r=>!!(stySeat(r)||r.type==='chair'||r.type==='sofa2'),fine=A=>{const r=state.items[A.key];return!!r&&(seat(r)||A.type==='wreck'||!!COV.USE[A.type]||COV.OK.has(A.type));};
+const seat=r=>!!(stySeat(r)||r.type==='chair'||r.type==='sofa2'),fine=A=>{const r=state.items[A.key];return!!r&&(seat(r)&&!!sofaSeatAt()||A.type==='wreck'||!!COV.USE[A.type]&&(!COV.USE[A.type].sign||COV.USE[A.type].sign(A.key,r))||COV.OK.has(A.type));};
 /* put over everybody else's only when the first visit begins: many files that come later give the right click a meaning of their own */
 let guarded=0;const guard=()=>{if(guarded)return;guarded=1;
   {const f0=fpInteract;fpInteract=function(how){if(!there()||!fp||fp.inRocket||dlg||fp.sit||fp.board||fp.hs||CAR.on)return f0.apply(this,arguments);if(VIT.down||NEED.trip)return;
     if(how==='click'){if(COV.hand.has(heldItem()))return f0.apply(this,arguments);return;}
     const A=useAim(1);if(A&&A.door){const d=fpDoorAt(5);if(d)clickDoor(d);return;}
     if(A){const r=state.items[A.key],u=COV.USE[A.type];if(!r)return;if(u&&u(A.key,r)!==false)return;if(A.type==='wreck'){enterRocket();return;}if(seat(r)){const s=sofaSeatAt();if(s)sofaSit(s);return;}if(COV.OK.has(A.type))return f0.apply(this,arguments);}
-    const q=pokeAt();if(q){if(String(q.k).startsWith('pl|'))q.P[3]();/* the meter of a power line: only looks */else pokeGo(q);}};}
-  {const f0=updateBpTip0;updateBpTip0=function(el){f0.apply(this,arguments);if(!there()||!fp||fp.inRocket||fp.sit||fp.board||!el.classList.contains('on'))return;const A=useAim();if(!(A&&(A.door||fine(A))||pokeAt()))el.classList.remove('on');};}};
+    for(const f of COV.MORE)if(f(1))return;const q=pokeAt();if(q){if(String(q.k).startsWith('pl|'))q.P[3]();/* the meter of a power line: only looks */else pokeGo(q);}};}
+  {const f0=updateBpTip0;updateBpTip0=function(el){f0.apply(this,arguments);if(!there()||!fp||fp.inRocket||fp.sit||fp.board||!el.classList.contains('on'))return;const A=useAim();if(!(A&&(A.door||fine(A))||pokeAt()||COV.MORE.some(f=>f(0))))el.classList.remove('on');};}};
 COV.stat=()=>({on:COV.on,there:there(),lost:COV.lost,from:COV.from,fly:COV.fly,first:COV.first,title:COV.title,wait:!!W,lock:STORE.lock,order:ORB_ORDER.join(),sw});
 }
 /* ---------- playing with friends: the others, as you see them (13zy-co-4people) ---------- the plan and how the parts fit: tools/friends/PLAN.md
@@ -97956,6 +98245,628 @@ if(typeof CO!=='undefined'){const all=()=>{if(CO.on())COP.on(true);else if(ON)CO
  CO.kind('p',{from:'any',pass:1,clean,do:(d,by)=>{if(!ON||!CO.P.has(by))return;COP.take(by,d);}});COP.out=r=>{if(CO.role)CO.send('p',r,{u:1,at:1});};
  CO.when('join',id=>{all();const p=CO.P.get(id);if(p){COP.look(id,p.l);COP.name(id,p.n);if(p.rk)COP.rocket(id,p.rk);}});CO.when('look',(id,l)=>{if(CO.P.has(id)){all();COP.look(id,l);}});CO.when('rk',(id,r)=>{if(CO.P.has(id)){all();COP.rocket(id,r);}});CO.when('leave',id=>{COP.drop(id);queueMicrotask(all);});CO.when('end',()=>COP.on(false));CO.when('say',(id,t)=>{if(ON)COP.say(id,t);});
  CO.tick.push(dt=>{if(CO.on()!==!!ON)all();COP.tick(dt);nm();});/* a covered window draws nothing: he stands there, and the others know it */CO.pulse.push(()=>{if(ON&&document.hidden&&COP.out&&COP.now()-sN>330){sN=COP.now();const r=COP.mine();if(r[9]){for(const k of['q','m','S','U','u','J','j','v','F'])delete r[9][k];r[9].f=(r[9].f||0)&~F_.air;}COP.out(r);}});}
+}
+/* ---------- playing with friends: what one player uses, all of them see, hear and can use (13zy-co-5use) ---------- thing by thing: notes/friends.md
+   Two ways, by where it is kept.
+   IN THE RECORD (lamps, televisions, fountains, windows…): the host's own use reaches the guests as every change does (COW). A guest's click works at once at his place (diff: what his click changed) and goes to the host as a wish: 'use' {k, t table, f {field: value}}; COW.OK[type][field](value, rec) → the clean value, or undefined = no. COW.on[type] draws such a change without building the thing anew (SW).
+   NOT IN THE SAVE: one small table for everybody, COU.T: name → value; the host decides (first come, first served), 'us' = a guest's wish [name, value], 'sh' = what holds now [[name, value, whose wish]…]; who has just landed asks for all of it ('us?').
+     'd|door' [1, side] left open · 's|thing|seat' the player on it (also instruments, baths) · 'f|thing|front' 1 a cupboard door that's open · 'l|lift' [storey, n] · 'm|' {k, s song, t when it began on the host's clock, c a cassette's song} what plays · 'p|instrument' {S song, t, w [[other instrument, its tracks]]} a performance
+     post(name, value) = I did this. H[letter] = {cl clean its shape, ok(rest, value, by) may this guest? (host), on(rest, value, by, name) do it here}. A click of mine that's still on its way isn't undone by older news (wait).
+   Quick ones: 'pk' [thing, x] somebody poked it, 'nt' notes played by hand (each sent three times: some get lost).
+   Doors that open by themselves need no message: COU.W = where the others are (COP.at), and each game opens them for everybody (11, 13zy-phouse-door). COU.taken(key, seat), COU.door, COU.lot, COU.lift are asked by other files. Tests: tools/friends/use.py. */
+var COU={T:new Map(),W:[]};
+{
+const V3=THREE.Vector3,C=CO.C,TT=COU.T,W=COU.W,_a=new V3(),_b=new V3(),it=k=>state&&state.items[k],ob=k=>objs.items.get(k),ids=/^[h1-7]$/,has=(o,k)=>Object.hasOwn(o,k),J=JSON.stringify;
+const guest=()=>CO.role==='guest'&&CO.at()&&COV.there()&&!flight,here1=()=>CO.role==='host'?CO.home1():guest(),hostIn=()=>CO.role==='host'||!!CO.P.get('h')?.here;
+const PLAYS=new Set(['jukebox','recplayer','radio','musbox']),VISIT=()=>guest()&&!IN;let IN=0;/* 1: it's somebody else's doing that is drawn here */
+const wpos=(t,k)=>{try{if(t==='items'){const o=ob(k);return o?o.getWorldPosition(new V3()):null;}if(t==='doors'){const D=doorInfo(k);return D?D.p.clone():null;}const o=objs.walls.get(k);return o?new THREE.Box3().setFromObject(o).getCenter(new V3()):null;}catch(e){return null;}};
+/* a sound as far away as its thing; hand, needs and words are only for who does it */
+const soft=(p,fn,reach=16)=>{const h=p?hearK(p,reach):0,s0=sample,c0=cue,u0=useHand,n0=needAdd,p0=needPop,t0=toast,i0=IN,no=()=>{};no.warm=no;sample=(n,o={})=>{if(h>.02)s0(n,{...o,g:(o.g??1)*h});};cue=(n,o={})=>{if(h>.02)c0(n,{...o,g:(o.g??1)*h});};useHand=no;needAdd=needPop=toast=no;IN=1;
+  try{return fn();}catch(e){console.error('friends use',e);}finally{sample=s0;cue=c0;useHand=u0;needAdd=n0;needPop=p0;toast=t0;IN=i0;}};
+/* === who may === */
+const near=(by,p,max=9)=>{const a=typeof COP!=='undefined'&&p&&COP.at(by);return!!a&&_a.copy(a.p).normalize().multiplyScalar(R+(a.y||0)+1).distanceTo(p)<=max;};
+/* n a second for each guest */
+const BK=new Map(),may=(by,kind,n)=>{const m=Math.max(1,n*1.5),k=by+kind,t=performance.now();let b=BK.get(k);if(!b)BK.set(k,b={n:m,t});b.n=Math.min(m,b.n+(t-b.t)/1000*n);b.t=t;if(b.n<1)return false;b.n--;return true;};
+/* === the table for everybody === */
+const NAME=/^[dsflmp]\|[\w|,.:;~+\-#@^ /]{0,110}$/,wait=new Map(),cut=q=>{const i=q.lastIndexOf('|');return[q.slice(0,i),q.slice(i+1)];};
+const put=(n,v)=>v?TT.set(n,v):TT.delete(n),act=(n,v,by)=>{if(!here1())return;try{H[n[0]].on(n.slice(2),v,by,n);}catch(e){console.error('friends use '+n,e);}};
+const fix=(n,v,by)=>{put(n,v);if(by!=='h')act(n,v,by);CO.send('sh',{c:[[n,v||0,by]]},{at:1});};
+const post=(n,v)=>{if(IN||!CO.role)return;if(CO.role==='host'){if(v&&n[0]==='m')v=tape(v);fix(n,v,'h');return;}if(!guest())return;put(n,v);const w=wait.get(n);wait.set(n,{c:(w?w.c:0)+1,t:performance.now()});CO.send('us',[n,v||0]);};
+CO.kind('us',{from:'any',clean:(d,by)=>CO.role==='host'&&Array.isArray(d)&&typeof d[0]==='string'&&NAME.test(d[0])&&may(by,'all',60)?d:null,do:([n,v],by)=>{const h=H[n[0]];let r;if(may(by,'use',10))try{const c=h.cl(v);r=c===undefined?undefined:h.ok(n.slice(2),c,by,n);}catch(e){}
+  /* no: he hears how it stands */if(r===undefined)CO.send('sh',{c:[[n,TT.get(n)||0,by]]},{to:by});else fix(n,r,by);}});
+CO.kind('us?',{from:'any',clean:(d,by)=>may(by,'ask',.5)?1:null,do:(d,by)=>{if(CO.role==='host')CO.send('sh',{a:1,c:[...TT].map(([n,v])=>[n,v,'h'])},{to:by});}});
+CO.kind('sh',{from:'host',clean:d=>{d=C.obj(d);if(!d||!Array.isArray(d.c))return null;const c=[];for(const q of d.c.slice(0,3000)){if(!Array.isArray(q)||typeof q[0]!=='string'||!NAME.test(q[0])||!ids.test(q[2]))continue;let v;try{v=H[q[0][0]].cl(q[1]);}catch(e){}if(v!==undefined)c.push([q[0],v,q[2]]);}return{a:d.a?1:0,c};},
+  do:d=>{if(!CO.at())return;if(d.a){TT.clear();wait.clear();}for(const[n,v,by]of d.c){const w=wait.get(n);if(w&&by===CO.id&&--w.c<=0)wait.delete(n);/* mine is on its way */if(w&&w.c>0&&performance.now()-w.t<4000)continue;put(n,v);act(n,v,by);}}});
+CO.when('there',()=>CO.send('us?',1));
+const H={
+/* ---- a door left open ---- */
+d:{cl:v=>v===0?0:Array.isArray(v)?[1,v[1]===1?1:-1]:undefined,ok:(k,v,by)=>{const D=state.doors[k];return D&&!D.bp&&!DOOR_BY[D.type]?.open&&near(by,wpos('doors',k))?v:undefined;},
+  on:(k,v)=>{const o=doorObj(k),op=openDoors.has(k);if(!state.doors[k])return;if(v){doorHold.delete(k);doorAuto.delete(k);RSL.doors.delete(k);if(op&&doorSide.get(k)===v[1])return;if(!o){openDoors.add(k);doorSide.set(k,v[1]);return;}soft(wpos('doors',k),()=>{if(!op)toggleDoor(o);doorSide.set(k,v[1]);const h=o.userData.hinge;if(h){h.userData.tgt=v[1]*1.35;swingDoors.add(h);}});}
+    else if(op&&!doorAuto.has(k)){if(o)soft(wpos('doors',k),()=>toggleDoor(o));else openDoors.delete(k);doorHold.add(k);}}},
+/* ---- a seat ---- */
+s:{cl:v=>v===0||ids.test(v)?v:undefined,ok:(q,v,by,n)=>{const w=TT.get(n);if(v===0)return w===by?0:undefined;if(v!==by||w&&w!==by)return undefined;const[k,i]=cut(q);if(!/^[\w-]{1,8}$/.test(i)||here1()&&(!it(k)||!near(by,wpos('items',k))))return undefined;/* one at a time */for(const[m,x]of[...TT])if(m[0]==='s'&&x===by&&m!==n)fix(m,0,by);return v;},
+  on:(q,v,by,n)=>{const[k]=cut(q);if(v&&v!==CO.id&&n===seat0){toast('Taken');if(MPL.on)MPL.leave(true);else if(fp&&fp.hs)hsStop();else if(fp&&fp.sit)sofaStand();}if(v&&v!==CO.id&&MUS.ITEM[it(k)?.type])MUS.load(MUS.ITEM[it(k).type],MPL.styleOf(it(k)));else if(!v)hush(k);}},
+/* ---- cupboard doors: opened and shut by `fronts` ---- */
+f:{cl:v=>v===0||v===1?v:undefined,ok:(q,v,by)=>{const[k,i]=cut(q);return/^\d\d?$/.test(i)&&(!here1()||opnHas(k)&&near(by,wpos('items',k)))?v:undefined;},on:()=>{fr=0;}},
+/* ---- the lift ---- */
+l:{cl:v=>Array.isArray(v)?[C.int(v[0],0,30),C.int(v[1],0,1e6)]:undefined,ok:(k,v,by)=>{const p=wpos('items',k),a=typeof COP!=='undefined'&&COP.at(by);return p&&a&&it(k).type==='elevator'&&_a.copy(a.p).angleTo(p)*R<5?v:undefined;},on:(k,v)=>{const r=it(k);if(r&&r.type==='elevator')soft(wpos('items',k),()=>ELV.ask(r,v[0]));}},
+/* ---- music ---- */
+m:{cl:v=>{if(v===0)return 0;v=C.obj(v);if(!v||typeof v.k!=='string')return undefined;const o={k:v.k,s:C.int(v.s,0,40),t:C.num(v.t,0,1e14)};if(C.obj(v.c)){const S=PNET.song(v.c.song,0);if(S)o.c={n:C.txt(v.c.n,28)||'Song',song:S,c:/^#[0-9a-f]{3,8}$/i.test(v.c.c)?v.c.c:'#ffcf4a',p:/^\w{1,12}$/.test(v.c.p)?v.c.p:'note',by:C.txt(v.c.by,24)};}return o;},
+  ok:(q,v,by)=>{if(!here1())return undefined;const now=TT.get('m|');if(v===0)return now&&near(by,wpos('items',now.k))?0:undefined;const r=it(v.k);if(!r||r.bp||!PLAYS.has(r.type)||v.s>5+(r.tapes||[]).length||!near(by,wpos('items',v.k)))return undefined;return tape({k:v.k,s:v.s,t:Math.max(CO.now()-3000,Math.min(CO.now()+1500,v.t))});},
+  on:(q,v)=>{if(!v){if(JB.play){IN=1;try{jbStop();}finally{IN=0;}}J0=null;return;}const r=it(v.k);if(!r||!PLAYS.has(r.type))return;if(v.c&&guest()&&r.tapes&&r.tapes[v.s-6])MUS.data().cas[r.tapes[v.s-6][0]]=v.c;if((r.song|0)!==v.s){if(guest())COW.calm(v.k);r.song=v.s;screen(r);}const P=JB.play;if(P&&P.rec===r&&P.cs===v.s&&been(P)!=null){tune(P,v.t);return;}playAt(r,v);}},
+/* ---- a performance ---- */
+p:{cl:v=>{if(v===0)return 0;v=C.obj(v);const S=v&&PNET.song(v.S,0);return S?{S,t:C.num(v.t,0,1e14),w:(Array.isArray(v.w)?v.w:[]).slice(0,8).filter(q=>Array.isArray(q)&&typeof q[0]==='string'&&Array.isArray(q[1])).map(q=>[q[0].slice(0,110),q[1].slice(0,8).map(x=>C.int(x,0,7))])}:undefined;},
+  ok:(k,v,by)=>{const w=TT.get('s|'+k+'|0');/* he's up already when he says it's over */if(w!==by&&(v||w))return undefined;if(v)v.t=Math.max(CO.now()-4000,Math.min(CO.now()+3000,v.t));return v;},on:(k,v,by)=>{if(TT.get('s|'+k+'|0')!==CO.id)show(k,v);}}};
+/* === where the others are, for the doors === */
+const seen=()=>{let n=0;if(here1()&&typeof COP!=='undefined')for(const id of CO.P.keys()){const a=COP.at(id);if(!a||!a.p)continue;const w=W[n]||(W[n]={p:new V3(),y:0});w.id=id;w.p.copy(a.p).normalize();w.y=a.y||0;w.sit=a.sit;n++;}W.length=n;};
+COU.lot=F=>{for(const w of W)if(F.c.distanceTo(w.p)*R<=Math.hypot(F.w,F.h)*T/2+15)return true;return false;};
+COU.door=(D,f)=>{let q=null;for(const w of W){if(D.dir.dot(w.p)<.5||Math.abs(w.y-D.h)>1.4)continue;_b.copy(w.p).sub(D.dir).multiplyScalar(R);const d=Math.hypot(Math.max(0,Math.abs(_b.dot(D.a))-Math.max(0,D.hw-.45)),_b.dot(D.n));if(d<f){f=d;q=w;}}return q&&{far:f,w:_a.copy(q.p).multiplyScalar(R+q.y).clone()};};
+/* doors that stood open before */
+const doors0=()=>{if(CO.home1())for(const k of openDoors){const d=state.doors[k];if(d&&!doorAuto.has(k)&&!RSL.doors.has(k)&&!NCP.dr?.has(k)&&!DOOR_BY[d.type]?.auto)TT.set('d|'+k,[1,doorSide.get(k)===1?1:-1]);}};
+/* === what stands in the record === */
+const one=v=>v===1||v===null?v:undefined,SW={},lkBut=(r,f)=>{const L={...(r.lk||{}),s:MPL.styleOf(r)};delete L[f];return J(Object.entries(L).sort());};let snap=0;
+const click=(k,rate=1.7)=>{const t=performance.now();if(t-snap<90)return;snap=t;soft(wpos('items',k),()=>sample('mechanical-switch-heavy',{rate,g:.3}));};
+const screen=r=>{const c=JB.cv.get(r);if(c)jbDraw(r,c);};
+const row=(ts,ok,on)=>{for(const t of ts){COW.OK[t]={...COW.OK[t],...ok};SW[t]={...SW[t],...on};COW.on[t]=onRec;}};
+const onRec=(k,r,old)=>{const F=SW[r.type],L=[...new Set([...Object.keys(r),...Object.keys(old)])].filter(q=>J(r[q])!==J(old[q]));return L.length>0&&L.every(q=>F[q]&&F[q](k,r,old)!==false);};
+let ready=0;const rows=()=>{if(ready)return;ready=1;wraps();const lamps=[...LAMP_AUTO];
+  row(lamps,{sw:v=>v===0?0:one(v)},{sw:(k,r)=>{ROOM.lampT=0;if(r.sw!=null)click(k);}});
+  row(['tvset','tvwall'],{tv:v=>v===null||Number.isInteger(v)&&v>0&&v<=TVC.ch.length?v:undefined},{tv:(k,r)=>click(k,r.tv?1.1:.85)});
+  row(['robovac'],{off:one},{off:(k,r)=>{const S=VAC.m.get(k);if(S&&!r.off)S.go=1;click(k,1.3);}});
+  row([...PLAYS],{song:(v,r)=>Number.isInteger(v)&&v>=0&&v<=5+(r.tapes||[]).length?v:undefined},{song:(k,r)=>screen(r)});
+  row(['xscreen','xwscreen'],{lk:(v,r)=>{const L=progs(r),p=C.obj(v)&&v.p;return L.includes(p)?{...(r.lk||{}),s:MPL.styleOf(r),p}:undefined;}},{lk:(k,r,old)=>{if(lkBut(r,'p')!==lkBut(old,'p'))return false;const L=progs(r),p=styLook(ITEM_BY[r.type],r).p,b=styLook(ITEM_BY[r.type],old).p,o=ob(k);if(L[(L.indexOf(b)+1)%L.length]!==p)return false;const lk=r.lk;if(old.lk)r.lk=old.lk;else delete r.lk;soft(wpos('items',k),()=>POKE[r.type][3]({o,k,r}));r.lk=lk;}});
+  const F=ITEMS.filter(d=>d.fnt).map(d=>d.id),water=(k,r)=>FNP.to(ob(k),r)?soft(wpos('items',k),()=>cue('ftnValve')):false;row(F,{fof:one,lk:(v,r)=>{const L=FNP.shows(r),h=C.obj(v)&&v.sh;return L&&L.includes(h)?{...(r.lk||{}),s:MPL.styleOf(r),sh:h}:undefined;}},{fof:water,lk:(k,r,old)=>lkBut(r,'sh')===lkBut(old,'sh')?water(k,r):false});
+  COW.OK.windows={op:v=>v===1||v===2||v===null?v:undefined};COW.OK.doors={stay:one};COW.on.doors=(k,r,old)=>J({...r,stay:0})===J({...old,stay:0});
+  COW.on.windows=(k,r,old)=>{if(J({...r,op:0})!==J({...old,op:0}))return false;WINA.set(k,WINA.get(k)||winGoal(old));WTL=null;soft(wpos('windows',k),()=>winSound(WIN_BY[r.type],r,old.op||0,r.op||0));return true;};
+  /* ---- what a guest's right click does (13zy-co-3visit) ---- */
+  const use=(ts,fn,sign)=>{for(const t of ts){const f=k=>fn(k);f.sign=sign;COV.USE[t]=f;}};
+  use(lamps,()=>lampUse(),()=>!!lampThing());use([...PLAYS],k=>jbPick(k),()=>true);use(['bathtub','toilet','sink','shower'],()=>needUse(),()=>!!needThing());
+  use(Object.keys(OPN_IN),()=>{const q=opnAt();return q?opnGo(q):lampThing()?lampUse():false;},()=>!!(opnAt()||lampThing()));
+  const ft=go=>{const x=FNP.reach();if(!x||x.rim)return false;if(go)FNP.use(x);return true;};use(F,()=>ft(1),()=>!!ft(0));COV.MORE.push(go=>{if(!lampThing())return false;if(go)lampUse();return true;},ft,go=>{if(go||!LOTCAM.on)aimCenter();const k=winAt(5);if(!k)return false;if(go)winClick(k);return true;});COV.OK.add('dglobe').add('dmobile');};
+const progs=r=>{const d=ITEM_BY[r.type];return Object.keys((d.sty.by[MPL.styleOf(r)].fins||d.sty.fins).find(f=>f[0]==='p')[2]);};
+/* the records are only there while the host is */
+const host1=()=>{if(hostIn())return true;toast(`${CO.P.get('h')?.n||'Your friend'} is away`);return false;};
+/* what a guest's click changed goes to the host */
+const diff=(k,fn)=>{const r=it(k),ok=r&&COW.OK[r.type];if(!ok)return fn();if(!host1())return true;const a=JSON.parse(J(r));COW.calm(k);const x=fn(),f={};let n=0;for(const q in ok)if(J(r[q])!==J(a[q])){f[q]=r[q]??null;n++;}if(n)CO.send('use',{k,f});return x;};
+CO.kind('use',{from:'any',clean:(d,by)=>{d=C.obj(d);const f=d&&C.obj(C.val(d.f,60,3));return CO.role==='host'&&f&&typeof d.k==='string'&&d.k.length<=90&&may(by,'use',10)?{t:d.t==='doors'||d.t==='windows'?d.t:'items',k:d.k,f}:null;},
+  do:({t,k,f},by)=>{if(!CO.home1())return;const M=state[t]||{},r=has(M,k)&&M[k],O=r&&!r.bp&&(t==='items'?has(COW.OK,r.type)&&COW.OK[r.type]:COW.OK[t]);if(!O||!near(by,wpos(t,k)))return;const old={...r};let n=0;if(t==='windows'){let m=0;winEach(k,o=>m|=winMoves(o));if(!m||f.op===2&&!(m&2)||f.op===1&&!(m&1))return;}
+    for(const q of Object.keys(f).slice(0,4)){if(!has(O,q))continue;const v=O[q](f[q],r);if(v===undefined||J(v)===J(r[q]??null))continue;if(v===null)delete r[q];else r[q]=v;n++;}if(!n)return;
+    if((t==='items'?COW.on[r.type]:COW.on[t])(k,r,old)!==true&&t==='items'){removeObj('items',k);addObj('items',k,r);}/* strips of light go on together */if(t==='items'&&'sw'in f&&LST.on.has(r.type))for(const q of LST.kin(k))if(it(q))it(q).sw=r.sw;save();}});
+/* === pokes === */
+/* the owner's, or it costs or gives something: nothing for a guest */const NO=/^(mgstall\|(fruit|cheese)|bgfruit|bzinfo|fireplace|freactor|fbatt|fsolar)/,/* its own doing is only to look at */SHOW=/^(ht\w+|rq(?!stage)\w+|bzfeed|bzhut|bzice|bzsouv|luclock|mdclock|kcounter1|campfire)$/;
+const pkRow=r=>POKE[r.type+'|'+MPL.styleOf(r)]||POKE[r.type];
+let poke0;
+CO.kind('pk',{from:'any',pass:1,clean:(d,by)=>{if(!Array.isArray(d)||typeof d[0]!=='string'||d[0].length>90)return null;if(CO.role==='host'&&(!may(by,'pk',6)||CO.home1()&&!near(by,wpos('items',d[0]))))return null;return[d[0],C.num(d[1],0,1)];},
+  do:([k,h])=>{const r=here1()&&it(k),o=r&&ob(k),P=r&&POKE&&pkRow(r),p=o&&wpos('items',k);if(!P||!fp||p.distanceTo(camera.position)>18)return;if(r.type==='bgstrike'){soft(p,()=>{STRK.hit(k,h);sample('car-wood',{g:.5,rate:.8});if(h>=1)sample('gb-bell',{g:.5,at:.56});});return;}if(!P[3]||SHOW.test(r.type))soft(p,()=>poke0({o,k,r,P}));}});
+/* === the lift, cupboard doors === */
+let ln=0;COU.lift=(rec,m)=>{if(IN||!CO.role||!here1())return;let k=itemKeyFor(rec);if(it(k)!==rec)k=Object.keys(state.items).find(q=>state.items[q]===rec);if(k)post('l|'+k,[m,++ln%1e6]);};
+const frontOf=(k,i)=>{const A=opnTick.on.get(k),F=A&&A.f.get(+i);return!!(F&&F.to);};
+let fr=0;const fronts=()=>{const turn=(k,i)=>{const o=ob(k),r=o&&styRec.get(o),q=r&&r.near&&opnHas(k)&&opnTick.rows(o)[i];if(q)soft(wpos('items',k),()=>opnGo({o,key:k,r,i:+i,q}));};
+  for(const n of TT.keys())if(n[0]==='f'){const[k,i]=cut(n.slice(2));if(!frontOf(k,i)&&ob(k)&&ob(k).position.distanceTo(camera.position)<13)turn(k,i);}
+  if(CO.on())for(const[k,A]of opnTick.on)for(const[i,F]of A.f)if(F.to&&!TT.has('f|'+k+'|'+i))turn(k,i);};
+/* === seats === */
+let seat0=null;const seat1=()=>{if(!here1()||!fp)return null;const h=fp.hs,s=fp.sit;if(h){if(h.ph==='out')return null;const t=h.key&&it(h.key)?.type;return t&&(h.k==='mus'||NEED_USE[t])?'s|'+h.key+'|'+(it(h.key).bw>1&&HS.sd<0?1:0):null;}return s&&s.key&&it(s.key)?'s|'+s.key+'|'+(s.bed?(it(s.key).bw>1&&HS.sd<0?1:0):s.bath||s.wc?0:s.co??'x'+Math.round((s.x||0)*3)):null;};
+COU.taken=(k,i)=>{if(!TT.size)return false;const v=TT.get('s|'+k+'|'+i);return!!v&&v!==CO.id;};
+CO.when('leave',id=>{if(CO.role==='host')for(const[n,v]of[...TT])if(n[0]==='s'&&v===id){const k=cut(n.slice(2))[0];if(TT.has('p|'+k))fix('p|'+k,0,id);fix(n,0,id);}});
+/* === music === */
+let J0=null,JW=null;/* the one that was playing; one of mine whose first note hasn't sounded yet */
+const tape=v=>{if(v.s>5){const q=it(v.k)?.tapes?.[v.s-6],c=q&&MUS.data().cas[q[0]];if(c)return{...v,c:{n:c.n,c:c.c,p:c.p,by:c.by,song:c.song}};}return v;};
+/* seconds since its first note; its length */
+const been=P=>{const A=P.A.currentTime;return P.cas?P.cas.wait?null:A-P.cas.t0:A-P.t0;},lasts=P=>P.cas?P.cas.len*P.cas.spb:P.end-.3-P.t0;
+/* a song from where the others hear it: t = its first note, host's clock */
+const from=(t,fn)=>{const p0=MUS.play;let P=null;MUS.play=(S,w,o)=>{const spb=60/(MUS.find(S)?.bpm||120),x={...o,lead:0};Object.defineProperty(x,'from',{get(){const b=(CO.now()-t)/1000/spb;if(P)while(P.i<P.E.length&&P.E[P.i].b<b-.02)P.i++;return b;}});return P=p0(S,w,x);};JB.skip=(CO.now()-t)/1000+.12;try{return fn();}finally{MUS.play=p0;JB.skip=0;}};
+const playAt=(r,v)=>{IN=1;try{if(v.s<6||tape(v).c)from(v.t,()=>jbPlay(r));else jbStop();}finally{IN=0;}const P=J0=JB.play;JW=null;if(P){P.cs=v.s;if(been(P)>lasts(P)+.3){IN=1;try{jbStop();}finally{IN=0;}J0=null;}}};
+/* they run apart (a window slept) */
+const tune=(P,t)=>{const e=(CO.now()-t)/1000,b=been(P);if(b==null||Math.abs(e-b)<.3||e>lasts(P))return;const Q=P.cas;if(Q){Q.t0-=e-b;let i=Q.E.findIndex(x=>x.b*Q.spb>e+(e>b?0:.45));Q.i=i<0?Q.E.length:i;}else{const v=TT.get('m|');if(v&&P.rec===it(v.k))playAt(P.rec,v);}};
+const music=()=>{const P=JB.play;if(P!==J0){const L=J0,over=L&&been(L)>=lasts(L)-.7;J0=P;JW=null;if(P){P.cs=P.rec.song|0;/* the radio goes on by itself: at the host's word */if(over&&guest()){const k=TT.get('m|')?.k;if(k)COW.calm(k);}else JW=P;}else if(!(over&&guest())&&TT.has('m|'))post('m|',0);}
+  if(JW){const e=been(JW);if(e!=null){const k=Object.keys(state.items).find(q=>state.items[q]===JW.rec);if(k)post('m|',{k,s:JW.cs,t:CO.now()-e*1000});JW=null;}}};
+/* === instruments === */
+const RP=new Map();/* who plays here for somebody else: key → {act, L line, q notes to come, on, n the last one, P a performance, G its other instruments} */
+const player=k=>{const r=it(k),o=r&&MPL.of(ob(k)),i=r&&MUS.ITEM[r.type];let p=RP.get(k);if(p&&(p.act.o!==o||p.act.dead)){hush(k);p=null;}if(p||!o||!i)return p||null;const A=audio(),s=MPL.styleOf(r),act=MPL.act(o,i,s);if(!A||!act)return null;act.gloves(true);p={i,s,act,L:{A,...MUS.line(A,sfxGain)},q:[],on:new Map(),n:0,G:[]};p.L.g.gain.value=0;RP.set(k,p);return p;};
+const hush=k=>{const p=RP.get(k);if(!p)return;RP.delete(k);if(p.P)p.P.stop(1);for(const x of[p.act,...p.G])if(!x.dead)x.end();for(const n of p.on.values())for(const x of n)x&&x.stop();setTimeout(()=>p.L.off(),900);};
+const show=(k,v)=>{hush(k);if(!v)return;const p=player(k);if(!p)return;const P=p.P=from(v.t,()=>MUS.play(v.S,k,{tail:.8}));if(!P){hush(k);return;}const his=new Set(v.S.tr.map((t,j)=>j));for(const[q,tr]of v.w){const r=it(q),o=r&&MPL.of(ob(q)),i=r&&MUS.ITEM[r.type],a=o&&i&&!COU.taken(q,0)&&!(MPL.on&&MPL.on.key===q)?MPL.act(o,i,MPL.styleOf(r)):null;for(const j of tr)his.delete(j);if(a){a.gloves(true);a.follow(P.E.filter(e=>tr.includes(e.tr)),P);p.G.push(a);}}p.act.follow(P.E.filter(e=>his.has(e.tr)),P);};
+/* mine */
+let NQ=[],nn=0,nt=0,PF=null;const note=(on,k,v,x,at=0)=>{if(!CO.on()||!here1()||!MPL.on)return;NQ.push([++nn,Math.round(CO.now()),on,k|0,Math.round(v*100),x.st??-1,x.c?x.c[0]:-1,x.c?MUS.CK.indexOf(x.c[1]):0,x.up?1:0]);};
+const mine=dt=>{if(PF){const h=MPL.on,P=PF.P;if(!h||!h.show||h.show.P!==P||P.done){if(PF.t)post('p|'+PF.k,0);PF=null;}else if(!PF.t&&!P.wait){PF.t=CO.now()-(P.A.currentTime-P.t0)*1000;const S=P.song;post('p|'+PF.k,{S:{n:S.n,bpm:S.bpm,bars:S.bars,sw:S.sw,k:S.k,m:S.m,tr:S.tr},t:PF.t,w:PF.w});}}
+  if(!NQ.length||(nt-=dt)>0)return;nt=.08;if(!MPL.on){NQ=[];return;}const now=CO.now();NQ=NQ.filter(q=>(q[9]=(q[9]||0)+1)<=3&&now-q[1]<900).slice(-24);if(NQ.length){const b=NQ[0][1];CO.send('nt',{k:MPL.on.key,s:MPL.on.tone||MPL.on.s,b,e:NQ.map(q=>[q[0],q[1]-b,...q.slice(2,9)])},{u:1,at:1});}};
+CO.kind('nt',{from:'any',pass:1,clean:(d,by)=>{d=C.obj(d);if(!d||typeof d.k!=='string'||d.k.length>90||!Array.isArray(d.e)||TT.get('s|'+d.k+'|0')!==by||CO.role==='host'&&!may(by,'nt',25))return null;return{k:d.k,s:typeof d.s==='string'&&has(MUS.voice,d.s)?d.s:null,b:C.num(d.b,0,1e14),e:d.e.slice(0,24).filter(q=>Array.isArray(q)&&q.length===9&&q.every(Number.isFinite)).map(q=>[C.int(q[0],0,1e9),C.int(q[1],0,2000),C.int(q[2],0,2),C.int(q[3],0,127),C.num(q[4],0,100),C.int(q[5],-1,5),C.int(q[6],-1,11),C.int(q[7],0,4),q[8]?1:0])};},
+  do:d=>{const p=here1()&&player(d.k);if(!p||p.P)return;if(d.s&&MUS.voice[d.s].i===p.i)p.s=d.s;const now=CO.now();for(const q of d.e){if(q[0]<=p.n)continue;p.n=q[0];/* a sixth of a second later, but in time */const t=d.b+q[1]+170;if(p.q.length<90)p.q.push([Math.min(t,now+700),q]);}}});
+const stopN=(p,id)=>{const N=p.on.get(id);if(!N)return;p.on.delete(id);for(const k of N.ks)p.act.off(k);if(p.i==='pno'){if(p.sus)(p.held=p.held||[]).push(...N);else N.forEach(n=>n&&n.stop());}};
+const play1=(p,q)=>{const[,,on,k,v0,st,r,c,up]=q,v=v0/100,id=r>=0?'c'+r+'|'+c:k;if(on===2){p.act.ped=p.sus=!!k;if(!k&&p.held){p.held.forEach(n=>n&&n.stop());p.held=null;}return;}stopN(p,id);if(!on)return;const g=p.i==='gtr',ch=r>=0?[r,MUS.CK[c]]:null,out=p.L,S=p.str||(p.str={}),N=[];let L=ch?g?MUS.strings(ch).map((m,s)=>[m,s]).filter(x=>x[0]>=0):MUS.pchord(ch).map(m=>[m]):[[k,g?Math.max(0,st):st<0?undefined:st]];if(ch&&g&&up)L=L.reverse().slice(0,4);
+  L.forEach(([m,s],j)=>{const cut=g?s:p.i==='dru'&&m>=4&&m<=6?'h':null;if(cut!=null&&S[cut])S[cut].stop();const n=MUS.hit(p.i,p.s,m,{t:p.L.A.currentTime+(ch&&g?j*.013:0),v:ch?v*(g?.9:.72):v,out});if(cut!=null)S[cut]=n;N.push(n);p.act.hit(m,v,ch?{c:ch,st:s,up,n0:j===0}:{st:s});});N.ks=L.map(x=>x[0]);N.t=performance.now();p.on.set(id,N);};
+const others=()=>{const now=CO.now(),pn=performance.now();for(const[k,p]of[...RP]){const p0=wpos('items',k);if(!p0||p.act.dead||!here1()){hush(k);continue;}while(p.q.length&&p.q[0][0]<=now){const[t,q]=p.q.shift();if(q[2]!==1||now-t<900)play1(p,q);}for(const[id,N]of p.on)if(pn-N.t>9000)stopN(p,id);
+  const d=camera.position.distanceTo(p0),A=p.L.A.currentTime;p.L.g.gain.setTargetAtTime(d<3?1:Math.pow(Math.max(0,1-(d-3)/21),1.7),A,.1);if(p.L.pan){const x=_a.set(1,0,0).applyQuaternion(camera.quaternion).dot(_b.copy(p0).sub(camera.position))/Math.max(d,1);p.L.pan.pan.setTargetAtTime(Math.max(-.6,Math.min(.6,x*.6)),A,.1);}}};
+/* === put on when a line first opens (later files write these anew) === */
+const wraps=()=>{
+ {const f0=toggleDoor;toggleDoor=function(o,...a){const p=W.length&&!IN?wpos('doors',o.userData.key):null;return p&&fp&&p.distanceTo(_b.copy(fp.p).multiplyScalar(R+(fp.y||0)))>3?soft(p,()=>f0(o,...a)):f0(o,...a);};}
+ {const f0=clickDoor;clickDoor=function(o){const k=o.userData.key,d=state.doors[k];if(!CO.role||!d||!here1())return f0(o);const def=DOOR_BY[d.type];if(def&&def.auto){if(!guest())return f0(o);if(!host1())return;COW.calm(k);f0(o);CO.send('use',{t:'doors',k,f:{stay:d.stay?1:null}});return;}
+  const r=f0(o);if(def&&!def.open)post('d|'+k,openDoors.has(k)&&!doorAuto.has(k)?[1,doorSide.get(k)===1?1:-1]:0);return r;};}
+ {const f0=lampUse;lampUse=function(){const t=VISIT()&&lampThing();if(!t)return f0.apply(this,arguments);if(LST.on.has(t.it.type))for(const q of LST.kin(t.key))COW.calm(q);return diff(t.key,()=>f0.apply(this,arguments));};}
+ {const f0=FNP.use;FNP.use=x=>VISIT()&&!x.S.tap?diff(x.key,()=>f0(x)):f0(x);}
+ {const f0=winClick;winClick=function(k){if(!VISIT())return f0(k);if(!host1())return true;COW.calm(k);const r=f0(k);if(r)CO.send('use',{t:'windows',k,f:{op:state.windows[k].op||null}});return r;};}
+ {const f0=pokeAt;pokeAt=function(){const q=f0();if(!q||!CO.role)return q;if(guest()&&NO.test(q.r.type+'|'+MPL.styleOf(q.r)))return null;return MUS.ITEM[q.r.type]&&COU.taken(q.k,0)?null:q;};}
+ {const f0=opnGo;opnGo=function(q){const r=f0(q);if(CO.role&&!IN&&here1())post('f|'+q.key+'|'+q.i,frontOf(q.key,q.i)?1:0);return r;};}
+ {const f0=sofaSit;sofaSit=function(s){const r=f0.apply(this,arguments);if(fp&&fp.sit&&s)fp.sit.co=s.k;return r;};}
+ {const f0=needThing;needThing=function(){const q=f0.apply(this,arguments);return q&&TT.size&&COU.taken(q.key,0)&&!(q.it.bw>1&&!COU.taken(q.key,1))?null:q;};}
+ {const f0=jbPick;jbPick=function(k){if(!VISIT())return f0(k);const r=it(k);if(!r)return;if(!r.tapes||!r.tapes.length){diff(k,()=>f0(k));return;}if(!host1())return;/* the cassettes too: what's on them comes from the host */const s=JB.play&&JB.play.rec===r?((r.song|0)+1)%(6+r.tapes.length):r.song|0;COW.calm(k);r.song=s;screen(r);if(s<6)jbPlay(r);else{const v={k,s,t:CO.now()+500};post('m|',v);}CO.send('use',{k,f:{song:s}});};}
+ {const f0=MPL.start;MPL.start=(o,k)=>{if(TT.size&&COU.taken(k,0)){toast('Taken');return false;}hush(k);return f0(o,k);};}
+ {const f0=MPL.sustain;MPL.sustain=on=>{const h=MPL.on,a=h&&h.sus;f0(on);if(h&&h.sus!==a)note(2,on?1:0,0,{});};}
+ {const f0=MUS.show;MUS.show=x=>{const r=f0(x),h=MPL.on;if(r&&h&&h.show&&CO.role&&here1())PF={P:h.show.P,k:h.key,w:h.show.W.map(q=>[q.key,[...q.tr]])};return r;};}
+ poke0=pokeGo;pokeGo=function(q){if(IN||!CO.role||!here1())return poke0(q);const r=guest()?diff(q.k,()=>poke0(q)):poke0(q),t=q.r.type;if(CO.on()&&!COW.OK[t]?.tv&&!COW.OK[t]?.lk&&t!=='robovac'){if(t==='bgstrike')setTimeout(()=>{const h=STRK.by[q.k];if(h&&CO.on())CO.send('pk',[q.k,h.h],{at:1});},260);else if(!q.P[3]||SHOW.test(t))CO.send('pk',[q.k,0],{u:1,at:1});}return r;};
+ MPL.heard.push((k,v,x,on)=>note(on?1:0,k,v,x||{}));
+};
+/* === the frame === */
+let home0=0,slow=0,gst=0;const clear=()=>{for(const k of[...RP.keys()])hush(k);W.length=0;};
+CO.when('start',r=>{rows();TT.clear();wait.clear();BK.clear();clear();seat0=PF=JW=null;NQ=[];J0=null;home0=1;gst=r!=='host';if(gst)J0=JB.play;else doors0();});
+CO.when('end',()=>{/* his friend's music stays there */if(gst&&JB.play)jbStop();gst=0;TT.clear();wait.clear();clear();seat0=PF=JW=null;NQ=[];});
+/* nobody near an open cupboard, or it's gone */
+const tidy=()=>{for(const n of[...TT.keys()]){const q=n.slice(2),t=n[0],k=t==='s'||t==='f'?cut(q)[0]:t==='m'?TT.get(n).k:q;if(!(t==='d'?state.doors[k]:it(k))){fix(n,0,'h');if(t==='m'&&JB.play)jbStop();continue;}if(t==='f'){const p=wpos('items',k);if(p&&![{p:fp?fp.p:_b.set(0,0,0),y:fp?fp.y:0},...W].some(w=>_a.copy(w.p).multiplyScalar(R+(w.y||0)).distanceTo(p)<5.5))fix(n,0,'h');}}};
+CO.tick.push(dt=>{const h=here1();if(!h){if(home0){home0=0;clear();}if(CO.role==='host'&&seat0){fix(seat0,0,'h');seat0=null;}if(CO.role==='host'&&TT.has('m|'))fix('m|',0,'h');J0=JB.play;return;}
+  if(!home0){home0=1;if(CO.role==='host'){J0=JB.play;for(const[n,v]of[...TT])if(v!=='h')act(n,v,'h');}}
+  seen();const s=seat1();if(s!==seat0){const o=seat0;seat0=s;if(o&&TT.get(o)===CO.id)post(o,0);if(s){if(TT.has(s)&&TT.get(s)!==CO.id)act(s,TT.get(s),'h');else post(s,CO.id);}}
+  music();mine(dt);if(RP.size)others();if((fr-=dt)<=0){fr=.4;fronts();}if((slow+=dt)>1){slow=0;if(CO.role==='host')tidy();if(seat0&&!TT.has(seat0))post(seat0,CO.id);const v=TT.get('m|'),P=JB.play;if(v&&P&&P.rec===it(v.k)&&!JW){const b=been(P);if(gst)tune(P,v.t);/* his own never jumps: the others follow */else if(b!=null&&b<lasts(P)&&Math.abs(CO.now()-v.t-b*1000)>300)post('m|',{...v,t:CO.now()-b*1000});}}});
+COU.stat=()=>({T:[...TT].map(([n,v])=>n+'='+(n[0]==='p'?'song':J(v&&v.c?{...v,c:v.c.n}:v))),W:W.map(w=>w.id),wait:wait.size,RP:[...RP].map(([k,p])=>[k,p.i,p.n,p.on.size,p.P?+p.P.beat().toFixed(2):0]),seat0,jb:JB.play&&{s:JB.play.cs,at:been(JB.play)}});
+}
+/* ---------- whatever lives on the host's planet, his guests see as he does (13zy-co-6crowd) ---------- the table of what is sent and what each side works out for itself: notes/friends.md
+   The host's game alone runs the businesses, the guests' games draw what he tells them: with the game's own bodies, dishes, things and animals, so it looks the same without any picture or shape going over the line.
+   Host: a SOURCE looks over its things six times a second and says `put(o, ty, p, m, st, info)`: o the object (it gets a number), p where it is (world), m its place as whole numbers (changes when it moves), st what it's doing, info what it is.
+     Each guest gets only what is within FAR metres and not behind the planet, and only what changed: places over the quick line ('cw', 6 times a second near, seldomer far off), all the rest over the safe one ('cx': n new, s doing, m where it came to rest, d gone).
+   Guest: KIND[ty] = {info, st: cleaners, make(E), set(E), step(E, dt), drop(E)}. He draws LATE ms behind, between two places he knows (E.b = [[time, m], ...]).
+   A thing somebody carries is told once as a place beside the one who carries it (st.w = his number), and goes along with him there.
+   COC.stat() = rows, bytes. The rest, placed things, belts and robots: 13zy-co-6crowdb. Test: tools/friends/crowd.js */
+var COC={E:new Map(),n:0,SRC:[],KIND:{},ev:null};
+{
+const V3=THREE.Vector3,C=CO.C,{num,int,obj}=C,FAR=45,LATE=200,HZ=1/6,MOD=1e7,rnd=Math.round,_a=new V3(),_b=new V3(),_c=new V3(),_q=new THREE.Quaternion(),_r=new THREE.Quaternion(),_s=new V3(),_m=new THREE.Matrix4(),_n=new THREE.Matrix4();
+const word=(v,n=40)=>typeof v==='string'&&v.length<=n&&/^[\w~!|.:'&-]*$/.test(v)&&!(v in{})?v:'';
+const SRC=COC.SRC,KIND=COC.KIND;
+/* ================= the host ================= */
+let ids=new WeakMap(),uid=0,ent=new Map(),tk=0,ht=0,bytes=0,rows=0,G=new Map();
+const idOf=o=>{let i=ids.get(o);if(!i)ids.set(o,i=++uid);return i;};
+const same=(a,b)=>{if(!a||!b||a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true;};
+/* sb: a cheap text of st, when making the whole of it costs more */
+const put=(o,ty,p,m,st,info)=>{const id=idOf(o);let e=ent.get(id);if(!e){e={id,ty,p:new V3(),m:null,vm:0,vs:0,vi:0,S:null,I:null,st:null,info:null,t:0};ent.set(id,e);}e.tk=tk;e.p.copy(p);if(m&&!same(m,e.m)){e.m=m;e.vm++;e.t=now();e.L=0;for(const x of m)e.L+=(x<0?2:1)+(Math.abs(x)<10?1:Math.abs(x)<100?2:Math.abs(x)<1000?3:Math.abs(x)<10000?4:5);}
+  const S=JSON.stringify(st);if(S!==e.S){e.S=S;e.st=st;e.vs++;}if(info!==e.info0){e.info0=info;const I=JSON.stringify(info);if(I!==e.I){e.I=I;e.info=info;e.vi++;}}return e;};
+COC.put=put;COC.id=idOf;
+const now=()=>Date.now()%MOD;
+/* where that guest is; without the people's part nobody knows: then all of it goes to him */
+const eye=id=>{try{const q=typeof COP!=='undefined'&&COP.at?COP.at(id):null;return q&&q.p?_c.copy(q.p).normalize().multiplyScalar(R+(q.y||0)):null;}catch(e){return null;}};
+const sees=(p,at,k)=>{if(!at)return 1;const d=p.distanceTo(at);if(d>FAR*k)return 0;const a=p.angleTo(at)*R,up=p.length()-R;/* over the horizon: from 5 m up (third person) to 3 m over it */return a>(Math.sqrt(2*R*(at.length()-R+5))+Math.sqrt(2*R*Math.max(0,up+3))+3)*k?0:d;};
+const say=(k,d,o)=>{CO.send(k,d,o);};
+const tell=(g,id)=>{const at0=eye(id),at=at0?at0.clone():null,T=now(),N=[],S=[],M=[],D=[];let q=[],ql=0,rl=0;
+  const flush=()=>{if(q.length){say('cw',[T,q],{u:1,to:id,at:1});bytes+=ql+30;}q=[];ql=0;},rel=()=>{if(N.length||S.length||M.length||D.length){say('cx',{T,n:N.splice(0),s:S.splice(0),m:M.splice(0),d:D.splice(0)},{to:id,at:1});bytes+=rl+50;}rl=0;};
+  for(const e of ent.values()){const h=g.get(e.id),d=sees(e.p,at,h?1.08:1);if(!d){if(h){g.delete(e.id);D.push(e.id);rl+=6;}continue;}
+    /* somebody's thing never before himself */if(!h||h.vi!==e.vi){if(rl>2600)rel();N.push([e.id,e.ty,e.info,e.st,e.m]);rl+=e.I.length+e.S.length+(e.L||0)+16;g.set(e.id,{vi:e.vi,vs:e.vs,vm:e.vm,t:T,k:0});rows++;continue;}
+    if(h.vs!==e.vs){if(rl>2600)rel();h.vs=e.vs;/* put down: where, in the same word */const z=e.ty==='o'&&!e.st.w&&e.m;S.push(z?[e.id,e.st,e.m]:[e.id,e.st]);if(z){h.vm=e.vm;h.k=0;}rl+=e.S.length+9+(z?e.L:0);rows++;}
+    if(h.vm!==e.vm){const w=d<18?0:d<32?300:600;if(w&&(T-h.t+MOD)%MOD<w)continue;h.vm=e.vm;h.t=T;h.k=1;if(ql+e.L+8>960)flush();q.push([e.id,...e.m]);ql+=e.L+8;rows++;}
+    else if(h.k&&(T-e.t+MOD)%MOD>260){h.k=0;M.push([e.id,...e.m]);rl+=e.L+8;}}
+  for(const i of g.keys())if(!ent.has(i)){g.delete(i);D.push(i);rl+=6;}
+  flush();rel();};
+const host=dt=>{if((ht-=dt)>0)return;ht=ht<-HZ?HZ:ht+HZ;let any=0;for(const p of CO.P.values())if(p.here)any=1;if(!any){if(ent.size)ent.clear();if(G.size)G.clear();return;}
+  /* while he's away nothing of it runs: his guests' own animals take over */const hm=CO.home1();if(!hm&&!ent.size)return;tk++;if(hm)for(const f of SRC)safe(f,HZ);for(const e of ent.values())if(e.tk!==tk)ent.delete(e.id);
+  for(const p of CO.P.values()){if(!p.here){G.delete(p.id);continue;}let g=G.get(p.id);if(!g)G.set(p.id,g=new Map());tell(g,p.id);}};
+/* something short that happens (a heart over a head): to those who can see it */
+const ev=(p,d)=>{if(CO.role!=='host'||!CO.home1())return;for(const q of CO.P.values())if(q.here&&sees(p,eye(q.id),.7))CO.send('ce',d,{to:q.id,at:1});};COC.ev=ev;
+CO.kind('cwq',{clean:d=>d===1?1:null,do:(d,by)=>{const g=G.get(by);if(g&&now()-(g.q||0)>2000){g.clear();g.q=now();}}});
+/* ================= the guest ================= */
+const E=COC.E,MAXE=900;let root=null,lostAt=0,askT=0;
+const mAt=(m,n)=>Array.isArray(m)&&n&&m.length===n&&m.every(x=>typeof x==='number'&&isFinite(x)&&Math.abs(x)<=9e4)?m.map(Math.round):null;
+const drop=(e,now)=>{E.delete(e.id);e.off=1;try{e.K.drop(e,now);}catch(x){console.error('crowd',x);}};
+const wipe=()=>{for(const e of[...E.values()])drop(e,1);E.clear();for(const f of COC.END)f();if(root){root.removeFromParent();RSP.leave(root);root=null;COC.root=null;WX.n=null;}};COC.END=[];COC.wipe=wipe;
+const on=()=>CO.at()&&COV.there&&COV.there();
+const begin=()=>{if(root)return;root=COC.root=new THREE.Group();root.name='crowd';scene.add(root);WX.n=null;/* his weather, not ours from before */};
+const T0=T=>{let d=T-CO.now()%MOD;if(d>MOD/2)d-=MOD;if(d<-MOD/2)d+=MOD;return CO.now()+d;};/* the host's time of a message on our clock of his */
+const place=(e,T,m,rest)=>{const B=e.b,l=B[B.length-1];if(!l){B.push([T,m]);return;}if(T<=l[0]){if(rest&&same(l[1],m))return;if(rest)l[1]=m;return;}const g=T-l[0];
+  /* he stood still until just now */if(g>900)B.push([T-e.g,l[1]]);else{e.g+=(Math.max(120,g)-e.g)*.3;}B.push([T,m]);if(B.length>12)B.splice(0,B.length-12);};
+const NO=()=>0;const enter=(a,T)=>{if(!Array.isArray(a)||a.length!==5)return;const id=int(a[0],1,1e8),K=Object.hasOwn(KIND,a[1])?KIND[a[1]]:null;if(!id||!K)return;const old=E.get(id);const info=K.info(a[2]),st=K.st(a[3]),m=a[4]?mAt(a[4],K.n(a[4])):null;if(!info||!st||!m&&!st.w&&K.n!==NO)return;if(old)drop(old,1);if(E.size>=MAXE)return;
+  const e={id,K,info,st,Q:[],b:[],g:167,late:LATE,p:new V3(),q:new THREE.Quaternion(),v:0};if(m)e.b.push([T,m]);E.set(id,e);try{K.make(e);K.set(e,1);}catch(x){console.error('crowd',x);E.delete(id);}};
+CO.kind('cw',{from:'host',clean:d=>Array.isArray(d)&&typeof d[0]==='number'&&Array.isArray(d[1])&&d[1].length<90?d:null,do:d=>{if(!on())return;const T=T0(num(d[0],0,MOD));for(const r of d[1]){const e=Array.isArray(r)&&E.get(r[0]);if(!e){if(!lostAt)lostAt=performance.now();continue;}const m=mAt(r.slice(1),r.length-1);if(m&&m.length===e.K.n(m)){place(e,T,m);}}}});
+CO.kind('cx',{from:'host',clean:d=>{d=obj(d);return d&&['n','s','m','d'].every(k=>Array.isArray(d[k])&&d[k].length<400)?d:null;},do:d=>{if(!on()){return;}begin();const T=T0(num(d.T,0,MOD));for(const i of d.d){const e=E.get(i);if(e)e.Q.push([T,null]);}for(const a of d.n)enter(a,T);
+  for(const a of d.s){const e=Array.isArray(a)&&E.get(a[0]),st=e&&e.K.st(a[1]);if(st&&e.Q.length<60)e.Q.push([T,st,a[2]?mAt(a[2],e.K.n(a[2])):null]);}for(const r of d.m){const e=Array.isArray(r)&&E.get(r[0]),m=e&&mAt(r.slice(1),r.length-1);if(m&&m.length===e.K.n(m))place(e,T,m,1);}}});
+const EV=COC.EV={};CO.kind('ce',{from:'host',clean:d=>Array.isArray(d)&&Object.hasOwn(EV,d[0])?d:null,do:d=>{if(on()&&root)EV[d[0]](d);}});
+/* the place to draw now, into e.m0 e.m1 e.k; e.spd = metres a second */
+const glide=(e,dt,t)=>{const B=e.b;if(!B.length)return false;e.late+=(Math.max(LATE,Math.min(900,e.g+70))-e.late)*Math.min(1,dt*2);const T=t-e.late;while(B.length>1&&B[1][0]<=T)B.shift();const a=B[0],b=B[1];if(!b||T<=a[0]){e.m0=e.m1=a[1];e.k=0;e.dt=0;}else{e.m0=a[1];e.m1=b[1];e.k=(T-a[0])/(b[0]-a[0]);e.dt=(b[0]-a[0])/1000;}return true;};
+const xyz=(m,v)=>v.set(m[0]/200,m[1]/200,m[2]/200),pos=(e,v)=>{xyz(e.m0,v);if(e.k){xyz(e.m1,_s);const l=v.length(),l1=_s.length();e.spd=_s.distanceTo(v)/e.dt;v.lerp(_s,e.k).setLength(l+(l1-l)*e.k);}else e.spd=0;return v;},quat=(m,i,q)=>q.set(m[i],m[i+1],m[i+2],m[i+3]).normalize(),turn=(e,i,q)=>{quat(e.m0,i,q);if(e.k)q.slerp(quat(e.m1,i,_r),e.k);return q;};
+Object.assign(COC,{xyz,pos,quat,turn,word,mAt,now,on,ev,MOD});
+const guest=dt=>{if(!on()){if(root||E.size)wipe();return;}const p=performance.now();if(lostAt&&p-lostAt>2500){lostAt=0;if(p-askT>6000){askT=p;CO.send('cwq',1);}}else if(lostAt&&p-lostAt>400&&!E.size)lostAt=p;if(!root)return;const t=CO.now();
+  for(const e of E.values()){/* what it does changes as late as the place where it does it */while(e.Q.length&&e.Q[0][0]<=t-e.late){const[T,st,m]=e.Q.shift();if(!st){drop(e,0);break;}e.st=st;if(m)e.b=[[T,m]];try{e.K.set(e,0);}catch(x){console.error('crowd',x);}}if(e.off)continue;if(e.b.length)glide(e,dt,t);if(!e.st.w)try{e.K.step(e,dt,t);}catch(x){if(!e.err){e.err=1;console.error('crowd',x);}}}
+  for(const e of E.values())if(e.st.w)try{e.K.step(e,dt,t);}catch(x){if(!e.err){e.err=1;console.error('crowd',x);}}for(const f of COC.DRAW)safe(f,dt,t);};COC.DRAW=[];
+CO.tick.push(dt=>{if(CO.role==='host')host(dt);else guest(dt);});
+CO.when('end',()=>{ent.clear();G.clear();wipe();});CO.when('leave',id=>G.delete(id));CO.when('start',()=>{ids=new WeakMap();uid=0;ent.clear();G.clear();bytes=rows=0;});
+COC.stat=()=>({ent:ent.size,bytes,rows,E:E.size,by:[...(E.size?E:ent).values()].reduce((o,e)=>{const k=e.ty||e.info.k||'p';o[k]=(o[k]||0)+1;return o;},{})});
+/* ================= people ================= */
+const F_=['L','n','tex','im','ink','data','lv','root'];let CR=null;
+const mine=f=>{const k={};for(const n of F_){k[n]=PPL[n];PPL[n]=CR[n];}try{return f();}finally{for(const n of F_){CR[n]=PPL[n];PPL[n]=k[n];}}};
+const PN=()=>COC.pn||(COC.pn=Object.keys(POSE).sort()),PX=()=>COC.px||(COC.px=new Map(PN().map((k,i)=>[k,i]))),HOLD=['','tray','tub','plates','pad','menu','cup','glass','cart','rqdish','rqglass','rqboth','rqpush'],ARM=['','basket','pail','toy'],TOOL=['',...Object.keys(PPT)],BK=['sh','be','hi','leg','li','hd','jw','bu','tr'],at0=(L,v)=>Math.max(0,L.indexOf(v||''));
+const lookOf=N=>[...Array.from({length:9},(_,i)=>N.cols[i]??-1),N.hair|0,N.fl|0,N.fx|0,N.str|0,rnd(N.nose||0),rnd((N.slv??.94)*100),rnd((N.trs??.92)*100),...BK.map(k=>rnd(N.B[k]*200)),N.gait||'stroll',N.head||'',N.kid?1:0];
+/* the crowds that are out: [people, bubbles by person] */
+const bub=new Map();
+const crowds=()=>{const L=[];bub.clear();if(RSL.V&&RSL.C&&RSL.L.length){L.push(RSL.L);for(const g of RSL.V.G)if(g.bub)bub.set(g.N,g.bub);}if(BZV.C&&BZV.C.L.length)L.push(BZV.C.L);const S=BZV.stop&&BZV.stop.people();if(S&&S.length)L.push(S);return L;};
+const f1=v=>rnd(v*50);
+const man=N=>{const s=N.seat&&N.seat.isObject3D,p=N.p;let m;if(s){N.seat.matrixWorld.decompose(_a,_q,_s);m=[rnd(_a.x*200),rnd(_a.y*200),rnd(_a.z*200),rnd(_q.x*200),rnd(_q.y*200),rnd(_q.z*200),rnd(_q.w*200)];}else{m=[rnd(p.x*200),rnd(p.y*200),rnd(p.z*200),f1(N.f.x),f1(N.f.y),f1(N.f.z)];}
+  const S={p:PX().get(N.pose)??PX().get('stand')},n=(k,v)=>{if(v)S[k]=v;};n('i',N.item|0);n('h',at0(HOLD,typeof N.hold==='string'?N.hold:''));n('a',at0(ARM,N.arm));n('l',at0(TOOL,N.toolL));n('r',at0(TOOL,N.toolR));n('s',N.seat?1:0);n('q',rnd((N.sq||0)*4));if(N.sq&&N.fy!=null)S.y=rnd(N.fy*100);if((N.sq||N.seat)&&N.tb)S.t=[rnd(N.tb[0]*100),rnd(N.tb[1]*100)];n('m',rnd((N.mood||0)*5));n('d',rnd((N.lid||0)*20));n('x',rnd((N.pit||0)*50));n('o',N.open>clock.elapsedTime?1:0);n('e',N.strum?1:0);n('c',N.hat|0);n('b',bub.get(N));
+  /* where he looks: only roughly, and not all the time */if(N.look3){const g=N.look3,o=N.coG;if(!o||o.t-tk<-6||!N.coS){if(!o||Math.abs(o.v[0]/2-g.x)+Math.abs(o.v[1]/2-g.y)+Math.abs(o.v[2]/2-g.z)>1.4)N.coG={t:tk,v:[rnd(g.x*2),rnd(g.y*2),rnd(g.z*2)]};else o.t=tk;}S.g=N.coG.v;}else N.coG=null;
+  S.z=rnd(N.sc*20);const J=N.J,c=J&&J.k==='cook'&&!J.step&&J.stn;if(c&&c.key&&N.cmd&&N.cmd.wait!=null&&!N.cmd.go&&!J.rd&&!c.cold){const id=c.key+J.d.id;if(N.coK!==id||N.coJ!==J){N.coK=id;N.coJ=J;N.coT=rnd(now()-(N.ckJ===J?N.ckT||0:0)*1000);}S.k=[c.key,c.st,J.d.id,rnd((J.secs||1)*10),(N.coT+MOD)%MOD];}
+  if(!N.coL||(tk+N.i)%6===0){const l=lookOf(N),s=l.join();if(s!==N.coL){N.coL=s;N.coI=l;}}return put(N,'p',p,m,S,N.coI);};
+const who=[];SRC.push(()=>{who.length=0;for(const L of crowds())for(const N of L)if(N.on&&!N.gone&&N.sc>.03&&N.p.lengthSq()>1){who.push(N);man(N);}});
+const GA=new Set(Object.keys(GAITS));
+KIND.p={n:m=>m.length===7?7:6,info:a=>{if(!Array.isArray(a)||a.length!==28)return null;const c=a.slice(0,9).map(v=>int(v,-1,0xffffff,-1)),B={};BK.forEach((k,i)=>B[k]=num(a[16+i],-200,600)/200);return{cols:c[7]<0?c.slice(0,7).map(v=>Math.max(0,v)):c.map(v=>Math.max(0,v)),hair:int(a[9],0,60),fl:int(a[10],0,2**30),fx:int(a[11],0,2**30),str:num(a[12],0,64),nose:int(a[13],0,9),slv:num(a[14],0,200)/100,trs:num(a[15],0,200)/100,B,gait:GA.has(a[25])?a[25]:'stroll',head:word(a[26])||undefined,kid:a[27]?1:0};},
+  st:s=>{s=obj(s);if(!s)return null;const v3=(g,n,b)=>Array.isArray(g)&&g.length===n&&g.every(x=>typeof x==='number'&&isFinite(x)&&Math.abs(x)<b)?g:null,k=Array.isArray(s.k)&&s.k.length===5?s.k:null;return{pose:PN()[int(s.p,0,PN().length-1)]||'stand',item:int(s.i,0,40),hold:HOLD[int(s.h,0,HOLD.length-1)]||null,arm:ARM[int(s.a,0,3)]||null,toolL:TOOL[int(s.l,0,TOOL.length-1)]||null,toolR:TOOL[int(s.r,0,TOOL.length-1)]||null,seat:!!s.s,sq:int(s.q,0,4)/4,fy:s.y==null?null:num(s.y,-90,90)/100,tb:(q=>q&&[q[0]/100,q[1]/100])(v3(s.t,2,400)),mood:num(s.m,-5,5)/5,lid:num(s.d,0,20)/20,pit:num(s.x,-160,160)/50,open:!!s.o,strum:!!s.e,hat:int(s.c,0,60),bub:bubOk(word(s.b)),look:v3(s.g,3,1000),sc:num(s.z,0,60)/20,cook:k&&state.items[k[0]]&&['counter','oven','micro'].includes(k[1])&&PLATES[k[2]]?{key:k[0],st:k[1],id:k[2],secs:num(k[3],1,6000)/10,t:num(k[4],0,MOD)}:null};},
+  make(e){if(!CR){CR={L:[],n:0};mine(()=>pplInit(root));}const I=e.info;e.N=mine(()=>pplNew({...I,cols:I.cols.slice(),on:true,N0:1,V0:1,sc:.01}));e.N.seat=null;e.x=0;e.pos=0;},
+  set(e,first){const N=e.N,s=e.st;if(N.pose==='eat'&&s.pose!=='eat')N.eT=0;Object.assign(N,{pose:s.pose,item:s.item,hold:s.hold,arm:s.arm,toolL:s.toolL,toolR:s.toolR,fy:s.fy,tb:s.tb,mood:s.mood,lid:s.lid,pit:s.pit,strum:s.strum,hat:s.hat});if(s.look)(N.look3||(N.look3=new V3())).set(...s.look).multiplyScalar(.5);else N.look3=null;if(first){N.sq=s.sq;if(e.first!==0&&!COC.quiet)N.sc=.01;}
+    if(s.bub!==e.bub){e.bub=s.bub;if(e.spr){e.spr.removeFromParent();e.spr.material.dispose();e.spr=null;}if(s.bub){e.spr=new THREE.Sprite(new THREE.SpriteMaterial({map:rsBubTx(s.bub),transparent:true,depthWrite:false}));e.spr.raycast=()=>{};root.add(e.spr);e.bt=0;}}},
+  step(e,dt,t){const N=e.N,s=e.st;pos(e,N.p);if(e.m0.length===7){const o=N.seat&&N.seat.isObject3D?N.seat:(N.seat=new THREE.Object3D());o.position.copy(N.p);turn(e,3,o.quaternion);o.updateMatrixWorld(true);N.v=0;}else{N.seat=s.seat?true:null;N.f.set(e.m0[3],e.m0[4],e.m0[5]);if(e.k){N.f.normalize();N.f.lerp(_a.set(e.m1[3],e.m1[4],e.m1[5]).normalize(),e.k);}N.f.normalize();const v=e.spd<6?e.spd:0;N.v+=(v-N.v)*Math.min(1,dt*10);if(N.v<.02)N.v=0;N.ph+=pplGait(N)[2]*6.283*dt*(N.v>.08?1:0);}
+    N.sq+=Math.sign(s.sq-N.sq)*Math.min(Math.abs(s.sq-N.sq),dt*2.2);if(e.gone)s.sc=0;N.sc+=(Math.max(.01,s.sc)-N.sc)*Math.min(1,dt*7);N.open=s.open?t+9:0;if(s.open)N.open=clock.elapsedTime+1;if(N.pose==='eat')N.eT=(N.eT||0)+dt;if(e.gone&&N.sc<.05){e.dead=1;}
+    const b=e.spr;if(b){e.bt+=dt;const d=N.p.distanceTo(camera.position),k=Math.min(1,e.bt/.25),z=.46*(k<1?k*(1.6-.6*k):1)*Math.min(1,Math.max(.12,d/2.6));b.visible=d<15;b.scale.set(z,z,1);b.position.copy(N.p).addScaledVector(_a.copy(N.p).normalize(),(s.sq>.5?1.22:1.72)*(N.sc||1)+.03*Math.sin(e.bt*2.4));}},
+  drop(e,now){if(e.spr){e.spr.removeFromParent();e.spr.material.dispose();e.spr=null;}e.st.bub=null;if(now||!e.m0){e.N.on=false;if(CR)CR.L=CR.L.filter(N=>N!==e.N);}else{e.gone=1;OUT.add(e);}}};
+const OUT=new Set(),bubOk=b=>b&&(b==='!'||RSL.bubs[b]||typeof PLATES!=='undefined'&&PLATES[b]||RSD().menu.some(m=>m.id===b))?b:null;
+/* heads of guests from other planets, also from planets this player has never seen */
+{const f0=RSL.fromWorlds;RSL.fromWorlds=function(){if(!root||!CR)return f0();const S=new Set();for(const N of CR.L)if(N.head)for(const w in PLG)if(N.head.startsWith(w))S.add(w);return[...S];};}
+let mB=[];COC.DRAW.push((dt,t)=>{/* the signs in the air: BZH's own, on our ground */if(mB.length||BZH.B.length){const r0=BZV.root;BZV.root=root;BZH.B=mB;try{BZH.tick(dt);}finally{mB=BZH.B;BZH.B=[];BZV.root=r0;}}for(const e of OUT){e.K.step(e,dt,t);if(e.dead){OUT.delete(e);e.N.on=false;CR.L=CR.L.filter(N=>N!==e.N);}}
+  if(!CR)return;/* what stands on a cook's worktop: the cooks' own code (13n5fe1), told who cooks what since when */const K=[];for(const e of E.values())if(e.N&&e.st.cook&&!e.gone){const q=e.st.cook,o=objs.items.get(q.key);if(!o||e.N.v>.08)continue;let J=e.N.J;if(!J||J.q!==q.key+q.id+q.t){const p=e.N.p.clone();J=e.N.J={q:q.key+q.id+q.t,k:'cook',step:0,secs:q.secs,d:{id:q.id},stn:{key:q.key,st:q.st,p}};let d=t%MOD-q.t;if(d<0)d+=MOD;e.N.ckJ=J;e.N.ckS=q.secs;e.N.ckT=Math.min(q.secs*2,Math.max(0,d/1000-.2));}J.stn.o=o;e.N.cmd=e.N.cmd||{wait:1};K.push(e.N);}
+  const r0=RSL.root,c0=RSL.ckp;RSL.root=root;RSL.ckp=CR.ck||(CR.ck=new Map());try{mine(()=>{for(const N of K)N.cmd.pose=null;if(K.length||CR.ckOn){CR.ckOn=K.length;CKP.tick({staff:K},dt,clock.elapsedTime);for(const N of K)if(N.cmd.pose)N.pose=N.cmd.pose;}pplDraw(dt,clock.elapsedTime);if(CR.L.some(N=>N.head))RSL.heads(CR.L,dt);});}finally{RSL.root=r0;RSL.ckp=c0;}});
+COC.END.push(()=>{OUT.clear();mB=[];if(!CR)return;for(const S of CR.ck?CR.ck.values():[])if(S.kt){S.kt.fire0=0;S.kt.light=0;S.kt.door=0;}for(const l of CR.lv||[])for(const o of[l.a,l.k])if(o){o.geometry.dispose();o.dispose&&o.dispose();}if(CR.tex)CR.tex.dispose();CR=null;});
+/* ================= dishes, and things that stand, are carried or fly ================= */
+/* beside whom a thing goes along */
+const base=(N,M)=>{const u=_a.copy(N.p).normalize(),f=_b.copy(N.f).addScaledVector(u,-N.f.dot(u)).normalize();return M.makeBasis(_c.crossVectors(u,f),u,f).setPosition(N.p);};
+const thing=(o,M,vis,k,info,x)=>{const c=o.co||(o.co={x:new Float32Array(16),w:null,p:new V3(),m:null}),y=M.elements;let mv=0;for(let i=0;i<15;i++)if(Math.abs(c.x[i]-y[i])>1e-4){mv=1;break;}
+  if(mv||!c.m){for(let i=0;i<16;i++)c.x[i]=y[i];c.p.setFromMatrixPosition(M);let w=null,b=1.3*1.3;if(c.m&&info[2]!==0)for(const N of who){const d=N.p.distanceToSquared(c.p)*(N===c.w?.3:1);if(d<b){b=d;w=N;}}c.w=w;M.decompose(_a,_q,_s);c.m=[rnd(_a.x*200),rnd(_a.y*200),rnd(_a.z*200),rnd(_q.x*200),rnd(_q.y*200),rnd(_q.z*200),rnd(_q.w*200)];c.s=rnd(_s.x*50);c.rel=0;}
+  else if(c.w&&(!c.w.on||c.w.gone||c.pw&&c.pw.distanceToSquared(c.w.p)>1e-4))c.w=null;
+  const S={};if(!vis)S.h=1;if(k)S.k=k;if(x)S.x=x;if(c.s!==50)S.s=c.s;if(c.w){(c.pw=c.pw||new V3()).copy(c.w.p);if(mv||!c.r){base(c.w,_n).invert().multiply(M).decompose(_a,_q,_s);const r=[rnd(_a.x*100),rnd(_a.y*100),rnd(_a.z*100),rnd(_q.x*40),rnd(_q.y*40),rnd(_q.z*40),rnd(_q.w*40)],o=c.r;/* the hand swings a little: not worth a word */if(!o||c.rw!==c.w||r.some((v,i)=>Math.abs(v-o[i])>(i<3?3:4))){c.r=r;c.rw=c.w;}}S.w=idOf(c.w);S.r=c.r;}else c.r=null;
+  put(o,'o',c.p,c.w?null:c.m,S,c.i||(c.i=info));};
+/* what stands still (or flies by itself) is marked 0: nobody carries it */const STILL=/^(chiva|board|chalk|pud|fly|wsj|card|sign|deco|crate)/,known=o=>{const u=o.userData;return u.coi||(u.th?u.coi=['m',u.th]:u.co?u.coi=STILL.test(u.co)?['x',u.co,0]:['x',u.co]:null);};
+const roots=()=>{const L=[RSL.root,BZV.root,BZV.stop&&BZV.stop.B()&&BZV.stop.B().root].filter(Boolean);for(const V of BZV.B)if(V.hg&&V.hg.parent)L.push(V.hg);for(const o of scene.children)if(o.name==='party')L.push(o);return L;};
+SRC.push(()=>{const Rt=roots();for(const h of RSP.all)if(Rt.includes(h.root))thing(h,h.m,h.on,rnd(num(+h.k,0,1)*20),h.coi||(h.coi=['d',h.id]));for(const r of Rt)for(const o of r.children){const i=o.visible&&known(o);if(i){if(o.matrixAutoUpdate)_m.compose(o.position,o.quaternion,o.scale);else _m.copy(o.matrix);thing(o,_m,1,0,i,o.userData.tx);}}
+  for(const o of scene.children)if(o.visible&&o.userData.co&&o.name!=='party'){_m.compose(o.position,o.quaternion,o.scale);thing(o,_m,1,0,known(o));}for(const E of KCB.M.values())if(E.m&&E.g.visible&&E.g.parent&&E.o.parent){const n=stkN(E.F);if(n)thing(E,E.g.matrixWorld,1,0,E.coi||(E.coi=['x','stk.'+E.k0+'.'+n,0]));}
+  /* who goes along with him */for(const[k,o]of[['marmot',MARMOT.g],['alien',alien]])if(o&&o.parent&&o.visible)thing(o,o.matrixWorld,1,0,['x','pal.'+k,0]);});
+/* what isn't a dish and isn't in BZH.MK: name → () => the object */
+const T_=(c,t,i,b)=>({c:int(+c,0,0xffffff),t:int(+t,0,0xffffff),id:i,bn:(b||'').replace(/_/g,' ').slice(0,24)});
+const MK=COC.MK=Object.assign(Object.create(null),RSL.MK,{chiva:(c,t,b)=>{const g=chivaMake();if(b){const n=BZV.busBanner(T_(c,t,'',b));n.position.set(-.7,1.62,0);g.add(n);}return g;},deco:(k,i,c,t)=>Object.hasOwn(BZV.DECO,k)?BZV.DECO[k](k==='bell'?num(+i/100,.5,2):T_(c,t,i)):null,crate:c=>{const M=BZV.supplier.make();M.ch.visible=c==='1';return M.g;},stk:(k,n)=>KCB.make(k,int(+n,1,99)),pal:k=>k==='marmot'?marmotModel():alien&&alien.clone(true)});
+/* they say what they are */for(const k in BZV.DECO){const f=BZV.DECO[k];BZV.DECO[k]=T=>{const m=f(T);m.userData.co='deco.'+k+(typeof T==='number'?'.'+rnd(T*100):T?`.${T.id||''}.${T.c}.${T.t}`:'');return m;};}
+{const f=chivaMake;chivaMake=function(){const g=f();g.userData.co='chiva';const a=g.add;g.add=function(b){if(b&&b.userData.bn)g.userData.co='chiva.'+b.userData.bn;return a.apply(this,arguments);};return g;};}
+KIND.o={n:()=>7,info:a=>{if(!Array.isArray(a))return null;const k=a[0],i=word(a[1],70);if(k==='d')return RSP.has(i)?{k,i}:null;if(k==='m')return Object.hasOwn(BZH.MK,i)?{k,i}:null;return k==='x'&&i&&i.split('.')[0]in MK?{k,i}:null;},
+  st:s=>{s=obj(s);if(!s)return null;const r=s.w?mAt(s.r,7):null;return{hid:!!s.h,k:num(s.k,0,20)/20,s:s.s==null?1:num(s.s,1,300)/50,w:r?int(s.w,1,1e8):0,r,x:typeof s.x==='string'?C.txt(s.x,48):''};},
+  make(e){const{k,i}=e.info;if(k==='d')e.h=RSP.put(i,_a.set(0,R,0),_b.set(0,0,1),root);else{const[n,...a]=i.split('.');try{e.o=k==='m'?BZH.mesh(i):MK[n](...a);}catch(x){}/* nothing to be seen of it */if(!e.o)e.o=new THREE.Group();e.o.matrixAutoUpdate=true;e.o.traverse(o=>{o.raycast=()=>{};});root.add(e.o);}e.M=new THREE.Matrix4();},
+  set(e){const s=e.st;if(e.h){e.h.k=s.k;e.h.vis(!s.hid);}else if(e.x!==s.x){e.x=s.x;const f=e.o.userData.paint;if(f&&s.x)f(s.x);}},
+  step(e){const s=e.st,M=e.M;if(s.w){const w=E.get(s.w);if(!w||!w.N)return;const r=s.r;M.compose(_a.set(r[0]/100,r[1]/100,r[2]/100),quat(r,3,_q),_s.setScalar(s.s)).premultiply(base(w.N,_n));e.b.length=0;e.last=1;}
+    else{if(!e.b.length)return;const m=e.m0;if(!e.k&&e.still===m&&!e.last)return;e.still=e.k?null:m;e.last=0;M.compose(pos(e,_a),turn(e,3,_q),_c.setScalar(s.s));}
+    if(e.h){e.h.m.copy(M);e.h.pool.dirty=1;}else{const o=e.o;M.decompose(o.position,o.quaternion,o.scale);o.visible=!s.hid;if(o.userData.step)o.userData.step();}},
+  drop(e){if(e.h)e.h.free();else e.o.removeFromParent();}};
+/* a sign over a head: heart, star ... */
+{const b0=BZH.bub;BZH.bub=function(N,k,T,o={}){if(CO.role==='host'&&N&&CO.P.size){const p=N.p||N;if(p.isVector3)ev(p,['b',rnd(p.x*20),rnd(p.y*20),rnd(p.z*20),k,rnd((T||1.6)*10),rnd((o.h??(N.p?1.52*(N.sc||1):1))*100),rnd((o.at||0)*10)]);}return b0.apply(this,arguments);};
+EV.b=d=>{const p=mAt(d.slice(1,4),3),k=word(d[4]);if(!p||!BZH.PIC[k])return;const r0=BZV.root;BZV.root=root;try{BZH.B=mB;b0(new V3(...p).divideScalar(20),k,num(d[5],1,60)/10,{h:num(d[6],0,400)/100,at:num(d[7],0,50)/10});}finally{mB=BZH.B;BZH.B=[];BZV.root=r0;}};}
+/* ================= animals: whoever is in an enclosure, on the farm, the monkey ================= */
+/* what of an animal is a number that flows, in packs of 16: [which of them aren't 0, their values × 20] */
+const HD=['v','hp','hy','px','pz','tv','w'],HB=[...HD,'k'],IN=['fly','swim','bath','walk','hang','leap','roll','turn','wing','jig','high'],FS=['v','hop','chew','soak','lieS'],FP=['crane','sleep','gz','wings','gulp','tg','tuck','sit','look','tug','scr','hand','dip','alert','tgs','stomp','lie','wing1','up','toss','tilt','stretch','str','sniff','sip','shake','rub','paw','pant','nuz','lick','lash','dust','droop','call','flank'];
+const enc=(m,o,L)=>{for(let j=0;j<L.length;j+=16){const at=m.push(0)-1;let k=0;for(let i=j;i<L.length&&i<j+16;i++){const x=o?rnd((+o[L[i]]||0)*20):0;if(x){k|=1<<(i-j);m.push(Math.max(-9e3,Math.min(9e3,x)));}}m[at]=k;}},
+ dec=(m,at,L,o,w)=>{for(let j=0;j<L.length;j+=16){const k=m[at++]|0;for(let i=j;i<L.length&&i<j+16;i++)if(k&1<<(i-j)&&at<m.length)o[L[i]]=(o[L[i]]||0)+(m[at++]||0)/20*w;}return at;};
+const wr=a=>Math.atan2(Math.sin(a),Math.cos(a)),PENS=new Map(),HERD=new Map(),FARM=new Map();let look=0;
+/* the enclosures and farm animals by the key of their thing, looked up twice a second */
+const seek=()=>{const t=performance.now();if(t-look<500&&t>look)return;look=t;PENS.clear();HERD.clear();FARM.clear();for(const Z of ZOX.pens){const o=zRoot(Z.g);if(!o||!o.parent||objs.items.get(o.userData.key)!==o)continue;/* a thing seen near is another copy than from far: the one that is running */const k=o.userData.key,b=PENS.get(k);if(!b||(Z.at||0)>(b.at||0))PENS.set(k,Z);}
+  for(const k in ZHERD.by){const H=ZHERD.by[k];if(objs.items.get(k)!==H.o)continue;const n={};for(const Q of H.L){const b=Q.bb?1:0,i=n[Q.k+b]=(n[Q.k+b]??-1)+1;HERD.set(k+'|'+Q.k+'|'+i+'|'+b,Q);}}
+  for(const A of FLF.L)if(A.lf&&A.lf.on&&A.g.parent)FARM.set(A.g.userData.key,A);};
+const lsn=(S,d)=>{if(S&&S.ac)d.a=S.ac;},since=(o,k)=>{const t=o.coT;if(t&&t.o===k)return t.t;o.coT={o:k,t:now()-rnd((k.t||0)*1000)+MOD};return o.coT.t%=MOD;};
+SRC.push(()=>{seek();
+  for(const[key,Z]of PENS){if(!Z.made)continue;Z.g.updateWorldMatrix(true,false);const N=[];for(const A of Z.A){const m=[rnd(A.x*100),rnd(A.z*100),rnd(A.y*100),rnd(wr(A.a)*100)],d={},D=A.do;enc(m,A,HD);enc(m,A.S.in,IN);if(A.down)d.d=1;lsn(A.S,d);if(D&&D!==1&&D.n)d.o=[D.n,rnd((D.T||5)*10),since(A,D),...(D.p?[rnd(D.p.x*50),rnd(D.p.y*50),rnd(D.p.z*50)]:[0,0,0])];if(A.mv)for(const q of A.mv)if(!q.off&&N.length<6)(d.m=d.m||[]).push([q.n,q.d|0,rnd((q.T||3)*10),q.q&&q.q.i!=null?q.q.i:-1,rnd((q.a||0)*50)]);
+    put(A,'a',_a.set(A.x,A.y,A.z).applyMatrix4(Z.g.matrixWorld),m,d,A.coI||(A.coI=['z',key,A.i,A.k,A.bb?1:0]));}}
+  for(const[k,Q]of HERD){const c=k.lastIndexOf('|');Q.g.updateWorldMatrix(true,false);Q.L.forEach((A,i)=>{if(!A)return;const m=[rnd((A.x||0)*100),rnd((A.z||0)*100),rnd((A.y||0)*100),rnd(wr(A.a||0)*100)],d={};enc(m,A,HB);lsn(A.S,d);put(A,'a',_a.set(A.x||0,A.y||0,A.z||0).applyMatrix4(Q.g.matrixWorld),m,d,A.coI||(A.coI=['h',k.slice(0,c),i,Q.k,Q.bb?1:0]));});}
+  for(const[key,A]of FARM){const S=A.lf,m=[rnd(A.x*100),rnd(A.z*100),0,rnd(wr(A.h)*100)],d={};if(!A.wp)continue;enc(m,S,FS);enc(m,S.P,FP);if(A.mode)d.a=A.mode;if(S.act&&S.act.n)d.n=S.act.n;put(A,'a',A.wp,m,d,A.coI||(A.coI=['f',key,0,A.rec.type,0]));}
+  const M=MONKEY;if(M.g.visible&&M.p){const p=M.g.position,f=M.face,S=MKA.S,d={};if(S.id){d.a=S.id;d.d=rnd((S.dur||3)*10);if(S.food)d.f=S.food;}put(M,'k',p,[rnd(p.x*200),rnd(p.y*200),rnd(p.z*200),f1(f.x),f1(f.y),f1(f.z)],d,M.coI||(M.coI=['k']));}});
+const find=e=>{const[y,k,i,n,b]=e.info;if(y==='z'){const Z=PENS.get(k);if(!Z||!Z.made)return null;if(b&&!Z.bb)Z.baby(1);const A=Z.A[i];return A&&A.k===n&&!A.bb===!b?A:null;}if(y==='h'){const Q=HERD.get(k+'|'+b);if(!Q&&b){const c=k.split('|'),q=c.slice(0,-2).join('|');if(ZHERD.by[q])ZHERD.baby(q,ZHERD.by[q].o,1);}return Q&&Q.L[i]||null;}const A=FARM.get(k);return A&&A.rec.type===n?A:null;};
+/* into its fields, just before its own code gives it its pose */
+const _v={},_w={},write=e=>{const m=e.m0,k=e.k||0,n=k?e.m1:m,A=e.A,f=e.info[0]==='f',X=f?FS:e.info[0]==='z'?HD:HB,Y=f?FP:X===HD?IN:null,rd=(m,w)=>{const a=dec(m,4,X,_v,w);if(Y)dec(m,a,Y,_w,w);};for(const i in _v)_v[i]=0;for(const i in _w)_w[i]=0;rd(m,1-k);if(k)rd(n,k);
+  A.x=(m[0]+(n[0]-m[0])*k)/100;A.z=(m[1]+(n[1]-m[1])*k)/100;const h=m[3]/100+wr((n[3]-m[3])/100)*k;
+  if(f){const S=A.lf;A.h=h;for(const i of X)S[i]=_v[i]||0;S.P={..._w};S.tv=0;S.to=S.face=null;S.blk=1;S.wait=0;S.idle=9;}
+  else{A.a=h;A.y=(m[2]+(n[2]-m[2])*k)/100;for(const i of X)if(i in A||_v[i])A[i]=_v[i]||0;A.go=null;if(Y)for(const i of Y)if(i in A.S.in||_w[i])A.S.in[i]=_w[i]||0;if(A.S){A.S.nx=99;if(A.S.zs)A.S.zs.nx=99;}}};
+const LET=COC.LET=(v,n=16)=>typeof v==='string'&&v.length<=n&&/^[a-zA-Z0-9_]+$/.test(v)&&!(v in{})?v:'';
+KIND.a={n:m=>m.length>=6&&m.length<=70?m.length:0,info:a=>Array.isArray(a)&&['z','h','f'].includes(a[0])&&typeof a[1]==='string'&&a[1].length<90?[a[0],a[1],int(a[2],0,60),LET(a[3]),a[4]?1:0]:null,
+  st:s=>{s=obj(s);return s?{d:s.d?1:0,a:LET(s.a),n:LET(s.n),o:Array.isArray(s.o)&&s.o.length===6&&LET(s.o[0])?[LET(s.o[0]),num(s.o[1],1,600)/10,num(s.o[2],0,MOD),...s.o.slice(3).map(v=>num(v,-900,900)/50)]:null,m:(Array.isArray(s.m)?s.m:[]).slice(0,6).filter(q=>Array.isArray(q)&&LET(q[0])).map(q=>[LET(q[0]),int(q[1],-1,1)||1,num(q[2],1,900)/10,int(q[3],-1,60),num(q[4],-400,400)/50])}:null;},
+  make(){},set(e){e.nw=1;},
+  step(e,dt,t){const A=find(e);if(A!==e.A){this.drop(e);e.A=A;if(A){A.co=()=>write(e);e.nw=1;e.ac='';}}if(!A)return;if(e.info[0]==='z')write(e);const s=e.st,S=A.S;
+    if(e.info[0]==='f'){if(s.a&&A.mode!==s.a){A.mode=s.a;A.mt=0;A.did=0;}A.tm=99;const L=A.lf;if((L.act&&L.act.n||'')!==s.n)L.act=s.n?{n:s.n,D:{},t:0,T:9,k:0}:null;
+      /* what it eats lies before it */const gz=(L.P.gz||0)>.5&&(L.P.tg||0)>.1;if(gz&&A.far<20&&!e.bit)e.bit=FLF.bit(L.hard?'hay':'tuft',FLF.mouthOf(A,_b)?_b:A.wp,_a.copy(A.wp).normalize(),.8);else if(e.bit&&!((L.P.gz||0)>.1)){FLF.gone(e.bit);e.bit=null;}return;}
+    if(!e.nw)return;e.nw=0;A.down=s.d;
+    if(S&&s.a!==e.ac){e.ac=s.a;const z=typeof ZLV!=='undefined'&&S.zs;if(s.a){S.ac=s.a;S.at=0;S.al=60;S.e=0;}else if(S.ac){if(z)ZLV.stop(S);S.al=Math.min(S.al||0,(S.at||0)+.6);}}
+    if(e.info[0]!=='z')return;const o=s.o;if(!o)A.do=null;else if(!A.do||A.do.n!==o[0]||A.do.t0!==o[2]){let d=t%MOD-o[2];if(d<0)d+=MOD;A.do={n:o[0],T:o[1],t0:o[2],t:Math.min(o[1],Math.max(0,d/1000)),p:new V3(o[3],o[4],o[5])};}
+    const Z=PENS.get(e.info[1]);for(const q of A.mv||[])if(!q.off&&!s.m.some(w=>w[0]===q.n))ZOX.mvEnd(A,q.n);for(const w of s.m)if(!ZOX.mvIs(A,w[0]))ZOX.mv(A,w[0],{d:w[1],T:w[2],a:w[4],...(w[3]>=0&&Z.A[w[3]]?{q:Z.A[w[3]]}:{})});},
+  drop(e){const A=e.A;if(e.bit){FLF.gone(e.bit);e.bit=null;}if(!A)return;A.co=null;e.A=null;if(A.lf){A.lf.act=null;A.lf.idle=0;A.tm=0;}else{A.do=null;A.go=null;A.up=null;if(A.mv)ZOX.mvEnd(A,null);if(A.S&&A.S.zs)A.S.zs.nx=1;}}};
+COC.DRAW.push(seek);
+{const t0=FLF.think;FLF.think=function(A,dt){if(A.co)return A.co();return t0(A,dt);};const z0=ZOX.tick;ZOX.tick=function(Z,dt){if(Z.A.length&&Z.A[0].co){Z.yo=null;return;}return z0(Z,dt);};
+ const h0=mgHerd;mgHerd=function(g,k,L){const up=h0(g,k,L);return()=>{for(const A of L)if(A.co)A.co();return up();};};}
+/* the monkey: only where he lives, on New Home; there he goes and does what the host's does */
+KIND.k={n:()=>6,info:a=>Array.isArray(a)?a:null,st:s=>{s=obj(s);return s?{a:LET(s.a),d:num(s.d,1,9e3)/10,f:LET(s.f)}:null;},make(e){MONKEY.co=e;e.d=new V3();e.f=new V3();},set(e){const S=MKA.S,s=e.st;if(s.a){MKA.go(s.a,s.d);S.food=s.f||null;S.cr=0;}else if(S.id)S.k=Math.min(S.k||0,.001),S.id=null;},step(e){pos(e,_a);e.y=_a.length();e.d.copy(_a).normalize();e.f.set(e.m1[3],e.m1[4],e.m1[5]).normalize();},drop(){MONKEY.co=null;MONKEY.p=null;MONKEY.g.visible=false;}};
+{const m0=monkeyUpdate;monkeyUpdate=function(dt){const M=MONKEY,e=M.co;if(!e||!e.y)return m0(dt);M.st=M.ran=state;M.p=(M.p||new V3()).copy(e.d);M.f=(M.f||new V3()).copy(e.f);(M.face||(M.face=e.f.clone())).lerp(e.f,Math.min(1,dt*6)).normalize();M.walk=e.spd>.05;M.t=9;MKA.wait=99;m0(dt);M.p.copy(e.d);M.g.position.copy(e.d).multiplyScalar(e.y);};}
+}
+/* ---------- what works on the host's planet, his guests see working (13zy-co-6crowdb): placed things, goods on belts, machines, his robots ---------- the frame of it: 13zy-co-6crowd, the table: notes/friends.md
+   Belts: the guest's game moves the goods along by itself with the belts' own code (12zt1b), so hardly anything is sent. The host tells what lies on a piece when something new comes out of a machine, when it stops or goes on, and every 4 s.
+   A guest's machines make, take and sell nothing: only what they look like is told (R.busy, the sign over them). Nothing of it reaches his own bag or his save. */
+{
+const V3=THREE.Vector3,{SRC,KIND,put,now,on,ev,EV,E,pos,word,mAt,LET,MOD}=COC,{num,int,obj}=CO.C,rnd=Math.round,_a=new V3(),_b=new V3();
+/* ================= what a placed thing is doing: its moving parts, its fire, the goods on a shelf ================= */
+let zL=[],zT=0;const RS=['T','n','turn','k'],hits=new WeakMap();
+SRC.push(()=>{if((zT-=1)<0){zT=12;zL=[];for(const[k,o]of objs.items){const r=state.items[k];if(r&&(o.userData.ht||RXB.W.has(r)||r.fid&&BZV.box(r)))zL.push([k,o,r]);}zL.length=Math.min(zL.length,400);}const n0=RXB.now();
+  for(const[k,o,r]of zL){if(!o.parent)continue;const H=o.userData.ht,d={},m=[0,0,0],W=RXB.W.get(r);if(H){let c=hits.get(H);if(!c)hits.set(H,c={h:H.hit,n:0});if(H.hit<c.h-.05)c.n=(c.n+1)%99;c.h=H.hit;if(H.on)d.o=1;if(H.n!=null)d.n=rnd(H.n*20);if(H.d)d.d=rnd(H.d*20);if(c.n)d.h=c.n;m[0]=rnd((+H.u||0)*100);m[1]=rnd((+H.yaw||0)*50);m[2]=rnd((+H.hy||0)*50);}
+    if(W){const q=W.co||(W.co={});for(const y of['run','load','ring'])if(W[y]!==q[y]){q[y]=W[y];q[y+1]=(now()+rnd(((W[y]||0)-n0)*1000)+MOD)%MOD;}for(const y of['run','load'])if(W[y]>n0)d[y[0]]=q[y+1];if(W.ring&&n0-W.ring<2)d.g=q.ring1;const x=RS.map(y=>typeof W[y]==='number'?rnd(W[y]*20):null);if(x.some(v=>v!=null))d.x=x;}
+    const F=r.fid&&BZV.box(r);if(F&&F.s){const V=BZV.B.find(V=>V.kind==='store'),R_=V&&V.res;d.s=F.s.slice(0,24).map(q=>{const n=q?Math.min(3,frAll(q)-(R_&&R_[r.fid+'|'+q.k]||0)):0;return n>0?[q.k,n]:0;});}
+    put(o,'z',o.getWorldPosition(_a),m,d,o.coI||(o.coI=['z',k]));}});
+/* an hour of the host's clock (ms, round and round) as one of our things' clocks (s) */const back=v=>{let d=v-CO.now()%MOD;if(d>MOD/2)d-=MOD;if(d<-MOD/2)d+=MOD;return RXB.now()+d/1000;};
+KIND.z={n:()=>3,info:a=>Array.isArray(a)&&typeof a[1]==='string'&&a[1].length<90?['z',a[1]]:null,st:s=>{s=obj(s);if(!s)return null;const t=v=>v==null?null:num(v,0,MOD);return{on:s.o?1:0,n:s.n==null?null:num(s.n,-2e4,2e4)/20,d:num(s.d,-2e3,2e3)/20,h:int(s.h,0,99),r:t(s.r),l:t(s.l),g:t(s.g),x:Array.isArray(s.x)&&s.x.length===4?s.x.map(v=>v==null?null:num(v,-2e4,2e4)/20):null,s:Array.isArray(s.s)?s.s.slice(0,24).map(q=>Array.isArray(q)&&typeof q[0]==='string'&&q[0].length<60&&itemOk(q[0])?{k:q[0],b:[[int(q[1],1,3),9e15]]}:null):null};},
+  make(){},set(e){e.nw=1;},step(e){const o=objs.items.get(e.info[1]),r=state.items[e.info[1]];if(!o||!r)return;if(e.o!==o){e.o=o;e.nw=1;}const s=e.st,H=o.userData.ht;if(H){if(e.H!==H){e.H=H;e.nw=1;}const m=e.m0,n=e.m1,g=(i,k)=>(m[i]+(n[i]-m[i])*e.k)/k;H.u=g(0,100);if(m[1]||n[1])H.yaw=g(1,50);if(m[2]||n[2])H.hy=g(2,50);}
+    if(!e.nw)return;e.nw=0;if(H){H.on=s.on;H.n=s.n;H.d=s.d;if(e.h0!=null&&e.h0!==s.h)H.hit=0;e.h0=s.h;}if(s.r!=null||s.l!=null||s.g!=null||s.x||RXB.W.has(r)){const W=RXB.st(r);W.run=s.r!=null?back(s.r):0;if(s.l!=null)W.load=back(s.l);if(s.g!=null)W.ring=back(s.g);if(s.x)RS.forEach((y,i)=>{if(s.x[i]!=null)W[y]=s.x[i];});}
+    if(s.s){if(!COC.F)COC.F=new Map();COC.F.set(r,{s:s.s});}else if(COC.F)COC.F.delete(r);},
+  drop(e){const r=state&&state.items&&state.items[e.info[1]],H=e.H;if(H)H.on=0;if(r&&RXB.W.has(r))RXB.st(r).run=0;}};
+const itemOk=k=>typeof ITEM_BY!=='undefined'&&Object.hasOwn(ITEM_BY,k)||!!PLATES[k]||RSP.has(k)||!!(nameOf(k)&&nameOf(k)!==k);COC.END.push(()=>{COC.F=null;});
+/* ================= belts and machines ================= */
+const mine=()=>FAC.world!=='friend',GOOD=t=>typeof t==='string'&&Object.hasOwn(FAC_GOODS,t);
+SRC.push(()=>{if(!FAC.nodes.size||FAC.world!==here())return;const fed=new Set();for(const N of FAC.nodes.values())if(N.mach)for(const l of N.outB)fed.add(l);
+  for(const N of FAC.nodes.values()){if(N.walk)continue;const o=objs.items.get(N.k),R_=N.R;if(!o)continue;const c=R_.co||(R_.co={t:rnd(Math.random()*24),w:-1,e:[],z:[],d:[],i:['b',N.k],st:{}});let d=null;
+    if(N.lanes.length){let w=0,f=0,nw=0,n=0;N.lanes.forEach((l,i)=>{const x=l.items[0],y=l.items[l.items.length-1];n+=l.items.length;if(fed.has(l)){f|=1<<i;if(y&&y!==c.z[i]&&y.d<l.v*2)nw=1;}c.z[i]=y;if(x&&x===c.e[i]&&x.d-c.d[i]<l.v*.02)w|=1<<i;c.e[i]=x;c.d[i]=x?x.d:0;});
+      if(w!==c.w||nw||++c.t>=24&&(n||c.n)){c.w=w;c.n=n;c.t=0;d={h:w,f};const I=[];let k=0;for(const l of N.lanes){let g=null;for(const x of l.items){if(k++>=60)break;if(!g||g[1]!==x.t)I.push(g=[l.i,x.t]);g.push(rnd(x.d*50));}}if(I.length)d.i=I;c.st=d;}}
+    else{d=c.st={};if(R_.busy>0||N.kind==='steam'&&R_.burn>0)d.b=1;if(R_.out>=FAC_OUT_MAX)d.o=1;if(R_.blink>0)d.k=1;if(R_.stk>=FSG_WAIT){const s=facStuck(N);if(s)d.s=s;}}
+    put(R_,'b',o.position,NIL,c.st,c.i);}});
+const NIL=[0],FHB=['wind','need','power','full','wrong'];
+KIND.b={n:m=>m.length===1?1:0,info:a=>Array.isArray(a)&&typeof a[1]==='string'&&a[1].length<90?['b',a[1]]:null,
+  st:s=>{s=obj(s);if(!s)return null;const I=[];let n=0;for(const g of Array.isArray(s.i)?s.i.slice(0,60):[])if(Array.isArray(g)&&GOOD(g[1]))for(const d of g.slice(2,62))if(n++<60)I.push([int(g[0],0,5),g[1],num(d,0,5e3)/50]);return{h:int(s.h,0,63),f:int(s.f,0,63),i:I,b:s.b?1:0,o:s.o?1:0,k:s.k?1:0,s:Array.isArray(s.s)&&FHB.includes(s.s[0])?GOOD(s.s[1])?[s.s[0],s.s[1]]:s.s[0]==='need'||s.s[0]==='full'||s.s[0]==='wrong'?null:[s.s[0]]:null};},
+  make(){},set(e){e.nw=1;},
+  step(e){if(!e.nw&&e.N===FAC.nodes.get(e.info[1]))return;const N=FAC.nodes.get(e.info[1]),s=e.st;if(!N||mine())return;const R_=N.R,first=e.R!==R_;e.R=R_;e.N=N;if(!e.nw)return;e.nw=0;R_.cw=s.h;R_.busy=s.b;if(N.kind==='steam')R_.burn=s.b;R_.out=s.o?FAC_OUT_MAX:0;R_.cs=s.s;if(s.k)R_.blink=.3;
+    for(const l of N.lanes){const L=l.items,W=[],fed=s.f>>l.i&1,used=new Set();for(const[i,t,d]of s.i){if(i!==l.i)continue;const D=Math.min(l.L,d);let x=null,b=.6;for(const y of L)if(!used.has(y)&&y.t===t&&Math.abs(y.d-D)<b){b=Math.abs(y.d-D);x=y;}
+        if(x){used.add(x);if(b>.04){const p=facAt(l,x.d,_b);x.d=D;if(!x.o)facHop(x,l,p,.4);}W.push(x);continue;}
+        /* it is just coming over from the belt before, or has gone on to the next one already */if(!first&&!fed&&D<.35||!first&&D>l.L-.35&&!(s.h>>l.i&1))continue;const y={t,d:D};if(fed&&D<l.v*.5){const a=laneAt(l,0,{}),o=objs.items.get(N.k);if(o)facHop(y,l,_b.set(a.x-a.tx*.36,a.y-a.ty*.36,a.z-a.tz*.36).applyMatrix4(o.matrixWorld),.36/l.v);}W.push(y);}
+      for(const y of L)if(!used.has(y)&&(y.d>l.L-.35||y.d<.35)&&!first)W.push(y);W.sort((a,b)=>b.d-a.d);l.items.length=0;l.items.push(...W.slice(0,80));}},
+  drop(e){const N=e.N;if(!N)return;for(const l of N.lanes)l.items.length=0;N.R.busy=0;N.R.cs=null;}};
+/* at a guest's: the belts run, the machines only look as if */
+{const s0=facStep;facStep=function(dt){if(mine())return s0(dt);const M=[];for(const N of FAC.nodes.values())if(N.mach){M.push(N);N.mach=0;if(N.R.blink>0)N.R.blink-=dt;}try{s0(dt);}finally{for(const N of M)N.mach=1;}};
+ const h0=facHand;facHand=function(l){if(!mine()&&l.N.R.cw>>l.i&1)return false;return h0.apply(this,arguments);};
+ const t0=facTake;facTake=function(){return mine()?t0.apply(this,arguments):true;};
+ const b0=facBack;facBack=function(){if(mine())return b0.apply(this,arguments);};
+ const k0=facKeep;facKeep=function(){if(mine())return k0();};const v0=facSave;facSave=function(){if(mine())return v0();FAC.fall.length=0;};
+ const j0=facJam;facJam=function(dt){if(mine())return j0(dt);};const w0=facStuck;facStuck=function(N){return mine()?w0(N):N.R.cs||null;};}
+/* ================= his robots ================= */
+const f1=v=>rnd(v*100);let J=null;const RL=()=>[...E.values()].filter(e=>e.K===KIND.r);
+SRC.push(()=>{if(RB.w)for(const N of RB.L)if(N.on&&!N.new){const d={};if(N.pose&&N.pose!=='stand')d.p=N.pose;if(N.item)d.i=N.item;if(N.sit)d.s=f1(N.sit);if(N.talk>MCLIFE.t)d.t=1;if(N.mood<0)d.m=1;
+  put(N,'r',N.p,[rnd(N.p.x*200),rnd(N.p.y*200),rnd(N.p.z*200),f1(N.f.x),f1(N.f.y),f1(N.f.z)],d,N.coI||(N.coI=[N.kind,N.cols.slice(0,8),N.flags,f1(N.sc)]));}});
+{const b0=mcrBub;mcrBub=function(N,k,s=1.7,p){if(CO.role==='host'&&CO.P.size&&N&&!p&&RB.L.includes(N)&&N.co!==1)ev(N.p,['m',COC.id(N),MCBUB.indexOf(k),rnd(s*10)]);return b0.apply(this,arguments);};
+EV.m=d=>{const e=E.get(d[1]),k=MCBUB[int(d[2],0,30)];if(e&&e.K===KIND.r&&e.N&&k)rbIn(()=>mcrBub(e.N,k,num(d[3],1,80)/10));};}
+KIND.r={n:m=>m.length===6?6:0,info:a=>Array.isArray(a)&&typeof a[0]==='string'&&Object.hasOwn(MCK,a[0])?[a[0],(Array.isArray(a[1])?a[1]:[]).slice(0,8).map(c=>int(c,0,0xffffff)),int(a[2],0,1e6),num(a[3],30,300)/100]:null,
+  st:s=>{s=obj(s);return s?{p:Object.hasOwn(MCRP,LET(s.p))?s.p:'stand',i:int(s.i,0,40),s:num(s.s,0,200)/100,t:s.t?1:0,m:s.m?1:0}:null;},
+  make(e){if(RL().length>3)throw new Error('too many robots');},set(){},
+  step(e){const k=e.info[0];if(!RBCTX[0][1].k[k]){if(!J)J=rbBuild(k);return;}let N=e.N;if(!N){N=e.N=rbIn(()=>mcrNew(k,{cols:e.info[1].slice(),flags:e.info[2],sc:e.info[3]}));N.still=1;N.co=1;}
+    pos(e,N.p);const a=e.m0,b=e.m1;N.f.set(a[3]+(b[3]-a[3])*e.k,a[4]+(b[4]-a[4])*e.k,a[5]+(b[5]-a[5])*e.k).normalize();N.v=e.spd||0;const s=e.st;N.pose=s.p;N.item=s.i;N.sit=s.s;N.talk=s.t?MCLIFE.t+.5:0;N.mood=s.m?-.6:0;},
+  drop(e){const i=RB.L.indexOf(e.N);if(i>=0)RB.L.splice(i,1);}};
+COC.DRAW.push(dt=>{if(J&&J.next().done)J=null;const L=RL();if(L.length||KIND.r.on)rbIn(()=>{KIND.r.on=L.length;if(!MCR.root)return;MCR.root.visible=L.length>0;MCLIFE.t+=dt;mcrPoseAll(dt,MCLIFE.t);mcrBubTick(dt);mcrDraw();});});
+COC.END.push(()=>{J=null;KIND.r.on=0;if(RBCTX[0][1].root)RBCTX[0][1].root.visible=false;});
+}
+/* ---------- playing with friends: everything you see of it ---------- (13zy-co-7screen, css/z-friends.css; notes/friends.md)
+   The line, who is there and what may be done come from CO (13zy-co-1core): CO.see() says what stands, CO.watch when it changes. Without CO, or while see().can is false, nothing of this shows.
+   · The word "Friends" in the Esc menu (13zy-escmenu) and on the title screen, and its page #menuCo in three pictures (VW): idle = his name, open my planet, visit a friend, planets he has been to;
+     host = the luggage tag with the code, who's here, send home, close; guest = the way there, from the search to "Fly home".
+   · While they play together: Enter = a line to write in, the last messages above it, who's here while the Tab menu is open, and short news in the game's own toast (#coHud, bottom left; COS.place looks for the room).
+   · The drawings are made here, once, as SVG (ART): ink() = a flat shape with one ink line, thicker below. A friend's planet looks as its code says (globe), the same everywhere.
+   · Portraits: a figure is made from somebody's look, drawn once with the menu's own small renderer (charR, 08) into a canvas and thrown away again (FACE). One a tick.
+   · Names and messages come from other computers: cut() first, then textContent, never markup.
+   Nothing here runs in the frame: a tick four times a second, only while the page is open or somebody is there. Tests: tools/friends/fake-co.js, tools/friends/screens.py; with the real CO and two pages: tools/friends/two.py */
+var COS={co:null,typing:false,log:null,who:new Map(),role:null,st:null};
+{
+const K='#14112b',C='#f6ecd2',Y='#ffd24a',RD='#e8523f',W='#fffaf0',N='#2c2347',M='#ead9a8',T='#c9b98f',WD='#8a5a34',TAU=Math.PI*2,calm=matchMedia('(prefers-reduced-motion:reduce)');
+const co=()=>typeof CO!=='undefined'&&CO||null,line_=()=>typeof LINE!=='undefined'&&LINE||null,cov=()=>typeof COV!=='undefined'&&COV||null,can=()=>!!see()?.can;
+/* what stands. The host has closed, or the line is gone for good: CO is through with it then, but he still stands on his friend's planet until he flies home (COV.left, seconds): 'gone' */
+const rows=x=>Array.isArray(x)?x.filter(q=>q&&typeof q==='object'):[],see=()=>{const c=co();if(!c||!c.see)return null;let s=null;try{s=c.see()||null;if(!s||typeof s!=='object')return null;for(const k of['who','friends','log'])s[k]=rows(s[k]);for(const k of['me','may'])if(!s[k]||typeof s[k]!=='object')s[k]={};/* no line: nobody's is good */if(s.st==='lost')s.who=s.who.map(w=>({...w,ms:null}));const v=cov(),l=!s.role&&v?v.left():null;if(l!==null)Object.assign(s,{role:'guest',st:'gone',left:l,host:c.last||null,code:c.code||'',who:[]});}catch(e){}return s;},goHome=()=>{const c=co(),v=cov();if(c?.role==='guest')c.home();else if(v&&v.left()!==null)v.home();};
+/* whatever somebody else wrote: one line, no signs that turn or pile up the letters round it, n letters at most */
+const cut=(s,n)=>[...String(s??'').replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g,' ').replace(/(\p{M}{2})\p{M}+/gu,'$1').replace(/\s+/g,' ').trim()].slice(0,n).join('');
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;},put=(e,x)=>{if(e.textContent!==x)e.textContent=x;},svg=(c,vb,s,o='')=>{const e=el('span',c);e.setAttribute('aria-hidden','true');e.innerHTML=`<svg viewBox="${vb}" ${o}>${s}</svg>`;return e;};
+const btn=(c,x,f)=>{const b=el('button',c,x);b.type='button';if(f)b.onclick=f;return b;};
+/* ================= the drawings ================= */
+const f1=v=>+v.toFixed(1),rnd=s=>()=>(s=Math.imul(s^s>>>15,2246822519)+0x9e3779b9|0,((s^s>>>13)>>>0)/4294967296),hash=t=>{let h=2166136261;for(const c of String(t))h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>15;return h>>>0;};
+/* a soft closed line through points; a circle drawn by hand */
+const loop=P=>{const n=P.length,q=i=>P[(i+n)%n];let d=`M${f1(P[0][0])} ${f1(P[0][1])}`;for(let i=0;i<n;i++){const a=q(i-1),b=q(i),c=q(i+1),e=q(i+2);d+=`C${f1(b[0]+(c[0]-a[0])/6)} ${f1(b[1]+(c[1]-a[1])/6)} ${f1(c[0]-(e[0]-b[0])/6)} ${f1(c[1]-(e[1]-b[1])/6)} ${f1(c[0])} ${f1(c[1])}`;}return d+'Z';};
+const ball=(x,y,r,sd=1,sq=1,n=11,am=.016)=>{const R=rnd(sd),o=R()*6;return loop([...Array(n)].map((_,i)=>{const a=o+i/n*TAU,k=r*(1+(R()-.5)*2*am);return[x+Math.cos(a)*k,y+Math.sin(a)*k*sq];}));};
+const ink=(d,c,t=3.2,s=1.5,l=K)=>`<path d="${d}" fill="${l}" stroke="${l}" stroke-width="${f1(t*2)}" transform="translate(${f1(s*.8)} ${f1(s*1.15)})"/><path d="${d}" fill="${c}" stroke="${l}" stroke-width="${f1(t*2)}" paint-order="stroke"/>`;
+const line=(d,w=3,c=K,o='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" ${o}/>`,G=(s,t='')=>`<g ${t} stroke-linecap="round" stroke-linejoin="round">${s}</g>`;let cid=0;const clip=(d,s)=>{const i='coK'+(++cid);return`<clipPath id="${i}"><path d="${d}"/></clipPath><g clip-path="url(#${i})">${s}</g>`;};
+const ART={};
+/* the rocket, nose up, its foot at 0 0, 200 high */
+ART.rocket=()=>{const hull='M2 -196C25 -178 42 -140 43 -100C43 -74 35 -52 27 -38C10 -33 -11 -33 -28 -38C-36 -53 -44 -76 -43 -101C-41 -141 -22 -178 2 -196Z';
+ return G(`<g class="coFl"><path d="M-17 -30C-23 -10 -9 4 -1 27C9 4 22 -10 17 -30Z" fill="${Y}" stroke="${K}" stroke-width="6" paint-order="stroke"/><path d="M-8 -30C-10 -16 -4 -6 0 5C4 -6 10 -16 8 -30Z" fill="${W}"/></g>
+ ${ink('M-33 -92C-58 -80 -73 -50 -71 -12C-60 -25 -44 -34 -27 -37C-22 -54 -24 -75 -33 -92Z',RD)}${ink('M33 -92C58 -81 74 -50 72 -11C60 -25 44 -34 27 -37C22 -54 24 -75 33 -92Z',RD)}
+ ${ink('M-20 -42C-22 -34 -24 -28 -26 -22C-10 -16 11 -16 27 -22C25 -28 22 -34 20 -42Z',T)}${line('M2 -196C-1 -209 3 -219 14 -224',11)}${line('M2 -196C-1 -209 3 -219 14 -224',4.6,C)}<circle cx="17" cy="-226" r="8.500" fill="${RD}" stroke="${K}" stroke-width="7" paint-order="stroke"/>
+ ${ink(hull,C)}${clip(hull,`<path d="M-50 -147C-22 -137 24 -137 52 -148L40 -210L-40 -210Z" fill="${RD}"/><path d="M-60 -53C-24 -44 24 -44 60 -53L60 -30L-60 -30Z" fill="${M}"/><path d="M-56 -88L-26 -92L-21 -70L-52 -61Z" fill="#c98a52"/><path d="M20 -194C41 -150 45 -80 20 -30L60 -30L60 -194Z" fill="${K}" fill-opacity=".15"/>
+ ${line('M-46 -146C-18 -136 20 -136 46 -147M-46 -54C-14 -45 14 -45 46 -54',3.6)}${line('M-50 -89L-26 -92L-21 -70L-50 -61M-23.500 -86L-29 -85M-21.500 -78L-27 -77M-34 -65L-33 -70',2.6)}${line('M-24 -160C-19 -171 -13 -179 -6 -186',4,W)}`)}
+ <circle cx="1" cy="-101" r="20.500" fill="${T}" stroke="${K}" stroke-width="6" paint-order="stroke"/><circle cx="1" cy="-101" r="13" fill="${N}" stroke="${K}" stroke-width="5" paint-order="stroke"/>${line('M-7 -104C-6 -109 -2 -112 3 -112',3.4,W)}
+ ${ink('M-7 -64C-9 -48 -9 -28 -5 -10C-1 -7 3 -7 6 -10C9 -28 9 -48 7 -64C3 -69 -3 -69 -7 -64Z',RD)}`);};
+/* a small crooked house, its doorstep at 0 0. The door turns on its hinge (.coDoor), behind it and in the window is light (.coLit) */
+const DO='M-29 2C-31 -14 -31 -31 -27 -42C-20 -49 -10 -49 -4 -43C-2 -30 -2 -12 -4 3Z';
+ART.house=(roof=RD)=>{const wall='M-39 1C-43 -18 -46 -42 -45 -62C-14 -67 14 -66 47 -62C46 -40 42 -18 38 2C14 6 -14 6 -39 1Z';
+ return G(`${ink('M21 -88L25 -123L43 -121L44 -80Z',T,2.8)}${ink('M19 -121C28 -125 41 -124 49 -121L51 -130C40 -134 28 -135 19 -131Z',roof,2.6,1)}
+ ${ink(wall,C)}${clip(wall,`<path d="M27 -70L60 -70L60 10L18 10C25 -14 28 -42 27 -70Z" fill="${K}" fill-opacity=".13"/>`)}
+ <path d="M10 -46C17 -48 24 -48 31 -46C32 -39 31 -33 29 -27C23 -25 17 -25 11 -27C9 -33 9 -39 10 -46Z" class="coLit" stroke="${K}" stroke-width="5.600" paint-order="stroke"/>${line('M20.500 -47L20 -26M10 -36.500L30 -36',2.6)}
+ <path d="${DO}" class="coLit" stroke="${K}" stroke-width="6" paint-order="stroke"/><g class="coDoor"><path d="${DO}" fill="${WD}" stroke="${K}" stroke-width="2.600"/>${line('M-20.500 -45L-20.500 1M-12 -46L-12 2',2)}<circle cx="-8.500" cy="-19" r="2.800" fill="${Y}" stroke="${K}" stroke-width="2"/></g>
+ ${ink('M-66 -56C-42 -70 -19 -92 -5 -121C-3 -125 3 -126 5 -122C20 -92 42 -72 67 -60C66 -54 62 -50 56 -49C24 -61 -22 -61 -55 -45C-61 -47 -65 -51 -66 -56Z',roof)}${line('M-36 -68C-29 -64 -22 -65 -17 -70M-13 -90C-7 -86 1 -86 7 -91M15 -70C22 -66 29 -67 35 -72',2.4)}`);};
+ART.tree=(c='#7d9a4a')=>G(`${ink('M-5 2C-4 -14 -4 -24 -6 -34L7 -34C5 -22 5 -12 6 2Z',WD,2.6)}${ink('M-24 -34C-34 -40 -34 -56 -22 -60C-22 -76 2 -84 12 -72C26 -74 34 -58 26 -48C30 -36 14 -28 4 -33C-6 -26 -18 -27 -24 -34Z',c,2.8)}${line('M-12 -50C-8 -46 -2 -46 2 -50M8 -60C12 -57 16 -58 18 -61',2.4)}`);
+/* somebody's planet, middle at 0 0: colours, pattern and ring follow from a text (the code) */
+const PC=[['#4f9a94','#3b7d7a'],['#d9a441','#b9822c'],['#c8604a','#a4463a'],['#86a255','#678340'],['#6c9fc0','#4f80a6'],['#8a68ad','#6c4d90'],['#d98d8a','#bd6c6e'],['#cbb27a','#a98f58']],RF=[RD,Y,'#4f80a6','#86a255','#8a68ad'];
+ART.globe=(t,r=60,lone)=>{const h=hash(t),q=rnd(h||7);for(let i=0;i<4;i++)q();const c=PC[h%PC.length],sd=h%997+3,d=ball(0,0,r,sd,1,11,.014),k=q()*4|0,ring=q()<.3,u=r/60,e=(a,b)=>f1(r*a)+' '+f1(r*b);let s='';
+ if(k===0)for(const[a,l,w]of[[q()*6,.42,.5],[q()*6+2,.6,.34],[q()*6+4,.75,.26]])s+=`<path d="${ball(Math.cos(a)*l*r,Math.sin(a)*l*r,r*w,sd+a*9|0,.72,8,.22)}" fill="${c[1]}"/>`;
+ else if(k===1)for(const[y,b]of[[-.62,.16],[-.18,.26],[.42,.17]]){const j=y+(q()-.5)*.1;s+=`<path d="M${e(-1.1,j)}C${e(-.4,j+.16)} ${e(.4,j+.12)} ${e(1.1,j-.06)}L${e(1.1,j+b-.06)}C${e(.4,j+b+.15)} ${e(-.4,j+b+.13)} ${e(-1.1,j+b)}Z" fill="${c[1]}"/>`;}
+ else if(k===2)for(let i=0;i<6;i++){const a=i*1.07+q(),l=i?.32+.46*q():.1,w=r*(.10+.10*q());s+=`<ellipse cx="${f1(Math.cos(a)*l*r)}" cy="${f1(Math.sin(a)*l*r)}" rx="${f1(w)}" ry="${f1(w*.72)}" fill="${c[1]}"/>`;}
+ else{s+=`<path d="${ball(-r*.2,-r*1.02,r*.62,sd,.62,9,.12)}${ball(r*.25,r*1.05,r*.55,sd+4,.6,9,.12)}" fill="${C}" fill-opacity=".85"/>`;for(let i=0;i<7;i++)s+=`<circle cx="${f1((q()-.5)*1.5*r)}" cy="${f1((q()-.5)*.7*r)}" r="${f1((1.6+q()*2.4)*u)}" fill="${c[1]}"/>`;}
+ const rg=`M${e(-.93,-.16)}C${e(-1.6,.24)} ${e(-1.45,.6)} ${e(-.3,.4)}C${e(.7,.2)} ${e(1.6,-.32)} ${e(1.42,-.54)}C${e(1.35,-.66)} ${e(1.12,-.6)} ${e(.9,-.5)}`;
+ return G(`${ink(d,c[0],3.4*Math.sqrt(u),1.4*u)}${clip(d,s+`<path d="M${e(.28,-1.1)}C${e(.95,-.4)} ${e(.9,.6)} ${e(-.1,1.1)}L${e(1.2,1.2)}L${e(1.2,-1.2)}Z" fill="${K}" fill-opacity=".16"/>`)}${line(`M${e(.7,-.42)}C${e(.9,-.1)} ${e(.86,.3)} ${e(.62,.58)}M${e(.5,-.36)}C${e(.66,-.1)} ${e(.64,.2)} ${e(.48,.42)}`,f1(2.4*u),K,'stroke-opacity=".75"')}${line(`M${e(-.72,-.32)}C${e(-.62,-.52)} ${e(-.5,-.62)} ${e(-.34,-.7)}`,f1(4*u),W,'stroke-opacity=".9"')}
+ ${ring?line(rg,f1(11*u))+line(rg,f1(5*u),C):''}${lone?'':`<g transform="translate(${e(0,-.95)}) scale(${f1(u*5)/10})">${ART.house(RF[h>>>5&7]||RD)}</g>${q()<.6?`<g transform="translate(${e(.62,-.74)}) rotate(40) scale(${f1(u*4.6)/10})">${ART.tree(h&64?'#86a255':'#c98a2f')}</g>`:''}`}`);};
+/* his own: the small one Little stands on in this menu, with a house. .coBeam = the light out of the open door */
+ART.mine=(r=80,sd=1)=>{const u=r/80,e=(a,b)=>f1(u*a)+' '+f1(u*b);return G(`<path d="${ball(0,0,r,5,1,11,.012)}" fill="${N}" stroke="${C}" stroke-width="${f1(4.6*u)}"/>${line(`M${e(54,-14)}C${e(66,2)} ${e(69,26)} ${e(58,44)}M${e(41,-9)}C${e(51,4)} ${e(53,23)} ${e(46,38)}M${e(28,-4)}C${e(35,6)} ${e(37,18)} ${e(33,29)}${ball(-44*u,6*u,12*u,3,.7,8,.06)}${ball(-20*u,48*u,12*u,4,.62,8,.06)}${ball(6*u,30*u,5*u,5,.7,8,.06)}`,f1(3.2*u),C,'stroke-opacity=".8"')}
+ <path class="coBeam" d="M${e(-29,-78)}L${e(-5,-77)}C${e(0,-58)} ${e(4,-40)} ${e(12,-22)}C${e(-8,-14)} ${e(-34,-14)} ${e(-54,-24)}C${e(-44,-42)} ${e(-36,-58)} ${e(-29,-78)}Z" fill="url(#coBm)"/><linearGradient id="coBm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${Y}" stop-opacity=".95"/><stop offset="1" stop-color="${Y}" stop-opacity=".12"/></linearGradient><g transform="translate(${e(50*sd,-60)}) rotate(${38*sd}) scale(${f1(u*8)/10})">${ART.tree()}</g><g transform="translate(0 ${f1(-77*u)}) scale(${f1(u*10)/10})">${ART.house()}</g>`);};
+/* paper: a label cut by hand, its ink line inside */
+ART.paper=(w,h,sd=3)=>{const R=rnd(sd),j=n=>(R()-.5)*n,P=(m,q)=>{const a=m,b=w-m,c=m,d=h-m;return`M${f1(a+j(q))} ${f1(c+j(q))}C${f1(w*.3)} ${f1(c-3+j(q))} ${f1(w*.7)} ${f1(c-2+j(q))} ${f1(b+j(q))} ${f1(c+j(q))}C${f1(b+3)} ${f1(h*.35)} ${f1(b+2)} ${f1(h*.7)} ${f1(b+j(q))} ${f1(d+j(q))}C${f1(w*.7)} ${f1(d+3+j(q))} ${f1(w*.3)} ${f1(d+2+j(q))} ${f1(a+j(q))} ${f1(d+j(q))}C${f1(a-3)} ${f1(h*.7)} ${f1(a-2)} ${f1(h*.35)} ${f1(a+j(q))} ${f1(c+j(q))}Z`;};const o=P(6,5);return`<path d="${o}" fill="${K}" transform="translate(5 6)"/><path d="${o}" fill="${C}"/><path d="${P(15,3)}" fill="none" stroke="${K}" stroke-width="2.800" stroke-linejoin="round"/>`;};
+ART.pencil=G(`${ink('M-7 -62L8 -60L7 -14L0 2L-8 -14Z',Y,2.8,1)}${ink('M-8 -76C-4 -79 6 -78 9 -75L8 -60L-7 -62Z','#d98d8a',2.8,1)}<path d="M-8 -14L0 2L7 -14C3 -18 -3 -18 -8 -14Z" fill="${M}"/>${line('M-8 -14C-3 -18 3 -18 7 -14M0 -61L0 -17',2.4)}<path d="M-3 -4L0 3L3 -4Z" fill="${K}"/>`);
+ART.cross=G(line('M4 4C10 9 16 16 21 21M21 3C15 9 9 16 3 22',9)+line('M4 4C10 9 16 16 21 21M21 3C15 9 9 16 3 22',4.2,'currentColor'));
+/* how good the line is: up to three waves, as when somebody calls */
+ART.waves=G([['M4 14C8 19 8 27 4 32',1],['M12 8C19 17 19 29 12 38',2],['M20 2C30 15 30 31 20 44',3]].map(q=>`<path class="w${q[1]}" d="${q[0]}" fill="none" stroke-width="4.600"/>`).join(''));
+/* a short stroke of the brush, for under a letter */
+ART.dash=(c,sd)=>{const R=rnd(sd),j=n=>f1((R()-.5)*n);return`<path d="M2 ${6+ +j(3)}C10 ${3+ +j(2)} 26 ${3+ +j(2)} 38 ${5+ +j(3)}C36 ${9+ +j(1)} 30 ${9.5+ +j(1)} 20 ${9.6+ +j(1)}C12 ${10+ +j(1)} 6 ${9.5+ +j(1)} 2 ${6+ +j(3)}Z" fill="${c}"/>`;};
+ART.home=G(`${ink('M8 22L8 40C16 42 28 42 35 40L35 22Z',C,2.6,1)}${ink('M2 24C10 18 17 10 21 3C26 11 33 18 41 23C40 26 38 27 36 27C26 22 16 22 7 28C5 27 3 26 2 24Z',RD,2.6,1)}<path d="M17 41L17 30C20 27 24 27 27 30L27 41Z" fill="${Y}" stroke="${K}" stroke-width="2.600"/>`);
+/* ================= portraits: head and shoulders of somebody's figure ================= */
+const FACE=COS.face={M:new Map(),q:[],J:null,W:260,H:400,n:0};
+{let S=null,cam=null;const key=l=>{let j='';try{/* his tools and his night things aren't in the picture */const{tl,nw,...q}=l||{};j=JSON.stringify(q)||'';}catch(e){}return j.length>2400?'{}':j||'{}';};
+/* → a canvas, or null while it isn't drawn yet (COS.up runs again once it is) */
+FACE.get=l=>{const j=key(l);const g=FACE.M.get(j);if(g===undefined){FACE.M.set(j,null);FACE.q.push(j);while(FACE.M.size>40)FACE.M.delete(FACE.M.keys().next().value);}return g||null;};
+const stage=()=>{if(S)return;S=new THREE.Scene();const a=new THREE.DirectionalLight(0xfff2dd,2.8);a.position.set(-2,4,5);const b=new THREE.DirectionalLight(0xffe9c8,2.2);b.position.set(3,2.5,-2.5);const f=new THREE.DirectionalLight(0xffffff,.15);f.position.set(0,-1,3);S.add(a,b,f,S.h=new THREE.HemisphereLight(0xdfeaff,0x8a7a66,1.35));cam=new THREE.PerspectiveCamera(20,FACE.W/FACE.H,.1,30);/* room for a wizard's hat above */const h=1.18*FACE.H/300,y=.41+h/2,d=h/2/Math.tan(cam.fov*Math.PI/360);cam.position.set(0,y+d*.05,d);cam.lookAt(0,y,0);cam.layers.enableAll();cam.updateProjectionMatrix();};
+const make=j=>{let L=null;try{L=profClean({look:JSON.parse(j)},'f').look;}catch(e){}const C0=TOON.cfg;let T_=null;TOON.cfg={...C0,wear:null,hat:'none',top:'none',...(L||{}),model:'little'};try{T_=newToon();}finally{TOON.cfg=C0;}T_.own=false;T_.wear=L&&L.wear||null;T_.dark=1-Math.min(1,new THREE.Color(L&&L.lskin||'#28272b').getHSL({}).l/.3);return T_;};
+const free=T_=>{T_.root.removeFromParent();const keep=new Set();TOON.tplLittle.traverse(o=>{if(o.isMesh)keep.add(o.geometry);});T_.root.traverse(o=>{if(o.isMesh&&o.geometry&&!keep.has(o.geometry)&&!o.geometry.userData.shared)o.geometry.dispose();});};
+FACE.step=()=>{if(!FACE.J&&!FACE.q.length||!TOON.tplLittle||$('charCv').offsetParent&&getComputedStyle($('charCv')).visibility!=='hidden')return false;if(!charR){try{showChar();}catch(e){}if(!charR)return false;}stage();
+ if(!FACE.J){const j=FACE.q.shift();try{FACE.J={j,T:make(j),n:0};}catch(e){console.warn('portrait',e);FACE.J=null;return false;}}
+ const J=FACE.J,T_=J.T,w=T_.wear;S.add(T_.root);T_.root.rotation.y=.32;const st={speed:0,air:false,vy:0,swim:false,armor:null,dive:null,held:null,wear:w,own:0,headYaw:-.22,headPitch:0};
+ /* his clothes are cut a slice at a time */if(w&&!CLO.ready(w)&&++J.n<90)return true;
+ try{for(let i=0;i<3;i++)toonAnim(T_,1/20,st);if(w)CLO.put(T_,w);S.h.intensity=1.35+2.2*T_.dark;const r=charR,sz=r.getSize(new THREE.Vector2()),pr=r.getPixelRatio();r.setPixelRatio(1);r.setSize(FACE.W,FACE.H,false);r.setClearColor(0,0);r.clear();r.render(S,cam);
+  /* the hat may stand out over the moon behind him, below he is cut off along its edge */const c=document.createElement('canvas');c.width=FACE.W;c.height=FACE.H;const x=c.getContext('2d'),cx=FACE.W/2,cy=FACE.H-FACE.W*.5,R_=FACE.W*.44;x.beginPath();x.rect(0,0,FACE.W,cy);x.arc(cx,cy,R_,0,Math.PI);x.clip();x.drawImage(r.domElement,0,0);r.setPixelRatio(pr);r.setSize(sz.x,sz.y,false);FACE.M.set(J.j,c);FACE.n++;}catch(e){console.warn('portrait',e);}
+ free(T_);FACE.J=null;COS.up();return true;};}
+const look=w=>{if(w.me)try{return profLook();}catch(e){return{};}const p=co()?.P?.get?.(w.id);return p&&p.l||w.l||{};};
+/* the round picture: a paper moon, he in front of it, the waves of his line beside him */
+const disc=c=>{const e=svg('coDisc '+(c||''),'0 -100 260 400',`<path class="mo" d="${ball(130,170,119,9,1,12,.012)}"/><g class="cr" fill="none" stroke-width="4" stroke-linecap="round"><path d="M203 112C211 108 222 114 222 123C222 132 210 136 203 130M38 146C45 141 56 146 54 156C52 163 42 164 36 158M196 226C206 220 218 226 217 236M52 226C58 233 67 233 73 228"/></g>`);const cv=el('canvas');cv.width=FACE.W;cv.height=FACE.H;e.appendChild(cv);return e;};
+const face=(e,w)=>{const cv=e.querySelector('canvas'),g=FACE.get(look(w));if(cv._g===g)return;cv._g=g;const x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);if(g)x.drawImage(g,0,0);};
+/* three waves good, two slower, one bad: a step back only when it is clearly worse */
+const lvl=(ms,was)=>ms==null||!isFinite(ms)?0:ms<(was===3?115:90)?3:ms<(was>=2?270:220)?2:1,LVL=['','Bad line','Slow line','Good line'];
+/* everybody who's here. o.kick: the host may send them home */
+const seats=(box,s,o={})=>{const L=s.who.slice(0,s.max||8).sort((a,b)=>(b.host?1:0)-(a.host?1:0)),id=L.map(w=>w.id+(w.me?'*':'')+(w.host?'!':'')).join('|')+'/'+(s.max||8);if(box._id!==id){box._id=id;const old=new Map((box._L||[]).map(q=>[q.id,q]));box._L=[];box.replaceChildren();
+  for(const w of L){let q=old.get(w.id);if(!q){q={id:w.id,e:el('div','coSeat new'),lv:0};q.d=disc();q.d.appendChild(svg('coWv','0 0 34 46',ART.waves));q.b=el('b');q.s=el('small');q.e.append(q.d,q.b,q.s);if(o.kick&&!w.me){q.k=btn('coKick','Send home');once(q.k,'Send home','Sure?',()=>{cue('off');co()?.kick(w.id);});q.e.appendChild(q.k);}}if(w.host&&!q.h){q.h=svg('coHm','0 0 44 44',ART.home);q.d.appendChild(q.h);}box._L.push(q);box.appendChild(q.e);}
+  for(let i=L.length;i<(s.max||8);i++){const e=el('div','coSeat none');e.appendChild(svg('coDisc','0 -100 260 400',`<path class="mo" d="${ball(130,170,113,i*7+3,1,12,.014)}"/>`));box.appendChild(e);}}
+ box._L.forEach((q,i)=>{const w=L[i];put(q.b,cut(w.n,14)||'?');put(q.s,w.here?w.me?'you':'':w.host?'away':w.me?'':'on the way');q.e.classList.toggle('out',!w.here);face(q.d,w);const v=w.me?0:q.lv=lvl(w.ms,q.lv);if(q.v!==v){q.v=v;q.d.dataset.v=v;q.d.querySelector('.coWv').title=LVL[v];}});};
+/* a word that asks once: the second click within 4 s does it. sure = the word then, t = something said meanwhile */
+const once=(b,x,sure,f,ask)=>{let t=0;const back=()=>{clearTimeout(t);t=0;b.classList.remove('sure');b.textContent=typeof x==='function'?x():x;b._ask=0;if(ask)ask(0);};b.onclick=()=>{if(!t&&(!b._free||!b._free())){b.classList.add('sure');b.textContent=sure;b._ask=1;t=setTimeout(back,4000);if(ask)ask(1);return;}back();f();};b._back=back;return b;};
+/* ================= the page ================= */
+const WHY={__proto__:null,nobody:'Nobody answers. Is their planet open?',noline:'No direct line between your homes',same:'You are in the same home. Allow Little Orbit in Windows\' firewall on both computers.',offline:'No internet',version:'Not the same version. Restart both games.',full:'Their planet is full',sent:'You were sent home',left:'Their planet is closed now',lost:'The line broke',own:'That\'s your own planet',bad:'Their planet didn\'t load. Try again.',busy:'You were busy. Try again.'},NOT={__proto__:null,fight:'Not during a fight',flight:'Not while you fly',party:'Not during a party',new:'You need a planet of your own first'};
+/* the reason he has seen already */let seenWhy='';
+const VW={},wob=e=>{if(!e)return;cue('nope');if(!calm.matches)e.animate([{rotate:'0deg'},{rotate:'-3deg'},{rotate:'2.6deg'},{rotate:'-1.8deg'},{rotate:'1deg'},{rotate:'0deg'}],{duration:340});};
+const AB='23456789ABCDEFGHJKMNPQRSTUVWXYZ',filt=s=>[...String(s).toUpperCase()].filter(c=>AB.includes(c)).join(''),tidy=s=>{const l=line_();try{return l?l.tidy(s):null;}catch(e){return null;}},shown=c=>{const l=line_();try{return l?l.show(c):String(c||'');}catch(e){return'';}};
+/* ---- nothing going on ---- */
+VW.idle=()=>{const e=el('div','coV coIdle'),V={e};let after=null;
+ /* the label with his name */
+ const tag=el('label','coTag');tag.append(svg('coPap','0 0 430 108',ART.paper(430,108,4),'preserveAspectRatio="none"'),el('span','coCap','Name'));const nm=V.nm=el('input');nm.id='coName';nm.maxLength=14;nm.autocomplete='off';nm.spellcheck=false;nm.setAttribute('aria-label','Name');tag.append(nm,svg('coPen','-20 -84 40 92',ART.pencil));
+ const save=()=>{const n=cut(nm.value,14),was=cut(see()?.me?.n,14);if(nm.value!==n)nm.value=n;if(!n){nm.value=was;return!!was;}if(n!==was){cue('sign');try{co()?.name(n);}catch(x){}}return true;};
+ nm.addEventListener('change',save);const named=f=>{if(save())return f();after=f;wob(tag);nm.focus();};
+ nm._go=()=>{if(!cut(nm.value,14)&&!cut(see()?.me?.n,14))return wob(tag);save();const f=after;after=null;if(f)f();else{const P=V.o.disabled?V.i:V.o;P.focus({preventScroll:true});}};
+ /* the two ways */
+ const two=el('div','coTwo'),o=V.o=btn('coPick coA','');o.append(svg('','-172 -212 344 300',ART.mine(80)),el('b','','Open my planet'));V.on=el('small','coNo');o.appendChild(V.on);o.onclick=()=>named(()=>{seenWhy=see()?.why||'';if(co()?.open()===false)seenWhy='';V.up(see());});
+ const v=el('div','coPick coB'),lb=el('label');lb.htmlFor='coIn';V.b=svg('','-196 -196 392 300',`<path class="coDots" d="M-176 84C-150 40 -120 8 -84 -14C-40 -40 0 -52 42 -62" fill="none" stroke="${C}" stroke-width="7" stroke-linecap="round" stroke-dasharray=".1 19"/><g transform="translate(112 -52)"><path class="coGh" d="${ball(0,0,62,8,1,12,.02)}"/><g class="coGl"></g></g><g class="coRk" transform="translate(-84 38) rotate(62) scale(.66)">${ART.rocket()}</g>`);
+ lb.append(V.b,el('b','','Visit a friend'));const cd=el('div','coCode'),inp=V.i=el('input');inp.id='coIn';inp.autocomplete='off';inp.spellcheck=false;inp.setAttribute('aria-label','Code');const pl=el('span','coPl'),I=[];for(let i=0;i<8;i++){if(i===4)pl.appendChild(el('u'));const q=el('i');I.push(q);pl.appendChild(q);}
+ const go=V.g=btn('coGo','Go');cd.append(pl,inp,go);V.w=el('p','coWhy');V.w.setAttribute('role','status');v.append(lb,cd,V.w);two.append(o,v);
+ let gl='';const draw=()=>{const s=inp.value,a=document.activeElement===inp?inp.selectionStart:-1;I.forEach((q,i)=>{put(q,s[i]||'');q.classList.toggle('at',a>=0&&(i===a||a===8&&i===7&&s.length===8));q.classList.toggle('end',a===8&&i===7);q.classList.toggle('on',!!s[i]);});const c=s.length===8?tidy(s):null;go.disabled=!c||inp.disabled;v.classList.toggle('ok',!!c&&!inp.disabled);const k=c||'';if(k!==gl){gl=k;V.b.querySelector('.coGl').innerHTML=k?ART.globe(k,62):'';}};V.draw=draw;
+ const set=(s,p)=>{inp.value=s.slice(0,8);const c=Math.min(8,p??8);inp.setSelectionRange(c,c);seenWhy=see()?.why||'';V.up(see());draw();};
+ inp.addEventListener('input',()=>{const p=inp.selectionStart,a=filt(inp.value.slice(0,p));set(filt(inp.value),a.length);});
+ /* pasted: the code out of a whole sentence, or some letters of one */
+ inp.addEventListener('paste',x=>{x.preventDefault();const t=String(x.clipboardData?.getData('text')||'').slice(0,2000),c=tidy(t);if(c)return set(c);const q=filt(t);if(q&&t.trim().length<=11)return set(q);wob(cd);});
+ inp.addEventListener('drop',x=>x.preventDefault());for(const k of['focus','blur','keyup','select'])inp.addEventListener(k,draw);
+ cd.addEventListener('pointerdown',x=>{if(x.target===go)return;x.preventDefault();if(inp.disabled)return;let n=0;for(const q of I){const r=q.getBoundingClientRect();if(x.clientX>r.left+r.width*.5)n++;}inp.focus({preventScroll:true});n=Math.min(n,inp.value.length);inp.setSelectionRange(n,n);draw();});
+ const visit=c=>named(()=>{seenWhy=see()?.why||'';if(co()?.visit(c)===false){seenWhy='';wob(cd);V.up(see());}else cue('swap');});inp._go=go.onclick=()=>{const c=tidy(inp.value);if(!c){wob(cd);inp.focus();return;}visit(c);};
+ /* planets he has been to: on one orbit, a click flies there */
+ const sky=V.s=el('div','coSky');let ids='';
+ V.up=s=>{if(!s)return;const m=s.may||{},n=cut(s.me?.n,14);if(document.activeElement!==nm&&nm.value!==n&&(n||!nm.value))nm.value=n;tag.classList.toggle('none',!n);
+  o.disabled=!!m.open;put(V.on,m.open?NOT[m.open]||'Not now':'');inp.disabled=!!m.visit;v.classList.toggle('off',!!m.visit);const w=m.visit&&m.visit!==m.open?NOT[m.visit]||'Not now':s.why&&s.why!==seenWhy&&!m.visit?WHY[s.why]||NOT[s.why]||'':'';put(V.w,w);V.w.classList.toggle('no',!!m.visit);
+  const L=(Array.isArray(s.friends)?s.friends:[]).slice(0,24).sort((a,b)=>(b.t||0)-(a.t||0)),k=JSON.stringify(L.map(f=>[f.code,f.n,f.pl]));if(k!==ids){ids=k;sky.replaceChildren();sky.hidden=!L.length;e.classList.toggle('few',!L.length);for(const f of L){const q=el('div','coWas'),b=btn('coFly','',()=>visit(f.code));b.append(svg('','-84 -106 168 176',ART.globe(f.code,56)),el('b','',cut(f.pl,24)||'?'),el('small','',cut(f.n,14)));const x=btn('coX','',()=>{cue('off');co()?.forget(f.code);});x.title='Forget';x.setAttribute('aria-label','Forget '+cut(f.pl,24));x.appendChild(svg('','0 0 25 26',ART.cross));q.append(b,x);sky.appendChild(q);}}
+  for(const b of sky.querySelectorAll('.coFly'))b.disabled=!!m.visit;draw();};
+ e.append(tag,two,sky);return V;};
+/* ---- his planet is open ---- */
+const own=()=>{try{return worldName(co().hid0||(CREATIVE?'home':'nhome'));}catch(e){return'';}};
+VW.host=()=>{const e=el('div','coV coHost'),V={e};let said='',st=0,code='';
+ const big=el('div','coBig');big.append(svg('coArt','0 0 915 292',`<path d="M243 98C254 84 270 66 286 55C480 46 690 38 886 38C892 92 896 160 898 232C700 240 482 248 292 252C274 242 256 226 245 212C241 174 240 136 243 98Z" fill="${K}" transform="translate(7 9)"/><path d="M243 98C254 84 270 66 286 55C480 46 690 38 886 38C892 92 896 160 898 232C700 240 482 248 292 252C274 242 256 226 245 212C241 174 240 136 243 98Z" fill="${C}"/>
+  <path d="M259 104C268 92 282 78 294 69C486 60 690 52 872 52C878 100 882 160 883 218C700 226 488 234 298 238C285 230 270 217 260 206C256 170 256 138 259 104Z" fill="none" stroke="${K}" stroke-width="3.200" stroke-linejoin="round"/><g transform="translate(108 206)" class="coMe">${ART.mine(64)}</g>
+  <circle cx="284" cy="152" r="21" fill="${RD}" stroke="${K}" stroke-width="3.200"/><circle cx="284" cy="152" r="10" fill="#1d1426" stroke="${K}" stroke-width="3.200"/>${G(line('M139 46C152 16 196 12 214 44C232 78 226 116 252 140C264 150 276 154 284 152',9)+line('M139 46C152 16 196 12 214 44C232 78 226 116 252 140C264 150 276 154 284 152',4,'#e2c48f')+line('M139 46C152 16 196 12 214 44C232 78 226 116 252 140C264 150 276 154 284 152',4,'#a87d46','stroke-dasharray="3 7"'))}`));
+ const on=el('div','coOn'),pn=el('small'),L=el('div','coL');L.setAttribute('aria-label','Code');on.append(pn,L);big.appendChild(on);
+ const row=el('div','coRow'),say=el('p','coSt');say.setAttribute('role','status');const cp=btn('coBtn','Copy',async()=>{const t=shown(code);let ok=false;try{await navigator.clipboard.writeText(t);ok=true;}catch(x){const a=el('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';$('menu').appendChild(a);const f=document.activeElement;a.select();try{ok=document.execCommand('copy');}catch(x2){}a.remove();f?.focus?.();}if(!ok)return cue('nope');cue('copy');cp.textContent='Copied';cp.classList.add('did');clearTimeout(st);st=setTimeout(()=>{cp.textContent='Copy';cp.classList.remove('did');},1800);});
+ const nw=btn('coBtn');once(nw,'New code','Sure?',()=>{cue('page');co()?.fresh();},a=>{said=a?((see()?.who||[]).length>1?'Everybody flies home. Friends':'Friends')+' need the new one then':'';if(V.up)V.up(see());});nw._back();row.append(say,cp,nw);
+ const S=el('div','coSeats'),ft=el('div','coFoot'),n=el('span','coN'),x=btn('coRed');once(x,'Close my planet','Everybody flies home. Sure?',()=>{cue('close');co()?.shut();});x._back();x._free=()=>(see()?.who||[]).length<2;const hi=hint();ft.append(n,hi,x);
+ V.up=s=>{const c=cut(s.code,8),wait=s.st==='opening'||!c;e.dataset.st=s.st||'';big.classList.toggle('wait',wait);
+  const t=wait?'........':shown(c);if(L._t!==t){L._t=t;const pop=!wait&&code!==c;code=wait?code:c;L.replaceChildren();[...t].forEach((q,i)=>{const b=el('i',q==='-'?'d':'',q);b.style.setProperty('--i',i);b.style.rotate=((hash(q+i)%7)-3)*.8+'deg';b.style.translate='0 '+((hash(i+q)%5)-2)*1.2+'%';if(pop)b.classList.add('pop');L.appendChild(b);});fit();if(pop)cue('sign');}
+  put(pn,cut(s.host?.pl||own(),24));cp.disabled=nw.disabled=wait;const w=(s.who||[]).length;put(say,said||(s.st==='opening'?'Opening':s.st==='alone'?'Nobody new can get in just now':w<2?'Waiting for friends':''));say.classList.toggle('bad',s.st==='alone'&&!said);seats(S,s,{kick:1});put(n,`${Math.max(1,w)} of ${s.max||8}`);hi.style.visibility=talk()?'':'hidden';};
+ const fit=V.fit=()=>{L.style.fontSize='';const a=L.clientWidth,b=L.scrollWidth;if(b>a+1)L.style.fontSize=`calc(${Math.floor(110*a/b)}*var(--u))`;};e.append(big,row,S,ft);V.f=()=>cp.disabled?x:cp;return V;};
+/* ---- on the way to a friend, and there ---- */
+VW.guest=()=>{const e=el('div','coV coGuest'),V={e};let gl='',at=-1;
+ const w=el('div','coWay'),B=[[176,156],[300,10],[520,-16],[668,104]],P='M176 156C300 10 520 -16 668 104',pt=t=>{const u=1-t,f=i=>u*u*u*B[0][i]+3*u*u*t*B[1][i]+3*u*t*t*B[2][i]+t*t*t*B[3][i],g=i=>3*(u*u*(B[1][i]-B[0][i])+2*u*t*(B[2][i]-B[1][i])+t*t*(B[3][i]-B[2][i]));return[f(0),f(1),Math.atan2(g(1),g(0))*180/Math.PI+90];};
+ w.appendChild(svg('coArt','0 0 915 330',`<g fill="none" stroke-linecap="round"><path class="coDots" d="${P}" stroke="${C}" stroke-width="7" stroke-dasharray=".1 20"/><g class="coTorn" stroke-linejoin="round"><path d="M176 156C230 92 290 54 352 34L366 52L374 26L392 44" stroke="${RD}" stroke-width="6"/><path d="M668 104C616 62 566 38 512 26L500 44L490 18L474 36" stroke="${RD}" stroke-width="6"/></g><g class="coCall" stroke="${Y}" stroke-width="6"><path d="M147 57C158 61 165 70 166 82"/><path d="M152 34C174 41 187 57 188 80"/><path d="M158 11C190 21 209 45 210 78"/></g></g>
+  <g transform="translate(112 236)">${ART.mine(62,-1)}</g><g transform="translate(742 192)"><path class="coGh" d="${ball(0,0,90,8,1,12,.02)}"/><text class="coQ" text-anchor="middle" y="34">?</text><clipPath id="coFill"><path d="M-190 6C-120 -8 -60 10 0 2C60 -6 120 10 190 -2L190 400L-190 400Z"/></clipPath><g class="coDim"></g><g clip-path="url(#coFill)"><g class="coGl"></g></g></g><g class="coShip"><g>${ART.rocket()}</g></g>`));
+ const a=el('b','coNmA'),b=el('div','coNmB'),b1=el('b'),b2=el('small');b.append(b1,b2);const say=el('p','coSt');say.setAttribute('role','status');w.append(a,b,say);
+ const S=el('div','coSeats'),ft=el('div','coFoot'),n=el('span','coN'),x=btn('coRed','Stop',()=>{cue('close');goHome();}),h=hint();ft.append(n,h,x);const ship=w.querySelector('.coShip'),fill=w.querySelector('#coFill path');
+ V.up=s=>{const t=s.st||'',H=s.host,gone=t==='gone',there=gone||(t==='there'||t==='lost')&&co().at(),k=t==='loading'?Math.max(0,Math.min(1,+s.k||0)):t==='flying'||there?1:0;e.dataset.st=t;
+  const c=t==='searching'?'':String(s.code||'x');if(gl!==c){gl=c;for(const q of['.coDim','.coGl'])w.querySelector(q).innerHTML=c?ART.globe(c,90):'';}
+  fill.setAttribute('transform',`translate(0 ${f1(104-k*330)})`);const p=t==='searching'||t==='found'||t==='lost'&&!there?0:t==='loading'?.08+k*.5:t==='flying'?.82:1;if(p!==at){at=p;const q=pt(p);/* he stands on his own planet until it goes off, on the friend's once he's there */ship.style.transform=p===0?'translate(151px,189px) rotate(39deg) scale(.40)':p===1?'translate(683px,121px) rotate(-38deg) scale(.40)':`translate(${f1(q[0])}px,${f1(q[1])}px) rotate(${f1(q[2])}deg) scale(.40)`;}
+  put(a,cut(s.me?.n,14));put(b1,H?cut(H.pl,24):'');put(b2,H?cut(H.n,14):'');const hn=H?cut(H.n,14):'';
+  put(say,t==='searching'?'Looking for '+shown(cut(s.code,8)):t==='found'?'Found '+hn:t==='loading'?k<1?`${Math.round(k*100)} %`:READY:t==='flying'?'Off you go':t==='lost'?'The line broke. Trying again':gone?goneT(s):s.away?hn+' is away just now':'');say.classList.toggle('bad',t==='lost'||gone);
+  e.classList.toggle('low',!there||gone);S.hidden=!there||gone;n.hidden=!there||gone;h.hidden=!there;h.style.visibility=talk()?'':'hidden';if(there&&!gone){seats(S,s);put(n,`${(s.who||[]).length} of ${s.max||8}`);}put(x,there?'Fly home':'Stop');};
+ e.append(w,S,ft);V.f=()=>x;return V;};
+const READY='Ready when you are',goneT=s=>`${WHY[s.why]||WHY.left}. You fly ${s.why==='sent'?'':'home '}in ${s.left}`;
+/* a click closes the menu and opens the line to write in */
+const hint=()=>{const e=btn('coHint','',()=>{$('menuX').click();COS.say();});e.append(el('kbd','','Enter'),el('span','','Say something'));return e;};
+/* ---- the page itself, and the word that opens it ---- */
+const left_=()=>{if(mode==='idle')seenWhy=see()?.why||'';};
+const wrap=$('menuWrap'),pg=el('div');pg.id='menuCo';pg.hidden=true;for(let i=1;i<4;i++)for(const[k,c]of[['d',C],['y',Y]])pg.style.setProperty('--co-'+k+i,`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 13" preserveAspectRatio="none">${ART.dash(c,i*17+3)}</svg>`)}")`);$('emPage').prepend(pg);const tab=btn('','Friends');tab.dataset.m='co';tab.setAttribute('role','tab');tab.setAttribute('aria-selected','false');tab.hidden=true;$('menuTabs').prepend(tab);
+let mode='',view=null;const inPage=()=>!pg.hidden&&!wrap.hidden,made={};
+/* whatever goes wrong here: the Esc menu opens */COS.up=now=>{try{up(now);}catch(e){console.warn('friends',e);}};const up=now=>{const s=see();if((now||inPage())&&s){const m=s.role==='host'?'host':s.role==='guest'?'guest':'idle';if(m!==mode||!view){const had=pg.contains(document.activeElement)&&document.activeElement!==document.body,was=mode;mode=m;view=made[m]=VW[m]();pg.replaceChildren(view.e);view.up(s);$('emPage').scrollTop=0;if(was&&!calm.matches)view.e.animate([{transform:'translateX(5%) skewX(-2deg)',opacity:0},{transform:'none',opacity:1}],{duration:190,easing:'cubic-bezier(.2,.8,.3,1)'});if(had)(view.f?view.f():view.o)?.focus({preventScroll:true});}else view.up(s);}count(s);};
+/* how many are here, small beside the word */
+const num=el('sup');const count=s=>{const n=s&&(s.role==='host'||s.role==='guest'&&co().at())&&Array.isArray(s.who)?s.who.length:0;put(num,n>1?String(n):'');if(!num.parentNode)tab.appendChild(num);};
+{const t0=menuTab;menuTab=function(m){if(m==='co'&&!can())m='game';const r=t0.call(this,m);const on=m==='co';pg.hidden=!on;if(on){COS.hook();COS.up(1);tick();}else{left_();mode='';view=null;pg.replaceChildren();}title(on);return r;};}
+{const c0=closeMenu;closeMenu=function(){left_();return c0.apply(this,arguments);};}
+{const o0=openMenu;openMenu=function(t){COS.hook();/* a guest: Fly home and who's here come first */if(!t&&can()&&see().role==='guest')t='co';ti.hidden=tab.hidden=!can();row_();count(see());const r=o0.call(this,t);tick();return r;};}
+/* ---- also on the title screen: between Creative and Settings ---- */
+const ti=btn('','',()=>{$('title').hidden=true;openMenu('co');$('menuX').textContent='Back';$('unstuck').hidden=true;$('mainMenu').hidden=true;title(true);});ti.id='tiCo';ti.hidden=true;ti.innerHTML=`<i class="tbShine"></i><span class="tbIco"><svg viewBox="-24 -24 48 48" aria-hidden="true"><g stroke="${K}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 14C3 5 7 1 11 1C16 1 19 6 19 14C14 16 8 16 3 14Z" fill="#fff"/><circle cx="11" cy="-7" r="6" fill="#fff"/><path d="M-17 16C-17 5 -12 0 -5 0C2 0 7 5 7 16C0 18.500 -10 18.500 -17 16Z" fill="currentColor"/><circle cx="-5" cy="-9" r="7.500" fill="currentColor"/></g></svg></span><span class="tbTxt">Friends</span>`;$('tiSet').before(ti);
+const title=on=>{if(!(typeof intro!=='undefined'&&intro&&intro.menu))return;const c=$('emCard').firstElementChild;c.textContent=on?'Friends':'Settings';};
+/* ---- the two older places called "Friends" (F, and the big screen in the rocket) lead to the same page; Enter stands on the page Controls ---- */
+const door=x=>btn('coDoorB',x,()=>{$('friends').hidden=$('bigScr').hidden=true;openMenu('co');});
+{const f0=renderFriends;renderFriends=function(){const r=f0.apply(this,arguments),b=$('frBody');if(b&&can()){const s=see(),n=s.role?(s.who||[]).length:0,q=el('div','frPr');q.append(el('b','','Play together'+(n>1?` · ${n} of ${s.max||8}`:'')),door('Open'));b.prepend(q);}return r;};}
+{const f0=renderFriendCards;renderFriendCards=function(){const r=f0.apply(this,arguments),b=$('bigFriends');b.parentNode.querySelector('.coDoorB')?.remove();if(can())b.before(door('Visit a friend'));return r;};}
+/* what he changes in this menu on a visit (settings, keys, his looks) can't be saved there (STORE.lock): it is as soon as he's home */
+if(typeof CO!=='undefined'){let a=0,b=0;const s0=saveSet,l0=saveLook,u0=CO.unlocked;saveSet=function(){if(STORE.lock)a=1;return s0.apply(this,arguments);};saveLook=function(){if(STORE.lock)b=1;return l0.apply(this,arguments);};CO.unlocked=()=>{u0();const x=a,y=b;a=b=0;if(x)saveSet();if(y)saveLook();};}
+const keyRow=['Say something to friends','Enter'],row_=()=>{const L=KB_FIXED.walk,i=L.indexOf(keyRow);if(can()){if(i<0)L.push(keyRow);}else if(i>=0)L.splice(i,1);};
+/* Little looks at what is under the mouse, here too */
+pg.addEventListener('pointerover',x=>{const b=x.target.closest('button,label,.coCode,.coSeat,.coBig');if(b)EMN.look=b;});pg.addEventListener('focusin',x=>{EMN.look=x.target;});
+/* ---- keys in the page's two lines: letters belong to them, up, down and Tab to the menu (13zy-escmenu, whose listener comes after this one) ---- */
+addEventListener('keydown',x=>{const a=document.activeElement;if(wrap.hidden||!a||a.tagName!=='INPUT'||!pg.contains(a)||x.isComposing)return;const k=x.key;if(k==='Escape'||k==='Tab'||k==='ArrowUp'||k==='ArrowDown')return;
+ if(k==='Enter'){x.preventDefault();x.stopImmediatePropagation();if(!x.repeat)a._go?.();return;}
+ if(!x.ctrlKey&&!x.metaKey&&!x.shiftKey&&a.selectionStart===a.selectionEnd&&(k==='ArrowLeft'&&a.selectionStart===0||k==='ArrowRight'&&a.selectionEnd===a.value.length))return;x.stopImmediatePropagation();},true);
+/* ================= over the game: what was said, the line to write in, who's here (bottom left) ================= */
+const hud=el('div'),whoB=el('div','coWho'),logB=el('div','coLog'),now=el('p','coMsg coNow'),fm=el('div','coSay'),sy=el('input'),left=el('small');hud.id='coHud';hud.hidden=true;whoB.hidden=now.hidden=fm.hidden=true;logB.setAttribute('role','log');sy.id='coTx';sy.maxLength=120;sy.autocomplete='off';sy.spellcheck=false;sy.setAttribute('aria-label','Say something');
+fm.append(svg('coPap','0 0 560 76',ART.paper(560,76,9),'preserveAspectRatio="none"'),sy,left);hud.append(whoB,logB,now,fm);document.body.appendChild(hud);
+/* a brush stroke to write on: round where it was set down, dry hairs where it was lifted (border-image: its ends keep their shape) */
+{const R=rnd(23),n=15;let d='';for(let i=0;i<n;i++){const y=2.6+i*2.56,v=Math.abs(i/(n-1)*2-1),a=1.5+v*v*9+R()*2.4,b=250+R()*36-v*v*8,h=1.95,j=R()-.5,q=(x,y)=>f1(x)+' '+y.toFixed(2);d+=`M${q(a,y)}C${q(a,y-h)} ${q(a+3,y-h)} ${q(a+7,y-h)}L${q(236,y-h)}C${q(244,y-h)} ${q(b-14,y-1.2+j)} ${q(b,y+j)}C${q(b-14,y+1.1+j)} ${q(244,y+h)} ${q(236,y+h)}L${q(a+7,y+h)}C${q(a+3,y+h)} ${q(a,y+h)} ${q(a,y)}Z`;}hud.style.setProperty('--co-ink',`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="290" height="41" viewBox="0 0 290 41" preserveAspectRatio="none"><path d="${d}" fill="#1c1322" fill-opacity=".86"/></svg>`)}")`);}
+/* everybody's name in a colour of his own, the same for all who look: the host yellow */
+const HUE=['#ffd24a','#8fd8ff','#ffa9c9','#a6e08a','#ffb066','#cdb4ff','#7fe3cf','#ff9a8a'],hue=(id,h)=>HUE[h||id==='h'?0:1+((+id>0?+id-1:hash(id))%7|0)];
+/* new ones since last time: from the end back to the last one known */
+const sig=m=>m.id+'|'+m.t+'|'+m.text;let popT=0;
+const said=s=>{const L=(Array.isArray(s.log)?s.log:[]).slice(-50);if(!L.length)return;const l=sig(L[L.length-1]);if(l===COS.log)return;let i=L.length;while(i>0&&sig(L[i-1])!==COS.log)i--;const N=L.slice(COS.log===null?L.length:i);COS.log=l;
+ for(const m of N.slice(-8)){const t=cut(m.text,120);if(!t)continue;const w=(s.who||[]).find(q=>q.id===m.id),p=el('p','coMsg new'),b=el('b','',cut(m.n,14)||'?');b.style.color=hue(m.id,w&&w.host);p.append(b,document.createTextNode(' '+t));logB.appendChild(p);setTimeout(()=>p.classList.remove('new'),400);setTimeout(()=>p.classList.add('old'),10000);setTimeout(()=>p.classList.add('gone'),10800);while(logB.childElementCount>10)logB.firstChild.remove();if(!(w&&w.me)&&performance.now()-popT>300){popT=performance.now();cue('pick');}}COS.place();};
+/* where there's room: up from the lower left corner, over whatever stands there now (needs, building menu, a car's or a gun's own things). A tall panel in the way: beside it */
+let plT=0;COS.place=()=>{if(hud.hidden)return;const W=innerWidth,H=innerHeight,u=Math.max(.72,Math.min(H/1080,2.2)),wide=300*u,need=(COS.typing?190:130)*u,B=[];plT=performance.now();
+ for(const e of document.body.children){if(e===hud||e===wrap||e.hidden||/^(SCRIPT|STYLE|CANVAS|LINK|TEMPLATE)$/.test(e.tagName))continue;const r=e.getBoundingClientRect();if(r.width<8||r.height<8||r.left>W*.6||r.right<0||r.bottom<H*.42||r.top>H||r.width*r.height>W*H*.5)continue;const c=getComputedStyle(e);if(c.display==='none'||c.visibility==='hidden'||+c.opacity<.05)continue;B.push(r);}
+ B.sort((a,b)=>b.bottom-a.bottom);let x=10*u,y=0,best=null;for(let n=0;n<4&&x<W*.5;n++){y=H-16*u;let side=0;for(const r of B)if(r.right>x+4&&r.left<x+wide&&r.bottom>y-need&&r.top<y){y=Math.min(y,r.top-10*u);if(y<H*.5){side=r.right+12*u;break;}}if(!side){best=[x,y];break;}x=side;}
+ const[l,t]=best||[10*u,H*.55],P=$('pins'),room=P.hidden?W:P.getBoundingClientRect().left-l-6;/* beside the Tab menu there may be little room */hud.style.maxWidth=Math.round(room)+'px';hud.style.visibility=room<110*u?'hidden':'';hud.classList.toggle('slim',room<330*u);hud.style.left=Math.round(l)+'px';hud.style.bottom=Math.round(H-t)+'px';};
+/* who's here, while the Tab menu is open */
+let wid='';const whoUp=s=>{const on=!$('pins').hidden&&(s.who||[]).length>1;whoB.hidden=!on;hud.classList.toggle('tab',on);if(!on)return;const L=s.who.slice(0,s.max||8).sort((a,b)=>(b.host?1:0)-(a.host?1:0)),k=L.map(w=>w.id+(w.host?'!':'')).join('|');if(k!==wid){wid=k;whoB._L=[];whoB.replaceChildren();for(const w of L){const e=el('div','coW'),d=disc(),b=el('b'),v=svg('coWv','0 0 34 46',ART.waves);b.style.color=hue(w.id,w.host);/* a tall hat goes behind the row above */e.style.zIndex=9-whoB._L.length;if(w.host)d.appendChild(svg('coHm','0 0 44 44',ART.home));e.append(d,b,v);whoB._L.push({e,d,b,lv:0});whoB.appendChild(e);}}
+ whoB._L.forEach((q,i)=>{const w=L[i];put(q.b,cut(w.n,14)||'?');face(q.d,w);q.e.classList.toggle('out',!w.here);q.e.dataset.v=w.me?0:q.lv=lvl(w.ms,q.lv);});};
+{const t0=togglePins;togglePins=function(){const r=t0.apply(this,arguments);if(COS.role)tick();return r;};}
+/* on the way with the menu closed, or the line broken: one line that says so */
+const nowUp=s=>{const h=s.host,t=s.role!=='guest'?'':s.st==='lost'?'The line broke. Trying again':s.st==='gone'?'You fly home in '+s.left:wrap.hidden?s.st==='searching'?'Looking for '+shown(cut(s.code,8)):s.st==='found'?'Found '+cut(h?.n,14):s.st==='loading'?+s.k<1?`${cut(h?.pl,24)} ${Math.round(Math.max(0,+s.k||0)*100)} %`:READY:'':'';now.hidden=!t;put(now,t);now.classList.toggle('bad',s.st==='lost'||s.st==='gone');};
+/* ---- news, in the game's own toast: who landed, who left. Several at once are one line ---- */
+const Q={in:[],out:[],n:[]},went=new Map()/* why somebody left (the host hears it) */;let nt=0;const names=L=>L.length>2?L.length+' friends':L.join(' and ');
+const flush=()=>{nt=0;if(CIN.on){nt=setTimeout(flush,1500);return;}/* on the page he sees it himself: only the sound */const say=t=>{if(!inPage())toast(t);};if(Q.in.length){cue('yes');say(names(Q.in)+' landed');}else if(Q.out.length){cue('close');say(names(Q.out)+' left');}else if(Q.n.length)say(Q.n[Q.n.length-1]);else return;if(Q.in.length)Q.in=[];else if(Q.out.length)Q.out=[];else Q.n=[];if(Q.in.length+Q.out.length+Q.n.length)nt=setTimeout(flush,2300);};
+const tell=(k,x)=>{if(Q[k].length<9)Q[k].push(x);if(!nt)nt=setTimeout(flush,350);};
+const news=s=>{const r=s&&s.role||null,st=s&&s.st||null,N=new Map();for(const w of s&&s.who||[])if(!w.me)N.set(w.id,{n:cut(w.n,14)||'?',here:!!w.here,host:!!w.host});const O=COS.who,was=COS.role,st0=COS.st;COS.role=r;COS.who=N;COS.st=st;if(!s||!s.why)seenWhy='';
+ if(was&&!r){Q.in=[];Q.out=[];/* on the friend's planet COV has said it */if(st0==='gone')seenWhy=s&&s.why||'';else if(s&&s.why&&WHY[s.why]&&!inPage())tell('n',WHY[s.why]);return;}if(!r||!was)return;
+ if(st==='flying'&&st0!=='flying'&&inPage()&&!(intro&&intro.menu))closeMenu();
+ /* the ones who were there before me are no news */if(r==='guest'&&(st!=='there'||st0!=='there'&&st0!=='lost'))return;
+ for(const[id,w]of N){const o=O.get(id);if(w.host){if(o&&o.here&&!w.here)tell('n',w.n+' flew to another planet');else if(o&&!o.here&&w.here)tell('n',w.n+' is back');}else if(w.here&&!(o&&o.here))tell('in',w.n);}
+ for(const[id,o]of O)if(!N.has(id)&&!o.host){const w=went.get(id);went.delete(id);/* whom he sends home himself he needn't be told */if(w==='lost')tell('n',o.n+'’s line broke');else if(o.here&&!/^sent/.test(w||''))tell('out',o.n);}};
+/* ---- the line to write in: Enter opens it, Enter sends, Esc or an empty one closes it ---- */
+const talk=()=>{const s=see();return!!s&&!intro&&!!co()?.on?.()&&(s.role==='host'||s.role==='guest'&&s.st==='there')&&(s.who||[]).length>1;},seen=()=>{const n=120-[...sy.value].length;put(left,n<=20?String(n):'');};
+let held=false;const hold=()=>{held=!!fp&&!!document.pointerLockElement;if(held)MAPX.esc=performance.now()+1e9;};COS.say=()=>{if(COS.typing||!talk())return false;COS.typing=true;/* whatever he holds is let go: he stands still while he writes */keys.clear();dispatchEvent(new Event('blur'));hud.hidden=false;hud.classList.add('all');fm.hidden=false;sy.value='';seen();
+ /* the mouse stays the game's. The browser takes Esc for itself then and lets the mouse go: that must close this line, not open the Esc menu (MAPX, 06b) */hold();COS.place();sy.focus({preventScroll:true});cue('step');return true;};
+const hush=send=>{if(!COS.typing)return;const t=cut(sy.value,120);COS.typing=false;fm.hidden=true;hud.classList.remove('all');MAPX.esc=0;sy.blur();if(!document.activeElement||document.activeElement===document.body)canvas.focus({preventScroll:true});if(send&&t){cue('sign');try{co()?.say(t);}catch(e){}}COS.place();};COS.hush=hush;
+sy.addEventListener('input',seen);sy.addEventListener('blur',()=>{if(document.hasFocus())hush();});document.addEventListener('pointerlockchange',()=>{if(!COS.typing)return;if(document.pointerLockElement)hold();else if(held&&document.hasFocus())hush();});
+addEventListener('keydown',x=>{if(!COS.typing||document.activeElement!==sy)return;if(x.isComposing)return;x.stopImmediatePropagation();if(x.key==='Enter'||x.key==='Escape'){x.preventDefault();if(!x.repeat)hush(x.key==='Enter');}else if(x.key==='Tab')x.preventDefault();},true);
+addEventListener('keydown',x=>{if(x.key!=='Enter'||x.code&&!x.code.endsWith('Enter')||x.repeat||x.defaultPrevented||x.ctrlKey||x.altKey||x.metaKey||x.shiftKey||x.isComposing||COS.typing||!COS.co||!talk())return;
+ if(intro||!wrap.hidden||mousePanel()||dlg||ALS||HS.ask||CIN.on||scope)return;/* a button or a field that was reached with the keys keeps its Enter */const a=document.activeElement;if(a&&a!==document.body&&a!==canvas&&(a.matches('input,textarea,select,[contenteditable]')||a.matches('button,a,summary,[role=button],[role=tab]')&&a.matches(':focus-visible')))return;x.preventDefault();COS.say();});
+/* ================= the tick, and CO's own word that something changed ================= */
+let tm=0;const busy=()=>inPage()||COS.co&&!!see()?.role;
+const over=s=>{const on=!!s&&!!s.role;hud.hidden=!on;if(!on){if(COS.typing)hush();if(logB.childElementCount)logB.replaceChildren();return;}said(s);nowUp(s);whoUp(s);if(COS.typing&&(!talk()||CIN.on||flight))hush();if(performance.now()-plT>900&&(COS.typing||!whoB.hidden||!now.hidden||logB.querySelector(':not(.old)')))COS.place();};
+const tick=()=>{clearTimeout(tm);tm=0;/* the last time: he has flown home, CO said all it had to say long before */if(!busy()){if(!hud.hidden){const s=see();news(s);over(s);}return;}tm=setTimeout(tick,(FACE.J||FACE.q.length)&&(inPage()||!whoB.hidden)?40:250);try{if(inPage()||!whoB.hidden)FACE.step();if(inPage())COS.up();over(see());}catch(e){console.warn('friends',e);}};
+COS.hook=()=>{const c=co();if(!c||COS.co===c)return;COS.co=c;COS.log=null;c.when?.('leave',(id,why)=>{if(co()?.role==='host')went.set(id,why);});const s0=see();if(s0)said(s0);if(COS.log===null)COS.log='';news(s0);try{c.watch(()=>{if(COS.co!==c)return;try{const s=see();news(s);COS.up();over(s);if(!tm)tick();}catch(e){console.warn('friends',e);}});}catch(e){}ti.hidden=tab.hidden=!can();row_();};
+setTimeout(COS.hook,0);
+addEventListener('resize',()=>{if(view&&view.fit)view.fit();});
 }
 /* ---------- your companion sits down with you (12q5b: the marmot or the alien) ----------
    You sit down on a chair, sofa or bench: he runs up, hops onto a free seat near yours (your own table first, facing you if he can) and sits; you get up: he hops down again. While you eat he watches your fork, mouth open.
@@ -98592,6 +99503,7 @@ const planet=ring=>`<g stroke-linecap="round">${ring?`<ellipse cx="32" cy="32" r
   ${ring?`<path d="M59.600 23C61 28 50 34.500 38 38.500C24 43 6 46 4.400 41" fill="none" stroke="${K}" stroke-width="7"/><path d="M59.600 23C61 28 50 34.500 38 38.500C24 43 6 46 4.400 41" fill="none" stroke="${W}" stroke-width="3.200"/>`:''}</g>`;
 const arrow=f=>`<g transform="${f?'translate(40 0) scale(-1 1)':''}"><path d="M30.500 5.500C22 11 13.500 16 6 20.500C13 26 21.500 31 29.500 36C27.500 31 26.600 26 26.700 20.500C26.800 15 28 10 30.500 5.500Z" fill="currentColor"/></g>`;
 const col=(s,c)=>s.replaceAll('currentColor',c);
+/* a key is stretched by border-image: without a size of its own it would lose its middle in small windows */const KEY='width="60" height="60"';
 EMN.art={glove:uri('0 0 136 92',glove),knob:uri('0 0 64 64',planet(0)),knobr:uri('0 0 64 64',planet(1)),
   rope:uri('0 0 400 20',`<path d="${stroke(2,398,10,2.6,7,22,3)}" fill="${C}" fill-opacity=".62"/>`,wide),fill:uri('0 0 400 20',`<path d="${stroke(2,398,10,5.4,21,22,2.5,.5)}" fill="${Y}"/>`,wide),
   hair1:uri('0 0 900 6',`<path d="${stroke(3,897,3,1.05,3,30,1.6)}" fill="${C}" fill-opacity=".34"/>`,wide),hair2:uri('0 0 900 6',`<path d="${stroke(3,890,3,1.1,55,34,1.8)}" fill="${C}" fill-opacity=".34"/>`,wide),hair3:uri('0 0 900 6',`<path d="${stroke(8,897,3,1,91,26,1.7)}" fill="${C}" fill-opacity=".34"/>`,wide),
@@ -98602,8 +99514,8 @@ EMN.art={glove:uri('0 0 136 92',glove),knob:uri('0 0 64 64',planet(0)),knobr:uri
   plate:uri('0 0 96 40',`<path d="M9 13C24 9.500 72 9 88 13C92 18 92 28 87 33C70 36.500 26 36.500 10 33C5 28 5 18 9 13Z" fill="#c9b98f" stroke="${K}" stroke-width="4" stroke-linejoin="round"/><path d="M27 22.500C40 20 57 20 70 22.500" fill="none" stroke="${K}" stroke-width="7" stroke-linecap="round"/><path d="M14.500 22.500L17.500 25.500M79.500 25.500L82.500 22.500" stroke="${K}" stroke-width="3" stroke-linecap="round"/>`),
   stick:uri('0 0 40 64',`<g stroke-linecap="round"><path d="M20 58L20 24" stroke="${K}" stroke-width="13"/><path d="M20 58L20 24" stroke="${C}" stroke-width="5.500"/><circle cx="20" cy="17" r="13" fill="#8d83a6" stroke="${K}" stroke-width="4"/><path d="M13.500 14.500C14.500 11.500 17 10 19 10" fill="none" stroke="${W}" stroke-width="3"/></g>`),
   sticky:uri('0 0 40 64',`<g stroke-linecap="round"><path d="M20 58L20 24" stroke="${K}" stroke-width="13"/><path d="M20 58L20 24" stroke="${C}" stroke-width="5.500"/><circle cx="20" cy="17" r="13" fill="${Y}" stroke="${K}" stroke-width="4"/><path d="M13.500 14.500C14.500 11.500 17 10 19 10" fill="none" stroke="${W}" stroke-width="3"/></g>`),
-  key:uri('0 0 60 60',`<path d="M9 5C22 2.500 40 3 51 5.500C57 8 57.500 14 57 24C57.500 36 57 46 54 52C46 58 14 58 6 52.500C2.500 46 3 30 3.200 20C3 11 4 7 9 5Z" fill="${K}"/><path d="M11 8C24 6 38 6 49 8.500C53 10 53.500 14 53 22C53.500 32 53 38 51 42.500C44 46.500 16 46.500 9 42.500C6.500 38 7 28 7 20C7 13 7.500 9.500 11 8Z" fill="${C}"/><path d="M8.500 47C20 51 40 51 51.500 47L50.500 50.500C40 54.500 20 54.500 9.500 50.500Z" fill="#a8976b"/>`),
-  keyy:uri('0 0 60 60',`<path d="M9 5C22 2.500 40 3 51 5.500C57 8 57.500 14 57 24C57.500 36 57 46 54 52C46 58 14 58 6 52.500C2.500 46 3 30 3.200 20C3 11 4 7 9 5Z" fill="${K}"/><path d="M11 8C24 6 38 6 49 8.500C53 10 53.500 14 53 22C53.500 32 53 38 51 42.500C44 46.500 16 46.500 9 42.500C6.500 38 7 28 7 20C7 13 7.500 9.500 11 8Z" fill="${Y}"/><path d="M8.500 47C20 51 40 51 51.500 47L50.500 50.500C40 54.500 20 54.500 9.500 50.500Z" fill="#b98a1c"/>`),
+  key:uri('0 0 60 60',`<path d="M9 5C22 2.500 40 3 51 5.500C57 8 57.500 14 57 24C57.500 36 57 46 54 52C46 58 14 58 6 52.500C2.500 46 3 30 3.200 20C3 11 4 7 9 5Z" fill="${K}"/><path d="M11 8C24 6 38 6 49 8.500C53 10 53.500 14 53 22C53.500 32 53 38 51 42.500C44 46.500 16 46.500 9 42.500C6.500 38 7 28 7 20C7 13 7.500 9.500 11 8Z" fill="${C}"/><path d="M8.500 47C20 51 40 51 51.500 47L50.500 50.500C40 54.500 20 54.500 9.500 50.500Z" fill="#a8976b"/>`,KEY),
+  keyy:uri('0 0 60 60',`<path d="M9 5C22 2.500 40 3 51 5.500C57 8 57.500 14 57 24C57.500 36 57 46 54 52C46 58 14 58 6 52.500C2.500 46 3 30 3.200 20C3 11 4 7 9 5Z" fill="${K}"/><path d="M11 8C24 6 38 6 49 8.500C53 10 53.500 14 53 22C53.500 32 53 38 51 42.500C44 46.500 16 46.500 9 42.500C6.500 38 7 28 7 20C7 13 7.500 9.500 11 8Z" fill="${Y}"/><path d="M8.500 47C20 51 40 51 51.500 47L50.500 50.500C40 54.500 20 54.500 9.500 50.500Z" fill="#b98a1c"/>`,KEY),
   thumb:uri('0 0 12 200',`<path d="M5.500 2C9 14 9.500 40 8.600 80C8 120 9.500 160 7 198C3.500 180 3 150 3.400 110C3.800 70 2 30 5.500 2Z" fill="${C}"/>`,wide),
   /* the title card: cut out of cream paper by hand, an ink line inside, a curl at each end */
   card:uri('0 0 420 150',`<path d="M16 22C110 12 300 9 404 16C410 50 408 96 412 130C300 141 120 143 12 136C6 100 12 60 16 22Z" fill="${K}" transform="translate(6 7)"/><path d="M16 22C110 12 300 9 404 16C410 50 408 96 412 130C300 141 120 143 12 136C6 100 12 60 16 22Z" fill="${C}"/>
@@ -100866,7 +101778,7 @@ add('addeco','Picture palace doors',{w:1.8,h:2.35,f:'P,W',d:'burg',fr:'black',hw
 
 /* ---- who stands before it ---- */
 const _q=new THREE.Vector3(),_e=new THREE.Vector3(),W=[];let wn=0;const some=(p,y)=>{const w=W[wn]||(W[wn]={p:new THREE.Vector3(),y:0});wn++;w.p.copy(p).normalize();w.y=y;};
-const gather=()=>{wn=0;if(!fp)return;if(!fp.inRocket)some(fp.p,fp.y);if(compShown())for(const[k,C]of[['marmot',COMP.M],['alien',COMP.A]])if(C.p&&compWith(k))some(C.p,C.y);
+const gather=()=>{wn=0;if(!fp)return;if(!fp.inRocket)some(fp.p,fp.y);for(const w of COU.W)some(w.p,w.y);if(compShown())for(const[k,C]of[['marmot',COMP.M],['alien',COMP.A]])if(C.p&&compWith(k))some(C.p,C.y);
  for(const n of NCP.L)if(n&&n.p&&n.p.isVector3&&n.p.lengthSq()>1){const l=n.p.length();if(_q.copy(n.p).divideScalar(l).dot(fp.p)>.8)some(_q,l-R);}};
 const far=(D,w)=>{if(D.dir.dot(w.p)<.5||Math.abs(w.y-D.h)>1.4)return 99;_e.copy(w.p).sub(D.dir).multiplyScalar(R);return Math.hypot(Math.max(0,Math.abs(_e.dot(D.a))-Math.max(0,D.hw-.2)),_e.dot(D.n));};
 AUD.tick=dt=>{AUD.t+=dt;if(AUD.t<.1)return;const T=AUD.t;AUD.t=0;if(flight)return;let any=0;for(const k in state.doors){const d=state.doors[k],def=DOOR_BY[d.type];if(!def||!def.auto||d.bp)continue;if(!any){any=1;gather();}const D=doorInfo(k);if(!D)continue;let S=AUD.m.get(k);if(!S)AUD.m.set(k,S={q:0});const on=openDoors.has(k);let m=99;for(let i=0;i<wn;i++)m=Math.min(m,far(D,W[i]));const car=CAR.on?3+Math.abs(CAR.v)*1.2:0;
@@ -100923,7 +101835,7 @@ const boxes=rec=>{const p=plan(rec),c=car(rec),H=p.y[p.top]+2.9,B=[[-.96,.96,-.9
 {let bx=null;ITEM_BY.elevator.waitAs=(rec,m)=>{const p=plan(rec),H=p.y[p.top]+WALL_H-.06,G=new THREE.Group(),b=(w,h,d,x,y,z)=>{const o=new THREE.Mesh(bx||(bx=new THREE.BoxGeometry(1,1,1)),m);o.scale.set(w,h,d);o.position.set(x,y,z);G.add(o);};for(const x of[-.9,.9])for(const z of[-.93,.78])b(.06,H,.06,x,H/2,z);for(const y of p.y)for(const z of[-.93,.78])b(1.8,.05,.05,0,y+2.33,z);b(1.52,.06,1.46,0,.0,-.1);b(1.5,.85,.04,0,.45,-.8);for(const x of[-.74,.74])b(.04,.85,1.42,x,.45,-.1);b(1.52,.08,1.46,0,2.16,-.1);return G;};}
 /* ================= how it moves ================= */
 const _w=new THREE.Vector3(),hear=(o,n,x)=>{try{if(!fp&&!camera)return;const d=o.getWorldPosition(_w).distanceTo(fp?_w2.copy(fp.p).multiplyScalar(R+fp.y):camera.position),k=1/(1+Math.max(0,d-2)*.35);if(k>.08)sample(n,{...x,g:x.g*k});}catch(e){}},_w2=new THREE.Vector3();
-const ask=(rec,m)=>{const c=car(rec),p=plan(rec);if(!p.stop[m])return false;if(c.ph==='still'&&c.m===m){c.want=1;c.t=0;return true;}if(!c.q.includes(m))c.q.push(m);return true;};ELV.ask=ask;
+const ask=(rec,m)=>{const c=car(rec),p=plan(rec);if(!p.stop[m])return false;COU.lift(rec,m);if(c.ph==='still'&&c.m===m){c.want=1;c.t=0;return true;}if(!c.q.includes(m))c.q.push(m);return true;};ELV.ask=ask;
 /* he goes up with the floor under him: same spot on it, new height */
 const carry=(rec,d,y,yN,set)=>{const a=at(rec,d,y);if(!a)return;const w=lp(a.F,a.gi,a.gj,lotY(rec)+yN),l=w.length();set(w.divideScalar(l),l-R);};
 let on=null;/* the one he stands in */
@@ -102879,7 +103791,7 @@ var OPN_AT,OPN_IN,opnHas,opnAt,opnGo,opnTick;
   let F=A.f.get(q.i);if(F){F.to=F.to?0:1;snd(q,0,!!F.to);return true;}F=null;for(const[o,g]of A.was)o.geometry!==g&&gone(o.geometry),o.geometry=g;A.was.clear();F=make(A,q.i,q.q);again(A);put(F);snd(q,0,true);return true;};
  opnTick=dt=>{for(let i=MO.length-1;i>=0;i--){/* the moth: up and round, then gone */const M=MO[i];M.t+=dt;const t=M.t,o=M.G;if(t>3.2||!M.r.parent){o.removeFromParent();o.traverse(x=>{if(x.isMesh){x.geometry.dispose();x.material.dispose();}});MO.splice(i,1);continue;}o.position.set(M.p.x+.22*Math.sin(t*2.9)*Math.min(1,t),M.p.y+.36*t+.05*Math.sin(t*9),M.p.z+.16*t+.14*Math.sin(t*2.1));o.rotation.y=t*2.2;const f=.95*Math.sin(t*34);M.W[0].rotation.z=f;M.W[1].rotation.z=-f;o.scale.setScalar(Math.min(1,t*5)*Math.min(1,(3.2-t)*3));o.updateMatrixWorld(true);}
    if(!ON.size)return;dt=Math.min(dt,.05);for(const[k,A]of ON){const here=A.o.parent&&objs.items.get(k)===A.o;if(!here){for(const F of[...A.f.values()])drop(A,F);for(const[o,g]of A.was){gone(o.geometry);o.geometry=g;}ON.delete(k);continue;}
-   const far=!fp||A.o.getWorldPosition(_v).distanceTo(_e.copy(fp.p).multiplyScalar(R+(fp.y||0)))>5.5;let n=0;for(const F of[...A.f.values()]){if(far)F.to=0;/* a little springy: past its end and back, and it bumps once when it shuts */const stiff=F.q.k==='d'?90:46,w=F.q.k==='d'?13:7.5;F.v+=((F.to-F.s)*stiff-F.v*w)*dt;F.s+=F.v*dt;
+   const far=!fp||A.o.getWorldPosition(_v).distanceTo(_e.copy(fp.p).multiplyScalar(R+(fp.y||0)))>5.5;let n=0;for(const F of[...A.f.values()]){if(far&&!COU.T.has('f|'+k+'|'+F.i))F.to=0;/* a little springy: past its end and back, and it bumps once when it shuts */const stiff=F.q.k==='d'?90:46,w=F.q.k==='d'?13:7.5;F.v+=((F.to-F.s)*stiff-F.v*w)*dt;F.s+=F.v*dt;
      if(!F.to&&F.s<=0){F.s=0;if(F.v<-.9){F.v*=-.18;}else F.v=0;if(!F.hit){F.hit=1;try{sample('impact-light-soft',{g:.3*(far?hearK(_v,8):1),rate:F.q.k==='d'?1.15:.9});}catch(e){}}if(F.v===0){drop(A,F);n=1;continue;}}if(F.to)F.hit=0;if(Math.abs(F.v)>1e-4||Math.abs(F.to-F.s)>1e-4||!F.done){put(F);F.done=1;}}
    if(n){again(A);if(!A.f.size){A.r.hold=0;ON.delete(k);}}}};
  opnTick.on=ON;opnTick.rows=rows;
@@ -104546,7 +105458,7 @@ function renderFriends(){const P=npcPose(12),lv=profile.level,cur=here();
   $('frBody').innerHTML=`<div class="fr"><div class="av">${FRIEND.emoji}</div><div><b>${FRIEND.name}</b> · ${FRIEND.planet}<div class="on">● online · ${P.act||'out and about'}</div>
    <p>${cur==='pip'?`You're on ${FRIEND.name}'s planet. Haul your rocket ashore with a rope, then climb in to fly on.`:`${FRIEND.name}'s planet hangs in your sky. Place a 🔭 Telescope (Home tab) and click it to watch it live.`}</p>
    ${cur==='pip'?'':`<p>🚀 To visit: rocket level 1 (${lv>=1?'✓':'not yet'}). Climb into your rocket, choose ${FRIEND.planet} and sit down in the pilot\'s chair.</p>`}</div></div>
-   <p style="margin-top:12px">Further out there's a black-and-white world called Inkwell (unlock it on the rocket screen). More friends will appear here once multiplayer arrives.</p>`;}
+   <p style="margin-top:12px">Further out there's a black-and-white world called Inkwell (unlock it on the rocket screen).</p>`;}
 $('frX').onclick=()=>{$('friends').hidden=true;canvas.focus();};$('bFriends').onclick=toggleFriends;
 /* ---- the telescope ---- */
 let scope=null;
