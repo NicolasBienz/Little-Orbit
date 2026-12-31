@@ -18,7 +18,7 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 ## Zoo, skill k5 (31 Dec): the eight enclosures, seven things for visitors and keepers and the feeding show are in, this is still missing
 - Vet's corner, shaded bench. Each 4 styles; what they sell comes out of the ticket's price (`V.xs`).
 - A second row of colours for the enclosures (fence and house); now only the coats, and who lives there (lions, petting pen).
-- Small things seen: the ball toys have gaps between their stripes, the crown of the baobab is thin, the edge of the striped arch, one corner of the elephants' palace, the gate roofs of the red pandas' grove and pagoda are plain, the ship's monkey may sit beside the crow's nest. Not looked at: the sea lion's clap, being hit (`ZOX.hurt`). By hand (30 Dec): all six placed, turned, copied, stored, sold (bm.py), every animal fed (ZH.all).
+- Small things seen: the ball toys have gaps between their stripes, the crown of the baobab is thin, the edge of the striped arch, one corner of the elephants' palace, the gate roofs of the red pandas' grove and pagoda are plain, the ship's monkey may sit beside the crow's nest. Not looked at: being hit (`ZOX.hurt`). By hand (30 Dec): all six placed, turned, copied, stored, sold (bm.py), every animal fed (ZH.all).
 
 ## Running now
 Nobody works on anything (30 December, late evening UTC). Online and in main: everything on this branch; `git log` tells the rest.
