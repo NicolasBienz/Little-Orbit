@@ -13,6 +13,7 @@ var KC_ST={
   micro:{n:'Microwave',ty:['microwave'],art:'<path d="M3 7h22v15H3Z"/><path d="M6 10h11v9H6Z" fill="#ffe08a"/><circle cx="21" cy="12" r="1.500"/><path d="M20 17h2M8 14.500c1.200-1.500 2.200 1.500 3.500 0s2.200 1.500 3.500 0" fill="none"/>'}};
 var KC_OF={f_salad:'counter',f_sushi:'counter',f_ceviche:'counter',f_bsplit:'counter',f_popcorn:'micro',f_burrito:'micro',f_psoup:'micro',
   f_pizza:'oven',f_lasagna:'oven',f_applepie:'oven',f_carrotcake:'oven',f_roast:'oven',f_bolon:'oven',f_ramen:'oven',f_omelette:'oven',f_pancakes:'oven',f_burger:'oven',f_fishchips:'oven',f_spaghetti:'oven',f_fondue:'oven',f_kebab:'oven',f_churros:'oven'};
+Object.assign(KC_OF,FOOD2.st);
 PWR_USE.microwave=1;
 TOP_H.kcounter=TOP_H.kcounter1=KC_H;
 RAD.kcounter=.75;RAD.kcounter1=.48;RAD.stove=.75;RAD.microwave=.42;

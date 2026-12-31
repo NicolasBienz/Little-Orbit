@@ -1,0 +1,2 @@
+/* AT_ (view.py) measures from the first pole of line PK, x along the line */
+(()=>{const r=PLINE.all()[PK],v=q=>new V3(q[0],q[1],q[2]),c=v(r.n[0]),b=v(r.b.p),x=b.clone().addScaledVector(c,-b.dot(c)).normalize(),y=new V3().crossVectors(c,x);window.AT_=(X,Y)=>{const l=Math.hypot(X,Y);return l?c.clone().multiplyScalar(Math.cos(l/R)).addScaledVector(x,X/l*Math.sin(l/R)).addScaledVector(y,Y/l*Math.sin(l/R)).normalize():c.clone();};return'ok'})()

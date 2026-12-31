@@ -144,7 +144,7 @@ function held(T,dt,st,o,k){const W=WPN.W[k],own=T===TOON.av,U=T.U,M=T.mov,S=S0()
     if(w<1&&!closed){a.E.lerpVectors(r.E,a.E,w);}}
   if(Fi){Fi[0].visible=shut&&!W.glove;Fi[1].visible=shut&&shutL&&!W.glove;}U.uGun.value=shut?(shutL?2:1):0;C.k=1;
   /* his feet: planted while he strikes standing still, else his walk goes on under it */
-  const mv=own?(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(c=>keys.has(c))):(st.speed||0)>1,want=at&&(!mv||at.plant)&&(!(T.air>.3)||at.air)||!at&&W.stance&&!mv&&!(T.air>.1)?1:0;X.fw+=cl(want-X.fw,-dt*9,dt*14);
+  const mv=own?(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(c=>keys.has(c))):(st.speed||0)>.3/* 0..1, a walk is .7 */,want=at&&(!mv||at.plant)&&(!(T.air>.3)||at.air)||!at&&W.stance&&!mv&&!(T.air>.1)?1:0;X.fw+=cl(want-X.fw,-dt*9,dt*14);
   legs(T,v,X.fw);
   /* the trail */
   const sp=at?span(at,A.t):null;for(let j=0;j<(two?2:1);j++){let g=X.tr[j];if(!sp||W.trail===0||at.trail===0||j&&at.trail===1){if(g)g.visible=false;continue;}if(!g)g=X.tr[j]=trailMake(true);if(g.parent!==M)M.add(g);
@@ -195,7 +195,8 @@ const can=()=>fp&&!fp.inRocket&&!fp.dive&&!fp.sit&&!fp.hs&&!fp.board&&!fp.swim&&
 WPN.can=can;
 const airH=()=>fp.y!=null?fp.y-groundH(_p[10].copy(fp.p).normalize()):0;
 const cost=v=>{if(NEED.st==null)NEED.st=staMax();if(NEED.st<Math.min(8/3,v/3))return needSwing();staUse(v*(skillHas('m2')?SKX.swing:1));return true;};
-const snap=(W,A,out)=>{/* the pose right now, to start the next one from */const c=fp.tp&&TOON.av&&TOON.av.wp&&TOON.av.wp.cx||VM.cx||{t:0,ph:0,amp:0,run:0,air:0};carryV(W,c,_car);if(A&&A.at)poseAt(W,A.at,A.t,A.from,_car,out,A);else out.set(_car);out[F.bn]=0;out[F.sy]=out[F.sx]=1;return out;};
+const snap=(W,A,out,c)=>{/* the pose right now, to start the next one from */c=c||fp.tp&&TOON.av&&TOON.av.wp&&TOON.av.wp.cx||VM.cx||{t:0,ph:0,amp:0,run:0,air:0};carryV(W,c,_car);const at=A&&(A.at||A.atk&&atkOf(W,A.atk));if(at)poseAt(W,at,A.t,A.from,_car,out,A);else out.set(_car);out[F.bn]=0;out[F.sy]=out[F.sx]=1;return out;};
+/* the same of any figure T with weapon id that is in stroke A: a friend's next stroke starts there (13zy-co-4people) */WPN.snapOf=(T,id,A)=>WPN.W[id]&&T.wp&&T.wp.cx?snap(WPN.W[id],A,new Float32Array(N),T.wp.cx):null;
 const FR=[new Float32Array(N),new Float32Array(N)];let fri=0;
 const _fw=V(),_up=V(),_a=V(),_b=V(),_c=V(),_d=V(),_e=V();
 const look=()=>{_up.copy(fp.p).normalize();_fw.copy(fp.f).addScaledVector(_up,-fp.f.dot(_up)).normalize();return _fw;};

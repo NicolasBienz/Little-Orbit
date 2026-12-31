@@ -56,4 +56,15 @@ KIND.r={n:m=>m.length===6?6:0,info:a=>Array.isArray(a)&&typeof a[0]==='string'&&
   drop(e){const i=RB.L.indexOf(e.N);if(i>=0)RB.L.splice(i,1);}};
 COC.DRAW.push(dt=>{if(J&&J.next().done)J=null;const L=RL();if(L.length||KIND.r.on)rbIn(()=>{KIND.r.on=L.length;if(!MCR.root)return;MCR.root.visible=L.length>0;MCLIFE.t+=dt;mcrPoseAll(dt,MCLIFE.t);mcrBubTick(dt);mcrDraw();});});
 COC.END.push(()=>{J=null;KIND.r.on=0;if(RBCTX[0][1].root)RBCTX[0][1].root.visible=false;});
+/* ================= the restaurant's menu card (13zx-biz-rest-8-menu3): the board over the till, cards on the tables and in the guests' hands, the chalkboard ================= */
+const X=RMC.co,_q=new THREE.Quaternion(),r2=v=>rnd(v*200),at=(p,q)=>[r2(p.x),r2(p.y),r2(p.z),r2(q.x),r2(q.y),r2(q.z),r2(q.w)],un=a=>({p:new V3(a[0]/200,a[1]/200,a[2]/200),q:new THREE.Quaternion(a[3],a[4],a[5],a[6]).normalize()});COC.card=null;
+SRC.push(()=>{const K=X.now();if(!K||!RSL.V||!RSL.ready)return;const S=rslSave();let c=K.coS;if(!c||(c.t-=1)<0){const s=RMC.sig(S);if(!c||c.s!==s){const o=RMC.outs();c=K.coS={s,st:{l:S.mc&&S.mc.l||'plain',n:rmName(K.V.lot).slice(0,40),h:S.day.hot||'',d:RMC.list(S).map(id=>[id,rnd(rslPrice(id,S)),o.has(id)?1:0])}};}c.t=5;}
+  if(!K.coI)K.coI=[K.B?[...at(K.B.position,K.B.quaternion),rnd(K.hw*100)]:0,K.sp.slice(0,30).map(z=>at(z.p,z.q))];put(K,'c',K.B?K.B.position:K.sp.length?K.sp[0].p:_a.copy(K.V.till.p),NIL,c.st,K.coI);});
+KIND.c={n:m=>m.length===1?1:0,info:a=>{if(!Array.isArray(a))return null;const b=mAt(a[0],8);return{b,t:(Array.isArray(a[1])?a[1]:[]).slice(0,30).map(t=>mAt(t,7)).filter(Boolean)};},
+  st:s=>{s=obj(s);if(!s)return null;const d=(Array.isArray(s.d)?s.d:[]).slice(0,RMC.MOST).filter(q=>Array.isArray(q)&&typeof q[0]==='string'&&Object.hasOwn(PLATES,q[0])).map(q=>[q[0],int(q[1],0,1e7),q[2]?1:0]);return{l:typeof s.l==='string'&&Object.hasOwn(RMC.LOOK,s.l)?s.l:'plain',n:CO.C.txt(s.n,40)||'Restaurant',h:d.some(q=>q[0]===s.h)?s.h:null,d};},
+  make(e){const K=e.C=X.sheets({gr:0,lev:()=>0},COC.root),{b,t}=e.info;if(b){const z=un(b),B=new THREE.Group(),hw=Math.min(.93,Math.max(.4,b[7]/100));B.position.copy(z.p);B.quaternion.copy(z.q);X.board(K,B,hw);K.g.add(X.quiet(B));K.B=B;K.bl=0;}K.sp=t.map(a=>({...un(a),l:0}));X.rest(K);e.t=0;},
+  set(e){const s=e.st,c=e.C.co={S:{mc:{l:s.l},day:{hot:s.h},price:Object.fromEntries(s.d.map(q=>[q[0],q[1]])),coL:s.d.map(q=>q[0])},n:s.n,out:new Set(s.d.filter(q=>q[2]).map(q=>q[0])),sig:JSON.stringify(s)};COC.card=c;for(const o of E.values())if(o.o&&o.info.i==='chalk'&&o.st.x)o.o.userData.paint(o.st.x);},
+  step(e,dt){const K=e.C;if((e.t-=dt)<=0){e.t=.25;X.draw(K);}X.tents(K);},
+  drop(e){if(COC.card===e.C.co)COC.card=null;X.kill(e.C);}};
+COC.DRAW.push(()=>{for(const e of E.values())if(e.K===KIND.c)X.hands(e.C,COC.folk());});
 }

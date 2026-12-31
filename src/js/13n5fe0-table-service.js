@@ -30,7 +30,7 @@ function read(G,c,dt,t,mates,go){const V=RSL.V,N=G.N,L=leadOf(G),A=all(G);if(!G.
 /* writing the order: a little further off than for serving, the two big heads touched; only where the floor is free */
 const ordAt=(V,s)=>{const d=s.sv.p.clone().sub(s.p),u=s.p.clone().normalize();d.addScaledVector(u,-d.dot(u)).normalize();const p=s.sv.p.clone().addScaledVector(d,.2).setLength(s.sv.p.length());return!V.free||V.free(p.clone().addScaledVector(d,.12).normalize(),{p:s.sv.p,y:s.sv.p.length()-R})?{p,f:s.sv.f}:{p:s.sv.p,f:s.sv.f};};
 /* a sweet thing is for afterwards */
-const order1=(V,N)=>{const w=rsWant(V,N),k=rsRow(V,w[0]);if(k.kind==='dessert'&&w[0]!==N.wk&&!N.ev&&!N.reg){const L=V.menu.filter(id=>rsRow(V,id).kind!=='dessert');if(L.length)w[0]=pick(L);}return w;};
+const order1=(V,N)=>{const w=rsWant(V,N),k=rsRow(V,w[0]);if(k.kind==='dessert'&&w[0]!==N.wk&&!N.ev&&!N.reg){const L=V.menu.filter(id=>rsRow(V,id).kind!=='dessert');if(L.length)w[0]=(V.pick||pick)(L);}return w;};
 /* dear or cheap, as at the till (13n5f2) */
 const dear=G=>{let q=0;for(const id of G.want)q+=PLATES[id]?rslPrice(id)/rslWorth(id):1;q/=G.want.length;const h=Math.max(-.1,Math.min(.45,(q-1.05)*.4));G.hap-=h;G.hp=(G.hp||0)+h;};
 RSL.eatx=[];

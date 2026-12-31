@@ -94,19 +94,21 @@ function needHud(dt){NEED.hud-=dt;const el=needBuild(),s=$('stam'),n=needs(),mx=
   s.classList.toggle('on',!!fp&&!fp.inRocket&&(NEED.st??mx)<mx-.5);s.classList.toggle('out',NEED.tired);$('sleepV').classList.toggle('on',!!(fp&&fp.sit&&fp.sit.bed&&!fp.hs));if(NEED.hud>0)return;NEED.hud=.2;
   for(const r of el.children){const v=n[r.dataset.k];r.querySelector('i').style.width=v.toFixed(1)+'%';r.classList.toggle('low',v<NEED_LOW);r.setAttribute('aria-valuenow',Math.round(v));}}
 /* flies round him when he's filthy (seen from outside) */
-var NFLY=null;
+var NFLY=null;/* a friend's figure has flies and Zs of its own from the same makers (13zy-co-4people) */
 function needFlies(dt){const T=TOON.av,on=!!(T&&T.little&&avatar.visible&&fp&&!fp.inRocket&&needs().wash<NEED_LOW);if(!on){if(NFLY)NFLY.visible=false;return;}
-  if(!NFLY){NFLY=new THREE.Group();const b=new THREE.MeshBasicMaterial({color:0x15121a}),w=new THREE.MeshBasicMaterial({color:0xe8f2ff,transparent:true,opacity:.75,side:THREE.DoubleSide,depthWrite:false}),bg=new THREE.SphereGeometry(.018,8,6),wg=new THREE.CircleGeometry(.022,8);
-    for(let i=0;i<5;i++){const f=new THREE.Group();f.add(new THREE.Mesh(bg,b));for(const s of[-1,1]){const m=new THREE.Mesh(wg,w);m.position.set(s*.018,.012,0);m.rotation.x=-1.2;f.add(m);}f.userData.p=[Math.random()*9,1.6+Math.random()*1.3,.34+Math.random()*.2];NFLY.add(f);}NFLY.traverse(o=>o.frustumCulled=false);scene.add(NFLY);}
-  NFLY.visible=true;const t=performance.now()/1000;NFLY.position.copy(avatar.position);NFLY.quaternion.copy(avatar.quaternion);
-  NFLY.children.forEach((f,i)=>{const[a,w,r]=f.userData.p,q=t*w+a;f.position.set(Math.cos(q)*r+.05*Math.sin(t*9+a),1.12+.22*Math.sin(q*1.7+a)+.03*Math.sin(t*13+a),Math.sin(q)*r+.05*Math.cos(t*11+a));for(let k=1;k<3;k++)f.children[k].rotation.y=(k===1?-1:1)*(.5+.5*Math.sin(t*70+k));});}
+  if(!NFLY)scene.add(NFLY=nflyMake());NFLY.visible=true;nflyPose(NFLY,avatar.position,avatar.quaternion);}
+function nflyMake(){const G=new THREE.Group(),b=new THREE.MeshBasicMaterial({color:0x15121a}),w=new THREE.MeshBasicMaterial({color:0xe8f2ff,transparent:true,opacity:.75,side:THREE.DoubleSide,depthWrite:false}),bg=new THREE.SphereGeometry(.018,8,6),wg=new THREE.CircleGeometry(.022,8);
+    for(let i=0;i<5;i++){const f=new THREE.Group();f.add(new THREE.Mesh(bg,b));for(const s of[-1,1]){const m=new THREE.Mesh(wg,w);m.position.set(s*.018,.012,0);m.rotation.x=-1.2;f.add(m);}f.userData.p=[Math.random()*9,1.6+Math.random()*1.3,.34+Math.random()*.2];G.add(f);}G.traverse(o=>o.frustumCulled=false);return G;}
+function nflyPose(G,p,qt){const t=performance.now()/1000;G.position.copy(p);G.quaternion.copy(qt);
+  G.children.forEach((f,i)=>{const[a,w,r]=f.userData.p,q=t*w+a;f.position.set(Math.cos(q)*r+.05*Math.sin(t*9+a),1.12+.22*Math.sin(q*1.7+a)+.03*Math.sin(t*13+a),Math.sin(q)*r+.05*Math.cos(t*11+a));for(let k=1;k<3;k++)f.children[k].rotation.y=(k===1?-1:1)*(.5+.5*Math.sin(t*70+k));});}
 /* asleep: letters drifting up from his head, and a sleeping mask */
 var NZZ=null;
 function needZ(dt){const T=TOON.av,on=!!(T&&T.little&&avatar.visible&&fp&&fp.sit&&fp.sit.bed&&(!fp.hs||fp.hs.zz));if(T&&T.little)needMask(T,on);if(!on){if(NZZ)NZZ.visible=false;return;}
-  if(!NZZ){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='700 52px Fredoka,system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=10;x.strokeStyle='#14112b';x.strokeText('Z',32,35);x.fillStyle='#fff';x.fillText('Z',32,35);const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;NZZ=new THREE.Group();
-    for(let i=0;i<3;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthWrite:false}));s.userData.o=i/3;NZZ.add(s);}scene.add(NZZ);}
-  NZZ.visible=true;const h=T.head.getWorldPosition(new V3()),up=fp.p,rt=new V3().crossVectors(up,fp.sit.f).normalize(),t=performance.now()/1000;
-  for(const s of NZZ.children){const k=(t*.38+s.userData.o)%1;s.position.copy(h).addScaledVector(up,.45+k*.75).addScaledVector(rt,.1+.16*Math.sin(k*7+s.userData.o*5)+k*.2);s.scale.setScalar(.10+.16*k);s.material.opacity=Math.min(1,k*5)*(1-k*k);}}
+  if(!NZZ)scene.add(NZZ=nzzMake());NZZ.visible=true;nzzPose(NZZ,T,fp.p,new V3().crossVectors(fp.p,fp.sit.f).normalize());}
+function nzzMake(){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='700 52px Fredoka,system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=10;x.strokeStyle='#14112b';x.strokeText('Z',32,35);x.fillStyle='#fff';x.fillText('Z',32,35);const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;const G=new THREE.Group();
+    for(let i=0;i<3;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthWrite:false}));s.userData.o=i/3;G.add(s);}return G;}
+function nzzPose(G,T,up,rt){const h=T.head.getWorldPosition(new V3()),t=performance.now()/1000;
+  for(const s of G.children){const k=(t*.38+s.userData.o)%1;s.position.copy(h).addScaledVector(up,.45+k*.75).addScaledVector(rt,.1+.16*Math.sin(k*7+s.userData.o*5)+k*.2);s.scale.setScalar(.10+.16*k);s.material.opacity=Math.min(1,k*5)*(1-k*k);}}
 function needMask(T,on){if(!T.mask){if(!on)return;const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.fillStyle='#7a4fd0';x.fillRect(0,0,256,128);x.fillStyle='#6a41bd';for(let i=0;i<9;i++)x.fillRect(i*32,0,12,128);
     x.strokeStyle='#14112b';x.lineWidth=7;x.lineCap='round';for(const cx of[86,170]){x.beginPath();x.arc(cx,52,24,.25,Math.PI-.25);x.stroke();for(const a of[.6,1.1,1.57,2.04,2.54]){x.beginPath();x.moveTo(cx+Math.cos(a)*25,52+Math.sin(a)*25);x.lineTo(cx+Math.cos(a)*37,52+Math.sin(a)*37);x.stroke();}}
     const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;const g=new THREE.Group(),R0=.212,a0=1.25,h0=.42,geo=(r,a,h)=>new THREE.SphereGeometry(r,40,12,Math.PI/2-a,2*a,Math.PI/2-.12-h,2*h).scale(-1,1,1),m=new THREE.Mesh(geo(R0,a0,h0*.8),new THREE.MeshStandardMaterial({map:tx,roughness:.8,side:THREE.DoubleSide})),

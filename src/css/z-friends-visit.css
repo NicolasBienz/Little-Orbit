@@ -1,0 +1,2 @@
+/* on a friend's planet: nothing of his own game on the screen (13zy-co-3visit) */
+body.visiting :is(#quests,#needs,#xpBar,#skHud,#buffs,#enB,#mailChip){display:none!important}
