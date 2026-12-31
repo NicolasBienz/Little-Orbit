@@ -27,6 +27,7 @@ def test(id):
     # ---- on the lot (what hangs on walls: on the walls of a house without a roof, seen lowered)
     W=D['wall'];AT=(3.5,2.2,.2) if W else (5.5,5.5,.05);TO=((6.5,2.2,.2),(1.2,5.5,.2),(8.8,5.5,.2),(3.5,7.8,.2)) if W else ((2.5,2.5,.05),(7.5,2.5,.05),(5.5,1.5,.05),(8.5,4,.05))
     ev("BMH(%d);1"%(1 if W else 0))
+    if W:ev("NODRAW(30,.05);1") # the walls' shapes: right after a fresh page they aren't there yet
     if not D['free'] and not D['wet']:
         ev("BMK('a');doAct('item:%s');renderTray();STEP(2);1"%id)
         x,y=J("JSON.stringify(BMP(%s,%s,%s))"%AT);do(['move',x-30,y],['move',x,y]);i=wait(note)
@@ -109,7 +110,7 @@ def test(id):
                         ev("BMN.set('belt');BELT.cat='storage';BELT.view='cat';BELT.room=null;renderTray();{const e=beltList()[0];e&&beltPick({e});}STEP(2);1");do(['move',x-30,y],['move',x,y]);wait(note);click(x,y);i=info()
                         if exp('not back from storage',i['n']==n0+1,i['t']):
                             exp('back from storage: money',i['cr']==c1 or D['grow'] and 0<i['cr']-c1<400,i['cr']-c1);exp('still in storage',i['sto']==0,i['sto'])
-                            q=ev("(()=>{const a=JSON.parse(BMW),b=Object.entries(state.items).find(q=>!JSON.parse(BMSN.a)[0][q[0]]&&!isWild(q[1]))[1],o=[];for(const k of new Set([...Object.keys(a),...Object.keys(b)]))if(!['i','j','gx','gy','rot','t0','p','f','l','lot','yt','off','hy','ps'].includes(k)&&JSON.stringify(a[k])!==JSON.stringify(b[k]))!(k==='sz'&&(a[k]||1)===(b[k]||1))&&o.push(k+' '+JSON.stringify(a[k])+'→'+JSON.stringify(b[k]));return o.join(', ')})()")
+                            q=ev("(()=>{const a=JSON.parse(BMW),b=Object.entries(state.items).find(q=>!JSON.parse(BMSN.a)[0][q[0]]&&!isWild(q[1]))[1],o=[];for(const k of new Set([...Object.keys(a),...Object.keys(b)]))if(!['i','j','gx','gy','rot','t0','p','f','l','lot','yt','off','hy','ps','pz'/* how far off the wall: another place, another board */].includes(k)&&JSON.stringify(a[k])!==JSON.stringify(b[k]))!(k==='sz'&&(a[k]||1)===(b[k]||1))&&o.push(k+' '+JSON.stringify(a[k])+'→'+JSON.stringify(b[k]));return o.join(', ')})()")
                             exp('storage forgot',q=='',q[:200])
                         ev("setTool('pick');STEP(1);1")
                         b=icon('sell')
