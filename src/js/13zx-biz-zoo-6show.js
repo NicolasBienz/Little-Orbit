@@ -1,6 +1,6 @@
 /* ---------- the zoo's feeding show ---------- (13zx-biz-zoo-6show; what each kind does in it: 13zx-biz-zoo-7acts)
    Twice a day (ZSH.H, o'clock at the lot) one of the enclosures has a show, another one each time, in the order of the books; it comes with the skill as soon as an enclosure stands and somebody feeds. It costs two pieces of food like any meal and pays nothing: who has seen it goes home happier (ZSH.zh on N.zh).
-   ZSH.next(V) → {m the enclosure, h the hour, s seconds until then, t that moment}. Saved: bzSave('zoo').sh = {l the last enclosure that had one, t when, off {key: 1} left out}, nothing else.
+   ZSH.next(V) → {m the enclosure, h the hour, s seconds until then, t that moment}. Saved: bzSave('zoo').sh = {l the last enclosure that had one, t when, off {key: 1} left out}, nothing else. The board at the enclosure, the info board's flag, the rows in the books: 13zx-biz-zoo-7board.
    How it goes (V.zs = S): the keeper is called ZSH.CALL seconds before (a job 'show'+key, done inside K.pre: `lead`), rings his bell; without a keeper who has the food the owner gets a mark (S.st 'ask') and starts it by right click (S.me).
      'call' → the visitors leave what they were about at their next step (the guest is wrapped) and find a place: m.cr = {g the giver's place, L [{s spot, row, u metres along the fence}]}, made by the survey (`crowd`); children take the front row.
      'on'   → S.run, a generator that yields seconds or {f until, T at most}: greeting, ZSH.A[kind](D) from 7acts, the bow, a real meal (BZV.zooServe).
@@ -93,7 +93,7 @@ function*lead(V,N,b,S){const own=!BZH.of(N,'a');if(own)BZH.give(N,'a',BZH.mesh('
 /* ================= one show ================= */
 let ID=0;
 /* n from ZSH.next; me: he does it himself, he is asked */
-const call=ZSH.call=(V,n,me)=>{const m=n.m,S=V.zs={V,m,h:n.h,t:n.t,id:++ID,st:me?'ask':'call',me:me?1:0,T:-n.s,g:m.cr.g,ev:[],off:[],fr:[],one:null,/* one of the crowd for whom something of his own is meant: {N, p his pose, to a place he goes to (at = 1 once he's there)} */eye:m.p.clone(),kp:null,here:0,giver:null,done:0,ok:0};S.Z=m.o&&m.o.userData.zoo||null;S.P=m.cr.L.map(c=>({s:c.s,row:c.row,u:c.u,who:null,on:0,n:0}));m.at=(m.at||0)+8;S.D=new Dir(V,S);S.run=whole(V,S);V.sc=0;/* it doesn't fall asleep while you look the other way (12w8b2) */if(m.o){const U=m.o.userData;U.show=1;S.off.push(()=>{U.show=0;});}return S;};
+const call=ZSH.call=(V,n,me)=>{const m=n.m,S=V.zs={V,m,h:n.h,t:n.t,id:++ID,st:me?'ask':'call',me:me?1:0,T:-n.s,/* when it begins: at its hour; called late, when he and they have had the time to come */go:me?0:Math.max(0,14-n.s),g:m.cr.g,ev:[],off:[],fr:[],one:null,/* one of the crowd for whom something of his own is meant: {N, p his pose, to a place he goes to (at = 1 once he's there)} */eye:m.p.clone(),kp:null,here:0,giver:null,done:0,ok:0};S.Z=m.o&&m.o.userData.zoo||null;S.P=m.cr.L.map(c=>({s:c.s,row:c.row,u:c.u,who:null,on:0,n:0}));m.at=(m.at||0)+8;S.D=new Dir(V,S);S.run=whole(V,S);V.sc=0;/* it doesn't fall asleep while you look the other way (12w8b2) */if(m.o){const U=m.o.userData;U.show=1;S.off.push(()=>{U.show=0;});}return S;};
 const stop=ZSH.stop=(V,S,ok=0)=>{if(S.done)return;S.done=1;S.ok=ok;if(V.zs===S)V.zs=null;const m=S.m;m.at=Math.max(0,(m.at||8)-8);for(const s of m.spots)if(s.who===S)s.who=null;for(const f of S.off.splice(0))try{f();}catch(e){console.error('zoo show',e);}V.sc=0;V.zsT=1;BZV.paint&&BZV.paint();};
 /* its places are kept free: whoever comes to look now goes to another */
 const keepOff=S=>{for(const s of S.m.spots)if(!s.who&&(s.p.distanceTo(S.g.p)<.55||S.P.some(c=>c.s.p.distanceTo(s.p)<.5)))s.who=S;if(S.Z&&!S.Z.vgN){S.Z.vgN=S;S.off.push(()=>{if(S.Z.vgN===S)S.Z.vgN=null;});}};
@@ -119,7 +119,7 @@ class Dir{constructor(V,S){this.V=V;this.S=S;this.m=S.m;this.Z=S.Z;this.c=S.m.cr
 ZSH.Dir=Dir;
 /* bell, crowd, greeting, the kind's own, bow, meal */
 function*whole(V,S){const D=S.D,m=S.m;yield{f:()=>S.here,T:90};keepOff(S);if(!S.me){yield .3;D.keep('zsbell','out');const b=D.give(BZH.mesh('zsbell'),{y:.0,pit:N=>.75*Math.sin(BZV.t*17.4+.6)});if(b)D.say('zsBell',1,S.g.p);D.eye(v=>D.hand(v));yield 2.3;D.take();D.keep('stand','out');}/* they know that pail */if(ZSH.wait)ZSH.wait(D);
- yield{f:()=>{if(S.T>=0)return true;if(!S.me||S.T<-13)return false;const L=S.P.filter(c=>c.who),n=guests(V).filter(N=>!N.zf).length;return n>0&&S.P.filter(c=>c.on).length>=Math.ceil(n*.7);},T:40};keepOff(S);
+ yield{f:()=>{if(S.T>=S.go)return true;if(!S.me||S.T<-13)return false;const L=S.P.filter(c=>c.who),n=guests(V).filter(N=>!N.zf).length;return n>0&&S.P.filter(c=>c.on).length>=Math.ceil(n*.7);},T:40};keepOff(S);
  S.food=food(V,S);if(!S.food){S.no=1;return;}S.st='on';S.T0=S.T;{const s=zoo();s.sh={...(s.sh||{}),l:m.key,t:S.t};BZV.store();}
  D.keep('greet','out');D.eye(BZV.head(S.g.p,1.2));D.ev('clap');yield 1.9;D.eye(BZV.head(m.p,.7));
  if(S.far=m.p.distanceTo(camera.position)>48||S.Z&&!S.Z.made)yield 24;else{const A=ZSH.A[m.kind]||ZSH.A[m.A?'farm':'any'];if(A)yield*A(D);}
@@ -127,7 +127,7 @@ function*whole(V,S){const D=S.D,m=S.m;yield{f:()=>S.here,T:90};keepOff(S);if(!S.
 const step=(S,dt)=>{for(let g=0;g<8;g++){const w=S.w;if(w!=null){if(typeof w==='number'){S.w=w-dt;if(S.w>0)return true;}else{w.T-=dt;if(!w.f(dt)&&w.T>0)return true;}S.w=null;dt=0;}const r=S.run.next();if(r.done)return false;S.w=r.value??.01;}return true;};
 const tick=(V,dt)=>{const S=V.zs;
  if(!S){if((V.zsT=(V.zsT??1.5)-dt)>0)return;V.zsT=.5;const n=V.zsN=next(V);if(!n||n.s>ZSH.CALL||!may(V))return;const p=V.near1&&V.near1.distanceTo(n.m.p)<40;if(able(V,n.m)){if(p||guests(V).length)call(V,n);}else if(p)call(V,n,1);return;}
- S.T+=dt;const m=S.m,o=m.o&&(m.o=objs.items.get(m.key)||m.o);if(V.miss.length||V.bye||m.off||m.o&&!state.items[m.key]||S.T>(S.st==='on'?S.T0+64:S.st==='ask'?40:24)||S.st==='call'&&!S.me&&!S.here&&S.T>22)return stop(V,S);
+ S.T+=dt;const m=S.m,o=m.o&&(m.o=objs.items.get(m.key)||m.o);if(V.miss.length||V.bye||m.off||m.o&&!state.items[m.key]||S.T>(S.st==='on'?S.T0+64:S.st==='ask'?40:S.go+40)||S.st==='call'&&!S.me&&!S.here&&S.T>S.go+22)return stop(V,S);
  if(S.st==='ask'){if(able(V,m)){S.st='call';S.me=0;S.T=Math.min(S.T,-14);}return;}
  const N=S.giver;if(S.me){const p=BZV.me();S.aw=p&&p.distanceTo(S.g.p)<5?0:(S.aw||0)+dt;if(S.aw>4)return stop(V,S);}else if(S.here&&(!N||N.gone||N.fout||!N.job||N.job.zs!==S))return stop(V,S);
  if(S.ey){if(typeof S.ey==='function')S.ey(_c);else _c.copy(S.ey);/* an animal that isn't drawn at the moment has an empty matrix: once they looked at 'not a number' and had no heads any more */if(Number.isFinite(_c.x+_c.y+_c.z))S.eye.lerp(_c,Math.min(1,dt*7));}
