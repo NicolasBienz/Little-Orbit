@@ -6,11 +6,11 @@
        s: what the walls get of its light: {dy source over its middle, h how far off the wall, k how strong, up/dn 0 = nothing that way} (LST.beside)
    LST.lay cuts a card of light on a ceiling or a floor to the room it is in.
    One switch and one look for all that belong together: LST.kin. */
-LST.wall=new Set();
+LST.wall=new Set();LST.foot=new Map();LST.box=new Map()/* wall things whose measures are known without drawing them: rec → {x0, x1, y0, y1, z1} */;LST.C0=2.94;
 {const PI=Math.PI,ZW=MIR_BACK,YM=1.5,q6=x=>Math.round(x*1e6)/1e6,sty=(rec,L)=>{const d=ITEM_BY[rec.type];return d.sty.by[(L||styLook(d,rec)).s];};
 LST.ZW=ZW;LST.YM=YM;
 /* upright? some styles only lie */LST.up=(L,st)=>L.di==='v'&&!(st&&st.hid&&st.hid.includes('di'));
-/* a picture for a button: nobody has put it anywhere */LST.shot=rec=>!rec||rec.ln==null&&rec.lot==null;
+/* a picture for a button: nobody has put it anywhere */LST.shot=rec=>!LST.hand&&(!rec||rec.ln==null&&rec.lot==null);LST.hand=0;
 /* the underside over it: an old ceiling tile hangs 2 cm lower than the floor above */
 const roofY=rec=>SH(rec.lot,rec.l)-(rec.i!=null&&state.floors[fk(rec.lot,rec.i,rec.j,rec.l||0)+'|c']?.0415:.0215);LST.drop=rec=>rec&&rec.lot&&LF.has(rec.lot)&&state.floors[fk(rec.lot,...tileOf(LF.get(rec.lot),itemC(rec)),rec.l||0)+'|c']?.02:0;
 const high=rec=>rec.lot&&LF.has(rec.lot)?roofY(rec)-hangUp(rec)-.014:WALL_H-.06,ee=(st,L)=>typeof st.e==='function'?st.e(L):st.e;
@@ -18,8 +18,11 @@ LST.ln=(rec,L)=>{const w=rec&&rec.ln>0?rec.ln:+(L.ln||2);return LST.up(L,sty({ty
 /* ---- its measures without drawing it ---- */
 const ext=(rec,L)=>{L=L||styLook(ITEM_BY[rec.type],rec);const st=sty(rec,L),h=LST.ln(rec,L)/2,[a,b]=ee(st,L);return LST.up(L,st)?{x0:-b,x1:a,y0:YM-h,y1:YM+h,z1:st.z||.03}:{x0:-h,x1:h,y0:st.y-a,y1:st.y+b,z1:st.z||.03};};
 LST.ext=ext;
-{const f0=footBox;footBox=function(rec){if(!LST.wall.has(rec.type))return f0(rec);const q=ext(rec);return{x0:q.x0,x1:q.x1,z0:ZW,z1:ZW+q.z1};};}
-{const b0=hangBox;hangBox=function(rec){if(!LST.wall.has(rec.type))return b0(rec);const q=ext(rec);return{y0:q.y0,y1:q.y1};};}
+{const f0=footBox;footBox=function(rec){const B=LST.box.get(rec.type);if(!B&&!LST.wall.has(rec.type))return f0(rec);const q=B?B(rec):ext(rec);return{x0:q.x0,x1:q.x1,z0:ZW,z1:ZW+q.z1};};}
+{const b0=hangBox;hangBox=function(rec){const B=LST.box.get(rec.type);if(!B&&!LST.wall.has(rec.type))return b0(rec);const q=B?B(rec):ext(rec);return{y0:q.y0,y1:q.y1};};}
+/* on ceilings and floors: exactly the small squares it is drawn for, so lines meet */
+{const f0=footBox;footBox=function(rec){const F=LST.foot.get(rec.type);if(!F)return f0(rec);const[w,h]=F(styLook(ITEM_BY[rec.type],rec)),a=w*T/6,b=h*T/6;return{x0:-a,x1:a,z0:-b,z1:b};};}
+/* how high the ceiling is over its foot (drawn at LST.C0) */LST.ceilY=rec=>rec&&rec.lot&&LF.has(rec.lot)?roofY(rec)-(lotY(rec)-LY(rec.lot,rec.l)):LST.C0;
 /* right up to the ceiling and down to the floor */
 {const l0=hangLim;hangLim=function(rec){if(!LST.wall.has(rec.type))return l0(rec);const b=hangBox(rec),u=hangUp(rec),lo=Math.max(.012,.012-u)-b.y0,hi=roofY(rec)-u-b.y1;return lo>hi?[(lo+hi)/2,(lo+hi)/2]:[lo,hi];};}
 /* two upright ones may stand 10 cm apart */
@@ -49,7 +52,7 @@ const toTop=(n,want,o={})=>{const[lo,hi]=hangLim(n),st=sty(n),t=st.top?.42:.11;r
    const z=LST.fit(n,moving?.key,s);if(!z){const b=runs(n,moving?.key,s),why=b.B.find(t=>s>=t[0]&&s<=t[1])?.[2]||(b.R.length?'taken':'nowall');if(why==='taken')HANG.by=null;return{...q,rec:hangSet({...q.rec},n.hy),bad:true,why};}
    const rec=hangSet({lot,l,gx:z.gx,gy:z.gy,i:z.i,j:z.j,ln:z.ln},z.hy),y=hangWhy({...w,...rec,rot:q.side},moving?.key),G=hangLie({...w,...rec,rot:q.side}),hz=q.side%2===0,c=Math.max(1,Math.ceil(G.h*6-.15));LST.sp=rec;
    const hl=q.side%1?q.hl:hz?{x0:G.m-G.h,x1:G.m+G.h,y0:q.hl.y0,y1:q.hl.y1,w:c,h:1}:{x0:q.hl.x0,x1:q.hl.x1,y0:G.m-G.h,y1:G.m+G.h,w:1,h:c};return{rec,side:q.side,bad:!!y,why:y,hl};};}
-{const m0=placeModel;placeModel=function(def,extra,sz,bad){if(!LST.wall.has(def.id))return m0.apply(this,arguments);return m0(def,{...extra,ln:LST.sp?LST.sp.ln:+(styLook(def,moving?moving.rec:styNew(def)).ln||2)},sz,bad);};}
+{const m0=placeModel;placeModel=function(def,extra,sz,bad){if(!LST.wall.has(def.id)){LST.hand=1;try{return m0.apply(this,arguments);}finally{LST.hand=0;}}return m0(def,{...extra,ln:LST.sp?LST.sp.ln:+(styLook(def,moving?moving.rec:styNew(def)).ln||2)},sz,bad);};}
 /* ---- a placed one after its style, length or direction changed: fitted again, its middle where it was ---- */
 LST.refit=key=>{const r=state.items[key];if(!r||!r.lot)return key;const q={...r};let hy=r.hy||0;if(sty(q).top){const v=toTop(q,hy);if(v!==hy)hy=v;}const n=hangSet(q,hangFit(q,hy)),z=LST.fit(n,key,hangLie(r).m,{keep:1});if(!z)return key;if(z.ln===r.ln&&z.gx===r.gx&&z.gy===r.gy&&(z.hy||0)===(r.hy||0))return key;removeObj('items',key);Object.assign(r,z);if(!z.hy)delete r.hy;const k=itemKeyFor(r),to=k!==key&&!state.items[k]?k:key;if(to!==key){delete state.items[key];state.items[to]=r;}addObj('items',to,r);if(popSel&&popSel.key===key){popSel.key=to;if(OI.sel)OI.o=null;}return to;};
 /* ================= what its light falls on ================= */
@@ -64,13 +67,18 @@ LST.lay=(rec,x0,x1,z0,z1,kind,at=[0,0])=>{const F=rec&&rec.lot&&LF.get(rec.lot);
      let P=Q;for(const e of[[1,0,i],[-1,0,-i-1],[0,1,j],[0,-1,-j-1]])if(P.length)P=cut(P,...e);if(P.length<3)continue;if(n===4){O.push({P:P.map(back),c:u[0],y:u[1]-y0});continue;}all=0;
      /* a slanted wall goes through it: quarter by quarter */const m=[i+.5,j+.5],K=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]];s.forEach((ok,t)=>{if(!ok)return;let p=P;for(const[a,b]of[[K[t],K[(t+1)%4]],[K[(t+1)%4],m],[m,K[t]]]){const A=a[1]-b[1],B=b[0]-a[0];if(p.length)p=cut(p,A,B,A*a[0]+B*a[1]);}if(p.length>2)O.push({P:p.map(back),c:u[0],y:u[1]-y0});});}
    if(all&&O.length>1&&O.every(e=>e.c===O[0].c&&Math.abs(e.y-O[0].y)<1e-4))return[{c:O[0].c,y:O[0].y}];return O;};
+/* the wall round it inside x0..x1, y0..y1 (the model's metres), without doors and windows: [[x0, x1, y0, y1], ...]. y: where the light is; it doesn't reach past a window to what is on the other side of it. null: only the free stretch it hangs in */
+const footY=rec=>state.floors[fk(rec.lot,rec.i,rec.j,rec.l||0)]?.04:.015,bits=LST.bits=(rec,x0,x1,y0,y1,y)=>{const G=hangLie(rec),o=hangUp(rec)+(rec.hy||0),q=runs(rec,null,G.m,{free:1,solid:y==null?0:1}),r=q.R.find(t=>t[0]<=G.m&&t[1]>=G.m)||[G.m-G.h,G.m+G.h],fw=G.r===0||G.r===3||G.r===.5||G.r===3.5,X=m=>(fw?m-G.m:G.m-m)/q.u;
+  x0=Math.max(X(fw?r[0]:r[1]),x0);x1=Math.min(X(fw?r[1]:r[0]),x1);y0=Math.max(y0,footY(rec)-o);y1=Math.min(y1,roofY(rec)-o);if(y==null)return[[x0,x1,y0,y1]];
+  const O=q.O.map(e=>[Math.min(X(e[0]),X(e[1])),Math.max(X(e[0]),X(e[1])),e[2]-o,e[3]-o]).filter(e=>e[0]<x1&&e[1]>x0&&e[2]<y1&&e[3]>y0),E=[...new Set([x0,x1,...O.flatMap(e=>[e[0],e[1]]).filter(v=>v>x0&&v<x1)])].sort((p,q)=>p-q),B=[];
+  for(let i=0;i+1<E.length;i++){const m=(E[i]+E[i+1])/2;let u=y1,d=y0;for(const e of O)if(m>e[0]&&m<e[1]){if((e[2]+e[3])/2>y)u=Math.min(u,Math.max(y,e[2]+.03));else d=Math.max(d,Math.min(y,e[3]-.03));}if(u>d+.01&&E[i+1]>E[i]+1e-4)B.push([E[i],E[i+1],d,u]);}return B;};
+/* a figure (F: LST.field) on its wall, its middle at y */LST.figWall=(rec,F,y,h,k=1)=>{const w=F.x1-F.x0,d=F.y1-F.y0,z=ZW+.0035,at=rec.lot&&LF.has(rec.lot)&&rec.gx!=null,c=at?wallTint(hangLie(rec).key(Math.floor(hangLie(rec).m))):PLAIN;return(at?bits(rec,F.x0,F.x1,y+F.y0,y+F.y1,y):[[F.x0,F.x1,y+F.y0,y+F.y1]]).map(([a,b,e,f])=>({o:[F.x0,y+F.y0,z],a:[w,0,0],b:[0,d,0],x:[0,0],d:[0,0],h,hl:-1,c,k,n:[0,0,1],ax:0,half:0,P:[[a,e],[b,e],[b,f],[a,f]].map(p=>[(p[0]-F.x0)/w,(p[1]-y-F.y0)/d])}));};
 /* S: {y source in the model's metres, h, k, up, dn} · ln, up → cards for LST.wash */
 LST.beside=(rec,L,S,ln,up)=>{const hl=ln/2,at=rec.lot&&LF.has(rec.lot)&&rec.gx!=null,z=ZW+.0035,k=S.k||1,W=.60,C=[],ax=up?2:1,half=S.half?1:0,card=(o,a,b,x,d,h,c,n,P)=>C.push({o,a,b,x,d,h,hl,c,k,n,ax,half,...(P?{P}:{})}),FR=[0,0,1];
   if(!at){if(up)card([-.5,YM-hl,z],[0,ln,0],[1,0,0],[-hl,hl],[-.5,.5],S.h,PLAIN,FR);else{const u=S.up===0?0:.36,d=S.dn===0?0:.5;card([-hl-.3,S.y-d,z],[ln+.6,0,0],[0,u+d,0],[-hl-.3,hl+.3],[-d,u],S.h,PLAIN,FR);}return C;}
-  const G=hangLie(rec),o=hangUp(rec)+(rec.hy||0),q=runs(rec,null,G.m,{free:1,solid:up?0:1}),r=q.R.find(t=>t[0]<=G.m&&t[1]>=G.m)||[G.m-G.h,G.m+G.h],fw=G.r===0||G.r===3||G.r===.5||G.r===3.5,X=m=>(fw?m-G.m:G.m-m)/q.u,a=X(fw?r[0]:r[1]),b=X(fw?r[1]:r[0]),c=wallTint(G.key(Math.floor(G.m)));
-  if(up){const l=Math.max(-W,a),n=Math.min(W,b);card([l,YM-hl,z],[0,ln,0],[n-l,0,0],[-hl,hl],[l,n],S.h,c,FR);return C;}
-  const x0=Math.max(a,-hl-.36),x1=Math.min(b,hl+.36),top=roofY(rec)-o,bot=(state.floors[fk(rec.lot,rec.i,rec.j,rec.l||0)]?.04:.015)-o,yu=S.up===0?S.y:Math.min(S.y+W,top),yd=S.dn===0?S.y:Math.max(S.y-W,bot),O=q.O.map(e=>[Math.min(X(e[0]),X(e[1])),Math.max(X(e[0]),X(e[1])),e[2]-o,e[3]-o]).filter(e=>e[0]<x1&&e[1]>x0&&e[2]<yu&&e[3]>yd),E=[...new Set([x0,x1,...O.flatMap(e=>[e[0],e[1]]).filter(v=>v>x0&&v<x1)])].sort((p,q)=>p-q);
-  for(let i=0;i+1<E.length;i++){const m=(E[i]+E[i+1])/2;let u=yu,d=yd;for(const e of O)if(m>e[0]&&m<e[1]){if((e[2]+e[3])/2>S.y)u=Math.min(u,Math.max(S.y,e[2]+.03));else d=Math.max(d,Math.min(S.y,e[3]-.03));}if(u>d+.01)card([E[i],d,z],[E[i+1]-E[i],0,0],[0,u-d,0],[E[i],E[i+1]],[d-S.y,u-S.y],S.h,c,FR);}
+  const G=hangLie(rec),c=wallTint(G.key(Math.floor(G.m))),o=hangUp(rec)+(rec.hy||0),top=roofY(rec)-o,bot=footY(rec)-o;
+  if(up){for(const[l,n,d,u]of bits(rec,-W,W,YM-hl,YM+hl,null))card([l,d,z],[0,u-d,0],[n-l,0,0],[d-YM,u-YM],[l,n],S.h,c,FR);return C;}
+  const B=bits(rec,-hl-.36,hl+.36,S.dn===0?S.y:S.y-W,S.up===0?S.y:S.y+W,S.y),x0=Math.min(...B.map(e=>e[0])),x1=Math.max(...B.map(e=>e[1]));if(!B.length)return C;for(const[l,n,d,u]of B)card([l,d,z],[n-l,0,0],[0,u-d,0],[l,n],[d-S.y,u-S.y],S.h,c,FR);
   for(const[kind,on]of [['c',S.up!==0&&top-S.y<W],['f',S.dn!==0&&S.y-bot<W]])if(on)for(const e of LST.lay(rec,x0,x1,ZW,ZW+W,kind,[0,0]))if(e.y!=null)card([x0,e.y,ZW],[x1-x0,0,0],[0,0,W],[x0,x1],[-S.h,W-S.h],Math.max(.03,Math.abs(e.y-S.y)),e.c,[0,kind==='c'?-1:1,0],e.P);
   return C;};
 /* a lot with an odd and an even side: along the one way the wave starts half a wave later, so it meets itself in the corners */
