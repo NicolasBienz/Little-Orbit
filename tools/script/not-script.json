@@ -850,7 +850,11 @@
    "Land on a moon",
    "🚧 Coming in a later update",
    "[] unlocked · you'll be able to fly there in a future update",
-   "Nobody has landed there yet."
+   "Nobody has landed there yet.",
+   "A winged alien fish! Craft a spear (2 sticks, a small rock, a rope) to catch it",
+   "From Earth. Plant one to grow an apple tree (needs 1 seed and 1 stick).",
+   "It could make anything, if it worked. Sparks a little when you shake it.",
+   "The ship's computer. It needs a power supply to start."
   ],
   "only in the test build": [
    "the real weather",

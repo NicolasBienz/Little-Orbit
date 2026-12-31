@@ -9,7 +9,7 @@ const pages=[];(function walk(d){for(const f of fs.readdirSync(d,{withFileTypes:
 const un=t=>t.replace(/\\([\\*_`~+#>.|-])/g,'$1').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
 /* the quotes of one page: [line number, text] */
 export function quotes(t){const out=[],L=t.split('\n');const ital=s=>s.replace(/\\\*/g,'\u0003').replace(/\*\*[^*]+\*\*/g,m=>/^\*\*[^*]*:\*\*$/.test(m)?'':m).replace(/\*[^*]+\*/g,'\u0004').replace(/\u0003/g,'\\*');
- L.forEach((s,i)=>{if(!s.trim()||/^#|^<|^\|?\s*:?-{3}/.test(s.trim()))return;const cell=x=>{x=ital(x.replace(/^\s*(- )+/,'')).replace(/^[\s\u0004]+|[\s\u0004]+$/g,'');if(!x)return;out.push([i+1,un(x)]);};
+ L.forEach((s,i)=>{if(!s.trim()||/^#|^<|^\|?\s*:?-{3}/.test(s.trim()))return;const cell=x=>{x=ital(x.replace(/^\s*((- )+|\d+\. )/,'')).replace(/^[\s\u0004]+|[\s\u0004]+$/g,'');if(!x)return;out.push([i+1,un(x)]);};
   if(s.trim().startsWith('|')){if(/^\s*\|[\s:|-]+\|\s*$/.test(L[i+1]||''))return;/* the table's head */s.trim().replace(/^\||\|$/g,'').split(/(?<!\\)\|/).forEach(cell);}else cell(s);});return out;}
 if(process.argv[1]&&process.argv[1].endsWith('check.mjs')){
  const E=collect(),face=t=>t.replace(/^!\w+ /,''),H='\u0001';let bad=0;

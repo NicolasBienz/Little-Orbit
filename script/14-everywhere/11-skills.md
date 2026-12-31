@@ -108,8 +108,6 @@
 | *You take a skill back* | [the skill] taken back · [how many][free] point[s] |
 | *A skill you can take* | Click to unlock |
 | *A skill you can take with a free point* | Click to unlock · ★ [how many] free point[s] from your profession[and how many of yours] |
-| *A page of the build menu that is still locked* | Unlock [farming, magic and so on] builds in the skill tree: press K |
-| *The page of the shops, still locked* | Unlock Management builds in the skill tree: press K |
 
 ## Teleporter pads
 

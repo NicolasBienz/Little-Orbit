@@ -35,3 +35,24 @@
 *Or if there was nothing to water:*
 
 **PIP:** Come over soon! The turnip asks about you!
+
+## A lift for Pip
+*You drive slowly round New Home in your car. Now and then Pip stands at the roadside with a thumb out. Stop beside him and he gets in. For the ride he pays.*
+
+*When you come near, one of these, by chance:*
+
+- **PIP:** Going my way? I don't have a way! Any way!
+- **PIP:** My rocket's out of puff! Room for a small one?
+- **PIP:** A CAR! I knew the thumb worked!
+
+*In the car. A mark shows where he wants to go. One of these, by chance:*
+
+- **PIP:** Over there, please! I left my sandwich!
+- **PIP:** That way! There's a cloud I want to say hello to.
+- **PIP:** To the flag! I can wave at everything from here!
+
+*When he gets out, one of these, by chance:*
+
+- **PIP:** That was FAST! Thank you!
+- **PIP:** Best seat I ever sat on! And I've sat on a cow!
+- **PIP:** Same time next... whenever!

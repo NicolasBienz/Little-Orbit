@@ -37,6 +37,48 @@
 - Buy a lot for your store · Walk up to a FOR SALE sign on the market planet
 - Finish the rocket · Repair it to level 10
 
+## A factory of your own
+*For an Automator, or as soon as a big machine stands on your planet. One goal after the other; under it stands the next thing that is still missing.*
+
+1. Put down an Ore drill
+2. Make 10 iron bars
+3. Sell 20 iron bars
+4. Make 20 metal sheets
+5. Make 20 screws
+6. Make a metal plate
+7. A metal plate in your bag
+8. 2 Ore drills
+9. Make 2 metal plates
+10. Make 20 circuit boards
+11. Make a chip
+12. Make 4 kinds of advanced parts
+13. Make an engine, a processor, a jet engine or a fusion core
+
+*What is still missing:*
+
+| *What* | What stands under the goal |
+|---|---|
+| *A lot* | B to build, Structure → Lot · ₵[how much] a square |
+| *A skill* | K · [name of the skill] · [how many] skill point |
+| *A machine* | B to build, Factory → [Machines, or In & out] · [machine] |
+| *You hold it already* | Click where the [machine] goes |
+| *The machine makes something else* | [Right click, or Click] the [machine] · [thing] |
+| *The loader loads something else* | [Right click, or Click] the Loader · [thing] |
+| *A belt* | B to build, Factory → Belts · [machine] → [machine] |
+| *You hold a belt* | Click a green arrow · [machine] |
+| *You have begun the belt* | Click an orange arrow · [machine] |
+| *A second belt out of the same machine* | B to build, Factory → Belts · [splitter] · into the belt from the [machine] |
+| *You hold the splitter* | Click the belt from the [machine] |
+| *Nothing of it in your bag* | [thing]: 0 in your bag |
+| *Everything stands: how fast it comes* | [thing]: [how many] a minute · [how many] min |
+| *One machine is too slow* | [thing]: [how many] a minute · [how many] min · slowest: [machine] |
+| *Part of it is sold* | [thing]: [how many] a minute · [how many] min · [thing] go to the Sell box too |
+| *Nothing comes* | [thing]: none coming in |
+
+*A card, once, when everything for the first metal plate stands:*
+
+- First metal plate · Machines [how many times]× as fast
+
 ## The yellow line under the quests
 
 - [how many] skill point[s] to spend [K]
