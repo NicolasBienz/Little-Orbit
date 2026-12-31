@@ -29,7 +29,7 @@ rel = lambda f: os.path.relpath(f, here).replace(os.sep, '/')
 stem = lambda f: os.path.splitext(os.path.basename(f))[0]
 release, artifact = '--release' in sys.argv[1:], '--artifact' in sys.argv[1:]
 PACK = 2.5 * 1048576   # bytes of files in a pack, before they are written as text (`text`)
-OWN = 190   # online the biggest pictures are files of their own (claude.ai serves .webp and .mp3 as they are, and as text they'd be a quarter bigger); the rest go in packs: at most 256 files in all
+OWN = 178   # online the biggest pictures are files of their own, fetched one by one when they're wanted; the small ones of a group are the frames of one animated .webp (packs/p0.webp ..., `film`), as big there as here. At most 256 files in all
 LONG = 200000   # a sound of this size is a file of its own too; the others of a group stand end to end in one .mp3 (packs/s0.mp3 ...), the loader cuts them out again
 # when a file is needed: the first line that fits (kind/name) is its group. The groups are loaded in this order, each in packs of its own (loader.js: ASSET). Only 'start' holds up the title; what isn't named anywhere is 'home',
 # so a new family of files never does. 'late' and 'floor' aren't fetched in the background at all, only when something asks for them
@@ -85,6 +85,36 @@ def text(raw):
         v = int.from_bytes(raw[i:i + 5], 'big')
         out += (unit[v // (n * n)], unit[v // n % n], unit[v % n])
     return ''.join(out)
+
+
+def frame(raw):
+    """a still .webp as one frame of an animated one: (width, height, its frame), the drawing's own data (VP8, VP8L, ALPH) byte for byte. Only a colour profile is left out: they are all sRGB, what a browser takes anyway"""
+    o, parts, w, h = 12, b'', 0, 0
+    while o < len(raw):
+        t, n = struct.unpack('<4sI', raw[o:o + 8])
+        d = raw[o + 8:o + 8 + n]
+        if t in (b'ALPH', b'VP8 ', b'VP8L'):
+            parts += raw[o:o + 8] + d + bytes(n & 1)
+        if t == b'VP8 ':
+            w, h = (v & 0x3FFF for v in struct.unpack('<HH', d[6:10]))
+        elif t == b'VP8L':
+            v = struct.unpack('<I', d[1:5])[0]
+            w, h = (v & 0x3FFF) + 1, (v >> 14 & 0x3FFF) + 1
+        elif t in (b'ANMF', b'EXIF', b'XMP '):
+            sys.exit('build: a picture that moves or carries notes of its own cannot go into a reel')
+        o += 8 + n + (n & 1)
+    return w, h, chunk(b'ANMF', bytes(6) + u24(w - 1) + u24(h - 1) + u24(1000) + b'\x03' + parts)   # at 0,0 for a second, not mixed with the frame before, wiped after
+
+
+u24 = lambda n: struct.pack('<I', n)[:3]
+chunk = lambda t, d: t + struct.pack('<I', len(d)) + d + bytes(len(d) & 1)
+
+
+def film(frames):
+    """the frames of `frame` as one animated .webp, which any picture viewer plays; the loader (still in loader.js) takes the pictures out again"""
+    w, h = max(f[0] for f in frames), max(f[1] for f in frames)
+    body = b'WEBP' + chunk(b'VP8X', b'\x12\0\0\0' + u24(w - 1) + u24(h - 1)) + chunk(b'ANIM', bytes(6)) + b''.join(f[2] for f in frames)
+    return chunk(b'RIFF', body)
 
 
 def bare(raw):
@@ -298,7 +328,7 @@ if artifact:
     n = size = 0
     last = None
     own = set(sorted((k for k in files if files[k][0].endswith('.webp')), key=lambda k: (-files[k][1], k))[:OWN]) | {k for k in files if files[k][0].endswith('.mp3') and files[k][1] >= LONG}
-    reels = {}
+    reels, films = {}, {}
     for k, (f, b) in sorted(files.items(), key=lambda e: ORDER.index(need(e[0]))):
         if k in own:
             continue
@@ -312,6 +342,15 @@ if artifact:
             files[k] = [m, b, 3, len(reels[m][1])]
             reels[m][1] += raw
             continue
+        if f.endswith('.webp'):   # small pictures: the frames of one animated .webp (as text they'd be a quarter bigger)
+            m = next((m for m, r in films.items() if r[0] == kind and sum(len(q[2]) for q in r[1]) + b <= (PACK / 3 if kind == 'floor' else PACK)), None)
+            if not m:
+                m = f'packs/p{len(films)}.webp'
+                films[m] = [kind, []]
+            q = frame(raw)
+            files[k] = [m, len(q[2]) - 24 + 12 + (18 if q[2][24:28] == b'ALPH' else 0), 4, len(films[m][1])]   # its size as a .webp of its own again
+            films[m][1].append(q)
+            continue
         z = f.endswith('.glb')   # models get a quarter smaller; loader.js unzips them
         if z:
             if k.startswith(('model/', 'food/')) or k in ('deco/hlrifle_lite', 'deco/chicken'):
@@ -324,6 +363,9 @@ if artifact:
         last, size, name = kind, size + zb, f'packs/{n}.json'
         packs.setdefault(name, {})[k] = text(raw)
         files[k] = [name, b, 2 if z else 1]
+
+if artifact:
+    reels.update({m: [r[0], film(r[1])] for m, r in films.items()})
 
 fontcss = ''.join(read(f) for f in sorted(glob.glob(p('fonts', '*.css'))))
 fonts = sorted(glob.glob(p('fonts', '*.woff2')))
