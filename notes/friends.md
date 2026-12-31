@@ -115,6 +115,8 @@ Two files because one would be over 35 KB: `6crowd` = the frame, people, dishes,
 | Ferris wheel, carousel | everything's own `anim(t)` goes by each game's clock: the guest's gets the host's (`w`), or the visitors sit beside their seats | KIND.z `w`, RIDE |
 | telephones that ring and hop | an event | EV.t, `RSL.rang(key,p)`, `RSL.hop` |
 | sounds of the shops: every `EAR.cue` that begins with bo, ht, zo, zp, and `RSL.snd` | an event for whoever is near enough to hear it, at most 12 a second | EV.s |
+| plates on the small belts (12zt2-supply) | one entry a line of belts: {b: [[belt, dish, place…]], f: fridge full}; sent when a plate comes or goes and every 4 s; both games move them by sbTick | KIND.s, `SBT.co` (while it's set sbAim finds nothing and nothing is saved) |
+| best scores on an arcade machine | with the machine's state (KIND.z, `a`) | `ACD.his` |
 | cooking film of the cooks | the guest runs the cooks' own code, told who cooks what since when | KIND.p `cook` |
 | fire, door, light, turning parts of kitchen things, rides, tills | sent when they change | KIND.z |
 | goods on the shelves of a store | sent: what lies there, at most 3 of a kind, never the stock | KIND.z `s`, COC.F |
@@ -148,6 +150,9 @@ Diner with 17 people 1.4 KB/s for a guest, factory with two robots .5 KB/s. The 
 - Heights count from the lower of the two places in `sees`: a lot can lie 5 m below the sea level.
 - `CRW.watch()`, then `CRW.seen()` = what the host draws and told nobody of; `CRW.kids()` = how many shapes each placed thing has, `CRW.names()`, `CRW.who()`, `CRW.ht()` for both pages.
 - `DBG=9333` in front of `tools/friends/serve.py`: a port for a debugger, to see where a page hangs.
+
+- Trap: when the host's thing is built anew it gets a new number; at the guest's the new entry can take the animal BEFORE the old one is dropped. Only the entry whose `A.co` it is may let go (else its own head wakes up: "a.D.tick is not a function").
+- Long visit measured (30 minutes of game time, restaurant open, farm animals, both pages in step, not drawn): host 2.8-3.7 ms a step, guest 2.6-3.5, objects, textures and entries level. Memory not measured (the browser rounds the number). A test page that slows down has frames queued in SwiftShader (STEP in a loop draws each time): stub renderer.render and composer.render.
 
 ## 13zy-co-7screen.js (COS, everything you see of it), css/z-friends.css
 - The page `#menuCo` (word `[data-m=co]`, first in the list of the Esc menu) has three pictures, `VW.idle`, `VW.host`, `VW.guest`: built when the role changes, `up(s)` writes what's new. Texts for a new reason: `WHY` (why the last thing ended), `NOT` (why it can't be started). The way there is `data-st` on `.coGuest`.

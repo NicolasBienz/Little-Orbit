@@ -123,7 +123,7 @@ KIND.o={n:()=>7,info:a=>{if(!Array.isArray(a))return null;const k=a[0],i=word(a[
   step(e,dt){const s=e.st,M=e.M;if(e.o&&e.o.userData.step)e.o.userData.step(dt,e);if(s.w){const w=E.get(s.w);if(!w||!w.N)return;const r=s.r;M.compose(_a.set(r[0]/100,r[1]/100,r[2]/100),quat(r,3,_q),_s.setScalar(s.s)).premultiply(base(w.N,_n));e.b.length=0;e.last=1;}
     else{if(!e.b.length)return;const m=e.m0;if(!e.k&&e.still===m&&!e.last)return;e.still=e.k?null:m;e.last=0;M.compose(pos(e,_a),turn(e,3,_q),_c.setScalar(s.s));}
     if(e.h){e.h.m.copy(M);e.h.pool.dirty=1;}else{const o=e.o;M.decompose(o.position,o.quaternion,o.scale);o.visible=!s.hid;}},
-  drop(e){if(e.h)e.h.free();else e.o.removeFromParent();}};
+  drop(e){if(e.h)e.h.free();else{e.o.removeFromParent();/* what was made for it alone: its number, its shapes */const own=e.info.k==='x'&&!/^(stk|pal|chalk)/.test(e.info.i);e.o.traverse(o=>{if(o.isSprite){if(o.material.map)o.material.map.dispose();o.material.dispose();}else if(own&&o.isMesh)o.geometry.dispose();});}}};
 /* a sign over a head: heart, star ... */
 {const b0=BZH.bub;BZH.bub=function(N,k,T,o={}){if(CO.role==='host'&&N&&CO.P.size){const p=N.p||N;if(p.isVector3)ev(p,['b',rnd(p.x*20),rnd(p.y*20),rnd(p.z*20),k,rnd((T||1.6)*10),rnd((o.h??(N.p?1.52*(N.sc||1):1))*100),rnd((o.at||0)*10)]);}return b0.apply(this,arguments);};
 EV.b=d=>{const p=mAt(d.slice(1,4),3),k=word(d[4]);if(!p||!BZH.PIC[k])return;const r0=BZV.root;BZV.root=root;try{BZH.B=mB;b0(new V3(...p).divideScalar(20),k,num(d[5],1,60)/10,{h:num(d[6],0,400)/100,at:num(d[7],0,50)/10});}finally{mB=BZH.B;BZH.B=[];BZV.root=r0;}};}
@@ -154,14 +154,14 @@ const LET=COC.LET=(v,n=16)=>typeof v==='string'&&v.length<=n&&/^[a-zA-Z0-9_]+$/.
 KIND.a={n:m=>m.length>=6&&m.length<=70?m.length:0,info:a=>Array.isArray(a)&&['z','h','f'].includes(a[0])&&typeof a[1]==='string'&&a[1].length<90?[a[0],a[1],int(a[2],0,60),LET(a[3]),a[4]?1:0]:null,
   st:s=>{s=obj(s);return s?{d:s.d?1:0,a:LET(s.a),n:LET(s.n),o:Array.isArray(s.o)&&s.o.length===6&&LET(s.o[0])?[LET(s.o[0]),num(s.o[1],1,600)/10,num(s.o[2],0,MOD),...s.o.slice(3).map(v=>num(v,-900,900)/50)]:null,m:(Array.isArray(s.m)?s.m:[]).slice(0,6).filter(q=>Array.isArray(q)&&LET(q[0])).map(q=>[LET(q[0]),int(q[1],-1,1)||1,num(q[2],1,900)/10,int(q[3],-1,60),num(q[4],-400,400)/50])}:null;},
   make(){},set(e){e.nw=1;},
-  step(e,dt,t){const A=find(e);if(A!==e.A){this.drop(e);e.A=A;if(A){A.co=()=>write(e);e.nw=1;e.ac='';}}if(!A)return;if(e.info[0]==='z')write(e);const s=e.st,S=A.S;
-    if(e.info[0]==='f'){if(s.a&&A.mode!==s.a){A.mode=s.a;A.mt=0;A.did=0;}A.tm=99;const L=A.lf;if((L.act&&L.act.n||'')!==s.n)L.act=s.n?{n:s.n,D:{},t:0,T:9,k:0}:null;
+  step(e,dt,t){const A=find(e);if(A!==e.A){this.drop(e);e.A=A;e.nw=1;e.ac='';}if(!A)return;if(!A.co)A.co=e.co=e.co||(()=>write(e));if(e.info[0]==='z')write(e);const s=e.st,S=A.S;
+    if(e.info[0]==='f'){if(s.a&&A.mode!==s.a){A.mode=s.a;A.mt=0;A.did=0;}A.tm=99;const L=A.lf;if((L.act&&L.act.n||'')!==s.n)L.act=s.n?{n:s.n,D:{tick:()=>0},t:0,T:9,k:0}:null;
       /* what it eats lies before it */const gz=(L.P.gz||0)>.5&&(L.P.tg||0)>.1;if(gz&&A.far<20&&!e.bit)e.bit=FLF.bit(L.hard?'hay':'tuft',FLF.mouthOf(A,_b)?_b:A.wp,_a.copy(A.wp).normalize(),.8);else if(e.bit&&!((L.P.gz||0)>.1)){FLF.gone(e.bit);e.bit=null;}return;}
     if(!e.nw)return;e.nw=0;A.down=s.d;
     if(S&&s.a!==e.ac){e.ac=s.a;const z=typeof ZLV!=='undefined'&&S.zs;if(s.a){S.ac=s.a;S.at=0;S.al=60;S.e=0;}else if(S.ac){if(z)ZLV.stop(S);S.al=Math.min(S.al||0,(S.at||0)+.6);}}
     if(e.info[0]!=='z')return;const o=s.o;if(!o)A.do=null;else if(!A.do||A.do.n!==o[0]||A.do.t0!==o[2]){let d=t%MOD-o[2];if(d<0)d+=MOD;A.do={n:o[0],T:o[1],t0:o[2],t:Math.min(o[1],Math.max(0,d/1000)),p:new V3(o[3],o[4],o[5])};}
     const Z=PENS.get(e.info[1]);for(const q of A.mv||[])if(!q.off&&!s.m.some(w=>w[0]===q.n))ZOX.mvEnd(A,q.n);for(const w of s.m)if(!ZOX.mvIs(A,w[0]))ZOX.mv(A,w[0],{d:w[1],T:w[2],a:w[4],...(w[3]>=0&&Z.A[w[3]]?{q:Z.A[w[3]]}:{})});},
-  drop(e){const A=e.A;if(e.bit){FLF.gone(e.bit);e.bit=null;}if(!A)return;A.co=null;e.A=null;if(A.lf){A.lf.act=null;A.lf.idle=0;A.tm=0;}else{A.do=null;A.go=null;A.up=null;if(A.mv)ZOX.mvEnd(A,null);if(A.S&&A.S.zs)A.S.zs.nx=1;}}};
+  drop(e){const A=e.A;if(e.bit){FLF.gone(e.bit);e.bit=null;}e.A=null;if(!A||A.co!==e.co)return;/* another one has it already */A.co=null;if(A.lf){A.lf.act=null;A.lf.idle=0;A.tm=0;}else{A.do=null;A.go=null;A.up=null;if(A.mv)ZOX.mvEnd(A,null);if(A.S&&A.S.zs)A.S.zs.nx=1;}}};
 COC.DRAW.push(seek);
 {const t0=FLF.think;FLF.think=function(A,dt){if(A.co)return A.co();return t0(A,dt);};const z0=ZOX.tick;ZOX.tick=function(Z,dt){if(Z.A.length&&Z.A[0].co){Z.yo=null;return;}return z0(Z,dt);};
  const h0=mgHerd;mgHerd=function(g,k,L){const up=h0(g,k,L);return()=>{for(const A of L)if(A.co)A.co();return up();};};}
