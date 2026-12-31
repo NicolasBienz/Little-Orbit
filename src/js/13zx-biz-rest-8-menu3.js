@@ -1,12 +1,11 @@
 /* ---------- the menu card in the world (13zx-biz-rest-8-menu3) ----------
    A board on two posts over the till (who orders there looks up at it: V.board), a small card standing on every table (where neither plates nor things stand), and in the hands of the guests who read (pose 'menu') the real card, the restaurant's name on its back.
-   Three canvases for all of it (T.card, T.back, T.board), painted by RMC.paper and RMC.text (-menu1) only when the card has changed (RMC.sig), one a turn. The chalkboard at the door is 13n5fe3's, with RMC.chalk.
+   Three canvases for all of it (T.card, T.back, T.board), painted by RMC.paper and RMC.text (-menu1) only from RMC.shown and only when it has changed (RMC.sig), one a turn. The chalkboard at the door is 13n5fe3's, with RMC.chalk.
    Right click (Interact) on any of them, or on the host's stand, opens the page (-menu2). They belong to RSL.root and are put away with it (bye). */
 {
 const V3=THREE.Vector3,_u=new V3(),_a=new V3(),_b=new V3(),_n=new V3(),_x=new V3(),_m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_s=new V3(1,1,1),HN=8;let W=null,pt=0;
 /* what has run out, of what is on the card */
 RMC.outs=()=>{const V=RSL.V,L=RMC.list(rslSave());return new Set(V&&!V.bare?L.filter(id=>!V.menu.includes(id)):L);};
-RMC.sig=S=>[S.mc&&S.mc.l,RSL.V?rmName(RSL.V.lot):'',S.day.hot,RMC.fok||0,...RMC.list(S).map(id=>id+rslPrice(id,S)),'-',...RMC.outs()].join();
 const tex=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return{c,t,s:''};};
 const mat=(t,e)=>new THREE.MeshLambertMaterial({map:t.t,emissive:0xffffff,emissiveMap:t.t,emissiveIntensity:e});
 const quiet=g=>{g.traverse(o=>{o.raycast=()=>{};o.castShadow=false;});return g;};
@@ -23,9 +22,9 @@ function make(V){const K={V,gr:V.gr,root:RSL.root,g:new THREE.Group(),card:tex(4
 const free=N=>{if(N.rcH){N.rcH=0;if(N.toolL==='none')N.toolL=null;}};
 function bye(){if(!W)return;const K=W;W=null;K.g.removeFromParent();for(const t of[K.card,K.back,K.board])t.t.dispose();for(const m of K.m)m.dispose();for(const g of K.geo)g.dispose();K.I&&K.I.dispose();if(K.V.board===K.bp)K.V.board=undefined;for(const N of RSL.L||[])free(N);}
 /* one canvas a turn */
-function draw(K){const S=rslSave(),l=RMC.lookOf(S),n=rmName(K.V.lot),s=RMC.sig(S),b=l.n+n+(RMC.fok||0);for(const[t,k]of[[K.card,s],[K.board,s],[K.back,b]]){if(t.s===k||t===K.board&&!K.B)continue;t.s=k;const x=t.c.getContext('2d'),w=t.c.width;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,t.c.height);
-    if(t===K.board){x.scale(w/1000,w/1000);x.fillStyle=l.bg;x.fillRect(0,0,1000,440);RMC.paper(x,1000,440,l,n);RMC.text(x,1000,440,l,S,{cols:2,out:RMC.outs(),max:42});}
-    else{x.scale(w/500,w/500);x.fillStyle=t===K.back?'#14112b':l.bg;x.fillRect(0,0,500,700);if(t===K.back)RMC.back(x,500,700,l,n);else{RMC.paper(x,500,700,l,n);RMC.text(x,500,700,l,S,{out:RMC.outs()});}}t.t.needsUpdate=true;return;}}
+function draw(K){const S=RMC.shown();if(!S)return;const l=RMC.LOOK[S.look]||RMC.LOOK.plain,n=S.title,s=RMC.sig(S),b=l.n+n+(RMC.fok||0);for(const[t,k]of[[K.card,s],[K.board,s],[K.back,b]]){if(t.s===k||t===K.board&&!K.B)continue;t.s=k;const x=t.c.getContext('2d'),w=t.c.width;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,t.c.height);
+    if(t===K.board){x.scale(w/1000,w/1000);x.fillStyle=l.bg;x.fillRect(0,0,1000,440);RMC.paper(x,1000,440,l,n);RMC.text(x,1000,440,l,S,{cols:2,max:42});}
+    else{x.scale(w/500,w/500);x.fillStyle=t===K.back?'#14112b':l.bg;x.fillRect(0,0,500,700);if(t===K.back)RMC.back(x,500,700,l,n);else{RMC.paper(x,500,700,l,n);RMC.text(x,500,700,l,S);}}t.t.needsUpdate=true;return;}}
 function tents(K){const c=RSL.cut??9;if(K.cut===c)return;K.cut=c;if(K.B)K.B.visible=K.bl<=c;if(!K.I)return;K.sp.forEach((z,i)=>{for(const s of[0,1]){_q.copy(z.q);if(s)_q.multiply(_qa);_q.multiply(_qb);_s.setScalar(z.l<=c?1:0);K.I.setMatrixAt(i*2+s,_m.compose(_a.set(0,.100,.045).applyQuaternion(s?_qc.copy(z.q).multiply(_qa):z.q).add(z.p),_q,_s));}});K.I.instanceMatrix.needsUpdate=true;}
 const _qa=new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),Math.PI),_qb=new THREE.Quaternion().setFromAxisAngle(new V3(1,0,0),-.36),_qc=new THREE.Quaternion();
 /* who reads holds the card between both hands, its face to him */

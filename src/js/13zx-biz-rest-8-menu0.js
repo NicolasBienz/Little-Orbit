@@ -9,7 +9,7 @@
    Hooks: RSL.can (all he could serve now) → RSL.cardOn(S, those) in 13n5f2 and 13n5f4; RSL.cardIds() = what hints and the supplier go by. Test: tools/restaurant/lot/menu.js, menu_hand.py */
 var RMC={SEC:[['s','Starters'],['m','Mains'],['d','Desserts'],['k','Drinks']],MOST:12};
 {
-const STARTER=new Set(['f_salad','f_ceviche','f_psoup','f_popcorn','f_empanadas','f_patacones','f_humita']),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),now=()=>performance.now()/1000;
+const STARTER=new Set(['f_salad','f_ceviche','f_psoup','f_popcorn','f_empanadas','f_patacones','f_humita','f_avotoast','f_chowder']),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),now=()=>performance.now()/1000;
 const KD={};RMC.sec=id=>{if(KD[id])return KD[id];const P=PLATES[id];let s=P&&P.sec;if(!s||!RMC.SEC.some(q=>q[0]===s)){let k='dish';try{k=(RSP.own(id)||{}).kind;}catch(e){}s=k==='dessert'?'d':k==='drink'?'k':STARTER.has(id)||/soup|salad|bruschetta|nacho|spring roll|dumpling|guacamole|garlic bread|onion ring/i.test(P&&P.n||'')?'s':'m';}return KD[id]=s;};
 RMC.lv=id=>+(/\d/.exec(PLATES[id].skill||'')||[1])[0]||1;
 /* ================= how many places ================= */
@@ -34,7 +34,7 @@ function auto(S,C,can){const n=RMC.cap(S),K=new Set(known().filter(id=>!S.off[id
 RMC.of=(S,can)=>{let C=S.mc;if(!C||!Array.isArray(C.d)){C=S.mc={d:[],a:1,l:'plain'};if(!can)can=S===here_()&&RSL.V&&RSL.ready?RSL.can(RSL.V):[];}if(C.a&&can)auto(S,C,can);return C;};
 const here_=()=>profile.rst&&profile.rst[here()];
 RMC.list=(S=rslSave())=>{const C=RMC.of(S),K=new Set(known());return C.d.filter(id=>PLATES[id]&&K.has(id)).slice(0,RMC.cap(S));};
-const CAN=new WeakMap();RSL.cardOn=(S,can)=>{RMC.of(S,can);if(can.length)CAN.set(S,can.reduce((a,id)=>a+rslWorth(id),0)/can.length);const on=new Set(RMC.list(S));return can.filter(id=>on.has(id));};
+const CAN=new WeakMap();RSL.cardOn=(S,can)=>{RMC.of(S,can);if(can.length){const F=food(can);CAN.set(S,F.reduce((a,id)=>a+rslWorth(id),0)/F.length);}const on=new Set(RMC.list(S));return can.filter(id=>on.has(id));};
 /* what hints and the supplier think of: his card once he has written one */
 RSL.cardIds=()=>{const S=here_();if(!S)return known();const C=RMC.of(S),L=C.a?[]:RMC.list(S);return L.length?L:known();};
 /* ---- his own changes ---- */
@@ -56,11 +56,12 @@ RMC.mix=(S=rslSave(),L=RMC.list(S))=>{const K=known(),n=RMC.cap(S);if(!L.length|
 const good=m=>(m.secs+m.price+m.liked)/3;
 RSL.cardStars=V=>{if(V.bare)return 0;const S=rslSave(),m=RMC.mix(S,V.menu.filter(id=>PLATES[id]));return m.full*(.62+.38*good(m));};
 /* the purse: a guest spends about what he always has, so on a dear card he takes the cheaper dishes: chosen with worth^-k, k such that the average is that of all he could serve now (at most of all he can cook; away the same). Only dear ones on it: no k is enough, and fewer guests come */
-let PK='',PV=null;const purse=(S,M)=>{const K=known(),A=CAN.get(S),s=M.join()+K.length+'|'+(A||0);if(s===PK)return PV;const av=(L,k)=>{let a=0,b=0;for(const id of L){const w=rslWorth(id),q=Math.pow(w,-k);a+=w*q;b+=q;}return a/b;},a=Math.min(av(K,0),A||1e9)*RMC.SPEND;let l=0,h=3;if(av(M,0)<=a)h=0;else if(av(M,h)>a)l=h;else for(let i=0;i<14;i++){const m=(l+h)/2;av(M,m)>a?l=m:h=m;}PK=s;return PV={k:h,over:av(M,h)/a};};
-RMC.one=(S,L,all=L)=>{if(L.length<2)return L[0];const k=purse(S,all).k;if(!k)return pick(L);const W=L.map(id=>Math.pow(rslWorth(id),-k));let r=Math.random()*W.reduce((a,b)=>a+b,0);for(let i=0;i<L.length;i++)if((r-=W[i])<0)return L[i];return L[L.length-1];};
+let PK='',PV=null;const purse=(S,M)=>{M=food(M);const K=food(known()),A=CAN.get(S),s=M.join()+K.length+'|'+(A||0);if(s===PK)return PV;const av=(L,k)=>{let a=0,b=0;for(const id of L){const w=rslWorth(id),q=Math.pow(w,-k);a+=w*q;b+=q;}return a/b;},a=Math.min(av(K,0),A||1e9)*RMC.SPEND;let l=0,h=3;if(av(M,0)<=a)h=0;else if(av(M,h)>a)l=h;else for(let i=0;i<14;i++){const m=(l+h)/2;av(M,m)>a?l=m:h=m;}PK=s;return PV={k:h,over:av(M,h)/a};};
+/* a drink goes with a meal and costs little: it doesn't count in his purse, and nobody comes for a drink alone while there's food */
+const food=L=>{const Q=L.filter(id=>RMC.sec(id)!=='k');return Q.length?Q:L;};RMC.one=(S,L,all=L)=>{if(L.some(id=>RMC.sec(id)!=='k'))L=food(L);if(L.length<2)return L[0];const k=purse(S,all).k;if(!k)return pick(L);const W=L.map(id=>Math.pow(rslWorth(id),-k));let r=Math.random()*W.reduce((a,b)=>a+b,0);for(let i=0;i<L.length;i++)if((r-=W[i])<0)return L[i];return L[L.length-1];};
 {const w0=rsWant;rsWant=function(V,N){if(V===RSL.V&&!V.pick)V.pick=L=>{const o=L[0]&&L[0].id,I=o?L.map(m=>m.id):L,id=RMC.one(rslSave(),I,V.menu);return o?L.find(m=>m.id===id):id;};return w0(V,N);};}
 /* how many come: M = what can be had */
-RMC.pull=(S,M)=>{if(!M.length)return 1;const m=RMC.mix(S,M),o=purse(S,M).over;return cl(Math.pow(1/Math.max(1,o),RMC.PURSE),.4,1)*(.88+.04*m.full+.13*good(m));};RMC.PURSE=1.4;RMC.SPEND=1.04;
+RMC.pull=(S,M)=>{if(!M.length)return 1;const m=RMC.mix(S,M),o=purse(S,M).over;return cl(Math.pow(1/Math.max(1,o),RMC.PURSE),.35,1)*(.88+.04*m.full+.13*good(m));};RMC.PURSE=2.2;RMC.SPEND=1.06;/* the same for a full house (13n5f4): what a table or the crew can take in an hour */RMC.dear=(S,M)=>M.length?Math.pow(1/Math.max(1,purse(S,M).over),.8):1;
 {const w0=rslWish;rslWish=(S,M)=>w0(S,M)*RMC.pull(S,M);}
 /* "Fill for me": what can be cooked, first one of every section and of every price, two that are liked, then the dearest and best sold */
 RMC.fill=(S=rslSave())=>{const C=mine(S),n=RMC.cap(S),can=new Set(RSL.V&&RSL.ready?RSL.can(RSL.V):known()),K=known(),lk=RMC.liked(S),b=cut(),R_=rank(S,K),d=[],L=R_.filter(id=>can.has(id)).concat(R_.filter(id=>!can.has(id)&&!RSL.stMiss(id)),R_.filter(id=>!can.has(id)&&RSL.stMiss(id)));
