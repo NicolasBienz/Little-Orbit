@@ -51,7 +51,7 @@
 
 - **SCREEN:** Nobody answers. Is their planet open?
 - **SCREEN:** No direct line between your homes
-- **SCREEN:** You are in the same home. Allow Little Orbit in Windows' firewall on both computers.
+- **SCREEN:** *(you are both in the same home)* Allow Little Orbit in Windows' firewall on both computers.
 - **SCREEN:** No internet
 - **SCREEN:** Not the same version. Restart both games.
 - **SCREEN:** Their planet is full
