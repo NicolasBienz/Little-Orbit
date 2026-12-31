@@ -4,7 +4,7 @@
 {
 const h0=RSL.hot;RSL.hot=(S=rslSave())=>{const p=S.hotP;if(p&&PLATES[p]&&rslMenuAll().includes(p))return S.day.hot=p;return h0(S);};
 const r0=RSL.dishRow;RSL.dishRow=(id,S)=>{const o=r0(id,S),on=RSL.hot(S)===id;o.hot=`<button class="rsHb${on?' on':''}" data-f="hot:${id}" aria-pressed="${on}" title="Tips +50%">Today</button>`;return o;};
-const c0=RSL.tabClick;RSL.tabClick=(f,a)=>{if(f==='hot'){const S=rslSave();S.hotP=S.day.hot=a;delete S.off[a];return false;}return c0(f,a);};
+const c0=RSL.tabClick;RSL.tabClick=(f,a)=>{if(f==='hot'){RMC.hot(a);return false;}return c0(f,a);};
 let B=null;const _u=new THREE.Vector3(),_z=new THREE.Vector3(),_x=new THREE.Vector3();
 function make(){const g=new THREE.Group();supMesh(g,'rst_chalk',q=>{for(const s of[-1,1]){const t=s*.17;for(const x of[-.31,.31])q.b(.055,1.02,.035,0xc98a4c,x,.50,s*.115,-t,0,0,.012);for(const y of[.20,.985])q.b(.62,.060,.034,0xb87a3c,0,y,s*(.115+.17*(.50-y)),-t,0,0,.012);q.b(.57,.76,.016,0x24302c,0,.59,s*(.115+.17*(.50-.59)),-t,0,0,.003);q.b(.60,.022,.050,0x9a6432,0,.235,s*.185,0,0,0,.006);q.c(.010,.075,s>0?0xffffff:0xffd84a,.12*s,.252,s*.190,0,0,1.57);}for(const x of[-.31,.31])q.s(.018,0xe8b84a,x,1.0,0,1,1,1);},{ink:.0085});
   const c=document.createElement('canvas');c.width=360;c.height=480;const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=4;const m=new THREE.MeshLambertMaterial({map:tx}),pg=new THREE.PlaneGeometry(.555,.74);for(const s of[-1,1]){const p=new THREE.Mesh(pg,m);p.rotation.order='YXZ';p.rotation.y=s<0?Math.PI:0;p.rotation.x=-.17;p.position.set(0,.59,s*(.115+.17*(.50-.59)+.0105));g.add(p);}g.traverse(o=>{o.raycast=()=>{};});return{g,c,tx,m,pg,s:''};}

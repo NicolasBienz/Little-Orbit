@@ -121,7 +121,7 @@ const rsToward=(a,b)=>{const u=_rsA.copy(a).normalize(),v=b.clone().sub(a);retur
 /* beside whoever it's about */
 function rsMeet(V,j){const N=j.for.N,s=j.for.seat;if(s&&(j.k!=='greet')){j.p=s.so.p;j.f=s.so.f;return;}const f=N.f,q=rsAt(N.p,f,.75,.25);j.p=q;j.f=rsToward(q,N.p);}
 /* ================= a guest ================= */
-function rsWant(V,N){const M=V.menu.map(id=>rsRow(V,id)),D=M.filter(m=>m.kind==='dish'),B=M.filter(m=>m.kind==='drink'),S=M.filter(m=>m.kind==='dessert'),w=[];w.push((Math.random()<.18&&S.length?pick(S):pick(D.length?D:M)).id);if(B.length&&Math.random()<.62)w.push(pick(B).id);return w;}
+/* V.pick: another way to choose (13zx-biz-rest-8-menu0) */function rsWant(V,N){const M=V.menu.map(id=>rsRow(V,id)),D=M.filter(m=>m.kind==='dish'),B=M.filter(m=>m.kind==='drink'),S=M.filter(m=>m.kind==='dessert'),w=[];const pk=V.pick||pick;w.push((Math.random()<.18&&S.length?pk(S):pk(D.length?D:M)).id);if(B.length&&Math.random()<.62)w.push(pk(B).id);return w;}
 function rsLeave(V,G,lost){const N=G.N;G.gone=1;G.st='done';const i=V.Q.indexOf(G);if(i>=0)V.Q.splice(i,1);if(G.o)G.o.off=1;for(const j of V.jobs.slice())if(j.for===G)rsVoid(V,j);if(G.o&&!G.served)for(const d of G.o.d){/* half of it was waiting at the hatch */if(d.q){d.q.d=null;d.q=null;}if(d.h&&d.st!=='served'){rsFree(V,d.h);d.h=null;if(d.row.kind!=='drink')V.st.dirty++;}}if(lost&&!G.lost){G.lost=1;V.st.lost++;if(G.paid){V.st.takings-=G.paid;V.st.refund+=G.paid;G.paid=0;}rsHap(V,0);rsOn(V,'lost',G);}
   if(G.seat||G.hs){const s=G.seat||G.hs;G.seat=G.hs=null;if(s.who===N)s.who=null;if(s.pl||s.dr||s.bl){s.dirt=1;for(const h of[s.pl,s.dr])if(h)h.k=1;}if(s.dirt)rsClear(V,s.T);}
   if(G.bub)rsBub(V,G,null);if(N.rg===G)N.rg=null;const k=V.G.indexOf(G);if(k>=0)V.G.splice(k,1);}
