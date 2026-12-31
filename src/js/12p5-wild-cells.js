@@ -102,6 +102,7 @@ const itemsNow=()=>typeof CAR!=='undefined'&&CAR&&CAR.all||state.items;/* the ca
 const mine=()=>WCL.st===state&&state&&state.wild;
 /* something else stands on that spot by now, or your rocket does */
 const block=(st,LFs)=>{const L=[];for(const r of Object.values(st.items))if(r.p&&!r.lot&&!r.y&&ITEM_BY[r.type]&&!ITEM_BY[r.type].over&&!(isWild(r)&&TY.includes(r.type)))L.push([V().set(...r.p).normalize(),radRec(r)+(r.type==='wreck'?3.4:0)+(BR[r.type]?BR[r.type][0]/2:0)]);
+ for(const n of PLINE.poles(st))L.push([n,.55]);/* power lines' poles */
  return q=>{const r=q.t===2?.15:(RAD[TY[q.t]]||.5);for(const[d,k]of L)if(d.distanceTo(q.d)*R<k+r)return true;for(const F of LFs)if(insideLot(F,q.d,q.t?.6:.9))return true;return false;};};
 const keyOf=c=>{const st=state,O=cell(plan(st),c,st);return O;};
 /* a cell's records: which there should be now (E.on: number → thing) */
