@@ -341,6 +341,36 @@
    "why": "words in the frame of a window or a panel",
    "file": "^13h",
    "ctx": "PW\\.card\\(0\\)>\\.rows$|G\\.map\\(0\\)>hole$"
+  },
+  {
+   "why": "what a click does (the words beside the crosshair) and names of buttons",
+   "file": "^13(n5f|zx-biz|zx-party|n5k)",
+   "ctx": "\\.(tx|say|put|sub|need_)$|=RSL\\.SAY>|=SAYS>|=updateBpTip0|\\.tn>\\.hello$|>mark\\([23]\\)$|Object\\.assign\\(1\\)>\\.\\w+$|POKE\\.\\w+$"
+  },
+  {
+   "why": "words in the frame of a window or a panel",
+   "file": "^13(n5f|zx-biz|zx-party|n5k)",
+   "ctx": ">row\\([12]\\)$|tile\\(0\\)$|\\.rows$|\\.parts>L\\.push\\(0\\)$|\\.house$|\\.mine$|=CN>|=BZV\\.tiles|fn:rows>|=HTX\\.books>|=N_>|=AWAY>|=BSGN\\.row$|hole>hole$|M\\.map\\(0\\)>hole$|hole>\\.(oven|micro|counter)$|rooms\\(\\)\\.map\\(0\\)>hole$|pens\\(\\)\\.map\\(0\\)>hole$|L\\.map\\(0\\)>=t$|=PTY\\.(paint|quality)>|PW\\.pick\\(0\\)>\\.t$|\\.books>hole$|=when$|=RSL\\.noFood$|\\.look>wear|=BRC\\.more>=h$|=h>hole$"
+  },
+  {
+   "why": "code: what somebody wears",
+   "file": "^13(n5f|zx-biz)",
+   "ctx": ">(wear\\(3\\)|fx\\(1\\)|fx_\\(1\\)|\\.fx|fx\\(1\\)>hole)$"
+  },
+  {
+   "why": "code: the outline of an animal",
+   "file": "^13zx-biz-zoo-2sign",
+   "ctx": "=ZOX\\.SIL>"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13(n5f|zx-biz|zx-party|n5k)",
+   "ctx": "row\\(1\\)>\\.n$|=RXB\\.L$|=vend>\\.n$|=FR_BOX\\.(\\[\\]|\\w+)>\\.n$|\\.bg(wheel|balloon|strike)>\\.n$|=U\\.bgtrolley>\\.n$|=x>\\.name$|\\.f_\\w+>\\.n$|\\.roles>\\.n$|=E>\\.n$"
+  },
+  {
+   "why": "names of animals and how they look",
+   "file": "^13zx-biz-zoo-",
+   "ctx": "\\.(nm|yn|n|e|pair|lions|girls|both|black|deep)$"
   }
  ],
  "lines": {
@@ -438,7 +468,9 @@
    "Start again",
    "[]Sure?",
    "Lost spell",
-   "A full purse"
+   "A full purse",
+   "Remove label",
+   "licence from Bolon"
   ],
   "what you get for work, as a stat": [
    "Higher wages",
@@ -599,12 +631,14 @@
    "Bolt sorter",
    "Line boss",
    "Chief engineer",
-   "Master of the Clockwork"
+   "Master of the Clockwork",
+   "A penguin enclosure and a ticket booth"
   ],
   "only in the test build": [
    "the real weather",
    "no room",
-   "no key [] []"
+   "no key [] []",
+   "no lot here"
   ],
   "what a new rank gives, as a stat": [
    "3 plates on the tray",
@@ -625,7 +659,15 @@
    "repeating-linear-gradient(90deg,transparent 0 calc([]% - 3px),#15100d calc([]% - 3px) []%)"
   ],
   "code: the notes of the music": [
-   "Cm Cm Ab G Cm Fm Ddim G Eb Bb Fm Cm Ab Fm G G7"
+   "Cm Cm Ab G Cm Fm Ddim G Eb Bb Fm Cm Ab Fm G G7",
+   "C C7|F C|C/G G7|C|C C7|F C|D7|G7|C C7|F C|C/G G7|C|C C7/Bb|F/A Fm/G#|C/G G7|C",
+   "Four beats",
+   "Twelve bars"
+  ],
+  "code: drawings, distances and colours": [
+   "M5 7h4v14H5ZM19 7h4v14h-4Z",
+   "M2 11h3v6H2ZM23 11h3v6h-3Z",
+   "12px 0 4px"
   ]
  }
 }
