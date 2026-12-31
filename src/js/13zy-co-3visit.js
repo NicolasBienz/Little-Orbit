@@ -20,7 +20,7 @@ CO.kind('pl',{from:'host',clean:d=>safely(COW.open,d)||{bad:1},do:U=>{const s=CO
 const ready=()=>{if(flight||LND.on||moving||drag||STORE.lock||SAVEG.busy||PAV.on)return false;if(intro)return!!intro.menu&&!intro.cock&&!intro.land&&!intro.takeoff&&!PSC.on&&models();
   if(!fp)return models();return!fp.hs&&!fp.dive&&!VIT.down&&!CIN.on&&!ALS&&!NEED.trip&&!dlg&&!BOL.ride&&!(rkInside&&(ENG.cine||rkInside.out))&&models();};
 /* everything that lies over the game goes away */
-const shut=()=>{if(up('menuWrap'))safely(closeMenu);if(up('pins'))safely(togglePins);if(up('inv'))safely(closeInv);if(up('diary'))safely(closeDiary);if(up('skills'))safely(skClose);if(up('rkCust'))safely(rkcClose);if(dlg)safely(closeDlg);if(scope)safely(exitScope);
+const shut=()=>{/* in the middle of climbing out of the rocket or of a home scene: that ends first */if(fp&&fp.dive){const D=fp.dive;fp.dive=null;safely(()=>{dvEnd(D);if(D.out&&D.then)D.then();});}if(fp&&fp.hs)safely(hsStop);if(up('menuWrap'))safely(closeMenu);if(up('pins'))safely(togglePins);if(up('inv'))safely(closeInv);if(up('diary'))safely(closeDiary);if(up('skills'))safely(skClose);if(up('rkCust'))safely(rkcClose);if(dlg)safely(closeDlg);if(scope)safely(exitScope);
   for(const id of['bigScr','rocket','rinv','scanScr','worlds','friends','craft'])if(up(id))$(id).hidden=true;if(CAR.on)safely(carDrop);if(fp&&fp.sit)safely(sofaStand);if(fp&&fp.board)safely(boardOff);keys.clear();};
 /* ================= the sky ================= */
 let sw=null;

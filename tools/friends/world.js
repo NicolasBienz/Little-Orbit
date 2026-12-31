@@ -18,4 +18,10 @@ const unlike=(a,b,p='',L=[])=>{if(a===b||L.length>60)return L;if(!a||!b||typeof 
 const copy=o=>JSON.parse(JSON.stringify(o));
 W.FRDp0=()=>{W._frK=copy(profile);W._frR=COV.kept()&&copy(COV.kept());return'ok';};
 W.FRDp1=()=>'visiting: '+unlike(W._frK,copy(profile)).join(' | ')+'\nhis own: '+(COV.kept()?unlike(W._frR,copy(COV.kept())):unlike(W._frR,copy(profile))).join(' | ');
+/* the page plays by itself, k times as fast as a clock, without drawing; 0 stops it (tools/party/two.js LIVE, quicker) */
+let fiv=0;const fR=W.LIVE_R||renderer.render;W.FRDlive=k=>{clearInterval(fiv);if(typeof LIVE==='function')LIVE(0);renderer.render=fR;if(!k)return'off';let t0=performance.now();fiv=setInterval(()=>{const t=performance.now(),d=Math.min(2,(t-t0)/1000*k);t0=t;renderer.render=()=>{};try{for(let n=Math.max(1,Math.ceil(d/.1)),i=0;i<n;i++)STEP(1,d/n);}finally{renderer.render=fR;}},40);return'on';};
+/* a small planet of his own with a rocket that flies: a new player as he is after an evening. He walks there afterwards */
+W.FRDsmall=(name,size=50)=>{try{if(intro)endIntro({quiet:true});profile.level=Math.max(3,profile.level||0);profile.introDone=1;profile.homeBoom=1;if(!profile.newHome||(profile.newHome.size||0)<size){STORE.set(HKEY,null);createNewHome({name,size,water:20});}registerNewHome();if(!fp)enterFP(camera.position.clone().normalize(),null);NODRAW(5,.05);GOTO('nhome');ORB.hold=0;return here()+' '+R+' '+Object.keys(state.items).length;}catch(e){return e.stack;}};
+/* everything of his that is kept, as it is now in the browser */
+W.FRDown=()=>{if(typeof svqFlush==='function')svqFlush();const o={};for(const k of STORE.keys())if(!/settings$/.test(k)){const t=STORE.raw.get(k);try{o[k]=JSON.parse(t);}catch(e){o[k]=t;}}return JSON.stringify(o);};
 return'ok';})()
