@@ -332,6 +332,7 @@ for f in fonts:
         fontcss += '@font-face{font-family:"%s";src:url(%s) format("woff2");font-weight:300 700;font-display:block}\n' % (stem(f), rel(f))
 css = fontcss + ''.join(read(f) for f in sorted(glob.glob(p('src/css/*.css'))))
 js = ''.join(read(f) for f in sorted(glob.glob(p('src/js/*.js'))))
+js = js.replace("V:'@build'", "V:'%s'" % hashlib.sha1(js.encode()).hexdigest()[:12], 1)   # friends: only equal versions play together (13zy-co-1core); the same in every build
 if release or artifact:
     js = slim(js)
 if artifact:   # the code is a third as big in a pack; ASSET.code (loader.js) runs it

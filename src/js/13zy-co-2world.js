@@ -1,0 +1,105 @@
+/* ---------- playing with friends: the planet as a parcel, and what changes on it (13zy-co-2world) ----------
+   THE HOST keeps the text of every record as his guests have it (T: table → key → JSON). A look goes round all of them, some hundred a frame (and over everything at once after commit()); what reads differently goes to everybody as 'ch' {n number, c [[table, key, record or null]...]}. So it doesn't matter who changed
+     something, or how: building, chopping, a crop, a door's colour. Tables: TAB; the rest of the planet (water, paths, wild, size, name…) stands under '*' (ONE); his own rocket, cars somebody drives (tmp) and what is his own business (purse, storage, pins) are left out.
+     Fields that change all the time by themselves (QUIET) count only every 20 s. A guest's 'want' gets the parcel 'pl' {n the number of the last change in it, h which planet, t tables, s its sky}. While the host is somewhere else his planet comes from his save; when he's back the look finds what's new.
+   THE GUEST: COW.open(parcel) → a clean state (everything from outside is untrusted: unknown kinds, wild numbers, texts with anything of a page in them are dropped), COW.sk = the host's sky (its year, days and weather are laid into his own by 13zy-co-3visit; 'sky' keeps it right while the host sleeps), 'ch' wait in COW.wait until the ones before them are there (a small message overtakes a big one).
+     Changes are written into the records he has (whoever holds one keeps it) and only what's touched is drawn anew. Then a look like the host's goes round and puts back whatever his own game changed or added (COW.free = kinds that are his own). COW.calm(key, ms): leave that record alone for a moment (a wish is on its way, 5use).
+   Tests: tools/friends/world.js. */
+var COW={OK:{},free:new Set(['wreck']),wait:new Map(),next:0,ready:0,T:null,heals:0,sent:0,restless:new Map(),quiet:null,on:{}};
+{
+const V3=THREE.Vector3,C=CO.C,TAB=['lots','walls','floors','items','doors','windows','bridges','fills'],ONE=['v','size','theme','name','water','lush','lushV','nature','loose','plants','slowV','ctV','level','grid','paths','wild','landing','tuck','wplk'],HOUSE=new Set(['walls','floors','doors','windows']);
+/* what a kind changes by itself all the time */
+const QUIET=COW.quiet={fbatt:['e'],fireplace:['fb']};
+/* not part of the planet: rockets, a car somebody drives, the board he's riding */
+const own=r=>!r||r.type==='wreck'||r.tmp||!!BOARD.ride&&BOARD.ride.rec===r;
+const textOf=(t,r,all)=>{if(t==='*')return JSON.stringify(r);if(r==null||t==='items'&&own(r))return undefined;const q=!all&&t==='items'&&QUIET[r.type];if(!q)return JSON.stringify(r);const c={...r};for(const f of q)delete c[f];return JSON.stringify(c);};
+/* ================= the host ================= */
+let T=null,B=null,seq=0,out=[],at=null,full=0,slow=0;
+const src=()=>{try{return!flight&&state&&here()===CO.hid0?state:null;}catch(e){return null;}};
+const saved=()=>{try{const h=CO.hid0;return h==='nhome'?WORLDS.nhome&&WORLDS.nhome.load():slotState(homeSlot);}catch(e){return null;}};
+/* a record that was looked at: different from what the guests have? Many times in a row: then only now and then */
+const see1=(t,k,r,all)=>{const M=T.get(t),o=M.get(k),s=textOf(t,r,1);if(s===o)return;
+  if(!all&&s!==undefined&&o!==undefined&&t==='items'&&QUIET[r.type]&&textOf(t,r)===textOf(t,JSON.parse(o)))return;
+  if(!all&&t==='items'&&o!==undefined&&s!==undefined){const n=performance.now();let b=B.get(k);if(!b||n-b.t>2e4)B.set(k,b={n:0,t:n,l:0});if(++b.n>14){if(b.n===15)COW.restless.set(k,r.type);if(n-b.l<5000)return;}b.l=n;}
+  if(s===undefined)M.delete(k);else M.set(k,s);out.push([t,k,s===undefined?null:JSON.parse(s)]);};
+const whole=(st,all)=>{if(typeof WCL!=='undefined'&&st===state)WCL.sync();for(const t of TAB){const M=T.get(t),X=st[t]||{};for(const k in X)see1(t,k,X[k],all);if(M.size)for(const k of[...M.keys()])if(!(k in X)||t==='items'&&own(X[k]))see1(t,k,undefined,1);}for(const k of ONE)see1('*',k,st[k],all);};
+/* a bit of it a frame */
+function*round(){for(;;){let n=0;const st=src();if(!st){yield;continue;}if(typeof WCL!=='undefined')WCL.sync();for(const t of TAB){const M=T.get(t),X=st[t]||{};for(const k of Object.keys(X)){if(k in X)see1(t,k,X[k]);if(++n>=260){n=0;yield;if(src()!==st)break;}}if(src()!==st)break;for(const k of[...M.keys()])if(!(k in X))see1(t,k,undefined,1);}if(src()===st)for(const k of ONE)see1('*',k,st[k]);yield;}}
+const send=()=>{if(!out.length)return;const c=out;out=[];seq++;COW.sent+=c.length;for(const p of CO.P.values())if(p.w)CO.send('ch',{n:seq,c},{to:p.id});};
+const begin=()=>{if(T)return;T=new Map(['*',...TAB].map(t=>[t,new Map()]));B=new Map();seq=0;out=[];at=round();const st=src()||saved();if(st)whole(st,1);out=[];};
+COW.end=()=>{T=B=at=null;out=[];COW.wait.clear();COW.ready=0;COW.T=null;COW.sk=null;L=null;};
+COW.pack=()=>{begin();const st=src();if(st){whole(st,1);send();}const t={};for(const[n,M]of T){const o=t[n]={};for(const[k,s]of M)o[k]=JSON.parse(s);}return{n:seq,h:CO.hid0,t,s:skyNow()};};
+CO.kind('want',{from:'any',clean:()=>1,do:(d,by)=>{if(CO.role!=='host')return;const p=CO.P.get(by);if(!p)return;const now=performance.now();if(p.asked&&now-p.asked<3000)return;p.asked=now;const o=COW.pack();p.w=1;CO.send('pl',o,{to:by});}});
+/* ================= its sky ================= the ring it goes round on, how fast it turns, the host's clock with what he has slept */
+const skyNow=()=>({i:ORB_ORDER.indexOf(CO.hid0),R:ORB_R[CO.hid0]||20,d:ORB_DAY[CO.hid0]||480,t:profile.skyT||0});
+let st0=null;const skySend=()=>{const s=JSON.stringify(skyNow());if(s!==st0){st0=s;CO.send('sky',skyNow(),{all:1});}};
+const skyOk=s=>{s=C.obj(s);return s?{i:C.int(s.i,0,ORB_ORDER.length-1),R:C.num(s.R,4,400,40),d:C.num(s.d,60,3600,480),t:C.num(s.t,0,1e10)}:null;};
+CO.kind('sky',{from:'host',clean:skyOk,do:s=>{if(COW.sk)Object.assign(COW.sk,{t:s.t,d:s.d});}});
+/* ================= cleaning what comes in ================= */
+const KEY=/^[\w|,.:;~+\-#@^ /]{1,90}$/,vec=(a,n=3)=>Array.isArray(a)&&a.length>=n&&a.every(x=>typeof x==='number'&&isFinite(x))?a:null,unit=a=>{if(!vec(a))return null;const l=Math.hypot(a[0],a[1],a[2]);return l>.05&&l<50?Math.abs(l-1)<1e-6?a.slice(0,3):[a[0]/l,a[1]/l,a[2]/l]:null;};
+const has=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k),tile=v=>Number.isFinite(v)&&Math.abs(v)<=90,lv=v=>v==null||Number.isInteger(v)&&v>=-1&&v<=20;
+const fits={lots:r=>{r.c=unit(r.c);r.ex=vec(r.ex);return r.c&&r.ex&&Number.isInteger(r.w)&&Number.isInteger(r.h)&&r.w>0&&r.h>0&&r.w<=64&&r.h<=64;},
+  walls:r=>typeof r.lot==='string'&&tile(r.i)&&tile(r.j)&&lv(r.l)&&(has(WALL_BY,r.style)||typeof WL_OLD!=='undefined'&&has(WL_OLD,r.style)),floors:r=>typeof r.lot==='string'&&tile(r.i)&&tile(r.j)&&lv(r.l)&&has(FLOOR_BY,r.style),
+  items:r=>{if(!has(ITEM_BY,r.type))return false;if(r.p!==undefined){r.p=unit(r.p);if(!r.p)return false;}if(r.f!==undefined&&!vec(r.f))delete r.f;if(!r.lot&&!r.p)return false;if(r.lot&&(typeof r.lot!=='string'||!lv(r.l)))return false;for(const k of['sz','sc'])if(r[k]!==undefined)r[k]=C.num(r[k],.02,12,1);for(const k of['y','hy','gx','gy','i','j'])if(typeof r[k]==='number')r[k]=C.num(r[k],-120,240);return true;},
+  doors:r=>has(DOOR_BY,r.type),windows:r=>has(WIN_BY,r.type),bridges:r=>typeof r.a==='string'&&typeof r.b==='string',fills:r=>!!C.obj(r.a)&&!!C.obj(r.b)&&Array.isArray(r.levels)};
+const rec1=(t,k,r)=>{if(typeof k!=='string'||!KEY.test(k)||k==='__proto__'||k==='constructor'||k==='prototype')return undefined;if(r===null)return null;r=C.val(r,t==='lots'?20000:3000,7);if(!C.obj(r))return undefined;try{return fits[t](r)?r:undefined;}catch(e){return undefined;}};
+const lakes=w=>{w=C.obj(w);if(!w)return null;const L=q=>(Array.isArray(q)?q:[]).filter(a=>vec(a,4)&&unit(a)).slice(0,200);const o={...w,v:C.int(w.v,1,9,6),lakes:L(w.lakes),rivers:(Array.isArray(w.rivers)?w.rivers:[]).slice(0,200)};return o;};
+const one1=(k,v)=>{if(!ONE.includes(k))return undefined;if(v===null||v===undefined)return null;v=C.val(v,60000,7);if(v===undefined)return undefined;switch(k){case'size':return C.num(v,8,400,20);case'theme':return['earth','cyber','desert','noir'].includes(v)?v:'earth';case'name':return C.txt(v,24)||'Planet';case'water':return lakes(v)||undefined;case'paths':return Array.isArray(v)?v.filter(C.obj).slice(0,2000):undefined;case'landing':return unit(v)||undefined;case'wild':{const w=C.obj(v);if(!w||!Array.isArray(w.k)||w.k.length<3||!w.k.every(Number.isFinite)||!Number.isFinite(w.s))return undefined;const x={};for(const c in C.obj(w.x)||{})if(/^[0-9a-z]{1,6}$/.test(c)&&typeof w.x[c]==='string')x[c]=w.x[c];return{...w,x};}case'tuck':return C.obj(v)||undefined;default:return typeof v==='number'||typeof v==='string'?v:undefined;}};
+/* the parcel → {st the planet, n, h, s}, or null */
+COW.open=d=>{d=C.obj(d);const t=d&&C.obj(d.t);if(!t||!Number.isInteger(d.n))return null;const st={v:2,items:{},lots:{},walls:{},floors:{},doors:{},windows:{},storage:{},bridges:{},fills:{},water:{v:6,lakes:[],rivers:[]}};let n=0;
+  const o=C.obj(t['*'])||{};for(const k of ONE)if(Object.hasOwn(o,k)){const v=one1(k,o[k]);if(v!=null)st[k]=v;}if(!st.size)return null;
+  for(const q of TAB){const M=C.obj(t[q])||{};for(const k of Object.keys(M)){if(++n>60000)return null;const r=rec1(q,k,M[k]);if(r)st[q][k]=r;}}
+  for(const q of['walls','floors','items'])for(const k in st[q])if(st[q][k].lot&&!st.lots[st[q][k].lot])delete st[q][k];
+  const s=skyOk(d.s)||{i:2,R:st.size/2,d:480,t:0};st.nature=st.nature||1;st.loose=st.loose||1;st.friend=1;st.visit='friend';st.savedAt=1;st.credits=0;return{st,n:d.n,h:d.h==='home'?'home':'nhome',s};};
+CO.kind('ch',{from:'host',clean:d=>{d=C.obj(d);if(!d||!Number.isInteger(d.n)||!Array.isArray(d.c)||d.c.length>30000)return null;const c=[];for(const q of d.c){if(!Array.isArray(q)||q.length<2)continue;const[t,k,r]=q;if(t==='*'){const v=one1(k,r);if(v!==undefined)c.push(['*',k,v]);}else if(TAB.includes(t)){const v=rec1(t,k,r??null);if(v!==undefined)c.push([t,k,v]);}}return{n:d.n,c};},do:d=>{if(d.n>=COW.next&&COW.wait.size<4000)COW.wait.set(d.n,d.c);}});
+/* ================= the guest: changes ================= */
+let L=null;/* what stands here when all is right: table → key → text */
+const redo=new Set(),lotRedo=new Set(),learn=new Set(),calm=new Map();let house=0,sky1=0,fill1=0,big=0,wet=0,path1=0,mark=0,com=0,heal=null,busy=0;
+COW.calm=(k,ms=2500)=>calm.set(k,performance.now()+ms);
+/* the planet he stands on is this one from now on */
+COW.live=(n)=>{COW.next=n+1;for(const k of[...COW.wait.keys()])if(k<=n)COW.wait.delete(k);redo.clear();lotRedo.clear();learn.clear();calm.clear();house=sky1=fill1=big=wet=path1=mark=com=0;L=null;heal=null;COW.ready=1;};
+const LABEL=new Set(['rs','rn','bz','bn','lb','n','name','rm','sale','owner']);
+const into=(o,r)=>{for(const k of Object.keys(o))if(!(k in r))delete o[k];return Object.assign(o,r);};
+const wildCell=c=>{if(typeof WCL==='undefined')return;const n=parseInt(c,36),E=WCL.live.get(n);if(!E)return;for(const q of E.on.values()){const r=state.items[q.k];if(r&&r.wzq&&JSON.stringify(r)===undefined){delete state.items[q.k];removeObj('items',q.k);}}E.O.bk=null;WCL.live.delete(n);WCL.t=9;WCL.wet=1;};
+const put=(t,k,r)=>{
+  if(t==='*'){const o=state[k],s=JSON.stringify(r),was=JSON.stringify(o);if(s===was||r===null&&o===undefined)return;
+    if(k==='wild'){const a=o&&o.x||{},b=r&&r.x||{};if(!o||!r||o.s!==r.s||o.k.join()!==r.k.join()){big=1;if(r)state.wild=r;else delete state.wild;return;}const D=[...new Set([...Object.keys(a),...Object.keys(b)])].filter(c=>a[c]!==b[c]);for(const c of D)wildCell(c);o.x=b;return;}
+    if(r===null)delete state[k];else state[k]=r;if(k==='size'||k==='theme')big=1;else if(k==='water')wet=1;else if(k==='paths')path1=1;else if(k==='name'&&WORLDS.friend)WORLDS.friend.name=r;return;}
+  const M=state[t]||(state[t]={}),o=M[k];
+  if(t==='items'){if(k==='myrocket'||own(o)&&o)return;if(r===null){if(o){delete M[k];redo.add(k);}if(k.startsWith('wz'))wildCell(k.slice(2,k.indexOf('_')));return;}if(o&&JSON.stringify(o)===JSON.stringify(r))return;const old=o&&{...o};M[k]=o?into(o,r):r;const f=COW.on[r.type];if(old&&f&&old.type===r.type&&objs.items.has(k)){try{if(f(k,M[k],old)===true)return;}catch(e){console.error('friends',r.type,e);}}redo.add(k);return;}
+  if(HOUSE.has(t)&&!mark){mark=1;try{if(!LND.on&&!LND.q.length)houseMark();}catch(e){}}
+  if(t==='lots'){if(r===null){delete M[k];lotRedo.add(k);return;}const lab=o&&[...new Set([...Object.keys(o),...Object.keys(r)])].every(q=>LABEL.has(q)||JSON.stringify(o[q])===JSON.stringify(r[q]));M[k]=o?into(o,r):r;if(!lab)lotRedo.add(k);return;}
+  if(r===null)delete M[k];else M[k]=o?into(o,r):r;if(t==='bridges')sky1=1;else if(t==='fills')fill1=1;else house=1;};
+/* draw what those changes touched: the big things at once, the rest a few milliseconds a frame */
+const item1=k=>{const r=state.items[k];if(objs.items.has(k))removeObj('items',k);if(r&&has(ITEM_BY,r.type)&&(!r.lot||LF.has(r.lot))&&!(r.wzq&&JSON.stringify(r)===undefined&&!state.items[k]))addObj('items',k,r);};
+const lots1=()=>{const S=new Set(lotRedo);lotRedo.clear();for(const id of S){const r=state.lots[id];if(r)LF.set(id,prepLot(r));else LF.delete(id);}DMV=(DMV||0)+1;roomCache=new Map();WTL=null;
+  for(const id of S){removeObj('lots',id);if(state.lots[id])addObj('lots',id,state.lots[id]);}
+  for(const kind of['walls','floors','items']){const O=objs[kind],X=state[kind];for(const k of[...O.keys()]){const r=X[k];if(!r||S.has(r.lot))removeObj(kind,k);}for(const k in X)if(S.has(X[k].lot)&&LF.has(X[k].lot)&&(kind!=='items'||has(ITEM_BY,X[k].type)))addObj(kind,k,X[k]);}
+  uploadLots();rebuildPicks();sky1=1;fill1=1;house=0;};
+const draw=ms=>{const t0=performance.now();let did=0;if(big){big=0;applyLevel();rebuild();redo.clear();lotRedo.clear();house=sky1=fill1=wet=path1=mark=0;com=1;return;}
+  if(lotRedo.size){lots1();did=1;}if(house){house=0;houseRedo();did=1;}mark=0;if(wet){wet=0;uploadWater();shoreMesh();did=1;}if(sky1){sky1=0;rebuildSky();did=1;}if(fill1){fill1=0;rebuildFills();did=1;}if(path1){path1=0;pathSync();did=1;}
+  for(const k of redo){redo.delete(k);try{item1(k);}catch(e){console.error('friends',k,e);}did=1;if(performance.now()-t0>ms)break;}if(did)com=1;};
+/* ================= the guest: nothing of his own game may change it ================= */
+const text=(t,k)=>t==='*'?JSON.stringify(state[k]):JSON.stringify((state[t]||{})[k]);
+const learnAll=()=>{L=new Map();for(const t of TAB){const M=new Map();for(const k in state[t]||{}){const r=state[t][k];if(t==='items'&&COW.free.has(r.type))continue;const s=textOf(t,r);if(s!==undefined)M.set(k,s);}L.set(t,M);}L.set('*',new Map(ONE.filter(k=>k!=='wild').map(k=>[k,JSON.stringify(state[k])])));};
+const fix=(t,k,r,s)=>{COW.heals++;const n=performance.now();let b=COW.sick.get(t+k);if(!b||n-b.t>3e4)COW.sick.set(t+k,b={n:0,t:n,s:r&&r.type||t});if(++b.n>6){if(b.n===7)console.warn('friends: it keeps changing here',t,k,b.s);return;}
+  if(s===undefined){if(t==='items'){delete state.items[k];redo.add(k);}else put(t,k,null);}else put(t,k,JSON.parse(s));};
+COW.sick=new Map();
+function*watch(){for(;;){let n=0;for(const t of TAB){const M=L.get(t),X=state[t]||{};for(const k of Object.keys(X)){const r=X[k];if(!r||t==='items'&&(COW.free.has(r.type)||r.tmp||calm.has(k)||redo.has(k))||learn.has(t+'\n'+k))continue;const s=textOf(t,r),w=M.get(k);if(s!==w)fix(t,k,r,w===undefined?undefined:w);if(++n>=240){n=0;yield;}}
+    for(const k of[...M.keys()])if(!(k in X)&&!calm.has(k)&&!learn.has(t+'\n'+k)){fix(t,k,null,M.get(k));if(++n>=240){n=0;yield;}}}
+  for(const[k,w]of L.get('*'))if(JSON.stringify(state[k])!==w&&!learn.has('*\n'+k))fix('*',k,null,w===undefined?'null':w);yield;}}
+CO.tick.push(dt=>{
+  if(CO.role==='host'){if(!T)return;let any=0;for(const p of CO.P.values())if(p.w)any=1;if(!any){T=B=at=null;return;}const st=src();if(full&&st){full=0;whole(st);}else if(at)at.next();if((slow+=dt)>.1){slow=0;send();skySend();}return;}
+  if(!CO.at()||!COW.ready||flight||!state||state.visit!=='friend')return;const now=performance.now();for(const[k,t]of calm)if(now>t)calm.delete(k);
+  let n=0;while(COW.wait.has(COW.next)&&n<3000){const c=COW.wait.get(COW.next);COW.wait.delete(COW.next++);for(const[t,k,r]of c){n++;try{put(t,k,r);}catch(e){console.error('friends',t,k,e);}learn.add(t+'\n'+k);calm.delete(k);}}
+  /* a landing sets its things out by itself first */if(LND.on||LND.q.length){busy=.5;return;}
+  if(big||lotRedo.size||house||sky1||fill1||wet||path1||redo.size)draw(7);if(com&&(COW.ct=(COW.ct||0)+dt)>.2&&!redo.size){COW.ct=0;com=0;try{commit();}catch(e){console.error('friends',e);}busy=.15;return;}
+  if((busy-=dt)>0||com||redo.size)return;
+  if(!L){learnAll();learn.clear();heal=watch();return;}if(learn.size){for(const q of learn){const i=q.indexOf('\n'),t=q.slice(0,i),k=q.slice(i+1),M=L.get(t);if(t==='*'){if(k!=='wild')M.set(k,JSON.stringify(state[k]));continue;}const r=(state[t]||{})[k],s=r&&textOf(t,r);if(s===undefined)M.delete(k);else M.set(k,s);}learn.clear();}
+  if(heal)heal.next();});
+{const c0=commit;commit=function(){const r=c0.apply(this,arguments);if(T)full=1;return r;};}
+CO.when('end',()=>COW.end());CO.when('start',()=>{st0=null;COW.wait.clear();COW.heals=0;COW.sent=0;COW.sick.clear();COW.restless.clear();});
+COW.stat=()=>({seq,next:COW.next,wait:COW.wait.size,redo:redo.size,heals:COW.heals,sick:[...COW.sick.values()].filter(b=>b.n>6).map(b=>b.s),restless:[...COW.restless.values()],T:T?[...T.values()].reduce((a,M)=>a+M.size,0):0,L:L?[...L.values()].reduce((a,M)=>a+M.size,0):0});
+/* the two planets compared (tests): what differs between the host's texts and the state given */
+COW.diff=(o,st=state)=>{const D=[];for(const t of TAB){const A=o.t[t]||{},X=st[t]||{};for(const k in A)if(textOf(t,A[k])!==textOf(t,X[k]))D.push([t,k,textOf(t,A[k])?.slice(0,160),textOf(t,X[k])?.slice(0,160)]);for(const k in X)if(!(k in A)&&textOf(t,X[k])!==undefined)D.push([t,k,null,textOf(t,X[k]).slice(0,160)]);}return D;};
+}
