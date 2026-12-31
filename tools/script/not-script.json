@@ -170,6 +170,59 @@
    "why": "what a new rank or an upgrade gives, as a stat",
    "file": "^13n",
    "ctx": "=BRC_GX>|\\.needs(>|$)|BRC\\.perk\\(0\\)>\\.t$"
+  },
+  {
+   "why": "skills: their names and what they do, in numbers",
+   "file": "^13op-",
+   "ctx": ">put\\(5\\)"
+  },
+  {
+   "why": "skills: their names and what they do, in numbers",
+   "file": "^13on-",
+   "ctx": "luxSpell\\(1\\)>\\.(s|n)$"
+  },
+  {
+   "why": "skills: their names and what they do, in numbers",
+   "file": "^13oo-",
+   "ctx": "\\.(pn|ps)$"
+  },
+  {
+   "why": "skills: their names and what they do, in numbers",
+   "file": "^13ot2-",
+   "ctx": "\\.(wax|regen|dmg|cd|len|hand|skin|purse)>\\.(n|t)$"
+  },
+  {
+   "why": "what a click does (the words beside the crosshair) and names of buttons",
+   "file": "^13o",
+   "ctx": "near\\(\\d\\)>\\.(s|t)$|=o>\\.s$|fn:drgReach>\\.s$"
+  },
+  {
+   "why": "code: the notes of the music",
+   "file": "^13oh-",
+   "ctx": "\\.ch$|=MTN$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "ctx": ">BROOMS\\.\\w+\\.push\\(\\d\\)"
+  },
+  {
+   "why": "what a new rank or an upgrade gives, as a stat",
+   "ctx": "PW\\.def\\(1\\)>\\.ranks$"
+  },
+  {
+   "why": "names of those who speak (on a page they stand in front of the line)",
+   "file": "^13oa-",
+   "ctx": "\\.n$"
+  },
+  {
+   "why": "code: names of the bones of a puppet",
+   "file": "^13o9-",
+   "ctx": "\\.sw>\\.b$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13os-",
+   "ctx": "\\bS\\(4\\)>\\.t$"
   }
  ],
  "lines": {
@@ -235,11 +288,25 @@
    "at the counter",
    "shelf stacker",
    "street seller",
-   "Zoo Pachamama"
+   "Zoo Pachamama",
+   "Steam bath",
+   "Burning glass",
+   "Frozen bridge",
+   "Fire wind",
+   "Birthday candle",
+   "Dinner bell",
+   "Frozen garden"
   ],
   "words on buttons": [
    "Bring it",
-   "Go there"
+   "Go there",
+   "Throw it all in",
+   "Class power",
+   "Start again · ₵[]",
+   "Start again",
+   "[]Sure?",
+   "Lost spell",
+   "A full purse"
   ],
   "what you get for work, as a stat": [
    "Higher wages",
@@ -297,7 +364,13 @@
    "To pay ₵[]Change on the counter ₵[][][]",
    "Sea rooms",
    "Garden rooms",
-   "On offer"
+   "On offer",
+   "Choose a new spell",
+   "Your class",
+   "Star map",
+   "Next star",
+   "Their candles",
+   "Your candles"
   ],
   "what a click does (the words beside the crosshair) and names of buttons": [
    "Follow me",
@@ -405,6 +478,9 @@
   ],
   "code: lists of things by their short names": [
    "conic-gradient(from 45deg,[] []deg,#fff7e4 0)"
+  ],
+  "code: a colour effect": [
+   "hue-rotate([]deg) saturate([])"
   ]
  }
 }
