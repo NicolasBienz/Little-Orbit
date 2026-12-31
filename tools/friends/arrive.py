@@ -32,7 +32,7 @@ def tools(f,L):
 BASE=['tools/party/two.js','tools/worlds/go.js','tools/lead/fast.js','tools/friends/world.js','tools/items/lot.js','tools/friends/mirror.js','tools/friends/both.js']
 if not KEEP:
     post('/reload');tools(a,BASE);a('FAST(0);1');say('A',a("FRDsmall('Pebble')"));post('/b/open');tools(b,BASE);b('FAST(0);1');say('B',b("FRDsmall('Cobble')"))
-    b("Object.assign(TOON.cfg,{lskin:'#e2a878',lshoe:'#2f6fd0',wear:CLO.clean({hat:['cowboy','x'],coat:['denimjacket','x'],bottom:['jeans','x'],shoes:['cowboyboots','x']})});TOON.av.root.removeFromParent();TOON.av=null;1")
+    b("Object.assign(TOON.cfg,{lskin:'#e2a878',lshoe:'#2f6fd0',wear:CLO.clean({hat:['cowboy',''],coat:['denimjacket',''],bottom:['jeans',''],shoes:['cowboyboots','']},1)});TOON.av.root.removeFromParent();TOON.av=null;1")
     # the host's clock stops the moment he hears that a rocket has landed
     a("window.GOTRK=null;{const r0=COP.rocket;COP.rocket=function(id,r,fly){const v=r0.apply(this,arguments);if(fly&&r){window.GOTRK=[id,r.p,r.f,r.v];FRDlive(0);}return v;};}1")
     a('CO.open()');until(a,"CO.st==='open'",20);c=a('CO.see().code');b(f"LINE_WIRE.search=9e4;CO.visit('{c}')");a('FRDlive(2)');b('FRDlive(4)');say('he flies off, code of',len(c),'letters')
@@ -45,21 +45,28 @@ if not KEEP:
         while t<w-.001:a('STEP(1,.05);1');t+=.05
         L.append((f'{w} s after he landed',img(a(SH))))
     sheet([L[:3],L[3:]],'v1_land')
-    b("FRDlive(4);1");until(b,"CO.st==='there'&&!LND.on&&!flight",100);b('if(rkInside)exitRocket();1');until(b,'!rkInside&&!!fp&&!fp.inRocket&&!fp.dive',30);b('FRDlive(0)');say('he has climbed out')
+    b("FRDlive(4);1");until(b,"CO.st==='there'&&!LND.on&&!flight",100);b('if(rkInside)exitRocket();1');until(b,'!rkInside&&!!fp&&!fp.inRocket&&!fp.dive',30);b('FRDlive(0)');say('he has climbed out · his clothes still to be cut at the host:',a("JSON.stringify((COP.P.get('1')||{}).wq&&COP.P.get('1').wq.length)"))
+    # from the first frame he is seen in: has he got his things on?
+    a(CLOCK);b(CLOCK);L=[]
+    for i in range(30):
+        step(1);v=a("(()=>{const X=COP.P.get('1');return X&&X.T&&X.k>.02?(X.T.clK&&X.T.clK.length>9?'dressed':'BARE'):'not yet';})()");L.append(v)
+        if v=='dressed'and i>3:break
+    say('frame by frame:',' '.join(f'{L.count(k)}x {k}'for k in dict.fromkeys(L)))
 else:a('FRDlive(0);1');b('FRDlive(0);1')
 # both to a free place, face to face
-a(CLOCK);b(CLOCK)
+if KEEP:a(CLOCK);b(CLOCK)
 SPOT=a("(()=>{const V=THREE.Vector3,h=fp.p.clone();for(let i=0;i<600;i++){const q=h.clone().applyAxisAngle(basisAt(h)[i%2],(3+i*.12)/R*(i%4<2?1:-1)).normalize();if(waterDist(q)>4&&!(fpBlocked(q,groundH(q))>0)&&Object.values(state.items).every(r=>!r.p||new V(...r.p).normalize().distanceTo(q)*R>3.2))return JSON.stringify(q.toArray());}return'[0,1,0]';})()")
 PUT="(()=>{const V=THREE.Vector3,c=new V(...%s),x=basisAt(c)[0],p=c.clone().addScaledVector(x,%s/R).normalize(),f=x.clone().multiplyScalar(%s);f.addScaledVector(p,-f.dot(p)).normalize();window.SPQ=c;fp.p.copy(p);fp.y=groundH(p);fp.vy=0;fp.up&&fp.up.copy(p);fp.f.copy(f);fp.tp=true;fp.pitch=0;lastP.copy(p);keys.clear();return 1;})()"
-a(PUT%(SPOT,-.75,1));b(PUT%(SPOT,.75,-1));step(14)
+a(PUT%(SPOT,-1.1,1));b(PUT%(SPOT,1.1,-1));step(14)
 V="(()=>{const c=SPQ,x=basisAt(c)[0],z=new THREE.Vector3().crossVectors(x,c).normalize(),q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(c,z),c.clone(),z));const cv=ECHO.shot(c.clone().multiplyScalar(R+groundH(c)),q,{w:420,h:300,dist:%s,up:1.3,at:.85,ang:%s,fov:42},[]);dispatchEvent(new Event('resize'));return cv.toDataURL('image/jpeg',.9);})()"
-def both(label,dist=4.2,ang=0):return[(label+' · at the host',img(a(V%(dist,ang)))),(label+' · at his friend',img(b(V%(dist,ang))))]
-a(V%(4,0));b(V%(4,0));rows=[both('they meet')]
+def both(label,dist=5,ang=0):return[(label+' · at the host',img(a(V%(dist,ang)))),(label+' · at his friend',img(b(V%(dist,ang))))]
+a(V%(5,0));b(V%(5,0));rows=[both('they meet')]
 a("CO.say('Hello, come in');1");b("CO.say('Nice planet');1");step(12);r=both('they talk');rows.append(r)
 b("profile.res.axe=1;profile.hot=['axe',null,null,null,null,null];profile.hotSel=0;hotSig='';renderHot();1");step(16);b("toolClick();1");step(8);rows.append(both('he swings the axe'))
 a("emoteGo();1");b("keys.add('Space');1");step(5);b("keys.clear();1");step(3);rows.append(both('one waves, one jumps'))
 step(20);sheet([r+s for r,s in zip(rows[::2],rows[1::2])],'v2_both')
 say('at the host',a('BOTHP.now()')[:420]);say('at his friend',b('BOTHP.now()')[:420])
+say('the same clothes at both:',a("JSON.stringify(COP.P.get('1').T.clK)")==b("JSON.stringify(TOON.av.clK)"))
 # he goes home: seen by the host
 a("window.WENT=0;{const r0=COP.rocket;COP.rocket=function(id,r,fly){if(fly&&!r){window.WENT=1;FRDlive(0);}return r0.apply(this,arguments);};}1");a("(()=>{if(window.RKM)return 1;const p=[...CO.P.values()].find(q=>q.rk);window.RKQ=new THREE.Vector3(...p.rk.p).normalize();const f=basisAt(RKQ)[0];window.RKM=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(RKQ,f),RKQ.clone(),f.clone()));return 1;})()")
 SH="(()=>{const c=ECHO.shot(RKQ.clone().multiplyScalar(R+groundH(RKQ)),RKM,{w:300,h:360,dist:8.5,up:1.6,at:2.7,ang:.45,fov:52},[]);dispatchEvent(new Event('resize'));return c.toDataURL('image/jpeg',.9);})()";L=[('before',img(a(SH)))]

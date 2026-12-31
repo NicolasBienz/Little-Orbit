@@ -38,7 +38,7 @@ const nets=PLINE.nets=()=>{if(NT&&NT.st===state&&NT.i===ITMV&&NT.v===PLINE.v&&NT
   return NT={st:state,i:ITMV,v:PLINE.v,d:DMV,lf:LF.size,N,find:n=>U.has(n)?N.get(find(n)):null,of};};
 const none={items:{},K:[],lots:[],lines:[],P:{have:0,need:0,L:[],bat:0}};
 /* run something as if only this network's things were on the planet */
-const only=(N,f)=>{const st=state,I=st.items,e=ITX.elc;st.items=N.items;try{return f();}finally{st.items=I;ITX.elc=e;}};
+const only=(N,f)=>{const st=state,I=st.items,e=ITX.elc,Q=roofLots;/* no roof is in a network, but it keeps the sun off a panel all the same */Q();Q.t=performance.now();st.items=Q.it=N.items;try{return f();}finally{st.items=Q.it=I;ITX.elc=e;}};
 const power=PLINE.power=N=>{if(N===none)return none.P;const t=performance.now();if(!N.P||!(t-N.t<200&&t>=N.t)){N.t=t;N.P=only(N,()=>powerList());N.P.net=N;}return N.P;};
 const netOf=PLINE.netOf=r=>{const Q=nets();if(r.lot)return Q.find('L:'+r.lot)||none;for(const[k,n]of Q.of)if(state.items[k]===r)return Q.find(n)||none;return none;};
 PLINE.at=r=>power(netOf(r));PLINE.lotNet=l=>nets().find('L:'+l)||none;PLINE.lineNet=k=>nets().find('P:'+k)||none;
@@ -49,12 +49,12 @@ PLINE.at=r=>power(netOf(r));PLINE.lotNet=l=>nets().find('L:'+l)||none;PLINE.line
 /* ================= what is in the way ================= */
 const dst=(a,b)=>a.distanceTo(b)*R,arc=(a,b)=>a.angleTo(b)*R;
 /* once per question: the lots, the things in the open, the other lines' poles */
-const world=PLINE.world=(skip,plain)=>{const W={F:[...LF].map(([id,F])=>({id,F,r:Math.hypot(F.w,F.h)*T/2+1.6})),O:[],P:[]};
-  for(const k in state.items){const r=state.items[k];if(r.lot||r.y||!r.p||WEEDS.has(r.type)||ITEM_BY[r.type]?.over||r.type==='pine'&&!plain&&isWild(r)&&W.O.length>4000)continue;W.O.push([vec(r.p),BR[r.type]?BR[r.type][0]/2:radRec(r),k]);}
+const world=PLINE.world=(skip,plain,B)=>{/* B: one from just before, only the poles are looked at anew */const W=B?{F:B.F,O:B.O,P:[]}:{F:[...LF].map(([id,F])=>({id,F,r:Math.hypot(F.w,F.h)*T/2+1.6})),O:[],P:[]};
+  if(!B)for(const k in state.items){const r=state.items[k];if(r.lot||r.y||!r.p||WEEDS.has(r.type)||ITEM_BY[r.type]?.over||r.type==='pine'&&!plain&&isWild(r)&&W.O.length>4000)continue;const z=r.type==='wreck';W.O.push([vec(r.p),z?2:/* a rocket's legs reach 1.46 m */BR[r.type]?BR[r.type][0]/2:radRec(r),k,z]);}
   const L=all();for(const k in L)if(k!==skip){for(const n of L[k].n)W.P.push(vec(n));for(const e of[L[k].a,L[k].b])if(e&&e.k!=='p')W.P.push(vec(e.p));}return W;};
 const nearTo=(W,m,r)=>({F:W.F.filter(q=>dst(q.F.c,m)<q.r+r),O:W.O.filter(q=>dst(q[0],m)<q[1]+r+1),P:W.P.filter(q=>dst(q,m)<r+1)});
 /* '' or what keeps a pole from standing at d */
-const _y=V();const why=(W,d,s,o={})=>{const r=s==='t'?S.t.r*PLINE.k('t'):S[s].r;if(waterDist(d)<r+.3)return'water';for(const q of W.F)if(dst(q.F.c,d)<q.r+r+1&&insideLot(q.F,d,r+.22))return'lot';for(const q of W.O)if(dst(q[0],d)<q[1]*.9+r&&q[2]!==o.no)return'thing';for(const p of W.P)if(dst(p,d)<r+.5)return'pole';
+const _y=V();const why=(W,d,s,o={})=>{const r=s==='t'?S.t.r*PLINE.k('t'):S[s].r;if(waterDist(d)<r+.3)return'water';for(const q of W.F)if(dst(q.F.c,d)<q.r+r+1&&insideLot(q.F,d,r+.22))return'lot';for(const q of W.O)if(dst(q[0],d)<q[1]*.9+r+(q[3]&&s==='t'?.35:0)/* a tower's corners */&&q[2]!==o.no)return'thing';for(const p of W.P)if(dst(p,d)<r+.5)return'pole';
   /* the floors that join two lots (10) */if(fillShapes.size){const[e,f]=basisAt(d);for(const[x,y]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]])if(fillSurfaces(_y.copy(d).addScaledVector(e,x*(r+.25)/R).addScaledVector(f,y*(r+.25)/R).normalize()).length)return'lot';}
   if(!o.road){const p=pathAtDir(d);if(p&&p.D>-r)return'path';}return'';};
 PLINE.why=(d,s,skip)=>why(nearTo(world(skip),d,3),d,s);
@@ -78,8 +78,10 @@ const meter=(l,to,W,s)=>{if(s!=='u'){let b=null;const st=Object.keys(state.items
 /* beside a thing in the open, on the side the line goes to */
 const beside=(k,to,W,s)=>{const r=state.items[k];if(!r||!r.p||r.lot)return null;const d=vec(r.p),t=flat(to.clone().sub(d),d);if(!(t.lengthSq()>.5))t.copy(basisAt(d)[0]);const rr=radRec(r)+.42,x=V().crossVectors(d,t),X=nearTo(W,d,rr+2);for(const a of[0,.35,-.35,.75,-.75,1.2,-1.2,1.8,-1.8,2.5,-2.5,3.14])for(const e of[0,.5]){const f=t.clone().multiplyScalar(Math.cos(a)).addScaledVector(x,Math.sin(a)),p=d.clone().addScaledVector(f,(rr+e)/R).normalize();
     if(waterDist(p)<.35||X.F.some(z=>insideLot(z.F,p,.3))||X.O.some(z=>z[2]!==k&&dst(z[0],p)<z[1]*.9+.22)||X.P.some(z=>dst(z,p)<.45))continue;return{k:'i',i:r.plid||'?'+k,p:arr(p),y:0,f:arr(flat(f,p)),m:arr(d),r:r5(radRec(r))};}return null;};
+/* no free place for an underground cable's cabinet anywhere round it (a lot with others close on all four sides): it stands there all the same. A cable under the ground gets everywhere, nothing goes dark */
+const tight=(o,to)=>{if(o.k==='l'){const F=LF.get(o.l);let b=null,m=1e9;for(const s of SID){const d=edgeAt_(F,s,0,OUT.u),c=arc(d,to);if(c<m){m=c;b={k:'l',l:o.l,q:[s,0],p:arr(d),y:0,f:arr(flat(OUTN(F,s),d))};}}return b;}const r=state.items[o.key],d=vec(r.p),f=flat(to.clone().sub(d),d);return{k:'i',i:r.plid||'?'+o.key,p:arr(d.clone().addScaledVector(f,(radRec(r)+.4)/R).normalize()),y:0,f:arr(f),m:arr(d),r:r5(radRec(r))};};
 /* what a line starts or ends at: {k:'l', l} · {k:'i', key} · {k:'p', l, p} · {k:'g', p: a direction} open ground */
-const end=(o,to,W,s)=>o.k==='l'?LF.has(o.l)?meter(o.l,to,W,s):null:o.k==='i'?beside(o.key,to,W,s):o.k==='p'?poleOf(o.l,o.p):null;
+const end=(o,to,W,s)=>o.k==='l'?LF.has(o.l)?meter(o.l,to,W,s)||(s==='u'?tight(o,to):null):null:o.k==='i'?beside(o.key,to,W,s):o.k==='p'?poleOf(o.l,o.p):null;
 const at=PLINE.poleAt=(r,p)=>{const d=vec(p);let b=-1,bd=1e9;r.n.forEach((n,i)=>{const q=vec(n).distanceTo(d);if(q<bd){bd=q;b=i;}});return b;};
 /* the way a pole looks: along its line */
 const facing=PLINE.facing=(r,i)=>{const L=PLINE.pts(r),j=i+(r.a?1:0),d=L[j].clone(),a=L[Math.max(0,j-1)],b=L[Math.min(L.length-1,j+1)],u=V().subVectors(d,a),w=V().subVectors(b,d);for(const q of[u,w]){q.addScaledVector(d,-q.dot(d));if(q.lengthSq()>1e-12)q.normalize();}u.add(w);return u.lengthSq()>1e-6?u.normalize():basisAt(d)[0].clone();};
@@ -144,14 +146,14 @@ const stub=r=>r.n.length+(r.a?1:0)+(r.b?1:0)<2;
 /* ================= after something was built, moved or taken away ================= */
 const same=(a,b)=>!!a&&!!b&&vec(a.p).distanceTo(vec(b.p))*R<.012&&Math.abs((a.y||0)-(b.y||0))<.012&&a.f[0]*b.f[0]+a.f[1]*b.f[1]+a.f[2]*b.f[2]>.9995;
 /* an end where it should be now: the same object = nothing has changed, null = what it stood at is gone */
-const now=(e,r,W,to)=>{if(!e)return e;if(e.k==='l'){if(!LF.has(e.l))return null;if(e.w){const q=onWall(e.w);if(q){const z=q.e;return same(z,e)?e:z;}}else{const z=post(e.l,to,W,r.s,e.q);if(z){if(same(z,e))return blocked(z,e.l,W)?meter(e.l,to,W,r.s):e;if(!blocked(z,e.l,W))return z;}}return meter(e.l,to,W,r.s);}
-  if(e.k==='i'){const k=byId(e.i),it=k&&state.items[k];if(!it||!ITEM_BY[it.type])return null;if(it.lot)return{lot:it.lot};if(!it.p)return null;return dst(vec(it.p),vec(e.m))<.012&&!blocked(e,'',W,k)?e:beside(k,to,W,r.s);}
+const now=(e,r,W,to)=>{if(!e)return e;if(e.k==='l'){if(!LF.has(e.l))return null;if(e.w){const q=onWall(e.w);if(q){const z=q.e;return same(z,e)?e:z;}}else{const z=post(e.l,to,W,r.s,e.q);if(z){const t=same(z,e)?e:z;return blocked(z,e.l,W)?meter(e.l,to,W,r.s)||(r.s==='u'?t:null):t;}}const q=meter(e.l,to,W,r.s)||(r.s==='u'?tight({k:'l',l:e.l},to):null);return same(q,e)?e:q;}
+  if(e.k==='i'){const k=byId(e.i),it=k&&state.items[k];if(!it||!ITEM_BY[it.type])return null;if(it.lot)return{lot:it.lot};if(!it.p)return null;const st=dst(vec(it.p),vec(e.m))<.012;return st&&!blocked(e,'',W,k)?e:beside(k,to,W,r.s)||(r.s==='u'?st?e:tight({k:'i',key:k},to):null);}
   const o=poleOf(e.l,e.p);if(!o)return null;return same(o,e)&&o.s===e.s?e:o;};
 const blocked=(e,l,W,k)=>{const d=vec(e.p);return waterDist(d)<.2||W.F.some(z=>z.id!==l&&insideLot(z.F,d,.1))||W.O.some(z=>z[2]!==k&&dst(z[0],d)<z[1]*.8);};
 const busy=()=>!!moving||typeof PULL!=='undefined'&&!!PULL.on||!!drag&&/^(lotmove|resize|pline)$/.test(drag.type);
 PLINE.settle=()=>{if(!own())return;if(!state.plv&&!gift())return;const L=all(),K=Object.keys(L);if(!K.length||busy())return;let back=0,down=0;
   /* two things with one name (an old copy): the one at the line's end keeps it */
-  for(let turn=0;turn<3;turn++){let ch=0;for(const k of Object.keys(all())){const r=all()[k];if(!r)continue;const W=world(k),P=PLINE.pts(r),fix=(e,o,j)=>now(e,r,W,P[j]||P[0]);let a=r.a&&fix(r.a,r,1),b=r.b&&fix(r.b,r,P.length-2);
+  const B=world('');for(let turn=0;turn<3;turn++){let ch=0;for(const k of Object.keys(all())){const r=all()[k];if(!r)continue;const W=world(k,0,B),P=PLINE.pts(r),fix=(e,o,j)=>now(e,r,W,P[j]||P[0]);let a=r.a&&fix(r.a,r,1),b=r.b&&fix(r.b,r,P.length-2);
       const drop=()=>{back+=PLINE.take(k);down++;ch=1;};if(r.a&&!a||r.b&&!b||stub(r)){drop();continue;}
       const X=nearTo(W,P[0].clone().add(P[P.length-1]).normalize(),lenOf(r)/2+6),ok=a===r.a&&b===r.b,hit=r.s!=='u'&&r.n.some(n=>{const w=why(X,vec(n),r.s);return w&&w!=='pole'&&w!=='path'&&(w!=='thing'||real(X,vec(n),S[r.s].r));});if(ok&&!hit)continue;
       /* a thing that now stands on a lot: the line ends at that lot */const spec=(e,x)=>!x?{k:'g',p:vec(r.n[x===a&&e==='a'?0:r.n.length-1])}:x.lot?{k:'l',l:x.lot}:x.k==='l'?{k:'l',l:x.l}:x.k==='i'?{k:'i',key:byId(x.i)}:{k:'p',l:x.l,p:x.p};
@@ -162,13 +164,12 @@ const real=(X,d,r)=>X.O.some(q=>dst(q[0],d)<q[1]*.75+r*.6&&!isWild(state.items[q
 {const c0=commit;commit=function(){try{PLINE.settle();}catch(e){console.error('power lines',e);}PLINE.stale();const r=c0.apply(this,arguments);try{PLINE.redo();woods();}catch(e){console.error('power lines',e);}return r;};
  /* where a pole has come or gone since the last look, the wild things round it are worked out again (12p5: nothing wild stands in a pole) */
  let WP=null;const woods=()=>{if(!see()||!state.wild)return;const M=new Map();for(const p of PLINE.stands(state))M.set(p.x+','+p.y+','+p.z,p);const o=WP;WP={st:state,M};if(!o||o.st!==state)return;const D=[];for(const[k,d]of M)if(!o.M.has(k))D.push(d);for(const[k,d]of o.M)if(!M.has(k))D.push(d);if(D.length)WCL.round(D,1.5);};
- const r0=rebuild;rebuild=function(){const r=r0.apply(this,arguments);try{if(!$('boot'))PLINE.redo();}catch(e){console.error('power lines',e);}return r;};}
+ const r0=rebuild;let wt=0;/* the last one of a start runs a moment before the game stands */const late=()=>{if($('boot'))setTimeout(late,30);else{wt=0;PLINE.redo();}};rebuild=function(){const r=r0.apply(this,arguments);try{if(!$('boot'))PLINE.redo();else if(!wt){wt=1;late();}}catch(e){console.error('power lines',e);}return r;};}
 /* ================= the present for planets from before ================= everything that made or used energy was joined: now by free underground lines, the shortest that do */
 const gift=PLINE.gift=()=>{if(!own()||state.plv||intro&&!state.items||!LF.size&&Object.keys(state.lots||{}).length||window.modelsPending>0&&!state.grid)return false;const E=things(),N=new Map();state.plv=1;if(!E.some(([,r])=>makes(r))||!E.some(([,r])=>!makes(r)||r.type==='fbatt'))return true;
   for(const[k,r]of E){const l=r.lot||(r.p?nearLot(r.p,(RAD[r.type]||.4)*.5):'');if(l){if(LF.has(l))N.set('L'+l,{k:'l',l,d:LF.get(l).c});}else if(r.p)N.set('I'+k,{k:'i',key:k,d:vec(r.p)});}
   const Q=[...N.values()];if(Q.length<2)return true;const In=[Q.shift()];while(Q.length){let b=null;for(const x of In)Q.forEach((y,i)=>{const l=arc(x.d,y.d);if(!b||l<b.l)b={l,x,y,i};});Q.splice(b.i,1);In.push(b.y);let p=PLINE.plan({s:'u',a:b.x,b:b.y});if(!p.rec)p=bare(b.x,b.y);if(p.rec){const r=p.rec;r.pd=0;r.fr=1;PLINE.put(r);}}
   PLINE.gave=In.length-1;return true;};
-/* no free place for a cabinet anywhere round it: it stands there all the same, nothing may go dark */
-const bare=(x,y)=>{const e=(o,to)=>{if(o.k==='l'){const F=LF.get(o.l);let b=null,m=1e9;for(const s of SID){const d=edgeAt_(F,s,0,OUT.u),c=arc(d,to);if(c<m){m=c;b={k:'l',l:o.l,q:[s,0],p:arr(d),y:0,f:arr(flat(OUTN(F,s),d))};}}return b;}const r=state.items[o.key],d=vec(r.p),f=flat(to.clone().sub(d),d);return{k:'i',i:nameIt(o.key),p:arr(d.clone().addScaledVector(f,(radRec(r)+.4)/R).normalize()),y:0,f:arr(f),m:arr(d),r:r5(radRec(r))};};return{rec:{s:'u',a:e(x,y.d),b:e(y,x.d),n:[]}};};
+const bare=(x,y)=>({rec:{s:'u',a:tight(x,y.d),b:tight(y,x.d),n:[]}});
 COPY_NO.push('plid');
 }

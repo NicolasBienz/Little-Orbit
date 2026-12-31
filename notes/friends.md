@@ -1,6 +1,9 @@
 # Friends: playing together (13zy-co-*)
 
-Each part has its own section.
+Part of the project notes (index in CLAUDE.md). The plan and the interfaces: `tools/friends/PLAN.md`; the headers of the source files are the manuals. Each part has its own section.
+# Playing with friends
+
+Part of the project notes (index in CLAUDE.md). The plan and the interfaces: `tools/friends/PLAN.md`; the headers of the source files are the manuals.
 
 ## 13zy-co-0line.js (LINE, the direct line)
 - Two computers find each other at public meeting points (`LINE.points`: PeerJS cloud, WebTorrent trackers, MQTT test brokers), sealed with a key made from the code, then talk directly (WebRTC). No server of ours, no relay: with some pairs of routers (each of them giving another door to everybody) there is no way, that's `failed`, `noline`. A TURN server could be added to `LINE.ice`.
@@ -11,6 +14,8 @@ Each part has its own section.
 - Our app's name stands in the browser's User-Agent, which every meeting point gets with the connection (the page's address doesn't: the sockets are opened in a sandboxed frame's worker). Only a new installer can change that (`app.userAgentFallback` in desktop/main.js).
 - A direct line shows both sides each other's internet address: whoever gets the code can see it.
 - **Two computers in one home** (`G.same` true when he and the host go out by the same address): our app hides the address at home behind a name, and Windows' firewall lets such names in only if the game was allowed in it, on both computers. Tried out with a firewall of the same rules on both sides (Linux, not Windows itself): 'noline'. The switch `app.commandLine.appendSwitch('disable-features','WebRtcHideLocalIpsWithMdns')` in desktop/main.js ends it (line in 1 s), but takes a new installer on both. Until then the screen can say what to do when 'noline' comes with `G.same`.
+- **The goodbye** when the window is closed goes out in a capturing `pagehide` listener, before all the savers, and an ordinary one waits until it's 80 ms old. The browser gives a page half a second for `pagehide`: a slow frame begun after `beforeunload` ate it, and the friend waited 45 s for a host who was gone. So 13-loop begins no frame for 1.5 s after `beforeunload` (`byeT`). `tools/friends/apps.js` with `ONLY=bye` prints what happens in the page on its way out, and when.
+- **"Copy report"** (13zy-co-7screen.js, `COS.report()`): a small button beside the reason, on both sides, only when a line didn't come about or broke (`LINEY`, at the host `LINE.miss` = when the last guest knocked in vain, or no meeting point at all). It copies the version, the state and `LINE.tell()`. How to read it: the line above.
 - Everything the line waits for goes by its own time (`vt`), which stands still while the page is too busy: a planet being built isn't silence.
 - Tests: `tools/friends/line/README.md`.
 
@@ -29,8 +34,14 @@ Each part has its own section.
 - `state.friend` belongs to Pip's planet (made of field stone, nothing to sell there). A real friend's planet has it too (1, for what mustn't be sold), so whoever asks for looks must also ask `state.visit!=='friend'`: his boulders had other shapes until 31 December.
 
 ## 13zy-co-2xseen.js (seen on his planet, kept in his game)
-- Parts bolted onto a car (`profile.carUp`) and what hangs in the weapon room (`profile.wr`) don't stand in the records. The host sends what is to be seen of them ('sn'), never how much he has; at the guest's `setOf()` of the car and `show()` of the room ask `COW.seen`.
-- Another thing whose look comes out of the owner's profile goes in here: one line in `look()`, its check in `clean`, and the place that draws it asks `COW.seen` while `state.visit==='friend'`. `tools/friends/big.py` finds such things: a real save at a friend's, everything drawn compared.
+- Parts bolted onto a car (`profile.carUp`), what hangs in the weapon room (`profile.wr`), guns in the cabinet and on the gun rack, blades on racks and stands (the record says which hook, not whether he still has it), the trophies' cups and the letters that stick out of his mailbox don't stand in the records. The host sends what is to be seen of them ('sn'), never how much he has; at the guest's `setOf()` of the car, `show()` of the room, `mine()` (13zy-gun-home), `owned()` (13zy-melee-home), the cabinet's `look` (13zy-diary-things) and `MBX.tick` (13zy-use-mailbox) ask `COW.seen`.
+- Another thing whose look comes out of the owner's profile goes in here: one line in `look()`, its check in `clean`, and the place that draws it asks `COW.seen` while `state.visit==='friend'`. `tools/friends/big.py` finds such things: a real save at a friend's, everything drawn compared. So does `RICH=1 tools/friends/things.py`: every kind of thing with a host who owns some of everything. Blinking lamps, the rockets in 'cpark' and `mdrillbox` (stands on Nugget only) may differ there; so may the number of parts, which goes by the page's height in pixels (styLod).
+
+## 13zy-co-2zhide.js (HID, the host's window is covered or minimized)
+- A window nobody sees gets no frames, so everything that runs in the frame (13-loop) would stand still for his guests. While guests are there and he is at home, a worker's clock calls `frameGo()` 20 times a second without drawing. Whatever must happen for guests needs nothing of its own for that: it only has to run in the frame.
+- Nobody plays his body meanwhile: `needTick`, `oxPause` and `hurt` do nothing while `HID.on`. Something new that costs the host health, breath or needs asks the same.
+- What only makes sense for eyes can skip it: `if(HID.on)return;`.
+- Tests: `visit.py PORT setup covered` (two pages), `tools/friends/apps.js` (two real apps, one window hidden), `HID.n` frames, `HID.ms` what they took.
 
 ## 13zy-co-3visit.js (COV, the flight there, the stay, and home)
 - A friend's planet is a world of its own, id `friend`, never the visitor's 'nhome'. `there()` = he's on it. All saving is locked meanwhile (`STORE.lock`), his real profile is put away: `COV.kept()`. Only what earns from afar (restaurant, shops, farm sales) goes on in it, inside `COV.mine(fn)`. A new thing that earns by the clock must go through there, or it's lost with the visit.
@@ -38,6 +49,25 @@ Each part has its own section.
 - However he leaves, `back()` runs before anything is saved. A new way out of a planet (a film, a teleporter) has to end in `enterWorld`, which catches it.
 - Before he can start, everything that lies over the game is closed (`shut()`): a new film or menu must end when asked, or the visit waits 90 s and says 'busy'.
 - Tests: `tools/friends/visit.py PORT setup [case …]` (twelve ways of going and coming, and all keys), `tools/friends/things.py`, `tools/friends/world.js` (its header lists the helpers).
+
+## 13zy-co-4people.js (COP, the others as you see them)
+- Nobody's bones are sent, only what his figure is drawn from (`st`, what `toonAnim` was last called with) plus what is drawn for one's own figure alone (`facts`: swing, tool in the hand, jetpack, bag, rope). The others put a figure of their own through the same animation.
+- **A new field in `st`** (a new move, a new thing in the hand) is seen by others only when it stands in the schema: `DV`, `MV`, `F_`, `S_` or `ROW`, each with its kind of value and its limits. What isn't in it is dropped on both sides, without a message. New fields go to the END of a list: a row is a list in the schema's order.
+- A word (tool, emote, seat, dance) that doesn't exist is dropped too. The words are read from the game's own tables, so new ones come by themselves.
+- Something drawn only for his own figure (`T===TOON.av`) has to ask for `T.co` as well: that is a friend's figure, `T.co` his record (X). Points in the world travel in his own space (`loc`), never as places on the planet.
+- First person: nobody draws him, so `blind()` makes the same pose for sending (`selfPose`, 11). What a wrapper of `avatarUpdate` adds only when he's drawn is missing for his friends then: `tools/friends/eyes.js` compares the two.
+- The look goes by itself when it changes (`COP.myLook`, asked once a second). His clothes are cut while he's still flying (`sew`), drawn or not, and he isn't shown without them (`bare`, 2.5 s at most): `CLO.ready` alone waits for drawn frames, 80 to 100 for a whole outfit.
+- Times: rows are played by the sender's clock, 120 to 320 ms behind. When all of them come late for 1.5 s (his computer slept, the line goes another way) his clock is read anew.
+- His rocket: `COP.rocket(id, {p,f,v,l}, fly)`; with `fly` it comes down on the title film's fire (12j2: `SMK.put/blast/sparks/dust`, `PLM.tick`), or lifts off when it's taken away. It's solid (`fpBlocked`).
+- Sizes: a usual row 54 to 96 bytes, bath and toilet about 250, instruments and the wheel 400 to 460 (the fingers). Over 900 it isn't sent.
+- **What others don't see**: the scanner's ring, bits and stars of a blow, sawdust, the drill's dust, crumbs and the sparkle of a potion, a grenade on its way, the mailbox's nod, petting Little, oxygen bubbles, a fish on the spear, water and foam in the bath, what stands on the stove, the heap of clothes, Pip at work, the remote hand in Atlantis, hats of other planets, drops of water on him, keys and pedals of an instrument moving, how he bends down to the telephone, its cord and that its receiver is off (he lifts one of his own: `ghost`, 13zy-phone-use), the squash in the rocket's window. In the bag's film he may play another act than the owner sees.
+- Tests (each header says how): `mirror.js` with `poses.js`/`poses.py` (he and his echo side by side, pose by pose), `eyes.js`, `manners.js` (smooth, names, push, silence, rocket), `hostile.js` (rows, looks, texts and rockets made of nonsense), `many.js` with `cost.py` (what seven friends cost), `both.js` and `arrive.py` (two real pages, a whole visit in pictures), `rocketfilm.js`.
+
+## 13zy-co-4people2-car.js (a car somebody drives)
+- The car's place and turn go in the driver's own row, seen from him (`F.c`: `cp`, `cq`, lamps `li`, brake `br`), so the car and the driver can't come apart: at the others' it is moved every frame with him, wheels, doors, steering and engine sound with it. 0.2 m off the way at home, 0.2 s late.
+- Its record isn't sent while it's driven (13zy-co-2world, `see1`), only once he gets out: made anew all the time it would stand still or jump.
+- A car pulled out of a lake jumps at home too: `tools/friends/rides.py` compares every jump with the biggest one at home. It also rides both players' hoverboards.
+- Not thought through: a passenger, the taxi, a picnic.
 
 ## 13zy-co-5use: what one player uses, all of them see, hear and can use
 
@@ -109,9 +139,6 @@ Diner with 17 people 1.4 KB/s for a guest, factory with two robots .5 KB/s. The 
 - A new thing that is put into a business' group by hand (not BZH.mesh, not RSP.put) needs `userData.co='name.args'` and an entry in `COC.MK`; otherwise guests don't see it.
 - Machines at a guest's: `mine()` (FAC.world!=='friend') guards facTake, facBack, facKeep, facSave, facStep. A new way for a machine to give or take must ask it too.
 - Tests: `LIVE(1)` doesn't draw, so metal made meanwhile stays dark; `landFinish()` in an eval never ends while shapes are still loading.
-# Playing with friends
-
-Part of the project notes (index in CLAUDE.md). The plan and the interfaces: `tools/friends/PLAN.md`; the headers of the source files are the manuals.
 
 ## 13zy-co-7screen.js (COS, everything you see of it), css/z-friends.css
 - The page `#menuCo` (word `[data-m=co]`, first in the list of the Esc menu) has three pictures, `VW.idle`, `VW.host`, `VW.guest`: built when the role changes, `up(s)` writes what's new. Texts for a new reason: `WHY` (why the last thing ended), `NOT` (why it can't be started). The way there is `data-st` on `.coGuest`.
@@ -136,3 +163,4 @@ Part of the project notes (index in CLAUDE.md). The plan and the interfaces: `to
 - The ruins depend on where the rocket stands (sppPlace): at a guest's it's the host's place (`st.coF`), or a few stand elsewhere.
 - Not together yet: the arena and what happens on the way (13f9g) don't start while friends are along; bounties, recruits and smoke are each player's own.
 - Tests: `tools/friends/out.py PORT setup trip stay closed late` (flying), `setup war fight big front boss places raid` (fighting), `hands` (real mouse and keys), `pics` (PICS=folder), `solo` and `duo` (PL=1,2,4: how hard it is, by a bot). The two pages run at 4 times the speed (`live()`); compare places at 1.
+- Tests: `tools/friends/screens.py` (every part, with the stand-in fake-co.js; `pictures FOLDER W,H ...` = every state to look at), `tools/friends/two.py` (a whole visit, two pages, the real CO; with `LINE=FIRSTPORT` over the real line and local meeting points, its header says how). Pictures of a state by hand: `FAKE.set('there')`.

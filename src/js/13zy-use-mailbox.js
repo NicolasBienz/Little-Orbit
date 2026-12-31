@@ -39,7 +39,7 @@ const _m=V(),_u=V(),_e=V();
 let ut=0;MBX.tick=dt=>{MBX.placeTick(dt);if((ut-=dt)<=0){ut=1;know();if(WAY&&(!MBX.key()||performance.now()>WAY))WAY=0;}
   const S=MBX.key()&&state.items[MBX.key()];if(!S){MX.un=-1;MX.k='';tag(0,0);if(FLY)FLY.visible=false;return;}const o=objs.items.get(MBX.key());if(!o)return;
   if(MX.k!==here()){MX.k=here();MX.un=-1;MX.up=null;}
-  const n=MAIL.unread(),eye=fp?_e.copy(fp.p).multiplyScalar(R+(fp.y||0)+1):_e.copy(camera.position);MX.near=o.position.distanceTo(eye);const near=MX.near<16&&!flight&&!intro;
+  const his=state.visit==='friend'/* a friend's: his letters (13zy-co-2xseen), without the number */,n=his?COW.seen&&COW.seen.m||0:MAIL.unread(),eye=fp?_e.copy(fp.p).multiplyScalar(R+(fp.y||0)+1):_e.copy(camera.position);MX.near=o.position.distanceTo(eye);const near=MX.near<16&&!flight&&!intro;
   if(MX.un<0){/* just come here */MX.un=n;MX.flag=n?1:0;MX.fv=0;MX.door=n?ajar(MBX.of(S)):0;MX.n=Math.min(MBX.LET,n);}
   else if(n>MX.un&&MX.sw<0&&!FILM&&!PG.on){if(near&&fp){MX.sw=0;cue('mbGulp',{g:hearK(o.position,16)});}else MX.un=n;}
   if(MX.sw>=0){MX.sw+=dt;if(MX.un!==n&&MX.sw>.5){MX.un=n;}if(MX.sw>1.3)MX.sw=-1;
@@ -49,7 +49,7 @@ let ut=0;MBX.tick=dt=>{MBX.placeTick(dt);if((ut-=dt)<=0){ut=1;know();if(WAY&&(!M
   MX.fv+=((up-MX.flag)*190-MX.fv*13)*Math.min(dt,.033);MX.flag+=MX.fv*Math.min(dt,.033);MX.flag=cl(MX.flag,-.05,1.16);
   if(!film){const d=un>0?ajar(MBX.of(S)):0;MX.door+=(d-MX.door)*Math.min(1,dt*7);MX.n=Math.min(MBX.LET,un);MX.out+=(1-MX.out)*Math.min(1,dt*6);}
   /* a hop now and then */if(MX.hop>=0){MX.hop+=dt;if(MX.hop>.95)MX.hop=-1;}else if(un>0&&near&&!film&&MX.sw<0&&(MX.next-=dt)<=0){MX.next=6+Math.random()*9;MX.hop=0;if(fp)cue('mbRattle',{g:hearK(o.position,13)});}
-  const show=fp&&!film&&un>0&&MX.near<NUM&&!flight&&!intro&&!CIN.on;tag(un,show);if(show){_u.copy(o.position).normalize();const q=MBX.of(S);TAG.position.copy(o.position).addScaledVector(_u,q.top+.26+.025*Math.sin(performance.now()*.0024)+(MX.hop>=0?.06*Math.sin(MX.hop/.95*PI):0));const s=.25*sm(NUM,NUM-1.5,MX.near)*(1+.25*Math.max(0,1-MX.near/3)*0);TAG.scale.set(s,s,1);}
+  const show=fp&&!his&&!film&&un>0&&MX.near<NUM&&!flight&&!intro&&!CIN.on;tag(un,show);if(show){_u.copy(o.position).normalize();const q=MBX.of(S);TAG.position.copy(o.position).addScaledVector(_u,q.top+.26+.025*Math.sin(performance.now()*.0024)+(MX.hop>=0?.06*Math.sin(MX.hop/.95*PI):0));const s=.25*sm(NUM,NUM-1.5,MX.near)*(1+.25*Math.max(0,1-MX.near/3)*0);TAG.scale.set(s,s,1);}
   if(FILM)film_(dt,o,S);};
 /* ================= opening it ================= */
 const at=(any)=>{if(!fp||fp.inRocket||fp.sit||fp.hs||fp.board||fp.swim||dlg||flight||VIT.down||NEED.trip||FILM||PG.on||!MBX.key())return null;const A=useAim(1);if(A)return A.type==='mailbox'?A.key:null;/* it's small and low: standing before it and facing it is enough, unless a wall is in between */const k=MBX.key(),o=objs.items.get(k);if(!o||MX.near>2.4||LOTCAM.on||pokeAt())return null;const up=fp.p,c=V().copy(up).multiplyScalar(R+(fp.y||0)+1),m=V(0,.8,0).applyQuaternion(o.quaternion).add(o.position).sub(c),l=m.length(),w=m.clone().addScaledVector(up,-m.dot(up)).normalize();if(w.dot(fp.f)<.74||fp.pitch>.45)return null;const r=at.r||(at.r=new THREE.Raycaster());r.set(c,m.normalize());r.camera=camera;r.far=Math.max(.05,l-.3);return r.intersectObjects([groups.walls],true).length?null:k;};

@@ -19,7 +19,7 @@ const RUM=INREV.RUM=[
  {at:'square',s:'They say if you stand in the square long enough, someone drops a purse. You’ve just got to not look.',d:'bag',n:'Somebody’s bag',f:'“Thank you for not looking”, says the note inside'},
  {at:'alley2',s:'They say Smudge Alley pays its debts. Once a year. In a bag. On the floor.',d:'bag',n:'A bag, on the floor',f:'Paid in full. For what, it doesn’t say'},
  {at:'docks',s:'They say a crate fell off a boat, and out of the crate fell a parcel, and nobody’s fallen for it yet.',d:'parcel',n:'A wet parcel',f:'Dry inside. Somebody packed this with love, and with money'},
- {at:'hotel',s:'They say the Vellum puts its empty bottles out at the front. And one of them never is. Empty, I mean.',d:'bottle',n:'One of the good ones',f:'Mr Quill at the desk pays you to say nothing. So you say nothing'},
+ {at:'hotel',s:'They say the Vellum puts its empty bottles out at the front. And one of them never is. Empty, I mean.',d:'bottle',n:'One of the good ones',f:'Miss Key at the desk pays you to say nothing. So you say nothing'},
  {at:'page',s:'They say things turn up at the blank page that weren’t drawn by anybody.',d:'brolly',n:'An umbrella nobody drew',f:'It’s only half finished. The handle’s silver, though'}];
 /* the four things, about 150 across, round 0,0 */
 const{S:st,F,K,P}=INRD.kit;const DR={

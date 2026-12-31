@@ -1,7 +1,7 @@
 /* ---------- right click on a wardrobe ---------- (13zx-wardrobe, after 13zy-use-open: this one is asked first)
    Its doors swing open, then Customize comes up (custOpen, 12); closed again, with Confirm, Cancel or Esc, the doors shut and he's back at the crosshair. A drawer you look at opens like any drawer. Nothing is saved but his look (saveLook), as from the menu. */
 var WRDUSE={k:null,t:0,open:0};
-{const at=()=>{if(!fp||fp.inRocket||fp.sit||fp.hs||fp.board||fp.swim||dlg||heldItem()==='hoe'||VIT.down||NEED.trip)return null;const A=useAim(1);return A&&A.type==='wardrobe'&&!state.items[A.key]?.bp?A.key:null;};
+{const at=()=>{if(state.visit==='friend'/* at a friend's it only opens, like a cupboard (13zy-co-5use) */||!fp||fp.inRocket||fp.sit||fp.hs||fp.board||fp.swim||dlg||heldItem()==='hoe'||VIT.down||NEED.trip)return null;const A=useAim(1);return A&&A.type==='wardrobe'&&!state.items[A.key]?.bp?A.key:null;};
 const drawer=k=>{const q=opnHas(k)&&opnAt();return q&&q.key===k&&q.q.k==='d'?q:null;};
 const other=()=>!!(PIPJ.on||BZV.reach()||rslReach()||npcAt(5)||bpAt(5));
 const doors=(k,to)=>{const o=objs.items.get(k),r=o&&styRec.get(o);if(!r||!opnHas(k))return;const A=opnTick.on.get(k);opnTick.rows(o).forEach((q,i)=>{if(q.k!=='l'&&q.k!=='r')return;const F=A&&A.f.get(i);if(!!(F&&F.to)!==!!to&&(to||F))opnGo({o,key:k,r,i,q});});};

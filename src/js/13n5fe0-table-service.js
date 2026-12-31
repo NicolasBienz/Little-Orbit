@@ -11,7 +11,7 @@
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x);},_p=new THREE.Vector3(),_q=new THREE.Quaternion(),_u=new THREE.Vector3(),_f=new THREE.Vector3(),_r=new THREE.Vector3(),_w=new THREE.Vector3();
 const W_BILL=28,T_POUR=1.35;
 RSL.atTable=(S=rslSave())=>S.svc?S.svc==='table':(S.staff.waiter||0)>0;
-const snd=(n,p,g,r=1)=>{const h=hearK(p,10);if(h>.05)try{sample(n,{g:g*h,rate:r*(.94+Math.random()*.12)});}catch(e){}};RSL.snd=snd;
+const snd=(n,p,g,r=1)=>{if(RSL.told)RSL.told(n,p,g,r);/* friends at hand (13zy-co-6crowdb) */const h=hearK(p,10);if(h>.05)try{sample(n,{g:g*h,rate:r*(.94+Math.random()*.12)});}catch(e){}};RSL.snd=snd;
 /* who does what, most urgent first */
 const ROLES={waiter:['cake','serve','order','bill','fix','pour','drink','clear'],cashier:['bill','order'],dish:['wash','drink','fix','clear']},OLD={waiter:['cake','serve','fix','drink','clear'],dish:['wash','drink','fix','clear']};
 RSL.fit=V=>{V.tabs=()=>RSL.atTable();V.roles=r=>(RSL.atTable()?ROLES:OLD)[r];V.read=read;V.after=after;V.bill=bill;V.noSweet=noSweet;V.eatx=(G,c,k,dt,mates)=>{for(const f of RSL.eatx)if(f(V,G,c,k,dt,mates))return 1;return 0;};V.xdone=(who,j)=>{const f=RSL.jobs[j.k+(j.tb?'T':'')];return f?f(V,who,j):undefined;};};

@@ -1,0 +1,104 @@
+# Playing with friends
+
+[Index](../README.md) › [Everywhere](README.md) · ← [Friends and your profile](28-friends-and-profile.md) · [Work and contracts](30-work-and-contracts.md) →
+
+*Only in the Windows game. You open your planet and your friends come to you, or you fly to one of theirs, up to eight people on one planet. The page for it is called Friends: in the Esc menu, on the title screen, in the window of friends (F) and on the rocket's screen.*
+
+## Two ways
+
+*You write your name on a label and choose:*
+
+- **YOU:** Open my planet
+- **YOU:** Visit a friend
+
+*It isn't possible just now:*
+
+- **SCREEN:** Not during a fight / Not while you fly / Not during a party / You need a planet of your own first
+
+*Below stand the planets where you have been, with the friend's name. A click flies you there again.*
+
+## Your planet is open
+
+*A big label shows your code. Whoever types it in can come.*
+
+| *When* | What the screen says |
+|---|---|
+| *For a moment* | Opening |
+| *Nobody is there yet* | Waiting for friends |
+| *Your internet is gone, those who are there stay* | Nobody new can get in just now |
+| *A friend has found you, but no line came about* | Somebody can’t get through |
+| *Under somebody's picture: he is still flying* | on the way |
+| *Beside it, how well the two computers hear each other* | Good line / Slow line / Bad line |
+| *You want a new code (while friends are there, or while nobody is)* | [Everybody flies home. Friends, or only: Friends] need the new one then |
+| *You close your planet while friends are there* | Everybody flies home. Sure? |
+
+- **YOU:** New code
+- **YOU:** Send home
+- **YOU:** Close my planet
+
+## On the way to a friend
+
+| *When* | What the screen says |
+|---|---|
+| *You have typed the code* | Looking for [the code] |
+| *Your friend is there* | Found [the friend's name] |
+| *His planet comes over to you* | [planet's name] [how many] % |
+| *It is there, but you are in the middle of something* | Ready when you are |
+| *Your rocket starts* | Off you go |
+
+## It doesn't work
+
+*One of these says why:*
+
+- **SCREEN:** Nobody answers. Is their planet open?
+- **SCREEN:** No direct line between your homes
+- **SCREEN:** *(you are both in the same home)* Allow Little Orbit in Windows' firewall on both computers.
+- **SCREEN:** No internet
+- **SCREEN:** Not the same version. Restart both games.
+- **SCREEN:** Their planet is full
+- **SCREEN:** That's your own planet
+- **SCREEN:** Their planet didn't load. Try again.
+- **SCREEN:** You were busy. Try again.
+
+*When the line itself is to blame, you and your friend can both copy what happened, to pass it on:*
+
+- **YOU:** Copy report
+
+## At your friend's
+
+| *When* | What the screen says |
+|---|---|
+| *Somebody comes* | [name] landed |
+| *two or more at the same time* | [two names, or how many friends] landed |
+| *Somebody goes home* | [name] left |
+| *Somebody's internet breaks* | [name]’s line broke |
+| *Your friend flies away from his planet and comes back* | [name] flew to another planet |
+| | [name] is back |
+| *You want to use something that needs him* | [name] is away |
+| *in the window* | [name] is away just now |
+| *You want to sit or play where somebody else does* | Taken |
+| *You want to build* | No building here |
+| *You want the storage, the repairs or the paint of your own rocket* | Not while you’re visiting |
+
+*With Enter you can write to the others. Your words stand over your head and at the edge of the screen. The window shows you the key and beside it:*
+
+- **SCREEN:** Say something
+
+## Home again
+
+- **YOU:** Fly home
+
+*Or it ends without you:*
+
+| *When* | What the screen says |
+|---|---|
+| *The line breaks. For a while it tries again* | The line broke. Trying again |
+| *it doesn't come back* | The line to [name] is gone. You fly home in 20 seconds |
+| *Your friend closes his planet* | [name]’s planet is closed. You fly home in 20 seconds |
+| *He sends you home* | [name] sends you home |
+| *The last seconds, in the window* | [The line broke, Their planet is closed now, or You were sent home]. You fly [home] in [how many] |
+| *the same with the window closed* | You fly home in [how many] |
+
+---
+
+[Index](../README.md) › [Everywhere](README.md) · ← [Friends and your profile](28-friends-and-profile.md) · [Work and contracts](30-work-and-contracts.md) →

@@ -14,7 +14,7 @@
 if(window.LINE_WIRE)return;
 if(window.__u==='B'||/[?&]u=B\b/.test(location.search)){try{const S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,k0=S.key,own=k=>k[0]==='#'?k:'B~'+k;
   S.getItem=function(k){return g.call(this,own(String(k)));};S.setItem=function(k,v){return s.call(this,own(String(k)),v);};S.removeItem=function(k){return r.call(this,own(String(k)));};S.key=function(i){const k=k0.call(this,i);return k&&k.startsWith('B~')?k.slice(2):k&&k[0]!=='#'?'#A~'+k:k;};}catch(e){}}
-const SMALL=16e3,MAX=8e6,U=1100,Q=new BroadcastChannel('line-wire'),T0=performance.now(),now=()=>performance.now(),rnd=()=>Math.random().toString(36).slice(2,10),len=t=>new TextEncoder().encode(t).length;
+const SMALL=16e3,MAX=8e6,U=1100,Q=new BroadcastChannel('line-wire'),now=()=>performance.timeOrigin?Date.now()-performance.timeOrigin:0/* scripts of tools/biz turn performance.now forward */,T0=now(),rnd=()=>Math.random().toString(36).slice(2,10),len=t=>new TextEncoder().encode(t).length;
 const W=window.LINE_WIRE=L=>{if(window.LINE_LOCAL){L.points=[['peerjs','ws://127.0.0.1:8802/peerjs?key=peerjs'],['tracker','ws://127.0.0.1:8803'],['mqtt','ws://127.0.0.1:8804/mqtt']];L.ice=[{urls:'stun:127.0.0.1:8807'}];return;}L.host=host;L.join=join;L.can=()=>true;};
 Object.assign(W,{ms:30,jit:10,loss:0,bps:2e6,wait:45e3,seat:55e3,search:3e3,off:false,st:{r:0,u:0,big:0,bytes:0,lost:0,fat:0,in:0},log:[]});
 const note=(...a)=>{W.log.push([Math.round(now()-T0),...a]);if(W.log.length>200)W.log.shift();},ends=new Map(),lines=new Set();
@@ -52,7 +52,7 @@ function host(code,hello,on){const E={who:'host',host:1,code:String(code),me:rnd
     drop:(id,why='sent home')=>{const g=E.G.get(id);if(!g)return;post({to:g.a,from:E.me,k:'bye',why:word(why)},0);gone(g,word(why));},rtt:id=>{const g=E.G.get(id);return g?g.L.rtt():null;},
     close(){if(E.over)return;for(const g of E.G.values()){Q.postMessage({to:g.a,from:E.me,k:'bye',why:'host left'});clearTimeout(g.t);g.L.end();}E.G.clear();clearInterval(E.t);ends.delete(E.me);turn(E,'closed');}};
   E.got=p=>{if(E.over)return;if(p.k==='knock'){post({to:p.from,from:E.me,k:'here'});return;}
-    if(p.k==='hello'){let h;try{h=copy(p.h);}catch(e){return;}if([...E.G.values()].some(g=>g.a===p.from))return;const id='g'+(++E.n);let r=say(E,'hello',id,h);if(r===undefined&&!(on&&on.hello))r=true;if(r===true&&E.G.size>=7)r='full';if(E.over)return;if(r!==true){post({to:p.from,from:E.me,k:'no',why:word(r||'no')});return;}
+    if(p.k==='hello'){let h;try{h=copy(p.h);}catch(e){return;}if([...E.G.values()].some(g=>g.a===p.from))return;const id='g'+(++E.n);let r=say(E,'hello',id,h);if(r===undefined&&!(on&&on.hello))r=true;if(r&&r.for){H.drop(r.for,'again');r=true;}if(r===true&&E.G.size>=7)r='full';if(E.over)return;if(r!==true){post({to:p.from,from:E.me,k:'no',why:word(r||'no')});return;}
       const g={id,a:p.from};g.L=new Line(E.me,p.from,(ch,m)=>say(E,'msg',id,ch,m),v=>say(E,'part',id,v));E.G.set(id,g);post({to:p.from,from:E.me,k:'in',id,h:plain(hello)});note('host','join',id);say(E,'join',id,h);return;}
     for(const g of E.G.values())if(g.a===p.from){if(p.k==='bye')gone(g,'left');else if(p.k==='cut'){g.L.set(!!p.up);clearTimeout(g.t);if(!p.up)g.t=setTimeout(()=>gone(g,'lost'),W.seat);}else g.L.got(p);return;}};
   setTimeout(()=>{if(E.over)return;say(E,'state','opening');setTimeout(()=>turn(E,W.off?'alone':'open'),W.ms*4);E.t=setInterval(()=>turn(E,W.off?'alone':'open'),700);},0);

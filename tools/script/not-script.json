@@ -1,0 +1,1232 @@
+{
+ "painted": {
+  "images/pn_listen_to_him.webp": [
+   "LISTEN TO HIM"
+  ],
+  "images/wl_wcomi.webp": [
+   "MEANWHILE...",
+   "ARE WE THERE YET?",
+   "ZOOM!",
+   "SPLAT",
+   "TO BE CONTINUED"
+  ],
+  "models/deco/phone.glb": [
+   "REDIAL"
+  ],
+  "models/food/dive_tank1.glb": [
+   "O2"
+  ],
+  "models/food/dive_tank2.glb": [
+   "O2"
+  ]
+ },
+ "rules": [
+  {
+   "why": "messages for the programmer, never on the screen",
+   "ctx": "console\\.\\w+\\(|Error\\("
+  },
+  {
+   "why": "code: looking up a part of the page, a font, a class, a drawing instruction",
+   "ctx": "(querySelector(All)?|closest|matches|setAttribute|getElementById|createElement|classList\\.\\w+)\\(\\d\\)[^=]*$|addEventListener\\(0\\)$|\\.font$|=\\w*\\.font$|\\.className$"
+  },
+  {
+   "why": "code: comparing one word with another",
+   "ctx": ">==$|>==>|\\.(includes|indexOf|startsWith|endsWith|replace|split|join|match|test)\\(\\d\\)$"
+  },
+  {
+   "why": "names of things you find or collect, and what the statistics count",
+   "ctx": "\\.album>\\.(n|g)$|\\.album>\\.(n|g)>|\\.stats>\\.t$|>\\.stats>\\.t>"
+  },
+  {
+   "why": "names of looks (styles and finishes)",
+   "ctx": "\\.(o|s)?fins(>|$)|\\.styles>\\.(name|n|fin|sub)(>|$)|=styles>\\.(name|n)$|styled\\(\\d\\)(>\\.(name|n))?$|\\.fins?>\\.\\w+$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^(0|10|12|13zx|13zy-cl|13zy-bmenu|13zy-sort|13zy-car|13zz)",
+   "ctx": "(>|\\b)\\.name$|(PLN|WL|BSG|BZ|CLO|KS|BHS)\\.(add|push)\\(\\d\\)(>\\.(n|name))?$|tkDef\\(\\d\\)$|more\\(\\d\\)>\\.(n|name)$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "ctx": "(ITEMS|FURN|_LIST)>\\.name$"
+  },
+  {
+   "why": "code: names of pictures, parts of a shader",
+   "ctx": "zxArt\\(0\\)|\\brep\\(\\d\\)$|(fragmentShader|vertexShader|onBeforeCompile)"
+  },
+  {
+   "why": "what a click does (the words beside the crosshair) and names of buttons",
+   "ctx": "NCB\\.use\\.push\\(0\\)>\\.(t|s|v)$|(^|>|\\.)btn\\(\\d\\)$|bergReach>\\.(t|s)$"
+  },
+  {
+   "why": "what a new rank gives, as a stat",
+   "ctx": "\\.gets$|\\.gets>|\\.ranks>need\\(0\\)$"
+  },
+  {
+   "why": "code: lists of things by their short names",
+   "file": "^13cp3",
+   "ctx": ">L\\(\\d\\)$|=THINGS>|=WANT>"
+  },
+  {
+   "why": "code: what doesn't fit on a plan, only seen in tests",
+   "file": "^13cp1-",
+   "ctx": "NPL\\.fit|^$|HUE"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13c6-",
+   "ctx": "=NCB_UP>\\.n$"
+  },
+  {
+   "why": "names of things you find or collect, and what the statistics count",
+   "ctx": "\\.concat\\(2\\)>\\.g$|>=KEY$"
+  },
+  {
+   "why": "names of those who speak (on a page they stand in front of the line)",
+   "ctx": "PW\\.say\\(1\\)$|person\\(1\\)>\\.nm$"
+  },
+  {
+   "why": "code: names of materials, drawings and fonts",
+   "ctx": ">=\\w+\\.name$|>=font$|fonts\\.load\\(\\d\\)$"
+  },
+  {
+   "why": "code: lists of things by their short names",
+   "file": "^13s(2|5b)-",
+   "ctx": "\\.(fx|x)$"
+  },
+  {
+   "why": "code: lists of things by their short names",
+   "file": "^13s3-",
+   "ctx": "fn:inkPre"
+  },
+  {
+   "why": "what a click does (the words beside the crosshair) and names of buttons",
+   "file": "^13s4-",
+   "ctx": "=inkReach>\\.(s|t)$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13s(2|4)-",
+   "ctx": "=INKT>\\.n$|mk\\(2\\)>\\.n$"
+  },
+  {
+   "why": "names of looks (styles and finishes)",
+   "file": "^13zx-ink",
+   "ctx": "(>|\\b)(H|W_|A)\\(1\\)$|=TOP>|=OP>|=HG>"
+  },
+  {
+   "why": "code: checks that a case can be solved, only seen in tests",
+   "file": "^13s6-",
+   "ctx": "INRC\\.\\w+|fn:|^$"
+  },
+  {
+   "why": "what a new rank or an upgrade gives, as a stat",
+   "ctx": "\\.lv>\\.t$|\\.ups>\\.n$|=GETS>|=gets>"
+  },
+  {
+   "why": "words on buttons",
+   "ctx": "hole>INR\\.cr\\(0\\)$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13s9c-",
+   "ctx": "=GIFT>\\.\\w+>\\.n$|GIFT>|^>?\\.(coffee|pie|sweets|flower|sheet)>\\.n$"
+  },
+  {
+   "why": "what a click does (the words beside the crosshair) and names of buttons",
+   "file": "^13s",
+   "ctx": "INR\\.enter\\.push\\(0\\)>put\\([12]\\)$|=inkBackroom>S\\([23]\\)$|INR\\.spot\\(0\\)>\\.a$"
+  },
+  {
+   "why": "code: lists of things by their short names",
+   "file": "^13s5d-",
+   "ctx": "=D\\.you_\\w+>\\.x$"
+  },
+  {
+   "why": "what a click does (the words beside the crosshair) and names of buttons",
+   "ctx": "\\.sp\\.push\\(\\d\\)>\\.(s|t)$|=SEA_GET>|fn:seaNear>\\.(s|t)$|=todo>\\.s$|PW\\.mark\\(1\\)>\\.t$|PW\\.spot\\(1\\)>\\.(s|t)$"
+  },
+  {
+   "why": "what a thing does, as a stat, and the words it's found by in the search",
+   "file": "^13m8-",
+   "ctx": ">\\.dv\\w+>\\.(s|t)$"
+  },
+  {
+   "why": "names of looks (styles and finishes)",
+   "file": "^13m8-",
+   "ctx": "=OG_COL>"
+  },
+  {
+   "why": "names of things you find or collect, and what the statistics count",
+   "file": "^13m8",
+   "ctx": "=OGS>|=OG_PH>|>\\.t>\\.sh[ABC]$"
+  },
+  {
+   "why": "what a click does (the words beside the crosshair) and names of buttons",
+   "file": "^13n",
+   "ctx": "(marks|M\\.push\\(\\d\\)|L\\.push\\(\\d\\)|\\.L\\.map\\(0\\)|=M|near\\(2\\)|fn:bolReach|=bolReach|=liftMark|bzpSpot\\(0\\)|\\.t|\\.s|=KD|=KIND|=KD>\\.\\w+)(>\\.(a|s|t|lb|ice|juice|flower|pop|cotton|play|sun|store|small|hat|soft|wild|order|bill|calm))$|bzpAct\\(0\\)>\\.(keys|say)$|BRC\\.verb\\(1\\)>\\.t$"
+  },
+  {
+   "why": "names of those who speak (on a page they stand in front of the line)",
+   "file": "^13n",
+   "ctx": "(BSU\\.say|\\bsay)\\(0\\)$|BRC\\.ask\\(1\\)>\\.n$"
+  },
+  {
+   "why": "code: lists of things by their short names",
+   "file": "^13n5a3",
+   "ctx": "\\.fx$"
+  },
+  {
+   "why": "code: lists of things by their short names",
+   "file": "^13n6e",
+   "ctx": "=GOODS$",
+   "text": "^(beach|jungle|kitchen|love|rain|party)( \\w+)?$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13n5",
+   "ctx": "=RSP\\.menu$|=RSD0>"
+  },
+  {
+   "why": "what a new rank or an upgrade gives, as a stat",
+   "file": "^13n",
+   "ctx": "=BRC_GX>|\\.needs(>|$)|BRC\\.perk\\(0\\)>\\.t$"
+  },
+  {
+   "why": "skills: their names and what they do, in numbers",
+   "file": "^13op-",
+   "ctx": ">put\\(5\\)"
+  },
+  {
+   "why": "skills: their names and what they do, in numbers",
+   "file": "^13on-",
+   "ctx": "luxSpell\\(1\\)>\\.(s|n)$"
+  },
+  {
+   "why": "skills: their names and what they do, in numbers",
+   "file": "^13oo-",
+   "ctx": "\\.(pn|ps)$"
+  },
+  {
+   "why": "skills: their names and what they do, in numbers",
+   "file": "^13ot2-",
+   "ctx": "\\.(wax|regen|dmg|cd|len|hand|skin|purse)>\\.(n|t)$"
+  },
+  {
+   "why": "what a click does (the words beside the crosshair) and names of buttons",
+   "file": "^13o",
+   "ctx": "near\\(\\d\\)>\\.(s|t)$|=o>\\.s$|fn:drgReach>\\.s$"
+  },
+  {
+   "why": "code: the notes of the music",
+   "file": "^13oh-",
+   "ctx": "\\.ch$|=MTN$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "ctx": ">BROOMS\\.\\w+\\.push\\(\\d\\)"
+  },
+  {
+   "why": "what a new rank or an upgrade gives, as a stat",
+   "ctx": "PW\\.def\\(1\\)>\\.ranks$"
+  },
+  {
+   "why": "names of those who speak (on a page they stand in front of the line)",
+   "file": "^13oa-",
+   "ctx": "\\.n$"
+  },
+  {
+   "why": "code: names of the bones of a puppet",
+   "file": "^13o9-",
+   "ctx": "\\.sw>\\.b$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13os-",
+   "ctx": "\\bS\\(4\\)>\\.t$"
+  },
+  {
+   "why": "what a click does (the words beside the crosshair) and names of buttons",
+   "file": "^13(r|zy-mecharis)",
+   "ctx": "PW\\.spot\\(1\\)>\\.a$|near\\(2\\)>\\.(s|t)$|mcfSpot\\(0\\)>\\.(a|t)$|=mecReach>\\.s$|fn:mcwAct|=MCWK\\.\\w+>\\.a$|L\\.push\\(0\\)>\\.t$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13r",
+   "ctx": "=MDI>\\.name$|^=L>\\.\\w+$|\\.mcoil>\\.n$|>=MIM$"
+  },
+  {
+   "why": "words in the frame of a window or a panel",
+   "file": "^13r",
+   "ctx": "=mcfStTxt$|=mcfPwLine>|=el\\.innerHTML>|^hole>hole$|=facTip>|hole>k\\(0\\)$|=MCFX\\.gateTxt>|idle\\.slice|=MCO\\.html>|\\.upAt$|\\.board>\\.hand$|PW\\.chip\\(1\\)$|\\.map\\(0\\)>hole$|PW\\.card\\(0\\)>\\.rows$|\\.album"
+  },
+  {
+   "why": "what a new rank gives, as a stat",
+   "file": "^13r9-",
+   "ctx": ">=MCGETS$"
+  },
+  {
+   "why": "names of things you find or collect, and what the statistics count",
+   "file": "^13(r|zy-mecharis)",
+   "ctx": "L\\.map\\(0\\)>\\.g$|MCF_CARDS\\.map\\(0\\)>\\.g$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13r4-",
+   "ctx": "=L>\\.\\w+$"
+  },
+  {
+   "why": "names of things you find or collect, and what the statistics count",
+   "file": "^(13g|12f2)",
+   "ctx": "\\.\\w+>\\.n$|>=MN_FINDS$|>=MC_BONES$|>=MC_ODD$|\\.map\\(0\\)>\\.g$|INV\\.push\\(\\d\\)$|=MRY_ST>\\.n$|=MCREW>\\.job$"
+  },
+  {
+   "why": "what a click does (the words beside the crosshair) and names of buttons",
+   "file": "^13g",
+   "ctx": "MN_SPOT\\.push\\(\\d\\)>\\.(s|t)$|^\\.t>hole$|mcPlace\\([34]\\)$|PW\\.spot\\(1\\)>\\.a$"
+  },
+  {
+   "why": "what a new rank or an upgrade gives, as a stat",
+   "file": "^13g9",
+   "ctx": "ranks\\.forEach\\(0\\)>\\.push\\(0\\)$|\\.(pack|ore|swing|spark|row|rush|pal|hide)>\\.t$|\\.cards>\\.rows$"
+  },
+  {
+   "why": "code: names of pictures, parts of a shader",
+   "file": "^13g1-",
+   "ctx": "fn:mnRock>put\\(0\\)$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13f",
+   "ctx": "wzThing\\(0\\)>\\.name$|=(sc|ss)>\\.name$|\\.(can|hose|bucket|balloon|bubble|hydrant)>\\.n$|=HATS$|=E\\.nm$|spot\\(1\\)>\\.t$"
+  },
+  {
+   "why": "what a click does (the words beside the crosshair) and names of buttons",
+   "file": "^13[fhi]",
+   "ctx": "PW\\.spot\\(1\\)>\\.a$|KB_ACTIONS\\.splice\\(\\d\\)$|PW\\.btn\\(2\\)>\\.l$"
+  },
+  {
+   "why": "what a thing does, as a stat, and the words it's found by in the search",
+   "file": "^13(f|zy-class)",
+   "ctx": "=WZ_LVT>|=stat>=B$|=CRAFT_STAT\\.\\w+$"
+  },
+  {
+   "why": "names of things you find or collect, and what the statistics count",
+   "ctx": "PW\\.def\\(1\\)>\\.album$|\\.album>\\.map\\(\\)\\.concat\\(0\\)$"
+  },
+  {
+   "why": "names of things you find or collect, and what the statistics count",
+   "file": "^13f9[de]-",
+   "ctx": ">=GC$|\\.map\\(0\\)>\\.(n|g)$"
+  },
+  {
+   "why": "words in the frame of a window or a panel",
+   "file": "^13zy-class",
+   "ctx": "=WRM>\\.KIND$|hole>hole$|=wpage>hole$|\\.map\\(0\\)>hole$|=el\\.innerHTML>hole$|=CLKY>\\.A$|=N>\\.\\w+$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13zy-(class|war)",
+   "ctx": "INV\\.push\\(0\\)$|=RESN\\.\\w+$|^>?add\\(1\\)$|\\.rn$"
+  },
+  {
+   "why": "words in the frame of a window or a panel",
+   "file": "^13f",
+   "ctx": "hole>PW\\.chip\\(1\\)$|PW\\.(hud|card)\\(0\\)>\\.t$"
+  },
+  {
+   "why": "code: names of shapes and drawings",
+   "ctx": "zx(Geo|Lod)\\(0\\)$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13h6-",
+   "ctx": "^>?r\\(1\\)$|>r\\(1\\)$"
+  },
+  {
+   "why": "what a thing does, as a stat, and the words it's found by in the search",
+   "file": "^13h6-",
+   "ctx": ">r\\(4\\)$"
+  },
+  {
+   "why": "what a new rank or an upgrade gives, as a stat",
+   "file": "^13h9-",
+   "ctx": "\\.ups>up\\([13]\\)$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13h9-",
+   "ctx": "^>?=n$|>=n$|RESN\\.\\[\\]$"
+  },
+  {
+   "why": "words in the frame of a window or a panel",
+   "file": "^13h",
+   "ctx": "PW\\.card\\(0\\)>\\.rows$|G\\.map\\(0\\)>hole$"
+  },
+  {
+   "why": "what a click does (the words beside the crosshair) and names of buttons",
+   "file": "^13(n5f|zx-biz|zx-party|n5k)",
+   "ctx": "\\.(tx|say|put|sub|need_)$|=RSL\\.SAY>|=SAYS>|=updateBpTip0|\\.tn>\\.hello$|>mark\\([23]\\)$|Object\\.assign\\(1\\)>\\.\\w+$|POKE\\.\\w+$"
+  },
+  {
+   "why": "words in the frame of a window or a panel",
+   "file": "^13(n5f|zx-biz|zx-party|n5k)",
+   "ctx": ">row\\([12]\\)$|tile\\(0\\)$|\\.rows$|\\.parts>L\\.push\\(0\\)$|\\.house$|\\.mine$|=CN>|=BZV\\.tiles|fn:rows>|=HTX\\.books>|=N_>|=AWAY>|=BSGN\\.row$|hole>hole$|M\\.map\\(0\\)>hole$|hole>\\.(oven|micro|counter)$|rooms\\(\\)\\.map\\(0\\)>hole$|pens\\(\\)\\.map\\(0\\)>hole$|L\\.map\\(0\\)>=t$|=PTY\\.(paint|quality)>|PW\\.pick\\(0\\)>\\.t$|\\.books>hole$|=when$|=RSL\\.noFood$|\\.look>wear|=BRC\\.more>=h$|=h>hole$"
+  },
+  {
+   "why": "code: what somebody wears",
+   "file": "^13(n5f|zx-biz)",
+   "ctx": ">(wear\\(3\\)|fx\\(1\\)|fx_\\(1\\)|\\.fx|fx\\(1\\)>hole)$"
+  },
+  {
+   "why": "code: the outline of an animal",
+   "file": "^13zx-biz-zoo-2sign",
+   "ctx": "=ZOX\\.SIL>"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13(n5f|zx-biz|zx-party|n5k)",
+   "ctx": "row\\(1\\)>\\.n$|=RXB\\.L$|=vend>\\.n$|=FR_BOX\\.(\\[\\]|\\w+)>\\.n$|\\.bg(wheel|balloon|strike)>\\.n$|=U\\.bgtrolley>\\.n$|=x>\\.name$|\\.f_\\w+>\\.n$|\\.roles>\\.n$|=E>\\.n$"
+  },
+  {
+   "why": "names of animals and how they look",
+   "file": "^13zx-biz-zoo-",
+   "ctx": "\\.(nm|yn|n|e|pair|lions|girls|both|black|deep)$"
+  },
+  {
+   "why": "names of looks (styles and finishes)",
+   "file": "^01c-",
+   "ctx": ">=FL$|>=FLOOR_SETS$"
+  },
+  {
+   "why": "names of looks (styles and finishes)",
+   "file": "^12w5-",
+   "ctx": "add\\(\\d\\)|=DOOR_SETS$"
+  },
+  {
+   "why": "names of looks (styles and finishes)",
+   "file": "^12w(6|b)-",
+   "ctx": "^>?add\\(1\\)$"
+  },
+  {
+   "why": "names of looks (styles and finishes)",
+   "file": "^12w7b-",
+   "ctx": "mir\\([13]\\)"
+  },
+  {
+   "why": "names of looks (styles and finishes)",
+   "file": "^12w4",
+   "ctx": "=DFIN_L$|=DGLASS>|=WGLASS$|>=(nfr|RF|HW|ST|awF|xF)$|fn:finPic|hole>\\.reed$|^$"
+  },
+  {
+   "why": "names of looks (styles and finishes)",
+   "file": "^12w8b-",
+   "ctx": "^$|\\bA\\(1\\)$|=FINPIC"
+  },
+  {
+   "why": "names of looks (styles and finishes)",
+   "file": "^12w8[st]-",
+   "ctx": "^$|=WST_ROWS|pic\\(1\\)$|sps\\(1\\)$"
+  },
+  {
+   "why": "names of looks (styles and finishes)",
+   "file": "^12w(2b|a|7)-",
+   "ctx": ">=CH$|=WALL_SETS$|^$"
+  },
+  {
+   "why": "names of looks (styles, parts and finishes)",
+   "file": "^13zx-(bath|beds|benches|bolon|bridges|car|city|computers|factory|farm3?|fountains[23]?|garden|glow|kitchen|lamps|led|lumbra|machines|mining|nature|neon|ornaments|pillars|plants|road|roofs|seats|shops|signs1|sofas|stairs|tables)[-\\d.]",
+   "ctx": "^(?!.*(toast|setHint|fillText|strokeText|K\\.text|\\btx\\(|\\.desc$|\\.word$)).*$"
+  },
+  {
+   "why": "code: how a hand, a gun or an animal moves",
+   "file": "^13zx-(guns|creatures)",
+   "ctx": "\\.ev$|\\bT\\(\\d\\)|\\bT\\.on\\(\\d\\)|=GB\\.lastShot$|>=spin$|>=wg$|customProgramCacheKey"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13zx-guns",
+   "ctx": "(GUN|GB|GBG)\\.add\\(1\\)>\\.n$|=GC\\.T\\.\\w+>\\.n$|(lmg|rk)\\(0\\)$|GUN\\.(CLS|AMMO|classNames)"
+  },
+  {
+   "why": "names of the keys",
+   "ctx": "KB_ACTIONS\\.splice\\(\\d\\)$"
+  },
+  {
+   "why": "what unlocks a thing, as a stat",
+   "file": "^13zx-",
+   "ctx": "=GUN\\.onAdd>=CRAFT_STAT|dress\\(1\\)>\\.why$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13zx-weapons",
+   "ctx": "add\\(1\\)>\\.n$|\\bA\\(2\\)$"
+  },
+  {
+   "why": "what a thing does, as a stat, and the words it's found by in the search",
+   "file": "^13zx-(weapons|tools9b|spray)",
+   "ctx": "\\.stats$|>=stats$|>=more$|=CRAFT_STAT\\.\\w+$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13zx-(tools4|tools9b|store-1kit|music-3|music-7|nature2)",
+   "ctx": "^>?D\\(1\\)$|\\.n$|=NM>|=MUBR\\.DN>|^$"
+  },
+  {
+   "why": "words on buttons",
+   "file": "^13zx-music-[47]",
+   "ctx": "hole>(hole|sel\\(1\\))$|=JBX\\.tip$"
+  },
+  {
+   "why": "code: how a hand, a gun or an animal moves",
+   "file": "^13zy-ani-",
+   "ctx": "B\\.[rs]\\(0\\)$"
+  },
+  {
+   "why": "names of animals and how they look",
+   "file": "^13zy-ani-",
+   "ctx": "small\\(1\\)>\\.name$|LIV\\.add\\(0\\)>\\.name$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13zw-",
+   "ctx": "^$|=L>\\.\\w+$|=FAC_GOODS|=RES1|=RESN|=q\\.\\[\\]$"
+  },
+  {
+   "why": "words in the frame of a window or a panel",
+   "file": "^13zw-",
+   "ctx": "hole>cell\\(0\\)$|fn:prtUses>add\\(1\\)$"
+  },
+  {
+   "why": "what a thing does, as a stat, and the words it's found by in the search",
+   "file": "^13zy-arms-",
+   "ctx": "=LB>|=LAB>|add\\(7\\)$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13zy-(arms|bag|training|gun|melee|diary-things)",
+   "ctx": "def\\(2\\)$|add\\([12]\\)$|IBG\\.add\\(0\\)>\\.name$|=it>\\.name$|=deal$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13zy-bmenu-",
+   "ctx": "\\.(desk|house)>\\.|H\\(1\\)$|=BMN\\.TOOLS$|=KITS$|=RAIL$"
+  },
+  {
+   "why": "code: the words that also find a thing in the search",
+   "file": "^13zy-bmenu-0",
+   "ctx": "^$"
+  },
+  {
+   "why": "code: drawings, distances and colours",
+   "file": "^13zy-(bmenu|sort|map)",
+   "ctx": "P\\(0\\)$|\\.ammo>F\\(0\\)$|x\\.filter$"
+  },
+  {
+   "why": "what a thing does, as a stat, and the words it's found by in the search",
+   "file": "^13zy-(car-upgrades|parts-board|ptool)",
+   "ctx": "\\.(st|s|stats)$|=CRAFT_STAT\\.\\w+$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13zy-(car|parts-board|ptool)",
+   "ctx": "=UPG>\\.n$|\\.(hb|dr)\\w+>\\.n$|WPN\\.add\\(1\\)>\\.n$|>add\\(1\\)$|INV\\.push\\(0\\)$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13zy-cl-",
+   "ctx": "=OLD>|=WDR\\.TABS$"
+  },
+  {
+   "why": "what a thing does, as a stat, and the words it's found by in the search",
+   "file": "^13zy-perks"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13zy-(phouse|sort|factory|use-striker)",
+   "ctx": "=it>\\.name$|DOOR_SETS\\.push|>add\\(1\\)$|=LIFTS>|=FBT\\.g\\.name$|facItem\\(1\\)$|sty\\(1\\)$|phouse-tv"
+  },
+  {
+   "why": "code: lists of things by their short names",
+   "file": "^13zy-sort-0",
+   "ctx": "\\bS\\(0\\)$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13zy-sort-0",
+   "ctx": "=SRT\\.KINDS$"
+  },
+  {
+   "why": "code: lists of things by their short names",
+   "file": "^13zz99-",
+   "ctx": "\\bS\\(0\\)$"
+  },
+  {
+   "why": "names of looks (styles, parts and finishes)",
+   "file": "^13zz-fireplace",
+   "ctx": "=COM(>|$)|=DECK>|=ST$"
+  },
+  {
+   "why": "names of things you find or collect, and what the statistics count",
+   "file": "^13zy-diary-folk",
+   "ctx": "C\\(1\\)$|P\\(2\\)$|concat\\(0\\)$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13zy-parts-use",
+   "ctx": "=ITEM_BY\\.\\w+\\.name$|=B\\.\\[\\]$|=n>\\.name$"
+  },
+  {
+   "why": "settings, and what the keys do",
+   "file": "^page\\.html",
+   "ctx": "#(menuGame|menuGfx|menuAud|ctl|charSet)\\b"
+  },
+  {
+   "why": "words on buttons",
+   "file": "^page\\.html",
+   "ctx": ">(button|option)$"
+  },
+  {
+   "why": "words in the frame of a window or a panel",
+   "file": "^page\\.html",
+   "ctx": ">h[23]$|#lvlN|#bigScr>b$|#cuTitle|^page>(title)?$"
+  },
+  {
+   "why": "settings, and what the keys do",
+   "file": "^06b-keybinds"
+  },
+  {
+   "why": "what a click does (the words beside the crosshair) and names of buttons",
+   "ctx": "=POKE>\\.\\w+$|=POKE\\.(\\w+|\\[\\])$|=ELV\\.poke$"
+  },
+  {
+   "why": "what a click does (the words beside the crosshair) and names of buttons",
+   "file": "^07b-cockpit",
+   "ctx": "=RI_SAY>\\.(window|ladder|down)$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^12k4-",
+   "ctx": "=RI_ROLES$|=RI_PUT>"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^12v(3z|4)-",
+   "ctx": "\\.f_\\w+>\\.n$|=FOOD_ING>"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^12q7-",
+   "ctx": "^\\.p\\w+>\\.n$|>\\.p\\w+>\\.n$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^12zt",
+   "ctx": "beltItem\\(1\\)$|\\.(iron|lamps|fbelt\\d)>\\.n$"
+  },
+  {
+   "why": "words on buttons",
+   "file": "^12w3-",
+   "ctx": "=LV_OPTS$"
+  },
+  {
+   "why": "settings, and what the keys do",
+   "file": "^12zt1c-",
+   "ctx": "=btKeys>=L$"
+  },
+  {
+   "why": "code: the line between two computers, and its diary for the programmer",
+   "file": "^13zy-co-0line"
+  },
+  {
+   "why": "code: where a colour of a figure is kept",
+   "file": "^13zy-co-6crowd",
+   "ctx": "=PAL>"
+  },
+  {
+   "why": "code: names of the pieces of a page",
+   "file": "^13zy-co-7screen",
+   "ctx": "\\bel\\(1\\)$"
+  },
+  {
+   "why": "names of the keys",
+   "file": "^13zy-co-7screen",
+   "ctx": "=keyRow$"
+  },
+  {
+   "why": "names of looks (styles and finishes)",
+   "file": "^13zx-biz-rest-8-menu1",
+   "ctx": "\\.n$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13zx-pline-0core",
+   "ctx": "\\.[mwcut]>\\.n$"
+  },
+  {
+   "why": "what a thing costs",
+   "file": "^13zx-pline-3tool",
+   "ctx": "=entryOf>=q\\.sub$"
+  },
+  {
+   "why": "words in the frame of a window or a panel",
+   "file": "^13zx-pline-3tool",
+   "ctx": "=net>a\\(0\\)$|=e\\.innerHTML>hole$|^hole>hole$|hole>hole$"
+  }
+ ],
+ "lines": {
+  "names of things, places, plans and buildings": [
+   "Pip's farm",
+   "Duck pond",
+   "Market stall",
+   "Dance floor",
+   "The chef",
+   "The shopkeeper",
+   "the Corner Store",
+   "A soldier",
+   "the War Zone",
+   "The miners",
+   "the Mine",
+   "Cool Ass Monkey",
+   "New Home",
+   "The alien",
+   "Neon City",
+   "Lights & screens",
+   "Shop counter",
+   "stone or brick",
+   "Log cabin",
+   "Stained glass",
+   "Cast iron",
+   "Six corners",
+   "Capsule hotel",
+   "a table or worktop",
+   "Inkwell Central, trains",
+   "The Draughtsman",
+   "Look closer",
+   "Sperm whale calf",
+   "Star whale",
+   "A friendly current",
+   "The Great Sea Chart",
+   "The piggy bank",
+   "A parrot in line",
+   "Sun lounger",
+   "Señora Lima",
+   "Don Tomate",
+   "Señor Cuello",
+   "Nena Brisa",
+   "Don Pancho",
+   "Señora Tejado",
+   "Lolo Fino",
+   "Tina Trompo",
+   "Don Bigote",
+   "Señor Vapor",
+   "Mina Farol",
+   "Doña Ola",
+   "Beto Botón",
+   "Señora Miga",
+   "Paz Pimienta",
+   "Don Reloj",
+   "dogs welcome",
+   "Theme park",
+   "A piece of Bolon",
+   "A monkey in the store",
+   "Job centre",
+   "Make popcorn",
+   "Window dressing",
+   "front desk",
+   "at the counter",
+   "shelf stacker",
+   "street seller",
+   "Zoo Pachamama",
+   "Steam bath",
+   "Burning glass",
+   "Frozen bridge",
+   "Fire wind",
+   "Birthday candle",
+   "Dinner bell",
+   "Frozen garden",
+   "Oil pump",
+   "Gem wheel",
+   "Old bones",
+   "Glowing mushrooms",
+   "Crystal grove",
+   "Fallen giant",
+   "Forgotten fountain",
+   "Lost explorer's camp",
+   "Professor Pim",
+   "Throne hall",
+   "The nests",
+   "The bone hall",
+   "One of three",
+   "The hoard",
+   "cocoa pods",
+   "[] Log cabin wall[]",
+   "apple seeds",
+   "small rocks",
+   "apple seed",
+   "small rock",
+   "Apple tree seeds",
+   "Fabricator (broken)",
+   "Small rocks",
+   "Apple seeds",
+   "Three portholes",
+   "Level 1 · Patched",
+   "Level 2 · Classic",
+   "Level 3 · Two-deck",
+   "Display stone",
+   "This food",
+   "star metal",
+   "Berry bush",
+   "poisonous berry",
+   "Small dot",
+   "Music note",
+   "Apple tree",
+   "Banana tree",
+   "Cocoa tree",
+   "red onion",
+   "spring onion",
+   "green plantain",
+   "red pepper",
+   "cocoa pod",
+   "Alarm clock",
+   "Mine props",
+   "Mystic decor",
+   "light bulb",
+   "Machines on belts",
+   "Small belt",
+   "Small belt turn (left)",
+   "Small belt turn (right)",
+   "Small belts",
+   "Living room",
+   "Stairs & bridges",
+   "Inkwell office",
+   "Inkwell street",
+   "Structure › Fences and gates",
+   "Deep space",
+   "Main street",
+   "covered bridge",
+   "S+ seeds",
+   "Seasons and weather",
+   "Field journal",
+   "The Landmark",
+   "Wall television",
+   "Cooking show",
+   "Fishing live",
+   "Weather with Duck",
+   "The pie thief",
+   "Off the air",
+   "Creative Planet",
+   "maze walls",
+   "Low wall",
+   "ROCK DODGER",
+   "BELT SORTER",
+   "MONKEY CLIMB",
+   "Small lake"
+  ],
+  "words on buttons": [
+   "Bring it",
+   "Go there",
+   "Throw it all in",
+   "Class power",
+   "Start again · ₵[]",
+   "Start again",
+   "[]Sure?",
+   "Lost spell",
+   "A full purse",
+   "Remove label",
+   "licence from Bolon",
+   "Align lots: off",
+   "Align lots: edges",
+   "Align lots: middles",
+   "Pay the alien ₵[] · he builds it in 1 min",
+   "As wide as the bigger lot",
+   "As wide as the smaller lot",
+   "From one width to the other",
+   "No extra cost",
+   "Most items",
+   "Most worth",
+   "Customize your character",
+   "Raise & lower",
+   "Take apart",
+   "Sharp to round",
+   "Edges past the walls",
+   "Same as the door",
+   "Stone kerb",
+   "Wood edge",
+   "Follow the path",
+   "Straight rows",
+   "Remove this path",
+   "In turn",
+   "Left first",
+   "From behind first",
+   "Right first",
+   "Leaves in the bag[]",
+   "Ways out[]",
+   "Left + right",
+   "Left + ahead",
+   "Ahead + right",
+   "All but contracts",
+   "Not this one",
+   "View profile",
+   "Shut out",
+   "Light it",
+   "Light it · []",
+   "Buy ingredients",
+   "Pin to the rocket's screen",
+   "Take this seed out",
+   "(missing materials)",
+   "All items",
+   "All [] shown"
+  ],
+  "what you get for work, as a stat": [
+   "Higher wages",
+   "Better seeds"
+  ],
+  "the same words as another line, put together": [
+   "[] of your plants",
+   "A letterRead",
+   "1 Good luck with that 👍2 I will come back for you, I promise.",
+   "🎉 You brought the alien home! He's moved in on New Home, ready to help you build again",
+   "Quests you switch off don't show under the map.[][]Skill points to spendThe yellow reminder under the quests[][]",
+   "\"[]\" Commodore Blubb",
+   "[]: \"Good try. Come again, the second time is easier.\"",
+   "\"The house is yours tonight. I'm only going to close my eyes for a moment.\" Don Ernesto",
+   "\"You've got two hands, four customers and eight stands. I've got a deckchair.\" Pilar",
+   "on the road",
+   "a building or the water",
+   ", at the end of a belt",
+   "[]×2 squares ·",
+   "another pipe",
+   "a step in the ground",
+   "not your lot",
+   "a door or a window",
+   "another wall",
+   "the end of the wall",
+   "piece of fence",
+   "piece stays",
+   "besides your [] free",
+   "the elevator"
+  ],
+  "words in the frame of a window or a panel": [
+   "You have ₵[]",
+   "Light and view",
+   "Everything at once",
+   "Your lot",
+   "A closed room",
+   "Only on the planet",
+   "[]Citizens[]Mood₵[]Rent a minute₵[]In the letter boxes [] [][][]Needs[]Plots[]",
+   "Empty rooms",
+   "Build it",
+   "Next one in []",
+   "First prize ₵[]",
+   "Yours: a [] on one of your plots",
+   "∞ while you wear it",
+   "Wild plants",
+   "Once around",
+   "Resource gathering",
+   "Community planet",
+   "At home with you[][]",
+   "A robot who comes home with you",
+   "Alien helper",
+   "Buy the hat · ₵[]",
+   "That's me",
+   "On the street",
+   "· just played",
+   "A card trick",
+   "Your share",
+   "Very hard",
+   "· played last night −25%",
+   "· on the house",
+   "· the call +20%",
+   "· next: another animal",
+   "picture, 2 stars",
+   "[] more kinds",
+   "In a row",
+   "Job centre",
+   "Trial shift",
+   "Places at level []",
+   "To pay ₵[]Change on the counter ₵[][][]",
+   "Sea rooms",
+   "Garden rooms",
+   "On offer",
+   "Choose a new spell",
+   "Your class",
+   "Star map",
+   "Next star",
+   "Their candles",
+   "Your candles",
+   "New world in slot []Size [] m Farm planetNeon city [][] CreateCancel",
+   "· [] cm across",
+   "Map pin",
+   "Blue arrows: size · yellow: move and turn[]Copy blueprint Turn −15°Turn +15°⌖ Centre it on the nearest lot[]Remove lot",
+   "Roof level",
+   "ConnectorLevels to fill[]Floor · [] · [][]Walls · [][] Width[] EdgesSoft curveSharp corner ↻ Turn the floor boards [][][]Cancel",
+   "[] lot[] and [] outdoor thing[]",
+   "🎨 Customize your rocket",
+   "Model[] Whichever shell you pick, your rocket keeps everything your best level can do[]. Body colour[]Paint (nose, stripes, fins)[] Paint finish[]Wings[]Windows[] Antenna[] Stickers [][] Size Peel them all off[] of [] · click one to peel it off",
+   "Your food",
+   "Your ingredients",
+   "Your seeds",
+   "[]✕ [] [] [][] Click moves all of it · right click moves one",
+   "· inside: doesn't count",
+   "[]: [] free, max [] in each skill",
+   "[]: all of []",
+   "[]: [] free in []",
+   "with your profession",
+   "Skill tree (K)",
+   "Selected · [] square[]SectionWhole beltWhole lineShift + click: more sections[]",
+   "Locked recipe",
+   "[]✕ Take allPut all the same in []All of itOneShift[]One",
+   "Your things",
+   "[] [][]−[][]+ []machines[]raw pieces a minute[]for the missing ones []",
+   "(not made yet)",
+   "Item sorter[]Undo[]✕ Nothing found Sort my bagTidy up the storagesBy itself"
+  ],
+  "what a click does (the words beside the crosshair) and names of buttons": [
+   "Follow me",
+   "Stay here",
+   "Go to bed",
+   "Have a bath",
+   "Use the toilet",
+   "Wash hands and face",
+   "Have a shower",
+   "Switch all on",
+   "Switch all off",
+   "Show the skill point reminder",
+   "Ask a robot in Cogtown",
+   "Put it away",
+   "Throw it away",
+   "Small rock",
+   "Pick leaves",
+   "Open it",
+   "Lay a hand on it",
+   "Take the pearl",
+   "Lift vest: up to the surface",
+   "Take it off",
+   "Put it on",
+   "[] · click to take it off",
+   "Feed it",
+   "Feed them",
+   "· Great Drill repair 3",
+   "Where Play lands",
+   "Land there",
+   "Repair the rocket first",
+   "Then sit down",
+   "Fly there",
+   "[] All worlds",
+   "the round window: climb out",
+   "All worlds",
+   "Switch off",
+   "Switch on",
+   "Light off",
+   "Light on",
+   "Haul ashore",
+   "The LabWork with your seeds",
+   "Set to autosell",
+   "Set to inventory",
+   "[][]Comfort ×2 while you sit in front",
+   "Send home",
+   "Back into the water",
+   "Rent for a night · []",
+   "Shop · sold out",
+   "Eat here",
+   "Smell the bread",
+   "Poke the ice",
+   "Smell the flowers",
+   "Ring for service",
+   "Squeeze a balloon",
+   "Look through",
+   "Put it in",
+   "Next song",
+   "Light it · 1 wood",
+   "Put a log on · 1 wood",
+   "Light it · needs 1 wood",
+   "Warm your feet",
+   "Warm your hands"
+  ],
+  "old lines that can't come up any more": [
+   "Provisional Home is breaking apart...",
+   "Provisional Home is gone... Right click to continue your journey",
+   "Hey! You made it! How was the flight?",
+   "A roadrunner in the engine... I still can't believe that works.",
+   "Help yourself to anything growing, I've got plenty.",
+   "I watch your planet through my telescope sometimes. Nice house!",
+   "The chickens like you. That's a good sign.",
+   "Mind the lake, it's deeper than it looks.",
+   "drawing water at the well",
+   "checking on the wheat",
+   "looking over the corn",
+   "warming up by the campfire",
+   "feeding the chickens",
+   "collecting eggs from the coop",
+   "pottering about at home",
+   "walking about",
+   "Dry in here. For once.",
+   "Pie's fresh. Ish.",
+   "No vacancies. Lots of rooms, though.",
+   "Everything has a price. Even the price.",
+   "Move along. Or stay. I'm not sure.",
+   "I ask the questions. What time is it?",
+   "Clap later, darling.",
+   "You saw nothing. Nice hat.",
+   "Fog's in. Or my glasses.",
+   "Mind the third step, dear.",
+   "Madame is out. She says so herself.",
+   "Do wipe your outlines.",
+   "You may have seen me. Everywhere.",
+   "Words! I need words!",
+   "Hold still. Forever, ideally.",
+   "Black or white, sir? Trick question.",
+   "Late trains leave early.",
+   "I know both songs.",
+   "Extra! Extra! Mostly extra!",
+   "your office",
+   "the Inkblot",
+   "the station house",
+   "the Hotel Parenthesis",
+   "the railway station",
+   "the alley",
+   "the back alley",
+   "the empty page",
+   "Evening.",
+   "No film",
+   "...and the bill together, please.",
+   "No onions. Is there onion in coffee?",
+   "And make it look expensive.",
+   "That's everything. No. Yes. Yes.",
+   "The flowers, a big bed",
+   "Take a full bucket from the feed store by the gate",
+   "Feed them over the fence",
+   "The penguins go wild!",
+   "The llama only spat once.",
+   "Munch, munch, munch.",
+   "Take a bunch of balloons from the cart by the gate",
+   "Give a balloon to someone who wants one",
+   "Wheee! Thank you!",
+   "A red one! My favourite!",
+   "I shall call it Gustavo.",
+   "Buckets are by the gate. Hold your fingers flat.",
+   "The stall's by the gate! Make their day!",
+   "Shift done · ₵[] earned",
+   "Bolt sorter",
+   "Line boss",
+   "Chief engineer",
+   "Master of the Clockwork",
+   "A penguin enclosure and a ticket booth",
+   "Nothing to build for mining yet.",
+   "Nothing to build for factories yet.",
+   "Nothing magical to build yet.",
+   "Fly to Inkwell to unlock the cartoon builds.",
+   "Unlock [] builds in the skill tree: press K",
+   "Unlock Management builds in the skill tree: press K",
+   "Unlock Neon City builds in the skill tree: press K",
+   "Fly to Bolon and work a shift for one of its managers to get a licence, or press K for the Management skills",
+   "Unlock magic builds in the skill tree (K), or light the towers of Lumbra",
+   "A market stall",
+   "A bar counter with stools",
+   "A front desk with a room key for every guest",
+   "A penguin enclosure",
+   "Belts, turns, splitters and ramps, a Loader, a Sell box and a Storage box",
+   "The Fabricator turns one material into another: planks, bricks, bolts, glass, metal, plastic. The Combiner takes two belts and makes two materials into chips, toys, chairs, light bulbs, motors and robots",
+   "Recruit every alien helper",
+   "Land on a moon",
+   "🚧 Coming in a later update",
+   "[] unlocked · you'll be able to fly there in a future update",
+   "Nobody has landed there yet.",
+   "A winged alien fish! Craft a spear (2 sticks, a small rock, a rope) to catch it",
+   "From Earth. Plant one to grow an apple tree (needs 1 seed and 1 stick).",
+   "It could make anything, if it worked. Sparks a little when you shake it.",
+   "The ship's computer. It needs a power supply to start.",
+   "Your new home.",
+   "Ground from wheat",
+   "Churned from milk",
+   "Made from milk",
+   "Made from cocoa and milk",
+   "A plate of []",
+   "coming soon",
+   "1 wood → 2 planks",
+   "2 stone → 1 brick",
+   "1 stone → 2 bolts",
+   "3 stone → 1 glass",
+   "1 iron ore → 2 metal",
+   "3 food → 1 plastic",
+   "1 glass + 2 bolts → 1 chip",
+   "Factory fresh, slightly dented. Planks, bricks, bolts, chips.",
+   "In the main menu",
+   "Flying to [][]",
+   "Flying home",
+   "Flying through space",
+   "In space",
+   "On their own planet",
+   "Out and about",
+   "WASD walk · Space jump · C dive · Shift run · right click to pick up, open doors and get in · left click to use what you hold · E crafting · 1-6 or wheel hotbar · T telescope · Y emote · F friends · I inventory · M map · Tab pins · P view · Esc menu",
+   "🎉 You rescued the alien! He's moved in on New Home, ready to help you build again"
+  ],
+  "only in the test build": [
+   "the real weather",
+   "no room",
+   "no key [] []",
+   "no lot here",
+   "the real season",
+   "spring, summer, autumn, winter or 0..1",
+   "(only on your own planets)"
+  ],
+  "what a new rank gives, as a stat": [
+   "3 plates on the tray",
+   "Doña Meche's right hand",
+   "Profe Tito's right hand",
+   "Yellow candy floss",
+   "Green candy floss",
+   "Capitán Globo's right hand",
+   "at the restaurant",
+   "at the store"
+  ],
+  "code: lists of things by their short names": [
+   "conic-gradient(from 45deg,[] []deg,#fff7e4 0)",
+   "mazeHeart mazeRelic mazeFloor mazeHall mazeGood mazeBad mazeLife mazeRank mazeBig mazeCard warPlace warRank warWave warChampion warPeace warBig warGood mecCaught mecGood mecBig mecRank inkTin inkPay inkTada inkCard inkBig inkRank pipOne pipTwo pipBest pipGood pipBig pipRank pipBirthday rankUp cardBig setDone cardGood",
+   "menuWrap worlds friends custom buyLot tiCredits rocket pwPan paPan clsPan rkCust profView skyPan liftPan",
+   "pins bprints",
+   "mshop bizPan rstPan sleepBox carUp jbTapes brcPan mzrPan inrBoard inrLens inrSet luxCl luxSt",
+   "inrPaper inrMail",
+   "brew luxBk",
+   "swissKit wrPan armV",
+   "[] [data-k][title],[] [data-k][data-tip],[] [data-i][title],[] [data-i][data-tip]",
+   "pwOn wtOn",
+   "go rest",
+   "home big []",
+   "home big"
+  ],
+  "code: a colour effect": [
+   "hue-rotate([]deg) saturate([])",
+   "saturate(.42) brightness(.62) contrast(1.14) sepia(.28) hue-rotate(150deg)",
+   "repeating-linear-gradient(90deg,transparent 0 calc([]% - 3px),#15100d calc([]% - 3px) []%)"
+  ],
+  "code: the notes of the music": [
+   "Cm Cm Ab G Cm Fm Ddim G Eb Bb Fm Cm Ab Fm G G7",
+   "C C7|F C|C/G G7|C|C C7|F C|D7|G7|C C7|F C|C/G G7|C|C C7/Bb|F/A Fm/G#|C/G G7|C",
+   "Four beats",
+   "Twelve bars"
+  ],
+  "code: drawings, distances and colours": [
+   "M5 7h4v14H5ZM19 7h4v14h-4Z",
+   "M2 11h3v6H2ZM23 11h3v6h-3Z",
+   "12px 0 4px",
+   "vSnS=0.; #ifdef USE_SKINNING vSnS=1.; #endif",
+   "url(#skGold)",
+   "color-mix(in srgb, [] 34%, #1b1230)",
+   "aL.z>1.5&&aL.z<2.5",
+   "background:radial-gradient(circle at 35% 30%,[],[])",
+   "...nn.nn....",
+   "..nnn.nnn...",
+   "..nn...nn..."
+  ],
+  "what a thing does, as a stat": [
+   "Energy doesn't drop · 24 h",
+   "[] enemy sight",
+   "a vein in []s",
+   "[]s to put on",
+   "· into the fridge",
+   "[] stamina use"
+  ]
+ }
+}

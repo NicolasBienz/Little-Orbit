@@ -29,18 +29,14 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 | what (the user's words) | who | where |
 |---|---|---|
 | friends: the planet at a friend's, the visit, everything together | lead | 13zy-co-1core, -2world, -3visit; tools/friends/visit.py, host.js, things.py |
-| friends: seeing each other (last part) | helper | wk-people, 13zy-co-4people |
-| friends: the screens (merged, last look) | helper | wk-screen, 13zy-co-7screen |
-| friends: the menu card at a guest's, what was never seen live | helper | claude/items-friends-crowd, 13zy-co-6crowd* |
+| friends: what one uses all can use, the last round over everything | helper | claude/items-friends-use, 13zy-co-5use |
+| friends: living things of stage, zoo, hotel, fair at a guest's, what was never seen live | helper | claude/items-friends-crowd, 13zy-co-6crowd* |
+| friends: the screens, last looks | helper | wk-screen, 13zy-co-7screen |
 | friends build with you (step 2) | helper | claude/items-friends-build, 13zy-co-8build* |
-| "a folder with the script of what every narrator says or any npc says, or player" | helper | wk-script, script/, tools/script/ |
-| "add more types of food": oven and grill, eating films with clothes on | helper | claude/items-food24, 12v3z, 13zx-food2-* |
-| "make the restaurants be able to make a menu...": money again with all dishes, one accessor for the card | helper | claude/items-restmenu, 13zx-biz-rest-8-menu* |
-| "add powerlines to transfer the energy...": finishing touches, pictures | helper | claude/items-powerlines, 13zx-pline-* |
+| friends: flying out and fighting together (step 3), first the War Zone | helper | claude/items-friends-out, 13zy-co-9out-* |
 
-Done and merged: the direct line (13zy-co-0line), what one uses all can use (13zy-co-5use), the host's guests, staff and animals (13zy-co-6crowd).
+Done and merged: the direct line (13zy-co-0line), the planet at a friend's and the visit (-1core to -3visit; the host's window may be covered: -2zhide), seeing each other (-4people), the script folder (`script/`, tools/script), 24 new dishes (13zx-food2-*), power lines (13zx-pline-*), the restaurant's menu card (13zx-biz-rest-8-menu*).
 
-After step 1: friends build with you (2), flying out and fighting together (3).
 Waiting for the user: the Discord application ID (`DISCORD_ID` in 13zy-app-discord is empty, then it is an ordinary update of the game); which end goal the game gets (nothing is built until they pick); a ten-minute test with one friend once step 1 is online.
 Left over from the finished helpers: hotel, restaurant, zoo (sections here), clothes (notes/clothes.md: small flaws), newcomers (tools/lead/open/newcomer1.md, newcomer2.md: what they saw and left).
 Left over from the evening of 28 December: the Red Monster on Hard was never beaten by a test player (5 of 8 eyes at best; the user's x3 enemies and x4 damage kill him: the user decides); 1 drop of 800 fell through a hand; the Automator's first plate with one drill takes 10 minutes, and nobody checked that a real newcomer can pay for each step in time.
@@ -66,7 +62,9 @@ Done 26 Dec: restaurant upstairs, guests of the planets, phone orders; Inkwell's
   Not tested: a real save from before this version (new optional fields only: `prog`, `day.ht`, `day.ln` of the hotel), upstairs, on other planets, on a lot in the city, with friends. By hand only bar, shoe shine and concierge (massage and barber not), and not the player's own right click on the free things.
   Heavy (meshes, the worst style of each): treadmill 68, minibar 41, sauna 38, laundry 33, bar 'tiki' 45,400 triangles: all sixteen in one picture add about 185 draws. The back of the bar's style 'club' is plain.
 
-- Eating twenty different dishes gives twenty buffs at once; nobody decided whether that's wanted.
+- Food buffs (the user decides): all 15 dishes with a buff work at the same time, each lasts 4 to 15 minutes, a full stomach doesn't stop him, and what is alike multiplies.
+  Strongest three (eaten and read in the game, 31 Dec): Carrot cake + Churros with chocolate + Seco de pavo = damage x2.37, speed x1.2, health 140 instead of 100, enemies see him 40% less far, about 4 minutes. For running: Banana split + Sushi + Churros = speed x1.87, damage x1.3.
+  All 15: damage x2.96, speed x2.31, health 265, 19% less damage taken, enemy sight -82%, loot x1.3. Suggestion: two food buffs at a time, the newest replaces the oldest.
 
 ## Sounds: for later (no good free recording found; the user, 29 December: "put it on a list and leave it for later")
 
