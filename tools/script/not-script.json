@@ -1,0 +1,49 @@
+{
+ "rules": [
+  {
+   "why": "messages for the programmer, never on the screen",
+   "ctx": "console\\.\\w+\\(|Error\\("
+  },
+  {
+   "why": "code: looking up a part of the page, a font, a class, a drawing instruction",
+   "ctx": "(querySelector(All)?|closest|matches|setAttribute|getElementById|addEventListener|createElement|classList\\.\\w+)\\(|\\.font$|=\\w*\\.font$|\\.className$"
+  },
+  {
+   "why": "code: comparing one word with another",
+   "ctx": ">==$|>==>|\\.(includes|indexOf|startsWith|endsWith|replace|split|join|match|test)\\(\\d\\)$"
+  },
+  {
+   "why": "names of things you find or collect, and what the statistics count",
+   "ctx": "\\.album>\\.(n|g)$|\\.album>\\.(n|g)>|\\.stats>\\.t$|>\\.stats>\\.t>"
+  }
+ ],
+ "lines": {
+  "names of things, places, plans and buildings": [
+   "Pip's farm",
+   "Duck pond",
+   "Market stall",
+   "Dance floor",
+   "The chef",
+   "The shopkeeper",
+   "the Corner Store",
+   "A soldier",
+   "the War Zone",
+   "The miners",
+   "the Mine",
+   "Cool Ass Monkey",
+   "New Home",
+   "The alien"
+  ],
+  "words on buttons": [
+   "Bring it"
+  ],
+  "what you get for work, as a stat": [
+   "Higher wages",
+   "Better seeds"
+  ],
+  "the same words as another line, put together": [
+   "[] of your plants",
+   "A letterRead"
+  ]
+ }
+}
