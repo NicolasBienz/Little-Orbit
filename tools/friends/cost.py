@@ -5,7 +5,7 @@ H=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))));A
 src=open(os.path.join(H,'tools/perf/busy.py')).read().split('for p in A:\n    post(')[0].split('\n');k=[i for i,l in enumerate(src) if l.startswith('def post')][0]
 exec('\n'.join(src[k:]))
 print(post('reload','640,360'))
-for f in['tools/headless/vclock.js','tools/headless/plock.js','tools/headless/pt.js','tools/worlds/go.js','tools/items/lot.js','tools/items/sun.js','tools/items/bench.js','tools/friends/mirror.js','tools/perf/busy.js','tools/friends/crowd.js']:ev(rd(f))
+for f in['tools/headless/vclock.js','tools/headless/plock.js','tools/headless/pt.js','tools/worlds/go.js','tools/items/lot.js','tools/items/sun.js','tools/items/bench.js','tools/friends/mirror.js','tools/perf/busy.js','tools/friends/many.js']:ev(rd(f))
 ev('document.body.classList.remove("title");fp.tp=true;state.dayless=1;DONE();TPME(L_(3,5).clone().normalize(),{at:L_(3,9,1)});profile.res.axe=1;profile.hot[0]="axe";profile.hotSel=0;renderHot();COP.on(false);COP.out=null;STEP(30,.05);1')
 def run(n,label):
     print(label.ljust(34),cost(200,4),ev('BUSY.d()'))
