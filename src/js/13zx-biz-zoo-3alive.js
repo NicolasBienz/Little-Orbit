@@ -195,8 +195,8 @@ const kid=(Z,A)=>{const k=A.k,B=mother(Z,A),u=Math.random();if(!B||A.go&&A.go.le
  if(k==='lion'&&u>.96){const C=Z.A.find(q=>q!==A&&q.k==='lion'&&(q.down||q.md&&q.md.k==='hot')&&!q.up);if(C){set(Z,A,'tuft',{o:C});return;}}
  if(u>.025&&u<.045&&k!=='giraffe'&&k!=='flamingo'){const C=(k==='redpanda'||k==='lion')&&Z.A.find(q=>q!==A&&q.k===k&&idle(q)&&!(q.i===0&&k==='lion'));if(C&&Math.random()<.6)chase(Z,A,C);else set(Z,A,'romp',{T:rnd(4,9)});}};
 /* ================= thrown ================= */
-/* how high it has to go to clear the fence */
-const toss=(Z,A,h,b,o={})=>{const Y=LIV.you,g=PIECES(Z,A,h),a=Z.g.worldToLocal(Y.c.clone()).addScaledVector(_c.set(Z.yo.nx,0,Z.yo.nz),-.35),L=line(Z),f=cl((max(abs(a.x),abs(a.z))-L)/max(.2,hyp(b.x-a.x,b.z-a.z)),.06,.6),yc=o.low?0:top(Z)+.35-mix(a.y,b.y,f),H=max(o.h||.35,yc/(4*f*(1-f)));const P={g,a,b,h:min(H,3.4),t:0,T:o.T||.62+.24*Math.sqrt(H),A,...o.f};g.position.copy(a);(Z.air||(Z.air=[])).push(P);say(Z,'zoThrow');return P;};
+/* how high it has to go to clear the fence; o.from: out of somebody else's hand (the pen's own space) */
+const toss=(Z,A,h,b,o={})=>{const Y=LIV.you,g=PIECES(Z,A,h),a=o.from?o.from.clone():Z.g.worldToLocal(Y.c.clone()).addScaledVector(_c.set(Z.yo.nx,0,Z.yo.nz),-.35),L=line(Z),f=cl((max(abs(a.x),abs(a.z))-L)/max(.2,hyp(b.x-a.x,b.z-a.z)),.06,.6),yc=o.low?0:top(Z)+.35-mix(a.y,b.y,f),H=max(o.h||.35,yc/(4*f*(1-f)));const P={g,a,b,h:min(H,3.4),t:0,T:o.T||.62+.24*Math.sqrt(H),A,...o.f};g.position.copy(a);(Z.air||(Z.air=[])).push(P);say(Z,'zoThrow');return P;};
 /* the lion: it follows the piece with its eyes, runs, leaps on it, lies down with it between its paws */
 MD.meat=(Z,A,M,dt)=>{const P=M.p,G=M.g,T=M.b;if(!G||!G.parent)return false;if(!M.st){rest(A,dt);face(Z,A,T[0],T[1],dt,2.6);if(M.t>.25)ZOX.mv(A,'crouch',{T:1.0});if(P.dn&&M.t>.5){M.st=1;M.t=0;const a=Math.atan2(A.x-T[0],A.z-T[1]),r=(A.o.mouth||.74)*A.sc,p=A.map.near(T[0]+sin(a)*r,T[1]+cos(a)*r);M.s=p;if(!Z.go(A,p[0],p[1]))A.go=[p];}return true;}
  if(M.st===1){const d=hyp(M.s[0]-A.x,M.s[1]-A.z);if(d>1.75*A.sc&&M.t<6){runs(Z,A,dt,K.lion.run*.8);return true;}ZOX.mvEnd(A,'gallop');M.st=2;M.t=0;M.a=[A.x,A.z];A.go=null;if(d>.45)ZOX.mv(A,'pounce',{new:1});else M.t=.6;return true;}
@@ -216,5 +216,5 @@ ZOX.give=q=>{const{Z,A}=q,Q=K[A.k],h=LIV.you.hand;if(!h||!(bagN(h)>0))return fal
 ZOX.nameOf=(Z,A)=>(Z.names&&Z.names[A.i])||(A.bb?K[A.k].yn:K[A.k].nm);
 {const mine=()=>{if(!ZOX.pens.size||mousePanel())return null;const q=ZOX.reach();return q&&!(typeof BZV!=='undefined'&&BZV.reach&&BZV.reach())?q:null;},f0=fpInteract;fpInteract=function(how){if(how!=='click'&&!VIT.down){const q=mine();if(q){ZOX.give(q);return;}}return f0.apply(this,arguments);};
  const p0=updateBpTip0;updateBpTip0=function(el){p0(el);const q=mine();if(!q)return;const h=`<b>${esc(ZOX.nameOf(q.Z,q.A))}</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>${K[q.A.k].thr?'Throw':'Feed'}</span></div>`;if(el.innerHTML!==h)el.innerHTML=h;el.classList.add('on');};}
-/* for 13zx-biz-zoo-3alive2 */ZOX.w={you,hand,eats,giver,line,top,wet,say,drop,set,face,rest,look,eat,toss,troop,fright,together,MOVE,MD,PIECES};
+/* for 13zx-biz-zoo-3alive2, -4use, -7acts */ZOX.w={runs,you,hand,eats,giver,line,top,wet,say,drop,set,face,rest,look,eat,toss,troop,fright,together,MOVE,MD,PIECES};
 }

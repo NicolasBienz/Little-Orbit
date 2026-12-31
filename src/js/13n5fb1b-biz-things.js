@@ -86,5 +86,5 @@ function tick(dt){const R0=BZV.root;if(!R0){if(BZH.H.length||BZH.P.length||BZH.F
   for(const q of BZH.F.slice()){q.t+=dt;if(q.t<0)continue;const k=Math.min(1,q.t/q.T);at_(q.a,_a);at_(q.b,_b);q.m.visible=true;q.m.position.copy(_a).lerp(_b,k);_u.copy(q.m.position).normalize();q.m.position.addScaledVector(_u,q.h*4*k*(1-k));q.m.scale.setScalar(q.s0+(q.s1-q.s0)*k);upr(q.m,q.m.position,_f.subVectors(_b,_a),0);if(q.spin)q.m.quaternion.multiply(_e.setFromAxisAngle(_x.set(1,.3,0).normalize(),q.spin*q.t));if(k>=1){BZH.F=BZH.F.filter(z=>z!==q);if(!q.keep)q.m.removeFromParent();q.end&&q.end(q.m);}}
   for(const q of BZH.B){q.t+=dt;if(q.t<0)continue;const s=q.s,k=q.t/q.T;if(k>=1||q.N&&q.N.gone){s.removeFromParent();q.x=1;continue;}s.visible=true;if(q.fix){s.scale.setScalar(q.z*(1-k*.5));continue;}const p=q.N.p||q.N;_u.copy(p).normalize();s.position.copy(p).addScaledVector(_u,q.h*(q.N.sc||1)+q.up*k);const e=Math.min(1,q.t/.18),z=q.z*(e<1?1.25*Math.sin(e*Math.PI/2):1+.25*Math.max(0,1-(q.t-.18)/.15))*Math.min(1,(1-k)*6);s.scale.setScalar(Math.max(.001,z));}
   if(BZH.B.some(q=>q.x))BZH.B=BZH.B.filter(q=>!q.x);}
-{const b0=bolTick;bolTick=function(dt){b0(dt);safe(tick,dt);};}
+BZH.tick=tick;{const b0=bolTick;bolTick=function(dt){b0(dt);safe(tick,dt);};}
 }
