@@ -1,0 +1,9 @@
+/* Many others at once, for tools/friends/cost.py (after mirror.js, bench.js, busy.js). CROWD.on(n, apart): what this player sends comes back as n others who stand beside, behind and before him (metres apart), each a bit late      CROWD.off()      CROWD.looks = the skins they wear */
+(()=>{const V=THREE.Vector3,Q=THREE.Quaternion,C=window.CROWD={n:0,q:[]};const SK=['#8a5ac8','#e8b23a','#c8452a','#3a8ac8','#2a9a5a','#e8e4da','#101014'],HT=['tophat','none','beanie','straw','cap','none','tophat'];
+C.on=(n=7,ap=2.2)=>{ECHO.off();COP.on(true);C.n=n;C.q=[];const r=new V().crossVectors(fp.f,fp.p).normalize(),a1=new V().crossVectors(fp.p,r).normalize(),a2=new V().crossVectors(fp.p,fp.f).normalize();C.rot=[];for(let i=0;i<n;i++){const x=(i%4-1.5)*ap+(i>3?ap/2:0),z=(i>3?2.6:1.3)*ap;C.rot.push(new Q().setFromAxisAngle(a1,x/R).multiply(new Q().setFromAxisAngle(a2,z/R)));const id=String(i+1);COP.look(id,{...JSON.parse(JSON.stringify(COP.myLook())),lskin:SK[i%7],hat:HT[i%7]});COP.name(id,'Friend '+id);}
+ COP.out=r=>{const t=performance.now();C.rot.forEach((q,i)=>C.q.push([t+50+i*7,String(i+1),q,r]));};return n+' others';};
+C.pump=()=>{const t=performance.now();while(C.q.length&&C.q[0][0]<=t){const[,id,q,r]=C.q.shift();let o=r;if(r.length>8){const d=new V(r[1],r[2],r[3]).normalize(),k=new Q(r[5],r[6],r[7],r[8]).premultiply(q),e=d.clone().applyQuaternion(q),h=groundH(e.clone())-groundH(d);o=[r[0],Math.round(e.x*1e5),Math.round(e.y*1e5),Math.round(e.z*1e5),r[4]+Math.round(h*1e3),Math.round(k.x),Math.round(k.y),Math.round(k.z),Math.round(k.w),...r.slice(9)];}COP.take(id,o);}};
+{const s=STEP;window.STEP=(n,dt)=>{for(let i=0;i<n;i++){if(C.n)C.pump();s(1,dt);}};}
+C.off=()=>{C.n=0;C.q=[];COP.on(false);COP.out=null;return'off';};
+C.see=()=>JSON.stringify([...COP.P.values()].map(X=>[X.id,!!X.T,+X.k.toFixed(1),X.inV,+(X.dist||0).toFixed(1)]));
+return'CROWD on off see';})()

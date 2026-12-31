@@ -50,6 +50,8 @@ for(const[n,t]of[['piano','piano'],['guitar','guitar'],['drums','drums']])P[n]={
 /* ---- along a wall ---- */
 P.wallride={set:()=>{at(1.6,1,[1.6,30,1]);clear();for(let j=0;j<9;j++)for(const l of[0,1]){const w={lot:'tst',i:1,j,d:1,l,style:'log'};state.walls[segKey(w)]=w;}DONE();run(.4);TPME(L_(1.35,.6).normalize(),{at:L_(1.0,30,1.6)});fp.tp=true;E.o.side=3;E.side();run(.2);},go:()=>{dn('ShiftLeft');dn('KeyW');},each:t=>{if(t>.35&&t<.4)dn('Space');},t:[.6,.8,1],end:()=>{quiet();at();clear();},o:{ang:1.9},say:1};
 P.push={set:()=>{at();E.st={wall:1};run(.3);},t:[.3]};
+P.grapple={set:()=>{at(3,8,[3,1,2.6]);clear();for(let i=0;i<8;i++)for(const l of[0,1]){const w={lot:'tst',i,j:1,d:0,l,style:'log'};state.walls[segKey(w)]=w;}DONE();HOLD('grapple');run(.6);fp.pitch=.34;fp.tp=true;E.side();run(.2);},go:()=>toolClick(),t:[.16,.3,.5,.75,1],end:()=>{GRP.m=null;HOLD(null);at();clear();},o:{ang:2.2,dist:4.2},say:1};
+P.dash2={...P.dash,t:[.48,.53,.6,.7,.8],o:{ang:1.5,dist:4.4,up:1.6}};P.slide2={...P.slide,o:{ang:1.5,dist:3.6}};
 /* ---- parties' ---- */
 for(let i=0;i<3;i++)P['dance'+i]={go:()=>{E.st=()=>({mv:PTY.dancePose(performance.now()/500%48+i*8),held:null});},t:[.6]};P.clap={go:()=>{E.st=()=>({mv:PTY.clapPose(performance.now()/1e3),held:null});},t:[.6]};
 return Object.keys(P).join(' ');})()
