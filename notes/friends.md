@@ -14,13 +14,13 @@ Two files because one would be over 35 KB: `6crowd` = the frame, people, dishes,
 | signs in the air over them (heart, star, what they want) | sent: as long as it stands / as an event | KIND.p `bub`, EV.b |
 | dishes on tables, counters, trays, worktops, how much is eaten | sent; a carried one is told once and goes along with who carries it | KIND.o `d` |
 | special things: chalkboard, open/closed board, order bags, cake, cards, side-job places, hotel signs and cart, zoo hats, decorations of a group, crates of the supplier, bus with its banner, piles of ready plates | sent by name (`userData.co`, what is written on it: `userData.tx`) | KIND.o `m`, `x` |
-| the menu card (13zx-biz-rest-8): board over the till, cards on tables and in guests' hands, list on the chalkboard | sent once and when it changes: look, name, dishes with price and what has run out; drawn by the card's own code (`RMC.co`, `S.coL`) | KIND.c, COC.card |
+| the menu card (13zx-biz-rest-8): board over the till, cards on tables and in guests' hands, list on the chalkboard | sent once and when it changes: look, name, dishes with price and what has run out; drawn by the card's own code: `RMC.host` gives `RMC.shown` the host's card, `RMC.co` its parts | KIND.c |
 | cooking film of the cooks | the guest runs the cooks' own code, told who cooks what since when | KIND.p `cook` |
 | fire, door, light, turning parts of kitchen things, rides, tills | sent when they change | KIND.z |
 | goods on the shelves of a store | sent: what lies there, at most 3 of a kind, never the stock | KIND.z `s`, COC.F |
 | animals of the enclosures, old herds, farm: place, direction, what they do | sent; the guest's own animals are moved like puppets (`A.co`), so they're as solid as at home | KIND.a |
 | Cool Ass Monkey (New Home only) | sent | KIND.k |
-| marmot and alien who go along with the host | sent as they stand, without their legs moving | KIND.o `pal.*` |
+| marmot and alien who go along with the host | sent as they stand; the marmot's walk and the alien's lean are worked out from the speed (`COC.pal`) | KIND.o `pal.*` |
 | goods on belts | both sides run the same belts; the host tells what lies there when something new comes on, stops or goes on, and every 4 s | KIND.b |
 | makers, loaders, drills, the sign over a machine that waits | only what they look like is sent; at a guest's they make, take and sell nothing | KIND.b |
 | robots at home, their bubbles | sent | KIND.r, EV.m |
@@ -125,7 +125,7 @@ Two files because one would be over 35 KB: `6crowd` = the frame, people, dishes,
 | goods on the shelves of a store | sent: what lies there, at most 3 of a kind, never the stock | KIND.z `s`, COC.F |
 | animals of the enclosures, old herds, farm: place, direction, what they do | sent; the guest's own animals are moved like puppets (`A.co`), so they're as solid as at home | KIND.a |
 | Cool Ass Monkey (New Home only) | sent | KIND.k |
-| marmot and alien who go along with the host | sent as they stand, without their legs moving | KIND.o `pal.*` |
+| marmot and alien who go along with the host | sent as they stand; the marmot's walk and the alien's lean are worked out from the speed (`COC.pal`) | KIND.o `pal.*` |
 | goods on belts | both sides run the same belts; the host tells what lies there when something new comes on, stops or goes on, and every 4 s | KIND.b |
 | makers, loaders, drills, the sign over a machine that waits | only what they look like is sent; at a guest's they make, take and sell nothing | KIND.b |
 | robots at home, their bubbles | sent | KIND.r, EV.m |
