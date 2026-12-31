@@ -374,7 +374,7 @@ function updateSky(t){
    */
 const T=2,LOT_TILE=25,LOT_SIZES=[2]/* the only lot you lay is 2 × 2; bigger and smaller by pulling its sides (12wa7; the user, Dec 26) */;
 /* the longest side of a lot. The player's own planets take 12 from R 16 on and up to 16 on the largest: a zoo or a theme park needs 12 x 12 (13n5fc), and guests come up by steps where the edge stands high (13n5f-restaurant-lot flights) */
-const maxSide=()=>{const m=Math.min(12,Math.floor(R*.9/T)),w=typeof here==='function'?here():'';return R>=16&&(w==='home'||w==='nhome')?Math.min(16,Math.max(12,Math.floor(R*.55))):m;};
+const maxSide=()=>{const m=Math.min(12,Math.floor(R*.9/T)),w=typeof here==='function'?here():'';return R>=16&&(w==='home'||w==='nhome'||w==='friend')?Math.min(16,Math.max(12,Math.floor(R*.55))):m;};
 function prepLot(rec){const c=new V3(...rec.c).normalize(),ex=new V3(...rec.ex);ex.addScaledVector(c,-ex.dot(c)).normalize();const ez=new V3().crossVectors(ex,c);
   /* sink the flat lot only until the middle of its nearest edges sits just above the ground, so grass never rises over
      the floor anywhere along its border; the corners stand proud on their stone base, the middle dips into the planet
