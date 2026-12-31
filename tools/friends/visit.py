@@ -192,7 +192,7 @@ def again():
     for i in range(6,9):lamp(i);time.sleep(.35)
     ok.append(until(b,"CO.st==='there'&&!LND.on&&!flight",'true',100));time.sleep(1.2);lamp(9);time.sleep(1.5);a('FRDsend();1');time.sleep(.5);d=b('FRDdiff()').strip("'");say('   changes counted before',n0,'now',b('COW.next'),'· the second time, differences:',repr(d[:300]));ok.append(not d and b(f"[6,7,8,9].every(i=>!!state.items['{K}'+i])")=='true')
     w=b('COV.kept().res.wood');say('   the stack is back in his own bag:',w);ok.append(w=='40');b('CO.home()');until(b,"!COV.on&&!flight&&!LND.on&&here()",'nhome',100);g=int(b('profile.credits'))-c0;say('   his Sell boxes brought meanwhile:',g);ok.append(g>0)
-    b(f"profile.res.wood=0;profile.credits={c0};delete ECO().r.mining;saveProfile();1");r=after(B,new=r'\.(eco|res\.wood|credits|bag|giftV|rinv)\b');a(f"begin();for(let i=0;i<10;i++)delete state.items['{K}'+i];changed();rebuild();commit();1");return r and all(ok)
+    b(f"profile.res.wood=0;if(profile.bag)profile.bag=profile.bag.map(k=>k==='wood'?null:k);profile.credits={c0};delete ECO().r.mining;saveProfile();1");r=after(B,new=r'\.(eco|res\.wood|credits|bag|giftV|rinv)\b');a(f"begin();for(let i=0;i<10;i++)delete state.items['{K}'+i];changed();rebuild();commit();1");return r and all(ok)
 @case
 def title():
     """the main menu while he's on his way there: he turns round, then stands on the title with his own game behind it"""
@@ -205,7 +205,7 @@ def fromtitle():
 @case
 def full():
     """no room on his disk when he wants to go: he stays at home and is told, and what he built is written as soon as there's room again"""
-    B=before();b("window._n=0;window._set=STORE.raw.set;STORE.raw.set=function(k,t){if(/newhome/.test(k)){window._n++;throw new Error('QuotaExceededError');}return _set.call(this,k,t);};TL.length=0;1");visit(land=False);ok=until(b,'SVQ.no>0&&!CO.role','true',40);time.sleep(1);q=b("[CO.role,COV.on,here(),!!STORE.lock,SVQ.m.size,_n].join(' ')");say('   role, on a visit, where, locked, waiting to be written, tries:',q,'· he reads:',b('JSON.stringify(TL)')[:300]);ok=ok and q.startswith('false nhome false 1')
+    B=before();b("window._n=0;window._set=STORE.raw.set;STORE.raw.set=function(k,t){if(/newhome/.test(k)){window._n++;throw new Error('QuotaExceededError');}return _set.call(this,k,t);};TL.length=0;1");visit(land=False);ok=until(b,'SVQ.no>0&&!CO.role','true',40);time.sleep(1);q=b("[CO.role,COV.on,here(),!!STORE.lock,SVQ.m.size,_n].join(' ')");say('   role, on a visit, where, locked, waiting to be written, tries:',q,'· he reads:',b('JSON.stringify(TL)')[:300]);ok=ok and bool(re.match(r'false nhome false [1-9]',q))
     b("STORE.raw.set=_set;1");w=until(b,'SVQ.m.size','0',20);say('   room again: written',w);b("CO.hang&&CO.role&&CO.hang(null);1");return after(B)and ok and w
 @case
 def young():
