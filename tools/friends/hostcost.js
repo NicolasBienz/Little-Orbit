@@ -1,6 +1,7 @@
 /* What friends cost the HOST's game on the planet that stands open (meant for a big real save), without a second game: a guest is an empty frame in this page with wire.js alone. He knocks, asks for the planet, says he's there and sends the host's own pose back twelve times a second.
    In a page of tools/friends/serve.py (wire.js is there already), after tools/lead/fast.js and tools/friends/world.js:
      HCG(n)     so many guests from now on (0 sends all home; the planet is opened when it isn't)         HCGS()   how many are in, how much came to each
+     HCP() from now on every one of CO.tick, CO.pulse and what comes in is timed; HCPR() = the list: times called, ms in all, the longest one
      HCM(k=300) starts to measure k frames without drawing, HCR() = what came out so far: frames, ms mean, median, worst twentieth, worst; ms a second spent on letters */
 (()=>{const G=[],W=window;let row=null,iv=0,M=null,want=0;
 const o0=COP.out;const catchRow=()=>{if(COP.out&&!COP.out.hc){const f=COP.out;COP.out=r=>{row=r;f(r);};COP.out.hc=1;}};
@@ -13,4 +14,7 @@ W.HCGS=()=>JSON.stringify([CO.st,G.map(g=>[g.st,g.in,g.pl||0,g.n,g.b])]);
 const NO=()=>{};
 W.HCM=(k=300)=>{catchRow();const T=[],r=renderer.render;let t0=performance.now();M={k,T,t0,done:0};const s=setInterval(()=>{const n=performance.now(),d=Math.min(.1,(n-t0)/1000);t0=n;renderer.render=NO;try{STEP(1,Math.max(.012,d));}finally{renderer.render=r;}T.push(performance.now()-n);if(T.length>=k){clearInterval(s);M.done=1;}},16);return'measuring';};
 W.HCR=()=>{if(!M)return'nothing';const s=[...M.T].sort((a,b)=>a-b),q=p=>s.length?s[Math.min(s.length-1,Math.floor(s.length*p))].toFixed(1):'-';return(M.done?'done ':'')+s.length+' frames · mean '+(s.reduce((a,b)=>a+b,0)/Math.max(1,s.length)).toFixed(2)+' · median '+q(.5)+' · 95 % '+q(.95)+' · worst '+q(.999);};
-return'HCG HCGS HCM HCR';})()
+const Q=new Map(),tim=(n,f)=>function(...a){const t=performance.now();try{return f.apply(this,a);}finally{const d=performance.now()-t,q=Q.get(n)||Q.set(n,[0,0,0]).get(n);q[0]++;q[1]+=d;q[2]=Math.max(q[2],d);}};let on=0;
+W.HCP=()=>{Q.clear();if(on)return'again from nothing';on=1;for(const w of['tick','pulse'])CO[w].forEach((f,i)=>{CO[w][i]=tim(w+' '+i+' '+String(f).replace(/\s+/g,' ').slice(0,70),f);});if(CO.msg)CO.msg=tim('msg',CO.msg);COW.pack=tim('COW.pack',COW.pack);return'timed';};
+W.HCPR=()=>[...Q].sort((a,b)=>b[1][1]-a[1][1]).map(([n,q])=>q[0]+'× '+q[1].toFixed(1)+' ms · longest '+q[2].toFixed(1)+' · '+n).join('\n');
+return'HCG HCGS HCM HCR HCP HCPR';})()
