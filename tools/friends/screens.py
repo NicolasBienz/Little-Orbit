@@ -72,6 +72,8 @@ def idle():
     state('idle');W="document.querySelector('.coWhy').textContent"
     for i in(1,2):ev("$('coIn').value='';1");click('.coCode');type_('mmmmmmmm');do(['key','Enter']);ok('his own code, try %d'%i,ev(W)=="That's your own planet",ev(W))
     click('.coCode');do(['key','Backspace']);ok('→ gone as he types on',ev(W)=='',ev(W))
+    I="$('coIn').value";ev(I+"='';1");click('.coCode');type_('b4rwpz2d');do(['key','Enter']);state('searching');ev("FAKE.set('why-nobody');1");ok('a code that led nowhere stands there again',ev(I)=='B4RWPZ2D' and ev("document.querySelector('.coGo').disabled")=='false',ev(I));ev("FAKE.calls.length=0;$('coIn').focus();1");do(['key','Enter']);ok('→ Enter tries it again',ev(CALL)=='visit B4RWPZ2D',ev(CALL))
+    state('there');state('idle');ok('→ not after a visit',ev(I)=='',ev(I))
     state('idle');ev("$('menuX').focus();1");do(['key','ArrowDown']);ok('keys: Friends is the next word',ev(ACT)=='co',ev(ACT));do(['key','ArrowRight']);seen=[ev(ACT)]
     for k in('ArrowDown','ArrowRight','ArrowDown','ArrowRight','ArrowLeft','ArrowLeft','ArrowUp','ArrowUp'):do(['key',k]);seen.append(ev(ACT))
     ok('keys: through the page',{'coName','coIn','Open my planet'}<=set(seen),seen);ev("$('coName').focus();1");do(['key','Escape']);ok('Esc closes the menu, also out of a line',ev("$('menuWrap').hidden")=='true');errors()
