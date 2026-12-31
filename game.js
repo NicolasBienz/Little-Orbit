@@ -95993,7 +95993,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'c855ea75766b',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'8cc96db1b43d',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -96540,7 +96540,7 @@ const Q={in:[],out:[],n:[]};let nt=0;const names=L=>L.length>2?L.length+' friend
 const flush=()=>{nt=0;if(CIN.on){nt=setTimeout(flush,1500);return;}if(Q.in.length){cue('yes');toast(names(Q.in)+' landed');}else if(Q.out.length){cue('close');toast(names(Q.out)+' left');}else if(Q.n.length)toast(Q.n[Q.n.length-1]);else return;if(Q.in.length)Q.in=[];else if(Q.out.length)Q.out=[];else Q.n=[];if(Q.in.length+Q.out.length+Q.n.length)nt=setTimeout(flush,2300);};
 const tell=(k,x)=>{if(Q[k].length<9)Q[k].push(x);if(!nt)nt=setTimeout(flush,350);};
 const news=s=>{const r=s&&s.role||null,st=s&&s.st||null,N=new Map();for(const w of s&&s.who||[])if(!w.me)N.set(w.id,{n:cut(w.n,14)||'?',here:!!w.here,host:!!w.host});const O=COS.who,was=COS.role,st0=COS.st;COS.role=r;COS.who=N;COS.st=st;if(!s||!s.why)seenWhy='';
- if(was&&!r){Q.in=[];Q.out=[];/* on the friend's planet COV has said it */if(st0!=='gone'&&s&&s.why&&WHY[s.why]&&!inPage())tell('n',WHY[s.why]);return;}if(!r||!was)return;
+ if(was&&!r){Q.in=[];Q.out=[];/* on the friend's planet COV has said it */if(st0==='gone')seenWhy=s&&s.why||'';else if(s&&s.why&&WHY[s.why]&&!inPage())tell('n',WHY[s.why]);return;}if(!r||!was)return;
  if(st==='flying'&&st0!=='flying'&&inPage()&&!(intro&&intro.menu))closeMenu();
  /* the ones who were there before me are no news */if(r==='guest'&&(st!=='there'||st0!=='there'&&st0!=='lost'))return;
  for(const[id,w]of N){const o=O.get(id);if(w.host){if(o&&o.here&&!w.here)tell('n',w.n+' flew to another planet');else if(o&&!o.here&&w.here)tell('n',w.n+' is back');}else if(w.here&&!(o&&o.here))tell('in',w.n);}
@@ -96557,7 +96557,7 @@ addEventListener('keydown',x=>{if(x.key!=='Enter'||x.code&&!x.code.endsWith('Ent
 /* ================= the tick, and CO's own word that something changed ================= */
 let tm=0;const busy=()=>inPage()||COS.co&&!!see()?.role;
 const over=s=>{const on=!!s&&!!s.role;hud.hidden=!on;if(!on){if(COS.typing)hush();if(logB.childElementCount)logB.replaceChildren();return;}said(s);nowUp(s);whoUp(s);if(COS.typing&&(!talk()||CIN.on||flight))hush();if(performance.now()-plT>900&&(COS.typing||!whoB.hidden||!now.hidden||logB.querySelector(':not(.old)')))COS.place();};
-const tick=()=>{clearTimeout(tm);tm=0;if(!busy())return;tm=setTimeout(tick,(FACE.J||FACE.q.length)&&(inPage()||!whoB.hidden)?40:250);try{if(inPage()||!whoB.hidden)FACE.step();if(inPage())COS.up();over(see());}catch(e){console.warn('friends',e);}};
+const tick=()=>{clearTimeout(tm);tm=0;/* the last time: he has flown home, CO said all it had to say long before */if(!busy()){if(!hud.hidden){const s=see();news(s);over(s);}return;}tm=setTimeout(tick,(FACE.J||FACE.q.length)&&(inPage()||!whoB.hidden)?40:250);try{if(inPage()||!whoB.hidden)FACE.step();if(inPage())COS.up();over(see());}catch(e){console.warn('friends',e);}};
 COS.hook=()=>{const c=co();if(!c||COS.co===c)return;COS.co=c;COS.log=null;const s0=see();if(s0)said(s0);if(COS.log===null)COS.log='';news(s0);try{c.watch(()=>{if(COS.co!==c)return;try{const s=see();news(s);COS.up();over(s);if(!tm)tick();}catch(e){console.warn('friends',e);}});}catch(e){}ti.hidden=tab.hidden=!can();row_();};
 setTimeout(COS.hook,0);
 addEventListener('resize',()=>{if(view&&view.fit)view.fit();});

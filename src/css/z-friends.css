@@ -94,7 +94,7 @@
 #menuTabs sup{margin-left:.12em;color:var(--yel);font-size:.5em;line-height:0;vertical-align:.62em}#menuWrap.in [data-m=co]{animation-delay:.095s}
 #tiCo{--ac:#ff9f43}
 /* ================= over the game: written on strokes of ink, bottom left (COS.place says how high) ================= */
-#coHud{--u:clamp(.72px,calc(100vh / 1080),2.2px);--cr:#f6ecd2;--ink:#14112b;--yel:#ffd24a;--hand:"Orbit-Hand",Fredoka,system-ui;position:fixed;left:calc(10*var(--u));bottom:calc(140*var(--u));z-index:7;display:flex;flex-direction:column;align-items:flex-start;gap:calc(1*var(--u));width:min(calc(560*var(--u)),92vw);pointer-events:none;color:var(--cr);font:500 calc(23*var(--u))/1.16 var(--hand);letter-spacing:.012em}
+#coHud{--u:clamp(.72px,calc(100vh / 1080),2.2px);--cr:#f6ecd2;--ink:#14112b;--yel:#ffd24a;--rd:#ff6a52;--hand:"Orbit-Hand",Fredoka,system-ui;position:fixed;left:calc(10*var(--u));bottom:calc(140*var(--u));z-index:7;display:flex;flex-direction:column;align-items:flex-start;gap:calc(1*var(--u));width:min(calc(560*var(--u)),92vw);pointer-events:none;color:var(--cr);font:500 calc(23*var(--u))/1.16 var(--hand);letter-spacing:.012em}
 #coHud[hidden],#coHud [hidden]{display:none!important}#coHud b{font-weight:500}
 .coLog{display:flex;flex-direction:column;align-items:flex-start;width:100%}
 .coMsg{margin:0;max-width:calc(100% - 60*var(--u));padding:calc(5*var(--u)) calc(2*var(--u)) calc(6*var(--u)) calc(4*var(--u));border:solid transparent;border-width:0 calc(40*var(--u)) 0 calc(14*var(--u));border-image:var(--co-ink) 0 56 0 18 fill stretch;overflow-wrap:anywhere;transition:opacity .7s}
@@ -112,8 +112,8 @@
 .coW.out :is(canvas,b){opacity:.5}.coW.out .mo{fill:none;stroke:#ead9a8;stroke-width:8;stroke-dasharray:18 16}.coW.out .cr{display:none}
 :is(body.title,body.intro,body.scoping,body.inrshot,body.inrplay,body.inrmagic,body.mbOn,body.wetout) #coHud{opacity:0}
 #friendsSec .coDoorB{display:block;margin:0 0 12px;padding:8px 16px;border:1px solid rgba(127,246,255,.45);border-radius:10px;background:rgba(127,246,255,.1);color:#7ff6ff;font:700 16px/1.2 inherit;font-family:inherit;cursor:pointer}#friendsSec .coDoorB:hover{background:rgba(127,246,255,.22)}
-/* on a friend's planet the Tab menu keeps the map, not the way into building */
-body.visiting .pinTop{display:none}
+/* on a friend's planet the Tab menu keeps the map, his looks and his profile: nothing he can only do at home */
+body.visiting :is(.pinTop,#pinMail,#pinTabs :is([data-p=quest],[data-p=career],[data-p=comp])){display:none}
 /* a window that stands upright: the menu's page is narrow there, the drawings come smaller */
 @media (max-aspect-ratio:1/1){#menuCo{--u:clamp(.28px,100vw / 2000,2.4px)}}
 @media (prefers-reduced-motion:reduce){#menuCo *,#coHud *{animation:none!important;transition:none!important}}
