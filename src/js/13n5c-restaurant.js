@@ -30,7 +30,9 @@ var RSD0={menu:[['bolon','Bolón mixto',6,9,'stove'],['encebollado','Encebollado
 const rsRow=(V,id)=>V.row[id]||(V.row[id]=RSD().menu.find(m=>m.id===id)||RSD().own&&RSD().own(id)||{id,name:id,price:5,secs:8,st:'stove',kind:'dish'});
 const _rsA=new THREE.Vector3(),_rsB=new THREE.Vector3(),_rsC=new THREE.Vector3();
 /* a point beside another: along the ground, x to the right of f, z along f */
-function rsAt(p,f,x,z,y=0){const u=p.clone().normalize(),r=u.clone().cross(f).normalize();return p.clone().addScaledVector(r,-x).addScaledVector(f,z).addScaledVector(u,y);}
+/* which way is up for what stands on a table there: a lot is flat, so everywhere on it the same way (not away from the planet's middle: at its edge plates stood 10 degrees askew, one side in the table) */
+function dishUp(p,out=new THREE.Vector3()){if(typeof LF!=='undefined')for(const F of LF.values()){const h=p.dot(F.c)-(R-(F.s||0));if(h>-1&&h<30&&Math.abs(p.dot(F.ex))<F.w*T/2+.5&&Math.abs(p.dot(F.ez))<F.h*T/2+.5)return out.copy(F.c);}return out.copy(p).normalize();}
+function rsAt(p,f,x,z,y=0){const u=dishUp(p),g=f.clone().addScaledVector(u,-f.dot(u)).normalize(),r=u.clone().cross(g).normalize();return p.clone().addScaledVector(r,-x).addScaledVector(g,z).addScaledVector(u,y);}
 const rsSpot=(V,p,f)=>({p,f,at:V.at||V.id});
 const rsH=(V,id,p,f)=>{const h=RSD().put(id,p,f,V.root);V.hs.add(h);h.id0=id;h.p0=p.clone();h.f0=f.clone();return h;},rsFree=(V,h)=>{if(h){V.hs.delete(h);h.mv=null;h.free();}},rsPut=(h,p,f)=>{h.p0.copy(p);if(f)h.f0.copy(f);h.at(h.p0,h.f0);};
 /* sets something down: from where it is to there, in a little arc */
