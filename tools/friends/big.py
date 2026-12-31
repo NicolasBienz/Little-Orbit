@@ -41,6 +41,7 @@ if'cost'in W:   # what 0, 1 and 7 guests cost his frame (hostcost.js), on the sa
             time.sleep(1);h=json.loads(a('HCGS()'))
             if h[0]=='open' and sum(g[1] for g in h[1])>=n:break
         time.sleep(3);cost(f'open, {n} guests');say('   ',a('HCGS()')[:400])
+    a('HCP()');cost('the same, every part timed');say(a('HCPR()')[:2600])
     a('HCG(0);CO.shut&&CO.shut();1')
 if'visit'in W:
     post('/b/close');setup();a("fetch('big/parcel.json').then(r=>r.json()).then(p=>{COW.pack=()=>JSON.parse(JSON.stringify(p));window._big=1;});1");b("fetch('big/drawn.json').then(r=>r.json()).then(o=>{window._n=FRDseen(o)});1");time.sleep(2);say('ready',a('window._big'),b('window._n'))
