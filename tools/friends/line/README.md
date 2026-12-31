@@ -9,7 +9,7 @@ Once, in a new empty folder **outside the repo** (that's strangers' code: nothin
 
 Then (all print a line per check and end with `DONE: n ok, m failed`; ports 8801 to 8806):
 
-    node tools/friends/line/test.js DIR [case ...]              pages of one browser, about 12 minutes in all, a case 5 to 90 s
+    node tools/friends/line/test.js DIR [case ...]              pages of one browser, about 9 minutes in all, a case 5 to 100 s
     node tools/friends/line/test.js DIR long                    ten minutes with seven guests (MIN=3 shorter): memory, load, nothing lost
     xvfb-run -a node tools/friends/line/electron.js DIR desktop/node_modules/.bin/electron [case ...]     two Electrons, windows as in desktop/main.js. `covered`: both windows hidden for 8 minutes
     IP=.../ip IPLIB=.../lib node tools/friends/line/homes.js DIR [case ...]      as root: two homes behind routers, with delay, slow upload, loss (homes.py, network namespaces). IP = iproute2's `ip` if it isn't installed: apt-get download iproute2 libbpf1 libelf1t64 libmnl0 libcap2 libtirpc3t64, then dpkg -x each into a folder
