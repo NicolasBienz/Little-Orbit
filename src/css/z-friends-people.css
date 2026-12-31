@@ -1,0 +1,4 @@
+/* friends on the same planet: the names over their heads and what they say (13zy-co-4people). The names look like a party's (z-party.css), the bubbles like the players' in the city (z-players.css) */
+#coNames{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+#coNames span{position:absolute;left:0;top:0;width:max-content;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 9px 3px;border-radius:11px;border:2.5px solid #14112b;background:#ffd84a;color:#14112b;font:600 15px/1.15 Fredoka,system-ui,sans-serif;transform-origin:50% 100%}
+#coNames p{position:absolute;left:0;top:0;margin:0;width:max-content;max-width:250px;overflow-wrap:anywhere;background:#fff8e6;color:#14112b;border:3px solid #14112b;border-radius:16px;padding:6px 12px;font:600 16px/1.25 Fredoka,system-ui,sans-serif;text-align:center;transform-origin:50% 100%}
