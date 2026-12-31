@@ -95,6 +95,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
   place on the right (`craftShow(id|null)`, `#invItem`: the thing turning (`ivpModel`: `lhMake(id)` / `boardMake`, drawn by `ivpFrame` with the main
   renderer into `#invItemPic`'s rect from `invMapFrame`, no tone mapping; nothing opaque may cover that box), its note, Craft (`craftDo` in 12), cost
   (`craftCostHTML`, red when short, `credits` shown as ₵). The YOU box (character + ✎) sits under the map; the corner minimap hides while the inventory is open
+- **Crafting's sections fold** (13zy-craft-fold): a click on a heading, only in the whole list; `SET.cf` keeps it. Weapons, firearms and armour begin shut until he has been to the War Zone or The Maze.
 - 12z4 inventory animation (`invaOpen`/`invaClose` from openInv/closeInv), the user's script for first person: the tool in hand is flicked away to
   the right (tumbling out of frame), the hands open (the user's `glove_open`, blender/gloves), reach up and grab the hotbar's top edge (`glove_grab`),
   press it down a touch, then yank it up (that's when 'invopen' is added); they let go part way and drop out of view. Closing: the inventory slides

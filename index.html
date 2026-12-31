@@ -1751,6 +1751,9 @@ body.escOn :is(#top,#dock,#styPan,#walPan,#pathPan,#beltPan,#hotbar,#hotbarName,
 #invCraft{display:block!important}
 .cSec{margin:0 0 12px}.cSec h4{display:flex;align-items:center;gap:6px;margin:0 0 6px;padding:3px 9px 3px 5px;border-radius:9px;border:2px solid #14112b;background:var(--c);color:#14112b;font:600 14px Fredoka,system-ui}
 .cSec h4 svg{width:18px;height:18px;color:#fff}.cSec>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
+/* a heading that folds its section (13zy-craft-fold) */
+.cSec h4[data-f]{cursor:pointer;user-select:none}.cSec h4[data-f]:hover{filter:brightness(1.1)}.cSec h4[data-f]:focus{outline:none}.cSec h4[data-f]:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.cSec h4 i{margin-left:auto;font:600 13px Fredoka,system-ui;opacity:.72}.cSec h4 .cFold{width:15px;height:15px;fill:none;stroke:#14112b;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}.cSec.shut{margin-bottom:8px}.cSec.shut h4{margin:0}.cSec.shut .cFold{transform:rotate(-90deg)}
 .cIcon.lock{opacity:.55;filter:grayscale(.85)}
 #invItemTxt{display:flex;flex-wrap:wrap;gap:4px}#invItemTxt[hidden]{display:none}#invItemTxt b{padding:2px 8px;border-radius:8px;background:rgba(255,255,255,.12);color:#fff;font:600 13px Fredoka,system-ui}
 #invItemCraft.lock:disabled{color:#ffd84a}
