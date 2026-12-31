@@ -2,6 +2,7 @@
 """The screens for playing with friends (13zy-co-7screen.js) tried with real mouse and keys in the test browser (sh tools/items/up.sh first), with the stand-in fake-co.js instead of a line.
    python3 tools/friends/screens.py [without] [sizes] [idle] [host] [guest] [chat] [news] [hostile] [title]     UP_PORT: another test browser. Without a name: all of them. It reloads the page at the start.
    python3 tools/friends/screens.py pictures FOLDER [W,H ...]     every state as a picture, to look at
+   python3 tools/friends/screens.py over FOLDER [W,H]             what stands over the game: on foot, building, in a car, with the Tab menu; the title
 without: no CO (the game on the web), nothing shows. sizes: every state fits in every window. idle, host, guest: the page. chat: Enter, what's typed never reaches the game, Esc. news: who landed, who left. hostile: names and messages from a bad friend. title: the page on the title screen."""
 import json,os,sys,time,urllib.request
 P=os.environ.get('UP_PORT','8771');HERE=os.path.dirname(os.path.abspath(__file__));bad=[]
@@ -107,8 +108,8 @@ def chat():
 def news():
     ev("$('menuWrap').hidden||closeMenu();window.TT=[];if(!window.TT0){window.TT0=toast;toast=function(s,...a){TT.push(s);return TT0.call(this,s,...a);};}FAKE.set('open');TT.length=0;STEP(1);1")
     def said(js,want,t=3.2):ev(js+';1');time.sleep(t);L=J('TT.splice(0)');ok('%s'%(want or 'silence'),L==([want] if isinstance(want,str) else want or []),L)
-    said("FAKE.come(0,{here:false})",None);said("FAKE.get().who[1].here=true;FAKE.come(1,{here:false})",'Nico landed');said("FAKE.come(2);FAKE.come(3);FAKE.come(4)",'3 friends landed');said("FAKE.gone(2);FAKE.gone(3)",'Jonas and Lea left');said("CO.fire('leave','1','lost');FAKE.gone(0)",'Nico’s line broke');said("CO.fire('leave','2','sent home');FAKE.gone(1)",None)
-    said("FAKE.set('searching')",None);said("FAKE.set('there')",None);said("FAKE.get().who[0].here=false;CO.name('Tom')",'Mia flew to another planet');said("FAKE.get().who[0].here=true;CO.name('Tom')",'Mia is back');said("FAKE.set('lost')",None);ok('the broken line is said below','Trying again' in ev("document.querySelector('.coNow').textContent"));said("FAKE.set('why-left')",'Their planet is closed now');said("FAKE.set('searching');FAKE.set('why-nobody')",'Nobody answers. Is their planet open?');said("FAKE.set('there')",None);said("FAKE.set('gone')",None);said("FAKE.set('why-left')",None)
+    said("FAKE.come(0,{here:false})",None);said("FAKE.get().who[1].here=true;FAKE.come(1,{here:false})",'Nico landed');said("FAKE.come(2);FAKE.come(3);FAKE.come(4)",'3 friends landed');said("FAKE.gone(2);FAKE.gone(3)",'Jonas and Lea left');said("CO.fire('leave','1','lost');FAKE.gone(0)",'Nico’s line broke');said("CO.fire('leave','2','sent home');FAKE.gone(1)",None);said("openMenu('co');FAKE.come(0)",None);said("FAKE.gone(0)",None);ev("closeMenu();1")
+    said("FAKE.set('searching')",None);said("FAKE.set('there')",None);said("FAKE.get().who[0].here=false;CO.name('Tom')",'Mia flew to another planet');said("FAKE.get().who[0].here=true;CO.name('Tom')",'Mia is back');said("FAKE.set('lost')",None);ok('the broken line is said below','Trying again' in ev("document.querySelector('.coNow').textContent"));ev("openMenu('co');STEP(1);1");time.sleep(.4);ok('→ and nobody has a good line then',J("[...document.querySelectorAll('.coSeat .coDisc[data-v]')].every(e=>e.dataset.v==='0')"));ev("closeMenu();1");said("FAKE.set('why-left')",'Their planet is closed now');said("FAKE.set('searching');FAKE.set('why-nobody')",'Nobody answers. Is their planet open?');said("FAKE.set('there')",None);said("FAKE.set('gone')",None);said("FAKE.set('why-left')",None)
     ev("FAKE.set('open');1");time.sleep(.4);ev("TT.length=0;for(let i=0;i<60;i++){FAKE.come(i%7);FAKE.gone(i%7);}1");time.sleep(8);n=J('TT.splice(0)');ok('sixty in one moment: two lines at most',len(n)<=2,n);errors()
 def hostile():
     X="<img src=x onerror=window.HACK=1>";ev("window.HACK=0;$('menuWrap').hidden||closeMenu();FAKE.set('three');Object.assign(FAKE.get().who[1],{n:%s,ms:NaN});Object.assign(FAKE.get().who[2],{n:'\\u202e\\u0007Z\\u0301\\u0302\\u0303\\u0304\\u0305\\u0306\\u0307a'.repeat(60),ms:-1e300});FAKE.get().host.pl=%s;1"%(json.dumps(X),json.dumps(X*20)))
@@ -127,10 +128,20 @@ def pictures(d,L):
     for z in L or['1920,1080']:
         post('size',z)
         for s in ALL:
+            if s[:4]=='why-':state('searching')   # else it counts as read
             state(s);until("!COS.face.q.length&&!COS.face.J",25);time.sleep(.5);ev('renderer.render=RR0;STEP(1,.02);renderer.render=RR1;1');open('%s/%s_%s.jpg'%(d,s,z.replace(',','x')),'wb').write(raw('shot'))
         print(z,len(ALL),'pictures in',d,flush=True)
+def over(d,z='1920,1080'):
+    os.makedirs(d,exist_ok=True);post('size',z);post('eval',open(os.path.join(HERE,'../cars/drive.js')).read())
+    def pic(n,js='',talk="FAKE.write(0,'Hi! Schöner Hut');FAKE.write(1,'Where are you? I am by the big tree next to the lake')"):
+        ev("if(COS.typing)COS.hush();if(!$('menuWrap').hidden)closeMenu();document.querySelector('.coLog').replaceChildren();SUNUP(.6);%s;1"%js);ev("%s;STEP(1,.05);1"%talk);time.sleep(.6);ev("COS.place();renderer.render=RR0;STEP(2,.03);renderer.render=RR1;1");time.sleep(.2);open('%s/over_%s.jpg'%(d,n),'wb').write(raw('shot'));print(n,flush=True)
+    ev("FAKE.set('there');1");pic('first','fp.tp=false');pic('third-writing',"fp.tp=true;COS.say();$('coTx').value='I see you'")
+    ev("COS.hush();togglePins();STEP(2,.05);1");until("!COS.face.q.length&&!COS.face.J&&document.querySelector('.coWho').childElementCount",25);pic('tab');ev("togglePins();1")
+    pic('lost',"FAKE.set('lost')",'1');pic('gone',"FAKE.set('gone')",'1');pic('loading',"FAKE.set('loading');fp.tp=false",'1')
+    pic('building',"FAKE.set('three');buildHere();STEP(3,.05);COS.say();$('coTx').value='Come and look'");pic('car',"COS.hush();setTool('pick');backHere();fp.tp=true;STEP(2,.05);CIN_();CD(8,[])")
 A=sys.argv[1:]
 if A[:1]==['pictures']:post('reload','1920,1080');game();fake();pictures(A[1],A[2:]);sys.exit()
+if A[:1]==['over']:post('reload','1920,1080');game();fake();over(*A[1:3]);sys.exit()
 A=A or'without sizes idle host guest chat news hostile title'.split();post('reload','1280,720')
 if A!=['title']:game()
 for i,k in enumerate(A):
