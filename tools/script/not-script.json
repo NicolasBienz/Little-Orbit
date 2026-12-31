@@ -1,4 +1,25 @@
 {
+ "painted": {
+  "images/pn_listen_to_him.webp": [
+   "LISTEN TO HIM"
+  ],
+  "images/wl_wcomi.webp": [
+   "MEANWHILE...",
+   "ARE WE THERE YET?",
+   "ZOOM!",
+   "SPLAT",
+   "TO BE CONTINUED"
+  ],
+  "models/deco/phone.glb": [
+   "REDIAL"
+  ],
+  "models/food/dive_tank1.glb": [
+   "O2"
+  ],
+  "models/food/dive_tank2.glb": [
+   "O2"
+  ]
+ },
  "rules": [
   {
    "why": "messages for the programmer, never on the screen",

@@ -28,6 +28,13 @@
 | *The neon sign on legs* | OPEN |
 | | PLAY |
 | *Computer screen, a planet without machines* | No machines yet |
+| *The painting of a white dog* | LISTEN TO HIM |
+| *The wall that looks like a page of a comic* | ZOOM! |
+| *over the next picture of that wall* | MEANWHILE... |
+| *a small planet says in it* | ARE WE THERE YET? |
+| *a purple blot* | SPLAT |
+| *in the corner* | TO BE CONTINUED |
+| *The green button on the telephone* | REDIAL |
 
 ## On the car and the tools
 
@@ -35,6 +42,7 @@
 |---|---|
 | *The car's number plate* | ECUADOR |
 | | LTO-1930 |
+| *Oxygen tanks for diving* | O2 |
 | *The hand drill* | DRILL |
 | | ⚠ MINING CO. |
 | *The pencil you fight with* | ORBIT 2B |

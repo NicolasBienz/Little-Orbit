@@ -5,13 +5,14 @@
     node tools/script/check.mjs      # is the folder still right? ends with "ok" (about 10 seconds)
     node tools/script/index.mjs      # writes the index, the folders' lists and the links on every page again
 
-Both need eslint (`npm i -g eslint`), like the lint: its parser reads `src/js`.
+Both need eslint (`npm i -g eslint`), like the lint: its parser reads `src/js` and `src/loader.js`; the words of `src/page.html` and `desktop/splash.html` are read as well.
 
 ## After a change in the game
 
 `check.mjs` tells three things; `check.mjs --missing 13t2`, `--old` or `--links` tells only one of them, for one file:
 
 - **`missing: 13t2-pip-jobs.js:134.1 …`** A new text of the game stands on no page. Write it on the page where the player meets it. If it is no script (the name of a thing, a button, a stat, code), add it to `not-script.json`: to `rules` if there will be more of its kind (`file`, `ctx` = what the string is handed to, `text`: regular expressions; `why` says what they are), else to `lines` under its reason. A rule that is no longer used is reported too.
+- **Words in a picture or a model** (a painting, a wall, the telephone) are seen by no program. Whoever adds such a picture writes them into `not-script.json` under `painted` (file: words) and on `script/14-everywhere/07-signs.md`.
 - **`not in the game any more: script/03-pips-planet/02-small-talk.md:14 …`** The line was changed or taken out in `src/js` (put the new words on the page), or somebody has changed it on the page (next part).
 - **`link goes nowhere`, `no such place`, `the index is old`**: `index.mjs`, then look again.
 

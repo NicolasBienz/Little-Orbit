@@ -1,4 +1,4 @@
-/* Every string of src/js, and the words of src/page.html, that could be read by a player, with where it stands and what it is handed to.
+/* Every string of src/js and src/loader.js, and the words of src/page.html and desktop/splash.html (the first window of the Windows game), that could be read by a player, with where it stands and what it is handed to.
    node tools/script/find.mjs [file or part of its name] [word]     prints file:line.n  context  text
    collect() gives all strings (a chain of + is one string, `${…}` and variables in it are holes), isText(e) says which of them look like language.
    check.mjs builds on it. Needs eslint (npm i -g eslint): acorn comes with it, as in tools/lead/lint.mjs. */
@@ -7,11 +7,10 @@ export const SRC=new URL('../../src/js/',import.meta.url).pathname;
 const rq=createRequire(fs.realpathSync(execSync('which eslint').toString().trim())),acorn=rq('acorn');
 const name=n=>!n?'':n.type==='Identifier'?n.name:n.type==='MemberExpression'?name(n.object)+'.'+(n.computed?'[]':n.property.name||''):n.type==='CallExpression'?name(n.callee)+'()':n.type==='ChainExpression'?name(n.expression):n.type==='ThisExpression'?'this':'';
 /* {f file, l line, c column, n which string of that line, ctx what it's handed to ('fn:pipTalk>pipSay(0)'), p parts: text or {h:'expression'}} */
-export function collect(D=SRC,only){const out=[];
- for(const f of fs.readdirSync(D).filter(f=>f.endsWith('.js')&&(!only||f.includes(only))).sort()){
-  let s=fs.readFileSync(D+f,'utf8');/* the block that holds the whole game opens in 00 and closes in 14 */if(f.startsWith('00-'))s+='\n}';if(f.startsWith('14-'))s='{'+s;
-  let A;try{A=acorn.parse(s,{ecmaVersion:'latest',sourceType:'module',locations:true,ranges:true});}catch(e){console.error(f,'does not parse:',e.message);continue;}
-  const mine=[],add=(n,p,ctx,sub)=>{const q=[];/* '{name}' in a line is filled in later: a hole too */p=p.flatMap(x=>typeof x==='string'&&/\{[a-z]\w{0,11}\}/i.test(x)&&!/[;=]/.test(x)?x.split(/(\{[a-z]\w{0,11}\})/i).filter(Boolean).map(y=>/^\{\w+\}$/.test(y)?{h:y}:y):[x]);for(const x of p)if(typeof x==='string'&&typeof q[q.length-1]==='string')q[q.length-1]+=x;else q.push(x);mine.push({f,l:n.loc.start.line,c:n.loc.start.column+(sub||0)*1e-3,r:n.range,ctx,p:q});};
+export function collect(D=SRC,only){const out=[],want=f=>!only||f.includes(only),read=f=>fs.existsSync(D+f)?fs.readFileSync(D+f,'utf8'):'';
+ const code=(f,s,l0=0)=>{
+  let A;try{A=acorn.parse(s,{ecmaVersion:'latest',sourceType:'module',locations:true,ranges:true});}catch(e){console.error(f,'does not parse:',e.message);return;}
+  const mine=[],add=(n,p,ctx,sub)=>{const q=[];/* '{name}' in a line is filled in later: a hole too */p=p.flatMap(x=>typeof x==='string'&&/\{[a-z]\w{0,11}\}/i.test(x)&&!/[;=]/.test(x)?x.split(/(\{[a-z]\w{0,11}\})/i).filter(Boolean).map(y=>/^\{\w+\}$/.test(y)?{h:y}:y):[x]);for(const x of p)if(typeof x==='string'&&typeof q[q.length-1]==='string')q[q.length-1]+=x;else q.push(x);mine.push({f,l:n.loc.start.line+l0,c:n.loc.start.column+(sub||0)*1e-3,r:n.range,ctx,p:q});};
   const src=n=>s.slice(...n.range),isStr=n=>n.type==='Literal'&&typeof n.value==='string'||n.type==='TemplateLiteral',plus=n=>n.type==='BinaryExpression'&&n.operator==='+';
   const leaves=n=>plus(n)?[...leaves(n.left),...leaves(n.right)]:[n];
   const parts=(L,ctx,inner)=>{const p=[];for(const n of L){if(n.type==='Literal'&&typeof n.value==='string')p.push(n.value);else if(n.type==='TemplateLiteral')n.quasis.forEach((q,i)=>{p.push(q.value.cooked??q.value.raw);if(i<n.expressions.length){p.push({h:src(n.expressions[i])});inner.push(n.expressions[i]);}});else{p.push({h:src(n)});inner.push(n);}}return p;};
@@ -33,10 +32,12 @@ export function collect(D=SRC,only){const out=[];
    if(n.type==='ImportDeclaration'||n.type==='ExpressionStatement'&&n.directive)return;
    for(const k in n){if(k==='type'||k==='loc'||k==='range'||k==='start'||k==='end')continue;const v=n[k];if(Array.isArray(v))for(const x of v)on(x);else if(v&&typeof v.type==='string')on(v);}};
   walk(A,'');
-  mine.sort((a,b)=>a.l-b.l||a.c-b.c||b.r[1]-a.r[1]);let l=0,i=0;for(const e of mine){if(e.l!==l){l=e.l;i=0;}e.n=++i;out.push(e);}}
- /* the words of src/page.html (main menu, loading picture, Esc menu); ctx = the ids they stand in */
- const pg=D+'../page.html';if((!only||'page.html'.includes(only))&&fs.existsSync(pg)){const s=fs.readFileSync(pg,'utf8'),st=[];let l=1,n=0,last=0;for(const m of s.matchAll(/<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1>|<\/?([a-z][\w-]*)([^<>]*)>|[^<]+/gi)){const t=m[0],at=m.index;l+=s.slice(last,at).split('\n').length-1;last=at;if(m[2]){const g=m[2].toLowerCase();if(t[1]==='/'){const i=st.map(x=>x.g).lastIndexOf(g);if(i>=0)st.length=i;}else if(!/\/>$/.test(t)&&!/^(input|br|img|link|meta|hr)$/.test(g))st.push({g,id:(t.match(/\bid="([^"]+)"/)||t.match(/\bdata-m="([^"]+)"/)||[])[1]});}
-   else if(t[0]!=='<'&&/\S/.test(t))out.push({f:'page.html',l,c:0,n:++n,ctx:'page'+st.map(x=>x.id?'>#'+x.id:'').join('')+'>'+(st[st.length-1]?.g||''),p:[t.trim()],r:[at,at+t.length]});}}
+  mine.sort((a,b)=>a.l-b.l||a.c-b.c||b.r[1]-a.r[1]);let l=0,i=0;for(const e of mine){if(e.l!==l){l=e.l;i=0;}e.n=++i;out.push(e);}};
+ for(const f of fs.readdirSync(D).filter(f=>f.endsWith('.js')&&want(f)).sort())/* the block that holds the whole game opens in 00 and closes in 14 */code(f,(f.startsWith('14-')?'{':'')+read(f)+(f.startsWith('00-')?'\n}':''));
+ if(want('loader.js'))code('loader.js',read('../loader.js'));
+ /* the words of src/page.html (main menu, loading picture, Esc menu) and of the Windows game's first window; ctx = the ids they stand in */
+ for(const p of['../page.html','../../desktop/splash.html']){const f=p.replace(/.*\//,''),s=read(p),st=[];if(!s||!want(f))continue;let l=1,n=0,last=0;for(const m of s.matchAll(/<!--[\s\S]*?-->|<![a-z][^>]*>|<(script|style)\b[\s\S]*?<\/\1>|<\/?([a-z][\w-]*)([^<>]*)>|[^<]+/gi)){const t=m[0],at=m.index;l+=s.slice(last,at).split('\n').length-1;last=at;if(m[1]==='script'&&f!=='page.html')code(f,t.replace(/^<[^>]*>|<\/script>$/g,''),l-1);if(m[2]){const g=m[2].toLowerCase();if(t[1]==='/'){const i=st.map(x=>x.g).lastIndexOf(g);if(i>=0)st.length=i;}else if(!/\/>$/.test(t)&&!/^(input|br|img|link|meta|hr)$/.test(g))st.push({g,id:(t.match(/\bid="([^"]+)"/)||t.match(/\bdata-m="([^"]+)"/)||[])[1]});}
+   else if(t[0]!=='<'&&/\S/.test(t))out.push({f,l,c:0,n:++n,ctx:'page'+st.map(x=>x.id?'>#'+x.id:'').join('')+'>'+(st[st.length-1]?.g||''),p:[t.trim()],r:[at,at+t.length]});}}
  return out;}
 export const show=(e,H=h=>'${'+h+'}')=>e.p.map(x=>typeof x==='string'?x:H(x.h)).join('');
 const ENT={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' ',middot:'·',hellip:'…',rsquo:'’',lsquo:'‘',ldquo:'“',rdquo:'”',times:'×',ndash:'–',mdash:'—',deg:'°',thinsp:' ',shy:''};

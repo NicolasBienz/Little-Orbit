@@ -6,11 +6,17 @@
 
 | *When* | What the screen says |
 |---|---|
+| *The Windows game, before anything else* | Looking for a new version |
+| *there is one* | Updating: [how many] of [how many] MB |
+| *then* | Starting |
 | *The first picture, while the game loads* | Planting the planet… |
 | *You press Play before your account has answered* | Looking for your saved game… |
 | *Something big is still on its way* | Checking if O2 levels are safe… |
 | *You want to place a thing that isn't there yet* | Fetching the [thing]… |
 | *The same with several things* | Fetching your things… |
+| *The game can't be loaded* | Little Orbit couldn’t load. Check your connection and reload the page. |
+| *It is loaded, but doesn't start* | Something went wrong while starting Little Orbit. Reload the page to try again. ([what went wrong]) |
+| *Somebody opens the game's file by hand* | Little Orbit can’t start from a double-clicked file. Run “python3 -m http.server” in its folder and open localhost:8000 |
 
 ## Your save
 
