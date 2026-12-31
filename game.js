@@ -88184,7 +88184,7 @@ const free=(T,st)=>!st.dv&&!st.wr&&!(st.zen>.02)&&!st.lie&&!st.bath&&!st.board&&
 IBG.want=(T,st)=>{if(st.inv!==undefined)return st.inv>.02;if(T===TOON.av)return!$('inv').hidden&&!!fp&&!!fp.tp&&!invaFirst()&&!fp.inRocket&&!fp.dive&&!fp.hs&&!intro&&!CAR.on&&!flight&&!SEAC.on&&fp.emote==null&&!VIT.use&&!VIT.down;return!!T.bagNet;};
 /* where the camera is: he turns so that we see him and the bag from the side */
 const own_=T=>T===TOON.av;
-const face=(T,S,mode)=>{const p=T.root.parent;S.yaw=0;S.s=1;if(!p)return;p.updateWorldMatrix(true,false);_v.copy(camera.position).applyMatrix4(_m.copy(p.matrixWorld).invert());let a=Math.atan2(_v.x,_v.z);/* 0 before him, + to his left, ±PI behind */if(a<-.6&&a>-2.4)S.s=-1;const s=S.s;a*=s;if(a<0&&a<-2.3)a+=2*PI;const to=mode==='s'||mode==='low'?cl(a,.86,1.22):cl(a,.9,2.0);/* a little from the front: his face counts */S.yaw=(a-to)*s;if(mode==='sit'||mode==='swim')S.yaw*=mode==='sit'?.25:.8;};
+const face=(T,S,mode)=>{const p=T.root.parent;S.yaw=0;S.s=1;if(!p)return;/* a friend stands as he stands at his own place (13zy-co-4people) */if(T.bgY){S.yaw=T.bgY.y;S.s=T.bgY.s<0?-1:1;return;}p.updateWorldMatrix(true,false);_v.copy(camera.position).applyMatrix4(_m.copy(p.matrixWorld).invert());let a=Math.atan2(_v.x,_v.z);/* 0 before him, + to his left, ±PI behind */if(a<-.6&&a>-2.4)S.s=-1;const s=S.s;a*=s;if(a<0&&a<-2.3)a+=2*PI;const to=mode==='s'||mode==='low'?cl(a,.86,1.22):cl(a,.9,2.0);/* a little from the front: his face counts */S.yaw=(a-to)*s;if(mode==='sit'||mode==='swim')S.yaw*=mode==='sit'?.25:.8;};
 const world=(T,p,s)=>T.root.localToWorld(_v.set(p.x*s,p.y,p.z));
 /* ---- what the acts ask for ---- */
 const wire=(T,S,own)=>{S.T=T;const near=()=>{if(own)return 1;const d=T.root.getWorldPosition(_v).distanceTo(camera.position);return d>14?0:Math.max(0,1-d/14)*.7;};
@@ -96001,7 +96001,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'b12d81b9d68d',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'6d3e8ddbe3df',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -96397,7 +96397,7 @@ const nn=nul(-9,9),HAND=obj({w:num(0,1,100),p:vec(6),m:vec(6),pole:vec(3,100),pa
   G:obj({k:num(0,1,100),kick:num(0,1,100),th:num(-3,3,100),len:num(0,3,100),pitch:num(-1.7,1.7,200)}),F:obj({k:str(of('reload','empty','rs','ro','re','look','dry')),q:int(0,1e7),n:nin(0,999),a:int(0,1),s:int(0,1e7),d:tri(1,200)}),j:obj({k:num(0,1,50),on:int(0,1),lx:num(-1.5,1.5,50),lz:num(-1.5,1.5,50)}),
   o:obj({puff:num(0,3,50),blue:num(0,1,50),mouth:nin(0,9),choke:num(0,2,50)}),P:num(0,1,50),T:obj({k:num(0,1,100),kick:num(0,1,100),pitch:num(-1.7,1.7,200),sway:num(-3,3,100),fl:num(0,2,100),shk:num(-2,2,100),prs:num(0,1,50),go:num(0,2,100),t:nul(0,600,50),di:nul(0,60,50),left:int(0,1),see:int(0,1)}),D:obj({un:int(0,1),vest:num(0,1,50)}),
   q:MQ,m:MV,d:DV,J:obj({k:num(0,1,200),m:str(of('up','land','fail')),t:num(0,20,200),v:num(-60,60,50),l:num(0,9,100)}),i:SEAT,W:obj({sg:int(-1,1),v:num(0,30,50),cl:num(0,1,100),tu:num(-4,4,200),d:num(-1,3,500),n:vec(1,500)}),c:CAR_,
-  C:int(0,3),g:num(0,1,50),A:obj({id:str(k=>own(LIA.A,k),12),t:num(0,20,100),d:num(0,20,50),k:num(0,1,50)}),H:obj({p:vec(6,500),t:num(0,60,200),T:num(0,60,200),w:int(0,1)}),b:str(KEY),R:obj({m:str(of('fly','pull','back')),p:vec(40,100),w:num(0,1,50),e:num(-2,2,50),t:num(0,9,50)}),x:obj({p:vec(6,500),q:list(4,num(-1,1)),k:str(KEY)})},
+  C:int(0,3),I:obj({s:int(-1,1),y:num(-4,4,100)}),g:num(0,1,50),A:obj({id:str(k=>own(LIA.A,k),12),t:num(0,20,100),d:num(0,20,50),k:num(0,1,50)}),H:obj({p:vec(6,500),t:num(0,60,200),T:num(0,60,200),w:int(0,1)}),b:str(KEY),R:obj({m:str(of('fly','pull','back')),p:vec(40,100),w:num(0,1,50),e:num(-2,2,50),t:num(0,9,50)}),x:obj({p:vec(6,500),q:list(4,num(-1,1)),k:str(KEY)})},
  SK=Object.keys(S_),
  ROW={w:v=>{const o={};for(const k of SK){const x=S_[k].w(v[k]);if(x)o[k]=x;}return o;},c:x=>{const o={};if(obj1(x))for(const k of SK)if(own(x,k)){const y=S_[k].c(x[k]);if(y)o[k]=y;}return o;},r:x=>{const o={};for(const k of SK)o[k]=S_[k].r(x[k]||0);return o;},
   m:(a,b,k)=>{const o={};for(const n of SK)o[n]=S_[n].m(a[n],b[n],k);return o;},go:(a,d)=>{const o={...a};for(const n of SK)if(S_[n].go)o[n]=S_[n].go(a[n],d);return o;}};
@@ -96415,7 +96415,7 @@ const inHand=()=>{if(!fp.inRocket&&!fp.hs){const C=RSL.carry||RSL.show;if(C)retu
 const wCar=P=>{const O=CAR.on&&fp&&(P===CARF.P||CARF.D&&P===CARF.D.P)?CAR.on:null,side=O&&O.ph!=='drive'&&typeof carSide==='function'?carSide()*(P.open||0):0;return{...P,/* a hand without a weight holds on */hands:P.hands?P.hands.map(H=>H&&{...H,w:H.w??1}):null,head:P.head?[P.head[0],P.head[1],0]:null,show:P.show?1:0,...(O?{key:O.key,dL:Math.max(0,side),dR:Math.max(0,-side),st:CAR.st,gear:String(CAR.gear)}:{})};};
 /* st = what toonAnim got, tp = he was drawn */
 const facts=(st,tp)=>{const F={},S=fp.sit,hs=fp.hs,zen=(st.zen||0)>.02,plain=!st.dv&&!st.car&&!zen;let f=0;const bit=(c,n)=>{if(c)f|=F_[n];};for(const n of['board','sit','lie','bath','air','swim','under'])bit(st[n],n);
-  const bag=plain&&(IBG.me&&IBG.me.ph||!tp&&!$('inv').hidden&&!hs);bit(bag,'inv');bit((profile.bandT||0)>0,'band');bit(S&&S.bed&&(!hs||hs.zz),'zz');bit(needs().wash<NEED_LOW,'fly');bit(HSP&&HSP.g.parent&&HSP.g.visible&&S&&S.wc,'paper');bit(TOON.av&&TOON.av.U.uGone.value>.5,'gone');F.f=f;
+  const bag=plain&&(IBG.me&&IBG.me.ph||!tp&&!$('inv').hidden&&!hs);bit(bag,'inv');if(bag&&IBG.me&&IBG.me.ph&&tp)F.I={s:IBG.me.s,y:IBG.me.yaw};bit((profile.bandT||0)>0,'band');bit(S&&S.bed&&(!hs||hs.zz),'zz');bit(needs().wash<NEED_LOW,'fly');bit(HSP&&HSP.g.parent&&HSP.g.visible&&S&&S.wc,'paper');bit(TOON.av&&TOON.av.U.uGone.value>.5,'gone');F.f=f;
   if(st.air)F.v=st.vy;F.y=st.headYaw;F.p=st.headPitch;F.l=st.lean;F.k=st.sitK;F.z=st.zen;F.w=st.wall;F.u=st.flip;F.t=st.trip;F.e=st.eat;F.g=BRY.gr||0;F.C=+CLO.home();
   if(st.car){F.c=wCar(st.car);return F;}
   if(st.dv){F.d={...st.dv,hands:st.dv.hands?st.dv.hands.map(H=>H&&H.w?{...H,p:H.m?null:H.p&&loc(H.p)}:null):null};if(f&F_.fly)F.f&=~F_.fly;return F;}
@@ -96466,7 +96466,7 @@ const make=L=>{const C=TOON.cfg;TOON.cfg={...C,bag:null,wear:null,hatUp:0,...L};
 const baseJ=L=>JSON.stringify(L,(k,v)=>['wear','nw','tl','dv','dr','hb','jp','gf','bag'].includes(k)?undefined:v);
 /* clothes, bag, tools and gear change on him, only another skin or other eyes make a new figure */
 const dress=X=>{const T=X.T,L=X.L;if(!T)return;T.co=X;T.own=false;T.wear=L.wear||null;T.bagId=L.bag||null;T.toolLook=L.tl||{};X.wr={w:L.wear||null,2:L.nw||null,3:null};if(L.wear){const r={};for(const k in L.wear)if(!BED.includes(k))r[k]=L.wear[k];X.wr[3]=Object.keys(r).length?r:null;}X.dv=L.dv?{slots:L.dv.s,col:L.dv.c,un:0,vest:0}:null;X.dress=1;};
-COP.look=(id,l)=>{const X=add(id),c=COP.cleanLook(l)||{...looks0},j=baseJ(c);X.L=c;if(X.T&&X.j!==j){dead(X.T);X.T=null;}X.j=j;dress(X);};
+COP.look=(id,l)=>{const X=add(id),c=COP.cleanLook(l)||{...looks0},j=baseJ(c);X.L=c;X.j=j;dress(X);/* another skin: the figure he has stays until the new one is made (one) */};
 COP.name=(id,n)=>{const X=add(id);X.n=plain(n,24);};
 const plain=(t,n)=>typeof t==='string'?t.slice(0,n*4).replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]/g,' ').replace(/\s+/g,' ').trim().slice(0,n):'';
 COP.drop=id=>{const X=P.get(id);if(!X)return;P.delete(id);dead(X.T);for(const o of[X.bd,X.zr,X.rope&&X.rope.G])if(o)o.removeFromParent();if(X.zr)X.zr.material.dispose();if(X.rb){X.rb.removeFromParent();X.rb.geometry.dispose();X.rb.material.dispose();}boardBack(X);strapOff(X);X.g.removeFromParent();for(const e of[X.el,X.bu])if(e)e.remove();COP.rocket(id,null);};
@@ -96485,7 +96485,7 @@ const slope=(A,B,C,out)=>{/* metres don't matter here: directions a second, at B
 /* where he is at t (ms on his clock) → o {d, h, q, air, vy, k, A, B} */
 const O1={d:new V3(),q:new Q4()},O2={d:new V3(),q:new Q4()};
 const spot=(X,t,o)=>{const L=X.buf;let i=L.length-1;while(i>0&&L[i].s>t)i--;const A=L[i],B=L[i+1];o.A=A;o.B=B&&!B.gone&&!A.gone?B:null;o.i=i;o.vy=0;o.jump=0;if(A.gone){o.air=0;return o;}const fa=read(A),aa=!!(fa.f&F_.air),W=o.B;o.k=0;
-  if(!W){/* nothing newer: on the way he was going, slower and slower */const x=cl((t-A.s)/1e3,0,3),e=.20*(1-Math.exp(-x/.20));slope(L[i-1],A,null,_t0);if(fa.f&(F_.sit|F_.lie)||fa.c||fa.d)_t0.set(0,0,0);o.d.copy(A.d).addScaledVector(_t0,e).normalize();o.q.copy(A.q);o.l=A.l;o.z=A.z;o.air=aa;o.x=x;
+  if(!W){/* nothing newer: a tenth of a second on as he was going, then slower and slower */const x=cl((t-A.s)/1e3,0,3),e=x<.11?x:.11+.13*(1-Math.exp(-(x-.11)/.13));slope(L[i-1],A,null,_t0);if(fa.f&(F_.sit|F_.lie)||fa.c||fa.d)_t0.set(0,0,0);o.d.copy(A.d).addScaledVector(_t0,e).normalize();o.q.copy(A.q);o.l=A.l;o.z=A.z;o.air=aa;o.x=x;
     if(aa&&!fa.W){const g=fa.f&F_.swim?7:14*FPG.g,x1=Math.min(x,1.2),y=A.h+fa.v*x1-.5*g*x1*x1,G=X.gr??-1e9;o.h=Math.max(y,Math.min(A.h,G));o.vy=fa.v-g*x1;if(x>.05&&(X.gt||0)<t){X.gt=t+120;try{X.gr=fpGround(o.d,A.h,.3);}catch(e){}}if(X.gr!=null&&o.h<=X.gr+.01){o.h=X.gr;o.air=0;}}else o.h=A.h;return o;}
   X.gr=null;const D=(W.s-A.s)/1e3,k=o.k=cl((t-A.s)/(W.s-A.s),0,1),x=k*D,fb=read(W),ab=!!(fb.f&F_.air),far=A.d.distanceTo(W.d)*R,dh=W.h-A.h;o.x=0;o.l=mix(A.l,W.l,k);o.z=mix(A.z,W.z,k);
   if(far/D>65||Math.abs(dh)/D>60){/* put somewhere else */o.d.copy(A.d);o.h=A.h;o.q.copy(A.q);o.air=aa;o.k=0;o.B=null;o.jump=1;return o;}
@@ -96514,7 +96514,7 @@ const one=(X,now,dt,C,cr)=>{const L=X.buf;if(!L.length||X.off==null){X.want=0;sh
   /* worth drawing? */
   const p=X.g.position,dist=p.distanceTo(C),pr=p.length()+1.8*o.z,see=dist<COP.FAR*6&&(cr<R+.5||Math.acos(cl(p.dot(C)/(p.length()*cr),-1,1))<Math.acos(Math.min(1,(R-2)/cr))+Math.acos(Math.min(1,(R-2)/pr)));SP.center.copy(p).addScaledVector(d,.8*o.z);SP.radius=2.2*Math.max(1,o.z);const inV=see&&FU.intersectsSphere(SP);
   X.dist=dist;/* my own camera stands in him */const y=_g.copy(C).sub(p).dot(d),in1=dist<2.6&&y>-.2&&y<1.75*o.z&&_g.addScaledVector(d,-y).lengthSq()<.17*o.z*o.z;X.vis=(inV||see&&dist<9)&&!in1?1:0;X.inV=inV&&!in1;
-  if(!X.T&&X.want&&now>X.mk&&now>mkT&&dist<COP.FAR*3){mkT=now+250;X.mk=now+2000;X.T=make(X.L);if(X.T){X.j=baseJ(X.L);X.g.add(X.T.root);dress(X);X.sh=undefined;}}
+  if((!X.T||X.T.cj!==X.j)&&X.want&&now>X.mk&&now>mkT&&dist<COP.FAR*3){mkT=now+250;X.mk=now+(X.T?1000:2000);const T=make(X.L),T0=X.T;if(T){if(T0){T.ph=T0.ph;T.t=T0.t;strapOff(X);dead(T0);}T.cj=X.j;X.T=T;X.g.add(T.root);dress(X);X.sh=undefined;}}
   X.at={p:X.d,y:h,f:X.f,h:1.7*o.z,sit:!!(f&F_.sit),lie:!!(f&F_.lie),air:!!(f&F_.air),swim:!!(f&F_.swim),v:X.v,drawn:X.vis};X.dt=(X.dt||0)+dt;const every=dist>COP.FAR*2?4:dist>COP.FAR||!X.inV?2:1;if(X.T&&X.want&&X.vis&&(++X.skip>=every||X.k<1)){X.skip=0;pose(X,F,Math.min(.05,X.dt),now);X.dt=0;}
   casts(X,dist<16);show(X,dt);events(X,F);if(X.T)trail(X,F,dt);};
 /* coming and going: he pops up, and shrinks away in a puff */
@@ -96533,7 +96533,7 @@ const pose=(X,F,dt,now)=>{const T=X.T,f=F.f,L=X.L,g=X.g,sit=!!(f&F_.sit),sw=!!(f
   let car=null;if(F.c){const c=F.c;car={...c,hip:c.hip||[0,.4,0],sy:c.sy??1,ub:c.ub||[0,0,0],head:c.head||[0,0],show:c.show,feet:[0,1].map(i=>{const o=c.feet&&c.feet[i]||{};return{b:o.b||new V3(i?.1:-.1,.02,.2),n:o.n&&o.n.lengthSq()>.1?o.n:new V3(0,1,0),t:o.t&&o.t.lengthSq()>.1?o.t:new V3(0,0,1),...(o.out!=null?{out:o.out}:{}),...(o.bend!=null?{bend:o.bend}:{}),...(o.ku!=null?{ku:o.ku}:{}),...(o.kz!=null?{kz:o.kz}:{})};}),
      hands:[0,1].map(i=>{const o=c.hands&&c.hands[i];return o&&o.w>0&&o.p?{w:o.w,p:o.p,u:o.u&&o.u.lengthSq()>.1?o.u:new V3(1,0,0),f:o.f&&o.f.lengthSq()>.1?o.f:new V3(0,0,1),pole:o.pole||new V3(i?.8:-.8,-.6,-.3),v:o.v}:null;})};if(car.roof==null)delete car.roof;}
   else if(F.d){const D=F.d;st.dv={...D};for(const k in st.dv)if(st.dv[k]==null)delete st.dv[k];if(D.hands){st.dv.hands=D.hands.map(H=>{if(!H||!H.w||!H.m&&!H.p)return null;const o={w:H.w};if(H.m)o.m=H.m;else o.p=world(X,H.p);if(H.pole&&H.pole.lengthSq()>.01)o.pole=H.pole;if(H.palm&&H.palm.lengthSq()>.01)o.palm=H.palm;if(H.dir&&H.dir.lengthSq()>.01)o.dir=H.dir;return o;});}}
-  X.act=F.A&&F.A.id?F.A:null;X.hnd=F.H&&F.H.p?F.H:null;X.gc=F.g||0;if(T.U.uGone)T.U.uGone.value=f&F_.gone?1:0;
+  X.act=F.A&&F.A.id?F.A:null;X.hnd=F.H&&F.H.p?F.H:null;X.gc=F.g||0;T.bgY=F.I&&F.I.s?F.I:null;if(T.U.uGone)T.U.uGone.value=f&F_.gone?1:0;
   DRU.as=L.dr||'';try{if(car){st.dv=undefined;delete st.dv;delete st.air;const{board,sit:_s,...rest}=st;carFig(T,dt,car,{...rest,air:false,speed:0,vy:0,swim:false,sit:false,lie:false,held:null,swing:null,seat:null});}else toonAnim(T,dt,st);}finally{DRU.as=null;}
   /* his body turned into a blow: back again (only your own does that by itself, 12s2) */if(!T.lhq&&Math.abs(T.root.rotation.y)>1e-4)T.root.rotation.y*=Math.pow(.8,dt*60);
   boardOf(X,F,dt,now);strapOf(X,F);small(X,F,dt);paper(X,f);if(hk||X.rope)GRP.show(X,hk&&T.grpG,hk&&world(X,hk.p),hk?hk.w:0,hk?hk.t:0,hk&&hk.m==='back');
