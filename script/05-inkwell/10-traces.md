@@ -128,7 +128,6 @@
 - Not yet. Wait for the hand on the handle
 - Only passing. You close the blinds for a bit
 - Whoever tried the door: [tall / broad shoulders / round / slim / short].
-- Whoever tried the door: [tall / broad shoulders / round / slim / short]
 
 ---
 

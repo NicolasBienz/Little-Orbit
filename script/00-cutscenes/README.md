@@ -9,7 +9,7 @@ The films of the whole game, in the order you can see them. The narrators Bers a
 | [The opening story](01-opening-story.md) | [In the rocket](01-opening-story.md#in-the-rocket) · [The asteroid](01-opening-story.md#the-asteroid) · [The fall](01-opening-story.md#the-fall) | Bers, Yuni | 12 |
 | [The alien asks to come with you](02-the-alien-asks.md) |  | The alien helper | 8 |
 | [The end of Provisional Home](03-the-end-of-provisional-home.md) |  | The screen | 3 |
-| [The rescue of the alien](04-the-rescue.md) |  | The screen | 14 |
+| [The rescue of the alien](04-the-rescue.md) |  | The screen | 13 |
 | [The films on Pip's planet](05-pips-planet-films.md) | [The stars on the hill](05-pips-planet-films.md#the-stars-on-the-hill) · [Pip's song](05-pips-planet-films.md#pips-song) · [Pip's birthday](05-pips-planet-films.md#pips-birthday) · [The harvest festival](05-pips-planet-films.md#the-harvest-festival) | Pip | 17 |
 | [Lumbra: the book](06-lumbra-the-book.md) |  | The voice of the book | 11 |
 | [Lumbra: the lamplighter](07-lumbra-the-lamplighter.md) | [You arrive](07-lumbra-the-lamplighter.md#you-arrive) · [You light a tower](07-lumbra-the-lamplighter.md#you-light-a-tower) · [All four towers burn](07-lumbra-the-lamplighter.md#all-four-towers-burn) · [On top of the Great Candle](07-lumbra-the-lamplighter.md#on-top-of-the-great-candle) | Lila, Ambrosio, The Snuffer, Musgo, Doña Tinta, Don Péndulo, Abuelo Cometa | 14 |

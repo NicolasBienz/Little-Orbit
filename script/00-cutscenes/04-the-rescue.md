@@ -28,7 +28,7 @@
 
 *If you had said "Good luck with that":*
 
-- **SCREEN:** 👽🚀🙏
+**SCREEN:** 👽🚀🙏
 
 *He climbs in.*
 
@@ -40,13 +40,11 @@
 
 *You land on New Home.*
 
-**SCREEN:** 🎉 You rescued the alien! He's moved in on New Home, ready to help you build again
-
 **SCREEN:** 🎉 You brought the alien home! He's moved in on New Home, ready to help you build again
 
 *You come back without him:*
 
-- **SCREEN:** Heading back…
+**SCREEN:** Heading back…
 
 **SCREEN:** Back on [the planet you are on]
 

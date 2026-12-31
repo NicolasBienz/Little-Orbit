@@ -13,7 +13,6 @@
 ## Moving it to another place
 
 - Put the mailbox here
-- [data-p=mbhere]
 - No free place beside this lot
 - The mailbox stands here now
 - That spot is in the water

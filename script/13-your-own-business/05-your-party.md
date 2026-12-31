@@ -12,7 +12,7 @@
 - **SCREEN:** Not enough for the invitations
 - **SCREEN:** Invitations sent · it starts in [how many] minutes
 - **SCREEN:** Invitations sent · the first guests are on their way
-- **SCREEN:** Other playersThe lot is too big to send *(in the party's window: other players can't come)*
+- **SCREEN:** Other players · The lot is too big to send *(in the party's window: other players can't come)*
 
 *What would make it better:*
 

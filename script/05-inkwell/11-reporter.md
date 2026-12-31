@@ -19,7 +19,15 @@
 
 *You pick one of [twenty stories](12-stories-one.md).*
 
-**MRS COLUMN:** [Who it is about] is at [the place]. [the witness] [and another witness saw it / saw it]. [The other paper is on it already.][What's left of it is at the place: I want that on my front page. Two voices / A picture, three voices / A picture, two voices], and be quick: we print in [four to twelve] minutes.
+**MRS COLUMN:** [Who it is about] is at [the place]. [The witness] saw it. [What she wants], and be quick: we print in [how many] minutes.
+
+*What she wants is one of these:*
+
+- A picture, two voices
+- A picture, three voices *(when two people saw it)*
+- What’s left of it is at [the place]: I want that on my front page. Two voices
+
+*On some days she also says:* The other paper is on it already.
 
 - **YOU:** Hold the front page
 
@@ -94,7 +102,6 @@
 
 - Front page!
 - Too far away · Too close · Not in the middle
-- Not in the middle
 - A bit dull. Get them talking first
 - [Who it is about] isn’t in it · Nobody in it · That isn’t it
 - No plates left
@@ -168,7 +175,10 @@
 
 ## In the corner of the screen
 
-- No story · Mrs Column, · To Mrs Column, · · or print it
+- *Before you have a story:* No story · Mrs Column, [The Daily Blot]
+- *While you have one:* [who it is about] · [the time that is left, or "late"] · [who you still have to ask]
+- *When you have a voice and a picture:* · or print it
+- *When you have everything:* To Mrs Column, [The Daily Blot]
 
 ---
 

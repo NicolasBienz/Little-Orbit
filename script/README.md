@@ -1,6 +1,6 @@
 # The script of Little Orbit
 
-Everything that anybody says in the game, and everything there is to read in it: 8,413 lines on 199 pages. Click a folder, then a page. Every page has links at its top and bottom: back to this index, and to the page before and after.
+Everything that anybody says in the game, and everything there is to read in it: 8,418 lines on 199 pages. Click a folder, then a page. Every page has links at its top and bottom: back to this index, and to the page before and after.
 
 - [Where it happens](#where-it-happens)
 - [Find a line](#find-a-line)
@@ -14,12 +14,12 @@ Everything that anybody says in the game, and everything there is to read in it:
 
 | Folder | What happens there | Pages | Lines |
 |---|---|---|---|
-| [Cutscenes](00-cutscenes/README.md) | The films, from the opening story to the endings | 13 | 164 |
+| [Cutscenes](00-cutscenes/README.md) | The films, from the opening story to the endings | 13 | 163 |
 | [Provisional Home](01-provisional-home/README.md) | Your first planet, where you crash into the sea. It won't last | 5 | 66 |
-| [New Home](02-new-home/README.md) | Your own planet. You build, and others come to visit | 7 | 174 |
+| [New Home](02-new-home/README.md) | Your own planet. You build, and others come to visit | 7 | 173 |
 | [Pip's planet](03-pips-planet/README.md) | A farm. Pip has jobs, stories and a fair, and becomes a friend | 12 | 431 |
 | [Intergalactic Corner Store](04-corner-store/README.md) | A neon city round a whole planet: markets, building lots, clients | 9 | 411 |
-| [Inkwell](05-inkwell/README.md) | A town in black ink: detective, reporter, musician, magician, cab driver | 22 | 1,424 |
+| [Inkwell](05-inkwell/README.md) | A town in black ink: detective, reporter, musician, magician, cab driver | 22 | 1,431 |
 | [Atlantis](06-atlantis/README.md) | A drowned city with seventeen machines, a walrus and a star whale | 11 | 515 |
 | [Bolon](07-bolon/README.md) | A planet of fried plantain: restaurant, hotel, store, zoo, theme park | 17 | 937 |
 | [Lumbra](08-lumbra/README.md) | A world where the night never ends. You learn magic and light the towers | 14 | 682 |

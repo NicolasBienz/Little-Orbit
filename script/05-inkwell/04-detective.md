@@ -105,9 +105,9 @@
 - **VICTIM:** *(shocked)* They took [the stolen thing], and now they come back! Every night! The handle goes down, and up, and then nothing. I’ve stopped sleeping. I just listen.
 
 - **YOU:** Who’d want it?
-  - **VICTIM:** *(worried)* [Who'd want it?] [suspect, suspect] or [suspect]. They were all round here yesterday. Have a look round, I haven’t touched a thing.
+  - **VICTIM:** *(worried)* Who’d want it? [suspect, suspect] or [suspect]. They were all round here yesterday. Have a look round, I haven’t touched a thing.
 - **YOU:** Who’d write such a thing?
-  - **VICTIM:** *(worried)* [Who’d want to?] [suspect, suspect] or [suspect]. They were all round here yesterday. Have a look round, I haven’t touched a thing.
+  - **VICTIM:** *(worried)* Who’d want to? [suspect, suspect] or [suspect]. They were all round here yesterday. Have a look round, I haven’t touched a thing.
 
 *He adds, if it is that kind of case:*
 

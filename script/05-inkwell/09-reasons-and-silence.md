@@ -39,7 +39,7 @@
 
 *You ask the victim about a thing you found:*
 
-- **YOU:** Ask about the [the thing]
+- **YOU:** Ask about the [thing]
 - **VICTIM:** I swept in here at closing. That wasn’t on the floor then. Whoever took [the stolen thing] dropped it.
 - **VICTIM:** That? That was lying there at noon already. I swept round it. I sweep round most things.
 - **VICTIM:** I swept in here at closing. That wasn’t on the floor then. Whoever brought the letter dropped it.

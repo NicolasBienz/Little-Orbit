@@ -2,7 +2,7 @@
 
 [Index](../README.md) › [Inkwell](README.md) · ← [The long story, part two](19-the-long-story-part-two.md) · [Supper, presents and your name in town](21-supper-and-presents.md) →
 
-*A room above Main Street with your name on the door: a bed, a desk, and a box for letters.*
+*A room over the street with your name on the door: a bed, a desk, and a box for letters.*
 
 *When you go to bed or wake up, wash, or have nothing to pin up:*
 
@@ -40,10 +40,12 @@
 - **LETTER:** You ask a lot of questions for somebody with only two knees.
 - **LETTER:** Nice hat. Be a shame if somebody sat on it.
 
-*signed* A friend. Not yours.*. You can*
+*It is signed* A friend. Not yours. *You can do one of two things:*
 
-- **YOU:** Take it to Grubb · **SCREEN:** Grubb has pinned it up. He likes the handwriting
-- **YOU:** Answer “Thanks, I’ve got three” · **SCREEN:** Somebody laughed in an alley
+- **YOU:** Take it to Grubb
+  - **SCREEN:** Grubb has pinned it up. He likes the handwriting
+- **YOU:** Answer “Thanks, I’ve got three”
+  - **SCREEN:** Somebody laughed in an alley
 
 *After you named the wrong one, the real culprit writes:*
 
