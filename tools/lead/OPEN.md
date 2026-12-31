@@ -30,17 +30,15 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 |---|---|---|
 | friends: the planet at a friend's, the visit, everything together | lead | 13zy-co-1core, -2world, -3visit; tools/friends/visit.py, host.js, things.py |
 | friends: seeing each other (last part) | helper | wk-people, 13zy-co-4people |
-| friends: the screens (merged, last look) | helper | wk-screen, 13zy-co-7screen |
 | friends: the menu card at a guest's, what was never seen live | helper | claude/items-friends-crowd, 13zy-co-6crowd* |
 | friends build with you (step 2) | helper | claude/items-friends-build, 13zy-co-8build* |
+| friends: flying out and fighting together (step 3), first the War Zone | helper | claude/items-friends-out, 13zy-co-9out-* |
 | "a folder with the script of what every narrator says or any npc says, or player" | helper | wk-script, script/, tools/script/ |
 | "add more types of food": oven and grill, eating films with clothes on | helper | claude/items-food24, 12v3z, 13zx-food2-* |
-| "make the restaurants be able to make a menu...": money again with all dishes, one accessor for the card | helper | claude/items-restmenu, 13zx-biz-rest-8-menu* |
 | "add powerlines to transfer the energy...": finishing touches, pictures | helper | claude/items-powerlines, 13zx-pline-* |
 
-Done and merged: the direct line (13zy-co-0line), what one uses all can use (13zy-co-5use), the host's guests, staff and animals (13zy-co-6crowd).
+Done and merged: the direct line (13zy-co-0line), what one uses all can use (13zy-co-5use), the host's guests, staff and animals (13zy-co-6crowd), the friends' screens (13zy-co-7screen), the restaurant's menu card (13zx-biz-rest-8-menu*).
 
-After step 1: friends build with you (2), flying out and fighting together (3).
 Waiting for the user: the Discord application ID (`DISCORD_ID` in 13zy-app-discord is empty, then it is an ordinary update of the game); which end goal the game gets (nothing is built until they pick); a ten-minute test with one friend once step 1 is online.
 Left over from the finished helpers: hotel, restaurant, zoo (sections here), clothes (notes/clothes.md: small flaws), newcomers (tools/lead/open/newcomer1.md, newcomer2.md: what they saw and left).
 Left over from the evening of 28 December: the Red Monster on Hard was never beaten by a test player (5 of 8 eyes at best; the user's x3 enemies and x4 damage kill him: the user decides); 1 drop of 800 fell through a hand; the Automator's first plate with one drill takes 10 minutes, and nobody checked that a real newcomer can pay for each step in time.

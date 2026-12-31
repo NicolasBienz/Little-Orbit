@@ -126,7 +126,7 @@ def wild():
 def crash():
     """his game breaks off in the middle of a visit, without a word; he starts it again: his own is whole. He comes back at once and has his old place, the host has him once"""
     B=before();ok=[visit()];out();b('LINE_WIRE.cut(1e9);1');time.sleep(1);post('/b/again');tools(b);say('   started again:',b("FRDsmall('Cobble')"));live()
-    NEW=r": (null|0|\[\]) > |\.skyT: |\.xp: "# a game started anew adds things, it loses none
+    NEW=r": (null|0|\[\]) > |\.(skyT|xp|dxp\.c): "# a game started anew adds things, it loses none
     ok.append(after(B,new=NEW))
     n=a("JSON.stringify([CO.P.size,CO.see().who.map(p=>p.st||p.n)])");ok.append(visit());time.sleep(1);say('   at the host, before and after:',n,a("JSON.stringify([CO.P.size,CO.see().who.map(p=>p.st||p.n),TL.slice(-4)])"));ok.append(a('CO.P.size')=='1');b('CO.home()');return after(B,new=NEW)and all(ok)
 @case
