@@ -16,7 +16,7 @@ window.ASSET=(()=>{
   const LIST=/*@list*/{}/*list@*/,SIZE=/*@sizes*/{}/*sizes@*//* bytes of each pack */,[NEED,ORDER]=/*@need*/[]/*need@*/,GRP=NEED.map(([g,r])=>[g,new RegExp(r)]),need=k=>GRP.find(g=>g[1].test(k))[0]/* its group, NEED in build.py: when it's needed */,AT_ONCE=8;
   const got={},jobs={},uris={},used={},queue=[],here={}/* the start's files: bytes of each that have arrived */;let busy=0,sum=0,most=0;
   const sleep=ms=>new Promise(r=>setTimeout(r,ms)),boot=()=>document.getElementById('boot');
-  /* on claude.ai (build.py --artifact) models, pictures and sounds come in packs: json files of {'kind/name': its bytes as text} (models gzipped first: LIST's third number is 2), because .glb files aren't served there */
+  /* on claude.ai (build.py --artifact) models, pictures and sounds come in packs. Models: json files of {'kind/name': its bytes as text} (gzipped first: LIST's third number is 2), because .glb files aren't served there */
   const packs={};
   async function get(url){const r=await fetch(url);if(!r.ok)throw new Error(r.status+' '+url);if(!(url in here)||!r.body)return r;
     here[url]=0;return new Response(r.body.pipeThrough(new TransformStream({transform(c,o){here[url]+=c.length;bar();o.enqueue(c);}})));}
@@ -33,7 +33,15 @@ window.ASSET=(()=>{
   /* small sounds: end to end in one .mp3 (LIST: 3, where it begins). It's let go once all of them have been taken; asked for again, it comes again */
   async function cut(url,at,size){const P=await(packs[url]=packs[url]||get(url).then(r=>r.arrayBuffer()).then(b=>{if(b.byteLength!==SIZE[url])throw new Error('only part of '+url+' arrived');return{b,n:Object.keys(LIST).filter(k=>LIST[k][0]===url).length};}).catch(e=>{delete packs[url];throw e;}));
     const b=P.b.slice(at,at+size);if(!--P.n)delete packs[url];return b;}
-  async function fetchIt(k){const[url,size,packed,at]=LIST[k];for(let n=0;;n++){try{const b=packed===3?await cut(url,at,size):packed?await unpack(url,k,packed===2):await(await get(url)).arrayBuffer();if(b.byteLength!==size)throw new Error('only part of '+url+' arrived');return b;}
+  /* small pictures: the frames of one animated .webp (LIST: 4, which frame): `film` in build.py. The n-th frame is found by walking the file, and becomes a .webp of its own again */
+  async function still(url,nth){const P=await(packs[url]=packs[url]||get(url).then(r=>r.arrayBuffer()).then(b=>{const v=new DataView(b),at=[];if(b.byteLength<12||v.getUint32(4,true)+8>b.byteLength)throw new Error('only part of '+url+' arrived');
+      for(let o=12;o+8<=b.byteLength;){const n=v.getUint32(o+4,true);if(v.getUint32(o)===0x414E4D46/* ANMF */)at.push([o+24,o+8+n]);o+=8+n+(n&1);}return{b,v,at,n:Object.keys(LIST).filter(k=>LIST[k][0]===url).length};}).catch(e=>{delete packs[url];throw e;}));
+    if(!P.at[nth])throw new Error('picture '+nth+' is missing in '+url);let[o,end]=P.at[nth],size=12,clear=0;const put=[];
+    while(o+8<=end){const t=P.v.getUint32(o),n=P.v.getUint32(o+4,true),m=8+n+(n&1);if(t===0x414C5048/* ALPH */)clear=18;if(t===0x414C5048||t===0x56503820||t===0x5650384C/* VP8, VP8L */){put.push([o,m]);size+=m;}o+=m;}
+    const u=new Uint8Array(size+clear),w=new DataView(u.buffer);w.setUint32(0,0x52494646);w.setUint32(4,u.length-8,true);w.setUint32(8,0x57454250);let i=12;
+    if(clear){w.setUint32(12,0x56503858);w.setUint32(16,10,true);u[20]=16;u.set(new Uint8Array(P.b,P.at[nth][0]-10,6),24);i=30;}/* VP8X: see-through, and the frame's own width and height */
+    for(const[a,m]of put){u.set(new Uint8Array(P.b,a,m),i);i+=m;}if(!--P.n)delete packs[url];return u.buffer;}
+  async function fetchIt(k){const[url,size,packed,at]=LIST[k];for(let n=0;;n++){try{const b=packed===3?await cut(url,at,size):packed===4?await still(url,at):packed?await unpack(url,k,packed===2):await(await get(url)).arrayBuffer();if(b.byteLength!==size)throw new Error('only part of '+url+' arrived');return b;}
     catch(e){if(n>=3)throw e;await sleep(400*Math.pow(3,n));}}}
   /* who goes first (back): 0 = somebody waits for it · 1 = wanted soon (what Play and your planet need, then pictures on the screen) · 2 = the rest, quietly, two at a time. None is begun while something more urgent is under way, or they'd share the line */
   const under=[0,0,0];
