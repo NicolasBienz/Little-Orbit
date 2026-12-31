@@ -177,7 +177,7 @@ def sheet(R,name):
 def own():
     ev('a','''(()=>{USEone("chair");for(const k in state.items)if(state.items[k].lot==="tst")delete state.items[k];PUT("gcabinet",1.6,5.6,0);PUT("wpnrack",3.6,5.6,0,{wp:{0:"katana",1:"ksword",2:"claymore"}});PUT("wpnstand",5.6,5.6,0,{wp:{0:"estoc",1:"flamberge"}});PUT("dtrophy",7.6,5.6,0);const r={type:"gunrack",lot:"tst",l:0,i:8,j:0,rot:0};state.items[itemKeyFor(r)]=r;
       for(const k of[...Object.keys(GUN.L).slice(0,8),"katana","ksword","claymore","estoc"])profile.res[k]=1;profile.res.flamberge=0;DTR.count=()=>{};DTR.cups="31203120312";for(const k in state.items)if(state.items[k].type==="dtrophy"){removeObj("items",k);addObj("items",k,state.items[k]);}rebuild();commit();return 1})()''');time.sleep(5)
-    L='(()=>{const o=[];for(const t of["gcabinet","gunrack","wpnrack","wpnstand","dtrophy","mailbox"]){const k=Object.keys(state.items).find(k=>state.items[k].type===t&&(t==="mailbox"||state.items[k].lot==="tst")),O=objs.items.get(k);let n=0;const w=m=>{if(m.visible===false)return;if(m.isMesh)n++;m.children.forEach(w)};O&&w(O);o.push(t+" "+(/rack|mail/.test(t)&&t!=="gunrack"?n:n>5?"":"empty")/* parts of the others go by the page's height */+" "+((O&&O.userData.wpS||[]).filter(Boolean).map(q=>q.id).sort().join()||(O&&O.userData.gs)||""));}return o.join(" | ")})()'
+    L='(()=>{const o=[];for(const t of["gcabinet","gunrack","wpnrack","wpnstand","dtrophy","mailbox"]){const k=Object.keys(state.items).find(k=>state.items[k].type===t&&(t==="mailbox"||state.items[k].lot==="tst")),O=objs.items.get(k);let n=0;const w=m=>{if(m.visible===false)return;if(m.isMesh)n++;m.children.forEach(w)};O&&w(O);o.push(t+" "+(/rack|mail/.test(t)&&t!=="gunrack"?n:n>5?"":"empty")/* parts of the others go by the height of the page */+" "+((O&&O.userData.wpS||[]).filter(Boolean).map(q=>q.id).sort().join()||(O&&O.userData.gs)||""));}return o.join(" | ")})()'
     def both(n):
         for i in range(12):
             ev('a','USEat(4.6,7.6,4.6,5.6,1);1');ev('b','USEat(4.6,7.6,4.6,5.6,1);1');time.sleep(1.2);A,B=ev('a',L),ev('b',L)
@@ -232,6 +232,6 @@ def line(ms,jit,loss):
     for w in 'ab':ev(w,'LINE_WIRE.ms=%s;LINE_WIRE.jit=%s;LINE_WIRE.loss=%s;1'%(ms,jit,loss))
 if __name__=='__main__':
     P=dict(join=join,again=lambda:join(False),click=click,doors=doors,seats=seats,music=music,play=play,hostile=hostile,late=late,more=more,each=each,views=views,third=third,seen=seen,food=food,own=own,lines=lines,bad=lambda:line(150,60,.33),good=lambda:line(30,10,0))
-    for p in A or ['join','click','doors','seats','music','play','hostile','more','late','each','views','third','seen','food','own','lines','bad','click','doors','seats','music','play','good']:t=time.time();print('==',p,flush=True);P[p]();print('   %.0f s'%(time.time()-t),flush=True)
+    for p in A or ['join','click','doors','seats','music','play','hostile','more','late','bad','click','doors','seats','music','play','good','views','third','seen','food','own','lines','each']:t=time.time();print('==',p,flush=True);P[p]();print('   %.0f s'%(time.time()-t),flush=True)
     for w in 'ab':print(w,[e for e in post(w,'errs').split('\n') if '404' not in e],ev(w,'JSON.stringify(COW.stat())')[:260])
     print('ALL WELL' if not bad else '%d WRONG'%bad)
