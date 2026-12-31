@@ -2,6 +2,18 @@
 
 Part of the project notes (index in CLAUDE.md). The plan and the interfaces: `tools/friends/PLAN.md`; the headers of the source files are the manuals.
 
+## 13zy-co-0line.js (LINE, the direct line)
+- Two computers find each other at public meeting points (`LINE.points`: PeerJS cloud, WebTorrent trackers, MQTT test brokers), sealed with a key made from the code, then talk directly (WebRTC). No server of ours, no relay: with some pairs of routers (each of them giving another door to everybody) there is no way, that's `failed`, `noline`. A TURN server could be added to `LINE.ice`.
+- SALT, ROUNDS, the seals and the letters knock/here/offer/answer must stay the same in every version, or an old and a new game can't even tell each other that they don't fit.
+- A hello over 12,000 letters arrives as `{}` (then the host says 'version' to everybody): keep the look in it small.
+- `r`: small messages overtake big ones (from 16 KB on). Breaks lose nothing; the host doesn't hear of them.
+- Somebody can't get through: `LINE.tell()` = what happened, without addresses or names. "up" stands at the meeting points that answered, "found by", "offers 1 host home, 1 srflx" (srflx missing = the STUN servers didn't answer: UDP is blocked), "answer", "line stands".
+- Our app's name stands in the browser's User-Agent, which every meeting point gets with the connection (the page's address doesn't: the sockets are opened in a sandboxed frame's worker). Only a new installer can change that (`app.userAgentFallback` in desktop/main.js).
+- A direct line shows both sides each other's internet address: whoever gets the code can see it.
+- **Two computers in one home** (`G.same` true when he and the host go out by the same address): our app hides the address at home behind a name, and Windows' firewall lets such names in only if the game was allowed in it, on both computers. Tried out with a firewall of the same rules on both sides (Linux, not Windows itself): 'noline'. The switch `app.commandLine.appendSwitch('disable-features','WebRtcHideLocalIpsWithMdns')` in desktop/main.js ends it (line in 1 s), but takes a new installer on both. Until then the screen can say what to do when 'noline' comes with `G.same`.
+- Everything the line waits for goes by its own time (`vt`), which stands still while the page is too busy: a planet being built isn't silence.
+- Tests: `tools/friends/line/README.md`.
+
 ## 13zy-co-1core.js (CO, who is there and what may be sent)
 - Roles: `CO.role` 'host' or 'guest'; `CO.home1()` = the host stands on the planet he shows, `CO.at()` = the guest has landed there. Which planet that is: `CO.hid0` ('nhome', or 'home' in Creative and before New Home).
 - A new message: `CO.kind('xx', {from:'any'|'host', clean:(d,by)=>value or null, do:(d,by)=>{}})`. Whatever comes from another computer goes through `clean` first (`CO.C` has the helpers); a throw in it counts as null. The names of kinds are short, two letters each.
@@ -21,7 +33,6 @@ Part of the project notes (index in CLAUDE.md). The plan and the interfaces: `to
 - However he leaves, `back()` runs before anything is saved. A new way out of a planet (a film, a teleporter) has to end in `enterWorld`, which catches it.
 - Before he can start, everything that lies over the game is closed (`shut()`): a new film or menu must end when asked, or the visit waits 90 s and says 'busy'.
 - Tests: `tools/friends/visit.py PORT setup [case …]` (twelve ways of going and coming, and all keys), `tools/friends/things.py`, `tools/friends/world.js` (its header lists the helpers).
-The plan and how the files fit: `tools/friends/PLAN.md`. A section per file.
 
 ## 13zy-co-5use: what one player uses, all of them see, hear and can use
 
@@ -51,14 +62,3 @@ What a guest's right click does:
 Not there: the drawer of `kcounter1` is unknown to late arrivals; a host with the sound off starts no music for the others; the radio doesn't go on to the next song while the host is away.
 
 Tests: `python3 tools/friends/use.py PORT join click doors seats music play hostile more late` (two pages of `tools/friends/serve.py`; `bad` first = 150 ms and a third of the quick messages lost). `join` takes over a minute, the others 10 to 45 s; two servers side by side go well.
-## 13zy-co-0line.js (LINE, the direct line)
-- Two computers find each other at public meeting points (`LINE.points`: PeerJS cloud, WebTorrent trackers, MQTT test brokers), sealed with a key made from the code, then talk directly (WebRTC). No server of ours, no relay: with some pairs of routers (each of them giving another door to everybody) there is no way, that's `failed`, `noline`. A TURN server could be added to `LINE.ice`.
-- SALT, ROUNDS, the seals and the letters knock/here/offer/answer must stay the same in every version, or an old and a new game can't even tell each other that they don't fit.
-- A hello over 12,000 letters arrives as `{}` (then the host says 'version' to everybody): keep the look in it small.
-- `r`: small messages overtake big ones (from 16 KB on). Breaks lose nothing; the host doesn't hear of them.
-- Somebody can't get through: `LINE.tell()` = what happened, without addresses or names. "up" stands at the meeting points that answered, "found by", "offers 1 host home, 1 srflx" (srflx missing = the STUN servers didn't answer: UDP is blocked), "answer", "line stands".
-- Our app's name stands in the browser's User-Agent, which every meeting point gets with the connection (the page's address doesn't: the sockets are opened in a sandboxed frame's worker). Only a new installer can change that (`app.userAgentFallback` in desktop/main.js).
-- A direct line shows both sides each other's internet address: whoever gets the code can see it.
-- **Two computers in one home** (`G.same` true when he and the host go out by the same address): our app hides the address at home behind a name, and Windows' firewall lets such names in only if the game was allowed in it, on both computers. Tried out with a firewall of the same rules on both sides (Linux, not Windows itself): 'noline'. The switch `app.commandLine.appendSwitch('disable-features','WebRtcHideLocalIpsWithMdns')` in desktop/main.js ends it (line in 1 s), but takes a new installer on both. Until then the screen can say what to do when 'noline' comes with `G.same`.
-- Everything the line waits for goes by its own time (`vt`), which stands still while the page is too busy: a planet being built isn't silence.
-- Tests: `tools/friends/line/README.md`.
