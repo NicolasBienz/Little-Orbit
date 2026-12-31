@@ -114,6 +114,20 @@ def wild():
     diff('after that');look('there',L[1]);say('   a lot',a(f'FRDlot({L[1]})'));time.sleep(1.5);diff('with the lot');look('round the lot',L[1]);a('undo();1');time.sleep(1.5);diff('undone');look('there again',L[1])
     a("for(const k in state.items)if(k.startsWith('wz')){const r=state.items[k];if(r.lt)r.lt-=7e4;if(r.t0>1)r.t0=1;}1");time.sleep(1.5);diff('grown back');look('there',L[1]);go(b,L[-1]);time.sleep(2);go(b,L[0]);look('back at the first place',L[0],was=x)
     say('   put right at his place:',b('JSON.stringify([COW.stat().heals,COW.stat().sick])'));a("CO.shut();1");return after(B)and all(ok)
+@case
+def keys():
+    """every key and both buttons at a friend's: nothing changes on his planet, no menu about his own things opens, and nothing breaks"""
+    B=before();ok=[visit()];out();b('FRDlive(0);STEP(4,.05);1');OPEN="JSON.stringify([MOUSE_PANELS.filter(i=>{const e=$(i);return e&&!e.hidden&&getComputedStyle(e).display!=='none'}),mapBig?'map':'',here(),fp?(fp.inRocket?'rocket':fp.sit?'sits':'feet'):'no feet',typeof tool==='string'?tool:'',TL.slice(-1)[0]||''])"
+    hand=lambda L:post('/b/hand',json.dumps(L));hand([['move',360,200],['step',2]]);seen={};allowed={'menuWrap','pins','friends'}
+    for k in['1','2','3','4','5','6','q','w','e','r','t','y','u','i','o','p','a','s','d','f','g','h','j','k','l','z','x','c','v','b','n','m','Tab','Enter',' ','ShiftLeft','ControlLeft','AltLeft','Delete','Backspace','Home','End','PageUp','ArrowUp','[',']','-','=',',','.','/','Control+z','Control+c','Control+v','Escape','F3','F4']:
+        b('TL.length=0;1');hand([['key',k],['step',4]]);o=json.loads(b(OPEN));new=[x for x in o[0]if x not in('inv',)]
+        if o[0]or o[1]or o[2]!='friend'or o[3]!='feet'or o[5]:seen[k]=o
+        if[x for x in o[0]if x not in allowed]or o[2]!='friend'or o[3]=='no feet':ok.append(False);say('   NOT allowed:',k,o)
+        for i in range(3):
+            if json.loads(b(OPEN))[0]or json.loads(b(OPEN))[1]:hand([['key','Escape'],['step',4]])
+    say('   what the keys did:',json.dumps(seen,ensure_ascii=False)[:1500]);b('TL.length=0;1')
+    for a0 in range(6):hand([['click',360,200],['step',3],['right',360,200],['step',3]]);b(f'fp.f.applyAxisAngle(fp.p.clone().normalize(),1.05);STEP(2,.05);1')
+    say('   the buttons said:',b('JSON.stringify(TL)')[:300],b(OPEN));a('FRDsend();1');time.sleep(.5);v=b('FRDdiff()');ok.append(v in("''",''));say('   differences:',repr(v[:300]),b('JSON.stringify([COW.stat().heals,COW.stat().sick])'));live();b('CO.home()');return after(B)and all(ok)
 if 'setup' in NAMES:setup();NAMES.remove('setup')
 if not NAMES:NAMES=list(C)
 bad=[]
