@@ -4,7 +4,7 @@
      He walks in, hops on, sits down, cracks his fingers, plays a song (-6-songs, and the player's own ones that have a piano in them), gets up and bows, rests 12 to 20 s, plays the next. Silent when it's closed, when nobody is there, and while any other music plays near by (jukebox, radio, somebody at an instrument, a party): never two at once.
      LMU (never saved): N he, k the stage's key, ph rest|ready|song, S the song, b the beat it is at, P the sound (MUS.play; only while you're within 17 m: from far, and in tests that run faster than the clock, the beat counts on by itself), act the hands (MPL.act; within 9 m, the keys come loose for it), play music is heard right now, live that or what comes after it.
      When a birthday cake comes to a table it's his piano one hears (13n5fe4), and he's the one who plays it.
-   THE OWNER  right click on the stage = Play, as at any piano. If the musician sits there he gets up first and stands beside it, and goes on afterwards.
+   THE OWNER  right click at the piano = Play, as at any other (elsewhere on the stage: its light). If the musician sits there he gets up first and stands aside where he hides nobody (STG.aw), and goes on afterwards.
    THE GUESTS (react)  look round to the stage if it isn't behind them, tap a foot, sway, some clap along; after a song all clap, each a little later than the other. Who heard a good part of it (N.lmh, seconds) likes it: RXB.like(N) 0 .. 1. That is what it earns, about 7 % in all: a better tip (up to TIP more), a coffee, a cake or a coin on the way out more often (-4), one more drink or something sweet at the table (13n5fe0) or from the trolley (-5), and they are a little happier once (G.hap). Nothing else, nothing by standing there.
    Test: tools/restaurant/lot/stage.js */
 var LMU={TIP:.45,N:null,k:null,ph:'',S:null,b:0,P:null,act:null,play:0,live:0,beat:0,tap:1,en:0,t:0,up:[0,0],at:new THREE.Vector3(),eye:new THREE.Vector3(),bag:[]};
@@ -40,7 +40,7 @@ const made=V=>RSL.mine(()=>{const N=pplLook(pplNew({}));N.kid=0;N.sc=1;pBuild(N,
 const outside=V=>{const e=V.see[0],d=RSL.near(V,lp(V.F,e[0]/T+V.F.w/2,e[1]/T+V.F.h/2,0),2)||V.door.p.clone().normalize();return{p:d.clone().multiplyScalar(R+V.floor(d)),f:V.door.f.clone().negate(),at:V.lot};};
 const stay=()=>{const V=RSL.V;return!!V&&!V.dead&&!RSL.gone&&rslSave().mus===1&&!!M.k&&!lost()&&!!stageOf(V);};
 /* straight over the boards, by hand: the ways of the lot end before the stage */
-function*over(N,q){const to=pos(q),f=to.clone().sub(N.p),u=_a.copy(N.p).normalize();f.addScaledVector(u,-f.dot(u));if(f.lengthSq()<.0016){N.p.copy(to);return;}f.normalize();let s=0;yield{f,pose:'stand',until:dt=>{s+=dt;const d=_a.copy(to).sub(N.p),l=d.length(),k=N.f.dot(f)<.5?.12:.8;if(l<.02||s>6){N.p.copy(to);return true;}N.p.addScaledVector(d,Math.min(1,k*dt/l));N.v=k;N.ph+=pplGait(N)[2]*TAU*dt;return false;}};}
+function*over(N,q,v=.8){const to=pos(q),f=to.clone().sub(N.p),u=_a.copy(N.p).normalize();f.addScaledVector(u,-f.dot(u));if(f.lengthSq()<.0016){N.p.copy(to);return;}f.normalize();let s=0;yield{f,pose:'stand',until:dt=>{s+=dt;const d=_a.copy(to).sub(N.p),l=d.length(),k=N.f.dot(f)<.5?.12:v;if(l<.02||s>6){N.p.copy(to);return true;}N.p.addScaledVector(d,Math.min(1,k*dt/l));N.v=k;N.ph+=pplGait(N)[2]*TAU*dt;return false;}};}
 function*evening(N,there){let up=there;
  if(up){N.p.copy(pos(spec().by));N.f.copy(dirW(1,0));N.y=N.p.length()-R;N.on=true;}else{const S=outside(RSL.V);N.p.copy(S.p);N.f.copy(S.f).negate();yield{wait:pR_(1.5,4)};N.on=true;}
  for(;;up=0){if(!up){const q=stageOf(RSL.V);if(!q||!q.f)break;yield{go:q.f};if(!stay())break;yield{f:pos(spec().up).sub(N.p),wait:.35,pose:'stand'};if(!stay())break;yield{hop:pos(spec().up),h:.34,T:.62};if(stay()){yield*over(N,spec().bow);if(stay())yield{f:dirW(0,1),wait:.9,pose:'wave'};}}
@@ -60,7 +60,7 @@ function perform(N,c,dt){const V=RSL.V;M.w-=dt;
  clockOn(dt);c.pose=M.b>M.last+.55/M.spb?'rqfin':'rqpno';if(M.b>=Math.min(M.len,M.last+1.6/M.spb)){M.P=null;M.pl=null;M.S=null;M.ph='rest';M.w=pR_(12,20);const n=applause();M.bow=n||ear()<9?1:0;}}
 function*bow(N){yield*over(N,spec().bow);const f=dirW(0,1);yield{f,wait:.35,pose:'stand'};for(const[p,w]of[['bow',1.8],['wave',1.0],['bow',1.75]]){if(!stay())return;yield{f,wait:w,pose:p};}}
 /* the owner plays: he makes room, listens and claps */
-function*aside(N){M.ph='aside';yield*over(N,spec().up);if(!stay())return;const f=objOf().userData.mus.getWorldPosition(new V3()).sub(N.p);if(M.want){const w=M.want;M.want=null;if(!MPL.on&&fp&&ear()<8)w.go();}let s=0;yield{f,until:dt=>{s+=dt;N.pose=M.lmc>M.t?'clap':'hips';N.rqm=ez(N.rqm||0,M.play?1:0,dt*2);return!stay()||s>1&&!atPiano()&&M.lmc<=M.t;}};N.rqm=0;}
+function*aside(N){M.ph='aside';const A=spec().aw;for(let i=0;i<A.length;i++){if(!stay())return;yield*over(N,A[i],1.15);if(!i&&M.want){const w=M.want;M.want=null;if(!MPL.on&&fp&&ear()<8)w.go();}}if(!stay())return;const f=stool({p:new V3(),f:new V3()}).p.sub(N.p);let s=0;yield{f,until:dt=>{s+=dt;N.pose=M.lmc>M.t?'clap':'hips';N.rqm=ez(N.rqm||0,M.play?1:0,dt*2);return!stay()||s>1&&!atPiano()&&M.lmc<=M.t;}};N.rqm=0;for(const q of A.slice(0,-1).reverse())if(stay())yield*over(N,q);}
 /* ================= poses ================= */
 const lift=(T,N,s,x,y,z,F,c)=>hnd(T,s,x,y,z,F,PDN,c,.5);
 POSE.rqpno=(T,a,u,N,Y)=>{const A=M.act&&!M.act.dead&&N===M.N&&M.act.ev?M.act:null,b=M.b,e=M.slow?.55:1,h1=Math.pow(.5+.5*Math.cos(b*M.tap*TAU),2),sw=Math.sin(b*M.tap*PI),s2=Math.sin(b*M.tap*PI/4),k=(M.ps||1)/N.sc;let mid=0;
@@ -102,8 +102,8 @@ const tick=dt=>{const V=RSL.V,H=MPL.on;M.t+=dt;if(!V||V.dead)return;const q=stag
  const o=M.k&&objOf(),h=q?atPiano():null;if(!q||!o||!o.userData.mus){if(M.play){M.play=0;hush(1);}M.live=Math.max(0,M.live-dt);}
  else{if(M.o!==o){M.o=o;o.updateWorldMatrix(true,true);}o.userData.mus.getWorldPosition(M.at);M.ps=(recOf().sz||1)*spec().p[3];
   /* who's there, what else plays: twice a second */if((M.c=(M.c||0)-dt)<0){M.c=.5;M.oth=other();M.crowd=0;for(const N of RSL.C.L)if(N.on&&!N.gone&&guest(N)&&hears(N))M.crowd++;if(ear()<9)M.crowd=Math.max(1,M.crowd);}
-  /* the owner at it */if(h){const A=h.act,on=h.ph==='play'&&(h.show?h.show.ph==='play':A.E>.10);M.oq=on?0:(M.oq||0)+dt;M.op=(M.op||0)+(on?dt:0);M.play=on||M.oq<1.4&&M.op>1?1:0;M.beat=A.pl&&!A.pl.done?A.pl.beat():h.pb||0;M.tap=1;pplEye(h);if(h.show){M.op=0;if(h.show.ph==='clap'&&M.sh!==h.show){M.sh=h.show;M.lmc=M.t+3.4;}}if(!h.show&&M.op>14&&M.oq>1.6){M.op=0;M.lmc=M.t+4;applause();}}
-  else{if(M.op>14)applause();M.op=0;const s=M.ph==='song'&&M.N;M.play=s?1:0;if(s)M.beat=M.b;if(M.N&&M.N.on)pplHead(M.N,M.eye);}
+  /* the owner at it */if(h){const A=h.act,on=h.ph==='play'&&(h.show?h.show.ph==='play':A.E>.10);M.oq=on?0:(M.oq||0)+dt;M.play=on||M.oq<1.4&&M.op>1?1:0;M.op=(M.op||0)+(M.play||on?dt:0);M.beat=A.pl&&!A.pl.done?A.pl.beat():h.pb||0;M.tap=1;pplEye(h);if(h.show){M.op=0;if(h.show.ph==='clap'&&M.sh!==h.show){M.sh=h.show;M.lmc=M.t+3.4;}}if(!h.show&&M.op>12&&M.oq>1.6){M.op=0;M.lmc=M.t+4;applause();}}
+  else{if(M.op>12)applause();M.op=0;const s=M.ph==='song'&&M.N;M.play=s?1:0;if(s)M.beat=M.b;if(M.N&&M.N.on)pplHead(M.N,M.eye);}
   RXB.st(recOf()).play=M.play;M.live=M.play?8:Math.max(0,M.live-dt);
   /* they liked it: once each */if(M.play&&(M.g=(M.g||0)-dt)<0){M.g=1;for(const G of V.G)if(G.N&&!G.lmH&&G.hap!=null&&(G.N.lmh||0)>18){G.lmH=1;G.hap=Math.min(1,G.hap+.03);}}
   hold(o,h,dt);}
@@ -123,6 +123,9 @@ const row=()=>{const el=$('rstPan'),V=RSL.V,H=el&&!el.hidden&&el.querySelector('
  if(!r){r=document.createElement('div');r.dataset.lm='1';H.appendChild(r);}r.className=S.mus===1?'on':'';if(r._h!==h){r._h=h;r.innerHTML=h;}};
 {const p0=rslPaint;rslPaint=()=>{p0();row();};const c0=RSL.tabClick;RSL.tabClick=(f,a)=>{if(f!=='mus')return c0(f,a);const S=rslSave();if(a==='buy')RXB.hireMus();else if(S.mus){S.mus=a==='1'?1:2;saveProfile();}return true;};}
 /* ================= the owner plays there ================= (13zx-music-* comes after this file) */
-queueMicrotask(()=>{MUS.ITEM.rqstage='pno';const y0=MPL.styleOf;MPL.styleOf=r=>r.type==='rqstage'?RXB.STG[styOf(r).id].p[0]:y0(r);
+/* right click: at the piano and its stool = Play, anywhere else on the stage = its light */
+const PB=new THREE.Box3(),PR=new THREE.Ray(),PM=new THREE.Matrix4(),atKeys=(o,r)=>{const p=o&&r&&o.userData.mus;if(!p)return false;const a=MUI.piano[RXB.STG[styOf(r).id].p[0]],g=a.hz>.2;PB.min.set(-.78,.05,g?-1.15:-.40);PB.max.set(.78,g?1.25:1.42,a.sz+.22);aimCenter();return PR.copy(ray.ray).applyMatrix4(PM.copy(p.matrixWorld).invert()).intersectsBox(PB);};
+{const l0=lampThing;lampThing=function(){const q=l0();return q&&q.it.type==='rqstage'&&atKeys(q.o,q.it)?null:q;};}
+queueMicrotask(()=>{MUS.ITEM.rqstage='pno';const a0=useAim;useAim=(fresh=0)=>{const q=a0(fresh);return q&&q.type==='rqstage'&&atKeys(objs.items.get(q.key),state.items[q.key])?null:q;};useAim.f=a0.f;const k0=pokeAt;pokeAt=()=>{const q=k0();return q&&q.r.type==='rqstage'?{...q,r:{type:'piano'}}:q;};const y0=MPL.styleOf;MPL.styleOf=r=>r.type==='rqstage'?RXB.STG[styOf(r).id].p[0]:y0(r);
  const s0=MPL.start;MPL.start=(o,key)=>{const N=M.N;if(key===M.k&&N&&N.on&&(N.sq>0||N.cmd&&N.cmd.sit)&&state.items[key]?.type==='rqstage'){if(!M.want)M.want={go:()=>{const p=objs.items.get(key);if(p)s0(p,key);}};return false;}return s0(o,key);};});
 }
