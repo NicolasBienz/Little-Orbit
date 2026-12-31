@@ -2,8 +2,8 @@
    1 the save alone in page A: where he stands, his planet as a parcel (COW.pack), the list of everything drawn (FRDlist), a picture;   2 page A anew with a small planet that hands out that parcel instead of its own, page B visits it, stands at the same place: what differs (FRDdiff, FRDsame), what the drawing asks the profile for (PFREAD), how long a frame takes, a picture.
    python3 -u tools/friends/serve.py WEB PORT &   python3 -u tools/friends/big.py PORT SAVE.json OUTDIR [own] [visit]      WEB must serve OUTDIR as /big (a link in the test build's folder); own, visit = only that half, cost = what guests cost the host there (after own), look = only the comparison (he stands there already)."""
 import sys,time,json,os,base64,urllib.request
-P=int(sys.argv[1]);SAVE=sys.argv[2];OUT=sys.argv[3].rstrip('/');W=sys.argv[4:]or['own','visit'];sys.argv=['visit.py',str(P),'-'];ROOT=__file__.rsplit('/',3)[0]
-exec(compile(open(f'{ROOT}/tools/friends/visit.py',encoding='utf-8').read().split("\nif 'setup' in NAMES")[0],'visit.py','exec'))
+P=int(sys.argv[1]);SAVE=sys.argv[2];OUT=OUT0=sys.argv[3].rstrip('/');W=sys.argv[4:]or['own','visit'];sys.argv=['visit.py',str(P),'-'];ROOT=__file__.rsplit('/',3)[0]
+exec(compile(open(f'{ROOT}/tools/friends/visit.py',encoding='utf-8').read().split("\nif 'setup' in NAMES")[0],'visit.py','exec'));OUT=OUT0  # visit.py has an OUT of its own
 def pic(w,f):open(f,'wb').write(urllib.request.urlopen(urllib.request.Request(f'http://localhost:{P}{w}/shot',data=b'',method='POST'),timeout=280).read())
 CALM="FAST(0);if(typeof weatherDev==='function')weatherDev('sunny',1);SUNUP&&SUNUP(.62);NODRAW(20,.05);STEP(3,.05);1"
 def built(f):   # until nothing is a grey stand-in any more: shapes are made bit by bit (3 ms a frame), and files come when they come

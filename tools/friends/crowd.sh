@@ -9,7 +9,7 @@ e eval 'LIVE(1)'
 if [ $K = diner ];then e eval 'window.START=0;rslStop();rstDev("tst")';w eval '!!RSL.V&&!RSL.job' 60;f eval tools/restaurant/lot/start.js | cut -c1-200;e eval 'START({waiter:2,cook:2,cashier:1,dish:1})';e eval 'CRW.floors()';elif [ $K = rest ];then f eval tools/restaurant/lot/house.js;e eval 'window.START=0;rslStop();rstDev("tst")';w eval '!!RSL.V&&!RSL.job' 60;for x in start skill stage resv;do f eval tools/restaurant/lot/$x.js | cut -c1-120;done;e eval 'SKH(1);rslStop();rstDev("tst")' | cut -c1-300;w eval '!!RSL.V&&!RSL.job&&!!RSL.ready' 60;e eval 'CRW.rest()';e eval 'CRW.floors()'
 elif [ $K = spa ];then f eval tools/biz/hotel-things.js;e eval "CRW.spa(['htkey','htcon','htphone','htshoe','htbuf','htcof','htbar','htsauna','httub','htmass','htbarb','httread'])" | cut -c1-300
 elif [ $K = show ];then for x in zoo_new hotel-things zoo_things zoo_show zoo_photo;do f eval tools/biz/$x.js | cut -c1-120;done;e eval 'ZPUP()' | cut -c1-300;e eval 'CRW.floors()'
-elif [ $K = fac ];then e eval 'CRW.fac()';else e eval "CRW.biz('$K')" | cut -c1-900;fi
+elif [ $K = fac ];then e eval 'CRW.fac()';else e eval "CRW.biz('$K')" | cut -c1-900;w eval "!JSON.parse(BSTAT('$K')).miss.length||(BSIGN('$K'),false)" 30;fi
 e eval 'CRW.farm()'
 [ -n "$HOSTONLY" ] && exit 0
 e b/open '' | cut -c1-200;f b/eval tools/party/two.js >/dev/null;f b/eval tools/friends/world.js >/dev/null;f b/eval tools/friends/standin.js;f b/eval tools/friends/crowd.js
