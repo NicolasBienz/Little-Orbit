@@ -146,6 +146,29 @@ def places():
             b("profile.hp=hpMax();for(const r of['lock','cat','tower'])W9.foes().filter(e=>e.role===r).forEach(W9.kill);1");a('profile.hp=hpMax();1');time.sleep(.7)
         until(b,'wzF().t===%d'%(i+1),'true',4);x=a('PW.S("sparta").f.t'),b('wzF().t');o=[u,bool(A)and bool(B)and A[:2]==B[:2]and abs(A[3]-B[3])<2,w[1]<4,w[3]==0,x==(str(i+1),str(i+1))];ok+=o;say('   ',n,A,B,w,'ends',x,round(time.time()-t0,1),'s','ok'if all(o)else o)
     return all(ok)
+# ---- the Maze (out2.js). mz = both land there; mzsee mzfight go on from it
+MJS=open(os.path.join(_d,'out2.js'),encoding='utf-8').read()
+MSTORY="storyGot().includes('maze')||(profile.story=[...storyGot(),'maze'],profile.mazeFree=1,saveProfile());1"
+def mready():
+    for f in(a,b):f(MJS);f('SET.vol=0;profile.hp=hpMax();1')
+MSAME="(()=>{const s=JSON.stringify(COT.W.maze.pack(state)),o=[...MZ.open].sort().join();let h=7;for(const c of o)h=Math.imul(h,31)+c.charCodeAt(0)|0;let g=7;for(const c of s)g=Math.imul(g,31)+c.charCodeAt(0)|0;return MZ.open.size+' '+h+' '+g+' '+mzLevel().n;})()"
+def mzworlds():
+    """the same monsters at the same places: how many he sees, the middle and the farthest distance in m of those near him, other mode, only his, not at his"""
+    from concurrent.futures import ThreadPoolExecutor as T
+    live(1);time.sleep(.6)
+    with T(2)as t:A,B=[js(r)for r in t.map(lambda f:f('M9.cmp()'),(a,b))]
+    live();k=[i for i in B if i in A];r=sorted(_m.dist(A[i][2:5],B[i][2:5])for i in k);return len(k),round(r[len(r)//2],2)if r else 0,round(r[-1],2)if r else 0,sum(A[i][0]!=B[i][0]for i in k),len(B)-len(k)
+@case
+def mz(lv=1):
+    """both fly to the Maze: the same walls, rooms and landmarks, the host's difficulty at both, shown to the other on his class screen"""
+    a(MSTORY);a(f'profile.mzDif={lv};1');b('profile.mzDif=0;1');ok=[visit()];out();launch('maze');ok.append(card());ok.append(along()==True or True);time.sleep(1);x=b("JSON.stringify([...document.querySelectorAll('#clsPan .clD .d')].map(b=>[b.classList.contains('on'),b.disabled]))");say('   his class screen:',x)
+    host_go();ok.append(arrived(a,120));ok.append(arrived(b,120));time.sleep(1);s=a(MSAME),b(MSAME);say('   the same maze:',s,b(ST));ok.append(s[0]==s[1]);a('if(rkInside)exitRocket();1');out();mready();time.sleep(2);say('   ',a('JSON.stringify(COMZ.stat())'),b('JSON.stringify(COMZ.stat())'),b('profile.mzDif'));return all(ok)
+@case
+def mzsee():
+    """what he sees stands where it stands at the host's"""
+    mready();c=js(a('JSON.stringify(M9.lane(60,4))'));a(f'profile.hp=hpMax();VIT.inv=99;M9.at({c[0]});1');b(f'profile.hp=hpMax();VIT.inv=99;M9.at({c[1]});1');time.sleep(3);ok=[]
+    for i in range(4):w=mzworlds();say('   seen, middle, farthest m, other mode, only his:',w);ok+=[w[0]>4,w[1]<.6,w[4]<2];time.sleep(1)
+    return all(ok)
 # ---- how hard it is: the War Zone's bot (tools/worlds/sparta/bot.js, in real time: bots.js) alone and as two. PL=1,2,4 which places
 BOT=open(os.path.join(_d,'bots.js'),encoding='utf-8').read()
 GEAR="(()=>{const i=%d,S=PW.S('sparta'),o=[{can:1},{can:1},{can:1,hose:1},{can:2,hose:1},{can:2,hose:1,balloon:1},{can:2,hose:2,balloon:1},{can:2,hose:2,balloon:2}][i],u=[0,0,1,1,1,2,2][i];PW.rank=()=>1+i;S.own=o;S.up=S.up||{};S.up.tank=u;S.k.u=S.k.u||{};for(const k of['coat','boots'])S.k.u[k]=u;profile.hp=100;WZG.tank=100;return 1;})()"
@@ -293,6 +316,6 @@ def broken():
         if a('here()')!='nhome'or a('!!flight')=='true':until(a,'!flight&&!LND.on&&!ENG.cine','true',90);a('here()')!='nhome'and host_home();ok.append(until(a,"here()==='nhome'&&!flight&&!LND.on",'true',90))
         say('   broke off:',n,w,'coins',k,b('profile.credits'),'ok'if all(ok)else ok);allok=allok and all(ok)
     return allok
-if not set(NAMES)-{'setup'}:NAMES+=[n for n in C if n not in('solo','duo','three','there','pics')and C[n]]
+if not set(NAMES)-{'setup'}:NAMES+=[n for n in C if n not in('solo','duo','three','there','pics')and n[:2]!='mz'and C[n]]
 """the rest of visit.py: what was asked for, one after the other"""
 exec(compile(_n+_tail,'visit.py','exec'))

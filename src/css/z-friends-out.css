@@ -18,3 +18,5 @@
 #coOutS .yes{color:var(--yel)}#coOutS .no{opacity:.6;text-decoration:line-through}
 body.title #coOut,body.title #coOutS{display:none}
 @media (prefers-reduced-motion:reduce){#coOut .ob{animation:none}}
+/* the Maze: the host has chosen how hard */
+#clsPan .d:disabled{cursor:default}#clsPan .d:disabled:not(.on){opacity:.42}

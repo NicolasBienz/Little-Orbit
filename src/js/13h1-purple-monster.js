@@ -82,7 +82,7 @@ function mzLose(E,i,dir){const p=MZP[i],M=E.mdl,at=mzPartPos(E,i);if(M){M.root.u
     g.position.copy(at);MZ.g.add(g);const up=E.p.clone(),d=at.clone().sub(E.p.clone().multiplyScalar(R)).normalize();MZ_FLY.push({g,t:0,v:d.multiplyScalar(2.2).addScaledVector(up,3.6).addScaledVector(dir||up,1.2),ax:new THREE.Vector3().randomDirection(),r0:R+.12});}
   if(E.aim){const k=ENEMIES.indexOf(E.aim[i]);if(k>=0)ENEMIES.splice(k,1);}mzGoo(at,22);purpleVoice('legoff',E,{force:1});
   if(p.id==='head'){mzDie(E);return;}if(p.id==='tail'){E.tail=null;if(E.mode==='sting')E.mode='chase';}}
-function mzDie(E){if(E.dead)return;needKill();xpKill(40);E.dead=true;E.fall=0;E.tail=null;mzAim(E,false);if(E.mdl)mzPlay(E,'Idle',{ts:.2});if(!E.hall)MZ.respawn.push(performance.now()/1000+45);purpleVoice('death',E,{force:1});}
+function mzDie(E){if(E.dead)return;if(!(COMZ.on&&COMZ.far(E))){needKill();xpKill(40);}E.dead=true;E.fall=0;E.tail=null;mzAim(E,false);if(E.mdl)mzPlay(E,'Idle',{ts:.2});if(!E.hall)MZ.respawn.push(performance.now()/1000+45);purpleVoice('death',E,{force:1});}
 /* purple drops */
 var MZG_G=null,MZG_P=[];
 function mzGoo(at,n){if(!MZG_G){MZG_G=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:0x9b3fe0,roughness:.25,emissive:0x2a0846}),90);MZG_G.frustumCulled=false;MZG_G.raycast=()=>{};MZG_G.count=0;scene.add(MZG_G);}const up=at.clone().normalize();for(let i=0;i<n&&MZG_P.length<90;i++)MZG_P.push({p:at.clone(),v:new THREE.Vector3().randomDirection().multiplyScalar(1+2.2*Math.random()).addScaledVector(up,1.5+1.5*Math.random()),s:.03+.05*Math.random(),t:0});}
@@ -120,7 +120,7 @@ function mzShadows(){let n=0;const L=MZ.on?MZ.mons:[];if(fp&&L.length&&(MZSH.w=(
 /* above ground: how wild it is where you are. Near the landing they hit half as hard and leave more time in between, from 120 m on it is 1 */
 /* the first trips are kinder (13h9g) */var mzKind=()=>1;
 function mzWild(){if(!fp||!state.maze)return 1;const L=state.landing;return .5+.5*mzKind()*wrSS(35,120,(mzWild.v||(mzWild.v=new THREE.Vector3())).set(L[0],L[1],L[2]).angleTo(fp.p)*R);}
-function mzTurn(E){if(E.hall||E.role==='boss')return true;const now=performance.now()/1000;if(now<(MZ.trT||0))return false;let n=0;for(const O of MZ.mons)if(O!==E&&!O.dead&&(O.mode==='attack'||O.mode==='jump'||O.mode==='sting'))n++;if(n>=2)return false;MZ.trT=now+(MZRD.on?Math.max(.5,1-.04*(MZRD.run?MZRD.run.d:1)):2-mzWild())*(mzSide(E)>.9?1.5:1);return true;}
+function mzTurn(E){if(E.hall||E.role==='boss')return true;const now=performance.now()/1000;if(now<(MZ.trT||0))return false;let n=0;for(const O of MZ.mons)if(O!==E&&!O.dead&&O.co===E.co&&(O.mode==='attack'||O.mode==='jump'||O.mode==='sting'))n++;if(n>=2)return false;MZ.trT=now+(MZRD.on?Math.max(.5,1-.04*(MZRD.run?MZRD.run.d:1)):2-mzWild())*(mzSide(E)>.9?1.5:1);return true;}
 function mzRanks(){const L=MZ.rk||(MZ.rk=[]);L.length=0;for(const E of MZ.mons)if(!E.dead&&E.near<14&&E.mode!=='wander'&&E.mode!=='idle')L.push(E.near);L.sort((a,b)=>a-b);MZ.hold=L[2]??1e9;/* and only so many come after you: 2 near the landing, 5 far from it (one you have hurt always does) */MZ.hn=L.length;MZ.hc=MZRD.on?99:Math.round(6*mzWild()*mzLevel().en)-1;}
 const mzHold=(E,d)=>!E.hall&&!E.role&&d<6.5&&d>MZ.hold+.4;
 /* a leap from a wall or from where you aren't looking is announced: a snarl on that side, a crouch twice as long, and never two of them at once */

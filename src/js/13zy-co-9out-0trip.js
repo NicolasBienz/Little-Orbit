@@ -47,7 +47,8 @@ CO.when('end',(why,role)=>{T=COT.T=null;WAITS=null;COT.L.clear();if(role!=='gues
   return f0.apply(this,arguments);};}
 /* also to a world he hasn't opened in his own game yet: his friend takes him along */{const f0=worldRow;worldRow=function(id){return GO&&GO.to===id?{ok:true,note:'Fly ▶'}:f0.apply(this,arguments);};}
 const landHeld0=()=>LND.on;
-/* the one that was made when the trip began */let MAKE=null;{const f0=spartaNew;spartaNew=function(){if(MAKE&&MAKE.sparta)return SP.cur=MAKE;return f0.apply(this,arguments);};}
+/* the one that was made when the trip began */let MAKE=null;{const f0=spartaNew;spartaNew=function(){if(MAKE&&MAKE.sparta)return SP.cur=MAKE;return f0.apply(this,arguments);};
+ const m0=mazeState;mazeState=function(){return MAKE&&MAKE.maze?MAZE_CUR=MAKE:m0();};}
 {const f0=startFlight;startFlight=function(d){const was=COT.in(),r=f0.apply(this,arguments);if(!flight||flight.dest!==d)return r;
   if(host()&&T){if(d===T.to&&T.ph==='ask'){T.ph='up';tell();draw();}else if(d!==T.to&&T.ph!=='ask'){off();over();}}
   /* a guest leaves by himself: to his own planet, or any other. Flying back with the host 'friend' is where he goes, and the line stays */
@@ -68,7 +69,7 @@ const pick=()=>{if(!A||!COV.there())return;COV.own(1);A.cl=1;draw();try{if(!CLAS
 const free=()=>!flight&&!LND.on&&!moving&&!drag&&!SAVEG.busy&&!PAV.on&&!(fp&&(fp.hs||fp.dive))&&!VIT.down&&!CIN.on&&!ALS&&!NEED.trip&&!dlg&&!BOL.ride&&!(rkInside&&(ENG.cine||rkInside.out));
 const black=(on,s=.3)=>{const el=psFadeEl();el.style.transition=`opacity ${s}s`;el.style.opacity=on?1:0;};
 const go=()=>{const to=T.to,st=T.st;GO={to,st,n:T.n,sk:T.sk,t:0};draw();COV.own(1);COV.out=1;if(!CLAS.pend||CLAS.pend.to!==to)CLAS.pend=null;CO.send('here',2);const fly=(profile.level||0)>=1&&COV.fly;black(1);
-  setTimeout(()=>{if(!GO||flight)return;try{if(!COV.there())throw new Error('not there');COV.shut();if(!fp){/* the building menu is open */safely(()=>{setTool('look');closePop();deselectLot();});backHere();}SP.cur=to==='sparta'?st:SP.cur;
+  setTimeout(()=>{if(!GO||flight)return;try{if(!COV.there())throw new Error('not there');COV.shut();if(!fp){/* the building menu is open */safely(()=>{setTool('look');closePop();deselectLot();});backHere();}if(to==='sparta')SP.cur=st;else if(to==='maze')MAZE_CUR=st;
     if(fly){if(!rkInside)enterRocketNow();if(!rkInside)throw new Error('no cockpit');RI.tr=null;RI.deck=0;RI.seat='pilot';rkInside.yaw=0;rkInside.pitch=-.1;CLAS.go=to;try{if(!launchTo(to)&&!ENG.cine&&!flight)throw new Error('no launch');}finally{CLAS.go=null;}}
     else jump(to,st);}catch(e){console.error('friends out',e);stay();}black(0,.7);},340);};
 const stay=()=>{GO=null;COV.out=0;COV.own(0);A={n:T?T.n:0,a:0,t:0,cl:0};if(guest()){CO.send('here',1);CO.send('za',{n:A.n,a:0});}draw();};

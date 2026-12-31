@@ -89,7 +89,7 @@ function mzBend(E,on){const L=E.lf;if(!L)return;const M=E.mdl;if(!M.sp){M.sp=[];
   L.Jw=(L.J||0)*w;L.J=0;L.X=L.Y=L.Z=L.YW=L.BS=L.BP=L.BT=L.TU=L.TS=0;L.TW=1;L.gwn=L.gw;L.gw=1;L.hu=Math.max(0,L.hu-dt*2.6);};
  /* where it looks, after everything else */
  const after=(E,dt,L)=>{if(!mzHas(E,'head')||E.dead)return;const M=E.mdl,H=M.ch.head[0],J=M.ch.head[1],A=E.za,w=A?A.w:0,hunt=E.mode==='chase'||E.mode==='attack'||E.mode==='jump'||E.mode==='sting';let gw=1-w+w*L.gwn,y=0,p=0;L.gwn=1;if(E.mode==='attack'||E.mode==='jump')gw*=.35;
-  const at=hunt&&fp?_a.copy(fp.p).multiplyScalar(R+(fp.y||0)+1.35):L.look&&L.lt>0?_a.copy(L.look):null;if(L.lt>0)L.lt-=dt;
+  const tg=COMZ.on?COMZ.of(E):fp,at=hunt&&tg?_a.copy(tg.p).multiplyScalar(R+(tg.y||0)+1.35):L.look&&L.lt>0?_a.copy(L.look):null;if(L.lt>0)L.lt-=dt;
   if(at){M.root.worldToLocal(at);at.y-=.95;at.z-=.35;y=Math.atan2(at.x,at.z);p=-Math.atan2(at.y,Math.hypot(at.x,at.z));if(Math.abs(y)>2.5)y=0;}
   else if(!hunt){if(E.mode==='wander'&&E.to>=0&&E.sp>.3&&!E.wl){/* the head goes round the corner first */mzCellDir(E.to,_b).sub(E.p);_b.addScaledVector(E.p,-_b.dot(E.p));_c.crossVectors(E.p,E.h);y=Math.atan2(_b.dot(_c),_b.dot(E.h))*.9;p=.12+.06*S(L.t*2);}
    else{if((L.gt-=dt)<=0){L.gt=rnd(.5,2.4);L.Gy=rnd(-.75,.75);L.Gp=rnd(-.25,.34);}y=L.Gy;p=L.Gp;}}
@@ -120,11 +120,11 @@ function mzBend(E,on){const L=E.lf;if(!L)return;const M=E.mdl;if(!M.sp){M.sp=[];
  const okW=E=>E.mode==='wander'&&E.wl&&E.wl.a>1.8&&!E.wl.go&&E.wl.c==null;
  /* the crowd that waits its turn goes round you instead of standing there; into the free side, never closer */
  const circle=(E,dt)=>{const L=E.lf;if(!L)return;const held=fp&&E.mode==='chase'&&!E.wl&&(E.sp||0)<.5&&mzHold(E,E.near)&&!playerIgnored()&&!(E.zr&&E.zr.t<.7);if(!held||mzLegsLeft(E)<3){E.cv=null;return;}if((L.ct=(L.ct??rnd(0,2))-dt)<=0){L.ct=rnd(1.2,3.4);L.cs=Math.random()<.28?0:Math.random()<.2?-(L.cs||1):L.cs||(Math.random()<.5?1:-1);}const A=E.za,v=(A&&A.w>.3&&A.id!=='menace'?0:L.cs||0)*1.25*mzPace(E);L.cv=(L.cv||0)+(v-(L.cv||0))*Math.min(1,dt*4);if(Math.abs(L.cv)<.05){E.cv=null;return;}_a.copy(fp.p).normalize().sub(E.p);_a.addScaledVector(E.p,-_a.dot(E.p)).normalize();_c.crossVectors(E.p,_a).normalize().multiplyScalar(Math.sign(L.cv));if(!mzStep(E,Math.abs(L.cv)*dt,_c)){L.cs=-Math.sign(L.cv);L.cv*=-.3;L.ct=rnd(1,2.4);}(E.cv||(E.cv=new V3())).copy(_c).multiplyScalar(Math.abs(L.cv));};
- const f0=mazeTick;mazeTick=function(dt){const on=MZLF.on&&MZ.on&&!!MZ.mons;if(on)for(const E of MZ.mons){if(!E.lf||E.dead)continue;circle(E,dt);const A=E.za;
+ const f0=mazeTick;mazeTick=function(dt){const on=MZLF.on&&MZ.on&&!!MZ.mons;if(on)for(const E of MZ.mons){if(!E.lf||E.dead||COMZ.g)continue;if(!COMZ.on||!COMZ.other(E))circle(E,dt);const A=E.za;
     if(A&&A.id==='greet'&&E.mode==='idle'&&A.O&&!A.O.dead){/* they turn to each other and come nose to nose */const O=A.O;_a.copy(O.p).sub(E.p);_a.addScaledVector(E.p,-_a.dot(E.p));const d=_a.length()*R;_a.normalize();E.h.lerp(_a,Math.min(1,dt*4)).addScaledVector(E.p,-E.h.dot(E.p)).normalize();if(!A.on){A.t=0;if(d<3.75&&d>3.1&&E.h.dot(_a)>.94)A.r=1;else if(d>3.7)mzStep(E,1.3*dt,_a);else if(d<3.15)mzStep(E,.9*dt,_a.negate());A.wt=(A.wt||0)+dt;E.idleT=A.d+.5;if(A.r&&O.za&&O.za.r)A.on=O.za.on=1;if(A.wt>5||O.mode!=='idle'||!O.za||O.za.id!=='greet')A.t=A.d;}}
     if(A&&A.id==='hang'){if(okW(E)&&A.t<A.d){E.wl.hg=A.s?1.36:-1.36;if(!A.dn){A.dn=1;E.wl.hg=-1.36;}E.wl.hg=-1.36;E.dash=-.01;}else if(E.wl)E.wl.hg=null;}else if(E.wl&&E.wl.hg!=null)E.wl.hg=null;}
   f0(dt);if(!on||!MZ.on)return;const me=fp&&!fp.inRocket,safe=me&&MZ.safe&&MZ.safe.has(mzCellOf(fp.p)),down=typeof VIT!=='undefined'&&VIT.down,spd=me&&MZ.pv?MZ.pv.length():0,T=now();
-  for(const E of MZ.mons){const L=E.lf;if(!L||E.dead||!E.mdl||E.mdl.root.parent!==MZ.g||!mine(E))continue;const A=E.za,was=L.was;L.was=E.mode;
+  for(const E of MZ.mons){const L=E.lf;if(!L||E.dead||!E.mdl||E.mdl.root.parent!==MZ.g||!mine(E))continue;const A=E.za,was=L.was;L.was=E.mode;if(COMZ.g)continue;
    if(calm(E)&&!E.den&&E.role!=='nap'){
     if(E.mode==='idle'&&A&&A.id==='doze'&&A.t>=A.d&&A.w<.35){start(E,'startle');E.idleT=3.2;continue;}
     /* it heard you, but hasn't seen you */if(me&&!playerIgnored()&&!safe&&spd>3.6&&E.near<25&&(!A||A.id!=='hark'&&A.id!=='doze'&&A.id!=='greet')&&!E.wl&&T>(L.hk||0)&&Math.random()<dt*1.4){L.hk=T+rnd(7,14);const a=start(E,'hark');E.mode='idle';E.idleT=Math.max(E.idleT||0,a.d+.2);(L.look||(L.look=new V3())).copy(fp.p).multiplyScalar(R+1.3);L.lt=a.d+.8;continue;}
