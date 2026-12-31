@@ -5,7 +5,7 @@
 #menuWrap[hidden],#menu [hidden]{display:none!important}
 #menu{position:relative;width:90vw;height:90vh;color:var(--cr);font:500 calc(21*var(--u))/1.25 var(--hand);letter-spacing:.012em}
 /* what lies over the game while you walk or build steps aside */
-body.escOn :is(#top,#dock,#styPan,#walPan,#pathPan,#beltPan,#hotbar,#hotbarName,#cross,#minimap,#pinHud,#needs,#stam,#quests,#hpB,#enB,#buffs,#xpBar,#skHud,#aBub,#fpbar,#credits,#oxB,#jetB,#rhint){opacity:0!important}
+body.escOn :is(#top,#dock,#styPan,#walPan,#pathPan,#beltPan,#hotbar,#hotbarName,#cross,#minimap,#pinHud,#needs,#stam,#quests,#hpB,#enB,#buffs,#xpBar,#skHud,#aBub,#fpbar,#credits,#oxB,#jetB,#rhint,#mailChip,#bpTip,#coHud){opacity:0!important}
 #emWash{position:absolute;left:-4.4445%;top:-4.4445%;width:108.889%;height:108.889%;pointer-events:none}
 #emIn{position:absolute;inset:0;margin:0 auto;max-width:calc(1800*var(--u));padding:calc(44*var(--u)) calc(76*var(--u)) calc(40*var(--u)) calc(46*var(--u));display:grid;grid-template-columns:minmax(0,38fr) minmax(0,62fr);grid-template-rows:minmax(0,1fr);gap:calc(30*var(--u))}
 /* ---- the big words ---- */
