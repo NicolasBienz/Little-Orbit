@@ -97668,7 +97668,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'2efec5a1dbf6',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'62170699f37b',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -98006,7 +98006,7 @@ const bare=()=>{const p=profile,q=p.res=p.res||{},k0={};for(const k of COV.hand)
   p.introDone=1;p.level=Math.max(1,p.level||0);p.ckSeen=3;p.parkSeen=1;if(!CREATIVE&&!psStyles().length){p.psV=2;p.styles=[Object.keys(PS_BY)[0]];}hotSig='';safely(bagSync);safely(hotSync);safely(renderHot);safely(renderInv);safely(renderLevel);};
 const go=U=>{const title=!!intro;safely(shut);if(!title&&!fp){safely(()=>{setTool('look');closePop();deselectLot();});backHere();}const I=wreckInfo(),from=here();/* the world he builds in is the one he comes back to */if(from==='home')homeSlot=active;const fly=(profile.level||0)>=1&&!!I&&I.ok&&(!title||!!(intro.rk&&intro.rk.getObjectByName('Hull')));
   /* everything of his is saved now, as when he flies anywhere (on the title nothing has changed) */
-  try{if(!title){if(from==='home')flush();else{if(from==='nhome'){state.savedAt=Date.now();pushNewHome(state);}STORE.set(WORLDS[from].key,state);}saveProfile();clearTimeout(profT);profileSend();}/* no room on the disk: his planet as it stands now would be gone when he's back */svqFlush();if(SVQ.m.size)throw new Error('not saved');}catch(e){console.error('friends',e);CO.hang('bad');return false;}
+  try{if(!title){if(from==='home')flush();else{if(from==='nhome'){state.savedAt=Date.now();pushNewHome(state);}STORE.set(WORLDS[from].key,state);}saveProfile();clearTimeout(profT);profileSend();}/* no room on the disk: his planet as it stands now would be gone when he's back */svqFlush();if(SVQ.m.size)throw new Error('not saved');}catch(e){const m=e.message==='not saved';if(!m)console.error('friends',e);else toast('No room left for saves. Free some space first',false,8000);CO.hang(m?null:'bad');return false;}
   Object.assign(COV,{on:true,tit:0,U,from,title,fly,first:title&&!!intro.first,k0:active,snap:!fly&&from==='home'?snapState():null,at0:!title&&fp?{p:(rkInside?rkInside.p:fp.p).clone(),y:rkInside?rkInside.y:fp.y,f:fp.f.clone()}:null,st0:state,lost:null,lt:0,said:0,later:0,wait:0,off:CO.off});
   KP=JSON.parse(JSON.stringify(profile));KT=KS=Date.now();STORE.lock=true;document.body.classList.add('visiting');guard();
   try{bare();sky(1);spot();CO.to('flying');if(!fly){cut();return true;}
