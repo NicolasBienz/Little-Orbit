@@ -94,5 +94,5 @@ PLINE.far=(st,face,cull,out)=>{if(!st.plines||!Object.keys(st.plines).length)ret
   if(n){const m=new THREE.Mesh(K.geo(),machMats().toon);m.frustumCulled=false;out.g.add(m);}}catch(x){console.error('power lines, far',x);}};}
 /* a rocket that came down on a pole after all (no free place): the pole steps aside at once */{const a0=arrive;arrive=function(){const r=a0.apply(this,arguments);try{PLINE.settle();PLINE.redo();}catch(e){console.error('power lines',e);}return r;};}
 /* ================= every frame ================= */
-let gT=0;PLINE.tick=dt=>{if(!PLINE.own()&&!E_.size)return;if(!state.plv&&(gT+=dt)>1.5){gT=0;if(!intro&&!flight&&PLINE.own()&&!$('boot')&&!(window.modelsPending>0)&&PLINE.gift()&&PLINE.gave){commit();}}PLINE.look(dt);PLINE.life&&PLINE.life(dt);};
+let gT=0;PLINE.tick=dt=>{if(!PLINE.own()&&!E_.size&&!PLINE.G.visible/* the last one is gone: once more, so that it disappears */)return;if(!state.plv&&(gT+=dt)>1.5){gT=0;if(!intro&&!flight&&PLINE.own()&&!$('boot')&&!(window.modelsPending>0)&&PLINE.gift()&&PLINE.gave){commit();}}PLINE.look(dt);PLINE.life&&PLINE.life(dt);};
 }

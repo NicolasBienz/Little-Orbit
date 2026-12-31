@@ -51,7 +51,7 @@ const great=(Z,y)=>Z.at(0,y,0,0,()=>{const g=Z.m(0xffc83a);Z.b(.20,.05,.17,Z.c(0
 /* a laurel wreath with a star, for the front */
 const laurel=(Z,x,y,z,m,s=1)=>Z.at(x,y,z,0,()=>{for(const q of[-1,1])for(let i=0;i<7;i++){const a=-1.25+i*.40,r=.070*s;Z.sp(.017*s,m,q*Math.cos(a)*r,Math.sin(a)*r,0,[.42,1,.35],{n:8,rz:q*(a+.45)});}Z.pl([0,1,2,3,4,5,6,7,8,9].map(k=>{const t=PI/2+k*PI/5,r=(k%2?.016:.036)*s;return[Math.cos(t)*r,Math.sin(t)*r];}),.010*s,m,0,.004,0,{b:.002});});
 const glass=()=>dMat('g_clear');
-zxStyled('dtrophy',{near:14,ink:.004,sz:[.7,1.3,{h:1.85}],look(rec,L){L.cups=DTR.cups;return L;},key:(rec,L)=>L.cups,styles:[
+zxStyled('dtrophy',{near:14,ink:.004,sz:[.7,1.3,{h:1.85}],look(rec,L){L.cups=state&&state.visit==='friend'?COW.seen&&COW.seen.u||''/* the host's: 13zy-co-2xseen */:DTR.cups;return L;},key:(rec,L)=>L.cups,styles:[
  {id:'wood',name:'Trophy cabinet',fins:[['a','Wood','WF,PF','walnut'],['c','Back','FAB,PF','vred'],['h','Metal','MET,MEX','brass']],build(K,L,rec,Z){const w=1.16,d=.34;
    /* a cupboard below, three shelves above */Z.b(w+.04,.07,d+.02,K.a,0,.035,0,{b:.010});for(const s of[-1,1]){Z.b(.045,1.60,d,K.a,s*(w/2-.022),.87,0,{b:.008});Z.la([[0,0],[.022,0],[.024,.02],[.015,.05],[.018,.40],[.018,.72],[.015,1.05],[.024,1.08],[.022,1.10],[0,1.10]],K.a,s*(w/2-.022),.56,d/2+.004,{n:14});}
    Z.b(w-.09,1.02,.014,K.c,0,1.16,-d/2+.016,{b:.002});Z.b(w-.09,.50,.014,K.a,0,.32,-d/2+.012,{b:.002});for(const y of[.56,.93,1.30])Z.b(w-.08,.026,d-.03,K.a,0,y,0,{b:.006});for(const y of[.93,1.30])Z.b(w-.09,.012,.008,K.h,0,y,d/2-.013,{b:.002});
@@ -96,7 +96,7 @@ zxStyled('dmobile',{near:14,ink:0,sz:[.6,1.4,{h:2.1}],anim:an,styles:[
    Z.rd(Array.from({length:25},(_,i)=>{const a=PI*i/24;return[Math.cos(a)*.62,1.27+Math.sin(a)*.76,0];}),.024,m,{n:70,s:12});Z.rd(Array.from({length:25},(_,i)=>{const a=PI*i/24;return[Math.cos(a)*.56,1.27+Math.sin(a)*.70,0];}),.009,m,{n:60,s:8});for(let i=1;i<12;i++){const a=PI*i/12;Z.sp(i===6?.034:.017,i===6?Z.g(0xe04858):m,Math.cos(a)*.62,1.27+Math.sin(a)*.76,.022);}Z.tb([0,1.98,0],[0,2.0,0],.012,m);hang(Z,m,1.68,{sun:1});}}]});
 /* ================= what they do ================= */
 /* which cups are there: with the milestones; the cabinets that stand are drawn again when one is new */
-DTR.count=()=>{const o=DCO.sum(),c=o.W.map(q=>{const p=q.m?q.n/q.m:0;return p>=1?3:p>=.66?2:p>=.33?1:0;}).join('')+(o.n>=o.m?'*':'');if(c===DTR.cups)return;const was=DTR.cups;DTR.cups=c;if(!was&&!state)return;for(const k in state.items){const r=state.items[k];if(r.type==='dtrophy'&&objs.items.get(k)){removeObj('items',k);addObj('items',k,r);}}try{iconFor(ITEM_BY.dtrophy);}catch(e){}};
+DTR.count=()=>{if(state&&state.visit==='friend')return;const o=DCO.sum(),c=o.W.map(q=>{const p=q.m?q.n/q.m:0;return p>=1?3:p>=.66?2:p>=.33?1:0;}).join('')+(o.n>=o.m?'*':'');if(c===DTR.cups)return;const was=DTR.cups;DTR.cups=c;if(!was&&!state)return;for(const k in state.items){const r=state.items[k];if(r.type==='dtrophy'&&objs.items.get(k)){removeObj('items',k);addObj('items',k,r);}}try{iconFor(ITEM_BY.dtrophy);}catch(e){}};
 {const m0=DCP.ms;DCP.ms=()=>{m0();DTR.count();};}
 {const f0=fpInteract;fpInteract=function(how){if(how!=='click'&&fp&&!dlg&&!fp.sit&&!fp.inRocket&&!mousePanel()){const A=useAim(),k=A&&A.type;if(k==='dtrophy'){openDiary();DY.sec='k';diaryRender(true);return;}if(k==='dglobe'||k==='dmobile'){DTR.push=state.items[A.key];try{sample('mechanical-ratchet-heavy',{g:.12,rate:1.6,dur:.25});}catch(e){}return;}}return f0(how);};}
 }

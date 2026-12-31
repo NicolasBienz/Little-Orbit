@@ -1,5 +1,5 @@
 """Everything of 13zy-co-5use with two pages: python3 tools/friends/use.py [PORT] [part ...]     (python3 -u tools/friends/serve.py WEB PORT runs already; DEV=0 python3 tools/test_build.py . /tmp/t before)
-Parts: join (both pages from the start; needed first; again: only the visit) · click (one of each thing, by the guest, then by the host) · doors · seats · music · play (instruments) · hostile · more (a cassette, the lift, the host away) · late (the guest goes and comes again) · bad (from now on 150 ms and a third of the quick ones lost), good again"""
+Parts: join (both pages from the start; needed first; again: only the visit) · click (one of each thing, by the guest, then by the host) · doors · seats · music · play (instruments) · hostile · more (a cassette, the lift, the host away) · each (thirty kinds one by one with the real right button) · views (third person, raised) · third (a made-up third player) · seen (his car's parts and weapon room, pictures in PIC=) · food (24 dishes in his hand) · lines (five power line styles) · late (the guest goes and comes again) · bad (from now on 150 ms and a third of the quick ones lost), good again"""
 import sys,time,json,urllib.request,os
 A=sys.argv[1:];PORT=A.pop(0) if A and A[0].isdigit() else '8771';HERE=os.path.dirname(os.path.abspath(__file__))
 def post(w,p,b=''):return urllib.request.urlopen(urllib.request.Request('http://localhost:%s%s/%s'%(PORT,'/b' if w=='b' else '',p),b.encode() if isinstance(b,str) else b,method='POST'),timeout=120).read().decode()
@@ -39,6 +39,9 @@ def click():
         for t,x,y,f,w in [q for q in THINGS if not ONLY or q[0] in ONLY]:
             if w is None and me=='a':continue
             ev(me,'USEvac()' if t=='robovac' else 'USEo(K_.%s,%s,%s,%s)'%(t,x,y,f));time.sleep(.7);tip=ev(me,'USEtip()');b0=ev(ot,'JSON.stringify([state.items[K_.%s],COU.stat().T.length])'%t);ev(ot,'SND.length=0');A=ev(me,'USErc()');time.sleep(.9)
+            for q in range(5):# the host's look round all records takes a while on a slow page
+                if w in('poke','m',None) or ev(ot,'JSON.stringify([state.items[K_.%s],COU.stat().T.length])'%t)!=b0:break
+                time.sleep(.5)
             b1=ev(ot,'JSON.stringify([state.items[K_.%s],COU.stat().T.length])'%t);s=ev(ot,'JSON.stringify(SND.filter(q=>q[1]>.001&&!/whirr|rattle|impact-light/.test(q[0])).map(q=>q[0]).slice(0,4))')
             if w is None:ok('%s by %s: no sign, nothing'%(t,me),not tip and b0==b1,tip+A)
             elif w=='poke':ok('%s by %s'%(t,me),bool(tip) and 'gb-bell' in s,tip+' '+s)
@@ -115,10 +118,103 @@ def more():
     # nobody at home
     ev('b','USEo(K_.mlampf,2.4,7.2,.85)');time.sleep(.7);r=json.loads(ev('b','(()=>{const h=CO.P.get("h"),x=h.here,a=J1_();h.here=0;USErc();h.here=x;return JSON.stringify([a,J1_(),TOASTS.slice(-1)[0]])})()'.replace('J1_()','JSON.stringify(state.items[K_.mlampf])')));ok('the host is away: nothing changes, he is told',r[0]==r[1] and 'is away' in (r[2] or ''),r)
     ok('the fountain asks a guest for no coin','Coin' not in ev('b','USEo(K_.ftplaza,5,14.9,.3);USEtip()'));same('more')
+# every one alone, clicked by the guest with the real right button; what it must do: r the record changes at the host's, t f the table (seat, bath, front...), k a poke is seen, a only at his own, - no sign and nothing
+EACH=dict(r='tvwall ledstrip mlampt xwscreen',t='drums rqstage sink toilet shower bathtub fgate gfarm garch giron piano',k='luclock campfire',a='telescope arcade painting dglobe bzview',f='wardrobe',n='bed phone dnalab wpnstand gcabinet shtill fsolar kcounter swisskit')
+def one(t,want,o=0):
+    lock();ev('a','for(const k of[...openDoors])if(k.startsWith("tst|")&&doorObj(k))toggleDoor(doorObj(k));1');time.sleep(.5);k=ev('a','USEone("%s",%d)'%(t,2 if t=='ledstrip' else 1))
+    for i in range(20):
+        time.sleep(.3)
+        if ev('b','!!(state.items["%s"]&&objs.items.get("%s")||state.doors["%s"]&&doorObj("%s"))+""'%(k,k,k,k))=='true':break
+    time.sleep(.6);wall=ev('b','!!ITEM_BY["%s"]?.wall+""'%t);ev('a','USEat(7,6,5,7.6,.6)');tip=ev('b','USEround("%s",%s)'%(k,wall));time.sleep(.6)
+    st='JSON.stringify([state.items["%s"]||0,Object.values(state.items).filter(r=>r.type==="%s").map(r=>r.sw),COU.stat().T])'%(k,t);ev('a','window.PKS=[];if(!window.PK0){window.PK0=pokeGo;pokeGo=function(q){PKS.push(q.k);return PK0.apply(this,arguments)}}SND.length=0');s0=ev('a',st);b0=ev('b','JSON.stringify([!!fp.sit,!!fp.hs,!!MPL.on,!!scope,!!dlg])+TOASTS.length')
+    post('b','do',json.dumps([['click',360,202,'right']]));time.sleep(1.6);s1=ev('a',st);b1=ev('b','JSON.stringify([!!fp.sit,!!fp.hs,!!MPL.on,!!scope,!!dlg])+TOASTS.length');snd=ev('a','JSON.stringify(SND.filter(q=>q[1]>.001).map(q=>q[0]).slice(0,5))')
+    w=dict(f=s0!=s1 and 'Open' in tip,r=s0!=s1,t=s0!=s1,k=s0==s1,a=bool(tip) and s0==s1,n=s0==s1 and not tip and b0==b1)[want];ok('%s (%s)'%(t,want),bool(w) and (want in 'n' or bool(tip)),'%s · %s -> %s · heard %s%s'%(tip[:50],b0,b1,snd,'' if w else ' · '+s0[:120]+' -> '+s1[:160]))
+    ev('b','if(MPL.on)MPL.leave(true);if(fp.hs)hsStop();if(fp.sit)sofaStand();if(scope)exitScope();1');time.sleep(.5)
+# the first click on a page only takes the mouse
+def lock():
+    for i in range(8):
+        if ev('b','(document.pointerLockElement===canvas)+""')=='true':return
+        post('b','do',json.dumps([['click',360,202]]));time.sleep(1.4)
+    print('    the page never got the mouse')
+def each():
+    lock()
+    for w,l in EACH.items():
+        for t in l.split():
+            if ONLY and t not in ONLY:continue
+            if ev('a','!!(ITEM_BY["%s"]||DOOR_BY["%s"])+""'%(t,t))!='true':print('   there is no',t);continue
+            try:one(t,w)
+            except Exception as e:ok(t,False,repr(e))
+    same('each',1)
+# third person, and the raised view of lots: the same right click by the guest
+def views():
+    k=ev('a','USEone("mlampt")');k2=ev('a','(()=>{const k=PUT("chair",3,7.6,0);rebuild();commit();return k})()');time.sleep(2.5);sw=lambda w:ev(w,'(state.items["%s"].sw)+""'%k)
+    lock()
+    for v in('third person','raised'):
+        ev('b','SET.lotcam=%s;USEat(5,6.4,5,7.6,.5);fp.tp=true;fp.front=false;1'%('true' if v=='raised' else 'false'));time.sleep(5 if v=='raised' else 1)
+        for kk,n in((k,'lamp'),(k2,'chair')):
+            if v!='raised':ev('b','USEat(%s,6.4,%s,7.6,.4);USEtp("%s")'%((5,5,kk) if kk==k else (3,3,kk)))
+            time.sleep(.6);xy=json.loads(ev('b','(()=>{const o=objs.items.get("%s"),c=new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()).project(camera),r=cvRect();return JSON.stringify([LOTCAM.on,Math.round(r.left+(c.x+1)/2*r.width),Math.round(r.top+(1-c.y)/2*r.height)])})()'%kk));x,y=(xy[1],xy[2]) if xy[0] else (360,202)
+            a0=(sw('a'),ev('a','COU.stat().T.length+""'));post('b','do',json.dumps([['move',x,y,3]]));time.sleep(.4);tip=ev('b','USEtip()');post('b','do',json.dumps([['click',x,y,'right']]));time.sleep(1.6);a1=(sw('a'),ev('a','COU.stat().T.length+""'));ok('%s, %s: %s'%(v,'on' if xy[0] else 'off',n),a0!=a1 and xy[0]==(v=='raised'),'%s · %s -> %s · at %s'%(tip[:40],a0,a1,(x,y)))
+        ev('b','if(fp.sit)sofaStand();1');time.sleep(1)
+    ev('b','SET.lotcam=false;fp.tp=false;1');time.sleep(1.5);same('views')
+# a third player, made up at the host: his messages come in as over the line
+def third():
+    ev('a','USEone("chair")');time.sleep(2);k=ev('a','Object.keys(state.items).find(k=>state.items[k].type==="chair"&&state.items[k].lot==="tst")')
+    ev('a','(()=>{window.T3={p:L_(5,6.6).normalize(),y:0,sit:0,h:1.7};if(!window.CA0){window.CA0=COP.at;COP.at=id=>id==="7"?T3:CA0(id);}CO.P.set("7",{id:"7",lid:"none",u:"",n:"Third",l:null,here:1,ms:0,in:0});window.IN7=(k,d)=>{const K=CO.K[k],q=K.clean?K.clean(JSON.parse(JSON.stringify(d)),"7"):d;if(q!=null)K.do(q,"7");return q!=null;};return 1})()');time.sleep(1)
+    ok('both others are known for the doors',ev('a','COU.W.length+""')=='2',ev('a','COU.W.length+""'))
+    ev('a','IN7("us",["s|%s|0","7"]);1'%k);time.sleep(1);ok('he sits: the guest knows',ev('b','COU.taken("%s",0)+""'%k)=='true');ev('b','USEo("%s",5,6.5,.5)'%k);time.sleep(.6);ok('the seat is not offered to the guest',ev('b','(!sofaSeatAt())+USEtip()')=='true',ev('b','USEtip()'))
+    ev('b','CO.send("us",["s|%s|0",CO.id]);1'%k);time.sleep(.8);ok('nor given',ev('a','COU.T.get("s|%s|0")'%k)=='7')
+    ev('a','IN7("us",["d|tst|0|2|5|0",[1,1]]);1');time.sleep(.9);ok('he opens a door: it is open at the guest',ev('b','openDoors.has("tst|0|2|5|0")+""')=='true');ev('a','IN7("us",["d|tst|0|2|5|0",0]);1')
+    ev('a','CO.when;CO.P.delete("7");for(const n of [...COU.T.keys()])if(COU.T.get(n)==="7")post7=1;1') if 0 else None
+    ev('a','(()=>{const p=CO.P.get("7");CO.P.delete("7");CO.fire?CO.fire("leave","7","left",p):0;return 1})()');time.sleep(1.5);r=ev('b','COU.taken("%s",0)+""'%k);ok('he goes: his seat is free',r=='false',r+ev('a','JSON.stringify(COU.stat().T)'));same('third')
+def shot(w,size=(480,270)):
+    from PIL import Image;import io
+    ev(w,'LIVE.pic();LIVE.pic();1');return Image.open(io.BytesIO(urllib.request.urlopen(urllib.request.Request('http://localhost:%s%s/shot'%(PORT,'/b' if w=='b' else ''),b'',method='POST'),timeout=90).read())).convert('RGB').resize(size)
+def sheet(R,name):
+    from PIL import Image
+    x,y=R[0][0].size;C=Image.new('RGB',(x*max(map(len,R)),y*len(R)));[C.paste(p,(x*j,y*i)) for i,r in enumerate(R) for j,p in enumerate(r)];f=os.environ.get('PIC','/tmp')+'/'+name;C.save(f);print('    picture',f)
+# the 24 dishes in the host's hand, as the guest sees them
+def food():
+    ev('a','USEone("chair");for(const k in state.items)if(state.items[k].type==="chair"&&state.items[k].lot==="tst")delete state.items[k];rebuild();commit();fp.tp=false;1');L=json.loads(ev('a','JSON.stringify(Object.keys(F2).filter(k=>k.startsWith("f_")))'));R=[];no=[]
+    for i,d in enumerate(L):
+        ev('a','(()=>{const k="%s";USEat(5,7.4,5,9.6,1);profile.res[k]=3;if(!profile.hot)profile.hot=Array(6).fill(null);profile.hot[0]=k;profile.hotSel=0;hotSig="";renderHot();return 1})()'%d);ev('b','USEat(5.25,8.75,4.95,7.4,1.15);1');h=''
+        for q in range(12):
+            time.sleep(.5);h=ev('b','(()=>{const X=COP.P.get("h");return String(X&&X.F&&X.F.h)})()')
+            if h==d:break
+        if h!=d or ev('a','heldItem()')!=d:no.append((d,h))
+        time.sleep(.5);im=shot('b',(720,405)).crop((200,60,520,300));i%6 or R.append([]);R[-1].append(im)
+    ok('%d dishes in his hand'%len(L),not no and len(L)==24,no);sheet(R,'food.jpg');ev('a','profile.hot[0]=null;hotSig="";renderHot();1');same('food')
+# a power line in each of the five styles from a windmill to the lot, moved with it and taken away
+def lines():
+    ev('a','''(()=>{const F=LF.get("tst"),w=Object.keys(ITEM_BY).filter(k=>enUnits(k)>0).find(k=>/wind/.test(k));window.MILL=a=>{const p=lp(F,F.w+26,a,0).normalize();state.items.usemill={...(state.items.usemill||{type:w}),p:p.toArray(),f:basisAt(p)[0].toArray()};rebuild();commit();};MILL(3);return 1})()''')
+    look='(()=>{let n=0,t=0,c=0;PLINE.G.updateMatrixWorld(true);if(PLINE.G.visible)PLINE.G.traverse(o=>{if(!o.isMesh||!o.visible)return;const g=o.geometry,q=g.index?g.index.count:g.attributes.position?g.attributes.position.count:0,m=o.isInstancedMesh?o.count:1;n+=m;t+=q*m;});return JSON.stringify([n,t,PLINE.E.size])})()';R=[]
+    for st in 'mwcut':
+        r=ev('a','(()=>{const p=PLINE.plan({s:"%s",a:{k:"i",key:"usemill"},b:{k:"l",l:"tst"}});if(!p.rec)return "no: "+p.why;window.LNK=PLINE.put(p.rec);commit();return LNK})()'%st);
+        for step in('put','the mill moved','taken away'):
+            if step=='the mill moved':ev('a','MILL(3.6);PLINE.settle();commit();1')
+            if step=='taken away':ev('a','if(state.plines)delete state.plines[LNK];PLINE.redo(LNK);commit();MILL(3);1')
+            for q in range(14):
+                time.sleep(.6);ev('a','USEat(12,2,30,5,2);1');ev('b','USEat(12,2,30,5,2);1');time.sleep(.3);A=ev('a',look);B=ev('b',look);ra,rb=[ev(w,'JSON.stringify(state.plines||{})') for w in 'ab']
+                if A==B and ra==rb:break
+            ok('line %s, %s'%(st,step),A==B and ra==rb and not r.startswith('no') and (step=='taken away')==(LK(ra)==0),'%s %s %s'%(r,A,B) if A==B and ra==rb else '%s %s | %s %s | %s %s'%(r,A,ra[:150],B,rb[:150],''))
+            if step=='put':ev('b','USEat(1,-4,1,4,1);1');ev('a','USEat(12,2,30,5,2);1');time.sleep(.6);x=shot('a');ev('a','USEat(1,-4,1,4,1);1');ev('b','USEat(12,2,30,5,2);1');time.sleep(.6);R.append([x,shot('b')])
+    sheet(R,'lines.jpg');ev('a','delete state.items.usemill;rebuild();commit();1');same('lines')
+LK=lambda t:len([k for k in json.loads(t)])
+# the host's car with bought parts and his weapon room, seen by both from the same spots: pictures in PIC
+def seen():
+    ev('a','''(()=>{USEone("mlampf");for(const k in state.items)if(state.items[k].lot==="tst")delete state.items[k];const c=PUT("beetle",3,7.6,1,{cu:"cx1"}),r=PUT("wproom",7.5,5.4,0);profile.carUp={cx1:{w:here()}};for(const u of UPG)profile.carUp.cx1[u.id]=1;profile.carUp.cx1.nf=3;
+      const s=wrmS();profile.wr.w=here();for(const k of[...Object.keys(GUN.L).slice(0,6),...Object.keys(WPN.W).slice(0,6)])s[k]=1;const h=Object.keys(USE).filter(k=>wrmKind(k)==="heal").slice(0,6);for(const k of h)s[k]=2;WRM.v++;rebuild();commit();return c+"/"+r})()''');time.sleep(5)
+    print('   ',ev('b','JSON.stringify(COW.seen)')[:400],ev('b','JSON.stringify([profile.wr||0,profile.carUp||0])')[:200]);PIC=os.environ.get('PIC','/tmp')
+    from PIL import Image;import io;R=[]
+    for x,y,tx,ty,h in[(5.3,6.6,3,7.6,.5),(2.2,9.6,3,7.6,.6),(.8,6.2,3,7.6,.6),(7.5,6.6,7.5,5.4,1.2),(6.6,6.3,7.5,5.4,1.4)]:
+        row=[]
+        for w in 'ab':ev('a' if w=='b' else 'b','USEat(5,9.6,5,11)');ev(w,'USEat(%s,%s,%s,%s,%s)'%(x,y,tx,ty,h));time.sleep(1.2);ev(w,'LIVE.pic();LIVE.pic();1');row.append(Image.open(io.BytesIO(urllib.request.urlopen(urllib.request.Request('http://localhost:%s%s/shot'%(PORT,'/b' if w=='b' else ''),b'',method='POST'),timeout=90).read())).convert('RGB').resize((720,405)))
+        R.append(row)
+    C=Image.new('RGB',(1440,405*len(R)));[C.paste(p,(720*j,405*i)) for i,r in enumerate(R) for j,p in enumerate(r)];C.save(PIC+'/seen.jpg');print('    left the host, right the guest:',PIC+'/seen.jpg');same('seen')
 def line(ms,jit,loss):
     for w in 'ab':ev(w,'LINE_WIRE.ms=%s;LINE_WIRE.jit=%s;LINE_WIRE.loss=%s;1'%(ms,jit,loss))
 if __name__=='__main__':
-    P=dict(join=join,again=lambda:join(False),click=click,doors=doors,seats=seats,music=music,play=play,hostile=hostile,late=late,more=more,bad=lambda:line(150,60,.33),good=lambda:line(30,10,0))
-    for p in A or ['join','click','doors','seats','music','play','hostile','more','late','bad','click','doors','seats','music','play','good']:t=time.time();print('==',p,flush=True);P[p]();print('   %.0f s'%(time.time()-t),flush=True)
+    P=dict(join=join,again=lambda:join(False),click=click,doors=doors,seats=seats,music=music,play=play,hostile=hostile,late=late,more=more,each=each,views=views,third=third,seen=seen,food=food,lines=lines,bad=lambda:line(150,60,.33),good=lambda:line(30,10,0))
+    for p in A or ['join','click','doors','seats','music','play','hostile','more','late','each','views','third','seen','food','lines','bad','click','doors','seats','music','play','good']:t=time.time();print('==',p,flush=True);P[p]();print('   %.0f s'%(time.time()-t),flush=True)
     for w in 'ab':print(w,[e for e in post(w,'errs').split('\n') if '404' not in e],ev(w,'JSON.stringify(COW.stat())')[:260])
     print('ALL WELL' if not bad else '%d WRONG'%bad)
