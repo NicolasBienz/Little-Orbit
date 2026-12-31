@@ -7,7 +7,7 @@
    THE OWNER  right click at the piano = Play, as at any other (elsewhere on the stage: its light). If the musician sits there he gets up first and stands aside where he hides nobody (STG.aw), and goes on afterwards.
    THE GUESTS (react)  look round to the stage (it's behind them: they turn on the chair now and then, and to clap: N.rqt), tap a foot, sway, some clap along; after a song all clap, each a little later than the other. Who heard a good part of it (N.lmh, seconds) likes it: RXB.like(N) 0 .. 1. That is what it earns, about 7 % in all: a better tip (up to TIP more, at the till, where they hear less of it, 2.4 times that), a coffee, a cake or a coin on the way out more often (-4), one more drink or something sweet at the table (13n5fe0) or from the trolley (-5), and they are a little happier once (G.hap); who wished for music (13n5f5) has it within 14 m. Nothing else, nothing by standing there.
    Test: tools/restaurant/lot/stage.js */
-var LMU={TIP:.15,N:null,k:null,ph:'',S:null,b:0,P:null,act:null,play:0,live:0,beat:0,tap:1,en:0,t:0,up:[0,0],at:new THREE.Vector3(),eye:new THREE.Vector3(),bag:[]};
+var LMU={TIP:.15,N:null,k:null,ph:'',S:null,b:0,P:null,act:null,play:0,live:0,beat:0,tap:1,en:0,t:0,lmc:0/* until when he claps for the owner */,up:[0,0],at:new THREE.Vector3(),eye:new THREE.Vector3(),bag:[]};
 {
 const M=LMU,V3=THREE.Vector3,PI=Math.PI,TAU=PI*2,rnd=Math.random,pR_=(a,b)=>a+rnd()*(b-a),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ez=(a,b,k)=>a+(b-a)*Math.min(1,k),one=L=>L[Math.floor(rnd()*L.length)],_a=new V3(),_b=new V3(),_c=new V3();
 /* ================= the piano on the stage ================= */
