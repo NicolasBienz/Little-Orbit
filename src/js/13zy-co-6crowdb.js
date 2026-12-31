@@ -67,6 +67,16 @@ KIND.c={n:m=>m.length===1?1:0,info:a=>{if(!Array.isArray(a))return null;const b=
   step(e,dt){const K=e.C;if((e.t-=dt)<=0){e.t=.25;X.draw(K);}X.tents(K);},
   drop(e){if(CARD===e.card)CARD=null;X.kill(e.C);}};
 COC.DRAW.push(()=>{for(const e of E.values())if(e.K===KIND.c)X.hands(e.C,COC.folk());});
+/* ================= the musician on the restaurant's stage (13zx-biz-rest-6): which song, since when. The guest runs his code: the same song, keys and hands ================= */
+const MU={},own=x=>{const o={n:x.n,bpm:x.bpm,bars:x.bars,sw:x.sw,k:x.k,m:x.m,tr:x.tr};return JSON.stringify(o).length<12000?o:null;};
+SRC.push(()=>{const M=LMU;if(!M.N||!M.S||!M.k||M.ph!=='song'&&M.ph!=='bday')return;const T=CO.now()-M.b*M.spb*1000;let c=MU.c;if(!c||c.S!==M.S||Math.abs(c.st.t-T)>250){const id=M.ph==='bday'?'lmb':M.x&&/^lm\d+$/.test(M.x.id)?M.x.id:M.x&&own(M.x);if(!id)return;c=MU.c={S:M.S,st:{s:id,t:rnd(T)}};}if(!M.coI||M.coI[1]!==M.k)M.coI=['q',M.k];put(M,'q',M.at,NIL,c.st,M.coI);});
+KIND.q={n:()=>1,info:a=>Array.isArray(a)&&typeof a[1]==='string'&&a[1].length<90?['q',a[1]]:null,st:s=>{s=obj(s);if(!s)return null;const x=typeof s.s==='string'?(s.s==='lmb'?LMS.bday():LMS.list().find(q=>q.id===s.s)):PNET.song(s.s,0);return x?{x,t:num(s.t,0,1e14)}:null;},
+  make(){},set(e){e.S=null;},
+  step(e,dt){const M=LMU,k=e.info[1],r=state.items[k],g=r&&r.type==='rqstage'&&objs.items.get(k),p=g&&g.userData.mus;if(!p){if(e.S){M.co.hush(1);e.S=null;}return;}
+    M.k=k;M.o=g;p.getWorldPosition(M.at);M.ps=(r.sz||1)*M.co.pos().p[3];M.N=COC.folk().find(N=>/^rq(pno|fin|ready)$/.test(N.pose))||null;
+    if(!e.S){M.co.hush();M.co.begin(e.st.x);e.S=M.S;e.sp=M.spb;}const b=(CO.now()-e.st.t)/1000/e.sp;if(M.P&&Math.abs(b-M.b)*e.sp>.6){M.P.stop();M.P=null;}if(!M.P)M.b=Math.max(-1,b);
+    if(b<M.len+2){M.co.clockOn(M.P?dt:0);M.play=1;M.live=8;M.beat=M.b;}else M.play=0;RXB.st(r).play=M.play;M.co.hold(g,null,dt);},
+  drop(e){const M=LMU,r=state&&state.items&&state.items[e.info[1]];M.co.hush(1);if(M.act&&!M.act.dead)M.act.end();M.act=M.N=M.k=M.o=null;M.play=M.live=0;M.ph='';if(r&&RXB.W.has(r))RXB.st(r).play=0;}};
 /* ================= marmot and alien who go along with the host: his walk is worked out here, from how fast he goes ================= */
 COC.pal=k=>{if(k==='marmot'){const g=marmotModel();let t=0;g.userData.step=(dt,e)=>marmotPose(g.userData.P,dt,{t:t+=dt,walk:Math.min(1,(e.spd||0)/.6)});return g;}
   if(!alien)return null;const u=alien.userData;let g;try{alien.userData={};g=alien.clone(true);}finally{alien.userData=u;}const b=g.children[alien.children.indexOf(u.body)];let t=0,v=0;if(b){b.position.set(0,0,0);b.rotation.set(0,0,0);g.userData.step=(dt,e)=>{t+=dt;v+=(Math.min(1,(e.spd||0)/.6)-v)*Math.min(1,dt*8);b.rotation.x=.26*v+.04*Math.sin(t*2)*(1-v);b.rotation.z=.07*v*Math.sin(t*10);};}return g;};
