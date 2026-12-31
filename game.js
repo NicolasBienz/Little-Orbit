@@ -12726,7 +12726,9 @@ function cropStash(rec){if(rec&&SEED_T[rec.type]&&dnaOk(rec.dna)){const S={...(s
 function cropUnstash(rec,had){const L=state.stDna&&state.stDna[rec.type];if(!L||!L.length)return;const K=L.slice(-Math.max(0,had));if(K.length)rec.dna=K.pop();state.stDna={...state.stDna,[rec.type]:K};}
 /* ---- on foot ---- */
 const dnaMine=()=>!state.visit||state.visit==='nhome';
-function labCropAt(){const o=pickObj([groups.items],4.5),rec=o&&state.items[o.userData.key];return rec&&!rec.bp?{rec,key:o.userData.key,def:ITEM_BY[rec.type]}:null;}
+/* nothing is opened through a wall that stands clearly in front of it (first person: in third person the camera itself may look through one) */
+const thruWall=o=>{if(!fp||fp.tp||!state.items[o.userData.key].lot)return false;const h=ray.intersectObject(o,true)[0];return!!h&&h.distance>.7&&!!pickObj([groups.walls],h.distance-.35);};
+function labCropAt(){const o=pickObj([groups.items],4.5),rec=o&&state.items[o.userData.key];return rec&&!rec.bp&&!thruWall(o)?{rec,key:o.userData.key,def:ITEM_BY[rec.type]}:null;}
 function seedPick(x){const k=seedKey(x.rec.type,dnaOf(x.rec));if(!dnaMine()||farmTheirs(x.key))return toast('This crop isn\'t yours to pick');if(!seedRoom(k))return toast('Your bag is full · make room for the seed');
   dnaNoUndo();try{if(typeof cropHarvest==='function'&&growP(x.rec,x.def.grow)>.4)cropHarvest(x.key,false);}catch(e){}delete state.items[x.key];removeObj('items',x.key);seedAdd(k,1);commit();saveProfile();renderInv();hotSig='';renderHot();
   sample('foley-fabric-slide',{rate:1.6,g:.45,dur:.35});sample('pop-large-out',{at:.12,rate:1.3,g:.4});toast(`${SEED_T[x.rec.type][0]} seed · worth ₵${dnaSum(x.rec.dna)}`,true);}
@@ -97666,7 +97668,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'927cc24c99d3',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'e93fa4edcf17',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */

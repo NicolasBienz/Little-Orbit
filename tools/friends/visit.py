@@ -168,7 +168,7 @@ def keys():
 @case
 def taken():
     """a third friend lands where he was going to come down, while he's still on his way: he takes another place"""
-    B=before();ok=visit(land=False);a(open(f'{ROOT}/tools/friends/seats.js',encoding='utf-8').read());a("window._g3=SEATG('third','Third');1");ok=until(a,"!!_g3.id&&!!CO.P.get(_g3.id)&&CO.P.get(_g3.id).here?1:0",'1',30);ok=until(b,"!!flight&&flight.dest==='friend'&&flight.t>.2",'true',60)and ok
+    B=before();ok=visit(land=False);a(open(f'{ROOT}/tools/friends/seats.js',encoding='utf-8').read());a("window._g3=SEATG('third','Third');1");ok=until(a,"[...CO.P.values()].some(p=>p.n==='Third'&&p.here)?1:0",'1',30);ok=until(b,"!!flight&&flight.dest==='friend'&&flight.t>.2",'true',60)and ok
     L=b('JSON.stringify(flight.landD.toArray())');bay=b('!!flight.bay');a(f"_g3.L.send('r',{{k:'rk',d:{{rk:{{p:{L},f:[0,0,1],v:3,l:null}}}}}});1");ok=until(b,"CO.st==='there'&&!LND.on&&!flight",'true',100)and ok;time.sleep(1)
     d=json.loads(a("JSON.stringify((()=>{const L=[...CO.P.values()].filter(p=>p.rk).map(p=>new THREE.Vector3(...p.rk.p).normalize()),w=Object.values(state.items).find(r=>r.type==='wreck');L.push(new THREE.Vector3(...w.p).normalize());const D=[];for(let i=0;i<L.length;i++)for(let j=0;j<i;j++)D.push(+(L[i].angleTo(L[j])*R).toFixed(1));return D;})())"))
     say('   metres between the three rockets',d,'· a parking bay' if bay=='true' else '');ok=ok and len(d)==3 and min(d)>5;out();a("_g3.L.close();setTimeout(()=>_g3.f.remove(),500);1");b('CO.home()');return after(B)and ok
