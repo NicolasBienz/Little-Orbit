@@ -43412,8 +43412,10 @@ RSL.phoneRing=()=>{/* (tests) */next=0;};
 function ringTick(V,dt){if(!RG){const m=me();if(O||C||!V.open()||!m||PHU.X)return;if((next-=dt)>0)return;const L=phones(V).filter(k=>objs.items.get(k).getWorldPosition(V3_()).distanceTo(m)<45);if(!L.length){next=5;return;}if(!offer(V)){next=20;return;}const key=pickOne(L);RG={key,t:0,n:0};}
  const o=objs.items.get(RG.key);if(!o||!V.open()){still();next=60;return;}RG.p=o.getWorldPosition(V3_());RG.C=RG.C||phoneOf(o);const Q=RG.C;
  if(Q&&Q.busy==='me'&&PHU.X&&PHU.X.key===RG.key){PHU.X.inc=RG;RG.X=PHU.X;const L=PHU.X.L;if(L){L.s='wait';L.t=0;L.wa=.25;}fn=PHU.X;RG=null;return;}
- RG.t+=dt;const u=RG.t%RG_T,n=Math.floor(RG.t/RG_T);if(n>=RG.n){if(n>=RG_N){still();next=rnd(110,200);return;}RG.n=n+1;EAR.cue('boPhone',RG.p,34,{bus:'npc'});}
- if(Q&&Q.recv){const e=u<1.1?Math.min(1,u*12)*Math.min(1,(1.1-u)*8):0,g=Q.g;g.position.y=Math.abs(Math.sin(u*31))*.028*e;g.rotation.z=Math.sin(u*47)*.075*e;Q.recv.position.copy(PHN.rest.p);Q.recv.position.y+=(Math.abs(Math.sin(u*31+.7))*.07)*e;g.updateMatrix();if(e>0)Q.cord(Math.min(dt,.034));}}
+ RG.t+=dt;const u=RG.t%RG_T,n=Math.floor(RG.t/RG_T);if(n>=RG.n){if(n>=RG_N){still();next=rnd(110,200);return;}RG.n=n+1;if(RSL.rang)RSL.rang(RG.key,RG.p);EAR.cue('boPhone',RG.p,34,{bus:'npc'});}
+ RSL.hop(Q,u,dt);}
+/* the whole phone hops, u seconds after it began to ring */
+RSL.hop=(Q,u,dt)=>{if(!Q||!Q.recv)return;const e=u<1.1?Math.min(1,u*12)*Math.min(1,(1.1-u)*8):0,g=Q.g;g.position.y=Math.abs(Math.sin(u*31))*.028*e;g.rotation.z=Math.sin(u*47)*.075*e;Q.recv.position.copy(PHN.rest.p);Q.recv.position.y+=(Math.abs(Math.sin(u*31+.7))*.07)*e;g.updateMatrix();if(e>0)Q.cord(Math.min(dt,.034));};
 /* on the phone: once they have said what they want, it's an order */
 function callTick(V,dt){const X=PHU.X;if(X!==fn){fn=null;next=rnd(90,150);return;}if(X.k==='hold'&&X.L.calls>=2&&X.t>2.6){fn=null;const n=offer(V);if(n)begin(V,n);else next=60;}}
 /* ================= the order ================= */
@@ -44845,7 +44847,7 @@ const tick=dt=>{const free=state&&!flight&&!intro&&!LND.on&&here()==='nhome'&&fp
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x);},_p=new THREE.Vector3(),_q=new THREE.Quaternion(),_u=new THREE.Vector3(),_f=new THREE.Vector3(),_r=new THREE.Vector3(),_w=new THREE.Vector3();
 const W_BILL=28,T_POUR=1.35;
 RSL.atTable=(S=rslSave())=>S.svc?S.svc==='table':(S.staff.waiter||0)>0;
-const snd=(n,p,g,r=1)=>{const h=hearK(p,10);if(h>.05)try{sample(n,{g:g*h,rate:r*(.94+Math.random()*.12)});}catch(e){}};RSL.snd=snd;
+const snd=(n,p,g,r=1)=>{if(RSL.told)RSL.told(n,p,g,r);/* friends at hand (13zy-co-6crowdb) */const h=hearK(p,10);if(h>.05)try{sample(n,{g:g*h,rate:r*(.94+Math.random()*.12)});}catch(e){}};RSL.snd=snd;
 /* who does what, most urgent first */
 const ROLES={waiter:['cake','serve','order','bill','fix','pour','drink','clear'],cashier:['bill','order'],dish:['wash','drink','fix','clear']},OLD={waiter:['cake','serve','fix','drink','clear'],dish:['wash','drink','fix','clear']};
 RSL.fit=V=>{V.tabs=()=>RSL.atTable();V.roles=r=>(RSL.atTable()?ROLES:OLD)[r];V.read=read;V.after=after;V.bill=bill;V.noSweet=noSweet;V.eatx=(G,c,k,dt,mates)=>{for(const f of RSL.eatx)if(f(V,G,c,k,dt,mates))return 1;return 0;};V.xdone=(who,j)=>{const f=RSL.jobs[j.k+(j.tb?'T':'')];return f?f(V,who,j):undefined;};};
@@ -60171,8 +60173,8 @@ const name=n=>`Table for ${n}`,min=t=>`${Math.floor(Math.max(0,t)/60)}:${String(
 /* the telephone, like at an order (13n5fa): the bell, it hops, and he can pick it up himself */
 const phone=q=>{const o=q.k&&objs.items.get(q.k);return o&&typeof phoneOf==='function'?phoneOf(o):null;},still=q=>{const C=phone(q);if(C&&!C.busy&&C.recv){C.g.position.y=C.g.rotation.z=0;C.home();C.g.updateMatrix();}q.p=null;};
 function ring(V,q,dt){const C=phone(q),X=PHU.X;if(C&&C.busy==='me'&&X&&X.key===q.k){X.inc=q;if(X.L){X.L.s='wait';X.L.t=0;X.L.wa=.25;}q.me=X;q.p=null;if(q.j&&!q.j.off)rsOver(V,q.j);q.j=null;return;}
- const w=q.j&&q.j.who;if(q.rg>=9||w&&w.p&&w.p.distanceTo(q.j.p)<.5){still(q);return;}if((q.rt-=dt)<0){q.rg=(q.rg||0)+1;q.rt=2.7;try{EAR.cue('boPhone',q.p,34,{bus:'npc'});}catch(e){}}
- if(C&&!C.busy&&C.recv){const u=2.7-q.rt,e=u<1.1?Math.min(1,u*12)*Math.min(1,(1.1-u)*8):0,g=C.g;g.position.y=Math.abs(Math.sin(u*31))*.028*e;g.rotation.z=Math.sin(u*47)*.075*e;C.recv.position.copy(PHN.rest.p);C.recv.position.y+=Math.abs(Math.sin(u*31+.7))*.07*e;g.updateMatrix();if(e>0)C.cord(Math.min(dt,.034));}}
+ const w=q.j&&q.j.who;if(q.rg>=9||w&&w.p&&w.p.distanceTo(q.j.p)<.5){still(q);return;}if((q.rt-=dt)<0){q.rg=(q.rg||0)+1;q.rt=2.7;if(RSL.rang)RSL.rang(q.k,q.p);try{EAR.cue('boPhone',q.p,34,{bus:'npc'});}catch(e){}}
+ if(C&&!C.busy)RSL.hop(C,2.7-q.rt,dt);}
 {const t0=RSL.talks;RSL.talks=L=>{t0(L);const q=A.q;if(q&&q.st==='ring'&&q.p)L.push({k:'ring',p:q.p,m:q.p.clone().addScaledVector(q.p.clone().normalize(),.95),svg:icon(),no:1});};}
 const booked=(V,q)=>{q.j=null;q.st='wait';const h=host(V);if(h&&!q.me)RXB.st(h.r).run=RXB.now()+1;const p=q.me?null:h&&h.f.p;if(p&&hearK(p,14)>.05)try{sample('writing-pen-tick',{g:.7*hearK(p,14),rate:.8});}catch(e){}if(near(V,45))RSL.say({t:'Reservation',n:name(q.n),rows:[['In',min(q.t)],['Tips','×2']],ic:icon(),secs:4});};
 RSL.jobs.rqbook=(V,who,j)=>{const q=A.q;if(q&&q.j===j)booked(V,q);rsOver(V,j);return rsNext(who);};
@@ -97664,7 +97666,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'af6d2246cd35',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'927cc24c99d3',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -98556,7 +98558,7 @@ COC.put=put;COC.id=idOf;
 const now=()=>Date.now()%MOD;
 /* where that guest is; without the people's part nobody knows: then all of it goes to him */
 const eye=id=>{try{const q=typeof COP!=='undefined'&&COP.at?COP.at(id):null;return q&&q.p?_c.copy(q.p).normalize().multiplyScalar(R+(q.y||0)):null;}catch(e){return null;}};
-const sees=(p,at,k)=>{if(!at)return 1;const d=p.distanceTo(at);if(d>FAR*k)return 0;const a=p.angleTo(at)*R,up=p.length()-R;/* over the horizon: from 5 m up (third person) to 3 m over it */return a>(Math.sqrt(2*R*(at.length()-R+5))+Math.sqrt(2*R*Math.max(0,up+3))+3)*k?0:d;};
+const sees=(p,at,k)=>{if(!at)return 1;const d=p.distanceTo(at);if(d>FAR*k)return 0;const a=p.angleTo(at)*R,up=p.length()-R,me=at.length()-R,lo=Math.min(0,up,me);/* over the horizon: from 5 m up (third person) to 3 m over it, in a valley from its floor */return a>(Math.sqrt(2*R*(me-lo+5))+Math.sqrt(2*R*(up-lo+3))+3)*k?0:d;};
 const say=(k,d,o)=>{CO.send(k,d,o);};
 const tell=(g,id)=>{const at0=eye(id),at=at0?at0.clone():null,T=now(),N=[],S=[],M=[],D=[];let q=[],ql=0,rl=0;
   const flush=()=>{if(q.length){say('cw',[T,q],{u:1,to:id,at:1});bytes+=ql+30;}q=[];ql=0;},rel=()=>{if(N.length||S.length||M.length||D.length){say('cx',{T,n:N.splice(0),s:S.splice(0),m:M.splice(0),d:D.splice(0)},{to:id,at:1});bytes+=rl+50;}rl=0;};
@@ -98571,7 +98573,7 @@ const host=dt=>{if((ht-=dt)>0)return;ht=ht<-HZ?HZ:ht+HZ;let any=0;for(const p of
   /* while he's away nothing of it runs: his guests' own animals take over */const hm=CO.home1();if(!hm&&!ent.size)return;tk++;if(hm)for(const f of SRC)safe(f,HZ);for(const e of ent.values())if(e.tk!==tk)ent.delete(e.id);
   for(const p of CO.P.values()){if(!p.here){G.delete(p.id);continue;}let g=G.get(p.id);if(!g)G.set(p.id,g=new Map());tell(g,p.id);}};
 /* something short that happens (a heart over a head): to those who can see it */
-const ev=(p,d)=>{if(CO.role!=='host'||!CO.home1())return;for(const q of CO.P.values())if(q.here&&sees(p,eye(q.id),.7))CO.send('ce',d,{to:q.id,at:1});};COC.ev=ev;
+const ev=(p,d,f)=>{if(CO.role!=='host'||!CO.home1())return;for(const q of CO.P.values())if(q.here&&sees(p,eye(q.id),.7)&&(!f||p.distanceTo(_c)<f))CO.send('ce',d,{to:q.id,at:1});};COC.ev=ev;
 CO.kind('cwq',{clean:d=>d===1?1:null,do:(d,by)=>{const g=G.get(by);if(g&&now()-(g.q||0)>2000){g.clear();g.q=now();}}});
 /* ================= the guest ================= */
 const E=COC.E,MAXE=900;let root=null,lostAt=0,askT=0;
@@ -98640,20 +98642,20 @@ const thing=(o,M,vis,k,info,x)=>{const c=o.co||(o.co={x:new Float32Array(16),w:n
   if(mv||!c.m){for(let i=0;i<16;i++)c.x[i]=y[i];c.p.setFromMatrixPosition(M);let w=null,b=1.3*1.3;if(c.m&&info[2]!==0)for(const N of who){const d=N.p.distanceToSquared(c.p)*(N===c.w?.3:1);if(d<b){b=d;w=N;}}c.w=w;M.decompose(_a,_q,_s);c.m=[rnd(_a.x*200),rnd(_a.y*200),rnd(_a.z*200),rnd(_q.x*200),rnd(_q.y*200),rnd(_q.z*200),rnd(_q.w*200)];c.s=rnd(_s.x*50);c.rel=0;}
   else if(c.w&&(!c.w.on||c.w.gone||c.pw&&c.pw.distanceToSquared(c.w.p)>1e-4))c.w=null;
   const S={};if(!vis)S.h=1;if(k)S.k=k;if(x)S.x=x;if(c.s!==50)S.s=c.s;if(c.w){(c.pw=c.pw||new V3()).copy(c.w.p);if(mv||!c.r){base(c.w,_n).invert().multiply(M).decompose(_a,_q,_s);const r=[rnd(_a.x*100),rnd(_a.y*100),rnd(_a.z*100),rnd(_q.x*40),rnd(_q.y*40),rnd(_q.z*40),rnd(_q.w*40)],o=c.r;/* the hand swings a little: not worth a word */if(!o||c.rw!==c.w||r.some((v,i)=>Math.abs(v-o[i])>(i<3?3:4))){c.r=r;c.rw=c.w;}}S.w=idOf(c.w);S.r=c.r;}else c.r=null;
-  put(o,'o',c.p,c.w?null:c.m,S,c.i||(c.i=info));};
-/* what stands still (or flies by itself) is marked 0: nobody carries it */const STILL=/^(chiva|board|chalk|pud|fly|wsj|card|sign|deco|crate)/,known=o=>{const u=o.userData;return u.coi||(u.th?u.coi=['m',u.th]:u.co?u.coi=STILL.test(u.co)?['x',u.co,0]:['x',u.co]:null);};
-const roots=()=>{const L=[RSL.root,BZV.root,BZV.stop&&BZV.stop.B()&&BZV.stop.B().root].filter(Boolean);for(const V of BZV.B)if(V.hg&&V.hg.parent)L.push(V.hg);for(const o of scene.children)if(o.name==='party')L.push(o);return L;};
+  put(o,'o',c.p,c.w?null:c.m,S,info);};
+/* what stands still (or flies by itself) is marked 0: nobody carries it */const STILL=/^(chiva|board|chalk|pud|fly|wsj|card|sign|deco|crate)/,known=o=>{const u=o.userData,n=u.th||u.co;/* a crate has landed, a bus has got its banner: another name, made anew */return u.coi&&u.coi[1]===n?u.coi:(u.th?u.coi=['m',u.th]:u.co?u.coi=STILL.test(u.co)?['x',u.co,0]:['x',u.co]:null);};
+const PAL={marmot:['x','pal.marmot',0],alien:['x','pal.alien',0]};const roots=()=>{const L=[RSL.root,BZV.root,BZV.stop&&BZV.stop.B()&&BZV.stop.B().root].filter(Boolean);for(const V of BZV.B)if(V.hg&&V.hg.parent)L.push(V.hg);for(const o of scene.children)if(o.name==='party')L.push(o);return L;};
 COC.roots=roots;SRC.push(()=>{const Rt=roots();for(const h of RSP.all)if(Rt.includes(h.root))thing(h,h.m,h.on,rnd(num(+h.k,0,1)*20),h.coi||(h.coi=['d',h.id]));for(const r of Rt)for(const o of r.children){const i=o.visible&&known(o);if(i){if(o.matrixAutoUpdate)_m.compose(o.position,o.quaternion,o.scale);else _m.copy(o.matrix);thing(o,_m,1,0,i,o.userData.tx);}}
   for(const o of scene.children)if(o.visible&&o.userData.co&&o.name!=='party'){_m.compose(o.position,o.quaternion,o.scale);thing(o,_m,1,0,known(o));}for(const E of KCB.M.values())if(E.m&&E.g.visible&&E.g.parent&&E.o.parent){const n=stkN(E.F);if(n)thing(E,E.g.matrixWorld,1,0,E.coi||(E.coi=['x','stk.'+E.k0+'.'+n,0]));}
-  /* who goes along with him */for(const[k,o]of[['marmot',MARMOT.g],['alien',alien]])if(o&&o.parent&&o.visible)thing(o,o.matrixWorld,1,0,['x','pal.'+k,0]);});
+  /* who goes along with him */for(const[k,o]of[['marmot',MARMOT.g],['alien',alien]])if(o&&o.parent&&o.visible)thing(o,o.matrixWorld,1,0,PAL[k]);});
 /* what isn't a dish and isn't in BZH.MK: name → () => the object */
 const T_=(c,t,i,b)=>({c:int(+c,0,0xffffff),t:int(+t,0,0xffffff),id:i,bn:(b||'').replace(/_/g,' ').slice(0,24)});
 const MK=COC.MK=Object.assign(Object.create(null),RSL.MK,{chiva:(c,t,b)=>{const g=chivaMake();if(b){const n=BZV.busBanner(T_(c,t,'',b));n.position.set(-.7,1.62,0);g.add(n);}return g;},deco:(k,i,c,t)=>Object.hasOwn(BZV.DECO,k)?BZV.DECO[k](k==='bell'?num(+i/100,.5,2):T_(c,t,i)):null,crate:c=>{const M=BZV.supplier.make();M.ch.visible=c==='1';return M.g;},stk:(k,n)=>KCB.make(k,int(+n,1,99)),pal:k=>COC.pal(k)});
 /* they say what they are */for(const k in BZV.DECO){const f=BZV.DECO[k];BZV.DECO[k]=T=>{const m=f(T);m.userData.co='deco.'+k+(typeof T==='number'?'.'+rnd(T*100):T?`.${T.id||''}.${T.c}.${T.t}`:'');return m;};}
-{const f=chivaMake;chivaMake=function(){const g=f();g.userData.co='chiva';const a=g.add;g.add=function(b){if(b&&b.userData.bn)g.userData.co='chiva.'+b.userData.bn;return a.apply(this,arguments);};return g;};}
+{const f=chivaMake;chivaMake=function(){const g=f();g.userData.co='chiva';const a=g.add;g.add=function(b){if(b&&b.userData.bn)g.userData.co='chiva.'+b.userData.bn;return a.apply(this,arguments);};const q=g.remove;g.remove=function(b){if(b&&b.userData.bn)g.userData.co='chiva';return q.apply(this,arguments);};return g;};}
 KIND.o={n:()=>7,info:a=>{if(!Array.isArray(a))return null;const k=a[0],i=word(a[1],70);if(k==='d')return RSP.has(i)?{k,i}:null;if(k==='m')return Object.hasOwn(BZH.MK,i)?{k,i}:null;return k==='x'&&i&&i.split('.')[0]in MK?{k,i}:null;},
   st:s=>{s=obj(s);if(!s)return null;const r=s.w?mAt(s.r,7):null;return{hid:!!s.h,k:num(s.k,0,20)/20,s:s.s==null?1:num(s.s,1,300)/50,w:r?int(s.w,1,1e8):0,r,x:typeof s.x==='string'?C.txt(s.x,48):''};},
-  make(e){const{k,i}=e.info;if(k==='d')e.h=RSP.put(i,_a.set(0,R,0),_b.set(0,0,1),root);else{const[n,...a]=i.split('.');try{e.o=k==='m'?BZH.mesh(i):MK[n](...a);}catch(x){}/* nothing to be seen of it */if(!e.o)e.o=new THREE.Group();e.o.matrixAutoUpdate=true;e.o.traverse(o=>{o.raycast=()=>{};});root.add(e.o);}e.M=new THREE.Matrix4();},
+  make(e){const{k,i}=e.info;if(k==='d')e.h=RSP.put(i,_a.set(0,R,0),_b.set(0,0,1),root);else{const[n,...a]=i.split('.');try{e.o=k==='m'?BZH.mesh(i):MK[n](...a);}catch(x){}if(!e.o)e.o=new THREE.Group();e.o.matrixAutoUpdate=true;let sh=0;e.o.traverse(o=>{o.raycast=()=>{};if(o.isMesh)sh=1;});root.add(e.o);/* its shape is still on the way: again in a moment */if(!sh&&(e.tr=(e.tr||0)+1)<9)setTimeout(()=>{if(E.get(e.id)!==e)return;e.o.removeFromParent();e.x=null;e.last=1;try{this.make(e);this.set(e);}catch(x){}},600*e.tr);}e.M=new THREE.Matrix4();},
   set(e){const s=e.st;if(e.h){e.h.k=s.k;e.h.vis(!s.hid);}else if(e.x!==s.x){e.x=s.x;const f=e.o.userData.paint;if(f&&s.x)f(s.x);}},
   step(e,dt){const s=e.st,M=e.M;if(e.o&&e.o.userData.step)e.o.userData.step(dt,e);if(s.w){const w=E.get(s.w);if(!w||!w.N)return;const r=s.r;M.compose(_a.set(r[0]/100,r[1]/100,r[2]/100),quat(r,3,_q),_s.setScalar(s.s)).premultiply(base(w.N,_n));e.b.length=0;e.last=1;}
     else{if(!e.b.length)return;const m=e.m0;if(!e.k&&e.still===m&&!e.last)return;e.still=e.k?null:m;e.last=0;M.compose(pos(e,_a),turn(e,3,_q),_c.setScalar(s.s));}
@@ -98783,6 +98785,14 @@ KIND.q={n:()=>1,info:a=>Array.isArray(a)&&typeof a[1]==='string'&&a[1].length<90
     if(!e.S){M.co.hush();M.co.begin(e.st.x);e.S=M.S;e.sp=M.spb;}const b=(CO.now()-e.st.t)/1000/e.sp;if(M.P&&Math.abs(b-M.b)*e.sp>.6){M.P.stop();M.P=null;}if(!M.P)M.b=Math.max(-1,b);
     if(b<M.len+2){M.co.clockOn(M.P?dt:0);M.play=1;M.live=8;M.beat=M.b;}else M.play=0;RXB.st(r).play=M.play;M.co.hold(g,null,dt);},
   drop(e){const M=LMU,r=state&&state.items&&state.items[e.info[1]];M.co.hush(1);if(M.act&&!M.act.dead)M.act.end();M.act=M.N=M.k=M.o=null;M.play=M.live=0;M.ph='';if(r&&RXB.W.has(r))RXB.st(r).play=0;}};
+/* ================= what is heard in the host's shops: 's' a sound at a place (EAR.cue of the restaurant, hotel, zoo, and RSL.snd), 't' a telephone rings and hops ================= */
+{const cu=/^(bo|ht|z[op])[A-Z]/,sn=/^(foley|ck|writing|props|ins)-[a-z0-9-]{2,40}$/,far=(p,d,f)=>{if(CO.role==='host'&&CO.P.size&&p&&p.isVector3)ev(p,d,f);},P=(p,...a)=>[rnd(p.x*20),rnd(p.y*20),rnd(p.z*20),...a];
+const c0=EAR.cue;EAR.cue=function(n,p,f=26,o){if(CO.role==='host'&&p&&cu.test(n))far(p,['s',n,...P(p,f,rnd(((o&&o.g)??1)*20))],f);return c0.apply(this,arguments);};
+RSL.told=(n,p,g,r)=>{if(p&&sn.test(n))far(p,['s',n,...P(p,10,rnd(g*20),rnd(r*20))],10);};RSL.rang=(k,p)=>{if(p)far(p,['t',k],45);};
+let heard=0;const RG=new Map();EV.s=d=>{const n=d[1],p=mAt(d.slice(2,5),3),T=performance.now();if(typeof n!=='string'||!p)return;/* at most 12 a second */heard=Math.max(heard,T-1000);if(heard>T)return;const f=num(d[5],1,40),g=num(d[6],0,40)/20;p.forEach((v,i)=>p[i]=v/20);const q=_a.set(...p);
+ if(cu.test(n)&&Object.hasOwn(CUE,n)){heard+=83;c0.call(EAR,n,q,f,{g,bus:'npc'});}else if(sn.test(n)&&ASSET.has('snd/'+n)){const h=hearK(q,f);heard+=83;if(h>.05)busIn('npc',()=>sample(n,{g:g*h,rate:num(d[7],10,40)/20}));}};
+EV.t=d=>{const k=d[1],r=typeof k==='string'&&Object.hasOwn(state.items,k)&&state.items[k];if(r&&r.type==='phone'&&RG.size<4)RG.set(k,0);};
+COC.DRAW.push(dt=>{for(const[k,u]of RG){const o=objs.items.get(k),C=o&&phoneOf(o),e=u+dt;if(!C||C.busy||e>1.15){if(C&&!C.busy&&C.recv){C.g.position.y=C.g.rotation.z=0;C.home();C.g.updateMatrix();}RG.delete(k);continue;}RG.set(k,e);RSL.hop(C,e,dt);}});}
 /* ================= marmot and alien who go along with the host: his walk is worked out here, from how fast he goes ================= */
 COC.pal=k=>{if(k==='marmot'){const g=marmotModel();let t=0;g.userData.step=(dt,e)=>marmotPose(g.userData.P,dt,{t:t+=dt,walk:Math.min(1,(e.spd||0)/.6)});return g;}
   if(!alien)return null;const u=alien.userData;let g;try{alien.userData={};g=alien.clone(true);}finally{alien.userData=u;}const b=g.children[alien.children.indexOf(u.body)];let t=0,v=0;if(b){b.position.set(0,0,0);b.rotation.set(0,0,0);g.userData.step=(dt,e)=>{t+=dt;v+=(Math.min(1,(e.spd||0)/.6)-v)*Math.min(1,dt*8);b.rotation.x=.26*v+.04*Math.sin(t*2)*(1-v);b.rotation.z=.07*v*Math.sin(t*10);};}return g;};

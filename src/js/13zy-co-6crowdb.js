@@ -77,6 +77,14 @@ KIND.q={n:()=>1,info:a=>Array.isArray(a)&&typeof a[1]==='string'&&a[1].length<90
     if(!e.S){M.co.hush();M.co.begin(e.st.x);e.S=M.S;e.sp=M.spb;}const b=(CO.now()-e.st.t)/1000/e.sp;if(M.P&&Math.abs(b-M.b)*e.sp>.6){M.P.stop();M.P=null;}if(!M.P)M.b=Math.max(-1,b);
     if(b<M.len+2){M.co.clockOn(M.P?dt:0);M.play=1;M.live=8;M.beat=M.b;}else M.play=0;RXB.st(r).play=M.play;M.co.hold(g,null,dt);},
   drop(e){const M=LMU,r=state&&state.items&&state.items[e.info[1]];M.co.hush(1);if(M.act&&!M.act.dead)M.act.end();M.act=M.N=M.k=M.o=null;M.play=M.live=0;M.ph='';if(r&&RXB.W.has(r))RXB.st(r).play=0;}};
+/* ================= what is heard in the host's shops: 's' a sound at a place (EAR.cue of the restaurant, hotel, zoo, and RSL.snd), 't' a telephone rings and hops ================= */
+{const cu=/^(bo|ht|z[op])[A-Z]/,sn=/^(foley|ck|writing|props|ins)-[a-z0-9-]{2,40}$/,far=(p,d,f)=>{if(CO.role==='host'&&CO.P.size&&p&&p.isVector3)ev(p,d,f);},P=(p,...a)=>[rnd(p.x*20),rnd(p.y*20),rnd(p.z*20),...a];
+const c0=EAR.cue;EAR.cue=function(n,p,f=26,o){if(CO.role==='host'&&p&&cu.test(n))far(p,['s',n,...P(p,f,rnd(((o&&o.g)??1)*20))],f);return c0.apply(this,arguments);};
+RSL.told=(n,p,g,r)=>{if(p&&sn.test(n))far(p,['s',n,...P(p,10,rnd(g*20),rnd(r*20))],10);};RSL.rang=(k,p)=>{if(p)far(p,['t',k],45);};
+let heard=0;const RG=new Map();EV.s=d=>{const n=d[1],p=mAt(d.slice(2,5),3),T=performance.now();if(typeof n!=='string'||!p)return;/* at most 12 a second */heard=Math.max(heard,T-1000);if(heard>T)return;const f=num(d[5],1,40),g=num(d[6],0,40)/20;p.forEach((v,i)=>p[i]=v/20);const q=_a.set(...p);
+ if(cu.test(n)&&Object.hasOwn(CUE,n)){heard+=83;c0.call(EAR,n,q,f,{g,bus:'npc'});}else if(sn.test(n)&&ASSET.has('snd/'+n)){const h=hearK(q,f);heard+=83;if(h>.05)busIn('npc',()=>sample(n,{g:g*h,rate:num(d[7],10,40)/20}));}};
+EV.t=d=>{const k=d[1],r=typeof k==='string'&&Object.hasOwn(state.items,k)&&state.items[k];if(r&&r.type==='phone'&&RG.size<4)RG.set(k,0);};
+COC.DRAW.push(dt=>{for(const[k,u]of RG){const o=objs.items.get(k),C=o&&phoneOf(o),e=u+dt;if(!C||C.busy||e>1.15){if(C&&!C.busy&&C.recv){C.g.position.y=C.g.rotation.z=0;C.home();C.g.updateMatrix();}RG.delete(k);continue;}RG.set(k,e);RSL.hop(C,e,dt);}});}
 /* ================= marmot and alien who go along with the host: his walk is worked out here, from how fast he goes ================= */
 COC.pal=k=>{if(k==='marmot'){const g=marmotModel();let t=0;g.userData.step=(dt,e)=>marmotPose(g.userData.P,dt,{t:t+=dt,walk:Math.min(1,(e.spd||0)/.6)});return g;}
   if(!alien)return null;const u=alien.userData;let g;try{alien.userData={};g=alien.clone(true);}finally{alien.userData=u;}const b=g.children[alien.children.indexOf(u.body)];let t=0,v=0;if(b){b.position.set(0,0,0);b.rotation.set(0,0,0);g.userData.step=(dt,e)=>{t+=dt;v+=(Math.min(1,(e.spd||0)/.6)-v)*Math.min(1,dt*8);b.rotation.x=.26*v+.04*Math.sin(t*2)*(1-v);b.rotation.z=.07*v*Math.sin(t*10);};}return g;};

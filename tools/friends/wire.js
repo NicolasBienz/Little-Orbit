@@ -14,7 +14,7 @@
 if(window.LINE_WIRE)return;
 if(window.__u==='B'||/[?&]u=B\b/.test(location.search)){try{const S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,k0=S.key,own=k=>k[0]==='#'?k:'B~'+k;
   S.getItem=function(k){return g.call(this,own(String(k)));};S.setItem=function(k,v){return s.call(this,own(String(k)),v);};S.removeItem=function(k){return r.call(this,own(String(k)));};S.key=function(i){const k=k0.call(this,i);return k&&k.startsWith('B~')?k.slice(2):k&&k[0]!=='#'?'#A~'+k:k;};}catch(e){}}
-const SMALL=16e3,MAX=8e6,U=1100,Q=new BroadcastChannel('line-wire'),T0=performance.now(),now=()=>performance.now(),rnd=()=>Math.random().toString(36).slice(2,10),len=t=>new TextEncoder().encode(t).length;
+const SMALL=16e3,MAX=8e6,U=1100,Q=new BroadcastChannel('line-wire'),now=()=>performance.timeOrigin?Date.now()-performance.timeOrigin:0/* scripts of tools/biz turn performance.now forward */,T0=now(),rnd=()=>Math.random().toString(36).slice(2,10),len=t=>new TextEncoder().encode(t).length;
 const W=window.LINE_WIRE=L=>{if(window.LINE_LOCAL){L.points=[['peerjs','ws://127.0.0.1:8802/peerjs?key=peerjs'],['tracker','ws://127.0.0.1:8803'],['mqtt','ws://127.0.0.1:8804/mqtt']];L.ice=[{urls:'stun:127.0.0.1:8807'}];return;}L.host=host;L.join=join;L.can=()=>true;};
 Object.assign(W,{ms:30,jit:10,loss:0,bps:2e6,wait:45e3,seat:55e3,search:3e3,off:false,st:{r:0,u:0,big:0,bytes:0,lost:0,fat:0,in:0},log:[]});
 const note=(...a)=>{W.log.push([Math.round(now()-T0),...a]);if(W.log.length>200)W.log.shift();},ends=new Map(),lines=new Set();

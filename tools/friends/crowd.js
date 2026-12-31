@@ -24,6 +24,14 @@ C.watch=()=>{SEEN.clear();clearInterval(W.crwW);W.crwW=setInterval(C.miss,300);r
 C.kids=()=>{const O={};for(const[k,o]of objs.items){let n=0;o.traverseVisible(q=>{if(q.isMesh)n++;});if(state.items[k])O[k+' '+state.items[k].type]=n;}return JSON.stringify(O);};
 /* the house of skill.js once it is ready: food, workers, the musician, open */
 C.rest=(svc='table')=>{const l=STOCK(400,{f_salad:6,f_churros:6}),S=rslSave();S.unl=6;Object.assign(S.staff,{cook:2,waiter:2,cashier:1,dish:1});const o=rslOpenSet(true);S.svc=svc;S.mus=1;rslStaff();return l+' '+o+' '+RSL.V.miss;};
+/* a hotel with these things of the skill (four across, two or three rows), workers, its sign; both pages: C.ht() what each thing is doing, C.who() everybody's pose and place */
+C.spa=L=>{const r=HTUP(L.map((t,i)=>[t,null,2.4+(i%4)*2.9,[7.2,10.2,8.8][i>>2],0]),{staff:0,h:14});BSIGN('hotel');BSTAFF('hotel',{reception:1,maid:1,bell:1});C.floors();BRUN(60);return r.slice(0,900);};
+C.ht=()=>{const O={};for(const[k,o]of objs.items){const H=o.userData.ht,r=state.items[k];if(H&&r)O[r.type+k.slice(-4)]=[H.on|0,+(+H.k||0).toFixed(1),H.n==null?null:+H.n.toFixed(1),+(+H.u||0).toFixed(1),+(+H.dk||0).toFixed(1)].join();}return JSON.stringify(O);};
+C.who=()=>{const L=CO.role==='host'?[RSL.L,BZV.C?BZV.C.L:[],BZV.stop&&BZV.stop.people()||[]].flat().filter(N=>N.on&&!N.gone):COC.folk();return JSON.stringify(L.map(N=>N.pose+'@'+N.p.toArray().map(v=>v.toFixed(1)).join(' ')).sort());};
+/* everybody to this thing, until somebody is at it (C.spa before) */
+C.use=t=>{HTX.force=t;let n=0;for(;n<900;n++){BRUN(1,.05);const f=HV().fs.find(f=>f.t===t);if(f&&f.slots.some(s=>s.in)){BRUN(2,.05);break;}}return t+' '+n;};
+/* the guest's special things as names, with what is empty (made, but nothing to see) marked; host: the names he tells of */
+C.names=()=>{const L={};if(CO.role==='host'){for(const r of COC.roots())for(const o of r.children)if(o.visible&&(o.userData.co||o.userData.th)){const n=o.userData.co||o.userData.th;L[n]=(L[n]||0)+1;}for(const o of scene.children)if(o.visible&&o.userData.co)L[o.userData.co]=1;}else for(const e of COC.E.values())if(e.o&&e.info.k!=='d'){let n=0;e.o.traverse(q=>{if(q.isMesh)n++;});const k=e.info.i+(n?'':' EMPTY')+(e.o.visible?'':' hidden');L[k]=(L[k]||0)+1;}return JSON.stringify(L);};
 /* a full house: the dining tables of house.js once more in the free half; C.load(n): as if n friends more stood where the first one does */
 C.full=()=>{const L=Object.entries(state.items).filter(([k,r])=>r.lot==='tst'&&/chair|table/.test(r.type));let n=0;for(const[k,r]of L)for(const dy of C.fy||[3.3])state.items['crwt'+(n++)+dy]={...JSON.parse(JSON.stringify(r)),gy:r.gy+dy};rebuild();commit();return n;};
 C.load=n=>{const p=[...CO.P.values()].find(p=>p.here);const a0=COP.at;COP.at=id=>a0(String(id).startsWith('crwx')?p.id:id);for(let i=0;i<n;i++)CO.P.set('crwx'+i,{...p,id:'crwx'+i});return CO.P.size;};
