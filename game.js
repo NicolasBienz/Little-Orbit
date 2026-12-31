@@ -13759,7 +13759,7 @@ const drop=E=>{E.g.removeFromParent();if(E.s){E.s.material.map.dispose();E.s.mat
 let tm=0,tl=0;const _w=new THREE.Vector3();
 function tick(dt){for(const E of KCB.M.values())if(E.t<.5&&E.m){E.t+=dt;const s=kcEl(kC(E.t/.45));E.m.scale.setScalar(E.k*Math.max(.01,s));}
   if((tl+=dt)<.12&&!KCB.dirty)return;tm+=tl;tl=0;KCB.dirty=0;const A=profile.stacks;if(!A&&!KCB.M.size)return;const seen={},w=here(),sec=tm>=1;if(sec)tm=0;const now=Date.now();let ch=0;
-  for(const key in state.items){const r=state.items[key];if(!r.ks||state.visit/* a friend's: 13zy-co-6crowd */)continue;if(!A||!A[r.ks]||r.ks in seen){delete r.ks;continue;}const F=A[r.ks];if(!stkN(F)&&!F.hid){delete A[r.ks];delete r.ks;ch=1;continue;}seen[r.ks]=1;F.w=w;KCB.miss[r.ks]=0;const o=objs.items.get(key);if(!o)continue;let E=KCB.M.get(r.ks);const see=!F.hid&&F.p;
+  for(const key in state.items){const r=state.items[key];if(!r.ks||w==='friend'/* a friend's: 13zy-co-6crowd */)continue;if(!A||!A[r.ks]||r.ks in seen){delete r.ks;continue;}const F=A[r.ks];if(!stkN(F)&&!F.hid){delete A[r.ks];delete r.ks;ch=1;continue;}seen[r.ks]=1;F.w=w;KCB.miss[r.ks]=0;const o=objs.items.get(key);if(!o)continue;let E=KCB.M.get(r.ks);const see=!F.hid&&F.p;
     if(!E||E.o!==o||E.k0!==F.s[0].k||E.v!==F.v){if(E)drop(E);E={g:new THREE.Group(),o,k0:F.s[0].k,v:F.v,t:KCB.pop===F?0:1,k:1,key,F};if(KCB.pop===F)KCB.pop=null;KCB.M.set(r.ks,E);o.add(E.g);E.g.userData.key=key;if(F.p)E.g.position.set(...F.p);const n=stkN(F);if(n>1){E.s=tag(n);E.s.position.y=.34;E.g.add(E.s);}}
     if(!E.m)plates(E,E.k0);
     E.g.visible=!!see;}
@@ -77231,7 +77231,7 @@ const ROCKS={
  city:{c:['#8d9196','#7f848a','#9a9c9e'],d:'#33373d',e:'#c9ced4',g:'#3a3b40',grain:[1.0,.2,.6,.8],fa:'#d6dade',fb:'#4b4f55',gs:null,rebar:1,sh:[13,13,9,2]},
  maze:{c:['#7f8a78','#717c6c','#8c937f'],d:'#343c30',e:'#b9c2aa',g:'#3c4030',moss:1.2,mc:['#335c22','#7da044'],li:['#c9d2a8'],grain:[.8,.3,.4,.9],fa:'#d2d8c2',fb:'#30362c',gs:['#22481a','#6c9a3c'],sh:[0,2,3,4,6,9]}};
 /* where you are, as a kind of rock. rec.y: down in the mine */
-function rockOf(rec){const s=state||{};if(s.bolV)return'bolon';if(s.magV)return'magic';if(s.mecV)return'city';if(s.atlV)return'reef';if(s.maze)return'maze';if(s.sparta)return'sparta';if(s.mine)return rec&&rec.y!=null&&rec.y<-3?'cave':'mesa';const th=s.theme||theme;if(th==='noir')return'noir';if(th==='desert'||th==='cyber')return'city';if(s.friend)return'field';
+function rockOf(rec){const s=state||{};if(s.bolV)return'bolon';if(s.magV)return'magic';if(s.mecV)return'city';if(s.atlV)return'reef';if(s.maze)return'maze';if(s.sparta)return'sparta';if(s.mine)return rec&&rec.y!=null&&rec.y<-3?'cave':'mesa';const th=s.theme||theme;if(th==='noir')return'noir';if(th==='desert'||th==='cyber')return'city';if(s.friend&&s.visit!=='friend'/* a real friend's planet is made of what it's made of at his place (13zy-co) */)return'field';
   /* the green planets: granite, with outcrops of slate here and there */if(rec&&rec.p&&(s.size||20)>40){const k=NAT.vn(rec.p[0]*3+7,rec.p[1]*3,rec.p[2]*3);if(k>.62)return'slate';if(k<.30)return'field';}return'granite';}
 /* a thing's own number (0..1), from where it stands: it always looks the same */
 const natSeed=rec=>{if(!rec)return .37;if(rec.p){const s=Math.abs(Math.sin(rec.p[0]*91.7+rec.p[1]*47.3+rec.p[2]*13.1))*43758.5453;return s-Math.floor(s);}if(rec.gx==null&&rec.i==null)return .37;const s=Math.abs(Math.sin((rec.gx??rec.i)*12.99+(rec.gy??rec.j)*78.23+(rec.l||0)*3.7))*43758.5453;return s-Math.floor(s);};
@@ -91279,7 +91279,7 @@ var CARU={on:{},top:1,acc:1,grip:1,turn:1,jump:1,push:0,glide:0,keys(){},fly(){}
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),cl=(v,a,b)=>v<a?a:v>b?b:v,ez=(a,b,k)=>a+(b-a)*(1-Math.exp(-k)),_a=V(),_b=V(),_c=V(),_q=new THREE.Quaternion(),TAU=Math.PI*2,NIT=6,isCar=r=>!!r&&r.type==='beetle'&&!r.bp;
 for(const u of UPG)for(const k in u.need)partUse(k,'Beetle: '+u.n.toLowerCase());
-const setOf=r=>r&&r.cu&&profile.carUp&&profile.carUp[r.cu]||null,ours=()=>!state.visit||state.visit==='nhome',at=()=>state.visit||'home';
+const setOf=r=>r&&r.cu&&(state.visit==='friend'?COW.seen&&COW.seen.c[r.cu]/* a friend's car (13zy-co-2xseen) */:profile.carUp&&profile.carUp[r.cu])||null,ours=()=>!state.visit||state.visit==='nhome',at=()=>state.visit||'home';
 carUpK=()=>{const o=CARU.on;return(o.eng?1.08:1)*(o.tyr?1.06:1)*(o.crb?1.03:1)*(o.nit?1.03:1);};
 const fresh=()=>{const o=CARU.on=CAR.on&&setOf(CAR.on.rec)||{};CARU.top=o.eng?1.35:1;CARU.acc=o.eng?1.4:1;CARU.grip=o.tyr?1.2:1;CARU.turn=o.crb?1.15:1;CARU.jump=o.crb?1.15:1;if(CAR.on&&CAR.on.rec.taxi){/* a town cab: calm, and tight round corners (13zy-inkwell-taxi) */CARU.top=.66;CARU.acc=.8;CARU.turn=1.15;}};
 /* ================= the panel ================= */
@@ -96958,8 +96958,10 @@ zxStyled('wproom',{near:15,ink:.007,sz:[.8,1.2,{h:H}],styles:[
    wings(Z,K.a,K.c,K.h);for(const s of[-1,1])Z.at(s*WX,0,0,0,()=>{Z.b(.62,1.50,.05,K.a,0,.80,-.240,{b:.010});Z.b(.50,1.30,.012,K.c,0,.82,-.212,{b:.002});/* a brazier on top */Z.b(.68,.05,.20,K.a,0,1.57,-.20,{b:.010});Z.la([[.055,0],[.060,.014],[.026,.035],[.024,.085],[.060,.10],[.125,.15],[.140,.19],[.128,.195],[.05,.165]],K.h,0,1.595,-.20,{n:26});for(let i=0;i<7;i++){const a=i*.9;Z.la([[.001,-.02],[.030,.02],[.026,.06],[.001,.13+.03*(i%3)]],Z.e([0xffb030,0xff7a1e,0xffe070][i%3]),Math.cos(a)*.055*(i?1:0),1.775,-.20+Math.sin(a)*.055*(i?1:0),{n:10});}});pegs(Z,K.h);}}]});
 /* ================= what's in it, on it ================= */
 const price=k=>GUN.L[k]?GUN.L[k].price:WPN.W[k]&&WPN.W[k].worth||0;
-const wall=()=>{const s=wrmS();return Object.keys(s).filter(k=>s[k]>0&&(GUN.L[k]||WPN.W[k])).sort((a,b)=>price(b)-price(a)).slice(0,WS.length);};
-const bench=()=>{const s=wrmS();return Object.keys(s).filter(k=>s[k]>0&&['heal','throw'].includes(wrmKind(k))).slice(0,IS.length);};
+/* a friend's room: what he shows of it (13zy-co-2xseen) */const its=()=>state.visit==='friend'?COW.seen&&COW.seen.w||{}:wrmS(),asHis=f=>{if(state.visit!=='friend'||!COW.seen)return f();const c=WPL.ctx;WPL.ctx=new Proxy(COW.seen.k,{has:()=>true,get:(o,k)=>typeof k==='string'&&Object.hasOwn(o,k)?o[k]:null});try{return f();}finally{WPL.ctx=c;}};
+const wall=()=>{const s=its();return Object.keys(s).filter(k=>s[k]>0&&(GUN.L[k]||WPN.W[k])).sort((a,b)=>price(b)-price(a)).slice(0,WS.length);};
+const bench=()=>{const s=its();return Object.keys(s).filter(k=>s[k]>0&&['heal','throw'].includes(wrmKind(k))).slice(0,IS.length);};
+WRM.shown=()=>[...wall(),...bench()];
 /* long ones stand upright first, the rest hang */
 const spread=L=>{const P=Array(WS.length).fill(null),rest=[];for(const k of L){const tall=WPN.W[k]?WPN.W[k].hands==='two':!/pistol|smg/.test(GUN.L[k].cls);const i=tall?P.findIndex((q,j)=>!q&&WS[j].t):-1;if(i>=0)P[i]=k;else rest.push(k);}for(const k of rest){let i=P.findIndex((q,j)=>!q&&!WS[j].t);if(i<0)i=P.indexOf(null);P[i]=k;}return P;};
 const bottle=(k,p)=>{const o=lhMake(k);if(!o)return null;const w=new THREE.Group();w.add(o);const b=new THREE.Box3().setFromObject(w),z=b.getSize(new V3()),c=b.getCenter(new V3()),s=Math.min(.17/Math.max(z.x,z.z),.21/z.y);o.position.sub(new V3(c.x,b.min.y,c.z));w.scale.setScalar(s);w.position.set(...p);w.traverse(m=>{m.raycast=()=>{};m.castShadow=false;});return w;};
@@ -96974,7 +96976,7 @@ WRM.back=()=>{const s=wrmS();let n=0;for(const k of Object.keys(s))n+=wrmGet(k);
 WRM.tick=dt=>{if(!profile||!state)return;if((WRM.t-=dt)<0){WRM.t=.5;ks=[];for(const k in state.items){const r=state.items[k];if(r.type==='wproom'&&!r.bp)ks.push(k);}const q=profile.wr,w=here();
    if(ks.length){WRM.miss=0;if(!q||q.w!==w&&(!q.w||!wrmThere(q.w))){wrmS();profile.wr.w=w;saveProfile();}}
    else if(q&&(q.w===w&&!flight&&!intro&&!moving||q.w==='home'&&profile.homeBoom&&w!=='home'||!q.w&&!profile.clOn&&Object.keys(wrmS()).length>0)){if(++WRM.miss>5){WRM.miss=0;WRM.back();if(WRM.open)WRM.close();}}else WRM.miss=0;}
- if(!ks.length)return;made=0;const me=fp?_a.copy(fp.p).multiplyScalar(R+(fp.y||0)):_a.copy(camera.position);for(const k of ks){const o=objs.items.get(k),r=state.items[k];if(!o||!r)continue;const d=o.getWorldPosition(_b).distanceTo(me);if(d<45)show(o,r,d<9);if(o.userData.wrG)o.userData.wrG.visible=d<48;}};
+ if(!ks.length)return;made=0;const me=fp?_a.copy(fp.p).multiplyScalar(R+(fp.y||0)):_a.copy(camera.position);for(const k of ks){const o=objs.items.get(k),r=state.items[k];if(!o||!r)continue;const d=o.getWorldPosition(_b).distanceTo(me);if(d<45)asHis(()=>show(o,r,d<9));if(o.userData.wrG)o.userData.wrG.visible=d<48;}};
 /* the world it was built in still has it (it's not the one we're in) */
 var wrmThere=window.wrmThere=w=>w!==here()&&!(w==='home'&&profile.homeBoom);
 {const f0=spearUpdate;spearUpdate=function(dt){safe(()=>WRM.tick(dt));return f0(dt);};}
@@ -97624,7 +97626,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'496014097043',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'0420fb0e7737',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -97846,6 +97848,23 @@ COW.stat=()=>({seq,next:COW.next,wait:COW.wait.size,redo:redo.size,heals:COW.hea
 /* the two planets compared (tests): what differs between the host's texts and the state given */
 COW.diff=(o,st=state)=>{const D=[];for(const t of TAB){const A=o.t[t]||{},X=st[t]||{};for(const k in A)if(textOf(t,A[k])!==textOf(t,X[k]))D.push([t,k,textOf(t,A[k])?.slice(0,160),textOf(t,X[k])?.slice(0,160)]);for(const k in X)if(!(k in A)&&textOf(t,X[k])!==undefined)D.push([t,k,null,textOf(t,X[k]).slice(0,160)]);}
   const a=o.t['*']&&o.t['*'].wild&&o.t['*'].wild.x||{},b=st.wild&&st.wild.x||{};for(const c of new Set([...Object.keys(a),...Object.keys(b)]))if(a[c]!==b[c])D.push(['wild',c,a[c]??null,b[c]]);return D;};
+}
+/* ---------- seen on the host's planet, but kept in his game (13zy-co-2xseen) ----------
+   What is bolted onto a car (13zy-car-upgrades, profile.carUp) and what hangs in his weapon room (13zy-class-0room, profile.wr) doesn't stand in the thing's own record. The host looks once a second while somebody visits and tells his guests what is to be seen of it, never how much he has:
+     'sn' {c: {car's id: 'bar,eng'}, w: {weapon or bottle: its look}}, to everybody when it changes and to each one who comes.
+   The guest: COW.seen = {c: {id: {bar: 1}}, w: {id: 1}, k: {id: look}}; the car's setOf() and the weapon room's show() ask it while he is on the friend's planet. */
+{
+let last='',t=0;
+const look=()=>{const c={},w={};let room=0;for(const k in state.items){const r=state.items[k];if(r.type==='wproom')room=!r.bp||room;else if(r.type==='beetle'&&r.cu){const s=profile.carUp&&profile.carUp[r.cu],a=s?UPG.filter(u=>s[u.id]).map(u=>u.id):[];if(a.length)c[r.cu]=a.join();}}
+  if(room)for(const id of WRM.shown())w[id]=WPL.of(id)||'';return{c,w};};
+const mine=()=>CO.role==='host'&&CO.P.size>0&&!!state&&!flight&&here()===CO.hid0;
+CO.tick.push(()=>{const n=performance.now();if(n<t||!mine())return;t=n+1000;const d=look(),s=JSON.stringify(d);if(s!==last){last=s;CO.send('sn',d,{all:1});}});
+CO.when('join',id=>{if(CO.role==='host'&&last)CO.send('sn',JSON.parse(last),{to:id});});
+CO.when('end',()=>{last='';COW.seen=null;WRM.v++;});
+CO.kind('sn',{from:'host',clean:d=>{const o=CO.C.obj,has=(m,k)=>!!m&&Object.hasOwn(m,k);d=o(d);if(!d)return null;const c={},w={},k={},A=o(d.c)||{},B=o(d.w)||{};
+  for(const i of Object.keys(A).slice(0,60))if(/^\w{1,24}$/.test(i)&&typeof A[i]==='string'){const q=c[i]={};for(const u of UPG)if(A[i].split(',').includes(u.id))q[u.id]=1;}
+  for(const i of Object.keys(B).slice(0,60))if(has(GUN.L,i)||has(WPN.W,i)||has(USE,i)&&wrmKind(i)){w[i]=1;if(typeof B[i]==='string'&&B[i]&&tkOf(i,B[i]))k[i]=B[i];}
+  return{c,w,k};},do:d=>{COW.seen=d;WRM.v++;}});
 }
 /* ---------- playing with friends: the flight there, being a guest, and home again (13zy-co-3visit) ---------- the plan: tools/friends/PLAN.md; the same way as to a party (13zx-party-5-visit)
    The friend's planet is a world of its own while the visit lasts: 'friend' in WORLDS, made of the parcel (COW.open). It isn't the visitor's New Home, nothing of his can touch it, and nothing of it reaches his saves:
@@ -100776,7 +100795,7 @@ const KC={store:['shop','#ffd84a'],rest:['food','#ff8a5a'],hotel:['bed','#8ab4ff
 const PL={bolon:()=>typeof BOL_AT==='undefined'?[]:[['plaza','Plaza','place'],['hotel','Hotel','hotel'],['food','Restaurant','rest'],['store','Store','store'],['zoo','Zoo','zoo'],['park','Theme park','park']].map(([k,n,c])=>[c,n,bolFrame(k).o.clone().normalize()]),
  mecharis:()=>[['works','Works'],['clock','Clock'],['dock','Dock'],['town','Cogtown']].filter(q=>MEC_AT[q[0]]).map(([k,n])=>['place',n,mecP(k,0,0).clone().normalize()])};
 let CL=[],ct=0,cs=null;
-const list=()=>{const t=performance.now();if(cs===state&&t<ct)return CL;cs=state;ct=t+1000;const L=[],w=state.visit||'home';for(const[k,l]of Object.entries(state.lots||{})){const F=LF.get(k);if(!F)continue;const p=l.npc&&typeof NPL!=='undefined'&&NPL.L.find(q=>q.id===l.npc);if(p)L.push([p.k||'shop',p.sh,F.c]);else if(l.bz)L.push([l.bz,l.bn||(BZV.K[l.bz]&&BZV.K[l.bz].n)||'',F.c]);else if(l.rs)L.push(['rest',l.rn||l.bn||'Restaurant',F.c]);else if(l.owner==='you'&&w!=='store'&&(w==='home'||w==='nhome')&&Object.values(state.walls).some(q=>q.lot===k))L.push(['lot','',F.c]);}
+const list=()=>{const t=performance.now();if(cs===state&&t<ct)return CL;cs=state;ct=t+1000;const L=[],w=state.visit||'home';for(const[k,l]of Object.entries(state.lots||{})){const F=LF.get(k);if(!F)continue;const p=l.npc&&typeof NPL!=='undefined'&&NPL.L.find(q=>q.id===l.npc);if(p)L.push([p.k||'shop',p.sh,F.c]);else if(l.bz)L.push([l.bz,l.bn||(BZV.K[l.bz]&&BZV.K[l.bz].n)||'',F.c]);else if(l.rs)L.push(['rest',l.rn||l.bn||'Restaurant',F.c]);else if(l.owner==='you'&&w!=='store'&&(w==='home'||w==='nhome'||w==='friend')&&Object.values(state.walls).some(q=>q.lot===k))L.push(['lot','',F.c]);}
  for(const[k,it]of Object.entries(state.items))if(it.type==='beetle'&&!it.bp){const o=objs.items.get(k),p=it.p&&!it.lot?new THREE.Vector3(...it.p):o?V().setFromMatrixPosition(o.matrixWorld):null;if(p)L.push(['car','Car',p.normalize()]);}
  if(PL[w])try{L.push(...PL[w]());}catch(e){}return CL=L;};
 const coins=o=>{const el=$('minimap');let b=$('mmCoins');if(!b){b=document.createElement('div');b.id='mmCoins';b.setAttribute('aria-hidden','true');el.insertBefore(b,$('mmPins'));}

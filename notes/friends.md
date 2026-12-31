@@ -26,6 +26,11 @@ Part of the project notes (index in CLAUDE.md). The plan and the interfaces: `to
 - The guest's own game may change nothing for good: `watch()` puts back what differs (`COW.stat()`: `heals`, `sick` = it does it again and again). `COW.free` = kinds that are his own.
 - **Wild trees and flowers** (12p5) aren't in the parcel: each game grows them from `state.wild`, round its own player. `JSON.stringify(rec)` of one alone gives a text, only as part of the whole planet it leaves itself out: ask `WCL.grown(rec)`. What was chopped or picked goes over as a record, what's gone as `wild.x`. Nothing wild stands in a friend's rocket (`WCL.no`).
 - Clocks: times in records are the host's `Date.now()`; `COV.off` = his clock minus ours.
+- `state.friend` belongs to Pip's planet (made of field stone, nothing to sell there). A real friend's planet has it too (1, for what mustn't be sold), so whoever asks for looks must also ask `state.visit!=='friend'`: his boulders had other shapes until 31 December.
+
+## 13zy-co-2xseen.js (seen on his planet, kept in his game)
+- Parts bolted onto a car (`profile.carUp`) and what hangs in the weapon room (`profile.wr`) don't stand in the records. The host sends what is to be seen of them ('sn'), never how much he has; at the guest's `setOf()` of the car and `show()` of the room ask `COW.seen`.
+- Another thing whose look comes out of the owner's profile goes in here: one line in `look()`, its check in `clean`, and the place that draws it asks `COW.seen` while `state.visit==='friend'`. `tools/friends/big.py` finds such things: a real save at a friend's, everything drawn compared.
 
 ## 13zy-co-3visit.js (COV, the flight there, the stay, and home)
 - A friend's planet is a world of its own, id `friend`, never the visitor's 'nhome'. `there()` = he's on it. All saving is locked meanwhile (`STORE.lock`), his real profile is put away: `COV.kept()`. Only what earns from afar (restaurant, shops, farm sales) goes on in it, inside `COV.mine(fn)`. A new thing that earns by the clock must go through there, or it's lost with the visit.

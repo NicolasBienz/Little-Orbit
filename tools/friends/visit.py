@@ -132,7 +132,7 @@ def built():
         for n in range(8):
             time.sleep(.7);a('FRDsend();FRDdraw();1');time.sleep(.25);v=b('FRDdiff()').strip("'");w=b('FRDsame()')
             if not v and w.startswith('0 of'):break
-        good=not v and w.startswith('0 of')and'EXC'not in what;ok.append(good);say('  ',what,'· the same, '+w.split('\n')[0] if good else'· NOT the same: '+v[:300]+' || drawn: '+w[:700])
+        good=not v and w.startswith('0 of')and'EXC'not in what;ok.append(good);say('  ',what,'· the same, '+w.split('\n')[0] if good else'· NOT the same: '+v[:300]+' || drawn: '+w[:1800])
     say('   put right at his place:',b('JSON.stringify([COW.stat().heals,COW.stat().sick])'));b('CO.home()');return after(B)and all(ok)
 @case
 def keys():
