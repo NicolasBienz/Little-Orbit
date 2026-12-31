@@ -23,6 +23,7 @@ function use(x){if(x.S.tap){drink(x);return;}const sh=showsOf(x),rec=x.rec;if(x.
  else if(sh){const i=sh.indexOf(styLook(x.def,rec).sh)+1;if(i>=sh.length){rec.fof=1;turn(x.S,false);}else{rec.lk={...(rec.lk||{}),s:styOf(rec).id,sh:sh[i]};x.S.show=NAMES.indexOf(sh[i]);}}
  else{rec.fof=1;turn(x.S,false);}cue('ftnValve');commit();}
 FNP.use=use;
+/* a friend switched it (13zy-co-5use): the water follows its record */FNP.shows=rec=>showsOf({def:ITEM_BY[rec.type],rec});FNP.to=(o,rec)=>{const S=o.userData.fnt,h=styLook(ITEM_BY[rec.type],rec).sh;if(!S)return false;if(S.on!==!rec.fof)turn(S,!rec.fof);if(h)S.show=NAMES.indexOf(h);return true;};
 /* ---- he drinks: a home scene like the washstand's (12q61). S.sip = {x, z where he stands, side 1 facing -x, m the water at his mouth | cup where his hands catch it, h his hands} in the fountain's metres ---- */
 function drink(x){const S=x.S;if(S.ice){toast('Frozen until spring');return;}if(NEED.use||fp.hs||HS.ask)return;const z=x.rec.sz||1;S.tapT=performance.now()/1000;turn(S,true);
  if(!S.sip||!TOON.tpl||z<.75||z>1.3||fp.swim){S.tapOff=S.tapT+3;sample('lum-gulp',{g:.3,at:.6});NEED.st=Math.min(staMax(),NEED.st+12);return;}

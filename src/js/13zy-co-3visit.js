@@ -4,10 +4,10 @@
    The parcel ('pl') waits until he can leave (ready). Then: COV.go. Three ways: from his walk by his own rocket; from the title through the cockpit in space (13zy-play-lands does that part); without a rocket that flies (a new game): a dark moment, and he's there.
    SKY: on the way out 'friend' has a ring of its own, outside all others. On landing it takes the place of the host's planet in ORB_ORDER (the visitor's own planet of that name goes to the end), with the host's clock and what he has slept (profile.skyT): the same sun, season and weather on both computers.
    LANDING: in a free bay of the host's rocket parking lot, else on dry ground 9 m or more from his rocket and 8 m from everybody's (COV.spot).
-   A GUEST may walk, swim, ride his board, sit down, open doors, poke things. COV.USE[type]=fn(key, rec) → what a right click on a thing does here (false = nothing; 13zy-co-5use adds more), COV.OK = types whose own right click may run as it is, COV.hand = what he may use with a left click. Everything else does nothing, its sign stays away.
+   A GUEST may walk, swim, ride his board, sit down, open doors, poke things. COV.USE[type]=fn(key, rec) → what a right click on a thing does here (false = nothing; 13zy-co-5use adds more), USE[type].sign=fn(key, rec) → does it answer now; COV.MORE = functions(go) for what useAim doesn't know (go 1: do it, both: does it answer), COV.OK = types whose own right click may run as it is, COV.hand = what he may use with a left click. Everything else does nothing, its sign stays away.
    HOME: COV.home() (the menu, or any world on the cockpit's screen); 20 s after the host has closed or the line is gone for good; the main menu (COV.straight, without the film). Who has no rocket that flies ends where he stood, or on the title he came from.
    COV.left() = seconds until he flies home by himself, or null. COV.there() = he's on a friend's planet. */
-var COV={on:false,U:null,USE:{},OK:new Set(['telescope']),hand:new Set(['hoverboard','jetpack']),lost:null};
+var COV={on:false,U:null,USE:{},MORE:[],OK:new Set(['telescope']),hand:new Set(['hoverboard','jetpack']),lost:null};
 {
 const V3=THREE.Vector3,KEY='neon-orbit-friend-v1',own=()=>profile.homeBoom&&WORLDS.nhome?'nhome':'home',there=COV.there=()=>COV.on&&!!state&&state.visit==='friend';
 const safely=(f,...a)=>{try{return f(...a);}catch(e){console.error('friends',e);}},up=id=>{const e=$(id);return!!e&&!e.hidden;},vec=a=>new V3(...a).normalize();
@@ -110,14 +110,14 @@ const no=()=>toast('Not while you’re visiting');
 const OFF=new Set(['KeyE','KeyI','KeyJ','KeyK','KeyB','KeyG','KeyU','KeyN','KeyX','KeyF']);
 keysFirst(e=>{if(e.type!=='keydown'||!COV.on||intro||!OFF.has(e.code)||e.ctrlKey||e.metaKey||e.target&&e.target.closest&&e.target.closest('input,textarea,select'))return;e.preventDefault();e.stopImmediatePropagation();});
 /* ================= what a guest can do ================= */
-const seat=r=>!!(stySeat(r)||r.type==='chair'||r.type==='sofa2'),fine=A=>{const r=state.items[A.key];return!!r&&(seat(r)||A.type==='wreck'||!!COV.USE[A.type]||COV.OK.has(A.type));};
+const seat=r=>!!(stySeat(r)||r.type==='chair'||r.type==='sofa2'),fine=A=>{const r=state.items[A.key];return!!r&&(seat(r)&&!!sofaSeatAt()||A.type==='wreck'||!!COV.USE[A.type]&&(!COV.USE[A.type].sign||COV.USE[A.type].sign(A.key,r))||COV.OK.has(A.type));};
 /* put over everybody else's only when the first visit begins: many files that come later give the right click a meaning of their own */
 let guarded=0;const guard=()=>{if(guarded)return;guarded=1;
   {const f0=fpInteract;fpInteract=function(how){if(!there()||!fp||fp.inRocket||dlg||fp.sit||fp.board||fp.hs||CAR.on)return f0.apply(this,arguments);if(VIT.down||NEED.trip)return;
     if(how==='click'){if(COV.hand.has(heldItem()))return f0.apply(this,arguments);return;}
     const A=useAim(1);if(A&&A.door){const d=fpDoorAt(5);if(d)clickDoor(d);return;}
     if(A){const r=state.items[A.key],u=COV.USE[A.type];if(!r)return;if(u&&u(A.key,r)!==false)return;if(A.type==='wreck'){enterRocket();return;}if(seat(r)){const s=sofaSeatAt();if(s)sofaSit(s);return;}if(COV.OK.has(A.type))return f0.apply(this,arguments);}
-    const q=pokeAt();if(q)pokeGo(q);};}
-  {const f0=updateBpTip0;updateBpTip0=function(el){f0.apply(this,arguments);if(!there()||!fp||fp.inRocket||fp.sit||fp.board||!el.classList.contains('on'))return;const A=useAim();if(!(A&&(A.door||fine(A))||pokeAt()))el.classList.remove('on');};}};
+    for(const f of COV.MORE)if(f(1))return;const q=pokeAt();if(q)pokeGo(q);};}
+  {const f0=updateBpTip0;updateBpTip0=function(el){f0.apply(this,arguments);if(!there()||!fp||fp.inRocket||fp.sit||fp.board||!el.classList.contains('on'))return;const A=useAim();if(!(A&&(A.door||fine(A))||pokeAt()||COV.MORE.some(f=>f(0))))el.classList.remove('on');};}};
 COV.stat=()=>({on:COV.on,there:there(),lost:COV.lost,from:COV.from,fly:COV.fly,first:COV.first,title:COV.title,wait:!!W,lock:STORE.lock,order:ORB_ORDER.join(),sw});
 }

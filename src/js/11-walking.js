@@ -187,11 +187,11 @@ const _dv=new V3();
 function doorFar(D){_dv.copy(fp.p).sub(D.dir).multiplyScalar(R);return Math.hypot(Math.max(0,Math.abs(_dv.dot(D.a))-Math.max(0,D.hw-.45)),_dv.dot(D.n));}
 function autoDoors(){if(!fp||fp.wr)return;const me=fp.p.clone().multiplyScalar(R+fp.y);
   /* a door on a lot far from you is passed over before anything is worked out */const reach=CAR.on?75:15;
-  for(const k in state.doors){if(!doorAuto.has(k)&&!doorHold.has(k)){const w=state.walls[k],F=w&&LF.get(w.lot);if(!F||F.c.distanceTo(fp.p)*R>Math.hypot(F.w,F.h)*T/2+reach)continue;}const D=doorInfo(k);if(!D||!D.def||D.def.open||D.def.auto/* 13zy-phouse-door */||state.doors[k].bp)continue;if(D.dir.dot(fp.p)<.5&&!doorAuto.has(k))continue;const far=doorFar(D),level=Math.abs(fp.y-D.h)<1.4,sl=(D.def.slow?1.5:0)+(CAR.on&&D.def.w>1.6?5+Math.abs(CAR.v)*1.3:0)/* a car needs it open sooner (13zy-car-drive) */;
+  for(const k in state.doors){if(!doorAuto.has(k)&&!doorHold.has(k)){const w=state.walls[k],F=w&&LF.get(w.lot);if(!F||F.c.distanceTo(fp.p)*R>Math.hypot(F.w,F.h)*T/2+reach&&!COU.lot(F))continue;}const D=doorInfo(k);if(!D||!D.def||D.def.open||D.def.auto/* 13zy-phouse-door */||state.doors[k].bp)continue;if(D.dir.dot(fp.p)<.5&&!doorAuto.has(k)&&!COU.W.length)continue;let far=doorFar(D),level=Math.abs(fp.y-D.h)<1.4,who=me;/* friends open them too (13zy-co-5use) */if(COU.W.length){const q=COU.door(D,level?far:99);if(q){far=q.far;level=true;who=q.w;}}const sl=(D.def.slow?1.5:0)+(CAR.on&&D.def.w>1.6?5+Math.abs(CAR.v)*1.3:0)/* a car needs it open sooner (13zy-car-drive) */;
     if(doorHold.has(k)){if(far>2.2+sl)doorHold.delete(k);continue;}
     if(doorAuto.has(k)){if(far>1.35+sl||!level){doorAuto.delete(k);const o=doorObj(k);if(o&&openDoors.has(k))toggleDoor(o);}continue;}
     if(openDoors.has(k))continue;
-    if(far<1.05+sl&&level){const o=doorObj(k);if(o){toggleDoor(o,D.p.clone().sub(me));doorAuto.add(k);}}}}
+    if(far<1.05+sl&&level){const o=doorObj(k);if(o){toggleDoor(o,D.p.clone().sub(who));doorAuto.add(k);}}}}
 /* which way the leaf must turn to swing toward a world direction (the leaf runs along the hinge's +x) */
 function doorSwingSign(o,toward){const h=o.userData.hinge,par=h&&h.parent;if(!par||!toward)return -1;par.updateMatrixWorld(true);
   const v=toward.clone().applyQuaternion(par.getWorldQuaternion(new THREE.Quaternion()).invert());return v.z>0?-1:1;}
