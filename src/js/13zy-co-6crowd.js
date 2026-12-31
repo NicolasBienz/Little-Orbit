@@ -126,7 +126,7 @@ KIND.o={n:()=>7,info:a=>{if(!Array.isArray(a))return null;const k=a[0],i=word(a[
   drop(e){if(e.h)e.h.free();else e.o.removeFromParent();}};
 /* a sign over a head: heart, star ... */
 {const b0=BZH.bub;BZH.bub=function(N,k,T,o={}){if(CO.role==='host'&&N&&CO.P.size){const p=N.p||N;if(p.isVector3)ev(p,['b',rnd(p.x*20),rnd(p.y*20),rnd(p.z*20),k,rnd((T||1.6)*10),rnd((o.h??(N.p?1.52*(N.sc||1):1))*100),rnd((o.at||0)*10)]);}return b0.apply(this,arguments);};
-EV.b=d=>{const p=mAt(d.slice(1,4),3),k=word(d[4]);if(!p||!BZH.PIC[k])return;const r0=BZV.root;BZV.root=root;try{BZH.B=mB;b0(new V3(...p).divideScalar(20),k,num(d[5],1,60)/10,{h:num(d[6],0,400)/100,at:num(d[7],0,50)/10});}finally{mB=BZH.B;BZH.B=[];BZV.root=r0;}};}
+EV.b=d=>{const p=mAt(d.slice(1,4),3),k=word(d[4]);if(!p||!BZH.PIC[k]||mB.length>=60)return;const r0=BZV.root;BZV.root=root;try{BZH.B=mB;b0(new V3(...p).divideScalar(20),k,num(d[5],1,60)/10,{h:num(d[6],0,400)/100,at:num(d[7],0,50)/10});}finally{mB=BZH.B;BZH.B=[];BZV.root=r0;}};}
 /* ================= animals: whoever is in an enclosure, on the farm, the monkey ================= */
 /* what of an animal is a number that flows, in packs of 16: [which of them aren't 0, their values × 20] */
 const HD=['v','hp','hy','px','pz','tv','w'],HB=[...HD,'k'],IN=['fly','swim','bath','walk','hang','leap','roll','turn','wing','jig','high'],FS=['v','hop','chew','soak','lieS'],FP=['crane','sleep','gz','wings','gulp','tg','tuck','sit','look','tug','scr','hand','dip','alert','tgs','stomp','lie','wing1','up','toss','tilt','stretch','str','sniff','sip','shake','rub','paw','pant','nuz','lick','lash','dust','droop','call','flank'];
