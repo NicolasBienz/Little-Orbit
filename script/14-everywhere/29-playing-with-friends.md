@@ -26,6 +26,7 @@
 | *For a moment* | Opening |
 | *Nobody is there yet* | Waiting for friends |
 | *Your internet is gone, those who are there stay* | Nobody new can get in just now |
+| *A friend has found you, but no line came about* | Somebody can’t get through |
 | *Under somebody's picture: he is still flying* | on the way |
 | *Beside it, how well the two computers hear each other* | Good line / Slow line / Bad line |
 | *You want a new code (while friends are there, or while nobody is)* | [Everybody flies home. Friends, or only: Friends] need the new one then |
@@ -50,6 +51,7 @@
 *One of these says why:*
 
 - **SCREEN:** Nobody answers. Is their planet open?
+- **SCREEN:** No room left for saves. Free some space first *(your own disk is full, so you stay at home)*
 - **SCREEN:** No direct line between your homes
 - **SCREEN:** *(you are both in the same home)* Allow Little Orbit in Windows' firewall on both computers.
 - **SCREEN:** No internet
@@ -58,6 +60,10 @@
 - **SCREEN:** That's your own planet
 - **SCREEN:** Their planet didn't load. Try again.
 - **SCREEN:** You were busy. Try again.
+
+*When the line itself is to blame, you and your friend can both copy what happened, to pass it on:*
+
+- **YOU:** Copy report
 
 ## At your friend's
 
@@ -82,6 +88,7 @@
 ## Home again
 
 - **YOU:** Fly home
+- **SCREEN:** FLY HOME · Your own planet is waiting *(the big button in your cockpit, if you still live on Provisional Home)*
 
 *Or it ends without you:*
 

@@ -61,7 +61,7 @@
 | *Bananas* | pick bananas |
 | *Cocoa* | pick cocoa |
 | *Chocolate* | made from cocoa |
-| *Berries, poisonous berries* | pick berry bushes |
+| *Berries, poisonous berries* | from berry bushes |
 | *You can also buy it* | [where it comes from], or buy |
 | *You can only buy it* | buy: Bolon or neon city |
 | | buy: Bolon |

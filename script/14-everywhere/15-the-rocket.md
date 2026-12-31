@@ -54,8 +54,8 @@
 | *How many you may still unlock* | [how many] unlock[s] available |
 | *The rocket is broken* | repair the rocket first |
 | *Under a planet you can't fly to* | 🔒 Find your new home first |
-| | Repair the rocket to unlock a world |
-| | Upgrade your rocket to unlock another world |
+| | Repair the rocket to unlock a planet |
+| | Upgrade your rocket to unlock another planet |
 | | Needs rocket level [which] |
 | *Under the planet you stand on* | You're here |
 | *Your first planet, once it's gone* | Remains of [Provisional Home] |

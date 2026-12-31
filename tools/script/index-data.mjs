@@ -157,7 +157,7 @@ export const people={
 ['Clatter','He has the shop with the real guns and doesn\'t hear well','CLATTER'],
 ['Kostas','A cook who ran away from the Spartans','KOSTAS'],
 ['Melpo, Thanasis and Dora','A hairdresser, a poet and a plumber who ran away too','MELPO, HAIRDRESSER|MELPO|THANASIS, POET|THANASIS|DORA, PLUMBER|DORA'],
-['Big Aris, Quick Dimos, Leonidas Junior and Iron Zoe','Spartans who want to fight you man to man','HE','11-war-zone'],
+['Big Aris, Quick Dimos, Leonidas Junior and Iron Zoe','Spartans who want to fight you one on one','THE CHALLENGER','11-war-zone'],
 ['The Spartans','The other side. They march, shout and complain about their feet','SPARTAN|SOLDIER'],
 ['Your recruits','You free them, they walk with you and talk','RECRUIT|PRISONER','11-war-zone'],
 ['The enemy\'s generals','Espresso, Woofington, Boing, Drizzle, Lather and Seconds','General Espresso'],

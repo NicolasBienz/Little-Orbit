@@ -80,7 +80,7 @@ const film=land=>{const n=V(0,1,0).applyQuaternion(PLD.g.quaternion),q=PLD.g.qua
   const e=p.clone().addScaledVector(z,5.2).addScaledVector(n,2.4).addScaledVector(p.clone().normalize(),2.2);/* if not everything on the ground is ready yet it flies on from right here (titleHold) */I.S0=p.clone();I.C=p.clone().addScaledVector(n,R*3);FILM.on=0;I.cp=e.clone();I.lk=p.clone().addScaledVector(n,.6);camera.position.copy(e);camera.up.copy(p).normalize();camera.lookAt(I.lk);camera.updateMatrixWorld();play0();};
 const dark=f=>{const el=psFadeEl();el.style.transition='opacity .25s';el.style.opacity=1;setTimeout(()=>{try{f();}catch(e){console.error('space',e);}el.style.transition='opacity .6s';el.style.opacity=0;setTimeout(()=>{el.style.transition='';},700);},280);};
 PLD.land=()=>{if(PLD.on)dark(()=>film(true));};
-{const f0=goMainMenu;goMainMenu=function(){if(!PLD.on)return f0.apply(this,arguments);closeMenu();dark(()=>film(false));};}
+{const f0=goMainMenu;goMainMenu=function(){if(!PLD.on||COV.on/* off to a friend: 13zy-co-3visit */)return f0.apply(this,arguments);closeMenu();dark(()=>film(false));};}
 {const f0=launchTo;launchTo=function(dest){if(!PLD.on||dest!==here())return f0.apply(this,arguments);if(ENG.cine)return false;PLD.go=null;
   if(rkInside&&!rkInside.out&&RI.on&&RI.seat!=='pilot'){RI.dest=dest;renderCock();cue('rkLever');toast(`${worldName(dest)} it is · sit in the pilot's chair to land`,true);return true;}
   RI.dest=null;saveProfile();rkDest=dest;playEngine(PLD.land);renderCock();return true;};}

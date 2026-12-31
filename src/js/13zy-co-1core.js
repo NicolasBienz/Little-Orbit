@@ -15,14 +15,19 @@ const BAD=/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u20
 const txt=(v,n=60)=>typeof v==='string'?v.slice(0,n*4).replace(BAD,' ').replace(/[<>&"'`\\]/g,c=>({'<':'‹','>':'›','&':'+','"':'”',"'":'’','`':'’','\\':'/'}[c])).replace(/\s+/g,' ').trim().slice(0,n):'';
 const num=(v,a,b,d=0)=>typeof v==='number'&&isFinite(v)?v<a?a:v>b?b:v:d,int=(v,a,b,d=0)=>Math.round(num(v,a,b,d));
 /* any plain value, copied: numbers finite, texts without anything of a page or an address in them, at most `deep` levels and L.n pieces */
-const LINK=/^\s*(data|https?|blob|file|javascript|orbit|ftp|about)\s*:/i;
+const LINK=/^\s*(data|https?|blob|file|javascript|orbit|ftp|about)\s*:|^\s*\/\/|:\/\/|url\s*\(/i;
 const val=(v,L,deep=8)=>{if(--L.n<0||deep<0)throw new Error('too big');if(v===null||typeof v==='boolean')return v;if(typeof v==='number')return isFinite(v)?v:0;
-  if(typeof v==='string'){if(v.length>4000||LINK.test(v))return'';return/[<>&"'`\\]/.test(v)||BAD.test(v)?txt(v,4000):v;}
+  if(typeof v==='string'){if(v.length>4000)return'';if(/[<>&"'`\\]/.test(v)||BAD.test(v))v=txt(v,4000);return LINK.test(v)?'':v;}
   if(Array.isArray(v)){if(v.length>20000)throw new Error('too long');return v.map(q=>{const r=val(q,L,deep-1);return r===undefined?null:r;});}
-  if(typeof v==='object'){const o={};for(const k of Object.keys(v)){if(NOKEY.has(k)||k.length>90||/[<>&"'`\\]/.test(k))continue;const r=val(v[k],L,deep-1);if(r!==undefined)o[k]=r;}return o;}return undefined;};
+  if(typeof v==='object'){const o={};for(const k of Object.keys(v)){if(k in{}/* named like something every object has */||NOKEY.has(k)||k.length>90||/[<>&"'`\\]/.test(k))continue;const r=val(v[k],L,deep-1);if(r!==undefined)o[k]=r;}return o;}return undefined;};
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:null;
 CO.C={txt,num,int,obj,val:(v,n=4000,deep=8)=>{try{return val(v,{n},deep);}catch(e){return undefined;}}};
-/* ================= what's kept ================= u = made up once for this game: somebody whose game crashed takes his old place again. Only hosts he visits get it */
+/* ================= what's kept ================= u = made up once for this game: somebody whose game crashed takes his old place again. It stays here: every host gets a mark of his own made from it (mark), so none can pass as this friend at another one's */
+const sha=t=>{const X=2**32,H=[],Q=[],no={};for(let q=2,n=0;n<64;q++)if(!no[q]){for(let i=q;i<313;i+=q)no[i]=1;H[n]=q**.5*X|0;Q[n++]=q**(1/3)*X|0;}const h=H.slice(0,8),b=[...t].map(c=>c.charCodeAt(0)&255),l=b.length*8;b.push(128);while(b.length%64!==56)b.push(0);for(let i=7;i>=0;i--)b.push(Math.floor(l/2**(8*i))&255);
+  const r=(v,n)=>v>>>n|v<<32-n;for(let o=0;o<b.length;o+=64){const w=[];let v=h.slice();for(let i=0;i<64;i++){if(i<16)w[i]=b[o+i*4]<<24|b[o+i*4+1]<<16|b[o+i*4+2]<<8|b[o+i*4+3];else{const c=w[i-15],d=w[i-2];w[i]=w[i-16]+(r(c,7)^r(c,18)^c>>>3)+w[i-7]+(r(d,17)^r(d,19)^d>>>10)|0;}
+    const[A,B,C,D,E,F,G,Z]=v,x=Z+(r(E,6)^r(E,11)^r(E,25))+(E&F^~E&G)+Q[i]+w[i],y=(r(A,2)^r(A,13)^r(A,22))+(A&B^A&C^B&C);v=[x+y|0,A,B,C,D+x|0,E,F,G];}for(let i=0;i<8;i++)h[i]=h[i]+v[i]|0;}
+  return h.flatMap(v=>[v>>>24,v>>>16&255,v>>>8&255,v&255]);};
+const mark=code=>sha(uid()+'|'+code).slice(0,16).map(v=>(v%36).toString(36)).join('');CO.sha=sha;
 const UID=/^[a-z0-9]{16}$/,uid=()=>{if(!S.u){S.u=[...crypto.getRandomValues(new Uint8Array(16))].map(v=>(v%36).toString(36)).join('');keep();}return S.u;};
 const S=CO.S={code:'',n:'',u:'',fr:[]};let owed=0;
 {const o=obj((()=>{try{return STORE.get(KEY,null);}catch(e){return null;}})());if(o){S.code=typeof o.code==='string'&&/^[2-9A-HJ-NP-Z]{8}$/.test(o.code)?o.code:'';S.n=txt(o.n,14);S.u=UID.test(o.u)?o.u:'';if(Array.isArray(o.fr))S.fr=o.fr.filter(q=>obj(q)&&typeof q.code==='string'&&/^[2-9A-HJ-NP-Z]{8}$/.test(q.code)).slice(0,24).map(q=>({code:q.code,n:txt(q.n,14),pl:txt(q.pl,24),t:num(q.t,0,1e14)}));}}
@@ -50,7 +55,7 @@ const E={};CO.when=(ev,fn)=>{(E[ev]=E[ev]||[]).push(fn);};const fire=(ev,...a)=>
 /* the clock that goes on in a covered window */
 let clock=null,iv=0;const beat=()=>{if(!CO.role)return;for(const f of CO.pulse)try{f();}catch(e){console.error('friends',e);}};
 const clockOn=on=>{if(clock){clock.terminate();clock=null;}clearInterval(iv);iv=0;if(!on)return;try{const u=URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),250)'],{type:'text/javascript'}));clock=new Worker(u);clock.onmessage=beat;clock.onerror=()=>{clock=null;clearInterval(iv);iv=setInterval(beat,250);};setTimeout(()=>URL.revokeObjectURL(u),4000);}catch(e){iv=setInterval(beat,250);}};
-/* ================= messages ================= */
+/* ================= messages ================= calm: from one guest at most one of this kind in so many ms; what comes sooner waits, and only the newest of it counts */
 CO.kind=(name,o)=>{CO.K[name]=o;};
 const take=(name,d,by)=>{const K=Object.hasOwn(CO.K,name)?CO.K[name]:null;if(!K)return undefined;let v;try{v=K.clean?K.clean(d,by):d;}catch(e){return undefined;}if(v===null||v===undefined)return undefined;try{K.do(v,by);}catch(e){console.error('friends: '+name,e);}return v;};
 /* o: u quick, to one, but not him, at: only those who stand on the planet, all: also who has only just come in */
@@ -63,9 +68,9 @@ const whoL=()=>[['h',myName(),CO.home1()?1:0,0],...[...CO.P.values()].map(p=>[p.
 const tell=()=>{if(CO.role==='host')CO.send('who',whoL(),{all:1});changed();};CO.tell=tell;
 CO.open=()=>{if(CO.role)return false;const w=CO.may().open;if(!CO.can()||w){CO.why=w;changed();return false;}if(!S.code){S.code=LINE.code();keep();}start('host');CO.st='opening';CO.hid0=CO.hid();
   CO.L=LINE.host(S.code,{v:CO.V,...mine(),l:look()},{state:s=>{CO.st=s==='closed'?null:s;if(s==='closed')end('lost');changed();},
-    hello:(lid,h)=>{h=obj(h);if(!h||h.v!==CO.V)return'version';const u=UID.test(h.u)&&[...CO.P.values()].some(p=>p.u===h.u);if(CO.P.size>=MAX-1&&!G.has(lid)&&!u)return'full';return true;},
-    join:(lid,h)=>{h=obj(h)||{};let p=G.get(lid);if(!p){/* his game broke down and he comes again: his old line isn't worth waiting for */if(UID.test(h.u))for(const q of[...CO.P.values()])if(q.u===h.u)CO.L.drop(q.lid,'again');let i=1;while(CO.P.has(''+i))i++;p={id:''+i,lid,u:UID.test(h.u)?h.u:'',n:txt(h.n,14)||'Player',l:null,here:0,ms:0,in:0};G.set(lid,p);CO.P.set(p.id,p);p.l=lookOf(h.l);}/* first he learns who's here, then the others that he is, then how he looks */CO.send('hi',{id:p.id,who:whoL(),L:[['h',look(),rocket()],...[...CO.P.values()].filter(q=>q!==p).map(q=>[q.id,q.l,q.rk||null])]},{to:p.id});p.in=1;tell();CO.send('look',{id:p.id,l:p.l},{but:p.id});fire('join',p.id);},
-    msg:(lid,ch,m)=>{const p=G.get(lid);if(!p||!obj(m)||typeof m.k!=='string')return;const K=Object.hasOwn(CO.K,m.k)?CO.K[m.k]:null;if(!K||K.from==='host')return;const v=take(m.k,m.d,p.id);if(v===undefined||!K.pass)return;for(const q of CO.P.values())if(q!==p&&q.in)CO.L.send(q.lid,ch,{k:m.k,d:v,b:p.id});},
+    hello:(lid,h)=>{h=obj(h);if(!h||h.v!==CO.V)return'version';/* his game broke down and he comes again: his old line isn't worth waiting for */const o=UID.test(h.u)&&[...CO.P.values()].find(p=>p.u===h.u);if(o)return{for:o.lid};if(CO.P.size>=MAX-1&&!G.has(lid))return'full';return true;},
+    join:(lid,h)=>{h=obj(h)||{};let p=G.get(lid);if(!p){let i=1;while(CO.P.has(''+i))i++;p={id:''+i,lid,u:UID.test(h.u)?h.u:'',n:txt(h.n,14)||'Player',l:null,here:0,ms:0,in:0};G.set(lid,p);CO.P.set(p.id,p);p.l=lookOf(h.l);}/* first he learns who's here, then the others that he is, then how he looks */CO.send('hi',{id:p.id,who:whoL(),L:[['h',look(),rocket()],...[...CO.P.values()].filter(q=>q!==p).map(q=>[q.id,q.l,q.rk||null])]},{to:p.id});p.in=1;tell();CO.send('look',{id:p.id,l:p.l},{but:p.id});fire('join',p.id);},
+    msg:(lid,ch,m)=>{const p=G.get(lid);if(!p||!obj(m)||typeof m.k!=='string')return;const K=Object.hasOwn(CO.K,m.k)?CO.K[m.k]:null;if(!K||K.from==='host')return;if(K.calm){const q=p.q||(p.q={}),e=q[m.k]||(q[m.k]={t:-1e9}),n=performance.now();if(n-e.t<K.calm){e.w=m;return;}e.t=n;e.w=null;}const v=take(m.k,m.d,p.id);if(v===undefined||!K.pass)return;for(const q of CO.P.values())if(q!==p&&q.in)CO.L.send(q.lid,ch,{k:m.k,d:v,b:p.id});},
     leave:(lid,why)=>{const p=G.get(lid);if(!p)return;G.delete(lid);CO.P.delete(p.id);fire('leave',p.id,why,p);tell();}});
   changed();return true;};
 const lookOf=l=>{try{return typeof COP!=='undefined'&&COP.cleanLook?COP.cleanLook(l):CO.C.val(l,400,5)||null;}catch(e){return null;}};
@@ -75,7 +80,7 @@ CO.kick=id=>{const p=CO.P.get(id);if(CO.role==='host'&&p)CO.L.drop(p.lid,'sent')
 /* ================= the guest ================= */
 CO.visit=c=>{const code=LINE.tidy(String(c||''));if(CO.role||!code)return false;const w=CO.may().visit;if(!CO.can()||w){CO.why=w;changed();return false;}if(code===S.code){CO.why='own';changed();return false;}
   start('guest');CO.st='searching';CO.code=code;let L=null;const mineL=()=>CO.L===L;
-  L=CO.L=LINE.join(code,{v:CO.V,n:myName(),u:uid(),l:look()},{state:(s,why)=>{if(!mineL())return;if(s==='searching'||s==='found'){if(CO.st==='searching'||CO.st==='found')CO.st=s;}
+  L=CO.L=LINE.join(code,{v:CO.V,n:myName(),u:mark(code),l:look()},{state:(s,why)=>{if(!mineL())return;if(s==='searching'||s==='found'){if(CO.st==='searching'||CO.st==='found')CO.st=s;}
       else if(s==='open'){if(CO.st==='lost')CO.st=CO.was;}else if(s==='lost'){if(CO.st!=='lost'){CO.was=CO.st;CO.st='lost';}}
       else end(s==='closed'?why==='sent'||why==='sent home'?'sent':why==='lost'?'lost':'left':s==='refused'?why==='full'?'full':'version'/* two computers in one home that don't find each other: Windows' firewall */:why==='noline'&&L&&L.same?'same':['nobody','noline','offline'].includes(why)?why:'nobody');changed();},
     part:k=>{if(mineL()&&CO.st==='loading'){CO.k=num(k,0,1);changed();}},
@@ -95,14 +100,14 @@ CO.kind('hi',{from:'host',clean:d=>{d=obj(d);const w=d&&players(d.who);return w&
   do:d=>{CO.id=d.id;seat(d.w);for(const[id,l,rk]of d.L){const p=CO.P.get(id);if(p){p.l=l;p.rk=rk;fire('look',id,l);fire('rk',id,rk);}}if(CO.st==='searching'||CO.st==='found'){CO.st='loading';CO.k=0;CO.send('want',1);}changed();}});
 CO.kind('who',{from:'host',clean:players,do:seat});
 /* how somebody looks: when he comes, and whenever he changes something */
-CO.kind('look',{from:'any',clean:(d,by)=>{d=obj(d);if(!d)return null;const id=CO.role==='host'?by:by==='h'&&/^[h1-7]$/.test(d.id)?d.id:by;return{id,l:lookOf(d.l)};},do:d=>{const p=CO.P.get(d.id);if(p){p.l=d.l;fire('look',d.id,d.l);changed();}if(CO.role==='host')CO.send('look',d,{but:d.id});}});
+CO.kind('look',{from:'any',calm:500,clean:(d,by)=>{d=obj(d);if(!d)return null;const id=CO.role==='host'?by:by==='h'&&/^[h1-7]$/.test(d.id)?d.id:by;return{id,l:lookOf(d.l)};},do:d=>{const p=CO.P.get(d.id);if(p){p.l=d.l;fire('look',d.id,d.l);changed();}if(CO.role==='host')CO.send('look',d,{but:d.id});}});
 CO.looked=()=>{if(CO.role)CO.send('look',{id:CO.id,l:look()});};
 /* a guest stands on the planet (1), or he's still flying or on his way home (2) */
-CO.kind('here',{from:'any',clean:d=>d===1||d===2?d:null,do:(d,by)=>{const p=CO.P.get(by),h=d===1?1:0;if(CO.role==='host'&&p&&p.here!==h){p.here=h;if(!h)p.rk=null;tell();}}});
+CO.kind('here',{from:'any',calm:250,clean:d=>d===1||d===2?d:null,do:(d,by)=>{const p=CO.P.get(by),h=d===1?1:0;if(CO.role==='host'&&p&&p.here!==h){p.here=h;if(!h)p.rk=null;tell();}}});
 /* where somebody's rocket stands: {p, f, v its level, l its look}, or nothing (away). COP draws them, COV lands beside them */
 const vec3=a=>Array.isArray(a)&&a.length===3&&a.every(x=>typeof x==='number'&&isFinite(x)&&Math.abs(x)<=1.001)&&Math.hypot(...a)>.9?a.slice():null,rkOf=d=>{d=obj(d);const p=d&&vec3(d.p);return p?{p,f:vec3(d.f)||[0,0,1],v:int(d.v,0,99),l:CO.C.val(d.l,200,4)||null}:null;};
 const rocket=()=>{try{if(CO.role==='host'?!CO.home1():!CO.at())return null;const W=Object.values(state.items).find(r=>r.type==='wreck');return W&&!W.away?{p:W.p,f:W.f,v:profile.level||0,l:profile.rkLook||null}:null;}catch(e){return null;}};
-CO.kind('rk',{from:'any',clean:(d,by)=>{d=obj(d);if(!d)return null;return{id:CO.role==='host'||!/^[h1-7]$/.test(d.id)?by:d.id,rk:rkOf(d.rk)};},do:d=>{const p=CO.P.get(d.id);if(p){p.rk=d.rk;fire('rk',d.id,d.rk);}if(CO.role==='host')CO.send('rk',d,{but:d.id});}});
+CO.kind('rk',{from:'any',calm:400,clean:(d,by)=>{d=obj(d);if(!d)return null;return{id:CO.role==='host'||!/^[h1-7]$/.test(d.id)?by:d.id,rk:rkOf(d.rk)};},do:d=>{const p=CO.P.get(d.id);if(p){p.rk=d.rk;fire('rk',d.id,d.rk);}if(CO.role==='host')CO.send('rk',d,{but:d.id});}});
 let rk0='';CO.rocket=()=>{if(!CO.role)return;const r=rocket(),j=JSON.stringify(r);if(j===rk0)return;rk0=j;CO.send('rk',{id:CO.id,rk:r});};
 /* what somebody says */
 CO.kind('say',{from:'any',pass:1,clean:(d,by)=>{const p=CO.P.get(by),t=txt(d,120);if(!t||!p)return null;const n=performance.now();p.say=(p.say||[]).filter(q=>n-q<8000);if(p.say.length>=6)return null;p.say.push(n);return t;},do:(t,by)=>heard(by,t)});
@@ -110,6 +115,7 @@ let ln=0;const heard=(id,t)=>{CO.log.push({id,n:id===CO.id?myName():CO.P.get(id)
 CO.say=t=>{t=txt(t,120);if(!t||!CO.role)return;CO.send('say',t);heard(CO.id,t);};
 /* ================= the frame ================= */
 CO.pulse.push(()=>{if(++rt%4===0)CO.rocket();if(CO.role==='guest'){const L=CO.L;if(L&&typeof L.off==='number'&&isFinite(L.off)){const d=L.off-CO.off;CO.off+=Math.abs(d)>400?d:d*.05;}return;}
+  /* what had to wait (calm) */const n=performance.now();for(const p of CO.P.values())if(p.q)for(const k in p.q){const e=p.q[k],m=e.w;if(m&&n-e.t>=CO.K[k].calm){e.w=null;e.t=n;take(k,m.d,p.id);}}
   const h=CO.home1();if(away!==h){away=h;tell();}if(rt%20===0){let c=0;for(const p of CO.P.values()){const m=int(CO.L.rtt?CO.L.rtt(p.lid):0,0,9999);if(Math.abs(m-(p.ms||0))>25)c=1;p.ms=m;}if(c)tell();}});
 CO.frame=dt=>{if(CO.role)for(const f of CO.tick)safe(f,dt);};
 {const b0=bolTick;bolTick=function(dt){b0(dt);if(CO.role)CO.frame(dt);};}

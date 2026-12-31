@@ -21,7 +21,7 @@
 | *the same in the conveyor belt menu* | Nothing here yet. |
 | *The search, before you type* | Type a name |
 | *"Last used", at the start* | Nothing used yet |
-| *The workbench menu: nothing you can pay* | Nothing he can pay |
+| *The workbench menu, with "Can afford" on* | Nothing you can afford |
 
 ## You click something that is still locked
 

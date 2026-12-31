@@ -639,6 +639,11 @@
    "file": "^13zy-co-0line"
   },
   {
+   "why": "code: where a colour of a figure is kept",
+   "file": "^13zy-co-6crowd",
+   "ctx": "=PAL>"
+  },
+  {
    "why": "code: names of the pieces of a page",
    "file": "^13zy-co-7screen",
    "ctx": "\\bel\\(1\\)$"

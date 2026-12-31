@@ -21,7 +21,7 @@ COC.put=put;COC.id=idOf;
 const now=()=>Date.now()%MOD;
 /* where that guest is; without the people's part nobody knows: then all of it goes to him */
 const eye=id=>{try{const q=typeof COP!=='undefined'&&COP.at?COP.at(id):null;return q&&q.p?_c.copy(q.p).normalize().multiplyScalar(R+(q.y||0)):null;}catch(e){return null;}};
-const sees=(p,at,k)=>{if(!at)return 1;const d=p.distanceTo(at);if(d>FAR*k)return 0;const a=p.angleTo(at)*R,up=p.length()-R;/* over the horizon: from 5 m up (third person) to 3 m over it */return a>(Math.sqrt(2*R*(at.length()-R+5))+Math.sqrt(2*R*Math.max(0,up+3))+3)*k?0:d;};
+const sees=(p,at,k)=>{if(!at)return 1;const d=p.distanceTo(at);if(d>FAR*k)return 0;const a=p.angleTo(at)*R,up=p.length()-R,me=at.length()-R,lo=Math.min(0,up,me);/* over the horizon: from 5 m up (third person) to 3 m over it, in a valley from its floor */return a>(Math.sqrt(2*R*(me-lo+5))+Math.sqrt(2*R*(up-lo+3))+3)*k?0:d;};
 const say=(k,d,o)=>{CO.send(k,d,o);};
 const tell=(g,id)=>{const at0=eye(id),at=at0?at0.clone():null,T=now(),N=[],S=[],M=[],D=[];let q=[],ql=0,rl=0;
   const flush=()=>{if(q.length){say('cw',[T,q],{u:1,to:id,at:1});bytes+=ql+30;}q=[];ql=0;},rel=()=>{if(N.length||S.length||M.length||D.length){say('cx',{T,n:N.splice(0),s:S.splice(0),m:M.splice(0),d:D.splice(0)},{to:id,at:1});bytes+=rl+50;}rl=0;};
@@ -36,7 +36,7 @@ const host=dt=>{if((ht-=dt)>0)return;ht=ht<-HZ?HZ:ht+HZ;let any=0;for(const p of
   /* while he's away nothing of it runs: his guests' own animals take over */const hm=CO.home1();if(!hm&&!ent.size)return;tk++;if(hm)for(const f of SRC)safe(f,HZ);for(const e of ent.values())if(e.tk!==tk)ent.delete(e.id);
   for(const p of CO.P.values()){if(!p.here){G.delete(p.id);continue;}let g=G.get(p.id);if(!g)G.set(p.id,g=new Map());tell(g,p.id);}};
 /* something short that happens (a heart over a head): to those who can see it */
-const ev=(p,d)=>{if(CO.role!=='host'||!CO.home1())return;for(const q of CO.P.values())if(q.here&&sees(p,eye(q.id),.7))CO.send('ce',d,{to:q.id,at:1});};COC.ev=ev;
+const ev=(p,d,f)=>{if(CO.role!=='host'||!CO.home1())return;for(const q of CO.P.values())if(q.here&&sees(p,eye(q.id),.7)&&(!f||p.distanceTo(_c)<f))CO.send('ce',d,{to:q.id,at:1});};COC.ev=ev;
 CO.kind('cwq',{clean:d=>d===1?1:null,do:(d,by)=>{const g=G.get(by);if(g&&now()-(g.q||0)>2000){g.clear();g.q=now();}}});
 /* ================= the guest ================= */
 const E=COC.E,MAXE=900;let root=null,lostAt=0,askT=0;
@@ -105,28 +105,28 @@ const thing=(o,M,vis,k,info,x)=>{const c=o.co||(o.co={x:new Float32Array(16),w:n
   if(mv||!c.m){for(let i=0;i<16;i++)c.x[i]=y[i];c.p.setFromMatrixPosition(M);let w=null,b=1.3*1.3;if(c.m&&info[2]!==0)for(const N of who){const d=N.p.distanceToSquared(c.p)*(N===c.w?.3:1);if(d<b){b=d;w=N;}}c.w=w;M.decompose(_a,_q,_s);c.m=[rnd(_a.x*200),rnd(_a.y*200),rnd(_a.z*200),rnd(_q.x*200),rnd(_q.y*200),rnd(_q.z*200),rnd(_q.w*200)];c.s=rnd(_s.x*50);c.rel=0;}
   else if(c.w&&(!c.w.on||c.w.gone||c.pw&&c.pw.distanceToSquared(c.w.p)>1e-4))c.w=null;
   const S={};if(!vis)S.h=1;if(k)S.k=k;if(x)S.x=x;if(c.s!==50)S.s=c.s;if(c.w){(c.pw=c.pw||new V3()).copy(c.w.p);if(mv||!c.r){base(c.w,_n).invert().multiply(M).decompose(_a,_q,_s);const r=[rnd(_a.x*100),rnd(_a.y*100),rnd(_a.z*100),rnd(_q.x*40),rnd(_q.y*40),rnd(_q.z*40),rnd(_q.w*40)],o=c.r;/* the hand swings a little: not worth a word */if(!o||c.rw!==c.w||r.some((v,i)=>Math.abs(v-o[i])>(i<3?3:4))){c.r=r;c.rw=c.w;}}S.w=idOf(c.w);S.r=c.r;}else c.r=null;
-  put(o,'o',c.p,c.w?null:c.m,S,c.i||(c.i=info));};
-/* what stands still (or flies by itself) is marked 0: nobody carries it */const STILL=/^(chiva|board|chalk|pud|fly|wsj|card|sign|deco|crate)/,known=o=>{const u=o.userData;return u.coi||(u.th?u.coi=['m',u.th]:u.co?u.coi=STILL.test(u.co)?['x',u.co,0]:['x',u.co]:null);};
-const roots=()=>{const L=[RSL.root,BZV.root,BZV.stop&&BZV.stop.B()&&BZV.stop.B().root].filter(Boolean);for(const V of BZV.B)if(V.hg&&V.hg.parent)L.push(V.hg);for(const o of scene.children)if(o.name==='party')L.push(o);return L;};
+  put(o,'o',c.p,c.w?null:c.m,S,info);};
+/* what stands still (or flies by itself) is marked 0: nobody carries it */const STILL=/^(chiva|board|chalk|pud|fly|wsj|card|sign|deco|crate)/,known=o=>{const u=o.userData,n=u.th||u.co;/* a crate has landed, a bus has got its banner: another name, made anew */return u.coi&&u.coi[1]===n?u.coi:(u.th?u.coi=['m',u.th]:u.co?u.coi=STILL.test(u.co)?['x',u.co,0]:['x',u.co]:null);};
+const PAL={marmot:['x','pal.marmot',0],alien:['x','pal.alien',0]};const roots=()=>{const L=[RSL.root,BZV.root,BZV.stop&&BZV.stop.B()&&BZV.stop.B().root].filter(Boolean);for(const V of BZV.B)if(V.hg&&V.hg.parent)L.push(V.hg);for(const o of scene.children)if(o.name==='party')L.push(o);return L;};
 COC.roots=roots;SRC.push(()=>{const Rt=roots();for(const h of RSP.all)if(Rt.includes(h.root))thing(h,h.m,h.on,rnd(num(+h.k,0,1)*20),h.coi||(h.coi=['d',h.id]));for(const r of Rt)for(const o of r.children){const i=o.visible&&known(o);if(i){if(o.matrixAutoUpdate)_m.compose(o.position,o.quaternion,o.scale);else _m.copy(o.matrix);thing(o,_m,1,0,i,o.userData.tx);}}
   for(const o of scene.children)if(o.visible&&o.userData.co&&o.name!=='party'){_m.compose(o.position,o.quaternion,o.scale);thing(o,_m,1,0,known(o));}for(const E of KCB.M.values())if(E.m&&E.g.visible&&E.g.parent&&E.o.parent){const n=stkN(E.F);if(n)thing(E,E.g.matrixWorld,1,0,E.coi||(E.coi=['x','stk.'+E.k0+'.'+n,0]));}
-  /* who goes along with him */for(const[k,o]of[['marmot',MARMOT.g],['alien',alien]])if(o&&o.parent&&o.visible)thing(o,o.matrixWorld,1,0,['x','pal.'+k,0]);});
+  /* who goes along with him */for(const[k,o]of[['marmot',MARMOT.g],['alien',alien]])if(o&&o.parent&&o.visible){o.updateWorldMatrix(true,false);thing(o,o.matrixWorld,1,0,PAL[k]);}});
 /* what isn't a dish and isn't in BZH.MK: name → () => the object */
 const T_=(c,t,i,b)=>({c:int(+c,0,0xffffff),t:int(+t,0,0xffffff),id:i,bn:(b||'').replace(/_/g,' ').slice(0,24)});
 const MK=COC.MK=Object.assign(Object.create(null),RSL.MK,{chiva:(c,t,b)=>{const g=chivaMake();if(b){const n=BZV.busBanner(T_(c,t,'',b));n.position.set(-.7,1.62,0);g.add(n);}return g;},deco:(k,i,c,t)=>Object.hasOwn(BZV.DECO,k)?BZV.DECO[k](k==='bell'?num(+i/100,.5,2):T_(c,t,i)):null,crate:c=>{const M=BZV.supplier.make();M.ch.visible=c==='1';return M.g;},stk:(k,n)=>KCB.make(k,int(+n,1,99)),pal:k=>COC.pal(k)});
 /* they say what they are */for(const k in BZV.DECO){const f=BZV.DECO[k];BZV.DECO[k]=T=>{const m=f(T);m.userData.co='deco.'+k+(typeof T==='number'?'.'+rnd(T*100):T?`.${T.id||''}.${T.c}.${T.t}`:'');return m;};}
-{const f=chivaMake;chivaMake=function(){const g=f();g.userData.co='chiva';const a=g.add;g.add=function(b){if(b&&b.userData.bn)g.userData.co='chiva.'+b.userData.bn;return a.apply(this,arguments);};return g;};}
+{const f=chivaMake;chivaMake=function(){const g=f();g.userData.co='chiva';const a=g.add;g.add=function(b){if(b&&b.userData.bn)g.userData.co='chiva.'+b.userData.bn;return a.apply(this,arguments);};const q=g.remove;g.remove=function(b){if(b&&b.userData.bn)g.userData.co='chiva';return q.apply(this,arguments);};return g;};}
 KIND.o={n:()=>7,info:a=>{if(!Array.isArray(a))return null;const k=a[0],i=word(a[1],70);if(k==='d')return RSP.has(i)?{k,i}:null;if(k==='m')return Object.hasOwn(BZH.MK,i)?{k,i}:null;return k==='x'&&i&&i.split('.')[0]in MK?{k,i}:null;},
   st:s=>{s=obj(s);if(!s)return null;const r=s.w?mAt(s.r,7):null;return{hid:!!s.h,k:num(s.k,0,20)/20,s:s.s==null?1:num(s.s,1,300)/50,w:r?int(s.w,1,1e8):0,r,x:typeof s.x==='string'?C.txt(s.x,48):''};},
-  make(e){const{k,i}=e.info;if(k==='d')e.h=RSP.put(i,_a.set(0,R,0),_b.set(0,0,1),root);else{const[n,...a]=i.split('.');try{e.o=k==='m'?BZH.mesh(i):MK[n](...a);}catch(x){}/* nothing to be seen of it */if(!e.o)e.o=new THREE.Group();e.o.matrixAutoUpdate=true;e.o.traverse(o=>{o.raycast=()=>{};});root.add(e.o);}e.M=new THREE.Matrix4();},
+  make(e){const{k,i}=e.info;if(k==='d')e.h=RSP.put(i,_a.set(0,R,0),_b.set(0,0,1),root);else{const[n,...a]=i.split('.');try{e.o=k==='m'?BZH.mesh(i):MK[n](...a);}catch(x){}if(!e.o)e.o=new THREE.Group();e.o.matrixAutoUpdate=true;let sh=0;e.o.traverse(o=>{o.raycast=()=>{};if(o.isMesh)sh=1;});root.add(e.o);/* its shape is still on the way: again in a moment */if(!sh&&(e.tr=(e.tr||0)+1)<9)setTimeout(()=>{if(E.get(e.id)!==e)return;e.o.removeFromParent();e.x=null;e.last=1;try{this.make(e);this.set(e);}catch(x){}},600*e.tr);}e.M=new THREE.Matrix4();},
   set(e){const s=e.st;if(e.h){e.h.k=s.k;e.h.vis(!s.hid);}else if(e.x!==s.x){e.x=s.x;const f=e.o.userData.paint;if(f&&s.x)f(s.x);}},
   step(e,dt){const s=e.st,M=e.M;if(e.o&&e.o.userData.step)e.o.userData.step(dt,e);if(s.w){const w=E.get(s.w);if(!w||!w.N)return;const r=s.r;M.compose(_a.set(r[0]/100,r[1]/100,r[2]/100),quat(r,3,_q),_s.setScalar(s.s)).premultiply(base(w.N,_n));e.b.length=0;e.last=1;}
     else{if(!e.b.length)return;const m=e.m0;if(!e.k&&e.still===m&&!e.last)return;e.still=e.k?null:m;e.last=0;M.compose(pos(e,_a),turn(e,3,_q),_c.setScalar(s.s));}
     if(e.h){e.h.m.copy(M);e.h.pool.dirty=1;}else{const o=e.o;M.decompose(o.position,o.quaternion,o.scale);o.visible=!s.hid;}},
-  drop(e){if(e.h)e.h.free();else e.o.removeFromParent();}};
+  drop(e){if(e.h)e.h.free();else{e.o.removeFromParent();/* what was made for it alone: its number, its shapes */const own=e.info.k==='x'&&!/^(stk|pal|chalk)/.test(e.info.i);e.o.traverse(o=>{if(o.isSprite){if(o.material.map)o.material.map.dispose();o.material.dispose();}else if(own&&o.isMesh)o.geometry.dispose();});}}};
 /* a sign over a head: heart, star ... */
 {const b0=BZH.bub;BZH.bub=function(N,k,T,o={}){if(CO.role==='host'&&N&&CO.P.size){const p=N.p||N;if(p.isVector3)ev(p,['b',rnd(p.x*20),rnd(p.y*20),rnd(p.z*20),k,rnd((T||1.6)*10),rnd((o.h??(N.p?1.52*(N.sc||1):1))*100),rnd((o.at||0)*10)]);}return b0.apply(this,arguments);};
-EV.b=d=>{const p=mAt(d.slice(1,4),3),k=word(d[4]);if(!p||!BZH.PIC[k])return;const r0=BZV.root;BZV.root=root;try{BZH.B=mB;b0(new V3(...p).divideScalar(20),k,num(d[5],1,60)/10,{h:num(d[6],0,400)/100,at:num(d[7],0,50)/10});}finally{mB=BZH.B;BZH.B=[];BZV.root=r0;}};}
+EV.b=d=>{const p=mAt(d.slice(1,4),3),k=word(d[4]);if(!p||!BZH.PIC[k]||mB.length>=60)return;const r0=BZV.root;BZV.root=root;try{BZH.B=mB;b0(new V3(...p).divideScalar(20),k,num(d[5],1,60)/10,{h:num(d[6],0,400)/100,at:num(d[7],0,50)/10});}finally{mB=BZH.B;BZH.B=[];BZV.root=r0;}};}
 /* ================= animals: whoever is in an enclosure, on the farm, the monkey ================= */
 /* what of an animal is a number that flows, in packs of 16: [which of them aren't 0, their values × 20] */
 const HD=['v','hp','hy','px','pz','tv','w'],HB=[...HD,'k'],IN=['fly','swim','bath','walk','hang','leap','roll','turn','wing','jig','high'],FS=['v','hop','chew','soak','lieS'],FP=['crane','sleep','gz','wings','gulp','tg','tuck','sit','look','tug','scr','hand','dip','alert','tgs','stomp','lie','wing1','up','toss','tilt','stretch','str','sniff','sip','shake','rub','paw','pant','nuz','lick','lash','dust','droop','call','flank'];
@@ -154,14 +154,14 @@ const LET=COC.LET=(v,n=16)=>typeof v==='string'&&v.length<=n&&/^[a-zA-Z0-9_]+$/.
 KIND.a={n:m=>m.length>=6&&m.length<=70?m.length:0,info:a=>Array.isArray(a)&&['z','h','f'].includes(a[0])&&typeof a[1]==='string'&&a[1].length<90?[a[0],a[1],int(a[2],0,60),LET(a[3]),a[4]?1:0]:null,
   st:s=>{s=obj(s);return s?{d:s.d?1:0,a:LET(s.a),n:LET(s.n),o:Array.isArray(s.o)&&s.o.length===6&&LET(s.o[0])?[LET(s.o[0]),num(s.o[1],1,600)/10,num(s.o[2],0,MOD),...s.o.slice(3).map(v=>num(v,-900,900)/50)]:null,m:(Array.isArray(s.m)?s.m:[]).slice(0,6).filter(q=>Array.isArray(q)&&LET(q[0])).map(q=>[LET(q[0]),int(q[1],-1,1)||1,num(q[2],1,900)/10,int(q[3],-1,60),num(q[4],-400,400)/50])}:null;},
   make(){},set(e){e.nw=1;},
-  step(e,dt,t){const A=find(e);if(A!==e.A){this.drop(e);e.A=A;if(A){A.co=()=>write(e);e.nw=1;e.ac='';}}if(!A)return;if(e.info[0]==='z')write(e);const s=e.st,S=A.S;
-    if(e.info[0]==='f'){if(s.a&&A.mode!==s.a){A.mode=s.a;A.mt=0;A.did=0;}A.tm=99;const L=A.lf;if((L.act&&L.act.n||'')!==s.n)L.act=s.n?{n:s.n,D:{},t:0,T:9,k:0}:null;
+  step(e,dt,t){const A=find(e);if(A!==e.A){this.drop(e);e.A=A;e.nw=1;e.ac='';}if(!A)return;if(!A.co)A.co=e.co=e.co||(()=>write(e));if(e.info[0]==='z')write(e);const s=e.st,S=A.S;
+    if(e.info[0]==='f'){if(s.a&&A.mode!==s.a){A.mode=s.a;A.mt=0;A.did=0;}A.tm=99;const L=A.lf;if((L.act&&L.act.n||'')!==s.n)L.act=s.n?{n:s.n,D:{tick:()=>0},t:0,T:9,k:0}:null;
       /* what it eats lies before it */const gz=(L.P.gz||0)>.5&&(L.P.tg||0)>.1;if(gz&&A.far<20&&!e.bit)e.bit=FLF.bit(L.hard?'hay':'tuft',FLF.mouthOf(A,_b)?_b:A.wp,_a.copy(A.wp).normalize(),.8);else if(e.bit&&!((L.P.gz||0)>.1)){FLF.gone(e.bit);e.bit=null;}return;}
     if(!e.nw)return;e.nw=0;A.down=s.d;
     if(S&&s.a!==e.ac){e.ac=s.a;const z=typeof ZLV!=='undefined'&&S.zs;if(s.a){S.ac=s.a;S.at=0;S.al=60;S.e=0;}else if(S.ac){if(z)ZLV.stop(S);S.al=Math.min(S.al||0,(S.at||0)+.6);}}
     if(e.info[0]!=='z')return;const o=s.o;if(!o)A.do=null;else if(!A.do||A.do.n!==o[0]||A.do.t0!==o[2]){let d=t%MOD-o[2];if(d<0)d+=MOD;A.do={n:o[0],T:o[1],t0:o[2],t:Math.min(o[1],Math.max(0,d/1000)),p:new V3(o[3],o[4],o[5])};}
     const Z=PENS.get(e.info[1]);for(const q of A.mv||[])if(!q.off&&!s.m.some(w=>w[0]===q.n))ZOX.mvEnd(A,q.n);for(const w of s.m)if(!ZOX.mvIs(A,w[0]))ZOX.mv(A,w[0],{d:w[1],T:w[2],a:w[4],...(w[3]>=0&&Z.A[w[3]]?{q:Z.A[w[3]]}:{})});},
-  drop(e){const A=e.A;if(e.bit){FLF.gone(e.bit);e.bit=null;}if(!A)return;A.co=null;e.A=null;if(A.lf){A.lf.act=null;A.lf.idle=0;A.tm=0;}else{A.do=null;A.go=null;A.up=null;if(A.mv)ZOX.mvEnd(A,null);if(A.S&&A.S.zs)A.S.zs.nx=1;}}};
+  drop(e){const A=e.A;if(e.bit){FLF.gone(e.bit);e.bit=null;}e.A=null;if(!A||A.co!==e.co)return;/* another one has it already */A.co=null;if(A.lf){A.lf.act=null;A.lf.idle=0;A.tm=0;}else{A.do=null;A.go=null;A.up=null;if(A.mv)ZOX.mvEnd(A,null);if(A.S&&A.S.zs)A.S.zs.nx=1;}}};
 COC.DRAW.push(seek);
 {const t0=FLF.think;FLF.think=function(A,dt){if(A.co)return A.co();return t0(A,dt);};const z0=ZOX.tick;ZOX.tick=function(Z,dt){if(Z.A.length&&Z.A[0].co){Z.yo=null;return;}return z0(Z,dt);};
  const h0=mgHerd;mgHerd=function(g,k,L){const up=h0(g,k,L);return()=>{for(const A of L)if(A.co)A.co();return up();};};}

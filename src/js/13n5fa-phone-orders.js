@@ -22,8 +22,10 @@ RSL.phoneRing=()=>{/* (tests) */next=0;};
 function ringTick(V,dt){if(!RG){const m=me();if(O||C||!V.open()||!m||PHU.X)return;if((next-=dt)>0)return;const L=phones(V).filter(k=>objs.items.get(k).getWorldPosition(V3_()).distanceTo(m)<45);if(!L.length){next=5;return;}if(!offer(V)){next=20;return;}const key=pickOne(L);RG={key,t:0,n:0};}
  const o=objs.items.get(RG.key);if(!o||!V.open()){still();next=60;return;}RG.p=o.getWorldPosition(V3_());RG.C=RG.C||phoneOf(o);const Q=RG.C;
  if(Q&&Q.busy==='me'&&PHU.X&&PHU.X.key===RG.key){PHU.X.inc=RG;RG.X=PHU.X;const L=PHU.X.L;if(L){L.s='wait';L.t=0;L.wa=.25;}fn=PHU.X;RG=null;return;}
- RG.t+=dt;const u=RG.t%RG_T,n=Math.floor(RG.t/RG_T);if(n>=RG.n){if(n>=RG_N){still();next=rnd(110,200);return;}RG.n=n+1;EAR.cue('boPhone',RG.p,34,{bus:'npc'});}
- if(Q&&Q.recv){const e=u<1.1?Math.min(1,u*12)*Math.min(1,(1.1-u)*8):0,g=Q.g;g.position.y=Math.abs(Math.sin(u*31))*.028*e;g.rotation.z=Math.sin(u*47)*.075*e;Q.recv.position.copy(PHN.rest.p);Q.recv.position.y+=(Math.abs(Math.sin(u*31+.7))*.07)*e;g.updateMatrix();if(e>0)Q.cord(Math.min(dt,.034));}}
+ RG.t+=dt;const u=RG.t%RG_T,n=Math.floor(RG.t/RG_T);if(n>=RG.n){if(n>=RG_N){still();next=rnd(110,200);return;}RG.n=n+1;if(RSL.rang)RSL.rang(RG.key,RG.p);EAR.cue('boPhone',RG.p,34,{bus:'npc'});}
+ RSL.hop(Q,u,dt);}
+/* the whole phone hops, u seconds after it began to ring */
+RSL.hop=(Q,u,dt)=>{if(!Q||!Q.recv)return;const e=u<1.1?Math.min(1,u*12)*Math.min(1,(1.1-u)*8):0,g=Q.g;g.position.y=Math.abs(Math.sin(u*31))*.028*e;g.rotation.z=Math.sin(u*47)*.075*e;Q.recv.position.copy(PHN.rest.p);Q.recv.position.y+=(Math.abs(Math.sin(u*31+.7))*.07)*e;g.updateMatrix();if(e>0)Q.cord(Math.min(dt,.034));};
 /* on the phone: once they have said what they want, it's an order */
 function callTick(V,dt){const X=PHU.X;if(X!==fn){fn=null;next=rnd(90,150);return;}if(X.k==='hold'&&X.L.calls>=2&&X.t>2.6){fn=null;const n=offer(V);if(n)begin(V,n);else next=60;}}
 /* ================= the order ================= */

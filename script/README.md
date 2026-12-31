@@ -1,6 +1,6 @@
 # The script of Little Orbit
 
-Everything that anybody says in the game, and everything there is to read in it: 8,534 lines on 200 pages. Click a folder, then a page. Every page has links at its top and bottom: back to this index, and to the page before and after.
+Everything that anybody says in the game, and everything there is to read in it: 8,541 lines on 200 pages. Click a folder, then a page. Every page has links at its top and bottom: back to this index, and to the page before and after.
 
 - [Where it happens](#where-it-happens)
 - [Find a line](#find-a-line)
@@ -19,7 +19,7 @@ Everything that anybody says in the game, and everything there is to read in it:
 | [New Home](02-new-home/README.md) | Your own planet. You build, and others come to visit | 7 | 173 |
 | [Pip's planet](03-pips-planet/README.md) | A farm. Pip has jobs, stories and a fair, and becomes a friend | 12 | 431 |
 | [Intergalactic Corner Store](04-corner-store/README.md) | A neon city round a whole planet: markets, building lots, clients | 9 | 411 |
-| [Inkwell](05-inkwell/README.md) | A town in black ink: detective, reporter, musician, magician, cab driver | 22 | 1,431 |
+| [Inkwell](05-inkwell/README.md) | A town in black ink: detective, reporter, musician, magician, cab driver | 22 | 1,432 |
 | [Atlantis](06-atlantis/README.md) | A drowned city with seventeen machines, a walrus and a star whale | 11 | 515 |
 | [Bolon](07-bolon/README.md) | A planet of fried plantain: restaurant, hotel, store, zoo, theme park | 17 | 937 |
 | [Lumbra](08-lumbra/README.md) | A world where the night never ends. You learn magic and light the towers | 14 | 682 |
@@ -27,8 +27,8 @@ Everything that anybody says in the game, and everything there is to read in it:
 | [Mining facilities](10-mining-facilities/README.md) | A camp of moles, a deep mine and the Great Drill | 10 | 313 |
 | [War Zone](11-war-zone/README.md) | A war with water pistols against the Spartans | 15 | 404 |
 | [The Maze](12-the-maze/README.md) | Stone corridors, purple monsters, the Depths and the Red Monster | 9 | 210 |
-| [Your own business](13-your-own-business/README.md) | Restaurant, store, hotel, zoo, theme park and parties on your own lots | 7 | 405 |
-| [Everywhere](14-everywhere/README.md) | Letters, books, television, songs, signs, the Diary, messages on the screen | 30 | 1,779 |
+| [Your own business](13-your-own-business/README.md) | Restaurant, store, hotel, zoo, theme park and parties on your own lots | 7 | 406 |
+| [Everywhere](14-everywhere/README.md) | Letters, books, television, songs, signs, the Diary, messages on the screen | 30 | 1,784 |
 
 ## Find a line
 
@@ -109,7 +109,7 @@ Not here: names and prices of things in the building menu, what skills and thing
 | Flash Bixby | Photographer | [The people of Inkwell](05-inkwell/02-the-people.md) |
 | Mr Hemm | Tailor. He has the hats | [The people of Inkwell](05-inkwell/02-the-people.md) · [The long story, part two](05-inkwell/19-the-long-story-part-two.md) |
 | Uncle Tick | Pawnbroker | [Arriving in Inkwell](05-inkwell/01-hello.md) · [The people of Inkwell](05-inkwell/02-the-people.md) · [The long story: who draws all this](05-inkwell/18-the-long-story.md) |
-| Madame Plume | The lady of the hill | [The people of Inkwell](05-inkwell/02-the-people.md) · [The long story: who draws all this](05-inkwell/18-the-long-story.md) |
+| Madame Plume | The lady of the hill | [The people of Inkwell](05-inkwell/02-the-people.md) · [The detective: reasons, finds and silence](05-inkwell/09-reasons-and-silence.md) · [The long story: who draws all this](05-inkwell/18-the-long-story.md) |
 | Quill | Her butler | [The people of Inkwell](05-inkwell/02-the-people.md) · [The long story: who draws all this](05-inkwell/18-the-long-story.md) |
 | Captain Bilge | Harbour master | [The people of Inkwell](05-inkwell/02-the-people.md) |
 | Miss Key | Night clerk of the Hotel Vellum | [The people of Inkwell](05-inkwell/02-the-people.md) |
@@ -223,7 +223,7 @@ Not here: names and prices of things in the building menu, what skills and thing
 | Clatter | He has the shop with the real guns and doesn't hear well | [The people on the plaza](11-war-zone/04-people-on-the-plaza.md#clatter) |
 | Kostas | A cook who ran away from the Spartans | [The people on the plaza](11-war-zone/04-people-on-the-plaza.md#kostas-the-cook) · [On the road between the places](11-war-zone/10-on-the-road.md) |
 | Melpo, Thanasis and Dora | A hairdresser, a poet and a plumber who ran away too | [On the road between the places](11-war-zone/10-on-the-road.md) |
-| Big Aris, Quick Dimos, Leonidas Junior and Iron Zoe | Spartans who want to fight you man to man | [On the road between the places](11-war-zone/10-on-the-road.md) |
+| Big Aris, Quick Dimos, Leonidas Junior and Iron Zoe | Spartans who want to fight you one on one | [On the road between the places](11-war-zone/10-on-the-road.md) |
 | The Spartans | The other side. They march, shout and complain about their feet | [The Spartans](11-war-zone/05-the-spartans.md) · [The Champion and the Bronze Rooster](11-war-zone/08-the-champion-and-the-rooster.md) · [On the road between the places](11-war-zone/10-on-the-road.md) |
 | Your recruits | You free them, they walk with you and talk | [Your recruits](11-war-zone/06-your-recruits.md) |
 | The enemy's generals | Espresso, Woofington, Boing, Drizzle, Lather and Seconds | [The enemy's generals](11-war-zone/09-the-enemys-generals.md) |

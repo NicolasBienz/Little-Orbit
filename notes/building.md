@@ -16,7 +16,7 @@ Part of the project notes (index in CLAUDE.md). Newer lines stand further down a
 - 12w2 roofs (Roof tool, replaced the ceiling tiles; old `|c` tiles in saves still draw): things of type 'roof' (`ROOFS` shapes, `ROOF_MATS` tiles, ht/cv/ov/rw/rd), `roofModel`, `roofAuto`
   (a click covers the whole building), panel `roofPop`/`roofWire`, walkable `roofTops`. `maxLv()` = 5 storeys everywhere; `lvl===maxLv()` is the roof-only level
 - 12w lot things on the 3×3 small squares: `rec.gx/gy` (tile units; none = tile middle), `footRect` (squares covered,
-  from the model's measured size), `snapOrigin`, `lotFits` (lot edge, walls, other things), `itemKeyFor` (always use it
+  from the model's measured size), `snapOrigin`, `lotFits` (lot edge, walls, other things; its `why` goes into "No room · … is in the way", its `say` is a whole sentence and stands alone), `itemKeyFor` (always use it
   for lot item keys), `paintSpot` (paintings slide along walls), `gridMigrateNow` (old saves, once models are loaded)
 - Floors 'Factory floor' (`ffloor`) and 'Metal tread plate' (`fmetal`) in 01: 1024 px canvases with a height picture turned into a
   normal map (`floorFactory`, `floorMetal`, `hgtNormal`, `floorMake`; a FLOORS entry with `make`).

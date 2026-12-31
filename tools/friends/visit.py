@@ -1,7 +1,7 @@
 """The flight to a friend and home again, case by case (src/js/13zy-co-3visit.js), in the two pages of serve.py: page A is the host on a small planet of his own ('Pebble'), page B the guest ('Cobble', with a rocket that flies). After every case the guest's own game must be as before.
    python3 -u tools/friends/serve.py WEB PORT &  (WEB serves a test build made with DEV=0)      python3 -u tools/friends/visit.py PORT [setup] [walk close sent cut back early menu away late ...]      no names: all. 'setup' = both pages anew first."""
 import sys,time,json,urllib.request
-P=int(sys.argv[1]);NAMES=sys.argv[2:];T0=time.time();ROOT=__file__.rsplit('/',3)[0]
+P=int(sys.argv[1]);NAMES=sys.argv[2:];T0=time.time();ROOT=__file__.rsplit('/',3)[0];OUT='/tmp'
 def post(path,data='',t=280):return urllib.request.urlopen(urllib.request.Request(f'http://localhost:{P}{path}',data=data.encode(),method='POST'),timeout=t).read().decode()
 PY={'True':'true','False':'false','None':'null'};a=lambda js,t=280:(lambda v:PY.get(v,v))(post('/eval',js,t).strip());b=lambda js,t=280:(lambda v:PY.get(v,v))(post('/b/eval',js,t).strip())
 def say(*x):print(f'{time.time()-T0:6.1f}',*x,flush=True)
@@ -15,6 +15,7 @@ def until(f,js,want='true',secs=60,step=.5):
 def tools(f):
     for n in['tools/party/two.js','tools/worlds/go.js','tools/lead/fast.js','tools/friends/world.js']:f(open(f'{ROOT}/{n}',encoding='utf-8').read())
     f('FAST(0);1')
+def setup1():post('/b/open');tools(b);say('B',b("FRDsmall('Cobble')"))
 def setup():
     post('/reload');tools(a);say('A',a("FRDsmall('Pebble')"));post('/b/open');tools(b);say('B',b("FRDsmall('Cobble')"))
 STATE="[CO.st,here(),flight?flight.dest+' '+flight.t.toFixed(2):'-',LND.on,!!rkInside,STORE.lock,COV.on,COV.lost,CO.why].join(' ')"
@@ -31,17 +32,18 @@ def differ(x,y,p='',L=None):
     return L
 # what goes on by the clock, or is written at every save and landing (the rocket stands where it came down; the first flight of all makes the other worlds)
 import re
-OK=re.compile(r'\.(savedAt|hvT|hvO|onS|t0|fbatt.*|xpV|at|upd)(:|\.)|\.loc\b|\.visited|\.tele\.|\.fresh\.|\.needs\.|\.ckSeen|\.tripN|\.trips|\.landing|\.landF|\.hp\b|\.hotSeen|\.diary|\.myrocket\.|\.pins\.\d+\.p\b|^\.neon-orbit-[a-z]+-v1(-\d+)?: null > \{|\.pw\.mecharis\.f: null|\.pw\.[a-z]+: null > \{|\.eco: null|\.ach: null > \{"hoboom"')
+OK=re.compile(r'\.(savedAt|hvT|hvO|onS|t0|fbatt.*|xpV|at|upd)(:|\.)|\.loc\b|\.visited|\.tele\.|\.fresh\.|\.needs\.|\.ckSeen|\.tripN|\.trips|\.landing|\.landF|\.hp\b|\.hotSeen|\.diary|\.myrocket\.|\.pins\.\d+\.p\b|^\.neon-orbit-[a-z]+-v1(-\d+)?: null > \{|\.pw\.mecharis\.f: null|\.pw\.[a-z]+: null > \{|\.eco: null|\.ach: null > \{"hoboom"|\.pw\.\w+\.\w+: null > \{\}|\.bag: null > \[null|\.res\.\w+: null > 0$|\.worlds\.\d+\.level: null > 0$')
 def before():
-    b("if(typeof saveProfile==='function'&&!STORE.lock){saveProfile();if(state.visit==='nhome'){state.savedAt=Date.now();STORE.set(WORLDS.nhome.key,state);}}1");return json.loads(b('FRDown()')),b('ORB_ORDER.join()')
-def first(d):
-    """60 XP: his first landing ever on that planet, in this test (13zy-discover-xp)"""
-    m=re.match(r'\.neon-orbit-profile\.xp: (\d+) > (\d+)$',d);return bool(m)and int(m[2])-int(m[1])==60
+    b("if(typeof saveProfile==='function'&&!STORE.lock){saveProfile();if(here()==='home')flush();if(state.visit==='nhome'){state.savedAt=Date.now();STORE.set(WORLDS.nhome.key,state);}}1");return json.loads(b('FRDown()')),b('ORB_ORDER.join()')
+def own(L):
+    """without what he gets at home in this test: 60 XP for his first landing ever on that planet, and what a new page of his own Diary pays (13zy-discover-xp: his monkey 15)"""
+    N=lambda k:sum(int(m[2])-int(m[1])for m in(re.match(r'\.neon-orbit-profile\.'+k+r': (\d+) > (\d+)$',d)for d in L)if m);pay=15*N(r'dxp\.c')+8*N(r'dxp\.t')+15*N(r'dxp\.r');ok=N('xp')in(pay,pay+60)
+    return[d for d in L if not(ok and re.match(r'\.neon-orbit-profile\.(xp|dxp\.[ctr]):',d))]
 def after(B,where='nhome',secs=100,but='-',new=''):
     ok=until(b,"!COV.on&&!flight&&!LND.on&&!ENG.cine&&(here()+(intro?' title':''))",where,secs);W=b("JSON.stringify([!!STORE.lock,!!WORLDS.friend,!!minis.get('friend'),document.body.classList.contains('visiting'),CO.role,ORB_ORDER.join(),COV.kept()])");q=json.loads(W)
     good=ok and q[:5]==[False,False,False,False,None]and q[5]==B[1]and q[6]is None
     if not good:say('   NOT as before:',W[:400],b(STATE))
-    b("if(!STORE.lock)saveProfile();1");D=[d for d in differ(B[0],json.loads(b('FRDown()')))if not OK.search(d)and not d.startswith(('.neon-orbit-'+but,'.neon-orbit-profile.pw.'+but))and not first(d)and not(new and re.search(new,d))];say('   his own game:',('the same' if not D else ' | '.join(D[:12])));return good and not D
+    b("if(!STORE.lock)saveProfile();1");D=[d for d in own(differ(B[0],json.loads(b('FRDown()'))))if not OK.search(d)and not d.startswith(('.neon-orbit-'+but,'.neon-orbit-profile.pw.'+but))and not(new and re.search(new,d))];say('   his own game:',('the same' if not D else ' | '.join(D[:12])));return good and not D
 def visit(secs=100,land=True):
     if a("CO.role||''")!='host':a('CO.open()');
     until(a,'CO.st','open',20);c=a("CO.see().code");b(f"CO.visit('{c}')")
@@ -130,6 +132,16 @@ def crash():
     ok.append(after(B,new=NEW))
     n=a("JSON.stringify([CO.P.size,CO.see().who.map(p=>p.st||p.n)])");ok.append(visit());time.sleep(1);say('   at the host, before and after:',n,a("JSON.stringify([CO.P.size,CO.see().who.map(p=>p.st||p.n),TL.slice(-4)])"));ok.append(a('CO.P.size')=='1');b('CO.home()');return after(B,new=NEW)and all(ok)
 @case
+def covered():
+    """the host's window is minimized: it gets no frames any more, but his planet goes on (13zy-co-2zhide): what his friend does there happens and comes back to him, time passes, the host's own body is left alone"""
+    B=before();ok=[visit()];out();k='fcov'+str(int(time.time()))
+    a(f"(()=>{{const t=['lantern','lamp','mlampf'].find(q=>ITEM_BY[q])||Object.keys(ITEM_BY).find(q=>ITEM_BY[q].light);state.items['{k}']={{type:t,p:fp.p.clone().addScaledVector(fp.f,3/R).normalize().toArray(),f:fp.f.toArray(),sw:1}};rebuild();commit();return t}})()")
+    ok.append(until(b,f"!!(state.items['{k}']&&state.items['{k}'].sw===1)",'true',12));b(f"fp.p.set(...state.items['{k}'].p).normalize();fp.p.addScaledVector(fp.f,-2/R).normalize();fp.y=0;fp.vy=0;1");time.sleep(1.5)
+    a("FRDlive(0);window._need=JSON.stringify(profile.needs);window._el=clock.elapsedTime;window._sky=state.skyT;Object.defineProperty(document,'hidden',{get:()=>true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));1");time.sleep(3);n0=int(a('HID.n'));b(f"window._cw=0;{{const K=CO.K.cw;if(K&&!K.t0){{K.t0=K.do;K.do=(...q)=>{{window._cw++;return K.t0(...q)}}}}}}CO.send('use',{{k:'{k}',t:'items',f:{{sw:0}}}});1")
+    good=until(b,f"state.items['{k}'].sw===0",'true',8);ok.append(good);say('   his friend switched the lamp off, it came back to him:',good,'· at the host:',a(f"state.items['{k}'].sw"));time.sleep(6)
+    n=int(a('HID.n'))-n0;say('   frames in about 7 s:',n,'·',a("(HID.ms/HID.n).toFixed(1)"),'ms each · life sent:',b('_cw'),'times · needs the same:',a('JSON.stringify(profile.needs)===_need'),'· clock went on by',a('(clock.elapsedTime-_el).toFixed(1)'),'s · differences:',a('FRDsend();1')and''or'',(time.sleep(.5)or b('FRDdiff()'))[:200]);ok+=[n>20,a('JSON.stringify(profile.needs)===_need')=='true',a('!!HID.w')=='true']
+    a("delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));FRDlive(4);1");time.sleep(1);w=a('!!HID.w');say('   open again: the clock of its own',('runs still' if w=='true' else 'is off'));ok.append(w=='false');b('CO.home()');r=after(B);a(f"delete state.items['{k}'];rebuild();commit();1");return r and all(ok)
+@case
 def built():
     """the host builds a house, pulls its walls, raises the ceiling, lays a pool, a power line, a path and takes it all down again while his friend stands there: both have the same, and both see the same"""
     a(open(f'{ROOT}/tools/friends/host.js',encoding='utf-8').read());B=before();ok=[visit()];out();D=json.loads(a('FRDland(1)'))[0];at=a(f'HSTat({D})')
@@ -155,6 +167,53 @@ def keys():
     say('   what the keys did:',json.dumps(seen,ensure_ascii=False)[:1500]);b('TL.length=0;1')
     for a0 in range(6):hand([['click',360,200],['step',3],['right',360,200],['step',3]]);b(f'fp.f.applyAxisAngle(fp.p.clone().normalize(),1.05);STEP(2,.05);1')
     say('   the buttons said:',b('JSON.stringify(TL)')[:300],b(OPEN));a('FRDsend();1');time.sleep(.5);v=b('FRDdiff()');ok.append(v in("''",''));say('   differences:',repr(v[:300]),b('JSON.stringify([COW.stat().heals,COW.stat().sick])'));live();b('CO.home()');return after(B)and all(ok)
+@case
+def taken():
+    """a third friend lands where he was going to come down, while he's still on his way: he takes another place"""
+    B=before();ok=visit(land=False);a(open(f'{ROOT}/tools/friends/seats.js',encoding='utf-8').read());a("window._g3=SEATG('third','Third');1");ok=until(a,"[...CO.P.values()].some(p=>p.n==='Third'&&p.here)?1:0",'1',30);ok=until(b,"!!flight&&flight.dest==='friend'&&flight.t>.2",'true',60)and ok
+    L=b('JSON.stringify(flight.landD.toArray())');bay=b('!!flight.bay');a(f"_g3.L.send('r',{{k:'rk',d:{{rk:{{p:{L},f:[0,0,1],v:3,l:null}}}}}});1");ok=until(b,"CO.st==='there'&&!LND.on&&!flight",'true',100)and ok;time.sleep(1)
+    d=json.loads(a("JSON.stringify((()=>{const L=[...CO.P.values()].filter(p=>p.rk).map(p=>new THREE.Vector3(...p.rk.p).normalize()),w=Object.values(state.items).find(r=>r.type==='wreck');L.push(new THREE.Vector3(...w.p).normalize());const D=[];for(let i=0;i<L.length;i++)for(let j=0;j<i;j++)D.push(+(L[i].angleTo(L[j])*R).toFixed(1));return D;})())"))
+    say('   metres between the three rockets',d,'· a parking bay' if bay=='true' else '');ok=ok and len(d)==3 and min(d)>5;out();a("_g3.L.close();setTimeout(()=>_g3.f.remove(),500);1");b('CO.home()');return after(B)and ok
+@case
+def creative():
+    """the host plays in Creative: that planet is the one that is open; nothing goes from there into the guest's game, or into the host's other one"""
+    a("if(CO.role)CO.shut();1");time.sleep(.5);HA=json.loads(a('FRDown()'));say('  ',a("modeSwitch(true);if(intro)endIntro({quiet:true});if(!fp)enterFP(camera.position.clone().normalize(),null);[CREATIVE,here(),R,Object.keys(state.items).length].join(' ')"));a('NODRAW(5,.05);ORB.hold=0;1');live();B=before()
+    ok=visit();out();say('   the guest: creative',b('CREATIVE'),'· free',b('crFree()'),'· his figure',b(STATE));ok=ok and b('CREATIVE')=='false'and b('R')==a('R');b('CO.home()');ok=after(B)and ok;a("CO.shut();1");time.sleep(.5)
+    say('  ',a("modeSwitch(false);if(intro)endIntro({quiet:true});if(!fp)enterFP(camera.position.clone().normalize(),null);NODRAW(5,.05);[CREATIVE,here(),R].join(' ')"));a("GOTO('nhome');ORB.hold=0;1");W=json.loads(a('FRDown()'));D=[d for d in differ({k:v for k,v in HA.items()if'~'not in k},{k:v for k,v in W.items()if'~'not in k})if not OK.search(d)];say('   the host\'s other game:',D[:12]or'the same');return ok and not D
+@case
+def again():
+    """twice in a row. The second time the host changes things while he's still on his way, and once more when he's there: all of it arrives. A stack that hung on his cursor isn't lost, and his Sell boxes at home go on"""
+    B=before();ok=[visit()];K='ft'+str(int(time.time()))
+    lamp=lambda i:a(f"(()=>{{const t=['lantern','lamp','mlampf'].find(q=>ITEM_BY[q]),p=fp.p.clone().addScaledVector(fp.f,({i}+3)/R).normalize();begin();state.items['{K}{i}']={{type:t,p:p.toArray(),f:fp.f.toArray(),sw:1}};changed();rebuild();commit();return 1}})()")
+    for i in range(6):lamp(i);time.sleep(.35)
+    ok.append(until(b,f"!!state.items['{K}5']",'true',10));n0=b('COW.next');b('CO.home()');ok.append(after(B))
+    b("profile.res.wood=40;profile.eco=profile.eco||{b:{},m:{},r:{}};ECO().r.mining=60000;openRinv();stClick('B','wood');saveProfile();1");say('   on his cursor:',b("held?held.n+' '+held.k:'nothing'"),'in his bag:',b('profile.res.wood'));c0=int(b('profile.credits'))
+    visit(land=False);ok.append(until(b,"!!flight&&flight.dest==='friend'&&flight.t>.05",'true',60))
+    for i in range(6,9):lamp(i);time.sleep(.35)
+    ok.append(until(b,"CO.st==='there'&&!LND.on&&!flight",'true',100));time.sleep(1.2);lamp(9);time.sleep(1.5);a('FRDsend();1');time.sleep(.5);d=b('FRDdiff()').strip("'");say('   changes counted before',n0,'now',b('COW.next'),'· the second time, differences:',repr(d[:300]));ok.append(not d and b(f"[6,7,8,9].every(i=>!!state.items['{K}'+i])")=='true')
+    w=b('COV.kept().res.wood');say('   the stack is back in his own bag:',w);ok.append(w=='40');b('CO.home()');until(b,"!COV.on&&!flight&&!LND.on&&here()",'nhome',100);g=int(b('profile.credits'))-c0;say('   his Sell boxes brought meanwhile:',g);ok.append(g>0)
+    b(f"profile.res.wood=0;profile.credits={c0};delete ECO().r.mining;saveProfile();1");r=after(B,new=r'\.(eco|res\.wood|credits|bag|giftV|rinv)\b');a(f"begin();for(let i=0;i<10;i++)delete state.items['{K}'+i];changed();rebuild();commit();1");return r and all(ok)
+@case
+def title():
+    """the main menu while he's on his way there: he turns round, then stands on the title with his own game behind it"""
+    B=before();visit(land=False);ok=until(b,"!!flight&&flight.dest==='friend'&&flight.t>.2",'true',60);b('openMenu();goMainMenu();1');r=after(B,'nhome title',new=r'\.bag\b')and until(b,"!!intro&&!!intro.menu&&!$('title').hidden",'true',30);q=b("[!!intro&&!!intro.menu,$('title').hidden,$('menuWrap').hidden,$('fade').style.opacity||0,CO.why].join(' ')");say('   title there, title hidden, menu hidden, dark, why:',q);b("if(intro)endIntro({quiet:true});if(!fp)enterFP(camera.position.clone().normalize(),null);NODRAW(5,.05);GOTO('nhome');ORB.hold=0;FRDlive(4);1");return r and ok and q.startswith('true false true 0')
+@case
+def fromtitle():
+    """he begins the visit on the title; in the cockpit he wants the main menu again: he has it, and Play works"""
+    B=before();b('goMainMenu();1');ok=until(b,'!!intro&&!!intro.menu','true',20);visit(land=False);ok=until(b,'COV.on&&PLD.on&&!!rkInside&&!flight','true',40)and ok;time.sleep(.6);b('goMainMenu();1');r=after(B,'nhome title')and until(b,"!!intro&&!!intro.menu&&!$('title').hidden",'true',30);q=b("[!!intro&&!!intro.menu,$('title').hidden,PLD.on].join(' ')");say('   title there, title hidden, still in space:',q)
+    b("$('tiPlay').click();1");p=until(b,'!intro||PLD.on||!!intro.go||$("title").hidden','true',20);say('   Play:',b("[!!intro,$('title').hidden,PLD.on,here(),STORE.lock].join(' ')"));time.sleep(1);b("if(PLD.on){if(rkInside)exitRocketQuiet();PLD.end();}if(intro)endIntro({quiet:true});if(!fp)enterFP(camera.position.clone().normalize(),null);NODRAW(5,.05);GOTO('nhome');ORB.hold=0;FRDlive(4);1");return r and ok and p and q.startswith('true false false')
+@case
+def full():
+    """no room on his disk when he wants to go: he stays at home and is told, and what he built is written as soon as there's room again"""
+    B=before();b("window._n=0;window._set=STORE.raw.set;STORE.raw.set=function(k,t){if(/newhome/.test(k)){window._n++;throw new Error('QuotaExceededError');}return _set.call(this,k,t);};TL.length=0;1");visit(land=False);ok=until(b,'SVQ.no>0&&!CO.role','true',40);time.sleep(1);q=b("[CO.role,COV.on,here(),!!STORE.lock,SVQ.m.size,_n].join(' ')");say('   role, on a visit, where, locked, waiting to be written, tries:',q,'· he reads:',b('JSON.stringify(TL)')[:300]);ok=ok and q.startswith('false nhome false 1')
+    b("STORE.raw.set=_set;1");w=until(b,'SVQ.m.size','0',20);say('   room again: written',w);b("CO.hang&&CO.role&&CO.hang(null);1");return after(B)and ok and w
+@case
+def young():
+    """he still lives on Provisional Home, his rocket flies, he has never seen another world: the one big button in the cockpit takes him home from his friend"""
+    b("STORE.lock=false;for(const k of STORE.keys())STORE.del(k);STORE.lock=true;1");post('/b/again');tools(b);say('  ',b("(()=>{if(intro)endIntro({quiet:true});profile.introDone=1;profile.level=1;delete profile.homeBoom;delete profile.newHome;$('title').hidden=true;document.body.classList.remove('title','intro');if(!fp)enterFP(camera.position.clone().normalize(),null);const w=Object.values(state.items).find(r=>r.type==='wreck');w.p=drySpot(state,new THREE.Vector3(...w.p)).toArray();w.f=basisAt(new THREE.Vector3(...w.p))[0].toArray();w.land=1;delete w.float;rebuild();commit();NODRAW(5,.05);flush();saveProfile();return[here(),R,homeLeft(),wreckInfo().ok].join(' ')})()"));live();B=before();ok=[visit()]
+    b("if(!rkInside)enterRocketNow();RI.tr=null;RI.deck=0;RI.seat='pilot';STEP(2,.05);renderCock();1");q=b("[homeLeft(),leaveState().ok,leaveState().t,CK.btns.map(b=>b.id).join()].join(' | ')");say('   in the cockpit: left home before, may fly, the button, all buttons:',q);ok.append('FLY HOME'in q and'leave'in q)
+    open(f'{OUT}/young.jpg','wb').write(urllib.request.urlopen(urllib.request.Request(f'http://localhost:{P}/b/shot',data=b'',method='POST'),timeout=60).read())
+    b('leaveGo();1');r=after(B,'home');say('   where he stands:',b("[here(),!!fp,$('fade').style.opacity||0,CO.why,!!profile.newHome].join(' ')"));b("STORE.lock=false;for(const k of STORE.keys())STORE.del(k);STORE.lock=true;1");setup1();return r and all(ok)
 if 'setup' in NAMES:setup();NAMES.remove('setup')
 if not NAMES:NAMES=list(C)
 bad=[]

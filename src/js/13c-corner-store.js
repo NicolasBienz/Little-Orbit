@@ -404,7 +404,7 @@ function parkTex(){if(PARK_TX)return PARK_TX;const S=32,W=Math.round(PARK_W*S),H
 var PARK_SIGN=null,PARK_GATE=null;
 function parkSignMat(){if(PARK_SIGN)return PARK_SIGN;const c=cityCv(256,640,(x,w,h)=>{x.fillStyle='#08070f';x.fillRect(0,0,w,h);x.strokeStyle='#19f0ff';x.lineWidth=8;x.shadowColor='#19f0ff';x.shadowBlur=18;x.strokeRect(10,10,w-20,h-20);
     x.fillStyle='#19f0ff';x.beginPath();x.arc(w/2,120,82,0,7);x.fill();x.shadowBlur=0;x.fillStyle='#08070f';x.font='900 130px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('P',w/2,128);
-    x.shadowColor='#ff3fb8';x.shadowBlur=16;x.fillStyle='#ff3fb8';x.font='900 46px system-ui';['ROCKET','PARKING'].forEach((t,i)=>x.fillText(t,w/2,268+i*58));x.shadowBlur=0;
+    x.shadowColor='#ff3fb8';x.shadowBlur=16;x.fillStyle='#ff3fb8';x.font='900 46px system-ui';['ROCKET','PARK'].forEach((t,i)=>x.fillText(t,w/2,268+i*58));x.shadowBlur=0;
     x.fillStyle='#ffc84a';x.font='800 26px system-ui';[PARK_BAYS.length+' BAYS','ALL GALAXIES','FREE FOR','VISITORS'].forEach((t,i)=>x.fillText(t,w/2,410+i*48));});
   PARK_SIGN=new THREE.MeshBasicMaterial({map:cityTex(c),toneMapped:false});PARK_SIGN.color.setScalar(1.4);return PARK_SIGN;}
 function parkGateMat(){if(PARK_GATE)return PARK_GATE;const c=cityCv(1024,160,(x,w,h)=>{x.fillStyle='#07060e';x.fillRect(0,0,w,h);x.strokeStyle='#ff3fb8';x.lineWidth=7;x.shadowColor='#ff3fb8';x.shadowBlur=20;x.strokeRect(8,8,w-16,h-16);
@@ -479,7 +479,7 @@ const CITY_ITEMS=[
   /* a hologram sign in front of an empty lot: its size and price, glowing */
   {id:'csale',name:'For sale sign',cat:'city',th:'desert',city:1,price:0,make:LATER},
   /* the rocket car park downtown */
-  {id:'cpark',name:'Rocket car park',cat:'city',th:'desert',city:1,price:0,make(rec){return parkMake(rec);}},
+  {id:'cpark',name:'Rocket Park',cat:'city',th:'desert',city:1,price:0,make(rec){return parkMake(rec);}},
   /* (old saves only: the desert's cacti) */
   {id:'cactus',name:'Cactus',cat:'city',th:'desert',city:1,price:0,make(rec){const g=new THREE.Group();return g;}}];
 for(const x of CITY_ITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}
@@ -548,7 +548,7 @@ function storeState(){let st=null;try{st=fixUp(STORE.get(SKEY));}catch(e){}if(!s
   From v5 on, a lot you'd bought stays where it was with everything on it (storeKeepLot); before that it's paid back. Your credits and storage there carry over */
   const old=st;st=makeStoreWorld();const mine=old&&old.storeV>=5&&Object.keys(old.lots||{}).find(k=>old.lots[k].owner==='you');
   if(old){st.storage=Object.assign({},old.storage||{});st.credits=old.credits||0;}
-  if(mine){storeKeepLot(st,old,mine);setTimeout(()=>toast(old.storeV>=6?'The market planet\'s rocket car park was rebuilt bigger · your own lot and everything on it stayed':'The market planet\'s lots for sale got bigger · your own lot and everything on it stayed',true),2500);}
+  if(mine){storeKeepLot(st,old,mine);setTimeout(()=>toast(old.storeV>=6?'The market planet\'s Rocket Park was rebuilt bigger · your own lot and everything on it stayed':'The market planet\'s lots for sale got bigger · your own lot and everything on it stayed',true),2500);}
   else if(old){const mine=Object.values(old.lots||{}).find(L=>L.owner==='you'),back=mine?.price||0;st.credits=(old.credits||0)+back;if(back)setTimeout(()=>toast(`The Corner Store planet was rebuilt · your lot is gone and its ₵${fmt(back)} were paid back`,true),2500);}
   if(profile.storeLot){delete profile.storeLot;saveProfile();}try{STORE.set(SKEY,st);}catch(e){}}
   /* no rocks, bushes, trees, sticks or pebbles in the city (older saves had them sprinkled about) */
