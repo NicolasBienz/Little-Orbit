@@ -31,7 +31,7 @@ const dpose=(u,q,lx,lz)=>{/* u 0..1 while he flies, q 0..1 the skid after it; lx
   /* the shoe in front reaches out, the other trails far behind; then both dig in ahead of him */
   const f=(i)=>{const s=i?1:-1,lead=lx>.4?i===1:lx<-.4?i===0:i===0,a=lead?.40:-.66,h=lead?.16:.30,side=.13*s*(1-.6*Math.abs(lx)),d=a*go+(lead?.42:.24)*sk;return foot(side+lx*d,h*go,lz*d,lead?-.35*go-.45*sk:.95*go*(back?-.4:1)-.45*sk,.3);};
   const sy=1+.30*go-.17*Math.sin(cl(q*1.6)*PI)-.2*Math.sin(cl(u/.12)*PI)*(1-go);
-  return{k,drop:.10*go+.10*sk,x:lx*.12*go,z:lz*.12*go,ax,an:A,sy,pi:back?1.5*go+.9*sk:-1.25*lz*go+.9*sk,pid:.25*sk,ab:.15+.55*Math.abs(lx)*go+.75*sk,el:.1+.3*sk,ub:[.10*go*lz-.12*sk,0,-.16*lx*go],pit:back?0:.9*go*Math.max(0,lz),yaw:0,feet:[f(0),f(1)],fk:k};};
+  return{q:['d',u,q,lx,lz],k,drop:.10*go+.10*sk,x:lx*.12*go,z:lz*.12*go,ax,an:A,sy,pi:back?1.5*go+.9*sk:-1.25*lz*go+.9*sk,pid:.25*sk,ab:.15+.55*Math.abs(lx)*go+.75*sk,el:.1+.3*sk,ub:[.10*go*lz-.12*sk,0,-.16*lx*go],pit:back?0:.9*go*Math.max(0,lz),yaw:0,feet:[f(0),f(1)],fk:k};};
 /* the streaks he leaves: seven ribbons from where he was to where he is, in the colours of what made them */
 let RB=null;const RN=14,RIB=[/* right (m), up, ahead, half width, colour 0 skin 1 white 2 shoe */[-.05,1.22,-.05,.20,0],[-.05,.86,-.05,.15,0],[-.05,.58,-.05,.12,0],[-.30,.66,0,.075,1],[.24,.62,0,.075,1],[-.17,.12,.02,.085,2],[.10,.14,.02,.085,2]];
 const ribs=()=>{if(RB)return RB;const p=[],a=[],ix=[];RIB.forEach((r,n)=>{for(let i=0;i<=RN;i++)for(const s of[-1,1]){a.push(i/RN,s,n);p.push(0,0,0);}for(let i=0;i<RN;i++){const b=n*(RN+1)*2+i*2;ix.push(b,b+1,b+2,b+1,b+3,b+2);}});
@@ -79,9 +79,9 @@ CRH.tick=dt=>{if(CRH.on&&(!fp||fp.inRocket||fp.swim||fp.sit||fp.board||fp.wr||fp
   const L=fp&&!fp.inRocket&&!fp.sit&&!fp.swim?lid():9;if(CRH.on&&!fp.slide&&(CRH.up||fp.vy>1||NEED.ran)&&L>=1.5)crUp();
   CRH.k+=((CRH.on?1:0)-CRH.k)*Math.min(1,dt*13);if(CRH.k<.004)CRH.k=0;/* his eyes stay under what's over him */CRH.dk=(CRH.dk||0)+(Math.max(0,Math.min(.75,1.72-L))-(CRH.dk||0))*Math.min(1,dt*13);if(CRH.dk<.004)CRH.dk=0;if(fp)fp.cr=Math.max(CRH.EYE*CRH.k,CRH.dk);};
 {const n0=needNotice;needNotice=function(){return n0()*(CRH.on?CRH.NOTICE:1);};const b0=buffMul;buffMul=function(k){return b0(k)*(k==='speed'&&CRH.on?CRH.SPEED:1);};}
-const cpose=(st,dt)=>{const v=(st.speed||0)*3,k=CRH.k,w=cl(v/.9),f=v/1.05;CRH.ph=(CRH.ph+dt*Math.max(f,w>.05?.9:0))%1;const ph=CRH.ph,br=.012*Math.sin(clock.elapsedTime*2.2);
+const cpose=(st,dt,C=CRH)=>{const v=(st.speed||0)*3,k=C.k,w=cl(v/.9),f=v/1.05;C.ph=((C.ph||0)+dt*Math.max(f,w>.05?.9:0))%1;const ph=C.ph,br=.012*Math.sin(clock.elapsedTime*2.2);
   /* sneaking: each foot is lifted high and set down on its toes */const ft=i=>{const s=i?1:-1,u=(ph+i*.5)%1,sw=u>.5?(u-.5)*2:0,L=.27*w,z=u<=.5?L*(1-4*u):mix(-L,L,ss(0,1,sw)),y=.13*Math.sin(sw*PI)*w;return foot(s*.155,y,z+(i?-.05:.06)*(1-w),u>.5?.55*Math.sin(sw*PI)*w:.10*w,.42,.7);};
-  const bob=.02*Math.cos(ph*4*PI)*w;return{k,drop:.235+bob+br,z:-.07,sy:.90,ub:[.62+.03*Math.sin(ph*4*PI)*w,.10*Math.sin(ph*2*PI)*w,0],pit:(st.headPitch||0)+1.15,pi:.70,pid:.28*Math.sin(ph*2*PI)*w,ab:.12,el:1.35,ti:.25,feet:[ft(0),ft(1)],fk:k};};
+  const bob=.02*Math.cos(ph*4*PI)*w;return{q:['c',k],k,drop:.235+bob+br,z:-.07,sy:.90,ub:[.62+.03*Math.sin(ph*4*PI)*w,.10*Math.sin(ph*2*PI)*w,0],pit:(st.headPitch||0)+1.15,pi:.70,pid:.28*Math.sin(ph*2*PI)*w,ab:.12,el:1.35,ti:.25,feet:[ft(0),ft(1)],fk:k};};
 /* ================= the slide ================= */
 SLD.go=()=>{if(!canCr()||fp.dash||!(NEED.run||NEED.ran)||performance.now()-SLD.end<250)return false;const up=fp.p,fw=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),rt=V().crossVectors(fw,up).normalize(),K=(...c)=>c.some(q=>keys.has(q))?1:0;let f=K('KeyW','ArrowUp')-K('KeyS','ArrowDown'),s=K('KeyD','ArrowRight')-K('KeyA','ArrowLeft');if(f<=0&&!s)return false;const l=Math.hypot(f,s);
   staUse(SLD.COST);fp.slide={t:0,v:SLD.V0,a0:Math.atan2(s/l,f/l),dir:fw.multiplyScalar(f/l).addScaledVector(rt,s/l).normalize(),y:fp.y,d:0,side:s<0?-1:1};CRH.on=true;CRH.up=0;CRH.hold=0;fp.flipT=null;
@@ -95,7 +95,7 @@ const slTick=dt=>{const D=fp&&fp.slide;if(!D)return;if(!canCr()&&!fp.jy||!CRH.on
 {const s0=fpStep;fpStep=function(...a){if(fp&&fp.slide)return;return s0(...a);};}
 /* a: which way he goes, seen from where he looks */
 const spose=(k,a,t,v)=>{const sh=.012*Math.sin(t*46)*cl(v/9),lx=-Math.sin(a),lz=Math.cos(a),ax=V(lz,0,-lx).normalize(),L=(x,y,z,th,tw,kx)=>foot(x*lz+z*lx,y,z*lz-x*lx,th,tw,kx);
-  return{k,drop:.30+sh,x:-.14*lx,z:-.14*lz,ax,an:-.92+.05*Math.sin(t*9),sy:1.04,ub:[.42,0,.10],pit:.62,yaw:0,pi:-.55,pid:.75,ab:.42,el:.35,ti:.1,feet:[L(.12,.10+sh,.66,-.95,.2,.1),L(-.13,.03,.30,-.25,.5,.9)],fk:k};};
+  return{q:['s',k,a,t,v],k,drop:.30+sh,x:-.14*lx,z:-.14*lz,ax,an:-.92+.05*Math.sin(t*9),sy:1.04,ub:[.42,0,.10],pit:.62,yaw:0,pi:-.55,pid:.75,ab:.42,el:.35,ti:.1,feet:[L(.12,.10+sh,.66,-.95,.2,.1),L(-.13,.03,.30,-.25,.5,.9)],fk:k};};
 /* ================= the emote ================= */
 const INK_=new THREE.MeshBasicMaterial({color:0x0b090c,side:THREE.BackSide}),mk=(g,m,o=.012)=>{const a=new THREE.Mesh(g,m);if(o){const b=new THREE.Mesh(g,INK_);b.userData.hull=o;a.add(b);}return a;};
 const hull=a=>{const b=a.children[0],o=b.userData.hull;b.scale.set(1+o/a.scale.x,1+o/a.scale.y,1+o/a.scale.z);};
@@ -122,11 +122,13 @@ const epose=t=>{const A=.42,B=.56,L=1.50,H1=1.66,H2=2.10,C=2.56,E=EMO_T,beat=[H1
     snap=t>C+.11?Math.exp(-(t-C-.11)*7)*Math.cos((t-C-.11)*30):0,shake=ss(C+.12,C+.2,t)*(1-ss(E-.42,E-.14,t)),k=ss(0,.10,t)*(1-ss(E-.22,E,t)),st=ss(L,L+.1,t)*(1-ss(C-.05,C+.1,t));
   const run=t*17,ft=i=>{const s=i?1:-1,a=run+i*PI;return foot(s*(.12+.05*st+.04*cr),air*(.02+up*.36+.12+.10*Math.sin(a)),air*.26*Math.cos(a)+(i?-.04:.04)*(1-air),air*(.2+.5*Math.max(0,-Math.cos(a))),.45,.4);};
   const el=mix(mix(.35,.25,air),1.25,st);
-  return{k,drop:.05*look+.17*cr-up*.36*1-.02*air+.12*Math.max(0,land)+.02*beat,z:.06*look-.03*st,ax:X_,an:.10*look-.12*air-.10*st+.14*beat*0,sy:1-.05*look-.16*cr+.24*air*Math.exp(-(t-B)*3)-.18*land-.12*snap+.05*beat,
+  return{q:['e',t],k,drop:.05*look+.17*cr-up*.36*1-.02*air+.12*Math.max(0,land)+.02*beat,z:.06*look-.03*st,ax:X_,an:.10*look-.12*air-.10*st+.14*beat*0,sy:1-.05*look-.16*cr+.24*air*Math.exp(-(t-B)*3)-.18*land-.12*snap+.05*beat,
     pi:.25*look-.55*cr+air*(1.15+.18*Math.sin(t*31))+st*.55,pid:air*.12*Math.sin(t*27),ab:.05+air*1.05+st*.62,el,ti:.4*st,ub:[.22*look+.20*cr-.10*air-.14*st+.10*beat,0,0],pit:-.25*look-.1*st,yaw:shake*.62*Math.sin((t-C)*25),lid:.52*look+(t>C+.12?.0:0),feet:[ft(0),ft(1)],fk:k,
     eye:{t,x:.30*Math.max(0,out)+(t>H1&&t<C?.05*beat:0),w:cl(out*1.0),wob:t<C?.25+.75*Math.exp(-(t-B)*1.6):0,j:t<C+.05?ss(B-.02,B+.07,t)*(1+.10*Math.sin(t*20)*air):1-ss(C+.05,C+.14,t),tg:ss(B+.04,B+.22,t)*(1-ss(C-.10,C+.04,t)),h:ss(H1-.06,H1+.03,t)*(1-ss(C-.02,C+.1,t))*(.42+.58*beat),hb:beat}};};
 const emoSnd=()=>{cue('emoUp',{at:.5});cue('emoHorn',{at:.56});cue('emoHorn',{at:1.14,g:.8});for(const h of[1.66,2.10])cue('heart',{at:h,g:1.3});cue('emoBack',{at:2.40});for(let i=0;i<5;i++)cue('emoFlap',{at:2.74+i*.10});};
 window.emotePose=epose;/* the others at a party, 13zx-party-4-net */
+/* a pose by its name: every pose carries q = [which, what it was made from], so a friend's computer (13zy-co-4people) makes the same one for its figure. C = that figure's own crouch {k, ph} */
+window.movePose=(q,C,st,dt)=>q[0]==='d'?dpose(q[1],q[2],q[3],q[4]):q[0]==='s'?spose(q[1],q[2],q[3],q[4]):q[0]==='c'?(C.k=q[1],cpose(st,dt,C)):epose(q[1]);
 window.emoteGo=()=>{if(!fp||fp.emote!=null||fp.dash||CIN.on)return;crUp();fp.emote=0;try{emoSnd();}catch(e){}};
 /* ================= into his body, and every frame ================= */
 {const z0=zenSt;zenSt=function(st){const r=z0(st);if(!fp||r.zen||r.dv||r.wr||r.lie||r.bath||r.trip!=null)return r;const D=fp.dash;

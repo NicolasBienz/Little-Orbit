@@ -25,8 +25,22 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 - Seen, left as it is: a right click on the bare floor inside a light ring switches the ring.
 
 ## Running now
-Nobody works on anything (31 December, morning UTC). Online and in main: everything on this branch; `git log` tells the rest.
-Waiting for the user: the go-ahead for playing with friends (`tools/friends/PLAN.md`: the plan, nothing is built yet); the Discord application ID (`DISCORD_ID` in 13zy-app-discord is empty, then it is an ordinary update of the game); which end goal the game gets (nothing is built until they pick).
+31 December, afternoon UTC. Online and in main: everything up to 9983203. On this branch and not online yet: playing with friends, step 1 (`tools/friends/PLAN.md`, notes/friends.md).
+| what (the user's words) | who | where |
+|---|---|---|
+| friends: the planet at a friend's, the visit | lead | 13zy-co-1core, -2world, -3visit; tools/friends/visit.py, things.py |
+| friends: the direct line | helper | wk-line, 13zy-co-0line |
+| friends: seeing each other | helper | wk-people, 13zy-co-4people |
+| friends: the screens | helper | wk-screen, 13zy-co-7screen |
+| friends: doors, lamps, music, seats | helper | claude/items-friends-use, 13zy-co-5use |
+| friends: the host's guests, staff, animals | helper | claude/items-friends-crowd, 13zy-co-6crowd |
+| "a folder with the script of what every narrator says or any npc says, or player" | helper | wk-script, script/, tools/script/ |
+| "add more types of food" | helper | claude/items-food24, 12v3z, 13zx-food2-* |
+| "make the restaurants be able to make a menu. The menu must have a max amount of foods you can buy" | helper | claude/items-restmenu, 13zx-biz-rest-8-menu* |
+| "add powerlines to transfer the energy from generators, windmills, etc to lots", five styles | helper | claude/items-powerlines, 13zx-pline-* |
+
+After step 1: friends build with you (2), flying out and fighting together (3).
+Waiting for the user: the Discord application ID (`DISCORD_ID` in 13zy-app-discord is empty, then it is an ordinary update of the game); which end goal the game gets (nothing is built until they pick); a ten-minute test with one friend once step 1 is online.
 Left over from the finished helpers: hotel, restaurant, zoo (sections here), clothes (notes/clothes.md: small flaws), newcomers (tools/lead/open/newcomer1.md, newcomer2.md: what they saw and left).
 Left over from the evening of 28 December: the Red Monster on Hard was never beaten by a test player (5 of 8 eyes at best; the user's x3 enemies and x4 damage kill him: the user decides); 1 drop of 800 fell through a hand; the Automator's first plate with one drill takes 10 minutes, and nobody checked that a real newcomer can pay for each step in time.
 Forbidden Forest and Intergalactic Trading Facilities are deleted (the user, 27 December): Lumbra is the wizard planet, the Corner Store city the trading one. No new planet unless the user asks.

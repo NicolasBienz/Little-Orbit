@@ -1,0 +1,109 @@
+"""The flight to a friend and home again, case by case (src/js/13zy-co-3visit.js), in the two pages of serve.py: page A is the host on a small planet of his own ('Pebble'), page B the guest ('Cobble', with a rocket that flies). After every case the guest's own game must be as before.
+   python3 -u tools/friends/serve.py WEB PORT &  (WEB serves a test build made with DEV=0)      python3 -u tools/friends/visit.py PORT [setup] [walk close sent cut back early menu away late ...]      no names: all. 'setup' = both pages anew first."""
+import sys,time,json,urllib.request
+P=int(sys.argv[1]);NAMES=sys.argv[2:];T0=time.time();ROOT=__file__.rsplit('/',3)[0]
+def post(path,data='',t=280):return urllib.request.urlopen(urllib.request.Request(f'http://localhost:{P}{path}',data=data.encode(),method='POST'),timeout=t).read().decode()
+PY={'True':'true','False':'false','None':'null'};a=lambda js,t=280:(lambda v:PY.get(v,v))(post('/eval',js,t).strip());b=lambda js,t=280:(lambda v:PY.get(v,v))(post('/b/eval',js,t).strip())
+def say(*x):print(f'{time.time()-T0:6.1f}',*x,flush=True)
+def until(f,js,want='true',secs=60,step=.5):
+    e=time.time()+secs;v=None
+    while time.time()<e:
+        v=f(js)
+        if v==want:return True
+        time.sleep(step)
+    say('   waited',secs,'s for',js[:90],'· it is',v[:200] if v else v);return False
+def tools(f):
+    for n in['tools/party/two.js','tools/worlds/go.js','tools/lead/fast.js','tools/friends/world.js']:f(open(f'{ROOT}/{n}',encoding='utf-8').read())
+    f('FAST(0);1')
+def setup():
+    post('/reload');tools(a);say('A',a("FRDsmall('Pebble')"));post('/b/open');tools(b);say('B',b("FRDsmall('Cobble')"))
+STATE="[CO.st,here(),flight?flight.dest+' '+flight.t.toFixed(2):'-',LND.on,!!rkInside,STORE.lock,COV.on,COV.lost,CO.why].join(' ')"
+def live(k=4):a(f'FRDlive({k})');b(f'FRDlive({k})')
+def still():a('FRDlive(0)');b('FRDlive(0)')
+def differ(x,y,p='',L=None):
+    L=[] if L is None else L
+    if x==y or len(L)>60:return L
+    if isinstance(x,dict)and isinstance(y,dict):
+        for k in sorted(set(x)|set(y)):differ(x.get(k),y.get(k),p+'.'+k,L)
+    elif isinstance(x,list)and isinstance(y,list)and len(x)==len(y):
+        for i,(u,v)in enumerate(zip(x,y)):differ(u,v,p+'.%d'%i,L)
+    else:L.append(p+': '+json.dumps(x)[:60]+' > '+json.dumps(y)[:60])
+    return L
+# what goes on by the clock, or is written at every save and landing (the rocket stands where it came down; the first flight of all makes the other worlds)
+import re
+OK=re.compile(r'\.(savedAt|hvT|hvO|onS|t0|fbatt.*|xpV|at|upd)(:|\.)|\.loc\b|\.visited|\.tele\.|\.fresh\.|\.needs\.|\.ckSeen|\.tripN|\.trips|\.landing|\.landF|\.hp\b|\.hotSeen|\.diary|\.myrocket\.|\.pins\.\d+\.p\b|^\.neon-orbit-[a-z]+-v1: null > \{|\.pw\.mecharis\.f: null')
+def before():
+    b("if(typeof saveProfile==='function'&&!STORE.lock){saveProfile();if(state.visit==='nhome'){state.savedAt=Date.now();STORE.set(WORLDS.nhome.key,state);}}1");return json.loads(b('FRDown()')),b('ORB_ORDER.join()')
+def after(B,where='nhome',secs=100,but='-'):
+    ok=until(b,"!COV.on&&!flight&&!LND.on&&!ENG.cine&&(here()+(intro?' title':''))",where,secs);W=b("JSON.stringify([STORE.lock,!!WORLDS.friend,!!minis.get('friend'),document.body.classList.contains('visiting'),CO.role,ORB_ORDER.join(),COV.kept()])");q=json.loads(W)
+    good=ok and q[:5]==[False,False,False,False,None]and q[5]==B[1]and q[6]is None
+    if not good:say('   NOT as before:',W[:400],b(STATE))
+    b("if(!STORE.lock)saveProfile();1");D=[d for d in differ(B[0],json.loads(b('FRDown()')))if not OK.search(d)and not d.startswith('.neon-orbit-'+but)];say('   his own game:',('the same' if not D else ' | '.join(D[:12])));return good and not D
+def visit(secs=100,land=True):
+    if a("CO.role||''")!='host':a('CO.open()');
+    until(a,'CO.st','open',20);c=a("CO.see().code");b(f"CO.visit('{c}')")
+    if not land:return True
+    t=time.time();ok=until(b,"CO.st==='there'&&!LND.on&&!flight",'true',secs)
+    if ok:say('   there after',round(time.time()-t,1),'s · differences:',b("''")or'',a('FRDsend();1')and'',(time.sleep(.4)or b('FRDdiff()')).replace('\n',' ')[:300])
+    return ok
+def out(film=True):b('if(rkInside)exitRocket();1');until(b,"!rkInside&&!!fp&&!fp.inRocket"+('&&!fp.dive' if film else ''),'true',20)
+def errs():
+    e=[l for w in('/errs','/b/errs')for l in post(w).split('\n')if l.strip()and'404'not in l]
+    if e:say('   page errors:',' || '.join(e[-4:])[:900])
+    return not e
+C={}
+def case(f):C[f.__name__]=f;return f
+@case
+def walk():
+    """from his walk by his own rocket, both see each other, and home by the menu's button while he still climbs out"""
+    B=before();ok=visit();out(False);time.sleep(.7);s=a("JSON.stringify([[...CO.P.values()].map(p=>[p.id,p.here,!!p.rk]),!!COP.at('1')])"),b("JSON.stringify([!!COP.at('h'),CO.see().who.length,COV.left()])");say('   seen:',*s);ok=ok and s==('[[["1",1,true]],true]','[true,2,null]');b('CO.home()');return after(B)and ok
+@case
+def close():
+    """the host closes: a message, 20 seconds, then he flies home by himself"""
+    B=before();ok=visit();out();a('CO.shut()');ok=ok and until(b,'COV.left()>0','true',10);say('   left',b('COV.left()'),b('COV.lost'),b('TL.slice(-1)[0]'));return after(B)and ok
+@case
+def sent():
+    """the host sends him home: 6 seconds"""
+    B=before();ok=visit();out();a("CO.kick('1')");ok=ok and until(b,'COV.left()>0','true',10);say('   left',b('COV.left()'),b('COV.lost'),b('TL.slice(-1)[0]'));return after(B)and ok
+@case
+def cut():
+    """the line breaks for good"""
+    b('LINE_WIRE.wait=6000;1');a('LINE_WIRE.seat=7000;1');B=before();ok=visit();out();b('LINE_WIRE.cut(1e9);1');until(b,'CO.st','lost',12);say('   ',b(STATE));ok=ok and until(b,'COV.left()>0','true',20);say('   left',b('COV.left()'),b('COV.lost'),b('TL.slice(-1)[0]'),'· at the host:',a('[...CO.P.keys()].length'));r=after(B)and ok;b('LINE_WIRE.wait=45e3;LINE_WIRE.cut(0);1');a('LINE_WIRE.seat=55e3;LINE_WIRE.cut(0);1');return r
+@case
+def back():
+    """the line breaks and comes back: he stays, and what the host did meanwhile is there"""
+    B=before();ok=visit();out();b('LINE_WIRE.cut(5000);1');until(b,'CO.st','lost',12);a("const k='fbackt'+Date.now().toString(36);state.items[k]={type:'lantern',p:fp.p.clone().addScaledVector(fp.f,3/R).normalize().toArray(),f:fp.f.toArray()};if(!ITEM_BY.lantern)state.items[k].type=Object.keys(ITEM_BY).find(q=>/lamp|chair/.test(q));rebuild();commit();1");ok=ok and until(b,'CO.st','there',20);time.sleep(2);a('FRDsend();1');time.sleep(.5);d=b('FRDdiff()');say('   back, differences:',repr(d[:200]),b('COV.left()'));b('CO.home()');return after(B)and ok and'missing'not in d
+@case
+def early():
+    """the host closes while he's on his way: he turns round"""
+    B=before();visit(land=False);ok=until(b,"!!flight&&flight.dest==='friend'&&flight.t>.2",'true',60);a('CO.shut()');return after(B)and ok
+@case
+def late():
+    """he presses 'home' while he's on his way"""
+    B=before();visit(land=False);ok=until(b,"!!flight&&flight.dest==='friend'&&flight.t>.2",'true',60);b('CO.home()');return after(B)and ok
+@case
+def menu():
+    """the main menu during a visit: on the title with his own game behind it"""
+    B=before();ok=visit();out();b('goMainMenu();1');r=after(B,'nhome title');say('   the host sees',a('[...CO.P.keys()].length'),'· title',b("[here(),!!intro&&!!intro.menu,$('title').hidden].join(' ')"));b("if(intro)endIntro({quiet:true});if(!fp)enterFP(camera.position.clone().normalize(),null);NODRAW(5,.05);GOTO('nhome');ORB.hold=0;FRDlive(4);1");return r and ok
+@case
+def away():
+    """the host flies to another world while he's there, and comes back"""
+    B=before();ok=visit();out();a("GOTO('mining');1");ok=ok and until(b,'CO.see().away','true',10);say('   away:',b(STATE),b('CO.see().away'),b("!!COP.at('h')"));a("GOTO('nhome');ORB.hold=0;FRDlive(4);1");ok=until(b,'CO.see().away','false',10)and ok;time.sleep(1);a('FRDsend();1');time.sleep(.5);say('   back:',repr(b('FRDdiff()')[:200]));b('CO.home()');return after(B)and ok
+@case
+def awayland():
+    """the host is on another world when he comes"""
+    a("GOTO('mining');1");live();B=before();ok=visit();say('   ',b(STATE),'away',b('CO.see().away'),b("JSON.stringify(CO.P.get('h')&&[CO.P.get('h').here,CO.P.get('h').rk])"));out();a("GOTO('nhome');ORB.hold=0;FRDlive(4);1");ok=until(b,'CO.see().away','false',10)and ok;b('CO.home()');return after(B)and ok
+@case
+def world():
+    """from there straight to another planet, not home"""
+    B=before();ok=visit();b("shut0=0;if(!rkInside)enterRocketNow();startFlight('mining');1".replace('shut0=0;',''));r=after(B,'mining',but='mining');b("GOTO('nhome');ORB.hold=0;FRDlive(4);1");return r and ok
+if 'setup' in NAMES:setup();NAMES.remove('setup')
+if not NAMES:NAMES=list(C)
+bad=[]
+for n in NAMES:
+    live();say(n,'·',C[n].__doc__);t=time.time()
+    try:ok=C[n]()
+    except Exception as e:ok=False;say('   broke:',repr(e)[:300])
+    ok=errs()and ok;say('  ',n,'ok' if ok else 'WRONG',round(time.time()-t,1),'s')
+    if not ok:bad.append(n)
+still();say('ALL OK' if not bad else 'WRONG: '+' '.join(bad))
