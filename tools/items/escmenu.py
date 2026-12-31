@@ -46,10 +46,10 @@ def mouse():
 def keys():
     act="(()=>{const a=document.activeElement;return a?(a.id||a.dataset.m||a.dataset.kb||a.className||a.tagName):''})()"
     quick();ev("if(!$('menuWrap').hidden)closeMenu();STEP(1);1");do(['key','Escape']);time.sleep(.4);ok('Esc opens it, on Resume',ev(act)=='menuX' and ev("$('menuWrap').hidden")=='false',ev(act))
-    seen=[]
-    for i in range(6):do(['key','ArrowDown']);seen.append(ev(act))
-    ok('down through the words',seen==['game','gfx','aud','ctl','unstuck','mainMenu'],str(seen))
-    do(['key','ArrowDown'],['key','ArrowDown']);do(['key','ArrowRight']);ok('right: into the page',ev(act)=='sSens',ev(act));a=S('sens');do(['key','ArrowRight']);ok('right moves the planet',S('sens')[0]>a[0],str(a[0])+' > '+str(S('sens')[0]))
+    seen=[];W=json.loads(ev("JSON.stringify([...document.querySelectorAll('#menuTabs [data-m]')].filter(e=>e.offsetParent).map(e=>e.dataset.m))"))   # with Friends (13zy-co-7screen) where that can be played
+    for i in range(len(W)+2):do(['key','ArrowDown']);seen.append(ev(act))
+    ok('down through the words',seen==W+['unstuck','mainMenu'] and W[-4:]==['game','gfx','aud','ctl'],str(seen))
+    do(*[['key','ArrowDown']]*(2+W.index('game')));do(['key','ArrowRight']);ok('right: into the page',ev(act)=='sSens',ev(act));a=S('sens');do(['key','ArrowRight']);ok('right moves the planet',S('sens')[0]>a[0],str(a[0])+' > '+str(S('sens')[0]))
     do(['key','ArrowDown']);ok('down: the next row',ev(act)=='sView',ev(act));v=ev("$('sView').selectedIndex");do(['key','ArrowRight' if v!='2' else 'ArrowLeft']);time.sleep(.5);ok('a word changes',ev("$('sView').selectedIndex")!=v)
     do(['key','ArrowDown'],['key','ArrowDown']);c=ev("$('sShake').checked");do(['key','Enter']);ok('Enter snaps the lever',ev(act)=='sShake' and ev("$('sShake').checked")!=c);do(['key','Enter'])
     seen=set()

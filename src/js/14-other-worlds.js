@@ -304,7 +304,7 @@ function renderFriends(){const P=npcPose(12),lv=profile.level,cur=here();
   $('frBody').innerHTML=`<div class="fr"><div class="av">${FRIEND.emoji}</div><div><b>${FRIEND.name}</b> · ${FRIEND.planet}<div class="on">● online · ${P.act||'out and about'}</div>
    <p>${cur==='pip'?`You're on ${FRIEND.name}'s planet. Haul your rocket ashore with a rope, then climb in to fly on.`:`${FRIEND.name}'s planet hangs in your sky. Place a 🔭 Telescope (Home tab) and click it to watch it live.`}</p>
    ${cur==='pip'?'':`<p>🚀 To visit: rocket level 1 (${lv>=1?'✓':'not yet'}). Climb into your rocket, choose ${FRIEND.planet} and sit down in the pilot\'s chair.</p>`}</div></div>
-   <p style="margin-top:12px">Further out there's a black-and-white world called Inkwell (unlock it on the rocket screen). More friends will appear here once multiplayer arrives.</p>`;}
+   <p style="margin-top:12px">Further out there's a black-and-white world called Inkwell (unlock it on the rocket screen).</p>`;}
 $('frX').onclick=()=>{$('friends').hidden=true;canvas.focus();};$('bFriends').onclick=toggleFriends;
 /* ---- the telescope ---- */
 let scope=null;
