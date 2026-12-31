@@ -96,6 +96,33 @@
 
 - A fly in the food / A glass went over / Cold food
 
+## The menu card
+
+*At the till you write your own menu card. First it has room for five dishes, later for up to twelve, and guests order only what stands on it. On the card stand:*
+
+- Starters / Mains / Desserts / Drinks
+
+*and on the chalkboard at the door, over the dish of the day:* Today
+
+*Under each dish you read what it is short of, or how much of it there is:*
+
+- Needs an oven / Needs a microwave / Needs a worktop
+- No ingredients / Not in the fridge / In your bag, not the fridge
+- [how many] portions / [how many] ready / Can be made
+
+| *When* | What the screen says |
+|---|---|
+| *You choose a dish of the day that isn't on the card, and the card is full* | The menu is full |
+| *You look for a dish and there is none* | Nothing found |
+| *You can't cook yet* | Dishes: skill Food level 1 (K) |
+| *What gives you more room* | More places |
+| | Food level 2 |
+| | Food level 3 |
+| | Skill Restaurant |
+| | 3.5 stars |
+| | 4 stars |
+| | 4.5 stars |
+
 ## The telephone rings
 
 *Somebody orders food to take away. A courier fetches it:*

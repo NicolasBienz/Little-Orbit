@@ -70,6 +70,13 @@
 | Crunch time | You move faster and hit harder | *4 minutes* |
 | Sugar rush | You move a lot faster | *4 minutes* |
 | Feast | 50 more health, and you hit harder | *8 minutes* |
+| Well fed | Running and swinging cost less stamina | *5 minutes* |
+| Fiesta | 25 more health, and you move faster | *4 minutes* |
+| Warm inside | Your health comes back by itself | *4 minutes* |
+| Sea legs | You hold your breath longer | *8 minutes* |
+| Sweet content | You get hungry, tired and dirty half as fast | *15 minutes* |
+| Bright spark | You learn a little faster | *5 minutes* |
+| Good catch | Chests and bosses give more | *4 minutes* |
 
 ### Bad
 
@@ -109,8 +116,11 @@
 | *When* | What it says |
 |---|---|
 | *A thing has none* | No energy · build a Little windmill, a Wind turbine or a Coal generator |
-| *There isn't enough* | Not enough energy (needs [how much] an hour, there is [how much]) · build another Little windmill |
-| *A thing runs* | Uses [how much] an hour · [how much] of [how much] used on this planet |
+| *There is some, but no line leads to its lot* | No energy · this lot has no power line |
+| *There isn't enough* | Not enough energy (needs [how much] an hour, there is [how much]) |
+| *the same where there are no power lines* | Not enough energy (needs [how much] an hour, there is [how much]) · build another Little windmill |
+| *A thing runs* | Uses [how much] an hour · [how much] of [how much] used on this network |
+| *the same where there are no power lines* | Uses [how much] an hour · [how much] of [how much] used on this planet |
 | *The two numbers under your health* | Energy made per hour |
 | | Energy used per hour |
 | *The battery beside them* | Batteries: [how much] % full |
@@ -121,6 +131,31 @@
 | *the teleporter* | [how much] energy a trip |
 | *You look at a battery* | [how much] % full · gives up to [how much] an hour |
 | *You look at solar panels or a reactor* | Makes [how much] of [how much] an hour |
+
+### Power lines
+
+*On your own planet they carry the electricity from what makes it to your lots.*
+
+| *When* | What the screen says |
+|---|---|
+| *You look at a line or at its meter* | Makes [how much] · uses [how much] an hour |
+| *You have built one* | [the line] · [how long] m · ₵[how much] · [how much] of [how much] an hour used |
+| *You begin on open ground* | Start at a lot, a machine or a pole |
+| *You are on another planet* | Power lines go on your own planet |
+| *Not enough money* | Not enough credits · this line costs ₵[how much] |
+| *It can't go there* | Too much water for one span |
+| | No way round that lot |
+| | No room for a pole |
+| | A pole stands there |
+| | No pole on a path |
+| | No free place for the meter |
+| | Nothing to join there |
+| | Both ends are the same |
+| *It's too long, or too short* | Too long · [how long] of [how long] m |
+| | Too short |
+| *You pull a pole too far away* | Too far for one span |
+| *You take one away, or a part of it* | [Power line, or Section] deleted [· what you get back for it] |
+| *You take away what it was joined to* | [Power line, or how many power lines] taken down [· what you get back for it] |
 
 ## The fireplace
 

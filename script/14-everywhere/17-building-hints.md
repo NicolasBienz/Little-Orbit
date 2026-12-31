@@ -26,6 +26,8 @@
 | *Bridge* | Put the middle over a lake or river · right click or R turns it |
 | *Belts and pipes* | Click on a lot, where it starts |
 | *Machines* | Goes on a lot[, onto a belt or at its end] · right click turns it · Esc stops |
+| *Power lines* | Click a lot, a machine or a pole |
+| *the other end* | Click the other end · on open ground: a corner · right click: stop |
 | *Anything else* | Place anywhere outside, or on a lot tile · right click turns 90° · Esc stops |
 | *Delete* | Furniture and doors go to Storage · walls and floors are refunded · trees, bushes and rocks that grew here are cleared away |
 | *You move a thing* | Moving [thing] · click where it should go · right click turns it · Esc cancels |

@@ -94,6 +94,7 @@ Guests served · Stars: 3.5 · A regular’s story · Stars: 4 · Served in one 
 | 3 guests at once | |
 | A full house | |
 | Take orders at the table | Books at the till · Orders: At the table |
+| Write your own menu | Books at the till · Menu card |
 | Bring food to a room | Food in a fridge on the lot |
 | Prepare for a group | Right click the booking at the till |
 | Hire a worker | Books at the till · Unlock a worker |

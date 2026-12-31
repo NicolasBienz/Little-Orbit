@@ -590,7 +590,7 @@
   },
   {
    "why": "names of things to build, buy, wear or carry",
-   "file": "^12v4-",
+   "file": "^12v(3z|4)-",
    "ctx": "\\.f_\\w+>\\.n$|=FOOD_ING>"
   },
   {
@@ -612,6 +612,40 @@
    "why": "settings, and what the keys do",
    "file": "^12zt1c-",
    "ctx": "=btKeys>=L$"
+  },
+  {
+   "why": "code: the line between two computers, and its diary for the programmer",
+   "file": "^13zy-co-0line"
+  },
+  {
+   "why": "code: names of the pieces of a page",
+   "file": "^13zy-co-7screen",
+   "ctx": "\\bel\\(1\\)$"
+  },
+  {
+   "why": "names of the keys",
+   "file": "^13zy-co-7screen",
+   "ctx": "=keyRow$"
+  },
+  {
+   "why": "names of looks (styles and finishes)",
+   "file": "^13zx-biz-rest-8-menu1",
+   "ctx": "\\.n$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13zx-pline-0core",
+   "ctx": "\\.[mwcut]>\\.n$"
+  },
+  {
+   "why": "what a thing costs",
+   "file": "^13zx-pline-3tool",
+   "ctx": "=entryOf>=q\\.sub$"
+  },
+  {
+   "why": "words in the frame of a window or a panel",
+   "file": "^13zx-pline-3tool",
+   "ctx": "=net>a\\(0\\)$|=e\\.innerHTML>hole$|^hole>hole$|hole>hole$"
   }
  ],
  "lines": {
@@ -1165,7 +1199,8 @@
    "[] enemy sight",
    "a vein in []s",
    "[]s to put on",
-   "· into the fridge"
+   "· into the fridge",
+   "[] stamina use"
   ]
  }
 }

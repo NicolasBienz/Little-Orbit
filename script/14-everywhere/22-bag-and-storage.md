@@ -30,7 +30,8 @@
 | *The fridge has electricity* | Cold · the food in here doesn't age |
 | *It has none* | Food in here goes off like anywhere else |
 | *It stands there without electricity, with food in it* | The fridge has no energy · build a Little windmill |
-| *There are windmills, but not enough* | The fridge has no energy · this planet has to make more |
+| *There are windmills, but not enough* | The fridge has no energy · it has to be made first |
+| *There is enough, but no line leads to its lot* | The fridge has no energy · its lot has no power line |
 | *The crate* | Ingredients in here never go bad |
 | *The sacks* | Seeds in here never go bad |
 | *The fridge is full* | The fridge is full · it holds 12 kinds of food |

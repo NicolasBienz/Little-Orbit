@@ -1,6 +1,6 @@
 # Work and contracts
 
-[Index](../README.md) › [Everywhere](README.md) · ← [Friends and your profile](28-friends-and-profile.md)
+[Index](../README.md) › [Everywhere](README.md) · ← [Playing with friends](29-playing-with-friends.md)
 
 *The same words on every planet that has a job for you. What the people there say about it stands on the pages of their planet.*
 
@@ -31,4 +31,4 @@
 
 ---
 
-[Index](../README.md) › [Everywhere](README.md) · ← [Friends and your profile](28-friends-and-profile.md)
+[Index](../README.md) › [Everywhere](README.md) · ← [Playing with friends](29-playing-with-friends.md)

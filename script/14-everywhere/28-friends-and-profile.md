@@ -1,6 +1,6 @@
 # Friends and your profile
 
-[Index](../README.md) › [Everywhere](README.md) · ← [Your car](27-your-car.md) · [Work and contracts](29-work-and-contracts.md) →
+[Index](../README.md) › [Everywhere](README.md) · ← [Your car](27-your-car.md) · [Playing with friends](29-playing-with-friends.md) →
 
 *The window of friends (key F) and the page about yourself that friends can see.*
 
@@ -13,7 +13,10 @@
 - *on your own planet:* [Pip]'s planet hangs in your sky. Place a 🔭 Telescope (Home tab) and click it to watch it live.
 - 🚀 To visit: rocket level 1 ([✓, or not yet]). Climb into your rocket, choose [his planet] and sit down in the pilot's chair.
 - *when you are with him:* You're on [Pip]'s planet. Haul your rocket ashore with a rope, then climb in to fly on.
-- Further out there's a black-and-white world called Inkwell (unlock it on the rocket screen). More friends will appear here once multiplayer arrives.
+- Further out there's a black-and-white world called Inkwell (unlock it on the rocket screen).
+- *in the Windows game, over all of it:* Play together
+
+*What comes then:* [Playing with friends](29-playing-with-friends.md)
 
 *Profiles:*
 
@@ -39,4 +42,4 @@
 
 ---
 
-[Index](../README.md) › [Everywhere](README.md) · ← [Your car](27-your-car.md) · [Work and contracts](29-work-and-contracts.md) →
+[Index](../README.md) › [Everywhere](README.md) · ← [Your car](27-your-car.md) · [Playing with friends](29-playing-with-friends.md) →
