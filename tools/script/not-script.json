@@ -67,6 +67,59 @@
   {
    "why": "code: names of materials, drawings and fonts",
    "ctx": ">=\\w+\\.name$|>=font$|fonts\\.load\\(\\d\\)$"
+  },
+  {
+   "why": "code: lists of things by their short names",
+   "file": "^13s(2|5b)-",
+   "ctx": "\\.(fx|x)$"
+  },
+  {
+   "why": "code: lists of things by their short names",
+   "file": "^13s3-",
+   "ctx": "fn:inkPre"
+  },
+  {
+   "why": "what a click does (the words beside the crosshair) and names of buttons",
+   "file": "^13s4-",
+   "ctx": "=inkReach>\\.(s|t)$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13s(2|4)-",
+   "ctx": "=INKT>\\.n$|mk\\(2\\)>\\.n$"
+  },
+  {
+   "why": "names of looks (styles and finishes)",
+   "file": "^13zx-ink",
+   "ctx": "(>|\\b)(H|W_|A)\\(1\\)$|=TOP>|=OP>|=HG>"
+  },
+  {
+   "why": "code: checks that a case can be solved, only seen in tests",
+   "file": "^13s6-",
+   "ctx": "INRC\\.\\w+|fn:|^$"
+  },
+  {
+   "why": "what a new rank or an upgrade gives, as a stat",
+   "ctx": "\\.lv>\\.t$|\\.ups>\\.n$|=GETS>|=gets>"
+  },
+  {
+   "why": "words on buttons",
+   "ctx": "hole>INR\\.cr\\(0\\)$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13s9c-",
+   "ctx": "=GIFT>\\.\\w+>\\.n$|GIFT>|^>?\\.(coffee|pie|sweets|flower|sheet)>\\.n$"
+  },
+  {
+   "why": "what a click does (the words beside the crosshair) and names of buttons",
+   "file": "^13s",
+   "ctx": "INR\\.enter\\.push\\(0\\)>put\\([12]\\)$|=inkBackroom>S\\([23]\\)$|INR\\.spot\\(0\\)>\\.a$"
+  },
+  {
+   "why": "code: lists of things by their short names",
+   "file": "^13s5d-",
+   "ctx": "=D\\.you_\\w+>\\.x$"
   }
  ],
  "lines": {
@@ -94,7 +147,10 @@
    "Cast iron",
    "Six corners",
    "Capsule hotel",
-   "a table or worktop"
+   "a table or worktop",
+   "Inkwell Central, trains",
+   "The Draughtsman",
+   "Look closer"
   ],
   "words on buttons": [
    "Bring it"
@@ -130,7 +186,17 @@
    "Community planet",
    "At home with you[][]",
    "A robot who comes home with you",
-   "Alien helper"
+   "Alien helper",
+   "Buy the hat · ₵[]",
+   "That's me",
+   "On the street",
+   "· just played",
+   "A card trick",
+   "Your share",
+   "Very hard",
+   "· played last night −25%",
+   "· on the house",
+   "· the call +20%"
   ],
   "what a click does (the words beside the crosshair) and names of buttons": [
    "Follow me",
@@ -165,7 +231,36 @@
    "feeding the chickens",
    "collecting eggs from the coop",
    "pottering about at home",
-   "walking about"
+   "walking about",
+   "Dry in here. For once.",
+   "Pie's fresh. Ish.",
+   "No vacancies. Lots of rooms, though.",
+   "Everything has a price. Even the price.",
+   "Move along. Or stay. I'm not sure.",
+   "I ask the questions. What time is it?",
+   "Clap later, darling.",
+   "You saw nothing. Nice hat.",
+   "Fog's in. Or my glasses.",
+   "Mind the third step, dear.",
+   "Madame is out. She says so herself.",
+   "Do wipe your outlines.",
+   "You may have seen me. Everywhere.",
+   "Words! I need words!",
+   "Hold still. Forever, ideally.",
+   "Black or white, sir? Trick question.",
+   "Late trains leave early.",
+   "I know both songs.",
+   "Extra! Extra! Mostly extra!",
+   "your office",
+   "the Inkblot",
+   "the station house",
+   "the Hotel Parenthesis",
+   "the railway station",
+   "the alley",
+   "the back alley",
+   "the empty page",
+   "Evening.",
+   "No film"
   ]
  }
 }
