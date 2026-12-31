@@ -97,6 +97,37 @@ def awayland():
 def world():
     """from there straight to another planet, not home"""
     B=before();ok=visit();b("shut0=0;if(!rkInside)enterRocketNow();startFlight('mining');1".replace('shut0=0;',''));r=after(B,'mining',but='mining');b("GOTO('nhome');ORB.hold=0;FRDlive(4);1");return r and ok
+@case
+def wild():
+    """a big planet full of woods: wherever the two walk, the same trees and flowers stand there; what the host chops, picks, clears for a lot and brings back is so for both"""
+    a("FRDlive(0);window._w=FRDsmall('Boulder',110);FRDlive(4);_w");say('  ',a('_w+" cells "+(WCL.plans[0]||{}).n'));B=before();ok=[visit()];out();L=json.loads(a('FRDland(3)'));go=lambda f,d:f(f"fp.p.set({','.join(map(str,d))}).normalize();fp.y=0;fp.vy=0;1")
+    def look(what,d,r=18,was=None):
+        for i in range(14):
+            time.sleep(.6);x,y=a(f'FRDwild({d},{r})')if was is None else was,b(f'FRDwild({d},{r})')
+            if x==y and x:break
+        X,Y=set(x.split(',')),set(y.split(','));good=x==y and len(X)>8;ok.append(good);say('  ',what,len(X),'things','the same' if good else f'NOT the same: only the host {sorted(X-Y)[:6]} {len(X-Y)}, only the guest {sorted(Y-X)[:6]} {len(Y-X)}');return x
+    rk=lambda f,g:f(f"JSON.stringify([...CO.P.values()].filter(p=>p.rk).map(p=>FRDwild(p.rk.p,4)))")
+    look('at the rockets',json.loads(a('JSON.stringify(fp.p.toArray())')),14);say('   wild things in the other one\'s rocket:',rk(a,0),rk(b,0));ok.append(rk(a,0)==rk(b,0)=='[""]')
+    go(a,L[0]);go(b,L[0]);x=look('both walked there',L[0]);go(a,L[1]);time.sleep(3);look('the host walked on',L[0],was=x);go(b,L[1]);look('his friend came after him',L[1])
+    say('   chopped and picked',a(f'FRDtree({L[1]})'));time.sleep(1);d=lambda:(a('FRDsend();1'),time.sleep(.5),b('FRDdiff()'))[2]
+    def diff(what):v=d();ok.append(v in("''",''));say('  ',what,'· differences:',repr(v[:400]))
+    diff('after that');look('there',L[1]);say('   a lot',a(f'FRDlot({L[1]})'));time.sleep(1.5);diff('with the lot');look('round the lot',L[1]);a('undo();1');time.sleep(1.5);diff('undone');look('there again',L[1])
+    a("for(const k in state.items)if(k.startsWith('wz')){const r=state.items[k];if(r.lt)r.lt-=7e4;if(r.t0>1)r.t0=1;}1");time.sleep(1.5);diff('grown back');look('there',L[1]);go(b,L[-1]);time.sleep(2);go(b,L[0]);look('back at the first place',L[0],was=x)
+    say('   put right at his place:',b('JSON.stringify([COW.stat().heals,COW.stat().sick])'));a("CO.shut();1");return after(B)and all(ok)
+@case
+def keys():
+    """every key and both buttons at a friend's: nothing changes on his planet, no menu about his own things opens, and nothing breaks"""
+    B=before();ok=[visit()];out();b('FRDlive(0);STEP(4,.05);1');OPEN="JSON.stringify([MOUSE_PANELS.filter(i=>{const e=$(i);return e&&!e.hidden&&getComputedStyle(e).display!=='none'}),mapBig?'map':'',here(),fp?(fp.inRocket?'rocket':fp.sit?'sits':'feet'):'no feet',typeof tool==='string'?tool:'',TL.slice(-1)[0]||''])"
+    hand=lambda L:post('/b/hand',json.dumps(L));hand([['move',360,200],['step',2]]);seen={};allowed={'menuWrap','pins','friends'}
+    for k in['1','2','3','4','5','6','q','w','e','r','t','y','u','i','o','p','a','s','d','f','g','h','j','k','l','z','x','c','v','b','n','m','Tab','Enter',' ','ShiftLeft','ControlLeft','AltLeft','Delete','Backspace','Home','End','PageUp','ArrowUp','[',']','-','=',',','.','/','Control+z','Control+c','Control+v','Escape','F3','F4']:
+        b('TL.length=0;1');hand([['key',k],['step',4]]);o=json.loads(b(OPEN));new=[x for x in o[0]if x not in('inv',)]
+        if o[0]or o[1]or o[2]!='friend'or o[3]!='feet'or o[5]:seen[k]=o
+        if[x for x in o[0]if x not in allowed]or o[2]!='friend'or o[3]=='no feet':ok.append(False);say('   NOT allowed:',k,o)
+        for i in range(3):
+            if json.loads(b(OPEN))[0]or json.loads(b(OPEN))[1]:hand([['key','Escape'],['step',4]])
+    say('   what the keys did:',json.dumps(seen,ensure_ascii=False)[:1500]);b('TL.length=0;1')
+    for a0 in range(6):hand([['click',360,200],['step',3],['right',360,200],['step',3]]);b(f'fp.f.applyAxisAngle(fp.p.clone().normalize(),1.05);STEP(2,.05);1')
+    say('   the buttons said:',b('JSON.stringify(TL)')[:300],b(OPEN));a('FRDsend();1');time.sleep(.5);v=b('FRDdiff()');ok.append(v in("''",''));say('   differences:',repr(v[:300]),b('JSON.stringify([COW.stat().heals,COW.stat().sick])'));live();b('CO.home()');return after(B)and all(ok)
 if 'setup' in NAMES:setup();NAMES.remove('setup')
 if not NAMES:NAMES=list(C)
 bad=[]

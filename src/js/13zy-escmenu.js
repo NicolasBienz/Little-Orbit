@@ -47,7 +47,7 @@ EMN.art={glove:uri('0 0 136 92',glove),knob:uri('0 0 64 64',planet(0)),knobr:uri
 function dress(){const s=$('menu').style;for(const k in EMN.art)s.setProperty('--em-'+k,EMN.art[k]);}
 /* ---- the ink wash: broad strokes of a dry brush one under the other, the game showing through. Thicker under the words, thin at the ends ---- */
 let grain=null;function grainTile(){if(grain)return grain;const c=grain=document.createElement('canvas');c.width=c.height=192;const x=c.getContext('2d'),d=x.createImageData(192,192),r=rnd(5);for(let i=0;i<d.data.length;i+=4){const v=r();d.data[i]=246;d.data[i+1]=236;d.data[i+2]=210;d.data[i+3]=v>.965?34:v*13;}x.putImageData(d,0,0);return c;}
-EMN.paint=function(){const cv=$('emWash'),w=Math.round(innerWidth*.98),h=Math.round(innerHeight*.98);if(cv.width===w&&cv.height===h&&cv.done)return;cv.width=w;cv.height=h;cv.done=1;const x=cv.getContext('2d'),r=rnd(41),n=Math.max(5,Math.min(9,Math.round(h/175))),z=Math.min(1.6,h/1080),ed=w*.055,top=h*.035,st=(h-top*2)/n;
+EMN.paint=function(cv=$('emWash')){const w=Math.round(innerWidth*.98),h=Math.round(innerHeight*.98);if(cv.width===w&&cv.height===h&&cv.done)return;cv.width=w;cv.height=h;cv.done=1;const x=cv.getContext('2d'),r=rnd(41),n=Math.max(5,Math.min(9,Math.round(h/175))),z=Math.min(1.6,h/1080),ed=w*.055,top=h*.035,st=(h-top*2)/n;
   /* slow noise: hairs that lie side by side end near each other */
   const slow=(sd,step)=>{const q=rnd(sd),V=[];for(let i=0;i<60;i++)V.push(q());return u=>{const t=u*step,i=t|0,f=t-i,k=f*f*(3-2*f);return V[i%60]*(1-k)+V[(i+1)%60]*k;};};
   x.fillStyle='#000';x.fillRect(ed*2,top+st*.45,w-ed*4,h-top*2-st*.9);

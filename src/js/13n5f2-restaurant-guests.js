@@ -2,7 +2,7 @@
    Runs only while RSL.on (13n5f: RST_LOT or rstDev). rslTick is called from bolTick, once a frame.
    People: RSL.C keeps their own drawing (PPL's fields, 13n5): mine(f) puts them in PPL's place while f runs, so Bolon's own people are never touched. RSL.L everybody here, each with N.V=V.
    The chiva comes while it's open, brings as many guests as there is room for (fewer with few stars or high prices) and takes home whoever has finished; no level ground for it by the lot: they walk in from further off.
-   Saved in profile.rst[world] = {lot, open, price {dish: ₵}, off {dish: 1} not on the card, unl how many workers he has unlocked, staff {role: how many of them do that}, hist [the last 20 guests' stars], day {d, guests, served, lost, takings, tips}, tot {served, takings},
+   Saved in profile.rst[world] = {lot, open, price {dish: ₵}, off {dish: 1} switched off before there was a card, mc his menu card (13zx-biz-rest-8-menu0), unl how many workers he has unlocked, staff {role: how many of them do that}, hist [the last 20 guests' stars], day {d, guests, served, lost, takings, tips}, tot {served, takings},
      k {seats, st [stations], fids [ids of the lot's fridges and crates]}} (k is what 13n5f4 needs to run it from afar).
    The user's rules:
    · A worker is unlocked once, for good, and never costs anything again; each one is dearer than the last (rslCost: 500, twice as much every time, RSL_MOST in all). What they do can be changed at any time.
@@ -68,7 +68,9 @@ function swap(V,dt){if(CREATIVE||fp&&fp.hs)return;let A=null;const Bg=()=>A||(A=
   const L=menu(V).filter(q=>q!==id).sort((a,b)=>Math.abs(rslWorth(a)-rslWorth(id))-Math.abs(rslWorth(b)-rslWorth(id))),n=L[0];if(!n){if(j.no>20){toast(`No more ${PLATES[id].n}${G.tb?'':' · money back'}`);mine(()=>rsLeave(V,G,1));}continue;}
   const i=G.want.indexOf(id);if(i>=0)G.want[i]=n;j.d.id=n;j.d.row=j.row=V.row[n]||(V.row[n]=row(n));j.secs=j.row.secs;j.no=0;j.t0=V.t;G.hap-=.12;RSL.due.push(n);toast(`No more ${PLATES[id].n} · ${PLATES[n].n} instead`);}}
 /* what the card offers */
-function menu(V){const S=rslSave(),st=new Set((V.cook||[]).flatMap(c=>c.only?[...c.only]:[c.st])),Q=stock(S,V);return rslMenuAll().filter(id=>!S.off[id]&&((Q.P[id]||0)>0||(st.has(KC_OF[id])||st.has(id))&&poss(id,Q.M)>0));}
+/* what could be served now, on the card or not */
+function can(V){const S=rslSave(),st=new Set((V.cook||[]).flatMap(c=>c.only?[...c.only]:[c.st])),Q=stock(S,V);return rslMenuAll().filter(id=>(Q.P[id]||0)>0||(st.has(KC_OF[id])||st.has(id))&&poss(id,Q.M)>0);}RSL.can=can;
+/* and what of it is on his card (13zx-biz-rest-8-menu0) */const menu=V=>RSL.cardOn(rslSave(),can(V));
 /* every 'cook' job nobody has begun: is there a plate of it, and where? */
 const base=V=>id=>V.row[id];
 function assign(V){const left=new Map();for(const q of srcs(V))for(const x of q.F.s)if(x&&PLATES[x.k]){const L=left.get(x.k)||left.set(x.k,[]).get(x.k);L.push({key:q.c.key,n:frAll(x)});}for(const j of V.jobs){if(j.k!=='cook'||j.who||j.step||j.off)continue;const id=j.d.id,B=base(V)(id)||j.row,L=(left.get(id)||[]).find(q=>q.n>0);if(L){L.n--;j.rd=L.key;j.row={...B,st:'r:'+L.key,secs:1.3};j.secs=1.3;}else if(j.rd||j.row.st!==B.st){j.rd=null;j.row=B;j.secs=B.secs;}}}

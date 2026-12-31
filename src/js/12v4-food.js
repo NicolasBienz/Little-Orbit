@@ -32,8 +32,9 @@ var PLATES={
   f_churros:{n:'Churros with chocolate',skill:'fd3',need:{fflour:3,fegg:2,foil:2,fchoc:4,fhoney:2},eat:{food:40,cozy:20},buff:'fcrunch',worth:130},
   f_bsplit:{n:'Banana split',skill:'fd3',need:{fbanana:3,fmilk:3,fchoc:4,fstraw:3},eat:{food:40,cozy:20},buff:'fsugar',worth:130},
   f_roast:{n:'Whole roasted turkey',skill:'fd3',need:{fturkey:1,fpotato:4,fcarrot:4,fonion:2,fbutter:3},eat:{food:100,cozy:20},heal:50,buff:'ffeast',worth:220}};
+Object.assign(PLATES,FOOD2.P);/* 24 more (12v3z) */
 /* name, worth */
-var FOOD_ING={fwheat:['Wheat',3],fcorn:['Corn',4],fegg:['Eggs',5],ffish:['Fish',8],fflour:['Flour',6],ftomato:['Tomatoes',4],fonion:['Red onions',4],fspring:['Spring onions',4],fbasil:['Basil',4],fcilan:['Cilantro',4],flime:['Limes',4],favocado:['Avocados',6],
+var FOOD_ING={fwheat:['Wheat',3],fcorn:['Corn',4],fegg:['Eggs',5],ffish:['Fish',8],fflour:['Flour',6],ftomato:['Tomatoes',4],fonion:['Red onions',4],fspring:['Spring onions',4],fbasil:['Basil',4],fcilan:['Cilantro',4],flime:['Limes',4],flemon:['Lemons',4],favocado:['Avocados',6],
   fplantain:['Green plantains',4],fcheese:['Cheese',7],fpork:['Pork',9],fbeef:['Beef',9],fpepp:['Pepperoni',8],fprawn:['Prawns',9],fnori:['Nori',5],fnaruto:['Naruto',7],fsoy:['Soy sauce',5],frice:['Rice',4],fbeans:['Beans',4],fcoffee:['Coffee',6],
   fmilk:['Milk',6],fbutter:['Butter',8],fhoney:['Honey',8],fpotato:['Potatoes',4],fcarrot:['Carrots',4],fpumpkin:['Pumpkin',9],fpepper:['Red peppers',5],flettuce:['Lettuce',4],fstraw:['Strawberries',5],fapple:['Apples',5],fbanana:['Bananas',5],
   fcocoa:['Cocoa pods',7],fchoc:['Chocolate',10],foil:['Sunflower oil',7],fturkey:['Turkey',30],fberry:['Berries',1]/* from bushes, 12q7b */};
@@ -43,7 +44,7 @@ var FOOD_FROM={wheat:['fwheat',1],corn:['fcorn',1],chicken:['fegg',1],sunflower:
   banana:['fbanana',2],cocoa:['fcocoa',2],cow:['fmilk',2],bull:['fbeef',3],turkey:['fturkey',1],beehive:['fhoney',1]};
 var FOOD_SRC={fwheat:'harvest wheat',fcorn:'harvest corn',fegg:'from chickens',ffish:'hit a fish',fflour:'made from wheat',fmilk:'from a dairy cow',fbutter:'made from milk',fcheese:'made from milk',fhoney:'from a beehive',fbeef:'from a bull',fturkey:'raise a turkey',foil:'harvest sunflowers',fcarrot:'harvest carrots',
   fpumpkin:'harvest pumpkins',fapple:'pick apples',fpotato:'harvest potatoes',fstraw:'harvest strawberries',ftomato:'harvest tomatoes',fpepper:'harvest peppers',flettuce:'harvest lettuce',fonion:'harvest onions',fbanana:'pick bananas',fcocoa:'pick cocoa',fchoc:'made from cocoa',fberry:'pick berry bushes',tberry:'pick berry bushes'};
-Object.assign(RES1,{fegg:'egg',ftomato:'tomato',fonion:'red onion',fspring:'spring onion',flime:'lime',favocado:'avocado',fplantain:'green plantain',fprawn:'prawn',fpotato:'potato',fcarrot:'carrot',fpepper:'red pepper',fstraw:'strawberry',fapple:'apple',fbanana:'banana',fcocoa:'cocoa pod'});
+Object.assign(RES1,{fegg:'egg',ftomato:'tomato',fonion:'red onion',fspring:'spring onion',flime:'lime',flemon:'lemon',favocado:'avocado',fplantain:'green plantain',fprawn:'prawn',fpotato:'potato',fcarrot:'carrot',fpepper:'red pepper',fstraw:'strawberry',fapple:'apple',fbanana:'banana',fcocoa:'cocoa pod'});
 /* nothing it could still do for him */var foodFull=P=>needs().food>=99&&(P.buff?buffOn(P.buff):!(P.heal&&hpNow()<hpMax()));
 var foodPlate=k=>PLATES[k]||null,foodIs=k=>!!(PLATES[k]||FOOD_ING[k]);
 /* (the user's rule, 29 December 2026: only the dishes of Food level 3 give a buff, and they take the hardest and dearest ingredients: a set costs about 85 to 115, one of level 1 or 2 at most 50) */
@@ -63,6 +64,7 @@ Object.assign(BUFF_ART,{
   fcrunch:'<path d="M8 23 17 5l4 2-9 18Z"/><path d="m11 17 4 2M13 13l4 2M15 9l4 2M4 8l3 2M4 14h3M23 15l-3-1M23 21l-4-2" fill="none"/>',
   fsugar:'<path d="M9 12c-3-7 13-7 10 0ZM8 12h12l-6 13Z"/><path d="M4 16h2.500M3 20h5M20 20h5" fill="none"/>',
   ffeast:'<path d="M6 17c0-8 6-10 10-8 4 1 6 5 5 9-1 5-15 5-15-1Z"/><path d="m19 11 4-4c-1-2 2-3 2-1 2 0 1 3-1 2l-3 5M4 23.500h20" />'});
+Object.assign(BUFFS,FOOD2.B);Object.assign(BUFF_ART,FOOD2.A);
 {const pic=(n,a)=>`<img class="icf" src="${ASSET.uri(n)}" alt="" draggable="false">`,add=(k,n,ic,w)=>{ICON[k]=pic(ic);INV.push([k,n]);HOT_ORDER.push(k);profile.res[k]=profile.res[k]||0;RESN[k]=n.toLowerCase();ITEM_WORTH[k]=w;};
  for(const k in PLATES)add(k,PLATES[k].n,'ic_'+k,PLATES[k].worth);for(const k in FOOD_ING)add(k,FOOD_ING[k][0],'ic_'+k,FOOD_ING[k][1]);
  RECIPES.push({id:'fflour',name:'Flour (2)',n:2,quick:1,sec:'food',need:{fwheat:2},note:'Ground from wheat'},{id:'fbutter',name:'Butter (2)',n:2,quick:1,sec:'food',need:{fmilk:1},note:'Churned from milk'},{id:'fcheese',name:'Cheese',quick:1,sec:'food',need:{fmilk:2},note:'Made from milk'},
@@ -124,11 +126,11 @@ function plateAt(t){let left=1;for(const b of PLATE_BITE)left-=plateSm(b-.03,b+.
    if(fp.swim){toast('Not in the water: it would get soggy');return true;}if(foodFull(P)){toast('You\'re full',true);return true;}
    if(!$('inv').hidden)closeInv();VIT.use={k,t:0,dur:PLATE_DUR,done:0,s:{b:0}};try{sample('foley-glass-slide',{g:.25,rate:1.3});}catch(e){}return true;};
  const t0=useTick;useTick=function(dt){const X=VIT.use,P=X&&PLATES[X.k];if(!P)return t0(dt);if(!fp||fp.inRocket||flight||VIT.down){VIT.use=null;return;}
-   X.t+=dt;while(X.s.b<3&&X.t>=PLATE_BITE[X.s.b]){const i=X.s.b++;try{const sip=X.k==='f_ramen'&&i<2||X.k==='f_psoup';sample(sip?'bol-sip':'atl-bite',sip?{g:.5,rate:1.05+i*.08}:{g:.22,rate:2.3+i*.15,dur:.5});}catch(e){}foodCrumbs(X.k);}
+   X.t+=dt;while(X.s.b<3&&X.t>=PLATE_BITE[X.s.b]){const i=X.s.b++;try{const sip=X.k==='f_ramen'&&i<2||X.k==='f_psoup'||FOOD2.sip.has(X.k);sample(sip?'bol-sip':'atl-bite',sip?{g:.5,rate:1.05+i*.08}:{g:.22,rate:2.3+i*.15,dur:.5});}catch(e){}foodCrumbs(X.k);}
    if(!X.done&&X.t>=PLATE_BITE[2]){X.done=1;profile.res[X.k]=Math.max(0,(profile.res[X.k]||0)-1);for(const n in P.eat)n==='food'?foodFill(X.k,P.eat[n]):needAdd(n,P.eat[n]);needPop(Object.keys(P.eat));if(P.heal)heal(P.heal);if(P.buff)buffAdd(P.buff);
      try{sample('lum-gulp',{g:.4,at:.2});}catch(e){}toast(`${P.n} · ${P.buff?buffStat(P.buff)[0]:'+'+P.eat.food+' food'+(P.heal?', +'+P.heal+' health':'')}`,true);saveProfile();hotSig='';renderHot();try{renderInv();}catch(e){}}
    if(X.t>=X.dur)VIT.use=null;};}
-function foodCrumbs(k){usePuff({f_ramen:'#ffe2a0',f_bolon:'#f0b24a',f_pizza:'#ffb03a',f_sushi:'#ffffff',f_lasagna:'#ff8a4a',f_burrito:'#ffe0a0',f_ceviche:'#c8ff9a',f_popcorn:'#fff3c0',f_omelette:'#ffd84a',f_salad:'#a8f07a',f_pancakes:'#f2b45a',f_burger:'#e8a050',f_fishchips:'#f0b040',f_spaghetti:'#ff7a4a',f_fondue:'#ffd040',f_psoup:'#ff9a3a',f_kebab:'#c87a4a',f_applepie:'#f0b060',f_carrotcake:'#ffffff',f_churros:'#d89048',f_bsplit:'#ffd0e0',f_roast:'#e09040'}[k]||'#ffd98a');}
+function foodCrumbs(k){usePuff({f_ramen:'#ffe2a0',f_bolon:'#f0b24a',f_pizza:'#ffb03a',f_sushi:'#ffffff',f_lasagna:'#ff8a4a',f_burrito:'#ffe0a0',f_ceviche:'#c8ff9a',f_popcorn:'#fff3c0',f_omelette:'#ffd84a',f_salad:'#a8f07a',f_pancakes:'#f2b45a',f_burger:'#e8a050',f_fishchips:'#f0b040',f_spaghetti:'#ff7a4a',f_fondue:'#ffd040',f_psoup:'#ff9a3a',f_kebab:'#c87a4a',f_applepie:'#f0b060',f_carrotcake:'#ffffff',f_churros:'#d89048',f_bsplit:'#ffd0e0',f_roast:'#e09040'}[k]||FOOD2.c[k]||'#ffd98a');}
 
 /* ---- in his hands, third person: both hands under the rim, the plate level (tipped to him as he eats) ---- */
 var PTP={y:.40,up:.15,z:.275,hx:.125,hy:.065,hz:.155,in:.15,dx:.15,dy:.12,s:.125};   /* where: the plate's height, lift, how far out; the wrists from it (across, below, behind), palm lean, fingers, size */
@@ -136,7 +138,7 @@ var PTP={y:.40,up:.15,z:.275,hx:.125,hy:.065,hz:.155,in:.15,dx:.15,dy:.12,s:.125
    /* on a seat: in his hands; at a table it stands in front of him (his seat: fp.sit.st) */const q=st.seat!==undefined?st.seat:own&&fp&&fp.sit&&fp.sit.key&&!fp.sit.bed&&!fp.sit.bath&&!fp.sit.wc?fp.sit.st:null;
    if(X&&!eat||!PLATES[k]||st.swim||st.sit&&!q||st.lie||st.trip!=null||(st.zen||0)>.25||st.roll!=null||T.swim>.4||st.inv||own&&(!$('inv').hidden||KCK/* cooking: both hands are busy */)||T.wl||!T.arm)k=null;
    if(!k){if(T.plate)T.plate.o&&(T.plate.o.visible=false);return h0(T,dt,st);}
-   const H=T.plate||(T.plate={set:{},e:0});H.k=k;const o=H.set[k]||(H.set[k]=plateMake(k)),A=T.arm,a=eat?plateAt(eat.t):{e:0,nod:0,left:1},S=LITTLE.S;if(H.o&&H.o!==o)H.o.visible=false;H.o=o;
+   const H=T.plate||(T.plate={set:{},e:0});H.k=k;const o=H.set[k]||(H.set[k]=plateMake(k)),A=T.arm,a=eat?plateAt(eat.t):{e:0,nod:0,left:1},S=LITTLE.S;if(H.o&&H.o!==o)H.o.visible=false;H.o=o;if(FOOD2.hold[k])return FOOD2.holdOne(T,dt,st,q&&st.sit&&q.tab&&q.tab.go&&T.sit>.98?q:null,o,eat,h0);/* a glass, a cone (13zx-food2-3) */
    if(q&&st.sit&&q.tab&&q.tab.go&&T.sit>.98)return plateAtTable(T,dt,st,q,o,eat,a,h0);
    const Q=PTP,run=T.run||0,y=Q.y+Q.up*a.e+.012*a.nod-.01*run,z=Q.z-.03*a.e,x0=LITTLE_X0;laCalm(T,1,0,0);for(const i of[0,1]){const s=i?1:-1;laHand(A[i],1,new V3(x0+s*Q.hx,y-Q.hy-(k==='f_ramen'?0:.02),z-Q.hz),new V3(s,-.6,-.35),new V3(-s*Q.in,1,-.1),new V3(-s*Q.dx,Q.dy,1));}if(k==='f_popcorn')popHand(T,eat);/* (13zx-popcorn) */
    T.U.uPit.value+=.30*a.e+.22*a.nod;h0(T,dt,{...st,held:null,use:null,swing:null,gun:null});if(!o)return;if(o.parent!==T.mov)T.mov.add(o);
