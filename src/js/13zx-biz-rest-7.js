@@ -11,8 +11,9 @@ const host=V=>{const X=RXB.X(V);return X&&X.host[0]||null;},near=(V,d)=>!!(fp&&!
 const IC='<path d="M3 7c4-2 8-1.500 11 1v15c-3-2.500-7-3-11-1Z"/><path d="M25 7c-4-2-8-1.500-11 1v15c3-2.500 7-3 11-1Z" fill="#ffd84a"/><path d="M6 11.500c2-.6 3.500-.5 5 .2M6 15.500c2-.6 3.500-.5 5 .2" fill="none"/><path d="M17.500 16.500l5.500-6" fill="none"/>';
 let svg=null;const icon=()=>svg||(svg=RSL.sv28(IC));
 /* ================= the card, as something that can be carried (like rsH's plates) ================= */
-function card(V,p,f){const g=RSL.resCard(),h={id0:'resv',p0:p.clone(),f0:f.clone(),k:0,on:1,at(p,f,up){_u.copy(up||p).normalize();_z.copy(f).addScaledVector(_u,-f.dot(_u)).normalize();g.position.copy(p);g.quaternion.setFromRotationMatrix(_m.makeBasis(_x.crossVectors(_u,_z),_u,_z));},vis(v){g.visible=v;},cut(v){g.visible=!v;},free(){g.removeFromParent();}};V.root.add(g);V.hs.add(h);h.at(p,f);return h;}
-const spot=s=>s.tp.clone().addScaledVector(s.f,.24),away=()=>{const q=A.q;if(q&&q.sign){try{rsFree(q.V,q.sign);}catch(e){}q.sign=null;}};
+function card(V,p,f){const g=RSL.resCard();g.scale.setScalar(1.6);const h={id0:'resv',p0:p.clone(),f0:f.clone(),k:0,on:1,at(p,f,up){_u.copy(up||p).normalize();_z.copy(f).addScaledVector(_u,-f.dot(_u)).normalize();g.position.copy(p);g.quaternion.setFromRotationMatrix(_m.makeBasis(_x.crossVectors(_u,_z),_u,_z));},vis(v){g.visible=v;},cut(v){g.visible=!v;},free(){g.removeFromParent();}};V.root.add(g);V.hs.add(h);h.at(p,f);return h;}
+/* the middle of the table, turned to where people come from */const spot=(V,s)=>{const p=new V3();for(const q of s.T.s)p.add(q.tp);p.multiplyScalar(1/s.T.s.length);if(p.distanceTo(s.tp)<.12)p.copy(s.tp).addScaledVector(s.f,.24);return p;},turn=(V,p)=>{const f=(V.queue&&V.queue[0]||V.till).p.clone().sub(p);_u.copy(p).normalize();return f.addScaledVector(_u,-f.dot(_u)).normalize();};
+const away=()=>{const q=A.q;if(q&&q.sign){try{rsFree(q.V,q.sign);}catch(e){}q.sign=null;}};
 const drop=()=>{const q=A.q;if(!q)return;away();if(q.j&&!q.j.off&&!q.j.who)try{rsOver(q.V,q.j);}catch(e){}A.q=null;A.next=pR_(...A.EVERY);};
 /* ================= somebody rings ================= */
 const can=V=>!!(host(V)&&V.till&&V.open()&&!V.bare&&V.menu.length&&V.seats.length>=8&&!RSL.gone&&!RSL.ev()&&!BZV.party()&&(RSL.busy(rslSave())||near(V,45))&&!(RSL.ph&&(RSL.ph().ring||RSL.ph().O)));
@@ -27,7 +28,7 @@ const ok=(V,q)=>q.V===V&&(!q.L||q.L.every(s=>V.seats.includes(s)));
 function keep(V,q){/* he has it brought from the stand to a free table */const L=rsTable(V,{p:V.till.p},q.n),h=host(V);if(!L||!h||L.some(s=>s.T!==L[0].T))return;q.L=L;q.j=rsJob(V,'rqsign',{x:h,p:h.b.p,f:h.b.f,secs:.6,pose:'take',till:V.t+30});}
 RSL.jobs.rqsign=(V,who,j)=>{const q=A.q,s=q&&q.j===j&&q.L&&q.L[0];if(!s||!ok(V,q)){rsHands(V,who);rsOver(V,j);return rsNext(who);}
  if(!who.me&&!j.step){j.step=1;j.p=s.sv.p;j.f=s.sv.f;j.secs=.8;j.pose='put';who.hold='plates';who.TH=card(V,who.p,j.f);return j;}
- const h=who.me?card(V,spot(s).addScaledVector(s.tp.clone().normalize(),.5),s.f):who.TH;who.TH=null;who.hold=null;q.sign=h;q.j=null;rsMove(V,h,spot(s),s.f,.4);if(hearK(s.tp,12)>.05)try{sample('foley-paper-slide',{g:.5*hearK(s.tp,12)});}catch(e){}rsOver(V,j);return rsNext(who);};
+ const at=spot(V,s),f=turn(V,at),h=who.me?card(V,at.clone().addScaledVector(at.clone().normalize(),.5),f):who.TH;who.TH=null;who.hold=null;q.sign=h;q.j=null;rsMove(V,h,at,f,.4);if(hearK(s.tp,12)>.05)try{sample('foley-paper-slide',{g:.5*hearK(s.tp,12)});}catch(e){}rsOver(V,j);return rsNext(who);};
 /* everybody else sees those chairs as taken */
 const kept=(V,N,f)=>{const q=A.q;if(!q||!q.L||q.V!==V||us(N))return f();const L=q.L.filter(s=>!s.who);for(const s of L)s.who=q;try{return f();}finally{for(const s of L)s.who=null;}};
 {const s0=rsSeat;rsSeat=function(V,N,any){return kept(V,N,()=>s0(V,N,any));};

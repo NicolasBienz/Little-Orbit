@@ -107,7 +107,7 @@ const tick=dt=>{const V=RSL.V,H=MPL.on;M.t+=dt;if(!V||V.dead)return;const q=stag
   /* the owner at it */if(h){const A=h.act,on=h.ph==='play'&&(h.show?h.show.ph==='play':A.E>.10);M.oq=on?0:(M.oq||0)+dt;M.play=on||M.oq<1.4&&M.op>1?1:0;M.op=(M.op||0)+(M.play||on?dt:0);M.beat=A.pl&&!A.pl.done?A.pl.beat():h.pb||0;M.tap=1;pplEye(h);if(h.show){M.op=0;if(h.show.ph==='clap'&&M.sh!==h.show){M.sh=h.show;M.lmc=M.t+3.4;}}if(!h.show&&M.op>12&&M.oq>1.6){M.op=0;M.lmc=M.t+4;applause();}}
   else{if(M.op>12)applause();M.op=0;const s=M.ph==='song'&&M.N;M.play=s?1:0;if(s)M.beat=M.b;if(M.N&&M.N.on)pplHead(M.N,M.eye);}
   RXB.st(recOf()).play=M.play;M.live=M.play?8:Math.max(0,M.live-dt);
-  /* they liked it: once each */if(M.play&&(M.g=(M.g||0)-dt)<0){M.g=1;for(const G of V.G)if(G.N&&!G.lmH&&G.hap!=null&&(G.N.lmh||0)>18){G.lmH=1;G.hap=Math.min(1,G.hap+.03);}}
+  /* they liked it: once each */if(M.play&&(M.g=(M.g||0)-dt)<0){M.g=1;for(const G of V.G)if(G.N&&!G.lmH&&G.hap!=null&&(G.N.lmh||0)>18){G.lmH=1;G.hap=Math.min(1,G.hap+.02);}}
   hold(o,h,dt);}
  /* him: there, or on his way */const S=rslSave();if(M.N&&(M.N.gone||!RSL.C.L.includes(M.N))){M.N=null;M.ph='';hush(1);}if(!M.N&&q&&S.mus===1&&(M.nw=(M.nw||0)-dt)<0){M.k=q.k;if(!lost()){M.first=1;const N=M.N=made(V);N.g=evening(N,!(V.st&&V.st.t>5));}else M.nw=1;}};
 const pplEye=h=>M.eye.copy(h.F.position).addScaledVector(h.U,1.05);
