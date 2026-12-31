@@ -136,7 +136,7 @@ function*play(V,N,G,p){const q=p.q,t0=V.t,S=RXB.st(q.r);let end=0,nx=V.t+pR(2,6)
   else{yield{hop:p.fl.clone(),h:.12,T:.45};const m={sit:{p:p.p,f:p.f},wait:1e9,pose:p.w==='ride'?'ride':'rqfloor',each(){fun();if(p.w==='ride')S.run=RXB.now()+.3;if(done())m.wait=0;}};yield m;}yield{hop:out.p.clone(),h:.12,T:.45};}
  drop(N);if(bad(V,N)||!G.seat)return;const a=Math.max(t0,G.tw||t0),b=G.served||V.t;if(b>a)G.tw+=(b-a)*.85;G.hap+=.04;yield{go:G.seat};}
 /* ================= on his way out ================= */
-function*leave(V,N){const X=rx(V),h=N.rqhap||0,mu=RXB.like?RXB.like(N):0/* live music, -6 */,H=RXB.HOW;N.rqo=1;const go=(n,p)=>!N.kid&&!V.dead&&V.open()&&rx(V)&&rx(V)[n].length&&h>.5&&rnd()<p;if(go('coffee',H.coffee*(1+.5*mu)))yield*coffee(V,N);if(go('cakes',H.cakes*(1+1.0*mu)))yield*cake(V,N);if(go('tip',H.tip*(1+.9*mu)))yield*coin(V,N);yield*hatOn(V,N);}
+function*leave(V,N){const X=rx(V),h=N.rqhap||0,mu=RXB.like(N)/* live music, -6 */,H=RXB.HOW;N.rqo=1;const go=(n,p)=>!N.kid&&!V.dead&&V.open()&&rx(V)&&rx(V)[n].length&&h>.5&&rnd()<p;if(go('coffee',H.coffee*(1+.5*mu)))yield*coffee(V,N);if(go('cakes',H.cakes*(1+1.0*mu)))yield*cake(V,N);if(go('tip',H.tip*(1+.9*mu)))yield*coin(V,N);yield*hatOn(V,N);}
 function*coffee(V,N){const q=free(N,rx(V).coffee);if(!q||!grab(N,q.k))return;yield{go:q.s};if(V.dead||!there(V,q.q)){drop(N);return;}const S=RXB.st(q.q.r);S.T=2.6;S.run=RXB.now()+2.8;at('rqCoffee',q.s.p,12);V.st.takings+=RXB.PR.coffee;RSL.pay(N,RXB.PR.coffee,'order');
  yield{wait:2.7,pose:'wait',f:q.s.f};let n=0,u=0;N.mood=.6;yield{wait:4.7,pose:'rqsip',f:q.s.f,each:dt=>{u+=dt;if(u>1+n*2.4){n++;at('rqSip',N.p,8);}}};drop(N);}
 /* a real one from the stock (RXB.sweet, -5: what nobody has ordered) */

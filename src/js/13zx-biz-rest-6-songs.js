@@ -60,7 +60,9 @@ const ALL=[
    s.lh(kind,q(0)+'|'+q(0),{v:3});s.go(8);const n=Math.max(2,Math.min(4,Math.round(58*J.bpm/2880)));for(let c=0;c<n;c++){s.lh(kind,H,{v:c?3:2});riff(c===n-1?4:3,c===n-1?1:0,c?12:0,1);s.go(48);}
    if(i===4){s.lh('broken',q(0),{v:1});s.go(4);for(const k of[r-12,r+4,r+7,r+12])s.put(s.t,k,180,2);s.go(4);}else s.bye(nm(0),mi?1:0);return[J.t,J.bpm,s,{sw:[1,0,1,1,0,0][i],m:mi?'min':'maj',k:(r%12)}];})];
 let made=null;
-LMS={ALL,list(){if(!made)made=ALL.map((f,i)=>{const[n,bpm,s,o]=f(i);return{id:'lm'+i,n,bpm,sw:0,k:0,m:'maj',...o,bars:Math.ceil(s.t/48)/4,L:s.L.sort((a,b)=>a[0]-b[0]||a[1]-b[1])};});return made;},
+/* the birthday table's song (13n5fe4 plays it, note for note the same, .42 s a beat): for the hands at the piano only */
+const BD=[[-5,.75],[-5,.25],[-3,1],[-5,1],[0,1],[-1,2],[-5,.75],[-5,.25],[-3,1],[-5,1],[2,1],[0,2],[-5,.75],[-5,.25],[7,1],[4,1],[0,1],[-1,1],[-3,1.5],[5,.75],[5,.25],[4,1],[0,1],[2,1],[0,2]],BA=[0,1,7,8,14,20,21,23,24];
+LMS={ALL,bday(){const L=[];let t=0;BD.forEach(([n,b],i)=>{L.push([Math.round(t*48),60+n,Math.round(b*44),4]);if(BA.includes(i))L.push([Math.round(t*48),48+n+(i%2?0:-5),Math.round(b*44),2]);t+=b;});return{id:'lmb',n:'Happy birthday',bpm:60/.42,sw:0,k:0,m:'maj',bars:Math.ceil(t)/4,L:L.sort((a,b)=>a[0]-b[0]||a[1]-b[1])};},list(){if(!made)made=ALL.map((f,i)=>{const[n,bpm,s,o]=f(i);return{id:'lm'+i,n,bpm,sw:0,k:0,m:'maj',...o,bars:Math.ceil(s.t/48)/4,L:s.L.sort((a,b)=>a[0]-b[0]||a[1]-b[1])};});return made;},
  /* ready for MUS.play; the player's own songs too: only what's for piano in them */
  of(x,voice){if(x.L)return{id:x.id,n:x.n,bpm:x.bpm,bars:x.bars,sw:x.sw,k:x.k,m:x.m,tr:[{i:'pno',s:voice,v:1,e:x.e||(x.e=MUS.enc('pno',x.L))}]};const S=JSON.parse(JSON.stringify(x));S.tr=S.tr.filter(t=>t.i==='pno'&&!t.mute);for(const t of S.tr)t.s=voice;return S;}};
 }
