@@ -23,13 +23,19 @@ Part of the project notes (index in CLAUDE.md). The plan and the interfaces: `to
 - Roles: `CO.role` 'host' or 'guest'; `CO.home1()` = the host stands on the planet he shows, `CO.at()` = the guest has landed there. Which planet that is: `CO.hid0` ('nhome', or 'home' in Creative and before New Home).
 - A new message: `CO.kind('xx', {from:'any'|'host', clean:(d,by)=>value or null, do:(d,by)=>{}})`. Whatever comes from another computer goes through `clean` first (`CO.C` has the helpers); a throw in it counts as null. The names of kinds are short, two letters each.
 - Host and guest must have the same game: `CO.V` = a sum over the sources (build.py, `'@build'`). A changed letter in any source file is another version, so both have to start their app anew after an update.
+- **How often**: the line itself lets a guest send 400 messages a second (`LINE`, 'flood'). What costs the host more than a look at it gets `calm:ms` in its `CO.kind`: from one guest at most one of that kind in so many milliseconds, the newest waits and is taken in `CO.pulse` ('look' 500, 'here' 250, 'rk' 400, 'want' 8000). Nothing is lost, only what was overtaken.
+- `CO.C.val` cleans a text first and looks for an address in it then (a hidden sign in front of `https:` got through before); keys named like something every object has (`k in {}`: 'toString', 'hasOwnProperty') are left out, and whoever looks a key from the line up in a table asks `Object.hasOwn`.
 - Two saves with one name: `'neon-orbit-friend-v1'` is **Pip's planet**, not this.
+- **Who is it** (`p.u` at the host): a name can be typed by anybody, so a friend is known by a mark: 16 letters made (`mark`, SHA-256) from his own secret (`CO.S.u`, never sent) and the host's code. The same at every visit to this host, another one at every other host's; a new code of the host makes new marks.
 
 ## 13zy-co-2world.js (COW, the planet as a parcel, and what changes on it)
 - `COW.calm(k)` is called BEFORE the guest changes a thing himself: while nothing has been learnt yet (the first second after a landing) it keeps what the host said about it, or the guest's own change would be learnt as the truth and stay (13zy-co-2world; use.py `late`).
 - The host's game never says "I built this": it keeps the text of every record and looks what reads differently, some hundred a frame and everything after `commit()`. A new table in `state` that others should see: put it into `TAB` (with a check in `fits`, and how it's drawn in `put`), a single value into `ONE` (check in `one1`).
 - What a kind of thing changes by itself all the time (a battery's charge) goes into `QUIET`, or it's sent for ever: `COW.stat().restless` lists such kinds. `tools/friends/things.py` puts one of all 431 kinds down and looks: none on 31 December 2026.
 - The guest's own game may change nothing for good: `watch()` puts back what differs (`COW.stat()`: `heals`, `sick` = it does it again and again). `COW.free` = kinds that are his own.
+- **Sizes** (`fits`): a wall's bricks, a belt's steps, a stair's treads, a lake's shore are made one by one, so a number out of all proportion would keep the friend's game busy for ever. Every field that decides how much is made has a least and a most there, wider than anything the game builds. **A new field of that sort (a length, a count, a list of points) needs its line in `fits`**, or in `DO` when it's a plain number many kinds of items use. Texts longer than 4,000 letters are emptied by `C.val`: painted paths (`strokes`) go round it, once round a big planet is 20,000. Then `RUB.honest()` of `tools/friends/rubbish.js` on a real save must say '' (nothing cut that belongs there), `RUB.clean()` and `RUB.sizes()` too; `rubbish.py` sends the bad ones to a real guest.
+- A thing that can't be drawn at a friend's is left out alone (`addObj` there is wrapped, every step of `draw` has its own try); in one's own game it throws as ever.
+- The numbers of the changes ('ch') count from 1 for every visit: `anew()` at 'start' and 'end'. Without it a second visit to the same host waited for ever for numbers it had thrown away. While the guest flies, or has his window covered for hours, they wait in `COW.wait`; `squeeze()` keeps only the newest of each record.
 - **Wild trees and flowers** (12p5) aren't in the parcel: each game grows them from `state.wild`, round its own player. `JSON.stringify(rec)` of one alone gives a text, only as part of the whole planet it leaves itself out: ask `WCL.grown(rec)`. What was chopped or picked goes over as a record, what's gone as `wild.x`. Nothing wild stands in a friend's rocket (`WCL.no`).
 - Clocks: times in records are the host's `Date.now()`; `COV.off` = his clock minus ours.
 - `state.friend` belongs to Pip's planet (made of field stone, nothing to sell there). A real friend's planet has it too (1, for what mustn't be sold), so whoever asks for looks must also ask `state.visit!=='friend'`: his boulders had other shapes until 31 December.
@@ -50,6 +56,11 @@ Part of the project notes (index in CLAUDE.md). The plan and the interfaces: `to
 - However he leaves, `back()` runs before anything is saved. A new way out of a planet (a film, a teleporter) has to end in `enterWorld`, which catches it.
 - Before he can start, everything that lies over the game is closed (`shut()`): a new film or menu must end when asked, or the visit waits 90 s and says 'busy'.
 - Tests: `tools/friends/visit.py PORT setup [case …]` (twelve ways of going and coming, and all keys), `tools/friends/things.py`, `tools/friends/world.js` (its header lists the helpers).
+- **Before he goes** (`go`): what hangs on his cursor goes back (`dropHeldBack`), everything is written at once (`svqFlush`; no room on the disk = he stays at home, 'bad'), `homeSlot` is the world he builds in.
+- **Who still lives on Provisional Home** has one big button in the cockpit instead of the worlds (`leaveGo`, 13z2): on a visit it says FLY HOME. Until 31 December it opened the scanner, and the flight to the new planet ended in the dark, because the planet he had made was in the put-away profile.
+- The main menu while he flies: home first, then the title (`COV.tit`). A landing at home that throws never leaves him in the dark (`stand()`).
+- His Sell boxes and workbench at home go on with his own profile (`mine(ecoTick)`), like his restaurant.
+- Tests: `visit.py PORT setup` with walk close sent cut back early late menu away awayland world wild keys built crash covered taken creative again title fromtitle full young.
 
 ## 13zy-co-4people.js (COP, the others as you see them)
 - Nobody's bones are sent, only what his figure is drawn from (`st`, what `toonAnim` was last called with) plus what is drawn for one's own figure alone (`facts`: swing, tool in the hand, jetpack, bag, rope). The others put a figure of their own through the same animation.
@@ -116,6 +127,8 @@ Two files because one would be over 35 KB: `6crowd` = the frame, people, dishes,
 | Ferris wheel, carousel | everything's own `anim(t)` goes by each game's clock: the guest's gets the host's (`w`), or the visitors sit beside their seats | KIND.z `w`, RIDE |
 | telephones that ring and hop | an event | EV.t, `RSL.rang(key,p)`, `RSL.hop` |
 | sounds of the shops: every `EAR.cue` that begins with bo, ht, zo, zp, and `RSL.snd` | an event for whoever is near enough to hear it, at most 12 a second | EV.s |
+| plates on the small belts (12zt2-supply) | one entry a line of belts: {b: [[belt, dish, place…]], f: fridge full}; sent when a plate comes or goes and every 4 s; both games move them by sbTick | KIND.s, `SBT.co` (while it's set sbAim finds nothing and nothing is saved) |
+| best scores on an arcade machine | with the machine's state (KIND.z, `a`) | `ACD.his` |
 | cooking film of the cooks | the guest runs the cooks' own code, told who cooks what since when | KIND.p `cook` |
 | fire, door, light, turning parts of kitchen things, rides, tills | sent when they change | KIND.z |
 | goods on the shelves of a store | sent: what lies there, at most 3 of a kind, never the stock | KIND.z `s`, COC.F |
@@ -149,6 +162,9 @@ Diner with 17 people 1.4 KB/s for a guest, factory with two robots .5 KB/s. The 
 - Heights count from the lower of the two places in `sees`: a lot can lie 5 m below the sea level.
 - `CRW.watch()`, then `CRW.seen()` = what the host draws and told nobody of; `CRW.kids()` = how many shapes each placed thing has, `CRW.names()`, `CRW.who()`, `CRW.ht()` for both pages.
 - `DBG=9333` in front of `tools/friends/serve.py`: a port for a debugger, to see where a page hangs.
+
+- Trap: when the host's thing is built anew it gets a new number; at the guest's the new entry can take the animal BEFORE the old one is dropped. Only the entry whose `A.co` it is may let go (else its own head wakes up: "a.D.tick is not a function").
+- Long visit measured (30 minutes of game time, restaurant open, farm animals, both pages in step, not drawn): host 2.8-3.7 ms a step, guest 2.6-3.5, objects, textures and entries level. Memory not measured (the browser rounds the number). A test page that slows down has frames queued in SwiftShader (STEP in a loop draws each time): stub renderer.render and composer.render.
 
 ## 13zy-co-7screen.js (COS, everything you see of it), css/z-friends.css
 - The page `#menuCo` (word `[data-m=co]`, first in the list of the Esc menu) has three pictures, `VW.idle`, `VW.host`, `VW.guest`: built when the role changes, `up(s)` writes what's new. Texts for a new reason: `WHY` (why the last thing ended), `NOT` (why it can't be started). The way there is `data-st` on `.coGuest`.

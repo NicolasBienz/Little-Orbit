@@ -50,6 +50,7 @@
 | *It doesn't work* | That didn’t work. Your game is unchanged |
 | *You press Load save* | Replace this game? Click again |
 | *You click again* | Loading… |
+| *You press Load save while you visit a friend* | Fly home first |
 | *There was no save to paste* | No save found. Press Copy save in the online game first, or paste it here and press Load save again |
 
 ## The window "Worlds"
