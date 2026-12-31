@@ -133,7 +133,7 @@ def boss():
 @case
 def places():
     """every place of the front: he stands in it with the host; the same mission, bar, marks and enemies at his, and it ends for both"""
-    ready();a('PW.rank=()=>10;1');b('PW.rank=()=>10;1');ok=[]
+    ready();a("window.RK0=window.RK0||PW.rank;PW.rank=w=>w[0]=='s'&&w[1]=='p'?7:RK0(w);1");b("window.RK0=window.RK0||PW.rank;PW.rank=w=>w[0]=='s'&&w[1]=='p'?7:RK0(w);1");ok=[]
     HM="JSON.stringify(WF.m?[WF.m.P.id,WF.m.K.t,WF.m.K.hud(WF.m.P,WF.m),WF.m.K.marks(WF.m.P,WF.m).length]:0)"
     WIN={'cross':"WF.m.f=.999;SP.list.filter(e=>e.sq&&e.sq.reg===1&&!e.dead).forEach(e=>wzRemove(e));WF.m.n=4;1",'gate':"WF.m.c.left=1;WF.m.c.p.copy(WF.m.c.coTo);WF.m.n=3;1"}
     for i in range(1,7):
@@ -175,21 +175,14 @@ def duo():
     """the same as two (after `there`)"""
     return _bal(True)
 @case
-def cut():
-    """the line breaks in the middle of a fight and comes back: the same enemies again, those who fell meanwhile are gone at his too; then he flies home, the host fights on"""
-    ready();b('W9.place(0,14,2)');a('W9.place(0,14,-2)');time.sleep(2);ok=[];w=worlds();b('LINE_WIRE.cut(5000);1');ok.append(until(b,'CO.st','lost',12));k=a('(()=>{const L=W9.near().slice(0,2).map(q=>q[1]);L.forEach(W9.kill);return L.map(E=>E.coId).join()})()');ok.append(until(b,'CO.st','out',25));time.sleep(3);v=worlds();g=b(f'JSON.stringify([{k}].map(i=>{{const E=W9.by(i);return E&&!E.dead?1:0}}))')
-    say('   before',w,'after',v,'fell meanwhile',k,'still there at his',g);ok+=[v[0]>5,v[1]<3,v[3]==0,g.replace(' ','').strip('"')in('[0,0]','[0]')]
-    far();b('profile.hp=hpMax();W9.place(1,3,9)');time.sleep(2);b('CO.home();1');ok.append(until(a,'CO.P.size===0','true',10));time.sleep(3);say('   he left; the host:',a("JSON.stringify([COF.on,!!SP.live,SP.list.filter(e=>!isFinite(e.p.x)).length,profile.hp])"));ok.append(a('COF.on')=='false');a('W9.place(0,12,0)');time.sleep(2);c=a('W9.cr()');a('W9.near(40).slice(0,2).forEach(q=>W9.kill(q[1]))');time.sleep(1);ok.append(float(a('W9.cr()'))>float(c));return all(ok)
-@case
 def coop():
     """the Rooster: one ring goes over the ground and hits both; beaten by him: peace for both, paid to both, supper on both plazas"""
     ready()
-    for f in(a,b):f("PW.rank=()=>10;WF.m=null;PW.S('sparta').f={t:8,l:{},k:0};1")
+    for f in(a,b):f("window.RK0=window.RK0||PW.rank;PW.rank=w=>w[0]=='s'&&w[1]=='p'?7:RK0(w);WF.m=null;PW.S('sparta').f={t:8,l:{},k:0};1")
     time.sleep(1);b('W9.place(10,8,3);1');a('W9.place(10,8,-3);1');ok=[until(b,"!!WF.m&&WF.m.P.i===10",'true',8)];say('   ',b('JSON.stringify([WF.m&&WF.m.K.t,WF.m&&WF.m.H])'));time.sleep(1)
     for f in(a,b):f("window.HN=0;window.RN=0;{const h0=wzStrikeMe;wzStrikeMe=window.wzStrikeMe=function(E,d){if(d===12&&E&&E.role==='rooster')HN++;return h0.apply(this,arguments);};const r0=wzRing;wzRing=window.wzRing=function(){RN++;return r0.apply(this,arguments);};}1")
     live(1);a("wzRoo().st='idle';wzRoo().t=0;W9.at(wzRoo().p,8,-3);1");b("W9.at(wzRoo&&W9.foes().find(e=>e.role==='rooster').p,8,3);1");a("wzRooRing(wzRoo().p);1");time.sleep(2.5);say('   ring: hit',a('HN'),b('HN'),'drawn',b('RN'));ok+=[int(b('HN'))>0,int(b('RN'))>0];live()
     c=a('W9.cr()'),b('W9.cr()');b("W9.foes().filter(e=>e.role==='rooster').forEach(E=>{for(let i=0;i<9;i++)W9.kill(E)});1");ok.append(until(a,'!!wzF().pe','true',15));ok.append(until(b,'!!wzF().pe&&!!PW.S("sparta").f.pe','true',5));time.sleep(2);d=a('W9.cr()'),b('W9.cr()');say('   peace:',ok[-2:],'coins',c,d,'at the table',a("SP.list.filter(e=>e.fan).length"),b("SP.list.filter(e=>e.fan).length"));ok+=[float(d[k])>=float(c[k])+19000 for k in(0,1)]+[b("SP.list.filter(e=>e.fan).length")!='0'];return all(ok)
-def hand(q,L):return post(q+'/do',_j.dumps(L))
 @case
 def hands():
     """real keys and mouse: Esc on the card stays, Enter flies along; out there he aims and shoots with the button, and the host sees the water and the hit"""
@@ -204,15 +197,48 @@ def hands():
 @case
 def raid():
     """three calls for help seen by both, he alone goes there and saves a place: heaps and flames stand at his, he's paid too"""
-    ready();ok=[]
+    ready();a("PW.S('sparta').f={t:2,l:{},k:0};1");b("PW.S('sparta').f={t:2,l:{},k:0};1");ok=[]
     for k in('fire','thief','horn'):
-        a("if(WF.m)wzStop(false);WF.raid=null;PW.rank=()=>6;PW.S('sparta').f.t=7;1");b("PW.rank=()=>6;1");far()
+        a("if(WF.m)wzStop(false);WF.raid=null;window.RK0=window.RK0||PW.rank;PW.rank=w=>w[0]=='s'&&w[1]=='p'?6:RK0(w);PW.S('sparta').f.t=7;1");b("window.RK0=window.RK0||PW.rank;PW.rank=w=>w[0]=='s'&&w[1]=='p'?6:RK0(w);1");far()
         if k=='fire':a('window.wzRaidCall(1);1');ok.append(until(b,'!!WF.raid&&WF.raid.L.length===3','true',6));say('   signs:',b('JSON.stringify((wzRaidMarks()||[]).map(m=>m.t))'))
         a(f"WF.raid={{t:200,L:[{{i:0,k:'{k}',z:{{k:'cash'}}}}]}};1");b('W9.place(0,2,2);profile.hp=hpMax();1');u=until(b,'!!WF.m&&WF.m.k===3','true',8);time.sleep(1.5);b("window.PN={};{const p0=wzPut;wzPut=window.wzPut=(k,M)=>{PN[k]=(PN[k]||0)+1;return p0(k,M);};}1");c=b('W9.cr()');t0=time.time();time.sleep(.6);h=b('JSON.stringify(WF.m&&[WF.m.K.t,WF.m.H,WF.m.mk.length])')
         if k=='fire':shots('raid')
         while time.time()-t0<50 and a('!!WF.m')=='true':b("profile.hp=hpMax();W9.near(60).forEach(q=>W9.kill(q[1]));W9.place(0,1,1);1");time.sleep(.5)
         time.sleep(1);d=b('W9.cr()');say('   ',k,h,'props',b('JSON.stringify(Object.fromEntries(Object.entries(PN).filter(q=>q[0].startsWith("rd"))))'),round(time.time()-t0),'s coins',c,d);ok+=[u,float(d)>float(c)+40,h!='null']
     return all(ok)
-if not set(NAMES)-{'setup'}:NAMES+=[n for n in C if n not in('solo','duo','there','pics')and C[n]]
+@case
+def cut():
+    """the line breaks in the middle of a fight and comes back: the same enemies again, those who fell meanwhile are gone at his too; then he flies home, the host fights on"""
+    ready();b('W9.place(0,14,2)');a('W9.place(0,14,-2)');time.sleep(2);ok=[];w=worlds();b('LINE_WIRE.cut(5000);1');ok.append(until(b,'CO.st','lost',12));k=a('(()=>{const L=W9.near().slice(0,2).map(q=>q[1]);L.forEach(W9.kill);return L.map(E=>E.coId).join()})()');ok.append(until(b,'CO.st','out',25));time.sleep(3);v=worlds();g=b(f'JSON.stringify([{k}].map(i=>{{const E=W9.by(i);return E&&!E.dead?1:0}}))')
+    say('   before',w,'after',v,'fell meanwhile',k,'still there at his',g);ok+=[v[0]>5,v[1]<3,v[3]==0,g.replace(' ','').strip('"')in('[0,0]','[0]')]
+    far();b('profile.hp=hpMax();W9.place(1,3,9)');time.sleep(2);b('CO.home();1');ok.append(until(a,'CO.P.size===0','true',10));time.sleep(3);say('   he left; the host:',a("JSON.stringify([COF.on,!!SP.live,SP.list.filter(e=>!isFinite(e.p.x)).length,profile.hp])"));ok.append(a('COF.on')=='false');a("const E=W9.foes().find(e=>e.sq&&!e.dead);if(E)W9.at(E.p,0,4);1");time.sleep(2);c=a('W9.cr()');n=a('(()=>{const L=W9.near(40).slice(0,2);L.forEach(q=>W9.kill(q[1]));return L.length})()');time.sleep(1);say('   he fights on:',n,c,a('W9.cr()'));ok.append(float(a('W9.cr()'))>float(c));return all(ok)
+def hand(q,L):return post(q+'/do',_j.dumps(L))
+c=lambda js,t=280:(lambda v:PY.get(v,v))(post('/c/eval',js,t).strip())
+def with_c(f):
+    """f() with the third one in b's place"""
+    global b
+    o=b;b=c
+    try:return f()
+    finally:b=o
+@case
+def three():
+    """a third one (his own page, /c/): all three out there, in sight of each other, the same enemies for all; the third's blow counts at both, one enemy goes for each; one flies home, the other two go on"""
+    post('/c/open');tools(c);say('C',c("FRDsmall('Flint')"));c('FRDlive(4)');a(STORY);ok=[visit()];out();ok.append(with_c(visit));with_c(out)
+    launch();ok+=[card(),with_c(card),along(),with_c(along)];host_go();ok+=[arrived(a),arrived(b),arrived(c)]
+    for f in(a,b,c):f("if(rkInside)exitRocket();1");f(WJS);f('SET.vol=0;1')
+    ids=[f('CO.id')for f in(a,b,c)];time.sleep(3);say('   who sees whom:',ids,*[f("JSON.stringify([...CO.P.keys()].map(i=>[i,!!COP.at(i)]))")for f in(a,b,c)],'out there',a('COT.n()'),c('COT.n()'));ok+=[a('COT.n()')=='3']+[f("[...CO.P.keys()].filter(i=>COP.at(i)).length")=='2'for f in(a,b,c)]
+    a('W9.place(1,8,0);1');b('W9.place(1,8,-3);1');c('W9.place(1,8,3);1')
+    for i in range(3):
+        for f in(a,b,c):f('profile.hp=hpMax();1')
+        time.sleep(1)
+    w=worlds();v=with_c(worlds);say('   the same enemies, second and third:',w,v);ok+=[w[0]>5 and w[1]<4 and w[3]==0,v[0]>5 and v[1]<4 and v[3]==0]
+    say('   goes for:',a("(()=>{const o={};for(const E of SP.list){const q=E.sq||E;if(!E.dead&&q.co)o[q.co]=(o[q.co]||0)+1;};return JSON.stringify(o)})()"))
+    m=[f('W9.cr()')for f in(a,b,c)];k=c("(()=>{const E=W9.near(60).find(q=>q[1].role!=='cap')[1];for(let i=0;i<6;i++)W9.kill(E);return E.coId})()");time.sleep(2);g=[f(f"(()=>{{const E=W9.by({k});return !E||!!E.dead}})()")for f in(a,b,c)];n=[f('W9.cr()')for f in(a,b,c)];say('   the third brings one down:',k,g,'coins',m,n);ok+=[g==['true']*3]+[float(y)>float(x)for x,y in zip(m,n)]
+    if os.environ.get('PICS'):
+        for q,f in(('a',a),('b',b)):f('profile.hp=hpMax();1')
+        shots('three')
+    b('CO.home();1');ok.append(until(a,'COT.n()','2',12));time.sleep(2);x=[f("[...CO.P.keys()].filter(i=>COP.at(i)).length")for f in(a,c)];say('   one flew home; seen by the two:',x);ok+=[x==['1','1']]
+    host_home();ok.append(with_c(lambda:until(b,"CO.st==='there'&&!LND.on&&!flight",'true',140)));c('CO.home();1');ok.append(until(a,'CO.P.size','0',15));post('/c/close');return all(ok)
+if not set(NAMES)-{'setup'}:NAMES+=[n for n in C if n not in('solo','duo','three','there','pics')and C[n]]
 """the rest of visit.py: what was asked for, one after the other"""
 exec(compile(_n+_tail,'visit.py','exec'))

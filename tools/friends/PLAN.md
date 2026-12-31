@@ -82,10 +82,10 @@ The line stays open (CO.st 'out'). `COV.on` is false out there; on the way back 
 Who is on a visit without ever having begun a game of his own (COV.first) stays on the planet.
 
 ### COT, the trip
-Host: `COT.T = {n, to:'sparta', ph, st, seat}`; ph 'ask' (he picks his class) → 'up' (he has taken off) → 'on' (he's there) → 'home'. A cancelled class screen = null. Guests know T from the messages.
+Host: `COT.T = {n, to:'sparta', ph, st, seat}`; ph 'ask' (he picks his class) → 'up' (he has taken off) → 'on' (he's there). null = over (home, or the class screen cancelled). Guests know T from the messages.
 | kind | from | what |
 |---|---|---|
-| zt | host | `{n, to, ph, s}` when it changes, and to whoever comes in: a card opens, closes, says "come home" |
+| zt | host | the trip with its state, or null, when it changes, and to whoever comes in: a card opens, closes, says "come home" |
 | zs | host | `{n, to, st}` the world's state (cleaned: COT.W[to].clean), once per guest who comes along, sent at 'ask' so that it's there before he flies |
 | za | guest | `{n, a}` 1 comes along, 0 stays, 2 landed, 3 has left for home by himself |
 | zw | host | `[[id, place 0/1, rocket]...]` who is out, and his rocket there |
@@ -93,7 +93,7 @@ Host: `COT.T = {n, to:'sparta', ph, st, seat}`; ph 'ask' (he picks his class) �
 - `COT.W[to] = {clean(st), make(), begin(), end()}` = what a world gives: its state cleaned and made, and what starts and stops with it.
 - Landing places: `COT.seat(st, id)`: the host where he always lands, guests round him 9 to 14 m off, by number, dry, clear of things.
 - The class screen as always. The host doesn't wait. A guest who says nothing for 12 s comes along; if the host is up and he's still in the class screen 45 s later, he goes with the class that is chosen. Whoever stays or comes later can fly after at any time (the cockpit's screen → War Zone).
-- Home: the host takes off to his planet → 'home': every guest gets the same, 6 s, then his rocket takes off too and a normal visit follows. A guest flies to his own planet by his own cockpit at any time (za 3, he hangs up as on a visit). The host flies somewhere else = the trip is over: guests go back to his planet.
+- Home: the host takes off to his planet → null: every guest is told, 4 s, then his rocket takes off too and a normal visit follows. A guest flies to his own planet by his own cockpit at any time (za 3, he hangs up as on a visit). The host flies somewhere else = the trip is over: guests go back to his planet.
 - The line breaks: he stays, the foes stand still at his place; when it's back he asks for everything (zf 'all'). Gone for good, or the host closed: told, 20 s, then home to his own planet. Downed or in a film: after that.
 
 ### COF, foes (13zy-co-9out-1foes; also for the Maze and the Red Monster)
@@ -113,16 +113,20 @@ The host's game alone thinks for them. A guest's makes the same figures by the s
 - **Pay**: who is gone is brought down by each player's own code: whoever hurt it or stood within 60 m is paid in his own game (`COF.far` = no pay).
 - **Stronger**: damage is divided by `COF.k(E)` = 1 + .6 for each further player within 70 m (the Champion, bounties), .5 (machines, beasts), .3 (captains, fat ones), .1 (the others); squads get more men (2war, wzSquad). Measured with `solo` and `duo` of out.py. The Champion's limit for guns grows with the number of players.
 
-### COZ, the War Zone (13zy-co-9out-2war)
+### COZ, the War Zone (13zy-co-9out-2war, 3war)
 KIND: `s` soldiers, `r` the host's recruits who walk with him, `t` everything made by wzThing (MK = its makers), `B` the Champion. At a guest's every maker of enemies gives back a thing that isn't there, unless COF.making().
 | kind | from | what |
 |---|---|---|
 | zf | host | the front `{F what is taken, M mission: place, words, bar, marks, A counter-attack}` when it changes |
 | zg | host, to who stood there | the place is won: he runs wzWinNow() himself, by his own rank; his own front goes on only if it was his next place too |
 | zb | guest | I take the bell |
-Events: n sound, w word, s shot (seen only; whether it hits is decided at the host for the one it was meant for).
+| zx | host, u | what lies about in a raid and is drawn anew every frame (`PROP`: heaps, ash, flames, torches, sacks) |
+| zy | any, u | a player's shots, seen by the others only (they hit at his own, zh says so) |
+| zr | host, to who stood there | the raid is won: `wzRaidPrize` in his own game |
+| zq | host, to who stood there | the Rooster is beaten: peace is paid in his own game; his own war is over too if he had come that far |
+Events: n sound, w word, s shot (seen only; whether it hits is decided at the host for the one it was meant for), r one of the Rooster's rings (it hits everybody it crosses).
 `WF.hf` = the host's front at a guest's (wzF gives it); his own `profile.pw.sparta.f` stays as it is. The host's front runs as the player who is nearest to the place (`lead`), so guests can hold a flag or push the cart alone.
-**Not together yet**: the arena, night raids and what happens on the way don't start while friends are along; a guest's own bounties, gun range and recruits' cages are his own or the host's alone.
+**Not together yet**: the arena and what happens on the way (13f9g) don't start while friends are along; a guest's bounties, recruits and smoke are seen by himself only; the weekly order doesn't count for a guest out there; four or more at once never tried (three: `three` of out.py).
 
 ### Hooks in other files (each does nothing alone)
 4people `there`, kind 'p' (same place) · 3visit `COV.own`, `back`, startFlight (doesn't hang up when COT is on) · 1core `CO.see` (st 'out'), `CO.may` · 13f `spartaNew`, `spSpawn`, `spartaTick` (as) · 13f2 `wzArmyTick` (as), `wzStrikeMe`, `wzHit` · 13f3 `wzSlam` · 13f4 `F`, begin/win/stop. Where a wrapper in 9out can do it, the file itself isn't touched.

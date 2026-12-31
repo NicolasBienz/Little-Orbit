@@ -1,6 +1,6 @@
 /* A line inside the browser in place of the real one (src/js/13zy-co-0line.js): two or more pages of ONE browser context talk by BroadcastChannel, no WebRTC, no network. Exactly LINE's interface and manners (its header), for the tests of everything else.
    Run it before the game's own scripts, in both pages (add_init_script; tools/friends/serve.py does it). It sets window.LINE_WIRE, a function that 0line.js calls with LINE as its last line: host, join and can are replaced, codes stay the real ones.
-   The second page (window.__u='B', or ?u=B in its address) has saves of its own: every key of localStorage gets B~ in front, as with tools/party/fake.js.
+   The second page (window.__u='B', or ?u=B in its address) has saves of its own (a third one, __u='C', too): every key of localStorage gets B~ in front, as with tools/party/fake.js.
    LINE_WIRE.… can be changed at any time, in each page for what THAT page sends:
      ms 30, jit 10    the way of a message, in ms, and how much it varies          loss 0    0..1 of the quick ones ('u') get lost
      bps 2e6          bytes a second of a big message (over 16 KB), so that it takes its time and small ones overtake it, as they do on the real line
@@ -12,8 +12,8 @@
    A page that is closed or loaded again says goodbye; one that is stopped in the middle (an eval of 60 s) isn't lost here. */
 (()=>{
 if(window.LINE_WIRE)return;
-if(window.__u==='B'||/[?&]u=B\b/.test(location.search)){try{const S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,k0=S.key,own=k=>k[0]==='#'?k:'B~'+k;
-  S.getItem=function(k){return g.call(this,own(String(k)));};S.setItem=function(k,v){return s.call(this,own(String(k)),v);};S.removeItem=function(k){return r.call(this,own(String(k)));};S.key=function(i){const k=k0.call(this,i);return k&&k.startsWith('B~')?k.slice(2):k&&k[0]!=='#'?'#A~'+k:k;};}catch(e){}}
+const ME_=/^[B-H]$/.test(window.__u||'')?window.__u:(/[?&]u=([B-H])\b/.exec(location.search)||[])[1];if(ME_){try{const O=ME_+'~',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem,k0=S.key,own=k=>k[0]==='#'?k:O+k;
+  S.getItem=function(k){return g.call(this,own(String(k)));};S.setItem=function(k,v){return s.call(this,own(String(k)),v);};S.removeItem=function(k){return r.call(this,own(String(k)));};S.key=function(i){const k=k0.call(this,i);return k&&k.startsWith(O)?k.slice(2):k&&k[0]!=='#'?'#A~'+k:k;};}catch(e){}}
 const SMALL=16e3,MAX=8e6,U=1100,Q=new BroadcastChannel('line-wire'),now=()=>performance.timeOrigin?Date.now()-performance.timeOrigin:0/* scripts of tools/biz turn performance.now forward */,T0=now(),rnd=()=>Math.random().toString(36).slice(2,10),len=t=>new TextEncoder().encode(t).length;
 const W=window.LINE_WIRE=L=>{if(window.LINE_LOCAL){L.points=[['peerjs','ws://127.0.0.1:8802/peerjs?key=peerjs'],['tracker','ws://127.0.0.1:8803'],['mqtt','ws://127.0.0.1:8804/mqtt']];L.ice=[{urls:'stun:127.0.0.1:8807'}];return;}L.host=host;L.join=join;L.can=()=>true;};
 Object.assign(W,{ms:30,jit:10,loss:0,bps:2e6,wait:45e3,seat:55e3,search:3e3,off:false,st:{r:0,u:0,big:0,bytes:0,lost:0,fat:0,in:0},log:[]});
