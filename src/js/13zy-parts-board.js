@@ -49,7 +49,7 @@ window.hbDress=(inner,id,show)=>{const f=fitOf(id);if(!f)return null;const on=sh
   if(on('hbjets'))for(const s of[1,-1]){const G=new THREE.Group();G.position.set(s*(f.jw+.068),f.y+.010,-.03);if(s<0)G.rotation.y=PI;inner.add(G);const m=md('hbjets',G,0,0,0);if(s<0)m.userData.back=1;X.jf.push(...flame(G,0,-.112,0,PI,.034,.30));}
   if(on('hbwing'))for(const s of[1,-1]){const G=new THREE.Group();G.position.set(s*(f.ww-.012),f.y-.004,.19);G.scale.x=s;inner.add(G);md('hbwing',G,0,0,0);G.rotation.z=s*.62;X.wg.push([G,s]);}
   if(on('hbnose'))md('hbnose',inner,0,f.ny,f.z1-.012);return X;};
-{const b0=tkBoard;window.tkBoard=function(rec,id){const G=b0(rec,id),inner=G.userData.board,X=hbDress(inner,G.userData.tkBoard);if(!X)return G;const a0=G.userData.anim;let fold=1,jt=0;
+{const b0=tkBoard;window.tkBoard=function(rec,id){const G=b0(rec,id),inner=G.userData.board,X=hbDress(inner,G.userData.tkBoard,rec&&rec.hbs/* a friend's parts, 13zy-co-4people */);if(!X)return G;const a0=G.userData.anim;let fold=1,jt=0;
   G.userData.anim=t=>{a0(t);const me=BOARD.ride&&BOARD.ride.o===G,v=me?Math.min(1.4,(BOARD.v||0)/12):0,fl=.85+.10*Math.sin(t*41)+.08*Math.sin(t*67);for(const[m,s]of X.fan)m.rotation.z=s*(HBU.ph=(HBU.ph||0)+(.05+(me?.12+.4*v:0))*.5);
     for(const c of X.tf){c.visible=me;const q=c.userData.f;c.scale.y=q[1]*(.35+1.05*v)*fl;}jt+=((me&&BOARD.jv>.5?1:0)-jt)*.25;for(const c of X.jf){c.visible=me;const q=c.userData.f,k=(.28+1.15*jt)*fl;c.scale.set(q[0]*(.8+.35*jt),q[1]*k,q[0]*(.8+.35*jt));}
     fold+=((me&&BOARD.gl?0:me&&v>.3?.55:1)-fold)*.16;for(const[g,s]of X.wg)g.rotation.z=s*(-.05+.70*fold+(BOARD.gl&&me?.03*Math.sin(t*9):0));};return G;};}
