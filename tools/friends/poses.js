@@ -1,6 +1,6 @@
 /* The poses for poses.py: POSE[name] = {set() before, go() starts it, t seconds of the pictures, o how it's looked at (mirror.js), each(t) every frame, end()}. After mirror.js, on the lot of tools/items/lot.js.
    What he does here he does the way a player does it: keys, clicks, things put on the lot and used. */
-(()=>{const P=window.POSE={},E=window.ECHO,dn=window.DOWN,up=window.UP,V=THREE.Vector3;
+(()=>{/* files that come over the line can't come while a pose is made */try{PHN.load().catch(()=>{});for(const k in OGD)for(const n of OGD[k].m||[])ogGet(n);}catch(e){}const P=window.POSE={},E=window.ECHO,dn=window.DOWN,up=window.UP,V=THREE.Vector3;
 const quiet=()=>{for(const k of[...keys])up(k);};
 /* he stands on the lot, everything of before is over */
 const at=window.POSAT=(x=2,y=5,look=[2,30,1])=>{quiet();E.st=null;E.o.side=2;try{if(!$('inv').hidden)closeInv();}catch(e){}try{if(!$('menuWrap').hidden)closeMenu();}catch(e){}try{if(fp.hs)hsStop();}catch(e){}if(CAR.on)carDrop();if(fp.board)boardOff();if(fp.sit)sofaStand();Object.assign(fp,{sit:null,swim:0,vy:0,lp:null,dash:null,wr:null,kick:null,emote:null,tp:true});
@@ -31,7 +31,7 @@ P.fingergun={set:()=>{at();hold(null);},go:()=>{wgHold();},t:[.3,.5,.8],each:t=>
 for(const k of['cowboy','broom','gc_pump','lmgbelt','rktube'])P[k]={set:()=>{at();hold(k);},go:()=>ev(1),t:[.1,.4],each:t=>{if(t>.15)ev(0);},end:()=>hold(null),say:1};
 P.reload={set:()=>{at();hold('cowboy');ev(1);run(.1);ev(0);run(.6);},go:()=>{dn('KeyR');},t:[.4,.9],end:()=>hold(null)};
 /* ---- in his hands ---- */
-for(const k of['f_burger','potion','f_ramen','ffish','stone','flashlight'])P['hold_'+k]={set:()=>{at();hold(k);},t:[.2],end:()=>hold(null)};
+for(const k of['f_burger','potion','f_ramen','ffish','stone'])P['hold_'+k]={set:()=>{at();hold(k);},t:[.2],end:()=>hold(null)};
 P.eat={set:()=>{at();profile.needs&&(profile.needs.food=20);hold('f_burger');},go:()=>useItem('f_burger'),t:[.4,1,1.8,2.6],end:()=>hold(null)};P.potion={set:()=>{at();hold('potion');profile.hp=20;},go:()=>useItem('potion'),t:[.3,.6,1],end:()=>hold(null)};P.bandage={set:()=>{at();hold('bandage');profile.hp=20;},go:()=>useItem('bandage'),t:[.6,2,4],end:()=>hold(null)};
 P.bag={go:()=>openInv(),t:[.3,.7,1.5],end:()=>{closeInv();run(1);},o:{dist:3.6}};
 let pk=null;P.phone={set:()=>{at();pk=thing('phone',{},2,7);run(2);},go:()=>{const k=pk,o=objs.items.get(k),C=phoneOf(o);if(!C)throw new Error('no phone');phuTake({key:k,o,C,rec:state.items[k],side:1,d:.9});},t:[.5,1.6,2.5],end:()=>{phuBack();run(1.5);clear();}};
@@ -50,6 +50,25 @@ for(const[n,t]of[['piano','piano'],['guitar','guitar'],['drums','drums']])P[n]={
 /* ---- along a wall ---- */
 P.wallride={set:()=>{at(1.6,1,[1.6,30,1]);clear();for(let j=0;j<9;j++)for(const l of[0,1]){const w={lot:'tst',i:1,j,d:1,l,style:'log'};state.walls[segKey(w)]=w;}DONE();run(.4);TPME(L_(1.35,.6).normalize(),{at:L_(1.0,30,1.6)});fp.tp=true;E.o.side=3;E.side();run(.2);},go:()=>{dn('ShiftLeft');dn('KeyW');},each:t=>{if(t>.35&&t<.4)dn('Space');},t:[.6,.8,1],end:()=>{quiet();at();clear();},o:{ang:1.9},say:1};
 P.push={set:()=>{at();E.st={wall:1};run(.3);},t:[.3]};
+P.grapple={set:()=>{at(3,8,[3,1,2.6]);clear();for(let i=0;i<8;i++)for(const l of[0,1]){const w={lot:'tst',i,j:1,d:0,l,style:'log'};state.walls[segKey(w)]=w;}DONE();HOLD('grapple');run(.6);fp.pitch=.34;fp.tp=true;E.side();run(.2);},go:()=>toolClick(),t:[.16,.3,.5,.75,1],end:()=>{GRP.m=null;HOLD(null);at();clear();},o:{ang:2.2,dist:4.2},say:1};
+P.dash2={...P.dash,t:[.48,.53,.6,.7,.8],o:{ang:1.5,dist:4.4,up:1.6}};P.slide2={...P.slide,o:{ang:1.5,dist:3.6}};
+/* ---- in the water ---- a lake is dug for it 20 m from the lot; w: what he wears for it (13m8) */
+const sea=w=>{at();clear();const c=L_(2,26).normalize();state.water.lakes=[[c.x,c.y,c.z,8]];state.water.v=(state.water.v||0)+1;rebuild();commit();profile.dive={};for(const k of w||[]){profile.res[k]=1;profile.dive[OGD[k].sl]=k;}OG.ver++;TPME(c,{at:L_(2,40)});fp.tp=true;fp.pitch=0;try{oxFull();}catch(e){}run(1.2);E.look();E.side();run(.3);},
+ dry=()=>{quiet();hold(null);profile.dive={};OG.ver++;state.water.lakes=[];state.water.v++;rebuild();commit();at();E.look();};
+P.swim={set:()=>sea(),go:()=>{},each:t=>{if(t>.5)dn('KeyW');},t:[.3,1.2,1.9],end:dry,o:{ang:1.2,up:.7,at:.5}};
+P.dive={set:()=>{sea();fp.pitch=-.8;},go:()=>dn('KeyW'),each:t=>{if(t>1.6)fp.pitch=0;if(t>3){up('KeyW');}},t:[.5,1.2,2.4,3.8],end:dry,o:{ang:1.2,up:.7,at:.5}};
+P.divegear={set:()=>{sea(['dvflippers','dvsuit','dvtank2','dvmask','dvweights','dvvest']);fp.pitch=-.8;},go:()=>dn('KeyW'),each:t=>{if(t>1.6)fp.pitch=0;},t:[.5,1.6,2.8],end:dry,o:{ang:1.2,up:.7,at:.5}};
+P.scooter={set:()=>{sea(['dvflippers','dvbrass']);hold('dvscooter');fp.pitch=-.6;run(.4);},go:()=>{dn('KeyW');ev(1);},each:t=>{if(t>1.2)fp.pitch=0;},t:[.6,1.8],end:()=>{ev(0);dry();},o:{ang:1.2,up:.7,at:.5}};
+P.splash={set:()=>{sea();const c=L_(2,26).normalize();fp.y=3.2;fp.vy=0;fp.jy=.01;},t:[.3,.62,.9],end:dry,o:{ang:1.2,up:.9,at:.6}};
+/* ---- looks ---- c: his body, w: what he wears (garment, which of its styles), t: a tool in a style */
+const LK_=[[{lskin:'#e2a878',lshoe:'#2f6fd0',leye:'black',bag:'bindle'},{hat:['fedora',1],coat:['trench',1],bottom:['suitpants',1],shoes:['smart',1],neck:['tie',2]},['axe','viking']],
+ [{lskin:'#7a4630',lshoe:'#a3000f',leye:'white',pupil:'pie',pupCol:'#2a6fbf',bag:'carpet'},{full:['dress',2],hat:['sunhat',2],shoes:['sandals',1],wrist:['bracelet',1]},['pickaxe','antler']],
+ [{lskin:'#28272b',lshoe:'#e0a020',leye:'black',bag:'duffel'},{full:['dungarees',1],top:['tee',2],hat:['flatcap',3],gloves:['workgloves',1],shoes:['boots',2],face:['moustache',1]},['hammer','war']],
+ [{lskin:'#b7d36a',lshoe:'#5a2f8a',leye:'white',pupil:'dot',bag:'satchel'},{coat:['puffer',3],bottom:['jeans',2],hat:['beanie',4],neck:['scarf',2],gloves:['mittens',2],shoes:['snowboots',1]},['spear','trident']],
+ [{lskin:'#c9c6cf',lshoe:'#111111',leye:'black',bag:'doctor'},{full:['evening',1],hat:['silkhat',0],face:['monocle',1],back:['cape',2]},['ksword','crystal']],
+ [{lskin:'#28272b',lshoe:'#a3000f',leye:'black',bag:'ruck'},{full:['swim',2],face:['shades',2],shoes:['flipflops',1],back:['wings',1]},['hoe','claw']]];
+LK_.forEach(([c,w,t],i)=>{let k0,l0;P['look'+i]={set:()=>{at();if(Object.keys(profile.dive||{}).length){profile.dive={};OG.ver++;}k0={...TOON.cfg};l0=profile.toolLook;const W={};for(const s in w){const G=CLO.L[w[s][0]],q=G.styles[Math.min(w[s][1],G.styles.length-1)];W[s]=[G.id,q.id];}Object.assign(TOON.cfg,c,{wear:CLO.clean(W)});profile.toolLook={...(l0||{}),[t[0]]:t[1]};TOON.av.root.removeFromParent();TOON.av=null;run(.1);TOON.av.wear=TOON.cfg.wear;HOLD(t[0]);E.look();run(.6);},t:[.3],o:{ang:.5,dist:2.7},end:()=>{HOLD(null);profile.toolLook=l0;for(const k in TOON.cfg)delete TOON.cfg[k];Object.assign(TOON.cfg,k0);TOON.av.root.removeFromParent();TOON.av=null;run(.2);E.look();}};
+ P['look'+i+'b']={...P['look'+i],o:{ang:2.5,dist:2.7}};P['bag'+i]={...P['look'+i],go:()=>openInv(),t:[.8,1.6],o:{dist:3.6,ang:.6},end:()=>{closeInv();run(1);P['look'+i].end();}};});
 /* ---- parties' ---- */
 for(let i=0;i<3;i++)P['dance'+i]={go:()=>{E.st=()=>({mv:PTY.dancePose(performance.now()/500%48+i*8),held:null});},t:[.6]};P.clap={go:()=>{E.st=()=>({mv:PTY.clapPose(performance.now()/1e3),held:null});},t:[.6]};
 return Object.keys(P).join(' ');})()

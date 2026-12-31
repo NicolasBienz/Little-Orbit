@@ -34,7 +34,7 @@ const dpose=(u,q,lx,lz)=>{/* u 0..1 while he flies, q 0..1 the skid after it; lx
   return{q:['d',u,q,lx,lz],k,drop:.10*go+.10*sk,x:lx*.12*go,z:lz*.12*go,ax,an:A,sy,pi:back?1.5*go+.9*sk:-1.25*lz*go+.9*sk,pid:.25*sk,ab:.15+.55*Math.abs(lx)*go+.75*sk,el:.1+.3*sk,ub:[.10*go*lz-.12*sk,0,-.16*lx*go],pit:back?0:.9*go*Math.max(0,lz),yaw:0,feet:[f(0),f(1)],fk:k};};
 /* the streaks he leaves: seven ribbons from where he was to where he is, in the colours of what made them */
 let RB=null;const RN=14,RIB=[/* right (m), up, ahead, half width, colour 0 skin 1 white 2 shoe */[-.05,1.22,-.05,.20,0],[-.05,.86,-.05,.15,0],[-.05,.58,-.05,.12,0],[-.30,.66,0,.075,1],[.24,.62,0,.075,1],[-.17,.12,.02,.085,2],[.10,.14,.02,.085,2]];
-const ribs=()=>{if(RB)return RB;const p=[],a=[],ix=[];RIB.forEach((r,n)=>{for(let i=0;i<=RN;i++)for(const s of[-1,1]){a.push(i/RN,s,n);p.push(0,0,0);}for(let i=0;i<RN;i++){const b=n*(RN+1)*2+i*2;ix.push(b,b+1,b+2,b+1,b+3,b+2);}});
+const ribNew=()=>{const p=[],a=[],ix=[];RIB.forEach((r,n)=>{for(let i=0;i<=RN;i++)for(const s of[-1,1]){a.push(i/RN,s,n);p.push(0,0,0);}for(let i=0;i<RN;i++){const b=n*(RN+1)*2+i*2;ix.push(b,b+1,b+2,b+1,b+3,b+2);}});
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('a',new THREE.Float32BufferAttribute(a,3));g.setIndex(ix);
   const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uA:{value:V()},uB:{value:V()},uR:{value:RIB.map(()=>V())},uW:{value:RIB.map(r=>r[3])},uC:{value:RIB.map(()=>new THREE.Color())},uT:{value:0},uF:{value:0}},
     vertexShader:`attribute vec3 a;uniform vec3 uA,uB,uR[7];uniform float uW[7],uF;uniform vec3 uC[7];varying vec2 vS;varying vec3 vC;varying float vN;
@@ -46,11 +46,12 @@ vec3 c=mix(vC,vec3(.012,.010,.014),smoothstep(.86,.90,abs(vS.y))*step(.4,vS.x));
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`});
-  RB=new THREE.Mesh(g,m);RB.frustumCulled=false;RB.visible=false;RB.raycast=()=>{};RB.renderOrder=3;scene.add(RB);return RB;};
-const ribTick=D=>{const o=ribs(),U=o.material.uniforms,up=fp.up||fp.p,L=D.t<DSH.T,B=fp.p.clone().multiplyScalar(R+fp.y);if(L)D.b=B;o.visible=fp.tp&&!fp.inRocket&&D.b.distanceTo(D.a)>.15;if(!o.visible)return;
-  U.uA.value.copy(D.a);U.uB.value.copy(D.b).addScaledVector(D.dir,-.1);const f=fp.f.clone().addScaledVector(up,-fp.f.dot(up)).normalize(),r=V().crossVectors(up,f);
+  const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.visible=false;o.raycast=()=>{};o.renderOrder=3;scene.add(o);return o;},ribs=()=>RB||(RB=ribNew());
+/* D {a from, b to, dir, t} · up, fw how he stands · T his figure's uniforms (a friend's: 13zy-co-4people) */
+const ribPut=(o,D,up,fw,T)=>{const U=o.material.uniforms;U.uA.value.copy(D.a);U.uB.value.copy(D.b).addScaledVector(D.dir,-.1);const f=fw.clone().addScaledVector(up,-fw.dot(up)).normalize(),r=V().crossVectors(up,f);
   RIB.forEach((q,i)=>U.uR.value[i].set(0,0,0).addScaledVector(r,q[0]).addScaledVector(up,q[1]*.86).addScaledVector(f,q[2]));
-  const u=(D.t-DSH.T*.45)/(DSH.T*.55+DSH.TAIL);U.uF.value=ss(0,1,u)*.97;U.uT.value=ss(.35,1,u);const T=TOON.av&&TOON.av.U;if(T&&T.uSkin){U.uC.value.forEach((c,i)=>RIB[i][4]===0?c.copy(T.uSkin.value):RIB[i][4]===1?c.setRGB(.86,.85,.82):c.copy(T.uShoe.value));}};
+  const u=(D.t-DSH.T*.45)/(DSH.T*.55+DSH.TAIL);U.uF.value=ss(0,1,u)*.97;U.uT.value=ss(.35,1,u);if(T&&T.uSkin){U.uC.value.forEach((c,i)=>RIB[i][4]===0?c.copy(T.uSkin.value):RIB[i][4]===1?c.setRGB(.86,.85,.82):c.copy(T.uShoe.value));}};
+const ribTick=D=>{const o=ribs(),L=D.t<DSH.T,B=fp.p.clone().multiplyScalar(R+fp.y);if(L)D.b=B;o.visible=fp.tp&&!fp.inRocket&&D.b.distanceTo(D.a)>.15;if(o.visible)ribPut(o,D,fp.up||fp.p,fp.f,TOON.av&&TOON.av.U);};window.dashRibs={make:ribNew,put:ribPut};
 /* first person: streaks round the edge of the picture */
 let FX=null;const fxEl=()=>{if(FX)return FX;FX=document.createElement('canvas');FX.width=640;FX.height=360;FX.setAttribute('aria-hidden','true');FX.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;opacity:0;display:none';const x=FX.getContext('2d');x.translate(320,180);
   for(let i=0;i<120;i++){const a=i/120*6.283+Math.random()*.05,r0=205+Math.random()*120,w=.004+Math.random()*.013;x.fillStyle=i%5?'rgba(255,255,255,.85)':'rgba(20,16,24,.7)';x.beginPath();x.moveTo(Math.cos(a)*r0,Math.sin(a)*r0*.62);x.lineTo(Math.cos(a-w)*420,Math.sin(a-w)*420);x.lineTo(Math.cos(a+w)*420,Math.sin(a+w)*420);x.fill();}
