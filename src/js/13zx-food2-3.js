@@ -17,8 +17,8 @@ F2.lemon=(K,half)=>{K.s({c:0xffdc2e,g:.62,w:.0018},()=>K.grid(30,18,(u,v)=>{cons
  const i0=Cook.prototype.ing;Cook.prototype.ing=function(k,s=.10){if(k!=='flemon')return i0.call(this,k,s);const W=F2.raw(K=>F2.lemon(K)),G=new THREE.Group();W.scale.setScalar(s/.092);G.add(W);G.userData.h=s*.65;return G;};}
 /* the cone's own stand, where nobody holds it */F2.stand=s=>{const G=F2.raw(F2L.f_icecream.more);G.scale.setScalar(s);return G;};
 /* k when `left` (0..1) is left; at the end the plate is dirty */
-const kOf=left=>left>=.999?0:.03+(1-left)*.94;
-{const p0=plateMake;plateMake=function(k,then){if(!FOOD2.P[k])return p0(k,then);const G=new THREE.Group(),T=new THREE.Group(),m=F2.mesh(k),f=new THREE.Group();m.scale.setScalar(U);T.add(m);G.add(T);G.userData.food=f;f.userData.f2=m.userData.k;G.userData.f2=T;const h=F2.geo(k)[0].boundingBox.max.y*U;if(!HOLD[k])T.scale.setScalar(Math.min(1,Math.max(.8,1.45/h)));return G;};
+FOOD2.rim=.92;/* so far from the middle the thumbs of both hands reach over the rim; `low`: the fingers stay under it, in thick gloves too (12v4) */const kOf=left=>left>=.999?0:.03+(1-left)*.94;
+{const p0=plateMake;plateMake=function(k,then){if(!FOOD2.P[k])return p0(k,then);const G=new THREE.Group(),T=new THREE.Group(),m=F2.mesh(k),f=new THREE.Group();m.scale.setScalar(U);T.add(m);G.add(T);G.userData.food=f;f.userData.f2=m.userData.k;G.userData.f2=T;const B=F2.geo(k)[0].boundingBox,h=B.max.y*U;G.userData.wide=Math.max(0,B.max.x*U-FOOD2.rim);G.userData.low=.032;if(!HOLD[k])T.scale.setScalar(Math.min(1,Math.max(.8,1.45/h)));return G;};
  const l0=plateLeft;plateLeft=function(G,left){const v=G.userData.food&&G.userData.food.userData.f2;if(v){v.x=kOf(left);return;}return l0(G,left);};
  const g0=foodGet;foodGet=function(f,then){return FOOD2.P['f_'+f]?{f2:1}:g0(f,then);};
  /* the plate with its near side to him */const h0=littleHeld;littleHeld=function(T,...a){const r=h0(T,...a),o=T.plate&&T.plate.o;if(o&&o.userData.f2&&!o.userData.one)o.userData.f2.rotation.y=PI;return r;};}
@@ -26,7 +26,7 @@ for(const n of['whole','food','plate']){const c0=Cook.prototype[n];Cook.prototyp
 /* ================= in one hand ================= */
 const v3=(x,y,z)=>new V3(x,y,z),HOLD=FOOD2.hold;Object.assign(HOLD,{
  f_smoothie:{tip:v3(-.032,.178,-.014),yaw:1.95,t:[.10,.16],r:.040,y:.045,st:1},f_lemonade:{tip:v3(-.026,.190,-.012),yaw:2.0,t:[.10,.16],r:.036,y:.060,st:1},f_shake:{tip:v3(.034,.196,-.010),yaw:-1.86,t:[.10,.16],r:.030,y:.062,st:1},
- f_hotchoc:{tip:v3(0,.082,.044),yaw:PI/2,ty:1,t:[.35,1.05],r:.048,y:.040},f_cappu:{tip:v3(0,.066,.047),yaw:PI/2,ty:1,t:[.35,1.05],r:.046,y:.036},f_icecream:{tip:v3(0,.150,.02),yaw:0,t:[.42,.55],r:.024,y:.060,ice:1}});
+ f_hotchoc:{tip:v3(0,.082,.044),yaw:PI/2,ty:1,t:[.35,1.05],r:.066,y:.030},f_cappu:{tip:v3(0,.066,.047),yaw:PI/2,ty:1,t:[.35,1.05],r:.068,y:.024},f_icecream:{tip:v3(0,.150,.02),yaw:0,t:[.42,.55],r:.024,y:.060,ice:1}});
 /* how far up it is, how much is left, the little nod of each mouthful */
 const drink=(t,D)=>{let left=1,nod=0;if(D.ice){const a=plateAt(t);left=a.left;nod=a.nod;}else{left=1-.96*sm(.45,2.0,t);for(const b of PLATE_BITE)nod=Math.max(nod,.5*Math.max(0,1-Math.abs(t-b)/.2));}return{e:sm(0,.38,t)*(1-sm(PLATE_DUR-.42,PLATE_DUR,t)),left,nod};};
 const _q=new THREE.Quaternion(),_y=new V3(0,1,0),X_=new V3(1,0,0);
