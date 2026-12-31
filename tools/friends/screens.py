@@ -31,7 +31,7 @@ def click(sel):
 def type_(t):do(*[['key','Space' if c==' ' else c] for c in t])
 def state(n,more=''):ev("FAKE.calls.length=0;FAKE.set('%s'%s);if($('menuWrap').hidden)openMenu('co');else menuTab('co');STEP(2,.05);1"%(n,more));time.sleep(.45);ev('STEP(1,.05);1')
 def fake():
-    ev(open(os.path.join(HERE,'fake-co.js')).read());ev("window.WRN=window.WRN||(()=>{const L=[],w0=console.warn;console.warn=(...a)=>{L.push(a.map(String).join(' ').slice(0,300));w0(...a);};return L;})();window.RR0=window.RR0||renderer.render;renderer.render=()=>{renderer.info.render.frame++;};window.FRI=window.FRI||setInterval(()=>renderer.info.render.frame++,16);1")
+    ev(open(os.path.join(HERE,'fake-co.js')).read());ev("window.WRN=window.WRN||(()=>{const L=[],w0=console.warn;console.warn=(...a)=>{L.push(a.map(String).join(' ').slice(0,300));w0(...a);};return L;})();window.RR0=window.RR0||renderer.render;window.RR1=renderer.render=()=>{renderer.info.render.frame++;};window.FRI=window.FRI||setInterval(()=>renderer.info.render.frame++,16);1")
 def game():
     for f in('../items/lot.js','../worlds/go.js'):ev(open(os.path.join(HERE,f)).read())
     ev("GOTO('nhome')");ev("if(!fp)backHere();STEP(3,.05);1")
@@ -127,7 +127,7 @@ def pictures(d,L):
     for z in L or['1920,1080']:
         post('size',z)
         for s in ALL:
-            state(s);until("!COS.face.q.length&&!COS.face.J",25);time.sleep(.5);ev('STEP(1,.05);1');open('%s/%s_%s.jpg'%(d,s,z.replace(',','x')),'wb').write(raw('shot'))
+            state(s);until("!COS.face.q.length&&!COS.face.J",25);time.sleep(.5);ev('renderer.render=RR0;STEP(1,.02);renderer.render=RR1;1');open('%s/%s_%s.jpg'%(d,s,z.replace(',','x')),'wb').write(raw('shot'))
         print(z,len(ALL),'pictures in',d,flush=True)
 A=sys.argv[1:]
 if A[:1]==['pictures']:post('reload','1920,1080');game();fake();pictures(A[1],A[2:]);sys.exit()
