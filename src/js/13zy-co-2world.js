@@ -27,7 +27,7 @@ const whole=(st,all)=>{if(st===state)WCL.sync();for(const t of TAB){const M=T.ge
 function*round(){for(;;){let n=0;const st=src();if(!st){yield;continue;}WCL.sync();for(const t of TAB){const M=T.get(t),X=st[t]||{};for(const k of Object.keys(X)){if(k in X)see1(t,k,X[k]);if(++n>=260){n=0;yield;if(src()!==st)break;}}if(src()!==st)break;for(const k of[...M.keys()])if(!(k in X))see1(t,k,undefined,1);}if(src()===st)for(const k of ONE)see1('*',k,st[k]);yield;}}
 const send=()=>{if(!out.length)return;const c=out;out=[];seq++;COW.sent+=c.length;for(const p of CO.P.values())if(p.w)CO.send('ch',{n:seq,c},{to:p.id});};
 const begin=()=>{if(T)return;T=new Map(['*',...TAB].map(t=>[t,new Map()]));B=new Map();seq=0;out=[];at=round();const st=src()||saved();if(st)whole(st,1);out=[];};
-COW.end=()=>{T=B=at=null;out=[];COW.wait.clear();COW.many=0;COW.ready=0;COW.T=null;COW.sk=null;L=null;};
+COW.end=()=>{T=B=at=null;out=[];anew();COW.ready=0;COW.T=null;COW.sk=null;L=null;};
 COW.pack=()=>{begin();const st=src();if(st){whole(st,1);send();}const t={};for(const[n,M]of T){const o=t[n]={};for(const[k,s]of M)o[k]=JSON.parse(s);}return{n:seq,h:CO.hid0,t,s:skyNow()};};
 CO.kind('want',{from:'any',calm:8000,clean:()=>1,do:(d,by)=>{if(CO.role!=='host')return;const p=CO.P.get(by);if(!p)return;const o=COW.pack();p.w=1;CO.send('pl',o,{to:by});}});
 /* ================= its sky ================= the ring it goes round on, how fast it turns, the host's clock with what he has slept */
@@ -64,7 +64,10 @@ COW.open=d=>{d=C.obj(d);const t=d&&C.obj(d.t);if(!t||!Number.isInteger(d.n))retu
   for(const q of TAB){const M=C.obj(t[q])||{},K=Object.keys(M);if(K.length>(MOST[q]||6e4))return null;for(const k of K){if(++n>60000)return null;const r=rec1(q,k,M[k]);if(r)st[q][k]=r;}}
   for(const q of['walls','floors','items'])for(const k in st[q])if(st[q][k].lot&&!st.lots[st[q][k].lot])delete st[q][k];
   const s=skyOk(d.s)||{i:2,R:st.size/2,d:480,t:0};st.nature=st.nature||1;st.loose=st.loose||1;st.friend=1;st.visit='friend';st.savedAt=1;st.credits=0;WX=st.wild?{...st.wild.x}:{};return{st,n:d.n,h:d.h==='home'?'home':'nhome',s};};
-CO.kind('ch',{from:'host',clean:d=>{d=C.obj(d);if(!d||!Number.isInteger(d.n)||!Array.isArray(d.c)||d.c.length>30000)return null;const c=[];for(const q of d.c){if(!Array.isArray(q)||q.length<2)continue;const[t,k,r]=q;if(t==='*'){const v=one1(k,r);if(v!==undefined)c.push(['*',k,v]);}else if(TAB.includes(t)){const v=rec1(t,k,r??null);if(v!==undefined)c.push([t,k,v]);}}return{n:d.n,c};},do:d=>{if(d.n<COW.next||COW.wait.has(d.n))return;/* they wait while he flies and lands. A mountain of them isn't a planet any more */if(COW.wait.size>=9000||(COW.many+=d.c.length)>3e5){CO.hang('bad');return;}COW.wait.set(d.n,d.c);}});
+CO.kind('ch',{from:'host',clean:d=>{d=C.obj(d);if(!d||!Number.isInteger(d.n)||!Array.isArray(d.c)||d.c.length>30000)return null;const c=[];for(const q of d.c){if(!Array.isArray(q)||q.length<2)continue;const[t,k,r]=q;if(t==='*'){const v=one1(k,r);if(v!==undefined)c.push(['*',k,v]);}else if(TAB.includes(t)){const v=rec1(t,k,r??null);if(v!==undefined)c.push([t,k,v]);}}return{n:d.n,c};},do:d=>{if(d.n<COW.next||COW.wait.has(d.n))return;COW.wait.set(d.n,d.c);if((COW.many+=d.c.length)>4e4+2*COW.sq||++COW.got>600)squeeze();}});
+/* they wait while he flies and lands, and while his window is covered: then for hours. Of numbers in a row only the newest of each record is kept, with the last number. A mountain of different ones isn't a planet any more */
+const NIL=[],squeeze=()=>{let M=new Map(),was=null,all=0;COW.got=0;const lay=()=>{if(M.size)COW.wait.set(was,[...M.values()]);all+=M.size;M=new Map();};for(const n of[...COW.wait.keys()].sort((a,b)=>a-b)){if(was!==null&&n!==was+1)lay();for(const q of COW.wait.get(n)){const k=q[0]+'\n'+q[1];M.delete(k);M.set(k,q);}COW.wait.set(n,NIL);was=n;}lay();COW.many=COW.sq=all;if(all>2e5||COW.wait.size>2e5)CO.hang('bad');};
+/* a visit begins or is over: its numbers count from the start again */const anew=()=>{COW.wait.clear();COW.next=COW.many=COW.sq=COW.got=0;};
 /* ================= the guest: changes ================= */
 let L=null;/* what stands here when all is right: table → key → text */
 const redo=new Set(),lotRedo=new Set(),learn=new Set(),calm=new Map();let house=0,sky1=0,fill1=0,big=0,wet=0,path1=0,line1=0,mark=0,com=0,heal=null,busy=0;
@@ -122,7 +125,7 @@ CO.tick.push(dt=>{
   if(!L){learnAll();for(const[q,s]of said)if(L.get('items').has(q.slice(6)))L.get('items').set(q.slice(6),s);said.clear();learn.clear();heal=watch();return;}if(learn.size){for(const q of learn){const i=q.indexOf('\n'),t=q.slice(0,i),k=q.slice(i+1),M=L.get(t);if(t==='*'){if(k!=='wild')M.set(k,JSON.stringify(state[k]));continue;}const r=(state[t]||{})[k],s=r&&(said.get(q)||textOf(t,r));if(s===undefined)M.delete(k);else M.set(k,s);}learn.clear();said.clear();}
   if(heal)heal.next();});
 {const c0=commit;commit=function(){const r=c0.apply(this,arguments);if(T)full=1;return r;};}
-CO.when('end',()=>COW.end());CO.when('start',()=>{st0=null;COW.wait.clear();COW.many=0;COW.heals=0;COW.sent=0;COW.sick.clear();COW.restless.clear();});
+CO.when('end',()=>COW.end());CO.when('start',()=>{st0=null;anew();COW.heals=0;COW.sent=0;COW.sick.clear();COW.restless.clear();});
 COW.stat=()=>({seq,next:COW.next,wait:COW.wait.size,redo:redo.size,heals:COW.heals,sick:[...COW.sick.values()].filter(b=>b.n>6).map(b=>b.s),restless:[...COW.restless.values()],T:T?[...T.values()].reduce((a,M)=>a+M.size,0):0,L:L?[...L.values()].reduce((a,M)=>a+M.size,0):0});
 /* the two planets compared (tests): what differs between the host's texts and the state given */
 COW.diff=(o,st=state)=>{const D=[];for(const t of TAB){const A=o.t[t]||{},X=st[t]||{};for(const k in A)if(textOf(t,A[k])!==textOf(t,X[k]))D.push([t,k,textOf(t,A[k])?.slice(0,160),textOf(t,X[k])?.slice(0,160)]);for(const k in X)if(!(k in A)&&textOf(t,X[k])!==undefined)D.push([t,k,null,textOf(t,X[k]).slice(0,160)]);}
