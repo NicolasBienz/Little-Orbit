@@ -6,7 +6,7 @@
   },
   {
    "why": "code: looking up a part of the page, a font, a class, a drawing instruction",
-   "ctx": "(querySelector(All)?|closest|matches|setAttribute|getElementById|addEventListener|createElement|classList\\.\\w+)\\(|\\.font$|=\\w*\\.font$|\\.className$"
+   "ctx": "(querySelector(All)?|closest|matches|setAttribute|getElementById|createElement|classList\\.\\w+)\\(\\d\\)[^=]*$|addEventListener\\(0\\)$|\\.font$|=\\w*\\.font$|\\.className$"
   },
   {
    "why": "code: comparing one word with another",
@@ -830,7 +830,27 @@
    "Line boss",
    "Chief engineer",
    "Master of the Clockwork",
-   "A penguin enclosure and a ticket booth"
+   "A penguin enclosure and a ticket booth",
+   "Nothing to build for mining yet.",
+   "Nothing to build for factories yet.",
+   "Nothing magical to build yet.",
+   "Fly to Inkwell to unlock the cartoon builds.",
+   "Unlock [] builds in the skill tree: press K",
+   "Unlock Management builds in the skill tree: press K",
+   "Unlock Neon City builds in the skill tree: press K",
+   "Fly to Bolon and work a shift for one of its managers to get a licence, or press K for the Management skills",
+   "Unlock magic builds in the skill tree (K), or light the towers of Lumbra",
+   "A market stall",
+   "A bar counter with stools",
+   "A front desk with a room key for every guest",
+   "A penguin enclosure",
+   "Belts, turns, splitters and ramps, a Loader, a Sell box and a Storage box",
+   "The Fabricator turns one material into another: planks, bricks, bolts, glass, metal, plastic. The Combiner takes two belts and makes two materials into chips, toys, chairs, light bulbs, motors and robots",
+   "Recruit every alien helper",
+   "Land on a moon",
+   "🚧 Coming in a later update",
+   "[] unlocked · you'll be able to fly there in a future update",
+   "Nobody has landed there yet."
   ],
   "only in the test build": [
    "the real weather",

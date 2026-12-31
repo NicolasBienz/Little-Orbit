@@ -66,7 +66,6 @@
 ## On the screen
 
 - **SCREEN:** New in your build menu under Magic: [names of the things]
-- **SCREEN:** Unlock magic builds in the skill tree (K), or light the towers of Lumbra
 - **SCREEN:** 📔 New in your Diary: [who it is] · press J
 
 ## Achievements

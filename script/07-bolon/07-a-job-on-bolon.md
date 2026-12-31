@@ -27,10 +27,6 @@
 
 - New shift
 
-## Errands and licences
-
-- **SCREEN:** Fly to Bolon and work a shift for one of its managers to get a licence, or press K for the Management skills
-
 ## Your rank
 
 *From the first to the last:* Newcomer · Helper · Regular hand · All-rounder · Star of the town · Shift leader · House manager · Partner · Boss of Bolon
