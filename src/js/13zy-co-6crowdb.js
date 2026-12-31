@@ -56,4 +56,18 @@ KIND.r={n:m=>m.length===6?6:0,info:a=>Array.isArray(a)&&typeof a[0]==='string'&&
   drop(e){const i=RB.L.indexOf(e.N);if(i>=0)RB.L.splice(i,1);}};
 COC.DRAW.push(dt=>{if(J&&J.next().done)J=null;const L=RL();if(L.length||KIND.r.on)rbIn(()=>{KIND.r.on=L.length;if(!MCR.root)return;MCR.root.visible=L.length>0;MCLIFE.t+=dt;mcrPoseAll(dt,MCLIFE.t);mcrBubTick(dt);mcrDraw();});});
 COC.END.push(()=>{J=null;KIND.r.on=0;if(RBCTX[0][1].root)RBCTX[0][1].root.visible=false;});
+/* ================= the restaurant's menu card (13zx-biz-rest-8-menu3): the board over the till, cards on the tables and in the guests' hands, the chalkboard ================= */
+const X=RMC.co,_q=new THREE.Quaternion(),r2=v=>rnd(v*200),at=(p,q)=>[r2(p.x),r2(p.y),r2(p.z),r2(q.x),r2(q.y),r2(q.z),r2(q.w)],un=a=>({p:new V3(a[0]/200,a[1]/200,a[2]/200),q:new THREE.Quaternion(a[3],a[4],a[5],a[6]).normalize()});let CARD=null;const h0=RMC.host;RMC.host=w=>w==='friend'?CARD:h0?h0(w):null;
+SRC.push(()=>{const K=X.now();if(!K||!RSL.V||!RSL.ready)return;let c=K.coS;if(!c||(c.t-=1)<0){const S=RMC.shown(),g=S?RMC.sig(S):'';if(!S)return;if(!c||c.s!==g)c=K.coS={s:g,st:{l:S.look,n:S.title.slice(0,40),h:S.hot||'',d:S.lines.map(q=>[q.id,rnd(q.price),q.out?1:0])}};c.t=5;}
+  if(!K.coI)K.coI=[K.B?[...at(K.B.position,K.B.quaternion),rnd(K.hw*100)]:0,K.sp.slice(0,30).map(z=>at(z.p,z.q))];put(K,'c',K.B?K.B.position:K.sp.length?K.sp[0].p:_a.copy(K.V.till.p),NIL,c.st,K.coI);});
+KIND.c={n:m=>m.length===1?1:0,info:a=>{if(!Array.isArray(a))return null;const b=mAt(a[0],8);return{b,t:(Array.isArray(a[1])?a[1]:[]).slice(0,30).map(t=>mAt(t,7)).filter(Boolean)};},
+  st:s=>{s=obj(s);if(!s)return null;const d=(Array.isArray(s.d)?s.d:[]).slice(0,RMC.MOST).filter(q=>Array.isArray(q)&&typeof q[0]==='string'&&Object.hasOwn(PLATES,q[0])).map(q=>[q[0],int(q[1],0,1e7),q[2]?1:0]);return{l:typeof s.l==='string'&&Object.hasOwn(RMC.LOOK,s.l)?s.l:'plain',n:CO.C.txt(s.n,40)||'Restaurant',h:d.some(q=>q[0]===s.h)?s.h:null,d};},
+  make(e){const K=e.C=X.sheets({gr:0,lev:()=>0},COC.root),{b,t}=e.info;if(b){const z=un(b),B=new THREE.Group(),hw=Math.min(.93,Math.max(.4,b[7]/100));B.position.copy(z.p);B.quaternion.copy(z.q);X.board(K,B,hw);K.g.add(X.quiet(B));K.B=B;K.bl=0;}K.sp=t.map(a=>({...un(a),l:0}));X.rest(K);e.t=0;},
+  set(e){const s=e.st;CARD=e.card={title:s.n,look:s.l,hot:s.h,lines:s.d.map(([id,price,out])=>({id,s:RMC.sec(id),n:PLATES[id].n,price,out}))};for(const o of E.values())if(o.o&&o.info.i==='chalk'&&o.st.x)o.o.userData.paint(o.st.x);},
+  step(e,dt){const K=e.C;if((e.t-=dt)<=0){e.t=.25;X.draw(K);}X.tents(K);},
+  drop(e){if(CARD===e.card)CARD=null;X.kill(e.C);}};
+COC.DRAW.push(()=>{for(const e of E.values())if(e.K===KIND.c)X.hands(e.C,COC.folk());});
+/* ================= marmot and alien who go along with the host: his walk is worked out here, from how fast he goes ================= */
+COC.pal=k=>{if(k==='marmot'){const g=marmotModel();let t=0;g.userData.step=(dt,e)=>marmotPose(g.userData.P,dt,{t:t+=dt,walk:Math.min(1,(e.spd||0)/.6)});return g;}
+  if(!alien)return null;const u=alien.userData;let g;try{alien.userData={};g=alien.clone(true);}finally{alien.userData=u;}const b=g.children[alien.children.indexOf(u.body)];let t=0,v=0;if(b){b.position.set(0,0,0);b.rotation.set(0,0,0);g.userData.step=(dt,e)=>{t+=dt;v+=(Math.min(1,(e.spd||0)/.6)-v)*Math.min(1,dt*8);b.rotation.x=.26*v+.04*Math.sin(t*2)*(1-v);b.rotation.z=.07*v*Math.sin(t*10);};}return g;};
 }
