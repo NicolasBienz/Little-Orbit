@@ -11,31 +11,34 @@ var LST={on:new Set(),K:{milk:0,tape:1,rope:2,pix:3,hid:4,spot:5,edge:6},SP:{s:.
 {const PI=Math.PI,TAU=PI*2,C3=c=>new THREE.Color(c),PALE=C3(0xfff4e4),F3=(a,n)=>new THREE.Float32BufferAttribute(a,n),{V}=SHP;
 /* ================= the look as one finish ================= */
 const MD={s:0,b:0,c:0,k:0,m:0,r:1,u:2,t:3,z:4},NEW={r:'Rainbow',u:'Running light',t:'Two colours',z:'Sparkle'},own=L=>L.lx&&NEW[L.lx];
-LST.id=L=>{const c=L.n,m=L.lx&&(LED.MODE[L.lx]||NEW[L.lx])?L.lx:'s',b=LED.BR[L.lb]?L.lb:'n',d=m==='t'?L.n2||'ldneu':c,v='bcrutz'.includes(m)&&LST.SP[L.lv]?L.lv:'n',id=['ls',c,d,m,v,b].join('~');if(!DFIN[id]){const f=DFIN[c];finAdd(id,f.name,'n',f.c,{ld:1,lst:1,fx:m,br:LED.BR[b],i:2,base:c,b2:d,sp:LST.SP[v]});}return id;};
+LST.id=L=>{const c=L.n,m=L.lx&&(LED.MODE[L.lx]||NEW[L.lx])?L.lx:'s',b=LED.BR[L.lb]?L.lb:'n',d=m==='t'?L.n2||'ldneu':c,v='bcrutz'.includes(m)&&LST.SP[L.lv]?L.lv:'n',id=['ls',c,d,m,v,b].join('~');if(!DFIN[id]){const f=DFIN[c];finAdd(id,f.name,'n',f.c,{ld:1,lst:1,fx:m,br:LED.BR[b],i:1,e:f.e,base:c,b2:d,sp:LST.SP[v]});}return id;};
 {const l0=LED.look;LED.look=(def,L)=>{if(!LST.on.has(def.id)||!L.n)return l0(def,L);const id=LST.id(L);return{...L,n:id,led:id};};}
 {const c0=LED.ck;LED.ck=id=>{const f=DFIN[id];return f.lst?f.fx==='r'||f.fx==='c'||f.fx==='t'&&!/^ld(wrm|neu|col)$/.test(f.b2)||!/^ld(wrm|neu|col)$/.test(f.base)?1:0:c0(id);};}
 /* what it gives as a whole just now: for the pool's light and the room */
 const N=new Map();
-{const n0=LED.now;LED.now=id=>{const f=DFIN[id];if(!f.lst)return n0(id);const t=LED.T.value;let q=N.get(id);if(!q)N.set(id,q={c:C3(f.c),p:C3(0),c0:C3(f.c),d:C3(DFIN[f.b2].c),hs:C3(f.c).getHSL({}),k:1,t:-1});if(q.t===t)return q;q.t=t;const b=f.br,s=t*f.sp;q.k=b;
+{const n0=LED.now;LED.now=id=>{const f=DFIN[id];if(!f.lst)return n0(id);const t=LED.T.value;let q=N.get(id);if(!q)N.set(id,q={c:C3(f.c),e:LED.body(id),p:C3(0),c0:C3(f.c),d:C3(DFIN[f.b2].c),hs:C3(f.c).getHSL({}),k:1,t:-1});if(q.t===t)return q;q.t=t;const b=f.br,s=t*f.sp;q.k=b;
    if(f.fx==='b')q.k=b*(.30+.70*Math.pow(.5-.5*Math.cos(s*TAU/5.6),1.25));
    else if(f.fx==='c')hue(q.c,q.hs.h+s/26);
    else if(f.fx==='k')q.k=b*(.80+.12*Math.sin(t*5.1)*Math.sin(t*3.3+1)+.08*Math.sin(t*9.7+2)*Math.sin(t*4.1));
    else if(f.fx==='m'){const[a,n]=LED.beat();q.k=b*(.46+.62*a);if(q.hs.s>.35)q.c.setHSL((q.hs.h+(n%4)*.045-.06+1)%1,q.hs.s,q.hs.l);}
    else if(f.fx==='r')hue(q.c,.5-s*.12).lerp(PALE,.45);else if(f.fx==='u')q.k=b*.62;else if(f.fx==='t')q.c.copy(q.c0).lerp(q.d,.5);else if(f.fx==='z')q.k=b*.75;
-   q.p.copy(q.c).lerp(PALE,.55);return q;};}
+   if(f.fx==='c'||f.fx==='m')LED.em(q.c,q.e);q.p.copy(q.c).lerp(PALE,.55);return q;};}
 const _h=C3(0),hue=(c,h)=>{h=((h%1)+1)%1;c.setHSL(h,1,.5);_h.setHSL((h+.02*Math.sin(h*TAU*3)+1)%1,1,.5);return c.lerp(_h,.5);};
 /* ================= the rows ================= */
-{const r0=styRows;styRows=function(def,st){const R=r0(def,st);if(R.lst||!LST.on.has(def.id))return R;R.lst=1;for(let i=R.length;i--;)if(/^l[xbv]$|^n2$/.test(R[i][0]))R.splice(i,1);const M={...LED.MODE,...NEW},d=st.d||{},at=R.findIndex(r=>r[0]==='n')+1,c2=[...FSETS.LED];
-   R.splice(at,0,['n2','Second colour',c2,d.n2||'ldpin']);R.push(['lx','Mode',Object.keys(M),d.lx||'s',M,1],['lv','Speed',['s','n','q'],'n',{s:'Slow',n:'Normal',q:'Fast'},1],['lb','Brightness',Object.keys(LED.BRI),d.lb||'n',LED.BRI,1]);return R;};}
+{const r0=styRows;styRows=function(def,st){const R=r0(def,st);if(R.lst||!LST.on.has(def.id))return R;R.lst=1;for(let i=R.length;i--;)if(/^l[xbv]$|^n2$/.test(R[i][0]))R.splice(i,1);const M={...LED.MODE,...NEW},d=st.d||{},at=R.findIndex(r=>r[0]==='n'),n=R.splice(at,1);
+   R.unshift(...n,['n2','Second colour',FSETS.LED,d.n2||'ldpin'],['lx','Mode',Object.keys(M),d.lx||'s',M,1],['lv','Speed',['s','n','q'],'n',{s:'Slow',n:'Normal',q:'Fast'},1],['lb','Brightness',Object.keys(LED.BRI),d.lb||'n',LED.BRI,1]);return R;};}
 {const h0=styHid;styHid=function(def,L,k){if(LST.on.has(def.id)){const m=L.lx||'s';if(k==='n2')return m!=='t';if(k==='lv')return!'bcrutz'.includes(m);if(k==='n')return m==='r';const st=def.sty.by[L.s];if(st.hid&&st.hid.includes(k))return true;}return h0(def,L,k);};}
 /* ================= the shader ================= */
 const GL=`
-uniform vec3 uL1,uL2;uniform vec4 uLm,uLn;uniform float uLt;
+uniform vec3 uL1,uL2,uHu[13];uniform vec4 uLm,uLn;uniform float uLt;
 float lsW(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}
-vec3 lsHue(float h){vec3 c=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);c=c*c*(3.-2.*c);return c*c*.94+.06*c;}
+vec3 lsHue(float h){h=fract(h)*12.;int i=int(h);return mix(uHu[i],uHu[i+1],h-float(i));}
 float lsH(float n){return fract(sin(n*127.1+311.7)*43758.5453);}
+vec3 lsTint(vec3 e){return mix(e/max(.1,max(e.r,max(e.g,e.b))),vec3(1.),.10);}
+/* what a milky cover is made of: off nearly white with a breath of its colour; on, daylight takes the colour too, or it would be pale by day */
+vec3 lsBody(vec3 e){return uLm.w>.5?.34*lsTint(e):mix(vec3(.80),uL1,.12);}
 /* its colour and how bright at p, metres along the wave; n: which lamp of the strip */
-vec4 lsAt(float p,float n){float t=uLt*uLm.y,m=uLm.x;if(m<.5)return uLn;if(m<1.5)return vec4(lsHue(fract(p*.5-t*.12)),uLn.a);
+vec4 lsAt(float p,float n){float t=uLt*uLm.y,m=uLm.x;if(m<.5)return uLn;if(m<1.5)return vec4(lsHue(p*.5-t*.12),uLn.a);
  if(m<2.5){float x=fract(p*.5-t*.35);return vec4(uL1,uLn.a*(.17+1.15*x*x*x*(1.-lsW(.90,1.,x))));}
  if(m<3.5)return vec4(mix(uL1,uL2,lsW(.22,.78,.5-.5*cos(6.28318*(p*.5-t*.05)))),uLn.a);
  float h=lsH(n),q=.5+.5*sin(t*(1.1+h*1.6)+h*41.);q*=q;return vec4(uL1,uLn.a*(.36+1.25*q*q*q));}
@@ -44,10 +47,10 @@ varying vec4 vLs;
 `,VM=`
 {float c=floor(uv.y),b=floor(c/32.);c-=b*32.;float a=floor(c/8.);vLs=vec4(uv.x,(fract(uv.y)-.01)/.98,uv.x,c-a*8.);if(a>.5)vLs.z=dot((modelMatrix*vec4(transformed,1.)).xyz,normalize(a<1.5?modelMatrix[0].xyz:modelMatrix[1].xyz))+b;}
 `,FM=`
-{float u=vLs.x,v=clamp(vLs.y,0.,1.),K=floor(vLs.w+.5),nv=clamp(dot(normal,normalize(vViewPosition)),0.,1.),w=abs(v*2.-1.);vec3 D=vec3(.80),E=vec3(0.),W=vec3(1.,.96,.90);float ro=.34;
+{float u=vLs.x,v=clamp(vLs.y,0.,1.),K=floor(vLs.w+.5),nv=clamp(dot(normal,normalize(vViewPosition)),0.,1.),w=abs(v*2.-1.);vec3 D=vec3(.80),E=vec3(0.),W=vec3(1.25,1.1,.85);float ro=.34;
  if(K<.5||K>2.5&&K<3.5){/* a milky cover: pale in the middle, full colour towards its edges. pixels: five centimetres each */
   float pp=vLs.z,n=0.,sep=0.;if(K>2.5){n=floor(u*20.);pp+=(n+.5)/20.-u;float f=fwidth(u)*20.,x=abs(fract(u*20.)-.5)*2.;sep=lsW(.80-f,1.,x)*(1.-lsW(.5,1.6,f))*.62;}else n=floor(u*12.);
-  vec4 q=lsAt(pp,n);float h=(1.-w*w)*(.25+.75*nv);h*=h;E=mix(q.rgb,W,.22*h)*q.a*(.74+1.0*h)*(1.-sep);D=mix(vec3(.80),uL1,.09)*(1.-.55*sep);}
+  vec4 q=lsAt(pp,n);float h=(1.-w*w)*(.25+.75*nv);h*=h;E=mix(q.rgb,W,.13*h)*q.a*(.70+.44*h)*(1.-sep);D=lsBody(q.rgb)*(1.-.55*sep);}
  else if(K<1.5){/* the bare strip under its clear skin: a chip every 2.5 cm, a resistor between, every 10 cm a place to cut */
   float P=.025,f=fwidth(u)/P,k=1.-lsW(.30,.75,f),n=floor(u/P),x=(u/P-n-.5)*P,y=(v-.5)*.0165,aa=fwidth(u)*.7+.00004,ay=fwidth(v)*.0165*.7+.00004;vec4 q=lsAt(vLs.z+x*-1.,n);
   float g=mod(n,4.),chip=lsW(aa,-aa,abs(x)-.0040)*lsW(ay,-ay,abs(y)-.0040),dt=length(vec2(x,y)),eye=lsW(aa,-aa,dt-.0030);
@@ -55,21 +58,22 @@ varying vec4 vLs;
   float cut=n2<.5?1.:0.,pad=cut*lsW(aa,-aa,abs(abs(x2)-.0024)-.0014)*lsW(ay,-ay,abs(mod(y+.0062,.0031)-.00155)-.00085)*step(abs(y),.0060),line=cut*lsW(aa,-aa,abs(x2)-.00022);
   float tr=.5+.5*sin(y*2600.),pcb=lsW(ay,-ay,abs(y)-.0066);
   D=mix(vec3(.62,.64,.66),vec3(.90,.89,.86)-.05*tr,pcb);D=mix(D,vec3(.95),chip);D=mix(D,vec3(.93,.80,.34),eye*.85);D=mix(D,vec3(.06),res);D=mix(D,vec3(.62,.62,.6),(res-rb));D=mix(D,vec3(.72,.38,.16),pad);D=mix(D,vec3(.10),line*.8);D=mix(vec3(.80,.78,.72),D,k);ro=.16;
-  float a=exp(-dt*dt/.0000085),b=exp(-dt*dt/.00009);vec3 e=q.rgb*(.16+.62*b*pcb+chip*1.25)+mix(q.rgb,W,.72)*(a*5.2+eye*1.6);E=mix(mix(q.rgb,W,.10)*1.30*(1.-w*w*.5),e,k)*q.a;}
+  float a=exp(-dt*dt/.0000085),b=exp(-dt*dt/.00009);vec3 e=q.rgb*(.12+.55*b*pcb+chip*.8)+mix(q.rgb,W,.42)*(a*2.6+eye*.8);E=mix(mix(q.rgb,W,.06)*1.06*(1.-w*w*.45),e,k)*q.a;D=mix(D,D*lsTint(q.rgb),.55*uLm.w);}
  else if(K<2.5){/* a clear hose with little bulbs in it */
   float P=.05,f=fwidth(u)/P,k=1.-lsW(.30,.75,f),n=floor(u/P),x=(u/P-n-.5)*P;vec4 q=lsAt(vLs.z-x,n);float y=.5*sqrt(max(0.,1.-nv*nv)),b=exp(-x*x/.00010)*exp(-y*y/.030),s=exp(-x*x/.0005);
-  D=mix(vec3(.62,.63,.62),mix(vec3(.62),uL1,.35),.4)*(.72+.28*nv);D=mix(D,vec3(.45,.42,.38),exp(-pow(abs(abs(v-.5)-.07)/.016,2.))*.5*k);ro=.12;
-  E=mix(mix(q.rgb,W,.08)*(.50+.60*nv),q.rgb*(.34+.66*s)*(.5+.5*nv)+mix(q.rgb,W,.55)*b*3.2,k)*q.a;}
+  D=mix(vec3(.62),lsBody(q.rgb),.55)*(.72+.28*nv);D=mix(D,vec3(.45,.42,.38),exp(-pow(abs(abs(v-.5)-.07)/.016,2.))*.5*k);ro=.12;
+  E=mix(mix(q.rgb,W,.06)*(.50+.55*nv),q.rgb*(.34+.60*s)*(.5+.5*nv)+mix(q.rgb,W,.40)*b*2.2,k)*q.a;}
  else if(K<4.5){/* the light round a strip you don't see: brightest beside it (v = 0) */
-  vec4 q=lsAt(vLs.z,floor(u*12.));E=mix(q.rgb,W,.14*exp(-v*6.))*q.a*(1.35*exp(-v*3.2)+.10*(1.-v));D=vec3(.86);ro=.8;}
+  vec4 q=lsAt(vLs.z,floor(u*12.));E=mix(q.rgb,W,.10*exp(-v*6.))*q.a*(1.05*exp(-v*3.2)+.10*(1.-v));D=vec3(.86);ro=.8;}
  else if(K<5.5){/* a round glass */
-  vec4 q=lsAt(vLs.z,floor(u*7.));float h=exp(-v*v*2.6);E=mix(q.rgb,W,.30*h)*q.a*(.55+1.35*h)*(1.-.5*lsW(.86,1.,v));D=mix(vec3(.80),uL1,.08)*(1.-.3*lsW(.86,1.,v));ro=.22;}
+  vec4 q=lsAt(vLs.z,floor(u*7.));float h=exp(-v*v*2.6);E=mix(q.rgb,W,.14*h)*q.a*(.62+.55*h)*(1.-.5*lsW(.86,1.,v));D=lsBody(q.rgb)*(1.-.3*lsW(.86,1.,v));ro=.22;}
  else{/* the edge of a clear sheet that catches the light */
-  vec4 q=lsAt(vLs.z,floor(u*12.));E=mix(q.rgb,W,.18)*q.a*.55;D=vec3(.75,.82,.82);ro=.1;}
+  vec4 q=lsAt(vLs.z,floor(u*12.));E=q.rgb*q.a*.45;D=vec3(.75,.82,.82);ro=.1;}
  float air=.88+.12*nv;diffuseColor.rgb=D*air;roughnessFactor=ro;totalEmissiveRadiance=E*uLm.w;}
 `;
-const unis=(id,on)=>{const f=DFIN[id],v=c=>{const q=C3(DFIN[c].c);return new THREE.Vector3(q.r,q.g,q.b);},a=v(f.base);return{uL1:{value:a},uL2:{value:v(f.b2)},uLm:{value:new THREE.Vector4(MD[f.fx]||0,f.sp,0,on)},uLn:{value:new THREE.Vector4(a.x,a.y,a.z,f.br)},uLt:LED.T};},
- live=(m,id,U)=>{if('bckm'.includes(DFIN[id].fx))m.onBeforeRender=()=>{const q=LED.now(id);U.uLn.value.set(q.c.r,q.c.g,q.c.b,q.k);};return m;},
+/* the rainbow: twelve steps of hue as light to send, evened out like LED.now */const HU=[...Array(13)].map((_,i)=>{const q=LED.em(hue(C3(0),i/12),C3(0));return new THREE.Vector3(q.r,q.g,q.b);});
+const unis=(id,on)=>{const f=DFIN[id],v=c=>{const q=on?LED.body(c):C3(DFIN[c].c);return new THREE.Vector3(q.r,q.g,q.b);},a=v(f.base);return{uHu:{value:HU},uL1:{value:a},uL2:{value:v(f.b2)},uLm:{value:new THREE.Vector4(MD[f.fx]||0,f.sp,0,on)},uLn:{value:new THREE.Vector4(a.x,a.y,a.z,f.br)},uLt:LED.T};},
+ live=(m,id,U)=>{if('bckm'.includes(DFIN[id].fx))m.onBeforeRender=()=>{const q=LED.now(id);U.uLn.value.set(q.e.r,q.e.g,q.e.b,q.k);};return m;},
  make=(id,on)=>{const f=DFIN[id],U=unis(id,on),m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.34,emissive:on?0xffffff:0,emissiveIntensity:on?1:0});m.name=on?'fin_'+id:'ls_off';m.userData.noInk=1;m.userData.iso=1;m.userData.U=U;
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=VS+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>'+VM);s.fragmentShader=VS+GL+s.fragmentShader.replace('#include <emissivemap_fragment>',FM);};m.customProgramCacheKey=()=>'ledstrip';return on?live(m,id,U):m;};
 {const f0=finMat;finMat=function(id){const f=DFIN[id];if(!f||!f.lst)return f0(id);let m=DFM.get(id);if(!m){m=make(id,1);DFM.set(id,m);lampOffM.set(m,make(id,0));}return m;};}
@@ -99,33 +103,33 @@ LST.soft=(P,closed,r0=.03,st=.02)=>{const n=P.length,O=[],add=q=>{const l=O[O.le
    const d=Math.min(r/Math.tan(h),lu*.5,lv*.5),R=d*Math.tan(h),m=[u[0]+v[0],u[1]+v[1]],lm=Math.hypot(...m),cx=q[0]+m[0]/lm*R/Math.sin(h),cy=q[1]+m[1]/lm*R/Math.sin(h),A=[q[0]+u[0]*d-cx,q[1]+u[1]*d-cy],sw=PI-2*h,sg=u[0]*v[1]-u[1]*v[0]>0?-1:1,k=Math.max(3,Math.ceil(sw/.24));for(let j=0;j<=k;j++){const t=sg*sw*j/k;add([cx+A[0]*Math.cos(t)-A[1]*Math.sin(t),cy+A[0]*Math.sin(t)+A[1]*Math.cos(t)]);}}
   return O;};
 LST.lenOf=(L,closed)=>{let s=0;for(let i=closed?0:1;i<L.length;i++){const a=L[(i-1+L.length)%L.length];s+=Math.hypot(L[i][0]-a[0],L[i][1]-a[1]);}return s;};
-/* ================= the soft light beside it ================= */
-/* aW: along, across (both metres), how far the strip is from this surface, half its length (< 0: a figure, uv = its picture) · aC the colour of the surface */
-const WV=`attribute vec4 aW;attribute vec3 aC;attribute vec2 aP;varying vec4 vW;varying vec3 vC;varying float vP;varying vec2 vU;
-void main(){vec4 w=modelMatrix*vec4(position,1.);vW=aW;vC=aC;vU=uv;vP=aW.x;if(aP.x>.5)vP=dot(w.xyz,normalize(aP.x<1.5?modelMatrix[0].xyz:modelMatrix[1].xyz))+aP.y;gl_Position=projectionMatrix*viewMatrix*w;}`,
- WF=`varying vec4 vW;varying vec3 vC;varying float vP;varying vec2 vU;uniform sampler2D uTx;uniform float uK;`+GL+`
-void main(){float I,d,p=vP,s=1.;if(vW.w>0.){d=length(vec2(vW.y,vW.z));I=max(0.,.07*vW.z/(d*d)-.07*vW.z/(vW.z*vW.z+.36));I/=1.+1.5*I;float b=.02+.44*d,x=(vW.x+vW.w)/b,y=(vW.x-vW.w)/b;I*=1./(1.+exp(-4.*x))-1./(1.+exp(-4.*y));}
- else{vec4 t=texture2D(uTx,vU);I=t.r;d=.08;p=atan(t.b,t.g)/3.14159265;s=clamp(length(t.gb)/max(t.r,.0001),0.,1.);}
- vec4 q=lsAt(p,0.);if(uLm.x>3.5)q=vec4(uL1,uLn.a*.72);else if(uLm.x>.5&&uLm.x<1.5)q.rgb=mix(vec3(.36,.33,.36),q.rgb*(.60/(.22+dot(q.rgb,vec3(.21,.72,.07)))),s*(1.-lsW(.05,.5,d)*.45));else if(uLm.x>1.5&&uLm.x<2.5)q.a=mix(q.a,uLn.a*.48,1.-s*(1.-lsW(.05,.45,d)));
- gl_FragColor=vec4(min(q.rgb*q.a*I*uK*vC,vec3(3.)),1.);}`;
+/* ================= the soft light beside it =================
+   Cards just over the wall, the ceiling, the floor. They light what is there as real light would: the card works out how much light falls on that spot already (the usual shader, as if it were white) and multiplies the picture by (1 + its own light / that), so dark lines stay dark and bricks stay bricks.
+   aW: along, across (both metres), how far the strip is from this surface, half its length (< 0: a figure, uv = its picture) · aC: LST.tint of the surface · aP: axis, half */
+const WVS=`attribute vec4 aW;attribute vec3 aC;attribute vec2 aP;varying vec4 lsw;varying vec3 lsc;varying float lsp;varying vec2 lsu;
+`,WFS=`varying vec4 lsw;varying vec3 lsc;varying float lsp;varying vec2 lsu;uniform sampler2D uTx;uniform vec2 uK;`+GL,WM_=`{float I,d,p=lsp,s=1.;if(lsw.w>0.){float r2=lsw.y*lsw.y+lsw.z*lsw.z,x=lsw.x+lsw.w,y=lsw.x-lsw.w;d=sqrt(r2);I=max(0.,.07*lsw.z/r2-.07*lsw.z/(lsw.z*lsw.z+.36));I/=1.+1.5*I;/* a line's light round its ends: two side by side add up to one longer one */I*=.5*(x/sqrt(x*x+r2)-y/sqrt(y*y+r2));}
+ else{vec4 t=texture2D(uTx,lsu);I=t.r;d=.08;p=atan(t.b,t.g)/3.14159265;s=clamp(length(t.gb)/max(t.r,.0001),0.,1.);I/=1.+1.5*I;}
+ vec4 q=lsAt(p,0.);if(uLm.x>3.5)q=vec4(uL1,uLn.a*.72);else if(uLm.x>.5&&uLm.x<1.5)q.rgb=mix(vec3(.55,.42,.55),q.rgb*mix(1.,.55/(.18+dot(q.rgb,vec3(.21,.72,.07))),.6),s*(1.-lsW(.05,.5,d)*.45));else if(uLm.x>1.5&&uLm.x<2.5)q.a=mix(q.a,uLn.a*.48,1.-s*(1.-lsW(.05,.45,d)));
+ gl_FragColor=vec4(min(q.rgb*mix(vec3(1.),lsc,uK.y)*(q.a*I*uK.x)/max(outgoingLight,vec3(.004)),vec3(90.)),1.);}`;
 let none=null;const noTx=()=>none||(none=new THREE.DataTexture(new Uint8Array(4),1,1)),WM=new Map();
-/* its material: one a look and picture */const washMat=(id,tx,k)=>{const key=id+'|'+(tx?tx.uuid:'')+'|'+k;let m=WM.get(key);if(!m){const U={...finMat(id).userData.U,uTx:{value:tx||noTx()},uK:{value:k}};m=new THREE.ShaderMaterial({uniforms:U,vertexShader:WV,fragmentShader:WF,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});m.name='ls_wash';m.toneMapped=false;live(m,id,U);lampOffM.set(m,SHP.zl.gone());WM.set(key,m);}return m;};
-/* cards: [{o corner, a, b its two sides (x y z, metres), x: [from, to] along a, d: [from, to] across along b, h: how far the strip is from it, hl half its length (-1: a figure, its picture over the whole card), c colour, ax, half, P: only this convex piece of it, corners in 0..1}] → one shape */
-const cards=L=>{const p=[],w=[],c=[],q=[],I=[],u=[];for(const e of L){const b=p.length/3,E=e.P||[[0,0],[1,0],[1,1],[0,1]];for(const[i,j]of E){p.push(e.o[0]+e.a[0]*i+e.b[0]*j,e.o[1]+e.a[1]*i+e.b[1]*j,e.o[2]+e.a[2]*i+e.b[2]*j);w.push(e.x[0]+(e.x[1]-e.x[0])*i,e.d[0]+(e.d[1]-e.d[0])*j,e.h,e.hl);c.push(...e.c);q.push(e.ax||0,e.half?1:0);u.push(i,j);}for(let i=2;i<E.length;i++)I.push(b,b+i-1,b+i);}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',F3(p,3));g.setAttribute('aW',F3(w,4));g.setAttribute('aC',F3(c,3));g.setAttribute('aP',F3(q,2));g.setAttribute('uv',F3(u,2));g.setIndex(I);g.computeBoundingSphere();return g;};
+/* its material: one a look and picture */const washMat=(id,tx,k)=>{const key=id+'|'+(tx?tx.uuid:'')+'|'+k;let m=WM.get(key);if(!m){const U={...finMat(id).userData.U,uTx:{value:tx||noTx()},uK:{value:new THREE.Vector2(k*.85,LED.ck(id))}};m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.DstColorFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});m.name='ls_wash';m.userData.noInk=1;
+  m.onBeforeCompile=q=>{Object.assign(q.uniforms,U);q.vertexShader=WVS+q.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nlsw=aW;lsc=aC;lsu=uv;lsp=aW.x;if(aP.x>.5)lsp=dot((modelMatrix*vec4(transformed,1.)).xyz,normalize(aP.x<1.5?modelMatrix[0].xyz:modelMatrix[1].xyz))+aP.y;');q.fragmentShader=WFS+q.fragmentShader.replace('#include <opaque_fragment>',WM_).replace(/#include <(tonemapping|colorspace|fog|premultiplied_alpha|dithering)_fragment>/g,'');};m.customProgramCacheKey=()=>'ledwash';live(m,id,U);lampOffM.set(m,SHP.zl.gone());WM.set(key,m);}return m;};
+/* cards: [{o corner, a, b its two sides (x y z, metres), x: [from, to] along a, d: [from, to] across along b, h: how far the strip is from it, hl half its length (-1: a figure, its picture over the whole card), c LST.tint of what it lies on, k how strong, n: where that faces, ax, half, P: only this convex piece of it, corners in 0..1}] → one shape */
+const cards=L=>{const p=[],w=[],c=[],q=[],I=[],u=[],n=[];for(const e of L){const b=p.length/3,E=e.P||[[0,0],[1,0],[1,1],[0,1]],k=e.k??1,N=[e.a[1]*e.b[2]-e.a[2]*e.b[1],e.a[2]*e.b[0]-e.a[0]*e.b[2],e.a[0]*e.b[1]-e.a[1]*e.b[0]],s=e.n&&N[0]*e.n[0]+N[1]*e.n[1]+N[2]*e.n[2]<0?-1:1,l=s/Math.hypot(...N);for(const[i,j]of E){p.push(e.o[0]+e.a[0]*i+e.b[0]*j,e.o[1]+e.a[1]*i+e.b[1]*j,e.o[2]+e.a[2]*i+e.b[2]*j);n.push(N[0]*l,N[1]*l,N[2]*l);w.push(e.x[0]+(e.x[1]-e.x[0])*i,e.d[0]+(e.d[1]-e.d[0])*j,e.h,e.hl);c.push(...e.c.map(v=>v*k));q.push(e.ax||0,e.half?1:0);u.push(i,j);}for(let i=2;i<E.length;i++)s>0?I.push(b,b+i-1,b+i):I.push(b,b+i,b+i-1);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',F3(p,3));g.setAttribute('normal',F3(n,3));g.setAttribute('aW',F3(w,4));g.setAttribute('aC',F3(c,3));g.setAttribute('aP',F3(q,2));g.setAttribute('uv',F3(u,2));g.setIndex(I);g.computeBoundingSphere();return g;};
 const CG=new Map();LST.cardG=L=>{const k=JSON.stringify(L,(_,v)=>typeof v==='number'?Math.round(v*1e3)/1e3:v);let g=CG.get(k);if(!g){if(CG.size>500)CG.clear();CG.set(k,g=cards(L));}return g;};
 /* the light of a figure on the surface behind it. lines: [{p: [[x, y], ...], c: closed, u0, f}], h how far in front it is → {tx, x0, y0, x1, y1} */
 const FD=new Map();LST.field=(key,lines,h,o={})=>{let e=FD.get(key);if(e)return e;const S=[],m=o.m??.42;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const l of lines){const n=l.p.length,all=LST.lenOf(l.p,l.c),f=l.f??(l.c?Math.max(1,Math.round(all/2))*2/all:1);let u=l.u0||0;for(let i=0;i<(l.c?n:n-1);i++){const a=l.p[i],b=l.p[(i+1)%n],d=Math.hypot(b[0]-a[0],b[1]-a[1]),k=Math.max(1,Math.ceil(d/Math.max(.03,h*.9)));for(let j=0;j<k;j++){const t=(j+.5)/k,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,q=(u+d*t*f)*PI;S.push(x,y,d/k,Math.cos(q),Math.sin(q));x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}u+=d*f;}}
   x0-=m;x1+=m;y0-=m;y1+=m;const W=o.n||64,H=Math.max(16,Math.round(W*(y1-y0)/(x1-x0))),A=new Uint16Array(W*H*4),hf=THREE.DataUtils.toHalfFloat,hh=h*h,one=hf(1);for(let j=0;j<H;j++)for(let i=0;i<W;i++){const x=x0+(x1-x0)*(i+.5)/W,y=y0+(y1-y0)*(j+.5)/H;let r=0,a=0,b=0;for(let k=0;k<S.length;k+=5){const dx=S[k]-x,dy=S[k+1]-y,q=hh+dx*dx+dy*dy,e=S[k+2]/(q*Math.sqrt(q));r+=e;a+=e*S[k+3];b+=e*S[k+4];}const c=.035*h,d=Math.min(i+.5,W-i-.5)/W*(x1-x0),z=Math.min(j+.5,H-j-.5)/H*(y1-y0),w=Math.min(1,d/(m*.6)),v=Math.min(1,z/(m*.6)),s=c*w*w*(3-2*w)*v*v*(3-2*v),t=(j*W+i)*4;A[t]=hf(r*s);A[t+1]=hf(a*s);A[t+2]=hf(b*s);A[t+3]=one;}
   const tx=new THREE.DataTexture(A,W,H,THREE.RGBAFormat,THREE.HalfFloatType);tx.minFilter=tx.magFilter=THREE.LinearFilter;tx.needsUpdate=true;FD.set(key,e={tx,x0,y0,x1,y1});return e;};
 /* hangs the cards on a model: never a shadow, never picked, gone from far and while it's off. k how strong */
-LST.wash=(g,G,L,list,k=1,tx=null)=>{if(STY.thin||!list||!list.length)return null;const id=L.led;if(!id)return null;const m=washMat(id,tx,k),o=new THREE.Mesh(LST.cardG(list),m),D=new THREE.LOD();o.name='wash';o.userData.ink=o.userData.soft=o.userData.noShadow=1;o.castShadow=o.receiveShadow=false;o.raycast=()=>{};o.renderOrder=2;D.addLevel(o,0);D.addLevel(new THREE.Object3D(),LST.far);g.add(D);G.userData.wash=o;return o;};
+LST.wash=(g,G,L,list,k=1,tx=null)=>{if(STY.thin||!list||!list.length)return null;const id=L.led;if(!id)return null;const m=washMat(id,tx,k),o=new THREE.Mesh(LST.cardG(list),m),D=new THREE.LOD();o.name='wash';o.userData.ink=o.userData.soft=o.userData.noShadow=1;o.castShadow=false;o.receiveShadow=true;o.raycast=()=>{};o.renderOrder=2;D.addLevel(o,0);D.addLevel(new THREE.Object3D(),LST.far);g.add(D);G.userData.wash=o;return o;};
 {const p0=lampParts;lampParts=function(o){const had=o.userData.bulbs,L=p0(o),w=o.userData.wash;if(!had&&w)L.push([w,w.material]);return L;};}
 /* a box nobody sees: what the hand feels for on a thin strip */
 const padM=new THREE.MeshBasicMaterial();padM.visible=false;const padG=new THREE.BoxGeometry(1,1,1);LST.pad=(g,w,h,d,x,y,z)=>{const o=new THREE.Mesh(padG,padM);o.scale.set(w,h,d);o.position.set(x,y,z);o.castShadow=false;o.userData.ink=o.userData.noShadow=1;o.name='pad';g.add(o);return o;};
 /* ================= the light it gives ================= */
 const lumOf=c=>.2126*c.r+.7152*c.g+.0722*c.b,kLum=c=>Math.min(1.75,Math.max(1,Math.pow(.45/Math.max(.02,lumOf(c)),.32))),LL=new Map(),_c=C3(0);
 {const s0=styLampOf;styLampOf=function(rec){if(!LST.on.has(rec.type))return s0(rec);const d=ITEM_BY[rec.type],L=styLook(d,rec),st=d.sty.by[L.s],a=styV(st.lamp??d.sty.lamp,rec,d);if(!a||!L.n)return undefined;const id=LST.id(L),key=id+'|'+a.join();let q=LL.get(key);if(!q){const f=DFIN[id];if(LL.size>600)LL.clear();_c.copy(LED.now(id).c);const kl=f.fx==='r'||f.fx==='c'?1.15:kLum(_c);_c.lerp(PALE,.10);q=[_c.getHex(),a[1]*kl*f.br,a[2]*(f.br>1?1.12:f.br<1?.88:1),a[3],0,a[5]||0,a[6]||0];q.led=id;q.ck=LED.ck(id);if('bckmr'.includes(f.fx))q.fx=id;LL.set(key,q);}return q;};}
-/* what a surface looks like to the light: the middle colour of its picture */
-const TC=new Map();LST.tint=m=>{if(!m)return[.8,.8,.8];let c=TC.get(m);if(c)return c;if(m.transparent&&m.opacity<.6){TC.set(m,c=[.05,.05,.05]);return c;}const s=m.map?styMean(m.map.image):[1,1,1];if(!s)return[.7,.68,.64];c=[m.color.r*s[0],m.color.g*s[1],m.color.b*s[2]];/* a coloured light on a coloured wall: taken for a little greyer than it is (as rmTone, 00) */const g=(c[0]+c[1]+c[2])/3;c=c.map(v=>Math.round(Math.min(.9,v*.65+g*.35+.03)*100)/100);TC.set(m,c);return c;};
+/* a coloured light shows on brown wood and red bricks too: they are taken for greyer than they are (as rmTone, 00). By how much for this one, worked out from the middle colour of its picture */
+const TC=new Map();LST.tint=m=>{if(!m)return[1,1,1];let c=TC.get(m);if(c)return c;const s=m.map?styMean(m.map.image):[1,1,1];if(!s)return[1,1,1];c=[m.color.r*s[0],m.color.g*s[1],m.color.b*s[2]];const g=.34*c[0]+.50*c[1]+.16*c[2]+.02;c=c.map(v=>Math.round(Math.max(.6,Math.min(3.2,(v*.4+g*.6)/Math.max(.02,v)))*100)/100);TC.set(m,c);return c;};
 }
