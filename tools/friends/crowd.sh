@@ -6,8 +6,10 @@ w(){ i=0;while [ $i -lt ${3:-40} ];do case "$(e $1 "$2")" in true*) return 0;; e
 e again '' >/dev/null; e b/close '' >/dev/null; f eval tools/items/lot.js | head -3; [ $K = diner ] && f eval tools/restaurant/lot/house.js; [ $K = diner ] || f eval tools/biz/biz.js
 f eval tools/party/two.js >/dev/null; f eval tools/friends/world.js >/dev/null; f eval tools/friends/standin.js; f eval tools/friends/crowd.js
 e eval 'LIVE(1)'
-if [ $K = diner ];then e eval 'window.START=0;rslStop();rstDev("tst")';w eval '!!RSL.V&&!RSL.job' 60;f eval tools/restaurant/lot/start.js | cut -c1-200;e eval 'START({waiter:2,cook:2,cashier:1,dish:1})';else e eval "CRW.biz('$K')" | cut -c1-300;fi
+if [ $K = diner ];then e eval 'window.START=0;rslStop();rstDev("tst")';w eval '!!RSL.V&&!RSL.job' 60;f eval tools/restaurant/lot/start.js | cut -c1-200;e eval 'START({waiter:2,cook:2,cashier:1,dish:1})';e eval 'CRW.floors()';else e eval "CRW.biz('$K')" | cut -c1-900;fi
+e eval 'CRW.farm()'
+[ -n "$HOSTONLY" ] && exit 0
 e b/open '' | cut -c1-200;f b/eval tools/party/two.js >/dev/null;f b/eval tools/friends/world.js >/dev/null;f b/eval tools/friends/standin.js;f b/eval tools/friends/crowd.js
 e eval 'LINE_WIRE.ms=60;LINE_WIRE.jit=25;LINE_WIRE.loss=.02;CO.open();CO.see().code'
 c=$(e eval 'CO.see().code'); e b/eval "LINE_WIRE.ms=60;LINE_WIRE.jit=25;LINE_WIRE.loss=.02;LIVE(1);CO.visit('$c')"
-w b/eval 'landFinish&&LND.on&&landFinish(),COV.there()' 90;e b/eval 'FRDnow()' | cut -c1-600
+w b/eval 'COV.there()&&!LND.on' 90;e b/eval 'exitRocketQuiet();1';e b/eval 'FRDnow()' | cut -c1-600

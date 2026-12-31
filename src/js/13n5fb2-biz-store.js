@@ -23,7 +23,7 @@ BZV.sellK=sell;const pTxt=v=>'₵'+(v<10?String(Math.round(v*10)/10):fmt(Math.ro
 const okK=k=>k!=='food'&&!HOT_TOOLS.has(k)&&(shpBuys(k)||isCas(k))&&itemWorth(k)>=.5;
 const top=()=>{const F=frOf(FR.fid);if(!F)return'';const L=F.s.filter(Boolean);return L.length&&bzLot('store')?`<p class="frP on"><span>${L.slice(0,6).map(q=>`${esc(nameK(q.k))} ${pTxt(BZV.price(q.k))}`).join(' · ')}</span></p>`:'';};
 for(const t in SHELF)FR_BOX[t]={n:t==='xvend'?'Vending machine':t==='shtable'?'Display table':t==='bgrack'?'Clothes rack':'Shelf',own:1,age:1,shelf:1,sl:SHELF[t],ok:t==='xvend'?k=>okK(k)&&foodAll(k):okK,top,full:`It's full · it holds ${SHELF[t]} kinds of goods`,mine:'Your goods',none:'Nothing in your bag that a shop can sell.',back:'The goods from the shelf are in your bag'};
-const boxOf=r=>r&&SHELF[r.type]&&frOf(r.fid)||null,cnt=F=>F?F.s.filter(Boolean).length:0;
+const boxOf=BZV.box=r=>r&&SHELF[r.type]&&(COC.F?COC.F.get(r)/* a friend's shelf */:frOf(r.fid))||null,cnt=F=>F?F.s.filter(Boolean).length:0;
 const shelfTip=r=>{const F=boxOf(r);return` · ${cnt(F)} of ${SHELF[r.type]}`;};
 /* right click on one: the two shop things anywhere, the others on a store's lot or while something is in them */
 BZV.aims.push(x=>{const t=x.rec.type;if(!SHELF[t]||!(BZ_SLOTS[t]&&t!=='bgrack'||cnt(boxOf(x.rec))||state.lots[x.rec.lot]?.bz==='store')||!bizHere())return null;return{k:'shelf',name:ITEM_BY[t].name,sub:shelfTip(x.rec),tx:'Goods',do:()=>{const F=frMake(x.rec);while(F.s.length<SHELF[t])F.s.push(null);frOpen(x);}};});
