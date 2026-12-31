@@ -20,7 +20,7 @@ const way=(o,y)=>{const hx=ZTP[y].a[0],me=o.worldToLocal(fp.p.clone().multiplySc
  if(me.z>-.40){const S=[-1.50,1.62].filter(x=>free(o,x,-.25)&&free(o,x,-.95)).sort((a,b)=>Math.abs(me.x-a)-Math.abs(me.x-b));if(!S.length)return null;const x=S[0],f=Math.sign(x);if(me.z>.60||me.x*f<1.1)L.push(V(x*.96,0,.45));L.push(V(x*.93,0,-.80));}
  L.push(V(hx,0,-.90));return new THREE.CatmullRomCurve3(L,false,'centripetal');};
 const say=t=>{toast(t);return false;};
-const enter=q=>{const{o,r,k}=q,y=sty(r);if(ZPH.on||!ZTP[y]||!fp||fp.sit||fp.hs||fp.inRocket||fp.board||fp.swim||fp.jy||flight||LOTCAM.on||PET.carry||BOL.ride)return false;const z=zoo(k);if(z&&z.f.pw&&z.f.pw.st!=='ask')return say('Somebody is looking through it');
+const enter=q=>{const{o,r,k}=q,y=sty(r);if(ZPH.on||!ZTP[y]||!fp||fp.sit||fp.hs||fp.inRocket||fp.board||fp.swim||fp.jy||flight||PET.carry||BOL.ride)return false;const z=zoo(k);if(z&&z.f.pw&&z.f.pw.st!=='ask')return say('Somebody is looking through it');
  o.updateWorldMatrix(true,true);const C=way(o,y);if(!C)return say('No room to get behind it');if(z&&z.f.pw)ZPH.over(z.f,z.f.pw);const F=ZTX.dir({key:k,o,r},0,1),l=C.getLength(),h=wa(o,fp.f);
  ZPH.on={key:k,o,r,y,C,u:0,k:0,t:0,in:0,out:0,T:cl(l/4.6,.25,1.5),yaw:h,vy:h,hc:null,cd:2.55,ask:rnd(1.2,3),back:{p:fp.p.clone(),y:fp.y,f:fp.f.clone(),pi:fp.pitch}};fp.sit={key:'zph',f:F.clone().addScaledVector(fp.p,-F.dot(fp.p)).normalize(),hy:fp.y,x:0,zo:0,zph:1};fp.vy=0;fp.kick=null;fp.emote=null;fp.roll=null;if(CRH.on)CRH.on=false;EAR.cue('zpGo',o.position,14,{});return false;};
 /* which way a direction looks in the wall's frame: 0 = like the wall, + to its left */
@@ -33,7 +33,7 @@ const hat=(Z,on)=>{const m=TOON.av&&TOON.av.clM;if(!m)return;if(on){if(Z.hm){Z.h
 const call=(Z,on)=>{if(on){const z=zoo(Z.key);if(z&&!z.f.pw&&!z.f.busy&&!(z.V.zs&&z.V.zs.st!=='ask')&&LIT.dayK>=.2){Z.P=ZPH.ask(z.V,z.f);Z.pf=z.f;}else Z.ask=2;}else if(Z.P){if(!Z.P.off)ZPH.over(Z.pf,Z.P);Z.P=null;Z.ask=rnd(9,16);}};
 /* ================= each frame ================= */
 const FACE=-.40;/* from where the camera looks at him: a little from the side, past whoever takes the picture */
-const tick=dt=>{const Z=ZPH.on;if(!Z)return;const o=Z.o;if(!fp||!fp.sit||!fp.sit.zph||objs.items.get(Z.key)!==o||state.items[Z.key]!==Z.r||sty(Z.r)!==Z.y||fp.inRocket||flight||VIT.down||fp.hs||LOTCAM.on||NEED.trip){end();return;}
+const tick=dt=>{const Z=ZPH.on;if(!Z)return;const o=Z.o;if(!fp||!fp.sit||!fp.sit.zph||objs.items.get(Z.key)!==o||state.items[Z.key]!==Z.r||sty(Z.r)!==Z.y||fp.inRocket||flight||VIT.down||fp.hs||NEED.trip){end();return;}
  Z.t+=dt;if(fp.vy>0&&Z.t>.2)leave();fp.vy=0;fp.flipT=null;fp.emote=null;needAdd('cozy',-(SIT_COMFORT/60+100/NEED_LAST.cozy)*dt);/* it's no seat */
  if(!Z.out){if(Z.u<1)Z.u=Math.min(1,Z.u+dt/Z.T);else if(Z.k<1){if(!Z.k)EAR.cue('zpUp',o.position,14,{});Z.k=Math.min(1,Z.k+dt/.50);}else{Z.in+=dt;if(Z.P){if(Z.P.off)call(Z,0);else if(Z.P.near&&Z.P.st==='ask')Z.P.st='a';}else if((Z.ask-=dt)<0)call(Z,1);}}
  else if(Z.k>0)Z.k=Math.max(0,Z.k-dt/.30);else if(Z.u>0)Z.u=Math.max(0,Z.u-dt/(Z.T*.7));else{end();return;}
@@ -63,10 +63,12 @@ queueMicrotask(()=>{POKE.bzphoto=['Look through','',[],enter];
  {const a0=avatarUpdate;avatarUpdate=function(dt){a0(dt);const Z=ZPH.on,T=TOON.av;if(!Z||!T||!avatar.visible||Z.k<=0)return;avatar.updateMatrixWorld(true);Z.hc=avatar.worldToLocal(T.head.localToWorld(V(0,.27,0)));};}
  {const t0=pokeTick;pokeTick=function(dt){t0(dt);tick(dt);};}
  {const s0=sofaStand;sofaStand=function(){if(ZPH.on){leave();return;}return s0();};}
+ /* the build menu, the main menu: from where he stood */{const x0=exitFP;exitFP=function(t){if(ZPH.on)end();return x0(t);};}
  {const i0=fpInteract;fpInteract=function(how){if(ZPH.on&&!dlg){if(how!=='click')leave();return;}return i0(how);};}
  /* out of the hole he sees what's before the wall, no further round than his head goes */{const l0=fpLook;fpLook=function(mx,my){l0(mx,my);const Z=ZPH.on;if(!Z||!fp||fp.tp)return;const a=wa(Z.o,fp.f),b=cl(a,-.95,.95);if(a!==b)aw(Z.o,b,fp.f).addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();fp.pitch=cl(fp.pitch,-.7,.7);};}
- /* the wall fills the picture; further off while somebody takes one of him, so that both are in it */{const u0=updateCamera,t=V(),l=V(),u=V(),c=V(),m=new THREE.Matrix4(),q=new THREE.Quaternion();updateCamera=function(dt){u0(dt);const Z=ZPH.on;if(!Z||!fp||!fp.tp||Z.k<=0||flight||LOTCAM.on||scope)return;const far=Z.P&&Z.P.near&&!Z.P.off?3.5:2.55;Z.cd+=(far-Z.cd)*Math.min(1,dt*3);u.set(0,1,0).applyQuaternion(Z.o.getWorldQuaternion(q));W(Z.o,-.06,1.06,ZTP.B,t);l.copy(fp.f).addScaledVector(u,-fp.f.dot(u)).normalize().multiplyScalar((fp.front?-1:1)*Math.cos(fp.pitch)).addScaledVector(u,Math.sin(fp.pitch));
+ /* the wall fills the picture; further off while somebody takes one of him, so that both are in it */{const u0=updateCamera,t=V(),l=V(),u=V(),c=V(),m=new THREE.Matrix4(),q=new THREE.Quaternion();updateCamera=function(dt){u0(dt);const Z=ZPH.on;if(!Z||!fp||!fp.tp||Z.k<=0||flight||scope)return;const far=Z.P&&Z.P.near&&!Z.P.off?3.5:2.55;Z.cd+=(far-Z.cd)*Math.min(1,dt*3);u.set(0,1,0).applyQuaternion(Z.o.getWorldQuaternion(q));W(Z.o,-.06,1.06,ZTP.B,t);l.copy(fp.f).addScaledVector(u,-fp.f.dot(u)).normalize().multiplyScalar((fp.front?-1:1)*Math.cos(fp.pitch)).addScaledVector(u,Math.sin(fp.pitch));
   c.copy(t).addScaledVector(l,-Math.min(Z.cd,Math.max(1.2,(fp.camL||9)-.2))).addScaledVector(u,.10);const g=c.length(),h=R+groundH(c.clone().divideScalar(g))+.30;if(g<h)c.multiplyScalar(h/g);const k=sm(Z.k);camera.position.lerp(c,k);camera.up.copy(u);m.lookAt(c,t,u);camera.quaternion.slerp(q.setFromRotationMatrix(m),k);camera.updateMatrixWorld();};}
+ /* the raised view comes down as long as he is there */{const l0=lotCamWanted;lotCamWanted=function(){return !ZPH.on&&l0();};}
  {const v0=vmRenderPass;vmRenderPass=function(m){if(ZPH.on)return;return v0(m);};}
  {const b0=updateBpTip0;let was='';updateBpTip0=function(el){const Z=ZPH.on;if(!Z){if(was){was='';}return b0(el);}if(Z.k<1||Z.out){el.classList.remove('on');was='';return;}const h='<b>Photo wall</b><div class="keys"><span><kbd class="rc" aria-label="Right click"></kbd>Step back</span></div>';if(was!==h||!el.querySelector('kbd')){el.innerHTML=h;was=h;}el.classList.add('on');};}
 });
