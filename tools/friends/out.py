@@ -1,5 +1,5 @@
 """Flying out together (src/js/13zy-co-9out-*), case by case, in the two pages of serve.py: A the host on 'Pebble', B his guest from 'Cobble'. Built like visit.py and uses its tools.
-   python3 -u tools/friends/serve.py WEB PORT &      python3 -u tools/friends/out.py PORT [setup] [trip stay ...]      no names: all"""
+   python3 -u tools/friends/serve.py WEB PORT &      python3 -u tools/friends/out.py PORT [setup] [trip stay ...]      no names: all (but solo and duo)"""
 import os,sys
 _d=os.path.dirname(os.path.abspath(__file__));_s=open(os.path.join(_d,'visit.py'),encoding='utf-8').read();_n="if 'setup' in NAMES:setup()";assert _s.count(_n)==1
 _head,_tail=_s.split(_n);__file__=os.path.join(_d,'visit.py');exec(compile(_head,'visit.py','exec'))
@@ -73,6 +73,10 @@ def worlds():
     n=[q for q in r if q[1]<65];w=max(r or[(0,0)]);return len(k),max(n or[(0,)])[0],sum(A[i][5]!=B[i][5]for i in k),len(B)-len(k),w
 def far():a('W9.at(spDir(),0,2);1')
 @case
+def war():
+    """both out there: all that follows needs it"""
+    return trip_out()
+@case
 def fight():
     """soldiers: a blow and a kill of his count for both, he alone among them is chased and hurt, goes down, gets up"""
     ready();ok=[];b('W9.place(0,14,2)');a('W9.place(0,14,-2)');time.sleep(2);w=worlds();say('   seen, farthest m, other pose, only his:',w);ok+=[w[0]>5,w[1]<2.5,w[3]==0]
@@ -125,5 +129,30 @@ def places():
             b("profile.hp=hpMax();for(const r of['lock','cat','tower'])W9.foes().filter(e=>e.role===r).forEach(W9.kill);1");a('profile.hp=hpMax();1');time.sleep(.7)
         until(b,'wzF().t===%d'%(i+1),'true',4);x=a('PW.S("sparta").f.t'),b('wzF().t');o=[u,bool(A)and bool(B)and A[:2]==B[:2]and abs(A[3]-B[3])<2,w[1]<4,w[3]==0,x==(str(i+1),str(i+1))];ok+=o;say('   ',n,A,B,w,'ends',x,round(time.time()-t0,1),'s','ok'if all(o)else o)
     return all(ok)
+# ---- how hard it is: the War Zone's bot (tools/worlds/sparta/bot.js, in real time: bots.js) alone and as two. PL=1,2,4 which places
+BOT=open(os.path.join(_d,'bots.js'),encoding='utf-8').read()
+GEAR="(()=>{const i=%d,S=PW.S('sparta'),o=[{can:1},{can:1},{can:1,hose:1},{can:2,hose:1},{can:2,hose:1,balloon:1},{can:2,hose:2,balloon:1},{can:2,hose:2,balloon:2}][i],u=[0,0,1,1,1,2,2][i];PW.rank=()=>1+i;S.own=o;S.up=S.up||{};S.up.tank=u;S.k.u=S.k.u||{};for(const k of['coat','boots'])S.k.u[k]=u;profile.hp=100;WZG.tank=100;return 1;})()"
+def play(i,two):
+    P=(a,b)if two else(a,)
+    a(f"WF.m=null;WF.P[{i}].hold=null;PW.S('sparta').f={{t:{i},l:{{}},k:0}};spClear();1");time.sleep(1.5)
+    for n,f in enumerate(P):f(BOT);f(GEAR%i);f(f"W9.at(wzIn(WF.P[{i}],0,WF.P[{i}].r+({i}===2?40:22)),0,{4*n-2*(len(P)-1)});window.BOUT='';window.BSTOP=0;WBOTA(170,{{man:1,w:{i}>1?'hose':'can',until:()=>wzF().t>{i}}}).then(r=>BOUT=r.split('\\n').pop(),e=>BOUT='ERR '+e.stack);1")
+    t=time.time()
+    while time.time()-t<175 and any(f('BOUT')==''for f in P):time.sleep(1.5)
+    say('   ',a('WF.P[%d].id'%i),'two' if two else 'alone',*[('| '+f('BOUT')[:330])for f in P])
+def _bal(two):
+    ready()
+    for i in map(int,os.environ.get('PL','1,2,4').split(',')):play(i,two)
+    return True
+@case
+def solo():
+    """the bot alone (the host out there by himself)"""
+    a(STORY);launch_alone();a("if(rkInside)exitRocket();1");a(WJS);a('FRDlive(1);1');
+    for i in map(int,os.environ.get('PL','1,2,4').split(',')):play(i,False)
+    return True
+@case
+def duo():
+    """the same as two (after `there`)"""
+    return _bal(True)
+if not set(NAMES)-{'setup'}:NAMES+=[n for n in C if n not in('solo','duo','there')and C[n]]
 """the rest of visit.py: what was asked for, one after the other"""
 exec(compile(_n+_tail,'visit.py','exec'))
