@@ -12,7 +12,7 @@
 - Your first plot · 16 × 16 m
 - A new plot · build right across the line
 - Not your plot yet · buy it at its sign
-- this plot isn’t yours yet
+- No room to make it any bigger · [the next plot] is in the way
 - Costs ₵[how much]
 - Costs ₵[how much] and [what it takes]
 - Needs [what it takes] in your bag · you have [how many]

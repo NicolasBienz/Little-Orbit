@@ -95,7 +95,8 @@
 
 - **GRUFF:** *(angry)* Don’t try that on me. Door’s behind you.
 - **SLY:** *(laughing)* Oh, that’s adorable. No.
-- **GRAND:** *(angry)* How dare you. Quill! My other nose, I want to look down it!
+- **GRAND:** *(angry)* How dare you. I’ve been insulted by better people. In better hats.
+- **MADAME PLUME:** *(angry)* How dare you. Quill! My other nose, I want to look down it! *(Quill is her butler, so she says this one instead)*
 - **NERVOUS:** *(shocked)* I have to go! I left something on! Everything!
 - **COOL:** *(angry)* And I was starting to like you.
 - **SWEET:** *(sad)* That wasn’t very nice, dear. I think you’d better come back tomorrow.

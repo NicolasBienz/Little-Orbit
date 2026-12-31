@@ -71,20 +71,20 @@
 
 *Kostas stays on the plaza with his pot: see [The people on the plaza](04-people-on-the-plaza.md).*
 
-## Man to man
+## One on one
 
-*One of them wants to fight you alone, his friends only watch. He is called Big Aris, Quick Dimos, Leonidas Junior or Iron Zoe. His friends, while they wait:*
+*One of them wants to fight you alone, the friends only watch: Big Aris, Quick Dimos, Leonidas Junior or Iron Zoe. The friends, while they wait:*
 
-- **SPARTAN:** He's been waiting all day. / Man to man!
+- **SPARTAN:** Been waiting all day, that one. / One on one!
 
-*You talk to him. One of the first two, and then always the third:*
+*You go and talk. One of the first two, and then always the third:*
 
-- **HE:** You. Me. Nobody else. / They say you are good. They say a lot of things.
-- **HE:** My friends only watch. On my word as a soldier.
+- **THE CHALLENGER:** You. Me. Nobody else. / They say you are good. They say a lot of things.
+- **THE CHALLENGER:** My friends only watch. On my word as a soldier.
 - **YOU:** Come on then
 - **YOU:** Not today
 
-*His friends, while you fight:*
+*The friends, while you fight:*
 
 - **SPARTAN:** Get 'em! / Ooooh! / My money's on the wet one! / Mind the plume!
 

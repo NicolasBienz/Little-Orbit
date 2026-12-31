@@ -14,8 +14,8 @@
 
 **NUTMEG:** The big ones all have a wheel to look after. I want one, too. A real gear! Just one!
 
-- **YOU:** I’ll find [a gear]
-- **YOU:** Here, [a gear]
+- **YOU:** I’ll find [1 gear]
+- **YOU:** Here, [1 gear]
   - **NUTMEG:** It’s MINE! I’ll call it Gear! Come on, Gear!
 
 - **SCREEN:** Nutmeg · Favour done

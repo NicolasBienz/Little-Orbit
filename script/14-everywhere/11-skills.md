@@ -78,9 +78,9 @@
 
 | Skill | What it does | Once you have it |
 |---|---|---|
-| Food level 1 | You learn to cook burritos, popcorn, omelettes, garden salad, bolón mixto, pancakes, cheeseburgers and fish & chips | You can now cook 8 dishes: burritos, popcorn, omelettes, garden salad, bolón mixto, pancakes, cheeseburgers and fish & chips |
-| Food level 2 | You learn to cook ramen, pizza, spaghetti, fondue, pumpkin soup, kebabs and apple pie | You can now cook ramen, pizza, spaghetti, fondue, pumpkin soup, kebabs and apple pie |
-| Food level 3 | You learn to cook lasagna, sushi, carrot cake, ceviche, churros, banana splits and whole roasted turkey | You can now cook lasagna, sushi, carrot cake, ceviche, churros, banana splits and whole roasted turkey |
+| Food level 1 | You learn to cook burritos, popcorn, omelettes, garden salad, bolón mixto, pancakes, cheeseburgers and fish & chips | You can now cook [how many] dishes: burritos, popcorn, omelettes, garden salad, bolón mixto, pancakes, cheeseburgers, fish & chips and [how many] more |
+| Food level 2 | You learn to cook ramen, pizza, spaghetti, fondue, pumpkin soup, kebabs and apple pie | You can now cook ramen, pizza, spaghetti, fondue, pumpkin soup, kebabs, apple pie and [how many] more |
+| Food level 3 | You learn to cook lasagna, sushi, carrot cake, ceviche, churros, banana splits and whole roasted turkey | You can now cook lasagna, sushi, carrot cake, ceviche, churros, banana splits, whole roasted turkey and [how many] more |
 
 ## Management
 
