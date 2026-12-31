@@ -44,18 +44,29 @@ Told to the user, so it must come true: opened from the Esc menu, a short code, 
     CO.kind(name, {clean(d, by) → d or null, do(d, by), from: 'host' (only the host may send it) | 'any', pass: 1 (the host hands it on to the other guests)})
     CO.send(name, d, {u: 1 quick, to: id})      host: to all, or one; guest: to the host, who hands it on if the kind says so.      `by` = whose it is, always filled in by the host, never believed from the sender
     CO.see() → what the screens show, CO.watch(fn): fn() is called when that changes:
-      {can, role, st, why, k, code, me:{n}, host:{n, pl, size}, who:[{id, n, me, host, ms, here}], max:8, may, friends:[{code, n, pl, t}], log:[{id, n, t, text}]}
+      {can, role, st, why, k, code, me:{n}, host:{n, pl, size}, who:[{id, n, me, host, ms, here, away}], max:8, may:{open, visit}, friends:[{code, n, pl, t}], log:[{id, n, t, text}]}
       can   false = the entry isn't shown at all (not in the app)
       st    null (nothing) · host: 'opening' 'open' 'alone' (no meeting point answers: nobody new can find him) · guest: 'searching' 'found' 'loading' (his planet comes over, k 0..1) 'flying' 'there' 'lost' (line broken, tries again by itself)
-      why   why the last thing ended: 'nobody' (no such code, or that game is closed) 'noline' (found, but no direct line between the two homes) 'offline' 'version' (not the same version of the game: start both again) 'full' 'sent' (sent home) 'left' (the host closed) 'lost'
-      who   everybody, me and the host included; ms = the line's delay; here = stands on this planet right now       may = null, or why it can't be started now: 'fight' 'flight' 'party' 'new' (no planet of his own yet)
+      why   why the last thing ended: 'nobody' (no such code, or that game is closed) 'noline' (found, but no direct line between the two homes) 'offline' 'version' (not the same version of the game: start both again) 'full' 'sent' (sent home) 'left' (the host closed) 'lost' 'own' (his own code typed) 'bad' (the planet couldn't be read) 'busy' (he was never free to leave: 90 s)
+      who   everybody, me and the host included; ms = the line's delay; here = stands on this planet right now; away = on the way (there or home)       may.open / may.visit = null, or why it can't be started now: 'party' 'flight' 'fight' and for open 'new' (no planet of his own yet)
       friends = planets visited before (code, whose, the planet's name, when)       log = the last 50 messages
     CO.open()  CO.shut()  CO.fresh() a new code  CO.visit(code)  CO.home()  CO.kick(id)  CO.name(text)  CO.forget(code)  CO.say(text)
     CO.tick: list of functions(dt), every frame while a line is open;      CO.pulse: the same four times a second and also while the window is hidden
+    CO.when(event, fn): 'start'(role) 'join'(id) 'leave'(id, why) 'look'(id, look) 'rk'(id, rocket) 'say'(id, text) 'there' 'end'(why, role)
+    CO.P.get(id) = {id, n, l look, rk {k kind, p, f} his parked rocket or null, here 0 | 1 | 2 (on his way home), ms}      CO.to(state), CO.hang(why): only for 3visit
+    A small message overtakes a big one: what builds on the parcel ('pl') has to wait for it (COW does, by numbers).
 
 ### COW (2world)
-    COW.pack() → parcel (host)      COW.open(parcel) → {st, ...} cleaned, or null (guest)      COW.apply([[table, key, record or null], ...])
+    COW.pack() → parcel (host)      COW.open(parcel) → {st, n, h, s} cleaned, or null (guest)      COW.live(n): from the change with this number on, everything is drawn (3visit calls it on landing)
+    COW.on[type] = fn(key, rec, old) → true: this kind of change is drawn by itself, without building the thing anew (a lamp: 5use)      COW.free: types whose records the host doesn't own at the guest's
+    COW.calm(key, ms): what the guest's own game just changed in a record stays for so long (else it's put back within a second)      COW.stat(): what is put back all the time (sick, restless) = something of the guest's game that has to be quiet there
     A guest never changes the planet himself. What a right click changed in one record goes to the host as a wish: CO.send('use', {k: key, f: {field: value}}); COW.OK[type] = the fields a guest may change (5use fills it). Everything else a guest's game did to a record is put back to what the host has.
+
+### COV (3visit)
+    COV.on, COV.there() = stands on a friend's planet      COV.home()      COV.left() = seconds until he flies home by himself (the host has closed), or null
+    COV.USE[type] = fn(key, rec): a guest's right click on such a thing (false = nothing happened)      COV.OK: types whose own right click runs as it is      COV.hand: what he may use with a left click
+    Nothing of his own game is touched: STORE.lock, his profile kept as text (COV.keep); there he has nothing in his bag but hoverboard and jetpack, no needs, no XP, no prizes, no building.
+    On the friend's planet 'friend' stands at the place of the host's planet in ORB_ORDER, with the host's clock: the same sun, season and weather.
 
 ### COP (4people)
     COP.mine() → row       my pose as a small plain value (at most 1000 bytes as JSON, usually 300), 12 times a second; the same whether I play in first or third person

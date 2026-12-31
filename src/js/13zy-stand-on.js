@@ -10,7 +10,7 @@ const _frnA=new V3(),_frnB=new V3(),_frnC=new V3(),_frnM=new THREE.Matrix4(),_fr
 /* right under or beside you: then it's measured to the end at once, else frnTick does it bit by bit */
 const frnClose=(o,it,P)=>{_frnU.set(0,1,0).applyQuaternion(o.quaternion);const h=_frnN.copy(P).sub(o.position).dot(_frnU);return Math.sqrt(Math.max(0,_frnN.lengthSq()-h*h))<itemReach(it,o);};
 const frnOK=(o,it)=>!(HULL_NO.has(it.type)&&!o.userData.solid||HULL_R[it.type]||STAND[it.type]!=null||o.userData.posts||ITEM_BY[it.type]?.stairs||it.type==='roof'||it.type==='steps'||it.type==='chicken'||it.bp);
-const frnHome=()=>{const h=here();return h==='home'||h==='nhome';};
+const frnHome=()=>{const h=here();return h==='home'||h==='nhome'||h==='friend';};
 /* does the real height of this thing in the open count here? (its outline is there once itemPen has asked for it) */
 const frnOut=(o,it)=>{if(frnHome()||HULL_R[it.type])return true;const H=o.userData.hull;return !!H&&H.r<=3&&frnHigh(o)<=FRN.LOW;};
 /* the meshes that count, with their matrices in the thing's own space, and how far they reach */

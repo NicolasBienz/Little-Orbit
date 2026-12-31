@@ -26295,7 +26295,7 @@ const SSN_DEF=[['spring','Spring',.13],['summer','Summer',.38],['autumn','Autumn
 const SSN_Y={gold:[.44,[[0,0],[.20,1],[.34,.75],[.42,0],[1,0]]],fresh:[.98,[[0,0],[.08,1],[.15,1],[.27,0],[1,0]]],dull:[.70,[[0,0],[.12,1],[.30,1],[.37,0],[1,0]]],
   ice:[.80,[[0,0],[.08,1],[.16,1],[.22,0],[1,0]]],litter:[.545,[[0,0],[.055,.06],[.11,.27],[.155,.60],[.20,.86],[.24,1],[.30,.95],[.38,.55],[.48,0],[1,0]]],petals:[.10,[[0,0],[.06,1],[.10,.8],[.15,0],[1,0]]],
   flowers:[.015,[[0,0],[.075,1],[.50,1],[.61,0],[1,0]]],grass:[0,[[0,.74],[.14,1.08],[.25,1],[.48,1],[.64,.88],[.80,.62],[.95,.60],[1,.74]]]};
-const ssnHome=id=>id==='home'||id==='nhome';
+const ssnHome=id=>id==='home'||id==='nhome'||id==='friend'/* a friend's planet: it stands where his does (13zy-co-3visit) */;
 /* the world you're on, if it has a year */
 function ssnHere(){if(!state||theme!=='earth')return null;const id=ctWid(state);return ssnHome(id)?id:null;}
 function ssnPh(id,t=orbNow()){const o=orbAll()[id];if(!o)return .30;const x=(o.ph+_orbA(t/o.T)-Math.atan2(-o.ax.z,-o.ax.x))/(2*Math.PI)+.375+(SSN.dev[id]||0);return x-Math.floor(x);}
@@ -26483,12 +26483,14 @@ const WX_BAD={shower:1,storm:1,drizzle:1,fog:1,blizzard:1};
 const WX_Q={low:{rain:420,snow:700,spl:60,fly:26,cl:70},medium:{rain:1000,snow:1700,spl:120,fly:40,cl:120},high:{rain:1700,snow:3000,spl:200,fly:56,cl:170},ultra:{rain:2400,snow:4400,spl:300,fly:76,cl:190}};
 const wxSm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 function wxRnd(n,k){let x=Math.imul((n|0)+1,374761393)^Math.imul((k|0)+7,668265263);x=Math.imul(x^x>>>13,1274126177);return((x^x>>>16)>>>0)/4294967296;}
+/* on a friend's planet: the weather of the one he calls his (13zy-co-3visit) */
+const wxId=id=>id==='friend'&&typeof COV==='object'&&COV.U?COV.U.h:id;
 /* what a piece of the year would have by itself, and what it has after the rule that rough weather doesn't follow on itself */
 function wxRaw(id,n){const at=k=>ssnPh(id,(wxB(n+k)+wxB(n+k+1))/2),ph=at(0),i=Math.floor(ph*4)%4,q=k=>Math.floor(at(k)*4)%4,past=(x,p)=>ph>=x&&ph<x+.2&&p<x,p=at(-1);
   if(i===3){if(q(-1)!==3)return'snow';if(q(-2)!==3)return'blizzard';if(q(1)!==3)return'clear';}if(i===0&&q(-1)!==0)return'clear';
   /* there's a thunderstorm in the summer, a wind that takes the leaves and a day of fog in the autumn: with pieces this long, chance alone would leave them out for hours */
-  if(id==='nhome'||wxRnd(n,77)<.5){if(past(.36,p))return'storm';if(past(.60,p))return'wind';if(past(.68,p))return'fog';}
-  const P=WX_P[SSN_DEF[i][0]];let s=0;for(const k in P)s+=P[k];let r=wxRnd(n,id==='nhome'?2:1)*s;for(const k in P){r-=P[k];if(r<0)return i===3&&ph>.93&&k!=='clear'?'cloud'/* no new snow into the thaw */:k;}return'clear';}
+  if(wxId(id)==='nhome'||wxRnd(n,77)<.5){if(past(.36,p))return'storm';if(past(.60,p))return'wind';if(past(.68,p))return'fog';}
+  const P=WX_P[SSN_DEF[i][0]];let s=0;for(const k in P)s+=P[k];let r=wxRnd(n,wxId(id)==='nhome'?2:1)*s;for(const k in P){r-=P[k];if(r<0)return i===3&&ph>.93&&k!=='clear'?'cloud'/* no new snow into the thaw */:k;}return'clear';}
 /* the real weather of a piece, remembered */
 var WXR={k:'',m:new Map()};
 function wxReal(id,n){const k=ORB.key+(SSN.dev.home||0)+'/'+(SSN.dev.nhome||0);if(WXR.k!==k||WXR.m.size>3000){WXR.k=k;WXR.m.clear();}const e=id+n;let r=WXR.m.get(e);if(r)return r;
@@ -95952,6 +95954,381 @@ let fog=null;NSM.tick=dt=>{NSM.now+=dt;if(WPN.A)NSM.at=NSM.now;const L=NSM.L;if(
 const _qy=new THREE.Quaternion(),QY=a=>_qy.setFromAxisAngle(LA.Y,a);
 {const f0=spearUpdate;spearUpdate=function(dt){safe(NSM.tick,dt);return f0(dt);};}
 }
+/* ---------- the direct line between computers (LINE) ----------
+   (first version: codes work, host and join need tools/friends/wire.js; the network part is being written)
+   Playing with friends, tools/friends/PLAN.md. This file knows nothing of the game: it also runs alone in an empty page.
+   LINE.can()  this computer can do it.   LINE.code() a new code, 8 of 23456789ABCDEFGHJKMNPQRSTUVWXYZ, a digit and a letter in each half (so it's no word).   LINE.tidy(text) → code or null (small letters, spaces, dashes, a pasted sentence).   LINE.show(code) → 'ABCD-2345'.
+   H = LINE.host(code, hello, on): {code, state, ids(), send(id, ch, m), all(ch, m, but), drop(id, why), close(), rtt(id)}
+   G = LINE.join(code, hello, on): {state, id, send(ch, m), close(), rtt(), off}
+   on of a host:  state(s)   'opening' 'open' 'alone' (no meeting point answers: nobody new can find him, whoever is there stays) 'closed'
+                  hello(id, his hello) → true, or the reason he's refused · join(id, his hello) · msg(id, ch, m) · leave(id, why)   'left', 'lost', or what drop() was given ('sent home')
+   on of a guest: state(s, why)   'searching' 'found' 'open' 'lost' (tries again by itself) · 'refused' (what hello() of the host answered) · 'failed' ('nobody', 'noline', 'offline') · 'closed' ('sent home', 'host left', 'lost' = the line broke and didn't come back, 'left' = he closed it himself)
+                  welcome(hello of the host, my id) comes once, just before the first 'open' · msg(ch, m)
+   Each of them may be left out. None is called before host() or join() has returned; an own close() or drop() calls state('closed') or leave() at once, before it returns, and after 'closed', 'refused' and 'failed' nothing comes any more.
+   ids: 'g1', 'g2' ... never given twice while the host is open. He keeps his id, his place and all messages on 'r' when the line breaks and comes back: then only his state goes 'lost', 'open', the host hears nothing (rtt(id) is null meanwhile).
+   m = any JSON value, what arrives is a copy without keys named __proto__. send answers false if it wasn't taken (no such id, too big, 'u' while the line is broken).
+   'r' = nothing gets lost and nothing comes twice, up to 8 MB. ORDER: what is under 16 KB comes in the order it was sent, what is bigger too, but a small message OVERTAKES a big one that is still on its way: changes sent after a parcel can be there before the parcel.
+   'u' = quick, at most 1100 bytes (as JSON), may get lost; one that comes after a later one is thrown away.
+   Extra: on.part(k) of a guest, on.part(id, k) of a host: how much (0..1) of a big message is there.   window.LINE_WIRE(LINE) is called at the end if it exists: the stand-in for tests */
+var LINE={};
+{
+const AB='23456789ABCDEFGHJKMNPQRSTUVWXYZ',X='[2-9A-HJKMNP-Z]',fn=f=>typeof f==='function';
+LINE.can=()=>{try{return fn(globalThis.RTCPeerConnection)&&fn(globalThis.WebSocket)&&fn(globalThis.DecompressionStream)&&!!(globalThis.crypto&&crypto.subtle);}catch(e){return false;}};
+LINE.code=()=>{const half=()=>{for(;;){let s='';while(s.length<4){const b=crypto.getRandomValues(new Uint8Array(1))[0];if(b<248)s+=AB[b%31];}if(/\d/.test(s)&&/[A-Z]/.test(s))return s;}};return half()+half();};
+LINE.show=c=>{c=String(c);return c.slice(0,4)+'-'+c.slice(4);};
+LINE.tidy=t=>{t=String(t??'').slice(0,4000).normalize('NFKC').toUpperCase().replace(/[\u2010-\u2015\u2212_]/g,'-');const all=t.replace(/[\s\-.,;:'"()]/g,'');if(new RegExp('^'+X+'{8}$').test(all))return all;
+  /* in a sentence: with a dash before joined before with a space; what has a digit in both halves (as every code of ours) before the rest, and without a dash a word without any digit is no code */
+  let best=null,b=0;[' ?- ?','',' '].forEach((sep,i)=>{for(const m of t.matchAll(new RegExp('(?<![A-Z0-9])('+X+'{4})'+sep+'('+X+'{4})(?![A-Z0-9])','g'))){const d=(/\d/.test(m[1])?1:0)+(/\d/.test(m[2])?1:0),v=d*10+3-i;if((d||!i)&&v>b){b=v;best=m[1]+m[2];}}});return best;};
+/* until the network part is here */
+const later=f=>setTimeout(f,0),say=(on,k,...a)=>{try{if(fn(on&&on[k]))return on[k](...a);}catch(e){console.error('LINE',k,e);}};
+LINE.host=(code,hello,on)=>{const H={code,state:'opening',ids:()=>[],send:()=>false,all:()=>0,drop(){},rtt:()=>null,close(){if(H.state!=='closed'){H.state='closed';say(on,'state','closed');}}};later(()=>{say(on,'state','opening');if(H.state==='closed')return;H.state='alone';say(on,'state','alone');});return H;};
+LINE.join=(code,hello,on)=>{const G={state:'searching',id:null,off:0,send:()=>false,rtt:()=>null,close(){if(G.state==='searching'){G.state='closed';say(on,'state','closed','left');}}};later(()=>{say(on,'state','searching');if(G.state==='closed')return;G.state='failed';say(on,'state','failed','offline');});return G;};
+if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
+}
+/* ---------- playing with friends: who's here, and messages (13zy-co-1core) ---------- the plan and how the parts fit: tools/friends/PLAN.md
+   One player opens his planet (the host, id 'h'), up to 7 others visit it (ids '1' to '7'); every one of them has a single line, to the host (LINE, 13zy-co-0line). Whatever a guest says goes to the host, who hands it on.
+   CO.kind(name, {clean(d, by), do(d, by), from, pass}) = a kind of message: clean gives back what's usable of d, or null (it comes from another computer: trust nothing); by = whose it is, filled in by the host; from 'host' = only he may send it; pass = the host hands it on.
+   CO.send(name, d, {u, to, but, at}): u = quick, may get lost (at most 1100 bytes); at = only to those who stand on the planet. Host: to everybody or to one; guest: to the host.
+   CO.P: the others, id → {id, n name, l look, rk rocket, here, ms}.
+   CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
+   CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
+   Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'4edf5151e471',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+{
+const KEY='neon-orbit-friends-settings',MAX=8;
+/* ================= cleaners ================= */
+const BAD=/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]/g,NOKEY=new Set(['__proto__','constructor','prototype']);
+/* a word somebody typed: nothing that could be read as a piece of a page */
+const txt=(v,n=60)=>typeof v==='string'?v.slice(0,n*4).replace(BAD,' ').replace(/[<>&"'`\\]/g,c=>({'<':'‹','>':'›','&':'+','"':'”',"'":'’','`':'’','\\':'/'}[c])).replace(/\s+/g,' ').trim().slice(0,n):'';
+const num=(v,a,b,d=0)=>typeof v==='number'&&isFinite(v)?v<a?a:v>b?b:v:d,int=(v,a,b,d=0)=>Math.round(num(v,a,b,d));
+/* any plain value, copied: numbers finite, texts without anything of a page or an address in them, at most `deep` levels and L.n pieces */
+const LINK=/^\s*(data|https?|blob|file|javascript|orbit|ftp|about)\s*:/i;
+const val=(v,L,deep=8)=>{if(--L.n<0||deep<0)throw new Error('too big');if(v===null||typeof v==='boolean')return v;if(typeof v==='number')return isFinite(v)?v:0;
+  if(typeof v==='string'){if(v.length>4000||LINK.test(v))return'';return/[<>&"'`\\]/.test(v)||BAD.test(v)?txt(v,4000):v;}
+  if(Array.isArray(v)){if(v.length>20000)throw new Error('too long');return v.map(q=>{const r=val(q,L,deep-1);return r===undefined?null:r;});}
+  if(typeof v==='object'){const o={};for(const k of Object.keys(v)){if(NOKEY.has(k)||k.length>90||/[<>&"'`\\]/.test(k))continue;const r=val(v[k],L,deep-1);if(r!==undefined)o[k]=r;}return o;}return undefined;};
+const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:null;
+CO.C={txt,num,int,obj,val:(v,n=4000,deep=8)=>{try{return val(v,{n},deep);}catch(e){return undefined;}}};
+/* ================= what's kept ================= */
+const S=CO.S={code:'',n:'',fr:[]};let owed=0;
+{const o=obj((()=>{try{return STORE.get(KEY,null);}catch(e){return null;}})());if(o){S.code=typeof o.code==='string'&&/^[2-9A-HJ-NP-Z]{8}$/.test(o.code)?o.code:'';S.n=txt(o.n,14);if(Array.isArray(o.fr))S.fr=o.fr.filter(q=>obj(q)&&typeof q.code==='string'&&/^[2-9A-HJ-NP-Z]{8}$/.test(q.code)).slice(0,24).map(q=>({code:q.code,n:txt(q.n,14),pl:txt(q.pl,24),t:num(q.t,0,1e14)}));}}
+/* while he visits nothing may be saved (his own game is locked away): then as soon as he's back */
+const keep=CO.keep=()=>{if(STORE.lock){owed=1;return;}owed=0;try{STORE.set(KEY,S,true);}catch(e){}};
+CO.unlocked=()=>{if(owed)keep();};
+CO.name=t=>{S.n=txt(t,14);keep();changed();return S.n;};CO.forget=c=>{S.fr=S.fr.filter(q=>q.code!==c);keep();changed();};
+const myName=()=>S.n||'Player',met=q=>{S.fr=[q,...S.fr.filter(o=>o.code!==q.code)].slice(0,24);keep();};
+/* ================= what the screens show ================= */
+const W=[];let told=0,away=null,rt=0;CO.watch=fn=>W.push(fn);
+const changed=CO.changed=()=>{if(told)return;told=1;queueMicrotask(()=>{told=0;for(const f of W)try{f();}catch(e){console.error('friends',e);}});};
+CO.can=()=>{try{return!!(window.orbitApp||CO.test||window.CO_TEST)&&typeof LINE!=='undefined'&&LINE.can();}catch(e){return false;}};
+/* the planet he shares: his New Home, or the creative planet */
+CO.hid=()=>CREATIVE?'home':profile.homeBoom&&WORLDS.nhome&&profile.newHome?'nhome':null;
+/* why it can't be started now: opening his own planet, visiting somebody */
+CO.may=()=>{const t=f=>{try{return!!f();}catch(e){return false;}},pv=typeof PAV!=='undefined'&&PAV.on;return{open:pv?'party':typeof COV!=='undefined'&&COV.on?'flight':CO.hid()?null:'new',visit:pv||t(()=>PTY.data().cur)?'party':flight||LND.on||intro&&!intro.menu||typeof COV!=='undefined'&&COV.on?'flight':t(()=>here()==='sparta'||here()==='maze'||inFight())?'fight':null};};
+CO.see=()=>{const me={id:CO.id,n:myName(),me:1,host:CO.role==='host',ms:0,here:CO.role==='host'?CO.home1():CO.st==='there'},H=CO.host;
+  return{can:CO.can(),role:CO.role,st:CO.st,why:CO.why,k:CO.k,code:CO.role==='guest'?CO.code:S.code,me:{n:S.n},host:CO.role==='guest'&&H?{n:H.n,pl:H.pl,size:H.size}:null,away:CO.role==='guest'&&!!CO.P.get('h')&&!CO.P.get('h').here,max:MAX,may:CO.may(),friends:S.fr.map(q=>({...q})),log:CO.log.slice(-50),
+    who:CO.role?[me,...[...CO.P.values()].map(p=>({id:p.id,n:p.n,l:p.l,me:0,host:p.id==='h',ms:p.ms||0,here:!!p.here}))].sort((a,b)=>(b.host?1:0)-(a.host?1:0)||(a.id<b.id?-1:1)):[]};};
+/* the host stands on the planet he shares */
+CO.home1=()=>{try{return!flight&&!intro&&here()===CO.hid0;}catch(e){return false;}};
+CO.on=()=>!!CO.role&&CO.P.size>0;/* also while the line is broken for a moment */const now1=()=>CO.st==='lost'?CO.was:CO.st;CO.at=()=>CO.role==='guest'&&now1()==='there';CO.to=s=>{if(CO.st==='lost')CO.was=s;else CO.st=s;changed();};CO.now=()=>Date.now()+(CO.role==='guest'?CO.off:0);
+/* ================= events ================= */
+const E={};CO.when=(ev,fn)=>{(E[ev]=E[ev]||[]).push(fn);};const fire=(ev,...a)=>{for(const f of E[ev]||[])try{f(...a);}catch(e){console.error('friends '+ev,e);}};CO.fire=fire;
+/* the clock that goes on in a covered window */
+let clock=null,iv=0;const beat=()=>{if(!CO.role)return;for(const f of CO.pulse)try{f();}catch(e){console.error('friends',e);}};
+const clockOn=on=>{if(clock){clock.terminate();clock=null;}clearInterval(iv);iv=0;if(!on)return;try{const u=URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),250)'],{type:'text/javascript'}));clock=new Worker(u);clock.onmessage=beat;clock.onerror=()=>{clock=null;clearInterval(iv);iv=setInterval(beat,250);};setTimeout(()=>URL.revokeObjectURL(u),4000);}catch(e){iv=setInterval(beat,250);}};
+/* ================= messages ================= */
+CO.kind=(name,o)=>{CO.K[name]=o;};
+const take=(name,d,by)=>{const K=Object.hasOwn(CO.K,name)?CO.K[name]:null;if(!K)return undefined;let v;try{v=K.clean?K.clean(d,by):d;}catch(e){return undefined;}if(v===null||v===undefined)return undefined;try{K.do(v,by);}catch(e){console.error('friends: '+name,e);}return v;};
+/* o: u quick, to one, but not him, at: only those who stand on the planet, all: also who has only just come in */
+CO.send=(name,d,o={})=>{const L=CO.L;if(!L)return;const ch=o.u?'u':'r';if(CO.role==='host'){const m={k:name,d};if(o.to){const p=CO.P.get(o.to);if(p)L.send(p.lid,ch,m);}else for(const p of CO.P.values())if(p.id!==o.but&&(p.in||o.all)&&(!o.at||p.here))L.send(p.lid,ch,m);}else L.send(ch,{k:name,d});};
+const G=new Map();/* the line's names for the guests -> theirs here */
+/* ================= the host ================= */
+const mine=()=>{const id=CO.hid(),w=id?worldName(id):'';let size=0;try{size=id==='nhome'?profile.newHome.size:state.size;}catch(e){}return{n:myName(),pl:w,size};};
+const look=()=>{try{return typeof COP!=='undefined'&&COP.myLook?COP.myLook():profLook();}catch(e){return null;}};
+const whoL=()=>[['h',myName(),CO.home1()?1:0,0],...[...CO.P.values()].map(p=>[p.id,p.n,p.here?1:0,p.ms||0])];
+const tell=()=>{if(CO.role==='host')CO.send('who',whoL(),{all:1});changed();};CO.tell=tell;
+CO.open=()=>{if(CO.role)return false;const w=CO.may().open;if(!CO.can()||w){CO.why=w;changed();return false;}if(!S.code){S.code=LINE.code();keep();}start('host');CO.st='opening';CO.hid0=CO.hid();
+  CO.L=LINE.host(S.code,{v:CO.V,...mine(),l:look()},{state:s=>{CO.st=s==='closed'?null:s;if(s==='closed')end('lost');changed();},
+    hello:(lid,h)=>{h=obj(h);if(!h||h.v!==CO.V)return'version';if(CO.P.size>=MAX-1&&!G.has(lid))return'full';return true;},
+    join:(lid,h)=>{h=obj(h)||{};let p=G.get(lid);if(!p){let i=1;while(CO.P.has(''+i))i++;p={id:''+i,lid,n:txt(h.n,14)||'Player',l:null,here:0,ms:0,in:0};G.set(lid,p);CO.P.set(p.id,p);p.l=lookOf(h.l);}/* first he learns who's here, then the others that he is, then how he looks */CO.send('hi',{id:p.id,who:whoL(),L:[['h',look(),rocket()],...[...CO.P.values()].filter(q=>q!==p).map(q=>[q.id,q.l,q.rk||null])]},{to:p.id});p.in=1;tell();CO.send('look',{id:p.id,l:p.l},{but:p.id});fire('join',p.id);},
+    msg:(lid,ch,m)=>{const p=G.get(lid);if(!p||!obj(m)||typeof m.k!=='string')return;const K=Object.hasOwn(CO.K,m.k)?CO.K[m.k]:null;if(!K||K.from==='host')return;const v=take(m.k,m.d,p.id);if(v===undefined||!K.pass)return;for(const q of CO.P.values())if(q!==p&&q.in)CO.L.send(q.lid,ch,{k:m.k,d:v,b:p.id});},
+    leave:(lid,why)=>{const p=G.get(lid);if(!p)return;G.delete(lid);CO.P.delete(p.id);fire('leave',p.id,why,p);tell();}});
+  changed();return true;};
+const lookOf=l=>{try{return typeof COP!=='undefined'&&COP.cleanLook?COP.cleanLook(l):CO.C.val(l,400,5)||null;}catch(e){return null;}};
+CO.shut=()=>{if(CO.role!=='host')return;const L=CO.L;try{L.close();}catch(e){}end(null);};
+CO.fresh=()=>{S.code=LINE.code();keep();if(CO.role==='host'){CO.shut();CO.open();}changed();return S.code;};
+CO.kick=id=>{const p=CO.P.get(id);if(CO.role==='host'&&p)CO.L.drop(p.lid,'sent');};
+/* ================= the guest ================= */
+CO.visit=c=>{const code=LINE.tidy(String(c||''));if(CO.role||!code)return false;const w=CO.may().visit;if(!CO.can()||w){CO.why=w;changed();return false;}if(code===S.code){CO.why='own';changed();return false;}
+  start('guest');CO.st='searching';CO.code=code;let L=null;const mineL=()=>CO.L===L;
+  L=CO.L=LINE.join(code,{v:CO.V,n:myName(),l:look()},{state:(s,why)=>{if(!mineL())return;if(s==='searching'||s==='found'){if(CO.st==='searching'||CO.st==='found')CO.st=s;}
+      else if(s==='open'){if(CO.st==='lost')CO.st=CO.was;}else if(s==='lost'){if(CO.st!=='lost'){CO.was=CO.st;CO.st='lost';}}
+      else end(s==='closed'?why==='sent'||why==='sent home'?'sent':why==='lost'?'lost':'left':s==='refused'?why==='full'?'full':'version':['nobody','noline','offline'].includes(why)?why:'nobody');changed();},
+    part:k=>{if(mineL()&&CO.st==='loading'){CO.k=num(k,0,1);changed();}},
+    welcome:h=>{if(!mineL())return;h=obj(h)||{};if(h.v!==CO.V){end('version');return;}CO.host={n:txt(h.n,14)||'Player',pl:txt(h.pl,24),size:int(h.size,0,400)};met({code,n:CO.host.n,pl:CO.host.pl,t:Date.now()});changed();},
+    msg:(ch,m)=>{if(!mineL()||!obj(m)||typeof m.k!=='string')return;const by=typeof m.b==='string'&&/^[1-7]$/.test(m.b)?m.b:'h',K=Object.hasOwn(CO.K,m.k)?CO.K[m.k]:null;if(!K||by===CO.id||K.from==='host'&&by!=='h')return;take(m.k,m.d,by);}});
+  changed();return true;};
+CO.home=()=>{if(CO.role!=='guest')return;if(typeof COV!=='undefined'&&COV.on)COV.home();else end(null);};
+CO.hang=why=>{if(CO.role==='guest')end(why);};
+/* ================= begin and end ================= */
+const start=r=>{rk0='null';away=null;rt=0;CO.role=r;CO.why=null;CO.k=0;CO.P.clear();G.clear();CO.log.length=0;CO.id=r==='host'?'h':'0';CO.host=null;CO.off=0;clockOn(true);fire('start',r);};
+const end=why=>{const L=CO.L,r=CO.role;if(!r)return;CO.L=null;CO.why=why;CO.last=CO.host;try{if(r==='guest')L.close();}catch(e){}const P=[...CO.P.keys()];CO.role=null;CO.st=null;CO.P.clear();G.clear();clockOn(false);for(const id of P)fire('leave',id,'end');fire('end',why,r);changed();};
+CO.end=end;
+/* who's here: from the host, whenever it changes */
+const players=L=>{if(!Array.isArray(L))return null;const o=[];for(const q of L.slice(0,MAX))if(Array.isArray(q)&&typeof q[0]==='string'&&/^[h1-7]$/.test(q[0]))o.push([q[0],txt(q[1],14)||'Player',q[2]?1:0,int(q[3],0,9999)]);return o;};
+const seat=L=>{const on=new Set();for(const[id,n,h,ms]of L){on.add(id);if(id===CO.id)continue;let p=CO.P.get(id);if(!p){p={id,l:null};CO.P.set(id,p);p.n=n;p.here=h;fire('join',id);}Object.assign(p,{n,here:h,ms});}for(const id of[...CO.P.keys()])if(!on.has(id)){const p=CO.P.get(id);CO.P.delete(id);fire('leave',id,'left',p);}changed();};
+CO.kind('hi',{from:'host',clean:d=>{d=obj(d);const w=d&&players(d.who);return w&&/^[1-7]$/.test(d.id)?{id:d.id,w,L:(Array.isArray(d.L)?d.L:[]).slice(0,MAX).filter(q=>Array.isArray(q)&&/^[h1-7]$/.test(q[0])).map(q=>[q[0],lookOf(q[1]),rkOf(q[2])])}:null;},
+  do:d=>{CO.id=d.id;seat(d.w);for(const[id,l,rk]of d.L){const p=CO.P.get(id);if(p){p.l=l;p.rk=rk;fire('look',id,l);fire('rk',id,rk);}}if(CO.st==='searching'||CO.st==='found'){CO.st='loading';CO.k=0;CO.send('want',1);}changed();}});
+CO.kind('who',{from:'host',clean:players,do:seat});
+/* how somebody looks: when he comes, and whenever he changes something */
+CO.kind('look',{from:'any',clean:(d,by)=>{d=obj(d);if(!d)return null;const id=CO.role==='host'?by:by==='h'&&/^[h1-7]$/.test(d.id)?d.id:by;return{id,l:lookOf(d.l)};},do:d=>{const p=CO.P.get(d.id);if(p){p.l=d.l;fire('look',d.id,d.l);changed();}if(CO.role==='host')CO.send('look',d,{but:d.id});}});
+CO.looked=()=>{if(CO.role)CO.send('look',{id:CO.id,l:look()});};
+/* a guest stands on the planet (1), or he's still flying or on his way home (2) */
+CO.kind('here',{from:'any',clean:d=>d===1||d===2?d:null,do:(d,by)=>{const p=CO.P.get(by),h=d===1?1:0;if(CO.role==='host'&&p&&p.here!==h){p.here=h;if(!h)p.rk=null;tell();}}});
+/* where somebody's rocket stands: {p, f, v its level, l its look}, or nothing (away). COP draws them, COV lands beside them */
+const vec3=a=>Array.isArray(a)&&a.length===3&&a.every(x=>typeof x==='number'&&isFinite(x)&&Math.abs(x)<=1.001)&&Math.hypot(...a)>.9?a.slice():null,rkOf=d=>{d=obj(d);const p=d&&vec3(d.p);return p?{p,f:vec3(d.f)||[0,0,1],v:int(d.v,0,99),l:CO.C.val(d.l,200,4)||null}:null;};
+const rocket=()=>{try{if(CO.role==='host'?!CO.home1():!CO.at())return null;const W=Object.values(state.items).find(r=>r.type==='wreck');return W&&!W.away?{p:W.p,f:W.f,v:profile.level||0,l:profile.rkLook||null}:null;}catch(e){return null;}};
+CO.kind('rk',{from:'any',clean:(d,by)=>{d=obj(d);if(!d)return null;return{id:CO.role==='host'||!/^[h1-7]$/.test(d.id)?by:d.id,rk:rkOf(d.rk)};},do:d=>{const p=CO.P.get(d.id);if(p){p.rk=d.rk;fire('rk',d.id,d.rk);}if(CO.role==='host')CO.send('rk',d,{but:d.id});}});
+let rk0='';CO.rocket=()=>{if(!CO.role)return;const r=rocket(),j=JSON.stringify(r);if(j===rk0)return;rk0=j;CO.send('rk',{id:CO.id,rk:r});};
+/* what somebody says */
+CO.kind('say',{from:'any',pass:1,clean:(d,by)=>{const p=CO.P.get(by),t=txt(d,120);if(!t||!p)return null;const n=performance.now();p.say=(p.say||[]).filter(q=>n-q<8000);if(p.say.length>=6)return null;p.say.push(n);return t;},do:(t,by)=>heard(by,t)});
+let ln=0;const heard=(id,t)=>{CO.log.push({id,n:id===CO.id?myName():CO.P.get(id)?.n||'Player',t:Date.now(),text:t,i:++ln});if(CO.log.length>80)CO.log.splice(0,30);fire('say',id,t);changed();};
+CO.say=t=>{t=txt(t,120);if(!t||!CO.role)return;CO.send('say',t);heard(CO.id,t);};
+/* ================= the frame ================= */
+CO.pulse.push(()=>{if(++rt%4===0)CO.rocket();if(CO.role==='guest'){const L=CO.L;if(L&&typeof L.off==='number'&&isFinite(L.off)){const d=L.off-CO.off;CO.off+=Math.abs(d)>400?d:d*.05;}return;}
+  const h=CO.home1();if(away!==h){away=h;tell();}if(rt%20===0){let c=0;for(const p of CO.P.values()){const m=int(CO.L.rtt?CO.L.rtt(p.lid):0,0,9999);if(Math.abs(m-(p.ms||0))>25)c=1;p.ms=m;}if(c)tell();}});
+CO.frame=dt=>{if(CO.role)for(const f of CO.tick)safe(f,dt);};
+{const b0=bolTick;bolTick=function(dt){b0(dt);if(CO.role)CO.frame(dt);};}
+addEventListener('pagehide',()=>{try{if(CO.role&&CO.L)CO.L.close();}catch(e){}});
+}
+/* ---------- playing with friends: the planet as a parcel, and what changes on it (13zy-co-2world) ----------
+   THE HOST keeps the text of every record as his guests have it (T: table → key → JSON). A look goes round all of them, some hundred a frame (and over everything at once after commit()); what reads differently goes to everybody as 'ch' {n number, c [[table, key, record or null]...]}. So it doesn't matter who changed
+     something, or how: building, chopping, a crop, a door's colour. Tables: TAB; the rest of the planet (water, paths, wild, size, name…) stands under '*' (ONE); his own rocket, cars somebody drives (tmp) and what is his own business (purse, storage, pins) are left out.
+     Fields that change all the time by themselves (QUIET) count only every 20 s. A guest's 'want' gets the parcel 'pl' {n the number of the last change in it, h which planet, t tables, s its sky}. While the host is somewhere else his planet comes from his save; when he's back the look finds what's new.
+   THE GUEST: COW.open(parcel) → a clean state (everything from outside is untrusted: unknown kinds, wild numbers, texts with anything of a page in them are dropped), COW.sk = the host's sky (its year, days and weather are laid into his own by 13zy-co-3visit; 'sky' keeps it right while the host sleeps), 'ch' wait in COW.wait until the ones before them are there (a small message overtakes a big one).
+     Changes are written into the records he has (whoever holds one keeps it) and only what's touched is drawn anew. Then a look like the host's goes round and puts back whatever his own game changed or added (COW.free = kinds that are his own). COW.calm(key, ms): leave that record alone for a moment (a wish is on its way, 5use).
+   Tests: tools/friends/world.js. */
+var COW={OK:{},free:new Set(['wreck']),wait:new Map(),next:0,ready:0,T:null,heals:0,sent:0,restless:new Map(),quiet:null,on:{}};
+{
+const V3=THREE.Vector3,C=CO.C,TAB=['lots','walls','floors','items','doors','windows','bridges','fills'],ONE=['v','size','theme','name','water','lush','lushV','nature','loose','plants','slowV','ctV','level','grid','paths','wild','landing','tuck','wplk'],HOUSE=new Set(['walls','floors','doors','windows']);
+/* what a kind changes by itself all the time */
+const QUIET=COW.quiet={fbatt:['e'],fireplace:['fb']};
+/* not part of the planet: rockets, a car somebody drives, the board he's riding */
+const own=r=>!r||r.type==='wreck'||r.tmp||!!BOARD.ride&&BOARD.ride.rec===r;
+const textOf=(t,r,all)=>{if(t==='*')return JSON.stringify(r);if(r==null||t==='items'&&own(r))return undefined;const q=!all&&t==='items'&&QUIET[r.type];if(!q)return JSON.stringify(r);const c={...r};for(const f of q)delete c[f];return JSON.stringify(c);};
+/* ================= the host ================= */
+let T=null,B=null,seq=0,out=[],at=null,full=0,slow=0;
+const src=()=>{try{return!flight&&state&&here()===CO.hid0?state:null;}catch(e){return null;}};
+const saved=()=>{try{const h=CO.hid0;return h==='nhome'?WORLDS.nhome&&WORLDS.nhome.load():slotState(homeSlot);}catch(e){return null;}};
+/* a record that was looked at: different from what the guests have? Many times in a row: then only now and then */
+const see1=(t,k,r,all)=>{const M=T.get(t),o=M.get(k),s=textOf(t,r,1);if(s===o)return;
+  if(!all&&s!==undefined&&o!==undefined&&t==='items'&&QUIET[r.type]&&textOf(t,r)===textOf(t,JSON.parse(o)))return;
+  if(!all&&t==='items'&&o!==undefined&&s!==undefined){const n=performance.now();let b=B.get(k);if(!b||n-b.t>2e4)B.set(k,b={n:0,t:n,l:0});if(++b.n>14){if(b.n===15)COW.restless.set(k,r.type);if(n-b.l<5000)return;}b.l=n;}
+  if(s===undefined)M.delete(k);else M.set(k,s);out.push([t,k,s===undefined?null:JSON.parse(s)]);};
+const whole=(st,all)=>{if(typeof WCL!=='undefined'&&st===state)WCL.sync();for(const t of TAB){const M=T.get(t),X=st[t]||{};for(const k in X)see1(t,k,X[k],all);if(M.size)for(const k of[...M.keys()])if(!(k in X)||t==='items'&&own(X[k]))see1(t,k,undefined,1);}for(const k of ONE)see1('*',k,st[k],all);};
+/* a bit of it a frame */
+function*round(){for(;;){let n=0;const st=src();if(!st){yield;continue;}if(typeof WCL!=='undefined')WCL.sync();for(const t of TAB){const M=T.get(t),X=st[t]||{};for(const k of Object.keys(X)){if(k in X)see1(t,k,X[k]);if(++n>=260){n=0;yield;if(src()!==st)break;}}if(src()!==st)break;for(const k of[...M.keys()])if(!(k in X))see1(t,k,undefined,1);}if(src()===st)for(const k of ONE)see1('*',k,st[k]);yield;}}
+const send=()=>{if(!out.length)return;const c=out;out=[];seq++;COW.sent+=c.length;for(const p of CO.P.values())if(p.w)CO.send('ch',{n:seq,c},{to:p.id});};
+const begin=()=>{if(T)return;T=new Map(['*',...TAB].map(t=>[t,new Map()]));B=new Map();seq=0;out=[];at=round();const st=src()||saved();if(st)whole(st,1);out=[];};
+COW.end=()=>{T=B=at=null;out=[];COW.wait.clear();COW.ready=0;COW.T=null;COW.sk=null;L=null;};
+COW.pack=()=>{begin();const st=src();if(st){whole(st,1);send();}const t={};for(const[n,M]of T){const o=t[n]={};for(const[k,s]of M)o[k]=JSON.parse(s);}return{n:seq,h:CO.hid0,t,s:skyNow()};};
+CO.kind('want',{from:'any',clean:()=>1,do:(d,by)=>{if(CO.role!=='host')return;const p=CO.P.get(by);if(!p)return;const now=performance.now();if(p.asked&&now-p.asked<3000)return;p.asked=now;const o=COW.pack();p.w=1;CO.send('pl',o,{to:by});}});
+/* ================= its sky ================= the ring it goes round on, how fast it turns, the host's clock with what he has slept */
+const skyNow=()=>({i:ORB_ORDER.indexOf(CO.hid0),R:ORB_R[CO.hid0]||20,d:ORB_DAY[CO.hid0]||480,t:profile.skyT||0});
+let st0=null;const skySend=()=>{const s=JSON.stringify(skyNow());if(s!==st0){st0=s;CO.send('sky',skyNow(),{all:1});}};
+const skyOk=s=>{s=C.obj(s);return s?{i:C.int(s.i,0,ORB_ORDER.length-1),R:C.num(s.R,4,400,40),d:C.num(s.d,60,3600,480),t:C.num(s.t,0,1e10)}:null;};
+CO.kind('sky',{from:'host',clean:skyOk,do:s=>{if(COW.sk)Object.assign(COW.sk,{t:s.t,d:s.d});}});
+/* ================= cleaning what comes in ================= */
+const KEY=/^[\w|,.:;~+\-#@^ /]{1,90}$/,vec=(a,n=3)=>Array.isArray(a)&&a.length>=n&&a.every(x=>typeof x==='number'&&isFinite(x))?a:null,unit=a=>{if(!vec(a))return null;const l=Math.hypot(a[0],a[1],a[2]);return l>.05&&l<50?Math.abs(l-1)<1e-6?a.slice(0,3):[a[0]/l,a[1]/l,a[2]/l]:null;};
+const has=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k),tile=v=>Number.isFinite(v)&&Math.abs(v)<=90,lv=v=>v==null||Number.isInteger(v)&&v>=-1&&v<=20;
+const fits={lots:r=>{r.c=unit(r.c);r.ex=vec(r.ex);return r.c&&r.ex&&Number.isInteger(r.w)&&Number.isInteger(r.h)&&r.w>0&&r.h>0&&r.w<=64&&r.h<=64;},
+  walls:r=>typeof r.lot==='string'&&tile(r.i)&&tile(r.j)&&lv(r.l)&&(has(WALL_BY,r.style)||typeof WL_OLD!=='undefined'&&has(WL_OLD,r.style)),floors:r=>typeof r.lot==='string'&&tile(r.i)&&tile(r.j)&&lv(r.l)&&has(FLOOR_BY,r.style),
+  items:r=>{if(!has(ITEM_BY,r.type))return false;if(r.p!==undefined){r.p=unit(r.p);if(!r.p)return false;}if(r.f!==undefined&&!vec(r.f))delete r.f;if(!r.lot&&!r.p)return false;if(r.lot&&(typeof r.lot!=='string'||!lv(r.l)))return false;for(const k of['sz','sc'])if(r[k]!==undefined)r[k]=C.num(r[k],.02,12,1);for(const k of['y','hy','gx','gy','i','j'])if(typeof r[k]==='number')r[k]=C.num(r[k],-120,240);return true;},
+  doors:r=>has(DOOR_BY,r.type),windows:r=>has(WIN_BY,r.type),bridges:r=>typeof r.a==='string'&&typeof r.b==='string',fills:r=>!!C.obj(r.a)&&!!C.obj(r.b)&&Array.isArray(r.levels)};
+const rec1=(t,k,r)=>{if(typeof k!=='string'||!KEY.test(k)||k==='__proto__'||k==='constructor'||k==='prototype')return undefined;if(r===null)return null;r=C.val(r,t==='lots'?20000:3000,7);if(!C.obj(r))return undefined;try{return fits[t](r)?r:undefined;}catch(e){return undefined;}};
+const lakes=w=>{w=C.obj(w);if(!w)return null;const L=q=>(Array.isArray(q)?q:[]).filter(a=>vec(a,4)&&unit(a)).slice(0,200);const o={...w,v:C.int(w.v,1,9,6),lakes:L(w.lakes),rivers:(Array.isArray(w.rivers)?w.rivers:[]).slice(0,200)};return o;};
+const one1=(k,v)=>{if(!ONE.includes(k))return undefined;if(v===null||v===undefined)return null;v=C.val(v,60000,7);if(v===undefined)return undefined;switch(k){case'size':return C.num(v,8,400,20);case'theme':return['earth','cyber','desert','noir'].includes(v)?v:'earth';case'name':return C.txt(v,24)||'Planet';case'water':return lakes(v)||undefined;case'paths':return Array.isArray(v)?v.filter(C.obj).slice(0,2000):undefined;case'landing':return unit(v)||undefined;case'wild':{const w=C.obj(v);if(!w||!Array.isArray(w.k)||w.k.length<3||!w.k.every(Number.isFinite)||!Number.isFinite(w.s))return undefined;const x={};for(const c in C.obj(w.x)||{})if(/^[0-9a-z]{1,6}$/.test(c)&&typeof w.x[c]==='string')x[c]=w.x[c];return{...w,x};}case'tuck':return C.obj(v)||undefined;default:return typeof v==='number'||typeof v==='string'?v:undefined;}};
+/* the parcel → {st the planet, n, h, s}, or null */
+COW.open=d=>{d=C.obj(d);const t=d&&C.obj(d.t);if(!t||!Number.isInteger(d.n))return null;const st={v:2,items:{},lots:{},walls:{},floors:{},doors:{},windows:{},storage:{},bridges:{},fills:{},water:{v:6,lakes:[],rivers:[]}};let n=0;
+  const o=C.obj(t['*'])||{};for(const k of ONE)if(Object.hasOwn(o,k)){const v=one1(k,o[k]);if(v!=null)st[k]=v;}if(!st.size)return null;
+  for(const q of TAB){const M=C.obj(t[q])||{};for(const k of Object.keys(M)){if(++n>60000)return null;const r=rec1(q,k,M[k]);if(r)st[q][k]=r;}}
+  for(const q of['walls','floors','items'])for(const k in st[q])if(st[q][k].lot&&!st.lots[st[q][k].lot])delete st[q][k];
+  const s=skyOk(d.s)||{i:2,R:st.size/2,d:480,t:0};st.nature=st.nature||1;st.loose=st.loose||1;st.friend=1;st.visit='friend';st.savedAt=1;st.credits=0;return{st,n:d.n,h:d.h==='home'?'home':'nhome',s};};
+CO.kind('ch',{from:'host',clean:d=>{d=C.obj(d);if(!d||!Number.isInteger(d.n)||!Array.isArray(d.c)||d.c.length>30000)return null;const c=[];for(const q of d.c){if(!Array.isArray(q)||q.length<2)continue;const[t,k,r]=q;if(t==='*'){const v=one1(k,r);if(v!==undefined)c.push(['*',k,v]);}else if(TAB.includes(t)){const v=rec1(t,k,r??null);if(v!==undefined)c.push([t,k,v]);}}return{n:d.n,c};},do:d=>{if(d.n>=COW.next&&COW.wait.size<4000)COW.wait.set(d.n,d.c);}});
+/* ================= the guest: changes ================= */
+let L=null;/* what stands here when all is right: table → key → text */
+const redo=new Set(),lotRedo=new Set(),learn=new Set(),calm=new Map();let house=0,sky1=0,fill1=0,big=0,wet=0,path1=0,mark=0,com=0,heal=null,busy=0;
+COW.calm=(k,ms=2500)=>calm.set(k,performance.now()+ms);
+/* the planet he stands on is this one from now on */
+COW.live=(n)=>{COW.next=n+1;for(const k of[...COW.wait.keys()])if(k<=n)COW.wait.delete(k);redo.clear();lotRedo.clear();learn.clear();calm.clear();house=sky1=fill1=big=wet=path1=mark=com=0;L=null;heal=null;COW.ready=1;};
+const LABEL=new Set(['rs','rn','bz','bn','lb','n','name','rm','sale','owner']);
+const into=(o,r)=>{for(const k of Object.keys(o))if(!(k in r))delete o[k];return Object.assign(o,r);};
+const wildCell=c=>{if(typeof WCL==='undefined')return;const n=parseInt(c,36),E=WCL.live.get(n);if(!E)return;for(const q of E.on.values()){const r=state.items[q.k];if(r&&r.wzq&&JSON.stringify(r)===undefined){delete state.items[q.k];removeObj('items',q.k);}}E.O.bk=null;WCL.live.delete(n);WCL.t=9;WCL.wet=1;};
+const put=(t,k,r)=>{
+  if(t==='*'){const o=state[k],s=JSON.stringify(r),was=JSON.stringify(o);if(s===was||r===null&&o===undefined)return;
+    if(k==='wild'){const a=o&&o.x||{},b=r&&r.x||{};if(!o||!r||o.s!==r.s||o.k.join()!==r.k.join()){big=1;if(r)state.wild=r;else delete state.wild;return;}const D=[...new Set([...Object.keys(a),...Object.keys(b)])].filter(c=>a[c]!==b[c]);for(const c of D)wildCell(c);o.x=b;return;}
+    if(r===null)delete state[k];else state[k]=r;if(k==='size'||k==='theme')big=1;else if(k==='water')wet=1;else if(k==='paths')path1=1;else if(k==='name'&&WORLDS.friend)WORLDS.friend.name=r;return;}
+  const M=state[t]||(state[t]={}),o=M[k];
+  if(t==='items'){if(k==='myrocket'||own(o)&&o)return;if(r===null){if(o){delete M[k];redo.add(k);}if(k.startsWith('wz'))wildCell(k.slice(2,k.indexOf('_')));return;}if(o&&JSON.stringify(o)===JSON.stringify(r))return;const old=o&&{...o};M[k]=o?into(o,r):r;const f=COW.on[r.type];if(old&&f&&old.type===r.type&&objs.items.has(k)){try{if(f(k,M[k],old)===true)return;}catch(e){console.error('friends',r.type,e);}}redo.add(k);return;}
+  if(HOUSE.has(t)&&!mark){mark=1;try{if(!LND.on&&!LND.q.length)houseMark();}catch(e){}}
+  if(t==='lots'){if(r===null){delete M[k];lotRedo.add(k);return;}const lab=o&&[...new Set([...Object.keys(o),...Object.keys(r)])].every(q=>LABEL.has(q)||JSON.stringify(o[q])===JSON.stringify(r[q]));M[k]=o?into(o,r):r;if(!lab)lotRedo.add(k);return;}
+  if(r===null)delete M[k];else M[k]=o?into(o,r):r;if(t==='bridges')sky1=1;else if(t==='fills')fill1=1;else house=1;};
+/* draw what those changes touched: the big things at once, the rest a few milliseconds a frame */
+const item1=k=>{const r=state.items[k];if(objs.items.has(k))removeObj('items',k);if(r&&has(ITEM_BY,r.type)&&(!r.lot||LF.has(r.lot))&&!(r.wzq&&JSON.stringify(r)===undefined&&!state.items[k]))addObj('items',k,r);};
+const lots1=()=>{const S=new Set(lotRedo);lotRedo.clear();for(const id of S){const r=state.lots[id];if(r)LF.set(id,prepLot(r));else LF.delete(id);}DMV=(DMV||0)+1;roomCache=new Map();WTL=null;
+  for(const id of S){removeObj('lots',id);if(state.lots[id])addObj('lots',id,state.lots[id]);}
+  for(const kind of['walls','floors','items']){const O=objs[kind],X=state[kind];for(const k of[...O.keys()]){const r=X[k];if(!r||S.has(r.lot))removeObj(kind,k);}for(const k in X)if(S.has(X[k].lot)&&LF.has(X[k].lot)&&(kind!=='items'||has(ITEM_BY,X[k].type)))addObj(kind,k,X[k]);}
+  uploadLots();rebuildPicks();sky1=1;fill1=1;house=0;};
+const draw=ms=>{const t0=performance.now();let did=0;if(big){big=0;applyLevel();rebuild();redo.clear();lotRedo.clear();house=sky1=fill1=wet=path1=mark=0;com=1;return;}
+  if(lotRedo.size){lots1();did=1;}if(house){house=0;houseRedo();did=1;}mark=0;if(wet){wet=0;uploadWater();shoreMesh();did=1;}if(sky1){sky1=0;rebuildSky();did=1;}if(fill1){fill1=0;rebuildFills();did=1;}if(path1){path1=0;pathSync();did=1;}
+  for(const k of redo){redo.delete(k);try{item1(k);}catch(e){console.error('friends',k,e);}did=1;if(performance.now()-t0>ms)break;}if(did)com=1;};
+/* ================= the guest: nothing of his own game may change it ================= */
+const text=(t,k)=>t==='*'?JSON.stringify(state[k]):JSON.stringify((state[t]||{})[k]);
+const learnAll=()=>{L=new Map();for(const t of TAB){const M=new Map();for(const k in state[t]||{}){const r=state[t][k];if(t==='items'&&COW.free.has(r.type))continue;const s=textOf(t,r);if(s!==undefined)M.set(k,s);}L.set(t,M);}L.set('*',new Map(ONE.filter(k=>k!=='wild').map(k=>[k,JSON.stringify(state[k])])));};
+const fix=(t,k,r,s)=>{COW.heals++;const n=performance.now();let b=COW.sick.get(t+k);if(!b||n-b.t>3e4)COW.sick.set(t+k,b={n:0,t:n,s:r&&r.type||t});if(++b.n>6){if(b.n===7)console.warn('friends: it keeps changing here',t,k,b.s);return;}
+  if(s===undefined){if(t==='items'){delete state.items[k];redo.add(k);}else put(t,k,null);}else put(t,k,JSON.parse(s));};
+COW.sick=new Map();
+function*watch(){for(;;){let n=0;for(const t of TAB){const M=L.get(t),X=state[t]||{};for(const k of Object.keys(X)){const r=X[k];if(!r||t==='items'&&(COW.free.has(r.type)||r.tmp||calm.has(k)||redo.has(k))||learn.has(t+'\n'+k))continue;const s=textOf(t,r),w=M.get(k);if(s!==w)fix(t,k,r,w===undefined?undefined:w);if(++n>=240){n=0;yield;}}
+    for(const k of[...M.keys()])if(!(k in X)&&!calm.has(k)&&!learn.has(t+'\n'+k)){fix(t,k,null,M.get(k));if(++n>=240){n=0;yield;}}}
+  for(const[k,w]of L.get('*'))if(JSON.stringify(state[k])!==w&&!learn.has('*\n'+k))fix('*',k,null,w===undefined?'null':w);yield;}}
+CO.tick.push(dt=>{
+  if(CO.role==='host'){if(!T)return;let any=0;for(const p of CO.P.values())if(p.w)any=1;if(!any){T=B=at=null;return;}const st=src();if(full&&st){full=0;whole(st);}else if(at)at.next();if((slow+=dt)>.1){slow=0;send();skySend();}return;}
+  if(!CO.at()||!COW.ready||flight||!state||state.visit!=='friend')return;const now=performance.now();for(const[k,t]of calm)if(now>t)calm.delete(k);
+  let n=0;while(COW.wait.has(COW.next)&&n<3000){const c=COW.wait.get(COW.next);COW.wait.delete(COW.next++);for(const[t,k,r]of c){n++;try{put(t,k,r);}catch(e){console.error('friends',t,k,e);}learn.add(t+'\n'+k);calm.delete(k);}}
+  /* a landing sets its things out by itself first */if(LND.on||LND.q.length){busy=.5;return;}
+  if(big||lotRedo.size||house||sky1||fill1||wet||path1||redo.size)draw(7);if(com&&(COW.ct=(COW.ct||0)+dt)>.2&&!redo.size){COW.ct=0;com=0;try{commit();}catch(e){console.error('friends',e);}busy=.15;return;}
+  if((busy-=dt)>0||com||redo.size)return;
+  if(!L){learnAll();learn.clear();heal=watch();return;}if(learn.size){for(const q of learn){const i=q.indexOf('\n'),t=q.slice(0,i),k=q.slice(i+1),M=L.get(t);if(t==='*'){if(k!=='wild')M.set(k,JSON.stringify(state[k]));continue;}const r=(state[t]||{})[k],s=r&&textOf(t,r);if(s===undefined)M.delete(k);else M.set(k,s);}learn.clear();}
+  if(heal)heal.next();});
+{const c0=commit;commit=function(){const r=c0.apply(this,arguments);if(T)full=1;return r;};}
+CO.when('end',()=>COW.end());CO.when('start',()=>{st0=null;COW.wait.clear();COW.heals=0;COW.sent=0;COW.sick.clear();COW.restless.clear();});
+COW.stat=()=>({seq,next:COW.next,wait:COW.wait.size,redo:redo.size,heals:COW.heals,sick:[...COW.sick.values()].filter(b=>b.n>6).map(b=>b.s),restless:[...COW.restless.values()],T:T?[...T.values()].reduce((a,M)=>a+M.size,0):0,L:L?[...L.values()].reduce((a,M)=>a+M.size,0):0});
+/* the two planets compared (tests): what differs between the host's texts and the state given */
+COW.diff=(o,st=state)=>{const D=[];for(const t of TAB){const A=o.t[t]||{},X=st[t]||{};for(const k in A)if(textOf(t,A[k])!==textOf(t,X[k]))D.push([t,k,textOf(t,A[k])?.slice(0,160),textOf(t,X[k])?.slice(0,160)]);for(const k in X)if(!(k in A)&&textOf(t,X[k])!==undefined)D.push([t,k,null,textOf(t,X[k]).slice(0,160)]);}return D;};
+}
+/* ---------- playing with friends: the flight there, being a guest, and home again (13zy-co-3visit) ---------- the plan: tools/friends/PLAN.md; the same way as to a party (13zx-party-5-visit)
+   The friend's planet is a world of its own while the visit lasts: 'friend' in WORLDS, made of the parcel (COW.open). It isn't the visitor's New Home, nothing of his can touch it, and nothing of it reaches his saves:
+   before the start everything of his is saved as always, COV.keep = his whole profile as text, STORE.lock stops every save, and the profile he goes on with is a bare one (nothing in the bag but hoverboard and jetpack). On the way back (arrive) the text is put back first. Closes he the window in the middle, he starts where he was.
+   The parcel ('pl') waits until he can leave (ready). Then: COV.go. Three ways: from his walk by his own rocket; from the title through the cockpit in space (13zy-play-lands does that part); without a rocket that flies (a new game): a dark moment, and he's there.
+   SKY: on the way out 'friend' has a ring of its own, outside all others. On landing it takes the place of the host's planet in ORB_ORDER (the visitor's own planet of that name goes to the end), with the host's clock and what he has slept (profile.skyT): the same sun, season and weather on both computers.
+   LANDING: in a free bay of the host's rocket parking lot, else on dry ground 9 m or more from his rocket and 8 m from everybody's (COV.spot).
+   A GUEST may walk, swim, ride his board, sit down, open doors, poke things. COV.USE[type]=fn(key, rec) → what a right click on a thing does here (false = nothing; 13zy-co-5use adds more), COV.OK = types whose own right click may run as it is, COV.hand = what he may use with a left click. Everything else does nothing, its sign stays away.
+   HOME: COV.home() (the menu, or any world on the cockpit's screen); 20 s after the host has closed or the line is gone for good; the main menu (COV.straight, without the film). Who has no rocket that flies ends where he stood, or on the title he came from.
+   COV.left() = seconds until he flies home by himself, or null. COV.there() = he's on a friend's planet. */
+var COV={on:false,U:null,USE:{},OK:new Set(['telescope']),hand:new Set(['hoverboard','jetpack']),lost:null};
+{
+const V3=THREE.Vector3,KEY='neon-orbit-friend-v1',own=()=>profile.homeBoom&&WORLDS.nhome?'nhome':'home',there=COV.there=()=>COV.on&&!!state&&state.visit==='friend';
+const safely=(f,...a)=>{try{return f(...a);}catch(e){console.error('friends',e);}},up=id=>{const e=$(id);return!!e&&!e.hidden;},vec=a=>new V3(...a).normalize();
+const black=(on,s=.3)=>{const el=psFadeEl();el.style.transition=`opacity ${s}s`;el.style.opacity=on?1:0;};
+/* ================= the parcel ================= */
+let W=null;const models=()=>PLAY_M.every(n=>MODEL[n])||(modelAsk(...PLAY_M),false);
+CO.kind('pl',{from:'host',clean:d=>safely(COW.open,d)||{bad:1},do:U=>{const s=CO.st==='lost'?CO.was:CO.st;if(COV.on||s!=='loading')return;if(U.bad){CO.hang('bad');return;}W={U,t:0};CO.k=1;CO.changed();}});
+/* can he leave now? Not in the middle of a film, a flight, a talk or a ride */
+const ready=()=>{if(flight||LND.on||moving||drag||STORE.lock||SAVEG.busy||PAV.on)return false;if(intro)return!!intro.menu&&!intro.cock&&!intro.land&&!intro.takeoff&&!PSC.on&&models();
+  if(!fp)return models();return!fp.hs&&!fp.dive&&!VIT.down&&!CIN.on&&!ALS&&!NEED.trip&&!dlg&&!BOL.ride&&!(rkInside&&(ENG.cine||rkInside.out))&&models();};
+/* everything that lies over the game goes away */
+const shut=()=>{if(up('menuWrap'))safely(closeMenu);if(up('pins'))safely(togglePins);if(up('inv'))safely(closeInv);if(up('diary'))safely(closeDiary);if(up('skills'))safely(skClose);if(up('rkCust'))safely(rkcClose);if(dlg)safely(closeDlg);if(scope)safely(exitScope);
+  for(const id of['bigScr','rocket','rinv','scanScr','worlds','friends','craft'])if(up(id))$(id).hidden=true;if(CAR.on)safely(carDrop);if(fp&&fp.sit)safely(sofaStand);if(fp&&fp.board)safely(boardOff);keys.clear();};
+/* ================= the sky ================= */
+let sw=null;
+const sky=on=>{if(on){const st=COV.U.st;WORLDS.friend={name:st.name||'Planet',pos:new V3(.62,.28,-.73).normalize().multiplyScalar(330),req:1,key:KEY,load:()=>COV.U.st,dur:12};WORLD_DOT.friend=['#ffd26a','#c9742a'];ORB_R.friend=st.size/2;if(!ORB_ORDER.includes('friend'))ORB_ORDER.push('friend');}
+  else{swap(0);delete WORLDS.friend;delete WORLD_DOT.friend;delete ORB_R.friend;const i=ORB_ORDER.indexOf('friend');if(i>=0)ORB_ORDER.splice(i,1);try{STORE.del(KEY);}catch(e){}}};
+/* on: it stands where the host's planet stands at his place */
+const swap=on=>{const U=COV.U;if(on){if(sw||!ORB_ORDER.includes(U.h))return;ORB_ORDER.splice(ORB_ORDER.indexOf('friend'),1);ORB_ORDER[ORB_ORDER.indexOf(U.h)]='friend';ORB_ORDER.push(U.h);sw={h:U.h};ORB_R.friend=U.s.R;ORB_DAY.friend=U.s.d;COW.sk=U.s;clock();}
+  else if(sw){ORB_ORDER.pop();ORB_ORDER[ORB_ORDER.indexOf('friend')]=sw.h;ORB_ORDER.push('friend');delete ORB_DAY.friend;COW.sk=null;sw=null;}};
+/* his clock, and what he sleeps while we're here */
+const clock=()=>{const s=COV.U&&COV.U.s;if(!sw||!s)return;if(CO.role==='guest')COV.off=CO.off;profile.skyT=s.t+(COV.off||0)/1000;ORB_DAY.friend=s.d;};
+/* ================= where the rocket comes down ================= */
+const rockets=()=>[...CO.P.values()].filter(p=>p.rk).map(p=>vec(p.rk.p));
+const spot=COV.spot=()=>{const st=COV.U.st,h=CO.P.get('h'),L=Object.values(st.lots),c=h&&h.rk?vec(h.rk.p):st.landing?vec(st.landing):L.length?vec(L[0].c):new V3(0,1,0),rk=rockets(),R0=R;let best=null;R=st.size/2;
+  try{const lots=L.map(l=>({c:vec(l.c),r:(Math.max(l.w,l.h)*T/2+2.4)/R})),its=Object.values(st.items).filter(x=>x.p&&!x.lot&&x.type!=='wreck').map(x=>vec(x.p)),ok=q=>waterDist(q,st.water)>1.6&&lots.every(l=>l.c.angleTo(q)>l.r)&&rk.every(p=>p.angleTo(q)*R>8)&&its.every(p=>p.angleTo(q)*R>1.7);
+    /* everybody begins on another side of it: two who come at the same time don't take the same place */const[e1,e2]=basisAt(c),a0=(+CO.id||1)*.89;
+    for(let r=9;!best&&r<Math.max(12,Math.min(R*2.4,46));r+=1.5){const n=Math.max(8,Math.ceil(r*2));for(let k=0;k<n;k++){const a=a0+(k%2?-1:1)*Math.ceil(k/2)/n*6.2832,q=c.clone().multiplyScalar(Math.cos(r/R)).addScaledVector(e1,Math.cos(a)*Math.sin(r/R)).addScaledVector(e2,Math.sin(a)*Math.sin(r/R)).normalize();if(ok(q)){best=q;break;}}}}finally{R=R0;}
+  if(!best)best=drySpot(st,c);const f=c.clone().addScaledVector(best,-c.dot(best));if(f.lengthSq()<1e-6)f.copy(basisAt(best)[0]);st.landing=best.toArray();st.landF=f.normalize().toArray();return best;};
+/* a bay with somebody's rocket in it is taken */
+{const f0=rkparkBay;rkparkBay=function(st){if(!COV.on||!COV.U||st!==COV.U.st)return f0.apply(this,arguments);const K=[];for(const p of CO.P.values())if(p.rk){const k='~rk'+p.id;st.items[k]={type:'wreck',p:p.rk.p,rocketOf:1};K.push(k);}try{return f0.apply(this,arguments);}finally{for(const k of K)delete st.items[k];}};}
+/* ================= off he goes ================= */
+/* the profile he goes on with: the bag empty but for what he may use there, no first-time films */
+const bare=()=>{const p=profile,q=p.res=p.res||{},k0={};for(const k of COV.hand)if(q[k]>0)k0[k]=q[k];for(const k in q)q[k]=0;Object.assign(q,k0);p.hot=(Array.isArray(p.hot)?p.hot:Array(6).fill(null)).map(k=>k&&k0[k]?k:null);p.bag=Array(48).fill(null);
+  p.introDone=1;p.level=Math.max(1,p.level||0);p.ckSeen=3;p.parkSeen=1;if(!CREATIVE&&!psStyles().length){p.psV=2;p.styles=[Object.keys(PS_BY)[0]];}hotSig='';safely(bagSync);safely(hotSync);safely(renderHot);safely(renderInv);safely(renderLevel);};
+const go=U=>{const title=!!intro;safely(shut);if(!title&&!fp){safely(()=>{setTool('look');closePop();deselectLot();});backHere();}const I=wreckInfo(),from=here(),fly=(profile.level||0)>=1&&!!I&&I.ok&&(!title||!!(intro.rk&&intro.rk.getObjectByName('Hull')));
+  /* everything of his is saved now, as when he flies anywhere (on the title nothing has changed) */
+  try{if(!title){if(from==='home')flush();else{if(from==='nhome'){state.savedAt=Date.now();pushNewHome(state);}STORE.set(WORLDS[from].key,state);}saveProfile();clearTimeout(profT);profileSend();}}catch(e){console.error('friends',e);CO.hang('bad');return false;}
+  Object.assign(COV,{on:true,U,from,title,fly,first:title&&!!intro.first,k0:active,keep:JSON.stringify(profile),snap:!fly&&from==='home'?snapState():null,at0:!title&&fp?{p:(rkInside?rkInside.p:fp.p).clone(),y:rkInside?rkInside.y:fp.y,f:fp.f.clone()}:null,st0:state,lost:null,lt:0,said:0,later:0,wait:0,off:CO.off});
+  STORE.lock=true;document.body.classList.add('visiting');guard();
+  try{bare();sky(1);spot();CO.to('flying');if(!fly){cut();return true;}
+    if(title){const l=$('lostCard');if(l)l.hidden=true;$('title').hidden=true;document.body.classList.remove('title');safely(tiCredClose);PLD.want={go:'friend'};psCockStart(()=>{});}
+    else{black(1);setTimeout(()=>{if(!COV.on||flight)return;try{if(!rkInside)enterRocketNow();if(!rkInside)throw new Error('no cockpit');RI.tr=null;RI.deck=0;RI.seat='pilot';rkInside.yaw=0;rkInside.pitch=-.1;if(!launchTo('friend')&&!ENG.cine&&!flight)throw new Error('no launch');}catch(e){fail(e);}black(0,.6);},320);}
+  }catch(e){fail(e);return false;}return true;};
+const fail=e=>{console.error('friends',e);black(0);COV.lost=null;straight();CO.why='bad';CO.changed();};
+/* no rocket that flies: dark, and he's there */
+const cut=()=>{black(1);setTimeout(()=>{if(!COV.on)return;if(CO.role!=='guest'){straight();black(0);return;}try{const st=COV.U.st,from=here();if(intro){const I=intro;homeFill();safely(openingFree,I);scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;$('title').hidden=true;document.body.classList.remove('intro','rkTrans','title');}
+    if(rkInside)exitRocketQuiet();const b=rkparkBay(st);flight={t:1,dur:1,dest:'friend',from,landD:b?b.d:vec(st.landing),landF:b?b.f:new V3(...st.landF),bay:b,dst:st};arrive();}catch(e){flight=null;fail(e);}black(0,.8);},380);};
+/* he stands there: from now on the changes that came after the parcel are drawn, the others see him */
+const begin=()=>{COW.live(COV.U.n);CO.to('there');CO.send('here',1);CO.fire('there');CO.rocket();};
+/* a flight ends, but nobody lands */
+const drop=F=>{domeEnd(F);flight=null;flightHold(false);try{rengStop(.9);}catch(e){}if(F.rk)scene.remove(F.rk);if(F.boom)safely(boomCleanup);document.body.classList.remove('flying');$('flyV').hidden=true;closeDlg();setTimeout(()=>{$('fade').style.opacity=0;},60);};
+{const a0=arrive;arrive=function(){const F=flight;if(!F||!COV.on)return a0.apply(this,arguments);
+  if(F.dest==='friend'){/* the host is gone, or he wants home: straight back */if(CO.role!=='guest'||COV.lost){drop(F);straight();return;}
+    try{swap(1);if(!F.bay&&rockets().some(p=>p.angleTo(F.landD)*COV.U.st.size/2<5)){F.landD=spot().clone();F.landF=new V3(...COV.U.st.landF);}a0.apply(this,arguments);begin();}catch(e){flight=null;$('fade').style.opacity=0;fail(e);}return;}
+  if(F.from==='friend'){if(!COV.fly){drop(F);straight();return;}back();state=bindWallet({v:2,size:20,visit:'friend',items:{},lots:{},walls:{},floors:{},doors:{},windows:{},storage:{},water:{v:6,lakes:[],rivers:[]}});let r;try{r=a0.apply(this,arguments);}finally{done();}return r;}
+  return a0.apply(this,arguments);};}
+/* he hangs up as he takes off */
+{const f0=startFlight;startFlight=function(){const r=f0.apply(this,arguments);if(COV.on&&flight&&flight.from==='friend'&&!COV.going){COV.going=1;if(CO.role==='guest'){CO.send('here',2);setTimeout(()=>{if(CO.role==='guest'&&COV.going)CO.hang(null);},300);}}return r;};}
+/* ================= home ================= */
+/* his own game again: the profile as it was, saving on. The world he's in is thrown away */
+const back=()=>{if(!COV.on)return;COV.on=false;document.body.classList.remove('visiting');swap(0);try{const p=JSON.parse(COV.keep);for(const k of Object.keys(profile))delete profile[k];Object.assign(profile,p);}catch(e){console.error('friends',e);}STORE.lock=false;COV.keep=null;COV.going=0;COV.lost=null;CO.unlocked();if(CO.role==='guest')CO.hang(null);
+  try{hotSig='';bagSync();hotSync();renderHot();renderInv();renderLevel();}catch(e){}};
+/* once he stands somewhere else */
+const done=()=>{sky(0);const m=minis.get('friend');if(m){scene.remove(m.g);if(m.imp)scene.remove(m.imp);minis.delete('friend');}COV.U=COV.st0=COV.snap=COV.at0=null;safely(()=>MAIL.badge());};
+COV.home=()=>{if(!COV.on)return;if(flight){if(flight.dest==='friend')COV.lost=COV.lost||'home';return;}if(LND.on){COV.later=1;return;}if(!there()){straight();return;}
+  try{shut();if(!fp.inRocket)enterRocketNow();if(!rkInside)throw new Error('no cockpit');if(!minis.get(own()))refreshMini();startFlight(own());if(!flight)throw new Error('no flight');}catch(e){console.error('friends',e);straight();}};
+/* without the film: from the menu, when the rocket can't, and for a new game: then he's exactly where he was */
+const straight=COV.straight=()=>{if(!COV.on)return;const P=COV.at0,k=COV.k0,snap=COV.snap,first=COV.first,st0=COV.st0;if(PLD.on){if(rkInside)exitRocketQuiet();PLD.end();}back();if(rkInside)exitRocketQuiet();if(intro){const I=intro;scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro','rkTrans','title','pscock');PSC.on=false;}
+  if(snap)enterWorld(fixUp(JSON.parse(snap)),k);else if(own()==='nhome')homeEnter(homeSlot);else enterWorld(rocketBack(slotState(homeSlot)||st0),homeSlot);done();refreshMini();
+  if(first){if(fp)exitFP(true);startTitle();return;}if(!fp)enterFP();const w=wreckInfo();fp.sit=null;fp.swim=0;fp.vy=0;fp.lp=null;fp.y=null;if(P&&snap){fp.p.copy(P.p);fp.f.copy(P.f);fp.y=P.y;}else if(w&&w.P){const p=w.P.clone(),[e1]=basisAt(p);fp.p.copy(p.applyAxisAngle(e1,3/R).normalize());}fp.up=fp.p.clone();};
+{const g0=goMainMenu;goMainMenu=function(){if(COV.on&&!flight){safely(closeMenu);straight();if(intro)return;}return g0.apply(this,arguments);};}
+/* he's leaving in a way nobody thought of: his own game first */
+{const e0=enterWorld;enterWorld=function(st){if(there()&&COV.U&&st!==COV.U.st){console.warn('friends: left by another way');back();const r=e0.apply(this,arguments);done();return r;}return e0.apply(this,arguments);};}
+/* the host has closed, or the line is gone for good */
+CO.when('end',(why,role)=>{if(role!=='guest')return;W=null;if(!COV.on||COV.going)return;COV.lost=why||'left';COV.lt=0;COV.said=0;});
+const SECS=()=>COV.lost==='sent'?6:20;COV.left=()=>there()&&COV.lost&&!flight?Math.max(0,Math.ceil(SECS()-COV.lt)):null;
+const tick=dt=>{if(W&&!COV.on){if(CO.role!=='guest'){W=null;return;}if(ready()){const U=W.U;W=null;go(U);}else if((W.t+=dt)>90){W=null;CO.hang('busy');}return;}
+  if(!COV.on)return;clock();
+  if(!there()){/* the start got stuck somewhere */if(!flight&&!ENG.cine&&!PSC.on&&!LND.on&&(COV.wait+=dt)>25){COV.wait=0;fail(new Error('the start took too long'));}else if(flight)COV.wait=0;return;}
+  if(flight||LND.on)return;if(COV.later){COV.later=0;COV.home();return;}
+  if(COV.lost){if(!COV.said){COV.said=1;const n=CO.last&&CO.last.n||'Your friend';toastInfo(COV.lost==='sent'?`${n} sends you home`:COV.lost==='lost'?`The line to ${n} is gone. You fly home in 20 seconds`:`${n}’s planet is closed. You fly home in 20 seconds`);}if((COV.lt+=dt)>SECS()&&!fp.hs&&!VIT.down)COV.home();}};
+{const b0=bolTick;bolTick=function(dt){b0(dt);if(COV.on||W)safe(tick,dt);};}
+/* ================= what isn't kept, and what doesn't count there ================= */
+{const f0=save;save=function(){if(there())return;return f0.apply(this,arguments);};const f1=flush;flush=function(){if(there())return;return f1.apply(this,arguments);};}
+{const f0=profPush;profPush=async function(){if(COV.on)return;return f0.apply(this,arguments);};}
+{const f0=achVisit;achVisit=function(id){if(id==='friend')return;return f0.apply(this,arguments);};}
+{const f0=achieve;achieve=function(){if(COV.on)return false;return f0.apply(this,arguments);};}
+{const f0=xpGain;xpGain=function(){if(COV.on)return;return f0.apply(this,arguments);};}
+/* his Diary is at home */{const f0=toast;toast=function(s){if(COV.on&&typeof s==='string'&&/New in your Diary|press K for the skill/.test(s))return;return f0.apply(this,arguments);};}
+/* nobody gets hungry or tired on a visit */{const f0=needBusy;needBusy=function(){return there()||f0.apply(this,arguments);};}
+{const f0=worldRow;worldRow=function(id){if(id==='friend')return COV.on&&here()!=='friend'?{ok:true,note:'Fly ▶'}:{ok:false,note:COV.on?"You're here":''};return f0.apply(this,arguments);};}
+{const f0=exitFP;exitFP=function(t){if(there()&&t!==true){toast('No building here');return;}return f0.apply(this,arguments);};}
+{const f0=PAV.go;PAV.go=function(){return COV.on?false:f0.apply(this,arguments);};}
+/* his rocket's storage, repairs and paint are at home */
+const no=()=>toast('Not while you’re visiting');
+{const f0=screenClick;screenClick=function(cx,cy,btn=0){if(COV.on&&!btn&&!RI.deck&&!riBusy()){const b=screenHit(cx,cy);if(b&&(b.id==='store'||b.id==='repair')){cue('rkRocker');no();return;}}return f0.apply(this,arguments);};}
+{const f0=rkcOpen;rkcOpen=function(){if(COV.on){no();return;}return f0.apply(this,arguments);};}
+/* the keys of menus that are about his own things */
+const OFF=new Set(['KeyE','KeyI','KeyJ','KeyK','KeyB','KeyG','KeyU','KeyN','KeyX','KeyF']);
+keysFirst(e=>{if(e.type!=='keydown'||!COV.on||intro||!OFF.has(e.code)||e.ctrlKey||e.metaKey||e.target&&e.target.closest&&e.target.closest('input,textarea,select'))return;e.preventDefault();e.stopImmediatePropagation();});
+/* ================= what a guest can do ================= */
+const seat=r=>!!(stySeat(r)||r.type==='chair'||r.type==='sofa2'),fine=A=>{const r=state.items[A.key];return!!r&&(seat(r)||A.type==='wreck'||!!COV.USE[A.type]||COV.OK.has(A.type));};
+/* put over everybody else's only when the first visit begins: many files that come later give the right click a meaning of their own */
+let guarded=0;const guard=()=>{if(guarded)return;guarded=1;
+  {const f0=fpInteract;fpInteract=function(how){if(!there()||!fp||fp.inRocket||dlg||fp.sit||fp.board||fp.hs||CAR.on)return f0.apply(this,arguments);if(VIT.down||NEED.trip)return;
+    if(how==='click'){if(COV.hand.has(heldItem()))return f0.apply(this,arguments);return;}
+    const A=useAim(1);if(A&&A.door){const d=fpDoorAt(5);if(d)clickDoor(d);return;}
+    if(A){const r=state.items[A.key],u=COV.USE[A.type];if(!r)return;if(u&&u(A.key,r)!==false)return;if(A.type==='wreck'){enterRocket();return;}if(seat(r)){const s=sofaSeatAt();if(s)sofaSit(s);return;}if(COV.OK.has(A.type))return f0.apply(this,arguments);}
+    const q=pokeAt();if(q)pokeGo(q);};}
+  {const f0=updateBpTip0;updateBpTip0=function(el){f0.apply(this,arguments);if(!there()||!fp||fp.inRocket||fp.sit||fp.board||!el.classList.contains('on'))return;const A=useAim();if(!(A&&(A.door||fine(A))||pokeAt()))el.classList.remove('on');};}};
+COV.stat=()=>({on:COV.on,there:there(),lost:COV.lost,from:COV.from,fly:COV.fly,first:COV.first,title:COV.title,wait:!!W,lock:STORE.lock,order:ORB_ORDER.join(),sw});
+}
 /* ---------- playing with friends: everything you see of it ---------- (13zy-co-7screen, css/z-friends.css; notes/friends.md)
    The line, who is there and what may be done come from CO (13zy-co-1core): CO.see() says what stands, CO.watch when it changes. Without CO, or while see().can is false, nothing of this shows.
    · The word "Friends" in the Esc menu (13zy-escmenu) and on the title screen, and its page #menuCo in three pictures (VW): idle = his name, open my planet, visit a friend, planets he has been to;
@@ -100644,7 +101021,7 @@ const _frnA=new V3(),_frnB=new V3(),_frnC=new V3(),_frnM=new THREE.Matrix4(),_fr
 /* right under or beside you: then it's measured to the end at once, else frnTick does it bit by bit */
 const frnClose=(o,it,P)=>{_frnU.set(0,1,0).applyQuaternion(o.quaternion);const h=_frnN.copy(P).sub(o.position).dot(_frnU);return Math.sqrt(Math.max(0,_frnN.lengthSq()-h*h))<itemReach(it,o);};
 const frnOK=(o,it)=>!(HULL_NO.has(it.type)&&!o.userData.solid||HULL_R[it.type]||STAND[it.type]!=null||o.userData.posts||ITEM_BY[it.type]?.stairs||it.type==='roof'||it.type==='steps'||it.type==='chicken'||it.bp);
-const frnHome=()=>{const h=here();return h==='home'||h==='nhome';};
+const frnHome=()=>{const h=here();return h==='home'||h==='nhome'||h==='friend';};
 /* does the real height of this thing in the open count here? (its outline is there once itemPen has asked for it) */
 const frnOut=(o,it)=>{if(frnHome()||HULL_R[it.type])return true;const H=o.userData.hull;return !!H&&H.r<=3&&frnHigh(o)<=FRN.LOW;};
 /* the meshes that count, with their matrices in the thing's own space, and how far they reach */

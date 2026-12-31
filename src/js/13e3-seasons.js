@@ -17,7 +17,7 @@ const SSN_DEF=[['spring','Spring',.13],['summer','Summer',.38],['autumn','Autumn
 const SSN_Y={gold:[.44,[[0,0],[.20,1],[.34,.75],[.42,0],[1,0]]],fresh:[.98,[[0,0],[.08,1],[.15,1],[.27,0],[1,0]]],dull:[.70,[[0,0],[.12,1],[.30,1],[.37,0],[1,0]]],
   ice:[.80,[[0,0],[.08,1],[.16,1],[.22,0],[1,0]]],litter:[.545,[[0,0],[.055,.06],[.11,.27],[.155,.60],[.20,.86],[.24,1],[.30,.95],[.38,.55],[.48,0],[1,0]]],petals:[.10,[[0,0],[.06,1],[.10,.8],[.15,0],[1,0]]],
   flowers:[.015,[[0,0],[.075,1],[.50,1],[.61,0],[1,0]]],grass:[0,[[0,.74],[.14,1.08],[.25,1],[.48,1],[.64,.88],[.80,.62],[.95,.60],[1,.74]]]};
-const ssnHome=id=>id==='home'||id==='nhome';
+const ssnHome=id=>id==='home'||id==='nhome'||id==='friend'/* a friend's planet: it stands where his does (13zy-co-3visit) */;
 /* the world you're on, if it has a year */
 function ssnHere(){if(!state||theme!=='earth')return null;const id=ctWid(state);return ssnHome(id)?id:null;}
 function ssnPh(id,t=orbNow()){const o=orbAll()[id];if(!o)return .30;const x=(o.ph+_orbA(t/o.T)-Math.atan2(-o.ax.z,-o.ax.x))/(2*Math.PI)+.375+(SSN.dev[id]||0);return x-Math.floor(x);}

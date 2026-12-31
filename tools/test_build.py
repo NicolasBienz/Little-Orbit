@@ -3,7 +3,7 @@ internals for headless tests, plus /tmp/m.mjs (the same code as it is) for `node
 `test_build.py dist /tmp/rel` does the same with the release build (build.py --release) in another folder,
 and `test_build.py dist-artifact /tmp/ta` with the online copy: its own page, packs and slim code, so everything comes out of the packs as on claude.ai.
 Add any getter you need to the __t list (it is inserted just before the game starts its frame loop)."""
-import gzip,json,os,re,subprocess,sys,shutil
+import gzip,hashlib,json,os,re,subprocess,sys,shutil
 REPO=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC=os.path.join(REPO,sys.argv[1]) if len(sys.argv)>1 else REPO
 OUT=sys.argv[2] if len(sys.argv)>2 else '/tmp/t'
@@ -28,7 +28,8 @@ if SRC==REPO:open('/tmp/m.mjs','w').write(s)
 # save.sh and sync.sh put game.js back to the last committed one: a copy made after that would test the game WITHOUT your changes
 if os.path.samefile(SRC,REPO):
     import glob
-    if ''.join(open(f,encoding='utf8').read() for f in sorted(glob.glob(os.path.join(REPO,'src/js/*.js')))) not in s:sys.exit('test_build: game.js is not built from src/js as it is now: run python3 build.py first')
+    _j=''.join(open(f,encoding='utf8').read() for f in sorted(glob.glob(os.path.join(REPO,'src/js/*.js'))))
+    if _j.replace("V:'@build'","V:'%s'"%hashlib.sha1(_j.encode()).hexdigest()[:12],1) not in s:sys.exit('test_build: game.js is not built from src/js as it is now: run python3 build.py first')
 a="$('boot').remove();frame();"
 assert a in s,'frame-start anchor not found'
 # the test copy has endless credits, every skill and every world (DEV=0: the game as players get it)
