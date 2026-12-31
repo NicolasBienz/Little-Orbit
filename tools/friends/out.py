@@ -30,6 +30,10 @@ def back_home(secs=140):
     host_home();ok=until(b,"CO.st==='there'&&!LND.on&&!flight",'true',secs);return until(a,"here()==='nhome'&&!flight&&!LND.on",'true',60)and ok
 WAR=r"\.wr\b|\.pw\.sparta|\.(res|inv|hot|bag|cl|clOn|hotSel|storage|wrm|ach|stats|got|kn|sum|dxp|diary)\b|\.credits|\.xp\b|\.lv\b|sparta"
 @case
+def there():
+    """both out there, and left there (to go on by hand)"""
+    ok=trip_out();out();a("if(rkInside)exitRocket();1");say('   ',a(ST),b(ST));return ok
+@case
 def trip():
     """the whole way: card, class, flight, both in the same world and in sight of each other, home with the host, and home alone"""
     B=before();ok=[trip_out()];say('   ',b(ST));s=same();say('   the same world:',s);ok.append(s[0]);time.sleep(1);ok+=[a("!!COT.same('1')&&COP.at?1:0")=='1'];a('if(rkInside)exitRocket();1');out();time.sleep(2)
@@ -54,5 +58,55 @@ def late():
     """he comes to visit while the host is out there, and flies after him; the host closes while he's on his way"""
     a(STORY);B=before();a("CO.role||CO.open();1");launch_alone();ok=[visit()];ok.append(card(20));ok.append(b("$('coOut').querySelector('.os').textContent")=='');ok.append(along());ok.append(until(b,"!!flight&&flight.dest==='sparta'",'true',60));ok.append(arrived(b));say('   ',b(ST));ok.append(same()[0])
     a('CO.shut()');r=after(B,new=WAR);host_home();ok.append(until(a,"here()==='nhome'&&!flight&&!LND.on",'true',90));return r and all(ok)
+# ---- the War Zone (out.js). fight big front boss go on from `there`; `war` = all of it
+WJS=open(os.path.join(_d,'out.js'),encoding='utf-8').read()
+def ready():
+    for f in(a,b):f(WJS);f('SET.vol=0;profile.hp=hpMax();1')
+import json as _j,math as _m
+def js(t):
+    x=_j.loads(t);return _j.loads(x)if isinstance(x,str)else x
+def worlds():
+    """the same enemies at the same places: → how many he sees, the farthest one in m, how many do something else, how many only he has"""
+    from concurrent.futures import ThreadPoolExecutor as T
+    with T(2)as t:A,B=[js(r)for r in t.map(lambda f:f('W9.cmp()'),(a,b))]
+    k=[i for i in B if i in A];d=[250*_m.dist(A[i][2:5],B[i][2:5])for i in k];return len(k),round(max(d or[0]),2),sum(A[i][5]!=B[i][5]for i in k),len(B)-len(k)
+def far():a('W9.at(spDir(),0,2);1')
+@case
+def fight():
+    """soldiers: a blow and a kill of his count for both, he alone among them is chased and hurt, goes down, gets up"""
+    ready();ok=[];b('W9.place(0,14,2)');a('W9.place(0,14,-2)');time.sleep(2);w=worlds();say('   seen, farthest m, other pose, only his:',w);ok+=[w[0]>5,w[1]<2.5,w[3]==0]
+    i=b("(()=>{const E=W9.near()[0][1];window.E9=E;W9.hit(E,1);return E.coId})()");time.sleep(1);h=js(a(f'W9.one({i})')),js(b(f'W9.one({i})'));say('   hit:',h);ok+=[abs(h[0][2]-h[1][2])<.15,h[0][2]<h[0][3]]
+    c=a('W9.cr()'),b('W9.cr()');b('W9.kill(E9)');time.sleep(1.2);d=a('W9.cr()'),b('W9.cr()');say('   killed, coins before and after:',c,d,b('!!E9.dead'));ok+=[a(f'const e=W9.by({i});!e||!!e.dead')=='true',b('!!E9.dead')=='true',float(d[0])>float(c[0]),float(d[1])>float(c[1])]
+    far();b('profile.hp=hpMax();W9.place(1,3,9)');ok.append(until(b,'profile.hp<hpMax()-5','true',15));k=a("SP.list.filter(e=>e.sq&&e.sq.co==='1'&&e.mode==='chase').length");say('   alone among them: health',b('Math.round(profile.hp)'),'· after him:',k,'· the host',a('Math.round(profile.hp)'));ok.append(int(k)>0)
+    c=a('W9.cr()');b('W9.kill(W9.near()[0][1])');time.sleep(1.2);ok.append(a('W9.cr()')==c);say('   far from the host, his coins stay',c,a('W9.cr()'))
+    b('window.DW=0;{const t=setInterval(()=>{if(VIT.down){DW=1;clearInterval(t);}},30);}profile.hp=1;1');ok.append(until(b,'DW','1',20));ok.append(until(b,'!VIT.down&&profile.hp>10','true',25));time.sleep(1);ok.append(a("COF.PL.get('1').dn?1:0")=='0');say('   down and up again:',ok[-3:]);return all(ok)
+@case
+def big():
+    """the big ones, one after the other: there, the same number of health, a part off, dead for both"""
+    ready();ok=[];b('W9.at(spDir(),75,3)');a('W9.at(spDir(),75,-3)')
+    for k in'dog cat chariot ele rooster egg tower'.split():
+        a('profile.hp=hpMax();1');b('profile.hp=hpMax();1');i=a(f"window.E9=W9.big('{k}');1");time.sleep(1 if k=='egg'else 1.6);i=a('E9.coId');A,B=js(a(f'W9.one({i})')),js(b(f'W9.one({i})'))
+        if not B:say('   ',k,'is not there',A);ok.append(False);continue
+        m=250*_m.dist(A[6:],B[6:]);b(f'W9.hit(W9.by({i}),5);1');time.sleep(1);C1,D=js(a(f'W9.one({i})')),js(b(f'W9.one({i})'));b(f'const E=W9.by({i});for(let n=0;n<6;n++)W9.kill(E);1');time.sleep(1.4);x=a('!!(E9.dead||E9.gone)'),b(f'const E=W9.by({i});!E||!!E.dead')
+        o=[m<4,A[0]==B[0],C1 is None or k=='tower'or C1[2]<A[2],D is None or C1 is None or abs(C1[2]-D[2])<1.5,x==('true','true')];say('   ',k,round(m,2),'m',A[1:6],B[1:6],'hit',C1 and C1[2],D and D[2],'dead',x,'ok'if all(o)else o);ok+=o
+        if x[0]!='true':a('W9.kill(E9);wzRemove(E9);1')
+    return all(ok)
+@case
+def front():
+    """a place won by him alone: the mission stands at his too, the host's front goes on, both are paid"""
+    ready();b('W9.place(0,2,1)');a('W9.place(0,2,-2)');ok=[until(b,'!!WF.m&&WF.m.P.i===0','true',8)];c=a('W9.cr()'),b('W9.cr()');say('   mission:',b('JSON.stringify([WF.m&&WF.m.P.n,WF.m&&WF.m.H])'))
+    for n in range(25):
+        b('profile.hp=hpMax();W9.near(45).forEach(q=>W9.kill(q[1]));1');a('profile.hp=hpMax();1');time.sleep(.6)
+        if a('wzF().t')!='0':break
+    time.sleep(1.5);say('   won:',a('JSON.stringify(wzF())'),b('JSON.stringify([wzF(),PW.S("sparta").f,!!WF.m])'),'coins',c,(a('W9.cr()'),b('W9.cr()')));ok+=[a('wzF().t')=='1',b('wzF().t')=='1',b('PW.S("sparta").f.t')=='1',b('!WF.m')=='true',float(b('W9.cr()'))>float(c[1])];return all(ok)
+@case
+def boss():
+    """the Champion: the same one, his health is one, he's down for both"""
+    ready();a('W9.at(SP.boss.p,8,-2)');b('W9.at(SP.boss.p,8,2)');time.sleep(1.5);i=a('SP.boss.coId');A,B=js(a(f'W9.one({i})')),js(b(f'W9.one({i})'));ok=[250*_m.dist(A[6:],B[6:])<3];b('W9.hit(SP.boss,3);1');time.sleep(1);C1,D=js(a(f'W9.one({i})')),js(b(f'W9.one({i})'));say('   ',A[:4],B[:4],'hit',C1[2],D[2]);ok+=[C1[2]<A[2],abs(C1[2]-D[2])<1]
+    c=b('W9.cr()')
+    for n in range(20):
+        b('profile.hp=hpMax();if(SP.boss)W9.hit(SP.boss,20);1');a('profile.hp=hpMax();1');time.sleep(.5)
+        if a(f'const e=W9.by({i});!e||!!e.dead')=='true':break
+    time.sleep(1.5);say('   down:',n,a(f'const e=W9.by({i});!e||!!e.dead'),b(f'const e=W9.by({i});!e||!!e.dead'),'coins',c,b('W9.cr()'));ok+=[n<19,b(f'const e=W9.by({i});!e||!!e.dead')=='true'];return all(ok)
 """the rest of visit.py: what was asked for, one after the other"""
 exec(compile(_n+_tail,'visit.py','exec'))
