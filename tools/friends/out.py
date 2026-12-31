@@ -169,6 +169,31 @@ def mzsee():
     mready();c=js(a('JSON.stringify(M9.lane(60,4))'));a(f'profile.hp=hpMax();VIT.inv=99;M9.at({c[0]});1');b(f'profile.hp=hpMax();VIT.inv=99;M9.at({c[1]});1');time.sleep(3);ok=[]
     for i in range(4):w=mzworlds();say('   seen, middle, farthest m, other mode, only his:',w);ok+=[w[0]>4,w[1]<.6,w[4]<2];time.sleep(1)
     return all(ok)
+HP="M9.by(%s)?M9.by(%s).part.map(x=>+x.toFixed(2)).join(' '):'gone'"
+@case
+def mzfight():
+    """a leg he cuts off is off at the host's; he kills one: XP for him and for the host who stands by; one far from the host pays only him; alone among them he's bitten, the host isn't; he goes down and gets up"""
+    mready();ok=[];c=js(a('JSON.stringify(M9.lane(60,5))'));a('M9.gone();1');a(f'VIT.inv=0;M9.at({c[0]},mzCellDir({c[2]},new V3()));1');b(f'VIT.inv=0;M9.at({c[1]},mzCellDir({c[3]},new V3()));1');time.sleep(1.2)
+    i=a(f"window.E9=M9.put({c[4]});E9&&(E9.idleT=9);1");time.sleep(.6);i=a('E9.coId');u=until(b,f'!!M9.by({i})&&!!M9.by({i}).mdl','true',8);ok.append(u);b(f"window.E8=M9.by({i});M9.hit(E8,'FL',1,'sword');M9.hit(E8,'head',.5);1");time.sleep(.6);x=a(HP%(i,i)),b(HP%(i,i));say('   a leg off, the head hurt:',x);ok+=[x[0]==x[1],x[0].split()[1]=='0']
+    X=a('M9.xp()'),b('M9.xp()');b("M9.hit(E8,'head',99);1");time.sleep(1);Y=a('M9.xp()'),b('M9.xp()');z=a('!!E9.dead'),b('!!E8.dead');say('   dead:',z,'XP',X,Y);ok+=[z==('true','true'),float(Y[0])>float(X[0]),float(Y[1])>float(X[1])]
+    a(f"M9.at(new V3(...state.landing));1");b('M9.at(M9.lane(110,3)[0]);1');time.sleep(2.5)
+    for k in range(20):
+        i=b('(M9.near(60)[0]||[0,{}])[1].coId||0')
+        if i!='0':break
+        time.sleep(.5)
+    X=a('M9.xp()'),b('M9.xp()');b(f"M9.hit(M9.by({i}),'head',99);1");time.sleep(1);Y=a('M9.xp()'),b('M9.xp()');say('   far from the host:',i,X,Y,a(f'!M9.by({i})||!!M9.by({i}).dead'));ok+=[Y[0]==X[0],float(Y[1])>float(X[1])]
+    b('window.BTT=[];if(!window.BTT0){window.BTT0=mzBonk;mzBonk=function(E,k){const h=profile.hp;BTT0(E,k);BTT.push(k+" "+Math.round(h-profile.hp));};}profile.hp=hpMax();1');c=js(b('JSON.stringify(M9.lane(110,4))'));b(f'M9.at({c[2]},mzCellDir({c[4]},new V3()));1');time.sleep(.6)
+    a(f'for(const c of [{c[0]},{c[4]}]){{const E=M9.put(c,"chase");E.mad=30;}}1');ok.append(until(b,'profile.hp<hpMax()-20','true',30));say('   bitten:',b('BTT.join()'),b('Math.round(profile.hp)'),'the host',a('Math.round(profile.hp-hpMax())'),'after him:',a("MZ.mons.filter(E=>E.co==='1'&&E.mode!=='wander'&&E.mode!=='idle').length"));ok.append(float(a('profile.hp-hpMax()'))>-1)
+    b('window.DW=0;{const t=setInterval(()=>{if(VIT.down){DW=1;clearInterval(t);}},30);}profile.hp=1;1');ok.append(until(b,'DW','1',30));ok.append(until(b,'!VIT.down&&profile.hp>10','true',25));time.sleep(1);say('   down and up:',ok[-2:],b('mzWild().toFixed(2)'));return all(ok)
+@case
+def mzpics():
+    """both screens: he before one that comes at him"""
+    mready();ok=[];a('M9.gone();1');c=js(a('JSON.stringify(M9.lane(60,5))'))
+    for f,q in((a,c[0]),(b,c[1])):f(f'fp.tp=true;fp.pitch=-.1;M9.at({q},mzCellDir({c[4]},new V3()));profile.hp=hpMax();1')
+    a('fp.p.addScaledVector(basisAt(fp.p)[0],.012).normalize();1');time.sleep(1.5)
+    for k in range(3):a(f'(()=>{{const E=M9.put({c[4-k%2]},"chase");E.mad=30;}})();1')
+    for n in range(5):time.sleep(.7);shots(f'mz-{n}');live()
+    return True
 # ---- how hard it is: the War Zone's bot (tools/worlds/sparta/bot.js, in real time: bots.js) alone and as two. PL=1,2,4 which places
 BOT=open(os.path.join(_d,'bots.js'),encoding='utf-8').read()
 GEAR="(()=>{const i=%d,S=PW.S('sparta'),o=[{can:1},{can:1},{can:1,hose:1},{can:2,hose:1},{can:2,hose:1,balloon:1},{can:2,hose:2,balloon:1},{can:2,hose:2,balloon:2}][i],u=[0,0,1,1,1,2,2][i];PW.rank=()=>1+i;S.own=o;S.up=S.up||{};S.up.tank=u;S.k.u=S.k.u||{};for(const k of['coat','boots'])S.k.u[k]=u;profile.hp=100;WZG.tank=100;return 1;})()"
