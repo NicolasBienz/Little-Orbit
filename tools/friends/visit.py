@@ -32,7 +32,7 @@ def differ(x,y,p='',L=None):
     return L
 # what goes on by the clock, or is written at every save and landing (the rocket stands where it came down; the first flight of all makes the other worlds)
 import re
-OK=re.compile(r'\.(savedAt|hvT|hvO|onS|t0|fbatt.*|xpV|at|upd)(:|\.)|\.loc\b|\.visited|\.tele\.|\.fresh\.|\.needs\.|\.ckSeen|\.tripN|\.trips|\.landing|\.landF|\.hp\b|\.hotSeen|\.diary|\.myrocket\.|\.pins\.\d+\.p\b|^\.neon-orbit-[a-z]+-v1(-\d+)?: null > \{|\.pw\.mecharis\.f: null|\.pw\.[a-z]+: null > \{|\.eco: null|\.ach: null > \{"hoboom"|\.pw\.\w+\.\w+: null > \{\}|\.bag: null > \[null|\.res\.\w+: null > 0$')
+OK=re.compile(r'\.(savedAt|hvT|hvO|onS|t0|fbatt.*|xpV|at|upd)(:|\.)|\.loc\b|\.visited|\.tele\.|\.fresh\.|\.needs\.|\.ckSeen|\.tripN|\.trips|\.landing|\.landF|\.hp\b|\.hotSeen|\.diary|\.myrocket\.|\.pins\.\d+\.p\b|^\.neon-orbit-[a-z]+-v1(-\d+)?: null > \{|\.pw\.mecharis\.f: null|\.pw\.[a-z]+: null > \{|\.eco: null|\.ach: null > \{"hoboom"|\.pw\.\w+\.\w+: null > \{\}|\.bag: null > \[null|\.res\.\w+: null > 0$|\.worlds\.\d+\.level: null > 0$')
 def before():
     b("if(typeof saveProfile==='function'&&!STORE.lock){saveProfile();if(here()==='home')flush();if(state.visit==='nhome'){state.savedAt=Date.now();STORE.set(WORLDS.nhome.key,state);}}1");return json.loads(b('FRDown()')),b('ORB_ORDER.join()')
 def own(L):

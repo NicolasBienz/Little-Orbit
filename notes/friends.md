@@ -26,6 +26,7 @@ Part of the project notes (index in CLAUDE.md). The plan and the interfaces: `to
 - **How often**: the line itself lets a guest send 400 messages a second (`LINE`, 'flood'). What costs the host more than a look at it gets `calm:ms` in its `CO.kind`: from one guest at most one of that kind in so many milliseconds, the newest waits and is taken in `CO.pulse` ('look' 500, 'here' 250, 'rk' 400, 'want' 8000). Nothing is lost, only what was overtaken.
 - `CO.C.val` cleans a text first and looks for an address in it then (a hidden sign in front of `https:` got through before); keys named like something every object has (`k in {}`: 'toString', 'hasOwnProperty') are left out, and whoever looks a key from the line up in a table asks `Object.hasOwn`.
 - Two saves with one name: `'neon-orbit-friend-v1'` is **Pip's planet**, not this.
+- **Who is it** (`p.u` at the host): a name can be typed by anybody, so a friend is known by a mark: 16 letters made (`mark`, SHA-256) from his own secret (`CO.S.u`, never sent) and the host's code. The same at every visit to this host, another one at every other host's; a new code of the host makes new marks.
 
 ## 13zy-co-2world.js (COW, the planet as a parcel, and what changes on it)
 - `COW.calm(k)` is called BEFORE the guest changes a thing himself: while nothing has been learnt yet (the first second after a landing) it keeps what the host said about it, or the guest's own change would be learnt as the truth and stay (13zy-co-2world; use.py `late`).

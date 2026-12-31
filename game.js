@@ -97668,7 +97668,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'52f12b25e0a6',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'2d794b6afffd',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -97684,7 +97684,12 @@ const val=(v,L,deep=8)=>{if(--L.n<0||deep<0)throw new Error('too big');if(v===nu
   if(typeof v==='object'){const o={};for(const k of Object.keys(v)){if(k in{}/* named like something every object has */||NOKEY.has(k)||k.length>90||/[<>&"'`\\]/.test(k))continue;const r=val(v[k],L,deep-1);if(r!==undefined)o[k]=r;}return o;}return undefined;};
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:null;
 CO.C={txt,num,int,obj,val:(v,n=4000,deep=8)=>{try{return val(v,{n},deep);}catch(e){return undefined;}}};
-/* ================= what's kept ================= u = made up once for this game: somebody whose game crashed takes his old place again. Only hosts he visits get it */
+/* ================= what's kept ================= u = made up once for this game: somebody whose game crashed takes his old place again. It stays here: every host gets a mark of his own made from it (mark), so none can pass as this friend at another one's */
+const sha=t=>{const X=2**32,H=[],Q=[],no={};for(let q=2,n=0;n<64;q++)if(!no[q]){for(let i=q;i<313;i+=q)no[i]=1;H[n]=q**.5*X|0;Q[n++]=q**(1/3)*X|0;}const h=H.slice(0,8),b=[...t].map(c=>c.charCodeAt(0)&255),l=b.length*8;b.push(128);while(b.length%64!==56)b.push(0);for(let i=7;i>=0;i--)b.push(Math.floor(l/2**(8*i))&255);
+  const r=(v,n)=>v>>>n|v<<32-n;for(let o=0;o<b.length;o+=64){const w=[];let v=h.slice();for(let i=0;i<64;i++){if(i<16)w[i]=b[o+i*4]<<24|b[o+i*4+1]<<16|b[o+i*4+2]<<8|b[o+i*4+3];else{const c=w[i-15],d=w[i-2];w[i]=w[i-16]+(r(c,7)^r(c,18)^c>>>3)+w[i-7]+(r(d,17)^r(d,19)^d>>>10)|0;}
+    const[A,B,C,D,E,F,G,Z]=v,x=Z+(r(E,6)^r(E,11)^r(E,25))+(E&F^~E&G)+Q[i]+w[i],y=(r(A,2)^r(A,13)^r(A,22))+(A&B^A&C^B&C);v=[x+y|0,A,B,C,D+x|0,E,F,G];}for(let i=0;i<8;i++)h[i]=h[i]+v[i]|0;}
+  return h.flatMap(v=>[v>>>24,v>>>16&255,v>>>8&255,v&255]);};
+const mark=code=>sha(uid()+'|'+code).slice(0,16).map(v=>(v%36).toString(36)).join('');CO.sha=sha;
 const UID=/^[a-z0-9]{16}$/,uid=()=>{if(!S.u){S.u=[...crypto.getRandomValues(new Uint8Array(16))].map(v=>(v%36).toString(36)).join('');keep();}return S.u;};
 const S=CO.S={code:'',n:'',u:'',fr:[]};let owed=0;
 {const o=obj((()=>{try{return STORE.get(KEY,null);}catch(e){return null;}})());if(o){S.code=typeof o.code==='string'&&/^[2-9A-HJ-NP-Z]{8}$/.test(o.code)?o.code:'';S.n=txt(o.n,14);S.u=UID.test(o.u)?o.u:'';if(Array.isArray(o.fr))S.fr=o.fr.filter(q=>obj(q)&&typeof q.code==='string'&&/^[2-9A-HJ-NP-Z]{8}$/.test(q.code)).slice(0,24).map(q=>({code:q.code,n:txt(q.n,14),pl:txt(q.pl,24),t:num(q.t,0,1e14)}));}}
@@ -97737,7 +97742,7 @@ CO.kick=id=>{const p=CO.P.get(id);if(CO.role==='host'&&p)CO.L.drop(p.lid,'sent')
 /* ================= the guest ================= */
 CO.visit=c=>{const code=LINE.tidy(String(c||''));if(CO.role||!code)return false;const w=CO.may().visit;if(!CO.can()||w){CO.why=w;changed();return false;}if(code===S.code){CO.why='own';changed();return false;}
   start('guest');CO.st='searching';CO.code=code;let L=null;const mineL=()=>CO.L===L;
-  L=CO.L=LINE.join(code,{v:CO.V,n:myName(),u:uid(),l:look()},{state:(s,why)=>{if(!mineL())return;if(s==='searching'||s==='found'){if(CO.st==='searching'||CO.st==='found')CO.st=s;}
+  L=CO.L=LINE.join(code,{v:CO.V,n:myName(),u:mark(code),l:look()},{state:(s,why)=>{if(!mineL())return;if(s==='searching'||s==='found'){if(CO.st==='searching'||CO.st==='found')CO.st=s;}
       else if(s==='open'){if(CO.st==='lost')CO.st=CO.was;}else if(s==='lost'){if(CO.st!=='lost'){CO.was=CO.st;CO.st='lost';}}
       else end(s==='closed'?why==='sent'||why==='sent home'?'sent':why==='lost'?'lost':'left':s==='refused'?why==='full'?'full':'version'/* two computers in one home that don't find each other: Windows' firewall */:why==='noline'&&L&&L.same?'same':['nobody','noline','offline'].includes(why)?why:'nobody');changed();},
     part:k=>{if(mineL()&&CO.st==='loading'){CO.k=num(k,0,1);changed();}},
