@@ -292,7 +292,7 @@ function unstuck(){if(!fp){toast('Unstuck works while you are walking around');r
   const moved=pick[0].distanceTo(P)*R;
   const q=new THREE.Quaternion().setFromUnitVectors(fp.p,pick[0]);fp.p.copy(pick[0]);fp.f.applyQuaternion(q);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();
   fp.y=pick[1];fp.vy=0;fp.gnd=pick[1];fp.wr=null;fp.kick=null;fp.grab=0;fp.dj=0;closeMenu();lockPointer();toast(moved>.2?'Unstuck!':'Unstuck! (you were already free here)');}
-$('menuX').onclick=()=>{closeMenu();riLock();};$('unstuck').onclick=unstuck;$('menuWrap').addEventListener('pointerdown',e=>{if(e.target===$('menuWrap'))closeMenu();});
+$('menuX').onclick=()=>{closeMenu();riLock();};$('unstuck').onclick=unstuck;$('menuWrap').addEventListener('pointerdown',e=>{/* while it opens (emIris) a click falls through it: that one was meant for a word */if(e.target===$('menuWrap')&&!$('menu').getAnimations().some(a=>a.playState==='running'))closeMenu();});
 /* sound effects: the small ones are recordings, all in the table of 10c-cues; tone, noise and ctone (made on the fly) only for what can't be recorded: engines, wind, rumbling */
 /* everything goes through masterGain (SET.vol): sound effects by sfxGain (SET.sfx), music (menu waltz, jukebox, boss fight) by musGain (SET.music), people and
    creatures by npcGain (SET.npc), enemies by foeGain (SET.foe), the rocket's engine by rckGain (SET.rck), rain, thunder and wind by wxGain (SET.wx). tone, noise, ctone and sample play on whichever is

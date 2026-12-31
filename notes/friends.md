@@ -159,12 +159,10 @@ Diner with 17 people 1.4 KB/s for a guest, factory with two robots .5 KB/s. The 
 - The menu must open whatever CO says: `COS.up` catches everything.
 - Drawings are SVG made in code (`ART`, `ink()` = flat shape, one ink line, thicker below). A friend's planet looks as its code says (`ART.globe`), the same for everybody.
 - Portraits: `COS.face.get(look)` → a canvas, or null until it's drawn. One a tick, only while it's seen, with the inventory's own renderer (`charR`) when that is free; 40 are kept. Clothes are cut in slices (`CLO.ready`), one a drawn frame.
+- **One more switch beside a name** (who may build): its place is the lower left corner of the portrait, where the host has his house; the page gets no longer by it. From another file, once: `COS.knobs.push({id:'build', art:'<path .../>', show:(w,s)=>s.role==='host', on:(w,s)=>true or false, title:(w,on)=>'May build', click:w=>{...}})`. `w` = the entry of `CO.see().who`, `art` = SVG inside 0 0 44 44 (its round paper, yellow when on, is there already), without `click` it's a sign and no switch. It asks `on` again at every change CO reports, plays `on`/`off` itself and is reached with the arrow keys. An example to look at: `FAKE.knob()` (the hammer there may be taken over).
 - Over the game `#coHud`: `COS.place()` measures what stands at the lower left (every child of body) and goes above it, or beside something tall. A new thing down there needs nothing. It's in the list of `body.escOn` (z-escmenu.css).
 - Writing: Enter opens it only when somebody else is there and nothing else wants Enter; `COS.typing`. While the mouse is the game's, the browser keeps Esc for itself: `MAPX.esc` is set far ahead so that this closes the line and not the game.
 - News go through the game's `toast`, collected for a moment (`tell`, `flush`): eight who land at once are one line. What COV says itself isn't said again.
 - On a visit nothing can be saved: settings, keys and looks changed there are written once he's home (`CO.unlocked`).
 - Names in the Tab menu, the F window, the rocket's big screen (`Visit a friend`), the page Controls (`KB_FIXED.walk`) and the title screen (`#tiCo`) lead there or tell of it, all only while `CO.see().can`.
 - Tests: `tools/friends/screens.py` (every part, with the stand-in fake-co.js; `pictures FOLDER W,H ...` = every state to look at), `tools/friends/two.py` (a whole visit, two pages, the real CO). Pictures of a state by hand: `FAKE.set('there')`.
-# Friends: playing together (13zy-co-*)
-
-Each part has its own section.

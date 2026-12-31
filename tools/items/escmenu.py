@@ -58,7 +58,9 @@ def keys():
     ev("document.querySelector('#menuTabs [data-m=ctl]').focus();1");do(['key','Enter'],['key','ArrowRight']);ok('the keys page',ev(act)=='fwd',ev(act));do(['key','Enter'],['key','o']);time.sleep(.1);ok('a new key by keyboard',ev("kbBind('fwd')")=='KeyO' and ev(act)=='fwd',ev("kbBind('fwd')")+' '+ev(act));do(['key','Enter'],['key','w']);ok('and back',ev("kbBind('fwd')")=='KeyW')
     for i in range(40):do(['key','ArrowDown'])
     ok('down to the last row, scrolled with it',ev("$('emPage').scrollTop>50")=='true',ev(act))
-    do(['key','Escape']);ok('Esc closes',ev("$('menuWrap').hidden+' '+document.body.classList.contains('escOn')+' '+EMN.open")=='true false false');do(['key','Escape'],['key','Enter']);ok('Enter on Resume closes',ev("$('menuWrap').hidden")=='true');ok('errors','PAGE' not in post('errs'),post('errs')[:300])
+    do(['key','Escape']);ok('Esc closes',ev("$('menuWrap').hidden+' '+document.body.classList.contains('escOn')+' '+EMN.open")=='true false false');do(['key','Escape'],['key','Enter']);ok('Enter on Resume closes',ev("$('menuWrap').hidden")=='true')
+    beside="$('menuWrap').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));$('menuWrap').hidden"
+    ok("a click beside it: not while it's opening, then it closes",ev("openMenu();"+beside)=='false' and ev("$('menu').getAnimations().forEach(a=>a.finish());"+beside)=='true');ok('errors','PAGE' not in post('errs'),post('errs')[:300])
 def title():
     post('reload','1280,720');ev("$('title').hidden=false;intro=intro||{};intro.menu=true;document.body.classList.add('title');$('tiSet').click();1");time.sleep(.5)
     ok('title: Settings, Back, no Unstuck',ev("[$('emCard').textContent,$('menuX').textContent,$('unstuck').offsetParent===null,$('mainMenu').offsetParent===null,$('title').hidden].join()")=='Settings,Back,true,true,true');open('/tmp/escmenu-title.jpg','wb').write(urllib.request.urlopen(urllib.request.Request('http://localhost:%s/shot'%P,data=b'')).read())
