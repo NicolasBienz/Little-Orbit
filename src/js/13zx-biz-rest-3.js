@@ -67,7 +67,7 @@ zxStyled('rqkids',{ink:.009,near:26,anim:play,styles:[
 const mic=(Z,x,y,z,m,h=1.38)=>Z.at(x,y,z,0,()=>{Z.la([[0,0],[.15,0],[.155,.012],[.06,.035],[.016,.06],[0,.06]],m,0,0,0,{n:22});Z.cy(.010,h-.06,m,0,h/2,0,{n:9});Z.cy(.017,.05,m,0,h*.62,0,{n:10});Z.at(0,h,0,0,()=>{Z.pl(X.slab(.095,.15,.045),.060,m,0,.070,0,{b:.014});for(let i=0;i<4;i++)Z.b(.085,.007,.066,Z.dk,0,.028+i*.028,0,{b:.002});Z.b(.010,.13,.068,m,0,.070,0,{b:.002});},-.25);});
 const boards=(Z,w,d,y,m,n)=>{for(let i=0;i<n;i++)Z.b(w,.030,d/n-.004,m,0,y,-d/2+(i+.5)*d/n,{gr:'h',b:.004});};
 /* bulbs that run while somebody plays (-6: S.play) */
-const show=(P,rec)=>{const S=RXB.st(rec);return t=>{const on=S.play,k=((t*2.2)|0)%2;if(P.bu)P.bu.visible=k===0||!on;if(P.bv)P.bv.visible=k===1||!on;};};
+const show=(P,rec)=>{const S=RXB.st(rec);return t=>{const h=MPL.on,on=S.play||h&&h.rec===rec&&h.ph==='play',k=((t*2.2)|0)%2;if(P.bu)P.bu.visible=k===0||!on;if(P.bv)P.bv.visible=k===1||!on;};};
 /* a drawing whose boards lie at y0, on a foot (foot(K,Z,h)) that brings them to RXB.STG.H; the piano comes in after() (-6) */
 const LIFT=(y0,foot,f)=>function(K,L,rec,Z){const h=RXB.STG.H-y0,p0=Z.part;foot(K,Z,h);Z.part=(n,x,y,z,fn,on)=>p0(n,x,on?y:y+h,z,fn,on);try{Z.at(0,h,0,0,()=>f(K,L,rec,Z));}finally{Z.part=p0;}};
 zxStyled('rqstage',{ink:.011,near:34,lamp:[0xffdca0,2.0,5.0,1.9],anim:show,after:(g,rec,L,G)=>RXB.stgPiano(g,rec,L,G),sz:[.95,1.12,{h:2.6}],styles:[

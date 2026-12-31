@@ -8,7 +8,7 @@
    Test: tools/restaurant/lot/stage.js */
 var LMU={N:null,k:null,ph:'',S:null,b:0,P:null,act:null,play:0,live:0,beat:0,tap:1,en:0,t:0,up:[0,0],at:new THREE.Vector3(),eye:new THREE.Vector3(),bag:[]};
 {
-const M=LMU,V3=THREE.Vector3,PI=Math.PI,TAU=PI*2,rnd=Math.random,pR_=(a,b)=>a+rnd()*(b-a),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ez=(a,b,k)=>a+(b-a)*Math.min(1,k),_a=new V3(),_b=new V3(),_c=new V3();
+const M=LMU,V3=THREE.Vector3,PI=Math.PI,TAU=PI*2,rnd=Math.random,pR_=(a,b)=>a+rnd()*(b-a),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ez=(a,b,k)=>a+(b-a)*Math.min(1,k),one=L=>L[Math.floor(rnd()*L.length)],_a=new V3(),_b=new V3(),_c=new V3();
 /* ================= the piano on the stage ================= */
 const prec=L=>({type:'piano',lk:{s:RXB.STG[L.s].p[0],a:L.d}});
 RXB.stgPiano=(g,rec,L,G)=>{const q=RXB.STG[L.s].p,w=STY.async;let p;STY.async=0;try{p=ITEM_BY.piano.make(prec(L));}finally{STY.async=w;}p.position.set(q[1],RXB.STG.H,q[2]);p.rotation.y=-PI/2;p.scale.setScalar(q[3]);p.userData.root=G;G.userData.mus=p;g.add(p);};
@@ -16,12 +16,12 @@ RXB.stgPiano=(g,rec,L,G)=>{const q=RXB.STG[L.s].p,w=STY.async;let p;STY.async=0;
 {const m0=styMake;styMake=function*(k,def,L,rec){if(def.id==='rqstage'){const d=ITEM_BY.piano,r=prec(L),l=styLook(d,r),q=styPKey(d,l,r);if(!STY.geo.has(q))yield*m0(q,d,l,r);}return yield*m0(k,def,L,rec);};
  const r0=styReg;styReg=function(o){const r=r0(o),p=o&&o.userData.mus;if(p){o.updateMatrixWorld(true);r0(p);}return r;};}
 /* ================= which stage, and where on it ================= */
-const recOf=()=>state.items[M.k],objOf=()=>objs.items.get(M.k),lost=()=>!recOf()||!objOf()||!objOf().userData.mus,spec=()=>RXB.STG[styOf(recOf()).id];
+const recOf=()=>state.items[M.k],/* while another look of it is still being made: the one before */objOf=()=>{const o=objs.items.get(M.k);return o&&o.userData.mus?o:state.items[M.k]&&M.o||null;},lost=()=>!recOf()||!objOf(),spec=()=>RXB.STG[styOf(recOf()).id];
 const pos=(q,o=objOf(),s=recOf().sz||1)=>o.localToWorld(new V3(q[0]*s,RXB.STG.H*s,q[1]*s)),dirW=(x,z,o=objOf())=>new V3(x,0,z).transformDirection(o.matrixWorld);
 const stool=s=>{const p=objOf().userData.mus;p.updateWorldMatrix(true,false);p.localToWorld(s.p.set(0,.46,MUI.piano[spec().p[0]].sz-.05));s.f.set(0,0,-1).transformDirection(p.matrixWorld);return s;};
 /* the lot's stage: the one he's at as long as it stands, else the nearest to the door; far: one stands there but no way leads to it */
 const stageOf=V=>{const X=RXB.X(V),L=X?X.stage.filter(q=>state.items[q.k]):[];return L.find(q=>q.k===M.k)||L[0]||null;},anyStage=V=>{if(stageOf(V))return 1;for(const k in state.items){const r=state.items[k];if(r.type==='rqstage'&&r.lot===V.lot&&!r.bp)return 1;}return 0;};
-const ear=()=>fp&&!fp.inRocket&&!flight?camera.getWorldPosition(_c).distanceTo(M.at):99,atPiano=()=>{const h=MPL.on;return h&&h.ph!=='out'&&h.rec.type==='rqstage'?h:null;};
+const ear=()=>fp&&!fp.inRocket&&!flight?camera.getWorldPosition(_c).distanceTo(M.at):99,atPiano=()=>{const h=MPL.on;return h&&h.ph!=='out'&&h.key===M.k?h:null;};
 /* ================= what he plays ================= */
 const next=()=>{if(!M.bag.length){const L=LMS.list().slice(),own=(MUS.data().songs||[]).filter(s=>{try{return s.tr.some(t=>t.i==='pno'&&!t.mute&&t.e)&&MUS.secs(s)>14&&MUS.rate({...s,tr:s.tr.filter(t=>t.i==='pno')}).q>.4;}catch(e){return false;}}).slice(-6);const Q=[...L,...own];for(let i=Q.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[Q[i],Q[j]]=[Q[j],Q[i]];}if(Q[Q.length-1]===M.x)Q.reverse();M.bag=Q;}return M.x=M.bag.pop();};
 const begin=()=>{const v=spec().p[0],S=M.S=LMS.of(M.x,v),E=MUS.events(S);M.E=E;M.spb=60/S.bpm;M.len=MUS.beats(S);M.last=E.length?E[E.length-1].b:0;M.b=-1;M.hold=0;M.mute=0;M.tap=S.bpm>146?.5:1;M.slow=S.bpm<100;M.ph='song';const pl=M.pl={spb:M.spb,beat:()=>M.pl===pl?M.b:-1,get done(){return M.pl!==pl;}};if(M.act&&!M.act.dead)M.act.follow(E,pl);};
@@ -33,20 +33,23 @@ const clockOn=dt=>{const b0=M.b,d=ear(),A=actx;if(!M.P&&!M.mute&&d<17&&A&&A.stat
 const other=()=>{const h=MPL.on;if(h&&h.ph!=='out'&&h.o.getWorldPosition(_a).distanceTo(M.at)<34)return 1;const J=JB.play;if(J&&J.rec){let o=null;for(const k in state.items)if(state.items[k]===J.rec){o=objs.items.get(k);break;}if(!o||o.getWorldPosition(_a).distanceTo(M.at)<34)return 1;}return MUS.on.some(P=>{if(P===M.P||P.done||P.song&&/^lm\d/.test(P.song.id||''))return false;const p=P.pos();return p!==undefined&&(!p||p.distanceTo(M.at)<34);});};
 const quiet=V=>!V.open()?'Closed':M.oth?'Other music plays':!M.crowd?'Break':'';
 /* ================= him ================= */
-Object.assign(PJOB,{rqrag:{fl:0,fx:'collar buttons bow vest pockets',c:{1:0xfdf6e6,2:0x26242e,4:0xf2dfa6,5:0x17141c,7:0xb3202c},hat:2,slv:.90},rqeve:{fl:16,fx:'collar buttons bow',c:{1:0xf6f1e4,2:0x17171d,4:0x17171d,5:0x121016,7:0x9c1c2a},hat:11}});
-const made=V=>RSL.mine(()=>{const N=pplLook(pplNew({}));N.kid=0;N.sc=1;N.fem=false;pBuild(N,['slim','tall','round'][Math.floor(rnd()*3)]);Object.assign(N,{V,at:V.lot,sp:1.45,lat:0,on:false,y:null,item:0,gait:'strut',mood:.9,band:1});N.cols=N.cols.slice();N.fx&=~(PPF.lashes|PPF.old|PPF.heel|PPF.beard);pplDress(N,spec().p[0]==='saloon'?'rqrag':'rqeve');if(N.hat===2)N.fl|=4;if([1,2,4,6,8].includes(N.hair))N.hair=7;return N;});
+Object.assign(PJOB,{rqrag:{fl:0,fx:'collar buttons bow vest pockets',c:{1:0xfdf6e6,2:0x26242e,4:0xf2dfa6,5:0x17141c,7:0xb3202c},hat:2,slv:.90},rqeve:{fl:16,fx:'collar buttons bow',c:{1:0xf6f1e4,2:0x17171d,4:0x17171d,5:0x121016,7:0x9c1c2a},hat:11},
+ rqragw:{fl:1,fx:'collar buttons bow vest',c:{1:0xfdf6e6,2:0x2a2c4a,4:0xf2dfa6,5:0x17141c,7:0xb3202c},hat:2,slv:.90},rqevew:{fl:1,fx:'beads rings belt',c:{1:0x9c1c2a,2:0x9c1c2a,4:0x17171d,5:0x121016,7:0xe2b84a},hat:0,slv:.30}});
+const made=V=>RSL.mine(()=>{const N=pplLook(pplNew({}));N.kid=0;N.sc=1;pBuild(N,one(N.fem?['lithe','curvy','mid']:['slim','tall','round']));Object.assign(N,{V,at:V.lot,sp:1.45,lat:0,on:false,y:null,item:0,gait:'strut',mood:.9,band:1});N.cols=N.cols.slice();N.fx&=~(PPF.old|PPF.heel|PPF.beard);const w=N.fem;pplDress(N,(spec().p[0]==='saloon'?'rqrag':'rqeve')+(w?'w':''));N.fl&=~8;if(w){N.fl&=~4;N.hair=one(N.hat?[3,9]:[2,3,8]);}else{N.fl|=4;N.hair=7;}return N;});
 const outside=V=>{const e=V.see[0],d=RSL.near(V,lp(V.F,e[0]/T+V.F.w/2,e[1]/T+V.F.h/2,0),2)||V.door.p.clone().normalize();return{p:d.clone().multiplyScalar(R+V.floor(d)),f:V.door.f.clone().negate(),at:V.lot};};
 const stay=()=>{const V=RSL.V;return!!V&&!V.dead&&rslSave().mus===1&&!!M.k&&!lost()&&!!stageOf(V);};
 /* straight over the boards, by hand: the ways of the lot end before the stage */
-function*over(N,q){const to=pos(q),f=to.clone().sub(N.p),u=_a.copy(N.p).normalize();f.addScaledVector(u,-f.dot(u));if(f.lengthSq()<.0016){N.p.copy(to);return;}f.normalize();let s=0;yield{f,until:dt=>{s+=dt;const d=_a.copy(to).sub(N.p),l=d.length(),k=N.f.dot(f)<.5?.12:.8;if(l<.02||s>6){N.p.copy(to);return true;}N.p.addScaledVector(d,Math.min(1,k*dt/l));N.v=k;N.ph+=pplGait(N)[2]*TAU*dt;return false;}};}
-function*evening(N,there){let S;
- if(there){N.p.copy(pos(spec().by));N.f.copy(dirW(1,0));N.y=N.p.length()-R;N.on=true;}
- else{S=outside(RSL.V);N.p.copy(S.p);N.f.copy(S.f).negate();yield{wait:pR_(1.5,4)};N.on=true;const q=stageOf(RSL.V);if(q&&q.f)yield{go:q.f};if(stay()){yield{f:pos(spec().up).sub(N.p),wait:.35,pose:'stand'};yield{hop:pos(spec().up),h:.34,T:.62};yield*over(N,spec().bow);yield{f:dirW(0,1),wait:.9,pose:'wave'};}}
- while(stay()){if(M.want||atPiano()){yield*aside(N);continue;}yield*over(N,spec().by);if(stay()&&!M.want)yield*sit(N);if(M.bow&&stay()){M.bow=0;yield*bow(N);}M.bow=0;}
- M.ph='';hush(1);
- /* off again: the stage may be gone from under him */const V=RSL.V;if(V){const q=!lost()&&stageOf(V);if(q&&q.f){yield*over(N,spec().up);yield{hop:q.f.p.clone(),h:.22,T:.5};}else{const d=RSL.near(V,_a.copy(N.p).normalize(),3)||N.p.clone().normalize();yield{hop:d.clone().multiplyScalar(R+V.floor(d)),h:.2,T:.5};}yield{go:outside(V)};}N.gone=1;}
+function*over(N,q){const to=pos(q),f=to.clone().sub(N.p),u=_a.copy(N.p).normalize();f.addScaledVector(u,-f.dot(u));if(f.lengthSq()<.0016){N.p.copy(to);return;}f.normalize();let s=0;yield{f,pose:'stand',until:dt=>{s+=dt;const d=_a.copy(to).sub(N.p),l=d.length(),k=N.f.dot(f)<.5?.12:.8;if(l<.02||s>6){N.p.copy(to);return true;}N.p.addScaledVector(d,Math.min(1,k*dt/l));N.v=k;N.ph+=pplGait(N)[2]*TAU*dt;return false;}};}
+function*evening(N,there){let up=there;
+ if(up){N.p.copy(pos(spec().by));N.f.copy(dirW(1,0));N.y=N.p.length()-R;N.on=true;}else{const S=outside(RSL.V);N.p.copy(S.p);N.f.copy(S.f).negate();yield{wait:pR_(1.5,4)};N.on=true;}
+ for(;;up=0){if(!up){const q=stageOf(RSL.V);if(!q||!q.f)break;yield{go:q.f};if(!stay())break;yield{f:pos(spec().up).sub(N.p),wait:.35,pose:'stand'};if(!stay())break;yield{hop:pos(spec().up),h:.34,T:.62};if(stay()){yield*over(N,spec().bow);if(stay())yield{f:dirW(0,1),wait:.9,pose:'wave'};}}
+  const k=M.k;while(stay()&&M.k===k){if(M.want||atPiano()){yield*aside(N);continue;}yield*over(N,spec().by);if(stay()&&!M.want)yield*sit(N);if(M.bow&&stay())yield*bow(N);M.bow=0;}
+  M.ph='';hush(1);const V=RSL.V,q=V&&!lost()&&M.k===k&&stageOf(V);if(!V||V.dead)break;/* down again: the stage may be gone from under him */
+  if(q&&q.f){yield*over(N,spec().up);yield{hop:q.f.p.clone(),h:.22,T:.5};}else{const d=RSL.near(V,_a.copy(N.p).normalize(),3)||N.p.clone().normalize();yield{hop:d.clone().multiplyScalar(R+V.floor(d)),h:.2,T:.5};}
+  /* put somewhere else? The lot is thought through again first */let w=0;yield{pose:'look',until:dt=>(w+=dt)>4||rslSave().mus!==1||stay()&&w>.4};if(!stay())break;}
+ M.ph='';if(RSL.V&&!RSL.V.dead)yield{go:outside(RSL.V)};N.gone=1;}
 function*sit(N){const S={p:new V3(),f:new V3()};stool(S);M.ph='rest';M.w=M.first?pR_(2,4):pR_(12,20);M.first=0;try{sample('foley-wood-slide',{g:.16*hearK(M.at,12)});}catch(e){}
- yield{sit:S,wait:1e9,pose:'sit',each:dt=>{const c=N.cmd;if(!stay()||M.want||M.bow||atPiano()){if(M.ph==='song'&&!M.bow)hush(1);M.ph='up';c.wait=0;return;}stool(S);perform(N,c,dt);}};}
+ yield{sit:S,wait:1e9,pose:'sit',each:dt=>{const c=N.cmd;if(!stay()||M.want||M.bow||atPiano()){if(M.ph==='song'&&!M.bow)hush(1);M.ph='up';c.wait=0;return;}if(objs.items.get(M.k)===M.o)stool(S);perform(N,c,dt);}};}
 /* one frame at the piano */
 function perform(N,c,dt){const V=RSL.V;M.w-=dt;
  if(M.ph==='rest'){c.pose='sit';if(M.w<=0){if(quiet(V))M.w=1.5;else{next();M.ph='ready';M.w=1.9;M.lw=0;}}return;}
@@ -92,7 +95,7 @@ const hands=n=>{const A=actx,loud=hearK(M.at,20);if(!A||!SET.vol||loud<.03)retur
 /* how much somebody liked it: heard for 12 s nothing yet, for 45 s all of it */
 RXB.like=N=>cl(((N&&N.lmh||0)-12)/33);RSL.mus=RXB.like;
 /* ================= every frame ================= */
-const tick=dt=>{const V=RSL.V;M.t+=dt;if(!V||V.dead)return;const q=stageOf(V);if(q&&q.k!==M.k&&(!M.N||lost())){M.k=q.k;M.o=null;}
+const tick=dt=>{const V=RSL.V,H=MPL.on;M.t+=dt;if(!V||V.dead)return;const q=stageOf(V);if(q&&q.k!==M.k&&(!M.N||lost())){M.k=q.k;M.o=null;}if(!M.N&&H&&H.key!==M.k&&H.rec.type==='rqstage'&&H.rec.lot===V.lot){M.k=H.key;M.o=null;}
  const o=M.k&&objOf(),h=q?atPiano():null;if(!q||!o||!o.userData.mus){if(M.play){M.play=0;hush(1);}M.live=Math.max(0,M.live-dt);}
  else{if(M.o!==o){M.o=o;o.updateWorldMatrix(true,true);}o.userData.mus.getWorldPosition(M.at);M.ps=(recOf().sz||1)*spec().p[3];
   /* who's there, what else plays: twice a second */if((M.c=(M.c||0)-dt)<0){M.c=.5;M.oth=other();M.crowd=0;for(const N of RSL.C.L)if(N.on&&!N.gone&&guest(N)&&hears(N))M.crowd++;if(ear()<9)M.crowd=Math.max(1,M.crowd);}
