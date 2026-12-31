@@ -7,6 +7,7 @@
      lions      leap for the meat, one after the other; the roar                       sea lions  snap fish at the wall, catch one in the middle of a leap, clap on the deck, the ball
      red pandas all upright, arms high, swaying (the crowd with them); two box        capuchins  on the fence for bananas, catch them on their perches, ape the crowd
      flamingos  march in a block, dance                                                petting    the goats leap over the sheep
+     farm animals behind his own fences: they come to the bell, eat what is thrown to each of them, hop and call
    Owner without a keeper (D.me): the same, the food flies out of his own hand. */
 {
 const V3=THREE.Vector3,PI=Math.PI,TAU=PI*2,sin=Math.sin,cos=Math.cos,abs=Math.abs,hyp=Math.hypot,cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,rnd=(a,b)=>a+Math.random()*(b-a),mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x);},ang=a=>Math.atan2(sin(a),cos(a)),SA=ZSH.A,W=ZOX.w,_a=new V3(),_b=new V3();
@@ -140,10 +141,25 @@ SA.bzpet=function*(D){const Z=D.Z,L=adults(Z),go=L.filter(A=>A.k==='goat'),sh=L.
   for(const r of row)if(r.A.fc)r.A.fc.dn=0;yield .5;}
  else if(go.length>1){free(L);ZOX.pair(Z,'butt',go);yield 3.5;D.ev('gasp');yield 3;D.ev('wow');yield 3;}
  yield*own(D,front(D),[[1.2,()=>D.ev('aww')]]);};
-/* ================= farm animals behind his own fences ================= they come for it and hop for joy, one after the other */
-SA.farm=function*(D){const m=D.m,L=(m.A||[]).filter(a=>a.o&&a.o.userData.an),at=a=>a.o.getWorldPosition(new V3());D.eye(BZV.head(m.p,.5));
- for(let i=0;i<3;i++){D.keep('zsup','in');D.give(piece(D),{y:.01,sw:0});yield D.N?.42:.05;D.take();const a=L.length?L[i%L.length]:null,q=(a?at(a):m.p.clone()).lerp(D.S.g.p,.25);D.fly(piece(D),D.hand(new V3()),q,{T:.8,h:.8,s0:1,s1:1});yield .85;D.say('zoLand',.7,q);if(a){D.eye(BZV.head(at(a),.6));a.o.userData.an.joy=1.6;}D.ev(['aww','laugh','clap'][i]);yield 1.6;}
- D.keep('zssig','in');yield .5;for(const a of L){a.o.userData.an.joy=1.8;D.eye(BZV.head(at(a),.6));yield Math.min(.6,3/L.length);}D.ev('wow');yield 2.4;D.keep('clap','in');for(const a of L)a.o.userData.an.joy=1.4;D.ev('laugh');yield 2.6;};
+/* ================= farm animals behind his own fences ================= they know the bell: they come to the fence; everyone gets something thrown, walks to it and eats it; he lifts his hand and they hop and call, one after the other.
+   Their own head moves them (13zx-farmlife): FLF.ACT.*.zs = the act for it, a.Z the show, a.fd what lies there for that one {p, m the piece, t}. It only runs while they are drawn, so the show never waits for them. */
+ZOX.late.push(()=>{const F=FLF,wr=F.wrap,w=new V3(),zs={T:[90,90],tick(A,S,a,dt){const D=a.Z,q=a.fd,ox=S.K.herd==='cattle',md=(m,o)=>{if(!ox){if(A.mode!==m){A.mode=m;A.mt=0;}A.tm=99;}Object.assign(S.P={},o);};if(D.S.done)return true;
+ if(q){const[x,z]=F.back(A,q.p),s=A.s||1,r=ox?(A.rec.type==='bull'?.96:.87)*s:A.rec.type==='turkey'?(A.p<AN_HATCH?.28:.50*(A.bs_||.8)):.285;
+  if(!q.go){if(F.bud<=0)return;F.bud--;const h=Math.atan2(A.x-x,A.z-z);F.go(A,x+sin(h)*r,z+cos(h)*r,{sure:1,near:1,run:!ox,sp:1.7,r:.05});q.go=1;return;}
+  if(S.to&&(q.w=(q.w||0)+dt)<4){md('step',ox?{hand:.35}:{});return;}if(q.t==null){q.t=0;S.to=null;S.face=Math.atan2(x-A.x,z-A.z);}if(S.face!=null&&q.t<.02)return;
+  q.t+=dt;const T=ox?3.0:2.4;md('peck',ox?{gz:q.t<T-.3?1:0,tug:q.t>1&&q.t<T-.6?.7*sin(q.t*7):0}:{});if(ox)S.chew=2.5;if((q.c=(q.c??.8)-dt)<0){q.c=.45;F.crumb(w.copy(q.p),_b.copy(q.p),D.S.crumb||0xf0c850,ox?3:1,{s:.7,up:.6,out:.4});}
+  q.m.scale.setScalar(Math.max(.02,1-ss(.7,T-.3,q.t)));if(q.t>T){BZH.away(q.m);a.fd=null;A.joy=1.2;S.need.eat=Math.max(0,S.need.eat-.2);}return;}
+ /* at the fence, as near to him as there's room, the head towards him */if(!a.st){const g=F.back(A,D.S.g.p),m=F.back(A,D.m.p),h=Math.atan2(m[0]-g[0],m[1]-g[1]),r=F.seek(A,a,k=>{const e=(k%2?1:-1)*(.10+k*(ox?.17:.11)),/* they don't go further than they do on their own: then as near as that is */l=.75+(ox?.80:.15)*(A.s||1)+rnd(0,.05*k)+Math.max(0,k-5)*.24;return[g[0]+sin(h)*l+cos(h)*e,g[1]+cos(h)*l-sin(h)*e,{run:!ox,sp:1.8}];},26);if(r==='try')return;a.st=1;}
+ if(S.to){md('step',{});return;}const[gx,gz]=F.back(A,D.S.g.p),h=Math.atan2(gx-A.x,gz-A.z);if(abs(wr(h-A.h))>.15)S.face=h;md('look',ox?{hand:.6}:{up:1});if(!ox&&(a.j=(a.j??rnd(.4,2))-dt)<0){a.j=rnd(1.6,3.5);S.hopv=1;}}};
+ for(const h of['cattle','hen','turkey'])if(F.ACT[h])F.ACT[h].zs=zs;});
+const flock=D=>(D.m.A||[]).filter(a=>a.o&&a.o.userData.an).map(a=>objs.items.get(a.o.userData.key)||a.o).filter(o=>o.userData.an),
+ /* it does its act, whatever it was at; asleep or a chick in the egg: not */zs_=(D,A)=>{const S=A.lf;if(!S||!S.on)return null;if(S.act&&S.act.n==='zs'&&S.act.Z===D)return S.act;if(S.act&&S.act.lock)return null;FLF.start(A,'zs',{Z:D});return S.act;};
+{const w0=ZSH.wait;ZSH.wait=D=>{if(w0)w0(D);if(D.m.A)D.each(()=>{for(const o of flock(D))zs_(D,o.userData.an);return D.S.done;});};}
+SA.farm=function*(D){const L=flock(D),n=L.length,S=D.S,g=S.g,G=D.key?({fwheat:0xe8c468,fcorn:0xf4c63a,fapple:0xf2ead0,fcarrot:0xee8a2a,flettuce:0x86c24c,fpumpkin:0xe8872a}[D.key]):0,U=g.p.clone().normalize(),at=o=>{const A=o.userData.an;return A.wp?A.wp.clone().addScaledVector(U,-.38):o.getWorldPosition(new V3());};S.crumb=G||0xe8d49a;D.eye(BZV.head(D.m.p,.5));
+ D.fin=()=>{for(const o of L){o.userData.an.joy=1.5;}};
+ const O=L.slice().sort((a,b)=>at(a).distanceTo(g.p)-at(b).distanceTo(g.p)),t=Math.min(5,Math.max(3,n));
+ for(let i=0;i<t;i++){const o=n?O[i%n]:null;D.keep('zsup','in');D.give(piece(D),{y:.01,sw:0});yield D.N?.42:.05;D.take();/* before its feet, a bit towards the middle, so all can see it */const q=o?at(o).lerp(D.m.p,.22):D.m.p.clone().lerp(g.p,.3),m=piece(D);q.setLength(g.p.length()+.05);D.fly(m,D.hand(new V3()),q,{T:.8,h:.8,s0:1,s1:1,keep:1});if(o)D.eye(BZV.head(q,.4));yield .85;D.say('zoLand',.7,q);const a=o&&zs_(D,o.userData.an);if(a)a.fd={p:q,m};D.ev(['aww','laugh','clap','aww','laugh'][i]);yield 1.6;}
+ yield 1.0;D.keep('zssig','in');yield .6;for(let i=0;i<Math.min(6,n);i++){const A=O[i].userData.an,P=A.lf&&FLF.POSE[A.lf.K.herd];A.joy=1.8;if(P&&P.cry)P.cry(A);D.eye(BZV.head(at(O[i]),.6));if(!i)D.ev('laugh');yield Math.max(.45,Math.min(.8,3/n));}for(const o of L)o.userData.an.joy=1.6;D.ev('wow');yield 1.6;D.keep('clap','in');D.ev('clap');yield 2.2;};
 /* any other */
 SA.any=function*(D){D.keep('zssig','in');yield 1;for(let i=0;i<3;i++){D.keep('zsup','in');D.give(piece(D),{y:.01,sw:0});yield D.N?.42:.05;D.take();D.fly(piece(D),D.hand(new V3()),D.m.p.clone().lerp(D.S.g.p,.3),{T:.8,h:.8,s0:1,s1:1});yield .85;D.ev(['aww','laugh','wow'][i]);yield 2.2;}D.ev('clap');yield 2;};
 Object.assign(ZSH,{tell,hands,cast,own,head,P,front,free,there,adults,piece,SZ});
