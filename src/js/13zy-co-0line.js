@@ -228,8 +228,8 @@ const end=(who,X,on)=>{const E={who,X,on:on||{},P:new Map(),over:false,K:null,lo
   E.apart=()=>{for(const i of E.P.keys()){if(HUB){HUB.P.delete(i);HUB.send(['cut',i]);}}E.P.clear();};
   E.write=async(p,to,o)=>{const t=await seal(E.K,who==='host'?'h':'g',o);if(!E.over&&HUB&&E.P.has(p.i))HUB.send(['say',p.i,to,t]);};
   hubOn(E);E.look=vt();return E;};
-/* closing the page: say goodbye, and give the browser a moment to send it */
-addEventListener('pagehide',()=>{let n=0;for(const E of [...LIVE]){n++;E.X.close();}if(n)for(const t=now();now()-t<80;);});
+/* closing the page: goodbye is said before anything else (saving a big planet takes a while, and the browser gives half a second in all), and it gets a moment to go out */
+{let t=0;addEventListener('pagehide',()=>{for(const E of [...LIVE]){t=now();E.X.close();}},true);addEventListener('pagehide',()=>{if(t)while(now()-t<80);t=0;});}
 
 /* ================= the host ================= */
 LINE.host=(code,hello,on)=>{code=LINE.tidy(code)||String(code);const seats=new Map(),opening=new Set(),knocks=new Map(),seen=new Set(),sent=new Map(),sid=rnd(12);let n=0,tk=24,tt=0,upAt=0;

@@ -97578,8 +97578,8 @@ const end=(who,X,on)=>{const E={who,X,on:on||{},P:new Map(),over:false,K:null,lo
   E.apart=()=>{for(const i of E.P.keys()){if(HUB){HUB.P.delete(i);HUB.send(['cut',i]);}}E.P.clear();};
   E.write=async(p,to,o)=>{const t=await seal(E.K,who==='host'?'h':'g',o);if(!E.over&&HUB&&E.P.has(p.i))HUB.send(['say',p.i,to,t]);};
   hubOn(E);E.look=vt();return E;};
-/* closing the page: say goodbye, and give the browser a moment to send it */
-addEventListener('pagehide',()=>{let n=0;for(const E of [...LIVE]){n++;E.X.close();}if(n)for(const t=now();now()-t<80;);});
+/* closing the page: goodbye is said before anything else (saving a big planet takes a while, and the browser gives half a second in all), and it gets a moment to go out */
+{let t=0;addEventListener('pagehide',()=>{for(const E of [...LIVE]){t=now();E.X.close();}},true);addEventListener('pagehide',()=>{if(t)while(now()-t<80);t=0;});}
 
 /* ================= the host ================= */
 LINE.host=(code,hello,on)=>{code=LINE.tidy(code)||String(code);const seats=new Map(),opening=new Set(),knocks=new Map(),seen=new Set(),sent=new Map(),sid=rnd(12);let n=0,tk=24,tt=0,upAt=0;
@@ -97662,7 +97662,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'8ae7f82bab8a',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'3852e4a2d5ed',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -97791,7 +97791,7 @@ let T=null,B=null,seq=0,out=[],at=null,full=0,slow=0;
 const src=()=>{try{return!flight&&state&&here()===CO.hid0?state:null;}catch(e){return null;}};
 const saved=()=>{try{const h=CO.hid0;return h==='nhome'?WORLDS.nhome&&WORLDS.nhome.load():slotState(homeSlot);}catch(e){return null;}};
 /* a record that was looked at: different from what the guests have? Many times in a row: then only now and then */
-const see1=(t,k,r,all)=>{const M=T.get(t),o=M.get(k),s=textOf(t,r,1);if(s===o)return;
+const see1=(t,k,r,all)=>{const M=T.get(t),o=M.get(k);/* a car he drives goes over with him (13zy-co-4people2-car), and once it stands again as it stands */if(!all&&t==='items'&&o!==undefined&&CAR.on&&CAR.on.rec===r)return;const s=textOf(t,r,1);if(s===o)return;
   if(!all&&s!==undefined&&o!==undefined&&t==='items'&&QUIET[r.type]&&textOf(t,r)===textOf(t,JSON.parse(o)))return;
   if(!all&&t==='items'&&o!==undefined&&s!==undefined){const n=performance.now();let b=B.get(k);if(!b||n-b.t>2e4)B.set(k,b={n:0,t:n,l:0});if(++b.n>14){if(b.n===15)COW.restless.set(k,r.type);if(n-b.l<5000)return;}b.l=n;}
   if(s===undefined)M.delete(k);else M.set(k,s);out.push([t,k,s===undefined?null:JSON.parse(s)]);};
@@ -98105,7 +98105,7 @@ const nn=nul(-9,9),HAND=obj({w:num(0,1,100),p:vec(6),m:vec(6),pole:vec(3,100),pa
   r:x=>{const o=new Float32Array(19),h=x&&x[0]!=='='?HANDS[x]:null;for(let i=0;i<19;i++){if(x&&!h){const[a,b]=FI(i);o[i]=a+AB.indexOf(x[i+1])/86*b;}else o[i]=(h||HANDS.open)[i];}return o;},m:(a,b,k)=>{const o=new Float32Array(19);for(let i=0;i<19;i++)o[i]=mix(a[i],b[i],k);return o;}},
  /* sitting at a wheel, at a piano, on a picnic rug (13zy-car-cabin's P) */
  CAR_=obj({hip:tri(5,1000),yaw:ang,lean:ang,roll:ang,sy:nul(.2,3),ub:tri(3),head:tri(3),press:num(-1,1),free:num(0,1,50),open:num(0,1,50),mouth:nin(0,9),roof:nul(0,5),show:int(0,1),feet:list(2,obj({b:vec(5),n:vec(1,200),t:vec(1,200),out:nn,bend:nn,ku:nn,kz:nn})),hands:list(2,obj({w:num(0,1,100),p:vec(5),u:vec(1,200),f:vec(1,200),pole:vec(3,100),v:FING})),
-  key:str(KEY),dL:num(0,1,50),dR:num(0,1,50),st:num(-3,3,200),gear:str(k=>/^[a-z0-9]$/.test(k),1)}),
+  key:str(KEY),dL:num(0,1,50),dR:num(0,1,50),st:num(-3,3,200),gear:str(k=>/^[a-z0-9]$/.test(k),1),/* the car itself, seen from him (13zy-co-4people2-car) */cp:tri(6,1000),cq:list(4,num(-1,1,5000)),li:int(0,2),br:int(0,1)}),
  SW=timed({k:str(strokeOk),t:num(0,120,500),fc:ang,st:int(0,1),du:nul(0,120,100),ch:num(0,1,100),el:num(-2,2,200)},(a,b)=>a.k===b.k,a=>a.k==='drill'?a.du??1e9:TOOLS.has(a.k)?CH.dur:a.k==='charge'?9:1.6),
  US=timed({k:str(heldOk),t:num(0,120,200),du:nul(0,120,100)},(a,b)=>a.k===b.k,a=>a.du??20),
  SEAT=obj({o:int(0,1),rock:num(-1,2),rz:num(-2,2),arm:tri(2),sh:nul(-1,3),fl:num(-2,2),fr:nul(-1,2),ft:num(-1,2),tb:int(0,1),go:int(0,1),ty:num(-1,3),td:num(-1,3)}),
@@ -98157,7 +98157,7 @@ const pace=()=>{if(!fp||!fp.p)return;const t=COP.now(),d=(t-MV_.t)/1e3;if(d<=0)r
 const there=()=>typeof CO==='undefined'||!CO.role||(CO.role==='host'?CO.home1():CO.at()),seen=()=>!!(fp&&fp.p&&!flight&&!intro&&state&&profile&&!fp.inRocket&&there());
 let off1=0;
 COP.mine=()=>{const t=Math.round(COP.now());if(!seen())return[t];if(!cap||cap.n!==fr||cap.p)try{blind();}catch(e){if(!COP.er2){COP.er2=1;console.error('friends: in first person',e);}if(!cap)return[t];}
-  const C=cap,p=C.p||avatar.position,q=C.q||avatar.quaternion,l=C.p?C.l:TOON.av?TOON.av.root.position.y:0,z=avatar.scale.x||1,F=C.F,r=p.length()||1;try{strap(F);}catch(e){}
+  const C=cap,p=C.p||avatar.position,q=C.q||avatar.quaternion,l=C.p?C.l:TOON.av?TOON.av.root.position.y:0,z=avatar.scale.x||1,F=C.F,r=p.length()||1;try{strap(F);}catch(e){}if(F.c&&F.c.key)COP.wheels(F,p,q,z);
   /* the others see how fast he goes by themselves; told only when he does something else than that would show */
   const f=F.f||0,go=!F.c&&!F.d&&!(f&(F_.board|F_.swim|F_.air|F_.sit|F_.lie))&&!F.q&&!F.m&&!F.W,w0=Math.min(1,MV_.v/3),r0=cl((MV_.v-3.6)/1.6,0,1);off1=go&&(Math.abs(w0-C.sp)>.3||Math.abs(r0-C.run)>.4)?off1+1:0;if(off1>2){F.s=C.sp;F.r=C.run;}
   const o=[t,Math.round(p.x/r*1e5)||0,Math.round(p.y/r*1e5)||0,Math.round(p.z/r*1e5)||0,Math.round((r-R)*1e3)||0,Math.round(q.x*1e4)||0,Math.round(q.y*1e4)||0,Math.round(q.z*1e4)||0,Math.round(q.w*1e4)||0,ROW.w(F)],L=Math.round((l||0)*1e3),Z=Math.round(z*1e3);if(Z!==1000)o.push(L,Z);else if(L)o.push(L);return o;};
@@ -98189,7 +98189,8 @@ const sew=ms=>{for(const X of P.values())while(X.wq&&X.wq.length){const w=X.wq[0
 COP.look=(id,l)=>{const X=add(id),c=COP.cleanLook(l)||{...looks0},j=baseJ(c);X.L=c;X.j=j;X.wq=[c.wear,c.nw].filter(Boolean);dress(X);/* another skin: the figure he has stays until the new one is made (one) */};
 COP.name=(id,n)=>{const X=add(id);X.n=plain(n,24);};
 const plain=(t,n)=>typeof t==='string'?t.slice(0,n*4).replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]/g,' ').replace(/\s+/g,' ').trim().slice(0,n):'';
-COP.drop=id=>{const X=P.get(id);if(!X)return;P.delete(id);dead(X.T);for(const o of[X.bd,X.zr,X.rope&&X.rope.G])if(o)o.removeFromParent();if(X.zr)X.zr.material.dispose();if(X.rb){X.rb.removeFromParent();X.rb.geometry.dispose();X.rb.material.dispose();}boardBack(X);strapOff(X);X.g.removeFromParent();for(const e of[X.el,X.bu])if(e)e.remove();};
+COP.all=()=>P.values();
+COP.drop=id=>{const X=P.get(id);if(!X)return;P.delete(id);if(X.ck)COP.carOff(X);dead(X.T);for(const o of[X.bd,X.zr,X.rope&&X.rope.G])if(o)o.removeFromParent();if(X.zr)X.zr.material.dispose();if(X.rb){X.rb.removeFromParent();X.rb.geometry.dispose();X.rb.material.dispose();}boardBack(X);strapOff(X);X.g.removeFromParent();for(const e of[X.el,X.bu])if(e)e.remove();};
 /* ---- his rows ---- */
 COP.take=(id,d)=>{if(typeof id!=='string'||!id||id.length>12)return;const r=clean(d);if(!r)return;const X=P.get(id)||(P.size<COP.MAX+1?add(id):null);if(!X)return;const now=COP.now(),s=r[0];
   /* 40 a second at most */X.tk=Math.min(40,(X.tk??40)+(now-(X.tt??now))*.04);X.tt=now;if(X.tk<1)return;X.tk--;
@@ -98226,12 +98227,12 @@ const draw=()=>{const now=COP.now(),dt=cl((now-last)/1e3,.001,.25);last=now;cons
 const one=(X,now,dt,C,cr)=>{const L=X.buf;if(!L.length||X.off==null){X.want=0;show(X,dt);return;}
   /* the moment that is shown: his clock, a little behind. It never jumps, it runs a bit faster or slower until it's right */
   const w=cl(85+X.late*1.1,120,320);X.dl+=(w-X.dl)*Math.min(1,dt*(w>X.dl?3:.5));const aim=now-X.off-X.dl,t0=X.t;if(X.t==null||Math.abs(aim-X.t)>400||now-X.arr>1200)X.t=aim;else X.t+=dt*1e3*(1+cl((aim-X.t)/350,-.15,.15));
-  const o=spot(X,X.t,O1),A=o.A,quiet=now-X.arr;X.want=!A.gone&&quiet<1e4?1:0;while(L.length>4&&L[2].s<X.t-900)L.shift();if(A.gone){show(X,dt);return;}
+  const o=spot(X,X.t,O1),A=o.A,quiet=now-X.arr;X.want=!A.gone&&quiet<1e4?1:0;while(L.length>4&&L[2].s<X.t-900)L.shift();if(A.gone){if(X.ck)COP.carOff(X);show(X,dt);return;}
   /* a new row bent the curve: what he's off by now melts away */
   if(X.nw&&X.at&&t0!=null&&!o.jump&&!X.jp){const p=spot(X,t0,O2);if(!p.A.gone&&!p.jump&&p.d.distanceTo(X.d0)*R<2.5&&Math.abs(p.h-X.h0)<1.5){X.er.copy(X.d0).sub(p.d);X.eh=X.h0-p.h;}else{X.er.set(0,0,0);X.eh=0;}spot(X,X.t,O1);}X.nw=0;X.jp=o.jump;const e=Math.exp(-dt*12);X.er.multiplyScalar(e);X.eh*=e;
   const d=_v.copy(o.d).add(X.er).normalize(),h=o.h+X.eh,moved=X.at&&!o.jump?X.d0.distanceTo(d)*R/dt:0;X.v+=(Math.min(moved,40)-X.v)*Math.min(1,dt*12);X.d0=(X.d0||new V3()).copy(d);X.h0=h;X.d.copy(d);X.h=h;X.g.position.copy(d).multiplyScalar(R+h);X.g.quaternion.copy(o.q);
   X.f.set(0,0,1).applyQuaternion(o.q);X.f.addScaledVector(d,-X.f.dot(d));if(X.f.lengthSq()>1e-4)X.f.normalize();TM.a=A.s/1e3;TM.t=X.t/1e3;let F;if(o.B){TM.b=o.B.s/1e3;F=ROW.m(read(A),read(o.B),o.k);}else F=o.x>0?ROW.go(read(A),o.x):read(A);
-  let f=F.f&~F_.air;if(o.air)f|=F_.air;if(quiet>1000+X.dl)/* no news: he stands there */F={...F,f:f&(F_.sit|F_.lie|F_.bath|F_.swim|F_.board|F_.zz|F_.under),q:null,m:null,S:null,U:null,u:null,J:null,j:null,W:null,w:0,G:null,s:0,r:0};else F={...F,f,v:o.vy};X.F=F;X.l=o.l;X.z=o.z;
+  let f=F.f&~F_.air;if(o.air)f|=F_.air;if(quiet>1000+X.dl)/* no news: he stands there */F={...F,f:f&(F_.sit|F_.lie|F_.bath|F_.swim|F_.board|F_.zz|F_.under),q:null,m:null,S:null,U:null,u:null,J:null,j:null,W:null,w:0,G:null,s:0,r:0};else F={...F,f,v:o.vy};X.F=F;X.l=o.l;X.z=o.z;if(X.ck||F.c&&F.c.key)COP.car(X,F,dt);
   /* worth drawing? */
   const p=X.g.position,dist=p.distanceTo(C),pr=p.length()+1.8*o.z,see=dist<COP.FAR*6&&(cr<R+.5||Math.acos(cl(p.dot(C)/(p.length()*cr),-1,1))<Math.acos(Math.min(1,(R-2)/cr))+Math.acos(Math.min(1,(R-2)/pr)));SP.center.copy(p).addScaledVector(d,.8*o.z);SP.radius=2.2*Math.max(1,o.z);const inV=see&&FU.intersectsSphere(SP);
   X.dist=dist;/* my own camera stands in him */const y=_g.copy(C).sub(p).dot(d),in1=dist<2.6&&y>-.2&&y<1.75*o.z&&_g.addScaledVector(d,-y).lengthSq()<.17*o.z*o.z;X.vis=(inV||see&&dist<9)&&!in1?1:0;X.inV=inV&&!in1;
@@ -98342,6 +98343,29 @@ if(typeof CO!=='undefined'){const all=()=>{if(CO.on())COP.on(true);else if(ON)CO
  CO.kind('p',{from:'any',pass:1,clean,do:(d,by)=>{if(!ON||!CO.P.has(by))return;COP.take(by,d);}});COP.out=r=>{if(CO.role)CO.send('p',r,{u:1,at:1});};
  CO.when('join',id=>{all();const p=CO.P.get(id);if(p){COP.look(id,p.l);COP.name(id,p.n);if(p.rk)COP.rocket(id,p.rk);}});CO.when('look',(id,l)=>{if(CO.P.has(id)){all();COP.look(id,l);}});CO.when('rk',(id,r)=>{if(CO.P.has(id)){all();COP.rocket(id,r,1);}});CO.pulse.push(()=>{if(ON&&document.hidden&&P.size)sew(60);});CO.when('leave',id=>{COP.drop(id);COP.rocket(id,null,id!=='h');/* the host's own stays with his planet */queueMicrotask(all);});CO.when('end',()=>COP.on(false,1));CO.when('say',(id,t)=>{if(ON)COP.say(id,t);});
  CO.tick.push(dt=>{if(CO.on()!==!!ON)all();COP.tick(dt);nm();});/* a covered window draws nothing: he stands there, and the others know it */CO.pulse.push(()=>{if(ON&&document.hidden&&COP.out&&COP.now()-sN>330){sN=COP.now();const r=COP.mine();if(r[9]){for(const k of['q','m','S','U','u','J','j','v','F'])delete r[9][k];r[9].f=(r[9].f||0)&~F_.air;}COP.out(r);}});}
+}
+/* ---------- friends: a car somebody drives ----------
+   Whoever sits at the wheel sends with his pose (13zy-co-4people, field c) where the car stands as seen from him (cp, cq), and its steering, gear, doors and lamps. So at the others' it goes as evenly as he does, and he never slips off his seat.
+   The car's record stays off the line meanwhile (13zy-co-2world, see1): it goes over once, when the car stands again. At the others' the record goes along with the car drawn here (COW.calm keeps the healing off), so that they bump into it where it is.
+   COP.wheels(F,p,q,z) his side: what stands in F.c · COP.car(X,F,dt) the others': every frame, right after X.g has its place · COP.carOff(X) he's out, or gone.
+   He's out: the car stays where it was seen last until its record has come (COW.on.beetle), then it stands where that says. */
+{
+const _i=new THREE.Quaternion(),_q=new THREE.Quaternion(),_v=new THREE.Vector3(),_u=new THREE.Vector3(),_f=new THREE.Vector3(),NEW=new Set(),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+COP.wheels=(F,p,q,z)=>{const O=CAR.on;if(!O||!O.o||!F.c||F.c.key!==O.key)return;_i.copy(q).invert();_v.copy(O.o.position).sub(p).applyQuaternion(_i).divideScalar(z||1);_i.multiply(O.o.quaternion);F.c.cp=[_v.x,_v.y,_v.z];F.c.cq=[_i.x,_i.y,_i.z,_i.w];F.c.li=CAR.light|0;F.c.br=CAR.brk>.2?1:0;};
+/* its engine, softer the further away it is (as the city's cars, 13c9c) */
+const LP={on850:1.694127,on1900:1.705261},hum=(X,p,v)=>{if(!actx)return;const a=X.ce||(X.ce={}),k=typeof hearK==='function'?hearK(p,26):0,lo=Math.max(0,1-v/4);for(const n in LP){let e=a[n];if(k<.01&&!e)continue;if(!e){const b=smpLoad('car-'+n);if(!b)continue;const s=actx.createBufferSource(),g=actx.createGain();s.buffer=b;s.loop=true;s.loopStart=.06;s.loopEnd=.06+LP[n];g.gain.value=0;s.connect(g).connect(typeof sfxGain!=='undefined'?sfxGain:masterGain);s.start(0,.06);e=a[n]={s,g};}
+  e.g.gain.setTargetAtTime(k*.42*(n==='on850'?lo:1-lo),actx.currentTime,.12);e.s.playbackRate.setTargetAtTime(n==='on850'?1:.72+v*.05,actx.currentTime,.12);}},
+ hush=X=>{const a=X.ce;X.ce=null;if(a)for(const n in a)try{a[n].g.gain.setTargetAtTime(0,actx.currentTime,.1);a[n].s.stop(actx.currentTime+.6);}catch(e){}};
+const stands=(k,r)=>{const o=objs.items.get(k);if(!o||!r||!r.p||!r.f||!r.at)return false;carPose(o,r);if(!r.at)return false;o.updateMatrixWorld(true);return true;};
+COP.carOff=X=>{const k=X.ck;if(!k)return;X.ck=null;hush(X);const o=objs.items.get(k),C=o&&o.userData.car;if(C)try{C.set({lights:0,stop:0,rev:0,kmh:0,gear:'n',hand:1,doorL:0,doorR:0});}catch(e){}if(NEW.delete(k))stands(k,state.items[k]);};
+COP.car=(X,F,dt)=>{const c=F.c,k=c&&c.key&&c.cp&&c.cq&&Object.hasOwn(state.items,c.key)&&state.items[c.key].type==='beetle'&&!(CAR.on&&CAR.on.key===c.key)?c.key:null;if(X.ck&&X.ck!==k)COP.carOff(X);if(!k)return;
+  const o=objs.items.get(k),r=state.items[k];if(!o)return;_q.set(c.cq[0],c.cq[1],c.cq[2],c.cq[3]);if(_q.lengthSq()<.2)return;_q.normalize().premultiply(X.g.quaternion);_v.set(...c.cp).multiplyScalar(X.z||1).applyQuaternion(X.g.quaternion).add(X.g.position);
+  _f.set(0,0,1).applyQuaternion(_q);const go=X.ck===k?_u.copy(_v).sub(o.position).dot(_f):0,far=Math.abs(go)>4;/* he was carried somewhere else */X.ck=k;if(!far){X.cw=((X.cw||0)+go/CARM.r)%6283.2;X.cv=(X.cv||0)+((dt>0?go/dt:0)-(X.cv||0))*Math.min(1,dt*8);}
+  o.position.copy(_v);o.quaternion.copy(_q);const C=o.userData.car,v=Math.abs(X.cv||0);if(C)C.set({steer:cl(c.st||0,-1,1),roll:[X.cw,X.cw,X.cw,X.cw],gear:c.gear||'n',lights:c.li||0,stop:c.br?1:0,rev:c.gear==='r'?1:0,kmh:v*7.2,doorL:c.dL||0,doorR:c.dR||0,hand:0});o.updateMatrixWorld(true);hum(X,o.position,v);
+  if(!NEW.has(k)){const u=_u.copy(_v).normalize();r.p=[u.x,u.y,u.z];_f.addScaledVector(u,-_f.dot(u)).normalize();r.f=[_f.x,_f.y,_f.z];}COW.calm(k,900);};
+/* its record comes: only its place is new → nothing is made anew */
+const place=new Set(['p','f','at','dr']);
+COW.on.beetle=(k,r,old)=>{for(const q of new Set([...Object.keys(r),...Object.keys(old)]))if(!place.has(q)&&JSON.stringify(r[q])!==JSON.stringify(old[q]))return false;for(const X of COP.all())if(X.ck===k){NEW.add(k);return true;}return stands(k,r);};
 }
 /* ---------- playing with friends: what one player uses, all of them see, hear and can use (13zy-co-5use) ---------- thing by thing: notes/friends.md
    Two ways, by where it is kept.
