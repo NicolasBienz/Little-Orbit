@@ -85,7 +85,8 @@ SA.mgzoo=function*(D){const Q=penguins(D),T=Q.T,S=D.S,C=Q.c,all=(t=6)=>D.until((
 /* ================= llamas ================= */
 /* where they can't go: the hay under its roof, the trough, what grows in the corners */
 const bad=(R,x,z)=>abs(x)<.34&&z>2.3?z>2.75:abs(x)>2.43||abs(z)>2.43||(R.g.userData.at?R.g.userData.at(x,z):x<.25&&z<-.3||x>1.15&&z<-1.1||x>1.5&&z>-.4&&z<1.05/* rocks */),
- near=(R,p)=>{if(!bad(R,p[0],p[1]))return p;let b=p,bd=1e9;for(let x=-2.2;x<=2.21;x+=.2)for(let z=-2.2;z<=2.21;z+=.2){const d=hyp(x-p[0],z-p[1]);if(d<bd&&!bad(R,x,z)){bd=d;b=[x,z];}}return b;},
+ /* a place to wait at: his flanks clear of the style's cactus and stones too, if there is one within 1.2 m */tight=(R,x,z)=>{const f=R.g.userData.at;return bad(R,x,z)||!!f&&(f(x+.32,z)||f(x-.32,z)||f(x,z+.32)||f(x,z-.32));},
+ near=(R,p)=>{let b=p;for(const no of[tight,bad]){if(!no(R,p[0],p[1]))return p;let bd=1e9;for(let x=-2.2;x<=2.21;x+=.2)for(let z=-2.2;z<=2.21;z+=.2){const d=hyp(x-p[0],z-p[1]);if(d<bd&&!no(R,x,z)){bd=d;b=[x,z];}}if(bd<1.2)break;}return b;},
  clear=(R,a,b)=>{const n=Math.ceil(hyp(b[0]-a[0],b[1]-a[1])/.2);for(let i=2;i<=n;i++)if(bad(R,mix(a[0],b[0],i/n),mix(a[1],b[1],i/n)))return false;return true;};
 /* {p [x,z] or f() where to, a / l which way or at what it looks there, sp, hp, fn(A,dt,C) what it does once it's there} */
 const llStep=(Q,A,i,dt,R)=>{const C=Q.c[i];A.go=0;A.t=Math.max(A.t||0,1.2);A.gz=0;A.lk=0;A.v=0;A.S.hold=1;if(A.zl){A.zl.sp=null;A.zl.st=0;}if(!C)return;C.t+=dt;if(ZLV.down(A.S)&&!C.dn){ZLV.stop(A.S);return;}
