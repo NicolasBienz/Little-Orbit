@@ -1,29 +1,61 @@
-# Playing with friends (plan, 31 December; nothing of it is built, the user decides first)
+# Playing with friends (being built since 31 December)
 
 The user: "i want you to make multiplayer available. Just for my friends, so maybe you could use my own computer as a server if that works."
+Then: "are you setting up so it always connects to my PC specifically or can i connect to my friend's pc too" (both: whoever opens his planet is the host), "how many players are allowed" (told: 8 on one planet, the host included).
+Told to the user, so it must come true: opened from the Esc menu, a short code, the friend types it into his app and his rocket lands at the host's; the host's PC runs the world while his game is open; no paid server, no new installer;
+1. friends visit, everybody sees everybody, what is built appears live, lamps, doors and music work for all. 2. friends build with him. 3. flying out and fighting together. A friend's own game is put away safely while he visits.
 
-## What was tried (31 December)
-- The app as it is (Electron 39, page under `orbit://game`): `RTCPeerConnection`, `crypto.subtle`, `WebSocket`, `CompressionStream` are all there and nobody is asked for a permission. Two windows got a direct line without any server, 1.5 MB in .12 s. So this is an ordinary update of the game: no new installer.
-- A big planet as saved text is 260 to 780 KB, a profile 9 KB.
-- Sun, seasons and weather come from the clock alone (`orbNow()` = Date.now() + `profile.skyT`, `wxAt(id,t)`), nothing of it is saved: a friend who takes over the host's clock sees the same sky.
-- The world is tables of records by key (`state.walls`, `floors`, `doors`, `windows`, `items`, `lots`, `fills`, `bridges`): what changed is found by comparing them, and drawn with `removeObj` / `addObj`.
-- There already (13zx-party-4-net, -5-visit): other players drawn with their own looks, tools, names and smooth walking (`PNET.toons`, `ENT`, `enc`/`dec`), everything from outside cleaned (`pres`, `val`, `txt`, `profClean`), flying to a world of somebody else's while one's own saves are locked (`PAV.go`, `STORE.lock`), songs and dancing by the host's clock. It speaks to `claude.use('room')` only: a stand-in with the same calls (join, presence, peers, emit, on, leave; tools/party/fake.js has them all) over the direct line makes it work in the app.
+## Facts
+- The app (Electron 39, page `orbit://game`): `RTCPeerConnection`, `crypto.subtle`, `WebSocket`, `CompressionStream` are there, nobody is asked for a permission: an ordinary update of the game. `window.orbitApp` exists only in the app (desktop/preload.js).
+- Real planets: 1,342 things, 1,006 walls, 1,175 floors = 370 KB of text (New Home, 100 m). On a planet left alone for 30 s three values change (battery, fireplace, savedAt).
+- Sun, day, seasons and weather come from the clock alone, by the world's id: `orbNow()`, `orbAll()[id]`, `wxReal(id,n)`, `ssnPh(id,t)`.
+- The host's purse is in his profile, not in the planet.
 
-## The line between the computers
-- Star: every friend has one line to the host, the host passes on. Up to 8 at once.
-- A code of 8 letters the host reads out. From it (SHA-256) come the meeting point's name and an AES key; nothing readable is left with anybody.
-- To find each other both sides need a meeting point for a second: free public ones, several at the same time (Nostr relays, MQTT brokers over wss), only the sealed offer and answer go through them. When none answers: copy and paste the two texts by hand (Discord).
-- Addresses by public STUN. Without a relay about 3 of 4 pairs of homes get a direct line; when both sit behind a provider's shared address, none does. Then the host's app can ask his router to open a port (UPnP, in the main process: that part does need a new installer), or a small relay is rented.
-- Two channels: `r` in order (planet, changes, events), `u` quick (where everybody is, 12 a second).
-- Both must run the same version of the game (the commit), or the friend is told to start his app again.
+## How it's put together (src/js/13zy-co-*)
+**A friend's planet is a world of its own, id `friend`** (like `party`, 13zx-party-5-visit), not the visitor's own New Home: whatever asks for the own planet (shops, quests, alien, needs, prizes, money...) stays quiet there by itself. What should be alive there is switched on by hand. The visitor's saves are locked (`STORE.lock`), his profile is kept as text and put back when he leaves.
 
-## Steps, each of them playable
-1. **Friends on your planet.** Settings or the rocket: "Open to friends" → a code; "Join a friend" → type it, the rocket flies there. All see each other (clothes, tools, dances, names), short messages, the same sky; what the host builds appears at once; doors, lamps, seats, instruments, jukebox work for all. A friend's own game is locked away meanwhile, as at a party. Nothing of the host's can be lost.
-2. **Building together.** The host lets a friend build (a switch by name). A friend's change goes to the host as a list of records, he checks it (rights, price from the common purse), does it and tells everybody. Trees, bushes, farms, storages the same way. The host's planet is saved with the host alone; a friend keeps nothing but what he is given by hand.
-3. **Out together.** The host picks a planet, all fly along. War Zone, Maze, Red Monster: monsters live on the host's computer, positions 10 a second, blows as events. The biggest part: each kind of monster has its own code (13h, 13i, 13l).
+| file | what | who |
+|---|---|---|
+| `13zy-co-0line.js` | LINE: the direct line between computers. Knows nothing of the game (runs on an empty page) | helper line |
+| `13zy-co-1core.js` | CO: who's here, messages by kind, host and guest | lead |
+| `13zy-co-2world.js` | COW: the planet as a parcel, what changed, drawing the changes; the host's sky, seasons and weather | lead |
+| `13zy-co-3visit.js` | flying there and home, what a guest can't do, his own game put away | lead |
+| `13zy-co-4people.js` | COP: the other players: pose, tools, clothes, boards, cars, rockets, names, bubbles | helper people |
+| `13zy-co-5use.js` | COU: doors, lamps, music, seats, screens: used by one, seen by all | helper use |
+| `13zy-co-6crowd.js` | COC: guests and staff of the host's shops, his animals, alien, monkey, as the host sees them | helper crowd |
+| `13zy-co-7screen.js`, `css/z-friends.css` | COS: the screens in the Esc menu, chat, who's here | helper screen |
+
+### LINE (0line)
+    LINE.can()                    this computer can do it
+    LINE.code() → 'ABCD2345'      a new code (8 of 23456789ABCDEFGHJKMNPQRSTUVWXYZ)      LINE.tidy(text) → code or null (small letters, spaces, dashes, a pasted sentence)      LINE.show(code) → 'ABCD-2345'
+    LINE.host(code, hello, on) → H      LINE.join(code, hello, on) → G
+    H: {code, state, ids(), send(id, ch, m), all(ch, m, but), drop(id, why), close(), rtt(id)}
+    G: {state, send(ch, m), close(), rtt(), off}      off = host's Date.now() − own, in ms
+    on (host): state('opening' | 'open' | 'alone' | 'closed'), hello(id, his hello) → true or the reason he's refused ('full', 'version', ...), join(id, his hello), msg(id, ch, m), leave(id, 'left' | 'lost' | 'sent home' ...)
+       'alone' = no meeting point answers: nobody new can find him, whoever is there stays
+    on (guest): state('searching' | 'found' | 'open' | 'lost' | 'closed' | 'refused' | 'failed', why), welcome(the host's hello), msg(ch, m)
+       why of failed: 'nobody' (no such code, or his game is closed), 'noline' (found, but no direct line), 'offline'; of refused: what the host's hello() answered; of closed: 'sent home', 'host left'
+- `hello` = {v: build, n: name, l: look...}, a small plain object. m = any JSON value. ch 'r' = in order, any size (8 MB; cut in pieces, big ones zipped); 'u' = quick, may get lost, at most 1100 bytes.
+- Star: every guest has one line, to the host. Nothing waits for a drawn frame (a covered or minimized window draws none; timers then run once a second, messages arrive as always).
+- Everything that arrives is untrusted.
+
+### CO (1core)
+    CO.role null | 'host' | 'guest'      CO.on() somebody else is there      CO.at() a guest, standing on the friend's planet      CO.id my id ('h' = the host)      CO.P Map id → {id, n name, l look, ...} the others
+    CO.kind(name, {clean(d, by) → d or null, do(d, by), from: 'host' (only the host may send it) | 'any', pass: 1 (the host hands it on to the other guests)})
+    CO.send(name, d, {u: 1 quick, to: id})      host: to all, or one; guest: to the host, who hands it on if the kind says so.      `by` = whose it is, always filled in by the host, never believed from the sender
+    CO.open()  CO.shut()  CO.visit(code)  CO.home()  CO.kick(id)      CO.see() → what the screens show      CO.watch(fn) called when that changes
+    CO.tick: list of functions(dt), every frame while a line is open;      CO.pulse: the same four times a second and also while the window is hidden
+
+### COW (2world)
+    COW.pack() → parcel (host)      COW.open(parcel) → {st, ...} cleaned, or null (guest)      COW.apply([[table, key, record or null], ...])
+    A guest never changes the planet himself. What a right click changed in one record goes to the host as a wish: CO.send('use', {k: key, f: {field: value}}); COW.OK[type] = the fields a guest may change (5use fills it). Everything else a guest's game did to a record is put back to what the host has.
+
+## Steps
+1. Friends on your planet (now). 2. Building together. 3. Out together (War Zone, Maze, Red Monster: monsters live on the host's computer).
 
 ## Not decided
-Whether friends keep what they earn; whether the host may close his game (then everybody is sent home); a list of friends instead of codes; talking by voice (Discord does it better).
+Whether friends keep what they earn; a list of friends instead of codes; voice (Discord does it better); a relay for the pairs of homes that get no direct line; opening the router's port from the app (needs a new installer).
 
 ## Tests
-Two pages of one browser with a line inside the page (as tools/party/two.js), then two Electrons with separate data here, then the user with one friend: 10 minutes, a code read out loud. What only shows there: routers, Windows' firewall, two real clocks.
+`tools/friends/wire.js` puts a line inside the browser in place of LINE's (two pages, no network): for everything but 0line. `python3 -u tools/friends/serve.py WEB PORT` = tools/items/serve.py with a second page (`/b/...`), both with it.
+0line: an empty page, with real meeting-point servers from npm run here (README of tools/friends/line). Then two Electrons with separate data, then the user with one friend: 10 minutes. What only shows there: routers, Windows' firewall, two real clocks.
