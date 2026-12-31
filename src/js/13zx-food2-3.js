@@ -15,13 +15,14 @@ F2.raw=f=>{const K=kit(0,31);f(K);const G=new THREE.Group(),S=K.done(),R=RSP.kit
 F2.lemon=(K,half)=>{K.s({c:0xffdc2e,g:.62,w:.0018},()=>K.grid(30,18,(u,v)=>{const a=u*Math.PI*2,x=-1+2*v,t=Math.abs(x),r=t>=1?0:t>.80?.30*Math.sqrt(Math.max(0,1-Math.pow((t-.80)/.20,2)))+.13*(1-(t-.8)/.2):Math.sqrt(1-Math.pow(t/.93,2.2))*.98;return[x*.046,.030+Math.sin(a)*r*.030,-Math.cos(a)*r*.030];}));if(half)K.at(.036,.0265,.050,{ry:.25,rx:.95},()=>{K.s({c:0xffdc2e,g:.62,w:.0018},()=>K.ball(0,-.012,0,.028,.024,.028,{seg:22,cf:(u,v)=>0xffdc2e}));K.at(0,.0095,0,()=>F2.q.lemon(K,0,.002,0,.0275));});};
 {const l0=lhMake;lhMake=function(k){if(k!=='flemon')return l0(k);const W=F2.raw(K=>F2.lemon(K,1)),G=new THREE.Group();W.scale.setScalar(2.4);W.position.y=-.07;G.add(W);return G;};
  const i0=Cook.prototype.ing;Cook.prototype.ing=function(k,s=.10){if(k!=='flemon')return i0.call(this,k,s);const W=F2.raw(K=>F2.lemon(K)),G=new THREE.Group();W.scale.setScalar(s/.092);G.add(W);G.userData.h=s*.65;return G;};}
+/* the cone's own stand, where nobody holds it */F2.stand=s=>{const G=F2.raw(F2L.f_icecream.more);G.scale.setScalar(s);return G;};
 /* k when `left` (0..1) is left; at the end the plate is dirty */
 const kOf=left=>left>=.999?0:.03+(1-left)*.94;
 {const p0=plateMake;plateMake=function(k,then){if(!FOOD2.P[k])return p0(k,then);const G=new THREE.Group(),T=new THREE.Group(),m=F2.mesh(k),f=new THREE.Group();m.scale.setScalar(U);T.add(m);G.add(T);G.userData.food=f;f.userData.f2=m.userData.k;G.userData.f2=T;const h=F2.geo(k)[0].boundingBox.max.y*U;if(!HOLD[k])T.scale.setScalar(Math.min(1,Math.max(.8,1.45/h)));return G;};
  const l0=plateLeft;plateLeft=function(G,left){const v=G.userData.food&&G.userData.food.userData.f2;if(v){v.x=kOf(left);return;}return l0(G,left);};
  const g0=foodGet;foodGet=function(f,then){return FOOD2.P['f_'+f]?{f2:1}:g0(f,then);};
  /* the plate with its near side to him */const h0=littleHeld;littleHeld=function(T,...a){const r=h0(T,...a),o=T.plate&&T.plate.o;if(o&&o.userData.f2&&!o.userData.one)o.userData.f2.rotation.y=PI;return r;};}
-for(const n of['whole','food','plate']){const c0=Cook.prototype[n];Cook.prototype[n]=function(s=.125){if(!FOOD2.P[this.dish])return c0.call(this,s);const G=new THREE.Group(),m=F2.mesh(this.dish);m.scale.setScalar(s*U);if(n==='plate')m.userData.k.x=1;G.add(m);G.userData.k=m.userData.k;return G;};}
+for(const n of['whole','food','plate']){const c0=Cook.prototype[n];Cook.prototype[n]=function(s=.125){if(!FOOD2.P[this.dish])return c0.call(this,s);const G=new THREE.Group(),m=F2.mesh(this.dish);m.scale.setScalar(s*U);if(n==='plate')m.userData.k.x=1;G.add(m);if(this.dish==='f_icecream')G.add(F2.stand(s*U));G.userData.k=m.userData.k;return G;};}
 /* ================= in one hand ================= */
 const v3=(x,y,z)=>new V3(x,y,z),HOLD=FOOD2.hold;Object.assign(HOLD,{
  f_smoothie:{tip:v3(-.032,.178,-.014),yaw:1.95,t:[.10,.16],r:.040,y:.045,st:1},f_lemonade:{tip:v3(-.026,.190,-.012),yaw:2.0,t:[.10,.16],r:.036,y:.060,st:1},f_shake:{tip:v3(.034,.196,-.010),yaw:-1.86,t:[.10,.16],r:.030,y:.062,st:1},

@@ -23,7 +23,7 @@ var FOOD2={sip:new Set(['f_smoothie','f_lemonade','f_hotchoc','f_cappu','f_shake
  f_steak:{n:'Steak & potatoes',skill:'fd3',need:{fbeef:6,fpotato:4,fbutter:2,fpepper:1},eat:{food:90},buff:'fgrill',worth:165},
  f_paella:{n:'Paella',skill:'fd3',need:{frice:4,fprawn:5,ffish:1,fpepper:2,ftomato:2,flemon:2},eat:{food:75,cozy:10},buff:'ffiesta',worth:165},
  f_curry:{n:'Turkey curry',skill:'fd3',need:{fturkey:1,frice:3,fonion:2,fmilk:3,fpepper:3,fcilan:2},eat:{food:75,cozy:15},buff:'fwarm',worth:160},
- f_chowder:{n:'Seafood chowder',skill:'fd3',need:{ffish:4,fprawn:2,fpotato:3,fmilk:2,fbutter:1,fonion:2},eat:{food:65,cozy:20},buff:'fdiver',worth:155},
+ f_chowder:{n:'Seafood chowder',skill:'fd3',need:{ffish:4,fprawn:2,fpotato:2,fmilk:2,fflour:2,fonion:2},eat:{food:65,cozy:20},buff:'fdiver',worth:155},
  f_cheesecake:{n:'Cheesecake',skill:'fd3',need:{fcheese:6,fegg:3,fflour:2,fbutter:2,fberry:8},eat:{food:45,cozy:30},buff:'fcontent',worth:145},
  f_tart:{n:'Strawberry tart',skill:'fd3',need:{fstraw:8,fflour:2,fegg:2,fmilk:2,fhoney:2},eat:{food:40,rest:15,cozy:15},buff:'fbright',worth:140},
  f_bakedfish:{n:'Baked fish',skill:'fd3',need:{ffish:5,flemon:4,fpotato:4,fbutter:2,fcilan:1},eat:{food:80,rest:10},buff:'fcatch',worth:160}},

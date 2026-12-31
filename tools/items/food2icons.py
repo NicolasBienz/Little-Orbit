@@ -11,10 +11,10 @@ for k in ids:
     a=im.getchannel('A').filter(ImageFilter.GaussianBlur(W/2)).point(lambda v:min(255,max(0,(v-14)*14))).filter(ImageFilter.GaussianBlur(1))
     o=Image.new('RGBA',im.size,(20,14,18,255));o.putalpha(a);o.alpha_composite(im);b=o.getbbox();o=o.crop(b);n=int(max(o.size)*1.02);q=Image.new('RGBA',(n,n));q.paste(o,((n-o.width)//2,(n-o.height)//2))
     n=160 if k=='flemon' else 256;p=os.path.join(R,'ic_'+k+'.webp')
-    for sz in (n,216,184):
+    for sz in (208,184,168,152):
         z=q.resize((min(n,sz),)*2,Image.LANCZOS)
-        for Q in range(86,44,-4):
+        for Q in range(82,48,-4):
             z.save(p,quality=Q,method=6,alpha_quality=50)
-            if os.path.getsize(p)<=5000:break
-        if os.path.getsize(p)<=5000:break
+            if os.path.getsize(p)<=3600:break
+        if os.path.getsize(p)<=3600:break
     print(k,z.size[0],Q,os.path.getsize(p))
