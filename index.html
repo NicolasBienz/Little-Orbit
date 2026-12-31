@@ -1822,7 +1822,7 @@ body:has(#frPan:not([hidden])) #bpTip{display:none}
 .coPick:disabled svg,.coPick.off svg{opacity:.8}
 #emPage #menuCo .coPick:disabled{opacity:1}.coPick:disabled :is(svg,b),.coPick.off :is(svg,b,.coCode){opacity:.38}
 .coNo,.coWhy{display:block;min-height:1.2em;color:var(--dim);font-size:max(calc(23*var(--u)),14px);line-height:1.2;margin-top:calc(8*var(--u))}
-.coWhy{color:var(--yel)}.coWhy.no{color:var(--dim)}
+.coWhy{text-wrap:balance;color:var(--yel);font-size:max(calc(27*var(--u)),15px)}.coWhy.no{color:var(--dim)}
 .coB label{display:block;cursor:pointer}.coB.off label{cursor:default}
 .coGh{fill:none;stroke:var(--cr);stroke-width:4.5;stroke-dasharray:15 13;stroke-linecap:round;stroke-opacity:.7}.ok .coGh{opacity:0}
 .coGl{transform:scale(.2);opacity:0;transition:transform .35s cubic-bezier(.3,1.7,.5,1),opacity .1s}.ok .coGl,.coGuest .coGl{transform:none;opacity:1}
@@ -1857,7 +1857,7 @@ body:has(#frPan:not([hidden])) #bpTip{display:none}
 .coSt{flex:1;color:var(--cr);font-size:max(calc(29*var(--u)),16px);line-height:1.15}.coSt.bad{color:var(--rd)}
 #emPage #menuCo .coBtn{font-size:max(calc(34*var(--u)),18px)}#emPage #menuCo .coBtn.did{color:var(--yel);background-image:var(--em-under)}
 /* ---- who's here: eight places ---- */
-.coSeats{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(10*var(--u)) calc(6*var(--u));margin-top:calc(18*var(--u))}
+.coSeats{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(8*var(--u)) calc(6*var(--u));margin-top:calc(15*var(--u))}
 .coSeat{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center;line-height:1.1}.coSeat.new{animation:coPop .35s cubic-bezier(.3,1.7,.5,1) backwards}
 .coDisc{position:relative;display:block;width:calc(122*var(--u));height:calc(187.7*var(--u));margin-top:calc(-46.7*var(--u));pointer-events:none}.coDisc .coWv{pointer-events:auto}.coDisc>svg{position:absolute;inset:0;width:100%;height:100%}.coDisc canvas{position:absolute;inset:0;width:100%;height:100%}
 .coDisc .mo{fill:#ead9a8}.coDisc .cr{stroke:#c9b173}
@@ -1869,17 +1869,17 @@ body:has(#frPan:not([hidden])) #bpTip{display:none}
 .coDisc .coWv{position:absolute;left:92%;top:45%;width:calc(34*var(--u));height:calc(46*var(--u))}.coWv svg{width:100%;height:100%}.coWv path{stroke:var(--cr);stroke-opacity:.2}
 [data-v="0"] .coWv{display:none}[data-v="3"] .coWv path,[data-v="2"] .coWv :is(.w1,.w2){stroke:var(--yel);stroke-opacity:1}[data-v="1"] .coWv .w1{stroke:var(--rd);stroke-opacity:1}
 .coHm{position:absolute;left:-6%;bottom:0;width:calc(44*var(--u));height:calc(44*var(--u))}
-.coFoot{display:flex;align-items:baseline;gap:calc(34*var(--u));margin-top:auto;padding:calc(14*var(--u)) calc(8*var(--u)) 0 calc(6*var(--u))}
+.coFoot{display:flex;align-items:baseline;gap:calc(34*var(--u));margin-top:auto;padding:calc(8*var(--u)) calc(8*var(--u)) 0 calc(6*var(--u))}
 .coN{color:var(--yel);font-size:max(calc(30*var(--u)),16px);white-space:nowrap}
-.coHint{flex:1;color:var(--dim);font-size:max(calc(21*var(--u)),13px);white-space:nowrap}.coHint kbd{display:inline-block;margin-right:calc(10*var(--u));padding:0 calc(6*var(--u)) calc(6*var(--u));border:solid transparent;border-width:calc(6*var(--u)) calc(11*var(--u)) calc(8*var(--u));border-image:var(--em-key) 11 12 18 12 fill stretch;border-image-width:calc(11*var(--u)) calc(12*var(--u)) calc(17*var(--u));background:none;box-shadow:none;color:var(--ink);font:500 max(calc(19*var(--u)),12px)/1 var(--hand)}
+#emPage #menuCo .coHint{flex:none;margin-right:auto;color:var(--dim);font-size:max(calc(21*var(--u)),13px);line-height:1.2;white-space:nowrap;background-image:none;padding:0}#emPage #menuCo .coHint:is(:hover,:focus-visible){color:var(--yel)}.coHint kbd{display:inline-block;margin-right:calc(10*var(--u));padding:calc(3*var(--u)) calc(5*var(--u)) calc(8*var(--u));border:solid transparent;border-width:calc(6*var(--u)) calc(10*var(--u)) calc(8*var(--u));border-image:var(--em-key) 11 12 18 12 fill stretch;border-image-width:calc(10*var(--u)) calc(11*var(--u)) calc(16*var(--u));border-radius:0;background:none;box-shadow:none;color:var(--ink);font:500 max(calc(19*var(--u)),12px)/1 var(--hand)}#emPage #menuCo .coHint:is(:hover,:focus-visible) kbd{border-image-source:var(--em-keyy)}
 /* ---- the way to a friend ---- */
 .coWay{position:relative;height:calc(372*var(--u));flex:none}.coWay .coArt{position:absolute;left:0;top:0;width:calc(915*var(--u));height:calc(330*var(--u))}
-.coGuest:not([data-st=there],[data-st=lost]) .coWay{margin-top:calc(180*var(--u))}
+.coWay{margin-top:calc(10*var(--u))}.coGuest.low .coWay{margin-top:calc(180*var(--u))}
 .coWay :is(.coNmA,.coNmB){position:absolute;top:calc(308*var(--u));width:calc(330*var(--u));text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:max(calc(27*var(--u)),14.5px);line-height:1.15}
 .coWay .coNmA{left:0;width:calc(224*var(--u))}.coWay .coNmB{left:calc(577*var(--u));top:calc(292*var(--u))}.coNmB b{display:block;color:var(--yel);font-size:max(calc(36*var(--u)),18px);overflow:hidden;text-overflow:ellipsis}.coNmB small{color:var(--dim);font-size:max(calc(22*var(--u)),13px)}
 .coWay .coSt{position:absolute;left:calc(226*var(--u));width:calc(400*var(--u));top:calc(196*var(--u));text-align:center;text-wrap:balance;font-size:max(calc(34*var(--u)),17px)}
 .coQ{font:500 100px var(--hand);fill:var(--cr);fill-opacity:.8}.coDim{opacity:.26;filter:saturate(.3)}.coGuest:not([data-st=searching]) :is(.coQ,.coGh),.coGuest[data-st=searching] .coGh~:is(.coDim,g){display:none}.coGuest[data-st=searching] .coGh{animation:coTurn 14s linear infinite}@keyframes coTurn{to{transform:rotate(360deg)}}
-.coGuest .coDots{animation:coWalk .9s linear infinite}@keyframes coWalk{to{stroke-dashoffset:-20.1}}.coGuest:is([data-st=there],[data-st=searching]) .coDots{animation:none;stroke-opacity:.4}.coGuest[data-st=lost] .coDots,.coGuest:not([data-st=lost]) .coTorn{display:none}
+.coGuest .coDots{animation:coWalk .9s linear infinite}@keyframes coWalk{to{stroke-dashoffset:-20.1}}.coGuest:is([data-st=there],[data-st=gone],[data-st=searching]) .coDots{animation:none;stroke-opacity:.4}.coGuest[data-st=lost] .coDots,.coGuest:not([data-st=lost]) .coTorn{display:none}
 #coFill path{transition:transform .3s linear}.coShip{transition:transform .45s cubic-bezier(.4,.1,.5,1)}.coGuest:not([data-st=loading],[data-st=flying]) .coShip .coFl{display:none}
 .coCall{display:none}.coGuest[data-st=searching] .coCall{display:block}.coCall path{animation:coCall 1.5s linear infinite}.coCall path:nth-child(2){animation-delay:.18s}.coCall path:nth-child(3){animation-delay:.36s}@keyframes coCall{0%{opacity:0}15%,45%{opacity:1}75%,100%{opacity:0}}
 #menuTabs sup{margin-left:.12em;color:var(--yel);font-size:.5em;line-height:0;vertical-align:.62em}#menuWrap.in [data-m=co]{animation-delay:.095s}
@@ -1903,6 +1903,10 @@ body:has(#frPan:not([hidden])) #bpTip{display:none}
 .coW.out :is(canvas,b){opacity:.5}.coW.out .mo{fill:none;stroke:#ead9a8;stroke-width:8;stroke-dasharray:18 16}.coW.out .cr{display:none}
 :is(body.title,body.intro,body.scoping,body.inrshot,body.inrplay,body.inrmagic,body.mbOn,body.wetout) #coHud{opacity:0}
 #friendsSec .coDoorB{display:block;margin:0 0 12px;padding:8px 16px;border:1px solid rgba(127,246,255,.45);border-radius:10px;background:rgba(127,246,255,.1);color:#7ff6ff;font:700 16px/1.2 inherit;font-family:inherit;cursor:pointer}#friendsSec .coDoorB:hover{background:rgba(127,246,255,.22)}
+/* on a friend's planet the Tab menu keeps the map, not the way into building */
+body.visiting .pinTop{display:none}
+/* a window that stands upright: the menu's page is narrow there, the drawings come smaller */
+@media (max-aspect-ratio:1/1){#menuCo{--u:clamp(.28px,100vw / 2000,2.4px)}}
 @media (prefers-reduced-motion:reduce){#menuCo *,#coHud *{animation:none!important;transition:none!important}}
 /* health bar, buffs, hit flash, knocked out, loot card, item drawings (12q7) */
 #hpB{position:fixed;left:86px;top:58px;z-index:8;display:none;align-items:center;pointer-events:none;font-family:Fredoka,system-ui,sans-serif}
