@@ -12726,7 +12726,9 @@ function cropStash(rec){if(rec&&SEED_T[rec.type]&&dnaOk(rec.dna)){const S={...(s
 function cropUnstash(rec,had){const L=state.stDna&&state.stDna[rec.type];if(!L||!L.length)return;const K=L.slice(-Math.max(0,had));if(K.length)rec.dna=K.pop();state.stDna={...state.stDna,[rec.type]:K};}
 /* ---- on foot ---- */
 const dnaMine=()=>!state.visit||state.visit==='nhome';
-function labCropAt(){const o=pickObj([groups.items],4.5),rec=o&&state.items[o.userData.key];return rec&&!rec.bp?{rec,key:o.userData.key,def:ITEM_BY[rec.type]}:null;}
+/* nothing is opened through a wall that stands clearly in front of it (first person: in third person the camera itself may look through one) */
+const thruWall=o=>{if(!fp||fp.tp||!state.items[o.userData.key].lot)return false;const h=ray.intersectObject(o,true)[0];return!!h&&h.distance>.7&&!!pickObj([groups.walls],h.distance-.35);};
+function labCropAt(){const o=pickObj([groups.items],4.5),rec=o&&state.items[o.userData.key];return rec&&!rec.bp&&!thruWall(o)?{rec,key:o.userData.key,def:ITEM_BY[rec.type]}:null;}
 function seedPick(x){const k=seedKey(x.rec.type,dnaOf(x.rec));if(!dnaMine()||farmTheirs(x.key))return toast('This crop isn\'t yours to pick');if(!seedRoom(k))return toast('Your bag is full · make room for the seed');
   dnaNoUndo();try{if(typeof cropHarvest==='function'&&growP(x.rec,x.def.grow)>.4)cropHarvest(x.key,false);}catch(e){}delete state.items[x.key];removeObj('items',x.key);seedAdd(k,1);commit();saveProfile();renderInv();hotSig='';renderHot();
   sample('foley-fabric-slide',{rate:1.6,g:.45,dur:.35});sample('pop-large-out',{at:.12,rate:1.3,g:.4});toast(`${SEED_T[x.rec.type][0]} seed · worth ₵${dnaSum(x.rec.dna)}`,true);}
@@ -97666,7 +97668,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'9b7ea56e2a5c',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'e388688dd8da',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -99043,7 +99045,8 @@ addEventListener('resize',()=>{if(view&&view.fit)view.fit();});
 }
 /* ---------- playing with friends: building together (13zy-co-8build) ----------
    WHO MAY: COB.see() → {mode 0 off · 1 the ones I choose · 2 everybody, who {id: 1 may}, ask {id: 1 has asked}, on {id: 1 is building now}}. COB.allow(id | 'all', on): 'all' = everybody or nobody, an id = one of them (mode 1). COB.mode(0|1|2). The mode is kept with the friends' settings (CO.S.bld);
-     who was chosen holds as long as the planet is open: a name alone proves nothing, anybody can type it.
+     who was chosen is kept too, by p.u (the 16 letters of his game, 1core), never by the name, which anybody can type: CO.S.bw = [[u, name]], at most 40, the oldest go. p.u is his secret: never shown, never sent on.
+     Only a choice the host made himself is kept, not those who come along when 'everybody' becomes 'the ones I choose'.
    THE GUEST opens the building menu as at home (exitFP asks COB.go). COB.on: the menu is open and he may. Then his game wears the host's things (dress): what is unlocked there (`av`, by place in visitAll()), skills and specialization (prices), coins, storage, Creative or not. undress() on closing, and before anything of his own is touched (3visit: back, mine).
      After each of his commits gather() compares the planet with what the host has (COW.in.L) and sends the difference as a wish 'bw' {n number, c [[table, key, record or null, sum of what was there before]...], cr coins it cost, st {thing: more or less in the storage}, lk looks and dn seeds stored, u the wish it takes back}.
      He keeps his change meanwhile (P: key → {n, was the host's text}). Answers come in the same row as the changes ('ch'.w: [[whose, n, 0 or why not]...]), so what follows is always in order. No = everything of that wish goes back.
@@ -99071,11 +99074,13 @@ const no=COB.no=(t,k,r)=>{if(!r)return'';if(t==='items'){if(r.type==='wreck'||k=
 const noLot=id=>{const w=no('lots',id,state.lots[id]);if(w)return w;for(const k in state.items)if(state.items[k].lot===id){const q=no('items',k,state.items[k]);if(q)return q;}return'';};
 /* ================= who may (the host) ================= */
 const ok=new Set(),asked=new Map(),B=new Map();/* B: guests building → {q wishes waiting, n the last one done, log} */
+const PUID=/^[a-z0-9]{16}$/,uOf=id=>{const u=CO.P.get(id)?.u;return PUID.test(u||'')?u:'';},knows=id=>{const u=uOf(id);return!!u&&CO.S.bw.some(q=>q[0]===u);},
+ keepU=(id,on)=>{const u=uOf(id);if(!u)return;const L=CO.S.bw.filter(q=>q[0]!==u);if(on)L.push([u,name(id)]);CO.S.bw=L.slice(-40);};
 const mode=()=>CO.S.bld||0,may=id=>mode()===2||mode()===1&&ok.has(id);
-{const o=C.obj((()=>{try{return STORE.get('neon-orbit-friends-settings',null);}catch(e){return null;}})());CO.S.bld=o?C.int(o.bld,0,2):0;}
+{const o=C.obj((()=>{try{return STORE.get('neon-orbit-friends-settings',null);}catch(e){return null;}})());CO.S.bld=o?C.int(o.bld,0,2):0;CO.S.bw=(o&&Array.isArray(o.bw)?o.bw:[]).filter(q=>Array.isArray(q)&&typeof q[0]==='string'&&PUID.test(q[0])).slice(-40).map(q=>[q[0],typeof q[1]==='string'?q[1].slice(0,14):'']);}
 COB.see=()=>({mode:mode(),who:Object.fromEntries([...CO.P.keys()].filter(may).map(k=>[k,1])),ask:Object.fromEntries([...asked.keys()].map(k=>[k,1])),on:Object.fromEntries([...COB.bs].map(k=>[k,1]))});
 COB.mode=m=>{const o=mode();m=C.int(m,0,2);if(m===o)return;if(m===1&&o===2)for(const id of CO.P.keys())ok.add(id);CO.S.bld=m;CO.keep();if(m)asked.clear();perm();};
-COB.allow=(id,on)=>{if(id==='all'){COB.mode(on?2:0);return;}if(!CO.P.has(id))return;if(mode()===2){if(on)return;for(const q of CO.P.keys())ok.add(q);CO.S.bld=1;}else if(on&&!mode()){ok.clear();CO.S.bld=1;}if(on)ok.add(id);else ok.delete(id);asked.delete(id);if(!ok.size&&!on)CO.S.bld=1;CO.keep();perm();};
+COB.allow=(id,on)=>{if(id==='all'){COB.mode(on?2:0);return;}if(!CO.P.has(id))return;if(mode()===2){if(on)return;for(const q of CO.P.keys())ok.add(q);CO.S.bld=1;}else if(on&&!mode()){for(const q of CO.P.keys())keepU(q,0);ok.clear();CO.S.bld=1;}if(on)ok.add(id);else ok.delete(id);keepU(id,on);asked.delete(id);if(!ok.size&&!on)CO.S.bld=1;CO.keep();perm();};
 const perm=()=>{keepH();if(host())for(const p of CO.P.values()){const g=GS(p.id);if(!may(p.id))B.get(p.id)&&dropB(p.id);if(p.here)info(p,g,1);}ask();CO.changed();};
 const GO=new Map(),GS=id=>{let g=GO.get(id);if(!g)GO.set(id,g={q:new Map(),n:0,log:new Map(),i:'',u:0});return g;};
 const dropB=id=>{B.delete(id);let c=COB.bs.delete(id);for(const[k,v]of COB.hm)if(v===id){COB.hm.delete(k);c=1;}if(c)tellS();};
@@ -99253,7 +99258,7 @@ CO.tick.push(dt=>{if(host()){if(GO.size)work();hold(fp?[]:holds());return;}if(!g
 CO.pulse.push(()=>{beat();wrapOut();});
 {const c0=commit;commit=function(){const r=c0.apply(this,arguments);if(CO.role==='host')keepH();if(COB.on&&!COB.self)try{COB.after?COB.after(mine):mine();}catch(e){console.error('friends build',e);}else if(host()&&!COB.self&&COB.after)try{COB.after(null);}catch(e){console.error('friends build',e);}return r;};}
 CO.when('leave',id=>{if(!host()){return;}GO.delete(id);ok.delete(id);asked.delete(id);TL.delete(id);if(B.has(id)||COB.bs.has(id)||[...COB.hm.values()].includes(id))dropB(id);ask();});
-CO.when('join',id=>{if(host())queueMicrotask(()=>{if(COB.bs.size||COB.hm.size)tellS();});});
+CO.when('join',id=>{if(host()&&knows(id))ok.add(id);if(host())queueMicrotask(()=>{if(COB.bs.size||COB.hm.size)tellS();});});
 const clear=()=>{GO.clear();B.clear();ok.clear();asked.clear();TL.clear();W.clear();P.clear();COB.bs.clear();COB.hm.clear();COB.D.clear();COB.G=null;HK=new Set();sent=0;hk='';row=null;waiting=0;sl=null;recent.length=0;ask();};
 CO.when('start',()=>{clear();for(const k in hist)hist[k].clear();keepH();});
 /* the planet is closed, or the line is gone: the menu closes, what he holds goes back */

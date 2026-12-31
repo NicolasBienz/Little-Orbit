@@ -29,13 +29,12 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 | what (the user's words) | who | where |
 |---|---|---|
 | friends: the planet at a friend's, the visit, everything together | lead | 13zy-co-1core, -2world, -3visit; tools/friends/visit.py, host.js, things.py |
-| friends: what one uses all can use, the last round over everything | helper | claude/items-friends-use, 13zy-co-5use |
-| friends: living things of stage, zoo, hotel, fair at a guest's, what was never seen live | helper | claude/items-friends-crowd, 13zy-co-6crowd* |
-| friends: the screens, last looks | helper | wk-screen, 13zy-co-7screen |
+| friends: what one uses all can use (merged up to d547727); last look over everything, weapon texts | helper | claude/items-friends-use, 13zy-co-5use |
+| friends: living things of stage, zoo, hotel, fair at a guest's (merged up to 38a3529); last looks | helper | claude/items-friends-crowd, 13zy-co-6crowd* |
 | friends build with you (step 2) | helper | claude/items-friends-build, 13zy-co-8build* |
 | friends: flying out and fighting together (step 3), first the War Zone | helper | claude/items-friends-out, 13zy-co-9out-* |
 
-Done and merged: the direct line (13zy-co-0line), the planet at a friend's and the visit (-1core to -3visit; the host's window may be covered: -2zhide), seeing each other (-4people), the script folder (`script/`, tools/script), 24 new dishes (13zx-food2-*), power lines (13zx-pline-*), the restaurant's menu card (13zx-biz-rest-8-menu*).
+Done and merged: the direct line (13zy-co-0line), the planet at a friend's and the visit (-1core to -3visit; the host's window may be covered: -2zhide), seeing each other (-4people), the screens with "Copy report" (-7screen), the script folder (`script/`, tools/script), 24 new dishes (13zx-food2-*), power lines (13zx-pline-*), the restaurant's menu card (13zx-biz-rest-8-menu*).
 
 Waiting for the user: the Discord application ID (`DISCORD_ID` in 13zy-app-discord is empty, then it is an ordinary update of the game); which end goal the game gets (nothing is built until they pick); a ten-minute test with one friend once step 1 is online.
 Left over from the finished helpers: hotel, restaurant, zoo (sections here), clothes (notes/clothes.md: small flaws), newcomers (tools/lead/open/newcomer1.md, newcomer2.md: what they saw and left).

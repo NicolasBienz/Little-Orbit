@@ -30,7 +30,9 @@ function cropStash(rec){if(rec&&SEED_T[rec.type]&&dnaOk(rec.dna)){const S={...(s
 function cropUnstash(rec,had){const L=state.stDna&&state.stDna[rec.type];if(!L||!L.length)return;const K=L.slice(-Math.max(0,had));if(K.length)rec.dna=K.pop();state.stDna={...state.stDna,[rec.type]:K};}
 /* ---- on foot ---- */
 const dnaMine=()=>!state.visit||state.visit==='nhome';
-function labCropAt(){const o=pickObj([groups.items],4.5),rec=o&&state.items[o.userData.key];return rec&&!rec.bp?{rec,key:o.userData.key,def:ITEM_BY[rec.type]}:null;}
+/* nothing is opened through a wall that stands clearly in front of it (first person: in third person the camera itself may look through one) */
+const thruWall=o=>{if(!fp||fp.tp||!state.items[o.userData.key].lot)return false;const h=ray.intersectObject(o,true)[0];return!!h&&h.distance>.7&&!!pickObj([groups.walls],h.distance-.35);};
+function labCropAt(){const o=pickObj([groups.items],4.5),rec=o&&state.items[o.userData.key];return rec&&!rec.bp&&!thruWall(o)?{rec,key:o.userData.key,def:ITEM_BY[rec.type]}:null;}
 function seedPick(x){const k=seedKey(x.rec.type,dnaOf(x.rec));if(!dnaMine()||farmTheirs(x.key))return toast('This crop isn\'t yours to pick');if(!seedRoom(k))return toast('Your bag is full · make room for the seed');
   dnaNoUndo();try{if(typeof cropHarvest==='function'&&growP(x.rec,x.def.grow)>.4)cropHarvest(x.key,false);}catch(e){}delete state.items[x.key];removeObj('items',x.key);seedAdd(k,1);commit();saveProfile();renderInv();hotSig='';renderHot();
   sample('foley-fabric-slide',{rate:1.6,g:.45,dur:.35});sample('pop-large-out',{at:.12,rate:1.3,g:.4});toast(`${SEED_T[x.rec.type][0]} seed · worth ₵${dnaSum(x.rec.dna)}`,true);}

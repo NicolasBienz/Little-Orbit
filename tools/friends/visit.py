@@ -31,17 +31,18 @@ def differ(x,y,p='',L=None):
     return L
 # what goes on by the clock, or is written at every save and landing (the rocket stands where it came down; the first flight of all makes the other worlds)
 import re
-OK=re.compile(r'\.(savedAt|hvT|hvO|onS|t0|fbatt.*|xpV|at|upd)(:|\.)|\.loc\b|\.visited|\.tele\.|\.fresh\.|\.needs\.|\.ckSeen|\.tripN|\.trips|\.landing|\.landF|\.hp\b|\.hotSeen|\.diary|\.myrocket\.|\.pins\.\d+\.p\b|^\.neon-orbit-[a-z]+-v1(-\d+)?: null > \{|\.pw\.mecharis\.f: null|\.pw\.[a-z]+: null > \{|\.eco: null|\.ach: null > \{"hoboom"')
+OK=re.compile(r'\.(savedAt|hvT|hvO|onS|t0|fbatt.*|xpV|at|upd)(:|\.)|\.loc\b|\.visited|\.tele\.|\.fresh\.|\.needs\.|\.ckSeen|\.tripN|\.trips|\.landing|\.landF|\.hp\b|\.hotSeen|\.diary|\.myrocket\.|\.pins\.\d+\.p\b|^\.neon-orbit-[a-z]+-v1(-\d+)?: null > \{|\.pw\.mecharis\.f: null|\.pw\.[a-z]+: null > \{|\.eco: null|\.ach: null > \{"hoboom"|\.pw\.\w+\.\w+: null > \{\}|\.bag: null > \[null|\.res\.\w+: null > 0$')
 def before():
     b("if(typeof saveProfile==='function'&&!STORE.lock){saveProfile();if(state.visit==='nhome'){state.savedAt=Date.now();STORE.set(WORLDS.nhome.key,state);}}1");return json.loads(b('FRDown()')),b('ORB_ORDER.join()')
-def first(d):
-    """60 XP: his first landing ever on that planet, in this test (13zy-discover-xp)"""
-    m=re.match(r'\.neon-orbit-profile\.xp: (\d+) > (\d+)$',d);return bool(m)and int(m[2])-int(m[1])==60
+def own(L):
+    """without what he gets at home in this test: 60 XP for his first landing ever on that planet, and what a new page of his own Diary pays (13zy-discover-xp: his monkey 15)"""
+    N=lambda k:sum(int(m[2])-int(m[1])for m in(re.match(r'\.neon-orbit-profile\.'+k+r': (\d+) > (\d+)$',d)for d in L)if m);pay=15*N(r'dxp\.c')+8*N(r'dxp\.t')+15*N(r'dxp\.r');ok=N('xp')in(pay,pay+60)
+    return[d for d in L if not(ok and re.match(r'\.neon-orbit-profile\.(xp|dxp\.[ctr]):',d))]
 def after(B,where='nhome',secs=100,but='-',new=''):
     ok=until(b,"!COV.on&&!flight&&!LND.on&&!ENG.cine&&(here()+(intro?' title':''))",where,secs);W=b("JSON.stringify([!!STORE.lock,!!WORLDS.friend,!!minis.get('friend'),document.body.classList.contains('visiting'),CO.role,ORB_ORDER.join(),COV.kept()])");q=json.loads(W)
     good=ok and q[:5]==[False,False,False,False,None]and q[5]==B[1]and q[6]is None
     if not good:say('   NOT as before:',W[:400],b(STATE))
-    b("if(!STORE.lock)saveProfile();1");D=[d for d in differ(B[0],json.loads(b('FRDown()')))if not OK.search(d)and not d.startswith(('.neon-orbit-'+but,'.neon-orbit-profile.pw.'+but))and not first(d)and not(new and re.search(new,d))];say('   his own game:',('the same' if not D else ' | '.join(D[:12])));return good and not D
+    b("if(!STORE.lock)saveProfile();1");D=[d for d in own(differ(B[0],json.loads(b('FRDown()'))))if not OK.search(d)and not d.startswith(('.neon-orbit-'+but,'.neon-orbit-profile.pw.'+but))and not(new and re.search(new,d))];say('   his own game:',('the same' if not D else ' | '.join(D[:12])));return good and not D
 def visit(secs=100,land=True):
     if a("CO.role||''")!='host':a('CO.open()');
     until(a,'CO.st','open',20);c=a("CO.see().code");b(f"CO.visit('{c}')")
@@ -168,7 +169,7 @@ def keys():
 @case
 def taken():
     """a third friend lands where he was going to come down, while he's still on his way: he takes another place"""
-    B=before();ok=visit(land=False);a(open(f'{ROOT}/tools/friends/seats.js',encoding='utf-8').read());a("window._g3=SEATG('third','Third');1");ok=until(a,"!!_g3.id&&!!CO.P.get(_g3.id)&&CO.P.get(_g3.id).here?1:0",'1',30);ok=until(b,"!!flight&&flight.dest==='friend'&&flight.t>.2",'true',60)and ok
+    B=before();ok=visit(land=False);a(open(f'{ROOT}/tools/friends/seats.js',encoding='utf-8').read());a("window._g3=SEATG('third','Third');1");ok=until(a,"[...CO.P.values()].some(p=>p.n==='Third'&&p.here)?1:0",'1',30);ok=until(b,"!!flight&&flight.dest==='friend'&&flight.t>.2",'true',60)and ok
     L=b('JSON.stringify(flight.landD.toArray())');bay=b('!!flight.bay');a(f"_g3.L.send('r',{{k:'rk',d:{{rk:{{p:{L},f:[0,0,1],v:3,l:null}}}}}});1");ok=until(b,"CO.st==='there'&&!LND.on&&!flight",'true',100)and ok;time.sleep(1)
     d=json.loads(a("JSON.stringify((()=>{const L=[...CO.P.values()].filter(p=>p.rk).map(p=>new THREE.Vector3(...p.rk.p).normalize()),w=Object.values(state.items).find(r=>r.type==='wreck');L.push(new THREE.Vector3(...w.p).normalize());const D=[];for(let i=0;i<L.length;i++)for(let j=0;j<i;j++)D.push(+(L[i].angleTo(L[j])*R).toFixed(1));return D;})())"))
     say('   metres between the three rockets',d,'· a parking bay' if bay=='true' else '');ok=ok and len(d)==3 and min(d)>5;out();a("_g3.L.close();setTimeout(()=>_g3.f.remove(),500);1");b('CO.home()');return after(B)and ok
