@@ -13,7 +13,8 @@ var ZTX={L:[
  {id:'bzview',name:'Viewing platform',price:1300,r:1.45,bp:{wood:30,iron:8}},
  {id:'bzinfo',name:'Info board',price:160,r:.42,bp:{wood:5,iron:1}},
  {id:'bzice',name:'Ice-cream cart',price:680,r:.92,bp:{wood:10,iron:10}},
- {id:'bzsouv',name:'Souvenir stand',price:1200,r:1.05,bp:{wood:26,iron:4}}],U:{}};
+ {id:'bzsouv',name:'Souvenir stand',price:1200,r:1.05,bp:{wood:26,iron:4}},
+ {id:'bzphoto',name:'Photo wall',price:560,r:1.02,bp:{wood:18,iron:3}}],U:{}};
 {
 const PI=Math.PI,TAU=PI*2,sin=Math.sin,cos=Math.cos,W=0xfdf6e2;
 for(const o of ZTX.L)if(!ITEM_BY[o.id])ZOX.item(o.id,o.name,o.price,{rad:o.r,bp:o.bp,own:1});
