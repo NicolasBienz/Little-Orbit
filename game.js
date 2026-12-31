@@ -9669,7 +9669,7 @@ WCL.setup=st=>{if(!st||st.wild||(st.theme||'earth')!=='earth'||!st.water||!(st.s
 const itemsNow=()=>typeof CAR!=='undefined'&&CAR&&CAR.all||state.items;/* the car swaps in a short list for a moment (13zy-car-drive) */
 const mine=()=>WCL.st===state&&state&&state.wild;
 /* something else stands on that spot by now, or your rocket does */
-const block=(st,LFs)=>{const L=[];for(const r of Object.values(st.items))if(r.p&&!r.lot&&!r.y&&ITEM_BY[r.type]&&!ITEM_BY[r.type].over&&!(isWild(r)&&TY.includes(r.type)))L.push([V().set(...r.p).normalize(),radRec(r)+(r.type==='wreck'?3.4:0)+(BR[r.type]?BR[r.type][0]/2:0)]);
+const block=(st,LFs)=>{const L=WCL.no?WCL.no(st):[];for(const r of Object.values(st.items))if(r.p&&!r.lot&&!r.y&&ITEM_BY[r.type]&&!ITEM_BY[r.type].over&&!(isWild(r)&&TY.includes(r.type)))L.push([V().set(...r.p).normalize(),radRec(r)+(r.type==='wreck'?3.4:0)+(BR[r.type]?BR[r.type][0]/2:0)]);
  return q=>{const r=q.t===2?.15:(RAD[TY[q.t]]||.5);for(const[d,k]of L)if(d.distanceTo(q.d)*R<k+r)return true;for(const F of LFs)if(insideLot(F,q.d,q.t?.6:.9))return true;return false;};};
 const keyOf=c=>{const st=state,O=cell(plan(st),c,st);return O;};
 /* a cell's records: which there should be now (E.on: number → thing) */
@@ -9682,6 +9682,13 @@ function drop(E){syncOne(E);const I=state.items;let n=0;quiet(()=>{for(const q o
 /* what's missing from it was taken away */
 function syncOne(E){const st=WCL.st,I=itemsNow(),L=[];for(const[n,q]of E.on)if(!I[q.k]&&!(st.tuck&&st.tuck[q.k])&&!(moving&&moving.key===q.k)){L.push(n);E.on.delete(n);}if(L.length){goneAdd(st,E.c,L);WCL.wet=1;}/* moved somewhere else: it won't grow here again either way, its key is taken */}
 WCL.sync=()=>{if(mine())for(const E of WCL.live.values())syncOne(E);};
+/* ---- playing with friends (13zy-co-2world) ---- WCL.grown(rec) = it's as it grew: whoever has the planet's number has it too. WCL.no(st) → [[direction, metres]...]: nothing wild stands there (the friends' rockets), or null.
+   WCL.again(c): cell c is worked out anew at once: what's gone by now (state.wild.x) or in the way (no) goes, what isn't gone any more comes back. WCL.round(d,r): that for all cells within r metres. WCL.back(key): somebody had changed that thing, and now it's as it grew, or gone. WCL.near(st,d,r) = where trees and rocks of any planet stand */
+WCL.no=null;WCL.grown=r=>!!r.wzq&&same(r)&&plain(r);
+WCL.again=c=>{if(!mine())return;const O=plan(state).cells[c],E=WCL.live.get(c);if(O)O.bk=null;WCL.t=9;WCL.wet=1;if(!E)return;const blk=block(state,LF.values()),g=goneIn(state,c);let n=0;quiet(()=>{for(const q of E.on.values()){const r=state.items[q.k];if(!r||!WCL.grown(r)||!(g&&g.has(num(q.n)))&&!blk(q))continue;delete state.items[q.k];removeObj('items',q.k);n++;}});count(-n);WCL.live.set(c,cellIn(state,c,blk));/* what's missing is put in a frame later (stream) */};
+WCL.round=(d,r)=>{if(!mine())return;WCL.sync();for(const c of round(plan(state),d,r))WCL.again(c);};
+WCL.back=k=>{const r=state.items[k];if(r&&!WCL.grown(r)){delete state.items[k];quiet(()=>removeObj('items',k));count(-1);WCL.left.delete(k);}WCL.again(parseInt(k.slice(2),36));};
+WCL.near=(st,d,r)=>{if(!st.wild)return[];const L=[];withR(st,()=>{const P=plan(st);for(const c of round(P,d,r)){const O=cell(P,c,st),g=goneIn(st,c);for(const t of[O.T,O.B])for(const q of t)if(!(g&&g.has(num(q.n)))&&d.distanceTo(q.d)*R<r)L.push(q.d);}});return L;};
 /* leaving, or another planet came: nothing of this one stays in hand */
 const clear=()=>{WCL.live.clear();WCL.left.clear();WCL.q.length=0;WCL.st=null;WCL.wet=1;CTW.W.clear();for(const b of WCL.B.values()){b.m.visible=false;b.m.count=0;}};
 /* the cells within r metres of a place, nearest first */
@@ -96001,7 +96008,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'35afe49245a8',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'e3d0f8444dd1',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -96121,9 +96128,9 @@ var COW={OK:{},free:new Set(['wreck']),wait:new Map(),next:0,ready:0,T:null,heal
 const V3=THREE.Vector3,C=CO.C,TAB=['lots','walls','floors','items','doors','windows','bridges','fills'],ONE=['v','size','theme','name','water','lush','lushV','nature','loose','plants','slowV','ctV','level','grid','paths','wild','landing','tuck','wplk'],HOUSE=new Set(['walls','floors','doors','windows']);
 /* what a kind changes by itself all the time */
 const QUIET=COW.quiet={fbatt:['e'],fireplace:['fb']};
-/* not part of the planet: rockets, a car somebody drives, the board he's riding */
+/* not part of the planet: rockets, a car somebody drives, the board he's riding. A wild thing as it grew (12p5) neither: each game works it out from state.wild, wherever its player is */
 const own=r=>!r||r.type==='wreck'||r.tmp||!!BOARD.ride&&BOARD.ride.rec===r;
-const textOf=(t,r,all)=>{if(t==='*')return JSON.stringify(r);if(r==null||t==='items'&&own(r))return undefined;const q=!all&&t==='items'&&QUIET[r.type];if(!q)return JSON.stringify(r);const c={...r};for(const f of q)delete c[f];return JSON.stringify(c);};
+const textOf=(t,r,all)=>{if(t==='*')return JSON.stringify(r);if(r==null||t==='items'&&(own(r)||WCL.grown(r)))return undefined;const q=!all&&t==='items'&&QUIET[r.type];if(!q)return JSON.stringify(r);const c={...r};for(const f of q)delete c[f];return JSON.stringify(c);};
 /* ================= the host ================= */
 let T=null,B=null,seq=0,out=[],at=null,full=0,slow=0;
 const src=()=>{try{return!flight&&state&&here()===CO.hid0?state:null;}catch(e){return null;}};
@@ -96133,9 +96140,9 @@ const see1=(t,k,r,all)=>{const M=T.get(t),o=M.get(k),s=textOf(t,r,1);if(s===o)re
   if(!all&&s!==undefined&&o!==undefined&&t==='items'&&QUIET[r.type]&&textOf(t,r)===textOf(t,JSON.parse(o)))return;
   if(!all&&t==='items'&&o!==undefined&&s!==undefined){const n=performance.now();let b=B.get(k);if(!b||n-b.t>2e4)B.set(k,b={n:0,t:n,l:0});if(++b.n>14){if(b.n===15)COW.restless.set(k,r.type);if(n-b.l<5000)return;}b.l=n;}
   if(s===undefined)M.delete(k);else M.set(k,s);out.push([t,k,s===undefined?null:JSON.parse(s)]);};
-const whole=(st,all)=>{if(typeof WCL!=='undefined'&&st===state)WCL.sync();for(const t of TAB){const M=T.get(t),X=st[t]||{};for(const k in X)see1(t,k,X[k],all);if(M.size)for(const k of[...M.keys()])if(!(k in X)||t==='items'&&own(X[k]))see1(t,k,undefined,1);}for(const k of ONE)see1('*',k,st[k],all);};
+const whole=(st,all)=>{if(st===state)WCL.sync();for(const t of TAB){const M=T.get(t),X=st[t]||{};for(const k in X)see1(t,k,X[k],all);if(M.size)for(const k of[...M.keys()])if(!(k in X)||t==='items'&&own(X[k]))see1(t,k,undefined,1);}for(const k of ONE)see1('*',k,st[k],all);};
 /* a bit of it a frame */
-function*round(){for(;;){let n=0;const st=src();if(!st){yield;continue;}if(typeof WCL!=='undefined')WCL.sync();for(const t of TAB){const M=T.get(t),X=st[t]||{};for(const k of Object.keys(X)){if(k in X)see1(t,k,X[k]);if(++n>=260){n=0;yield;if(src()!==st)break;}}if(src()!==st)break;for(const k of[...M.keys()])if(!(k in X))see1(t,k,undefined,1);}if(src()===st)for(const k of ONE)see1('*',k,st[k]);yield;}}
+function*round(){for(;;){let n=0;const st=src();if(!st){yield;continue;}WCL.sync();for(const t of TAB){const M=T.get(t),X=st[t]||{};for(const k of Object.keys(X)){if(k in X)see1(t,k,X[k]);if(++n>=260){n=0;yield;if(src()!==st)break;}}if(src()!==st)break;for(const k of[...M.keys()])if(!(k in X))see1(t,k,undefined,1);}if(src()===st)for(const k of ONE)see1('*',k,st[k]);yield;}}
 const send=()=>{if(!out.length)return;const c=out;out=[];seq++;COW.sent+=c.length;for(const p of CO.P.values())if(p.w)CO.send('ch',{n:seq,c},{to:p.id});};
 const begin=()=>{if(T)return;T=new Map(['*',...TAB].map(t=>[t,new Map()]));B=new Map();seq=0;out=[];at=round();const st=src()||saved();if(st)whole(st,1);out=[];};
 COW.end=()=>{T=B=at=null;out=[];COW.wait.clear();COW.ready=0;COW.T=null;COW.sk=null;L=null;};
@@ -96161,28 +96168,34 @@ COW.open=d=>{d=C.obj(d);const t=d&&C.obj(d.t);if(!t||!Number.isInteger(d.n))retu
   const o=C.obj(t['*'])||{};for(const k of ONE)if(Object.hasOwn(o,k)){const v=one1(k,o[k]);if(v!=null)st[k]=v;}if(!st.size)return null;
   for(const q of TAB){const M=C.obj(t[q])||{};for(const k of Object.keys(M)){if(++n>60000)return null;const r=rec1(q,k,M[k]);if(r)st[q][k]=r;}}
   for(const q of['walls','floors','items'])for(const k in st[q])if(st[q][k].lot&&!st.lots[st[q][k].lot])delete st[q][k];
-  const s=skyOk(d.s)||{i:2,R:st.size/2,d:480,t:0};st.nature=st.nature||1;st.loose=st.loose||1;st.friend=1;st.visit='friend';st.savedAt=1;st.credits=0;return{st,n:d.n,h:d.h==='home'?'home':'nhome',s};};
+  const s=skyOk(d.s)||{i:2,R:st.size/2,d:480,t:0};st.nature=st.nature||1;st.loose=st.loose||1;st.friend=1;st.visit='friend';st.savedAt=1;st.credits=0;WX=st.wild?{...st.wild.x}:{};return{st,n:d.n,h:d.h==='home'?'home':'nhome',s};};
 CO.kind('ch',{from:'host',clean:d=>{d=C.obj(d);if(!d||!Number.isInteger(d.n)||!Array.isArray(d.c)||d.c.length>30000)return null;const c=[];for(const q of d.c){if(!Array.isArray(q)||q.length<2)continue;const[t,k,r]=q;if(t==='*'){const v=one1(k,r);if(v!==undefined)c.push(['*',k,v]);}else if(TAB.includes(t)){const v=rec1(t,k,r??null);if(v!==undefined)c.push([t,k,v]);}}return{n:d.n,c};},do:d=>{if(d.n>=COW.next&&COW.wait.size<4000)COW.wait.set(d.n,d.c);}});
 /* ================= the guest: changes ================= */
 let L=null;/* what stands here when all is right: table → key → text */
 const redo=new Set(),lotRedo=new Set(),learn=new Set(),calm=new Map();let house=0,sky1=0,fill1=0,big=0,wet=0,path1=0,mark=0,com=0,heal=null,busy=0;
 COW.calm=(k,ms=2500)=>calm.set(k,performance.now()+ms);
+/* the friends' rockets: nothing wild stands in them. One has come or gone: the cells round it are worked out again */
+{const V=a=>new V3(...a).normalize(),all=()=>CO.role?[...CO.P.values()].filter(p=>p.rk).map(p=>V(p.rk.p)):[];let was=[],late=0;
+ WCL.no=st=>(CO.role==='guest'?st.visit==='friend':CO.role==='host'&&(st.visit||'home')===CO.hid0)?all().map(d=>[d,4.45]):[];
+ const look=()=>{if(!state||flight||LND.on){late=1;return;}late=0;const L=all(),far=(d,M)=>!M.some(e=>e.distanceTo(d)*R<.5),D=[...L.filter(d=>far(d,was)),...was.filter(d=>far(d,L))];was=L;for(const d of D)try{WCL.round(d,6);}catch(e){console.error('friends wild',e);}};
+ for(const e of['rk','leave','there','end'])CO.when(e,look);CO.tick.push(()=>{if(late)look();});}
 /* the planet he stands on is this one from now on */
 COW.live=(n)=>{COW.next=n+1;for(const k of[...COW.wait.keys()])if(k<=n)COW.wait.delete(k);redo.clear();lotRedo.clear();learn.clear();calm.clear();house=sky1=fill1=big=wet=path1=mark=com=0;L=null;heal=null;COW.ready=1;};
 const LABEL=new Set(['rs','rn','bz','bn','lb','n','name','rm','sale','owner']);
 const into=(o,r)=>{for(const k of Object.keys(o))if(!(k in r))delete o[k];return Object.assign(o,r);};
-const wildCell=c=>{if(typeof WCL==='undefined')return;const n=parseInt(c,36),E=WCL.live.get(n);if(!E)return;for(const q of E.on.values()){const r=state.items[q.k];if(r&&r.wzq&&JSON.stringify(r)===undefined){delete state.items[q.k];removeObj('items',q.k);}}E.O.bk=null;WCL.live.delete(n);WCL.t=9;WCL.wet=1;};
+/* what's gone of the wild things, as the host has it (cell → numbers, 12p5) */
+let WX={};const wildX=b=>{const a=state.wild.x||{},D=[...new Set([...Object.keys(a),...Object.keys(b)])].filter(c=>a[c]!==b[c]);if(D.length){state.wild.x={...b};for(const c of D)WCL.again(parseInt(c,36));}return D.length;};
 const put=(t,k,r)=>{
   if(t==='*'){const o=state[k],s=JSON.stringify(r),was=JSON.stringify(o);if(s===was||r===null&&o===undefined)return;
-    if(k==='wild'){const a=o&&o.x||{},b=r&&r.x||{};if(!o||!r||o.s!==r.s||o.k.join()!==r.k.join()){big=1;if(r)state.wild=r;else delete state.wild;return;}const D=[...new Set([...Object.keys(a),...Object.keys(b)])].filter(c=>a[c]!==b[c]);for(const c of D)wildCell(c);o.x=b;return;}
+    if(k==='wild'){WX=r&&r.x||{};if(!o||!r||o.s!==r.s||o.k.join()!==r.k.join()){big=1;if(r)state.wild={...r,x:{...WX}};else delete state.wild;return;}wildX(WX);return;}
     if(r===null)delete state[k];else state[k]=r;if(k==='size'||k==='theme')big=1;else if(k==='water')wet=1;else if(k==='paths')path1=1;else if(k==='name'&&WORLDS.friend)WORLDS.friend.name=r;return;}
   const M=state[t]||(state[t]={}),o=M[k];
-  if(t==='items'){if(k==='myrocket'||own(o)&&o)return;if(r===null){if(o){delete M[k];redo.add(k);}if(k.startsWith('wz'))wildCell(k.slice(2,k.indexOf('_')));return;}if(o&&JSON.stringify(o)===JSON.stringify(r))return;const old=o&&{...o};M[k]=o?into(o,r):r;const f=COW.on[r.type];if(old&&f&&old.type===r.type&&objs.items.has(k)){try{if(f(k,M[k],old)===true)return;}catch(e){console.error('friends',r.type,e);}}redo.add(k);return;}
+  if(t==='items'){if(k==='myrocket'||own(o)&&o)return;if(r===null){if(k.startsWith('wz'))WCL.back(k);else if(o){delete M[k];redo.add(k);}return;}if(o&&JSON.stringify(o)===JSON.stringify(r))return;const old=o&&{...o};M[k]=o?into(o,r):r;const f=COW.on[r.type];if(old&&f&&old.type===r.type&&objs.items.has(k)){try{if(f(k,M[k],old)===true)return;}catch(e){console.error('friends',r.type,e);}}redo.add(k);return;}
   if(HOUSE.has(t)&&!mark){mark=1;try{if(!LND.on&&!LND.q.length)houseMark();}catch(e){}}
   if(t==='lots'){if(r===null){delete M[k];lotRedo.add(k);return;}const lab=o&&[...new Set([...Object.keys(o),...Object.keys(r)])].every(q=>LABEL.has(q)||JSON.stringify(o[q])===JSON.stringify(r[q]));M[k]=o?into(o,r):r;if(!lab)lotRedo.add(k);return;}
   if(r===null)delete M[k];else M[k]=o?into(o,r):r;if(t==='bridges')sky1=1;else if(t==='fills')fill1=1;else house=1;};
 /* draw what those changes touched: the big things at once, the rest a few milliseconds a frame */
-const item1=k=>{const r=state.items[k];if(objs.items.has(k))removeObj('items',k);if(r&&has(ITEM_BY,r.type)&&(!r.lot||LF.has(r.lot))&&!(r.wzq&&JSON.stringify(r)===undefined&&!state.items[k]))addObj('items',k,r);};
+const item1=k=>{const r=state.items[k];if(objs.items.has(k))removeObj('items',k);if(r&&has(ITEM_BY,r.type)&&(!r.lot||LF.has(r.lot)))addObj('items',k,r);};
 const lots1=()=>{const S=new Set(lotRedo);lotRedo.clear();for(const id of S){const r=state.lots[id];if(r)LF.set(id,prepLot(r));else LF.delete(id);}DMV=(DMV||0)+1;roomCache=new Map();WTL=null;
   for(const id of S){removeObj('lots',id);if(state.lots[id])addObj('lots',id,state.lots[id]);}
   for(const kind of['walls','floors','items']){const O=objs[kind],X=state[kind];for(const k of[...O.keys()]){const r=X[k];if(!r||S.has(r.lot))removeObj(kind,k);}for(const k in X)if(S.has(X[k].lot)&&LF.has(X[k].lot)&&(kind!=='items'||has(ITEM_BY,X[k].type)))addObj(kind,k,X[k]);}
@@ -96194,11 +96207,11 @@ const draw=ms=>{const t0=performance.now();let did=0;if(big){big=0;applyLevel();
 const text=(t,k)=>t==='*'?JSON.stringify(state[k]):JSON.stringify((state[t]||{})[k]);
 const learnAll=()=>{L=new Map();for(const t of TAB){const M=new Map();for(const k in state[t]||{}){const r=state[t][k];if(t==='items'&&COW.free.has(r.type))continue;const s=textOf(t,r);if(s!==undefined)M.set(k,s);}L.set(t,M);}L.set('*',new Map(ONE.filter(k=>k!=='wild').map(k=>[k,JSON.stringify(state[k])])));};
 const fix=(t,k,r,s)=>{COW.heals++;const n=performance.now();let b=COW.sick.get(t+k);if(!b||n-b.t>3e4)COW.sick.set(t+k,b={n:0,t:n,s:r&&r.type||t});if(++b.n>6){if(b.n===7)console.warn('friends: it keeps changing here',t,k,b.s);return;}
-  if(s===undefined){if(t==='items'){delete state.items[k];redo.add(k);}else put(t,k,null);}else put(t,k,JSON.parse(s));};
+  if(s===undefined){if(t==='items'&&!k.startsWith('wz')){delete state.items[k];redo.add(k);}else put(t,k,null);}else put(t,k,JSON.parse(s));};
 COW.sick=new Map();
-function*watch(){for(;;){let n=0;for(const t of TAB){const M=L.get(t),X=state[t]||{};for(const k of Object.keys(X)){const r=X[k];if(!r||t==='items'&&(COW.free.has(r.type)||r.tmp||calm.has(k)||redo.has(k))||learn.has(t+'\n'+k))continue;const s=textOf(t,r),w=M.get(k);if(s!==w)fix(t,k,r,w===undefined?undefined:w);if(++n>=240){n=0;yield;}}
+function*watch(){for(;;){let n=0;for(const t of TAB){const M=L.get(t),X=state[t]||{};for(const k of Object.keys(X)){const r=X[k];if(!r||t==='items'&&(COW.free.has(r.type)||r.tmp||calm.has(k)||redo.has(k))||learn.has(t+'\n'+k))continue;const w=M.get(k);let s=textOf(t,r);if(s===undefined&&w!==undefined&&r.wzq)s=JSON.stringify(r);/* his clock may be ahead */if(s!==w)fix(t,k,r,w===undefined?undefined:w);if(++n>=240){n=0;yield;}}
     for(const k of[...M.keys()])if(!(k in X)&&!calm.has(k)&&!learn.has(t+'\n'+k)){fix(t,k,null,M.get(k));if(++n>=240){n=0;yield;}}}
-  for(const[k,w]of L.get('*'))if(JSON.stringify(state[k])!==w&&!learn.has('*\n'+k))fix('*',k,null,w===undefined?'null':w);yield;}}
+  for(const[k,w]of L.get('*'))if(JSON.stringify(state[k])!==w&&!learn.has('*\n'+k))fix('*',k,null,w===undefined?'null':w);if(state.wild&&wildX(WX))COW.heals++;yield;}}
 CO.tick.push(dt=>{
   if(CO.role==='host'){if(!T)return;let any=0;for(const p of CO.P.values())if(p.w)any=1;if(!any){T=B=at=null;return;}const st=src();if(full&&st){full=0;whole(st);}else if(at)at.next();if((slow+=dt)>.1){slow=0;send();skySend();}return;}
   if(!CO.at()||!COW.ready||flight||!state||state.visit!=='friend')return;const now=performance.now();for(const[k,t]of calm)if(now>t)calm.delete(k);
@@ -96212,7 +96225,8 @@ CO.tick.push(dt=>{
 CO.when('end',()=>COW.end());CO.when('start',()=>{st0=null;COW.wait.clear();COW.heals=0;COW.sent=0;COW.sick.clear();COW.restless.clear();});
 COW.stat=()=>({seq,next:COW.next,wait:COW.wait.size,redo:redo.size,heals:COW.heals,sick:[...COW.sick.values()].filter(b=>b.n>6).map(b=>b.s),restless:[...COW.restless.values()],T:T?[...T.values()].reduce((a,M)=>a+M.size,0):0,L:L?[...L.values()].reduce((a,M)=>a+M.size,0):0});
 /* the two planets compared (tests): what differs between the host's texts and the state given */
-COW.diff=(o,st=state)=>{const D=[];for(const t of TAB){const A=o.t[t]||{},X=st[t]||{};for(const k in A)if(textOf(t,A[k])!==textOf(t,X[k]))D.push([t,k,textOf(t,A[k])?.slice(0,160),textOf(t,X[k])?.slice(0,160)]);for(const k in X)if(!(k in A)&&textOf(t,X[k])!==undefined)D.push([t,k,null,textOf(t,X[k]).slice(0,160)]);}return D;};
+COW.diff=(o,st=state)=>{const D=[];for(const t of TAB){const A=o.t[t]||{},X=st[t]||{};for(const k in A)if(textOf(t,A[k])!==textOf(t,X[k]))D.push([t,k,textOf(t,A[k])?.slice(0,160),textOf(t,X[k])?.slice(0,160)]);for(const k in X)if(!(k in A)&&textOf(t,X[k])!==undefined)D.push([t,k,null,textOf(t,X[k]).slice(0,160)]);}
+  const a=o.t['*']&&o.t['*'].wild&&o.t['*'].wild.x||{},b=st.wild&&st.wild.x||{};for(const c of new Set([...Object.keys(a),...Object.keys(b)]))if(a[c]!==b[c])D.push(['wild',c,a[c]??null,b[c]]);return D;};
 }
 /* ---------- playing with friends: the flight there, being a guest, and home again (13zy-co-3visit) ---------- the plan: tools/friends/PLAN.md; the same way as to a party (13zx-party-5-visit)
    The friend's planet is a world of its own while the visit lasts: 'friend' in WORLDS, made of the parcel (COW.open). It isn't the visitor's New Home, nothing of his can touch it, and nothing of it reaches his saves:
@@ -96250,7 +96264,7 @@ const clock=()=>{const s=COV.U&&COV.U.s;if(!sw||!s)return;if(CO.role==='guest')C
 /* ================= where the rocket comes down ================= */
 const rockets=()=>[...CO.P.values()].filter(p=>p.rk).map(p=>vec(p.rk.p));
 const spot=COV.spot=()=>{const st=COV.U.st,h=CO.P.get('h'),L=Object.values(st.lots),c=h&&h.rk?vec(h.rk.p):st.landing?vec(st.landing):L.length?vec(L[0].c):new V3(0,1,0),rk=rockets(),R0=R;let best=null;R=st.size/2;
-  try{const lots=L.map(l=>({c:vec(l.c),r:(Math.max(l.w,l.h)*T/2+2.4)/R})),its=Object.values(st.items).filter(x=>x.p&&!x.lot&&x.type!=='wreck').map(x=>vec(x.p)),ok=q=>waterDist(q,st.water)>1.6&&lots.every(l=>l.c.angleTo(q)>l.r)&&rk.every(p=>p.angleTo(q)*R>8)&&its.every(p=>p.angleTo(q)*R>1.7);
+  try{const lots=L.map(l=>({c:vec(l.c),r:(Math.max(l.w,l.h)*T/2+2.4)/R})),its=[...Object.values(st.items).filter(x=>x.p&&!x.lot&&x.type!=='wreck').map(x=>vec(x.p)),...WCL.near(st,c,50)],ok=q=>waterDist(q,st.water)>1.6&&lots.every(l=>l.c.angleTo(q)>l.r)&&rk.every(p=>p.angleTo(q)*R>8)&&its.every(p=>p.angleTo(q)*R>1.7);
     /* everybody begins on another side of it: two who come at the same time don't take the same place */const[e1,e2]=basisAt(c),a0=(+CO.id||1)*.89;
     for(let r=9;!best&&r<Math.max(12,Math.min(R*2.4,46));r+=1.5){const n=Math.max(8,Math.ceil(r*2));for(let k=0;k<n;k++){const a=a0+(k%2?-1:1)*Math.ceil(k/2)/n*6.2832,q=c.clone().multiplyScalar(Math.cos(r/R)).addScaledVector(e1,Math.cos(a)*Math.sin(r/R)).addScaledVector(e2,Math.sin(a)*Math.sin(r/R)).normalize();if(ok(q)){best=q;break;}}}}finally{R=R0;}
   if(!best)best=drySpot(st,c);const f=c.clone().addScaledVector(best,-c.dot(best));if(f.lengthSq()<1e-6)f.copy(basisAt(best)[0]);st.landing=best.toArray();st.landF=f.normalize().toArray();return best;};

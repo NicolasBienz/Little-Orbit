@@ -101,7 +101,7 @@ WCL.setup=st=>{if(!st||st.wild||(st.theme||'earth')!=='earth'||!st.water||!(st.s
 const itemsNow=()=>typeof CAR!=='undefined'&&CAR&&CAR.all||state.items;/* the car swaps in a short list for a moment (13zy-car-drive) */
 const mine=()=>WCL.st===state&&state&&state.wild;
 /* something else stands on that spot by now, or your rocket does */
-const block=(st,LFs)=>{const L=[];for(const r of Object.values(st.items))if(r.p&&!r.lot&&!r.y&&ITEM_BY[r.type]&&!ITEM_BY[r.type].over&&!(isWild(r)&&TY.includes(r.type)))L.push([V().set(...r.p).normalize(),radRec(r)+(r.type==='wreck'?3.4:0)+(BR[r.type]?BR[r.type][0]/2:0)]);
+const block=(st,LFs)=>{const L=WCL.no?WCL.no(st):[];for(const r of Object.values(st.items))if(r.p&&!r.lot&&!r.y&&ITEM_BY[r.type]&&!ITEM_BY[r.type].over&&!(isWild(r)&&TY.includes(r.type)))L.push([V().set(...r.p).normalize(),radRec(r)+(r.type==='wreck'?3.4:0)+(BR[r.type]?BR[r.type][0]/2:0)]);
  return q=>{const r=q.t===2?.15:(RAD[TY[q.t]]||.5);for(const[d,k]of L)if(d.distanceTo(q.d)*R<k+r)return true;for(const F of LFs)if(insideLot(F,q.d,q.t?.6:.9))return true;return false;};};
 const keyOf=c=>{const st=state,O=cell(plan(st),c,st);return O;};
 /* a cell's records: which there should be now (E.on: number → thing) */
@@ -114,6 +114,13 @@ function drop(E){syncOne(E);const I=state.items;let n=0;quiet(()=>{for(const q o
 /* what's missing from it was taken away */
 function syncOne(E){const st=WCL.st,I=itemsNow(),L=[];for(const[n,q]of E.on)if(!I[q.k]&&!(st.tuck&&st.tuck[q.k])&&!(moving&&moving.key===q.k)){L.push(n);E.on.delete(n);}if(L.length){goneAdd(st,E.c,L);WCL.wet=1;}/* moved somewhere else: it won't grow here again either way, its key is taken */}
 WCL.sync=()=>{if(mine())for(const E of WCL.live.values())syncOne(E);};
+/* ---- playing with friends (13zy-co-2world) ---- WCL.grown(rec) = it's as it grew: whoever has the planet's number has it too. WCL.no(st) → [[direction, metres]...]: nothing wild stands there (the friends' rockets), or null.
+   WCL.again(c): cell c is worked out anew at once: what's gone by now (state.wild.x) or in the way (no) goes, what isn't gone any more comes back. WCL.round(d,r): that for all cells within r metres. WCL.back(key): somebody had changed that thing, and now it's as it grew, or gone. WCL.near(st,d,r) = where trees and rocks of any planet stand */
+WCL.no=null;WCL.grown=r=>!!r.wzq&&same(r)&&plain(r);
+WCL.again=c=>{if(!mine())return;const O=plan(state).cells[c],E=WCL.live.get(c);if(O)O.bk=null;WCL.t=9;WCL.wet=1;if(!E)return;const blk=block(state,LF.values()),g=goneIn(state,c);let n=0;quiet(()=>{for(const q of E.on.values()){const r=state.items[q.k];if(!r||!WCL.grown(r)||!(g&&g.has(num(q.n)))&&!blk(q))continue;delete state.items[q.k];removeObj('items',q.k);n++;}});count(-n);WCL.live.set(c,cellIn(state,c,blk));/* what's missing is put in a frame later (stream) */};
+WCL.round=(d,r)=>{if(!mine())return;WCL.sync();for(const c of round(plan(state),d,r))WCL.again(c);};
+WCL.back=k=>{const r=state.items[k];if(r&&!WCL.grown(r)){delete state.items[k];quiet(()=>removeObj('items',k));count(-1);WCL.left.delete(k);}WCL.again(parseInt(k.slice(2),36));};
+WCL.near=(st,d,r)=>{if(!st.wild)return[];const L=[];withR(st,()=>{const P=plan(st);for(const c of round(P,d,r)){const O=cell(P,c,st),g=goneIn(st,c);for(const t of[O.T,O.B])for(const q of t)if(!(g&&g.has(num(q.n)))&&d.distanceTo(q.d)*R<r)L.push(q.d);}});return L;};
 /* leaving, or another planet came: nothing of this one stays in hand */
 const clear=()=>{WCL.live.clear();WCL.left.clear();WCL.q.length=0;WCL.st=null;WCL.wet=1;CTW.W.clear();for(const b of WCL.B.values()){b.m.visible=false;b.m.count=0;}};
 /* the cells within r metres of a place, nearest first */
