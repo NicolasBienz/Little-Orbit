@@ -10,11 +10,12 @@ const _qHM=()=>{if(!state||here()!=='nhome')return['walls','a door','a roof','a 
 /* a dish of level 1 for the oven that he has everything for */const _qDish=()=>{for(const id in PLATES)if(PLATES[id].skill==='fd1'&&KC_OF[id]==='oven'&&!craftLocked(RECIPES.find(r=>r.id===id)||{id})&&Object.entries(PLATES[id].need).every(([k,n])=>_qr(k)>=n))return PLATES[id].n;return'';};
 const _qKit=()=>!!state&&Object.values(state.items).some(r=>!r.bp&&r.type==='stove'&&!(r.lot&&state.lots[r.lot]?.npc));/* the oven: no electricity, and most dishes of Food level 1 */
 const _qHouse=()=>4-_qHM().length;
+/* a lamp on one of his lots: a room without a window is black at night */const _qLamp=()=>!!state&&Object.values(state.items).some(r=>r.lot&&!r.bp&&LAMP_AUTO.has(r.type)&&!state.lots[r.lot]?.npc);
 /* a business of his own (13n5f0, 13n5fb0): the labels on his lots, and the first one that hasn't got going */
 const _qBL=()=>state?Object.values(state.lots).filter(L=>L.rs||L.bz):[],_qBz=()=>typeof BZV!=='undefined'&&here()==='nhome'&&Object.values(state.lots).map(L=>L.bz).find(k=>k&&bzSave(k).tot.served<1)||'';
 /* the planets that go with his professions and are still locked */const _qMine=()=>{const S=profile.styles||[],n=STORY_WORLDS.filter(w=>w.live&&!storyOpen(w.id)&&S.includes(WORLD_SKILL[w.id])).map(w=>w.name),p=PLAYSTYLES.filter(q=>S.includes(q.id)).map(q=>q.name);return n.length?`${p.join(', ')}: ${n.join(', ')}`:'';};
 /* the quests that are done in build mode are shown there too, without "B to build" */
-const Q_BUILD=new Set(['lot','biz','bzgo','house','farm','cook','dn1','dn2']);
+const Q_BUILD=new Set(['lot','biz','bzgo','house','lamp','farm','cook','dn1','dn2']);
 /* the planet of his profession, until he has been there */const _qOwn=()=>{for(const id of psStyles())for(const w in WORLD_SKILL)if(w!=='maze'&&WORLD_SKILL[w]===id&&!been(w))return w;return'';};
 /* a Manager's first quarter of an hour is at home: the bus (13n5fd3), a lot, a lunch counter. His planet comes after his first own guest */const _qMgr=()=>typeof BZV!=='undefined'&&!!BZV.stop&&BZV.stop.mine()&&BZV.stop.first();
 var QUESTS=[
@@ -35,7 +36,8 @@ var QUESTS=[
   {id:'biz',at:'nhome',on:()=>!CREATIVE&&!!profile.newHome&&!profile.qHouse&&_qLot()>0&&(profile.styles||[]).includes('manager'),done:()=>_qBL().length>0,t:'Open a business of your own',s:'B to build · click your lot: Restaurant · 2 seats are enough'},
   {id:'bzgo',at:'nhome',on:()=>!CREATIVE&&!!_qBz(),done:()=>!_qBz(),get t(){const k=_qBz();return k?`Get your ${BZV.K[k].n.toLowerCase()} going`:'Get your business going';},get s(){const k=_qBz(),V=k&&BZV.B.find(V=>V.kind===k);return V&&V.miss.length?'B to build · needs '+V.miss.slice(0,3).join(', '):V&&V.K.bare(V)?V.K.bareTxt.replace(/^./,c=>c.toUpperCase()):'Serve your first customer · the marks show what to do';},n:()=>[_qBz()?0:1,1]},
   {id:'house',at:'nhome',on:()=>!!profile.newHome&&_qLot()>_qBL().length/* a lot with a business on it is no house */,done:()=>!!profile.qHouse||_qHouse()>=4,t:'Build your first house',get s(){return'B to build · still needs '+_qHM().join(', ');},n:()=>[_qHouse(),4],end:()=>{profile.qHouse=1;}},
-  {id:'farm',at:'nhome',on:()=>!!profile.newHome&&(!!profile.qHouse||_qr('stone')>0)&&profile.level<3,done:()=>_qFarm()||_qr('food')>5,t:'Start a farm',s:'B to build, House → Farm · it brings food and ₵ by itself'},
+  {id:'lamp',at:'nhome',on:()=>!CREATIVE&&!!profile.newHome&&!!profile.qHouse&&profile.level<3,done:()=>!!profile.qLamp||_qLamp(),t:'Light up your house',s:'B to build, House → Lights & signs · a lamp',end:()=>{profile.qLamp=1;}},
+  {id:'farm',at:'nhome',on:()=>!!profile.newHome&&(!!profile.qHouse||_qr('stone')>0)&&profile.level<3,done:()=>_qFarm()||_qr('food')>5,t:'Start a farm',s:'B to build, House → Farm · it sells by itself, U on a field keeps the food'},
   /* a first dish: the skill, a place to cook, the dish itself; profile.qCook: he has cooked (12v8c) */
   {id:'cook',at:'nhome',on:()=>!CREATIVE&&!!profile.newHome&&!!profile.qHouse&&_qFarm()&&profile.level<6,done:()=>!!profile.qCook,t:'Cook a meal',get s(){return!skillHas('fd1')?'K for the skill tree · Food · '+SKILL_BY.fd1.name:!_qKit()?'B to build, House → Kitchen · an oven':_qDish()?'Right click the oven · '+_qDish():'Omelette: a chicken, a dairy cow, onions, peppers · U on a field keeps what grows';},n:()=>[(skillHas('fd1')?1:0)+(_qKit()?1:0),3]},
   {id:'lv3',on:()=>!!profile.newHome&&profile.level<3,done:()=>profile.level>=3,t:'Repair the rocket to level 3',s:'Wood, stone and food · Repairs on its screen',n:()=>[profile.level,3]},
