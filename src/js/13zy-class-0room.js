@@ -60,8 +60,10 @@ zxStyled('wproom',{near:15,ink:.007,sz:[.8,1.2,{h:H}],styles:[
    wings(Z,K.a,K.c,K.h);for(const s of[-1,1])Z.at(s*WX,0,0,0,()=>{Z.b(.62,1.50,.05,K.a,0,.80,-.240,{b:.010});Z.b(.50,1.30,.012,K.c,0,.82,-.212,{b:.002});/* a brazier on top */Z.b(.68,.05,.20,K.a,0,1.57,-.20,{b:.010});Z.la([[.055,0],[.060,.014],[.026,.035],[.024,.085],[.060,.10],[.125,.15],[.140,.19],[.128,.195],[.05,.165]],K.h,0,1.595,-.20,{n:26});for(let i=0;i<7;i++){const a=i*.9;Z.la([[.001,-.02],[.030,.02],[.026,.06],[.001,.13+.03*(i%3)]],Z.e([0xffb030,0xff7a1e,0xffe070][i%3]),Math.cos(a)*.055*(i?1:0),1.775,-.20+Math.sin(a)*.055*(i?1:0),{n:10});}});pegs(Z,K.h);}}]});
 /* ================= what's in it, on it ================= */
 const price=k=>GUN.L[k]?GUN.L[k].price:WPN.W[k]&&WPN.W[k].worth||0;
-const wall=()=>{const s=wrmS();return Object.keys(s).filter(k=>s[k]>0&&(GUN.L[k]||WPN.W[k])).sort((a,b)=>price(b)-price(a)).slice(0,WS.length);};
-const bench=()=>{const s=wrmS();return Object.keys(s).filter(k=>s[k]>0&&['heal','throw'].includes(wrmKind(k))).slice(0,IS.length);};
+/* a friend's room: what he shows of it (13zy-co-2xseen) */const its=()=>state.visit==='friend'?COW.seen&&COW.seen.w||{}:wrmS(),asHis=f=>{if(state.visit!=='friend'||!COW.seen)return f();const c=WPL.ctx;WPL.ctx=new Proxy(COW.seen.k,{has:()=>true,get:(o,k)=>typeof k==='string'&&Object.hasOwn(o,k)?o[k]:null});try{return f();}finally{WPL.ctx=c;}};
+const wall=()=>{const s=its();return Object.keys(s).filter(k=>s[k]>0&&(GUN.L[k]||WPN.W[k])).sort((a,b)=>price(b)-price(a)).slice(0,WS.length);};
+const bench=()=>{const s=its();return Object.keys(s).filter(k=>s[k]>0&&['heal','throw'].includes(wrmKind(k))).slice(0,IS.length);};
+WRM.shown=()=>[...wall(),...bench()];
 /* long ones stand upright first, the rest hang */
 const spread=L=>{const P=Array(WS.length).fill(null),rest=[];for(const k of L){const tall=WPN.W[k]?WPN.W[k].hands==='two':!/pistol|smg/.test(GUN.L[k].cls);const i=tall?P.findIndex((q,j)=>!q&&WS[j].t):-1;if(i>=0)P[i]=k;else rest.push(k);}for(const k of rest){let i=P.findIndex((q,j)=>!q&&!WS[j].t);if(i<0)i=P.indexOf(null);P[i]=k;}return P;};
 const bottle=(k,p)=>{const o=lhMake(k);if(!o)return null;const w=new THREE.Group();w.add(o);const b=new THREE.Box3().setFromObject(w),z=b.getSize(new V3()),c=b.getCenter(new V3()),s=Math.min(.17/Math.max(z.x,z.z),.21/z.y);o.position.sub(new V3(c.x,b.min.y,c.z));w.scale.setScalar(s);w.position.set(...p);w.traverse(m=>{m.raycast=()=>{};m.castShadow=false;});return w;};
@@ -76,7 +78,7 @@ WRM.back=()=>{const s=wrmS();let n=0;for(const k of Object.keys(s))n+=wrmGet(k);
 WRM.tick=dt=>{if(!profile||!state)return;if((WRM.t-=dt)<0){WRM.t=.5;ks=[];for(const k in state.items){const r=state.items[k];if(r.type==='wproom'&&!r.bp)ks.push(k);}const q=profile.wr,w=here();
    if(ks.length){WRM.miss=0;if(!q||q.w!==w&&(!q.w||!wrmThere(q.w))){wrmS();profile.wr.w=w;saveProfile();}}
    else if(q&&(q.w===w&&!flight&&!intro&&!moving||q.w==='home'&&profile.homeBoom&&w!=='home'||!q.w&&!profile.clOn&&Object.keys(wrmS()).length>0)){if(++WRM.miss>5){WRM.miss=0;WRM.back();if(WRM.open)WRM.close();}}else WRM.miss=0;}
- if(!ks.length)return;made=0;const me=fp?_a.copy(fp.p).multiplyScalar(R+(fp.y||0)):_a.copy(camera.position);for(const k of ks){const o=objs.items.get(k),r=state.items[k];if(!o||!r)continue;const d=o.getWorldPosition(_b).distanceTo(me);if(d<45)show(o,r,d<9);if(o.userData.wrG)o.userData.wrG.visible=d<48;}};
+ if(!ks.length)return;made=0;const me=fp?_a.copy(fp.p).multiplyScalar(R+(fp.y||0)):_a.copy(camera.position);for(const k of ks){const o=objs.items.get(k),r=state.items[k];if(!o||!r)continue;const d=o.getWorldPosition(_b).distanceTo(me);if(d<45)asHis(()=>show(o,r,d<9));if(o.userData.wrG)o.userData.wrG.visible=d<48;}};
 /* the world it was built in still has it (it's not the one we're in) */
 var wrmThere=window.wrmThere=w=>w!==here()&&!(w==='home'&&profile.homeBoom);
 {const f0=spearUpdate;spearUpdate=function(dt){safe(()=>WRM.tick(dt));return f0(dt);};}

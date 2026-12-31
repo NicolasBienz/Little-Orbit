@@ -85,6 +85,7 @@ const at=PLINE.poleAt=(r,p)=>{const d=vec(p);let b=-1,bd=1e9;r.n.forEach((n,i)=>
 const facing=PLINE.facing=(r,i)=>{const L=PLINE.pts(r),j=i+(r.a?1:0),d=L[j].clone(),a=L[Math.max(0,j-1)],b=L[Math.min(L.length-1,j+1)],u=V().subVectors(d,a),w=V().subVectors(b,d);for(const q of[u,w]){q.addScaledVector(d,-q.dot(d));if(q.lengthSq()>1e-12)q.normalize();}u.add(w);return u.lengthSq()>1e-6?u.normalize():basisAt(d)[0].clone();};
 const poleOf=(l,p)=>{const r=all()[l];if(!r)return null;const i=at(r,p);if(i<0)return null;return{k:'p',l,s:r.s,p:r.n[i].slice(0,3),y:0,f:arr(facing(r,i))};};
 /* all its points from a to b, as unit vectors */PLINE.pts=r=>[...(r.a?[vec(r.a.p)]:[]),...r.n.map(vec),...(r.b?[vec(r.b.p)]:[])];
+/* everything of its lines that stands, for who needs a free place (a landing rocket): poles and the boxes at the ends */PLINE.stands=st=>{const o=PLINE.poles(st);for(const k in st.plines||{})for(const e of[st.plines[k].a,st.plines[k].b])if(e&&e.k!=='p')o.push(vec(e.p));return o;};
 /* the poles of any planet's record */PLINE.poles=st=>{const o=[];for(const k in st.plines||{})if(st.plines[k].s!=='u')for(const n of st.plines[k].n)o.push(vec(n));return o;};
 const lenOf=PLINE.len=r=>{const P=PLINE.pts(r);let l=0;for(let i=1;i<P.length;i++)l+=arc(P[i-1],P[i]);return l;};
 const costOf=PLINE.cost=(s,len)=>S[s].base+Math.ceil(len)*S[s].p;
@@ -160,7 +161,7 @@ PLINE.settle=()=>{if(!own())return;if(!state.plv&&!gift())return;const L=all(),K
 const real=(X,d,r)=>X.O.some(q=>dst(q[0],d)<q[1]*.75+r*.6&&!isWild(state.items[q[2]]||{}));
 {const c0=commit;commit=function(){try{PLINE.settle();}catch(e){console.error('power lines',e);}PLINE.stale();const r=c0.apply(this,arguments);try{PLINE.redo();woods();}catch(e){console.error('power lines',e);}return r;};
  /* where a pole has come or gone since the last look, the wild things round it are worked out again (12p5: nothing wild stands in a pole) */
- let WP=null;const woods=()=>{if(!see()||!state.wild)return;const M=new Map(),L=all();for(const k in L)if(L[k].s!=='u')for(const n of L[k].n)M.set(n[0]+','+n[1]+','+n[2],vec(n));const o=WP;WP={st:state,M};if(!o||o.st!==state)return;const D=[];for(const[k,d]of M)if(!o.M.has(k))D.push(d);for(const[k,d]of o.M)if(!M.has(k))D.push(d);if(D.length)WCL.round(D,1.5);};
+ let WP=null;const woods=()=>{if(!see()||!state.wild)return;const M=new Map();for(const p of PLINE.stands(state))M.set(p.x+','+p.y+','+p.z,p);const o=WP;WP={st:state,M};if(!o||o.st!==state)return;const D=[];for(const[k,d]of M)if(!o.M.has(k))D.push(d);for(const[k,d]of o.M)if(!M.has(k))D.push(d);if(D.length)WCL.round(D,1.5);};
  const r0=rebuild;rebuild=function(){const r=r0.apply(this,arguments);try{if(!$('boot'))PLINE.redo();}catch(e){console.error('power lines',e);}return r;};}
 /* ================= the present for planets from before ================= everything that made or used energy was joined: now by free underground lines, the shortest that do */
 const gift=PLINE.gift=()=>{if(!own()||state.plv||intro&&!state.items||!LF.size&&Object.keys(state.lots||{}).length||window.modelsPending>0&&!state.grid)return false;const E=things(),N=new Map();state.plv=1;if(!E.some(([,r])=>makes(r))||!E.some(([,r])=>!makes(r)||r.type==='fbatt'))return true;
