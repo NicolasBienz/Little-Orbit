@@ -9,7 +9,7 @@
      rqhost Host's stand      somebody greets them there; they wait longer · rqbench Waiting bench  who waits sits
      rqbooth Booth            4 seats and a table, soft; parties like it · rqkids Children's corner  children play until their food is there
      rqcoat Coat stand        hats hang there · rqcart Cake trolley  the waiter wheels it to the tables: something sweet at once
-   One more: a line in L below, its shapes with zxStyled, its place in RXB.look and its use in -4 or -5. RXB.st(rec) = what a placed thing is doing right now (never saved). Test: tools/restaurant/lot/skill.js */
+   One more: a line in L below, its shapes with zxStyled, its place in RXB.look and its use in -4 or -5, its answer to the owner's own right click in -7-poke. RXB.st(rec) = what a placed thing is doing right now (never saved). Test: tools/restaurant/lot/skill.js */
 var RXB={W:new WeakMap(),st:rec=>{let s=rec&&RXB.W.get(rec);if(!s){s={run:0};if(rec)RXB.W.set(rec,s);}return s;},now:()=>performance.now()/1000,
  /* which dishes the two machines take over from the stove */DO:{rqoven:['f_pizza','f_lasagna','f_empanadas','f_roast','f_applepie','f_carrotcake'],rqgrill:['f_burger','f_pancakes','f_omelette','f_kebab','f_fishchips','f_patacones','f_tigrillo','f_bolon']},SET:12,quick:.85,L:[]};
 {

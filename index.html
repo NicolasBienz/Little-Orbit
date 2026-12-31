@@ -1376,7 +1376,7 @@ body:has(#wrPan:not([hidden])) #bpTip{display:none}
 .clP .arG.pk{margin:0}@media (max-height:680px){#clsPan .clW .arE{height:22px;font-size:12px}#clsPan .arA{min-height:50px;padding:4px 8px;grid-template-columns:36px 1fr auto}.arA i,.arA i svg{width:36px;height:36px}#clsPan .clK .p i{height:26px}#clsPan .clK .p i svg{width:28px;height:28px}#clsPan .clK .p .e{width:26px;height:26px!important}.arP section{padding:9px}.clBox:has(.clD) .clK .p b{font-size:10.5px}}
 @media (max-height:680px){.clBox:has(.clD) .clW .st{max-height:22px;overflow:hidden}}
 .arA i img{width:100%;height:100%;object-fit:contain}.arE img{width:20px;height:20px;object-fit:contain}.arA em{max-width:74px;text-align:center;line-height:1.15}
-@media (max-height:480px){.clBox{overflow-y:auto}.clBox>*{flex-shrink:0}}   /* a very low window: the whole card scrolls */
+@media (max-height:539px),(max-width:959px) and (max-height:680px){.clBox{overflow-y:auto}.clBox>*{flex-shrink:0}.clBox .clP{flex-shrink:0;max-height:200px}#clsPan .clBox footer{position:sticky;bottom:0;z-index:3}}   /* a very low or small window: the whole card scrolls, Back and Go stay in sight */
 
 /* armour: his figure in the suit of the class (13zy-class-5armor) */
 .clT{display:grid;grid-template-columns:minmax(118px,17%) minmax(0,1fr);gap:10px}.clU{display:flex;flex-direction:column;gap:10px;min-width:0}
