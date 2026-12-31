@@ -25,14 +25,11 @@ Last: speed and memory (tour of 11 planets: no leak, 81 to 201 MB heap with ever
 - Seen, left as it is: a right click on the bare floor inside a light ring switches the ring.
 
 ## Running now
-31 December, evening UTC. Online and in main: everything up to 9983203. On this branch and not online yet: playing with friends, step 1 (`tools/friends/PLAN.md`, notes/friends.md), 24 new dishes, the restaurant's own menu card, power lines, more room in the online version.
+31 December, 23:00 UTC. Online (1798757962-9ba9) and in main (3664a66): everything up to there, with playing with friends, step 1 (visits), 24 new dishes, the restaurant's own menu card, power lines, the recorded band in jukebox and car radio. On this branch and not online yet: step 2 (building together).
 | what (the user's words) | who | where |
 |---|---|---|
-| friends: the planet at a friend's, the visit, everything together | lead | 13zy-co-1core, -2world, -3visit; tools/friends/visit.py, host.js, things.py |
-| friends: what one uses all can use (merged up to d547727); last look over everything, weapon texts | helper | claude/items-friends-use, 13zy-co-5use |
-| friends: living things of stage, zoo, hotel, fair at a guest's (merged up to 38a3529); last looks | helper | claude/items-friends-crowd, 13zy-co-6crowd* |
-| friends build with you (step 2) | helper | claude/items-friends-build, 13zy-co-8build* |
-| friends: flying out and fighting together (step 3), first the War Zone | helper | claude/items-friends-out, 13zy-co-9out-* |
+| friends build with you (step 2): merged, last test with two real apps | lead, helper | claude/items-friends-build, 13zy-co-8build* |
+| friends: flying out and fighting together (step 3): the War Zone works, now the Maze, then the Red Monster | helper | claude/items-friends-out, 13zy-co-9out-* |
 
 Done and merged: the direct line (13zy-co-0line), the planet at a friend's and the visit (-1core to -3visit; the host's window may be covered: -2zhide), seeing each other (-4people), the screens with "Copy report" (-7screen), the script folder (`script/`, tools/script), 24 new dishes (13zx-food2-*), power lines (13zx-pline-*), the restaurant's menu card (13zx-biz-rest-8-menu*).
 
