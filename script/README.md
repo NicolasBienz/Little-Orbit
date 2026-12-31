@@ -121,6 +121,7 @@ Not here: names and prices of things in the building menu, what skills and thing
 | The Magpie | A thief on the roofs | [Over the roofs: the Magpie](05-inkwell/17-over-the-roofs.md) |
 | The Draughtsman | He draws all this | [The long story, part two](05-inkwell/19-the-long-story-part-two.md) |
 | Somebody gruff, sly, grand, nervous, cool or sweet | Whoever of the twenty speaks that way (who that is stands on [their page](05-inkwell/02-the-people.md)) | [How the people of Inkwell say hello](05-inkwell/03-saying-hello.md) · [The detective: naming somebody](05-inkwell/05-naming-somebody.md) · [The detective: the evening after](05-inkwell/06-the-evening-after.md) · [The detective: “Where were you?”](05-inkwell/07-where-were-you.md) · [The detective's other questions](05-inkwell/08-more-questions.md) · [The detective: reasons, finds and silence](05-inkwell/09-reasons-and-silence.md) · [Supper, presents and your name in town](05-inkwell/21-supper-and-presents.md) |
+| The Daily Blot | The newspaper of the town. You write half of it | [Arriving in Inkwell](05-inkwell/01-hello.md) · [The reporter](05-inkwell/11-reporter.md) |
 | Victims, suspects, witnesses | In every case others of the twenty | [The detective](05-inkwell/04-detective.md) · [The detective: naming somebody](05-inkwell/05-naming-somebody.md) · [The detective: the evening after](05-inkwell/06-the-evening-after.md) · [The detective: “Where were you?”](05-inkwell/07-where-were-you.md) · [The detective's other questions](05-inkwell/08-more-questions.md) · [The detective: reasons, finds and silence](05-inkwell/09-reasons-and-silence.md) · [The reporter](05-inkwell/11-reporter.md) · [The reporter's stories, one to ten](05-inkwell/12-stories-one.md) · [The reporter's stories, eleven to twenty](05-inkwell/13-stories-two.md) |
 | The audience | They watch the magician | [The stage magician](05-inkwell/15-magician.md) |
 | Passengers | They ride in your cab | [The cab driver](05-inkwell/16-cab-driver.md) |
@@ -144,15 +145,18 @@ Not here: names and prices of things in the building menu, what skills and thing
 | Señorita Pilar | Owner of the store, always in a sale | [Señorita Pilar](07-bolon/04-senorita-pilar.md) · [The job centre and the big pan](07-bolon/07-a-job-on-bolon.md) · [Restaurant: surprises, special shifts and the exam](07-bolon/11-restaurant-surprises.md) · [Hotel: surprises and the exam](07-bolon/13-hotel-surprises.md) · [Store: shelves, till, advice, window, manager](07-bolon/14-store-shifts.md) · [Store: surprises and the exam](07-bolon/15-store-surprises.md) |
 | Profe Tito | Owner of the zoo. He whispers, the animals are thinking | [Profe Tito](07-bolon/05-profe-tito.md) · [The job centre and the big pan](07-bolon/07-a-job-on-bolon.md) · [Restaurant: surprises, special shifts and the exam](07-bolon/11-restaurant-surprises.md) · [Hotel: surprises and the exam](07-bolon/13-hotel-surprises.md) · [Store: surprises and the exam](07-bolon/15-store-surprises.md) |
 | Capitán Globo | Owner of the theme park, came on four hundred balloons | [Capitán Globo](07-bolon/06-capitan-globo.md) · [The job centre and the big pan](07-bolon/07-a-job-on-bolon.md) · [Restaurant: surprises, special shifts and the exam](07-bolon/11-restaurant-surprises.md) · [Hotel: surprises and the exam](07-bolon/13-hotel-surprises.md) · [Store: surprises and the exam](07-bolon/15-store-surprises.md) |
-| Visitors | They walk about in the streets | [Arriving on Bolon](07-bolon/01-hello.md) |
-| Guests and customers | In the restaurant, the hotel, the store and the theme park | [Doña Meche](07-bolon/02-dona-meche.md) · [Don Ernesto](07-bolon/03-don-ernesto.md) · [Restaurant: the tables](07-bolon/08-restaurant-tables.md) · [Restaurant: the kitchen and the till](07-bolon/09-restaurant-kitchen.md) · [Restaurant: the shift leader](07-bolon/10-restaurant-shift-leader.md) · [Restaurant: surprises, special shifts and the exam](07-bolon/11-restaurant-surprises.md) · [Hotel: porter, housekeeping, reception, room service, manager](07-bolon/12-hotel-shifts.md) · [Hotel: surprises and the exam](07-bolon/13-hotel-surprises.md) · [Store: shelves, till, advice, window, manager](07-bolon/14-store-shifts.md) · [Store: surprises and the exam](07-bolon/15-store-surprises.md) · [The theme park](07-bolon/17-park-shifts.md) |
+| Visitors | They walk about in the streets | [Arriving on Bolon](07-bolon/01-hello.md) · [The theme park](07-bolon/17-park-shifts.md) |
+| Guests and customers | In the restaurant, the hotel, the store and the theme park | [Doña Meche](07-bolon/02-dona-meche.md) · [Don Ernesto](07-bolon/03-don-ernesto.md) · [Señorita Pilar](07-bolon/04-senorita-pilar.md) · [Restaurant: the tables](07-bolon/08-restaurant-tables.md) · [Restaurant: the kitchen and the till](07-bolon/09-restaurant-kitchen.md) · [Restaurant: the shift leader](07-bolon/10-restaurant-shift-leader.md) · [Restaurant: surprises, special shifts and the exam](07-bolon/11-restaurant-surprises.md) · [Hotel: porter, housekeeping, reception, room service, manager](07-bolon/12-hotel-shifts.md) · [Hotel: surprises and the exam](07-bolon/13-hotel-surprises.md) · [Store: shelves, till, advice, window, manager](07-bolon/14-store-shifts.md) · [Store: surprises and the exam](07-bolon/15-store-surprises.md) · [The theme park](07-bolon/17-park-shifts.md) |
+| The girl at La Crocante | She sells you the ingredients | [Arriving on Bolon](07-bolon/01-hello.md) |
+| A waiter | You send him, he runs | [Restaurant: the shift leader](07-bolon/10-restaurant-shift-leader.md) |
 | The regulars of El Bolón de Oro | Abuela Rosa, Rocket-taxi Pepe, Señora Plutarca, the Gómez twins, Luna the astronaut, Conde Yuca, Nina, Max Mofongo | [Restaurant: the tables](07-bolon/08-restaurant-tables.md) |
+| The parrot | It orders too | [Restaurant: the kitchen and the till](07-bolon/09-restaurant-kitchen.md) |
 | Señor Quejido | A guest who always finds something wrong | [Hotel: porter, housekeeping, reception, room service, manager](07-bolon/12-hotel-shifts.md) · [Store: shelves, till, advice, window, manager](07-bolon/14-store-shifts.md) |
 | Pico and Paco | Two boys in the hotel. Pillows | [Hotel: porter, housekeeping, reception, room service, manager](07-bolon/12-hotel-shifts.md) · [Hotel: surprises and the exam](07-bolon/13-hotel-surprises.md) · [Store: surprises and the exam](07-bolon/15-store-surprises.md) |
 | Tía Rosaura, Capitán Mareo, Doña Perla, Tito Trueque | Regulars of the hotel | [Hotel: porter, housekeeping, reception, room service, manager](07-bolon/12-hotel-shifts.md) |
 | Lupe | Works in the hotel | [Hotel: surprises and the exam](07-bolon/13-hotel-surprises.md) |
 | The lady in dark glasses | She is nobody, she says | [Hotel: surprises and the exam](07-bolon/13-hotel-surprises.md) |
-| The penguin | Noot | [Hotel: surprises and the exam](07-bolon/13-hotel-surprises.md) |
+| The penguin and its keeper | Noot | [Hotel: surprises and the exam](07-bolon/13-hotel-surprises.md) |
 | The food critic and the health inspector | They come to the restaurant to judge it | [Restaurant: surprises, special shifts and the exam](07-bolon/11-restaurant-surprises.md) |
 | Somebody in a long coat | He rustles | [Store: surprises and the exam](07-bolon/15-store-surprises.md#the-long-coat) |
 
@@ -219,11 +223,14 @@ Not here: names and prices of things in the building menu, what skills and thing
 | Clatter | He has the shop with the real guns and doesn't hear well | [The people on the plaza](11-war-zone/04-people-on-the-plaza.md#clatter) |
 | Kostas | A cook who ran away from the Spartans | [The people on the plaza](11-war-zone/04-people-on-the-plaza.md#kostas-the-cook) · [On the road between the places](11-war-zone/10-on-the-road.md) |
 | Melpo, Thanasis and Dora | A hairdresser, a poet and a plumber who ran away too | [On the road between the places](11-war-zone/10-on-the-road.md) |
+| Big Aris, Quick Dimos, Leonidas Junior and Iron Zoe | Spartans who want to fight you man to man | [On the road between the places](11-war-zone/10-on-the-road.md) |
 | The Spartans | The other side. They march, shout and complain about their feet | [The Spartans](11-war-zone/05-the-spartans.md) · [The Champion and the Bronze Rooster](11-war-zone/08-the-champion-and-the-rooster.md) · [On the road between the places](11-war-zone/10-on-the-road.md) |
 | Your recruits | You free them, they walk with you and talk | [Your recruits](11-war-zone/06-your-recruits.md) |
 | The enemy's generals | Espresso, Woofington, Boing, Drizzle, Lather and Seconds | [The enemy's generals](11-war-zone/09-the-enemys-generals.md) |
 | Bouncing Nikos, Aunt Barka and four more | Special Spartans with a price on their heads | [Bounties](11-war-zone/12-bounties.md) |
 | Captain Halftime | He plays football in the middle of a war | [On the road between the places](11-war-zone/10-on-the-road.md) |
+| The football players | From both sides | [On the road between the places](11-war-zone/10-on-the-road.md) |
+| Thieves and the horn blower | They come at night | [Night raids](11-war-zone/11-night-raids.md#the-horn-blower) |
 
 ### The Maze
 
@@ -254,6 +261,7 @@ Not here: names and prices of things in the building menu, what skills and thing
 | Inés | Writes love letters for other people, and parking tickets | [The regulars of your restaurant](13-your-own-business/02-the-regulars.md#inés) |
 | Rey | Was a king once, in a school play | [The regulars of your restaurant](13-your-own-business/02-the-regulars.md#rey) |
 | Guests of your party | What they say stands over their heads | [Your store, hotel, zoo and theme park](13-your-own-business/04-store-hotel-zoo-and-theme-park.md) · [Your party](13-your-own-business/05-your-party.md) · [Your party: trouble, the end and the guest book](13-your-own-business/06-your-party-later.md) |
+| The teacher of a school class | She asks for an animal | [Busy times, groups and goals](13-your-own-business/03-busy-times-and-groups.md) |
 
 ## Change a line
 

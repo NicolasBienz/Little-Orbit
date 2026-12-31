@@ -1,5 +1,5 @@
 /* What index.mjs can't find out by itself: a few words about every folder and every character.
-   folders: [folder, its name, what happens there (half a line, for the index), when the player gets there (one or two lines, for the folder's own page), its place on the list "Who speaks"]
+   folders: [folder, its name, what happens there (half a line, for the index), when the player gets there (one or two lines, for the folder's own page)]
    people: {folder: [[name, who that is, how he's called on the pages (**NAME:** or a cell of a table; several with |), only in these folders (optional)]]}
      The links to the pages are found by themselves: every page on which one of these names stands before a colon or alone in a cell of a table, or as a heading.
      A name with + in front is a page without the name on it: '+01-provisional-home/04-the-alien-helper'. */
@@ -33,12 +33,12 @@ export const people={
 '02-new-home':[
 ['The marmot','He yodels, likes cheese and chocolate, and can go with you','THE MARMOT|Yodelling marmot|+02-new-home/02-the-marmot'],
 ['Cool Ass Monkey','He walks around on New Home as if he owned it. He doesn\'t speak','COOL ASS MONKEY|Cool Ass Monkey'],
-['Robots at home','Robots from Mecharis who moved in with you','A ROBOT WHO WORKS WITH HIS HANDS|WORKS WITH HIS HANDS|PORTER|SWEEPER|LAMPLIGHTER|POSTMAN|ROBOT','02-new-home'],
+['Robots at home','Robots from Mecharis who moved in with you','A ROBOT WHO WORKS WITH HIS HANDS|WORKS WITH HIS HANDS|A PORTER|PORTER|A SWEEPER|SWEEPER|A LAMPLIGHTER|LAMPLIGHTER|A POSTMAN|POSTMAN|ROBOT','02-new-home'],
 ],
 '03-pips-planet':[
 ['Pip','Farmer, neighbour, best friend','PIP|Pip|+03-pips-planet/03-what-you-can-answer|+03-pips-planet/08-plans-and-orders|+03-pips-planet/11-letters'],
 ['Pip\'s cousins','They come to the harvest festival. They look nothing alike','Pip\'s cousins'],
-['Bloop, Zib, Oona and Fnip','Aliens who land at the market stall and don\'t know the words','BLOOP|THE NEIGHBOUR'],
+['Bloop, Zib, Oona and Fnip','Aliens who land at the market stall and don\'t know the words','BLOOP|ZIB|OONA|FNIP|THE NEIGHBOUR'],
 ],
 '04-corner-store':[
 ['Mo Mortar','The foreman at the dark triangle','MO MORTAR'],
@@ -72,7 +72,8 @@ export const people={
 ['Rex Reel','Leading man of the Reel Theatre','REX REEL'],
 ['The Magpie','A thief on the roofs','THE MAGPIE'],
 ['The Draughtsman','He draws all this','THE DRAUGHTSMAN'],
-['Somebody gruff, sly, grand, nervous, cool or sweet','Whoever of the twenty speaks that way (who that is stands on [their page](05-inkwell/02-the-people.md))','GRUFF'],
+['Somebody gruff, sly, grand, nervous, cool or sweet','Whoever of the twenty speaks that way (who that is stands on [their page](05-inkwell/02-the-people.md))','GRUFF|SLY|GRAND|NERVOUS|COOL|SWEET','05-inkwell'],
+['The Daily Blot','The newspaper of the town. You write half of it','THE DAILY BLOT'],
 ['Victims, suspects, witnesses','In every case others of the twenty','VICTIM|SUSPECT|WITNESS'],
 ['The audience','They watch the magician','AUDIENCE'],
 ['Passengers','They ride in your cab','PASSENGER'],
@@ -90,15 +91,18 @@ export const people={
 ['Señorita Pilar','Owner of the store, always in a sale','PILAR|PILAR, ON THE LOUDSPEAKER|PILAR, FROM THE DECKCHAIR'],
 ['Profe Tito','Owner of the zoo. He whispers, the animals are thinking','PROFE TITO'],
 ['Capitán Globo','Owner of the theme park, came on four hundred balloons','CAPITÁN GLOBO'],
-['Visitors','They walk about in the streets','A VISITOR'],
-['Guests and customers','In the restaurant, the hotel, the store and the theme park','A GUEST|AN ANGRY GUEST|A CUSTOMER|SOMEBODY ON THE RIDE','07-bolon'],
-['The regulars of El Bolón de Oro','Abuela Rosa, Rocket-taxi Pepe, Señora Plutarca, the Gómez twins, Luna the astronaut, Conde Yuca, Nina, Max Mofongo','Abuela Rosa'],
+['Visitors','They walk about in the streets','A VISITOR|THE VISITORS','07-bolon'],
+['Guests and customers','In the restaurant, the hotel, the store and the theme park','A GUEST|AN ANGRY GUEST|A CUSTOMER|SOMEBODY ON THE RIDE|SOMEBODY IN THE STORE|SOMEBODY|ANYBODY ELSE|SOMEBODY ELSE|THE ONE|THE OTHER|A MOTHER|A CHILD|THE CHILD|IN THE LIFT','07-bolon'],
+['The girl at La Crocante','She sells you the ingredients','LA CROCANTE'],
+['A waiter','You send him, he runs','A WAITER','07-bolon'],
+['The regulars of El Bolón de Oro','Abuela Rosa, Rocket-taxi Pepe, Señora Plutarca, the Gómez twins, Luna the astronaut, Conde Yuca, Nina, Max Mofongo','Abuela Rosa|A REGULAR','07-bolon'],
+['The parrot','It orders too','THE PARROT'],
 ['Señor Quejido','A guest who always finds something wrong','SEÑOR QUEJIDO'],
 ['Pico and Paco','Two boys in the hotel. Pillows','PICO AND PACO|PICO','07-bolon'],
-['Tía Rosaura, Capitán Mareo, Doña Perla, Tito Trueque','Regulars of the hotel','TÍA ROSAURA'],
+['Tía Rosaura, Capitán Mareo, Doña Perla, Tito Trueque','Regulars of the hotel','TÍA ROSAURA|CAPITÁN MAREO|DOÑA PERLA|TITO TRUEQUE'],
 ['Lupe','Works in the hotel','LUPE','07-bolon'],
 ['The lady in dark glasses','She is nobody, she says','THE LADY'],
-['The penguin','Noot','THE PENGUIN'],
+['The penguin and its keeper','Noot','THE PENGUIN|THE KEEPER','07-bolon'],
 ['The food critic and the health inspector','They come to the restaurant to judge it','THE CRITIC|THE INSPECTOR'],
 ['Somebody in a long coat','He rustles','THE LONG COAT'],
 ],
@@ -114,7 +118,7 @@ export const people={
 ['Aurelio','Master of the lamplighters a hundred years ago. You only read a page of his','PAGE NINE'],
 ['Farolito','A dragon like a paper lantern. He snores, sneezes and barks','+08-lumbra/08-farolito'],
 ['The candle people','They live in the village: Pabilo, Cerita, Vela, Don Sebo and ten more','A CANDLE PERSON'],
-['Sebito, Mechita, Ceniza, Cirio the Tall, Chispita, Professor Yesca','Your rivals at the School of Magic','Sebito'],
+['Sebito, Mechita, Ceniza, Cirio the Tall, Chispita, Professor Yesca','Your rivals at the School of Magic','Sebito|THE RIVAL','08-lumbra'],
 ['Animals and night creatures','You hear them when you hold the candle wand','A hen'],
 ],
 '09-mecharis':[
@@ -128,7 +132,7 @@ export const people={
 ['Old Grumbold','An old stove who watches','OLD GRUMBOLD|Old Grumbold'],
 ['Grandpa Sprocket','The oldest robot. You have to wind him up','GRANDPA SPROCKET|Grandpa Sprocket'],
 ['Nutmeg','A child who plays in the square','NUTMEG|Nutmeg'],
-['The robots of Cogtown','Forty-eight of them: welders, porters, sweepers, lamplighters, postmen, children','ROBOT|A WELDER|A ROBOT','09-mecharis|00-cutscenes'],
+['The robots of Cogtown','Forty-eight of them: welders, porters, sweepers, lamplighters, postmen, children','ROBOT|A WELDER|A ROBOT|A PORTER|A SWEEPER|A LAMPLIGHTER|A POSTMAN|A CHILD','09-mecharis|00-cutscenes'],
 ['The captains of the cargo ships','Bilge, Foghorn, Lulu Funnel, Pontoon and Barnacle Bea','CAPTAIN','09-mecharis'],
 ['The planet','Asleep for three hundred years','THE PLANET'],
 ],
@@ -152,17 +156,20 @@ export const people={
 ['Private Giggle','He tells jokes','PRIVATE GIGGLE'],
 ['Clatter','He has the shop with the real guns and doesn\'t hear well','CLATTER'],
 ['Kostas','A cook who ran away from the Spartans','KOSTAS'],
-['Melpo, Thanasis and Dora','A hairdresser, a poet and a plumber who ran away too','MELPO, HAIRDRESSER|MELPO'],
+['Melpo, Thanasis and Dora','A hairdresser, a poet and a plumber who ran away too','MELPO, HAIRDRESSER|MELPO|THANASIS, POET|THANASIS|DORA, PLUMBER|DORA'],
+['Big Aris, Quick Dimos, Leonidas Junior and Iron Zoe','Spartans who want to fight you man to man','HE','11-war-zone'],
 ['The Spartans','The other side. They march, shout and complain about their feet','SPARTAN|SOLDIER'],
 ['Your recruits','You free them, they walk with you and talk','RECRUIT|PRISONER','11-war-zone'],
 ['The enemy\'s generals','Espresso, Woofington, Boing, Drizzle, Lather and Seconds','General Espresso'],
 ['Bouncing Nikos, Aunt Barka and four more','Special Spartans with a price on their heads','Bouncing Nikos'],
 ['Captain Halftime','He plays football in the middle of a war','CAPTAIN HALFTIME'],
+['The football players','From both sides','PLAYER','11-war-zone'],
+['Thieves and the horn blower','They come at night','THIEF|THE HORN BLOWER'],
 ],
 '12-the-maze':[
 ['Mungo','He has the stall in the camp','MUNGO'],
 ['Old Tuva','She sits by the fire and knows the story of the Maze','OLD TUVA|+12-the-maze/04-the-mural'],
-['The lost explorers','Bo, Ines, Rolf, Gudrun, Teo, Marguerite, Kasimir, Lotte, Professor Pim, Wanda, Otto and Salome','EXPLORER|BO','12-the-maze'],
+['The lost explorers','Bo, Ines, Rolf, Gudrun, Teo, Marguerite, Kasimir, Lotte, Professor Pim, Wanda, Otto and Salome','EXPLORER|BO|INES|ROLF|GUDRUN|TEO|MARGUERITE|KASIMIR|LOTTE|PROFESSOR PIM|WANDA|OTTO|SALOME','12-the-maze'],
 ['Somebody in a cage','The key hangs beside sleeping monsters','PRISONER','12-the-maze'],
 ['Pfennig','He sells things in the dark','PFENNIG'],
 ['Rattles','A skeleton with a green hat who plays dice','RATTLES'],
@@ -182,5 +189,6 @@ export const people={
 ['Inés','Writes love letters for other people, and parking tickets','INÉS','13-your-own-business'],
 ['Rey','Was a king once, in a school play','REY'],
 ['Guests of your party','What they say stands over their heads','GUEST|GUEST WITHOUT A TICKET','13-your-own-business'],
+['The teacher of a school class','She asks for an animal','THE TEACHER'],
 ],
 };

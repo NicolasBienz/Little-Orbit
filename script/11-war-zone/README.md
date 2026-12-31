@@ -15,8 +15,8 @@ One of the story worlds: every new level of your rocket opens one of them, and y
 | [The front](07-the-front.md) | [Messages](07-the-front.md#messages) · [They want it back](07-the-front.md#they-want-it-back) | The screen | 36 |
 | [The Champion and the Bronze Rooster](08-the-champion-and-the-rooster.md) | [The Spartan Champion](08-the-champion-and-the-rooster.md#the-spartan-champion) · [The Bronze Rooster](08-the-champion-and-the-rooster.md#the-bronze-rooster) · [Peace](08-the-champion-and-the-rooster.md#peace) | The Spartans | 20 |
 | [The enemy's generals](09-the-enemys-generals.md) | [What his soldiers shout](09-the-enemys-generals.md#what-his-soldiers-shout) · [The order of the week](09-the-enemys-generals.md#the-order-of-the-week) | The enemy's generals | 44 |
-| [On the road between the places](10-on-the-road.md) | [The supply balloon](10-on-the-road.md#the-supply-balloon) · [Somebody has run away from the war](10-on-the-road.md#somebody-has-run-away-from-the-war) · [Man to man](10-on-the-road.md#man-to-man) · [Football](10-on-the-road.md#football) | The Spartans, Kostas, Melpo, Thanasis and Dora, Captain Halftime | 53 |
-| [Night raids](11-night-raids.md) | [The thieves](11-night-raids.md#the-thieves) · [The horn blower](11-night-raids.md#the-horn-blower) | The screen | 18 |
+| [On the road between the places](10-on-the-road.md) | [The supply balloon](10-on-the-road.md#the-supply-balloon) · [Somebody has run away from the war](10-on-the-road.md#somebody-has-run-away-from-the-war) · [Man to man](10-on-the-road.md#man-to-man) · [Football](10-on-the-road.md#football) | Melpo, Thanasis and Dora, The Spartans, Kostas, The football players, Captain Halftime, Big Aris, Quick Dimos, Leonidas Junior and Iron Zoe | 53 |
+| [Night raids](11-night-raids.md) | [The thieves](11-night-raids.md#the-thieves) · [The horn blower](11-night-raids.md#the-horn-blower) | Thieves and the horn blower | 18 |
 | [Bounties](12-bounties.md) | [What is different this time](12-bounties.md#what-is-different-this-time) | Bouncing Nikos, Aunt Barka and four more | 19 |
 | [The arena and the shooting ranges](13-the-arena-and-the-ranges.md) | [The arena](13-the-arena-and-the-ranges.md#the-arena) · [The shooting range](13-the-arena-and-the-ranges.md#the-shooting-range) · [The gun range](13-the-arena-and-the-ranges.md#the-gun-range) | The screen | 25 |
 | [Contracts and ranks](14-contracts-and-ranks.md) | [The contracts](14-contracts-and-ranks.md#the-contracts) · [Your rank](14-contracts-and-ranks.md#your-rank) | The screen | 19 |
@@ -33,8 +33,11 @@ One of the story worlds: every new level of your rocket opens one of them, and y
 | Clatter | He has the shop with the real guns and doesn't hear well | [The people on the plaza](04-people-on-the-plaza.md#clatter) |
 | Kostas | A cook who ran away from the Spartans | [The people on the plaza](04-people-on-the-plaza.md#kostas-the-cook) · [On the road between the places](10-on-the-road.md) |
 | Melpo, Thanasis and Dora | A hairdresser, a poet and a plumber who ran away too | [On the road between the places](10-on-the-road.md) |
+| Big Aris, Quick Dimos, Leonidas Junior and Iron Zoe | Spartans who want to fight you man to man | [On the road between the places](10-on-the-road.md) |
 | The Spartans | The other side. They march, shout and complain about their feet | [The Spartans](05-the-spartans.md) · [The Champion and the Bronze Rooster](08-the-champion-and-the-rooster.md) · [On the road between the places](10-on-the-road.md) |
 | Your recruits | You free them, they walk with you and talk | [Your recruits](06-your-recruits.md) |
 | The enemy's generals | Espresso, Woofington, Boing, Drizzle, Lather and Seconds | [The enemy's generals](09-the-enemys-generals.md) |
 | Bouncing Nikos, Aunt Barka and four more | Special Spartans with a price on their heads | [Bounties](12-bounties.md) |
 | Captain Halftime | He plays football in the middle of a war | [On the road between the places](10-on-the-road.md) |
+| The football players | From both sides | [On the road between the places](10-on-the-road.md) |
+| Thieves and the horn blower | They come at night | [Night raids](11-night-raids.md#the-horn-blower) |
