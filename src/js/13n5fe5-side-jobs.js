@@ -20,7 +20,7 @@ const LOOK={
  flour:q=>{const r=rnd(52);q.s(.075,0xfbf6ea,0,.003,0,1.5,.10,.95,20);q.s(.045,0xffffff,.055,.004,.028,1.3,.22,1,16);for(let i=0;i<14;i++){const a=r()*6.283,d=.09+.09*r();q.s(.005+.007*r(),0xfbf6ea,Math.cos(a)*d*1.3,.003,Math.sin(a)*d*.8,1.2,.4,1,7);}},
  broom:q=>{q.tube([[0,.14,0],[.004,.62,0],[0,1.18,0]],.0145,0xa8693a,16,10);q.s(.018,0xd8403a,0,1.185,0,1,1,1,12);q.c(.040,.050,0xd8403a,0,.155,0,0,0,0,.028,18);const r=rnd(9);for(let i=0;i<22;i++){const x=(i%11-5)/5,z=i<11?-.014:.014;q.tube([[x*.036,.150,z],[x*.095,.080,z*1.8],[x*.150+(r()-.5)*.014,.004,z*2.6]],.0112,i%3?0xe6b95a:0xd3a042,6,6);}q.b(.135,.012,.062,0xb9432e,0,.112,0,0,0,0,.005);},
  cloth:q=>{q.b(.155,.018,.115,0xfff7e4,0,.012,0,0,0,0,.008);q.b(.150,.014,.050,0xf2e6cc,.002,.027,-.030,0,.03,0,.006);for(const x of[-.05,0,.05])q.b(.012,.019,.117,0xd8403a,x,.0125,0,0,0,0,.004);}};
-const mesh=k=>{const g=new THREE.Group();supMesh(g,'wsj_'+k,LOOK[k],{ink:{broom:.006,cloth:.004}[k]||.0025});g.traverse(o=>{o.raycast=()=>{};o.castShadow=false;});return g;};
+const mesh=k=>{const g=new THREE.Group();supMesh(g,'wsj_'+k,LOOK[k],{ink:{broom:.006,cloth:.004}[k]||.0025});g.traverse(o=>{o.raycast=()=>{};o.castShadow=false;});g.userData.co='wsj.'+k;return g;};(RSL.MK=RSL.MK||{}).wsj=k=>Object.hasOwn(LOOK,k)?mesh(k):null;
 /* y up, z along f */
 const put=(o,p,f,tilt=0,roll=0)=>{_u.copy(p).normalize();_w.copy(f).addScaledVector(_u,-f.dot(_u)).normalize();_m.makeBasis(_x.crossVectors(_u,_w),_u,_w);o.position.copy(p);o.quaternion.setFromRotationMatrix(_m);if(tilt)o.rotateX(tilt);if(roll)o.rotateZ(roll);};
 let TL={};const tool=(k,V)=>{let o=TL[k];if(!o){o=TL[k]=mesh(k);o.visible=false;}if(o.parent!==V.root)V.root.add(o);return o;};

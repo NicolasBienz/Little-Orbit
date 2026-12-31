@@ -74,6 +74,7 @@ const put=(t,k,r)=>{
     if(r===null)delete state[k];else state[k]=r;if(k==='size'||k==='theme')big=1;else if(k==='water')wet=1;else if(k==='paths')path1=1;else if(k==='name'&&WORLDS.friend)WORLDS.friend.name=r;return;}
   const M=state[t]||(state[t]={}),o=M[k];
   if(t==='items'){if(k==='myrocket'||own(o)&&o)return;if(r===null){if(k.startsWith('wz'))WCL.back(k);else if(o){delete M[k];redo.add(k);}return;}if(o&&JSON.stringify(o)===JSON.stringify(r))return;const old=o&&{...o};M[k]=o?into(o,r):r;const f=COW.on[r.type];if(old&&f&&old.type===r.type&&objs.items.has(k)){try{if(f(k,M[k],old)===true)return;}catch(e){console.error('friends',r.type,e);}}redo.add(k);return;}
+  /* a window's wings, a door that stays open: nothing to build */if((t==='windows'||t==='doors')&&o&&r&&COW.on[t]){if(JSON.stringify(o)===JSON.stringify(r))return;const old={...o};into(o,r);if(COW.on[t](k,o,old)===true)return;}
   if(HOUSE.has(t)&&!mark){mark=1;try{if(!LND.on&&!LND.q.length)houseMark();}catch(e){}}
   if(t==='lots'){if(r===null){delete M[k];lotRedo.add(k);return;}const lab=o&&[...new Set([...Object.keys(o),...Object.keys(r)])].every(q=>LABEL.has(q)||JSON.stringify(o[q])===JSON.stringify(r[q]));M[k]=o?into(o,r):r;if(!lab)lotRedo.add(k);return;}
   if(r===null)delete M[k];else M[k]=o?into(o,r):r;if(t==='bridges')sky1=1;else if(t==='fills')fill1=1;else if(t==='plines')line1=1;else house=1;};
@@ -92,7 +93,7 @@ const learnAll=()=>{L=new Map();for(const t of TAB){const M=new Map();for(const 
 const fix=(t,k,r,s)=>{COW.heals++;const n=performance.now();let b=COW.sick.get(t+k);if(!b||n-b.t>3e4)COW.sick.set(t+k,b={n:0,t:n,s:r&&r.type||t});if(++b.n>6){if(b.n===7)console.warn('friends: it keeps changing here',t,k,b.s);return;}
   if(s===undefined){if(t==='items'&&!k.startsWith('wz')){delete state.items[k];redo.add(k);}else put(t,k,null);}else put(t,k,JSON.parse(s));};
 COW.sick=new Map();
-function*watch(){for(;;){let n=0;for(const t of TAB){const M=L.get(t),X=state[t]||{};for(const k of Object.keys(X)){const r=X[k];if(!r||t==='items'&&(COW.free.has(r.type)||r.tmp||calm.has(k)||redo.has(k))||learn.has(t+'\n'+k))continue;const w=M.get(k);let s=textOf(t,r);if(s===undefined&&w!==undefined&&r.wzq)s=JSON.stringify(r);/* his clock may be ahead */if(s!==w)fix(t,k,r,w===undefined?undefined:w);if(++n>=240){n=0;yield;}}
+function*watch(){for(;;){let n=0;for(const t of TAB){const M=L.get(t),X=state[t]||{};for(const k of Object.keys(X)){const r=X[k];if(!r||calm.has(k)||t==='items'&&(COW.free.has(r.type)||r.tmp||redo.has(k))||learn.has(t+'\n'+k))continue;const w=M.get(k);let s=textOf(t,r);if(s===undefined&&w!==undefined&&r.wzq)s=JSON.stringify(r);/* his clock may be ahead */if(s!==w)fix(t,k,r,w===undefined?undefined:w);if(++n>=240){n=0;yield;}}
     for(const k of[...M.keys()])if(!(k in X)&&!calm.has(k)&&!learn.has(t+'\n'+k)){fix(t,k,null,M.get(k));if(++n>=240){n=0;yield;}}}
   for(const[k,w]of L.get('*'))if(JSON.stringify(state[k])!==w&&!learn.has('*\n'+k))fix('*',k,null,w===undefined?'null':w);if(state.wild&&wildX(WX))COW.heals++;yield;}}
 CO.tick.push(dt=>{

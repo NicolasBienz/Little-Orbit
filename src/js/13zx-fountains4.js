@@ -23,6 +23,7 @@ function use(x){if(x.S.tap){drink(x);return;}const sh=showsOf(x),rec=x.rec;if(x.
  else if(sh){const i=sh.indexOf(styLook(x.def,rec).sh)+1;if(i>=sh.length){rec.fof=1;turn(x.S,false);}else{rec.lk={...(rec.lk||{}),s:styOf(rec).id,sh:sh[i]};x.S.show=NAMES.indexOf(sh[i]);}}
  else{rec.fof=1;turn(x.S,false);}cue('ftnValve');commit();}
 FNP.use=use;
+/* a friend switched it (13zy-co-5use): the water follows its record */FNP.shows=rec=>showsOf({def:ITEM_BY[rec.type],rec});FNP.to=(o,rec)=>{const S=o.userData.fnt,h=styLook(ITEM_BY[rec.type],rec).sh;if(!S)return false;if(S.on!==!rec.fof)turn(S,!rec.fof);if(h)S.show=NAMES.indexOf(h);return true;};
 /* ---- he drinks: a home scene like the washstand's (12q61). S.sip = {x, z where he stands, side 1 facing -x, m the water at his mouth | cup where his hands catch it, h his hands} in the fountain's metres ---- */
 function drink(x){const S=x.S;if(S.ice){toast('Frozen until spring');return;}if(NEED.use||fp.hs||HS.ask)return;const z=x.rec.sz||1;S.tapT=performance.now()/1000;turn(S,true);
  if(!S.sip||!TOON.tpl||z<.75||z>1.3||fp.swim){S.tapOff=S.tapT+3;sample('lum-gulp',{g:.3,at:.6});NEED.st=Math.min(staMax(),NEED.st+12);return;}
@@ -69,5 +70,5 @@ FNT.play=(dt,t)=>{next-=dt;if(next<=0){next=.5;look();}if(coin)coinTick(dt);bird
  for(const k of SND.keys())if(!live.has(k))sound(k,'',0,0,1);};
 {const f0=fpInteract;fpInteract=function(how){if(how==='key'||how==='click'&&!heldItem()){const x=reach();if(x){if(how==='key'){if(!x.rim){use(x);return;}}else if(toss(x))return;}}return f0(how);};}
 {const b0=updateBpTip0;let n=0,h='';updateBpTip0=function(el){if(n++%5===0){const x=reach();if(!x)h='';else{const sh=showsOf(x),i=sh?sh.indexOf(styLook(x.def,x.rec).sh):0,rc='<span><kbd class="rc" aria-label="Right click"></kbd>',a=x.S.ice?'':x.rim?rc+'Sit down</span>':rc+(x.rec.fof?'Switch on':sh&&i+1<sh.length?'Next: '+FNT.SHOW[sh[i+1]]:'Switch off')+'</span>';
-   if(x.S.tap){h=`<b>${esc(x.def.name)}</b>${x.S.ice?'<small>Frozen</small>':`<div class="keys">${rc}Drink</span></div>`}`;}else h=`<b>${esc(x.def.name)}</b>${x.S.ice?'<small>Frozen</small>':sh&&!x.rec.fof?`<small>${FNT.SHOW[sh[i]]}</small>`:''}<div class="keys">${a}${!x.S.ice&&!heldItem()&&x.S.O.Bs.length&&!x.S.hot?'<span><kbd>Click</kbd>Coin ₵1</span>':''}</div>`;}}if(h){if(el._fn!==h||!el.querySelector('b')){el.innerHTML=h;el._fn=h;}el.classList.add('on');return;}el._fn='';return b0(el);};}
+   if(x.S.tap){h=`<b>${esc(x.def.name)}</b>${x.S.ice?'<small>Frozen</small>':`<div class="keys">${rc}Drink</span></div>`}`;}else h=`<b>${esc(x.def.name)}</b>${x.S.ice?'<small>Frozen</small>':sh&&!x.rec.fof?`<small>${FNT.SHOW[sh[i]]}</small>`:''}<div class="keys">${a}${!x.S.ice&&state.visit!=='friend'&&!heldItem()&&x.S.O.Bs.length&&!x.S.hot?'<span><kbd>Click</kbd>Coin ₵1</span>':''}</div>`;}}if(h){if(el._fn!==h||!el.querySelector('b')){el.innerHTML=h;el._fn=h;}el.classList.add('on');return;}el._fn='';return b0(el);};}
 }

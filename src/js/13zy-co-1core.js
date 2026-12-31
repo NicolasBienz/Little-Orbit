@@ -22,9 +22,10 @@ const val=(v,L,deep=8)=>{if(--L.n<0||deep<0)throw new Error('too big');if(v===nu
   if(typeof v==='object'){const o={};for(const k of Object.keys(v)){if(NOKEY.has(k)||k.length>90||/[<>&"'`\\]/.test(k))continue;const r=val(v[k],L,deep-1);if(r!==undefined)o[k]=r;}return o;}return undefined;};
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:null;
 CO.C={txt,num,int,obj,val:(v,n=4000,deep=8)=>{try{return val(v,{n},deep);}catch(e){return undefined;}}};
-/* ================= what's kept ================= */
-const S=CO.S={code:'',n:'',fr:[]};let owed=0;
-{const o=obj((()=>{try{return STORE.get(KEY,null);}catch(e){return null;}})());if(o){S.code=typeof o.code==='string'&&/^[2-9A-HJ-NP-Z]{8}$/.test(o.code)?o.code:'';S.n=txt(o.n,14);if(Array.isArray(o.fr))S.fr=o.fr.filter(q=>obj(q)&&typeof q.code==='string'&&/^[2-9A-HJ-NP-Z]{8}$/.test(q.code)).slice(0,24).map(q=>({code:q.code,n:txt(q.n,14),pl:txt(q.pl,24),t:num(q.t,0,1e14)}));}}
+/* ================= what's kept ================= u = made up once for this game: somebody whose game crashed takes his old place again. Only hosts he visits get it */
+const UID=/^[a-z0-9]{16}$/,uid=()=>{if(!S.u){S.u=[...crypto.getRandomValues(new Uint8Array(16))].map(v=>(v%36).toString(36)).join('');keep();}return S.u;};
+const S=CO.S={code:'',n:'',u:'',fr:[]};let owed=0;
+{const o=obj((()=>{try{return STORE.get(KEY,null);}catch(e){return null;}})());if(o){S.code=typeof o.code==='string'&&/^[2-9A-HJ-NP-Z]{8}$/.test(o.code)?o.code:'';S.n=txt(o.n,14);S.u=UID.test(o.u)?o.u:'';if(Array.isArray(o.fr))S.fr=o.fr.filter(q=>obj(q)&&typeof q.code==='string'&&/^[2-9A-HJ-NP-Z]{8}$/.test(q.code)).slice(0,24).map(q=>({code:q.code,n:txt(q.n,14),pl:txt(q.pl,24),t:num(q.t,0,1e14)}));}}
 /* while he visits nothing may be saved (his own game is locked away): then as soon as he's back */
 const keep=CO.keep=()=>{if(STORE.lock){owed=1;return;}owed=0;try{STORE.set(KEY,S,true);}catch(e){}};
 CO.unlocked=()=>{if(owed)keep();};
@@ -62,8 +63,8 @@ const whoL=()=>[['h',myName(),CO.home1()?1:0,0],...[...CO.P.values()].map(p=>[p.
 const tell=()=>{if(CO.role==='host')CO.send('who',whoL(),{all:1});changed();};CO.tell=tell;
 CO.open=()=>{if(CO.role)return false;const w=CO.may().open;if(!CO.can()||w){CO.why=w;changed();return false;}if(!S.code){S.code=LINE.code();keep();}start('host');CO.st='opening';CO.hid0=CO.hid();
   CO.L=LINE.host(S.code,{v:CO.V,...mine(),l:look()},{state:s=>{CO.st=s==='closed'?null:s;if(s==='closed')end('lost');changed();},
-    hello:(lid,h)=>{h=obj(h);if(!h||h.v!==CO.V)return'version';if(CO.P.size>=MAX-1&&!G.has(lid))return'full';return true;},
-    join:(lid,h)=>{h=obj(h)||{};let p=G.get(lid);if(!p){let i=1;while(CO.P.has(''+i))i++;p={id:''+i,lid,n:txt(h.n,14)||'Player',l:null,here:0,ms:0,in:0};G.set(lid,p);CO.P.set(p.id,p);p.l=lookOf(h.l);}/* first he learns who's here, then the others that he is, then how he looks */CO.send('hi',{id:p.id,who:whoL(),L:[['h',look(),rocket()],...[...CO.P.values()].filter(q=>q!==p).map(q=>[q.id,q.l,q.rk||null])]},{to:p.id});p.in=1;tell();CO.send('look',{id:p.id,l:p.l},{but:p.id});fire('join',p.id);},
+    hello:(lid,h)=>{h=obj(h);if(!h||h.v!==CO.V)return'version';const u=UID.test(h.u)&&[...CO.P.values()].some(p=>p.u===h.u);if(CO.P.size>=MAX-1&&!G.has(lid)&&!u)return'full';return true;},
+    join:(lid,h)=>{h=obj(h)||{};let p=G.get(lid);if(!p){/* his game broke down and he comes again: his old line isn't worth waiting for */if(UID.test(h.u))for(const q of[...CO.P.values()])if(q.u===h.u)CO.L.drop(q.lid,'again');let i=1;while(CO.P.has(''+i))i++;p={id:''+i,lid,u:UID.test(h.u)?h.u:'',n:txt(h.n,14)||'Player',l:null,here:0,ms:0,in:0};G.set(lid,p);CO.P.set(p.id,p);p.l=lookOf(h.l);}/* first he learns who's here, then the others that he is, then how he looks */CO.send('hi',{id:p.id,who:whoL(),L:[['h',look(),rocket()],...[...CO.P.values()].filter(q=>q!==p).map(q=>[q.id,q.l,q.rk||null])]},{to:p.id});p.in=1;tell();CO.send('look',{id:p.id,l:p.l},{but:p.id});fire('join',p.id);},
     msg:(lid,ch,m)=>{const p=G.get(lid);if(!p||!obj(m)||typeof m.k!=='string')return;const K=Object.hasOwn(CO.K,m.k)?CO.K[m.k]:null;if(!K||K.from==='host')return;const v=take(m.k,m.d,p.id);if(v===undefined||!K.pass)return;for(const q of CO.P.values())if(q!==p&&q.in)CO.L.send(q.lid,ch,{k:m.k,d:v,b:p.id});},
     leave:(lid,why)=>{const p=G.get(lid);if(!p)return;G.delete(lid);CO.P.delete(p.id);fire('leave',p.id,why,p);tell();}});
   changed();return true;};
@@ -74,9 +75,9 @@ CO.kick=id=>{const p=CO.P.get(id);if(CO.role==='host'&&p)CO.L.drop(p.lid,'sent')
 /* ================= the guest ================= */
 CO.visit=c=>{const code=LINE.tidy(String(c||''));if(CO.role||!code)return false;const w=CO.may().visit;if(!CO.can()||w){CO.why=w;changed();return false;}if(code===S.code){CO.why='own';changed();return false;}
   start('guest');CO.st='searching';CO.code=code;let L=null;const mineL=()=>CO.L===L;
-  L=CO.L=LINE.join(code,{v:CO.V,n:myName(),l:look()},{state:(s,why)=>{if(!mineL())return;if(s==='searching'||s==='found'){if(CO.st==='searching'||CO.st==='found')CO.st=s;}
+  L=CO.L=LINE.join(code,{v:CO.V,n:myName(),u:uid(),l:look()},{state:(s,why)=>{if(!mineL())return;if(s==='searching'||s==='found'){if(CO.st==='searching'||CO.st==='found')CO.st=s;}
       else if(s==='open'){if(CO.st==='lost')CO.st=CO.was;}else if(s==='lost'){if(CO.st!=='lost'){CO.was=CO.st;CO.st='lost';}}
-      else end(s==='closed'?why==='sent'||why==='sent home'?'sent':why==='lost'?'lost':'left':s==='refused'?why==='full'?'full':'version':['nobody','noline','offline'].includes(why)?why:'nobody');changed();},
+      else end(s==='closed'?why==='sent'||why==='sent home'?'sent':why==='lost'?'lost':'left':s==='refused'?why==='full'?'full':'version'/* two computers in one home that don't find each other: Windows' firewall */:why==='noline'&&L&&L.same?'same':['nobody','noline','offline'].includes(why)?why:'nobody');changed();},
     part:k=>{if(mineL()&&CO.st==='loading'){CO.k=num(k,0,1);changed();}},
     welcome:h=>{if(!mineL())return;h=obj(h)||{};if(h.v!==CO.V){end('version');return;}CO.host={n:txt(h.n,14)||'Player',pl:txt(h.pl,24),size:int(h.size,0,400)};met({code,n:CO.host.n,pl:CO.host.pl,t:Date.now()});changed();},
     msg:(ch,m)=>{if(!mineL()||!obj(m)||typeof m.k!=='string')return;const by=typeof m.b==='string'&&/^[1-7]$/.test(m.b)?m.b:'h',K=Object.hasOwn(CO.K,m.k)?CO.K[m.k]:null;if(!K||by===CO.id||K.from==='host'&&by!=='h')return;take(m.k,m.d,by);}});

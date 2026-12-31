@@ -31,14 +31,17 @@ def differ(x,y,p='',L=None):
     return L
 # what goes on by the clock, or is written at every save and landing (the rocket stands where it came down; the first flight of all makes the other worlds)
 import re
-OK=re.compile(r'\.(savedAt|hvT|hvO|onS|t0|fbatt.*|xpV|at|upd)(:|\.)|\.loc\b|\.visited|\.tele\.|\.fresh\.|\.needs\.|\.ckSeen|\.tripN|\.trips|\.landing|\.landF|\.hp\b|\.hotSeen|\.diary|\.myrocket\.|\.pins\.\d+\.p\b|^\.neon-orbit-[a-z]+-v1: null > \{|\.pw\.mecharis\.f: null')
+OK=re.compile(r'\.(savedAt|hvT|hvO|onS|t0|fbatt.*|xpV|at|upd)(:|\.)|\.loc\b|\.visited|\.tele\.|\.fresh\.|\.needs\.|\.ckSeen|\.tripN|\.trips|\.landing|\.landF|\.hp\b|\.hotSeen|\.diary|\.myrocket\.|\.pins\.\d+\.p\b|^\.neon-orbit-[a-z]+-v1(-\d+)?: null > \{|\.pw\.mecharis\.f: null|\.pw\.[a-z]+: null > \{|\.eco: null|\.ach: null > \{"hoboom"')
 def before():
     b("if(typeof saveProfile==='function'&&!STORE.lock){saveProfile();if(state.visit==='nhome'){state.savedAt=Date.now();STORE.set(WORLDS.nhome.key,state);}}1");return json.loads(b('FRDown()')),b('ORB_ORDER.join()')
+def first(d):
+    """60 XP: his first landing ever on that planet, in this test (13zy-discover-xp)"""
+    m=re.match(r'\.neon-orbit-profile\.xp: (\d+) > (\d+)$',d);return bool(m)and int(m[2])-int(m[1])==60
 def after(B,where='nhome',secs=100,but='-'):
     ok=until(b,"!COV.on&&!flight&&!LND.on&&!ENG.cine&&(here()+(intro?' title':''))",where,secs);W=b("JSON.stringify([STORE.lock,!!WORLDS.friend,!!minis.get('friend'),document.body.classList.contains('visiting'),CO.role,ORB_ORDER.join(),COV.kept()])");q=json.loads(W)
     good=ok and q[:5]==[False,False,False,False,None]and q[5]==B[1]and q[6]is None
     if not good:say('   NOT as before:',W[:400],b(STATE))
-    b("if(!STORE.lock)saveProfile();1");D=[d for d in differ(B[0],json.loads(b('FRDown()')))if not OK.search(d)and not d.startswith('.neon-orbit-'+but)];say('   his own game:',('the same' if not D else ' | '.join(D[:12])));return good and not D
+    b("if(!STORE.lock)saveProfile();1");D=[d for d in differ(B[0],json.loads(b('FRDown()')))if not OK.search(d)and not d.startswith(('.neon-orbit-'+but,'.neon-orbit-profile.pw.'+but))and not first(d)];say('   his own game:',('the same' if not D else ' | '.join(D[:12])));return good and not D
 def visit(secs=100,land=True):
     if a("CO.role||''")!='host':a('CO.open()');
     until(a,'CO.st','open',20);c=a("CO.see().code");b(f"CO.visit('{c}')")

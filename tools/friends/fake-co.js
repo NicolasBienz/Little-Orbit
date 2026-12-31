@@ -16,7 +16,7 @@ F.S={idle(){},first(){S.me.n='';S.friends=[];},none(){S.friends=[];},many(){S.fr
  fight(){S.may={open:'fight',visit:'fight'};},flight(){S.may={open:'flight',visit:'flight'};},party(){S.may={open:'party',visit:'party'};},new(){S.may={open:'new',visit:null};S.friends=[];},
  opening(){host([],{st:'opening',who:[]});},open(){host([]);},three(){host([0,1]);},full(){host([0,1,2,3,4,5,6]);},alone(){host([0],{st:'alone'});},coming(){host([0,1]);S.who[2].here=false;},hostout(){host([0,1]);S.who[0].here=false;},
  searching(){guest('searching',[]);},found(){guest('found',[]);},loading(){guest('loading',[],{k:.42});},flying(){guest('flying',[],{k:1});},there(){guest('there',[0,3]);},away(){guest('there',[0],{away:true});S.who[0].here=false;},lost(){guest('lost',[0]);},ready(){guest('loading',[],{k:1});},lostway(){guest('lost',[],{was:'loading'});},gone(){S.role=null;S.why='left';S.may={open:'flight',visit:'flight'};F.left=17;}};
-for(const w of['nobody','noline','offline','version','full','sent','left','lost','own','bad','busy'])F.S['why-'+w]=()=>{S.why=w;};
+for(const w of['nobody','noline','same','offline','version','full','sent','left','lost','own','bad','busy'])F.S['why-'+w]=()=>{S.why=w;};
 /* the host has closed and he still stands there: COV says how long (FAKE.left, seconds) */
 const COV_=COV1&&Object.assign(Object.create(COV1),{left:()=>F.left,there:()=>true,home(){F.calls.push('fly home');cov(0);CO_.shut();}}),cov=on=>{try{if(COV1)COV=on?COV_:COV1;}catch(e){}};
 F.set=(n,o)=>{stop();const log=S?S.log:[];S=fresh();S.log=log;F.S[n]();if(o)Object.assign(S,o);cov(n==='gone');put();return S.role+' '+S.st;};
