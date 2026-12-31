@@ -19,7 +19,7 @@ Object.assign(W,{ms:30,jit:10,loss:0,bps:2e6,wait:45e3,seat:55e3,search:3e3,off:
 const note=(...a)=>{W.log.push([Math.round(now()-T0),...a]);if(W.log.length>200)W.log.shift();},ends=new Map(),lines=new Set();
 {let d=0;const n0=Date.now;W.skew=ms=>{if(!d)Date.now=()=>Math.round(n0()+d);d=+ms||1e-9;};}
 const say=(E,k,...a)=>{const f=E.on&&E.on[k];if(typeof f==='function')try{return f(...a);}catch(e){console.error('LINE on.'+k,e);}},turn=(E,s,why)=>{if(E.X.state===s||E.over)return;E.X.state=s;note(E.who,s,why||'');if(s==='closed'||s==='failed'||s==='refused')E.over=1;why===undefined?say(E,'state',s):say(E,'state',s,why);};
-const copy=t=>JSON.parse(t,/__proto__|\\u005f/i.test(t)?(k,v)=>k==='__proto__'?undefined:v:undefined),plain=h=>{const t=JSON.stringify((typeof h==='function'?h():h)??{});return t.length>4000?'{}':t;},word=t=>String(t).replace(/[<>&"'\\\u0000-\u001f]/g,'').slice(0,60);
+const copy=t=>JSON.parse(t,/__proto__|\\u005f/i.test(t)?(k,v)=>k==='__proto__'?undefined:v:undefined),plain=h=>{const t=JSON.stringify((typeof h==='function'?h():h)??{});return t.length>12e3?'{}':t;},word=t=>String(t).replace(/[<>&"'\\\u0000-\u001f]/g,'').slice(0,60);
 /* letters from one end (host or guest) to another, by address */
 Q.onmessage=e=>{const p=e.data;if(!p||W.off&&/^(knock|here|hello|in|no)$/.test(p.k))return;if(p.to){const E=ends.get(p.to);if(E)E.got(p);}else for(const E of [...ends.values()])if(E.host&&E.code===p.c)E.got(p);};
 const post=(p,d)=>d===0?Q.postMessage(p):setTimeout(()=>Q.postMessage(p),d===undefined?W.ms+Math.random()*W.jit:d);

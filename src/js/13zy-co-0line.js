@@ -2,7 +2,7 @@
    Playing with friends (tools/friends/PLAN.md). This file knows nothing of the game, it also runs alone in an empty page (tools/friends/line/README.md: how it's tested).
    A star: every guest (at most 7) has one line of his own to the host, straight from computer to computer (WebRTC data channels, sealed by the browser). No server of ours: they find each other through a short code at public meeting points that only pass on the first hello.
 
-   hello = a small plain object, {v: build, n: name, ...}, under 4 KB, or a function that answers one.
+   hello = a small plain object, {v: build, n: name, ...}, at most 12,000 letters as JSON (a longer one arrives as {}), or a function that answers one.
    LINE.can()  this computer can do it.   LINE.code() a new code: 8 of 23456789ABCDEFGHJKMNPQRSTUVWXYZ, a digit and a letter in each half (so it's no word).   LINE.tidy(text) → code or null (small letters, spaces, dashes, a pasted sentence).   LINE.show(code) → 'ABCD-2345'.
    H = LINE.host(code, hello, on): {code, state, ids(), send(id, ch, m), all(ch, m, but) → how many, drop(id, why), close(), rtt(id) → ms, null while his line is broken}
    G = LINE.join(code, hello, on): {state, id, send(ch, m), close(), rtt(), off}      off = the host's Date.now() − his own, in ms
@@ -147,7 +147,7 @@ const NO=Symbol(),read=t=>{let d=0,q=false;for(let i=0;i<t.length;i++){const c=t
 const size=t=>t.length>4e5?EN.encode(t).length:(()=>{let n=t.length;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);if(c>127)n+=c>2047&&(c<0xd800||c>0xdfff)?2:1;}return n;})();
 let warned=0;const pack=(ch,m)=>{let s;try{s=JSON.stringify(m);}catch(e){}if(s===undefined||ch!=='r'&&ch!=='u')return null;const n=size(s);if(ch==='u'){if(n>QUICK){if(warned++<5)console.warn('LINE: a quick message of '+n+' bytes was thrown away (at most '+QUICK+')');return null;}return{u:1,s,n};}
   if(n>MAX)return null;if(n<SMALL)return{s,n};const D={d:null,raw:n,w:new Set()};zip(s).then(d=>{if(!d){d=EN.encode(s);D.raw=0;}D.d=d;for(const t of D.w)t.pump();D.w.clear();});return{D,n};};
-const plain=h=>{try{const t=JSON.stringify(fn(h)?h():h);if(t&&t[0]==='{'&&t.length<4000)return JSON.parse(t);console.warn('LINE: this hello is no small object');}catch(e){console.error('LINE hello',e);}return{};};
+const plain=h=>{try{const t=JSON.stringify(fn(h)?h():h);if(t&&t[0]==='{'&&t.length<=12e3)return JSON.parse(t);console.warn('LINE: this hello is no small object ('+(t?t.length:0)+' letters, at most 12000)');}catch(e){console.error('LINE hello',e);}return{};};
 
 /* One conversation, over one line or several one after the other. to: {msg(ch, m), part(k), ctl(control letter), bad(why), rate: messages a second it may get}
    on r: m12:json = message 12, a48000 = so many bytes of big ones got on this line, c{...} = control · on b: number, place, length, length unzipped (0 = not zipped), 4 bytes each, then up to 16000 bytes · on u: m12:json, p time,small,big = beat with what has been got, q time,Date.now(),small,big = its echo */
@@ -165,8 +165,8 @@ class Talk{
   detach(){if(this.W)this.W.talk=null;this.W=null;}
   /* everything that comes in. At most to.rate messages a second and 10 KB for each of those (big ones counted unzipped), with room for a burst of 8 s or 40 MB; whoever sends more, or what no LINE would send, is thrown out */
   got(ch,d){const t=now();this.tk=Math.min(this.to.rate*8,this.tk+(t-this.tt)*this.to.rate/1000);this.mb=Math.min(4e7,this.mb+(t-this.tt)*this.to.rate*10);this.tt=t;if(ch==='b')return this.piece(d);if(typeof d!=='string'||d.length>20e3)return this.to.bad('frame');const c=d[0];if((this.tk-=c==='a'?.1:1)<0||(this.mb-=d.length)<0)return this.to.bad('flood');if(c!=='m'&&c!=='c'&&d.length>120)return this.to.bad('frame');
-    if(c==='m'){const i=d.indexOf(':'),n=+d.slice(1,i);if(ch==='u'){if(!(n>this.gu)||d.length>1200)return;this.gu=n;}else{if(n<=this.gs)return;if(n!==this.gs+1)return this.to.bad('order');this.gs=n;}const m=read(d.slice(i+1));if(m===NO)return this.to.bad('json');this.to.msg(ch,m);return;}
-    if(c==='c'&&ch==='r'){const o=read(d.slice(1));if(o===NO||!o)return this.to.bad('json');return this.to.ctl(o);}
+    if(c==='m'){const i=d.indexOf(':'),n=+d.slice(1,i);if(i<2||!Number.isInteger(n)||n<1)return this.to.bad('frame');if(ch==='u'){if(!(n>this.gu)||d.length>1200)return;this.gu=n;}else{if(n<=this.gs)return;if(n!==this.gs+1)return this.to.bad('order');this.gs=n;}const m=read(d.slice(i+1));if(m===NO)return this.to.bad('json');this.to.msg(ch,m);return;}
+    if(c==='c'&&ch==='r'){const o=read(d.slice(1));if(o===NO||!o||typeof o!=='object')return this.to.bad('json');return this.to.ctl(o);}
     const v=d.slice(1).split(',').map(Number);if(v.some(x=>!Number.isFinite(x)))return this.to.bad('frame');if(c==='a')this.receipt(v[0]);else if(c==='p'){this.got1(v[1],v[2]);if(this.W)this.W.say('u','q'+v[0]+','+Date.now()+','+this.gs+','+this.gb);}
     else if(c==='q'&&v.length===4&&Math.abs(v[1])<1e14){this.got1(v[2],v[3]);const r=t-v[0];if(r<0||r>6e4)return;this.rt.push(r);if(this.rt.length>8)this.rt.shift();const o=v[1]+r/2-Date.now(),L=this.clk;/* somebody's clock was set anew: forget the old ones */if(L.length>4&&L.slice(-4).every(x=>Math.abs(x[1]-o)<60)&&Math.abs(this.best()[1]-o)>150)L.splice(0,L.length-4);L.push([r,o]);if(L.length>40)L.shift();}}
   piece(d){if(!(d instanceof ArrayBuffer)||d.byteLength<17||d.byteLength>PIECE+16)return this.to.bad('piece');const W=this.W,v=new DataView(d),n=v.getUint32(0),at=v.getUint32(4),all=v.getUint32(8),raw=v.getUint32(12),k=d.byteLength-16;W.bg+=k;W.bn++;let I=this.I;
@@ -238,7 +238,7 @@ LINE.host=(code,hello,on)=>{const seats=new Map(),opening=new Set(),knocks=new M
     if(o.k==='ice'){if(L&&L.set&&++L.ice<8)L.W.add(o.a);return;}
     if(o.k!=='offer'||i<1||i>9)return;if(L){/* the answer got lost on the way */if(L.ans&&!L.W.dead){L.W.add(o.a);E.write(p,from,{...L.ans,a:L.W.all()});}return;}const d=full(o,'offer');if(!d||opening.size>=4||T<rest)return;
     L={t:T,ice:0,ans:null,set:false,s:null};c.L.set(i,L);opening.add(L);
-    try{L.W=wire({ready(){note('host','line stands');},got(k,x){if(L.s)L.s.T.W===L.W&&L.s.T.got(k,x);else if(L.over)return;else if(k==='r'&&typeof x==='string'&&x[0]==='c'&&x.length<6000)hi(L,read(x.slice(1)));else L.W.gone('manners');},
+    try{L.W=wire({ready(){note('host','line stands');},got(k,x){if(L.s)L.s.T.W===L.W&&L.s.T.got(k,x);else if(L.over)return;else if(k==='r'&&typeof x==='string'&&x[0]==='c'&&x.length<14e3)hi(L,read(x.slice(1)));else L.W.gone('manners');},
         gone(why){opening.delete(L);if(L.s){if(L.s.T.W===L.W)broke(L.s,why);}else{note('host','no line',why);failT=now();if(++fails>12){fails=0;rest=failT+2e4;note('host','rests');}}}});
       await L.W.pc.setRemoteDescription(d);L.set=true;const a=await L.W.desc();if(!a||E.over)return;L.ans={k:'answer',g:o.g,n:i,h:sid,...a};L.to=[p,from];note('host','answers, his',kinds(cands(o.a)),'mine',kinds(a.a));E.write(p,from,L.ans);
     }catch(e){note('host','bad offer');opening.delete(L);if(L.W)L.W.close();}};
