@@ -1,5 +1,5 @@
 /* ---------- the skill Restaurant: the staff and the machines (13zx-biz-rest-5) ----------
-   Jobs (RSL.jobs, put among the roles by ADD): rqhello greets at the host's stand · rqload 12 dirty plates into the dishwasher (V.load; it runs 14 s by itself, V.rqw) · rqfill a cook makes a salad or a soup out of the stock for the buffet (RXB.bf, 8 helpings) · rqcart the trolley rolls to whoever has eaten well (RSL.eatx; its own object is moved, V.rqt) with something sweet out of the stock.
+   Jobs (RSL.jobs, put among the roles by ADD): rqhello greets at the host's stand · rqload 12 dirty plates into the dishwasher (V.load; it runs 14 s by itself, V.rqw) · rqfill a cook makes a salad or a soup out of the stock for the buffet (RXB.bf, 8 helpings) · rqcart the trolley rolls to whoever has eaten well (RSL.eatx; its own object is moved, V.rqt) with something sweet out of the stock · rqbook, rqsign: a table that was booked by telephone (-7).
    The ovens: V.cook[].only (13n5f) = the dishes of RXB.DO, RXB.SET plates at once, RXB.quick × the time; what the cook does there: ACT (called by CKP.tick, 13n5fe1). The pass: V.hatch.rq, six plates on it and on a tray (V.trayN), a waiter takes along what is for a table V.trayD m away.
    Cake display and trolley show the sweet dishes that are really in stock (shelves). Booths: the first choice of whoever comes with friends, and soft. With booths or a children's corner part of the guests come as families (RSL.bus): as many as would have come anyway.
    The owner does the first three by hand as well (marks: mark()). */
@@ -17,8 +17,8 @@ const sweets=RXB.sweets=V=>{const P=rslPlates()||{},L=[];for(const id in P){let 
 const bfN=q=>RXB.bf(q.k)[0],bfSet=(q,n,id)=>{RXB.bf(q.k,n,id);st(q).k=cl(n/8);};
 const fillId=()=>{const M=RSL.larder(rslSave()),A=rslMenuAll();return['f_salad','f_psoup'].find(id=>PLATES[id]&&A.includes(id)&&RSL.poss(id,M)>=KCB.SET);};
 /* ================= jobs ================= */
-const MINE=new Set(['rqhello','rqload','rqfill','rqcart']),RK=new Map(),over=(V,who,j)=>{rsOver(V,j);return rsNext(who);};
-const ADD={waiter:K=>{K=K.slice();K.splice(K.indexOf('serve')+1,0,'rqhello');const i=K.indexOf('drink');K.splice(i<0?K.length:i,0,'rqcart');return[...K,'rqfill','rqload'];},cashier:K=>['rqhello',...K],cook:K=>[...K,'rqfill'],dish:K=>['rqload',...K]};
+const MINE=new Set(['rqhello','rqload','rqfill','rqcart','rqbook','rqsign']),RK=new Map(),over=(V,who,j)=>{rsOver(V,j);return rsNext(who);};
+const ADD={waiter:K=>{K=K.slice();K.splice(K.indexOf('serve')+1,0,'rqhello','rqbook','rqsign');const i=K.indexOf('drink');K.splice(i<0?K.length:i,0,'rqcart');return[...K,'rqfill','rqload'];},cashier:K=>['rqhello','rqbook','rqsign',...K],cook:K=>[...K,'rqfill'],dish:K=>['rqload',...K]};
 /* at the till the cashier stays at his till */const roles=(V,r,K)=>{const f=ADD[r];if(!f||r==='cashier'&&!(V.tabs&&V.tabs()))return K;const k=r+K.join();let L=RK.get(k);if(!L)RK.set(k,L=f(K));return L;};
 RS_MEET.rqhello=1;{const h0=RS_HOME.cashier;RS_HOME.cashier=(V,N)=>{const X=own(V)&&rx(V),h=X&&X.host[0];return h&&V.tabs&&V.tabs()?h.b:h0(V,N);};}
 RSL.jobs.rqhello=(V,who,j)=>{j.ok=1;st(j.x).run=now()+1.6;return over(V,who,j);};
@@ -46,7 +46,7 @@ RSL.jobs.rqcart=(V,who,j)=>{const x=j.x,G=j.for,s=G&&G.seat,home=()=>{if(V.rqt&&
 /* G.rqc: 0 not asked yet · 1 he waves, it's on its way · 3 he eats it · 4 over */
 RSL.eatx.push((V,G,c,k,dt,mates)=>{if(G.rqc===4||!G.rqc&&k<.99)return 0;const X=rx(V),N=G.N,s=G.seat;if(!X||!s)return 0;
  if(!G.rqc){G.rqc=4;const x=X.cart[0];if(!x||V.rqt||V.bare||N.ev||G.sw!=null||!(G.hap>.55)||rsRow(V,G.want[0]).kind==='dessert'||!V.staff.some(n=>n.role==='waiter')||V.jobs.some(j=>j.k==='rqcart'))return 0;const L=sweets(V).filter(q=>!G.want.includes(q[0]));if(!L.length)return 0;
-  const p=(N.kid?.5:.3)*Math.min(1,.4+L.length*.3);if(rnd()>p*(G.tb?1:RXB.HOW.cart)){if(G.tb)G.sw=3;return 0;}G.rqc=1;G.sw=3;G.rqt0=V.t;G.pq=0;const id=pick(L)[0];G.rqj=rsJob(V,'rqcart',{for:G,x,id,p:x.f.p,f:x.f.f,secs:.6,pose:'take',till:V.t+24});rsBub(V,G,id);return 1;}
+  const mu=RXB.like(N)/* live music, -6 */,p=(N.kid?.5:.3)*Math.min(1,.4+L.length*.3)*(1+RXB.HOW.muc[G.tb?1:0]*mu);if(rnd()>p*(G.tb?1:RXB.HOW.cart)){if(G.tb)G.sw=3;return 0;}G.rqc=1;G.sw=3;G.rqt0=V.t;G.pq=0;const id=pick(L)[0];G.rqj=rsJob(V,'rqcart',{for:G,x,id,p:x.f.p,f:x.f.f,secs:.6,pose:'take',till:V.t+24});rsBub(V,G,id);return 1;}
  if(G.rqc===1){const j=G.rqj;if(j.off||V.t-G.rqt0>60){rsBub(V,G,null);if(!j.off&&!j.who)rsOver(V,j);G.rqc=4;return 0;}if(V.t>(G.pq||0)){c.pose=c.pose==='call'?'sit':'call';G.pq=V.t+pR(2,3);}return 1;}
  if(G.rqc===3){rsBub(V,G,null);G.rqet=(G.rqet||0)+dt;const q=G.rqet/13;if(s.pl)s.pl.k=q<1?Math.min(.97,Math.floor(q*9)/9):1;if(q<1){c.pose=mates&&Math.floor(G.rqet/5)%3===2?'chat':'eat';return 1;}G.rqc=4;G.hap+=.03;}return 0;});
 /* ================= the real plates in the cake display and on the trolley ================= */
