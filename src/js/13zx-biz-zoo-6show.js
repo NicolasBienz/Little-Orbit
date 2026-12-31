@@ -67,14 +67,15 @@ const leave=N=>{const c=N.zp;if(!c)return;if(c.who===N){c.who=null;c.on=0;}N.zp=
 function*attend(V,N,S){N.zs=S.id;const c=seat(S,N);if(!c)return;c.who=N;N.zp=c;const it=N.item;yield{go:c.s,run:S.T>-7?1.3:1};
  if(V.zs===S&&!S.done&&!V.bye){c.on=1;yield*watch(V,N,S,c);}
  N.item=it===8?0:it;leave(N);if(S.ok&&c.n>8){N.zh=(N.zh||0)+ZSH.zh;/* it counts as one of the enclosures he came for */if(N.zn)N.mor=(N.mor||0)-1;yield{wait:rnd(.2,1.7),pose:N.item?'laugh':['clap','talk','laugh','wave','clap'][N.i%5]};}}
-function*watch(V,N,S,c){const f0=c.s.f,f=f0.clone(),up=c.s.p.clone().normalize(),w=N.i*7+3,it=N.item===8?0:N.item,full=it||BZH.of(N,'r');let seen=S.ev.length,cur=null,nx=null,t=0,id=rnd(.6,3),pose=c.row?'stand':'look';c.n=0;N.look3=S.eye;
- yield{f,until:dt=>{if(S.done||V.zs!==S||V.bye)return true;t+=dt;if(S.st==='on')c.n+=dt;
+function*watch(V,N,S,c){const f0=c.s.f,f=f0.clone(),up=c.s.p.clone().normalize(),w=N.i*7+3,it=N.item===8?0:N.item,full=it||BZH.of(N,'r');let seen=S.ev.length,cur=null,nx=null,t=0,id=rnd(.6,3),pose=c.row?'stand':'look',away=0;c.n=0;N.look3=S.eye;const on=()=>!S.done&&V.zs===S&&!V.bye,one=()=>S.one&&S.one.N===N?S.one:null;
+ for(;;){yield{f,until:dt=>{const o=one();if(!on()||(o&&o.to?!o.at:away))return true;t+=dt;if(S.st==='on')c.n+=dt;
   /* half with his body, the rest with head and eyes */_a.copy(S.eye).sub(N.p);_a.addScaledVector(up,-_a.dot(up));if(_a.lengthSq()>.04){_a.normalize();const a=Math.atan2(_b.crossVectors(f0,_a).dot(up),f0.dot(_a));f.copy(f0).applyAxisAngle(up,cl(a*.75,-.9,.9));}
   while(seen<S.ev.length){const e=S.ev[seen++],L=RE[e.k];if(!L||e.k==='duck'&&(c.row>0||Math.abs(c.u-(e.u||0))>1.5))continue;const p=L[(w+e.i*3)%L.length],q=e.k==='duck'||e.k==='gasp';nx={k:e.k,p:full&&FULL[p]||p,at:t+rnd(.08,q?.35:.80),T:q?rnd(1.1,2.0):rnd(1.7,3.1)};}
   if(nx&&t>=nx.at){cur=nx;nx=null;cur.e=t+cur.T;if((cur.k==='wow'||cur.k==='aww')&&(w+S.ev.length)%3===0)BZH.bub(N,'heart',1.4);}
   if(cur&&t>cur.e){cur=null;id=t+rnd(.4,1.8);pose=c.row?'stand':'look';}
   if(!cur&&t>id){id=t+rnd(2.4,6.5);const L=c.row?['stand','stand','point','hips','talk']:['look','look','look','point','stand'];pose=L[Math.random()*L.length|0];if(full&&pose==='point')pose='look';if(!full&&S.st==='on'&&Math.random()<.12){cur={k:'idle',p:'photo',at:t,e:t+rnd(1.8,2.8)};}}
-  N.pose=S.one&&S.one.N===N?S.one.p:cur?cur.p:pose;N.item=N.pose==='photo'?8:it;if(cur&&cur.p==='photo'&&!cur.fl&&t>cur.at+.75){cur.fl=1;BZH.flash(N);}return false;}};
+  N.pose=o?o.p:cur?cur.p:pose;N.item=N.pose==='photo'?8:it;if(cur&&cur.p==='photo'&&!cur.fl&&t>cur.at+.75){cur.fl=1;BZH.flash(N);}return false;}};
+  if(!on())return;/* asked to the fence, back to his place */const o=one();N.item=it;if(o&&o.to){yield HTX.step(N,o.to,f.copy(f0),.8);o.at=1;away=1;}else{yield HTX.step(N,c.s.p,f.copy(f0),.8);away=0;}}
 }
 {const z0=BZV.zooIn;BZV.zooIn=function*(V,N,p){if(z0)yield*z0.call(this,V,N,p);N.zin=1;};}
 /* before he goes anywhere else; one who stands at that very enclosure: at once, and back to his place after it */
@@ -90,7 +91,7 @@ function*lead(V,N,b,S){const own=!BZH.of(N,'a');if(own)BZH.give(N,'a',BZH.mesh('
 /* ================= one show ================= */
 let ID=0;
 /* n from ZSH.next; me: he does it himself, he is asked */
-const call=ZSH.call=(V,n,me)=>{const m=n.m,S=V.zs={V,m,h:n.h,t:n.t,id:++ID,st:me?'ask':'call',me:me?1:0,T:-n.s,g:m.cr.g,ev:[],off:[],fr:[],one:null,eye:m.p.clone(),kp:null,here:0,giver:null,done:0,ok:0};S.Z=m.o&&m.o.userData.zoo||null;S.P=m.cr.L.map(c=>({s:c.s,row:c.row,u:c.u,who:null,on:0,n:0}));m.at=(m.at||0)+8;S.D=new Dir(V,S);S.run=whole(V,S);V.sc=0;return S;};
+const call=ZSH.call=(V,n,me)=>{const m=n.m,S=V.zs={V,m,h:n.h,t:n.t,id:++ID,st:me?'ask':'call',me:me?1:0,T:-n.s,g:m.cr.g,ev:[],off:[],fr:[],one:null,/* one of the crowd for whom something of his own is meant: {N, p his pose, to a place he goes to (at = 1 once he's there)} */eye:m.p.clone(),kp:null,here:0,giver:null,done:0,ok:0};S.Z=m.o&&m.o.userData.zoo||null;S.P=m.cr.L.map(c=>({s:c.s,row:c.row,u:c.u,who:null,on:0,n:0}));m.at=(m.at||0)+8;S.D=new Dir(V,S);S.run=whole(V,S);V.sc=0;return S;};
 const stop=ZSH.stop=(V,S,ok=0)=>{if(S.done)return;S.done=1;S.ok=ok;if(V.zs===S)V.zs=null;const m=S.m;m.at=Math.max(0,(m.at||8)-8);for(const s of m.spots)if(s.who===S)s.who=null;for(const f of S.off.splice(0))try{f();}catch(e){console.error('zoo show',e);}V.sc=0;V.zsT=1;BZV.paint&&BZV.paint();};
 /* its places are kept free: whoever comes to look now goes to another */
 const keepOff=S=>{for(const s of S.m.spots)if(!s.who&&(s.p.distanceTo(S.g.p)<.55||S.P.some(c=>c.s.p.distanceTo(s.p)<.5)))s.who=S;if(S.Z&&!S.Z.vgN){S.Z.vgN=S;S.off.push(()=>{if(S.Z.vgN===S)S.Z.vgN=null;});}};
@@ -115,7 +116,7 @@ class Dir{constructor(V,S){this.V=V;this.S=S;this.m=S.m;this.Z=S.Z;this.c=S.m.cr
 }
 ZSH.Dir=Dir;
 /* bell, crowd, greeting, the kind's own, bow, meal */
-function*whole(V,S){const D=S.D,m=S.m;yield{f:()=>S.here,T:90};keepOff(S);if(!S.me){yield .3;D.keep('zsbell','out');const b=D.give(BZH.mesh('zsbell'),{y:.0,pit:N=>.75*Math.sin(BZV.t*17.4+.6)});if(b)D.say('zsBell',1,S.g.p);D.eye(v=>D.hand(v));yield 2.3;D.take();D.keep('stand','out');}
+function*whole(V,S){const D=S.D,m=S.m;yield{f:()=>S.here,T:90};keepOff(S);if(!S.me){yield .3;D.keep('zsbell','out');const b=D.give(BZH.mesh('zsbell'),{y:.0,pit:N=>.75*Math.sin(BZV.t*17.4+.6)});if(b)D.say('zsBell',1,S.g.p);D.eye(v=>D.hand(v));yield 2.3;D.take();D.keep('stand','out');}/* they know that pail */if(ZSH.wait)ZSH.wait(D);
  yield{f:()=>{if(S.T>=0)return true;if(!S.me||S.T<-13)return false;const L=S.P.filter(c=>c.who),n=guests(V).filter(N=>!N.zf).length;return n>0&&S.P.filter(c=>c.on).length>=Math.ceil(n*.7);},T:40};keepOff(S);
  S.food=food(V,S);if(!S.food){S.no=1;return;}S.st='on';S.T0=S.T;{const s=zoo();s.sh={...(s.sh||{}),l:m.key,t:S.t};BZV.store();}
  D.keep('greet','out');D.eye(BZV.head(S.g.p,1.2));D.ev('clap');yield 1.9;D.eye(BZV.head(m.p,.7));
