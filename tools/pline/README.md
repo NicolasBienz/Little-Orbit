@@ -13,4 +13,5 @@ Test browser as in `tools/items/README.md` (`R=tools/items/r.sh`); first `$R fil
 - `shapes.js`, `steps.js` + `steps.py`: triangles of the near, middle and far shape, and a picture of each just before and after its distance; `draws.js` draws of the lines alone, `street.js` 21 poles in a row.
 - `hand2.py` every style laid with the real mouse; `menus.py` the same in the workbench and belt menus. `crash.py` a car driven into each pole with W. `rocket.js` landing places beside poles, a rocket set down on one. `trees.js` a windmill beside a tree: where its terminal goes.
 - `biz-old.js` (in a version from before the lines) puts up shop, hotel and zoo on one turbine, `biz-check.js` (in this one, started with that save) sees whether anything goes dark.
-- `tour.js` + `pics/`: the picture tour; `SCENE(style,{...})`, `TPIC(eye,at,fov)`.
+- `tour.js`: pictures; `SCENE(style,{...})`, `STREET`, `CLR` (no trees there), `SUNAT(height,side)` (then `seasonDev` again: it moves the clock), `TPIC(eye,at,fov)`.
+- `guest.py`: a friend on a planet with a line, two pages: sees it, reads the meter, changes nothing.
