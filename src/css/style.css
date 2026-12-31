@@ -199,7 +199,7 @@ body.fp #rocket:not([hidden]){display:block!important}body.fp #inv:not([hidden])
 .lookrow{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}.lookrow button{min-width:48px;min-height:48px;border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 8px;background:rgba(255,255,255,.04)}.lookrow button.on{border-color:var(--cy);box-shadow:0 0 0 2px var(--cy) inset}.lookrow .sw{width:40px;min-width:40px;height:40px;min-height:40px;border-radius:50%}.lookrow .big{font-size:22px;line-height:1}.lookrow small{font-size:11px;color:var(--mut)}
 .help kbd{display:inline-block;min-width:18px;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;font-family:inherit;font-size:12px;font-weight:600;line-height:1.5;color:var(--yl);text-align:center}
 #toast{position:fixed;top:76px;left:50%;transform:translate(-50%,-8px);padding:8px 16px;border-radius:8px;background:rgba(255,47,180,.92);color:#fff;font-weight:600;opacity:0;transition:.25s;z-index:4;pointer-events:none;text-align:center}
-#toast.good{background:rgba(46,160,70,.95)}
+#toast.good{background:rgba(46,160,70,.95)}#toast.info{background:rgba(20,17,43,.92);color:#fff6e0}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
 #pop{position:fixed;z-index:4;padding:10px 12px;width:230px}
