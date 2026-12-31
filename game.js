@@ -80684,7 +80684,7 @@ PLINE.far=(st,face,cull,out)=>{if(!st.plines||!Object.keys(st.plines).length)ret
   if(n){const m=new THREE.Mesh(K.geo(),machMats().toon);m.frustumCulled=false;out.g.add(m);}}catch(x){console.error('power lines, far',x);}};}
 /* a rocket that came down on a pole after all (no free place): the pole steps aside at once */{const a0=arrive;arrive=function(){const r=a0.apply(this,arguments);try{PLINE.settle();PLINE.redo();}catch(e){console.error('power lines',e);}return r;};}
 /* ================= every frame ================= */
-let gT=0;PLINE.tick=dt=>{if(!PLINE.own()&&!E_.size)return;if(!state.plv&&(gT+=dt)>1.5){gT=0;if(!intro&&!flight&&PLINE.own()&&!$('boot')&&!(window.modelsPending>0)&&PLINE.gift()&&PLINE.gave){commit();}}PLINE.look(dt);PLINE.life&&PLINE.life(dt);};
+let gT=0;PLINE.tick=dt=>{if(!PLINE.own()&&!E_.size&&!PLINE.G.visible/* the last one is gone: once more, so that it disappears */)return;if(!state.plv&&(gT+=dt)>1.5){gT=0;if(!intro&&!flight&&PLINE.own()&&!$('boot')&&!(window.modelsPending>0)&&PLINE.gift()&&PLINE.gave){commit();}}PLINE.look(dt);PLINE.life&&PLINE.life(dt);};
 }
 /* ---------- water connectors: what joins bathtubs, toilets, sinks and showers to the pipes under the floor ----------
    Every thing in WATER_USE gets a connector beside it: a flange on the floor, a riser, an angle valve with a little wheel and a nut on the thing itself. It is there always; the pipes (12zt2) and what's drawn here
@@ -97664,7 +97664,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'f2b08788e979',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'af6d2246cd35',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -97888,21 +97888,24 @@ COW.diff=(o,st=state)=>{const D=[];for(const t of TAB){const A=o.t[t]||{},X=st[t
   const a=o.t['*']&&o.t['*'].wild&&o.t['*'].wild.x||{},b=st.wild&&st.wild.x||{};for(const c of new Set([...Object.keys(a),...Object.keys(b)]))if(a[c]!==b[c])D.push(['wild',c,a[c]??null,b[c]]);return D;};
 }
 /* ---------- seen on the host's planet, but kept in his game (13zy-co-2xseen) ----------
-   What is bolted onto a car (13zy-car-upgrades, profile.carUp) and what hangs in his weapon room (13zy-class-0room, profile.wr) doesn't stand in the thing's own record. The host looks once a second while somebody visits and tells his guests what is to be seen of it, never how much he has:
-     'sn' {c: {car's id: 'bar,eng'}, w: {weapon or bottle: its look}}, to everybody when it changes and to each one who comes.
-   The guest: COW.seen = {c: {id: {bar: 1}}, w: {id: 1}, k: {id: look}}; the car's setOf() and the weapon room's show() ask it while he is on the friend's planet. */
+   What is bolted onto a car (13zy-car-upgrades, profile.carUp), what hangs in his weapon room (13zy-class-0room, profile.wr), the guns in his cabinet and on the gun rack (13zy-gun-home), whether what's on a weapon rack is still his (13zy-melee-home) and his trophies' cups (13zy-diary-things) don't stand in the thing's own record. The host looks once a second while somebody visits and tells his guests what is to be seen of it, never how much he has:
+     'sn' {c: {car's id: 'bar,eng'}, w: {weapon or bottle: its look}, g: [guns], r: {weapon on a rack: its look}, u: 'cups', m: letters that stick out of his mailbox (13zy-use-mailbox)}, only for things that stand there, to everybody when it changes and to each one who comes.
+   The guest: COW.seen = {c: {id: {bar: 1}}, w: {id: 1}, g: {id: 1}, r: {id: 1}, u: '', m: 0, k: {id: look}}; those files ask it while he is on the friend's planet (state.visit 'friend'). COW.his(f) = f with the host's looks of weapons. */
 {
 let last='',t=0;
-const look=()=>{const c={},w={};let room=0;for(const k in state.items){const r=state.items[k];if(r.type==='wproom')room=!r.bp||room;else if(r.type==='beetle'&&r.cu){const s=profile.carUp&&profile.carUp[r.cu],a=s?UPG.filter(u=>s[u.id]).map(u=>u.id):[];if(a.length)c[r.cu]=a.join();}}
-  if(room)for(const id of WRM.shown())w[id]=WPL.of(id)||'';return{c,w};};
+const look=()=>{const c={},w={},r_={},g=[];let room=0,gun=0,u='';for(const k in state.items){const r=state.items[k];if(r.type==='wproom')room=!r.bp||room;else if((r.type==='gcabinet'||r.type==='gunrack')&&!r.npg&&!r.bp)gun=1;else if((r.type==='wpnrack'||r.type==='wpnstand')&&!r.npw&&!r.bp){for(const i in r.wp||{}){const q=r.wp[i];if(q&&(profile.res[q]||0)>0)r_[q]=WPL.of(q)||'';}}else if(r.type==='dtrophy'&&!r.bp)u=DTR.cups;else if(r.type==='beetle'&&r.cu){const s=profile.carUp&&profile.carUp[r.cu],a=s?UPG.filter(u=>s[u.id]).map(u=>u.id):[];if(a.length)c[r.cu]=a.join();}}
+  if(room)for(const id of WRM.shown())w[id]=WPL.of(id)||'';if(gun)for(const id in GUN.L)if((profile.res[id]||0)>0)g.push(id);return{c,w,g,r:r_,u,m:MBX.key()?Math.min(MBX.LET,MAIL.unread()):0};};
+COW.his=f=>{if(state.visit!=='friend'||!COW.seen)return f();const c=WPL.ctx;WPL.ctx=new Proxy(COW.seen.k,{has:()=>true,get:(o,k)=>typeof k==='string'&&Object.hasOwn(o,k)?o[k]:null});try{return f();}finally{WPL.ctx=c;}};
 const mine=()=>CO.role==='host'&&CO.P.size>0&&!!state&&!flight&&here()===CO.hid0;
 CO.tick.push(()=>{const n=performance.now();if(n<t||!mine())return;t=n+1000;const d=look(),s=JSON.stringify(d);if(s!==last){last=s;CO.send('sn',d,{all:1});}});
 CO.when('join',id=>{if(CO.role==='host'&&last)CO.send('sn',JSON.parse(last),{to:id});});
 CO.when('end',()=>{last='';COW.seen=null;WRM.v++;});
-CO.kind('sn',{from:'host',clean:d=>{const o=CO.C.obj,has=(m,k)=>!!m&&Object.hasOwn(m,k);d=o(d);if(!d)return null;const c={},w={},k={},A=o(d.c)||{},B=o(d.w)||{};
+CO.kind('sn',{from:'host',clean:d=>{const o=CO.C.obj,has=(m,k)=>!!m&&Object.hasOwn(m,k);d=o(d);if(!d)return null;const c={},w={},k={},g={},r={},A=o(d.c)||{},B=o(d.w)||{},C=o(d.r)||{},u=typeof d.u==='string'&&/^[0-3]{0,40}\*?$/.test(d.u)?d.u:'';
   for(const i of Object.keys(A).slice(0,60))if(/^\w{1,24}$/.test(i)&&typeof A[i]==='string'){const q=c[i]={};for(const u of UPG)if(A[i].split(',').includes(u.id))q[u.id]=1;}
   for(const i of Object.keys(B).slice(0,60))if(has(GUN.L,i)||has(WPN.W,i)||has(USE,i)&&wrmKind(i)){w[i]=1;if(typeof B[i]==='string'&&B[i]&&tkOf(i,B[i]))k[i]=B[i];}
-  return{c,w,k};},do:d=>{COW.seen=d;WRM.v++;}});
+  if(Array.isArray(d.g))for(const i of d.g.slice(0,80))if(typeof i==='string'&&has(GUN.L,i))g[i]=1;
+  for(const i of Object.keys(C).slice(0,80))if(has(GUN.L,i)||has(WPN.W,i)){r[i]=1;if(typeof C[i]==='string'&&C[i]&&tkOf(i,C[i]))k[i]=C[i];}
+  return{c,w,k,g,r,u,m:Number.isInteger(d.m)?Math.max(0,Math.min(5,d.m)):0};},do:d=>{const u=COW.seen&&COW.seen.u||'';COW.seen=d;WRM.v++;if(d.u!==u&&state.visit==='friend')for(const k in state.items)if(state.items[k].type==='dtrophy'&&objs.items.get(k)){removeObj('items',k);addObj('items',k,state.items[k]);}}});
 }
 /* ---------- friends: the host's window is covered or minimized ----------
    A window nobody sees gets no frames. His planet would stand still for everybody who is on it: no door would open, the diner's guests would freeze in the middle of a step.
@@ -99534,7 +99537,7 @@ const great=(Z,y)=>Z.at(0,y,0,0,()=>{const g=Z.m(0xffc83a);Z.b(.20,.05,.17,Z.c(0
 /* a laurel wreath with a star, for the front */
 const laurel=(Z,x,y,z,m,s=1)=>Z.at(x,y,z,0,()=>{for(const q of[-1,1])for(let i=0;i<7;i++){const a=-1.25+i*.40,r=.070*s;Z.sp(.017*s,m,q*Math.cos(a)*r,Math.sin(a)*r,0,[.42,1,.35],{n:8,rz:q*(a+.45)});}Z.pl([0,1,2,3,4,5,6,7,8,9].map(k=>{const t=PI/2+k*PI/5,r=(k%2?.016:.036)*s;return[Math.cos(t)*r,Math.sin(t)*r];}),.010*s,m,0,.004,0,{b:.002});});
 const glass=()=>dMat('g_clear');
-zxStyled('dtrophy',{near:14,ink:.004,sz:[.7,1.3,{h:1.85}],look(rec,L){L.cups=DTR.cups;return L;},key:(rec,L)=>L.cups,styles:[
+zxStyled('dtrophy',{near:14,ink:.004,sz:[.7,1.3,{h:1.85}],look(rec,L){L.cups=state&&state.visit==='friend'?COW.seen&&COW.seen.u||''/* the host's: 13zy-co-2xseen */:DTR.cups;return L;},key:(rec,L)=>L.cups,styles:[
  {id:'wood',name:'Trophy cabinet',fins:[['a','Wood','WF,PF','walnut'],['c','Back','FAB,PF','vred'],['h','Metal','MET,MEX','brass']],build(K,L,rec,Z){const w=1.16,d=.34;
    /* a cupboard below, three shelves above */Z.b(w+.04,.07,d+.02,K.a,0,.035,0,{b:.010});for(const s of[-1,1]){Z.b(.045,1.60,d,K.a,s*(w/2-.022),.87,0,{b:.008});Z.la([[0,0],[.022,0],[.024,.02],[.015,.05],[.018,.40],[.018,.72],[.015,1.05],[.024,1.08],[.022,1.10],[0,1.10]],K.a,s*(w/2-.022),.56,d/2+.004,{n:14});}
    Z.b(w-.09,1.02,.014,K.c,0,1.16,-d/2+.016,{b:.002});Z.b(w-.09,.50,.014,K.a,0,.32,-d/2+.012,{b:.002});for(const y of[.56,.93,1.30])Z.b(w-.08,.026,d-.03,K.a,0,y,0,{b:.006});for(const y of[.93,1.30])Z.b(w-.09,.012,.008,K.h,0,y,d/2-.013,{b:.002});
@@ -99579,7 +99582,7 @@ zxStyled('dmobile',{near:14,ink:0,sz:[.6,1.4,{h:2.1}],anim:an,styles:[
    Z.rd(Array.from({length:25},(_,i)=>{const a=PI*i/24;return[Math.cos(a)*.62,1.27+Math.sin(a)*.76,0];}),.024,m,{n:70,s:12});Z.rd(Array.from({length:25},(_,i)=>{const a=PI*i/24;return[Math.cos(a)*.56,1.27+Math.sin(a)*.70,0];}),.009,m,{n:60,s:8});for(let i=1;i<12;i++){const a=PI*i/12;Z.sp(i===6?.034:.017,i===6?Z.g(0xe04858):m,Math.cos(a)*.62,1.27+Math.sin(a)*.76,.022);}Z.tb([0,1.98,0],[0,2.0,0],.012,m);hang(Z,m,1.68,{sun:1});}}]});
 /* ================= what they do ================= */
 /* which cups are there: with the milestones; the cabinets that stand are drawn again when one is new */
-DTR.count=()=>{const o=DCO.sum(),c=o.W.map(q=>{const p=q.m?q.n/q.m:0;return p>=1?3:p>=.66?2:p>=.33?1:0;}).join('')+(o.n>=o.m?'*':'');if(c===DTR.cups)return;const was=DTR.cups;DTR.cups=c;if(!was&&!state)return;for(const k in state.items){const r=state.items[k];if(r.type==='dtrophy'&&objs.items.get(k)){removeObj('items',k);addObj('items',k,r);}}try{iconFor(ITEM_BY.dtrophy);}catch(e){}};
+DTR.count=()=>{if(state&&state.visit==='friend')return;const o=DCO.sum(),c=o.W.map(q=>{const p=q.m?q.n/q.m:0;return p>=1?3:p>=.66?2:p>=.33?1:0;}).join('')+(o.n>=o.m?'*':'');if(c===DTR.cups)return;const was=DTR.cups;DTR.cups=c;if(!was&&!state)return;for(const k in state.items){const r=state.items[k];if(r.type==='dtrophy'&&objs.items.get(k)){removeObj('items',k);addObj('items',k,r);}}try{iconFor(ITEM_BY.dtrophy);}catch(e){}};
 {const m0=DCP.ms;DCP.ms=()=>{m0();DTR.count();};}
 {const f0=fpInteract;fpInteract=function(how){if(how!=='click'&&fp&&!dlg&&!fp.sit&&!fp.inRocket&&!mousePanel()){const A=useAim(),k=A&&A.type;if(k==='dtrophy'){openDiary();DY.sec='k';diaryRender(true);return;}if(k==='dglobe'||k==='dmobile'){DTR.push=state.items[A.key];try{sample('mechanical-ratchet-heavy',{g:.12,rate:1.6,dur:.25});}catch(e){}return;}}return f0(how);};}
 }
@@ -100076,7 +100079,7 @@ zxStyled('gunrack',{near:14,ink:.006,sz:[.7,1.3,{w:RW}],styles:[
  {id:'cloth',name:'Framed cloth',fins:[['a','Frame','WF,PF,gilt,agold','gilt'],['h','Hooks','MET,MEX','brass'],['c','Cloth','FAB','vred']],build(K,L,rec,Z){Z.at(0,RH,0,0,()=>{Z.b(RW,1.14,.018,K.c,0,0,.010,{b:.002});for(const s of[-1,1]){Z.b(.06,1.22,.045,K.a,s*RW/2,0,.024,{b:.012});Z.b(RW+.06,.06,.045,K.a,0,s*.58,.024,{b:.012});}hooks(Z,K.h);});}},
  {id:'army',name:'Army board',from:'sparta',fins:[['a','Paint','PF,ENA,MET','forest'],['h','Hooks','MET,MEX','bsteel']],build(K,L,rec,Z){Z.at(0,RH,0,0,()=>{Z.b(RW,1.16,.022,K.a,0,0,.011,{b:.012});for(let i=0;i<9;i++)for(let j=0;j<8;j++)Z.cy(.011,.004,Z.dk,-.56+i*.14,-.49+j*.14,.023,{d:'z',n:6});for(const s of[-1,1])for(const t of[-1,1])Z.cy(.020,.012,K.h,s*.62,t*.53,.026,{d:'z',n:12});hooks(Z,K.h);});}}]});
 /* ================= the guns on them ================= */
-const mine=()=>Object.values(GUN.L).filter(q=>(profile.res[q.id]||0)>0||GHM.all).sort((a,b)=>b.price-a.price);
+/* at a friend's: the host's (13zy-co-2xseen) */const his=()=>state&&state.visit==='friend',mine=()=>Object.values(GUN.L).filter(q=>his()?!!(COW.seen&&COW.seen.g[q.id]):(profile.res[q.id]||0)>0||GHM.all).sort((a,b)=>b.price-a.price);
 const sigOf=()=>mine().map(q=>q.id).join();const done=new Set(),SHOW=new Map();
 const frame=(id,c,f,u,len,mx=1.25,hi=9)=>{const B=gunGeo(id,false).g.boundingBox,l=B.max.z-B.min.z,s=Math.min(mx,len/l,hi/(B.max.y-B.min.y)),z=f.clone().normalize(),y=u.clone().addScaledVector(z,-u.dot(z)).normalize(),x=V().crossVectors(y,z),m=new THREE.Matrix4().makeBasis(x.multiplyScalar(s),y.multiplyScalar(s),z.multiplyScalar(s)),o=V().set((B.min.x+B.max.x)/2,(B.min.y+B.max.y)/2,(B.min.z+B.max.z)/2).applyMatrix4(m);m.setPosition(c.x-o.x,c.y-o.y,c.z-o.z);return{m,s,h:(B.max.y-B.min.y)*s};};
 const v3=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -100104,7 +100107,7 @@ let tk=0,gT=0;const REC=new Map();
 const tick=dt=>{if(!fp||!GUN.L||typeof gunModel!=='function')return;if((gT-=dt)<0){gT=.7;REC.clear();for(const k in state.items){const r=state.items[k];if(r.type==='gcabinet'||r.type==='gunrack'||r.type==='gtarget')REC.set(k,r);}if(REC.size){const s=sigOf();if(s!==sig){sig=s;q0=mine().filter(q=>!done.has(q.id)).map(q=>q.id);}}}
   if(!REC.size&&!sets.size)return;if(q0&&q0.length){const id=q0.pop();gunGeo(id,false);done.add(id);return;}
   const me=_a.copy(fp.p).multiplyScalar(R+(fp.y||0)),gun=GUN.L[heldItem()];GHM.near=null;let bd=2.4;
-  for(const[k,r]of REC){const o=itemOf(k);if(!o||r.bp)continue;const d=o.getWorldPosition(_b).distanceTo(me);
+  for(const[k,r]of REC){const o=itemOf(k);if(!o||r.bp||!lay[r.type]&&r.type!=='gtarget'/* something else stands there since */)continue;const d=o.getWorldPosition(_b).distanceTo(me);
     if(r.type!=='gtarget'){if(d<45&&o.userData.gs!==sig)GHM.show(o,r.type,r);if(o.userData.gm){o.userData.gm.visible=d<45;if(o.userData.gi)o.userData.gi.visible=d<14;}if(r.type==='gcabinet'&&!r.npg&&d<bd&&facing(_b,me)){bd=d;GHM.near=k;}continue;}
     let S=sets.get(k);if(S&&(S.o!==o||!gun||d>70||S.st!==((r.lk&&r.lk.s)||'ply'))){drop(S);sets.delete(k);S=null;}if(!S&&gun&&d<60)S=wake(k,o,r);if(!S)continue;const q=S.q;
     for(const t of S.T){t.g=partOf(o,'T'+t.i);if(!t.g)continue;if(q.sw){t.v+=(-t.a*30-t.v*1.4)*dt;t.a=Math.max(-1.2,Math.min(1.2,t.a+t.v*dt));t.g.rotation.x=-t.a;}else{if(t.dn>0)t.dn=Math.max(0,t.dn-dt);const w=t.dn?1.5:0;t.a+=Math.max(-dt*4,Math.min(dt*9,w-t.a));t.g.rotation.x=q.hide?0:-t.a;if(q.hide)t.g.visible=!t.dn;}if(t.a!==t.w){t.w=t.a;t.g.updateWorldMatrix(true,true);}t.c.set(0,q.c,0).applyMatrix4(t.g.matrixWorld);if(t.dn)t.c.addScaledVector(fp.p,-4);}}
@@ -101038,14 +101041,14 @@ WPH.fit=(id,S,near)=>{const g=bare(id,near),gun=!WPN.W[id],B=box(g,id),D=B.getSi
  P.makeTranslation(S.p[0],S.up?Math.max(S.p[1],S.up-len*s)/* short things stand higher, in the straw */:S.p[1],S.p[2]).multiply(O).multiply(new THREE.Matrix4().makeScale(s,s,s)).multiply(new THREE.Matrix4().makeTranslation(-c.x,-c.y,-c.z)).multiply(M);const w=new THREE.Group();w.add(g);w.matrixAutoUpdate=false;w.matrix.copy(P);w.traverse(o=>{if(o.isMesh){o.raycast=()=>{};o.frustumCulled=true;}});return w;};
 /* ================= every frame ================= */
 let tk=0,made=0;const REC=new Map(),SEEN=new Map(),first=(k,i,id)=>{const q=SEEN.get(id);return!q||q===k+'|'+i;},wake=g=>g.updateWorldMatrix(true,true);
-const owned=k=>(profile.res[k]||0)>0;
+const owned=k=>state.visit==='friend'?!!(COW.seen&&COW.seen.r[k])/* the host's: 13zy-co-2xseen */:(profile.res[k]||0)>0;
 const show=(k0,o,r,near)=>{const u=o.userData,L=slotsOf(r),st=styLook(ITEM_BY[r.type],r).s;let G=u.wpG;if(!G||G.parent!==o){G=u.wpG=new THREE.Group();G.userData.soft=1;G.scale.setScalar(r.sz||1);o.add(G);u.wpS=[];u.wpK=st;wake(G);}if(u.wpK!==st){for(const s of u.wpS)if(s)G.remove(s.g);u.wpS=[];u.wpK=st;}if(G.scale.x!==(r.sz||1)){G.scale.setScalar(r.sz||1);wake(G);}
- const hand=fp?heldItem():null;L.forEach((S,i)=>{const id=r.wp&&r.wp[i],q=u.wpS[i],w=id&&ok(id)&&(r.npw/* another player's (13cp1) */||owned(id)&&first(k0,i,id))?id:null,n=near?1:0;if(q&&(q.id!==w||q.lk!==WPL.of(w)/* its look: 13zx-weapons-l0 */||q.n!==n&&made<1)){G.remove(q.g);u.wpS[i]=null;}if(w&&!u.wpS[i]&&made<1){made++;const g=WPH.fit(w,S,n);G.add(g);wake(g);u.wpS[i]={id:w,n,g,lk:WPL.of(w)};}const k=u.wpS[i];if(k)k.g.visible=k.id!==hand;});};
+ const hand=fp&&state.visit!=='friend'?heldItem():null;L.forEach((S,i)=>{const id=r.wp&&r.wp[i],q=u.wpS[i],w=id&&ok(id)&&(r.npw/* another player's (13cp1) */||owned(id)&&first(k0,i,id))?id:null,n=near?1:0;if(q&&(q.id!==w||q.lk!==WPL.of(w)/* its look: 13zx-weapons-l0 */||q.n!==n&&made<1)){G.remove(q.g);u.wpS[i]=null;}if(w&&!u.wpS[i]&&made<1){made++;const g=WPH.fit(w,S,n);G.add(g);wake(g);u.wpS[i]={id:w,n,g,lk:WPL.of(w)};}const k=u.wpS[i];if(k)k.g.visible=k.id!==hand;});};
 /* where you look: the ray through the thing's own middle plane */
 const place=(o,r)=>{const c=WPN.cam(),I=_m.copy(o.matrixWorld).invert(),a=_o.copy(c.o).applyMatrix4(I),d=_d.copy(c.d).transformDirection(I),sz=r.sz||1,z=(r.type==='wpnrack'?.07:0)*sz;if(Math.abs(d.z)<.05)return-1;const t=(z-a.z)/d.z;if(t<0)return-1;const x=(a.x+d.x*t)/sz,y=(a.y+d.y*t)/sz,L=slotsOf(r);let b=-1,bd=1e9;
  if(r.type==='wpnrack'){if(Math.abs(x)>.95||Math.abs(y-RH)>.85)return-1;L.forEach((S,i)=>{const q=Math.abs(y-S.p[1]);if(q<bd){bd=q;b=i;}});}else{if(Math.abs(x)>.85||y<-.1||y>1.9)return-1;L.forEach((S,i)=>{const q=Math.abs(x-S.p[0]+(S.r||0)*(y-S.p[1]));if(q<bd){bd=q;b=i;}});}return b;};
 const tick=dt=>{made=0;WPH.near=null;if(fp&&fp.inRocket)return;if((tk-=dt)<0){tk=.5;REC.clear();SEEN.clear();for(const k in state.items){const r=state.items[k];if(T.includes(r.type)){REC.set(k,r);for(const i in r.npw?{}:r.wp||{})if(!SEEN.has(r.wp[i]))SEEN.set(r.wp[i],k+'|'+i);}}}if(!REC.size)return;
- const me=fp?_a.copy(fp.p).multiplyScalar(R+(fp.y||0)+.9):_a.copy(camera.position);let bd=2.9;for(const k of REC.keys()){const r=state.items[k],o=objs.items.get(k);if(!r||!o||r.bp||!T.includes(r.type)/* another thing already stands there */)continue;const d=_b.set(0,r.type==='wpnrack'?RH:.7,0).applyMatrix4(o.matrixWorld).distanceTo(me);if(d<45){show(k,o,r,d<9);if(o.userData.wpG)o.userData.wpG.visible=true;}else if(o.userData.wpG)o.userData.wpG.visible=false;
+ const me=fp?_a.copy(fp.p).multiplyScalar(R+(fp.y||0)+.9):_a.copy(camera.position);let bd=2.9;for(const k of REC.keys()){const r=state.items[k],o=objs.items.get(k);if(!r||!o||r.bp||!T.includes(r.type)/* another thing already stands there */)continue;const d=_b.set(0,r.type==='wpnrack'?RH:.7,0).applyMatrix4(o.matrixWorld).distanceTo(me);if(d<45){COW.his(()=>show(k,o,r,d<9));if(o.userData.wpG)o.userData.wpG.visible=true;}else if(o.userData.wpG)o.userData.wpG.visible=false;
   if(fp&&d<bd&&!r.npw&&!mousePanel()){const i=place(o,r);if(i>=0){bd=d;WPH.near={k,r,i,o};}}}};
 const shown=(k,r,i)=>{const id=r.wp&&r.wp[i];return id&&ok(id)&&owned(id)&&first(k,i,id)?id:null;};
 /* what a right click would do here: [text, hang this, take that] */
@@ -103773,7 +103776,7 @@ const _m=V(),_u=V(),_e=V();
 let ut=0;MBX.tick=dt=>{MBX.placeTick(dt);if((ut-=dt)<=0){ut=1;know();if(WAY&&(!MBX.key()||performance.now()>WAY))WAY=0;}
   const S=MBX.key()&&state.items[MBX.key()];if(!S){MX.un=-1;MX.k='';tag(0,0);if(FLY)FLY.visible=false;return;}const o=objs.items.get(MBX.key());if(!o)return;
   if(MX.k!==here()){MX.k=here();MX.un=-1;MX.up=null;}
-  const n=MAIL.unread(),eye=fp?_e.copy(fp.p).multiplyScalar(R+(fp.y||0)+1):_e.copy(camera.position);MX.near=o.position.distanceTo(eye);const near=MX.near<16&&!flight&&!intro;
+  const his=state.visit==='friend'/* a friend's: his letters (13zy-co-2xseen), without the number */,n=his?COW.seen&&COW.seen.m||0:MAIL.unread(),eye=fp?_e.copy(fp.p).multiplyScalar(R+(fp.y||0)+1):_e.copy(camera.position);MX.near=o.position.distanceTo(eye);const near=MX.near<16&&!flight&&!intro;
   if(MX.un<0){/* just come here */MX.un=n;MX.flag=n?1:0;MX.fv=0;MX.door=n?ajar(MBX.of(S)):0;MX.n=Math.min(MBX.LET,n);}
   else if(n>MX.un&&MX.sw<0&&!FILM&&!PG.on){if(near&&fp){MX.sw=0;cue('mbGulp',{g:hearK(o.position,16)});}else MX.un=n;}
   if(MX.sw>=0){MX.sw+=dt;if(MX.un!==n&&MX.sw>.5){MX.un=n;}if(MX.sw>1.3)MX.sw=-1;
@@ -103783,7 +103786,7 @@ let ut=0;MBX.tick=dt=>{MBX.placeTick(dt);if((ut-=dt)<=0){ut=1;know();if(WAY&&(!M
   MX.fv+=((up-MX.flag)*190-MX.fv*13)*Math.min(dt,.033);MX.flag+=MX.fv*Math.min(dt,.033);MX.flag=cl(MX.flag,-.05,1.16);
   if(!film){const d=un>0?ajar(MBX.of(S)):0;MX.door+=(d-MX.door)*Math.min(1,dt*7);MX.n=Math.min(MBX.LET,un);MX.out+=(1-MX.out)*Math.min(1,dt*6);}
   /* a hop now and then */if(MX.hop>=0){MX.hop+=dt;if(MX.hop>.95)MX.hop=-1;}else if(un>0&&near&&!film&&MX.sw<0&&(MX.next-=dt)<=0){MX.next=6+Math.random()*9;MX.hop=0;if(fp)cue('mbRattle',{g:hearK(o.position,13)});}
-  const show=fp&&!film&&un>0&&MX.near<NUM&&!flight&&!intro&&!CIN.on;tag(un,show);if(show){_u.copy(o.position).normalize();const q=MBX.of(S);TAG.position.copy(o.position).addScaledVector(_u,q.top+.26+.025*Math.sin(performance.now()*.0024)+(MX.hop>=0?.06*Math.sin(MX.hop/.95*PI):0));const s=.25*sm(NUM,NUM-1.5,MX.near)*(1+.25*Math.max(0,1-MX.near/3)*0);TAG.scale.set(s,s,1);}
+  const show=fp&&!his&&!film&&un>0&&MX.near<NUM&&!flight&&!intro&&!CIN.on;tag(un,show);if(show){_u.copy(o.position).normalize();const q=MBX.of(S);TAG.position.copy(o.position).addScaledVector(_u,q.top+.26+.025*Math.sin(performance.now()*.0024)+(MX.hop>=0?.06*Math.sin(MX.hop/.95*PI):0));const s=.25*sm(NUM,NUM-1.5,MX.near)*(1+.25*Math.max(0,1-MX.near/3)*0);TAG.scale.set(s,s,1);}
   if(FILM)film_(dt,o,S);};
 /* ================= opening it ================= */
 const at=(any)=>{if(!fp||fp.inRocket||fp.sit||fp.hs||fp.board||fp.swim||dlg||flight||VIT.down||NEED.trip||FILM||PG.on||!MBX.key())return null;const A=useAim(1);if(A)return A.type==='mailbox'?A.key:null;/* it's small and low: standing before it and facing it is enough, unless a wall is in between */const k=MBX.key(),o=objs.items.get(k);if(!o||MX.near>2.4||LOTCAM.on||pokeAt())return null;const up=fp.p,c=V().copy(up).multiplyScalar(R+(fp.y||0)+1),m=V(0,.8,0).applyQuaternion(o.quaternion).add(o.position).sub(c),l=m.length(),w=m.clone().addScaledVector(up,-m.dot(up)).normalize();if(w.dot(fp.f)<.74||fp.pitch>.45)return null;const r=at.r||(at.r=new THREE.Raycaster());r.set(c,m.normalize());r.camera=camera;r.far=Math.max(.05,l-.3);return r.intersectObjects([groups.walls],true).length?null:k;};
@@ -104189,7 +104192,7 @@ POKE.bgstrike=[()=>'Strike','',[],q=>{const h=Math.max(.15,1.04-1.5*Math.abs(STR
 /* ---------- right click on a wardrobe ---------- (13zx-wardrobe, after 13zy-use-open: this one is asked first)
    Its doors swing open, then Customize comes up (custOpen, 12); closed again, with Confirm, Cancel or Esc, the doors shut and he's back at the crosshair. A drawer you look at opens like any drawer. Nothing is saved but his look (saveLook), as from the menu. */
 var WRDUSE={k:null,t:0,open:0};
-{const at=()=>{if(!fp||fp.inRocket||fp.sit||fp.hs||fp.board||fp.swim||dlg||heldItem()==='hoe'||VIT.down||NEED.trip)return null;const A=useAim(1);return A&&A.type==='wardrobe'&&!state.items[A.key]?.bp?A.key:null;};
+{const at=()=>{if(state.visit==='friend'/* at a friend's it only opens, like a cupboard (13zy-co-5use) */||!fp||fp.inRocket||fp.sit||fp.hs||fp.board||fp.swim||dlg||heldItem()==='hoe'||VIT.down||NEED.trip)return null;const A=useAim(1);return A&&A.type==='wardrobe'&&!state.items[A.key]?.bp?A.key:null;};
 const drawer=k=>{const q=opnHas(k)&&opnAt();return q&&q.key===k&&q.q.k==='d'?q:null;};
 const other=()=>!!(PIPJ.on||BZV.reach()||rslReach()||npcAt(5)||bpAt(5));
 const doors=(k,to)=>{const o=objs.items.get(k),r=o&&styRec.get(o);if(!r||!opnHas(k))return;const A=opnTick.on.get(k);opnTick.rows(o).forEach((q,i)=>{if(q.k!=='l'&&q.k!=='r')return;const F=A&&A.f.get(i);if(!!(F&&F.to)!==!!to&&(to||F))opnGo({o,key:k,r,i,q});});};
