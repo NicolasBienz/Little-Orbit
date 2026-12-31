@@ -8,6 +8,7 @@
    Whatever breaks it off (closed, label gone, thing gone, keeper fired, night) goes through `stop`: places, animals (S.off) and props are free again.
    Tests: ZSH.off = 1 none at all; ZSH.call(V,{m,h,t,s}) now; films tools/biz/zoo_show.js */
 cues({/*cues*/
+zsSneeze:'drg-sneeze .55 r1.6 ~.03',
 zsBell:'gb-bell .50 r1.30 ~.02 + gb-bell .44 r1.27 @.36 + gb-bell .50 r1.31 @.72 + gb-bell .44 r1.27 @1.08 + gb-bell .50 r1.30 @1.44',   /* the keeper's hand bell */
 zsClapS:'celebration-applause-small .34 ~.03',                                                                                          /* a few people clap */
 zsClapL:'celebration-applause-big .30 ~.03',                                                                                            /* many */
@@ -54,7 +55,8 @@ const crowd=(m,Q)=>{const own=new Set(m.spots.map(s=>s.xz)),B=Q.taken.filter(t=>
  const q=Q.items.find(e=>e.k===m.key);if(!q)return null;const b=footBox(q.r);let best=null;
  for(const side of[0,2,3,1]){const x=(b.x1-b.x0)/2,z=(b.z1-b.z0)/2,c={side,cx:(b.x0+b.x1)/2,cz:(b.z0+b.z1)/2,hw:side<2?x:z,hd:side<2?z:x};c.round=Math.max(x,z)<2;const w=(u,v)=>{const[X,Z]=at(c,u,v);return q.o.localToWorld(new V3(X,0,Z));},L=[];
   G=null;const g=put(w(0,.40),q.l,w(0,-c.hd*.6),.3,L);if(!g)continue;G=g;ROW.forEach(([v,U],row)=>{for(const u of U){if(c.round?Math.abs(u)/(c.hd+v)>1.95:Math.abs(u)>c.hw+.1)continue;const s=put(w(u,v),q.l,w(c.round?0:u*.45,-Math.min(1.2,c.hd*.9)),row?.32:.28,L);if(s)L.push({s,row,u});}});
-  c.g=g;c.L=L;c.n=L.length+(side?0:4);if(!best||c.n>best.n)best=c;if(!side&&L.length>11)break;}
+  /* a gate leaf that stands open keeps them a long way from the fence: rather another side */const pen=(u,v)=>{const p=w(u,v);p.setLength(p.length()+.3);return itemPen(m.key,p)>.01;};c.gate=!c.round&&!(q.o.userData.zoo)&&pen(0,-.05)&&!(pen(c.hw*.8,-.05)&&pen(-c.hw*.8,-.05));
+  c.g=g;c.L=L;c.n=L.length+(side?0:4)-(c.gate?14:0)+(/* where there's room on the inside too */ZSH.side&&ZSH.side[m.kind+'|'+(((q.r.lk||{}).s)||'own')]===side?12:0);if(!best||c.n>best.n)best=c;if(!side&&!c.gate&&L.length>11)break;}
  return best;};
 const s0=K.survey;K.survey=function*(W,Q){yield*s0(W,Q);for(const m of W.sh||[]){m.cr=null;try{m.cr=crowd(m,Q);}catch(e){console.error('zoo show',e);}yield;}};
 /* ================= the crowd ================= */
@@ -128,7 +130,7 @@ const tick=(V,dt)=>{const S=V.zs;
  S.T+=dt;const m=S.m,o=m.o&&(m.o=objs.items.get(m.key)||m.o);if(V.miss.length||V.bye||m.off||m.o&&!state.items[m.key]||S.T>(S.st==='on'?S.T0+64:S.st==='ask'?40:24)||S.st==='call'&&!S.me&&!S.here&&S.T>22)return stop(V,S);
  if(S.st==='ask'){if(able(V,m)){S.st='call';S.me=0;S.T=Math.min(S.T,-14);}return;}
  const N=S.giver;if(S.me){const p=BZV.me();S.aw=p&&p.distanceTo(S.g.p)<5?0:(S.aw||0)+dt;if(S.aw>4)return stop(V,S);}else if(S.here&&(!N||N.gone||N.fout||!N.job||N.job.zs!==S))return stop(V,S);
- if(S.ey){if(typeof S.ey==='function')S.ey(_c);else _c.copy(S.ey);S.eye.lerp(_c,Math.min(1,dt*7));}
+ if(S.ey){if(typeof S.ey==='function')S.ey(_c);else _c.copy(S.ey);/* an animal that isn't drawn at the moment has an empty matrix: once they looked at 'not a number' and had no heads any more */if(Number.isFinite(_c.x+_c.y+_c.z))S.eye.lerp(_c,Math.min(1,dt*7));}
  if(S.fr.length)S.fr=S.fr.filter(f=>!f(dt));
  if(!step(S,dt))stop(V,S,S.ok);};
 {const t0=K.late;K.late=function(V,dt){t0.call(this,V,dt);try{tick(V,dt);const S=V.zs;if(S&&!S.me){const j=V.jobs.get('show'+S.id);if(j&&!j.who)j.t0=V.t-400;}}catch(e){console.error('zoo show',e);if(V.zs)stop(V,V.zs);}};
