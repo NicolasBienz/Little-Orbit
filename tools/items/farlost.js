@@ -1,0 +1,12 @@
+/* which things lose something when their far copy (ZxLod, 13zx-0machkit) stands in for them: whatever is instanced, skinned or a sprite inside the near shape. After go.js and lot.js, in rounds of 60 looks: FVN() how many looks there are; FVA(i,60) starts their shapes, then NODRAW(12,.05) until STY.jobs.length is 0; FVB(i,60) looks at them; FVO.join("\n") the list: id, style, D (metres from which the far copy shows), R (its size), parts that move, I = instanced, S = skinned, P = sprite (h: hidden, 0: empty) */
+window.FVL=[];for(const d of ITEMS){if(!d||!d.make)continue;const S=d.sty&&d.sty.by?Object.keys(d.sty.by):[null];S.forEach((s,k)=>FVL.push([d.id,s,k]));}
+window.FVN=()=>FVL.length+' looks of '+new Set(FVL.map(q=>q[0])).size;
+window.FVG=null;
+window.FVA=(i,n)=>{let w=0,e=0;for(let j=i;j<Math.min(FVL.length,i+n);j++){const[id,s]=FVL[j];try{const G=ITEM_BY[id].make({type:id,...(s?{lk:{s}}:{})});if(G&&G.userData.wait)w++;}catch(x){e++;}}return'wait '+w+' err '+e+' jobs '+STY.jobs.length;};
+window.FVO=[];
+window.FVB=(i,n)=>{if(!FVG){FVG=new THREE.Group();scene.add(FVG);}const O=[];for(let j=i;j<Math.min(FVL.length,i+n);j++){const[id,s]=FVL[j];let G=null;try{G=ITEM_BY[id].make({type:id,...(s?{lk:{s}}:{})});}catch(x){O.push(id+'|'+s+' ERR '+String(x.message).slice(0,60));continue;}if(!G)continue;if(G.userData.wait){O.push(id+'|'+s+' WAIT');continue;}
+  FVG.add(G);G.position.copy(camera.position).addScaledVector(camera.getWorldDirection(new THREE.Vector3()),5);G.updateMatrixWorld(true);let lod=[];G.traverse(o=>{if(o.isLOD&&o.near)lod.push(o);});
+  if(lod.length){const t0=performance.now()/1000;for(let k=0;k<4;k++)if(G.userData.anim)try{G.userData.anim(t0+k*.05);}catch(x){}
+   for(const l of lod){const bx=new THREE.Box3(),L=[];l.near.updateMatrixWorld(true);l.near.traverse(o=>{if(o.userData.zxfar)return;if(o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&o.visible&&o.geometry.attributes.position&&o.material.visible!==false)bx.expandByObject(o);if(o.isInstancedMesh)L.push('I'+o.count+(o.visible?'':'h')+(o.material.name?':'+o.material.name:''));else if(o.isSkinnedMesh)L.push('S'+(o.visible?'':'h'));else if(o.isSprite)L.push('P');else if(o.isPoints)L.push('T');});const z=bx.isEmpty()?0:bx.getSize(new THREE.Vector3()).length();O.push([id,s,'D'+l.D.toFixed(1),'R'+z.toFixed(1),l.o.move?'mv'+l.o.move.length:'',L.join(' ')].join('|'));}}
+  FVG.remove(G);}
+ FVO.push(...O);return O.length+' of '+n;};
