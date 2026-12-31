@@ -139,6 +139,37 @@
    "why": "names of things you find or collect, and what the statistics count",
    "file": "^13m8",
    "ctx": "=OGS>|=OG_PH>|>\\.t>\\.sh[ABC]$"
+  },
+  {
+   "why": "what a click does (the words beside the crosshair) and names of buttons",
+   "file": "^13n",
+   "ctx": "(marks|M\\.push\\(\\d\\)|L\\.push\\(\\d\\)|\\.L\\.map\\(0\\)|=M|near\\(2\\)|fn:bolReach|=bolReach|=liftMark|bzpSpot\\(0\\)|\\.t|\\.s|=KD|=KIND|=KD>\\.\\w+)(>\\.(a|s|t|lb|ice|juice|flower|pop|cotton|play|sun|store|small|hat|soft|wild|order|bill|calm))$|bzpAct\\(0\\)>\\.(keys|say)$|BRC\\.verb\\(1\\)>\\.t$"
+  },
+  {
+   "why": "names of those who speak (on a page they stand in front of the line)",
+   "file": "^13n",
+   "ctx": "(BSU\\.say|\\bsay)\\(0\\)$|BRC\\.ask\\(1\\)>\\.n$"
+  },
+  {
+   "why": "code: lists of things by their short names",
+   "file": "^13n5a3",
+   "ctx": "\\.fx$"
+  },
+  {
+   "why": "code: lists of things by their short names",
+   "file": "^13n6e",
+   "ctx": "=GOODS$",
+   "text": "^(beach|jungle|kitchen|love|rain|party)( \\w+)?$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13n5",
+   "ctx": "=RSP\\.menu$|=RSD0>"
+  },
+  {
+   "why": "what a new rank or an upgrade gives, as a stat",
+   "file": "^13n",
+   "ctx": "=BRC_GX>|\\.needs(>|$)|BRC\\.perk\\(0\\)>\\.t$"
   }
  ],
  "lines": {
@@ -173,10 +204,42 @@
    "Sperm whale calf",
    "Star whale",
    "A friendly current",
-   "The Great Sea Chart"
+   "The Great Sea Chart",
+   "The piggy bank",
+   "A parrot in line",
+   "Sun lounger",
+   "Señora Lima",
+   "Don Tomate",
+   "Señor Cuello",
+   "Nena Brisa",
+   "Don Pancho",
+   "Señora Tejado",
+   "Lolo Fino",
+   "Tina Trompo",
+   "Don Bigote",
+   "Señor Vapor",
+   "Mina Farol",
+   "Doña Ola",
+   "Beto Botón",
+   "Señora Miga",
+   "Paz Pimienta",
+   "Don Reloj",
+   "dogs welcome",
+   "Theme park",
+   "A piece of Bolon",
+   "A monkey in the store",
+   "Job centre",
+   "Make popcorn",
+   "Window dressing",
+   "front desk",
+   "at the counter",
+   "shelf stacker",
+   "street seller",
+   "Zoo Pachamama"
   ],
   "words on buttons": [
-   "Bring it"
+   "Bring it",
+   "Go there"
   ],
   "what you get for work, as a stat": [
    "Higher wages",
@@ -188,7 +251,10 @@
    "1 Good luck with that 👍2 I will come back for you, I promise.",
    "🎉 You brought the alien home! He's moved in on New Home, ready to help you build again",
    "Quests you switch off don't show under the map.[][]Skill points to spendThe yellow reminder under the quests[][]",
-   "\"[]\" Commodore Blubb"
+   "\"[]\" Commodore Blubb",
+   "[]: \"Good try. Come again, the second time is easier.\"",
+   "\"The house is yours tonight. I'm only going to close my eyes for a moment.\" Don Ernesto",
+   "\"You've got two hands, four customers and eight stands. I've got a deckchair.\" Pilar"
   ],
   "words in the frame of a window or a panel": [
    "You have ₵[]",
@@ -223,7 +289,15 @@
    "· the call +20%",
    "· next: another animal",
    "picture, 2 stars",
-   "[] more kinds"
+   "[] more kinds",
+   "In a row",
+   "Job centre",
+   "Trial shift",
+   "Places at level []",
+   "To pay ₵[]Change on the counter ₵[][][]",
+   "Sea rooms",
+   "Garden rooms",
+   "On offer"
   ],
   "what a click does (the words beside the crosshair) and names of buttons": [
    "Follow me",
@@ -248,7 +322,8 @@
    "Take it off",
    "Put it on",
    "[] · click to take it off",
-   "Feed it"
+   "Feed it",
+   "Feed them"
   ],
   "old lines that can't come up any more": [
    "Provisional Home is breaking apart...",
@@ -295,10 +370,41 @@
    "the back alley",
    "the empty page",
    "Evening.",
-   "No film"
+   "No film",
+   "...and the bill together, please.",
+   "No onions. Is there onion in coffee?",
+   "And make it look expensive.",
+   "That's everything. No. Yes. Yes.",
+   "The flowers, a big bed",
+   "Take a full bucket from the feed store by the gate",
+   "Feed them over the fence",
+   "The penguins go wild!",
+   "The llama only spat once.",
+   "Munch, munch, munch.",
+   "Take a bunch of balloons from the cart by the gate",
+   "Give a balloon to someone who wants one",
+   "Wheee! Thank you!",
+   "A red one! My favourite!",
+   "I shall call it Gustavo.",
+   "Buckets are by the gate. Hold your fingers flat.",
+   "The stall's by the gate! Make their day!",
+   "Shift done · ₵[] earned"
   ],
   "only in the test build": [
    "the real weather"
+  ],
+  "what a new rank gives, as a stat": [
+   "3 plates on the tray",
+   "Doña Meche's right hand",
+   "Profe Tito's right hand",
+   "Yellow candy floss",
+   "Green candy floss",
+   "Capitán Globo's right hand",
+   "at the restaurant",
+   "at the store"
+  ],
+  "code: lists of things by their short names": [
+   "conic-gradient(from 45deg,[] []deg,#fff7e4 0)"
   ]
  }
 }
