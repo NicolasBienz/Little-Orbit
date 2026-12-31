@@ -18,7 +18,7 @@ var WZT={q:1,n:1,w:0,hop:0};
 function wzGate(inS){WZ.emit('gate',inS);}
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),S=Math.sin,TAU=Math.PI*2,_a=V(),_b=V(),_c=V(),_d=V(),_e=V(),_u=V(),_x=V(),_z=V(),_n=V(),_m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_s=V(),_Y=V(0,1,0),rnd=(a=1,b=0)=>b+Math.random()*(a-b),pick=L=>L[Math.floor(Math.random()*L.length)];
-const snd=(p,n,g=1,rate=1,reach=34,at=0,dur=0,off=0)=>{const k=p?hearK(p,reach):1;if(k>.03)busIn('foe',()=>sample(n,{g:g*k,rate,at,dur,off}));};window.wzFoeSnd=snd;
+const snd=(p,n,g=1,rate=1,reach=34,at=0,dur=0,off=0)=>{if(COF.on&&COF.snd(p,n,g,rate,reach,at,dur,off))return;const k=p?hearK(p,reach):1;if(k>.03)busIn('foe',()=>sample(n,{g:g*k,rate,at,dur,off}));};window.wzFoeSnd=snd;
 /* metres along the ground between two directions; the place x to the right, z ahead of d looking along h */
 const dist=window.wzDist=(a,b)=>{const c=a.dot(b);return c>.9999?a.distanceTo(b)*R:Math.acos(Math.max(-1,c))*R;};
 const at=window.wzAt=(d,h,x,z,out=V())=>{_x.crossVectors(h,d).normalize();return out.copy(d).addScaledVector(_x,x/R).addScaledVector(h,z/R).normalize();};
@@ -79,12 +79,12 @@ window.wzHit=function(E,o){if(E.dead)return null;if(E.bty)wzBtHit(E,o);let m=1,c
 /* ================= beaten ================= he flies, or falls; coins, a canteen; the counter */
 const down=(E,o,crit)=>{E.dead=true;E.fall=0;E.wind=0;const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);const kb=o.kb||.3,P=E.P,air=(E.alt||0)>.4;if(P){P.die=0;P.dk=Math.floor(Math.random()*3);P.stag=0;P.pf=0;}
   if(kb>.45||air||o.k==='hydrant'){E.fly=1;E.fallV=Math.min(8,2.6+kb*2.4);E.alt=Math.max(.06,E.alt||0);E.spin=(Math.random()<.5?-1:1)*rnd(3,7);E.kv.addScaledVector(o.dir||E.h,1.5+kb*2);}
-  needKill(false,.08);const w=_b.copy(E.p).multiplyScalar(R+(E.alt||0)+1.5).clone();snd(w,pick(['bol-laugh1','bol-laugh2','atl-snarl']),0,1);snd(w,'pop-large-out',.5,.8);snd(w,'kn-impact-plate-light-002',.3,.85+.1*Math.random(),40,.35);
+  if(!(COF.on&&COF.far(E))){/* far from here, a friend's work: he is paid for it */needKill(false,.08);const w=_b.copy(E.p).multiplyScalar(R+(E.alt||0)+1.5).clone();snd(w,pick(['bol-laugh1','bol-laugh2','atl-snarl']),0,1);snd(w,'pop-large-out',.5,.8);snd(w,'kn-impact-plate-light-002',.3,.85+.1*Math.random(),40,.35);
   const lv=E.lv||1,mul=wzComboMul()*buffMul('loot'),cr=Math.round(({cap:22,fat:16,vet:12,swd:11,bear:12,drm:9}[E.role]||8)*(1+.2*(lv-1))*mul*(crit?1.25:1));wzPay(Math.max(1,Math.round(cr*rkK()*.4*wzEco())),w);wzCombo(cr);xpGain(Math.round(2+.6*lv));
   /* what he leaves */if(WZG.tank<wzMax()*.98&&wzHave().length>1&&Math.random()<(WZG.tank<40?.7:.34))drop('canteen',E.p);if(hpNow()<hpMax()*.75&&Math.random()<.16)drop('bread',E.p);
-  if(P&&P.lo<2&&!E.noSh&&E.sh&&Math.random()<.5)wzDrop2(E,'shield');if(crit&&o.spot)wzDrop2(E,'helm');
-  const Q=E.sq;if(Q){const L=Q.m.filter(e=>!e.dead);if(E.role==='cap'&&L.length&&Q.mode!=='flee')rout(Q,L);else if(L.length===1&&Q.n>3&&L[0].role!=='cap'&&Math.random()<.6)rout(Q,L);if(!L.length&&!Q.done){Q.done=1;WZ.emit('squad',Q);}}
-  WZ.emit('down',E,o);};window.wzDownE=down;
+  if(P&&P.lo<2&&!E.noSh&&E.sh&&Math.random()<.5)wzDrop2(E,'shield');if(crit&&o.spot)wzDrop2(E,'helm');}
+  const Q=E.sq;if(Q){const L=Q.m.filter(e=>!e.dead);if(E.role==='cap'&&L.length&&Q.mode!=='flee')rout(Q,L);else if(L.length===1&&Q.n>3&&L[0].role!=='cap'&&Math.random()<.6)rout(Q,L);if(!L.length&&!Q.done){Q.done=1;if(!(COF.on&&COF.far(E)))WZ.emit('squad',Q);}}
+  if(!(COF.on&&COF.far(E)))WZ.emit('down',E,o);};window.wzDownE=down;
 /* money straight into the purse, written beside the crosshair as one number */
 /* what a beaten soldier is worth grows with your rank */const rkK=window.wzRk=()=>1+.3*(PW.rank('sparta')-1);
 window.wzPay=(cr,w,quiet)=>{if(!cr)return;state.credits=(state.credits||0)+cr;const e=$('credits');if(e&&!CREATIVE)e.textContent='₵ '+fmt(state.credits);if(w&&!quiet&&!CREATIVE)wzWord(w,'+₵'+fmt(cr),'ko');WZ.earn=(WZ.earn||0)+cr;};
@@ -103,7 +103,7 @@ const pkTick=(dt,me)=>{const mp=me?_c.copy(me).multiplyScalar(R+(fp.y||0)+.9).cl
 /* ================= the enemy's shots ================= */
 /* an arc from p that reaches q in T seconds */
 const lob=(p,q,T,g)=>{_u.copy(q).normalize();return V().copy(q).sub(p).divideScalar(T).addScaledVector(_u,g*T/2);};
-const strikeMe=window.wzStrikeMe=(E,dmg,dir,{kick=3,up=2.5,big=0}={})=>{if(!fp||WZ.C&&(WZ.C.ign||!WZ.C.out))return false;const SF=WZ.soft?WZ.soft():[1,1];if(!hurt(dmg*SF[0]*wzDmgK(E&&E.lv||1),{big,mild:.12}))return false;kick*=SF[1];up*=.5+.5*SF[1];if(dir){_a.copy(dir).addScaledVector(fp.p,-dir.dot(fp.p));if(_a.lengthSq()>1e-6){fp.kick=_a.normalize().multiplyScalar(kick*2.2).clone();}}fp.vy=Math.max(fp.vy||0,up);WZG.shake=Math.max(WZG.shake,.5);WZG.combo&&(WZG.comboT=Math.min(WZG.comboT,2));WZ.emit('hurt',E);if(E&&E.sq&&Math.random()<.3)say(E,'cheer');return true;};
+const strikeMe=window.wzStrikeMe=(E,dmg,dir,{kick=3,up=2.5,big=0}={})=>{if(COF.on){/* one of his friends is hit, or the host decides (13zy-co-9out-1foes) */const z=COF.strike(E,dmg,dir,kick,up,big);if(z!=null)return z;}if(!fp||WZ.C&&(WZ.C.ign||!WZ.C.out))return false;const SF=WZ.soft?WZ.soft():[1,1];if(!hurt(dmg*SF[0]*wzDmgK(E&&E.lv||1),{big,mild:.12}))return false;kick*=SF[1];up*=.5+.5*SF[1];if(dir){_a.copy(dir).addScaledVector(fp.p,-dir.dot(fp.p));if(_a.lengthSq()>1e-6){fp.kick=_a.normalize().multiplyScalar(kick*2.2).clone();}}fp.vy=Math.max(fp.vy||0,up);WZG.shake=Math.max(WZG.shake,.5);WZG.combo&&(WZG.comboT=Math.min(WZG.comboT,2));WZ.emit('hurt',E);if(E&&E.sq&&Math.random()<.3)say(E,'cheer');return true;};
 const mePt=(y=1)=>V().copy(fp.p).multiplyScalar(R+(fp.y||0)+y);
 /* k 'arrow' or 'stone': where you'll be, not quite right */
 window.wzThrow=(E,k,p,T=1.1,o={})=>{const q=mePt(k==='arrow'?1.0:.8),v=WZ.C.vel;q.addScaledVector(v,T*.75*rnd(1,.2));const sp=o.sp??(.55+.03*dist(E.p,fp.p));q.addScaledVector(_a.randomDirection(),sp*.6);const g=k==='arrow'?9:11,s=wzShot({p,v:lob(p,q,T,g),k:'own',g,r:k==='arrow'?.16:.14,T:T+1.6,by:1});s.E=E;s.kind=k;s.dmg=WZN[E.role]?WZN[E.role][1]:8;s.land=o.ring?q.clone():null;s.T0=T;
@@ -161,7 +161,7 @@ function soldier(E,dt,near,dc){const C=WZ.C,Q=E.sq;let me=C.me;if(E.wet>0&&(E.dr
   const done=T>=E.T;
   switch(st){
    case'form':if(!fight){go(E,'idle');break;}{const to=slotOf(E,Q,me).clone(),g=SLOT[E.role]||1,far=dist(E.p,to);walk(E,to,(far>4?4.3:2.2)*quick,dt,me);sp=E.sp;if(E.role==='drm'&&E.sp<.6)E.drum=(E.drum||0)+dt;}break;
-   case'idle':if(E.act){E.act(E,dt,C);sp=E.sp||0;break;}if(Q&&(Q.mode==='patrol'||Q.mode==='back')){const to=at(Q.p,Q.h,(E.i%2?.85:-.85)*(Q.n<3&&Q.n1<2?0:1),1.6-Math.floor(E.i/2)*1.7,_c).clone(),far=dist(E.p,to);walk(E,to,far>5?3.6:far>1.2?2:1.42,dt,far<1.2?at(E.p,Q.h,0,5,_n).clone():null);sp=E.sp;}else if(fight)go(E,'form');else if(E.post){const d=dist(E.p,E.post);if(d>.4){walk(E,E.post,1.5,dt);sp=E.sp;}else{E.sp=0;if(E.ph0)turn(E,E.ph0,dt,2);}}break;
+   case'idle':if(E.act){E.act(E,dt,C);sp=E.sp||0;break;}if(Q&&!E.tow&&(Q.mode==='patrol'||Q.mode==='back')){const to=at(Q.p,Q.h,(E.i%2?.85:-.85)*(Q.n<3&&Q.n1<2?0:1),1.6-Math.floor((E.i||0)/2)*1.7/* an archer whose tower fell has no i */,_c).clone(),far=dist(E.p,to);walk(E,to,far>5?3.6:far>1.2?2:1.42,dt,far<1.2?at(E.p,Q.h,0,5,_n).clone():null);sp=E.sp;}else if(fight)go(E,'form');else if(E.post){const d=dist(E.p,E.post);if(d>.4){walk(E,E.post,1.5,dt);sp=E.sp;}else{E.sp=0;if(E.ph0)turn(E,E.ph0,dt,2);}}break;
    case'wind':{if(!fight){go(E,'idle');E.wind=0;break;}const rg=E.role==='bow'||E.role==='lite',cm=!rg&&T>E.T-.32;if(cm&&E.role==='cap'&&!E.ft&&(E.lv>1||WZ.lieAll)&&Math.random()<.45){/* a wink: that one wasn't meant */E.ft=1;E.wind=1;go(E,'feint',.44);snd(E.api.pos(),'whoosh-fast-soft',.45,1.35,26);break;}if(cm&&!E.ft)E.ft=2;/* the last third of a second he has made up his mind: step aside and he misses */if(!cm){turn(E,me,dt,8);if(!rg)E.aim=(E.aim||V()).copy(me);}if(done){if(!rg&&E.aim)me=E.aim;E.wind=0;if(rg){const p=E.p.clone().multiplyScalar(R+1.45).addScaledVector(E.h,.5);wzThrow(E,E.role==='bow'?'arrow':'stone',p,(E.role==='bow'?.62:.75)+dist(E.p,me)*.028,{ring:E.role==='lite'});snd(p,E.role==='bow'?'move-spring':'whoosh-fast-soft',.4,E.role==='bow'?1.7:1,36);go(E,'shoot',.6);}
        else if(E.role==='fat'){toward(E.p,me,_a);E.mv.copy(_a);E.gbr=1;go(E,'belly',1.25);}else if(E.role==='swd'||WZT.hop&&dist(E.p,me)>2.4){const d=Math.min(6.5,dist(E.p,me));toward(E.p,me,_a);E.kv.copy(_a).multiplyScalar(d/.62);E.fallV=4.65;E.alt=.02;go(E,'leap',2);snd(E.api.pos(),'whoosh-medium-hard',.5,1.1,28);}else{toward(E.p,me,_a);E.mv.copy(_a);/* the officer stands behind the others: he runs as far as it takes, 8 m at most */E.lT=E.role==='cap'?Math.max(.34,Math.min(.62,(dist(E.p,me)-.6)/12)):.34;go(E,'lunge',.21+E.lT);if(E.P)E.P.thr=.5;snd(E.api.pos(),'whoosh-fast-soft',.6,.8,28);}me=C.me;}}break;
    case'feint':if(!fight){go(E,'idle');E.wind=0;break;}turn(E,me,dt,8);if(done)go(E,'wind',.36);break;
@@ -183,7 +183,7 @@ function land(E,C){E.kv.multiplyScalar(.2);if(hitsMe(E,1.7,C)){E.hitMe=1;strikeM
 let lp=null;
 window.wzArmyTick=(dt,now,me,out,ign)=>{WZ.t+=dt;wzBitsTick(dt);WZ.say-=dt;WZ.vol-=dt;WZ.fightT=(WZ.fightT||0)+dt;const C=WZ.C=WZ.C||{vel:V(),cam:V()};if(me){if(lp&&dt>0){_a.copy(me).sub(lp).multiplyScalar(R/dt);if(_a.lengthSq()<400)C.vel.lerp(_a,Math.min(1,dt*6));else C.vel.set(0,0,0);}lp=(lp||V()).copy(me);}else lp=null;
   C.me=me;C.out=out;C.ign=ign;C.can=!!me&&out&&!ign&&!fp.sit&&!VIT.down;C.cam.copy(camera.position).normalize();C.quiet=WZ.hush?WZ.hush():1;WZ.me=me;let a=0;for(const E of SP.list)if(ATK.has(E.st)&&!E.dead)a++;WZ.near=a;WZ.fight=0;
-  for(let i=WZ.Q.length-1;i>=0;i--){const Q=WZ.Q[i];squad(Q,dt,C);if(Q.mode==='fight')WZ.fight++;if(Q.gone)WZ.Q.splice(i,1);}
+  for(let i=WZ.Q.length-1;i>=0;i--){const Q=WZ.Q[i];if(COF.on)COF.squad(Q,()=>squad(Q,dt,C));else squad(Q,dt,C);if(Q.mode==='fight')WZ.fight++;if(Q.gone)WZ.Q.splice(i,1);}
   if(typeof wzFrontTick==='function')wzFrontTick(dt,me,C);debTick(dt);pkTick(dt,me);
   flush();};
 /* the first army, when there's no front yet (13f4 brings its own) */

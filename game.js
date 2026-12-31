@@ -26894,14 +26894,16 @@ function spartaTick(dt){const on=!!(state&&state.sparta);if(fp&&!flight)safe(chD
   /* the safe spot: tell the player when they step in or out */
   if(me){const inS=me.angleTo(safeC)*R<SP_SAFE_R;if(SP.inSafe!==null&&inS!==SP.inSafe)wzGate(inS);SP.inSafe=inS;}
   const ign=typeof playerIgnored==='function'&&playerIgnored(),meOut=me&&me.angleTo(safeC)*R>=SP_SAFE_R;spFightTick(dt,me,!!meOut,ign);wzArmyTick(dt,now,me,!!meOut,ign);
-  for(let i=SP.list.length-1;i>=0;i--){const E=SP.list[i],w=E.p.clone().multiplyScalar(R),dc=w.distanceTo(cam),near=dc<(E.far||(E.boss?160:110));/* only nearby soldiers are in the scene */if(near!==(E.m.parent===SP.g)){if(near)SP.g.add(E.m);else SP.g.remove(E.m);}
-    if(E.tick){/* soldiers and everything else of the army: 13f2 */if(E.tick(E,dt,near,dc))SP.list.splice(i,1);continue;}
+  for(let i=SP.list.length-1;i>=0;i--){const E=SP.list[i],w=E.p.clone().multiplyScalar(R),dc=w.distanceTo(cam),near=dc<(E.far||(E.boss?160:110))||COF.on&&COF.near(w)/* friends out there: 13zy-co-9out-1foes */;/* only nearby soldiers are in the scene */if(near!==(E.m.parent===SP.g)){if(near)SP.g.add(E.m);else SP.g.remove(E.m);}
+    if(E.tick){/* soldiers and everything else of the army: 13f2 */if(COF.on?COF.tick(E,dt,near,dc):E.tick(E,dt,near,dc))SP.list.splice(i,1);continue;}
     if(E.dead){E.fall+=dt*2.2;if(near)spPose(E,dt,0);if(E.fall>2.2){SP.g.remove(E.m);SP.list.splice(i,1);}continue;}
     if(!near&&!(E.mode==='chase'))continue;
+    if(COF.on)COF.boss(E,(m,o,g)=>spWalk(E,dt,now,m,o,g),dt);else spWalk(E,dt,now,me,meOut,ign);}}
+function spWalk(E,dt,now,me,meOut,ign){{
     let speed=0;const dme=me?E.p.angleTo(me)*R:1e9;
     /* the Champion stays by his ring: he comes after you up to SP_LEASH m from it, then he goes back */const H=E.boss&&state.spBoss?spRingC.fromArray(state.spBoss).normalize():null;
     if(me&&meOut&&!ign&&dme<(E.boss?28:18)*needNotice()&&(!H||me.angleTo(H)*R<SP_LEASH)){E.mode='chase';const q=spbRush(E,dt,dme),t=me.clone().addScaledVector(E.p,-me.dot(E.p));if(t.lengthSq()>1e-8&&!(q>0)){E.h.lerp(t.normalize(),Math.min(1,dt*6)).normalize();}speed=q!=null?q/* he storms: 13l2 */:dme>1.1&&!spHold(E)/* he drums first: 13l2 */?(E.boss?2.8:3.4):0;
-      if(dme<(E.boss?2.2:1.2)&&now-SP.hitT>.8&&!(E.puffed>0)){SP.hitT=now;spBonk(E,me);}}
+      if(dme<(E.boss?2.2:1.2)&&(!COF.on||COF.mine())&&now-SP.hitT>.8&&!(E.puffed>0)){SP.hitT=now;spBonk(E,me);}}
     else if(H&&E.p.angleTo(H)*R>7){E.mode='wander';E.wind=0;const t=H.clone().addScaledVector(E.p,-H.dot(E.p)).normalize();E.h.lerp(t,Math.min(1,dt*4)).normalize();speed=2.6;}
     else{E.mode='wander';E.turnT-=dt;if(E.turnT<=0){E.turnT=2+Math.random()*4;E.wait=Math.random()<.35;const r=new THREE.Vector3().randomDirection();r.addScaledVector(E.p,-r.dot(E.p));E.want=r.normalize();}
       if(E.want)E.h.lerp(E.want,Math.min(1,dt*1.5)).normalize();speed=E.wait?0:1.3;}
@@ -27013,7 +27015,7 @@ window.wzAim=(range=45,cone=.10)=>{const A=A_,rc=WGUN.rc;ndc.set(0,0);rc.setFrom
   A.dir.copy(A.tgt).sub(A.from);A.dist=A.dir.length();A.dir.divideScalar(A.dist||1);return A;};
 /* ================= everything that flies ================= */
 const POOL=[];
-const shot=window.wzShot=o=>{const p=POOL.pop()||{p:V(),v:V(),q:V()};p.k='drop';p.g=5;p.r=.06;p.dmg=0;p.t=0;p.T=2;p.b=0;p.R=0;p.w=null;p.kb=0;p.max=1e9;p.gone=0;p.foe=null;p.hitS=null;p.c=0xffffff;p.trail=0;p.no=null;p.by=0;/* used again and again: nothing of the last one may stay (an arrow's place in ENEMIES least of all) */p.api=p.tick=p.E=p.F=p.land=p.dir=null;p.q0=null;p.shot=p.stuck=p.kid=p.pierce=p.back=0;Object.assign(p,o,{p:p.p.copy(o.p),v:p.v.copy(o.v),q:p.q.copy(o.p)});WZP.L.push(p);return p;};
+const shot=window.wzShot=o=>{if(COF.on&&!o.by&&COF.shot)COF.shot(o);const p=POOL.pop()||{p:V(),v:V(),q:V()};p.k='drop';p.g=5;p.r=.06;p.dmg=0;p.t=0;p.T=2;p.b=0;p.R=0;p.w=null;p.kb=0;p.max=1e9;p.gone=0;p.foe=null;p.hitS=null;p.c=0xffffff;p.trail=0;p.no=null;p.by=0;/* used again and again: nothing of the last one may stay (an arrow's place in ENEMIES least of all) */p.api=p.tick=p.E=p.F=p.land=p.dir=null;p.q0=null;p.shot=p.stuck=p.kid=p.pierce=p.back=0;Object.assign(p,o,{p:p.p.copy(o.p),v:p.v.copy(o.v),q:p.q.copy(o.p)});WZP.L.push(p);return p;};
 /* solid things on the way: the ground and what stands on it */
 const solid=(p,rad)=>{const l=p.length();_u.copy(p).divideScalar(l);const y=l-R,g=groundH(_u);if(y<g+rad)return g>-.3||y<-.35?1:0;if(y<7&&fpBlocked(_u,y)>0)return 2;return 0;};
 /* the first enemy a step from a to b meets */
@@ -27164,7 +27166,7 @@ var WZT={q:1,n:1,w:0,hop:0};
 function wzGate(inS){WZ.emit('gate',inS);}
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),S=Math.sin,TAU=Math.PI*2,_a=V(),_b=V(),_c=V(),_d=V(),_e=V(),_u=V(),_x=V(),_z=V(),_n=V(),_m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_s=V(),_Y=V(0,1,0),rnd=(a=1,b=0)=>b+Math.random()*(a-b),pick=L=>L[Math.floor(Math.random()*L.length)];
-const snd=(p,n,g=1,rate=1,reach=34,at=0,dur=0,off=0)=>{const k=p?hearK(p,reach):1;if(k>.03)busIn('foe',()=>sample(n,{g:g*k,rate,at,dur,off}));};window.wzFoeSnd=snd;
+const snd=(p,n,g=1,rate=1,reach=34,at=0,dur=0,off=0)=>{if(COF.on&&COF.snd(p,n,g,rate,reach,at,dur,off))return;const k=p?hearK(p,reach):1;if(k>.03)busIn('foe',()=>sample(n,{g:g*k,rate,at,dur,off}));};window.wzFoeSnd=snd;
 /* metres along the ground between two directions; the place x to the right, z ahead of d looking along h */
 const dist=window.wzDist=(a,b)=>{const c=a.dot(b);return c>.9999?a.distanceTo(b)*R:Math.acos(Math.max(-1,c))*R;};
 const at=window.wzAt=(d,h,x,z,out=V())=>{_x.crossVectors(h,d).normalize();return out.copy(d).addScaledVector(_x,x/R).addScaledVector(h,z/R).normalize();};
@@ -27225,12 +27227,12 @@ window.wzHit=function(E,o){if(E.dead)return null;if(E.bty)wzBtHit(E,o);let m=1,c
 /* ================= beaten ================= he flies, or falls; coins, a canteen; the counter */
 const down=(E,o,crit)=>{E.dead=true;E.fall=0;E.wind=0;const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);const kb=o.kb||.3,P=E.P,air=(E.alt||0)>.4;if(P){P.die=0;P.dk=Math.floor(Math.random()*3);P.stag=0;P.pf=0;}
   if(kb>.45||air||o.k==='hydrant'){E.fly=1;E.fallV=Math.min(8,2.6+kb*2.4);E.alt=Math.max(.06,E.alt||0);E.spin=(Math.random()<.5?-1:1)*rnd(3,7);E.kv.addScaledVector(o.dir||E.h,1.5+kb*2);}
-  needKill(false,.08);const w=_b.copy(E.p).multiplyScalar(R+(E.alt||0)+1.5).clone();snd(w,pick(['bol-laugh1','bol-laugh2','atl-snarl']),0,1);snd(w,'pop-large-out',.5,.8);snd(w,'kn-impact-plate-light-002',.3,.85+.1*Math.random(),40,.35);
+  if(!(COF.on&&COF.far(E))){/* far from here, a friend's work: he is paid for it */needKill(false,.08);const w=_b.copy(E.p).multiplyScalar(R+(E.alt||0)+1.5).clone();snd(w,pick(['bol-laugh1','bol-laugh2','atl-snarl']),0,1);snd(w,'pop-large-out',.5,.8);snd(w,'kn-impact-plate-light-002',.3,.85+.1*Math.random(),40,.35);
   const lv=E.lv||1,mul=wzComboMul()*buffMul('loot'),cr=Math.round(({cap:22,fat:16,vet:12,swd:11,bear:12,drm:9}[E.role]||8)*(1+.2*(lv-1))*mul*(crit?1.25:1));wzPay(Math.max(1,Math.round(cr*rkK()*.4*wzEco())),w);wzCombo(cr);xpGain(Math.round(2+.6*lv));
   /* what he leaves */if(WZG.tank<wzMax()*.98&&wzHave().length>1&&Math.random()<(WZG.tank<40?.7:.34))drop('canteen',E.p);if(hpNow()<hpMax()*.75&&Math.random()<.16)drop('bread',E.p);
-  if(P&&P.lo<2&&!E.noSh&&E.sh&&Math.random()<.5)wzDrop2(E,'shield');if(crit&&o.spot)wzDrop2(E,'helm');
-  const Q=E.sq;if(Q){const L=Q.m.filter(e=>!e.dead);if(E.role==='cap'&&L.length&&Q.mode!=='flee')rout(Q,L);else if(L.length===1&&Q.n>3&&L[0].role!=='cap'&&Math.random()<.6)rout(Q,L);if(!L.length&&!Q.done){Q.done=1;WZ.emit('squad',Q);}}
-  WZ.emit('down',E,o);};window.wzDownE=down;
+  if(P&&P.lo<2&&!E.noSh&&E.sh&&Math.random()<.5)wzDrop2(E,'shield');if(crit&&o.spot)wzDrop2(E,'helm');}
+  const Q=E.sq;if(Q){const L=Q.m.filter(e=>!e.dead);if(E.role==='cap'&&L.length&&Q.mode!=='flee')rout(Q,L);else if(L.length===1&&Q.n>3&&L[0].role!=='cap'&&Math.random()<.6)rout(Q,L);if(!L.length&&!Q.done){Q.done=1;if(!(COF.on&&COF.far(E)))WZ.emit('squad',Q);}}
+  if(!(COF.on&&COF.far(E)))WZ.emit('down',E,o);};window.wzDownE=down;
 /* money straight into the purse, written beside the crosshair as one number */
 /* what a beaten soldier is worth grows with your rank */const rkK=window.wzRk=()=>1+.3*(PW.rank('sparta')-1);
 window.wzPay=(cr,w,quiet)=>{if(!cr)return;state.credits=(state.credits||0)+cr;const e=$('credits');if(e&&!CREATIVE)e.textContent='₵ '+fmt(state.credits);if(w&&!quiet&&!CREATIVE)wzWord(w,'+₵'+fmt(cr),'ko');WZ.earn=(WZ.earn||0)+cr;};
@@ -27249,7 +27251,7 @@ const pkTick=(dt,me)=>{const mp=me?_c.copy(me).multiplyScalar(R+(fp.y||0)+.9).cl
 /* ================= the enemy's shots ================= */
 /* an arc from p that reaches q in T seconds */
 const lob=(p,q,T,g)=>{_u.copy(q).normalize();return V().copy(q).sub(p).divideScalar(T).addScaledVector(_u,g*T/2);};
-const strikeMe=window.wzStrikeMe=(E,dmg,dir,{kick=3,up=2.5,big=0}={})=>{if(!fp||WZ.C&&(WZ.C.ign||!WZ.C.out))return false;const SF=WZ.soft?WZ.soft():[1,1];if(!hurt(dmg*SF[0]*wzDmgK(E&&E.lv||1),{big,mild:.12}))return false;kick*=SF[1];up*=.5+.5*SF[1];if(dir){_a.copy(dir).addScaledVector(fp.p,-dir.dot(fp.p));if(_a.lengthSq()>1e-6){fp.kick=_a.normalize().multiplyScalar(kick*2.2).clone();}}fp.vy=Math.max(fp.vy||0,up);WZG.shake=Math.max(WZG.shake,.5);WZG.combo&&(WZG.comboT=Math.min(WZG.comboT,2));WZ.emit('hurt',E);if(E&&E.sq&&Math.random()<.3)say(E,'cheer');return true;};
+const strikeMe=window.wzStrikeMe=(E,dmg,dir,{kick=3,up=2.5,big=0}={})=>{if(COF.on){/* one of his friends is hit, or the host decides (13zy-co-9out-1foes) */const z=COF.strike(E,dmg,dir,kick,up,big);if(z!=null)return z;}if(!fp||WZ.C&&(WZ.C.ign||!WZ.C.out))return false;const SF=WZ.soft?WZ.soft():[1,1];if(!hurt(dmg*SF[0]*wzDmgK(E&&E.lv||1),{big,mild:.12}))return false;kick*=SF[1];up*=.5+.5*SF[1];if(dir){_a.copy(dir).addScaledVector(fp.p,-dir.dot(fp.p));if(_a.lengthSq()>1e-6){fp.kick=_a.normalize().multiplyScalar(kick*2.2).clone();}}fp.vy=Math.max(fp.vy||0,up);WZG.shake=Math.max(WZG.shake,.5);WZG.combo&&(WZG.comboT=Math.min(WZG.comboT,2));WZ.emit('hurt',E);if(E&&E.sq&&Math.random()<.3)say(E,'cheer');return true;};
 const mePt=(y=1)=>V().copy(fp.p).multiplyScalar(R+(fp.y||0)+y);
 /* k 'arrow' or 'stone': where you'll be, not quite right */
 window.wzThrow=(E,k,p,T=1.1,o={})=>{const q=mePt(k==='arrow'?1.0:.8),v=WZ.C.vel;q.addScaledVector(v,T*.75*rnd(1,.2));const sp=o.sp??(.55+.03*dist(E.p,fp.p));q.addScaledVector(_a.randomDirection(),sp*.6);const g=k==='arrow'?9:11,s=wzShot({p,v:lob(p,q,T,g),k:'own',g,r:k==='arrow'?.16:.14,T:T+1.6,by:1});s.E=E;s.kind=k;s.dmg=WZN[E.role]?WZN[E.role][1]:8;s.land=o.ring?q.clone():null;s.T0=T;
@@ -27307,7 +27309,7 @@ function soldier(E,dt,near,dc){const C=WZ.C,Q=E.sq;let me=C.me;if(E.wet>0&&(E.dr
   const done=T>=E.T;
   switch(st){
    case'form':if(!fight){go(E,'idle');break;}{const to=slotOf(E,Q,me).clone(),g=SLOT[E.role]||1,far=dist(E.p,to);walk(E,to,(far>4?4.3:2.2)*quick,dt,me);sp=E.sp;if(E.role==='drm'&&E.sp<.6)E.drum=(E.drum||0)+dt;}break;
-   case'idle':if(E.act){E.act(E,dt,C);sp=E.sp||0;break;}if(Q&&(Q.mode==='patrol'||Q.mode==='back')){const to=at(Q.p,Q.h,(E.i%2?.85:-.85)*(Q.n<3&&Q.n1<2?0:1),1.6-Math.floor(E.i/2)*1.7,_c).clone(),far=dist(E.p,to);walk(E,to,far>5?3.6:far>1.2?2:1.42,dt,far<1.2?at(E.p,Q.h,0,5,_n).clone():null);sp=E.sp;}else if(fight)go(E,'form');else if(E.post){const d=dist(E.p,E.post);if(d>.4){walk(E,E.post,1.5,dt);sp=E.sp;}else{E.sp=0;if(E.ph0)turn(E,E.ph0,dt,2);}}break;
+   case'idle':if(E.act){E.act(E,dt,C);sp=E.sp||0;break;}if(Q&&!E.tow&&(Q.mode==='patrol'||Q.mode==='back')){const to=at(Q.p,Q.h,(E.i%2?.85:-.85)*(Q.n<3&&Q.n1<2?0:1),1.6-Math.floor((E.i||0)/2)*1.7/* an archer whose tower fell has no i */,_c).clone(),far=dist(E.p,to);walk(E,to,far>5?3.6:far>1.2?2:1.42,dt,far<1.2?at(E.p,Q.h,0,5,_n).clone():null);sp=E.sp;}else if(fight)go(E,'form');else if(E.post){const d=dist(E.p,E.post);if(d>.4){walk(E,E.post,1.5,dt);sp=E.sp;}else{E.sp=0;if(E.ph0)turn(E,E.ph0,dt,2);}}break;
    case'wind':{if(!fight){go(E,'idle');E.wind=0;break;}const rg=E.role==='bow'||E.role==='lite',cm=!rg&&T>E.T-.32;if(cm&&E.role==='cap'&&!E.ft&&(E.lv>1||WZ.lieAll)&&Math.random()<.45){/* a wink: that one wasn't meant */E.ft=1;E.wind=1;go(E,'feint',.44);snd(E.api.pos(),'whoosh-fast-soft',.45,1.35,26);break;}if(cm&&!E.ft)E.ft=2;/* the last third of a second he has made up his mind: step aside and he misses */if(!cm){turn(E,me,dt,8);if(!rg)E.aim=(E.aim||V()).copy(me);}if(done){if(!rg&&E.aim)me=E.aim;E.wind=0;if(rg){const p=E.p.clone().multiplyScalar(R+1.45).addScaledVector(E.h,.5);wzThrow(E,E.role==='bow'?'arrow':'stone',p,(E.role==='bow'?.62:.75)+dist(E.p,me)*.028,{ring:E.role==='lite'});snd(p,E.role==='bow'?'move-spring':'whoosh-fast-soft',.4,E.role==='bow'?1.7:1,36);go(E,'shoot',.6);}
        else if(E.role==='fat'){toward(E.p,me,_a);E.mv.copy(_a);E.gbr=1;go(E,'belly',1.25);}else if(E.role==='swd'||WZT.hop&&dist(E.p,me)>2.4){const d=Math.min(6.5,dist(E.p,me));toward(E.p,me,_a);E.kv.copy(_a).multiplyScalar(d/.62);E.fallV=4.65;E.alt=.02;go(E,'leap',2);snd(E.api.pos(),'whoosh-medium-hard',.5,1.1,28);}else{toward(E.p,me,_a);E.mv.copy(_a);/* the officer stands behind the others: he runs as far as it takes, 8 m at most */E.lT=E.role==='cap'?Math.max(.34,Math.min(.62,(dist(E.p,me)-.6)/12)):.34;go(E,'lunge',.21+E.lT);if(E.P)E.P.thr=.5;snd(E.api.pos(),'whoosh-fast-soft',.6,.8,28);}me=C.me;}}break;
    case'feint':if(!fight){go(E,'idle');E.wind=0;break;}turn(E,me,dt,8);if(done)go(E,'wind',.36);break;
@@ -27329,7 +27331,7 @@ function land(E,C){E.kv.multiplyScalar(.2);if(hitsMe(E,1.7,C)){E.hitMe=1;strikeM
 let lp=null;
 window.wzArmyTick=(dt,now,me,out,ign)=>{WZ.t+=dt;wzBitsTick(dt);WZ.say-=dt;WZ.vol-=dt;WZ.fightT=(WZ.fightT||0)+dt;const C=WZ.C=WZ.C||{vel:V(),cam:V()};if(me){if(lp&&dt>0){_a.copy(me).sub(lp).multiplyScalar(R/dt);if(_a.lengthSq()<400)C.vel.lerp(_a,Math.min(1,dt*6));else C.vel.set(0,0,0);}lp=(lp||V()).copy(me);}else lp=null;
   C.me=me;C.out=out;C.ign=ign;C.can=!!me&&out&&!ign&&!fp.sit&&!VIT.down;C.cam.copy(camera.position).normalize();C.quiet=WZ.hush?WZ.hush():1;WZ.me=me;let a=0;for(const E of SP.list)if(ATK.has(E.st)&&!E.dead)a++;WZ.near=a;WZ.fight=0;
-  for(let i=WZ.Q.length-1;i>=0;i--){const Q=WZ.Q[i];squad(Q,dt,C);if(Q.mode==='fight')WZ.fight++;if(Q.gone)WZ.Q.splice(i,1);}
+  for(let i=WZ.Q.length-1;i>=0;i--){const Q=WZ.Q[i];if(COF.on)COF.squad(Q,()=>squad(Q,dt,C));else squad(Q,dt,C);if(Q.mode==='fight')WZ.fight++;if(Q.gone)WZ.Q.splice(i,1);}
   if(typeof wzFrontTick==='function')wzFrontTick(dt,me,C);debTick(dt);pkTick(dt,me);
   flush();};
 /* the first army, when there's no front yet (13f4 brings its own) */
@@ -27396,7 +27398,7 @@ window.wzThing=o=>{const g=new THREE.Group(),E={p:o.p.clone(),h:(o.h||V().random
   E.off=o.off;ENEMIES.push(E.api);SP.list.push(E);return E;};
 const _fq=new THREE.Quaternion();
 const hit=(E,o)=>{if(E.dead)return null;WZ.fightT=0;if(E.o.kb&&o.dir&&!(E.fk&&E.fk.t<.11)){_x.crossVectors(E.p,E.h).normalize();const x=o.dir.dot(_x),z=o.dir.dot(E.h);if(x*x+z*z>.01)E.fk={t:0,x,z};}const b=E.balls.find(b=>b[4]&&b[4]===o.spot&&!b.off),m=b?b[5]||1:1;let d=(o.dmg||1)*m;const r=E.o.hurt?E.o.hurt(E,o,b,d):null;if(r&&r.block){snd(o.p,'kn-impact-plate-light-000',.32,.8+Math.random()*.1,34);return{block:1};}if(r&&r.d!=null)d=r.d;E.hp-=d;E.flash=1;E.wet=Math.min(1,E.wet+(o.dmg||1)*.06);if(E.o.kb)E.kv.addScaledVector(o.dir||E.h,(o.kb||.3)*E.o.kb);if(E.hp<=0){end(E,o);return{ko:1,crit:m>1};}return{crit:m>1,...(r||{})};};
-const end=window.wzEndThing=(E,o)=>{if(E.dead)return;E.dead=true;E.fall=0;const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);const w=E.p.clone().multiplyScalar(R+1.4);if(E.o.pay&&o){const c=Math.round(E.o.pay*(1+.2*(E.lv-1))*wzComboMul()*buffMul('loot')*wzEco());wzPay(c,w);wzCombo(c);xpGain(Math.round(E.o.pay*.4));}if(E.o.die)E.o.die(E,o||{});WZ.emit('thing',E,o);};
+const end=window.wzEndThing=(E,o)=>{if(E.dead||COF.on&&COF.hold())return;E.dead=true;E.fall=0;const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);const w=E.p.clone().multiplyScalar(R+1.4);const far=COF.on&&COF.far(E);if(E.o.pay&&o&&!far){const c=Math.round(E.o.pay*(1+.2*(E.lv-1))*wzComboMul()*buffMul('loot')*wzEco());wzPay(c,w);wzCombo(c);xpGain(Math.round(E.o.pay*.4));}if(E.o.die)E.o.die(E,o||{});if(!far)WZ.emit('thing',E,o);};
 /* bits of wood flying apart */
 const burst=(E,n=10,r=1.2)=>{for(let i=0;i<Math.min(n,12);i++){const p=wzAt(E.p,E.h,rnd(r,-r),rnd(r,-r)).multiplyScalar(R+rnd(2,.5)),v=E.p.clone().multiplyScalar(rnd(7,4)).addScaledVector(_a.randomDirection(),3);WZB.push({k:i%3?'plank':'cog',p,v,q:new THREE.Quaternion().random(),w:_b.randomDirection().multiplyScalar(rnd(9,4)).clone(),t:0});}while(WZB.length>40)WZB.shift();spxDust(E,14,1.6,.09);};window.wzBreak=burst;
 const WZB=[];wzKind('plank',K=>K.box(.14,.05,.75,cW(0x8a6038),{b:.01}),26);wzKind('cog',K=>{K.push();K.rx(Math.PI/2);K.ring(.16,.045,cB(0xc08a30),{n:14,seg:6});K.pop();for(let i=0;i<6;i++){K.push();K.rz(i/6*TAU);K.box(.06,.08,.07,cB(0xc08a30),{y:.18,b:.01});K.pop();}K.box(.05,.30,.05,cB(0x8a6020),{y:-.15});},26);wzKind('rockb',K=>K.ball(0,0,0,.42,.38,.40,bm(BM.rock,0xa09684),{seg:16,fn:(x,y,z)=>1+.09*S(x*6+y*4)+.05*S(z*11)}),10);
@@ -27514,7 +27516,7 @@ const WZ_ATT=300;
 const WZ_RQ=window.WZ_RQ=[1,2,2,3,3,4,4,5,7];window.wzOpen=i=>CREATIVE||PW.rank('sparta')>=(WZ_RQ[i]||1);
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),S=Math.sin,CS=Math.cos,TAU=Math.PI*2,_a=V(),_b=V(),_c=V(),_u=V(),_x=V(),_z=V(),_m=new THREE.Matrix4(),rnd=(a=1,b=0)=>b+Math.random()*(a-b),pick=L=>L[Math.floor(Math.random()*L.length)],snd=(...a)=>wzFoeSnd(...a);
-const F=window.wzF=()=>{const Q=PW.S('sparta');return Q.f||(Q.f={t:0,l:{},k:0});};
+const F=window.wzF=()=>{if(WF.hf)return WF.hf;/* at a friend's front: his (13zy-co-9out-2war) */const Q=PW.S('sparta');return Q.f||(Q.f={t:0,l:{},k:0});};
 window.wzPlaceLv=i=>1+i+3*Math.min(8,F().k||0);
 window.wzMine=i=>i<F().t&&!F().l[WZR[i].id];
 const W=(P,x,z,y=0)=>wzAt(P.d,P.h,-x,z).multiplyScalar(R+y),D=(P,x,z)=>wzAt(P.d,P.h,-x,z);window.wzIn=D;
@@ -27572,7 +27574,7 @@ const flagAt=P=>P.flag||[-3.5,P.r-6];
 const garrison=P=>{for(const[roles,x,z,mode,r]of P.G||[]){const Q=wzSquad({at:D(P,x,z),roles,lv:P.lv,mode,r:r||12,reg:P.i,h:mode==='hold'?P.h.clone():null,see:P.see||1,call:P.quiet?0:1});if(mode==='hold')Q.m.forEach((E,i)=>{const n=Q.m.length;E.p.copy(D(P,x+(i-(n-1)/2)*1.5,z+(i%2)*1.2));E.post=E.p.clone();E.ph0=wzAt(E.p,P.h.clone().addScaledVector(E.p,-P.h.dot(E.p)).normalize().applyAxisAngle(E.p,rnd(.9,-.9)),0,30);});}if(P.dogs)dogs(P,P.dogs,4,-3,P.lv);};
 const guards=P=>{if(typeof wzFriend!=='function')return;const f=flagAt(P);for(const s of[1,-1]){const E=wzFriend({at:D(P,f[0]+s*2.6,f[1]+1.6),h:P.h,post:1,lv:P.lv});E.reg=P.i;}};
 /* a patrol on the way to place i; far = not nearer than that to you */
-const patrol=(i,far=0)=>{const T=F().t,safe=spDir(),P=WF.P[i];if(!P||!P.d)return null;const a=i?WF.P[i-1].d:safe,m=V().copy(a).add(P.d).normalize(),lv=P.lv;for(let k=0;k<20;k++){const d=wzAt(m,basisAt(m)[0],rnd(20,-20),rnd(20,-20));if(waterDist(d)<4||WF.P.some(q=>q.d&&wzDist(q.d,d)<q.r+4)||wzDist(d,safe)<SP_SAFE_R+20||far&&fp&&wzDist(d,fp.p)<far)continue;const L=i<T&&T<7/* all seven places yours and the next rank still far: whole squads again, or there are 16 soldiers left on the planet */?['lite','hop']:pick(MIX(lv)),Q=wzSquad({at:d,roles:L,lv:Math.max(1,lv-1),r:24});if(Q)Q.pat=i;return Q;}return null;};
+const patrol=(i,far=0)=>{const T=F().t,safe=spDir(),P=WF.P[i];if(!P||!P.d)return null;const a=i?WF.P[i-1].d:safe,m=V().copy(a).add(P.d).normalize(),lv=P.lv;for(let k=0;k<20;k++){const d=wzAt(m,basisAt(m)[0],rnd(20,-20),rnd(20,-20));if(waterDist(d)<4||WF.P.some(q=>q.d&&wzDist(q.d,d)<q.r+4)||wzDist(d,safe)<SP_SAFE_R+20||far&&fp&&(wzDist(d,fp.p)<far||COF.on&&COF.close(d,far)))continue;const L=i<T&&T<7/* all seven places yours and the next rank still far: whole squads again, or there are 16 soldiers left on the planet */?['lite','hop']:pick(MIX(lv)),Q=wzSquad({at:d,roles:L,lv:Math.max(1,lv-1),r:24});if(Q)Q.pat=i;return Q;}return null;};
 /* they come back, always out of your sight: a patrol where there's none left, the garrison of a place that isn't yours when you've gone away from it. One squad at a time */
 let fresh=0;const reinforce=(dt,me)=>{if((fresh-=dt)>0||WF.m||WF.arena||WF.fly||F().pe)return;fresh=9;const up=Q=>Q.m.some(E=>!E.dead&&!E.gone);let n=0;for(const E of SP.list)if(!E.dead&&!E.ally)n++;if(n>150)return;
   for(const P of WF.P){if(P.i>=WZR.length||P.id==='ring'||!P.d||wzMine(P.i)||wzDist(P.d,me)<P.r+95||F().l[P.id])continue;if(!WZ.Q.some(Q=>Q.reg===P.i&&up(Q))){garrison(P);return;}}
@@ -27941,7 +27943,7 @@ const D={
 for(const k in D)WZ_PD[k]=D[k];
 const grp=(o,x,y,z,...c)=>{const g=new THREE.Group();g.position.set(x,y,z);for(const m of c)g.add(m);o.add(g);return g;};
 /* ================= his eggs ================= they roll after you and burst: shoot them first */
-const egg=(p,h,lv)=>wzThing({p,h,lv,name:'Egg',role:'egg',hp:2.2*wzHpK(lv),pay:4,r:.5,ay:.5,kb:7,far:80,balls:[[0,.45,0,.50]],make:g=>({b:grp(g,0,.40,0,wzPart('regg'))}),
+const egg=window.wzEgg=(p,h,lv)=>wzThing({p,h,lv,name:'Egg',role:'egg',hp:2.2*wzHpK(lv),pay:4,r:.5,ay:.5,kb:7,far:80,balls:[[0,.45,0,.50]],make:g=>({b:grp(g,0,.40,0,wzPart('regg'))}),
  tick(E,dt,C,near){E.mode='chase';E.reg=10;const d=C.me?wzDist(E.p,C.me):99;if(E.t<.5){E.a&&E.a.b.scale.setScalar(E3(E.t/.4));return;}E.fz=E.fz||0;if(d<2.0||E.fz){E.fz+=dt;wzRing(E.p,2.3);if(E.fz>.6){wzSlam(E,E.p,2.3,11,{low:0,kick:4,up:4});snd(E.api.pos(),'pop-large-bubble',.8,.8,50);wzEndThing(E,null);}}else if(C.me&&C.can){wzToward(E.p,C.me,_a);E.h.lerp(_a,Math.min(1,dt*2.4)).addScaledVector(E.p,-E.h.dot(E.p)).normalize();spMove(E,_b.copy(E.h),3.9*dt);E.rl=(E.rl||0)+dt*8;}if(E.t>16)E.fz=E.fz||.01;if(E.a){E.a.b.rotation.x=E.rl||0;E.a.b.scale.setScalar(1+(E.fz?.14*S(E.fz*40):0));if((E.tk=(E.tk||0)-dt)<0){E.tk=E.fz?.09:.35;snd(E.api.pos(),'lum-tick',.3,1.3,24);}}},
  die(E){snd(E.api.pos(),'pop-large-in',.7,1,40);wzBreak({p:E.p,h:E.h},3,.4);}});
 /* ================= him ================= */
@@ -27957,8 +27959,9 @@ window.wzRooster=(p,h,lv)=>wzThing({p,h,lv,name:'The Bronze Rooster',role:'roost
  dead(E,dt,near){if(!E.a)return true;const a=E.a,t=E.fall;/* he runs down: slower ticks, a last yawn, and he sits down asleep */if((E.tk=(E.tk||0)-dt)<0&&t<4){E.tk=.12+t*.14;snd(E.api.pos(),'lum-tick',.7,1.2-.18*t,80);}E.alt=Math.max(0,(E.alt||0)-dt*9);const q=E3((t-1)/2.6);a.bd.position.y=HI-1.55*q;a.bd.rotation.set(.10*q,0,.05*S(t*3)*(1-q));a.L.forEach((L,i)=>{L.rotation.x=-1.25*q;L.position.y=HI-.15-1.1*q;});a.nk.rotation.set(.55*q+(t<1.6?-.5*S(_zcl(t/1.6)*Math.PI):0),.5*q,0);a.hd.rotation.set(.5*q,.3*q,0);a.jw.rotation.x=t<1.6?.9*S(_zcl(t/1.6)*Math.PI):.10+.10*S(t*1.7);a.wg.forEach((w,i)=>w.rotation.z=(i?-1:1)*.1);a.ky.rotation.z+=dt*8*Math.max(0,1-t/3.4);wzPlace(E);if(t>3.8&&(E.sn=(E.sn||0)-dt)<0){E.sn=4.6;snd(E.api.pos(),'drg-snore-in',.9,.8,70);snd(E.api.pos(),'drg-snore-out',.9,.8,70,2);}return false;}});
 const to=(E,st)=>{E.st=st;E.t=0;E.bit=0;E.ck=0;};
 const turn=(E,d,k,dt)=>{E.h.lerp(d,Math.min(1,dt*k));E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();};
+const ringAt=window.wzRooRing=(u,far)=>{if(!far&&COF.on&&COF.ring(u))return;RINGS.push({u:u.clone(),t:0,far});};
 function rooster(E,dt,C,near){E.awake=1;E.mode='chase';E.cool-=dt;const me=C.me,P=WF.P[10],w3=E.hp/E.maxHp,rage=w3<.34?1:0,d=me?wzDist(E.p,me):99;let sp=0;const dir=me?(wzToward(E.p,me,_a),_a.clone()):E.h.clone(),pos=()=>E.api.pos();
- for(let i=RINGS.length-1;i>=0;i--){const q=RINGS[i];q.t+=dt;const r=1.5+q.t*13;wzRing(q.u,r,.10);wzRing(q.u,Math.max(.1,r-.5),.10);if(!q.bit&&C.can){const m=wzDist(q.u,me);if(Math.abs(m-r)<.65){q.bit=1;if((fp.y||0)<.45){const k=V();wzToward(q.u,me,k);wzStrikeMe(E,12,k,{kick:5,up:4});}}}if(r>27)RINGS.splice(i,1);}
+ for(let i=RINGS.length-1;i>=0;i--){const q=RINGS[i];q.t+=dt;const r=1.5+q.t*13;wzRing(q.u,r,.10);wzRing(q.u,Math.max(.1,r-.5),.10);if(COF.on)COF.ringHit(E,q,r);else if(!q.bit&&C.can){const m=wzDist(q.u,me);if(Math.abs(m-r)<.65){q.bit=1;if((fp.y||0)<.45){const k=V();wzToward(q.u,me,k);wzStrikeMe(E,12,k,{kick:5,up:4});}}}if(r>27)RINGS.splice(i,1);}
  /* ticks like the clock he is, faster as he gets cross */if((E.tk=(E.tk||0)-dt)<0){E.tk=E.st==='sleep'?1.4:rage?.28:.5;snd(pos(),'lum-tick',.35,.55,40);}
  switch(E.st){
  case'idle':if(E.sleep){to(E,'sleep');break;}if(!C.can)break;turn(E,dir,1.7,dt);
@@ -27968,7 +27971,7 @@ function rooster(E,dt,C,near){E.awake=1;E.mode='chase';E.cool-=dt;const me=C.me,
  case'neck':turn(E,dir,E.t<.7?3.4:0,dt);if(!E.at||E.t<.7){E.at=me?me.clone():E.p.clone();if(d>7.4)E.at=wzAt(E.p,E.h,0,7.4);}wzRing(E.at,2.4,.05);wzRing(E.at,2.4*_zcl(E.t/1.05),.05);if(E.t>1.05){to(E,'peck');}break;
  case'peck':if(!E.bit&&E.t>.10){E.bit=1;wzSlam(E,E.at,2.4,17,{kick:6,up:5});}if(E.t>.18){to(E,'stuck');wzWord(pos(),'His comb!','say');}break;
  case'stuck':if(E.t>(rage?1.7:2.3)){to(E,'idle');E.cool=rnd(1.4,.7);E.at=null;}break;
- case'puff':turn(E,dir,1.2,dt);if(E.t>1.9){to(E,'crow');snd(pos(),'lum-rooster',1.3,.62,160);WZG.shake=.8;RINGS.push({u:E.p.clone(),t:0});if(rage)setTimeout(()=>{if(!E.dead&&SP.live)RINGS.push({u:E.p.clone(),t:0});},620);E.calls=(E.calls||0)+1;if(E.calls%2===1&&wzLeft(P)<6)setTimeout(()=>{if(E.dead||!SP.live||!WF.m)return;const a=rnd(TAU),Q=wzSquad({at:wzIn(P,S(a)*17,CS(a)*17),roles:pick([['hop','lite','hop'],['swd','hop'],['vet','bow']]),lv:Math.max(1,E.lv-2),mode:'patrol',r:10,reg:10,see:2});Q.wave=1;wzAlert(Q,Q.m[0],true);WZ.say=0;wzSay(Q.m[0],pick(['I was ASLEEP!','Five more minutes!','Who is it this time?!']));},900);}break;
+ case'puff':turn(E,dir,1.2,dt);if(E.t>1.9){to(E,'crow');snd(pos(),'lum-rooster',1.3,.62,160);WZG.shake=.8;ringAt(E.p);if(rage)setTimeout(()=>{if(!E.dead&&SP.live)ringAt(E.p);},620);E.calls=(E.calls||0)+1;if(E.calls%2===1&&wzLeft(P)<6)setTimeout(()=>{if(E.dead||!SP.live||!WF.m)return;const a=rnd(TAU),Q=wzSquad({at:wzIn(P,S(a)*17,CS(a)*17),roles:pick([['hop','lite','hop'],['swd','hop'],['vet','bow']]),lv:Math.max(1,E.lv-2),mode:'patrol',r:10,reg:10,see:2});Q.wave=1;wzAlert(Q,Q.m[0],true);WZ.say=0;wzSay(Q.m[0],pick(['I was ASLEEP!','Five more minutes!','Who is it this time?!']));},900);}break;
  case'crow':if(E.t>1.6){to(E,'idle');E.cool=rnd(2,1);}break;
  case'choke':case'crash':if(E.t>(E.st==='crash'?4.2:3.6)){to(E,'idle');E.cool=.8;}break;
  case'sweep':wzRing(E.p,5.4,.05);if(E.t>.9&&!E.bit){E.bit=1;snd(pos(),'whoosh-medium-hard',1,.6,60);if(C.can&&d<5.6&&(fp.y||0)<1.0)wzStrikeMe(E,15,dir,{kick:8,up:5});spxDust(E,14,3.4,.12);}if(E.t>1.5){to(E,'idle');E.cool=rnd(1.8,.9);}break;
@@ -27980,7 +27983,7 @@ function rooster(E,dt,C,near){E.awake=1;E.mode='chase';E.cool-=dt;const me=C.me,
  case'dive':{const q=E.t/1.15;wzRing(E.at,4.2);wzRing(E.at,4.2*_zcl(q),.05);wzToward(E.p,E.at,_b);const m=wzDist(E.p,E.at);if(m>.2)E.p.addScaledVector(_b,Math.min(m,m*dt*6)/R).normalize();E.alt=11.5*(1-E3(q)*q);if(q>=1){E.alt=0;wzSlam(E,E.p,4.2,20,{kick:8,up:7});to(E,'stuck');}}break;
  case'fall':E.alt=Math.max(0,E.alt-dt*(4+E.t*16));if(E.alt<=0){to(E,'crash');wzSlam(null,E.p,.1,0);wzBreak({p:E.p,h:E.h},10,2);WZG.shake=1;}break;
  case'sleep':if(!E.sleep){to(E,'wake');snd(pos(),'mechanical-ratchet-heavy',1,.6,80);}break;
- case'wake':if(E.t>2.6){to(E,'crow');snd(pos(),'lum-rooster',1.3,.6,170);WZG.shake=.8;RINGS.push({u:E.p.clone(),t:0});}break;}
+ case'wake':if(E.t>2.6){to(E,'crow');snd(pos(),'lum-rooster',1.3,.6,170);WZG.shake=.8;ringAt(E.p);}break;}
  if(!near||!E.a)return;/* ---- pose ---- */const a=E.a,t=E.t,st=E.st;E.ph+=dt*sp*.95;const k=Math.min(1,sp/3),air=_zcl((E.alt||0)/3),z=st==='sleep'?1:st==='wake'?1-E3(t/1.4):0,step=S(E.ph);
  const A=E.pz=E.pz||{nx:0,ny:0,hx:0,jw:0,bx:0,by:0,wg:0,ch:0},T={nx:.06*S(E.t*2)+.18*Math.abs(step)*k,ny:.12*S(E.t*1.1),hx:-.05,jw:.06,bx:0,by:0,wg:.06,ch:.0};
  if(st==='neck')Object.assign(T,{nx:-.75,hx:-.35,jw:.35,bx:-.22});if(st==='peck')Object.assign(T,{nx:.75,hx:.25,bx:.85,by:-1.35,jw:.1});if(st==='stuck')Object.assign(T,{nx:.73,hx:.22+.08*S(t*22),bx:.83,by:-1.32,jw:.0,wg:.5+.35*S(t*20)});
@@ -27994,7 +27997,8 @@ function rooster(E,dt,C,near){E.awake=1;E.mode='chase';E.cool-=dt;const me=C.me,
 const COOP={t:'Silence the Rooster',start(P,M){if(!B0||B0.gone)spawn();M.B=B0;B0.sleep=0;B0.st==='idle'&&to(B0,'wake');},tick(P,M,dt){const B=M.B;if(M.ko&&!M.ko0&&B&&!B.dead){M.ko0=1;/* he rests while you're out, too */B.hp=Math.min(B.maxHp,B.hp+B.maxHp*.12);B.alt=0;to(B,'idle');RINGS.length=0;}if(!M.ko)M.ko0=0;if(B&&B.dead){M.dt=(M.dt||0)+dt;if(M.dt>4.4)peace();}return false;},hud:(P,M)=>M.B&&!M.B.dead?{t:'The Bronze Rooster',pr:Math.max(0,M.B.hp/M.B.maxHp)}:null,marks:(P,M)=>M.B&&!M.B.dead?[{p:M.B.p,y:7.2+(M.B.alt||0),ic:'champ'}]:[]};
 let B0=null;const spawn=()=>{const P=WF.P[10];if(!P)return;B0=wzRooster(P.d.clone(),P.h.clone(),P.lv);B0.reg=10;B0.sleep=1;to(B0,'sleep');};window.wzRoo=()=>B0;
 const f=()=>wzF();
-const peace=()=>{const F=f();wzStop(true);WF.att=null;for(const Q of[...WZ.Q]){const L=Q.m.filter(E=>!E.dead);if(Q.reg===10){for(const E of L)if(!E.gone){wzGo(E,'cheer',4);}setTimeout(()=>wzDisband(Q),5000);}}for(const E of[...SP.list])if(E.role==='egg')wzRemove(E);F.pe=1;F.l={};const k=F.k||0;PW.S('sparta').st=Math.max(PW.S('sparta').st||0,k+1);PW.save();PW.count('sparta','peace');PW.found('sparta','rooster');PW.give({cr:Math.round(20000*(1+.6*k)),pts:900+300*k},'sparta');heal(hpMax());
+const peace=()=>{const F=f();wzStop(true);WF.att=null;for(const Q of[...WZ.Q]){const L=Q.m.filter(E=>!E.dead);if(Q.reg===10){for(const E of L)if(!E.gone){wzGo(E,'cheer',4);}setTimeout(()=>wzDisband(Q),5000);}}for(const E of[...SP.list])if(E.role==='egg')wzRemove(E);F.pe=1;F.l={};const k=F.k||0;if(COF.on)COF.peace(WF.P[10]);peaceFor(k);};
+/* what he who was there gets (a friend: in his own game, 13zy-co-9out-3war) */const peaceFor=window.wzPeaceFor=k=>{PW.S('sparta').st=Math.max(PW.S('sparta').st||0,k+1);PW.save();PW.count('sparta','peace');PW.found('sparta','rooster');PW.give({cr:Math.round(20000*(1+.6*k)),pts:900+300*k},'sparta');heal(hpMax());
  PW.card({t:'Peace',n:'The Rooster sleeps',sub:'Supper on the plaza. Everybody is coming',stars:Math.min(5,k+1),ic:wzIc('champ'),big:1,snd:'warPeace'});setTimeout(()=>{if(SP.live)feast();},1500);};
 window.wzPeace=peace;
 /* ================= supper ================= two long tables on the plaza, red and blue side by side */
@@ -28009,7 +28013,7 @@ window.wzAgain=()=>{const F=f();F.k=(F.k||0)+1;F.t=0;F.l={};F.pe=0;F.na=700;PW.s
 {const m0=wzMorePut;wzMorePut=window.wzMorePut=i=>{if(i!==10)return m0(i);const L=[];for(let k=0;k<10;k++){const a=(k+.5)/10*TAU;if(CS(a)>.75)continue;L.push([k%2?'wzpal':'wztwr',S(a)*20.5,CS(a)*20.5,a+Math.PI]);}for(let k=0;k<5;k++){const a=.9+k*1.1;L.push(['tent',S(a)*15.5,CS(a)*15.5,a+Math.PI]);}L.push(['stakes',-7,19,0],['stakes',7,19,0],['wzgate',0,20.5,0],['wzgong',6,14,.4],['wzsupply',-4,24.5,.4],['wzsacks',-6.5,8,.3],['wzsacks',7,6,-.4]);return L;};}
 {const n0=wzPlacesNew;wzPlacesNew=window.wzPlacesNew=P=>{n0(P);B0=null;FE=null;RINGS.length=0;const q=P[10];if(!q)return;Object.assign(q,{id:'coop',n:'The Coop',ic:'coop',M:COOP});q.lv=wzPlaceLv(8);if(f().t>=8&&!f().pe)spawn();if(f().pe){/* nobody's angry any more */for(const Q of[...WZ.Q])if(Q.m.some(E=>!E.ally))wzDisband(Q);for(const E of[...SP.list])if(!E.ally&&!E.boss&&E.wz===2)wzRemove(E);feast();}
  PW.mark('sparta',()=>f().t>=8&&!f().pe&&!WF.m&&!WF.arena?[{at:q.d.clone().multiplyScalar(R+8),ic:wzIc('coop'),edge:1,far:1e9,t:wzOpen(8)?'The Coop':'The Coop · rank '+WZ_RQ[8]}]:null);};}
-let cr=150;{const f0=wzFrontTick;wzFrontTick=function(dt,me,C){f0(dt,me,C);const P=WF.P[10],F=f();if(!P||!me)return;feastDraw();
+let cr=150;{const f0=wzFrontTick;wzFrontTick=function(dt,me,C){f0(dt,me,C);const P=WF.P[10],F=f();if(P)feastDraw();if(!P||!me)return;
  if(F.t>=8&&!F.pe){if(!B0)spawn();if(!WF.m&&!WF.arena&&wzDist(P.d,me)<P.r-3){if(wzOpen(8))wzBegin(P,COOP);else if(!(WF.nt>WF.t)){WF.nt=WF.t+45;toast('He sleeps like a bell. Rank '+WZ_RQ[8]+' first');}}}
  else if(!F.pe&&F.t<8&&(cr-=dt)<0){/* far away, him */cr=230+Math.random()*80;const d=wzDist(P.d,me);busIn('foe',()=>sample('lum-rooster',{g:.10+.25*Math.max(0,1-d/250),rate:.6}));let n=0;for(const E of SP.list)if(!E.dead&&!E.boss&&!E.gone&&wzDist(E.p,me)<24&&E.st==='idle'&&n++<1){WZ.say=0;wzSay(E,pick(['Not AGAIN!','What time is it?!','I had just dropped off…','Every. Single. Night.']));}}};}
 {const o0=wzFrontOff;wzFrontOff=window.wzFrontOff=()=>{B0=null;FE=null;RINGS.length=0;o0();};}
@@ -28137,7 +28141,7 @@ ARM.drop=drop;/* also for the Maze and Lumbra: 13zx-guns-rounds */WZ.on('down',E
 /* ================= how the war takes bullets ================= soldiers: wzHit (13f2). A shield stops light rounds and pellets; what goes through: rifle and belt rounds at half, heavy ones nearly whole */
 const THRU={rifle:.5,belt:.5,heavy:.85};window.wzThru=o=>{const D=GUN.L[o.gun];return D?THRU[D.ammo]||0:0;};
 /* (measured, tools/worlds/sparta/champ.js: a blade needs 35 to 70 s, at .12 and .7 a second a gun needed 6 to 10 minutes and 2,000 rounds) the Champion's armour: bullets and rockets count little and never more than CH a second, or he'd be gone before the first verse */
-{const CH=2.6,h0=spHit;spHit=function(E,o){if(E.boss&&!E.dead&&(o.k==='gun'||o.k==='boom')){const t=WZ.t;E.gb=Math.min(6,(E.gb??6)+Math.max(0,t-(E.gbt??t))*CH);E.gbt=t;const n=Math.min((o.dmg||1)*(o.k==='boom'?.2:.55),E.gb);E.gb-=n;return h0(E,{...o,dmg:n});}return h0(E,o);};}
+{const CH=2.6,h0=spHit;spHit=function(E,o){if(E.boss&&!E.dead&&(o.k==='gun'||o.k==='boom')){const t=WZ.t;E.gb=Math.min(6,(E.gb??6)+Math.max(0,t-(E.gbt??t))*CH*(COF.on?COF.n():1));E.gbt=t;const n=Math.min((o.dmg||1)*(o.k==='boom'?.2:.55),E.gb);E.gb-=n;return h0(E,{...o,dmg:n});}return h0(E,o);};}
 /* ruins stop bullets, so they're cover for both sides: metres to the nearest one along a ray */
 {const _o=V(),_d=V();window.sppRay=(o,dir,len)=>{let best=1e9;if(!state.sparta)return best;for(const q of SPPL.near){const C=SPP[q.k].c;if(!C.length)continue;_o.copy(o).applyMatrix4(q.I);_d.copy(dir).transformDirection(q.I);const A=_d.x*_d.x+_d.z*_d.z;if(A<1e-9)continue;for(const[x,z,r,t]of C){const ex=_o.x-x,ez=_o.z-z,b=ex*_d.x+ez*_d.z,c=ex*ex+ez*ez-r*r,D=b*b-A*c;if(D<0||c<0)continue;const k=(-b-Math.sqrt(D))/A;if(k>0&&k<len&&k<best){const y=_o.y+_d.y*k;if(y<t&&y>-.5)best=k;}}}return best;};
 /* is a ruin or the Armory between two points (metres in the world)? Whatever hits you asks when it lands */const _w=V();window.wzCover=(a,b)=>{_w.copy(b).sub(a);const l=_w.length();if(l<.05)return false;_w.divideScalar(l);return sppRay(a,_w,l)<l||ARM.on&&armRay(a,_w,l)<l||things(a,_w,l);};
@@ -28449,8 +28453,9 @@ const PRZ={hat:{ok:()=>typeof wzHatGift==='function'&&!!wzHatGift(1),n:()=>wzHat
  ammo:{ok:()=>typeof GUN==='object'&&Object.keys(GUN.L).some(k=>(profile.res[k]||0)>0),n:()=>'Ammunition',give(){const g=GUN.L[pick(Object.keys(GUN.L).filter(k=>(profile.res[k]||0)>0))];PW.give({res:{[GUN.AMMO[g.ammo][0]]:g.mag*4}},'sparta');}},
  iron:{ok:()=>true,n:()=>'20 iron',give:()=>PW.give({res:{iron:20}},'sparta')},cash:{ok:()=>true,n:()=>'Double pay',give(){}}};
 /* ================= the end of one ================= */
-let RDN='Night raid';const rdN=()=>RDN;window.wzRaidN=rdN;
-const finish=(P,M,stars)=>{if(M.done)return;M.done=1;wzStop(stars>0);wipe(M);const f=wzF();f.nr=rnd(...RD_GAP);const c=M.c||{z:{k:'cash'}},Z=PRZ[c.z.k],p=PW.fair('sparta',3),k=stars/3*(c.z.k==='cash'?2:1),cr=Math.round(p.cr*.8*k/10)*10,pts=Math.round(PW.fair('sparta',5).pts*1.2*(.4+.2*stars));PW.count('sparta','raids');
+let RDN='Night raid';const rdN=()=>RDN;window.wzRaidN=n=>{if(n)RDN=n;return RDN;};
+const finish=(P,M,stars)=>{if(M.done)return;M.done=1;wzStop(stars>0);wipe(M);const f=wzF();f.nr=rnd(...RD_GAP);const c=M.c||{z:{k:'cash'}};if(COF.on)COF.raid(P,M.K.id,stars,c.z);prize(P,M.K,stars,c);};
+/* what he gets (each friend who was there too, in his own game: 13zy-co-9out-3war) */const prize=(P,K,stars,c)=>{const M={K},Z=PRZ[c.z.k],p=PW.fair('sparta',3),k=stars/3*(c.z.k==='cash'?2:1),cr=Math.round(p.cr*.8*k/10)*10,pts=Math.round(PW.fair('sparta',5).pts*1.2*(.4+.2*stars));PW.count('sparta','raids');
   if(!stars){PW.card({t:rdN(),n:P.n,sub:M.K.lost,ic:IC[M.K.id]});return;}
   const pz=stars>1&&c.z.k!=='cash'?Z.n(c.z):null;PW.give({cr,pts},'sparta',P3(P.d,1.8));if(pz)Z.give(c.z);PW.count('sparta','rd_'+M.K.id);PW.found('sparta','rd_'+M.K.id);if(stars>2&&PW.count('sparta','rd3')>=3)PW.found('sparta','rd_3');heal(20);WZG.tank=wzMax();snd(null,'bol-cheer',.5);for(const E of SP.list)if(E.ally&&!E.dead&&wzDist(E.p,P.d)<P.r+6)wzGo(E,'cheer',2.6);
   PW.card({t:rdN(),n:P.n,stars,gets:CREATIVE?[]:['₵'+fmt(cr),'+'+pts,...(pz?[pz]:[])],ic:IC[M.K.id],big:stars>2});};
@@ -28472,7 +28477,7 @@ fire:{id:'fire',t:'Put out the fires',lost:'All burnt down',n:'Fire',start(P,M){
  hud:(P,M)=>({s:M.on?M.on+' burning':M.run?M.run+' with torches':'',pr:M.H.reduce((a,h)=>a+h.s,0)/3}),marks:(P,M)=>[...M.H.filter(h=>h.f).map(h=>({p:h.u,y:3.1,ic:'fire',pr:h.s})),...(M.own||[]).filter(E=>E.rd&&!E.dead&&!E.gone).map(E=>({p:E.p,y:2.7,ic:'foe'}))],end(P,M){for(const h of M.H)if(h.f){wzRemove(h.f);h.f=null;}}},
 /* ================= thieves ================= */
 thief:{id:'thief',t:'Stop the thieves',lost:'They took everything',n:'Thieves',start(P,M){M.T=0;M.n=0;const[x,z]=flag(P);M.S=Array.from({length:6},(_,i)=>{const a=i/6*TAU;return{u:D(P,x+S(a)*1.5+1,z+CS(a)*1.5-3.4),st:0};});},
- tick(P,M,dt,C){if(given(P,M))return 0;M.T+=dt;const here=M.S.filter(s=>s.st===0);for(const s of M.S){if(s.st===0)wzPutAt('rdSack',P3(s.u),P.h,s.u,1);else if(s.st===2){/* dropped: touch it and it's back */wzPutAt('rdSack',P3(s.p,.08+.06*S(M.T*4)),P.h,s.p,1.1);if((s.t-=dt)<0||C.me&&wzDist(C.me,s.p)<1.9){s.st=0;if(s.t>0){snd(P3(s.p),'pop-large-in',.6,1.2);wzWord(P3(s.p,1.2),'Saved!','crit');}}}}
+ tick(P,M,dt,C){if(given(P,M))return 0;M.T+=dt;const here=M.S.filter(s=>s.st===0);for(const s of M.S){if(s.st===0)wzPutAt('rdSack',P3(s.u),P.h,s.u,1);else if(s.st===2){/* dropped: touch it and it's back */wzPutAt('rdSack',P3(s.p,.08+.06*S(M.T*4)),P.h,s.p,1.1);if((s.t-=dt)<0||C.me&&wzDist(C.me,s.p)<1.9||COF.on&&COF.close(s.p,1.9)){s.st=0;if(s.t>0){snd(P3(s.p),'pop-large-in',.6,1.2);wzWord(P3(s.p,1.2),'Saved!','crit');}}}}
   if(M.n<3&&M.T>[3,26,52][M.n]){M.n++;if(M.n>1)foes(P,M,M.n-2);for(let k=0;k<(M.n<3?3:4);k++){const a=rnd(TAU)+k*1.7,out=D(P,S(a)*44,CS(a)*44),E=runner(M,D(P,S(a)*30,CS(a)*30),(E,dt)=>{if(E.sk){back(E);if(wzDist(E.p,P.d)>40){E.sk.st=3;E.sk=null;snd(P3(E.p),'bol-laugh2',.6,1.2,80);toast('A sack is gone');setTimeout(()=>E.gone||wzRemove(E),0);return 0;}return go(E,out,4.1,dt);}
      const s=E.to&&E.to.st===0?E.to:E.to=M.S.filter(s=>s.st===0&&!(M.own||[]).some(F=>F!==E&&!F.dead&&!F.gone&&F.to===s))[0]||null;if(!s)return go(E,out,4,dt);const v=go(E,s.u,3.9,dt,1.0);if(!v){E.li=(E.li||0)+dt;if(E.li>1.3){s.st=1;E.sk=s;E.to=null;E.li=0;WZ.say=0;wzSay(E,pick(['Finders keepers!','Run!','Mine now!']));}}return v;},k%2?'hop':'lite');E.nm='Thief';E.off2=1;}snd(null,'bol-laugh1',.5,1.1);}
   for(const E of M.own||[])if(E.dead&&E.sk){const s=E.sk;E.sk=null;s.st=2;s.p=E.p.clone();s.t=30;}
@@ -28496,7 +28501,7 @@ const call=day=>{let L=mine().filter(dark);RDN='Night raid';if(L.length<3){if(!d
 const chose=q=>{const P=WF.P[q.i],K=RK[q.k];WF.raid=null;wzBegin(P,K);WF.m.c=q;};
 window.wzRaidMarks=()=>{const r=WF.raid;return r&&!WF.m?r.L.map(q=>({at:P3(WF.P[q.i].d,7),ic:IC[q.k],c:'#ffb04a',edge:1,far:1e9,t:PRZ[q.z.k].n(q.z)+' · '+PW.time(r.t),pr:r.t/RD_WAIT})):null;};
 window.wzRaidAt=i=>{const r=WF.raid,q=r&&r.L.find(q=>q.i===i);return q?RK[q.k].n+' · '+PRZ[q.z.k].n(q.z):'';};
-window.wzRaidDev=(k,z)=>{const P=WF.P.filter(P=>P.d&&P.i<7).sort((a,b)=>wzDist(a.d,fp.p)-wzDist(b.d,fp.p))[0];chose({i:P.i,k,z:{k:z||'cash'}});return P.n;};window.wzRaidCall=call;
+window.wzRaidDev=(k,z)=>{const P=WF.P.filter(P=>P.d&&P.i<7).sort((a,b)=>wzDist(a.d,fp.p)-wzDist(b.d,fp.p))[0];chose({i:P.i,k,z:{k:z||'cash'}});return P.n;};window.wzRaidCall=call;window.wzRaidPrize=(P,k,stars,z)=>prize(P,RK[k]||RK.fire,stars,{z:PRZ[z.k]&&PRZ[z.k].ok()?z:{k:'cash'}});window.wzRaidKinds={k:Object.keys(RK),z:Object.keys(PRZ)};
 {const f0=wzFrontTick;wzFrontTick=function(dt,me,C){f0(dt,me,C);const f=wzF();if(!me||f.pe)return;const r=WF.raid;if(r){f.na=Math.max(f.na||0,90);r.t-=dt;if(r.t<=0){WF.raid=null;f.nr=rnd(...RD_GAP);toast('The raid is over. Your places stand');return;}if(WF.m||WF.arena||WF.fly)return;const q=r.L.find(q=>wzDist(WF.P[q.i].d,me)<WF.P[q.i].r+11);if(q)chose(q);return;}
   if(f.t<7||f.t>8||PW.rank('sparta')<5||WF.m||WF.att||WF.arena||WF.fly||SP.fight||(f.nr=(f.nr??50)-dt)>0)return;WF.rw=(WF.rw||0)+1;if(call(WF.rw>3))WF.rw=0;else f.nr=20;};}
 {const n0=wzPlacesNew;wzPlacesNew=window.wzPlacesNew=P=>{n0(P);WF.raid=null;PW.mark('sparta',wzRaidMarks);};const o0=wzFrontOff;wzFrontOff=window.wzFrontOff=()=>{WF.raid=null;o0();};}
@@ -82873,7 +82878,7 @@ spp('tower',2.6,2,[[0,0,1.25,6]],K=>{/* a watch-tower, half burnt */const W=cW(0
 /* where everything stands. pre: the camp outside the plaza, seen as you land */
 var SPPL={st:null,L:[],IM:null,near:[],t:0,at:null};
 function sppPlace(st){const L=[],Rr=(st.size||500)/2;let s=1;for(const v of st.spSafe)s=(s*9301+Math.floor(Math.abs(v)*1e5)+49297)%233280;const rnd=()=>{s=(s*9301+49297)%233280;return s/233280;},V=(d,a,m)=>{const[x,b]=basisAt(d);return d.clone().multiplyScalar(Math.cos(m/Rr)).addScaledVector(x.clone().multiplyScalar(Math.cos(a)).addScaledVector(b,Math.sin(a)),Math.sin(m/Rr)).normalize();};
-  const safe=new THREE.Vector3(...st.spSafe).normalize(),boss=new THREE.Vector3(...st.spBoss).normalize(),cell=2/Math.ceil(Rr*2/10),G=new Map(),key=(x,y,z)=>x+'|'+y+'|'+z,put=(p,r)=>{const k=key(Math.floor(p.x/cell),Math.floor(p.y/cell),Math.floor(p.z/cell));let a=G.get(k);if(!a)G.set(k,a=[]);a.push([p,r]);},free=(p,r)=>{const X=Math.floor(p.x/cell),Y=Math.floor(p.y/cell),Z=Math.floor(p.z/cell);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(let k=-1;k<2;k++){const a=G.get(key(X+i,Y+j,Z+k));if(a)for(const[q,w]of a)if(q.distanceTo(p)*Rr<r+w+.6)return false;}return true;};for(const it of Object.values(st.items))if(it.type!=='ssafe')put(new THREE.Vector3(...it.p),(RAD[it.type]||.8)+.5);
+  const safe=new THREE.Vector3(...st.spSafe).normalize(),boss=new THREE.Vector3(...st.spBoss).normalize(),cell=2/Math.ceil(Rr*2/10),G=new Map(),key=(x,y,z)=>x+'|'+y+'|'+z,put=(p,r)=>{const k=key(Math.floor(p.x/cell),Math.floor(p.y/cell),Math.floor(p.z/cell));let a=G.get(k);if(!a)G.set(k,a=[]);a.push([p,r]);},free=(p,r)=>{const X=Math.floor(p.x/cell),Y=Math.floor(p.y/cell),Z=Math.floor(p.z/cell);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(let k=-1;k<2;k++){const a=G.get(key(X+i,Y+j,Z+k));if(a)for(const[q,w]of a)if(q.distanceTo(p)*Rr<r+w+.6)return false;}return true;};for(const it of Object.values(st.items))if(it.type!=='ssafe'&&!(st.coF&&it.type==='wreck'))put(new THREE.Vector3(...it.p),(RAD[it.type]||.8)+.5);/* at a friend's: round HIS rocket, or a few ruins would stand elsewhere (13zy-co-9out) */if(st.coF)put(new THREE.Vector3(...st.landing),(RAD.wreck||.8)+.5);
   const add=(id,d,yaw,sc=1)=>{const k=SPP.findIndex(e=>e.id===id),D=SPP[k];if(waterDist(d,st.water)<D.r+.8||!free(d,D.r)||d.angleTo(safe)*Rr<SP_SAFE_R+D.r+2.2)return false;put(d,D.r);const[x,b]=basisAt(d),z=x.clone().multiplyScalar(Math.sin(yaw)).addScaledVector(b,Math.cos(yaw)),X=new THREE.Vector3().crossVectors(d,z).normalize(),M=new THREE.Matrix4().makeBasis(X.multiplyScalar(sc),d.clone().multiplyScalar(sc),z.multiplyScalar(sc)).setPosition(d.clone().multiplyScalar(Rr));L.push({k,d:d.clone(),p:d.clone().multiplyScalar(Rr),M,I:M.clone().invert()});return true;};
   /* a camp beside the plaza, an old gate on another side, the giant's head on the third */const a0=rnd()*6.283,ring=(id,a,m,n=10)=>{for(let i=0;i<n;i++){const d=V(safe,a0+a+(i?(rnd()-.5)*.35*i/2:0),m+i*.7),f=safe;const[x,b]=basisAt(d),t=f.clone().addScaledVector(d,-f.dot(d));if(add(id,d,Math.atan2(t.dot(x),t.dot(b))))return;}};ring('fire',0,24);ring('tent',-.22,24);ring('tent',.22,25);ring('tent',.0,30);ring('standard',.10,20);ring('cart',-.45,22);ring('stakes',.42,21);ring('spears',-.1,19);ring('gate',2.0,23);ring('wall1',2.35,22);ring('chariot',2.9,20);ring('tracks',2.72,20);ring('colossus',4.0,25);ring('olive2',4.5,20);ring('shield',4.3,18.5);ring('grave',5.1,20);ring('catapult',5.5,26);ring('olive1',1.3,21);
   for(let i=0;i<10;i++){const a=i/10*6.283+.2;add(i%2?'standard':'shield',V(boss,a,17.5),a*1.0);}for(let i=0;i<8;i++)add(['colossus','grave','chariot','spears'][i%4],V(boss,i/8*6.283,25+i%3),i*2);
@@ -97652,7 +97657,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'f9542167cc7c',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'7a7fa277679f',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -97691,8 +97696,9 @@ CO.hid=()=>CREATIVE?'home':profile.homeBoom&&WORLDS.nhome&&profile.newHome?'nhom
 /* why it can't be started now: opening his own planet, visiting somebody */
 CO.may=()=>{const t=f=>{try{return!!f();}catch(e){return false;}},pv=typeof PAV!=='undefined'&&PAV.on;return{open:pv?'party':typeof COV!=='undefined'&&COV.on?'flight':CO.hid()?null:'new',visit:pv||t(()=>PTY.data().cur)?'party':flight||LND.on||intro&&!intro.menu||typeof COV!=='undefined'&&COV.on?'flight':t(()=>here()==='sparta'||here()==='maze'||inFight())?'fight':null};};
 CO.see=()=>{const me={id:CO.id,n:myName(),me:1,host:CO.role==='host',ms:0,here:CO.role==='host'?CO.home1():CO.st==='there'},H=CO.host;
-  return{can:CO.can(),role:CO.role,st:CO.st,why:CO.why,k:CO.k,code:CO.role==='guest'?CO.code:S.code,me:{n:S.n},host:CO.role==='guest'&&H?{n:H.n,pl:H.pl,size:H.size}:null,away:CO.role==='guest'&&!!CO.P.get('h')&&!CO.P.get('h').here,max:MAX,may:CO.may(),friends:S.fr.map(q=>({...q})),log:CO.log.slice(-50),
-    who:CO.role?[me,...[...CO.P.values()].map(p=>({id:p.id,n:p.n,l:p.l,me:0,host:p.id==='h',ms:p.ms||0,here:!!p.here}))].sort((a,b)=>(b.host?1:0)-(a.host?1:0)||(a.id<b.id?-1:1)):[]};};
+  /* out together (9out): who is where I am */const T=typeof COT!=='undefined'&&COT.in()?COT:null;if(T)me.here=true;
+  return{can:CO.can(),role:CO.role,st:CO.st,why:CO.why,k:CO.k,code:CO.role==='guest'?CO.code:S.code,me:{n:S.n},host:CO.role==='guest'&&H?{n:H.n,pl:H.pl,size:H.size}:null,out:!!T,away:CO.role==='guest'&&!!CO.P.get('h')&&!(T?T.same('h'):CO.P.get('h').here),max:MAX,may:CO.may(),friends:S.fr.map(q=>({...q})),log:CO.log.slice(-50),
+    who:CO.role?[me,...[...CO.P.values()].map(p=>({id:p.id,n:p.n,l:p.l,me:0,host:p.id==='h',ms:p.ms||0,here:T?T.same(p.id):!!p.here}))].sort((a,b)=>(b.host?1:0)-(a.host?1:0)||(a.id<b.id?-1:1)):[]};};
 /* the host stands on the planet he shares */
 CO.home1=()=>{try{return!flight&&!intro&&here()===CO.hid0;}catch(e){return false;}};
 CO.on=()=>!!CO.role&&CO.P.size>0;/* also while the line is broken for a moment */const now1=()=>CO.st==='lost'?CO.was:CO.st;CO.at=()=>CO.role==='guest'&&now1()==='there';CO.to=s=>{if(CO.st==='lost')CO.was=s;else CO.st=s;changed();};CO.now=()=>Date.now()+(CO.role==='guest'?CO.off:0);
@@ -97704,8 +97710,8 @@ const clockOn=on=>{if(clock){clock.terminate();clock=null;}clearInterval(iv);iv=
 /* ================= messages ================= calm: from one guest at most one of this kind in so many ms; what comes sooner waits, and only the newest of it counts */
 CO.kind=(name,o)=>{CO.K[name]=o;};
 const take=(name,d,by)=>{const K=Object.hasOwn(CO.K,name)?CO.K[name]:null;if(!K)return undefined;let v;try{v=K.clean?K.clean(d,by):d;}catch(e){return undefined;}if(v===null||v===undefined)return undefined;try{K.do(v,by);}catch(e){console.error('friends: '+name,e);}return v;};
-/* o: u quick, to one, but not him, at: only those who stand on the planet, all: also who has only just come in */
-CO.send=(name,d,o={})=>{const L=CO.L;if(!L)return;const ch=o.u?'u':'r';if(CO.role==='host'){const m={k:name,d};if(o.to){const p=CO.P.get(o.to);if(p)L.send(p.lid,ch,m);}else for(const p of CO.P.values())if(p.id!==o.but&&(p.in||o.all)&&(!o.at||p.here))L.send(p.lid,ch,m);}else L.send(ch,{k:name,d});};
+/* o: u quick, to one, but not him, at: only those who stand on the planet, or are out with us (9out: p.out), all: also who has only just come in */
+CO.send=(name,d,o={})=>{const L=CO.L;if(!L)return;const ch=o.u?'u':'r';if(CO.role==='host'){const m={k:name,d};if(o.to){const p=CO.P.get(o.to);if(p)L.send(p.lid,ch,m);}else for(const p of CO.P.values())if(p.id!==o.but&&(p.in||o.all)&&(!o.at||p.here||p.out))L.send(p.lid,ch,m);}else L.send(ch,{k:name,d});};
 const G=new Map();/* the line's names for the guests -> theirs here */
 /* ================= the host ================= */
 const mine=()=>{const id=CO.hid(),w=id?worldName(id):'';let size=0;try{size=id==='nhome'?profile.newHome.size:state.size;}catch(e){}return{n:myName(),pl:w,size};};
@@ -97930,9 +97936,9 @@ CO.kind('sn',{from:'host',clean:d=>{const o=CO.C.obj,has=(m,k)=>!!m&&Object.hasO
    So while guests are there and he is at home, a worker's clock calls the frame (13-loop) instead: 20 a second, .05 s each, without drawing. The next one is only asked for when the last one is done, with a pause of 15 ms:
    a slow computer makes fewer, the planet is slower then, but nothing piles up.
    Nobody plays his body meanwhile: needs, stamina, breath and health stay as they are (needTick, oxPause, hurt).
-   HID.on: such a frame runs right now. HID.n, HID.ms (tests): how many there were, what they took. In a flight or on another planet nothing runs, as before. */
+   HID.on: such a frame runs right now. HID.n, HID.ms (tests): how many there were, what they took. Out with his friends in the War Zone, and on the flight there, it goes on the same way; on any other planet nothing runs, as before. */
 var HID={on:0,n:0,ms:0,w:null};
-{const D=.05,want=()=>{if(CO.role!=='host'||!document.hidden||!CO.home1())return false;for(const p of CO.P.values())if(p.in)return true;return false;};
+{const D=.05,want=()=>{if(CO.role!=='host'||!document.hidden||!(CO.home1()||/* out together (13zy-co-9out), and on the way there */COT.T&&COT.T.ph!=='ask'&&!intro&&(flight||COT.in())))return false;for(const p of CO.P.values())if(p.in)return true;return false;};
  const SRC='let t=0;onmessage=()=>{const n=performance.now();t=Math.max(n+15,t+50);setTimeout(()=>postMessage(0),t-n);}';
  const none=()=>{};
  const go=()=>{const r0=renderer.render,t0=performance.now();HID.on=1;clock.getDelta=()=>{clock.elapsedTime+=D;return D;};renderer.render=none;
@@ -97968,7 +97974,7 @@ const ready=()=>{if(flight||LND.on||moving||drag||STORE.lock||SAVEG.busy||PAV.on
   if(!fp)return models();return!fp.hs&&!fp.dive&&!VIT.down&&!CIN.on&&!ALS&&!NEED.trip&&!dlg&&!BOL.ride&&!(rkInside&&(ENG.cine||rkInside.out))&&models();};
 /* everything that lies over the game goes away */
 const shut=()=>{/* in the middle of climbing out of the rocket or of a home scene: that ends first */if(fp&&fp.dive){const D=fp.dive;fp.dive=null;safely(()=>{dvEnd(D);if(D.out&&D.then)D.then();});}if(fp&&fp.hs)safely(hsStop);/* what hangs on the cursor goes back where it came from */safely(dropHeldBack);if(up('custom'))safely(()=>custClose(false));if(up('menuWrap'))safely(closeMenu);if(up('pins'))safely(togglePins);if(up('inv'))safely(closeInv);if(up('diary'))safely(closeDiary);if(up('skills'))safely(skClose);if(up('rkCust'))safely(rkcClose);if(dlg)safely(closeDlg);if(scope)safely(exitScope);
-  for(const id of['bigScr','rocket','rinv','scanScr','worlds','friends','craft'])if(up(id))$(id).hidden=true;if(CAR.on)safely(carDrop);if(fp&&fp.sit)safely(sofaStand);if(fp&&fp.board)safely(boardOff);keys.clear();};
+  for(const id of['bigScr','rocket','rinv','scanScr','worlds','friends','craft'])if(up(id))$(id).hidden=true;if(CAR.on)safely(carDrop);if(fp&&fp.sit)safely(sofaStand);if(fp&&fp.board)safely(boardOff);keys.clear();};COV.shut=shut;
 /* ================= the sky ================= */
 let sw=null;
 const sky=on=>{if(on){const st=COV.U.st;WORLDS.friend={name:st.name||'Planet',pos:new V3(.62,.28,-.73).normalize().multiplyScalar(330),req:1,key:KEY,load:()=>COV.U.st,dur:12};WORLD_DOT.friend=['#ffd26a','#c9742a'];ORB_R.friend=st.size/2;if(!ORB_ORDER.includes('friend'))ORB_ORDER.push('friend');}
@@ -97988,20 +97994,23 @@ const spot=COV.spot=()=>{const st=COV.U.st,h=CO.P.get('h'),L=Object.values(st.lo
 /* a bay with somebody's rocket in it is taken */
 {const f0=rkparkBay;rkparkBay=function(st){if(!COV.on||!COV.U||st!==COV.U.st)return f0.apply(this,arguments);const K=[];for(const p of CO.P.values())if(p.rk){const k='~rk'+p.id;st.items[k]={type:'wreck',p:p.rk.p,rocketOf:1};K.push(k);}try{return f0.apply(this,arguments);}finally{for(const k of K)delete st.items[k];}};}
 /* ================= his own game goes on ================= */
-let KP=null,KT=0,KS=0;const mine=fn=>{if(!KP)return;const P=profile,l=STORE.lock,cv=CREATIVE;profile=KP;STORE.lock=false;COV.mine=1;if(COB.real!=null)CREATIVE=COB.real;try{return fn();}finally{COV.mine=0;CREATIVE=cv;STORE.lock=l;profile=P;P.credits=KP.credits;}};
+let KP=null,KT=0,KS=0,BP=null,SK=0/* his own clock, while the host's stands in his real profile (COV.own) */;const mine=fn=>{if(BP){/* COV.own: it's in its place already */const l=STORE.lock,k=profile.skyT;profile.skyT=SK;STORE.lock=false;COV.mine=1;try{return fn();}finally{SK=profile.skyT;profile.skyT=k;COV.mine=0;STORE.lock=l;}}if(!KP)return;const P=profile,l=STORE.lock,cv=CREATIVE;profile=KP;STORE.lock=false;COV.mine=1;if(COB.real!=null)CREATIVE=COB.real;try{return fn();}finally{COV.mine=0;CREATIVE=cv;STORE.lock=l;profile=P;P.credits=KP.credits;}};
 /* how long the game was open counts for his farm (12v-autosell) */
-const keepOn=()=>{const n=Date.now();KP.onS=(KP.onS||0)+Math.min(90,Math.max(0,(n-KT)/1000));KT=n;},keepSave=()=>{if(!KP)return;keepOn();KS=KT;mine(saveProfile);};
+const keepOn=()=>{const n=Date.now(),P=BP?profile:KP;if(!P)return;P.onS=(P.onS||0)+Math.min(90,Math.max(0,(n-KT)/1000));KT=n;},keepSave=()=>{if(!KP&&!BP)return;keepOn();KS=KT;mine(saveProfile);};
 {const f0=awTick;awTick=function(dt){return COV.on?mine(()=>f0(dt)):f0(dt);};const f1=BZV.away;BZV.away=dt=>COV.on?mine(()=>f1(dt)):f1(dt);}
-/* his real profile while he's away */COV.kept=()=>KP;
-addEventListener('pagehide',()=>{if(COV.on&&KP){safely(keepSave);safely(svqFlush);}});
+/* his real profile while he's away */COV.kept=()=>BP?profile:KP;
+/* 1: his real profile is in its place again while he's still here, to choose his class and fly out with us (9out-0trip); 0: put away again. Saves stay locked either way */
+const pour=(P,Q)=>{for(const k of Object.keys(P))delete P[k];Object.assign(P,Q);},redraw=()=>{hotSig='';for(const f of[bagSync,hotSync,renderHot,renderInv,renderLevel])safely(f);};
+COV.own=on=>{if(!COV.on||!!on===!!BP)return;keepOn();const c=JSON.parse(JSON.stringify(profile));if(on){BP=c;pour(profile,KP);KP=null;SK=profile.skyT;profile.skyT=c.skyT;}else{KP=c;KP.skyT=SK;pour(profile,BP);BP=null;profile.credits=KP.credits;}redraw();};
+addEventListener('pagehide',()=>{if(COV.on&&(KP||BP)){safely(keepSave);safely(svqFlush);}});
 /* ================= off he goes ================= */
 /* the profile he goes on with: the bag empty but for what he may use there, no first-time films */
 const bare=()=>{const p=profile,q=p.res=p.res||{},k0={};for(const k of COV.hand)if(q[k]>0)k0[k]=q[k];for(const k in q)q[k]=0;Object.assign(q,k0);p.hot=(Array.isArray(p.hot)?p.hot:Array(6).fill(null)).map(k=>k&&k0[k]?k:null);p.bag=Array(48).fill(null);
   p.introDone=1;p.level=Math.max(1,p.level||0);p.ckSeen=3;p.parkSeen=1;if(!CREATIVE&&!psStyles().length){p.psV=2;p.styles=[Object.keys(PS_BY)[0]];}hotSig='';safely(bagSync);safely(hotSync);safely(renderHot);safely(renderInv);safely(renderLevel);};
-const go=U=>{const title=!!intro;safely(shut);if(!title&&!fp){safely(()=>{setTool('look');closePop();deselectLot();});backHere();}const I=wreckInfo(),from=here();/* the world he builds in is the one he comes back to */if(from==='home')homeSlot=active;const fly=(profile.level||0)>=1&&!!I&&I.ok&&(!title||!!(intro.rk&&intro.rk.getObjectByName('Hull')));
+const go=U=>{const title=!!intro;safely(shut);/* from the War Zone: his class goes back into its cupboard first */if(profile.clOn)safely(clasEnd,1);if(!title&&!fp){safely(()=>{setTool('look');closePop();deselectLot();});backHere();}const I=wreckInfo(),from=here();/* the world he builds in is the one he comes back to */if(from==='home')homeSlot=active;const fly=(profile.level||0)>=1&&!!I&&I.ok&&(!title||!!(intro.rk&&intro.rk.getObjectByName('Hull')));
   /* everything of his is saved now, as when he flies anywhere (on the title nothing has changed) */
   try{if(!title){if(from==='home')flush();else{if(from==='nhome'){state.savedAt=Date.now();pushNewHome(state);}STORE.set(WORLDS[from].key,state);}saveProfile();clearTimeout(profT);profileSend();}/* no room on the disk: his planet as it stands now would be gone when he's back */svqFlush();if(SVQ.m.size)throw new Error('not saved');}catch(e){const m=e.message==='not saved';if(!m)console.error('friends',e);else toast('No room left for saves. Free some space first',false,8000);CO.hang(m?null:'bad');return false;}
-  Object.assign(COV,{on:true,tit:0,U,from,title,fly,first:title&&!!intro.first,k0:active,snap:!fly&&from==='home'?snapState():null,at0:!title&&fp?{p:(rkInside?rkInside.p:fp.p).clone(),y:rkInside?rkInside.y:fp.y,f:fp.f.clone()}:null,st0:state,lost:null,lt:0,said:0,later:0,wait:0,off:CO.off});
+  Object.assign(COV,{on:true,out:0,tit:0,U,from,title,fly,first:title&&!!intro.first,k0:active,snap:!fly&&from==='home'?snapState():null,at0:!title&&fp?{p:(rkInside?rkInside.p:fp.p).clone(),y:rkInside?rkInside.y:fp.y,f:fp.f.clone()}:null,st0:state,lost:null,lt:0,said:0,later:0,wait:0,off:CO.off});
   KP=JSON.parse(JSON.stringify(profile));KT=KS=Date.now();STORE.lock=true;document.body.classList.add('visiting');guard();
   try{bare();sky(1);spot();CO.to('flying');if(!fly){cut();return true;}
     if(title){const l=$('lostCard');if(l)l.hidden=true;$('title').hidden=true;document.body.classList.remove('title');safely(tiCredClose);PLD.want={go:'friend'};psCockStart(()=>{});}
@@ -98018,13 +98027,13 @@ const drop=F=>{domeEnd(F);flight=null;flightHold(false);try{rengStop(.9);}catch(
 {const a0=arrive;arrive=function(){const F=flight;if(!F||!COV.on)return a0.apply(this,arguments);
   if(F.dest==='friend'){/* the host is gone, or he wants home: straight back */if(CO.role!=='guest'||COV.lost){drop(F);straight();menu1();return;}
     try{swap(1);if(!F.bay&&rockets().some(p=>p.angleTo(F.landD)*COV.U.st.size/2<5)){F.landD=spot().clone();F.landF=new V3(...COV.U.st.landF);}a0.apply(this,arguments);begin();}catch(e){flight=null;$('fade').style.opacity=0;fail(e);}return;}
-  if(F.from==='friend'){if(!COV.fly){drop(F);straight();menu1();return;}const st0=COV.st0;back();state=bindWallet({v:2,size:20,visit:'friend',items:{},lots:{},walls:{},floors:{},doors:{},windows:{},storage:{},water:{v:6,lakes:[],rivers:[]}});let r;try{r=a0.apply(this,arguments);}catch(e){/* never in the dark: at home without the landing */console.error('friends',e);drop(F);if(rkInside)exitRocketQuiet();stand({st0});return;}finally{done();}menu1();return r;}
+  if(F.from==='friend'){if(!COV.fly&&!COV.out){drop(F);straight();menu1();return;}const st0=COV.st0;back();state=bindWallet({v:2,size:20,visit:'friend',items:{},lots:{},walls:{},floors:{},doors:{},windows:{},storage:{},water:{v:6,lakes:[],rivers:[]}});let r;try{r=a0.apply(this,arguments);}catch(e){/* never in the dark: at home without the landing */console.error('friends',e);drop(F);if(rkInside)exitRocketQuiet();stand({st0});return;}finally{done();}menu1();return r;}
   return a0.apply(this,arguments);};}
 /* he hangs up as he takes off */
-{const f0=startFlight;startFlight=function(){const r=f0.apply(this,arguments);if(COV.on&&flight&&flight.from==='friend'&&!COV.going){COV.going=1;if(CO.role==='guest'){CO.send('here',2);setTimeout(()=>{if(CO.role==='guest'&&COV.going)CO.hang(null);},300);}}return r;};}
+{const f0=startFlight;startFlight=function(){const r=f0.apply(this,arguments);if(COV.on&&flight&&flight.from==='friend'&&!COV.going&&!COV.out){COV.going=1;if(CO.role==='guest'){CO.send('here',2);setTimeout(()=>{if(CO.role==='guest'&&COV.going)CO.hang(null);},300);}}return r;};}
 /* ================= home ================= */
 /* his own game again: the profile as it was, saving on. The world he's in is thrown away */
-const back=()=>{if(!COV.on)return;COB.off();COV.on=false;document.body.classList.remove('visiting');swap(0);keepOn();for(const k of Object.keys(profile))delete profile[k];Object.assign(profile,KP);KP=null;STORE.lock=false;COV.going=0;COV.lost=null;CO.unlocked();if(CO.role==='guest')CO.hang(null);
+const back=()=>{if(!COV.on)return;COB.off();COV.on=false;document.body.classList.remove('visiting');swap(0);keepOn();if(BP)profile.skyT=SK;else pour(profile,KP);KP=BP=null;STORE.lock=false;COV.going=0;COV.lost=null;CO.unlocked();/* out together: the line stays */if(CO.role==='guest'&&!COV.out)CO.hang(null);
   try{hotSig='';bagSync();hotSync();renderHot();renderInv();renderLevel();}catch(e){}};
 /* once he stands somewhere else */
 const done=()=>{sky(0);const m=minis.get('friend');if(m){scene.remove(m.g);if(m.imp)scene.remove(m.imp);minis.delete('friend');}COV.U=COV.st0=COV.snap=COV.at0=null;safely(()=>MAIL.badge());};
@@ -98182,7 +98191,8 @@ const MV_={p:new V3(),t:0,v:0};
 const blind=()=>{const T=TOON.av,p=avatar.position.clone(),q=avatar.quaternion.clone(),z=avatar.scale.x;try{const rt=selfPlace(avatar),st=selfPose(MV_.v,rt);if(!st.dv&&!st.sit&&!(st.zen>0)&&!st.headPitch)st.headPitch=(fp.pitch||0)*.55;keepSt(st,0);cap.p=avatar.position.clone();cap.q=avatar.quaternion.clone();cap.l=zenLift();}finally{avatar.position.copy(p);avatar.quaternion.copy(q);avatar.scale.setScalar(z);if(T)selfHide(SELF_HID);}};
 /* how fast he goes over the ground, for the two above */
 const pace=()=>{if(!fp||!fp.p)return;const t=COP.now(),d=(t-MV_.t)/1e3;if(d<=0)return;const v=MV_.t&&d<.5?Math.min(60,MV_.p.distanceTo(fp.p)*R/d):0;MV_.p.copy(fp.p);MV_.t=t;MV_.v+=(v-MV_.v)*Math.min(1,d*14);};
-const there=()=>typeof CO==='undefined'||!CO.role||(CO.role==='host'?CO.home1():CO.at()),seen=()=>!!(fp&&fp.p&&!flight&&!intro&&state&&profile&&!fp.inRocket&&there());
+const out=()=>typeof COT!=='undefined'&&COT.in(),same=id=>typeof COT==='undefined'||COT.same(id);/* out together: 9out-0trip */
+const there=()=>typeof CO==='undefined'||!CO.role||out()||(CO.role==='host'?CO.home1():CO.at()),seen=()=>!!(fp&&fp.p&&!flight&&!intro&&state&&profile&&!fp.inRocket&&there());
 let off1=0;
 COP.mine=()=>{const t=Math.round(COP.now());if(!seen())return[t];if(!cap||cap.n!==fr||cap.p)try{blind();}catch(e){if(!COP.er2){COP.er2=1;console.error('friends: in first person',e);}if(!cap)return[t];}
   const C=cap,p=C.p||avatar.position,q=C.q||avatar.quaternion,l=C.p?C.l:TOON.av?TOON.av.root.position.y:0,z=avatar.scale.x||1,F=C.F,r=p.length()||1;try{strap(F);}catch(e){}if(F.c&&F.c.key)COP.wheels(F,p,q,z);
@@ -98368,8 +98378,8 @@ COP.at=id=>{const X=P.get(id);return X&&X.at&&X.k>.3?X.at:null;};
 COP.on=(v,fly)=>{v=v!==false?1:0;/* off, with fly: rockets that are lifting off do it to the end */if(!v&&!fly)for(const o of[...AWAY])rkOff(o);if(v===ON)return;ON=v;cap=null;sJ='';sT=0;mkT=0;last=COP.now();MV_.t=0;if(v){lkT=0;lkJ='';if(GR.parent!==scene)scene.add(GR);return;}for(const id of[...P.keys()])COP.drop(id);for(const id of[...RK.keys()])COP.rocket(id,null);if(ME.bu)ME.bu.remove();ME.bu=null;if(!AWAY.size)GR.removeFromParent();if(NB){NB.remove();NB=null;}};
 /* ================= with the others' computers ================= */
 if(typeof CO!=='undefined'){const all=()=>{if(CO.on())COP.on(true);else if(ON)COP.on(false,1);},nm=()=>{for(const p of CO.P.values()){const X=P.get(p.id);if(X&&X.nr!==p.n){X.nr=p.n;COP.name(p.id,p.n);}}};
- CO.kind('p',{from:'any',pass:1,clean,do:(d,by)=>{if(!ON||!CO.P.has(by))return;COP.take(by,d);}});COP.out=r=>{if(CO.role)CO.send('p',r,{u:1,at:1});};
- CO.when('join',id=>{all();const p=CO.P.get(id);if(p){COP.look(id,p.l);COP.name(id,p.n);if(p.rk)COP.rocket(id,p.rk);}});CO.when('look',(id,l)=>{if(CO.P.has(id)){all();COP.look(id,l);}});CO.when('rk',(id,r)=>{if(CO.P.has(id)){all();COP.rocket(id,r,1);}});CO.pulse.push(()=>{if(ON&&document.hidden&&P.size)sew(60);});CO.when('leave',id=>{COP.drop(id);COP.rocket(id,null,id!=='h');/* the host's own stays with his planet */queueMicrotask(all);});CO.when('end',()=>COP.on(false,1));CO.when('say',(id,t)=>{if(ON)COP.say(id,t);});
+ CO.kind('p',{from:'any',pass:1,clean,do:(d,by)=>{if(!ON||!CO.P.has(by)||!same(by))return;COP.take(by,d);}});COP.out=r=>{if(CO.role)CO.send('p',r,{u:1,at:1});};
+ CO.when('join',id=>{all();const p=CO.P.get(id);if(p){COP.look(id,p.l);COP.name(id,p.n);if(p.rk&&!out())COP.rocket(id,p.rk);}});CO.when('look',(id,l)=>{if(CO.P.has(id)){all();COP.look(id,l);}});CO.when('rk',(id,r)=>{if(CO.P.has(id)&&!out()){all();COP.rocket(id,r,1);}});CO.pulse.push(()=>{if(ON&&document.hidden&&P.size)sew(60);});CO.when('leave',id=>{COP.drop(id);COP.rocket(id,null,id!=='h'||out());/* the host's own stays with his planet */queueMicrotask(all);});CO.when('end',()=>COP.on(false,1));CO.when('say',(id,t)=>{if(ON)COP.say(id,t);});
  CO.tick.push(dt=>{if(CO.on()!==!!ON)all();COP.tick(dt);nm();});/* a covered window draws nothing: he stands there, and the others know it */CO.pulse.push(()=>{if(ON&&document.hidden&&COP.out&&COP.now()-sN>330){sN=COP.now();const r=COP.mine();if(r[9]){for(const k of['q','m','S','U','u','J','j','v','F'])delete r[9][k];r[9].f=(r[9].f||0)&~F_.air;}COP.out(r);}});}
 }
 /* ---------- friends: a car somebody drives ----------
@@ -98922,6 +98932,7 @@ const look=w=>{if(w.me)try{return profLook();}catch(e){return{};}const p=co()?.P
 /* the round picture: a paper moon, he in front of it, the waves of his line beside him */
 const disc=c=>{const e=svg('coDisc '+(c||''),'0 -100 260 400',`<path class="mo" d="${ball(130,170,119,9,1,12,.012)}"/><g class="cr" fill="none" stroke-width="4" stroke-linecap="round"><path d="M203 112C211 108 222 114 222 123C222 132 210 136 203 130M38 146C45 141 56 146 54 156C52 163 42 164 36 158M196 226C206 220 218 226 217 236M52 226C58 233 67 233 73 228"/></g>`);const cv=el('canvas');cv.width=FACE.W;cv.height=FACE.H;e.appendChild(cv);return e;};
 const face=(e,w)=>{const cv=e.querySelector('canvas'),g=FACE.get(look(w));if(cv._g===g)return;cv._g=g;const x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);if(g)x.drawImage(g,0,0);};
+/* for the cards of a trip (9out-0trip) */COS.part={ART,svg,disc,face,el,btn,cut};
 /* three waves good, two slower, one bad: a step back only when it is clearly worse */
 const lvl=(ms,was)=>ms==null||!isFinite(ms)?0:ms<(was===3?115:90)?3:ms<(was>=2?270:220)?2:1,LVL=['','Bad line','Slow line','Good line'];
 /* one more switch (or sign) on a portrait, lower left, where the host has his house: COS.knobs.push({id, art, show(w, s), on(w, s), title(w, on), click(w)}), see notes/friends.md. The first that shows is taken; one that fails goes */
@@ -98992,7 +99003,7 @@ VW.guest=()=>{const e=el('div','coV coGuest'),V={e};let gl='',at=-1;
   <g transform="translate(112 236)">${ART.mine(62,-1)}</g><g transform="translate(742 192)"><path class="coGh" d="${ball(0,0,90,8,1,12,.02)}"/><text class="coQ" text-anchor="middle" y="34">?</text><clipPath id="coFill"><path d="M-190 6C-120 -8 -60 10 0 2C60 -6 120 10 190 -2L190 400L-190 400Z"/></clipPath><g class="coDim"></g><g clip-path="url(#coFill)"><g class="coGl"></g></g></g><g class="coShip"><g>${ART.rocket()}</g></g>`));
  const a=el('b','coNmA'),b=el('div','coNmB'),b1=el('b'),b2=el('small');b.append(b1,b2);const say=el('p','coSt');say.setAttribute('role','status');w.append(a,b,say);
  const S=el('div','coSeats'),ft=el('div','coFoot'),n=el('span','coN'),x=btn('coRed','Stop',()=>{cue('close');goHome();}),h=hint();ft.append(n,h,x);const ship=w.querySelector('.coShip'),fill=w.querySelector('#coFill path');
- V.up=s=>{const t=s.st||'',H=s.host,gone=t==='gone',there=gone||(t==='there'||t==='lost')&&co().at(),k=t==='loading'?Math.max(0,Math.min(1,+s.k||0)):t==='flying'||there?1:0;e.dataset.st=t;
+ V.up=s=>{const t=s.st||'',H=s.host,gone=t==='gone',there=gone||t==='out'||s.out||(t==='there'||t==='lost')&&co().at(),k=t==='loading'?Math.max(0,Math.min(1,+s.k||0)):t==='flying'||there?1:0;e.dataset.st=t;
   const c=t==='searching'?'':String(s.code||'x');if(gl!==c){gl=c;for(const q of['.coDim','.coGl'])w.querySelector(q).innerHTML=c?ART.globe(c,90):'';}
   fill.setAttribute('transform',`translate(0 ${f1(104-k*330)})`);const p=t==='searching'||t==='found'||t==='lost'&&!there?0:t==='loading'?.08+k*.5:t==='flying'?.82:1;if(p!==at){at=p;const q=pt(p);/* he stands on his own planet until it goes off, on the friend's once he's there */ship.style.transform=p===0?'translate(151px,189px) rotate(39deg) scale(.40)':p===1?'translate(683px,121px) rotate(-38deg) scale(.40)':`translate(${f1(q[0])}px,${f1(q[1])}px) rotate(${f1(q[2])}deg) scale(.40)`;}
   put(a,cut(s.me?.n,14));put(b1,H?cut(H.pl,24):'');put(b2,H?cut(H.n,14):'');const hn=H?cut(H.n,14):'';
@@ -99061,7 +99072,7 @@ const news=s=>{const r=s&&s.role||null,st=s&&s.st||null,N=new Map();for(const w 
  for(const[id,w]of N){const o=O.get(id);if(w.host){if(o&&o.here&&!w.here)tell('n',w.n+' flew to another planet');else if(o&&!o.here&&w.here)tell('n',w.n+' is back');}else if(w.here&&!(o&&o.here))tell('in',w.n);}
  for(const[id,o]of O)if(!N.has(id)&&!o.host){const w=went.get(id);went.delete(id);/* whom he sends home himself he needn't be told, nor of one who's back at once after a crash */if(w==='lost')tell('n',o.n+'’s line broke');else if(o.here&&!/^(sent|again)/.test(w||''))tell('out',o.n);}};
 /* ---- the line to write in: Enter opens it, Enter sends, Esc or an empty one closes it ---- */
-const talk=()=>{const s=see();return!!s&&!intro&&!!co()?.on?.()&&(s.role==='host'||s.role==='guest'&&s.st==='there')&&(s.who||[]).length>1;},seen=()=>{const n=120-[...sy.value].length;put(left,n<=20?String(n):'');};
+const talk=()=>{const s=see();return!!s&&!intro&&!!co()?.on?.()&&(s.role==='host'||s.role==='guest'&&(s.st==='there'||s.st==='out'))&&(s.who||[]).length>1;},seen=()=>{const n=120-[...sy.value].length;put(left,n<=20?String(n):'');};
 let held=false;const hold=()=>{held=!!fp&&!!document.pointerLockElement;if(held)MAPX.esc=performance.now()+1e9;};COS.say=()=>{if(COS.typing||!talk())return false;COS.typing=true;/* whatever he holds is let go: he stands still while he writes */keys.clear();dispatchEvent(new Event('blur'));hud.hidden=false;hud.classList.add('all');fm.hidden=false;sy.value='';seen();
  /* the mouse stays the game's. The browser takes Esc for itself then and lets the mouse go: that must close this line, not open the Esc menu (MAPX, 06b) */hold();COS.place();sy.focus({preventScroll:true});cue('step');return true;};
 const hush=send=>{if(!COS.typing)return;const t=cut(sy.value,120);COS.typing=false;fm.hidden=true;hud.classList.remove('all');MAPX.esc=0;sy.blur();if(!document.activeElement||document.activeElement===document.body)canvas.focus({preventScroll:true});if(send&&t){cue('sign');try{co()?.say(t);}catch(e){}}COS.place();};COS.hush=hush;
@@ -99368,6 +99379,386 @@ COB.much=w=>{if(w.u)return false;let put=0,sum=0,all=0;const add={},grow={};
   if(put>L.put)return true;for(const t of['lots','bridges','fills','plines'])if((add[t]||0)>L[t])return true;
   for(const t of I.TAB){const g=grow[t]||0,n=size(t)+g;sum+=g;all+=n;if(g>0&&n>(I.MOST[t]||6e4))return true;}return sum>0&&all>6e4;};
 COB.pace=(g,w)=>{const t=performance.now(),n=w.c.length+1;g.b=Math.min(L.fill,(g.b??L.fill)+(t-(g.bt??t))/1e3*L.rate);g.bt=t;if(g.b<Math.min(n,L.fill))return false;g.b-=n;g.w=Math.max(0,(g.w||0)-n);return true;};
+}
+/* ---------- playing with friends: flying out together (13zy-co-9out-0trip) ---------- the design: tools/friends/PLAN.md, "Step 3"
+   The host picks the War Zone on his rocket's screen: everybody on his planet gets a card, chooses his class, and all land beside each other in the same world. Away from the host's planet a guest plays in his OWN game: his real profile is back in place from the start (COV.own), saves are on again from the landing (COV's back),
+   only the world's state is the host's (COT.W[to]). So nothing he earns has to be carried home. The line stays open (CO.st 'out').
+   T = the trip as everybody knows it {n number, to, ph 'ask' he picks his class · 'up' he's flying · 'on' he's there · null over, st the world's state, sk his clock}. OUT = the same trip once I stand in its world.
+   Messages: zt the trip, zs the world's state, za a guest's answer (1 comes, 0 stays, 2 landed, 3 left), zw who is out there and where his rocket stands.
+   COT.in() I'm out there with them · COT.same(id) he's where I am · COT.n() how many are out · COT.L ids out there · COT.on = functions called when I arrive (1) or leave (0) · COT.leave() a guest flies to his own planet
+   COT.W[to] = {pack(st) → plain, clean(d) → st or null, make() → st, seat(st, i) → {d, f} for guest i}. Test: tools/friends/out.py */
+var COT={T:null,W:{},L:new Map(),on:[],WAIT:12};
+{
+const V3=THREE.Vector3,C=CO.C,safely=(f,...a)=>{try{return f(...a);}catch(e){console.error('friends out',e);}},host=()=>CO.role==='host',guest=()=>CO.role==='guest',up=id=>{const e=$(id);return!!e&&!e.hidden;},own=()=>profile.homeBoom&&WORLDS.nhome?'nhome':'home';
+let T=null,OUT=null,num=0,A=null/* a guest's answer: {n, a: null asked, 1 comes, 0 stays; cl the class screen is open, t seconds left, up since the host flies} */,GO=null/* a guest on his way there */,lost=0,said='',home=0;
+const n1=id=>(id==='h'?CO.host&&CO.host.n:null)||CO.P.get(id)?.n||'Your friend',hostN=()=>host()?'':n1('h');
+const TO=t=>worldName(t);
+COT.in=()=>!!OUT&&!flight&&!!state&&state.visit===OUT.to;COT.same=id=>COT.in()===COT.L.has(id);COT.n=()=>COT.L.size+(COT.in()?1:0);COT.host=()=>COT.in()&&host();COT.guest=()=>COT.in()&&!host();COT.stat=()=>({T:T&&{n:T.n,to:T.to,ph:T.ph,st:!!T.st},out:!!OUT,A,GO:!!GO,L:[...COT.L.keys()],lost,home});
+const fire=on=>{for(const f of COT.on)safely(f,on);};
+/* ================= who is out there ================= */
+const vec3=a=>Array.isArray(a)&&a.length===3&&a.every(x=>typeof x==='number'&&isFinite(x)&&Math.abs(x)<=1.001)&&Math.hypot(...a)>.9?a.slice():null,rkOf=d=>{d=C.obj(d);const p=d&&vec3(d.p);return p?{p,f:vec3(d.f)||[0,0,1],v:C.int(d.v,0,99),l:C.val(d.l,200,4)||null}:null;};
+const myRk=()=>{try{const r=state.items.myrocket;return r&&r.p?{p:r.p,f:r.f,v:profile.level||0,l:profile.rkLook||null}:null;}catch(e){return null;}};
+/* the others' rockets where I am: here (out there), or on the host's planet */
+const rockets=fly=>{for(const p of CO.P.values())COP.rocket(p.id,COT.in()?(COT.L.get(p.id)||{}).rk||null:p.rk||null,fly);};
+const seat=(id,rk)=>{const was=COT.L.has(id);if(rk===null){if(!was)return;COT.L.delete(id);}else COT.L.set(id,{rk:rk||null});const p=CO.P.get(id);if(p)p.out=rk!==null;if(COT.in())COP.rocket(id,rk||null,1);if(host()){tellW();CO.tell();}else CO.changed();};
+const tellW=to=>{const L=[...COT.L].map(([id,q])=>[id,q.rk]);if(OUT&&COT.in())L.push(['h',OUT.rk]);CO.send('zw',L,to?{to}:{all:1});};
+CO.kind('zw',{from:'host',clean:d=>Array.isArray(d)?d.slice(0,8).filter(q=>Array.isArray(q)&&/^[h1-7]$/.test(q[0])).map(q=>[q[0],rkOf(q[1])]):null,do:L=>{const on=new Set(L.map(q=>q[0]));for(const id of[...COT.L.keys()])if(!on.has(id))seat(id,null);for(const[id,rk]of L)if(id!==CO.id&&!COT.L.has(id))seat(id,rk||0);}});
+/* ================= the trip, told by the host ================= */
+const tell=to=>CO.send('zt',T?{n:T.n,to:T.to,ph:T.ph,s:T.t0?COT.WAIT:0,sk:profile.skyT||0}:null,to?{to}:{all:1});
+const world=to=>{if(T&&T.st)CO.send('zs',{n:T.n,st:COT.W[T.to].pack(T.st)},{to});};
+const ask=to=>{const w=COT.W[to],L=[...CO.P.values()].filter(p=>p.here);if(!w||!L.length)return;T=COT.T={n:++num,to,ph:'ask',st:w.make(),t0:1,a:new Map(L.map(p=>[p.id,null]))};tell();for(const p of L)world(p.id);draw();};
+const over=()=>{if(!host()||!T)return;T=COT.T=null;tell();draw();};
+/* what a guest's game knows of it */
+CO.kind('zt',{from:'host',clean:d=>{if(d===null||d===undefined)return{n:0};d=C.obj(d);return d&&Object.hasOwn(COT.W,d.to)&&['ask','up','on'].includes(d.ph)?{n:C.int(d.n,1,1e9),to:d.to,ph:d.ph,s:C.num(d.s,0,60),sk:C.num(d.sk,0,1e10)}:{n:0};},do:d=>{
+  if(!d.n){T=COT.T=null;if(A&&!GO)drop();A=null;draw();return;}
+  const st=T&&T.n===d.n?T.st:null,o=WAITS&&WAITS.n===d.n?WAITS.st:null;T=COT.T={...d,st:st||o};if(OUT&&OUT.n===d.n)OUT.sk=d.sk;if(st||o)WAITS=null;
+  if(OUT||GO)return;/* a new trip, and he stands there: the card */if((!A||A.n!==d.n)&&CO.st==='there'&&!COV.first)A={n:d.n,a:null,t:d.s||0,s:d.s||0,cl:0,up:0};draw();}});
+let WAITS=null;/* the world came before the word */
+CO.kind('zs',{from:'host',clean:d=>{d=C.obj(d);const k=T?T.to:d&&C.obj(d.st)&&Object.keys(COT.W).find(w=>COT.W[w].is(d.st)),st=d&&k&&safely(COT.W[k].clean,d.st);return st?{n:C.int(d.n,1,1e9),st}:null;},do:d=>{if(T&&T.n===d.n){if(!OUT)T.st=d.st;}else WAITS=d;}});
+CO.kind('za',{from:'any',clean:d=>{d=C.obj(d);return d&&[0,1,2,3].includes(d.a)?{n:C.int(d.n,0,1e9),a:d.a,rk:rkOf(d.rk)}:null;},do:(d,by)=>{if(!host())return;const p=CO.P.get(by);if(!p)return;if(d.a===3){seat(by,null);return;}if(!T||T.n!==d.n){if(d.a===2){/* he lands, and it's over already */tell(by);}return;}
+  if(d.a===2){p.w=0;/* the planet's changes don't interest him now */seat(by,d.rk||0);tellW(by);T.a.set(by,2);}else if(T.a&&T.a.get(by)!==d.a){T.a.set(by,d.a);if(T.ph!=='ask')toastInfo(d.a?`${p.n} comes along`:`${p.n} stays`);}draw();}});
+/* somebody comes in, or lands on the planet while we're away */
+CO.when('join',id=>{if(host()){CO.send('zt',null,{to:id});if(OUT)tellW(id);const q=COT.L.get(id);if(q){const p=CO.P.get(id);if(p)p.out=true;}}});
+const late=id=>{if(!host()||!T||T.a.has(id))return;T.a.set(id,null);const s=T.t0;if(T.ph!=='ask')T.t0=0;tell(id);world(id);T.t0=s;};
+CO.when('leave',id=>{if(COT.L.has(id)){COT.L.delete(id);if(host())tellW();}if(T&&T.a)T.a.delete(id);});
+CO.when('start',()=>{T=COT.T=A=GO=WAITS=null;COT.L.clear();lost=home=0;draw();});
+CO.when('end',(why,role)=>{T=COT.T=null;WAITS=null;COT.L.clear();if(role!=='guest'){OUT=null;fire(0);}else if(OUT){/* the host has closed, or the line is gone for good: he keeps what he has, and flies home */lost=.001;const n=CO.last&&CO.last.n||'Your friend';toastInfo(why==='sent'?`${n} sends you home`:why==='lost'?`The line to ${n} is gone. You fly home in 20 seconds`:`${n}’s planet is closed. You fly home in 20 seconds`);if(why==='sent')lost=14;}if(A&&!GO)drop();A=null;draw();});
+/* ================= the host's rocket ================= */
+{const f0=launchTo;launchTo=function(d){if(host()&&!T&&COT.W[d]&&here()===CO.hid0&&!CLAS.go&&worldRow(d).ok&&!landHeld0())safely(ask,d);
+  /* a guest picks the War Zone himself while his friend is there: he comes along after all */if(guest()&&COV.there()&&T&&T.to===d&&!GO){if(CLAS.go===d&&A&&A.cl){A.cl=0;A.a=1;COV.own(0);answer(1);}else if(CLAS.go!==d){A={n:T.n,a:null,t:0,s:0,cl:0,up:0};pick();}return true;}
+  return f0.apply(this,arguments);};}
+/* also to a world he hasn't opened in his own game yet: his friend takes him along */{const f0=worldRow;worldRow=function(id){return GO&&GO.to===id?{ok:true,note:'Fly ▶'}:f0.apply(this,arguments);};}
+const landHeld0=()=>LND.on;
+/* the one that was made when the trip began */let MAKE=null;{const f0=spartaNew;spartaNew=function(){if(MAKE&&MAKE.sparta)return SP.cur=MAKE;return f0.apply(this,arguments);};}
+{const f0=startFlight;startFlight=function(d){const was=COT.in(),r=f0.apply(this,arguments);if(!flight||flight.dest!==d)return r;
+  if(host()&&T){if(d===T.to&&T.ph==='ask'){T.ph='up';tell();draw();}else if(d!==T.to&&T.ph!=='ask'){off();over();}}
+  /* a guest leaves by himself: to his own planet, or any other. Flying back with the host 'friend' is where he goes, and the line stays */
+  else if(was&&guest()&&d!=='friend'){off();CO.send('za',{n:0,a:3});setTimeout(()=>{if(guest()&&!COV.on)CO.hang(null);},300);}else if(was&&guest())off();else if(was)off();return r;};}
+/* I'm not out there any more */
+const off=()=>{if(!OUT)return;const g=!host();OUT=null;lost=home=0;fire(0);if(g&&CO.role)CO.send('za',{n:0,a:3});else if(host())tellW();if(CO.role)rockets(0);draw();};
+const land=(to,rk)=>{OUT={n:T?T.n:0,to,rk,sk:T?T.sk:null};home=lost=0;fire(1);};
+{const a0=arrive;arrive=function(){const F=flight;
+  if(F&&host()&&T&&F.dest===T.to&&T.ph==='up'){let r;MAKE=T.st;try{r=a0.apply(this,arguments);}finally{MAKE=null;}if(state&&state.visit===T.to){T.ph='on';T.sk=profile.skyT||0;land(T.to,myRk());tell();tellW();rockets(0);}else over();return r;}
+  if(F&&GO&&F.dest===GO.to){const st=GO.st,L0=st.landing,s=safely(COT.W[GO.to].seat,st,+CO.id||1);if(s){st.landing=s.d;F.landF=s.f?new V3(...s.f):null;}const T1=T;if(!T)T={to:GO.to,st,ph:'on',sk:GO.sk,n:0};let r;MAKE=st;try{r=a0.apply(this,arguments);}finally{MAKE=null;st.landing=L0;T=T1;GO=null;COV.out=0;}
+    COW.end();A=null;const T2=T;if(CO.role==='guest'){CO.to('out');}T=T2||{to:F.dest,n:0,sk:null};land(F.dest,myRk());T=COT.T=T2;if(CO.role==='guest')CO.send('za',{n:OUT.n,a:2,rk:OUT.rk});else{lost=.001;toastInfo(`${CO.last&&CO.last.n||'Your friend'}’s planet is closed. You fly home in 20 seconds`);}rockets(0);draw();return r;}
+  return a0.apply(this,arguments);};}
+/* ================= the guest ================= */
+const answer=a=>{if(guest()&&A)CO.send('za',{n:A.n,a});if(A){A.a=a;A.t=0;}draw();};
+/* he can't come any more, or won't: his profile is put away again */
+const drop=()=>{if(A&&A.cl){A.cl=0;if(up('clsPan'))safely(()=>$('clsPan').querySelector('.wrX').click());COV.own(0);}};
+const pick=()=>{if(!A||!COV.there())return;COV.own(1);A.cl=1;draw();try{if(!CLAS.ask(T.to))throw 0;}catch(e){A.cl=0;COV.own(0);A.a=1;answer(1);}};
+const free=()=>!flight&&!LND.on&&!moving&&!drag&&!SAVEG.busy&&!PAV.on&&!(fp&&(fp.hs||fp.dive))&&!VIT.down&&!CIN.on&&!ALS&&!NEED.trip&&!dlg&&!BOL.ride&&!(rkInside&&(ENG.cine||rkInside.out));
+const black=(on,s=.3)=>{const el=psFadeEl();el.style.transition=`opacity ${s}s`;el.style.opacity=on?1:0;};
+const go=()=>{const to=T.to,st=T.st;GO={to,st,n:T.n,sk:T.sk,t:0};draw();COV.own(1);COV.out=1;if(!CLAS.pend||CLAS.pend.to!==to)CLAS.pend=null;CO.send('here',2);const fly=(profile.level||0)>=1&&COV.fly;black(1);
+  setTimeout(()=>{if(!GO||flight)return;try{if(!COV.there())throw new Error('not there');COV.shut();if(!fp){/* the building menu is open */safely(()=>{setTool('look');closePop();deselectLot();});backHere();}SP.cur=to==='sparta'?st:SP.cur;
+    if(fly){if(!rkInside)enterRocketNow();if(!rkInside)throw new Error('no cockpit');RI.tr=null;RI.deck=0;RI.seat='pilot';rkInside.yaw=0;rkInside.pitch=-.1;CLAS.go=to;try{if(!launchTo(to)&&!ENG.cine&&!flight)throw new Error('no launch');}finally{CLAS.go=null;}}
+    else jump(to,st);}catch(e){console.error('friends out',e);stay();}black(0,.7);},340);};
+const stay=()=>{GO=null;COV.out=0;COV.own(0);A={n:T?T.n:0,a:0,t:0,cl:0};if(guest()){CO.send('here',1);CO.send('za',{n:A.n,a:0});}draw();};
+/* no rocket that flies: a dark moment, and he's there */
+const jump=(to,st)=>{if(rkInside)exitRocketQuiet();const w=to==='home'?Object.values(st.items).find(x=>x.type==='wreck'):null,d=w?new V3(...w.p):drySpot(st,landNear(to,st)||waterSpot(st,null));flight={t:1,dur:1,dest:to,from:here(),landD:d.normalize(),landF:null,bay:null,dst:st};try{arrive();}catch(e){flight=null;throw e;}};
+/* to his own planet, alone */
+COT.leave=()=>{if(!COT.in()||host()||VIT.down||fp&&fp.hs)return false;lost=home=0;try{COV.shut();const to=own();if((profile.level||0)>=1&&worldRow(to).ok){if(!fp.inRocket)enterRocketNow();if(!rkInside)throw new Error('no cockpit');if(!minis.get(to))refreshMini();startFlight(to);if(flight)return true;}throw new Error('no flight');}catch(e){console.warn('friends out',e);black(1);setTimeout(()=>{try{off();if(guest())CO.hang(null);const to=own();jump(to,to==='home'?slotState(homeSlot)||state:WORLDS[to].load());}catch(x){console.error('friends out',x);safely(homeEnter,homeSlot);}black(0,.7);},340);}return true;};
+{const h0=CO.home;CO.home=function(){if(guest()&&(OUT||GO)){if(GO&&flight){lost=19;return;}COT.leave();return;}return h0.apply(this,arguments);};}
+{const g0=goMainMenu;goMainMenu=function(){if(OUT&&!flight&&!host()){off();if(guest())CO.hang(null);}return g0.apply(this,arguments);};}
+/* the host has gone: back to his planet, as if he came for a visit */
+const back=()=>{if(CO.st!=='out')return;CO.to('loading');CO.k=0;CO.changed();CO.send('want',1);};
+/* ================= his sky ================= the same sun and night for all out there */
+{const f0=orbNow;orbNow=function(){return OUT&&OUT.sk!=null&&!ORB.hold&&!flight&&!(COT.host())?Date.now()/1000+(OUT.off=guest()?CO.off/1000:OUT.off||0)+OUT.sk:f0();};}
+/* his class counts out there, not while his profile is put away */
+{const f0=CLAS.tick;CLAS.tick=()=>{if(COV.on)return;f0();};}
+/* ================= every frame ================= */
+let idle=0,sec=-1;const tick=dt=>{
+  if(host()){if(T&&T.ph==='ask'){/* the class screen closed again, and no launch */const on=up('clsPan')||RI.dest===T.to||!!ENG.cine||!!flight;idle=on?0:idle+dt;if(idle>.7){idle=0;over();}}
+    else if(T&&T.ph==='up'&&!flight&&here()!==T.to){over();}else if(OUT&&!flight&&(!state||state.visit!==OUT.to||intro)){off();over();}
+    /* he flew alone, and now somebody's on his planet: that one may come after him */if(!T&&!OUT&&!flight&&!LND.on&&!intro&&state&&COT.W[state.visit]&&[...CO.P.values()].some(p=>p.here)){T=COT.T={n:++num,to:state.visit,ph:'on',st:state,t0:0,sk:profile.skyT||0,a:new Map()};land(T.to,myRk());tellW();rockets(0);}
+    if(T)for(const p of CO.P.values())if(p.here&&!COT.L.has(p.id))late(p.id);return;}
+  if(GO){if(!flight&&!ENG.cine&&(GO.t+=dt)>25)stay();return;}
+  if(OUT){if(!flight&&(!state||state.visit!==OUT.to||intro)){off();if(guest())CO.hang(null);return;}if(flight||LND.on||!COT.in())return;
+    if(lost){if((lost+=dt)>20)COT.leave();return;}
+    if(!T||T.n!==OUT.n){if(CO.st==='out'){if(!home)toastInfo(`${hostN()} flies home`);if((home+=dt)>4){home=.001;back();}}}else home=0;return;}
+  if(!A||!T)return;if(CO.st!=='there'){if(CO.st!=='lost'){drop();A=null;draw();}return;}
+  if(A.cl&&!up('clsPan')&&!CLAS.go){/* closed without Go: asked again */A.cl=0;COV.own(0);A.t=A.s;draw();return;}
+  if(T.ph!=='ask')A.up+=dt;if(A.a===null&&!A.cl&&A.s){A.t-=dt;const s=Math.ceil(A.t);if(s!==sec){sec=s;draw();}if(A.t<=0){answer(1);}}
+  /* he's still choosing while the host has long been there */if(A.cl&&A.s&&A.up>45){safely(()=>$('clsPan').querySelector('[data-a=go]').click());if(A.cl){A.cl=0;COV.own(0);answer(1);}}
+  if(A.a===1&&T.ph!=='ask'&&T.st&&!A.cl&&free())go();};
+{const b0=bolTick;bolTick=function(dt){b0(dt);if(CO.role||OUT||GO)safe(tick,dt);};}
+/* ================= the card, and the strip on top ================= */
+let card=null,strip=null,seen='';const hide=()=>{if(card&&!card.hidden){card.hidden=true;keys.clear();if(fp&&!up('clsPan'))try{lockPointer();}catch(e){}}};
+const build=()=>{const{ART,svg,el,btn}=COS.part;card=el('div');card.id='coOut';card.hidden=true;card.setAttribute('role','dialog');card.setAttribute('aria-label','Fly along');const b=el('div','ob');b.appendChild(svg('op','0 0 620 300',ART.paper(608,288,11),'preserveAspectRatio="none"'));b.appendChild(svg('or','-90 -240 180 300',ART.rocket()));
+  const f=card.F={fc:el('div','of'),n:el('small'),h:el('h2'),s:el('i','os'),y:btn('oy','Fly along',()=>{cue('open');hide();pick();}),x:btn('ox','Stay',()=>{cue('close');answer(0);hide();})};const r=el('div','ot'),q=el('div','oq');q.append(f.y,f.x);r.append(f.n,f.h,q);b.append(f.fc,r,f.s);card.appendChild(b);document.body.appendChild(card);MOUSE_PANELS.push('coOut');
+  strip=el('div');strip.id='coOutS';strip.hidden=true;strip.setAttribute('role','status');document.body.appendChild(strip);
+  addEventListener('keydown',e=>{if(card.hidden)return;if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();f.x.click();return;}if(e.code==='Enter'&&document.activeElement!==f.x){e.preventDefault();e.stopImmediatePropagation();f.y.click();return;}if(!['Tab','Enter','Space'].includes(e.code))e.stopImmediatePropagation();},true);};
+const draw=()=>{if(!COS.part)return;if(!card){if(!T)return;build();}const{el,cut,disc,face}=COS.part,q=guest()&&T&&A&&!GO&&!OUT&&A.a===null&&!A.cl,F=card.F;
+  if(q){F.n.textContent=cut(hostN(),14)+(T.ph==='on'?' is in the':' flies to the');F.h.textContent=TO(T.to).replace(/^The /,'');F.s.textContent=A.s?String(Math.max(0,Math.ceil(A.t))):'';if(card.hidden){F.fc.replaceChildren(F.d=disc(''));card.hidden=false;keys.clear();try{document.exitPointerLock();}catch(e){}cue('open');F.y.focus({preventScroll:true});}safely(face,F.d,{id:'h'});if(!F.lk){F.lk=setInterval(()=>{if(card.hidden){clearInterval(F.lk);F.lk=0;return;}safely(face,F.d,{id:'h'});},400);}}else hide();
+  /* host: who comes along; a guest who waits: for whom */let L=[];if(host()&&T&&(T.ph==='ask'||T.ph==='up'))L=[...CO.P.values()].filter(p=>T.a.has(p.id)).map(p=>[cut(p.n,14),T.a.get(p.id)]);else if(guest()&&T&&A&&A.a===1&&!GO&&T.ph==='ask')L=[['Waiting for '+cut(hostN(),14),null]];
+  const s=JSON.stringify(L);if(s===seen)return;seen=s;strip.replaceChildren(...L.map(([n,a])=>{const e=el('span',a===0?'no':a?'yes':'',n);return e;}));strip.hidden=!L.length;};
+COT.draw=draw;
+}
+/* ---------- playing with friends: the same enemies for all (13zy-co-9out-1foes) ---------- the design: tools/friends/PLAN.md, "Step 3"
+   The host's game alone thinks for the enemies, his friends' games show the same ones, made by the same makers. What is the War Zone's own (which kinds there are, the front, the shots): 9out-2war.
+   COF.on = somebody else is out there with me. All hooks in the old files ask it first, so alone nothing changes.
+   Host: COF.as(id, f) = f runs with friend id in his place: WZ.C and fp are that friend's for as long as it lasts, and what is done to him (COF.strike) goes over the line instead of into the host's health.
+     Whom somebody goes for (COF.pick): the nearest who can be hurt; who hit him in the last 6 s counts 12 m nearer; he changes his mind every 2 s at most.
+     'zn' (safe): n new, s what one is doing [id, [..KIND.put]], x numbers of the big ones that changed, d gone [id, how, by, ..], v things that happen (COF.ev). 'zp' (quick): where they are, 8 times a second near, 2 times far.
+   Guest: KIND[ty] = {make(info, p, h) → E, set(E, st)}; everything is shown LATE ms behind, between two places he knows. His blow is worked out at once on his own screen by the same code (nobody dies of it) and goes to the host ('zh'), who looks whether it can be true.
+     Who's down pays each who hit him, or stood within 60 m, in his own game (COF.far = no pay).
+   'zd' what a guest gets: he is hit by the same wzStrikeMe as alone. 'zi' what the host has to know of him: ignored, down.
+   COF.k(E) = how much harder a big one is for several: its health counts 1 + .6 for each further one near (the Champion, bounties; .5 machines and beasts, .3 captains, .1 the rest). COF.stat() for the tests: tools/friends/out.py */
+var COF={on:false,KIND:{},EV:{},hf:null};
+{
+const V3=THREE.Vector3,C=CO.C,{num,int,obj}=C,LATE=170,MOD=1e7,HZ=.1,_a=new V3(),_b=new V3(),_c=new V3(),rnd=Math.round,KIND=COF.KIND,EV=COF.EV,FAR=170,PAY=60;
+const fin=x=>typeof x==='number'&&isFinite(x),vec=(a,m=1.01)=>Array.isArray(a)&&a.length===3&&a.every(x=>fin(x)&&Math.abs(x)<=m)?new V3(...a):null,arr=(v,n)=>Array.isArray(v)&&v.length<=n?v:[];
+const host=()=>COT.host(),guest=()=>COT.guest(),now=()=>Date.now()%MOD;
+const word=(v,n=16)=>typeof v==='string'&&v.length<=n&&/^[\w-]*$/.test(v)&&!(v in{})?v:'';COF.word=word;COF.vec=vec;
+/* ================= who is out there ================= id → {id, p on the unit ball, y, vel, up can be hurt, ig, dn, fp in his place} */
+const PL=new Map();let WHO=null,near1={};COF.PL=PL;COF.who=()=>WHO;COF.mine=()=>!WHO||WHO===me();
+const me=()=>host()?'h':CO.id;
+const look=dt=>{const L=new Set(host()?[]:['h']);for(const id of COT.L.keys())L.add(id);for(const id of[...PL.keys()])if(!L.has(id))PL.delete(id);
+  for(const id of L){if(id===CO.id)continue;const a=COP.at(id);let q=PL.get(id);if(!a||!a.p)continue;if(!q)PL.set(id,q={id,p:new V3(),y:0,vel:new V3(),ig:0,dn:0,inv:0,fp:{p:null,f:new V3(),y:0,vy:0,tp:1,co:id},C:{}});
+    _a.copy(a.p).normalize();if(q.fp.p&&dt>0){_b.copy(_a).sub(q.p).multiplyScalar(R/dt);if(_b.lengthSq()<400)q.vel.lerp(_b,Math.min(1,dt*6));else q.vel.set(0,0,0);}q.p.copy(_a);q.y=a.y||0;q.fp.p=q.p;q.fp.up=q.p;q.fp.y=q.y;if(a.f)q.fp.f.copy(a.f);q.inv=Math.max(0,q.inv-dt);q.out=q.p.angleTo(spDir())*R>=SP_SAFE_R;q.up=q.out&&!q.ig&&!q.dn;}};
+/* f, with friend id in the host's place (or in mine, at a guest's) */
+const as=(id,f)=>{const q=id===me()?null:PL.get(id),C=WZ.C;if(!q||!C||WHO===id){const w=WHO,n=WZ.near;if(!w&&C&&near1[id]!=null)WZ.near=near1[id];try{return f();}finally{if(!w)WZ.near=n;}}
+  const w=WHO,fp0=fp,vd=VIT.down,k={me:C.me,out:C.out,ign:C.ign,can:C.can,cam:C.cam,vel:C.vel,quiet:C.quiet},m0=WZ.me,n0=WZ.near,t0=WZG.tank,s0=WZG.shake;
+  try{WHO=id;fp=q.fp;VIT.down=null;C.me=q.p;C.out=q.out;C.ign=!!q.ig;C.can=q.up;C.cam=q.p;C.vel=q.vel;C.quiet=1;WZ.me=q.p;WZ.near=near1[id]||0;return f();}
+  finally{WHO=w;fp=fp0;VIT.down=vd;Object.assign(C,k);WZ.me=m0;WZ.near=n0;WZG.tank=t0;WZG.shake=s0;}};COF.as=as;
+/* f(id) once for each who's out there, in his place */COF.each=f=>{const w=WHO||'h';for(const[id]of ALL)safe(()=>id===w?f(id):id==='h'?back(()=>f('h')):as(id,()=>f(id)));};
+/* everybody who's out there: [id, p, can be hurt] */
+const all=()=>{const L=[];if(fp&&fp.p&&!fp.inRocket&&WHO===null)L.push([me(),_c.copy(fp.p).normalize().clone(),WZ.C?!!WZ.C.can&&!HID.on/* nobody plays him while his window is covered */:false]);for(const q of PL.values())if(q.fp.p)L.push([q.id,q.p,q.up]);return L;};let ALL=[];
+COF.all=()=>ALL;COF.near=w=>{for(const q of PL.values())if(q.fp.p&&_a.copy(q.p).multiplyScalar(R).distanceTo(w)<110)return true;return false;};
+COF.close=(d,m)=>[...PL.values()].some(q=>q.fp.p&&q.p.angleTo(d)*R<m);
+/* how many come along, counted from the moment they said so */
+COF.n=()=>{const a=COT.T&&COT.T.a;let n=0;if(a)for(const v of a.values())if(v===1||v===2)n++;return Math.max(COT.n(),1+n);};
+/* whom o {co, coT, coH who hit him, coHT} goes for */
+const pick=(o,p)=>{const t=WZ.t;let best=null,bd=1e9,cur=null;for(const[id,q,up]of ALL){if(!up)continue;if(id===o.co)cur=1;const d=q.angleTo(p)*R-(o.coH===id&&t-o.coHT<6?12:0)-(o.co===id?3:0);if(d<bd){bd=d;best=id;}}
+  if(best===null)return o.co!=null&&(o.co==='h'||PL.has(o.co))?o.co:'h';if(best!==o.co&&(!cur||!(t-(o.coT??-9)<2))){o.co=best;o.coT=t;}return o.co;};COF.pick=pick;
+/* ================= the hooks ================= */
+COF.squad=(Q,f)=>{if(guest())return;as(pick(Q,Q.c.lengthSq()>.5?Q.c:Q.p),f);};
+COF.tick=(E,dt,near,dc)=>{if(guest())return E.tick(E,dt,near,dc);if(E.ally)return E.tick(E,dt,near,dc);const id=E.sq?E.sq.co??'h':pick(E,E.p);return as(id,()=>E.tick(E,dt,near,dc));};
+/* the Champion: he goes for one of them; whoever he touches is hit in his own game (spBonk there) */
+COF.boss=(E,f,dt)=>{if(guest()){if(!E.coId)return spPose(E,dt,0);const v=glide(E);E.ph+=dt*v*3.2;if(E.wind>0)E.wind+=dt;spPose(E,dt,v);const m=fp&&!fp.inRocket?_c.copy(fp.p).normalize().clone():null,t=performance.now()/1000;if(m&&WZ.C&&WZ.C.can&&E.mode==='chase'&&m.angleTo(E.p)*R<2.2&&(fp.y||0)<3&&t-SP.hitT>.8&&!(E.puffed>0)){SP.hitT=t;spBonk(E,m);}return;}
+  const id=pick(E,E.p),q=id==='h'?null:PL.get(id);if(!q){const C=WZ.C;return f(C.me,C.out,C.ign);}const w=WHO;WHO=id;try{f(q.p,q.out,!!q.ig);}finally{WHO=w;}};
+/* → null: go on as alone; else what the blow did */
+let PASS=0;COF.strike=(E,dmg,dir,kick,up,big)=>{if(guest())return PASS?null:false;const q=WHO&&WHO!=='h'?PL.get(WHO):null;if(!q)return null;if(!q.up||q.inv>0)return false;q.inv=.55;
+  CO.send('zd',[E&&E.coId||0,rnd(dmg*10),dir?[rnd(dir.x*100),rnd(dir.y*100),rnd(dir.z*100)]:0,rnd(kick*10),rnd(up*10),big?1:0,E&&E.lv||1],{to:q.id});if(E&&E.sq&&Math.random()<.3)wzSay(E,'cheer');return true;};
+/* something heavy: everybody near is hit, not only the one it was meant for */
+{const f0=window.wzSlam;window.wzSlam=function(E,u,r,dmg,o={}){const w=f0.apply(this,arguments);if(!COF.on||guest())return w;const own=WHO||'h',low=o.low;for(const[id,p]of ALL){if(id===own)continue;const d=wzDist(p,u);if(d>=r+.3)continue;const hit=()=>{if(low&&(fp.y||0)>.55)return;wzToward(u,p,_a);if(_a.lengthSq()<.5)_a.copy(basisAt(u)[0]);wzStrikeMe(E,dmg,_a.clone(),{kick:o.kick??6,up:o.up??5,big:dmg>20});};if(id==='h'){const c=WZ.C,k=WHO;if(k===null)continue;safe(()=>back(hit));}else as(id,hit);}return w;};}
+/* out of a friend's place, back to the host's own, for a moment */
+let HOME=null;const back=f=>{const q=HOME;if(!q)return;const w=WHO,fp0=fp,vd=VIT.down,C=WZ.C,k={me:C.me,out:C.out,ign:C.ign,can:C.can,cam:C.cam,vel:C.vel,quiet:C.quiet};try{WHO=null;fp=q.fp;VIT.down=q.dn;Object.assign(C,q.C);f();}finally{WHO=w;fp=fp0;VIT.down=vd;Object.assign(C,k);}};
+/* ================= who has hurt whom ================= */
+const wrap=E=>{if(E.coW||!E.api)return;E.coW=new Map();const h0=E.api.hit;E.api.hit=o=>{if(!COF.on)return h0(o);
+  if(guest())return blow(E,o,h0);const by=BY||'h';if(!E.ally){E.coW.set(by,WZ.t);E.coH=by;E.coHT=WZ.t;if(E.sq){E.sq.coH=by;E.sq.coHT=WZ.t;}E.coB={by,spot:o.spot||null,k:o.k,kb:o.kb||.3,dir:o.dir?o.dir.clone():E.h.clone(),gun:o.gun||null};}
+  const k=COF.k(E);return h0(k===1?o:{...o,dmg:(o.dmg||1)/k});};};
+const BIG=new Set(['cap','fat']);COF.k=E=>{if(!COF.on||E.ally)return 1;let n=0;for(const[,p]of ALL)if(p.angleTo(E.p)*R<70)n++;if(n<2)return 1;return 1+(E.boss||E.bty?.6:E.thing?.5:BIG.has(E.role)?.3:.1)*(n-1);};
+let BY=null;COF.by=()=>BY;
+/* no pay for the host's own purse: it was somebody else's, far from here */
+COF.far=E=>{if(!COF.on||!E.coW)return false;if(PAYS!==null)return!PAYS;if(E.coW.has(me()))return false;const m=ALL.find(q=>q[0]===me());return!m||m[1].angleTo(E.p)*R>PAY;};let PAYS=null;
+/* ---- a guest's blow ---- */
+const KS=new Set(['can','hose','balloon','bubble','hydrant','bucket','finger','water','gun','wpn','boom','friend']);let HB=[];
+let HOLD=0;COF.hold=()=>HOLD;/* 1: nobody ends of what a guest does here, the host says it */
+const blow=(E,o,h0)=>{if(E.dead||!E.coId)return null;E.coW.set(CO.id,WZ.t);E.coO=o;const d=o.dir||E.h;
+  if(HB.length<80)HB.push([E.coId,rnd((o.dmg||1)*100),typeof o.spot==='string'?o.spot:0,o.k||0,rnd((o.kb||.3)*100),rnd(d.x*100),rnd(d.y*100),rnd(d.z*100),o.burst?1:0,typeof o.gun==='string'?o.gun:0,o.wpn&&o.wpn.brk?rnd(o.wpn.brk*10):0]);
+  /* the same code shows at once what it does; that he goes down is said by the host */const hp=E.hp,k=COF.k(E);E.hp=hp+1e8;E.coHt=WZ.t;let r=null;HOLD=1;try{r=h0(k===1?o:{...o,dmg:(o.dmg||1)/k});}finally{HOLD=0;E.hp=Math.max(.01,Math.min(hp,E.hp-1e8));}if(r&&r.ko)r={crit:r.crit};return r;};
+CO.kind('zh',{from:'guest',clean:d=>Array.isArray(d)&&d.length<=80?d:null,do:(L,by)=>{if(!host())return;const q=PL.get(by);if(!q||q.dn)return;const t=performance.now();if(!(t-q.bT<1000)){q.bT=t;q.bN=0;q.bD=0;}
+  for(const a of L){if(!Array.isArray(a)||++q.bN>70)continue;const E=byId.get(a[0]);if(!E||E.dead||E.gone||E.ally)continue;const m=wzDist(E.p,q.p),k=KS.has(a[3])?a[3]:'water',dmg=num(a[1],0,60000)/100;if(m>(k==='wpn'?14:k==='gun'?320:90)||(q.bD+=dmg)>2400)continue;
+    const dir=new V3(num(a[5],-100,100),num(a[6],-100,100),num(a[7],-100,100));if(dir.lengthSq()<1)dir.copy(E.p).sub(q.p);dir.normalize();const o={dmg,p:E.api.pos().addScaledVector(dir,-.35),dir,k,spot:word(a[2])||null,kb:num(a[4],0,600)/100};if(a[8])o.burst=1;if(a[9]&&word(a[9],24))o.gun=word(a[9],24);if(a[10])o.wpn={brk:num(a[10],0,60)/10};
+    BY=by;try{as(by,()=>E.api.hit(o));}catch(e){console.warn('friends foes',e);}finally{BY=null;}}}});
+/* ================= the host: what there is, and what changed ================= */
+let ids=0,byId=new Map(),G=new Map(),ht=0,EVQ=[],bytes=0,rows=0;
+const kindOf=E=>{for(const k in KIND)if(KIND[k].is(E))return k;return null;};
+const q5=v=>rnd(v*1e5),pos=E=>[q5(E.p.x),q5(E.p.y),q5(E.p.z),rnd(E.h.x*100),rnd(E.h.y*100),rnd(E.h.z*100),rnd((E.alt||0)*50)];
+/* something short that happens, to all who are near enough: COF.EV[k](d) at theirs */
+COF.ev=(k,p,d,far=130)=>{if(host()&&EVQ.length<300)EVQ.push([k,p?p.clone().normalize():null,d,far,BY]);};/* who struck that blow has seen it already */
+const send=(L,id,o)=>{CO.send(L,o,{to:id,...(L==='zp'?{u:1}:{})});bytes+=JSON.stringify(o).length;};
+const source=()=>{const T=now(),S=new Set();for(const E of SP.list){if(E.gone||E.coNo)continue;if(!E.coId){const k=kindOf(E);if(!k){E.coNo=1;continue;}wrap(E);E.coK=k;E.coId=++ids;byId.set(ids,E);if(E.dead)E.coX=1;}if(E.coX)continue;S.add(E.coId);const K=KIND[E.coK],st=K.put(E),s=JSON.stringify(st);if(s!==E.coS){E.coS=s;E.coV=(E.coV||0)+1;E.coSt=st;}}
+  const dead=[];for(const[i,E]of byId){if(E.dead&&!E.coX||!S.has(i)){E.coX=1;byId.delete(i);const b=E.coB,d=E.dead&&b?[i,1,b.by,b.k||0,b.spot||0,rnd((b.kb||0)*100),rnd(b.dir.x*100),rnd(b.dir.y*100),rnd(b.dir.z*100),[...E.coW.keys()].join('')]:[i,E.dead?2:0];dead.push([i,d]);}}
+  for(const id of COT.L.keys()){const q=PL.get(id);if(!q||!q.fp.p)continue;let g=G.get(id);if(!g)G.set(id,g=new Map());const N=[],St=[],D=[],P=[],X=[];
+    for(const[i,d]of dead)if(g.delete(i))D.push(d);
+    for(const[i,E]of byId){const m=E.p.angleTo(q.p)*R,h=g.get(i);if(m>(E.boss?1e9:h?FAR+15:FAR)){if(h){g.delete(i);D.push([i,0]);}continue;}
+      if(!h){N.push([i,E.coK,KIND[E.coK].info(E),pos(E),E.coSt,rnd(E.t*100)]);g.set(i,{v:E.coV,t:T,k:0});rows++;if(N.length>24)break;continue;}
+      if(h.v!==E.coV){h.v=E.coV;St.push([i,E.coSt,rnd(Math.min(E.t,1e5)*100)]);rows++;}
+      const w=m<70?120:m<115?240:500;if((T-h.t+MOD)%MOD>=w){const a=pos(E),s=a.join();if(s!==h.s){h.s=s;h.t=T;h.k=1;P.push([i,...a]);}else if(h.k){h.k=0;P.push([i,...a]);h.t=T;}}
+      if(KIND[E.coK].more&&(h.x=(h.x||0)+HZ)>=.3){h.x=0;const n=KIND[E.coK].more(E),o=h.n||(h.n={}),c={};let any=0;for(const k in n){const s=JSON.stringify(n[k]);if(s!==o[k]){o[k]=s;c[k]=n[k];any=1;}}if(any)X.push([i,c]);}}
+    const v=[];for(const[k,p,d,far,by]of EVQ)if(by!==id)if(!p||p.angleTo(q.p)*R<far)v.push([k,d]);
+    if(N.length||St.length||D.length||X.length||v.length)send('zn',id,{T,n:N,s:St,x:X,d:D,v});
+    for(let i=0;i<P.length;i+=22)send('zp',id,[T,P.slice(i,i+22)]);}
+  EVQ.length=0;for(const id of G.keys())if(!COT.L.has(id))G.delete(id);};
+/* ================= the guest: the same ones ================= */
+const E_=new Map();COF.E=E_;COF.byId=i=>host()?byId.get(i):E_.get(i);
+const T0=T=>{let d=T-CO.now()%MOD;if(d>MOD/2)d-=MOD;if(d<-MOD/2)d+=MOD;return CO.now()+d;};
+const row=a=>{if(!Array.isArray(a)||a.length!==7||!a.every(x=>fin(x)&&Math.abs(x)<=110000))return null;const p=new V3(a[0],a[1],a[2]),h=new V3(a[3],a[4],a[5]);if(p.length()<5e4)return null;p.normalize();h.addScaledVector(p,-h.dot(p));if(h.lengthSq()<1)h.copy(basisAt(p)[0]);return[p,h.normalize(),Math.max(0,a[6]/50)];};
+const add=(a,T)=>{if(!Array.isArray(a)||a.length!==6||E_.size>400)return;const id=int(a[0],1,1e9),K=Object.hasOwn(KIND,a[1])?KIND[a[1]]:null,r=row(a[3]);if(!id||!K||!r)return;if(E_.has(id))gone([id,0]);const info=K.clean(obj(a[2])||{}),st=K.st(a[4]);if(!info||!st)return;let E;MK=1;try{E=K.make(info,r[0],r[1]);}catch(e){console.error('friends foes',e);}finally{MK=0;}if(!E)return;
+  E.coId=id;E.coK=a[1];E.coB_=[[T,...r]];E.coQ=[];E.alt=r[2];E.co=null;wrap(E);if(!E.boss){E.coT0=E.tick;E.tick=puppet;}E_.set(id,E);K.set(E,st,num(a[5],0,1e8)/100,1);};
+let MK=0;COF.making=()=>MK;
+/* he's gone: beaten (he pays, if he should), or only out of sight */
+const gone=d=>{const id=d[0],E=E_.get(id);if(!E)return;E_.delete(id);E.coQ=[];if(!d[1]){if(E.boss)return;wzRemove(E);return;}if(E.dead)return;
+  const by=d[2],dir=new V3(num(d[6],-100,100)||0,num(d[7],-100,100)||0,num(d[8],-100,100)||0);if(dir.lengthSq()<1)dir.copy(E.h);dir.normalize();const o={k:KS.has(d[3])?d[3]:'water',spot:word(d[4])||null,kb:num(d[5],0,600)/100||.3,dir,p:E.api.pos(),dmg:1},had=d[1]===1&&typeof d[9]==='string'&&d[9].includes(CO.id),mine=ALL.find(q=>q[0]===CO.id);
+  if(by===CO.id&&E.coO){o.gun=E.coO.gun;if(E.coO.wpn)o.wpn=E.coO.wpn;wzMark('ko');}PAYS=d[1]===1&&(had||!!mine&&mine[1].angleTo(E.p)*R<=PAY);E.hp=0;if(E.coT0)E.tick=E.coT0;try{KIND[E.coK].die(E,o,PAYS);}catch(e){console.error('friends foes',e);}finally{PAYS=null;}};
+const wipe=()=>{for(const id of[...E_.keys()])gone([id,0]);E_.clear();HB=[];};
+CO.kind('zn',{from:'host',clean:d=>{d=obj(d);return d?{T:num(d.T,0,MOD),n:arr(d.n,60),s:arr(d.s,400),x:arr(d.x,80),d:arr(d.d,400),v:arr(d.v,300)}:null;},do:d=>{if(!guest()||!SP.live)return;const T=T0(d.T);for(const a of d.d)if(Array.isArray(a))gone(a);for(const a of d.n)add(a,T);
+  for(const a of d.s){const E=Array.isArray(a)&&E_.get(a[0]),st=E&&KIND[E.coK].st(a[1]);if(st&&E.coQ.length<60)E.coQ.push([T,st,num(a[2],0,1e8)/100]);}
+  for(const a of d.x){const E=Array.isArray(a)&&E_.get(a[0]),x=E&&obj(a[1]);if(x&&KIND[E.coK].take)safely(()=>KIND[E.coK].take(E,x));}
+  for(const a of d.v)if(Array.isArray(a)&&Object.hasOwn(EV,a[0]))later.push([T,a[0],a[1]]);}});
+const safely=f=>{try{return f();}catch(e){console.error('friends foes',e);}};let later=[];
+CO.kind('zp',{from:'host',clean:d=>Array.isArray(d)&&fin(d[0])&&Array.isArray(d[1])&&d[1].length<40?d:null,do:d=>{if(!guest())return;const T=T0(num(d[0],0,MOD));for(const a of d[1]){const E=Array.isArray(a)&&E_.get(a[0]),r=E&&row(a.slice(1));if(!r)continue;const B=E.coB_,l=B[B.length-1];if(l&&T<=l[0])continue;/* he stood still till just now */if(l&&T-l[0]>700)B.push([T-130,l[1],l[2],l[3]]);B.push([T,...r]);if(B.length>14)B.shift();}}});
+/* where he is now, and what he does */
+const glide=E=>{const t=CO.now()-LATE,B=E.coB_;while(E.coQ.length&&E.coQ[0][0]<=t){const q=E.coQ.shift();KIND[E.coK].set(E,q[1],q[2]+Math.min(1,(t-q[0])/1000),0);}while(B.length>1&&B[1][0]<=t)B.shift();const a=B[0],b=B[1];if(!a)return 0;let v=0;if(!b||t<=a[0]){E.p.copy(a[1]);E.h.lerp(a[2],.4);E.alt=a[3];}else{const k=(t-a[0])/(b[0]-a[0]);E.p.copy(a[1]).lerp(b[1],k).normalize();E.h.lerp(_a.copy(a[2]).lerp(b[2],k),.6);E.alt=a[3]+(b[3]-a[3])*k;v=a[1].angleTo(b[1])*R/((b[0]-a[0])/1000);}E.h.addScaledVector(E.p,-E.h.dot(E.p));if(E.h.lengthSq()<1e-4)E.h.copy(basisAt(E.p)[0]);E.h.normalize();return E.sp=(E.sp||0)+(Math.min(14,v)-(E.sp||0))*.3;};
+const puppet=(E,dt,near,dc)=>{if(E.gone)return true;const K=KIND[E.coK];if(!K)return false;/* a blow that didn't count */if(E.coHt&&WZ.t-E.coHt>1.5){E.coHt=0;if(E.coHp!=null)E.hp=E.coHp;}return K.step(E,dt||0,near,dc,glide);};
+COF.puppet=E=>!!(E.coId&&guest());
+/* ================= hit by one of them ================= */
+CO.kind('zd',{from:'host',clean:d=>Array.isArray(d)&&d.length===7?d:null,do:d=>{if(!guest()||!fp||fp.inRocket)return;const E=E_.get(d[0])||null,dir=vec(arr(d[2],3).map(x=>x/100),1.1);PASS=1;try{const l=int(d[6],1,99);wzStrikeMe(E||{lv:l},num(d[1],0,3000)/10,dir&&dir.lengthSq()>.01?dir:null,{kick:num(d[3],0,200)/10,up:num(d[4],0,200)/10,big:d[5]?1:0});}finally{PASS=0;}}});
+/* what the host has to know of me */
+let is='';CO.kind('zi',{from:'guest',clean:d=>Array.isArray(d)?[d[0]?1:0,d[1]?1:0]:null,do:(d,by)=>{const q=PL.get(by);if(q){q.ig=d[0];q.dn=d[1];}}});
+/* ================= every frame ================= before the enemies' turn, and after it */
+let zt=0;const begin=dt=>{const on=COT.in()&&(host()?COT.L.size>0:guest()||!!CO.role);if(on!==COF.on){COF.on=on;if(!on){if(E_.size)wipe();PL.clear();G.clear();later=[];ALL=[];for(const f of COF.END)safely(f);}is='';}
+  if(!on)return;look(dt);const C=WZ.C;ALL=all();HOME={fp,dn:VIT.down,C:C?{me:C.me,out:C.out,ign:C.ign,can:C.can,cam:C.cam,vel:C.vel,quiet:C.quiet}:{}};
+  /* how many have somebody by the collar: each has his own four */near1={};for(const E of SP.list)if(!E.dead&&E.wind){const id=(E.sq?E.sq.co:E.co)??'h';near1[id]=(near1[id]||0)+1;}for(const q of ALL)near1[q[0]]=near1[q[0]]||0;
+  if(guest()){const s=[typeof playerIgnored==='function'&&playerIgnored()?1:0,VIT.down?1:0],k=s.join();if((zt-=dt)<0||k!==is){zt=3;is=k;CO.send('zi',s);}const t=CO.now()-LATE;while(later.length&&later[0][0]<=t){const e=later.shift();safely(()=>EV[e[1]](e[2]));}}};COF.END=[];COF.HOST=[];
+const end=dt=>{if(!COF.on)return;if(guest()){if(HB.length){CO.send('zh',HB);HB=[];}return;}if((ht-=dt)>0)return;ht=ht<-HZ?HZ:ht+HZ;for(const f of COF.HOST)safely(f);if(SP.live)source();};
+{const f0=spartaTick;spartaTick=function(dt){safe(begin,dt);f0(dt);safe(end,dt);};}
+{const f0=spClear;spClear=function(){f0.apply(this,arguments);E_.clear();byId.clear();G.clear();later=[];};}
+COF.stat=()=>({on:COF.on,n:host()?byId.size:E_.size,pl:PL.size,bytes,rows,by:[...(host()?byId:E_).values()].reduce((o,E)=>{o[E.coK]=(o[E.coK]||0)+1;return o;},{})});
+}
+/* ---------- playing with friends: the War Zone for several (13zy-co-9out-2war) ---------- the design: tools/friends/PLAN.md, "Step 3"; the trip there 9out-0trip, the foes on the line 9out-1foes
+   The world itself: spartaNew (13f) makes it from chance, so the host's is sent (COT.W.sparta): water, places of the front, boulders, pines and columns. The ruins between them (13zx-sparta sppPlace) follow from it and are the same everywhere. */
+var COZ={};
+{
+const V3=THREE.Vector3,C=CO.C,KIND=new Set(['ssafe','scol','bed','bathtub','sink','boulder','pine']),SEAT=17.5;
+const vec=(a,n=3)=>Array.isArray(a)&&a.length>=n&&a.every(x=>typeof x==='number'&&isFinite(x)),unit=a=>{if(!vec(a))return null;const l=Math.hypot(a[0],a[1],a[2]);return l>.5&&l<2?Math.abs(l-1)<1e-6?a.slice(0,3)/* to the last digit: the ruins are worked out from it */:[a[0]/l,a[1]/l,a[2]/l]:null;};
+const wet=(L,n)=>(Array.isArray(L)?L:[]).filter(a=>vec(a,4)&&unit(a.slice(0,3))&&a[3]>0&&a[3]<200).slice(0,n);/* [x, y, z, width] */
+COT.W.sparta={is:d=>!!C.obj(d)&&Array.isArray(d.wzr),
+  make:()=>spartaNew(),
+  pack:st=>({water:st.water,landing:st.landing,spSafe:st.spSafe,spBoss:st.spBoss,wzr:st.wzr,F:COZ.front(),I:Object.entries(st.items).filter(([,r])=>KIND.has(r.type)).map(([k,r])=>[k,r.type,r.p,r.f,r.h||0])}),
+  /* trust nothing: another computer sent it */
+  clean:d=>{d=C.val(d,30000,7);if(!C.obj(d)||!Array.isArray(d.I)||!Array.isArray(d.wzr)||!C.obj(d.water))return null;const st={v:2,size:500,theme:'earth',sparta:1,name:'Sparta',credits:0,lots:{},walls:{},floors:{},items:{},doors:{},storage:{},windows:{},nature:1,loose:1,plantsV:99,water:{v:6,lakes:wet(d.water.lakes,60),rivers:(Array.isArray(d.water.rivers)?d.water.rivers:[]).slice(0,40).map(r=>wet(r,400)).filter(r=>r.length>1),target:.05}};
+    st.coF=COZ.frontClean(d.F);
+    for(const k of['landing','spSafe','spBoss'])if(!(st[k]=unit(d[k])))return null;
+    if(d.wzr.length!==12)return null;st.wzr=[];for(const q of d.wzr){const o=C.obj(q)&&unit(q.d),h=o&&unit(q.h);if(!h)return null;st.wzr.push({d:o,h,r:C.num(q.r,4,40,18)});}
+    const t0=Date.now()-1e7;for(const q of d.I.slice(0,1500)){if(!Array.isArray(q)||typeof q[0]!=='string'||!/^s\d{1,5}$/.test(q[0])||!KIND.has(q[1]))continue;const p=unit(q[2]),f=unit(q[3]);if(!p||!f)continue;const r={type:q[1],p,f,t0};if(q[1]!=='boulder'&&q[1]!=='pine')r.placed=1;if(q[4])r.h=C.num(q[4],.3,8,2);st.items[q[0]]=r;}
+    return st;},
+  /* guest i's rocket: in a row behind the plaza, his friends' beside it, clear of ruins, trees and water */
+  seat:(st,i)=>{const Rr=st.size/2,d=new V3(...st.spSafe).normalize(),h=new V3(...st.wzr[0].d);h.addScaledVector(d,-h.dot(d)).normalize();const x=new V3().crossVectors(h,d).normalize(),R0=R;R=Rr;try{const B=sppPlace(st).filter(o=>o.d.angleTo(d)*Rr<34).map(o=>[o.d,SPP[o.k].r]);for(const r of Object.values(st.items))if(r.type!=='ssafe'){const p=new V3(...r.p);if(p.angleTo(d)*Rr<34)B.push([p,RAD[r.type]||.8]);}for(const q of st.wzr)B.push([new V3(...q.d),q.r]);
+      const at=(a,m)=>d.clone().multiplyScalar(Math.cos(m/Rr)).addScaledVector(h.clone().multiplyScalar(-Math.cos(a)).addScaledVector(x,Math.sin(a)),Math.sin(m/Rr)).normalize(),ok=p=>waterDist(p,st.water)>3&&B.every(([q,r])=>q.angleTo(p)*Rr>r+1.7);
+      /* each has a slice of his own, so nobody has to know where the others are */const a0=(i%2?1:-1)*Math.ceil((i-1)/2)*.36*(i===1?0:1);let best=null;for(const m of[0,1.6,3.2,4.8,6.4]){for(const a of[0,.09,-.09])if(ok(at(a0+a,SEAT+m))){best=at(a0+a,SEAT+m);break;}if(best)break;}best=best||at(a0,SEAT+8);const f=d.clone().addScaledVector(best,-d.dot(best)).normalize();return{d:best.toArray(),f:f.toArray()};}finally{R=R0;}}};
+/* ================= the front, as it stands at the host's ================= at a guest's WF.hf stands in for his own (wzF, 13f4), which stays as it is */
+const own=()=>{const Q=PW.S('sparta');return Q.f||(Q.f={t:0,l:{},k:0});},IDS=()=>WZR.map(q=>q.id);
+COZ.front=()=>{const f=own();return{t:f.t|0,k:f.k|0,pe:f.pe?1:0,l:Object.keys(f.l||{})};};
+COZ.frontClean=d=>{d=C.obj(d)||{};const l={},I=IDS();for(const k of Array.isArray(d.l)?d.l.slice(0,12):[])if(I.includes(k))l[k]=1;return{t:C.int(d.t,0,I.length),k:C.int(d.k,0,99),l,...(d.pe?{pe:1}:{})};};
+const guest=()=>COF.on&&COT.guest(),shut=()=>guest()&&!COF.making(),num=C.num,int=C.int,obj=C.obj,rnd=Math.round,V=a=>new V3(...a);
+/* nobody of the guest's own game walks about out there: the host's do */
+const NOQ=o=>({m:[],p:(o.at||new V3(0,1,0)).clone().normalize(),h:new V3(1,0,0),c:new V3(),home:new V3(0,1,0),mode:'patrol',n:0,lv:1,done:1,gone:1}),NOE=(p,h)=>({p:p&&p.isVector3?p.clone():new V3(0,1,0),h:h&&h.isVector3?h.clone():new V3(1,0,0),m:new THREE.Group(),api:{},balls:[],hp:0,maxHp:1,st:'idle',t:0,dead:true,gone:1,ally:1});
+{const f0=window.wzSquad;window.wzSquad=function(o){if(shut())return NOQ(o);/* more of them for several */const n=COF.on&&COT.host()?COF.n():1;if(n>1&&o.roles&&o.reg!==-7){const L=['hop','lite',...(o.lv>2?['vet','bow']:[]),...(o.lv>4?['swd']:[])],R0=[...o.roles],m=Math.min(4,Math.round((n-1)*.5*Math.min(1,R0.length/4+.35)));for(let i=0;i<m;i++)R0.push(L[Math.floor(Math.random()*L.length)]);o={...o,roles:R0};}return f0(o);};}
+for(const k of['wzDog','wzCatapult','wzChariot','wzElephant','wzRooster','wzEgg']){const f0=window[k];if(f0)window[k]=function(p,h){return shut()?NOE(p,h):f0.apply(this,arguments);};}
+{const f0=window.wzTower;window.wzTower=function(p,to){if(shut())return NOE(p);const E=f0.apply(this,arguments);E.coTo=to.clone();return E;};}
+{const f0=window.wzCart;window.wzCart=function(P,a,b){if(shut())return NOE(a);const E=f0.apply(this,arguments);E.coTo=b.clone();E.coP=P.i;return E;};}
+{const f0=window.wzLock;window.wzLock=function(P){if(shut())return{p:P.d,man:[],open:true,draw(){},quit(){}};const o=f0.apply(this,arguments);o.E.coP=P.i;return o;};}
+{const f0=window.wzFriend;window.wzFriend=function(o){const E=f0.apply(this,arguments);/* his posts throw at the host's, here they only stand */if(guest()&&o.post&&!COF.making())E.cool=1e9;return E;};}
+{const f0=window.wzArmyNew;window.wzArmyNew=function(){WF.hf=guest()?(state.coF||{t:0,l:{},k:0}):null;return f0.apply(this,arguments);};}
+{const f0=window.wzAgain;if(f0)window.wzAgain=function(){if(guest())return toast('Only your host can start it');return f0.apply(this,arguments);};}
+/* ================= the soldiers on the line ================= */
+const ST=['idle','form','wind','feint','bash','lunge','leap','belly','slide','slip','drop','rec2','bub','sneeze','empty','stag','rec','shoot','order','flee','cheer','trip','sat','duck'],MO=['patrol','fight','flee','hold','back'],MEN=['hop','vet','swd','fat','cap','bow','lite','bear','drm'],HATS=['hop','vet','swd','bow','fat','cap'];
+const T1=E=>E.T>1e4?-1:rnd(E.T*100),st1=E=>Math.max(0,ST.indexOf(E.st)),QM=new Map();let qid=0;
+const squadOf=(i,E,info)=>{let Q=QM.get(i[0]);if(!Q){if(QM.size>90)QM.clear();QM.set(i[0],Q={m:[],mode:'patrol',m0:'patrol',p:E.p.clone(),h:E.h.clone(),c:E.p.clone(),home:E.p.clone(),n:i[2],lv:info.l,reg:i[1]<0?null:i[1],t:0,T:9,call:0,see:1});}Q.m=Q.m.filter(e=>!e.gone);E.i=Q.m.length;Q.m.push(E);E.sq=Q;};
+COF.KIND.s={is:E=>E.wz===1&&!E.ally&&MEN.includes(E.role0||E.role),
+  info:E=>{const Q=E.sq;return{r:E.role0||E.role,l:E.lv,h:rnd(E.maxHp*10),z:rnd(E.m.scale.x*100),...(E.bty?{b:E.bty}:{}),...(Q?{q:[Q.coN||(Q.coN=++qid),Q.reg==null?-1:Q.reg<0?90:Q.reg,Q.n]}:{})};},
+  clean:d=>MEN.includes(d.r)?{r:d.r,l:int(d.l,1,99,1),h:num(d.h,1,1e7,30)/10,z:num(d.z,50,250,100)/100,b:COF.word(d.b),q:Array.isArray(d.q)?[int(d.q[0],1,1e9),int(d.q[1],-1,99),int(d.q[2],1,40)]:null}:null,
+  put:E=>[st1(E),T1(E),rnd(E.hp*10),(E.up?1:0)|(E.noSh?2:0)|(E.open>0?4:0)|(E.mode==='chase'?8:0)|(E.sb>0?16:0)|(E.umb>0?32:0),rnd(Math.min(1.2,E.wet||0)*5),Math.max(0,MO.indexOf(E.sq?E.sq.mode:'patrol'))],
+  st:a=>Array.isArray(a)&&a.length===6&&a.every(x=>typeof x==='number'&&isFinite(x))?[ST[a[0]]||'idle',a[1]<0?1e9:Math.min(99,a[1]/100),num(a[2],0,1e7)/10,a[3]|0,num(a[4],0,6)/5,MO[a[5]]||'patrol']:null,
+  make:(i,p,h)=>{const E=wzMake(i.r,p,i.l,{h});E.maxHp=i.h;E.m.scale.setScalar(i.z);E.api.r*=i.z;if(i.b)E.bty=i.b;E.armd=1;if(i.q)squadOf(i.q,E,i);return E;},
+  set(E,s,t,first){const f=s[3];if(first||E.st!==s[0]||E.t>t+.35||t>E.t+.35){E.st=s[0];E.t=t;}E.T=s[1];if(!first&&s[2]<E.coHp-.05&&!(WZ.t-(E.coW&&E.coW.get(CO.id)||-9)<.4)){E.flash=1;if(E.P){E.P.stag=.45;E.P.sd=Math.random()<.5?-1:1;}}E.hp=E.coHp=s[2];E.up=f&1;if(f&2)E.noSh=1;E.open=f&4?.3:0;E.mode=f&8?'chase':'wander';E.sb=f&16?1:0;E.umb=f&32?E.umb>0?E.umb:2:0;E.wet=s[4];E.wind=E.st==='wind'||E.st==='bash'||E.st==='feint'?1:0;if(E.sq){E.sq.mode=s[5];E.sq.c.copy(E.p);E.sq.p.copy(E.p);}},
+  step(E,dt,near,dc,glide){const sp=glide(E);E.t+=dt;E.ph+=dt*sp*3.2;E.kv.set(0,0,0);if(!near)return false;if(E.st==='bub'){WZ.bub=WZ.bub||[];WZ.bub.push(new V3().copy(E.p).multiplyScalar(R+E.alt+.85));}
+    if(E.st==='belly'&&Math.random()<dt*14)spxDust(E,2,.6,.05,-.4);spPose(E,dt,sp);return false;},
+  die(E,o,pay){E.kv.set(0,0,0);wzDownE(E,o,o.spot==='plume'||o.spot==='head'&&o.k==='gun');}};
+/* the host's recruits who walk with him */
+COF.KIND.r={is:E=>E.ally&&E.fol!=null,info:E=>({h:E.man&&E.man.hat||'',l:E.lv}),clean:d=>({h:HATS.includes(d.h)?d.h:'',l:int(d.l,1,99,1)}),put:E=>[st1(E),T1(E)],st:a=>Array.isArray(a)&&a.length===2?[ST[a[0]]||'idle',a[1]<0?1e9:num(a[1],0,9900)/100]:null,
+  make:(i,p,h)=>{const E=wzFriend({at:p,h,lv:i.l,man:i.h?{hat:i.h}:null});E.fol=null;return E;},set(E,s,t){E.st=s[0];E.t=t;E.T=s[1];},step(E,dt,near,dc,glide){const sp=glide(E);E.t+=dt;E.ph+=dt*sp*3.2;if(near)spPose(E,dt,sp);return false;},die(E){wzRemove(E);}};
+/* ================= the big ones ================= their own code runs at the guest's too, so they move as they do; what they decide, where they are and what they throw comes from the host */
+const D9=(p,h,m)=>wzAt(p,h,0,m),MK={dog:(p,h,i)=>wzDog(p,h,i.l),cat:(p,h,i)=>wzCatapult(p,h,i.l),chariot:(p,h,i)=>wzChariot(p,h,i.l),ele:(p,h,i)=>wzElephant(p,h,i.l,i.n?{name:i.n}:{}),rooster:(p,h,i)=>wzRooster(p,h,i.l),egg:(p,h,i)=>wzEgg(p,h,i.l),/* a fire of the raid; what is seen of it is a prop (3war) */blaze:(p,h,i)=>wzThing({p,h,lv:1,name:'Fire',role:'blaze',hp:i.h,r:.8,ay:1,far:110,balls:[[0,1.1,0,1.0,'fire',1]],make:()=>({}),tick(){}}),
+  tower:(p,h,i)=>wzTower(p,i.to||D9(p,h,72),i.l,{pay:260}),cart:(p,h,i)=>wzCart({i:i.p,lv:i.l},p,i.to||D9(p,h,48)),lock:(p,h,i)=>wzLock({d:p.clone(),h:h.clone(),lv:i.l,i:i.p},[0,0,0]).E};
+/* what belongs to each page alone, or is told another way */const NO=new Set('p h m a o t T st hp maxHp alt sp ph kv fk flash fl0 fl far wz thing name role lv balls api tick off cool ct tk sn fall dead gone wet sq i P men coTo reg pack sd home go wt rest sc ally E'.split(' '));
+const plain=v=>typeof v==='number'?isFinite(v)?Math.round(v*100)/100:0:typeof v==='boolean'?v:typeof v==='string'&&v.length<12?v:v&&v.isVector3?{v:[v.x,v.y,v.z].map(x=>Math.round(x*1e5)/1e5)}:Array.isArray(v)&&v.length<9&&v.every(x=>typeof x==='number'&&isFinite(x))?v.map(x=>Math.round(x*100)/100):null;
+COF.KIND.t={is:E=>E.thing&&!!MK[E.role]&&!E.play,info:E=>({r:E.role,l:E.lv,h:rnd(Math.min(E.maxHp,9e6)*10),z:rnd((E.sc||1)*100),n:E.role==='ele'&&E.name!=='Jumbronze'?E.name:0,p:E.coP??0,to:E.coTo?E.coTo.toArray():0}),
+  clean:d=>Object.hasOwn(MK,d.r)?{r:d.r,l:int(d.l,1,99,1),h:num(d.h,1,1e8,100)/10,z:num(d.z,30,400,100)/100,n:C.txt(d.n||'',24),p:int(d.p,0,12),to:COF.vec(d.to)}:null,
+  put:E=>[E.st,rnd(Math.min(E.hp,9e6)*10),E.co==null?'h':E.co,E.balls.reduce((n,b,i)=>n|(b.off&&i<24?1<<i:0),0),E.mode==='chase'?1:0],
+  st:a=>Array.isArray(a)&&a.length===5&&COF.word(a[0],12)&&/^[h1-7]$/.test(a[2])?[a[0],num(a[1],-1e4,1e8)/10,a[2],a[3]|0,a[4]?1:0]:null,
+  make:(i,p,h)=>{const E=MK[i.r](p,h,i);E.maxHp=i.h;if(i.z!==1)E.sc=i.z;E.awake=1;return E;},
+  set(E,s,t,first){if(first||E.st!==s[0]||E.t>t+.5||t>E.t+.5){E.st=s[0];E.t=t;}E.coFz=0;if(!first&&s[1]<E.hp-.05)E.flash=1;E.hp=E.coHp=s[1];E.co=s[2];E.mode=s[4]?'chase':'wander';E.balls.forEach((b,i)=>{b.off=s[3]&(1<<i)?1:b.off&&!(s[3]&(1<<i))?0:b.off;if(b[6]&&E.a&&E.a[b[6]]&&E.role==='tower')E.a[b[6]].visible=!b.off;});},
+  more:E=>{const o={};for(const k in E){if(NO.has(k)||k.startsWith('co'))continue;const v=plain(E[k]);if(v!==null)o[k]=v;}return o;},
+  take(E,x){let n=0;for(const k in x){if(++n>40||NO.has(k)||k.startsWith('co')||!/^[a-zA-Z]\w{0,7}$/.test(k)||k in{})continue;const v=x[k],w=E[k],o=obj(v);if(o){const q=COF.vec(o.v,1e4);if(q&&(w==null||w.isVector3))E[k]=q;}else if(Array.isArray(v)){if(v.length<9&&v.every(q=>typeof q==='number'&&isFinite(q))&&(w==null||Array.isArray(w)))E[k]=v.slice();}else if((typeof v==='number'&&isFinite(v)||typeof v==='boolean'||typeof v==='string'&&v.length<12)&&(w==null||typeof w!=='object'&&typeof w!=='function'))E[k]=v;}},
+  step(E,dt,near,dc,glide){const sp=glide(E),p=E.p.clone(),h=E.h.clone(),y=E.alt,st=E.st,t=E.t,hp=E.hp;E.kv.set(0,0,0);if(E.coFz>0&&(E.coFz-=dt)>0){if(near)wzPlace(E);return false;}SIM=1;let gone=false;try{gone=COF.as(E.co,()=>E.coT0(E,dt,near,dc));}finally{SIM=0;}E.sp=sp;
+    /* where, how high and what: only the host says so */E.p.copy(p);E.h.copy(h);E.alt=y;if(!E.dead)E.hp=hp;if(E.st!==st){E.st=st;E.t=t;E.coFz=.6;}return gone;},
+  die(E,o){wzEndThing(E,o);}};
+/* the Champion stands there from the beginning */
+COF.KIND.B={is:E=>!!E.boss,info:()=>({}),clean:()=>({}),put:E=>[rnd(E.hp*10),E.mode==='chase'?1:0,E.wind>0?1:0,E.puffed>0?1:0],st:a=>Array.isArray(a)&&a.length===4?[num(a[0],0,1e5)/10,a[1]?1:0,a[2]?1:0,a[3]?1:0]:null,
+  make:(i,p)=>SP.boss&&!SP.boss.dead?SP.boss:spSpawnOne(true,p),set(E,s,t,first){if(!first&&s[0]<E.hp-.05)E.flash=1;E.hp=E.coHp=s[0];E.mode=s[1]?'chase':'wander';if(s[2]&&!(E.wind>0)&&E.P)E.P.alarm=1.3;E.wind=s[2]?E.wind||.001:0;E.puffed=s[3]?.4:0;},step:()=>false,
+  die(E,o,pay){if(pay){const Q=own(),f=wzF(),b=Q.bk===(Q.k||0);f.bk=b?f.k||0:-1;spHit(E,{...o,dmg:1e9});if(!b&&f.due)Q.bk=Q.k||0;}else{E.dead=true;E.fall=0;const i=ENEMIES.indexOf(E.api);if(i>=0)ENEMIES.splice(i,1);}}};
+/* ================= what is heard, shouted and thrown ================= */
+let SIM=0;
+COF.snd=(p,n,g,r,reach,at)=>{if(SIM)return true;if(COT.host()&&p)COF.ev('n',p,[rnd(p.x*10),rnd(p.y*10),rnd(p.z*10),n,rnd(g*100),rnd(r*100),rnd(reach),rnd((at||0)*100)],reach+14);return false;};
+const P9=(a,i=0)=>{const v=new V3(num(a[i],-9e3,9e3)/10,num(a[i+1],-9e3,9e3)/10,num(a[i+2],-9e3,9e3)/10);return v.length()>50?v:null;};
+COF.EV.n=a=>{if(!Array.isArray(a)||a.length!==8)return;const p=P9(a),n=COF.word(a[3],40);if(p&&n&&SND().has(n))wzFoeSnd(p,n,num(a[4],0,150)/100,num(a[5],30,300)/100,num(a[6],1,200),num(a[7],0,300)/100);};
+let sn=null;const SND=()=>sn||(sn={has:n=>typeof SMP!=='undefined'&&(n in SMP.buf||/^[a-z][a-z0-9-]*$/.test(n))});
+{const f0=window.wzWord;window.wzWord=function(p,s,c=''){if(SIM)return;if(COF.on&&COT.host()&&c!=='ko'&&p)COF.ev('w',p,[rnd(p.x*10),rnd(p.y*10),rnd(p.z*10),String(s).slice(0,60),c],40);return f0.apply(this,arguments);};}
+COF.EV.w=a=>{if(!Array.isArray(a)||a.length!==5)return;const p=P9(a),t=C.txt(a[3],60);if(p&&t)wzWord(p,t.replace(/[<>&]/g,''),['say','crit',''].includes(a[4])?a[4]:'');};
+const SHOT=['arrow','stone','rockb','ballB'],d3=v=>[v.x,v.y,v.z].map(x=>Math.round(x*100)/100),u3=(a,m)=>Array.isArray(a)&&a.length===3&&a.every(x=>typeof x==='number'&&Math.abs(x)<=m)?new V3(...a):null;
+{const f0=window.wzThrow;window.wzThrow=function(E,k){if(SIM)return{};const s=f0.apply(this,arguments);if(!COF.on||COT.guest())return s;const who=COF.who(),t0=s.tick;COF.ev('s',s.p,[SHOT.indexOf(k),d3(s.p),d3(s.v),s.g,Math.round(s.T0*100)/100,s.land?d3(s.land):0,0]);
+  /* it hits whom it was thrown at, and is over for all */if(who&&who!=='h'&&t0)s.tick=(s,dt)=>COF.as(who,()=>t0(s,dt));return s;};}
+{const f0=window.wzRock;window.wzRock=function(E,p,q,T,o={}){if(SIM)return{};const s=f0.apply(this,arguments);if(COF.on&&COT.host()){const who=COF.who(),t0=s.tick;COF.ev('s',p,[2,d3(p),d3(q),o.g??12,Math.round(T*100)/100,0,o.r??2.4]);if(who&&who!=='h'&&t0)s.tick=(s,dt)=>COF.as(who,()=>t0(s,dt));}return s;};}
+{const f0=window.wzShot;window.wzShot=function(o){if(COF.on&&COT.host()&&o.by===1&&o.k==='own'&&o.g===9&&o.r===.10)COF.ev('s',o.p,[3,d3(o.p),d3(o.v),9,Math.round(o.T*100)/100,0,0],70);return f0.apply(this,arguments);};}
+COF.EV.s=a=>{if(!Array.isArray(a)||a.length!==7)return;const k=SHOT[a[0]],p=u3(a[1],600),v=u3(a[2],600),g=num(a[3],0,30),T=num(a[4],.1,9);if(!k||!p||!v)return;if(k==='rockb'){wzRock(null,p,v,T,{r:num(a[6],.5,8),dmg:0,g});return;}if(v.length()>90)return;
+  const land=a[5]?u3(a[5],600):null,s=wzShot({p,v,k:'own',g,r:.12,T:T+1.6,by:1}),A=new V3(),B=new V3();s.tick=(s,dt)=>{if(s.stuck){s.stuck-=dt;s.v.set(0,0,0);if(s.stuck<=0)return true;wzPutAt(k,s.p.clone(),s.dir,B.copy(s.p).normalize().clone());return false;}const l=s.p.length();B.copy(s.p).divideScalar(l);
+    if(k==='ballB'&&s.t>T-.4){wzBurst(s.p,B.clone(),{big:.35});return true;}if(fp&&k!=='ballB'&&A.copy(fp.p).multiplyScalar(R+(fp.y||0)+.8).distanceTo(s.p)<.8)return true;if(l<R+Math.max(0,groundH(B))+.05){if(k!=='arrow')return true;s.stuck=3;s.g=0;s.dir=s.v.clone().normalize();return false;}if(land)wzRing(land,.5+.7*Math.max(0,1-s.t/T));wzPutAt(k,s.p.clone(),A.copy(s.v).normalize().clone(),B.clone());return false;};};
+/* ================= the place they fight for ================= the host's front runs as the friend who's nearest to it */
+let MF=null;const lead=()=>{const M=WF.m,T=wzF().t;if(!M&&WF.raid){let b='h',bd=1e9;for(const[id,p]of COF.all())for(const q of WF.raid.L){const d=wzDist(p,WF.P[q.i].d);if(d<bd){bd=d;b=id;}}return b;}const P=M?M.P:WF.att?WF.P[WF.att.i]:WF.P&&WF.P[T];if(M&&M.co&&M.got)return M.co;if(!P||!P.d)return'h';let b='h',bd=1e9;for(const[id,p,up]of COF.all()){const d=wzDist(p,P.d)-(id==='h'?4:0)+(up?0:60);if(d<bd){bd=d;b=id;}}return b;};
+{const f0=wzFrontTick;wzFrontTick=window.wzFrontTick=function(dt,me,C0){if(!COF.on)return f0(dt,me,C0);if(COT.guest()){const r=f0(dt,null,C0),M=WF.m;/* the bell, under the arm of whoever has it */if(M&&M.got&&M.P.id==='temple'){const mine=M.co===CO.id,q=mine?fp:(COF.PL.get(M.co)||{}).fp;if(q&&q.p&&!fp.inRocket){const u=q.p.clone().normalize(),tp=!mine||fp.tp,f=q.f.clone();wzPutAt('bell',u.clone().multiplyScalar(R+(q.y||0)+(tp?1.95:.9)).addScaledVector(new V3().crossVectors(f,u),tp?0:.55).addScaledVector(f,tp?-.1:.7),f,u,tp?.8:.5);}}return r;}/* what happens on the way (13f9g) is a scene for one: not while a friend is along */if(typeof WZH!=='undefined'&&!WZH.h&&WZH.t<20)WZH.t=20;const id=lead();if(id==='h')return f0(dt,me,C0);return COF.as(id,()=>f0(dt,WZ.C.me,C0));};}
+const KT=M=>M.K===M.P.M?0:M.c&&M.c.z||wzRaidKinds.k.includes(M.K.id)?3:M.K.t==='Hold it'?1:2,hudOf=M=>{const h=M.K.hud?M.K.hud(M.P,M):null;return h?{s:String(h.s||(M.t<9?M.K.t:'')||'').slice(0,60),...(h.t?{t:String(h.t).slice(0,40)}:{}),...(h.pr!=null?{pr:Math.round(h.pr*100)/100}:{}),...(h.secs!=null?{secs:Math.round(h.secs)}:{})}:0;};
+const now=()=>{const M=WF.m,o={F:COZ.front()};if(M){let mk=[];try{mk=(M.K.marks?M.K.marks(M.P,M):[]).slice(0,8).map(m=>[d3(m.w||m.p.clone().normalize().multiplyScalar(R+(m.y||2))),String(m.ic).slice(0,12),m.pr!=null?Math.round(m.pr*50)/50:-1]);}catch(e){}o.M={i:M.P.i,k:KT(M),q:String(M.K.t||'').slice(0,60),h:hudOf(M),f:M.f!=null?Math.round(M.f*20)/20:-1,g:M.got?M.co||'h':0,mk};}if(WF.raid)o.R=[Math.ceil(WF.raid.t/10)*10,wzRaidN(),...WF.raid.L.map(q=>[q.i,q.k,q.z.k,q.z.p||''])];if(WF.att)o.A=[WF.att.i,Math.ceil(WF.att.t/5)*5];return o;};
+let zs='',zt=0;COF.HOST.push(()=>{if((zt-=.1)>0&&(!!WF.m)===MF)return;zt=.4;MF=!!WF.m;const o=now(),s=JSON.stringify(o);if(s===zs)return;zs=s;for(const id of COT.L.keys())CO.send('zf',o,{to:id});});
+COT.on.push(()=>{zs='';});
+CO.kind('zf',{from:'host',clean:d=>obj(d),do:d=>{if(!guest()||!SP.live||!WF.P)return;const f=COZ.frontClean(d.F),f0=WF.hf||{};if(f0.due)f.due=f0.due;if(f0.bk!=null)f.bk=f0.bk;const t0=f0.t|0;WF.hf=f;if(f.t!==t0&&typeof wzSpots==='function')wzSpots();
+  WF.att=Array.isArray(d.A)&&WF.P[int(d.A[0],0,12)]?{i:int(d.A[0],0,12),t:num(d.A[1],0,2e3)}:null;const r=Array.isArray(d.R)&&d.R.length===5?d.R:null;if(!r)WF.raid=null;else{const L=r.slice(2).map(q=>Array.isArray(q)&&WF.P[int(q[0],0,6)]&&wzRaidKinds.k.includes(q[1])&&wzRaidKinds.z.includes(q[2])?{i:int(q[0],0,6),k:q[1],z:{k:q[2],p:q[3]==='mplate'?'mplate':'sframe'}}:null);if(L.every(Boolean)){const neu=!WF.raid;wzRaidN(r[1]==='Raid'?'Raid':'Night raid');WF.raid={t:num(r[0],0,300),L};if(neu){PW.card({t:wzRaidN(),n:'Save one of three',ic:wzIc(L[0].k),secs:6});wzFoeSnd(null,'bol-horn',.7,.7);}}}
+  const m=obj(d.M);if(!m){if(WF.m){WF.m=null;PW.hud(null);}return;}
+  const P=WF.P[int(m.i,0,12)];if(!P||!P.d)return;const t=C.txt(m.q,60),h=obj(m.h),H=h?{s:C.txt(h.s||'',60),...(h.t?{t:C.txt(h.t,40)}:{}),...(h.pr!=null?{pr:num(h.pr,0,1)}:{}),...(h.secs!=null?{secs:num(h.secs,0,3600)}:{})}:null,mk=(Array.isArray(m.mk)?m.mk.slice(0,8):[]).map(q=>Array.isArray(q)&&u3(q[0],600)&&COF.word(q[1],12)?{w:u3(q[0],600),ic:q[1],pr:q[2]>=0?num(q[2],0,1):undefined}:null).filter(Boolean),k=int(m.k,0,3);
+  const M=WF.m&&WF.m.P===P&&WF.m.k===k&&WF.m.K.t===t?WF.m:null,N=M||(WF.m={P,k,t:0,e0:0,h0:0,K:{t,tick:()=>0,hud:()=>N.H,marks:()=>N.mk}});N.H=H;N.mk=mk;N.got=/^[h1-7]$/.test(m.g)?1:0;N.co=m.g;N.f=m.f>=0?num(m.f,0,1):null;if(!M)PW.card({t:k===1?'Counter-attack':k===2?'Lost ground':k===3?wzRaidN():'The front',n:P.n,sub:t,ic:wzIc(P.ic),secs:2.6});}});
+/* won: everybody who was there gets it as if he had taken it alone (win, 13f4), and his own front goes on if it was his next place too */
+WZ.on('taken',(P,M,first)=>{if(!COF.on||!COT.host())return;for(const[id,p]of COF.all())if(id!=='h'&&wzDist(p,P.d)<P.r+110)CO.send('zg',{i:P.i,k:KT(M),b:M.bonus?1:0,e:first?1:0,F:COZ.front()},{to:id});});
+CO.kind('zg',{from:'host',clean:d=>{d=obj(d);return d?{i:int(d.i,0,12),k:int(d.k,0,2),b:d.b?1:0,F:COZ.frontClean(d.F)}:null;},do:d=>{if(!guest()||!WF.P||!fp||WZ.t-(COZ.won??-9)<4)return;const P=WF.P[d.i];if(!P||!P.d)return;COZ.won=WZ.t;const m0=P.M,K=WF.m&&WF.m.P===P?WF.m.K:{t:d.k===1?'Hold it':'',tick:()=>0};if(d.k===0)P.M=K;else if(K===P.M)P.M=null;if(d.k===1)K.t='Hold it';WF.hf=d.F;WF.m={P,K,t:9,e0:0,h0:0,bonus:d.b?1.6:0};try{wzWinNow();}finally{P.M=m0;}
+  const f=own();if(d.k===0&&f.t===P.i&&!f.pe){f.t=P.i+1;PW.save();}}});
+/* the bell under a guest's arm */
+CO.kind('zb',{from:'guest',clean:()=>1,do:(d,by)=>{const M=WF.m,q=COF.PL.get(by);if(!COT.host()||!M||M.P.id!=='temple'||M.K!==M.P.M||M.got||!q||wzDist(q.p,M.P.d)>5)return;M.got=1;M.co=by;}});
+{const f0=PW.spot;PW.spot=function(w,o){if(w==='sparta'&&o){if(o.id==='arena'){const a=o.on;o={...o,on:()=>!COF.on&&(!a||a())};}/* for one alone, till now */else if(o.id==='bell'){const a=o.on,u=o.use;o={...o,on:()=>guest()?!!WF.m&&WF.m.P.id==='temple'&&WF.m.k===0&&!WF.m.got:a(),use:()=>{if(!guest())return u();CO.send('zb',1);cue('warBell');}};}}return f0.call(this,w,o);};}
+COF.END.push(()=>{WF.hf=null;if(WF.m&&WF.m.k!=null){WF.m=null;PW.hud(null);}QM.clear();zs='';});
+}
+/* ---------- playing with friends: the War Zone, what lies about (13zy-co-9out-3war) ---------- on top of 2war
+   Props: what a raid (13f9h) draws anew every frame (wzPut) without anybody owning it: heaps, ash, flames, torches, sacks. The host's drawing is listened to for one frame, five times a second, and sent ('zx': [[which, place in cm, turn, size]...]); a guest draws the same, moved smoothly from one list to the next.
+   A friend's water ('zy', quick: [weapon, look, from in cm, flight in cm a second, fall, seconds, size, colour]): flies at everybody's, wets nobody; his blows go their own way ('zh', 1foes). Guns show in his hands already (4people).
+   A raid's end ('zr'): each who stood there gets the prize in his own game, by his own rank (wzRaidPrize, 13f9h). */
+{
+const V3=THREE.Vector3,Q4=THREE.Quaternion,C=CO.C,rnd=Math.round,PROP=['rdHeap','rdAsh','rdFire','rdTorch','rdSack'],MAX=48,_p=new V3(),_q=new Q4(),_s=new V3(),_m=new THREE.Matrix4();
+let TAP=null;{const f0=window.wzPut;window.wzPut=function(k,M){if(TAP&&TAP.length<MAX){const i=PROP.indexOf(k);if(i>=0){M.decompose(_p,_q,_s);TAP.push([i,rnd(_p.x*100),rnd(_p.y*100),rnd(_p.z*100),rnd(_q.x*1e3),rnd(_q.y*1e3),rnd(_q.z*1e3),rnd(_q.w*1e3),rnd(_s.x*100)]);}}return f0.apply(this,arguments);};}
+let t=0,was='',old=0;CO.tick.push(dt=>{if(!COF.on||!COT.host()){TAP=null;was='';return;}if(TAP){const s=JSON.stringify(TAP);if(s!==was||TAP.length&&(old+=.2)>3){was=s;old=0;for(const id of COT.L.keys())CO.send('zx',TAP,{to:id});}TAP=null;}else if((t-=dt)<0){t=.17;TAP=[];}});
+let A=null,B=null,bt=0;const row=a=>Array.isArray(a)&&a.length===9&&a.every(x=>typeof x==='number'&&isFinite(x)&&Math.abs(x)<1e6)&&PROP[a[0]]?{k:PROP[a[0]],p:new V3(a[1],a[2],a[3]).divideScalar(100),q:new Q4(a[4],a[5],a[6],a[7]).normalize(),s:C.num(a[8],10,300)/100}:null;
+CO.kind('zx',{from:'host',clean:d=>Array.isArray(d)&&d.length<=MAX?d.map(row).filter(q=>q&&isFinite(q.q.x)):null,do:L=>{if(!COT.guest())return;A=B;B=L;bt=performance.now();}});
+/* the nearest one of the same kind in the list before is where it came from */
+const from=q=>{let b=null,bd=1.7;for(const o of A||[])if(o.k===q.k){const d=o.p.distanceTo(q.p);if(d<bd){bd=d;b=o;}}return b;};
+{const f0=wzFrontTick;wzFrontTick=window.wzFrontTick=function(dt,me,C0){const r=f0(dt,me,C0);if(COF.on&&COT.guest()&&B&&B.length){const k=Math.min(1,(performance.now()-bt)/210);for(const q of B){if(q.o===undefined)q.o=from(q);const o=q.o;if(o&&k<1){_p.copy(o.p).lerp(q.p,k);_q.copy(o.q).slerp(q.q,k);}else{_p.copy(q.p);_q.copy(q.q);}wzPut(q.k,_m.compose(_p,_q,_s.setScalar(q.s)));}}return r;};}
+/* ================= a friend's water ================= */
+const WP=['can','hose','balloon','bubble','hydrant','bucket'],LK=['drop','ball','soap','jet','big'],SN=[['impact-deep-hard',.3,1.9],['pop-large-out',.1,2],['whoosh-fast-soft',.4,1.15],['pop-large-bubble',.4,1.2],['bol-water',.4,1.5],['whoosh-medium-hard',.45,.85]],SH=[],sT=new Map();let ht=0;
+COF.shot=o=>{if(o.k!=='bit'&&SH.length<22&&o.p){const w=WP.indexOf(o.w||(o.k==='jet'?'hydrant':'')),k=LK.indexOf(o.k||'drop');if(w>=0&&k>=0)SH.push([w,k,rnd(o.p.x*100),rnd(o.p.y*100),rnd(o.p.z*100),rnd(o.v.x*100),rnd(o.v.y*100),rnd(o.v.z*100),rnd((o.g??5)*10),rnd((o.T||2)*50),rnd((o.r||.06)*200),o.c===undefined?-1:o.c|0]);}};
+CO.tick.push(dt=>{if((ht-=dt)>0||!SH.length)return;ht=.09;if(COF.on)CO.send('zy',SH.splice(0,18),{u:1,at:1});SH.length=0;});
+CO.kind('zy',{from:'any',pass:1,clean:d=>Array.isArray(d)&&d.length<=18&&d.every(a=>Array.isArray(a)&&a.length===12&&a.every(x=>Number.isInteger(x)&&Math.abs(x)<2e7)&&WP[a[0]]&&LK[a[1]])?d:null,do:(L,by)=>{if(!COF.on||!COT.same(by)||!SP.live)return;const now=performance.now();
+  for(const a of L){const p=new V3(a[2],a[3],a[4]).divideScalar(100),v=new V3(a[5],a[6],a[7]).divideScalar(100);if(Math.abs(p.length()-R)>40||v.length()>60||WZP.L.length>400)continue;if(fp&&p.distanceTo(camera.position)>110)continue;
+    if(now-(sT.get(by)||0)>140){sT.set(by,now);const s=SN[a[0]];wzFoeSnd(p,s[0],s[1],s[2],36);}
+    const k=LK[a[1]],r=C.num(a[10],4,120)/200,s=wzShot({p,v,k,g:C.num(a[8],-20,300)/10,T:C.num(a[9],2,300)/50,r,by:2,...(a[11]>=0?{c:a[11]&0xffffff}:{})});
+    s.tick=o=>{const l=o.p.length(),u=_p.copy(o.p).divideScalar(l);let end=l<R+Math.max(0,groundH(u))+.03;if(!end)for(const E of SP.list)if(!E.dead&&!E.ally&&E.api&&u.dot(E.p)>.9999&&E.api.pos().distanceTo(o.p)<(E.api.r||.6)*.9){end=true;break;}if(end)wzBurst(o.p.clone(),u.clone(),{big:k==='ball'||k==='big'?1.4:k==='soap'?.4:.12});return end;};}}});
+COF.raid=(P,k,stars,z)=>{if(!COT.host())return;for(const[id,p]of COF.all())if(id!=='h'&&wzDist(p,P.d)<P.r+60)CO.send('zr',[P.i,k,stars,z.k,z.p||''],{to:id});};
+CO.kind('zr',{from:'host',clean:d=>Array.isArray(d)&&d.length===5&&wzRaidKinds.k.includes(d[1])&&wzRaidKinds.z.includes(d[3])?[C.int(d[0],0,6),d[1],C.int(d[2],0,3),{k:d[3],p:d[4]==='mplate'?'mplate':'sframe'}]:null,do:([i,k,s,z])=>{if(COT.guest()&&WF.P&&WF.P[i]&&WF.P[i].d)wzRaidPrize(WF.P[i],k,s,z);}});
+/* ================= the Rooster ================= his rings (13f9c) go over the ground and hit whoever they cross, not only the one he looks at */
+COF.ring=u=>{if(COT.guest())return true;COF.ev('r',u,[u.x,u.y,u.z].map(x=>rnd(x*1e5)/1e5),200);return false;};COF.EV.r=a=>{const u=COF.vec(a);if(u&&u.lengthSq()>.5&&window.wzRooRing)wzRooRing(u.normalize(),1);};
+COF.ringHit=(E,q,r)=>{if(COT.guest())return;q.b=q.b||{};COF.each(id=>{const c=WZ.C;if(q.b[id]||!c.can||!c.me)return;if(Math.abs(wzDist(q.u,c.me)-r)>=.65)return;q.b[id]=1;if((fp.y||0)<.45){const k=new V3();wzToward(q.u,c.me,k);wzStrikeMe(E,12,k,{kick:5,up:4});}});};
+/* peace: each who was there is paid for the war he helped to end; his own war is over too if he had come as far himself */
+COF.peace=P=>{if(!COT.host()||!P)return;for(const[id,p]of COF.all())if(id!=='h'&&wzDist(p,P.d)<P.r+110)CO.send('zq',wzF().k||0,{to:id});};let pt=-1e9;
+CO.kind('zq',{from:'host',clean:d=>C.int(d,0,99),do:k=>{if(!COT.guest()||!SP.live||performance.now()-pt<3e4)return;pt=performance.now();const f=PW.S('sparta').f||(PW.S('sparta').f={t:0,l:{},k:0}),mine=f.t>=8&&!f.pe;if(mine){f.pe=1;f.l={};}if(WF.hf)WF.hf.pe=1;wzPeaceFor(Math.min(k,f.k||0));PW.save();}});
+COF.END.push(()=>{A=B=null;TAP=null;was='';SH.length=0;});
 }
 /* ---------- your companion sits down with you (12q5b: the marmot or the alien) ----------
    You sit down on a chair, sofa or bench: he runs up, hops onto a free seat near yours (your own table first, facing you if he can) and sits; you get up: he hops down again. While you eat he watches your fork, mouth open.

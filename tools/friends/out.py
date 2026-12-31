@@ -1,0 +1,298 @@
+"""Flying out together (src/js/13zy-co-9out-*), case by case, in the two pages of serve.py: A the host on 'Pebble', B his guest from 'Cobble'. Built like visit.py and uses its tools.
+   python3 -u tools/friends/serve.py WEB PORT &      python3 -u tools/friends/out.py PORT [setup] [trip stay ...]      no names: all (but solo and duo)"""
+import os,sys,urllib.request
+_d=os.path.dirname(os.path.abspath(__file__));_s=open(os.path.join(_d,'visit.py'),encoding='utf-8').read();_n="if 'setup' in NAMES:setup()";assert _s.count(_n)==1
+_head,_tail=_s.split(_n);__file__=os.path.join(_d,'visit.py');exec(compile(_head,'visit.py','exec'))
+C.clear()
+ST="JSON.stringify([CO.st,here(),flight?flight.dest+' '+flight.t.toFixed(2):'-',LND.on,!!rkInside,STORE.lock,COV.on,COT.stat()])"
+def pic(p,js,f):
+    import base64
+    t=(post if p=='a' else lambda q,d:post('/b'+q,d))('/eval',js)
+    if 'base64,' in t:open(f,'wb').write(base64.b64decode(t.split('base64,')[1].strip().strip('"')))
+    else:say('   no picture:',t[:200])
+STORY="storyGot().includes('sparta')||(profile.story=[...storyGot(),'sparta'],saveProfile());1"
+def launch(to='sparta'):
+    """the host picks the world from the pilot's chair"""
+    until(a,"!flight&&!LND.on&&!!fp&&!fp.dive",'true',40);a("if(!rkInside)enterRocketNow();RI.tr=null;RI.deck=0;RI.seat='pilot';1");r=a(f"launchTo('{to}');1");return r
+def host_go():a("const b=$('clsPan').querySelector('[data-a=go]');b.click();1")
+def launch_alone():launch();host_go();until(a,"here()==='sparta'&&!LND.on&&!flight",'true',100)
+def card(secs=10):return until(b,"!!$('coOut')&&!$('coOut').hidden",'true',secs)
+def along():
+    """the big word, then Go on the class screen"""
+    b("$('coOut').querySelector('.oy').click();1");ok=until(b,"!!$('clsPan')&&!$('clsPan').hidden",'true',5);b("$('clsPan').querySelector('[data-a=go]').click();1");return ok
+def arrived(f,secs=100):return until(f,"COT.in()&&!LND.on",'true',secs)
+def host_home():a("if(!rkInside)enterRocketNow();RI.tr=null;RI.deck=0;RI.seat='pilot';if(!minis.get('nhome'))refreshMini();launchTo('nhome');1")
+def trip_out():
+    a(STORY);ok=visit();out();launch();ok=card()and ok;ok=along()and ok;host_go();ok=arrived(a)and ok;ok=arrived(b)and ok;return ok
+same=lambda:(lambda x,y:(x==y,x[:60],y[:60]))(*[f("(()=>{const s=JSON.stringify(COT.W.sparta.pack(state)),t=JSON.stringify(sppPlace(state).map(o=>[o.k,...o.d.toArray().map(x=>+x.toFixed(4))]));let h=7;for(const c of s+t)h=Math.imul(h,31)+c.charCodeAt(0)|0;return s.length+' '+t.length+' '+h;})()")for f in(a,b)])
+def back_home(secs=140):
+    """the host flies home, his guest after him; both stand on the host's planet"""
+    host_home();ok=until(b,"CO.st==='there'&&!LND.on&&!flight",'true',secs);return until(a,"here()==='nhome'&&!flight&&!LND.on",'true',60)and ok
+WAR=r"\.wr\b|\.pw\.sparta|\.(res|inv|hot|bag|cl|clOn|hotSel|storage|wrm|ach|stats|got|kn|sum|dxp|diary)\b|\.credits|\.xp\b|\.lv\b|sparta"
+@case
+def there():
+    """both out there, and left there (to go on by hand)"""
+    ok=trip_out();out();a("if(rkInside)exitRocket();1");say('   ',a(ST),b(ST));return ok
+@case
+def trip():
+    """the whole way: card, class, flight, both in the same world and in sight of each other, home with the host, and home alone"""
+    B=before();ok=[trip_out()];say('   ',b(ST));s=same();say('   the same world:',s);ok.append(s[0]);time.sleep(1);ok+=[a("!!COT.same('1')&&COP.at?1:0")=='1'];a('if(rkInside)exitRocket();1');out();time.sleep(2)
+    say('   seen:',a("!!COP.at('1')"),b("!!COP.at('h')"),'· saves on:',b('!STORE.lock'),'· his profile:',b("[COV.on,profile.level,!!profile.clOn].join(' ')"));ok+=[a("!!COP.at('1')")=='true',b("!!COP.at('h')")=='true',b('!STORE.lock&&!COV.on')=='true']
+    ok.append(back_home());say('   ',b(ST));ok+=[b('COV.on&&STORE.lock&&!profile.clOn')=='true'];b('CO.home()');return after(B,new=WAR)and all(ok)
+@case
+def stay():
+    """he stays; then the host cancels a second try; then he says nothing and is taken along; the line breaks and comes back out there; he flies home to his own planet by himself"""
+    a(STORY);B=before();ok=[visit()];out();launch();ok.append(card());ok.append(b("$('coOut').querySelector('.os').textContent")!='');b("$('coOut').querySelector('.ox').click();1");time.sleep(1.5)
+    say('   stays:',b(ST),b("$('coOut').hidden"),a("$('coOutS').innerHTML"));ok.append(b("$('coOut').hidden&&COV.there()&&STORE.lock")=='true')
+    a("$('clsPan').querySelector('.wrX').click();1");ok.append(until(a,'!COT.T','true',6)and until(b,'!COT.T','true',6))
+    launch();ok.append(card());ok.append(until(b,"COT.stat().A&&COT.stat().A.a===1",'true',20));say('   said nothing:',b("$('coOut').hidden"),b("$('coOutS').textContent"));host_go();ok.append(arrived(a)and arrived(b));out()
+    b('LINE_WIRE.cut(5000);1');ok.append(until(b,'CO.st','lost',12));ok.append(until(b,'CO.st','out',20));time.sleep(1.5);ok.append(b("!!COP.at('h')")=='true'or a('!!rkInside')=='true');say('   the line is back:',b(ST))
+    b("CO.home();1");r=after(B,new=WAR);say('   at the host:',a(ST),a('CO.P.size'));ok.append(a('COT.in()&&CO.P.size===0')=='true');host_home();ok.append(until(a,"here()==='nhome'&&!flight&&!LND.on",'true',90));return r and all(ok)
+@case
+def closed():
+    """the host closes in the middle of it: told, 20 seconds, home with what he earned"""
+    a(STORY);B=before();ok=[trip_out()];b("profile.credits+=77;PW.xp('sparta',5);saveProfile();1");k=b('profile.credits');a('CO.shut()');ok.append(until(b,'COT.stat().lost>0','true',10));say('   ',b('TL.slice(-1)[0]'))
+    r=after(B,new=WAR);ok.append(b('profile.credits')==k);say('   his coins:',k,b('profile.credits'));host_home();ok.append(until(a,"here()==='nhome'&&!flight&&!LND.on",'true',90));return r and all(ok)
+@case
+def late():
+    """he comes to visit while the host is out there, and flies after him; the host closes while he's on his way"""
+    a(STORY);B=before();a("CO.role||CO.open();1");launch_alone();ok=[visit()];ok.append(card(20));ok.append(b("$('coOut').querySelector('.os').textContent")=='');ok.append(along());ok.append(until(b,"!!flight&&flight.dest==='sparta'",'true',60));ok.append(arrived(b));say('   ',b(ST));ok.append(same()[0])
+    a('CO.shut()');r=after(B,new=WAR);host_home();ok.append(until(a,"here()==='nhome'&&!flight&&!LND.on",'true',90));return r and all(ok)
+# ---- the War Zone (out.js). fight big front boss go on from `there`; `war` = all of it
+WJS=open(os.path.join(_d,'out.js'),encoding='utf-8').read()
+def ready():
+    for f in(a,b):f(WJS);f('SET.vol=0;profile.hp=hpMax();1')
+import json as _j,math as _m
+def js(t):
+    x=_j.loads(t);return _j.loads(x)if isinstance(x,str)else x
+def worlds():
+    """the same enemies at the same places: → how many he sees, the farthest one in m, how many do something else, how many only he has"""
+    from concurrent.futures import ThreadPoolExecutor as T
+    live(1);time.sleep(.8)
+    with T(2)as t:A,B=[js(r)for r in t.map(lambda f:f('W9.cmp()'),(a,b))]
+    k=[i for i in B if i in A];me=js(b('JSON.stringify(fp.p.clone().normalize().toArray())'));r=[(round(250*_m.dist(A[i][2:5],B[i][2:5]),2),round(250*_m.dist(B[i][2:5],me)),A[i][1],A[i][5])for i in k]
+    live();n=[q for q in r if q[1]<65];w=max(r or[(0,0)]);return len(k),max(n or[(0,)])[0],sum(A[i][5]!=B[i][5]for i in k),len(B)-len(k),w
+def far():a('W9.at(spDir(),0,2);1')
+def shots(name):
+    """both screens at the same moment, side by side: PICS/name.jpg"""
+    import io;from PIL import Image
+    d=os.environ.get('PICS','/tmp/pics');os.makedirs(d,exist_ok=True)
+    for f in(a,b):f('FRDlive(0);STEP(2,.03);1')
+    I=[Image.open(io.BytesIO(urllib.request.urlopen(urllib.request.Request(f'http://localhost:{P}{q}/shot',data=b''),timeout=90).read()))for q in('','/b')]
+    for f in(a,b):f('FRDlive(1);1')
+    o=Image.new('RGB',(I[0].width+I[1].width+6,max(i.height for i in I)));o.paste(I[0],(0,0));o.paste(I[1],(I[0].width+6,0));o.save(f'{d}/{name}.jpg',quality=88);say('   picture',name)
+@case
+def pics():
+    """the whole way in pictures, both screens (PICS=folder)"""
+    a(STORY);ok=visit();out();time.sleep(1);launch();ok=card()and ok;time.sleep(1);shots('1-card');along();time.sleep(.5);shots('2-class');host_go();time.sleep(3);shots('3-flight');ok=arrived(a)and arrived(b)and ok;time.sleep(1);shots('4-landed');out();a('if(rkInside)exitRocket();1');time.sleep(1.5)
+    for f in(a,b):f(WJS);f('SET.vol=0;fp.tp=true;profile.hp=hpMax();1')
+    a('W9.at(spDir(),6,1.5);1');b('W9.at(spDir(),6,-1.5);1');a("fp.f.copy(COP.at('1').p).sub(fp.p).normalize();1");time.sleep(1.5);shots('5-camp')
+    for f in(a,b):f('fp.tp=false;1')
+    b("fp.f.copy(COP.at('h').p).sub(fp.p);fp.f.addScaledVector(fp.p,-fp.f.dot(fp.p)).normalize();1");time.sleep(1);shots('6-first-person');return ok
+@case
+def war():
+    """both out there: all that follows needs it"""
+    return there()
+@case
+def fight():
+    """soldiers: a blow and a kill of his count for both, he alone among them is chased and hurt, goes down, gets up"""
+    ready();ok=[];b('W9.place(0,14,2)');a('W9.place(0,14,-2)');time.sleep(2);w=worlds();say('   seen, farthest m, other pose, only his:',w);ok+=[w[0]>5,w[1]<2.5,w[3]==0]
+    i=b("(()=>{const E=W9.near()[0][1];window.E9=E;W9.hit(E,1);return E.coId})()");time.sleep(1);h=js(a(f'W9.one({i})')),js(b(f'W9.one({i})'));say('   hit:',h);ok+=[abs(h[0][2]-h[1][2])<.15,h[0][2]<h[0][3]]
+    c=a('W9.cr()'),b('W9.cr()');b('W9.kill(E9)');time.sleep(1.2);d=a('W9.cr()'),b('W9.cr()');say('   killed, coins before and after:',c,d,b('!!E9.dead'));ok+=[a(f'const e=W9.by({i});!e||!!e.dead')=='true',b('!!E9.dead')=='true',float(d[0])>float(c[0]),float(d[1])>float(c[1])]
+    far();b('profile.hp=hpMax();W9.place(1,3,9)');ok.append(until(b,'profile.hp<hpMax()-5','true',15));k=a("SP.list.filter(e=>e.sq&&e.sq.co==='1'&&e.mode==='chase').length");say('   alone among them: health',b('Math.round(profile.hp)'),'· after him:',k,'· the host',a('Math.round(profile.hp)'));ok.append(int(k)>0)
+    c=a('W9.cr()');b('W9.kill(W9.near()[0][1])');time.sleep(1.2);ok.append(a('W9.cr()')==c);say('   far from the host, his coins stay',c,a('W9.cr()'))
+    b('window.DW=0;{const t=setInterval(()=>{if(VIT.down){DW=1;clearInterval(t);}},30);}profile.hp=1;1');ok.append(until(b,'DW','1',20));ok.append(until(b,'!VIT.down&&profile.hp>10','true',25));time.sleep(1);ok.append(a("COF.PL.get('1').dn?1:0")=='0');say('   down and up again:',ok[-3:]);return all(ok)
+@case
+def big():
+    """the big ones, one after the other: there, the same number of health, a part off, dead for both"""
+    ready();ok=[];b('W9.at(spDir(),75,3)');a('W9.at(spDir(),75,-3)')
+    for k in'dog cat chariot ele rooster egg tower'.split():
+        a('profile.hp=hpMax();1');b('profile.hp=hpMax();1');i=a(f"window.E9=W9.big('{k}');1");time.sleep(1 if k=='egg'else 1.6);i=a('E9.coId');A,B=js(a(f'W9.one({i})')),js(b(f'W9.one({i})'))
+        if not B:say('   ',k,'is not there',A);ok.append(False);continue
+        m=250*_m.dist(A[6:],B[6:]);b(f'W9.hit(W9.by({i}),5);1');time.sleep(1);C1,D=js(a(f'W9.one({i})')),js(b(f'W9.one({i})'));b(f'const E=W9.by({i});for(let n=0;n<6;n++)W9.kill(E);1');time.sleep(1.4);x=a('!!(E9.dead||E9.gone)'),b(f'const E=W9.by({i});!E||!!E.dead')
+        o=[m<4,A[0]==B[0],C1 is None or k=='tower'or C1[2]<A[2],D is None or C1 is None or abs(C1[2]-D[2])<1.5,x==('true','true')];say('   ',k,round(m,2),'m',A[1:6],B[1:6],'hit',C1 and C1[2],D and D[2],'dead',x,'ok'if all(o)else o);ok+=o
+        if x[0]!='true':a('W9.kill(E9);wzRemove(E9);1')
+    return all(ok)
+@case
+def front():
+    """a place won by him alone: the mission stands at his too, the host's front goes on, both are paid"""
+    ready();b('W9.place(0,2,1)');a('W9.place(0,2,-2)');ok=[until(b,'!!WF.m&&WF.m.P.i===0','true',8)];c=a('W9.cr()'),b('W9.cr()');say('   mission:',b('JSON.stringify([WF.m&&WF.m.P.n,WF.m&&WF.m.H])'))
+    for n in range(25):
+        b('profile.hp=hpMax();W9.near(45).forEach(q=>W9.kill(q[1]));1');a('profile.hp=hpMax();1');time.sleep(.6)
+        if a('wzF().t')!='0':break
+    time.sleep(1.5);say('   won:',a('JSON.stringify(wzF())'),b('JSON.stringify([wzF(),PW.S("sparta").f,!!WF.m])'),'coins',c,(a('W9.cr()'),b('W9.cr()')));ok+=[a('wzF().t')=='1',b('wzF().t')=='1',b('PW.S("sparta").f.t')=='1',b('!WF.m')=='true',float(b('W9.cr()'))>float(c[1])];return all(ok)
+@case
+def boss():
+    """the Champion: the same one, his health is one, he's down for both"""
+    ready();a('W9.at(SP.boss.p,8,-2)');b('W9.at(SP.boss.p,8,2)');time.sleep(1.5);i=a('SP.boss.coId');A,B=js(a(f'W9.one({i})')),js(b(f'W9.one({i})'));ok=[250*_m.dist(A[6:],B[6:])<3];b('W9.hit(SP.boss,3);1');time.sleep(1);C1,D=js(a(f'W9.one({i})')),js(b(f'W9.one({i})'));say('   ',A[:4],B[:4],'hit',C1[2],D[2]);ok+=[C1[2]<A[2],abs(C1[2]-D[2])<1]
+    c=b('W9.cr()')
+    for n in range(30):
+        b('profile.hp=hpMax();if(SP.boss)W9.hit(SP.boss,20);1');a('profile.hp=hpMax();1');time.sleep(.5)
+        if a(f'const e=W9.by({i});!e||!!e.dead')=='true':break
+    time.sleep(1.5);say('   down:',n,a(f'const e=W9.by({i});!e||!!e.dead'),b(f'const e=W9.by({i});!e||!!e.dead'),'coins',c,b('W9.cr()'));ok+=[n<29,b(f'const e=W9.by({i});!e||!!e.dead')=='true'];return all(ok)
+@case
+def places():
+    """every place of the front: he stands in it with the host; the same mission, bar, marks and enemies at his, and it ends for both"""
+    ready();a("window.RK0=window.RK0||PW.rank;PW.rank=w=>w[0]=='s'&&w[1]=='p'?7:RK0(w);1");b("window.RK0=window.RK0||PW.rank;PW.rank=w=>w[0]=='s'&&w[1]=='p'?7:RK0(w);1");ok=[]
+    HM="JSON.stringify(WF.m?[WF.m.P.id,WF.m.K.t,WF.m.K.hud(WF.m.P,WF.m),WF.m.K.marks(WF.m.P,WF.m).length]:0)"
+    WIN={'cross':"WF.m.f=.999;SP.list.filter(e=>e.sq&&e.sq.reg===1&&!e.dead).forEach(e=>wzRemove(e));WF.m.n=4;1",'gate':"WF.m.c.left=1;WF.m.c.p.copy(WF.m.c.coTo);WF.m.n=3;1"}
+    for i in range(1,7):
+        a(f"WF.m=null;WF.P[{i}].hold=null;PW.S('sparta').f.t={i};1");a(f'W9.place({i},3,-2);profile.hp=hpMax();1');b(f'W9.place({i},3,2);profile.hp=hpMax();1');u=until(b,f'!!WF.m&&WF.m.P.i==={i}','true',8);time.sleep(1.2);A,B=js(a(HM)),js(b(HM));w=worlds()
+        n=a('WF.P[%d].id'%i)
+        if n in WIN:a(WIN[n])
+        elif n=='temple':b("CO.send('zb',1);1");time.sleep(1);say('      the bell is with',a("WF.m&&WF.m.co"),a('JSON.stringify(WF.m&&WF.m.K.hud(WF.m.P,WF.m))'));b('W9.place(6,45,0)')
+        t0=time.time();h=0
+        while time.time()-t0<9 and a('PW.S("sparta").f.t')==str(i):
+            b("profile.hp=hpMax();for(const r of['lock','cat','tower'])W9.foes().filter(e=>e.role===r).forEach(W9.kill);1");a('profile.hp=hpMax();1');time.sleep(.7)
+        until(b,'wzF().t===%d'%(i+1),'true',4);x=a('PW.S("sparta").f.t'),b('wzF().t');o=[u,bool(A)and bool(B)and A[:2]==B[:2]and abs(A[3]-B[3])<2,w[1]<4,w[3]==0,x==(str(i+1),str(i+1))];ok+=o;say('   ',n,A,B,w,'ends',x,round(time.time()-t0,1),'s','ok'if all(o)else o)
+    return all(ok)
+# ---- how hard it is: the War Zone's bot (tools/worlds/sparta/bot.js, in real time: bots.js) alone and as two. PL=1,2,4 which places
+BOT=open(os.path.join(_d,'bots.js'),encoding='utf-8').read()
+GEAR="(()=>{const i=%d,S=PW.S('sparta'),o=[{can:1},{can:1},{can:1,hose:1},{can:2,hose:1},{can:2,hose:1,balloon:1},{can:2,hose:2,balloon:1},{can:2,hose:2,balloon:2}][i],u=[0,0,1,1,1,2,2][i];PW.rank=()=>1+i;S.own=o;S.up=S.up||{};S.up.tank=u;S.k.u=S.k.u||{};for(const k of['coat','boots'])S.k.u[k]=u;profile.hp=100;WZG.tank=100;return 1;})()"
+def play(i,two):
+    P=(a,b)if two else(a,)
+    a(f"WF.m=null;WF.P[{i}].hold=null;PW.S('sparta').f={{t:{i},l:{{}},k:0}};spClear();1");time.sleep(1.5)
+    for f in P:f('FRDlive(0);1')# the bots move the clock themselves
+    for n,f in enumerate(P):f(BOT);f(GEAR%i);f(f"W9.at(wzIn(WF.P[{i}],0,WF.P[{i}].r+({i}===2?40:22)),0,{4*n-2*(len(P)-1)});window.BOUT='';window.BSTOP=0;WBOTA(170,{{man:1,w:{i}>1?'hose':'can',until:()=>wzF().t>{i}}}).then(r=>BOUT=r.split('\\n').pop(),e=>BOUT='ERR '+e.stack);1")
+    t=time.time()
+    while time.time()-t<175 and any(f('BOUT')==''for f in P):time.sleep(1.5)
+    say('   ',a('WF.P[%d].id'%i),'two' if two else 'alone',*[('| '+f('BOUT')[:330])for f in P])
+    for f in P:f('FRDlive(1);1')
+def _bal(two):
+    ready()
+    for i in map(int,os.environ.get('PL','1,2,4').split(',')):play(i,two)
+    return True
+@case
+def solo():
+    """the bot alone (the host out there by himself)"""
+    a(STORY)
+    if a("here()")!='sparta':launch_alone()
+    a("if(rkInside)exitRocket();1");a(WJS);a('FRDlive(1);1');
+    for i in map(int,os.environ.get('PL','1,2,4').split(',')):play(i,False)
+    return True
+@case
+def duo():
+    """the same as two (after `there`)"""
+    return _bal(True)
+@case
+def coop():
+    """the Rooster: one ring goes over the ground and hits both; beaten by him: peace for both, paid to both, supper on both plazas"""
+    ready()
+    for f in(a,b):f("window.RK0=window.RK0||PW.rank;PW.rank=w=>w[0]=='s'&&w[1]=='p'?7:RK0(w);WF.m=null;PW.S('sparta').f={t:8,l:{},k:0};1")
+    time.sleep(1);b('W9.place(10,8,3);1');a('W9.place(10,8,-3);1');ok=[until(b,"!!WF.m&&WF.m.P.i===10",'true',8)];say('   ',b('JSON.stringify([WF.m&&WF.m.K.t,WF.m&&WF.m.H])'));time.sleep(1)
+    for f in(a,b):f("window.HN=0;window.RN=0;{const h0=wzStrikeMe;wzStrikeMe=window.wzStrikeMe=function(E,d){if(d===12&&E&&E.role==='rooster')HN++;return h0.apply(this,arguments);};const r0=wzRing;wzRing=window.wzRing=function(){RN++;return r0.apply(this,arguments);};}1")
+    live(1);a("wzRoo().st='idle';wzRoo().t=0;W9.at(wzRoo().p,8,-3);1");b("W9.at(wzRoo&&W9.foes().find(e=>e.role==='rooster').p,8,3);1");a("wzRooRing(wzRoo().p);1");time.sleep(2.5);say('   ring: hit',a('HN'),b('HN'),'drawn',b('RN'));ok+=[int(b('HN'))>0,int(b('RN'))>0];live()
+    c=a('W9.cr()'),b('W9.cr()');b("W9.foes().filter(e=>e.role==='rooster').forEach(E=>{for(let i=0;i<9;i++)W9.kill(E)});1");ok.append(until(a,'!!wzF().pe','true',15));ok.append(until(b,'!!wzF().pe&&!!PW.S("sparta").f.pe','true',5));time.sleep(2);d=a('W9.cr()'),b('W9.cr()');say('   peace:',ok[-2:],'coins',c,d,'at the table',a("SP.list.filter(e=>e.fan).length"),b("SP.list.filter(e=>e.fan).length"));ok+=[float(d[k])>=float(c[k])+19000 for k in(0,1)]+[b("SP.list.filter(e=>e.fan).length")!='0'];return all(ok)
+@case
+def hands():
+    """real keys and mouse: Esc on the card stays, Enter flies along; out there he aims and shoots with the button, and the host sees the water and the hit"""
+    a(STORY);ok=[visit()];out();launch();ok.append(card());hand('/b',[['key','Escape']]);time.sleep(1);say('   Esc:',b("$('coOut').hidden"),b('COT.stat().A&&COT.stat().A.a'));ok.append(b("$('coOut').hidden&&COT.stat().A.a===0")=='true');a("$('clsPan').querySelector('.wrX').click();1");until(b,'!COT.T','true',6)
+    launch();ok.append(card());hand('/b',[['key','Enter']]);ok.append(until(b,"!!$('clsPan')&&!$('clsPan').hidden",'true',5));say('   Enter: class screen',ok[-1]);b("$('clsPan').querySelector('[data-a=go]').click();1");host_go();ok+=[arrived(a),arrived(b)];out();a('if(rkInside)exitRocket();1');time.sleep(2);ready()
+    live(1);b("wzS().own.can=1;WZG.sel='can';WZG.tank=100;fp.tp=false;1");a('W9.place(0,16,9);1');a("window.SY=0;{const s0=wzShot;wzShot=window.wzShot=o=>{if(o.by===2)SY++;return s0(o);};}1")
+    b("W9.place(0,12,2);window.E8=W9.near()[0][1];window.AIM=setInterval(()=>{if(E8.dead)return;profile.hp=hpMax();const p=wzAt(E8.p,E8.h,0,4.5);fp.p.copy(p);fp.f.copy(E8.h).negate().addScaledVector(p,E8.h.dot(p)).normalize();fp.pitch=-.12;},30);1");i=b('E8.coId');h=a(f'W9.one({i})');n=0
+    for n in range(10):
+        hand('/b',[['move',360,200],['down'],['js','STEP(3,.03)'],['up']]);time.sleep(.5)
+        if a(f'const e=W9.by({i});!e||!!e.dead')=='true':break
+    b('clearInterval(AIM);1');say('   real button:',n+1,'shots',h[:60],'->',a(f'W9.one({i})')[:60],b('!!E8.dead'),'· the host saw',a('SY'),'drops');ok+=[b('!!E8.dead')=='true',int(a('SY'))>5];return all(ok)
+@case
+def raid():
+    """three calls for help seen by both, he alone goes there and saves a place: heaps and flames stand at his, he's paid too"""
+    ready();a("PW.S('sparta').f={t:2,l:{},k:0};1");b("PW.S('sparta').f={t:2,l:{},k:0};1");ok=[]
+    for k in('fire','thief','horn'):
+        a("if(WF.m)wzStop(false);WF.raid=null;window.RK0=window.RK0||PW.rank;PW.rank=w=>w[0]=='s'&&w[1]=='p'?6:RK0(w);PW.S('sparta').f.t=7;1");b("window.RK0=window.RK0||PW.rank;PW.rank=w=>w[0]=='s'&&w[1]=='p'?6:RK0(w);1");far()
+        if k=='fire':a('window.wzRaidCall(1);1');ok.append(until(b,'!!WF.raid&&WF.raid.L.length===3','true',6));say('   signs:',b('JSON.stringify((wzRaidMarks()||[]).map(m=>m.t))'))
+        a(f"WF.raid={{t:200,L:[{{i:0,k:'{k}',z:{{k:'cash'}}}}]}};1");b('W9.place(0,2,2);profile.hp=hpMax();1');u=until(b,'!!WF.m&&WF.m.k===3','true',8);time.sleep(1.5);b("window.PN={};{const p0=wzPut;wzPut=window.wzPut=(k,M)=>{PN[k]=(PN[k]||0)+1;return p0(k,M);};}1");c=b('W9.cr()');t0=time.time();time.sleep(.6);h=b('JSON.stringify(WF.m&&[WF.m.K.t,WF.m.H,WF.m.mk.length])')
+        if k=='fire':shots('raid')
+        while time.time()-t0<50 and a('!!WF.m')=='true':b("profile.hp=hpMax();W9.near(60).forEach(q=>W9.kill(q[1]));W9.place(0,1,1);1");time.sleep(.5)
+        time.sleep(1);d=b('W9.cr()');say('   ',k,h,'props',b('JSON.stringify(Object.fromEntries(Object.entries(PN).filter(q=>q[0].startsWith("rd"))))'),round(time.time()-t0),'s coins',c,d);ok+=[u,float(d)>float(c)+40,h!='null']
+    return all(ok)
+@case
+def seats():
+    """(out there) seven friends: each lands clear of the others, the host's rocket, water and things"""
+    r=js(a("(()=>{const st=here()==='sparta'?state:COT.W.sparta.make(),Rr=st.size/2,W=COT.W.sparta,L=[st.landing,...[1,2,3,4,5,6,7].map(i=>W.seat(st,i).d)].map(d=>new THREE.Vector3(...d));let m=99;for(let i=0;i<8;i++)for(let j=0;j<i;j++)m=Math.min(m,L[i].angleTo(L[j])*Rr);return JSON.stringify([+m.toFixed(2),+Math.max(...L.map(p=>p.angleTo(L[0])*Rr)).toFixed(1),+Math.min(...L.map(p=>waterDist(p,st.water))).toFixed(1)])})()"));say('   nearest two, farthest from the host, nearest water, m:',r);return r[0]>4 and r[2]>1
+@case
+def hostile():
+    """(out there) 3000 spoilt copies of the world's state: refused, or a sound one with bounded sizes, known kinds and finite numbers"""
+    r=js(a("""(()=>{const W=COT.W.sparta,base=JSON.stringify(W.pack(state)),bad=[null,-1,1e308,-1e308,'x','__proto__','x'.repeat(9e4),[],{},true,[[[[]]]],Array(5e3).fill(1)],P=[];let no=0,ok=0,err=0;const T0=Object.keys(Object.prototype).length,types=new Set(Object.values(W.make().items).map(r=>r.type));
+      const walk=(o,f,d=0)=>{for(const k of Object.keys(o)){f(o,k);if(o[k]&&typeof o[k]==='object'&&d<12)walk(o[k],f,d+1);}};
+      for(let n=0;n<3000;n++){const d=JSON.parse(base);for(let i=0;i<1+n%4;i++){let o=d;for(let z=0;z<1+Math.floor(Math.random()*5);z++){const K=Object.keys(o);if(!K.length)break;const k=K[Math.floor(Math.random()*K.length)];if(o[k]&&typeof o[k]==='object'&&Math.random()<.75){o=o[k];continue;}o[k]=bad[Math.floor(Math.random()*bad.length)];break;}}
+        let st;try{st=W.clean(d);}catch(e){err++;if(P.length<4)P.push(String(e));continue;}if(!st){no++;continue;}ok++;let c=0,w='';walk(st,(o,k)=>{c++;const v=o[k];if(typeof v==='number'&&(!isFinite(v)||Math.abs(v)>1e14)||typeof v==='string'&&v.length>40)w=k+'='+String(v).slice(0,30);});for(const r of Object.values(st.items))if(!types.has(r.type))w='type '+r.type;if(c>60000)w='size '+c;if(w&&P.length<4)P.push(w);}
+      return JSON.stringify({ok,refused:no,threw:err,faults:P,proto:Object.keys(Object.prototype).length===T0});})()"""));say('   ',r);return r['threw']==0 and not r['faults']and r['ok']>0 and r['refused']>0 and r['proto']
+@case
+def cut():
+    """the line breaks in the middle of a fight and comes back: the same enemies again, those who fell meanwhile are gone at his too; then he flies home, the host fights on"""
+    ready();b('W9.place(0,14,2)');a('W9.place(0,14,-2)');time.sleep(2);ok=[];w=worlds();b('LINE_WIRE.cut(5000);1');ok.append(until(b,'CO.st','lost',12));k=a('(()=>{const L=W9.near().slice(0,2).map(q=>q[1]);L.forEach(W9.kill);return L.map(E=>E.coId).join()})()');ok.append(until(b,'CO.st','out',25));time.sleep(3);v=worlds();g=b(f'JSON.stringify([{k}].map(i=>{{const E=W9.by(i);return E&&!E.dead?1:0}}))')
+    say('   before',w,'after',v,'fell meanwhile',k,'still there at his',g);ok+=[v[0]>1,v[1]<3,v[3]==0,g.replace(' ','').strip('"')in('[0,0]','[0]')]
+    far();b('profile.hp=hpMax();W9.place(1,3,9)');time.sleep(2);b('CO.home();1');ok.append(until(a,'CO.P.size===0','true',10));time.sleep(3);say('   he left; the host:',a("JSON.stringify([COF.on,!!SP.live,SP.list.filter(e=>!isFinite(e.p.x)).length,profile.hp])"));ok.append(a('COF.on')=='false');a("const E=W9.foes().find(e=>e.sq&&!e.dead);if(E)W9.at(E.p,0,4);1");time.sleep(2);c=a('W9.cr()');n=a('(()=>{const L=W9.near(40).slice(0,2);L.forEach(q=>W9.kill(q[1]));return L.length})()');time.sleep(1);say('   he fights on:',n,c,a('W9.cr()'));ok.append(float(a('W9.cr()'))>float(c));return all(ok)
+def hand(q,L):return post(q+'/do',_j.dumps(L))
+c=lambda js,t=280:(lambda v:PY.get(v,v))(post('/c/eval',js,t).strip())
+def with_c(f):
+    """f() with the third one in b's place"""
+    global b
+    o=b;b=c
+    try:return f()
+    finally:b=o
+@case
+def three():
+    """a third one (his own page, /c/): all three out there, in sight of each other, the same enemies for all; the third's blow counts at both, one enemy goes for each; one flies home, the other two go on"""
+    post('/c/open');tools(c);say('C',c("FRDsmall('Flint')"));c('FRDlive(4)');a(STORY);ok=[visit()];out();ok.append(with_c(visit));with_c(out)
+    launch();ok+=[card(),with_c(card),along(),with_c(along)];host_go();ok+=[arrived(a),arrived(b),arrived(c)]
+    for f in(a,b,c):f("if(rkInside)exitRocket();1");f(WJS);f('SET.vol=0;1')
+    ids=[f('CO.id')for f in(a,b,c)];time.sleep(3);say('   who sees whom:',ids,*[f("JSON.stringify([...CO.P.keys()].map(i=>[i,!!COP.at(i)]))")for f in(a,b,c)],'out there',a('COT.n()'),c('COT.n()'));ok+=[a('COT.n()')=='3']+[f("[...CO.P.keys()].filter(i=>COP.at(i)).length")=='2'for f in(a,b,c)]
+    a('W9.place(1,8,0);1');b('W9.place(1,8,-3);1');c('W9.place(1,8,3);1')
+    for i in range(3):
+        for f in(a,b,c):f('profile.hp=hpMax();1')
+        time.sleep(1)
+    w=worlds();v=with_c(worlds);say('   the same enemies, second and third:',w,v);ok+=[w[0]>5 and w[1]<4 and w[3]==0,v[0]>5 and v[1]<4 and v[3]==0]
+    say('   goes for:',a("(()=>{const o={};for(const E of SP.list){const q=E.sq||E;if(!E.dead&&q.co)o[q.co]=(o[q.co]||0)+1;};return JSON.stringify(o)})()"))
+    m=[f('W9.cr()')for f in(a,b,c)];k=c("(()=>{const E=W9.near(60).find(q=>q[1].role!=='cap')[1];for(let i=0;i<6;i++)W9.kill(E);return E.coId})()");time.sleep(2);g=[f(f"(()=>{{const E=W9.by({k});return !E||!!E.dead}})()")for f in(a,b,c)];n=[f('W9.cr()')for f in(a,b,c)];say('   the third brings one down:',k,g,'coins',m,n);ok+=[g==['true']*3]+[float(y)>float(x)for x,y in zip(m,n)]
+    if os.environ.get('PICS'):
+        for q,f in(('a',a),('b',b)):f('profile.hp=hpMax();1')
+        shots('three')
+    b('CO.home();1');ok.append(until(a,'COT.n()','2',12));time.sleep(2);x=[f("[...CO.P.keys()].filter(i=>COP.at(i)).length")for f in(a,c)];say('   one flew home; seen by the two:',x);ok+=[x==['1','1']]
+    host_home();ok.append(with_c(lambda:until(b,"CO.st==='there'&&!LND.on&&!flight",'true',140)));c('CO.home();1');ok.append(until(a,'CO.P.size','0',15));post('/c/close');return all(ok)
+@case
+def host():
+    """what the host's window does: the pause menu open, the window covered (also on the flight there), the host down: the foes go on for his friend, who is paid"""
+    HIDE="FRDlive(0);Object.defineProperty(document,'hidden',{get:()=>true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));1";SHOW="delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));FRDlive(4);1"
+    a(STORY);ok=[visit()];out();launch();ok.append(card());along();host_go();ok.append(until(a,"!!flight&&flight.dest==='sparta'",'true',30));a(HIDE);ok.append(until(a,"COT.in()&&!LND.on",'true',120));say('   landed in a covered window:',ok[-1],a(ST));ok.append(arrived(b));a("if(rkInside)exitRocket();1");out();ready()
+    def goes(n):
+        """does somebody move at his, does a kill of his count and pay"""
+        b('profile.hp=hpMax();W9.place(1,9,0);1');time.sleep(3);T="JSON.stringify(W9.foes().filter(e=>e.coId&&!e.dead).map(e=>[e.coId,...e.p.toArray().map(x=>+x.toFixed(4))]))";x=js(b(T));t0=a('WZ.t');b('profile.hp=hpMax();1');time.sleep(3);y={q[0]:q for q in js(b(T))};mv=sum(1 for q in x if q[0]in y and y[q[0]]!=q);c=b('W9.cr()');k=b('(()=>{const q=W9.near(60)[0];return q?W9.kill(q[1]):0})()');time.sleep(3);d=b('W9.cr()');g=a(f'(()=>{{const E=W9.by({k});return !E||!!E.dead}})()');r=mv>3 and k!='0'and g=='true'and float(d)>float(c)
+        say('   ',n,'· moved at his:',mv,'of',len(x),'· brings down',k,'gone at the host too',g,'coins',c,d,'· the host',a("[HID.n,Math.round(profile.hp),VIT.down?1:0,(WZ.t-%s).toFixed(1)].join(' ')"%t0),'ok'if r else'WRONG');return r
+    ok.append(goes('covered'));a(SHOW);time.sleep(1);ok.append(goes('open again'));a('openMenu();1');ok.append(goes('pause menu'));a('closeMenu();1')
+    a('hurt(9999);1');time.sleep(.3);say('    the host is down:',a('!!VIT.down'));ok.append(goes('host down'));ok.append(until(a,'!VIT.down','true',60));ok.append(back_home());b('CO.home();1');ok.append(until(b,"!COV.on&&!flight&&here()==='nhome'&&!LND.on",'true',60));return all(ok)
+BUSY={'sits':"(()=>{const k='fsit';state.items[k]={type:'chair',p:fp.p.clone().addScaledVector(fp.f,1/R).normalize().toArray(),f:fp.f.toArray()};rebuild();return 1})()",
+ 'pause menu':'openMenu();1','bag open':'openInv();1','map open':'togglePins();1','writes a word':"CO.fire&&dispatchEvent(new KeyboardEvent('keydown',{code:'Enter',key:'Enter'}));1",'swims':"fp.swim=1;fp.y=-.6;1",'building menu':'exitFP(true);1','just landed':'1'}
+@case
+def busy():
+    """whatever he's doing when the time runs out, he comes along: no error, his own things, and home again whole"""
+    a(STORY);allok=True
+    for n,js_ in BUSY.items():
+        if os.environ.get('BUSY')and n not in os.environ['BUSY'].split(','):continue
+        B=before();ok=[visit()]
+        if n!='just landed':out()
+        launch();ok.append(card());
+        if n=='sits':b("(()=>{const s=typeof sofaSeatAt==='function'&&sofaSeatAt();if(s)sofaSit(s,1);else fp.sit={key:'x',f:fp.f.clone(),hy:fp.y,x:0,zo:0};return 1})()")
+        else:b(js_)
+        host_go();ok.append(arrived(b,120));ok.append(arrived(a));time.sleep(1);s=b("JSON.stringify([!!fp&&!fp.sit,!!COV.on,!!STORE.lock,['menuWrap','inv','pins','bigScr'].filter(i=>$(i)&&!$(i).hidden),!!profile.clOn])");ok.append(js(s)==[True,False,False,[],True]);b('CO.home();1');ok.append(after(B,new=WAR));host_home();ok.append(until(a,"here()==='nhome'&&!flight&&!LND.on",'true',90));say('   ',n,s,'ok'if all(ok)else ok);allok=allok and all(ok)
+    return allok
+@case
+def broken():
+    """his game breaks off, without a word: while he chooses his class, on the flight out, in the fight, on the way back to the host's planet; started again, his own game is whole each time, with what he earned out there"""
+    NEW=WAR+r"|: (null|0|\[\]) > |\.(skyT|xp|dxp\.c): ";a(STORY);allok=True
+    for n in('class','flight','fight','back'):
+        B=before();ok=[visit()];out();launch();ok.append(card());b("$('coOut').querySelector('.oy').click();1");ok.append(until(b,"!!$('clsPan')&&!$('clsPan').hidden",'true',5));k=None
+        if n!='class':b("$('clsPan').querySelector('[data-a=go]').click();1");host_go();ok.append(until(b,"!!flight&&flight.dest==='sparta'",'true',60))
+        if n in('fight','back'):
+            ok+=[arrived(b),arrived(a)];b("profile.credits+=77;PW.xp('sparta',5);saveProfile();1");k=b('profile.credits')
+            if n=='back':host_home();ok.append(until(b,'COV.on&&!!flight','true',90))
+        w=b("JSON.stringify([COV.on,!!STORE.lock,here(),!!flight])");b('LINE_WIRE.cut(1e9);1');time.sleep(.5);post('/b/again');tools(b);b("FRDsmall('Cobble')");live();ok.append(after(B,new=NEW))
+        if k:ok.append(abs(float(b('profile.credits'))-float(k))<1)
+        a("CO.shut();if($('clsPan')&&!$('clsPan').hidden)$('clsPan').querySelector('.wrX').click();1");time.sleep(1)
+        if a('here()')!='nhome'or a('!!flight')=='true':until(a,'!flight&&!LND.on&&!ENG.cine','true',90);a('here()')!='nhome'and host_home();ok.append(until(a,"here()==='nhome'&&!flight&&!LND.on",'true',90))
+        say('   broke off:',n,w,'coins',k,b('profile.credits'),'ok'if all(ok)else ok);allok=allok and all(ok)
+    return allok
+if not set(NAMES)-{'setup'}:NAMES+=[n for n in C if n not in('solo','duo','three','there','pics')and C[n]]
+"""the rest of visit.py: what was asked for, one after the other"""
+exec(compile(_n+_tail,'visit.py','exec'))

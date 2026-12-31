@@ -201,4 +201,15 @@ Each part has its own section.
 - In the hand: `COB.hm` ('table\nkey' → who), first come first served. Keys hold '|', so lists of them are joined with a tab. The guest repeats it every 2 s; 7 s of silence and the host lets go.
 - Undo while a planet is open: the stacks hold tokens ('~step:n'), what they mean is in 8build2. Alone nothing changes; tokens from before still work. A new wrapper of undo/redo that parses the top text must stand a token (try).
 - Tests: `tools/friends/build.py` (its header; a menu case takes 2 to 5 minutes, the others seconds).
+
+## Out together (13zy-co-9out-*; design: tools/friends/PLAN.md, "Step 3")
+- `0trip` cards, take-off, landing, home (COT; knows nothing of the War Zone) · `1foes` the same enemies for all (COF; also for the Maze and the Red Monster) · `2war` which kinds there are, the front, the shots (COZ) · `3war` what lies about (raids), the others' water.
+- Out there a guest plays his OWN game (own profile, saves on); only the world's state is the host's. So pay, XP, finds, class and health need nothing special: his own code runs.
+- Every hook in the old War Zone files asks `COF.on` first; alone nothing of it runs. A new maker of enemies there must be wrapped in 2war (list of `wzDog` … ) or a guest gets his own ones on top; a new sort made by `wzThing` needs a line in `MK`; a prop drawn every frame by `wzPut` needs its name in `PROP` (3war).
+- Code that asks for the player inside an enemy's tick (`fp`, `WZ.C.me`, `VIT.down`) gets whoever that enemy goes for: `COF.as`. Never keep `fp` in a closure over a `setTimeout` there.
+- `const shot=window.wzShot`: inside 13f1 the short name is used, a wrapper on `window.wzShot` doesn't see it (hook `COF.shot`).
+- The ruins depend on where the rocket stands (sppPlace): at a guest's it's the host's place (`st.coF`), or a few stand elsewhere.
+- A covered host window goes on out there and on the flight there (HID, 2zhide); nobody goes for the host meanwhile. The pause menu stops nothing.
+- Not together yet: the arena and what happens on the way (13f9g) don't start while friends are along; bounties, recruits and smoke are each player's own.
+- Tests: `tools/friends/out.py PORT setup trip stay closed late` (flying), `setup war fight big front boss coop places raid cut` (fighting; `cut` last, it ends the trip), `host` (covered window, pause menu, host down), `busy` (whatever the guest is doing when the time runs out), `broken` (his game breaks off in each stretch), `seats` and `hostile` (after `war`), `hands` (real mouse and keys), `pics` (PICS=folder), `solo` and `duo` (PL=1,2,4: how hard it is, by a bot), `three` (a third page, /c/). The two pages run at 4 times the speed (`live()`); compare places at 1.
 - Tests: `tools/friends/screens.py` (every part, with the stand-in fake-co.js; `pictures FOLDER W,H ...` = every state to look at), `tools/friends/two.py` (a whole visit, two pages, the real CO; with `LINE=FIRSTPORT` over the real line and local meeting points, its header says how). Pictures of a state by hand: `FAKE.set('there')`.

@@ -45,8 +45,9 @@ CO.hid=()=>CREATIVE?'home':profile.homeBoom&&WORLDS.nhome&&profile.newHome?'nhom
 /* why it can't be started now: opening his own planet, visiting somebody */
 CO.may=()=>{const t=f=>{try{return!!f();}catch(e){return false;}},pv=typeof PAV!=='undefined'&&PAV.on;return{open:pv?'party':typeof COV!=='undefined'&&COV.on?'flight':CO.hid()?null:'new',visit:pv||t(()=>PTY.data().cur)?'party':flight||LND.on||intro&&!intro.menu||typeof COV!=='undefined'&&COV.on?'flight':t(()=>here()==='sparta'||here()==='maze'||inFight())?'fight':null};};
 CO.see=()=>{const me={id:CO.id,n:myName(),me:1,host:CO.role==='host',ms:0,here:CO.role==='host'?CO.home1():CO.st==='there'},H=CO.host;
-  return{can:CO.can(),role:CO.role,st:CO.st,why:CO.why,k:CO.k,code:CO.role==='guest'?CO.code:S.code,me:{n:S.n},host:CO.role==='guest'&&H?{n:H.n,pl:H.pl,size:H.size}:null,away:CO.role==='guest'&&!!CO.P.get('h')&&!CO.P.get('h').here,max:MAX,may:CO.may(),friends:S.fr.map(q=>({...q})),log:CO.log.slice(-50),
-    who:CO.role?[me,...[...CO.P.values()].map(p=>({id:p.id,n:p.n,l:p.l,me:0,host:p.id==='h',ms:p.ms||0,here:!!p.here}))].sort((a,b)=>(b.host?1:0)-(a.host?1:0)||(a.id<b.id?-1:1)):[]};};
+  /* out together (9out): who is where I am */const T=typeof COT!=='undefined'&&COT.in()?COT:null;if(T)me.here=true;
+  return{can:CO.can(),role:CO.role,st:CO.st,why:CO.why,k:CO.k,code:CO.role==='guest'?CO.code:S.code,me:{n:S.n},host:CO.role==='guest'&&H?{n:H.n,pl:H.pl,size:H.size}:null,out:!!T,away:CO.role==='guest'&&!!CO.P.get('h')&&!(T?T.same('h'):CO.P.get('h').here),max:MAX,may:CO.may(),friends:S.fr.map(q=>({...q})),log:CO.log.slice(-50),
+    who:CO.role?[me,...[...CO.P.values()].map(p=>({id:p.id,n:p.n,l:p.l,me:0,host:p.id==='h',ms:p.ms||0,here:T?T.same(p.id):!!p.here}))].sort((a,b)=>(b.host?1:0)-(a.host?1:0)||(a.id<b.id?-1:1)):[]};};
 /* the host stands on the planet he shares */
 CO.home1=()=>{try{return!flight&&!intro&&here()===CO.hid0;}catch(e){return false;}};
 CO.on=()=>!!CO.role&&CO.P.size>0;/* also while the line is broken for a moment */const now1=()=>CO.st==='lost'?CO.was:CO.st;CO.at=()=>CO.role==='guest'&&now1()==='there';CO.to=s=>{if(CO.st==='lost')CO.was=s;else CO.st=s;changed();};CO.now=()=>Date.now()+(CO.role==='guest'?CO.off:0);
@@ -58,8 +59,8 @@ const clockOn=on=>{if(clock){clock.terminate();clock=null;}clearInterval(iv);iv=
 /* ================= messages ================= calm: from one guest at most one of this kind in so many ms; what comes sooner waits, and only the newest of it counts */
 CO.kind=(name,o)=>{CO.K[name]=o;};
 const take=(name,d,by)=>{const K=Object.hasOwn(CO.K,name)?CO.K[name]:null;if(!K)return undefined;let v;try{v=K.clean?K.clean(d,by):d;}catch(e){return undefined;}if(v===null||v===undefined)return undefined;try{K.do(v,by);}catch(e){console.error('friends: '+name,e);}return v;};
-/* o: u quick, to one, but not him, at: only those who stand on the planet, all: also who has only just come in */
-CO.send=(name,d,o={})=>{const L=CO.L;if(!L)return;const ch=o.u?'u':'r';if(CO.role==='host'){const m={k:name,d};if(o.to){const p=CO.P.get(o.to);if(p)L.send(p.lid,ch,m);}else for(const p of CO.P.values())if(p.id!==o.but&&(p.in||o.all)&&(!o.at||p.here))L.send(p.lid,ch,m);}else L.send(ch,{k:name,d});};
+/* o: u quick, to one, but not him, at: only those who stand on the planet, or are out with us (9out: p.out), all: also who has only just come in */
+CO.send=(name,d,o={})=>{const L=CO.L;if(!L)return;const ch=o.u?'u':'r';if(CO.role==='host'){const m={k:name,d};if(o.to){const p=CO.P.get(o.to);if(p)L.send(p.lid,ch,m);}else for(const p of CO.P.values())if(p.id!==o.but&&(p.in||o.all)&&(!o.at||p.here||p.out))L.send(p.lid,ch,m);}else L.send(ch,{k:name,d});};
 const G=new Map();/* the line's names for the guests -> theirs here */
 /* ================= the host ================= */
 const mine=()=>{const id=CO.hid(),w=id?worldName(id):'';let size=0;try{size=id==='nhome'?profile.newHome.size:state.size;}catch(e){}return{n:myName(),pl:w,size};};

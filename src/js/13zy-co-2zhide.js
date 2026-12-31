@@ -3,9 +3,9 @@
    So while guests are there and he is at home, a worker's clock calls the frame (13-loop) instead: 20 a second, .05 s each, without drawing. The next one is only asked for when the last one is done, with a pause of 15 ms:
    a slow computer makes fewer, the planet is slower then, but nothing piles up.
    Nobody plays his body meanwhile: needs, stamina, breath and health stay as they are (needTick, oxPause, hurt).
-   HID.on: such a frame runs right now. HID.n, HID.ms (tests): how many there were, what they took. In a flight or on another planet nothing runs, as before. */
+   HID.on: such a frame runs right now. HID.n, HID.ms (tests): how many there were, what they took. Out with his friends in the War Zone, and on the flight there, it goes on the same way; on any other planet nothing runs, as before. */
 var HID={on:0,n:0,ms:0,w:null};
-{const D=.05,want=()=>{if(CO.role!=='host'||!document.hidden||!CO.home1())return false;for(const p of CO.P.values())if(p.in)return true;return false;};
+{const D=.05,want=()=>{if(CO.role!=='host'||!document.hidden||!(CO.home1()||/* out together (13zy-co-9out), and on the way there */COT.T&&COT.T.ph!=='ask'&&!intro&&(flight||COT.in())))return false;for(const p of CO.P.values())if(p.in)return true;return false;};
  const SRC='let t=0;onmessage=()=>{const n=performance.now();t=Math.max(n+15,t+50);setTimeout(()=>postMessage(0),t-n);}';
  const none=()=>{};
  const go=()=>{const r0=renderer.render,t0=performance.now();HID.on=1;clock.getDelta=()=>{clock.elapsedTime+=D;return D;};renderer.render=none;
