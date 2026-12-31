@@ -64,7 +64,9 @@ Done 26 Dec: restaurant upstairs, guests of the planets, phone orders; Inkwell's
   Not tested: a real save from before this version (new optional fields only: `prog`, `day.ht`, `day.ln` of the hotel), upstairs, on other planets, on a lot in the city, with friends. By hand only bar, shoe shine and concierge (massage and barber not), and not the player's own right click on the free things.
   Heavy (meshes, the worst style of each): treadmill 68, minibar 41, sauna 38, laundry 33, bar 'tiki' 45,400 triangles: all sixteen in one picture add about 185 draws. The back of the bar's style 'club' is plain.
 
-- Eating twenty different dishes gives twenty buffs at once; nobody decided whether that's wanted.
+- Food buffs (the user decides): all 15 dishes with a buff work at the same time, each lasts 4 to 15 minutes, a full stomach doesn't stop him, and what is alike multiplies.
+  Strongest three (eaten and read in the game, 31 Dec): Carrot cake + Churros with chocolate + Seco de pavo = damage x2.37, speed x1.2, health 140 instead of 100, enemies see him 40% less far, about 4 minutes. For running: Banana split + Sushi + Churros = speed x1.87, damage x1.3.
+  All 15: damage x2.96, speed x2.31, health 265, 19% less damage taken, enemy sight -82%, loot x1.3. Suggestion: two food buffs at a time, the newest replaces the oldest.
 
 ## Sounds: for later (no good free recording found; the user, 29 December: "put it on a list and leave it for later")
 
