@@ -111,6 +111,10 @@ Two files because one would be over 35 KB: `6crowd` = the frame, people, dishes,
 | dishes on tables, counters, trays, worktops, how much is eaten | sent; a carried one is told once and goes along with who carries it | KIND.o `d` |
 | special things: chalkboard, open/closed board, order bags, cake, cards, side-job places, hotel signs and cart, zoo hats, decorations of a group, crates of the supplier, bus with its banner, piles of ready plates | sent by name (`userData.co`, what is written on it: `userData.tx`) | KIND.o `m`, `x` |
 | the menu card (13zx-biz-rest-8): board over the till, cards on tables and in guests' hands, list on the chalkboard | sent once and when it changes: look, name, dishes with price and what has run out; drawn by the card's own code: `RMC.host` gives `RMC.shown` the host's card, `RMC.co` its parts | KIND.c |
+| the musician on the stage (13zx-biz-rest-6) | which song, since when (`CO.now`); the guest runs his code, so keys, hands and beat are the same. A song of his own is sent once (`PNET.song`, under 12,000 letters) | KIND.q, `LMU.co` |
+| Ferris wheel, carousel | everything's own `anim(t)` goes by each game's clock: the guest's gets the host's (`w`), or the visitors sit beside their seats | KIND.z `w`, RIDE |
+| telephones that ring and hop | an event | EV.t, `RSL.rang(key,p)`, `RSL.hop` |
+| sounds of the shops: every `EAR.cue` that begins with bo, ht, zo, zp, and `RSL.snd` | an event for whoever is near enough to hear it, at most 12 a second | EV.s |
 | cooking film of the cooks | the guest runs the cooks' own code, told who cooks what since when | KIND.p `cook` |
 | fire, door, light, turning parts of kitchen things, rides, tills | sent when they change | KIND.z |
 | goods on the shelves of a store | sent: what lies there, at most 3 of a kind, never the stock | KIND.z `s`, COC.F |
@@ -138,7 +142,12 @@ Diner with 17 people 1.4 KB/s for a guest, factory with two robots .5 KB/s. The 
 - An enclosure seen near is another copy than from far; `seek()` takes the one that runs.
 - A new thing that is put into a business' group by hand (not BZH.mesh, not RSP.put) needs `userData.co='name.args'` and an entry in `COC.MK`; otherwise guests don't see it.
 - Machines at a guest's: `mine()` (FAC.world!=='friend') guards facTake, facBack, facKeep, facSave, facStep. A new way for a machine to give or take must ask it too.
-- Tests: `LIVE(1)` doesn't draw, so metal made meanwhile stays dark; `landFinish()` in an eval never ends while shapes are still loading.
+- Tests: `LIVE(1)` doesn't draw, so metal made meanwhile stays dark and `matrixWorld` stays where it was. `STEP`, `RUN` and `BRUN` in a loop draw: hundreds of them keep the software renderer busy for minutes and both pages look hung (stub `renderer.render` and `composer.render` meanwhile). `ZSIM` turns `performance.now` forward: people move again when the real clock has caught up (`ZT`).
+- A pose that reads more of a guest than place, looks and `t` needs those fields in `u` (KIND.p): POSE functions fall over quietly otherwise.
+- Something that changes its name (`userData.co`) while it stands is made anew at the guests' (a landed crate, a bus with and without banner). A thing whose shape isn't loaded yet is tried again for 20 s.
+- Heights count from the lower of the two places in `sees`: a lot can lie 5 m below the sea level.
+- `CRW.watch()`, then `CRW.seen()` = what the host draws and told nobody of; `CRW.kids()` = how many shapes each placed thing has, `CRW.names()`, `CRW.who()`, `CRW.ht()` for both pages.
+- `DBG=9333` in front of `tools/friends/serve.py`: a port for a debugger, to see where a page hangs.
 
 ## 13zy-co-7screen.js (COS, everything you see of it), css/z-friends.css
 - The page `#menuCo` (word `[data-m=co]`, first in the list of the Esc menu) has three pictures, `VW.idle`, `VW.host`, `VW.guest`: built when the role changes, `up(s)` writes what's new. Texts for a new reason: `WHY` (why the last thing ended), `NOT` (why it can't be started). The way there is `data-st` on `.coGuest`.
