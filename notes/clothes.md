@@ -142,3 +142,4 @@ Free shapes: everything of tkKit (`K.tube ring lathe ball box cut loft`, placed 
 - Sitting: a high shaft (shoes, part 0) keeps its length (`uShf`), trousers are cut that much lower. Crouching under a hem below .23 (`T.clHem`, `uHm`): legs above .135 aren't drawn, the shaft stays low.
 - Test a change of the kit on a fresh build, not only with hot.sh: other files wrap `CLO.fpLook`, `CLO.put`, `CLO.tick`, and hot.sh drops their wraps.
 - All gloves on all hand models of first person as one sheet: `tools/clothes/gloves.js`, `GLOVES(0,37)` and `GLOVES(37,80)`.
+- Patterns on a one-piece suit (0kit, `cuvL`, region 3 of `K.panel`): round the middle above the hips, round each leg below, one running into the other; so stripes go straight down the legs (they swirled there before). Two-piece garments keep a seam at .262.
