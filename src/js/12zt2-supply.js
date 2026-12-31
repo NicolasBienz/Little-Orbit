@@ -206,13 +206,13 @@ function sbFrRoom(rec,k){const F=frOf(rec.fid);return!F||F.s.some(q=>!q||q.k===k
 function sbIntoFridge(rec,c){const F=frMake(rec),now=Date.now();frAge(F,now);let i=F.s.findIndex(q=>q&&q.k===c.k);if(i<0)i=F.s.indexOf(null);if(i<0)return false;btPut((F.s[i]||(F.s[i]={k:c.k,b:[]})).b,[[1,Math.max(1,c.e-now)]]);FR.v++;if(FR.fid===rec.fid)frRender();return true;}
 /* one plate back into the bag, with its clock */
 function sbToBag(c){freshSync();if(foodOld(c.k))btPut(profile.fresh.b[c.k]||(profile.fresh.b[c.k]=[]),[[1,c.e]]);profile.res[c.k]=(profile.res[c.k]||0)+1;}
-function sbTick(dt){if(!state||!profile)return;SBT.t-=dt;if(SBT.t<=0){SBT.t=.4;sbIndex();}const D=profile.sbelts&&profile.sbelts[here()];if(SBT.mat)SBT.mat.map.offset.y=(SBT.mat.map.offset.y+SB_V*dt/.175)%1;
+function sbTick(dt){if(!state||!profile)return;SBT.t-=dt;if(SBT.t<=0){SBT.t=.4;sbIndex();}const D=SBT.co||profile.sbelts&&profile.sbelts[here()];/* SBT.co: a friend's plates, to look at only (13zy-co-6crowdb) */if(SBT.mat)SBT.mat.map.offset.y=(SBT.mat.map.offset.y+SB_V*dt/.175)%1;
   if(D){for(const k in D){const n=SBT.nodes.get(k),L=D[k];if(!n)continue;for(let i=0;i<L.length;i++){const c=L[i];let lim;
-        if(i)lim=L[i-1].p-SB_GAP/n.len;else if(n.next){const M=D[n.next.k],b=M&&M.length?M[M.length-1].p*n.next.len:9;lim=1-Math.max(0,SB_GAP-b)/n.len;}else lim=n.fridge&&sbFrRoom(n.fridge,c.k)?1:1-SB_END/n.len;
+        if(i)lim=L[i-1].p-SB_GAP/n.len;else if(n.next){const M=D[n.next.k],b=M&&M.length?M[M.length-1].p*n.next.len:9;lim=1-Math.max(0,SB_GAP-b)/n.len;}else lim=n.fridge&&(SBT.co?SBT.coF.has(k):sbFrRoom(n.fridge,c.k))?1:1-SB_END/n.len;
         if(c.p<lim)c.p=Math.min(lim,c.p+SB_V*dt/n.len);}
-      const c=L[0];if(c&&c.p>=1-1e-6){if(n.next){L.shift();c.p=0;(D[n.next.k]||(D[n.next.k]=[])).push(c);SBT.dirty=1;}else if(n.fridge&&sbIntoFridge(n.fridge,c)){L.shift();saveProfile();const o=objs.items.get(k);if(o)sbSnd('in',o.getWorldPosition(new V3()));}}
+      const c=L[0];if(c&&c.p>=1-1e-6){if(n.next){L.shift();c.p=0;(D[n.next.k]||(D[n.next.k]=[])).push(c);SBT.dirty=1;}else if(n.fridge&&(SBT.co?1:sbIntoFridge(n.fridge,c))){L.shift();if(!SBT.co)saveProfile();const o=objs.items.get(k);if(o)sbSnd('in',o.getWorldPosition(new V3()));}}
       if(!L.length)delete D[k];}}
-  SBT.s-=dt;if(SBT.s<=0){SBT.s=1;sbSec();}sbDraw(D);}
+  SBT.s-=dt;if(SBT.s<=0){SBT.s=1;if(!SBT.co)sbSec();}sbDraw(D);}
 /* once a second: what went off, and belts that are gone */
 function sbSec(){const A=profile.sbelts;if(!A)return;const now=Date.now(),w=here(),calm=!flight&&!intro&&!moving&&!drag;let chg=0,back=0;for(const W in A){const D=A[W];for(const k in D){const L=D[k];for(let i=L.length-1;i>=0;i--)if(L[i].e<=now){spoilNote(L[i].k,1);L.splice(i,1);chg=1;}if(!L.length){delete D[k];continue;}
       const id=W+k,here_=W===w&&SBT.nodes.has(k);if(here_)delete SBT.miss[id];else if((W===w?calm:W==='home'&&profile.homeBoom)&&(SBT.miss[id]=(SBT.miss[id]||0)+1)>2){for(const c of L){sbToBag(c);back++;}delete D[k];delete SBT.miss[id];chg=1;}}if(W!==w&&!Object.keys(D).length)delete A[W];}
@@ -228,7 +228,7 @@ const _sbV=new V3(),_sbQ=new THREE.Quaternion(),_sbUp=new V3(0,1,0);
 function sbSnd(w){try{if(w==='on'){sample('foley-glass-slide',{rate:1.7,g:.22,dur:.25});sample('impact-light-soft',{at:.05,rate:1.7,g:.4});}else if(w==='off')sample('foley-glass-slide',{rate:1.9,g:.28,dur:.3});else if(w==='in'){sample('foley-plastic-slide',{rate:1.1,g:.25});sample('mechanical-latch-light',{at:.12,rate:.9,g:.25});}}catch(e){}}
 /* ---- right click: take the plate you're looking at, or put the one in your hand on the belt ---- */
 const sbCan=()=>fp&&!dlg&&!fp.hs&&!fp.inRocket&&!fp.dive&&!fp.swim&&!fp.board&&!(fp.sit&&(fp.sit.bed||fp.sit.bath||fp.sit.wc))&&!NEED.trip&&!VIT.down&&!(PET&&PET.carry)&&dnaMine();
-function sbAim(){if(!sbCan()||!SBT.nodes.size)return null;aimCenter();const r=ray.ray,D=profile.sbelts&&profile.sbelts[here()];let b=null;if(D)for(const k in D)for(const c of D[k]){const q=SBT.dr.get(c);if(!q||!q.m)continue;const p=_sbV.copy(q.m.position).addScaledVector(_sbN.copy(q.m.position).normalize(),.05),d=p.distanceTo(r.origin);if(d>4)continue;const e=r.distanceToPoint(p);if(e<.19&&(!b||e<b.e))b={e,c,k,d};}
+function sbAim(){if(SBT.co||!sbCan()||!SBT.nodes.size)return null;aimCenter();const r=ray.ray,D=profile.sbelts&&profile.sbelts[here()];let b=null;if(D)for(const k in D)for(const c of D[k]){const q=SBT.dr.get(c);if(!q||!q.m)continue;const p=_sbV.copy(q.m.position).addScaledVector(_sbN.copy(q.m.position).normalize(),.05),d=p.distanceTo(r.origin);if(d>4)continue;const e=r.distanceToPoint(p);if(e<.19&&(!b||e<b.e))b={e,c,k,d};}
   const x=labCropAt(),n=x&&SBT.nodes.get(x.key);if(b){/* not through a wall */const w=pickObj([groups.walls],b.d-.2);if(!w)return{plate:b.c,key:b.k};}
   if(!n)return null;const o=objs.items.get(x.key),h=ray.intersectObject(o,true)[0];let p=.5;if(h){o.worldToLocal(_sbV.copy(h.point));let bd=9;for(let i=0;i<=20;i++){const[a,z]=sbAt(n.route,i/20),d=Math.hypot(a-_sbV.x,z-_sbV.z);if(d<bd){bd=d;p=i/20;}}}return{belt:n,p};}
 const _sbN=new V3();

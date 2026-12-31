@@ -22626,13 +22626,13 @@ function sbFrRoom(rec,k){const F=frOf(rec.fid);return!F||F.s.some(q=>!q||q.k===k
 function sbIntoFridge(rec,c){const F=frMake(rec),now=Date.now();frAge(F,now);let i=F.s.findIndex(q=>q&&q.k===c.k);if(i<0)i=F.s.indexOf(null);if(i<0)return false;btPut((F.s[i]||(F.s[i]={k:c.k,b:[]})).b,[[1,Math.max(1,c.e-now)]]);FR.v++;if(FR.fid===rec.fid)frRender();return true;}
 /* one plate back into the bag, with its clock */
 function sbToBag(c){freshSync();if(foodOld(c.k))btPut(profile.fresh.b[c.k]||(profile.fresh.b[c.k]=[]),[[1,c.e]]);profile.res[c.k]=(profile.res[c.k]||0)+1;}
-function sbTick(dt){if(!state||!profile)return;SBT.t-=dt;if(SBT.t<=0){SBT.t=.4;sbIndex();}const D=profile.sbelts&&profile.sbelts[here()];if(SBT.mat)SBT.mat.map.offset.y=(SBT.mat.map.offset.y+SB_V*dt/.175)%1;
+function sbTick(dt){if(!state||!profile)return;SBT.t-=dt;if(SBT.t<=0){SBT.t=.4;sbIndex();}const D=SBT.co||profile.sbelts&&profile.sbelts[here()];/* SBT.co: a friend's plates, to look at only (13zy-co-6crowdb) */if(SBT.mat)SBT.mat.map.offset.y=(SBT.mat.map.offset.y+SB_V*dt/.175)%1;
   if(D){for(const k in D){const n=SBT.nodes.get(k),L=D[k];if(!n)continue;for(let i=0;i<L.length;i++){const c=L[i];let lim;
-        if(i)lim=L[i-1].p-SB_GAP/n.len;else if(n.next){const M=D[n.next.k],b=M&&M.length?M[M.length-1].p*n.next.len:9;lim=1-Math.max(0,SB_GAP-b)/n.len;}else lim=n.fridge&&sbFrRoom(n.fridge,c.k)?1:1-SB_END/n.len;
+        if(i)lim=L[i-1].p-SB_GAP/n.len;else if(n.next){const M=D[n.next.k],b=M&&M.length?M[M.length-1].p*n.next.len:9;lim=1-Math.max(0,SB_GAP-b)/n.len;}else lim=n.fridge&&(SBT.co?SBT.coF.has(k):sbFrRoom(n.fridge,c.k))?1:1-SB_END/n.len;
         if(c.p<lim)c.p=Math.min(lim,c.p+SB_V*dt/n.len);}
-      const c=L[0];if(c&&c.p>=1-1e-6){if(n.next){L.shift();c.p=0;(D[n.next.k]||(D[n.next.k]=[])).push(c);SBT.dirty=1;}else if(n.fridge&&sbIntoFridge(n.fridge,c)){L.shift();saveProfile();const o=objs.items.get(k);if(o)sbSnd('in',o.getWorldPosition(new V3()));}}
+      const c=L[0];if(c&&c.p>=1-1e-6){if(n.next){L.shift();c.p=0;(D[n.next.k]||(D[n.next.k]=[])).push(c);SBT.dirty=1;}else if(n.fridge&&(SBT.co?1:sbIntoFridge(n.fridge,c))){L.shift();if(!SBT.co)saveProfile();const o=objs.items.get(k);if(o)sbSnd('in',o.getWorldPosition(new V3()));}}
       if(!L.length)delete D[k];}}
-  SBT.s-=dt;if(SBT.s<=0){SBT.s=1;sbSec();}sbDraw(D);}
+  SBT.s-=dt;if(SBT.s<=0){SBT.s=1;if(!SBT.co)sbSec();}sbDraw(D);}
 /* once a second: what went off, and belts that are gone */
 function sbSec(){const A=profile.sbelts;if(!A)return;const now=Date.now(),w=here(),calm=!flight&&!intro&&!moving&&!drag;let chg=0,back=0;for(const W in A){const D=A[W];for(const k in D){const L=D[k];for(let i=L.length-1;i>=0;i--)if(L[i].e<=now){spoilNote(L[i].k,1);L.splice(i,1);chg=1;}if(!L.length){delete D[k];continue;}
       const id=W+k,here_=W===w&&SBT.nodes.has(k);if(here_)delete SBT.miss[id];else if((W===w?calm:W==='home'&&profile.homeBoom)&&(SBT.miss[id]=(SBT.miss[id]||0)+1)>2){for(const c of L){sbToBag(c);back++;}delete D[k];delete SBT.miss[id];chg=1;}}if(W!==w&&!Object.keys(D).length)delete A[W];}
@@ -22648,7 +22648,7 @@ const _sbV=new V3(),_sbQ=new THREE.Quaternion(),_sbUp=new V3(0,1,0);
 function sbSnd(w){try{if(w==='on'){sample('foley-glass-slide',{rate:1.7,g:.22,dur:.25});sample('impact-light-soft',{at:.05,rate:1.7,g:.4});}else if(w==='off')sample('foley-glass-slide',{rate:1.9,g:.28,dur:.3});else if(w==='in'){sample('foley-plastic-slide',{rate:1.1,g:.25});sample('mechanical-latch-light',{at:.12,rate:.9,g:.25});}}catch(e){}}
 /* ---- right click: take the plate you're looking at, or put the one in your hand on the belt ---- */
 const sbCan=()=>fp&&!dlg&&!fp.hs&&!fp.inRocket&&!fp.dive&&!fp.swim&&!fp.board&&!(fp.sit&&(fp.sit.bed||fp.sit.bath||fp.sit.wc))&&!NEED.trip&&!VIT.down&&!(PET&&PET.carry)&&dnaMine();
-function sbAim(){if(!sbCan()||!SBT.nodes.size)return null;aimCenter();const r=ray.ray,D=profile.sbelts&&profile.sbelts[here()];let b=null;if(D)for(const k in D)for(const c of D[k]){const q=SBT.dr.get(c);if(!q||!q.m)continue;const p=_sbV.copy(q.m.position).addScaledVector(_sbN.copy(q.m.position).normalize(),.05),d=p.distanceTo(r.origin);if(d>4)continue;const e=r.distanceToPoint(p);if(e<.19&&(!b||e<b.e))b={e,c,k,d};}
+function sbAim(){if(SBT.co||!sbCan()||!SBT.nodes.size)return null;aimCenter();const r=ray.ray,D=profile.sbelts&&profile.sbelts[here()];let b=null;if(D)for(const k in D)for(const c of D[k]){const q=SBT.dr.get(c);if(!q||!q.m)continue;const p=_sbV.copy(q.m.position).addScaledVector(_sbN.copy(q.m.position).normalize(),.05),d=p.distanceTo(r.origin);if(d>4)continue;const e=r.distanceToPoint(p);if(e<.19&&(!b||e<b.e))b={e,c,k,d};}
   const x=labCropAt(),n=x&&SBT.nodes.get(x.key);if(b){/* not through a wall */const w=pickObj([groups.walls],b.d-.2);if(!w)return{plate:b.c,key:b.k};}
   if(!n)return null;const o=objs.items.get(x.key),h=ray.intersectObject(o,true)[0];let p=.5;if(h){o.worldToLocal(_sbV.copy(h.point));let bd=9;for(let i=0;i<=20;i++){const[a,z]=sbAt(n.route,i/20),d=Math.hypot(a-_sbV.x,z-_sbV.z);if(d<bd){bd=d;p=i/20;}}}return{belt:n,p};}
 const _sbN=new V3();
@@ -97668,7 +97668,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'62170699f37b',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'52f12b25e0a6',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -98687,7 +98687,7 @@ KIND.o={n:()=>7,info:a=>{if(!Array.isArray(a))return null;const k=a[0],i=word(a[
   step(e,dt){const s=e.st,M=e.M;if(e.o&&e.o.userData.step)e.o.userData.step(dt,e);if(s.w){const w=E.get(s.w);if(!w||!w.N)return;const r=s.r;M.compose(_a.set(r[0]/100,r[1]/100,r[2]/100),quat(r,3,_q),_s.setScalar(s.s)).premultiply(base(w.N,_n));e.b.length=0;e.last=1;}
     else{if(!e.b.length)return;const m=e.m0;if(!e.k&&e.still===m&&!e.last)return;e.still=e.k?null:m;e.last=0;M.compose(pos(e,_a),turn(e,3,_q),_c.setScalar(s.s));}
     if(e.h){e.h.m.copy(M);e.h.pool.dirty=1;}else{const o=e.o;M.decompose(o.position,o.quaternion,o.scale);o.visible=!s.hid;}},
-  drop(e){if(e.h)e.h.free();else e.o.removeFromParent();}};
+  drop(e){if(e.h)e.h.free();else{e.o.removeFromParent();/* what was made for it alone: its number, its shapes */const own=e.info.k==='x'&&!/^(stk|pal|chalk)/.test(e.info.i);e.o.traverse(o=>{if(o.isSprite){if(o.material.map)o.material.map.dispose();o.material.dispose();}else if(own&&o.isMesh)o.geometry.dispose();});}}};
 /* a sign over a head: heart, star ... */
 {const b0=BZH.bub;BZH.bub=function(N,k,T,o={}){if(CO.role==='host'&&N&&CO.P.size){const p=N.p||N;if(p.isVector3)ev(p,['b',rnd(p.x*20),rnd(p.y*20),rnd(p.z*20),k,rnd((T||1.6)*10),rnd((o.h??(N.p?1.52*(N.sc||1):1))*100),rnd((o.at||0)*10)]);}return b0.apply(this,arguments);};
 EV.b=d=>{const p=mAt(d.slice(1,4),3),k=word(d[4]);if(!p||!BZH.PIC[k]||mB.length>=60)return;const r0=BZV.root;BZV.root=root;try{BZH.B=mB;b0(new V3(...p).divideScalar(20),k,num(d[5],1,60)/10,{h:num(d[6],0,400)/100,at:num(d[7],0,50)/10});}finally{mB=BZH.B;BZH.B=[];BZV.root=r0;}};}
@@ -98718,14 +98718,14 @@ const LET=COC.LET=(v,n=16)=>typeof v==='string'&&v.length<=n&&/^[a-zA-Z0-9_]+$/.
 KIND.a={n:m=>m.length>=6&&m.length<=70?m.length:0,info:a=>Array.isArray(a)&&['z','h','f'].includes(a[0])&&typeof a[1]==='string'&&a[1].length<90?[a[0],a[1],int(a[2],0,60),LET(a[3]),a[4]?1:0]:null,
   st:s=>{s=obj(s);return s?{d:s.d?1:0,a:LET(s.a),n:LET(s.n),o:Array.isArray(s.o)&&s.o.length===6&&LET(s.o[0])?[LET(s.o[0]),num(s.o[1],1,600)/10,num(s.o[2],0,MOD),...s.o.slice(3).map(v=>num(v,-900,900)/50)]:null,m:(Array.isArray(s.m)?s.m:[]).slice(0,6).filter(q=>Array.isArray(q)&&LET(q[0])).map(q=>[LET(q[0]),int(q[1],-1,1)||1,num(q[2],1,900)/10,int(q[3],-1,60),num(q[4],-400,400)/50])}:null;},
   make(){},set(e){e.nw=1;},
-  step(e,dt,t){const A=find(e);if(A!==e.A){this.drop(e);e.A=A;if(A){A.co=()=>write(e);e.nw=1;e.ac='';}}if(!A)return;if(e.info[0]==='z')write(e);const s=e.st,S=A.S;
-    if(e.info[0]==='f'){if(s.a&&A.mode!==s.a){A.mode=s.a;A.mt=0;A.did=0;}A.tm=99;const L=A.lf;if((L.act&&L.act.n||'')!==s.n)L.act=s.n?{n:s.n,D:{},t:0,T:9,k:0}:null;
+  step(e,dt,t){const A=find(e);if(A!==e.A){this.drop(e);e.A=A;e.nw=1;e.ac='';}if(!A)return;if(!A.co)A.co=e.co=e.co||(()=>write(e));if(e.info[0]==='z')write(e);const s=e.st,S=A.S;
+    if(e.info[0]==='f'){if(s.a&&A.mode!==s.a){A.mode=s.a;A.mt=0;A.did=0;}A.tm=99;const L=A.lf;if((L.act&&L.act.n||'')!==s.n)L.act=s.n?{n:s.n,D:{tick:()=>0},t:0,T:9,k:0}:null;
       /* what it eats lies before it */const gz=(L.P.gz||0)>.5&&(L.P.tg||0)>.1;if(gz&&A.far<20&&!e.bit)e.bit=FLF.bit(L.hard?'hay':'tuft',FLF.mouthOf(A,_b)?_b:A.wp,_a.copy(A.wp).normalize(),.8);else if(e.bit&&!((L.P.gz||0)>.1)){FLF.gone(e.bit);e.bit=null;}return;}
     if(!e.nw)return;e.nw=0;A.down=s.d;
     if(S&&s.a!==e.ac){e.ac=s.a;const z=typeof ZLV!=='undefined'&&S.zs;if(s.a){S.ac=s.a;S.at=0;S.al=60;S.e=0;}else if(S.ac){if(z)ZLV.stop(S);S.al=Math.min(S.al||0,(S.at||0)+.6);}}
     if(e.info[0]!=='z')return;const o=s.o;if(!o)A.do=null;else if(!A.do||A.do.n!==o[0]||A.do.t0!==o[2]){let d=t%MOD-o[2];if(d<0)d+=MOD;A.do={n:o[0],T:o[1],t0:o[2],t:Math.min(o[1],Math.max(0,d/1000)),p:new V3(o[3],o[4],o[5])};}
     const Z=PENS.get(e.info[1]);for(const q of A.mv||[])if(!q.off&&!s.m.some(w=>w[0]===q.n))ZOX.mvEnd(A,q.n);for(const w of s.m)if(!ZOX.mvIs(A,w[0]))ZOX.mv(A,w[0],{d:w[1],T:w[2],a:w[4],...(w[3]>=0&&Z.A[w[3]]?{q:Z.A[w[3]]}:{})});},
-  drop(e){const A=e.A;if(e.bit){FLF.gone(e.bit);e.bit=null;}if(!A)return;A.co=null;e.A=null;if(A.lf){A.lf.act=null;A.lf.idle=0;A.tm=0;}else{A.do=null;A.go=null;A.up=null;if(A.mv)ZOX.mvEnd(A,null);if(A.S&&A.S.zs)A.S.zs.nx=1;}}};
+  drop(e){const A=e.A;if(e.bit){FLF.gone(e.bit);e.bit=null;}e.A=null;if(!A||A.co!==e.co)return;/* another one has it already */A.co=null;if(A.lf){A.lf.act=null;A.lf.idle=0;A.tm=0;}else{A.do=null;A.go=null;A.up=null;if(A.mv)ZOX.mvEnd(A,null);if(A.S&&A.S.zs)A.S.zs.nx=1;}}};
 COC.DRAW.push(seek);
 {const t0=FLF.think;FLF.think=function(A,dt){if(A.co)return A.co();return t0(A,dt);};const z0=ZOX.tick;ZOX.tick=function(Z,dt){if(Z.A.length&&Z.A[0].co){Z.yo=null;return;}return z0(Z,dt);};
  const h0=mgHerd;mgHerd=function(g,k,L){const up=h0(g,k,L);return()=>{for(const A of L)if(A.co)A.co();return up();};};}
@@ -98740,18 +98740,31 @@ KIND.k={n:()=>6,info:a=>Array.isArray(a)?a:null,st:s=>{s=obj(s);return s?{a:type
 const V3=THREE.Vector3,{SRC,KIND,put,now,on,ev,EV,E,pos,word,mAt,LET,MOD}=COC,{num,int,obj}=CO.C,rnd=Math.round,_a=new V3(),_b=new V3();
 /* ================= what a placed thing is doing: its moving parts, its fire, the goods on a shelf ================= */
 let zL=[],zT=0,tW=0;/* the rides turn by the clock of the game that draws them: his, or his visitors would sit beside their seats */const RIDE=/^bg(carou|wheel)$/;const RS=['T','n','turn','k'],hits=new WeakMap();
-SRC.push(()=>{if((zT-=1)<0){zT=12;zL=[];for(const[k,o]of objs.items){const r=state.items[k];if(r&&(o.userData.ht||RIDE.test(r.type)||RXB.W.has(r)||r.fid&&BZV.box(r)))zL.push([k,o,r]);}zL.length=Math.min(zL.length,400);}const n0=RXB.now();{const w=rnd(CO.now()-clock.elapsedTime*1000);if(Math.abs(w-tW)>50)tW=w;}
-  for(const[k,o,r]of zL){if(!o.parent)continue;const H=o.userData.ht,d={},m=[0,0,0],W=RXB.W.get(r);if(RIDE.test(r.type))d.w=tW;if(H){let c=hits.get(H);if(!c)hits.set(H,c={h:H.hit,n:0});if(H.hit<c.h-.05)c.n=(c.n+1)%99;c.h=H.hit;if(H.on)d.o=1;if(H.n!=null)d.n=rnd(H.n*20);if(H.d)d.d=rnd(H.d*20);if(c.n)d.h=c.n;m[0]=rnd((+H.u||0)*100);m[1]=rnd((+H.yaw||0)*50);m[2]=rnd((+H.hy||0)*50);}
+SRC.push(()=>{if((zT-=1)<0){zT=12;zL=[];for(const[k,o]of objs.items){const r=state.items[k];if(r&&(o.userData.ht||RIDE.test(r.type)||r.type==='arcade'||RXB.W.has(r)||r.fid&&BZV.box(r)))zL.push([k,o,r]);}zL.length=Math.min(zL.length,400);}const n0=RXB.now();{const w=rnd(CO.now()-clock.elapsedTime*1000);if(Math.abs(w-tW)>50)tW=w;}
+  for(const[k,o,r]of zL){if(!o.parent)continue;const H=o.userData.ht,d={},m=[0,0,0],W=RXB.W.get(r);if(RIDE.test(r.type))d.w=tW;if(r.type==='arcade'){const b=ACD.best(ACD.idOf(r));if(b.length)d.a=b.slice(0,5);}if(H){let c=hits.get(H);if(!c)hits.set(H,c={h:H.hit,n:0});if(H.hit<c.h-.05)c.n=(c.n+1)%99;c.h=H.hit;if(H.on)d.o=1;if(H.n!=null)d.n=rnd(H.n*20);if(H.d)d.d=rnd(H.d*20);if(c.n)d.h=c.n;m[0]=rnd((+H.u||0)*100);m[1]=rnd((+H.yaw||0)*50);m[2]=rnd((+H.hy||0)*50);}
     if(W){const q=W.co||(W.co={});for(const y of['run','load','ring'])if(W[y]!==q[y]){q[y]=W[y];q[y+1]=(now()+rnd(((W[y]||0)-n0)*1000)+MOD)%MOD;}for(const y of['run','load'])if(W[y]>n0)d[y[0]]=q[y+1];if(W.ring&&n0-W.ring<2)d.g=q.ring1;const x=RS.map(y=>typeof W[y]==='number'?rnd(W[y]*20):null);if(x.some(v=>v!=null))d.x=x;}
     const F=r.fid&&BZV.box(r);if(F&&F.s){const V=BZV.B.find(V=>V.kind==='store'),R_=V&&V.res;d.s=F.s.slice(0,24).map(q=>{const n=q?Math.min(3,frAll(q)-(R_&&R_[r.fid+'|'+q.k]||0)):0;return n>0?[q.k,n]:0;});}
     put(o,'z',o.getWorldPosition(_a),m,d,o.coI||(o.coI=['z',k]));}});
 /* an hour of the host's clock (ms, round and round) as one of our things' clocks (s) */const back=v=>{let d=v-CO.now()%MOD;if(d>MOD/2)d-=MOD;if(d<-MOD/2)d+=MOD;return RXB.now()+d/1000;};
-KIND.z={n:()=>3,info:a=>Array.isArray(a)&&typeof a[1]==='string'&&a[1].length<90?['z',a[1]]:null,st:s=>{s=obj(s);if(!s)return null;const t=v=>v==null?null:num(v,0,MOD);return{on:s.o?1:0,n:s.n==null?null:num(s.n,-2e4,2e4)/20,d:num(s.d,-2e3,2e3)/20,h:int(s.h,0,99),r:t(s.r),l:t(s.l),g:t(s.g),w:s.w==null?null:num(s.w,0,1e14),x:Array.isArray(s.x)&&s.x.length===4?s.x.map(v=>v==null?null:num(v,-2e4,2e4)/20):null,s:Array.isArray(s.s)?s.s.slice(0,24).map(q=>Array.isArray(q)&&typeof q[0]==='string'&&q[0].length<60&&itemOk(q[0])?{k:q[0],b:[[int(q[1],1,3),9e15]]}:null):null};},
+KIND.z={n:()=>3,info:a=>Array.isArray(a)&&typeof a[1]==='string'&&a[1].length<90?['z',a[1]]:null,st:s=>{s=obj(s);if(!s)return null;const t=v=>v==null?null:num(v,0,MOD);return{on:s.o?1:0,n:s.n==null?null:num(s.n,-2e4,2e4)/20,d:num(s.d,-2e3,2e3)/20,h:int(s.h,0,99),r:t(s.r),l:t(s.l),g:t(s.g),w:s.w==null?null:num(s.w,0,1e14),a:Array.isArray(s.a)?s.a.slice(0,5).map(v=>int(v,0,1e9)):null,x:Array.isArray(s.x)&&s.x.length===4?s.x.map(v=>v==null?null:num(v,-2e4,2e4)/20):null,s:Array.isArray(s.s)?s.s.slice(0,24).map(q=>Array.isArray(q)&&typeof q[0]==='string'&&q[0].length<60&&itemOk(q[0])?{k:q[0],b:[[int(q[1],1,3),9e15]]}:null):null};},
   make(){},set(e){e.nw=1;},step(e){const o=objs.items.get(e.info[1]),r=state.items[e.info[1]];if(!o||!r)return;if(e.o!==o){e.o=o;e.nw=1;}const s=e.st,H=o.userData.ht,U=o.userData;if(s.w!=null&&RIDE.test(r.type)&&U.anim&&U.anim!==e.an){const a=U.anim;e.a0=a;e.an=U.anim=()=>a((CO.now()-e.st.w)/1000-.2);}if(H){if(e.H!==H){e.H=H;e.nw=1;}const m=e.m0,n=e.m1,g=(i,k)=>(m[i]+(n[i]-m[i])*e.k)/k;H.u=g(0,100);if(m[1]||n[1])H.yaw=g(1,50);if(m[2]||n[2])H.hy=g(2,50);}
-    if(!e.nw)return;e.nw=0;if(H){H.on=s.on;H.n=s.n;H.d=s.d;if(e.h0!=null&&e.h0!==s.h)H.hit=0;e.h0=s.h;}if(s.r!=null||s.l!=null||s.g!=null||s.x||RXB.W.has(r)){const W=RXB.st(r);W.run=s.r!=null?back(s.r):0;if(s.l!=null)W.load=back(s.l);if(s.g!=null)W.ring=back(s.g);if(s.x)RS.forEach((y,i)=>{if(s.x[i]!=null)W[y]=s.x[i];});}
+    if(!e.nw)return;e.nw=0;if(r.type==='arcade')(ACD.his=ACD.his||{})[ACD.idOf(r)]=s.a||[];if(H){H.on=s.on;H.n=s.n;H.d=s.d;if(e.h0!=null&&e.h0!==s.h)H.hit=0;e.h0=s.h;}if(s.r!=null||s.l!=null||s.g!=null||s.x||RXB.W.has(r)){const W=RXB.st(r);W.run=s.r!=null?back(s.r):0;if(s.l!=null)W.load=back(s.l);if(s.g!=null)W.ring=back(s.g);if(s.x)RS.forEach((y,i)=>{if(s.x[i]!=null)W[y]=s.x[i];});}
     if(s.s){if(!COC.F)COC.F=new Map();COC.F.set(r,{s:s.s});}else if(COC.F)COC.F.delete(r);},
   drop(e){if(e.an&&e.o&&e.o.userData.anim===e.an)e.o.userData.anim=e.a0;const r=state&&state.items&&state.items[e.info[1]],H=e.H;if(H)H.on=0;if(r&&RXB.W.has(r))RXB.st(r).run=0;}};
-const itemOk=k=>typeof ITEM_BY!=='undefined'&&Object.hasOwn(ITEM_BY,k)||!!PLATES[k]||RSP.has(k)||!!(nameOf(k)&&nameOf(k)!==k);COC.END.push(()=>{COC.F=null;});
+const itemOk=k=>typeof ITEM_BY!=='undefined'&&Object.hasOwn(ITEM_BY,k)||!!PLATES[k]||RSP.has(k)||!!(nameOf(k)&&nameOf(k)!==k);COC.END.push(()=>{COC.F=null;ACD.his=null;});
+/* ================= plates on the small belts (12zt2-supply): one entry for each line of belts that lead into one another. Both games move the plates by the same code; the host tells what lies there when a plate comes or goes, when the fridge at the end fills up, and every 4 s. SBT.co = {belt: [plates]} at the guest's ================= */
+{const on_=new WeakMap(),LN=new Map();
+SRC.push(()=>{const D=profile.sbelts&&profile.sbelts[here()];if(!D){LN.clear();return;}const G=new Map();for(const k in D){const n=SBT.nodes.get(k);if(!n||!D[k].length)continue;let m=n,z=k;const seen=new Set();while(m.next&&!seen.has(m.k)){seen.add(m.k);m=m.next;}if(m.next){/* a ring */const a=m;z=m.k;for(let q=m.next;q!==a;q=q.next)if(q.k<z)z=q.k;m=SBT.nodes.get(z);}else z=m.k;let g=G.get(z);if(!g)G.set(z,g={m,L:[]});g.L.push(k);}
+  for(const z of LN.keys())if(!G.has(z))LN.delete(z);
+  for(const[z,g]of G){const o=objs.items.get(g.L[g.L.length>>1]);if(!o)continue;let c=LN.get(z);if(!c)LN.set(z,c={t:0,n:-1,f:0,i:['s',z],st:null});let n=0,nw=0;for(const k of g.L)for(const q of D[k]){n++;if(on_.get(q)!==c){on_.set(q,c);nw=1;}}const last=D[g.m.k]&&D[g.m.k][0],f=g.m.fridge&&last&&!sbFrRoom(g.m.fridge,last.k)?1:0;
+    if(nw||n!==c.n||f!==c.f||--c.t<0){c.n=n;c.f=f;c.t=24;let a=0;const b=[];for(const k of g.L){if(a>=80)break;const L=D[k].slice(0,80-a);a+=L.length;b.push([k,...L.flatMap(q=>[q.k,rnd(q.p*200)])]);}c.st={b,f};}
+    put(c,'s',o.position,NIL,c.st,c.i);}});
+const room=()=>{SBT.coF=new Set();const C={};for(const e of E.values())if(e.K===KIND.s&&e.B){for(const k in e.B)(C[k]=C[k]||[]).push(...e.B[k]);if(!e.st.f)SBT.coF.add(e.info[1]);}for(const k in C)C[k].sort((a,b)=>b.p-a.p);SBT.co=C;};
+KIND.s={n:()=>1,info:a=>Array.isArray(a)&&typeof a[1]==='string'&&a[1].length<90?['s',a[1]]:null,st:s=>{s=obj(s);if(!s||!Array.isArray(s.b))return null;let n=0;const b=[];for(const l of s.b.slice(0,80))if(Array.isArray(l)&&typeof l[0]==='string'&&l[0].length<90&&l[0]!=='__proto__'){const L=[];for(let i=1;i+1<l.length&&n<80;i+=2)if(typeof l[i]==='string'&&Object.hasOwn(PLATES,l[i])){n++;L.push([l[i],num(l[i+1],0,200)/200]);}b.push([l[0],L]);}return{b,f:s.f?1:0};},
+  make(){},set(e){/* the plates he has go on; only what's new is made */const old=[];if(SBT.co&&e.B)for(const k in SBT.co)for(const c of SBT.co[k])if(c.e_===e)old.push([k,c]);const B={};for(const[k,L]of e.st.b)B[k]=L.map(([d,p])=>{let j=-1,b=9;old.forEach(([q,c],i)=>{if(c.k!==d)return;const w=q===k?Math.abs(c.p-p):1.5;if(w<b){b=w;j=i;}});if(j<0)return{k:d,p,e:9e15,e_:e};const c=old.splice(j,1)[0][1];if(b>.08)c.p=p;return c;});e.B=B;
+    /* the other lines as they are now */for(const x of E.values())if(x!==e&&x.K===KIND.s&&x.B&&SBT.co){const N={};for(const k in SBT.co)for(const c of SBT.co[k])if(c.e_===x)(N[k]=N[k]||[]).push(c);x.B=N;}room();},
+  step(){},drop(e){e.B=null;e.off=1;if(SBT.co)for(const k in SBT.co){SBT.co[k]=SBT.co[k].filter(c=>c.e_!==e);if(!SBT.co[k].length)delete SBT.co[k];}}};
+COC.END.push(()=>{SBT.co=null;});}
 /* ================= belts and machines ================= */
 const mine=()=>FAC.world!=='friend',GOOD=t=>typeof t==='string'&&Object.hasOwn(FAC_GOODS,t);
 SRC.push(()=>{if(!FAC.nodes.size||FAC.world!==here())return;const fed=new Set();for(const N of FAC.nodes.values())if(N.mach)for(const l of N.outB)fed.add(l);
@@ -101792,7 +101805,7 @@ const lo=document.createElement('canvas');lo.width=W;lo.height=H;const X=lo.getC
  big=(s,y,c,k=2)=>{txt(s,W/2+k,y+k,'k',k,1);txt(s,W/2,y,c,k,1);},
  bar=(S)=>{px(0,0,W,11,'k');txt(S.sc,3,3,'y');txt('HI '+Math.max(best(S.id)[0]||0,S.sc),W/2,3,'c',1,1);for(let i=0;i<S.li;i++)spr(HEART,W-9-i*9,3);};
 const HEART=['.rr.rr.','rwrrrrr','rrrrrrr','.rrrrr.','..rrr..','...r...'];
-const best=id=>(profile.arc&&profile.arc[id])||[];ACD.best=best;
+const best=id=>ACD.his&&ACD.his[id]||(profile.arc&&profile.arc[id])||[];ACD.best=best;/* at a friend's his scores (13zy-co-6crowdb) */ACD.idOf=r=>idOf(r);
 const keep=S=>{if(S.kept||S.sc<=0)return;S.kept=1;const A=profile.arc||(profile.arc={}),L=[...(A[S.id]||[]),S.sc].sort((a,b)=>b-a).slice(0,5);S.rec=L[0]===S.sc&&!(A[S.id]||[]).includes(S.sc);A[S.id]=L;try{saveProfile();}catch(e){}};
 const hurt=(S)=>{S.li--;S.sh=.35;snd('impact-medium-soft',{g:.4,rate:1.2});if(S.li<=0){S.over=1;S.ot=0;snd('gd-whistle',{g:.12,rate:.7,dur:.9});}};
 /* ---- sparks and floating numbers, for every game ---- */
