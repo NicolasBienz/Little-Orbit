@@ -49,8 +49,8 @@ function*evening(N,there){let up=there;
   if(q&&q.f){yield*over(N,spec().up);yield{hop:q.f.p.clone(),h:.22,T:.5};}else{const d=RSL.near(V,_a.copy(N.p).normalize(),3)||N.p.clone().normalize();yield{hop:d.clone().multiplyScalar(R+V.floor(d)),h:.2,T:.5};}
   /* put somewhere else? The lot is thought through again first */let w=0;yield{pose:'look',until:dt=>(w+=dt)>4||RSL.gone||rslSave().mus!==1||stay()&&w>.4};if(!stay())break;}
  M.ph='';if(RSL.V&&!RSL.V.dead)yield{go:outside(RSL.V)};N.gone=1;}
-function*sit(N){const S={p:new V3(),f:new V3()};stool(S);M.ph='rest';M.w=M.first?pR_(2,4):pR_(12,20);M.first=0;try{sample('foley-wood-slide',{g:.16*hearK(M.at,12)});}catch(e){}
- yield{sit:S,wait:1e9,pose:'sit',each:dt=>{const c=N.cmd;if(!stay()||M.want||M.bow||atPiano()){if(M.ph==='song'&&!M.bow)hush(1);M.ph='up';c.wait=0;return;}if(objs.items.get(M.k)===M.o)stool(S);perform(N,c,dt);}};}
+function*sit(N){const S={p:new V3(),f:new V3()};stool(S);const at=S.p.clone();M.ph='rest';M.w=M.first?pR_(2,4):pR_(12,20);M.first=0;try{sample('foley-wood-slide',{g:.16*hearK(M.at,12)});}catch(e){}
+ yield{sit:S,wait:1e9,pose:'sit',each:dt=>{const c=N.cmd;if(!stay()||M.want||M.bow||atPiano()){if(M.ph==='song'&&!M.bow)hush(1);M.ph='up';c.wait=0;return;}if(objs.items.get(M.k)===M.o){stool(S);/* the stage was put elsewhere: he gets up beside the stool there */if(at.distanceToSquared(S.p)>.02){at.copy(S.p);if(N.back)N.back.copy(pos(spec().by));}}perform(N,c,dt);}};}
 /* one frame at the piano */
 function perform(N,c,dt){const V=RSL.V;M.w-=dt;
  /* a birthday at one of the tables (13n5fe4 plays the song): it's his piano that is heard */const ev=RSL.ev&&RSL.ev(),b=ev&&ev.bs==='party'&&ev.pt<12.6?ev:null;if(b){if(M.ph!=='bday'){hush(1);begin(LMS.bday());M.ph='bday';M.tap=1;}M.b=b.pt/M.spb;c.pose=M.b>25.4?'rqfin':'rqpno';return;}if(M.ph==='bday'){M.pl=null;M.S=null;M.ph='rest';M.w=pR_(5,8);}
