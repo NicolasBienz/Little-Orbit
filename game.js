@@ -97623,7 +97623,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'41df1d630b89',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'4732be6b32b2',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -99041,12 +99041,12 @@ const work=()=>{if(!host()||COB.hold()||LND.on||flight)return;let did=0,t0=now()
   if(did){try{I.draw(1e9);tidy();COB.self=1;commit();}catch(e){console.error('friends',e);}finally{COB.self=0;}I.whole();if(!fp)renderTray();}else if(COW.ack.length)I.flush();};
 /* ================= in whose hands ================= */
 let hk='';const holds=()=>{const S=new Set();if(moving&&moving.copy==null){S.add('items\n'+moving.key);for(const q of moving.seats||[])S.add('items\n'+q[0]);}if(drag&&drag.lot&&['resize','lotmove','lotturn'].includes(drag.type))S.add('lots\n'+drag.lot);if(PULL.on&&PULL.on.lot)S.add('lots\n'+PULL.on.lot);if(CUZ.on&&popSel&&['items','doors','windows'].includes(popSel.kind))S.add(popSel.kind+'\n'+popSel.key);return[...S].sort();};
-const hold=L=>{const j=L.join('|');if(j===hk)return;hk=j;if(host())took('h',L);else if(guest())CO.send('bh',L);};
+const hold=L=>{const j=L.join('\t');if(j===hk)return;hk=j;if(host())took('h',L);else if(guest())CO.send('bh',L);};
 const took=(id,L)=>{let c=0;for(const[k,v]of[...COB.hm])if(v===id&&!L.includes(k)){COB.hm.delete(k);c=1;}for(const k of L)if(!COB.hm.has(k)){COB.hm.set(k,id);c=1;}if(c||L.some(k=>COB.hm.get(k)!==id))tellS();};
 const tellS=()=>{if(host())CO.send('bs',{b:[...COB.bs],h:[...COB.hm]});mark();CO.changed();};
 CO.kind('bh',{from:'any',clean:(d,by)=>host()&&may(by)&&Array.isArray(d)&&d.length<200&&d.every(k=>typeof k==='string'&&k.length<100)?d:null,do:(d,by)=>{const g=GS(by);g.hb=now();if(!B.has(by)){B.set(by,g);COB.bs.add(by);tellS();}took(by,d);}});
 CO.kind('bs',{from:'host',clean:d=>{d=C.obj(d);const id=/^[h1-7]$/;return d&&Array.isArray(d.b)&&Array.isArray(d.h)?{b:d.b.filter(q=>id.test(q)).slice(0,8),h:d.h.slice(0,2000).filter(q=>Array.isArray(q)&&typeof q[0]==='string'&&id.test(q[1]))}:null;},do:d=>{COB.bs=new Set(d.b);COB.hm=new Map(d.h.map(q=>[q[0],q[1]]));mark();CO.changed();
-  if(COB.on)for(const k of hk?hk.split('|'):[]){const v=COB.hm.get(k);if(v&&v!==CO.id){let_go();say1(`${name(v)} has that`);break;}}}});
+  if(COB.on)for(const k of hk?hk.split('\t'):[]){const v=COB.hm.get(k);if(v&&v!==CO.id){let_go();say1(`${name(v)} has that`);break;}}}});
 const other=(t,k)=>{if(!CO.role)return'';const v=COB.hm.get(t+'\n'+k);return v&&v!==CO.id?v:'';},free=(t,k)=>{const v=other(t,k);if(v){say1(`${name(v)} has that`);return false;}return true;};
 /* a click on something that isn't his, or that somebody else holds */
 const mayTake=(t,k)=>{if(!CO.role||!state)return true;if(!free(t,k))return false;if(!COB.on)return true;const y=t==='lots'?noLot(k):no(t,k,state[t]&&state[t][k]);if(y){say1(why(y));return false;}if(t==='items')for(const q of topsOn(k,state.items[k]||{})){const z=no('items',q,state.items[q]);if(z){say1(why(z));return false;}}return true;};
@@ -99072,7 +99072,7 @@ COB.seat=(q,w,btn)=>{if(!q.m){q.m=btn('coKick coMay','',()=>{const on=!may(w.id)
 COB.bar=(el,btn)=>{const e=el('div','coBar');e.setAttribute('role','radiogroup');e.setAttribute('aria-label','Friends may build');e.append(el('span','','Friends may build'));const L=['Off','The ones I choose','Everybody'].map((x,i)=>{const b=btn('coKick',x,()=>{cue(i?'swap':'off');COB.mode(i);});b.setAttribute('role','radio');e.append(b);return b;});e.up=()=>L.forEach((b,i)=>{b.classList.toggle('on',mode()===i);b.setAttribute('aria-checked',mode()===i);});return e;};
 /* ================= every frame, four times a second ================= */
 let sT=0;const beat=()=>{if(host()){for(const p of CO.P.values())if(p.here)info(p,GS(p.id));tell();for(const[id,g]of B)if(now()-(g.hb||0)>7000)dropB(id);if(asked.size){for(const id of asked.keys())if(!CO.P.has(id))asked.delete(id);ask();}if(document.hidden)work();}mark();};
-CO.tick.push(dt=>{if(host()){if(GO.size)work();hold(fp?[]:holds());return;}if(!guest())return;if(COB.on){if(fp||!there()){COB.off();return;}hold(holds());/* a sign of life, with what he holds: without it (his line is broken) the host lets go of it */if(now()-sT>2000){sT=now();CO.send('bh',hk?hk.split('|'):[]);}}});
+CO.tick.push(dt=>{if(host()){if(GO.size)work();hold(fp?[]:holds());return;}if(!guest())return;if(COB.on){if(fp||!there()){COB.off();return;}hold(holds());/* a sign of life, with what he holds: without it (his line is broken) the host lets go of it */if(now()-sT>2000){sT=now();CO.send('bh',hk?hk.split('\t'):[]);}}});
 CO.pulse.push(()=>{beat();wrapOut();});
 {const c0=commit;commit=function(){const r=c0.apply(this,arguments);if(CO.role==='host')keepH();if(COB.on&&!COB.self)try{COB.after?COB.after(mine):mine();}catch(e){console.error('friends build',e);}else if(host()&&!COB.self&&COB.after)try{COB.after(null);}catch(e){console.error('friends build',e);}return r;};}
 CO.when('leave',id=>{if(!host()){return;}GO.delete(id);ok.delete(id);asked.delete(id);TL.delete(id);if(B.has(id)||COB.bs.has(id)||[...COB.hm.values()].includes(id))dropB(id);ask();});

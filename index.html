@@ -1797,13 +1797,14 @@ body:has(#frPan:not([hidden])) #bpTip{display:none}
 #cobAsk button{font:inherit;color:#14112b;border:2.5px solid #14112b;border-radius:11px;background:#ffd24a;padding:5px 13px 6px;cursor:pointer;display:flex;align-items:center;gap:8px}
 #cobAsk .no{background:none;border-color:transparent;padding:3px 8px;font-size:20px;line-height:1}
 #cobAsk button:hover{filter:brightness(1.08)}#cobAsk button:focus-visible{outline:3px solid #2a7de1;outline-offset:2px}
-#cobAsk kbd{font:600 13px/1 Fredoka,system-ui;border:2px solid #14112b;border-radius:6px;background:#fff8e6;padding:3px 6px}
+#cobAsk span,#cobAsk button{white-space:nowrap}#cobAsk kbd{min-width:1.1em;text-align:center;font:600 13px/1 Fredoka,system-ui;border:2px solid #14112b;border-radius:6px;background:#fff8e6;padding:3px 6px}
 :is(body.title,body.intro) #cobAsk{display:none}
 #menuCo .coBar{display:flex;flex-wrap:wrap;align-items:baseline;gap:calc(4*var(--u)) calc(26*var(--u));margin:calc(14*var(--u)) calc(8*var(--u)) 0 calc(6*var(--u));color:var(--cr);font-size:max(calc(27*var(--u)),14.5px)}
 #emPage #menuCo .coBar .coKick{font-size:max(calc(25*var(--u)),14px)}
 #emPage #menuCo .coKick.on{color:var(--yel);background-image:var(--em-under);opacity:1}
 #emPage #menuCo .coKick.ask{color:var(--cr);background-image:var(--em-under);opacity:1}
 #menuCo .coMay[hidden]{display:none!important}
+#emPage #menuCo .coMay:is(:hover,:focus-visible){color:var(--yel);background-image:var(--em-under)}
 /* friends on the same planet: the names over their heads and what they say (13zy-co-4people). The names look like a party's (z-party.css), the bubbles like the players' in the city (z-players.css) */
 #coNames{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
 #coNames span{position:absolute;left:0;top:0;width:max-content;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 9px 3px;border-radius:11px;border:2.5px solid #14112b;background:#ffd84a;color:#14112b;font:600 15px/1.15 Fredoka,system-ui,sans-serif;transform-origin:50% 100%}

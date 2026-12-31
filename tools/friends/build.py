@@ -92,7 +92,7 @@ def rubbish():
     for q in J:b(f"(()=>{{const LL='{L}';let N=(window.nn=(window.nn||COB.stat().sent)+1);const m={q};if(!(m&&m.n===N))window.nn--;CO.send('bw',m);return 1}})()")
     time.sleep(1.5);ok(s()==s0,'something has changed: '+s()[:300]+' / '+s0[:300]);say('   ',b('nn-COB.stat().sent'),'wishes of rubbish, the host is at',a('JSON.stringify(COB.stat().q)'))
     # he goes home and comes again: the numbers start anew
-    b('CO.home()');until(b,"!COV.on&&!CO.role&&!flight&&!LND.on&&!!fp&&!fp.inRocket",'true',150);time.sleep(1);start();L=b('bLot(5,5)');k=b(f"bPut('{L}','table',2,2)");settle();ok(a(f"!!state.items['{k}']")=='true','the good one after it');money()
+    b('CO.home()');until(b,"!COV.on&&!CO.role&&!flight&&!LND.on&&!!fp",'true',100);out(False);time.sleep(1);start();L=b('bLot(5,5)');k=b(f"bPut('{L}','table',2,2)");settle();ok(a(f"!!state.items['{k}']")=='true','the good one after it');money()
 @case
 def land():
     """a path, a lake filled in, a power line, a conveyor belt, a bridge; both at once"""
@@ -126,6 +126,13 @@ def paste():
     """200 walls at once"""
     start();L=b('bLot(6,6)');b(f"window.w200=(()=>{{const L='{L}',N=[];for(let l=0;l<3;l++)for(let i=0;i<6;i++)for(let j=0;j<=6;j++)N.push({{lot:L,i,j,d:0,l,style:'log'}},{{lot:L,i:j,j:i,d:1,l,style:'log'}});return N.slice(0,200)}})();begin();wallsPay(w200);changed();for(const w of w200)state.walls[wk(w.lot,w.i,w.j,w.d,w.l)]=w;houseRedo();commit();1");t=time.time();until(a,f"Object.values(state.walls).filter(w=>w.lot==='{L}').length",'200',8,.05);say('   200 walls after',round(time.time()-t,2),'s');settle();money();b('undo();1');settle();ok(a(f"Object.values(state.walls).filter(w=>w.lot==='{L}').length")=='0','undo of 200');money()
 
+@case
+def switches():
+    """the switches in the friends' page, clicked: the ones I choose, one of them, everybody, off"""
+    start(0,False);post('/size','1280,720');a("if(!fp)backHere();document.querySelector('#menuWrap').hidden&&openMenu();document.getElementById('menu').getAnimations().forEach(x=>x.finish());1");key('',['step',2]);time.sleep(.6);r=a("(()=>{const w=[...document.querySelectorAll('#menu button,#menu a')].find(e=>/friends/i.test(e.textContent)&&e.offsetParent);if(!w)return'';w.id='mfr';return 1})()");key('',['press','#mfr'],['step',2]);time.sleep(.8)
+    for i,want in((1,1),(2,2),(0,0),(1,1)):r=key('',['press',f'.coBar button:nth-of-type({i+1})'],['step',1]);ok(r=='ok'and a('COB.see().mode')==str(want),f'switch {i}: {r} '+a('JSON.stringify(COB.see())'))
+    time.sleep(.6);a('COB.allow("1",false);1');time.sleep(.6);ok(b('COB.may()')=='false','he may already');shot('','switch1');r=key('',['press','.coMay'],['step',1]);ok(a('JSON.stringify(COB.see().who)')=='{"1":1}','the switch beside the name '+r);until(b,'COB.may()','true',6);ok(b('COB.may()')=='true','he may not');time.sleep(.6);shot('','switch2');a("closeMenu();1");post('/size','640,360')
+
 MOUSE="""(()=>{const W=window;W.mView=L=>{const F=LF.get(L),r=state.lots[L],V=THREE.Vector3;cam.f.copy(lp(F,r.w/2,r.h/2,0)).normalize();const ez=F.ez.clone();cam.f.applyAxisAngle(F.ex,3/R).normalize();cam.t.copy(ez).multiplyScalar(-1);cam.t.addScaledVector(cam.f,-cam.t.dot(cam.f)).normalize();cam.dist=20;cam.pitch=.95;flyTo=null;return 1;};
 W.mPt=(L,i,j,h=.05)=>{camera.updateMatrixWorld();const v=lp(LF.get(L),i,j,h).clone().project(camera);return JSON.stringify([Math.round((v.x+1)/2*innerWidth),Math.round((1-v.y)/2*innerHeight)]);};
 W.mCard=n=>{const b=[...document.querySelectorAll('.bmC')].find(b=>b.offsetParent&&(b.textContent||'').trim().startsWith(n));if(!b)return'';document.querySelectorAll('#mc').forEach(e=>e.removeAttribute('id'));b.id='mc';return 1;};return 1;})()"""
@@ -135,8 +142,13 @@ def menu(kind):
     n=lambda t:int(a(f"Object.values(state.{t}).filter(r=>r.lot==='{A}').length"))
     def pick(word,name):
         if kind=='belt':
-            b(f"BMN.set('belt');1");x=b(f"(()=>{{const e=BMN.find?null:null;return''}})()");b(f"doAct('{word}');renderTray();1");key('/b',['belt',10]);return
-        r=key('/b',['press','.bmQ input[type=search]']);b("document.activeElement.value='';1");key('/b',['type',name],['belt',8]);time.sleep(.5);ok(b(f"mCard('{name}')")=='1',kind+': no card '+name+' '+b("[...document.querySelectorAll('.bmC')].filter(e=>e.offsetParent).slice(0,6).map(e=>e.textContent.trim().slice(0,20)).join('|')"));r=key('/b',['press','#mc']);ok(r=='ok',r)
+            b(('doAct("tool:wall");'if word[0]=='w'else"BELT.cat='house';BELT.room='living';BELT.view='room';BELT.key='';")+'renderTray();1');key('/b',['belt',40]);time.sleep(.5)
+            q=b(f"(()=>{{const e=[...document.querySelectorAll('#beltLabels>*')].find(e=>e.textContent.startsWith('{name}')&&e.getBoundingClientRect().left>0&&e.getBoundingClientRect().right<innerWidth);if(!e)return'';const r=e.getBoundingClientRect();return JSON.stringify([Math.round(r.left+r.width/2),Math.round(r.top-28)])}})()")
+            if q:key('/b',['click',*json.loads(q)],['belt',6])
+            say('    on the belt',name,q or'not in sight: '+b("[...document.querySelectorAll('#beltLabels>*')].slice(0,9).map(e=>e.textContent.slice(0,16)).join('|')"),'tool',b('tool'))
+            if b('tool')!=word.split(':')[0]or not q:b(f"doAct('{word}');renderTray();1");key('/b',['belt',10])
+            return
+        b("document.querySelectorAll('#mq').forEach(e=>e.removeAttribute('id'));[...document.querySelectorAll('.bmQ input[type=search]')].find(e=>e.getClientRects().length).id='mq';1");r=key('/b',['press','#mq']);ok(b("document.activeElement.id")=='mq','the search is not open '+r);b("document.activeElement.value='';1");key('/b',['type',name],['belt',8]);time.sleep(.5);ok(b(f"mCard('{name}')")=='1',kind+': no card '+name+' '+b("[...document.querySelectorAll('.bmC')].filter(e=>e.offsetParent).slice(0,6).map(e=>e.textContent.trim().slice(0,20)).join('|')"));r=key('/b',['press','#mc']);ok(r=='ok',r)
     pick('item:table','Table');p=pt(A,2.5,2.5);key('/b',['move',p[0]-6,p[1]],['step',4],['click',*p],['step',4]);settle();ok(n('items')==1,f"{kind}: {n('items')} things by mouse, tool "+b('tool')+' '+b("TL.slice(-2).join('|')"));money()
     pick('wall:wbrik','Red brick');J_=min((1,5),key=lambda j:pt(A,2,j)[1]);q=pt(A,1,J_);r=pt(A,4,J_);key('/b',['step',3],['drag',*q,*r],['step',4]);settle();ok(n('walls')>=2,f"{kind}: {n('walls')} walls by mouse, tool "+b('tool')+' '+b("TL.slice(-2).join('|')"));money();shot('/b','menu-'+kind)
     # selecting, customizing, moving, storing, taking back
@@ -159,6 +171,22 @@ def menu_belt():
     """the conveyor belt menu"""
     menu('belt')
 
+@case
+def pulls():
+    """a wall pulled, a lot made bigger and smaller, a lot with a house on it moved by the mouse, while the host builds next to it; each taken back"""
+    start();b(MOUSE);post('/b/size','1100,680');L=b('bLot(5,5)');A=a('bLot(4,4,2)');settle();b(f"bRoom('{L}',1,1,4,4)");b(f"bPut('{L}','table',2,2)");b(f"bFloor('{L}',1,1,4,4,'fherr')");settle();n=lambda:a(f"JSON.stringify([state.lots['{L}'].w,state.lots['{L}'].h,...['walls','floors','items'].map(t=>Object.values(state[t]).filter(r=>r.lot==='{L}').length),Math.round(state.credits)])");n0=n();say('   ',n0)
+    for what,js in(('a wall',f"PULL.mk.wall(wk('{L}',4,1,1,0),1)"),('the lot',f"PULL.mk.lot('{L}','px')"),('the lot smaller',f"PULL.mk.lot('{L}','nx')")):
+        k=-1 if'smaller'in what else 1;r=b(f"(()=>{{const P=PULL.go({js},{k});const r=(P.k!=null?P.k:'')+' '+(P.why||'');PULL.end(P);return r}})()");a(f"bPut('{A}','chair',{1+k},1)");settle();say('   ',what,r,n());ok(n()!=n0,what+' not pulled: '+r);money();c=int(a('bCr()'));b('undo();1');settle();x=json.loads(n());ok(x[:5]==json.loads(n0)[:5],what+' not taken back '+str(x)+' '+n0);money();b("closePop();deselectLot&&deselectLot();1")
+    c0=json.loads(a(f"JSON.stringify(state.lots['{L}'].c)"));b(f"setTool('pick');mView('{L}');selLot='{L}';showArrows();1");key('/b',['step',4]);b(f"mView('{L}');selLot='{L}';showArrows();1");key('/b',['step',2]);p=pt(L,2.5,2.5,.35);b('window.TL=[];1');key('/b',['move',*p],['down',*p]);d=b("drag?drag.type:'-'")
+    for x in(20,60,120,190):key('/b',['move',p[0]+x,p[1]-10])
+    until(a,f"COB.hm.get('lots\\n{L}')",'1',8);ok(a(f"COB.hm.get('lots\\n{L}')")=='1','the host may pull the same lot, '+d);a(f"bPut('{A}','table',2,3)");key('/b',['up',p[0]+190,p[1]-10],['step',3]);settle();c1=json.loads(a(f"JSON.stringify(state.lots['{L}'].c)"));say('   dragged:',d,b("TL.join('|')"));ok(c0!=c1,'the lot did not move');money();b('undo();1');settle();ok(json.loads(a(f"JSON.stringify(state.lots['{L}'].c)"))==c0,'the lot is not back')
+@case
+def closed():
+    """the host closes his planet while the guest builds and holds a sofa: the guest flies home, the sofa stands where it was, the host keeps everything"""
+    start();L=b('bLot(5,5)');k=b(f"bPut('{L}','sofa2',2,2)");settle();w=b(f"JSON.stringify(state.items['{k}'])");b(f"startMove('{k}');1");time.sleep(.6);a('CO.shut();1');until(b,'COB.on','false',15);until(b,"!COV.on&&!CO.role&&!flight&&!LND.on&&!!fp",'true',120);ok(a(f"!!state.items['{k}']")=='true','the sofa is gone at the host');ok(a('COB.bs.size+COB.hm.size+undoStack.filter(q=>q[0]!="~"&&q[0]!="{").length')=='0','something is left over');ok(b("moving?1:0")=='0'and b('CREATIVE===false&&COB.real===null')=='true','something is left over at the guest');out(False)
+    # alone again: undo is as it was
+    x=a(f"bPut('{L}','table',4,4)");a('undo();1');ok(a(f"!!state.items['{x}']")=='false','undo when alone');a('redo();1');ok(a(f"!!state.items['{x}']")=='true','redo when alone')
+
 def look():
     say('   guest:',b('JSON.stringify([COB.stat(),TL.slice(-5)])')[:900]);say('   host:',a('JSON.stringify([COB.stat(),COB.see(),TL.slice(-5),CO.home1()])')[:900])
 if __name__=='__main__':
@@ -168,7 +196,7 @@ if __name__=='__main__':
     for n in NAMES or C:
         if n=='home':continue
         BAD.clear();say(n,'·',C[n].__doc__.split('\n')[0]);t=time.time()
-        try:C[n]();settle()
+        try:C[n]();n=='closed'or settle()
         except Exception as e:ok(False,repr(e)[:400])
         if BAD:look()
         if not errs()and'monkeyUpdate'not in post('/b/errs')+post('/errs'):BAD.append('page errors')
