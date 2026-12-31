@@ -114,11 +114,11 @@ PNET.toons=(dt,L,F,beat=-1)=>{const on=new Set();if(TOON.tpl)for(const r of L.sl
 PNET.toonN=()=>TN.size;PNET.TN=TN;
 /* ================= his own dance: the same moves for everybody ================= the layer of 13zy-moves (st.mv) */
 const Z_=new V3(0,0,1),ft=(x,y,z,th,tw)=>({p:[x,y,z],th,tw,kx:.4}),S=Math.sin,A=Math.abs;
-PTY.dancePose=b=>{const w=PI*b,s=S(w),h=S(w/2),n=Math.floor(b/8)%3,up=A(Math.cos(w)),y=.02,r=Math.max(0,s),l=Math.max(0,-s);const base={k:1,ax:Z_,drop:.02+.06*(1-up),x:.05*s,an:.05*s,ub:[.05,.26*s,.09*s],yaw:.18*s,pit:-.06,fk:1};
+PTY.dancePose=b=>{const w=PI*b,s=S(w),h=S(w/2),n=Math.floor(b/8)%3,up=A(Math.cos(w)),y=.02,r=Math.max(0,s),l=Math.max(0,-s);const base={q:['p',b],k:1,ax:Z_,drop:.02+.06*(1-up),x:.05*s,an:.05*s,ub:[.05,.26*s,.09*s],yaw:.18*s,pit:-.06,fk:1};
   if(n===0)return{...base,pi:.75,pid:.55*s,ab:.42,el:1.25,ti:.3,feet:[ft(-.13,y+.09*l,.02+.05*l,.35*l,.4),ft(.13,y+.09*r,.02+.05*r,.35*r,.4)]};
   if(n===1)return{...base,pi:2.5+.2*up,pid:.12*s,ab:.45+.18*h,el:.35,ti:.1,an:.12*s,feet:[ft(-.15,y+.03*l,0,.2*l,.5),ft(.15,y+.03*r,0,.2*r,.5)]};
   return{...base,x:0,an:0,ub:[.12*A(h),.34*s,0],pi:.5+.3*h,pid:1.0*s,ab:.30,el:.9,ti:.2,feet:[ft(-.10,y+.22*l,.26*l,-.4*l,.2),ft(.10,y+.22*r,.26*r,-.4*r,.2)]};};
-PTY.clapPose=t=>{const s=.5+.5*S(t*17);return{k:1,drop:.012*s,pi:1.12,pid:0,ab:-.20+.34*s,el:.95,ti:.7,ub:[.05,0,.03*S(t*8.5)],pit:-.08,yaw:.1*S(t*2),lid:0};};
+PTY.clapPose=t=>{const s=.5+.5*S(t*17);return{q:['k',t],k:1,drop:.012*s,pi:1.12,pid:0,ab:-.20+.34*s,el:.95,ti:.7,ub:[.05,0,.03*S(t*8.5)],pit:-.08,yaw:.1*S(t*2),lid:0};};
 {const z0=zenSt;zenSt=function(st){const r=z0(st);if(!fp||r.zen||r.dv||r.wr||r.lie||r.bath||r.sit||r.swim||r.air||r.board||r.trip!=null||r.mv||fp.emote!=null)return r;const T_=performance.now();if(r.speed>.12){PTY.dances=0;return r;}const b=PTY.beat?PTY.beat():-1;if(PTY.hop>T_||PTY.dances){r.mv=PTY.dancePose(b>=0?b:T_/500);r.speed=0;r.run=0;r.held=null;}else if(PTY.clapT>T_){r.mv=PTY.clapPose(T_/1000);r.speed=0;r.run=0;r.held=null;}return r;};}
 PTY.beat=()=>{const V=PTY.V();return V&&V.beat>=0?V.beat:-1;};
 /* ================= every frame ================= */

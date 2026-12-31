@@ -30,7 +30,7 @@ const isCar=r=>!!r&&r.type==='beetle'&&!r.bp,ours=()=>!state.visit||state.visit=
 INV.push(['carkey','Car key']);HOT_TOOLS.add('carkey');
 ICON.carkey=IVI('<path d="M18 13 27.500 22.500l-1 4-4-.300-.300-3-3-.300-.300-3-3-3Z" fill="#c3cad2"/><path d="M4 9.500C4 5 7.500 3 11 3s8 2 8 7-3.500 8.500-8 8.500-7-4.500-7-9Z" fill="#f26a12"/><path d="M7.200 9.800c0-2.500 1.800-4 4-4" stroke="#ffb27a" stroke-width="1.600" fill="none"/><path d="M8 13.200h6.500l-.800-2.600h-4.900Z" fill="#fff6e0"/>');
 const give=n=>{profile.res.carkey=n;if(!n){for(let i=0;i<6;i++)if(profile.hot[i]==='carkey')profile.hot[i]=null;}else if(!profile.hot.includes('carkey')){const i=profile.hot.findIndex(k=>!k);if(i>=0)profile.hot[i]='carkey';}hotSig='';renderHot();renderInv();saveProfile();};
-const keyTick=()=>{try{if(!fp||intro||flight||CAR.on||!ours())return;let L=null;for(const k in state.items)if(isCar(state.items[k])&&!state.items[k].tmp){L=state.items[k];break;}const at=state.visit||'home',C=profile.carIs;
+const keyTick=()=>{try{if(!fp||intro||flight||CAR.on||!ours()||COV.on)return;let L=null;for(const k in state.items)if(isCar(state.items[k])&&!state.items[k].tmp){L=state.items[k];break;}const at=state.visit||'home',C=profile.carIs;
  if(L){const lk=JSON.stringify(L.lk||null);if(!C||C.w!==at||C.lk!==lk||C.cu!==L.cu){profile.carIs={w:at,lk,cu:L.cu};saveProfile();}if(!(profile.res.carkey>0)){give(1);toast('Car key · click with it on any planet and your car comes to you',true);}}
  else if(C&&C.w===at){profile.carIs=null;if(profile.res.carkey>0)give(0);}}catch(e){if(!window._ckE){window._ckE=1;console.error(e);}}};setInterval(keyTick,2000);
 /* the parachute: twelve panels in two colours, its strings, its edge scalloped */
