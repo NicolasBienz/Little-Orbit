@@ -96004,7 +96004,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'191f20fe8770',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'212dd575e820',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -96384,9 +96384,9 @@ CO.kind('cwq',{clean:d=>d===1?1:null,do:(d,by)=>{const g=G.get(by);if(g&&now()-(
 const E=COC.E,MAXE=900;let root=null,lostAt=0,askT=0;
 const mAt=(m,n)=>Array.isArray(m)&&n&&m.length===n&&m.every(x=>typeof x==='number'&&isFinite(x)&&Math.abs(x)<=9e4)?m.map(Math.round):null;
 const drop=(e,now)=>{E.delete(e.id);e.off=1;try{e.K.drop(e,now);}catch(x){console.error('crowd',x);}};
-const wipe=()=>{for(const e of[...E.values()])drop(e,1);E.clear();for(const f of COC.END)f();if(root){root.removeFromParent();RSP.leave(root);root=null;COC.root=null;}};COC.END=[];COC.wipe=wipe;
+const wipe=()=>{for(const e of[...E.values()])drop(e,1);E.clear();for(const f of COC.END)f();if(root){root.removeFromParent();RSP.leave(root);root=null;COC.root=null;WX.n=null;}};COC.END=[];COC.wipe=wipe;
 const on=()=>CO.at()&&COV.there&&COV.there();
-const begin=()=>{if(root)return;root=COC.root=new THREE.Group();root.name='crowd';scene.add(root);};
+const begin=()=>{if(root)return;root=COC.root=new THREE.Group();root.name='crowd';scene.add(root);WX.n=null;/* his weather, not ours from before */};
 const T0=T=>{let d=T-CO.now()%MOD;if(d>MOD/2)d-=MOD;if(d<-MOD/2)d+=MOD;return CO.now()+d;};/* the host's time of a message on our clock of his */
 const place=(e,T,m,rest)=>{const B=e.b,l=B[B.length-1];if(!l){B.push([T,m]);return;}if(T<=l[0]){if(rest&&same(l[1],m))return;if(rest)l[1]=m;return;}const g=T-l[0];
   /* he stood still until just now */if(g>900)B.push([T-e.g,l[1]]);else{e.g+=(Math.max(120,g)-e.g)*.3;}B.push([T,m]);if(B.length>12)B.splice(0,B.length-12);};

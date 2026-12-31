@@ -42,9 +42,9 @@ CO.kind('cwq',{clean:d=>d===1?1:null,do:(d,by)=>{const g=G.get(by);if(g&&now()-(
 const E=COC.E,MAXE=900;let root=null,lostAt=0,askT=0;
 const mAt=(m,n)=>Array.isArray(m)&&n&&m.length===n&&m.every(x=>typeof x==='number'&&isFinite(x)&&Math.abs(x)<=9e4)?m.map(Math.round):null;
 const drop=(e,now)=>{E.delete(e.id);e.off=1;try{e.K.drop(e,now);}catch(x){console.error('crowd',x);}};
-const wipe=()=>{for(const e of[...E.values()])drop(e,1);E.clear();for(const f of COC.END)f();if(root){root.removeFromParent();RSP.leave(root);root=null;COC.root=null;}};COC.END=[];COC.wipe=wipe;
+const wipe=()=>{for(const e of[...E.values()])drop(e,1);E.clear();for(const f of COC.END)f();if(root){root.removeFromParent();RSP.leave(root);root=null;COC.root=null;WX.n=null;}};COC.END=[];COC.wipe=wipe;
 const on=()=>CO.at()&&COV.there&&COV.there();
-const begin=()=>{if(root)return;root=COC.root=new THREE.Group();root.name='crowd';scene.add(root);};
+const begin=()=>{if(root)return;root=COC.root=new THREE.Group();root.name='crowd';scene.add(root);WX.n=null;/* his weather, not ours from before */};
 const T0=T=>{let d=T-CO.now()%MOD;if(d>MOD/2)d-=MOD;if(d<-MOD/2)d+=MOD;return CO.now()+d;};/* the host's time of a message on our clock of his */
 const place=(e,T,m,rest)=>{const B=e.b,l=B[B.length-1];if(!l){B.push([T,m]);return;}if(T<=l[0]){if(rest&&same(l[1],m))return;if(rest)l[1]=m;return;}const g=T-l[0];
   /* he stood still until just now */if(g>900)B.push([T-e.g,l[1]]);else{e.g+=(Math.max(120,g)-e.g)*.3;}B.push([T,m]);if(B.length>12)B.splice(0,B.length-12);};
