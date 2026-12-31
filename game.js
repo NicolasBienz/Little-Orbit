@@ -71781,6 +71781,224 @@ finAdd('ldmir','Soft white','n',0xf4f1ff,{i:1.5});finAdd('ldbul','Warm bulbs','n
 for(const[id,d,re]of[['mirled','ldmir',/^mir_halo$/],['mirvan','ldbul',/^mir_bulb$/]]){const it=ITEM_BY[id];if(!it||!it.fpop)continue;it.fpop=[...it.fpop,['led','Light',[d,...FSETS.LED],d]];const m0=it.make;it.make=function(rec,...a){const G=m0.call(this,rec,...a),c=rec&&rec.led;if(c&&c!==d&&DFIN[c])G.traverse(o=>{if(o.isMesh&&o.material&&re.test(o.material.name||''))o.material=finMat(c);});return G;};}
 {const s0=styLampOf;styLampOf=function(rec){const l=s0(rec),c=l&&rec.led;if(!c||!DFIN[c]||!DFIN[c].ld||rec.type!=='mirled'&&rec.type!=='mirvan')return l;const key=c+'|'+l.join();let q=LL.get(key);if(!q){const col=C3(DFIN[c].c);q=[pale(col).getHex(),l[1]*kLum(col),l[2],l[3],0,l[5]||0];q.led=c;q.ck=ck(c);LL.set(key,q);}return q;};}
 }
+/* ---------- strip lights: the kit (13zx-led2; the things: 13zx-led3 on walls and ceilings, 13zx-led4 on floors and the light shapes) ----------
+   A strip is an 'LED' lamp of the kind 'strip' (13zx-led): its light is the slot n, whatever its colour. Everything that shines on it is ONE mesh in ONE shader program for all strips.
+
+   HOW THE LIGHT IS DRAWN: the shape's uv say what it is (put it with {gr:'u'}): u = metres along it, v = the kind + 8·axis + 32·half + how far across (0 to 1).
+     kinds (LST.K): milk a milky cover or neon flex · tape the bare strip with its chips · rope bulbs in a clear hose · pix a tube of pixels · hid light on what's round a hidden strip · spot a round glass (v = from its middle to its rim) · edge the edge of a clear sheet
+     axis: 0 = where along itself (u), 1 = where in the world along the model's x, 2 = along its y: so rainbow and running light go on from one piece to the next. One wave is 2 m, a tile. half: moved by half a wave (LST.half: lots with an odd and an even side)
+   THE LOOK IS ONE FINISH: 'ls~colour~second colour~mode~speed~brightness' (LST.id), made by finMat when it's first asked for, with its dark twin (lampOffM). Modes: s b c k m of the LEDs, and r rainbow, u running light, t two colours, z sparkle (rows added in styRows).
+   THE SOFT LIGHT ON THE WALL (LST.wash): thin cards of added light on the wall, the ceiling and the floor beside a strip, cut where the wall ends and in the wall's own colour. Straight pieces are worked out in the shader, two side by side add up to one longer one; figures (heart, honeycomb) have a small picture of their light (LST.field).
+   LENGTH AND PLACE of the wall strip (rec.ln metres): see LST.fit. LST.kin: the strips that belong together (one switch for all, one look for all). LST.round: along all walls of the room. */
+var LST={on:new Set(),K:{milk:0,tape:1,rope:2,pix:3,hid:4,spot:5,edge:6},SP:{s:.5,n:1,q:2},far:26,sp:null,ver:-1};
+{const PI=Math.PI,TAU=PI*2,C3=c=>new THREE.Color(c),PALE=C3(0xfff4e4),F3=(a,n)=>new THREE.Float32BufferAttribute(a,n),{V}=SHP;
+/* ================= the look as one finish ================= */
+const MD={s:0,b:0,c:0,k:0,m:0,r:1,u:2,t:3,z:4},NEW={r:'Rainbow',u:'Running light',t:'Two colours',z:'Sparkle'},own=L=>L.lx&&NEW[L.lx];
+LST.id=L=>{const c=L.n,m=L.lx&&(LED.MODE[L.lx]||NEW[L.lx])?L.lx:'s',b=LED.BR[L.lb]?L.lb:'n',d=m==='t'?L.n2||'ldneu':c,v='bcrutz'.includes(m)&&LST.SP[L.lv]?L.lv:'n',id=['ls',c,d,m,v,b].join('~');if(!DFIN[id]){const f=DFIN[c];finAdd(id,f.name,'n',f.c,{ld:1,lst:1,fx:m,br:LED.BR[b],i:2,base:c,b2:d,sp:LST.SP[v]});}return id;};
+{const l0=LED.look;LED.look=(def,L)=>{if(!LST.on.has(def.id)||!L.n)return l0(def,L);const id=LST.id(L);return{...L,n:id,led:id};};}
+{const c0=LED.ck;LED.ck=id=>{const f=DFIN[id];return f.lst?f.fx==='r'||f.fx==='c'||f.fx==='t'&&!/^ld(wrm|neu|col)$/.test(f.b2)||!/^ld(wrm|neu|col)$/.test(f.base)?1:0:c0(id);};}
+/* what it gives as a whole just now: for the pool's light and the room */
+const N=new Map();
+{const n0=LED.now;LED.now=id=>{const f=DFIN[id];if(!f.lst)return n0(id);const t=LED.T.value;let q=N.get(id);if(!q)N.set(id,q={c:C3(f.c),p:C3(0),c0:C3(f.c),d:C3(DFIN[f.b2].c),hs:C3(f.c).getHSL({}),k:1,t:-1});if(q.t===t)return q;q.t=t;const b=f.br,s=t*f.sp;q.k=b;
+   if(f.fx==='b')q.k=b*(.30+.70*Math.pow(.5-.5*Math.cos(s*TAU/5.6),1.25));
+   else if(f.fx==='c')hue(q.c,q.hs.h+s/26);
+   else if(f.fx==='k')q.k=b*(.80+.12*Math.sin(t*5.1)*Math.sin(t*3.3+1)+.08*Math.sin(t*9.7+2)*Math.sin(t*4.1));
+   else if(f.fx==='m'){const[a,n]=LED.beat();q.k=b*(.46+.62*a);if(q.hs.s>.35)q.c.setHSL((q.hs.h+(n%4)*.045-.06+1)%1,q.hs.s,q.hs.l);}
+   else if(f.fx==='r')hue(q.c,.5-s*.12).lerp(PALE,.45);else if(f.fx==='u')q.k=b*.62;else if(f.fx==='t')q.c.copy(q.c0).lerp(q.d,.5);else if(f.fx==='z')q.k=b*.75;
+   q.p.copy(q.c).lerp(PALE,.55);return q;};}
+const _h=C3(0),hue=(c,h)=>{h=((h%1)+1)%1;c.setHSL(h,1,.5);_h.setHSL((h+.02*Math.sin(h*TAU*3)+1)%1,1,.5);return c.lerp(_h,.5);};
+/* ================= the rows ================= */
+{const r0=styRows;styRows=function(def,st){const R=r0(def,st);if(R.lst||!LST.on.has(def.id))return R;R.lst=1;for(let i=R.length;i--;)if(/^l[xbv]$|^n2$/.test(R[i][0]))R.splice(i,1);const M={...LED.MODE,...NEW},d=st.d||{},at=R.findIndex(r=>r[0]==='n')+1,c2=[...FSETS.LED];
+   R.splice(at,0,['n2','Second colour',c2,d.n2||'ldpin']);R.push(['lx','Mode',Object.keys(M),d.lx||'s',M,1],['lv','Speed',['s','n','q'],'n',{s:'Slow',n:'Normal',q:'Fast'},1],['lb','Brightness',Object.keys(LED.BRI),d.lb||'n',LED.BRI,1]);return R;};}
+{const h0=styHid;styHid=function(def,L,k){if(LST.on.has(def.id)){const m=L.lx||'s';if(k==='n2')return m!=='t';if(k==='lv')return!'bcrutz'.includes(m);if(k==='n')return m==='r';const st=def.sty.by[L.s];if(st.hid&&st.hid.includes(k))return true;}return h0(def,L,k);};}
+/* ================= the shader ================= */
+const GL=`
+uniform vec3 uL1,uL2;uniform vec4 uLm,uLn;uniform float uLt;
+float lsW(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}
+vec3 lsHue(float h){vec3 c=clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);c=c*c*(3.-2.*c);return c*c*.94+.06*c;}
+float lsH(float n){return fract(sin(n*127.1+311.7)*43758.5453);}
+/* its colour and how bright at p, metres along the wave; n: which lamp of the strip */
+vec4 lsAt(float p,float n){float t=uLt*uLm.y,m=uLm.x;if(m<.5)return uLn;if(m<1.5)return vec4(lsHue(fract(p*.5-t*.12)),uLn.a);
+ if(m<2.5){float x=fract(p*.5-t*.35);return vec4(uL1,uLn.a*(.17+1.15*x*x*x*(1.-lsW(.90,1.,x))));}
+ if(m<3.5)return vec4(mix(uL1,uL2,lsW(.22,.78,.5-.5*cos(6.28318*(p*.5-t*.05)))),uLn.a);
+ float h=lsH(n),q=.5+.5*sin(t*(1.1+h*1.6)+h*41.);q*=q;return vec4(uL1,uLn.a*(.36+1.25*q*q*q));}
+`,VS=`
+varying vec4 vLs;
+`,VM=`
+{float c=floor(uv.y),b=floor(c/32.);c-=b*32.;float a=floor(c/8.);vLs=vec4(uv.x,(fract(uv.y)-.01)/.98,uv.x,c-a*8.);if(a>.5)vLs.z=dot((modelMatrix*vec4(transformed,1.)).xyz,normalize(a<1.5?modelMatrix[0].xyz:modelMatrix[1].xyz))+b;}
+`,FM=`
+{float u=vLs.x,v=clamp(vLs.y,0.,1.),K=floor(vLs.w+.5),nv=clamp(dot(normal,normalize(vViewPosition)),0.,1.),w=abs(v*2.-1.);vec3 D=vec3(.80),E=vec3(0.),W=vec3(1.,.96,.90);float ro=.34;
+ if(K<.5||K>2.5&&K<3.5){/* a milky cover: pale in the middle, full colour towards its edges. pixels: five centimetres each */
+  float pp=vLs.z,n=0.,sep=0.;if(K>2.5){n=floor(u*20.);pp+=(n+.5)/20.-u;float f=fwidth(u)*20.,x=abs(fract(u*20.)-.5)*2.;sep=lsW(.80-f,1.,x)*(1.-lsW(.5,1.6,f))*.62;}else n=floor(u*12.);
+  vec4 q=lsAt(pp,n);float h=(1.-w*w*w)*(.30+.70*nv);vec3 e=mix(q.rgb,mix(q.rgb,W,.42),lsW(.30,.95,h));E=e*q.a*(.55+1.55*h*h)*(1.-sep);D=mix(vec3(.80),uL1,.09)*(1.-.55*sep);}
+ else if(K<1.5){/* the bare strip under its clear skin: a chip every 2.5 cm, a resistor between, every 10 cm a place to cut */
+  float P=.025,f=fwidth(u)/P,k=1.-lsW(.30,.75,f),n=floor(u/P),x=(u/P-n-.5)*P,y=(v-.5)*.0165,aa=fwidth(u)*.7+.00004,ay=fwidth(v)*.0165*.7+.00004;vec4 q=lsAt(vLs.z+x*-1.,n);
+  float g=mod(n,4.),chip=lsW(aa,-aa,abs(x)-.0040)*lsW(ay,-ay,abs(y)-.0040),dt=length(vec2(x,y)),eye=lsW(aa,-aa,dt-.0030);
+  float x2=u-floor(u/P+.5)*P,n2=mod(floor(u/P+.5),4.),res=(n2>.5&&n2<3.5?1.:0.)*lsW(aa,-aa,abs(x2)-.0019)*lsW(ay,-ay,abs(y-(n2>1.5&&n2<2.5?-.0021:.0021))-.0011),rb=res*lsW(aa,-aa,abs(x2)-.0012);
+  float cut=n2<.5?1.:0.,pad=cut*lsW(aa,-aa,abs(abs(x2)-.0024)-.0014)*lsW(ay,-ay,abs(mod(y+.0062,.0031)-.00155)-.00085)*step(abs(y),.0060),line=cut*lsW(aa,-aa,abs(x2)-.00022);
+  float tr=.5+.5*sin(y*2600.),pcb=lsW(ay,-ay,abs(y)-.0066);
+  D=mix(vec3(.62,.64,.66),vec3(.90,.89,.86)-.05*tr,pcb);D=mix(D,vec3(.95),chip);D=mix(D,vec3(.93,.80,.34),eye*.85);D=mix(D,vec3(.06),res);D=mix(D,vec3(.62,.62,.6),(res-rb));D=mix(D,vec3(.72,.38,.16),pad);D=mix(D,vec3(.10),line*.8);D=mix(vec3(.80,.78,.72),D,k);ro=.16;
+  float a=exp(-dt*dt/.0000085),b=exp(-dt*dt/.00009);vec3 e=q.rgb*(.16+.62*b*pcb+chip*1.25)+mix(q.rgb,W,.72)*(a*5.2+eye*1.6);E=mix(mix(q.rgb,W,.30)*1.30*(1.-w*w*.5),e,k)*q.a;}
+ else if(K<2.5){/* a clear hose with little bulbs in it */
+  float P=.05,f=fwidth(u)/P,k=1.-lsW(.30,.75,f),n=floor(u/P),x=(u/P-n-.5)*P;vec4 q=lsAt(vLs.z-x,n);float y=(v-.5),b=exp(-x*x/.00010)*exp(-y*y/.030),s=exp(-x*x/.0005);
+  D=mix(vec3(.62,.63,.62),mix(vec3(.62),uL1,.35),.4)*(.72+.28*nv);D=mix(D,vec3(.45,.42,.38),exp(-pow(abs(abs(y)-.11)/.02,2.))*.5*k);ro=.12;
+  E=mix((q.rgb*.95+W*.12)*(.45+.55*nv),q.rgb*(.30+.70*s)*(.5+.5*nv)+mix(q.rgb,W,.70)*b*3.6,k)*q.a;}
+ else if(K<4.5){/* the light round a strip you don't see: brightest beside it (v = 0) */
+  vec4 q=lsAt(vLs.z,floor(u*12.));E=mix(q.rgb,W,.30*exp(-v*6.))*q.a*(1.55*exp(-v*3.2)+.10*(1.-v));D=vec3(.86);ro=.8;}
+ else if(K<5.5){/* a round glass */
+  vec4 q=lsAt(vLs.z,floor(u*7.));float h=exp(-v*v*2.6);E=mix(q.rgb,mix(q.rgb,W,.66),h)*q.a*(.50+1.70*h)*(1.-.5*lsW(.86,1.,v));D=mix(vec3(.80),uL1,.08)*(1.-.3*lsW(.86,1.,v));ro=.22;}
+ else{/* the edge of a clear sheet that catches the light */
+  vec4 q=lsAt(vLs.z,floor(u*12.));E=mix(q.rgb,W,.18)*q.a*.55;D=vec3(.75,.82,.82);ro=.1;}
+ float air=.88+.12*nv;diffuseColor.rgb=D*air;roughnessFactor=ro;totalEmissiveRadiance=E*uLm.w;}
+`;
+const unis=(id,on)=>{const f=DFIN[id],v=c=>{const q=C3(DFIN[c].c);return new THREE.Vector3(q.r,q.g,q.b);},a=v(f.base);return{uL1:{value:a},uL2:{value:v(f.b2)},uLm:{value:new THREE.Vector4(MD[f.fx]||0,f.sp,0,on)},uLn:{value:new THREE.Vector4(a.x,a.y,a.z,f.br)},uLt:LED.T};},
+ live=(m,id,U)=>{if('bckm'.includes(DFIN[id].fx))m.onBeforeRender=()=>{const q=LED.now(id);U.uLn.value.set(q.c.r,q.c.g,q.c.b,q.k);};return m;},
+ make=(id,on)=>{const f=DFIN[id],U=unis(id,on),m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.34,emissive:on?0xffffff:0,emissiveIntensity:on?1:0});m.name=on?'fin_'+id:'ls_off';m.userData.noInk=1;m.userData.iso=1;m.userData.U=U;
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=VS+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>'+VM);s.fragmentShader=VS+GL+s.fragmentShader.replace('#include <emissivemap_fragment>',FM);};m.customProgramCacheKey=()=>'ledstrip';return on?live(m,id,U):m;};
+{const f0=finMat;finMat=function(id){const f=DFIN[id];if(!f||!f.lst)return f0(id);let m=DFM.get(id);if(!m){m=make(id,1);DFM.set(id,m);lampOffM.set(m,make(id,0));}return m;};}
+/* ================= shapes that shine ================= */
+/* P: the outline from one side round the front to the other [[across, out], ...]; normals smooth over soft bends */
+const prof=P=>{const n=P.length,S=[],len=[0];for(let i=0;i+1<n;i++){const a=P[i+1][0]-P[i][0],b=P[i+1][1]-P[i][1],l=Math.hypot(a,b)||1e-9;S.push([-b/l,a/l]);len.push(len[i]+l);}const out=[];for(let i=0;i<n;i++){const a=S[i-1]||S[i],b=S[i]||S[i-1],v=len[i]/len[n-1];if(a[0]*b[0]+a[1]*b[1]>.55){const x=a[0]+b[0],y=a[1]+b[1],l=Math.hypot(x,y);out.push([P[i],[x/l,y/l],v]);}else out.push([P[i],a,v],[P[i],b,v]);}return out;},
+ mk=(p,n,u,I)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',F3(p,3));g.setAttribute('normal',F3(n,3));g.setAttribute('uv',F3(u,2));g.setIndex(I);return g;};
+LST.code=(k,axis=0,half=0)=>LST.K[k]+8*axis+32*(half?1:0);
+/* straight, along x, ln long, its middle at 0 */
+LST.bar=(ln,P,code,o={})=>{const Q=prof(P),p=[],n=[],u=[],I=[],m=Q.length,h=ln/2,vv=v=>code+.01+.98*(o.v?o.v[0]+(o.v[1]-o.v[0])*v:v);for(const[q,N,v]of Q)for(const s of[-1,1]){p.push(s*h,q[0],q[1]);n.push(0,N[0],N[1]);u.push(s*h+h,vv(v));}
+  for(let i=0;i+1<m;i++){if(Q[i][0]===Q[i+1][0])continue;const a=i*2;I.push(a,a+1,a+3,a,a+3,a+2);}
+  if(o.ends!==0)for(const s of[-1,1]){const b=p.length/3,c=[0,0];for(const q of P){c[0]+=q[0]/P.length;c[1]+=q[1]/P.length;}p.push(s*h,c[0],c[1]);n.push(s,0,0);u.push(s*h+h,vv(.5));P.forEach((q,i)=>{p.push(s*h,q[0],q[1]);n.push(s,0,0);u.push(s*h+h,vv(i/(P.length-1)));if(i)s>0?I.push(b,b+1+i,b+i):I.push(b,b+i,b+1+i);});}return mk(p,n,u,I);};
+/* along a line in the picture plane [[x, y], ...] (13zx-led4 rounds its corners first: LST.soft) */
+LST.bend=(L,closed,P,code,o={})=>{const Q=prof(P),m=Q.length,k=L.length,N=closed?k+1:k,p=[],n=[],u=[],I=[],D=[0],T=[];for(let i=1;i<N;i++)D.push(D[i-1]+Math.hypot(L[i%k][0]-L[i-1][0],L[i%k][1]-L[i-1][1]));const all=D[N-1],f=o.wave===0?1:closed?Math.max(1,Math.round(all/2))*2/all:1;
+  for(let i=0;i<N;i++){const a=closed?L[(i-1+k)%k]:L[Math.max(0,i-1)],q=L[i%k],b=closed?L[(i+1)%k]:L[Math.min(k-1,i+1)],e=(r,s)=>{const x=s[0]-r[0],y=s[1]-r[1],l=Math.hypot(x,y);return l<1e-9?null:[x/l,y/l];},s=e(a,q)||e(q,b),t=e(q,b)||s,x=s[0]+t[0],y=s[1]+t[1],l=Math.hypot(x,y)||1,c=Math.max(.35,l/2);T.push([-y/l/c,x/l/c,-y/l,x/l]);}
+  for(let i=0;i<N;i++){const q=L[i%k],t=T[i];for(const[a,nn,v]of Q){p.push(q[0]+t[0]*a[0],q[1]+t[1]*a[0],a[1]);n.push(t[2]*nn[0],t[3]*nn[0],nn[1]);u.push((o.u||0)+D[i]*f,code+.01+.98*v);}}
+  for(let i=0;i+1<N;i++)for(let j=0;j+1<m;j++){if(Q[j][0]===Q[j+1][0])continue;const a=i*m+j,b=a+m;I.push(a,b,b+1,a,b+1,a+1);}
+  if(!closed&&o.ends!==0)for(const e of[0,N-1]){const b=p.length/3,q=L[e],t=T[e],s=e?1:-1,nx=t[3]*s,ny=-t[2]*s,c=[0,0];for(const r of P){c[0]+=r[0]/P.length;c[1]+=r[1]/P.length;}p.push(q[0]+t[0]*c[0],q[1]+t[1]*c[0],c[1]);n.push(nx,ny,0);u.push((o.u||0)+D[e]*f,code+.5);P.forEach((r,i)=>{p.push(q[0]+t[0]*r[0],q[1]+t[1]*r[0],r[1]);n.push(nx,ny,0);u.push((o.u||0)+D[e]*f,code+.01+.98*i/(P.length-1));if(i)s>0?I.push(b,b+1+i,b+i):I.push(b,b+i,b+1+i);});}
+  const g=mk(p,n,u,I);g.userData.len=all;g.userData.wf=f;return g;};
+/* a round glass facing +z; u: its place in the wave */
+LST.disc=(r,u,code,o={})=>{const n=o.n||28,p=[0,0,o.z||0],N=[0,0,1],U=[u,code+.01],I=[],b=o.b??.18;for(let j=1;j<=3;j++)for(let i=0;i<=n;i++){const a=i/n*TAU,k=[0,.55,.9,1][j],z=[0,.86,.30,0][j]*(o.h||0),s=[0,.35,.8,1][j]*b*2,l=Math.hypot(s,1);p.push(Math.cos(a)*r*k,Math.sin(a)*r*k,z+(o.z||0)-(o.h||0));N.push(Math.cos(a)*s/l,Math.sin(a)*s/l,1/l);U.push(u,code+.01+.98*k);if(i<n){const q=1+(j-1)*(n+1)+i;if(j===1)I.push(0,q,q+1);else I.push(q-n-1,q,q+1,q-n-1,q+1,q-n);}}return mk(p,N,U,I);};
+/* the outlines strips are made of: d a half round (neon flex) r wide, f how far it stands out; flat a cover w wide that bulges by h */
+LST.D=(r,f,n=9)=>[[-r,0],...[...Array(n)].map((_,i)=>{const a=-PI/2+PI*i/(n-1);return[Math.sin(a)*r,f-r+Math.cos(a)*r];}),[r,0]];
+LST.flat=(w,h,z=0,n=7)=>[...Array(n)].map((_,i)=>{const a=i/(n-1)*2-1;return[a*w/2,z+h*Math.sqrt(Math.max(0,1-a*a*a*a))];});
+/* a line of corners [[x, y, radius], ...] with every corner bent to its radius; closed or not. st: metres a step */
+LST.soft=(P,closed,r0=.03,st=.02)=>{const n=P.length,O=[],add=q=>{const l=O[O.length-1];if(!l||Math.hypot(l[0]-q[0],l[1]-q[1])>1e-5)O.push(q);};for(let i=0;i<n;i++){const q=P[i],a=P[(i-1+n)%n],b=P[(i+1)%n],r=q[2]??r0;if(!closed&&(i===0||i===n-1)||!r){add([q[0],q[1]]);continue;}const u=[a[0]-q[0],a[1]-q[1]],v=[b[0]-q[0],b[1]-q[1]],lu=Math.hypot(...u),lv=Math.hypot(...v);u[0]/=lu;u[1]/=lu;v[0]/=lv;v[1]/=lv;const c=Math.max(-1,Math.min(1,u[0]*v[0]+u[1]*v[1])),h=Math.acos(c)/2;if(h>PI/2-.01){add([q[0],q[1]]);continue;}
+   const d=Math.min(r/Math.tan(h),lu*.5,lv*.5),R=d*Math.tan(h),m=[u[0]+v[0],u[1]+v[1]],lm=Math.hypot(...m),cx=q[0]+m[0]/lm*R/Math.sin(h),cy=q[1]+m[1]/lm*R/Math.sin(h),A=[q[0]+u[0]*d-cx,q[1]+u[1]*d-cy],sw=PI-2*h,sg=u[0]*v[1]-u[1]*v[0]>0?-1:1,k=Math.max(3,Math.ceil(sw/.24));for(let j=0;j<=k;j++){const t=sg*sw*j/k;add([cx+A[0]*Math.cos(t)-A[1]*Math.sin(t),cy+A[0]*Math.sin(t)+A[1]*Math.cos(t)]);}}
+  return O;};
+LST.lenOf=(L,closed)=>{let s=0;for(let i=closed?0:1;i<L.length;i++){const a=L[(i-1+L.length)%L.length];s+=Math.hypot(L[i][0]-a[0],L[i][1]-a[1]);}return s;};
+/* ================= the soft light beside it ================= */
+/* aW: along, across (both metres), how far the strip is from this surface, half its length (< 0: a figure, uv = its picture) · aC the colour of the surface */
+const WV=`attribute vec4 aW;attribute vec3 aC;attribute vec2 aP;varying vec4 vW;varying vec3 vC;varying float vP;varying vec2 vU;
+void main(){vec4 w=modelMatrix*vec4(position,1.);vW=aW;vC=aC;vU=uv;vP=aW.x;if(aP.x>.5)vP=dot(w.xyz,normalize(aP.x<1.5?modelMatrix[0].xyz:modelMatrix[1].xyz))+aP.y;gl_Position=projectionMatrix*viewMatrix*w;}`,
+ WF=`varying vec4 vW;varying vec3 vC;varying float vP;varying vec2 vU;uniform sampler2D uTx;uniform float uK;`+GL+`
+void main(){float I,d,p=vP,s=1.;if(vW.w>0.){d=length(vec2(vW.y,vW.z));I=max(0.,.07*vW.z/(d*d)-.07*vW.z/(vW.z*vW.z+.36));I/=1.+1.5*I;float b=.02+.44*d,x=(vW.x+vW.w)/b,y=(vW.x-vW.w)/b;I*=1./(1.+exp(-4.*x))-1./(1.+exp(-4.*y));}
+ else{vec4 t=texture2D(uTx,vU);I=t.r;d=.08;p=atan(t.b,t.g)/3.14159265;s=clamp(length(t.gb)/max(t.r,.0001),0.,1.);}
+ vec4 q=lsAt(p,0.);if(uLm.x>3.5)q=vec4(uL1,uLn.a*.72);else if(uLm.x>.5&&uLm.x<1.5)q.rgb=mix(vec3(.36,.33,.36),q.rgb*(.60/(.22+dot(q.rgb,vec3(.21,.72,.07)))),s*(1.-lsW(.05,.5,d)*.45));else if(uLm.x>1.5&&uLm.x<2.5)q.a=mix(q.a,uLn.a*.48,1.-s*(1.-lsW(.05,.45,d)));
+ gl_FragColor=vec4(min(q.rgb*q.a*I*uK*vC,vec3(3.)),1.);}`;
+let none=null;const noTx=()=>none||(none=new THREE.DataTexture(new Uint8Array(4),1,1)),WM=new Map();
+/* its material: one a look and picture */const washMat=(id,tx,k)=>{const key=id+'|'+(tx?tx.uuid:'')+'|'+k;let m=WM.get(key);if(!m){const U={...finMat(id).userData.U,uTx:{value:tx||noTx()},uK:{value:k}};m=new THREE.ShaderMaterial({uniforms:U,vertexShader:WV,fragmentShader:WF,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});m.name='ls_wash';m.toneMapped=false;live(m,id,U);lampOffM.set(m,SHP.zl.gone());WM.set(key,m);}return m;};
+/* cards: [{o corner, a along, b across (x y z, metres), w: [along, across] at its corner, k: [along, across] a metre..., h, hl, c colour, ax, half}] → one shape */
+const cards=L=>{const p=[],w=[],c=[],q=[],I=[],u=[];for(const e of L){const b=p.length/3;for(const[i,j]of[[0,0],[1,0],[1,1],[0,1]]){p.push(e.o[0]+e.a[0]*i+e.b[0]*j,e.o[1]+e.a[1]*i+e.b[1]*j,e.o[2]+e.a[2]*i+e.b[2]*j);w.push(e.x[0]+(e.x[1]-e.x[0])*i,e.d[0]+(e.d[1]-e.d[0])*j,e.h,e.hl);c.push(...e.c);q.push(e.ax||0,e.half?1:0);u.push(i,j);}I.push(b,b+1,b+2,b,b+2,b+3);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',F3(p,3));g.setAttribute('aW',F3(w,4));g.setAttribute('aC',F3(c,3));g.setAttribute('aP',F3(q,2));g.setAttribute('uv',F3(u,2));g.setIndex(I);g.computeBoundingSphere();return g;};
+const CG=new Map();LST.cardG=L=>{const k=JSON.stringify(L,(_,v)=>typeof v==='number'?Math.round(v*1e3)/1e3:v);let g=CG.get(k);if(!g){if(CG.size>500)CG.clear();CG.set(k,g=cards(L));}return g;};
+/* the light of a figure on the surface behind it. lines: [{p: [[x, y], ...], c: closed, u0, f}], h how far in front it is → {tx, x0, y0, x1, y1} */
+const FD=new Map();LST.field=(key,lines,h,o={})=>{let e=FD.get(key);if(e)return e;const S=[],m=o.m??.42;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const l of lines){const n=l.p.length,all=LST.lenOf(l.p,l.c),f=l.f??(l.c?Math.max(1,Math.round(all/2))*2/all:1);let u=l.u0||0;for(let i=0;i<(l.c?n:n-1);i++){const a=l.p[i],b=l.p[(i+1)%n],d=Math.hypot(b[0]-a[0],b[1]-a[1]),k=Math.max(1,Math.ceil(d/Math.max(.03,h*.9)));for(let j=0;j<k;j++){const t=(j+.5)/k,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,q=(u+d*t*f)*PI;S.push(x,y,d/k,Math.cos(q),Math.sin(q));x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}u+=d*f;}}
+  x0-=m;x1+=m;y0-=m;y1+=m;const W=o.n||64,H=Math.max(16,Math.round(W*(y1-y0)/(x1-x0))),A=new Uint16Array(W*H*4),hf=THREE.DataUtils.toHalfFloat,hh=h*h,one=hf(1);for(let j=0;j<H;j++)for(let i=0;i<W;i++){const x=x0+(x1-x0)*(i+.5)/W,y=y0+(y1-y0)*(j+.5)/H;let r=0,a=0,b=0;for(let k=0;k<S.length;k+=5){const dx=S[k]-x,dy=S[k+1]-y,q=hh+dx*dx+dy*dy,e=S[k+2]/(q*Math.sqrt(q));r+=e;a+=e*S[k+3];b+=e*S[k+4];}const c=.035*h,d=Math.min(i+.5,W-i-.5)/W*(x1-x0),z=Math.min(j+.5,H-j-.5)/H*(y1-y0),w=Math.min(1,d/(m*.6)),v=Math.min(1,z/(m*.6)),s=c*w*w*(3-2*w)*v*v*(3-2*v),t=(j*W+i)*4;A[t]=hf(r*s);A[t+1]=hf(a*s);A[t+2]=hf(b*s);A[t+3]=one;}
+  const tx=new THREE.DataTexture(A,W,H,THREE.RGBAFormat,THREE.HalfFloatType);tx.minFilter=tx.magFilter=THREE.LinearFilter;tx.needsUpdate=true;FD.set(key,e={tx,x0,y0,x1,y1});return e;};
+/* hangs the cards on a model: never a shadow, never picked, gone from far and while it's off. k how strong */
+LST.wash=(g,G,L,list,k=1,tx=null)=>{if(STY.thin||!list||!list.length)return null;const id=L.led;if(!id)return null;const m=washMat(id,tx,k),o=new THREE.Mesh(LST.cardG(list),m),D=new THREE.LOD();o.name='wash';o.userData.ink=o.userData.soft=o.userData.noShadow=1;o.castShadow=o.receiveShadow=false;o.raycast=()=>{};o.renderOrder=2;D.addLevel(o,0);D.addLevel(new THREE.Object3D(),LST.far);g.add(D);G.userData.wash=o;return o;};
+{const p0=lampParts;lampParts=function(o){const had=o.userData.bulbs,L=p0(o),w=o.userData.wash;if(!had&&w)L.push([w,w.material]);return L;};}
+/* a box nobody sees: what the hand feels for on a thin strip */
+const padM=new THREE.MeshBasicMaterial();padM.visible=false;const padG=new THREE.BoxGeometry(1,1,1);LST.pad=(g,w,h,d,x,y,z)=>{const o=new THREE.Mesh(padG,padM);o.scale.set(w,h,d);o.position.set(x,y,z);o.castShadow=false;o.userData.ink=o.userData.noShadow=1;o.name='pad';g.add(o);return o;};
+/* ================= the light it gives ================= */
+const lumOf=c=>.2126*c.r+.7152*c.g+.0722*c.b,kLum=c=>Math.min(1.75,Math.max(1,Math.pow(.45/Math.max(.02,lumOf(c)),.32))),LL=new Map(),_c=C3(0);
+{const s0=styLampOf;styLampOf=function(rec){if(!LST.on.has(rec.type))return s0(rec);const d=ITEM_BY[rec.type],L=styLook(d,rec),st=d.sty.by[L.s],a=styV(st.lamp??d.sty.lamp,rec,d);if(!a||!L.n)return undefined;const id=LST.id(L),key=id+'|'+a.join();let q=LL.get(key);if(!q){const f=DFIN[id];if(LL.size>600)LL.clear();_c.copy(LED.now(id).c);const kl=f.fx==='r'||f.fx==='c'?1.15:kLum(_c);_c.lerp(PALE,.10);q=[_c.getHex(),a[1]*kl*f.br,a[2]*(f.br>1?1.12:f.br<1?.88:1),a[3],0,a[5]||0];q.led=id;q.ck=LED.ck(id);if('bckmr'.includes(f.fx))q.fx=id;LL.set(key,q);}return q;};}
+/* what a surface looks like to the light: the middle colour of its picture */
+const TC=new Map();LST.tint=m=>{if(!m)return[.8,.8,.8];let c=TC.get(m);if(c)return c;if(m.transparent&&m.opacity<.6){TC.set(m,c=[.05,.05,.05]);return c;}const s=m.map?styMean(m.map.image):[1,1,1];if(!s)return[.7,.68,.64];c=[m.color.r*s[0],m.color.g*s[1],m.color.b*s[2]];/* a coloured light on a coloured wall: taken for a little greyer than it is (as rmTone, 00) */const g=(c[0]+c[1]+c[2])/3;c=c.map(v=>Math.round(Math.min(.9,v*.65+g*.35+.03)*100)/100);TC.set(m,c);return c;};
+}
+/* ---------- strip lights: where a wall strip hangs and how long it is (13zx-led2b) ----------
+   rec.ln = its real length in metres, worked out when it's put down: the length chosen in its looks (row ln), or what is free on that wall at that height: it ends at the corner, at a door's or a window's frame, at the next strip, never in them (LST.fit).
+   In the hand it moves in steps of 5 cm and catches the ends and the middle of the free stretch, the ceiling and the floor. Upright (row di) it is as long as the wall is high at most.
+   Everything goes through the walls' own rules (12w-lot-grid): these are wrappers that only look at LST.wall things.
+     style: y = its usual middle over the floor · e: [down, up] how far it reaches from there · s: what the wall gets of its light: {y source, h how far off the wall, k how strong, up/dn 0 = nothing that way} (LST.beside)
+   One switch and one look for all that belong together: LST.kin. */
+LST.wall=new Set();
+{const ZW=MIR_BACK,YM=1.5,q6=x=>Math.round(x*1e6)/1e6,sty=(rec,L)=>{const d=ITEM_BY[rec.type];return d.sty.by[(L||styLook(d,rec)).s];};
+LST.ZW=ZW;LST.YM=YM;
+/* upright? some styles only lie */LST.up=(L,st)=>L.di==='v'&&!(st&&st.hid&&st.hid.includes('di'));
+/* a picture for a button: nobody has put it anywhere */LST.shot=rec=>!rec||rec.ln==null&&rec.lot==null;
+const high=rec=>rec.lot&&LF.has(rec.lot)?SH(rec.lot,rec.l)-.022-hangUp(rec)-.012:WALL_H-.06;
+LST.ln=(rec,L)=>{const w=rec&&rec.ln>0?rec.ln:+(L.ln||2);return LST.up(L,sty({type:'ledstrip'},L))?Math.min(w,high(rec||{})):w;};
+/* ---- its measures without drawing it ---- */
+const ext=(rec,L)=>{L=L||styLook(ITEM_BY[rec.type],rec);const st=sty(rec,L),h=LST.ln(rec,L)/2,[a,b]=st.e;return LST.up(L,st)?{x0:-b,x1:a,y0:YM-h,y1:YM+h,z1:st.z||.03}:{x0:-h,x1:h,y0:st.y-a,y1:st.y+b,z1:st.z||.03};};
+LST.ext=ext;
+{const f0=footBox;footBox=function(rec){if(!LST.wall.has(rec.type))return f0(rec);const q=ext(rec);return{x0:q.x0,x1:q.x1,z0:ZW,z1:ZW+q.z1};};}
+{const b0=hangBox;hangBox=function(rec){if(!LST.wall.has(rec.type))return b0(rec);const q=ext(rec);return{y0:q.y0,y1:q.y1};};}
+/* right up to the ceiling and down to the floor */
+{const l0=hangLim;hangLim=function(rec){if(!LST.wall.has(rec.type))return l0(rec);const b=hangBox(rec),u=hangUp(rec),lo=Math.max(.012,.012-u)-b.y0,hi=SH(rec.lot,rec.l)-.0215-u-b.y1;return lo>hi?[(lo+hi)/2,(lo+hi)/2]:[lo,hi];};}
+/* two upright ones may stand 10 cm apart */
+{const k0=itemKeyFor;itemKeyFor=function(rec){const k=k0(rec);if(!LST.wall.has(rec.type)||rec.gx==null)return k;const t=(rec.rot||0)*Math.PI/2;return k+'~'+Math.round(((rec.gx-rec.i-.5)*Math.cos(t)-(rec.gy-rec.j-.5)*Math.sin(t))*200);};}
+/* ---- the free stretches of the wall it hangs on, round s, in pieces of wall. o.y: [y0, y1] another height · o.free: never mind what hangs there ---- */
+const runs=LST.runs=(rec,self,s,o={})=>{const L=hangLie(rec),len=L.r%1?Math.SQRT2:1,u=1/(T*len),e=.0605*u,y0=o.y?o.y[0]:L.y0,y1=o.y?o.y[1]:L.y1,B=[],Q={L,u,R:[],B};
+  const one=i=>{const k=L.key(i),w=state.walls[k];if(!w||isFence(w)||w.bp||w.d===4||w.h&&y1>wallH(w)-.05)return null;const p=wallPart(w),a=i+(p?wallA(w):0),b=i+(p?wallB(w):1),n=b-a;for(const q of doorsOn(k)||[])if(y0<q.h+.06)B.push([a+q.t0*n-e,a+q.t1*n+e,'open']);for(const q of winHoles(w))if(y0<q[3]+.06&&y1>q[2]-.06)B.push([a+q[0]*n-e,a+q[1]*n+e,'open']);return[a,b];};
+  const i0=Math.floor(s+1e-6),c=one(i0),far=o.far||9;if(!c)return Q;let[a,b]=c;for(let i=i0-1;i>i0-far&&Math.abs(a-i-1)<1e-6;i--){const q=one(i);if(!q||Math.abs(q[1]-i-1)>1e-6)break;a=q[0];}for(let i=i0+1;i<i0+far&&Math.abs(b-i)<1e-6;i++){const q=one(i);if(!q||Math.abs(q[0]-i)>1e-6)break;b=q[1];}
+  if(L.cross)for(let i=Math.ceil(a-1e-6);i<=Math.floor(b+1e-6);i++){const w=state.walls[L.cross(i)];if(w&&!isFence(w)){const d=w.style==='log'?.112:.0425;B.push([i-d,i+d,'cross']);}}
+  if(!o.free)hangNear(rec,self,L,q=>{if(q.y0<y1-.011&&q.y1>y0+.011)B.push([q.m-q.h,q.m+q.h,'taken']);return false;});
+  B.sort((p,q)=>p[0]-q[0]);let x=a;for(const q of B){if(q[0]>x+1e-6)Q.R.push([x,Math.min(q[0],b)]);x=Math.max(x,q[1]);if(x>=b)break;}if(x<b-1e-6)Q.R.push([x,b]);Q.a=a;Q.b=b;return Q;};
+/* stands it with its middle at m (pieces of wall along its line) */
+const stand=(rec,L,m)=>{const F=LF.get(rec.lot),r=L.r,th=r*Math.PI/2;if(r%1){const D=WALL_DIR[L.d||(r===.5||r===2.5?3:2)],c0=itemC(rec),off=L.m-(c0[0]-Math.sin(th)*.5),x=m-off,line=+L.line.split('|')[1];rec.gx=q6(x+Math.sin(th)*.5);rec.gy=q6(line+D[1]*x+Math.cos(th)*.5);}
+  else{const c=itemC(rec),hz=r%2===0,off=L.m-(hz?c[0]:c[1]);if(hz)rec.gx=q6(m-off);else rec.gy=q6(m-off);}[rec.i,rec.j]=tileOf(F,[rec.gx,rec.gy]);return rec;};
+/* rec (standing on its wall, hy set) with the mouse at s along it → the same with its place and ln, or null: no room */
+LST.fit=(rec,self,s,o={})=>{const n={...rec};delete n.ln;const d=ITEM_BY[n.type],K=styLook(d,n),up=LST.up(K,sty(n,K)),{L,u,R}=runs(n,self,s),want=up?2*L.h:+(K.ln||2)*u,min=up?want-1e-6:.249*u;let r=null,bd=1e9;for(const q of R){if(q[1]-q[0]<min)continue;const e=s<q[0]?q[0]-s:s>q[1]?s-q[1]:0;if(e<bd){bd=e;r=q;}}if(!r||bd>.6)return null;
+  const w=Math.min(want,r[1]-r[0]-2e-5),h=w/2,A=r[0]+h+1e-5,B=r[1]-h-1e-5,st=.05*u;let m=o.keep?cl(s,A,B):cl(A+Math.round((s-A)/st)*st,A,B);if(!o.keep){let e=.13*u;for(const t of[A,B,(A+B)/2]){const q=Math.abs(t-s);if(q<e){e=q;m=t;}}}
+  if(!up)n.ln=Math.floor(w/u*1000+.02)/1000;else n.ln=LST.ln(n,K);return stand(n,L,m);};
+/* ---- in the hand ---- */
+{const p0=paintSpot;paintSpot=function(lot,F,gi,gj,l,what,aim){if(!what||!LST.wall.has(what.type))return p0.apply(this,arguments);const w={...what};delete w.ln;const q=p0.call(this,lot,F,gi,gj,l,w,aim);LST.sp=null;if(q.side<0)return q;const n={...w,...q.rec,rot:q.side},L=hangLie(n);let s;
+   if(q.side%1){const i=cl(Math.floor(gi),0,F.w-1),j=cl(Math.floor(gj),0,F.h-1),a=gi-i,b=gj-j;s=i+(q.side===1.5||q.side===3.5?(a+b)/2:(a+1-b)/2);}else s=q.side%2===0?gi:gj;if(aim)s-=HANG.ox;
+   if(aim&&!aim.low&&!HANG.k){const want=aim.y-HANG.oy-(L.y0+L.y1)/2+(n.hy||0),[lo,hi]=hangLim(n);if(Math.abs(want-hi)<.11||want>hi)hangSet(n,hangFit(n,hi));else if(Math.abs(want-lo)<.07||want<lo)hangSet(n,hangFit(n,lo));}
+   const z=LST.fit(n,moving?.key,s);if(!z){const b=runs(n,moving?.key,s),why=b.B.find(t=>s>=t[0]&&s<=t[1])?.[2]||(b.R.length?'taken':'nowall');if(why==='taken')HANG.by=null;return{...q,rec:hangSet({...q.rec},n.hy),bad:true,why};}
+   const rec=hangSet({lot,l,gx:z.gx,gy:z.gy,i:z.i,j:z.j,ln:z.ln},z.hy),y=hangWhy({...w,...rec,rot:q.side},moving?.key),G=hangLie({...w,...rec,rot:q.side}),hz=q.side%2===0,c=Math.max(1,Math.ceil(G.h*6-.15));LST.sp=rec;
+   const hl=q.side%1?q.hl:hz?{x0:G.m-G.h,x1:G.m+G.h,y0:q.hl.y0,y1:q.hl.y1,w:c,h:1}:{x0:q.hl.x0,x1:q.hl.x1,y0:G.m-G.h,y1:G.m+G.h,w:1,h:c};return{rec,side:q.side,bad:!!y,why:y,hl};};}
+{const m0=placeModel;placeModel=function(def,extra,sz,bad){if(!LST.wall.has(def.id))return m0.apply(this,arguments);return m0(def,{...extra,ln:LST.sp?LST.sp.ln:+(styLook(def,moving?moving.rec:styNew(def)).ln||2)},sz,bad);};}
+/* ---- a placed one after its style, length or direction changed: fitted again, its middle where it was ---- */
+LST.refit=key=>{const r=state.items[key];if(!r||!r.lot)return key;const n=hangSet({...r},hangFit(r,r.hy||0)),z=LST.fit(n,key,hangLie(r).m,{keep:1});if(!z)return key;if(z.ln===r.ln&&z.gx===r.gx&&z.gy===r.gy&&(z.hy||0)===(r.hy||0))return key;removeObj('items',key);Object.assign(r,z);if(!z.hy)delete r.hy;const k=itemKeyFor(r),to=k!==key&&!state.items[k]?k:key;if(to!==key){delete state.items[key];state.items[to]=r;}addObj('items',to,r);if(popSel&&popSel.key===key){popSel.key=to;if(OI.sel)OI.o=null;}return to;};
+/* ---- what lies round it: how far its light has wall to fall on, the ceiling, the floor, their colours ---- */
+const wallTint=k=>{const w=state.walls[k],m=w&&WMATS[w.style];return LST.tint(m&&m.body);},floorTint=f=>LST.tint(f&&FMATS[f.style||f.type]);
+/* S: {y, h, k, up, dn} in the model's metres · ln, up → cards for LST.wash */
+LST.beside=(rec,L,S,ln,up)=>{const hl=ln/2,at=rec.lot&&LF.has(rec.lot)&&rec.gx!=null,z=ZW+.0035,k=S.k||1,W=.60,C=[],ax=up?2:1,half=0,mul=(c,s)=>c.map(v=>v*s);let eL=.36,eR=.36,yu=S.y+W,yd=S.y-W,c=[.72,.70,.66],yc=null,yf=null,cc=null,cf=null,dl=W,dr=W;
+  if(at){const G=hangLie(rec),o=hangUp(rec)+(rec.hy||0),q=runs(rec,null,G.m,{free:1,y:up?[G.y0,G.y1]:[Math.max(.1,G.y0-.2),G.y1+.2]}),r=q.R.find(t=>t[0]<=G.m&&t[1]>=G.m)||[G.m-G.h,G.m+G.h],i=Math.floor(itemC(rec)[0]+1e-6),j=Math.floor(itemC(rec)[1]+1e-6),fw=G.r===0||G.r===3||G.r===.5||G.r===3.5,a=(G.m-r[0])/q.u,b=(r[1]-G.m)/q.u;c=wallTint(G.key(Math.floor(G.m)));
+    if(up){dl=Math.min(W,fw?a:b);dr=Math.min(W,fw?b:a);}else{const x=Math.max(0,(fw?a:b)-hl),y=Math.max(0,(fw?b:a)-hl);eL=Math.min(eL,x);eR=Math.min(eR,y);}
+    const top=SH(rec.lot,rec.l)-.0215-o,bot=(state.floors[fk(rec.lot,i,j,rec.l)]?.04:.015)-o;yu=Math.min(yu,top);yd=Math.max(yd,bot);const fu=state.floors[fk(rec.lot,i,j,(rec.l||0)+1)],fd=state.floors[fk(rec.lot,i,j,rec.l||0)];if(!up&&fu&&top-S.y<W){yc=top;cc=[.72,.70,.66];}if(!up&&fd&&S.y-bot<W){yf=bot;cf=floorTint(fd);}}
+  const hf=S.half?1:0,card=(o,a,b,x,d,h,c)=>C.push({o,a,b,x,d,h,hl,c,ax,half:hf});
+  if(up){card([-dl,LST.YM-hl,z],[0,ln,0],[dl+dr,0,0],[-hl,hl],[-dl,dr],S.h,mul(c,k));return C;}
+  const X=-hl-eL,l=ln+eL+eR,x=[X,hl+eR];if(S.up===0)yu=S.y;if(S.dn===0)yd=S.y;if(yu>yd+.01)card([X,yd,z],[l,0,0],[0,yu-yd,0],x,[yd-S.y,yu-S.y],S.h,mul(c,k));
+  if(yc!=null&&S.up!==0)card([X,yc-.003,ZW],[l,0,0],[0,0,W],x,[-S.h,W-S.h],Math.max(.03,yc-S.y),mul(cc,k*(S.kc||1)));if(yf!=null&&S.dn!==0)card([X,yf+.004,ZW],[l,0,0],[0,0,W],x,[-S.h,W-S.h],Math.max(.03,S.y-yf),mul(cf,k));return C;};
+/* a lot with an odd and an even side: along the one way the wave starts half a wave later, so it meets itself in the corners */
+LST.half=rec=>{const F=rec&&rec.lot&&LF.get(rec.lot);return F&&(F.w+F.h)%2&&Math.round((rec.rot||0)*2)%4===2?1:0;};
+/* walls, floors or doors changed near it: only its soft light is laid anew */
+LST.look=()=>{const v=(ROOM.ver||0)+'/'+(ROOM.dv||0);if(LST.ver===v)return;LST.ver=v;for(const[k,o]of objs.items){const w=o.userData.wash,r=w&&state.items[k];if(r&&w.userData.lay){const g=LST.cardG(w.userData.lay(r));if(g!==w.geometry)w.geometry=g;}}};
+{const t0=LED.tick;let t=0;LED.tick=dt=>{t0(dt);if((t+=dt)>1){t=0;safe(LST.look);}};}
+/* ================= those that belong together ================= the same thing in the same room at the same height, lying (upright ones and those alone: only itself) */
+LST.kin=key=>{const r=state.items[key];if(!r||!LST.wall.has(r.type)||!r.lot)return[];const d=ITEM_BY[r.type],L=styLook(d,r);if(LST.up(L,sty(r,L)))return[];const q=ROOM.lamps.get(key),g=q&&q.gid,y=hangLie(r),mid=(y.y0+y.y1)/2,O=[];for(const[k,it]of Object.entries(state.items)){if(k===key||it.type!==r.type||it.lot!==r.lot||(it.l||0)!==(r.l||0)||it.bp)continue;const p=ROOM.lamps.get(k);if((p&&p.gid||0)!==(g||0))continue;const L2=styLook(d,it);if(LST.up(L2,sty(it,L2)))continue;const z=hangLie(it);if(Math.abs((z.y0+z.y1)/2-mid)<.12&&(g||z.line===y.line))O.push(k);}return O;};
+{const u0=lampUse;lampUse=function(){const t=lampThing(),r=u0.apply(this,arguments);if(r&&t&&LST.wall.has(t.it.type)){for(const k of LST.kin(t.key))state.items[k].sw=t.it.sw;save();}return r;};}
+}
+/* ---------- strip lights on the wall and under the ceiling (13zx-led3; how they are drawn: 13zx-led2, where they hang: 13zx-led2b) ---------- */
+{const PI=Math.PI,TAU=PI*2,{V,rr,rod,ball,ell}=SHP,ZW=LST.ZW,YM=LST.YM,both=f=>{f(1);f(-1);};
+const put=(K,g,ge)=>K.put(g,ge,K.n,0,0,0,{gr:'u'});
+/* the frame a wall style draws in: along x, across y (up), out of the wall z; upright it is turned a quarter */
+const wall=(id,name,o)=>({id,name,...o,build(K,L,rec){const shot=LST.shot(rec),up=!shot&&LST.up(L,this),ln=shot?o.pic||.30:LST.ln(rec,L),y=up?YM:o.y,Q=K.grp(K.F,0,y,ZW,0,0,up?PI/2:0),q=K.grp(K.fine,0,y,ZW,0,0,up?PI/2:0),ax=up?2:1;if(shot&&o.shot)return o.shot(K,Q,q,L);o.draw(K,Q,q,ln,L,{shot,up,half:shot?0:LST.half(rec),code:k=>LST.code(k,ax,!shot&&LST.half(rec))});}});
+const WALL=[
+ /* ---- a rail of aluminium with a milky cover ---- */
+ wall('rail','Aluminium rail',{y:2.62,e:[.013,.013],z:.016,s:{h:.05,k:.9},d:{n:'ldneu',a:'bsteel'},fins:[['n','Colour','LED','ldneu'],['a','Rail','MET,PF','bsteel']],draw(K,Q,q,ln,L,o){
+   const P=[[-.0125,.0002],[-.0125,.0100],[-.0117,.0108],[-.0104,.0108],[-.0098,.0098],[-.0098,.0060],[.0098,.0060],[.0098,.0098],[.0104,.0108],[.0117,.0108],[.0125,.0100],[.0125,.0002]];K.put(Q,LST.bar(ln,P,0,{ends:1}),K.a,0,0,0,{gr:'h'});
+   put(K,Q,LST.bar(ln,LST.flat(.0194,.0062,.0088,9),o.code('milk')));/* the grooves in its sides */both(s=>{for(const z of[.0034,.0066])K.box(q,ln-.002,.0009,.0011,dMat('dark'),0,s*.01245,z,{b:.0002});});}}),
+ /* ---- the bare strip ---- */
+ wall('tape','LED strip',{y:2.62,e:[.0085,.0085],z:.008,s:{h:.045,k:.95},d:{n:'ldsky'},fins:[['n','Colour','LED','ldsky']],draw(K,Q,q,ln,L,o){put(K,Q,LST.bar(ln,[[-.0083,.0004],[-.0081,.0016],[-.0070,.0030],[-.0045,.0040],[0,.0044],[.0045,.0040],[.0070,.0030],[.0081,.0016],[.0083,.0004]],o.code('tape')));}}),
+];
+{const it={id:'ledstrip',name:'LED strip',cat:'home',th:'earth',price:120,make:LATER,wall:1};ITEMS.push(it);ITEM_BY.ledstrip=it;RAD.ledstrip=.3;LST.on.add('ledstrip');LST.wall.add('ledstrip');LED.on.set('ledstrip','strip');BROOMS.house.find(r=>r[0]==='lights')[2].push('ledstrip');
+ const DI={h:'Across',v:'Upright'},LN={1:'1 m',2:'2 m',3:'3 m',4:'4 m'};
+ styled('ledstrip',{styles:WALL.map(s=>({...s,fins:[...s.fins,['ln','Length',LN,'2',1],...(s.hid&&s.hid.includes('di')?[]:[['di','Direction',DI,'h',1]])]})),near:9,
+  key:(rec,L)=>{if(LST.shot(rec))return'pic';const st=ITEM_BY.ledstrip.sty.by[L.s];return LST.ln(rec,L).toFixed(3)+(LST.up(L,st)?'v':'h')+LST.half(rec);},
+  lamp:(L,rec)=>{const st=ITEM_BY.ledstrip.sty.by[L.s],up=LST.up(L,st),ln=LST.ln(rec,L);return[0xffffff,(st.lm||1)*(.9+.78*ln),4.6+.8*ln,up?1.6:st.y-.12];},
+  after(g,rec,L,G){const st=ITEM_BY.ledstrip.sty.by[L.s];if(LST.shot(rec))return;const up=LST.up(L,st),ln=LST.ln(rec,L),y=up?YM:st.y,S={...st.s,y:up?YM:y+(st.s.dy||0),half:LST.half(rec)},lay=r=>LST.beside(r,L,S,ln,up);const o=LST.wash(g,G,L,lay(rec),1);if(o)o.userData.lay=lay;up?LST.pad(g,.15,ln,.05,0,YM,ZW+.03):LST.pad(g,ln,.15,.05,0,y,ZW+.03);},
+  changed(key){const k=LST.refit(key);commit();}});}
+}
 /* ---------- Lumbra's things for your own planets (13oi), in styles (12w8b), with the kit MGK (13zx-glow) ----------
    What they do, their licences and prices stay in 13oi: the toadstool throws you (its `boing`, top at .84), the clock keeps the planet's hour with pendulum and cuckoo, Zarza's cauldron brews. LUK is this file's own kit:
      curl(L,a0,A,p) the points of a shoot that winds up at its end · branch(K,g,y,a,points,r,m) a branch going out at angle a · toad(K,g,{...}) a toadstool · creature(K,g,kind,s) a paper lantern in an animal's shape · put(x,G) things of Lumbra's own kit in a finished model
