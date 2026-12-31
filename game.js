@@ -95952,6 +95952,146 @@ let fog=null;NSM.tick=dt=>{NSM.now+=dt;if(WPN.A)NSM.at=NSM.now;const L=NSM.L;if(
 const _qy=new THREE.Quaternion(),QY=a=>_qy.setFromAxisAngle(LA.Y,a);
 {const f0=spearUpdate;spearUpdate=function(dt){safe(NSM.tick,dt);return f0(dt);};}
 }
+/* ---------- the direct line between computers (LINE) ----------
+   (first version: codes work, host and join need tools/friends/wire.js; the network part is being written)
+   Playing with friends, tools/friends/PLAN.md. This file knows nothing of the game: it also runs alone in an empty page.
+   LINE.can()  this computer can do it.   LINE.code() a new code, 8 of 23456789ABCDEFGHJKMNPQRSTUVWXYZ, a digit and a letter in each half (so it's no word).   LINE.tidy(text) → code or null (small letters, spaces, dashes, a pasted sentence).   LINE.show(code) → 'ABCD-2345'.
+   H = LINE.host(code, hello, on): {code, state, ids(), send(id, ch, m), all(ch, m, but), drop(id, why), close(), rtt(id)}
+   G = LINE.join(code, hello, on): {state, id, send(ch, m), close(), rtt(), off}
+   on of a host:  state(s)   'opening' 'open' 'alone' (no meeting point answers: nobody new can find him, whoever is there stays) 'closed'
+                  hello(id, his hello) → true, or the reason he's refused · join(id, his hello) · msg(id, ch, m) · leave(id, why)   'left', 'lost', or what drop() was given ('sent home')
+   on of a guest: state(s, why)   'searching' 'found' 'open' 'lost' (tries again by itself) · 'refused' (what hello() of the host answered) · 'failed' ('nobody', 'noline', 'offline') · 'closed' ('sent home', 'host left', 'lost' = the line broke and didn't come back, 'left' = he closed it himself)
+                  welcome(hello of the host, my id) comes once, just before the first 'open' · msg(ch, m)
+   Each of them may be left out. None is called before host() or join() has returned; an own close() or drop() calls state('closed') or leave() at once, before it returns, and after 'closed', 'refused' and 'failed' nothing comes any more.
+   ids: 'g1', 'g2' ... never given twice while the host is open. He keeps his id, his place and all messages on 'r' when the line breaks and comes back: then only his state goes 'lost', 'open', the host hears nothing (rtt(id) is null meanwhile).
+   m = any JSON value, what arrives is a copy without keys named __proto__. send answers false if it wasn't taken (no such id, too big, 'u' while the line is broken).
+   'r' = nothing gets lost and nothing comes twice, up to 8 MB. ORDER: what is under 16 KB comes in the order it was sent, what is bigger too, but a small message OVERTAKES a big one that is still on its way: changes sent after a parcel can be there before the parcel.
+   'u' = quick, at most 1100 bytes (as JSON), may get lost; one that comes after a later one is thrown away.
+   Extra: on.part(k) of a guest, on.part(id, k) of a host: how much (0..1) of a big message is there.   window.LINE_WIRE(LINE) is called at the end if it exists: the stand-in for tests */
+var LINE={};
+{
+const AB='23456789ABCDEFGHJKMNPQRSTUVWXYZ',X='[2-9A-HJKMNP-Z]',fn=f=>typeof f==='function';
+LINE.can=()=>{try{return fn(globalThis.RTCPeerConnection)&&fn(globalThis.WebSocket)&&fn(globalThis.DecompressionStream)&&!!(globalThis.crypto&&crypto.subtle);}catch(e){return false;}};
+LINE.code=()=>{const half=()=>{for(;;){let s='';while(s.length<4){const b=crypto.getRandomValues(new Uint8Array(1))[0];if(b<248)s+=AB[b%31];}if(/\d/.test(s)&&/[A-Z]/.test(s))return s;}};return half()+half();};
+LINE.show=c=>{c=String(c);return c.slice(0,4)+'-'+c.slice(4);};
+LINE.tidy=t=>{t=String(t??'').slice(0,4000).normalize('NFKC').toUpperCase().replace(/[\u2010-\u2015\u2212_]/g,'-');const all=t.replace(/[\s\-.,;:'"()]/g,'');if(new RegExp('^'+X+'{8}$').test(all))return all;
+  /* in a sentence: with a dash before joined before with a space; what has a digit in both halves (as every code of ours) before the rest, and without a dash a word without any digit is no code */
+  let best=null,b=0;[' ?- ?','',' '].forEach((sep,i)=>{for(const m of t.matchAll(new RegExp('(?<![A-Z0-9])('+X+'{4})'+sep+'('+X+'{4})(?![A-Z0-9])','g'))){const d=(/\d/.test(m[1])?1:0)+(/\d/.test(m[2])?1:0),v=d*10+3-i;if((d||!i)&&v>b){b=v;best=m[1]+m[2];}}});return best;};
+/* until the network part is here */
+const later=f=>setTimeout(f,0),say=(on,k,...a)=>{try{if(fn(on&&on[k]))return on[k](...a);}catch(e){console.error('LINE',k,e);}};
+LINE.host=(code,hello,on)=>{const H={code,state:'opening',ids:()=>[],send:()=>false,all:()=>0,drop(){},rtt:()=>null,close(){if(H.state!=='closed'){H.state='closed';say(on,'state','closed');}}};later(()=>{say(on,'state','opening');if(H.state==='closed')return;H.state='alone';say(on,'state','alone');});return H;};
+LINE.join=(code,hello,on)=>{const G={state:'searching',id:null,off:0,send:()=>false,rtt:()=>null,close(){if(G.state==='searching'){G.state='closed';say(on,'state','closed','left');}}};later(()=>{say(on,'state','searching');if(G.state==='closed')return;G.state='failed';say(on,'state','failed','offline');});return G;};
+if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
+}
+/* ---------- playing with friends: who's here, and messages (13zy-co-1core) ---------- the plan and how the parts fit: tools/friends/PLAN.md
+   One player opens his planet (the host, id 'h'), up to 7 others visit it (ids '1' to '7'); every one of them has a single line, to the host (LINE, 13zy-co-0line). Whatever a guest says goes to the host, who hands it on.
+   CO.kind(name, {clean(d, by), do(d, by), from, pass}) = a kind of message: clean gives back what's usable of d, or null (it comes from another computer: trust nothing); by = whose it is, filled in by the host; from 'host' = only he may send it; pass = the host hands it on.
+   CO.send(name, d, {u, to}): u = quick, may get lost (at most 1100 bytes). Host: to everybody or to one; guest: to the host.
+   CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' 'join' (id) 'leave' (id) 'there' (a guest has landed) 'end'.
+   CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
+   Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'@build',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+{
+const KEY='neon-orbit-friends-settings',MAX=8;
+/* ================= cleaners ================= */
+const BAD=/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]/g,NOKEY=new Set(['__proto__','constructor','prototype']);
+/* a word somebody typed: nothing that could be read as a piece of a page */
+const txt=(v,n=60)=>typeof v==='string'?v.slice(0,n*4).replace(BAD,' ').replace(/[<>&"'`\\]/g,c=>({'<':'‹','>':'›','&':'+','"':'”',"'":'’','`':'’','\\':'/'}[c])).replace(/\s+/g,' ').trim().slice(0,n):'';
+const num=(v,a,b,d=0)=>typeof v==='number'&&isFinite(v)?v<a?a:v>b?b:v:d,int=(v,a,b,d=0)=>Math.round(num(v,a,b,d));
+/* any plain value, copied: numbers finite, texts without anything of a page or an address in them, at most `deep` levels and L.n pieces */
+const LINK=/^\s*(data|https?|blob|file|javascript|orbit|ftp|about)\s*:/i;
+const val=(v,L,deep=8)=>{if(--L.n<0||deep<0)throw new Error('too big');if(v===null||typeof v==='boolean')return v;if(typeof v==='number')return isFinite(v)?v:0;
+  if(typeof v==='string'){if(v.length>4000||LINK.test(v))return'';return/[<>&"'`\\]/.test(v)||BAD.test(v)?txt(v,4000):v;}
+  if(Array.isArray(v)){if(v.length>20000)throw new Error('too long');return v.map(q=>{const r=val(q,L,deep-1);return r===undefined?null:r;});}
+  if(typeof v==='object'){const o={};for(const k of Object.keys(v)){if(NOKEY.has(k)||k.length>90||/[<>&"'`\\]/.test(k))continue;const r=val(v[k],L,deep-1);if(r!==undefined)o[k]=r;}return o;}return undefined;};
+const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:null;
+CO.C={txt,num,int,obj,val:(v,n=4000,deep=8)=>{try{return val(v,{n},deep);}catch(e){return undefined;}}};
+/* ================= what's kept ================= */
+const S=CO.S={code:'',n:'',fr:[]};let owed=0;
+{const o=obj((()=>{try{return STORE.get(KEY,null);}catch(e){return null;}})());if(o){S.code=typeof o.code==='string'&&/^[2-9A-HJ-NP-Z]{8}$/.test(o.code)?o.code:'';S.n=txt(o.n,14);if(Array.isArray(o.fr))S.fr=o.fr.filter(q=>obj(q)&&typeof q.code==='string'&&/^[2-9A-HJ-NP-Z]{8}$/.test(q.code)).slice(0,24).map(q=>({code:q.code,n:txt(q.n,14),pl:txt(q.pl,24),t:num(q.t,0,1e14)}));}}
+/* while he visits nothing may be saved (his own game is locked away): then as soon as he's back */
+const keep=CO.keep=()=>{if(STORE.lock){owed=1;return;}owed=0;try{STORE.set(KEY,S,true);}catch(e){}};
+CO.unlocked=()=>{if(owed)keep();};
+CO.name=t=>{S.n=txt(t,14);keep();changed();return S.n;};CO.forget=c=>{S.fr=S.fr.filter(q=>q.code!==c);keep();changed();};
+const myName=()=>S.n||'Player',met=q=>{S.fr=[q,...S.fr.filter(o=>o.code!==q.code)].slice(0,24);keep();};
+/* ================= what the screens show ================= */
+const W=[];let told=0;CO.watch=fn=>W.push(fn);
+const changed=CO.changed=()=>{if(told)return;told=1;queueMicrotask(()=>{told=0;for(const f of W)try{f();}catch(e){console.error('friends',e);}});};
+CO.can=()=>{try{return!!(window.orbitApp||CO.test||window.CO_TEST)&&typeof LINE!=='undefined'&&LINE.can();}catch(e){return false;}};
+/* the planet he shares: his New Home, or the creative planet */
+CO.hid=()=>CREATIVE?'home':profile.homeBoom&&WORLDS.nhome&&profile.newHome?'nhome':null;
+CO.may=()=>{const f=typeof PAV!=='undefined'&&PAV.on||typeof PTY!=='undefined'&&PTY.data&&PTY.data().cur?'party':flight||LND.on||intro&&!intro.menu?'flight':(()=>{try{return here()==='sparta'||here()==='maze'||inFight();}catch(e){return false;}})()?'fight':null;return{open:f&&f!=='flight'?f:CO.hid()?null:'new',visit:f};};
+CO.see=()=>{const me={id:CO.id,n:myName(),me:1,host:CO.role==='host',ms:0,here:CO.role==='host'?CO.home1():CO.st==='there'},H=CO.host;
+  return{can:CO.can(),role:CO.role,st:CO.st,why:CO.why,k:CO.k,code:CO.role==='guest'?CO.code:S.code,me:{n:S.n},host:CO.role==='guest'&&H?{n:H.n,pl:H.pl,size:H.size}:null,away:CO.role==='guest'&&!!CO.P.get('h')&&!CO.P.get('h').here,max:MAX,may:CO.may(),friends:S.fr.map(q=>({...q})),log:CO.log.slice(-50),
+    who:CO.role?[me,...[...CO.P.values()].map(p=>({id:p.id,n:p.n,l:p.l,me:0,host:p.id==='h',ms:p.ms||0,here:!!p.here}))].sort((a,b)=>(b.host?1:0)-(a.host?1:0)||(a.id<b.id?-1:1)):[]};};
+/* the host stands on the planet he shares */
+CO.home1=()=>{try{return!flight&&here()===CO.hid0;}catch(e){return false;}};
+CO.on=()=>!!CO.role&&CO.P.size>0;CO.at=()=>CO.role==='guest'&&CO.st==='there';CO.now=()=>Date.now()+(CO.role==='guest'?CO.off:0);
+/* ================= events ================= */
+const E={};CO.when=(ev,fn)=>{(E[ev]=E[ev]||[]).push(fn);};const fire=(ev,...a)=>{for(const f of E[ev]||[])try{f(...a);}catch(e){console.error('friends '+ev,e);}};CO.fire=fire;
+/* the clock that goes on in a covered window */
+let clock=null,iv=0;const beat=()=>{if(!CO.role)return;for(const f of CO.pulse)try{f();}catch(e){console.error('friends',e);}};
+const clockOn=on=>{if(clock){clock.terminate();clock=null;}clearInterval(iv);iv=0;if(!on)return;try{const u=URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),250)'],{type:'text/javascript'}));clock=new Worker(u);clock.onmessage=beat;clock.onerror=()=>{clock=null;clearInterval(iv);iv=setInterval(beat,250);};setTimeout(()=>URL.revokeObjectURL(u),4000);}catch(e){iv=setInterval(beat,250);}};
+/* ================= messages ================= */
+CO.kind=(name,o)=>{CO.K[name]=o;};
+const take=(name,d,by)=>{const K=Object.hasOwn(CO.K,name)?CO.K[name]:null;if(!K)return undefined;let v;try{v=K.clean?K.clean(d,by):d;}catch(e){return undefined;}if(v===null||v===undefined)return undefined;try{K.do(v,by);}catch(e){console.error('friends: '+name,e);}return v;};
+CO.send=(name,d,o={})=>{const L=CO.L;if(!L)return;const ch=o.u?'u':'r';if(CO.role==='host'){const m={k:name,d};if(o.to){const p=CO.P.get(o.to);if(p)L.send(p.lid,ch,m);}else for(const p of CO.P.values())if(p.id!==o.but&&(p.in||o.all))L.send(p.lid,ch,m);}else L.send(ch,{k:name,d});};
+const G=new Map();/* the line's names for the guests -> theirs here */
+/* ================= the host ================= */
+const mine=()=>{const id=CO.hid(),w=id?worldName(id):'';let size=0;try{size=id==='nhome'?profile.newHome.size:state.size;}catch(e){}return{n:myName(),pl:w,size};};
+const look=()=>{try{return typeof COP!=='undefined'&&COP.myLook?COP.myLook():profLook();}catch(e){return null;}};
+const whoL=()=>[['h',myName(),CO.home1()?1:0,0],...[...CO.P.values()].map(p=>[p.id,p.n,p.here?1:0,p.ms||0])];
+const tell=()=>{if(CO.role==='host')CO.send('who',whoL(),{all:1});changed();};CO.tell=tell;
+CO.open=()=>{if(CO.role)return false;const w=CO.may().open;if(!CO.can()||w){CO.why=w;changed();return false;}if(!S.code){S.code=LINE.code();keep();}start('host');CO.st='opening';CO.hid0=CO.hid();
+  CO.L=LINE.host(S.code,{v:CO.V,...mine(),l:look()},{state:s=>{CO.st=s==='closed'?null:s;if(s==='closed')end('lost');changed();},
+    hello:(lid,h)=>{h=obj(h);if(!h||h.v!==CO.V)return'version';if(CO.P.size>=MAX-1&&!G.has(lid))return'full';return true;},
+    join:(lid,h)=>{h=obj(h)||{};let p=G.get(lid);if(!p){let i=1;while(CO.P.has(''+i))i++;p={id:''+i,lid,n:txt(h.n,14)||'Player',l:null,here:0,ms:0,in:0};G.set(lid,p);CO.P.set(p.id,p);p.l=lookOf(h.l);}CO.send('hi',{id:p.id,who:whoL(),L:[['h',look()],...[...CO.P.values()].filter(q=>q!==p).map(q=>[q.id,q.l])]},{to:p.id});p.in=1;CO.send('look',{id:p.id,l:p.l},{but:p.id});fire('join',p.id);tell();},
+    msg:(lid,ch,m)=>{const p=G.get(lid);if(!p||!obj(m)||typeof m.k!=='string')return;const K=Object.hasOwn(CO.K,m.k)?CO.K[m.k]:null;if(!K||K.from==='host')return;const v=take(m.k,m.d,p.id);if(v===undefined||!K.pass)return;for(const q of CO.P.values())if(q!==p&&q.in)CO.L.send(q.lid,ch,{k:m.k,d:v,b:p.id});},
+    leave:(lid,why)=>{const p=G.get(lid);if(!p)return;G.delete(lid);CO.P.delete(p.id);fire('leave',p.id,why,p);tell();}});
+  changed();return true;};
+const lookOf=l=>{try{return typeof COP!=='undefined'&&COP.cleanLook?COP.cleanLook(l):CO.C.val(l,400,5)||null;}catch(e){return null;}};
+CO.shut=()=>{if(CO.role!=='host')return;const L=CO.L;try{L.close();}catch(e){}end(null);};
+CO.fresh=()=>{S.code=LINE.code();keep();if(CO.role==='host'){CO.shut();CO.open();}changed();return S.code;};
+CO.kick=id=>{const p=CO.P.get(id);if(CO.role==='host'&&p)CO.L.drop(p.lid,'sent');};
+/* ================= the guest ================= */
+CO.visit=c=>{const code=LINE.tidy(String(c||''));if(CO.role||!code)return false;const w=CO.may().visit;if(!CO.can()||w){CO.why=w;changed();return false;}if(code===S.code){CO.why='own';changed();return false;}
+  start('guest');CO.st='searching';CO.code=code;let L=null;const mineL=()=>CO.L===L;
+  L=CO.L=LINE.join(code,{v:CO.V,n:myName(),l:look()},{state:(s,why)=>{if(!mineL())return;if(s==='searching'||s==='found'){if(CO.st==='searching'||CO.st==='found')CO.st=s;}
+      else if(s==='open'){if(CO.st==='lost'){CO.st=CO.was;CO.send('want',1);}}else if(s==='lost'){if(CO.st!=='lost'){CO.was=CO.st;CO.st='lost';}}
+      else end(s==='closed'?why==='sent'||why==='sent home'?'sent':why==='lost'?'lost':'left':s==='refused'?why==='full'?'full':'version':['nobody','noline','offline'].includes(why)?why:'nobody');changed();},
+    welcome:h=>{if(!mineL())return;h=obj(h)||{};if(h.v!==CO.V){end('version');return;}CO.host={n:txt(h.n,14)||'Player',pl:txt(h.pl,24),size:int(h.size,0,400)};met({code,n:CO.host.n,pl:CO.host.pl,t:Date.now()});changed();},
+    msg:(ch,m)=>{if(!mineL()||!obj(m)||typeof m.k!=='string')return;const by=typeof m.b==='string'&&/^[1-7]$/.test(m.b)?m.b:'h',K=Object.hasOwn(CO.K,m.k)?CO.K[m.k]:null;if(!K||by===CO.id||K.from==='host'&&by!=='h')return;take(m.k,m.d,by);}});
+  changed();return true;};
+CO.home=()=>{if(CO.role!=='guest')return;if(typeof COV!=='undefined'&&COV.on)COV.home();else end(null);};
+CO.hang=why=>{if(CO.role==='guest')end(why);};
+/* ================= begin and end ================= */
+const start=r=>{CO.role=r;CO.why=null;CO.k=0;CO.P.clear();G.clear();CO.log.length=0;CO.id=r==='host'?'h':'0';CO.host=null;CO.off=0;clockOn(true);fire('start',r);};
+const end=why=>{const L=CO.L,r=CO.role;if(!r)return;CO.L=null;CO.why=why;CO.last=CO.host;try{if(r==='guest')L.close();}catch(e){}const P=[...CO.P.keys()];CO.role=null;CO.st=null;CO.P.clear();G.clear();clockOn(false);for(const id of P)fire('leave',id,'end');fire('end',why,r);changed();};
+CO.end=end;
+/* who's here: from the host, whenever it changes */
+const players=L=>{if(!Array.isArray(L))return null;const o=[];for(const q of L.slice(0,MAX))if(Array.isArray(q)&&typeof q[0]==='string'&&/^[h1-7]$/.test(q[0]))o.push([q[0],txt(q[1],14)||'Player',q[2]?1:0,int(q[3],0,9999)]);return o;};
+const seat=L=>{const on=new Set();for(const[id,n,h,ms]of L){on.add(id);if(id===CO.id)continue;let p=CO.P.get(id);if(!p){p={id,l:null};CO.P.set(id,p);p.n=n;p.here=h;fire('join',id);}Object.assign(p,{n,here:h,ms});}for(const id of[...CO.P.keys()])if(!on.has(id)){const p=CO.P.get(id);CO.P.delete(id);fire('leave',id,'left',p);}changed();};
+CO.kind('hi',{from:'host',clean:d=>{d=obj(d);const w=d&&players(d.who);return w&&/^[1-7]$/.test(d.id)?{id:d.id,w,L:(Array.isArray(d.L)?d.L:[]).slice(0,MAX).filter(q=>Array.isArray(q)&&/^[h1-7]$/.test(q[0])).map(q=>[q[0],lookOf(q[1])])}:null;},
+  do:d=>{CO.id=d.id;seat(d.w);for(const[id,l]of d.L){const p=CO.P.get(id);if(p){p.l=l;fire('look',id,l);}}if(CO.st==='searching'||CO.st==='found'){CO.st='loading';CO.k=0;CO.send('want',1);}changed();}});
+CO.kind('who',{from:'host',clean:players,do:seat});
+/* how somebody looks: when he comes, and whenever he changes something */
+CO.kind('look',{from:'any',clean:(d,by)=>{d=obj(d);if(!d)return null;const id=CO.role==='host'?by:by==='h'&&/^[h1-7]$/.test(d.id)?d.id:by;return{id,l:lookOf(d.l)};},do:d=>{const p=CO.P.get(d.id);if(p){p.l=d.l;fire('look',d.id,d.l);changed();}if(CO.role==='host')CO.send('look',d,{but:d.id});}});
+CO.looked=()=>{if(CO.role)CO.send('look',{id:CO.id,l:look()});};
+/* a guest stands on the planet, or is still flying */
+CO.kind('here',{from:'any',clean:d=>d?1:0+0,do:(d,by)=>{const p=CO.P.get(by);if(p&&p.here!==d){p.here=d;tell();}}});
+CO.K.here.clean=d=>d?1:2;CO.K.here.do=(d,by)=>{const p=CO.P.get(by),h=d===1?1:0;if(CO.role==='host'&&p&&p.here!==h){p.here=h;tell();}};
+/* what somebody says */
+CO.kind('say',{from:'any',pass:1,clean:(d,by)=>{const p=CO.P.get(by),t=txt(d,120);if(!t||!p)return null;const n=performance.now();p.say=(p.say||[]).filter(q=>n-q<8000);if(p.say.length>=6)return null;p.say.push(n);return t;},do:(t,by)=>heard(by,t)});
+let ln=0;const heard=(id,t)=>{CO.log.push({id,n:id===CO.id?myName():CO.P.get(id)?.n||'Player',t:Date.now(),text:t,i:++ln});if(CO.log.length>80)CO.log.splice(0,30);fire('say',id,t);changed();};
+CO.say=t=>{t=txt(t,120);if(!t||!CO.role)return;CO.send('say',t);heard(CO.id,t);};
+/* ================= the frame ================= */
+let away=null,rt=0;
+CO.pulse.push(()=>{if(CO.role==='guest'){const L=CO.L;if(L&&typeof L.off==='number'&&isFinite(L.off)){const d=L.off-CO.off;CO.off+=Math.abs(d)>400?d:d*.05;}return;}
+  const h=CO.home1();if(away!==h){away=h;tell();}if(++rt>=20){rt=0;let c=0;for(const p of CO.P.values()){const m=int(CO.L.rtt?CO.L.rtt(p.lid):0,0,9999);if(Math.abs(m-(p.ms||0))>25)c=1;p.ms=m;}if(c)tell();}});
+CO.frame=dt=>{if(CO.role)for(const f of CO.tick)safe(f,dt);};
+{const b0=bolTick;bolTick=function(dt){b0(dt);if(CO.role)CO.frame(dt);};}
+addEventListener('pagehide',()=>{try{if(CO.role&&CO.L)CO.L.close();}catch(e){}});
+}
 /* ---------- your companion sits down with you (12q5b: the marmot or the alien) ----------
    You sit down on a chair, sofa or bench: he runs up, hops onto a free seat near yours (your own table first, facing you if he can) and sits; you get up: he hops down again. While you eat he watches your fork, mouth open.
    No free seat within 2.6 m, or one a restaurant's guest has (RSL.V.seats: who, dirt): he stands beside you as before. His seat there is taken (seat.who = CSEAT.me) as long as he's on it.
