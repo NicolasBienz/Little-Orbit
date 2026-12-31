@@ -12977,7 +12977,7 @@ var PTP={y:.40,up:.15,z:.275,hx:.125,hy:.065,hz:.155,in:.15,dx:.15,dy:.12,s:.125
    if(!k){if(T.plate)T.plate.o&&(T.plate.o.visible=false);return h0(T,dt,st);}
    const H=T.plate||(T.plate={set:{},e:0});H.k=k;const o=H.set[k]||(H.set[k]=plateMake(k)),A=T.arm,a=eat?plateAt(eat.t):{e:0,nod:0,left:1},S=LITTLE.S;if(H.o&&H.o!==o)H.o.visible=false;H.o=o;if(FOOD2.hold[k])return FOOD2.holdOne(T,dt,st,q&&st.sit&&q.tab&&q.tab.go&&T.sit>.98?q:null,o,eat,h0);/* a glass, a cone (13zx-food2-3) */
    if(q&&st.sit&&q.tab&&q.tab.go&&T.sit>.98)return plateAtTable(T,dt,st,q,o,eat,a,h0);
-   const Q=PTP,run=T.run||0,y=Q.y+Q.up*a.e+.012*a.nod-.01*run,z=Q.z-.03*a.e,x0=LITTLE_X0;laCalm(T,1,0,0);for(const i of[0,1]){const s=i?1:-1;laHand(A[i],1,new V3(x0+s*Q.hx,y-Q.hy-(k==='f_ramen'?0:.02),z-Q.hz),new V3(s,-.6,-.35),new V3(-s*Q.in,1,-.1),new V3(-s*Q.dx,Q.dy,1));}if(k==='f_popcorn')popHand(T,eat);/* (13zx-popcorn) */
+   const Q=PTP,run=T.run||0,y=Q.y+Q.up*a.e+.012*a.nod-.01*run,z=Q.z-.03*a.e,x0=LITTLE_X0;laCalm(T,1,0,0);for(const i of[0,1]){const s=i?1:-1;laHand(A[i],1,new V3(x0+s*(Q.hx+(o&&o.userData.wide||0)*Q.s)/* a wide plate: the hands further apart, the thumbs on its rim (13zx-food2-3) */,y-Q.hy-(o&&o.userData.low||0)-(k==='f_ramen'?0:.02),z-Q.hz),new V3(s,-.6,-.35),new V3(-s*Q.in,1,-.1),new V3(-s*Q.dx,Q.dy,1));}if(k==='f_popcorn')popHand(T,eat);/* (13zx-popcorn) */
    T.U.uPit.value+=.30*a.e+.22*a.nod;h0(T,dt,{...st,held:null,use:null,swing:null,gun:null});if(!o)return;if(o.parent!==T.mov)T.mov.add(o);
    o.visible=true;plateLeft(o,a.left);o.scale.setScalar(Q.s*S);o.position.set(x0,y,z).multiplyScalar(S);o.position.y-=.5*S;o.rotation.set(-.38*a.e,.35,0,'XYZ');if(k==='f_popcorn')popShow(T,o,eat);};}
 /* sitting at a table: the plate stands on it, one hand lies beside it, the other brings each bite to his mouth */
@@ -67557,8 +67557,8 @@ F2.lemon=(K,half)=>{K.s({c:0xffdc2e,g:.62,w:.0018},()=>K.grid(30,18,(u,v)=>{cons
  const i0=Cook.prototype.ing;Cook.prototype.ing=function(k,s=.10){if(k!=='flemon')return i0.call(this,k,s);const W=F2.raw(K=>F2.lemon(K)),G=new THREE.Group();W.scale.setScalar(s/.092);G.add(W);G.userData.h=s*.65;return G;};}
 /* the cone's own stand, where nobody holds it */F2.stand=s=>{const G=F2.raw(F2L.f_icecream.more);G.scale.setScalar(s);return G;};
 /* k when `left` (0..1) is left; at the end the plate is dirty */
-const kOf=left=>left>=.999?0:.03+(1-left)*.94;
-{const p0=plateMake;plateMake=function(k,then){if(!FOOD2.P[k])return p0(k,then);const G=new THREE.Group(),T=new THREE.Group(),m=F2.mesh(k),f=new THREE.Group();m.scale.setScalar(U);T.add(m);G.add(T);G.userData.food=f;f.userData.f2=m.userData.k;G.userData.f2=T;const h=F2.geo(k)[0].boundingBox.max.y*U;if(!HOLD[k])T.scale.setScalar(Math.min(1,Math.max(.8,1.45/h)));return G;};
+FOOD2.rim=.92;/* so far from the middle the thumbs of both hands reach over the rim; `low`: the fingers stay under it, in thick gloves too (12v4) */const kOf=left=>left>=.999?0:.03+(1-left)*.94;
+{const p0=plateMake;plateMake=function(k,then){if(!FOOD2.P[k])return p0(k,then);const G=new THREE.Group(),T=new THREE.Group(),m=F2.mesh(k),f=new THREE.Group();m.scale.setScalar(U);T.add(m);G.add(T);G.userData.food=f;f.userData.f2=m.userData.k;G.userData.f2=T;const B=F2.geo(k)[0].boundingBox,h=B.max.y*U;G.userData.wide=Math.max(0,B.max.x*U-FOOD2.rim);G.userData.low=.032;if(!HOLD[k])T.scale.setScalar(Math.min(1,Math.max(.8,1.45/h)));return G;};
  const l0=plateLeft;plateLeft=function(G,left){const v=G.userData.food&&G.userData.food.userData.f2;if(v){v.x=kOf(left);return;}return l0(G,left);};
  const g0=foodGet;foodGet=function(f,then){return FOOD2.P['f_'+f]?{f2:1}:g0(f,then);};
  /* the plate with its near side to him */const h0=littleHeld;littleHeld=function(T,...a){const r=h0(T,...a),o=T.plate&&T.plate.o;if(o&&o.userData.f2&&!o.userData.one)o.userData.f2.rotation.y=PI;return r;};}
@@ -67566,7 +67566,7 @@ for(const n of['whole','food','plate']){const c0=Cook.prototype[n];Cook.prototyp
 /* ================= in one hand ================= */
 const v3=(x,y,z)=>new V3(x,y,z),HOLD=FOOD2.hold;Object.assign(HOLD,{
  f_smoothie:{tip:v3(-.032,.178,-.014),yaw:1.95,t:[.10,.16],r:.040,y:.045,st:1},f_lemonade:{tip:v3(-.026,.190,-.012),yaw:2.0,t:[.10,.16],r:.036,y:.060,st:1},f_shake:{tip:v3(.034,.196,-.010),yaw:-1.86,t:[.10,.16],r:.030,y:.062,st:1},
- f_hotchoc:{tip:v3(0,.082,.044),yaw:PI/2,ty:1,t:[.35,1.05],r:.048,y:.040},f_cappu:{tip:v3(0,.066,.047),yaw:PI/2,ty:1,t:[.35,1.05],r:.046,y:.036},f_icecream:{tip:v3(0,.150,.02),yaw:0,t:[.42,.55],r:.024,y:.060,ice:1}});
+ f_hotchoc:{tip:v3(0,.082,.044),yaw:PI/2,ty:1,t:[.35,1.05],r:.066,y:.030},f_cappu:{tip:v3(0,.066,.047),yaw:PI/2,ty:1,t:[.35,1.05],r:.068,y:.024},f_icecream:{tip:v3(0,.150,.02),yaw:0,t:[.42,.55],r:.024,y:.060,ice:1}});
 /* how far up it is, how much is left, the little nod of each mouthful */
 const drink=(t,D)=>{let left=1,nod=0;if(D.ice){const a=plateAt(t);left=a.left;nod=a.nod;}else{left=1-.96*sm(.45,2.0,t);for(const b of PLATE_BITE)nod=Math.max(nod,.5*Math.max(0,1-Math.abs(t-b)/.2));}return{e:sm(0,.38,t)*(1-sm(PLATE_DUR-.42,PLATE_DUR,t)),left,nod};};
 const _q=new THREE.Quaternion(),_y=new V3(0,1,0),X_=new V3(1,0,0);
@@ -97623,7 +97623,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'b80eb81e8500',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'252dfc470d30',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
