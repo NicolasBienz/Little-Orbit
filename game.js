@@ -3050,7 +3050,7 @@ canvas.addEventListener('pointerdown',e=>{
     else{if(it.bridge)return toast('Bridges go across a lake or river, not on a lot');
       rec={...hover.rec,l:lvl,type:itemType,rot:hover.wall!=null?hover.wall:it.fac&&hover.rec.rot!=null?hover.rec.rot:it.stairs?Math.round(rot/2)%4:(rot/2)%4};if(hover.top)rec.y=hover.top;if(it.chim&&!moving){const q=chimStart(rec);if(q>1)rec.sz=q;}key=itemKeyFor(rec);
       if(hover.bad&&(moving||fs||state.credits>=(it.price||0))&&!(it.stairs&&lvl>=maxLv()-1))return toast(hover.say?hover.say:hover.why==='wet'?'Water plants go in a lake, a river or a filled pool':hover.why==='ground'?`${it.name}s go on the ground`:hover.why==='freeonly'?'The rocket parking lot goes on open ground, not on a lot':hover.why==='edge'?'It has to fit on the lot':hover.why&&hover.why!=='poor'&&hover.wall==null?`No room there · ${hover.why} is in the way`:it.stretch?'The sofa doesn\'t fit there · a wall or something else is in the way':'It can\'t go there');
-      if(state.items[key])return toast(hover.top?'Something already stands there':'That spot is taken');
+      if(state.items[key]&&!ceilAway(key))return toast(hover.top?'Something already stands there':'That spot is taken');
       if(it.stairs&&lvl>=maxLv()-1)return toast('No storey above this one');}
     if(rec.lot&&ITEM_BY[rec.type]?.stretch)rec._snap=1;
     if(moving?.copy>0&&state.credits<moving.copy)return toast(`Not enough credits · ${it.name} costs ₵${fmt(moving.copy)}`);
@@ -5728,7 +5728,7 @@ function fpSlide(mv,right,tryMove){const L=mv.length();if(L<1e-6)return false;co
   if(Math.abs(pr-pl)<.004)return false;const sg=pr<pl?-1:1;
   for(let a=10;a<=80;a+=10){const r=a*Math.PI/180,v=mv.clone().applyAxisAngle(fp.p,sg*r).multiplyScalar(Math.cos(r));if(tryMove(v))return true;}return false;}
 function findSpot(d){if(!fpBlocked(d)&&waterDist(d)>.3)return d;return nearestShore(d,.5)||d;}
-function enterFP(spawn,lookAt){if(fp)return;FPB=null;CUZ.on=false;closePop();deselectLot();setTool('look');$('worlds').hidden=$('rocket').hidden=true;if(lvl)setLvl(0,true);
+function enterFP(spawn,lookAt){if(fp)return;FPB=null;CUZ.on=false;closePop();deselectLot();deselectWall();setTool('look');$('worlds').hidden=$('rocket').hidden=true;if(lvl)setLvl(0,true);
   fpPrev=BLT.prev||{showAll,cutaway};BLT.prev=null;showAll=true;cutaway=false;if(BLT.st!==state||!BLT.walk)viewSwitch();overlay.visible=false;
   const p=(spawn||findSpot(cam.f.clone())).clone().normalize();let f=lookAt?lookAt.clone().sub(p):cam.t.clone();f.addScaledVector(p,-f.dot(p));if(f.lengthSq()<1e-8)f=basisAt(p)[0];f.normalize();
   fp={p,f,pitch:-Math.min(.6,Math.acos(R/(R+1.6))*.85),h:groundH(p),jy:0,vy:0,swim:false,tp:SET.view==='third'||SET.view==='front',front:SET.view==='front'};lastP.copy(p);/* tiny planets: the horizon sits well below eye level */document.body.classList.add('fp');camera.fov=SET.fov;camera.updateProjectionMatrix();
@@ -14044,7 +14044,7 @@ DISH_ACT.f_churros=K=>{const dp=K.put(KT.deep(K),...KR,{at:.03}),oi=K.fill(0xf0b
    faces), and the squares it covers have to be on the lot, free of other things and with no wall through them.
    Stairs still take a whole tile. Paintings take no floor: they slide along their wall a small square at a time.
    Keys: a tile's key plus '|s' and where in the tile it stands (in sixths of a tile), '|t' for something on a table
-   (the table's key plus '|t'), '|w' side '@' where along the wall for a painting */
+   (the table's key plus '|t'), '|w' side '@' where along the wall for a painting, '|c' for what hangs from the ceiling (since 31 December; before, a lamp had a floor thing's key: ceilAway) */
 var FOOT_C={};
 function itemC(rec){return rec.gx!=null?[rec.gx,rec.gy]:[rec.i+.5,rec.j+.5];}
 /* its outline from above, in its own frame (meters, x along it, z across), at size 1 (things that grow scale it) */
@@ -14108,11 +14108,13 @@ function waiNoFloor(F,rec,f){const l=rec.l||0,d=ITEM_BY[rec.type];if(!l||rec.y||
   for(let i=Math.floor(f.x0+W);i<f.x1-W;i++)for(let j=Math.floor(f.y0+H);j<f.y1-H;j++){if(state.floors[fk(rec.lot,i,j,l)]||state.floors[fk(rec.lot,i,j,l-1)+'|c'])continue;
     const x=(Math.max(i,f.x0)+Math.min(i+1,f.x1))/2,y=(Math.max(j,f.y0)+Math.min(j+1,f.y1))/2,p=lp(F,x,y,Y).normalize();if(!lotSurfaces(p).concat(fillSurfaces(p)).some(s=>{const h=typeof s==='number'?s:s.h,g=lp(F,x,y,Y).length()-R;return h>g-.5&&(h<g+.5||/* through a sloping roof, and up out of it: a flag, a lamp post */h<g+6&&shapeMap(rec).top*(rec.sz||1)>h-g+.25);}))return true;}
   return false;}
+/* a lamp from before 31 December has the key of what now comes to stand right under it: it gets its own */
+function ceilAway(key){const r=state.items[key],k=key+'|c';if(!r||!ITEM_BY[r.type]?.ceil||key.endsWith('|c')||state.items[k])return false;removeObj('items',key);delete state.items[key];state.items[k]=r;addObj('items',k,r);return true;}
 /* the key a lot thing is kept under */
 function itemKeyFor(rec){const def=ITEM_BY[rec.type]||{},k=fk(rec.lot,rec.i,rec.j,rec.l);
   if(rec.gx!=null&&!def.stairs){
     if(def.wall){const th=(rec.rot||0)*Math.PI/2,a=(rec.gx-rec.i-.5)*Math.cos(th)-(rec.gy-rec.j-.5)*Math.sin(th);return k+'|w'+wallTurn(rec)+'@'+Math.round(a*6)+hangTag(rec);}
-    const s=k+'|s'+Math.round((rec.gx-rec.i)*6)+','+Math.round((rec.gy-rec.j)*6);return rec.y?s+'|t':rec.el?s+'|e':def.pipe?s+'|p':s;}
+    const s=k+'|s'+Math.round((rec.gx-rec.i)*6)+','+Math.round((rec.gy-rec.j)*6);return rec.y?s+'|t':rec.el?s+'|e':def.pipe?s+'|p':def.ceil?s+'|c':s;}
   if(def.wall)return k+'|w'+Math.round(rec.rot||0)+hangTag(rec);
   return rec.y?k+'|t':k;}
 /* the table (or desk...) whose squares the point is on */
@@ -26270,7 +26272,7 @@ function lampTick(now){if(now-ROOM.lampT<.25)return;ROOM.lampT=now;if(!state||!s
   for(const k of[...ROOM.lamps.keys()])if(!seen.has(k)){ROOM.lamps.delete(k);ch=true;}if(ch){ROOM.bv=(ROOM.bv||0)+1;ROOM.dirty=1;LIT.lampT=0;}if(LED)LED.rooms();}
 /* by hand: E */
 function lampThing(){if(!fp||fp.inRocket||fp.sit||fp.swim||fp.board||!ROOM.lamps.size)return null;aimCenter();const o=pickObj([groups.items],3.4),it=o&&state.items[o.userData.key];if(it)return!it.bp&&LAMP_AUTO.has(it.type)&&ROOM.lamps.has(o.userData.key)?{o,it,key:o.userData.key}:null;
-  /* thin things: looking near enough at the bulb or the stem will do */const e=ray.ray.origin,d=ray.ray.direction,me=_rmB.copy(fp.p).multiplyScalar(R+(fp.y||0)+1.4);let b=null;for(const[k,q]of ROOM.lamps){if(!q.w||q.w.distanceTo(me)>3.2)continue;const r=state.items[k],u=objs.items.get(k);if(!r||r.bp||!u||!LAMP_AUTO.has(r.type))continue;for(const h of[1,.6]){const v=_rmA.copy(u.position).lerp(q.w,h).sub(e),a=v.angleTo(d);if(a<.17&&(!b||a<b.a))b={a,o:u,it:r,key:k};}}return b;}
+  /* thin things: looking near enough at the bulb or the stem will do */const e=ray.ray.origin,d=ray.ray.direction,me=_rmB.copy(fp.p).multiplyScalar(R+(fp.y||0)+1.4);let b=null;for(const[k,q]of ROOM.lamps){if(!q.w||q.w.distanceTo(me)>3.2)continue;const r=state.items[k],u=objs.items.get(k);if(!r||r.bp||!u||!LAMP_AUTO.has(r.type))continue;const up=ITEM_BY[r.type].ceil?2.9:0;/* what hangs from the ceiling has its foot on the floor, but nothing of it is there */for(const h of up?[1,.6,0]:[1,.6]){const v=_rmA.copy(u.position);if(up)v.setLength(v.length()+up);const a=v.lerp(q.w,h).sub(e).angleTo(d);if(a<.17&&(!b||a<b.a))b={a,o:u,it:r,key:k};}}return b;}
 function lampUse(){const t=lampThing();if(!t)return false;const q=ROOM.lamps.get(t.key);t.it.sw=q.on?0:1;ROOM.lampT=0;try{sample('mechanical-switch-heavy',{rate:1.7,g:.3});}catch(e){}save();return true;}
 /* ---------- the seasons ----------
    Provisional Home and New Home have a year: once round the sun (13d). The year is long on purpose (ORB.T0, 13d) and everything in it goes slowly. Nothing of it is saved: ssnPh(id) reads the time of year off the angle at which the planet stands on its ring (0 the first day of spring,
@@ -73030,7 +73032,7 @@ LST.kin=key=>{const r=state.items[key];if(r&&r.lot&&LST.foot.has(r.type)){/* eve
 {const PI=Math.PI,ZW=LST.ZW,CE=.025,MOST=.085,RC=new Map(),wlOf=k=>{const o=objs.walls.get(k);return o&&o.userData.wl||null;};
 /* does the model's x run along with the wall's (then it hangs on the wall's face 1)? */const front=LST.front=r=>r===0||r===3||r===.5||r===3.5;
 /* one side of a piece of wall in squares of 2.5 cm: how far it stands out there. The whole wall without its openings, whatever is up now (it may be cut low) */
-const relief=(k,w,f)=>{const q=wlOf(k);if(!q||w.d===4||!WL.by[w.style])return null;const id=[k,w.style,w.h||1,w.a||0,w.b??6,f,q.opt.in?+!!q.opt.in[f]:0].join('|');let e=RC.get(id);if(e)return e;if(RC.size>300)RC.clear();
+const relief=(k,w,f)=>{const q=wlOf(k);if(!q||w.d===4||!WL.by[w.style])return null;const id=[k,w.style,w.h||1,wallH(w)/* a taller storey */,w.a||0,w.b??6,f,q.opt.in?+!!q.opt.in[f]:0].join('|');let e=RC.get(id);if(e)return e;if(RC.size>300)RC.clear();
  const g=WL.piece(w,WL.by[w.style],2,{in:q.opt.in}),n=Math.max(1,Math.ceil(T*wallLen(w)/CE-1e-6)),m=Math.ceil(wallH(w)/CE),D=new Float32Array(n*m),sg=f?-1:1;
  for(const o of g.children){if(!o.isMesh)continue;const P=o.geometry.attributes.position.array,I=o.geometry.index.array;for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3,za=sg*P[a+2]-.08,zb=sg*P[b+2]-.08,zc=sg*P[c+2]-.08,hi=Math.max(za,zb,zc);if(hi<.004)continue;
    const ax=P[a],ay=P[a+1],bx=P[b]-ax,by=P[b+1]-ay,cx=P[c]-ax,cy=P[c+1]-ay,A=bx*cy-cx*by;if(Math.abs(A)<1e-7)continue;const lo=Math.min(za,zb,zc),x0=ax+Math.min(0,bx,cx),x1=ax+Math.max(0,bx,cx),y0=ay+Math.min(0,by,cy),y1=ay+Math.max(0,by,cy),i0=Math.max(0,Math.floor(x0/CE)),i1=Math.min(n-1,Math.floor((x1-1e-6)/CE)),j0=Math.max(0,Math.floor(y0/CE)),j1=Math.min(m-1,Math.floor((y1-1e-6)/CE)),one=i0===i1&&j0===j1,s=A<0?-1:1,E=[[0,0,bx,by],[bx,by,cx-bx,cy-by],[cx,cy,-cx,-cy]].map(q=>{const l=Math.hypot(q[2],q[3])||1;return[q[0],q[1],s*q[2]/l,s*q[3]/l];});
@@ -100473,7 +100475,7 @@ function fpFloorY(){return FRN.on?fpGround(fp.p,fp.y+.1):fp.y;}
 /* ---------- how tall a storey is, chosen on its wall ----------
    Select a wall, Customize on: the row "Floor height" in the wall's panel (walPan, 12wa2) makes that whole storey of the lot 3 (the default), 4 or 5 m tall: every full wall of it, and everything above it goes up or down along.
    Kept in the lot: fh = {storey: index into STH} (04: SH, LY, lvOf, UPH). Free, like the walls.
-   Lamps and plants on the ceiling, pillars, stairs, chimneys and pipes that go up follow; what hangs on a wall stays under its top. A storey can't come down on something too tall for it. */
+   Lamps and plants on the ceiling, pillars, stairs, chimneys and pipes that go up follow; what hangs on a wall stays under its top, strip lights under the ceiling go along. A storey can't come down on something too tall for it. */
 {
 const ico=k=>{const t=[10,6,2][k];return`<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 ${t}h16v${20-t}H3Z" fill="#ffd23f" stroke="#0c0b12" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 20v-6h5v6" fill="#7a5230" stroke="#0c0b12" stroke-width="1.6"/></svg>`;};
 window.sthRow=w=>{const l=w.l||0,k0=state.lots[w.lot]?.fh?.[l]|0;return`<div class="wpr sth"><b>Floor height</b><span>${STH.map((m,k)=>`<button data-w="sth:${k}" class="${k===k0?'on':''}" aria-pressed="${k===k0}">${ico(k)}${m} m</button>`).join('')}</span></div>`;};
@@ -100482,8 +100484,11 @@ const tooTall=(lot,l,rec)=>{const F0=LF.get(lot),L0=state.lots[lot];state.lots[l
 window.storeyHigh=k=>{const w=selWall&&state.walls[selWall.key];if(!w||storeBlocks(w.lot))return;const l=w.l||0,L=state.lots[w.lot],k0=L.fh?.[l]|0;if(k===k0)return;
   const fh={...(L.fh||{})};if(k)fh[l]=k;else delete fh[l];const rec={...L};if(Object.keys(fh).length)rec.fh=fh;else delete rec.fh;
   if(k<k0){const t=tooTall(w.lot,l,rec);if(t)return toast(`${t} is too tall for that`);}
-  const key=selWall.key;begin();changed();state.lots[w.lot]=rec;LF.set(w.lot,prepLot(rec));for(const[q,r]of Object.entries(state.items))if(r.lot===w.lot&&(r.l||0)===l&&r.hy){const[a,b]=hangLim(r),h=Math.max(a,Math.min(b,r.hy));if(h!==r.hy)state.items[q]={...r,hy:h};}
-  rebuild();commit();selectWall(key);walPan();cue('place');};
+  /* strip lights right under the ceiling go along with it, upright ones from floor to ceiling get longer or shorter */
+  const key=selWall.key,here=r=>r.lot===w.lot&&(r.l||0)===l,strips=()=>Object.entries(state.items).filter(([,r])=>here(r)&&LST.wall.has(r.type)),up=new Set(),full=new Set();for(const[q,r]of strips()){const[a,b]=hangLim(r),h=r.hy||0;if(b-h<.05){up.add(q);if(h-a<.05)full.add(q);}}
+  begin();changed();state.lots[w.lot]=rec;LF.set(w.lot,prepLot(rec));for(const[q,r]of Object.entries(state.items))if(here(r)&&(r.hy||up.has(q))){const n={...r};if(full.has(q))delete n.ln;const[a,b]=hangLim(n);n.hy=up.has(q)&&!full.has(q)?b:Math.max(a,Math.min(b,r.hy||0));if(n.hy!==r.hy)state.items[q]=n;}
+  for(const[q,r]of strips()){const k=itemKeyFor(r);if(k!==q&&!state.items[k]){delete state.items[q];state.items[k]=r;if(up.delete(q))up.add(k);}}
+  rebuild();for(const q of up)if(state.items[q])LST.refit(q);commit();selectWall(key);walPan();cue('place');};
 }
 /* ---------- the third-person camera in the water ---------- the user's wish (29 Dec): it goes under with him instead of staying stuck over the surface. First person asks none of this.
    SWC.put(cp,eye,U,dt) (updateCamera, 05, before its rays): cp = where the camera wants to be, moved to where it may be. true: done, false: no water here, the old rule (over the ground and the surface) holds.

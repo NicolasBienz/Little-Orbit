@@ -15,7 +15,7 @@ def kids(p):
             except OSError:pass
     return L
 def cpu():   # seconds the page's own thread has really worked: other programs on the machine don't count
-    q=int(os.popen("pgrep -of 'serve.py [0-9]+ %s'"%P).read())
+    q=int(os.popen("pgrep -of 'serve[a-z_0-9]*.py [0-9]+ %s'"%P).read())
     for p in kids(q):
         for t in os.listdir(f'/proc/{p}/task') if os.path.exists(f'/proc/{p}/task') else []:
             if open(f'/proc/{p}/task/{t}/comm').read().startswith('Chrome_InProcRe'):return int(open(f'/proc/{p}/task/{t}/schedstat').read().split()[0])/1e9

@@ -5,7 +5,7 @@
    faces), and the squares it covers have to be on the lot, free of other things and with no wall through them.
    Stairs still take a whole tile. Paintings take no floor: they slide along their wall a small square at a time.
    Keys: a tile's key plus '|s' and where in the tile it stands (in sixths of a tile), '|t' for something on a table
-   (the table's key plus '|t'), '|w' side '@' where along the wall for a painting */
+   (the table's key plus '|t'), '|w' side '@' where along the wall for a painting, '|c' for what hangs from the ceiling (since 31 December; before, a lamp had a floor thing's key: ceilAway) */
 var FOOT_C={};
 function itemC(rec){return rec.gx!=null?[rec.gx,rec.gy]:[rec.i+.5,rec.j+.5];}
 /* its outline from above, in its own frame (meters, x along it, z across), at size 1 (things that grow scale it) */
@@ -69,11 +69,13 @@ function waiNoFloor(F,rec,f){const l=rec.l||0,d=ITEM_BY[rec.type];if(!l||rec.y||
   for(let i=Math.floor(f.x0+W);i<f.x1-W;i++)for(let j=Math.floor(f.y0+H);j<f.y1-H;j++){if(state.floors[fk(rec.lot,i,j,l)]||state.floors[fk(rec.lot,i,j,l-1)+'|c'])continue;
     const x=(Math.max(i,f.x0)+Math.min(i+1,f.x1))/2,y=(Math.max(j,f.y0)+Math.min(j+1,f.y1))/2,p=lp(F,x,y,Y).normalize();if(!lotSurfaces(p).concat(fillSurfaces(p)).some(s=>{const h=typeof s==='number'?s:s.h,g=lp(F,x,y,Y).length()-R;return h>g-.5&&(h<g+.5||/* through a sloping roof, and up out of it: a flag, a lamp post */h<g+6&&shapeMap(rec).top*(rec.sz||1)>h-g+.25);}))return true;}
   return false;}
+/* a lamp from before 31 December has the key of what now comes to stand right under it: it gets its own */
+function ceilAway(key){const r=state.items[key],k=key+'|c';if(!r||!ITEM_BY[r.type]?.ceil||key.endsWith('|c')||state.items[k])return false;removeObj('items',key);delete state.items[key];state.items[k]=r;addObj('items',k,r);return true;}
 /* the key a lot thing is kept under */
 function itemKeyFor(rec){const def=ITEM_BY[rec.type]||{},k=fk(rec.lot,rec.i,rec.j,rec.l);
   if(rec.gx!=null&&!def.stairs){
     if(def.wall){const th=(rec.rot||0)*Math.PI/2,a=(rec.gx-rec.i-.5)*Math.cos(th)-(rec.gy-rec.j-.5)*Math.sin(th);return k+'|w'+wallTurn(rec)+'@'+Math.round(a*6)+hangTag(rec);}
-    const s=k+'|s'+Math.round((rec.gx-rec.i)*6)+','+Math.round((rec.gy-rec.j)*6);return rec.y?s+'|t':rec.el?s+'|e':def.pipe?s+'|p':s;}
+    const s=k+'|s'+Math.round((rec.gx-rec.i)*6)+','+Math.round((rec.gy-rec.j)*6);return rec.y?s+'|t':rec.el?s+'|e':def.pipe?s+'|p':def.ceil?s+'|c':s;}
   if(def.wall)return k+'|w'+Math.round(rec.rot||0)+hangTag(rec);
   return rec.y?k+'|t':k;}
 /* the table (or desk...) whose squares the point is on */
