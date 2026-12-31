@@ -80215,11 +80215,11 @@ PLINE.at=r=>power(netOf(r));PLINE.lotNet=l=>nets().find('L:'+l)||none;PLINE.line
 const dst=(a,b)=>a.distanceTo(b)*R,arc=(a,b)=>a.angleTo(b)*R;
 /* once per question: the lots, the things in the open, the other lines' poles */
 const world=PLINE.world=(skip,plain)=>{const W={F:[...LF].map(([id,F])=>({id,F,r:Math.hypot(F.w,F.h)*T/2+1.6})),O:[],P:[]};
-  for(const k in state.items){const r=state.items[k];if(r.lot||r.y||!r.p||WEEDS.has(r.type)||ITEM_BY[r.type]?.over||r.type==='pine'&&!plain&&isWild(r)&&W.O.length>4000)continue;W.O.push([vec(r.p),BR[r.type]?BR[r.type][0]/2:radRec(r),k]);}
+  for(const k in state.items){const r=state.items[k];if(r.lot||r.y||!r.p||WEEDS.has(r.type)||ITEM_BY[r.type]?.over||r.type==='pine'&&!plain&&isWild(r)&&W.O.length>4000)continue;const z=r.type==='wreck';W.O.push([vec(r.p),z?2:/* a rocket's legs reach 1.46 m */BR[r.type]?BR[r.type][0]/2:radRec(r),k,z]);}
   const L=all();for(const k in L)if(k!==skip){for(const n of L[k].n)W.P.push(vec(n));for(const e of[L[k].a,L[k].b])if(e&&e.k!=='p')W.P.push(vec(e.p));}return W;};
 const nearTo=(W,m,r)=>({F:W.F.filter(q=>dst(q.F.c,m)<q.r+r),O:W.O.filter(q=>dst(q[0],m)<q[1]+r+1),P:W.P.filter(q=>dst(q,m)<r+1)});
 /* '' or what keeps a pole from standing at d */
-const _y=V();const why=(W,d,s,o={})=>{const r=s==='t'?S.t.r*PLINE.k('t'):S[s].r;if(waterDist(d)<r+.3)return'water';for(const q of W.F)if(dst(q.F.c,d)<q.r+r+1&&insideLot(q.F,d,r+.22))return'lot';for(const q of W.O)if(dst(q[0],d)<q[1]*.9+r&&q[2]!==o.no)return'thing';for(const p of W.P)if(dst(p,d)<r+.5)return'pole';
+const _y=V();const why=(W,d,s,o={})=>{const r=s==='t'?S.t.r*PLINE.k('t'):S[s].r;if(waterDist(d)<r+.3)return'water';for(const q of W.F)if(dst(q.F.c,d)<q.r+r+1&&insideLot(q.F,d,r+.22))return'lot';for(const q of W.O)if(dst(q[0],d)<q[1]*.9+r+(q[3]&&s==='t'?.35:0)/* a tower's corners */&&q[2]!==o.no)return'thing';for(const p of W.P)if(dst(p,d)<r+.5)return'pole';
   /* the floors that join two lots (10) */if(fillShapes.size){const[e,f]=basisAt(d);for(const[x,y]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]])if(fillSurfaces(_y.copy(d).addScaledVector(e,x*(r+.25)/R).addScaledVector(f,y*(r+.25)/R).normalize()).length)return'lot';}
   if(!o.road){const p=pathAtDir(d);if(p&&p.D>-r)return'path';}return'';};
 PLINE.why=(d,s,skip)=>why(nearTo(world(skip),d,3),d,s);
@@ -97649,7 +97649,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'25b74359f6e0',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'db4f6c790ddc',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -97925,7 +97925,7 @@ const clock=()=>{const s=COV.U&&COV.U.s;if(!sw||!s)return;if(CO.role==='guest')C
 /* ================= where the rocket comes down ================= */
 const rockets=()=>[...CO.P.values()].filter(p=>p.rk).map(p=>vec(p.rk.p));
 const spot=COV.spot=()=>{const st=COV.U.st,h=CO.P.get('h'),L=Object.values(st.lots),c=h&&h.rk?vec(h.rk.p):st.landing?vec(st.landing):L.length?vec(L[0].c):new V3(0,1,0),rk=rockets(),R0=R;let best=null;R=st.size/2;
-  try{const lots=L.map(l=>({c:vec(l.c),r:(Math.max(l.w,l.h)*T/2+2.4)/R})),its=[...Object.values(st.items).filter(x=>x.p&&!x.lot&&x.type!=='wreck').map(x=>vec(x.p)),...WCL.near(st,c,50),...PLINE.stands(st)],ok=q=>waterDist(q,st.water)>1.6&&lots.every(l=>l.c.angleTo(q)>l.r)&&rk.every(p=>p.angleTo(q)*R>8)&&its.every(p=>p.angleTo(q)*R>1.7);
+  try{const lots=L.map(l=>({c:vec(l.c),r:(Math.max(l.w,l.h)*T/2+2.4)/R})),its=[...Object.values(st.items).filter(x=>x.p&&!x.lot&&x.type!=='wreck').map(x=>vec(x.p)),...WCL.near(st,c,50)],pls=PLINE.stands(st),ok=q=>waterDist(q,st.water)>1.6&&lots.every(l=>l.c.angleTo(q)>l.r)&&rk.every(p=>p.angleTo(q)*R>8)&&its.every(p=>p.angleTo(q)*R>1.7)&&pls.every(p=>p.angleTo(q)*R>3);
     /* everybody begins on another side of it: two who come at the same time don't take the same place */const[e1,e2]=basisAt(c),a0=(+CO.id||1)*.89;
     for(let r=9;!best&&r<Math.max(12,Math.min(R*2.4,46));r+=1.5){const n=Math.max(8,Math.ceil(r*2));for(let k=0;k<n;k++){const a=a0+(k%2?-1:1)*Math.ceil(k/2)/n*6.2832,q=c.clone().multiplyScalar(Math.cos(r/R)).addScaledVector(e1,Math.cos(a)*Math.sin(r/R)).addScaledVector(e2,Math.sin(a)*Math.sin(r/R)).normalize();if(ok(q)){best=q;break;}}}}finally{R=R0;}
   if(!best)best=drySpot(st,c);const f=c.clone().addScaledVector(best,-c.dot(best));if(f.lengthSq()<1e-6)f.copy(basisAt(best)[0]);st.landing=best.toArray();st.landF=f.normalize().toArray();return best;};
@@ -105586,7 +105586,7 @@ function waterSpot(st,near){const W=st.water;let best=null,bd=1e9;for(const L of
 function drySpot(st,near){const keep=R;R=(st.size||20)/2;try{const W=st.water||{lakes:[],rivers:[]},c0=(near||new V3(0,1,0)).clone().normalize(),[e1,e2]=basisAt(c0);
     const lots=Object.values(st.lots||{}).map(l=>({c:new V3(...l.c).normalize(),r:(Math.max(l.w,l.h)*T/2+2.2)/R})),its=Object.values(st.items||{}).filter(x=>x.p&&!x.lot&&x.type!=='wreck').map(x=>new V3(...x.p).normalize());
     const pls=PLINE.stands(st);/* power lines */
-    const ok=q=>waterDist(q,W)>1.4&&lots.every(L=>L.c.angleTo(q)>L.r)&&its.every(p=>p.angleTo(q)*R>1.6)&&pls.every(p=>p.angleTo(q)*R>2.6);
+    const ok=q=>waterDist(q,W)>1.4&&lots.every(L=>L.c.angleTo(q)>L.r)&&its.every(p=>p.angleTo(q)*R>1.6)&&pls.every(p=>p.angleTo(q)*R>3);
     for(let r=0;r<=R*2.6;r+=.8)for(let k=0;k<(r?Math.ceil(r*2.5):1);k++){const a=k/Math.max(1,Math.ceil(r*2.5))*Math.PI*2,q=c0.clone().addScaledVector(e1,Math.cos(a)*r/R).addScaledVector(e2,Math.sin(a)*r/R).normalize();if(ok(q))return q;}
     return c0;}finally{R=keep;}}
 /* ---- flying: first person from the rocket, this world shrinking behind, the next one growing ahead ---- */

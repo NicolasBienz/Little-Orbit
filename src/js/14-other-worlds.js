@@ -335,7 +335,7 @@ function waterSpot(st,near){const W=st.water;let best=null,bd=1e9;for(const L of
 function drySpot(st,near){const keep=R;R=(st.size||20)/2;try{const W=st.water||{lakes:[],rivers:[]},c0=(near||new V3(0,1,0)).clone().normalize(),[e1,e2]=basisAt(c0);
     const lots=Object.values(st.lots||{}).map(l=>({c:new V3(...l.c).normalize(),r:(Math.max(l.w,l.h)*T/2+2.2)/R})),its=Object.values(st.items||{}).filter(x=>x.p&&!x.lot&&x.type!=='wreck').map(x=>new V3(...x.p).normalize());
     const pls=PLINE.stands(st);/* power lines */
-    const ok=q=>waterDist(q,W)>1.4&&lots.every(L=>L.c.angleTo(q)>L.r)&&its.every(p=>p.angleTo(q)*R>1.6)&&pls.every(p=>p.angleTo(q)*R>2.6);
+    const ok=q=>waterDist(q,W)>1.4&&lots.every(L=>L.c.angleTo(q)>L.r)&&its.every(p=>p.angleTo(q)*R>1.6)&&pls.every(p=>p.angleTo(q)*R>3);
     for(let r=0;r<=R*2.6;r+=.8)for(let k=0;k<(r?Math.ceil(r*2.5):1);k++){const a=k/Math.max(1,Math.ceil(r*2.5))*Math.PI*2,q=c0.clone().addScaledVector(e1,Math.cos(a)*r/R).addScaledVector(e2,Math.sin(a)*r/R).normalize();if(ok(q))return q;}
     return c0;}finally{R=keep;}}
 /* ---- flying: first person from the rocket, this world shrinking behind, the next one growing ahead ---- */
