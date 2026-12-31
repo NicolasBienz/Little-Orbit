@@ -1,0 +1,2 @@
+/* triangles of each kind: near, middle, far (what a pole of each style shows, its parts that are always there or usual) */
+(()=>{const o=[],C=[['w',16+32],['c',2+4],['m',2+8+16+32+128],['t',0],['b',2]];for(const[k,m]of C){const n=[0,2,1].map(lo=>{const g=PLINE.kit(k,lo),T=g.attributes.aT;let v=0;for(let i=0;i<T.count;i++){const t=T.getX(i);if(!t||m>>t&1)v++;}return[v/3,T.count/3].join(' of ');});o.push(k+'  near '+n[0]+'  middle '+n[1]+'  far '+n[2]);}return o.join('\n')})()

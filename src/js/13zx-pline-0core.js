@@ -85,6 +85,7 @@ const at=PLINE.poleAt=(r,p)=>{const d=vec(p);let b=-1,bd=1e9;r.n.forEach((n,i)=>
 const facing=PLINE.facing=(r,i)=>{const L=PLINE.pts(r),j=i+(r.a?1:0),d=L[j].clone(),a=L[Math.max(0,j-1)],b=L[Math.min(L.length-1,j+1)],u=V().subVectors(d,a),w=V().subVectors(b,d);for(const q of[u,w]){q.addScaledVector(d,-q.dot(d));if(q.lengthSq()>1e-12)q.normalize();}u.add(w);return u.lengthSq()>1e-6?u.normalize():basisAt(d)[0].clone();};
 const poleOf=(l,p)=>{const r=all()[l];if(!r)return null;const i=at(r,p);if(i<0)return null;return{k:'p',l,s:r.s,p:r.n[i].slice(0,3),y:0,f:arr(facing(r,i))};};
 /* all its points from a to b, as unit vectors */PLINE.pts=r=>[...(r.a?[vec(r.a.p)]:[]),...r.n.map(vec),...(r.b?[vec(r.b.p)]:[])];
+/* everything of its lines that stands, for who needs a free place (a landing rocket): poles and the boxes at the ends */PLINE.stands=st=>{const o=PLINE.poles(st);for(const k in st.plines||{})for(const e of[st.plines[k].a,st.plines[k].b])if(e&&e.k!=='p')o.push(vec(e.p));return o;};
 /* the poles of any planet's record */PLINE.poles=st=>{const o=[];for(const k in st.plines||{})if(st.plines[k].s!=='u')for(const n of st.plines[k].n)o.push(vec(n));return o;};
 const lenOf=PLINE.len=r=>{const P=PLINE.pts(r);let l=0;for(let i=1;i<P.length;i++)l+=arc(P[i-1],P[i]);return l;};
 const costOf=PLINE.cost=(s,len)=>S[s].base+Math.ceil(len)*S[s].p;
