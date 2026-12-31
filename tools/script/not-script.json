@@ -120,6 +120,25 @@
    "why": "code: lists of things by their short names",
    "file": "^13s5d-",
    "ctx": "=D\\.you_\\w+>\\.x$"
+  },
+  {
+   "why": "what a click does (the words beside the crosshair) and names of buttons",
+   "ctx": "\\.sp\\.push\\(\\d\\)>\\.(s|t)$|=SEA_GET>|fn:seaNear>\\.(s|t)$|=todo>\\.s$|PW\\.mark\\(1\\)>\\.t$|PW\\.spot\\(1\\)>\\.(s|t)$"
+  },
+  {
+   "why": "what a thing does, as a stat, and the words it's found by in the search",
+   "file": "^13m8-",
+   "ctx": ">\\.dv\\w+>\\.(s|t)$"
+  },
+  {
+   "why": "names of looks (styles and finishes)",
+   "file": "^13m8-",
+   "ctx": "=OG_COL>"
+  },
+  {
+   "why": "names of things you find or collect, and what the statistics count",
+   "file": "^13m8",
+   "ctx": "=OGS>|=OG_PH>|>\\.t>\\.sh[ABC]$"
   }
  ],
  "lines": {
@@ -150,7 +169,11 @@
    "a table or worktop",
    "Inkwell Central, trains",
    "The Draughtsman",
-   "Look closer"
+   "Look closer",
+   "Sperm whale calf",
+   "Star whale",
+   "A friendly current",
+   "The Great Sea Chart"
   ],
   "words on buttons": [
    "Bring it"
@@ -164,7 +187,8 @@
    "A letterRead",
    "1 Good luck with that 👍2 I will come back for you, I promise.",
    "🎉 You brought the alien home! He's moved in on New Home, ready to help you build again",
-   "Quests you switch off don't show under the map.[][]Skill points to spendThe yellow reminder under the quests[][]"
+   "Quests you switch off don't show under the map.[][]Skill points to spendThe yellow reminder under the quests[][]",
+   "\"[]\" Commodore Blubb"
   ],
   "words in the frame of a window or a panel": [
    "You have ₵[]",
@@ -196,7 +220,10 @@
    "Very hard",
    "· played last night −25%",
    "· on the house",
-   "· the call +20%"
+   "· the call +20%",
+   "· next: another animal",
+   "picture, 2 stars",
+   "[] more kinds"
   ],
   "what a click does (the words beside the crosshair) and names of buttons": [
    "Follow me",
@@ -213,7 +240,15 @@
    "Put it away",
    "Throw it away",
    "Small rock",
-   "Pick leaves"
+   "Pick leaves",
+   "Open it",
+   "Lay a hand on it",
+   "Take the pearl",
+   "Lift vest: up to the surface",
+   "Take it off",
+   "Put it on",
+   "[] · click to take it off",
+   "Feed it"
   ],
   "old lines that can't come up any more": [
    "Provisional Home is breaking apart...",
@@ -261,6 +296,9 @@
    "the empty page",
    "Evening.",
    "No film"
+  ],
+  "only in the test build": [
+   "the real weather"
   ]
  }
 }
