@@ -1,4 +1,4 @@
-"""food2icons.py [id ...]: the slot pictures of the new dishes and the lemons, from F2ICON (food2.js, already loaded): an ink line round it, 256 px (lemons 160) -> images/ic_<id>.webp, each under 5 KB"""
+"""food2icons.py [id ...]: the slot pictures of the new dishes and the lemons, from F2ICON (food2.js, already loaded): an ink line round it, 256 px (lemons 160) -> images/ic_<id>.webp, each about 3 KB"""
 import sys,os,io,base64,json,urllib.request
 from PIL import Image,ImageFilter
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','images')
@@ -11,10 +11,10 @@ for k in ids:
     a=im.getchannel('A').filter(ImageFilter.GaussianBlur(W/2)).point(lambda v:min(255,max(0,(v-14)*14))).filter(ImageFilter.GaussianBlur(1))
     o=Image.new('RGBA',im.size,(20,14,18,255));o.putalpha(a);o.alpha_composite(im);b=o.getbbox();o=o.crop(b);n=int(max(o.size)*1.02);q=Image.new('RGBA',(n,n));q.paste(o,((n-o.width)//2,(n-o.height)//2))
     n=160 if k=='flemon' else 256;p=os.path.join(R,'ic_'+k+'.webp')
-    for sz in (208,184,168,152):
+    for sz in (168,152,136):
         z=q.resize((min(n,sz),)*2,Image.LANCZOS)
         for Q in range(82,48,-4):
             z.save(p,quality=Q,method=6,alpha_quality=50)
-            if os.path.getsize(p)<=3600:break
-        if os.path.getsize(p)<=3600:break
+            if os.path.getsize(p)<=2800:break
+        if os.path.getsize(p)<=2800:break
     print(k,z.size[0],Q,os.path.getsize(p))
