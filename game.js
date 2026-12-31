@@ -97652,7 +97652,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'62380f3afd76',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'f9542167cc7c',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -99106,6 +99106,8 @@ const full=r=>{const F=r.fid&&frOf(r.fid),S=r.ks&&stkOf(r);return!!(F&&F.s&&F.s.
 let HK=new Set();
 const no=COB.no=(t,k,r)=>{if(!r)return'';if(t==='items'){if(r.type==='wreck'||k==='myrocket')return'rocket';if(r.type==='mailbox')return'mailbox';if(r.bp)return'bp';if(ITEM_BY[r.type]?.grow&&!isWild(r))return'crop';if(guest()?HK.has(k):full(r))return'hold';}else if(r.bp)return'bp';if(t==='lots'&&LAB.some(f=>r[f]))return'label';return'';};
 const noLot=id=>{const w=no('lots',id,state.lots[id]);if(w)return w;for(const k in state.items)if(state.items[k].lot===id){const q=no('items',k,state.items[k]);if(q)return q;}return'';};
+/* what he copies there is his: blueprints and the last copy are kept although every other save rests during a visit (STORE.lock, 3visit). They hold nothing of his own game */
+{const p0=STORE.put;STORE.put=function(k){if(!STORE.lock||!COV.on||SAVEG.behind||!/^neon-orbit-(bprints?(-|$)|clip$)/.test(k))return p0.apply(this,arguments);STORE.lock=false;try{return p0.apply(this,arguments);}finally{STORE.lock=true;}};}
 /* ================= who may (the host) ================= */
 const ok=new Set(),asked=new Map(),B=new Map();/* B: guests building → {q wishes waiting, n the last one done, log} */
 const PUID=/^[a-z0-9]{16}$/,uOf=id=>{const u=CO.P.get(id)?.u;return PUID.test(u||'')?u:'';},knows=id=>{const u=uOf(id);return!!u&&CO.S.bw.some(q=>q[0]===u);},
