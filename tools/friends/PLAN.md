@@ -73,6 +73,56 @@ Told to the user, so it must come true: opened from the Esc menu, a short code, 
     COP.take(id, row)      a row of player id came in (untrusted: cleaned here)      COP.look(id, look)      COP.drop(id)
     COP.at(id) → {p: Vector3 (the direction from the planet's middle), y, h, sit, ...} or null: where he stands right now, as drawn (doors, seats)      COP.tick(dt)
 
+## Step 3: out together (13zy-co-9out-*)
+Three objects: **COT** the trip (0trip: cards, take-off, landing, home; knows nothing of the War Zone but its name), **COF** the foes on the line (1foes: any world's enemies), **COZ** the War Zone's own things (2war: soldiers, beasts, boss, front, missions, camp). Nothing of it runs while nobody is there.
+
+### The main idea: away from the host's planet a guest plays in his OWN game
+A visit puts his profile away. A trip gives it back: from the moment he answers "fly along" his real profile is in place again (`COV.own(1)`), and from the landing on STORE saves as always (`STORE.lock` off). The War Zone he stands in is his own world 'sparta', only its state is the host's. So class, weapons, attachments, perks, skills, food, health, wallet, XP and finds are his by themselves, by the same code as alone, and are saved as he gets them: a lost line or a closed host can take nothing. No list of "what he earned" has to be carried back, COV.mine/COV.kept aren't needed out there.
+The line stays open (CO.st 'out'). `COV.on` is false out there; on the way back to the host's planet a normal visit begins again (want → pl → go), so his profile is put away anew.
+Who is on a visit without ever having begun a game of his own (COV.first) stays on the planet.
+
+### COT, the trip
+Host: `COT.T = {n, to:'sparta', ph, st, seat}`; ph 'ask' (he picks his class) → 'up' (he has taken off) → 'on' (he's there) → 'home'. A cancelled class screen = null. Guests know T from the messages.
+| kind | from | what |
+|---|---|---|
+| zt | host | `{n, to, ph, s}` when it changes, and to whoever comes in: a card opens, closes, says "come home" |
+| zs | host | `{n, to, st}` the world's state (cleaned: COT.W[to].clean), once per guest who comes along, sent at 'ask' so that it's there before he flies |
+| za | guest | `{n, a}` 1 comes along, 0 stays, 2 landed, 3 has left for home by himself |
+| zw | host | `[[id, place 0/1, rocket]...]` who is out, and his rocket there |
+- `COT.in()` = I stand in the trip's world; `COT.same(id)` = he's where I am; `COT.n()` = how many are out there, host included; `COT.host()`, `COT.guest()` = in() and that role.
+- `COT.W[to] = {clean(st), make(), begin(), end()}` = what a world gives: its state cleaned and made, and what starts and stops with it.
+- Landing places: `COT.seat(st, id)`: the host where he always lands, guests round him 9 to 14 m off, by number, dry, clear of things.
+- The class screen as always. The host doesn't wait. A guest who says nothing for 12 s comes along; if the host is up and he's still in the class screen 45 s later, he goes with the class that is chosen. Whoever stays or comes later can fly after at any time (the cockpit's screen → War Zone).
+- Home: the host takes off to his planet → 'home': every guest gets the same, 6 s, then his rocket takes off too and a normal visit follows. A guest flies to his own planet by his own cockpit at any time (za 3, he hangs up as on a visit). The host flies somewhere else = the trip is over: guests go back to his planet.
+- The line breaks: he stays, the foes stand still at his place; when it's back he asks for everything (zf 'all'). Gone for good, or the host closed: told, 20 s, then home to his own planet. Downed or in a film: after that.
+
+### COF, foes (also for the Maze and the Red Monster)
+The host's game alone thinks for them. A guest's makes the same figures by the same makers and only poses them.
+    COF.KIND[ty] = {info(E) → plain, clean(info), make(info) → E at the guest, put(E) → numbers now, set(E, a, b, k) between two of them, drop(E), hit(E, o, by) at the host}
+    COF.add(E, ty)   COF.gone(E, how)          host: each foe gets a number (E.fid)
+    COF.ev(name, d, {at})                       something that happens once (a shot, a slam, a wave, a word): COF.EV[name] = {clean, do}
+| kind | from | what |
+|---|---|---|
+| zn | host | new foes `[[fid, ty, info]...]`, all of them to whoever comes in; gone ones `[fid, how, killer]` |
+| zp | host, u | `[t, [fid, numbers...]...]` 8 times a second within 70 m of that player, twice a second to 160 m, not beyond; only what changed |
+| ze | host | events, in order |
+| zh | guest | `[fid, damage, part, weapon, push, crit]` his blow |
+| zd | host, to one | what is done to him `{by, dmg, push, up, word}`: his own game then runs its own strike function with his own guard, armour, dodge and health |
+- **Somebody's turn**: `COF.as(id, fn)` runs a foe's tick for the player it goes for: for the length of the call `fp` is a stand-in with that player's place, height and facing (from COP.at), and blows go out as 'zd' instead of hitting the host. For the host himself, and alone, it is fn() and nothing else. try/finally: fp is always put back.
+- **Whom it goes for**: `COF.aim(E)` = nearest player who is up; who hurt it last counts as 12 m nearer for 6 s; it changes its mind at most every 2 s. A squad has one aim together.
+- **His blow**: at the guest `hit()` of a puppet shows hitmarker, CRITICAL, flash and sound at once and sends 'zh'; the host checks: number exists and lives, he is within reach of that weapon + 6 m, damage ≤ the most that weapon can do × 1.5, at most 30 a second. Then E.hit as if it were his own, but the pay goes to all who are near. Death comes from the host only.
+- **Pay**: 'gone' with a killer: every player who hurt it, or stood within 60 m, runs the pay of that foe in his own game (PW.give, XP, drops at his own place: each finds his own).
+- **Stronger**: `COF.hp(n) = 1 + .6·(n − 1)` for bosses and big things; ordinary squads get more men instead (COZ). Measured by a test, not guessed.
+
+### COZ, the War Zone
+Host: sources for soldiers, beasts and machines, boss, shots, front (`WF` place, mission, progress), camp and barricades. Guest: `spSpawn`, squads, patrols, waves, raids, happenings don't run; the front's hud and marks read `WF.hf` (the host's front) and his own `profile.pw.sparta.f` stays as it is; a place won pays everybody by his own rank, and moves his own front only if it was his own next place too. Recruits: each has his own, but only the host's come along (first version).
+
+### Hooks in other files (each does nothing alone)
+4people `there`, kind 'p' (same place) · 3visit `COV.own`, `back`, startFlight (doesn't hang up when COT is on) · 1core `CO.see` (st 'out'), `CO.may` · 13f `spartaNew`, `spSpawn`, `spartaTick` (as) · 13f2 `wzArmyTick` (as), `wzStrikeMe`, `wzHit` · 13f3 `wzSlam` · 13f4 `F`, begin/win/stop. Where a wrapper in 9out can do it, the file itself isn't touched.
+
+### For the Maze helper
+A world needs: `COT.W.maze = {clean, make, begin, end}`, a `COF.KIND` per sort of enemy, `COF.as(aim, …)` round each tick, `COF.ev` for doors, waves and throws. Cards, flights, landing, home, blows, pay and broken lines come from COT and COF.
+
 ## Steps
 1. Friends on your planet (now). 2. Building together. 3. Out together (War Zone, Maze, Red Monster: monsters live on the host's computer).
 
