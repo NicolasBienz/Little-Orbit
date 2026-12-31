@@ -1,10 +1,11 @@
-# Builds the Windows installer (desktop/). Runs when desktop/ changes on the working branch, or by hand. The installer is kept with the run
+# Builds the Windows installer (desktop/). Runs when desktop/ changes on the working branch or on main, or by hand. The installer is kept with the run
 # and put in a draft release: only people who can write to the repository see a draft.
 name: Windows app
 on:
   workflow_dispatch:
   push:
-    branches: ['claude/**']
+    # not claude/**: a helper's branch that merges desktop/ would put its own unfinished installer into the draft
+    branches: [main, 'claude/elegant-bardeen-b8wglg']
     paths: ['desktop/**', '.github/workflows/windows-app.yml']
 permissions:
   contents: write
@@ -20,9 +21,11 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci --no-audit --no-fund
         working-directory: desktop
+      # the game inside is the one players have, not what this branch is working on (desktop/pack-game.js)
+      - run: git fetch --no-tags --depth 1 https://github.com/${{ github.repository }} main && git worktree add --detach ../orbit-main FETCH_HEAD
       - run: npm run dist
         working-directory: desktop
-        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false', GAME_DIR: '${{ github.workspace }}/../orbit-main' }
       - name: Has the program its own icon?
         working-directory: desktop
         run: node test-icon.js "out/win-unpacked/Little Orbit.exe" out/Little-Orbit-Setup.exe

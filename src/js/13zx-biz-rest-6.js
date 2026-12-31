@@ -80,7 +80,7 @@ for(const p of['rqpno','rqfin','rqready','rqalong'])PSEAT.add(p);
 /* a foot, the head, the shoulders go with it, whatever else they are doing: N.rqm says how much */
 const groove=(T,N)=>{const g=N.rqm,b=M.beat*M.tap+.03*(N.i%4),h1=Math.pow(.5+.5*Math.cos(b*TAU),2),sw=_S(b*PI);T[N.i&1?3:7]-=.44*g*Math.pow(.5-.5*Math.cos(b*TAU),1.6);T[41]+=.09*g*h1;T[42]+=.09*g*sw;T[34]+=.045*g*sw;T[39]+=.045*g*sw;T[47]=Math.max(T[47],.4*g);};
 /* who sits with his back to the stage turns round on his chair: the trunk and the hands with it */const twist=(T,N)=>{const w=N.rqt,c=Math.cos(w),n=Math.sin(w);T[35]+=w;for(const o of[8,20])for(const i of[0,4,8]){const x=T[o+i],z=T[o+i+2];T[o+i]=x*c+z*n;T[o+i+2]=z*c-x*n;}};
-for(const k of['sit','menu','chat','full','lounge','stand','wait','look','hips','cross','think','talk','laugh','napkin']){const p=POSE[k];if(p)POSE[k]=(T,a,u,N,Y)=>{p.call(POSE,T,a,u,N,Y);if(M.live&&N.V){if(N.rqm>.02)groove(T,N);if(Math.abs(N.rqt)>.01)twist(T,N);}};}
+for(const k of['sit','menu','chat','full','lounge','stand','wait','look','hips','cross','think','talk','laugh','napkin']){const p=POSE[k];if(p)POSE[k]=(T,a,u,N,Y)=>{p.call(POSE,T,a,u,N,Y);if(M.live&&(N.V||N.co)){if(N.rqm>.02)groove(T,N);if(Math.abs(N.rqt)>.01)twist(T,N);}};}
 queueMicrotask(()=>{for(const k of['sitclap','rqalong']){const p=POSE[k];if(p)POSE[k]=(T,a,u,N,Y)=>{p.call(POSE,T,a,u,N,Y);if(M.live&&N.V&&Math.abs(N.rqt)>.01)twist(T,N);};}});
 /* ================= who listens ================= */
 const hears=N=>{if(N.p.distanceTo(M.at)>15)return false;return Math.abs(N.p.length()-M.at.length())<2.2;},guest=N=>!N.staff&&!N.band&&(N.rg||N.guest),idle=/^(sit|menu|chat|full|lounge|napkin|stand|wait|look|hips|cross|talk|think|laugh)$/;
@@ -115,6 +115,7 @@ const pplEye=h=>M.eye.copy(h.F.position).addScaledVector(h.U,1.05);
 const hold=(o,h,dt)=>{const p=o.userData.mus,d=ear(),A=M.act;if(A&&(A.dead||A.o!==p||h||d>11||!M.N)){if(!A.dead)A.end();M.act=null;}
  if(!M.act&&!h&&M.N&&(M.ph==='song'||M.ph==='bday')&&d<9){const a=M.act=MPL.act(p,'pno',spec().p[0]);if(a&&M.pl)a.follow(M.E,M.pl);}
  const B=M.act;if(!B||!B.ev){M.up[0]=M.up[1]=0;return;}for(const j of[0,1]){const x=B.hd[j],n=B.gr[j][B.gi[j]],rem=n?(n.b-M.b)*M.spb:9,up=!x.ks.size&&B.t-x.tch>.12&&rem>.5?1:0;M.up[j]=ez(M.up[j],up,dt*(up?6:rem<.25?16:9));}};
+/* the host's musician at a guest's (13zy-co-6crowdb) */M.co={begin,clockOn,hold,hush,objOf,pos:spec};
 {const o0=RSL.own;RSL.own=(dt,t)=>{o0&&o0(dt,t);safe(lmuTick,dt);};
  const s0=rslStop;rslStop=function(...a){const r=s0.apply(this,a);hush(1);if(M.act&&!M.act.dead)M.act.end();M.act=null;M.N=null;M.k=null;M.play=M.live=0;M.want=null;M.ph='';return r;};}
 /* ================= hired once, his row in the panel ================= */

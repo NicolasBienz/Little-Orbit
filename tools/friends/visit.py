@@ -37,11 +37,11 @@ def before():
 def first(d):
     """60 XP: his first landing ever on that planet, in this test (13zy-discover-xp)"""
     m=re.match(r'\.neon-orbit-profile\.xp: (\d+) > (\d+)$',d);return bool(m)and int(m[2])-int(m[1])==60
-def after(B,where='nhome',secs=100,but='-'):
-    ok=until(b,"!COV.on&&!flight&&!LND.on&&!ENG.cine&&(here()+(intro?' title':''))",where,secs);W=b("JSON.stringify([STORE.lock,!!WORLDS.friend,!!minis.get('friend'),document.body.classList.contains('visiting'),CO.role,ORB_ORDER.join(),COV.kept()])");q=json.loads(W)
+def after(B,where='nhome',secs=100,but='-',new=''):
+    ok=until(b,"!COV.on&&!flight&&!LND.on&&!ENG.cine&&(here()+(intro?' title':''))",where,secs);W=b("JSON.stringify([!!STORE.lock,!!WORLDS.friend,!!minis.get('friend'),document.body.classList.contains('visiting'),CO.role,ORB_ORDER.join(),COV.kept()])");q=json.loads(W)
     good=ok and q[:5]==[False,False,False,False,None]and q[5]==B[1]and q[6]is None
     if not good:say('   NOT as before:',W[:400],b(STATE))
-    b("if(!STORE.lock)saveProfile();1");D=[d for d in differ(B[0],json.loads(b('FRDown()')))if not OK.search(d)and not d.startswith(('.neon-orbit-'+but,'.neon-orbit-profile.pw.'+but))and not first(d)];say('   his own game:',('the same' if not D else ' | '.join(D[:12])));return good and not D
+    b("if(!STORE.lock)saveProfile();1");D=[d for d in differ(B[0],json.loads(b('FRDown()')))if not OK.search(d)and not d.startswith(('.neon-orbit-'+but,'.neon-orbit-profile.pw.'+but))and not first(d)and not(new and re.search(new,d))];say('   his own game:',('the same' if not D else ' | '.join(D[:12])));return good and not D
 def visit(secs=100,land=True):
     if a("CO.role||''")!='host':a('CO.open()');
     until(a,'CO.st','open',20);c=a("CO.see().code");b(f"CO.visit('{c}')")
@@ -50,10 +50,15 @@ def visit(secs=100,land=True):
     if ok:say('   there after',round(time.time()-t,1),'s · differences:',b("''")or'',a('FRDsend();1')and'',(time.sleep(.4)or b('FRDdiff()')).replace('\n',' ')[:300])
     return ok
 def out(film=True):b('if(rkInside)exitRocket();1');until(b,"!rkInside&&!!fp&&!fp.inRocket"+('&&!fp.dive' if film else ''),'true',20)
+ERR0={'/errs':'','/b/errs':''}
 def errs():
-    e=[l for w in('/errs','/b/errs')for l in post(w).split('\n')if l.strip()and'404'not in l]
-    if e:say('   page errors:',' || '.join(e[-4:])[:900])
-    return not e
+    """only what is new: the browser keeps the last twelve lines of both pages"""
+    bad=0
+    for w in ERR0:
+        t='\n'.join(l for l in post(w).split('\n')if l.strip()and l.strip()!='none'and'404'not in l)
+        if t and t!=ERR0[w]:bad=1;say('   page errors',w,t[:1200])
+        ERR0[w]=t
+    return not bad
 C={}
 def case(f):C[f.__name__]=f;return f
 @case
@@ -117,6 +122,25 @@ def wild():
     diff('after that');look('there',L[1]);say('   a lot',a(f'FRDlot({L[1]})'));time.sleep(1.5);diff('with the lot');look('round the lot',L[1]);a('undo();1');time.sleep(1.5);diff('undone');look('there again',L[1])
     a("for(const k in state.items)if(k.startsWith('wz')){const r=state.items[k];if(r.lt)r.lt-=7e4;if(r.t0>1)r.t0=1;}1");time.sleep(1.5);diff('grown back');look('there',L[1]);go(b,L[-1]);time.sleep(2);go(b,L[0]);look('back at the first place',L[0],was=x)
     say('   put right at his place:',b('JSON.stringify([COW.stat().heals,COW.stat().sick])'));a("CO.shut();1");return after(B)and all(ok)
+@case
+def crash():
+    """his game breaks off in the middle of a visit, without a word; he starts it again: his own is whole. He comes back at once and has his old place, the host has him once"""
+    B=before();ok=[visit()];out();b('LINE_WIRE.cut(1e9);1');time.sleep(1);post('/b/again');tools(b);say('   started again:',b("FRDsmall('Cobble')"));live()
+    NEW=r": (null|0|\[\]) > |\.(skyT|xp|dxp\.c): "# a game started anew adds things, it loses none
+    ok.append(after(B,new=NEW))
+    n=a("JSON.stringify([CO.P.size,CO.see().who.map(p=>p.st||p.n)])");ok.append(visit());time.sleep(1);say('   at the host, before and after:',n,a("JSON.stringify([CO.P.size,CO.see().who.map(p=>p.st||p.n),TL.slice(-4)])"));ok.append(a('CO.P.size')=='1');b('CO.home()');return after(B,new=NEW)and all(ok)
+@case
+def built():
+    """the host builds a house, pulls its walls, raises the ceiling, lays a pool, a power line, a path and takes it all down again while his friend stands there: both have the same, and both see the same"""
+    a(open(f'{ROOT}/tools/friends/host.js',encoding='utf-8').read());B=before();ok=[visit()];out();D=json.loads(a('FRDland(1)'))[0];at=a(f'HSTat({D})')
+    for f in(a,b):f(f"FRDlive(4);fp.p.set(...{at}).normalize();fp.y=0;fp.vy=0;1")
+    for i in range(int(a('HSTn()'))):
+        what=a(f'HST({i})');v=w='?'
+        for n in range(8):
+            time.sleep(.7);a('FRDsend();FRDdraw();1');time.sleep(.25);v=b('FRDdiff()').strip("'");w=b('FRDsame()')
+            if not v and w.startswith('0 of'):break
+        good=not v and w.startswith('0 of')and'EXC'not in what;ok.append(good);say('  ',what,'· the same, '+w.split('\n')[0] if good else'· NOT the same: '+v[:300]+' || drawn: '+w[:1800])
+    say('   put right at his place:',b('JSON.stringify([COW.stat().heals,COW.stat().sick])'));b('CO.home()');return after(B)and all(ok)
 @case
 def keys():
     """every key and both buttons at a friend's: nothing changes on his planet, no menu about his own things opens, and nothing breaks"""
