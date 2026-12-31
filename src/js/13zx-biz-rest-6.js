@@ -5,7 +5,7 @@
      LMU (never saved): N he, k the stage's key, ph rest|ready|song, S the song, b the beat it is at, P the sound (MUS.play; only while you're within 17 m: from far, and in tests that run faster than the clock, the beat counts on by itself), act the hands (MPL.act; within 9 m, the keys come loose for it), play music is heard right now, live that or what comes after it.
      When a birthday cake comes to a table it's his piano one hears (13n5fe4), and he's the one who plays it.
    THE OWNER  right click at the piano = Play, as at any other (elsewhere on the stage: its light). If the musician sits there he gets up first and stands aside where he hides nobody (STG.aw), and goes on afterwards.
-   THE GUESTS (react)  look round to the stage if it isn't behind them, tap a foot, sway, some clap along; after a song all clap, each a little later than the other. Who heard a good part of it (N.lmh, seconds) likes it: RXB.like(N) 0 .. 1. That is what it earns, about 7 % in all: a better tip (up to TIP more), a coffee, a cake or a coin on the way out more often (-4), one more drink or something sweet at the table (13n5fe0) or from the trolley (-5), and they are a little happier once (G.hap). Nothing else, nothing by standing there.
+   THE GUESTS (react)  look round to the stage (it's behind them: they turn on the chair now and then, and to clap: N.rqt), tap a foot, sway, some clap along; after a song all clap, each a little later than the other. Who heard a good part of it (N.lmh, seconds) likes it: RXB.like(N) 0 .. 1. That is what it earns, about 7 % in all: a better tip (up to TIP more), a coffee, a cake or a coin on the way out more often (-4), one more drink or something sweet at the table (13n5fe0) or from the trolley (-5), and they are a little happier once (G.hap). Nothing else, nothing by standing there.
    Test: tools/restaurant/lot/stage.js */
 var LMU={TIP:.45,N:null,k:null,ph:'',S:null,b:0,P:null,act:null,play:0,live:0,beat:0,tap:1,en:0,t:0,up:[0,0],at:new THREE.Vector3(),eye:new THREE.Vector3(),bag:[]};
 {
@@ -79,7 +79,9 @@ POSE.rqalong=(T,a,u,N)=>along(T,N,.475,.265);POSE.rqalongs=(T,a,u,N,Y)=>along(T,
 for(const p of['rqpno','rqfin','rqready','rqalong'])PSEAT.add(p);
 /* a foot, the head, the shoulders go with it, whatever else they are doing: N.rqm says how much */
 const groove=(T,N)=>{const g=N.rqm,b=M.beat*M.tap+.03*(N.i%4),h1=Math.pow(.5+.5*Math.cos(b*TAU),2),sw=_S(b*PI);T[N.i&1?3:7]-=.44*g*Math.pow(.5-.5*Math.cos(b*TAU),1.6);T[41]+=.09*g*h1;T[42]+=.09*g*sw;T[34]+=.045*g*sw;T[39]+=.045*g*sw;T[47]=Math.max(T[47],.4*g);};
-for(const k of['sit','menu','chat','full','lounge','stand','wait','look','hips','cross','think','talk','laugh','napkin']){const p=POSE[k];if(p)POSE[k]=(T,a,u,N,Y)=>{p.call(POSE,T,a,u,N,Y);if(M.live&&N.rqm>.02&&N.V)groove(T,N);};}
+/* who sits with his back to the stage turns round on his chair: the trunk and the hands with it */const twist=(T,N)=>{const w=N.rqt,c=Math.cos(w),n=Math.sin(w);T[35]+=w;for(const o of[8,20])for(const i of[0,4,8]){const x=T[o+i],z=T[o+i+2];T[o+i]=x*c+z*n;T[o+i+2]=z*c-x*n;}};
+for(const k of['sit','menu','chat','full','lounge','stand','wait','look','hips','cross','think','talk','laugh','napkin']){const p=POSE[k];if(p)POSE[k]=(T,a,u,N,Y)=>{p.call(POSE,T,a,u,N,Y);if(M.live&&N.V){if(N.rqm>.02)groove(T,N);if(Math.abs(N.rqt)>.01)twist(T,N);}};}
+queueMicrotask(()=>{for(const k of['sitclap','rqalong']){const p=POSE[k];if(p)POSE[k]=(T,a,u,N,Y)=>{p.call(POSE,T,a,u,N,Y);if(M.live&&N.V&&Math.abs(N.rqt)>.01)twist(T,N);};}});
 /* ================= who listens ================= */
 const hears=N=>{if(N.p.distanceTo(M.at)>15)return false;return Math.abs(N.p.length()-M.at.length())<2.2;},guest=N=>!N.staff&&!N.band&&(N.rg||N.guest),idle=/^(sit|menu|chat|full|lounge|napkin|stand|wait|look|hips|cross|talk|think|laugh)$/;
 const react=(N,dt)=>{const q=N.lm||(N.lm={t:rnd()*2,h:rnd()*.5,m:0,on:false});if((q.h-=dt)<0){q.h=.5;q.on=hears(N);}
@@ -87,7 +89,7 @@ const react=(N,dt)=>{const q=N.lm||(N.lm={t:rnd()*2,h:rnd()*.5,m:0,on:false});if
  if(M.play&&q.on&&!walk&&guest(N))N.lmh=(N.lmh||0)+dt;
  if((q.t-=dt)<0){const r=rnd();q.m=r<.30?0:r<.62?1:r<.87?2:3;q.t=q.m===3?pR_(4,8):pR_(3,9);}
  N.rqm=ez(N.rqm||0,M.play&&q.on&&!walk?q.m>1?1:.6:0,dt*1.8);
- /* the head turns to it, unless it's behind him */const see=!walk&&q.on&&(M.play&&q.m>0||cl_)&&_a.copy(M.eye).sub(N.p).normalize().dot(N.f)>-.35;if(see){if(!N.look3)N.look3=M.eye;}else if(N.look3===M.eye)N.look3=null;
+ /* the head turns to it; behind him: he turns round on his chair now and then, and to clap */const f=_a.copy(M.eye).sub(N.p).normalize().dot(N.f),tu=!walk&&q.on&&sits&&f<.25&&(cl_||M.play&&q.m>1&&!hands&&idle.test(N.pose)),see=!walk&&q.on&&(M.play&&q.m>0||cl_)&&(f>-.35||tu);N.rqt=ez(N.rqt||0,tu&&N.Lx!=null&&N.look3===M.eye?cl(N.Lx*.34,-.66,.66):0,dt*3.5);if(see){if(!N.look3)N.look3=M.eye;}else if(N.look3===M.eye)N.look3=null;
  if(walk||N.staff&&!cl_)return;if(cl_&&(idle.test(N.pose)||sits&&/^(eat|drink|sip)$/.test(N.pose))&&!N.hold){N.pose=sits?'sitclap':'clap';N.mood=Math.max(N.mood||0,.8);}else if(M.play&&q.on&&q.m===3&&!hands&&idle.test(N.pose)&&N.pose!=='menu')N.pose=sits?'rqalong':'rqalongs';};
 {const p0=pplStep;pplStep=function(N,dt,t){p0(N,dt,t);if(!M.live){if(N.look3===M.eye)N.look3=null;return;}if(N.V&&N.V===RSL.V&&!N.band&&N.on&&!N.gone&&N.p)react(N,dt);};}
 /* while they clap nobody eats on */RSL.eatx.push((V,G)=>M.live&&G.N&&G.N.lmc&&M.t>G.N.lmc[0]&&M.t<G.N.lmc[1]?1:0);
