@@ -55,7 +55,7 @@ function tick(dt){const V=RSL.V;if(!V||RSL.gone){if(A.q)drop();return;}let q=A.q
  if(q.j&&q.j.off){q.j=null;if(!q.sign){q.L=null;q.look=6;}}
  if(q.st==='wait'){if(!V.open()){q.cl=(q.cl||0)+dt;if(q.cl>40)drop();return;}q.cl=0;q.t-=dt;if(!q.L&&!q.j&&(q.look-=dt)<0){q.look=1.5;keep(V,q);}
   if(q.t<=0){q.tl=(q.tl||0)+dt;if(q.tl>150)drop();}return;}
- /* they are here: the card goes when the first one sits */q.tc+=dt;if(q.sign&&q.seat&&(q.seat.some(s=>s.who&&s.who.sq>.5)||V.t-q.sat>70))away();
+ /* they are here: the card goes when the first one sits */q.tc+=dt;if(q.sign&&q.seat&&(q.seat.some(s=>s.who&&s.who.sq>.5&&s.who.p.distanceTo(s.tp)<1.4)||V.t-q.sat>70))away();
  if(q.tc>6&&!RSL.L.some(N=>us(N)&&!N.over)||q.tc>420){const v=q.got?q.s/q.got:0,al=q.got>=q.n;if(near(V,60)&&(q.got||q.lost))RSL.say({t:'Reservation',n:al?'All served':`${q.got} of ${q.n}`,stars:v,rows:[['Served',String(q.got)],['Stars',v.toFixed(1)]],ic:icon(),big:al&&v>=4});drop();}}
 {const o0=RSL.own;RSL.own=(dt,t)=>{o0&&o0(dt,t);try{tick(dt);}catch(e){if(!A.err){A.err=1;console.error('reservation',e);}}};
  const s0=rslStop;rslStop=function(){A.q=null;A.next=pR_(200,400);return s0.apply(this,arguments);};}
