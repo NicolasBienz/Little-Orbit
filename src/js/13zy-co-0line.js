@@ -5,7 +5,7 @@
    hello = a small plain object, {v: build, n: name, ...}, at most 12,000 letters as JSON (a longer one arrives as {}), or a function that answers one.
    LINE.can()  this computer can do it.   LINE.code() a new code: 8 of 23456789ABCDEFGHJKMNPQRSTUVWXYZ, a digit and a letter in each half (so it's no word).   LINE.tidy(text) → code or null (small letters, spaces, dashes, a pasted sentence).   LINE.show(code) → 'ABCD-2345'.
    H = LINE.host(code, hello, on): {code, state, ids(), send(id, ch, m), all(ch, m, but) → how many, drop(id, why), close(), rtt(id) → ms, null while his line is broken}
-   G = LINE.join(code, hello, on): {state, id, send(ch, m), close(), rtt(), off}      off = the host's Date.now() − his own, in ms
+   G = LINE.join(code, hello, on): {state, id, send(ch, m), close(), rtt(), off, same}      off = the host's Date.now() − his own, in ms · same = true: both go out by the same address, so they sit in the same home (after 'noline' that means: a firewall is in the way, see 6.)
    on of a host:  state(s)   'opening' 'open' 'alone' (no meeting point answers: nobody new can find him, whoever is there stays; it goes on trying) 'closed'
                   hello(id, his hello) → true, or the reason he's refused · join(id, his hello) · msg(id, ch, m) · leave(id, why)   'left', 'lost', what drop() was given ('sent home'), 'flood' (sent far too much, or nonsense)
    on of a guest: state(s, why)   'searching' 'found' 'open' 'lost' (tries again by itself) · 'refused' (what hello() of the host answered) · 'failed' ('nobody' no such code or his game is closed, 'noline' found but no direct line, 'offline' no meeting point answers)
@@ -33,8 +33,10 @@
       Offers and answers aren't SDP but its five telling fields, checked one by one; the SDP is written here (full). Addresses that turn up late follow as "ice". The names and looks of the players only go over the direct line.
    4. Three channels: r (small messages in order, and control letters), b (big ones in pieces of 16 KB, zipped in the worker), u (quick, no resending). Big ones are held back so that they never fill the line: how much may be under way (win) grows while the receipts come promptly and shrinks when they're late.
       Talk = the conversation, which outlives a line: messages are numbered and kept until the other side has said it got them (with the beats), and after a break it goes on from there, a big one from the last piece.
-   5. A beat every second, driven by the worker (a covered window's own timers go to sleep). Nothing heard for 8 s, and the browser too gets no sign from the other side: broken. If the browser does (that game is only busy, loading a planet for example) it waits up to 40 s. The guest then looks for the host again for
+   5. A beat every second, driven by the worker (a covered window's own timers go to sleep). Nothing heard for 8 s, and the browser too gets no sign from the other side: broken. If the browser does (that game is only busy, loading a planet for example) it waits up to 40 s. All this waiting goes by the line's own time (vt), which stands still while the page is too busy or the computer sleeps. The guest then looks for the host again for
       45 s and shows the pass he picked himself when he first came; the host keeps his place for 55 s.
+   6. Two computers in the SAME home: browsers hide the address at home behind a name (….local) as long as the page may not use the microphone, and names are found by mDNS (UDP 5353), which Windows' firewall only lets in when the game was allowed in it. A router that sends letters to its own outer address back in, or
+      IPv6, helps as well; if there is none of the three it ends as 'noline' with G.same. One switch in desktop/main.js would end that (it needs a new installer; tried out in tools/friends/line/homes.js, case walled): app.commandLine.appendSwitch('disable-features','WebRtcHideLocalIpsWithMdns').
    What must stay as it is so that an old and a new version of the game can still tell each other that they don't fit: SALT, ROUNDS, the seals, the letters knock, here, offer, answer, ice, the three channels, hello and no. */
 var LINE={};
 {
@@ -46,7 +48,8 @@ LINE.tidy=t=>{t=String(t??'').slice(0,4000).normalize('NFKC').toUpperCase().repl
   /* in a sentence: with a dash before joined before with a space; what has a digit in both halves (as every code of ours) before the rest, and without a dash a word without any digit is no code */
   let best=null,b=0;[' ?- ?','',' '].forEach((sep,i)=>{for(const m of t.matchAll(new RegExp('(?<![A-Z0-9])('+X8+'{4})'+sep+'('+X8+'{4})(?![A-Z0-9])','g'))){const d=(/\d/.test(m[1])?1:0)+(/\d/.test(m[2])?1:0),v=d*10+3-i;if((d||!i)&&v>b){b=v;best=m[1]+m[2];}}});return best;};
 
-/* where people meet, [kind, address, name, pass]: other people's free services, all of them made for this or for trying out. The first two of each kind are asked first */
+/* where people meet, [kind, address, name, pass]: other people's free services, all of them made for this or for trying out. The first two of each kind are asked first.
+   When one dies: the libraries trystero and p2p-media-loader (npm) keep their lists up to date, these were compared with them in December 2026 */
 LINE.points=[['peerjs','wss://0.peerjs.com/peerjs?key=peerjs'],
   ['tracker','wss://tracker.webtorrent.dev'],['tracker','wss://tracker.openwebtorrent.com'],['tracker','wss://open.ftorrent.com'],['tracker','wss://tracker.files.fm:7073/announce'],['tracker','wss://tracker.novage.com.ua'],
   ['mqtt','wss://broker.emqx.io:8084/mqtt'],['mqtt','wss://broker.hivemq.com:8884/mqtt'],['mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'],['mqtt','wss://test.mosquitto.org:8081/mqtt']];
@@ -61,7 +64,7 @@ const note=(...a)=>{LINE.log.push([Math.round(now()),...a]);if(LINE.log.length>3
 LINE.tell=()=>LINE.log.map(l=>(l[0]/1000).toFixed(1)+'s '+l.slice(1).join(' ')).join('\n');
 
 /* ================= the worker: a clock that never slows down, the sockets of the meeting points, zipping =================
-   Its text is put into a worker, so it uses nothing from outside. In: ['add', number, kind, {url, name, tok, host, user, pass}] ['say', number, to (null = the host), text] ['cut', number] ['probe'] ['zip', k, text] ['unzip', k, bytes, most]
+   Its text is put into a worker, so it uses nothing from outside. In: ['add', number, kind, {url, name, tok, host, user, pass}] ['say', number, to (null = the host), text] ['cut', number] ['probe', something happened] ['zip', k, text] ['unzip', k, bytes, most]
    Out: ['tick'] four times a second, ['up', number] ['down', number, why, how often in a row] ['got', number, from, text] ['zip', k, bytes or text or null] */
 const WK=P=>{
   const S=new Map(),TE=new TextEncoder(),TD=new TextDecoder(),rnd=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>'abcdefghijklmnopqrstuvwxyz234567'[x&31]).join('');
@@ -106,29 +109,32 @@ const WK=P=>{
     if(k==='add'){const q={i:a,k:b,n:0,every:KIND[b].every,...c};S.set(a,q);open(q);}
     else if(k==='say'){if(s&&s.up)KIND[s.k].say(s,b,c);}
     else if(k==='cut'){if(s){if(s.k==='mqtt')put(s,pk(224));s.end=1;S.delete(a);down(s);}}
-    else if(k==='probe'){for(const q of S.values())if(q.up)probe(q);else if(!q.ws){q.n=0;clearTimeout(q.tm);open(q);}}
+    else if(k==='probe'){for(const q of S.values())if(q.up)probe(q);else if(!q.ws){if(a)q.n=0;clearTimeout(q.tm);open(q);}}
     else if(k==='zip')flow(CompressionStream,TE.encode(b),1e9).then(o=>P.post(['zip',a,o],[o.buffer]),()=>P.post(['zip',a,null]));
     else if(k==='unzip')flow(DecompressionStream,b,c).then(o=>P.post(['zip',a,o.length===c?TD.decode(o):null]),()=>P.post(['zip',a,null]));});
   const iv=[setInterval(()=>P.post(['tick']),250),setInterval(()=>{const t=Date.now();for(const s of S.values())if(s.up&&t-s.beat>=s.every)probe(s);},5e3)];return()=>{iv.forEach(clearInterval);for(const s of S.values()){s.end=1;down(s);}S.clear();};};
 
 /* the page's side of it: starts with the first who needs it, ends 3 s after the last. In a sandboxed frame (then the services see no address of the page), if that says nothing for 4 s as an ordinary worker, and if that can't be either here in the page */
 let HUB=null;
-const hubOn=E=>{if(HUB){HUB.E.add(E);return HUB;}const h=HUB={E:new Set([E]),P:new Map(),Z:new Map(),n:0,q:[],post:null,end(){},last:0};
-  const tick=()=>{const t=now(),d=Date.now();if(h.d&&d-h.d>1e4)setTimeout(hubProbe,500);h.d=d;h.t=t;for(const e of [...h.E])if(e.tick)try{e.tick(t);}catch(x){console.error('LINE',x);}};
-  /* if the worker's clock should stop: the page's own */const iv=setInterval(()=>{if(h.dead)clearInterval(iv);else if(now()-h.t>1800)tick();},1e3);h.t=now();
+const hubOn=E=>{if(HUB){HUB.E.add(E);return HUB;}const h=HUB={E:new Set([E]),P:new Map(),Z:new Map(),n:0,q:[],post:null,end(){},last:0,v:1,t:now()};
+  const tick=()=>{const t=now(),d=Date.now();if(h.d&&d-h.d>1e4)setTimeout(hubProbe,500);h.d=d;h.v+=Math.min(t-h.t,400);h.t=t;for(const e of [...h.E])if(e.tick)try{e.tick(t);}catch(x){console.error('LINE',x);}};
+  /* if the worker's clock should stop: the page's own */const iv=setInterval(()=>{if(h.dead)clearInterval(iv);else if(now()-h.t>1800)tick();},1e3);
   const got=([k,a,b,c])=>{if(k==='tick')tick();else if(k==='zip'){const f=h.Z.get(a);h.Z.delete(a);if(f)f(b);}else{const f=h.P.get(a);if(f)f(k,b,c);}};
   const go=(post,end,how)=>{h.post=post;h.end=end;note('worker',how);for(const m of h.q.splice(0))post(...m);};h.send=(m,t)=>h.post?h.post(m,t):h.q.push([m,t]);
   const boot='onmessage=e=>{const p=e.ports[0];p.postMessage(["ready"]);('+WK+')({post:(m,t)=>p.postMessage(m,t||[]),on:f=>{p.onmessage=e=>f(e.data);}});};';
   const by=(how,give,stop)=>{const c=new MessageChannel(),a=c.port1;let mine=false;a.onmessage=e=>{if(mine)return got(e.data);if(h.post||h.dead){a.onmessage=null;stop();return;}mine=true;go((m,t)=>a.postMessage(m,t||[]),()=>{a.onmessage=null;a.close();stop();},how);};give(c.port2);};
   const later=[()=>{let w=null;by('blob',p=>{w=new Worker(URL.createObjectURL(new Blob([boot],{type:'text/javascript'})));w.postMessage(0,[p]);},()=>w&&w.terminate());},()=>{let f=null,off=0;const stop=WK({post:m=>{if(!off)setTimeout(()=>got(m),0);},on:x=>{f=x;}});go(m=>setTimeout(()=>{if(!off)f(m);},0),()=>{off=1;stop();},'page');}];
-  const next=()=>{if(h.post||h.dead)return;const f=later.shift();if(!f)return;try{f();}catch(e){return next();}setTimeout(next,3e3);};
+  /* waits so long, but only counts the time in which the page had a hand free: a planet being built holds up the frame too */const after=(ms,f)=>{let t=now(),w=0;const i=setInterval(()=>{const n=now();w+=Math.min(n-t,150);t=n;if(h.post||h.dead)clearInterval(i);else if(w>=ms){clearInterval(i);f();}},100);};
+  const next=()=>{if(h.post||h.dead)return;const f=later.shift();if(!f)return;try{f();}catch(e){return next();}after(3e3,next);};
   try{const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.setAttribute('aria-hidden','true');f.tabIndex=-1;f.style.display='none';f.srcdoc='<script>onmessage=e=>{const w=new Worker(URL.createObjectURL(new Blob([e.data],{type:"text/javascript"})));w.postMessage(0,[e.ports[0]]);}</'+'script>';
-    by('frame',p=>{f.onload=()=>{f.onload=null;try{f.contentWindow.postMessage(boot,'*',[p]);}catch(e){}};(document.body||document.documentElement).append(f);},()=>f.remove());setTimeout(next,4e3);}catch(e){next();}
+    by('frame',p=>{f.onload=()=>{f.onload=null;try{f.contentWindow.postMessage(boot,'*',[p]);}catch(e){}};(document.body||document.documentElement).append(f);},()=>f.remove());after(4e3,next);}catch(e){next();}
   return h;};
+/* the line's own time, for everything it waits for: it stands still while the page has no hand free or the computer sleeps, so nobody is given up only because this game was busy */
+const vt=()=>HUB?HUB.v+Math.min(now()-HUB.t,400):0;
 const hubOff=E=>{const h=HUB;if(!h)return;h.E.delete(E);if(!h.E.size)setTimeout(()=>{if(HUB===h&&!h.E.size){HUB=null;h.dead=1;h.end();}},3e3);};
 const zip=t=>new Promise(ok=>{if(!HUB)return ok(null);const k=++HUB.n;HUB.Z.set(k,ok);HUB.send(['zip',k,t]);}),unzip=(b,most)=>new Promise(ok=>{if(!HUB)return ok(null);const k=++HUB.n;HUB.Z.set(k,ok);HUB.send(['unzip',k,b,most],[b.buffer]);});
 /* look again at once whether the meeting points are still there: something has just gone wrong, or the internet is back */
-const hubProbe=()=>{if(HUB&&now()-HUB.last>4e3){HUB.last=now();HUB.send(['probe']);}};
+const hubProbe=(calm=0)=>{if(HUB&&now()-HUB.last>4e3){HUB.last=now();HUB.send(['probe',calm!==1]);}};
 addEventListener('online',()=>{if(HUB){HUB.last=0;hubProbe();}});
 
 /* ================= code → names of the place, key; seals ================= */
@@ -192,101 +198,106 @@ const CAND=/^candidate:[\w+\/]{1,40} 1 udp \d{1,10} [\w.:-]{2,80} \d{1,5} typ (h
 const brief=s=>{const g=r=>(s.match(r)||[])[1];return{u:g(/^a=ice-ufrag:(\S+)/m),p:g(/^a=ice-pwd:(\S+)/m),f:g(/^a=fingerprint:sha-256 (\S+)/m)};};
 const full=(o,type)=>/^[\w+\/]{4,256}$/.test(o.u)&&/^[\w+\/]{22,256}$/.test(o.p)&&/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/i.test(o.f)?{type,sdp:['v=0','o=- 1 2 IN IP4 127.0.0.1','s=-','t=0 0','a=group:BUNDLE 0','m=application 9 UDP/DTLS/SCTP webrtc-datachannel','c=IN IP4 0.0.0.0',...cands(o.a).map(c=>'a='+c),'a=ice-ufrag:'+o.u,'a=ice-pwd:'+o.p,'a=ice-options:trickle','a=fingerprint:sha-256 '+o.f,'a=setup:'+(type==='offer'?'actpass':'active'),'a=mid:0','a=sctp-port:5000','a=max-message-size:262144',''].join('\r\n')}:null;
 /* the certificate of this page's lines, made once beforehand. Newer Chromiums (159, not the 142 of our app) now and then refuse a fresh connection's own description, most of all in the moment when another one ends ("Fingerprint provided but no identity available"), and that connection stays useless: then a new one is made a quarter of a second later */
-let CERT=null;const cert=()=>CERT||(CERT=globalThis.RTCPeerConnection.generateCertificate({name:'ECDSA',namedCurve:'P-256'}).then(c=>[c],()=>undefined).then(c=>CERTS=c));let CERTS;
+let CERT=null,CERTS;const cert=()=>CERT||(CERT=(async()=>{try{CERTS=[await globalThis.RTCPeerConnection.generateCertificate({name:'ECDSA',namedCurve:'P-256'})];}catch(e){}})());
 /* cb: ready(), got(channel, data), gone(why): once and never after close() */
-const wire=cb=>{const pc=new globalThis.RTCPeerConnection({iceServers:LINE.ice,certificates:CERTS}),t0=now(),W={pc,dead:false,talk:null,bo:0,ba:0,bg:0,bn:0,T:[],win:4*PIECE,base:1e9,fast:1,cut:0,lt:t0,pt:0,age:0,quiet:0,A:[],told:-1,at:t0,out:false,wake(){}};let open=0;
+const wire=cb=>{const pc=new globalThis.RTCPeerConnection({iceServers:LINE.ice,certificates:CERTS}),t0=now(),W={pc,dead:false,talk:null,bo:0,ba:0,bg:0,bn:0,T:[],win:4*PIECE,base:1e9,fast:1,cut:0,lt:t0,pt:0,age:0,quiet:0,A:[],told:-1,at:vt(),out:false,wake(){}};let open=0;
   W.close=()=>{if(W.dead)return;W.dead=true;for(const k of 'rbu'){const c=W[k];if(c)c.onopen=c.onclose=c.onmessage=c.onbufferedamountlow=null;}pc.onicecandidate=pc.onconnectionstatechange=null;W.T=[];try{pc.close();}catch(e){}};
   W.gone=why=>{if(W.dead)return;W.close();cb.gone(why);};W.say=(k,d)=>{if(W.dead)return false;try{W[k].send(d);return true;}catch(e){W.gone('send');return false;}};
   for(const[k,id,o]of[['r',0,{}],['b',1,{}],['u',2,{ordered:false,maxRetransmits:0}]]){const c=W[k]=pc.createDataChannel('',{negotiated:true,id,...o});c.binaryType='arraybuffer';c.onopen=()=>{if(++open===3){W.lt=now();cb.ready();}};c.onclose=()=>W.gone('closed');c.onmessage=e=>{W.quiet=0;try{cb.got(k,e.data);}catch(x){console.error('LINE',x);W.gone('error');}};}
-  W.r.bufferedAmountLowThreshold=2e5;W.r.onbufferedamountlow=()=>W.talk&&W.talk.pump();
+  W.ok=()=>!W.dead&&W.r.readyState==='open'&&W.b.readyState==='open'&&W.u.readyState==='open';W.r.bufferedAmountLowThreshold=2e5;W.r.onbufferedamountlow=()=>W.talk&&W.talk.pump();
   pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'||pc.connectionState==='closed')W.gone('failed');};
-  pc.onicecandidate=e=>{const c=e.candidate&&e.candidate.candidate;if(c&&CAND.test(c)&&W.A.length<30){W.A.push(c);W.at=now();if(/ typ srflx/.test(c))W.out=true;}};
+  pc.onicecandidate=e=>{const c=e.candidate&&e.candidate.candidate;if(c&&CAND.test(c)&&W.A.length<30){W.A.push(c);W.at=vt();if(/ typ srflx/.test(c))W.out=true;}};
   /* the own description with the addresses found so far. When the first address from outside is there, those of the same moment are waited for, and never longer than 1.5 s */
-  W.desc=async()=>{await pc.setLocalDescription();const t=now();while(!W.dead&&pc.iceGatheringState!=='complete'&&now()-t<LINE.times.near&&!(W.out&&now()-W.at>200))await new Promise(r=>{W.wake=r;setTimeout(r,40);});if(W.dead)return null;return{...brief(pc.localDescription.sdp),a:W.all()};};W.all=()=>{W.told=W.A.length;return W.A.slice();};
+  W.desc=async()=>{await pc.setLocalDescription();const t=vt();while(!W.dead&&pc.iceGatheringState!=='complete'&&vt()-t<LINE.times.near&&!(W.out&&vt()-W.at>200))await new Promise(r=>{W.wake=r;setTimeout(r,40);});if(W.dead)return null;return{...brief(pc.localDescription.sdp),a:W.all()};};W.all=()=>{W.told=W.A.length;return W.A.slice();};
   /* addresses that came later, once */W.late=()=>{if(W.told<0||W.A.length===W.told)return null;const L=W.A.slice(W.told);W.told=W.A.length;return L;};
   W.add=L=>{for(const candidate of cands(L))pc.addIceCandidate({candidate,sdpMid:'0',sdpMLineIndex:0}).catch(()=>{});};
   return W;};
 const kinds=L=>{const n={};for(const c of L){const k=(/ typ (\w+)/.exec(c)||[])[1]+(/\.local /.test(c)?' home':/ [\da-f]*:[\da-f:]+ \d+ typ/i.test(c)?' v6':'');n[k]=(n[k]||0)+1;}return Object.entries(n).map(([k,v])=>v+' '+k).join(', ')||'none';};
+/* do these two go out by the same address? Then they sit in the same home (or share their provider's address) */
+const alike=(a,b)=>{const f=L=>L.map(c=>(/ ([\d.]+) \d+ typ srflx/.exec(c)||[])[1]).filter(Boolean),B=f(b);return f(a).some(x=>B.includes(x));};
 /* says goodbye and closes it a moment later, so that the letter still goes out */
 const bye=(W,o)=>{if(!W||W.dead)return;W.say('r','c'+JSON.stringify(o));for(const k of 'rbu'){W[k].onmessage=W[k].onclose=null;}W.pc.onconnectionstatechange=null;const t=now(),go=()=>!W.dead&&W.r.bufferedAmount&&now()-t<3e3?setTimeout(go,200):W.close();setTimeout(go,600);};
 
 /* ================= what host and guest have in common ================= */
 const LIVE=new Set(),INS=new WeakMap();
-const end=(who,X,on)=>{const E={who,X,on:on||{},P:new Map(),over:false,K:null,look:now()};INS.set(X,E);LIVE.add(E);
+const end=(who,X,on)=>{const E={who,X,on:on||{},P:new Map(),over:false,K:null,look:0};INS.set(X,E);LIVE.add(E);
   E.tellGame=(k,...a)=>{const f=E.on[k];if(fn(f))try{return f(...a);}catch(e){console.error('LINE on.'+k,e);}};
   E.turn=(s,why)=>{if(E.over||X.state===s)return;X.state=s;note(who,s,why||'');if(s==='closed'||s==='failed'||s==='refused'){E.over=true;LIVE.delete(E);E.apart();hubOff(E);}if(why===undefined)E.tellGame('state',s);else E.tellGame('state',s,why);};
   /* to these meeting points: E.letter(point, from, sealed text) */
   E.meet=list=>{const h=HUB;for(const[k,url,user,pass]of list){const p={i:++h.n,k,up:false,met:false,bad:0,knock:-1e9,kn:0},at=String(url).replace(/^\w+:\/\//,'').replace(/[\/?].*$/,'');E.P.set(p.i,p);h.P.set(p.i,(what,a,b)=>{if(E.over)return;if(what==='got')return E.letter(p,a,b).catch(x=>console.error('LINE',x));p.up=what==='up';if(p.up){p.met=true;p.bad=0;}else p.bad=b;note(who,k,at,what,p.up?'':a);});h.send(['add',p.i,k,{url,user,pass,host:who==='host'?1:0,name:E.K[k],tok:E.K.tok}]);}};
   E.apart=()=>{for(const i of E.P.keys()){if(HUB){HUB.P.delete(i);HUB.send(['cut',i]);}}E.P.clear();};
   E.write=async(p,to,o)=>{const t=await seal(E.K,who==='host'?'h':'g',o);if(!E.over&&HUB&&E.P.has(p.i))HUB.send(['say',p.i,to,t]);};
-  hubOn(E);return E;};
+  hubOn(E);E.look=vt();return E;};
 /* closing the page: say goodbye, and give the browser a moment to send it */
 addEventListener('pagehide',()=>{let n=0;for(const E of [...LIVE]){n++;E.X.close();}if(n)for(const t=now();now()-t<80;);});
 
 /* ================= the host ================= */
-LINE.host=(code,hello,on)=>{code=LINE.tidy(code)||String(code);const seats=new Map(),opening=new Set(),knocks=new Map(),seen=new Set(),sent=new Map(),sid=rnd(12);let n=0,tk=24,tt=now(),upAt=now();
+LINE.host=(code,hello,on)=>{code=LINE.tidy(code)||String(code);const seats=new Map(),opening=new Set(),knocks=new Map(),seen=new Set(),sent=new Map(),sid=rnd(12);let n=0,tk=24,tt=0,upAt=0;
   const H={code,state:'opening',ids:()=>[...seats.keys()],rtt:id=>{const s=seats.get(id);return s?s.T.rtt():null;},send(id,ch,m){const s=seats.get(id),p=s&&pack(ch,m);return!!p&&s.T.put(p);},all(ch,m,but){let k=0,p;for(const s of [...seats.values()])if(s.id!==but){if(p===undefined)p=pack(ch,m);if(p&&s.T.put(p))k++;}return k;},
-    drop(id,why='sent home'){const s=seats.get(id);if(!s)return;why=word(why);sent.set(s.tok,why);if(sent.size>30)sent.delete(sent.keys().next().value);bye(s.T.W,{k:'bye',why});leave(s,why);},
-    close(){if(E.over)return;for(const s of seats.values())bye(s.T.W,{k:'bye',why:'host left'});for(const L of opening)if(L.W)L.W.close();opening.clear();seats.clear();E.turn('closed');}},E=end('host',H,on);
+    drop(id,why='sent home'){const s=seats.get(id);if(!s)return;why=word(why);out(s,why);bye(s.T.W,{k:'bye',why});leave(s,why);},
+    close(){if(E.over)return;for(const s of seats.values())bye(s.T.W,{k:'bye',why:'host left'});for(const L of opening)if(L.W)L.W.close();opening.clear();seats.clear();E.turn('closed');}},E=end('host',H,on);upAt=vt();
   const leave=(s,why)=>{if(seats.get(s.id)!==s)return;seats.delete(s.id);const W=s.T.W;s.T.detach();if(W&&W.r.onmessage)W.close();note('host','leave',s.id,why);E.tellGame('leave',s.id,why);};
-  const broke=(s,why)=>{s.T.detach();s.lost=now();note('host','line broken',s.id,why);hubProbe();};
+  const out=(s,why)=>{sent.set(s.tok,why);if(sent.size>30)sent.delete(sent.keys().next().value);};
+  const broke=(s,why)=>{s.T.detach();s.lost=vt();note('host','line broken',s.id,why);hubProbe();};
   /* he is in: the line belongs to his seat now */
   const sit=(L,s,rs,again)=>{opening.delete(L);L.s=s;s.lost=0;L.W.say('r','c'+JSON.stringify({k:'in',id:s.id,hi:again?undefined:plain(hello),t:Date.now(),rs:s.T.has()}));s.T.attach(L.W,rs);};
   /* the first letter over a new line: who he is, or the pass of somebody whose line broke */
-  const hi=(L,o)=>{const no=why=>{opening.delete(L);L.over=1;L.W.say('r','c'+JSON.stringify({k:'no',why}));setTimeout(()=>L.W.close(),2e3);};if(!o||o===NO||o.k!=='hello')return L.W.gone('manners');
-    if(!isId(o.tok,24))return L.W.gone('manners');for(const s of seats.values())if(s.tok===o.tok){const W=s.T.W;s.T.detach();if(W)W.close();note('host','back',s.id);return sit(L,s,o.rs,!!o.again);}if(o.again||sent.has(o.tok))return no(sent.get(o.tok)||'lost');
-    const id='g'+(++n),h=plain(o.hi);let r=E.tellGame('hello',id,h);if(r===undefined&&!fn(E.on.hello))r=true;if(E.over||L.W.dead)return;if(r===true&&seats.size>=SEATS)r='full';if(r!==true){note('host','refused',r=word(r||'no'));return no(r);}
-    const s={id,tok:o.tok,lost:0};s.T=new Talk({rate:400,most:4e7,msg:(ch,m)=>{if(seats.get(id)===s)E.tellGame('msg',id,ch,m);},part:k=>E.tellGame('part',id,k),ctl:o=>{if(o.k==='bye')leave(s,'left');},bad:why=>{if(seats.get(id)!==s)return;note('host','thrown out',id,why);sent.set(s.tok,'sent home');bye(s.T.W,{k:'bye',why:'sent home'});leave(s,'flood');}});seats.set(id,s);note('host','join',id);sit(L,s,null,false);E.tellGame('join',id,h);};
+  const hi=(L,o)=>{const no=why=>{opening.delete(L);L.over=1;L.W.say('r','c'+JSON.stringify({k:'no',why}));setTimeout(()=>L.W.close(),2e3);};if(!o||o===NO||o.k!=='hello'||!isId(o.tok,24))return L.W.gone('manners');if(!L.W.ok())return L.W.gone('closed');
+    for(const s of seats.values())if(s.tok===o.tok){const W=s.T.W;s.T.detach();if(W)W.close();note('host','back',s.id);return sit(L,s,o.rs,!!o.again);}if(o.again||sent.has(o.tok))return no(sent.get(o.tok)||'lost');
+    const id='g'+(++n),h=plain(o.hi);let r=E.tellGame('hello',id,h);if(r===undefined&&!fn(E.on.hello))r=true;if(E.over||L.W.dead)return;if(!L.W.ok())return L.W.gone('closed');if(r===true&&seats.size>=SEATS)r='full';if(r!==true){note('host','refused',r=word(r||'no'));return no(r);}
+    const s={id,tok:o.tok,lost:0};s.T=new Talk({rate:400,most:4e7,msg:(ch,m)=>{if(seats.get(id)===s)E.tellGame('msg',id,ch,m);},part:k=>E.tellGame('part',id,k),ctl:o=>{if(o.k==='bye')leave(s,'left');},bad:why=>{if(seats.get(id)!==s)return;note('host','thrown out',id,why);out(s,'sent home');bye(s.T.W,{k:'bye',why:'sent home'});leave(s,'flood');}});seats.set(id,s);note('host','join',id);sit(L,s,null,false);E.tellGame('join',id,h);};
   /* a letter at a meeting point. What doesn't open with the key is no friend's: nothing happens. What was seen before neither */
-  E.letter=async(p,from,t)=>{const T=now(),iv=t.slice(0,16);if(seen.has(iv))return;seen.add(iv);if(seen.size>500)seen.delete(seen.values().next().value);
+  E.letter=async(p,from,t)=>{const T=vt(),iv=t.slice(0,16);if(seen.has(iv))return;seen.add(iv);if(seen.size>500)seen.delete(seen.values().next().value);
     const o=await unseal(E.K,'g',t);if(!o||E.over||!isId(o.g,12))return;let c=knocks.get(o.g);
     if(o.k==='knock'){if(!c){if(knocks.size>=40)knocks.delete(knocks.keys().next().value);knocks.set(o.g,c={c:rnd(12),n:0,L:new Map()});note('host','knock at',p.k);}c.t=T;if(++c.n>90)return;E.write(p,from,{k:'here',g:o.g,h:sid,c:c.c});return;}
     if(!c||o.c!==c.c)return;const i=int(o.n);let L=c.L.get(i);
     if(o.k==='ice'){if(L&&L.set&&++L.ice<8)L.W.add(o.a);return;}
-    if(o.k!=='offer'||i<1||i>9)return;if(L){/* the answer got lost on the way */if(L.ans&&!L.W.dead){L.W.add(o.a);E.write(p,from,{...L.ans,a:L.W.all()});}return;}const d=full(o,'offer');if(!d)return;/* 24 new lines at once, then one every 4 s */tk=Math.min(24,tk+(T-tt)/4e3);tt=T;if(tk<1){note('host','too many tries');return;}tk--;for(const[k,q]of c.L)if(k<i&&!q.s&&q.W){opening.delete(q);q.W.close();}if(opening.size>SEATS)return;
+    if(o.k!=='offer'||i<1||i>9)return;if(L){/* the answer got lost on the way */if(L.ans&&!L.W.dead){L.W.add(o.a);E.write(p,from,{...L.ans,a:L.W.all()});}return;}const d=full(o,'offer');if(!d)return;/* 24 new lines at once, then one every 4 s */tk=Math.min(24,tk+(T-tt)/4e3);tt=T;if(tk<1){note('host','too many tries');return;}tk--;for(const[k,q]of c.L)if(k<i&&!q.s){opening.delete(q);if(q.W)q.W.close();}if(opening.size>SEATS)return;
     L={t:T,ice:0,ans:null,set:false,s:null,W:null,wake(){}};c.L.set(i,L);opening.add(L);
     for(let k=0;opening.has(L)&&!E.over;k++)try{L.W=wire({ready(){note('host','line stands');},got(k,x){if(L.s)L.s.T.W===L.W&&L.s.T.got(k,x);else if(L.over)return;else if(k==='r'&&typeof x==='string'&&x[0]==='c'&&x.length<14e3)hi(L,letter(x.slice(1)));else L.W.gone('manners');},
         gone(why){opening.delete(L);if(L.s){if(L.s.T.W===L.W)broke(L.s,why);}else{note('host','no line',why);}}});
-      await L.W.pc.setRemoteDescription(d);L.set=true;const a=await L.W.desc();if(!a||E.over)return;L.ans={k:'answer',g:o.g,n:i,h:sid,...a};L.to=[p,from];note('host','answers, his',kinds(cands(o.a)),'mine',kinds(a.a));return E.write(p,from,L.ans);
+      await L.W.pc.setRemoteDescription(d);L.set=true;const a=await L.W.desc();if(!a||E.over)return;L.ans={k:'answer',g:o.g,n:i,h:sid,...a};L.to=[p,from];note('host','answers, his',kinds(cands(o.a)),'mine',kinds(a.a),alike(cands(o.a),a.a)?'same home':'');return E.write(p,from,L.ans);
     }catch(e){L.set=false;if(L.W)L.W.close();L.W=null;if(k<4){await new Promise(r=>{L.wake=r;setTimeout(r,250);});continue;}/* his next offer may try it again */note('host','bad offer');c.L.delete(i);opening.delete(L);}};
-  E.tick=t=>{for(const s of [...seats.values()]){if(s.T.full){bye(s.T.W,{k:'bye',why:'lost'});leave(s,'lost');}else if(s.T.W)s.T.tick(t);else if(t-s.lost>LINE.times.seat)leave(s,'lost');}for(const L of [...opening])if(L.W){L.W.wake();if(t-L.t>22e3)L.W.gone('too slow');}else L.wake();for(const[g,c]of knocks){if(t-c.t>12e4){knocks.delete(g);continue;}for(const L of c.L.values())if(L.to&&!L.s&&!L.W.dead){const a=L.W.late();if(a)E.write(L.to[0],L.to[1],{k:'ice',g,n:[...c.L].find(x=>x[1]===L)[0],h:sid,a});}}
-    let up=false;for(const p of E.P.values())up=up||p.up;if(up){upAt=t;E.turn('open');}else if(t-upAt>8e3){E.turn('alone');if(!E.dead&&t-E.look>3e4){E.look=t;hubProbe();}}};
+  E.tick=r=>{const t=vt();for(const s of [...seats.values()]){if(s.T.full){bye(s.T.W,{k:'bye',why:'lost'});leave(s,'lost');}else if(s.T.W)s.T.tick(r);else if(t-s.lost>LINE.times.seat)leave(s,'lost');}for(const L of [...opening])if(L.W){L.W.wake();if(t-L.t>22e3)L.W.gone('too slow');}else L.wake();for(const[g,c]of knocks){if(t-c.t>12e4){knocks.delete(g);continue;}for(const L of c.L.values())if(L.to&&!L.s&&!L.W.dead){const a=L.W.late();if(a)E.write(L.to[0],L.to[1],{k:'ice',g,n:[...c.L].find(x=>x[1]===L)[0],h:sid,a});}}
+    let up=false;for(const p of E.P.values())up=up||p.up;if(up){upAt=t;E.turn('open');}else if(t-upAt>8e3){E.turn('alone');if(!E.dead&&t-E.look>3e4){E.look=t;hubProbe(1);}}};
   E.talk=id=>{const s=seats.get(id);return s&&s.T;};
-  setTimeout(()=>{if(E.over)return;E.tellGame('state','opening');upAt=now();if(E.over)return;if(!LINE.can()||!LINE.tidy(code)){upAt=-1e9;E.dead=1;return;}Promise.all([keys(code),cert()]).then(([K])=>{if(E.over)return;E.K=K;upAt=now();E.meet(LINE.points);},()=>{upAt=-1e9;});},0);
+  /* a line to nobody, for a second: if Windows wants to ask about its firewall it does it now and not when the first friend knocks, and the log shows which ways out there are */
+  const dry=()=>{try{const W=wire({ready(){},got(){},gone(){}}),end=()=>W.close();W.desc().then(d=>{if(d)note('host','ways out',kinds(d.a));end();},end);}catch(e){}};
+  setTimeout(()=>{if(E.over)return;E.tellGame('state','opening');upAt=vt();if(E.over)return;if(!LINE.can()||!LINE.tidy(code)){upAt=-1e9;E.dead=1;return;}Promise.all([keys(code),cert()]).then(([K])=>{if(E.over)return;E.K=K;upAt=vt();E.meet(LINE.points);dry();},()=>{upAt=-1e9;});},0);
   return H;};
 
 /* ================= the guest ================= */
 LINE.join=(code,hello,on)=>{code=LINE.tidy(code)||'';let S=null,hid='';const tok=rnd(24);
-  const G={state:'searching',id:null,rtt:()=>T.rtt(),get off(){return T.off();},send(ch,m){const p=G.id!==null&&!E.over&&pack(ch,m);return!!p&&T.put(p);},close(){if(E.over)return;bye(T.W,{k:'bye'});fin('closed','left');}},E=end('guest',G,on);
+  const G={state:'searching',id:null,same:false,rtt:()=>T.rtt(),get off(){return T.off();},send(ch,m){const p=G.id!==null&&!E.over&&pack(ch,m);return!!p&&T.put(p);},close(){if(E.over)return;bye(T.W,{k:'bye'});fin('closed','left');}},E=end('guest',G,on);
   const fin=(s,why)=>{if(E.over)return;const W=T.W;T.detach();if(W&&W.r.onmessage)W.close();if(S&&S.A)S.A.W.close();S=null;E.turn(s,why);};
   const T=new Talk({rate:3000,most:3e8,msg:(ch,m)=>{if(!E.over)E.tellGame('msg',ch,m);},part:k=>{if(!E.over)E.tellGame('part',k);},ctl:o=>{if(o.k==='bye')fin('closed',word(o.why||'host left'));},bad:why=>{note('guest','nonsense from the host',why);fin('closed','lost');}});
   /* S = a search: me = my address in it, H = the hosts who said "here" {c: their pass, ways: [point, from]}, A = the try that runs */
-  const seek=again=>{S={again,me:rnd(12),t0:now(),fd:0,H:new Map(),here:0,answered:false,n:0,odd:0,A:null,wave:0};attempt();waves();};
-  const waves=()=>{if(!E.K||!S||S.wave>1)return;const c={},first=[],rest=[];for(const p of LINE.points)((c[p[0]]=(c[p[0]]||0)+1)<=2?first:rest).push(p);if(!S.wave){S.wave=1;E.meet(first);}if(S.again||now()-S.t0>LINE.times.near&&!S.fd){S.wave=2;E.meet(rest);}};
-  const attempt=()=>{const s=S,A=S.A={n:++S.n,t:now(),d:null,sent:0,ans:0,up:0,ice:[],early:[],k:0,h:null};
-    try{A.W=wire({ready(){A.up=now();note('guest','line stands');A.W.say('r','c'+JSON.stringify({k:'hello',hi:plain(hello),tok,again:G.id===null?undefined:1,rs:T.has()}));},
+  const seek=again=>{S={again,me:rnd(12),t0:vt(),fd:0,H:new Map(),here:0,answered:false,n:0,odd:0,A:null,wave:0};attempt();waves();};
+  const waves=()=>{if(!E.K||!S||S.wave>1)return;const c={},first=[],rest=[];for(const p of LINE.points)((c[p[0]]=(c[p[0]]||0)+1)<=2?first:rest).push(p);if(!S.wave){S.wave=1;E.meet(first);}if(S.again||vt()-S.t0>LINE.times.near&&!S.fd){S.wave=2;E.meet(rest);}};
+  const attempt=()=>{const s=S,A=S.A={n:++S.n,d:null,sent:0,ans:0,up:0,ice:[],early:[],k:0,h:null};
+    try{A.W=wire({ready(){A.up=vt();note('guest','line stands');A.W.say('r','c'+JSON.stringify({k:'hello',hi:plain(hello),tok,again:G.id===null?undefined:1,rs:T.has()}));},
       got(k,x){if(A.W.talk)return T.got(k,x);if(k==='r'&&typeof x==='string'&&x[0]==='c'){const o=letter(x.slice(1));if(o&&o!==NO&&S===s&&s.A===A)inside(A,o);}else if(A.early.length<600)A.early.push([k,x]);},
       gone(why){if(A.W.talk){T.detach();if(E.over)return;note('guest','line broken',why);E.turn('lost');if(!E.over)seek(true);}else{note('guest','no line',why);if(S===s&&s.A===A)again();}}});}catch(e){console.error('LINE',e);s.A=null;s.n=9;return;}
     A.W.desc().then(d=>{if(d&&S===s&&s.A===A){A.d=d;offer();}},()=>{if(A.W.dead||S!==s||s.A!==A)return;note('guest','no description');again();if(s.odd++<30)s.n--;});};
   /* the next try starts with the next tick (E.tick), at most six of them */const again=()=>{const A=S.A;S.A=null;if(A)A.W.close();};
   /* to the host who said "here": the way that answered first (a tracker last, there it's a matter of luck), then the next */
-  const offer=()=>{const A=S&&S.A;if(!A||!A.d||A.ans||now()-A.sent<3e3&&A.sent)return;let h=null;for(const x of S.H.values())if((!hid||x.h===hid)&&(!h||x.tried<h.tried||x.tried===h.tried&&x.t0<h.t0))h=x;if(!h)return;const L=h.ways.filter(w=>w[0].up).sort((a,b)=>(a[0].k==='tracker')-(b[0].k==='tracker'));if(!L.length)return;const w=L[A.k++%L.length];if(A.k%3===0)h.tried++;A.sent=now();A.h=h;A.w=w;if(A.k<2)note('guest','offers',kinds(A.d.a),'by',w[0].k);E.write(w[0],w[1],{k:'offer',g:S.me,n:A.n,c:h.c,...A.d,a:A.W.all()});};
+  const offer=()=>{const A=S&&S.A;if(!A||!A.d||A.ans||vt()-A.sent<3e3&&A.sent)return;let h=null;for(const x of S.H.values())if((!hid||x.h===hid)&&(!h||x.tried<h.tried||x.tried===h.tried&&x.t0<h.t0))h=x;if(!h)return;const L=h.ways.filter(w=>w[0].up).sort((a,b)=>(a[0].k==='tracker')-(b[0].k==='tracker'));if(!L.length)return;const w=L[A.k++%L.length];if(A.k%3===0)h.tried++;A.sent=vt();A.h=h;A.w=w;if(A.k<2)note('guest','offers',kinds(A.d.a),'by',w[0].k);E.write(w[0],w[1],{k:'offer',g:S.me,n:A.n,c:h.c,...A.d,a:A.W.all()});};
   E.letter=async(p,from,t)=>{const s=S;if(!s)return;const o=await unseal(E.K,'h',t);if(!o||E.over||S!==s||o.g!==s.me||!isId(o.h,12))return;const A=s.A;
-    if(o.k==='here'&&isId(o.c,12)){let h=s.H.get(o.h);if(!h){if(s.H.size>8)return;s.H.set(o.h,h={h:o.h,ways:[],t0:now(),tried:0});}h.c=o.c;s.here=now();const w=h.ways.find(x=>x[0]===p);if(w)w[1]=from;else h.ways.push([p,from]);if(!s.fd){s.fd=now();note('guest','found by',p.k,Math.round(s.fd-s.t0)+' ms');if(!s.again)E.turn('found');}offer();return;}
+    if(o.k==='here'&&isId(o.c,12)){let h=s.H.get(o.h);if(!h){if(s.H.size>8)return;s.H.set(o.h,h={h:o.h,ways:[],t0:vt(),tried:0});}h.c=o.c;s.here=vt();const w=h.ways.find(x=>x[0]===p);if(w)w[1]=from;else h.ways.push([p,from]);if(!s.fd){s.fd=vt();note('guest','found by',p.k,Math.round(s.fd-s.t0)+' ms');if(!s.again)E.turn('found');}offer();return;}
     if(!A||o.n!==A.n||!A.h||o.h!==A.h.h)return;
-    if(o.k==='answer'&&!A.ans){const d=full(o,'answer');if(!d)return;A.ans=now();s.answered=true;note('guest','answer, his',kinds(cands(o.a)));try{await A.W.pc.setRemoteDescription(d);A.set=true;for(const L of A.ice)A.W.add(L);}catch(e){A.W.gone('answer');}}
+    if(o.k==='answer'&&!A.ans){const d=full(o,'answer');if(!d)return;A.ans=vt();s.answered=true;G.same=alike(cands(o.a),A.W.A);note('guest','answer, his',kinds(cands(o.a)),G.same?'same home':'');try{await A.W.pc.setRemoteDescription(d);A.set=true;for(const L of A.ice)A.W.add(L);}catch(e){A.W.gone('answer');}}
     else if(o.k==='ice'&&A.ice.length<8){A.ice.push(o.a);if(A.set)A.W.add(o.a);}};
   /* the host's word over the new line */
-  const inside=(A,o)=>{if(o.k==='no')return S.again?fin('closed',word(o.why||'lost')):fin('refused',word(o.why||'no'));if(o.k==='bye')return fin('closed',word(o.why||'host left'));if(o.k!=='in'||!/^g\d{1,9}$/.test(o.id))return A.W.gone('manners');const first=G.id===null;S=null;E.apart();if(first){G.id=o.id;hid=A.h.h;}if(!T.o&&Math.abs(o.t)<1e14)T.o=o.t-Date.now();T.attach(A.W,o.rs);
+  const inside=(A,o)=>{if(o.k==='no')return S.again?fin('closed',word(o.why||'lost')):fin('refused',word(o.why||'no'));if(o.k==='bye')return fin('closed',word(o.why||'host left'));if(o.k!=='in'||!/^g\d{1,9}$/.test(o.id))return A.W.gone('manners');if(!A.W.ok())return A.W.gone('closed');const first=G.id===null;S=null;E.apart();if(first){G.id=o.id;hid=A.h.h;}if(!T.o&&Math.abs(o.t)<1e14)T.o=o.t-Date.now();T.attach(A.W,o.rs);
     if(first)E.tellGame('welcome',plain(o.hi),G.id);if(E.over)return;E.turn('open');for(const[k,x]of A.early)if(T.W===A.W)T.got(k,x);};
-  E.tick=t=>{if(T.full){bye(T.W,{k:'bye'});return fin('closed','lost');}if(T.W)T.tick(t);if(!S||E.over)return;const e=t-S.t0,A=S.A,met=[...E.P.values()].some(p=>p.met);waves();if(!A&&S.n<6)attempt();
+  E.tick=r=>{const t=vt();if(T.full){bye(T.W,{k:'bye'});return fin('closed','lost');}if(T.W)T.tick(r);if(!S||E.over)return;const e=t-S.t0,A=S.A,met=[...E.P.values()].some(p=>p.met);waves();if(!A&&S.n<6)attempt();
     if(E.K&&!(A&&(A.ans||A.up)))for(const p of E.P.values())if(p.up&&t-p.knock>(p.kn<3&&!S.fd?2500:5e3)){p.knock=t;p.kn++;E.write(p,null,{k:'knock',g:S.me});}
     if(A){A.W.wake();offer();if(A.sent&&A.w){const a=A.W.late();if(a)E.write(A.w[0],A.w[1],{k:'ice',g:S.me,n:A.n,c:A.h.c,a});}if(A.up?t-A.up>12e3:A.ans&&t-A.ans>11e3){note('guest','no line','too slow');again();}}
     if(!S)return;if(S.again){if(e>LINE.times.back)return fin('closed','lost');/* a host of another start answers, his own doesn't: that game is over */if(S.fd&&t-S.fd>5e3&&!S.H.has(hid))return fin('closed','host left');}
     else if(S.fd){if(t-S.fd>LINE.times.noline)fin('failed',S.answered||t-S.here<15e3?'noline':'nobody');}
     else if(e>LINE.times.nobody||!met&&S.wave>1&&e>(navigator.onLine===false?3e3:9e3)&&[...E.P.values()].every(p=>p.bad>1))fin('failed',met?'nobody':'offline');};
   E.talk=()=>T;
-  setTimeout(()=>{if(E.over)return;E.tellGame('state','searching');if(E.over)return;if(!LINE.can())return fin('failed','offline');if(!code)return fin('failed','nobody');cert().then(()=>{if(E.over)return;seek(false);return keys(code);}).then(K=>{if(!E.over){E.K=K;S.t0=now();waves();}}).catch(()=>fin('failed','offline'));},0);
+  setTimeout(()=>{if(E.over)return;E.tellGame('state','searching');if(E.over)return;if(!LINE.can())return fin('failed','offline');if(!code)return fin('failed','nobody');cert().then(()=>{if(E.over)return;seek(false);return keys(code);}).then(K=>{if(!E.over){E.K=K;S.t0=vt();waves();}}).catch(()=>fin('failed','offline'));},0);
   return G;};
 
 /* for tests: LINE.test.of(H or G) = its inside; cut(X, id) = the line breaks as if a cable was pulled; way(X, id) → how the line runs; points(X) = the meeting points and whether they're up */
