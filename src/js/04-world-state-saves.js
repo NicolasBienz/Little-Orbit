@@ -136,7 +136,7 @@ function makeWall(rec,gm){
   const F=LF.get(rec.lot),L=LY(rec.lot,rec.l),low=wallCut(rec),h=low?.7:wallH(rec),M=WMATS[rec.style]||WMATS.log,g=new THREE.Group();g.userData.cutLow=low;
   const key=wk(rec.lot,rec.i,rec.j,rec.d,rec.l),door=gm?null:state.doors[key];
   const LOGW=!gm&&rec.style==='log'&&LOGC.ready,rects=[];/* the Log cabin wall: cartoon logs (12b) */
-  const part=(t0,t1,y0,y1,th,m)=>{if(LOGW){if(m===M.body){rects.push([t0,t1,L+y0,L+y1]);return;}if(m===M.bot)return;if(m===M.top&&y0>=h-.08)return;}const o=new THREE.Mesh(wallGeo(F,rec,t0,t1,L+y0,L+y1,th,th/2+.01),m);o.userData.own=1;g.add(o);};
+  const part=(t0,t1,y0,y1,th,m)=>{if(LOGW){if(m===M.body){rects.push([t0,t1,L+y0,L+y1]);return;}if(m===M.bot)return;if(m===M.top&&y0>=h-.08)return;}/* the wall ends inside its top edge: two faces at one height flickered on walls cut low */if(m===M.body&&y1>h-1e-3)y1=h-.006;const o=new THREE.Mesh(wallGeo(F,rec,t0,t1,L+y0,L+y1,th,th/2+.01),m);o.userData.own=1;g.add(o);};
   /* windows and doors cut their openings out of it: [t0, t1, y0, y1]. Cut-away walls stay low; only door openings show in them. A door may belong to a neighbouring piece (12w4) */
   const DH=(!gm&&doorsOn(key)||[]).map(q=>[q.t0,q.t1,0,Math.min(q.h,h)]),HO=[...DH,...(!gm&&!low?winHoles(rec):[])];
   /* the storey above lies 4 cm higher than the wall is tall: a strip along the top closes the gap (inside the floor, 6 mm under its top, or it drew a line across the floor upstairs) (daylight came in all round a dark room) */

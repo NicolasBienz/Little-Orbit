@@ -11,7 +11,7 @@ const run=K=>{const z=K.rs%65536,R={at(e,off,f,m=0){const a=Math.ceil((K.s0-off-
 /* an upright at outer corners and open ends */
 const corner=(K,w,y0,y1,n,c,o)=>{if(K.a==='out'||K.a==='end')K.box(0,w,y0,y1,0,n,c,o);if(K.b==='out'||K.b==='end')K.box(K.L-w,K.L,y0,y1,0,n,c,o);};
 /* a box with the wall's picture on its front: E the colour of its edges */
-const pb=(K,a,b,y,z,n0,n1,E,o={})=>{if(K.far)return;const t=o.b||.004;K.box(a,b,y,z,n0,n1-.003,E,{b:t,far:0});K.pic(y+t,z-t,{n:n1,s0:a<.0002?0:a+t,s1:b>K.L-.0002?K.L:b-t});};
+const pb=(K,a,b,y,z,n0,n1,E,o={})=>{if(K.far){K.skip(E);return;}const t=o.b||.004;K.box(a,b,y,z,n0,n1-.003,E,{b:t,far:0});K.pic(y+t,z-t,{n:n1,s0:a<.0002?0:a+t,s1:b>K.L-.0002?K.L:b-t});};
 /* small shapes, made once */
 const tri=(p,ix)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);const h=g.toNonIndexed();h.computeVertexNormals();return h;};
 const G={},geo=(k,f)=>G[k]||(G[k]=f()),ball=(a=7,b=5)=>geo('b'+a+b,()=>new THREE.SphereGeometry(1,a,b)),disc=(n=10)=>geo('o'+n,()=>new THREE.CircleGeometry(1,n)),
@@ -137,7 +137,7 @@ WL.add('wterz',{name:'Terrazzo panels',set:'mod',col:'#e2d8c4',pic:W3('wterz'),b
   K.rail([[0,0],[.048,0],[.048,.070],[.040,.088],[.030,.096],[0,.100]],K.c('#1d2b28',{rough:.3}),{y:0,door:'cut'});if(K.H>.8)K.rail([[0,-.060],[.020,-.060],[.030,-.040],[.034,-.012],[.034,0],[0,0]],br,{y:K.H,door:'cut'});K.cap(gr,{over:.012});}});
 
 /* ---- padded panels: soft cushions in a brass frame ---- */
-WL.add('wupho',{name:'Padded panels',set:'mod',col:'#b5674a',build(K){const R=run(K),C=['#bf6b4c','#b56045','#c87858'].map(c=>K.c(c,{grain:'cloth',rough:.92,gk:3,gs:.6})),mu=K.c('#d9a05c',{grain:'cloth',rough:.92,gk:3,gs:.6}),bk=K.c('#5e2d22',{grain:'cloth',rough:1}),wal=K.c('#5a3622',{grain:'wood',rough:.45}),br=K.c('#d0a14c',{rough:.28,metal:.85}),bt=K.c('#8f4632',{grain:'cloth',rough:.9});if(K.far)K.pic(0,K.H,{id:'wl_wupho_far',w:4,h:3});else K.face(0,K.H,bk);
+WL.add('wupho',{name:'Padded panels',set:'mod',lz:.06,col:'#b5674a',build(K){const R=run(K),C=['#bf6b4c','#b56045','#c87858'].map(c=>K.c(c,{grain:'cloth',rough:.92,gk:3,gs:.6})),mu=K.c('#d9a05c',{grain:'cloth',rough:.92,gk:3,gs:.6}),bk=K.c('#5e2d22',{grain:'cloth',rough:1}),wal=K.c('#5a3622',{grain:'wood',rough:.45}),br=K.c('#d0a14c',{rough:.28,metal:.85}),bt=K.c('#8f4632',{grain:'cloth',rough:.9});if(K.far)K.pic(0,K.H,{id:'wl_wupho_far',w:4,h:3});else K.face(0,K.H,bk);
   const y0=.31,top=K.H-.055,mid=K.H>2.4?1.62:top;
   /* long soft rolls below */
   if(!K.far)R.bar(.25,0,.25,(a,b,i,r)=>{if(b-a<.03||mid-y0<.1)return;const c=C[(r(1)*3)|0];if(!K.cut&&R.free(a,b,y0,mid))K.put(pillow(),c,(a+b)/2,(y0+mid)/2,.002,{sx:b-a-.003,sy:mid-y0-.010,sz:.056+.010*r(2)});else K.box(a+.002,b-.002,y0+.004,mid-.004,0,.050,c,{b:.030});});
