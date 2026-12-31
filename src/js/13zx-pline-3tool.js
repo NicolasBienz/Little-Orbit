@@ -1,7 +1,7 @@
 /* ---------- power lines: laying, choosing, panels, signs, solid, map, far copies ----------
    The five cards are ITEMS with `pline: style`; one of them in the hand (tool 'item') belongs to this file: its own listeners on the canvas come before 06's (capture) and stop there, so 06 knows nothing of it.
    LAY = the line being laid {a: start, c: corners, b, P: plan}; SEL = {k: key, i: section, -1 the whole line}. what() says what is under the pointer: a pole or wire (p), a machine in the open (i), a lot (l), open ground (g).
-   Test: tools/pline/hand.js ---------- */
+   Tests: tools/pline/README.md ---------- */
 {
 const S=PLINE.S,$S=['m','w','c','u','t'],V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),vec=p=>V(p[0],p[1],p[2]).normalize(),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),E_=PLINE.E;
 let LAY=null,SEL=null,DR=null,tagW=null,hk='';
