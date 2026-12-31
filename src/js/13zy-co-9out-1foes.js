@@ -27,7 +27,7 @@ const as=(id,f)=>{const q=id===me()?null:PL.get(id),C=WZ.C;if(!q||!C||WHO===id){
   finally{WHO=w;fp=fp0;VIT.down=vd;Object.assign(C,k);WZ.me=m0;WZ.near=n0;WZG.tank=t0;WZG.shake=s0;}};COF.as=as;
 /* f(id) once for each who's out there, in his place */COF.each=f=>{const w=WHO||'h';for(const[id]of ALL)safe(()=>id===w?f(id):id==='h'?back(()=>f('h')):as(id,()=>f(id)));};
 /* everybody who's out there: [id, p, can be hurt] */
-const all=()=>{const L=[];if(fp&&fp.p&&!fp.inRocket&&WHO===null)L.push([me(),_c.copy(fp.p).normalize().clone(),WZ.C?!!WZ.C.can:false]);for(const q of PL.values())if(q.fp.p)L.push([q.id,q.p,q.up]);return L;};let ALL=[];
+const all=()=>{const L=[];if(fp&&fp.p&&!fp.inRocket&&WHO===null)L.push([me(),_c.copy(fp.p).normalize().clone(),WZ.C?!!WZ.C.can&&!HID.on/* nobody plays him while his window is covered */:false]);for(const q of PL.values())if(q.fp.p)L.push([q.id,q.p,q.up]);return L;};let ALL=[];
 COF.all=()=>ALL;COF.near=w=>{for(const q of PL.values())if(q.fp.p&&_a.copy(q.p).multiplyScalar(R).distanceTo(w)<110)return true;return false;};
 COF.close=(d,m)=>[...PL.values()].some(q=>q.fp.p&&q.p.angleTo(d)*R<m);
 /* how many come along, counted from the moment they said so */

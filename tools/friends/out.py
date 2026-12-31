@@ -207,6 +207,18 @@ def raid():
         time.sleep(1);d=b('W9.cr()');say('   ',k,h,'props',b('JSON.stringify(Object.fromEntries(Object.entries(PN).filter(q=>q[0].startsWith("rd"))))'),round(time.time()-t0),'s coins',c,d);ok+=[u,float(d)>float(c)+40,h!='null']
     return all(ok)
 @case
+def seats():
+    """(out there) seven friends: each lands clear of the others, the host's rocket, water and things"""
+    r=js(a("(()=>{const st=here()==='sparta'?state:COT.W.sparta.make(),Rr=st.size/2,W=COT.W.sparta,L=[st.landing,...[1,2,3,4,5,6,7].map(i=>W.seat(st,i).d)].map(d=>new THREE.Vector3(...d));let m=99;for(let i=0;i<8;i++)for(let j=0;j<i;j++)m=Math.min(m,L[i].angleTo(L[j])*Rr);return JSON.stringify([+m.toFixed(2),+Math.max(...L.map(p=>p.angleTo(L[0])*Rr)).toFixed(1),+Math.min(...L.map(p=>waterDist(p,st.water))).toFixed(1)])})()"));say('   nearest two, farthest from the host, nearest water, m:',r);return r[0]>4 and r[2]>1
+@case
+def hostile():
+    """(out there) 3000 spoilt copies of the world's state: refused, or a sound one with bounded sizes, known kinds and finite numbers"""
+    r=js(a("""(()=>{const W=COT.W.sparta,base=JSON.stringify(W.pack(state)),bad=[null,-1,1e308,-1e308,'x','__proto__','x'.repeat(9e4),[],{},true,[[[[]]]],Array(5e3).fill(1)],P=[];let no=0,ok=0,err=0;const T0=Object.keys(Object.prototype).length,types=new Set(Object.values(W.make().items).map(r=>r.type));
+      const walk=(o,f,d=0)=>{for(const k of Object.keys(o)){f(o,k);if(o[k]&&typeof o[k]==='object'&&d<12)walk(o[k],f,d+1);}};
+      for(let n=0;n<3000;n++){const d=JSON.parse(base);for(let i=0;i<1+n%4;i++){let o=d;for(let z=0;z<1+Math.floor(Math.random()*5);z++){const K=Object.keys(o);if(!K.length)break;const k=K[Math.floor(Math.random()*K.length)];if(o[k]&&typeof o[k]==='object'&&Math.random()<.75){o=o[k];continue;}o[k]=bad[Math.floor(Math.random()*bad.length)];break;}}
+        let st;try{st=W.clean(d);}catch(e){err++;if(P.length<4)P.push(String(e));continue;}if(!st){no++;continue;}ok++;let c=0,w='';walk(st,(o,k)=>{c++;const v=o[k];if(typeof v==='number'&&(!isFinite(v)||Math.abs(v)>1e14)||typeof v==='string'&&v.length>40)w=k+'='+String(v).slice(0,30);});for(const r of Object.values(st.items))if(!types.has(r.type))w='type '+r.type;if(c>60000)w='size '+c;if(w&&P.length<4)P.push(w);}
+      return JSON.stringify({ok,refused:no,threw:err,faults:P,proto:Object.keys(Object.prototype).length===T0});})()"""));say('   ',r);return r['threw']==0 and not r['faults']and r['ok']>0 and r['refused']>0 and r['proto']
+@case
 def cut():
     """the line breaks in the middle of a fight and comes back: the same enemies again, those who fell meanwhile are gone at his too; then he flies home, the host fights on"""
     ready();b('W9.place(0,14,2)');a('W9.place(0,14,-2)');time.sleep(2);ok=[];w=worlds();b('LINE_WIRE.cut(5000);1');ok.append(until(b,'CO.st','lost',12));k=a('(()=>{const L=W9.near().slice(0,2).map(q=>q[1]);L.forEach(W9.kill);return L.map(E=>E.coId).join()})()');ok.append(until(b,'CO.st','out',25));time.sleep(3);v=worlds();g=b(f'JSON.stringify([{k}].map(i=>{{const E=W9.by(i);return E&&!E.dead?1:0}}))')
@@ -239,6 +251,48 @@ def three():
         shots('three')
     b('CO.home();1');ok.append(until(a,'COT.n()','2',12));time.sleep(2);x=[f("[...CO.P.keys()].filter(i=>COP.at(i)).length")for f in(a,c)];say('   one flew home; seen by the two:',x);ok+=[x==['1','1']]
     host_home();ok.append(with_c(lambda:until(b,"CO.st==='there'&&!LND.on&&!flight",'true',140)));c('CO.home();1');ok.append(until(a,'CO.P.size','0',15));post('/c/close');return all(ok)
+@case
+def host():
+    """what the host's window does: the pause menu open, the window covered (also on the flight there), the host down: the foes go on for his friend, who is paid"""
+    HIDE="FRDlive(0);Object.defineProperty(document,'hidden',{get:()=>true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));1";SHOW="delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));FRDlive(4);1"
+    a(STORY);ok=[visit()];out();launch();ok.append(card());along();host_go();ok.append(until(a,"!!flight&&flight.dest==='sparta'",'true',30));a(HIDE);ok.append(until(a,"COT.in()&&!LND.on",'true',120));say('   landed in a covered window:',ok[-1],a(ST));ok.append(arrived(b));a("if(rkInside)exitRocket();1");out();ready()
+    def goes(n):
+        """does somebody move at his, does a kill of his count and pay"""
+        b('profile.hp=hpMax();W9.place(1,9,0);1');time.sleep(3);T="JSON.stringify(W9.foes().filter(e=>e.coId&&!e.dead).map(e=>[e.coId,...e.p.toArray().map(x=>+x.toFixed(4))]))";x=js(b(T));t0=a('WZ.t');b('profile.hp=hpMax();1');time.sleep(3);y={q[0]:q for q in js(b(T))};mv=sum(1 for q in x if q[0]in y and y[q[0]]!=q);c=b('W9.cr()');k=b('(()=>{const q=W9.near(60)[0];return q?W9.kill(q[1]):0})()');time.sleep(3);d=b('W9.cr()');g=a(f'(()=>{{const E=W9.by({k});return !E||!!E.dead}})()');r=mv>3 and k!='0'and g=='true'and float(d)>float(c)
+        say('   ',n,'· moved at his:',mv,'of',len(x),'· brings down',k,'gone at the host too',g,'coins',c,d,'· the host',a("[HID.n,Math.round(profile.hp),VIT.down?1:0,(WZ.t-%s).toFixed(1)].join(' ')"%t0),'ok'if r else'WRONG');return r
+    ok.append(goes('covered'));a(SHOW);time.sleep(1);ok.append(goes('open again'));a('openMenu();1');ok.append(goes('pause menu'));a('closeMenu();1')
+    a('hurt(9999);1');time.sleep(.3);say('    the host is down:',a('!!VIT.down'));ok.append(goes('host down'));ok.append(until(a,'!VIT.down','true',60));ok.append(back_home());b('CO.home();1');ok.append(until(b,"!COV.on&&!flight&&here()==='nhome'&&!LND.on",'true',60));return all(ok)
+BUSY={'sits':"(()=>{const k='fsit';state.items[k]={type:'chair',p:fp.p.clone().addScaledVector(fp.f,1/R).normalize().toArray(),f:fp.f.toArray()};rebuild();return 1})()",
+ 'pause menu':'openMenu();1','bag open':'openInv();1','map open':'togglePins();1','writes a word':"CO.fire&&dispatchEvent(new KeyboardEvent('keydown',{code:'Enter',key:'Enter'}));1",'swims':"fp.swim=1;fp.y=-.6;1",'building menu':'exitFP(true);1','just landed':'1'}
+@case
+def busy():
+    """whatever he's doing when the time runs out, he comes along: no error, his own things, and home again whole"""
+    a(STORY);allok=True
+    for n,js_ in BUSY.items():
+        if os.environ.get('BUSY')and n not in os.environ['BUSY'].split(','):continue
+        B=before();ok=[visit()]
+        if n!='just landed':out()
+        launch();ok.append(card());
+        if n=='sits':b("(()=>{const s=typeof sofaSeatAt==='function'&&sofaSeatAt();if(s)sofaSit(s,1);else fp.sit={key:'x',f:fp.f.clone(),hy:fp.y,x:0,zo:0};return 1})()")
+        else:b(js_)
+        host_go();ok.append(arrived(b,120));ok.append(arrived(a));time.sleep(1);s=b("JSON.stringify([!!fp&&!fp.sit,!!COV.on,!!STORE.lock,['menuWrap','inv','pins','bigScr'].filter(i=>$(i)&&!$(i).hidden),!!profile.clOn])");ok.append(js(s)==[True,False,False,[],True]);b('CO.home();1');ok.append(after(B,new=WAR));host_home();ok.append(until(a,"here()==='nhome'&&!flight&&!LND.on",'true',90));say('   ',n,s,'ok'if all(ok)else ok);allok=allok and all(ok)
+    return allok
+@case
+def broken():
+    """his game breaks off, without a word: while he chooses his class, on the flight out, in the fight, on the way back to the host's planet; started again, his own game is whole each time, with what he earned out there"""
+    NEW=WAR+r"|: (null|0|\[\]) > |\.(skyT|xp|dxp\.c): ";a(STORY);allok=True
+    for n in('class','flight','fight','back'):
+        B=before();ok=[visit()];out();launch();ok.append(card());b("$('coOut').querySelector('.oy').click();1");ok.append(until(b,"!!$('clsPan')&&!$('clsPan').hidden",'true',5));k=None
+        if n!='class':b("$('clsPan').querySelector('[data-a=go]').click();1");host_go();ok.append(until(b,"!!flight&&flight.dest==='sparta'",'true',60))
+        if n in('fight','back'):
+            ok+=[arrived(b),arrived(a)];b("profile.credits+=77;PW.xp('sparta',5);saveProfile();1");k=b('profile.credits')
+            if n=='back':host_home();ok.append(until(b,'COV.on&&!!flight','true',90))
+        w=b("JSON.stringify([COV.on,!!STORE.lock,here(),!!flight])");b('LINE_WIRE.cut(1e9);1');time.sleep(.5);post('/b/again');tools(b);b("FRDsmall('Cobble')");live();ok.append(after(B,new=NEW))
+        if k:ok.append(abs(float(b('profile.credits'))-float(k))<1)
+        a("CO.shut();if($('clsPan')&&!$('clsPan').hidden)$('clsPan').querySelector('.wrX').click();1");time.sleep(1)
+        if a('here()')!='nhome'or a('!!flight')=='true':until(a,'!flight&&!LND.on&&!ENG.cine','true',90);a('here()')!='nhome'and host_home();ok.append(until(a,"here()==='nhome'&&!flight&&!LND.on",'true',90))
+        say('   broke off:',n,w,'coins',k,b('profile.credits'),'ok'if all(ok)else ok);allok=allok and all(ok)
+    return allok
 if not set(NAMES)-{'setup'}:NAMES+=[n for n in C if n not in('solo','duo','three','there','pics')and C[n]]
 """the rest of visit.py: what was asked for, one after the other"""
 exec(compile(_n+_tail,'visit.py','exec'))

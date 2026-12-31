@@ -65,10 +65,10 @@ const answer=a=>{if(guest()&&A)CO.send('za',{n:A.n,a});if(A){A.a=a;A.t=0;}draw()
 /* he can't come any more, or won't: his profile is put away again */
 const drop=()=>{if(A&&A.cl){A.cl=0;if(up('clsPan'))safely(()=>$('clsPan').querySelector('.wrX').click());COV.own(0);}};
 const pick=()=>{if(!A||!COV.there())return;COV.own(1);A.cl=1;draw();try{if(!CLAS.ask(T.to))throw 0;}catch(e){A.cl=0;COV.own(0);A.a=1;answer(1);}};
-const free=()=>!flight&&!LND.on&&!moving&&!drag&&!SAVEG.busy&&!PAV.on&&!!fp&&!fp.hs&&!fp.dive&&!VIT.down&&!CIN.on&&!ALS&&!NEED.trip&&!dlg&&!BOL.ride&&!(rkInside&&(ENG.cine||rkInside.out));
+const free=()=>!flight&&!LND.on&&!moving&&!drag&&!SAVEG.busy&&!PAV.on&&!(fp&&(fp.hs||fp.dive))&&!VIT.down&&!CIN.on&&!ALS&&!NEED.trip&&!dlg&&!BOL.ride&&!(rkInside&&(ENG.cine||rkInside.out));
 const black=(on,s=.3)=>{const el=psFadeEl();el.style.transition=`opacity ${s}s`;el.style.opacity=on?1:0;};
 const go=()=>{const to=T.to,st=T.st;GO={to,st,n:T.n,sk:T.sk,t:0};draw();COV.own(1);COV.out=1;if(!CLAS.pend||CLAS.pend.to!==to)CLAS.pend=null;CO.send('here',2);const fly=(profile.level||0)>=1&&COV.fly;black(1);
-  setTimeout(()=>{if(!GO||flight)return;try{if(!COV.there())throw new Error('not there');COV.shut();SP.cur=to==='sparta'?st:SP.cur;
+  setTimeout(()=>{if(!GO||flight)return;try{if(!COV.there())throw new Error('not there');COV.shut();if(!fp){/* the building menu is open */safely(()=>{setTool('look');closePop();deselectLot();});backHere();}SP.cur=to==='sparta'?st:SP.cur;
     if(fly){if(!rkInside)enterRocketNow();if(!rkInside)throw new Error('no cockpit');RI.tr=null;RI.deck=0;RI.seat='pilot';rkInside.yaw=0;rkInside.pitch=-.1;CLAS.go=to;try{if(!launchTo(to)&&!ENG.cine&&!flight)throw new Error('no launch');}finally{CLAS.go=null;}}
     else jump(to,st);}catch(e){console.error('friends out',e);stay();}black(0,.7);},340);};
 const stay=()=>{GO=null;COV.out=0;COV.own(0);A={n:T?T.n:0,a:0,t:0,cl:0};if(guest()){CO.send('here',1);CO.send('za',{n:A.n,a:0});}draw();};

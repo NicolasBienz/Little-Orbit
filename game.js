@@ -97673,7 +97673,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'910b8782e0e3',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'91e014897f5e',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -97942,9 +97942,9 @@ CO.kind('sn',{from:'host',clean:d=>{const o=CO.C.obj,has=(m,k)=>!!m&&Object.hasO
    So while guests are there and he is at home, a worker's clock calls the frame (13-loop) instead: 20 a second, .05 s each, without drawing. The next one is only asked for when the last one is done, with a pause of 15 ms:
    a slow computer makes fewer, the planet is slower then, but nothing piles up.
    Nobody plays his body meanwhile: needs, stamina, breath and health stay as they are (needTick, oxPause, hurt).
-   HID.on: such a frame runs right now. HID.n, HID.ms (tests): how many there were, what they took. In a flight or on another planet nothing runs, as before. */
+   HID.on: such a frame runs right now. HID.n, HID.ms (tests): how many there were, what they took. Out with his friends in the War Zone, and on the flight there, it goes on the same way; on any other planet nothing runs, as before. */
 var HID={on:0,n:0,ms:0,w:null};
-{const D=.05,want=()=>{if(CO.role!=='host'||!document.hidden||!CO.home1())return false;for(const p of CO.P.values())if(p.in)return true;return false;};
+{const D=.05,want=()=>{if(CO.role!=='host'||!document.hidden||!(CO.home1()||/* out together (13zy-co-9out), and on the way there */COT.T&&COT.T.ph!=='ask'&&!intro&&(flight||COT.in())))return false;for(const p of CO.P.values())if(p.in)return true;return false;};
  const SRC='let t=0;onmessage=()=>{const n=performance.now();t=Math.max(n+15,t+50);setTimeout(()=>postMessage(0),t-n);}';
  const none=()=>{};
  const go=()=>{const r0=renderer.render,t0=performance.now();HID.on=1;clock.getDelta=()=>{clock.elapsedTime+=D;return D;};renderer.render=none;
@@ -99143,10 +99143,10 @@ const answer=a=>{if(guest()&&A)CO.send('za',{n:A.n,a});if(A){A.a=a;A.t=0;}draw()
 /* he can't come any more, or won't: his profile is put away again */
 const drop=()=>{if(A&&A.cl){A.cl=0;if(up('clsPan'))safely(()=>$('clsPan').querySelector('.wrX').click());COV.own(0);}};
 const pick=()=>{if(!A||!COV.there())return;COV.own(1);A.cl=1;draw();try{if(!CLAS.ask(T.to))throw 0;}catch(e){A.cl=0;COV.own(0);A.a=1;answer(1);}};
-const free=()=>!flight&&!LND.on&&!moving&&!drag&&!SAVEG.busy&&!PAV.on&&!!fp&&!fp.hs&&!fp.dive&&!VIT.down&&!CIN.on&&!ALS&&!NEED.trip&&!dlg&&!BOL.ride&&!(rkInside&&(ENG.cine||rkInside.out));
+const free=()=>!flight&&!LND.on&&!moving&&!drag&&!SAVEG.busy&&!PAV.on&&!(fp&&(fp.hs||fp.dive))&&!VIT.down&&!CIN.on&&!ALS&&!NEED.trip&&!dlg&&!BOL.ride&&!(rkInside&&(ENG.cine||rkInside.out));
 const black=(on,s=.3)=>{const el=psFadeEl();el.style.transition=`opacity ${s}s`;el.style.opacity=on?1:0;};
 const go=()=>{const to=T.to,st=T.st;GO={to,st,n:T.n,sk:T.sk,t:0};draw();COV.own(1);COV.out=1;if(!CLAS.pend||CLAS.pend.to!==to)CLAS.pend=null;CO.send('here',2);const fly=(profile.level||0)>=1&&COV.fly;black(1);
-  setTimeout(()=>{if(!GO||flight)return;try{if(!COV.there())throw new Error('not there');COV.shut();SP.cur=to==='sparta'?st:SP.cur;
+  setTimeout(()=>{if(!GO||flight)return;try{if(!COV.there())throw new Error('not there');COV.shut();if(!fp){/* the building menu is open */safely(()=>{setTool('look');closePop();deselectLot();});backHere();}SP.cur=to==='sparta'?st:SP.cur;
     if(fly){if(!rkInside)enterRocketNow();if(!rkInside)throw new Error('no cockpit');RI.tr=null;RI.deck=0;RI.seat='pilot';rkInside.yaw=0;rkInside.pitch=-.1;CLAS.go=to;try{if(!launchTo(to)&&!ENG.cine&&!flight)throw new Error('no launch');}finally{CLAS.go=null;}}
     else jump(to,st);}catch(e){console.error('friends out',e);stay();}black(0,.7);},340);};
 const stay=()=>{GO=null;COV.out=0;COV.own(0);A={n:T?T.n:0,a:0,t:0,cl:0};if(guest()){CO.send('here',1);CO.send('za',{n:A.n,a:0});}draw();};
@@ -99219,7 +99219,7 @@ const as=(id,f)=>{const q=id===me()?null:PL.get(id),C=WZ.C;if(!q||!C||WHO===id){
   finally{WHO=w;fp=fp0;VIT.down=vd;Object.assign(C,k);WZ.me=m0;WZ.near=n0;WZG.tank=t0;WZG.shake=s0;}};COF.as=as;
 /* f(id) once for each who's out there, in his place */COF.each=f=>{const w=WHO||'h';for(const[id]of ALL)safe(()=>id===w?f(id):id==='h'?back(()=>f('h')):as(id,()=>f(id)));};
 /* everybody who's out there: [id, p, can be hurt] */
-const all=()=>{const L=[];if(fp&&fp.p&&!fp.inRocket&&WHO===null)L.push([me(),_c.copy(fp.p).normalize().clone(),WZ.C?!!WZ.C.can:false]);for(const q of PL.values())if(q.fp.p)L.push([q.id,q.p,q.up]);return L;};let ALL=[];
+const all=()=>{const L=[];if(fp&&fp.p&&!fp.inRocket&&WHO===null)L.push([me(),_c.copy(fp.p).normalize().clone(),WZ.C?!!WZ.C.can&&!HID.on/* nobody plays him while his window is covered */:false]);for(const q of PL.values())if(q.fp.p)L.push([q.id,q.p,q.up]);return L;};let ALL=[];
 COF.all=()=>ALL;COF.near=w=>{for(const q of PL.values())if(q.fp.p&&_a.copy(q.p).multiplyScalar(R).distanceTo(w)<110)return true;return false;};
 COF.close=(d,m)=>[...PL.values()].some(q=>q.fp.p&&q.p.angleTo(d)*R<m);
 /* how many come along, counted from the moment they said so */
