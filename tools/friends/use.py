@@ -108,6 +108,8 @@ def late():
     print('   home',ev('b','JSON.stringify([CO.role,here(),COU.T.size,COU.W.length])'));ok('his music stays there',ev('b','(!JB.play)+""')=='true');ok('the guest is gone: nobody in the table',ev('a','COU.stat().W.length+""')=='0');ev('b','window.ERLY=0;const h_=setInterval(()=>{if(COW.stat().L===0&&CO.at()&&!LND.on&&state.items[K0_])try{clearInterval(h_);const r=state.items[K0_],o=r.song;COW.calm(K0_);r.song=5;window.ERLY=[o,r.song];}catch(e){}},5);1'.replace('K0_','"'+ev('a','K_.radio')+'"'))
     join(False);time.sleep(4);e=ev('b','JSON.stringify([ERLY,state.items[K_.radio].song])');h=ev('a','state.items[K_.radio].song+""');ok('touched in the moment he lands: put right again',e.startswith('[[')and json.loads(e)[1]==json.loads(h if h!='undefined' else 'null'),e+' '+h);ev('b','USEat(7.5,3.6,9,3.6)');same('who comes later finds it as it is',1.2);music_late()
 def music_late():
+    q='JSON.stringify([state.items[K_.radio].song|0,JB.play&&JB.play.cs,!!(JB.play&&JB.play.cas&&!JB.play.cas.done)])'
+    ev('b','JB.play.cas.stop();1');time.sleep(3);x=(ev('a',q),ev('b',q));ok('a tune cut off at the guest: it goes on, the same station, and the host hears nothing of it',x[0]==x[1] and 'true' in x[0],str(x))
     r=[json.loads(ev(w,'USEmus()')) for w in 'ab'];ok('and the song where it is',bool(r[0]['jb'] and r[1]['jb'] and abs((r[0]['clock']-r[0]['jb']['at']*1000)-(r[1]['clock']-r[1]['jb']['at']*1000))<320) ,r)
 def more():
     # a cassette: only the host has its song

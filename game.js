@@ -97649,7 +97649,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'03b37d9a864b',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'8ed1748ddb23',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -98476,6 +98476,11 @@ CO.tick.push(dt=>{const h=here1();if(!h){if(home0){home0=0;clear();}if(CO.role==
   music();mine(dt);if(RP.size)others();if((fr-=dt)<=0){fr=.4;fronts();}if((slow+=dt)>1){slow=0;if(CO.role==='host')tidy();if(seat0&&!TT.has(seat0))post(seat0,CO.id);const v=TT.get('m|'),P=JB.play;if(v&&P&&P.rec===it(v.k)&&!JW){const b=been(P);if(gst)tune(P,v.t);/* his own never jumps: the others follow */else if(b!=null&&b<lasts(P)&&Math.abs(CO.now()-v.t-b*1000)>300)post('m|',{...v,t:CO.now()-b*1000});}}});
 COU.stat=()=>({T:[...TT].map(([n,v])=>n+'='+(n[0]==='p'?'song':J(v&&v.c?{...v,c:v.c.n}:v))),W:W.map(w=>w.id),wait:wait.size,RP:[...RP].map(([k,p])=>[k,p.i,p.n,p.on.size,p.P?+p.P.beat().toFixed(2):0]),seat0,jb:JB.play&&{s:JB.play.cs,at:been(JB.play)}});
 }
+/* ---------- playing together: a guest's radio, record player and cassettes follow the host's (after 13zy-co-5use) ----------
+   At home the radio goes to the next tune by itself when one is over, and a record player stops. At a friend's only the host's does that. A tune that was cut off here (the planet was still being built, a window that slept)
+   used to count as over: the guest's radio stood at another station than the host's, or the music stopped for everybody. Now it stays as it is and asks once how the host's stands ('us?'); his answer plays it from where it is there. */
+{const t0=jbTick;jbTick=function(){const P=JB.play;if(!P||!P.cas||CO.role!=='guest'||!state||state.visit!=='friend')return t0.apply(this,arguments);if(!P.cas.done)return t0.apply(this,arguments);
+  if(!P.asked){P.asked=1;const over=P.A.currentTime-P.cas.t0>=P.cas.len*P.cas.spb-.7;if(!over){P.cs=-1;/* not the one he plays: begun anew */CO.send('us?',1);}}};}
 /* ---------- whatever lives on the host's planet, his guests see as he does (13zy-co-6crowd) ---------- the table of what is sent and what each side works out for itself: notes/friends.md
    The host's game alone runs the businesses, the guests' games draw what he tells them: with the game's own bodies, dishes, things and animals, so it looks the same without any picture or shape going over the line.
    Host: a SOURCE looks over its things six times a second and says `put(o, ty, p, m, st, info)`: o the object (it gets a number), p where it is (world), m its place as whole numbers (changes when it moves), st what it's doing, info what it is.
