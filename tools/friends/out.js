@@ -7,7 +7,7 @@
  /* m metres from d, s metres to the side, looking at it */
  at(d,m=0,s=0){const u=d.clone().normalize();fp.p.copy(wzAt(u,basisAt(u)[0],s,m));fp.y=0;fp.vy=0;const f=u.clone().sub(fp.p);if(f.lengthSq()>1e-9){fp.f.copy(f).addScaledVector(fp.p,-f.dot(fp.p)).normalize();}return 1;},
  place(i,m,s){const P=WF.P[i];return W.at(P.d,m,s);},
- hit(E,dmg=9){return E.api.hit({dmg,p:E.api.pos(),spot:'body',k:'gun',dir:E.h.clone(),gun:'finger'});},
+ hit(E,dmg=9){return E.api.hit({dmg,p:E.api.pos(),spot:'body',dir:E.h.clone(),...(E.boss?{k:'finger'}:{k:'gun',gun:'finger'})});},
  /* the tower: its three boilers; the others wherever */
  boil(E){for(let i=0;i<9;i++)for(const b of E.balls)if(b[6]&&!b.off)E.api.hit({dmg:9,p:E.api.pos(),spot:b[4],k:'gun',dir:E.h.clone(),gun:'finger'});return 1;},
  kill(E){if(E.role==='tower')return W.boil(E);for(let i=0;i<9&&!E.dead;i++)W.hit(E,E.thing||E.boss?90:9);return E.coId||0;},

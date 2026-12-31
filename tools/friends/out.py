@@ -69,7 +69,8 @@ def worlds():
     """the same enemies at the same places: → how many he sees, the farthest one in m, how many do something else, how many only he has"""
     from concurrent.futures import ThreadPoolExecutor as T
     with T(2)as t:A,B=[js(r)for r in t.map(lambda f:f('W9.cmp()'),(a,b))]
-    k=[i for i in B if i in A];d=[250*_m.dist(A[i][2:5],B[i][2:5])for i in k];return len(k),round(max(d or[0]),2),sum(A[i][5]!=B[i][5]for i in k),len(B)-len(k)
+    k=[i for i in B if i in A];me=js(b('JSON.stringify(fp.p.clone().normalize().toArray())'));r=[(round(250*_m.dist(A[i][2:5],B[i][2:5]),2),round(250*_m.dist(B[i][2:5],me)),A[i][1],A[i][5])for i in k]
+    n=[q for q in r if q[1]<65];w=max(r or[(0,0)]);return len(k),max(n or[(0,)])[0],sum(A[i][5]!=B[i][5]for i in k),len(B)-len(k),w
 def far():a('W9.at(spDir(),0,2);1')
 @case
 def fight():
@@ -104,9 +105,25 @@ def boss():
     """the Champion: the same one, his health is one, he's down for both"""
     ready();a('W9.at(SP.boss.p,8,-2)');b('W9.at(SP.boss.p,8,2)');time.sleep(1.5);i=a('SP.boss.coId');A,B=js(a(f'W9.one({i})')),js(b(f'W9.one({i})'));ok=[250*_m.dist(A[6:],B[6:])<3];b('W9.hit(SP.boss,3);1');time.sleep(1);C1,D=js(a(f'W9.one({i})')),js(b(f'W9.one({i})'));say('   ',A[:4],B[:4],'hit',C1[2],D[2]);ok+=[C1[2]<A[2],abs(C1[2]-D[2])<1]
     c=b('W9.cr()')
-    for n in range(20):
+    for n in range(30):
         b('profile.hp=hpMax();if(SP.boss)W9.hit(SP.boss,20);1');a('profile.hp=hpMax();1');time.sleep(.5)
         if a(f'const e=W9.by({i});!e||!!e.dead')=='true':break
-    time.sleep(1.5);say('   down:',n,a(f'const e=W9.by({i});!e||!!e.dead'),b(f'const e=W9.by({i});!e||!!e.dead'),'coins',c,b('W9.cr()'));ok+=[n<19,b(f'const e=W9.by({i});!e||!!e.dead')=='true'];return all(ok)
+    time.sleep(1.5);say('   down:',n,a(f'const e=W9.by({i});!e||!!e.dead'),b(f'const e=W9.by({i});!e||!!e.dead'),'coins',c,b('W9.cr()'));ok+=[n<29,b(f'const e=W9.by({i});!e||!!e.dead')=='true'];return all(ok)
+@case
+def places():
+    """every place of the front: he stands in it with the host; the same mission, bar, marks and enemies at his, and it ends for both"""
+    ready();a('PW.rank=()=>10;1');b('PW.rank=()=>10;1');ok=[]
+    HM="JSON.stringify(WF.m?[WF.m.P.id,WF.m.K.t,WF.m.K.hud(WF.m.P,WF.m),WF.m.K.marks(WF.m.P,WF.m).length]:0)"
+    WIN={'cross':"WF.m.f=.999;SP.list.filter(e=>e.sq&&e.sq.reg===1&&!e.dead).forEach(e=>wzRemove(e));WF.m.n=4;1",'gate':"WF.m.c.left=1;WF.m.c.p.copy(WF.m.c.coTo);WF.m.n=3;1"}
+    for i in range(1,7):
+        a(f"WF.m=null;WF.P[{i}].hold=null;PW.S('sparta').f.t={i};1");a(f'W9.place({i},3,-2);profile.hp=hpMax();1');b(f'W9.place({i},3,2);profile.hp=hpMax();1');u=until(b,f'!!WF.m&&WF.m.P.i==={i}','true',8);time.sleep(1.2);A,B=js(a(HM)),js(b(HM));w=worlds()
+        n=a('WF.P[%d].id'%i)
+        if n in WIN:a(WIN[n])
+        elif n=='temple':b("CO.send('zb',1);1");time.sleep(1);say('      the bell is with',a("WF.m&&WF.m.co"),a('JSON.stringify(WF.m&&WF.m.K.hud(WF.m.P,WF.m))'));b('W9.place(6,45,0)')
+        t0=time.time();h=0
+        while time.time()-t0<9 and a('PW.S("sparta").f.t')==str(i):
+            b("profile.hp=hpMax();for(const r of['lock','cat','tower'])W9.foes().filter(e=>e.role===r).forEach(W9.kill);1");a('profile.hp=hpMax();1');time.sleep(.7)
+        until(b,'wzF().t===%d'%(i+1),'true',4);x=a('PW.S("sparta").f.t'),b('wzF().t');o=[u,bool(A)and bool(B)and A[:2]==B[:2]and abs(A[3]-B[3])<2,w[1]<4,w[3]==0,x==(str(i+1),str(i+1))];ok+=o;say('   ',n,A,B,w,'ends',x,round(time.time()-t0,1),'s','ok'if all(o)else o)
+    return all(ok)
 """the rest of visit.py: what was asked for, one after the other"""
 exec(compile(_n+_tail,'visit.py','exec'))

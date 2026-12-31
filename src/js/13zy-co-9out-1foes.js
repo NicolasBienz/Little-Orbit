@@ -79,7 +79,7 @@ const source=()=>{const T=now(),S=new Set();for(const E of SP.list){if(E.gone||E
     for(const[i,E]of byId){const m=E.p.angleTo(q.p)*R,h=g.get(i);if(m>(E.boss?1e9:h?FAR+15:FAR)){if(h){g.delete(i);D.push([i,0]);}continue;}
       if(!h){N.push([i,E.coK,KIND[E.coK].info(E),pos(E),E.coSt,rnd(E.t*100)]);g.set(i,{v:E.coV,t:T,k:0});rows++;if(N.length>24)break;continue;}
       if(h.v!==E.coV){h.v=E.coV;St.push([i,E.coSt,rnd(Math.min(E.t,1e5)*100)]);rows++;}
-      const w=m<70?120:500;if((T-h.t+MOD)%MOD>=w){const a=pos(E),s=a.join();if(s!==h.s){h.s=s;h.t=T;h.k=1;P.push([i,...a]);}else if(h.k){h.k=0;P.push([i,...a]);h.t=T;}}
+      const w=m<70?120:m<115?240:500;if((T-h.t+MOD)%MOD>=w){const a=pos(E),s=a.join();if(s!==h.s){h.s=s;h.t=T;h.k=1;P.push([i,...a]);}else if(h.k){h.k=0;P.push([i,...a]);h.t=T;}}
       if(KIND[E.coK].more&&(h.x=(h.x||0)+HZ)>=.3){h.x=0;const n=KIND[E.coK].more(E),o=h.n||(h.n={}),c={};let any=0;for(const k in n){const s=JSON.stringify(n[k]);if(s!==o[k]){o[k]=s;c[k]=n[k];any=1;}}if(any)X.push([i,c]);}}
     const v=[];for(const[k,p,d,far,by]of EVQ)if(by!==id)if(!p||p.angleTo(q.p)*R<far)v.push([k,d]);
     if(N.length||St.length||D.length||X.length||v.length)send('zn',id,{T,n:N,s:St,x:X,d:D,v});

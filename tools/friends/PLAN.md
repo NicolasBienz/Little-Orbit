@@ -96,26 +96,33 @@ Host: `COT.T = {n, to:'sparta', ph, st, seat}`; ph 'ask' (he picks his class) �
 - Home: the host takes off to his planet → 'home': every guest gets the same, 6 s, then his rocket takes off too and a normal visit follows. A guest flies to his own planet by his own cockpit at any time (za 3, he hangs up as on a visit). The host flies somewhere else = the trip is over: guests go back to his planet.
 - The line breaks: he stays, the foes stand still at his place; when it's back he asks for everything (zf 'all'). Gone for good, or the host closed: told, 20 s, then home to his own planet. Downed or in a film: after that.
 
-### COF, foes (also for the Maze and the Red Monster)
-The host's game alone thinks for them. A guest's makes the same figures by the same makers and only poses them.
-    COF.KIND[ty] = {info(E) → plain, clean(info), make(info) → E at the guest, put(E) → numbers now, set(E, a, b, k) between two of them, drop(E), hit(E, o, by) at the host}
-    COF.add(E, ty)   COF.gone(E, how)          host: each foe gets a number (E.fid)
-    COF.ev(name, d, {at})                       something that happens once (a shot, a slam, a wave, a word): COF.EV[name] = {clean, do}
+### COF, foes (13zy-co-9out-1foes; also for the Maze and the Red Monster)
+The host's game alone thinks for them. A guest's makes the same figures by the same makers and only poses them (soldiers), or runs their own code with everything they decide taken from the host (the big ones: `more`/`take` carry their plain numbers).
+    COF.KIND[ty] = {is(E), info(E), clean(info), make(info, p, h) → E, put(E) → array, st(array) → clean or null, set(E, st, t, first), step(E, dt, near, dc, glide), more(E), take(E, x), die(E, o, pay)}
+    COF.ev(name, p, data, metres) at the host → COF.EV[name](data) at everybody near enough      COF.HOST [every .1 s]      COF.END [when it's over]
 | kind | from | what |
 |---|---|---|
-| zn | host | new foes `[[fid, ty, info]...]`, all of them to whoever comes in; gone ones `[fid, how, killer]` |
-| zp | host, u | `[t, [fid, numbers...]...]` 8 times a second within 70 m of that player, twice a second to 160 m, not beyond; only what changed |
-| ze | host | events, in order |
-| zh | guest | `[fid, damage, part, weapon, push, crit]` his blow |
-| zd | host, to one | what is done to him `{by, dmg, push, up, word}`: his own game then runs its own strike function with his own guard, armour, dodge and health |
-- **Somebody's turn**: `COF.as(id, fn)` runs a foe's tick for the player it goes for: for the length of the call `fp` is a stand-in with that player's place, height and facing (from COP.at), and blows go out as 'zd' instead of hitting the host. For the host himself, and alone, it is fn() and nothing else. try/finally: fp is always put back.
-- **Whom it goes for**: `COF.aim(E)` = nearest player who is up; who hurt it last counts as 12 m nearer for 6 s; it changes its mind at most every 2 s. A squad has one aim together.
-- **His blow**: at the guest `hit()` of a puppet shows hitmarker, CRITICAL, flash and sound at once and sends 'zh'; the host checks: number exists and lives, he is within reach of that weapon + 6 m, damage ≤ the most that weapon can do × 1.5, at most 30 a second. Then E.hit as if it were his own, but the pay goes to all who are near. Death comes from the host only.
-- **Pay**: 'gone' with a killer: every player who hurt it, or stood within 60 m, runs the pay of that foe in his own game (PW.give, XP, drops at his own place: each finds his own).
-- **Stronger**: `COF.hp(n) = 1 + .6·(n − 1)` for bosses and big things; ordinary squads get more men instead (COZ). Measured by a test, not guessed.
+| zn | host | `{T, n new, s what one does, x numbers of the big ones, d gone, v events}`, safe |
+| zp | host, u | `[T, [[number, place, facing, height]...]]` 8 times a second within 70 m of that player, twice to 170 m, not beyond; only who moved |
+| zh | guest | his blows `[number, damage, part, weapon, push, direction, ...]`; the host looks at reach, damage and how many a second |
+| zd | host, to one | he is hit: his own wzStrikeMe does it, with his own armour, dodge and health |
+| zi | guest | nobody shall go for me, I'm down |
+- **Somebody's turn**: `COF.as(id, fn)`: for the length of the call `fp`, WZ.C, the tank and VIT.down are that friend's. try/finally. Alone, or for the host, it is fn().
+- **Whom it goes for**: `COF.pick(o, p)`: the nearest who can be hurt; who hit it in the last 6 s counts 12 m nearer; at most every 2 s another one. A squad has one aim together.
+- **His blow**: the same hit code runs at once at the guest's (hitmarker, CRITICAL, sound), but nobody dies of it (`COF.hold`): that is said by the host. A blow that didn't count: after 1.5 s the health is the host's again.
+- **Pay**: who is gone is brought down by each player's own code: whoever hurt it or stood within 60 m is paid in his own game (`COF.far` = no pay).
+- **Stronger**: damage is divided by `COF.k(E)` = 1 + .6 for each further player within 70 m (big ones, the Champion, bounties), .35 (captains, fat ones), .12 (the others); squads get more men (2war, wzSquad). The Champion's limit for guns grows with the number of players.
 
-### COZ, the War Zone
-Host: sources for soldiers, beasts and machines, boss, shots, front (`WF` place, mission, progress), camp and barricades. Guest: `spSpawn`, squads, patrols, waves, raids, happenings don't run; the front's hud and marks read `WF.hf` (the host's front) and his own `profile.pw.sparta.f` stays as it is; a place won pays everybody by his own rank, and moves his own front only if it was his own next place too. Recruits: each has his own, but only the host's come along (first version).
+### COZ, the War Zone (13zy-co-9out-2war)
+KIND: `s` soldiers, `r` the host's recruits who walk with him, `t` everything made by wzThing (MK = its makers), `B` the Champion. At a guest's every maker of enemies gives back a thing that isn't there, unless COF.making().
+| kind | from | what |
+|---|---|---|
+| zf | host | the front `{F what is taken, M mission: place, words, bar, marks, A counter-attack}` when it changes |
+| zg | host, to who stood there | the place is won: he runs wzWinNow() himself, by his own rank; his own front goes on only if it was his next place too |
+| zb | guest | I take the bell |
+Events: n sound, w word, s shot (seen only; whether it hits is decided at the host for the one it was meant for).
+`WF.hf` = the host's front at a guest's (wzF gives it); his own `profile.pw.sparta.f` stays as it is. The host's front runs as the player who is nearest to the place (`lead`), so guests can hold a flag or push the cart alone.
+**Not together yet**: the arena, night raids and what happens on the way don't start while friends are along; a guest's own bounties, gun range and recruits' cages are his own or the host's alone.
 
 ### Hooks in other files (each does nothing alone)
 4people `there`, kind 'p' (same place) · 3visit `COV.own`, `back`, startFlight (doesn't hang up when COT is on) · 1core `CO.see` (st 'out'), `CO.may` · 13f `spartaNew`, `spSpawn`, `spartaTick` (as) · 13f2 `wzArmyTick` (as), `wzStrikeMe`, `wzHit` · 13f3 `wzSlam` · 13f4 `F`, begin/win/stop. Where a wrapper in 9out can do it, the file itself isn't touched.
