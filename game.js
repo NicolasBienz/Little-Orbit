@@ -96001,7 +96001,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'f1d43f346fb2',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'787e9c9b0363',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -96403,7 +96403,7 @@ const nn=nul(-9,9),HAND=obj({w:num(0,1,100),p:vec(6),m:vec(6),pole:vec(3,100),pa
 COP.ROW=ROW;COP.F=F_;
 /* a whole row, cleaned and still packed; null = not one */
 const clean=COP.clean=d=>{if(!arr(d)||!d.length||d.length>12||!fin(d[0])||d[0]<0||d[0]>1e12)return null;const s=Math.round(d[0]);if(d.length===1)return[s];for(let i=1;i<9;i++)if(!fin(d[i])||Math.abs(d[i])>4e5)return null;
-  const x=d.slice(1,9).map(v=>Math.round(v)||0),n=Math.hypot(x[0],x[1],x[2]),q=Math.hypot(x[4],x[5],x[6],x[7]);if(n<9e4||n>1.1e5||q<5e3||q>2e4)return null;x[3]=cl(x[3],-6e4,3e5);const o=[s,...x,ROW.c(d[9])],l=fin(d[10])?cl(Math.round(d[10]),0,4e3):0,z=fin(d[11])?cl(Math.round(d[11]),100,4e3):0;if(z&&z!==1000)o.push(l,z);else if(l)o.push(l);return o;};
+  const x=d.slice(1,9).map(v=>Math.round(v)||0),n=Math.hypot(x[0],x[1],x[2]),q=Math.hypot(x[4],x[5],x[6],x[7]);if(n<9e4||n>1.1e5||q<5e3||q>2e4)return null;x[3]=cl(x[3],-6e4,3e5);const o=[s,...x,ROW.c(d[9])],l=fin(d[10])?cl(Math.round(d[10]),0,4e3):0,z=fin(d[11])?cl(Math.round(d[11]),100,4e3):0;if(z&&z!==1000)o.push(l,z);else if(l)o.push(l);/* nobody does everything at once */return(o[9].c||o[9].d||o[9].m)&&JSON.stringify(o).length>900?null:o;};
 /* ================= sending: what he's doing ================= */
 let ON=0,cap=null,fr=0;const _i=new Q4(),_v=new V3(),_w=new V3();
 /* one of the world's points in the space of the group he stands in, as it is right now */
@@ -96447,7 +96447,7 @@ COP.mine=()=>{const t=Math.round(COP.now());if(!seen())return[t];if(!cap||cap.n!
 let sT=0,sJ='',sN=0;COP.out=null;/* where the rows go: CO's, or a test's */
 const send=()=>{const t=COP.now();if(t-sT<1000/COP.HZ-4)return;sT=t;if(!COP.out)return;const r=COP.mine(),j=JSON.stringify(r.slice(1));if(j===sJ){if(t-sN<330)return;}else if(r.length>1&&sJ&&t-sN>150)r[9].f=(r[9].f||0)|F_.rest;sJ=j;sN=t;COP.n=(COP.n||0)+1;COP.out(r);};
 /* ================= how he looks ================= */
-const HB=['hbturbo','hbjets','hbwing','hbnose'],BED=['coat','shoes','hat','face','gloves','back'],word=(v,L)=>typeof v==='string'&&L.includes(v)?v:undefined,DJ=['flip','spin','star'];
+const HB=['hbturbo','hbjets','hbwing','hbnose'],BED=['coat','shoes','hat','face','gloves','back'],DJ=['flip','spin','star'];
 COP.myLook=()=>{const l=profLook(),tl={};for(const t in TGL.T){const id=tkLook(t);if(id&&id!==TGL.T[t][0].id&&tkValid(t,id))tl[t]=id;}if(Object.keys(tl).length)l.tl=tl;const n=CLO.night();if(n)l.nw=JSON.parse(JSON.stringify(n.w));
   if(!profile.armor){const W=ogSet(),s={};for(const k in W)s[k]=W[k];if(Object.keys(s).length){const c={};for(const k in s)if(profile.dvCol&&profile.dvCol[s[k]])c[s[k]]=profile.dvCol[s[k]]|0;l.dv={s,c};}}
   const dr=(profile.res.drill||0)>0?Object.keys(DRU.L).filter(drOn).map(k=>k[3]).join(''):'';if(dr)l.dr=dr;const hb=HB.map((k,i)=>hbOn(k)?i:'').join('');if(hb)l.hb=hb;if(profile.jet&&(profile.res.jetpack||0)>0)l.jp=1;const D=GUN.S&&GUN.S.D;if(D&&D.gid&&arr(D.ids))l.gf={k:D.gid,f:D.ids.map(i=>i.slice(3)).join('.').slice(0,80)};return l;};
@@ -96493,7 +96493,7 @@ const spot=(X,t,o)=>{const L=X.buf;let i=L.length-1;while(i>0&&L[i].s>t)i--;cons
   else if(aa){o.h=Math.max(W.h,A.h+fa.v*x-.5*g*x*x);if(A.h<W.h-.05)o.h=Math.min(o.h,mix(A.h,W.h,k)+.4);o.vy=fa.v-g*x;o.air=o.h>W.h+.012;}
   else if(ab){o.h=Math.max(A.h,W.h-fb.v*r-.5*g*r*r);o.vy=fb.v+g*r;o.air=o.h>A.h+.012;}else o.h=A.h+dh*k;return o;};
 /* ================= a frame ================= */
-const FU=new THREE.Frustum(),PM=new THREE.Matrix4(),SP=new THREE.Sphere(),BM=new THREE.Matrix4(),_r=new V3(),_f=new V3(),_n=new V3(),_g=new V3();let last=0,mkT=0,cvT=0;
+const FU=new THREE.Frustum(),PM=new THREE.Matrix4(),SP=new THREE.Sphere(),BM=new THREE.Matrix4(),_r=new V3(),_f=new V3(),_n=new V3(),_g=new V3();let last=0,mkT=0;
 const casts=(X,on)=>{if(X.sh===on)return;X.sh=on;X.g.traverse(o=>{if(!o.isMesh)return;const u=o.userData;if(on){if(u.coS){o.castShadow=true;u.coS=0;}}else if(o.castShadow){u.coS=1;o.castShadow=false;}});};
 const puffs=X=>{try{const u=_n.copy(X.g.position).normalize(),[a,b]=basisAt(u);for(let i=0;i<4;i++){const q=i*1.57;lwPuff(_g.copy(X.g.position).addScaledVector(u,.35),u,a.clone().multiplyScalar(Math.cos(q)*1.2).addScaledVector(b,Math.sin(q)*1.2),.16);}}catch(e){}};
 const near=(n,o,p,r,far=22)=>{const d=p.distanceTo(camera.position);if(d>far)return;const g=(o.g||.2)*Math.pow(1-d/far,1.5);if(g>.01)try{sample(n,{...o,g});}catch(e){}};
@@ -96591,7 +96591,7 @@ let lkT=0,lkJ='';const looked=now=>{if(now<lkT)return;lkT=now+1000;try{const j=J
 COP.tick=dt=>{if(!ON)return;if(TOON.tpl&&!TOON.av&&fp){TOON.av=newToon();avatar.add(TOON.av.root);}pace();send();fr++;/* what toonAnim is given from here on belongs to the next row */looked(COP.now());if(P.size&&there())push(Math.min(dt,.05));};
 {const a0=avatarUpdate;avatarUpdate=function(dt){a0(dt);if(!ON)return;if(P.size||NB&&ME.bu)safe(draw);if(RK.size&&there())rockets(COP.now());};}
 COP.at=id=>{const X=P.get(id);return X&&X.at&&X.k>.3?X.at:null;};
-COP.on=v=>{v=v!==false?1:0;if(v===ON)return;ON=v;cap=null;sJ='';sT=0;last=COP.now();MV_.t=0;if(v){lkT=0;lkJ='';if(GR.parent!==scene)scene.add(GR);return;}for(const id of[...P.keys()])COP.drop(id);for(const id of[...RK.keys()])COP.rocket(id,null);if(ME.bu)ME.bu.remove();ME.bu=null;GR.removeFromParent();if(NB){NB.remove();NB=null;}};
+COP.on=v=>{v=v!==false?1:0;if(v===ON)return;ON=v;cap=null;sJ='';sT=0;mkT=0;last=COP.now();MV_.t=0;if(v){lkT=0;lkJ='';if(GR.parent!==scene)scene.add(GR);return;}for(const id of[...P.keys()])COP.drop(id);for(const id of[...RK.keys()])COP.rocket(id,null);if(ME.bu)ME.bu.remove();ME.bu=null;GR.removeFromParent();if(NB){NB.remove();NB=null;}};
 /* ================= with the others' computers ================= */
 if(typeof CO!=='undefined'){const all=()=>{if(CO.on())COP.on(true);else if(ON)COP.on(false);},nm=()=>{for(const p of CO.P.values()){const X=P.get(p.id);if(X&&X.nr!==p.n){X.nr=p.n;COP.name(p.id,p.n);}}};
  CO.kind('p',{from:'any',pass:1,clean,do:(d,by)=>{if(!ON||!CO.P.has(by))return;COP.take(by,d);}});COP.out=r=>{if(CO.role)CO.send('p',r,{u:1,at:1});};
