@@ -334,7 +334,8 @@ function waterSpot(st,near){const W=st.water;let best=null,bd=1e9;for(const L of
 /* open, dry ground near a spot: away from water, lots and things standing there (only the very first landing ends in a lake) */
 function drySpot(st,near){const keep=R;R=(st.size||20)/2;try{const W=st.water||{lakes:[],rivers:[]},c0=(near||new V3(0,1,0)).clone().normalize(),[e1,e2]=basisAt(c0);
     const lots=Object.values(st.lots||{}).map(l=>({c:new V3(...l.c).normalize(),r:(Math.max(l.w,l.h)*T/2+2.2)/R})),its=Object.values(st.items||{}).filter(x=>x.p&&!x.lot&&x.type!=='wreck').map(x=>new V3(...x.p).normalize());
-    const ok=q=>waterDist(q,W)>1.4&&lots.every(L=>L.c.angleTo(q)>L.r)&&its.every(p=>p.angleTo(q)*R>1.6);
+    const pls=PLINE.stands(st);/* power lines */
+    const ok=q=>waterDist(q,W)>1.4&&lots.every(L=>L.c.angleTo(q)>L.r)&&its.every(p=>p.angleTo(q)*R>1.6)&&pls.every(p=>p.angleTo(q)*R>3);
     for(let r=0;r<=R*2.6;r+=.8)for(let k=0;k<(r?Math.ceil(r*2.5):1);k++){const a=k/Math.max(1,Math.ceil(r*2.5))*Math.PI*2,q=c0.clone().addScaledVector(e1,Math.cos(a)*r/R).addScaledVector(e2,Math.sin(a)*r/R).normalize();if(ok(q))return q;}
     return c0;}finally{R=keep;}}
 /* ---- flying: first person from the rocket, this world shrinking behind, the next one growing ahead ---- */
@@ -376,7 +377,7 @@ function arrive(){const F=flight;domeEnd(F);flight=null;flightHold(false);tripAd
   if(F.dest==='home'){const home=slotState(homeSlot)||F.dst,w=Object.entries(home.items).find(([,x])=>x.type==='wreck');
     if(w){Object.assign(w[1],{p:d.toArray(),land:1});if(F.landF)w[1].f=F.landF.toArray();delete w[1].float;delete w[1].away;}else home.items.wreck={type:'wreck',p:d.toArray(),f:(F.landF||basisAt(d)[0]).toArray(),land:1};landWorld(home,homeSlot);save();}
   else{const st=F.dest==='sparta'?spartaNew():WORLDS[F.dest].load();if(st.maze)st.used=1;   /* War Zone is Sparta; The Maze is the one you saw in the sky, and the next trip gets a new one */if(st.sparta||st.maze){d.copy(new V3(...st.landing)).normalize();}   /* these are made anew on arrival: land on the new one's landing spot */st.visit=F.dest;for(const[k,x]of Object.entries(st.items))if(x.type==='wreck')delete st.items[k];st.items.myrocket={type:'wreck',p:d.toArray(),f:(F.landF||basisAt(d)[0]).toArray(),land:1};landWorld(st,active);
-    if(F.dest==='store'&&!F.bay&&st.bays&&!profile.parkSeen){profile.parkSeen=1;saveProfile();setTimeout(()=>toast('Your rocket is parked in bay P1 of the Rocket Car Park'),1500);}}
+    if(F.dest==='store'&&!F.bay&&st.bays&&!profile.parkSeen){profile.parkSeen=1;saveProfile();setTimeout(()=>toast('Your rocket is parked in bay P1 of the Rocket Park'),1500);}}
   if(F.dest==='sparta'&&state.sparta)setTimeout(()=>toast('📡 The distress call came from Sparta · soldiers everywhere, a champion on the far side. The plaza you landed on is safe',true),1600);
   if(F.bay)setTimeout(()=>toast(`🅿️ Landed in bay P${F.bay.i+1} of the rocket parking lot`),1500);
   const[e1]=basisAt(d),sp=d.clone().applyAxisAngle(e1,1.6/R).normalize();
@@ -477,7 +478,7 @@ function renderWorldCards(){const left=storyLeft(),cards=[];
     else if(W.live&&!homeLeft()){st='<div class="st">🔒 Find your new home first</div>'+dt(W);cls='lock';}
     else if(!W.live){st='<div class="st">🚧 Coming in a later update</div>';cls='lock';}
     else if(left){st=dt(W);cls='';}
-    else{st=`<div class="st">🔒 ${(profile.level||0)<1?'Repair the rocket to unlock a world':'Upgrade your rocket to unlock another world'}</div>`+dt(W);cls='lock';}
+    else{st=`<div class="st">🔒 ${(profile.level||0)<1?'Repair the rocket to unlock a planet':'Upgrade your rocket to unlock another planet'}</div>`+dt(W);cls='lock';}
     cards.push(worldCard(W.id,{name:W.name,c:W.c,blurb:WORLD_DESC[W.id],status:st,cls}));}
   $('bigWorlds').innerHTML=cards.join('');glbKeep($('bigWorlds'));homePreview(mine);
   if(renaming){const inp=$('renIn');if(inp){inp.focus();inp.select();inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')renameHome(inp.value);if(e.key==='Escape'){renaming=false;renderWorldCards();}};}}}

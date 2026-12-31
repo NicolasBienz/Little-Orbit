@@ -18,7 +18,7 @@ let T=null,B=null,seq=0,out=[],at=null,full=0,slow=0;
 const src=()=>{try{return!flight&&state&&here()===CO.hid0?state:null;}catch(e){return null;}};
 const saved=()=>{try{const h=CO.hid0;return h==='nhome'?WORLDS.nhome&&WORLDS.nhome.load():slotState(homeSlot);}catch(e){return null;}};
 /* a record that was looked at: different from what the guests have? Many times in a row: then only now and then */
-const see1=(t,k,r,all)=>{const M=T.get(t),o=M.get(k),s=textOf(t,r,1);if(s===o)return;
+const see1=(t,k,r,all)=>{const M=T.get(t),o=M.get(k);/* a car he drives goes over with him (13zy-co-4people2-car), and once it stands again as it stands */if(!all&&t==='items'&&o!==undefined&&CAR.on&&CAR.on.rec===r)return;const s=textOf(t,r,1);if(s===o)return;
   if(!all&&s!==undefined&&o!==undefined&&t==='items'&&QUIET[r.type]&&textOf(t,r)===textOf(t,JSON.parse(o)))return;
   if(!all&&t==='items'&&o!==undefined&&s!==undefined){const n=performance.now();let b=B.get(k);if(!b||n-b.t>2e4)B.set(k,b={n:0,t:n,l:0});if(++b.n>14){if(b.n===15)COW.restless.set(k,r.type);if(n-b.l<5000)return;}b.l=n;}
   if(s===undefined)M.delete(k);else M.set(k,s);out.push([t,k,s===undefined?null:JSON.parse(s)]);};
@@ -36,7 +36,7 @@ let st0=null;const skySend=()=>{const s=JSON.stringify(skyNow());if(s!==st0){st0
 const skyOk=s=>{s=C.obj(s);return s?{i:C.int(s.i,0,ORB_ORDER.length-1),R:C.num(s.R,4,400,40),d:C.num(s.d,60,3600,480),t:C.num(s.t,0,1e10)}:null;};
 CO.kind('sky',{from:'host',clean:skyOk,do:s=>{if(COW.sk)Object.assign(COW.sk,{t:s.t,d:s.d});}});
 /* ================= cleaning what comes in ================= */
-const KEY=/^[\w|,.:;~+\-#@^ /]{1,90}$/,vec=(a,n=3)=>Array.isArray(a)&&a.length>=n&&a.every(x=>typeof x==='number'&&isFinite(x))?a:null,unit=a=>{if(!vec(a))return null;const l=Math.hypot(a[0],a[1],a[2]);return l>.05&&l<50?Math.abs(l-1)<1e-6?a.slice(0,3):[a[0]/l,a[1]/l,a[2]/l]:null;};
+const KEY=/^[\w|,.:;~+\-#@^ /]{1,90}$/,vec=(a,n=3)=>Array.isArray(a)&&a.length>=n&&a.every(x=>typeof x==='number'&&isFinite(x))?a:null,unit=a=>{if(!vec(a))return null;const l=Math.hypot(a[0],a[1],a[2]);return l>.05&&l<50?Math.abs(l-1)<2e-5/* five decimals are what the game writes: such a one stays as it is */?a.slice(0,3):[a[0]/l,a[1]/l,a[2]/l]:null;};
 const has=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k),tile=v=>Number.isFinite(v)&&Math.abs(v)<=90,lv=v=>v==null||Number.isInteger(v)&&v>=-1&&v<=20;
 const fits={lots:r=>{r.c=unit(r.c);r.ex=vec(r.ex);return r.c&&r.ex&&Number.isInteger(r.w)&&Number.isInteger(r.h)&&r.w>0&&r.h>0&&r.w<=64&&r.h<=64;},
   walls:r=>typeof r.lot==='string'&&tile(r.i)&&tile(r.j)&&lv(r.l)&&(has(WALL_BY,r.style)||typeof WL_OLD!=='undefined'&&has(WL_OLD,r.style)),floors:r=>typeof r.lot==='string'&&tile(r.i)&&tile(r.j)&&lv(r.l)&&has(FLOOR_BY,r.style),

@@ -38,5 +38,5 @@ if(uSnw[0].x+uSnw[0].y>.004&&vSnS<.5){vec4 sn=snwAt(cameraPosition-vViewPosition
  #ifdef STANDARD
  material.roughness=mix(mix(material.roughness,min(material.roughness,.22),sn.w*.85),.80,sn.x);material.specularColor=mix(material.specularColor,vec3(.03),sn.x);
  #endif
- material.diffuseColor=mix(material.diffuseColor*(1.-.45*sn.z),mix(vec3(.50,.64,.90),vec3(.86,.90,.96),sn.y),sn.x);}
+ material.diffuseColor=mix(material.diffuseColor*(1.-.45*sn.z),mix(vec3(.50,.64,.90),vec3(.86,.90,.96),sn.y),sn.x);rmD=material.diffuseColor;/* 00 goes back to rmD after a coloured lamp: with the snow on it */}
 #endif`);}
