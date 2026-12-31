@@ -65,7 +65,7 @@ Told to the user, so it must come true: opened from the Esc menu, a short code, 
 ### COV (3visit)
     COV.on, COV.there() = stands on a friend's planet      COV.home()      COV.left() = seconds until he flies home by himself (the host has closed), or null
     COV.USE[type] = fn(key, rec): a guest's right click on such a thing (false = nothing happened)      COV.OK: types whose own right click runs as it is      COV.hand: what he may use with a left click
-    Nothing of his own game is touched: STORE.lock, his profile kept as text (COV.keep); there he has nothing in his bag but hoverboard and jetpack, no needs, no XP, no prizes, no building.
+    Nothing of his own game is touched: STORE.lock, his profile put away (COV.kept(); only what earns from afar, restaurant, shops and farm, goes on in it: COV.mine); there he has nothing in his bag but hoverboard and jetpack, no needs, no XP, no prizes, no building.
     On the friend's planet 'friend' stands at the place of the host's planet in ORB_ORDER, with the host's clock: the same sun, season and weather.
 
 ### COP (4people)
