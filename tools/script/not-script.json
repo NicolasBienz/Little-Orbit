@@ -273,6 +273,74 @@
    "why": "code: names of pictures, parts of a shader",
    "file": "^13g1-",
    "ctx": "fn:mnRock>put\\(0\\)$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13f",
+   "ctx": "wzThing\\(0\\)>\\.name$|=(sc|ss)>\\.name$|\\.(can|hose|bucket|balloon|bubble|hydrant)>\\.n$|=HATS$|=E\\.nm$|spot\\(1\\)>\\.t$"
+  },
+  {
+   "why": "what a click does (the words beside the crosshair) and names of buttons",
+   "file": "^13[fhi]",
+   "ctx": "PW\\.spot\\(1\\)>\\.a$|KB_ACTIONS\\.splice\\(\\d\\)$|PW\\.btn\\(2\\)>\\.l$"
+  },
+  {
+   "why": "what a thing does, as a stat, and the words it's found by in the search",
+   "file": "^13(f|zy-class)",
+   "ctx": "=WZ_LVT>|=stat>=B$|=CRAFT_STAT\\.\\w+$"
+  },
+  {
+   "why": "names of things you find or collect, and what the statistics count",
+   "ctx": "PW\\.def\\(1\\)>\\.album$|\\.album>\\.map\\(\\)\\.concat\\(0\\)$"
+  },
+  {
+   "why": "names of things you find or collect, and what the statistics count",
+   "file": "^13f9[de]-",
+   "ctx": ">=GC$|\\.map\\(0\\)>\\.(n|g)$"
+  },
+  {
+   "why": "words in the frame of a window or a panel",
+   "file": "^13zy-class",
+   "ctx": "=WRM>\\.KIND$|hole>hole$|=wpage>hole$|\\.map\\(0\\)>hole$|=el\\.innerHTML>hole$|=CLKY>\\.A$|=N>\\.\\w+$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13zy-(class|war)",
+   "ctx": "INV\\.push\\(0\\)$|=RESN\\.\\w+$|^>?add\\(1\\)$|\\.rn$"
+  },
+  {
+   "why": "words in the frame of a window or a panel",
+   "file": "^13f",
+   "ctx": "hole>PW\\.chip\\(1\\)$|PW\\.(hud|card)\\(0\\)>\\.t$"
+  },
+  {
+   "why": "code: names of shapes and drawings",
+   "ctx": "zx(Geo|Lod)\\(0\\)$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13h6-",
+   "ctx": "^>?r\\(1\\)$|>r\\(1\\)$"
+  },
+  {
+   "why": "what a thing does, as a stat, and the words it's found by in the search",
+   "file": "^13h6-",
+   "ctx": ">r\\(4\\)$"
+  },
+  {
+   "why": "what a new rank or an upgrade gives, as a stat",
+   "file": "^13h9-",
+   "ctx": "\\.ups>up\\([13]\\)$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13h9-",
+   "ctx": "^>?=n$|>=n$|RESN\\.\\[\\]$"
+  },
+  {
+   "why": "words in the frame of a window or a panel",
+   "file": "^13h",
+   "ctx": "PW\\.card\\(0\\)>\\.rows$|G\\.map\\(0\\)>hole$"
   }
  ],
  "lines": {
@@ -347,7 +415,19 @@
    "Dinner bell",
    "Frozen garden",
    "Oil pump",
-   "Gem wheel"
+   "Gem wheel",
+   "Old bones",
+   "Glowing mushrooms",
+   "Crystal grove",
+   "Fallen giant",
+   "Forgotten fountain",
+   "Lost explorer's camp",
+   "Professor Pim",
+   "Throne hall",
+   "The nests",
+   "The bone hall",
+   "One of three",
+   "The hoard"
   ],
   "words on buttons": [
    "Bring it",
@@ -522,7 +602,9 @@
    "Master of the Clockwork"
   ],
   "only in the test build": [
-   "the real weather"
+   "the real weather",
+   "no room",
+   "no key [] []"
   ],
   "what a new rank gives, as a stat": [
    "3 plates on the tray",
@@ -538,7 +620,12 @@
    "conic-gradient(from 45deg,[] []deg,#fff7e4 0)"
   ],
   "code: a colour effect": [
-   "hue-rotate([]deg) saturate([])"
+   "hue-rotate([]deg) saturate([])",
+   "saturate(.42) brightness(.62) contrast(1.14) sepia(.28) hue-rotate(150deg)",
+   "repeating-linear-gradient(90deg,transparent 0 calc([]% - 3px),#15100d calc([]% - 3px) []%)"
+  ],
+  "code: the notes of the music": [
+   "Cm Cm Ab G Cm Fm Ddim G Eb Bb Fm Cm Ab Fm G G7"
   ]
  }
 }
