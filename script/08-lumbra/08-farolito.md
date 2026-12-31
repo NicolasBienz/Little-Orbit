@@ -4,6 +4,8 @@
 
 ## A hill that snores
 
+- **SIGN:** FAROLITO · five more minutes *(over his bed)*
+
 *You come near him. Lila whispers:*
 
 **LILA:** Shh! That is not a hill. That's Farolito, the lamplighter's dragon. His candles went out that night, one by one, and he lay down to wait. He's VERY good at waiting.

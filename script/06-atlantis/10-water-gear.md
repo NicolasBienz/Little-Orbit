@@ -40,6 +40,8 @@
 - +[how many] seconds of air
 - The vest is filling up again · [how many]s
 - The lift vest takes you up
+- The lift vest works under water *(you use it on land)*
+- Works under water *(the shark spray, used on land)*
 - The sea scooter works in the water · hold W
 - The hunters of the sea leave you alone for [how many] seconds
 - [A chest / A pearl] · [how many] m away

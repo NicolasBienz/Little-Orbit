@@ -36,13 +36,16 @@
 | *The hand drill* | DRILL |
 | | ⚠ MINING CO. |
 | *The pencil you fight with* | ORBIT 2B |
+| *The car's radio* | ORBITON |
+| *The taxi sign on the roof* | TAXI |
 
 ## On things for a business
 
 | *What it stands on* | What it says |
 |---|---|
 | *Bar counter* | DINER |
-| *Restaurant building* | DINER |
+| *Restaurant building* | RESTAURANT |
+| | DINER |
 | | TRATTORIA |
 | | PASTA |
 | *Coffee machine, a price list* | COFFEE |
@@ -68,7 +71,12 @@
 | | CAIRO |
 | | RIO |
 | | OSLO |
+| *Three clocks behind the front desk* | PARIS |
+| | QUITO |
+| | TOKYO |
+| *Popcorn bag* | LITTLECINES |
 | *Shop building* | DULCES |
+| | MODA |
 | | GENERAL / STORE |
 | | LA MINI |
 | *Zoo, on the board with the feeding times* | FEEDING |
@@ -79,6 +87,7 @@
 | *What it stands on* | What it says |
 |---|---|
 | *Corner shop* | 24 / 7 |
+| *Ramen bar* | RAMEN |
 | *Arcade* | ARCADE |
 | *Robot repair* | ROBO FIX |
 | *Record shop* | WAX |
@@ -88,6 +97,16 @@
 | *Tailor* | THREAD |
 | *Pet shop* | PETS |
 | *Bookshop* | BOOKS |
+| *Sushi belt* | SUSHI |
+| *Juice bar* | FIZZ |
+| *Home supply* | SUPPLY |
+| *Farm market* | FARM |
+| *Curios* | CURIOS |
+| *Mining supplies* | MINING |
+| *Factory surplus* | SURPLUS |
+| *Magic emporium* | MAGIC |
+| *Neon wares* | NEON |
+| *Space tools* | TOOLS |
 | *In a shop's window* | OPEN |
 | *Snack machines* | ZING |
 | | HOT |

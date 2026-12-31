@@ -40,6 +40,7 @@
 - **SUSPECT:** *(angry)* You’ll want to see my pockets next. Here. All of it.
 - **SUSPECT:** *(sad)* Go on, look. Everything I own is on this table.
 - **SUSPECT:** *(smiling)* Nothing up my sleeves. And this in my pockets.
+- **SCREEN:** [the suspect]’s pockets *(over the picture of what was in them)*
 
 *He writes it down for you:*
 

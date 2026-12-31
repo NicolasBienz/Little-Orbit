@@ -75,6 +75,7 @@
 - **SCREEN:** Your bubble has burst
 - **SCREEN:** This page is stuck
 - **SCREEN:** Light [a tower / 2 towers / 3 towers / 4 towers] and Zarza will find a warm knife for it.
+- **SCREEN:** [how many] pages are stuck together. Zarza says they come loose when a tower is lit.
 - **SCREEN:** Something is missing
 
 *You stir the cauldron by drawing signs:*
@@ -83,3 +84,8 @@
 - Perfect / Great / Good
 - Not that one
 - Off beat
+
+*When it is done:*
+
+- Lasts [how many]% longer
+- *or, stirred badly:* A plain bottle

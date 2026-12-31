@@ -105,6 +105,7 @@
 
 | *When* | What the screen says |
 |---|---|
+| *You put it down* | Cleared [how many] natural thing[s] under the parking lot |
 | *You make it bigger* | Cleared [how many] plant[s], tree[s] and rock[s] under it |
 | *Water is in the way* | It can't grow over water |
 | *Something else is in the way* | No room to grow · [what] is in the way |
@@ -113,8 +114,12 @@
 
 | *When* | What the screen says |
 |---|---|
+| *You have none* | No pins yet. Use the Pin tool in the editor, or Mark on map in any thing's menu[, or pin where you stand]. |
+| *You put one down* | 📍 [name] marked · it shows on your map and while walking |
+| *There is one already* | There is already a pin here |
 | *You hide one* | Pin hidden · show it again in the pins menu (Tab) |
 | *You take one away* | Pin removed |
+| *You can't take it away* | The pin of your [rocket, or lot] can't be removed · you can hide it in the pins menu (Tab) |
 
 ## Blueprints of single things
 *When you can't pay a thing at once, its drawing stands there until you have brought everything.*
@@ -125,3 +130,16 @@
 | *The alien is at work* | The alien helper is building this. |
 | *He would do it, but he needs something* | The alien helper needs [what] before he can build. Give it to him in the world. |
 | *You take it away* | Blueprint removed · materials you added are back in your inventory |
+| *You look at it from close by* | [thing] blueprint · needs [what] |
+| *you have some of it* | Click to add materials |
+| *you have none of it* | Gather the materials first |
+| *the alien could do it* | H: pay the alien ₵[how much] |
+| *he can't yet* | the alien needs [what] |
+| *he is at work* | [thing] · the alien helper is on it<br>[Building, or Queued] · ready in about [how long] |
+| *You bring something* | Added [what] · still needs [what] |
+| *You have nothing it needs* | [thing] needs [what] · you have none of that yet |
+
+## A click on your rocket or on a lot
+
+- *the rocket:* Upgrade it from inside: walk up to it and right click it, then Repairs on its screen. It can't be sold or stored. Drag it to move it.
+- *a lot:* Blue arrows: size · yellow: move and turn[ · how much a square]

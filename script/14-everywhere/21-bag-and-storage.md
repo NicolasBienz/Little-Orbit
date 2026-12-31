@@ -34,6 +34,7 @@
 | *The fridge is full* | The fridge is full · it holds 12 kinds of food |
 | *The crate is full* | The crate is full · it holds 12 kinds of ingredients |
 | *The sacks are full* | The sacks are full · they hold 12 kinds of seeds |
+| *At the bottom of the window* | Click moves all of it · right click moves one |
 | *You have no food to put in* | No food in your bag. |
 | *You have no ingredients* | No ingredients in your bag. |
 | *You have no seeds* | No seeds in your bag. |
@@ -55,6 +56,7 @@
 | *You click things before you have chosen a storage* | Click a storage first |
 | *That storage doesn't take such things* | [storage] doesn't take that |
 | *You empty your bag and nothing in it has a place* | Nothing in your bag has a storage |
+| *You search and there is no such thing* | Nothing found |
 | *You tidy up and there is nothing to do* | Everything is where it belongs |
 | *There is no storage on its pipes* | No storage on its pipes |
 | *You drop something in that has no place* | No storage chosen for [thing] |

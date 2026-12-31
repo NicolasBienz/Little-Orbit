@@ -16,6 +16,7 @@
 | *Your storage* | Storage is empty. Click a placed thing and choose Put in storage, or pick it up with the Delete tool. |
 | *A thing without other looks* | No styles to choose here. |
 | *Any other empty page* | Nothing here yet |
+| *the same in the conveyor belt menu* | Nothing here yet. |
 | *The search, before you type* | Type a name |
 | *"Last used", at the start* | Nothing used yet |
 | *The workbench menu: nothing you can pay* | Nothing he can pay |

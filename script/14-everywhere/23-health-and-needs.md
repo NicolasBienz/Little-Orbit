@@ -36,6 +36,7 @@
 | *You drink an extra health potion* | +50 health for 3 minutes |
 | *You use adrenaline* | ⚡ Adrenaline! For one minute nothing slows you down |
 | *An effect ends* | [name of the effect] wore off |
+| *The Night Owl potion ends* | Night owl wore off |
 
 ## What is on you, and what it does
 *The small pictures beside your health. Point at one and you read this.*

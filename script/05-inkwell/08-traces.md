@@ -102,6 +102,7 @@
 
 - The spot for the bag · Leave the bag · Leave the bag: [the place]
 - The bag’s there. Now hide, and keep it in sight
+- Watch the bag *(in the corner, while you wait)*
 - Move the glass over it · click on whoever [tried the door / fetched the bag]
 - Whoever fetched the bag: [tall / broad shoulders / round / slim / short]
 

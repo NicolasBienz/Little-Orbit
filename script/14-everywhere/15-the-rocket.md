@@ -78,6 +78,7 @@
 | *It's done* | O2 levels are safe |
 | *It's done, and you had tried to get out* | O2 levels are safe · you can climb out now |
 | *You land on your own rocket parking lot* | 🅿️ Landed in bay P[number] of the rocket parking lot |
+| *You are back on your first planet* | Back on Provisional Home |
 
 ## In the water
 *Your rocket came down in a lake or in the sea of another planet.*
@@ -111,6 +112,7 @@
 | *once you chose one* | click the rocket to stick it on |
 | *Beside the rocket* | Drag to turn it |
 | *once you chose a sticker* | Click the rocket to stick on [sticker] · drag to turn it |
+| *Under the stickers, once there are some on it* | [how many] of [how many] · click one to peel it off |
 | *You stick on too many* | [how many] stickers at most · click one to peel it off first |
 | *You are done* | Your rocket has its new look |
 | *Beside the picture of the inside* | Drag to look round |

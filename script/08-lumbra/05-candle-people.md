@@ -76,4 +76,4 @@
 - **SIGN:** LA MARMITA · pociones · potions *(Madame Zarza's)*
 - **SIGN:** SOMBRERÍA · hats for heads of every flame
 - **SIGN:** LA TETERA · tea, soup and a warm wick
-- **SIGN:** EL APAGADOR · he snuffs out flames *(a warning, with a drawing of him)*
+- **SIGN:** BEWARE · EL APAGADOR · he snuffs out flames *(a warning, with a drawing of him)*

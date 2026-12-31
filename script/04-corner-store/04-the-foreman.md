@@ -71,9 +71,11 @@
 
 *Until then the gate over the street reads* THE CORNER
 
+*Boards on the empty plots:* BUILD / SOON / PLOT [number]
+
 *The signs over the doors of the businesses, with the owner's name in them:*
 
-- THE LAST WIRE · BLUE MOON · HOT BOWL · OPEN LATE · PIXEL HALL · HIGH SCORE · WALL TALK · BOLT HOUSE · FIX IT · TAP TAP · TWO LEFT FEET · HOT TUB [the owner's name] · GREEN HOUSE · SLEEP TIGHT · NAP HOTEL
+- THE LAST WIRE · BLUE MOON · HOT BOWL · OPEN LATE · PIXEL HALL · HIGH SCORE · WALL TALK · BOLT HOUSE · FIX IT · TAP TAP · TWO LEFT FEET · HOT TUB [the owner's name] · GREEN HOUSE · SLEEP TIGHT · NAP HOTEL · SLURP · ODDS · BUBBLES · STEAM · FERNS
 
 ## Messages
 

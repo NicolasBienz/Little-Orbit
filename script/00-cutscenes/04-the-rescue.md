@@ -44,4 +44,6 @@
 
 *You come back without him:*
 
+- **SCREEN:** Heading back…
+
 **SCREEN:** Back on [the planet you are on]

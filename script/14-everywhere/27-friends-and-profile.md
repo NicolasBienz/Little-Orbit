@@ -24,6 +24,9 @@
 
 | *When* | What it says |
 |---|---|
+| *At the top* | 👤 Your profile |
+| *or, when you look at a friend's* | 👤 [name]'s profile |
+| *Under the name* | Level [which] · 🚀 rocket level [which] |
 | *No profession* | No profession yet · pick one in Customize |
 | *somebody else has none* | No profession yet |
 | *No achievement chosen* | 📌 Pin an achievement in the Achievements tab to show it here |

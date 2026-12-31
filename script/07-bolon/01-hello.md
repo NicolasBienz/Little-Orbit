@@ -132,15 +132,19 @@ Rosa Banda / Chucho Ruiz / Nelly Mora / Tito Vera / Carmen Loor / Pepe Zambrano 
 - **SIGN:** CHIVA ESPACIAL · cada amanecer *(space bus, every sunrise)*
 - **SIGN:** LA VOLADORA *(the flyer: the name of the bus)*
 - **SIGN:** RECEPCIÓN · PB · caja *(reception, ground floor, till)*
-- **SIGN:** FRUTAS · ROPA · JUGUETES · PESCADO · HOGAR · PANADERÍA · REGALOS · SOMBREROS · DIARIOS *(fruit, clothes, toys, fish, home, bakery, gifts, hats, newspapers)*
+- **SIGN:** FRUTAS · ROPA · JUGUETES · PESCADO · HOGAR · PANADERÍA · REGALOS · CHIFLES · SOMBREROS · DIARIOS *(fruit, clothes, toys, fish, home, bakery, gifts, plantain chips, hats, newspapers)*
 - **SIGN:** MENÚ · Bolón mixto · Bolón de queso · Bolón de chicharrón · Tigrillo · Encebollado · Huevo frito · Café pasado · Jugo de mora *(the menu)*
 - **SIGN:** ¡TUMBA LATAS! · PATITOS · ARGOLLAS · CANGUIL · ALGODÓN DE AZÚCAR *(knock the cans down, little ducks, rings, popcorn, candy floss)*
 - **SIGN:** CARRUSEL · RUEDA · LA CULEBRA · SILLAS VOLADORAS · TAZAS · EL GALEÓN *(carousel, wheel, the little snake, flying chairs, cups, the galleon)*
-- **SIGN:** SE BUSCA *(help wanted)*
+- **SIGN:** SE BUSCA · COCINA · HOTEL · TIENDA · ZOO · PARQUE *(help wanted: kitchen, hotel, shop, zoo, park)*
+- **SIGN:** HOY *(today: the board with your guests and your stars)*
+- **SIGN:** BOLON *(on the crates)*
 - **SIGN:** LA GRAN SARTÉN *(the big frying pan)*
 
 *In the zoo:*
 
+- **SIGN:** PINGÜINOS · JIRAFAS · JAGUARES · LLAMAS · AVIARIO · CAPIBARAS *(penguins, giraffes, jaguars, llamas, aviary, capybaras)*
+- **SIGN:** MAPA · COMIDA · JUGOS · GLOBOS · BOLETOS *(map, food, juices, balloons, tickets)*
 - **SIGN:** PINGÜINO DE GALÁPAGOS · come pescado · nada a 35 km/h *(Galápagos penguin: eats fish, swims 35 km/h)*
 - **SIGN:** TORTUGA GIGANTE · vive más de 100 años *(giant tortoise: lives more than 100 years)*
 - **SIGN:** JIRAFA · mide 5 metros *(giraffe: is 5 metres tall)*

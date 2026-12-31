@@ -18,6 +18,8 @@
 | *A very old save, from before there were lots* | Buildings now go on lots · everything you owned is in Storage |
 | *No room to save* | ⚠️ Saving failed: there’s no room left for saves[in this browser]. Free some space so you don’t lose progress |
 | *You brought an older save back in another window* | A save was brought back in another window. Refresh this page to go on with it. |
+| *In the list of older saves* | rocket level [which] · saved [how long ago] |
+| *a save without a rocket and a bag* | only the planet · saved [how long ago] |
 | *You bring an older save back* | Bringing it back… |
 | *it is ready* | Your save is ready. Refresh the page to load it. |
 | *it doesn't work* | That didn’t work just now. Your planet is still safe |

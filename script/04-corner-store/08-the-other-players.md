@@ -111,3 +111,9 @@
 - [how many] went back · +₵[how many]
 - A night ₵[how many]
 - New stock in [how many] min *(in his shop's window)*
+- [name] is offline. *(you want to sell him something)*
+- *what he buys:* buys [how many] more today
+- *or, when he has had enough:* has enough for today
+- *a ticket for his zoo:* Feed the animals, all day
+- *once you have it:* You have one for today
+- *a night in his hotel:* In any bed

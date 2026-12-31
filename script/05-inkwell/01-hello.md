@@ -113,3 +113,15 @@
 | The blank page | |
 | The end of the page | |
 | The Quay | |
+
+*On things in the town:*
+
+| On what | What it says |
+|---|---|
+| *The tram* | TRAM |
+| | TRAMLINE AVENUE |
+| *At the station* | TRAINS |
+| *A taxi* | TAXI |
+| *its meter, when nobody sits in it* | FOR / HIRE |
+| *and when somebody does* | FARE |
+| *A door in The Daily Blot* | DARKROOM |

@@ -74,6 +74,7 @@
 - **SCREEN:** [how many] walls built · the room is [how many] m high
 - **SCREEN:** [how many] thing[s] put in Storage
 - **SCREEN:** Click a lot
+- **SCREEN:** No label on this lot
 - **SCREEN:** Label removed · [Restaurant / Store / Hotel / Zoo / Theme park]
 
 ## While you work

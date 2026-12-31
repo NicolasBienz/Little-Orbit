@@ -41,6 +41,7 @@
 
 | *When* | What the screen says |
 |---|---|
+| *You click a belt* | Shift + click: more sections |
 | *The new shape needs more room* | No room for that · [what] is in the way |
 | *The new kind is too dear* | Not enough credits · that costs ₵[how much] |
 | *That shape is not possible here* | That end isn't along the squares · only Any angle, Straight or Curved |

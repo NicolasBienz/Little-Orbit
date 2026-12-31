@@ -8,7 +8,7 @@
 | Pip's Farm Market | Straight off Pip's farm. Apples? Best in the galaxy. |
 | Inkwell Curios | Genuine black and white, from Inkwell. No colour, no refunds. |
 | Mining Supplies | Rocks! Lanterns! Carts! Dug up somewhere very far away. |
-| Factory Surplus | Factory fresh, slightly dented. Planks, bricks, bolts, chips. |
+| Factory Surplus | Factory fresh, slightly dented. I buy as well. |
 | Magic Emporium | Crystals that hum and candles that never go out. Mostly. |
 | Neon Wares | Lights! Screens! Everything glows if you pay enough. |
 | Space Tools & Co. | Tools for the travelling builder. Rope, axes, the lot. |
@@ -17,7 +17,7 @@
 
 *You walk up to a counter:*
 
-- [how many] · right click to shop
+- [the shop's name] · right click to shop
 
 *The note at the bottom of the shop's window:*
 
@@ -27,4 +27,10 @@
 
 - Sold out!
 - Not enough credits · that costs ₵[how many]
-- Bought [how many + ' ×'][name of the thing] for ₵[price]
+- Bought [how many ×] [name of the thing] for ₵[price]
+
+*You want to sell him something. Your bag is empty, he has had a lot of it already, or you want to swap and he has nothing for it:*
+
+- Your bag has nothing to sell.
+- · price is down
+- Nothing to swap here.

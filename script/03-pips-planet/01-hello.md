@@ -1,6 +1,10 @@
 # The first hello
 
-*You land on Pip's planet, walk up to Pip and right click. This happens once.*
+*You land on Pip's planet:*
+
+- **SCREEN:** Touchdown on [Pip's planet]! Press F to see what [Pip] is up to
+
+*You walk up to Pip and right click. This happens once.*
 
 **PIP:** *(waving)* You came! I saw you through my telescope and I waved. Did you see me wave?
 

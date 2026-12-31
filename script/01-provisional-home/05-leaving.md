@@ -24,3 +24,4 @@
 - Repair the rocket first: it can't fly anywhere yet
 - The scanner can't draw on this device
 - Could not launch
+- Your rocket is stuck in the water · build a boat and push it ashore first *(you want to climb in while it lies in the water)*

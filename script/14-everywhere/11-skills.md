@@ -108,6 +108,7 @@
 | *You take a skill back* | [the skill] taken back · [how many][free] point[s] |
 | *A skill you can take* | Click to unlock |
 | *A skill you can take with a free point* | Click to unlock · ★ [how many] free point[s] from your profession[and how many of yours] |
+| *Beside a branch your profession gives you* | ★ [the profession] · ALL YOURS |
 
 ## Teleporter pads
 
