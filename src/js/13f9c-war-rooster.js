@@ -26,7 +26,7 @@ const D={
 for(const k in D)WZ_PD[k]=D[k];
 const grp=(o,x,y,z,...c)=>{const g=new THREE.Group();g.position.set(x,y,z);for(const m of c)g.add(m);o.add(g);return g;};
 /* ================= his eggs ================= they roll after you and burst: shoot them first */
-const egg=(p,h,lv)=>wzThing({p,h,lv,name:'Egg',role:'egg',hp:2.2*wzHpK(lv),pay:4,r:.5,ay:.5,kb:7,far:80,balls:[[0,.45,0,.50]],make:g=>({b:grp(g,0,.40,0,wzPart('regg'))}),
+const egg=window.wzEgg=(p,h,lv)=>wzThing({p,h,lv,name:'Egg',role:'egg',hp:2.2*wzHpK(lv),pay:4,r:.5,ay:.5,kb:7,far:80,balls:[[0,.45,0,.50]],make:g=>({b:grp(g,0,.40,0,wzPart('regg'))}),
  tick(E,dt,C,near){E.mode='chase';E.reg=10;const d=C.me?wzDist(E.p,C.me):99;if(E.t<.5){E.a&&E.a.b.scale.setScalar(E3(E.t/.4));return;}E.fz=E.fz||0;if(d<2.0||E.fz){E.fz+=dt;wzRing(E.p,2.3);if(E.fz>.6){wzSlam(E,E.p,2.3,11,{low:0,kick:4,up:4});snd(E.api.pos(),'pop-large-bubble',.8,.8,50);wzEndThing(E,null);}}else if(C.me&&C.can){wzToward(E.p,C.me,_a);E.h.lerp(_a,Math.min(1,dt*2.4)).addScaledVector(E.p,-E.h.dot(E.p)).normalize();spMove(E,_b.copy(E.h),3.9*dt);E.rl=(E.rl||0)+dt*8;}if(E.t>16)E.fz=E.fz||.01;if(E.a){E.a.b.rotation.x=E.rl||0;E.a.b.scale.setScalar(1+(E.fz?.14*S(E.fz*40):0));if((E.tk=(E.tk||0)-dt)<0){E.tk=E.fz?.09:.35;snd(E.api.pos(),'lum-tick',.3,1.3,24);}}},
  die(E){snd(E.api.pos(),'pop-large-in',.7,1,40);wzBreak({p:E.p,h:E.h},3,.4);}});
 /* ================= him ================= */

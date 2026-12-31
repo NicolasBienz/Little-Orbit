@@ -88,6 +88,7 @@ const back=()=>{if(CO.st!=='out')return;CO.to('loading');CO.k=0;CO.changed();CO.
 let idle=0,sec=-1;const tick=dt=>{
   if(host()){if(T&&T.ph==='ask'){/* the class screen closed again, and no launch */const on=up('clsPan')||RI.dest===T.to||!!ENG.cine||!!flight;idle=on?0:idle+dt;if(idle>.7){idle=0;over();}}
     else if(T&&T.ph==='up'&&!flight&&here()!==T.to){over();}else if(OUT&&!flight&&(!state||state.visit!==OUT.to||intro)){off();over();}
+    /* he flew alone, and now somebody's on his planet: that one may come after him */if(!T&&!OUT&&!flight&&!LND.on&&!intro&&state&&COT.W[state.visit]&&[...CO.P.values()].some(p=>p.here)){T=COT.T={n:++num,to:state.visit,ph:'on',st:state,t0:0,sk:profile.skyT||0,a:new Map()};land(T.to,myRk());tellW();rockets(0);}
     if(T)for(const p of CO.P.values())if(p.here&&!COT.L.has(p.id))late(p.id);return;}
   if(GO){if(!flight&&!ENG.cine&&(GO.t+=dt)>25)stay();return;}
   if(OUT){if(!flight&&(!state||state.visit!==OUT.to||intro)){off();if(guest())CO.hang(null);return;}if(flight||LND.on||!COT.in())return;

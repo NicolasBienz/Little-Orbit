@@ -28,7 +28,7 @@ same=lambda:(lambda x,y:(x==y,x[:60],y[:60]))(*[f("(()=>{const s=JSON.stringify(
 def back_home(secs=140):
     """the host flies home, his guest after him; both stand on the host's planet"""
     host_home();ok=until(b,"CO.st==='there'&&!LND.on&&!flight",'true',secs);return until(a,"here()==='nhome'&&!flight&&!LND.on",'true',60)and ok
-WAR=r"\.wr\b|\.pw\.sparta|\.(res|inv|hot|bag|cl|clOn|hotSel|storage|wrm|ach|stats|got|kn|sum)\b|\.credits|\.xp\b|\.lv\b|sparta"
+WAR=r"\.wr\b|\.pw\.sparta|\.(res|inv|hot|bag|cl|clOn|hotSel|storage|wrm|ach|stats|got|kn|sum|dxp|diary)\b|\.credits|\.xp\b|\.lv\b|sparta"
 @case
 def trip():
     """the whole way: card, class, flight, both in the same world and in sight of each other, home with the host, and home alone"""

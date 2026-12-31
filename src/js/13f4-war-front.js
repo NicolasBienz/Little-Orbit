@@ -9,7 +9,7 @@ const WZ_ATT=300;
 const WZ_RQ=window.WZ_RQ=[1,2,2,3,3,4,4,5,7];window.wzOpen=i=>CREATIVE||PW.rank('sparta')>=(WZ_RQ[i]||1);
 {
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),S=Math.sin,CS=Math.cos,TAU=Math.PI*2,_a=V(),_b=V(),_c=V(),_u=V(),_x=V(),_z=V(),_m=new THREE.Matrix4(),rnd=(a=1,b=0)=>b+Math.random()*(a-b),pick=L=>L[Math.floor(Math.random()*L.length)],snd=(...a)=>wzFoeSnd(...a);
-const F=window.wzF=()=>{const Q=PW.S('sparta');return Q.f||(Q.f={t:0,l:{},k:0});};
+const F=window.wzF=()=>{if(WF.hf)return WF.hf;/* at a friend's front: his (13zy-co-9out-2war) */const Q=PW.S('sparta');return Q.f||(Q.f={t:0,l:{},k:0});};
 window.wzPlaceLv=i=>1+i+3*Math.min(8,F().k||0);
 window.wzMine=i=>i<F().t&&!F().l[WZR[i].id];
 const W=(P,x,z,y=0)=>wzAt(P.d,P.h,-x,z).multiplyScalar(R+y),D=(P,x,z)=>wzAt(P.d,P.h,-x,z);window.wzIn=D;
@@ -66,7 +66,7 @@ const flagAt=P=>P.flag||[-3.5,P.r-6];
 const garrison=P=>{for(const[roles,x,z,mode,r]of P.G||[]){const Q=wzSquad({at:D(P,x,z),roles,lv:P.lv,mode,r:r||12,reg:P.i,h:mode==='hold'?P.h.clone():null,see:P.see||1,call:P.quiet?0:1});if(mode==='hold')Q.m.forEach((E,i)=>{const n=Q.m.length;E.p.copy(D(P,x+(i-(n-1)/2)*1.5,z+(i%2)*1.2));E.post=E.p.clone();E.ph0=wzAt(E.p,P.h.clone().addScaledVector(E.p,-P.h.dot(E.p)).normalize().applyAxisAngle(E.p,rnd(.9,-.9)),0,30);});}if(P.dogs)dogs(P,P.dogs,4,-3,P.lv);};
 const guards=P=>{if(typeof wzFriend!=='function')return;const f=flagAt(P);for(const s of[1,-1]){const E=wzFriend({at:D(P,f[0]+s*2.6,f[1]+1.6),h:P.h,post:1,lv:P.lv});E.reg=P.i;}};
 /* a patrol on the way to place i; far = not nearer than that to you */
-const patrol=(i,far=0)=>{const T=F().t,safe=spDir(),P=WF.P[i];if(!P||!P.d)return null;const a=i?WF.P[i-1].d:safe,m=V().copy(a).add(P.d).normalize(),lv=P.lv;for(let k=0;k<20;k++){const d=wzAt(m,basisAt(m)[0],rnd(20,-20),rnd(20,-20));if(waterDist(d)<4||WF.P.some(q=>q.d&&wzDist(q.d,d)<q.r+4)||wzDist(d,safe)<SP_SAFE_R+20||far&&fp&&wzDist(d,fp.p)<far)continue;const L=i<T&&T<7/* all seven places yours and the next rank still far: whole squads again, or there are 16 soldiers left on the planet */?['lite','hop']:pick(MIX(lv)),Q=wzSquad({at:d,roles:L,lv:Math.max(1,lv-1),r:24});if(Q)Q.pat=i;return Q;}return null;};
+const patrol=(i,far=0)=>{const T=F().t,safe=spDir(),P=WF.P[i];if(!P||!P.d)return null;const a=i?WF.P[i-1].d:safe,m=V().copy(a).add(P.d).normalize(),lv=P.lv;for(let k=0;k<20;k++){const d=wzAt(m,basisAt(m)[0],rnd(20,-20),rnd(20,-20));if(waterDist(d)<4||WF.P.some(q=>q.d&&wzDist(q.d,d)<q.r+4)||wzDist(d,safe)<SP_SAFE_R+20||far&&fp&&(wzDist(d,fp.p)<far||COF.on&&COF.close(d,far)))continue;const L=i<T&&T<7/* all seven places yours and the next rank still far: whole squads again, or there are 16 soldiers left on the planet */?['lite','hop']:pick(MIX(lv)),Q=wzSquad({at:d,roles:L,lv:Math.max(1,lv-1),r:24});if(Q)Q.pat=i;return Q;}return null;};
 /* they come back, always out of your sight: a patrol where there's none left, the garrison of a place that isn't yours when you've gone away from it. One squad at a time */
 let fresh=0;const reinforce=(dt,me)=>{if((fresh-=dt)>0||WF.m||WF.arena||WF.fly||F().pe)return;fresh=9;const up=Q=>Q.m.some(E=>!E.dead&&!E.gone);let n=0;for(const E of SP.list)if(!E.dead&&!E.ally)n++;if(n>150)return;
   for(const P of WF.P){if(P.i>=WZR.length||P.id==='ring'||!P.d||wzMine(P.i)||wzDist(P.d,me)<P.r+95||F().l[P.id])continue;if(!WZ.Q.some(Q=>Q.reg===P.i&&up(Q))){garrison(P);return;}}
