@@ -43,5 +43,5 @@ RMC.chalk=(x,W,H,S,id,im,out)=>{const l=L.chalk,r=rnd(17);x.save();x.fillStyle=l
   ink(x,curve(u=>[34+(W-68)*u,232+3*Math.sin(u*14)],24),3.4,'#8fd4ee',4,.9);const ids=RMC.list(S).filter(q=>q!==id),u=Math.min(40,(H-262)/Math.max(1,ids.length));let y=250+u/2;for(const q of RMC.SEC.flatMap(s=>ids.filter(d=>RMC.sec(d)===s[0]))){const o=out.has(q),px=u*.74;x.globalAlpha=o?.5:1;x.fillStyle=l.p;say(x,l,'₵'+rslPrice(q,S),W-34,y,px,'right');x.fillStyle=l.r;say(x,l,PLATES[q].n,34,y,px,'left',W-150);const tw=Math.min(W-150,x.measureText(PLATES[q].n).width);x.globalAlpha=1;if(o)ink(x,[[28,y+2],[40+tw,y]],3.6,l.x,q.length,1);y+=u;}
   x.fillStyle='rgba(38,51,46,.40)';for(let i=0;i<1600;i++)x.fillRect(r()*W,r()*H,1.6,1.6);x.restore();};
 /* canvas letters need their fonts */
-RMC.fonts=(document.fonts&&document.fonts.load?Promise.all(['500 40px "Orbit-Hand"','600 40px Fredoka','700 40px Fredoka'].map(f=>document.fonts.load(f).catch(()=>0))):Promise.resolve());RMC.ink=ink;RMC.star=star;
+RMC.fonts=(document.fonts&&document.fonts.load?Promise.all(['500 40px "Orbit-Hand"','600 40px Fredoka','700 40px Fredoka'].map(f=>document.fonts.load(f).catch(()=>0))):Promise.resolve());
 }
