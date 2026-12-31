@@ -1789,6 +1789,26 @@ body:has(#frPan:not([hidden])) #bpTip{display:none}
 #bpTip .wtOn svg,#bpTip.frT .wtOn svg,.wtP .wtOn svg{color:#4fb8ff}.wtP{margin:0 0 6px}.wtP small{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--mut)}.wtP svg{width:18px;height:18px;flex:none;color:#6b6880}
 /* the car's boot: out with the picnic basket (13zy-car-picnic) */
 #frPan .frPic{align-self:flex-start;padding:9px 18px;font-size:17px;background:#ffd83a;border:3px solid #14112b;border-radius:15px;box-shadow:0 3px 0 #14112b}#frPan .frPic:hover{filter:brightness(1.06)}#frPan .frPic:active{transform:translateY(2px);box-shadow:0 1px 0 #14112b}
+/* flying out together (13zy-co-9out-0trip.js): the card that asks, and who comes along. Paper, ink and hand as on the page "Friends" */
+#coOut,#coOutS{--u:clamp(.72px,calc(100vh / 1080),2.2px);--cr:#f6ecd2;--ink:#14112b;--yel:#ffd24a;--rd:#e8523f;--hand:"Orbit-Hand",Fredoka,system-ui;font-family:var(--hand)}
+#coOut{position:fixed;inset:0;z-index:58;display:grid;place-items:center;pointer-events:none}#coOut[hidden],#coOutS[hidden]{display:none}
+#coOut .ob{position:relative;width:calc(620*var(--u));height:calc(300*var(--u));color:var(--ink);rotate:-1.2deg;pointer-events:auto;animation:coOutIn .32s cubic-bezier(.3,1.5,.5,1)}@keyframes coOutIn{from{transform:translateY(60%) rotate(7deg);opacity:0}to{transform:none;opacity:1}}
+#coOut svg{display:block;overflow:visible;width:100%;height:100%}#coOut .op{position:absolute;inset:0}
+#coOut .or{position:absolute;right:calc(-62*var(--u));top:calc(-74*var(--u));width:calc(150*var(--u));height:calc(250*var(--u));rotate:17deg}
+#coOut .of{position:absolute;left:calc(22*var(--u));bottom:calc(20*var(--u));width:calc(158*var(--u));height:calc(243*var(--u))}#coOut .coDisc{display:block;position:relative;width:100%;height:100%}#coOut .coDisc canvas{position:absolute;left:0;top:25%;width:100%;height:auto}#coOut .coDisc .mo{fill:#ffd24a}#coOut .coDisc .cr{stroke:#14112b;stroke-opacity:.25}#coOut .coDisc svg{position:absolute;inset:0}
+#coOut .ot{position:absolute;left:calc(204*var(--u));right:calc(40*var(--u));top:calc(34*var(--u));bottom:calc(26*var(--u));display:flex;flex-direction:column}
+#coOut small{font-size:max(calc(27*var(--u)),15px);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(320*var(--u))}
+#coOut h2{margin:0;font:500 calc(74*var(--u))/1 var(--hand);letter-spacing:.005em;color:var(--ink);text-shadow:none;white-space:nowrap}
+#coOut .oq{display:flex;align-items:baseline;gap:calc(34*var(--u));margin-top:auto}
+#coOut button{margin:0;padding:0 calc(4*var(--u)) calc(9*var(--u));border:0;border-radius:0;background:none;box-shadow:none;clip-path:none;text-shadow:none;text-transform:none;letter-spacing:.01em;cursor:pointer;color:var(--ink);font:500 calc(56*var(--u))/1.05 var(--hand);white-space:nowrap}
+#coOut .oy{color:#c23a2a;background:linear-gradient(#c23a2a,#c23a2a) 0 100%/100% calc(5*var(--u)) no-repeat}#coOut .ox{font-size:max(calc(32*var(--u)),18px);opacity:.72}
+#coOut .oy:is(:hover,:focus-visible){color:#8f2417;rotate:-1.5deg}#coOut .ox:is(:hover,:focus-visible){opacity:1;color:#c23a2a}#coOut button:focus-visible{outline:none}
+#coOut .os{position:absolute;right:calc(34*var(--u));bottom:calc(30*var(--u));font:500 calc(46*var(--u))/1 var(--hand);opacity:.55}
+#coOutS{position:fixed;left:0;right:0;top:calc(12*var(--u));z-index:62;display:flex;flex-wrap:wrap;justify-content:center;gap:calc(10*var(--u));pointer-events:none}
+#coOutS span{padding:calc(4*var(--u)) calc(18*var(--u)) calc(7*var(--u));background:var(--ink);color:var(--cr);font-size:max(calc(27*var(--u)),15px);line-height:1.15;border-radius:calc(20*var(--u)) calc(16*var(--u)) calc(22*var(--u)) calc(14*var(--u))}
+#coOutS .yes{color:var(--yel)}#coOutS .no{opacity:.6;text-decoration:line-through}
+body.title #coOut,body.title #coOutS{display:none}
+@media (prefers-reduced-motion:reduce){#coOut .ob{animation:none}}
 /* friends on the same planet: the names over their heads and what they say (13zy-co-4people). The names look like a party's (z-party.css), the bubbles like the players' in the city (z-players.css) */
 #coNames{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
 #coNames span{position:absolute;left:0;top:0;width:max-content;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 9px 3px;border-radius:11px;border:2.5px solid #14112b;background:#ffd84a;color:#14112b;font:600 15px/1.15 Fredoka,system-ui,sans-serif;transform-origin:50% 100%}
