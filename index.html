@@ -1652,7 +1652,7 @@ body:is(.inrocket,.flying,.scoping,.title,.intro,.invopen,.wetout,.seacraft,.inr
 #menuWrap[hidden],#menu [hidden]{display:none!important}
 #menu{position:relative;width:90vw;height:90vh;color:var(--cr);font:500 calc(21*var(--u))/1.25 var(--hand);letter-spacing:.012em}
 /* what lies over the game while you walk or build steps aside */
-body.escOn :is(#top,#dock,#styPan,#walPan,#pathPan,#beltPan,#hotbar,#hotbarName,#cross,#minimap,#pinHud,#needs,#stam,#quests,#hpB,#enB,#buffs,#xpBar,#skHud,#aBub,#fpbar,#credits,#oxB,#jetB,#rhint){opacity:0!important}
+body.escOn :is(#top,#dock,#styPan,#walPan,#pathPan,#beltPan,#hotbar,#hotbarName,#cross,#minimap,#pinHud,#needs,#stam,#quests,#hpB,#enB,#buffs,#xpBar,#skHud,#aBub,#fpbar,#credits,#oxB,#jetB,#rhint,#mailChip,#coHud){opacity:0!important}
 #emWash{position:absolute;left:-4.4445%;top:-4.4445%;width:108.889%;height:108.889%;pointer-events:none}
 #emIn{position:absolute;inset:0;margin:0 auto;max-width:calc(1800*var(--u));padding:calc(44*var(--u)) calc(76*var(--u)) calc(40*var(--u)) calc(46*var(--u));display:grid;grid-template-columns:minmax(0,38fr) minmax(0,62fr);grid-template-rows:minmax(0,1fr);gap:calc(30*var(--u))}
 /* ---- the big words ---- */
@@ -1859,14 +1859,14 @@ body:has(#frPan:not([hidden])) #bpTip{display:none}
 /* ---- who's here: eight places ---- */
 .coSeats{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(10*var(--u)) calc(6*var(--u));margin-top:calc(18*var(--u))}
 .coSeat{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center;line-height:1.1}.coSeat.new{animation:coPop .35s cubic-bezier(.3,1.7,.5,1) backwards}
-.coDisc{position:relative;display:block;width:calc(122*var(--u));height:calc(141*var(--u))}.coDisc>svg{position:absolute;inset:0;width:100%;height:100%}.coDisc canvas{position:absolute;inset:0;width:100%;height:100%}
+.coDisc{position:relative;display:block;width:calc(122*var(--u));height:calc(187.7*var(--u));margin-top:calc(-46.7*var(--u));pointer-events:none}.coDisc .coWv{pointer-events:auto}.coDisc>svg{position:absolute;inset:0;width:100%;height:100%}.coDisc canvas{position:absolute;inset:0;width:100%;height:100%}
 .coDisc .mo{fill:#ead9a8}.coDisc .cr{stroke:#c9b173}
 .coSeat.none .mo{fill:none;stroke:var(--cr);stroke-width:6;stroke-dasharray:4 21;stroke-linecap:round;stroke-opacity:.34}
 .coSeat.out .mo{fill:none;stroke:#ead9a8;stroke-width:6;stroke-dasharray:18 16;stroke-linecap:round}.coSeat.out .cr{display:none}.coSeat.out canvas{opacity:.5}
 .coSeat b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:max(calc(27*var(--u)),14.5px);padding-bottom:.08em}
 .coSeat small{color:var(--dim);font-size:max(calc(20*var(--u)),12.5px)}.coSeat small:empty{display:none}
 #emPage #menuCo .coKick{color:var(--dim);font-size:max(calc(20*var(--u)),12.5px);background-image:none;padding:0 calc(4*var(--u)) calc(7*var(--u));opacity:.72}#emPage #menuCo .coKick:is(:hover,:focus-visible,.sure){color:var(--rd);background-image:var(--em-underr);opacity:1}
-.coDisc .coWv{position:absolute;left:92%;top:26%;width:calc(34*var(--u));height:calc(46*var(--u))}.coWv svg{width:100%;height:100%}.coWv path{stroke:var(--cr);stroke-opacity:.2}
+.coDisc .coWv{position:absolute;left:92%;top:45%;width:calc(34*var(--u));height:calc(46*var(--u))}.coWv svg{width:100%;height:100%}.coWv path{stroke:var(--cr);stroke-opacity:.2}
 [data-v="0"] .coWv{display:none}[data-v="3"] .coWv path,[data-v="2"] .coWv :is(.w1,.w2){stroke:var(--yel);stroke-opacity:1}[data-v="1"] .coWv .w1{stroke:var(--rd);stroke-opacity:1}
 .coHm{position:absolute;left:-6%;bottom:0;width:calc(44*var(--u));height:calc(44*var(--u))}
 .coFoot{display:flex;align-items:baseline;gap:calc(34*var(--u));margin-top:auto;padding:calc(14*var(--u)) calc(8*var(--u)) 0 calc(6*var(--u))}
@@ -1899,9 +1899,10 @@ body:has(#frPan:not([hidden])) #bpTip{display:none}
 #coHud #coTx{position:absolute;left:calc(26*var(--u));right:calc(26*var(--u));top:calc(17*var(--u));bottom:calc(17*var(--u));width:auto;height:auto;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:none;color:var(--ink);caret-color:#d8382e;font:500 calc(27*var(--u))/1.2 var(--hand);letter-spacing:.01em}
 #coTx::selection{background:var(--yel)}.coSay small{position:absolute;right:calc(18*var(--u));top:calc(-14*var(--u));padding:0 calc(8*var(--u));color:#fffaf0;background:#d8382e;border-radius:50%/46%;font-size:calc(18*var(--u))}.coSay small:empty{display:none}.coSay:has(small:not(:empty)) #coTx{right:calc(40*var(--u))}
 .coWho{display:grid;gap:calc(2*var(--u));margin-bottom:calc(8*var(--u))}.coW{display:flex;align-items:center;gap:calc(9*var(--u));height:calc(60*var(--u));padding:0 calc(2*var(--u)) 0 0;border:solid transparent;border-width:0 calc(40*var(--u)) 0 calc(14*var(--u));border-image:var(--co-ink) 0 56 0 18 fill stretch;font-size:calc(26*var(--u))}
-.coW .coDisc{width:calc(56*var(--u));height:calc(65*var(--u));margin-top:calc(-9*var(--u))}.coW .coHm{width:calc(24*var(--u));height:calc(24*var(--u))}.coW .coHm svg{width:100%;height:100%;display:block}.coW .coWv{width:calc(22*var(--u));height:calc(30*var(--u))}
+.coW .coDisc{width:calc(56*var(--u));height:calc(86*var(--u));margin-top:calc(-30*var(--u))}.coW .coHm{width:calc(24*var(--u));height:calc(24*var(--u))}.coW .coHm svg{width:100%;height:100%;display:block}.coW .coWv{width:calc(22*var(--u));height:calc(30*var(--u))}
 .coW.out :is(canvas,b){opacity:.5}.coW.out .mo{fill:none;stroke:#ead9a8;stroke-width:8;stroke-dasharray:18 16}.coW.out .cr{display:none}
-:is(body.title,body.intro,body.scoping,body.inrshot,body.inrplay,body.inrmagic,body.mbOn,body.wetout) #coHud,body:has(#menuWrap:not([hidden])) #coHud{opacity:0}
+:is(body.title,body.intro,body.scoping,body.inrshot,body.inrplay,body.inrmagic,body.mbOn,body.wetout) #coHud{opacity:0}
+#friendsSec .coDoorB{display:block;margin:0 0 12px;padding:8px 16px;border:1px solid rgba(127,246,255,.45);border-radius:10px;background:rgba(127,246,255,.1);color:#7ff6ff;font:700 16px/1.2 inherit;font-family:inherit;cursor:pointer}#friendsSec .coDoorB:hover{background:rgba(127,246,255,.22)}
 @media (prefers-reduced-motion:reduce){#menuCo *,#coHud *{animation:none!important;transition:none!important}}
 /* health bar, buffs, hit flash, knocked out, loot card, item drawings (12q7) */
 #hpB{position:fixed;left:86px;top:58px;z-index:8;display:none;align-items:center;pointer-events:none;font-family:Fredoka,system-ui,sans-serif}
@@ -3147,7 +3148,7 @@ body.luxslow canvas#c{filter:saturate(.55) hue-rotate(-14deg) contrast(1.06)}
 
 <div id="bigScr" hidden role="dialog" aria-label="Rocket screen"><div class="mon">
   <header><b>🛰 Rocket screen</b><span class="hbtns"><button id="bigCust" title="Colours, wings, windows, antenna and stickers">🎨 Customize</button><button id="bigFr" aria-pressed="false">👥 Friends</button><button id="bigX" aria-label="Close">✕</button></span></header>
-  <section id="friendsSec" hidden><h3>Friends' planets</h3><p class="storyNote">More friends will appear here once multiplayer arrives.</p><div id="bigFriends"></div></section>
+  <section id="friendsSec" hidden><h3>Friends' planets</h3><div id="bigFriends"></div></section>
   <button id="leaveB" hidden></button><section id="worldsSec"><h3>Worlds <span id="storyLeft"></span></h3><p class="storyNote">Every rocket level unlocks one story world. Choose carefully: the others stay locked until your next upgrade.</p><div id="bigWorlds"></div></section></div></div>
 <div id="alienWarn" aria-hidden="true"><canvas id="alienWarnCv" width="200" height="230"></canvas><div id="alienWarnB"></div></div>
 <nav id="dock" aria-label="Build menu">
