@@ -131,8 +131,14 @@ Events: n sound, w word, s shot (seen only; whether it hits is decided at the ho
 ### Hooks in other files (each does nothing alone)
 4people `there`, kind 'p' (same place) · 3visit `COV.own`, `back`, startFlight (doesn't hang up when COT is on) · 1core `CO.see` (st 'out'), `CO.may` · 13f `spartaNew`, `spSpawn`, `spartaTick` (as) · 13f2 `wzArmyTick` (as), `wzStrikeMe`, `wzHit` · 13f3 `wzSlam` · 13f4 `F`, begin/win/stop. Where a wrapper in 9out can do it, the file itself isn't touched.
 
-### For the Maze helper
-A world needs: `COT.W.maze = {clean, make, begin, end}`, a `COF.KIND` per sort of enemy, `COF.as(aim, …)` round each tick, `COF.ev` for doors, waves and throws. Cards, flights, landing, home, blows, pay and broken lines come from COT and COF.
+### The Maze (4maze.. files)
+- **Everybody is in the same layer as the host**: all above ground, or all in the same run of the Depths. Whoever stands at a hatch first starts a countdown (30 s, at once when all are there), then all go. Who arrives late or falls is put at the start of the floor; the run ends when all lie down.
+- **The host decides, each one is hit on his own screen.** The host's game moves every monster and mini boss, with `fp` = the friend it is after (COF.as). What a blow does is tested by each game against its own player only (at the host too), so a dodge counts as you see it, and no "you are hit" is sent.
+- Guests hold puppets in MZ.mons: place, wall, mode, phase and parts come from the host; the old code draws them (mzPose), and their voices follow the mode. No monster is made at a guest (mzSpawnOne, sleepers, patrols, waves are the host's).
+- A guest's blow works at once at his own screen, then the host does the same (part, damage, melee). XP: who hit it, or stands within 60 m.
+- mzLevel() is the host's for all out there.
+- Rooms stand in each game by themselves (built from the seed). Shared: the lairs (mini boss, gates), broken walls, sleepers. Chests are each player's own, so everybody gets his find once.
+- Things thrown, rings and stones: the event is sent, each game flies it and tests its own player.
 
 ## Steps
 1. Friends on your planet (now). 2. Building together. 3. Out together (War Zone, Maze, Red Monster: monsters live on the host's computer).
