@@ -37,11 +37,11 @@ def before():
 def first(d):
     """60 XP: his first landing ever on that planet, in this test (13zy-discover-xp)"""
     m=re.match(r'\.neon-orbit-profile\.xp: (\d+) > (\d+)$',d);return bool(m)and int(m[2])-int(m[1])==60
-def after(B,where='nhome',secs=100,but='-'):
-    ok=until(b,"!COV.on&&!flight&&!LND.on&&!ENG.cine&&(here()+(intro?' title':''))",where,secs);W=b("JSON.stringify([STORE.lock,!!WORLDS.friend,!!minis.get('friend'),document.body.classList.contains('visiting'),CO.role,ORB_ORDER.join(),COV.kept()])");q=json.loads(W)
+def after(B,where='nhome',secs=100,but='-',new=''):
+    ok=until(b,"!COV.on&&!flight&&!LND.on&&!ENG.cine&&(here()+(intro?' title':''))",where,secs);W=b("JSON.stringify([!!STORE.lock,!!WORLDS.friend,!!minis.get('friend'),document.body.classList.contains('visiting'),CO.role,ORB_ORDER.join(),COV.kept()])");q=json.loads(W)
     good=ok and q[:5]==[False,False,False,False,None]and q[5]==B[1]and q[6]is None
     if not good:say('   NOT as before:',W[:400],b(STATE))
-    b("if(!STORE.lock)saveProfile();1");D=[d for d in differ(B[0],json.loads(b('FRDown()')))if not OK.search(d)and not d.startswith(('.neon-orbit-'+but,'.neon-orbit-profile.pw.'+but))and not first(d)];say('   his own game:',('the same' if not D else ' | '.join(D[:12])));return good and not D
+    b("if(!STORE.lock)saveProfile();1");D=[d for d in differ(B[0],json.loads(b('FRDown()')))if not OK.search(d)and not d.startswith(('.neon-orbit-'+but,'.neon-orbit-profile.pw.'+but))and not first(d)and not(new and re.search(new,d))];say('   his own game:',('the same' if not D else ' | '.join(D[:12])));return good and not D
 def visit(secs=100,land=True):
     if a("CO.role||''")!='host':a('CO.open()');
     until(a,'CO.st','open',20);c=a("CO.see().code");b(f"CO.visit('{c}')")
@@ -125,8 +125,10 @@ def wild():
 @case
 def crash():
     """his game breaks off in the middle of a visit, without a word; he starts it again: his own is whole. He comes back at once and has his old place, the host has him once"""
-    B=before();ok=[visit()];out();b('LINE_WIRE.cut(1e9);1');time.sleep(1);post('/b/again');tools(b);say('   started again:',b("FRDsmall('Cobble')"));live();ok.append(after(B))
-    n=a("JSON.stringify([CO.P.size,CO.see().who.map(p=>p.st||p.n)])");ok.append(visit());time.sleep(1);say('   at the host, before and after:',n,a("JSON.stringify([CO.P.size,CO.see().who.map(p=>p.st||p.n),TL.slice(-4)])"));ok.append(a('CO.P.size')=='1');b('CO.home()');return after(B)and all(ok)
+    B=before();ok=[visit()];out();b('LINE_WIRE.cut(1e9);1');time.sleep(1);post('/b/again');tools(b);say('   started again:',b("FRDsmall('Cobble')"));live()
+    NEW=r": (null|0|\[\]) > |\.skyT: |\.xp: "# a game started anew adds things, it loses none
+    ok.append(after(B,new=NEW))
+    n=a("JSON.stringify([CO.P.size,CO.see().who.map(p=>p.st||p.n)])");ok.append(visit());time.sleep(1);say('   at the host, before and after:',n,a("JSON.stringify([CO.P.size,CO.see().who.map(p=>p.st||p.n),TL.slice(-4)])"));ok.append(a('CO.P.size')=='1');b('CO.home()');return after(B,new=NEW)and all(ok)
 @case
 def built():
     """the host builds a house, pulls its walls, raises the ceiling, lays a pool, a power line, a path and takes it all down again while his friend stands there: both have the same, and both see the same"""

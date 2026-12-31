@@ -1745,7 +1745,7 @@ function landY(d,st=state){if(!st)return 0;const n=_lyN.copy(d).normalize(),of=(
   if(st.atlV)return Math.max(-.35,-atlField().at(n));if(st.bolV)return of(bolField(),bolRaw);if(st.magV)return of(magField(),magRaw);if(st.mecV)return of(mecField(),mecRaw);if(st.inkV)return inkH(n);
   if(st.mine){const M=st.mine;if(!M.st)Object.defineProperty(M,'st',{value:st,enumerable:false,configurable:true});return mineH(n,M);}return 0;}
 function makeItem(rec){const g=ITEM_BY[rec.type].make(rec);
-  if(rec.lot){const c=itemC(rec);if(ITEM_BY[rec.type].wall){const o=paintWallOff(rec);c[0]+=o[0];c[1]+=o[1];}frameOnLot(g,LF.get(rec.lot),c[0],c[1],lotY(rec)+(rec.y||0)+(rec.hy||0),rec.rot||0);}else freeFrame(g,new V3(...rec.p),new V3(...rec.f),(rec.y||0)+(rec.type==='wreck'&&rec.land?landY(new V3(...rec.p)):0));return g;}
+  if(rec.lot){const c=itemC(rec);if(ITEM_BY[rec.type].wall){const o=paintWallOff(rec);g.userData.woff=o+'';c[0]+=o[0];c[1]+=o[1];}frameOnLot(g,LF.get(rec.lot),c[0],c[1],lotY(rec)+(rec.y||0)+(rec.hy||0),rec.rot||0);}else freeFrame(g,new V3(...rec.p),new V3(...rec.f),(rec.y||0)+(rec.type==='wreck'&&rec.land?landY(new V3(...rec.p)):0));return g;}
 const stoneTex=tex(cv(256,256,draw.stone)),grateTex=tex(cv(256,256,draw.grate));for(const t of[stoneTex,grateTex])t.wrapS=t.wrapT=THREE.RepeatWrapping;
 const bermTex=tex(cv(256,256,(x,w,h)=>{x.fillStyle='#4e7a2e';x.fillRect(0,0,w,h);for(let i=0;i<5000;i++){const g=Math.random();x.fillStyle=g<.5?`rgba(${70+Math.random()*40},${120+Math.random()*50},${40+Math.random()*20},.8)`:g<.85?`rgba(40,${80+Math.random()*30},25,.7)`:`rgba(${110+Math.random()*40},${85+Math.random()*25},${50+Math.random()*20},.6)`;x.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*2,2+Math.random()*4);}}));bermTex.wrapS=bermTex.wrapT=THREE.RepeatWrapping;
 const FOUND={earth:new THREE.MeshStandardMaterial({map:stoneTex,roughness:.95}),cyber:new THREE.MeshStandardMaterial({map:grateTex,roughness:.4,metalness:.7})};FOUND.desert=new THREE.MeshStandardMaterial({map:stoneTex,color:0xd9cfc0,roughness:.85,metalness:.05});/* the desert city's lots: pale paved stone */
@@ -18962,6 +18962,7 @@ function houseRedo(){if(!state||WL.mini||typeof LND==='object'&&LND.defer)return
     for(const k of[...objs[kind].keys()])if(!state[kind][k]){hit.add(k.split('|')[0]);removeObj(kind,k);n++;}
     for(const[k,r]of Object.entries(state[kind])){if(!LF.has(r.lot))continue;const s=sig(r,k),o=objs[kind].get(k);if(o&&o.userData.hs===s)continue;/* the first time after a full rebuild nothing is marked yet: see houseMark */if(o)removeObj(kind,k);addObj(kind,k,r);const q=objs[kind].get(k);if(q)q.userData.hs=s;hit.add(r.lot);n++;}}
   /* a roof's gables wear the wall below */for(const[k,it]of Object.entries(state.items))if(it.type==='roof'&&hit.has(it.lot)&&objs.items.has(k)){const s=roofWallId(it)+'';const o=objs.items.get(k);if(o.userData.hsR===undefined)o.userData.hsR=houseRedo.rw?.[k]??s;if(o.userData.hsR!==s){removeObj('items',k);addObj('items',k,it);const q=objs.items.get(k);if(q)q.userData.hsR=s;}}
+  /* what hangs on a wall hangs further out on logs: another wall behind it, another depth (paintWallOff, 12w) */if(hit.size)for(const[k,it]of Object.entries(state.items)){if(!hit.has(it.lot))continue;const o=objs.items.get(k);if(o&&o.userData.woff!==undefined&&o.userData.woff!==paintWallOff(it)+''){removeObj('items',k);addObj('items',k,it);}}
   if(state.bridges&&Object.keys(state.bridges).length)rebuildSky();if(state.fills&&Object.keys(state.fills).length)rebuildFills();if(!showAll||cutaway)BLT.walk=false;/* the kit's own look at its neighbours is done already */WL.v=DMV;return n;}
 /* what stands now is as it should be: write its text on it (while you're building, a little ahead of the first change) */
 function houseMark(ms=1e9){const t=performance.now();let M=null;for(const[kind,sig]of[['walls',(r,k)=>wallSig(r,k,M||(M=houseMark.v===DMV?houseMark.m:(houseMark.v=DMV,houseMark.m=endMap())))],['floors',floorSig]])for(const[k,o]of objs[kind]){if(o.userData.hs!==undefined)continue;const r=state[kind][k];if(r)o.userData.hs=sig(r,k);if(performance.now()-t>ms)return false;}
@@ -97626,7 +97627,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'0420fb0e7737',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'02a561d34674',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -97773,7 +97774,7 @@ let st0=null;const skySend=()=>{const s=JSON.stringify(skyNow());if(s!==st0){st0
 const skyOk=s=>{s=C.obj(s);return s?{i:C.int(s.i,0,ORB_ORDER.length-1),R:C.num(s.R,4,400,40),d:C.num(s.d,60,3600,480),t:C.num(s.t,0,1e10)}:null;};
 CO.kind('sky',{from:'host',clean:skyOk,do:s=>{if(COW.sk)Object.assign(COW.sk,{t:s.t,d:s.d});}});
 /* ================= cleaning what comes in ================= */
-const KEY=/^[\w|,.:;~+\-#@^ /]{1,90}$/,vec=(a,n=3)=>Array.isArray(a)&&a.length>=n&&a.every(x=>typeof x==='number'&&isFinite(x))?a:null,unit=a=>{if(!vec(a))return null;const l=Math.hypot(a[0],a[1],a[2]);return l>.05&&l<50?Math.abs(l-1)<1e-6?a.slice(0,3):[a[0]/l,a[1]/l,a[2]/l]:null;};
+const KEY=/^[\w|,.:;~+\-#@^ /]{1,90}$/,vec=(a,n=3)=>Array.isArray(a)&&a.length>=n&&a.every(x=>typeof x==='number'&&isFinite(x))?a:null,unit=a=>{if(!vec(a))return null;const l=Math.hypot(a[0],a[1],a[2]);return l>.05&&l<50?Math.abs(l-1)<2e-5/* five decimals are what the game writes: such a one stays as it is */?a.slice(0,3):[a[0]/l,a[1]/l,a[2]/l]:null;};
 const has=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k),tile=v=>Number.isFinite(v)&&Math.abs(v)<=90,lv=v=>v==null||Number.isInteger(v)&&v>=-1&&v<=20;
 const fits={lots:r=>{r.c=unit(r.c);r.ex=vec(r.ex);return r.c&&r.ex&&Number.isInteger(r.w)&&Number.isInteger(r.h)&&r.w>0&&r.h>0&&r.w<=64&&r.h<=64;},
   walls:r=>typeof r.lot==='string'&&tile(r.i)&&tile(r.j)&&lv(r.l)&&(has(WALL_BY,r.style)||typeof WL_OLD!=='undefined'&&has(WL_OLD,r.style)),floors:r=>typeof r.lot==='string'&&tile(r.i)&&tile(r.j)&&lv(r.l)&&has(FLOOR_BY,r.style),
