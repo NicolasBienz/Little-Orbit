@@ -41,7 +41,7 @@ s:{cl:v=>v===0||ids.test(v)?v:undefined,ok:(q,v,by,n)=>{const w=TT.get(n);if(v==
 /* ---- cupboard doors: opened and shut by `fronts` ---- */
 f:{cl:v=>v===0||v===1?v:undefined,ok:(q,v,by)=>{const[k,i]=cut(q);return/^\d\d?$/.test(i)&&(!here1()||opnHas(k)&&near(by,wpos('items',k)))?v:undefined;},on:()=>{fr=0;}},
 /* ---- the lift ---- */
-l:{cl:v=>Array.isArray(v)?[C.int(v[0],0,30),C.int(v[1],0,1e6)]:undefined,ok:(k,v,by)=>{const p=wpos('items',k),a=typeof COP!=='undefined'&&COP.at(by);return p&&a&&it(k).type==='elevator'&&_a.copy(a.p).angleTo(p)*R<5?v:undefined;},on:(k,v)=>{const r=it(k);if(r&&r.type==='elevator')soft(wpos('items',k),()=>ELV.ask(r,v[0]));}},
+l:{cl:v=>v?Array.isArray(v)?[C.int(v[0],0,30),C.int(v[1],0,1e6)]:undefined:0,ok:(k,v,by)=>{const p=wpos('items',k),a=COP.at(by);return v&&p&&a&&it(k).type==='elevator'&&_a.copy(a.p).angleTo(p)*R<5?v:undefined;},on:(k,v)=>{const r=it(k);if(v&&r&&r.type==='elevator')soft(wpos('items',k),()=>ELV.ask(r,v[0]));}},
 /* ---- music ---- */
 m:{cl:v=>{if(v===0)return 0;v=C.obj(v);if(!v||typeof v.k!=='string')return undefined;const o={k:v.k,s:C.int(v.s,0,40),t:C.num(v.t,0,1e14)};if(C.obj(v.c)){const S=PNET.song(v.c.song,0);if(S)o.c={n:C.txt(v.c.n,28)||'Song',song:S,c:/^#[0-9a-f]{3,8}$/i.test(v.c.c)?v.c.c:'#ffcf4a',p:/^\w{1,12}$/.test(v.c.p)?v.c.p:'note',by:C.txt(v.c.by,24)};}return o;},
   ok:(q,v,by)=>{if(!here1())return undefined;const now=TT.get('m|');if(v===0)return now&&near(by,wpos('items',now.k))?0:undefined;const r=it(v.k);if(!r||r.bp||!PLAYS.has(r.type)||v.s>5+(r.tapes||[]).length||!near(by,wpos('items',v.k)))return undefined;return tape({k:v.k,s:v.s,t:Math.max(CO.now()-3000,Math.min(CO.now()+1500,v.t))});},

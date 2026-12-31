@@ -97668,7 +97668,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'ef973afcfc27',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'ee2816a10795',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -97835,14 +97835,15 @@ CO.kind('ch',{from:'host',clean:d=>{d=C.obj(d);if(!d||!Number.isInteger(d.n)||!A
 /* ================= the guest: changes ================= */
 let L=null;/* what stands here when all is right: table → key → text */
 const redo=new Set(),lotRedo=new Set(),learn=new Set(),calm=new Map();let house=0,sky1=0,fill1=0,big=0,wet=0,path1=0,line1=0,mark=0,com=0,heal=null,busy=0;
-COW.calm=(k,ms=2500)=>calm.set(k,performance.now()+ms);
+/* asked just before the guest changes something himself. What stands here isn't learnt yet (he has only just landed)? Then what the host said about it is kept, or his own change would be learnt as the truth */
+const said=new Map();COW.calm=(k,ms=2500)=>{calm.set(k,performance.now()+ms);const r=state.items[k],q='items\n'+k;if(r&&(!L||learn.has(q))&&!said.has(q)){const s=textOf('items',r);if(s!==undefined)said.set(q,s);}};
 /* the friends' rockets: nothing wild stands in them. One has come or gone: the cells round it are worked out again */
 {const V=a=>new V3(...a).normalize(),all=()=>CO.role?[...CO.P.values()].filter(p=>p.rk).map(p=>V(p.rk.p)):[];let was=[],late=0;
  WCL.no=st=>(CO.role==='guest'?st.visit==='friend':CO.role==='host'&&(st.visit||'home')===CO.hid0)?all().map(d=>[d,4.45]):[];
  const look=()=>{if(!state||flight||LND.on){late=1;return;}late=0;const L=all(),far=(d,M)=>!M.some(e=>e.distanceTo(d)*R<.5),D=[...L.filter(d=>far(d,was)),...was.filter(d=>far(d,L))];was=L;for(const d of D)try{WCL.round(d,6);}catch(e){console.error('friends wild',e);}};
  for(const e of['rk','leave','there','end'])CO.when(e,look);CO.tick.push(()=>{if(late)look();});}
 /* the planet he stands on is this one from now on */
-COW.live=(n)=>{COW.next=n+1;for(const k of[...COW.wait.keys()])if(k<=n)COW.wait.delete(k);redo.clear();lotRedo.clear();learn.clear();calm.clear();house=sky1=fill1=big=wet=path1=line1=mark=com=0;L=null;heal=null;COW.ready=1;};
+COW.live=(n)=>{COW.next=n+1;for(const k of[...COW.wait.keys()])if(k<=n)COW.wait.delete(k);redo.clear();lotRedo.clear();learn.clear();said.clear();calm.clear();house=sky1=fill1=big=wet=path1=line1=mark=com=0;L=null;heal=null;COW.ready=1;};
 const LABEL=new Set(['rs','rn','bz','bn','lb','n','name','rm','sale','owner']);
 const into=(o,r)=>{for(const k of Object.keys(o))if(!(k in r))delete o[k];return Object.assign(o,r);};
 /* what's gone of the wild things, as the host has it (cell → numbers, 12p5) */
@@ -97878,11 +97879,11 @@ function*watch(){for(;;){let n=0;for(const t of TAB){const M=L.get(t),X=state[t]
 CO.tick.push(dt=>{
   if(CO.role==='host'){if(!T)return;let any=0;for(const p of CO.P.values())if(p.w)any=1;if(!any){T=B=at=null;return;}const st=src();if(full&&st){full=0;whole(st);}else if(at)at.next();if((slow+=dt)>.1){slow=0;send();skySend();}return;}
   if(!CO.at()||!COW.ready||flight||!state||state.visit!=='friend')return;const now=performance.now();for(const[k,t]of calm)if(now>t)calm.delete(k);
-  let n=0;while(COW.wait.has(COW.next)&&n<3000){const c=COW.wait.get(COW.next);COW.wait.delete(COW.next++);for(const[t,k,r]of c){n++;try{put(t,k,r);}catch(e){console.error('friends',t,k,e);}learn.add(t+'\n'+k);calm.delete(k);}}
+  let n=0;while(COW.wait.has(COW.next)&&n<3000){const c=COW.wait.get(COW.next);COW.wait.delete(COW.next++);for(const[t,k,r]of c){n++;try{put(t,k,r);}catch(e){console.error('friends',t,k,e);}learn.add(t+'\n'+k);said.delete(t+'\n'+k);calm.delete(k);}}
   /* a landing sets its things out by itself first */if(LND.on||LND.q.length){busy=.5;return;}
   if(big||lotRedo.size||house||sky1||fill1||wet||path1||line1||redo.size)draw(7);if(com&&(COW.ct=(COW.ct||0)+dt)>.2&&!redo.size){COW.ct=0;com=0;try{commit();}catch(e){console.error('friends',e);}busy=.15;return;}
   if((busy-=dt)>0||com||redo.size)return;
-  if(!L){learnAll();learn.clear();heal=watch();return;}if(learn.size){for(const q of learn){const i=q.indexOf('\n'),t=q.slice(0,i),k=q.slice(i+1),M=L.get(t);if(t==='*'){if(k!=='wild')M.set(k,JSON.stringify(state[k]));continue;}const r=(state[t]||{})[k],s=r&&textOf(t,r);if(s===undefined)M.delete(k);else M.set(k,s);}learn.clear();}
+  if(!L){learnAll();for(const[q,s]of said)if(L.get('items').has(q.slice(6)))L.get('items').set(q.slice(6),s);said.clear();learn.clear();heal=watch();return;}if(learn.size){for(const q of learn){const i=q.indexOf('\n'),t=q.slice(0,i),k=q.slice(i+1),M=L.get(t);if(t==='*'){if(k!=='wild')M.set(k,JSON.stringify(state[k]));continue;}const r=(state[t]||{})[k],s=r&&(said.get(q)||textOf(t,r));if(s===undefined)M.delete(k);else M.set(k,s);}learn.clear();said.clear();}
   if(heal)heal.next();});
 {const c0=commit;commit=function(){const r=c0.apply(this,arguments);if(T)full=1;return r;};}
 CO.when('end',()=>COW.end());CO.when('start',()=>{st0=null;COW.wait.clear();COW.heals=0;COW.sent=0;COW.sick.clear();COW.restless.clear();});
@@ -97906,9 +97907,9 @@ CO.when('join',id=>{if(CO.role==='host'&&last)CO.send('sn',JSON.parse(last),{to:
 CO.when('end',()=>{last='';COW.seen=null;WRM.v++;});
 CO.kind('sn',{from:'host',clean:d=>{const o=CO.C.obj,has=(m,k)=>!!m&&Object.hasOwn(m,k);d=o(d);if(!d)return null;const c={},w={},k={},g={},r={},A=o(d.c)||{},B=o(d.w)||{},C=o(d.r)||{},u=typeof d.u==='string'&&/^[0-3]{0,40}\*?$/.test(d.u)?d.u:'';
   for(const i of Object.keys(A).slice(0,60))if(/^\w{1,24}$/.test(i)&&typeof A[i]==='string'){const q=c[i]={};for(const u of UPG)if(A[i].split(',').includes(u.id))q[u.id]=1;}
-  for(const i of Object.keys(B).slice(0,60))if(has(GUN.L,i)||has(WPN.W,i)||has(USE,i)&&wrmKind(i)){w[i]=1;if(typeof B[i]==='string'&&B[i]&&tkOf(i,B[i]))k[i]=B[i];}
+  for(const i of Object.keys(B).slice(0,60))if(has(GUN.L,i)||has(WPN.W,i)||has(USE,i)&&wrmKind(i)){w[i]=1;if(typeof B[i]==='string'&&B[i]&&tkOf(i,B[i]))k[i]=tkOf(i,B[i]).id;}
   if(Array.isArray(d.g))for(const i of d.g.slice(0,80))if(typeof i==='string'&&has(GUN.L,i))g[i]=1;
-  for(const i of Object.keys(C).slice(0,80))if(has(GUN.L,i)||has(WPN.W,i)){r[i]=1;if(typeof C[i]==='string'&&C[i]&&tkOf(i,C[i]))k[i]=C[i];}
+  for(const i of Object.keys(C).slice(0,80))if(has(GUN.L,i)||has(WPN.W,i)){r[i]=1;if(typeof C[i]==='string'&&C[i]&&tkOf(i,C[i]))k[i]=tkOf(i,C[i]).id;}
   return{c,w,k,g,r,u,m:Number.isInteger(d.m)?Math.max(0,Math.min(5,d.m)):0};},do:d=>{const u=COW.seen&&COW.seen.u||'';COW.seen=d;WRM.v++;if(d.u!==u&&state.visit==='friend')for(const k in state.items)if(state.items[k].type==='dtrophy'&&objs.items.get(k)){removeObj('items',k);addObj('items',k,state.items[k]);}}});
 }
 /* ---------- friends: the host's window is covered or minimized ----------
@@ -98419,7 +98420,7 @@ s:{cl:v=>v===0||ids.test(v)?v:undefined,ok:(q,v,by,n)=>{const w=TT.get(n);if(v==
 /* ---- cupboard doors: opened and shut by `fronts` ---- */
 f:{cl:v=>v===0||v===1?v:undefined,ok:(q,v,by)=>{const[k,i]=cut(q);return/^\d\d?$/.test(i)&&(!here1()||opnHas(k)&&near(by,wpos('items',k)))?v:undefined;},on:()=>{fr=0;}},
 /* ---- the lift ---- */
-l:{cl:v=>Array.isArray(v)?[C.int(v[0],0,30),C.int(v[1],0,1e6)]:undefined,ok:(k,v,by)=>{const p=wpos('items',k),a=typeof COP!=='undefined'&&COP.at(by);return p&&a&&it(k).type==='elevator'&&_a.copy(a.p).angleTo(p)*R<5?v:undefined;},on:(k,v)=>{const r=it(k);if(r&&r.type==='elevator')soft(wpos('items',k),()=>ELV.ask(r,v[0]));}},
+l:{cl:v=>v?Array.isArray(v)?[C.int(v[0],0,30),C.int(v[1],0,1e6)]:undefined:0,ok:(k,v,by)=>{const p=wpos('items',k),a=COP.at(by);return v&&p&&a&&it(k).type==='elevator'&&_a.copy(a.p).angleTo(p)*R<5?v:undefined;},on:(k,v)=>{const r=it(k);if(v&&r&&r.type==='elevator')soft(wpos('items',k),()=>ELV.ask(r,v[0]));}},
 /* ---- music ---- */
 m:{cl:v=>{if(v===0)return 0;v=C.obj(v);if(!v||typeof v.k!=='string')return undefined;const o={k:v.k,s:C.int(v.s,0,40),t:C.num(v.t,0,1e14)};if(C.obj(v.c)){const S=PNET.song(v.c.song,0);if(S)o.c={n:C.txt(v.c.n,28)||'Song',song:S,c:/^#[0-9a-f]{3,8}$/i.test(v.c.c)?v.c.c:'#ffcf4a',p:/^\w{1,12}$/.test(v.c.p)?v.c.p:'note',by:C.txt(v.c.by,24)};}return o;},
   ok:(q,v,by)=>{if(!here1())return undefined;const now=TT.get('m|');if(v===0)return now&&near(by,wpos('items',now.k))?0:undefined;const r=it(v.k);if(!r||r.bp||!PLAYS.has(r.type)||v.s>5+(r.tapes||[]).length||!near(by,wpos('items',v.k)))return undefined;return tape({k:v.k,s:v.s,t:Math.max(CO.now()-3000,Math.min(CO.now()+1500,v.t))});},
@@ -100011,7 +100012,7 @@ H.peek={w:(F,E)=>E.you<14?1.4:.5,go(F){F.hn=5+2*rn();},do(F,E){quiet(F);F.vT=.25
 H.doze={w:(F,E)=>E.day<.3?14:0,go(F){F.hn=25+25*rn();},do(F,E){quiet(F);F.vT=.25;if(!F.avoid)F.turnT=.12;F.yT=bed(F)+.22;if(WFL.t>(F.dt0||0)){F.dt0=WFL.t+4+4*rn();bub(F,1);}return F.hk<F.hn&&E.day<.4;},pose(F,P){const k=sm(1,4,F.hk);P.still=.93*k;P.bl=k>.6?1:0;P.roll=.22*k+.05*Math.sin(F.hk*.7);P.amp=.035*(1-.75*k);P.fold=1-.08*k*(1+Math.sin(F.hk*.9));P.up=.02*k*Math.sin(F.hk*.9);P.pitch=-.08*k;}};
 /* you: a look at you from the nearest deep water */
 const shore=(F,o)=>{for(let k=0;k<=5;k+=.5){o.copy(E.Y).lerp(F.p,Math.min(1,k/Math.max(.5,far(F,E.Y)))).normalize();if(fishDepthOk(o))return true;if(k>far(F,E.Y))break;}return false;};
-H.come={w:(F,E)=>E.you<9&&E.still>1.5-WFL.know&&!E.shy?3+4*WFL.know:0,go(F){F.at=F.at||V();if(!shore(F,F.at))return false;F.hn=6+8*rn()+6*WFL.know;},do(F,E){quiet(F);if(E.shy||E.you>11)return false;if(F.hk%1<.05&&!shore(F,F.at))return false;const d=far(F,F.at);if(d>.9)steer(F,F.at,.55);else{F.vT=.25;steer(F,E.Y,.25,1.6);}F.yT=-.52;return F.hk<F.hn;},pose(F,P){if(far(F,F.at)<1){P.still=.8;P.look=[cl(head(F,E.Y),-1.4,1.4),.8];P.roll=.22*Math.sin(F.hk*1.1);P.flap=0;}}};
+H.come={w:(F,E)=>E.you<9&&E.still>1.5-WFL.know&&!E.shy?3+4*WFL.know:0,go(F){F.at=F.at||V();if(!shore(F,F.at))return false;F.hn=6+8*rn()+6*WFL.know;},do(F,E){quiet(F);if(E.shy||E.you>11)return false;if(F.hk%1<.05&&!shore(F,F.at))return false;const d=far(F,F.at);if(d>.9)steer(F,F.at,.55);else{F.vT=.25;steer(F,E.Y,.25,1.6);}F.yT=-.52;return F.hk<F.hn;},pose(F,P){if(E.Y/* nobody on foot: climbing in, landing */&&far(F,F.at)<1){P.still=.8;P.look=[cl(head(F,E.Y),-1.4,1.4),.8];P.roll=.22*Math.sin(F.hk*1.1);P.flap=0;}}};
 H.flee={w:()=>0,go(F){F.hn=1.6+rn();},do(F){quiet(F);if(!F.avoid&&E.Y){const a=head(F,E.Y);F.turnT=cl((a>0?a-3.14:a+3.14)*2,-2.4,2.4);}F.vT=2.3*sm(F.hn,.4,F.hk)+.5;F.yT=bed(F)+.25;return F.hk<F.hn;},pose(F,P){P.amp=.10;}};
 /* ---- out of the water to your hand ---- p 0 swims there, 1 up, 2 hovers, 3 takes it, 4 back down */
 H.hand={w:()=>0,go(F){if(WFL.eat&&WFL.eat!==F)return false;F.at=F.at||V();if(!shore(F,F.at)||far(F,E.Y)>6&&F.at.distanceTo(E.Y)*R>3.2)return false;F.hp=0;F.hn=30;F.lift=0;F.lp=F.lp||V();WFL.eat=F;},do(F,E,dt){quiet(F);const T=WFL.hp;

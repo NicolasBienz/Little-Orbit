@@ -26,6 +26,7 @@ Part of the project notes (index in CLAUDE.md). The plan and the interfaces: `to
 - Two saves with one name: `'neon-orbit-friend-v1'` is **Pip's planet**, not this.
 
 ## 13zy-co-2world.js (COW, the planet as a parcel, and what changes on it)
+- `COW.calm(k)` is called BEFORE the guest changes a thing himself: while nothing has been learnt yet (the first second after a landing) it keeps what the host said about it, or the guest's own change would be learnt as the truth and stay (13zy-co-2world; use.py `late`).
 - The host's game never says "I built this": it keeps the text of every record and looks what reads differently, some hundred a frame and everything after `commit()`. A new table in `state` that others should see: put it into `TAB` (with a check in `fits`, and how it's drawn in `put`), a single value into `ONE` (check in `one1`).
 - What a kind of thing changes by itself all the time (a battery's charge) goes into `QUIET`, or it's sent for ever: `COW.stat().restless` lists such kinds. `tools/friends/things.py` puts one of all 431 kinds down and looks: none on 31 December 2026.
 - The guest's own game may change nothing for good: `watch()` puts back what differs (`COW.stat()`: `heals`, `sick` = it does it again and again). `COW.free` = kinds that are his own.
