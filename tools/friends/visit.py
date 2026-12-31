@@ -123,6 +123,11 @@ def wild():
     a("for(const k in state.items)if(k.startsWith('wz')){const r=state.items[k];if(r.lt)r.lt-=7e4;if(r.t0>1)r.t0=1;}1");time.sleep(1.5);diff('grown back');look('there',L[1]);go(b,L[-1]);time.sleep(2);go(b,L[0]);look('back at the first place',L[0],was=x)
     say('   put right at his place:',b('JSON.stringify([COW.stat().heals,COW.stat().sick])'));a("CO.shut();1");return after(B)and all(ok)
 @case
+def crash():
+    """his game breaks off in the middle of a visit, without a word; he starts it again: his own is whole. He comes back at once and has his old place, the host has him once"""
+    B=before();ok=[visit()];out();b('LINE_WIRE.cut(1e9);1');time.sleep(1);post('/b/again');tools(b);say('   started again:',b("FRDsmall('Cobble')"));live();ok.append(after(B))
+    n=a("JSON.stringify([CO.P.size,CO.see().who.map(p=>p.st||p.n)])");ok.append(visit());time.sleep(1);say('   at the host, before and after:',n,a("JSON.stringify([CO.P.size,CO.see().who.map(p=>p.st||p.n),TL.slice(-4)])"));ok.append(a('CO.P.size')=='1');b('CO.home()');return after(B)and all(ok)
+@case
 def built():
     """the host builds a house, pulls its walls, raises the ceiling, lays a pool, a power line, a path and takes it all down again while his friend stands there: both have the same, and both see the same"""
     a(open(f'{ROOT}/tools/friends/host.js',encoding='utf-8').read());B=before();ok=[visit()];out();D=json.loads(a('FRDland(1)'))[0];at=a(f'HSTat({D})')
