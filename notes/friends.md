@@ -2,6 +2,18 @@
 
 Part of the project notes (index in CLAUDE.md). The plan and the interfaces: `tools/friends/PLAN.md`; the headers of the source files are the manuals.
 
+## 13zy-co-0line.js (LINE, the direct line)
+- Two computers find each other at public meeting points (`LINE.points`: PeerJS cloud, WebTorrent trackers, MQTT test brokers), sealed with a key made from the code, then talk directly (WebRTC). No server of ours, no relay: with some pairs of routers (each of them giving another door to everybody) there is no way, that's `failed`, `noline`. A TURN server could be added to `LINE.ice`.
+- SALT, ROUNDS, the seals and the letters knock/here/offer/answer must stay the same in every version, or an old and a new game can't even tell each other that they don't fit.
+- A hello over 12,000 letters arrives as `{}` (then the host says 'version' to everybody): keep the look in it small.
+- `r`: small messages overtake big ones (from 16 KB on). Breaks lose nothing; the host doesn't hear of them.
+- Somebody can't get through: `LINE.tell()` = what happened, without addresses or names. "up" stands at the meeting points that answered, "found by", "offers 1 host home, 1 srflx" (srflx missing = the STUN servers didn't answer: UDP is blocked), "answer", "line stands".
+- Our app's name stands in the browser's User-Agent, which every meeting point gets with the connection (the page's address doesn't: the sockets are opened in a sandboxed frame's worker). Only a new installer can change that (`app.userAgentFallback` in desktop/main.js).
+- A direct line shows both sides each other's internet address: whoever gets the code can see it.
+- **Two computers in one home** (`G.same` true when he and the host go out by the same address): our app hides the address at home behind a name, and Windows' firewall lets such names in only if the game was allowed in it, on both computers. Tried out with a firewall of the same rules on both sides (Linux, not Windows itself): 'noline'. The switch `app.commandLine.appendSwitch('disable-features','WebRtcHideLocalIpsWithMdns')` in desktop/main.js ends it (line in 1 s), but takes a new installer on both. Until then the screen can say what to do when 'noline' comes with `G.same`.
+- Everything the line waits for goes by its own time (`vt`), which stands still while the page is too busy: a planet being built isn't silence.
+- Tests: `tools/friends/line/README.md`.
+
 ## 13zy-co-1core.js (CO, who is there and what may be sent)
 - Roles: `CO.role` 'host' or 'guest'; `CO.home1()` = the host stands on the planet he shows, `CO.at()` = the guest has landed there. Which planet that is: `CO.hid0` ('nhome', or 'home' in Creative and before New Home).
 - A new message: `CO.kind('xx', {from:'any'|'host', clean:(d,by)=>value or null, do:(d,by)=>{}})`. Whatever comes from another computer goes through `clean` first (`CO.C` has the helpers); a throw in it counts as null. The names of kinds are short, two letters each.
@@ -21,3 +33,88 @@ Part of the project notes (index in CLAUDE.md). The plan and the interfaces: `to
 - However he leaves, `back()` runs before anything is saved. A new way out of a planet (a film, a teleporter) has to end in `enterWorld`, which catches it.
 - Before he can start, everything that lies over the game is closed (`shut()`): a new film or menu must end when asked, or the visit waits 90 s and says 'busy'.
 - Tests: `tools/friends/visit.py PORT setup [case …]` (twelve ways of going and coming, and all keys), `tools/friends/things.py`, `tools/friends/world.js` (its header lists the helpers).
+
+## 13zy-co-5use: what one player uses, all of them see, hear and can use
+
+- **In the record** (lamp `sw`, tv, vacuum `off`, song, screen `lk.p`, fountain `fof`/`lk.sh`, window `op`, a door's `stay`): the host's use reaches everybody as every change does. A guest's click works at once at his place and goes to the host as a wish; `COW.OK` says which fields and values, he has to stand within 9 m, ten a second at most. A new thing with a switch: one `row([types],{field:check},{field:draw})` in `rows()`.
+- **Not in the save** (`COU.T`, the host decides, late arrivals ask for all of it): a door left open, who sits where, cupboard doors, the lift, the song and when it began, a performance.
+- **Quick messages**: pokes (one can get lost on a bad line), notes played by hand (each sent three times, heard 0.17 s later but in time).
+- Doors that open by themselves need no message: each game opens them for all players (`COU.W`, from `COP.at`).
+- The wrappers round other files' functions are put on when a line first opens (`wraps()`): files that sort after `13zy-co` assign some of them anew (`pokeGo`, `pokeAt`, `opnGo`), and single play stays without them.
+- The host is the clock of the music. When his own sound falls behind (a stalled page) he moves the start, the guests follow; his music never jumps.
+- Seats: the host decides, first come. The other gets up again and reads "Taken". Bath, toilet, sink, shower and instruments are seats too.
+- Host not on his planet: record wishes are refused, the guest reads "<name> is away".
+- `rec.wt` has two meanings: 1 = stands on a low wall (12wa2), a time = last use of a tap without pipes (12zt2). `wallTopsCheck` asks for `=== 1`; before that a tub used without pipes went to the storage.
+
+What a guest's right click does:
+
+| works, and everybody sees it | works for him alone | nothing, and no sign |
+|---|---|---|
+| doors, garage doors, gates, windows | telescope, viewers (bzview, scopes) | bed, pod (nobody sleeps the host's night away) |
+| lamps, light strips, nightstand | photo wall, arcade | fridge, chests, wardrobe's clothes, mailbox |
+| televisions, LED screens, vacuum, fountains (no coin) | rides (bgcarou, bgwheel) | kitchen stations, crafting, cauldron, first-aid kit |
+| cupboards, desks, nightstand fronts | paintings, statues: a closer look | telephone, laboratory, sorter, drill box, computers |
+| jukebox, record player, radio, music box (cassettes too) | books, papers, menus | weapon racks and stands, armour, trophies, car |
+| piano, guitar, drums, stage; seats | globe and mobile: spin | shops, stalls, tills, teleporters |
+| bath, toilet, sink, shower (one at a time) | | fireplace, solar panel, battery, reactor |
+| lift; all plain pokes (bells, clocks, toys, campfire...) | | ripe crops, animals, info boards |
+
+Not there: the drawer of `kcounter1` is unknown to late arrivals; a host with the sound off starts no music for the others; the radio doesn't go on to the next song while the host is away.
+
+Tests: `python3 tools/friends/use.py PORT join click doors seats music play hostile more late` (two pages of `tools/friends/serve.py`; `bad` first = 150 ms and a third of the quick messages lost). `join` takes over a minute, the others 10 to 45 s; two servers side by side go well.
+
+## 13zy-co-6crowd, 13zy-co-6crowdb: whatever lives on the host's planet, his guests see too
+
+Two files because one would be over 35 KB: `6crowd` = the frame, people, dishes, things, animals, monkey; `6crowdb` = placed things, belts, machines, robots. The header of each says how it works; tests: `tools/friends/crowd.sh PORT [diner|store|hotel|zoo|fac]`, then `CRW.*` (tools/friends/crowd.js) in both pages.
+
+### What is sent, what isn't
+
+| what | how | where |
+|---|---|---|
+| people of the diner, store, hotel, zoo, fair, bus stop and groups: place, looks, pose, what they hold and wear, where they sit | sent | KIND.p |
+| signs in the air over them (heart, star, what they want) | sent: as long as it stands / as an event | KIND.p `bub`, EV.b |
+| dishes on tables, counters, trays, worktops, how much is eaten | sent; a carried one is told once and goes along with who carries it | KIND.o `d` |
+| special things: chalkboard, open/closed board, order bags, cake, cards, side-job places, hotel signs and cart, zoo hats, decorations of a group, crates of the supplier, bus with its banner, piles of ready plates | sent by name (`userData.co`, what is written on it: `userData.tx`) | KIND.o `m`, `x` |
+| cooking film of the cooks | the guest runs the cooks' own code, told who cooks what since when | KIND.p `cook` |
+| fire, door, light, turning parts of kitchen things, rides, tills | sent when they change | KIND.z |
+| goods on the shelves of a store | sent: what lies there, at most 3 of a kind, never the stock | KIND.z `s`, COC.F |
+| animals of the enclosures, old herds, farm: place, direction, what they do | sent; the guest's own animals are moved like puppets (`A.co`), so they're as solid as at home | KIND.a |
+| Cool Ass Monkey (New Home only) | sent | KIND.k |
+| marmot and alien who go along with the host | sent as they stand, without their legs moving | KIND.o `pal.*` |
+| goods on belts | both sides run the same belts; the host tells what lies there when something new comes on, stops or goes on, and every 4 s | KIND.b |
+| makers, loaders, drills, the sign over a machine that waits | only what they look like is sent; at a guest's they make, take and sell nothing | KIND.b |
+| robots at home, their bubbles | sent | KIND.r, EV.m |
+| labels, lots, walls, furniture, crops, bushes, menu | records (13zy-co-2world) | |
+| time of day, seasons, weather, windmills, bees | worked out from the host's clock. The weather had to be asked anew on arrival (`WX.n=null`): it kept that of the planet one came from | |
+| fish, small birds, butterflies, small wild animals, leaves, sparks, smoke, splashes, dust | each game its own | |
+| doors, lamps, music, seats, screens | not here: 13zy-co-5use | |
+| money, stock, books, energy | never go over the line | |
+
+### Numbers (tests, line of 60 ms, jitter 25, loss 2 %)
+
+Diner with 17 people 1.4 KB/s for a guest, factory with two robots .5 KB/s. The host: .17 ms a frame with 7 guests, 0 with nobody there. A guest sees within 45 m and not behind the planet, about 200 ms late.
+
+### Traps
+
+- `e.st.w` is taken: "who carries it". A kind with a field w of its own is never drawn.
+- `matrixWorld` of a thing that hasn't been drawn is empty: take `o.position`.
+- An enclosure seen near is another copy than from far; `seek()` takes the one that runs.
+- A new thing that is put into a business' group by hand (not BZH.mesh, not RSP.put) needs `userData.co='name.args'` and an entry in `COC.MK`; otherwise guests don't see it.
+- Machines at a guest's: `mine()` (FAC.world!=='friend') guards facTake, facBack, facKeep, facSave, facStep. A new way for a machine to give or take must ask it too.
+- Tests: `LIVE(1)` doesn't draw, so metal made meanwhile stays dark; `landFinish()` in an eval never ends while shapes are still loading.
+
+## 13zy-co-7screen.js (COS, everything you see of it), css/z-friends.css
+- The page `#menuCo` (word `[data-m=co]`, first in the list of the Esc menu) has three pictures, `VW.idle`, `VW.host`, `VW.guest`: built when the role changes, `up(s)` writes what's new. Texts for a new reason: `WHY` (why the last thing ended), `NOT` (why it can't be started). The way there is `data-st` on `.coGuest`.
+- `see()` in that file = CO.see(), tidied up, with one state more: `gone` (the host has closed, he still stands there, `COV.left()` counts). CO's role is null then.
+- The menu must open whatever CO says: `COS.up` catches everything.
+- Drawings are SVG made in code (`ART`, `ink()` = flat shape, one ink line, thicker below). A friend's planet looks as its code says (`ART.globe`), the same for everybody.
+- Portraits: `COS.face.get(look)` → a canvas, or null until it's drawn. One a tick, only while it's seen, with the inventory's own renderer (`charR`) when that is free; 40 are kept. Clothes are cut in slices (`CLO.ready`), one a drawn frame.
+- Over the game `#coHud`: `COS.place()` measures what stands at the lower left (every child of body) and goes above it, or beside something tall. A new thing down there needs nothing. It's in the list of `body.escOn` (z-escmenu.css).
+- Writing: Enter opens it only when somebody else is there and nothing else wants Enter; `COS.typing`. While the mouse is the game's, the browser keeps Esc for itself: `MAPX.esc` is set far ahead so that this closes the line and not the game.
+- News go through the game's `toast`, collected for a moment (`tell`, `flush`): eight who land at once are one line. What COV says itself isn't said again.
+- On a visit nothing can be saved: settings, keys and looks changed there are written once he's home (`CO.unlocked`).
+- Names in the Tab menu, the F window, the rocket's big screen (`Visit a friend`), the page Controls (`KB_FIXED.walk`) and the title screen (`#tiCo`) lead there or tell of it, all only while `CO.see().can`.
+- Tests: `tools/friends/screens.py` (every part, with the stand-in fake-co.js; `pictures FOLDER W,H ...` = every state to look at), `tools/friends/two.py` (a whole visit, two pages, the real CO). Pictures of a state by hand: `FAKE.set('there')`.
+# Friends: playing together (13zy-co-*)
+
+Each part has its own section.

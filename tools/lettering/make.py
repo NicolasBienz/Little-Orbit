@@ -3,7 +3,7 @@
 Each letter below is a list of brush strokes: 'x,y x,y ...' (a stroke runs smoothly through its points; x,y,w = the brush pressed harder or
 lighter there, 1 = normal). Baseline 0, small letters 470 high, capitals 700. Every letter is made three times, each a little different
 (another tilt, another height on the line, an unsteady hand), and the font takes them in turn (calt), so two e's in one word are never the same.
-The spacing comes from the shapes (kern). A new character: add its strokes to G."""
+The spacing comes from the shapes (kern). A new character: add its strokes to G. A letter with a mark on it (what friends type, 13zy-co-7screen): KIN, it is spaced like the letter without."""
 import math,random,sys,os
 import numpy as np
 from shapely.geometry import Polygon,MultiPoint
@@ -88,6 +88,36 @@ G={
 '↑':['200,60,1.1 198,350 200,640,.9','60,470,1 200,650,.9 350,470,1'],'↓':['200,650,1.1 198,350 200,60,.9','60,230,1 200,50,.9 350,230,1'],
 '←':['640,340,1.1 350,335 70,340,.9','250,480,1 60,340,.9 250,190,1'],'→':['60,340,1.1 350,335 630,340,.9','450,480,1 640,340,.9 450,190,1'],
 }
+# what people type to each other: the letters above with a mark on them (a capital makes itself smaller under it), a few of their own, more signs
+def low(c,k=.85):return[' '.join(','.join([q[0],str(round(float(q[1])*k))]+q[2:]) for q in(t.split(',') for t in s.split())) for s in G[c]]
+def dots(x,y=612,d=100,w=.98):return['%d,%d,%s %d,%d,%s'%(x+a,y+b,w,x+a+9,y+b+9,w) for a,b in((-d,-4),(d,3))]
+up=lambda x,y=0:['%d,%d,1.05 %d,%d,.72'%(x+58,y+700,x-38,y+585)]
+dn=lambda x,y=0:['%d,%d,1.05 %d,%d,.72'%(x-62,y+700,x+38,y+588)]
+hat=lambda x,y=0:['%d,%d,.85 %d,%d,.8 %d,%d,.85'%(x-95,y+580,x,y+682,x+98,y+588)]
+KIN={}
+def mark(c,b,*m,s=None):G[c]=(s or G[b])+[q for l in m for q in l];KIN[c]=b
+I=['92,430,1.05 84,250 95,38,1.15']
+mark('ä','a',dots(238));mark('ö','o',dots(224));mark('ü','u',dots(222));mark('ë','e',dots(225));mark('ï','i',dots(92,612,96),s=I)
+mark('é','e',up(232));mark('á','a',up(245));mark('í','i',up(98),s=I);mark('ó','o',up(232));mark('ú','u',up(232))
+mark('è','e',dn(215));mark('à','a',dn(225));mark('ù','u',dn(215));mark('ò','o',dn(215));mark('ì','i',dn(80),s=I)
+mark('ê','e',hat(222));mark('â','a',hat(232));mark('î','i',hat(92),s=I);mark('ô','o',hat(224));mark('û','u',hat(222))
+mark('ñ','n',['105,590,.9 175,655,.8 265,592,.8 340,652,.9']);mark('ã','a',['115,590,.9 185,655,.8 275,592,.8 350,652,.9']);mark('õ','o',['100,590,.9 170,655,.8 260,592,.8 335,652,.9'])
+mark('å','a',['238,722,.6 172,668,.6 178,585,.6 244,545,.6 308,590,.6 306,675,.6 238,722,.6']);mark('ç','c',['235,20,.7 285,-62,.75 232,-140,.85 140,-128,.8']);mark('ø','o',['392,505,.72 225,235,.62 58,-40,.72'])
+mark('Ä','A',dots(262,692,178,1));mark('Ö','O',dots(262,745,108),s=low('O'));mark('Ü','U',dots(256,745,110),s=low('U'))
+mark('É','E',up(240,92),s=low('E',.82));mark('È','E',dn(230,92),s=low('E',.82));mark('Ê','E',hat(235,92),s=low('E',.82));mark('À','A',dn(200,92),s=low('A',.82));mark('Å','A',['255,800,.6 192,748,.6 198,668,.6 262,630,.6 324,672,.6 322,754,.6 255,800,.6'],s=low('A',.86))
+mark('Ç','C',['275,20,.7 325,-62,.75 272,-140,.85 180,-128,.8']);mark('Ñ','N',['145,742,.9 215,805,.8 305,745,.8 380,802,.9'],s=low('N',.86));mark('Ø','O',['440,720,.8 265,350,.65 88,-25,.8'])
+G.update({
+'ß':['62,-110,1.1 88,110 88,420 118,600 215,682 315,642 322,548 252,440,.8','248,440,.75 355,352 392,215 340,88 246,50,1.05'],
+'æ':['300,385,.95 205,430 95,365 55,225 110,70 200,48 295,160,.85 318,300,.85','322,232,.8 455,255,.75 578,290,.85 552,395 448,430 345,345 318,195 380,65 492,42 605,125,1.05'],
+'œ':['225,428 105,370 58,232 110,90 225,42 325,105 352,235 322,372 225,428','350,232,.8 478,255,.75 598,290,.85 572,395 468,430 372,345 348,195 408,65 515,42 625,125,1.05'],
+'…':['85,58,1.3 95,62,1.3','262,54,1.3 272,58,1.3','440,60,1.3 450,64,1.3'],'„':['105,65,1.2 95,-20,.9 45,-95,.6','255,68,1.2 245,-17,.9 195,-92,.6'],
+'’':['108,692,1.15 100,620,.9 55,548,.6'],'‘':['72,560,1.15 78,632,.9 122,704,.6'],'”':['108,690,1.1 100,618,.85 58,548,.6','250,694,1.1 242,622,.85 200,552,.6'],'“':['72,560,1.1 78,632,.85 120,702,.6','214,564,1.1 220,636,.85 262,706,.6'],
+'‹':['222,425,.95 75,272,.8 228,115,.95'],'›':['72,425,.95 222,272,.8 70,115,.95'],'«':['222,425,.9 75,272,.75 228,115,.9','392,430,.9 245,276,.75 398,118,.9'],'»':['72,425,.9 222,272,.75 70,115,.9','242,430,.9 392,276,.75 240,118,.9'],'>':['65,460,1 330,300,.85 60,130,1'],
+'*':['190,692,.9 186,570,.72 190,445,.9','78,632,.9 186,570,.72 300,508,.9','82,500,.9 186,570,.72 296,640,.9'],'#':['205,640,.85 120,50,.85','395,650,.85 310,60,.85','45,430,.85 250,440,.75 480,452,.85','25,228,.85 230,238,.75 460,250,.85'],
+'_':['45,-55,.95 230,-50,.85 430,-58,.95'],'~':['50,262,.95 135,335,.85 240,262,.85 335,330,.95'],'^':['58,495,.9 168,652,.85 282,502,.9'],'|':['95,745,.9 90,330,.85 95,-85,.9'],
+'€':['445,560,1.1 375,640,.9 262,645 145,545 98,350 145,145 262,45 365,60 445,150,.95','18,415,.75 170,422,.65 335,432,.75','8,272,.75 160,278,.65 315,288,.75'],'$':G['S']+['238,775,.8 222,350,.6 205,-75,.8'],
+'@':['420,395,.72 335,432,.72 245,350,.72 240,225,.72 320,165,.72 410,235,.72 432,400,.72 428,230,.7 490,165,.7 575,240,.7 590,420,.75 500,575,.78 320,625,.78 140,530,.78 58,320,.78 120,95,.78 300,-10,.78 480,15,.78'],
+})
 NX,NY,ANG=71,49,math.radians(24)   # the brush: half its width and thickness, held at a slant
 def pts(s):
     P=[]
@@ -142,7 +172,7 @@ def main():
     gl['.notdef']=pen(None);gl['space']=pen(None);adv['.notdef']=300;adv['space']=215;Y=list(range(-200,760,40))
     for ch in G:
         for v in range(3 if ch.isalnum() else 1):
-            n=name(ch)+('' if not v else '.v%d'%v);g=draw(ch,v);x0,_,x1,_=g.bounds;g=affinity.translate(g,SB-x0,0);order.append(n);gl[n]=pen(g);adv[n]=round(x1-x0+2*SB)
+            n=name(ch)+('' if not v else '.v%d'%v);g=draw(ch,v);x0,_,x1,_=(g if ch not in KIN else g.intersection(Polygon([(-900,-400),(2000,-400),(2000,y1:=600 if ch.isupper() else 500),(-900,y1)]))).bounds;g=affinity.translate(g,SB-x0,0);order.append(n);gl[n]=pen(g);adv[n]=round(x1-x0+2*SB)
             if not v:
                 cmap[ord(ch)]=n;lo,hi=[],[]
                 for y in Y:
@@ -151,7 +181,7 @@ def main():
                     else:lo.append(b.bounds[0]);hi.append(adv[n]-b.bounds[2])
                 prof[ch]=(lo,hi)
     # kern: the space between two letters looks the same everywhere
-    kern=[];AL=[c for c in G if c.isalnum() or c in ".,'-!?:%°"]
+    kern=[];AL=[c for c in G if(c.isalnum() or c in ".,'-!?:%°’") and c not in KIN]
     for a in AL:
         for b in AL:
             H,Lo=prof[a][1],prof[b][0];gap=[min(h,150)+min(l,150) for h,l in zip(H,Lo) if h is not None and l is not None]
@@ -159,7 +189,7 @@ def main():
             k=round((68-(near*.55+m*.45))*.62)
             k=max(k,-near+36);k=max(-120,min(24,k))
             if abs(k)>=7:kern.append((a,b,k))
-    cls=''.join('@%s=[%s];\n'%('K'+name(c),' '.join([name(c)]+([name(c)+'.v1',name(c)+'.v2'] if c.isalnum() else []))) for c in AL)
+    cls=''.join('@%s=[%s];\n'%('K'+name(c),' '.join(name(q)+v for q in[c]+[k for k in KIN if KIN[k]==c] for v in(['','.v1','.v2'] if q.isalnum() else['']))) for c in AL)
     A=[name(c) for c in G if c.isalnum()]
     fea='languagesystem DFLT dflt;languagesystem latn dflt;\n'+cls+'@V0=[%s];@V1=[%s];@V2=[%s];\n'%(' '.join(A),' '.join(a+'.v1' for a in A),' '.join(a+'.v2' for a in A))
     fea+='lookup T1{sub @V0 by @V1;}T1;lookup T2{sub @V0 by @V2;}T2;\nfeature calt{sub @V1 @V0\' lookup T2;sub @V0 @V0\' lookup T1;}calt;\nfeature kern{%s}kern;\n'%''.join('pos @K%s @K%s %d;'%(name(a),name(b),k) for a,b,k in kern)
