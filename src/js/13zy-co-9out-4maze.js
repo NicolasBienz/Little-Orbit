@@ -36,7 +36,7 @@ const rest=COMZ.rest=()=>{if(WHO===null)return;const s=slot(WHO);for(const k of 
 const enter=q=>{HOME={fp,dn:VIT.down,spd:MZRM.spd,k:{}};const s=slot(q.id);for(const k of KEYS){HOME.k[k]=MZ[k];MZ[k]=s[k];}MZ.pv=q.vel;fp=q.fp;VIT.down=q.dn?{}:null;MZRM.spd=q.vel.length();WHO=q.id;};
 /* f in the host's own place, for a moment */const home=f=>{if(WHO===null)return f();const w=WHO,a=fp,b=VIT.down,E=CUR,n=E&&E.near;fp=HOME.fp;VIT.down=HOME.dn;WHO=null;if(E)E.near=E.coD;try{return f();}finally{fp=a;VIT.down=b;WHO=w;if(E)E.near=n;}};
 /* f in friend id's place */const as=COMZ.as=(id,f)=>{const q=id==='h'||id===WHO?null:COF.PL.get(id);if(!q||!q.fp.p)return id==='h'?home(f):f();return home(()=>{enter(q);try{return f();}finally{rest();}});};
-COMZ.who=()=>WHO;COMZ.other=E=>E.co!=null&&E.co!==(COMZ.g?CO.id:'h');COMZ.near=E=>E.coN<58;
+COMZ.who=()=>WHO;COMZ.fr=()=>FR;COMZ.other=E=>E.co!=null&&E.co!==(COMZ.g?CO.id:'h');COMZ.near=E=>E.coN<58;
 /* fp of the one it is after (its eyes follow him) */COMZ.of=E=>{const id=E.co;if(id==null||id===(COMZ.g?CO.id:'h'))return HOME&&WHO!==null?HOME.fp:fp;const q=COF.PL.get(id);return q&&q.fp.p?q.fp:fp;};
 /* whom it goes for: the nearest who can be hurt; who hit it in the last 6 s counts 12 m nearer, and it stays with one it has */
 const pick=E=>{const T=sec();let b=null,bd=1e9,near=1e9,any='h',ad=1e9;const m=(id,p,ok)=>{const d=p.angleTo(E.p)*R;if(id==='h')E.coD=d;else near=Math.min(near,d);if(d<ad){ad=d;any=id;}const s=d-(E.coH===id&&T-E.coHT<6?12:0)-(E.co===id?3:0);if(ok&&s<bd){bd=s;b=id;}};E.coD=99;if(HQ.me)m('h',HQ.me,!HQ.safe&&!HQ.ign);for(const q of FR)m(q.id,q.p,!q.mz.safe&&!q.mz.ign);E.coN=near;return b??any;};

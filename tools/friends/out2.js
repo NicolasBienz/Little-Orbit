@@ -12,4 +12,9 @@
  put(c,mode='wander'){const m=new V3(...(state.landing)),E=MZ.mons.filter(E=>!E.dead&&!E.den&&!E.role&&!E.pat&&E.near>40&&(E.coN??99)>40)[0];if(!E)return 0;E.wl=E.j=E.tail=E.drop=null;E.cell=c;E.p.copy(mzCellDir(c));E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();E.prevCell=E.to=-1;E.mode=mode;E.wt=9;E.hop=0;E.coW=1;return E;},
  gone(){for(const E of MZ.mons)if(!E.den){E.wl=null;E.cell=mzRandomCell(60);E.p.copy(mzCellDir(E.cell));E.h.addScaledVector(E.p,-E.h.dot(E.p)).normalize();E.prevCell=E.to=-1;E.mode='wander';E.j=E.tail=E.drop=null;}return 1;},
  hit(E,part,dmg=1,melee=''){mzHitPart(E,MZP.findIndex(p=>p.id===part),{dmg,melee,dir:E.h.clone().negate()});return E.part.map(x=>+x.toFixed(2)).join(' ');},
- xp:()=>profile.xp||0};return 1;})()
+ xp:()=>profile.xp||0,
+ /* the n-th room of a kind */Q(t,n=0){const r=state.mzRm.filter(r=>r.t===t)[n];return MZRM.on.find(Q=>Q.r===r);},
+ in(t,x,z,n=0){const Q=W.Q(t,n);if(!Q)return 0;MZRN.stand(Q.at(x,z),Q.W.z);return 1;},
+ boss(t,n){const Q=W.Q(t,n),B=Q&&Q.B;return JSON.stringify(Q?[Q.st,B?B.st:'',B&&B.A?B.an:'',B?+B.at?.toFixed(2):0,B?[...mzP(B)]:0,B?Math.round(B.hp)+'/'+B.max:0,B?B.coT:'',Q.gates.map(g=>g.open?1:0).join(''),Q.ch?1:0]:0);},
+ hitB(t,d=5,b='Chest',n=0){const B=W.Q(t,n).B,a=B.aim&&B.aim[B.D.hits.findIndex(h=>h[0]===b)];if(!a)return'no aim';const r=a.hit({dmg:d,dir:B.h.clone().negate(),p:B.mid(),k:'sword',melee:1});return JSON.stringify(r)+' '+B.hp.toFixed(1);},
+ /* every blow that lands on me */log(){window.HL=[];if(!window.HL0){window.HL0=hurt;hurt=function(d,o){if(window.M9.safe)return false;const h=profile.hp,r=HL0(d,o);if(r!==false&&profile.hp<h)HL.push(Math.round(h-profile.hp));return r;};}return 1;}};const mzP=B=>B.p.toArray().map(v=>+(v*R).toFixed(2));return 1;})()

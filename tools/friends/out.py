@@ -194,6 +194,46 @@ def mzpics():
     for k in range(3):a(f'(()=>{{const E=M9.put({c[4-k%2]},"chase");E.mad=30;}})();1')
     for n in range(5):time.sleep(.7);shots(f'mz-{n}');live()
     return True
+def both(e):
+    from concurrent.futures import ThreadPoolExecutor as T
+    with T(2)as t:return[r for r in t.map(lambda f:f(e),(a,b))]
+@case
+def mzlair(kind=os.environ.get('K','')):
+    """a mini boss (mzlair:nest): the guest walks in, the gate falls for both, the host far away; the host goes in through the gate; it does the same thing at the same place in both; its health is one; it hurts whom it reaches; beaten: a chest for each"""
+    mready();ok=[];K=kind or js(a("JSON.stringify(state.mzRm.filter(r=>MZRM.K[r.t].lair).map(r=>r.t))"))[0];a("M9.at(new V3(...state.landing));1");b(f"MZRM.go('{K}')");for_=until(b,f"!!M9.Q('{K}')&&!M9.Q('{K}').q.length&&!!(M9.Q('{K}').B||{{}}).B",'true',40);ok.append(for_);ok.append(until(a,f"!!M9.Q('{K}')",'true',20));time.sleep(1);say('  ',K,a(f"M9.boss('{K}')"),b(f"M9.boss('{K}')"))
+    b(f"M9.log();M9.gone();profile.hp=hpMax();M9.safe=1;M9.in('{K}',0,3);1");ok.append(until(b,f"M9.Q('{K}').st",'2',12));ok.append(until(a,f"M9.Q('{K}').st",'2',6));say('   the gate:',a(f"M9.boss('{K}')"),b(f"M9.boss('{K}')"))
+    a(f"MZRM.go('{K}');1");time.sleep(1);u=a("MZRN.things.some(h=>typeof h.t==='function'&&h.t()==='Go in')");a(f"M9.log();M9.safe=1;M9.in('{K}',2,4);1");time.sleep(2);say('   both in:',u,a(f"M9.boss('{K}')"),b(f"M9.boss('{K}')"))
+    D=[];S=0;N=0
+    for i in range(24):
+        for f in(a,b):f('profile.hp=hpMax();1')
+        x,y=[js(q)for q in both(f"M9.boss('{K}')")]
+        if x[4]and y[4]:D.append(_m.dist(x[4],y[4]));N+=1;S+=x[2]==y[2]
+        if i%6==0:say('     ',x,y)
+        time.sleep(.45)
+    D.sort();say('   the same act',S,'of',N,'· apart: middle',round(D[len(D)//2],2),'farthest',round(D[-1],2),'m');ok+=[S>N*.5,D[len(D)//2]<.6]
+    for f in(a,b):f('M9.safe=0;VIT.inv=0;HL.length=0;1')
+    t0=time.time()
+    while time.time()-t0<45 and'0'in(a('HL.length'),b('HL.length')):
+        for f in(a,b):f('profile.hp=hpMax();1')
+        time.sleep(.3)
+    say('   blows that landed:',a('HL.join()'),'·',b('HL.join()'),round(time.time()-t0),'s');ok.append('0'not in(a('HL.length'),b('HL.length')))
+    for f in(a,b):f('M9.safe=1;1')
+    h=js(a(f"M9.boss('{K}')"))[5];u=b(f"M9.hitB('{K}',9)");time.sleep(.7);say('   his blow:',h,u,a(f"M9.boss('{K}')"),b(f"M9.boss('{K}')"));X=a('M9.xp()'),b('M9.xp()')
+    for i in range(400):
+        b(f"M9.hitB('{K}',60)")
+        if a(f"M9.Q('{K}').B.hp<=0")=='true':break
+        time.sleep(.06)
+    ok.append(until(a,f"M9.Q('{K}').st",'3',12));ok.append(until(b,f"M9.Q('{K}').st",'3',8));time.sleep(1);say('   beaten:',i,a(f"M9.boss('{K}')"),b(f"M9.boss('{K}')"),'XP',X,a('M9.xp()'),b('M9.xp()'),'errors',a('window.PE||0'));x=js(b(f"M9.boss('{K}')"));y=js(a(f"M9.boss('{K}')"));ok+=[x[8]==1,y[8]==1,x[7].count('0')==0]
+    return all(ok)
+@case
+def mzlairs():
+    """mzlair with every kind of mini boss this maze has"""
+    ok=[]
+    for k in js(a("JSON.stringify([...new Set(state.mzRm.filter(r=>MZRM.K[r.t].lair&&!r.x.t).map(r=>r.t))])")):
+        try:r=mzlair(k)
+        except Exception as e:r=False;say('   broke:',repr(e)[:200])
+        say('  ',k,'ok'if r else'WRONG');ok.append(r)
+    return all(ok)
 # ---- how hard it is: the War Zone's bot (tools/worlds/sparta/bot.js, in real time: bots.js) alone and as two. PL=1,2,4 which places
 BOT=open(os.path.join(_d,'bots.js'),encoding='utf-8').read()
 GEAR="(()=>{const i=%d,S=PW.S('sparta'),o=[{can:1},{can:1},{can:1,hose:1},{can:2,hose:1},{can:2,hose:1,balloon:1},{can:2,hose:2,balloon:1},{can:2,hose:2,balloon:2}][i],u=[0,0,1,1,1,2,2][i];PW.rank=()=>1+i;S.own=o;S.up=S.up||{};S.up.tank=u;S.k.u=S.k.u||{};for(const k of['coat','boots'])S.k.u[k]=u;profile.hp=100;WZG.tank=100;return 1;})()"

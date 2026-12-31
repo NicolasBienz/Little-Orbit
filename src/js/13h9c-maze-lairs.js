@@ -71,7 +71,7 @@ const lv=k=>1+((MZRN.S().lair||{})[k]||0),mbs=(k,o)=>{if(typeof MBS==='undefined
 /* one of them waits in a hall of the Depths (13h5's HALL; which floors: 13h4 F.mini) */
 X.deepBoss=(W,F)=>{const I=typeof MBS!=='undefined'&&MBS.make?MBS.kinds.map(q=>q.id):[];if(!I.length)return null;const g=new THREE.Group();MZRD.g.add(g);const B=MBS.make(I[(F.seed>>>8)%I.length],{c:W.o.clone(),r:F.hall.w>3?8.4:6.2,f:W.z.clone(),lv:1+Math.floor((F.d-1)/3),g});X.dB=B;MZRN.live().push({g,always:1,tick(dt){if(X.dB===B)B.tick(dt);}});return B;};
 {const o0=MZRN.roomsOff;MZRN.roomsOff=()=>{if(X.dB){try{X.dB.remove();}catch(e){}X.dB=null;}o0();};}
-X.lairLv=lv;
+X.lairLv=lv;X.lair={wake:(Q,k)=>wake(Q,k),chest:(Q,k,now)=>chest(Q,k,now),back:()=>BACK};/* for 13zy-co-9out-5rooms */
 const wake=(Q,k)=>{if(Q.B){try{Q.B.remove();}catch(e){}Q.B=null;}const g=new THREE.Group();Q.g.add(g);Q.B=mbs(k,{c:Q.W.o.clone(),r:11,f:Q.W.z.clone(),lv:lv(k),g});Q.st=0;Q.tm=0;};
 for(const k in KN){const D=KN[k];X.K[k]={w:5,h:5,n:D.n,d:[0,1,2],min:46,lair:1,floor:1,name:D.name,ic:PW.IC.medal,c:'#e4574a',sign:'sg_'+k,
  build(Q){Q.step(()=>{Q.put('l_'+k);});Q.step(()=>{for(const[x,z,r,h]of D.so)Q.so(x,z,r,h);for(const l of D.lamps)Q.lamp(...l);const x=Q.r.x;if(x.t&&x.o&&Date.now()-x.t<BACK){Q.st=4;return;}if(x.t&&!x.o){Q.st=3;chest(Q,k,1);return;}wake(Q,k);x.t=0;x.o=0;});},
