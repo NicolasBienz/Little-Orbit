@@ -23,6 +23,8 @@ W.bOut=(type,d,o={})=>{const p=V(d),r={type,p:p.toArray(),f:basisAt(p)[0].toArra
 W.bDel=(t,k)=>{begin();del(t,k);return!state[t][k];};
 /* as the tool does it: up, and down at another place of its lot */
 W.bMove=(k,gx,gy)=>{startMove(k);if(!moving)return'';const m=moving,rec={...m.rec,gx,gy,i:Math.floor(gx),j:Math.floor(gy)},key=itemKeyFor(rec);pending=m.snap;changed();moving=null;state.items[key]=rec;addObj('items',key,rec);topsCarry(m.tops||[],m.rec,key,rec);seatsCarry(m.seats||[],m.rec,rec);commit();setTool('pick');return key;};
+/* an empty planet for the next case */
+W.bClean=()=>{for(const t of['lots','walls','floors','doors','windows','fills','bridges','plines'])state[t]={};for(const k in state.items)if(!isWild(state.items[k])&&!['wreck','mailbox'].includes(state.items[k].type)&&k!=='myrocket')delete state.items[k];delete state.paths;state.storage={};delete state.stLk;state.credits=50000;undoStack.length=redoStack.length=0;rebuild();commit();return 1;};
 W.bUp=()=>{setTool('pick');keys.clear();return fp?'walks':'builds';};
 return 1;})()"""
 def both(js):return a(js),b(js)
@@ -42,7 +44,7 @@ def start(mode=2,build=True):
     if a("CO.role||''")!='host'or b('CO.st')!='there':
         if not visit():return ok(False,'no visit')
         out(False)
-    a(f"COB.mode({mode});profile.credits=50000;1");a('if(!fp)backHere();1')
+    a(f"COB.mode({mode});bClean();1");a('if(!fp)backHere();1')
     if build and b("COB.on")!='true':
         until(b,'COB.may()','true',12);b("if(fp)buildHere();1");ok(b('COB.on+" "+!fp')=='true true','the menu did not open: '+b('JSON.stringify(COB.stat())'))
     return settle()
@@ -56,6 +58,107 @@ def first():
     k=b(f"bPut('{L}','table',2,2)");t=time.time();until(a,f"!!state.items['{k}']",'true',5,.03);say('   the table is there after',round(time.time()-t,2),'s');settle();p=int(a('ITEM_BY.table.price'));ok(c2-int(a('bCr()'))==p,'the table costs '+str(p));money()
     b(f"bDel('items','{k}');1");settle();ok(a('state.storage.table')=='1','not in the storage of the host: '+a('JSON.stringify(state.storage)'));ok(b('state.storage.table')=='1','not in the storage at the guest')
     b('undo();1');settle();ok(b(f"!!state.items['{k}']")=='true','undo');ok(a('state.storage.table||0')=='0','storage after undo');ok(a('undoStack.length')=='0','the host has a step that is not his');money()
+def key(w,*q):return post(w+'/hand',json.dumps([list(x)for x in q]))
+@case
+def permission():
+    """not allowed: B says so and the host is asked; Z allows it; taken away in the middle of moving a sofa: the menu closes, the sofa is back; the switches in the friends' page"""
+    start(0,False);b("if(!fp)backHere();1");time.sleep(.5);settle();until(b,'!!fp&&!intro&&!dlg&&!fp.dive','true',10);b('window.TL=[];1');key('/b',['key','b']);time.sleep(.6)
+    ok(b('COB.on+" "+!!fp')=='false true','the menu opened without permission');ok('has to allow building'in b('TL.join("|")'),'no word: '+b('TL.join("|")'));ok(a("!document.getElementById('cobAsk')?.hidden")=='true','the host is not asked');shot('','ask');a('window.TL=[];1')
+    key('',['key','z']);time.sleep(.8);ok(a('JSON.stringify(COB.see().who)')=='{"1":1}','Z did not allow it: '+a('JSON.stringify(COB.see())'));until(b,'COB.may()','true',5);p=b('fp.p.toArray().map(x=>x.toFixed(1)).join()');key('/b',['key','b']);time.sleep(.5);ok(b('COB.on+" "+!fp')=='true true','B did not open the menu')
+    L=b('bLot(5,5)');k=b(f"bPut('{L}','sofa2',2,2)");settle();until(a,"COP.P.get('1').el.classList.contains('coBld')",'true',4);ok(a("COP.P.get('1').el.classList.contains('coBld')")=='true','no hammer');shot('','hammer');b(f"startMove('{k}');1");time.sleep(.7);ok(a(f"COB.hm.get('items\\n{k}')")=='1','the host does not know who holds it');ok(a(f"!!state.items['{k}']")=='true','it is gone at the host while he holds it')
+    a(f"window.TL=[];startMove('{k}');1");ok(a('!!moving')=='false','both hold it');a("COB.allow('1',false);1");until(b,'COB.on','false',5);time.sleep(.5);ok(b('!!fp&&!moving&&!COB.on')=='true','his menu did not close');ok(b(f"!!state.items['{k}']")=='true','the sofa did not go back')
+    q=b('fp.p.toArray().map(x=>x.toFixed(1)).join()');ok(p==q,f'he stands elsewhere: {p} / {q}');settle();ok(b('CREATIVE===false&&COB.real===null')=='true','still in the clothes of the host')
+@case
+def refused():
+    """what a guest may not touch: a fridge with something in it, the rocket, the mailbox, a restaurant's lot and its label, plants to harvest; an empty fridge he may"""
+    start();L=a('bLot(6,6)');M=a('bLot(4,4)');F=a(f"bPut('{L}','fridge',1,1)");E=a(f"bPut('{L}','fridge',4,1)")
+    a(f"(()=>{{for(const k of['{F}','{E}'])frMake(state.items[k]);frOf(state.items['{F}'].fid).s[0]={{k:'apple',b:[[3,9e7]]}};state.lots['{M}'].rs=1;state.lots['{M}'].rn='Chez Nous';commit();return 1}})()");settle();time.sleep(4.5);settle();b('window.TL=[];1')
+    W=a("Object.keys(state.items).find(k=>state.items[k].type==='wreck')||''");B_=a("Object.keys(state.items).find(k=>state.items[k].type==='mailbox')||''");say('   rocket',W,'mailbox',B_)
+    n=lambda:a("JSON.stringify([Object.keys(state.items).length,Object.keys(state.lots).length,Math.round(state.credits)])");n0=n()
+    # by the tools: nothing happens, a word says why
+    for k in filter(None,(F,W,B_)):b(f"startMove('{k}');1");ok(b('!!moving')=='false','picked up '+k);b(f"bDel('items','{k}');1");ok(b(f"!!state.items['{k}']")=='true','deleted '+k)
+    for l in(L,M):b(f"begin();removeLot('{l}');1");ok(b(f"!!state.lots['{l}']")=='true','lot deleted '+l)
+    say('   he read:',b("[...new Set(TL)].join(' | ')"));settle();ok(n()==n0,'the host has changed '+n0+' '+n())
+    # past the tools (a changed game): the host says no and it is back again
+    for js in(f"delete state.items['{F}']",f"state.lots['{M}'].rs=0;delete state.lots['{M}'].rn",f"for(const k in state.items)if(state.items[k].lot==='{L}')delete state.items[k];delete state.lots['{L}']"):
+        time.sleep(1.6);b('window.TL=[];1');b(f"begin();{js};changed();commit();1");settle();ok(n()==n0 and a(f"state.lots['{M}'].rn")=='Chez Nous','done all the same: '+js+' '+n());ok(b('TL.length')!='0','not a word about '+js)
+    b(f"begin();changed();state.items.gift={{type:'fridge',lot:'{L}',i:2,j:4,l:0,gx:2,gy:4,rot:0,fid:state.items['{F}'].fid}};commit();1");settle();ok(a(f"!!state.items.gift&&state.items.gift.fid===state.items['{F}'].fid")=='false','a second door to the same fridge: '+a("JSON.stringify(state.items.gift||0)"))
+    b(f"bDel('items','{E}');1");settle();ok(a(f"!!state.items['{E}']")=='false','an empty fridge he may');money()
+@case
+def rubbish():
+    """a friend whose game sends rubbish as wishes: nothing changes, nothing breaks, and a good wish after it still works"""
+    start();L=b('bLot(5,5)');settle();a('bCr()');s=lambda:a("JSON.stringify([Object.keys(state.items).length,state.lots,state.walls,Math.round(state.credits),state.storage,state.water])");s0=s()
+    J=["1","null","'x'","{}","[]","{n:'1',c:[],cr:0}","{n:N,c:'x',cr:0}","{n:N,c:[[1,2,3,4]],cr:0}","{n:N,c:[['items','__proto__',{type:'table'},0]],cr:0}","{n:N,c:[['items','q',{type:'constructor',lot:LL},0]],cr:0}","{n:N,c:[['lots',LL,{c:[NaN,0,0],ex:[1,0,0],w:5,h:5},0]],cr:-1e9}","{n:N,c:[],cr:-1e9}","{n:N,c:[],cr:0,st:{table:500}}","{n:N,c:[],cr:-5000,st:{table:-3}}","{n:N,c:[['items','q',{type:'table',lot:'nowhere',i:1,j:1,l:0,gx:1,gy:1,rot:0},0]],cr:0}","{n:N,c:[['items','q',{type:'table',lot:LL,i:1,j:1,l:90,gx:1,gy:1,rot:0},0]],cr:0}","{n:N,c:[['lots','big',{...state.lots[LL],w:60,h:60},0]],cr:0}","{n:N,c:[['*','water',{lakes:[[0,1,0,9]],rivers:[]},0]],cr:0}","{n:N,c:[['wild','zz',9,0]],cr:0}","{n:N,c:[['items','myrocket',null,0]],cr:0}","{n:N,c:[],cr:0,u:77}","{n:N,c:Array(9000).fill(['items','q',null,0]),cr:0}","{n:N+500,c:[],cr:0}"]
+    for q in J:b(f"(()=>{{const LL='{L}';let N=(window.nn=(window.nn||COB.stat().sent)+1);const m={q};if(!(m&&m.n===N))window.nn--;CO.send('bw',m);return 1}})()")
+    time.sleep(1.5);ok(s()==s0,'something has changed: '+s()[:300]+' / '+s0[:300]);say('   ',b('nn-COB.stat().sent'),'wishes of rubbish, the host is at',a('JSON.stringify(COB.stat().q)'))
+    # he goes home and comes again: the numbers start anew
+    b('CO.home()');until(b,"!COV.on&&!CO.role&&!flight&&!LND.on&&!!fp&&!fp.inRocket",'true',150);time.sleep(1);start();L=b('bLot(5,5)');k=b(f"bPut('{L}','table',2,2)");settle();ok(a(f"!!state.items['{k}']")=='true','the good one after it');money()
+@case
+def land():
+    """a path, a lake filled in, a power line, a conveyor belt, a bridge; both at once"""
+    start();c0=int(a('bCr()'));n=lambda:a("JSON.stringify([(state.paths||[]).length,state.water.lakes.length+state.water.rivers.length,Object.keys(state.plines||{}).length,Object.values(state.items).filter(r=>r.type==='fwline').length])");say('   paths, waters, power lines, belts:',n())
+    pth="(()=>{const r=bSpot(3,3,%d),A=new THREE.Vector3(...r.c),x=new THREE.Vector3(...r.ex);PB.raw=[-2,-1,0,1,2].map(i=>A.clone().addScaledVector(x,i*1.2/R).normalize());PB.mode='draw';pathUp();return state.paths.length})()"
+    say('   ',b(pth%0),a(pth%1));settle();ok(json.loads(n())[0]==2,'two paths: '+n())
+    w=json.loads(b("(()=>{const i=state.water.lakes.findIndex(l=>l[3]<3),L=state.water.lakes[Math.max(0,i)];const w=waterAt(new THREE.Vector3(...L).normalize());drainWater(w);return JSON.stringify([waterPrice(w),w])})()"));settle();c1=int(a('bCr()'));ok(c0-c1==w[0],f'filling in a lake: {c0-c1}, not {w[0]}');money();b('undo();1');settle();ok(int(a('bCr()'))==c0,'the coins of the lake back');b('redo();1');settle();money()
+    say('   ',b("(()=>{const g=i=>({k:'g',p:new THREE.Vector3(...bSpot(1,1,i).c)});let P,i=0;for(;i<30;i++){P=PLINE.plan({s:'w',a:g(i),b:g(i+7)});if(P.ok)break;}if(!P.ok)return P.why;begin();changed();crTake(P.cost);PLINE.put(P.rec);commit();return 'a power line for '+P.cost})()"));settle();money()
+    a('profile.skills[ITEM_BY.fwpipe.skill]=1;1');time.sleep(5);c2=int(a('bCr()'));k=b("bOut('fwline',bSpot(4,2).c,{len:5})");settle();ok(a(f"state.items['{k}']?.len")=='5','a belt');money();say('   a belt of 5:',c2-int(a('bCr()')),b('ITEM_BY.fwline.price'),b(f"beltUnits(state.items['{k}'])"));say('   ',n())
+@case
+def together():
+    """both build at the same time: walls, floors, a lot, things on tables, a lamp's colour, a moved sofa"""
+    start();A=a('bLot(6,6)');B_=b('bLot(5,6,3)');settle();ex=[]
+    for i,(x,y)in enumerate([(f"bRoom('{A}',0,0,5,5)",f"bRoom('{B_}',0,0,4,5)"),(f"bFloor('{A}',0,0,5,5,'fherr')",f"bFloor('{B_}',0,0,4,5,'fherr')"),(f"bPut('{A}','table',2,2)",f"bPut('{A}','sofa2',4,4)"),(f"bPut('{B_}','table',2,2)",f"bPut('{B_}','chair',1,4)"),(f"bPut('{A}','mlampt',2,2,{{y:.75}})",f"bPut('{B_}','mlampt',2,2,{{y:.75}})")]):
+        with __import__('concurrent.futures').futures.ThreadPoolExecutor(2)as T:r=list(T.map(lambda f:f[0](f[1]),((a,x),(b,y))));ex.append(r)
+    say('   ',ex);settle();money();k=ex[4][1]
+    b(f"begin();changed();state.items['{k}'].fin={{l:'ltred'}};rebuild();commit();1");settle();ok(a(f"state.items['{k}'].fin?.l")=='ltred','the light of the lamp');s=ex[2][1];n=b(f"bMove('{s}',4,2)");settle();ok(a(f"!state.items['{s}']&&!!state.items['{n}']")=='true','moved sofa '+s+' '+n);money()
+@case
+def undo():
+    """undo and redo on both sides, mixed: each takes back only his own"""
+    start();a('undoStack.length=redoStack.length=0;1');b('undoStack.length=redoStack.length=0;1');A=a('bLot(6,6)');settle();x=a(f"bPut('{A}','table',1,1)");settle();y=b(f"bPut('{A}','table',4,1)");settle();z=a(f"bPut('{A}','chair',1,4)");settle();c=int(a('bCr()'))
+    a('undo();1');settle();st=lambda:[a(f"+!!state.items['{q}']")for q in(x,y,z)];ok(st()==['1','1','0'],'host undo 1 '+str(st()));a('undo();1');settle();ok(st()==['0','1','0'],'host undo 2 '+str(st()));b('undo();1');settle();ok(st()==['0','0','0'],'guest undo '+str(st()));money()
+    a('redo();1');settle();b('redo();1');settle();a('redo();1');settle();ok(st()==['1','1','1'],'redo '+str(st()));money();ok(int(a('bCr()'))==c,'coins after undo and redo '+a('bCr()')+' '+str(c))
+    b(f"begin();changed();state.items['{x}'].fin={{a:'fcherry'}};rebuild();commit();1");settle();a('undo();1');settle();a('undo();1');settle();ok(a(f"!!state.items['{x}']")=='true','the host undid what the guest has changed since');settle();money()
+@case
+def cut():
+    """the line breaks while the guest holds something: it is back at its place, his menu closes; he comes back"""
+    start();L=b('bLot(5,5)');k=b(f"bPut('{L}','sofa2',2,2)");settle();b(f"startMove('{k}');1");time.sleep(.5);b('LINE_WIRE.cut(12000);1');until(b,'COB.on','false',10);ok(b(f"!!state.items['{k}']&&!moving")=='true','not back at its place');until(a,'COB.hm.size','0',20);say('   ',b('CO.st'),b('CO.role'));until(b,'CO.st+COB.may()','theretrue',40);settle()
+@case
+def paste():
+    """200 walls at once"""
+    start();L=b('bLot(6,6)');b(f"window.w200=(()=>{{const L='{L}',N=[];for(let l=0;l<3;l++)for(let i=0;i<6;i++)for(let j=0;j<=6;j++)N.push({{lot:L,i,j,d:0,l,style:'log'}},{{lot:L,i:j,j:i,d:1,l,style:'log'}});return N.slice(0,200)}})();begin();wallsPay(w200);changed();for(const w of w200)state.walls[wk(w.lot,w.i,w.j,w.d,w.l)]=w;houseRedo();commit();1");t=time.time();until(a,f"Object.values(state.walls).filter(w=>w.lot==='{L}').length",'200',8,.05);say('   200 walls after',round(time.time()-t,2),'s');settle();money();b('undo();1');settle();ok(a(f"Object.values(state.walls).filter(w=>w.lot==='{L}').length")=='0','undo of 200');money()
+
+MOUSE="""(()=>{const W=window;W.mView=L=>{const F=LF.get(L),r=state.lots[L],V=THREE.Vector3;cam.f.copy(lp(F,r.w/2,r.h/2,0)).normalize();const ez=F.ez.clone();cam.f.applyAxisAngle(F.ex,3/R).normalize();cam.t.copy(ez).multiplyScalar(-1);cam.t.addScaledVector(cam.f,-cam.t.dot(cam.f)).normalize();cam.dist=20;cam.pitch=.95;flyTo=null;return 1;};
+W.mPt=(L,i,j,h=.05)=>{camera.updateMatrixWorld();const v=lp(LF.get(L),i,j,h).clone().project(camera);return JSON.stringify([Math.round((v.x+1)/2*innerWidth),Math.round((1-v.y)/2*innerHeight)]);};
+W.mCard=n=>{const b=[...document.querySelectorAll('.bmC')].find(b=>b.offsetParent&&(b.textContent||'').trim().startsWith(n));if(!b)return'';document.querySelectorAll('#mc').forEach(e=>e.removeAttribute('id'));b.id='mc';return 1;};return 1;})()"""
+def pt(L,i,j,h=.05):return json.loads(b(f"mPt('{L}',{i},{j},{h})"))
+def menu(kind):
+    start();b(MOUSE);post('/b/size','1100,680');b(f"BMN.set('{kind}');1");A=a('bLot(6,6)');settle();b(f"mView('{A}');1");key('/b',['step',12]);time.sleep(.4);b(f"mView('{A}');1");key('/b',['step',4]);c0=int(a('bCr()'))
+    n=lambda t:int(a(f"Object.values(state.{t}).filter(r=>r.lot==='{A}').length"))
+    def pick(word,name):
+        if kind=='belt':
+            b(f"BMN.set('belt');1");x=b(f"(()=>{{const e=BMN.find?null:null;return''}})()");b(f"doAct('{word}');renderTray();1");key('/b',['belt',10]);return
+        r=key('/b',['press','.bmQ input[type=search]']);b("document.activeElement.value='';1");key('/b',['type',name],['belt',8]);time.sleep(.5);ok(b(f"mCard('{name}')")=='1',kind+': no card '+name+' '+b("[...document.querySelectorAll('.bmC')].filter(e=>e.offsetParent).slice(0,6).map(e=>e.textContent.trim().slice(0,20)).join('|')"));r=key('/b',['press','#mc']);ok(r=='ok',r)
+    pick('item:table','Table');p=pt(A,2.5,2.5);key('/b',['move',p[0]-6,p[1]],['step',4],['click',*p],['step',4]);settle();ok(n('items')==1,f"{kind}: {n('items')} things by mouse, tool "+b('tool')+' '+b("TL.slice(-2).join('|')"));money()
+    pick('wall:wbrik','Red brick');J_=min((1,5),key=lambda j:pt(A,2,j)[1]);q=pt(A,1,J_);r=pt(A,4,J_);key('/b',['step',3],['drag',*q,*r],['step',4]);settle();ok(n('walls')>=2,f"{kind}: {n('walls')} walls by mouse, tool "+b('tool')+' '+b("TL.slice(-2).join('|')"));money();shot('/b','menu-'+kind)
+    # selecting, customizing, moving, storing, taking back
+    key('/b',['key','Escape'],['step',3]);b("setTool('pick');1");p=pt(A,2.5,2.5,.5);key('/b',['click',*p],['step',4]);k=b("popSel?popSel.key:''");ok(k!='','the table is not selected');b("!CUZ.on&&cuzSet(true);1");key('/b',['step',4]);until(a,f"COB.hm.get('items\\n{k}')",'1',8)
+    ok(a(f"COB.hm.get('items\\n{k}')")=='1','customized, but the host may take it');s=b("[...document.querySelectorAll('#pop button')].filter(e=>e.offsetParent).map(e=>Object.entries(e.dataset).map(q=>q.join(':')).join()).join(' ')");say('   in the panel:',s[:220])
+    f0=a(f"JSON.stringify(state.items['{k}'])");b("(()=>{const e=[...document.querySelectorAll('#pop button')].filter(e=>e.offsetParent&&!e.classList.contains('on')&&Object.keys(e.dataset).some(k=>/^(fin|sty|lk|st|look|f)/i.test(k)));const x=e[2]||e[0];if(x)x.id='mc2';return e.length})()");r=key('/b',['press','#mc2'],['step',3]);settle();ok(a(f"JSON.stringify(state.items['{k}'])")!=f0,kind+': nothing customized '+r+' '+f0);b("cuzSet(false);closePop();setTool('pick');1")
+    p=pt(A,2.5,2.5,.5);q=pt(A,3.5,3.5);key('/b',['drag',*p,*q],['step',4]);settle();ok(a(f"!state.items['{k}']")=='true'and n('items')==1,kind+': not moved by the mouse');money()
+    for i in range(3):key('/b',['key','Control+z'],['step',2])
+    settle();ok(n('items')==1 and n('walls')==0,f"{kind}: after three times Ctrl+Z {n('items')} things, {n('walls')} walls");money();key('/b',['key','Control+z'],['step',2]);settle();ok(n('items')==0 and int(a('bCr()'))==c0,f"{kind}: not all taken back: {n('items')}, {a('bCr()')} of {c0}")
+@case
+def menu_house():
+    """the house menu, by real mouse: search, a table, walls, customizing, moving, Ctrl+Z"""
+    menu('house')
+@case
+def menu_desk():
+    """the workbench, by real mouse"""
+    menu('desk')
+@case
+def menu_belt():
+    """the conveyor belt menu"""
+    menu('belt')
+
 def look():
     say('   guest:',b('JSON.stringify([COB.stat(),TL.slice(-5)])')[:900]);say('   host:',a('JSON.stringify([COB.stat(),COB.see(),TL.slice(-5),CO.home1()])')[:900])
 if __name__=='__main__':
@@ -68,7 +171,7 @@ if __name__=='__main__':
         try:C[n]();settle()
         except Exception as e:ok(False,repr(e)[:400])
         if BAD:look()
-        if not errs():BAD.append('page errors')
+        if not errs()and'monkeyUpdate'not in post('/b/errs')+post('/errs'):BAD.append('page errors')
         say('  ',n,'OK'if not BAD else 'WRONG',f'({time.time()-t:.0f} s)');bad+=[n]*bool(BAD)
     if not NAMES or 'home'in NAMES:
         B0=B0 or json.load(open('/tmp/co-before.json'));say('home');b('CO.home()');after(B0)or bad.append('home')

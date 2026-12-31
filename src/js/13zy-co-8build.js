@@ -14,7 +14,7 @@ const I=COW.in,C=CO.C,TAB=I.TAB,has=I.has,J=JSON.stringify,there=()=>COV.there()
 /* a sum of a record that doesn't mind in which order its fields stand */
 const canon=v=>{if(Array.isArray(v))return'['+v.map(canon).join()+']';if(v&&typeof v==='object')return'{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>J(k)+':'+canon(v[k])).join()+'}';const s=J(v);return s===undefined?'null':s;};
 const sum=t=>{let h=0x811c9dc5,g=5381;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);h=Math.imul(h^c,0x01000193);g=Math.imul(g,33)^c;}return(h>>>0).toString(36)+(g>>>0).toString(36);};
-const textAt=COB.textAt=(t,k)=>{if(t==='*')return state[k]===undefined?undefined:J(state[k]);if(t==='wild')return state.wild&&state.wild.x&&state.wild.x[k]||undefined;const r=state[t]&&has(state[t],k)?state[t][k]:null;return r?I.textOf(t,r):undefined;},sumOf=t=>t===undefined?0:sum(canon(JSON.parse(t)));
+const textAt=COB.textAt=(t,k)=>{if(t==='*')return state[k]===undefined?undefined:J(state[k]);if(t==='wild')return state.wild&&state.wild.x&&state.wild.x[k]||undefined;const r=state[t]&&has(state[t],k)?state[t][k]:null;return r?I.textOf(t,r):undefined;},sumOf=t=>t===undefined||t==='null'||t==='[]'?0:sum(canon(JSON.parse(t)));
 const same=COB.same=(a,b)=>a===b||a!==undefined&&b!==undefined&&canon(JSON.parse(a))===canon(JSON.parse(b));
 const say=(s,good)=>toast(s,good);let lastS='',lastT=0;const say1=s=>{const t=now();if(s===lastS&&t-lastT<1800)return;lastS=s;lastT=t;cue('nope');say(s);};
 /* ================= what a guest never touches ================= */
@@ -33,7 +33,7 @@ const mode=()=>CO.S.bld||0,may=id=>mode()===2||mode()===1&&ok.has(id);
 COB.see=()=>({mode:mode(),who:Object.fromEntries([...CO.P.keys()].filter(may).map(k=>[k,1])),ask:Object.fromEntries([...asked.keys()].map(k=>[k,1])),on:Object.fromEntries([...COB.bs].map(k=>[k,1]))});
 COB.mode=m=>{const o=mode();m=C.int(m,0,2);if(m===o)return;if(m===1&&o===2)for(const id of CO.P.keys())ok.add(id);CO.S.bld=m;CO.keep();if(m)asked.clear();perm();};
 COB.allow=(id,on)=>{if(id==='all'){COB.mode(on?2:0);return;}if(!CO.P.has(id))return;if(mode()===2){if(on)return;for(const q of CO.P.keys())ok.add(q);CO.S.bld=1;}else if(on&&!mode()){ok.clear();CO.S.bld=1;}if(on)ok.add(id);else ok.delete(id);asked.delete(id);if(!ok.size&&!on)CO.S.bld=1;CO.keep();perm();};
-const perm=()=>{if(host())for(const p of CO.P.values()){const g=GS(p.id);if(!may(p.id))B.get(p.id)&&dropB(p.id);if(p.here)info(p,g,1);}ask();CO.changed();};
+const perm=()=>{keepH();if(host())for(const p of CO.P.values()){const g=GS(p.id);if(!may(p.id))B.get(p.id)&&dropB(p.id);if(p.here)info(p,g,1);}ask();CO.changed();};
 const GO=new Map(),GS=id=>{let g=GO.get(id);if(!g)GO.set(id,g={q:new Map(),n:0,log:new Map(),i:'',u:0});return g;};
 const dropB=id=>{B.delete(id);let c=COB.bs.delete(id);for(const[k,v]of COB.hm)if(v===id){COB.hm.delete(k);c=1;}if(c)tellS();};
 /* ---- what a guest who may build has to know ---- */
@@ -98,23 +98,27 @@ COB.skip=(t,k,r)=>{const p=P.get(t+'\n'+k);if(p){p.was=r===null?undefined:t==='*
   /* his own, come back: nothing to draw */if(r&&t!=='*'&&state[t]&&state[t][k]&&canon(state[t][k])===canon(r)){if(I.L())I.know(t,k);return true;}return false;};
 /* ================= the host: a wish comes in ================= */
 CO.kind('ba',{from:'any',clean:(d,by)=>host()?1:null,do:(d,by)=>{if(may(by)){info(CO.P.get(by),GS(by),1);return;}const a=asked.get(by);if(a&&now()-a.t<4000)return;asked.set(by,{t:now()});ask();CO.changed();}});
-CO.kind('bo',{from:'any',clean:(d,by)=>host()&&(d===1||d===0)?{d}:null,do:({d},by)=>{const g=GS(by);if(d&&may(by)){if(!B.has(by)){B.set(by,g);COB.bs.add(by);tellS();}}else if(B.has(by))dropB(by);}});
+CO.kind('bo',{from:'any',clean:(d,by)=>host()&&(d===1||d===0)?{d}:null,do:({d},by)=>{const g=GS(by);g.hb=now();if(d&&may(by)){if(!B.has(by)){B.set(by,g);COB.bs.add(by);tellS();}}else if(B.has(by))dropB(by);}});
 CO.kind('bw',{from:'any',clean:(d,by)=>{if(!host())return null;d=C.obj(d);if(!d||!Number.isInteger(d.n)||d.n<1||d.n>1e9)return null;const o={n:d.n,bad:0,c:[],cr:C.num(d.cr,-1e12,1e12),st:{},u:Number.isInteger(d.u)?d.u:0};if(!Array.isArray(d.c)||d.c.length>8000||typeof d.cr!=='number'){o.bad='much';o.c=[];return o;}
     const seen=new Set();for(const q of d.c){if(!Array.isArray(q)||q.length<4||typeof q[1]!=='string'){o.bad='bad';break;}const[t,k,r,h]=q,id=t+'\n'+k;let v;if(seen.has(id)||h!==0&&!(typeof h==='string'&&h.length<=16)){o.bad='bad';break;}seen.add(id);
       if(t==='wild')v=/^[0-9a-z]{1,6}$/.test(k)&&(r===null||typeof r==='string'&&r.length<9000&&/^[0-9a-z,~*]*$/.test(r))?r:undefined;else if(t==='*')v=k==='water'||k==='paths'?I.one1(k,r):undefined;else v=TAB.includes(t)?I.rec1(t,k,r):undefined;if(v===undefined){o.bad='bad';break;}o.c.push([t,k,v,h]);}
     const s=C.obj(d.st)||{};for(const k of Object.keys(s).slice(0,2000))if((has(ITEM_BY,k)||has(DOOR_BY,k)||has(WIN_BY,k))&&Number.isInteger(s[k])&&Math.abs(s[k])<1e5)o.st[k]=s[k];else o.bad='bad';o.lk=C.obj(d.lk)?d.lk:null;o.dn=C.obj(d.dn)?d.dn:null;if(o.bad)o.c=[];return o;},
   do:(o,by)=>{const g=GS(by);if(o.n<=g.n||g.q.size>600||o.n>g.n+2000)return;if(!g.q.has(o.n))g.q.set(o.n,o);}});
+/* paths and waters are one list each: when two add to it at the same time, what he added and took away goes into the list as it is now. hist: how it was lately, by sum */
+const hist={paths:new Map(),water:new Map()},keepH=()=>{if(!host()||!mode())return;for(const k in hist){const a=textAt('*',k),M=hist[k],s=sumOf(a);if(M.has(s))continue;M.set(s,a===undefined?'null':a);if(M.size>40)M.delete(M.keys().next().value);}};
+const listM=(b,n,c)=>{const S=q=>new Set((q||[]).map(J)),N=S(n),Bs=S(b),C_=S(c);return[...(c||[]).filter(x=>!Bs.has(J(x))||N.has(J(x))),...(n||[]).filter(x=>!Bs.has(J(x))&&!C_.has(J(x)))];},merge=(k,b,n,c)=>k==='paths'?(L=>L.length?L:null)(listM(b,n,c)):{...c,lakes:listM(b?.lakes,n?.lakes,c?.lakes),rivers:listM(b?.rivers,n?.rivers,c?.rivers)};
 /* --- does it fit, may he --- */
 const recent=[];/* what was changed lately, and by whom: [time, who, lot or '' (outside)] */const lately=(by,L)=>{const t=now();while(recent.length&&t-recent[0][0]>4000)recent.shift();return recent.some(q=>q[1]!==by&&L.has(q[2]));};
 COB.note=(by,c)=>{const t=now(),S=new Set();for(const[tb,k,r,o]of c){const v=r||o;S.add(tb==='lots'?'':tb==='items'&&v&&v.p&&!v.lot?'':v&&v.lot||'-');}for(const l of S)recent.push([t,by,l]);if(recent.length>400)recent.splice(0,200);};
 const UID=r=>r.type==='fwline'?'fwpipe':r.type,DEF=id=>ITEM_BY[id]||DOOR_BY[id]||WIN_BY[id],units=(t,r)=>t==='items'?beltUnits(r):1,soldP=x=>SPZ.sold(()=>x.price)||0;
 const judge=(by,w)=>{if(w.bad)return w.bad;if(!may(by))return'no';if(!CO.home1())return'away';
   const log=w.u?GS(by).log.get(w.u):null;if(w.u&&!log)return'bad';const LG=log&&new Map(log.c.map(q=>[q[0]+'\n'+q[1],q]));const now_=new Map(w.c.map(q=>[q[0]+'\n'+q[1],q])),c=w.c,mx=maxLv();
-  /* moved = taken away here and put down there: the same contents, the same age */const gone=[];
+  /* moved = taken away here and put down there: the same contents, the same age */const gone=[],puts=c.some(q=>q[0]==='items'&&q[2]&&q[3]===0&&!isWild(q[2]));
   for(const q of c){const[t,k,r,h]=q;if(t==='wild'){const a=textAt(t,k),A=a?a.split(','):[];if(log){const l=LG.get(t+'\n'+k);if(!l||!same2(l[3],r===null?undefined:r)||a!==l[2])return'first';}else{const N=r?r.split(','):[];if(!A.every(x=>N.includes(x)))q[2]=[...A,...N.filter(x=>!A.includes(x))].join();}continue;}
-    const a=textAt(t,k);if(sumOf(a)!==h&&!(a!==undefined&&t==='items'&&h===0&&k.startsWith('wz')))return'first';const o=q[4]=t==='*'?null:a===undefined?null:state[t][k];if(COB.hm.has(t+'\n'+k)&&COB.hm.get(t+'\n'+k)!==by)return'taken';
+    const a=textAt(t,k);if(t==='*'&&sumOf(a)!==h&&!log){const z=hist[k].get(h);if(!z)return'first';q[2]=merge(k,JSON.parse(z),r,JSON.parse(a||'null'));q[3]=sumOf(a);q[4]=null;continue;}if(sumOf(a)!==h&&!(a!==undefined&&t==='items'&&h===0&&k.startsWith('wz'))){/* gone already, and he wants it gone too (two lots over the same tree): fine, unless he puts it down somewhere else */if(a===undefined&&r===null&&!log&&!puts){q[5]=1;continue;}return'first';}const o=q[4]=t==='*'?null:a===undefined?null:state[t][k];if(COB.hm.has(t+'\n'+k)&&COB.hm.get(t+'\n'+k)!==by)return'taken';
     if(log){const l=LG.get(t+'\n'+k);if(!l||!same(l[2],a)||!same(l[3],r===null?undefined:t==='*'?J(r):I.textOf(t,r)))return'bad';}
     if(t==='items'&&o&&!r)gone.push(o);}
+  if(c.some(q=>q[5])){w.c=c.filter(q=>!q[5]);return judge(by,w);}
   for(const q of c){const[t,k,r,h,o]=q;if(t==='wild')continue;if(t==='*'){if(k==='water'&&!log){const A=state.water||{lakes:[],rivers:[]},S=new Set([...A.lakes,...A.rivers].map(J));if(!r||r.lakes.some(x=>!S.has(J(x)))||r.rivers.some(x=>!S.has(J(x))))return'bad';}continue;}
     if(o&&(!r||r.type!==o.type||t==='items'&&(o.type==='wreck'||o.type==='mailbox'||moved(o,r)))&&!log){const y=no(t,k,o);if(y&&!(y==='label'&&r)&&!(y!=='rocket'&&y!=='mailbox'&&o.lot&&slid(now_,o.lot)&&!r&&gone.includes(o)&&c.some(z=>z[0]==='items'&&z[2]&&!z[4]&&twin(o,z[2]))))return y;}
     if(o&&!r&&log){const y=no(t,k,o);if(y&&y!=='crop')return y;}
@@ -173,7 +177,7 @@ let hk='';const holds=()=>{const S=new Set();if(moving&&moving.copy==null){S.add
 const hold=L=>{const j=L.join('|');if(j===hk)return;hk=j;if(host())took('h',L);else if(guest())CO.send('bh',L);};
 const took=(id,L)=>{let c=0;for(const[k,v]of[...COB.hm])if(v===id&&!L.includes(k)){COB.hm.delete(k);c=1;}for(const k of L)if(!COB.hm.has(k)){COB.hm.set(k,id);c=1;}if(c||L.some(k=>COB.hm.get(k)!==id))tellS();};
 const tellS=()=>{if(host())CO.send('bs',{b:[...COB.bs],h:[...COB.hm]});mark();CO.changed();};
-CO.kind('bh',{from:'any',clean:(d,by)=>host()&&may(by)&&Array.isArray(d)&&d.length<200&&d.every(k=>typeof k==='string'&&k.length<100)?d:null,do:(d,by)=>took(by,d)});
+CO.kind('bh',{from:'any',clean:(d,by)=>host()&&may(by)&&Array.isArray(d)&&d.length<200&&d.every(k=>typeof k==='string'&&k.length<100)?d:null,do:(d,by)=>{const g=GS(by);g.hb=now();if(!B.has(by)){B.set(by,g);COB.bs.add(by);tellS();}took(by,d);}});
 CO.kind('bs',{from:'host',clean:d=>{d=C.obj(d);const id=/^[h1-7]$/;return d&&Array.isArray(d.b)&&Array.isArray(d.h)?{b:d.b.filter(q=>id.test(q)).slice(0,8),h:d.h.slice(0,2000).filter(q=>Array.isArray(q)&&typeof q[0]==='string'&&id.test(q[1]))}:null;},do:d=>{COB.bs=new Set(d.b);COB.hm=new Map(d.h.map(q=>[q[0],q[1]]));mark();CO.changed();
   if(COB.on)for(const k of hk?hk.split('|'):[]){const v=COB.hm.get(k);if(v&&v!==CO.id){let_go();say1(`${name(v)} has that`);break;}}}});
 const other=(t,k)=>{if(!CO.role)return'';const v=COB.hm.get(t+'\n'+k);return v&&v!==CO.id?v:'';},free=(t,k)=>{const v=other(t,k);if(v){say1(`${name(v)} has that`);return false;}return true;};
@@ -196,15 +200,18 @@ COB.key=e=>{/* a guest's keys: B opens and closes the menu, in it G shows the gr
 const tog=()=>{if(fp)buildHere();else backHere();};
 addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#bEdit,#pEdit');if(!b||!there())return;e.stopImmediatePropagation();e.preventDefault();$('pins').hidden=true;tog();},true);
 addEventListener('keydown',e=>{if(e.code!=='KeyZ'||e.ctrlKey||e.metaKey||e.altKey||e.repeat||!el||el.hidden||COS.typing||e.target&&e.target.closest&&e.target.closest('input,textarea,select'))return;e.preventDefault();e.stopImmediatePropagation();yes();},true);
+/* ================= the switches in "who's here" (hooks in 13zy-co-7screen: seat, bar) ================= */
+COB.seat=(q,w,btn)=>{if(!q.m){q.m=btn('coKick coMay','',()=>{const on=!may(w.id);cue(on?'swap':'off');COB.allow(w.id,on);});q.e.insertBefore(q.m,q.k||null);}const m=may(w.id),a=asked.has(w.id)&&!m,x=m?'Builds':'Let build';if(q.m.textContent!==x)q.m.textContent=x;q.m.setAttribute('aria-pressed',m);q.m.classList.toggle('on',m);q.m.classList.toggle('ask',a);q.m.hidden=mode()!==1&&!a;q.e.classList.toggle('coBld',COB.bs.has(w.id));};
+COB.bar=(el,btn)=>{const e=el('div','coBar');e.setAttribute('role','radiogroup');e.setAttribute('aria-label','Friends may build');e.append(el('span','','Friends may build'));const L=['Off','The ones I choose','Everybody'].map((x,i)=>{const b=btn('coKick',x,()=>{cue(i?'swap':'off');COB.mode(i);});b.setAttribute('role','radio');e.append(b);return b;});e.up=()=>L.forEach((b,i)=>{b.classList.toggle('on',mode()===i);b.setAttribute('aria-checked',mode()===i);});return e;};
 /* ================= every frame, four times a second ================= */
-let sT=0;const beat=()=>{if(host()){for(const p of CO.P.values())if(p.here)info(p,GS(p.id));tell();if(asked.size){for(const id of asked.keys())if(!CO.P.has(id))asked.delete(id);ask();}if(document.hidden)work();}mark();};
-CO.tick.push(dt=>{if(host()){if(GO.size)work();hold(fp?[]:holds());return;}if(!guest())return;if(COB.on){if(fp||!there()){COB.off();return;}hold(holds());if(W.size&&now()-sT>1000){sT=now();}}});
+let sT=0;const beat=()=>{if(host()){for(const p of CO.P.values())if(p.here)info(p,GS(p.id));tell();for(const[id,g]of B)if(now()-(g.hb||0)>7000)dropB(id);if(asked.size){for(const id of asked.keys())if(!CO.P.has(id))asked.delete(id);ask();}if(document.hidden)work();}mark();};
+CO.tick.push(dt=>{if(host()){if(GO.size)work();hold(fp?[]:holds());return;}if(!guest())return;if(COB.on){if(fp||!there()){COB.off();return;}hold(holds());/* a sign of life, with what he holds: without it (his line is broken) the host lets go of it */if(now()-sT>2000){sT=now();CO.send('bh',hk?hk.split('|'):[]);}}});
 CO.pulse.push(()=>{beat();wrapOut();});
-{const c0=commit;commit=function(){const r=c0.apply(this,arguments);if(COB.on&&!COB.self)try{COB.after?COB.after(mine):mine();}catch(e){console.error('friends build',e);}else if(host()&&!COB.self&&COB.after)try{COB.after(null);}catch(e){console.error('friends build',e);}return r;};}
+{const c0=commit;commit=function(){const r=c0.apply(this,arguments);if(CO.role==='host')keepH();if(COB.on&&!COB.self)try{COB.after?COB.after(mine):mine();}catch(e){console.error('friends build',e);}else if(host()&&!COB.self&&COB.after)try{COB.after(null);}catch(e){console.error('friends build',e);}return r;};}
 CO.when('leave',id=>{if(!host()){return;}GO.delete(id);ok.delete(id);asked.delete(id);TL.delete(id);if(B.has(id)||COB.bs.has(id)||[...COB.hm.values()].includes(id))dropB(id);ask();});
 CO.when('join',id=>{if(host())queueMicrotask(()=>{if(COB.bs.size||COB.hm.size)tellS();});});
 const clear=()=>{GO.clear();B.clear();ok.clear();asked.clear();TL.clear();W.clear();P.clear();COB.bs.clear();COB.hm.clear();COB.D.clear();COB.G=null;HK=new Set();sent=0;hk='';row=null;waiting=0;sl=null;recent.length=0;ask();};
-CO.when('start',clear);
+CO.when('start',()=>{clear();for(const k in hist)hist[k].clear();keepH();});
 /* the planet is closed, or the line is gone: the menu closes, what he holds goes back */
 CO.when('end',(why,role)=>{if(role==='guest'&&COB.on)COB.close();clear();});
 let was='';CO.watch(()=>{const s=CO.st;if(s==='lost'&&was!=='lost'&&COB.on){COB.close();say1('The line broke');}was=s;});
