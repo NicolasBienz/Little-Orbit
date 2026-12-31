@@ -15,4 +15,11 @@ C.farm=()=>{const F=LF.get('tst'),d=lp(F,F.w+3,4,0).normalize();const L=[];for(c
 C.things=()=>JSON.stringify([...RSP.all].filter(h=>h.on&&h.root.parent).map(h=>{const p=new THREE.Vector3().setFromMatrixPosition(h.m);return[h.id,...p.toArray().map(x=>+x.toFixed(2)),+(+h.k).toFixed(2)];}).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]-b[1]));
 C.ani=()=>{const o=[],r=v=>+(v||0).toFixed(2);for(const Z of ZOX.pens)for(const A of Z.A)o.push([A.k,A.i,r(A.x),r(A.z),r(A.y),r(A.a),A.down|0,A.do&&A.do.n||0,A.S.ac||0,(A.mv||[]).filter(m=>!m.off).map(m=>m.n).join('+'),A.co?1:0]);for(const A of FLF.L)if(A.lf&&A.lf.on)o.push([A.rec.type,0,r(A.x),r(A.z),0,r(A.h),0,A.lf.act&&A.lf.act.n||0,A.mode||0,JSON.stringify(A.lf.P),A.co?1:0]);const M=MONKEY;if(M.p&&M.g.visible)o.push(['monkey',...M.g.position.toArray().map(r),MKA.S.id||0]);return JSON.stringify(o.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]-b[1]));};
 /* the other objects the guest draws, by name */C.odd=()=>JSON.stringify([...COC.E.values()].filter(e=>e.o||e.info[0]==='z').map(e=>e.o?e.info.i+(e.st.x?'='+e.st.x:''):'z:'+e.info[1].slice(0,12)+JSON.stringify(e.st)));
+/* a little works: loader, bends, a splitter, a maker, a second loader, sell boxes, a robot. C.belts(): what lies where */
+C.fac=()=>{const S=n=>(n+.5)/3,put=(t,x,y,r=0,o={})=>{state.items['crwf'+Object.keys(state.items).length+t]={type:t,lot:'tst',gx:S(x),gy:S(y),rot:r,...o};},run=(t,...p)=>{const[x,y]=p[0];put(t,x,y,0,{path:{m:'r',P:p.map(q=>[q[0]-x,q[1]-y,q[2]||0])}});};
+  Object.assign(profile.res,{wood:900,stone:900,toys:200});put('floader',4,3,0,{res:'wood'});run('fbelt',[4,4],[4,8],[8,8,.7],[13,8,.7]);put('fsplit3',14,8,1,{eh:.7});run('fbelt',[15,8,.7],[20,8],[20,12]);put('fsell',20,13);
+  put('floader',4,16,0,{res:'toys'});run('fbelt2',[4,17],[4,21],[12,21]);put('fsell',13,21);put('floader',24,3,0,{res:'stone'});run('fbelt',[24,4],[24,9]);put('fcomb',24,11);
+  put('mcnest',14,26);rebuild();commit();rbDev('porter');rbDev('sweeper');return Object.values(state.items).filter(r=>r.lot==='tst').length;};
+C.belts=()=>JSON.stringify([...FAC.nodes.values()].map(N=>[N.kind,N.lanes.map(l=>l.items.map(x=>x.t+' '+x.d.toFixed(2)).join(' ')).join('/'),N.R.busy>0?1:0,N.R.out,facStuck(N)]));
+C.bots=()=>JSON.stringify(RB.L.map(N=>[N.kind,N.on,...N.p.toArray().map(x=>+x.toFixed(2)),N.pose,N.item,+(N.v||0).toFixed(2)]));
 return'crowd test ok';})()

@@ -4,7 +4,7 @@
      Each guest gets only what is within FAR metres and not behind the planet, and only what changed: places over the quick line ('cw', 6 times a second near, seldomer far off), all the rest over the safe one ('cx': n new, s doing, m where it came to rest, d gone).
    Guest: KIND[ty] = {info, st: cleaners, make(E), set(E), step(E, dt), drop(E)}. He draws LATE ms behind, between two places he knows (E.b = [[time, m], ...]).
    A thing somebody carries is told once as a place beside the one who carries it (st.w = his number), and goes along with him there.
-   COC.stat() = rows, bytes. Test: tools/friends/crowd.js */
+   COC.stat() = rows, bytes. The rest, placed things, belts and robots: 13zy-co-6crowdb. Test: tools/friends/crowd.js */
 var COC={E:new Map(),n:0,SRC:[],KIND:{},ev:null};
 {
 const V3=THREE.Vector3,C=CO.C,{num,int,obj}=C,FAR=45,LATE=200,HZ=1/6,MOD=1e7,rnd=Math.round,_a=new V3(),_b=new V3(),_c=new V3(),_q=new THREE.Quaternion(),_r=new THREE.Quaternion(),_s=new V3(),_m=new THREE.Matrix4(),_n=new THREE.Matrix4();
@@ -17,7 +17,7 @@ const same=(a,b)=>{if(!a||!b||a.length!==b.length)return false;for(let i=0;i<a.l
 /* sb: a cheap text of st, when making the whole of it costs more */
 const put=(o,ty,p,m,st,info)=>{const id=idOf(o);let e=ent.get(id);if(!e){e={id,ty,p:new V3(),m:null,vm:0,vs:0,vi:0,S:null,I:null,st:null,info:null,t:0};ent.set(id,e);}e.tk=tk;e.p.copy(p);if(m&&!same(m,e.m)){e.m=m;e.vm++;e.t=now();e.L=0;for(const x of m)e.L+=(x<0?2:1)+(Math.abs(x)<10?1:Math.abs(x)<100?2:Math.abs(x)<1000?3:Math.abs(x)<10000?4:5);}
   const S=JSON.stringify(st);if(S!==e.S){e.S=S;e.st=st;e.vs++;}if(info!==e.info0){e.info0=info;const I=JSON.stringify(info);if(I!==e.I){e.I=I;e.info=info;e.vi++;}}return e;};
-COC.put=put;
+COC.put=put;COC.id=idOf;
 const now=()=>Date.now()%MOD;
 /* where that guest is; without the people's part nobody knows: then all of it goes to him */
 const eye=id=>{try{const q=typeof COP!=='undefined'&&COP.at?COP.at(id):null;return q&&q.p?_c.copy(q.p).normalize().multiplyScalar(R+(q.y||0)):null;}catch(e){return null;}};
@@ -57,7 +57,7 @@ const EV=COC.EV={};CO.kind('ce',{from:'host',clean:d=>Array.isArray(d)&&Object.h
 /* the place to draw now, into e.m0 e.m1 e.k; e.spd = metres a second */
 const glide=(e,dt,t)=>{const B=e.b;if(!B.length)return false;e.late+=(Math.max(LATE,Math.min(900,e.g+70))-e.late)*Math.min(1,dt*2);const T=t-e.late;while(B.length>1&&B[1][0]<=T)B.shift();const a=B[0],b=B[1];if(!b||T<=a[0]){e.m0=e.m1=a[1];e.k=0;e.dt=0;}else{e.m0=a[1];e.m1=b[1];e.k=(T-a[0])/(b[0]-a[0]);e.dt=(b[0]-a[0])/1000;}return true;};
 const xyz=(m,v)=>v.set(m[0]/200,m[1]/200,m[2]/200),pos=(e,v)=>{xyz(e.m0,v);if(e.k){xyz(e.m1,_s);const l=v.length(),l1=_s.length();e.spd=_s.distanceTo(v)/e.dt;v.lerp(_s,e.k).setLength(l+(l1-l)*e.k);}else e.spd=0;return v;},quat=(m,i,q)=>q.set(m[i],m[i+1],m[i+2],m[i+3]).normalize(),turn=(e,i,q)=>{quat(e.m0,i,q);if(e.k)q.slerp(quat(e.m1,i,_r),e.k);return q;};
-Object.assign(COC,{xyz,pos,quat,turn,word});
+Object.assign(COC,{xyz,pos,quat,turn,word,mAt,now,on,ev,MOD});
 const guest=dt=>{if(!on()){if(root||E.size)wipe();return;}const p=performance.now();if(lostAt&&p-lostAt>2500){lostAt=0;if(p-askT>6000){askT=p;CO.send('cwq',1);}}else if(lostAt&&p-lostAt>400&&!E.size)lostAt=p;if(!root)return;const t=CO.now();
   for(const e of E.values()){/* what it does changes as late as the place where it does it */while(e.Q.length&&e.Q[0][0]<=t-e.late){const[T,st,m]=e.Q.shift();if(!st){drop(e,0);break;}e.st=st;if(m)e.b=[[T,m]];try{e.K.set(e,0);}catch(x){console.error('crowd',x);}}if(e.off)continue;if(e.b.length)glide(e,dt,t);if(!e.st.w)try{e.K.step(e,dt,t);}catch(x){if(!e.err){e.err=1;console.error('crowd',x);}}}
   for(const e of E.values())if(e.st.w)try{e.K.step(e,dt,t);}catch(x){if(!e.err){e.err=1;console.error('crowd',x);}}for(const f of COC.DRAW)safe(f,dt,t);};COC.DRAW=[];
@@ -148,7 +148,7 @@ const _v={},_w={},write=e=>{const m=e.m0,k=e.k||0,n=k?e.m1:m,A=e.A,f=e.info[0]==
   A.x=(m[0]+(n[0]-m[0])*k)/100;A.z=(m[1]+(n[1]-m[1])*k)/100;const h=m[3]/100+wr((n[3]-m[3])/100)*k;
   if(f){const S=A.lf;A.h=h;for(const i of X)S[i]=_v[i]||0;S.P={..._w};S.tv=0;S.to=S.face=null;S.blk=1;S.wait=0;S.idle=9;}
   else{A.a=h;A.y=(m[2]+(n[2]-m[2])*k)/100;for(const i of X)if(i in A||_v[i])A[i]=_v[i]||0;A.go=null;if(Y)for(const i of Y)if(i in A.S.in||_w[i])A.S.in[i]=_w[i]||0;if(A.S){A.S.nx=99;if(A.S.zs)A.S.zs.nx=99;}}};
-const LET=(v,n=16)=>typeof v==='string'&&v.length<=n&&/^[a-zA-Z0-9_]+$/.test(v)&&!(v in{})?v:'';
+const LET=COC.LET=(v,n=16)=>typeof v==='string'&&v.length<=n&&/^[a-zA-Z0-9_]+$/.test(v)&&!(v in{})?v:'';
 KIND.a={n:m=>m.length>=6&&m.length<=70?m.length:0,info:a=>Array.isArray(a)&&['z','h','f'].includes(a[0])&&typeof a[1]==='string'&&a[1].length<90?[a[0],a[1],int(a[2],0,60),LET(a[3]),a[4]?1:0]:null,
   st:s=>{s=obj(s);return s?{d:s.d?1:0,a:LET(s.a),n:LET(s.n),o:Array.isArray(s.o)&&s.o.length===6&&LET(s.o[0])?[LET(s.o[0]),num(s.o[1],1,600)/10,num(s.o[2],0,MOD),...s.o.slice(3).map(v=>num(v,-900,900)/50)]:null,m:(Array.isArray(s.m)?s.m:[]).slice(0,6).filter(q=>Array.isArray(q)&&LET(q[0])).map(q=>[LET(q[0]),int(q[1],-1,1)||1,num(q[2],1,900)/10,int(q[3],-1,60),num(q[4],-400,400)/50])}:null;},
   make(){},set(e){e.nw=1;},
@@ -166,18 +166,4 @@ COC.DRAW.push(seek);
 /* the monkey: only where he lives, on New Home; there he goes and does what the host's does */
 KIND.k={n:()=>6,info:a=>Array.isArray(a)?a:null,st:s=>{s=obj(s);return s?{a:LET(s.a),d:num(s.d,1,9e3)/10,f:LET(s.f)}:null;},make(e){MONKEY.co=e;e.d=new V3();e.f=new V3();},set(e){const S=MKA.S,s=e.st;if(s.a){MKA.go(s.a,s.d);S.food=s.f||null;S.cr=0;}else if(S.id)S.k=Math.min(S.k||0,.001),S.id=null;},step(e){pos(e,_a);e.y=_a.length();e.d.copy(_a).normalize();e.f.set(e.m1[3],e.m1[4],e.m1[5]).normalize();},drop(){MONKEY.co=null;MONKEY.p=null;MONKEY.g.visible=false;}};
 {const m0=monkeyUpdate;monkeyUpdate=function(dt){const M=MONKEY,e=M.co;if(!e||!e.y)return m0(dt);M.st=M.ran=state;M.p=(M.p||new V3()).copy(e.d);M.f=(M.f||new V3()).copy(e.f);(M.face||(M.face=e.f.clone())).lerp(e.f,Math.min(1,dt*6)).normalize();M.walk=e.spd>.05;M.t=9;MKA.wait=99;m0(dt);M.p.copy(e.d);M.g.position.copy(e.d).multiplyScalar(e.y);};}
-/* ================= what a placed thing is doing: its moving parts, its fire, the goods on a shelf ================= */
-let zL=[],zT=0;const RS=['T','n','turn','k'],hits=new WeakMap();
-SRC.push(()=>{if((zT-=1)<0){zT=12;zL=[];for(const[k,o]of objs.items){const r=state.items[k];if(r&&(o.userData.ht||RXB.W.has(r)||r.fid&&BZV.box(r)))zL.push([k,o,r]);}zL.length=Math.min(zL.length,400);}const n0=RXB.now();
-  for(const[k,o,r]of zL){if(!o.parent)continue;const H=o.userData.ht,d={},m=[0,0,0],W=RXB.W.get(r);if(H){let c=hits.get(H);if(!c)hits.set(H,c={h:H.hit,n:0});if(H.hit<c.h-.05)c.n=(c.n+1)%99;c.h=H.hit;if(H.on)d.o=1;if(H.n!=null)d.n=rnd(H.n*20);if(H.d)d.d=rnd(H.d*20);if(c.n)d.h=c.n;m[0]=rnd((+H.u||0)*100);m[1]=rnd((+H.yaw||0)*50);m[2]=rnd((+H.hy||0)*50);}
-    if(W){const q=W.co||(W.co={});for(const y of['run','load','ring'])if(W[y]!==q[y]){q[y]=W[y];q[y+1]=(now()+rnd(((W[y]||0)-n0)*1000)+MOD)%MOD;}for(const y of['run','load'])if(W[y]>n0)d[y[0]]=q[y+1];if(W.ring&&n0-W.ring<2)d.g=q.ring1;const x=RS.map(y=>typeof W[y]==='number'?rnd(W[y]*20):null);if(x.some(v=>v!=null))d.x=x;}
-    const F=r.fid&&BZV.box(r);if(F&&F.s){const V=BZV.B.find(V=>V.kind==='store'),R_=V&&V.res;d.s=F.s.slice(0,24).map(q=>{const n=q?Math.min(3,frAll(q)-(R_&&R_[r.fid+'|'+q.k]||0)):0;return n>0?[q.k,n]:0;});}
-    put(o,'z',o.getWorldPosition(_a),m,d,o.coI||(o.coI=['z',k]));}});
-/* an hour of the host's clock (ms, round and round) as one of our things' clocks (s) */const back=v=>{let d=v-CO.now()%MOD;if(d>MOD/2)d-=MOD;if(d<-MOD/2)d+=MOD;return RXB.now()+d/1000;};
-KIND.z={n:()=>3,info:a=>Array.isArray(a)&&typeof a[1]==='string'&&a[1].length<90?['z',a[1]]:null,st:s=>{s=obj(s);if(!s)return null;const t=v=>v==null?null:num(v,0,MOD);return{on:s.o?1:0,n:s.n==null?null:num(s.n,-2e4,2e4)/20,d:num(s.d,-2e3,2e3)/20,h:int(s.h,0,99),r:t(s.r),l:t(s.l),g:t(s.g),x:Array.isArray(s.x)&&s.x.length===4?s.x.map(v=>v==null?null:num(v,-2e4,2e4)/20):null,s:Array.isArray(s.s)?s.s.slice(0,24).map(q=>Array.isArray(q)&&typeof q[0]==='string'&&q[0].length<60&&itemOk(q[0])?{k:q[0],b:[[int(q[1],1,3),9e15]]}:null):null};},
-  make(){},set(e){e.nw=1;},step(e){const o=objs.items.get(e.info[1]),r=state.items[e.info[1]];if(!o||!r)return;if(e.o!==o){e.o=o;e.nw=1;}const s=e.st,H=o.userData.ht;if(H){if(e.H!==H){e.H=H;e.nw=1;}const m=e.m0,n=e.m1,g=(i,k)=>(m[i]+(n[i]-m[i])*e.k)/k;H.u=g(0,100);if(m[1]||n[1])H.yaw=g(1,50);if(m[2]||n[2])H.hy=g(2,50);}
-    if(!e.nw)return;e.nw=0;if(H){H.on=s.on;H.n=s.n;H.d=s.d;if(e.h0!=null&&e.h0!==s.h)H.hit=0;e.h0=s.h;}if(s.r!=null||s.l!=null||s.g!=null||s.x||RXB.W.has(r)){const W=RXB.st(r);W.run=s.r!=null?back(s.r):0;if(s.l!=null)W.load=back(s.l);if(s.g!=null)W.ring=back(s.g);if(s.x)RS.forEach((y,i)=>{if(s.x[i]!=null)W[y]=s.x[i];});}
-    if(s.s){if(!COC.F)COC.F=new Map();COC.F.set(r,{s:s.s});}else if(COC.F)COC.F.delete(r);},
-  drop(e){const r=state&&state.items&&state.items[e.info[1]],H=e.H;if(H)H.on=0;if(r&&RXB.W.has(r))RXB.st(r).run=0;}};
-const itemOk=k=>typeof ITEM_BY!=='undefined'&&Object.hasOwn(ITEM_BY,k)||!!PLATES[k]||RSP.has(k)||!!(nameOf(k)&&nameOf(k)!==k);COC.END.push(()=>{COC.F=null;});
 }
