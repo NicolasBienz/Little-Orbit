@@ -81,7 +81,7 @@ SA.bzlio=function*(D){const Z=D.Z,S=D.S,L=adults(Z),n=L.length,g=Z.g.worldToLoca
 /* the leap for what comes flying (F), then it lies down with it and eats (the mood 'meat') */
 const leap=(D,A,F)=>{const Z=D.Z,C=A.fc,G=F.g,y0=A.y,a0=A.a,T0=F.T-.80;let m=null;if(!C)return;ZOX.mvEnd(A,null);C.at=1;D.S.off.push(()=>{if(!(A.md&&A.md.g===G))G.removeFromParent();});
  C.fn=(A,dt)=>{A.v=0;if(!m){if(F.t<T0){Z.settle(A,dt,0,0,1);return;}m=ZOX.mv(A,'catch',{new:1});C.x0=[A.x,A.z];}const u=m.t,c=cl((u-.40)/.80),k=ss(.38,1.15,u)*.42*A.sc,x=C.x0[0]+sin(a0)*k,z=C.x0[1]+cos(a0)*k;A.y=y0+4*.30*c*(1-c);A.a=a0;if(A.map.f(x,z)){A.x=x;A.z=z;}
-  /* right into its mouth, and it keeps it there */if(A.B&&A.B.M){Z.spot(A,'Jaw',[0,.79,.80],_a);if(F.t<F.T)F.b.lerp(_a,ss(.5,.95,F.t/F.T)*.5);else{G.position.copy(_a);G.rotation.set(.3,A.a+PI/2,0);}}
+  /* right into its mouth, and it keeps it there */if(A.B&&A.B.M){Z.spot(A,'Jaw',[0,.79,.80],_a);if(F.t<F.T)F.b.lerp(_a,ss(.5,.95,F.t/F.T)*.5);else{G.position.copy(_a);G.rotation.set(.3,A.a+PI/2,0);/* lets it fall before its paws */const r=(A.o.mouth||.74)*A.sc,q=cl((u-1.40)/.34);if(q>0)G.position.lerp(_b.set(A.x+sin(A.a)*r,(Z.D.y||.125)+.07,A.z+cos(A.a)*r),q*q);}}
   if(u>=1.75){/* laid down before its paws */const r=(A.o.mouth||.74)*A.sc,p=[A.x+sin(A.a)*r,A.z+cos(A.a)*r];A.y=y0;A.fc=null;W.set(Z,A,'meat',{st:3,sn:1,p:F,g:G,b:p,T:rnd(11,14),off:(Z,A,M)=>{if(M.g)M.g.removeFromParent();}});G.position.set(p[0],(Z.D.y||.125)+.07,p[1]);return;}
   Z.settle(A,dt,0,0,0);};};
 /* ================= sea lions ================= */

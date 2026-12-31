@@ -1,8 +1,8 @@
 /* ---------- the zoo's things at work ---------- (13zx-biz-zoo-4use)
    ZTX.U[type] = what visitors do with it: ch how many of them want it (0..1), pay its price as a share of a ticket, zh how much happier it makes him (added to his rating), first 1 before he looks at the first enclosure,
-     at(q,Q) the places round it (Q of 13n5fb0's survey) or null, use*(V,N,f,s,p) the visit itself (yields as in 13n5fb0), sub(V,f) its line in the books, full(V,f) false = nothing left.
+     at(q,Q) the places round it (Q of 13n5fb0's survey) or null, use*(V,N,f,s,p) the visit itself (yields as in 13n5fb0), sub(V,f) its line in the books, full(V,f) false = nothing left, kid 1 = children can do it too: they go to f.ks, a place of their own (at the ice-cream cart a small step is put down there: H.kid), instead of the grown-ups'.
    V.zt = the things on the lot, found by the survey, their state kept over a rebuild by the item's key: {key, t type, p, o, r, S places, n how much is left 0..1}; n is saved in bzSave('zoo').zt[key].
-   The guest (13n5fb4) calls BZV.zooIn when he has paid and BZV.zooStop after each enclosure: N.zq = what he still wants to do. N.zf = the thing he is at (K.lost frees it), N.mor = more enclosures than he meant to see, N.zh = happier.
+   The guest (13n5fb4) calls BZV.zooIn when he has paid and BZV.zooStop after each enclosure: N.zq = what he still wants to do. N.zf = the thing he is at (K.lost frees it), N.mor = more enclosures than he meant to see, N.zh = happier (BZV.zooHap: what of it goes into his rating).
    V.xs = 95 % of what a visitor spends at these things on average, taken off the ticket: what a zoo with all of them earns more comes from its better rating (tools/biz/zoo_things.js, ZTALL). bzSave('zoo').day.zt[type] = [times, coins].
    ZTX.force = 'bzfeed' (tests): everybody goes there; ZTX.pen = 'bzgir': feeds only those. Films: tools/biz/zoo_things.js */
 {
@@ -53,6 +53,7 @@ const pick=(V,N)=>{const ty=[...new Set((V.zt||[]).map(f=>f.t))].filter(t=>U[t].
 const pay=ZTX.pay=(V,N,f,p,k=1)=>{const n=Math.max(1,Math.round(p/(1-(V.xs||0))*U[f.t].pay*k*(N.kid?.7:1)));bzPay(V,N,n);tally(f.t,n);return n;};
 const tally=ZTX.tally=(t,n=0)=>{const D=zoo().day,A=D.zt=D.zt||{},e=A[t]=A[t]||[0,0];e[0]++;e[1]+=n;};
 const free=ZTX.free=N=>{const z=N.zf;N.zf=null;if(!z)return;if(z.s&&z.s.who===N)z.s.who=null;if(N.sat===z.s)N.sat=null;if(z.f.who===N)off(z.f);if(z.end)z.end();N.hold=null;N.zy=null;BZH.take(N,'r');BZH.take(N,'l');/* no toy came */if(N.arm==='toy'&&!BZH.of(N,'a'))N.arm=null;};
+/* a day with a dozen nice things isn't a dozen times as nice: each one more counts less, all of them together never more than HC */ZTX.HC=.28;BZV.zooHap=N=>{const z=N.zh||0;return z>0?ZTX.HC*(1-Math.exp(-z/ZTX.HC)):z;};
 const go=function*(V,N,t,p){let L=places(V,t,N);if(!L.length)return 0;L.sort((a,b)=>N.p.distanceTo(a.s.p)-N.p.distanceTo(b.s.p));const{f,s}=L[0];s.who=N;N.sat=s;N.zf={f,s};N.item=0;yield{go:N.kid&&f.ks||s};if(V.bye||!state.items[f.key]){free(N);return 0;}yield*U[t].use(V,N,f,s,p);free(N);N.zh=(N.zh||0)+(U[t].zh||0);return 1;};
 BZV.zooIn=function*(V,N,p){if(!(V.zt||[]).length)return;N.zq=pick(V,N);for(const t of N.zq.filter(t=>U[t].first)){N.zq=N.zq.filter(q=>q!==t);yield*go(V,N,t,p);}};
 BZV.zooStop=function*(V,N,p,n){if(!N.zq||!N.zq.length||V.bye)return 0;const last=n>=pens(V).length;/* one thing between two enclosures; after the last one what is left */

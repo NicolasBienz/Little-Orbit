@@ -1,5 +1,5 @@
 /* ---------- things for the zoo's visitors and keepers: what there is, their small shapes ----------
-   Styles: -4b bzfeed Feed dispenser, -4c bzhut Keeper's hut, -4d bzview Viewing platform (ZTV: its measures), -4e bzinfo Info board and the animals' names (ZTN), -4f bzice Ice-cream cart, -4g bzsouv Souvenir stand. What people do with them: -4use. Tables: notes/animals-zoo.md.
+   Styles: -4b bzfeed Feed dispenser, -4c bzhut Keeper's hut, -4d bzview Viewing platform (ZTV: its measures), -4e bzinfo Info board and the animals' names (ZTN), -4f bzice Ice-cream cart, -4g bzsouv Souvenir stand, -4h bzphoto Photo wall (ZTP: its measures). What people do with them: -4use, at the photo wall -8photo. Tables: notes/animals-zoo.md.
    Skill k5 or the zoo's licence opens them. Front = +z = the visitors' side.
    What moves: anim:htAnim((t,dt,H,P,G)=>{…}) (13zx-biz-hotel-1); H = G.userData.ht {on 1 while it's used, k 0..1 follows it softly, u 0..1 where a movement is, n how much is left (0..1 for the feed; null = full), hit seconds since …}: set by -4use, read here.
    ZTK(Z,K) = small shapes for all of them: S.sil(kind,h,…) an animal cut out of a board (ZOX.SIL), S.cup, S.pel (pellets in a heap), S.ear (an ear of wheat), S.rr (a plate with round corners), S.pail, S.wheel, S.plush (a soft toy of a kind). */
