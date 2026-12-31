@@ -19,7 +19,7 @@ const src=()=>{try{return!flight&&state&&here()===CO.hid0?state:null;}catch(e){r
 const saved=()=>{try{const h=CO.hid0;return h==='nhome'?WORLDS.nhome&&WORLDS.nhome.load():slotState(homeSlot);}catch(e){return null;}};
 /* a record that was looked at: different from what the guests have? Many times in a row: then only now and then */
 const hand=COW.hand=k=>!!moving&&moving.copy==null&&(moving.key===k||(moving.seats||[]).some(q=>q[0]===k));/* the thing being moved still counts as where it was */
-const see1=(t,k,r,all)=>{const M=T.get(t),o=M.get(k),s=textOf(t,r,1);if(s===o||s===undefined&&t==='items'&&hand(k))return;
+const see1=(t,k,r,all)=>{const M=T.get(t),o=M.get(k);/* a car he drives goes over with him (13zy-co-4people2-car), and once it stands again as it stands */if(!all&&t==='items'&&o!==undefined&&CAR.on&&CAR.on.rec===r)return;const s=textOf(t,r,1);if(s===o||s===undefined&&t==='items'&&hand(k))return;
   if(!all&&s!==undefined&&o!==undefined&&t==='items'&&QUIET[r.type]&&textOf(t,r)===textOf(t,JSON.parse(o)))return;
   if(!all&&t==='items'&&o!==undefined&&s!==undefined){const n=performance.now();let b=B.get(k);if(!b||n-b.t>2e4)B.set(k,b={n:0,t:n,l:0});if(++b.n>14){if(b.n===15)COW.restless.set(k,r.type);if(n-b.l<5000)return;}b.l=n;}
   if(s===undefined)M.delete(k);else M.set(k,s);out.push([t,k,s===undefined?null:JSON.parse(s)]);};

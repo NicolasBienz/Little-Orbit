@@ -22920,9 +22920,11 @@ PW.dev=(w,r)=>{if(!r){delete profile.pw[w];return 0;}const k=K(w);r=Math.min(r,W
 applyLevel();titleWalk();rebuild(['lots']);commit();renderTray();renderLevel();setTimeout(startTitle,300);
 const clock=new THREE.Clock();
 /* the next frame always comes, whatever goes wrong in this one; inside it every part runs through safe() (00), so an error in one doesn't stop the others: a new call in here goes through it too */
+/* the window is being closed: the browser gives the page half a second for its last words (pagehide: the saves, the goodbye to friends), and one slow frame begun meanwhile would eat it. So none is begun; if he stays after all, they go on after a second and a half */
+let byeT=0;addEventListener('beforeunload',()=>{byeT=performance.now()+1500;});
 function frame(){try{frameGo();}catch(e){if(!window._frErr){window._frErr=1;console.error('frame',e);}}finally{requestAnimationFrame(frame);}}
 function frameGo(){
-  if(document.body.classList.contains('quit')){clock.getDelta();return;}   /* quit: nothing runs or draws */
+  if(byeT>performance.now()||document.body.classList.contains('quit')){clock.getDelta();return;}   /* quit: nothing runs or draws */
   safe(devTopUp);safe(caveSync);
   hexG.visible=!!SET.hex&&!fp&&!intro;
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,sp=(cam.dist*.9+10)*dt/R;safe(swingStep,dt);safe(winTick,dt);if(state&&!state.grid&&(!window.modelsPending||t>20))try{gridMigrateNow();}catch(e){state.grid=1;console.warn(e);}safe(wallCutStep,dt);safe(WL.tick,dt);safe(debrisTick,dt);safe(boomPrepTick);safe(galCheck);safe(FILM.watch,dt);safe(hingeTick,dt);if(typeof monkeyUpdate==='function')safe(monkeyUpdate,dt);try{diaryTick(dt);}catch(e){}if(typeof alienTunes==='function')safe(alienTunes,dt);fineG.visible=(!!SET.hex||(tool==='item'&&!!hover&&!hover.free))&&!fp;/* also while you place something on a lot */safe(objIconsTick);safe(popCamCheck);safe(cityTick,dt);if(typeof NPL==='object')safe(NPL.tickAll,dt);safe(markerTick,t);safe(wgTick,dt);/* the fine floor grid shows with G, in the builder */
@@ -43410,8 +43412,10 @@ RSL.phoneRing=()=>{/* (tests) */next=0;};
 function ringTick(V,dt){if(!RG){const m=me();if(O||C||!V.open()||!m||PHU.X)return;if((next-=dt)>0)return;const L=phones(V).filter(k=>objs.items.get(k).getWorldPosition(V3_()).distanceTo(m)<45);if(!L.length){next=5;return;}if(!offer(V)){next=20;return;}const key=pickOne(L);RG={key,t:0,n:0};}
  const o=objs.items.get(RG.key);if(!o||!V.open()){still();next=60;return;}RG.p=o.getWorldPosition(V3_());RG.C=RG.C||phoneOf(o);const Q=RG.C;
  if(Q&&Q.busy==='me'&&PHU.X&&PHU.X.key===RG.key){PHU.X.inc=RG;RG.X=PHU.X;const L=PHU.X.L;if(L){L.s='wait';L.t=0;L.wa=.25;}fn=PHU.X;RG=null;return;}
- RG.t+=dt;const u=RG.t%RG_T,n=Math.floor(RG.t/RG_T);if(n>=RG.n){if(n>=RG_N){still();next=rnd(110,200);return;}RG.n=n+1;EAR.cue('boPhone',RG.p,34,{bus:'npc'});}
- if(Q&&Q.recv){const e=u<1.1?Math.min(1,u*12)*Math.min(1,(1.1-u)*8):0,g=Q.g;g.position.y=Math.abs(Math.sin(u*31))*.028*e;g.rotation.z=Math.sin(u*47)*.075*e;Q.recv.position.copy(PHN.rest.p);Q.recv.position.y+=(Math.abs(Math.sin(u*31+.7))*.07)*e;g.updateMatrix();if(e>0)Q.cord(Math.min(dt,.034));}}
+ RG.t+=dt;const u=RG.t%RG_T,n=Math.floor(RG.t/RG_T);if(n>=RG.n){if(n>=RG_N){still();next=rnd(110,200);return;}RG.n=n+1;if(RSL.rang)RSL.rang(RG.key,RG.p);EAR.cue('boPhone',RG.p,34,{bus:'npc'});}
+ RSL.hop(Q,u,dt);}
+/* the whole phone hops, u seconds after it began to ring */
+RSL.hop=(Q,u,dt)=>{if(!Q||!Q.recv)return;const e=u<1.1?Math.min(1,u*12)*Math.min(1,(1.1-u)*8):0,g=Q.g;g.position.y=Math.abs(Math.sin(u*31))*.028*e;g.rotation.z=Math.sin(u*47)*.075*e;Q.recv.position.copy(PHN.rest.p);Q.recv.position.y+=(Math.abs(Math.sin(u*31+.7))*.07)*e;g.updateMatrix();if(e>0)Q.cord(Math.min(dt,.034));};
 /* on the phone: once they have said what they want, it's an order */
 function callTick(V,dt){const X=PHU.X;if(X!==fn){fn=null;next=rnd(90,150);return;}if(X.k==='hold'&&X.L.calls>=2&&X.t>2.6){fn=null;const n=offer(V);if(n)begin(V,n);else next=60;}}
 /* ================= the order ================= */
@@ -44843,7 +44847,7 @@ const tick=dt=>{const free=state&&!flight&&!intro&&!LND.on&&here()==='nhome'&&fp
 const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x);},_p=new THREE.Vector3(),_q=new THREE.Quaternion(),_u=new THREE.Vector3(),_f=new THREE.Vector3(),_r=new THREE.Vector3(),_w=new THREE.Vector3();
 const W_BILL=28,T_POUR=1.35;
 RSL.atTable=(S=rslSave())=>S.svc?S.svc==='table':(S.staff.waiter||0)>0;
-const snd=(n,p,g,r=1)=>{const h=hearK(p,10);if(h>.05)try{sample(n,{g:g*h,rate:r*(.94+Math.random()*.12)});}catch(e){}};RSL.snd=snd;
+const snd=(n,p,g,r=1)=>{if(RSL.told)RSL.told(n,p,g,r);/* friends at hand (13zy-co-6crowdb) */const h=hearK(p,10);if(h>.05)try{sample(n,{g:g*h,rate:r*(.94+Math.random()*.12)});}catch(e){}};RSL.snd=snd;
 /* who does what, most urgent first */
 const ROLES={waiter:['cake','serve','order','bill','fix','pour','drink','clear'],cashier:['bill','order'],dish:['wash','drink','fix','clear']},OLD={waiter:['cake','serve','fix','drink','clear'],dish:['wash','drink','fix','clear']};
 RSL.fit=V=>{V.tabs=()=>RSL.atTable();V.roles=r=>(RSL.atTable()?ROLES:OLD)[r];V.read=read;V.after=after;V.bill=bill;V.noSweet=noSweet;V.eatx=(G,c,k,dt,mates)=>{for(const f of RSL.eatx)if(f(V,G,c,k,dt,mates))return 1;return 0;};V.xdone=(who,j)=>{const f=RSL.jobs[j.k+(j.tb?'T':'')];return f?f(V,who,j):undefined;};};
@@ -60169,8 +60173,8 @@ const name=n=>`Table for ${n}`,min=t=>`${Math.floor(Math.max(0,t)/60)}:${String(
 /* the telephone, like at an order (13n5fa): the bell, it hops, and he can pick it up himself */
 const phone=q=>{const o=q.k&&objs.items.get(q.k);return o&&typeof phoneOf==='function'?phoneOf(o):null;},still=q=>{const C=phone(q);if(C&&!C.busy&&C.recv){C.g.position.y=C.g.rotation.z=0;C.home();C.g.updateMatrix();}q.p=null;};
 function ring(V,q,dt){const C=phone(q),X=PHU.X;if(C&&C.busy==='me'&&X&&X.key===q.k){X.inc=q;if(X.L){X.L.s='wait';X.L.t=0;X.L.wa=.25;}q.me=X;q.p=null;if(q.j&&!q.j.off)rsOver(V,q.j);q.j=null;return;}
- const w=q.j&&q.j.who;if(q.rg>=9||w&&w.p&&w.p.distanceTo(q.j.p)<.5){still(q);return;}if((q.rt-=dt)<0){q.rg=(q.rg||0)+1;q.rt=2.7;try{EAR.cue('boPhone',q.p,34,{bus:'npc'});}catch(e){}}
- if(C&&!C.busy&&C.recv){const u=2.7-q.rt,e=u<1.1?Math.min(1,u*12)*Math.min(1,(1.1-u)*8):0,g=C.g;g.position.y=Math.abs(Math.sin(u*31))*.028*e;g.rotation.z=Math.sin(u*47)*.075*e;C.recv.position.copy(PHN.rest.p);C.recv.position.y+=Math.abs(Math.sin(u*31+.7))*.07*e;g.updateMatrix();if(e>0)C.cord(Math.min(dt,.034));}}
+ const w=q.j&&q.j.who;if(q.rg>=9||w&&w.p&&w.p.distanceTo(q.j.p)<.5){still(q);return;}if((q.rt-=dt)<0){q.rg=(q.rg||0)+1;q.rt=2.7;if(RSL.rang)RSL.rang(q.k,q.p);try{EAR.cue('boPhone',q.p,34,{bus:'npc'});}catch(e){}}
+ if(C&&!C.busy)RSL.hop(C,2.7-q.rt,dt);}
 {const t0=RSL.talks;RSL.talks=L=>{t0(L);const q=A.q;if(q&&q.st==='ring'&&q.p)L.push({k:'ring',p:q.p,m:q.p.clone().addScaledVector(q.p.clone().normalize(),.95),svg:icon(),no:1});};}
 const booked=(V,q)=>{q.j=null;q.st='wait';const h=host(V);if(h&&!q.me)RXB.st(h.r).run=RXB.now()+1;const p=q.me?null:h&&h.f.p;if(p&&hearK(p,14)>.05)try{sample('writing-pen-tick',{g:.7*hearK(p,14),rate:.8});}catch(e){}if(near(V,45))RSL.say({t:'Reservation',n:name(q.n),rows:[['In',min(q.t)],['Tips','×2']],ic:icon(),secs:4});};
 RSL.jobs.rqbook=(V,who,j)=>{const q=A.q;if(q&&q.j===j)booked(V,q);rsOver(V,j);return rsNext(who);};
@@ -80682,7 +80686,7 @@ PLINE.far=(st,face,cull,out)=>{if(!st.plines||!Object.keys(st.plines).length)ret
   if(n){const m=new THREE.Mesh(K.geo(),machMats().toon);m.frustumCulled=false;out.g.add(m);}}catch(x){console.error('power lines, far',x);}};}
 /* a rocket that came down on a pole after all (no free place): the pole steps aside at once */{const a0=arrive;arrive=function(){const r=a0.apply(this,arguments);try{PLINE.settle();PLINE.redo();}catch(e){console.error('power lines',e);}return r;};}
 /* ================= every frame ================= */
-let gT=0;PLINE.tick=dt=>{if(!PLINE.own()&&!E_.size)return;if(!state.plv&&(gT+=dt)>1.5){gT=0;if(!intro&&!flight&&PLINE.own()&&!$('boot')&&!(window.modelsPending>0)&&PLINE.gift()&&PLINE.gave){commit();}}PLINE.look(dt);PLINE.life&&PLINE.life(dt);};
+let gT=0;PLINE.tick=dt=>{if(!PLINE.own()&&!E_.size&&!PLINE.G.visible/* the last one is gone: once more, so that it disappears */)return;if(!state.plv&&(gT+=dt)>1.5){gT=0;if(!intro&&!flight&&PLINE.own()&&!$('boot')&&!(window.modelsPending>0)&&PLINE.gift()&&PLINE.gave){commit();}}PLINE.look(dt);PLINE.life&&PLINE.life(dt);};
 }
 /* ---------- water connectors: what joins bathtubs, toilets, sinks and showers to the pipes under the floor ----------
    Every thing in WATER_USE gets a connector beside it: a flange on the floor, a riser, an angle valve with a little wheel and a nut on the thing itself. It is there always; the pipes (12zt2) and what's drawn here
@@ -97366,7 +97370,7 @@ const _qy=new THREE.Quaternion(),QY=a=>_qy.setFromAxisAngle(LA.Y,a);
    m = any JSON value, what arrives is a copy without keys named __proto__. send answers false if it wasn't taken (no such id, too big, 'u' while the line is broken or full). When more than 32 MB wait for somebody he counts as lost (leave, or closed, 'lost'). A guest may send 400 messages and 4 MB a second (3,200 and 40 MB at once; every bracket and key counts as 50 bytes more), the host seven times that: who sends more is thrown out.
    'r' = nothing gets lost and nothing comes twice, up to 8 MB (as JSON). ORDER: what is under 16 KB comes in the order it was sent, what is bigger too, but a small message OVERTAKES a big one that is still on its way: changes sent after a parcel can be there before the parcel.
    'u' = quick, at most 1100 bytes (as JSON), may get lost; one that comes after a later one is thrown away.
-   Extra: on.part(k) of a guest, on.part(id, k) of a host: how much (0..1) of a big message is there.   LINE.log: the last things that happened, without addresses or names; LINE.tell() the same as text, for when somebody can't get through.
+   Extra: on.part(k) of a guest, on.part(id, k) of a host: how much (0..1) of a big message is there.   LINE.log: the last things that happened, without addresses or names; LINE.tell() the same as text, for when somebody can't get through (the screens' "Copy report").   LINE.miss: when the last guest knocked here and no line came about (0 once one stands).
    Before host() or join(): LINE.points, LINE.ice, LINE.times can be changed.   window.LINE_WIRE(LINE) is called at the end if it exists: the stand-in for tests (tools/friends/wire.js).
 
    HOW IT WORKS
@@ -97406,7 +97410,7 @@ LINE.points=[['peerjs','wss://0.peerjs.com/peerjs?key=peerjs'],
 /* who tells a computer how it looks from outside (STUN); a relay (TURN) could stand here too: {urls, username, credential} */
 LINE.ice=[{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}];
 LINE.times={near:1500,nobody:2e4,noline:3e4,back:45e3,seat:55e3,quiet:8e3,busy:4e4};
-LINE.log=[];
+LINE.log=[];LINE.miss=0;
 
 const SEATS=7,SMALL=16e3,MAX=8e6,QUICK=1100,PIECE=16e3,KEEP=32e6,ROUNDS=2e6,SALT=Uint8Array.from([0x9c,0x41,0xd7,0x2e,0x60,0xb3,0x18,0xfa,0x55,0x0d,0xe9,0x73,0x26,0xc4,0x8b,0x1f]);
 const now=()=>performance.now(),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),EN=new TextEncoder(),DE=new TextDecoder(),AZ='abcdefghijklmnopqrstuvwxyz234567',rnd=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>AZ[x&31]).join(''),isId=(s,n)=>typeof s==='string'&&s.length===n&&/^[a-z2-7]+$/.test(s),int=v=>Number.isInteger(v)&&v>=0?v:0;
@@ -97578,11 +97582,11 @@ const end=(who,X,on)=>{const E={who,X,on:on||{},P:new Map(),over:false,K:null,lo
   E.apart=()=>{for(const i of E.P.keys()){if(HUB){HUB.P.delete(i);HUB.send(['cut',i]);}}E.P.clear();};
   E.write=async(p,to,o)=>{const t=await seal(E.K,who==='host'?'h':'g',o);if(!E.over&&HUB&&E.P.has(p.i))HUB.send(['say',p.i,to,t]);};
   hubOn(E);E.look=vt();return E;};
-/* closing the page: say goodbye, and give the browser a moment to send it */
-addEventListener('pagehide',()=>{let n=0;for(const E of [...LIVE]){n++;E.X.close();}if(n)for(const t=now();now()-t<80;);});
+/* closing the page: goodbye is said before anything else (saving a big planet takes a while, and the browser gives half a second in all), and it gets a moment to go out */
+{let t=0;addEventListener('pagehide',()=>{for(const E of [...LIVE]){t=now();E.X.close();}},true);addEventListener('pagehide',()=>{if(t)while(now()-t<80);t=0;});}
 
 /* ================= the host ================= */
-LINE.host=(code,hello,on)=>{code=LINE.tidy(code)||String(code);const seats=new Map(),opening=new Set(),knocks=new Map(),seen=new Set(),sent=new Map(),sid=rnd(12);let n=0,tk=24,tt=0,upAt=0;
+LINE.host=(code,hello,on)=>{LINE.miss=0;code=LINE.tidy(code)||String(code);const seats=new Map(),opening=new Set(),knocks=new Map(),seen=new Set(),sent=new Map(),sid=rnd(12);let n=0,tk=24,tt=0,upAt=0;
   const H={code,state:'opening',ids:()=>[...seats.keys()],rtt:id=>{const s=seats.get(id);return s?s.T.rtt():null;},send(id,ch,m){const s=seats.get(id),p=s&&pack(ch,m);return!!p&&s.T.put(p);},all(ch,m,but){let k=0,p;for(const s of [...seats.values()])if(s.id!==but){if(p===undefined)p=pack(ch,m);if(p&&s.T.put(p))k++;}return k;},
     drop(id,why='sent home'){const s=seats.get(id);if(!s)return;why=word(why);out(s,why);bye(s.T.W,{k:'bye',why});leave(s,why);},
     close(){if(E.over)return;for(const s of seats.values())bye(s.T.W,{k:'bye',why:'host left'});for(const L of opening)if(L.W)L.W.close();opening.clear();seats.clear();E.turn('closed');}},E=end('host',H,on);upAt=vt();
@@ -97604,8 +97608,8 @@ LINE.host=(code,hello,on)=>{code=LINE.tidy(code)||String(code);const seats=new M
     if(o.k==='ice'){if(L&&L.set&&++L.ice<8)L.W.add(o.a);return;}
     if(o.k!=='offer'||i<1||i>9)return;if(L){/* the answer got lost on the way */if(L.ans&&!L.W.dead){L.W.add(o.a);E.write(p,from,{...L.ans,a:L.W.all()});}return;}const d=full(o,'offer');if(!d)return;/* 24 new lines at once, then one every 4 s */tk=Math.min(24,tk+(T-tt)/4e3);tt=T;if(tk<1){note('host','too many tries');return;}tk--;for(const[k,q]of c.L)if(k<i&&!q.s){opening.delete(q);if(q.W)q.W.close();}if(opening.size>SEATS)return;
     L={t:T,ice:0,ans:null,set:false,s:null,W:null,wake(){}};c.L.set(i,L);opening.add(L);
-    for(let k=0;opening.has(L)&&!E.over;k++)try{L.W=wire({ready(){note('host','line stands');},got(k,x){if(L.s)L.s.T.W===L.W&&L.s.T.got(k,x);else if(L.over)return;else if(k==='r'&&typeof x==='string'&&x[0]==='c'&&x.length<14e3)hi(L,letter(x.slice(1)));else L.W.gone('manners');},
-        gone(why){opening.delete(L);if(L.s){if(L.s.T.W===L.W)broke(L.s,why);}else{note('host','no line',why);}}});
+    for(let k=0;opening.has(L)&&!E.over;k++)try{L.W=wire({ready(){LINE.miss=0;note('host','line stands');},got(k,x){if(L.s)L.s.T.W===L.W&&L.s.T.got(k,x);else if(L.over)return;else if(k==='r'&&typeof x==='string'&&x[0]==='c'&&x.length<14e3)hi(L,letter(x.slice(1)));else L.W.gone('manners');},
+        gone(why){opening.delete(L);if(L.s){if(L.s.T.W===L.W)broke(L.s,why);}else{LINE.miss=Date.now();note('host','no line',why);}}});
       await L.W.pc.setRemoteDescription(d);L.set=true;const a=await L.W.desc();if(!a||E.over)return;L.ans={k:'answer',g:o.g,n:i,h:sid,...a};L.to=[p,from];note('host','answers, his',kinds(cands(o.a)),'mine',kinds(a.a),alike(cands(o.a),a.a)?'same home':'');return E.write(p,from,L.ans);
     }catch(e){L.set=false;if(L.W)L.W.close();L.W=null;if(k<4){await new Promise(r=>{L.wake=r;setTimeout(r,250);});continue;}/* his next offer may try it again */note('host','bad offer');c.L.delete(i);opening.delete(L);}};
   E.tick=r=>{const t=vt();for(const s of [...seats.values()]){if(s.T.full){bye(s.T.W,{k:'bye',why:'lost'});leave(s,'lost');}else if(s.T.W)s.T.tick(r);else if(t-s.lost>LINE.times.seat)leave(s,'lost');}for(const L of [...opening])if(L.W){L.W.wake();if(t-L.t>22e3)L.W.gone('too slow');}else L.wake();for(const[g,c]of knocks){if(t-c.t>12e4){knocks.delete(g);continue;}for(const L of c.L.values())if(L.to&&!L.s&&!L.W.dead){const a=L.W.late();if(a)E.write(L.to[0],L.to[1],{k:'ice',g,n:[...c.L].find(x=>x[1]===L)[0],h:sid,a});}}
@@ -97662,7 +97666,7 @@ if(fn(globalThis.LINE_WIRE))globalThis.LINE_WIRE(LINE);
    CO.tick = functions(dt) for every frame while a line is open, CO.pulse = functions for four times a second, also in a covered window (a worker's clock: a hidden window draws nothing). CO.when(event, fn): 'start' (role) 'join' (id) 'leave' (id, why) 'look' (id, look) 'rk' (id, rocket) 'say' (id, text) 'there' (he has landed) 'end' (why, role).
    CO.see() = what the screens show (13zy-co-7screen), CO.watch(fn) is told when it changed. CO.now() = the host's clock. CO.C = cleaners. CO.V = this version of the game (build.py writes it): only equal ones play together.
    Kept (CO.S): the code of one's own planet (the same every day, so friends can come back), one's name, the planets visited. Only in the Windows app; elsewhere nothing of this shows (CO.test = 1 before the start: everywhere, for tests). */
-var CO={role:null,id:'h',st:null,why:null,k:0,V:'9331acf6ed9e',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
+var CO={role:null,id:'h',st:null,why:null,k:0,V:'7f077b86d96d',P:new Map(),K:{},tick:[],pulse:[],log:[],L:null,off:0};
 {
 const KEY='neon-orbit-friends-settings',MAX=8;
 /* ================= cleaners ================= */
@@ -97792,7 +97796,7 @@ const src=()=>{try{return!flight&&state&&here()===CO.hid0?state:null;}catch(e){r
 const saved=()=>{try{const h=CO.hid0;return h==='nhome'?WORLDS.nhome&&WORLDS.nhome.load():slotState(homeSlot);}catch(e){return null;}};
 /* a record that was looked at: different from what the guests have? Many times in a row: then only now and then */
 const hand=COW.hand=k=>!!moving&&moving.copy==null&&(moving.key===k||(moving.seats||[]).some(q=>q[0]===k));/* the thing being moved still counts as where it was */
-const see1=(t,k,r,all)=>{const M=T.get(t),o=M.get(k),s=textOf(t,r,1);if(s===o||s===undefined&&t==='items'&&hand(k))return;
+const see1=(t,k,r,all)=>{const M=T.get(t),o=M.get(k);/* a car he drives goes over with him (13zy-co-4people2-car), and once it stands again as it stands */if(!all&&t==='items'&&o!==undefined&&CAR.on&&CAR.on.rec===r)return;const s=textOf(t,r,1);if(s===o||s===undefined&&t==='items'&&hand(k))return;
   if(!all&&s!==undefined&&o!==undefined&&t==='items'&&QUIET[r.type]&&textOf(t,r)===textOf(t,JSON.parse(o)))return;
   if(!all&&t==='items'&&o!==undefined&&s!==undefined){const n=performance.now();let b=B.get(k);if(!b||n-b.t>2e4)B.set(k,b={n:0,t:n,l:0});if(++b.n>14){if(b.n===15)COW.restless.set(k,r.type);if(n-b.l<5000)return;}b.l=n;}
   if(s===undefined)M.delete(k);else M.set(k,s);out.push([t,k,s===undefined?null:JSON.parse(s)]);};
@@ -97889,21 +97893,24 @@ COW.diff=(o,st=state)=>{const D=[];for(const t of TAB){const A=o.t[t]||{},X=st[t
   const a=o.t['*']&&o.t['*'].wild&&o.t['*'].wild.x||{},b=st.wild&&st.wild.x||{};for(const c of new Set([...Object.keys(a),...Object.keys(b)]))if(a[c]!==b[c])D.push(['wild',c,a[c]??null,b[c]]);return D;};
 }
 /* ---------- seen on the host's planet, but kept in his game (13zy-co-2xseen) ----------
-   What is bolted onto a car (13zy-car-upgrades, profile.carUp) and what hangs in his weapon room (13zy-class-0room, profile.wr) doesn't stand in the thing's own record. The host looks once a second while somebody visits and tells his guests what is to be seen of it, never how much he has:
-     'sn' {c: {car's id: 'bar,eng'}, w: {weapon or bottle: its look}}, to everybody when it changes and to each one who comes.
-   The guest: COW.seen = {c: {id: {bar: 1}}, w: {id: 1}, k: {id: look}}; the car's setOf() and the weapon room's show() ask it while he is on the friend's planet. */
+   What is bolted onto a car (13zy-car-upgrades, profile.carUp), what hangs in his weapon room (13zy-class-0room, profile.wr), the guns in his cabinet and on the gun rack (13zy-gun-home), whether what's on a weapon rack is still his (13zy-melee-home) and his trophies' cups (13zy-diary-things) don't stand in the thing's own record. The host looks once a second while somebody visits and tells his guests what is to be seen of it, never how much he has:
+     'sn' {c: {car's id: 'bar,eng'}, w: {weapon or bottle: its look}, g: [guns], r: {weapon on a rack: its look}, u: 'cups', m: letters that stick out of his mailbox (13zy-use-mailbox)}, only for things that stand there, to everybody when it changes and to each one who comes.
+   The guest: COW.seen = {c: {id: {bar: 1}}, w: {id: 1}, g: {id: 1}, r: {id: 1}, u: '', m: 0, k: {id: look}}; those files ask it while he is on the friend's planet (state.visit 'friend'). COW.his(f) = f with the host's looks of weapons. */
 {
 let last='',t=0;
-const look=()=>{const c={},w={};let room=0;for(const k in state.items){const r=state.items[k];if(r.type==='wproom')room=!r.bp||room;else if(r.type==='beetle'&&r.cu){const s=profile.carUp&&profile.carUp[r.cu],a=s?UPG.filter(u=>s[u.id]).map(u=>u.id):[];if(a.length)c[r.cu]=a.join();}}
-  if(room)for(const id of WRM.shown())w[id]=WPL.of(id)||'';return{c,w};};
+const look=()=>{const c={},w={},r_={},g=[];let room=0,gun=0,u='';for(const k in state.items){const r=state.items[k];if(r.type==='wproom')room=!r.bp||room;else if((r.type==='gcabinet'||r.type==='gunrack')&&!r.npg&&!r.bp)gun=1;else if((r.type==='wpnrack'||r.type==='wpnstand')&&!r.npw&&!r.bp){for(const i in r.wp||{}){const q=r.wp[i];if(q&&(profile.res[q]||0)>0)r_[q]=WPL.of(q)||'';}}else if(r.type==='dtrophy'&&!r.bp)u=DTR.cups;else if(r.type==='beetle'&&r.cu){const s=profile.carUp&&profile.carUp[r.cu],a=s?UPG.filter(u=>s[u.id]).map(u=>u.id):[];if(a.length)c[r.cu]=a.join();}}
+  if(room)for(const id of WRM.shown())w[id]=WPL.of(id)||'';if(gun)for(const id in GUN.L)if((profile.res[id]||0)>0)g.push(id);return{c,w,g,r:r_,u,m:MBX.key()?Math.min(MBX.LET,MAIL.unread()):0};};
+COW.his=f=>{if(state.visit!=='friend'||!COW.seen)return f();const c=WPL.ctx;WPL.ctx=new Proxy(COW.seen.k,{has:()=>true,get:(o,k)=>typeof k==='string'&&Object.hasOwn(o,k)?o[k]:null});try{return f();}finally{WPL.ctx=c;}};
 const mine=()=>CO.role==='host'&&CO.P.size>0&&!!state&&!flight&&here()===CO.hid0;
 CO.tick.push(()=>{const n=performance.now();if(n<t||!mine())return;t=n+1000;const d=look(),s=JSON.stringify(d);if(s!==last){last=s;CO.send('sn',d,{all:1});}});
 CO.when('join',id=>{if(CO.role==='host'&&last)CO.send('sn',JSON.parse(last),{to:id});});
 CO.when('end',()=>{last='';COW.seen=null;WRM.v++;});
-CO.kind('sn',{from:'host',clean:d=>{const o=CO.C.obj,has=(m,k)=>!!m&&Object.hasOwn(m,k);d=o(d);if(!d)return null;const c={},w={},k={},A=o(d.c)||{},B=o(d.w)||{};
+CO.kind('sn',{from:'host',clean:d=>{const o=CO.C.obj,has=(m,k)=>!!m&&Object.hasOwn(m,k);d=o(d);if(!d)return null;const c={},w={},k={},g={},r={},A=o(d.c)||{},B=o(d.w)||{},C=o(d.r)||{},u=typeof d.u==='string'&&/^[0-3]{0,40}\*?$/.test(d.u)?d.u:'';
   for(const i of Object.keys(A).slice(0,60))if(/^\w{1,24}$/.test(i)&&typeof A[i]==='string'){const q=c[i]={};for(const u of UPG)if(A[i].split(',').includes(u.id))q[u.id]=1;}
   for(const i of Object.keys(B).slice(0,60))if(has(GUN.L,i)||has(WPN.W,i)||has(USE,i)&&wrmKind(i)){w[i]=1;if(typeof B[i]==='string'&&B[i]&&tkOf(i,B[i]))k[i]=B[i];}
-  return{c,w,k};},do:d=>{COW.seen=d;WRM.v++;}});
+  if(Array.isArray(d.g))for(const i of d.g.slice(0,80))if(typeof i==='string'&&has(GUN.L,i))g[i]=1;
+  for(const i of Object.keys(C).slice(0,80))if(has(GUN.L,i)||has(WPN.W,i)){r[i]=1;if(typeof C[i]==='string'&&C[i]&&tkOf(i,C[i]))k[i]=C[i];}
+  return{c,w,k,g,r,u,m:Number.isInteger(d.m)?Math.max(0,Math.min(5,d.m)):0};},do:d=>{const u=COW.seen&&COW.seen.u||'';COW.seen=d;WRM.v++;if(d.u!==u&&state.visit==='friend')for(const k in state.items)if(state.items[k].type==='dtrophy'&&objs.items.get(k)){removeObj('items',k);addObj('items',k,state.items[k]);}}});
 }
 /* ---------- friends: the host's window is covered or minimized ----------
    A window nobody sees gets no frames. His planet would stand still for everybody who is on it: no door would open, the diner's guests would freeze in the middle of a step.
@@ -98108,7 +98115,7 @@ const nn=nul(-9,9),HAND=obj({w:num(0,1,100),p:vec(6),m:vec(6),pole:vec(3,100),pa
   r:x=>{const o=new Float32Array(19),h=x&&x[0]!=='='?HANDS[x]:null;for(let i=0;i<19;i++){if(x&&!h){const[a,b]=FI(i);o[i]=a+AB.indexOf(x[i+1])/86*b;}else o[i]=(h||HANDS.open)[i];}return o;},m:(a,b,k)=>{const o=new Float32Array(19);for(let i=0;i<19;i++)o[i]=mix(a[i],b[i],k);return o;}},
  /* sitting at a wheel, at a piano, on a picnic rug (13zy-car-cabin's P) */
  CAR_=obj({hip:tri(5,1000),yaw:ang,lean:ang,roll:ang,sy:nul(.2,3),ub:tri(3),head:tri(3),press:num(-1,1),free:num(0,1,50),open:num(0,1,50),mouth:nin(0,9),roof:nul(0,5),show:int(0,1),feet:list(2,obj({b:vec(5),n:vec(1,200),t:vec(1,200),out:nn,bend:nn,ku:nn,kz:nn})),hands:list(2,obj({w:num(0,1,100),p:vec(5),u:vec(1,200),f:vec(1,200),pole:vec(3,100),v:FING})),
-  key:str(KEY),dL:num(0,1,50),dR:num(0,1,50),st:num(-3,3,200),gear:str(k=>/^[a-z0-9]$/.test(k),1)}),
+  key:str(KEY),dL:num(0,1,50),dR:num(0,1,50),st:num(-3,3,200),gear:str(k=>/^[a-z0-9]$/.test(k),1),/* the car itself, seen from him (13zy-co-4people2-car) */cp:tri(6,1000),cq:list(4,num(-1,1,5000)),li:int(0,2),br:int(0,1)}),
  SW=timed({k:str(strokeOk),t:num(0,120,500),fc:ang,st:int(0,1),du:nul(0,120,100),ch:num(0,1,100),el:num(-2,2,200)},(a,b)=>a.k===b.k,a=>a.k==='drill'?a.du??1e9:TOOLS.has(a.k)?CH.dur:a.k==='charge'?9:1.6),
  US=timed({k:str(heldOk),t:num(0,120,200),du:nul(0,120,100)},(a,b)=>a.k===b.k,a=>a.du??20),
  SEAT=obj({o:int(0,1),rock:num(-1,2),rz:num(-2,2),arm:tri(2),sh:nul(-1,3),fl:num(-2,2),fr:nul(-1,2),ft:num(-1,2),tb:int(0,1),go:int(0,1),ty:num(-1,3),td:num(-1,3)}),
@@ -98160,7 +98167,7 @@ const pace=()=>{if(!fp||!fp.p)return;const t=COP.now(),d=(t-MV_.t)/1e3;if(d<=0)r
 const there=()=>typeof CO==='undefined'||!CO.role||(CO.role==='host'?CO.home1():CO.at()),seen=()=>!!(fp&&fp.p&&!flight&&!intro&&state&&profile&&!fp.inRocket&&there());
 let off1=0;
 COP.mine=()=>{const t=Math.round(COP.now());if(!seen())return[t];if(!cap||cap.n!==fr||cap.p)try{blind();}catch(e){if(!COP.er2){COP.er2=1;console.error('friends: in first person',e);}if(!cap)return[t];}
-  const C=cap,p=C.p||avatar.position,q=C.q||avatar.quaternion,l=C.p?C.l:TOON.av?TOON.av.root.position.y:0,z=avatar.scale.x||1,F=C.F,r=p.length()||1;try{strap(F);}catch(e){}
+  const C=cap,p=C.p||avatar.position,q=C.q||avatar.quaternion,l=C.p?C.l:TOON.av?TOON.av.root.position.y:0,z=avatar.scale.x||1,F=C.F,r=p.length()||1;try{strap(F);}catch(e){}if(F.c&&F.c.key)COP.wheels(F,p,q,z);
   /* the others see how fast he goes by themselves; told only when he does something else than that would show */
   const f=F.f||0,go=!F.c&&!F.d&&!(f&(F_.board|F_.swim|F_.air|F_.sit|F_.lie))&&!F.q&&!F.m&&!F.W,w0=Math.min(1,MV_.v/3),r0=cl((MV_.v-3.6)/1.6,0,1);off1=go&&(Math.abs(w0-C.sp)>.3||Math.abs(r0-C.run)>.4)?off1+1:0;if(off1>2){F.s=C.sp;F.r=C.run;}
   const o=[t,Math.round(p.x/r*1e5)||0,Math.round(p.y/r*1e5)||0,Math.round(p.z/r*1e5)||0,Math.round((r-R)*1e3)||0,Math.round(q.x*1e4)||0,Math.round(q.y*1e4)||0,Math.round(q.z*1e4)||0,Math.round(q.w*1e4)||0,ROW.w(F)],L=Math.round((l||0)*1e3),Z=Math.round(z*1e3);if(Z!==1000)o.push(L,Z);else if(L)o.push(L);return o;};
@@ -98192,7 +98199,8 @@ const sew=ms=>{for(const X of P.values())while(X.wq&&X.wq.length){const w=X.wq[0
 COP.look=(id,l)=>{const X=add(id),c=COP.cleanLook(l)||{...looks0},j=baseJ(c);X.L=c;X.j=j;X.wq=[c.wear,c.nw].filter(Boolean);dress(X);/* another skin: the figure he has stays until the new one is made (one) */};
 COP.name=(id,n)=>{const X=add(id);X.n=plain(n,24);};
 const plain=(t,n)=>typeof t==='string'?t.slice(0,n*4).replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]/g,' ').replace(/\s+/g,' ').trim().slice(0,n):'';
-COP.drop=id=>{const X=P.get(id);if(!X)return;P.delete(id);dead(X.T);for(const o of[X.bd,X.zr,X.rope&&X.rope.G])if(o)o.removeFromParent();if(X.zr)X.zr.material.dispose();if(X.rb){X.rb.removeFromParent();X.rb.geometry.dispose();X.rb.material.dispose();}boardBack(X);strapOff(X);X.g.removeFromParent();for(const e of[X.el,X.bu])if(e)e.remove();};
+COP.all=()=>P.values();
+COP.drop=id=>{const X=P.get(id);if(!X)return;P.delete(id);if(X.ck)COP.carOff(X);dead(X.T);for(const o of[X.bd,X.zr,X.rope&&X.rope.G])if(o)o.removeFromParent();if(X.zr)X.zr.material.dispose();if(X.rb){X.rb.removeFromParent();X.rb.geometry.dispose();X.rb.material.dispose();}boardBack(X);strapOff(X);X.g.removeFromParent();for(const e of[X.el,X.bu])if(e)e.remove();};
 /* ---- his rows ---- */
 COP.take=(id,d)=>{if(typeof id!=='string'||!id||id.length>12)return;const r=clean(d);if(!r)return;const X=P.get(id)||(P.size<COP.MAX+1?add(id):null);if(!X)return;const now=COP.now(),s=r[0];
   /* 40 a second at most */X.tk=Math.min(40,(X.tk??40)+(now-(X.tt??now))*.04);X.tt=now;if(X.tk<1)return;X.tk--;
@@ -98229,12 +98237,12 @@ const draw=()=>{const now=COP.now(),dt=cl((now-last)/1e3,.001,.25);last=now;cons
 const one=(X,now,dt,C,cr)=>{const L=X.buf;if(!L.length||X.off==null){X.want=0;show(X,dt);return;}
   /* the moment that is shown: his clock, a little behind. It never jumps, it runs a bit faster or slower until it's right */
   const w=cl(85+X.late*1.1,120,320);X.dl+=(w-X.dl)*Math.min(1,dt*(w>X.dl?3:.5));const aim=now-X.off-X.dl,t0=X.t;if(X.t==null||Math.abs(aim-X.t)>400||now-X.arr>1200)X.t=aim;else X.t+=dt*1e3*(1+cl((aim-X.t)/350,-.15,.15));
-  const o=spot(X,X.t,O1),A=o.A,quiet=now-X.arr;X.want=!A.gone&&quiet<1e4?1:0;while(L.length>4&&L[2].s<X.t-900)L.shift();if(A.gone){show(X,dt);return;}
+  const o=spot(X,X.t,O1),A=o.A,quiet=now-X.arr;X.want=!A.gone&&quiet<1e4?1:0;while(L.length>4&&L[2].s<X.t-900)L.shift();if(A.gone){if(X.ck)COP.carOff(X);show(X,dt);return;}
   /* a new row bent the curve: what he's off by now melts away */
   if(X.nw&&X.at&&t0!=null&&!o.jump&&!X.jp){const p=spot(X,t0,O2);if(!p.A.gone&&!p.jump&&p.d.distanceTo(X.d0)*R<2.5&&Math.abs(p.h-X.h0)<1.5){X.er.copy(X.d0).sub(p.d);X.eh=X.h0-p.h;}else{X.er.set(0,0,0);X.eh=0;}spot(X,X.t,O1);}X.nw=0;X.jp=o.jump;const e=Math.exp(-dt*12);X.er.multiplyScalar(e);X.eh*=e;
   const d=_v.copy(o.d).add(X.er).normalize(),h=o.h+X.eh,moved=X.at&&!o.jump?X.d0.distanceTo(d)*R/dt:0;X.v+=(Math.min(moved,40)-X.v)*Math.min(1,dt*12);X.d0=(X.d0||new V3()).copy(d);X.h0=h;X.d.copy(d);X.h=h;X.g.position.copy(d).multiplyScalar(R+h);X.g.quaternion.copy(o.q);
   X.f.set(0,0,1).applyQuaternion(o.q);X.f.addScaledVector(d,-X.f.dot(d));if(X.f.lengthSq()>1e-4)X.f.normalize();TM.a=A.s/1e3;TM.t=X.t/1e3;let F;if(o.B){TM.b=o.B.s/1e3;F=ROW.m(read(A),read(o.B),o.k);}else F=o.x>0?ROW.go(read(A),o.x):read(A);
-  let f=F.f&~F_.air;if(o.air)f|=F_.air;if(quiet>1000+X.dl)/* no news: he stands there */F={...F,f:f&(F_.sit|F_.lie|F_.bath|F_.swim|F_.board|F_.zz|F_.under),q:null,m:null,S:null,U:null,u:null,J:null,j:null,W:null,w:0,G:null,s:0,r:0};else F={...F,f,v:o.vy};X.F=F;X.l=o.l;X.z=o.z;
+  let f=F.f&~F_.air;if(o.air)f|=F_.air;if(quiet>1000+X.dl)/* no news: he stands there */F={...F,f:f&(F_.sit|F_.lie|F_.bath|F_.swim|F_.board|F_.zz|F_.under),q:null,m:null,S:null,U:null,u:null,J:null,j:null,W:null,w:0,G:null,s:0,r:0};else F={...F,f,v:o.vy};X.F=F;X.l=o.l;X.z=o.z;if(X.ck||F.c&&F.c.key)COP.car(X,F,dt);
   /* worth drawing? */
   const p=X.g.position,dist=p.distanceTo(C),pr=p.length()+1.8*o.z,see=dist<COP.FAR*6&&(cr<R+.5||Math.acos(cl(p.dot(C)/(p.length()*cr),-1,1))<Math.acos(Math.min(1,(R-2)/cr))+Math.acos(Math.min(1,(R-2)/pr)));SP.center.copy(p).addScaledVector(d,.8*o.z);SP.radius=2.2*Math.max(1,o.z);const inV=see&&FU.intersectsSphere(SP);
   X.dist=dist;/* my own camera stands in him */const y=_g.copy(C).sub(p).dot(d),in1=dist<2.6&&y>-.2&&y<1.75*o.z&&_g.addScaledVector(d,-y).lengthSq()<.17*o.z*o.z;X.vis=(inV||see&&dist<9)&&!in1?1:0;X.inV=inV&&!in1;
@@ -98345,6 +98353,29 @@ if(typeof CO!=='undefined'){const all=()=>{if(CO.on())COP.on(true);else if(ON)CO
  CO.kind('p',{from:'any',pass:1,clean,do:(d,by)=>{if(!ON||!CO.P.has(by))return;COP.take(by,d);}});COP.out=r=>{if(CO.role)CO.send('p',r,{u:1,at:1});};
  CO.when('join',id=>{all();const p=CO.P.get(id);if(p){COP.look(id,p.l);COP.name(id,p.n);if(p.rk)COP.rocket(id,p.rk);}});CO.when('look',(id,l)=>{if(CO.P.has(id)){all();COP.look(id,l);}});CO.when('rk',(id,r)=>{if(CO.P.has(id)){all();COP.rocket(id,r,1);}});CO.pulse.push(()=>{if(ON&&document.hidden&&P.size)sew(60);});CO.when('leave',id=>{COP.drop(id);COP.rocket(id,null,id!=='h');/* the host's own stays with his planet */queueMicrotask(all);});CO.when('end',()=>COP.on(false,1));CO.when('say',(id,t)=>{if(ON)COP.say(id,t);});
  CO.tick.push(dt=>{if(CO.on()!==!!ON)all();COP.tick(dt);nm();});/* a covered window draws nothing: he stands there, and the others know it */CO.pulse.push(()=>{if(ON&&document.hidden&&COP.out&&COP.now()-sN>330){sN=COP.now();const r=COP.mine();if(r[9]){for(const k of['q','m','S','U','u','J','j','v','F'])delete r[9][k];r[9].f=(r[9].f||0)&~F_.air;}COP.out(r);}});}
+}
+/* ---------- friends: a car somebody drives ----------
+   Whoever sits at the wheel sends with his pose (13zy-co-4people, field c) where the car stands as seen from him (cp, cq), and its steering, gear, doors and lamps. So at the others' it goes as evenly as he does, and he never slips off his seat.
+   The car's record stays off the line meanwhile (13zy-co-2world, see1): it goes over once, when the car stands again. At the others' the record goes along with the car drawn here (COW.calm keeps the healing off), so that they bump into it where it is.
+   COP.wheels(F,p,q,z) his side: what stands in F.c · COP.car(X,F,dt) the others': every frame, right after X.g has its place · COP.carOff(X) he's out, or gone.
+   He's out: the car stays where it was seen last until its record has come (COW.on.beetle), then it stands where that says. */
+{
+const _i=new THREE.Quaternion(),_q=new THREE.Quaternion(),_v=new THREE.Vector3(),_u=new THREE.Vector3(),_f=new THREE.Vector3(),NEW=new Set(),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+COP.wheels=(F,p,q,z)=>{const O=CAR.on;if(!O||!O.o||!F.c||F.c.key!==O.key)return;_i.copy(q).invert();_v.copy(O.o.position).sub(p).applyQuaternion(_i).divideScalar(z||1);_i.multiply(O.o.quaternion);F.c.cp=[_v.x,_v.y,_v.z];F.c.cq=[_i.x,_i.y,_i.z,_i.w];F.c.li=CAR.light|0;F.c.br=CAR.brk>.2?1:0;};
+/* its engine, softer the further away it is (as the city's cars, 13c9c) */
+const LP={on850:1.694127,on1900:1.705261},hum=(X,p,v)=>{if(!actx)return;const a=X.ce||(X.ce={}),k=typeof hearK==='function'?hearK(p,26):0,lo=Math.max(0,1-v/4);for(const n in LP){let e=a[n];if(k<.01&&!e)continue;if(!e){const b=smpLoad('car-'+n);if(!b)continue;const s=actx.createBufferSource(),g=actx.createGain();s.buffer=b;s.loop=true;s.loopStart=.06;s.loopEnd=.06+LP[n];g.gain.value=0;s.connect(g).connect(typeof sfxGain!=='undefined'?sfxGain:masterGain);s.start(0,.06);e=a[n]={s,g};}
+  e.g.gain.setTargetAtTime(k*.42*(n==='on850'?lo:1-lo),actx.currentTime,.12);e.s.playbackRate.setTargetAtTime(n==='on850'?1:.72+v*.05,actx.currentTime,.12);}},
+ hush=X=>{const a=X.ce;X.ce=null;if(a)for(const n in a)try{a[n].g.gain.setTargetAtTime(0,actx.currentTime,.1);a[n].s.stop(actx.currentTime+.6);}catch(e){}};
+const stands=(k,r)=>{const o=objs.items.get(k);if(!o||!r||!r.p||!r.f||!r.at)return false;carPose(o,r);if(!r.at)return false;o.updateMatrixWorld(true);return true;};
+COP.carOff=X=>{const k=X.ck;if(!k)return;X.ck=null;hush(X);const o=objs.items.get(k),C=o&&o.userData.car;if(C)try{C.set({lights:0,stop:0,rev:0,kmh:0,gear:'n',hand:1,doorL:0,doorR:0});}catch(e){}if(NEW.delete(k))stands(k,state.items[k]);};
+COP.car=(X,F,dt)=>{const c=F.c,k=c&&c.key&&c.cp&&c.cq&&Object.hasOwn(state.items,c.key)&&state.items[c.key].type==='beetle'&&!(CAR.on&&CAR.on.key===c.key)?c.key:null;if(X.ck&&X.ck!==k)COP.carOff(X);if(!k)return;
+  const o=objs.items.get(k),r=state.items[k];if(!o)return;_q.set(c.cq[0],c.cq[1],c.cq[2],c.cq[3]);if(_q.lengthSq()<.2)return;_q.normalize().premultiply(X.g.quaternion);_v.set(...c.cp).multiplyScalar(X.z||1).applyQuaternion(X.g.quaternion).add(X.g.position);
+  _f.set(0,0,1).applyQuaternion(_q);const go=X.ck===k?_u.copy(_v).sub(o.position).dot(_f):0,far=Math.abs(go)>4;/* he was carried somewhere else */X.ck=k;if(!far){X.cw=((X.cw||0)+go/CARM.r)%6283.2;X.cv=(X.cv||0)+((dt>0?go/dt:0)-(X.cv||0))*Math.min(1,dt*8);}
+  o.position.copy(_v);o.quaternion.copy(_q);const C=o.userData.car,v=Math.abs(X.cv||0);if(C)C.set({steer:cl(c.st||0,-1,1),roll:[X.cw,X.cw,X.cw,X.cw],gear:c.gear||'n',lights:c.li||0,stop:c.br?1:0,rev:c.gear==='r'?1:0,kmh:v*7.2,doorL:c.dL||0,doorR:c.dR||0,hand:0});o.updateMatrixWorld(true);hum(X,o.position,v);
+  if(!NEW.has(k)){const u=_u.copy(_v).normalize();r.p=[u.x,u.y,u.z];_f.addScaledVector(u,-_f.dot(u)).normalize();r.f=[_f.x,_f.y,_f.z];}COW.calm(k,900);};
+/* its record comes: only its place is new → nothing is made anew */
+const place=new Set(['p','f','at','dr']);
+COW.on.beetle=(k,r,old)=>{for(const q of new Set([...Object.keys(r),...Object.keys(old)]))if(!place.has(q)&&JSON.stringify(r[q])!==JSON.stringify(old[q]))return false;for(const X of COP.all())if(X.ck===k){NEW.add(k);return true;}return stands(k,r);};
 }
 /* ---------- playing with friends: what one player uses, all of them see, hear and can use (13zy-co-5use) ---------- thing by thing: notes/friends.md
    Two ways, by where it is kept.
@@ -98530,7 +98561,7 @@ COC.put=put;COC.id=idOf;
 const now=()=>Date.now()%MOD;
 /* where that guest is; without the people's part nobody knows: then all of it goes to him */
 const eye=id=>{try{const q=typeof COP!=='undefined'&&COP.at?COP.at(id):null;return q&&q.p?_c.copy(q.p).normalize().multiplyScalar(R+(q.y||0)):null;}catch(e){return null;}};
-const sees=(p,at,k)=>{if(!at)return 1;const d=p.distanceTo(at);if(d>FAR*k)return 0;const a=p.angleTo(at)*R,up=p.length()-R;/* over the horizon: from 5 m up (third person) to 3 m over it */return a>(Math.sqrt(2*R*(at.length()-R+5))+Math.sqrt(2*R*Math.max(0,up+3))+3)*k?0:d;};
+const sees=(p,at,k)=>{if(!at)return 1;const d=p.distanceTo(at);if(d>FAR*k)return 0;const a=p.angleTo(at)*R,up=p.length()-R,me=at.length()-R,lo=Math.min(0,up,me);/* over the horizon: from 5 m up (third person) to 3 m over it, in a valley from its floor */return a>(Math.sqrt(2*R*(me-lo+5))+Math.sqrt(2*R*(up-lo+3))+3)*k?0:d;};
 const say=(k,d,o)=>{CO.send(k,d,o);};
 const tell=(g,id)=>{const at0=eye(id),at=at0?at0.clone():null,T=now(),N=[],S=[],M=[],D=[];let q=[],ql=0,rl=0;
   const flush=()=>{if(q.length){say('cw',[T,q],{u:1,to:id,at:1});bytes+=ql+30;}q=[];ql=0;},rel=()=>{if(N.length||S.length||M.length||D.length){say('cx',{T,n:N.splice(0),s:S.splice(0),m:M.splice(0),d:D.splice(0)},{to:id,at:1});bytes+=rl+50;}rl=0;};
@@ -98545,7 +98576,7 @@ const host=dt=>{if((ht-=dt)>0)return;ht=ht<-HZ?HZ:ht+HZ;let any=0;for(const p of
   /* while he's away nothing of it runs: his guests' own animals take over */const hm=CO.home1();if(!hm&&!ent.size)return;tk++;if(hm)for(const f of SRC)safe(f,HZ);for(const e of ent.values())if(e.tk!==tk)ent.delete(e.id);
   for(const p of CO.P.values()){if(!p.here){G.delete(p.id);continue;}let g=G.get(p.id);if(!g)G.set(p.id,g=new Map());tell(g,p.id);}};
 /* something short that happens (a heart over a head): to those who can see it */
-const ev=(p,d)=>{if(CO.role!=='host'||!CO.home1())return;for(const q of CO.P.values())if(q.here&&sees(p,eye(q.id),.7))CO.send('ce',d,{to:q.id,at:1});};COC.ev=ev;
+const ev=(p,d,f)=>{if(CO.role!=='host'||!CO.home1())return;for(const q of CO.P.values())if(q.here&&sees(p,eye(q.id),.7)&&(!f||p.distanceTo(_c)<f))CO.send('ce',d,{to:q.id,at:1});};COC.ev=ev;
 CO.kind('cwq',{clean:d=>d===1?1:null,do:(d,by)=>{const g=G.get(by);if(g&&now()-(g.q||0)>2000){g.clear();g.q=now();}}});
 /* ================= the guest ================= */
 const E=COC.E,MAXE=900;let root=null,lostAt=0,askT=0;
@@ -98614,20 +98645,20 @@ const thing=(o,M,vis,k,info,x)=>{const c=o.co||(o.co={x:new Float32Array(16),w:n
   if(mv||!c.m){for(let i=0;i<16;i++)c.x[i]=y[i];c.p.setFromMatrixPosition(M);let w=null,b=1.3*1.3;if(c.m&&info[2]!==0)for(const N of who){const d=N.p.distanceToSquared(c.p)*(N===c.w?.3:1);if(d<b){b=d;w=N;}}c.w=w;M.decompose(_a,_q,_s);c.m=[rnd(_a.x*200),rnd(_a.y*200),rnd(_a.z*200),rnd(_q.x*200),rnd(_q.y*200),rnd(_q.z*200),rnd(_q.w*200)];c.s=rnd(_s.x*50);c.rel=0;}
   else if(c.w&&(!c.w.on||c.w.gone||c.pw&&c.pw.distanceToSquared(c.w.p)>1e-4))c.w=null;
   const S={};if(!vis)S.h=1;if(k)S.k=k;if(x)S.x=x;if(c.s!==50)S.s=c.s;if(c.w){(c.pw=c.pw||new V3()).copy(c.w.p);if(mv||!c.r){base(c.w,_n).invert().multiply(M).decompose(_a,_q,_s);const r=[rnd(_a.x*100),rnd(_a.y*100),rnd(_a.z*100),rnd(_q.x*40),rnd(_q.y*40),rnd(_q.z*40),rnd(_q.w*40)],o=c.r;/* the hand swings a little: not worth a word */if(!o||c.rw!==c.w||r.some((v,i)=>Math.abs(v-o[i])>(i<3?3:4))){c.r=r;c.rw=c.w;}}S.w=idOf(c.w);S.r=c.r;}else c.r=null;
-  put(o,'o',c.p,c.w?null:c.m,S,c.i||(c.i=info));};
-/* what stands still (or flies by itself) is marked 0: nobody carries it */const STILL=/^(chiva|board|chalk|pud|fly|wsj|card|sign|deco|crate)/,known=o=>{const u=o.userData;return u.coi||(u.th?u.coi=['m',u.th]:u.co?u.coi=STILL.test(u.co)?['x',u.co,0]:['x',u.co]:null);};
-const roots=()=>{const L=[RSL.root,BZV.root,BZV.stop&&BZV.stop.B()&&BZV.stop.B().root].filter(Boolean);for(const V of BZV.B)if(V.hg&&V.hg.parent)L.push(V.hg);for(const o of scene.children)if(o.name==='party')L.push(o);return L;};
+  put(o,'o',c.p,c.w?null:c.m,S,info);};
+/* what stands still (or flies by itself) is marked 0: nobody carries it */const STILL=/^(chiva|board|chalk|pud|fly|wsj|card|sign|deco|crate)/,known=o=>{const u=o.userData,n=u.th||u.co;/* a crate has landed, a bus has got its banner: another name, made anew */return u.coi&&u.coi[1]===n?u.coi:(u.th?u.coi=['m',u.th]:u.co?u.coi=STILL.test(u.co)?['x',u.co,0]:['x',u.co]:null);};
+const PAL={marmot:['x','pal.marmot',0],alien:['x','pal.alien',0]};const roots=()=>{const L=[RSL.root,BZV.root,BZV.stop&&BZV.stop.B()&&BZV.stop.B().root].filter(Boolean);for(const V of BZV.B)if(V.hg&&V.hg.parent)L.push(V.hg);for(const o of scene.children)if(o.name==='party')L.push(o);return L;};
 COC.roots=roots;SRC.push(()=>{const Rt=roots();for(const h of RSP.all)if(Rt.includes(h.root))thing(h,h.m,h.on,rnd(num(+h.k,0,1)*20),h.coi||(h.coi=['d',h.id]));for(const r of Rt)for(const o of r.children){const i=o.visible&&known(o);if(i){if(o.matrixAutoUpdate)_m.compose(o.position,o.quaternion,o.scale);else _m.copy(o.matrix);thing(o,_m,1,0,i,o.userData.tx);}}
   for(const o of scene.children)if(o.visible&&o.userData.co&&o.name!=='party'){_m.compose(o.position,o.quaternion,o.scale);thing(o,_m,1,0,known(o));}for(const E of KCB.M.values())if(E.m&&E.g.visible&&E.g.parent&&E.o.parent){const n=stkN(E.F);if(n)thing(E,E.g.matrixWorld,1,0,E.coi||(E.coi=['x','stk.'+E.k0+'.'+n,0]));}
-  /* who goes along with him */for(const[k,o]of[['marmot',MARMOT.g],['alien',alien]])if(o&&o.parent&&o.visible)thing(o,o.matrixWorld,1,0,['x','pal.'+k,0]);});
+  /* who goes along with him */for(const[k,o]of[['marmot',MARMOT.g],['alien',alien]])if(o&&o.parent&&o.visible)thing(o,o.matrixWorld,1,0,PAL[k]);});
 /* what isn't a dish and isn't in BZH.MK: name → () => the object */
 const T_=(c,t,i,b)=>({c:int(+c,0,0xffffff),t:int(+t,0,0xffffff),id:i,bn:(b||'').replace(/_/g,' ').slice(0,24)});
 const MK=COC.MK=Object.assign(Object.create(null),RSL.MK,{chiva:(c,t,b)=>{const g=chivaMake();if(b){const n=BZV.busBanner(T_(c,t,'',b));n.position.set(-.7,1.62,0);g.add(n);}return g;},deco:(k,i,c,t)=>Object.hasOwn(BZV.DECO,k)?BZV.DECO[k](k==='bell'?num(+i/100,.5,2):T_(c,t,i)):null,crate:c=>{const M=BZV.supplier.make();M.ch.visible=c==='1';return M.g;},stk:(k,n)=>KCB.make(k,int(+n,1,99)),pal:k=>COC.pal(k)});
 /* they say what they are */for(const k in BZV.DECO){const f=BZV.DECO[k];BZV.DECO[k]=T=>{const m=f(T);m.userData.co='deco.'+k+(typeof T==='number'?'.'+rnd(T*100):T?`.${T.id||''}.${T.c}.${T.t}`:'');return m;};}
-{const f=chivaMake;chivaMake=function(){const g=f();g.userData.co='chiva';const a=g.add;g.add=function(b){if(b&&b.userData.bn)g.userData.co='chiva.'+b.userData.bn;return a.apply(this,arguments);};return g;};}
+{const f=chivaMake;chivaMake=function(){const g=f();g.userData.co='chiva';const a=g.add;g.add=function(b){if(b&&b.userData.bn)g.userData.co='chiva.'+b.userData.bn;return a.apply(this,arguments);};const q=g.remove;g.remove=function(b){if(b&&b.userData.bn)g.userData.co='chiva';return q.apply(this,arguments);};return g;};}
 KIND.o={n:()=>7,info:a=>{if(!Array.isArray(a))return null;const k=a[0],i=word(a[1],70);if(k==='d')return RSP.has(i)?{k,i}:null;if(k==='m')return Object.hasOwn(BZH.MK,i)?{k,i}:null;return k==='x'&&i&&i.split('.')[0]in MK?{k,i}:null;},
   st:s=>{s=obj(s);if(!s)return null;const r=s.w?mAt(s.r,7):null;return{hid:!!s.h,k:num(s.k,0,20)/20,s:s.s==null?1:num(s.s,1,300)/50,w:r?int(s.w,1,1e8):0,r,x:typeof s.x==='string'?C.txt(s.x,48):''};},
-  make(e){const{k,i}=e.info;if(k==='d')e.h=RSP.put(i,_a.set(0,R,0),_b.set(0,0,1),root);else{const[n,...a]=i.split('.');try{e.o=k==='m'?BZH.mesh(i):MK[n](...a);}catch(x){}/* nothing to be seen of it */if(!e.o)e.o=new THREE.Group();e.o.matrixAutoUpdate=true;e.o.traverse(o=>{o.raycast=()=>{};});root.add(e.o);}e.M=new THREE.Matrix4();},
+  make(e){const{k,i}=e.info;if(k==='d')e.h=RSP.put(i,_a.set(0,R,0),_b.set(0,0,1),root);else{const[n,...a]=i.split('.');try{e.o=k==='m'?BZH.mesh(i):MK[n](...a);}catch(x){}if(!e.o)e.o=new THREE.Group();e.o.matrixAutoUpdate=true;let sh=0;e.o.traverse(o=>{o.raycast=()=>{};if(o.isMesh)sh=1;});root.add(e.o);/* its shape is still on the way: again in a moment */if(!sh&&(e.tr=(e.tr||0)+1)<9)setTimeout(()=>{if(E.get(e.id)!==e)return;e.o.removeFromParent();e.x=null;e.last=1;try{this.make(e);this.set(e);}catch(x){}},600*e.tr);}e.M=new THREE.Matrix4();},
   set(e){const s=e.st;if(e.h){e.h.k=s.k;e.h.vis(!s.hid);}else if(e.x!==s.x){e.x=s.x;const f=e.o.userData.paint;if(f&&s.x)f(s.x);}},
   step(e,dt){const s=e.st,M=e.M;if(e.o&&e.o.userData.step)e.o.userData.step(dt,e);if(s.w){const w=E.get(s.w);if(!w||!w.N)return;const r=s.r;M.compose(_a.set(r[0]/100,r[1]/100,r[2]/100),quat(r,3,_q),_s.setScalar(s.s)).premultiply(base(w.N,_n));e.b.length=0;e.last=1;}
     else{if(!e.b.length)return;const m=e.m0;if(!e.k&&e.still===m&&!e.last)return;e.still=e.k?null:m;e.last=0;M.compose(pos(e,_a),turn(e,3,_q),_c.setScalar(s.s));}
@@ -98757,6 +98788,14 @@ KIND.q={n:()=>1,info:a=>Array.isArray(a)&&typeof a[1]==='string'&&a[1].length<90
     if(!e.S){M.co.hush();M.co.begin(e.st.x);e.S=M.S;e.sp=M.spb;}const b=(CO.now()-e.st.t)/1000/e.sp;if(M.P&&Math.abs(b-M.b)*e.sp>.6){M.P.stop();M.P=null;}if(!M.P)M.b=Math.max(-1,b);
     if(b<M.len+2){M.co.clockOn(M.P?dt:0);M.play=1;M.live=8;M.beat=M.b;}else M.play=0;RXB.st(r).play=M.play;M.co.hold(g,null,dt);},
   drop(e){const M=LMU,r=state&&state.items&&state.items[e.info[1]];M.co.hush(1);if(M.act&&!M.act.dead)M.act.end();M.act=M.N=M.k=M.o=null;M.play=M.live=0;M.ph='';if(r&&RXB.W.has(r))RXB.st(r).play=0;}};
+/* ================= what is heard in the host's shops: 's' a sound at a place (EAR.cue of the restaurant, hotel, zoo, and RSL.snd), 't' a telephone rings and hops ================= */
+{const cu=/^(bo|ht|z[op])[A-Z]/,sn=/^(foley|ck|writing|props|ins)-[a-z0-9-]{2,40}$/,far=(p,d,f)=>{if(CO.role==='host'&&CO.P.size&&p&&p.isVector3)ev(p,d,f);},P=(p,...a)=>[rnd(p.x*20),rnd(p.y*20),rnd(p.z*20),...a];
+const c0=EAR.cue;EAR.cue=function(n,p,f=26,o){if(CO.role==='host'&&p&&cu.test(n))far(p,['s',n,...P(p,f,rnd(((o&&o.g)??1)*20))],f);return c0.apply(this,arguments);};
+RSL.told=(n,p,g,r)=>{if(p&&sn.test(n))far(p,['s',n,...P(p,10,rnd(g*20),rnd(r*20))],10);};RSL.rang=(k,p)=>{if(p)far(p,['t',k],45);};
+let heard=0;const RG=new Map();EV.s=d=>{const n=d[1],p=mAt(d.slice(2,5),3),T=performance.now();if(typeof n!=='string'||!p)return;/* at most 12 a second */heard=Math.max(heard,T-1000);if(heard>T)return;const f=num(d[5],1,40),g=num(d[6],0,40)/20;p.forEach((v,i)=>p[i]=v/20);const q=_a.set(...p);
+ if(cu.test(n)&&Object.hasOwn(CUE,n)){heard+=83;c0.call(EAR,n,q,f,{g,bus:'npc'});}else if(sn.test(n)&&ASSET.has('snd/'+n)){const h=hearK(q,f);heard+=83;if(h>.05)busIn('npc',()=>sample(n,{g:g*h,rate:num(d[7],10,40)/20}));}};
+EV.t=d=>{const k=d[1],r=typeof k==='string'&&Object.hasOwn(state.items,k)&&state.items[k];if(r&&r.type==='phone'&&RG.size<4)RG.set(k,0);};
+COC.DRAW.push(dt=>{for(const[k,u]of RG){const o=objs.items.get(k),C=o&&phoneOf(o),e=u+dt;if(!C||C.busy||e>1.15){if(C&&!C.busy&&C.recv){C.g.position.y=C.g.rotation.z=0;C.home();C.g.updateMatrix();}RG.delete(k);continue;}RG.set(k,e);RSL.hop(C,e,dt);}});}
 /* ================= marmot and alien who go along with the host: his walk is worked out here, from how fast he goes ================= */
 COC.pal=k=>{if(k==='marmot'){const g=marmotModel();let t=0;g.userData.step=(dt,e)=>marmotPose(g.userData.P,dt,{t:t+=dt,walk:Math.min(1,(e.spd||0)/.6)});return g;}
   if(!alien)return null;const u=alien.userData;let g;try{alien.userData={};g=alien.clone(true);}finally{alien.userData=u;}const b=g.children[alien.children.indexOf(u.body)];let t=0,v=0;if(b){b.position.set(0,0,0);b.rotation.set(0,0,0);g.userData.step=(dt,e)=>{t+=dt;v+=(Math.min(1,(e.spd||0)/.6)-v)*Math.min(1,dt*8);b.rotation.x=.26*v+.04*Math.sin(t*2)*(1-v);b.rotation.z=.07*v*Math.sin(t*10);};}return g;};
@@ -98775,7 +98814,7 @@ var COS={co:null,typing:false,log:null,who:new Map(),role:null,st:null};
 const K='#14112b',C='#f6ecd2',Y='#ffd24a',RD='#e8523f',W='#fffaf0',N='#2c2347',M='#ead9a8',T='#c9b98f',WD='#8a5a34',TAU=Math.PI*2,calm=matchMedia('(prefers-reduced-motion:reduce)');
 const co=()=>typeof CO!=='undefined'&&CO||null,line_=()=>typeof LINE!=='undefined'&&LINE||null,cov=()=>typeof COV!=='undefined'&&COV||null,can=()=>!!see()?.can;
 /* what stands. The host has closed, or the line is gone for good: CO is through with it then, but he still stands on his friend's planet until he flies home (COV.left, seconds): 'gone' */
-const rows=x=>Array.isArray(x)?x.filter(q=>q&&typeof q==='object'):[],see=()=>{const c=co();if(!c||!c.see)return null;let s=null;try{s=c.see()||null;if(!s||typeof s!=='object')return null;for(const k of['who','friends','log'])s[k]=rows(s[k]);for(const k of['me','may'])if(!s[k]||typeof s[k]!=='object')s[k]={};/* no line: nobody's is good */if(s.st==='lost')s.who=s.who.map(w=>({...w,ms:null}));const v=cov(),l=!s.role&&v?v.left():null;if(l!==null)Object.assign(s,{role:'guest',st:'gone',left:l,host:c.last||null,code:c.code||'',who:[]});}catch(e){}return s;},goHome=()=>{const c=co(),v=cov();if(c?.role==='guest')c.home();else if(v&&v.left()!==null)v.home();};
+const rows=x=>Array.isArray(x)?x.filter(q=>q&&typeof q==='object'):[],see=()=>{const c=co();if(!c||!c.see)return null;let s=null;try{s=c.see()||null;if(!s||typeof s!=='object')return null;for(const k of['who','friends','log'])s[k]=rows(s[k]);for(const k of['me','may'])if(!s[k]||typeof s[k]!=='object')s[k]={};/* no line: nobody's is good, but he still stands there */if(s.st==='lost')s.who=s.who.map(w=>({...w,ms:null,here:w.me?!!c.at?.():w.here}));const v=cov(),l=!s.role&&v?v.left():null;if(l!==null)Object.assign(s,{role:'guest',st:'gone',left:l,host:c.last||null,code:c.code||'',who:[]});}catch(e){}return s;},goHome=()=>{const c=co(),v=cov();if(c?.role==='guest')c.home();else if(v&&v.left()!==null)v.home();};
 /* whatever somebody else wrote: one line, no signs that turn or pile up the letters round it, n letters at most */
 const cut=(s,n)=>[...String(s??'').replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g,' ').replace(/(\p{M}{2})\p{M}+/gu,'$1').replace(/\s+/g,' ').trim()].slice(0,n).join('');
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;},put=(e,x)=>{if(e.textContent!==x)e.textContent=x;},svg=(c,vb,s,o='')=>{const e=el('span',c);e.setAttribute('aria-hidden','true');e.innerHTML=`<svg viewBox="${vb}" ${o}>${s}</svg>`;return e;};
@@ -98861,9 +98900,13 @@ const seats=(box,s,o={})=>{const L=s.who.slice(0,s.max||8).sort((a,b)=>(b.host?1
 const once=(b,x,sure,f,ask)=>{let t=0;const back=()=>{clearTimeout(t);t=0;b.classList.remove('sure');b.textContent=typeof x==='function'?x():x;b._ask=0;if(ask)ask(0);};b.onclick=()=>{if(!t&&(!b._free||!b._free())){b.classList.add('sure');b.textContent=sure;b._ask=1;t=setTimeout(back,4000);if(ask)ask(1);return;}back();f();};b._back=back;return b;};
 /* ================= the page ================= */
 const WHY={__proto__:null,nobody:'Nobody answers. Is their planet open?',noline:'No direct line between your homes',same:'Allow Little Orbit in Windows\' firewall on both computers.',offline:'No internet',version:'Not the same version. Restart both games.',full:'Their planet is full',sent:'You were sent home',left:'Their planet is closed now',lost:'The line broke',own:'That\'s your own planet',bad:'Their planet didn\'t load. Try again.',busy:'You were busy. Try again.'},NOT={__proto__:null,fight:'Not during a fight',flight:'Not while you fly',party:'Not during a party',new:'You need a planet of your own first'};
-/* the reason he has seen already */let seenWhy='';
+/* the reason he has seen already */let seenWhy='';/* the code he typed last: it stands there again when it led nowhere */let tried='';
 const VW={},wob=e=>{if(!e)return;cue('nope');if(!calm.matches)e.animate([{rotate:'0deg'},{rotate:'-3deg'},{rotate:'2.6deg'},{rotate:'-1.8deg'},{rotate:'1deg'},{rotate:'0deg'}],{duration:340});};
 const AB='23456789ABCDEFGHJKMNPQRSTUVWXYZ',filt=s=>[...String(s).toUpperCase()].filter(c=>AB.includes(c)).join(''),tidy=s=>{const l=line_();try{return l?l.tidy(s):null;}catch(e){return null;}},shown=c=>{const l=line_();try{return l?l.show(c):String(c||'');}catch(e){return'';}};
+/* ---- somebody can't get through: what the line went through (LINE.tell: no addresses, no names), to pass on ---- */
+const copyT=async t=>{try{await navigator.clipboard.writeText(t);return true;}catch(x){let ok=false;const a=el('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';$('menu').appendChild(a);const f=document.activeElement;a.select();try{ok=document.execCommand('copy');}catch(x2){}a.remove();f?.focus?.();return ok;}};
+const LINEY=new Set(['nobody','noline','same','offline','lost','bad']);COS.report=()=>{const s=see()||{};let t='';try{t=line_().tell();}catch(e){}return['Little Orbit',typeof CO!=='undefined'&&CO.V||'',window.orbitApp?'app':'page',s.role||'',s.st||'',s.why||''].filter(Boolean).join(' · ')+'\n'+(t||'-');};
+const repB=()=>{let t=0;const b=btn('coRep','Copy report',async()=>{if(!await copyT(COS.report()))return cue('nope');cue('copy');b.textContent='Copied';clearTimeout(t);t=setTimeout(()=>{b.textContent='Copy report';},1800);});b.hidden=true;return b;};
 /* ---- nothing going on ---- */
 VW.idle=()=>{const e=el('div','coV coIdle'),V={e};let after=null;
  /* the label with his name */
@@ -98875,7 +98918,7 @@ VW.idle=()=>{const e=el('div','coV coIdle'),V={e};let after=null;
  const two=el('div','coTwo'),o=V.o=btn('coPick coA','');o.append(svg('','-172 -212 344 300',ART.mine(80)),el('b','','Open my planet'));V.on=el('small','coNo');o.appendChild(V.on);o.onclick=()=>named(()=>{seenWhy=see()?.why||'';if(co()?.open()===false)seenWhy='';V.up(see());});
  const v=el('div','coPick coB'),lb=el('label');lb.htmlFor='coIn';V.b=svg('','-196 -196 392 300',`<path class="coDots" d="M-176 84C-150 40 -120 8 -84 -14C-40 -40 0 -52 42 -62" fill="none" stroke="${C}" stroke-width="7" stroke-linecap="round" stroke-dasharray=".1 19"/><g transform="translate(112 -52)"><path class="coGh" d="${ball(0,0,62,8,1,12,.02)}"/><g class="coGl"></g></g><g class="coRk" transform="translate(-84 38) rotate(62) scale(.66)">${ART.rocket()}</g>`);
  lb.append(V.b,el('b','','Visit a friend'));const cd=el('div','coCode'),inp=V.i=el('input');inp.id='coIn';inp.autocomplete='off';inp.spellcheck=false;inp.setAttribute('aria-label','Code');const pl=el('span','coPl'),I=[];for(let i=0;i<8;i++){if(i===4)pl.appendChild(el('u'));const q=el('i');I.push(q);pl.appendChild(q);}
- const go=V.g=btn('coGo','Go');cd.append(pl,inp,go);V.w=el('p','coWhy');V.w.setAttribute('role','status');v.append(lb,cd,V.w);two.append(o,v);
+ const go=V.g=btn('coGo','Go');cd.append(pl,inp,go);V.w=el('p','coWhy');V.w.setAttribute('role','status');V.r=repB();v.append(lb,cd,V.w,V.r);two.append(o,v);
  let gl='';const draw=()=>{const s=inp.value,a=document.activeElement===inp?inp.selectionStart:-1;I.forEach((q,i)=>{put(q,s[i]||'');q.classList.toggle('at',a>=0&&(i===a||a===8&&i===7&&s.length===8));q.classList.toggle('end',a===8&&i===7);q.classList.toggle('on',!!s[i]);});const c=s.length===8?tidy(s):null;go.disabled=!c||inp.disabled;v.classList.toggle('ok',!!c&&!inp.disabled);const k=c||'';if(k!==gl){gl=k;V.b.querySelector('.coGl').innerHTML=k?ART.globe(k,62):'';}};V.draw=draw;
  const set=(s,p)=>{inp.value=s.slice(0,8);const c=Math.min(8,p??8);inp.setSelectionRange(c,c);seenWhy=see()?.why||'';V.up(see());draw();};
  inp.addEventListener('input',()=>{const p=inp.selectionStart,a=filt(inp.value.slice(0,p));set(filt(inp.value),a.length);});
@@ -98883,27 +98926,28 @@ VW.idle=()=>{const e=el('div','coV coIdle'),V={e};let after=null;
  inp.addEventListener('paste',x=>{x.preventDefault();const t=String(x.clipboardData?.getData('text')||'').slice(0,2000),c=tidy(t);if(c)return set(c);const q=filt(t);if(q&&t.trim().length<=11)return set(q);wob(cd);});
  inp.addEventListener('drop',x=>x.preventDefault());for(const k of['focus','blur','keyup','select'])inp.addEventListener(k,draw);
  cd.addEventListener('pointerdown',x=>{if(x.target===go)return;x.preventDefault();if(inp.disabled)return;let n=0;for(const q of I){const r=q.getBoundingClientRect();if(x.clientX>r.left+r.width*.5)n++;}inp.focus({preventScroll:true});n=Math.min(n,inp.value.length);inp.setSelectionRange(n,n);draw();});
- const visit=c=>named(()=>{seenWhy=see()?.why||'';if(co()?.visit(c)===false){seenWhy='';wob(cd);V.up(see());}else cue('swap');});inp._go=go.onclick=()=>{const c=tidy(inp.value);if(!c){wob(cd);inp.focus();return;}visit(c);};
+ const visit=c=>named(()=>{seenWhy=see()?.why||'';if(co()?.visit(c)===false){seenWhy='';wob(cd);V.up(see());}else cue('swap');});inp._go=go.onclick=()=>{const c=tidy(inp.value);if(!c){wob(cd);inp.focus();return;}tried=c;visit(c);};if(tried&&!(see()?.friends||[]).some(f=>f.code===tried))inp.value=tried;V.f=()=>inp.value&&!inp.disabled?inp:o;
  /* planets he has been to: on one orbit, a click flies there */
  const sky=V.s=el('div','coSky');let ids='';
  V.up=s=>{if(!s)return;const m=s.may||{},n=cut(s.me?.n,14);if(document.activeElement!==nm&&nm.value!==n&&(n||!nm.value))nm.value=n;tag.classList.toggle('none',!n);
-  o.disabled=!!m.open;put(V.on,m.open?NOT[m.open]||'Not now':'');inp.disabled=!!m.visit;v.classList.toggle('off',!!m.visit);const w=m.visit&&m.visit!==m.open?NOT[m.visit]||'Not now':s.why&&s.why!==seenWhy&&!m.visit?WHY[s.why]||NOT[s.why]||'':'';put(V.w,w);V.w.classList.toggle('no',!!m.visit);
+  o.disabled=!!m.open;put(V.on,m.open?NOT[m.open]||'Not now':'');inp.disabled=!!m.visit;v.classList.toggle('off',!!m.visit);const w=m.visit&&m.visit!==m.open?NOT[m.visit]||'Not now':s.why&&s.why!==seenWhy&&!m.visit?WHY[s.why]||NOT[s.why]||'':'';put(V.w,w);V.w.classList.toggle('no',!!m.visit);V.r.hidden=!w||!!m.visit||!LINEY.has(s.why);
   const L=(Array.isArray(s.friends)?s.friends:[]).slice(0,24).sort((a,b)=>(b.t||0)-(a.t||0)),k=JSON.stringify(L.map(f=>[f.code,f.n,f.pl]));if(k!==ids){ids=k;sky.replaceChildren();sky.hidden=!L.length;e.classList.toggle('few',!L.length);for(const f of L){const q=el('div','coWas'),b=btn('coFly','',()=>visit(f.code));b.append(svg('','-84 -106 168 176',ART.globe(f.code,56)),el('b','',cut(f.pl,24)||'?'),el('small','',cut(f.n,14)));const x=btn('coX','',()=>{cue('off');co()?.forget(f.code);});x.title='Forget';x.setAttribute('aria-label','Forget '+cut(f.pl,24));x.appendChild(svg('','0 0 25 26',ART.cross));q.append(b,x);sky.appendChild(q);}}
   for(const b of sky.querySelectorAll('.coFly'))b.disabled=!!m.visit;draw();};
  e.append(tag,two,sky);return V;};
 /* ---- his planet is open ---- */
 const own=()=>{try{return worldName(co().hid0||(CREATIVE?'home':'nhome'));}catch(e){return'';}};
+/* the code he has seen already: only a new one is written letter by letter */let codeSeen='';
 VW.host=()=>{const e=el('div','coV coHost'),V={e};let said='',st=0,code='';
  const big=el('div','coBig');big.append(svg('coArt','0 0 915 292',`<path d="M243 98C254 84 270 66 286 55C480 46 690 38 886 38C892 92 896 160 898 232C700 240 482 248 292 252C274 242 256 226 245 212C241 174 240 136 243 98Z" fill="${K}" transform="translate(7 9)"/><path d="M243 98C254 84 270 66 286 55C480 46 690 38 886 38C892 92 896 160 898 232C700 240 482 248 292 252C274 242 256 226 245 212C241 174 240 136 243 98Z" fill="${C}"/>
   <path d="M259 104C268 92 282 78 294 69C486 60 690 52 872 52C878 100 882 160 883 218C700 226 488 234 298 238C285 230 270 217 260 206C256 170 256 138 259 104Z" fill="none" stroke="${K}" stroke-width="3.200" stroke-linejoin="round"/><g transform="translate(108 206)" class="coMe">${ART.mine(64)}</g>
   <circle cx="284" cy="152" r="21" fill="${RD}" stroke="${K}" stroke-width="3.200"/><circle cx="284" cy="152" r="10" fill="#1d1426" stroke="${K}" stroke-width="3.200"/>${G(line('M139 46C152 16 196 12 214 44C232 78 226 116 252 140C264 150 276 154 284 152',9)+line('M139 46C152 16 196 12 214 44C232 78 226 116 252 140C264 150 276 154 284 152',4,'#e2c48f')+line('M139 46C152 16 196 12 214 44C232 78 226 116 252 140C264 150 276 154 284 152',4,'#a87d46','stroke-dasharray="3 7"'))}`));
  const on=el('div','coOn'),pn=el('small'),L=el('div','coL');L.setAttribute('aria-label','Code');on.append(pn,L);big.appendChild(on);
- const row=el('div','coRow'),say=el('p','coSt');say.setAttribute('role','status');const cp=btn('coBtn','Copy',async()=>{const t=shown(code);let ok=false;try{await navigator.clipboard.writeText(t);ok=true;}catch(x){const a=el('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';$('menu').appendChild(a);const f=document.activeElement;a.select();try{ok=document.execCommand('copy');}catch(x2){}a.remove();f?.focus?.();}if(!ok)return cue('nope');cue('copy');cp.textContent='Copied';cp.classList.add('did');clearTimeout(st);st=setTimeout(()=>{cp.textContent='Copy';cp.classList.remove('did');},1800);});
- const nw=btn('coBtn');once(nw,'New code','Sure?',()=>{cue('page');co()?.fresh();},a=>{said=a?((see()?.who||[]).length>1?'Everybody flies home. Friends':'Friends')+' need the new one then':'';if(V.up)V.up(see());});nw._back();row.append(say,cp,nw);
+ const row=el('div','coRow'),say=el('p','coSt');say.setAttribute('role','status');const cp=btn('coBtn','Copy',async()=>{if(!await copyT(shown(code)))return cue('nope');cue('copy');cp.textContent='Copied';cp.classList.add('did');clearTimeout(st);st=setTimeout(()=>{cp.textContent='Copy';cp.classList.remove('did');},1800);});
+ const nw=btn('coBtn');once(nw,'New code','Sure?',()=>{cue('page');co()?.fresh();},a=>{said=a?((see()?.who||[]).length>1?'Everybody flies home. Friends':'Friends')+' need the new one then':'';if(V.up)V.up(see());});nw._back();const rp=repB();row.append(say,rp,cp,nw);
  const S=el('div','coSeats'),ft=el('div','coFoot'),n=el('span','coN'),x=btn('coRed');once(x,'Close my planet','Everybody flies home. Sure?',()=>{cue('close');co()?.shut();});x._back();x._free=()=>(see()?.who||[]).length<2;const hi=hint();ft.append(n,hi,x);const bd=COB.bar(el,btn);
  V.up=s=>{const c=cut(s.code,8),wait=s.st==='opening'||!c;e.dataset.st=s.st||'';big.classList.toggle('wait',wait);
-  const t=wait?'........':shown(c);if(L._t!==t){L._t=t;const pop=!wait&&code!==c;code=wait?code:c;L.replaceChildren();[...t].forEach((q,i)=>{const b=el('i',q==='-'?'d':'',q);b.style.setProperty('--i',i);b.style.rotate=((hash(q+i)%7)-3)*.8+'deg';b.style.translate='0 '+((hash(i+q)%5)-2)*1.2+'%';if(pop)b.classList.add('pop');L.appendChild(b);});fit();if(pop)cue('sign');}
-  put(pn,cut(s.host?.pl||own(),24));cp.disabled=nw.disabled=wait;const w=(s.who||[]).length;put(say,said||(s.st==='opening'?'Opening':s.st==='alone'?'Nobody new can get in just now':w<2?'Waiting for friends':''));say.classList.toggle('bad',s.st==='alone'&&!said);seats(S,s,{kick:1});bd.up();put(n,`${Math.max(1,w)} of ${s.max||8}`);hi.style.visibility=talk()?'':'hidden';};
+  const t=wait?'........':shown(c);if(L._t!==t){L._t=t;const pop=!wait&&codeSeen!==c;codeSeen=wait?'':c;code=wait?code:c;L.replaceChildren();[...t].forEach((q,i)=>{const b=el('i',q==='-'?'d':'',q);b.style.setProperty('--i',i);b.style.rotate=((hash(q+i)%7)-3)*.8+'deg';b.style.translate='0 '+((hash(i+q)%5)-2)*1.2+'%';if(pop)b.classList.add('pop');L.appendChild(b);});fit();if(pop){cue('sign');/* or they'd hop again whenever the menu opens */setTimeout(()=>{for(const b of L.children)b.classList.remove('pop');},1000);}}
+  put(pn,cut(s.host?.pl||own(),24));cp.disabled=nw.disabled=wait;const w=(s.who||[]).length,miss=s.st==='open'&&Date.now()-(line_()?.miss||0)<18e4;put(say,said||(s.st==='opening'?'Opening':s.st==='alone'?'Nobody new can get in just now':miss?'Somebody can’t get through':w<2?'Waiting for friends':''));say.classList.toggle('bad',(s.st==='alone'||miss)&&!said);rp.hidden=!!said||s.st!=='alone'&&!miss;seats(S,s,{kick:1});bd.up();put(n,`${Math.max(1,w)} of ${s.max||8}`);hi.style.visibility=talk()?'':'hidden';};
  const fit=V.fit=()=>{L.style.fontSize='';const a=L.clientWidth,b=L.scrollWidth;if(b>a+1)L.style.fontSize=`calc(${Math.floor(110*a/b)}*var(--u))`;};e.append(big,row,S,bd,ft);V.f=()=>cp.disabled?x:cp;return V;};
 /* ---- on the way to a friend, and there ---- */
 VW.guest=()=>{const e=el('div','coV coGuest'),V={e};let gl='',at=-1;
@@ -98926,7 +98970,7 @@ const hint=()=>{const e=btn('coHint','',()=>{$('menuX').click();COS.say();});e.a
 const left_=()=>{if(mode==='idle')seenWhy=see()?.why||'';};
 const wrap=$('menuWrap'),pg=el('div');pg.id='menuCo';pg.hidden=true;for(let i=1;i<4;i++)for(const[k,c]of[['d',C],['y',Y]])pg.style.setProperty('--co-'+k+i,`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 13" preserveAspectRatio="none">${ART.dash(c,i*17+3)}</svg>`)}")`);$('emPage').prepend(pg);const tab=btn('','Friends');tab.dataset.m='co';tab.setAttribute('role','tab');tab.setAttribute('aria-selected','false');tab.hidden=true;$('menuTabs').prepend(tab);
 let mode='',view=null;const inPage=()=>!pg.hidden&&!wrap.hidden,made={};
-/* whatever goes wrong here: the Esc menu opens */COS.up=now=>{try{up(now);}catch(e){console.warn('friends',e);}};const up=now=>{const s=see();if((now||inPage())&&s){const m=s.role==='host'?'host':s.role==='guest'?'guest':'idle';if(m!==mode||!view){const had=pg.contains(document.activeElement)&&document.activeElement!==document.body,was=mode;mode=m;view=made[m]=VW[m]();pg.replaceChildren(view.e);view.up(s);$('emPage').scrollTop=0;if(was&&!calm.matches)view.e.animate([{transform:'translateX(5%) skewX(-2deg)',opacity:0},{transform:'none',opacity:1}],{duration:190,easing:'cubic-bezier(.2,.8,.3,1)'});if(had)(view.f?view.f():view.o)?.focus({preventScroll:true});}else view.up(s);}count(s);};
+/* whatever goes wrong here: the Esc menu opens */COS.up=now=>{try{up(now);}catch(e){console.warn('friends',e);}};const up=now=>{const s=see();if(s&&s.st==='there')tried='';if((now||inPage())&&s){const m=s.role==='host'?'host':s.role==='guest'?'guest':'idle';if(m!==mode||!view){const had=pg.contains(document.activeElement)&&document.activeElement!==document.body,was=mode;mode=m;view=made[m]=VW[m]();pg.replaceChildren(view.e);view.up(s);$('emPage').scrollTop=0;if(was&&!calm.matches)view.e.animate([{transform:'translateX(5%) skewX(-2deg)',opacity:0},{transform:'none',opacity:1}],{duration:190,easing:'cubic-bezier(.2,.8,.3,1)'});if(had)(view.f?view.f():view.o)?.focus({preventScroll:true});}else view.up(s);}count(s);};
 /* how many are here, small beside the word */
 const num=el('sup');const count=s=>{const n=s&&(s.role==='host'||s.role==='guest'&&co().at())&&Array.isArray(s.who)?s.who.length:0;put(num,n>1?String(n):'');if(!num.parentNode)tab.appendChild(num);};
 {const t0=menuTab;menuTab=function(m){if(m==='co'&&!can())m='game';const r=t0.call(this,m);const on=m==='co';pg.hidden=!on;if(on){COS.hook();COS.up(1);tick();}else{left_();mode='';view=null;pg.replaceChildren();}title(on);return r;};}
@@ -99779,7 +99823,7 @@ const great=(Z,y)=>Z.at(0,y,0,0,()=>{const g=Z.m(0xffc83a);Z.b(.20,.05,.17,Z.c(0
 /* a laurel wreath with a star, for the front */
 const laurel=(Z,x,y,z,m,s=1)=>Z.at(x,y,z,0,()=>{for(const q of[-1,1])for(let i=0;i<7;i++){const a=-1.25+i*.40,r=.070*s;Z.sp(.017*s,m,q*Math.cos(a)*r,Math.sin(a)*r,0,[.42,1,.35],{n:8,rz:q*(a+.45)});}Z.pl([0,1,2,3,4,5,6,7,8,9].map(k=>{const t=PI/2+k*PI/5,r=(k%2?.016:.036)*s;return[Math.cos(t)*r,Math.sin(t)*r];}),.010*s,m,0,.004,0,{b:.002});});
 const glass=()=>dMat('g_clear');
-zxStyled('dtrophy',{near:14,ink:.004,sz:[.7,1.3,{h:1.85}],look(rec,L){L.cups=DTR.cups;return L;},key:(rec,L)=>L.cups,styles:[
+zxStyled('dtrophy',{near:14,ink:.004,sz:[.7,1.3,{h:1.85}],look(rec,L){L.cups=state&&state.visit==='friend'?COW.seen&&COW.seen.u||''/* the host's: 13zy-co-2xseen */:DTR.cups;return L;},key:(rec,L)=>L.cups,styles:[
  {id:'wood',name:'Trophy cabinet',fins:[['a','Wood','WF,PF','walnut'],['c','Back','FAB,PF','vred'],['h','Metal','MET,MEX','brass']],build(K,L,rec,Z){const w=1.16,d=.34;
    /* a cupboard below, three shelves above */Z.b(w+.04,.07,d+.02,K.a,0,.035,0,{b:.010});for(const s of[-1,1]){Z.b(.045,1.60,d,K.a,s*(w/2-.022),.87,0,{b:.008});Z.la([[0,0],[.022,0],[.024,.02],[.015,.05],[.018,.40],[.018,.72],[.015,1.05],[.024,1.08],[.022,1.10],[0,1.10]],K.a,s*(w/2-.022),.56,d/2+.004,{n:14});}
    Z.b(w-.09,1.02,.014,K.c,0,1.16,-d/2+.016,{b:.002});Z.b(w-.09,.50,.014,K.a,0,.32,-d/2+.012,{b:.002});for(const y of[.56,.93,1.30])Z.b(w-.08,.026,d-.03,K.a,0,y,0,{b:.006});for(const y of[.93,1.30])Z.b(w-.09,.012,.008,K.h,0,y,d/2-.013,{b:.002});
@@ -99824,7 +99868,7 @@ zxStyled('dmobile',{near:14,ink:0,sz:[.6,1.4,{h:2.1}],anim:an,styles:[
    Z.rd(Array.from({length:25},(_,i)=>{const a=PI*i/24;return[Math.cos(a)*.62,1.27+Math.sin(a)*.76,0];}),.024,m,{n:70,s:12});Z.rd(Array.from({length:25},(_,i)=>{const a=PI*i/24;return[Math.cos(a)*.56,1.27+Math.sin(a)*.70,0];}),.009,m,{n:60,s:8});for(let i=1;i<12;i++){const a=PI*i/12;Z.sp(i===6?.034:.017,i===6?Z.g(0xe04858):m,Math.cos(a)*.62,1.27+Math.sin(a)*.76,.022);}Z.tb([0,1.98,0],[0,2.0,0],.012,m);hang(Z,m,1.68,{sun:1});}}]});
 /* ================= what they do ================= */
 /* which cups are there: with the milestones; the cabinets that stand are drawn again when one is new */
-DTR.count=()=>{const o=DCO.sum(),c=o.W.map(q=>{const p=q.m?q.n/q.m:0;return p>=1?3:p>=.66?2:p>=.33?1:0;}).join('')+(o.n>=o.m?'*':'');if(c===DTR.cups)return;const was=DTR.cups;DTR.cups=c;if(!was&&!state)return;for(const k in state.items){const r=state.items[k];if(r.type==='dtrophy'&&objs.items.get(k)){removeObj('items',k);addObj('items',k,r);}}try{iconFor(ITEM_BY.dtrophy);}catch(e){}};
+DTR.count=()=>{if(state&&state.visit==='friend')return;const o=DCO.sum(),c=o.W.map(q=>{const p=q.m?q.n/q.m:0;return p>=1?3:p>=.66?2:p>=.33?1:0;}).join('')+(o.n>=o.m?'*':'');if(c===DTR.cups)return;const was=DTR.cups;DTR.cups=c;if(!was&&!state)return;for(const k in state.items){const r=state.items[k];if(r.type==='dtrophy'&&objs.items.get(k)){removeObj('items',k);addObj('items',k,r);}}try{iconFor(ITEM_BY.dtrophy);}catch(e){}};
 {const m0=DCP.ms;DCP.ms=()=>{m0();DTR.count();};}
 {const f0=fpInteract;fpInteract=function(how){if(how!=='click'&&fp&&!dlg&&!fp.sit&&!fp.inRocket&&!mousePanel()){const A=useAim(),k=A&&A.type;if(k==='dtrophy'){openDiary();DY.sec='k';diaryRender(true);return;}if(k==='dglobe'||k==='dmobile'){DTR.push=state.items[A.key];try{sample('mechanical-ratchet-heavy',{g:.12,rate:1.6,dur:.25});}catch(e){}return;}}return f0(how);};}
 }
@@ -100321,7 +100365,7 @@ zxStyled('gunrack',{near:14,ink:.006,sz:[.7,1.3,{w:RW}],styles:[
  {id:'cloth',name:'Framed cloth',fins:[['a','Frame','WF,PF,gilt,agold','gilt'],['h','Hooks','MET,MEX','brass'],['c','Cloth','FAB','vred']],build(K,L,rec,Z){Z.at(0,RH,0,0,()=>{Z.b(RW,1.14,.018,K.c,0,0,.010,{b:.002});for(const s of[-1,1]){Z.b(.06,1.22,.045,K.a,s*RW/2,0,.024,{b:.012});Z.b(RW+.06,.06,.045,K.a,0,s*.58,.024,{b:.012});}hooks(Z,K.h);});}},
  {id:'army',name:'Army board',from:'sparta',fins:[['a','Paint','PF,ENA,MET','forest'],['h','Hooks','MET,MEX','bsteel']],build(K,L,rec,Z){Z.at(0,RH,0,0,()=>{Z.b(RW,1.16,.022,K.a,0,0,.011,{b:.012});for(let i=0;i<9;i++)for(let j=0;j<8;j++)Z.cy(.011,.004,Z.dk,-.56+i*.14,-.49+j*.14,.023,{d:'z',n:6});for(const s of[-1,1])for(const t of[-1,1])Z.cy(.020,.012,K.h,s*.62,t*.53,.026,{d:'z',n:12});hooks(Z,K.h);});}}]});
 /* ================= the guns on them ================= */
-const mine=()=>Object.values(GUN.L).filter(q=>(profile.res[q.id]||0)>0||GHM.all).sort((a,b)=>b.price-a.price);
+/* at a friend's: the host's (13zy-co-2xseen) */const his=()=>state&&state.visit==='friend',mine=()=>Object.values(GUN.L).filter(q=>his()?!!(COW.seen&&COW.seen.g[q.id]):(profile.res[q.id]||0)>0||GHM.all).sort((a,b)=>b.price-a.price);
 const sigOf=()=>mine().map(q=>q.id).join();const done=new Set(),SHOW=new Map();
 const frame=(id,c,f,u,len,mx=1.25,hi=9)=>{const B=gunGeo(id,false).g.boundingBox,l=B.max.z-B.min.z,s=Math.min(mx,len/l,hi/(B.max.y-B.min.y)),z=f.clone().normalize(),y=u.clone().addScaledVector(z,-u.dot(z)).normalize(),x=V().crossVectors(y,z),m=new THREE.Matrix4().makeBasis(x.multiplyScalar(s),y.multiplyScalar(s),z.multiplyScalar(s)),o=V().set((B.min.x+B.max.x)/2,(B.min.y+B.max.y)/2,(B.min.z+B.max.z)/2).applyMatrix4(m);m.setPosition(c.x-o.x,c.y-o.y,c.z-o.z);return{m,s,h:(B.max.y-B.min.y)*s};};
 const v3=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -100349,7 +100393,7 @@ let tk=0,gT=0;const REC=new Map();
 const tick=dt=>{if(!fp||!GUN.L||typeof gunModel!=='function')return;if((gT-=dt)<0){gT=.7;REC.clear();for(const k in state.items){const r=state.items[k];if(r.type==='gcabinet'||r.type==='gunrack'||r.type==='gtarget')REC.set(k,r);}if(REC.size){const s=sigOf();if(s!==sig){sig=s;q0=mine().filter(q=>!done.has(q.id)).map(q=>q.id);}}}
   if(!REC.size&&!sets.size)return;if(q0&&q0.length){const id=q0.pop();gunGeo(id,false);done.add(id);return;}
   const me=_a.copy(fp.p).multiplyScalar(R+(fp.y||0)),gun=GUN.L[heldItem()];GHM.near=null;let bd=2.4;
-  for(const[k,r]of REC){const o=itemOf(k);if(!o||r.bp)continue;const d=o.getWorldPosition(_b).distanceTo(me);
+  for(const[k,r]of REC){const o=itemOf(k);if(!o||r.bp||!lay[r.type]&&r.type!=='gtarget'/* something else stands there since */)continue;const d=o.getWorldPosition(_b).distanceTo(me);
     if(r.type!=='gtarget'){if(d<45&&o.userData.gs!==sig)GHM.show(o,r.type,r);if(o.userData.gm){o.userData.gm.visible=d<45;if(o.userData.gi)o.userData.gi.visible=d<14;}if(r.type==='gcabinet'&&!r.npg&&d<bd&&facing(_b,me)){bd=d;GHM.near=k;}continue;}
     let S=sets.get(k);if(S&&(S.o!==o||!gun||d>70||S.st!==((r.lk&&r.lk.s)||'ply'))){drop(S);sets.delete(k);S=null;}if(!S&&gun&&d<60)S=wake(k,o,r);if(!S)continue;const q=S.q;
     for(const t of S.T){t.g=partOf(o,'T'+t.i);if(!t.g)continue;if(q.sw){t.v+=(-t.a*30-t.v*1.4)*dt;t.a=Math.max(-1.2,Math.min(1.2,t.a+t.v*dt));t.g.rotation.x=-t.a;}else{if(t.dn>0)t.dn=Math.max(0,t.dn-dt);const w=t.dn?1.5:0;t.a+=Math.max(-dt*4,Math.min(dt*9,w-t.a));t.g.rotation.x=q.hide?0:-t.a;if(q.hide)t.g.visible=!t.dn;}if(t.a!==t.w){t.w=t.a;t.g.updateWorldMatrix(true,true);}t.c.set(0,q.c,0).applyMatrix4(t.g.matrixWorld);if(t.dn)t.c.addScaledVector(fp.p,-4);}}
@@ -101283,14 +101327,14 @@ WPH.fit=(id,S,near)=>{const g=bare(id,near),gun=!WPN.W[id],B=box(g,id),D=B.getSi
  P.makeTranslation(S.p[0],S.up?Math.max(S.p[1],S.up-len*s)/* short things stand higher, in the straw */:S.p[1],S.p[2]).multiply(O).multiply(new THREE.Matrix4().makeScale(s,s,s)).multiply(new THREE.Matrix4().makeTranslation(-c.x,-c.y,-c.z)).multiply(M);const w=new THREE.Group();w.add(g);w.matrixAutoUpdate=false;w.matrix.copy(P);w.traverse(o=>{if(o.isMesh){o.raycast=()=>{};o.frustumCulled=true;}});return w;};
 /* ================= every frame ================= */
 let tk=0,made=0;const REC=new Map(),SEEN=new Map(),first=(k,i,id)=>{const q=SEEN.get(id);return!q||q===k+'|'+i;},wake=g=>g.updateWorldMatrix(true,true);
-const owned=k=>(profile.res[k]||0)>0;
+const owned=k=>state.visit==='friend'?!!(COW.seen&&COW.seen.r[k])/* the host's: 13zy-co-2xseen */:(profile.res[k]||0)>0;
 const show=(k0,o,r,near)=>{const u=o.userData,L=slotsOf(r),st=styLook(ITEM_BY[r.type],r).s;let G=u.wpG;if(!G||G.parent!==o){G=u.wpG=new THREE.Group();G.userData.soft=1;G.scale.setScalar(r.sz||1);o.add(G);u.wpS=[];u.wpK=st;wake(G);}if(u.wpK!==st){for(const s of u.wpS)if(s)G.remove(s.g);u.wpS=[];u.wpK=st;}if(G.scale.x!==(r.sz||1)){G.scale.setScalar(r.sz||1);wake(G);}
- const hand=fp?heldItem():null;L.forEach((S,i)=>{const id=r.wp&&r.wp[i],q=u.wpS[i],w=id&&ok(id)&&(r.npw/* another player's (13cp1) */||owned(id)&&first(k0,i,id))?id:null,n=near?1:0;if(q&&(q.id!==w||q.lk!==WPL.of(w)/* its look: 13zx-weapons-l0 */||q.n!==n&&made<1)){G.remove(q.g);u.wpS[i]=null;}if(w&&!u.wpS[i]&&made<1){made++;const g=WPH.fit(w,S,n);G.add(g);wake(g);u.wpS[i]={id:w,n,g,lk:WPL.of(w)};}const k=u.wpS[i];if(k)k.g.visible=k.id!==hand;});};
+ const hand=fp&&state.visit!=='friend'?heldItem():null;L.forEach((S,i)=>{const id=r.wp&&r.wp[i],q=u.wpS[i],w=id&&ok(id)&&(r.npw/* another player's (13cp1) */||owned(id)&&first(k0,i,id))?id:null,n=near?1:0;if(q&&(q.id!==w||q.lk!==WPL.of(w)/* its look: 13zx-weapons-l0 */||q.n!==n&&made<1)){G.remove(q.g);u.wpS[i]=null;}if(w&&!u.wpS[i]&&made<1){made++;const g=WPH.fit(w,S,n);G.add(g);wake(g);u.wpS[i]={id:w,n,g,lk:WPL.of(w)};}const k=u.wpS[i];if(k)k.g.visible=k.id!==hand;});};
 /* where you look: the ray through the thing's own middle plane */
 const place=(o,r)=>{const c=WPN.cam(),I=_m.copy(o.matrixWorld).invert(),a=_o.copy(c.o).applyMatrix4(I),d=_d.copy(c.d).transformDirection(I),sz=r.sz||1,z=(r.type==='wpnrack'?.07:0)*sz;if(Math.abs(d.z)<.05)return-1;const t=(z-a.z)/d.z;if(t<0)return-1;const x=(a.x+d.x*t)/sz,y=(a.y+d.y*t)/sz,L=slotsOf(r);let b=-1,bd=1e9;
  if(r.type==='wpnrack'){if(Math.abs(x)>.95||Math.abs(y-RH)>.85)return-1;L.forEach((S,i)=>{const q=Math.abs(y-S.p[1]);if(q<bd){bd=q;b=i;}});}else{if(Math.abs(x)>.85||y<-.1||y>1.9)return-1;L.forEach((S,i)=>{const q=Math.abs(x-S.p[0]+(S.r||0)*(y-S.p[1]));if(q<bd){bd=q;b=i;}});}return b;};
 const tick=dt=>{made=0;WPH.near=null;if(fp&&fp.inRocket)return;if((tk-=dt)<0){tk=.5;REC.clear();SEEN.clear();for(const k in state.items){const r=state.items[k];if(T.includes(r.type)){REC.set(k,r);for(const i in r.npw?{}:r.wp||{})if(!SEEN.has(r.wp[i]))SEEN.set(r.wp[i],k+'|'+i);}}}if(!REC.size)return;
- const me=fp?_a.copy(fp.p).multiplyScalar(R+(fp.y||0)+.9):_a.copy(camera.position);let bd=2.9;for(const k of REC.keys()){const r=state.items[k],o=objs.items.get(k);if(!r||!o||r.bp||!T.includes(r.type)/* another thing already stands there */)continue;const d=_b.set(0,r.type==='wpnrack'?RH:.7,0).applyMatrix4(o.matrixWorld).distanceTo(me);if(d<45){show(k,o,r,d<9);if(o.userData.wpG)o.userData.wpG.visible=true;}else if(o.userData.wpG)o.userData.wpG.visible=false;
+ const me=fp?_a.copy(fp.p).multiplyScalar(R+(fp.y||0)+.9):_a.copy(camera.position);let bd=2.9;for(const k of REC.keys()){const r=state.items[k],o=objs.items.get(k);if(!r||!o||r.bp||!T.includes(r.type)/* another thing already stands there */)continue;const d=_b.set(0,r.type==='wpnrack'?RH:.7,0).applyMatrix4(o.matrixWorld).distanceTo(me);if(d<45){COW.his(()=>show(k,o,r,d<9));if(o.userData.wpG)o.userData.wpG.visible=true;}else if(o.userData.wpG)o.userData.wpG.visible=false;
   if(fp&&d<bd&&!r.npw&&!mousePanel()){const i=place(o,r);if(i>=0){bd=d;WPH.near={k,r,i,o};}}}};
 const shown=(k,r,i)=>{const id=r.wp&&r.wp[i];return id&&ok(id)&&owned(id)&&first(k,i,id)?id:null;};
 /* what a right click would do here: [text, hang this, take that] */
@@ -104018,7 +104062,7 @@ const _m=V(),_u=V(),_e=V();
 let ut=0;MBX.tick=dt=>{MBX.placeTick(dt);if((ut-=dt)<=0){ut=1;know();if(WAY&&(!MBX.key()||performance.now()>WAY))WAY=0;}
   const S=MBX.key()&&state.items[MBX.key()];if(!S){MX.un=-1;MX.k='';tag(0,0);if(FLY)FLY.visible=false;return;}const o=objs.items.get(MBX.key());if(!o)return;
   if(MX.k!==here()){MX.k=here();MX.un=-1;MX.up=null;}
-  const n=MAIL.unread(),eye=fp?_e.copy(fp.p).multiplyScalar(R+(fp.y||0)+1):_e.copy(camera.position);MX.near=o.position.distanceTo(eye);const near=MX.near<16&&!flight&&!intro;
+  const his=state.visit==='friend'/* a friend's: his letters (13zy-co-2xseen), without the number */,n=his?COW.seen&&COW.seen.m||0:MAIL.unread(),eye=fp?_e.copy(fp.p).multiplyScalar(R+(fp.y||0)+1):_e.copy(camera.position);MX.near=o.position.distanceTo(eye);const near=MX.near<16&&!flight&&!intro;
   if(MX.un<0){/* just come here */MX.un=n;MX.flag=n?1:0;MX.fv=0;MX.door=n?ajar(MBX.of(S)):0;MX.n=Math.min(MBX.LET,n);}
   else if(n>MX.un&&MX.sw<0&&!FILM&&!PG.on){if(near&&fp){MX.sw=0;cue('mbGulp',{g:hearK(o.position,16)});}else MX.un=n;}
   if(MX.sw>=0){MX.sw+=dt;if(MX.un!==n&&MX.sw>.5){MX.un=n;}if(MX.sw>1.3)MX.sw=-1;
@@ -104028,7 +104072,7 @@ let ut=0;MBX.tick=dt=>{MBX.placeTick(dt);if((ut-=dt)<=0){ut=1;know();if(WAY&&(!M
   MX.fv+=((up-MX.flag)*190-MX.fv*13)*Math.min(dt,.033);MX.flag+=MX.fv*Math.min(dt,.033);MX.flag=cl(MX.flag,-.05,1.16);
   if(!film){const d=un>0?ajar(MBX.of(S)):0;MX.door+=(d-MX.door)*Math.min(1,dt*7);MX.n=Math.min(MBX.LET,un);MX.out+=(1-MX.out)*Math.min(1,dt*6);}
   /* a hop now and then */if(MX.hop>=0){MX.hop+=dt;if(MX.hop>.95)MX.hop=-1;}else if(un>0&&near&&!film&&MX.sw<0&&(MX.next-=dt)<=0){MX.next=6+Math.random()*9;MX.hop=0;if(fp)cue('mbRattle',{g:hearK(o.position,13)});}
-  const show=fp&&!film&&un>0&&MX.near<NUM&&!flight&&!intro&&!CIN.on;tag(un,show);if(show){_u.copy(o.position).normalize();const q=MBX.of(S);TAG.position.copy(o.position).addScaledVector(_u,q.top+.26+.025*Math.sin(performance.now()*.0024)+(MX.hop>=0?.06*Math.sin(MX.hop/.95*PI):0));const s=.25*sm(NUM,NUM-1.5,MX.near)*(1+.25*Math.max(0,1-MX.near/3)*0);TAG.scale.set(s,s,1);}
+  const show=fp&&!his&&!film&&un>0&&MX.near<NUM&&!flight&&!intro&&!CIN.on;tag(un,show);if(show){_u.copy(o.position).normalize();const q=MBX.of(S);TAG.position.copy(o.position).addScaledVector(_u,q.top+.26+.025*Math.sin(performance.now()*.0024)+(MX.hop>=0?.06*Math.sin(MX.hop/.95*PI):0));const s=.25*sm(NUM,NUM-1.5,MX.near)*(1+.25*Math.max(0,1-MX.near/3)*0);TAG.scale.set(s,s,1);}
   if(FILM)film_(dt,o,S);};
 /* ================= opening it ================= */
 const at=(any)=>{if(!fp||fp.inRocket||fp.sit||fp.hs||fp.board||fp.swim||dlg||flight||VIT.down||NEED.trip||FILM||PG.on||!MBX.key())return null;const A=useAim(1);if(A)return A.type==='mailbox'?A.key:null;/* it's small and low: standing before it and facing it is enough, unless a wall is in between */const k=MBX.key(),o=objs.items.get(k);if(!o||MX.near>2.4||LOTCAM.on||pokeAt())return null;const up=fp.p,c=V().copy(up).multiplyScalar(R+(fp.y||0)+1),m=V(0,.8,0).applyQuaternion(o.quaternion).add(o.position).sub(c),l=m.length(),w=m.clone().addScaledVector(up,-m.dot(up)).normalize();if(w.dot(fp.f)<.74||fp.pitch>.45)return null;const r=at.r||(at.r=new THREE.Raycaster());r.set(c,m.normalize());r.camera=camera;r.far=Math.max(.05,l-.3);return r.intersectObjects([groups.walls],true).length?null:k;};
@@ -104434,7 +104478,7 @@ POKE.bgstrike=[()=>'Strike','',[],q=>{const h=Math.max(.15,1.04-1.5*Math.abs(STR
 /* ---------- right click on a wardrobe ---------- (13zx-wardrobe, after 13zy-use-open: this one is asked first)
    Its doors swing open, then Customize comes up (custOpen, 12); closed again, with Confirm, Cancel or Esc, the doors shut and he's back at the crosshair. A drawer you look at opens like any drawer. Nothing is saved but his look (saveLook), as from the menu. */
 var WRDUSE={k:null,t:0,open:0};
-{const at=()=>{if(!fp||fp.inRocket||fp.sit||fp.hs||fp.board||fp.swim||dlg||heldItem()==='hoe'||VIT.down||NEED.trip)return null;const A=useAim(1);return A&&A.type==='wardrobe'&&!state.items[A.key]?.bp?A.key:null;};
+{const at=()=>{if(state.visit==='friend'/* at a friend's it only opens, like a cupboard (13zy-co-5use) */||!fp||fp.inRocket||fp.sit||fp.hs||fp.board||fp.swim||dlg||heldItem()==='hoe'||VIT.down||NEED.trip)return null;const A=useAim(1);return A&&A.type==='wardrobe'&&!state.items[A.key]?.bp?A.key:null;};
 const drawer=k=>{const q=opnHas(k)&&opnAt();return q&&q.key===k&&q.q.k==='d'?q:null;};
 const other=()=>!!(PIPJ.on||BZV.reach()||rslReach()||npcAt(5)||bpAt(5));
 const doors=(k,to)=>{const o=objs.items.get(k),r=o&&styRec.get(o);if(!r||!opnHas(k))return;const A=opnTick.on.get(k);opnTick.rows(o).forEach((q,i)=>{if(q.k!=='l'&&q.k!=='r')return;const F=A&&A.f.get(i);if(!!(F&&F.to)!==!!to&&(to||F))opnGo({o,key:k,r,i,q});});};

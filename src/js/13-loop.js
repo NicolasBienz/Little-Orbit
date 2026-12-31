@@ -3,9 +3,11 @@
 applyLevel();titleWalk();rebuild(['lots']);commit();renderTray();renderLevel();setTimeout(startTitle,300);
 const clock=new THREE.Clock();
 /* the next frame always comes, whatever goes wrong in this one; inside it every part runs through safe() (00), so an error in one doesn't stop the others: a new call in here goes through it too */
+/* the window is being closed: the browser gives the page half a second for its last words (pagehide: the saves, the goodbye to friends), and one slow frame begun meanwhile would eat it. So none is begun; if he stays after all, they go on after a second and a half */
+let byeT=0;addEventListener('beforeunload',()=>{byeT=performance.now()+1500;});
 function frame(){try{frameGo();}catch(e){if(!window._frErr){window._frErr=1;console.error('frame',e);}}finally{requestAnimationFrame(frame);}}
 function frameGo(){
-  if(document.body.classList.contains('quit')){clock.getDelta();return;}   /* quit: nothing runs or draws */
+  if(byeT>performance.now()||document.body.classList.contains('quit')){clock.getDelta();return;}   /* quit: nothing runs or draws */
   safe(devTopUp);safe(caveSync);
   hexG.visible=!!SET.hex&&!fp&&!intro;
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,sp=(cam.dist*.9+10)*dt/R;safe(swingStep,dt);safe(winTick,dt);if(state&&!state.grid&&(!window.modelsPending||t>20))try{gridMigrateNow();}catch(e){state.grid=1;console.warn(e);}safe(wallCutStep,dt);safe(WL.tick,dt);safe(debrisTick,dt);safe(boomPrepTick);safe(galCheck);safe(FILM.watch,dt);safe(hingeTick,dt);if(typeof monkeyUpdate==='function')safe(monkeyUpdate,dt);try{diaryTick(dt);}catch(e){}if(typeof alienTunes==='function')safe(alienTunes,dt);fineG.visible=(!!SET.hex||(tool==='item'&&!!hover&&!hover.free))&&!fp;/* also while you place something on a lot */safe(objIconsTick);safe(popCamCheck);safe(cityTick,dt);if(typeof NPL==='object')safe(NPL.tickAll,dt);safe(markerTick,t);safe(wgTick,dt);/* the fine floor grid shows with G, in the builder */

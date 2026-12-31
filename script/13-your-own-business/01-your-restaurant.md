@@ -30,7 +30,8 @@
 - make it yourself: E
 - a little windmill makes it: B, House → Kitchen
 - B, House → Kitchen
-- an oven / a microwave / a kitchen worktop / energy for the microwave
+- B, Supply → Power lines
+- an oven / a microwave / a kitchen worktop / energy for the microwave / a power line for the microwave
 
 ## What is still missing
 

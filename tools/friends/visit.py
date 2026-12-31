@@ -165,6 +165,19 @@ def keys():
     say('   what the keys did:',json.dumps(seen,ensure_ascii=False)[:1500]);b('TL.length=0;1')
     for a0 in range(6):hand([['click',360,200],['step',3],['right',360,200],['step',3]]);b(f'fp.f.applyAxisAngle(fp.p.clone().normalize(),1.05);STEP(2,.05);1')
     say('   the buttons said:',b('JSON.stringify(TL)')[:300],b(OPEN));a('FRDsend();1');time.sleep(.5);v=b('FRDdiff()');ok.append(v in("''",''));say('   differences:',repr(v[:300]),b('JSON.stringify([COW.stat().heals,COW.stat().sick])'));live();b('CO.home()');return after(B)and all(ok)
+@case
+def taken():
+    """a third friend lands where he was going to come down, while he's still on his way: he takes another place"""
+    B=before();ok=visit(land=False);a(open(f'{ROOT}/tools/friends/seats.js',encoding='utf-8').read());a("window._g3=SEATG('third','Third');1");ok=until(a,"!!_g3.id&&!!CO.P.get(_g3.id)&&CO.P.get(_g3.id).here?1:0",'1',30);ok=until(b,"!!flight&&flight.dest==='friend'&&flight.t>.2",'true',60)and ok
+    L=b('JSON.stringify(flight.landD.toArray())');bay=b('!!flight.bay');a(f"_g3.L.send('r',{{k:'rk',d:{{rk:{{p:{L},f:[0,0,1],v:3,l:null}}}}}});1");ok=until(b,"CO.st==='there'&&!LND.on&&!flight",'true',100)and ok;time.sleep(1)
+    d=json.loads(a("JSON.stringify((()=>{const L=[...CO.P.values()].filter(p=>p.rk).map(p=>new THREE.Vector3(...p.rk.p).normalize()),w=Object.values(state.items).find(r=>r.type==='wreck');L.push(new THREE.Vector3(...w.p).normalize());const D=[];for(let i=0;i<L.length;i++)for(let j=0;j<i;j++)D.push(+(L[i].angleTo(L[j])*R).toFixed(1));return D;})())"))
+    say('   metres between the three rockets',d,'· a parking bay' if bay=='true' else '');ok=ok and len(d)==3 and min(d)>5;out();a("_g3.L.close();setTimeout(()=>_g3.f.remove(),500);1");b('CO.home()');return after(B)and ok
+@case
+def creative():
+    """the host plays in Creative: that planet is the one that is open; nothing goes from there into the guest's game, or into the host's other one"""
+    a("if(CO.role)CO.shut();1");time.sleep(.5);HA=json.loads(a('FRDown()'));say('  ',a("modeSwitch(true);if(intro)endIntro({quiet:true});if(!fp)enterFP(camera.position.clone().normalize(),null);[CREATIVE,here(),R,Object.keys(state.items).length].join(' ')"));a('NODRAW(5,.05);ORB.hold=0;1');live();B=before()
+    ok=visit();out();say('   the guest: creative',b('CREATIVE'),'· free',b('crFree()'),'· his figure',b(STATE));ok=ok and b('CREATIVE')=='false'and b('R')==a('R');b('CO.home()');ok=after(B)and ok;a("CO.shut();1");time.sleep(.5)
+    say('  ',a("modeSwitch(false);if(intro)endIntro({quiet:true});if(!fp)enterFP(camera.position.clone().normalize(),null);NODRAW(5,.05);[CREATIVE,here(),R].join(' ')"));a("GOTO('nhome');ORB.hold=0;1");W=json.loads(a('FRDown()'));D=[d for d in differ({k:v for k,v in HA.items()if'~'not in k},{k:v for k,v in W.items()if'~'not in k})if not OK.search(d)];say('   the host\'s other game:',D[:12]or'the same');return ok and not D
 if 'setup' in NAMES:setup();NAMES.remove('setup')
 if not NAMES:NAMES=list(C)
 bad=[]

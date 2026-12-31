@@ -49,7 +49,7 @@ const nn=nul(-9,9),HAND=obj({w:num(0,1,100),p:vec(6),m:vec(6),pole:vec(3,100),pa
   r:x=>{const o=new Float32Array(19),h=x&&x[0]!=='='?HANDS[x]:null;for(let i=0;i<19;i++){if(x&&!h){const[a,b]=FI(i);o[i]=a+AB.indexOf(x[i+1])/86*b;}else o[i]=(h||HANDS.open)[i];}return o;},m:(a,b,k)=>{const o=new Float32Array(19);for(let i=0;i<19;i++)o[i]=mix(a[i],b[i],k);return o;}},
  /* sitting at a wheel, at a piano, on a picnic rug (13zy-car-cabin's P) */
  CAR_=obj({hip:tri(5,1000),yaw:ang,lean:ang,roll:ang,sy:nul(.2,3),ub:tri(3),head:tri(3),press:num(-1,1),free:num(0,1,50),open:num(0,1,50),mouth:nin(0,9),roof:nul(0,5),show:int(0,1),feet:list(2,obj({b:vec(5),n:vec(1,200),t:vec(1,200),out:nn,bend:nn,ku:nn,kz:nn})),hands:list(2,obj({w:num(0,1,100),p:vec(5),u:vec(1,200),f:vec(1,200),pole:vec(3,100),v:FING})),
-  key:str(KEY),dL:num(0,1,50),dR:num(0,1,50),st:num(-3,3,200),gear:str(k=>/^[a-z0-9]$/.test(k),1)}),
+  key:str(KEY),dL:num(0,1,50),dR:num(0,1,50),st:num(-3,3,200),gear:str(k=>/^[a-z0-9]$/.test(k),1),/* the car itself, seen from him (13zy-co-4people2-car) */cp:tri(6,1000),cq:list(4,num(-1,1,5000)),li:int(0,2),br:int(0,1)}),
  SW=timed({k:str(strokeOk),t:num(0,120,500),fc:ang,st:int(0,1),du:nul(0,120,100),ch:num(0,1,100),el:num(-2,2,200)},(a,b)=>a.k===b.k,a=>a.k==='drill'?a.du??1e9:TOOLS.has(a.k)?CH.dur:a.k==='charge'?9:1.6),
  US=timed({k:str(heldOk),t:num(0,120,200),du:nul(0,120,100)},(a,b)=>a.k===b.k,a=>a.du??20),
  SEAT=obj({o:int(0,1),rock:num(-1,2),rz:num(-2,2),arm:tri(2),sh:nul(-1,3),fl:num(-2,2),fr:nul(-1,2),ft:num(-1,2),tb:int(0,1),go:int(0,1),ty:num(-1,3),td:num(-1,3)}),
@@ -101,7 +101,7 @@ const pace=()=>{if(!fp||!fp.p)return;const t=COP.now(),d=(t-MV_.t)/1e3;if(d<=0)r
 const there=()=>typeof CO==='undefined'||!CO.role||(CO.role==='host'?CO.home1():CO.at()),seen=()=>!!(fp&&fp.p&&!flight&&!intro&&state&&profile&&!fp.inRocket&&there());
 let off1=0;
 COP.mine=()=>{const t=Math.round(COP.now());if(!seen())return[t];if(!cap||cap.n!==fr||cap.p)try{blind();}catch(e){if(!COP.er2){COP.er2=1;console.error('friends: in first person',e);}if(!cap)return[t];}
-  const C=cap,p=C.p||avatar.position,q=C.q||avatar.quaternion,l=C.p?C.l:TOON.av?TOON.av.root.position.y:0,z=avatar.scale.x||1,F=C.F,r=p.length()||1;try{strap(F);}catch(e){}
+  const C=cap,p=C.p||avatar.position,q=C.q||avatar.quaternion,l=C.p?C.l:TOON.av?TOON.av.root.position.y:0,z=avatar.scale.x||1,F=C.F,r=p.length()||1;try{strap(F);}catch(e){}if(F.c&&F.c.key)COP.wheels(F,p,q,z);
   /* the others see how fast he goes by themselves; told only when he does something else than that would show */
   const f=F.f||0,go=!F.c&&!F.d&&!(f&(F_.board|F_.swim|F_.air|F_.sit|F_.lie))&&!F.q&&!F.m&&!F.W,w0=Math.min(1,MV_.v/3),r0=cl((MV_.v-3.6)/1.6,0,1);off1=go&&(Math.abs(w0-C.sp)>.3||Math.abs(r0-C.run)>.4)?off1+1:0;if(off1>2){F.s=C.sp;F.r=C.run;}
   const o=[t,Math.round(p.x/r*1e5)||0,Math.round(p.y/r*1e5)||0,Math.round(p.z/r*1e5)||0,Math.round((r-R)*1e3)||0,Math.round(q.x*1e4)||0,Math.round(q.y*1e4)||0,Math.round(q.z*1e4)||0,Math.round(q.w*1e4)||0,ROW.w(F)],L=Math.round((l||0)*1e3),Z=Math.round(z*1e3);if(Z!==1000)o.push(L,Z);else if(L)o.push(L);return o;};
@@ -133,7 +133,8 @@ const sew=ms=>{for(const X of P.values())while(X.wq&&X.wq.length){const w=X.wq[0
 COP.look=(id,l)=>{const X=add(id),c=COP.cleanLook(l)||{...looks0},j=baseJ(c);X.L=c;X.j=j;X.wq=[c.wear,c.nw].filter(Boolean);dress(X);/* another skin: the figure he has stays until the new one is made (one) */};
 COP.name=(id,n)=>{const X=add(id);X.n=plain(n,24);};
 const plain=(t,n)=>typeof t==='string'?t.slice(0,n*4).replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]/g,' ').replace(/\s+/g,' ').trim().slice(0,n):'';
-COP.drop=id=>{const X=P.get(id);if(!X)return;P.delete(id);dead(X.T);for(const o of[X.bd,X.zr,X.rope&&X.rope.G])if(o)o.removeFromParent();if(X.zr)X.zr.material.dispose();if(X.rb){X.rb.removeFromParent();X.rb.geometry.dispose();X.rb.material.dispose();}boardBack(X);strapOff(X);X.g.removeFromParent();for(const e of[X.el,X.bu])if(e)e.remove();};
+COP.all=()=>P.values();
+COP.drop=id=>{const X=P.get(id);if(!X)return;P.delete(id);if(X.ck)COP.carOff(X);dead(X.T);for(const o of[X.bd,X.zr,X.rope&&X.rope.G])if(o)o.removeFromParent();if(X.zr)X.zr.material.dispose();if(X.rb){X.rb.removeFromParent();X.rb.geometry.dispose();X.rb.material.dispose();}boardBack(X);strapOff(X);X.g.removeFromParent();for(const e of[X.el,X.bu])if(e)e.remove();};
 /* ---- his rows ---- */
 COP.take=(id,d)=>{if(typeof id!=='string'||!id||id.length>12)return;const r=clean(d);if(!r)return;const X=P.get(id)||(P.size<COP.MAX+1?add(id):null);if(!X)return;const now=COP.now(),s=r[0];
   /* 40 a second at most */X.tk=Math.min(40,(X.tk??40)+(now-(X.tt??now))*.04);X.tt=now;if(X.tk<1)return;X.tk--;
@@ -170,12 +171,12 @@ const draw=()=>{const now=COP.now(),dt=cl((now-last)/1e3,.001,.25);last=now;cons
 const one=(X,now,dt,C,cr)=>{const L=X.buf;if(!L.length||X.off==null){X.want=0;show(X,dt);return;}
   /* the moment that is shown: his clock, a little behind. It never jumps, it runs a bit faster or slower until it's right */
   const w=cl(85+X.late*1.1,120,320);X.dl+=(w-X.dl)*Math.min(1,dt*(w>X.dl?3:.5));const aim=now-X.off-X.dl,t0=X.t;if(X.t==null||Math.abs(aim-X.t)>400||now-X.arr>1200)X.t=aim;else X.t+=dt*1e3*(1+cl((aim-X.t)/350,-.15,.15));
-  const o=spot(X,X.t,O1),A=o.A,quiet=now-X.arr;X.want=!A.gone&&quiet<1e4?1:0;while(L.length>4&&L[2].s<X.t-900)L.shift();if(A.gone){show(X,dt);return;}
+  const o=spot(X,X.t,O1),A=o.A,quiet=now-X.arr;X.want=!A.gone&&quiet<1e4?1:0;while(L.length>4&&L[2].s<X.t-900)L.shift();if(A.gone){if(X.ck)COP.carOff(X);show(X,dt);return;}
   /* a new row bent the curve: what he's off by now melts away */
   if(X.nw&&X.at&&t0!=null&&!o.jump&&!X.jp){const p=spot(X,t0,O2);if(!p.A.gone&&!p.jump&&p.d.distanceTo(X.d0)*R<2.5&&Math.abs(p.h-X.h0)<1.5){X.er.copy(X.d0).sub(p.d);X.eh=X.h0-p.h;}else{X.er.set(0,0,0);X.eh=0;}spot(X,X.t,O1);}X.nw=0;X.jp=o.jump;const e=Math.exp(-dt*12);X.er.multiplyScalar(e);X.eh*=e;
   const d=_v.copy(o.d).add(X.er).normalize(),h=o.h+X.eh,moved=X.at&&!o.jump?X.d0.distanceTo(d)*R/dt:0;X.v+=(Math.min(moved,40)-X.v)*Math.min(1,dt*12);X.d0=(X.d0||new V3()).copy(d);X.h0=h;X.d.copy(d);X.h=h;X.g.position.copy(d).multiplyScalar(R+h);X.g.quaternion.copy(o.q);
   X.f.set(0,0,1).applyQuaternion(o.q);X.f.addScaledVector(d,-X.f.dot(d));if(X.f.lengthSq()>1e-4)X.f.normalize();TM.a=A.s/1e3;TM.t=X.t/1e3;let F;if(o.B){TM.b=o.B.s/1e3;F=ROW.m(read(A),read(o.B),o.k);}else F=o.x>0?ROW.go(read(A),o.x):read(A);
-  let f=F.f&~F_.air;if(o.air)f|=F_.air;if(quiet>1000+X.dl)/* no news: he stands there */F={...F,f:f&(F_.sit|F_.lie|F_.bath|F_.swim|F_.board|F_.zz|F_.under),q:null,m:null,S:null,U:null,u:null,J:null,j:null,W:null,w:0,G:null,s:0,r:0};else F={...F,f,v:o.vy};X.F=F;X.l=o.l;X.z=o.z;
+  let f=F.f&~F_.air;if(o.air)f|=F_.air;if(quiet>1000+X.dl)/* no news: he stands there */F={...F,f:f&(F_.sit|F_.lie|F_.bath|F_.swim|F_.board|F_.zz|F_.under),q:null,m:null,S:null,U:null,u:null,J:null,j:null,W:null,w:0,G:null,s:0,r:0};else F={...F,f,v:o.vy};X.F=F;X.l=o.l;X.z=o.z;if(X.ck||F.c&&F.c.key)COP.car(X,F,dt);
   /* worth drawing? */
   const p=X.g.position,dist=p.distanceTo(C),pr=p.length()+1.8*o.z,see=dist<COP.FAR*6&&(cr<R+.5||Math.acos(cl(p.dot(C)/(p.length()*cr),-1,1))<Math.acos(Math.min(1,(R-2)/cr))+Math.acos(Math.min(1,(R-2)/pr)));SP.center.copy(p).addScaledVector(d,.8*o.z);SP.radius=2.2*Math.max(1,o.z);const inV=see&&FU.intersectsSphere(SP);
   X.dist=dist;/* my own camera stands in him */const y=_g.copy(C).sub(p).dot(d),in1=dist<2.6&&y>-.2&&y<1.75*o.z&&_g.addScaledVector(d,-y).lengthSq()<.17*o.z*o.z;X.vis=(inV||see&&dist<9)&&!in1?1:0;X.inV=inV&&!in1;

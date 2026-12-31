@@ -16,7 +16,7 @@
    m = any JSON value, what arrives is a copy without keys named __proto__. send answers false if it wasn't taken (no such id, too big, 'u' while the line is broken or full). When more than 32 MB wait for somebody he counts as lost (leave, or closed, 'lost'). A guest may send 400 messages and 4 MB a second (3,200 and 40 MB at once; every bracket and key counts as 50 bytes more), the host seven times that: who sends more is thrown out.
    'r' = nothing gets lost and nothing comes twice, up to 8 MB (as JSON). ORDER: what is under 16 KB comes in the order it was sent, what is bigger too, but a small message OVERTAKES a big one that is still on its way: changes sent after a parcel can be there before the parcel.
    'u' = quick, at most 1100 bytes (as JSON), may get lost; one that comes after a later one is thrown away.
-   Extra: on.part(k) of a guest, on.part(id, k) of a host: how much (0..1) of a big message is there.   LINE.log: the last things that happened, without addresses or names; LINE.tell() the same as text, for when somebody can't get through.
+   Extra: on.part(k) of a guest, on.part(id, k) of a host: how much (0..1) of a big message is there.   LINE.log: the last things that happened, without addresses or names; LINE.tell() the same as text, for when somebody can't get through (the screens' "Copy report").   LINE.miss: when the last guest knocked here and no line came about (0 once one stands).
    Before host() or join(): LINE.points, LINE.ice, LINE.times can be changed.   window.LINE_WIRE(LINE) is called at the end if it exists: the stand-in for tests (tools/friends/wire.js).
 
    HOW IT WORKS
@@ -56,7 +56,7 @@ LINE.points=[['peerjs','wss://0.peerjs.com/peerjs?key=peerjs'],
 /* who tells a computer how it looks from outside (STUN); a relay (TURN) could stand here too: {urls, username, credential} */
 LINE.ice=[{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'}];
 LINE.times={near:1500,nobody:2e4,noline:3e4,back:45e3,seat:55e3,quiet:8e3,busy:4e4};
-LINE.log=[];
+LINE.log=[];LINE.miss=0;
 
 const SEATS=7,SMALL=16e3,MAX=8e6,QUICK=1100,PIECE=16e3,KEEP=32e6,ROUNDS=2e6,SALT=Uint8Array.from([0x9c,0x41,0xd7,0x2e,0x60,0xb3,0x18,0xfa,0x55,0x0d,0xe9,0x73,0x26,0xc4,0x8b,0x1f]);
 const now=()=>performance.now(),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),EN=new TextEncoder(),DE=new TextDecoder(),AZ='abcdefghijklmnopqrstuvwxyz234567',rnd=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>AZ[x&31]).join(''),isId=(s,n)=>typeof s==='string'&&s.length===n&&/^[a-z2-7]+$/.test(s),int=v=>Number.isInteger(v)&&v>=0?v:0;
@@ -228,11 +228,11 @@ const end=(who,X,on)=>{const E={who,X,on:on||{},P:new Map(),over:false,K:null,lo
   E.apart=()=>{for(const i of E.P.keys()){if(HUB){HUB.P.delete(i);HUB.send(['cut',i]);}}E.P.clear();};
   E.write=async(p,to,o)=>{const t=await seal(E.K,who==='host'?'h':'g',o);if(!E.over&&HUB&&E.P.has(p.i))HUB.send(['say',p.i,to,t]);};
   hubOn(E);E.look=vt();return E;};
-/* closing the page: say goodbye, and give the browser a moment to send it */
-addEventListener('pagehide',()=>{let n=0;for(const E of [...LIVE]){n++;E.X.close();}if(n)for(const t=now();now()-t<80;);});
+/* closing the page: goodbye is said before anything else (saving a big planet takes a while, and the browser gives half a second in all), and it gets a moment to go out */
+{let t=0;addEventListener('pagehide',()=>{for(const E of [...LIVE]){t=now();E.X.close();}},true);addEventListener('pagehide',()=>{if(t)while(now()-t<80);t=0;});}
 
 /* ================= the host ================= */
-LINE.host=(code,hello,on)=>{code=LINE.tidy(code)||String(code);const seats=new Map(),opening=new Set(),knocks=new Map(),seen=new Set(),sent=new Map(),sid=rnd(12);let n=0,tk=24,tt=0,upAt=0;
+LINE.host=(code,hello,on)=>{LINE.miss=0;code=LINE.tidy(code)||String(code);const seats=new Map(),opening=new Set(),knocks=new Map(),seen=new Set(),sent=new Map(),sid=rnd(12);let n=0,tk=24,tt=0,upAt=0;
   const H={code,state:'opening',ids:()=>[...seats.keys()],rtt:id=>{const s=seats.get(id);return s?s.T.rtt():null;},send(id,ch,m){const s=seats.get(id),p=s&&pack(ch,m);return!!p&&s.T.put(p);},all(ch,m,but){let k=0,p;for(const s of [...seats.values()])if(s.id!==but){if(p===undefined)p=pack(ch,m);if(p&&s.T.put(p))k++;}return k;},
     drop(id,why='sent home'){const s=seats.get(id);if(!s)return;why=word(why);out(s,why);bye(s.T.W,{k:'bye',why});leave(s,why);},
     close(){if(E.over)return;for(const s of seats.values())bye(s.T.W,{k:'bye',why:'host left'});for(const L of opening)if(L.W)L.W.close();opening.clear();seats.clear();E.turn('closed');}},E=end('host',H,on);upAt=vt();
@@ -254,8 +254,8 @@ LINE.host=(code,hello,on)=>{code=LINE.tidy(code)||String(code);const seats=new M
     if(o.k==='ice'){if(L&&L.set&&++L.ice<8)L.W.add(o.a);return;}
     if(o.k!=='offer'||i<1||i>9)return;if(L){/* the answer got lost on the way */if(L.ans&&!L.W.dead){L.W.add(o.a);E.write(p,from,{...L.ans,a:L.W.all()});}return;}const d=full(o,'offer');if(!d)return;/* 24 new lines at once, then one every 4 s */tk=Math.min(24,tk+(T-tt)/4e3);tt=T;if(tk<1){note('host','too many tries');return;}tk--;for(const[k,q]of c.L)if(k<i&&!q.s){opening.delete(q);if(q.W)q.W.close();}if(opening.size>SEATS)return;
     L={t:T,ice:0,ans:null,set:false,s:null,W:null,wake(){}};c.L.set(i,L);opening.add(L);
-    for(let k=0;opening.has(L)&&!E.over;k++)try{L.W=wire({ready(){note('host','line stands');},got(k,x){if(L.s)L.s.T.W===L.W&&L.s.T.got(k,x);else if(L.over)return;else if(k==='r'&&typeof x==='string'&&x[0]==='c'&&x.length<14e3)hi(L,letter(x.slice(1)));else L.W.gone('manners');},
-        gone(why){opening.delete(L);if(L.s){if(L.s.T.W===L.W)broke(L.s,why);}else{note('host','no line',why);}}});
+    for(let k=0;opening.has(L)&&!E.over;k++)try{L.W=wire({ready(){LINE.miss=0;note('host','line stands');},got(k,x){if(L.s)L.s.T.W===L.W&&L.s.T.got(k,x);else if(L.over)return;else if(k==='r'&&typeof x==='string'&&x[0]==='c'&&x.length<14e3)hi(L,letter(x.slice(1)));else L.W.gone('manners');},
+        gone(why){opening.delete(L);if(L.s){if(L.s.T.W===L.W)broke(L.s,why);}else{LINE.miss=Date.now();note('host','no line',why);}}});
       await L.W.pc.setRemoteDescription(d);L.set=true;const a=await L.W.desc();if(!a||E.over)return;L.ans={k:'answer',g:o.g,n:i,h:sid,...a};L.to=[p,from];note('host','answers, his',kinds(cands(o.a)),'mine',kinds(a.a),alike(cands(o.a),a.a)?'same home':'');return E.write(p,from,L.ans);
     }catch(e){L.set=false;if(L.W)L.W.close();L.W=null;if(k<4){await new Promise(r=>{L.wake=r;setTimeout(r,250);});continue;}/* his next offer may try it again */note('host','bad offer');c.L.delete(i);opening.delete(L);}};
   E.tick=r=>{const t=vt();for(const s of [...seats.values()]){if(s.T.full){bye(s.T.W,{k:'bye',why:'lost'});leave(s,'lost');}else if(s.T.W)s.T.tick(r);else if(t-s.lost>LINE.times.seat)leave(s,'lost');}for(const L of [...opening])if(L.W){L.W.wake();if(t-L.t>22e3)L.W.gone('too slow');}else L.wake();for(const[g,c]of knocks){if(t-c.t>12e4){knocks.delete(g);continue;}for(const L of c.L.values())if(L.to&&!L.s&&!L.W.dead){const a=L.W.late();if(a)E.write(L.to[0],L.to[1],{k:'ice',g,n:[...c.L].find(x=>x[1]===L)[0],h:sid,a});}}

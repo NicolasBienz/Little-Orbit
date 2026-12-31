@@ -2,11 +2,12 @@
      SEATS()    starts (about 25 s; the page's time runs meanwhile)        SEATR()   what came out so far; its last line is "seats: all right" or "seats: WRONG …"
    1 a guest comes, his game crashes (his frame falls silent without a goodbye), he comes back with the same letters: he is the same player again, there is one of him, the others hear of no leaving for good
    2 seven are there, an eighth is told 'full'        3 one of the seven crashes and comes back while it's full: he gets in, the eighth still doesn't
+   SEATG(his secret letters, his name) → a guest as an empty frame: .L his line, .st, .id (visit.py's case taken)
    4 the host sends one home: he hears 'sent home', his seat is free, the eighth gets it        5 an older game is told 'version' */
 (()=>{const F=[],O=[];let ok=1,run=0;const say=(t,good)=>{if(good===false)ok=0;O.push((good===undefined?'     ':good?'  ok ':'WRONG ')+t);};
 const guest=(u,n,v)=>{const f=document.createElement('iframe');f.style.cssText='position:fixed;left:-9px;width:1px;height:1px';document.body.append(f);const w=f.contentWindow,L={},g={f,w,u,n,st:'',id:null,got:0};F.push(g);w.LINE_WIRE(L);w.LINE_WIRE.search=8e3;
   g.L=L.join(CO.see().code,{v:v||CO.V,n,u:u.padEnd(16,'0'),l:{}},{state:(s,why)=>{g.st=s+(why?' '+why:'');if(s==='open'){g.id=g.L.id;g.L.send('r',{k:'want',d:1});}},welcome:(h,id)=>{g.lid=id;},msg:(ch,m)=>{g.got++;if(m&&m.k==='hi')g.hi=m.d;if(m&&m.k==='pl')g.L.send('r',{k:'here',d:1});}});return g;};
-const crash=g=>{g.w.BroadcastChannel.prototype.postMessage=()=>{};g.dead=1;},who=()=>[...CO.P.values()].map(p=>p.id+' '+p.n+(p.here?'':' (not here yet)')).join(', '),said=[];
+window.SEATG=guest;const crash=g=>{g.w.BroadcastChannel.prototype.postMessage=()=>{};g.dead=1;},who=()=>[...CO.P.values()].map(p=>p.id+' '+p.n+(p.here?'':' (not here yet)')).join(', '),said=[];
 const until=(f,s=25)=>new Promise(r=>{const t=performance.now(),i=setInterval(()=>{if(f()||performance.now()-t>s*1000){clearInterval(i);r(!!f());}},60);}),rest=s=>new Promise(r=>setTimeout(r,s*1000));
 window.SEATS=()=>{if(run)return'runs already';run=1;(async()=>{CO.when('join',id=>said.push('join '+id));CO.when('leave',id=>said.push('leave '+id));if(!CO.role)CO.open();say('open: '+CO.st,await until(()=>CO.st==='open'));
   const a=guest('aaaa','Anna');say('Anna came · '+who(),await until(()=>CO.P.size===1&&CO.P.get('1')&&CO.P.get('1').here));await rest(.5);

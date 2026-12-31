@@ -25,8 +25,8 @@ const name=n=>`Table for ${n}`,min=t=>`${Math.floor(Math.max(0,t)/60)}:${String(
 /* the telephone, like at an order (13n5fa): the bell, it hops, and he can pick it up himself */
 const phone=q=>{const o=q.k&&objs.items.get(q.k);return o&&typeof phoneOf==='function'?phoneOf(o):null;},still=q=>{const C=phone(q);if(C&&!C.busy&&C.recv){C.g.position.y=C.g.rotation.z=0;C.home();C.g.updateMatrix();}q.p=null;};
 function ring(V,q,dt){const C=phone(q),X=PHU.X;if(C&&C.busy==='me'&&X&&X.key===q.k){X.inc=q;if(X.L){X.L.s='wait';X.L.t=0;X.L.wa=.25;}q.me=X;q.p=null;if(q.j&&!q.j.off)rsOver(V,q.j);q.j=null;return;}
- const w=q.j&&q.j.who;if(q.rg>=9||w&&w.p&&w.p.distanceTo(q.j.p)<.5){still(q);return;}if((q.rt-=dt)<0){q.rg=(q.rg||0)+1;q.rt=2.7;try{EAR.cue('boPhone',q.p,34,{bus:'npc'});}catch(e){}}
- if(C&&!C.busy&&C.recv){const u=2.7-q.rt,e=u<1.1?Math.min(1,u*12)*Math.min(1,(1.1-u)*8):0,g=C.g;g.position.y=Math.abs(Math.sin(u*31))*.028*e;g.rotation.z=Math.sin(u*47)*.075*e;C.recv.position.copy(PHN.rest.p);C.recv.position.y+=Math.abs(Math.sin(u*31+.7))*.07*e;g.updateMatrix();if(e>0)C.cord(Math.min(dt,.034));}}
+ const w=q.j&&q.j.who;if(q.rg>=9||w&&w.p&&w.p.distanceTo(q.j.p)<.5){still(q);return;}if((q.rt-=dt)<0){q.rg=(q.rg||0)+1;q.rt=2.7;if(RSL.rang)RSL.rang(q.k,q.p);try{EAR.cue('boPhone',q.p,34,{bus:'npc'});}catch(e){}}
+ if(C&&!C.busy)RSL.hop(C,2.7-q.rt,dt);}
 {const t0=RSL.talks;RSL.talks=L=>{t0(L);const q=A.q;if(q&&q.st==='ring'&&q.p)L.push({k:'ring',p:q.p,m:q.p.clone().addScaledVector(q.p.clone().normalize(),.95),svg:icon(),no:1});};}
 const booked=(V,q)=>{q.j=null;q.st='wait';const h=host(V);if(h&&!q.me)RXB.st(h.r).run=RXB.now()+1;const p=q.me?null:h&&h.f.p;if(p&&hearK(p,14)>.05)try{sample('writing-pen-tick',{g:.7*hearK(p,14),rate:.8});}catch(e){}if(near(V,45))RSL.say({t:'Reservation',n:name(q.n),rows:[['In',min(q.t)],['Tips','×2']],ic:icon(),secs:4});};
 RSL.jobs.rqbook=(V,who,j)=>{const q=A.q;if(q&&q.j===j)booked(V,q);rsOver(V,j);return rsNext(who);};
