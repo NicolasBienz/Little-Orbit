@@ -85,7 +85,7 @@
 .coWay{position:relative;height:calc(372*var(--u));flex:none}.coWay .coArt{position:absolute;left:0;top:0;width:calc(915*var(--u));height:calc(330*var(--u))}
 .coGuest:not([data-st=there],[data-st=lost]) .coWay{margin-top:calc(180*var(--u))}
 .coWay :is(.coNmA,.coNmB){position:absolute;top:calc(308*var(--u));width:calc(330*var(--u));text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:max(calc(27*var(--u)),14.5px);line-height:1.15}
-.coWay .coNmA{left:calc(-53*var(--u))}.coWay .coNmB{left:calc(577*var(--u));top:calc(292*var(--u))}.coNmB b{display:block;color:var(--yel);font-size:max(calc(36*var(--u)),18px);overflow:hidden;text-overflow:ellipsis}.coNmB small{color:var(--dim);font-size:max(calc(22*var(--u)),13px)}
+.coWay .coNmA{left:0;width:calc(224*var(--u))}.coWay .coNmB{left:calc(577*var(--u));top:calc(292*var(--u))}.coNmB b{display:block;color:var(--yel);font-size:max(calc(36*var(--u)),18px);overflow:hidden;text-overflow:ellipsis}.coNmB small{color:var(--dim);font-size:max(calc(22*var(--u)),13px)}
 .coWay .coSt{position:absolute;left:calc(226*var(--u));width:calc(400*var(--u));top:calc(196*var(--u));text-align:center;text-wrap:balance;font-size:max(calc(34*var(--u)),17px)}
 .coQ{font:500 100px var(--hand);fill:var(--cr);fill-opacity:.8}.coDim{opacity:.26;filter:saturate(.3)}.coGuest:not([data-st=searching]) :is(.coQ,.coGh),.coGuest[data-st=searching] .coGh~:is(.coDim,g){display:none}.coGuest[data-st=searching] .coGh{animation:coTurn 14s linear infinite}@keyframes coTurn{to{transform:rotate(360deg)}}
 .coGuest .coDots{animation:coWalk .9s linear infinite}@keyframes coWalk{to{stroke-dashoffset:-20.1}}.coGuest:is([data-st=there],[data-st=searching]) .coDots{animation:none;stroke-opacity:.4}.coGuest[data-st=lost] .coDots,.coGuest:not([data-st=lost]) .coTorn{display:none}
@@ -101,7 +101,7 @@
 .coMsg.new{animation:coIn .26s cubic-bezier(.2,.9,.3,1)}@keyframes coIn{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 -5% 0 0)}}
 .coMsg.old{opacity:0}#coHud.all .coMsg.old,#coHud.tab .coMsg.old{opacity:1;transition-duration:.15s}
 #coHud:not(.all,.tab) .coMsg.gone{display:none}
-#coHud.tab .coMsg:nth-last-child(n+5){display:none}
+#coHud.slim .coLog,#coHud.tab .coLog .coMsg:nth-last-child(n+5),#coHud .coLog .coMsg:nth-last-child(n+7){display:none}
 .coNow{color:var(--yel)}.coNow.bad{color:#ff8a72}
 .coSay{position:relative;width:calc(560*var(--u));max-width:100%;height:calc(76*var(--u));rotate:-.5deg;pointer-events:auto;animation:coUp .16s cubic-bezier(.3,1.5,.5,1)}@keyframes coUp{from{translate:0 40%;opacity:0}}
 .coSay .coPap,.coSay .coPap svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
