@@ -27,6 +27,8 @@ const full=r=>{const F=r.fid&&frOf(r.fid),S=r.ks&&stkOf(r);return!!(F&&F.s&&F.s.
 let HK=new Set();
 const no=COB.no=(t,k,r)=>{if(!r)return'';if(t==='items'){if(r.type==='wreck'||k==='myrocket')return'rocket';if(r.type==='mailbox')return'mailbox';if(r.bp)return'bp';if(ITEM_BY[r.type]?.grow&&!isWild(r))return'crop';if(guest()?HK.has(k):full(r))return'hold';}else if(r.bp)return'bp';if(t==='lots'&&LAB.some(f=>r[f]))return'label';return'';};
 const noLot=id=>{const w=no('lots',id,state.lots[id]);if(w)return w;for(const k in state.items)if(state.items[k].lot===id){const q=no('items',k,state.items[k]);if(q)return q;}return'';};
+/* what he copies there is his: blueprints and the last copy are kept although every other save rests during a visit (STORE.lock, 3visit). They hold nothing of his own game */
+{const p0=STORE.put;STORE.put=function(k){if(!STORE.lock||!COV.on||SAVEG.behind||!/^neon-orbit-(bprints?(-|$)|clip$)/.test(k))return p0.apply(this,arguments);STORE.lock=false;try{return p0.apply(this,arguments);}finally{STORE.lock=true;}};}
 /* ================= who may (the host) ================= */
 const ok=new Set(),asked=new Map(),B=new Map();/* B: guests building → {q wishes waiting, n the last one done, log} */
 const PUID=/^[a-z0-9]{16}$/,uOf=id=>{const u=CO.P.get(id)?.u;return PUID.test(u||'')?u:'';},knows=id=>{const u=uOf(id);return!!u&&CO.S.bw.some(q=>q[0]===u);},

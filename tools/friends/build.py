@@ -129,6 +129,13 @@ def paste():
     """200 walls at once"""
     start();L=b('bLot(6,6)');b(f"window.w200=(()=>{{const L='{L}',N=[];for(let l=0;l<3;l++)for(let i=0;i<6;i++)for(let j=0;j<=6;j++)N.push({{lot:L,i,j,d:0,l,style:'log'}},{{lot:L,i:j,j:i,d:1,l,style:'log'}});return N.slice(0,200)}})();begin();wallsPay(w200);changed();for(const w of w200)state.walls[wk(w.lot,w.i,w.j,w.d,w.l)]=w;houseRedo();commit();1");t=time.time();until(a,f"Object.values(state.walls).filter(w=>w.lot==='{L}').length",'200',8,.05);say('   200 walls after',round(time.time()-t,2),'s');settle();money();b('undo();1');settle();ok(a(f"Object.values(state.walls).filter(w=>w.lot==='{L}').length")=='0','undo of 200');money()
 
+PASTE="(()=>{const id=bprList()[0].id;bprPlace(id);if(!clip||tool!=='paste')return JSON.stringify({bad:TL.join('|')});const n=clipNeed().cr,ids=Object.keys(state.lots);let p;for(let i=0;i<40;i++){const s=bSpot(5,5,i);if(!s)break;p=clipPlan(new THREE.Vector3(...s.c),0);if(!p.bad)break;}if(!p||p.bad)return JSON.stringify({bad:p?p.bad:'no spot'});applyPaste(p);setTool('pick');return JSON.stringify({n,lot:Object.keys(state.lots).find(k=>!ids.includes(k))})})()"
+@case
+def blueprint():
+    """he copies a lot on his friend's planet as a blueprint, places it there, and still has it at home"""
+    start();L=b('bLot(5,5)');b(f"bRoom('{L}',0,0,4,4);bPut('{L}','mlampf',2.5,2.5);1");settle();n0=int(b('bprList().length'));b(f"window.TL=[];bprCopy('{L}');1");i=b('bprList()[0].id');ok(b(f"!!bprData('{i}')")=='true'and b('bprList().length')==str(n0+1),'the blueprint is not kept: '+b('TL.join("|")'));ok(b('STORE.lock')=='true','his own saves no longer rest')
+    c0=int(a('bCr()'));r=json.loads(b(PASTE));say('   ',r);settle();ok('lot'in r and a(f"JSON.stringify([Object.values(state.walls).filter(w=>w.lot==='{r.get('lot')}').length,Object.values(state.items).filter(w=>w.lot==='{r.get('lot')}').map(w=>w.type)])")=='[16,["mlampf"]]','the copy at the host');ok(c0-int(a('bCr()'))==r.get('n'),f"it costs {c0-int(a('bCr()'))}, not {r.get('n')}");money();b('undo();1');settle();ok(a(f"!!state.lots['{r.get('lot')}']")=='false','undo');money()
+    b('CO.home();1');until(b,"!COV.on&&!CO.role&&!flight&&!LND.on&&!STORE.lock",'true',100);ok(b(f"!!JSON.parse(STORE.raw.get('neon-orbit-bprints')).find(q=>q.id==='{i}')&&!!bprData('{i}')")=='true','it is gone at home');b(f"bprDel('{i}');1");out(False);start()
 @case
 def switches():
     """the switches in the friends' page, clicked: the ones I choose, one of them, everybody, off"""
