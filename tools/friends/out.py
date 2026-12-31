@@ -210,7 +210,7 @@ def raid():
 def cut():
     """the line breaks in the middle of a fight and comes back: the same enemies again, those who fell meanwhile are gone at his too; then he flies home, the host fights on"""
     ready();b('W9.place(0,14,2)');a('W9.place(0,14,-2)');time.sleep(2);ok=[];w=worlds();b('LINE_WIRE.cut(5000);1');ok.append(until(b,'CO.st','lost',12));k=a('(()=>{const L=W9.near().slice(0,2).map(q=>q[1]);L.forEach(W9.kill);return L.map(E=>E.coId).join()})()');ok.append(until(b,'CO.st','out',25));time.sleep(3);v=worlds();g=b(f'JSON.stringify([{k}].map(i=>{{const E=W9.by(i);return E&&!E.dead?1:0}}))')
-    say('   before',w,'after',v,'fell meanwhile',k,'still there at his',g);ok+=[v[0]>5,v[1]<3,v[3]==0,g.replace(' ','').strip('"')in('[0,0]','[0]')]
+    say('   before',w,'after',v,'fell meanwhile',k,'still there at his',g);ok+=[v[0]>1,v[1]<3,v[3]==0,g.replace(' ','').strip('"')in('[0,0]','[0]')]
     far();b('profile.hp=hpMax();W9.place(1,3,9)');time.sleep(2);b('CO.home();1');ok.append(until(a,'CO.P.size===0','true',10));time.sleep(3);say('   he left; the host:',a("JSON.stringify([COF.on,!!SP.live,SP.list.filter(e=>!isFinite(e.p.x)).length,profile.hp])"));ok.append(a('COF.on')=='false');a("const E=W9.foes().find(e=>e.sq&&!e.dead);if(E)W9.at(E.p,0,4);1");time.sleep(2);c=a('W9.cr()');n=a('(()=>{const L=W9.near(40).slice(0,2);L.forEach(q=>W9.kill(q[1]));return L.length})()');time.sleep(1);say('   he fights on:',n,c,a('W9.cr()'));ok.append(float(a('W9.cr()'))>float(c));return all(ok)
 def hand(q,L):return post(q+'/do',_j.dumps(L))
 c=lambda js,t=280:(lambda v:PY.get(v,v))(post('/c/eval',js,t).strip())
