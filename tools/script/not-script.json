@@ -15,6 +15,58 @@
   {
    "why": "names of things you find or collect, and what the statistics count",
    "ctx": "\\.album>\\.(n|g)$|\\.album>\\.(n|g)>|\\.stats>\\.t$|>\\.stats>\\.t>"
+  },
+  {
+   "why": "names of looks (styles and finishes)",
+   "ctx": "\\.(o|s)?fins(>|$)|\\.styles>\\.(name|n|fin|sub)(>|$)|=styles>\\.(name|n)$|styled\\(\\d\\)(>\\.(name|n))?$|\\.fins?>\\.\\w+$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^(0|10|12|13zx|13zy-cl|13zy-bmenu|13zy-sort|13zy-car|13zz)",
+   "ctx": "(>|\\b)\\.name$|(PLN|WL|BSG|BZ|CLO|KS|BHS)\\.(add|push)\\(\\d\\)(>\\.(n|name))?$|tkDef\\(\\d\\)$|more\\(\\d\\)>\\.(n|name)$"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "ctx": "(ITEMS|FURN|_LIST)>\\.name$"
+  },
+  {
+   "why": "code: names of pictures, parts of a shader",
+   "ctx": "zxArt\\(0\\)|\\brep\\(\\d\\)$|(fragmentShader|vertexShader|onBeforeCompile)"
+  },
+  {
+   "why": "what a click does (the words beside the crosshair) and names of buttons",
+   "ctx": "NCB\\.use\\.push\\(0\\)>\\.(t|s|v)$|(^|>|\\.)btn\\(\\d\\)$|bergReach>\\.(t|s)$"
+  },
+  {
+   "why": "what a new rank gives, as a stat",
+   "ctx": "\\.gets$|\\.gets>|\\.ranks>need\\(0\\)$"
+  },
+  {
+   "why": "code: lists of things by their short names",
+   "file": "^13cp3",
+   "ctx": ">L\\(\\d\\)$|=THINGS>|=WANT>"
+  },
+  {
+   "why": "code: what doesn't fit on a plan, only seen in tests",
+   "file": "^13cp1-",
+   "ctx": "NPL\\.fit|^$|HUE"
+  },
+  {
+   "why": "names of things to build, buy, wear or carry",
+   "file": "^13c6-",
+   "ctx": "=NCB_UP>\\.n$"
+  },
+  {
+   "why": "names of things you find or collect, and what the statistics count",
+   "ctx": "\\.concat\\(2\\)>\\.g$|>=KEY$"
+  },
+  {
+   "why": "names of those who speak (on a page they stand in front of the line)",
+   "ctx": "PW\\.say\\(1\\)$|person\\(1\\)>\\.nm$"
+  },
+  {
+   "why": "code: names of materials, drawings and fonts",
+   "ctx": ">=\\w+\\.name$|>=font$|fonts\\.load\\(\\d\\)$"
   }
  ],
  "lines": {
@@ -32,7 +84,17 @@
    "the Mine",
    "Cool Ass Monkey",
    "New Home",
-   "The alien"
+   "The alien",
+   "Neon City",
+   "Lights & screens",
+   "Shop counter",
+   "stone or brick",
+   "Log cabin",
+   "Stained glass",
+   "Cast iron",
+   "Six corners",
+   "Capsule hotel",
+   "a table or worktop"
   ],
   "words on buttons": [
    "Bring it"
@@ -43,7 +105,67 @@
   ],
   "the same words as another line, put together": [
    "[] of your plants",
-   "A letterRead"
+   "A letterRead",
+   "1 Good luck with that 👍2 I will come back for you, I promise.",
+   "🎉 You brought the alien home! He's moved in on New Home, ready to help you build again",
+   "Quests you switch off don't show under the map.[][]Skill points to spendThe yellow reminder under the quests[][]"
+  ],
+  "words in the frame of a window or a panel": [
+   "You have ₵[]",
+   "Light and view",
+   "Everything at once",
+   "Your lot",
+   "A closed room",
+   "Only on the planet",
+   "[]Citizens[]Mood₵[]Rent a minute₵[]In the letter boxes [] [][][]Needs[]Plots[]",
+   "Empty rooms",
+   "Build it",
+   "Next one in []",
+   "First prize ₵[]",
+   "Yours: a [] on one of your plots",
+   "∞ while you wear it",
+   "Wild plants",
+   "Once around",
+   "Resource gathering",
+   "Community planet",
+   "At home with you[][]",
+   "A robot who comes home with you",
+   "Alien helper"
+  ],
+  "what a click does (the words beside the crosshair) and names of buttons": [
+   "Follow me",
+   "Stay here",
+   "Go to bed",
+   "Have a bath",
+   "Use the toilet",
+   "Wash hands and face",
+   "Have a shower",
+   "Switch all on",
+   "Switch all off",
+   "Show the skill point reminder",
+   "Ask a robot in Cogtown",
+   "Put it away",
+   "Throw it away",
+   "Small rock",
+   "Pick leaves"
+  ],
+  "old lines that can't come up any more": [
+   "Provisional Home is breaking apart...",
+   "Provisional Home is gone... Right click to continue your journey",
+   "Hey! You made it! How was the flight?",
+   "A roadrunner in the engine... I still can't believe that works.",
+   "Help yourself to anything growing, I've got plenty.",
+   "I watch your planet through my telescope sometimes. Nice house!",
+   "The chickens like you. That's a good sign.",
+   "Mind the lake, it's deeper than it looks.",
+   "drawing water at the well",
+   "checking on the wheat",
+   "looking over the corn",
+   "warming up by the campfire",
+   "feeding the chickens",
+   "collecting eggs from the coop",
+   "pottering about at home",
+   "walking about"
   ]
  }
 }

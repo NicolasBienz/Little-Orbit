@@ -17,6 +17,7 @@ export function collect(D=SRC,only){const out=[];
   const parts=(L,ctx,inner)=>{const p=[];for(const n of L){if(n.type==='Literal'&&typeof n.value==='string')p.push(n.value);else if(n.type==='TemplateLiteral')n.quasis.forEach((q,i)=>{p.push(q.value.cooked??q.value.raw);if(i<n.expressions.length){p.push({h:src(n.expressions[i])});inner.push(n.expressions[i]);}});else{p.push({h:src(n)});inner.push(n);}}return p;};
   const walk=(n,ctx)=>{if(!n||typeof n.type!=='string')return;const on=x=>walk(x,ctx);
    if(plus(n)){const L=leaves(n);if(L.some(isStr)){const inner=[];add(n,parts(L,ctx,inner),ctx);for(const x of inner)walk(x,ctx+'>hole');return;}}
+   /* 'Hey!|Hello you!|Nice hat.' is three lines */if(n.type==='Literal'&&typeof n.value==='string'&&n.value.includes('|')){const L=n.value.split('|');if(L.every(t=>/\S/.test(t))&&L.filter(t=>/[!?.…]$/.test(t.trim())).length>L.length*.6){L.forEach((t,i)=>add(n,[t],ctx+'>split',i));return;}}
    if(isStr(n)){const inner=[];add(n,parts([n],ctx,inner),ctx);for(const x of inner)walk(x,ctx+'>hole');return;}
    if(n.type==='TaggedTemplateExpression'){walk(n.quasi,ctx+'>'+name(n.tag)+'`');return;}
    if(n.type==='CallExpression'||n.type==='NewExpression'){const c=n.callee,nm=name(c);
@@ -40,7 +41,7 @@ const ENT={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' ',middot:'·',hellip:'
 export const norm=t=>t.replace(/<br\s*\/?>/gi,' ').replace(/<\/?[a-z][^<>]*>/gi,'').replace(/&#(\d+);/g,(m,d)=>String.fromCharCode(d)).replace(/&([a-z]+);/gi,(m,k)=>ENT[k]??m).replace(/[’‘ʼ]/g,"'").replace(/[“”„]/g,'"').replace(/…/g,'...').replace(/[–—]/g,'-').replace(/[\s\u00a0\u2009\u202f]+/g,' ').trim();
 /* does it look like something to read? two words, or one with a sentence's mark behind it; not code, css, a font, names of files or colours */
 export const isText=e=>{const t=norm(show(e,()=>'\u0001'));if(!/[A-Za-zÀ-ÿ]{2}/.test(t)||/^#[0-9a-f]{3,8}$/i.test(t))return false;
- if(/[{}]|;\s*$|;[a-z-]+:|=>|\bvec[234]\b|gl_|#define|\bfloat |\breturn\b.*;|\bvar\(--|rgba?\(|\bpx\b|^\s*[.#][A-Za-z][\w-]*([ ,.:>#[]|$)|^https?:|=\s*"|\.(js|glb|mp3|webp|png|bin|json)$/.test(t.replace(/\u0001/g,'')))return false;
+ if(/[{}]|;\s*$|;[a-z-]+:|=>|\bvec[234]\b|gl_|#define|\bfloat |\breturn\b.*;|\bvar\(--|rgba?\(|\bpx\b|^\s*[.#][A-Za-z][\w-]*([ ,.:>#[]|$)|^https?:|=\s*"|\.(js|glb|mp3|webp|png|bin|json)$|\b\d{3} \d+px\b|system-ui|sans-serif|,\s?serif|monospace/.test(t.replace(/\u0001/g,''))||!/\s/.test(t)&&/[a-z\u0001][_\/][a-z\u0001]/i.test(t)||/* sounds, transforms, lists of codes */(/(^|[+|] ?)[a-z]+-[\w-]+(\|[\w-]+)* (r|o|~)?\.?\d/.test(t)||/^(translate|rotate|scale|blur|brightness|matrix|skew)[XYZ3d]*\(|^\(pointer|^[A-Z0-9]{1,6}(,[A-Z0-9]{1,6})+$/.test(t)))return false;
  const w=t.replace(/\u0001/g,' ').match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'-]*/g)||[];
  if(w.length>=2){if(/^[a-z0-9_$ .,:|/()*+>~\u0001-]+$/.test(t)&&w.filter(x=>/^[a-z]{2,}$/.test(x)).length<2)return false;return true;}
  return w.length===1&&(/^\W*[A-ZÀ-Ý¡¿][a-zà-ÿ']+[!?.]+"?$/.test(t)||/^"?[A-Za-z' ]+[!?]"?$/.test(t));};
