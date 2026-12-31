@@ -237,6 +237,64 @@ def mzlairs():
 # ---- how hard it is: the War Zone's bot (tools/worlds/sparta/bot.js, in real time: bots.js) alone and as two. PL=1,2,4 which places
 BOT=open(os.path.join(_d,'bots.js'),encoding='utf-8').read()
 GEAR="(()=>{const i=%d,S=PW.S('sparta'),o=[{can:1},{can:1},{can:1,hose:1},{can:2,hose:1},{can:2,hose:1,balloon:1},{can:2,hose:2,balloon:1},{can:2,hose:2,balloon:2}][i],u=[0,0,1,1,1,2,2][i];PW.rank=()=>1+i;S.own=o;S.up=S.up||{};S.up.tank=u;S.k.u=S.k.u||{};for(const k of['coat','boots'])S.k.u[k]=u;profile.hp=100;WZG.tank=100;return 1;})()"
+def deep(d,by=b):
+    """both on floor d of a new run (above ground before): one asks at the hatch, the other says yes"""
+    until(a,"!MZRD.on&&!MZRD.tr",'true',20);until(b,"!MZRD.on&&!MZRD.tr",'true',20)
+    for f in(a,b):f('M9.safe=1;VIT.inv=0;MZRN.shut();1')
+    by(f"MZRN.start({{d:{d}}});1");time.sleep(.8);r=a("$('coDeep')?.innerText"),b("$('coDeep')?.innerText");(a if by==b else b)(f"MZRN.start({{d:{d}}});1")
+    ok=until(a,"MZRD.on&&!MZRD.tr&&MZRD.F.d",str(d),25)and until(b,"MZRD.on&&!MZRD.tr&&MZRD.F.d",str(d),25);return ok,r
+def monsters(n=12,gap=.5):
+    """how far apart the same ones are, how many there are, how often they do the same"""
+    D=[];S=N=0;L=[]
+    for i in range(n):
+        x,y=[js(q)for q in both('M9.mon()')];k=set(x)&set(y);L.append((len(x),len(y)))
+        for i in k:D.append(_m.dist(x[i][1:4],y[i][1:4]));N+=1;S+=x[i][0]==y[i][0]
+        time.sleep(gap)
+    D.sort();return dict(host=L[-1][0],guest=L[-1][1],middle=round(D[len(D)//2],2)if D else None,far95=round(D[int(len(D)*.95)],2)if D else None,far=round(D[-1],2)if D else None,jobs=f'{S}/{N}')
+@case
+def mzdeep():
+    """the Depths: a vote at the hatch, the same floor, doors and key for both, monsters with a job, own bags, one falls, deeper, home"""
+    mready();ok=[]
+    r,t=deep(2);say('   down:',r,t,a('M9.depth()'),b('M9.depth()'));ok.append(r);time.sleep(1.5);x,y=both('M9.floor()');ok.append(x==y);say('   the same floor',x==y,x[:200],'' if x==y else y[:200])
+    m=monsters();say('   monsters',m);ok+=[m['host']==m['guest'],(m['middle']or 0)<.4]
+    a("MZRN.gotKey(MZRN.at(MZRD.F.st.cells[0]));1");time.sleep(.8);k=js(a('M9.depth()'))[3],js(b('M9.depth()'))[3];b("(()=>{const D=MZRD.F.doors.find(d=>!d.open&&d.k!=='move'&&d.k!=='crack');if(D){if(D.k==='key')MZRD.run.key--;MZRN.door(D.i,true);}return D&&D.k})()");time.sleep(.8);x,y=both('M9.floor()');say('   key',k,js(a('M9.depth()'))[3],js(b('M9.depth()'))[3],'doors',x.split(' ')[3],y.split(' ')[3]);ok+=[k==(1,1),x.split(' ')[3]==y.split(' ')[3]]
+    a("MZRN.give({credits:100});1");b("MZRN.give({credits:70});1");time.sleep(.3);say('   bags',a('M9.depth()'),b('M9.depth()'));ok+=[js(a('M9.depth()'))[2]>=100,js(b('M9.depth()'))[2]>=70]
+    b("M9.safe=0;VIT.inv=0;profile.hp=1;hurt(50);1");ok.append(until(a,"[...COF.PL.values()].some(q=>q.dn)",'true',4));time.sleep(3);dn=b('!!VIT.down&&!VIT.down.moved');ok.append(until(b,"!VIT.down",'true',16));say('   fell: still there after 3 s',dn,'then',b('M9.depth()'),'host',a('M9.depth()'));q=js(b('M9.depth()'));ok+=[dn=='true',q[0]==2,q[2]==0];b('M9.safe=1;1')
+    b("MZRN.hatch();1");time.sleep(.4);b("document.querySelector('#mzrPan [data-f^=rel]').click();document.querySelector('#mzrPan [data-f=deep]').click();1");time.sleep(.8);say('   deeper?',a("$('coDeep')?.innerText"));a("MZRN.next();1");ok.append(until(a,"MZRD.F.d+(MZRD.tr?100:0)",'3',20));ok.append(until(b,"MZRD.F.d+(MZRD.tr?100:0)",'3',20));say('   ',a('M9.depth()'),b('M9.depth()'));q=js(a('M9.depth()'));ok.append(q[1]>=1);x,y=both('M9.floor()');ok.append(x==y)
+    C=int(a('state.credits||0')),int(b('state.credits||0'));b("MZRN.give({credits:70});1");time.sleep(.3);bag=js(a('M9.depth()'))[2],js(b('M9.depth()'))[2];b("MZRN.home();1");a("MZRN.home();1");ok.append(until(a,"!MZRD.on",'true',15));ok.append(until(b,"!MZRD.on",'true',15));time.sleep(1.5);E=int(a('state.credits||0')),int(b('state.credits||0'));say('   home: bags',bag,'purses',C,E);ok+=[E[0]-C[0]==bag[0],E[1]-C[1]==bag[1]]
+    time.sleep(3);x,y=[js(q)for q in both('M9.cmp()')];say('   above ground again: monsters',len(x),len(y),a('window.PE||0'),b('window.PE||0'));ok.append(len(y)>5)
+    say('  ',ok);return all(ok)
+@case
+def mzhall(L=os.environ.get('D','3,4,6,9,12,15')):
+    """guardians and their halls at the depths of D: gates for both, the same guardian, blows of both, his attacks, beaten: a chest for each"""
+    mready();ok=[]
+    for d in[int(q)for q in str(L).split(',')]:
+        r,t=deep(d);time.sleep(1);o=[r];say('  ',d,r,a('M9.floor()')[:120]);b("M9.log();M9.hall();1");o.append(until(b,"MZRN.hall()&&MZRN.hall().st",'1',8));time.sleep(.7);go=a("MZRN.things.filter(h=>typeof h.t==='function').length");a("M9.log();M9.hall(1.5);1");time.sleep(2);say('     ',a('COMZ.deep()'),b('COMZ.deep()'))
+        g=a("MZRD.F.guard")=='true'
+        seen=set();m=None
+        for i in range(30):
+            x,y=[js(q)for q in both('M9.mon()')];B=[(x[k],y[k])for k in x if k in y and x[k][0]=='boss']
+            for p,q in B:seen.add(p[5].split(' ')[0]+('=' if p[5].split(' ')[0]==q[5].split(' ')[0] else '~'))
+            if i%6==0:say('     ',B or(len(x),len(y)))
+            time.sleep(.4)
+        m=monsters(8);say('      apart',m,'did',sorted(seen));o+=[m['guest']==m['host'],(m['middle']or 0)<.6]
+        for f in(a,b):f('M9.safe=0;VIT.inv=0;HL.length=0;1')
+        t0=time.time()
+        while time.time()-t0<40 and'0'in(a('HL.length'),b('HL.length')):
+            for f in(a,b):f('profile.hp=hpMax();MZRD.run.rel.ghost=0;1')
+            time.sleep(.25)
+        say('      hit me: host',a('HL.join()'),'· guest',b('HL.join()'),round(time.time()-t0),'s');
+        if g:o.append('0'not in(a('HL.length'),b('HL.length')))
+        for f in(a,b):f('M9.safe=1;1')
+        h=a("(()=>{const E=M9.role('boss');return E?E.hp:0})()");X=a('M9.xp()'),b('M9.xp()')
+        for i in range(260):
+            b("(()=>{const H=MZRN.hall();if(H.B){const B=H.B,q=B.aim&&B.aim[0];q&&q.hit({dmg:80,dir:B.h.clone().negate(),p:B.mid()});return 1;}for(const E of MZ.mons)if(E.hall||E.role==='boss'){const i=E.part.findIndex(v=>v>0);if(i>=0)mzHitPart(E,i,{dmg:30,dir:E.h.clone().negate()});}return 1})()")
+            if i==3:say('      his blows count:',h,'→',a("(()=>{const E=M9.role('boss');return E?E.hp:0})()"))
+            if a("MZRN.hall().st")=='2':break
+            time.sleep(.08)
+        o+=[until(a,"MZRN.hall().st",'2',6),until(b,"MZRN.hall().st",'2',8)];time.sleep(1);say('      beaten after',i,'· chests',a("MZRN.things.filter(t=>t.ch).length"),b("MZRN.things.filter(t=>t.ch).length"),'XP',X,a('M9.xp()'),b('M9.xp()'),'bar',a("$('mzrBar')?.hidden"),b("$('mzrBar')?.hidden"),'errors',a('window.PE||0'),b('window.PE||0'));say('     ',o);ok+=o
+        for f in(a,b):f("MZRN.home();1")
+    return all(ok)
 def play(i,two):
     P=(a,b)if two else(a,)
     a(f"WF.m=null;WF.P[{i}].hold=null;PW.S('sparta').f={{t:{i},l:{{}},k:0}};spClear();1");time.sleep(1.5)
