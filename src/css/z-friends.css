@@ -32,6 +32,8 @@
 #emPage #menuCo .coPick:disabled{opacity:1}.coPick:disabled :is(svg,b),.coPick.off :is(svg,b,.coCode){opacity:.38}
 .coNo,.coWhy{display:block;min-height:1.2em;color:var(--dim);font-size:max(calc(23*var(--u)),14px);line-height:1.2;margin-top:calc(8*var(--u))}
 .coWhy{text-wrap:balance;color:var(--yel);font-size:max(calc(27*var(--u)),15px)}.coWhy.no{color:var(--dim)}
+/* the line's report, only when it didn't work */
+#emPage #menuCo .coRep{flex:none;padding:0 0 calc(6*var(--u));margin-top:calc(2*var(--u));color:var(--dim);background:none;font-size:max(calc(22*var(--u)),13.5px);line-height:1.2;white-space:nowrap;text-decoration:underline dotted 2px;text-underline-offset:.22em}#emPage #menuCo .coRep:is(:hover,:focus-visible){color:var(--yel)}#emPage #menuCo .coRep[hidden]{display:none}
 .coB label{display:block;cursor:pointer}.coB.off label{cursor:default}
 .coGh{fill:none;stroke:var(--cr);stroke-width:4.5;stroke-dasharray:15 13;stroke-linecap:round;stroke-opacity:.7}.ok .coGh{opacity:0}
 .coGl{transform:scale(.2);opacity:0;transition:transform .35s cubic-bezier(.3,1.7,.5,1),opacity .1s}.ok .coGl,.coGuest .coGl{transform:none;opacity:1}

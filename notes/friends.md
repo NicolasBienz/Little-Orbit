@@ -14,6 +14,8 @@ Part of the project notes (index in CLAUDE.md). The plan and the interfaces: `to
 - Our app's name stands in the browser's User-Agent, which every meeting point gets with the connection (the page's address doesn't: the sockets are opened in a sandboxed frame's worker). Only a new installer can change that (`app.userAgentFallback` in desktop/main.js).
 - A direct line shows both sides each other's internet address: whoever gets the code can see it.
 - **Two computers in one home** (`G.same` true when he and the host go out by the same address): our app hides the address at home behind a name, and Windows' firewall lets such names in only if the game was allowed in it, on both computers. Tried out with a firewall of the same rules on both sides (Linux, not Windows itself): 'noline'. The switch `app.commandLine.appendSwitch('disable-features','WebRtcHideLocalIpsWithMdns')` in desktop/main.js ends it (line in 1 s), but takes a new installer on both. Until then the screen can say what to do when 'noline' comes with `G.same`.
+- **The goodbye** when the window is closed goes out in a capturing `pagehide` listener, before all the savers, and an ordinary one waits until it's 80 ms old. The browser gives a page half a second for `pagehide`: a slow frame begun after `beforeunload` ate it, and the friend waited 45 s for a host who was gone. So 13-loop begins no frame for 1.5 s after `beforeunload` (`byeT`). `tools/friends/apps.js` with `ONLY=bye` prints what happens in the page on its way out, and when.
+- **"Copy report"** (13zy-co-7screen.js, `COS.report()`): a small button beside the reason, on both sides, only when a line didn't come about or broke (`LINEY`, at the host `LINE.miss` = when the last guest knocked in vain, or no meeting point at all). It copies the version, the state and `LINE.tell()`. How to read it: the line above.
 - Everything the line waits for goes by its own time (`vt`), which stands still while the page is too busy: a planet being built isn't silence.
 - Tests: `tools/friends/line/README.md`.
 
@@ -60,6 +62,12 @@ Part of the project notes (index in CLAUDE.md). The plan and the interfaces: `to
 - Sizes: a usual row 54 to 96 bytes, bath and toilet about 250, instruments and the wheel 400 to 460 (the fingers). Over 900 it isn't sent.
 - **What others don't see**: the scanner's ring, bits and stars of a blow, sawdust, the drill's dust, crumbs and the sparkle of a potion, a grenade on its way, the mailbox's nod, petting Little, oxygen bubbles, a fish on the spear, water and foam in the bath, what stands on the stove, the heap of clothes, Pip at work, the remote hand in Atlantis, hats of other planets, drops of water on him, keys and pedals of an instrument moving, how he bends down to the telephone, its cord and that its receiver is off (he lifts one of his own: `ghost`, 13zy-phone-use), the squash in the rocket's window. In the bag's film he may play another act than the owner sees.
 - Tests (each header says how): `mirror.js` with `poses.js`/`poses.py` (he and his echo side by side, pose by pose), `eyes.js`, `manners.js` (smooth, names, push, silence, rocket), `hostile.js` (rows, looks, texts and rockets made of nonsense), `many.js` with `cost.py` (what seven friends cost), `both.js` and `arrive.py` (two real pages, a whole visit in pictures), `rocketfilm.js`.
+
+## 13zy-co-4people2-car.js (a car somebody drives)
+- The car's place and turn go in the driver's own row, seen from him (`F.c`: `cp`, `cq`, lamps `li`, brake `br`), so the car and the driver can't come apart: at the others' it is moved every frame with him, wheels, doors, steering and engine sound with it. 0.2 m off the way at home, 0.2 s late.
+- Its record isn't sent while it's driven (13zy-co-2world, `see1`), only once he gets out: made anew all the time it would stand still or jump.
+- A car pulled out of a lake jumps at home too: `tools/friends/rides.py` compares every jump with the biggest one at home. It also rides both players' hoverboards.
+- Not thought through: a passenger, the taxi, a picnic.
 
 ## 13zy-co-5use: what one player uses, all of them see, hear and can use
 

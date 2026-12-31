@@ -4,7 +4,7 @@
    python3 tools/friends/screens.py pictures FOLDER [W,H ...]     every state as a picture, to look at (STATES="first there" in front: only these)
    python3 tools/friends/screens.py over FOLDER [W,H]             what stands over the game: on foot, building, in a car, with the Tab menu; the title
 without: no CO (the game on the web), nothing shows. sizes: every state fits in every window. idle, host, guest: the page. chat: Enter, what's typed never reaches the game, Esc. news: who landed, who left. hostile: names and messages from a bad friend. title: the page on the title screen."""
-import json,os,sys,time,urllib.request
+import json,os,re,sys,time,urllib.request
 P=os.environ.get('UP_PORT','8771');HERE=os.path.dirname(os.path.abspath(__file__));bad=[]
 def raw(k,b=''):return urllib.request.urlopen(urllib.request.Request('http://localhost:%s/%s'%(P,k),data=b.encode()),timeout=280).read()
 def post(k,b=''):return raw(k,b).decode(errors='replace')
@@ -40,7 +40,7 @@ CALL="FAKE.calls.join('|')";ACT="(()=>{const a=document.activeElement;return a?(
 SHOWN="[...document.querySelectorAll('#menuCo *')].filter(e=>e.offsetParent&&!e.children.length&&e.textContent.trim()).map(e=>e.textContent.trim()).join(' ')"
 def errors():
     e=[l for l in post('errs').split('\n') if '404' not in l and l!='none'];w=[x for x in J('WRN') if 'friends' in x or 'portrait' in x];ok('no errors',not e and not w,e+w)
-ALL='idle first none many fight flight party new opening open three full alone coming hostout searching found loading flying there away lost ready lostway gone why-nobody why-noline why-same why-offline why-version why-full why-sent why-left why-lost why-own why-bad why-busy'.split()
+ALL='idle first none many fight flight party new opening open three full alone miss coming hostout searching found loading flying there away lost ready lostway gone why-nobody why-noline why-same why-offline why-version why-full why-sent why-left why-lost why-own why-bad why-busy'.split()
 def without():
     ok('no word in the menu',J("(()=>{openMenu();STEP(1);const t=document.querySelector('#menuTabs [data-m=co]');const r=[t.hidden,t.offsetParent===null];closeMenu();return r})()")==[True,True]);ok('none on the title',J("$('tiCo').hidden&&getComputedStyle($('tiCo')).display==='none'") is True)
     ev("openMenu('co');1");ok("openMenu('co') shows Gameplay instead",J("[$('menuCo').hidden,$('menuGame').hidden]")==[True,False]);ev('closeMenu();1')
@@ -56,6 +56,7 @@ def sizes():
             if r[1]>2 and s not in('many',):R.append('%s: %d to scroll'%(s,r[1]))
         ok('%dx%d'%(w,h),not R,R)
     post('size','1280,720')
+REP={'nobody','noline','same','offline','lost','bad'}
 def idle():
     state('first');ok('the name is asked for first: nothing starts',True);click('.coPick.coA');ok('→ the pen waits in the name',ev(ACT)=='coName' and ev(CALL)=='',ev(ACT)+' '+ev(CALL))
     type_('Tom');do(['key','Enter']);ok('→ name, then it opens',ev(CALL)=='name Tom|open',ev(CALL));ok('→ opening',until("$('menuCo').querySelector('.coHost')"))
@@ -67,7 +68,8 @@ def idle():
         state('idle');ev("$('coIn').value='';1");ok('pasted: '+t[:34],ev(P_%json.dumps(t))==w,ev("$('coIn').value"))
     state('idle');click('.coWas .coFly');ok('a planet visited before: one click',ev(CALL)=='visit KMTQ7HX4',ev(CALL));state('idle');q=at('.coWas:nth-child(2) .coFly');do(['move',q[0],q[1]]);time.sleep(.2);click('.coWas:nth-child(2) .coX');ok('its cross forgets it',ev(CALL)=='forget B4RWPZ2C' and J("document.querySelectorAll('.coWas').length")==2,ev(CALL))
     for s,o,v in(('fight',True,True),('flight',True,True),('party',True,True),('new',True,False)):state(s);ok('may: '+s,J("[document.querySelector('.coA').disabled,$('coIn').disabled]")==[o,v],ev(SHOWN)[:200])
-    for w in('nobody','noline','same','offline','version','full','sent','left','lost','own','bad','busy'):state('why-'+w);t=ev("document.querySelector('.coWhy').textContent");ok('why: '+w,len(t)>8,t)
+    for w in('nobody','noline','same','offline','version','full','sent','left','lost','own','bad','busy'):state('why-'+w);t=ev("document.querySelector('.coWhy').textContent");ok('why: '+w,len(t)>8,t);ok('   Copy report'+('' if w in REP else ': not here'),J("!!document.querySelector('.coRep').offsetParent")==(w in REP))
+    state('why-noline');click('.coRep');ok('the report is copied',until("document.querySelector('.coRep').textContent==='Copied'",3));t=ev('COS.report()');ok('it tells the version and why, and no address',J('COS.report().includes(CO.V)&&COS.report().includes("noline")')is True and not re.search(r'\d+\.\d+\.\d+\.\d+',t.replace('127.0.0.1','')),t[:200])
     ev("closeMenu();openMenu('co');STEP(1);1");ok('a reason is told once',ev("document.querySelector('.coWhy').textContent")=='',ev("document.querySelector('.coWhy').textContent"))
     state('idle');W="document.querySelector('.coWhy').textContent"
     for i in(1,2):ev("$('coIn').value='';1");click('.coCode');type_('mmmmmmmm');do(['key','Enter']);ok('his own code, try %d'%i,ev(W)=="That's your own planet",ev(W))
@@ -79,8 +81,9 @@ def idle():
     ok('keys: through the page',{'coName','coIn','Open my planet'}<=set(seen),seen);ev("$('coName').focus();1");do(['key','Escape']);ok('Esc closes the menu, also out of a line',ev("$('menuWrap').hidden")=='true');errors()
 def host():
     pops=lambda:ev("$('menuWrap').hidden||closeMenu();openMenu('co');document.querySelectorAll('.coL .pop').length");ev("FAKE.set('opening');1");pops();ev("FAKE.set('three');1");a=pops();time.sleep(1.2);b=pops();ok('the code is written letter by letter, but only when it’s new',a+b=='90',a+' '+b)
+    state('open');ok('no report where all is well',J("!!document.querySelector('.coRep').offsetParent")is False);state('miss');ok('somebody can\'t get through: said, with the report',J("!!document.querySelector('.coRep').offsetParent")is True and'get through'in ev(SHOWN),ev(SHOWN)[:120])
     state('three');ok('the code',ev("document.querySelector('.coL').textContent")=='KMTQ-7HX4');ok('3 of 8','3 of 8' in ev(SHOWN),ev(SHOWN)[:160]);click('.coBtn');ok('Copy',until("document.querySelector('.coBtn').textContent==='Copied'",3),ev("document.querySelector('.coBtn').textContent"));ok('→ Copy again',until("document.querySelector('.coBtn').textContent==='Copy'",4))
-    click('.coBtn:nth-of-type(2)');ok('New code asks',ev(CALL)=='' and 'need the new one' in ev(SHOWN),ev(SHOWN)[:120]);click('.coBtn:nth-of-type(2)');ok('→ and does it',ev(CALL)=='fresh' and ev("document.querySelector('.coL').textContent")!='KMTQ-7HX4',ev(CALL));ok('→ the question is gone','need the new one' not in ev(SHOWN))
+    click('.coRow .coBtn:last-child');ok('New code asks',ev(CALL)=='' and 'need the new one' in ev(SHOWN),ev(SHOWN)[:120]);click('.coRow .coBtn:last-child');ok('→ and does it',ev(CALL)=='fresh' and ev("document.querySelector('.coL').textContent")!='KMTQ-7HX4',ev(CALL));ok('→ the question is gone','need the new one' not in ev(SHOWN))
     state('three');click('.coKick');ok('Send home asks',ev(CALL)=='',ev("document.querySelector('.coKick').textContent"));ok('→ and forgets it after a while',until("document.querySelector('.coKick').textContent==='Send home'",7));click('.coKick');click('.coKick');ok('→ twice does it',ev(CALL)=='kick 1' and 'Nico' not in ev(SHOWN),ev(CALL))
     state('three');click('.coRed');ok('Close asks while friends are here',ev(CALL)=='',ev("document.querySelector('.coRed').textContent"));click('.coRed');ok('→ and closes',ev(CALL)=='shut' and until("$('menuCo').querySelector('.coIdle')"),ev(CALL));state('open');click('.coRed');ok('alone it closes at once',ev(CALL)=='shut',ev(CALL))
     state('opening');ok('opening: Copy waits',J("document.querySelector('.coBtn').disabled") is True,ev(SHOWN)[:80]);state('alone');ok('no meeting point: said so','Nobody new' in ev(SHOWN),ev(SHOWN)[:120]);state('coming');ok('on the way','on the way' in ev(SHOWN));state('full');ok('eight portraits',until("[...document.querySelectorAll('.coSeat canvas')].filter(c=>c._g).length===8",40),ev("[...document.querySelectorAll('.coSeat canvas')].filter(c=>c._g).length"))
