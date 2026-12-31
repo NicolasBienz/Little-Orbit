@@ -25,10 +25,11 @@ const MG_ITEMS=[
 var _mgY=new V3(0,1,0);
 for(const x of MG_ITEMS){ITEMS.push(x);ITEM_BY[x.id]=x;}Object.assign(RAD,{mgfount:1,mgpicnic:.95,mgstall:.95,mgdiner:1.1,mghotel:1.2,mgzoo:1.45});
 /* Food (the Manager's branch): each level teaches dishes (PLATES in 12v4). Management is a branch of its own beside it; whoever has Food whole has it too, and it shares Food's free points */
+/* how many dishes a level teaches: counted, new ones come in by themselves (those learned on Bolon have no Food skill) */const fdN=id=>RECIPES.filter(r=>r.sec==='food'&&r.skill===id).length;
 SKILL_TREES.push({id:'food',name:'Food',col:'#ff9a5a',nodes:[
-  {id:'fd1',name:'Food level 1',cost:1,items:[],icon:'cook1',desc:'You learn to cook burritos, popcorn, omelettes, garden salad, bolón mixto, pancakes, cheeseburgers and fish & chips',got:'You can now cook 8 dishes: burritos, popcorn, omelettes, garden salad, bolón mixto, pancakes, cheeseburgers and fish & chips'},
-  {id:'fd2',name:'Food level 2',cost:1,items:[],icon:'cook2',desc:'You learn to cook ramen, pizza, spaghetti, fondue, pumpkin soup, kebabs and apple pie',got:'You can now cook ramen, pizza, spaghetti, fondue, pumpkin soup, kebabs and apple pie'},
-  {id:'fd3',name:'Food level 3',cost:1,items:[],icon:'cook3',desc:'You learn to cook lasagna, sushi, carrot cake, ceviche, churros, banana splits and whole roasted turkey',got:'You can now cook lasagna, sushi, carrot cake, ceviche, churros, banana splits and whole roasted turkey'}]},
+  {id:'fd1',name:'Food level 1',cost:1,items:[],icon:'cook1',desc:'You learn to cook burritos, popcorn, omelettes, garden salad, bolón mixto, pancakes, cheeseburgers and fish & chips',get got(){return`You can now cook ${fdN('fd1')} dishes: burritos, popcorn, omelettes, garden salad, bolón mixto, pancakes, cheeseburgers, fish & chips and ${fdN('fd1')-8} more`;}},
+  {id:'fd2',name:'Food level 2',cost:1,items:[],icon:'cook2',desc:'You learn to cook ramen, pizza, spaghetti, fondue, pumpkin soup, kebabs and apple pie',get got(){return`You can now cook ramen, pizza, spaghetti, fondue, pumpkin soup, kebabs, apple pie and ${fdN('fd2')-7} more`;}},
+  {id:'fd3',name:'Food level 3',cost:1,items:[],icon:'cook3',desc:'You learn to cook lasagna, sushi, carrot cake, ceviche, churros, banana splits and whole roasted turkey',get got(){return`You can now cook lasagna, sushi, carrot cake, ceviche, churros, banana splits, whole roasted turkey and ${fdN('fd3')-7} more`;}}]},
  {id:'manage',name:'Management',col:'#5fd08a',mix:['food'],pool:'food',nodes:[
   {id:'k2',name:'Store',cost:1,items:['mgstall'],desc:'A market stall'},
   {id:'k3',name:'Restaurant',cost:1,items:['mgdiner'],desc:'A bar counter with stools'},

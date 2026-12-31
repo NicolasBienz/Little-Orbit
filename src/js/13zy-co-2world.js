@@ -37,7 +37,7 @@ let st0=null;const skySend=()=>{const s=JSON.stringify(skyNow());if(s!==st0){st0
 const skyOk=s=>{s=C.obj(s);return s?{i:C.int(s.i,0,ORB_ORDER.length-1),R:C.num(s.R,4,400,40),d:C.num(s.d,60,3600,480),t:C.num(s.t,0,1e10)}:null;};
 CO.kind('sky',{from:'host',clean:skyOk,do:s=>{if(COW.sk)Object.assign(COW.sk,{t:s.t,d:s.d});}});
 /* ================= cleaning what comes in ================= */
-const KEY=/^[\w|,.:;~+\-#@^ /]{1,90}$/,vec=(a,n=3)=>Array.isArray(a)&&a.length>=n&&a.every(x=>typeof x==='number'&&isFinite(x))?a:null,unit=a=>{if(!vec(a))return null;const l=Math.hypot(a[0],a[1],a[2]);return l>.05&&l<50?Math.abs(l-1)<1e-6?a.slice(0,3):[a[0]/l,a[1]/l,a[2]/l]:null;};
+const KEY=/^[\w|,.:;~+\-#@^ /]{1,90}$/,vec=(a,n=3)=>Array.isArray(a)&&a.length>=n&&a.every(x=>typeof x==='number'&&isFinite(x))?a:null,unit=a=>{if(!vec(a))return null;const l=Math.hypot(a[0],a[1],a[2]);return l>.05&&l<50?Math.abs(l-1)<2e-5/* five decimals are what the game writes: such a one stays as it is */?a.slice(0,3):[a[0]/l,a[1]/l,a[2]/l]:null;};
 const has=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k),tile=v=>Number.isFinite(v)&&Math.abs(v)<=90,lv=v=>v==null||Number.isInteger(v)&&v>=-1&&v<=20;
 const fits={lots:r=>{r.c=unit(r.c);r.ex=vec(r.ex);return r.c&&r.ex&&Number.isInteger(r.w)&&Number.isInteger(r.h)&&r.w>0&&r.h>0&&r.w<=64&&r.h<=64;},
   walls:r=>typeof r.lot==='string'&&tile(r.i)&&tile(r.j)&&lv(r.l)&&(has(WALL_BY,r.style)||typeof WL_OLD!=='undefined'&&has(WL_OLD,r.style)),floors:r=>typeof r.lot==='string'&&tile(r.i)&&tile(r.j)&&lv(r.l)&&has(FLOOR_BY,r.style),

@@ -76,7 +76,7 @@ function littleWall(T,dt,st){const own=T===TOON.av,U=T.U,S=LITTLE.S,w=st.wr||nul
         if(F.m==='cl'){F.lu=u;if(u<beta)F.m='st';else{F.m='sw';F.u0=u;F.from={Q:F.Q.clone(),N:F.N.clone(),T:F.T.clone()};F.th0=F.th;}}
         const L=F.A?F.A.distanceTo(H):0;
         if(F.m==='sw'&&F.lu!=null&&u<F.lu-.3){/* down */const P=plant(reach-u*Ls,hgt);F.m='st';F.Q=P.Q;F.N=P.N;F.T=P.T;F.n=P.n;F.t=P.t;F.solid=P.solid;}
-        else if(F.m==='st'&&(u>=beta||L>LW.Lmax)){F.m='sw';F.u0=u;F.from={Q:F.Q.clone(),N:F.N.clone(),T:F.T.clone()};F.th0=F.th||0;if(own&&F.solid&&F.t)lwPuff(F.Q,F.n,F.t,.055);}
+        else if(F.m==='st'&&(u>=beta||L>LW.Lmax)){F.m='sw';F.u0=u;F.from={Q:F.Q.clone(),N:F.N.clone(),T:F.T.clone()};F.th0=F.th||0;if((own||T.co)&&F.solid&&F.t)lwPuff(F.Q,F.n,F.t,.055);}
         F.lu=u;if(F.m==='st'){const x=u/beta;F.th=-.16*(1-wrSS(0,.28,x))+.72*wrSS(.52,1,x);}
         else{const g=Math.max(0,Math.min(1,(u-F.u0)/(1-F.u0))),P=plant((1-u)/f*v+reach,hgt+vy*(1-u)/f*.7),e=wrSS(.0,1,g);
           F.Q=F.from.Q.clone().lerp(P.Q,e).addScaledVector(ub,.17*Math.pow(sin(Math.PI*Math.pow(g,.82)),1.7)*Math.min(1,.35+v/4)).addScaledVector(P.n,.05*sin(Math.PI*g));
@@ -94,7 +94,7 @@ function littleWall(T,dt,st){const own=T===TOON.av,U=T.U,S=LITTLE.S,w=st.wr||nul
     const q=lwTurn(LW.toe[li],F.Nb,F.Tb);U.uLq.value[li].set(q.x,q.y,q.z,q.w);}
   U.uWl.value=k;
   /* sliding: dust from under his shoes */
-  if(own&&go&&cl>.6&&vy<-1.1){A.pf=(A.pf||0)-dt;if(A.pf<=0){A.pf=.075;const F=A.f[Math.random()<.5?0:1];if(F.Q&&w.n)lwPuff(F.Q,w.n,ub.clone().negate(),.05);}}
+  if((own||T.co)&&go&&cl>.6&&vy<-1.1){A.pf=(A.pf||0)-dt;if(A.pf<=0){A.pf=.075;const F=A.f[Math.random()<.5?0:1];if(F.Q&&w.n)lwPuff(F.Q,w.n,ub.clone().negate(),.05);}}
   /* ---- the arms ---- (12s1: real elbows) one lies on the wall and stays there, its elbow hanging down; the other is held bent at his side, still */
   {const right=sd<0,ip=right?0:1,D=A.h,s=right?-1:1,G=right?LWA.G.clone():new V3(-LWA.G.x,LWA.G.y,LWA.G.z),arm=A.arm||(A.arm=[null,null]);
     if(go){/* the glove's middle: a palm's thickness off the wall, a little ahead of his shoulder; there .15 s after he catches the wall, and it doesn't leave */

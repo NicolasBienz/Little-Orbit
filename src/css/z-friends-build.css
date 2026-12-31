@@ -11,6 +11,3 @@
 #menuCo .coBar{display:flex;flex-wrap:wrap;align-items:baseline;gap:calc(4*var(--u)) calc(26*var(--u));margin:calc(14*var(--u)) calc(8*var(--u)) 0 calc(6*var(--u));color:var(--cr);font-size:max(calc(27*var(--u)),14.5px)}
 #emPage #menuCo .coBar .coKick{font-size:max(calc(25*var(--u)),14px)}
 #emPage #menuCo .coKick.on{color:var(--yel);background-image:var(--em-under);opacity:1}
-#emPage #menuCo .coKick.ask{color:var(--cr);background-image:var(--em-under);opacity:1}
-#menuCo .coMay[hidden]{display:none!important}
-#emPage #menuCo .coMay:is(:hover,:focus-visible){color:var(--yel);background-image:var(--em-under)}

@@ -60,7 +60,7 @@ function paint(){if(!el||el.hidden)return;if(!RSL.V||!RSL.ready)return RMC.shut(
   sheet(l,nm,s);}
 /* the paper, only when its look, its name or its size changed; the samples one after the other */
 function sheet(l,nm,s){const c=el.querySelector('.rcC>canvas'),w=Math.max(200,Math.round(c.clientWidth*Math.min(2,devicePixelRatio||1))),k=l.n+nm+w+(RMC.fok||0);if(c._k!==k){c._k=k;c.width=w;c.height=Math.round(w*1.4);const x=c.getContext('2d');x.scale(w/500,w/500);RMC.paper(x,500,700,l,nm);}
-  for(const m of el.querySelectorAll('.rcW canvas')){const o=RMC.LOOK[m.dataset.k],z=Math.max(60,Math.round(m.clientWidth*Math.min(2,devicePixelRatio||1))),j=nm+z+(RMC.fok||0);if(m._k===j)continue;m._k=j;m.width=z;m.height=Math.round(z*1.4);const x=m.getContext('2d');x.scale(z/500,z/500);RMC.paper(x,500,700,o,nm);RMC.text(x,500,700,o,s);}}
+  for(const m of el.querySelectorAll('.rcW canvas')){const o=RMC.LOOK[m.dataset.k],z=Math.max(60,Math.round(m.clientWidth*Math.min(2,devicePixelRatio||1))),j=nm+z+(RMC.fok||0);if(m._k===j)continue;m._k=j;m.width=z;m.height=Math.round(z*1.4);const x=m.getContext('2d');x.scale(z/500,z/500);RMC.paper(x,500,700,o,nm);RMC.text(x,500,700,o,RMC.shown());}}
 /* ---- dragging ---- */
 function down(e){if(e.button||drag)return;const b=e.target.closest('[data-d]');if(!b)return;drag={id:b.dataset.d,c:!!b.dataset.c,x:e.clientX,y:e.clientY,p:e.pointerId,on:0};addEventListener('pointermove',move,true);addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);}
 const over=(x,y)=>{const r=el.querySelector('.rcC').getBoundingClientRect();return x>r.left-12&&x<r.right+12&&y>r.top-12&&y<r.bottom+12;};
