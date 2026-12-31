@@ -83,8 +83,8 @@ function smoDepth(){const g=new THREE.BufferGeometry();g.setAttribute('position'
   b.setColorAt(0,new THREE.Color(1,1,1));L.push(a,b,s);for(const o of L)for(const side of[THREE.FrontSide,THREE.BackSide,THREE.DoubleSide])GQ.m.push([o,gpuDepth({shadowSide:side,alphaTest:0}),false]);}
 /* ---- saves, one a frame ---- */
 var SVQ={on:true,m:new Map(),re:/^neon-orbit-(profile|(?!berg)[a-z]+-v\d+)$/,t:0};
-function svqFlush(n=1e9){const M=SVQ.m;for(const[k,e]of M){if(n--<=0)return;M.delete(k);const c=CREATIVE,l=STORE.lock;CREATIVE=e.c;STORE.lock=false;try{SVQ.put(k,e.t,e.q);}finally{CREATIVE=c;STORE.lock=l;}}}
-function svqTick(){if(SVQ.m.size)svqFlush(1);}
+/* what the disk had no room for stays in the queue (reading finds it there) and is tried again a few seconds later */function svqFlush(n=1e9){const M=SVQ.m,no=[];for(const[k,e]of[...M]){if(n--<=0)break;M.delete(k);const c=CREATIVE,l=STORE.lock;CREATIVE=e.c;STORE.lock=false;try{if(SVQ.put(k,e.t,e.q)===false)no.push([k,e]);}finally{CREATIVE=c;STORE.lock=l;}}for(const[k,e]of no)if(!M.has(k))M.set(k,e);if(no.length)SVQ.no=performance.now()+6000;}
+function svqTick(){if(SVQ.m.size&&!(performance.now()<SVQ.no))svqFlush(1);}
 {const S=STORE,p0=S.put,t0=S.text,d0=S.del,k0=S.keys,B=S.raw,all=()=>svqFlush();SVQ.put=p0;
   S.put=function(k,t,quiet){if(S.lock||!SVQ.on||document.hidden||!SVQ.re.test(k)){if(SVQ.m.has(k))all();return p0(k,t,quiet);}
     const e=SVQ.m.get(k);if(e&&e.c!==CREATIVE)all();if(SVQ.m.has(k)){e.t=t;e.q=quiet;return true;}SVQ.m.set(k,{t,q:quiet,c:CREATIVE});clearTimeout(SVQ.t);SVQ.t=setTimeout(()=>{/* frames still come: one of them has written it, or will */if(performance.now()-SMO.t>400)all();},600);return true;};

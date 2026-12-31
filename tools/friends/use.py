@@ -38,11 +38,16 @@ def click():
         ev(ot,'USEat(5,6,5,9)')
         for t,x,y,f,w in [q for q in THINGS if not ONLY or q[0] in ONLY]:
             if w is None and me=='a':continue
-            ev(me,'USEvac()' if t=='robovac' else 'USEo(K_.%s,%s,%s,%s)'%(t,x,y,f));time.sleep(.7);tip=ev(me,'USEtip()');b0=ev(ot,'JSON.stringify([state.items[K_.%s],COU.stat().T.length])'%t);ev(ot,'SND.length=0');A=ev(me,'USErc()');time.sleep(.9)
+            t0=time.time()
+            ev(me,'USEvac()' if t=='robovac' else 'USEo(K_.%s,%s,%s,%s)'%(t,x,y,f));time.sleep(.7);tip=ev(me,'USEtip()')
+            while t=='robovac' and not tip and time.time()-t0<25:time.sleep(2);tip=(ev(me,'USEvac()'),ev(me,'USEtip()'))[1]# it answers when its shape is there
+            b0=ev(ot,'JSON.stringify([state.items[K_.%s],COU.stat().T.length])'%t);ev(ot,'SND.length=0');A=ev(me,'USErc()');time.sleep(.9)
             for q in range(5):# the host's look round all records takes a while on a slow page
                 if w in('poke','m',None) or ev(ot,'JSON.stringify([state.items[K_.%s],COU.stat().T.length])'%t)!=b0:break
                 time.sleep(.5)
-            b1=ev(ot,'JSON.stringify([state.items[K_.%s],COU.stat().T.length])'%t);s=ev(ot,'JSON.stringify(SND.filter(q=>q[1]>.001&&!/whirr|rattle|impact-light/.test(q[0])).map(q=>q[0]).slice(0,4))')
+            b1=ev(ot,'JSON.stringify([state.items[K_.%s],COU.stat().T.length])'%t)
+            if w=='poke':time.sleep(1)
+            s=ev(ot,'JSON.stringify(SND.filter(q=>q[1]>.001&&!/whirr|rattle|impact-light/.test(q[0])).map(q=>q[0]).slice(0,4))')
             if w is None:ok('%s by %s: no sign, nothing'%(t,me),not tip and b0==b1,tip+A)
             elif w=='poke':ok('%s by %s'%(t,me),bool(tip) and 'gb-bell' in s,tip+' '+s)
             else:ok('%s by %s'%(t,me),bool(tip) and (b0!=b1 or w=='m'),'%s · %s · heard %s'%(tip[:60],A,s))
@@ -100,7 +105,8 @@ def hostile():
     n=ev('a','(()=>{window.NCH=0;window.NC0=window.NC1=0;const f=COW.on.mlampf;COW.on.mlampf=(...a)=>{NCH++;NC1=performance.now();NC0=NC0||NC1;return f(...a);};return 1})()');ev('b','for(let i=0;i<400;i++)CO.send("use",{k:K_.mlampf,f:{sw:i%2}});1');time.sleep(1.2);c=json.loads(ev('a','JSON.stringify([NCH,(NC1-NC0)/1000])'));ok('400 clicks at once: 15 and 10 a second',0<c[0]<=17+10*c[1],c);same('afterwards')
 def late():
     ev('a','USEshut();USEdoor("tst|0|2|5|0",2.5,6.3)+USErc()');ev('a','USEo(K_.cupboard,8.3,3.6,.4);const q_=opnAt();if(q_&&!COU.T.has("f|"+K_.cupboard+"|"+q_.i))opnGo(q_);1');time.sleep(.4);ev('a','USEat(5.5,7.2,5.5,6.5,.6);jbStop();jbPick(K_.radio);1');time.sleep(1);print('   left:',ev('a','COU.stat().T.join()+!!JB.play'));ev('b','COV.straight();1');time.sleep(1.5)
-    print('   home',ev('b','JSON.stringify([CO.role,here(),COU.T.size,COU.W.length])'));ok('his music stays there',ev('b','(!JB.play)+""')=='true');ok('the guest is gone: nobody in the table',ev('a','COU.stat().W.length+""')=='0');join(False);ev('b','USEat(7.5,3.6,9,3.6)');same('who comes later finds it as it is',1.2);music_late()
+    print('   home',ev('b','JSON.stringify([CO.role,here(),COU.T.size,COU.W.length])'));ok('his music stays there',ev('b','(!JB.play)+""')=='true');ok('the guest is gone: nobody in the table',ev('a','COU.stat().W.length+""')=='0');ev('b','window.ERLY=0;const h_=setInterval(()=>{if(COW.stat().L===0&&CO.at()&&!LND.on&&state.items[K0_])try{clearInterval(h_);const r=state.items[K0_],o=r.song;COW.calm(K0_);r.song=5;window.ERLY=[o,r.song];}catch(e){}},5);1'.replace('K0_','"'+ev('a','K_.radio')+'"'))
+    join(False);time.sleep(4);e=ev('b','JSON.stringify([ERLY,state.items[K_.radio].song])');h=ev('a','state.items[K_.radio].song+""');ok('touched in the moment he lands: put right again',e.startswith('[[')and json.loads(e)[1]==json.loads(h if h!='undefined' else 'null'),e+' '+h);ev('b','USEat(7.5,3.6,9,3.6)');same('who comes later finds it as it is',1.2);music_late()
 def music_late():
     r=[json.loads(ev(w,'USEmus()')) for w in 'ab'];ok('and the song where it is',bool(r[0]['jb'] and r[1]['jb'] and abs((r[0]['clock']-r[0]['jb']['at']*1000)-(r[1]['clock']-r[1]['jb']['at']*1000))<320) ,r)
 def more():
@@ -120,6 +126,7 @@ def more():
     ok('the fountain asks a guest for no coin','Coin' not in ev('b','USEo(K_.ftplaza,5,14.9,.3);USEtip()'));same('more')
 # every one alone, clicked by the guest with the real right button; what it must do: r the record changes at the host's, t f the table (seat, bath, front...), k a poke is seen, a only at his own, - no sign and nothing
 EACH=dict(r='tvwall ledstrip mlampt xwscreen',t='drums rqstage sink toilet shower bathtub fgate gfarm garch giron piano',k='luclock campfire',a='telescope arcade painting dglobe bzview',f='wardrobe',n='bed phone dnalab wpnstand gcabinet shtill fsolar kcounter swisskit')
+state_door=lambda k:1 if ev('a','!!state.doors["%s"]+""'%k)=='true' else 0
 def one(t,want,o=0):
     lock();ev('a','for(const k of[...openDoors])if(k.startsWith("tst|")&&doorObj(k))toggleDoor(doorObj(k));1');time.sleep(.5);k=ev('a','USEone("%s",%d)'%(t,2 if t=='ledstrip' else 1))
     for i in range(20):
@@ -127,8 +134,10 @@ def one(t,want,o=0):
         if ev('b','!!(state.items["%s"]&&objs.items.get("%s")||state.doors["%s"]&&doorObj("%s"))+""'%(k,k,k,k))=='true':break
     time.sleep(.6);wall=ev('b','!!ITEM_BY["%s"]?.wall+""'%t);ev('a','USEat(7,6,5,7.6,.6)');tip=ev('b','USEround("%s",%s)'%(k,wall));time.sleep(.6)
     st='JSON.stringify([state.items["%s"]||0,Object.values(state.items).filter(r=>r.type==="%s").map(r=>r.sw),COU.stat().T])'%(k,t);ev('a','window.PKS=[];if(!window.PK0){window.PK0=pokeGo;pokeGo=function(q){PKS.push(q.k);return PK0.apply(this,arguments)}}SND.length=0');s0=ev('a',st);b0=ev('b','JSON.stringify([!!fp.sit,!!fp.hs,!!MPL.on,!!scope,!!dlg])+TOASTS.length')
+    now=ev('b','USEtip()')
+    if state_door(k)==0 and not now and tip:ev('b','USEround("%s",%s)'%(k,wall));now='(again) '+ev('b','USEtip()')# he slid off it
     post('b','do',json.dumps([['click',360,202,'right']]));time.sleep(1.6);s1=ev('a',st);b1=ev('b','JSON.stringify([!!fp.sit,!!fp.hs,!!MPL.on,!!scope,!!dlg])+TOASTS.length');snd=ev('a','JSON.stringify(SND.filter(q=>q[1]>.001).map(q=>q[0]).slice(0,5))')
-    w=dict(f=s0!=s1 and 'Open' in tip,r=s0!=s1,t=s0!=s1,k=s0==s1,a=bool(tip) and s0==s1,n=s0==s1 and not tip and b0==b1)[want];ok('%s (%s)'%(t,want),bool(w) and (want in 'n' or bool(tip)),'%s · %s -> %s · heard %s%s'%(tip[:50],b0,b1,snd,'' if w else ' · '+s0[:120]+' -> '+s1[:160]))
+    w=dict(f=s0!=s1 and 'Open' in tip,r=s0!=s1,t=s0!=s1,k=s0==s1,a=bool(tip) and s0==s1,n=s0==s1 and not tip and b0==b1)[want];ok('%s (%s)'%(t,want),bool(w) and (want in 'n' or bool(tip)),'%s · %s -> %s · heard %s%s'%(tip[:40]+(' [now: '+now[:40]+']' if now!=tip else ''),b0,b1,snd,'' if w else ' · '+s0[:120]+' -> '+s1[:160]))
     ev('b','if(MPL.on)MPL.leave(true);if(fp.hs)hsStop();if(fp.sit)sofaStand();if(scope)exitScope();1');time.sleep(.5)
 # the first click on a page only takes the mouse
 def lock():

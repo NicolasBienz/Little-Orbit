@@ -15,12 +15,13 @@ const safely=(f,...a)=>{try{return f(...a);}catch(e){console.error('friends',e);
 const black=(on,s=.3)=>{const el=psFadeEl();el.style.transition=`opacity ${s}s`;el.style.opacity=on?1:0;};
 /* ================= the parcel ================= */
 let W=null;const models=()=>PLAY_M.every(n=>MODEL[n])||(modelAsk(...PLAY_M),false);
-CO.kind('pl',{from:'host',clean:d=>safely(COW.open,d)||{bad:1},do:U=>{const s=CO.st==='lost'?CO.was:CO.st;if(COV.on||s!=='loading')return;if(U.bad){CO.hang('bad');return;}W={U,t:0};CO.k=1;CO.changed();}});
+/* opened only when he waits for one: looking at a big one takes a moment */const waits=()=>!COV.on&&!W&&(CO.st==='lost'?CO.was:CO.st)==='loading';
+CO.kind('pl',{from:'host',clean:d=>waits()?safely(COW.open,d)||{bad:1}:null,do:U=>{if(!waits())return;if(U.bad){CO.hang('bad');return;}W={U,t:0};CO.k=1;CO.changed();}});
 /* can he leave now? Not in the middle of a film, a flight, a talk or a ride */
 const ready=()=>{if(flight||LND.on||moving||drag||STORE.lock||SAVEG.busy||PAV.on)return false;if(intro)return!!intro.menu&&!intro.cock&&!intro.land&&!intro.takeoff&&!PSC.on&&models();
   if(!fp)return models();return!fp.hs&&!fp.dive&&!VIT.down&&!CIN.on&&!ALS&&!NEED.trip&&!dlg&&!BOL.ride&&!(rkInside&&(ENG.cine||rkInside.out))&&models();};
 /* everything that lies over the game goes away */
-const shut=()=>{/* in the middle of climbing out of the rocket or of a home scene: that ends first */if(fp&&fp.dive){const D=fp.dive;fp.dive=null;safely(()=>{dvEnd(D);if(D.out&&D.then)D.then();});}if(fp&&fp.hs)safely(hsStop);if(up('menuWrap'))safely(closeMenu);if(up('pins'))safely(togglePins);if(up('inv'))safely(closeInv);if(up('diary'))safely(closeDiary);if(up('skills'))safely(skClose);if(up('rkCust'))safely(rkcClose);if(dlg)safely(closeDlg);if(scope)safely(exitScope);
+const shut=()=>{/* in the middle of climbing out of the rocket or of a home scene: that ends first */if(fp&&fp.dive){const D=fp.dive;fp.dive=null;safely(()=>{dvEnd(D);if(D.out&&D.then)D.then();});}if(fp&&fp.hs)safely(hsStop);/* what hangs on the cursor goes back where it came from */safely(dropHeldBack);if(up('custom'))safely(()=>custClose(false));if(up('menuWrap'))safely(closeMenu);if(up('pins'))safely(togglePins);if(up('inv'))safely(closeInv);if(up('diary'))safely(closeDiary);if(up('skills'))safely(skClose);if(up('rkCust'))safely(rkcClose);if(dlg)safely(closeDlg);if(scope)safely(exitScope);
   for(const id of['bigScr','rocket','rinv','scanScr','worlds','friends','craft'])if(up(id))$(id).hidden=true;if(CAR.on)safely(carDrop);if(fp&&fp.sit)safely(sofaStand);if(fp&&fp.board)safely(boardOff);keys.clear();};
 /* ================= the sky ================= */
 let sw=null;
@@ -51,27 +52,27 @@ addEventListener('pagehide',()=>{if(COV.on&&KP){safely(keepSave);safely(svqFlush
 /* the profile he goes on with: the bag empty but for what he may use there, no first-time films */
 const bare=()=>{const p=profile,q=p.res=p.res||{},k0={};for(const k of COV.hand)if(q[k]>0)k0[k]=q[k];for(const k in q)q[k]=0;Object.assign(q,k0);p.hot=(Array.isArray(p.hot)?p.hot:Array(6).fill(null)).map(k=>k&&k0[k]?k:null);p.bag=Array(48).fill(null);
   p.introDone=1;p.level=Math.max(1,p.level||0);p.ckSeen=3;p.parkSeen=1;if(!CREATIVE&&!psStyles().length){p.psV=2;p.styles=[Object.keys(PS_BY)[0]];}hotSig='';safely(bagSync);safely(hotSync);safely(renderHot);safely(renderInv);safely(renderLevel);};
-const go=U=>{const title=!!intro;safely(shut);if(!title&&!fp){safely(()=>{setTool('look');closePop();deselectLot();});backHere();}const I=wreckInfo(),from=here(),fly=(profile.level||0)>=1&&!!I&&I.ok&&(!title||!!(intro.rk&&intro.rk.getObjectByName('Hull')));
+const go=U=>{const title=!!intro;safely(shut);if(!title&&!fp){safely(()=>{setTool('look');closePop();deselectLot();});backHere();}const I=wreckInfo(),from=here();/* the world he builds in is the one he comes back to */if(from==='home')homeSlot=active;const fly=(profile.level||0)>=1&&!!I&&I.ok&&(!title||!!(intro.rk&&intro.rk.getObjectByName('Hull')));
   /* everything of his is saved now, as when he flies anywhere (on the title nothing has changed) */
-  try{if(!title){if(from==='home')flush();else{if(from==='nhome'){state.savedAt=Date.now();pushNewHome(state);}STORE.set(WORLDS[from].key,state);}saveProfile();clearTimeout(profT);profileSend();}}catch(e){console.error('friends',e);CO.hang('bad');return false;}
-  Object.assign(COV,{on:true,U,from,title,fly,first:title&&!!intro.first,k0:active,snap:!fly&&from==='home'?snapState():null,at0:!title&&fp?{p:(rkInside?rkInside.p:fp.p).clone(),y:rkInside?rkInside.y:fp.y,f:fp.f.clone()}:null,st0:state,lost:null,lt:0,said:0,later:0,wait:0,off:CO.off});
+  try{if(!title){if(from==='home')flush();else{if(from==='nhome'){state.savedAt=Date.now();pushNewHome(state);}STORE.set(WORLDS[from].key,state);}saveProfile();clearTimeout(profT);profileSend();}/* no room on the disk: his planet as it stands now would be gone when he's back */svqFlush();if(SVQ.m.size)throw new Error('not saved');}catch(e){console.error('friends',e);CO.hang('bad');return false;}
+  Object.assign(COV,{on:true,tit:0,U,from,title,fly,first:title&&!!intro.first,k0:active,snap:!fly&&from==='home'?snapState():null,at0:!title&&fp?{p:(rkInside?rkInside.p:fp.p).clone(),y:rkInside?rkInside.y:fp.y,f:fp.f.clone()}:null,st0:state,lost:null,lt:0,said:0,later:0,wait:0,off:CO.off});
   KP=JSON.parse(JSON.stringify(profile));KT=KS=Date.now();STORE.lock=true;document.body.classList.add('visiting');guard();
   try{bare();sky(1);spot();CO.to('flying');if(!fly){cut();return true;}
     if(title){const l=$('lostCard');if(l)l.hidden=true;$('title').hidden=true;document.body.classList.remove('title');safely(tiCredClose);PLD.want={go:'friend'};psCockStart(()=>{});}
-    else{black(1);setTimeout(()=>{if(!COV.on||flight)return;try{if(!rkInside)enterRocketNow();if(!rkInside)throw new Error('no cockpit');RI.tr=null;RI.deck=0;RI.seat='pilot';rkInside.yaw=0;rkInside.pitch=-.1;if(!launchTo('friend')&&!ENG.cine&&!flight)throw new Error('no launch');}catch(e){fail(e);}black(0,.6);},320);}
+    else{black(1);setTimeout(()=>{if(!COV.on||flight){black(0);return;}try{if(!rkInside)enterRocketNow();if(!rkInside)throw new Error('no cockpit');RI.tr=null;RI.deck=0;RI.seat='pilot';rkInside.yaw=0;rkInside.pitch=-.1;if(!launchTo('friend')&&!ENG.cine&&!flight)throw new Error('no launch');}catch(e){fail(e);}black(0,.6);},320);}
   }catch(e){fail(e);return false;}return true;};
 const fail=e=>{console.error('friends',e);black(0);COV.lost=null;straight();CO.why='bad';CO.changed();};
 /* no rocket that flies: dark, and he's there */
-const cut=()=>{black(1);setTimeout(()=>{if(!COV.on)return;if(CO.role!=='guest'){straight();black(0);return;}try{const st=COV.U.st,from=here();if(intro){const I=intro;homeFill();safely(openingFree,I);scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;$('title').hidden=true;document.body.classList.remove('intro','rkTrans','title');}
+const cut=()=>{black(1);setTimeout(()=>{if(!COV.on){black(0);return;}if(CO.role!=='guest'){straight();black(0);return;}try{const st=COV.U.st,from=here();if(intro){const I=intro;homeFill();safely(openingFree,I);scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;$('title').hidden=true;document.body.classList.remove('intro','rkTrans','title');}
     if(rkInside)exitRocketQuiet();const b=rkparkBay(st);flight={t:1,dur:1,dest:'friend',from,landD:b?b.d:vec(st.landing),landF:b?b.f:new V3(...st.landF),bay:b,dst:st};arrive();}catch(e){flight=null;fail(e);}black(0,.8);},380);};
 /* he stands there: from now on the changes that came after the parcel are drawn, the others see him */
 const begin=()=>{COW.live(COV.U.n);CO.to('there');CO.send('here',1);CO.fire('there');CO.rocket();};
 /* a flight ends, but nobody lands */
 const drop=F=>{domeEnd(F);flight=null;flightHold(false);try{rengStop(.9);}catch(e){}if(F.rk)scene.remove(F.rk);if(F.boom)safely(boomCleanup);document.body.classList.remove('flying');$('flyV').hidden=true;closeDlg();setTimeout(()=>{$('fade').style.opacity=0;},60);};
 {const a0=arrive;arrive=function(){const F=flight;if(!F||!COV.on)return a0.apply(this,arguments);
-  if(F.dest==='friend'){/* the host is gone, or he wants home: straight back */if(CO.role!=='guest'||COV.lost){drop(F);straight();return;}
+  if(F.dest==='friend'){/* the host is gone, or he wants home: straight back */if(CO.role!=='guest'||COV.lost){drop(F);straight();menu1();return;}
     try{swap(1);if(!F.bay&&rockets().some(p=>p.angleTo(F.landD)*COV.U.st.size/2<5)){F.landD=spot().clone();F.landF=new V3(...COV.U.st.landF);}a0.apply(this,arguments);begin();}catch(e){flight=null;$('fade').style.opacity=0;fail(e);}return;}
-  if(F.from==='friend'){if(!COV.fly){drop(F);straight();return;}back();state=bindWallet({v:2,size:20,visit:'friend',items:{},lots:{},walls:{},floors:{},doors:{},windows:{},storage:{},water:{v:6,lakes:[],rivers:[]}});let r;try{r=a0.apply(this,arguments);}finally{done();}return r;}
+  if(F.from==='friend'){if(!COV.fly){drop(F);straight();menu1();return;}const st0=COV.st0;back();state=bindWallet({v:2,size:20,visit:'friend',items:{},lots:{},walls:{},floors:{},doors:{},windows:{},storage:{},water:{v:6,lakes:[],rivers:[]}});let r;try{r=a0.apply(this,arguments);}catch(e){/* never in the dark: at home without the landing */console.error('friends',e);drop(F);if(rkInside)exitRocketQuiet();stand({st0});return;}finally{done();}menu1();return r;}
   return a0.apply(this,arguments);};}
 /* he hangs up as he takes off */
 {const f0=startFlight;startFlight=function(){const r=f0.apply(this,arguments);if(COV.on&&flight&&flight.from==='friend'&&!COV.going){COV.going=1;if(CO.role==='guest'){CO.send('here',2);setTimeout(()=>{if(CO.role==='guest'&&COV.going)CO.hang(null);},300);}}return r;};}
@@ -84,10 +85,13 @@ const done=()=>{sky(0);const m=minis.get('friend');if(m){scene.remove(m.g);if(m.
 COV.home=()=>{if(!COV.on)return;COB.close();if(flight){if(flight.dest==='friend')COV.lost=COV.lost||'home';return;}if(LND.on){COV.later=1;return;}if(!there()){straight();return;}
   try{shut();if(!fp.inRocket)enterRocketNow();if(!rkInside)throw new Error('no cockpit');if(!minis.get(own()))refreshMini();startFlight(own());if(!flight)throw new Error('no flight');}catch(e){console.error('friends',e);straight();}};
 /* without the film: from the menu, when the rocket can't, and for a new game: then he's exactly where he was */
-const straight=COV.straight=()=>{if(!COV.on)return;const P=COV.at0,k=COV.k0,snap=COV.snap,first=COV.first,st0=COV.st0;if(PLD.on){if(rkInside)exitRocketQuiet();PLD.end();}back();if(rkInside)exitRocketQuiet();if(intro){const I=intro;scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;document.body.classList.remove('intro','rkTrans','title','pscock');PSC.on=false;}
-  if(snap)enterWorld(fixUp(JSON.parse(snap)),k);else if(own()==='nhome')homeEnter(homeSlot);else enterWorld(rocketBack(slotState(homeSlot)||st0),homeSlot);done();refreshMini();
+const straight=COV.straight=()=>{if(!COV.on)return;const P=COV.at0,k=COV.k0,snap=COV.snap,first=COV.first,st0=COV.st0;if(PLD.on){if(rkInside)exitRocketQuiet();PLD.end();}back();if(rkInside)exitRocketQuiet();if(intro){const I=intro;scene.remove(I.g,I.ast,I.fx);I.parts.forEach(p=>p.m.material.dispose());intro=null;$('title').hidden=true;document.body.classList.remove('intro','rkTrans','title','pscock');PSC.on=false;}stand({P,k,snap,first,st0});};
+const stand=({P,k,snap,first,st0})=>{if(snap)enterWorld(fixUp(JSON.parse(snap)),k);else if(own()==='nhome')homeEnter(homeSlot);else enterWorld(rocketBack(slotState(homeSlot)||st0),homeSlot);done();refreshMini();
   if(first){if(fp)exitFP(true);startTitle();return;}if(!fp)enterFP();const w=wreckInfo();fp.sit=null;fp.swim=0;fp.vy=0;fp.lp=null;fp.y=null;if(P&&snap){fp.p.copy(P.p);fp.f.copy(P.f);fp.y=P.y;}else if(w&&w.P){const p=w.P.clone(),[e1]=basisAt(p);fp.p.copy(p.applyAxisAngle(e1,3/R).normalize());}fp.up=fp.p.clone();};
-{const g0=goMainMenu;goMainMenu=function(){if(COV.on&&!flight){safely(closeMenu);straight();if(intro)return;}return g0.apply(this,arguments);};}
+{const g0=goMainMenu;goMainMenu=function(){if(COV.on&&flight){/* on the way: home first, then the title */safely(closeMenu);COV.tit=1;COV.home();return;}if(COV.on){safely(closeMenu);straight();if(intro)return;}return g0.apply(this,arguments);};}
+const menu1=()=>{if(COV.tit){COV.tit=0;if(!intro)safely(goMainMenu);}};
+/* who still lives on Provisional Home has one big button in the cockpit instead of the worlds: there it takes him home */
+{const f0=leaveState;leaveState=function(){return COV.on?{ok:true,t:'FLY HOME',s:'Your own planet is waiting'}:f0.apply(this,arguments);};const f1=leaveGo;leaveGo=function(){if(!COV.on)return f1.apply(this,arguments);$('bigScr').hidden=true;COV.home();};}
 /* he's leaving in a way nobody thought of: his own game first */
 {const e0=enterWorld;enterWorld=function(st){if(there()&&COV.U&&st!==COV.U.st){console.warn('friends: left by another way');back();const r=e0.apply(this,arguments);done();return r;}return e0.apply(this,arguments);};}
 /* the host has closed, or the line is gone for good */
@@ -123,6 +127,7 @@ keysFirst(e=>{if(e.type!=='keydown'||!COV.on||intro||!OFF.has(e.code)||e.ctrlKey
 const seat=r=>!!(stySeat(r)||r.type==='chair'||r.type==='sofa2'),fine=A=>{const r=state.items[A.key];return!!r&&(seat(r)&&!!sofaSeatAt()||A.type==='wreck'||!!COV.USE[A.type]&&(!COV.USE[A.type].sign||COV.USE[A.type].sign(A.key,r))||COV.OK.has(A.type));};
 /* put over everybody else's only when the first visit begins: many files that come later give the right click a meaning of their own */
 let guarded=0;const guard=()=>{if(guarded)return;guarded=1;
+  /* his Sell boxes and the workbench at home go on as on any other planet: with his own profile */{const f0=ecoTick;ecoTick=function(dt){if(!COV.on)return f0(dt);const q=(KP&&KP.wkq||[]).length;mine(()=>f0(dt));if(KP&&(KP.wkq||[]).length!==q)try{hotSig='';bagSync();hotSync();renderHot();renderInv();}catch(e){}};}
   {const f0=fpInteract;fpInteract=function(how){if(!there()||!fp||fp.inRocket||dlg||fp.sit||fp.board||fp.hs||CAR.on)return f0.apply(this,arguments);if(VIT.down||NEED.trip)return;
     if(how==='click'){if(COV.hand.has(heldItem()))return f0.apply(this,arguments);return;}
     const A=useAim(1);if(A&&A.door){const d=fpDoorAt(5);if(d)clickDoor(d);return;}

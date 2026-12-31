@@ -150,6 +150,67 @@ def away():
     start(2,False);b("if(!fp)backHere();1");a("GOTO('mining');1");until(b,'CO.see().away','true',10);until(b,'!!fp&&!intro&&!dlg&&!fp.dive','true',10);time.sleep(1);b('window.TL=[];1');key('/b',['key','b']);time.sleep(.6);ok(b('COB.on+" "+!!fp')=='false true','the menu opened');ok('is away'in b('TL.join("|")'),'no word: '+b('TL.join("|")'));shot('/b','away')
     a("GOTO('nhome');ORB.hold=0;FRDlive(4);1");until(b,'CO.see().away','false',10);until(b,'COB.may()','true',12);key('/b',['key','b']);time.sleep(.6);ok(b('COB.on')=='true','B did not open the menu when he was back')
 
+# a second guest: an empty frame in the host's page with wire.js alone (as SEATG in seats.js), who sends wishes. g2.w(changes, coins, {storage}, undo) → its number; g2.ans[number] = 0 or why not
+G2="""(()=>{const W=window;if(W.g2&&W.g2.st==='open'&&CO.P.has(W.g2.id))return W.g2.id;const f=document.createElement('iframe');f.style.cssText='position:fixed;left:-9px;width:1px;height:1px';document.body.append(f);const w=f.contentWindow,L={},g=W.g2={f,st:'',id:null,n:0,ans:{},bi:null,hm:null};w.LINE_WIRE(L);
+g.L=L.join(CO.see().code,{v:CO.V,n:'Kim',u:'kimkimkimkimkim0',l:{}},{state:(s,y)=>{g.st=s+(y?' '+y:'');if(s==='open'){g.id=g.L.id;g.L.send('r',{k:'want',d:1});}},welcome:()=>{},msg:(ch,m)=>{if(!m)return;if(m.k==='hi')g.id=m.d.id;if(m.k==='pl')g.L.send('r',{k:'here',d:1});if(m.k==='bi')g.bi={...(g.bi||{}),...m.d};if(m.k==='ch')for(const q of m.d.w||[])if(q[0]===g.id)g.ans[q[1]]=q[2]||0;}});
+g.send=(k,d)=>g.L.send('r',{k,d});g.w=(c,cr=0,st={},u)=>{const n=++g.n;g.send('bw',{n,c,cr,st,...(u?{u}:{})});return n;};
+/* the sum of what stands there now */g.h=(t,k)=>{const s=COB.textAt(t,k);return s===undefined?0:COB.sum(s);};
+g.lot=(i,w=5,h=5)=>{const r=bSpot(w,h,i),k='Lk'+Math.random().toString(36).slice(2,8);g.k=k;return g.w([['lots',k,{c:r.c,ex:r.ex,w,h},0]],lotPrice(w,h));};
+g.table=(lot,x,y,type='table')=>{const r={type,lot,i:Math.floor(x),j:Math.floor(y),l:0,gx:x,gy:y,rot:0};g.t=itemKeyFor(r);return g.w([['items',g.t,r,0]],ITEM_BY[type].price);};return 1;})()"""
+def kim():
+    a(G2);ok(until(a,"g2.st==='open'&&!!CO.P.get(g2.id)?.here",'true',20),'the second guest does not come in: '+a('JSON.stringify([g2.st,g2.id])'));a("g2.send('bo',1);1")
+def ans(n,t=8):until(a,f"g2.ans[{n}]!==undefined",'true',t);return a(f"String(g2.ans[{n}])")
+def kimgoes():a("g2.L.close&&g2.L.close();g2.f.remove();window.g2=null;1");until(a,'CO.P.size','1',30)
+@case
+def two():
+    """two guests build at once: each on his lot, on one lot, the same sofa, the last coins, each his own undo, one may and the other not; one falls silent with something in his hands"""
+    start();kim();ok(a('COB.see().who[g2.id]')=='1','the second may not build')
+    # both at the same time, many times
+    a('g2.lot(6);1');L=b('bLot(5,5)');settle();ok(ans(1)=='0','his lot: '+ans(1));K=a('g2.k');ok(b(f"!!state.lots['{K}']")=='true','the first guest does not see the lot of the second')
+    c0=int(a('bCr()'));B0=[]
+    for i in range(5):
+        a(f"g2.table('{K if i%2 else L}',{i%4+.5},3.5,'stool');1");B0.append(b(f"bPut('{K if i%2 else L}','stool',{i%4+.5},.5)"))
+    settle();n=a("String(Object.values(state.items).filter(r=>r.type==='stool').length)");ok(n=='10','stools of both: '+n+' '+a('JSON.stringify(g2.ans)'));p=int(a('ITEM_BY.stool.price'));ok(c0-int(a('bCr()'))==10*p,f"ten stools cost {c0-int(a('bCr()'))}, not {10*p}");money()
+    # the same place at the same moment: one of them has it
+    a(f"g2.table('{L}',2.5,2.5);1");k=b(f"bPut('{L}','table',2.5,2.5)");settle();n=a(f"String(Object.values(state.items).filter(r=>r.type==='table').length)");ok(n=='1','tables on one spot: '+n)
+    # the same sofa
+    s=b(f"bPut('{L}','sofa2',1.5,1.5)");settle();a(f"g2.send('bh',['items\\n{s}']);1");ok(until(b,f"COB.hm.get('items\\n{s}')===undefined?0:1",'1',5)or 1,'');time.sleep(.6);b(f"window.TL=[];startMove('{s}');1");ok(b('!!moving')=='false','both guests hold the sofa');ok('hands'in b('TL.join("|")'),'no word: '+b('TL.join("|")'))
+    a("g2.send('bh',[]);1");time.sleep(.8);b(f"startMove('{s}');1");time.sleep(.8);ok(b('!!moving')=='true','he cannot take it when it is free');n=a(f"String(g2.w([['items','{s}',null,g2.h('items','{s}')]],-1))");ok(ans(n)=='taken','the second takes away what the first holds: '+ans(n));b('bUp();1');settle();ok(a(f"!!state.items['{s}']")=='true','the sofa is gone')
+    # each his own undo
+    n=a(f"String(g2.table('{K}',2.5,1.5,'sofa2'))");ok(ans(n)=='0','his sofa: '+ans(n));q=a('g2.t');k=b(f"bPut('{K}','stool',4.5,4.5)");settle();b('undo();1');settle();ok(b(f"!!state.items['{q}']")=='true'and b(f"!!state.items['{k}']")=='false','undo of the first took something of the second')
+    x=a(f"String(g2.w([['items','{q}',null,g2.h('items','{q}')]],-ITEM_BY.sofa2.price,{{}},{n}))");ok(ans(x)=='0','undo of the second: '+ans(x));x=a(f"String(g2.w([['items','{s}',null,g2.h('items','{s}')]],-ITEM_BY.sofa2.price,{{}},{n}))");ok(ans(x)=='bad','he undoes what is not his: '+ans(x));settle();money()
+    # the last coins
+    p=int(a('ITEM_BY.sofa2.price'));a(f"state.credits={p+10};1");time.sleep(5);settle();x=a(f"String(g2.table('{K}',3.5,3.5,'sofa2'))");b(f"if(state.credits>={p})bPut('{L}','sofa2',3.5,3.5);1");settle();ok(int(a('bCr()'))==10,'the last coins: '+a('bCr()'));n=a("String(Object.values(state.items).filter(r=>r.type==='sofa2').length)");ok(n=='2','sofas for the last coins: '+n);money();a('state.credits=50000;1')
+    # only one of them may
+    a("COB.mode(1);COB.allow('1',true);COB.allow(g2.id,false);1");time.sleep(.5);x=a(f"String(g2.table('{K}',1.5,4.5,'stool'))");ok(ans(x)=='no','the second builds without permission: '+ans(x));ok(b('COB.on')=='true','the menu of the first closed');b(f"bPut('{L}','stool',4.5,4.5);1");settle();money();a("COB.allow(g2.id,true);1")
+    # silent, with something in his hands
+    a(f"g2.send('bo',1);g2.send('bh',['items\\n{s}']);1");time.sleep(.8);ok(a(f"COB.hm.has('items\\n{s}')")=='true','not in his hands');time.sleep(9);ok(a(f"COB.hm.has('items\\n{s}')")=='false','it stays in the hands of one who is gone');b(f"startMove('{s}');1");time.sleep(.4);ok(b('!!moving')=='true','not free again');b('bUp();1');kimgoes();settle()
+@case
+def limits():
+    """one wish brings no more than one step of honest building, a planet never holds more than others can load, a flood waits"""
+    start();kim();a('CREATIVE=true;1');L=a("(()=>{const r=bSpot(8,8);begin();changed();state.lots.LL1={c:r.c,ex:r.ex,w:8,h:8};rebuild();commit();return 'LL1'})()");time.sleep(1)
+    F=lambda n,o=0:f"Array.from({{length:{n}}},(_,q)=>{{q+={o};const i=q%8,j=(q>>3)%8,l=q>>6;return['floors',fk('LL1',i,j,l),{{lot:'LL1',i,j,l,style:'oak'}},0]}})"
+    x=a("String(g2.w(Array.from({length:31},(_,i)=>{const r=bSpot(5,5);return['lots','Lz'+i,{c:r.c,ex:r.ex,w:5,h:5},0]})))");ok(ans(x)=='much','31 lots: '+ans(x))
+    x=a("(()=>{const r=bSpot(20,20)||bSpot(3,3);return String(g2.w([['lots','Lbig',{c:r.c,ex:r.ex,w:32,h:32},0]]))})()");ok(ans(x)=='bad','a lot of 32 x 32: '+ans(x))
+    S=lambda n,m:f"Array.from({{length:{n}}},(_,i)=>({{m:'dirt',w:1,s:0,f:.35,p:'A'.repeat({m}+i*4)}}))"
+    x=a(f"String(g2.w([['*','paths',{S(7,80)},g2.h('*','paths')]]))");ok(ans(x)=='much','7 paths: '+ans(x));x=a(f"String(g2.w([['*','paths',{S(2,80000)},g2.h('*','paths')]]))");ok(ans(x)=='much','a path of 160,000 letters: '+ans(x))
+    x=a("(()=>{const r=JSON.parse(JSON.stringify(state.water));r.rivers.push([[0,1,0,3],[.1,.99,0,3]]);return String(g2.w([['*','water',r,g2.h('*','water')]]))})()");ok(ans(x)=='bad','a new river: '+ans(x))
+    # the whole planet: full up to the limit
+    ok(a("(()=>{const W=n=>({c:Array.from({length:n},(_,i)=>['plines','pz'+i,{},0])}),k=state.plines;state.plines=Object.fromEntries(Array.from({length:2998},(_,i)=>['p'+i,{}]));const r=[COB.much(W(2)),COB.much(W(3)),COB.much({c:[['plines','p1',null,1]]})];state.plines=k;return JSON.stringify(r)})()")=='[false,true,false]','the planet can be filled up for good')
+    ok(a("JSON.stringify([COB.much({c:Array.from({length:6000},(_,i)=>['floors','z'+i,{},0])}),COB.much({c:Array.from({length:6001},(_,i)=>['floors','z'+i,{},0])}),COB.much({c:Array.from({length:7900},(_,i)=>['floors','z'+i,null,1])})])")=='[false,true,false]','6000 records')
+    # a flood: 12000 records in one go. They come slowly, the first guest still gets his answer, the host's frames go on
+    ok(a("(()=>{const g={},w={c:Array(999)};let n=0;while(COB.pace(g,w))n++;return n})()")=='8','the flood does not wait')
+    t=time.time();a(f"window.fx=[];for(let i=0;i<4;i++)fx.push(g2.w({F(64)}.map(q=>[q[0],q[1].replace('LL1','LL1'),{{...q[2],l:i}},0]).map(q=>[q[0],fk('LL1',q[2].i,q[2].j,q[2].l),q[2],0])));1");k=b("bPut('LL1','table',2.5,2.5)");settle(30);say('   256 floors of the second and a table of the first after',round(time.time()-t,1),'s',a('JSON.stringify(fx.map(n=>g2.ans[n]))'));ok(a(f"!!state.items['{k}']")=='true','the table of the first')
+    a('CREATIVE=false;1');kimgoes()
+@case
+def third():
+    """the guest builds from third person: the menu opens and closes, he stands where he was, still seen from behind"""
+    start(2,False);b("if(!fp)backHere();1");until(b,'!!fp&&!intro&&!dlg&&!fp.dive','true',10)
+    for tp in('true','false'):
+        b(f"fp.tp={tp};fp.front=false;1");time.sleep(.4);until(b,'COB.may()','true',6);p=b('fp.p.toArray().map(x=>x.toFixed(2)).join()');key('/b',['key','b']);time.sleep(.6);ok(b('COB.on+" "+!fp')=='true true','B did not open the menu, tp '+tp);L=b(f"bLot(4,4,{int(tp=='true')})");k=b(f"bPut('{L}','table',2,2)");settle();money();ok(a(f"!!state.items['{k}']")=='true','no table')
+        if tp=='true':shot('/b','third1')
+        key('/b',['key','b']);time.sleep(.8);ok(b('!!fp&&!COB.on')=='true','B did not close the menu');ok(b('!!fp.tp')==tp,'the view is another: '+b('!!fp.tp'));q=b('fp.p.toArray().map(x=>x.toFixed(2)).join()');ok(p==q,f'he stands elsewhere: {p} / {q}');shot('/b','third2'if tp=='true'else'first2')
+
 MOUSE="""(()=>{const W=window;W.mView=L=>{const F=LF.get(L),r=state.lots[L],V=THREE.Vector3;cam.f.copy(lp(F,r.w/2,r.h/2,0)).normalize();const ez=F.ez.clone();cam.f.applyAxisAngle(F.ex,3/R).normalize();cam.t.copy(ez).multiplyScalar(-1);cam.t.addScaledVector(cam.f,-cam.t.dot(cam.f)).normalize();cam.dist=20;cam.pitch=.95;flyTo=null;return 1;};
 W.mPt=(L,i,j,h=.05)=>{camera.updateMatrixWorld();const v=lp(LF.get(L),i,j,h).clone().project(camera);return JSON.stringify([Math.round((v.x+1)/2*innerWidth),Math.round((1-v.y)/2*innerHeight)]);};
 W.mCard=n=>{const b=[...document.querySelectorAll('.bmC')].find(b=>b.offsetParent&&(b.textContent||'').trim().startsWith(n));if(!b)return'';document.querySelectorAll('#mc').forEach(e=>e.removeAttribute('id'));b.id='mc';return 1;};return 1;})()"""
