@@ -42,7 +42,7 @@ def errors():
     e=[l for l in post('errs').split('\n') if '404' not in l and l!='none'];w=[x for x in J('WRN') if 'friends' in x or 'portrait' in x];ok('no errors',not e and not w,e+w)
 ALL='idle first none many fight flight party new opening open three full alone coming hostout searching found loading flying there away lost ready lostway gone why-nobody why-noline why-same why-offline why-version why-full why-sent why-left why-lost why-own why-bad why-busy'.split()
 def without():
-    ok('no word in the menu',J("(()=>{openMenu();STEP(1);const t=document.querySelector('#menuTabs [data-m=co]');const r=[t.hidden,t.offsetParent===null];closeMenu();return r})()")==[True,True]);ok('none on the title',J("$('tiCo').hidden") is True)
+    ok('no word in the menu',J("(()=>{openMenu();STEP(1);const t=document.querySelector('#menuTabs [data-m=co]');const r=[t.hidden,t.offsetParent===null];closeMenu();return r})()")==[True,True]);ok('none on the title',J("$('tiCo').hidden&&getComputedStyle($('tiCo')).display==='none'") is True)
     ev("openMenu('co');1");ok("openMenu('co') shows Gameplay instead",J("[$('menuCo').hidden,$('menuGame').hidden]")==[True,False]);ev('closeMenu();1')
     do(['key','Enter']);ok('Enter does nothing',J("[COS.typing,$('coHud').hidden]")==[False,True]);ev("toggleFriends();1");ok('F: as before',J("$('friends').querySelectorAll('.coDoorB').length")==0);ev("toggleFriends();1")
     ok('no line on Controls',ev("openMenu('ctl');$('ctl').textContent.includes('Say something')")=='false');ev('closeMenu();1')
