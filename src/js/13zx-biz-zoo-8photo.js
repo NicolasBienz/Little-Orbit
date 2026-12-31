@@ -27,7 +27,7 @@ Object.assign(POSE,{
  zpcoin(T,a,u,N,Y){const k=pS(.20,.62,u)*(1-pS(1.05,1.45,u)),j=pBump(.62,.92,u),[b=.98]=N.zy||[];hnd(T,1,pM(.150,.030,k),pM(.52+Y,b-.012,k),pM(.11,.318+.022*j,k),pV([-.2,-.2,1],[-.08,.04,1],k),[-1,.02,0],.62,.28);hnd(T,-1,.150,.56+Y,.06,[-.5,-.4,.6],[-.5,.3,-.8],.4,.3);feet(T,.075,.03,.085,-.05,.20);body(T,-.008,.03+.05*k,0,-.14*k,.02);headT(T,-.04*k,.10-.16*k,.03);mth(T,PPM.smile,1);brow(T,.3*k,0);T[53]=u<.86?PPT.coin:0;}
 });
 /* ================= where everybody stands ================= */
-const obj=f=>objs.items.get(f.key)||f.o,sty=f=>(f.r.lk&&f.r.lk.s)||'savanna',gone=f=>!state.items[f.key],dirF=f=>ZTX.dir(f,0,1);
+const you=f=>!!(ZPH.on&&ZPH.on.key===f.key),obj=f=>objs.items.get(f.key)||f.o,sty=f=>(f.r.lk&&f.r.lk.s)||'savanna',gone=f=>!state.items[f.key],dirF=f=>ZTX.dir(f,0,1);
 /* somebody of this size and build behind the wall: where his feet are (x, z in the wall's metres), how high his head is in his own size, where the middle of the head is */
 const fit=(y,sc,B,kid)=>{const D=ZTP[y]||ZTP.savanna,[x,h]=kid?D.k:D.a,R=kid?ZTP.HK:ZTP.HA,k=Math.min(1,R[0]/(.200*B.hd*sc),R[1]/(.195*B.hd*sc)),d=Math.max(.045,.178*B.hd*sc*Math.sqrt(1-k*k)),z=ZTP.B+ZTP.F-d;return{x,z:z-(HZ+HD(B)[1])*sc,b:h/sc,h,hz:z};};
 const place=(N,f)=>{const o=obj(f),q=fit(sty(f),N.sc,N.B,N.kid);o.updateWorldMatrix(true,false);return{p:o.localToWorld(new V3(q.x,0,q.z)),p0:o.localToWorld(new V3(q.x,0,q.z-.30)),head:o.localToWorld(new V3(q.x,q.h,q.hz)),q:o.getWorldQuaternion(new THREE.Quaternion()),b:q.b};};
@@ -51,12 +51,14 @@ const mate=(V,N,f,no)=>{let b=null,bs=46;for(const M of BZV.C.L){const c=M.cmd;i
 /* he turns round where he is; what he was doing he does after it */
 const ask=(M,P)=>{P.B=M;M.zpw=P;const c=M.cmd;if(c.go){P.cut=c.go;M.cmd=null;M.way=null;}else c.wait=Math.min(c.wait,.8);};
 /* as soon as A sets off to it: they are to meet there. Whoever doesn't come is let go, the next one asked */
-const plan=(V,f,N)=>{const P=f.pw=f.busy={f,A:N,B:null,st:'ask',near:0,on:0,off:0,n:0,face:0,t:.2,no:new Set(),hd:ZTX.at(f,ZTP[sty(f)].a[0],1.1,.3),eye:new V3(),cut:null},e0=N.zf.end;N.zf.end=()=>{e0&&e0();drop(N);over(f,P);};return P;};
+const pair=(f,N)=>f.pw=f.busy={f,A:N,B:null,st:'ask',near:0,on:0,off:0,n:0,face:0,t:.2,no:new Set(),hd:ZTX.at(f,ZTP[sty(f)].a[0],1.1,.3),eye:new V3(),cut:null},plan=(V,f,N)=>{const P=pair(f,N),e0=N.zf.end;N.zf.end=()=>{e0&&e0();drop(N);over(f,P);};return P;};
 const meet=(V,f,P,dt)=>{const B=P.B;P.t-=dt;if(B){if(!P.on&&(P.t<-7||B.over||B.zpw!==P)){if(B.zpw===P)B.zpw=null;P.no.add(B);P.B=P.cut=null;P.t=.3;}}else if(P.t<0){const M=mate(V,P.A,f,P.no);P.t=M?0:1;if(M)ask(M,P);}};
 const wait=(V,f,P,ok,T,o)=>{let t=0;return{...o,until:dt=>(t+=dt)>T||ok()||P.off||V.bye||gone(f)};};
+/* you are behind it (13zx-biz-zoo-8photome): somebody comes and takes your picture. P.me */ZPH.ask=(V,f)=>{const P=pair(f,{me:1,kid:0,p:ZTX.at(f,ZTP[sty(f)].a[0],0,.3)});P.me=1;P.no.add(P.A);return P;};
 /* the other one */
 function*other(V,N,f,P){const bad=()=>P.off||V.bye||gone(f),e0=N.item;N.item=0;f.ph.who=N;N.zf={f,s:f.ph,end:()=>{drop(N);over(f,P);}};if(N.zq)N.zq=N.zq.filter(t=>t!=='bzphoto');yield{go:f.ph,run:1.2};P.near=1;
  if(!bad()){N.look3=P.hd;yield wait(V,f,P,()=>P.st==='a',22,{pose:N.i%2?'hips':'stand',f:f.ph.f});}if(!bad()&&P.st==='a')yield*shoot(V,N,f,P);
+ if(P.me){const ok=P.n>8&&!bad();if(ok)yield wait(V,f,P,()=>false,1.5,{pose:N.i%2?'clap':'wave',f:f.ph.f});N.look3=null;ZTX.free(N);N.item=e0===8?0:e0;over(f,P);if(ok&&!V.bye)BZH.bub(N,'star',1.2,{at:.9});return;}
  if(!bad()){yield wait(V,f,P,()=>!f.zpi&&P.A&&!P.A.seat,4,{pose:'laugh',f:f.ph.f});N.look3=null;f.ph.who=null;N.zf.s=f.b;f.b.who=N;yield{go:f.b,run:1.1};if(!bad())yield*peep(V,N,f,P,'b');}
  const ok=P.st==='b';ZTX.free(N);N.item=e0===8?0:e0;if(ok){N.zh=(N.zh||0)+U.bzphoto.zh;if(!V.bye)BZH.bub(N,'heart',1.4,{at:.9});}}
 /* asked: before the next thing he does, or at once when he was walking */
@@ -67,9 +69,9 @@ U.bzphoto={ch:.30,pay:.05,zh:.055,ic:'zpcam',
  at(q,Q){const G=Q.GL[q.l],y=(q.r.lk&&q.r.lk.s)||'savanna',o=q.o;if(!G)return null;const L=(x,z)=>o.localToWorld(new V3(x,0,z)),at=(x,z,tx,tz,r,ok)=>{const[X,Z]=Q.xzl(Q.F,L(x,z),q.l),e=Q.near(G,X,Z,r,(u,v)=>Q.busy(u,v,q.l));if(!e)return null;const s=Q.spot(e[0],e[1],L(tx,tz),q.l);o.worldToLocal(_a.copy(s.p));return ok(_a)?Q.use(s):null;};
   const b=at(.06,-1.05,.06,0,.55,p=>p.z<-.5&&Math.abs(p.x)<.8);if(!b)return null;const ph=at(.05,2.45,.05,0,.7,p=>p.z>1.4)||at(.05,1.9,.05,0,.6,p=>p.z>1.1);if(!ph)return null;const s=at(1.10,.95,1.10,.2,.5,p=>p.z>.45)||at(.3,1.3,.3,.2,.5,p=>p.z>.45);if(!s)return null;s.fr=1;s.zpb=b;s.zpp=ph;return[s];},
  more(f){f.b=f.S[0].zpb;f.ph=f.S[0].zpp;},
- full:(V,f)=>LIT.dayK>=.2&&!(V.zs&&V.zs.st!=='ask')&&!(ZPH.on&&ZPH.on.key===f.key)&&BZV.C.L.reduce((n,M)=>n+(M.V===V&&M.guest&&M.on&&!M.over?1:0),0)>1,
- late(V,f,H,dt){const N=f.S[0].who,P=f.pw;if(!P&&N&&N.zf&&N.zf.f===f&&N.cmd&&N.cmd.go)plan(V,f,N);else if(P&&P.st==='ask'&&!P.off)meet(V,f,P,dt);H.on=f.zpi||ZPH.on&&ZPH.on.key===f.key?1:0;},
- *use(V,N,f,s,p){const P=f.pw&&f.pw.A===N?f.pw:plan(V,f,N),bad=()=>P.off||V.bye||gone(f),wall=ZTX.dir(f,0,-1);
+ full:(V,f)=>LIT.dayK>=.2&&!(V.zs&&V.zs.st!=='ask')&&!you(f)&&BZV.C.L.reduce((n,M)=>n+(M.V===V&&M.guest&&M.on&&!M.over?1:0),0)>1,
+ late(V,f,H,dt){const N=f.S[0].who,P=f.pw;if(!P&&N&&N.zf&&N.zf.f===f&&N.cmd&&N.cmd.go&&!you(f))plan(V,f,N);else if(P&&P.st==='ask'&&!P.off)meet(V,f,P,dt);H.on=f.zpi||you(f)?1:0;},
+ *use(V,N,f,s,p){if(you(f)){yield{wait:1.1,pose:'think',f:s.f};N.zh=(N.zh||0)-U.bzphoto.zh;return;}const P=f.pw&&f.pw.A===N?f.pw:plan(V,f,N),bad=()=>P.off||V.bye||gone(f),wall=ZTX.dir(f,0,-1);
   /* looks at the picture, waves to who is coming */let t=0,tb=0;const to=s.f.clone();if(!P.near)yield{f:to,until:dt=>{t+=dt;const B=P.B,d=B?B.p.distanceTo(N.p):99;tb=B?0:tb+dt;if(bad()||P.near||t>34||tb>11)return true;const w=B&&P.on&&d<9;N.pose=w?'wave':t%7<2.4?'point':t%7<4.6?'look':'hips';N.look3=w||B&&d<14?B.p:P.hd;if(w)to.copy(B.p).sub(N.p);else to.copy(s.f);return false;}};N.look3=null;if(bad()||!P.near||!P.B){over(f,P);if(!V.bye)yield{wait:1.1,pose:'think',f:s.f};N.zh=(N.zh||0)-U.bzphoto.zh;return;}
   /* the coin */P.st='pay';const x=PHX(f),z=ZTP.B+.112;if(s.fr){if(N.kid)yield HTX.step(N,ZTX.at(f,x,0,z+.30),wall);else{const Q=ZTX.reach(N,f,x,.976,z,.335);N.zy=[cl(Q.b,.7,1.2)];yield HTX.step(N,Q.p,Q.f);}}if(bad())return;if(N.kid){EAR.cue('zpHop',f.p,14,{});yield{hop:N.p.clone(),h:.24,T:.55};}else{let e=0;t=0;yield{pose:'zpcoin',f:wall,until:dt=>{t+=dt;if(!e&&t>.55){e=1;EAR.cue('zpCoin',f.p,14,{});}return t>1.35;}};}N.zy=null;if(bad())return;pay(V,N,f,p);
   /* behind it, then before it */s.who=null;f.b.who=N;N.zf.s=f.b;N.sat=null;yield{go:f.b,run:1.15};if(!bad())yield*peep(V,N,f,P,'a');P.st='swap';if(bad())return;f.b.who=null;yield{go:f.ph,run:1.1};N.zf.s=f.ph;f.ph.who=N;N.look3=P.hd;yield wait(V,f,P,()=>P.st==='b',14,{pose:'wave',f:f.ph.f});if(P.st==='b'&&!bad())yield*shoot(V,N,f,P);
