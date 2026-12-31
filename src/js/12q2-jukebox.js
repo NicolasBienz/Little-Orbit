@@ -62,7 +62,7 @@ function jbPlay(rec){jbStop();const A=audio();if(!A||!SET.vol)return;
   const out=A.createGain();out.gain.value=.9;const lp=A.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;lp.Q.value=.7;lp.connect(out);out.connect(musGain);
   const dl=A.createDelay();dl.delayTime.value=.11;const fb=A.createGain();fb.gain.value=.22;lp.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(out);
   const end=jbNotes(A,JB_SONGS[rec.song|0],lp,2);
-  JB.play={rec,A,out,end};const c=JB.cv.get(rec);if(c)jbDraw(rec,c);}
+  JB.play={rec,A,out,end,t0:end-.3-2*JB_SONGS[rec.song|0].n.split(' ').length*30/JB_SONGS[rec.song|0].bpm/* when its first note sounds (13zx-led) */};const c=JB.cv.get(rec);if(c)jbDraw(rec,c);}
 /* keep the playing screen's little level bars moving; end of the song */
 function jbTick(){const P=JB.play;if(!P)return;if(P.A.currentTime>P.end){jbStop();return;}const c=JB.cv.get(P.rec);if(c&&(JB.f=(JB.f||0)+1)%3===0)jbDraw(P.rec,c);
   /* walk away and it fades */if(fp&&state){const k=Object.keys(state.items).find(kk=>state.items[kk]===P.rec),o=k&&objs.items.get(k);if(!o){jbStop();return;}

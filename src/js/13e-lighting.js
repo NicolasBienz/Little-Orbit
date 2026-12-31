@@ -97,10 +97,10 @@ function litLamps(dt){const P=GFX.P,t=performance.now()/1000;if(t-LIT.lampT>.5){
   const want=new Map(LIT.lamps.map(s=>[s.k,s]));for(const l of LIT.pool)if(l.userData.k!=null&&want.has(l.userData.k)){l.userData.s=want.get(l.userData.k);want.delete(l.userData.k);l.userData.out=0;}else l.userData.out=1;
   const free=[...want.values()],WUl=planetMat.uniforms,st=Math.min(1,(dt||.016)*4);let n=0;
   LIT.pool.forEach((l,i)=>{const U=l.userData;U.e=U.e||0;if(U.out){U.e=Math.max(0,U.e-st);if(!U.e&&free.length){U.s=free.shift();U.k=U.s.k;}else if(!U.e){U.k=null;U.s=null;}}else U.e=Math.min(1,U.e+st);
-    const s=U.s;if(!s||!U.e){l.intensity=0;return;}l.position.copy(s.w);l.color.set(s.L[0]);l.distance=s.L[2]*LAMP_REACH;
-    U.gid=s.gid||0;if(RM.b[0])l.distance=Math.floor(l.distance)+(i+1)/1000;/* which light of the pool it is, for the rooms (RM in 00) */const fl=s.L[4]?(.82+.18*Math.sin(t*11+i*3.1)*Math.sin(t*7.3+i)):1,nt=s.Q?Math.max(night,.35+.65*(1-(s.Q.v??0))):night;l.intensity=s.L[1]*LAMP_K*nt*fl*U.e;const ot=U.gid&&RM.b[0]?(ROOM.conn.get(U.gid)||0)*.5:1;/* what reaches the ground outside */
+    const s=U.s;if(!s||!U.e){l.intensity=0;return;}l.position.copy(s.w);l.color.set(s.L[0]);const fx=s.L.fx?LED.light(s.L.fx,l.color):1/* an LED that breathes or changes its colour (13zx-led) */;l.distance=s.L[2]*LAMP_REACH;const ck=s.L.ck||0;l.decay=1.25+ck*.0025/* how coloured, read in 00 (rmTone) */;
+    U.gid=s.gid||0;if(RM.b[0])l.distance=Math.floor(l.distance)+(i+1)/1000;/* which light of the pool it is, for the rooms (RM in 00) */const fl=s.L[4]?(.82+.18*Math.sin(t*11+i*3.1)*Math.sin(t*7.3+i)):1,nt=s.Q?Math.max(night,.35+.65*(1-(s.Q.v??0))):night;l.intensity=s.L[1]*LAMP_K*nt*fl*fx*U.e;const ot=U.gid&&RM.b[0]?(ROOM.conn.get(U.gid)||0)*.5:1;/* what reaches the ground outside */
     /* the planet's ground is its own shader: it gets the same lamps */
-    if(n<8){WUl.uLmP.value[n].set(s.w.x,s.w.y,s.w.z,l.distance);WUl.uLmC.value[n].set(l.color.r,l.color.g,l.color.b).multiplyScalar(l.intensity*ot);n++;}});WUl.uLmN.value=n;roomPool(LIT.pool);}
+    if(n<8){WUl.uLmP.value[n].set(s.w.x,s.w.y,s.w.z,l.distance);WUl.uLmC.value[n].set(l.color.r*(1+ck*.3),l.color.g,l.color.b*(1+ck*.8)).multiplyScalar(l.intensity*ot);n++;}});WUl.uLmN.value=n;roomPool(LIT.pool);}
 /* ---- exposure: average brightness of the frame (log average of a 16×16 grid), read back four times a second, the exposure
    eases towards a target around each planet's own setting, so a dark room or night opens up a little and bright noon
    calms down, never more than about a stop either way ---- */

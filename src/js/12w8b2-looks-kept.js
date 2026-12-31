@@ -3,7 +3,7 @@
    the oldest first (never more than there are; the rest look the usual way). The Storage tab has a card for each look (`lookCards`); picking one sets STY.take = {t type, o its look (null: you chose
    another in the panel), use which one leaves the storage}, and the next one you put down is that one (`lookOut`). Both are in `state`, so undo and redo bring them back.
    On a table: what stands on a thing (key + '|t', or out in the open within its reach) goes with it when it's moved or turned (`topsCarry`) and to the storage when it's sold or put away (`topsDrop`) */
-const LOOK_F=['lk','sz','color','fin','hw','cu'];
+const LOOK_F=['lk','sz','color','fin','hw','cu','led'];
 function lookOf(rec){const o={};for(const f of LOOK_F)if(rec[f]!=null&&!(f==='sz'&&rec.sz===1))o[f]=rec[f];return Object.keys(o).length?o:null;}
 const lookEq=(a,b)=>LOOK_F.every(f=>JSON.stringify(a&&a[f]||null)===JSON.stringify(b&&b[f]||null));
 /* one goes in */
