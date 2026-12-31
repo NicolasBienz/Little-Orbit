@@ -128,7 +128,7 @@
 *What he plays:*
 
 - The Entertainer / When the Saints / Hall of the Mountain King / Für Elise / Gymnopédie No. 1 / Auld Lang Syne / Ode to Joy / Happy birthday
-- *and the songs of the jukebox*
+- *and the songs of the [jukebox](../14-everywhere/05-songs.md)*
 
 ## What Bolon teaches you
 

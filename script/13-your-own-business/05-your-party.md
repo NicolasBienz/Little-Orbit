@@ -29,7 +29,7 @@
 
 ## The songs
 
-*You choose from the songs of the jukebox, your own, and three more:*
+*You choose from the songs of the [jukebox](../14-everywhere/05-songs.md), your own, and three more:*
 
 - Barnyard Bounce / Lamplight Blues / Moon Over Orbit
 

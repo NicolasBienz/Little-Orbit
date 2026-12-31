@@ -15,7 +15,7 @@
 **PIP:** These are from all of us.
 
 ## Three hearts
-*From now on Pip also comes to visit you at home: [Visitors](../02-new-home/visitors.md).*
+*From now on Pip also comes to visit you at home: [Visitors](../02-new-home/07-visitors.md).*
 
 **PIP:** When I came here there was nothing. Just me, a suitcase and a turnip.
 

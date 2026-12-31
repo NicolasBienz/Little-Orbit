@@ -1,6 +1,6 @@
 # The mailbox
 
-*It stands beside your first lot. When a letter has come, the flag goes up and the letters stick out. What is in the letters stands on the page [Letters](../03-pips-planet/09-letters.md).*
+*It stands beside your first lot. When a letter has come, the flag goes up and the letters stick out. What is in the letters stands on the page [Letters](../14-everywhere/01-letters.md).*
 
 - Your mailbox is marked on the map
 - Your letters are in the mailbox on [planet's name]
