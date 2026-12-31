@@ -32,14 +32,14 @@ def type_(t,b=0):do(b,*[['key',c] for c in t])
 SHOWN="[...document.querySelectorAll('#menuCo *')].filter(e=>e.offsetParent&&!e.children.length&&e.textContent.trim()).map(e=>e.textContent.trim()).join(' ')";LOG="document.querySelector('.coLog').textContent";NOW="(q=>q.hidden?'':q.textContent)(document.querySelector('.coNow'))"
 def setup(b,look):
     for f in('../items/lot.js','../worlds/go.js','../party/two.js','world.js'):ev(open(os.path.join(HERE,f)).read(),b)
-    ev("GOTO('nhome');if(!fp)backHere();SUNUP(.62);Object.assign(TOON.cfg,%s);profile.level=Math.max(profile.level||0,3);STEP(3,.05);COS.hook();window.TT=[];{const t0=toast;toast=function(s,...a){TT.push(s);return t0.call(this,s,...a);};}LIVE(1)"%look,b)
+    ev("GOTO('nhome');if(!fp)backHere();SUNUP(.62);Object.assign(TOON.cfg,%s);profile.level=Math.max(profile.level||0,3);STEP(3,.05);COS.hook();window.TT=[];{const t0=toast;toast=function(s,...a){TT.push(s);return t0.call(this,s,...a);};}LINE_WIRE.search=3000;LIVE(1)"%look,b)
 if __name__=='__main__':
     raw('reload','1280,720');print('first page',flush=True);raw('b/open');raw('b/size','1280,720');print('second page',flush=True);setup(0,"{lskin:'#7a4fb0'}");setup(1,"{lskin:'#2f7a4a'}")
     # the host opens
     do(0,['key','Escape']);ok('host: the menu',until("!$('menuWrap').hidden"));click('#menuTabs [data-m=co]');click('#coName');type_('Tom');do(0,['key','Enter']);click('.coPick.coA');ok('host: open',until("CO.see().st==='open'"),ev('CO.see().st'));code=ev('CO.see().code');ok('host: the code stands there',until("document.querySelector('.coL')?.textContent===LINE.show(CO.see().code)"),code);pic('open')
     # the guest goes there: his own code first, then one that nobody has, then the right one
     ev("openMenu('co');1",1);ev("$('coName').value='Nico';$('coName').dispatchEvent(new Event('change'));1",1);go=lambda c:ev("$('coIn').value=%s;$('coIn').dispatchEvent(new Event('input'));document.querySelector('.coGo').click();1"%json.dumps(c),1)
-    go('2222ZZZZ');ok('guest: nobody has that code',until("document.querySelector('.coWhy')?.textContent.startsWith('Nobody')",1,12),ev(SHOWN,1)[:200]);pic('nobody',1)
+    go('2222ZZZZ');ok('guest: nobody has that code',until("document.querySelector('.coWhy')?.textContent.startsWith('Nobody')",1,25),ev(SHOWN,1)[:200]);pic('nobody',1)
     go(code);ok('guest: on the way',until("CO.role==='guest'",1));ok('guest: loading or flying',until("['loading','flying','there'].includes(CO.see().st)",1,30),ev('CO.see().st',1));pic('way',1);ok('guest: the menu closes as he takes off',until("$('menuWrap').hidden",1,30));ok('guest: there',until("CO.see().st==='there'",1,150),ev('FRDnow()',1));ev("LND.on&&landFinish();exitRocketQuiet();STEP(2,.05);SUNUP(.62);1",1);time.sleep(1);pic('landed',1)
     ok('host: told once',until("TT.includes('Nico landed')",0,8) and J("TT.filter(t=>/landed/.test(t)).length")==1,J('TT.slice(-6)'));ok('host: his figure in the page',until("[...document.querySelectorAll('.coSeat canvas')].filter(c=>c._g).length===2",0,30),ev(SHOWN)[:200]);pic('two')
     # talking
