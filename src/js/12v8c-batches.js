@@ -33,7 +33,7 @@ const drop=E=>{E.g.removeFromParent();if(E.s){E.s.material.map.dispose();E.s.mat
 let tm=0,tl=0;const _w=new THREE.Vector3();
 function tick(dt){for(const E of KCB.M.values())if(E.t<.5&&E.m){E.t+=dt;const s=kcEl(kC(E.t/.45));E.m.scale.setScalar(E.k*Math.max(.01,s));}
   if((tl+=dt)<.12&&!KCB.dirty)return;tm+=tl;tl=0;KCB.dirty=0;const A=profile.stacks;if(!A&&!KCB.M.size)return;const seen={},w=here(),sec=tm>=1;if(sec)tm=0;const now=Date.now();let ch=0;
-  for(const key in state.items){const r=state.items[key];if(!r.ks||state.visit/* a friend's: 13zy-co-6crowd */)continue;if(!A||!A[r.ks]||r.ks in seen){delete r.ks;continue;}const F=A[r.ks];if(!stkN(F)&&!F.hid){delete A[r.ks];delete r.ks;ch=1;continue;}seen[r.ks]=1;F.w=w;KCB.miss[r.ks]=0;const o=objs.items.get(key);if(!o)continue;let E=KCB.M.get(r.ks);const see=!F.hid&&F.p;
+  for(const key in state.items){const r=state.items[key];if(!r.ks||w==='friend'/* a friend's: 13zy-co-6crowd */)continue;if(!A||!A[r.ks]||r.ks in seen){delete r.ks;continue;}const F=A[r.ks];if(!stkN(F)&&!F.hid){delete A[r.ks];delete r.ks;ch=1;continue;}seen[r.ks]=1;F.w=w;KCB.miss[r.ks]=0;const o=objs.items.get(key);if(!o)continue;let E=KCB.M.get(r.ks);const see=!F.hid&&F.p;
     if(!E||E.o!==o||E.k0!==F.s[0].k||E.v!==F.v){if(E)drop(E);E={g:new THREE.Group(),o,k0:F.s[0].k,v:F.v,t:KCB.pop===F?0:1,k:1,key,F};if(KCB.pop===F)KCB.pop=null;KCB.M.set(r.ks,E);o.add(E.g);E.g.userData.key=key;if(F.p)E.g.position.set(...F.p);const n=stkN(F);if(n>1){E.s=tag(n);E.s.position.y=.34;E.g.add(E.s);}}
     if(!E.m)plates(E,E.k0);
     E.g.visible=!!see;}

@@ -1875,6 +1875,9 @@ body.visiting :is(#quests,#needs,#xpBar,#skHud,#buffs,#enB,#mailChip){display:no
 .coDisc .coWv{position:absolute;left:92%;top:45%;width:calc(34*var(--u));height:calc(46*var(--u))}.coWv svg{width:100%;height:100%}.coWv path{stroke:var(--cr);stroke-opacity:.2}
 [data-v="0"] .coWv{display:none}[data-v="3"] .coWv path,[data-v="2"] .coWv :is(.w1,.w2){stroke:var(--yel);stroke-opacity:1}[data-v="1"] .coWv .w1{stroke:var(--rd);stroke-opacity:1}
 .coHm{position:absolute;left:-6%;bottom:0;width:calc(44*var(--u));height:calc(44*var(--u))}
+/* one more switch on a portrait, where the host has his house (COS.knobs): a paper badge, yellow while it's on */
+#emPage #menuCo .coKn{position:absolute;left:-13%;bottom:-2%;width:calc(52*var(--u));height:calc(52*var(--u));margin:0;padding:0;background:none;line-height:0;pointer-events:auto}.coKn>span{display:block;width:100%;height:100%}.coKn svg{width:100%;height:100%;transition:transform .16s cubic-bezier(.3,1.7,.5,1)}
+.coKn .bg{fill:#2c2347;stroke:#c9bda3;stroke-width:2.6}.coKn:not(.on) .bg~*{opacity:.5}.coKn.on .bg{fill:#ffd24a;stroke:#14112b;stroke-width:3.2}button.coKn:is(:hover,:focus-visible) svg{transform:scale(1.14) rotate(-5deg)}button.coKn:not(.on):is(:hover,:focus-visible) .bg{stroke:#ffd24a}
 .coFoot{display:flex;align-items:baseline;gap:calc(34*var(--u));margin-top:auto;padding:calc(8*var(--u)) calc(8*var(--u)) 0 calc(6*var(--u))}
 .coN{color:var(--yel);font-size:max(calc(30*var(--u)),16px);white-space:nowrap}
 #emPage #menuCo .coHint{flex:none;margin-right:auto;color:var(--dim);font-size:max(calc(21*var(--u)),13px);line-height:1.2;white-space:nowrap;background-image:none;padding:0}#emPage #menuCo .coHint:is(:hover,:focus-visible){color:var(--yel)}.coHint kbd{display:inline-block;margin-right:calc(10*var(--u));padding:calc(3*var(--u)) calc(5*var(--u)) calc(8*var(--u));border:solid transparent;border-width:calc(6*var(--u)) calc(10*var(--u)) calc(8*var(--u));border-image:var(--em-key) 11 12 18 12 fill stretch;border-image-width:calc(10*var(--u)) calc(11*var(--u)) calc(16*var(--u));border-radius:0;background:none;box-shadow:none;color:var(--ink);font:500 max(calc(19*var(--u)),12px)/1 var(--hand)}#emPage #menuCo .coHint:is(:hover,:focus-visible) kbd{border-image-source:var(--em-keyy)}
@@ -1912,7 +1915,7 @@ body.visiting :is(#quests,#needs,#xpBar,#skHud,#buffs,#enB,#mailChip){display:no
 /* on a friend's planet the Tab menu keeps the map, his looks and his profile: nothing he can only do at home */
 body.visiting :is(.pinTop,#pinMail,#pinTabs :is([data-p=quest],[data-p=career],[data-p=comp])){display:none}
 /* a window that stands upright: the menu's page is narrow there, the drawings come smaller */
-@media (max-aspect-ratio:1/1){#menuCo{--u:clamp(.28px,100vw / 2000,2.4px)}}
+@media (max-aspect-ratio:1/1){#menuCo{--u:clamp(.28px,100vw / 2040,2.4px)}}
 @media (prefers-reduced-motion:reduce){#menuCo *,#coHud *{animation:none!important;transition:none!important}}
 /* health bar, buffs, hit flash, knocked out, loot card, item drawings (12q7) */
 #hpB{position:fixed;left:86px;top:58px;z-index:8;display:none;align-items:center;pointer-events:none;font-family:Fredoka,system-ui,sans-serif}
