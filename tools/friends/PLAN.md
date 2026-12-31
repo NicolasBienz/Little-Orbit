@@ -43,12 +43,24 @@ Told to the user, so it must come true: opened from the Esc menu, a short code, 
     CO.role null | 'host' | 'guest'      CO.on() somebody else is there      CO.at() a guest, standing on the friend's planet      CO.id my id ('h' = the host)      CO.P Map id → {id, n name, l look, ...} the others
     CO.kind(name, {clean(d, by) → d or null, do(d, by), from: 'host' (only the host may send it) | 'any', pass: 1 (the host hands it on to the other guests)})
     CO.send(name, d, {u: 1 quick, to: id})      host: to all, or one; guest: to the host, who hands it on if the kind says so.      `by` = whose it is, always filled in by the host, never believed from the sender
-    CO.open()  CO.shut()  CO.visit(code)  CO.home()  CO.kick(id)      CO.see() → what the screens show      CO.watch(fn) called when that changes
+    CO.see() → what the screens show, CO.watch(fn): fn() is called when that changes:
+      {can, role, st, why, k, code, me:{n}, host:{n, pl, size}, who:[{id, n, me, host, ms, here}], max:8, may, friends:[{code, n, pl, t}], log:[{id, n, t, text}]}
+      can   false = the entry isn't shown at all (not in the app)
+      st    null (nothing) · host: 'opening' 'open' 'alone' (no meeting point answers: nobody new can find him) · guest: 'searching' 'found' 'loading' (his planet comes over, k 0..1) 'flying' 'there' 'lost' (line broken, tries again by itself)
+      why   why the last thing ended: 'nobody' (no such code, or that game is closed) 'noline' (found, but no direct line between the two homes) 'offline' 'version' (not the same version of the game: start both again) 'full' 'sent' (sent home) 'left' (the host closed) 'lost'
+      who   everybody, me and the host included; ms = the line's delay; here = stands on this planet right now       may = null, or why it can't be started now: 'fight' 'flight' 'party' 'new' (no planet of his own yet)
+      friends = planets visited before (code, whose, the planet's name, when)       log = the last 50 messages
+    CO.open()  CO.shut()  CO.fresh() a new code  CO.visit(code)  CO.home()  CO.kick(id)  CO.name(text)  CO.forget(code)  CO.say(text)
     CO.tick: list of functions(dt), every frame while a line is open;      CO.pulse: the same four times a second and also while the window is hidden
 
 ### COW (2world)
     COW.pack() → parcel (host)      COW.open(parcel) → {st, ...} cleaned, or null (guest)      COW.apply([[table, key, record or null], ...])
     A guest never changes the planet himself. What a right click changed in one record goes to the host as a wish: CO.send('use', {k: key, f: {field: value}}); COW.OK[type] = the fields a guest may change (5use fills it). Everything else a guest's game did to a record is put back to what the host has.
+
+### COP (4people)
+    COP.mine() → row       my pose as a small plain value (at most 1000 bytes as JSON, usually 300), 12 times a second; the same whether I play in first or third person
+    COP.take(id, row)      a row of player id came in (untrusted: cleaned here)      COP.look(id, look)      COP.drop(id)
+    COP.at(id) → {p: Vector3 (the direction from the planet's middle), y, h, sit, ...} or null: where he stands right now, as drawn (doors, seats)      COP.tick(dt)
 
 ## Steps
 1. Friends on your planet (now). 2. Building together. 3. Out together (War Zone, Maze, Red Monster: monsters live on the host's computer).
