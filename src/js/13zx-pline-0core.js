@@ -53,7 +53,8 @@ const world=PLINE.world=(skip,plain)=>{const W={F:[...LF].map(([id,F])=>({id,F,r
   const L=all();for(const k in L)if(k!==skip){for(const n of L[k].n)W.P.push(vec(n));for(const e of[L[k].a,L[k].b])if(e&&e.k!=='p')W.P.push(vec(e.p));}return W;};
 const nearTo=(W,m,r)=>({F:W.F.filter(q=>dst(q.F.c,m)<q.r+r),O:W.O.filter(q=>dst(q[0],m)<q[1]+r+1),P:W.P.filter(q=>dst(q,m)<r+1)});
 /* '' or what keeps a pole from standing at d */
-const why=(W,d,s,o={})=>{const r=s==='t'?S.t.r*PLINE.k('t'):S[s].r;if(waterDist(d)<r+.3)return'water';for(const q of W.F)if(dst(q.F.c,d)<q.r+r+1&&insideLot(q.F,d,r+.22))return'lot';for(const q of W.O)if(dst(q[0],d)<q[1]*.9+r&&q[2]!==o.no)return'thing';for(const p of W.P)if(dst(p,d)<r+.5)return'pole';
+const _y=V();const why=(W,d,s,o={})=>{const r=s==='t'?S.t.r*PLINE.k('t'):S[s].r;if(waterDist(d)<r+.3)return'water';for(const q of W.F)if(dst(q.F.c,d)<q.r+r+1&&insideLot(q.F,d,r+.22))return'lot';for(const q of W.O)if(dst(q[0],d)<q[1]*.9+r&&q[2]!==o.no)return'thing';for(const p of W.P)if(dst(p,d)<r+.5)return'pole';
+  /* the floors that join two lots (10) */if(fillShapes.size){const[e,f]=basisAt(d);for(const[x,y]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]])if(fillSurfaces(_y.copy(d).addScaledVector(e,x*(r+.25)/R).addScaledVector(f,y*(r+.25)/R).normalize()).length)return'lot';}
   if(!o.road){const p=pathAtDir(d);if(p&&p.D>-r)return'path';}return'';};
 PLINE.why=(d,s,skip)=>why(nearTo(world(skip),d,3),d,s);
 /* ---- how far apart poles may stand: the planet is round, a wire is straight ---- */

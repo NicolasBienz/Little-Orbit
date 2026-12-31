@@ -8,7 +8,7 @@ let LAY=null,SEL=null,DR=null,tagW=null,hk='';
 const cur=()=>tool==='item'&&!moving&&!fp?ITEM_BY[itemType]?.pline||'':'';PLINE.hand=()=>!!cur()||!!SEL&&PLINE.all()[SEL.k]?.s==='u'||!!DR;
 /* ================= the cards ================= */
 for(const s of $S){const X=S[s],it={id:X.id,name:X.n,cat:'home',th:'earth',price:X.base||X.p,pline:s,over:1,make:()=>PLINE.model(s)};ITEMS.push(it);ITEM_BY[X.id]=it;}
-{const r=['plines','Power lines',$S.map(s=>S[s].id)],i=BROOMS.factory.findIndex(q=>q[0]==='fpower');BROOMS.factory.splice(i+1,0,r);BROOMS.supply.push([...r]);
+{const r=['plines','Power lines',$S.map(s=>S[s].id)],i=BROOMS.factory.findIndex(q=>q[0]==='fpower');BROOMS.factory.splice(i+1,0,r);BROOMS.supply.push([...r]);setTimeout(()=>{for(const s of $S)try{iconFor(ITEM_BY[S[s].id]);}catch(e){}},0);
  const f0=entryOf;entryOf=function(e){const q=f0(e),X=e.kind==='item'&&e.x.pline&&S[e.x.pline];if(X)q.sub=(X.base?`+ ₵${X.p} a metre · `:'a metre · ')+(X.max===Infinity?'any distance':`up to ${X.max} m`);return q;};}
 /* ================= what's under the pointer ================= */
 const _p=V(),_q=V(),scr=(p,o)=>{const r=cvRect();o.copy(p).project(camera);o.x=r.left+(o.x+1)/2*r.width;o.y=r.top+(1-o.y)/2*r.height;return o;};
