@@ -35,6 +35,12 @@ Part of the project notes (index in CLAUDE.md). The plan and the interfaces: `to
 - Parts bolted onto a car (`profile.carUp`) and what hangs in the weapon room (`profile.wr`) don't stand in the records. The host sends what is to be seen of them ('sn'), never how much he has; at the guest's `setOf()` of the car and `show()` of the room ask `COW.seen`.
 - Another thing whose look comes out of the owner's profile goes in here: one line in `look()`, its check in `clean`, and the place that draws it asks `COW.seen` while `state.visit==='friend'`. `tools/friends/big.py` finds such things: a real save at a friend's, everything drawn compared.
 
+## 13zy-co-2zhide.js (HID, the host's window is covered or minimized)
+- A window nobody sees gets no frames, so everything that runs in the frame (13-loop) would stand still for his guests. While guests are there and he is at home, a worker's clock calls `frameGo()` 20 times a second without drawing. Whatever must happen for guests needs nothing of its own for that: it only has to run in the frame.
+- Nobody plays his body meanwhile: `needTick`, `oxPause` and `hurt` do nothing while `HID.on`. Something new that costs the host health, breath or needs asks the same.
+- What only makes sense for eyes can skip it: `if(HID.on)return;`.
+- Tests: `visit.py PORT setup covered` (two pages), `tools/friends/apps.js` (two real apps, one window hidden), `HID.n` frames, `HID.ms` what they took.
+
 ## 13zy-co-3visit.js (COV, the flight there, the stay, and home)
 - A friend's planet is a world of its own, id `friend`, never the visitor's 'nhome'. `there()` = he's on it. All saving is locked meanwhile (`STORE.lock`), his real profile is put away: `COV.kept()`. Only what earns from afar (restaurant, shops, farm sales) goes on in it, inside `COV.mine(fn)`. A new thing that earns by the clock must go through there, or it's lost with the visit.
 - Everything a visitor can use there stands in `COV.USE` (kind → function) and `COW.OK` (5use); keys that are about his own things in `OFF`. What isn't named does nothing.
