@@ -17,7 +17,7 @@
 
 *You stand before a place and your rank is too low:*
 
-- **SCREEN:** [name of the place]: rank [which one] first
+- **SCREEN:** [name of the place]: rank [number] first
 
 *At the Toll Gate:*
 
@@ -46,7 +46,7 @@
 *Now and then they attack a place that is already yours:*
 
 - **SCREEN:** Counter-attack · [name of the place] · They want it back
-- **SCREEN:** Hold it · Wave [which one] of 3
+- **SCREEN:** Hold it · Wave [number] of 3
 - **SCREEN:** Held · [name of the place]
 
 *Nobody came to hold it:*

@@ -104,6 +104,7 @@
   - **INSPECTOR GRUBB:** *(angry)* You’ve named the wrong one. [the suspect] has a witness and a lawyer. And whoever it was is having breakfast.
 
 - **SCREEN:** The wrong one. The town will remember
+- **SCREEN:** Damages · −₵[how much]
 
 ## The evening after
 

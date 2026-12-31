@@ -141,6 +141,7 @@
 | *When* | What the screen says |
 |---|---|
 | *You fill a hole* | Filled with water |
+| *You take the water out* | Drained |
 | *There is no hole* | Lower the ground first, then fill the hole |
 | *It's full* | This one is already full |
 | *You drain it and there is no water* | There's no water here |

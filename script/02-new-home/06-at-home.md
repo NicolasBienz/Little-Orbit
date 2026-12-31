@@ -32,7 +32,9 @@
 
 - **THE NEWSPAPER:** THE DAILY ORBIT
 - **THE NEWSPAPER:** ROCKET LANDS · ON BUILDER'S SHED
-- **THE NEWSPAPER:** Sunny, with a chance · of meteors
+- **THE NEWSPAPER:** CROSSWORD
+- **THE NEWSPAPER:** FUNNIES *(four little pictures without words)*
+- **THE NEWSPAPER:** WEATHER · Sunny, with a chance · of meteors
 
 ## Sitting
 

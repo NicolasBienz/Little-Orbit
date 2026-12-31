@@ -96,4 +96,12 @@
 
 *On its board:* last blow
 
+## Over your own head
+
+| *When* | Word |
+|---|---|
+| *You get out of the way at the right moment* | Dodged |
+| *The alien helper is with you and stops a blow* | Blocked |
+| *In the Depths, with the finds that do that* | miss / blocked |
+
 *In the Maze a red CRITICAL jumps out of a monster's head when you hit it there.*

@@ -79,6 +79,7 @@
 | | MODA |
 | | GENERAL / STORE |
 | | LA MINI |
+| *Fruit stand* | FRUTA |
 | *Zoo, on the board with the feeding times* | FEEDING |
 
 ## Neon shops and machines

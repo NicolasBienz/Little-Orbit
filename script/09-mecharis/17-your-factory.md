@@ -42,6 +42,30 @@
 - Go to the ship
 - A golden one! Catch it before it's gone
 
+## What the panel of a machine says
+
+| *When* | What it says |
+|---|---|
+| *It runs* | Working |
+| *Something it needs hasn't come* | Waiting for [what] |
+| *Nothing takes away what it makes* | Full · nothing takes what it makes |
+| *There is no electricity* | No energy |
+| | Blackout |
+| *An extractor that is full* | Full · nothing takes it away |
+| *An extractor whose goods come up nowhere* | No Intake on your plot |
+| *An Intake, before you have an extractor* | No extractor yet · build one on a deposit |
+| *An Intake, when everything comes up at another one* | Nothing comes up here |
+| *An Intake, when something is coming* | On its way |
+| *The board for the electricity* | All right |
+| | Too little: everything runs at [how much] % |
+| | Far too little: the breaker is about to trip |
+| | Blackout · [how many] s |
+| *Under its number* | energy an hour used on this planet |
+| *The list of what your machines make* | a minute, over the last minute |
+| *Before you have any* | Nothing runs yet |
+| *The window about your work, at the better tools* | Go to Mr. Rivett to upgrade |
+| *when you are on Mecharis* | Go to Mr. Rivett or the speaking tube at the works to upgrade |
+
 ## Cards that pop up
 
 - Perfect line · Five minutes without a hitch

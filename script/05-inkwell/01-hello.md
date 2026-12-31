@@ -125,3 +125,5 @@
 | *its meter, when nobody sits in it* | FOR / HIRE |
 | *and when somebody does* | FARE |
 | *A door in The Daily Blot* | DARKROOM |
+| *The fountain, a big bottle* | INK |
+| *The newsstand* | NEWS |

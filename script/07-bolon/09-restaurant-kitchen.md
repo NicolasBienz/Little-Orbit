@@ -11,7 +11,9 @@
 *Little words:*
 
 - ¡Qué rico!
-- ¡Olé!
+- Perfect! / Good / Hm *(how well you did it)*
+- ¡Olé! *(you turned it at the right moment)*
+- Turned *(a bit too early or too late)*
 - Burnt!
 - Too late
 

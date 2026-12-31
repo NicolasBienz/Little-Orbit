@@ -4,7 +4,7 @@
 
 - **SCREEN:** Night raid · Save one of three
 - **SCREEN:** [name of the place]: [what is at stake]
-  - 20 iron / Double pay / Ammunition / [which one] helmet
+  - 20 iron / Double pay / Ammunition / [a kind of] helmet
 - **SCREEN:** The raid is over. Your places stand
 
 | What happens | While you fight | You lose |

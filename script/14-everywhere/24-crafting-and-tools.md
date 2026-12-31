@@ -5,6 +5,7 @@
 | *When* | What the screen says |
 |---|---|
 | *You have made something* | [thing] crafted |
+| *a tool, at the end of the little film* | [tool] crafted! |
 | *something that you put down on your planet* | [thing] crafted · it's in Storage in the build menu (B) |
 | *You have one already* | You already have a [thing] |
 | *the same on the button* | You already have one |

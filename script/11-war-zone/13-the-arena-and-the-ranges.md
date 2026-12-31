@@ -4,7 +4,7 @@
 
 *Beside the plaza. You ring the gong and one wave after the other comes. After every third wave you choose one of three things that last until you are out.*
 
-- **SCREEN:** Wave [which one] · [name of the wave]
+- **SCREEN:** Wave [number] · [name of the wave]
 - **SCREEN:** Back to the ring *(you left the ring: six seconds)*
 - **SCREEN:** New best *(your best score so far)*
 

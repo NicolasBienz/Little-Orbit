@@ -17,7 +17,7 @@
 
 *You had him trained:*
 
-- **SCREEN:** [the recruit's name] is level [which one] now
+- **SCREEN:** [the recruit's name] is level [number] now
 
 *They walk with you and talk. One of these, by chance:*
 

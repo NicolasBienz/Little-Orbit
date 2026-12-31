@@ -93,3 +93,15 @@
 - **IN THE KITCHEN:** Chef Cleaver
 - **IN THE NESTS:** Mother Lump
 - **IN THE RING:** One-Two
+
+*The words that jump out when one of them hits you:*
+
+| *Who* | Words |
+|---|---|
+| *King Knuckles* | WHAM / BONK |
+| *Old Longarms* | WHAM / CLAP |
+| *Chef Cleaver* | CHOP / SLICE / BONG |
+| *Mother Lump* | SPLAT |
+| *One-Two* | POW / THREE |
+| *A chest that bites* | CHOMP / SLURP / STAB / PTOOEY |
+| *Any of them, when they fall or run into a wall* | BAM / THUD / WHAM |

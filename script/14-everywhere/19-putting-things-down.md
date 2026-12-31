@@ -130,6 +130,7 @@
 | *The alien is at work* | The alien helper is building this. |
 | *He would do it, but he needs something* | The alien helper needs [what] before he can build. Give it to him in the world. |
 | *You take it away* | Blueprint removed · materials you added are back in your inventory |
+| *It has everything* | [thing] built! |
 | *You look at it from close by* | [thing] blueprint · needs [what] |
 | *you have some of it* | Click to add materials |
 | *you have none of it* | Gather the materials first |

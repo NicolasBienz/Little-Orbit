@@ -18,13 +18,18 @@
 - **SCREEN:** INTERGALACTIC · CORNER STORE · OPEN 24/7 · ALL GALAXIES
 - **SCREEN:** Space · Cola! · Tastes like a supernova · ★★★★★ now with 30% more gravity
 - **SCREEN:** NEON · NOODLES · slurp at light speed · ₵9
-- **SCREEN:** LOTS FOR SALE / BUILD YOUR STORE · walk up to a FOR SALE sign · right click
+- **SCREEN:** LOTS FOR SALE / BUILD YOUR STORE · walk up to a FOR SALE sign · right click · FROM ₵[the price of the smallest one]
 - **SCREEN:** ZORP'S · PARTS · robots fixed · no questions asked
 - **SCREEN:** OPTICS · see further. · zoom ×40 · night mode
 - **SCREEN:** HOVER · GRAND PRIX
 - **SCREEN:** SYNTH SUSHI · 寿司 · 100% real fish-ish
 - **SCREEN:** STELLA ✦ LIVE · tonight · orbit arena
 - **SCREEN:** Cola · ICE COLD
+- **SCREEN:** ホテル · ROOMS ₵40 · VACANCY · OPEN
+
+*Small neon boxes hang on the houses:* ホテル · BAR · 24H · ラーメン · CLUB · 寿司 · TECH · カラオケ · NOODLE · 薬 · CAFE · ZORP
+
+*On the bus stops:* BUS
 
 ## The news
 

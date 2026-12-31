@@ -79,6 +79,8 @@
 - **PIP:** A whole school of little ones! They skipped lessons!
 - **PIP:** There's a BIG one in there. It winked at me!
 
+- **SCREEN:** [the fish] · [how heavy] kg
+
 *A fish gets away:*
 
 - **PIP:** It got away! They grow while you talk about them.

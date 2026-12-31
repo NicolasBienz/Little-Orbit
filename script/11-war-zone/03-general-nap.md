@@ -47,6 +47,6 @@
 **GENERAL NAP:** If it gets dull: somebody will wind that bird up again.
 
 - **YOU:** Not yet
-- **YOU:** Start campaign [which one]
+- **YOU:** Start campaign [number]
   - *The war begins again, stronger.*
 - **YOU:** Contracts

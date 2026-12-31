@@ -101,6 +101,7 @@
 
 | *When* | What the screen says |
 |---|---|
+| *You do something that counts* | +[how many] XP |
 | *You reach a new level* | Level [which level]! You have a skill point: press K for the skill tree |
 | *You unlock something without enough points* | [the skill] needs [how many] more skill point[s][(after your free ones)] · level up by building, chopping, mining and farming |
 | *You unlock the hoverboard* | Unlocked: Hoverboard[, with free profession points] · craft one in your inventory (I) |

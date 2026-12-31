@@ -11,6 +11,8 @@
 | *You swim* | Not in the water: it would get soggy |
 | *The same dish again and again* | [dish] [how many] times in a row · it fills you [how much]% less until you eat something else |
 | *Poisonous berries* | Poisonous berries · your stomach hurts |
+| *Food in your bag got too old, it is gone* | [Food] expired · [what] ×[how many] |
+| *Seeds got too old* | [Seeds] expired · [what] ×[how many] |
 | *You throw spoiled food away* | Threw the spoiled food away |
 | *A spoiled thing in your bag, when you point at it* | Spoiled food · right click throws it away |
 

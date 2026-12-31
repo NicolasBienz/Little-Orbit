@@ -6,10 +6,17 @@
 
 *You have no weapon room, or nothing in it:*
 
-- You have no weapon room yet. [Build it at home: B, House. It is free.] [the line below]
-- [No weapons in your weapon room / Your weapon room is empty]. Put your weapons in it at home. [the line below]
-- It is the first skill of War Zone (K). After that you build it at home for free.
-- You go with your [name of the weapon]. / You go with your finger gun.
+- You have no weapon room yet. [how to get one] [what you go with]
+  - Build it at home: B, House. It is free.
+  - It is the first skill of War Zone (K). After that you build it at home for free.
+- [what is missing]. Put your weapons in it at home. [what you go with]
+  - No weapons in your weapon room
+  - Your weapon room is empty
+
+*What you go with:*
+
+- You go with your [name of the weapon].
+- You go with your finger gun.
 
 *The armour:*
 

@@ -18,6 +18,7 @@
 - another shelf / room at the shelves / put goods on the shelves
 - **SCREEN:** Store: the shelves are empty
 - **SCREEN:** Caught · [name of the thing] back on the shelf *(you stopped a shoplifter)*
+- **SCREEN:** Stolen: [how many] [what] *(he got away)*
 
 *The shelves:*
 

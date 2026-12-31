@@ -2,7 +2,7 @@
 
 *From the second campaign on somebody else commands the Spartans each time, and all of them have learnt his trick. He comes out himself when you burst the siege tower at Fort Yawn.*
 
-- **SCREEN:** Campaign [which one] · [name of the enemy general] · He has wound the Rooster up again
+- **SCREEN:** Campaign [number] · [name of the enemy general] · He has wound the Rooster up again
 - **SCREEN:** [name of the enemy general] · He comes himself
 
 | General | His trick | What it does | What he shouts |
