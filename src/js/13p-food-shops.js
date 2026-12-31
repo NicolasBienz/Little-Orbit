@@ -1,8 +1,8 @@
 /* ---------- where the ingredients are sold ----------
    The neon city's shops (13c) stock some, at galactic prices. La Crocante, the shop on Bolon, sells what grows on a fried plantain planet for much less: E at its
    shelves (or at a till) opens the same shop window, MSHOPS.bolon (kept beside the list, so the city's counters don't use it) */
-{const by=n=>MSHOPS.find(s=>s.n===n);/* ready to eat, for whoever arrives hungry */by("Pip's Farm Market").res.unshift('f_popcorn','f_omelette','f_burger','f_fishchips');by("Pip's Farm Market").res.push('ftomato','fonion','fbasil','fcheese','fbeef','fpepp','favocado','fbeans');by('Neon Wares').res.push('frice','fnori','fnaruto','fsoy','fspring');}
-MSHOPS.bolon={n:'La Crocante',i:'🧺',c:'#ffd84a',greet:'¡Bienvenido! Everything fresh this morning.',res:['fplantain','fcheese','fpork','fprawn','flime','fcilan','fonion','ftomato','favocado','fcoffee'],items:[],mul:6,who:'Pilar'};
+{const by=n=>MSHOPS.find(s=>s.n===n);/* ready to eat, for whoever arrives hungry */by("Pip's Farm Market").res.unshift('f_popcorn','f_omelette','f_burger','f_fishchips');by("Pip's Farm Market").res.push('ftomato','fonion','fbasil','fcheese','fbeef','fpepp','favocado','fbeans','flemon');by('Neon Wares').res.push('frice','fnori','fnaruto','fsoy','fspring');}
+MSHOPS.bolon={n:'La Crocante',i:'🧺',c:'#ffd84a',greet:'¡Bienvenido! Everything fresh this morning.',res:['fplantain','fcheese','fpork','fprawn','flime','flemon','fcilan','fonion','ftomato','favocado','fcoffee'],items:[],mul:6,who:'Pilar'};
 {for(const k in FOOD_ING){const own=FOOD_SRC[k];const b=MSHOPS.bolon.res.includes(k),s=MSHOPS.find(S=>S.res.includes(k));if(own){if(b||s)FOOD_SRC[k]=own+', or buy';continue;}FOOD_SRC[k]=b?s?'buy: Bolon or neon city':'buy: Bolon':s?'buy: neon city, '+s.n:'';}
  const p0=mshopResPrice;mshopResPrice=function(k){const S=MSHOPS[MSH.si];return S&&S.mul&&!$('mshop')?.hidden?Math.round(itemWorth(k)*S.mul):p0(k);};
  const r0=mshopRender;mshopRender=function(){r0();const S=MSHOPS[MSH.si],n=$('mshop').querySelector('.mshNote');if(S.who)$('mshG').textContent=`${S.who}: “${S.greet}”`;if(n)n.hidden=!S.items.length;};

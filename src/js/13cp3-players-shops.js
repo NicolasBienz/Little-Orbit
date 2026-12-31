@@ -35,7 +35,7 @@ const TW={axe:150,pickaxe:150,hammer:140,spear:180,hoe:120,appleseed:40,rope:6};
 {const p0=NPL.price;NPL.price=(p,k)=>Math.max(p0(p,k),Math.ceil((TW[k]||0)*p.m),isPot(k)?Math.ceil(W(k)*1.2)/* the orders of Lumbra pay 1.15 */:0);}
 NPL.priceT=(p,t)=>{const d=ITEM_BY[t];return d?Math.ceil(Math.max(d.price*p.m,d.price*.55+parts(d)*1.1+1,1)+(d.parts?parts(d)*p.m:0)):0;};
 const FOODS={chef:L('ftomato fcheese fonion flime fpepper fegg'),host:L('fcoffee fmilk fapple fbanana fchoc'),zoo:L('fcarrot fwheat fcorn fapple flettuce'),park:L('fapple fbanana fstraw fcorn')};
-const MENU={nood:L('f_ramen f_sushi f_salad f_fishchips f_ceviche f_spaghetti f_psoup f_kebab'),mamma:L('f_pizza f_lasagna f_spaghetti f_salad f_fondue f_applepie f_roast f_bsplit'),syrup:L('f_pancakes f_omelette f_popcorn f_churros f_applepie f_carrotcake f_burger')};
+const MENU={nood:L('f_ramen f_sushi f_salad f_fishchips f_ceviche f_spaghetti f_psoup f_kebab f_dumplings f_curry'),mamma:L('f_pizza f_lasagna f_spaghetti f_salad f_fondue f_applepie f_roast f_bsplit f_tomsoup f_mac f_cheesecake'),syrup:L('f_pancakes f_omelette f_popcorn f_churros f_applepie f_carrotcake f_burger f_waffles f_donuts f_breakfast f_shake f_cappu')};
 const C=new Map();
 NPL.goods=p=>{const w=NPL.win(p,NPL.DEL),d=day(),c=C.get(p.id);if(c&&c.w===w&&c.d===d&&c.n===INV.length)return c.L;const out=[],r=NPL.rnd(p,'goods'+d),q=NPL.rnd(p,'stock'+w),F=POOL[p.st],T=THINGS[p.st];
  if(p.k==='shop'){const B=F?cap(uniq(p,F(p).filter(k=>nm(k)&&!PLATES[k]),k=>Math.max(W(k),TW[k]||0)),p):[],I=T?cap(uniq(p,L(T).filter(thingOk),t=>ITEM_BY[t].price),p):[],main=['house','garden','art'].includes(p.st),nb=main?4+Math.floor(p.lv/8):7+Math.floor(p.lv/3),ni=main?9+Math.floor(p.lv/3):3;

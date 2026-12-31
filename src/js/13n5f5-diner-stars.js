@@ -59,8 +59,8 @@ RSL.dressGuest=(N,o={})=>{if(o.ev){N.ev=o.ev;if(o.ev==='party'){BZV.partyLook(N,
   if(Math.random()<.28)N.wk=Math.random()<.55?pick(learn()):pick(WK);return N;};
 const rnk=q=>q?(q.s>=4?-1:1+q.v*.1):0;
 rslWished=k=>k[1]==='_'?[ICON[k]||'',PLATES[k].n]:[IC[k],{sofa:'Sofa',plant:'Plants',art:'Pictures',water:'Fountain',music:'Music'}[k]];
-const SOUP=['f_psoup','f_encebollado','f_ramen','f_seco'];
-{const w0=rsWant;rsWant=function(V,N){const L=w0(V,N);if(V!==RSL.V)return L;const on=id=>id&&V.menu.includes(id);const q=N.reg&&REG(N.reg),id=on(N.wk)?N.wk:q&&on(q.d)?q.d:N.ev==='bday'?pick(['f_carrotcake','f_bsplit','f_applepie','f_churros'].filter(on)):(WX.rain>.15||WX.snow>.15)&&Math.random()<.6?pick(SOUP.filter(on)):null;if(id)L[0]=id;return L;};
+const SOUP=['f_psoup','f_encebollado','f_ramen','f_seco','f_tomsoup','f_chowder'];
+{const w0=rsWant;rsWant=function(V,N){const L=w0(V,N);if(V!==RSL.V)return L;const on=id=>id&&V.menu.includes(id);const q=N.reg&&REG(N.reg),id=on(N.wk)?N.wk:q&&on(q.d)?q.d:N.ev==='bday'?pick(['f_carrotcake','f_bsplit','f_applepie','f_churros','f_cheesecake','f_donuts'].filter(on)):(WX.rain>.15||WX.snow>.15)&&Math.random()<.6?pick(SOUP.filter(on)):null;if(id)L[0]=id;return L;};
  const s0=rsSeat;rsSeat=function(V,N,any){const k=N.reg?REG(N.reg).w:N.wk;if(V===RSL.V&&k&&k[1]!=='_'){const L=V.seats.filter(s=>!s.who&&!s.dirt&&s.nr&&s.nr[k]);if(L.length)return s0({...V,seats:L},N,any);}return s0(V,N,any);};
 }
 /* ================= a word with a regular ================= */

@@ -114,7 +114,7 @@ const FPV={g:null};
 /* where the i-th of n caught ones comes to lie in it, filling up from below to a heap */
 POP.lie=(i,n,s=.125)=>{const L=POP.heap(),h=L[Math.min(L.length-1,Math.floor((.15+.85*(i+.5)/n)*L.length))];return kv(h.p.x*s,h.p.y*s-.004,h.p.z*s).applyAxisAngle(kv(0,1,0),TURN);};
 /* ================= in a restaurant: the same for its shader ================= */
-RSP.own3={f_popcorn(K,lo,laid){const T=K.raw,s=.115,b=POP.bag(lo),L=POP.heap().filter(h=>lo<2||h.l>3),f=kerns(L,h=>lo?(lo>1?0:1):h.l>3?3:1,lo>1?1.25:1),ik=lo>1?null:kerns(L,h=>lo?0:h.l>3?1:0),c=new THREE.Color(),FL=[0,64/255,128/255,192/255,0];
+RSP.own3={...RSP.own3,f_popcorn(K,lo,laid){const T=K.raw,s=.115,b=POP.bag(lo),L=POP.heap().filter(h=>lo<2||h.l>3),f=kerns(L,h=>lo?(lo>1?0:1):h.l>3?3:1,lo>1?1.25:1),ik=lo>1?null:kerns(L,h=>lo?0:h.l>3?1:0),c=new THREE.Color(),FL=[0,64/255,128/255,192/255,0];
   const put=(o,food,ink)=>{const g=geo(o,ink),N=g.attributes.normal,n0=T.P.length/3,n=o.P.length/3;let q=0;const own=new Int32Array(n);if(food)for(let i=0;i<o.at.length-1;i++)for(let j=o.at[i];j<o.at[i+1];j++)own[o.X[j]]=i;
     for(let i=0;i<n;i++){T.P.push(o.P[i*3]*s,o.P[i*3+1]*s,o.P[i*3+2]*s);T.N.push(N.getX(i),N.getY(i),N.getZ(i));if(ink)T.C.push(0,0,0,0);else{c.setRGB(o.C[i*3],o.C[i*3+1],o.C[i*3+2]).convertLinearToSRGB();T.C.push(c.r,c.g,c.b,food?.15:.30);}
       const pr=!food&&!ink&&o.K[i]<4;T.I.push(pr?FL[o.K[i]]:0,0,0,pr?14/255:0);if(food){const h=L[own[i]],a=.04+.86*(1-(own[i]+1)/L.length);T.E.push(ink?12:2,a,a+.07,ink?.0016:0);T.A.push(h.p.x*s,h.p.y*s-.012,h.p.z*s,0);}else{T.E.push(ink?10:0,0,0,ink?.0018:0);T.A.push(0,0,0,0);}}
